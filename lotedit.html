@@ -206,7 +206,7 @@ button.chip:active{transform:scale(.96)}
 .overlay .anchor{fill:none;stroke:var(--accent-700);stroke-width:1.25;vector-effect:non-scaling-stroke}
 .overlay .trail{fill:none;stroke:var(--info-solid);stroke-width:1.25;stroke-dasharray:2 3;vector-effect:non-scaling-stroke;opacity:.8}
 .overlay .trailpt{fill:var(--info-solid);opacity:.7}
-.catcher{position:absolute;inset:0}
+.catcher{position:absolute;inset:-56px}
 .stage[data-tool=select] .catcher{cursor:default}
 .stage[data-tool=select] .catcher.over{cursor:move}
 .stage:not([data-tool=select]) .catcher{cursor:crosshair}
@@ -247,8 +247,9 @@ body.dragover .dropveil{display:grid}
 /* ---------- Inspector ---------- */
 .ins{grid-area:ins;display:flex;min-height:0;background:var(--n-25)}
 .inspane{flex:1;min-width:0;overflow:auto;display:flex;flex-direction:column}
-.tabrail{display:flex;flex-direction:column;width:var(--w-tabrail);border-left:var(--line);background:var(--n-0);flex:none}
-.tabrail>button{writing-mode:vertical-rl;padding:12px 0;border:0;background:transparent;color:var(--n-500);font:600 var(--fs-xs)/1 var(--font-sans);display:flex;align-items:center;gap:6px;
+.tabrail{display:flex;flex-direction:column;width:var(--w-tabrail);border-left:var(--line);background:var(--n-0);flex:none;overflow-y:auto;scrollbar-width:none}
+.tabrail::-webkit-scrollbar{display:none}
+.tabrail>button{writing-mode:vertical-rl;padding:9px 0;flex:none;border:0;background:transparent;color:var(--n-500);font:600 var(--fs-xs)/1 var(--font-sans);display:flex;align-items:center;gap:6px;
   text-transform:uppercase;letter-spacing:var(--track-caps)}
 .tabrail>button svg{width:14px;height:14px;transform:rotate(90deg)}
 .tabrail>button:hover{color:var(--n-900);background:var(--n-50)}
@@ -435,6 +436,64 @@ body.dragover .dropveil{display:grid}
 .toast button{all:unset;cursor:pointer;color:var(--accent-300);font-weight:600;pointer-events:auto}
 .watermark{position:fixed;right:22px;bottom:16px;font-size:var(--fs-sm);color:var(--chrome-ink);opacity:.35;pointer-events:none}
 
+
+
+.app{user-select:none;-webkit-user-select:none}
+.app input,.app textarea,.app pre,.app .mono{user-select:text;-webkit-user-select:text}
+/* ---- v2: handles, interact, presets, freeze popover, timeline header ---- */
+.overlay .hdl{fill:#fff;stroke:var(--accent-600);stroke-width:1.5;vector-effect:non-scaling-stroke}
+.overlay .hdl.rot{fill:var(--accent-100)}
+.overlay .ctr{fill:var(--accent-600);opacity:.7}
+.stage.interact .catcher{cursor:pointer}
+.stage.interact{box-shadow:0 0 0 2px var(--accent-300)}
+.stagebar .pill-surface{flex-wrap:wrap;height:auto;min-height:32px;padding:3px 6px 3px 6px;row-gap:4px}
+.kbtn{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 7px;border-radius:var(--r-pill);border:1px solid var(--n-200);background:var(--n-0);color:var(--n-600);font:600 var(--fs-2xs)/1 var(--font-sans);letter-spacing:.03em;white-space:nowrap;transition:background-color var(--t-fast),border-color var(--t-fast),color var(--t-fast)}
+.kbtn svg{width:9px;height:9px}
+.kbtn:hover{border-color:var(--accent-300);color:var(--accent-700);background:var(--accent-50)}
+.kbtn.on{background:var(--caut-tint);border-color:var(--caut-line);color:var(--caut-ink)}
+.kbtn.on:hover{background:var(--neg-tint);border-color:var(--neg-line);color:var(--neg-ink)}
+.menu.freeze{width:330px}
+.menu .fopt{display:grid;grid-template-columns:68px 1fr auto;align-items:center;gap:10px;padding:8px}
+.menu .fopt .fdia svg{width:64px;height:20px;display:block;background:var(--n-50);border-radius:4px}
+.menu .fopt .fdia path{fill:none;stroke:var(--accent-600);stroke-width:1.75;stroke-linecap:round}
+.menu .fopt .fdia line{stroke:var(--neg-solid);stroke-width:1.25}
+.menu .fopt .ftx{display:grid;gap:1px}
+.menu .fopt .ftx b{font-size:var(--fs-sm);color:var(--n-900)}
+.menu .fopt .ftx span{font-size:var(--fs-2xs);color:var(--n-500);white-space:normal}
+.menu .opt span{font-size:var(--fs-2xs)}
+.tlhead{flex-direction:column}
+.tlhrow{display:flex}
+.tlhrow .corner{justify-content:center}
+.tlhrow.mrow{border-top:1px solid var(--n-150);background:var(--n-25)}
+.tlhrow.mrow .corner{flex-direction:row;align-items:center;justify-content:flex-start;background:var(--n-25)}
+.ruler{height:32px}
+.ruler .work{height:9px;background:color-mix(in srgb,var(--accent-200) 60%,transparent);border-width:0 2px}
+.ruler .work .wh{opacity:0;background:var(--accent-500);width:8px;border-radius:2px;transition:opacity var(--t-fast)}
+.ruler .work .wh.l{left:-5px}.ruler .work .wh.r{right:-5px}
+.ruler:hover .work .wh{opacity:.55}
+.ruler .work .wh:hover{opacity:1}
+.mlane{position:relative;flex:none}
+.mspan{display:flex;align-items:center;cursor:pointer;padding:0 6px 0 0;gap:4px}
+.mspan .mn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
+.mspan .mg{width:9px;align-self:stretch;flex:none;cursor:grab;border-right:1px solid var(--ml,var(--info-line));background:repeating-linear-gradient(90deg,transparent 0 2px,var(--ml,var(--info-line)) 2px 3px);opacity:.9}
+.mspan .mg:hover{background:var(--mi);opacity:.5}
+.playhead b{margin-top:2px}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:6px}
+.pcard{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 4px;padding:5px;border-radius:var(--r-md);border:var(--line);background:var(--n-0);text-align:left;min-width:0}
+.pcard:hover{border-color:var(--accent-300)}
+.pcard.on{border-color:var(--accent-500);box-shadow:inset 0 0 0 1px var(--accent-500);background:var(--accent-50)}
+.pcard[disabled]{opacity:.5;pointer-events:none}
+.pcard .pv{grid-column:1/3;position:relative;height:48px;border-radius:var(--r-sm);background:var(--n-50);overflow:hidden}
+.pcard .pv i{position:absolute;left:calc(50% - 9px);top:15px;width:18px;height:18px;border-radius:5px;background:var(--accent-500)}
+.pcard .pvs svg{position:absolute;left:calc(50% - 20px);top:4px;width:40px;height:40px}
+.pcard .pvs circle{fill:none;stroke:var(--accent-600);stroke-width:3;stroke-linecap:round}
+.pcard:hover .pv i,.pcard.on .pv i,.pcard:hover .pvs circle,.pcard.on .pvs circle,.pcard:focus-visible .pv i{animation:var(--pa) var(--pd) linear infinite}
+.pcard .pn{font-size:var(--fs-sm);font-weight:600;color:var(--n-800,var(--n-700))}
+.pcard .pdot{width:6px;height:6px;border-radius:50%;opacity:.8}
+label.search.pills{display:flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:var(--r-pill);background:var(--accent-100);color:var(--accent-600);border:1px solid transparent}
+label.search.pills:focus-within{background:var(--n-0);border-color:var(--accent-300);box-shadow:var(--ring)}
+label.search.pills input{all:unset;flex:1;font-size:var(--fs-sm);color:var(--n-900)}
+label.search.pills svg{width:13px;height:13px}
 @media (max-width:900px){:root{--ins-w:280px;--tl-label:200px}.top .hide-sm{display:none}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:1ms!important;transition-duration:1ms!important}}
 </style>
@@ -546,11 +605,12 @@ body.dragover .dropveil{display:grid}
     <aside class="ins" id="ins" aria-label="Inspector">
       <div class="inspane" id="insPane"></div>
       <div class="tabrail" role="tablist" id="tabrail">
-        <button role="tab" data-tab="props" aria-selected="true" aria-label="Properties"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Properties</button>
+        <button role="tab" data-tab="props" aria-selected="true" aria-label="Properties"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Edit</button>
+        <button role="tab" data-tab="presets" aria-label="Presets"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>Presets</button>
         <button role="tab" data-tab="colors" aria-label="Colors"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="8" cy="10" r="1.2"/><circle cx="12" cy="7.5" r="1.2"/><circle cx="16" cy="10" r="1.2"/><path d="M12 21a2 2 0 0 1 0-4h1a2 2 0 0 0 0-4"/></svg>Colors</button>
         <button role="tab" data-tab="triggers" aria-label="Triggers"><svg class="i" viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>Triggers</button>
-        <button role="tab" data-tab="doc" aria-label="Document"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9h16M9 20V9"/></svg>Document</button>
-        <button role="tab" data-tab="optimize" aria-label="Optimize"><svg class="i" viewBox="0 0 24 24"><path d="M13 3 5 14h6l-1 7 8-11h-6z"/></svg>Optimize</button>
+        <button role="tab" data-tab="doc" aria-label="Document"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9h16M9 20V9"/></svg>Doc</button>
+        <button role="tab" data-tab="optimize" aria-label="Optimize"><svg class="i" viewBox="0 0 24 24"><path d="M13 3 5 14h6l-1 7 8-11h-6z"/></svg>Shrink</button>
       </div>
     </aside>
 
@@ -683,7 +743,7 @@ const S = {
   tool: 'select', zoom: 0, bg: 'checker', ppf: 0, tlFilter: 'all', tlQuery: '',
   tab: 'props', selMarker: -1,
   draw: { fill: true, fillColor: '#38a08a', stroke: false, strokeColor: '#1b2522', sw: 8, span: 'from', radius: 0 },
-  interact: { on: false, hover: -1, click: -1 },
+  interact: { on: false, hover: -1, click: -1, leave: -1, idle: -1 }, focus: null, keyClip: null, preset: null,
   undo: [], redo: []
 };
 
@@ -1004,6 +1064,7 @@ function exprLink(prop) {
 let gestureOpen = false;
 function checkpoint() {
   if (!S.doc) return;
+  if (S.preset) { S.undo.push(S.preset.snap); S.preset = null; }   // editing while previewing a preset keeps it
   S.undo.push(JSON.stringify(S.doc)); if (S.undo.length > 200) S.undo.shift();
   S.redo.length = 0; S.dirty = true;
 }
@@ -1015,7 +1076,7 @@ function commit(fn, opts = {}) {
   fn();
   refresh(opts);
 }
-function undo() { if (!S.undo.length) return; S.redo.push(JSON.stringify(S.doc)); S.doc = JSON.parse(S.undo.pop()); S.selKeys.clear(); refresh(); toast('Undone'); }
+function undo() { if (S.preset) { presetCancel(); return; } if (!S.undo.length) return; S.redo.push(JSON.stringify(S.doc)); S.doc = JSON.parse(S.undo.pop()); S.selKeys.clear(); refresh(); toast('Undone'); }
 function redo() { if (!S.redo.length) return; S.undo.push(JSON.stringify(S.doc)); S.doc = JSON.parse(S.redo.pop()); S.selKeys.clear(); refresh(); toast('Redone'); }
 
 /* ---------- preview (lottie-web) ---------- */
@@ -1118,7 +1179,37 @@ function allPropsUnder(n, deep) {
   if (deep) for (const c of n.children) out.push(...allPropsUnder(c, true));
   return out;
 }
-function freezeNode(n, deep, mode = 'now') { let c = 0; for (const pr of allPropsUnder(n, deep)) if (isAnim(pr.prop)) { freezeProp(pr, mode); c++; } return c; }
+/* "from here on": keep the motion before the playhead, hold the current value afterwards */
+function freezeFromProp(pr, t) {
+  const p = pr.prop; if (!isAnim(p)) return false;
+  const K = p.k;
+  if (t >= K[K.length - 1].t - 0.001) return false;            // nothing moves after this point anyway
+  if (t <= K[0].t + 0.001) { freezeProp(pr, 'now'); return true; }
+  const v = valueAt(p, t, pr.kind);
+  p.k = K.filter(k => k.t < t - 0.001);
+  setKeyAt(pr, round(t, 3), v);
+  const last = p.k[p.k.length - 1]; delete last.h;
+  return true;
+}
+/* "until here": hold the current value until the playhead, then continue animating */
+function holdUntilProp(pr, t) {
+  const p = pr.prop; if (!isAnim(p)) return false;
+  const K = p.k;
+  if (t <= K[0].t + 0.001) return false;
+  if (t >= K[K.length - 1].t - 0.001) { freezeProp(pr, 'now'); return true; }
+  const v = valueAt(p, t, pr.kind);
+  p.k = K.filter(k => k.t > t + 0.001);
+  setKeyAt(pr, round(t, 3), v);
+  return true;
+}
+function freezePropMode(pr, mode) {
+  const t = localFrame(pr.node);
+  if (mode === 'after') return freezeFromProp(pr, t);
+  if (mode === 'before') return holdUntilProp(pr, t);
+  if (!isAnim(pr.prop)) return false;
+  freezeProp(pr, mode); return true;
+}
+function freezeNode(n, deep, mode = 'now') { let c = 0; for (const pr of allPropsUnder(n, deep)) if (isAnim(pr.prop) && freezePropMode(pr, mode)) c++; return c; }
 function deleteKeys(list) { // list of {pr, t}
   const byProp = new Map();
   for (const { pr, t } of list) { if (!byProp.has(pr)) byProp.set(pr, []); byProp.get(pr).push(t); }
@@ -1191,7 +1282,7 @@ function nextInd(arr) { return arr.reduce((m, l) => Math.max(m, l.ind || 0), 0) 
 function deleteNode(n) {
   const i = n.arr.indexOf(n.obj); if (i < 0) return;
   n.arr.splice(i, 1);
-  if (n.kind === 'layer' && n.obj.ind != null) n.arr.forEach(l => { if (l.parent === n.obj.ind) delete l.parent; });
+  if (n.kind === 'layer' && n.obj.ind != null) n.arr.forEach(l => { if (l.parent === n.obj.ind) { if (n.obj.parent != null) l.parent = n.obj.parent; else delete l.parent; } });
 }
 function duplicateNode(n) {
   const c = clone(n.obj);
@@ -1566,6 +1657,76 @@ function sampleDoc() {
 }
 function blankDoc() { return { v: '5.8.1', fr: 60, ip: 0, op: 120, w: 512, h: 512, nm: 'untitled', ddd: 0, assets: [], layers: [], markers: [] }; }
 
+/* ---------- transform about a point (scale / rotate around the visual center) ---------- */
+function trOf(n) { return n.kind === 'layer' ? n.obj.ks : (n.obj.it || []).find(x => x.ty === 'tr'); }
+function snapTr(tr) { return { p: clone(tr.p), s: clone(tr.s), r: clone(tr.r), rz: clone(tr.rz) }; }
+function restoreTr(tr, snap) {
+  const put = (key) => { if (!snap[key] || !tr[key]) return; if (tr.p && key === 'p' && tr.p.s) { tr.p.x.k = clone(snap.p.x.k); tr.p.y.k = clone(snap.p.y.k); tr.p.x.a = snap.p.x.a; tr.p.y.a = snap.p.y.a; } else { tr[key].k = clone(snap[key].k); tr[key].a = snap[key].a; } };
+  ['p', 's', 'r', 'rz'].forEach(put);
+}
+function mapPropVals(prop, fn, tangentFn) {
+  if (!prop) return;
+  if (isAnim(prop)) prop.k.forEach(k => { if (k.s !== undefined) k.s = fn(k.s); if (k.e !== undefined) k.e = fn(k.e); if (tangentFn) { if (k.to) k.to = tangentFn(k.to); if (k.ti) k.ti = tangentFn(k.ti); } });
+  else prop.k = fn(prop.k);
+}
+function transformAbout(n, C, k = 1, theta = 0) {
+  const tr = trOf(n); if (!tr) return false;
+  const rad = theta * Math.PI / 180, cs = Math.cos(rad), sn = Math.sin(rad);
+  const mapP = v => { const a = Array.isArray(v) ? v : [v]; const dx = (a[0] - C[0]) * k, dy = (a[1] - C[1]) * k; return [round(C[0] + dx * cs - dy * sn, 3), round(C[1] + dx * sn + dy * cs, 3), ...a.slice(2)]; };
+  const mapT = v => [round((v[0] * cs - v[1] * sn) * k, 3), round((v[0] * sn + v[1] * cs) * k, 3), ...v.slice(2)];
+  if (tr.p && tr.p.s) {
+    if (theta && (isAnim(tr.p.x) || isAnim(tr.p.y))) theta = 0;
+    mapPropVals(tr.p.x, v => { const a = Array.isArray(v) ? v[0] : v; const r = round(C[0] + (a - C[0]) * k, 3); return Array.isArray(v) ? [r] : r; });
+    mapPropVals(tr.p.y, v => { const a = Array.isArray(v) ? v[0] : v; const r = round(C[1] + (a - C[1]) * k, 3); return Array.isArray(v) ? [r] : r; });
+  } else if (tr.p) mapPropVals(tr.p, mapP, mapT);
+  if (k !== 1 && tr.s) mapPropVals(tr.s, v => { const a = Array.isArray(v) ? v.slice() : [v]; a[0] = round(a[0] * k, 3); if (a.length > 1) a[1] = round(a[1] * k, 3); return a; });
+  const rp = tr.r || tr.rz;
+  if (theta && rp) mapPropVals(rp, v => Array.isArray(v) ? [round(v[0] + theta, 3), ...v.slice(1)] : round(v + theta, 3));
+  return true;
+}
+/* scale every top-level layer around the canvas center */
+function scaleDocContent(k) {
+  const C = [S.doc.w / 2, S.doc.h / 2];
+  for (const n of ROOTS) if (n.obj.parent == null) transformAbout(n, C, k, 0);
+}
+
+/* ---------- copy / paste keyframes ---------- */
+function copyKeys() {
+  const list = [...S.selKeys].map(k => ({ k, pr: KEYPR.get(k) })).filter(x => x.pr);
+  if (!list.length) return 0;
+  const g = list.map(({ k, pr }) => toGlobal(pr.node.chain, k.t)), g0 = Math.min(...g);
+  S.keyClip = list.map(({ k, pr }, i) => ({ propId: pr.id, kind: pr.kind, dt: g[i] - g0, key: clone(k) }));
+  return list.length;
+}
+function pasteKeys() {
+  if (!S.keyClip?.length) return 0;
+  let c = 0; const touched = new Set(), made = [];
+  for (const it of S.keyClip) {
+    const pr = PROPS.get(it.propId); if (!pr) continue;
+    const t = round(toLocal(pr.node.chain, Math.round(S.frame) + it.dt), 3);
+    setKeyAt(pr, t, canon(it.key.s, pr.kind));
+    const k = keyAt(pr, t);
+    if (k) { if (it.key.o) k.o = clone(it.key.o); if (it.key.i) k.i = clone(it.key.i); if (it.key.h) k.h = 1; else delete k.h; }
+    if (k) made.push(k);
+    touched.add(pr); c++;
+  }
+  touched.forEach(pr => normalizeKeys(pr.prop, pr.kind));
+  S.selKeys.clear(); made.forEach(k => S.selKeys.add(k)); S.focus = 'keys';
+  return c;
+}
+/* mirror around a point on one axis (0 = horizontal flip, 1 = vertical) */
+function mirrorAbout(n, C, axis) {
+  const tr = trOf(n); if (!tr) return false;
+  const flipP = v => { const a = (Array.isArray(v) ? v : [v]).slice(); a[axis] = round(2 * C[axis] - a[axis], 3); return a; };
+  const flipT = v => { const a = v.slice(); a[axis] = -a[axis]; return a; };
+  if (tr.p && tr.p.s) mapPropVals(axis ? tr.p.y : tr.p.x, v => { const x = Array.isArray(v) ? v[0] : v; const r = round(2 * C[axis] - x, 3); return Array.isArray(v) ? [r] : r; });
+  else if (tr.p) mapPropVals(tr.p, flipP, flipT);
+  if (tr.s) mapPropVals(tr.s, v => { const a = (Array.isArray(v) ? v : [v]).slice(); a[axis] = -a[axis]; return a; });
+  const rp = tr.r || tr.rz;
+  if (rp) mapPropVals(rp, v => Array.isArray(v) ? [-v[0], ...v.slice(1)] : -v);
+  return true;
+}
+
 /* =====================================================================
    UI · load / refresh · stage · transport · timeline
    ===================================================================== */
@@ -1582,9 +1743,8 @@ function loadDoc(doc, name, { keepHistory = false } = {}) {
   // open precomps that live in the work area so their content is visible right away
   for (const n of ROOTS) if (n.asset && n.obj.ip < doc.op && n.obj.op > doc.ip) S.expanded.add(n.id);
   if (ROOTS.length <= 4) ROOTS.forEach(n => { if (n.children.length && n.obj.ty !== 0 && n.depth === 0 && ROOTS.length === 1) S.expanded.add(n.id); });
-  const def = markers().findIndex(m => /^default:/i.test(markerName(m)));
-  S.interact.hover = def >= 0 ? def : markers().findIndex(m => /hover/i.test(markerName(m)));
-  S.interact.click = markers().findIndex(m => /click/i.test(markerName(m)));
+  S.interact.on = false; S.interact.now = null; $('#stage').classList.remove('interact');
+  interactDefaults();
   $('#empty').hidden = true;
   refresh({ fit: true });
   toast(`Loaded ${S.fileName}`);
@@ -1657,18 +1817,79 @@ function nodeBBox(id) {
   if (!isFinite(x0)) return null;
   return { x: (x0 - sr.left) / z, y: (y0 - sr.top) / z, w: (x1 - x0) / z, h: (y1 - y0) / z };
 }
-let hoverId = null, draft = null;
+let hoverId = null, draft = null, HANDLES = [];
 function drawOverlay() {
   const ov = $('#overlay'); if (!ov || !S.doc) return;
   let s = '';
+  HANDLES = [];
+  const z = curZoom();
+  if (S.interact.on) { ov.innerHTML = draft?.svg || ''; return; }
   if (hoverId && hoverId !== S.sel) { const b = nodeBBox(hoverId); if (b) s += `<rect class="hbox" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="2"/>`; }
   if (S.sel) {
-    const b = nodeBBox(S.sel);
-    if (b) s += `<rect class="bbox" x="${b.x - 2 / curZoom()}" y="${b.y - 2 / curZoom()}" width="${b.w + 4 / curZoom()}" height="${b.h + 4 / curZoom()}" rx="2"/>`;
+    const b = nodeBBox(S.sel), n = NODES.get(S.sel);
+    if (b) {
+      const pad = 4 / z, x0 = b.x - pad, y0 = b.y - pad, x1 = b.x + b.w + pad, y1 = b.y + b.h + pad;
+      s += `<rect class="bbox" x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" rx="2"/>`;
+      if (S.tool === 'select' && n && trOf(n) && !S.playing) {
+        const hs = 7 / z, sr = $('#stage').getBoundingClientRect();
+        const toScr = (x, y) => [sr.left + x * z, sr.top + y * z];
+        [[x0, y0, 'nwse'], [x1, y0, 'nesw'], [x1, y1, 'nwse'], [x0, y1, 'nesw']].forEach(([x, y, cur]) => {
+          s += `<rect class="hdl" x="${x - hs / 2}" y="${y - hs / 2}" width="${hs}" height="${hs}" rx="${1.5 / z}"/>`;
+          HANDLES.push({ kind: 'scale', cur: cur + '-resize', p: toScr(x, y) });
+        });
+        const cx = (x0 + x1) / 2; let ry = y0 - 22 / z;
+        if (ry * z < -40) ry = Math.min(y1 + 22 / z, S.doc.h + 30 / z);   // no room above: put the rotate handle below
+        s += `<line class="anchor" x1="${cx}" y1="${ry < y0 ? y0 : y1}" x2="${cx}" y2="${ry}"/><circle class="hdl rot" cx="${cx}" cy="${ry}" r="${4.5 / z}"/>`;
+        HANDLES.push({ kind: 'rot', cur: 'grab', p: toScr(cx, ry) });
+        s += `<circle class="ctr" cx="${(x0 + x1) / 2}" cy="${(y0 + y1) / 2}" r="${2.5 / z}"/>`;
+      }
+    }
     s += motionTrail();
   }
   if (draft) s += draft.svg || '';
   ov.innerHTML = s;
+}
+function handleAt(e) { return HANDLES.find(hd => Math.hypot(e.clientX - hd.p[0], e.clientY - hd.p[1]) <= 9) || null; }
+function screenRectOf(id) {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const el of nodeElements(id)) { const r = el.getBoundingClientRect(); if (!r.width && !r.height) continue; x0 = Math.min(x0, r.left); y0 = Math.min(y0, r.top); x1 = Math.max(x1, r.right); y1 = Math.max(y1, r.bottom); }
+  return isFinite(x0) ? { x0, y0, x1, y1 } : null;
+}
+function trMatrix(tr, t) {
+  if (!tr) return new DOMMatrix();
+  const p = tr.p?.s ? [valueAt(tr.p.x, t, 'scalar') || 0, valueAt(tr.p.y, t, 'scalar') || 0] : (valueAt(tr.p, t, 'vector') || [0, 0]);
+  const a = valueAt(tr.a, t, 'vector') || [0, 0], sc = valueAt(tr.s, t, 'vector') || [100, 100], r = valueAt(tr.r || tr.rz, t, 'scalar') || 0;
+  return new DOMMatrix().translate(p[0], p[1]).rotate(r).scale((sc[0] ?? 100) / 100, (sc[1] ?? 100) / 100).translate(-(a[0] || 0), -(a[1] || 0));
+}
+/* matrix from the space a node's transform lives in → screen */
+function parentCTM(n) {
+  const ctm = el => { const m = el?.getScreenCTM?.(); return m ? DOMMatrix.fromMatrix(m) : null; };
+  if (n.kind === 'layer') {
+    if (n.obj.parent != null) {
+      const pn = [...NODES.values()].find(m => m.kind === 'layer' && m.arr === n.arr && m.obj.ind === n.obj.parent && m.parent === n.parent);
+      const m = pn && ctm(nodeElements(pn.id)[0]); if (m) return m;
+    }
+    return ctm(nodeElements(n.id)[0]?.parentNode);
+  }
+  let M = ctm(nodeElements(n.layer.id)[0]); if (!M) return null;
+  const t = localFrame(n);
+  for (const a of nodeAncestors(n)) if (a.kind === 'group' && a.layer === n.layer) M = M.multiply(trMatrix(trOf(a), t));
+  return M;
+}
+/* visual center + size of a node, in the space its transform lives in */
+function measureNode(n) {
+  const M = parentCTM(n), r = screenRectOf(n.id);
+  if (!M || !r) return null;
+  const inv = M.inverse();
+  const pts = [[r.x0, r.y0], [r.x1, r.y0], [r.x1, r.y1], [r.x0, r.y1]].map(([x, y]) => inv.transformPoint(new DOMPoint(x, y)));
+  const xs = pts.map(p => p.x), ys = pts.map(p => p.y);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  return { C: [(x0 + x1) / 2, (y0 + y1) / 2], w: x1 - x0, h: y1 - y0, sC: [(r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2] };
+}
+function scaleNode(n, k, theta = 0) {
+  const m = measureNode(n);
+  if (!m) { toast('Move the playhead to a frame where it is visible', true); return false; }
+  return transformAbout(n, m.C, k, theta);
 }
 /* motion trail: sampled position of the selected layer over time (top-level layers without parents) */
 function motionTrail() {
@@ -1706,10 +1927,11 @@ function selectableFromHit(hit, deep) {
   return layers.reverse().find(n => n.obj.ty !== 0) || layers[0] || hit;
 }
 function selectNode(id, { reveal = true, keepKeys = false } = {}) {
-  S.sel = id;
+  if (S.preset && id !== S.sel) presetCancel();
+  S.sel = id; S.focus = id ? 'node' : null;
   if (!keepKeys) S.selKeys.clear();
   if (reveal && id && NODES.has(id)) nodeAncestors(NODES.get(id)).forEach(a => S.expanded.add(a.id));
-  if (S.tab !== 'props') setTab('props', false);
+  if (S.tab !== 'props' && S.tab !== 'presets') setTab('props', false);
   renderTimeline(); renderInspector(); drawOverlay();
   if (reveal && id) requestAnimationFrame(() => { const row = $(`.row[data-id="${CSS.escape(id)}"]`); row?.scrollIntoView({ block: 'nearest' }); });
 }
@@ -1750,15 +1972,21 @@ function bindStage() {
   const catcher = $('#catcher');
   let drag = null;
   catcher.addEventListener('pointermove', e => {
-    if (drag || !S.doc) return;
+    if (drag || !S.doc || S.interact.on) return;
     if (S.tool === 'select') {
+      const hd = handleAt(e);
+      if (hd) { catcher.style.cursor = hd.cur; return; }
+      catcher.style.cursor = '';
       const hit = hitNodeAt(e); const cand = hit ? selectableFromHit(hit, e.altKey) : null;
       const id = cand?.id || null;
       catcher.classList.toggle('over', !!(id && id === S.sel && movableProp(cand)));
       if (id !== hoverId) { hoverId = id; drawOverlay(); }
     } else if (S.tool === 'pen' && draft?.pts?.length) { draft.cursor = stagePoint(e); drawDraft(); }
   });
-  catcher.addEventListener('pointerleave', () => { if (hoverId) { hoverId = null; drawOverlay(); } });
+  catcher.addEventListener('pointerleave', () => {
+    if (S.interact.on) { interactEvent('leave'); return; }
+    if (hoverId) { hoverId = null; drawOverlay(); }
+  });
   catcher.addEventListener('dblclick', e => {
     if (S.tool === 'pen') { finishPen(false); return; }
     if (S.tool !== 'select') return;
@@ -1770,7 +1998,17 @@ function bindStage() {
   });
   catcher.addEventListener('pointerdown', e => {
     if (!S.doc || e.button !== 0) return;
+    if (S.interact.on) return;
     if (S.tool === 'select') {
+      const hd = handleAt(e), n0 = NODES.get(S.sel);
+      if (hd && n0) {
+        const m = measureNode(n0); if (!m) return;
+        catcher.setPointerCapture(e.pointerId);
+        const tr = trOf(n0);
+        drag = { kind: hd.kind, n: n0, m, tr, snap: snapTr(tr), x0: e.clientX, y0: e.clientY, moved: false };
+        if (S.playing) stop();
+        return;
+      }
       const hit = hitNodeAt(e);
       const cand = hit ? selectableFromHit(hit, e.altKey) : null;
       if (!cand) { if (S.sel) selectNode(null); return; }
@@ -1790,6 +2028,24 @@ function bindStage() {
   });
   catcher.addEventListener('pointermove', e => {
     if (!drag) return;
+    if (drag.kind === 'scale' || drag.kind === 'rot') {
+      const { m } = drag;
+      if (!drag.moved) { gestureStart(); drag.moved = true; }
+      restoreTr(drag.tr, drag.snap);
+      if (drag.kind === 'scale') {
+        const d0 = Math.hypot(drag.x0 - m.sC[0], drag.y0 - m.sC[1]) || 1, d1 = Math.hypot(e.clientX - m.sC[0], e.clientY - m.sC[1]);
+        let k = Math.max(0.01, d1 / d0); if (e.shiftKey) k = Math.round(k * 20) / 20;
+        transformAbout(drag.n, m.C, k, 0); drag.label = Math.round(k * 100) + '%';
+      } else {
+        const a0 = Math.atan2(drag.y0 - m.sC[1], drag.x0 - m.sC[0]), a1 = Math.atan2(e.clientY - m.sC[1], e.clientX - m.sC[0]);
+        let th = (a1 - a0) * 180 / Math.PI; if (th > 180) th -= 360; if (th < -180) th += 360;
+        if (e.shiftKey) th = Math.round(th / 15) * 15;
+        transformAbout(drag.n, m.C, 1, round(th, 2)); drag.label = (th >= 0 ? '+' : '−') + Math.abs(Math.round(th)) + '°';
+      }
+      showDragTip(e, drag.label);
+      reloadPreviewSoon();
+      return;
+    }
     if (drag.kind === 'move') {
       const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
       if (!drag.moved && Math.hypot(dx, dy) < 3) return;
@@ -1810,14 +2066,15 @@ function bindStage() {
     if (!drag) return;
     const d = drag; drag = null;
     if (d.kind === 'move') { if (d.moved) { gestureEnd(); refresh(); } return; }
+    if (d.kind === 'scale' || d.kind === 'rot') { hideDragTip(); if (d.moved) { gestureEnd(); refresh(); toast((d.kind === 'scale' ? 'Scaled to ' : 'Rotated ') + d.label + ' around its center · whole animation', false, true); } return; }
     if (d.kind === 'pen') { penUp(); return; }
     if (d.kind === 'draw') { finishFreehand(); return; }
     if (d.kind === 'shape') finishShape();
   };
   catcher.addEventListener('pointerup', end);
   catcher.addEventListener('pointercancel', end);
-  catcher.addEventListener('pointerenter', () => { if (S.interact.on && S.interact.hover >= 0) playMarker(S.interact.hover, true); });
-  catcher.addEventListener('click', () => { if (S.interact.on && S.interact.click >= 0 && S.tool === 'select') playMarker(S.interact.click, true); });
+  catcher.addEventListener('pointerenter', () => { if (S.interact.on) interactEvent('hover'); });
+  catcher.addEventListener('click', () => { if (S.interact.on) interactEvent('click'); });
   $('#stageWrap').addEventListener('wheel', e => {
     if (!S.doc || !(e.ctrlKey || e.metaKey)) return;
     e.preventDefault(); setZoom(curZoom() * (e.deltaY < 0 ? 1.1 : 1 / 1.1));
@@ -1958,8 +2215,19 @@ function renderToolOpts() {
   hint.innerHTML = '';
   if (!S.doc) { bar.hidden = true; return; }
   if (S.tool === 'select') {
-    bar.hidden = true;
-    hint.innerHTML = `<span><kbd>Click</kbd> select</span><span><kbd>Dbl-click</kbd> go deeper</span><span><kbd>Drag</kbd> move</span><span><kbd>Alt</kbd> deepest</span>`;
+    bar.hidden = false; bar.innerHTML = '';
+    const I = S.interact, ms = markers();
+    const btn = h('button', { class: 'btn btn--sm ix' + (I.on ? ' btn--accent' : ''), html: icon(I.on ? 'x' : 'hover') + (I.on ? 'Exit interact' : 'Interact'),
+      'data-tip': I.on ? 'Back to editing' : 'Try the triggers like a real player: hover, click and leave the canvas', onclick: () => setInteract(!I.on) });
+    bar.append(btn);
+    if (I.on) {
+      if (!ms.length) bar.append(h('span', { class: 'note' }, 'This file has no triggers (markers). Add some in the Triggers tab.'));
+      const opts = [['-1', '—'], ...ms.map((m, i) => [String(i), markerName(m)])];
+      const sel = (key, label, tip) => { const se = h('select', { class: 'sel', style: { maxWidth: '150px' } }, opts.map(([v, l]) => h('option', { value: v, selected: String(I[key]) === v }, l))); se.addEventListener('change', () => { I[key] = +se.value; if (key === 'idle' || key === 'intro') interactEvent('start'); renderInspector(); }); return h('label', { style: { display: 'flex', alignItems: 'center', gap: '5px' }, 'data-tip': tip }, h('span', { class: 'micro' }, label), se); };
+      if (ms.length) bar.append(h('span', { class: 'tsep' }), sel('intro', 'Load', 'Plays once when the player appears'), sel('hover', 'Hover', 'Plays once when the pointer enters'), sel('click', 'Click', 'Plays once on click'), sel('leave', 'Leave', 'Plays once when the pointer leaves'), sel('idle', 'Idle', 'Loops while nothing else plays'),
+        h('span', { class: 'tsep' }), h('span', { class: 'chip', 'data-fam': 'info', id: 'ixNow' }, I.now ? '▶ ' + I.now : 'Waiting'));
+      hint.innerHTML = `<span>Interact mode · hover, click and leave the canvas. Editing is paused.</span>`;
+    } else hint.innerHTML = `<span><kbd>Click</kbd> select</span><span><kbd>Dbl-click</kbd> go deeper</span><span><kbd>Drag</kbd> move</span><span><kbd>Corners</kbd> scale</span><span><kbd>Top dot</kbd> rotate</span>`;
     return;
   }
   bar.hidden = false; bar.innerHTML = '';
@@ -1982,9 +2250,10 @@ function playRange() {
   const d = S.doc; const { t0, t1 } = docTimes();
   if (S.range.kind === 'full') return [t0, t1];
   if (S.range.kind === 'marker') { const m = markers()[S.range.i]; if (m) return [m.tm, m.tm + Math.max(1, m.dr || 1)]; }
+  if (S.range.kind === 'span') return [S.range.a, Math.max(S.range.a + 1, S.range.b)];
   return [d.ip, d.op];
 }
-let lastTs = 0, playOnce = false;
+let lastTs = 0, playOnce = false;   // false | 'once' | 'loop'
 function play() {
   if (!S.doc || S.playing) return;
   const [a, b] = playRange();
@@ -1993,16 +2262,17 @@ function play() {
   S.playing = true; S.dir = S.reverse ? -1 : 1; lastTs = performance.now();
   renderPlayBtn(); requestAnimationFrame(tick);
 }
-function stop() { if (!S.playing) return; S.playing = false; playOnce = false; renderPlayBtn(); renderInspectorSoon(); drawOverlay(); }
+function stop() { S.onEnd = null; if (!S.playing) return; S.playing = false; playOnce = false; renderPlayBtn(); renderInspectorSoon(); drawOverlay(); }
+function finishOnce() { const cb = S.onEnd; S.onEnd = null; S.playing = false; playOnce = false; renderPlayBtn(); renderInspectorSoon(); drawOverlay(); cb?.(); }
 function toggle() { S.playing ? stop() : play(); }
 function tick(ts) {
   if (!S.playing) return;
-  const dt = Math.min(0.1, (ts - lastTs) / 1000); lastTs = ts;
+  const dt = clamp((ts - lastTs) / 1000, 0, 0.1); lastTs = Math.max(ts, lastTs);
   const [a, b] = playRange();
   let f = S.frame + dt * S.doc.fr * S.speed * S.dir;
-  const mode = playOnce ? 'once' : S.loopMode;
-  if (f >= b) { if (mode === 'loop') f = a + ((f - a) % Math.max(1e-6, b - a)); else if (mode === 'bounce') { f = b - (f - b) - 0.001; S.dir = -1; } else { f = b - 0.001; setFrame(f); stop(); return; } }
-  if (f < a) { if (mode === 'loop') f = b - ((a - f) % Math.max(1e-6, b - a)) - 0.001; else if (mode === 'bounce') { f = a + (a - f); S.dir = 1; } else { f = a; setFrame(f); stop(); return; } }
+  const mode = playOnce || S.loopMode;
+  if (f >= b) { if (mode === 'loop') f = a + ((f - a) % Math.max(1e-6, b - a)); else if (mode === 'bounce') { f = b - (f - b) - 0.001; S.dir = -1; } else { f = b - 0.001; setFrame(f, true); finishOnce(); return; } }
+  if (f < a) { if (mode === 'loop') f = b - ((a - f) % Math.max(1e-6, b - a)) - 0.001; else if (mode === 'bounce') { f = a + (a - f); S.dir = 1; } else { f = a; setFrame(f, true); finishOnce(); return; } }
   setFrame(f, true);
   requestAnimationFrame(tick);
 }
@@ -2016,10 +2286,39 @@ function setFrame(f, fromPlay) {
 }
 const drawOverlaySoon = (() => { let last = 0; return () => { const n = performance.now(); if (n - last > 120) { last = n; drawOverlay(); } }; })();
 function stepFrame(n) { stop(); setFrame(Math.round(S.frame) + n); }
-function playMarker(i, once) {
+function playMarker(i, once, onEnd) {
   const m = markers()[i]; if (!m) return;
   S.range = { kind: 'marker', i }; S.selMarker = i;
-  stop(); S.frame = m.tm; playOnce = !!once; renderTransport(); renderTimeline(); play();
+  stop(); S.frame = m.tm; S.dir = 1;
+  playOnce = once === true ? 'once' : once === 'loop' ? 'loop' : false;
+  S.onEnd = onEnd || null;
+  if (S.interact.on) { S.interact.now = markerName(m); const c = $('#ixNow'); if (c) c.textContent = '▶ ' + markerName(m); }
+  renderTransport(); renderTimelineSoon(); play();
+}
+/* ---------- interact mode: hover / click the canvas like a real player ---------- */
+function interactDefaults() {
+  const ms = markers(), f = re => ms.findIndex(m => re.test(markerName(m))), I = S.interact;
+  const def = f(/^default:/i);
+  I.hover = def >= 0 ? def : f(/hover|over/i);
+  I.click = f(/click|tap|press/i);
+  I.leave = f(/leave|hover-?out|mouse-?out/i);
+  I.idle = f(/loop|idle/i);
+  I.intro = f(/^in\b|^in-|reveal|intro|enter|appear/i);
+}
+function setInteract(on) {
+  S.interact.on = on;
+  $('#stage').classList.toggle('interact', on);
+  stop();
+  if (on) { hoverId = null; if (S.tool !== 'select') setTool('select'); interactEvent('start'); }
+  else { S.range = { kind: 'work' }; renderTransport(); }
+  renderToolOpts(); drawOverlay(); renderInspector();
+}
+function interactEvent(kind) {
+  const I = S.interact;
+  const idle = () => { if (I.idle >= 0) playMarker(I.idle, 'loop'); else { const c = $('#ixNow'); if (c) c.textContent = 'Waiting · hover or click'; } };
+  const i = { hover: I.hover, click: I.click, leave: I.leave, start: I.intro }[kind];
+  if (i != null && i >= 0) playMarker(i, true, idle);
+  else if (kind === 'start' || kind === 'leave') { stop(); if (kind === 'start' && I.hover >= 0) { S.frame = markers()[I.hover].tm; renderFrame(); updatePlayhead(); } idle(); }
 }
 function renderPlayBtn() {
   const b = $('#tPlay');
@@ -2088,8 +2387,9 @@ function renderTimeline() {
   // header
   const head = h('div', { class: 'tlhead' });
   const rows = visibleRows();
-  head.append(h('div', { class: 'corner' }, h('span', { class: 'micro' }, 'Elements'), h('span', { style: { fontSize: 'var(--fs-2xs)', color: 'var(--n-500)' } }, `${rows.filter(r => r.kind !== 'prop').length} shown`)));
-  const ruler = h('div', { class: 'ruler', style: { width: G.width + 'px' } });
+  const rowA = h('div', { class: 'tlhrow' }), rowB = h('div', { class: 'tlhrow mrow' });
+  rowA.append(h('div', { class: 'corner' }, h('span', { class: 'micro' }, 'Elements'), h('span', { style: { fontSize: 'var(--fs-2xs)', color: 'var(--n-500)' } }, `${rows.filter(r => r.kind !== 'prop').length} shown · drag the ruler to scrub`)));
+  const ruler = h('div', { class: 'ruler', style: { width: G.width + 'px' }, 'data-tip': 'Drag to scrub the playhead' });
   const steps = [1, 2, 5, 10, 15, 20, 30, 60, 120, 300, 600, 1200];
   const step = steps.find(s => s * G.ppf >= 46) || 1200;
   const minor = [1, 2, 5, 10].reverse().find(s => step % s === 0 && s < step && s * G.ppf >= 7) || 0;
@@ -2097,25 +2397,26 @@ function renderTimeline() {
     ruler.append(h('i', { class: 'tick maj', style: { left: fx(f) + 'px' } }), h('span', { class: 'rlab', style: { left: fx(f) + 'px' } }, f));
   }
   if (minor) for (let f = Math.ceil(G.t0 / minor) * minor; f <= G.t1; f += minor) if (f % step) ruler.append(h('i', { class: 'tick min', style: { left: fx(f) + 'px' } }));
-  const work = h('div', { class: 'work', 'data-tip': `Work area (document in/out) ${fmtN(S.doc.ip)}–${fmtN(S.doc.op)} · drag the edges`, style: { left: fx(S.doc.ip) + 'px', width: Math.max(2, (S.doc.op - S.doc.ip) * G.ppf) + 'px' } },
-    h('div', { class: 'wh l', 'data-drag': 'wa-in' }), h('div', { class: 'wh r', 'data-drag': 'wa-out' }));
+  const work = h('div', { class: 'work', style: { left: fx(S.doc.ip) + 'px', width: Math.max(2, (S.doc.op - S.doc.ip) * G.ppf) + 'px' } },
+    h('div', { class: 'wh l', 'data-drag': 'wa-in', 'data-tip': `Work area start ${fmtN(S.doc.ip)} · drag` }), h('div', { class: 'wh r', 'data-drag': 'wa-out', 'data-tip': `Work area end ${fmtN(S.doc.op)} · drag` }));
   ruler.append(work);
-  const lane = h('div', { class: 'mlane' });
+  rowA.append(ruler);
+  const lane = h('div', { class: 'mlane', style: { width: G.width + 'px' } });
   const laneEnds = [];
   markers().forEach((m, i) => {
     const v = famVars(markerFam(i));
-    const x0 = fx(m.tm), w = Math.max(14, (m.dr || 0) * G.ppf);
+    const x0 = fx(m.tm), w = Math.max(18, (m.dr || 0) * G.ppf);
     let li = laneEnds.findIndex(e => e <= x0 + 0.5); if (li < 0) { li = laneEnds.length; laneEnds.push(0); }
     laneEnds[li] = x0 + w;
-    lane.append(h('div', { class: 'mspan' + (S.selMarker === i ? ' on' : ''), 'data-drag': 'mk', 'data-i': i, 'data-tip': `${markerName(m)} · ${fmtN(m.tm)}–${fmtN(m.tm + (m.dr || 0))} · drag to move, double-click to play`,
-      style: { left: x0 + 'px', top: (2 + li * 17) + 'px', width: w + 'px', '--mt': v.t, '--ml': v.l, '--mi': v.i } }, markerName(m), h('i', { class: 'me', 'data-drag': 'mk-dr', 'data-i': i })));
+    lane.append(h('div', { class: 'mspan' + (S.selMarker === i ? ' on' : ''), 'data-drag': 'mk-sel', 'data-i': i, 'data-tip': `${markerName(m)} · frames ${fmtN(m.tm)}–${fmtN(m.tm + (m.dr || 0))}\nClick: jump · double-click: play · drag ⋮ to move, right edge to resize`,
+      style: { left: x0 + 'px', top: (3 + li * 18) + 'px', width: w + 'px', '--mt': v.t, '--ml': v.l, '--mi': v.i } },
+      h('i', { class: 'mg', 'data-drag': 'mk', 'data-i': i }), h('span', { class: 'mn' }, markerName(m)), h('i', { class: 'me', 'data-drag': 'mk-dr', 'data-i': i })));
   });
   const lanes = Math.max(1, laneEnds.length);
-  lane.style.height = (lanes * 17 + 2) + 'px';
-  ruler.style.height = (26 + lanes * 17) + 'px';
-  inner.style.setProperty('--rh', (26 + lanes * 17) + 'px');
-  ruler.append(lane);
-  head.append(ruler);
+  lane.style.height = (lanes * 18 + 4) + 'px';
+  rowB.append(h('div', { class: 'corner' }, h('span', { class: 'micro', style: { flex: 1 } }, 'Triggers'),
+    h('button', { class: 'ibtn', 'data-tip': 'Add a trigger at the playhead', 'aria-label': 'Add trigger', html: icon('plus'), onclick: () => { commit(() => { S.doc.markers = S.doc.markers || []; S.doc.markers.push({ tm: Math.round(S.frame), cm: 'segment ' + (markers().length + 1), dr: Math.max(1, Math.min(30, Math.round(S.doc.op - S.frame))) }); S.doc.markers.sort((a, b) => a.tm - b.tm); }); } })), lane);
+  head.append(rowA, rowB);
   inner.append(head);
   // body rows
   const body = h('div', { class: 'tlbody', style: { position: 'relative' } });
@@ -2237,9 +2538,9 @@ function bindTimeline() {
       if (a === 'toggle') { S.expanded.has(n.id) ? S.expanded.delete(n.id) : S.expanded.add(n.id); renderTimeline(); }
       else if (a === 'hide') commit(() => { n.obj.hd ? delete n.obj.hd : (n.obj.hd = true); });
       else if (a === 'solo') { S.solo = S.solo === n.id ? null : n.id; renderTimeline(); reloadPreview(); toast(S.solo ? `Solo: ${nodeName(n)} (preview only)` : 'Solo off'); }
-      else if (a === 'freeze') doFreeze(n, !n.animProps.length);
+      else if (a === 'freeze') freezeMenu(n, act);
       else if (a === 'menu') nodeMenu(n, act);
-      else if (a === 'pfreeze') { const pr = PROPS.get(row.dataset.prop); commit(() => freezeProp(pr, 'now')); toast(`${pr.name} frozen at frame ${Math.floor(S.frame)}`, false, true); }
+      else if (a === 'pfreeze') freezeMenu({ pr: PROPS.get(row.dataset.prop) }, act);
       else if (a === 'pmenu') propMenu(PROPS.get(row.dataset.prop), act);
       return;
     }
@@ -2247,6 +2548,7 @@ function bindTimeline() {
   });
   inner.addEventListener('dblclick', e => {
     const mk = e.target.closest('.mspan'); if (mk) { playMarker(+mk.dataset.i, true); return; }
+    const ke = e.target.closest('.key'); if (ke) { const pr = PROPS.get(ke.closest('.row').dataset.prop), k = pr?.prop.k[+ke.dataset.k]; if (k) { stop(); setFrame(toGlobal(pr.node.chain, k.t)); } return; }
     const nm = e.target.closest('.row:not(.prop) .lab .nm'); if (!nm) return;
     const n = NODES.get(nm.closest('.row').dataset.id); if (!n) return;
     const inp = h('input', { value: n.obj.nm || '', style: { all: 'unset', flex: 1, fontSize: 'var(--fs-sm)', fontWeight: 600, color: 'var(--n-900)', background: 'var(--n-0)', boxShadow: 'var(--ring)', borderRadius: '3px', padding: '0 3px', minWidth: 0 } });
@@ -2276,16 +2578,20 @@ function bindTimeline() {
       if (e.shiftKey || e.metaKey || e.ctrlKey) { S.selKeys.has(k) ? S.selKeys.delete(k) : S.selKeys.add(k); }
       else if (!S.selKeys.has(k)) { S.selKeys.clear(); S.selKeys.add(k); }
       if (S.sel !== pr.node.id) S.sel = pr.node.id;
+      S.focus = 'keys';
       const items = [...S.selKeys].map(k => ({ k, pr: KEYPR.get(k), t0: k.t })).filter(x => x.pr);
-      st = { kind, items, applied: 0, anchorG: toGlobal(pr.node.chain, k.t) };
+      const moving = new Set(items.map(x => x.k)), snaps = [S.frame, S.doc.ip, S.doc.op];
+      markers().forEach(m => snaps.push(m.tm, m.tm + (m.dr || 0)));
+      for (const [ko, kp] of KEYPR) if (!moving.has(ko)) snaps.push(toGlobal(kp.node.chain, ko.t));
+      st = { kind, items, applied: 0, anchorG: toGlobal(pr.node.chain, k.t), snaps };
       renderTimeline(); renderInspector();
-      if (!e.altKey) setFrame(toGlobal(pr.node.chain, k.t));
     } else if (kind && kind.startsWith('layer')) {
       const n = NODES.get(row.dataset.id);
       st = { kind, n, applied: 0, ip: n.obj.ip, op: n.obj.op, scale: n.chain.reduce((a, c) => a * (c.sr || 1), 1) };
       if (S.sel !== n.id) selectNode(n.id, { reveal: false });
     } else if (kind === 'wa-in' || kind === 'wa-out') st = { kind, ip: S.doc.ip, op: S.doc.op };
     else if (kind === 'mk' || kind === 'mk-dr') { const i = +dragEl.dataset.i, m = markers()[i]; S.selMarker = i; st = { kind, i, tm: m.tm, dr: m.dr || 0 }; }
+    else if (kind === 'mk-sel') { const i = +dragEl.dataset.i, m = markers()[i]; S.selMarker = i; stop(); setFrame(m.tm); st = { kind: 'scrub' }; document.querySelectorAll('.mspan').forEach(x => x.classList.toggle('on', +x.dataset.i === i)); }
     else if (t.closest('.ruler')) { stop(); st = { kind: 'scrub' }; setFrame(Math.round(xf(xIn))); }
     else if (row) {
       st = { kind: 'marquee', x0: e.clientX - r.left, y0: e.clientY - r.top, rowId: row.dataset.id, fx: Math.round(xf(xIn)) };
@@ -2303,10 +2609,11 @@ function bindTimeline() {
       if (st.kind === 'marquee') { drawMarquee(st, ev); return; }
       if (firstMove) { gestureStart(); stop(); }
       if (st.kind === 'key') {
-        // snap the grabbed key to the playhead or other frames
+        // snap the grabbed key to the playhead, triggers or other keys (hold Alt to move freely)
+        if (!ev.altKey) { const g = st.anchorG + df; let best = null; for (const c of st.snaps) if (Math.abs(c - g) * G.ppf <= 6 && (best == null || Math.abs(c - g) < Math.abs(best - g))) best = c; if (best != null) df = Math.round(best - st.anchorG); }
         st.items.forEach(({ k, pr, t0 }) => { const sc = pr.node.chain.reduce((a, c) => a * (c.sr || 1), 1); k.t = round(t0 + df / sc, 3); });
         renderTimelineSoon(); reloadPreviewSoon();
-        showDragTip(ev, `${df >= 0 ? '+' : '−'}${Math.abs(df)}f`);
+        showDragTip(ev, `frame ${fmtN(st.anchorG + df)}  (${df >= 0 ? '+' : '−'}${Math.abs(df)})`);
       } else if (st.kind === 'layer') {
         const diff = df / st.scale - st.applied; if (diff) { shiftLayer(st.n.obj, diff); st.applied += diff; }
         renderTimelineSoon(); reloadPreviewSoon(); showDragTip(ev, `${df >= 0 ? '+' : '−'}${Math.abs(df)}f`);
@@ -2325,10 +2632,10 @@ function bindTimeline() {
       if (st.kind === 'marquee') {
         if (!st.moved) {
           const n = NODES.get(st.rowId);
-          S.selKeys.clear(); stop();
+          S.selKeys.clear(); stop(); S.focus = 'track';
           if (n && S.sel !== n.id) S.sel = n.id;
           setFrame(st.fx); renderTimeline(); renderInspector(); drawOverlay();
-        } else { renderTimeline(); renderInspector(); }
+        } else { S.focus = 'keys'; renderTimeline(); renderInspector(); }
         return;
       }
       if (!st.moved) { if (st.kind === 'mk') { renderTimeline(); setTab('triggers'); } return; }
@@ -2367,6 +2674,369 @@ function drawMarquee(st, ev) {
 let dragTip;
 function showDragTip(ev, text) { if (!dragTip) { dragTip = h('div', { class: 'tip' }); document.body.append(dragTip); } dragTip.textContent = text; dragTip.style.left = (ev.clientX + 12) + 'px'; dragTip.style.top = (ev.clientY - 28) + 'px'; }
 function hideDragTip() { dragTip?.remove(); dragTip = null; }
+
+/* =====================================================================
+   Preset animation library
+   Transform presets drive a "✦" null parent (layers) or a "✦" wrapper
+   group (groups), pivoting on the element's visual center — so they add
+   on top of any existing motion and can be removed by deleting the ✦ item.
+   ===================================================================== */
+const PE = {
+  lin: [0, 0, 1, 1], soft: [0.33, 0, 0.67, 1], io: [0.45, 0, 0.55, 1], out: [0.16, 1, 0.3, 1], in: [0.6, 0, 0.9, 0.3],
+  back: [0.34, 1.56, 0.64, 1], anti: [0.36, 0, 0.66, -0.56], fall: [0.55, 0, 1, 0.45], rise: [0, 0.55, 0.45, 1], hold: null
+};
+const PE_MIRROR = { out: 'in', in: 'out', back: 'anti', anti: 'back', fall: 'rise', rise: 'fall' };
+function mirrorCh(keys) {
+  const n = keys.length;
+  return keys.map((k, i) => [round(1 - keys[n - 1 - i][0], 4), keys[n - 1 - i][1], i < n - 1 ? (PE_MIRROR[keys[n - 2 - i][2]] || keys[n - 2 - i][2]) : undefined]);
+}
+function mirrorTracks(tr) { const o = {}; for (const k in tr) o[k] = mirrorCh(tr[k]); return o; }
+/* oscillation helper: n swings with decaying amplitude, returns keys of [u, value] */
+function osc(n, amp, { decay = 0.75, ease = 'io', end = 1, vec = null } = {}) {
+  const out = [[0, vec ? vec(0) : 0, ease]];
+  for (let i = 1; i <= n; i++) { const a = amp * Math.pow(decay, i - 1) * (i % 2 ? 1 : -1); out.push([round(end * i / (n + 1), 4), vec ? vec(a) : a, ease]); }
+  out.push([end, vec ? vec(0) : 0, ease]);
+  if (end < 1) out.push([1, vec ? vec(0) : 0]);
+  return out;
+}
+function seeded(seed) { let x = seed; return () => { x = (x * 16807) % 2147483647; return (x - 1) / 2147483646; }; }
+function wiggleKeys(n, amp, seed, vec) { const r = seeded(seed); const out = [[0, vec ? [0, 0] : 0, 'io']]; for (let i = 1; i < n; i++) out.push([i / n, vec ? [(r() * 2 - 1) * amp[0], (r() * 2 - 1) * amp[1]] : (r() * 2 - 1) * amp, 'io']); out.push([1, vec ? [0, 0] : 0]); return out; }
+const fadeIn = (end = 0.4) => [[0, 0, 'soft'], [end, 1]];
+
+/* each preset: id, name, cat, dur (s), loop?, pivot ('center'|'top'|'bottom'), tracks(c) → { p, s, r, o, ts, te, to } */
+const PRESETS = [];
+const P = (cat, id, name, dur, tracks, extra = {}) => PRESETS.push({ cat, id, name, dur, tracks, ...extra });
+/* ---- Entrance ---- */
+const ENTER = {
+  fade: ['Fade', 0.5, c => ({ o: [[0, 0, 'soft'], [1, 1]] })],
+  pop: ['Pop', 0.5, c => ({ s: [[0, 0, 'back'], [1, 1]], o: fadeIn(0.3) })],
+  scale: ['Scale', 0.6, c => ({ s: [[0, 0.6, 'out'], [1, 1]], o: fadeIn(0.5) })],
+  zoom: ['Zoom', 0.7, c => ({ s: [[0, 3, 'out'], [1, 1]], o: fadeIn(0.5) })],
+  grow: ['Grow', 0.6, c => ({ s: [[0, 0, 'out'], [1, 1]] })],
+  slideL: ['Slide from left', 0.7, c => ({ p: [[0, [c.offL, 0], 'out'], [1, [0, 0]]] })],
+  slideR: ['Slide from right', 0.7, c => ({ p: [[0, [c.offR, 0], 'out'], [1, [0, 0]]] })],
+  slideT: ['Slide from top', 0.7, c => ({ p: [[0, [0, c.offT], 'out'], [1, [0, 0]]] })],
+  slideB: ['Slide from bottom', 0.7, c => ({ p: [[0, [0, c.offB], 'out'], [1, [0, 0]]] })],
+  rise: ['Rise', 0.6, c => ({ p: [[0, [0, 0.35 * c.h], 'out'], [1, [0, 0]]], o: fadeIn(0.6) })],
+  sink: ['Descend', 0.6, c => ({ p: [[0, [0, -0.35 * c.h], 'out'], [1, [0, 0]]], o: fadeIn(0.6) })],
+  spin: ['Spin', 0.8, c => ({ r: [[0, -180, 'out'], [1, 0]], s: [[0, 0, 'out'], [1, 1]] })],
+  flipX: ['Flip horizontal', 0.6, c => ({ s: [[0, [0, 1], 'back'], [1, [1, 1]]] })],
+  flipY: ['Flip vertical', 0.6, c => ({ s: [[0, [1, 0], 'back'], [1, [1, 1]]] })],
+  roll: ['Roll', 0.9, c => ({ p: [[0, [c.offL, 0], 'out'], [1, [0, 0]]], r: [[0, -360, 'out'], [1, 0]] })],
+  twist: ['Twist', 0.7, c => ({ r: [[0, 90, 'back'], [1, 0]], s: [[0, 0.2, 'back'], [1, 1]], o: fadeIn(0.4) })],
+  blur: ['Soft zoom', 0.8, c => ({ s: [[0, 1.3, 'out'], [1, 1]], o: fadeIn(0.8) })]
+};
+const EXIT_NAMES = { fade: 'Fade out', pop: 'Pop out', scale: 'Scale out', zoom: 'Zoom out', grow: 'Shrink out', slideL: 'Slide out left', slideR: 'Slide out right', slideT: 'Slide out top', slideB: 'Slide out bottom',
+  rise: 'Sink out', sink: 'Lift out', spin: 'Spin out', flipX: 'Flip horizontal out', flipY: 'Flip vertical out', roll: 'Roll out', twist: 'Twist out', blur: 'Soft zoom out' };
+for (const [id, [name, dur, fn]] of Object.entries(ENTER)) {
+  P('in', 'in-' + id, name.replace(/^Slide from (\w+)$/, 'Slide in from $1') + (/^Slide/.test(name) ? '' : ' in'), dur, fn);
+  P('out', 'out-' + id, EXIT_NAMES[id], dur, c => mirrorTracks(fn(c)));
+}
+P('in', 'in-drop', 'Drop in', 1.0, c => ({ p: [[0, [0, c.offT], 'fall'], [0.5, [0, 0], 'rise'], [0.68, [0, -0.18 * c.h], 'fall'], [0.83, [0, 0], 'rise'], [0.92, [0, -0.05 * c.h], 'fall'], [1, [0, 0]]] }));
+P('in', 'in-elastic', 'Elastic in', 0.9, c => ({ s: [[0, 0, 'out'], [0.35, 1.25, 'io'], [0.55, 0.9, 'io'], [0.75, 1.05, 'io'], [1, 1]] }));
+P('in', 'in-bounce', 'Bounce in', 0.8, c => ({ s: [[0, 0.3, 'out'], [0.4, 1.1, 'io'], [0.6, 0.95, 'io'], [0.8, 1.02, 'io'], [1, 1]], o: fadeIn(0.3) }));
+P('in', 'in-swing', 'Swing in', 0.9, c => ({ r: [[0, -70, 'out'], [0.5, 15, 'io'], [0.75, -6, 'io'], [1, 0]], o: fadeIn(0.3) }), { pivot: 'top' });
+P('in', 'in-stretch', 'Stretch in', 0.7, c => ({ s: [[0, [1.6, 0.2], 'out'], [0.5, [0.85, 1.15], 'io'], [0.8, [1.05, 0.95], 'io'], [1, [1, 1]]], o: fadeIn(0.3) }));
+P('in', 'in-unfold', 'Unfold', 0.6, c => ({ s: [[0, [1, 0], 'out'], [1, [1, 1]]] }), { pivot: 'top' });
+P('in', 'in-float', 'Float in', 1.0, c => ({ p: [[0, [0, 0.15 * c.h], 'soft'], [1, [0, 0]]], s: [[0, 0.9, 'soft'], [1, 1]], o: fadeIn(0.7) }));
+P('in', 'in-blink', 'Blink in', 0.6, c => ({ o: [[0, 0, 'hold'], [0.2, 1, 'hold'], [0.3, 0, 'hold'], [0.45, 1, 'hold'], [0.55, 0, 'hold'], [0.7, 1]] }));
+P('out', 'out-fall', 'Fall out', 0.8, c => ({ p: [[0, [0, 0], 'anti'], [1, [0, c.offB]]], r: [[0, 0, 'in'], [1, 25]] }));
+P('out', 'out-shrink', 'Shrink & fade', 0.5, c => ({ s: [[0, 1, 'in'], [1, 0.3]], o: [[0, 1, 'in'], [1, 0]] }));
+P('out', 'out-blink', 'Blink out', 0.6, c => ({ o: [[0, 1, 'hold'], [0.25, 0, 'hold'], [0.4, 1, 'hold'], [0.55, 0, 'hold'], [0.65, 1, 'hold'], [0.8, 0]] }));
+P('out', 'out-explode', 'Burst out', 0.45, c => ({ s: [[0, 1, 'io'], [0.35, 1.15, 'in'], [1, 1.8]], o: [[0.35, 1, 'in'], [1, 0]] }));
+/* ---- Emphasis ---- */
+P('emph', 'pulse', 'Pulse', 0.8, c => ({ s: [[0, 1, 'io'], [0.5, 1.12, 'io'], [1, 1]] }));
+P('emph', 'heartbeat', 'Heartbeat', 1.2, c => ({ s: [[0, 1, 'io'], [0.14, 1.18, 'io'], [0.28, 1, 'io'], [0.42, 1.18, 'io'], [0.7, 1]] }));
+P('emph', 'shake', 'Shake', 0.7, c => ({ p: osc(6, 0.08 * c.w, { decay: 0.8, vec: a => [a, 0] }) }));
+P('emph', 'shakeY', 'Shake vertical', 0.7, c => ({ p: osc(6, 0.08 * c.h, { decay: 0.8, vec: a => [0, a] }) }));
+P('emph', 'wobble', 'Wobble', 1.0, c => ({ p: osc(5, 0.22 * c.w, { decay: 0.7, vec: a => [a, 0] }), r: osc(5, -6, { decay: 0.7 }) }));
+P('emph', 'swing', 'Swing', 1.0, c => ({ r: osc(4, 15, { decay: 0.65 }) }), { pivot: 'top' });
+P('emph', 'ring', 'Ring', 1.0, c => ({ r: osc(8, 20, { decay: 0.8 }) }), { pivot: 'top' });
+P('emph', 'tilt', 'Tilt', 0.8, c => ({ r: [[0, 0, 'io'], [0.5, -12, 'io'], [1, 0]] }));
+P('emph', 'nod', 'Nod', 0.8, c => ({ r: [[0, 0, 'io'], [0.25, 10, 'io'], [0.5, -3, 'io'], [0.75, 5, 'io'], [1, 0]] }), { pivot: 'bottom' });
+P('emph', 'headshake', 'Head shake', 1.0, c => ({ p: osc(4, 0.06 * c.w, { decay: 0.7, end: 0.5, vec: a => [a, 0] }), r: osc(4, -9, { decay: 0.7, end: 0.5 }) }));
+P('emph', 'jello', 'Jello', 0.9, c => ({ s: [[0, [1, 1], 'io'], [0.22, [1.25, 0.75], 'io'], [0.33, [0.75, 1.25], 'io'], [0.44, [1.15, 0.85], 'io'], [0.55, [0.95, 1.05], 'io'], [0.7, [1.05, 0.95], 'io'], [1, [1, 1]]] }));
+P('emph', 'rubber', 'Rubber band', 0.8, c => ({ s: [[0, [1, 1], 'io'], [0.3, [1.25, 0.75], 'io'], [0.4, [0.75, 1.25], 'io'], [0.5, [1.15, 0.85], 'io'], [0.65, [0.95, 1.05], 'io'], [0.75, [1.05, 0.95], 'io'], [1, [1, 1]]] }));
+P('emph', 'tada', 'Tada', 1.0, c => ({ s: [[0, 1, 'io'], [0.1, 0.9, 'io'], [0.3, 1.1, 'io'], [0.9, 1.1, 'io'], [1, 1]], r: [[0, 0, 'io'], [0.1, -3, 'io'], [0.3, 3, 'io'], [0.4, -3, 'io'], [0.5, 3, 'io'], [0.6, -3, 'io'], [0.7, 3, 'io'], [0.8, -3, 'io'], [0.9, 3, 'io'], [1, 0]] }));
+P('emph', 'jump', 'Jump', 0.8, c => ({ p: [[0, [0, 0], 'rise'], [0.4, [0, -0.35 * c.h], 'fall'], [0.8, [0, 0], 'rise'], [0.9, [0, -0.05 * c.h], 'fall'], [1, [0, 0]]], s: [[0, [1, 1], 'io'], [0.1, [1.1, 0.9], 'io'], [0.22, [0.95, 1.05], 'io'], [0.75, [1, 1], 'io'], [0.84, [1.12, 0.88], 'io'], [1, [1, 1]]] }), { pivot: 'bottom' });
+P('emph', 'bounce', 'Bounce', 1.0, c => ({ p: [[0, [0, 0], 'hold'], [0.2, [0, 0], 'rise'], [0.4, [0, -0.3 * c.h], 'fall'], [0.53, [0, 0], 'rise'], [0.7, [0, -0.15 * c.h], 'fall'], [0.8, [0, 0], 'rise'], [0.9, [0, -0.04 * c.h], 'fall'], [1, [0, 0]]] }));
+P('emph', 'squash', 'Squash & stretch', 0.8, c => ({ s: [[0, [1, 1], 'io'], [0.3, [1.3, 0.7], 'io'], [0.6, [0.85, 1.2], 'io'], [0.8, [1.05, 0.95], 'io'], [1, [1, 1]]] }), { pivot: 'bottom' });
+P('emph', 'popE', 'Pop', 0.5, c => ({ s: [[0, 1, 'out'], [0.3, 1.25, 'io'], [1, 1]] }));
+P('emph', 'press', 'Press', 0.5, c => ({ s: [[0, 1, 'io'], [0.35, 0.85, 'back'], [1, 1]] }));
+P('emph', 'flash', 'Flash', 1.0, c => ({ o: [[0, 1, 'io'], [0.25, 0, 'io'], [0.5, 1, 'io'], [0.75, 0, 'io'], [1, 1]] }));
+P('emph', 'spinOnce', 'Spin once', 0.9, c => ({ r: [[0, 0, 'io'], [1, 360]] }));
+P('emph', 'flip', 'Flip', 0.8, c => ({ s: [[0, [1, 1], 'io'], [0.5, [-1, 1], 'io'], [1, [1, 1]]] }));
+P('emph', 'attention', 'Attention', 1.0, c => ({ s: [[0, 1, 'io'], [0.3, 1.15, 'io'], [1, 1]], r: [[0, 0, 'io'], [0.3, -8, 'io'], [0.45, 8, 'io'], [0.6, -5, 'io'], [0.75, 3, 'io'], [1, 0]] }));
+P('emph', 'wiggle', 'Wiggle', 1.0, c => ({ p: wiggleKeys(8, [0.06 * c.w, 0.06 * c.h], 7, true), r: wiggleKeys(8, 6, 13) }));
+P('emph', 'glance', 'Lean', 1.0, c => ({ p: [[0, [0, 0], 'io'], [0.4, [0.1 * c.w, 0], 'io'], [0.6, [0.1 * c.w, 0], 'io'], [1, [0, 0]]], r: [[0, 0, 'io'], [0.4, 6, 'io'], [0.6, 6, 'io'], [1, 0]] }));
+P('emph', 'kick', 'Kick back', 0.6, c => ({ p: [[0, [0, 0], 'anti'], [0.4, [-0.15 * c.w, 0], 'back'], [1, [0, 0]]] }));
+/* ---- Loops (seamless) ---- */
+P('loop', 'spinL', 'Spin forever', 2.0, c => ({ r: [[0, 0, 'lin'], [1, 360]] }), { loop: true });
+P('loop', 'spinR', 'Spin backwards', 2.0, c => ({ r: [[0, 0, 'lin'], [1, -360]] }), { loop: true });
+P('loop', 'spinPause', 'Spin & pause', 2.0, c => ({ r: [[0, 0, 'io'], [0.6, 360, 'hold'], [1, 360]] }), { loop: true });
+P('loop', 'float', 'Float', 2.4, c => ({ p: [[0, [0, 0], 'io'], [0.5, [0, -0.1 * c.h], 'io'], [1, [0, 0]]] }), { loop: true });
+P('loop', 'breathe', 'Breathe', 2.4, c => ({ s: [[0, 1, 'io'], [0.5, 1.07, 'io'], [1, 1]] }), { loop: true });
+P('loop', 'pulseL', 'Pulse loop', 1.0, c => ({ s: [[0, 1, 'io'], [0.5, 1.12, 'io'], [1, 1]] }), { loop: true });
+P('loop', 'heartL', 'Heartbeat loop', 1.2, c => ({ s: [[0, 1, 'io'], [0.14, 1.18, 'io'], [0.28, 1, 'io'], [0.42, 1.18, 'io'], [0.7, 1, 'hold'], [1, 1]] }), { loop: true });
+P('loop', 'pendulum', 'Pendulum', 2.0, c => ({ r: [[0, -15, 'io'], [0.5, 15, 'io'], [1, -15]] }), { loop: true, pivot: 'top' });
+P('loop', 'rock', 'Rock', 1.6, c => ({ r: [[0, -6, 'io'], [0.5, 6, 'io'], [1, -6]] }), { loop: true });
+P('loop', 'sway', 'Sway', 2.4, c => ({ p: [[0, [-0.05 * c.w, 0], 'io'], [0.5, [0.05 * c.w, 0], 'io'], [1, [-0.05 * c.w, 0]]], r: [[0, -3, 'io'], [0.5, 3, 'io'], [1, -3]] }), { loop: true });
+P('loop', 'bob', 'Bob', 0.9, c => ({ p: [[0, [0, 0], 'rise'], [0.5, [0, -0.12 * c.h], 'fall'], [1, [0, 0]]] }), { loop: true });
+P('loop', 'bounceL', 'Bounce loop', 1.0, c => ({ p: [[0, [0, 0], 'rise'], [0.45, [0, -0.3 * c.h], 'fall'], [0.9, [0, 0], 'hold'], [1, [0, 0]]], s: [[0, [1.12, 0.88], 'io'], [0.15, [0.95, 1.05], 'io'], [0.8, [1, 1], 'io'], [0.92, [1.12, 0.88], 'io'], [1, [1.12, 0.88]]] }), { loop: true, pivot: 'bottom' });
+P('loop', 'orbit', 'Orbit', 2.4, c => { const k = []; for (let i = 0; i <= 12; i++) { const a = i / 12 * Math.PI * 2; k.push([i / 12, [Math.cos(a) * 0.15 * c.w - 0.15 * c.w, Math.sin(a) * 0.15 * c.h], 'lin']); } return { p: k }; }, { loop: true });
+P('loop', 'eight', 'Figure eight', 3.0, c => { const k = []; for (let i = 0; i <= 16; i++) { const a = i / 16 * Math.PI * 2; k.push([i / 16, [Math.sin(a) * 0.15 * c.w, Math.sin(2 * a) * 0.08 * c.h], 'lin']); } return { p: k }; }, { loop: true });
+P('loop', 'vibrate', 'Vibrate', 0.25, c => ({ p: [[0, [0, 0], 'lin'], [0.25, [0.02 * c.w, -0.02 * c.h], 'lin'], [0.5, [-0.02 * c.w, 0.02 * c.h], 'lin'], [0.75, [0.02 * c.w, 0.02 * c.h], 'lin'], [1, [0, 0]]] }), { loop: true });
+P('loop', 'jiggle', 'Jiggle', 1.0, c => ({ s: [[0, [1, 1], 'io'], [0.25, [1.06, 0.94], 'io'], [0.5, [1, 1], 'io'], [0.75, [0.94, 1.06], 'io'], [1, [1, 1]]] }), { loop: true });
+P('loop', 'wiggleL', 'Wiggle loop', 2.0, c => ({ p: wiggleKeys(10, [0.05 * c.w, 0.05 * c.h], 3, true), r: wiggleKeys(10, 5, 5) }), { loop: true });
+P('loop', 'blinkL', 'Blink loop', 1.0, c => ({ o: [[0, 1, 'hold'], [0.5, 0, 'hold'], [1, 1]] }), { loop: true });
+P('loop', 'glow', 'Fade loop', 2.0, c => ({ o: [[0, 1, 'io'], [0.5, 0.45, 'io'], [1, 1]] }), { loop: true });
+P('loop', 'shakeL', 'Shake every so often', 2.0, c => ({ r: [[0, 0, 'hold'], [0.6, 0, 'io'], [0.67, -10, 'io'], [0.74, 10, 'io'], [0.81, -8, 'io'], [0.88, 6, 'io'], [0.95, 0, 'hold'], [1, 0]] }), { loop: true });
+P('loop', 'flipL', 'Coin flip', 1.6, c => ({ s: [[0, [1, 1], 'io'], [0.5, [-1, 1], 'io'], [1, [1, 1]]] }), { loop: true });
+/* ---- Stroke (trim paths) ---- */
+P('stroke', 'drawOn', 'Draw on', 1.0, c => ({ te: [[0, 0, 'io'], [1, 100]] }), { stroke: true });
+P('stroke', 'drawOff', 'Draw off', 1.0, c => ({ ts: [[0, 0, 'io'], [1, 100]] }), { stroke: true });
+P('stroke', 'unwrite', 'Erase backwards', 1.0, c => ({ te: [[0, 100, 'io'], [1, 0]] }), { stroke: true });
+P('stroke', 'drawCenter', 'Draw from middle', 1.0, c => ({ ts: [[0, 50, 'io'], [1, 0]], te: [[0, 50, 'io'], [1, 100]] }), { stroke: true });
+P('stroke', 'drawLoop', 'Draw on & off', 2.0, c => ({ te: [[0, 0, 'io'], [0.5, 100]], ts: [[0, 0, 'hold'], [0.5, 0, 'io'], [1, 100]] }), { stroke: true, loop: true });
+P('stroke', 'trace', 'Trace loop', 1.6, c => ({ ts: [[0, 0]], te: [[0, 30]], to: [[0, 0, 'lin'], [1, 360]] }), { stroke: true, loop: true });
+P('stroke', 'writeLin', 'Write on (steady)', 1.2, c => ({ te: [[0, 0, 'lin'], [1, 100]] }), { stroke: true });
+
+const PCATS = [['all', 'All'], ['in', 'Entrance'], ['out', 'Exit'], ['emph', 'Emphasis'], ['loop', 'Loop'], ['stroke', 'Stroke']];
+const PCAT_FAM = { in: 'pos', out: 'neg', emph: 'vio', loop: 'info', stroke: 'caut' };
+
+/* ---------- building keyframes ---------- */
+function easeKey(name, dims, scalar) {
+  const e = PE[name] || PE.soft;
+  const mk = v => scalar ? v : Array(dims).fill(v);
+  return { o: { x: mk(e[0]), y: mk(e[1]) }, i: { x: mk(e[2]), y: mk(e[3]) } };
+}
+function buildKeys(ch, t0, durF, cycles, toVal, dims, scalar) {
+  const out = [];
+  for (let c = 0; c < cycles; c++) ch.forEach(([u, v, e], i) => {
+    const t = round(t0 + (c + u) * durF, 3);
+    if (out.length && Math.abs(out[out.length - 1].t - t) < 1e-3) out.pop();
+    const k = { t, s: toVal(v) };
+    const last = c === cycles - 1 && i === ch.length - 1;
+    if (!last) { if (e === 'hold') k.h = 1; else Object.assign(k, easeKey(e || 'soft', dims, scalar)); }
+    out.push(k);
+  });
+  return out;
+}
+function presetCtx(n) {
+  const m = measureNode(n);
+  let C, w, hh;
+  if (m && m.w > 0.5 && m.h > 0.5) { C = m.C; w = m.w; hh = m.h; }
+  else { const tr = trOf(n), t = localFrame(n); const p = tr?.p?.s ? [valueAt(tr.p.x, t, 'scalar'), valueAt(tr.p.y, t, 'scalar')] : (valueAt(tr?.p, t, 'vector') || [S.doc.w / 2, S.doc.h / 2]); C = [p[0], p[1]]; w = hh = Math.min(S.doc.w, S.doc.h) / 4; }
+  const last = n.chain[n.chain.length - 1];
+  const W = last?.w || S.doc.w, H = last?.h || S.doc.h;
+  return { C, w, h: hh, W, H, offL: -(C[0] + w / 2 + 12), offR: W - C[0] + w / 2 + 12, offT: -(C[1] + hh / 2 + 12), offB: H - C[1] + hh / 2 + 12 };
+}
+function presetTarget() {
+  let n = S.sel && NODES.get(S.sel);
+  while (n && n.kind === 'item') n = NODES.get(n.parent);
+  return n || null;
+}
+/* apply into S.doc. returns { a, b } global frames covered */
+function applyPreset(n, pre, opt) {
+  const c = presetCtx(n), I = (opt.intensity ?? 100) / 100;
+  const tracks = pre.tracks(c);
+  const fr = S.doc.fr, chainScale = n.chain.reduce((a, x) => a * (x.sr || 1), 1);
+  const L = n.layer.obj;
+  const durF = Math.max(1, Math.round(opt.dur * fr / chainScale));
+  let t0;
+  if (opt.start === 'in') t0 = L.ip;
+  else if (opt.start === 'work') t0 = Math.round(toLocal(n.chain, S.doc.ip));
+  else if (opt.start === 'end') t0 = Math.round(Math.min(L.op, toLocal(n.chain, S.doc.op)) - durF);
+  else t0 = Math.round(localFrame(n));
+  const endLocal = Math.min(L.op, toLocal(n.chain, Math.max(S.doc.op, S.frame + 1)));
+  const cycles = opt.repeat ? Math.max(1, Math.floor((endLocal - t0) / durF)) : 1;
+  const t1 = t0 + cycles * durF;
+  let Cp = c.C.slice();
+  if (pre.pivot === 'top') Cp = [c.C[0], c.C[1] - c.h / 2];
+  if (pre.pivot === 'bottom') Cp = [c.C[0], c.C[1] + c.h / 2];
+  const sv = v => Array.isArray(v) ? [100 * (1 + (v[0] - 1) * I), 100 * (1 + (v[1] - 1) * I), 100] : [100 * (1 + (v - 1) * I), 100 * (1 + (v - 1) * I), 100];
+  const label = '✦ ' + pre.name;
+  const made = [];
+  // transforms
+  if (tracks.p || tracks.s || tracks.r) {
+    const mkProp = (ch, toVal, dims, scalar, stat) => ch ? { a: 1, k: buildKeys(ch, t0, durF, cycles, toVal, dims, scalar) } : { a: 0, k: stat };
+    const pr = mkProp(tracks.p, v => [round(Cp[0] + v[0] * I, 3), round(Cp[1] + v[1] * I, 3), 0], 3, true, [Cp[0], Cp[1], 0]);
+    const s3 = mkProp(tracks.s, v => sv(v).map(x => round(x, 3)), 3, false, [100, 100, 100]);
+    const r1 = mkProp(tracks.r, v => [round(v * I, 3)], 1, false, 0);
+    if (n.kind === 'layer') {
+      const arr = n.arr;
+      const N = { ddd: 0, ind: nextInd(arr), ty: 3, nm: label, sr: 1, ks: { o: sp(0), r: r1, p: pr, a: sp([round(Cp[0], 3), round(Cp[1], 3), 0]), s: s3 }, ao: 0, ip: L.ip, op: L.op, st: 0, bm: 0 };
+      if (L.parent != null) N.parent = L.parent;
+      L.parent = N.ind;
+      arr.push(N); made.push(label);
+    } else {
+      const g = n.obj, arr = n.arr, idx = arr.indexOf(g);
+      const p2 = pr.a ? { a: 1, k: pr.k.map(k => ({ ...k, s: k.s.slice(0, 2) })) } : sp([Cp[0], Cp[1]]);
+      const s2 = s3.a ? { a: 1, k: s3.k.map(k => ({ ...k, s: k.s.slice(0, 2), o: k.o && { x: k.o.x.slice(0, 2), y: k.o.y.slice(0, 2) }, i: k.i && { x: k.i.x.slice(0, 2), y: k.i.y.slice(0, 2) } })) } : sp([100, 100]);
+      const tr = { ty: 'tr', p: p2, a: sp([round(Cp[0], 3), round(Cp[1], 3)]), s: s2, r: r1, o: sp(100), sk: sp(0), sa: sp(0), nm: 'Transform' };
+      arr.splice(idx, 1, { ty: 'gr', nm: label, it: [g, tr], np: 1, bm: 0 });
+      made.push(label);
+    }
+  }
+  // opacity: written onto the element itself (parents don't pass opacity down)
+  if (tracks.o) {
+    const tr = trOf(n);
+    if (tr) {
+      if (!tr.o) tr.o = sp(100);
+      const base = valueAt(tr.o, t0, 'scalar') ?? 100;
+      const keys = buildKeys(tracks.o, t0, durF, cycles, v => [round(base * v, 2)], 1, false);
+      const old = isAnim(tr.o) ? tr.o.k.filter(k => k.t < t0 - 0.01 || k.t > t1 + 0.01) : [];
+      tr.o.a = 1; tr.o.k = [...old, ...keys];
+      normalizeKeys(tr.o, 'scalar');
+      made.push('opacity keys');
+    }
+  }
+  // stroke presets: add a trim paths modifier
+  if (tracks.te || tracks.ts || tracks.to) {
+    const items = n.kind === 'layer' ? n.obj.shapes : n.obj.it;
+    if (!items) throw new Error('Stroke presets need a shape layer or group');
+    const ch = (t, stat) => t ? { a: t.length > 1 ? 1 : 0, k: t.length > 1 ? buildKeys(t, t0, durF, cycles, v => [v], 1, false) : t[0][1] } : sp(stat);
+    const tm = { ty: 'tm', s: ch(tracks.ts, 0), e: ch(tracks.te, 100), o: ch(tracks.to, 0), m: 1, nm: label };
+    const trIdx = items.findIndex(x => x.ty === 'tr');
+    if (trIdx >= 0) items.splice(trIdx, 0, tm); else items.push(tm);
+    made.push(label);
+  }
+  return { a: toGlobal(n.chain, t0), b: toGlobal(n.chain, t1), made };
+}
+
+/* ---------- preview → apply / cancel ---------- */
+S.presetOpts = { start: 'playhead', dur: null, intensity: 100, repeat: null };
+function presetPreview(pre) {
+  const n0 = presetTarget(); if (!n0 && !S.preset) { toast('Select a layer or group first', true); return; }
+  if (!S.preset) S.preset = { snap: JSON.stringify(S.doc), id: n0.id, frame: S.frame };
+  stop();
+  S.doc = JSON.parse(S.preset.snap); S.frame = S.preset.frame;
+  buildTree(); reloadPreview();
+  const n = NODES.get(S.preset.id);
+  if (!n) { presetCancel(); return; }
+  const o = S.presetOpts;
+  const opt = { start: o.start, dur: o.dur ?? pre.dur, intensity: o.intensity, repeat: o.repeat ?? !!pre.loop };
+  let r;
+  try { r = applyPreset(n, pre, opt); }
+  catch (e) { toast(e.message, true); S.doc = JSON.parse(S.preset.snap); S.preset.pid = null; buildTree(); reloadPreview(); renderInspector(); return; }
+  S.preset.pid = pre.id; S.preset.r = r;
+  buildTree(); S.sel = S.preset.id; S.expanded.add(nodeAncestors(n).pop()?.id || n.id);
+  renderTimeline(); reloadPreview(); renderInspector();
+  S.range = { kind: 'span', a: Math.floor(r.a), b: Math.ceil(r.b) + Math.round(S.doc.fr * 0.4) };
+  S.frame = S.range.a; playOnce = 'loop'; renderTransport(); play();
+}
+function presetApply() {
+  if (!S.preset?.pid) return;
+  const pre = PRESETS.find(p => p.id === S.preset.pid);
+  S.undo.push(S.preset.snap); S.redo.length = 0; S.dirty = true; S.preset = null;
+  stop(); S.range = { kind: 'work' };
+  refresh();
+  toast(`Applied “${pre.name}” · delete the ✦ item to remove it`, false, true);
+}
+function presetCancel() {
+  if (!S.preset) return;
+  S.doc = JSON.parse(S.preset.snap); S.frame = S.preset.frame; S.preset = null;
+  stop(); S.range = { kind: 'work' };
+  refresh();
+}
+function presetsOn(n) {
+  const out = [];
+  if (n.kind === 'layer') { let p = n.obj.parent, g = 0; while (p != null && g++ < 30) { const pl = n.arr.find(l => l.ind === p); if (!pl) break; if (/^✦ /.test(pl.nm || '')) out.push({ kind: 'driver', obj: pl, arr: n.arr }); p = pl.parent; } }
+  for (const a of nodeAncestors(n)) if (a.kind === 'group' && /^✦ /.test(a.obj.nm || '')) out.push({ kind: 'wrap', node: a });
+  const items = n.kind === 'layer' ? n.obj.shapes : n.obj.it;
+  (items || []).forEach(it => { if (it.ty === 'tm' && /^✦ /.test(it.nm || '')) out.push({ kind: 'trim', obj: it, arr: items }); });
+  return out;
+}
+function removePresetEntry(e) {
+  if (e.kind === 'driver') { const L = e.obj; e.arr.splice(e.arr.indexOf(L), 1); e.arr.forEach(l => { if (l.parent === L.ind) { if (L.parent != null) l.parent = L.parent; else delete l.parent; } }); }
+  else if (e.kind === 'wrap') { const a = e.node.arr, i = a.indexOf(e.node.obj); a.splice(i, 1, e.node.obj.it[0]); }
+  else if (e.kind === 'trim') e.arr.splice(e.arr.indexOf(e.obj), 1);
+}
+
+/* ---------- thumbnails (CSS keyframes sampled from the same tracks) ---------- */
+let presetCSSDone = false;
+function presetCSS() {
+  if (presetCSSDone) return; presetCSSDone = true;
+  const c = { C: [36, 24], w: 18, h: 18, W: 72, H: 48 };
+  Object.assign(c, { offL: -(c.C[0] + 21), offR: c.W - c.C[0] + 21, offT: -(c.C[1] + 21), offB: c.H - c.C[1] + 21 });
+  let css = '';
+  for (const pre of PRESETS) {
+    const tr = pre.tracks(c), N = 30;
+    const prop = (ch, toVal, dims) => ch && ch.length > 1 ? { a: 1, k: buildKeys(ch, 0, 100, 1, toVal, dims, false) } : null;
+    const P_ = prop(tr.p, v => v, 2), S_ = prop(tr.s, v => Array.isArray(v) ? v : [v, v], 2), R_ = prop(tr.r, v => [v], 1), O_ = prop(tr.o, v => [v], 1);
+    const TS = prop(tr.ts, v => [v], 1), TE = prop(tr.te, v => [v], 1), TO = prop(tr.to, v => [v], 1);
+    const st = (ch, d) => ch ? (ch.length > 1 ? null : ch[0][1]) : d;
+    const fr = [];
+    for (let i = 0; i <= N; i++) {
+      const t = i / N * 100, pct = (i / N * 82).toFixed(1);
+      if (pre.stroke) {
+        const s0 = TS ? valueAt(TS, t, 'scalar') : st(tr.ts, 0), e0 = TE ? valueAt(TE, t, 'scalar') : st(tr.te, 100), o0 = TO ? valueAt(TO, t, 'scalar') : st(tr.to, 0);
+        const a = Math.min(s0, e0), b = Math.max(s0, e0), off = a + o0 / 3.6;
+        fr.push([pct, `stroke-dasharray:${(b - a).toFixed(2)} 100;stroke-dashoffset:${(-off).toFixed(2)}`]);
+      } else {
+        const p = P_ ? valueAt(P_, t, 'vector') : [0, 0], s = S_ ? valueAt(S_, t, 'vector') : [1, 1], r = R_ ? valueAt(R_, t, 'scalar') : 0, o = O_ ? valueAt(O_, t, 'scalar') : (tr.o ? tr.o[0][1] : 1);
+        fr.push([pct, `transform:translate(${p[0].toFixed(2)}px,${p[1].toFixed(2)}px) rotate(${r.toFixed(2)}deg) scale(${s[0].toFixed(3)},${s[1].toFixed(3)});opacity:${clamp(o, 0, 1).toFixed(2)}`]);
+      }
+    }
+    fr.push(['100', fr[fr.length - 1][1]]);
+    css += `@keyframes pr-${pre.id}{${fr.map(([q, v]) => `${q}%{${v}}`).join('')}}`;
+  }
+  document.head.append(h('style', null, css));
+}
+
+/* ---------- Presets tab ---------- */
+let presetCat = 'all', presetQ = '';
+function insPresets(pane) {
+  presetCSS();
+  const n = S.preset ? NODES.get(S.preset.id) : presetTarget();
+  const cur = S.preset?.pid ? PRESETS.find(p => p.id === S.preset.pid) : null;
+  // target + options
+  const head = sec('Animation presets', { info: 'Pick a preset to preview it on the selected element. Motion presets add a “✦” helper that pivots on the element’s center, so they stack on top of existing animation. Delete the ✦ item to remove one.' });
+  if (!n) head.append(h('div', { class: 'callout', 'data-fam': 'caut' }, 'Select a layer or group (in the timeline or on the stage) to apply a preset to it.'));
+  else head.append(h('div', { class: 'ident' }, h('span', { class: 'ticon', html: icon(nodeIcon(n)) }), h('div', { style: { display: 'grid', minWidth: 0 } }, h('b', { class: 'trunc', style: { color: 'var(--n-900)', fontSize: 'var(--fs-base)' } }, nodeName(n)), h('span', { class: 'micro trunc' }, nodeAncestors(n).map(nodeName).join(' › ') || nodeTypeLabel(n)))));
+  const o = S.presetOpts;
+  const re = () => { if (cur) presetPreview(cur); };
+  head.append(
+    h('div', { style: { display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' } }, h('span', { class: 'micro' }, 'Starts'),
+      segControl([['playhead', 'Playhead', 'Begin at the playhead'], ['in', 'Layer in', 'Begin when the layer appears'], ['work', 'Work in', 'Begin at the work area start'], ['end', 'Ends at out', 'Finish when the layer / work area ends']], o.start, v => { o.start = v; re(); })),
+    h('div', { class: 'grid3' },
+      numField({ label: 'Dur', value: o.dur ?? cur?.dur ?? 1, suffix: 's', step: 0.1, min: 0.05, decimals: 2, tip: 'Length of one run', onCommit: v => { o.dur = v; re(); } }),
+      numField({ label: 'Amt', value: o.intensity, suffix: '%', step: 10, min: 0, tip: 'Intensity: how far it moves', onCommit: v => { o.intensity = v; re(); } }),
+      h('label', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px', padding: '0 4px' }, 'data-tip': 'Repeat until the layer / work area ends' }, h('span', { class: 'micro' }, 'Repeat'), h('input', { type: 'checkbox', class: 'switch', checked: o.repeat ?? !!cur?.loop, onchange: e => { o.repeat = e.target.checked; re(); } }))));
+  if (S.preset?.pid) head.append(h('div', { class: 'callout' }, 'Previewing ', h('b', null, cur.name), ' on the stage. Apply to keep it.'),
+    h('div', { class: 'actions' }, h('button', { class: 'btn btn--accent ix', html: icon('plus') + 'Apply ' + esc(cur.name), onclick: presetApply }), h('button', { class: 'btn ix', onclick: presetCancel }, 'Cancel')));
+  pane.append(head);
+  if (n && !S.preset) {
+    const applied = presetsOn(n);
+    if (applied.length) pane.append(sec('Applied to this element', { right: h('span', { class: 'count' }, applied.length) }, applied.map(e => h('div', { class: 'opt', style: { alignItems: 'center', cursor: 'default' } },
+      h('span', { class: 'chip sm', 'data-fam': 'vio' }, '✦'), h('div', null, h('b', null, (e.obj || e.node.obj).nm.replace(/^✦ /, '')), h('span', null, e.kind === 'trim' ? 'trim paths' : e.kind === 'driver' ? 'helper layer (null)' : 'wrapper group')),
+      h('button', { class: 'ibtn', style: { marginLeft: 'auto' }, 'aria-label': 'Remove preset', 'data-tip': 'Remove this preset', html: icon('trash'), onclick: () => { commit(() => removePresetEntry(e)); toast('Preset removed', false, true); } })))));
+  }
+  // library
+  const lib = sec('Library', { right: h('span', { class: 'count' }, PRESETS.length + ' presets') });
+  const search = h('label', { class: 'search pills' }, h('span', { html: icon('target') }), h('input', { placeholder: 'Search presets…', value: presetQ }));
+  const grid = h('div', { class: 'pgrid' });
+  const draw = () => {
+    grid.innerHTML = '';
+    const q = presetQ.trim().toLowerCase();
+    const list = PRESETS.filter(p => (presetCat === 'all' || p.cat === presetCat) && (!q || p.name.toLowerCase().includes(q) || p.cat.includes(q)));
+    if (!list.length) grid.append(h('div', { class: 'note' }, 'No presets match.'));
+    for (const p of list) {
+      const glyph = p.stroke ? h('span', { class: 'pvs', html: `<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="13" pathLength="100"/></svg>` }) : h('i', { style: { transformOrigin: p.pivot === 'top' ? '50% 0' : p.pivot === 'bottom' ? '50% 100%' : '50% 50%' } });
+      const card = h('button', { class: 'pcard ix' + (S.preset?.pid === p.id ? ' on' : ''), style: { '--pd': (p.dur * 1.22).toFixed(2) + 's', '--pa': 'pr-' + p.id }, 'data-tip': `${p.name} · ${p.dur}s${p.loop ? ' · loops' : ''}${p.pivot && p.pivot !== 'center' ? ' · pivots at ' + p.pivot : ''}`, disabled: !n,
+        onclick: () => presetPreview(p) },
+        h('span', { class: 'pv' + (p.stroke ? ' stroke' : '') }, glyph),
+        h('span', { class: 'pn trunc' }, p.name),
+        h('span', { class: 'pdot', style: { background: `var(--${PCAT_FAM[p.cat]}-solid)` } }));
+      grid.append(card);
+    }
+  };
+  $('input', search).addEventListener('input', e => { presetQ = e.target.value; draw(); });
+  $('input', search).addEventListener('keydown', e => e.stopPropagation());
+  lib.append(h('div', { class: 'chips' }, PCATS.map(([id, l]) => h('button', { class: 'chip ix' + (presetCat === id ? ' is-current' : ''), 'data-fam': id === 'all' ? 'neutral' : PCAT_FAM[id], onclick: () => { presetCat = id; renderInspector(); } }, l))), search, grid);
+  draw();
+  pane.append(lib);
+}
 
 /* =====================================================================
    Inspector · controls · menus · dialogs · keyboard · boot
@@ -2428,6 +3098,7 @@ function liveCommit(fn, wasScrub) { if (wasScrub && gestureOpen) { fn(); gesture
 
 /* ---------- inspector ---------- */
 function setTab(t, render = true) {
+  if (S.preset && t !== 'presets') presetCancel();
   S.tab = t;
   $$('#tabrail [role=tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === t)));
   if (render) renderInspector();
@@ -2437,7 +3108,7 @@ function renderInspector() {
   const pane = $('#insPane'), keep = pane.scrollTop;
   pane.innerHTML = '';
   if (!S.doc) { pane.append(h('div', { class: 'emptyins' }, h('h3', null, 'Nothing open'), h('div', null, 'Open, paste or drop a Lottie to inspect it.'))); return; }
-  const fn = { props: insProps, colors: insColors, triggers: insTriggers, doc: insDoc, optimize: insOptimize }[S.tab] || insProps;
+  const fn = { props: insProps, presets: insPresets, colors: insColors, triggers: insTriggers, doc: insDoc, optimize: insOptimize }[S.tab] || insProps;
   fn(pane);
   pane.scrollTop = keep;
 }
@@ -2474,6 +3145,7 @@ function insProps(pane) {
   // properties
   const groups = [['Transform', n.props.filter(p => p.group === 'ks' || p.group === 'tr')], ['Content', n.props.filter(p => p.group === 'item')], ['Masks', n.props.filter(p => p.group === 'mask')],
     ['Effects & controls', n.props.filter(p => p.group === 'ef')], ['Time', n.props.filter(p => p.group === 'layer')]];
+  if (trOf(n)) pane.append(insSize(n));
   for (const [title, list] of groups) {
     if (!list.length) continue;
     const anim = list.filter(p => isAnim(p.prop)).length;
@@ -2530,8 +3202,8 @@ function propEditor(pr) {
   const row = h('div', { class: 'prop' + (anim ? ' anim' : ''), style: { '--fam-solid': fam.solid } });
   const link = exprLink(pr.prop);
   const sw = h('button', { class: 'stopw' + (anim ? ' on' : ''), 'aria-label': anim ? 'Stop animating' : 'Animate', html: icon('key'),
-    'data-tip': anim ? `Animated (${pr.prop.k.length} keys) — click to stop animating and keep the value at the playhead` : 'Animate: add a keyframe at the playhead' });
-  sw.addEventListener('click', () => { if (anim) { commit(() => freezeProp(pr, 'now')); toast(`${pr.name} frozen`, false, true); } else commit(() => animateProp(pr)); });
+    'data-tip': anim ? `Animated with ${pr.prop.k.length} keyframes · click for options` : 'Animate: add a keyframe at the playhead' });
+  sw.addEventListener('click', e => { if (anim) freezeMenu({ pr }, e.currentTarget); else { commit(() => animateProp(pr)); toast(`Keyframe added at frame ${Math.round(S.frame)} · change the value at other frames to animate`); } });
   const lbl = h('span', { class: 'lbl trunc', title: pr.name }, pr.name);
   const vals = h('div', { class: 'vals' });
   const v = valueAt(pr.prop, lt, pr.kind);
@@ -2583,13 +3255,15 @@ function propEditor(pr) {
   if (anim) {
     const K = pr.prop.k;
     const prevK = [...K].reverse().find(k => k.t < lt - 0.01), nextK = K.find(k => k.t > lt + 0.01);
+    const gf = Math.round(S.frame);
     const sub = h('div', { class: 'sub' },
-      h('button', { class: 'ibtn', 'aria-label': 'Previous keyframe', disabled: !prevK, html: icon('prevKey'), 'data-tip': 'Previous keyframe', onclick: () => { stop(); setFrame(toGlobal(pr.node.chain, prevK.t)); } }),
-      h('button', { class: 'ibtn' + (onKey ? ' on' : ''), 'aria-label': onKey ? 'Remove keyframe' : 'Add keyframe', html: icon(onKey ? 'x' : 'plus'), 'data-tip': onKey ? 'Remove the keyframe at the playhead' : 'Add a keyframe at the playhead',
-        onclick: () => commit(() => { if (onKey) deleteKeys([{ pr, t: onKey.t }]); else setKeyAt(pr, Math.round(lt)); }) }),
-      h('button', { class: 'ibtn', 'aria-label': 'Next keyframe', disabled: !nextK, html: icon('nextKey'), 'data-tip': 'Next keyframe', onclick: () => { stop(); setFrame(toGlobal(pr.node.chain, nextK.t)); } }),
+      h('button', { class: 'ibtn', 'aria-label': 'Previous keyframe', disabled: !prevK, html: icon('prevKey'), 'data-tip': 'Jump to previous keyframe', onclick: () => { stop(); setFrame(toGlobal(pr.node.chain, prevK.t)); } }),
+      h('button', { class: 'kbtn' + (onKey ? ' on' : ''), 'aria-label': onKey ? 'Delete this keyframe' : 'Add keyframe', html: icon('key') + (onKey ? '− Key' : '+ Key'),
+        'data-tip': onKey ? `Delete only the keyframe at frame ${gf}` : `Add a keyframe at frame ${gf} with the current value`,
+        onclick: () => { commit(() => { if (onKey) deleteKeys([{ pr, t: onKey.t }]); else setKeyAt(pr, Math.round(lt)); }); toast(onKey ? `Deleted 1 keyframe at frame ${gf}` : `Added a keyframe at frame ${gf}`, false, true); } }),
+      h('button', { class: 'ibtn', 'aria-label': 'Next keyframe', disabled: !nextK, html: icon('nextKey'), 'data-tip': 'Jump to next keyframe', onclick: () => { stop(); setFrame(toGlobal(pr.node.chain, nextK.t)); } }),
       keyStripEl(pr),
-      h('button', { class: 'ibtn', 'aria-label': 'Freeze', html: icon('snow'), 'data-tip': 'Freeze (stop this animation)', onclick: e => propMenu(pr, e.currentTarget) }));
+      h('button', { class: 'ibtn', 'aria-label': 'Freeze', html: icon('snow'), 'data-tip': 'Freeze this motion…', onclick: e => freezeMenu({ pr }, e.currentTarget) }));
     row.append(sub);
   }
   return row;
@@ -2613,7 +3287,7 @@ function insKeys() {
       numField({ label: 'Shift', value: 0, suffix: 'f', tip: 'Move selected keys by N frames', onCommit: v => commit(() => { list.forEach(({ k }) => { k.t = round(k.t + v, 3); }); list.forEach(({ pr }) => normalizeKeys(pr.prop, pr.kind)); }) })));
   }
   s.append(h('div', { class: 'actions' },
-    h('button', { class: 'btn btn--sm btn--danger ix', html: icon('trash') + 'Delete keys', onclick: () => { commit(() => deleteKeys(list.map(({ k, pr }) => ({ pr, t: k.t })))); S.selKeys.clear(); renderInspector(); } }),
+    h('button', { class: 'btn btn--sm btn--danger ix', html: icon('trash') + `Delete ${list.length} selected`, 'data-tip': 'Deletes only the highlighted keyframes  ⌫', onclick: () => deleteSelectedKeys() }),
     h('button', { class: 'btn btn--sm btn--ghost ix', html: 'Deselect', onclick: () => { S.selKeys.clear(); renderTimeline(); renderInspector(); } })));
   return s;
 }
@@ -2718,11 +3392,12 @@ function insTriggers(pane) {
   const I = S.interact;
   const opts = [['-1', 'None'], ...ms.map((m, i) => [String(i), markerName(m)])];
   const mkSel = (val, on) => { const s = h('select', { class: 'sel', style: { flex: 1 } }, opts.map(([v, l]) => h('option', { value: v, selected: String(val) === v }, l))); s.addEventListener('change', () => on(+s.value)); return s; };
-  pane.append(sec('Try the interactions', { info: 'Simulate how a player would trigger segments: hovering or clicking the stage plays the chosen marker once.' },
-    h('label', { class: 'opt', style: { alignItems: 'center' } }, h('input', { type: 'checkbox', class: 'switch', checked: I.on, onchange: e => { I.on = e.target.checked; toast(I.on ? 'Hover or click the stage to trigger' : 'Interaction preview off'); } }), h('div', null, h('b', null, 'Simulate on stage'), h('span', null, 'Hover / click the canvas'))),
+  const row = (key, label, tip) => [h('span', { class: 'micro', 'data-tip': tip }, label), mkSel(I[key], v => { I[key] = v; if (I.on) { renderToolOpts(); if (key === 'idle' || key === 'intro') interactEvent('start'); } })];
+  pane.append(sec('Try the interactions', { info: 'Plays segments the way an icon player would: once when the animation loads, on hover, on click and when the pointer leaves, with an optional idle loop.' },
+    h('button', { class: 'btn ix' + (I.on ? ' btn--accent' : ''), html: icon(I.on ? 'x' : 'hover') + (I.on ? 'Exit interact mode' : 'Start interact mode'), onclick: () => setInteract(!I.on) }),
     h('div', { style: { display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '6px 10px', alignItems: 'center' } },
-      h('span', { class: 'micro' }, 'Hover'), mkSel(I.hover, v => { I.hover = v; }),
-      h('span', { class: 'micro' }, 'Click'), mkSel(I.click, v => { I.click = v; }))));
+      row('intro', 'On load', 'Plays once when interact mode starts'), row('hover', 'Hover', 'Plays once when the pointer enters the canvas'), row('click', 'Click', 'Plays once on click'),
+      row('leave', 'Leave', 'Plays once when the pointer leaves'), row('idle', 'Idle loop', 'Loops whenever nothing else is playing'))));
   const list = h('div', { style: { display: 'grid', gap: '6px' } });
   ms.forEach((m, i) => {
     const v = famVars(markerFam(i));
@@ -2769,6 +3444,11 @@ function insDoc(pane) {
       numField({ label: 'Out', value: d.op, tip: 'Frame where playback ends', onCommit: v => commit(() => { d.op = Math.max(v, d.ip + 1); }) })),
     readouts([['Duration', ((d.op - d.ip) / d.fr).toFixed(2) + 's · ' + fmtN(d.op - d.ip) + ' frames'], ['Frame rate', fmtN(d.fr) + ' fps'], ['Layers (all comps)', st.layers], ['Precomps / assets', st.assets], ['Animated properties', st.anim], ['Keyframes', st.keys], ['Expressions', st.exprs || '–'], ['Version', d.v || '–'], ['JSON size', fmtBytes(st.size)]])));
   let speed = 100, fps = d.fr;
+  let contentK = 100;
+  pane.append(sec('Scale everything', { info: 'Grows or shrinks all content around the canvas center (keeps every animation). Use this to add or remove padding inside the canvas.' },
+    h('div', { class: 'grid2' }, numField({ label: 'Scale', value: 100, suffix: '%', min: 1, step: 5, onCommit: v => { contentK = v; } }),
+      h('button', { class: 'btn btn--sm ix', onclick: () => { if (contentK === 100) return; commit(() => scaleDocContent(contentK / 100)); toast(`Content scaled to ${contentK}%`, false, true); } }, 'Apply')),
+    h('div', { class: 'actions' }, [80, 90, 110, 125].map(v => h('button', { class: 'btn btn--sm btn--ghost ix', onclick: () => { commit(() => scaleDocContent(v / 100)); toast(`Content scaled to ${v}%`, false, true); } }, v + '%')))));
   pane.append(sec('Global timing', { info: 'Speed scales every keyframe, layer and trigger in time. Changing fps with “keep timing” resamples so the animation lasts just as long.' },
     h('div', { class: 'grid2' }, numField({ label: 'Speed', value: 100, suffix: '%', min: 1, onCommit: v => { speed = v; } }),
       h('button', { class: 'btn btn--sm ix', onclick: () => { if (speed === 100) return; commit(() => scaleDocTime(100 / speed, false)); toast(`Speed ${speed}% · now ${((S.doc.op - S.doc.ip) / S.doc.fr).toFixed(2)}s`); } }, 'Apply speed')),
@@ -2813,21 +3493,45 @@ function insOptimize(pane) {
 }
 
 /* ---------- node / prop menus & ops ---------- */
-function doFreeze(n, deep, mode = 'now') {
+const FREEZE_MODES = {
+  after: { t: 'From here on', d: f => `Plays as before until frame ${f}, then holds this pose`, kbd: 'F', path: 'M2 12 C6 4 10 4 14 12 S22 20 26 12 30 6 32 9 L62 9' },
+  now: { t: 'The whole animation', d: f => `No motion at all · keeps the pose at frame ${f}`, kbd: '⇧F', path: 'M2 9 L62 9' },
+  before: { t: 'Until here', d: f => `Holds this pose until frame ${f}, then animates`, kbd: '', path: 'M2 9 L32 9 C36 14 40 18 44 12 S52 4 56 10 60 15 62 12' }
+};
+function freezeWord(mode, f) { return mode === 'after' ? `from frame ${f} on` : mode === 'before' ? `until frame ${f}` : `at frame ${f}`; }
+function doFreeze(n, deep, mode = 'after') {
   let c = 0; commit(() => { c = freezeNode(n, deep, mode); });
-  toast(c ? `Froze ${c} animation${c > 1 ? 's' : ''} on ${nodeName(n)}` : 'Nothing to freeze here', !c, !!c);
+  toast(c ? `Froze ${c} motion${c > 1 ? 's' : ''} on ${nodeName(n)} ${freezeWord(mode, Math.round(S.frame))}` : (mode === 'after' ? 'Nothing moves after the playhead' : 'Nothing to freeze here'), !c, !!c);
 }
-function freezeMenu(n, anchor) {
-  const own = n.animProps.length, deep = n.keyCount;
-  showMenu(anchor, [
-    { header: `Freeze ${nodeName(n)}` },
-    own ? { label: `Its own motion · pose at frame ${Math.floor(S.frame)}`, icon: 'snow', kbd: 'F', action: () => doFreeze(n, false, 'now') } : null,
-    own ? { label: 'Its own motion · start pose', icon: 'snow', action: () => doFreeze(n, false, 'first') } : null,
-    own ? { label: 'Its own motion · end pose', icon: 'snow', action: () => doFreeze(n, false, 'last') } : null,
-    'sep',
-    deep ? { label: `Everything inside · frame ${Math.floor(S.frame)}`, icon: 'snow', kbd: '⇧F', action: () => doFreeze(n, true, 'now') } : null,
-    deep ? { label: 'Everything inside · start pose', icon: 'snow', action: () => doFreeze(n, true, 'first') } : null
-  ]);
+function doFreezeProp(pr, mode) {
+  let ok; commit(() => { ok = freezePropMode(pr, mode); });
+  toast(ok ? `${pr.name} frozen ${freezeWord(mode, Math.round(S.frame))}` : 'Nothing moves there', !ok, !!ok);
+}
+/* target: a node, or { pr } for a single property */
+function freezeMenu(target, anchor) {
+  const isProp = !!target.pr, n = isProp ? target.pr.node : target;
+  const f = Math.round(S.frame);
+  const own = isProp ? 1 : n.animProps.length, inside = isProp ? 0 : Math.max(0, allPropsUnder(n, true).filter(p => isAnim(p.prop)).length - own);
+  let deep = !isProp && !own;
+  const m = h('div', { class: 'menu layer freeze', role: 'dialog', 'aria-label': 'Freeze' });
+  m.append(h('div', { class: 'mh micro trunc' }, 'Freeze ' + (isProp ? target.pr.name : nodeName(n)) + ' · playhead at ' + f));
+  for (const [mode, o] of Object.entries(FREEZE_MODES)) {
+    m.append(h('button', { class: 'fopt', onclick: () => { closeMenu(); if (isProp) doFreezeProp(target.pr, mode); else doFreeze(n, deep, mode); } },
+      h('span', { class: 'fdia', html: `<svg viewBox="0 0 64 20"><path d="${o.path}"/><line x1="32" y1="1" x2="32" y2="19"/></svg>` }),
+      h('span', { class: 'ftx' }, h('b', null, o.t), h('span', null, o.d(f))), o.kbd ? h('kbd', null, o.kbd) : null));
+  }
+  if (!isProp && inside) {
+    const cb = h('input', { type: 'checkbox', class: 'cb', checked: deep, onchange: e => { deep = e.target.checked; } });
+    m.append(h('hr'), h('label', { class: 'opt', style: { margin: '0 2px' } }, cb, h('div', null, h('b', null, `Also freeze what’s inside (${inside})`), h('span', null, own ? 'Off: only this element’s own motion stops; parts inside keep animating' : 'This element only animates through its contents'))));
+  }
+  if (isProp) {
+    const pr = target.pr;
+    m.append(h('hr'),
+      h('button', { html: icon('snow') + '<span>Whole animation · start value</span>', onclick: () => { closeMenu(); commit(() => freezeProp(pr, 'first')); } }),
+      h('button', { html: icon('snow') + '<span>Whole animation · end value</span>', onclick: () => { closeMenu(); commit(() => freezeProp(pr, 'last')); } }),
+      h('button', { class: 'danger', html: icon('trash') + `<span>Delete all ${pr.prop.k.length} keyframes (keep value at ${f})</span>`, onclick: () => { closeMenu(); commit(() => freezeProp(pr, 'now')); toast(`Removed all keyframes of ${pr.name}`, false, true); } }));
+  }
+  showPopover(anchor, m);
 }
 function removeNode(n) { const nm = nodeName(n); if (S.sel === n.id) S.sel = n.parent || null; commit(() => deleteNode(n)); toast(`Removed ${nm}`, false, true); }
 function nodeMenu(n, anchor) {
@@ -2895,6 +3599,10 @@ function showMenu(anchor, items) {
     m.append(h('button', { role: 'menuitem', class: it.danger ? 'danger' : '', html: icon(it.icon) + `<span>${esc(it.label)}</span>` + (it.kbd ? `<kbd>${esc(it.kbd)}</kbd>` : ''), onclick: () => { closeMenu(); it.action(); } }));
   });
   if (m.lastChild?.tagName === 'HR') m.lastChild.remove();
+  showPopover(anchor, m);
+}
+function showPopover(anchor, m) {
+  closeMenu();
   document.body.append(m);
   let x, y;
   if (anchor instanceof Event || anchor?.clientX != null) { x = anchor.clientX; y = anchor.clientY; }
@@ -3037,7 +3745,9 @@ function helpDialog() {
     body: [h('dl', { class: 'readouts', style: { gridTemplateColumns: 'auto 1fr', gap: '6px 14px' } },
       k('Space', 'Play / pause'), k('← →', 'Previous / next frame (Shift: 10)'), k('Home End', 'Start / end of range'), k(', .', 'Previous / next keyframe of the selection'),
       k('V R E G S P D', 'Select, rectangle, ellipse, polygon, star, pen, freehand'),
-      k('F', 'Freeze the selection at the playhead'), k('⇧ F', 'Freeze everything inside'), k('H', 'Hide / show'), k('⌘ D', 'Duplicate'), k('⌫', 'Delete keys or element'),
+      k('F', 'Freeze from the playhead on (motion before it keeps playing)'), k('⇧ F', 'Freeze the whole animation at the playhead pose'), k('H', 'Hide / show'), k('⌘ D', 'Duplicate'),
+      k('⌫', 'Delete the selected keyframes (or the element whose name you clicked)'), k('⌥ ← →', 'Nudge selected keyframes (Shift: 10)'), k('⌘ C ⌘ V', 'Copy keyframes, paste them at the playhead'), k('⌘ A', 'Select every keyframe of the element'),
+      k('Drag', 'Keys snap to the playhead, triggers and other keys (hold ⌥ for free)'),
       k('⌘ Z', 'Undo'), k('⇧ ⌘ Z', 'Redo'), k('⌘ V', 'Paste a Lottie'), k('⌘ S', 'Download JSON'), k('Esc', 'Cancel / deselect'), k('Ctrl wheel', 'Zoom stage or timeline')),
       h('div', { class: 'note' }, h('b', null, 'Privacy: '), 'everything runs locally in this tab; files are never uploaded. Your last session is kept in this browser’s storage.')]
   });
@@ -3053,10 +3763,14 @@ function bindKeys() {
     if (mod && k.toLowerCase() === 'y') { e.preventDefault(); redo(); return; }
     if (mod && k.toLowerCase() === 's') { e.preventDefault(); if (S.doc) download(true); return; }
     if (mod && k.toLowerCase() === 'o') { e.preventDefault(); $('#fileIn').click(); return; }
+    if (mod && k.toLowerCase() === 'v' && S.keyClip?.length && S.selKeys.size) { e.preventDefault(); let c = 0; commit(() => { c = pasteKeys(); }); toast(`Pasted ${c} keyframe${c === 1 ? '' : 's'} at frame ${Math.round(S.frame)}`, false, true); return; }
+    if (mod && k.toLowerCase() === 'c' && S.selKeys.size && !String(getSelection())) { e.preventDefault(); const c = copyKeys(); toast(`Copied ${c} keyframe${c > 1 ? 's' : ''} · move the playhead and press ⌘V`); return; }
+    if (mod && k.toLowerCase() === 'a' && S.sel && NODES.get(S.sel)) { e.preventDefault(); const n = NODES.get(S.sel); allPropsUnder(n, true).forEach(pr => { if (isAnim(pr.prop)) pr.prop.k.forEach(kk => S.selKeys.add(kk)); }); S.expanded.add(n.id); S.focus = 'keys'; renderTimeline(); renderInspector(); return; }
     if (mod && k.toLowerCase() === 'd') { e.preventDefault(); const n = NODES.get(S.sel); if (n) commit(() => duplicateNode(n)); return; }
     if (mod) return;
     if (!S.doc) return;
     if (k === ' ') { e.preventDefault(); toggle(); return; }
+    if ((k === 'ArrowLeft' || k === 'ArrowRight') && e.altKey && S.selKeys.size) { e.preventDefault(); nudgeKeys((k === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 10 : 1)); return; }
     if (k === 'ArrowLeft') { e.preventDefault(); stepFrame(e.shiftKey ? -10 : -1); return; }
     if (k === 'ArrowRight') { e.preventDefault(); stepFrame(e.shiftKey ? 10 : 1); return; }
     if (k === 'Home') { stop(); setFrame(playRange()[0]); return; }
@@ -3065,14 +3779,15 @@ function bindKeys() {
     if (k === 'Enter' && draft?.kind === 'pen') { finishPen(false); return; }
     if (k === 'Delete' || k === 'Backspace') {
       e.preventDefault();
-      if (S.selKeys.size) { const list = [...S.selKeys].map(k => ({ pr: KEYPR.get(k), t: k.t })).filter(x => x.pr); commit(() => deleteKeys(list)); S.selKeys.clear(); renderInspector(); toast(`Deleted ${list.length} key${list.length > 1 ? 's' : ''}`, false, true); }
-      else if (S.sel && NODES.get(S.sel)) removeNode(NODES.get(S.sel));
+      if (S.selKeys.size) { deleteSelectedKeys(); return; }
+      if (S.focus === 'node' && S.sel && NODES.get(S.sel)) { removeNode(NODES.get(S.sel)); return; }
+      toast('Select keyframes (click or drag a box around them) to delete them. To remove an element, click its name first.');
       return;
     }
     const tools = { v: 'select', r: 'rect', e: 'ellipse', g: 'polygon', s: 'star', p: 'pen', d: 'draw' };
     if (tools[k.toLowerCase()] && !e.altKey) { setTool(tools[k.toLowerCase()]); return; }
     const n = NODES.get(S.sel);
-    if (k.toLowerCase() === 'f' && n) { doFreeze(n, e.shiftKey || !n.animProps.length); return; }
+    if (k.toLowerCase() === 'f' && n) { doFreeze(n, !n.animProps.length, e.shiftKey ? 'now' : 'after'); return; }
     if (k.toLowerCase() === 'h' && n) { commit(() => { n.obj.hd ? delete n.obj.hd : (n.obj.hd = true); }); return; }
     if ((k === ',' || k === '.') && n) {
       const ts = new Set(); const col = m => { m.animProps.forEach(pr => pr.prop.k.forEach(kk => ts.add(toGlobal(m.chain, kk.t)))); m.children.forEach(col); }; col(n);
@@ -3084,8 +3799,10 @@ function bindKeys() {
   document.addEventListener('paste', e => {
     const tag = e.target.tagName; if (tag === 'INPUT' || tag === 'TEXTAREA') return;
     const text = e.clipboardData?.getData('text'); if (!text) return;
-    try { const doc = parseLottieText(text); e.preventDefault(); if (S.doc) replaceOrMerge(doc, (doc.nm || 'pasted') + '.json'); else loadDoc(doc, (doc.nm || 'pasted') + '.json'); }
-    catch (err) { toast(err.message, true); }
+    let doc = null; try { doc = parseLottieText(text); } catch (err) { }
+    if (doc) { e.preventDefault(); if (S.doc) replaceOrMerge(doc, (doc.nm || 'pasted') + '.json'); else loadDoc(doc, (doc.nm || 'pasted') + '.json'); return; }
+    if (S.keyClip?.length && S.doc) { e.preventDefault(); let c = 0; commit(() => { c = pasteKeys(); }); toast(`Pasted ${c} keyframe${c === 1 ? '' : 's'} at frame ${Math.round(S.frame)}`, false, true); return; }
+    if (/^\s*[{\[]/.test(text)) toast('That JSON is not a Lottie (no "layers")', true);
   });
 }
 
@@ -3163,6 +3880,39 @@ function boot() {
   renderInspector(); renderToolOpts(); renderPlayBtn();
 }
 boot();
+
+function deleteSelectedKeys() {
+  const list = [...S.selKeys].map(k => ({ pr: KEYPR.get(k), t: k.t })).filter(x => x.pr);
+  if (!list.length) return;
+  commit(() => deleteKeys(list)); S.selKeys.clear(); renderTimeline(); renderInspector();
+  toast(`Deleted ${list.length} selected keyframe${list.length > 1 ? 's' : ''}`, false, true);
+}
+function nudgeKeys(df) {
+  const list = [...S.selKeys].map(k => ({ k, pr: KEYPR.get(k) })).filter(x => x.pr);
+  commit(() => { list.forEach(({ k, pr }) => { const sc = pr.node.chain.reduce((a, c) => a * (c.sr || 1), 1); k.t = round(k.t + df / sc, 3); }); new Set(list.map(x => x.pr)).forEach(pr => normalizeKeys(pr.prop, pr.kind)); });
+}
+
+/* Size & angle: scale / rotate the whole element (and its animation) around its visual center */
+function insSize(n) {
+  const tr = trOf(n), t = localFrame(n);
+  const sc = valueAt(tr.s, t, 'vector') || [100, 100], rot = valueAt(tr.r || tr.rz, t, 'scalar') || 0;
+  const cur = Math.abs(sc[0]) || 100;
+  const apply = (k, th, msg) => { let ok; commit(() => { ok = scaleNode(n, k, th); }); if (ok) toast(msg, false, true); };
+  const sizeF = numField({ label: 'Size', value: round(cur, 1), suffix: '%', min: 1, step: 5, width: 96, tip: 'Grow or shrink around its center · keeps the animation', onCommit: v => { if (v !== cur) apply(v / cur, 0, `Size ${fmtN(v, 1)}% · centered`); } });
+  const rotF = numField({ label: 'Turn', value: round(rot, 1), suffix: '°', step: 5, width: 92, tip: 'Rotate around its center · keeps the animation', onCommit: v => { if (v !== rot) apply(1, v - rot, `Rotated to ${fmtN(v, 1)}° · centered`); } });
+  return sec('Size & angle', { info: 'Scales or rotates this element around its visual center, so it stays in place. Applies to the whole animation (every keyframe), not just the current frame. You can also drag the corner and top handles on the stage.' },
+    h('div', { style: { display: 'flex', gap: '6px', alignItems: 'center' } },
+      h('button', { class: 'ibtn box', 'aria-label': 'Smaller', 'data-tip': 'Smaller (−10%)', html: icon('x').replace(IC.x, '<path d="M5 12h14"/>'), onclick: () => apply(1 / 1.1, 0, 'Smaller · centered') }),
+      sizeF,
+      h('button', { class: 'ibtn box', 'aria-label': 'Bigger', 'data-tip': 'Bigger (+10%)', html: icon('plus'), onclick: () => apply(1.1, 0, 'Bigger · centered') }),
+      h('span', { style: { flex: 1 } }),
+      [50, 200].map(v => h('button', { class: 'btn btn--sm btn--ghost ix', 'data-tip': `Scale to ${v}% of the current size`, onclick: () => apply(v / 100, 0, `Scaled ×${v / 100} · centered`) }, (v === 50 ? '½×' : '2×')))),
+    h('div', { class: 'actions', style: { alignItems: 'center' } },
+      rotF,
+      h('button', { class: 'ibtn box', 'aria-label': 'Rotate 90°', 'data-tip': 'Rotate 90° clockwise', html: icon('reverse'), onclick: () => apply(1, 90, 'Rotated 90° · centered') }),
+      h('button', { class: 'btn btn--sm ix', 'data-tip': 'Mirror left ↔ right around its center', onclick: () => { let ok; commit(() => { const m = measureNode(n); ok = !!m && mirrorAbout(n, m.C, 0); }); if (!ok) toast('Move the playhead to a frame where it is visible', true); } }, '⇋ Flip H'),
+      h('button', { class: 'btn btn--sm ix', 'data-tip': 'Mirror top ↕ bottom around its center', onclick: () => { let ok; commit(() => { const m = measureNode(n); ok = !!m && mirrorAbout(n, m.C, 1); }); if (!ok) toast('Move the playhead to a frame where it is visible', true); } }, '⇵ Flip V')));
+}
 </script>
 </body>
 </html>
