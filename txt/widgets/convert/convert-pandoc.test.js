@@ -14,9 +14,9 @@ function test(name, fn) { try { fn(); passed++; } catch (e) { console.error('FAI
 // manifest once it carries the new description / tags).
 var MANIFEST = {
   name: 'File Converter',
-  description: 'Convert video, audio, photos (HEIC), PDF, Word, spreadsheets & documents (pandoc: ODT, EPUB, LaTeX, Jupyter…) on this device — files never leave it',
+  description: 'Convert video, audio, photos (HEIC), PDF, Word, spreadsheets & documents (pandoc: ODT, EPUB, LaTeX, Jupyter…), Base64 / data URI ↔ file, on this device — files never leave it',
   icon: "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M4 8h13l-3.5-3.5'/><path d='M20 16H7l3.5 3.5'/></svg>",
-  tags: 'convert,converter,file converter,transcode,compress,video,audio,image,photo,heic,heif,jpeg,jpg,png,webp,gif,ico,favicon,svg,mp4,mov,webm,mkv,avi,mp3,m4a,aac,wav,flac,ogg,opus,extract audio,pdf,pdf to text,pdf to png,images to pdf,docx,word,markdown,html,xlsx,excel,csv,tsv,json,ods,ffmpeg,offline,private,pandoc,document converter,odt,opendocument,epub,ebook,rtf,latex,tex,rst,restructuredtext,org,org mode,mediawiki,wiki,textile,asciidoc,typst,ipynb,jupyter,notebook,pptx,powerpoint,docbook,export note,note to word,import document',
+  tags: 'convert,converter,file converter,transcode,compress,video,audio,image,photo,heic,heif,jpeg,jpg,png,webp,gif,ico,favicon,svg,mp4,mov,webm,mkv,avi,mp3,m4a,aac,wav,flac,ogg,opus,extract audio,pdf,pdf to text,pdf to png,images to pdf,docx,word,markdown,html,xlsx,excel,csv,tsv,json,ods,ffmpeg,offline,private,pandoc,document converter,odt,opendocument,epub,ebook,rtf,latex,tex,rst,restructuredtext,org,org mode,mediawiki,wiki,textile,asciidoc,typst,ipynb,jupyter,notebook,pptx,powerpoint,docbook,export note,note to word,import document,base64,data uri,datauri,hex,pem,encode,decode,base64 to file,file to base64',
   precache: ['widgets/convert/convert-worker.js', 'widgets/convert/convert-docs.js', 'widgets/convert/convert-pandoc.js', 'widgets/convert/convert-pandoc-worker.js'],
 };
 
@@ -260,7 +260,8 @@ test('refinePandoc + targets: pandoc writers join the built-in ones', function (
   assert.strictEqual(sn.fmt, 'latex'); assert.strictEqual(sn.cat, 'pdoc'); assert.strictEqual(sn.reader, 'latex');
   var t = C.targetsFor(sn);
   assert.strictEqual(t[0], 'pd:md');
-  assert.ok(t.every(function (x) { return /^pd:/.test(x); }));
+  assert.ok(t.every(function (x) { return /^pd:/.test(x) || C.isEncTarget(x); }));
+  assert.deepStrictEqual(t.slice(-2), ['b64', 'datauri'], 'encode-as-text targets come last');
   assert.strictEqual(C.defaultTarget(sn, {}, null), 'pd:md');
   var mdh = enc('# Hi\n');
   var md = C.refinePandoc(C.sniffBytes(mdh, 'a.md', ''), P, { name: 'a.md', type: '' }, mdh);
