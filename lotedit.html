@@ -2862,6 +2862,8 @@ function applyPreset(n, pre, opt) {
   let Cp = c.C.slice();
   if (pre.pivot === 'top') Cp = [c.C[0], c.C[1] - c.h / 2];
   if (pre.pivot === 'bottom') Cp = [c.C[0], c.C[1] + c.h / 2];
+  if (pre.pivot === 'left') Cp = [c.C[0] - c.w / 2, c.C[1]];
+  if (pre.pivot === 'right') Cp = [c.C[0] + c.w / 2, c.C[1]];
   const sv = v => Array.isArray(v) ? [100 * (1 + (v[0] - 1) * I), 100 * (1 + (v[1] - 1) * I), 100] : [100 * (1 + (v - 1) * I), 100 * (1 + (v - 1) * I), 100];
   const label = '✦ ' + pre.name;
   const made = [];
@@ -3030,7 +3032,7 @@ function insPresets(pane) {
     const list = PRESETS.filter(p => (presetCat === 'all' || p.cat === presetCat) && (!q || p.name.toLowerCase().includes(q) || p.cat.includes(q)));
     if (!list.length) grid.append(h('div', { class: 'note' }, 'No presets match.'));
     for (const p of list) {
-      const glyph = p.stroke ? h('span', { class: 'pvs', html: `<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="13" pathLength="100"/></svg>` }) : h('i', { style: { transformOrigin: p.pivot === 'top' ? '50% 0' : p.pivot === 'bottom' ? '50% 100%' : '50% 50%' } });
+      const glyph = p.stroke ? h('span', { class: 'pvs', html: `<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="13" pathLength="100"/></svg>` }) : h('i', { style: { transformOrigin: ({ top: '50% 0', bottom: '50% 100%', left: '0 50%', right: '100% 50%' })[p.pivot] || '50% 50%' } });
       const card = h('button', { class: 'pcard ix' + (S.preset?.pid === p.id ? ' on' : ''), style: { '--pd': (p.dur * 1.22).toFixed(2) + 's', '--pa': 'pr-' + p.id }, 'data-tip': `${p.name} · ${p.dur}s${p.loop ? ' · loops' : ''}${p.pivot && p.pivot !== 'center' ? ' · pivots at ' + p.pivot : ''}`, disabled: !n,
         onclick: () => presetPreview(p) },
         h('span', { class: 'pv' + (p.stroke ? ' stroke' : '') }, glyph),
@@ -3359,8 +3361,8 @@ async function importSvgFile(file, at) {
 /* ---------- Shapes tab ---------- */
 function insLibrary(pane) {
   const L = S.lib;
-  const opts = sec('Shapes & stickers', { info: 'Click to add at the center, or drag onto the stage. Everything becomes native, editable Lottie vector shapes. Shapes use the color below; stickers keep their own colors (recolor them in the Colors tab).' });
-  const sw = colorSwatch(L.fill, v => { L.fill = v; redraw(); }, v => { L.fill = v; redraw(); }, 'Shape color');
+  const opts = sec('Shapes & stickers', { info: 'Click to add at the center, or drag onto the stage. Everything becomes native, editable Lottie vector shapes. Shapes, icons and interface pieces use the color below; stickers keep their own colors (recolor them in the Colors tab).' });
+  const sw = colorSwatch(L.fill, v => { L.fill = v; redraw(); }, v => { L.fill = v; redraw(); }, 'Color for shapes, icons and interface accents');
   const enterSel = h('select', { class: 'sel', style: { flex: 1, minWidth: 0, maxWidth: '100%' } }, h('option', { value: '' }, 'No entrance'), PRESETS.filter(p => p.cat === 'in').map(p => h('option', { value: p.id, selected: L.enter === p.id }, p.name)));
   enterSel.addEventListener('change', () => { L.enter = enterSel.value; });
   opts.append(
@@ -3371,28 +3373,35 @@ function insLibrary(pane) {
     h('div', { style: { display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' } }, h('span', { class: 'micro', 'data-tip': 'When the new element exists on the timeline' }, 'Lives'),
       segControl([['from', 'Playhead →', 'From the playhead to the end'], ['frame', '1 frame', 'Only the current frame'], ['work', 'Work area'], ['all', 'Always']], S.draw.span, v => { S.draw.span = v; })));
   pane.append(opts);
-  const search = h('label', { class: 'search pills' }, h('span', { html: icon('target') }), h('input', { placeholder: `Search ${LIB_ALL.length} shapes & stickers…`, value: L.q }));
-  const gShapes = h('div', { class: 'lgrid' }), gStickers = h('div', { class: 'lgrid big' });
+  const search = h('label', { class: 'search pills' }, h('span', { html: icon('target') }), h('input', { placeholder: `Search ${LIB_ALL.length} shapes, icons & stickers…`, value: L.q }));
+  const KINDS = [['shape', 'Shapes', 'lgrid'], ['icon', 'UI icons', 'lgrid'], ['ui', 'Interface', 'lgrid big'], ['sticker', 'Stickers', 'lgrid big']];
   const tile = item => {
     const t = h('button', { class: 'ltile ix', draggable: 'true', 'data-tip': item.name + ' · click to add, or drag onto the stage', 'aria-label': 'Add ' + item.name, html: libItemSvg(item) });
     t.addEventListener('click', () => insertLib(item));
     t.addEventListener('dragstart', e => { e.dataTransfer.setData('text/x-lotedit-lib', item.id); e.dataTransfer.effectAllowed = 'copy'; });
     return t;
   };
+  const secs = KINDS.map(([kind, title, cls]) => { const grid = h('div', { class: cls }), cnt = h('span', { class: 'count' }); return { kind, grid, cnt, el: sec(title, { right: cnt }, grid) }; });
+  L.cat = L.cat || 'all';
+  const chips = h('div', { class: 'chips' });
   function redraw() {
-    const q = L.q.trim().toLowerCase(), ok = it => !q || it.name.toLowerCase().includes(q);
-    gShapes.innerHTML = ''; gStickers.innerHTML = '';
-    LIB_ALL.filter(ok).forEach(it => (it.kind === 'shape' ? gShapes : gStickers).append(tile(it)));
-    cS.textContent = gShapes.children.length; cK.textContent = gStickers.children.length;
+    const q = L.q.trim().toLowerCase(), ok = it => !q || it.name.toLowerCase().includes(q) || it.id.toLowerCase().includes(q);
+    chips.innerHTML = '';
+    [['all', 'All'], ...KINDS.map(k => [k[0], k[1]])].forEach(([id, l]) => chips.append(h('button', { class: 'chip ix' + (L.cat === id ? ' is-current' : ''), 'data-fam': 'neutral', onclick: () => { L.cat = id; redraw(); } }, l)));
+    for (const sc of secs) {
+      sc.grid.innerHTML = '';
+      const list = LIB_ALL.filter(it => it.kind === sc.kind && ok(it));
+      list.forEach(it => sc.grid.append(tile(it)));
+      sc.cnt.textContent = list.length;
+      sc.el.hidden = !list.length || (L.cat !== 'all' && L.cat !== sc.kind);
+    }
   }
-  const cS = h('span', { class: 'count' }), cK = h('span', { class: 'count' });
   $('input', search).addEventListener('input', e => { L.q = e.target.value; redraw(); });
   $('input', search).addEventListener('keydown', e => e.stopPropagation());
   const svgIn = h('input', { type: 'file', accept: '.svg,image/svg+xml', hidden: true, onchange: e => { const f = e.target.files[0]; if (f) importSvgFile(f); e.target.value = ''; } });
-  pane.append(sec(null, {}, search,
+  pane.append(sec(null, {}, search, chips,
     h('div', { class: 'actions' }, h('button', { class: 'btn btn--sm ix', html: icon('image') + 'Import SVG…', 'data-tip': 'Convert an SVG file into editable Lottie shapes (you can also drop or paste SVG)', onclick: () => svgIn.click() }), svgIn)));
-  pane.append(sec('Shapes', { right: cS }, gShapes));
-  pane.append(sec('Stickers', { right: cK }, gStickers));
+  secs.forEach(sc => pane.append(sc.el));
   redraw();
 }
 function bindLibraryDrop() {
@@ -3405,6 +3414,223 @@ function bindLibraryDrop() {
     if (f && S.doc) { e.preventDefault(); e.stopPropagation(); document.body.classList.remove('dragover'); importSvgFile(f, stagePoint(e)); }
   });
 }
+
+/* =====================================================================
+   More library content: UI icons, interface components, UI motion presets
+   ===================================================================== */
+const IST = 'fill="none" stroke="#F" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"';
+const ip = d => `<path d="${d}" ${IST}/>`;
+const ic = (cx, cy, r) => `<circle cx="${cx}" cy="${cy}" r="${r}" ${IST}/>`;
+const ir = (x, y, w, hh, rx = 6) => `<rect x="${x}" y="${y}" width="${w}" height="${hh}" rx="${rx}" ${IST}/>`;
+const dot = (cx, cy, r = 5, f = '#F') => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${f}"/>`;
+const HEART_D = 'M50 86C22 66 10 52 10 34C10 21 20 12 32 12C40 12 46 16 50 23C54 16 60 12 68 12C80 12 90 21 90 34C90 52 78 66 50 86Z';
+const LIB_ICONS = [
+  ['home', 'Home', ip('M14 46L50 16L86 46M24 38V84H76V38M42 84V60H58V84')],
+  ['search', 'Search', ic(44, 44, 26) + ip('M64 64L86 86')],
+  ['menu', 'Menu', ip('M16 28H84M16 50H84M16 72H84')],
+  ['close', 'Close', ip('M24 24L76 76M76 24L24 76')],
+  ['user', 'User', ic(50, 34, 16) + ip('M18 88C18 68 32 58 50 58S82 68 82 88')],
+  ['users', 'Users', ic(38, 36, 13) + ip('M12 84C12 68 24 60 38 60S64 68 64 84') + ic(70, 32, 11) + ip('M70 56C82 56 90 64 90 78')],
+  ['bell', 'Bell', ip('M26 70V46A24 24 0 0 1 74 46V70L82 78H18ZM42 88A8 8 0 0 0 58 88')],
+  ['heartO', 'Heart', ip(HEART_D)],
+  ['starO', 'Star', `<polygon points="${starP(5, 42, 18, -90, 50, 52)}" ${IST}/>`],
+  ['bookmarkO', 'Bookmark', ip('M28 12H72V88L50 72L28 88Z')],
+  ['share', 'Share', ic(72, 24, 10) + ic(28, 50, 10) + ic(72, 76, 10) + ip('M37 45L63 29M37 55L63 71')],
+  ['download', 'Download', ip('M50 14V62M30 44L50 64L70 44M18 84H82')],
+  ['upload', 'Upload', ip('M50 64V16M30 34L50 14L70 34M18 84H82')],
+  ['trash', 'Trash', ip('M18 26H82M40 26V16H60V26M26 26L30 86H70L74 26M42 42V70M58 42V70')],
+  ['edit', 'Edit', ip('M66 16L84 34L36 82H18V64ZM56 26L74 44')],
+  ['plusC', 'Add', ic(50, 50, 38) + ip('M50 34V66M34 50H66')],
+  ['minusC', 'Remove', ic(50, 50, 38) + ip('M34 50H66')],
+  ['checkC', 'Success', ic(50, 50, 38) + ip('M34 52L46 64L68 38')],
+  ['xC', 'Error', ic(50, 50, 38) + ip('M38 38L62 62M62 38L38 62')],
+  ['info', 'Info', ic(50, 50, 38) + ip('M50 46V70') + dot(50, 32)],
+  ['warning', 'Warning', ip('M50 12L90 84H10ZM50 40V60') + dot(50, 72)],
+  ['help', 'Help', ic(50, 50, 38) + ip('M38 40A12 12 0 1 1 54 51C50 53 50 56 50 60') + dot(50, 72)],
+  ['lock', 'Lock', ir(22, 44, 56, 42) + ip('M34 44V32A16 16 0 0 1 66 32V44') + dot(50, 64, 6)],
+  ['unlock', 'Unlock', ir(22, 44, 56, 42) + ip('M34 44V32A16 16 0 0 1 64 25') + dot(50, 64, 6)],
+  ['eye', 'Show', ip('M8 50C20 28 34 20 50 20S80 28 92 50C80 72 66 80 50 80S20 72 8 50Z') + ic(50, 50, 12)],
+  ['eyeOff', 'Hide', ip('M8 50C20 28 34 20 50 20S80 28 92 50C80 72 66 80 50 80S20 72 8 50ZM16 16L84 84') + ic(50, 50, 12)],
+  ['mail', 'Mail', ir(12, 22, 76, 56) + ip('M14 26L50 54L86 26')],
+  ['phone', 'Phone', ip('M30 14L42 30L34 40C40 52 48 60 60 66L70 58L86 70L78 84C50 86 16 52 16 22Z')],
+  ['calendar', 'Calendar', ir(14, 20, 72, 66) + ip('M14 40H86M34 12V28M66 12V28')],
+  ['clock', 'Clock', ic(50, 50, 38) + ip('M50 28V50L64 60')],
+  ['camera', 'Camera', ip('M14 34H32L38 24H62L68 34H86V80H14Z') + ic(50, 56, 14)],
+  ['image', 'Image', ir(12, 18, 76, 64) + ip('M12 70L36 48L56 66L68 56L88 74') + dot(66, 38, 7)],
+  ['video', 'Video', ir(10, 28, 56, 44) + ip('M66 44L90 30V70L66 56Z')],
+  ['mic', 'Microphone', ir(38, 12, 24, 44, 12) + ip('M26 48A24 24 0 0 0 74 48M50 72V88M36 88H64')],
+  ['volume', 'Volume', ip('M14 40H30L50 22V78L30 60H14ZM64 36A20 20 0 0 1 64 64M74 26A34 34 0 0 1 74 74')],
+  ['mute', 'Mute', ip('M14 40H30L50 22V78L30 60H14ZM66 38L86 62M86 38L66 62')],
+  ['play', 'Play', ip('M30 18L80 50L30 82Z')],
+  ['pause', 'Pause', ip('M36 20V80M64 20V80')],
+  ['stop', 'Stop', ir(24, 24, 52, 52)],
+  ['next', 'Next', ip('M24 20L64 50L24 80ZM76 20V80')],
+  ['prev', 'Previous', ip('M76 20L36 50L76 80ZM24 20V80')],
+  ['repeat', 'Repeat', ip('M20 46V40A12 12 0 0 1 32 28H80M68 16L80 28L68 40M80 54V60A12 12 0 0 1 68 72H20M32 84L20 72L32 60')],
+  ['shuffle', 'Shuffle', ip('M14 30H30C50 30 50 70 70 70H86M74 58L86 70L74 82M14 70H30C36 70 40 66 44 60M56 40C60 34 64 30 70 30H86M74 18L86 30L74 42')],
+  ['refresh', 'Refresh', ip('M80 30A34 34 0 1 0 84 56M82 14V32H64')],
+  ['wifi', 'Wi-Fi', ip('M14 40A52 52 0 0 1 86 40M26 54A34 34 0 0 1 74 54M38 68A16 16 0 0 1 62 68') + dot(50, 80, 6)],
+  ['battery', 'Battery', ir(10, 30, 70, 40) + ip('M88 42V58') + '<rect x="20" y="40" width="34" height="20" rx="3" fill="#F"/>'],
+  ['bluetooth', 'Bluetooth', ip('M30 32L70 68L50 86V14L70 32L30 68')],
+  ['link', 'Link', ip('M42 58L58 42M46 30L54 22A16 16 0 0 1 78 46L70 54M54 70L46 78A16 16 0 0 1 22 54L30 46')],
+  ['clip', 'Attachment', ip('M72 42L46 68A12 12 0 0 1 30 52L60 22A8 8 0 0 1 72 34L44 62')],
+  ['filter', 'Filter', ip('M14 20H86L58 54V82L42 74V54Z')],
+  ['sliders', 'Settings sliders', ip('M16 30H84M16 50H84M16 70H84') + dot(36, 30, 9) + dot(64, 50, 9) + dot(44, 70, 9)],
+  ['grid', 'Grid', ir(16, 16, 28, 28, 4) + ir(56, 16, 28, 28, 4) + ir(16, 56, 28, 28, 4) + ir(56, 56, 28, 28, 4)],
+  ['list', 'List', ip('M36 28H84M36 50H84M36 72H84') + dot(18, 28) + dot(18, 50) + dot(18, 72)],
+  ['cart', 'Cart', ip('M10 18H24L34 66H78L86 34H30') + dot(38, 82, 6) + dot(74, 82, 6)],
+  ['bag', 'Bag', ip('M20 34H80L76 88H24ZM36 34V28A14 14 0 0 1 64 28V34')],
+  ['card', 'Credit card', ir(10, 22, 80, 56, 8) + ip('M10 40H90M22 64H40')],
+  ['barChart', 'Bar chart', ip('M14 86H86M26 74V50M44 74V30M62 74V44M80 74V20')],
+  ['lineChart', 'Line chart', ip('M14 84H86M14 84V16M20 70L40 50L56 60L82 28')],
+  ['pie', 'Pie chart', ip('M50 14A36 36 0 1 0 86 50H50ZM60 10A34 34 0 0 1 90 40H60Z')],
+  ['globe', 'Globe', ic(50, 50, 38) + ip('M12 50H88M50 12C36 30 36 70 50 88M50 12C64 30 64 70 50 88')],
+  ['send', 'Send', ip('M88 12L44 56M88 12L60 88L44 56L12 40Z')],
+  ['chatO', 'Message', ip('M14 20H86V68H44L24 84V68H14Z')],
+  ['thumbO', 'Thumbs up', ip('M30 44H14V86H30ZM30 44L46 14C56 14 60 20 58 30L56 40H82A6 6 0 0 1 88 48L80 82A6 6 0 0 1 74 86H30')],
+  ['flag', 'Flag', ip('M22 90V12M22 16H76L66 34L76 52H22')],
+  ['power', 'Power', ip('M50 12V48M30 26A32 32 0 1 0 70 26')],
+  ['sunO', 'Light mode', ic(50, 50, 16) + ip('M50 10V20M50 80V90M10 50H20M80 50H90M22 22L29 29M71 71L78 78M22 78L29 71M71 29L78 22')],
+  ['moonO', 'Dark mode', ip('M70 60A30 30 0 1 1 40 18A24 24 0 0 0 70 60Z')],
+  ['folder', 'Folder', ip('M12 24H40L48 32H88V80H12Z')],
+  ['file', 'File', ip('M24 10H58L78 30V90H24ZM58 10V30H78')],
+  ['copyI', 'Copy', ir(34, 34, 50, 50) + ip('M66 22V16H16V66H22')],
+  ['logout', 'Log out', ip('M40 16H18V84H40M56 30L76 50L56 70M76 50H36')],
+  ['external', 'External link', ip('M56 14H86V44M86 14L46 54M74 60V86H14V26H40')],
+  ['moreH', 'More', dot(22, 50, 8) + dot(50, 50, 8) + dot(78, 50, 8)],
+  ['moreV', 'More vertical', dot(50, 22, 8) + dot(50, 50, 8) + dot(50, 78, 8)],
+  ['chevD', 'Chevron down', ip('M22 38L50 66L78 38')],
+  ['chevU', 'Chevron up', ip('M22 62L50 34L78 62')],
+  ['back', 'Back', ip('M84 50H18M40 26L16 50L40 74')],
+  ['code', 'Code', ip('M34 28L12 50L34 72M66 28L88 50L66 72')],
+  ['terminal', 'Terminal', ir(10, 16, 80, 68) + ip('M24 38L38 50L24 62M46 64H66')],
+  ['layers', 'Layers', ip('M50 14L88 34L50 54L12 34ZM12 50L50 70L88 50M12 66L50 86L88 66')],
+  ['package', 'Package', ip('M50 10L86 28V72L50 90L14 72V28ZM14 28L50 46L86 28M50 46V90')],
+  ['cloudUp', 'Cloud upload', ip('M28 76A18 18 0 0 1 26 40A24 24 0 0 1 70 34A20 20 0 0 1 74 76M50 82V52M38 62L50 50L62 62')],
+  ['key', 'Key', ic(30, 50, 16) + ip('M46 50H88M76 50V64M64 50V60')],
+  ['pinO', 'Location', ip('M50 90C50 90 20 58 20 40A30 30 0 0 1 80 40C80 58 50 90 50 90Z') + ic(50, 40, 10)],
+  ['target', 'Target', ic(50, 50, 36) + ic(50, 50, 18) + dot(50, 50, 5)],
+  ['zap', 'Flash', ip('M56 8L20 56H48L42 92L80 42H52Z')],
+  ['award', 'Award', ic(50, 38, 24) + ip('M36 58L30 90L50 80L70 90L64 58')],
+  ['mobile', 'Smartphone', ir(28, 8, 44, 84, 9) + ip('M44 78H56')],
+  ['monitor', 'Monitor', ir(10, 16, 80, 54) + ip('M36 86H64M50 70V86')],
+  ['toggleI', 'Toggle', ir(10, 30, 80, 40, 20) + dot(70, 50, 11)],
+  ['cursorI', 'Pointer', ip('M24 14V78L42 62L54 88L66 82L54 58H78Z')],
+  ['dollar', 'Price', ip('M50 10V90M68 28C64 20 58 18 50 18C38 18 30 24 30 34C30 56 70 44 70 66C70 76 62 82 50 82C40 82 32 78 30 70')],
+  ['percent', 'Percent', ip('M80 20L20 80') + ic(28, 28, 9) + ic(72, 72, 9)],
+  ['hash', 'Hashtag', ip('M38 14L30 86M70 14L62 86M18 36H86M14 64H82')],
+  ['zoomIn', 'Zoom in', ic(44, 44, 26) + ip('M64 64L86 86M44 34V54M34 44H54')],
+  ['maximize', 'Fullscreen', ip('M14 38V14H38M62 14H86V38M86 62V86H62M38 86H14V62')],
+  ['minimize', 'Exit fullscreen', ip('M38 14V38H14M86 38H62V14M62 86V62H86M14 62H38V86')]
+];
+const N0 = '#FFFFFF', N1 = '#EEF1F4', N2 = '#D5DBE1', N3 = '#9AA4AF', N4 = '#5B6672', NK = '#1F2933';
+const bar = (x, y, w, f = N2, hh = 6) => `<rect x="${x}" y="${y}" width="${w}" height="${hh}" rx="${hh / 2}" fill="${f}"/>`;
+const box = (x, y, w, hh, rx, f, stroke) => `<rect x="${x}" y="${y}" width="${w}" height="${hh}" rx="${rx}" fill="${f}"${stroke ? ` stroke="${stroke}" stroke-width="2"` : ''}/>`;
+const chk = (d, c = N0, w = 6) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const LIB_UI = [
+  ['button', 'Button', box(4, 32, 92, 36, 10, '#F') + bar(30, 47, 40, N0)],
+  ['buttonO', 'Outline button', `<rect x="5" y="33" width="90" height="34" rx="10" fill="none" stroke="#F" stroke-width="3"/>` + bar(30, 47, 40, '#F')],
+  ['buttonIcon', 'Icon button', box(4, 32, 92, 36, 18, '#F') + chk('M22 50H34M28 44V56', N0, 4) + bar(44, 47, 36, N0)],
+  ['fab', 'Floating action', `<circle cx="50" cy="50" r="30" fill="#F"/>` + chk('M50 38V62M38 50H62', N0, 6)],
+  ['toggleOn', 'Toggle on', box(10, 32, 80, 36, 18, '#F') + `<circle cx="72" cy="50" r="14" fill="${N0}"/>`],
+  ['toggleOff', 'Toggle off', box(10, 32, 80, 36, 18, N2) + `<circle cx="28" cy="50" r="14" fill="${N0}"/>`],
+  ['checkbox', 'Checkbox', box(26, 26, 48, 48, 10, '#F') + chk('M38 51L47 60L63 41')],
+  ['checkboxOff', 'Checkbox empty', `<rect x="27" y="27" width="46" height="46" rx="10" fill="${N0}" stroke="${N3}" stroke-width="4"/>`],
+  ['radio', 'Radio', `<circle cx="50" cy="50" r="24" fill="${N0}" stroke="#F" stroke-width="5"/><circle cx="50" cy="50" r="12" fill="#F"/>`],
+  ['slider', 'Slider', bar(6, 47, 88, N2) + bar(6, 47, 52, '#F') + `<circle cx="58" cy="50" r="10" fill="${N0}" stroke="#F" stroke-width="4"/>`],
+  ['progress', 'Progress bar', bar(6, 44, 88, N1, 12) + bar(6, 44, 58, '#F', 12)],
+  ['spinner', 'Spinner', `<circle cx="50" cy="50" r="30" fill="none" stroke="${N1}" stroke-width="10"/><path d="M50 20A30 30 0 0 1 80 50" fill="none" stroke="#F" stroke-width="10" stroke-linecap="round"/>`],
+  ['dots', 'Loading dots', `<circle cx="24" cy="50" r="9" fill="#F"/><circle cx="50" cy="50" r="9" fill="#F" opacity=".6"/><circle cx="76" cy="50" r="9" fill="#F" opacity=".3"/>`],
+  ['input', 'Text field', box(4, 30, 92, 40, 8, N0, N2) + bar(14, 47, 40, N2) + `<rect x="58" y="40" width="3" height="20" rx="1.5" fill="#F"/>`],
+  ['searchbar', 'Search bar', box(4, 32, 92, 36, 18, N1) + `<circle cx="22" cy="49" r="6" fill="none" stroke="${N4}" stroke-width="3"/>` + chk('M27 54L31 58', N4, 3) + bar(38, 47, 40, N3)],
+  ['dropdown', 'Dropdown', box(4, 30, 92, 40, 8, N0, N2) + bar(14, 47, 44, N4) + chk('M74 46L80 52L86 46', N4, 3)],
+  ['tabs', 'Tabs', bar(6, 40, 22, NK) + bar(40, 40, 22, N3) + bar(72, 40, 22, N3) + `<rect x="2" y="56" width="96" height="2" fill="${N2}"/><rect x="2" y="54" width="30" height="5" rx="2.5" fill="#F"/>`],
+  ['segmented', 'Segmented control', box(4, 34, 92, 32, 10, N1) + box(7, 37, 42, 26, 8, N0) + bar(16, 47, 24, NK) + bar(60, 47, 24, N3)],
+  ['card', 'Card', box(12, 8, 76, 84, 10, N0, N2) + box(12, 8, 76, 36, 10, N1) + `<rect x="12" y="30" width="76" height="14" fill="${N1}"/>` + bar(20, 54, 44, NK) + bar(20, 66, 56) + bar(20, 76, 40)],
+  ['modal', 'Dialog', box(10, 18, 84, 68, 12, '#000') .replace('fill="#000"', 'fill="#000" opacity=".12"') + box(6, 14, 84, 68, 12, N0, N2) + bar(16, 26, 40, NK, 7) + bar(16, 42, 64) + bar(16, 52, 52) + box(56, 64, 26, 12, 6, '#F') + box(26, 64, 26, 12, 6, N1)],
+  ['toast', 'Toast', box(4, 30, 92, 40, 12, NK) + `<circle cx="22" cy="50" r="8" fill="#F"/>` + chk('M18 50L21 53L26 47', N0, 2.5) + bar(36, 43, 40, N0) + bar(36, 53, 28, N4)],
+  ['notif', 'Notification', box(6, 22, 88, 56, 12, N0, N2) + `<circle cx="24" cy="50" r="10" fill="#F"/>` + bar(40, 40, 36, NK) + bar(40, 52, 46) + bar(40, 62, 30)],
+  ['bellBadge', 'Bell with badge', `<path d="M28 70V48A22 22 0 0 1 72 48V70L80 78H20Z" fill="${N4}"/><path d="M42 84A8 8 0 0 0 58 84" fill="none" stroke="${N4}" stroke-width="6"/><circle cx="72" cy="26" r="13" fill="#F0525B" stroke="${N0}" stroke-width="4"/>`],
+  ['avatar', 'Avatar', `<circle cx="50" cy="50" r="40" fill="#F"/><circle cx="50" cy="40" r="14" fill="${N0}"/><path d="M24 78C28 64 38 58 50 58S72 64 76 78A40 40 0 0 1 24 78Z" fill="${N0}"/>`],
+  ['avatars', 'Avatar group', [[24, '#4E8EF7'], [50, '#F'], [76, '#FF8A3D']].map(([x, f]) => `<circle cx="${x}" cy="50" r="18" fill="${f}" stroke="${N0}" stroke-width="4"/><circle cx="${x}" cy="45" r="6" fill="${N0}"/><path d="M${x - 10} 62C${x - 8} 55 ${x + 8} 55 ${x + 10} 62" fill="none" stroke="${N0}" stroke-width="4" stroke-linecap="round"/>`).join('')],
+  ['status', 'Online status', `<circle cx="50" cy="50" r="22" fill="#3DBE7A" opacity=".25"/><circle cx="50" cy="50" r="12" fill="#3DBE7A"/>`],
+  ['badgeNew', 'Pill badge', box(16, 36, 68, 28, 14, '#F') + bar(30, 47, 40, N0)],
+  ['browser', 'Browser window', box(4, 12, 92, 76, 8, N0, N2) + box(4, 12, 92, 18, 8, N1) + `<rect x="4" y="24" width="92" height="6" fill="${N1}"/>` + dot(14, 21, 3, '#F0525B') + dot(23, 21, 3, '#FFC83D') + dot(32, 21, 3, '#3DBE7A') + box(42, 17, 46, 8, 4, N0) + box(12, 38, 76, 20, 4, '#F') + bar(12, 64, 50) + bar(12, 74, 36)],
+  ['phone', 'Phone frame', box(26, 4, 48, 92, 10, NK) + box(30, 8, 40, 84, 7, N0) + box(42, 10, 16, 5, 2.5, NK) + box(34, 22, 32, 18, 4, '#F') + bar(34, 46, 26) + bar(34, 56, 32) + bar(34, 66, 20)],
+  ['navbar', 'Bottom nav', box(4, 34, 92, 32, 10, N0, N2) + dot(20, 50, 6, '#F') + dot(40, 50, 6, N3) + dot(60, 50, 6, N3) + dot(80, 50, 6, N3)],
+  ['chatUI', 'Chat thread', box(6, 14, 56, 20, 10, N1) + box(38, 40, 56, 20, 10, '#F') + box(6, 66, 42, 20, 10, N1)],
+  ['rating', 'Star rating', [0, 1, 2, 3, 4].map(i => `<polygon points="${starP(5, 9, 4, -90, 14 + i * 18, 50)}" fill="${i < 4 ? '#FFC83D' : N2}"/>`).join('')],
+  ['pager', 'Page dots', dot(30, 50, 5, N2) + box(40, 45, 20, 10, 5, '#F') + dot(70, 50, 5, N2) + dot(84, 50, 5, N2)],
+  ['cursor', 'Mouse cursor', `<path d="M30 14V78L46 64L57 88L68 83L57 60H80Z" fill="${NK}" stroke="${N0}" stroke-width="4" stroke-linejoin="round"/>`],
+  ['clickRipple', 'Click', `<circle cx="40" cy="40" r="28" fill="none" stroke="#F" stroke-width="3" opacity=".35"/><circle cx="40" cy="40" r="16" fill="#F" opacity=".3"/><path d="M40 40V84L52 74L60 92L69 88L61 70H78Z" fill="${NK}" stroke="${N0}" stroke-width="3" stroke-linejoin="round"/>`],
+  ['skeleton', 'Skeleton list', [18, 50, 82].map(y => dot(16, y, 9, N1) + bar(32, y - 6, 56, N1, 5) + bar(32, y + 2, 36, N1, 5)).join('')],
+  ['barWidget', 'Chart card', box(6, 10, 88, 80, 10, N0, N2) + bar(16, 20, 30, NK) + [[18, 50], [32, 34], [46, 60], [60, 26], [74, 44]].map(([x, hh]) => `<rect x="${x}" y="${80 - hh}" width="9" height="${hh}" rx="3" fill="#F"/>`).join('')],
+  ['donutChart', 'Donut chart', `<circle cx="50" cy="50" r="32" fill="none" stroke="${N1}" stroke-width="14"/><path d="M50 18A32 32 0 1 1 22 66" fill="none" stroke="#F" stroke-width="14" stroke-linecap="round"/>`],
+  ['lineWidget', 'Trend card', box(6, 14, 88, 72, 10, N0, N2) + bar(16, 24, 28, NK) + chk('M16 70L34 56L48 62L66 40L84 46', '#F', 4) + dot(84, 46, 4)],
+  ['calendarUI', 'Date picker', box(8, 8, 84, 84, 10, N0, N2) + box(8, 8, 84, 20, 10, '#F') + `<rect x="8" y="20" width="84" height="8" fill="#F"/>` + Array.from({ length: 12 }, (_, i) => box(16 + (i % 4) * 18, 36 + Math.floor(i / 4) * 18, 12, 12, 3, i === 6 ? '#F' : N1)).join('')],
+  ['login', 'Login form', box(12, 6, 76, 88, 10, N0, N2) + bar(24, 16, 32, NK, 7) + box(22, 32, 56, 14, 5, N0, N2) + box(22, 52, 56, 14, 5, N0, N2) + box(22, 72, 56, 14, 7, '#F')],
+  ['pricing', 'Pricing card', box(16, 4, 68, 92, 10, N0, N2) + bar(28, 16, 24, N3) + bar(28, 28, 36, NK, 12) + chk('M28 52L31 55L36 49', '#F', 3) + bar(42, 49, 30) + chk('M28 64L31 67L36 61', '#F', 3) + bar(42, 61, 24) + box(26, 76, 48, 12, 6, '#F')],
+  ['videoPlayer', 'Video player', box(4, 16, 92, 68, 8, NK) + `<path d="M42 36L62 50L42 64Z" fill="${N0}"/>` + bar(12, 74, 76, N4, 4) + bar(12, 74, 30, '#F', 4)],
+  ['musicPlayer', 'Music player', box(10, 6, 80, 88, 12, N0, N2) + box(22, 14, 56, 40, 8, '#F') + bar(22, 62, 40, NK) + bar(22, 72, 56, N1, 4) + bar(22, 72, 24, '#F', 4) + `<path d="M46 80L56 86L46 92Z" fill="${NK}"/>`],
+  ['dropzone', 'Upload zone', `<rect x="6" y="14" width="88" height="72" rx="10" fill="${N1}" stroke="${N2}" stroke-width="2"/>` + chk('M50 60V36M40 46L50 36L60 46', '#F', 5) + bar(30, 68, 40, N3)],
+  ['keyboardKey', 'Key', box(22, 26, 56, 52, 10, N2) + box(22, 22, 56, 48, 10, N0, N2) + bar(40, 43, 20, N4)],
+  ['accordion', 'Accordion', [12, 40, 68].map((y, i) => box(6, y, 88, 22, 6, i === 0 ? N1 : N0, N2) + bar(14, y + 8, 40, NK) + chk(i === 0 ? `M80 ${y + 13}L84 ${y + 9}L88 ${y + 13}` : `M80 ${y + 9}L84 ${y + 13}L88 ${y + 9}`, N4, 2.5)).join('')],
+  ['stepper', 'Stepper', bar(18, 48, 64, N2, 4) + bar(18, 48, 32, '#F', 4) + dot(18, 50, 9, '#F') + dot(50, 50, 9, '#F') + dot(82, 50, 9, N2)],
+  ['tooltipUI', 'Tooltip', box(10, 28, 80, 32, 8, NK) + `<path d="M44 60L50 70L56 60Z" fill="${NK}"/>` + bar(22, 41, 56, N0)]
+];
+LIB_ICONS.forEach(([id, name, inner]) => LIB_ALL.push({ id: 'i-' + id, name, kind: 'icon', inner }));
+LIB_UI.forEach(([id, name, inner]) => LIB_ALL.push({ id: 'u-' + id, name, kind: 'ui', inner }));
+
+/* ---------- UI motion presets ---------- */
+PCATS.splice(5, 0, ['ui', 'UI']);
+PCAT_FAM.ui = 'warn';
+const UI_P = [
+  ['btnPress', 'Button press', 0.35, c => ({ s: [[0, 1, 'io'], [0.4, 0.9, 'back'], [1, 1]] })],
+  ['tap', 'Tap', 0.4, c => ({ s: [[0, [1, 1], 'io'], [0.3, [1.06, 0.9], 'io'], [1, [1, 1]]] }), { pivot: 'bottom' }],
+  ['hoverLift', 'Hover lift', 0.3, c => ({ p: [[0, [0, 0], 'out'], [1, [0, -0.08 * c.h]]], s: [[0, 1, 'out'], [1, 1.04]] })],
+  ['hoverGrow', 'Hover grow', 0.25, c => ({ s: [[0, 1, 'out'], [1, 1.08]] })],
+  ['likePop', 'Like pop', 0.6, c => ({ s: [[0, 1, 'io'], [0.25, 0.8, 'out'], [0.55, 1.3, 'io'], [0.8, 0.95, 'io'], [1, 1]] })],
+  ['badgePop', 'Badge pop', 0.5, c => ({ s: [[0, 0, 'back'], [0.6, 1.2, 'io'], [1, 1]] })],
+  ['toggleSlide', 'Toggle slide', 0.35, c => ({ p: [[0, [0, 0], 'io'], [1, [0.9 * c.w, 0]]] })],
+  ['errorShake', 'Error shake', 0.45, c => ({ p: osc(5, 0.12 * c.w, { decay: 0.7, vec: a => [a, 0] }) })],
+  ['success', 'Success', 0.5, c => ({ s: [[0, 0.6, 'back'], [1, 1]], o: fadeIn(0.3) })],
+  ['modalIn', 'Dialog in', 0.35, c => ({ s: [[0, 0.88, 'out'], [1, 1]], p: [[0, [0, 0.05 * c.h], 'out'], [1, [0, 0]]], o: fadeIn(0.6) })],
+  ['modalOut', 'Dialog out', 0.25, c => mirrorTracks({ s: [[0, 0.88, 'out'], [1, 1]], o: fadeIn(0.6) })],
+  ['toastIn', 'Toast in', 0.45, c => ({ p: [[0, [0, -0.8 * c.h], 'back'], [1, [0, 0]]], o: fadeIn(0.5) })],
+  ['toastOut', 'Toast out', 0.35, c => mirrorTracks({ p: [[0, [0, -0.8 * c.h], 'out'], [1, [0, 0]]], o: fadeIn(0.5) })],
+  ['sheetUp', 'Sheet up', 0.5, c => ({ p: [[0, [0, c.offB], 'out'], [1, [0, 0]]] })],
+  ['sheetDown', 'Sheet down', 0.4, c => mirrorTracks({ p: [[0, [0, c.offB], 'out'], [1, [0, 0]]] })],
+  ['menuOpen', 'Dropdown open', 0.3, c => ({ s: [[0, [1, 0.6], 'out'], [1, [1, 1]]], o: fadeIn(0.6) }), { pivot: 'top' }],
+  ['menuClose', 'Dropdown close', 0.2, c => mirrorTracks({ s: [[0, [1, 0.6], 'out'], [1, [1, 1]]], o: fadeIn(0.6) }), { pivot: 'top' }],
+  ['expand', 'Expand', 0.4, c => ({ s: [[0, [1, 0], 'out'], [1, [1, 1]]] }), { pivot: 'top' }],
+  ['collapse', 'Collapse', 0.35, c => mirrorTracks({ s: [[0, [1, 0], 'out'], [1, [1, 1]]] }), { pivot: 'top' }],
+  ['wipeR', 'Wipe in →', 0.5, c => ({ s: [[0, [0, 1], 'out'], [1, [1, 1]]] }), { pivot: 'left' }],
+  ['wipeL', 'Wipe in ←', 0.5, c => ({ s: [[0, [0, 1], 'out'], [1, [1, 1]]] }), { pivot: 'right' }],
+  ['growUp', 'Grow up', 0.6, c => ({ s: [[0, [1, 0], 'out'], [1, [1, 1]]] }), { pivot: 'bottom' }],
+  ['progress', 'Progress fill', 2.0, c => ({ s: [[0, [0, 1], 'io'], [0.8, [1, 1], 'hold'], [1, [1, 1]]] }), { pivot: 'left', loop: true }],
+  ['swipeL', 'Swipe away left', 0.4, c => ({ p: [[0, [0, 0], 'in'], [1, [c.offL, 0]]], r: [[0, 0, 'in'], [1, -12]], o: [[0.5, 1, 'in'], [1, 0]] })],
+  ['swipeR', 'Swipe away right', 0.4, c => ({ p: [[0, [0, 0], 'in'], [1, [c.offR, 0]]], r: [[0, 0, 'in'], [1, 12]], o: [[0.5, 1, 'in'], [1, 0]] })],
+  ['cardFlip', 'Card flip', 0.6, c => ({ s: [[0, [1, 1], 'in'], [0.5, [0, 1], 'out'], [1, [1, 1]]] })],
+  ['nudge', 'Nudge', 0.8, c => ({ p: [[0, [0, 0], 'io'], [0.2, [0.1 * c.w, 0], 'io'], [0.4, [0, 0], 'io'], [0.6, [0.1 * c.w, 0], 'io'], [0.8, [0, 0], 'hold'], [1, [0, 0]]] })],
+  ['peek', 'Peek in', 0.5, c => ({ p: [[0, [0.6 * c.w, 0], 'out'], [1, [0, 0]]], o: fadeIn(0.4) })],
+  ['springIn', 'Spring in', 0.9, c => ({ s: [[0, 0, 'out'], [0.3, 1.2, 'io'], [0.5, 0.92, 'io'], [0.7, 1.04, 'io'], [0.85, 0.99, 'io'], [1, 1]] })],
+  ['zoomSettle', 'Zoom & settle', 0.7, c => ({ s: [[0, 1.25, 'out'], [1, 1]], o: fadeIn(0.4) })],
+  ['rot90', 'Rotate 90°', 0.4, c => ({ r: [[0, 0, 'io'], [1, 90]] })],
+  ['rot180', 'Chevron flip', 0.4, c => ({ r: [[0, 0, 'io'], [1, 180]] })],
+  ['menuToX', 'Turn 45°', 0.35, c => ({ r: [[0, 0, 'back'], [1, 45]] })],
+  ['scrollHint', 'Scroll hint', 1.4, c => ({ p: [[0, [0, 0], 'out'], [0.6, [0, 0.15 * c.h], 'in'], [1, [0, 0]]], o: [[0, 1, 'io'], [0.6, 0.3, 'io'], [1, 1]] }), { loop: true }],
+  ['ping', 'Ping', 1.2, c => ({ s: [[0, 1, 'out'], [1, 1.8]], o: [[0, 0.8, 'out'], [1, 0]] }), { loop: true }],
+  ['typing', 'Typing dot', 0.9, c => ({ p: [[0, [0, 0], 'io'], [0.3, [0, -0.35 * c.h], 'io'], [0.6, [0, 0], 'hold'], [1, [0, 0]]] }), { loop: true }],
+  ['loaderPulse', 'Loader pulse', 1.2, c => ({ s: [[0, 0.6, 'io'], [0.5, 1, 'io'], [1, 0.6]], o: [[0, 0.4, 'io'], [0.5, 1, 'io'], [1, 0.4]] }), { loop: true }],
+  ['caret', 'Caret blink', 1.0, c => ({ o: [[0, 1, 'hold'], [0.5, 0, 'hold'], [1, 1]] }), { loop: true }],
+  ['spinLoader', 'Loader spin', 0.9, c => ({ r: [[0, 0, 'lin'], [1, 360]] }), { loop: true }],
+  ['notifyBadge', 'New notification', 1.6, c => ({ r: [[0, 0, 'io'], [0.08, 14, 'io'], [0.16, -12, 'io'], [0.24, 8, 'io'], [0.32, -4, 'io'], [0.4, 0, 'hold'], [1, 0]] }), { loop: true, pivot: 'top' }]
+];
+UI_P.forEach(([id, name, dur, fn, extra]) => P('ui', 'ui-' + id, name, dur, fn, extra || {}));
+P('stroke', 'underline', 'Underline', 0.5, c => ({ te: [[0, 0, 'out'], [1, 100]] }), { stroke: true });
+P('stroke', 'checkDraw', 'Check draw', 0.45, c => ({ te: [[0, 0, 'back'], [1, 100]] }), { stroke: true });
+P('stroke', 'drawPause', 'Draw, pause, erase', 2.4, c => ({ te: [[0, 0, 'io'], [0.35, 100, 'hold'], [1, 100]], ts: [[0, 0, 'hold'], [0.65, 0, 'io'], [1, 100]] }), { stroke: true, loop: true });
+P('stroke', 'ringLoad', 'Loading ring', 1.4, c => ({ ts: [[0, 0, 'io'], [0.5, 0, 'io'], [1, 100]], te: [[0, 0, 'io'], [0.5, 100, 'io'], [1, 100]], to: [[0, 0, 'lin'], [1, 360]] }), { stroke: true, loop: true });
 
 /* =====================================================================
    Inspector · controls · menus · dialogs · keyboard · boot
