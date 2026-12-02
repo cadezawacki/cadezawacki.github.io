@@ -21,7 +21,8 @@
 .beam-pane { display: none; flex-direction: column; gap: 10px; padding: 10px 12px 14px; }
 #beam-panel[data-tab="send"] .beam-pane[data-pane="send"],
 #beam-panel[data-tab="qr"] .beam-pane[data-pane="qr"],
-#beam-panel[data-tab="inbox"] .beam-pane[data-pane="inbox"] { display: flex; }
+#beam-panel[data-tab="inbox"] .beam-pane[data-pane="inbox"],
+#beam-panel[data-tab="folder"] .beam-pane[data-pane="folder"] { display: flex; }
 .beam-sync, .beam-nosync { display: flex; flex-direction: column; gap: 10px; }
 .beam-sync[hidden], .beam-nosync[hidden] { display: none; }
 .beam-h { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-faint); margin-top: 2px; }
@@ -175,6 +176,30 @@
 .beam-card:not(:has(.beam-cf.kept, .beam-cf.done)) .beam-card-foot { display: none; }
 @media print { .beam-card { display: none; } }
 
+/* ---- Beam folder: offers (the card's top and the Folder tab) ---- */
+.beam-offers { display: flex; flex-direction: column; gap: 5px; }
+.beam-offers:empty { display: none; }
+.beam-card.has-offers.has-jobs .beam-offers { padding-bottom: 8px; border-bottom: 1px dashed var(--border); }
+.beam-card-list:empty { display: none; }
+.beam-of { display: flex; align-items: center; gap: 8px; min-height: 40px; flex-wrap: wrap; }
+.beam-of.off .beam-of-go { opacity: 0.6; }
+.beam-of .beam-acts { margin-left: auto; }
+.beam-acts .beam-of-go { color: var(--surface); background: var(--accent); border-color: var(--accent); font-weight: 700; }
+.beam-of-st { font-size: 12px; color: var(--accent); white-space: nowrap; padding: 0 4px; font-variant-numeric: tabular-nums; }
+.beam-cf-n .beam-of-err { color: var(--error, #dc2626); white-space: normal; }
+.beam-cf-n .beam-of-off { color: var(--text-faint); }
+.beam-of-more { font-size: 11px; color: var(--text-muted); text-align: right; padding-right: 4px; }
+.beam-of-ask { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+.beam-of-ask span { flex: 1 1 auto; min-width: 0; }
+.beam-fo { display: flex; flex-direction: column; gap: 8px; }
+.beam-fo-box { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); }
+.beam-fo-head { display: flex; align-items: center; gap: 8px; }
+.beam-fo-name { flex: 1 1 auto; min-width: 0; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.beam-fo-st { font-size: 12px; color: var(--text-muted); line-height: 1.45; }
+.beam-fo-st.warn { color: var(--error, #dc2626); }
+.beam-fo-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.beam-fo-list .beam-ir small b { font-weight: 600; color: var(--accent); }
+
 /* Touch: bigger targets. */
 @media (pointer: coarse) {
   .beam-btn, .beam-acts button, .beam-acts .beam-x { min-height: 40px; }
@@ -191,4 +216,5 @@
   .beam-card { left: 8px; right: 8px; width: auto; max-width: none; }
   .beam-cf .beam-acts { width: 100%; justify-content: flex-end; }
   .beam-ir .beam-acts { width: 100%; justify-content: flex-end; }
+  .beam-of .beam-acts { width: 100%; justify-content: flex-end; }
 }

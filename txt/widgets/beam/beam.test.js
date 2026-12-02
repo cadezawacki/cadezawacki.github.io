@@ -17,16 +17,16 @@ var MANIFEST = [
     id: 'beam', type: 'widget', name: 'Beam',
     description: 'Send files straight to your other devices — direct over Wi-Fi, nothing stored in the cloud, no size limit — or as a QR stream with no network at all',
     icon: '📡',
-    tags: 'beam,send,share,transfer,airdrop,nearby,files,file,photo,devices,phone,laptop,ipad,wifi,p2p,peer,qr,qr stream,inbox,multi-device',
+    tags: 'beam,send,share,transfer,airdrop,nearby,files,file,photo,devices,phone,laptop,ipad,wifi,p2p,peer,qr,qr stream,inbox,multi-device,folder,watch folder,drop folder,hot folder,auto send',
     entry: 'widgets/beam/beam.js', css: 'widgets/beam/beam.css',
-    precache: ['widgets/beam/beam-link.js', 'widgets/beam/beam-core.js', 'widgets/beam/beam-qr.js', 'widgets/beam/beam-qr-core.js', 'widgets/beam/beam-qr.css', 'widgets/qr/qr-core.js'],
+    precache: ['widgets/beam/beam-link.js', 'widgets/beam/beam-core.js', 'widgets/beam/beam-drop-core.js', 'widgets/beam/beam-drop.js', 'widgets/beam/beam-qr.js', 'widgets/beam/beam-qr-core.js', 'widgets/beam/beam-qr.css', 'widgets/qr/qr-core.js'],
     fileMenu: [{ label: '📡 Beam to another device', kind: 'beam' }, { label: '▦ Send as a QR stream', kind: 'beam-qr' }]
   },
   {
     id: 'beam-recv', type: 'plugin', name: 'Receive files from my other devices',
-    description: 'While this screen is open, Beam on your other devices (same Sync) can send files straight to it — accepted automatically and kept in Beam’s Inbox for 7 days. Uses nothing while the page is hidden',
+    description: 'While this screen is open, Beam on your other devices (same Sync) can send files straight to it — accepted automatically and kept in Beam’s Inbox for 7 days — and files offered by a Beam folder on your computers show up to Accept. Keeps this computer’s Beam folder watched. Uses next to nothing while the page is hidden',
     entry: 'widgets/beam/beam-recv.js',
-    precache: ['widgets/beam/beam-core.js', 'widgets/beam/beam-link.js', 'widgets/beam/beam.css'],
+    precache: ['widgets/beam/beam-core.js', 'widgets/beam/beam-link.js', 'widgets/beam/beam-drop-core.js', 'widgets/beam/beam-drop.js', 'widgets/beam/beam.css'],
     settingKey: 'plugins.beam-recv', section: 'Devices', default: true
   }
 ];
