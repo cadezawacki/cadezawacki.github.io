@@ -1465,6 +1465,26 @@ body.split-open .mobile-toolbar { right: 50%; }
   text-overflow: ellipsis;
 }
 .picker-item-hint b { color: var(--accent); font-weight: 500; }
+/* Conditional macros (txt/core/keymap.js): a violet accent sets them apart. */
+.picker-item.is-macro { box-shadow: inset 3px 0 0 #8a6ade; }
+.picker-item.is-macro .picker-item-icon { background: color-mix(in srgb, #8a6ade 16%, var(--surface)); color: color-mix(in srgb, #8a6ade 75%, var(--text)); }
+.picker-item.is-macro:hover, .picker-item.is-macro.selected { background: color-mix(in srgb, #8a6ade 10%, transparent); }
+.picker-item.is-macro.selected { outline-color: #8a6ade; }
+.picker-macro-tag { display: inline-block; margin-left: 6px; padding: 1px 5px; border-radius: 999px; font-size: 9px; font-weight: 700; letter-spacing: .06em; vertical-align: 1px;
+  color: color-mix(in srgb, #8a6ade 75%, var(--text)); background: color-mix(in srgb, #8a6ade 14%, var(--surface)); border: 1px solid color-mix(in srgb, #8a6ade 40%, var(--surface)); }
+
+/* Document typography preferences (Settings → Appearance). Phones keep their
+   16px floor (below) so iOS doesn't zoom on focus. */
+.editor-wrap .cm-editor { font-family: var(--ed-font, var(--font-mono)); font-size: var(--ed-fs, var(--text-base)); }
+.editor-wrap .cm-content { font-family: var(--ed-font, var(--font-mono)); }
+.editor-wrap .cm-content { line-height: var(--ed-lh, 1.4); }
+body.ed-capped .editor-wrap .cm-content { max-width: var(--ed-maxw); margin-left: auto; margin-right: auto; }
+body.no-activeline .editor-wrap .cm-activeLine { background: transparent; }
+html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; scroll-behavior: auto !important; }
+/* A minimized pill the caret line runs under fades so the text shows through
+   (it comes back on hover or once the caret moves away). */
+.cade-see-through { opacity: 0.18 !important; transition: opacity 160ms ease !important; }
+.cade-see-through:hover, .cade-see-through:focus-visible { opacity: 1 !important; }
 
 .picker-empty {
   padding: var(--space-8) var(--space-4);
@@ -1729,59 +1749,8 @@ body.split-open .mobile-toolbar { right: 50%; }
   to { opacity: 0; transform: translateY(8px); }
 }
 
-/* ============================================
-   SETTINGS MODAL
-   ============================================ */
-.hotkey-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 6px 0;
-  border-bottom: 1px solid var(--border);
-}
-
-.hotkey-row:last-child { border-bottom: none; }
-
-.hotkey-label {
-  font-size: var(--text-sm);
-  color: var(--text);
-}
-
-.hotkey-input {
-  width: 160px;
-  padding: 4px 8px;
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  text-align: center;
-  color: var(--text);
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  outline: none;
-  cursor: pointer;
-  transition: border-color var(--transition);
-}
-
-.hotkey-input:focus { border-color: var(--accent); }
-.hotkey-input.recording { border-color: var(--accent); background: var(--accent-bg); }
-
-/* ===== Device Settings UI (see DEVICE SETTINGS section in JS) ===== */
-.settings-section { margin-bottom: var(--space-5); }
-.settings-section:last-child { margin-bottom: 0; }
-.settings-section-title {
-  font-size: var(--text-xs);
-  color: var(--text-faint);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  font-weight: 600;
-  margin-bottom: var(--space-1);
-}
-.settings-section-desc {
-  font-size: var(--text-xs);
-  color: var(--text-faint);
-  margin-bottom: var(--space-2);
-  line-height: 1.4;
-}
+/* Settings-style rows + toggles (Import Folder options, Widget preferences).
+   The Settings dialog itself is styled by assets/cade-dialog.js. */
 .setting-row {
   display: flex;
   align-items: center;
@@ -3829,30 +3798,7 @@ body.inbox-list .find-panel { display: none !important; }
 
 <!-- Sync Conflict: the merge screen is built on demand by txt/widgets/merge/merge-ui.js. -->
 
-<!-- ========== SETTINGS MODAL ========== -->
-<div class="modal-overlay" id="settings-overlay">
-  <div class="modal-dialog modal-dialog-scroll" style="max-width: 480px;">
-    <div class="modal-header">
-      <div class="modal-title">Settings</div>
-    </div>
-    <div class="modal-body">
-      <!-- Auto-rendered device settings sections (see DEVICE SETTINGS section in JS) -->
-      <div id="settings-sections"></div>
-      <!-- Hotkeys section (unchanged behaviour) -->
-      <div class="settings-section">
-        <div class="settings-section-title">Hotkeys</div>
-        <div class="settings-section-desc">Click a field and press your desired key combination.</div>
-        <div id="hotkey-list"></div>
-      </div>
-    </div>
-    <div class="modal-footer">
-      <div class="modal-actions">
-        <button class="btn" onclick="resetHotkeys()">Reset Hotkeys</button>
-        <button class="btn btn-primary" onclick="closeSettings()">Done</button>
-      </div>
-    </div>
-  </div>
-</div>
+<!-- Settings: a CadeDialog built on demand by txt/core/settings-ui.js (see openSettings). -->
 
 <!-- ========== WIDGET PREFERENCES MODAL (see WIDGET PREFERENCES in JS) ========== -->
 <div class="modal-overlay" id="wprefs-overlay">
@@ -4329,6 +4275,8 @@ window.Cade = (function () {
     get store() { return window.__store; },
     get idbStore() { return window.idbStore; },
     get Settings() { return window.Settings; },
+    get dialog() { return window.CadeDialog; },   // assets/cade-dialog.js — dialogs, combos, controls
+    get keymap() { return window.CadeKeymap; },   // txt/core/keymap.js — hotkeys, steps, macros
     // ---- UI helpers ----
     mkPanel(id, t, html) { return window.__mkPanel(id, t, html); },
     // A game panel owns input while open: editor pointer input is blocked, the
@@ -10905,6 +10853,8 @@ window.showToast = function(message, type = 'info', duration = 3500) {
   // database) — always escape so a hostile name can't inject markup.
   toast.innerHTML = (iconSvg ? `<span class="toast-icon">${iconSvg}</span>` : '') + `<span>${escapeHtml(message)}</span>`;
   container.appendChild(toast);
+  // Settings → Behavior → Message duration scales every toast.
+  try { const k = Number(window.Settings && Settings.get('behavior.toastDuration')); if (k > 0) duration *= k; } catch {}
   setTimeout(() => {
     toast.style.animation = 'toastOut 200ms ease forwards';
     setTimeout(() => toast.remove(), 200);
@@ -11387,8 +11337,15 @@ function _scriptDialogs(script, replay, answers) {
   };
 }
 
-function executeScript(script, replay) {
+// Returns a promise that settles when the script (sync or async) is done, so a
+// multi-step hotkey can wait for it. opts.toast === false skips "Ran …".
+function executeScript(script, replay, opts) {
+  if (!script || typeof script.code !== 'string') {
+    showToast('Script "' + ((script && script.name) || '?') + '" isn’t loaded yet', 'error', 3000);
+    return Promise.resolve(false);
+  }
   lastScript = script;
+  const wantToast = !(opts && opts.toast === false) && !(window.Settings && Settings.get('behavior.scriptToasts') === false);
   const answers = [];
   const restoreDialogs = _scriptDialogs(script, replay, answers);
   const ranMsg = () => `Ran "${script.name}"` + (answers.replayed ? ' · same answers' : '');
@@ -11445,7 +11402,7 @@ function executeScript(script, replay) {
         ${script.code}
         await main(ctx);
       `);
-      fn(window, document, ctx, showToast, secureKeywordPrompt, encryptText, decryptText).finally(restoreDialogs).then(() => {
+      return fn(window, document, ctx, showToast, secureKeywordPrompt, encryptText, decryptText).finally(restoreDialogs).then(() => {
         // The doc may have changed while the script awaited (prompt open, sync
         // update applied) — clamp ranges to the live doc so dispatch can't
         // throw a RangeError on stale offsets.
@@ -11455,10 +11412,12 @@ function executeScript(script, replay) {
         } else if (fullTextChanged) {
           editor.dispatch({ changes: { from: 0, to: liveLen, insert: newFullText } });
         }
-        showToast(ranMsg(), 'success', 2000);
+        if (wantToast) showToast(ranMsg(), 'success', 2000);
+        return true;
       }).catch((e) => {
         showToast(`Script error: ${e.message}`, 'error', 5000);
         console.error('Script error:', e);
+        return false;
       });
     } else {
       const fn = new Function('window', 'document', 'ctx', 'showToast', `
@@ -11472,12 +11431,14 @@ function executeScript(script, replay) {
       } else if (fullTextChanged) {
         editor.dispatch({ changes: { from: 0, to: fullText.length, insert: newFullText } });
       }
-      showToast(ranMsg(), 'success', 2000);
+      if (wantToast) showToast(ranMsg(), 'success', 2000);
+      return Promise.resolve(true);
     }
   } catch (e) {
     restoreDialogs();   // a script that didn't compile (no-op once the run has restored them)
     showToast(`Script error: ${e.message}`, 'error', 5000);
     console.error('Script error:', e);
+    return Promise.resolve(false);
   }
 }
 
@@ -11492,6 +11453,16 @@ window.rerunLastScript = function() {
 
 window.clearEditor = function() {
   closeAllMenus();
+  if (window.Settings && Settings.get('behavior.confirmClear') && editor.state.doc.length) {
+    const ask = window.CadeDialog
+      ? CadeDialog.confirm({ title: 'Clear the editor?', message: 'Everything in “' + (activeRoom || 'this note') + '” is removed. A snapshot is kept, and Undo works too.', okLabel: 'Clear', danger: true })
+      : Promise.resolve(confirm('Clear the editor?'));
+    ask.then(ok => { if (ok) _clearEditorNow(); });
+    return;
+  }
+  _clearEditorNow();
+};
+function _clearEditorNow() {
   // Guard rail: capture a silent snapshot first so an accidental Ctrl+L is
   // always recoverable from Snapshots / History (beyond undo).
   try { if (window.takeSnapshot) window.takeSnapshot(true); } catch {}
@@ -11499,7 +11470,7 @@ window.clearEditor = function() {
     changes: { from: 0, to: editor.state.doc.length, insert: '' },
   });
   showToast('Editor cleared', 'success', 2000);
-};
+}
 
 // ============================================
 // IMPORT TEXT (importFiles) — multi-select files and append to editor in advFile.html style:
@@ -14352,7 +14323,9 @@ function pickerSource() {
     const ex = byName.get(k);
     if (!ex || (ex.__pendingEntry && !s.__pendingEntry)) byName.set(k, s);
   }
-  return Array.from(byName.values()).concat(widgetPickerRows());
+  let macroRows = [];
+  try { if (window.CadeKeymap) macroRows = CadeKeymap.pickerRows(); } catch {}
+  return Array.from(byName.values()).concat(widgetPickerRows(), macroRows);
 }
 // ---- Lazy stubs for external manifest modules (see bootModules) ----
 const _manifestById = new Map();
@@ -14386,6 +14359,7 @@ function runPickerItem(item) {
   // soft keyboard up over the widget the user just launched. Scripts still
   // refocus so the cursor lands back in the document after the transform.
   closePicker(item && item.__widget ? true : false);
+  if (item && item.__macro) { try { CadeKeymap.runMacro(item.__macro); } catch (e) { console.error('Macro failed:', e); } return; }
   if (item && item.__widget) { try { item.__widget.open(); } catch (e) { console.error('Widget open failed:', e); } return; }
   if (item && item.__pendingEntry) { // lazy script module — load then run the real entry
     const m = _manifestById.get(item.__moduleId);
@@ -14403,7 +14377,7 @@ function runPickerItem(item) {
 // palette's own rows, so lazy manifest stubs load on first run exactly as here.
 window.__cadeCommands = () => pickerSource().map(s => ({
   name: s.name, description: s.description || '', icon: s.icon || '', tags: s.tags || '',
-  kind: s.__widget ? 'widget' : 'script',
+  kind: s.__widget ? 'widget' : s.__macro ? 'macro' : 'script',
 }));
 window.__cadeRunCommand = (name) => {
   const k = String(name || '').toLowerCase();
@@ -14508,11 +14482,11 @@ function renderPickerList() {
     return;
   }
   listEl.innerHTML = filteredScripts.map((s, i) => `
-    <div class="picker-item ${i === pickerIndex ? 'selected' : ''}" data-index="${i}">
-      <div class="picker-item-icon">${s.icon || ''}</div>
+    <div class="picker-item ${i === pickerIndex ? 'selected' : ''}${s.__macro ? ' is-macro' : ''}" data-index="${i}">
+      <div class="picker-item-icon">${s.__macro ? escapeHtml(s.icon || '⚡') : (s.icon || '')}</div>
       <div class="picker-item-info">
-        <div class="picker-item-name">${s.name}</div>
-        <div class="picker-item-desc">${s.description}</div>${_pickerHints.has(s) ? `
+        <div class="picker-item-name">${s.__macro ? escapeHtml(s.name) + '<span class="picker-macro-tag">MACRO</span>' : s.name}</div>
+        <div class="picker-item-desc">${s.__macro ? escapeHtml(s.description) : s.description}</div>${_pickerHints.has(s) ? `
         <div class="picker-item-hint">matches: ${_pickerHints.get(s).split(', ').map(w => '<b>' + escapeHtml(w) + '</b>').join(', ')}</div>` : ''}
       </div>
     </div>
@@ -18319,7 +18293,6 @@ function _qsSeek(q) {
   overlay.addEventListener('click', (e) => { if (e.target === overlay) closeQuickSwitcher(); });
 })();
 
-function hotkeyLabelQuickSwitch() { return 'Ctrl+P'; }
 
 window.switchRoom = async function(name) {
   // Clicking the room you're already in is a no-op: re-running the switch
@@ -24516,6 +24489,43 @@ function _minimizedPanelOf(name) {
 }
 window.__cadePanelMin = { minimize: _minimizePanel, restore: _restorePanel, isMinimized: _isMinimized };
 
+// ---- See-through pills ------------------------------------------------------
+// A minimized pill (dock chip, Beam's folded card) floats over the bottom of
+// the page. While the caret's row runs underneath one — typically the last line
+// of a document — the pill fades right down so the text shows through; it
+// comes back on hover, or as soon as the caret moves off that row.
+const _SEE_THROUGH_SEL = '.cade-dock-chip, .beam-card.beam-min';
+let _seeRaf = 0;
+function _seeThroughCheck() {
+  _seeRaf = 0;
+  const pills = document.querySelectorAll(_SEE_THROUGH_SEL);
+  if (!pills.length) return;
+  let band = null;
+  try {
+    if (editor.hasFocus) {
+      const c = editor.coordsAtPos(editor.state.selection.main.head);
+      const cr = editor.contentDOM.getBoundingClientRect();
+      // The caret's visual row, across the full text column, with a little slack.
+      if (c) band = { top: c.top - 4, bottom: c.bottom + 4, left: cr.left, right: cr.right };
+    }
+  } catch {}
+  pills.forEach(p => {
+    let on = false;
+    if (band) {
+      const r = p.getBoundingClientRect();
+      on = r.width > 0 && r.top < band.bottom && r.bottom > band.top && r.left < band.right && r.right > band.left;
+    }
+    p.classList.toggle('cade-see-through', on);
+  });
+}
+function _seeThroughSoon() { if (!_seeRaf) _seeRaf = requestAnimationFrame(_seeThroughCheck); }
+window.__cadeSeeThrough = _seeThroughSoon;
+(window.__cadeUpdateHooks = window.__cadeUpdateHooks || []).push(_seeThroughSoon);
+window.addEventListener('resize', _seeThroughSoon);
+document.addEventListener('scroll', _seeThroughSoon, true);
+document.addEventListener('cade-panel-minimize', _seeThroughSoon);
+document.addEventListener('cade-pill-change', _seeThroughSoon);
+
 // Shared draggable, closeable floating panel.
 // Popped-out panels (see “Pop out” below _mkPanel) and the button's icon.
 const _popped = new Map(); // panel → { win, obs, bodyObs, closing }
@@ -26591,252 +26601,19 @@ async function main(ctx) {
 // ============================================
 // HOTKEY SYSTEM
 // ============================================
-const defaultHotkeys = {
-  'openPicker': 'Ctrl+K',
-  'rerunScript': 'Ctrl+Shift+K',
-  'clearEditor': 'Ctrl+L',
-  'importFiles': 'Ctrl+Shift+I',
-  'importFolder': '',
-  'uploadFiles': 'Ctrl+Shift+U',
-  'openSync': 'Ctrl+S',
-  'forceSync': 'Ctrl+Shift+S',
-  'toggleTodo': 'Ctrl+D',
-  'findReplace': 'Ctrl+F',
-  'gotoLine': 'Ctrl+G',
-};
-
-const hotkeyLabels = {
-  'openPicker': 'Open Script Picker',
-  'rerunScript': 'Rerun Last Script',
-  'clearEditor': 'Clear Editor',
-  'importFiles': 'Import Text',   // id unchanged so saved shortcuts keep working
-  'importFolder': 'Import Folder',
-  'uploadFiles': 'Upload File (attach)',
-  'openSync': 'Open Sync',
-  'forceSync': 'Force Sync Reload',
-  'toggleTodo': 'Toggle Todo Checkbox',
-  'findReplace': 'Find & Replace',
-  'gotoLine': 'Go to Line',
-};
-
-let hotkeys = { ...defaultHotkeys };
-let _savedHotkeys = null;
-try {
-  const saved = JSON.parse(store.get('cade-hotkeys'));
-  if (saved) { _savedHotkeys = saved; hotkeys = { ...defaultHotkeys, ...saved }; }
-} catch {}
-
-// Script-specific hotkeys: { hotkeyString: scriptName }
-let scriptHotkeys = {};
-try {
-  const saved = JSON.parse(store.get('cade-script-hotkeys'));
-  if (saved) scriptHotkeys = saved;
-} catch {}
-
-// System hotkeys are matched before script bindings, so shipping a NEW system
-// default silently steals the combo from any script an existing install already
-// bound to it. Only claim such a default when nothing else holds it and the user
-// hasn't chosen their own; otherwise leave it unbound and let them set it in
-// Settings. List every hotkey id added after the initial release here.
-const _NEW_HOTKEY_IDS = ['uploadFiles'];
-(function claimNewHotkeyDefaultsOnlyIfFree() {
-  const taken = new Set(Object.keys(scriptHotkeys).map(k => String(k).toLowerCase()));
-  for (const id of _NEW_HOTKEY_IDS) {
-    if (_savedHotkeys && _savedHotkeys[id]) continue;                 // user picked this one
-    if (taken.has(String(defaultHotkeys[id] || '').toLowerCase())) hotkeys[id] = '';
-  }
-})();
-
-function saveScriptHotkeys() {
-  store.set('cade-script-hotkeys', JSON.stringify(scriptHotkeys));
+// Bindings, built-in commands, multi-step hotkeys and conditional macros live
+// in ./txt/core/keymap.js (window.CadeKeymap), loaded right after this script.
+// This capture-phase handler hands it every key first so hotkeys fire before
+// CM6 sees the event (e.g. CM6's own Ctrl+Shift+K "delete line").
+function hotkeyLabelQuickSwitch() {
+  try { return CadeKeymap.fmtText(CadeKeymap.builtinKeys('quickSwitcher')) || 'unbound'; } catch { return 'Ctrl+P'; }
 }
-
-function saveHotkeys() {
-  store.set('cade-hotkeys', JSON.stringify(hotkeys));
-  updateHotkeyDisplay();
-}
-
-function updateHotkeyDisplay() {
-  const set = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
-  set('kbd-picker', hotkeys.openPicker);
-  set('kbd-rerun', hotkeys.rerunScript);
-  set('kbd-clear', hotkeys.clearEditor);
-  set('kbd-import', hotkeys.importFiles);
-  set('kbd-import-folder', hotkeys.importFolder);
-  set('kbd-upload', hotkeys.uploadFiles);
-  set('kbd-sync', hotkeys.openSync);
-  set('kbd-force-sync', hotkeys.forceSync);
-  set('kbd-find', hotkeys.findReplace);
-  set('kbd-goto', hotkeys.gotoLine);
-}
-
-updateHotkeyDisplay();
-
-function parseHotkey(str) {
-  const parts = str.toLowerCase().split('+');
-  return {
-    ctrl: parts.includes('ctrl') || parts.includes('mod'),
-    shift: parts.includes('shift'),
-    alt: parts.includes('alt'),
-    key: parts[parts.length - 1],
-  };
-}
-
-function eventMatchesHotkey(e, hotkeyStr) {
-  // Synthetic keydowns (password managers, autofill, some IMEs) arrive with
-  // no e.key — and a missing hotkey entry must mean "no match", not a crash
-  // that kills every hotkey after it in the handler.
-  if (!hotkeyStr || typeof e.key !== 'string') return false;
-  const hk = parseHotkey(hotkeyStr);
-  const evtKey = e.key.toLowerCase();
-  const isMac = navigator.platform.toUpperCase().indexOf('MAC') >= 0;
-  const ctrl = isMac ? e.metaKey : e.ctrlKey;
-  return ctrl === hk.ctrl && e.shiftKey === hk.shift && e.altKey === hk.alt && evtKey === hk.key;
-}
-
-function hotkeyStringFromEvent(e) {
-  const parts = [];
-  if (e.ctrlKey || e.metaKey) parts.push('Ctrl');
-  if (e.shiftKey) parts.push('Shift');
-  if (e.altKey) parts.push('Alt');
-  let key = e.key;
-  if (['Control','Shift','Alt','Meta'].includes(key)) return null;
-  key = key.length === 1 ? key.toUpperCase() : key;
-  parts.push(key);
-  return parts.join('+');
-}
-
-// Global hotkey handler
-// Use capture phase so hotkeys fire BEFORE CM6 processes the event
-// (prevents CM6's built-in Ctrl+Shift+K "delete line" from firing)
 document.addEventListener('keydown', (e) => {
+  try { if (window.CadeKeymap && CadeKeymap.handleKeydown(e)) return; } catch (err) { console.error('hotkey failed', err); }
   const tag = e.target.tagName;
   const isInputField = (tag === 'INPUT' || tag === 'TEXTAREA') && !e.target.closest('.cm-editor');
-
-  if (eventMatchesHotkey(e, hotkeys.openPicker) && !isInputField) {
-    e.preventDefault(); e.stopPropagation();
-    if (pickerOpen) closePicker(); else window.openPicker();
-    return;
-  }
-  if (eventMatchesHotkey(e, hotkeys.rerunScript) && !isInputField) {
-    e.preventDefault(); e.stopPropagation();
-    window.rerunLastScript();
-    return;
-  }
-  if (eventMatchesHotkey(e, hotkeys.clearEditor) && !isInputField) {
-    e.preventDefault(); e.stopPropagation();
-    window.clearEditor();
-    return;
-  }
-  if (eventMatchesHotkey(e, hotkeys.importFiles) && !isInputField) {
-    e.preventDefault(); e.stopPropagation();
-    window.importFiles();
-    return;
-  }
-  if (eventMatchesHotkey(e, hotkeys.importFolder) && !isInputField) {
-    e.preventDefault(); e.stopPropagation();
-    window.openImportFolder();
-    return;
-  }
-  if (eventMatchesHotkey(e, hotkeys.uploadFiles) && !isInputField) {
-    e.preventDefault(); e.stopPropagation();
-    window.uploadFiles();
-    return;
-  }
-  if (eventMatchesHotkey(e, hotkeys.openSync) && !isInputField) {
-    e.preventDefault(); e.stopPropagation();
-    window.openSyncModal();
-    return;
-  }
-  if (eventMatchesHotkey(e, hotkeys.forceSync) && !isInputField) {
-    e.preventDefault(); e.stopPropagation();
-    window.forceSyncReload();
-    return;
-  }
-  if (eventMatchesHotkey(e, hotkeys.toggleTodo) && !isInputField) {
-    e.preventDefault(); e.stopPropagation();
-    window.toggleTodoAtCursor();
-    return;
-  }
-  // Find & Replace works everywhere — including from inside the find panel's
-  // own inputs. Already open → Ctrl+F closes it (toggle, round-5).
-  if (eventMatchesHotkey(e, hotkeys.findReplace)) {
-    e.preventDefault(); e.stopPropagation();
-    if (searchState.open) window.closeFindPanel();
-    else window.openFindPanel();
-    return;
-  }
-  if (eventMatchesHotkey(e, hotkeys.gotoLine) && !isInputField) {
-    e.preventDefault(); e.stopPropagation();
-    window.gotoLinePrompt();
-    return;
-  }
-
-  // Script hotkeys (not while typing in a form field — a binding like
-  // Ctrl+Shift+1 must not rewrite the document from inside a modal input).
-  // Ctrl/Cmd+P is reserved for the quick switcher below, so skip script
-  // hotkeys for it (a stale saved "sort on Ctrl+P" binding must not fire).
-  const _qsMod = (navigator.platform.toUpperCase().indexOf('MAC') >= 0 ? e.metaKey : e.ctrlKey);
-  const _isQuickSwitchKey = _qsMod && !e.shiftKey && !e.altKey && (e.key === 'p' || e.key === 'P');
-  if (!isInputField && !_isQuickSwitchKey) {
-    for (const [hk, scriptName] of Object.entries(scriptHotkeys)) {
-      if (eventMatchesHotkey(e, hk)) {
-        e.preventDefault(); e.stopPropagation();
-        const script = scripts.find(s => s.name === scriptName);
-        if (script) executeScript(script);
-        else showToast('Script "' + scriptName + '" not found', 'error');
-        return;
-      }
-    }
-  }
-
-  // Room tab navigation: Ctrl+Tab / Ctrl+Shift+Tab
   const isMac = navigator.platform.toUpperCase().indexOf('MAC') >= 0;
   const modKey = isMac ? e.metaKey : e.ctrlKey;
-
-  // Quick switcher (Feature 50): Ctrl/Cmd+P. Hard-coded so it never clobbers a
-  // configurable binding; overrides the browser print dialog. Allowed from the
-  // editor; suppressed only while typing in a non-editor form field.
-  if (modKey && !e.shiftKey && !e.altKey && (e.key === 'p' || e.key === 'P') && !isInputField) {
-    e.preventDefault(); e.stopPropagation();
-    const overlay = document.getElementById('qs-overlay');
-    if (overlay && overlay.classList.contains('open')) closeQuickSwitcher();
-    else openQuickSwitcher();
-    return;
-  }
-
-  // Bold / Italic / Underline (Ctrl/Cmd+B/I/U) — routed through mdBtn so the
-  // hotkeys, toolbar buttons and the editor.styleFlavor preference all agree
-  // (markdown tags with toggle-off, or fancy Unicode with toggle-off; item 2).
-  if (modKey && !e.shiftKey && !e.altKey && !isInputField) {
-    const k = (e.key || '').toLowerCase();
-    const kind = k === 'b' ? 'bold' : k === 'i' ? 'italic' : k === 'u' ? 'under' : null;
-    if (kind) {
-      e.preventDefault(); e.stopPropagation();
-      try { window.mdBtn(kind); } catch {}
-      return;
-    }
-  }
-
-  // Ctrl+N → new room prompt · Ctrl+Shift+N → self-deleting temp room
-  // (items 32/33). NOTE: some browsers reserve these outside installed-PWA
-  // windows; where the browser eats the key, use the + tab button instead.
-  if (modKey && !e.altKey && (e.key || '').toLowerCase() === 'n' && !isInputField) {
-    e.preventDefault(); e.stopPropagation();
-    if (e.shiftKey) window.createTempRoom();
-    else window.addRoomPrompt();
-    return;
-  }
-
-  if (modKey && e.key === 'Tab' && rooms.length > 0 && !isInputField) {
-    e.preventDefault(); e.stopPropagation();
-    const idx = rooms.indexOf(activeRoom);
-    const next = e.shiftKey
-      ? (idx - 1 + rooms.length) % rooms.length
-      : (idx + 1) % rooms.length;
-    switchRoom(rooms[next]);
-    return;
-  }
   // Ctrl+1 / Ctrl+2 / ... for specific room tabs
   if (modKey && !e.shiftKey && !e.altKey && e.key >= '1' && e.key <= '9' && !isInputField) {
     const tabIdx = parseInt(e.key) - 1;
@@ -26860,9 +26637,13 @@ document.addEventListener('keydown', (e) => {
 //   registerSetting({
 //     key,            // string, unique id, also the storage key suffix (cade-pref:<key>)
 //     label,          // string, shown next to the control
-//     type,           // 'toggle' | 'select' | 'number' | 'text'
+//     type,           // 'toggle' | 'select' | 'number' | 'range' | 'color' | 'text'
 //     default,        // default value if not yet stored
-//     section,        // group heading, e.g. 'Appearance' | 'Editor' | 'Behavior'
+//     section,        // category, e.g. 'Appearance' | 'Editor' | 'Behavior' (the
+//                     //   dialog also has a curated category/group map by key)
+//     group,          // optional sub-heading inside the category
+//     tags,           // optional extra search words ('font size zoom')
+//     min, max, step, unit // optional, for 'number' / 'range'
 //     options,        // [{value,label}] — required for type 'select'
 //     hint,           // optional helper text under the label
 //     apply(value),   // optional: called immediately on register + on every change
@@ -26888,8 +26669,8 @@ const Settings = (() => {
   function coerce(def, raw) {
     if (raw == null) return def.default;
     if (def.type === 'toggle') return raw === true || raw === 'true';
-    if (def.type === 'number') { const n = Number(raw); return Number.isNaN(n) ? def.default : n; }
-    return String(raw); // select / text
+    if (def.type === 'number' || def.type === 'range') { const n = Number(raw); return Number.isNaN(n) ? def.default : n; }
+    return String(raw); // select / text / color
   }
 
   // Read the persisted (or default) value for a registered key.
@@ -26945,69 +26726,15 @@ const Settings = (() => {
     renderSettingsSections();
   }
 
-  // ---- Rendering into #settings-sections ----
+  // ---- Rendering: the Settings dialog (./txt/core/settings-ui.js) draws from
+  // list(); a registration or change just asks an open dialog to refresh.
   function renderSettingsSections() {
-    const host = document.getElementById('settings-sections');
-    if (!host) return;
-    // Group registered settings by section, preserving registration order.
-    const groups = new Map();
-    registry.forEach((def) => {
-      const sec = def.section || 'Other';
-      if (!groups.has(sec)) groups.set(sec, []);
-      groups.get(sec).push(def);
-    });
-    const ordered = [...SECTION_ORDER.filter(s => groups.has(s)),
-                     ...[...groups.keys()].filter(s => !SECTION_ORDER.includes(s))];
-    host.innerHTML = ordered.map(sec => {
-      const rows = groups.get(sec).map(def => renderRow(def)).join('');
-      return `<div class="settings-section"><div class="settings-section-title">${escAttr(sec)}</div>${rows}</div>`;
-    }).join('');
-    // Wire up controls.
-    host.querySelectorAll('[data-setting-key]').forEach(el => {
-      const key = el.getAttribute('data-setting-key');
-      const def = registry.get(key);
-      if (!def) return;
-      const ev = (def.type === 'toggle') ? 'change'
-               : (def.type === 'select') ? 'change' : 'input';
-      el.addEventListener(ev, () => {
-        let val;
-        if (def.type === 'toggle') val = el.checked;
-        else if (def.type === 'number') val = Number(el.value);
-        else val = el.value;
-        // 'input' = live typing in a text/number field — skip the re-render so
-        // the focused field isn't recreated under the user's cursor.
-        set(key, val, ev === 'input');
-      });
-    });
+    try { if (window.CadeSettingsUI) window.CadeSettingsUI.refresh(); } catch (e) { console.error(e); }
   }
+  // Definitions in registration order (the dialog groups them into categories).
+  function list() { return Array.from(registry.values()); }
 
-  function escAttr(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
-
-  function renderRow(def) {
-    const cur = get(def.key);
-    const hint = def.hint ? `<div class="setting-hint">${escAttr(def.hint)}</div>` : '';
-    let control = '';
-    if (def.type === 'toggle') {
-      control = `<label class="setting-toggle">
-        <input type="checkbox" data-setting-key="${escAttr(def.key)}" ${cur ? 'checked' : ''}>
-        <span class="toggle-track"></span><span class="toggle-thumb"></span>
-      </label>`;
-    } else if (def.type === 'select') {
-      const opts = (def.options || []).map(o =>
-        `<option value="${escAttr(o.value)}" ${String(o.value) === String(cur) ? 'selected' : ''}>${escAttr(o.label)}</option>`).join('');
-      control = `<select class="form-input" data-setting-key="${escAttr(def.key)}">${opts}</select>`;
-    } else if (def.type === 'number') {
-      control = `<input type="number" class="form-input" data-setting-key="${escAttr(def.key)}" value="${escAttr(cur)}">`;
-    } else { // text
-      control = `<input type="text" class="form-input" data-setting-key="${escAttr(def.key)}" value="${escAttr(cur == null ? '' : cur)}">`;
-    }
-    return `<div class="setting-row">
-      <div class="setting-info"><div class="setting-label">${escAttr(def.label)}</div>${hint}</div>
-      <div class="setting-control">${control}</div>
-    </div>`;
-  }
-
-  return { get, set, getAll, onChange, registerSetting, _render: renderSettingsSections };
+  return { get, set, getAll, onChange, registerSetting, list, def: (k) => registry.get(k), _render: renderSettingsSections };
 })();
 
 const registerSetting = Settings.registerSetting;
@@ -27228,123 +26955,68 @@ window.toggleSoftWrap = function() {
   showToast('Soft wrap ' + (next ? 'on' : 'off'), 'success', 1500);
 };
 
-// Settings modal
-window.openSettings = function() {
+// Settings dialog — ./txt/core/settings-ui.js on CadeDialog (./assets/cade-dialog.js),
+// loaded on first open. openSettings(tab) opens on a tab: a category id
+// ('appearance', 'editor', …), 'hotkeys', 'macros', 'widgets' or 'backup'.
+let _settingsUILoad = null;
+window.openSettings = function(tab) {
   closeAllMenus();
-  // Render the auto device-settings sections (reflect current state).
-  try { renderSettingsSections(); } catch {}
-  const listEl = document.getElementById('hotkey-list');
-
-  // System hotkeys
-  let html = '<div style="font-size:var(--text-xs);color:var(--text-faint);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:4px;">System</div>';
-  html += Object.keys(hotkeys).map(id => `
-    <div class="hotkey-row">
-      <span class="hotkey-label">${hotkeyLabels[id]}</span>
-      <input class="hotkey-input" data-hotkey-id="${id}" value="${hotkeys[id]}" readonly>
-    </div>
-  `).join('');
-
-  // Script hotkeys
-  html += '<div style="font-size:var(--text-xs);color:var(--text-faint);text-transform:uppercase;letter-spacing:0.05em;margin:12px 0 4px;">Script Bindings</div>';
-  const entries = Object.entries(scriptHotkeys);
-  if (entries.length > 0) {
-    html += entries.map(([hk, name]) => `
-      <div class="hotkey-row">
-        <span class="hotkey-label">${name}</span>
-        <div style="display:flex;gap:4px;align-items:center;">
-          <input class="hotkey-input" data-script-hk="${hk}" value="${hk}" readonly>
-          <button class="btn btn-danger" style="padding:2px 8px;font-size:var(--text-xs);" onclick="removeScriptHotkey('${hk.replace(/'/g, "\\'")}')">×</button>
-        </div>
-      </div>
-    `).join('');
-  } else {
-    html += '<div style="color:var(--text-faint);font-size:var(--text-sm);padding:4px 0;">None bound. Click "Add Script Hotkey" below.</div>';
-  }
-  html += `<div style="margin-top:8px;">
-    <button class="btn" style="font-size:var(--text-xs);width:100%;" onclick="addScriptHotkeyPrompt()">+ Add Script Hotkey</button>
-  </div>`;
-
-  listEl.innerHTML = html;
-
-  // Attach key recording to system hotkey inputs
-  listEl.querySelectorAll('.hotkey-input[data-hotkey-id]').forEach(input => {
-    input.addEventListener('focus', () => input.classList.add('recording'));
-    input.addEventListener('blur', () => input.classList.remove('recording'));
-    input.addEventListener('keydown', (e) => {
-      e.preventDefault();
-      const str = hotkeyStringFromEvent(e);
-      if (str) {
-        input.value = str;
-        hotkeys[input.dataset.hotkeyId] = str;
-        saveHotkeys();
-      }
-    });
+  if (!window.CadeDialog || !window.CadeKeymap) { showToast('Settings are still loading — try again in a moment', 'info', 2500); return; }
+  if (!_settingsUILoad) _settingsUILoad = window.CadeSettingsUI ? Promise.resolve() : loadScriptOnce('./txt/core/settings-ui.js');
+  _settingsUILoad.then(() => window.CadeSettingsUI.open(typeof tab === 'string' ? tab : undefined), (err) => {
+    _settingsUILoad = null;
+    console.error(err);
+    showToast('Couldn’t load Settings — check your connection', 'error', 3500);
   });
-
-  // Attach key recording to script hotkey inputs
-  listEl.querySelectorAll('.hotkey-input[data-script-hk]').forEach(input => {
-    input.addEventListener('focus', () => input.classList.add('recording'));
-    input.addEventListener('blur', () => input.classList.remove('recording'));
-    input.addEventListener('keydown', (e) => {
-      e.preventDefault();
-      const str = hotkeyStringFromEvent(e);
-      if (str) {
-        const oldHk = input.dataset.scriptHk;
-        const scriptName = scriptHotkeys[oldHk];
-        delete scriptHotkeys[oldHk];
-        scriptHotkeys[str] = scriptName;
-        saveScriptHotkeys();
-        window.openSettings(); // Re-render
-      }
-    });
-  });
-
-  document.getElementById('settings-overlay').classList.add('open');
 };
+window.closeSettings = function() { try { window.CadeSettingsUI && window.CadeSettingsUI.close(); } catch {} };
+// Back-compat names (old menu entries / modules).
+window.resetHotkeys = function() { try { CadeKeymap.resetAll(); showToast('Hotkeys reset to defaults', 'success', 2000); } catch {} };
 
-window.addScriptHotkeyPrompt = function() {
-  // Show a script picker for selection
-  const scriptNames = scripts.map(s => s.name);
-  const name = prompt('Script name: ' + scriptNames.join(', '));
-  if (!name) return;
-  const script = scripts.find(s => s.name.toLowerCase() === name.toLowerCase());
-  if (!script) { showToast('Script not found: ' + name, 'error'); return; }
-  const hk = prompt('Press and type the hotkey (e.g. Ctrl+Shift+1):');
-  if (!hk) return;
-  scriptHotkeys[hk] = script.name;
-  saveScriptHotkeys();
-  window.openSettings(); // Re-render
-  showToast('Bound "' + script.name + '" to ' + hk, 'success', 2000);
-};
-
-window.removeScriptHotkey = function(hk) {
-  delete scriptHotkeys[hk];
-  saveScriptHotkeys();
-  window.openSettings(); // Re-render
-  showToast('Script hotkey removed', 'success', 2000);
-};
-
-window.closeSettings = function() {
-  document.getElementById('settings-overlay').classList.remove('open');
-  editor.focus();
-};
-
-window.resetHotkeys = function() {
-  hotkeys = { ...defaultHotkeys };
-  scriptHotkeys = {};
-  saveHotkeys();
-  saveScriptHotkeys();
-  window.openSettings(); // Re-render
-  showToast('Hotkeys reset to defaults', 'success', 2000);
-};
-
-document.getElementById('settings-overlay').addEventListener('click', (e) => {
-  if (e.target === document.getElementById('settings-overlay')) window.closeSettings();
-});
-
-document.getElementById('settings-overlay').addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && !e.target.classList.contains('hotkey-input')) window.closeSettings();
-});
+// ---- More preferences (applied at boot; shown in the Settings dialog) ----
+// Each one drives a CSS variable / body class, so the editor follows instantly.
+(function registerExtraSettings() {
+  const root = document.documentElement;
+  const cssVar = (name, val) => { if (val == null || val === '') root.style.removeProperty(name); else root.style.setProperty(name, val); };
+  registerSetting({ key: 'appearance.accent', label: 'Accent color', type: 'color', default: '', section: 'Appearance', isNew: true,
+    hint: 'The highlight color for the caret, links, buttons and scrollbars. “Default” restores teal.',
+    apply(v) {
+      const ok = /^#[0-9a-f]{6}$/i.test(v || '');
+      cssVar('--accent', ok ? v : ''); cssVar('--border-focus', ok ? v : '');
+      cssVar('--accent-hover', ok ? `color-mix(in srgb, ${v} 82%, #fff)` : '');
+      cssVar('--accent-bg', ok ? `color-mix(in srgb, ${v} 10%, transparent)` : '');
+    } });
+  registerSetting({ key: 'appearance.reduceMotion', label: 'Reduce motion', type: 'toggle', default: false, section: 'Appearance', isNew: true,
+    hint: 'Turn off animations and transitions across the app.',
+    apply(v) { root.classList.toggle('reduce-motion', !!v); } });
+  registerSetting({ key: 'appearance.editorFont', label: 'Document font', type: 'select', default: 'mono', section: 'Appearance', isNew: true,
+    options: [{ value: 'mono', label: 'Monospace (default)' }, { value: 'sans', label: 'Sans-serif' }, { value: 'serif', label: 'Serif' }, { value: 'system', label: 'System UI' }],
+    apply(v) {
+      const map = { sans: "var(--font-body)", serif: "'Iowan Old Style', 'Charter', Georgia, 'Times New Roman', serif", system: "system-ui, -apple-system, 'Segoe UI', sans-serif" };
+      cssVar('--ed-font', map[v] || '');
+    } });
+  registerSetting({ key: 'appearance.editorFontSize', label: 'Document text size', type: 'range', default: 14, min: 11, max: 24, step: 1, unit: 'px', section: 'Appearance', isNew: true,
+    hint: 'Desktop and tablet. Phones keep 16px so iOS doesn’t zoom when you type.',
+    apply(v) { const n = Number(v); cssVar('--ed-fs', n && n !== 14 ? n + 'px' : ''); } });
+  registerSetting({ key: 'appearance.editorLineHeight', label: 'Line spacing', type: 'select', default: 'normal', section: 'Appearance', isNew: true,
+    options: [{ value: 'tight', label: 'Tight' }, { value: 'normal', label: 'Normal' }, { value: 'relaxed', label: 'Relaxed' }, { value: 'airy', label: 'Airy' }],
+    apply(v) { cssVar('--ed-lh', ({ tight: '1.3', relaxed: '1.75', airy: '2.05' })[v] || ''); } });
+  registerSetting({ key: 'appearance.readingWidth', label: 'Reading width', type: 'select', default: 'full', section: 'Appearance', isNew: true,
+    hint: 'Cap the text column and center it — easier long-form reading on wide screens.',
+    options: [{ value: 'full', label: 'Full width' }, { value: '60', label: '60 characters' }, { value: '80', label: '80 characters' }, { value: '100', label: '100 characters' }, { value: '120', label: '120 characters' }],
+    apply(v) { cssVar('--ed-maxw', v && v !== 'full' ? v + 'ch' : ''); document.body.classList.toggle('ed-capped', !!v && v !== 'full'); } });
+  registerSetting({ key: 'appearance.activeLine', label: 'Highlight the current line', type: 'toggle', default: true, section: 'Appearance', isNew: true,
+    apply(v) { document.body.classList.toggle('no-activeline', !v); } });
+  registerSetting({ key: 'behavior.toastDuration', label: 'Message duration', type: 'select', default: '1', section: 'Behavior', isNew: true,
+    hint: 'How long pop-up messages stay on screen.',
+    options: [{ value: '0.6', label: 'Short' }, { value: '1', label: 'Normal' }, { value: '1.6', label: 'Long' }, { value: '2.5', label: 'Very long' }] });
+  registerSetting({ key: 'behavior.scriptToasts', label: 'Confirm script runs', type: 'toggle', default: true, section: 'Behavior', isNew: true,
+    hint: 'Show “Ran <script>” after a script from the picker or a hotkey finishes. Errors always show.' });
+  registerSetting({ key: 'hotkeys.macroToasts', label: 'Announce macro runs', type: 'toggle', default: false, section: 'Behavior', isNew: true,
+    hint: 'Show which rule of a macro ran — handy while building one.' });
+  registerSetting({ key: 'behavior.confirmClear', label: 'Ask before clearing the editor', type: 'toggle', default: false, section: 'Behavior', isNew: true,
+    hint: 'Clear Editor (Ctrl+L) asks first. A silent snapshot is taken either way.' });
+})();
 
 // ============================================
 // WIDGET PREFERENCES (Cade.prefs + the "Widget preferences…" modal)
@@ -29036,6 +28708,11 @@ setTimeout(() => { try { bootModules().then(_soloBoot, _soloBoot); } catch (e) {
 
 
 </script>
+<!-- Dialog/control library (reusable on any page) + the keymap engine: hotkeys,
+     multi-step bindings and conditional macros. The Settings dialog itself
+     (txt/core/settings-ui.js) loads on first open. -->
+<script src="./assets/cade-dialog.js"></script>
+<script src="./txt/core/keymap.js"></script>
 <script data-pplx-inline-edit>
 (function(){
   if(window===window.top)return;
