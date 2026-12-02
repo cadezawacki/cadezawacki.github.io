@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#15100d">
+<link rel="stylesheet" href="assets/fonts.css">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<main>
+  <section id="gate" class="gate">
+    <form id="gate-form"><input id="password" type="password" aria-label="Password" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="go" autofocus required><span id="gate-status" class="sr-only" role="status"></span></form>
+  </section>
+  <section id="radio-page" class="radio-page" hidden aria-label="Chapter 1">
+    <div class="radio">
+      <div class="radio-top"><span class="instrument-number">01</span><span class="radio-lamp" id="radio-lamp" aria-hidden="true"></span></div>
+      <div class="radio-grille" aria-hidden="true"></div>
+      <div class="readout"><input id="frequency" type="text" inputmode="numeric" maxlength="4" pattern="[0-9]{3,4}" value="920" autocomplete="off" aria-label="Frequency"><span>kc/s</span></div>
+      <div class="dial"><input id="tuner" type="range" min="880" max="1439" step="1" value="920" aria-label="Tuning dial"><div class="dial-labels" aria-hidden="true"><span>880</span><span>1040</span><span>1200</span><span>1440</span></div></div>
+      <div class="radio-bottom"><button id="power" class="power" type="button" aria-label="Radio power" aria-pressed="true">⏻</button><div class="lock-meter" role="progressbar" aria-label="Signal lock" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="lock-meter"><span id="lock-fill"></span></div><input id="radio-volume" type="range" min="0" max="1" step="0.02" value="0.45" aria-label="Radio volume"></div>
+      <div id="access" class="access" hidden><p></p><p></p><button type="button" data-go="2" aria-label="Continue to chapter 2">02 <span aria-hidden="true">→</span></button></div>
+    </div>
+  </section>
+  <section id="broadcast-page" class="broadcast-page" hidden>
+    <header class="chapter-head" id="chapter-head"><button id="back" type="button" aria-label="Previous chapter">←</button><h1 id="chapter-number" tabindex="-1">02</h1><div id="chapter-complete" class="chapter-complete" hidden><span aria-hidden="true">✓</span><button type="button" id="next" aria-label="Next chapter">03 →</button></div></header>
+    <div class="broadcast-player" id="broadcast-player">
+      <audio id="broadcast" preload="metadata"></audio>
+      <button id="play" type="button" aria-label="Play broadcast">▶</button>
+      <button id="replay" type="button" aria-label="Replay broadcast">↺</button>
+      <input id="seek" type="range" min="0" max="1000" value="0" step="1" aria-label="Playback position">
+      <output id="audio-time">0:00</output>
+      <a id="download" class="audio-download" aria-label="Download broadcast" download hidden>⇩</a>
+      <button id="mute" type="button" aria-label="Mute broadcast" aria-pressed="false">◉</button>
+    </div>
+    <p id="audio-error" class="status" role="status"></p>
+    <div id="weather-page" class="puzzle" hidden>
+      <svg id="sun-chart" class="sun-chart" viewBox="0 0 600 255" role="group" aria-label="Solar azimuth chart">
+        <path id="sun-curve" class="chart-line" d=""/>
+        <path class="chart-baseline" d="M45 213H555"/>
+        <g id="sun-ticks"></g>
+        <text x="300" y="250" class="instrument-label">AZIMUTH</text>
+        <g id="sun-handle" class="sky-handle" tabindex="0" role="slider" aria-label="Sun bearing" aria-valuemin="90" aria-valuemax="270" aria-valuenow="120"><circle r="29" class="sky-focus"/><circle r="16" class="sun-disc"/><g class="sun-rays"><path d="M0-25V-20M0 20V25M-25 0H-20M20 0H25M-18-18L-14-14M14 14L18 18M-18 18L-14 14M14-14L18-18"/></g></g>
+      </svg>
+      <svg id="moon-chart" class="moon-chart" viewBox="0 0 340 280" role="group" aria-label="Lunar phase wheel"><circle cx="170" cy="140" r="95" class="chart-line"/><g id="moon-stations"></g><g id="moon-handle" class="sky-handle" tabindex="0" role="slider" aria-label="Moon phase" aria-valuemin="0" aria-valuemax="7" aria-valuenow="6"></g></svg>
+    </div>
+    <div id="geomancy-page" class="puzzle" hidden>
+      <form id="figure-form" class="answer-form"><label for="figure-name">FIGURE</label><div class="answer-line"><input id="figure-name" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="figure-status" required><button type="submit" aria-label="Submit figure name">↵</button></div><p id="figure-status" class="status" role="status"></p></form>
+    </div>
+    <div id="closure-page" class="puzzle" hidden>
+      <div id="letter-grid" class="letter-grid" aria-label="Letter grid, four rows, three columns"></div>
+      <div class="sealed"><span class="instrument-label">PARIS · MDLXXXVI</span><p id="cipher" class="cipher"></p></div>
+      <form id="message-form" class="answer-form"><label for="message">MESSAGE</label><div class="answer-line"><input id="message" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="message-status" required><button type="submit" aria-label="Submit decoded message">↵</button></div><p id="message-status" class="status" role="status"></p></form>
+    </div>
+    <div id="editions-page" hidden>
+      <div class="edition-grid">
+        <section class="edition" aria-labelledby="edition-1-label">
+          <h2 id="edition-1-label" class="edition-label">I</h2>
+          <div class="broadcast-player paired-player">
+            <audio id="edition-1-audio" preload="metadata"></audio>
+            <button id="edition-1-play" class="audio-play" type="button" aria-label="Play edition I">▶</button>
+            <button id="edition-1-replay" type="button" aria-label="Replay edition I">↺</button>
+            <input id="edition-1-seek" type="range" min="0" max="1000" value="0" step="1" aria-label="Edition I playback position">
+            <output id="edition-1-time">0:00</output>
+            <a id="edition-1-download" class="audio-download" aria-label="Download edition I" download hidden>⇩</a>
+            <button id="edition-1-mute" type="button" aria-label="Mute audio" aria-pressed="false">◉</button>
+          </div>
+          <p id="edition-1-error" class="status" role="status"></p>
+        </section>
+        <section class="edition" aria-labelledby="edition-2-label">
+          <h2 id="edition-2-label" class="edition-label">II</h2>
+          <div class="broadcast-player paired-player">
+            <audio id="edition-2-audio" preload="metadata"></audio>
+            <button id="edition-2-play" class="audio-play" type="button" aria-label="Play edition II">▶</button>
+            <button id="edition-2-replay" type="button" aria-label="Replay edition II">↺</button>
+            <input id="edition-2-seek" type="range" min="0" max="1000" value="0" step="1" aria-label="Edition II playback position">
+            <output id="edition-2-time">0:00</output>
+            <a id="edition-2-download" class="audio-download" aria-label="Download edition II" download hidden>⇩</a>
+            <button id="edition-2-mute" type="button" aria-label="Mute audio" aria-pressed="false">◉</button>
+          </div>
+          <p id="edition-2-error" class="status" role="status"></p>
+        </section>
+      </div>
+      <form id="edition-form" class="answer-form"><label class="sr-only" for="edition-answer">Answer</label><div class="answer-line"><input id="edition-answer" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="edition-status" required><button type="submit" aria-label="Submit answer">↵</button></div><p id="edition-status" class="status" role="status"></p></form>
+    </div>
+    <div id="stars-page" class="puzzle" hidden>
+      <svg id="star-chart" class="star-chart" viewBox="0 0 480 365" role="group" aria-label="Star chart"><g id="star-dust" aria-hidden="true"></g><path id="star-route" class="star-route" d=""/><g id="star-points"></g></svg>
+      <div class="chart-actions"><button id="star-undo" type="button" aria-label="Undo last star">↶</button><button id="star-clear" type="button" aria-label="Clear star route">×</button><button id="star-submit" type="button" aria-label="Submit star route">↵</button></div>
+      <p id="star-status" class="status" role="status"></p>
+    </div>
+    <div id="harmonics-page" class="puzzle" hidden>
+      <div class="scope-window" aria-hidden="true"><svg id="frequency-scope" class="frequency-scope" viewBox="0 0 600 180"><path class="scope-grid" d="M20 45H580M20 90H580M20 135H580M90 20V160M160 20V160M230 20V160M300 20V160M370 20V160M440 20V160M510 20V160"/><path id="scope-soft" class="scope-soft" d="M20 90H580"/><path id="scope-trace" class="scope-trace" d="M20 90H580"/></svg></div>
+      <div class="harmonic-voices" role="group" aria-label="Received frequencies"><button id="tone-264" type="button" aria-label="Play 264 hertz">264<span>Hz</span></button><button id="tone-396" type="button" aria-label="Play 396 hertz">396<span>Hz</span></button><button id="tone-528" type="button" aria-label="Play 528 hertz">528<span>Hz</span></button></div>
+      <div class="chart-actions"><button id="chord-play" type="button" aria-label="Play received chord">♫</button></div>
+      <form id="harmonic-form" class="answer-form"><label for="harmonic-frequency">Hz</label><div class="answer-line"><input id="harmonic-frequency" inputmode="decimal" autocomplete="off" aria-describedby="harmonic-status" required><button id="probe-tone" type="button" aria-label="Listen to entered frequency">♪</button><button type="submit" aria-label="Submit missing frequency">↵</button></div><p id="harmonic-status" class="status" role="status"></p></form>
+    </div>
+  </section>
+  <div id="announcement" class="sr-only" role="status" aria-live="polite"></div>
+</main>
+<dialog id="reset-dialog"><p>Clear saved progress?</p><div><button id="cancel-reset" type="button">Cancel</button><button id="confirm-reset" type="button">Reset</button></div></dialog>
+<script src="assets/app.js"></script>
+</body>
+</html>
