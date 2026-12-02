@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "2026.12.02-1",
+  "version": "2026.12.02-2",
   "modules": [
     {
       "id": "crawler",
@@ -737,6 +737,33 @@
           "description": "Extract all hex colours from text (#fff, #a1b2c3, #a1b2c3ff)",
           "icon": "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z'/></svg>",
           "tags": "extract,hex,colours,colors,colour,color,css,palette,parse"
+        }
+      ]
+    },
+    {
+      "id": "pack-spark",
+      "type": "script-pack",
+      "name": "Sparkcharts Pack",
+      "description": "Text charts from a series of numbers — sparklines, bars, line, braille, heatmaps, box plots",
+      "entry": "scripts/pack-spark/pack-spark.js",
+      "scripts": [
+        {
+          "name": "Sparkcharts…",
+          "description": "Turn a series of numbers into a text chart — sparklines, bars, line, braille, heatmaps, box plots and more (pick from a gallery)",
+          "icon": "▁▃▆",
+          "tags": "sparkline,spark,chart,graph,plot,ascii,bars,histogram,braille,visualize,numbers,trend"
+        },
+        {
+          "name": "Sparkline (quick)",
+          "description": "Append a ▁▂▅█ sparkline after the selected numbers",
+          "icon": "▂▅",
+          "tags": "sparkline,spark,chart,inline,trend,numbers"
+        },
+        {
+          "name": "Sparkchart (repeat last style)",
+          "description": "Chart the selected numbers with the style and options you used last",
+          "icon": "↻▃",
+          "tags": "sparkline,chart,repeat,again,last"
         }
       ]
     },
