@@ -476,7 +476,7 @@
   }
   function paintBadge() {
     if (!P) return;
-    var b = q('[data-tab="inbox"] .beam-badge');
+    var b = q('.beam-tabs [data-tab="inbox"] .beam-badge');   // not '[data-tab="inbox"] …': the panel itself carries data-tab
     b.hidden = !inboxRows.length;
     b.textContent = inboxRows.length > 99 ? '99+' : String(inboxRows.length);
   }
