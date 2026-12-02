@@ -226,7 +226,9 @@ test('the core page and API are wired in txt.html', function () {
   assert.ok(html.indexOf("key: 'linked', type: 'toggle'") > 0);
   assert.ok(/onclick="openWidgetPrefs\(\)"[^>]*>\s*<span>Widget preferences…<\/span>/.test(html), 'View menu item');
   assert.ok(/<span>Import Text…<\/span>/.test(html) && html.indexOf('<span>Import Files…</span>') < 0, 'Import Text label');
-  assert.ok(html.indexOf("'importFiles': 'Import Text'") > 0, 'hotkey label (same id)');
+  // hotkey ids live in the keymap engine now; the id is unchanged so saved shortcuts keep working
+  var km = fs.readFileSync(path.join(__dirname, '..', '..', 'core', 'keymap.js'), 'utf8');
+  assert.ok(km.indexOf("{ id: 'importFiles', label: 'Import text'") > 0, 'hotkey label (same id)');
 });
 
 console.log((process.exitCode ? 'FAILED, ' : '') + 'prefs: ' + passed + ' passed');

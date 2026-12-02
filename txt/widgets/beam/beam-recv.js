@@ -195,6 +195,7 @@
       '<ul class="beam-files beam-of-list">' + offers.slice(0, 6).map(D.offerRow).join('') + '</ul>' +
       (offers.length > 6 ? '<div class="beam-of-more">+' + (offers.length - 6) + ' more in 📡 Beam › Folder</div>' : '');
     if (box.__html !== html) { box.__html = html; box.innerHTML = html; }   // unchanged: keep the buttons under the pointer
+    paintPill();
   }
 
   // ---- unpacking a gzipped file -----------------------------------------------------------------------
@@ -210,7 +211,10 @@
   }
 
   // ---- the receive card ------------------------------------------------------------------------------
-  var card = null, sections = {}, urls = [], opened = [];
+  // The card can fold into a small live pill (bottom-left) — it remembers that
+  // for the rest of the session, so later beams arrive folded too.
+  var card = null, sections = {}, urls = [], opened = [], cardMin = false;
+  try { cardMin = sessionStorage.getItem('cade-beam-card-min') === '1'; } catch (e) {}
   function K() { return window.__cadeBeamCore; }
   function ensureCard() {
     if (card) return card;
@@ -218,10 +222,42 @@
     card.className = 'beam-card';
     card.setAttribute('role', 'region');            // not a live region: progress changes 4× a second
     card.setAttribute('aria-label', 'Beam: incoming files');
-    card.innerHTML = '<div class="beam-offers"></div><div class="beam-card-list"></div><div class="beam-card-foot beam-card-keep">Kept in 📡 Beam › Inbox for 7 days</div>';
+    card.innerHTML = '<div class="beam-card-bar"><span class="beam-card-cap">📡 Beam</span><button type="button" class="beam-min-btn" data-act="min" title="Minimize" aria-label="Minimize">–</button></div>' +
+      '<div class="beam-offers"></div><div class="beam-card-list"></div><div class="beam-card-foot beam-card-keep">Kept in 📡 Beam › Inbox for 7 days</div>' +
+      '<button type="button" class="beam-pill" data-act="restore" title="Show Beam transfers"><span class="beam-pill-t"></span><span class="beam-pill-c" aria-hidden="true">▴</span></button>';
     card.addEventListener('click', onCardClick);
     document.body.appendChild(card);
+    setMin(cardMin);
     return card;
+  }
+  function setMin(on) {
+    cardMin = !!on;
+    try { sessionStorage.setItem('cade-beam-card-min', cardMin ? '1' : '0'); } catch (e) {}
+    if (!card) return;
+    card.classList.toggle('beam-min', cardMin);
+    card.setAttribute('aria-label', cardMin ? 'Beam (minimized)' : 'Beam: incoming files');
+    paintPill();
+    try { document.dispatchEvent(new CustomEvent('cade-pill-change')); } catch (e) {}
+  }
+  // "📡 2 receiving · 45%" / "📡 3 received" / "📂 4 offers" — what the pill says.
+  function paintPill() {
+    if (!card) return;
+    var t = card.querySelector('.beam-pill-t');
+    if (!t) return;
+    var live = 0, done = 0, bad = 0, got = 0, total = 0;
+    Object.keys(sections).forEach(function (x) {
+      var J = sections[x].J;
+      if (!J.over) { live++; got += J.done || 0; total += (J.man && J.man.total) || 0; }
+      else if (J.state === 'done') done++;
+      else if (J.state === 'error') bad++;
+    });
+    var parts = [];
+    if (live) parts.push(live + ' receiving' + (total ? ' · ' + Math.floor(got * 100 / total) + '%' : ''));
+    if (done) parts.push(done + ' received');
+    if (bad) parts.push(bad + ' failed');
+    if (offers.length) parts.push(offers.length + ' offer' + (offers.length === 1 ? '' : 's'));
+    t.textContent = '📡 ' + (parts.join(' · ') || 'Beam');
+    card.classList.toggle('beam-pill-live', live > 0);
   }
   function closeCard() {
     if (card && card.classList.contains('has-offers')) {
@@ -277,6 +313,7 @@
     x.setAttribute('aria-label', live ? 'Cancel' : 'Close');
     x.title = live ? 'Cancel' : 'Close';
     J.files.forEach(function (F, i) { paintRow(S, J, F, i); });
+    if (cardMin) paintPill();
   }
   function rowState(J, F) {
     if (F.ok === true) return F.unpacking ? 'unpack' : F.inboxId ? 'kept' : 'done';
@@ -326,6 +363,8 @@
     var D = window.__cadeBeamDrop, da = b.getAttribute('data-act');
     if (D && D.onOfferClick(b)) return;
     if (da === 'drop-hide') { chipHidden = true; paintOffers(); return; }
+    if (da === 'min') { setMin(true); return; }
+    if (da === 'restore') { setMin(false); var mb = card && card.querySelector('.beam-min-btn'); if (mb) mb.focus(); return; }
     if (da === 'drop-reconnect') {
       // requestPermission needs this click — call it straight away
       if (D) D.reconnect().then(function (ok) { Cade.showToast(ok ? 'Beam folder reconnected' : 'The folder stays unwatched until it is allowed', ok ? 'success' : 'info', 2500); });
