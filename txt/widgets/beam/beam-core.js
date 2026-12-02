@@ -18,6 +18,8 @@
  *   meter      speed over a sliding window and an ETA that counts down steadily
  *              instead of jumping with every sample (or with relay bursts).
  *   inbox      received files are kept 7 days (and within a size budget).
+ *   packed     a file may travel gzip-compressed (z: 'gzip', ot: its own type);
+ *              the receiver unpacks it on arrival (beam-recv.js).
  * UMD: module.exports in node, window.__cadeBeamCore in the browser. */
 (function (root) {
   'use strict';
@@ -130,9 +132,15 @@
   }
 
   // ---- manifest -----------------------------------------------------------------------------
+  // A file sent gzip-compressed (a Beam folder's big file, see beam-drop.js) says so: z 'gzip' and
+  // ot, its own type. Its name ends in .gz, so a receiver that doesn't unpack still gets a valid file.
+  function packed(out, f) {
+    if (f && f.z === 'gzip') { out.z = 'gzip'; var ot = safeMime(f.ot); if (ot) out.ot = ot; }
+    return out;
+  }
   function makeManifest(x, files) {
     var names = uniqueNames(files.map(function (f) { return safeName(f.name); })), total = 0;
-    var list = files.map(function (f, i) { total += f.size; return { n: names[i], s: f.size, t: safeMime(f.type || f.mime) }; });
+    var list = files.map(function (f, i) { total += f.size; return packed({ n: names[i], s: f.size, t: safeMime(f.type || f.mime) }, f); });
     return { v: C.V, x: x, files: list, total: total };
   }
   // A manifest from the network, normalised — or null when anything is off.
@@ -144,7 +152,7 @@
     for (var i = 0; i < m.files.length; i++) {
       var f = m.files[i];
       if (!f || typeof f !== 'object' || typeof f.s !== 'number' || !(f.s >= 0) || f.s % 1 !== 0 || f.s > C.MAX_SIZE) return null;
-      out.push({ n: safeName(f.n), s: f.s, t: safeMime(f.t) });
+      out.push(packed({ n: safeName(f.n), s: f.s, t: safeMime(f.t) }, f));
       total += f.s;
     }
     if (m.total != null && m.total !== total) return null;

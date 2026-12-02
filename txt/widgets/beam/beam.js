@@ -13,6 +13,11 @@
  *
  * Inbox: what this browser received (beam-recv.js keeps it 7 days).
  *
+ * Folder (beam-drop.js): files your other devices' linked folders offer, each
+ * with Accept (beamed here) and × — for 24 h; and, on a desktop Chrome / Edge,
+ * linking a folder on this computer so every new file in it is offered to all
+ * your devices (over 100 MB it's gzipped first when that gets it under 100 MB).
+ *
  * File pills: "📡 Beam to another device" / "▦ Send as a QR stream" in a pill's
  * menu run this widget with the file handed over (Cade.files.take).
  *
@@ -43,6 +48,12 @@
     return (window.__cadeBeamCore ? Promise.resolve() : load(BASE + 'beam-core.js')).then(function () { return load(BASE + 'beam-link.js'); })
       .then(function () { if (!window.__cadeBeamLink) throw new Error('Beam failed to start'); return window.__cadeBeamLink; });
   }
+  // The Beam folder (beam-drop.js): null when it can't load — the rest of Beam works without it.
+  function loadDrop() {
+    if (window.__cadeBeamDrop) return Promise.resolve(window.__cadeBeamDrop);
+    return (window.__cadeBeamDropCore ? Promise.resolve() : load(BASE + 'beam-drop-core.js')).then(function () { return load(BASE + 'beam-drop.js'); })
+      .then(function () { return window.__cadeBeamDrop || null; }, function () { return null; });
+  }
 
   var prefs = { tab: 'send', qr: 'send', lastDid: '', bg: false };
   function loadPrefs() { try { var p = JSON.parse(Cade.store.get(PREFS_KEY) || 'null'); if (p) for (var k in prefs) if (k in p) prefs[k] = p[k]; } catch (e) {} }
@@ -55,12 +66,17 @@
   var qr = { h: null, hFile: null, file: null, loading: false, gen: 0 };
   var inboxRows = [], inboxUrls = [], stopInbox = null, stopJobs = null, liveRows = {}, clearArm = 0;
   var seq = 0, pendingHandoff = null;
+  var D = null, stopOffers = null, offHost = null, offerList = [], hostSt = null, unlinkArm = 0;
+  // Set innerHTML only when it changes: the folder's status updates often, and rebuilding the
+  // buttons under the pointer would swallow a click.
+  function setHtml(node, html) { if (node.__html !== html) { node.__html = html; node.innerHTML = html; } }
 
   // ---- markup -----------------------------------------------------------------------------------------
   function bodyHtml() {
     return '<div class="beam" tabindex="-1">' +
       '<div class="beam-tabs" role="tablist">' +
         '<button type="button" role="tab" data-tab="send">Send</button>' +
+        '<button type="button" role="tab" data-tab="folder">Folder<span class="beam-badge beam-fo-badge" hidden></span></button>' +
         '<button type="button" role="tab" data-tab="qr">QR stream</button>' +
         '<button type="button" role="tab" data-tab="inbox">Inbox<span class="beam-badge" hidden></span></button>' +
       '</div>' +
@@ -101,6 +117,12 @@
         '</div>' +
         '<div class="beam-qr-host"></div>' +
       '</div>' +
+      '<div class="beam-pane" data-pane="folder">' +
+        '<div class="beam-h">Offered by your other devices</div>' +
+        '<ul class="beam-in-list beam-fo-offers"></ul>' +
+        '<div class="beam-h">A folder on this computer</div>' +
+        '<div class="beam-fo"></div>' +
+      '</div>' +
       '<div class="beam-pane" data-pane="inbox">' +
         '<div class="beam-in-live"></div>' +
         '<div class="beam-in-head"><span class="beam-in-sum">…</span><button type="button" class="beam-btn beam-sm" data-act="clear" hidden>Clear all</button></div>' +
@@ -112,7 +134,7 @@
 
   // ---- tabs --------------------------------------------------------------------------------------------------
   function setTab(t) {
-    if (['send', 'qr', 'inbox'].indexOf(t) < 0) t = 'send';
+    if (['send', 'folder', 'qr', 'inbox'].indexOf(t) < 0) t = 'send';
     var was = P.getAttribute('data-tab');
     prefs.tab = t; savePrefs();
     P.setAttribute('data-tab', t);
@@ -121,6 +143,7 @@
     if (t === 'qr') { if (qr.h) { if (was !== 'qr') resumeQr(); } else mountQr(); }
     else if (was === 'qr') pauseQr();
     if (t === 'inbox') renderInbox();
+    if (t === 'folder') { renderOffers(); paintHost(); }
   }
 
   // ---- Send: devices -------------------------------------------------------------------------------------------
@@ -453,7 +476,7 @@
   }
   function paintBadge() {
     if (!P) return;
-    var b = q('.beam-badge');
+    var b = q('[data-tab="inbox"] .beam-badge');
     b.hidden = !inboxRows.length;
     b.textContent = inboxRows.length > 99 ? '99+' : String(inboxRows.length);
   }
@@ -474,6 +497,85 @@
     var u = URL.createObjectURL(new Blob([blob], { type: K.openType(kind, mime || blob.type, name) }));
     if (!window.open(u, '_blank')) Cade.showToast('Pop-up blocked — use Save instead', 'error', 2500);
     openUrls.push(u);   // revoked when the panel closes (the new tab has loaded it by then)
+  }
+
+  // ---- Folder: offers from other devices, and this computer's linked folder ------------------------------------------
+  function renderOffers() {
+    if (!P || !el.foOffers) return;
+    var b = q('.beam-fo-badge');
+    b.hidden = !offerList.length;
+    b.textContent = offerList.length > 99 ? '99+' : String(offerList.length);
+    if (prefs.tab !== 'folder') return;
+    if (!D) { setHtml(el.foOffers, '<li class="beam-note beam-empty">The Beam folder couldn’t load' + (navigator.onLine === false ? ' (offline?)' : '') + '.</li>'); return; }
+    if (!Cade.cloud.configured()) { setHtml(el.foOffers, '<li class="beam-note beam-empty">Folder offers reach your devices through Sync — set it up in Settings.</li>'); return; }
+    setHtml(el.foOffers, offerList.length ? offerList.map(D.offerRow).join('')
+      : '<li class="beam-note beam-empty">Nothing on offer. When a file lands in a folder linked on one of your computers, it shows up here for 24 h — Accept beams it to this device.</li>');
+  }
+  function hostLine(s) {
+    if (s.state === 'running') {
+      var w = s.work ? (s.work.what === 'compressing' ? 'Compressing ' + s.work.name + ' · ' + s.work.pct + '% (over 100 MB — trying to get it under)' : 'Reading ' + s.work.name + '…')
+        : s.queued ? s.queued + ' new file' + (s.queued === 1 ? '' : 's') + ' waiting' : s.waiting ? 'A new file is still being written — offered once it stops changing' : '';
+      return { t: (w ? w + ' · ' : '') + 'Watching: every new file is offered to your other devices for 24 h' + (s.observing ? '.' : ', checked every few seconds while this page is visible.') + (s.err ? ' Last problem: ' + s.err : ''), warn: false };
+    }
+    if (s.state === 'permission') return { t: 'Chrome needs your OK to keep reading this folder.', warn: true, reconnect: true };
+    if (s.state === 'waiting') return { t: s.note || 'Watched in another tab of this browser.', warn: false };
+    if (s.state === 'nosync') return { t: 'Needs Sync to offer files to your other devices.', warn: true };
+    if (s.state === 'error') return { t: s.note || 'Stopped after a problem.', warn: true, reconnect: true };
+    return { t: s.state === 'starting' ? 'Starting…' : 'Not watching right now.', warn: false };
+  }
+  function paintHost() {
+    if (!P || !el.fo || prefs.tab !== 'folder') return;
+    var s = hostSt;
+    if (!D || !s) { setHtml(el.fo, '<p class="beam-note">' + (D ? 'Loading…' : '') + '</p>'); return; }
+    if (!s.supported) { setHtml(el.fo, '<p class="beam-note">Linking a folder works in <b>desktop Chrome or Edge</b>. Files your computers offer still show up above, here.</p>'); return; }
+    if (!s.configured) {
+      setHtml(el.fo, '<p class="beam-note"><b>Link a folder</b> (Downloads, Screenshots, a scanner’s output…) and every file that lands in it afterwards is offered to all your devices — each can Accept it to have it beamed over. Offers expire after 24 h. Files over 100 MB are gzipped first when that gets them under 100 MB, and unpacked on arrival.</p>' +
+        '<div class="beam-fo-row"><button type="button" class="beam-btn" data-act="fo-link">🗂 Link a folder…</button></div>' +
+        (s.sync ? '' : '<p class="beam-note">Needs Sync (Settings) to reach your other devices.</p>'));
+      return;
+    }
+    var h = hostLine(s), k = window.__cadeBeamDropCore;
+    var list = s.offers.map(function (o) {
+      var sub = K.fmtBytes(o.size) + (o.z ? ' · zipped to ' + K.fmtBytes(o.zs) : '') + (o.path.indexOf('/') > 0 ? ' · ' + o.path.slice(0, o.path.lastIndexOf('/')) : '') +
+        ' · ' + k.fmtLeft(k.leftMs(o.at, Cade.cloud.serverNow())) + (o.sent ? ' · sent ' + o.sent + '×' : '');
+      var job = o.job ? ' · <b>' + esc(o.job.state === 'connecting' ? 'connecting to ' + o.job.to : 'sending to ' + o.job.to + ' · ' + K.fmtPct(o.job.pct)) + '</b>' : '';
+      return '<li class="beam-ir" data-id="' + esc(o.id) + '"><span class="beam-ic" aria-hidden="true">' + (o.z ? '🗜' : '📄') + '</span>' +
+        '<span class="beam-cf-n"><b>' + esc(o.name) + '</b><small>' + esc(sub) + job + '</small></span>' +
+        '<span class="beam-acts"><button type="button" data-act="fo-withdraw" title="Stop offering it">Withdraw</button></span></li>';
+    }).join('');
+    setHtml(el.fo, '<div class="beam-fo-box">' +
+        '<div class="beam-fo-head"><span class="beam-ic" aria-hidden="true">🗂</span><span class="beam-fo-name">' + esc(s.folder) + '</span></div>' +
+        '<div class="beam-fo-st' + (h.warn ? ' warn' : '') + '">' + esc(h.t) + '</div>' +
+        '<div class="beam-fo-row">' + (h.reconnect ? '<button type="button" class="beam-btn beam-sm" data-act="fo-reconnect">Reconnect</button>' : '') +
+          (s.state === 'running' ? '<button type="button" class="beam-btn beam-sm" data-act="fo-scan">Check now</button>' : '') +
+          '<button type="button" class="beam-btn beam-sm" data-act="fo-link">Change folder…</button>' +
+          '<button type="button" class="beam-btn beam-sm" data-act="fo-unlink">' + (unlinkArm ? 'Tap again to unlink' : 'Unlink') + '</button></div>' +
+      '</div>' +
+      '<div class="beam-h">Offered from here' + (s.offers.length ? ' · ' + s.offers.length : '') + '</div>' +
+      '<ul class="beam-in-list beam-fo-list">' + (list || '<li class="beam-note beam-empty">Nothing yet — drop a file into “' + esc(s.folder) + '”.</li>') + '</ul>');
+  }
+  function onFolderAct(a, t) {
+    if (!D) return false;
+    if (a === 'fo-link') {
+      // the folder picker needs this click: D.link() calls it before anything else
+      D.link().then(function (r) {
+        Cade.showToast('Watching “' + r.name + '” — new files will be offered to your other devices' + (r.existing ? ' (the ' + r.existing + ' already there are left alone)' : ''), 'success', 4000);
+      }, function (e) {
+        if (e && e.name === 'AbortError') return;
+        Cade.showToast((e && e.message) || 'Couldn’t link that folder', 'error', 3500);
+      });
+      return true;
+    }
+    if (a === 'fo-reconnect') { D.reconnect().then(function (ok) { if (!ok) Cade.showToast('The folder stays unwatched until it’s allowed', 'info', 2500); }); return true; }
+    if (a === 'fo-scan') { D.syncNow(); return true; }
+    if (a === 'fo-withdraw') { var li = t.closest('[data-id]'); if (li) D.withdraw(li.getAttribute('data-id')); return true; }
+    if (a === 'fo-unlink') {
+      if (!unlinkArm) { unlinkArm = setTimeout(function () { unlinkArm = 0; paintHost(); }, 3000); paintHost(); return true; }
+      clearTimeout(unlinkArm); unlinkArm = 0;
+      D.unlink().then(function () { Cade.showToast('Folder unlinked — its offers are withdrawn (the files stay where they are)', 'info', 3000); });
+      return true;
+    }
+    return false;
   }
 
   // ---- file-pill handoff -------------------------------------------------------------------------------------------
@@ -516,6 +618,8 @@
       return;
     }
     var a = t.getAttribute('data-act'), r;
+    if (D && D.onOfferClick(t)) return;
+    if (onFolderAct(a, t)) return;
     if (a === 'choose') { el.file.value = ''; el.file.click(); }
     else if (a === 'note') { var n = noteFile(); picked.push({ id: ++seq, blob: n.blob, name: n.name, mime: n.mime }); renderPicked(); }
     else if (a === 'paste') pasteButton();
@@ -573,6 +677,11 @@
     unwatch();
     if (stopInbox) { stopInbox(); stopInbox = null; }
     if (stopJobs) { stopJobs(); stopJobs = null; }
+    if (stopOffers) { stopOffers(); stopOffers = null; }
+    if (offHost) { offHost(); offHost = null; }
+    if (D) D.stop('widget');
+    clearTimeout(unlinkArm); unlinkArm = 0;
+    offerList = []; hostSt = null;
     liveRows = {};
     clearTimeout(clearArm); clearArm = 0;
     freeInboxUrls();
@@ -596,7 +705,8 @@
     el = {
       nosync: q('.beam-nosync'), sync: q('.beam-sync'), devs: q('.beam-devs'), name: q('.beam-name'), meSt: q('.beam-me-st'), drop: q('.beam-drop'), picked: q('.beam-picked'),
       file: q('.beam-file'), go: q('.beam-go'), bg: q('.beam-bg-on'), jobs: q('.beam-jobs'), qrHost: q('.beam-qr-host'), qrFn: q('.beam-qr-fn'), qrInput: q('.beam-qr-input'),
-      inSum: q('.beam-in-sum'), inList: q('.beam-in-list'), clear: q('[data-act="clear"]'), inLive: q('.beam-in-live')
+      inSum: q('.beam-in-sum'), inList: q('.beam-pane[data-pane="inbox"] .beam-in-list'), clear: q('[data-act="clear"]'), inLive: q('.beam-in-live'),
+      foOffers: q('.beam-fo-offers'), fo: q('.beam-fo')
     };
     var root = q('.beam');
     root.addEventListener('click', onClick);
@@ -632,6 +742,15 @@
       stopJobs = L.onJobs(paintIncoming);
       L.active('in').forEach(paintIncoming);
       renderInbox();
+      loadDrop().then(function (d) {
+        if (P !== p) return;
+        D = d;
+        if (!D) { renderOffers(); paintHost(); return; }
+        stopOffers = D.watch(function (v) { offerList = v.offers; renderOffers(); });
+        offHost = D.subscribe(function (s) { hostSt = s; paintHost(); });
+        D.load().then(function (s) { if (P !== p) return; hostSt = hostSt || s; paintHost(); }, function () {});
+        D.start('widget');
+      });
       try { root.focus({ preventScroll: true }); } catch (e) {}
       h = h || pendingHandoff; pendingHandoff = null;
       if (h) useHandoff(h);
@@ -646,7 +765,7 @@
     name: 'Beam',
     description: 'Send files straight to your other devices — direct over Wi-Fi, nothing stored in the cloud, no size limit — or as a QR stream with no network at all',
     icon: '📡',
-    tags: 'beam,send,share,transfer,airdrop,nearby,files,file,photo,devices,phone,laptop,ipad,wifi,p2p,peer,qr,qr stream,inbox,multi-device',
+    tags: 'beam,send,share,transfer,airdrop,nearby,files,file,photo,devices,phone,laptop,ipad,wifi,p2p,peer,qr,qr stream,inbox,multi-device,folder,watch folder,drop folder,hot folder,auto send',
     open: open,
     close: close
   });

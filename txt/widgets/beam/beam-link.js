@@ -43,7 +43,8 @@
  *   sig/<box>/<push>          {f: fromInst, s: sealed message, at}                     offer / answer / relay / cancel / done
  *   relay/<inst>/<x>/<seq>    {s: sealed {q, f, o, d base64} | {q, t:'fin', f, crc} | {q, t:'end'}}
  *   relay/<inst>/<x>/ack      {q, f, o, at}                                            receiver's progress
- * A receiver's box is its instance id, a sender's <inst>~s.
+ * A receiver's box is its instance id, a sender's <inst>~s, a Beam folder's
+ * (beam-drop.js: pull requests and their answers) <inst>~d.
  *
  * Also here: the receiver's inbox (window.__cadeBeamInbox) — received files kept
  * as Blobs in this browser's own IndexedDB ('cade-beam') for 7 days — and a
@@ -61,7 +62,7 @@
   function seal(o) { return Cade.cloud.seal(o); }
   function unseal(s) { return Cade.cloud.unseal(s); }
   function me() { return Cade.cloud.device; }
-  function box(role) { return me().inst + (role === 's' ? '~s' : ''); }
+  function box(role) { return me().inst + (role === 's' ? '~s' : role === 'd' ? '~d' : ''); }
   function now() { return Date.now(); }
 
   // ---- presence (receivers) -------------------------------------------------------------------
@@ -338,10 +339,10 @@
   function label(J) { return K.pathLabel(J.path, J.note, J.held && !J.over); }
 
   // ===== sending =====================================================================================
-  // files: [{ blob, name, mime }]; dev: { inst, name }; hooks: { onUpdate(job) }.
+  // files: [{ blob, name, mime, z?, ot? }] (z 'gzip': blob is compressed, ot its own type); dev: { inst, name }; hooks: { onUpdate(job) }.
   function send(dev, files, hooks) {
     var x = K.rid(12);
-    var man = K.makeManifest(x, files.map(function (f) { return { name: f.name, size: f.blob.size, type: f.mime || f.blob.type }; }));
+    var man = K.makeManifest(x, files.map(function (f) { return { name: f.name, size: f.blob.size, type: f.mime || f.blob.type, z: f.z, ot: f.ot }; }));
     var J = {
       dir: 'out', x: x, to: dev.inst, peer: dev.name || 'Device', man: man, sizes: man.files.map(function (f) { return f.s; }),
       blobs: files.map(function (f) { return f.blob; }), hooks: hooks || {},
@@ -596,7 +597,7 @@
     var J = {
       dir: 'in', x: man.x, from: from, rb: from + '~s', peer: String(msg.n || 'Device').slice(0, 40), peerKind: msg.k, man: man,
       sizes: man.files.map(function (f) { return f.s; }), hooks: hooks || {},
-      files: man.files.map(function (f) { return { n: f.n, s: f.s, t: f.t, got: 0, crc: 0, parts: [], partBytes: 0, blobs: [], ok: null, blob: null, err: '' }; }),
+      files: man.files.map(function (f) { return { n: f.n, s: f.s, t: f.t, z: f.z || '', ot: f.ot || '', got: 0, crc: 0, parts: [], partBytes: 0, blobs: [], ok: null, blob: null, err: '' }; }),
       state: 'receiving', path: 'connecting', note: '', err: '', over: false, done: 0, lastAckAt: 0,
       pc: null, dc: null, rref: null, rfn: null, rq: 0, rbuf: {}, rAckT: 0, t0: now(), lastProg: now(), lastTick: now(), held: false, timers: []
     };
@@ -784,6 +785,44 @@
   }
   function active(dir) { var jobs = dir === 'in' ? inJobs : outJobs; return Object.keys(jobs).map(function (x) { return jobs[x]; }); }
 
+  // ===== gzip (Compression Streams), collected into Blobs the browser can keep on disk ==================
+  // A stream's bytes → one Blob, folded every 8 MB (big Blobs can live on disk, arrays can't).
+  // limit: stop (→ null) once the output reaches it; cancelled(): stop (→ null) when it says so.
+  function collect(stream, type, limit, cancelled) {
+    var rd = stream.getReader(), blobs = [], parts = [], pb = 0, total = 0;
+    return new Promise(function (res, rej) {
+      function step() {
+        rd.read().then(function (r) {
+          if (r.done) { res(new Blob(blobs.concat(parts), { type: type || '' })); return; }
+          var v = r.value;
+          parts.push(v); pb += v.byteLength; total += v.byteLength;
+          if ((limit && total >= limit) || (cancelled && cancelled())) { rd.cancel().catch(function () {}); res(null); return; }
+          if (pb >= 8 * 1024 * 1024) { blobs.push(new Blob(parts)); parts = []; pb = 0; }
+          step();
+        }, rej);
+      }
+      step();
+    });
+  }
+  function streamOk(blob) { return !!(blob && typeof blob.stream === 'function'); }
+  // blob gzipped → Blob, or null (no CompressionStream here, over opts.limit, cancelled).
+  // opts: { limit, onProgress(bytesRead), cancelled() }
+  function gzip(blob, opts) {
+    opts = opts || {};
+    if (typeof CompressionStream !== 'function' || !streamOk(blob)) return Promise.resolve(null);
+    var src = blob.stream();
+    if (opts.onProgress && typeof TransformStream === 'function') {
+      var read = 0;
+      src = src.pipeThrough(new TransformStream({ transform: function (chunk, ctl) { read += chunk.byteLength; try { opts.onProgress(read); } catch (e) {} ctl.enqueue(chunk); } }));
+    }
+    return collect(src.pipeThrough(new CompressionStream('gzip')), 'application/gzip', opts.limit, opts.cancelled);
+  }
+  // A gzip Blob unpacked → Blob of `type`, or null (no DecompressionStream here); rejects on bad data.
+  function gunzip(blob, type) {
+    if (typeof DecompressionStream !== 'function' || !streamOk(blob)) return Promise.resolve(null);
+    return collect(blob.stream().pipeThrough(new DecompressionStream('gzip')), type, 0, null);
+  }
+
   // ===== inbox (received files, this browser only) ====================================================
   var DB = 'cade-beam', STORE = 'inbox', dbP = null, mem = null, inboxFns = [], bc = null;
   function db() {
@@ -855,7 +894,7 @@
   window.__cadeBeamLink = {
     announce: announce, touch: touch, used: used, withdraw: withdraw, watchDevices: watchDevices,
     sendSig: sendSig, listenSig: listenSig, onSigR: onSigR, rtcOk: rtcOk,
-    send: send, receive: receive, endAll: endAll, active: active, onJobs: onJobs, wake: wake, inbox: inbox
+    send: send, receive: receive, endAll: endAll, active: active, onJobs: onJobs, wake: wake, inbox: inbox, gzip: gzip, gunzip: gunzip
   };
   if (!window.__cadeBeamInbox) window.__cadeBeamInbox = inbox;
 })();

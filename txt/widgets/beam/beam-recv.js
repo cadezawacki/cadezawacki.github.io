@@ -13,7 +13,14 @@
  * from, progress, speed and path; then a thumbnail for images and Save ·
  * Attach to note · Open · ×. Received files go to the Inbox (IndexedDB, this
  * browser only, 7 days — see beam-link.js); the Beam widget lists them too.
- * The screen stays awake while a transfer runs.
+ * The screen stays awake while a transfer runs. A file that arrives gzipped
+ * (z 'gzip': a Beam folder's big file) is unpacked before it is kept.
+ *
+ * Beam folder (beam-drop.js, loaded with the rest when the page goes online):
+ * files offered by your other devices' linked folders show at the top of the
+ * same card with Accept / ×, for 24 h. On a computer with a linked folder this
+ * plugin also keeps the folder watched while the Beam widget is closed (and,
+ * after a reload that needs the folder permission again, asks for it here).
  *
  * Lifetime is tied to the plugin's editor extension (a ViewPlugin): turning
  * the setting off removes the extension, which cancels incoming transfers and
@@ -25,6 +32,7 @@
   var Cade = window.Cade, CM = Cade.CM;
   // resolve now, while the loader context is ours
   var CORE_URL = Cade.asset('beam-core.js'), LINK_URL = Cade.asset('beam-link.js'), CSS_URL = Cade.asset('beam.css');
+  var DROP_CORE_URL = Cade.asset('beam-drop-core.js'), DROP_URL = Cade.asset('beam-drop.js');
   var esc = function (s) { return Cade.escapeHtml(String(s == null ? '' : s)); };
   var loads = {};
   function load(url) {
@@ -41,6 +49,11 @@
     if (window.__cadeBeamLink) return Promise.resolve(window.__cadeBeamLink);
     return (window.__cadeBeamCore ? Promise.resolve() : load(CORE_URL)).then(function () { return load(LINK_URL); }).then(function () { return window.__cadeBeamLink; });
   }
+  function loadDrop() {
+    if (window.__cadeBeamDrop) return Promise.resolve(window.__cadeBeamDrop);
+    return loadLink().then(function () { return window.__cadeBeamDropCore ? null : load(DROP_CORE_URL); })
+      .then(function () { return load(DROP_URL); }).then(function () { return window.__cadeBeamDrop || null; });
+  }
   function css() {
     if (document.querySelector('link[rel="stylesheet"][href="' + CSS_URL + '"]')) return;
     var l = document.createElement('link');
@@ -50,6 +63,7 @@
 
   // ---- lifecycle ---------------------------------------------------------------------------------
   var refs = 0, alive = false, stopT = 0, bootT = 0, online = false, stopSig = null, touchT = 0, retryT = 0, gen = 0, pruned = false;
+  var hosting = false, offHost = null, stopOffers = null, offers = [], hostSt = null, chipHidden = false;
   function acquire() {
     refs++;
     clearTimeout(stopT); stopT = 0;
@@ -74,10 +88,15 @@
     clearTimeout(retryT); retryT = 0;
     var L = window.__cadeBeamLink;
     if (L) L.endAll('in', 'Receiving is turned off on ' + Cade.cloud.device.name);
+    if (card) card.classList.remove('has-offers');
     closeCard();
     opened.forEach(function (o) { clearTimeout(o.t); try { URL.revokeObjectURL(o.u); } catch (e) {} });
     opened = [];
     if (stopSig) { stopSig(); stopSig = null; }
+    var D = window.__cadeBeamDrop;
+    if (offHost) { offHost(); offHost = null; }
+    if (hosting && D) D.stop('plugin');
+    hosting = false; hostSt = null; offers = [];
   }
   function onVis() {
     if (!alive) return;
@@ -101,6 +120,7 @@
         touchT = setInterval(function () { L.touch(); }, window.__cadeBeamCore.C.TOUCH_EVERY);
         USE_EVENTS.forEach(function (t) { window.addEventListener(t, onUse, true); });
         if (!pruned) { pruned = true; L.inbox.list().catch(function () {}); }   // drops week-old files
+        dropOn(g);
       });
     }).catch(function () { online = false; });
   }
@@ -110,6 +130,7 @@
     online = false; gen++;
     clearInterval(touchT); touchT = 0;
     USE_EVENTS.forEach(function (t) { window.removeEventListener(t, onUse, true); });
+    if (stopOffers) { stopOffers(); stopOffers = null; }
     var L = window.__cadeBeamLink;
     if (L) L.withdraw();
     // a transfer under way still needs its messages (cancel, switch to relay)
@@ -128,7 +149,9 @@
   function onFile(J, i) {
     var F = J.files[i], L = window.__cadeBeamLink;
     if (!L || !F.blob) return;
-    L.inbox.add({ name: F.n, mime: F.t, blob: F.blob, from: J.peer, via: J.path }).then(function (id) { F.inboxId = id; paintJob(J); });
+    (F.z === 'gzip' && L.gunzip ? unpack(F) : Promise.resolve()).then(function () {
+      return L.inbox.add({ name: F.n, mime: F.t, blob: F.blob, from: J.peer, via: J.path });
+    }).then(function (id) { F.inboxId = id; paintJob(J); });
   }
   function onJobEnd(J) {
     paintJob(J);
@@ -136,6 +159,54 @@
     // went hidden mid-transfer: now nothing needs the listener
     var L = window.__cadeBeamLink;
     if (!online && stopSig && !(L && L.active('in').length)) { stopSig(); stopSig = null; }
+  }
+
+  // ---- Beam folder: offers from other devices, and this computer's own folder --------------------------
+  function dropOn(g) {
+    loadDrop().then(function (D) {
+      if (!D || !alive) return;
+      // the folder keeps being watched while hidden (only the offers list goes with the page)
+      if (!hosting && D.supported()) {
+        hosting = true;
+        offHost = D.subscribe(function (s) { hostSt = s; paintOffers(); });
+        D.start('plugin');
+      }
+      if (!online || g !== gen || stopOffers) return;
+      stopOffers = D.watch(function (v) { offers = v.offers; paintOffers(); });
+    }).catch(function () {});
+  }
+  // The offers (and a "Reconnect" line when the folder needs permission again) at the top of the card.
+  function paintOffers() {
+    var D = window.__cadeBeamDrop;
+    var ask = !!(hostSt && hostSt.state === 'permission' && !chipHidden);
+    if (!offers.length && !ask) {
+      if (card) { var o = card.querySelector('.beam-offers'); if (o) { o.innerHTML = ''; o.__html = ''; } card.classList.remove('has-offers'); if (!Object.keys(sections).length) closeCard(); }
+      return;
+    }
+    if (!D) return;
+    css();
+    ensureCard();
+    card.classList.add('has-offers');
+    var box = card.querySelector('.beam-offers');
+    var html = '';
+    if (ask) html += '<div class="beam-of-ask"><span>🗂 Beam needs your OK to keep watching “' + esc(hostSt.folder) + '”</span>' +
+      '<button type="button" class="beam-btn beam-sm" data-act="drop-reconnect">Reconnect</button><button type="button" class="beam-x" data-act="drop-hide" aria-label="Hide">×</button></div>';
+    if (offers.length) html += '<div class="beam-card-h"><span class="beam-card-t">📂 New on your other devices</span><span class="beam-card-n">· ' + offers.length + '</span></div>' +
+      '<ul class="beam-files beam-of-list">' + offers.slice(0, 6).map(D.offerRow).join('') + '</ul>' +
+      (offers.length > 6 ? '<div class="beam-of-more">+' + (offers.length - 6) + ' more in 📡 Beam › Folder</div>' : '');
+    if (box.__html !== html) { box.__html = html; box.innerHTML = html; }   // unchanged: keep the buttons under the pointer
+  }
+
+  // ---- unpacking a gzipped file -----------------------------------------------------------------------
+  function unpack(F) {
+    var L = window.__cadeBeamLink, D = window.__cadeBeamDropCore;
+    F.unpacking = true;
+    var type = F.ot || '';
+    return L.gunzip(F.blob, type).then(function (b) {
+      if (!b) return;   // no DecompressionStream here: keep the .gz
+      F.blob = b; F.s = b.size; F.t = type; F.z = '';
+      F.n = D ? D.unwireName(F.n) : F.n.replace(/\.gz$/i, '');
+    }, function () { /* not valid gzip after all: keep it as it came */ }).then(function () { F.unpacking = false; });
   }
 
   // ---- the receive card ------------------------------------------------------------------------------
@@ -147,12 +218,21 @@
     card.className = 'beam-card';
     card.setAttribute('role', 'region');            // not a live region: progress changes 4× a second
     card.setAttribute('aria-label', 'Beam: incoming files');
-    card.innerHTML = '<div class="beam-card-list"></div><div class="beam-card-foot">Kept in 📡 Beam › Inbox for 7 days</div>';
+    card.innerHTML = '<div class="beam-offers"></div><div class="beam-card-list"></div><div class="beam-card-foot beam-card-keep">Kept in 📡 Beam › Inbox for 7 days</div>';
     card.addEventListener('click', onCardClick);
     document.body.appendChild(card);
     return card;
   }
   function closeCard() {
+    if (card && card.classList.contains('has-offers')) {
+      // the offers stay up: only the transfers go
+      card.querySelector('.beam-card-list').innerHTML = '';
+      card.classList.remove('has-jobs');
+      sections = {};
+      urls.forEach(function (u) { try { URL.revokeObjectURL(u); } catch (e) {} });
+      urls = [];
+      return;
+    }
     if (card) { card.remove(); card = null; }
     sections = {};
     urls.forEach(function (u) { try { URL.revokeObjectURL(u); } catch (e) {} });
@@ -173,6 +253,7 @@
     var all = list.children;
     for (var i = all.length - 1; i >= 5; i--) { var o = sections[all[i].getAttribute('data-x')]; if (o && o.J.over) removeSection(o, true); }
     el.classList.toggle('one', J.files.length === 1);
+    card.classList.add('has-jobs');
     sections[J.x] = { J: J, el: el, t: el.querySelector('.beam-card-t span'), n: el.querySelector('.beam-card-n'), bar: el.querySelector('.beam-bar'), fill: el.querySelector('.beam-bar i'), sub: el.querySelector('.beam-card-sub'), list: el.querySelector('.beam-files'), rows: [] };
     paintJob(J);
   }
@@ -198,7 +279,7 @@
     J.files.forEach(function (F, i) { paintRow(S, J, F, i); });
   }
   function rowState(J, F) {
-    if (F.ok === true) return F.inboxId ? 'kept' : 'done';
+    if (F.ok === true) return F.unpacking ? 'unpack' : F.inboxId ? 'kept' : 'done';
     if (F.ok === false) return 'bad';
     if (J.over) return 'gone';
     return F.got > 0 ? 'recv' : 'wait';
@@ -225,7 +306,7 @@
     }
     var open = ok && k.openKind(F.t, F.n);
     var big = ok && F.blob.size > Cade.files.MAX_BYTES;
-    var sub = st === 'wait' ? k.fmtBytes(F.s) + ' · waiting' : st === 'recv' ? k.fmtPct(F.got * 100 / (F.s || 1)) + ' of ' + k.fmtBytes(F.s)
+    var sub = st === 'wait' ? k.fmtBytes(F.s) + ' · waiting' : st === 'unpack' ? k.fmtBytes(F.s) + ' · unpacking…' : st === 'recv' ? k.fmtPct(F.got * 100 / (F.s || 1)) + ' of ' + k.fmtBytes(F.s)
       : st === 'bad' ? (F.err || 'damaged') : st === 'gone' ? 'not received' : k.fmtBytes(F.s);
     row.el.className = 'beam-cf ' + st;
     row.el.innerHTML = (th || '<span class="beam-ic" aria-hidden="true">' + (st === 'bad' ? '⚠' : ic) + '</span>') +
@@ -242,6 +323,14 @@
   function onCardClick(e) {
     var b = e.target.closest ? e.target.closest('[data-act]') : null;
     if (!b) return;
+    var D = window.__cadeBeamDrop, da = b.getAttribute('data-act');
+    if (D && D.onOfferClick(b)) return;
+    if (da === 'drop-hide') { chipHidden = true; paintOffers(); return; }
+    if (da === 'drop-reconnect') {
+      // requestPermission needs this click — call it straight away
+      if (D) D.reconnect().then(function (ok) { Cade.showToast(ok ? 'Beam folder reconnected' : 'The folder stays unwatched until it is allowed', ok ? 'success' : 'info', 2500); });
+      return;
+    }
     var secEl = b.closest('.beam-sec'), S = secEl && sections[secEl.getAttribute('data-x')];
     if (!S) return;
     var a = b.getAttribute('data-act'), J = S.J;
@@ -274,6 +363,7 @@
       if (i >= 0) { try { URL.revokeObjectURL(img.src); } catch (e) {} urls.splice(i, 1); }
     });
     if (!keepCard && !Object.keys(sections).length) closeCard();
+    else if (card && !Object.keys(sections).length) card.classList.remove('has-jobs');
   }
   function attach(blob, name, mime) {
     if (blob.size > Cade.files.MAX_BYTES) { Cade.showToast(name + ' is ' + K().fmtBytes(blob.size) + ' — notes take files up to 25 MB. Use Save instead.', 'error', 4000); return; }
