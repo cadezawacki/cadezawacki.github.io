@@ -21,6 +21,8 @@ const CACHE_NAME = `cade-v${CACHE_VERSION}`;
 // whether the site is served at a domain root or under a sub-path (e.g. a
 // GitLab Pages project URL, <group>.gitlab.io/<project>/).
 const PROJECT_PATH = new URL('./project/', self.location).pathname;
+// Bugaboo (a standalone puzzle) is always fetched live; nothing of it is cached here.
+const BUGABOO_PATH = new URL('./bugaboo/', self.location).pathname;
 
 // Same-origin pages to precache on install.
 // Note: we use absolute paths so the cache keys match navigation requests.
@@ -185,6 +187,7 @@ self.addEventListener('fetch', (e) => {
   // /project/ (Cade.project) registers its own service worker with that
   // scope; leave its requests alone so the two apps never share cache entries.
   if (url.origin === self.location.origin && url.pathname.startsWith(PROJECT_PATH)) return;
+  if (url.origin === self.location.origin && (url.pathname.startsWith(BUGABOO_PATH) || url.pathname === BUGABOO_PATH.slice(0, -1))) return;
 
   // Servers on this computer or the local network (Ollama, LM Studio, Unsloth
   // Studio… for the AI widget) and API calls carrying a key are live, private
