@@ -429,8 +429,8 @@ body.dragover .dropveil{display:grid}
 .dlg .btn--primary:hover{background:var(--commit-hover);color:var(--commit-ink)}
 .tip{position:fixed;z-index:1000;background:var(--chrome-800);color:var(--chrome-ink);font-size:var(--fs-sm);padding:4px 8px;border-radius:var(--r-sm);max-width:260px;pointer-events:none;animation:float-in var(--t-fast) var(--ease-out);line-height:1.35}
 .tip kbd{font:600 var(--fs-2xs)/1 var(--font-sans);padding:1px 4px;border-radius:3px;background:var(--chrome-600);margin-left:4px}
-.toasts{position:fixed;left:calc(var(--w-rail) + (100vw - var(--w-rail) - var(--ins-w)) / 2);top:54px;transform:translateX(-50%);display:grid;gap:6px;z-index:200;justify-items:center;pointer-events:none}
-.toast{background:var(--chrome-800);color:var(--chrome-ink);border-radius:var(--r-md);padding:8px 12px;font-size:var(--fs-sm);box-shadow:var(--shadow-float);animation:float-in var(--t-base) var(--ease-out);display:flex;gap:8px;align-items:center}
+.toasts{position:fixed;left:calc(var(--w-rail) + 14px);bottom:calc(var(--tl-h) + 96px);display:grid;gap:6px;z-index:200;justify-items:start;pointer-events:none}
+.toast{background:color-mix(in srgb,var(--chrome-800) 92%,transparent);color:var(--chrome-ink);border-radius:var(--r-md);padding:6px 10px;max-width:420px;font-size:var(--fs-sm);box-shadow:var(--shadow-float);animation:float-in var(--t-base) var(--ease-out);display:flex;gap:8px;align-items:center}
 .toast i{width:6px;height:6px;border-radius:50%;background:var(--accent-300)}
 .toast.err i{background:var(--neg-solid)}
 .toast button{all:unset;cursor:pointer;color:var(--accent-300);font-weight:600;pointer-events:auto}
@@ -438,8 +438,9 @@ body.dragover .dropveil{display:grid}
 
 
 
-.app{user-select:none;-webkit-user-select:none}
-.app input,.app textarea,.app pre,.app .mono{user-select:text;-webkit-user-select:text}
+html,body,.tip,.toast,.menu,.dlg,.dropveil{user-select:none;-webkit-user-select:none}
+input,textarea,pre,[contenteditable],.selectable{user-select:text;-webkit-user-select:text}
+.tip,.toasts{pointer-events:none}
 /* ---- v2: handles, interact, presets, freeze popover, timeline header ---- */
 .overlay .hdl{fill:#fff;stroke:var(--accent-600);stroke-width:1.5;vector-effect:non-scaling-stroke}
 .overlay .hdl.rot{fill:var(--accent-100)}
@@ -501,6 +502,25 @@ label.search.pills svg{width:13px;height:13px}
 .ltile:hover{border-color:var(--accent-300);background:var(--n-0)}
 .ltile:hover svg{transform:scale(1.08)}
 .ltile:active{cursor:grabbing;transform:scale(.96)}
+.overlay .hdl.edge{fill:#fff}
+.overlay .mbox{fill:none;stroke:var(--accent-300);stroke-width:1;vector-effect:non-scaling-stroke}
+.overlay .ebox{fill:color-mix(in srgb,var(--neg-solid) 14%,transparent);stroke:var(--neg-solid);stroke-width:1.25;vector-effect:non-scaling-stroke;stroke-dasharray:3 2}
+.stage[data-tool=bucket] .catcher{cursor:copy}.stage[data-tool=stroke] .catcher{cursor:cell}.stage[data-tool=eraser] .catcher{cursor:not-allowed}.stage[data-tool=text] .catcher{cursor:text}
+.rail{overflow-y:auto;scrollbar-width:none}.rail::-webkit-scrollbar{display:none}
+.tool{flex:none;width:34px;height:32px}
+.row.dragging{opacity:.5}
+.row:not(.prop) .lab{cursor:grab}
+.row:not(.prop) .lab:active{cursor:grabbing}
+.dropline{position:absolute;left:0;height:2px;background:var(--accent-500);z-index:8;pointer-events:none;box-shadow:0 0 0 2px color-mix(in srgb,var(--accent-300) 40%,transparent)}
+.fxgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px}
+.fxcard{display:grid;gap:4px;padding:6px;border-radius:var(--r-md);border:var(--line);background:var(--n-0);text-align:left;min-width:0}
+.fxcard:hover{border-color:var(--accent-300);background:var(--accent-50)}
+.fxcard b{font-size:var(--fs-sm);color:var(--n-900)}
+.fxcard span{font-size:var(--fs-2xs);color:var(--n-500);line-height:1.3}
+.fxcard .fxi{height:40px;border-radius:var(--r-sm);background:var(--n-50);display:grid;place-items:center;overflow:hidden}
+.fxcard .fxi svg{width:34px;height:34px}
+.alignbar{display:flex;gap:2px;flex-wrap:wrap}
+.alignbar .ibtn svg{width:16px;height:16px}
 @media (max-width:900px){:root{--ins-w:280px;--tl-label:200px}.top .hide-sm{display:none}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:1ms!important;transition-duration:1ms!important}}
 </style>
@@ -513,10 +533,16 @@ label.search.pills svg{width:13px;height:13px}
     <div class="sep"></div>
     <button class="tool" data-tool="rect" data-tip="Rectangle  ·  drag on the stage (Shift = square, Alt = from center)" aria-label="Rectangle"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="2"/></svg><kbd>R</kbd></button>
     <button class="tool" data-tool="ellipse" data-tip="Ellipse  ·  drag on the stage (Shift = circle)" aria-label="Ellipse"><svg class="i" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="8" ry="6.5"/></svg><kbd>E</kbd></button>
+    <button class="tool" data-tool="line" data-tip="Line  ·  drag a straight line (Shift snaps to 45°)" aria-label="Line"><svg class="i" viewBox="0 0 24 24"><path d="M5 19 19 5"/><circle cx="5" cy="19" r="1.5"/><circle cx="19" cy="5" r="1.5"/></svg><kbd>L</kbd></button>
     <button class="tool" data-tool="polygon" data-tip="Polygon  ·  drag from its center" aria-label="Polygon"><svg class="i" viewBox="0 0 24 24"><path d="m12 3 8.5 6.2-3.2 10H6.7L3.5 9.2z"/></svg><kbd>G</kbd></button>
     <button class="tool" data-tool="star" data-tip="Star  ·  drag from its center" aria-label="Star"><svg class="i" viewBox="0 0 24 24"><path d="m12 3 2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6-4.5-4.2 6.1-.7z"/></svg><kbd>S</kbd></button>
     <button class="tool" data-tool="pen" data-tip="Pen  ·  click points, drag for curves, Enter to finish, click the first point to close" aria-label="Pen"><svg class="i" viewBox="0 0 24 24"><path d="M12 19l7-7 3 3-7 7z"/><path d="m18 13-1.5-7.5L2 2l3.5 14.5L13 18z"/><circle cx="11" cy="11" r="2"/></svg><kbd>P</kbd></button>
     <button class="tool" data-tool="draw" data-tip="Freehand  ·  draw a smooth stroke" aria-label="Freehand"><svg class="i" viewBox="0 0 24 24"><path d="M3 17c3-6 5-9 7-9s1 6 4 6 3-4 7-6"/></svg><kbd>D</kbd></button>
+    <button class="tool" data-tool="text" data-tip="Text  ·  click on the canvas to type" aria-label="Text"><svg class="i" viewBox="0 0 24 24"><path d="M5 6V4h14v2M12 4v16M9 20h6"/></svg><kbd>T</kbd></button>
+    <div class="sep"></div>
+    <button class="tool" data-tool="bucket" data-tip="Fill  ·  click an element to pour the fill color" aria-label="Fill bucket"><svg class="i" viewBox="0 0 24 24"><path d="m4 12 7-7 8 8-7 7z"/><path d="M4 12h15M20 15s2 2.5 2 4a2 2 0 0 1-4 0c0-1.5 2-4 2-4z"/></svg><kbd>B</kbd></button>
+    <button class="tool" data-tool="stroke" data-tip="Border  ·  click an element to set its border color & thickness" aria-label="Border"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3" stroke-width="3"/></svg><kbd>K</kbd></button>
+    <button class="tool" data-tool="eraser" data-tip="Eraser  ·  click or drag across elements to remove them" aria-label="Eraser"><svg class="i" viewBox="0 0 24 24"><path d="m7 21-4-4L14 6l6 6-8 9zM10 10l6 6M7 21h13"/></svg><kbd>X</kbd></button>
     <div class="grow"></div>
     <button class="tool" id="helpBtn" data-tip="Shortcuts & tips" aria-label="Help"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/></svg></button>
   </nav>
@@ -525,6 +551,7 @@ label.search.pills svg{width:13px;height:13px}
     <div class="wordmark"><b>Lot</b><span>Edit</span></div>
     <div class="filechip" id="fileChip" hidden><i class="dot"></i><b id="fileName">untitled.json</b><span id="fileMeta" class="num"></span></div>
     <div class="grow"></div>
+    <button class="cbtn" id="newBtn" data-tip="New empty canvas"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/></svg><span class="hide-sm">New</span></button>
     <button class="cbtn" id="openBtn" data-tip="Open a .json or .lottie file"><svg class="i" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span class="hide-sm">Open</span></button>
     <button class="cbtn" id="pasteBtn" data-tip="Load Lottie JSON from the clipboard  ·  or just press ⌘/Ctrl+V"><svg class="i" viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="4" rx="1"/><path d="M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/></svg><span class="hide-sm">Paste</span></button>
     <button class="cbtn" id="mergeBtn" data-tip="Combine: merge another Lottie into this one" disabled><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="11" height="11" rx="2"/><rect x="10" y="10" width="11" height="11" rx="2"/></svg><span class="hide-sm">Combine</span></button>
@@ -614,6 +641,7 @@ label.search.pills svg{width:13px;height:13px}
       <div class="tabrail" role="tablist" id="tabrail">
         <button role="tab" data-tab="props" aria-selected="true" aria-label="Properties"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Edit</button>
         <button role="tab" data-tab="library" aria-label="Shapes and stickers"><svg class="i" viewBox="0 0 24 24"><circle cx="8" cy="8" r="4.5"/><rect x="12.5" y="12.5" width="8" height="8" rx="1.5"/><path d="M15 3l3.5 6h-7z"/></svg>Shapes</button>
+        <button role="tab" data-tab="fx" aria-label="Effects"><svg class="i" viewBox="0 0 24 24"><path d="M5 19c4-1 6-5 7-9s3-6 7-6"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/></svg>FX</button>
         <button role="tab" data-tab="presets" aria-label="Presets"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>Presets</button>
         <button role="tab" data-tab="colors" aria-label="Colors"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="8" cy="10" r="1.2"/><circle cx="12" cy="7.5" r="1.2"/><circle cx="16" cy="10" r="1.2"/><path d="M12 21a2 2 0 0 1 0-4h1a2 2 0 0 0 0-4"/></svg>Colors</button>
         <button role="tab" data-tab="triggers" aria-label="Triggers"><svg class="i" viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>Triggers</button>
@@ -737,6 +765,7 @@ const IC = {
   reverse: '<path d="M7 7h12l-3-3M17 17H5l3 3"/>',
   target: '<circle cx="12" cy="12" r="8"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>',
   intensity: '<path d="M3 12h3l3-8 4 16 3-8h5"/>',
+  text: '<path d="M5 6V4h14v2M12 4v16M9 20h6"/>',
   unique: '<rect x="3" y="3" width="13" height="13" rx="2"/><path d="M8 21h11a2 2 0 0 0 2-2V8M9.5 9.5h0"/>'
 };
 const icon = (n, cls = 'i') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${IC[n] || IC.other}</svg>`;
@@ -1084,8 +1113,8 @@ function commit(fn, opts = {}) {
   fn();
   refresh(opts);
 }
-function undo() { if (S.preset) { presetCancel(); return; } if (!S.undo.length) return; S.redo.push(JSON.stringify(S.doc)); S.doc = JSON.parse(S.undo.pop()); S.selKeys.clear(); refresh(); toast('Undone'); }
-function redo() { if (!S.redo.length) return; S.undo.push(JSON.stringify(S.doc)); S.doc = JSON.parse(S.redo.pop()); S.selKeys.clear(); refresh(); toast('Redone'); }
+function undo() { if (S.preset) { presetCancel(); return; } if (!S.undo.length) return; S.redo.push(JSON.stringify(S.doc)); S.doc = JSON.parse(S.undo.pop()); S.selKeys.clear(); refresh(); }
+function redo() { if (!S.redo.length) return; S.undo.push(JSON.stringify(S.doc)); S.doc = JSON.parse(S.redo.pop()); S.selKeys.clear(); refresh(); }
 
 /* ---------- preview (lottie-web) ---------- */
 let ANIM = null, PREVIEW_IP = 0, previewSeq = 0;
@@ -1735,6 +1764,99 @@ function mirrorAbout(n, C, axis) {
   return true;
 }
 
+/* non-uniform scale (along the element's own axes) keeping point C (parent space) in place */
+function scaleXYAbout(n, C, kx, ky) {
+  const tr = trOf(n); if (!tr) return false;
+  const t = localFrame(n);
+  const p = tr.p?.s ? [valueAt(tr.p.x, t, 'scalar') || 0, valueAt(tr.p.y, t, 'scalar') || 0] : (valueAt(tr.p, t, 'vector') || [0, 0]);
+  const r = (valueAt(tr.r || tr.rz, t, 'scalar') || 0) * Math.PI / 180, cs = Math.cos(r), sn = Math.sin(r);
+  const v = [C[0] - p[0], C[1] - p[1]];
+  const lx = v[0] * cs + v[1] * sn, ly = -v[0] * sn + v[1] * cs;         // R⁻¹v
+  const wx = lx * kx, wy = ly * ky;                                       // D
+  const w = [wx * cs - wy * sn, wx * sn + wy * cs];                       // R
+  const dx = v[0] - w[0], dy = v[1] - w[1];
+  if (tr.p?.s) { mapPropVals(tr.p.x, x => Array.isArray(x) ? [round(x[0] + dx, 3)] : round(x + dx, 3)); mapPropVals(tr.p.y, y => Array.isArray(y) ? [round(y[0] + dy, 3)] : round(y + dy, 3)); }
+  else if (tr.p) mapPropVals(tr.p, a => { const o = (Array.isArray(a) ? a : [a]).slice(); o[0] = round(o[0] + dx, 3); o[1] = round(o[1] + dy, 3); return o; });
+  if (tr.s) mapPropVals(tr.s, a => { const o = (Array.isArray(a) ? a : [a]).slice(); o[0] = round(o[0] * kx, 3); if (o.length > 1) o[1] = round(o[1] * ky, 3); return o; });
+  return true;
+}
+/* paint bucket / border tools */
+function itemsOf(n) { return n.kind === 'layer' ? n.obj.shapes : n.obj.it; }
+function setColorProp(p, rgb) {
+  delete p.x;
+  const w = a => { const o = (Array.isArray(a) ? a : [0, 0, 0, 1]).slice(); o[0] = rgb[0]; o[1] = rgb[1]; o[2] = rgb[2]; if (o.length < 4) o[3] = 1; return o; };
+  if (isAnim(p)) p.k.forEach(k => { if (k.s) k.s = w(k.s); }); else { p.a = 0; p.k = w(p.k); }
+}
+function paintFill(n, hex) {
+  const rgb = hexToRgb(hex);
+  if (n.kind === 'layer' && n.obj.ty === 5) { (n.obj.t?.d?.k || []).forEach(k => { if (k.s) k.s.fc = rgb.slice(); }); return 1; }
+  if (n.kind === 'layer' && n.obj.ty === 1) { n.obj.sc = hex; return 1; }
+  const items = itemsOf(n); if (!items) return 0;
+  let c = 0;
+  const walk = list => list.forEach(it => {
+    if (it.ty === 'gr') walk(it.it || []);
+    else if (it.ty === 'fl') { setColorProp(it.c, rgb); c++; }
+    else if (it.ty === 'gf' && it.g?.k) { const np = it.g.p || 0; const w = a => { const o = a.slice(); for (let i = 0; i < np; i++) { o[i * 4 + 1] = rgb[0]; o[i * 4 + 2] = rgb[1]; o[i * 4 + 3] = rgb[2]; } return o; }; if (isAnim(it.g.k)) it.g.k.k.forEach(k => { k.s = w(k.s); }); else it.g.k.k = w(it.g.k.k); c++; }
+  });
+  walk(items);
+  if (!c) { const fl = { ty: 'fl', c: sp([...rgb, 1]), o: sp(100), r: 1, bm: 0, nm: 'Fill' }; const i = items.findIndex(x => x.ty === 'tr'); i >= 0 ? items.splice(i, 0, fl) : items.push(fl); c = 1; }
+  return c;
+}
+function paintStroke(n, hex, width) {
+  const rgb = hexToRgb(hex);
+  if (n.kind === 'layer' && n.obj.ty === 5) { (n.obj.t?.d?.k || []).forEach(k => { if (k.s) { k.s.sc = rgb.slice(); k.s.sw = width; k.s.of = true; } }); return 1; }
+  const items = itemsOf(n); if (!items) return 0;
+  let c = 0;
+  const walk = list => list.forEach(it => {
+    if (it.ty === 'gr') walk(it.it || []);
+    else if (it.ty === 'st') { setColorProp(it.c, rgb); it.w = sp(width); delete it.w.x; c++; }
+  });
+  walk(items);
+  if (!c) { const st = { ty: 'st', c: sp([...rgb, 1]), o: sp(100), w: sp(width), lc: 2, lj: 2, ml: 4, bm: 0, nm: 'Border' }; const i = items.findIndex(x => x.ty === 'tr'); i >= 0 ? items.splice(i, 0, st) : items.push(st); c = 1; }
+  return c;
+}
+/* text layers (system fonts; players without the font fall back to a default) */
+const TEXT_FONTS = {
+  sans: { l: 'Sans', fam: 'Inter, Helvetica Neue, Arial, sans-serif' }, serif: { l: 'Serif', fam: 'Georgia, Times New Roman, serif' },
+  mono: { l: 'Mono', fam: 'JetBrains Mono, Menlo, Consolas, monospace' }, rounded: { l: 'Rounded', fam: 'ui-rounded, Nunito, Arial Rounded MT Bold, sans-serif' },
+  display: { l: 'Display', fam: 'Impact, Haettenschweiler, Arial Narrow Bold, sans-serif' }, hand: { l: 'Handwritten', fam: 'Comic Sans MS, Chalkboard SE, Marker Felt, cursive' }
+};
+function ensureFont(key, bold) {
+  const f = TEXT_FONTS[key] || TEXT_FONTS.sans, fName = `LotEdit-${key}-${bold ? 'Bold' : 'Regular'}`;
+  S.doc.fonts = S.doc.fonts || { list: [] }; S.doc.fonts.list = S.doc.fonts.list || [];
+  if (!S.doc.fonts.list.some(x => x.fName === fName)) S.doc.fonts.list.push({ fName, fFamily: f.fam, fStyle: bold ? 'Bold' : 'Regular', fWeight: bold ? '700' : '400', ascent: 72, fOrigin: 'n' });
+  return fName;
+}
+function textDocFromOpts(o) {
+  return { s: o.size, f: ensureFont(o.font, o.bold), t: String(o.text).replace(/\r?\n/g, '\r'), j: { left: 0, right: 1, center: 2 }[o.align] ?? 2, tr: o.tracking || 0, lh: round(o.size * 1.2, 2), ls: 0, fc: hexToRgb(o.color) };
+}
+function addTextLayer(o, at) {
+  const d = S.doc, f = Math.floor(S.frame), { t0, t1 } = docTimes();
+  let ip = f, op = Math.max(d.op, f + 1);
+  const span = S.draw.span; if (span === 'frame') op = f + 1; else if (span === 'work') { ip = d.ip; op = d.op; } else if (span === 'all') { ip = t0; op = t1; }
+  const lines = String(o.text).split(/\r?\n/).length;
+  const L = { ddd: 0, ind: nextInd(d.layers), ty: 5, nm: String(o.text).split(/\r?\n/)[0].slice(0, 24) || 'Text', sr: 1,
+    ks: { o: sp(100), r: sp(0), p: sp([round(at[0], 2), round(at[1] + o.size * 0.35 - (lines - 1) * o.size * 0.6, 2), 0]), a: sp([0, 0, 0]), s: sp([100, 100, 100]) }, ao: 0,
+    t: { d: { k: [{ s: textDocFromOpts(o), t: 0 }] }, p: {}, m: { g: 1, a: sp([0, 0]) }, a: [] }, ip, op, st: 0, bm: 0 };
+  d.layers.unshift(L);
+  return L;
+}
+function textOptsOf(L) {
+  const s = L.t?.d?.k?.[0]?.s || {};
+  const font = (d => { const m = /^LotEdit-(\w+)-(Bold|Regular)$/.exec(s.f || ''); return m ? m[1] : 'sans'; })();
+  return { text: String(s.t || '').replace(/\r/g, '\n'), size: s.s || 48, font, bold: /Bold/.test(s.f || '') || (S.doc.fonts?.list || []).find(x => x.fName === s.f)?.fStyle === 'Bold', color: rgbToHex(s.fc || [0, 0, 0]), align: ['left', 'right', 'center'][s.j ?? 2] || 'center', tracking: s.tr || 0 };
+}
+/* z-order: move an element to an index among its siblings */
+function moveNodeTo(n, toIdx) {
+  const a = n.arr, from = a.indexOf(n.obj); if (from < 0) return false;
+  a.splice(from, 1);
+  const trI = a.findIndex(x => x.ty === 'tr');
+  let i = clamp(toIdx > from ? toIdx - 1 : toIdx, 0, a.length);
+  if (trI >= 0) i = Math.min(i, trI);
+  a.splice(i, 0, n.obj);
+  return from !== i;
+}
+
 /* =====================================================================
    UI · load / refresh · stage · transport · timeline
    ===================================================================== */
@@ -1755,11 +1877,11 @@ function loadDoc(doc, name, { keepHistory = false } = {}) {
   interactDefaults();
   $('#empty').hidden = true;
   refresh({ fit: true });
-  toast(`Loaded ${S.fileName}`);
 }
 function refresh(opts = {}) {
   buildTree();
   if (S.sel && !NODES.has(S.sel)) S.sel = null;
+  pruneSel();
   if (S.solo && !NODES.has(S.solo)) S.solo = null;
   for (const k of [...S.selKeys]) if (!KEYPR.has(k)) S.selKeys.delete(k);
   updateTop();
@@ -1825,39 +1947,61 @@ function nodeBBox(id) {
   if (!isFinite(x0)) return null;
   return { x: (x0 - sr.left) / z, y: (y0 - sr.top) / z, w: (x1 - x0) / z, h: (y1 - y0) / z };
 }
-let hoverId = null, draft = null, HANDLES = [];
+let hoverId = null, draft = null, HANDLES = [], eraseIds = new Set();
+/* ---------- selection set (multi-select) ---------- */
+function selNodes() {
+  const ids = new Set(S.selSet || []); if (S.sel) ids.add(S.sel);
+  return [...ids].map(id => NODES.get(id)).filter(Boolean);
+}
+function pruneSel() { if (!S.selSet) S.selSet = new Set(); for (const id of [...S.selSet]) if (!NODES.has(id)) S.selSet.delete(id); if (S.sel && !NODES.has(S.sel)) S.sel = null; if (S.sel) S.selSet.add(S.sel); if (!S.sel && S.selSet.size) S.sel = [...S.selSet][0]; }
+function unionRect(nodes) {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const n of nodes) { const r = screenRectOf(n.id); if (!r) continue; x0 = Math.min(x0, r.x0); y0 = Math.min(y0, r.y0); x1 = Math.max(x1, r.x1); y1 = Math.max(y1, r.y1); }
+  return isFinite(x0) ? { x0, y0, x1, y1 } : null;
+}
 function drawOverlay() {
   const ov = $('#overlay'); if (!ov || !S.doc) return;
   let s = '';
   HANDLES = [];
-  const z = curZoom();
+  const z = curZoom(), sr = $('#stage').getBoundingClientRect();
+  const toC = (x, y) => [(x - sr.left) / z, (y - sr.top) / z];
+  const toScr = (x, y) => [sr.left + x * z, sr.top + y * z];
   if (S.interact.on) { ov.innerHTML = draft?.svg || ''; return; }
-  if (hoverId && hoverId !== S.sel) { const b = nodeBBox(hoverId); if (b) s += `<rect class="hbox" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="2"/>`; }
-  if (S.sel) {
-    const b = nodeBBox(S.sel), n = NODES.get(S.sel);
-    if (b) {
-      const pad = 4 / z, x0 = b.x - pad, y0 = b.y - pad, x1 = b.x + b.w + pad, y1 = b.y + b.h + pad;
+  const box = (id, cls) => { const b = nodeBBox(id); return b ? `<rect class="${cls}" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="2"/>` : ''; };
+  for (const id of eraseIds) s += box(id, 'ebox');
+  if (hoverId && hoverId !== S.sel) s += box(hoverId, S.tool === 'eraser' ? 'ebox' : 'hbox');
+  const sel = selNodes();
+  if (sel.length) {
+    if (sel.length > 1) sel.forEach(n => { s += box(n.id, 'mbox'); });
+    const R = unionRect(sel);
+    if (R) {
+      const pad = 4 / z; let [x0, y0] = toC(R.x0, R.y0), [x1, y1] = toC(R.x1, R.y1);
+      x0 -= pad; y0 -= pad; x1 += pad; y1 += pad;
       s += `<rect class="bbox" x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" rx="2"/>`;
-      if (S.tool === 'select' && n && trOf(n) && !S.playing) {
-        const hs = 7 / z, sr = $('#stage').getBoundingClientRect();
-        const toScr = (x, y) => [sr.left + x * z, sr.top + y * z];
-        [[x0, y0, 'nwse'], [x1, y0, 'nesw'], [x1, y1, 'nwse'], [x0, y1, 'nesw']].forEach(([x, y, cur]) => {
-          s += `<rect class="hdl" x="${x - hs / 2}" y="${y - hs / 2}" width="${hs}" height="${hs}" rx="${1.5 / z}"/>`;
-          HANDLES.push({ kind: 'scale', cur: cur + '-resize', p: toScr(x, y) });
+      if (S.tool === 'select' && sel.every(n => trOf(n)) && !S.playing) {
+        const hs = 7 / z, mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+        const pts = [[x0, y0, -1, -1, 'nwse'], [x1, y0, 1, -1, 'nesw'], [x1, y1, 1, 1, 'nwse'], [x0, y1, -1, 1, 'nesw'],
+          [mx, y0, 0, -1, 'ns'], [x1, my, 1, 0, 'ew'], [mx, y1, 0, 1, 'ns'], [x0, my, -1, 0, 'ew']];
+        const small = (x1 - x0) * z < 40 || (y1 - y0) * z < 40;
+        pts.forEach(([x, y, hx, hy, cur]) => {
+          const edge = !hx || !hy; if (edge && small) return;
+          s += edge ? `<rect class="hdl edge" x="${x - (hy ? hs : hs / 2.4)}" y="${y - (hx ? hs : hs / 2.4)}" width="${hy ? hs * 2 : hs / 1.2}" height="${hx ? hs * 2 : hs / 1.2}" rx="${1.5 / z}"/>`
+            : `<rect class="hdl" x="${x - hs / 2}" y="${y - hs / 2}" width="${hs}" height="${hs}" rx="${1.5 / z}"/>`;
+          HANDLES.push({ kind: edge ? 'edge' : 'corner', hx, hy, cur: cur + '-resize', p: toScr(x, y) });
         });
-        const cx = (x0 + x1) / 2; let ry = y0 - 22 / z;
-        if (ry * z < -40) ry = Math.min(y1 + 22 / z, S.doc.h + 30 / z);   // no room above: put the rotate handle below
-        s += `<line class="anchor" x1="${cx}" y1="${ry < y0 ? y0 : y1}" x2="${cx}" y2="${ry}"/><circle class="hdl rot" cx="${cx}" cy="${ry}" r="${4.5 / z}"/>`;
-        HANDLES.push({ kind: 'rot', cur: 'grab', p: toScr(cx, ry) });
-        s += `<circle class="ctr" cx="${(x0 + x1) / 2}" cy="${(y0 + y1) / 2}" r="${2.5 / z}"/>`;
+        let ry = y0 - 22 / z;
+        if (ry * z < -40) ry = Math.min(y1 + 22 / z, S.doc.h + 30 / z);
+        s += `<line class="anchor" x1="${mx}" y1="${ry < y0 ? y0 : y1}" x2="${mx}" y2="${ry}"/><circle class="hdl rot" cx="${mx}" cy="${ry}" r="${4.5 / z}"/>`;
+        HANDLES.push({ kind: 'rot', cur: 'grab', p: toScr(mx, ry) });
+        s += `<circle class="ctr" cx="${mx}" cy="${my}" r="${2.5 / z}"/>`;
       }
     }
-    s += motionTrail();
+    if (sel.length === 1) s += motionTrail();
   }
   if (draft) s += draft.svg || '';
   ov.innerHTML = s;
 }
-function handleAt(e) { return HANDLES.find(hd => Math.hypot(e.clientX - hd.p[0], e.clientY - hd.p[1]) <= 9) || null; }
+function handleAt(e) { return HANDLES.find(hd => Math.hypot(e.clientX - hd.p[0], e.clientY - hd.p[1]) <= (hd.kind === 'edge' ? 8 : 9)) || null; }
 function screenRectOf(id) {
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (const el of nodeElements(id)) { const r = el.getBoundingClientRect(); if (!r.width && !r.height) continue; x0 = Math.min(x0, r.left); y0 = Math.min(y0, r.top); x1 = Math.max(x1, r.right); y1 = Math.max(y1, r.bottom); }
@@ -1884,6 +2028,7 @@ function parentCTM(n) {
   for (const a of nodeAncestors(n)) if (a.kind === 'group' && a.layer === n.layer) M = M.multiply(trMatrix(trOf(a), t));
   return M;
 }
+function toParentSpace(n, sx, sy) { const M = parentCTM(n); if (!M) return null; const p = M.inverse().transformPoint(new DOMPoint(sx, sy)); return [p.x, p.y]; }
 /* visual center + size of a node, in the space its transform lives in */
 function measureNode(n) {
   const M = parentCTM(n), r = screenRectOf(n.id);
@@ -1909,10 +2054,21 @@ function motionTrail() {
   const dots = K.map(k => { const v = canon(k.s ?? [0, 0], 'vector'); return `<circle class="trailpt" cx="${v[0]}" cy="${v[1]}" r="${3 / curZoom()}"/>`; }).join('');
   return `<polyline class="trail" points="${pts.join(' ')}"/>${dots}`;
 }
+/* lottie-web paints strokes with a transparent fill, which still catches clicks: test the real painted area */
+function reallyHit(el, x, y) {
+  if (!(el instanceof SVGGeometryElement)) return true;
+  const cs = getComputedStyle(el);
+  const fillOn = cs.fill !== 'none' && parseFloat(cs.fillOpacity) > 0.01 && parseFloat(cs.opacity || 1) > 0.01;
+  const strokeOn = cs.stroke !== 'none' && parseFloat(cs.strokeOpacity) > 0.01 && parseFloat(cs.strokeWidth) > 0;
+  if (fillOn) return true;
+  if (!strokeOn) return false;
+  try { const m = el.getScreenCTM(); if (!m) return true; const pt = new DOMPoint(x, y).matrixTransform(DOMMatrix.fromMatrix(m).inverse()); return el.isPointInStroke(pt); } catch { return true; }
+}
 function hitNodeAt(e) {
   const els = document.elementsFromPoint(e.clientX, e.clientY);
   for (const el of els) {
     if (!$('#anim').contains(el)) continue;
+    if (!reallyHit(el, e.clientX, e.clientY)) continue;
     const g = el.closest('[id^="le-"]');
     if (g) { const id = idFromLn(g.id); if (NODES.has(id)) return NODES.get(id); }
   }
@@ -1924,24 +2080,45 @@ function selectableFromHit(hit, deep) {
   if (deep) return hit;
   const si = S.sel ? chain.findIndex(n => n.id === S.sel) : -1;
   if (si >= 0) return NODES.get(S.sel);
-  // nearest common level with the current selection → its sibling under the cursor
   if (S.sel && NODES.has(S.sel)) {
     const selChain = [...nodeAncestors(NODES.get(S.sel)), NODES.get(S.sel)].map(n => n.id);
     let common = -1; for (let i = 0; i < chain.length; i++) if (selChain[i] === chain[i].id) common = i; else break;
     if (common >= 0 && chain[common + 1] && chain[common + 1].kind === NODES.get(S.sel).kind) return chain[common + 1];
   }
-  // default: the innermost real layer (skip precomp wrappers)
   const layers = chain.filter(n => n.kind === 'layer');
   return layers.reverse().find(n => n.obj.ty !== 0) || layers[0] || hit;
 }
-function selectNode(id, { reveal = true, keepKeys = false } = {}) {
+/* paint / erase targets: the smallest group holding the hit, or its layer */
+function groupTarget(hit) {
+  let n = hit; while (n && n.kind === 'item') n = NODES.get(n.parent);
+  return n;
+}
+function eraseTarget(hit) {
+  if (!hit) return null;
+  if (hit.kind === 'layer') return hit;
+  const layer = hit.layer, top = [...nodeAncestors(hit), hit].find(a => a.parent === layer.id);
+  const drawable = (layer.obj.shapes || []).filter(it => it.ty === 'gr' || ['sh', 'rc', 'el', 'sr'].includes(it.ty));
+  return drawable.length <= 1 ? layer : (top || layer);
+}
+function selectNode(id, { reveal = true, keepKeys = false, add = false } = {}) {
   if (S.preset && id !== S.sel) presetCancel();
-  S.sel = id; S.focus = id ? 'node' : null;
+  if (!S.selSet) S.selSet = new Set();
+  if (add && id) {
+    if (S.selSet.has(id) && S.selSet.size > 1) { S.selSet.delete(id); S.sel = [...S.selSet][S.selSet.size - 1]; }
+    else { S.selSet.add(id); S.sel = id; }
+  } else { S.selSet = new Set(id ? [id] : []); S.sel = id; }
+  S.focus = S.sel ? 'node' : null;
   if (!keepKeys) S.selKeys.clear();
   if (reveal && id && NODES.has(id)) nodeAncestors(NODES.get(id)).forEach(a => S.expanded.add(a.id));
-  if (S.tab !== 'props' && S.tab !== 'presets') setTab('props', false);
+  if (S.tab !== 'props' && S.tab !== 'presets' && S.tab !== 'fx') setTab('props', false);
   renderTimeline(); renderInspector(); drawOverlay();
   if (reveal && id) requestAnimationFrame(() => { const row = $(`.row[data-id="${CSS.escape(id)}"]`); row?.scrollIntoView({ block: 'nearest' }); });
+}
+function selectAllOnStage() {
+  const ids = ROOTS.filter(n => n.obj.ty !== 3 && !n.obj.hd && !/^✦ /.test(n.obj.nm || '')).map(n => n.id);
+  if (!ids.length) return;
+  S.selSet = new Set(ids); S.sel = ids[0]; S.focus = 'node'; S.selKeys.clear();
+  renderTimeline(); renderInspector(); drawOverlay();
 }
 
 /* moving things on the stage */
@@ -1953,27 +2130,11 @@ function movableProp(n) {
   return null;
 }
 function screenToLocalDelta(n, dx, dy) {
-  const el = nodeElements(n.id)[0];
-  const parentEl = el?.parentNode;
-  let m = parentEl?.getScreenCTM?.();
+  const M = parentCTM(n);
   let a = 1, b = 0, c = 0, d = 1;
-  if (m) { a = m.a; b = m.b; c = m.c; d = m.d; }
-  else { const z = curZoom(); a = d = z; }
+  if (M) { a = M.a; b = M.b; c = M.c; d = M.d; } else { const z = curZoom(); a = d = z; }
   const det = a * d - b * c || 1;
-  let lx = (d * dx - c * dy) / det, ly = (-b * dx + a * dy) / det;
-  if (n.kind === 'layer' && n.obj.parent != null) {   // undo the parent's rotation/scale (approximate)
-    let p = n.obj.parent, guard = 0;
-    while (p != null && guard++ < 20) {
-      const pl = n.arr.find(l => l.ind === p); if (!pl) break;
-      const t = localFrame(n);
-      const r = valueAt(pl.ks?.r || pl.ks?.rz, t, 'scalar') || 0, sc = valueAt(pl.ks?.s, t, 'vector') || [100, 100];
-      const rad = -r * Math.PI / 180, cs = Math.cos(rad), sn = Math.sin(rad);
-      const rx = lx * cs - ly * sn, ry = lx * sn + ly * cs;
-      lx = rx / ((sc[0] || 100) / 100); ly = ry / ((sc[1] || 100) / 100);
-      p = pl.parent;
-    }
-  }
-  return [lx, ly];
+  return [(d * dx - c * dy) / det, (-b * dx + a * dy) / det];
 }
 
 function bindStage() {
@@ -1987,7 +2148,11 @@ function bindStage() {
       catcher.style.cursor = '';
       const hit = hitNodeAt(e); const cand = hit ? selectableFromHit(hit, e.altKey) : null;
       const id = cand?.id || null;
-      catcher.classList.toggle('over', !!(id && id === S.sel && movableProp(cand)));
+      catcher.classList.toggle('over', !!(id && S.selSet?.has(id) && movableProp(cand)));
+      if (id !== hoverId) { hoverId = id; drawOverlay(); }
+    } else if (S.tool === 'bucket' || S.tool === 'stroke' || S.tool === 'eraser') {
+      const hit = hitNodeAt(e), t = S.tool === 'eraser' ? eraseTarget(hit) : groupTarget(hit);
+      const id = t?.id || null;
       if (id !== hoverId) { hoverId = id; drawOverlay(); }
     } else if (S.tool === 'pen' && draft?.pts?.length) { draft.cursor = stagePoint(e); drawDraft(); }
   });
@@ -1999,6 +2164,7 @@ function bindStage() {
     if (S.tool === 'pen') { finishPen(false); return; }
     if (S.tool !== 'select') return;
     const hit = hitNodeAt(e); if (!hit) return;
+    if (hit.layer.obj.ty === 5 || hit.obj.ty === 5) { selectNode(hit.layer.id); textDialog(null, hit.layer); return; }
     const chain = [...nodeAncestors(hit), hit];
     const i = chain.findIndex(n => n.id === S.sel);
     const next = i >= 0 ? chain[i + 1] : hit;
@@ -2007,48 +2173,68 @@ function bindStage() {
   catcher.addEventListener('pointerdown', e => {
     if (!S.doc || e.button !== 0) return;
     if (S.interact.on) return;
+    S.panel = 'stage';
     if (S.tool === 'select') {
-      const hd = handleAt(e), n0 = NODES.get(S.sel);
-      if (hd && n0) {
-        const m = measureNode(n0); if (!m) return;
+      const hd = handleAt(e), nodes = selNodes();
+      if (hd && nodes.length) {
+        const R = unionRect(nodes); if (!R) return;
         catcher.setPointerCapture(e.pointerId);
-        const tr = trOf(n0);
-        drag = { kind: hd.kind, n: n0, m, tr, snap: snapTr(tr), x0: e.clientX, y0: e.clientY, moved: false };
+        drag = { kind: hd.kind, hd, R, nodes: nodes.map(n => ({ n, tr: trOf(n), snap: snapTr(trOf(n)) })), x0: e.clientX, y0: e.clientY, moved: false };
         if (S.playing) stop();
         return;
       }
       const hit = hitNodeAt(e);
       const cand = hit ? selectableFromHit(hit, e.altKey) : null;
-      if (!cand) { if (S.sel) selectNode(null); return; }
-      if (cand.id !== S.sel) selectNode(cand.id);
-      const pr = movableProp(NODES.get(S.sel));
-      if (!pr) return;
+      if (!cand) { if (!e.shiftKey && S.sel) selectNode(null); return; }
+      if (e.shiftKey || e.metaKey || e.ctrlKey) { selectNode(cand.id, { add: true, reveal: false }); return; }
+      if (!S.selSet?.has(cand.id)) selectNode(cand.id);
+      const movers = selNodes().map(n => movableProp(n)).filter(Boolean).map(pr => ({ pr, start: valueAt(pr.prop, localFrame(pr.node), pr.kind) }));
+      if (!movers.length) return;
       catcher.setPointerCapture(e.pointerId);
-      const start = valueAt(pr.prop, localFrame(pr.node), pr.kind);
-      drag = { kind: 'move', pr, x0: e.clientX, y0: e.clientY, start, moved: false };
+      drag = { kind: 'move', movers, x0: e.clientX, y0: e.clientY, moved: false };
       return;
     }
-    catcher.setPointerCapture(e.pointerId);
+    if (S.tool === 'bucket' || S.tool === 'stroke') {
+      const t = groupTarget(hitNodeAt(e)); if (!t) return;
+      commit(() => S.tool === 'bucket' ? paintFill(t, S.draw.fillColor) : paintStroke(t, S.draw.strokeColor, S.draw.sw));
+      return;
+    }
+    if (S.tool === 'eraser') {
+      catcher.setPointerCapture(e.pointerId);
+      eraseIds = new Set(); const t = eraseTarget(hitNodeAt(e)); if (t) eraseIds.add(t.id);
+      drag = { kind: 'erase' }; drawOverlay(); return;
+    }
     const p = stagePoint(e);
+    if (S.tool === 'text') { textDialog(p); return; }
+    catcher.setPointerCapture(e.pointerId);
     if (S.tool === 'pen') { penDown(p, e); drag = { kind: 'pen', p0: p }; return; }
     if (S.tool === 'draw') { draft = { kind: 'draw', pts: [p] }; drawDraft(); drag = { kind: 'draw' }; return; }
     draft = { kind: S.tool, p0: p, p1: p }; drawDraft(); drag = { kind: 'shape' };
   });
   catcher.addEventListener('pointermove', e => {
     if (!drag) return;
-    if (drag.kind === 'scale' || drag.kind === 'rot') {
-      const { m } = drag;
-      if (!drag.moved) { gestureStart(); drag.moved = true; }
-      restoreTr(drag.tr, drag.snap);
-      if (drag.kind === 'scale') {
-        const d0 = Math.hypot(drag.x0 - m.sC[0], drag.y0 - m.sC[1]) || 1, d1 = Math.hypot(e.clientX - m.sC[0], e.clientY - m.sC[1]);
-        let k = Math.max(0.01, d1 / d0); if (e.shiftKey) k = Math.round(k * 20) / 20;
-        transformAbout(drag.n, m.C, k, 0); drag.label = Math.round(k * 100) + '%';
-      } else {
-        const a0 = Math.atan2(drag.y0 - m.sC[1], drag.x0 - m.sC[0]), a1 = Math.atan2(e.clientY - m.sC[1], e.clientX - m.sC[0]);
+    if (drag.kind === 'corner' || drag.kind === 'edge' || drag.kind === 'rot') {
+      if (!drag.moved) { if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 2) return; gestureStart(); drag.moved = true; }
+      drag.nodes.forEach(({ tr, snap }) => restoreTr(tr, snap));
+      const { R, hd } = drag, cx = (R.x0 + R.x1) / 2, cy = (R.y0 + R.y1) / 2;
+      if (drag.kind === 'rot') {
+        const a0 = Math.atan2(drag.y0 - cy, drag.x0 - cx), a1 = Math.atan2(e.clientY - cy, e.clientX - cx);
         let th = (a1 - a0) * 180 / Math.PI; if (th > 180) th -= 360; if (th < -180) th += 360;
         if (e.shiftKey) th = Math.round(th / 15) * 15;
-        transformAbout(drag.n, m.C, 1, round(th, 2)); drag.label = (th >= 0 ? '+' : '−') + Math.abs(Math.round(th)) + '°';
+        drag.nodes.forEach(({ n }) => { const C = toParentSpace(n, cx, cy); if (C) transformAbout(n, C, 1, round(th, 2)); });
+        drag.label = (th >= 0 ? '+' : '−') + Math.abs(Math.round(th)) + '°';
+      } else {
+        const px = e.altKey ? cx : (hd.hx > 0 ? R.x0 : R.x1), py = e.altKey ? cy : (hd.hy > 0 ? R.y0 : R.y1);
+        const sx = hd.hx ? (hd.hx > 0 ? R.x1 : R.x0) : null, sy = hd.hy ? (hd.hy > 0 ? R.y1 : R.y0) : null;
+        const f = (cur, start, piv) => { const d0 = start - piv; return Math.abs(d0) < 1 ? 1 : Math.max(0.02, (cur - piv) / d0); };
+        let kx = hd.hx ? f(e.clientX, sx, px) : 1, ky = hd.hy ? f(e.clientY, sy, py) : 1;
+        const uniform = drag.kind === 'corner' ? !e.shiftKey : e.shiftKey;
+        if (uniform) { const k = drag.kind === 'corner' ? Math.max(kx, ky) : (hd.hx ? kx : ky); kx = ky = k; }
+        drag.nodes.forEach(({ n }) => {
+          const C = toParentSpace(n, px, py); if (!C) return;
+          if (uniform) transformAbout(n, C, kx, 0); else scaleXYAbout(n, C, kx, ky);
+        });
+        drag.label = uniform ? Math.round(kx * 100) + '%' : `${Math.round(kx * 100)}% × ${Math.round(ky * 100)}%`;
       }
       showDragTip(e, drag.label);
       reloadPreviewSoon();
@@ -2058,13 +2244,16 @@ function bindStage() {
       const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
       if (!drag.moved && Math.hypot(dx, dy) < 3) return;
       if (!drag.moved) { gestureStart(); drag.moved = true; if (S.playing) stop(); }
-      let [lx, ly] = screenToLocalDelta(drag.pr.node, dx, dy);
-      if (e.shiftKey) { if (Math.abs(lx) > Math.abs(ly)) ly = 0; else lx = 0; }
-      const v = drag.start.slice(); v[0] = round(v[0] + lx, 2); v[1] = round(v[1] + ly, 2);
-      setPropValue(drag.pr, v);
+      let ax = dx, ay = dy; if (e.shiftKey) { if (Math.abs(dx) > Math.abs(dy)) ay = 0; else ax = 0; }
+      for (const { pr, start } of drag.movers) {
+        const [lx, ly] = screenToLocalDelta(pr.node, ax, ay);
+        const v = start.slice(); v[0] = round(v[0] + lx, 2); v[1] = round(v[1] + ly, 2);
+        setPropValue(pr, v);
+      }
       reloadPreviewSoon(); renderTimelineSoon();
       return;
     }
+    if (drag.kind === 'erase') { const t = eraseTarget(hitNodeAt(e)); if (t && !eraseIds.has(t.id)) { eraseIds.add(t.id); drawOverlay(); } return; }
     const p = stagePoint(e);
     if (drag.kind === 'pen') { penDrag(p); return; }
     if (drag.kind === 'draw') { const last = draft.pts[draft.pts.length - 1]; if (Math.hypot(p[0] - last[0], p[1] - last[1]) > 1.2 / curZoom()) { draft.pts.push(p); drawDraft(); } return; }
@@ -2074,7 +2263,12 @@ function bindStage() {
     if (!drag) return;
     const d = drag; drag = null;
     if (d.kind === 'move') { if (d.moved) { gestureEnd(); refresh(); } return; }
-    if (d.kind === 'scale' || d.kind === 'rot') { hideDragTip(); if (d.moved) { gestureEnd(); refresh(); toast((d.kind === 'scale' ? 'Scaled to ' : 'Rotated ') + d.label + ' around its center · whole animation', false, true); } return; }
+    if (d.kind === 'corner' || d.kind === 'edge' || d.kind === 'rot') { hideDragTip(); if (d.moved) { gestureEnd(); refresh(); } return; }
+    if (d.kind === 'erase') {
+      const nodes = [...eraseIds].map(id => NODES.get(id)).filter(Boolean); eraseIds = new Set(); hoverId = null;
+      if (nodes.length) { const c = nodes.length; commit(() => nodes.forEach(deleteNode)); toast(`Erased ${c} element${c > 1 ? 's' : ''}`, false, true); } else drawOverlay();
+      return;
+    }
     if (d.kind === 'pen') { penUp(); return; }
     if (d.kind === 'draw') { finishFreehand(); return; }
     if (d.kind === 'shape') finishShape();
@@ -2083,6 +2277,8 @@ function bindStage() {
   catcher.addEventListener('pointercancel', end);
   catcher.addEventListener('pointerenter', () => { if (S.interact.on) interactEvent('hover'); });
   catcher.addEventListener('click', () => { if (S.interact.on) interactEvent('click'); });
+  $('#stageWrap').addEventListener('pointerdown', () => { S.panel = 'stage'; }, true);
+  $('#timeline').addEventListener('pointerdown', () => { S.panel = 'timeline'; }, true);
   $('#stageWrap').addEventListener('wheel', e => {
     if (!S.doc || !(e.ctrlKey || e.metaKey)) return;
     e.preventDefault(); setZoom(curZoom() * (e.deltaY < 0 ? 1.1 : 1 / 1.1));
@@ -2118,6 +2314,9 @@ function drawDraft() {
     const g = shapeGeom(), n = S.draw.points || 5;
     const pts = draft.kind === 'star' ? starPts(g.cx, g.cy, n, g.r, g.r * 0.45, g.rot) : starPts(g.cx, g.cy, n, g.r, null, g.rot);
     draft.svg = `<polygon class="draft" points="${pts.map(p => p.join(',')).join(' ')}"/>`;
+  } else if (draft.kind === 'line') {
+    const [a, b] = lineEnds();
+    draft.svg = `<line class="draft" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" style="stroke-width:${Math.max(1.5, S.draw.sw)}px;vector-effect:none;stroke-linecap:round"/>`;
   } else if (draft.kind === 'draw') {
     draft.svg = `<polyline class="draft" style="fill:none" points="${draft.pts.map(p => p.join(',')).join(' ')}"/>`;
   } else if (draft.kind === 'pen') {
@@ -2133,7 +2332,20 @@ function drawDraft() {
   }
   drawOverlay();
 }
+function lineEnds() {
+  const a = draft.p0; let b = draft.p1;
+  if (draft.shift) { const dx = b[0] - a[0], dy = b[1] - a[1], ang = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * (Math.PI / 4), len = Math.hypot(dx, dy); b = [a[0] + Math.cos(ang) * len, a[1] + Math.sin(ang) * len]; }
+  return [a, b];
+}
 function finishShape() {
+  if (draft.kind === 'line') {
+    const [a, b] = lineEnds(); draft = null; drawOverlay();
+    if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 2 / curZoom()) return;
+    const keepStroke = S.draw.stroke; S.draw.stroke = true;
+    pathLayerFrom({ v: [a, b], i: [[0, 0], [0, 0]], o: [[0, 0], [0, 0]], c: false }, 'Line');
+    S.draw.stroke = keepStroke;
+    return;
+  }
   const g = shapeGeom(), kind = draft.kind; draft = null;
   const minSize = 2 / curZoom();
   if ((g.w != null && (g.w < minSize || g.h < minSize)) || (g.r != null && g.r < minSize)) { drawOverlay(); return; }
@@ -2149,7 +2361,7 @@ function finishShape() {
     const L = shapeLayer(uniqueName(nm), [item], [g.cx, g.cy], S.draw.span);
     buildTree(); S.sel = 'm0';
   });
-  toast(`Added ${NODES.get('m0') ? nodeName(NODES.get('m0')) : 'shape'} · frames ${S.doc.layers[0].ip}–${S.doc.layers[0].op}`);
+
 }
 /* freehand: simplify + fit smooth bezier */
 function rdp(pts, eps) {
@@ -2177,12 +2389,12 @@ function pathLayerFrom(path, name) {
   const rel = { i: path.i.map(p => [round(p[0], 2), round(p[1], 2)]), o: path.o.map(p => [round(p[0], 2), round(p[1], 2)]), v: path.v.map(p => [round(p[0] - cx, 2), round(p[1] - cy, 2)]), c: path.c };
   commit(() => {
     const prevFill = S.draw.fill;
-    if (!path.c && name === 'Stroke') { S.draw.fill = false; }
+    if (!path.c) { S.draw.fill = false; }
     shapeLayer(uniqueName(name), [{ ty: 'sh', d: 1, ks: sp(rel), nm: 'Path' }], [cx, cy], S.draw.span);
     S.draw.fill = prevFill;
     buildTree(); S.sel = 'm0';
   });
-  toast(`Added ${name.toLowerCase()} · frames ${S.doc.layers[0].ip}–${S.doc.layers[0].op}`);
+
 }
 function finishFreehand() {
   const pts = rdp(draft.pts, 1.6 / curZoom()); draft = null; drawOverlay();
@@ -2235,11 +2447,16 @@ function renderToolOpts() {
       if (ms.length) bar.append(h('span', { class: 'tsep' }), sel('intro', 'Load', 'Plays once when the player appears'), sel('hover', 'Hover', 'Plays once when the pointer enters'), sel('click', 'Click', 'Plays once on click'), sel('leave', 'Leave', 'Plays once when the pointer leaves'), sel('idle', 'Idle', 'Loops while nothing else plays'),
         h('span', { class: 'tsep' }), h('span', { class: 'chip', 'data-fam': 'info', id: 'ixNow' }, I.now ? '▶ ' + I.now : 'Waiting'));
       hint.innerHTML = `<span>Interact mode · hover, click and leave the canvas. Editing is paused.</span>`;
-    } else hint.innerHTML = `<span><kbd>Click</kbd> select</span><span><kbd>Dbl-click</kbd> go deeper</span><span><kbd>Drag</kbd> move</span><span><kbd>Corners</kbd> scale</span><span><kbd>Top dot</kbd> rotate</span>`;
+    } else hint.innerHTML = `<span><kbd>Shift</kbd> add to selection</span><span><kbd>Corners</kbd> scale</span><span><kbd>Edges</kbd> stretch</span><span><kbd>Alt</kbd> from center</span><span><kbd>Top dot</kbd> rotate</span>`;
     return;
   }
   bar.hidden = false; bar.innerHTML = '';
   const D = S.draw;
+  const swc = (key, tip) => { const s = h('label', { class: 'swatch', style: { '--c': D[key] }, 'data-tip': tip || 'Pick color' }, h('i'), h('input', { type: 'color', value: D[key], oninput: e => { D[key] = e.target.value; s.style.setProperty('--c', e.target.value); } })); return s; };
+  if (S.tool === 'bucket') { bar.append(h('span', { class: 'micro' }, 'Fill color'), swc('fillColor', 'Color to pour')); hint.innerHTML = '<span>Click an element to fill it with this color · adds a fill if it has none</span>'; return; }
+  if (S.tool === 'stroke') { bar.append(h('span', { class: 'micro' }, 'Border'), swc('strokeColor', 'Border color'), numField({ label: 'W', value: D.sw, min: 0, step: 0.5, width: 64, tip: 'Border thickness', onCommit: v => { D.sw = v; } })); hint.innerHTML = '<span>Click an element to give it a border (or restyle its border) · W = thickness</span>'; return; }
+  if (S.tool === 'eraser') { bar.append(h('span', { class: 'micro' }, 'Eraser'), h('span', { class: 'note' }, 'removes whole pieces')); hint.innerHTML = '<span>Click or drag across elements to erase them · ⌘Z to undo</span>'; return; }
+  if (S.tool === 'text') { bar.append(h('span', { class: 'micro' }, 'Text'), h('span', { class: 'note' }, 'click where the text should go')); hint.innerHTML = '<span>Click on the canvas to add text · double-click text later to edit it</span>'; return; }
   const sw = (key, onKey) => { const s = h('label', { class: 'swatch', style: { '--c': D[key] }, 'data-tip': 'Pick color' }, h('i'), h('input', { type: 'color', value: D[key], oninput: e => { D[key] = e.target.value; s.style.setProperty('--c', e.target.value); } })); return s; };
   const tg = (key, label) => h('label', { style: { display: 'flex', alignItems: 'center', gap: '6px' } }, h('span', { class: 'micro' }, label), h('input', { type: 'checkbox', class: 'switch', checked: D[key], onchange: e => { D[key] = e.target.checked; } }));
   bar.append(tg('fill', 'Fill'), sw('fillColor'), h('span', { class: 'tsep' }), tg('stroke', 'Stroke'), sw('strokeColor'),
@@ -2249,7 +2466,7 @@ function renderToolOpts() {
   bar.append(h('span', { class: 'tsep' }), h('span', { class: 'micro', 'data-tip': 'When the new shape exists on the timeline. Trim or split it later in the timeline.' }, 'Lives'));
   const seg = segControl([['from', 'From playhead'], ['frame', 'This frame'], ['work', 'Work area'], ['all', 'Always']], D.span, v => { D.span = v; });
   bar.append(seg);
-  const hints = { rect: 'Drag to draw · Shift square · Alt from center', ellipse: 'Drag to draw · Shift circle · Alt from center', polygon: 'Drag from the center · Shift snaps angle', star: 'Drag from the center · Shift snaps angle', pen: 'Click to add points · drag for curves · Enter finishes · click the first point to close · Esc cancels', draw: 'Draw freely · end near the start to close the shape' };
+  const hints = { line: 'Drag to draw a straight line · Shift snaps to 45° · W = thickness', rect: 'Drag to draw · Shift square · Alt from center', ellipse: 'Drag to draw · Shift circle · Alt from center', polygon: 'Drag from the center · Shift snaps angle', star: 'Drag from the center · Shift snaps angle', pen: 'Click to add points · drag for curves · Enter finishes · click the first point to close · Esc cancels', draw: 'Draw freely · end near the start to close the shape' };
   hint.innerHTML = `<span>${esc(hints[S.tool] || '')}</span>`;
 }
 
@@ -2459,7 +2676,7 @@ function badgeEls(n, max = 3) {
 function nodeRow(n) {
   const L = n.obj, open = S.expanded.has(n.id), hasKids = n.children.length || n.animProps.length;
   const [w0, w1] = chainWindow(n.chain);
-  const row = h('div', { class: `row ${n.kind}` + (S.sel === n.id ? ' sel' : '') + (L.hd ? ' is-hidden' : ''), 'data-id': n.id });
+  const row = h('div', { class: `row ${n.kind}` + ((S.sel === n.id || S.selSet?.has(n.id)) ? ' sel' : '') + (L.hd ? ' is-hidden' : ''), 'data-id': n.id });
   const lab = h('div', { class: 'lab', style: { paddingLeft: (4 + n.depth * 12) + 'px' } });
   lab.append(h('button', { class: 'caret' + (open ? ' open' : ''), 'aria-label': open ? 'Collapse' : 'Expand', 'data-act': 'toggle', style: { visibility: hasKids ? 'visible' : 'hidden' }, html: icon('caret') }));
   lab.append(h('span', { class: 'ty', html: icon(nodeIcon(n)), 'data-tip': nodeTypeLabel(n) + (n.shared > 1 ? ` · shared by ${n.shared} layers` : '') }));
@@ -2545,14 +2762,18 @@ function bindTimeline() {
       const a = act.dataset.act;
       if (a === 'toggle') { S.expanded.has(n.id) ? S.expanded.delete(n.id) : S.expanded.add(n.id); renderTimeline(); }
       else if (a === 'hide') commit(() => { n.obj.hd ? delete n.obj.hd : (n.obj.hd = true); });
-      else if (a === 'solo') { S.solo = S.solo === n.id ? null : n.id; renderTimeline(); reloadPreview(); toast(S.solo ? `Solo: ${nodeName(n)} (preview only)` : 'Solo off'); }
+      else if (a === 'solo') { S.solo = S.solo === n.id ? null : n.id; renderTimeline(); reloadPreview(); }
       else if (a === 'freeze') freezeMenu(n, act);
       else if (a === 'menu') nodeMenu(n, act);
       else if (a === 'pfreeze') freezeMenu({ pr: PROPS.get(row.dataset.prop) }, act);
       else if (a === 'pmenu') propMenu(PROPS.get(row.dataset.prop), act);
       return;
     }
-    if (e.target.closest('.lab')) { if (S.sel !== n.id) selectNode(n.id, { reveal: false }); }
+    if (e.target.closest('.lab')) {
+      if (rowDragJustEnded) { rowDragJustEnded = false; return; }
+      if (e.shiftKey || e.metaKey || e.ctrlKey) selectNode(n.id, { reveal: false, add: true });
+      else if (S.sel !== n.id || (S.selSet && S.selSet.size > 1)) selectNode(n.id, { reveal: false });
+    }
   });
   inner.addEventListener('dblclick', e => {
     const mk = e.target.closest('.mspan'); if (mk) { playMarker(+mk.dataset.i, true); return; }
@@ -2574,6 +2795,7 @@ function bindTimeline() {
   inner.addEventListener('pointerdown', e => {
     if (e.button !== 0 || !S.doc) return;
     const t = e.target;
+    if (t.closest('.lab') && !t.closest('button') && !t.closest('input')) { rowDragStart(e); return; }
     if (t.closest('.lab') || t.closest('.corner')) return;
     const dragEl = t.closest('[data-drag]');
     const r = inner.getBoundingClientRect();
@@ -2663,6 +2885,32 @@ function bindTimeline() {
     renderTimeline();
     sc.scrollLeft = fx(fAt) - (e.clientX - r.left - G.lw);
   }, { passive: false });
+}
+/* drag a row's label up/down to change stacking order (z-index) among its siblings */
+let rowDragJustEnded = false;
+function rowDragStart(e) {
+  const row = e.target.closest('.row'); if (!row || row.classList.contains('prop')) return;
+  const n = NODES.get(row.dataset.id); if (!n) return;
+  const inner = $('#tlInner'), y0 = e.clientY; let active = false, line = null, target = null;
+  const sibRows = () => $$('.row:not(.prop)', inner).filter(r => { const m = NODES.get(r.dataset.id); return m && m.arr === n.arr; });
+  const mv = ev => {
+    if (!active) { if (Math.abs(ev.clientY - y0) < 6) return; active = true; row.classList.add('dragging'); line = h('div', { class: 'dropline' }); inner.append(line); inner.setPointerCapture(e.pointerId); }
+    const rows = sibRows(), ir = inner.getBoundingClientRect();
+    let idx = n.arr.length, y = null;
+    for (const r of rows) { const rr = r.getBoundingClientRect(); if (ev.clientY < rr.top + rr.height / 2) { idx = n.arr.indexOf(NODES.get(r.dataset.id).obj); y = rr.top - ir.top; break; } }
+    if (y == null && rows.length) { const last = rows[rows.length - 1]; let rr = last.getBoundingClientRect(); let nx = last.nextElementSibling; while (nx && nx.classList.contains('row') && NODES.get(nx.dataset.id) && NODES.get(nx.dataset.id).depth > n.depth) { rr = nx.getBoundingClientRect(); nx = nx.nextElementSibling; } y = rr.bottom - ir.top; }
+    target = idx;
+    Object.assign(line.style, { top: (y - 1) + 'px', width: inner.scrollWidth + 'px' });
+    showDragTip(ev, 'Move ' + (idx === 0 ? 'to front' : idx >= n.arr.length ? 'to back' : 'here'));
+  };
+  const up = () => {
+    document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up);
+    hideDragTip(); line?.remove(); row.classList.remove('dragging');
+    if (!active) return;
+    rowDragJustEnded = true; setTimeout(() => { rowDragJustEnded = false; }, 50);
+    if (target != null) { const id = n.id; let moved = false; commit(() => { moved = moveNodeTo(n, target); }); if (moved) { const nn = [...NODES.values()].find(m => m.obj === n.obj); if (nn) { S.sel = nn.id; S.selSet = new Set([nn.id]); renderTimeline(); renderInspector(); drawOverlay(); } } void id; }
+  };
+  document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up);
 }
 function drawMarquee(st, ev) {
   const inner = $('#tlInner'), r = inner.getBoundingClientRect();
@@ -2916,8 +3164,8 @@ function applyPreset(n, pre, opt) {
 
 /* ---------- preview → apply / cancel ---------- */
 S.presetOpts = { start: 'playhead', dur: null, intensity: 100, repeat: null };
-function presetPreview(pre) {
-  const n0 = presetTarget(); if (!n0 && !S.preset) { toast('Select a layer or group first', true); return; }
+function presetPreview(pre, { hover = false } = {}) {
+  const n0 = presetTarget(); if (!n0 && !S.preset) { if (!hover) toast('Select a layer or group first', true); return; }
   if (!S.preset) S.preset = { snap: JSON.stringify(S.doc), id: n0.id, frame: S.frame };
   stop();
   S.doc = JSON.parse(S.preset.snap); S.frame = S.preset.frame;
@@ -2928,20 +3176,43 @@ function presetPreview(pre) {
   const opt = { start: o.start, dur: o.dur ?? pre.dur, intensity: o.intensity, repeat: o.repeat ?? !!pre.loop };
   let r;
   try { r = applyPreset(n, pre, opt); }
-  catch (e) { toast(e.message, true); S.doc = JSON.parse(S.preset.snap); S.preset.pid = null; buildTree(); reloadPreview(); renderInspector(); return; }
+  catch (e) { if (!hover) toast(e.message, true); S.doc = JSON.parse(S.preset.snap); S.preset.pid = null; buildTree(); reloadPreview(); if (!hover) renderInspector(); return; }
   S.preset.pid = pre.id; S.preset.r = r;
+  if (!hover) S.preset.pinned = pre.id;
   buildTree(); S.sel = S.preset.id; S.expanded.add(nodeAncestors(n).pop()?.id || n.id);
-  renderTimeline(); reloadPreview(); renderInspector();
+  renderTimeline(); reloadPreview(); if (!hover) renderInspector();
   S.range = { kind: 'span', a: Math.floor(r.a), b: Math.ceil(r.b) + Math.round(S.doc.fr * 0.4) };
   S.frame = S.range.a; playOnce = 'loop'; renderTransport(); play();
 }
+/* hover previews: show a preset on the canvas while the pointer rests on its card */
+let presetHoverT = null;
+function presetHover(pre) {
+  clearTimeout(presetHoverT);
+  presetHoverT = setTimeout(() => { if (S.preset?.pid !== pre.id) presetPreview(pre, { hover: true }); }, 110);
+}
+function presetUnhover() {
+  clearTimeout(presetHoverT);
+  presetHoverT = setTimeout(() => {
+    if (!S.preset) return;
+    const pin = S.preset.pinned && PRESETS.find(p => p.id === S.preset.pinned);
+    if (pin) { if (S.preset.pid !== pin.id) presetPreview(pin, { hover: true }); }
+    else presetRevertQuiet();
+  }, 160);
+}
+function presetRevertQuiet() {
+  if (!S.preset) return;
+  S.doc = JSON.parse(S.preset.snap); S.frame = S.preset.frame; S.preset = null;
+  stop(); S.range = { kind: 'work' };
+  buildTree(); pruneSel(); renderTimeline(); renderTransport(); reloadPreview();
+}
 function presetApply() {
   if (!S.preset?.pid) return;
+  if (S.preset.pinned && S.preset.pid !== S.preset.pinned) presetPreview(PRESETS.find(p => p.id === S.preset.pinned), { hover: true });
   const pre = PRESETS.find(p => p.id === S.preset.pid);
   S.undo.push(S.preset.snap); S.redo.length = 0; S.dirty = true; S.preset = null;
   stop(); S.range = { kind: 'work' };
   refresh();
-  toast(`Applied “${pre.name}” · delete the ✦ item to remove it`, false, true);
+
 }
 function presetCancel() {
   if (!S.preset) return;
@@ -2999,7 +3270,7 @@ let presetCat = 'all', presetQ = '';
 function insPresets(pane) {
   presetCSS();
   const n = S.preset ? NODES.get(S.preset.id) : presetTarget();
-  const cur = S.preset?.pid ? PRESETS.find(p => p.id === S.preset.pid) : null;
+  const cur = S.preset?.pinned ? PRESETS.find(p => p.id === S.preset.pinned) : null;
   // target + options
   const head = sec('Animation presets', { info: 'Pick a preset to preview it on the selected element. Motion presets add a “✦” helper that pivots on the element’s center, so they stack on top of existing animation. Delete the ✦ item to remove one.' });
   if (!n) head.append(h('div', { class: 'callout', 'data-fam': 'caut' }, 'Select a layer or group (in the timeline or on the stage) to apply a preset to it.'));
@@ -3013,7 +3284,8 @@ function insPresets(pane) {
       numField({ label: 'Dur', value: o.dur ?? cur?.dur ?? 1, suffix: 's', step: 0.1, min: 0.05, decimals: 2, tip: 'Length of one run', onCommit: v => { o.dur = v; re(); } }),
       numField({ label: 'Amt', value: o.intensity, suffix: '%', step: 10, min: 0, tip: 'Intensity: how far it moves', onCommit: v => { o.intensity = v; re(); } }),
       h('label', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px', padding: '0 4px' }, 'data-tip': 'Repeat until the layer / work area ends' }, h('span', { class: 'micro' }, 'Repeat'), h('input', { type: 'checkbox', class: 'switch', checked: o.repeat ?? !!cur?.loop, onchange: e => { o.repeat = e.target.checked; re(); } }))));
-  if (S.preset?.pid) head.append(h('div', { class: 'callout' }, 'Previewing ', h('b', null, cur.name), ' on the stage. Apply to keep it.'),
+  if (!S.preset?.pinned) head.append(h('div', { class: 'note' }, 'Hover a preset to preview it on the canvas · click to pick it.'));
+  if (S.preset?.pinned) head.append(h('div', { class: 'callout' }, 'Previewing ', h('b', null, cur.name), ' on the stage. Apply to keep it.'),
     h('div', { class: 'actions' }, h('button', { class: 'btn btn--accent ix', html: icon('plus') + 'Apply ' + esc(cur.name), onclick: presetApply }), h('button', { class: 'btn ix', onclick: presetCancel }, 'Cancel')));
   pane.append(head);
   if (n && !S.preset) {
@@ -3033,8 +3305,8 @@ function insPresets(pane) {
     if (!list.length) grid.append(h('div', { class: 'note' }, 'No presets match.'));
     for (const p of list) {
       const glyph = p.stroke ? h('span', { class: 'pvs', html: `<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="13" pathLength="100"/></svg>` }) : h('i', { style: { transformOrigin: ({ top: '50% 0', bottom: '50% 100%', left: '0 50%', right: '100% 50%' })[p.pivot] || '50% 50%' } });
-      const card = h('button', { class: 'pcard ix' + (S.preset?.pid === p.id ? ' on' : ''), style: { '--pd': (p.dur * 1.22).toFixed(2) + 's', '--pa': 'pr-' + p.id }, 'data-tip': `${p.name} · ${p.dur}s${p.loop ? ' · loops' : ''}${p.pivot && p.pivot !== 'center' ? ' · pivots at ' + p.pivot : ''}`, disabled: !n,
-        onclick: () => presetPreview(p) },
+      const card = h('button', { class: 'pcard ix' + (S.preset?.pinned === p.id ? ' on' : ''), style: { '--pd': (p.dur * 1.22).toFixed(2) + 's', '--pa': 'pr-' + p.id }, 'data-tip': `${p.name} · ${p.dur}s${p.loop ? ' · loops' : ''}${p.pivot && p.pivot !== 'center' ? ' · pivots at ' + p.pivot : ''}`, disabled: !n,
+        onclick: () => presetPreview(p), onpointerenter: () => presetHover(p), onpointerleave: () => presetUnhover() },
         h('span', { class: 'pv' + (p.stroke ? ' stroke' : '') }, glyph),
         h('span', { class: 'pn trunc' }, p.name),
         h('span', { class: 'pdot', style: { background: `var(--${PCAT_FAM[p.cat]}-solid)` } }));
@@ -3339,7 +3611,7 @@ function insertSvg(text, name, at) {
     const pre = S.lib.enter && PRESETS.find(p => p.id === S.lib.enter);
     if (pre) { reloadPreview(); try { applyPreset(NODES.get('m0'), pre, { start: 'playhead', dur: pre.dur, intensity: 100, repeat: false }); } catch (e) { console.warn(e); } }
   });
-  toast(`Added ${L.nm} · frames ${fmtN(L.ip)}–${fmtN(L.op)}` + (res.skipped ? ` · ${res.skipped} unsupported part(s) skipped` : ''), false, true);
+  if (res.skipped) toast(`${res.skipped} unsupported part${res.skipped > 1 ? 's' : ''} of the SVG skipped`);
 }
 function insertLib(item, at) {
   if (!S.doc) { loadDoc(blankDoc(), 'untitled.json'); }
@@ -3400,7 +3672,8 @@ function insLibrary(pane) {
   $('input', search).addEventListener('keydown', e => e.stopPropagation());
   const svgIn = h('input', { type: 'file', accept: '.svg,image/svg+xml', hidden: true, onchange: e => { const f = e.target.files[0]; if (f) importSvgFile(f); e.target.value = ''; } });
   pane.append(sec(null, {}, search, chips,
-    h('div', { class: 'actions' }, h('button', { class: 'btn btn--sm ix', html: icon('image') + 'Import SVG…', 'data-tip': 'Convert an SVG file into editable Lottie shapes (you can also drop or paste SVG)', onclick: () => svgIn.click() }), svgIn)));
+    h('div', { class: 'actions' }, h('button', { class: 'btn btn--sm ix', html: icon('image') + 'Import SVG file…', 'data-tip': 'Convert an SVG file into editable Lottie shapes (you can also drop one on the canvas)', onclick: () => svgIn.click() }),
+      h('button', { class: 'btn btn--sm ix', html: icon('copy') + 'Paste SVG', 'data-tip': 'Import SVG markup from the clipboard (⌘/Ctrl+V on the canvas works too)', onclick: () => pasteSvgFlow() }), svgIn)));
   secs.forEach(sc => pane.append(sc.el));
   redraw();
 }
@@ -3413,6 +3686,25 @@ function bindLibraryDrop() {
     const f = [...(e.dataTransfer.files || [])].find(f => /\.svg$/i.test(f.name) || f.type === 'image/svg+xml');
     if (f && S.doc) { e.preventDefault(); e.stopPropagation(); document.body.classList.remove('dragover'); importSvgFile(f, stagePoint(e)); }
   });
+}
+
+/* clipboard → SVG: reads image/svg+xml or text; falls back to a paste box */
+async function pasteSvgFlow() {
+  let text = null;
+  try {
+    if (navigator.clipboard?.read) {
+      for (const item of await navigator.clipboard.read()) {
+        const t = item.types.find(x => x === 'image/svg+xml') || item.types.find(x => x === 'text/plain' || x === 'text/html');
+        if (t) { const s = await (await item.getType(t)).text(); if (/<svg[\s>]/i.test(s)) { text = s.slice(s.search(/<svg[\s>]/i)); break; } }
+      }
+    }
+  } catch { }
+  if (!text) { try { const s = await navigator.clipboard.readText(); if (/<svg[\s>]/i.test(s)) text = s.slice(s.search(/<svg[\s>]/i)); } catch { } }
+  const go = t => { if (!S.doc) loadDoc(blankDoc(), 'untitled.json'); try { insertSvg(t, 'Pasted SVG'); return true; } catch (e) { toast(e.message, true); return false; } };
+  if (text) { go(text); return; }
+  const ta = h('textarea', { class: 'txt', rows: 10, placeholder: '<svg …>…</svg>', spellcheck: false });
+  showDialog({ title: 'Paste SVG', body: [h('div', { class: 'note' }, 'Paste SVG markup (from Figma “Copy as SVG”, an icon site, or a .svg file opened as text).'), ta],
+    actions: [{ label: 'Cancel' }, { label: 'Import', primary: true, action: () => { const v = ta.value; const i = v.search(/<svg[\s>]/i); if (i < 0) { toast('That does not contain <svg>', true); return false; } return go(v.slice(i)); } }] });
 }
 
 /* =====================================================================
@@ -3633,6 +3925,309 @@ P('stroke', 'drawPause', 'Draw, pause, erase', 2.4, c => ({ te: [[0, 0, 'io'], [
 P('stroke', 'ringLoad', 'Loading ring', 1.4, c => ({ ts: [[0, 0, 'io'], [0.5, 0, 'io'], [1, 100]], te: [[0, 0, 'io'], [0.5, 100, 'io'], [1, 100]], to: [[0, 0, 'lin'], [1, 360]] }), { stroke: true, loop: true });
 
 /* =====================================================================
+   FX: morph, gooey, glass, neon, shadow, blur, gradient, rainbow,
+   marching ants, echo trail, radial repeat — all written as plain Lottie
+   ===================================================================== */
+S.fx = { amount: 100, dur: 1, back: true, hold: 0.4, color: '#38a08a', color2: '#8a6ade', copies: 6, glow: '#4cf2ff', dir: 'v' };
+
+/* ---------- geometry helpers ---------- */
+const KAPPA = 0.5523;
+function itemToPath(it, t) {
+  if (it.ty === 'sh') return clone(valueAt(it.ks, t, 'shape'));
+  if (it.ty === 'el') {
+    const p = valueAt(it.p, t, 'vector') || [0, 0], s = valueAt(it.s, t, 'vector') || [0, 0], rx = s[0] / 2, ry = s[1] / 2;
+    return { v: [[p[0], p[1] - ry], [p[0] + rx, p[1]], [p[0], p[1] + ry], [p[0] - rx, p[1]]],
+      i: [[-rx * KAPPA, 0], [0, -ry * KAPPA], [rx * KAPPA, 0], [0, ry * KAPPA]], o: [[rx * KAPPA, 0], [0, ry * KAPPA], [-rx * KAPPA, 0], [0, -ry * KAPPA]], c: true };
+  }
+  if (it.ty === 'rc') {
+    const p = valueAt(it.p, t, 'vector') || [0, 0], s = valueAt(it.s, t, 'vector') || [0, 0], r = Math.min(valueAt(it.r, t, 'scalar') || 0, s[0] / 2, s[1] / 2);
+    const x0 = p[0] - s[0] / 2, x1 = p[0] + s[0] / 2, y0 = p[1] - s[1] / 2, y1 = p[1] + s[1] / 2, k = r * KAPPA;
+    if (r < 0.01) return { v: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], i: [[0, 0], [0, 0], [0, 0], [0, 0]], o: [[0, 0], [0, 0], [0, 0], [0, 0]], c: true };
+    return { v: [[x0 + r, y0], [x1 - r, y0], [x1, y0 + r], [x1, y1 - r], [x1 - r, y1], [x0 + r, y1], [x0, y1 - r], [x0, y0 + r]],
+      i: [[-k, 0], [0, 0], [0, -k], [0, 0], [k, 0], [0, 0], [0, k], [0, 0]], o: [[0, 0], [k, 0], [0, 0], [0, k], [0, 0], [-k, 0], [0, 0], [0, -k]], c: true };
+  }
+  if (it.ty === 'sr') {
+    const p = valueAt(it.p, t, 'vector') || [0, 0], n = Math.max(3, Math.round(valueAt(it.pt, t, 'scalar') || 5)), ro = valueAt(it.or, t, 'scalar') || 10, ri = it.sy === 1 ? (valueAt(it.ir, t, 'scalar') || ro / 2) : null, rot = valueAt(it.r, t, 'scalar') || 0;
+    const pts = starPts(p[0], p[1], n, ro, ri, rot);
+    return { v: pts, i: pts.map(() => [0, 0]), o: pts.map(() => [0, 0]), c: true };
+  }
+  return null;
+}
+const isPathItem = it => it && ['sh', 'rc', 'el', 'sr'].includes(it.ty);
+function pathItemsUnder(n) {
+  const out = [];
+  if (n.kind === 'item') { if (isPathItem(n.obj)) out.push({ it: n.obj, arr: n.arr }); return out; }
+  const walk = items => (items || []).forEach(it => { if (it.ty === 'gr') walk(it.it); else if (isPathItem(it)) out.push({ it, arr: items }); });
+  walk(n.kind === 'layer' ? n.obj.shapes : n.obj.it);
+  return out;
+}
+function bezPt(a, c1, c2, b, t) { const u = 1 - t; return [u * u * u * a[0] + 3 * u * u * t * c1[0] + 3 * u * t * t * c2[0] + t * t * t * b[0], u * u * u * a[1] + 3 * u * u * t * c1[1] + 3 * u * t * t * c2[1] + t * t * t * b[1]]; }
+function flatten(path, per = 24) {
+  const V = path.v, n = V.length, segs = path.c ? n : n - 1, pts = [];
+  for (let s = 0; s < segs; s++) {
+    const a = V[s], b = V[(s + 1) % n], c1 = [a[0] + path.o[s][0], a[1] + path.o[s][1]], c2 = [b[0] + path.i[(s + 1) % n][0], b[1] + path.i[(s + 1) % n][1]];
+    for (let j = 0; j < per; j++) pts.push(bezPt(a, c1, c2, b, j / per));
+  }
+  if (!path.c) pts.push(V[n - 1]);
+  return pts;
+}
+function resamplePts(path, N) {
+  const pts = flatten(path); if (path.c) pts.push(pts[0]);
+  const L = [0]; for (let i = 1; i < pts.length; i++) L.push(L[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  const total = L[L.length - 1] || 1, out = [], cnt = path.c ? N : N - 1;
+  let j = 0;
+  for (let k = 0; k < N; k++) {
+    const d = total * k / cnt; while (j < L.length - 2 && L[j + 1] < d) j++;
+    const f = (d - L[j]) / ((L[j + 1] - L[j]) || 1); out.push([lerp(pts[j][0], pts[j + 1][0], f), lerp(pts[j][1], pts[j + 1][1], f)]);
+  }
+  return out;
+}
+function ptsToPath(pts, closed) { const p = smoothPath(pts, closed); p.v = p.v.map(q => [round(q[0], 3), round(q[1], 3)]); p.i = p.i.map(q => [round(q[0], 3), round(q[1], 3)]); p.o = p.o.map(q => [round(q[0], 3), round(q[1], 3)]); return p; }
+function ptsBounds(pts) { const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]); return { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) }; }
+function itemsBounds(list, t) {
+  const all = []; list.forEach(({ it }) => { const p = itemToPath(it, t); if (p) all.push(...flatten(p, 8)); });
+  return all.length ? ptsBounds(all) : { x0: -50, y0: -50, x1: 50, y1: 50 };
+}
+/* replace a parametric item (rect/ellipse/star) with an equivalent path item */
+function toShItem(entry, t) {
+  if (entry.it.ty === 'sh') return entry.it;
+  const sh = { ty: 'sh', d: 1, nm: (entry.it.nm || SHAPE_TY[entry.it.ty]) + ' (path)', ks: sp(itemToPath(entry.it, t)) };
+  entry.arr.splice(entry.arr.indexOf(entry.it), 1, sh); entry.it = sh;
+  return sh;
+}
+function fxLocalT(n) { return Math.round(localFrame(n)); }
+function fxTimes(n, durS) { const t0 = fxLocalT(n), sc = n.chain.reduce((a, c) => a * (c.sr || 1), 1); return { t0, d: Math.max(1, Math.round(durS * S.doc.fr / sc)) }; }
+const shEase = () => ({ o: { x: 0.45, y: 0 }, i: { x: 0.55, y: 1 } });
+
+/* ---------- morph ---------- */
+function morphPathKeys(sh, A, B, t0, d, back, holdF) {
+  const keys = [{ t: t0, s: [A], ...shEase() }, { t: t0 + d, s: [B], ...(back ? shEase() : {}) }];
+  if (back) { keys[1].t = t0 + d; keys.push({ t: t0 + d + holdF, s: [B], ...shEase() }, { t: t0 + 2 * d + holdF, s: [A] }); if (!holdF) keys.splice(2, 1); }
+  sh.ks = { a: 1, k: keys };
+}
+function alignRing(A, B, closed) {   // rotate/flip B's points to best match A
+  const N = A.length; let best = B, bestE = Infinity;
+  for (const cand of [B, [...B].reverse()]) for (let s = 0; s < (closed ? N : 1); s++) {
+    let e = 0; for (let i = 0; i < N; i++) { const q = cand[(i + s) % N]; e += (q[0] - A[i][0]) ** 2 + (q[1] - A[i][1]) ** 2; }
+    if (e < bestE) { bestE = e; best = cand.map((_, i) => cand[(i + s) % N]); }
+  }
+  return best;
+}
+function morphTo(n, targetPath) {
+  const list = pathItemsUnder(n); if (!list.length) throw new Error('This element has no shape to morph');
+  const t = fxLocalT(n), entry = list[0];
+  const srcPath = itemToPath(entry.it, t), sh = toShItem(entry, t);
+  const N = 48, A = resamplePts(srcPath, N), bA = ptsBounds(A);
+  let B = resamplePts(targetPath, N); const bB = ptsBounds(B);
+  const k = Math.max(bA.x1 - bA.x0, bA.y1 - bA.y0) / (Math.max(bB.x1 - bB.x0, bB.y1 - bB.y0) || 1);
+  const cA = [(bA.x0 + bA.x1) / 2, (bA.y0 + bA.y1) / 2], cB = [(bB.x0 + bB.x1) / 2, (bB.y0 + bB.y1) / 2];
+  B = B.map(p => [cA[0] + (p[0] - cB[0]) * k, cA[1] + (p[1] - cB[1]) * k]);
+  const closed = srcPath.c && targetPath.c;
+  B = alignRing(A, B, closed);
+  const { t0, d } = fxTimes(n, S.fx.dur);
+  morphPathKeys(sh, ptsToPath(A, closed), ptsToPath(B, closed), t0, d, S.fx.back, Math.round(S.fx.hold * S.doc.fr));
+  return list.length;
+}
+function libPath(item) {
+  const res = svgToGroups(libItemSvg(item), { size: 100 });
+  const find = gs => { for (const g of gs) { for (const it of g.it || []) { if (it.ty === 'sh') return it.ks.k; if (it.ty === 'gr') { const r = find([it]); if (r) return r; } } } return null; };
+  return find(res.groups);
+}
+
+/* ---------- gooey wobble ---------- */
+function gooey(n) {
+  const list = pathItemsUnder(n).slice(0, 16); if (!list.length) throw new Error('This element has no shape to wobble');
+  const t = fxLocalT(n), amt = S.fx.amount / 100, cyc = Math.max(0.3, S.fx.dur * 2), { t0, d } = fxTimes(n, cyc);
+  const L = n.layer.obj, end = Math.max(t0 + d, Math.min(L.op, toLocal(n.chain, Math.max(S.doc.op, S.frame + 1))));
+  const cycles = Math.min(40, Math.max(1, Math.floor((end - t0) / d)));
+  list.forEach((entry, idx) => {
+    const src = itemToPath(entry.it, t); if (!src) return;
+    const sh = toShItem(entry, t), N = 28, P = resamplePts(src, N), b = ptsBounds(P), size = Math.max(b.x1 - b.x0, b.y1 - b.y0), A = size * 0.06 * amt;
+    const nrm = P.map((p, i) => { const a = P[(i - 1 + N) % N], c = P[(i + 1) % N], dx = c[0] - a[0], dy = c[1] - a[1], l = Math.hypot(dx, dy) || 1; return [dy / l, -dx / l]; });
+    const frame = u => P.map((p, i) => { const w = Math.sin(2 * Math.PI * (u + i * 3 / N + idx * 0.17)) * 0.65 + Math.sin(2 * Math.PI * (2 * u + i * 5 / N + 0.3 + idx * 0.11)) * 0.35; return [p[0] + nrm[i][0] * A * w, p[1] + nrm[i][1] * A * w]; });
+    const keys = [], steps = 6;
+    for (let c = 0; c < cycles; c++) for (let s = 0; s < steps; s++) keys.push({ t: t0 + (c + s / steps) * d, s: [ptsToPath(frame(s / steps), src.c)], ...shEase() });
+    keys.push({ t: t0 + cycles * d, s: [ptsToPath(frame(0), src.c)] });
+    sh.ks = { a: 1, k: keys };
+  });
+  return list.length;
+}
+
+/* ---------- styles ---------- */
+function stylesUnder(n, ty) {
+  const out = []; const walk = items => (items || []).forEach(it => { if (it.ty === 'gr') walk(it.it); else if (it.ty === ty) out.push(it); });
+  walk(n.kind === 'layer' ? n.obj.shapes : (n.kind === 'group' ? n.obj.it : null)); return out;
+}
+/* groups (or the layer root) that directly hold paths: where styles get inserted */
+function paintGroups(n) {
+  const out = [];
+  const visit = (items, owner) => { if (!items) return; if (items.some(isPathItem)) out.push(items); items.forEach(it => { if (it.ty === 'gr') visit(it.it, it); }); };
+  if (n.kind === 'layer') visit(n.obj.shapes); else if (n.kind === 'group') visit(n.obj.it); else if (n.kind === 'item') { const p = NODES.get(n.parent); if (p) return paintGroups(p); }
+  return out;
+}
+function insertStyle(items, st, before) { const i = before ? items.findIndex(x => x.ty === before) : -1; const tr = items.findIndex(x => x.ty === 'tr'); const at = i >= 0 ? i : (tr >= 0 ? tr : items.length); items.splice(at, 0, st); }
+function effDropShadow({ color = '#000000', opacity = 110, dir = 180, dist = 8, soft = 24 } = {}) {
+  const c = hexToRgb(color);
+  return { ty: 25, nm: 'Drop Shadow', np: 8, mn: 'ADBE Drop Shadow', ix: 1, en: 1, ef: [
+    { ty: 2, nm: 'Shadow Color', mn: 'ADBE Drop Shadow-0001', ix: 1, v: { a: 0, k: [...c, 1], ix: 1 } },
+    { ty: 0, nm: 'Opacity', mn: 'ADBE Drop Shadow-0002', ix: 2, v: { a: 0, k: opacity, ix: 2 } },
+    { ty: 0, nm: 'Direction', mn: 'ADBE Drop Shadow-0003', ix: 3, v: { a: 0, k: dir, ix: 3 } },
+    { ty: 0, nm: 'Distance', mn: 'ADBE Drop Shadow-0004', ix: 4, v: { a: 0, k: dist, ix: 4 } },
+    { ty: 0, nm: 'Softness', mn: 'ADBE Drop Shadow-0005', ix: 5, v: { a: 0, k: soft, ix: 5 } },
+    { ty: 7, nm: 'Shadow Only', mn: 'ADBE Drop Shadow-0006', ix: 6, v: { a: 0, k: 0, ix: 6 } }] };
+}
+function effBlur(amount) {
+  return { ty: 29, nm: 'Gaussian Blur', np: 5, mn: 'ADBE Gaussian Blur 2', ix: 1, en: 1, ef: [
+    { ty: 0, nm: 'Blurriness', mn: 'ADBE Gaussian Blur 2-0001', ix: 1, v: { a: 0, k: amount, ix: 1 } },
+    { ty: 7, nm: 'Blur Dimensions', mn: 'ADBE Gaussian Blur 2-0002', ix: 2, v: { a: 0, k: 1, ix: 2 } },
+    { ty: 7, nm: 'Repeat Edge Pixels', mn: 'ADBE Gaussian Blur 2-0003', ix: 3, v: { a: 0, k: 0, ix: 3 } }] };
+}
+function setLayerEffect(L, eff) { L.ef = (L.ef || []).filter(e => e.ty !== eff.ty); L.ef.push(eff); L.ef.forEach((e, i) => { e.ix = i + 1; }); }
+function nodeSize(n) { const m = measureNode(n); return m ? Math.max(m.w, m.h) : Math.min(S.doc.w, S.doc.h) / 3; }
+function gradFill(items, c1, c2, vertical, alphaStops) {
+  const b = itemsBounds(items.filter(isPathItem).map(it => ({ it })), fxLocalT(NODES.get(S.sel) || ROOTS[0]));
+  const cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2;
+  const s = vertical ? [cx, b.y0] : [b.x0, cy], e = vertical ? [cx, b.y1] : [b.x1, cy];
+  const k = [0, ...c1, 1, ...c2]; if (alphaStops) k.push(...alphaStops);
+  return { ty: 'gf', o: sp(100), r: 1, bm: 0, g: { p: 2, k: sp(k) }, s: sp(s), e: sp(e), t: 1, nm: 'Gradient' };
+}
+function fxGlass(n) {
+  const L = n.layer.obj, size = nodeSize(n), groups = paintGroups(n); if (!groups.length) throw new Error('Glass needs a shape');
+  groups.forEach(items => {
+    items.filter(it => it.ty === 'fl').forEach(fl => { fl.o = sp(24); });
+    if (!items.some(it => it.ty === 'fl')) insertStyle(items, { ty: 'fl', c: sp([...hexToRgb(S.fx.color), 1]), o: sp(24), r: 1, bm: 0, nm: 'Glass tint' });
+    insertStyle(items, gradFill(items, [1, 1, 1], [1, 1, 1], true, [0, 0.55, 1, 0.04]), 'fl');
+    items.filter(it => it.ty === 'st').forEach(st => { st.c = sp([1, 1, 1, 1]); st.o = sp(55); });
+    if (!items.some(it => it.ty === 'st')) insertStyle(items, { ty: 'st', c: sp([1, 1, 1, 1]), o: sp(55), w: sp(round(Math.max(1.5, size * 0.012), 2)), lc: 2, lj: 2, ml: 4, bm: 0, nm: 'Glass edge' }, 'gf');
+  });
+  setLayerEffect(L, effDropShadow({ color: '#0b1a33', opacity: 70, dir: 180, dist: round(size * 0.04, 2), soft: round(size * 0.18, 2) }));
+  return groups.length;
+}
+function fxNeon(n) {
+  const L = n.layer.obj, size = nodeSize(n), groups = paintGroups(n); if (!groups.length) throw new Error('Neon needs a shape');
+  const col = hexToRgb(S.fx.glow), w = round(Math.max(2, size * 0.025 * S.fx.amount / 100), 2);
+  groups.forEach(items => {
+    items.filter(it => it.ty === 'fl' || it.ty === 'gf').forEach(fl => { fl.o = sp(0); });
+    const sts = items.filter(it => it.ty === 'st');
+    if (sts.length) sts.forEach(st => { st.c = sp([...col, 1]); st.o = sp(100); st.w = sp(w); });
+    else insertStyle(items, { ty: 'st', c: sp([...col, 1]), o: sp(100), w: sp(w), lc: 2, lj: 2, ml: 4, bm: 0, nm: 'Neon' });
+  });
+  setLayerEffect(L, effDropShadow({ color: S.fx.glow, opacity: 255, dir: 0, dist: 0, soft: round(size * 0.12 * S.fx.amount / 100 + 6, 2) }));
+  return groups.length;
+}
+function fxShadow(n) { const s = nodeSize(n), a = S.fx.amount / 100; setLayerEffect(n.layer.obj, effDropShadow({ color: '#1b2522', opacity: round(90 * Math.min(2, a), 0), dir: 160, dist: round(s * 0.05 * a, 2), soft: round(s * 0.14 * a, 2) })); return 1; }
+function fxBlur(n) { setLayerEffect(n.layer.obj, effBlur(round(6 * S.fx.amount / 100, 2))); return 1; }
+function fxGradient(n) {
+  const groups = paintGroups(n); if (!groups.length) throw new Error('Gradient needs a shape');
+  const c1 = hexToRgb(S.fx.color), c2 = hexToRgb(S.fx.color2);
+  groups.forEach(items => { for (let i = items.length - 1; i >= 0; i--) if (items[i].ty === 'fl' || items[i].ty === 'gf') items.splice(i, 1); insertStyle(items, gradFill(items, c1, c2, S.fx.dir === 'v'), 'st'); });
+  return groups.length;
+}
+function fxRainbow(n) {
+  let fills = stylesUnder(n, 'fl'); const groups = paintGroups(n);
+  if (!fills.length) groups.forEach(items => { const fl = { ty: 'fl', c: sp([1, 0, 0, 1]), o: sp(100), r: 1, bm: 0, nm: 'Fill' }; insertStyle(items, fl); fills.push(fl); });
+  const { t0, d } = fxTimes(n, Math.max(0.5, S.fx.dur * 3));
+  const L = n.layer.obj, end = Math.max(t0 + d, Math.min(L.op, toLocal(n.chain, Math.max(S.doc.op, S.frame + 1)))), cycles = Math.min(30, Math.max(1, Math.floor((end - t0) / d)));
+  const hue = h_ => { const f = k => { const kk = (k + h_ * 6) % 6; return 1 - Math.max(0, Math.min(kk, 4 - kk, 1)); }; return [0.95 * f(5) + 0.05, 0.95 * f(3) + 0.05, 0.95 * f(1) + 0.05, 1].map(v => round(v, 4)); };
+  fills.forEach(fl => { delete fl.c.x; const k = []; for (let c = 0; c < cycles; c++) for (let s = 0; s < 6; s++) k.push({ t: t0 + (c + s / 6) * d, s: hue(s / 6), o: { x: [0.4], y: [0] }, i: { x: [0.6], y: [1] } }); k.push({ t: t0 + cycles * d, s: hue(0) }); fl.c = { a: 1, k }; });
+  return fills.length;
+}
+function fxDashes(n) {
+  let strokes = stylesUnder(n, 'st'); const size = nodeSize(n);
+  if (!strokes.length) paintGroups(n).forEach(items => { const st = { ty: 'st', c: sp([...hexToRgb(S.fx.color), 1]), o: sp(100), w: sp(round(Math.max(2, size * 0.02), 2)), lc: 2, lj: 2, ml: 4, bm: 0, nm: 'Dashes' }; insertStyle(items, st); strokes.push(st); });
+  const dash = round(Math.max(4, size * 0.05), 2), gap = round(dash * 0.8, 2), { t0, d } = fxTimes(n, Math.max(0.2, S.fx.dur));
+  const L = n.layer.obj, end = Math.max(t0 + d, Math.min(L.op, toLocal(n.chain, Math.max(S.doc.op, S.frame + 1)))), cycles = Math.max(1, Math.floor((end - t0) / d));
+  strokes.forEach(st => { st.d = [{ n: 'd', nm: 'dash', v: sp(dash) }, { n: 'g', nm: 'gap', v: sp(gap) }, { n: 'o', nm: 'offset', v: { a: 1, k: [{ t: t0, s: [0], o: { x: [0], y: [0] }, i: { x: [1], y: [1] } }, { t: t0 + cycles * d, s: [-(dash + gap) * cycles] }] } }]; });
+  return strokes.length;
+}
+function fxEcho(n) {
+  if (n.kind !== 'layer') n = n.layer;
+  const L = n.obj, arr = n.arr, copies = Math.max(1, Math.min(8, Math.round(S.fx.copies / 2))), delay = Math.max(1, Math.round(S.doc.fr * 0.06 * S.fx.dur));
+  const idx = arr.indexOf(L);
+  for (let i = copies; i >= 1; i--) {
+    const c = clone(L); c.ind = nextInd(arr); c.nm = `✦ Echo ${i} · ${L.nm || 'layer'}`;
+    walkLayerProps(c, p => shiftPropKeys(p, delay * i));
+    const f = Math.pow(0.55, i);
+    mapPropVals(c.ks.o, v => Array.isArray(v) ? [round(v[0] * f, 2)] : round(v * f, 2));
+    arr.splice(idx + 1, 0, c);
+    arr.forEach(l => { if (l !== c && l.parent === c.ind) delete l.parent; });
+  }
+  return copies;
+}
+function fxRadial(n, swirl) {
+  const groups = n.kind === 'item' ? paintGroups(n) : [n.kind === 'layer' ? n.obj.shapes : n.obj.it];
+  const items = groups[0]; if (!items) throw new Error('Radial repeat needs a shape layer or group');
+  const list = pathItemsUnder(n.kind === 'item' ? NODES.get(n.parent) : n), b = itemsBounds(list, fxLocalT(n));
+  const c = Math.max(2, Math.round(S.fx.copies)), cx = (b.x0 + b.x1) / 2, piv = [round(cx, 2), round(b.y1, 2)];
+  const step = 360 / c;
+  let r = sp(round(step, 3));
+  if (swirl) { const { t0, d } = fxTimes(n, Math.max(0.5, S.fx.dur * 3)); r = { a: 1, k: [{ t: t0, s: [0], o: { x: [0.45], y: [0] }, i: { x: [0.55], y: [1] } }, { t: t0 + d / 2, s: [step], o: { x: [0.45], y: [0] }, i: { x: [0.55], y: [1] } }, { t: t0 + d, s: [0] }] }; }
+  const rp = { ty: 'rp', c: sp(c), o: sp(0), m: 1, nm: '✦ Radial repeat', tr: { ty: 'tr', p: sp(piv), a: sp(piv), s: sp([100, 100]), r, so: sp(100), eo: sp(100), nm: 'Transform' } };
+  insertStyle(items, rp);
+  return c;
+}
+
+/* ---------- FX tab ---------- */
+const FX_LIST = [
+  { id: 'gooey', cat: 'Liquid', name: 'Gooey wobble', d: 'Organic, jelly-like wobbling outline (loops)', fn: gooey, ico: '<path d="M8 22c0-9 7-15 14-13s11-4 16 2 2 12 2 17-6 9-14 8-18 2-18-14z" fill="#38a08a"/>' },
+  { id: 'glass', cat: 'Liquid', name: 'Glass', d: 'Frosted see-through fill, light edge, soft shadow', fn: fxGlass, ico: '<rect x="8" y="8" width="32" height="26" rx="7" fill="#38a08a" opacity=".25" stroke="#fff" stroke-width="2"/><rect x="11" y="11" width="18" height="5" rx="2.5" fill="#fff" opacity=".7"/>' },
+  { id: 'neon', cat: 'Liquid', name: 'Neon glow', d: 'Bright outline with a glow (uses the glow color)', fn: fxNeon, ico: '<rect x="10" y="10" width="28" height="22" rx="6" fill="none" stroke="#4cf2ff" stroke-width="3" style="filter:drop-shadow(0 0 3px #4cf2ff)"/>' },
+  { id: 'shadow', cat: 'Depth', name: 'Soft shadow', d: 'Drop shadow under the layer', fn: fxShadow, ico: '<rect x="12" y="14" width="24" height="18" rx="5" fill="#000" opacity=".18" transform="translate(2 4)"/><rect x="12" y="12" width="24" height="18" rx="5" fill="#38a08a"/>' },
+  { id: 'blur', cat: 'Depth', name: 'Blur', d: 'Gaussian blur on the layer (Amount)', fn: fxBlur, ico: '<circle cx="24" cy="22" r="11" fill="#38a08a" style="filter:blur(2.5px)"/>' },
+  { id: 'gradient', cat: 'Paint', name: 'Gradient', d: 'Replace fills with a two-color gradient', fn: fxGradient, ico: '<defs><linearGradient id="fxg" x2="0" y2="1"><stop offset="0" stop-color="#38a08a"/><stop offset="1" stop-color="#8a6ade"/></linearGradient></defs><rect x="9" y="8" width="30" height="28" rx="7" fill="url(#fxg)"/>' },
+  { id: 'rainbow', cat: 'Paint', name: 'Rainbow cycle', d: 'Fill color travels around the color wheel (loops)', fn: fxRainbow, ico: '<circle cx="24" cy="22" r="12" fill="none" stroke="#f0525b" stroke-width="5" stroke-dasharray="12 64"/><circle cx="24" cy="22" r="12" fill="none" stroke="#ffc83d" stroke-width="5" stroke-dasharray="12 64" stroke-dashoffset="-19"/><circle cx="24" cy="22" r="12" fill="none" stroke="#3dbe7a" stroke-width="5" stroke-dasharray="12 64" stroke-dashoffset="-38"/><circle cx="24" cy="22" r="12" fill="none" stroke="#4e8ef7" stroke-width="5" stroke-dasharray="12 64" stroke-dashoffset="-57"/>' },
+  { id: 'dashes', cat: 'Paint', name: 'Marching ants', d: 'Dashed outline that keeps moving (loops)', fn: fxDashes, ico: '<rect x="10" y="10" width="28" height="22" rx="5" fill="none" stroke="#38a08a" stroke-width="3" stroke-dasharray="5 4"/>' },
+  { id: 'echo', cat: 'Clone', name: 'Echo trail', d: 'Fading delayed copies behind a moving layer', fn: fxEcho, ico: '<circle cx="14" cy="22" r="7" fill="#38a08a" opacity=".2"/><circle cx="22" cy="22" r="7" fill="#38a08a" opacity=".45"/><circle cx="31" cy="22" r="8" fill="#38a08a"/>' },
+  { id: 'radial', cat: 'Clone', name: 'Radial repeat', d: 'Copies arranged in a circle: flowers, mandalas', fn: n => fxRadial(n, false), ico: Array.from({ length: 6 }, (_, i) => `<ellipse cx="24" cy="12" rx="4" ry="8" fill="#38a08a" opacity=".8" transform="rotate(${i * 60} 24 22)"/>`).join('') },
+  { id: 'swirl', cat: 'Clone', name: 'Swirl', d: 'Radial copies that fan open and close (loops)', fn: n => fxRadial(n, true), ico: Array.from({ length: 5 }, (_, i) => `<rect x="22" y="8" width="4" height="14" rx="2" fill="#8a6ade" opacity="${0.35 + i * 0.15}" transform="rotate(${i * 25} 24 22)"/>`).join('') }
+];
+function runFx(fx) {
+  const nodes = selNodes(); if (!nodes.length) { toast('Select an element first', true); return; }
+  let c = 0;
+  try { commit(() => { nodes.forEach(n => { c += fx.fn(n) || 0; }); }); }
+  catch (e) { console.error(e); toast(e.message, true); return; }
+}
+function runMorph(targetPath) {
+  const nodes = selNodes(); if (!nodes.length) { toast('Select an element first', true); return; }
+  try { commit(() => { morphTo(nodes[0], targetPath); }); stop(); setFrame(S.frame); }
+  catch (e) { console.error(e); toast(e.message, true); }
+}
+function insFx(pane) {
+  const nodes = selNodes(), F = S.fx;
+  const head = sec('Effects', { info: 'Artistic effects written as plain Lottie data. Morph, gooey, gradient, rainbow, dashes, echo and repeats work in every player; glass/neon/shadow/blur use layer effects that web (lottie-web) players render.' });
+  head.append(nodes.length ? h('div', { class: 'chips' }, nodes.slice(0, 6).map(n => h('span', { class: 'chip', 'data-fam': 'neutral' }, nodeName(n))), nodes.length > 6 ? h('span', { class: 'chip', 'data-fam': 'neutral' }, '+' + (nodes.length - 6)) : null)
+    : h('div', { class: 'callout', 'data-fam': 'caut' }, 'Select an element on the stage or in the timeline.'));
+  head.append(h('div', { class: 'grid2' },
+    numField({ label: 'Amt', value: F.amount, suffix: '%', min: 0, step: 10, onCommit: v => { F.amount = v; } }),
+    numField({ label: 'Time', value: F.dur, suffix: 's', min: 0.05, step: 0.1, decimals: 2, tip: 'Duration / loop speed', onCommit: v => { F.dur = v; } }),
+    numField({ label: 'Copies', value: F.copies, min: 2, max: 36, step: 1, tip: 'Echo / radial repeat copies', onCommit: v => { F.copies = Math.round(v); } }),
+    h('div', { style: { display: 'flex', alignItems: 'center', gap: '6px' } }, h('span', { class: 'micro' }, 'Colors'),
+      colorSwatch(F.color, null, v => { F.color = v; }, 'Color 1 (gradient start, glass tint, dashes)'), colorSwatch(F.color2, null, v => { F.color2 = v; }, 'Color 2 (gradient end)'), colorSwatch(F.glow, null, v => { F.glow = v; }, 'Neon glow color'),
+      segControl([['v', '↕'], ['h', '↔']], F.dir, v => { F.dir = v; }))));
+  pane.append(head);
+  const morphHolder = h('div'); pane.append(morphHolder);
+  // morph
+  const morph = sec('Morph into…', { info: 'Turns the element’s first shape into another shape over “Time”, starting at the playhead. Pick any shape below, or select two elements to morph the first into the second.' });
+  morph.append(h('label', { class: 'opt', style: { alignItems: 'center' } }, h('input', { type: 'checkbox', class: 'switch', checked: F.back, onchange: e => { F.back = e.target.checked; } }), h('div', null, h('b', null, 'There and back'), h('span', null, 'Morph, hold, then return to the original'))));
+  if (nodes.length >= 2) morph.append(h('button', { class: 'btn btn--accent btn--sm ix', html: icon('reverse') + `Morph ${esc(nodeName(nodes[0]))} → ${esc(nodeName(nodes[1]))}`, onclick: () => {
+    const tl = pathItemsUnder(nodes[1]); if (!tl.length) { toast('The second element has no shape', true); return; }
+    const p = itemToPath(tl[0].it, fxLocalT(nodes[1])); runMorph(p);
+  } }));
+  const grid = h('div', { class: 'lgrid' });
+  LIB_ALL.filter(it => it.kind === 'shape').slice(0, 40).forEach(it => {
+    const t = h('button', { class: 'ltile ix', 'data-tip': 'Morph into ' + it.name, 'aria-label': 'Morph into ' + it.name, html: libSvg(it), disabled: !nodes.length });
+    t.addEventListener('click', () => { const p = libPath(it); if (!p) { toast('That shape has no outline to morph to', true); return; } runMorph(p); });
+    grid.append(t);
+  });
+  morph.append(grid);
+  // cards
+  const cats = [...new Set(FX_LIST.map(f => f.cat))];
+  pane.append(...cats.map(cat => sec(cat, {}, h('div', { class: 'fxgrid' }, FX_LIST.filter(f => f.cat === cat).map(f => h('button', { class: 'fxcard ix', disabled: !nodes.length, 'data-tip': f.d, onclick: () => runFx(f) },
+    h('span', { class: 'fxi', html: `<svg viewBox="0 0 48 44">${f.ico}</svg>` }), h('b', null, f.name), h('span', null, f.d)))))));
+  morphHolder.replaceWith(morph);
+}
+
+/* =====================================================================
    Inspector · controls · menus · dialogs · keyboard · boot
    ===================================================================== */
 
@@ -3702,7 +4297,7 @@ function renderInspector() {
   const pane = $('#insPane'), keep = pane.scrollTop;
   pane.innerHTML = '';
   if (!S.doc) { pane.append(h('div', { class: 'emptyins' }, h('h3', null, 'Nothing open'), h('div', null, 'Open, paste or drop a Lottie to inspect it.'))); return; }
-  const fn = { props: insProps, library: insLibrary, presets: insPresets, colors: insColors, triggers: insTriggers, doc: insDoc, optimize: insOptimize }[S.tab] || insProps;
+  const fn = { props: insProps, library: insLibrary, fx: insFx, presets: insPresets, colors: insColors, triggers: insTriggers, doc: insDoc, optimize: insOptimize }[S.tab] || insProps;
   fn(pane);
   pane.scrollTop = keep;
 }
@@ -3711,6 +4306,7 @@ function renderInspector() {
 function insProps(pane) {
   const n = S.sel && NODES.get(S.sel);
   if (!n) { insOverview(pane); return; }
+  if (selNodes().length > 1) { insMulti(pane); return; }
   const L = n.obj;
   // identity
   const crumbs = nodeAncestors(n);
@@ -3730,8 +4326,10 @@ function insProps(pane) {
   pane.append(sec(null, {}, h('div', { class: 'actions' }, frozeBtn,
     h('button', { class: 'btn btn--sm ix', onclick: () => commit(() => { L.hd ? delete L.hd : (L.hd = true); }), html: icon(L.hd ? 'eye' : 'eyeOff') + (L.hd ? 'Show' : 'Hide'), 'data-tip': 'Toggle visibility  H' }),
     h('button', { class: 'btn btn--sm ix' + (S.solo === n.id ? ' btn--accent' : ''), onclick: () => { S.solo = S.solo === n.id ? null : n.id; renderInspector(); renderTimeline(); reloadPreview(); }, html: icon('solo') + 'Solo', 'data-tip': 'Preview only this element (not saved)' }),
-    h('button', { class: 'btn btn--sm ix', onclick: () => { commit(() => duplicateNode(n)); toast('Duplicated'); }, html: icon('dup') + 'Duplicate', 'data-tip': '⌘D' }),
+    h('button', { class: 'btn btn--sm ix', onclick: () => commit(() => duplicateNode(n)), html: icon('dup') + 'Duplicate', 'data-tip': '⌘D' }),
     h('button', { class: 'btn btn--sm btn--danger ix', onclick: () => removeNode(n), html: icon('trash') + 'Remove', 'data-tip': 'Delete / Backspace' }))));
+  pane.append(sec('Align', { info: 'Align to the canvas. Select several elements (Shift-click) to align them to each other.' }, alignBar([n], true)));
+  if (n.kind === 'layer' && L.ty === 5) pane.append(insText(n));
   // timing (layers)
   if (n.kind === 'layer') pane.append(insTiming(n));
   // keyframes selection
@@ -3797,7 +4395,7 @@ function propEditor(pr) {
   const link = exprLink(pr.prop);
   const sw = h('button', { class: 'stopw' + (anim ? ' on' : ''), 'aria-label': anim ? 'Stop animating' : 'Animate', html: icon('key'),
     'data-tip': anim ? `Animated with ${pr.prop.k.length} keyframes · click for options` : 'Animate: add a keyframe at the playhead' });
-  sw.addEventListener('click', e => { if (anim) freezeMenu({ pr }, e.currentTarget); else { commit(() => animateProp(pr)); toast(`Keyframe added at frame ${Math.round(S.frame)} · change the value at other frames to animate`); } });
+  sw.addEventListener('click', e => { if (anim) freezeMenu({ pr }, e.currentTarget); else { commit(() => animateProp(pr)); } });
   const lbl = h('span', { class: 'lbl trunc', title: pr.name }, pr.name);
   const vals = h('div', { class: 'vals' });
   const v = valueAt(pr.prop, lt, pr.kind);
@@ -4360,8 +4958,8 @@ function bindKeys() {
     if (mod && k.toLowerCase() === 'o') { e.preventDefault(); $('#fileIn').click(); return; }
     if (mod && k.toLowerCase() === 'v' && S.keyClip?.length && S.selKeys.size) { e.preventDefault(); let c = 0; commit(() => { c = pasteKeys(); }); toast(`Pasted ${c} keyframe${c === 1 ? '' : 's'} at frame ${Math.round(S.frame)}`, false, true); return; }
     if (mod && k.toLowerCase() === 'c' && S.selKeys.size && !String(getSelection())) { e.preventDefault(); const c = copyKeys(); toast(`Copied ${c} keyframe${c > 1 ? 's' : ''} · move the playhead and press ⌘V`); return; }
-    if (mod && k.toLowerCase() === 'a' && S.sel && NODES.get(S.sel)) { e.preventDefault(); const n = NODES.get(S.sel); allPropsUnder(n, true).forEach(pr => { if (isAnim(pr.prop)) pr.prop.k.forEach(kk => S.selKeys.add(kk)); }); S.expanded.add(n.id); S.focus = 'keys'; renderTimeline(); renderInspector(); return; }
-    if (mod && k.toLowerCase() === 'd') { e.preventDefault(); const n = NODES.get(S.sel); if (n) commit(() => duplicateNode(n)); return; }
+    if (mod && k.toLowerCase() === 'a' && S.doc) { e.preventDefault(); selectAllContext(); return; }
+    if (mod && k.toLowerCase() === 'd') { e.preventDefault(); const ns = selNodes(); if (ns.length) commit(() => ns.forEach(duplicateNode)); return; }
     if (mod) return;
     if (!S.doc) return;
     if (k === ' ') { e.preventDefault(); toggle(); return; }
@@ -4375,15 +4973,15 @@ function bindKeys() {
     if (k === 'Delete' || k === 'Backspace') {
       e.preventDefault();
       if (S.selKeys.size) { deleteSelectedKeys(); return; }
-      if (S.focus === 'node' && S.sel && NODES.get(S.sel)) { removeNode(NODES.get(S.sel)); return; }
+      if (S.focus === 'node' && selNodes().length) { removeNodes(selNodes()); return; }
       toast('Select keyframes (click or drag a box around them) to delete them. To remove an element, click its name first.');
       return;
     }
-    const tools = { v: 'select', r: 'rect', e: 'ellipse', g: 'polygon', s: 'star', p: 'pen', d: 'draw' };
+    const tools = { v: 'select', r: 'rect', e: 'ellipse', l: 'line', g: 'polygon', s: 'star', p: 'pen', d: 'draw', t: 'text', b: 'bucket', k: 'stroke', x: 'eraser' };
     if (tools[k.toLowerCase()] && !e.altKey) { setTool(tools[k.toLowerCase()]); return; }
     const n = NODES.get(S.sel);
-    if (k.toLowerCase() === 'f' && n) { doFreeze(n, !n.animProps.length, e.shiftKey ? 'now' : 'after'); return; }
-    if (k.toLowerCase() === 'h' && n) { commit(() => { n.obj.hd ? delete n.obj.hd : (n.obj.hd = true); }); return; }
+    if (k.toLowerCase() === 'f' && n) { const ns = selNodes(); if (ns.length > 1) { let c = 0; commit(() => ns.forEach(m => { c += freezeNode(m, !m.animProps.length, e.shiftKey ? 'now' : 'after'); })); toast(`Froze ${c} motion${c === 1 ? '' : 's'}`, !c, !!c); } else doFreeze(n, !n.animProps.length, e.shiftKey ? 'now' : 'after'); return; }
+    if (k.toLowerCase() === 'h' && n) { const ns = selNodes(), hide = !ns.every(m => m.obj.hd); commit(() => ns.forEach(m => { if (hide) m.obj.hd = true; else delete m.obj.hd; })); return; }
     if ((k === ',' || k === '.') && n) {
       const ts = new Set(); const col = m => { m.animProps.forEach(pr => pr.prop.k.forEach(kk => ts.add(toGlobal(m.chain, kk.t)))); m.children.forEach(col); }; col(n);
       const arr = [...ts].sort((a, b) => a - b);
@@ -4432,7 +5030,8 @@ function boot() {
   $('#pasteBtn').addEventListener('click', () => pasteFlow());
   $('#emptyPaste').addEventListener('click', () => pasteFlow());
   $('#emptySample').addEventListener('click', () => loadDoc(validateDoc(sampleDoc()), 'sample.json'));
-  $('#emptyNew').addEventListener('click', () => { loadDoc(blankDoc(), 'untitled.json'); setTool('rect'); });
+  $('#emptyNew').addEventListener('click', () => newCanvasDialog());
+  $('#newBtn').addEventListener('click', () => newCanvasDialog());
   $('#mergeBtn').addEventListener('click', e => showMenu(e.currentTarget, [{ header: 'Combine with…' }, { label: 'A file…', icon: 'precomp', action: () => $('#mergeIn').click() }, { label: 'JSON from the clipboard', icon: 'copy', action: () => pasteFlow('merge') }]));
   $('#undoBtn').addEventListener('click', undo); $('#redoBtn').addEventListener('click', redo);
   $('#copyBtn').addEventListener('click', () => copyJSON(true));
@@ -4493,7 +5092,7 @@ function insSize(n) {
   const tr = trOf(n), t = localFrame(n);
   const sc = valueAt(tr.s, t, 'vector') || [100, 100], rot = valueAt(tr.r || tr.rz, t, 'scalar') || 0;
   const cur = Math.abs(sc[0]) || 100;
-  const apply = (k, th, msg) => { let ok; commit(() => { ok = scaleNode(n, k, th); }); if (ok) toast(msg, false, true); };
+  const apply = (k, th) => { commit(() => { scaleNode(n, k, th); }); };
   const sizeF = numField({ label: 'Size', value: round(cur, 1), suffix: '%', min: 1, step: 5, width: 96, tip: 'Grow or shrink around its center · keeps the animation', onCommit: v => { if (v !== cur) apply(v / cur, 0, `Size ${fmtN(v, 1)}% · centered`); } });
   const rotF = numField({ label: 'Turn', value: round(rot, 1), suffix: '°', step: 5, width: 92, tip: 'Rotate around its center · keeps the animation', onCommit: v => { if (v !== rot) apply(1, v - rot, `Rotated to ${fmtN(v, 1)}° · centered`); } });
   return sec('Size & angle', { info: 'Scales or rotates this element around its visual center, so it stays in place. Applies to the whole animation (every keyframe), not just the current frame. You can also drag the corner and top handles on the stage.' },
@@ -4503,11 +5102,155 @@ function insSize(n) {
       h('button', { class: 'ibtn box', 'aria-label': 'Bigger', 'data-tip': 'Bigger (+10%)', html: icon('plus'), onclick: () => apply(1.1, 0, 'Bigger · centered') }),
       h('span', { style: { flex: 1 } }),
       [50, 200].map(v => h('button', { class: 'btn btn--sm btn--ghost ix', 'data-tip': `Scale to ${v}% of the current size`, onclick: () => apply(v / 100, 0, `Scaled ×${v / 100} · centered`) }, (v === 50 ? '½×' : '2×')))),
+    h('div', { style: { display: 'flex', gap: '6px', alignItems: 'center' }, 'data-tip': 'Stretch only the width or only the height, around the center' },
+      numField({ label: 'Width', value: 100, suffix: '%', min: 1, step: 5, width: 116, onCommit: v => { if (v !== 100) commit(() => { const m = measureNode(n); if (m) scaleXYAbout(n, m.C, v / 100, 1); }); } }),
+      numField({ label: 'Height', value: 100, suffix: '%', min: 1, step: 5, width: 116, onCommit: v => { if (v !== 100) commit(() => { const m = measureNode(n); if (m) scaleXYAbout(n, m.C, 1, v / 100); }); } })),
     h('div', { class: 'actions', style: { alignItems: 'center' } },
       rotF,
       h('button', { class: 'ibtn box', 'aria-label': 'Rotate 90°', 'data-tip': 'Rotate 90° clockwise', html: icon('reverse'), onclick: () => apply(1, 90, 'Rotated 90° · centered') }),
       h('button', { class: 'btn btn--sm ix', 'data-tip': 'Mirror left ↔ right around its center', onclick: () => { let ok; commit(() => { const m = measureNode(n); ok = !!m && mirrorAbout(n, m.C, 0); }); if (!ok) toast('Move the playhead to a frame where it is visible', true); } }, '⇋ Flip H'),
       h('button', { class: 'btn btn--sm ix', 'data-tip': 'Mirror top ↕ bottom around its center', onclick: () => { let ok; commit(() => { const m = measureNode(n); ok = !!m && mirrorAbout(n, m.C, 1); }); if (!ok) toast('Move the playhead to a frame where it is visible', true); } }, '⇵ Flip V')));
+}
+
+/* ---------- selection helpers: Ctrl+A, multi remove ---------- */
+function selectAllContext() {
+  if (S.panel === 'timeline') {
+    const rows = $$('#tlInner .row.prop'), keys = new Set();
+    rows.forEach(r => { const pr = PROPS.get(r.dataset.prop); if (pr && isAnim(pr.prop)) pr.prop.k.forEach(k => keys.add(k)); });
+    if (!keys.size) KEYPR.forEach((pr, k) => keys.add(k));
+    S.selKeys = keys; S.focus = 'keys';
+    renderTimeline(); renderInspector();
+    return;
+  }
+  selectAllOnStage();
+}
+function removeNodes(list) {
+  if (list.length === 1) return removeNode(list[0]);
+  const c = list.length; S.sel = null; S.selSet = new Set();
+  commit(() => list.forEach(deleteNode));
+  toast(`Removed ${c} elements`, false, true);
+}
+/* ---------- align & distribute ---------- */
+function shiftNodePos(n, dx, dy) {
+  const tr = trOf(n); if (!tr?.p) return;
+  if (tr.p.s) { mapPropVals(tr.p.x, x => Array.isArray(x) ? [round(x[0] + dx, 3)] : round(x + dx, 3)); mapPropVals(tr.p.y, y => Array.isArray(y) ? [round(y[0] + dy, 3)] : round(y + dy, 3)); }
+  else mapPropVals(tr.p, a => { const o = (Array.isArray(a) ? a : [a]).slice(); o[0] = round(o[0] + dx, 3); o[1] = round(o[1] + dy, 3); return o; });
+}
+function alignNodes(nodes, mode, toCanvas) {
+  const items = nodes.map(n => ({ n, r: screenRectOf(n.id) })).filter(x => x.r && trOf(x.n));
+  if (!items.length) { toast('Move the playhead to a frame where they are visible', true); return; }
+  let ref;
+  if (toCanvas || items.length === 1) { const b = $('#stage').getBoundingClientRect(); ref = { x0: b.left, y0: b.top, x1: b.right, y1: b.bottom }; }
+  else ref = items.reduce((a, { r }) => ({ x0: Math.min(a.x0, r.x0), y0: Math.min(a.y0, r.y0), x1: Math.max(a.x1, r.x1), y1: Math.max(a.y1, r.y1) }), { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity });
+  const moves = [];
+  if (mode === 'dh' || mode === 'dv') {
+    const ax = mode === 'dh' ? 0 : 1, c = r => ax ? (r.y0 + r.y1) / 2 : (r.x0 + r.x1) / 2;
+    const s = [...items].sort((a, b) => c(a.r) - c(b.r)); if (s.length < 3) { toast('Select 3 or more elements to distribute'); return; }
+    const a = c(s[0].r), b = c(s[s.length - 1].r);
+    s.forEach((it, i) => { const target = a + (b - a) * i / (s.length - 1), d = target - c(it.r); moves.push([it.n, ax ? 0 : d, ax ? d : 0]); });
+  } else items.forEach(({ n, r }) => {
+    let dx = 0, dy = 0;
+    if (mode === 'l') dx = ref.x0 - r.x0; if (mode === 'r') dx = ref.x1 - r.x1; if (mode === 'cx') dx = (ref.x0 + ref.x1) / 2 - (r.x0 + r.x1) / 2;
+    if (mode === 't') dy = ref.y0 - r.y0; if (mode === 'b') dy = ref.y1 - r.y1; if (mode === 'cy') dy = (ref.y0 + ref.y1) / 2 - (r.y0 + r.y1) / 2;
+    moves.push([n, dx, dy]);
+  });
+  commit(() => moves.forEach(([n, dx, dy]) => { if (!dx && !dy) return; const [lx, ly] = screenToLocalDelta(n, dx, dy); shiftNodePos(n, lx, ly); }));
+}
+const AL_IC = {
+  l: '<path d="M4 3v18"/><rect x="7" y="6" width="12" height="4" rx="1"/><rect x="7" y="14" width="7" height="4" rx="1"/>',
+  cx: '<path d="M12 3v18"/><rect x="5" y="6" width="14" height="4" rx="1"/><rect x="8" y="14" width="8" height="4" rx="1"/>',
+  r: '<path d="M20 3v18"/><rect x="5" y="6" width="12" height="4" rx="1"/><rect x="10" y="14" width="7" height="4" rx="1"/>',
+  t: '<path d="M3 4h18"/><rect x="6" y="7" width="4" height="12" rx="1"/><rect x="14" y="7" width="4" height="7" rx="1"/>',
+  cy: '<path d="M3 12h18"/><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="8" width="4" height="8" rx="1"/>',
+  b: '<path d="M3 20h18"/><rect x="6" y="5" width="4" height="12" rx="1"/><rect x="14" y="10" width="4" height="7" rx="1"/>',
+  dh: '<path d="M3 4v16M21 4v16"/><rect x="9" y="8" width="6" height="8" rx="1"/>',
+  dv: '<path d="M4 3h16M4 21h16"/><rect x="8" y="9" width="8" height="6" rx="1"/>'
+};
+function alignBar(nodes, single) {
+  const names = { l: 'Align left', cx: 'Align centers horizontally', r: 'Align right', t: 'Align top', cy: 'Align middles vertically', b: 'Align bottom', dh: 'Distribute horizontally', dv: 'Distribute vertically' };
+  const keys = single ? ['l', 'cx', 'r', 't', 'cy', 'b'] : Object.keys(names);
+  return h('div', { class: 'alignbar' }, keys.map(k => h('button', { class: 'ibtn box ix', 'aria-label': names[k], 'data-tip': names[k] + (single ? ' of the canvas' : ''), html: `<svg class="i" viewBox="0 0 24 24">${AL_IC[k]}</svg>`, onclick: () => alignNodes(nodes, k, single) })));
+}
+function insMulti(pane) {
+  const ns = selNodes();
+  pane.append(sec(`${ns.length} elements selected`, { info: 'Shift-click on the stage or in the timeline to add or remove elements. Drag on the stage to move them together; handles scale, stretch and rotate them as a group.' },
+    h('div', { class: 'chips' }, ns.slice(0, 12).map(n => h('button', { class: 'chip ix', 'data-fam': 'neutral', onclick: () => selectNode(n.id) }, nodeName(n))), ns.length > 12 ? h('span', { class: 'chip', 'data-fam': 'neutral' }, '+' + (ns.length - 12)) : null),
+    h('div', { class: 'actions' },
+      h('button', { class: 'btn btn--accent btn--sm ix', html: icon('snow') + 'Freeze from here', 'data-tip': 'F', onclick: () => { let c = 0; commit(() => ns.forEach(m => { c += freezeNode(m, !m.animProps.length, 'after'); })); toast(`Froze ${c} motion${c === 1 ? '' : 's'}`, !c, !!c); } }),
+      h('button', { class: 'btn btn--sm ix', html: icon('eyeOff') + 'Hide', onclick: () => commit(() => ns.forEach(m => { m.obj.hd = true; })) }),
+      h('button', { class: 'btn btn--sm ix', html: icon('eye') + 'Show', onclick: () => commit(() => ns.forEach(m => { delete m.obj.hd; })) }),
+      h('button', { class: 'btn btn--sm ix', html: icon('dup') + 'Duplicate', onclick: () => commit(() => ns.forEach(duplicateNode)) }),
+      h('button', { class: 'btn btn--sm btn--danger ix', html: icon('trash') + 'Remove', onclick: () => removeNodes(ns) }))));
+  pane.append(sec('Align & distribute', {}, alignBar(ns, false)));
+  const k = { v: 100 };
+  pane.append(sec('Scale together', { info: 'Scales every selected element around the center of the selection.' },
+    h('div', { style: { display: 'flex', gap: '6px', alignItems: 'center' } },
+      numField({ label: 'Size', value: 100, suffix: '%', min: 1, step: 5, width: 110, onCommit: v => { k.v = v; } }),
+      h('button', { class: 'btn btn--sm ix', onclick: () => { const R = unionRect(ns); if (!R || k.v === 100) return; const cx = (R.x0 + R.x1) / 2, cy = (R.y0 + R.y1) / 2; commit(() => ns.forEach(n => { const C = toParentSpace(n, cx, cy); if (C) transformAbout(n, C, k.v / 100, 0); })); } }, 'Apply'))));
+  pane.append(sec('Paint', {},
+    h('div', { style: { display: 'flex', gap: '8px', alignItems: 'center' } }, h('span', { class: 'micro' }, 'Fill all'),
+      colorSwatch(S.draw.fillColor, null, hx => { S.draw.fillColor = hx; commit(() => ns.forEach(n => paintFill(n, hx))); }, 'Fill every selected element'),
+      h('span', { class: 'micro' }, 'Border'), colorSwatch(S.draw.strokeColor, null, hx => { S.draw.strokeColor = hx; commit(() => ns.forEach(n => paintStroke(n, hx, S.draw.sw))); }, 'Border on every selected element'))));
+}
+/* ---------- text ---------- */
+function insText(n) {
+  const o = textOptsOf(n.obj), anim = (n.obj.t?.d?.k || []).length > 1;
+  return sec('Text', { info: 'Text uses fonts installed on the viewer’s device. For guaranteed shapes everywhere, keep it simple (Sans/Serif/Mono).' },
+    h('div', { class: 'note', style: { whiteSpace: 'pre-wrap', background: 'var(--n-0)', border: 'var(--line)', borderRadius: 'var(--r-md)', padding: '8px', color: 'var(--n-900)', fontWeight: 600 } }, o.text || '—'),
+    anim ? h('div', { class: 'callout', 'data-fam': 'caut' }, 'This text changes over time; edits apply to every text keyframe.') : null,
+    h('div', { class: 'actions' }, h('button', { class: 'btn btn--accent btn--sm ix', html: icon('text') + 'Edit text', onclick: () => textDialog(null, n) })));
+}
+function textDialog(at, node) {
+  const o = node ? textOptsOf(node.obj) : { text: '', size: Math.round(Math.min(S.doc.w, S.doc.h) / 8), font: S.lastFont || 'sans', bold: true, color: S.draw.fillColor || '#1b2522', align: 'center', tracking: 0 };
+  const ta = h('textarea', { class: 'txt', rows: 3, placeholder: 'Type your text…', style: { fontFamily: 'inherit', fontSize: '15px' } }, o.text);
+  const fontSel = h('select', { class: 'sel', style: { flex: 1 } }, Object.entries(TEXT_FONTS).map(([k, f]) => h('option', { value: k, selected: k === o.font }, f.l)));
+  fontSel.addEventListener('change', () => { o.font = fontSel.value; prev(); });
+  const bold = h('input', { type: 'checkbox', class: 'switch', checked: o.bold, onchange: e => { o.bold = e.target.checked; prev(); } });
+  const preview = h('div', { style: { minHeight: '56px', display: 'grid', placeItems: 'center', background: 'var(--n-50)', borderRadius: 'var(--r-md)', padding: '8px', overflow: 'hidden', whiteSpace: 'pre-wrap' } });
+  const prev = () => { Object.assign(preview.style, { fontFamily: TEXT_FONTS[o.font].fam, fontWeight: o.bold ? 700 : 400, color: o.color, textAlign: o.align, fontSize: Math.min(40, o.size) + 'px', letterSpacing: (o.tracking / 1000) + 'em' }); preview.textContent = ta.value || 'Preview'; };
+  ta.addEventListener('input', prev);
+  const close = showDialog({
+    title: node ? 'Edit text' : 'Add text', width: 460,
+    body: [ta,
+      h('div', { style: { display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' } }, h('span', { class: 'micro' }, 'Font'), fontSel, h('span', { class: 'micro' }, 'Bold'), bold),
+      h('div', { style: { display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' } },
+        numField({ label: 'Size', value: o.size, min: 4, step: 2, width: 96, onCommit: v => { o.size = v; prev(); } }),
+        numField({ label: 'Track', value: o.tracking, step: 10, width: 96, tip: 'Letter spacing', onCommit: v => { o.tracking = v; prev(); } }),
+        colorSwatch(o.color, v => { o.color = v; prev(); }, v => { o.color = v; prev(); }, 'Text color'),
+        segControl([['left', 'Left'], ['center', 'Center'], ['right', 'Right']], o.align, v => { o.align = v; prev(); })),
+      preview],
+    actions: [{ label: 'Cancel' }, { label: node ? 'Save' : 'Add text', primary: true, action: () => {
+      o.text = ta.value; if (!o.text.trim()) { toast('Type some text first', true); return false; }
+      S.lastFont = o.font;
+      if (node) commit(() => { const td = textDocFromOpts(o); (node.obj.t.d.k || []).forEach(k => { Object.assign(k.s, { t: td.t, f: td.f, s: td.s, fc: td.fc, j: td.j, lh: td.lh, tr: td.tr }); }); node.obj.nm = o.text.split('\n')[0].slice(0, 24); });
+      else { commit(() => { addTextLayer(o, at || [S.doc.w / 2, S.doc.h / 2]); buildTree(); S.sel = 'm0'; S.selSet = new Set(['m0']); S.focus = 'node'; }); setTool('select'); }
+    } }]
+  });
+  prev(); setTimeout(() => ta.focus(), 30);
+  return close;
+}
+/* ---------- new canvas ---------- */
+function newCanvasDialog() {
+  const o = { w: 512, h: 512, fr: 60, dur: 2, name: 'untitled' };
+  const presets = [['512×512 · icon', 512, 512], ['1080×1080 · square post', 1080, 1080], ['1920×1080 · landscape', 1920, 1080], ['1080×1920 · story', 1080, 1920], ['400×400 · small', 400, 400], ['1200×628 · banner', 1200, 628]];
+  const wF = numField({ label: 'W', value: o.w, min: 1, suffix: 'px', width: 110, onCommit: v => { o.w = Math.round(v); } });
+  const hF = numField({ label: 'H', value: o.h, min: 1, suffix: 'px', width: 110, onCommit: v => { o.h = Math.round(v); } });
+  const setWH = (w, hh) => { o.w = w; o.h = hh; $('input', wF).value = w; $('input', hF).value = hh; };
+  const nameIn = h('input', { value: o.name, 'aria-label': 'Name', style: { textAlign: 'left' } });
+  showDialog({
+    title: 'New canvas', width: 480,
+    body: [
+      S.doc && S.dirty ? h('div', { class: 'callout', 'data-fam': 'caut' }, 'Your current file has edits that have not been exported. They stay in undo history only until you start the new canvas.') : null,
+      h('div', { class: 'chips' }, presets.map(([l, w, hh]) => h('button', { class: 'chip ix', 'data-fam': 'neutral', onclick: () => setWH(w, hh) }, l))),
+      h('div', { style: { display: 'flex', gap: '8px', flexWrap: 'wrap' } }, wF, hF,
+        numField({ label: 'FPS', value: o.fr, min: 1, max: 240, width: 90, onCommit: v => { o.fr = v; } }),
+        numField({ label: 'Length', value: o.dur, min: 0.1, step: 0.5, suffix: 's', decimals: 2, width: 110, onCommit: v => { o.dur = v; } })),
+      h('label', { class: 'field text' }, h('span', null, 'Name'), nameIn)].filter(Boolean),
+    actions: [{ label: 'Cancel' }, { label: 'Create', primary: true, action: () => {
+      const d = blankDoc(); Object.assign(d, { w: o.w, h: o.h, fr: o.fr, op: Math.max(1, Math.round(o.fr * o.dur)), nm: nameIn.value || 'untitled' });
+      loadDoc(d, (nameIn.value || 'untitled') + '.json'); setTab('library');
+    } }]
+  });
 }
 </script>
 </body>
