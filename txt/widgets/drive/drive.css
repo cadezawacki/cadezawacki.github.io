@@ -89,12 +89,12 @@
 .dv-head { position: sticky; top: 0; z-index: 1; min-height: 30px; background: var(--surface-2); border-bottom: 1px solid var(--border); }
 .dv-head button {
   font: inherit; font-size: 11px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-faint);
-  background: none; border: 0; padding: 6px 0; cursor: pointer; text-align: left; white-space: nowrap;
+  background: none; border: 0; padding: 6px 0; cursor: pointer; text-align: left; white-space: nowrap; width: 100%;
 }
 .dv-head button:hover, .dv-head button.on { color: var(--text); }
 .dv-head button.on::after { content: ' ▲'; font-size: 9px; color: var(--accent); }
 .dv-head button.on.desc::after { content: ' ▼'; }
-.dv-head .dv-c-size, .dv-row .dv-c-size { text-align: right; }
+.dv-head .dv-c-size, .dv-row .dv-c-size, .dv-head .dv-c-time, .dv-row .dv-c-time { text-align: right; }   /* numbers and dates line up on the right, under their headers */
 .dv-rows { display: flex; flex-direction: column; }
 .dv-row { min-height: 44px; border-bottom: 1px solid var(--border); }
 .dv-row:last-child { border-bottom: 0; }

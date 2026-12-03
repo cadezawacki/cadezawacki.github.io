@@ -245,6 +245,13 @@ test('nothing a row is made of is hidden by the stylesheet (a file row once shar
   assert.ok(/\.dv-picker\s*\{[^}]*width:\s*1px/.test(top) && !used['dv-picker'], 'the hidden input has a class of its own');
   t.reg.close();
 });
+test('size and modified line up on the right, header and rows alike', function () {
+  var css = fs.readFileSync(path.join(__dirname, 'drive.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  var right = {};
+  css.replace(/([^{}]+)\{([^}]*text-align:\s*right[^}]*)\}/g, function (m, sel) { sel.split(',').forEach(function (x) { right[x.trim()] = 1; }); return m; });
+  ['.dv-head .dv-c-size', '.dv-row .dv-c-size', '.dv-head .dv-c-time', '.dv-row .dv-c-time'].forEach(function (sel) { assert.ok(right[sel], sel + ' is right-aligned'); });
+  assert.ok(/\.dv-head button\s*\{[^}]*width:\s*100%/.test(css), 'header buttons fill their column, so their text sits over the cells');
+});
 test('this computer’s own drive: listed first, its files offer Download · Copy straight away (no Get), all count as here', async function () {
   var t = load({});
   t.reg.open(); await tick();
