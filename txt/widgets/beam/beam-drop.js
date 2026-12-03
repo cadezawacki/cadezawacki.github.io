@@ -4,14 +4,19 @@
  * beam-drop-core.js loaded first; one instance per page (window.__cadeBeamDrop),
  * shared by the Beam widget (the Folder tab) and beam-recv.js (which keeps the
  * folder watched while the widget is closed and shows offers in its card).
+ * Also the toolkit the Beam drive (beam-drive.js) is built on: folder access,
+ * the signalling box, pulls, compression (window.__cadeBeamDrop.kit).
  *
  * HOST (desktop Chrome / Edge — File System Access API, read-only access):
  *   - link() (inside a click) picks the folder. What is in it already is a
- *     baseline and is never offered; only files added afterwards are.
+ *     baseline: not offered unless it changes.
  *   - The folder is listed (subfolders too, no dot folders, temp files
  *     skipped) when a FileSystemObserver says something changed (Chrome 129+;
  *     then also every 30 s as a safety net), else every 4 s while the page is
- *     visible. A new file is offered once it stops growing (beam-drop-core).
+ *     visible. Each file is known by its fingerprint — path, size and modified
+ *     time hashed together — so a new file, and an existing one saved with new
+ *     contents, are offered once they stop changing (beam-drop-core). A new
+ *     version of a file that is still on offer replaces that offer.
  *   - Over 100 MB and not already compressed: a sample is gzipped first; if it
  *     shrinks, the whole file is, and the compressed copy is kept (in this
  *     browser's IndexedDB) when it comes in under 100 MB — the cloud relay's
@@ -28,10 +33,17 @@
  *   beam-recv.js, accepts it and keeps it in the Inbox). Accepted and
  *   dismissed offers leave this device's list (remembered here for a day).
  *
+ * THE BOX <inst>~d carries, sealed: pull {w 'drop'|'drive', o id, n, k} → the
+ *   host; pull-prep {w, o, pct} (a drive compressing first), pull-ok {w, o, x},
+ *   pull-no {w, o, why} → the asking device; and for drive uploads the beam's
+ *   own messages (offer with dm {w:'drive', dir}, relay, cancel, hold, back)
+ *   and put-done / put-err back.
+ *
  * Cloud layout (kind "bm", next to Beam's own nodes):
- *   drop/<id>   {s: sealed {n name, s size, t mime, z, zs, p path, fo folder, d hostDeviceId, hn hostName, hk kind}, at}
+ *   drop/<id>   {s: sealed {n name, s size, t mime, z, zs, p path, fo folder, d hostDeviceId, hn hostName, hk kind,
+ *                           h fingerprint, m mtime, u amended}, at}
  *   dh/<did>    {s: sealed {i hostInst, n name, k kind, fo folder}, at}    the folder's device, while its page is open
- * Local (Cade.idbStore): beamdrop:cfg {handle, folderName, at}, beamdrop:seen,
+ * Local (Cade.idbStore): beamdrop:cfg {handle, folderName, at}, beamdrop:seen {known, pend},
  *   beamdrop:offers {id: record}, beamdrop:z:<id> (a compressed copy). */
 (function () {
   'use strict';
@@ -56,28 +68,196 @@
     return true;
   }
 
-  // ---- signalling box <inst>~d: pulls (host) and their answers (accepting device) ------------
-  var sigUsers = 0, stopSig = null;
-  function sigOn() { if (sigUsers++ === 0 && !stopSig) stopSig = L.listenSig('d', onSig); }
-  function sigOff() { if (--sigUsers <= 0) { sigUsers = 0; if (stopSig) { stopSig(); stopSig = null; } } }
-  function onSig(from, m) {
-    if (!m || typeof m.o !== 'string') return;
-    if (m.t === 'pull') onPull(from, m);
-    else if (m.t === 'pull-ok' || m.t === 'pull-no') onPullAnswer(from, m);
+  // =====================================================================================================
+  // TOOLKIT (shared with beam-drive.js)
+  // =====================================================================================================
+  async function permitted(handle, ask, mode) {
+    if (!handle) return false;
+    var m = { mode: mode || 'read' };
+    try {
+      if (typeof handle.queryPermission !== 'function') return true;
+      var p = await handle.queryPermission(m);
+      if (p === 'granted') return true;
+      if (ask && typeof handle.requestPermission === 'function') p = await handle.requestPermission(m);
+      return p === 'granted';
+    } catch (e) { return false; }
+  }
+  // Map lowPath → { path, name, handle, size, mtime, mime }; depth / max: how deep, how many files.
+  async function scan(root, depth, max) {
+    var out = new Map(), n = 0;
+    depth = depth == null ? DC.MAX_DEPTH : depth; max = max || DC.MAX_ENTRIES;
+    async function walk(dir, segs, d) {
+      for await (var entry of dir.values()) {
+        if (n >= max) return;
+        var name = entry.name;
+        if (D.skipName(name)) continue;
+        if (entry.kind === 'directory') { if (d < depth) await walk(entry, segs.concat([name]), d + 1); continue; }
+        var f;
+        try { f = await entry.getFile(); } catch (e) { continue; }
+        n++;
+        var path = segs.concat([name]).join('/');
+        out.set(path.toLowerCase(), { path: path, name: name, handle: entry, size: f.size, mtime: f.lastModified, mime: K.safeMime(f.type) });
+      }
+    }
+    await walk(root, [], 0);
+    return out;
+  }
+  async function dirAt(root, segs, create) {
+    var d = root;
+    for (var i = 0; i < segs.length; i++) d = await d.getDirectoryHandle(segs[i], create ? { create: true } : undefined);
+    return d;
+  }
+  async function fileAt(root, path) {
+    var segs = String(path).split('/');
+    var d = await dirAt(root, segs.slice(0, -1), false);
+    return (await d.getFileHandle(segs[segs.length - 1])).getFile();
+  }
+  // One tab per browser does a job: → { ready: Promise<bool>, drop() }. onWait() if another tab has it.
+  function takeLock(name, onWait) {
+    var lk = { release: null, ac: null, granted: false };
+    lk.drop = function () { if (lk.release) lk.release(); else if (!lk.granted && lk.ac) try { lk.ac.abort(); } catch (e) {} lk.release = null; };
+    if (!navigator.locks || typeof navigator.locks.request !== 'function') { lk.ready = Promise.resolve(true); return lk; }
+    lk.ac = typeof AbortController === 'function' ? new AbortController() : null;
+    lk.ready = new Promise(function (resolve) {
+      var t = setTimeout(function () { if (!lk.granted && onWait) onWait(); }, 300);
+      navigator.locks.request(name, lk.ac ? { signal: lk.ac.signal } : {}, function () {
+        lk.granted = true; clearTimeout(t);
+        return new Promise(function (rel) { lk.release = rel; resolve(true); });
+      }).catch(function () { clearTimeout(t); resolve(false); });
+    });
+    return lk;
+  }
+  // A big file gzipped if a sample says it's worth it and it gets under BIG; else null.
+  // onProgress(pct) while compressing; cancelled() → true stops it.
+  async function pack(f, name, mime, onProgress, cancelled) {
+    if (!L.gzip || f.size <= DC.BIG) return null;
+    var head = new Uint8Array(await f.slice(0, 16).arrayBuffer());
+    if (!D.wantsPacking(f.size, name, mime, head)) return null;
+    var sample = f.slice(0, Math.min(f.size, DC.SAMPLE));
+    var sz = await L.gzip(sample);
+    if (!sz || !D.sampleWorth(sample.size, sz.size)) return null;
+    var last = -1;
+    var out = await L.gzip(f, {
+      limit: DC.BIG,
+      onProgress: function (read) {
+        var pct = f.size ? Math.floor(Math.min(100, read * 100 / f.size)) : 100;
+        if (pct !== last) { last = pct; if (onProgress) onProgress(pct); }
+      },
+      cancelled: cancelled
+    });
+    return out && D.keepPacked(f.size, out.size) ? out : null;
   }
 
+  // ---- the box <inst>~d -----------------------------------------------------------------------------
+  var sigUsers = 0, stopSig = null, routes = {};
+  function sigOn() { if (sigUsers++ === 0 && !stopSig) stopSig = L.listenSig('d', onSig); }
+  function sigOff() { if (--sigUsers <= 0) { sigUsers = 0; if (stopSig) { stopSig(); stopSig = null; } } }
+  // beam-drive.js plugs in here: 'drivePull', 'put' (an upload's offer), 'put-done', 'put-err'.
+  function route(name, fn) { routes[name] = fn; }
+  function reply(to, m) { return L.sendSig(to + '~d', m).catch(function () {}); }
+  function onSig(from, m) {
+    if (!m || typeof m.t !== 'string' || typeof from !== 'string' || !from) return;
+    var t = m.t;
+    if (t === 'pull') {
+      if (typeof m.o !== 'string') return;
+      var h = m.w === 'drive' ? routes.drivePull : dropPull;
+      if (h) h(from, m); else reply(from, { t: 'pull-no', w: m.w, o: m.o, why: 'Not shared from that device any more' });
+    } else if (t === 'pull-ok' || t === 'pull-no' || t === 'pull-prep') onPullAnswer(from, m);
+    else if (t === 'offer') {
+      if (routes.put) routes.put(from, m);
+      else if (typeof m.x === 'string') L.sendSig(from + '~s', { t: 'cancel', x: m.x, why: 'That drive isn’t running' }).catch(function () {});
+    } else if (t === 'relay' || t === 'cancel' || t === 'hold' || t === 'back') L.onSigR(from, m);   // an upload under way
+    else if (routes[t]) routes[t](from, m);
+  }
+
+  // ---- pulls: asking a folder's or a drive's device for a file ------------------------------------------
+  var pulls = {}, pullFns = [];   // 'w:o' → { state: 'asking' | 'prep' | 'coming' | 'done' | 'error', pct, x, err, t, timer, host }
+  function pkey(w, o) { return (w === 'drive' ? 'drive' : 'drop') + ':' + o; }
+  function pullOf(w, o) { return pulls[pkey(w, o)] || null; }
+  function onPulls(fn) { pullFns.push(fn); return function () { pullFns = pullFns.filter(function (f) { return f !== fn; }); }; }
+  function pullsChanged() { pullFns.slice().forEach(function (fn) { try { fn(); } catch (e) { console.error(e); } }); }
+  function setPull(k, p) {
+    var old = pulls[k];
+    if (old && old.timer && old.timer !== p.timer) clearTimeout(old.timer);
+    pulls[k] = p;
+    pullsChanged();
+  }
+  function endPull(k) { var p = pulls[k]; if (p && p.asking) { p.asking = false; sigOff(); } }
+  function armPull(k) {
+    var p = pulls[k];
+    if (!p) return;
+    clearTimeout(p.timer);
+    p.timer = setTimeout(function () {
+      var q = pulls[k];
+      if (q && (q.state === 'asking' || q.state === 'prep')) { endPull(k); setPull(k, { state: 'error', err: 'No answer from ' + q.host + ' — is txt open there?', t: now() }); }
+    }, DC.PULL_WAIT);
+  }
+  // Can this tab take a beam right now? '' or why not.
+  function recvReady() {
+    var rs = window.__cadeBeamRecv ? window.__cadeBeamRecv.status() : null;
+    if (!rs || !rs.enabled) return 'Turn on “Receive files from my other devices” in Settings to get files here';
+    if (!rs.online) return 'This device isn’t ready to receive yet — try again in a moment';
+    return '';
+  }
+  // Ask host { inst, name } for file o of w ('drop' | 'drive'). → '' when asked, else why it can't be.
+  function requestPull(w, o, host) {
+    var k = pkey(w, o), p = pulls[k];
+    if (p && (p.state === 'asking' || p.state === 'prep' || p.state === 'coming')) return '';
+    var why = recvReady();
+    if (why) return why;
+    endPull(k);
+    sigOn();
+    setPull(k, { state: 'asking', asking: true, t: now(), host: host.name, w: w, o: o });
+    armPull(k);
+    var d = me();
+    L.sendSig(host.inst + '~d', { t: 'pull', w: w, o: o, n: d.name, k: d.kind }).catch(function () {
+      endPull(k); setPull(k, { state: 'error', err: 'Couldn’t reach the cloud (offline?)', t: now() });
+    });
+    return '';
+  }
+  function onPullAnswer(from, m) {
+    if (typeof m.o !== 'string') return;
+    var k = pkey(m.w, m.o), p = pulls[k];
+    if (!p || (p.state !== 'asking' && p.state !== 'prep')) return;
+    if (m.t === 'pull-prep') { p.state = 'prep'; p.pct = Math.max(0, Math.min(100, +m.pct || 0)); armPull(k); pullsChanged(); return; }
+    endPull(k);
+    if (m.t === 'pull-no') { setPull(k, { state: 'error', err: String(m.why || 'Not available').slice(0, 200), t: now() }); return; }
+    if (typeof m.x !== 'string') return;
+    setPull(k, { state: 'coming', x: m.x, t: now(), host: p.host, w: p.w, o: p.o });
+    // it may be under way, or even finished, already
+    L.active('in').forEach(function (J) { if (J.x === m.x) onJob(J); });
+    if (ended[m.x]) onJob(ended[m.x].J);
+  }
+  var ended = {};   // x → { J, t }: incoming transfers that finished lately (a small file can beat the 'pull-ok')
+  function onJob(J) {
+    if (J.dir !== 'in') return;
+    if (J.over && !ended[J.x]) {
+      var t = now();
+      ended[J.x] = { J: J, t: t };
+      Object.keys(ended).forEach(function (x) { if (t - ended[x].t > 300000) delete ended[x]; });
+    }
+    Object.keys(pulls).forEach(function (k) {
+      var p = pulls[k];
+      if (p.state !== 'coming' || p.x !== J.x) return;
+      if (!J.over) { var pct = Math.floor((J.prog && J.prog.pct) || 0); if (p.pct !== pct) { p.pct = pct; pullsChanged(); } return; }
+      if (J.state === 'done') { if (p.w === 'drop') choose(p.o); setPull(k, { state: 'done', t: now(), w: p.w, o: p.o }); }
+      else setPull(k, { state: 'error', err: J.err || 'The transfer stopped', t: now() });
+    });
+  }
+  function forgetPull(w, o) { var k = pkey(w, o), p = pulls[k]; if (p) { endPull(k); if (p.timer) clearTimeout(p.timer); delete pulls[k]; pullsChanged(); } }
+
   // =====================================================================================================
-  // HOST
+  // HOST (the Beam folder)
   // =====================================================================================================
   var H = {
-    cfg: null, seen: {}, offers: {}, loaded: null, state: 'off', note: '', owners: {}, running: false,
+    cfg: null, seen: { known: {}, pend: {} }, offers: {}, loaded: null, state: 'off', note: '', owners: {}, running: false,
     timer: 0, expT: 0, touchT: 0, busy: false, again: false, observer: null, observing: false, lock: null, sig: false,
     presRef: null, queue: [], work: null, jobs: {}, subs: [], lastScan: 0, err: ''
   };
   function hostStatus() {
     var list = Object.keys(H.offers).map(function (id) {
       var r = H.offers[id], j = H.jobs[id];
-      return { id: id, name: r.name, path: r.path, size: r.size, mime: r.mime, z: r.z, zs: r.zs, at: r.at, sent: r.sent || 0,
+      return { id: id, name: r.name, path: r.path, size: r.size, mime: r.mime, z: r.z, zs: r.zs, at: r.at, sent: r.sent || 0, amended: !!r.u,
         job: j ? { to: j.peer, pct: j.prog ? j.prog.pct : 0, state: j.state, label: j.label() } : null };
     }).sort(function (a, b) { return b.at - a.at; });
     return {
@@ -102,7 +282,7 @@
       H.loaded = Promise.all([idb().get(K_CFG), idb().get(K_SEEN), idb().get(K_OFFERS)]).then(function (r) {
         var c = r[0];
         H.cfg = c && c.handle && typeof c.handle.values === 'function' ? c : null;
-        H.seen = r[1] && typeof r[1] === 'object' ? r[1] : {};
+        H.seen = D.normSeen(r[1]);
         H.offers = r[2] && typeof r[2] === 'object' ? r[2] : {};
         Object.keys(H.offers).forEach(function (id) { if (!D.okId(id) || !H.offers[id] || typeof H.offers[id].path !== 'string') delete H.offers[id]; });
         if (!supported()) setState('unsupported'); else if (!H.cfg) setState('setup'); else setState('off');
@@ -114,41 +294,6 @@
   function saveSeen() { return idb().set(K_SEEN, H.seen).catch(function () {}); }
   function saveOffers() { return idb().set(K_OFFERS, H.offers).catch(function () {}); }
 
-  async function permitted(handle, ask) {
-    if (!handle) return false;
-    try {
-      if (typeof handle.queryPermission !== 'function') return true;
-      var p = await handle.queryPermission({ mode: 'read' });
-      if (p === 'granted') return true;
-      if (ask && typeof handle.requestPermission === 'function') p = await handle.requestPermission({ mode: 'read' });
-      return p === 'granted';
-    } catch (e) { return false; }
-  }
-  // Map lowPath → { path, name, handle, size, mtime }
-  async function scan(root) {
-    var out = new Map(), n = 0;
-    async function walk(dir, segs, depth) {
-      for await (var entry of dir.values()) {
-        if (n >= DC.MAX_ENTRIES) return;
-        var name = entry.name;
-        if (D.skipName(name)) continue;
-        if (entry.kind === 'directory') { if (depth < DC.MAX_DEPTH) await walk(entry, segs.concat([name]), depth + 1); continue; }
-        var f;
-        try { f = await entry.getFile(); } catch (e) { continue; }
-        n++;
-        var path = segs.concat([name]).join('/');
-        out.set(path.toLowerCase(), { path: path, name: name, handle: entry, size: f.size, mtime: f.lastModified });
-      }
-    }
-    await walk(root, [], 0);
-    return out;
-  }
-  async function fileAt(path) {
-    var segs = String(path).split('/'), d = H.cfg.handle;
-    for (var i = 0; i < segs.length - 1; i++) d = await d.getDirectoryHandle(segs[i]);
-    return (await d.getFileHandle(segs[segs.length - 1])).getFile();
-  }
-
   // ---- lifecycle: owners are the plugin (beam-recv) and the widget ----------------------------
   async function start(owner) {
     H.owners[owner || 'plugin'] = 1;
@@ -157,8 +302,9 @@
     if (!Cade.cloud.configured()) { setState('nosync'); return hostStatus(); }
     H.running = true;
     setState('starting');
-    var got = await takeLock();
-    if (!H.running) { dropLock(); return hostStatus(); }
+    H.lock = takeLock(LOCK_NAME, function () { if (H.running) setState('waiting', 'The folder is being watched in another tab of this browser.'); });
+    var got = await H.lock.ready;
+    if (!H.running) return hostStatus();
     if (!got) { H.running = false; setState('error', 'Couldn’t take the folder lock'); return hostStatus(); }
     document.addEventListener('visibilitychange', onVis);
     if (!(await permitted(H.cfg.handle, false))) { if (H.running) setState('permission'); return hostStatus(); }
@@ -166,7 +312,7 @@
     return hostStatus();
   }
   function stop(owner) {
-    if (owner) delete H.owners[owner || 'plugin'];
+    if (owner) delete H.owners[owner];
     if (owner && Object.keys(H.owners).length) return;
     halt();
     if (H.loaded) setState(!supported() ? 'unsupported' : H.cfg ? 'off' : 'setup');
@@ -181,7 +327,7 @@
     if (H.sig) { H.sig = false; sigOff(); }
     if (H.presRef) { var r = H.presRef; H.presRef = null; try { r.onDisconnect().cancel(); } catch (e) {} r.remove().catch(function () {}); }
     H.queue = [];
-    dropLock();
+    if (H.lock) { H.lock.drop(); H.lock = null; }
   }
   function begin() {
     setState('running');
@@ -209,19 +355,6 @@
       });
     }).catch(function () {});
   }
-  function takeLock() {
-    if (!navigator.locks || typeof navigator.locks.request !== 'function') return Promise.resolve(true);
-    return new Promise(function (resolve) {
-      var ac = typeof AbortController === 'function' ? new AbortController() : null, granted = false;
-      var lk = H.lock = { release: null, abort: function () { if (!granted && ac) try { ac.abort(); } catch (e) {} } };
-      var t = setTimeout(function () { if (!granted && H.running) setState('waiting', 'The folder is being watched in another tab of this browser.'); }, 300);
-      navigator.locks.request(LOCK_NAME, ac ? { signal: ac.signal } : {}, function () {
-        granted = true; clearTimeout(t);
-        return new Promise(function (rel) { lk.release = rel; resolve(true); });
-      }).catch(function () { clearTimeout(t); resolve(false); });
-    });
-  }
-  function dropLock() { var lk = H.lock; H.lock = null; if (lk) { if (lk.release) lk.release(); else lk.abort(); } }
 
   // ---- the loop ---------------------------------------------------------------------------------
   function canScan() { return H.running && H.state === 'running' && !!H.cfg; }
@@ -277,7 +410,7 @@
   }
   function stopObserver() { if (H.observer) try { H.observer.disconnect(); } catch (e) {} H.observer = null; H.observing = false; }
 
-  // ---- offering a new file (one at a time) -----------------------------------------------------------
+  // ---- offering a new (or amended) file, one at a time ------------------------------------------------
   function work() {
     if (H.work || !H.queue.length || !canScan()) return;
     var e = H.queue.shift();
@@ -291,45 +424,31 @@
   }
   async function offerFile(e) {
     var f = await e.handle.getFile();
-    var id = K.rid(14);
-    var rec = { path: e.path, name: K.safeName(f.name || e.name), size: f.size, mime: K.safeMime(f.type), z: '', zs: 0, at: 0, sent: 0 };
-    if (f.size > DC.BIG) {
-      var head = new Uint8Array(await f.slice(0, 16).arrayBuffer());
-      if (D.wantsPacking(f.size, rec.name, rec.mime, head) && L.gzip) {
-        H.work.what = 'compressing'; emit();
-        var packedBlob = await tryPack(f);
-        if (packedBlob && H.running) {
-          await idb().set(K_Z + id, packedBlob);
-          rec.z = 'gzip'; rec.zs = packedBlob.size;
-        }
-      }
+    var id = K.rid(14), fp = D.fingerprint(e.path, f.size, f.lastModified);
+    var rec = { path: e.path, name: K.safeName(f.name || e.name), size: f.size, mime: K.safeMime(f.type), z: '', zs: 0, at: 0, sent: 0,
+      fp: fp, mtime: f.lastModified, u: e.amended ? 1 : 0 };
+    var packed = await pack(f, rec.name, rec.mime, function (pct) {
+      if (H.work) { H.work.what = 'compressing'; H.work.pct = pct; emit(); }
+    }, function () { return !H.running; });
+    if (packed && H.running) {
+      await idb().set(K_Z + id, packed);
+      rec.z = 'gzip'; rec.zs = packed.size;
     }
     if (!H.running) return;
+    // an earlier version of this file still on offer: this one replaces it
+    var low = e.path.toLowerCase();
+    Object.keys(H.offers).forEach(function (old) { if (H.offers[old].path.toLowerCase() === low) { withdraw(old, true); rec.u = 1; } });
     rec.at = snow();
     H.offers[id] = rec;
     await saveOffers();
     await publish(id, rec);
   }
-  // gzip the file if a sample says it's worth it; null when it isn't, or doesn't get under BIG.
-  async function tryPack(f) {
-    var sample = f.slice(0, Math.min(f.size, DC.SAMPLE));
-    var sz = await L.gzip(sample);
-    if (!sz || !D.sampleWorth(sample.size, sz.size)) return null;
-    var out = await L.gzip(f, {
-      limit: DC.BIG,
-      onProgress: function (read) {
-        var pct = f.size ? Math.floor(Math.min(100, read * 100 / f.size)) : 100;
-        if (H.work && pct !== H.work.pct) { H.work.pct = pct; emit(); }
-      },
-      cancelled: function () { return !H.running; }
-    });
-    return out && D.keepPacked(f.size, out.size) ? out : null;
-  }
   function publish(id, rec) {
     var d = me();
     return ref('drop/' + id).then(function (r) {
       if (!r) throw new Error('Sync is not set up');
-      return Cade.cloud.seal({ n: rec.name, s: rec.size, t: rec.mime, z: rec.z, zs: rec.zs, p: rec.path, fo: H.cfg ? H.cfg.folderName : '', d: d.id, hn: d.name, hk: d.kind })
+      return Cade.cloud.seal({ n: rec.name, s: rec.size, t: rec.mime, z: rec.z, zs: rec.zs, p: rec.path, fo: H.cfg ? H.cfg.folderName : '',
+        d: d.id, hn: d.name, hk: d.kind, h: rec.fp || '', m: rec.mtime || 0, u: rec.u ? 1 : 0 })
         .then(function (s) { return r.set({ s: s, at: rec.at }); });
     });
   }
@@ -350,25 +469,32 @@
   }
 
   // ---- answering a pull --------------------------------------------------------------------------------
-  function reply(to, m) { L.sendSig(to + '~d', m).catch(function () {}); }
-  async function onPull(from, m) {
-    if (typeof from !== 'string' || !from) return;
+  async function dropPull(from, m) {
     var rec = H.running ? H.offers[m.o] : null;
-    if (!rec || D.expired(rec.at, snow())) { reply(from, { t: 'pull-no', o: m.o, why: 'That file is no longer offered' }); return; }
+    if (!rec || D.expired(rec.at, snow())) { reply(from, { t: 'pull-no', w: 'drop', o: m.o, why: 'That file is no longer offered' }); return; }
     var blob = null, z = rec.z;
     try {
       if (z) blob = await idb().get(K_Z + m.o);
-      if (!blob) { z = ''; blob = await fileAt(rec.path); }
+      if (!blob) {
+        z = '';
+        blob = await fileAt(H.cfg.handle, rec.path);
+        // saved again since it was offered: that version is gone (the new one gets its own offer)
+        if (rec.fp && D.fingerprint(rec.path, blob.size, blob.lastModified) !== rec.fp) {
+          reply(from, { t: 'pull-no', w: 'drop', o: m.o, why: rec.name + ' changed since it was offered — the new version will be offered once it’s saved' });
+          kick(100);
+          return;
+        }
+      }
     } catch (e) {
       withdraw(m.o);
-      reply(from, { t: 'pull-no', o: m.o, why: rec.name + ' is no longer in the folder' });
+      reply(from, { t: 'pull-no', w: 'drop', o: m.o, why: rec.name + ' is no longer in the folder' });
       return;
     }
     var J = L.send({ inst: from, name: String(m.n || 'Device').slice(0, 40) },
       [{ blob: blob, name: D.wireName(rec.name, z), mime: z ? 'application/gzip' : rec.mime, z: z, ot: rec.mime }],
       { onUpdate: function (j) { onHostJob(m.o, j); } });
     H.jobs[m.o] = J;
-    reply(from, { t: 'pull-ok', o: m.o, x: J.x });
+    reply(from, { t: 'pull-ok', w: 'drop', o: m.o, x: J.x });
     emit();
   }
   function onHostJob(id, J) {
@@ -418,7 +544,7 @@
     await load();
     halt();
     unofferAll();
-    H.cfg = null; H.seen = {}; H.offers = {}; H.jobs = {};
+    H.cfg = null; H.seen = { known: {}, pend: {} }; H.offers = {}; H.jobs = {};
     await idb().remove(K_CFG).catch(function () {});
     await idb().remove(K_SEEN).catch(function () {});
     await idb().remove(K_OFFERS).catch(function () {});
@@ -429,7 +555,6 @@
   // ANY DEVICE: the offers, Accept, Dismiss
   // =====================================================================================================
   var W = { fns: [], dropRef: null, dropFn: null, hostRef: null, hostFn: null, hosts: {}, offers: [], gen: 0, refresh: 0 };
-  var pulls = {};   // offer id → { state: 'asking' | 'coming' | 'done' | 'error', x, err, t, timer }
   function loadChoices() { try { var c = JSON.parse(Cade.store.get(CHOICES_KEY) || 'null'); return c && typeof c === 'object' ? c : {}; } catch (e) { return {}; } }
   function saveChoices(c) { try { Cade.store.set(CHOICES_KEY, JSON.stringify(D.pruneChoices(c, now()))); } catch (e) {} }
   function choose(id) { var c = loadChoices(); c[id] = now(); saveChoices(c); }
@@ -438,11 +563,12 @@
     var t = snow(), my = me();
     var list = D.visible(W.offers, loadChoices(), my.id, t).map(function (o) {
       var h = W.hosts[o.did];
-      return Object.assign({}, o, { online: !!(h && t - h.at < DC.HOST_ONLINE), left: D.leftMs(o.at, t), pull: pulls[o.id] || null, wire: D.wireSize(o) });
+      return Object.assign({}, o, { online: !!(h && t - h.at < DC.HOST_ONLINE), left: D.leftMs(o.at, t), pull: pullOf('drop', o.id), wire: D.wireSize(o) });
     });
     return { offers: list, sync: Cade.cloud.configured() };
   }
-  function notify() { var v = view(); W.fns.slice().forEach(function (fn) { try { fn(v); } catch (e) { console.error(e); } }); }
+  function notify() { if (!W.fns.length) return; var v = view(); W.fns.slice().forEach(function (fn) { try { fn(v); } catch (e) { console.error(e); } }); }
+  onPulls(notify);
   // fn({ offers, sync }) now and on every change; returns an unsubscribe.
   function watch(fn) {
     W.fns.push(fn);
@@ -474,7 +600,7 @@
     W.dropRef = W.dropFn = W.hostRef = W.hostFn = null;
     clearInterval(W.refresh); W.refresh = 0;
   }
-  var cache = {};   // id + sealed text → unsealed offer (offers don't change once up)
+  var cache = {};   // id → { s: sealed text, of: unsealed offer } (offers don't change once up)
   function onOffers(v, g) {
     var t = snow(), ids = Object.keys(v);
     Promise.all(ids.map(function (id) {
@@ -482,15 +608,12 @@
       if (!node || typeof node.s !== 'string') return null;
       // time's up: any device may clear it (same owner); the host does too
       if (D.expired(+node.at, t)) { if (W.dropRef) W.dropRef.child(id).remove().catch(function () {}); return null; }
-      var key = id + ':' + node.s;
-      if (cache[key]) return cache[key];
-      return Cade.cloud.unseal(node.s).then(function (o) { var of = D.validOffer(id, node, o, K.safeName, K.safeMime); if (of) cache[key] = of; return of; }, function () { return null; });
+      if (cache[id] && cache[id].s === node.s) return cache[id].of;
+      return Cade.cloud.unseal(node.s).then(function (o) { var of = D.validOffer(id, node, o, K.safeName, K.safeMime); if (of) cache[id] = { s: node.s, of: of }; return of; }, function () { return null; });
     })).then(function (list) {
       if (g !== W.gen) return;
       W.offers = list.filter(Boolean);
-      var live = {};
-      W.offers.forEach(function (o) { live[o.id + ':'] = 1; });
-      Object.keys(cache).forEach(function (k) { if (!live[k.split(':')[0] + ':']) delete cache[k]; });
+      Object.keys(cache).forEach(function (id) { if (!v[id]) delete cache[id]; });
       notify();
     });
   }
@@ -504,83 +627,38 @@
       }, function () {});
     })).then(function () { if (g !== W.gen) return; W.hosts = hosts; notify(); });
   }
-
-  function setPull(id, p) {
-    var old = pulls[id];
-    if (old && old.timer && old.timer !== p.timer) clearTimeout(old.timer);
-    pulls[id] = p;
-    notify();
-  }
-  function endPull(id) { var p = pulls[id]; if (p && p.asking) { p.asking = false; sigOff(); } }
   // Ask the folder's device for this offer. → '' when asked, else why it can't be.
   function accept(id) {
     var of = W.offers.filter(function (o) { return o.id === id; })[0];
     if (!of) return 'That file is no longer offered';
-    var rs = window.__cadeBeamRecv ? window.__cadeBeamRecv.status() : null;
-    if (!rs || !rs.enabled) return 'Turn on “Receive files from my other devices” in Settings to accept files here';
-    if (!rs.online) return 'This device isn’t ready to receive yet — try again in a moment';
     var h = W.hosts[of.did];
     if (!h || snow() - h.at >= DC.HOST_ONLINE) return of.host + ' is offline — open txt there and try again';
-    var p = pulls[id];
-    if (p && (p.state === 'asking' || p.state === 'coming')) return '';
-    endPull(id);
-    sigOn();
-    var timer = setTimeout(function () {
-      var q = pulls[id];
-      if (q && q.state === 'asking') { endPull(id); setPull(id, { state: 'error', err: 'No answer from ' + of.host + ' — is txt open there?', t: now() }); }
-    }, DC.PULL_WAIT);
-    setPull(id, { state: 'asking', asking: true, t: now(), timer: timer, host: of.host });
-    var d = me();
-    L.sendSig(h.inst + '~d', { t: 'pull', o: id, n: d.name, k: d.kind }).catch(function () {
-      endPull(id); setPull(id, { state: 'error', err: 'Couldn’t reach the cloud (offline?)', t: now() });
-    });
-    return '';
+    return requestPull('drop', id, { inst: h.inst, name: of.host });
   }
-  function onPullAnswer(from, m) {
-    var p = pulls[m.o];
-    if (!p || p.state !== 'asking') return;
-    endPull(m.o);
-    if (m.t === 'pull-no') { setPull(m.o, { state: 'error', err: String(m.why || 'Not available').slice(0, 200), t: now() }); return; }
-    if (typeof m.x !== 'string') return;
-    setPull(m.o, { state: 'coming', x: m.x, t: now(), host: p.host });
-    // it may be under way, or even finished, already
-    L.active('in').forEach(function (J) { if (J.x === m.x) onJob(J); });
-    if (ended[m.x]) onJob(ended[m.x].J);
-  }
-  var ended = {};   // x → { J, t }: incoming transfers that finished lately (a small file can beat the 'pull-ok')
-  function onJob(J) {
-    if (J.dir !== 'in') return;
-    if (J.over && !ended[J.x]) {
-      var t = now();
-      ended[J.x] = { J: J, t: t };
-      Object.keys(ended).forEach(function (x) { if (t - ended[x].t > 300000) delete ended[x]; });
-    }
-    Object.keys(pulls).forEach(function (id) {
-      var p = pulls[id];
-      if (p.state !== 'coming' || p.x !== J.x) return;
-      if (!J.over) { if (p.pct !== Math.floor((J.prog && J.prog.pct) || 0)) { p.pct = Math.floor((J.prog && J.prog.pct) || 0); notify(); } return; }
-      if (J.state === 'done') { choose(id); setPull(id, { state: 'done', t: now() }); }
-      else setPull(id, { state: 'error', err: J.err || 'The transfer stopped', t: now() });
-    });
-  }
-  function dismiss(id) { choose(id); var p = pulls[id]; if (p) { endPull(id); if (p.timer) clearTimeout(p.timer); delete pulls[id]; } notify(); }
+  function dismiss(id) { choose(id); forgetPull('drop', id); notify(); }
 
   // ---- shared markup: an offer row (beam.css styles it) ------------------------------------------------
   function esc(s) { return Cade.escapeHtml(String(s == null ? '' : s)); }
+  // The state of a pull, as the action column shows it ('' = nothing going on).
+  function pullBadge(p) {
+    if (!p) return '';
+    if (p.state === 'asking') return '<span class="beam-of-st">Asking…</span>';
+    if (p.state === 'prep') return '<span class="beam-of-st">Compressing there' + (p.pct ? ' · ' + p.pct + '%' : '…') + '</span>';
+    if (p.state === 'coming') return '<span class="beam-of-st">Coming' + (p.pct ? ' · ' + p.pct + '%' : '') + '</span>';
+    return '';
+  }
   function offerRow(o) {
     var p = o.pull, sub = K.fmtBytes(o.size);
     if (o.z) sub += ' · zipped to ' + K.fmtBytes(o.zs);
     sub += ' · from ' + o.host + (o.folder ? ' › ' + o.folder : '') + ' · ' + D.fmtLeft(o.left);
-    var act, cls = '';
-    if (p && p.state === 'asking') { act = '<span class="beam-of-st">Asking…</span>'; cls = ' busy'; }
-    else if (p && p.state === 'coming') { act = '<span class="beam-of-st">Coming' + (p.pct ? ' · ' + p.pct + '%' : '') + '</span>'; cls = ' busy'; }
-    else act = '<button type="button" class="beam-of-go" data-act="of-accept"' + (o.online ? '' : ' title="' + esc(o.host) + ' is offline"') + '>Accept</button>';
+    var busy = pullBadge(p);
+    var act = busy || '<button type="button" class="beam-of-go" data-act="of-accept"' + (o.online ? '' : ' title="' + esc(o.host) + ' is offline"') + '>Accept</button>';
     var note = p && p.state === 'error' ? '<small class="beam-of-err">' + esc(p.err) + '</small>'
       : !o.online ? '<small class="beam-of-off">' + esc(o.host) + ' is offline</small>'
       : o.wire > K.C.RELAY_MAX ? '<small class="beam-of-off">Big file: needs both devices on the same network</small>' : '';
-    return '<li class="beam-of' + cls + (o.online ? '' : ' off') + '" data-of="' + esc(o.id) + '">' +
+    return '<li class="beam-of' + (busy ? ' busy' : '') + (o.online ? '' : ' off') + '" data-of="' + esc(o.id) + '">' +
       '<span class="beam-ic" aria-hidden="true">' + (K.isImage(o.mime, o.name) ? '🖼' : o.z ? '🗜' : '📄') + '</span>' +
-      '<span class="beam-cf-n"><b>' + esc(o.name) + '</b><small>' + esc(sub) + '</small>' + note + '</span>' +
+      '<span class="beam-cf-n"><b>' + esc(o.name) + (o.amended ? ' <i class="beam-of-new">updated</i>' : '') + '</b><small>' + esc(sub) + '</small>' + note + '</span>' +
       '<span class="beam-acts">' + act +
       '<button type="button" class="beam-x" data-act="of-dismiss" title="Dismiss" aria-label="Dismiss ' + esc(o.name) + '">×</button></span></li>';
   }
@@ -603,6 +681,11 @@
     start: start, stop: stop, link: link, reconnect: reconnect, unlink: unlink, withdraw: function (id) { withdraw(id); },
     syncNow: function () { if (canScan()) { if (H.busy) H.again = true; else kick(0); } },
     watch: watch, accept: accept, dismiss: dismiss, offerRow: offerRow, onOfferClick: onOfferClick,
+    kit: {
+      supported: supported, permitted: permitted, scan: scan, dirAt: dirAt, fileAt: fileAt, takeLock: takeLock, pack: pack,
+      sigOn: sigOn, sigOff: sigOff, route: route, reply: reply, requestPull: requestPull, pullOf: pullOf, forgetPull: forgetPull,
+      onPulls: onPulls, recvReady: recvReady, pullBadge: pullBadge, esc: esc
+    },
     _H: H
   };
 })();

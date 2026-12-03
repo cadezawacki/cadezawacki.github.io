@@ -21,6 +21,10 @@
  * same card with Accept / ×, for 24 h. On a computer with a linked folder this
  * plugin also keeps the folder watched while the Beam widget is closed (and,
  * after a reload that needs the folder permission again, asks for it here).
+ * Beam drive (beam-drive.js, desktop only): a folder shared as a drive stays
+ * shared the same way — its index kept up to date, its files sent on request,
+ * uploads written into it — with the same "needs your OK" line after a reload.
+ * Files asked for from a drive arrive here like any other beam.
  *
  * Lifetime is tied to the plugin's editor extension (a ViewPlugin): turning
  * the setting off removes the extension, which cancels incoming transfers and
@@ -32,7 +36,7 @@
   var Cade = window.Cade, CM = Cade.CM;
   // resolve now, while the loader context is ours
   var CORE_URL = Cade.asset('beam-core.js'), LINK_URL = Cade.asset('beam-link.js'), CSS_URL = Cade.asset('beam.css');
-  var DROP_CORE_URL = Cade.asset('beam-drop-core.js'), DROP_URL = Cade.asset('beam-drop.js');
+  var DROP_CORE_URL = Cade.asset('beam-drop-core.js'), DROP_URL = Cade.asset('beam-drop.js'), DRIVE_URL = Cade.asset('beam-drive.js');
   var esc = function (s) { return Cade.escapeHtml(String(s == null ? '' : s)); };
   var loads = {};
   function load(url) {
@@ -54,6 +58,10 @@
     return loadLink().then(function () { return window.__cadeBeamDropCore ? null : load(DROP_CORE_URL); })
       .then(function () { return load(DROP_URL); }).then(function () { return window.__cadeBeamDrop || null; });
   }
+  function loadDrive() {
+    if (window.__cadeBeamDrive) return Promise.resolve(window.__cadeBeamDrive);
+    return loadDrop().then(function (D) { return D ? load(DRIVE_URL) : null; }).then(function () { return window.__cadeBeamDrive || null; });
+  }
   function css() {
     if (document.querySelector('link[rel="stylesheet"][href="' + CSS_URL + '"]')) return;
     var l = document.createElement('link');
@@ -64,6 +72,7 @@
   // ---- lifecycle ---------------------------------------------------------------------------------
   var refs = 0, alive = false, stopT = 0, bootT = 0, online = false, stopSig = null, touchT = 0, retryT = 0, gen = 0, pruned = false;
   var hosting = false, offHost = null, stopOffers = null, offers = [], hostSt = null, chipHidden = false;
+  var driving = false, offDrive = null, driveSt = null, driveHidden = false;
   function acquire() {
     refs++;
     clearTimeout(stopT); stopT = 0;
@@ -97,6 +106,10 @@
     if (offHost) { offHost(); offHost = null; }
     if (hosting && D) D.stop('plugin');
     hosting = false; hostSt = null; offers = [];
+    var V = window.__cadeBeamDrive;
+    if (offDrive) { offDrive(); offDrive = null; }
+    if (driving && V) V.stop('plugin');
+    driving = false; driveSt = null;
   }
   function onVis() {
     if (!alive) return;
@@ -170,16 +183,28 @@
         hosting = true;
         offHost = D.subscribe(function (s) { hostSt = s; paintOffers(); });
         D.start('plugin');
+        driveOn();
       }
       if (!online || g !== gen || stopOffers) return;
       stopOffers = D.watch(function (v) { offers = v.offers; paintOffers(); });
     }).catch(function () {});
   }
-  // The offers (and a "Reconnect" line when the folder needs permission again) at the top of the card.
+  // A folder shared as a drive stays shared while the widget is closed (desktop only, like the folder).
+  function driveOn() {
+    if (driving) return;
+    driving = true;
+    loadDrive().then(function (V) {
+      if (!V || !alive || !driving || offDrive) return;
+      offDrive = V.subscribe(function (s) { driveSt = s; paintOffers(); });
+      V.start('plugin');
+    }).catch(function () { driving = false; });
+  }
+  // The offers (and a "Reconnect" line when the folder or the drive needs permission again) at the top of the card.
   function paintOffers() {
     var D = window.__cadeBeamDrop;
     var ask = !!(hostSt && hostSt.state === 'permission' && !chipHidden);
-    if (!offers.length && !ask) {
+    var askDrive = !!(driveSt && driveSt.state === 'permission' && !driveHidden);
+    if (!offers.length && !ask && !askDrive) {
       if (card) { var o = card.querySelector('.beam-offers'); if (o) { o.innerHTML = ''; o.__html = ''; } card.classList.remove('has-offers'); if (!Object.keys(sections).length) closeCard(); }
       return;
     }
@@ -191,6 +216,8 @@
     var html = '';
     if (ask) html += '<div class="beam-of-ask"><span>🗂 Beam needs your OK to keep watching “' + esc(hostSt.folder) + '”</span>' +
       '<button type="button" class="beam-btn beam-sm" data-act="drop-reconnect">Reconnect</button><button type="button" class="beam-x" data-act="drop-hide" aria-label="Hide">×</button></div>';
+    if (askDrive) html += '<div class="beam-of-ask"><span>💽 Beam needs your OK to keep sharing “' + esc(driveSt.folder) + '” as a drive</span>' +
+      '<button type="button" class="beam-btn beam-sm" data-act="drive-reconnect">Reconnect</button><button type="button" class="beam-x" data-act="drive-hide" aria-label="Hide">×</button></div>';
     if (offers.length) html += '<div class="beam-card-h"><span class="beam-card-t">📂 New on your other devices</span><span class="beam-card-n">· ' + offers.length + '</span></div>' +
       '<ul class="beam-files beam-of-list">' + offers.slice(0, 6).map(D.offerRow).join('') + '</ul>' +
       (offers.length > 6 ? '<div class="beam-of-more">+' + (offers.length - 6) + ' more in 📡 Beam › Folder</div>' : '');
@@ -326,6 +353,12 @@
     var D = window.__cadeBeamDrop, da = b.getAttribute('data-act');
     if (D && D.onOfferClick(b)) return;
     if (da === 'drop-hide') { chipHidden = true; paintOffers(); return; }
+    if (da === 'drive-hide') { driveHidden = true; paintOffers(); return; }
+    if (da === 'drive-reconnect') {
+      var V = window.__cadeBeamDrive;
+      if (V) V.reconnect().then(function (ok) { Cade.showToast(ok ? 'Beam drive reconnected' : 'The drive stays offline until the folder is allowed', ok ? 'success' : 'info', 2500); });
+      return;
+    }
     if (da === 'drop-reconnect') {
       // requestPermission needs this click — call it straight away
       if (D) D.reconnect().then(function (ok) { Cade.showToast(ok ? 'Beam folder reconnected' : 'The folder stays unwatched until it is allowed', ok ? 'success' : 'info', 2500); });
