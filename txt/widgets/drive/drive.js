@@ -4,7 +4,9 @@
  * folders (breadcrumbs; empty folders show too), search this folder or the
  * whole drive, filter by kind (images, video, audio, documents, text & code,
  * archives), by when it changed, by "on this device", or list everything
- * below the folder at once; sort by name, size, modified or kind.
+ * below the folder at once; sort by name, size, modified or kind. A search
+ * understands modified-time conditions: > >= < <= = and a date, with or
+ * without a space (report >=2026-11-01 <12/1/2026, =today, >2026-12-01 9:30).
  *
  * This computer's own drive (when it shares one) is listed first: its files
  * are already here, so their rows offer Download · Copy (read straight from
@@ -16,19 +18,30 @@
  * its row then offers Download · Copy · × — × removes this device's copy
  * only, never the drive's file. Copy puts text files' text, or an image, on
  * the clipboard; anything else as the app's encoded text (restore it with the
- * "Decode Encoded Text" script).
+ * "Decode Encoded Text" script). Text and code files also offer Insert: into
+ * the open room as a fenced code block under the file's path, the way Import
+ * Text does (fetched first when they aren't here yet).
+ *
+ * Several at once: tick rows (shift-click for a range; a folder's box takes
+ * everything in it), or the header's box for everything shown — it follows
+ * the search and filters in place. The bar that appears gets them all (in a
+ * few beams, one progress bar for the lot), zips them (one .zip — download it
+ * or copy it as encoded text), inserts the text ones into the room, or
+ * removes this device's copies.
  *
  * Upload: Upload (or drop files on the panel, or on a folder's row) sends them
  * into the folder on screen; a name that's already there asks first —
- * Replace · Keep both · Skip · Cancel (and "the same for the rest").
- * + Folder makes a folder there.
+ * Replace · Keep both · Skip · Cancel (and "the same for the rest"). One
+ * progress bar for everything uploading. + Folder makes a folder there.
  *
  * Share (desktop Chrome / Edge): a folder of this computer as a drive — see
  * widgets/beam/beam-drive.js, which does the work (and keeps it shared while
- * this panel is closed, with "Receive files from my other devices" on).
+ * this panel is closed, with "Receive files from my other devices" on). The
+ * driveignore room (.gitignore rules) keeps files and folders out of it.
  *
  * Built on Beam's transport (widgets/beam/: beam-core, beam-link,
- * beam-drop-core, beam-drop, beam-drive), loaded from there on first open. */
+ * beam-drop-core, beam-drop, beam-drive), loaded from there on first open;
+ * zips with JSZip, which the app loads. */
 (function () {
   'use strict';
   if (typeof window === 'undefined' || !window.Cade) return;
@@ -36,7 +49,7 @@
   var BASE = Cade.baseURL();
   Cade.loadCSS('drive.css');
   var PANEL_ID = 'drive-panel', PREFS_KEY = 'cade-drive-prefs';
-  var ROWS_MAX = 400, COPY_TEXT_MAX = 5 * 1024 * 1024;
+  var ROWS_MAX = 400, COPY_TEXT_MAX = 5 * 1024 * 1024, INSERT_MAX = 5 * 1024 * 1024;
   var esc = function (s) { return Cade.escapeHtml(String(s == null ? '' : s)); };
 
   // ---- loading Beam's parts --------------------------------------------------------------------------
@@ -68,6 +81,9 @@
   var P = null, el = {}, V = null, K = null, D = null;
   var view = null, hostSt = null, stopWatch = null, offHost = null, failed = '';
   var dir = '', q = '', unlinkArm = 0, blobs = {}, dialogQ = null;
+  var sel = {}, selDid = '', lastSel = -1, shown = [];   // ticked files (key → 1) on drive selDid; the rows on screen, in order
+  var pending = null;    // { act: 'zip' | 'insert', did, keys } — waiting for those files to get here first
+  var zip = null;        // { state: 'zipping' | 'ready', pct, name, n, blob, size }
   // Set innerHTML only when it changes: progress updates often, and rebuilding the
   // buttons under the pointer would swallow a click.
   function setHtml(node, html) { if (node && node.__html !== html) { node.__html = html; node.innerHTML = html; } }
@@ -85,11 +101,12 @@
       '<div class="dv-tools" hidden>' +
         '<nav class="dv-crumbs" aria-label="Folder"></nav>' +
         '<div class="dv-bar">' +
-          '<input type="search" class="dv-q" placeholder="Search" aria-label="Search" enterkeyhint="search">' +
+          '<input type="search" class="dv-q" placeholder="Search — e.g. report >=2026-11-01" aria-label="Search (> >= < <= = and a date filter on modified time)" enterkeyhint="search">' +
           '<select class="dv-scope" aria-label="Search in"><option value="folder">This folder</option><option value="all">Whole drive</option></select>' +
           '<button type="button" class="dv-btn" data-act="mkdir" title="Make a folder here">＋ Folder</button>' +
           '<button type="button" class="dv-btn dv-primary" data-act="up" title="Send files from this device into the folder on screen — or drop them on this panel">⬆ Upload</button>' +
         '</div>' +
+        '<div class="dv-qhint" hidden></div>' +
         '<div class="dv-filters">' +
           '<div class="dv-chips" role="group" aria-label="Kind">' + KINDS.map(function (k) { return '<button type="button" data-kind="' + k[0] + '">' + k[1] + '</button>'; }).join('') + '</div>' +
           '<div class="dv-more">' +
@@ -99,8 +116,14 @@
           '</div>' +
         '</div>' +
       '</div>' +
+      '<div class="dv-activity">' +
+        '<div class="dv-fetch" hidden></div>' +
+        '<div class="dv-zip" hidden></div>' +
+        '<div class="dv-ups" hidden></div>' +
+      '</div>' +
       '<div class="dv-table" role="table" aria-label="Files" hidden>' +
         '<div class="dv-head" role="row">' +
+          '<span class="dv-c-sel" role="columnheader"><input type="checkbox" class="dv-allsel" data-act="selall" aria-label="Select everything shown" title="Select everything shown (follows the search and filters)"></span>' +
           '<button type="button" class="dv-c-name" data-sort="name" role="columnheader">Name</button>' +
           '<button type="button" class="dv-c-size" data-sort="size" role="columnheader">Size</button>' +
           '<button type="button" class="dv-c-time" data-sort="mtime" role="columnheader">Modified</button>' +
@@ -109,8 +132,8 @@
         '</div>' +
         '<div class="dv-rows" role="rowgroup"></div>' +
       '</div>' +
+      '<div class="dv-selbar" hidden></div>' +   /* after the table: it stays in view at the bottom while the list scrolls */
       '<div class="dv-sum"></div>' +
-      '<div class="dv-ups"></div>' +
       '<details class="dv-held"><summary></summary><div class="dv-held-list"></div></details>' +
       '<details class="dv-host"><summary>Share a folder of this computer</summary><div class="dv-host-body"></div></details>' +
       '<input type="file" class="dv-picker" multiple tabindex="-1" aria-hidden="true">' +
@@ -125,6 +148,7 @@
     var list = drives();
     var d = list.filter(function (x) { return x.did === prefs.did; })[0] || list[0] || null;
     if (d && d.did !== prefs.did) { prefs.did = d.did; dir = ''; savePrefs(); }
+    if (d && selDid !== d.did) { sel = {}; selDid = d.did; lastSel = -1; }
     return d;
   }
   function heldMaps(did) {
@@ -133,6 +157,7 @@
     return { key: byKey, path: byPath };
   }
   function heldOf(e, hm) { return hm.key[e.key] || hm.path[e.path.toLowerCase()] || null; }
+  function isText(e) { return D.kindOf(e.name, e.mime) === 'text' || /^text\//.test(e.mime || ''); }
   // Keep a Blob handle for each kept file ready, so Download / Copy run inside the click (Safari needs that).
   function warmBlobs() {
     var ids = {};
@@ -144,13 +169,18 @@
     });
     Object.keys(blobs).forEach(function (id) { if (!ids[id]) delete blobs[id]; });
   }
+  function query() { return D.parseQuery(q, Date.now()); }
   function rowsFor(d) {
-    var hm = heldMaps(d.did), t = Date.now(), ql = q.trim().toLowerCase(), list;
+    var hm = heldMaps(d.did), t = Date.now(), pq = query(), ql = pq.text.toLowerCase(), list;
+    var searching = !!(ql || pq.conds.length || pq.bad.length);
     var filtering = prefs.kind !== 'all' || prefs.when !== 'any' || prefs.here;
-    var showDirs = !ql && !prefs.deep && !prefs.here;
-    if (ql) {
+    var showDirs = !searching && !prefs.deep && !prefs.here;
+    if (searching) {
       var pool = prefs.scope === 'all' ? d.entries : d.entries.filter(function (e) { return !dir || e.path.toLowerCase().indexOf(dir.toLowerCase() + '/') === 0; });
-      list = pool.filter(function (e) { return e.path.toLowerCase().indexOf(ql) >= 0; });
+      list = pq.bad.length ? [] : pool.filter(function (e) {
+        if (ql && e.path.toLowerCase().indexOf(ql) < 0) return false;
+        return e.dir ? !pq.conds.length : pq.test(e.mtime);   // a date condition is about files
+      });
       // folders that match lead there; their sizes from what's under them
       list = list.map(function (e) {
         if (!e.dir) return e;
@@ -172,7 +202,21 @@
       if (prefs.here && !d.mine && !heldOf(e, hm)) return false;   // a drive on this computer: all of it is here
       return true;
     });
-    return { rows: D.sortRows(list, prefs.sort, prefs.desc), hm: hm, all: all, flat: !!(ql || prefs.deep || prefs.here) };
+    return { rows: D.sortRows(list, prefs.sort, prefs.desc), hm: hm, all: all, flat: !!(searching || prefs.deep || prefs.here), pq: pq };
+  }
+  // The files a row stands for: itself, or everything under a folder.
+  function filesOf(d, row) { return row.dir ? D.under(d.entries, row.path) : [row]; }
+  function selKeys(d) {
+    if (!d) return [];
+    var have = {};
+    d.entries.forEach(function (e) { if (!e.dir) have[e.key] = e; });
+    return Object.keys(sel).filter(function (k) { if (have[k]) return true; delete sel[k]; return false; });
+  }
+  function selEntries(d) { var by = {}; d.entries.forEach(function (e) { by[e.key] = e; }); return selKeys(d).map(function (k) { return by[k]; }); }
+  function tickState(files) {
+    if (!files.length) return '';
+    var n = files.filter(function (f) { return sel[f.key]; }).length;
+    return n === files.length ? 'on' : n ? 'some' : '';
   }
 
   // ---- painting -----------------------------------------------------------------------------------------
@@ -185,13 +229,18 @@
     } catch (e) { return d.toLocaleString(); }
   }
   function fullWhen(ms) { try { return ms ? new Date(ms).toLocaleString() : ''; } catch (e) { return ''; } }
+  function plural(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
   function render() {
     if (!P) return;
     paintTop();
     paintList();
+    paintSel();
+    paintFetch();
+    paintZip();
     paintUploads();
     paintHeld();
     paintHost();
+    runPending();
   }
   function paintTop() {
     var tools = el.tools, table = el.table;
@@ -219,7 +268,7 @@
       : d.online ? esc(d.host) + ' isn’t sharing right now — open Drive there.'
       : esc(d.host) + ' is offline — it needs to be awake with txt open (locked is fine). The list below is how it last looked.';
     setHtml(el.top, pick + '<div class="dv-drive"><span class="dv-ic" aria-hidden="true">' + (d.mine ? '💻' : '💽') + '</span><span class="dv-dn"><b>' + esc(d.folder) + '</b>' +
-      '<small>' + (d.mine ? 'on this computer, shared with your other devices' : 'on ' + esc(d.host)) + ' · ' + d.count + ' file' + (d.count === 1 ? '' : 's') + ' · ' + K.fmtBytes(d.bytes) + '</small></span>' + st + '</div>' +
+      '<small>' + (d.mine ? 'on this computer, shared with your other devices' : 'on ' + esc(d.host)) + ' · ' + plural(d.count, 'file') + ' · ' + K.fmtBytes(d.bytes) + '</small></span>' + st + '</div>' +
       (why ? '<p class="dv-note' + (d.needsOk ? ' dv-warn' : '') + '">' + why + '</p>' : ''));
     tools.hidden = table.hidden = false;
     // where we are
@@ -236,55 +285,65 @@
     });
   }
   function actCell(e, h, d) {
+    var ins = isText(e) ? '<button type="button" class="dv-a" data-act="insert" title="Insert into the open room as a code block (like Import Text)' + (h || d.mine ? '' : ' — gets it first') + '">📝<span> Insert</span></button>' : '';
     if (d.mine) {   // already on this computer: read straight from the folder
-      return '<button type="button" class="dv-a" data-act="lsave" title="Download a copy">⬇<span> Download</span></button>' +
+      return ins + '<button type="button" class="dv-a" data-act="lsave" title="Download a copy">⬇<span> Download</span></button>' +
         '<button type="button" class="dv-a" data-act="lcopy" title="' + esc(copyHow(e)) + '">⧉<span> Copy</span></button>';
     }
-    var p = V.pullOf(e.key);
-    if (view.saving[e.key]) return '<span class="dv-busy">Saving…</span>';
-    if (p && (p.state === 'asking' || p.state === 'prep' || p.state === 'coming')) {
-      var t = p.state === 'asking' ? 'Asking…' : p.state === 'prep' ? 'Compressing there' + (p.pct ? ' · ' + p.pct + '%' : '…') : 'Coming' + (p.pct ? ' · ' + p.pct + '%' : '…');
+    var f = view.fstate[e.key], p = V.pullOf(e.key);
+    if (view.saving[e.key] || (f && f.state === 'saving')) return '<span class="dv-busy">Saving…</span>';
+    if (f && f.state === 'queued') return '<span class="dv-busy">Queued</span>';
+    if (f && f.state === 'coming') {
+      var t = p && p.state === 'prep' ? 'Compressing there' + (p.pct ? ' · ' + p.pct + '%' : '…') : 'Coming';
       return '<span class="dv-busy">' + t + '</span>';
     }
     if (h) {
       var stale = h.fp && e.fp && h.fp !== e.fp;
-      return (stale ? '<button type="button" class="dv-a" data-act="get" title="The drive has a newer version — get it">↻<span> Update</span></button>' : '') +
+      return ins + (stale ? '<button type="button" class="dv-a" data-act="get" title="The drive has a newer version — get it">↻<span> Update</span></button>' : '') +
         '<button type="button" class="dv-a" data-act="save" title="Download">⬇<span> Download</span></button>' +
         '<button type="button" class="dv-a" data-act="copy" title="' + esc(copyHow(h)) + '">⧉<span> Copy</span></button>' +
         '<button type="button" class="dv-a dv-x" data-act="unhold" title="Remove from this device (the drive keeps it)" aria-label="Remove ' + esc(e.name) + ' from this device">×</button>';
     }
-    return '<button type="button" class="dv-a dv-get" data-act="get"' + (d.ready ? '' : ' disabled') + ' title="' + (d.ready ? 'Fetch it to this device' : esc(d.host) + ' can’t send right now') + '">⬇<span> Get</span></button>';
+    return (d.ready ? ins : '') + '<button type="button" class="dv-a dv-get" data-act="get"' + (d.ready ? '' : ' disabled') + ' title="' + (d.ready ? 'Fetch it to this device' : esc(d.host) + ' can’t send right now') + '">⬇<span> Get</span></button>';
+  }
+  function box(state, label, extra) {
+    return '<span class="dv-c-sel"><input type="checkbox" data-act="sel"' + (state === 'on' ? ' checked' : '') + (state === 'some' ? ' data-ind="1"' : '') + ' aria-label="Select ' + esc(label) + '"' + (extra || '') + '></span>';
   }
   function paintList() {
-    if (!V || !view || el.table.hidden) { setHtml(el.rows, ''); setHtml(el.sum, ''); return; }
+    if (!V || !view || el.table.hidden) { setHtml(el.rows, ''); setHtml(el.sum, ''); shown = []; return; }
     var d = cur();
     if (!d) return;
     var r = rowsFor(d), rows = r.rows, out = [];
-    if (dir && !q && !d.entries.some(function (e) { return e.path.toLowerCase() === dir.toLowerCase() || e.path.toLowerCase().indexOf(dir.toLowerCase() + '/') === 0; })) {
+    shown = rows;
+    paintHint(r.pq);
+    if (dir && !q.trim() && !d.entries.some(function (e) { return e.path.toLowerCase() === dir.toLowerCase() || e.path.toLowerCase().indexOf(dir.toLowerCase() + '/') === 0; })) {
       setHtml(el.rows, '<div class="dv-empty">This folder isn’t in the drive any more. <button type="button" class="dv-link" data-act="cd" data-path="">Back to the top</button></div>');
       setHtml(el.sum, '');
+      shown = [];
       return;
     }
     if (dir && !r.flat) {
       var up = dir.split('/').slice(0, -1).join('/');
-      out.push('<div class="dv-row dv-dir dv-upr" role="row" data-act="cd" data-path="' + esc(up) + '" data-drop="' + esc(up) + '" tabindex="0"><span class="dv-c-name"><span class="dv-ic" aria-hidden="true">↩</span><span class="dv-n"><b>..</b><small>Up to ' + esc(up ? up.split('/').pop() : d.folder) + '</small></span></span></div>');
+      out.push('<div class="dv-row dv-dir dv-upr" role="row" data-act="cd" data-path="' + esc(up) + '" data-drop="' + esc(up) + '" tabindex="0"><span class="dv-c-sel"></span><span class="dv-c-name"><span class="dv-ic" aria-hidden="true">↩</span><span class="dv-n"><b>..</b><small>Up to ' + esc(up ? up.split('/').pop() : d.folder) + '</small></span></span></div>');
     }
-    rows.slice(0, ROWS_MAX).forEach(function (e) {
+    rows.slice(0, ROWS_MAX).forEach(function (e, i) {
       if (e.dir) {
-        out.push('<div class="dv-row dv-dir" role="row" data-act="cd" data-path="' + esc(e.path) + '" data-drop="' + esc(e.path) + '" tabindex="0">' +
+        out.push('<div class="dv-row dv-dir" role="row" data-act="cd" data-path="' + esc(e.path) + '" data-drop="' + esc(e.path) + '" data-i="' + i + '" tabindex="0">' +
+          box(tickState(D.under(d.entries, e.path)), e.name, D.under(d.entries, e.path).length ? '' : ' disabled') +
           '<span class="dv-c-name"><span class="dv-ic" aria-hidden="true">📁</span><span class="dv-n"><b>' + esc(e.name) + '</b>' +
             (r.flat && e.path.indexOf('/') > 0 ? '<small class="dv-where">' + esc(e.path.slice(0, e.path.lastIndexOf('/'))) + '</small>' : '') +
-            '<small class="dv-meta-d">' + (e.files ? e.files + ' file' + (e.files === 1 ? '' : 's') : 'empty') + '</small></span></span>' +
+            '<small class="dv-meta-d">' + (e.files ? plural(e.files, 'file') : 'empty') + '</small></span></span>' +
           '<span class="dv-c-size">' + (e.files ? K.fmtBytes(e.size) : '—') + '</span>' +
           '<span class="dv-c-time" title="' + esc(fullWhen(e.mtime)) + '">' + esc(fmtWhen(e.mtime)) + '</span>' +
           '<span class="dv-c-kind">Folder</span><span class="dv-c-act"><span class="dv-go" aria-hidden="true">›</span></span></div>');
         return;
       }
-      var h = heldOf(e, r.hm), p = V.pullOf(e.key), kind = D.kindOf(e.name, e.mime);
+      var h = heldOf(e, r.hm), f = view.fstate[e.key], kind = D.kindOf(e.name, e.mime);
       var where = r.flat && e.path.indexOf('/') > 0 ? e.path.slice(0, e.path.lastIndexOf('/')) : '';
       var sub = (where ? '<small class="dv-where">' + esc(where) + '</small>' : '') + '<small class="dv-meta">' + esc(K.fmtBytes(e.size) + (e.mtime ? ' · ' + fmtWhen(e.mtime) : '')) + '</small>';
-      var note = p && p.state === 'error' && !h ? '<small class="dv-err">' + esc(p.err) + '</small>' : h ? '<small class="dv-ok">' + (h.fp && e.fp && h.fp !== e.fp ? 'An older copy is on this device' : 'On this device') + '</small>' : '';
-      out.push('<div class="dv-row dv-file' + (h ? ' held' : '') + '" role="row" data-key="' + esc(e.key) + '"' + (h ? ' data-id="' + esc(h.id) + '"' : '') + '>' +
+      var note = f && f.state === 'error' && !h ? '<small class="dv-err">' + esc(f.err) + '</small>' : h ? '<small class="dv-ok">' + (h.fp && e.fp && h.fp !== e.fp ? 'An older copy is on this device' : 'On this device') + '</small>' : '';
+      out.push('<div class="dv-row dv-file' + (h ? ' held' : '') + (sel[e.key] ? ' picked' : '') + '" role="row" data-key="' + esc(e.key) + '" data-i="' + i + '"' + (h ? ' data-id="' + esc(h.id) + '"' : '') + '>' +
+        box(sel[e.key] ? 'on' : '', e.name) +
         '<span class="dv-c-name"><span class="dv-ic" aria-hidden="true">' + KIND_ICON[kind] + '</span><span class="dv-n"><b title="' + esc(e.path) + '">' + esc(e.name) + '</b>' + sub + note + '</span></span>' +
         '<span class="dv-c-size">' + K.fmtBytes(e.size) + '</span>' +
         '<span class="dv-c-time" title="' + esc(fullWhen(e.mtime)) + '">' + esc(fmtWhen(e.mtime)) + '</span>' +
@@ -292,17 +351,97 @@
         '<span class="dv-c-act">' + actCell(e, h, d) + '</span></div>');
     });
     if (!rows.length) {
-      var what = q.trim() ? 'Nothing matches “' + esc(q.trim()) + '”' + (prefs.scope === 'folder' && dir ? ' in this folder' : '') + '.'
+      var what = r.pq.bad.length ? 'Not a date: ' + esc(r.pq.bad.join(', ')) + ' — try 2026-11-01, 2026-11-01 14:30, 11/1/2026, today or yesterday.'
+        : q.trim() ? 'Nothing matches “' + esc(q.trim()) + '”' + (prefs.scope === 'folder' && dir ? ' in this folder' : '') + '.'
         : r.all && (prefs.kind !== 'all' || prefs.when !== 'any' || prefs.here) ? 'Nothing here matches the filters.'
         : (dir ? 'This folder is empty.' : 'This drive is empty.') + (d.ready ? ' Upload into it, or drop files here.' : '');
       out.push('<div class="dv-empty">' + what + '</div>');
     }
     if (rows.length > ROWS_MAX) out.push('<div class="dv-empty">+' + (rows.length - ROWS_MAX) + ' more — search or filter to narrow it down.</div>');
     setHtml(el.rows, out.join(''));
+    P.querySelectorAll('input[data-ind]').forEach(function (x) { x.indeterminate = true; });
+    // the header's box: everything shown (folders count for what's in them)
+    var vis = visibleFiles(d), st = tickState(vis);
+    el.allsel.checked = st === 'on'; el.allsel.indeterminate = st === 'some'; el.allsel.disabled = !vis.length;
     var nd = 0, nf = 0, bytes = 0;
     rows.forEach(function (e) { if (e.dir) nd++; else { nf++; bytes += e.size; } });
-    setHtml(el.sum, (nd ? nd + ' folder' + (nd === 1 ? '' : 's') + ' · ' : '') + nf + ' file' + (nf === 1 ? '' : 's') + (nf ? ' · ' + K.fmtBytes(bytes) : '') +
+    setHtml(el.sum, (nd ? plural(nd, 'folder') + ' · ' : '') + plural(nf, 'file') + (nf ? ' · ' + K.fmtBytes(bytes) : '') +
       (nf < r.all ? ' <span>(of ' + r.all + ')</span>' : ''));
+  }
+  function visibleFiles(d) {
+    var seen = {}, out = [];
+    shown.forEach(function (row) { filesOf(d, row).forEach(function (f) { if (!seen[f.key]) { seen[f.key] = 1; out.push(f); } }); });
+    return out;
+  }
+  function paintHint(pq) {
+    var hint = el.qhint;
+    if (!pq.conds.length && !pq.bad.length) { hint.hidden = true; setHtml(hint, ''); return; }
+    var words = { '>': 'after', '>=': 'from', '<': 'before', '<=': 'through', '=': 'on' };
+    var parts = pq.conds.map(function (c) {
+      var day = c.to - c.from >= 864e5 - 3600e3 * 2, at = new Date(c.from), shownAt;   // (a day can be 23 or 25 hours)
+      try { shownAt = day ? at.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : at.toLocaleString(undefined, { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); }
+      catch (e) { shownAt = at.toLocaleString(); }
+      return 'modified ' + words[c.op] + ' ' + shownAt;
+    });
+    hint.hidden = false;
+    setHtml(hint, (parts.length ? '🕑 ' + esc(parts.join(' and ')) : '') + (pq.bad.length ? (parts.length ? ' · ' : '') + '<span class="dv-err">Not a date: ' + esc(pq.bad.join(', ')) + '</span>' : ''));
+  }
+  // The bar for what's ticked: what can be done with all of it at once.
+  function paintSel() {
+    var d = view && cur(), bar = el.selbar;
+    var es = d ? selEntries(d) : [];
+    if (!es.length) { bar.hidden = true; setHtml(bar, ''); return; }
+    var hm = heldMaps(d.did), bytes = 0, here = 0, texts = 0, away = 0, kept = 0;
+    es.forEach(function (e) {
+      bytes += e.size;
+      var h = d.mine || heldOf(e, hm);
+      if (h) here++; else away++;
+      if (!d.mine && heldOf(e, hm)) kept++;
+      if (isText(e)) texts++;
+    });
+    var busy = zip && zip.state === 'zipping' || !!pending;
+    bar.hidden = false;
+    setHtml(bar, '<span class="dv-seln"><b>' + plural(es.length, 'file') + ' selected</b> · ' + K.fmtBytes(bytes) + (away && !d.mine ? ' · ' + away + ' not on this device' : '') + '</span>' +
+      '<span class="dv-selacts">' +
+        (away && !d.mine ? '<button type="button" class="dv-btn dv-sm dv-primary" data-act="sel-get"' + (d.ready ? '' : ' disabled title="' + esc(d.host) + ' can’t send right now"') + '>⬇ Get ' + away + '</button>' : '') +
+        '<button type="button" class="dv-btn dv-sm" data-act="sel-zip"' + (busy || (away && !d.ready) ? ' disabled' : '') + ' title="One .zip of them' + (away ? ' (gets the rest first)' : '') + ' — then download it or copy it as encoded text">🗜 Zip</button>' +
+        (texts ? '<button type="button" class="dv-btn dv-sm" data-act="sel-insert"' + (busy ? ' disabled' : '') + ' title="Insert ' + plural(texts, 'text file') + ' into the open room as code blocks' + (texts < es.length ? ' (the others aren’t text)' : '') + '">📝 Insert ' + texts + '</button>' : '') +
+        (kept ? '<button type="button" class="dv-btn dv-sm" data-act="sel-unhold" title="Remove this device’s copies (the drive keeps them)">× Remove ' + kept + ' here</button>' : '') +
+        '<button type="button" class="dv-btn dv-sm" data-act="sel-clear">Clear</button>' +
+      '</span>');
+  }
+  // One progress bar for everything being fetched, however many beams it takes.
+  function paintFetch() {
+    var f = view && view.fetch, box2 = el.fetch;
+    if (!f) { box2.hidden = true; setHtml(box2, ''); return; }
+    box2.hidden = false;
+    var pct = Math.floor(f.pct), line;
+    if (f.active) {
+      var what = f.state === 'prep' ? 'compressing there' + (f.prep ? ' · ' + f.prep + '%' : '…') : f.state === 'asking' ? 'asking' + (f.host ? ' ' + f.host : '') + '…' : f.state === 'saving' ? 'saving…' : '';
+      line = '<b>Getting ' + (f.files === 1 ? '1 file' : (f.done + f.failed) + ' of ' + f.files + ' files') + '</b> · ' + pct + '% · ' + K.fmtBytes(f.got) + ' of ' + K.fmtBytes(f.bytes) + (what ? ' · ' + what : '') +
+        (f.failed ? ' · <span class="dv-err">' + f.failed + ' failed</span>' : '');
+    } else {
+      line = (f.cancelled ? '<b>Stopped</b> — ' + plural(f.done, 'file') + ' got here' : '<b>✓ Got ' + plural(f.done, 'file') + '</b>' + (f.failed ? '' : ' · ' + K.fmtBytes(f.bytes))) +
+        (f.failed ? ' · <span class="dv-err">' + f.failed + ' failed: ' + esc(f.errors.map(function (x) { return x.name + ' (' + x.why + ')'; }).join(', ')) + '</span>' : '');
+    }
+    setHtml(box2, '<div class="dv-prog' + (f.active ? ' live' : '') + '"><div class="dv-prog-t"><span>' + line + '</span>' +
+      (f.active ? '<button type="button" class="dv-btn dv-sm" data-act="fetch-cancel">Stop</button>' : '<button type="button" class="dv-a dv-x" data-act="fetch-clear" aria-label="Dismiss">×</button>') + '</div>' +
+      '<div class="dv-meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><i style="width:' + (f.active ? pct : 100) + '%"></i></div></div>');
+  }
+  function paintZip() {
+    var b = el.zip;
+    if (!zip && !pending) { b.hidden = true; setHtml(b, ''); return; }
+    b.hidden = false;
+    if (pending && !zip) { setHtml(b, '<div class="dv-prog live"><div class="dv-prog-t"><span>Getting ' + plural(pending.keys.length, 'file') + ' here first, then ' + (pending.act === 'zip' ? 'zipping them' : 'inserting them') + '…</span><button type="button" class="dv-btn dv-sm" data-act="pending-cancel">Cancel</button></div></div>'); return; }
+    if (zip.state === 'zipping') {
+      var pct = Math.floor(zip.pct || 0);
+      setHtml(b, '<div class="dv-prog live"><div class="dv-prog-t"><span><b>Zipping ' + plural(zip.n, 'file') + '</b> · ' + pct + '%</span></div><div class="dv-meter"><i style="width:' + pct + '%"></i></div></div>');
+      return;
+    }
+    setHtml(b, '<div class="dv-zipready"><span class="dv-ic" aria-hidden="true">📦</span><span class="dv-n"><b>' + esc(zip.name) + '</b><small>' + plural(zip.n, 'file') + ' · ' + K.fmtBytes(zip.size) + '</small></span>' +
+      '<span class="dv-acts"><button type="button" class="dv-a" data-act="zip-save">⬇<span> Download</span></button>' +
+      '<button type="button" class="dv-a" data-act="zip-copy" title="Copy the .zip as encoded text — paste it anywhere; the “Decode Encoded Text” script turns it back into the .zip">⧉<span> Copy as text</span></button>' +
+      '<button type="button" class="dv-a dv-x" data-act="zip-clear" aria-label="Discard the zip">×</button></span></div>');
   }
   function upLine(u) {
     switch (u.state) {
@@ -317,19 +456,35 @@
     }
   }
   function live(u) { return u.state === 'queued' || u.state === 'packing' || u.state === 'sending' || u.state === 'placing'; }
+  // One progress bar for every upload; the files themselves folded underneath.
   function paintUploads() {
-    var ups = view ? view.uploads : [];
-    if (!ups.length) { setHtml(el.ups, ''); return; }
+    var ups = view ? view.uploads : [], b = el.ups;
+    if (!ups.length) { b.hidden = true; setHtml(b, ''); return; }
+    b.hidden = false;
     var names = {};
     drives().forEach(function (x) { names[x.did] = x.host + ' › ' + x.folder; });
-    setHtml(el.ups, '<div class="dv-h"><span>Uploads</span>' + (ups.some(function (u) { return !live(u); }) ? '<button type="button" class="dv-btn dv-sm" data-act="up-clear">Clear finished</button>' : '') + '</div>' +
-      '<ul class="dv-list">' + ups.map(function (u) {
-        var bad = u.state === 'error';
-        return '<li data-up="' + u.id + '"><span class="dv-ic" aria-hidden="true">' + (u.state === 'placed' ? '✅' : bad ? '⚠️' : '⬆') + '</span>' +
+    var total = 0, done = 0, n = 0, ok = 0, bad = 0, going = 0;
+    ups.forEach(function (u) {
+      if (u.state === 'cancelled') return;
+      n++; total += u.size;
+      if (u.state === 'placed' || u.state === 'sent' || u.state === 'placing') { done += u.size; if (u.state !== 'placing') ok++; }
+      else if (u.state === 'sending') done += u.size * (u.pct || 0) / 100;
+      else if (u.state === 'error') { done += u.size; bad++; }
+      if (live(u)) going++;
+    });
+    var pct = total ? Math.floor(done * 100 / total) : 100;
+    var line = going ? '<b>Uploading ' + (n === 1 ? '1 file' : (ok + bad) + ' of ' + n + ' files') + '</b> · ' + pct + '% · ' + K.fmtBytes(done) + ' of ' + K.fmtBytes(total)
+      : '<b>✓ Uploaded ' + plural(ok, 'file') + '</b>' + (bad ? ' · <span class="dv-err">' + bad + ' failed</span>' : '');
+    setHtml(b, '<div class="dv-prog' + (going ? ' live' : '') + '"><div class="dv-prog-t"><span>' + line + '</span>' +
+      (going ? '<button type="button" class="dv-btn dv-sm" data-act="up-stop">Stop</button>' : '<button type="button" class="dv-a dv-x" data-act="up-clear" aria-label="Dismiss">×</button>') + '</div>' +
+      '<div class="dv-meter"><i style="width:' + (going ? pct : 100) + '%"></i></div>' +
+      '<details class="dv-upd"' + (bad ? ' open' : '') + '><summary>' + plural(ups.length, 'file') + '</summary><ul class="dv-list">' + ups.map(function (u) {
+        var isBad = u.state === 'error';
+        return '<li data-up="' + u.id + '"><span class="dv-ic" aria-hidden="true">' + (u.state === 'placed' ? '✅' : isBad ? '⚠️' : '⬆') + '</span>' +
           '<span class="dv-n"><b>' + esc(u.name) + '</b><small>' + esc(K.fmtBytes(u.size) + ' → ' + (names[u.did] || 'drive') + (u.dir ? '/' + u.dir : '')) + '</small>' +
-          '<small class="' + (bad ? 'dv-err' : 'dv-ok') + '">' + esc(upLine(u)) + '</small></span>' +
+          '<small class="' + (isBad ? 'dv-err' : 'dv-ok') + '">' + esc(upLine(u)) + '</small></span>' +
           (live(u) && u.state !== 'placing' ? '<button type="button" class="dv-a dv-x" data-act="up-cancel" title="Cancel" aria-label="Cancel ' + esc(u.name) + '">×</button>' : '') + '</li>';
-      }).join('') + '</ul>');
+      }).join('') + '</ul></details></div>');
   }
   // Everything kept on this device, every drive (also files the drive no longer lists).
   function paintHeld() {
@@ -338,19 +493,20 @@
     if (!held.length) return;
     var bytes = 0;
     held.forEach(function (h) { bytes += h.size; });
-    setHtml(el.heldSum, 'On this device · ' + held.length + ' file' + (held.length === 1 ? '' : 's') + ' · ' + K.fmtBytes(bytes));
+    setHtml(el.heldSum, 'On this device · ' + plural(held.length, 'file') + ' · ' + K.fmtBytes(bytes));
     setHtml(el.heldList, '<ul class="dv-list">' + held.map(function (h) {
       return '<li data-id="' + esc(h.id) + '"><span class="dv-ic" aria-hidden="true">' + KIND_ICON[D.kindOf(h.name, h.mime)] + '</span>' +
         '<span class="dv-n"><b title="' + esc(h.path) + '">' + esc(h.name) + '</b><small>' + esc(K.fmtBytes(h.size) + ' · from ' + h.host + ' › ' + h.folder + (h.path.indexOf('/') > 0 ? '/' + h.path.slice(0, h.path.lastIndexOf('/')) : '') + ' · got ' + fmtWhen(h.at)) + '</small></span>' +
-        '<span class="dv-acts"><button type="button" class="dv-a" data-act="save" title="Download">⬇</button><button type="button" class="dv-a" data-act="copy" title="' + esc(copyHow(h)) + '">⧉</button>' +
+        '<span class="dv-acts">' + (isText(h) ? '<button type="button" class="dv-a" data-act="insert" title="Insert into the open room">📝</button>' : '') +
+        '<button type="button" class="dv-a" data-act="save" title="Download">⬇</button><button type="button" class="dv-a" data-act="copy" title="' + esc(copyHow(h)) + '">⧉</button>' +
         '<button type="button" class="dv-a dv-x" data-act="unhold" title="Remove from this device" aria-label="Remove ' + esc(h.name) + ' from this device">×</button></span></li>';
     }).join('') + '</ul><div class="dv-held-foot"><button type="button" class="dv-btn dv-sm" data-act="held-clear">' + (el.held.__arm ? 'Tap again to remove all' : 'Remove all from this device') + '</button></div>');
   }
   function hostLine(s) {
     if (s.state === 'running') {
-      var bits = [s.files + ' file' + (s.files === 1 ? '' : 's') + ' (' + K.fmtBytes(s.bytes) + ')' + (s.dirs ? ' in ' + s.dirs + ' folder' + (s.dirs === 1 ? '' : 's') : '') + ' listed for your other devices'];
+      var bits = [s.files + ' file' + (s.files === 1 ? '' : 's') + ' (' + K.fmtBytes(s.bytes) + ')' + (s.dirs ? ' in ' + plural(s.dirs, 'folder') : '') + ' listed for your other devices'];
       if (s.publishing) bits.push('updating the list…');
-      else if (s.waiting) bits.push(s.waiting + ' change' + (s.waiting === 1 ? '' : 's') + ' settling');
+      else if (s.waiting) bits.push(plural(s.waiting, 'change') + ' settling');
       if (s.packing) bits.push('compressing a big file someone asked for');
       return { t: 'Shared: ' + bits.join(' · ') + '.' + (s.err ? ' Last problem: ' + s.err : ''), warn: false };
     }
@@ -360,14 +516,19 @@
     if (s.state === 'error') return { t: s.note || 'Stopped after a problem.', warn: true, reconnect: true };
     return { t: s.state === 'starting' ? 'Starting…' : 'Not shared right now.', warn: false };
   }
+  function ignoreLine(s) {
+    var n = s && s.ignoreRules || 0, hid = s && s.ignored || 0;
+    return '<p class="dv-note dv-fine dv-ign">🙈 <b>driveignore</b> — ' + (n ? plural(n, 'rule') + (s && s.configured ? ' · ' + (hid ? hid + ' file' + (hid === 1 ? '' : 's') + ' / folder' + (hid === 1 ? '' : 's') + ' left out here' : 'nothing left out here') : '') : 'a room of .gitignore rules every shared drive follows') +
+      ' <button type="button" class="dv-link" data-act="ignore">Edit driveignore</button></p>';
+  }
   function paintHost() {
     var s = hostSt, body = el.hostBody;
     if (!V || !s) { setHtml(body, '<p class="dv-note">' + (V ? 'Loading…' : '') + '</p>'); return; }
-    if (!s.supported) { setHtml(body, '<p class="dv-note">Sharing a folder works in <b>desktop Chrome or Edge</b> (they can read and write a folder you pick). Phones and Safari can browse, fetch and upload.</p>'); return; }
+    if (!s.supported) { setHtml(body, '<p class="dv-note">Sharing a folder works in <b>desktop Chrome or Edge</b> (they can read and write a folder you pick). Phones and Safari can browse, fetch and upload.</p>' + ignoreLine(s)); return; }
     if (!s.configured) {
       setHtml(body, '<p class="dv-note">Pick a folder and your other devices can see what’s in it — names, sizes, dates, sealed with your Sync key — fetch any file, and upload into it. Only that list is kept in the cloud; files travel when someone asks. Big files are gzipped on the way when that gets them under 100 MB.</p>' +
         '<div class="dv-row2"><button type="button" class="dv-btn dv-primary" data-act="link">💽 Share a folder…</button></div>' +
-        (s.sync ? '' : '<p class="dv-note dv-warn">Needs Sync (Settings) to reach your other devices.</p>'));
+        (s.sync ? '' : '<p class="dv-note dv-warn">Needs Sync (Settings) to reach your other devices.</p>') + ignoreLine(s));
       return;
     }
     var h = hostLine(s), rs = window.__cadeBeamRecv && window.__cadeBeamRecv.status ? window.__cadeBeamRecv.status() : null;
@@ -383,6 +544,7 @@
         (s.state === 'running' ? '<button type="button" class="dv-btn dv-sm" data-act="scan" title="Look for changes now, and write the whole list again">Check now</button>' : '') +
         '<button type="button" class="dv-btn dv-sm" data-act="link">Change folder…</button>' +
         '<button type="button" class="dv-btn dv-sm" data-act="unlink">' + (unlinkArm ? 'Tap again to stop sharing' : 'Stop sharing') + '</button></div>' +
+      ignoreLine(s) +
       '<p class="dv-note dv-fine">Keeps working while this computer is locked, as long as it’s awake (not asleep) and this page stays open — in Chrome’s ' +
         'Settings › Performance you can add this site to “Always keep these sites active”.' +
         (rs && !rs.enabled ? ' With “Receive files from my other devices” off (Settings), sharing stops when you close Drive.' : '') + '</p>' +
@@ -431,6 +593,104 @@
     var b = blobs[h.id] && blobs[h.id].blob;
     if (b) { Cade.files.save(b, h.name); return; }
     V.heldBlob(h.id).then(function (blob) { if (blob) Cade.files.save(blob, h.name); else Cade.showToast(h.name + ' is no longer on this device', 'error', 3000); });
+  }
+
+  // ---- several files: get, zip, insert -------------------------------------------------------------------------
+  // The bytes of a file that's here (kept in this browser, or in this computer's own drive). → Promise<Blob>
+  function blobOf(d, e) {
+    if (d.mine) return V.localFile(e.key);
+    var h = heldOf(e, heldMaps(d.did));
+    if (!h) return Promise.reject(new Error(e.name + ' isn’t on this device'));
+    return blobNow(h.id).then(function (b) { if (!b) throw new Error(e.name + ' isn’t on this device any more'); return b; });
+  }
+  function notHere(d, es) { if (d.mine) return []; var hm = heldMaps(d.did); return es.filter(function (e) { return !heldOf(e, hm); }); }
+  // Do act ('zip' | 'insert') with these files — getting the ones that aren't here first.
+  function withFiles(d, es, act) {
+    var away = notHere(d, es);
+    if (!away.length) { (act === 'zip' ? makeZip : insertFiles)(d, es); return; }
+    var why = V.getMany(d.did, away.map(function (e) { return e.key; }));
+    if (why) { Cade.showToast(why, 'error', 4000); return; }
+    pending = { act: act, did: d.did, keys: es.map(function (e) { return e.key; }), away: away.map(function (e) { return e.key; }), t: Date.now() };
+    render();
+  }
+  // A pending zip / insert goes once its files are here (those that failed to come are left out, and said so).
+  function runPending() {
+    if (!pending || !view) return;
+    var d = cur();
+    if (!d || d.did !== pending.did) return;
+    var by = {};
+    d.entries.forEach(function (e) { by[e.key] = e; });
+    var es = pending.keys.map(function (k) { return by[k]; }).filter(Boolean), hm = heldMaps(d.did);
+    // until the fetch shows up at all (or a while has passed), keep waiting
+    var seen = pending.away.some(function (k) { return view.fstate[k] || (by[k] && heldOf(by[k], hm)); });
+    if (!seen && Date.now() - pending.t < 15000) return;
+    var waiting = es.filter(function (e) { var f = view.fstate[e.key]; return !heldOf(e, hm) && f && f.state !== 'error'; });
+    if (waiting.length || (view.fetch && view.fetch.active)) return;
+    var act = pending.act, here = es.filter(function (e) { return heldOf(e, hm); });
+    pending = null;
+    if (here.length < es.length) Cade.showToast(plural(es.length - here.length, 'file') + ' didn’t come — left out', 'error', 3500);
+    if (here.length) setTimeout(function () { (act === 'zip' ? makeZip : insertFiles)(d, here); }, 0);
+    else render();
+  }
+  // The folder the files have in common (to keep paths in the zip short).
+  function commonDir(es) {
+    var segs = null;
+    es.forEach(function (e) {
+      var s = e.path.split('/').slice(0, -1);
+      if (!segs) { segs = s; return; }
+      var i = 0; while (i < segs.length && i < s.length && segs[i].toLowerCase() === s[i].toLowerCase()) i++;
+      segs = segs.slice(0, i);
+    });
+    return (segs || []).join('/');
+  }
+  function makeZip(d, es) {
+    var Z = window.JSZip;
+    if (!Z) { Cade.showToast('Zip library not loaded (offline?)', 'error', 3500); return; }
+    var base = commonDir(es), name = K.safeName((base ? base.split('/').pop() : d.folder) || 'files') + '.zip';
+    zip = { state: 'zipping', pct: 0, n: es.length, name: name };
+    render();
+    var z = new Z(), me = zip;
+    Promise.all(es.map(function (e) {
+      return blobOf(d, e).then(function (b) {
+        var rel = base ? e.path.slice(base.length + 1) : e.path;
+        z.file(rel, b, { date: e.mtime ? new Date(e.mtime) : new Date(), compression: D.isPacked(e.name, e.mime, null) ? 'STORE' : 'DEFLATE' });
+      });
+    })).then(function () {
+      return z.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 }, mimeType: 'application/zip' },
+        function (m) { if (zip === me) { me.pct = m.percent; paintZip(); } });
+    }).then(function (blob) {
+      if (zip !== me) return;
+      zip = { state: 'ready', name: name, n: es.length, blob: blob, size: blob.size };
+      render();
+    }, function (err) {
+      if (zip === me) zip = null;
+      Cade.showToast('Couldn’t zip them: ' + ((err && err.message) || err), 'error', 4000);
+      render();
+    });
+  }
+  // Into the open room, each as "<path>" + a fenced code block — what Import Text does.
+  function insertFiles(d, es) {
+    var texts = es.filter(isText), big = texts.filter(function (e) { return e.size > INSERT_MAX; });
+    texts = texts.filter(function (e) { return e.size <= INSERT_MAX; });
+    if (big.length) Cade.showToast(plural(big.length, 'file') + ' over 5 MB left out — download those instead', 'info', 3500);
+    if (!texts.length) { if (!big.length) Cade.showToast('Only text and code files can be inserted', 'info', 3000); return; }
+    var importer = Cade.importText ? function (f) { return Cade.importText(f); } : window.routeIncomingFiles;
+    if (!importer) { Cade.showToast('Inserting isn’t available here', 'error', 3000); return; }
+    Promise.all(texts.map(function (e) {
+      return blobOf(d, e).then(function (b) {
+        var f = new File([b], e.name, { type: e.mime || 'text/plain', lastModified: e.mtime || Date.now() });
+        try { f.relativePath = e.path; } catch (x) {}
+        return f;
+      });
+    })).then(function (files) { return importer(files); }).catch(function (err) {
+      Cade.showToast('Couldn’t insert: ' + ((err && err.message) || err), 'error', 3500);
+    });
+  }
+  function entryOfRow(d, row) {
+    var key = row && row.getAttribute('data-key');
+    if (key) return d.entries.filter(function (x) { return x.key === key; })[0] || null;
+    var id = row && row.getAttribute('data-id'), h = id ? heldById(id) : null;
+    return h ? { key: h.key, path: h.path, name: h.name, size: h.size, mime: h.mime, mtime: h.mtime, fp: h.fp, held: h } : null;
   }
 
   // ---- uploads: ask about names already there -------------------------------------------------------------------
@@ -513,6 +773,26 @@
   }
 
   // ---- events --------------------------------------------------------------------------------------------
+  // Tick a row (shift: everything between it and the last one ticked); a folder's box takes all that's in it.
+  function onTick(t, shift) {
+    var d = cur();
+    if (!d) return;
+    var rowEl = t.closest('[data-i]'), i = rowEl ? +rowEl.getAttribute('data-i') : -1, row = shown[i];
+    if (!row) return;
+    var on = !!t.checked;
+    var rows = shift && lastSel >= 0 && lastSel !== i ? shown.slice(Math.min(lastSel, i), Math.max(lastSel, i) + 1) : [row];
+    rows.forEach(function (r) { filesOf(d, r).forEach(function (f) { if (on) sel[f.key] = 1; else delete sel[f.key]; }); });
+    lastSel = i;
+    render();
+  }
+  function onSelAll() {
+    var d = cur();
+    if (!d) return;
+    var vis = visibleFiles(d), all = tickState(vis) === 'on';
+    vis.forEach(function (f) { if (all) delete sel[f.key]; else sel[f.key] = 1; });
+    lastSel = -1;
+    render();
+  }
   function onClick(e) {
     var t = e.target.closest ? e.target.closest('[data-act],[data-kind],[data-sort]') : null;
     if (!t || !P.contains(t) || el.dialog.contains(t)) return;
@@ -523,6 +803,8 @@
       savePrefs(); render(); return;
     }
     var a = t.getAttribute('data-act'), d = cur(), row = t.closest('[data-key],[data-id]');
+    if (a === 'sel') { onTick(t, !!e.shiftKey); return; }
+    if (a === 'selall') { onSelAll(); return; }
     if (a === 'drive') { prefs.did = t.getAttribute('data-did') || ''; dir = ''; savePrefs(); render(); return; }
     if (a === 'cd') {
       dir = t.getAttribute('data-path') || ''; q = ''; el.q.value = '';
@@ -538,14 +820,36 @@
       if (why) Cade.showToast(why, 'error', 4500);
       return;
     }
-    if (a === 'lsave' || a === 'lcopy') {   // this computer's own drive
-      var e = row && d && d.mine ? d.entries.filter(function (x) { return x.key === row.getAttribute('data-key'); })[0] : null;
-      if (!e) return;
-      var fp = V.localFile(e.key);
-      if (a === 'lcopy') { copyBlob(e, fp); return; }
-      fp.then(function (f) { Cade.files.save(f, e.name); }, function (err) { Cade.showToast((err && err.message) || 'Couldn’t read it', 'error', 3500); });
+    if (a === 'insert') {
+      var hid = row && !row.getAttribute('data-key') && row.getAttribute('data-id'), hk = hid ? heldById(hid) : null;
+      if (hk) {   // from the list of what's on this device (its drive may be another, or gone)
+        insertFiles({ mine: false, did: hk.did, entries: [] }, [{ key: hk.key, path: hk.path, name: hk.name, size: hk.size, mime: hk.mime, mtime: hk.mtime, fp: hk.fp }]);
+        return;
+      }
+      var ie = d && entryOfRow(d, row);
+      if (ie) withFiles(d, [ie], 'insert');
       return;
     }
+    if (a === 'lsave' || a === 'lcopy') {   // this computer's own drive
+      var le = row && d && d.mine ? d.entries.filter(function (x) { return x.key === row.getAttribute('data-key'); })[0] : null;
+      if (!le) return;
+      var fp = V.localFile(le.key);
+      if (a === 'lcopy') { copyBlob(le, fp); return; }
+      fp.then(function (f) { Cade.files.save(f, le.name); }, function (err) { Cade.showToast((err && err.message) || 'Couldn’t read it', 'error', 3500); });
+      return;
+    }
+    // several at once
+    if (a === 'sel-get') { var es = selEntries(d), w = V.getMany(d.did, notHere(d, es).map(function (x) { return x.key; })); if (w) Cade.showToast(w, 'error', 4000); return; }
+    if (a === 'sel-zip') { withFiles(d, selEntries(d), 'zip'); return; }
+    if (a === 'sel-insert') { withFiles(d, selEntries(d).filter(isText), 'insert'); return; }
+    if (a === 'sel-unhold') { var hm = heldMaps(d.did); selEntries(d).forEach(function (x) { var hh = heldOf(x, hm); if (hh) V.unhold(hh.id); }); return; }
+    if (a === 'sel-clear') { sel = {}; lastSel = -1; render(); return; }
+    if (a === 'fetch-cancel') { V.cancelFetch(); return; }
+    if (a === 'fetch-clear') { V.clearFetch(); return; }
+    if (a === 'pending-cancel') { pending = null; render(); return; }
+    if (a === 'zip-save') { if (zip && zip.blob) Cade.files.save(zip.blob, zip.name); return; }
+    if (a === 'zip-copy') { if (zip && zip.blob) Cade.files.copyAsText(zip.blob, zip.name, 'application/zip'); return; }
+    if (a === 'zip-clear') { zip = null; render(); return; }
     var h = row && row.getAttribute('data-id') ? heldById(row.getAttribute('data-id')) : null;
     if (a === 'save') { if (h) doSave(h); return; }
     if (a === 'copy') { if (h) doCopy(h); return; }
@@ -558,7 +862,13 @@
     if (a === 'up') { el.file.value = ''; el.file.click(); return; }
     if (a === 'mkdir') { newFolder(); return; }
     if (a === 'up-cancel') { var u = t.closest('[data-up]'); if (u) V.cancelUpload(+u.getAttribute('data-up')); return; }
+    if (a === 'up-stop') { (view ? view.uploads : []).forEach(function (x) { if (live(x)) V.cancelUpload(x.id); }); return; }
     if (a === 'up-clear') { V.clearUploads(); return; }
+    if (a === 'ignore') {
+      V.editIgnore().then(function () { Cade.showToast('driveignore is open — one rule per line, like .gitignore', 'info', 3000); },
+        function (err) { Cade.showToast((err && err.message) || 'Couldn’t open driveignore', 'error', 3500); });
+      return;
+    }
     if (a === 'link') {
       // the folder picker needs this click: V.link() calls it before anything else
       V.link().then(function (r) {
@@ -616,6 +926,7 @@
     if (el.held) clearTimeout(el.held.__arm);
     closeDialog();
     P = null; el = {}; view = null; hostSt = null; blobs = {}; failed = '';
+    sel = {}; selDid = ''; lastSel = -1; shown = []; pending = null; zip = null;
   }
   function close() { var p = P; cleanup(); if (p) p.remove(); }
   function open() {
@@ -626,8 +937,9 @@
     P = Cade.mkPanel(PANEL_ID, '💽 Drive', bodyHtml());
     P._onClose = cleanup;
     el = {
-      top: q$('.dv-top'), tools: q$('.dv-tools'), crumbs: q$('.dv-crumbs'), q: q$('.dv-q'), scope: q$('.dv-scope'), up: q$('[data-act="up"]'), mk: q$('[data-act="mkdir"]'),
-      when: q$('.dv-when'), deep: q$('.dv-deep'), here: q$('.dv-here'), table: q$('.dv-table'), rows: q$('.dv-rows'), sum: q$('.dv-sum'), ups: q$('.dv-ups'),
+      top: q$('.dv-top'), tools: q$('.dv-tools'), crumbs: q$('.dv-crumbs'), q: q$('.dv-q'), qhint: q$('.dv-qhint'), scope: q$('.dv-scope'), up: q$('[data-act="up"]'), mk: q$('[data-act="mkdir"]'),
+      when: q$('.dv-when'), deep: q$('.dv-deep'), here: q$('.dv-here'), table: q$('.dv-table'), rows: q$('.dv-rows'), sum: q$('.dv-sum'), allsel: q$('.dv-allsel'),
+      selbar: q$('.dv-selbar'), fetch: q$('.dv-fetch'), zip: q$('.dv-zip'), ups: q$('.dv-ups'),
       held: q$('.dv-held'), heldSum: q$('.dv-held summary'), heldList: q$('.dv-held-list'), host: q$('.dv-host'), hostBody: q$('.dv-host-body'),
       file: q$('.dv-picker'), dialog: q$('.dv-dialog')
     };
@@ -635,8 +947,8 @@
     root.addEventListener('click', onClick);
     root.addEventListener('keydown', onKey);
     el.dialog.addEventListener('click', onDialogClick);
-    el.q.addEventListener('input', function () { q = el.q.value; paintList(); });
-    el.q.addEventListener('keydown', function (e) { if (e.key === 'Escape' && el.q.value) { e.stopPropagation(); el.q.value = ''; q = ''; paintList(); } });
+    el.q.addEventListener('input', function () { q = el.q.value; paintList(); paintSel(); });
+    el.q.addEventListener('keydown', function (e) { if (e.key === 'Escape' && el.q.value) { e.stopPropagation(); el.q.value = ''; q = ''; paintList(); paintSel(); } });
     el.scope.value = prefs.scope;
     el.scope.addEventListener('change', function () { prefs.scope = el.scope.value; savePrefs(); paintList(); });
     el.when.value = prefs.when;
@@ -671,9 +983,9 @@
 
   Cade.registerWidget({
     name: 'Drive',
-    description: 'Browse the folders your computers share as drives — fetch any file to this device, upload into them, make folders — and share a folder of this computer (desktop Chrome / Edge)',
+    description: 'Browse the folders your computers share as drives — fetch files to this device (several at once, or as one .zip), insert text files into the note, upload into them, make folders — and share a folder of this computer (desktop Chrome / Edge)',
     icon: '💽',
-    tags: 'drive,virtual drive,shared folder,network drive,remote files,files,folder,folders,upload,download,browse,file browser,explorer,finder,devices,multi-device,beam,sync',
+    tags: 'drive,virtual drive,shared folder,network drive,remote files,files,folder,folders,upload,download,browse,file browser,explorer,finder,devices,multi-device,beam,sync,zip,multi-select,select all,driveignore,gitignore,insert,import',
     open: open,
     close: close
   });

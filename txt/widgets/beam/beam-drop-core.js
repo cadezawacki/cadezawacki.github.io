@@ -26,6 +26,14 @@
  *              folder for browsing; kindOf() / sortRows() / clashes() serve
  *              the Drive widget's filters, columns and upload prompt;
  *              safeDir() cleans the folder an upload asks for.
+ *   search     parseQuery() splits a search into words and modified-time
+ *              conditions: >, >=, <, <=, = followed by a date (space optional)
+ *              — 2026-11-01, 2026-11-01 14:30, 11/1/2026, today, yesterday, now.
+ *   ignoring   ignoreRules() reads the driveignore room: .gitignore rules
+ *              (comments, ! to bring back, trailing / for folders, a leading
+ *              or middle / anchors to the top, *, ?, **, [a-z], \ escapes);
+ *              what a folder rule hides can't be brought back from inside it.
+ *              Case-insensitive, like Windows and macOS folders.
  *   skipping   dot files, dot folders, and the temp files browsers, editors
  *              and the OS leave around (.crdownload, .part, ~$x.docx, …).
  *   packing    a file over BIG (the cloud relay's limit) that isn't already
@@ -344,13 +352,144 @@
     return base + ' (' + Date.now() + ')' + ext;
   }
 
+  // ---- search: words + modified-time conditions --------------------------------------------------
+  var TIME_RE = /(>=|<=|=>|=<|>|<|=)\s*(today|yesterday|now|\d{4}-\d{1,2}-\d{1,2}(?:[ T]\d{1,2}:\d{2}(?::\d{2})?)?|\d{1,2}\/\d{1,2}\/\d{2,4}(?:[ T]\d{1,2}:\d{2}(?::\d{2})?)?)(?=\s|$)/gi;
+  // A timestamp → { from, to } (local time): the day, minute or second it names (now: that instant). null if no such date.
+  function timeSpan(s, now) {
+    var t = String(s).toLowerCase(), d, unit;
+    if (t === 'now') return { from: now, to: now + 1 };
+    if (t === 'today' || t === 'yesterday') {
+      d = new Date(now); d.setHours(0, 0, 0, 0);
+      if (t === 'yesterday') d.setDate(d.getDate() - 1);
+      var e = new Date(d.getTime()); e.setDate(e.getDate() + 1);
+      return { from: d.getTime(), to: e.getTime() };
+    }
+    var m = /^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ t](\d{1,2}):(\d{2})(?::(\d{2}))?)?$/.exec(t), y, mo, da;
+    if (m) { y = +m[1]; mo = +m[2]; da = +m[3]; }
+    else {
+      m = /^(\d{1,2})\/(\d{1,2})\/(\d{2,4})(?:[ t](\d{1,2}):(\d{2})(?::(\d{2}))?)?$/.exec(t);   // month/day/year
+      if (!m) return null;
+      mo = +m[1]; da = +m[2]; y = +m[3]; if (y < 100) y += 2000;
+    }
+    var hh = m[4] != null ? +m[4] : 0, mi = m[5] != null ? +m[5] : 0, ss = m[6] != null ? +m[6] : 0;
+    unit = m[6] != null ? 'second' : m[4] != null ? 'minute' : 'day';
+    if (mo < 1 || mo > 12 || da < 1 || da > 31 || hh > 23 || mi > 59 || ss > 59) return null;
+    d = new Date(y, mo - 1, da, hh, mi, ss, 0);
+    if (d.getMonth() !== mo - 1 || d.getDate() !== da) return null;   // 2026-02-30
+    var end = new Date(d.getTime());
+    if (unit === 'day') end.setDate(end.getDate() + 1); else end.setTime(end.getTime() + (unit === 'minute' ? 60000 : 1000));
+    return { from: d.getTime(), to: end.getTime() };
+  }
+  // "report >=2026-11-01 <2026-12-01" → { text: 'report', conds: [{ op, from, to, src }], bad: [], test(mtime) → bool }
+  // (> after the day / minute named, >= from its start, < before its start, <= up to its end, = within it).
+  function parseQuery(q, now) {
+    var conds = [], bad = [];
+    var text = String(q || '').replace(TIME_RE, function (all, op, ts) {
+      var sp = timeSpan(ts, now);
+      if (!sp) { bad.push(all.trim()); return ' '; }
+      conds.push({ op: op.replace('=>', '>=').replace('=<', '<='), from: sp.from, to: sp.to, src: all.trim() });
+      return ' ';
+    }).replace(/\s+/g, ' ').trim();
+    return {
+      text: text, conds: conds, bad: bad,
+      test: function (mtime) {
+        if (!conds.length) return true;
+        if (!(mtime > 0)) return false;
+        return conds.every(function (c) {
+          switch (c.op) {
+            case '>': return mtime >= c.to;
+            case '>=': return mtime >= c.from;
+            case '<': return mtime < c.from;
+            case '<=': return mtime < c.to;
+            default: return mtime >= c.from && mtime < c.to;
+          }
+        });
+      }
+    };
+  }
+
+  // ---- ignoring: .gitignore rules from the driveignore room ----------------------------------------
+  function reEsc(c) { return /[\\^$.*+?()[\]{}|\/-]/.test(c) ? '\\' + c : c; }
+  // One pattern (already without !, trailing / and anchoring /) → a regex source for a whole path.
+  function globRe(p) {
+    var re = '', i = 0;
+    while (i < p.length) {
+      var c = p.charAt(i);
+      if (c === '\\' && i + 1 < p.length) { re += reEsc(p.charAt(i + 1)); i += 2; continue; }
+      if (c === '*') {
+        if (p.charAt(i + 1) === '*' && (i === 0 || p.charAt(i - 1) === '/') && (i + 2 === p.length || p.charAt(i + 2) === '/')) {
+          if (i + 2 === p.length) { re += '.*'; i += 2; continue; }   // "x/**": everything inside
+          re += '(?:.*/)?'; i += 3; continue;                         // "**/": any folders, or none
+        }
+        while (p.charAt(i) === '*') i++;
+        re += '[^/]*';
+        continue;
+      }
+      if (c === '?') { re += '[^/]'; i++; continue; }
+      if (c === '[') {
+        var j = i + 1;
+        if (p.charAt(j) === '!' || p.charAt(j) === '^') j++;
+        if (p.charAt(j) === ']') j++;
+        while (j < p.length && p.charAt(j) !== ']') j++;
+        if (j < p.length) {
+          var body = p.slice(i + 1, j), neg = body.charAt(0) === '!' || body.charAt(0) === '^';
+          if (neg) body = body.slice(1);
+          body = body.replace(/\\(.)/g, '$1').replace(/[\\\]^]/g, '\\$&');
+          re += neg ? '[^/' + body + ']' : '[' + body + ']';
+          i = j + 1;
+          continue;
+        }
+      }
+      re += reEsc(c); i++;
+    }
+    return re;
+  }
+  // The driveignore room's text → { rules, test(path, isDir) → ignored? }. Paths are drive paths ("docs/a.txt").
+  function ignoreRules(text) {
+    var rules = [];
+    String(text || '').split(/\r?\n/).forEach(function (line) {
+      line = line.replace(/(^|[^\\])\s+$/, '$1');                        // trailing spaces go, unless escaped
+      if (!line || line.charAt(0) === '#') return;
+      var neg = false;
+      if (line.charAt(0) === '!') { neg = true; line = line.slice(1); }
+      else if (line.slice(0, 2) === '\\#' || line.slice(0, 2) === '\\!') line = line.slice(1);
+      line = line.replace(/\\ /g, ' ');
+      var dirOnly = false;
+      if (/[^\\]\/$/.test(line) || line === '/') { dirOnly = true; line = line.replace(/\/+$/, ''); }
+      if (!line) return;
+      var anchored = line.indexOf('/') >= 0;                               // a slash at the start or in the middle
+      line = line.replace(/^\/+/, '');
+      if (!line) return;
+      var src = globRe(line);
+      try { rules.push({ re: new RegExp('^' + (anchored ? '' : '(?:.*/)?') + src + '$', 'i'), neg: neg, dirOnly: dirOnly }); } catch (e) {}
+    });
+    function own(path, isDir) {
+      var out = false;
+      for (var i = 0; i < rules.length; i++) { var r = rules[i]; if ((!r.dirOnly || isDir) && r.re.test(path)) out = !r.neg; }
+      return out;
+    }
+    return {
+      rules: rules,
+      // a folder that is ignored hides everything inside it (gitignore can't bring a file back from there)
+      test: function (path, isDir) {
+        if (!rules.length) return false;
+        var segs = String(path || '').split('/').filter(Boolean);
+        for (var k = 1; k < segs.length; k++) if (own(segs.slice(0, k).join('/'), true)) return true;
+        return own(segs.join('/'), !!isDir);
+      },
+      // for a walk that already skipped ignored folders: just this one
+      own: function (path, isDir) { return rules.length ? own(String(path || ''), !!isDir) : false; }
+    };
+  }
+
   var api = {
     C: C, skipName: skipName, extOf: extOf, sniffPacked: sniffPacked, isPacked: isPacked, wantsPacking: wantsPacking, sampleWorth: sampleWorth,
     keepPacked: keepPacked, wireName: wireName, unwireName: unwireName, diffScan: diffScan, baseline: baseline, pending: pending,
     expired: expired, leftMs: leftMs, fmtLeft: fmtLeft, okId: okId, validOffer: validOffer, wireSize: wireSize, visible: visible,
     pruneChoices: pruneChoices, expiredIds: expiredIds, hash: hash, fingerprint: fingerprint, pathKey: pathKey, normSeen: normSeen,
     indexDiff: indexDiff, validEntry: validEntry, cleanPath: cleanPath, safeDir: safeDir, tree: tree, freeName: freeName,
-    under: under, kindOf: kindOf, sortRows: sortRows, clashes: clashes, KEY_RE: KEY_RE
+    under: under, kindOf: kindOf, sortRows: sortRows, clashes: clashes, KEY_RE: KEY_RE,
+    parseQuery: parseQuery, timeSpan: timeSpan, ignoreRules: ignoreRules
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window !== 'undefined' && !window.__cadeBeamDropCore) window.__cadeBeamDropCore = api;
