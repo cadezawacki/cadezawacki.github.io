@@ -1,4 +1,4 @@
-/* Beam — the widget panel (Send · QR stream · Inbox) and the receiver's card. Theme variables only. */
+/* Beam — the widget panel (Send · Folder · Drive · QR stream · Inbox) and the receiver's card. Theme variables only. */
 #beam-panel {
   top: calc(var(--menubar-h, 36px) + 12px); right: 12px; width: 400px;
   max-width: calc(100vw - 24px); max-height: calc(100vh - var(--menubar-h, 36px) - 24px); max-height: calc(100dvh - var(--menubar-h, 36px) - 24px);
@@ -13,6 +13,7 @@
 .beam-tabs button {
   flex: 1 1 0; min-height: 34px; font: inherit; font-weight: 600; color: var(--text-muted); background: none; border: 1px solid transparent;
   border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 0 4px; white-space: nowrap; min-width: 0;
 }
 .beam-tabs button.on { color: var(--accent); background: var(--surface-2); border-color: var(--border); }
 .beam-badge { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; font-size: 11px; line-height: 18px; color: var(--surface); background: var(--accent); box-sizing: border-box; }
@@ -22,7 +23,8 @@
 #beam-panel[data-tab="send"] .beam-pane[data-pane="send"],
 #beam-panel[data-tab="qr"] .beam-pane[data-pane="qr"],
 #beam-panel[data-tab="inbox"] .beam-pane[data-pane="inbox"],
-#beam-panel[data-tab="folder"] .beam-pane[data-pane="folder"] { display: flex; }
+#beam-panel[data-tab="folder"] .beam-pane[data-pane="folder"],
+#beam-panel[data-tab="drive"] .beam-pane[data-pane="drive"] { display: flex; }
 .beam-sync, .beam-nosync { display: flex; flex-direction: column; gap: 10px; }
 .beam-sync[hidden], .beam-nosync[hidden] { display: none; }
 .beam-h { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-faint); margin-top: 2px; }
@@ -76,7 +78,7 @@
 .beam-pick .beam-btn { flex: 1 1 auto; }
 .beam-hint { font-size: 11.5px; color: var(--text-faint); text-align: center; }
 .beam-drop.has .beam-hint { display: none; }
-.beam-file, .beam-qr-input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; overflow: hidden; }
+.beam-file, .beam-qr-input, .beam-dv-file { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; overflow: hidden; }
 .beam-picked, .beam-job-files, .beam-in-list, .beam-files { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .beam-picked:empty { display: none; }
 .beam-pf, .beam-cf, .beam-ir { display: flex; align-items: center; gap: 8px; min-height: 40px; }
@@ -217,6 +219,52 @@
 .beam-fo-st.warn { color: var(--error, #dc2626); }
 .beam-fo-row { display: flex; gap: 6px; flex-wrap: wrap; }
 .beam-fo-list .beam-ir small b { font-weight: 600; color: var(--accent); }
+.beam-of-new {
+  font-style: normal; font-weight: 700; font-size: 9.5px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--accent);
+  border: 1px solid var(--accent); border-radius: 4px; padding: 0 4px; margin-left: 4px; vertical-align: 1px;
+}
+.beam-link { font: inherit; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; }
+
+/* Drive: a computer's shared folder — browse, Beam over, Beam in. */
+.beam-dv-top { display: flex; flex-direction: column; gap: 8px; }
+.beam-dv-top:empty { display: none; }
+.beam-dv-pick { display: flex; gap: 4px; flex-wrap: wrap; }
+.beam-dv-pick button {
+  font: inherit; font-size: 12px; min-height: 30px; padding: 0 10px; border-radius: 15px; border: 1px solid var(--border); background: var(--surface);
+  color: var(--text-muted); cursor: pointer; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.beam-dv-pick button.on { color: var(--accent); border-color: var(--accent); background: var(--surface-2); }
+.beam-dv-pick button.off { opacity: 0.65; }
+.beam-dv-head { display: flex; align-items: center; gap: 8px; }
+.beam-dv-on { flex: 0 0 auto; font-size: 11px; font-weight: 600; color: var(--text-faint); padding: 2px 8px; border-radius: 10px; background: var(--surface-2); }
+.beam-dv-on.on { color: var(--success, #16a34a); }
+.beam-dv-tools { display: flex; flex-direction: column; gap: 6px; }
+.beam-dv-tools[hidden] { display: none; }
+.beam-dv-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; font-size: 12px; color: var(--text-faint); }
+.beam-dv-crumbs button {
+  font: inherit; color: var(--accent); background: none; border: 0; padding: 2px 4px; border-radius: 4px; cursor: pointer;
+  max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.beam-dv-crumbs button:hover { background: var(--surface-2); }
+.beam-dv-crumbs button:last-child { color: var(--text); font-weight: 600; }
+.beam-dv-bar { display: flex; gap: 6px; }
+.beam-dv-q {
+  flex: 1 1 auto; min-width: 0; min-height: 32px; padding: 0 10px; font: inherit; color: var(--text);
+  background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+}
+.beam-dv-q:focus { outline: none; border-color: var(--accent); }
+.beam-dv-bar .beam-btn { flex: 0 0 auto; }
+.beam-dv-bar .beam-btn:disabled { opacity: 0.5; cursor: default; border-color: var(--border); }
+.beam-dv-d { cursor: pointer; border-radius: 6px; }
+.beam-dv-d:hover, .beam-dv-d:focus-visible { background: var(--surface-2); outline: none; }
+.beam-dv-go { color: var(--text-faint); font-size: 18px; padding: 0 6px; }
+.beam-cf-n .beam-dv-ok { color: var(--success, #16a34a); white-space: normal; }
+.beam-cf-n .beam-dv-st { color: var(--accent); white-space: normal; }
+.beam-dv-ups { display: flex; flex-direction: column; gap: 4px; }
+.beam-dv-ups:empty { display: none; }
+.beam-dv-log { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; font-size: 11.5px; color: var(--text-muted); }
+.beam-dv-log.live { color: var(--accent); font-variant-numeric: tabular-nums; }
+.beam-dv-log span { color: var(--text-faint); }
 
 /* Touch: bigger targets. */
 @media (pointer: coarse) {
@@ -236,4 +284,7 @@
   .beam-cf .beam-acts { width: 100%; justify-content: flex-end; }
   .beam-ir .beam-acts { width: 100%; justify-content: flex-end; }
   .beam-of .beam-acts { width: 100%; justify-content: flex-end; }
+  .beam-tab-more { display: none; }
+  .beam-dv-bar { flex-wrap: wrap; }
+  .beam-dv-bar .beam-btn { flex: 1 1 100%; }
 }

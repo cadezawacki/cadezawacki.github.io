@@ -339,7 +339,8 @@
   function label(J) { return K.pathLabel(J.path, J.note, J.held && !J.over); }
 
   // ===== sending =====================================================================================
-  // files: [{ blob, name, mime, z?, ot? }] (z 'gzip': blob is compressed, ot its own type); dev: { inst, name }; hooks: { onUpdate(job) }.
+  // files: [{ blob, name, mime, z?, ot? }] (z 'gzip': blob is compressed, ot its own type); dev: { inst (or any box), name };
+  // hooks: { onUpdate(job), bg, meta (rides along with the offer as `dm`: e.g. which drive folder it is for) }.
   function send(dev, files, hooks) {
     var x = K.rid(12);
     var man = K.makeManifest(x, files.map(function (f) { return { name: f.name, size: f.blob.size, type: f.mime || f.blob.type, z: f.z, ot: f.ot }; }));
@@ -377,7 +378,9 @@
     if (J.over) return;
     var d = me();
     J.offerAt = now();
-    sendSig(J.to, { t: 'offer', x: J.x, m: J.man, sdp: sdp || '', n: d.name, k: d.kind }).catch(function () { fail(J, 'Couldn’t reach the cloud (offline?)'); });
+    var msg = { t: 'offer', x: J.x, m: J.man, sdp: sdp || '', n: d.name, k: d.kind };
+    if (J.hooks.meta) msg.dm = J.hooks.meta;
+    sendSig(J.to, msg).catch(function () { fail(J, 'Couldn’t reach the cloud (offline?)'); });
   }
   function bindOutDc(J, dc) {
     dc.binaryType = 'arraybuffer';
@@ -503,7 +506,8 @@
   }
   function onSigS(from, m) {
     var J = m && outJobs[m.x];
-    if (!J || from !== J.to) return;
+    // J.to may be a box of that tab (a drive's <inst>~d); answers come from the tab itself
+    if (!J || from !== J.to.replace(/~.*$/, '')) return;
     onPeerOut(J, m);
   }
   // Messages from the receiver (channel or signalling).
@@ -589,7 +593,8 @@
   }
 
   // ===== receiving ===================================================================================
-  // An offer from `from` (already unsealed). hooks: { onUpdate(job), onFile(job, i), onEnd(job) }.
+  // An offer from `from` (already unsealed). hooks: { onUpdate(job), onFile(job, i), onEnd(job), box (the box the offer
+  // came to, when not this tab's own: the relay path is named after it) }.
   function receive(from, msg, hooks) {
     var man = K.validManifest(msg && msg.m);
     if (!man || typeof from !== 'string') return null;
@@ -601,6 +606,7 @@
       state: 'receiving', path: 'connecting', note: '', err: '', over: false, done: 0, lastAckAt: 0,
       pc: null, dc: null, rref: null, rfn: null, rq: 0, rbuf: {}, rAckT: 0, t0: now(), lastProg: now(), lastTick: now(), held: false, timers: []
     };
+    J.rbox = (hooks && hooks.box) || box('r');
     J.meter = K.meter(man.total);
     J.cancel = function () { cancelIn(J); };
     J.label = function () { return label(J); };
@@ -681,7 +687,7 @@
     finishIn(J, all ? 'done' : 'error', all ? '' : m.err);
   }
   function listenRelayIn(J) {
-    ref('relay/' + box('r') + '/' + J.x).then(function (r) {
+    ref('relay/' + J.rbox + '/' + J.x).then(function (r) {
       if (!r || J.over) return;
       J.rref = r;
       try { r.child('ack').onDisconnect().remove(); } catch (e) {}
