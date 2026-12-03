@@ -4358,12 +4358,17 @@ window.Cade = (function () {
     //      up. seal(obj) / unseal(str) encrypt JSON with the sync key exactly as
     //      rooms are (AES-GCM) — the key itself is never handed out. device is
     //      this browser's identity: { id (per browser), tab (per page load),
-    //      inst (id-tab), name, kind: 'phone'|'tablet'|'desktop' } ----
+    //      inst (id-tab), name, kind: 'phone'|'tablet'|'desktop' }.
+    //      reconnect() cycles the connection (at most once a minute) — for a
+    //      page that must stay reachable while hidden: a socket that died in
+    //      the background otherwise isn't repaired until the page is back on
+    //      screen, and Firebase waits up to 5 minutes to reconnect a hidden page ----
     cloud: {
       configured() { const st = window.__store; return !!(st && st.get('cade-sync-key') && st.get('cade-firebase-url')); },
       ref(kind, sub) { return window.__cadeCloudRef(kind, sub); },
       seal(obj) { return window.__cadeCloudSeal(obj); },
       unseal(str) { return window.__cadeCloudUnseal(str); },
+      reconnect() { return window.__cadeCloudReconnect(); },
       get TIMESTAMP() { try { return firebase.database.ServerValue.TIMESTAMP; } catch { return Date.now(); } },
       serverNow() { return Date.now() + (window.__cadeCloudOffset || 0); },
       get device() { return window.__cadeDevice(); },
@@ -22500,6 +22505,18 @@ window.__cadeCloudSeal = function (obj) {
   const key = store.get('cade-sync-key') || '';
   if (!key) return Promise.reject(new Error('Sync is not set up'));
   return encryptText(JSON.stringify(obj), key);
+};
+let _cloudCycleAt = 0;
+window.__cadeCloudReconnect = function () {
+  const url = store.get('cade-firebase-url') || '';
+  if (!url || !store.get('cade-sync-key') || Date.now() - _cloudCycleAt < 60000) return false;
+  let db;
+  try { db = initFirebase(url); } catch { return false; }
+  if (!db) return false;
+  _cloudCycleAt = Date.now();
+  try { db.goOffline(); } catch {}
+  try { db.goOnline(); } catch {}
+  return true;
 };
 window.__cadeCloudUnseal = async function (str) {
   const key = store.get('cade-sync-key') || '';

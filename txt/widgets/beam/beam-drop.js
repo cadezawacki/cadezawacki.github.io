@@ -24,7 +24,13 @@
  *     "<name>.gz" marked z 'gzip', and the receiver unpacks it on arrival.
  *   - Offers are withdrawn 24 h after they went up (and the compressed copy
  *     deleted); every device also stops showing them by then on its own.
- *   - One tab per browser hosts (a Web Lock); it keeps answering while hidden.
+ *   - One tab per browser hosts (a Web Lock); it keeps answering while hidden
+ *     — a locked screen counts as hidden: the folder is still checked (once a
+ *     minute), and the presence entry that says "this device is here" is
+ *     written again whenever the connection comes back (the server deletes it
+ *     when the connection drops). A refresh the server doesn't confirm means a
+ *     dead socket, which nothing else heals while the page is hidden, so the
+ *     connection is cycled (Cade.cloud.reconnect).
  *
  * ANY DEVICE: watch(fn) lists the live offers from other devices' folders with
  *   whether their host is online; accept(offer) asks the host for it (a 'pull'
@@ -33,11 +39,14 @@
  *   beam-recv.js, accepts it and keeps it in the Inbox). Accepted and
  *   dismissed offers leave this device's list (remembered here for a day).
  *
- * THE BOX <inst>~d carries, sealed: pull {w 'drop'|'drive', o id, n, k} → the
- *   host; pull-prep {w, o, pct} (a drive compressing first), pull-ok {w, o, x},
- *   pull-no {w, o, why} → the asking device; and for drive uploads the beam's
- *   own messages (offer with dm {w:'drive', dir}, relay, cancel, hold, back)
- *   and put-done / put-err back.
+ * THE BOX <inst>~d carries, sealed: pull {w 'drop'|'drive', o id, n, k, rx?} →
+ *   the host; pull-prep {w, o, pct} (a drive compressing first), pull-ok {w, o,
+ *   x}, pull-no {w, o, why} → the asking device. A pull with rx 'd' (the Drive
+ *   widget) is answered with a beam to the asker's own <inst>~d (offer with dm
+ *   {w:'get', o}) that the widget keeps — not the Inbox. Drive uploads are
+ *   beams to the drive's box (offer with dm {w:'drive', dir, on}) answered by
+ *   put-done / put-err; mkdir {id, dir, n} by mkdir-ok / mkdir-no. Relay,
+ *   cancel, hold and back for any of these beams come through here too.
  *
  * Cloud layout (kind "bm", next to Beam's own nodes):
  *   drop/<id>   {s: sealed {n name, s size, t mime, z, zs, p path, fo folder, d hostDeviceId, hn hostName, hk kind,
@@ -51,6 +60,9 @@
   var Cade = window.Cade, K = window.__cadeBeamCore, L = window.__cadeBeamLink, D = window.__cadeBeamDropCore;
   if (!K || !L || !D) { console.error('beam-drop: load beam-core.js, beam-link.js and beam-drop-core.js first'); return; }
   var DC = D.C, KIND = 'bm', LOCK_NAME = 'cade-beam-drop', CHOICES_KEY = 'cade-beam-drop-choices';
+  var POLL_HIDDEN = 60000;   // folder checks while the page is hidden and nothing tells us about changes
+  var ACK_WAIT = 20000;      // a presence refresh the server hasn't confirmed by then: the socket is dead
+  var COMING_WAIT = 90000;  // told a file is coming to our box, yet no beam started by then (a host hidden for long runs slow timers)
   var K_CFG = 'beamdrop:cfg', K_SEEN = 'beamdrop:seen', K_OFFERS = 'beamdrop:offers', K_Z = 'beamdrop:z:';
 
   function idb() { return Cade.idbStore; }
@@ -83,7 +95,8 @@
     } catch (e) { return false; }
   }
   // Map lowPath → { path, name, handle, size, mtime, mime }; depth / max: how deep, how many files.
-  async function scan(root, depth, max) {
+  // withDirs: folders too, as { path, name, dir: true } (they don't count towards max).
+  async function scan(root, depth, max, withDirs) {
     var out = new Map(), n = 0;
     depth = depth == null ? DC.MAX_DEPTH : depth; max = max || DC.MAX_ENTRIES;
     async function walk(dir, segs, d) {
@@ -91,7 +104,13 @@
         if (n >= max) return;
         var name = entry.name;
         if (D.skipName(name)) continue;
-        if (entry.kind === 'directory') { if (d < depth) await walk(entry, segs.concat([name]), d + 1); continue; }
+        if (entry.kind === 'directory') {
+          if (d >= depth) continue;
+          var sub = segs.concat([name]);
+          if (withDirs) out.set(sub.join('/').toLowerCase(), { path: sub.join('/'), name: name, dir: true });
+          await walk(entry, sub, d + 1);
+          continue;
+        }
         var f;
         try { f = await entry.getFile(); } catch (e) { continue; }
         n++;
@@ -101,6 +120,13 @@
     }
     await walk(root, [], 0);
     return out;
+  }
+  // What went wrong, by the error's name — Chrome's messages don't say ("The request is not allowed by the user agent…").
+  function denied(e) { return !!e && (e.name === 'NotAllowedError' || /NotAllowed|permission/i.test(e.message || '')); }
+  function missing(e) { return !!e && (e.name === 'NotFoundError' || /NotFound/i.test(e.message || '')); }
+  // Is the linked folder itself gone (vs. a file in it vanishing mid-scan)?
+  async function rootGone(root) {
+    try { var it = root.values(); await it.next(); if (it.return) await it.return(); return false; } catch (e) { return missing(e); }
   }
   async function dirAt(root, segs, create) {
     var d = root;
@@ -148,11 +174,74 @@
     return out && D.keepPacked(f.size, out.size) ? out : null;
   }
 
+  // ---- presence that survives a dropped connection -----------------------------------------------------
+  // The node at `sub` (kind "bm") says this tab is here: { s: sealed body(), at }. The server deletes it when the
+  // connection drops (onDisconnect), so it is written again each time the connection comes back, and refreshed
+  // every minute. A refresh the server doesn't confirm in ACK_WAIT, or a connection that stays down a minute,
+  // means a dead or backed-off socket — which nothing else repairs while the page is hidden (Firebase waits up to
+  // 5 minutes to reconnect a hidden page; txt only cycles the connection when it comes back on screen) — so the
+  // connection is cycled. → { write(), stop() }
+  var healAt = 0;
+  function heal() {
+    var t = now();
+    if (t - healAt < 60000 || !Cade.cloud.reconnect) return;
+    healAt = t;
+    try { Cade.cloud.reconnect(); } catch (e) {}
+  }
+  function presence(sub, body) {
+    var P = { ref: null, conn: null, connFn: null, timer: 0, stopped: false, busy: false, again: false, up: true, downAt: 0 };
+    function write() {
+      if (P.stopped || !P.ref) return;
+      if (P.busy) { P.again = true; return; }
+      P.busy = true;
+      var r = P.ref, acked = false;
+      var t = setTimeout(function () { if (!acked && !P.stopped && P.up) heal(); }, ACK_WAIT);
+      Promise.resolve().then(body).then(function (b) { return Cade.cloud.seal(b); }).then(function (sealed) {
+        if (P.stopped) return;
+        try { r.onDisconnect().remove(); } catch (e) {}
+        return r.set({ s: sealed, at: Cade.cloud.TIMESTAMP });
+      }).then(function () { acked = true; }, function () { acked = true; }).then(function () {
+        clearTimeout(t);
+        P.busy = false;
+        if (P.again) { P.again = false; write(); }
+      });
+    }
+    ref(sub).then(function (r) {
+      if (!r || P.stopped) return;
+      P.ref = r;
+      write();
+      try {
+        P.conn = r.root.child('.info/connected');
+        P.connFn = P.conn.on('value', function (snap) {
+          var up = snap.val() === true;
+          if (up && !P.up) write();          // back: the server removed us while we were gone
+          if (!up && P.up) P.downAt = now();
+          P.up = up;
+        });
+      } catch (e) { P.conn = null; }
+      P.timer = setInterval(function () {
+        if (!P.up && P.downAt && now() - P.downAt > 60000) heal();
+        write();
+      }, 60000);
+    }).catch(function () {});
+    return {
+      write: write,
+      stop: function () {
+        if (P.stopped) return;
+        P.stopped = true;
+        clearInterval(P.timer);
+        if (P.conn && P.connFn) try { P.conn.off('value', P.connFn); } catch (e) {}
+        if (P.ref) { var r = P.ref; try { r.onDisconnect().cancel(); } catch (e) {} r.remove().catch(function () {}); }
+      }
+    };
+  }
+
   // ---- the box <inst>~d -----------------------------------------------------------------------------
   var sigUsers = 0, stopSig = null, routes = {};
   function sigOn() { if (sigUsers++ === 0 && !stopSig) stopSig = L.listenSig('d', onSig); }
   function sigOff() { if (--sigUsers <= 0) { sigUsers = 0; if (stopSig) { stopSig(); stopSig = null; } } }
-  // beam-drive.js plugs in here: 'drivePull', 'put' (an upload's offer), 'put-done', 'put-err'.
+  // beam-drive.js plugs in here: 'drivePull', 'put' (an upload's offer), 'get' (a file we asked for), 'put-done', 'put-err',
+  // 'mkdir', 'mkdir-ok', 'mkdir-no'.
   function route(name, fn) { routes[name] = fn; }
   function reply(to, m) { return L.sendSig(to + '~d', m).catch(function () {}); }
   function onSig(from, m) {
@@ -164,14 +253,17 @@
       if (h) h(from, m); else reply(from, { t: 'pull-no', w: m.w, o: m.o, why: 'Not shared from that device any more' });
     } else if (t === 'pull-ok' || t === 'pull-no' || t === 'pull-prep') onPullAnswer(from, m);
     else if (t === 'offer') {
-      if (routes.put) routes.put(from, m);
-      else if (typeof m.x === 'string') L.sendSig(from + '~s', { t: 'cancel', x: m.x, why: 'That drive isn’t running' }).catch(function () {});
+      var h2 = m.dm && m.dm.w === 'get' ? routes.get : routes.put;   // a file we asked a drive for, or an upload to our drive
+      if (h2) h2(from, m);
+      else if (typeof m.x === 'string') L.sendSig(from + '~s', { t: 'cancel', x: m.x, why: m.dm && m.dm.w === 'get' ? 'Not asked for here' : 'That drive isn’t running' }).catch(function () {});
     } else if (t === 'relay' || t === 'cancel' || t === 'hold' || t === 'back') L.onSigR(from, m);   // an upload under way
     else if (routes[t]) routes[t](from, m);
   }
 
   // ---- pulls: asking a folder's or a drive's device for a file ------------------------------------------
-  var pulls = {}, pullFns = [];   // 'w:o' → { state: 'asking' | 'prep' | 'coming' | 'done' | 'error', pct, x, err, t, timer, host }
+  // 'w:o' → { state: 'asking' | 'prep' | 'coming' | 'done' | 'error', pct, x, err, t, timer, host, hinst, rx, asking }
+  // (asking: this pull holds the box open — until the answer, or with rx 'd' until the file is here)
+  var pulls = {}, pullFns = [];
   function pkey(w, o) { return (w === 'drive' ? 'drive' : 'drop') + ':' + o; }
   function pullOf(w, o) { return pulls[pkey(w, o)] || null; }
   function onPulls(fn) { pullFns.push(fn); return function () { pullFns = pullFns.filter(function (f) { return f !== fn; }); }; }
@@ -187,10 +279,13 @@
     var p = pulls[k];
     if (!p) return;
     clearTimeout(p.timer);
+    var wait = p.state === 'coming' ? COMING_WAIT : DC.PULL_WAIT;
     p.timer = setTimeout(function () {
       var q = pulls[k];
       if (q && (q.state === 'asking' || q.state === 'prep')) { endPull(k); setPull(k, { state: 'error', err: 'No answer from ' + q.host + ' — is txt open there?', t: now() }); }
-    }, DC.PULL_WAIT);
+      // told it's coming, yet nothing came (the beam to our box never started)
+      else if (q && q.state === 'coming' && q.rx && !q.seen) { endPull(k); setPull(k, { state: 'error', err: 'The file never started from ' + q.host, t: now() }); }
+    }, wait);
   }
   // Can this tab take a beam right now? '' or why not.
   function recvReady() {
@@ -199,31 +294,41 @@
     if (!rs.online) return 'This device isn’t ready to receive yet — try again in a moment';
     return '';
   }
-  // Ask host { inst, name } for file o of w ('drop' | 'drive'). → '' when asked, else why it can't be.
-  function requestPull(w, o, host) {
-    var k = pkey(w, o), p = pulls[k];
+  // Ask host { inst, name } for file o of w ('drop' | 'drive'). opts.rx 'd': the file comes to this tab's <inst>~d
+  // (taken by routes.get) instead of the Inbox, so the receiver plugin needn't be on. → '' when asked, else why not.
+  function requestPull(w, o, host, opts) {
+    var k = pkey(w, o), p = pulls[k], rx = opts && opts.rx === 'd' ? 'd' : '';
     if (p && (p.state === 'asking' || p.state === 'prep' || p.state === 'coming')) return '';
-    var why = recvReady();
+    var why = rx ? '' : recvReady();
     if (why) return why;
     endPull(k);
     sigOn();
-    setPull(k, { state: 'asking', asking: true, t: now(), host: host.name, w: w, o: o });
+    setPull(k, { state: 'asking', asking: true, t: now(), host: host.name, hinst: host.inst, w: w, o: o, rx: rx });
     armPull(k);
-    var d = me();
-    L.sendSig(host.inst + '~d', { t: 'pull', w: w, o: o, n: d.name, k: d.kind }).catch(function () {
+    var d = me(), msg = { t: 'pull', w: w, o: o, n: d.name, k: d.kind };
+    if (rx) msg.rx = rx;
+    L.sendSig(host.inst + '~d', msg).catch(function () {
       endPull(k); setPull(k, { state: 'error', err: 'Couldn’t reach the cloud (offline?)', t: now() });
     });
     return '';
   }
+  // A beam that says it answers pull (w, o): is it one we asked that device for and still wait for?
+  function expects(w, o, from) {
+    var p = pulls[pkey(w, o)];
+    return !!(p && p.rx && p.hinst === from && (p.state === 'asking' || p.state === 'prep' || p.state === 'coming'));
+  }
+  function sawJob(w, o, x) { var p = pulls[pkey(w, o)]; if (p) { p.seen = true; if (!p.x) p.x = x; } }
   function onPullAnswer(from, m) {
     if (typeof m.o !== 'string') return;
     var k = pkey(m.w, m.o), p = pulls[k];
     if (!p || (p.state !== 'asking' && p.state !== 'prep')) return;
     if (m.t === 'pull-prep') { p.state = 'prep'; p.pct = Math.max(0, Math.min(100, +m.pct || 0)); armPull(k); pullsChanged(); return; }
-    endPull(k);
-    if (m.t === 'pull-no') { setPull(k, { state: 'error', err: String(m.why || 'Not available').slice(0, 200), t: now() }); return; }
+    if (m.t === 'pull-no') { endPull(k); setPull(k, { state: 'error', err: String(m.why || 'Not available').slice(0, 200), t: now() }); return; }
     if (typeof m.x !== 'string') return;
-    setPull(k, { state: 'coming', x: m.x, t: now(), host: p.host, w: p.w, o: p.o });
+    // rx 'd': keep the box open — the beam itself (offer, relay…) comes through it
+    if (!p.rx) endPull(k);
+    setPull(k, { state: 'coming', x: m.x, t: now(), host: p.host, hinst: p.hinst, w: p.w, o: p.o, rx: p.rx, asking: !!(p.rx && p.asking), seen: !!p.seen });
+    if (p.rx) armPull(k);
     // it may be under way, or even finished, already
     L.active('in').forEach(function (J) { if (J.x === m.x) onJob(J); });
     if (ended[m.x]) onJob(ended[m.x].J);
@@ -239,7 +344,9 @@
     Object.keys(pulls).forEach(function (k) {
       var p = pulls[k];
       if (p.state !== 'coming' || p.x !== J.x) return;
+      p.seen = true;
       if (!J.over) { var pct = Math.floor((J.prog && J.prog.pct) || 0); if (p.pct !== pct) { p.pct = pct; pullsChanged(); } return; }
+      endPull(k);
       if (J.state === 'done') { if (p.w === 'drop') choose(p.o); setPull(k, { state: 'done', t: now(), w: p.w, o: p.o }); }
       else setPull(k, { state: 'error', err: J.err || 'The transfer stopped', t: now() });
     });
@@ -251,8 +358,8 @@
   // =====================================================================================================
   var H = {
     cfg: null, seen: { known: {}, pend: {} }, offers: {}, loaded: null, state: 'off', note: '', owners: {}, running: false,
-    timer: 0, expT: 0, touchT: 0, busy: false, again: false, observer: null, observing: false, lock: null, sig: false,
-    presRef: null, queue: [], work: null, jobs: {}, subs: [], lastScan: 0, err: ''
+    timer: 0, expT: 0, busy: false, again: false, observer: null, observing: false, lock: null, sig: false,
+    pres: null, queue: [], work: null, jobs: {}, subs: [], lastScan: 0, err: ''
   };
   function hostStatus() {
     var list = Object.keys(H.offers).map(function (id) {
@@ -321,11 +428,10 @@
     H.running = false;
     clearTimeout(H.timer); H.timer = 0;
     clearInterval(H.expT); H.expT = 0;
-    clearInterval(H.touchT); H.touchT = 0;
     stopObserver();
     document.removeEventListener('visibilitychange', onVis);
     if (H.sig) { H.sig = false; sigOff(); }
-    if (H.presRef) { var r = H.presRef; H.presRef = null; try { r.onDisconnect().cancel(); } catch (e) {} r.remove().catch(function () {}); }
+    if (H.pres) { H.pres.stop(); H.pres = null; }
     H.queue = [];
     if (H.lock) { H.lock.drop(); H.lock = null; }
   }
@@ -334,8 +440,6 @@
     H.err = '';
     if (!H.sig) { H.sig = true; sigOn(); }
     present();
-    clearInterval(H.touchT);
-    H.touchT = setInterval(function () { if (H.presRef) H.presRef.child('at').set(Cade.cloud.TIMESTAMP).catch(function () {}); }, 60000);
     clearInterval(H.expT);
     H.expT = setInterval(expire, 60000);
     expire();
@@ -345,15 +449,9 @@
   }
   // This device hosts a folder: where to send pulls (this tab), shown as online.
   function present() {
+    if (H.pres) { H.pres.write(); return; }
     var d = me();
-    ref('dh/' + d.id).then(function (r) {
-      if (!r || !H.running) return;
-      H.presRef = r;
-      return Cade.cloud.seal({ i: d.inst, n: d.name, k: d.kind, fo: H.cfg ? H.cfg.folderName : '' }).then(function (s) {
-        try { r.onDisconnect().remove(); } catch (e) {}
-        return r.set({ s: s, at: Cade.cloud.TIMESTAMP });
-      });
-    }).catch(function () {});
+    H.pres = presence('dh/' + d.id, function () { return { i: d.inst, n: d.name, k: d.kind, fo: H.cfg ? H.cfg.folderName : '' }; });
   }
 
   // ---- the loop ---------------------------------------------------------------------------------
@@ -367,8 +465,8 @@
     clearTimeout(H.timer); H.timer = 0;
     if (!canScan()) return;
     var settling = D.pending(H.seen) > 0;
-    // hidden: only the observer (or a file still settling) brings a scan
-    if (document.visibilityState === 'hidden' && !settling) { if (!H.observer) return; kick(DC.POLL_OBSERVED * 2); return; }
+    // hidden (a locked screen too): a slow check — the observer, if there is one, brings changes sooner
+    if (document.visibilityState === 'hidden' && !settling) { kick(H.observer ? DC.POLL_OBSERVED * 2 : KIT.POLL_HIDDEN); return; }
     kick(settling ? Math.max(800, DC.SETTLE) : H.observer ? DC.POLL_OBSERVED : DC.POLL);
   }
   function tick() {
@@ -377,10 +475,11 @@
     if (H.busy) { H.again = true; return; }
     H.busy = true;
     pass().catch(function (e) {
-      var m = errMsg(e);
-      if (/NotAllowed|permission/i.test(m)) setState('permission');
-      else if (/NotFound/i.test(m)) setState('error', 'The folder “' + (H.cfg && H.cfg.folderName) + '” is gone — link it again');
-      else { H.err = m; emit(); }
+      if (denied(e)) { stopObserver(); setState('permission'); return; }
+      if (missing(e) && H.cfg) return rootGone(H.cfg.handle).then(function (gone) {
+        if (gone) setState('error', 'The folder “' + (H.cfg && H.cfg.folderName) + '” is gone — link it again'); else { H.err = errMsg(e); emit(); }
+      });
+      H.err = errMsg(e); emit();
     }).then(function () {
       H.busy = false;
       H.lastScan = now();
@@ -676,16 +775,18 @@
 
   L.onJobs(onJob);
 
+  var KIT = {
+    supported: supported, permitted: permitted, scan: scan, dirAt: dirAt, fileAt: fileAt, takeLock: takeLock, pack: pack,
+    denied: denied, missing: missing, rootGone: rootGone, sigOn: sigOn, sigOff: sigOff, route: route, reply: reply, requestPull: requestPull, pullOf: pullOf, forgetPull: forgetPull,
+    expects: expects, sawJob: sawJob, onPulls: onPulls, recvReady: recvReady, pullBadge: pullBadge, esc: esc,
+    presence: presence, POLL_HIDDEN: POLL_HIDDEN
+  };
   window.__cadeBeamDrop = {
     supported: supported, load: load, status: hostStatus, subscribe: function (fn) { H.subs.push(fn); return function () { H.subs = H.subs.filter(function (f) { return f !== fn; }); }; },
     start: start, stop: stop, link: link, reconnect: reconnect, unlink: unlink, withdraw: function (id) { withdraw(id); },
     syncNow: function () { if (canScan()) { if (H.busy) H.again = true; else kick(0); } },
     watch: watch, accept: accept, dismiss: dismiss, offerRow: offerRow, onOfferClick: onOfferClick,
-    kit: {
-      supported: supported, permitted: permitted, scan: scan, dirAt: dirAt, fileAt: fileAt, takeLock: takeLock, pack: pack,
-      sigOn: sigOn, sigOff: sigOff, route: route, reply: reply, requestPull: requestPull, pullOf: pullOf, forgetPull: forgetPull,
-      onPulls: onPulls, recvReady: recvReady, pullBadge: pullBadge, esc: esc
-    },
+    kit: KIT,   // POLL_HIDDEN is read from here each time (tests shorten it)
     _H: H
   };
 })();

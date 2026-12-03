@@ -112,23 +112,47 @@ test('what the first version stored (path → seen) carries over', function () {
   var d = D.diffScan(old, new Map([['a.txt', { path: 'a.txt', size: 5, mtime: 1 }]]), 200);
   assert.strictEqual(d.fresh.length, 0, 'a file known before stays known');
 });
-test('drive: the index follows the folder — settled files in, changes rewritten, gone files out', function () {
-  var S = D.C.SETTLE, t = 5000000;
-  var l = new Map([['a.txt', { path: 'a.txt', name: 'a.txt', size: 1, mtime: 1, mime: 'text/plain' }], ['sub/b.bin', { path: 'sub/b.bin', name: 'b.bin', size: 2, mtime: 2 }]]);
-  var r = D.indexDiff({}, {}, l, t);
-  assert.strictEqual(r.put.length, 0, 'settle first');
-  r = D.indexDiff({}, r.pend, l, t + S);
-  assert.deepStrictEqual(r.put.map(function (e) { return e.path; }).sort(), ['a.txt', 'sub/b.bin']);
+test('drive: the index follows the folder — random ids, settled files in, folders at once, changes rewritten, gone out', function () {
+  var S = D.C.SETTLE, t = 5000000, n = 0;
+  function newKey() { return 'id' + String(++n).padStart(8, '0'); }
+  var l = new Map([
+    ['a.txt', { path: 'a.txt', name: 'a.txt', size: 1, mtime: 1, mime: 'text/plain' }],
+    ['sub', { path: 'sub', name: 'sub', dir: true }],
+    ['sub/b.bin', { path: 'sub/b.bin', name: 'b.bin', size: 2, mtime: 2 }],
+    ['empty', { path: 'empty', name: 'empty', dir: true }]
+  ]);
+  var r = D.indexDiff({}, {}, l, t, newKey);
+  assert.deepStrictEqual(r.put.map(function (e) { return [e.path, e.dir]; }).sort(), [['empty', true], ['sub', true]], 'folders go up at once, files settle first');
   var pub = {};
-  r.put.forEach(function (e) { pub[e.key] = e.fp; assert.strictEqual(e.key, D.pathKey(e.path)); });
-  r = D.indexDiff(pub, r.pend, l, t + 2 * S);
+  function apply(res) {
+    res.put.forEach(function (e) { pub[e.key] = e.dir ? { p: e.path, d: 1, h: e.fp } : { p: e.path, s: e.size, m: e.mtime, h: e.fp }; });
+    res.del.forEach(function (k) { delete pub[k]; });
+  }
+  apply(r);
+  r = D.indexDiff(pub, r.pend, l, t + S, newKey);
+  assert.deepStrictEqual(r.put.map(function (e) { return e.path; }).sort(), ['a.txt', 'sub/b.bin']);
+  r.put.forEach(function (e) {
+    assert.ok(D.KEY_RE.test(e.key), 'a random id: ' + e.key);
+    assert.notStrictEqual(e.key, D.pathKey(e.path), 'not a hash of the path');
+  });
+  apply(r);
+  var keyA = Object.keys(pub).filter(function (k) { return pub[k].p === 'a.txt'; })[0];
+  r = D.indexDiff(pub, r.pend, l, t + 2 * S, newKey);
   assert.ok(!r.put.length && !r.del.length && !r.changed, 'nothing new');
-  var l2 = new Map(l); l2.set('a.txt', { path: 'a.txt', name: 'a.txt', size: 5, mtime: 9 }); l2.delete('sub/b.bin');
-  r = D.indexDiff(pub, {}, l2, t + 3 * S);
-  assert.deepStrictEqual(r.del, [D.pathKey('sub/b.bin')], 'gone: out at once');
+  var l2 = new Map(l); l2.set('a.txt', { path: 'a.txt', name: 'a.txt', size: 5, mtime: 9 }); l2.delete('sub/b.bin'); l2.delete('empty');
+  r = D.indexDiff(pub, {}, l2, t + 3 * S, newKey);
+  assert.strictEqual(r.del.length, 2, 'a gone file and a gone folder: out at once');
   assert.strictEqual(r.put.length, 0);
-  r = D.indexDiff(pub, r.pend, l2, t + 4 * S);
-  assert.deepStrictEqual(r.put.map(function (e) { return [e.key, e.size]; }), [[D.pathKey('a.txt'), 5]], 'changed: the same entry, rewritten');
+  apply(r);
+  r = D.indexDiff(pub, r.pend, l2, t + 4 * S, newKey);
+  assert.deepStrictEqual(r.put.map(function (e) { return [e.key, e.size]; }), [[keyA, 5]], 'changed: the same id, rewritten');
+  // the folder keeps its id while it's there; a folder that comes back gets a new one
+  var l3 = new Map(l2); l3.delete('sub');
+  apply(r);
+  var subKey = Object.keys(pub).filter(function (k) { return pub[k].p === 'sub'; })[0];
+  r = D.indexDiff(pub, {}, l3, t + 5 * S, newKey); apply(r);
+  r = D.indexDiff(pub, {}, l2, t + 6 * S, newKey);
+  assert.ok(r.put.length === 1 && r.put[0].key !== subKey);
 });
 test('drive: entries and upload folders from the network are made safe', function () {
   assert.strictEqual(D.cleanPath('../../etc/passwd', K.safeName), 'etc/passwd');
@@ -137,21 +161,37 @@ test('drive: entries and upload folders from the network are made safe', functio
   assert.strictEqual(D.safeDir('/../x//y/', K.safeName), 'x/y');
   assert.strictEqual(D.safeDir('con/a', K.safeName), '_con/a', 'names Windows refuses');
   assert.strictEqual(D.safeDir('a/b/c/d/e/f/g/h/i/j', K.safeName).split('/').length, D.C.DRIVE_DEPTH);
-  var e = D.validEntry(D.pathKey('x'), { p: 'docs/../r.txt', s: 3, m: 7, t: 'text/plain', h: 'abc' }, K.safeName, K.safeMime);
-  assert.deepStrictEqual([e.path, e.name, e.size, e.mtime, e.mime], ['docs/r.txt', 'r.txt', 3, 7, 'text/plain']);
-  assert.strictEqual(D.validEntry('nothex', { p: 'a', s: 1 }), null);
-  assert.strictEqual(D.validEntry(D.pathKey('x'), { p: '..', s: 1 }), null);
-  assert.strictEqual(D.validEntry(D.pathKey('x'), { p: 'a', s: -1 }), null);
+  var e = D.validEntry('k3j9x0a2b4c6d8', { p: 'docs/../r.txt', s: 3, m: 7, t: 'text/plain', h: 'abc' }, K.safeName, K.safeMime);
+  assert.deepStrictEqual([e.path, e.name, e.size, e.mtime, e.mime, !!e.dir], ['docs/r.txt', 'r.txt', 3, 7, 'text/plain', false]);
+  var d = D.validEntry('k3j9x0a2b4c6d8', { p: 'docs/Empty', d: 1 }, K.safeName, K.safeMime);
+  assert.deepStrictEqual([d.path, d.name, d.dir, d.size], ['docs/Empty', 'Empty', true, 0]);
+  assert.strictEqual(D.validEntry('NOT-AN-ID!', { p: 'a', s: 1 }), null);
+  assert.strictEqual(D.validEntry('short', { p: 'a', s: 1 }), null);
+  assert.strictEqual(D.validEntry('k3j9x0a2b4c6d8', { p: '..', s: 1 }), null);
+  assert.strictEqual(D.validEntry('k3j9x0a2b4c6d8', { p: 'a', s: -1 }), null);
 });
-test('drive: browsing one folder; free names for uploads', function () {
-  var E = function (p, s) { return { path: p, name: p.split('/').pop(), size: s }; };
-  var all = [E('b.txt', 1), E('A.txt', 2), E('docs/x.md', 3), E('docs/deep/y.md', 4), E('Photos/1.jpg', 5), E('file10.txt', 1), E('file9.txt', 1)];
+test('drive: browsing — folders (empty ones too), kinds, sorting, name clashes, free names', function () {
+  var E = function (p, s, m) { return { path: p, name: p.split('/').pop(), size: s, mtime: m || 0 }; };
+  var all = [E('b.txt', 1, 5), E('A.txt', 2, 9), E('docs/x.md', 3, 7), E('docs/deep/y.md', 4, 8), E('Photos/1.jpg', 5, 1), E('file10.txt', 1), E('file9.txt', 1),
+    { path: 'Empty', name: 'Empty', dir: true }, { path: 'docs/deep', name: 'deep', dir: true }];
   var top = D.tree(all, '');
-  assert.deepStrictEqual(top.dirs.map(function (d) { return [d.name, d.files, d.size]; }), [['docs', 2, 7], ['Photos', 1, 5]]);
+  assert.deepStrictEqual(top.dirs.map(function (d) { return [d.name, d.files, d.size, d.mtime]; }), [['docs', 2, 7, 8], ['Empty', 0, 0, 0], ['Photos', 1, 5, 1]]);
   assert.deepStrictEqual(top.files.map(function (f) { return f.name; }), ['A.txt', 'b.txt', 'file9.txt', 'file10.txt'], 'natural order');
   var docs = D.tree(all, 'docs');
   assert.deepStrictEqual(docs.dirs.map(function (d) { return d.path; }), ['docs/deep']);
   assert.deepStrictEqual(docs.files.map(function (f) { return f.path; }), ['docs/x.md']);
+  assert.deepStrictEqual(D.under(all, 'docs').map(function (f) { return f.path; }), ['docs/x.md', 'docs/deep/y.md']);
+  assert.strictEqual(D.under(all, '').length, 7);
+  assert.deepStrictEqual(['a.JPG', 'clip.mov', 'song.flac', 'r.pdf', 'main.py', 'b.tar.gz', 'x.bin'].map(function (n) { return D.kindOf(n, ''); }),
+    ['image', 'video', 'audio', 'doc', 'text', 'archive', 'other']);
+  assert.strictEqual(D.kindOf('noext', 'image/heic'), 'image');
+  var rows = top.dirs.concat(top.files);
+  assert.deepStrictEqual(D.sortRows(rows, 'size', true).map(function (r) { return r.name; }), ['docs', 'Photos', 'Empty', 'A.txt', 'b.txt', 'file9.txt', 'file10.txt'], 'folders first, then biggest');
+  assert.deepStrictEqual(D.sortRows(rows, 'mtime', true).filter(function (r) { return !r.dir; }).map(function (r) { return r.name; }), ['A.txt', 'b.txt', 'file9.txt', 'file10.txt']);
+  assert.deepStrictEqual(D.sortRows(rows, 'name', true).filter(function (r) { return !r.dir; }).map(function (r) { return r.name; }), ['file10.txt', 'file9.txt', 'b.txt', 'A.txt']);
+  var c = D.clashes(all, '', ['a.txt', 'EMPTY', 'new.txt']);
+  assert.deepStrictEqual(Object.keys(c).sort(), ['a.txt', 'empty']);
+  assert.strictEqual(c['a.txt'].path, 'A.txt'); assert.ok(c.empty.dir);
   var taken = { 'a.txt': 1, 'a (2).txt': 1 };
   assert.strictEqual(D.freeName('A.txt', function (n) { return !!taken[n]; }), 'A (3).txt');
   assert.strictEqual(D.freeName('new.txt', function (n) { return !!taken[n]; }), 'new.txt');
@@ -189,17 +229,25 @@ test('a packed file says so in the manifest, and only gzip passes', function () 
   v = K.validManifest({ v: 1, x: 'abcdef123456', files: [{ n: 'x', s: 1, z: 'gzip', ot: 'not a type!' }] });
   assert.strictEqual(v.files[0].z, 'gzip'); assert.ok(!('ot' in v.files[0]));
 });
-test('manifest: Beam and its receiver precache the folder and drive scripts', function () {
+test('manifest: Beam, its receiver and Drive precache what they load', function () {
   var mods = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'manifest.json'), 'utf8')).modules;
-  ['beam', 'beam-recv'].forEach(function (id) {
+  var need = {
+    beam: ['beam-core.js', 'beam-link.js', 'beam-drop-core.js', 'beam-drop.js'],
+    'beam-recv': ['beam-core.js', 'beam-link.js', 'beam-drop-core.js', 'beam-drop.js', 'beam-drive.js'],
+    drive: ['beam-core.js', 'beam-link.js', 'beam-drop-core.js', 'beam-drop.js', 'beam-drive.js']
+  };
+  Object.keys(need).forEach(function (id) {
     var m = mods.filter(function (x) { return x.id === id; })[0];
-    ['widgets/beam/beam-drop-core.js', 'widgets/beam/beam-drop.js', 'widgets/beam/beam-drive.js'].forEach(function (f) {
-      assert.ok(m.precache.indexOf(f) >= 0, id + ' precaches ' + f);
-      assert.ok(fs.existsSync(path.join(__dirname, '..', '..', f)), f + ' exists');
+    assert.ok(m, id + ' is in the manifest');
+    need[id].forEach(function (f) {
+      assert.ok(m.precache.indexOf('widgets/beam/' + f) >= 0, id + ' precaches ' + f);
     });
+    m.precache.concat([m.entry, m.css].filter(Boolean)).forEach(function (f) { assert.ok(fs.existsSync(path.join(__dirname, '..', '..', f)), f + ' exists'); });
   });
+  assert.ok(mods.filter(function (x) { return x.id === 'beam'; })[0].precache.indexOf('widgets/beam/beam-drive.js') < 0, 'Beam itself no longer has a drive tab…');
+  var beam = fs.readFileSync(path.join(__dirname, 'beam.js'), 'utf8');
+  assert.ok(beam.indexOf('data-tab="drive"') < 0 && beam.indexOf('beam-drive.js') < 0, '…the Drive widget has (widgets/drive/drive.test.js)');
 });
-
 // ---- simulated devices -----------------------------------------------------------------------------
 var TS = { '.sv': 'timestamp' };
 function stamp(v) {
@@ -209,8 +257,9 @@ function stamp(v) {
   }
   return v;
 }
+// An in-memory Realtime Database: values, listeners, .info/connected, and onDisconnect (run by setConnected(false)).
 function Cloud() {
-  var root = {}, ls = [], key = 0;
+  var root = { '.info': { connected: true } }, ls = [], key = 0, od = {};
   function segs(p) { return p.split('/').filter(Boolean); }
   function get(p) { var o = root; var s = segs(p); for (var i = 0; i < s.length; i++) { if (!o || typeof o !== 'object') return null; o = o[s[i]]; } return o === undefined ? null : o; }
   function put(p, v) {
@@ -235,25 +284,32 @@ function Cloud() {
     return {
       path: p,
       child: function (k) { return ref(p + '/' + k); },
+      get root() { return ref(''); },
       set: function (v) { put(p, v); return Promise.resolve(); },
       update: function (o) { Object.keys(o).forEach(function (k) { put(p + '/' + k, o[k]); }); return Promise.resolve(); },
       remove: function () { put(p, null); return Promise.resolve(); },
       push: function (v) { var k = 'k' + String(++key).padStart(8, '0'); put(p + '/' + k, v); return Promise.resolve(ref(p + '/' + k)); },
       on: function (t, fn) { var l = { p: p, t: t, fn: fn, seen: {}, last: undefined }; ls.push(l); setTimeout(fire, 0); fn.__l = l; return fn; },
       off: function (t, fn) { if (fn && fn.__l) { fn.__l.dead = true; ls = ls.filter(function (x) { return x !== fn.__l; }); } },
-      onDisconnect: function () { return { remove: function () {}, cancel: function () {} }; }
+      onDisconnect: function () { return { remove: function () { od[p] = 1; return Promise.resolve(); }, cancel: function () { delete od[p]; return Promise.resolve(); } }; }
     };
   }
-  return { ref: ref, get: get, put: put };
+  // the connection drops (the server runs every onDisconnect) or comes back
+  function setConnected(up) {
+    if (!up) { var paths = Object.keys(od); od = {}; paths.forEach(function (q) { put(q, null); }); }
+    put('.info/connected', !!up);
+  }
+  return { ref: ref, get: get, put: put, setConnected: setConnected };
 }
 // A folder as the File System Access API shows it: subfolders, files, writing.
 function Tree(name) {
-  var root = { kind: 'directory', name: name, entries: {} }, mt = Date.now();
+  var root = { kind: 'directory', name: name, entries: {} }, mt = Date.now(), perm = { v: 'granted' };
   function nf(n) { var e = new Error(n + ' was not found'); e.name = 'NotFoundError'; return e; }
   function dirHandle(node) {
     return {
       kind: 'directory', name: node.name,
       values: async function* () {
+        if (perm.v !== 'granted') throw denied();
         for (var n of Object.keys(node.entries)) { var c = node.entries[n]; if (c) yield c.kind === 'directory' ? dirHandle(c) : fileHandle(node, n); }
       },
       getDirectoryHandle: async function (n, o) {
@@ -268,13 +324,14 @@ function Tree(name) {
         if (c.kind !== 'file') { var e = new Error(n + ' is a folder'); e.name = 'TypeMismatchError'; throw e; }
         return fileHandle(node, n);
       },
-      queryPermission: async function () { return 'granted'; }, requestPermission: async function () { return 'granted'; }
+      queryPermission: async function () { return perm.v; }, requestPermission: async function () { perm.v = 'granted'; return perm.v; }
     };
   }
+  function denied() { var e = new Error('The request is not allowed'); e.name = 'NotAllowedError'; return e; }
   function fileHandle(parent, n) {
     return {
       kind: 'file', name: n,
-      getFile: async function () { var c = parent.entries[n]; if (!c || c.kind !== 'file') throw nf(n); return c.file; },
+      getFile: async function () { if (perm.v !== 'granted') throw denied(); var c = parent.entries[n]; if (!c || c.kind !== 'file') throw nf(n); return c.file; },
       createWritable: async function () {
         var parts = [];
         return {
@@ -298,6 +355,9 @@ function Tree(name) {
     add: function (p, bytes, type, mtime) { var w = walk(p, true); w.dir.entries[w.name] = { kind: 'file', name: w.name, file: new File([bytes], w.name, { type: type || '', lastModified: mtime || ++mt }) }; },
     remove: function (p) { var w = walk(p, false); if (w) delete w.dir.entries[w.name]; },
     read: function (p) { var w = walk(p, false), c = w && w.dir.entries[w.name]; return c && c.kind === 'file' ? c.file : null; },
+    isDir: function (p) { var w = walk(p, false), c = w && w.dir.entries[w.name]; return !!(c && c.kind === 'directory'); },
+    // Chrome takes the folder back (a tab in the background a while): reads fail until it's allowed again
+    revoke: function () { perm.v = 'prompt'; },
     handle: dirHandle(root)
   };
 }
@@ -342,7 +402,7 @@ function device(cloud, id, name, kind, folders) {
         : Promise.resolve(got.push({ name: F.n, wire: F.n, blob: F.blob, packed: false })));
     } });
   });
-  return { win: win, L: L, Drop: win.__cadeBeamDrop, Drive: win.__cadeBeamDrive, got: got, kv: kv, inst: id + '-t1' };
+  return { win: win, doc: doc, L: L, Drop: win.__cadeBeamDrop, Drive: win.__cadeBeamDrive, got: got, kv: kv, inst: id + '-t1' };
 }
 async function bytesOf(b) { return Buffer.from(await b.arrayBuffer()); }
 function logLines(n) { return Buffer.from(Array.from({ length: n }, function (_, i) { return 'line ' + i + ' of a long log file\n'; }).join('')); }
@@ -426,6 +486,17 @@ test('end to end: a new file in the folder is offered, accepted and beamed; a bi
     assert.ok(!seenB.offers.some(function (o) { return o.id === no.id; }));
     assert.ok(cloud.get('rooms/__cade_bm_fp/drop/' + no.id), 'still offered to others');
 
+    // while the page is hidden (a locked screen) the folder is still checked; a dropped connection heals by itself
+    A.Drop.kit.POLL_HIDDEN = 80;
+    A.doc.visibilityState = 'hidden';
+    folder.add('while-locked.txt', Buffer.from('saved while locked'), 'text/plain');
+    await until('offered while hidden', function () { return offerOf('while-locked.txt'); }, 8000);
+    A.doc.visibilityState = 'visible';
+    cloud.setConnected(false);
+    await until('host offline', function () { var o = offerOf('while-locked.txt'); return o && !o.online; });
+    cloud.setConnected(true);
+    await until('host online again', function () { var o = offerOf('while-locked.txt'); return o && o.online; });
+
     // 6. a file gone from the folder: Accept says so, and the offer is withdrawn
     folder.add('temp.txt', Buffer.from('x'), 'text/plain');
     var tmp = await until('temp offer', function () { return offerOf('temp.txt'); });
@@ -452,11 +523,11 @@ test('end to end: a new file in the folder is offered, accepted and beamed; a bi
 
     offA(); offB();
   } finally {
-    A.Drop.stop(); Object.assign(D.C, C0);
+    A.Drop.kit.POLL_HIDDEN = 60000; A.Drop.stop(); Object.assign(D.C, C0);
   }
 });
 
-test('end to end: a shared drive is listed everywhere, its files beamed on request, uploads written into it', async function () {
+test('end to end: a shared drive — listed under random ids, files fetched into the asking device, uploads replace or keep both, new folders, survives a dropped connection and says when it needs your OK', async function () {
   var C0 = fast();
   var cloud = Cloud(), tree = Tree('Projects');
   var readme = Buffer.from('# read me\n'.repeat(20)), top = Buffer.from('top level\n'), big = logLines(5000);
@@ -466,7 +537,7 @@ test('end to end: a shared drive is listed everywhere, its files beamed on reque
   tree.add('.git/config', Buffer.from('hidden'), '');
   var PC = device(cloud, 'pc', 'Desktop PC', 'desktop', { drive: tree });
   var B = device(cloud, 'phone', 'iPhone', 'phone', null);
-  var DV = 'rooms/__cade_bm_fp/vd/pc';
+  var DV = 'rooms/__cade_bm_fp/vd/pc', X = PC.Drop.kit, P0 = X.POLL_HIDDEN;
   try {
     assert.ok(PC.Drive.supported() && !B.Drive.supported(), 'sharing needs desktop + the File System Access API');
     assert.strictEqual((await B.Drive.load()).state, 'unsupported');
@@ -474,60 +545,88 @@ test('end to end: a shared drive is listed everywhere, its files beamed on reque
     await PC.Drive.start('plugin');
     assert.strictEqual((await PC.Drive.link()).name, 'Projects');
     await until('drive running', function () { return PC.Drive.status().state === 'running'; });
-    await until('index written', function () { return PC.Drive.status().files === 3; });
+    await until('index written', function () { return PC.Drive.status().files === 3 && PC.Drive.status().dirs === 2; });
     assert.strictEqual(PC.Drive.status().bytes, readme.length + top.length + big.length);
-    assert.ok(!PC.Drive.status().publishing);
+
+    // nothing in the cloud is a hash of a path: ids are random
+    var ids = Object.keys(cloud.get(DV + '/f'));
+    assert.strictEqual(ids.length, 5, '3 files + docs/ + videos/ (not .git)');
+    ['docs/readme.md', 'top.txt', 'videos/big.log', 'docs', 'videos'].forEach(function (p) { assert.ok(ids.indexOf(D.pathKey(p)) < 0, p); });
+    ids.forEach(function (k) { assert.ok(D.KEY_RE.test(k)); assert.ok(cloud.get(DV + '/f/' + k).s.charAt(0) === 'S', 'sealed'); });
 
     var seen = null, seenPC = null, pulls = {};
     var off = B.Drive.watch(function (v) {
       seen = v;
-      (v.drives[0] ? v.drives[0].files : []).forEach(function (e) { var p = B.Drive.pullOf(e.key); if (p) (pulls[e.path] = pulls[e.path] || {})[p.state] = 1; });
+      (v.drives[0] ? v.drives[0].entries : []).forEach(function (e) { var p = B.Drive.pullOf(e.key); if (p) (pulls[e.path] = pulls[e.path] || {})[p.state] = 1; });
     });
     var offPC = PC.Drive.watch(function (v) { seenPC = v; });
     var dv = await until('the drive on the phone', function () { return seen && seen.drives[0] && seen.drives[0].count === 3 && seen.drives[0]; });
-    assert.deepStrictEqual([dv.did, dv.folder, dv.host, dv.kind, dv.online, dv.bytes], ['pc', 'Projects', 'Desktop PC', 'desktop', true, readme.length + top.length + big.length]);
-    var e = dv.files.filter(function (x) { return x.path === 'docs/readme.md'; })[0];
-    assert.deepStrictEqual([e.name, e.size, e.mtime, e.mime, e.key], ['readme.md', readme.length, tree.read('docs/readme.md').lastModified, 'text/markdown', D.pathKey('docs/readme.md')]);
-    assert.strictEqual(e.fp, D.fingerprint('docs/readme.md', readme.length, e.mtime));
-    var t = D.tree(dv.files, '');
-    assert.deepStrictEqual(t.dirs.map(function (d) { return d.name; }), ['docs', 'videos']);
-    assert.deepStrictEqual(t.files.map(function (f) { return f.name; }), ['top.txt']);
+    assert.deepStrictEqual([dv.did, dv.folder, dv.host, dv.online, dv.ready, dv.needsOk, dv.bytes], ['pc', 'Projects', 'Desktop PC', true, true, false, readme.length + top.length + big.length]);
+    function entry(p) { return seen.drives[0] && seen.drives[0].entries.filter(function (x) { return x.path === p; })[0]; }
+    function keyOf(p) { return entry(p).key; }
+    var e = entry('docs/readme.md');
+    assert.deepStrictEqual([e.name, e.size, e.mtime, e.mime], ['readme.md', readme.length, tree.read('docs/readme.md').lastModified, 'text/markdown']);
+    assert.ok(entry('docs').dir && entry('videos').dir);
+    assert.deepStrictEqual(D.tree(dv.entries, '').dirs.map(function (d) { return d.name; }), ['docs', 'videos']);
     await sleep(50);
     assert.strictEqual(seenPC.drives.length, 0, 'a drive isn’t listed on its own computer');
-    function keyOf(p) { return D.pathKey(p); }
 
-    // 1. beam a small file over
+    // 1. fetch a small file: kept by the asking device (not its Inbox)
+    function held(p) { return seen.held.filter(function (h) { return h.path === p; })[0]; }
     assert.strictEqual(B.Drive.get('pc', keyOf('top.txt')), '');
-    await until('top.txt received', function () { return B.got.length === 1; }, 15000);
-    assert.ok((await bytesOf(B.got[0].blob)).equals(top));
-    await until('pull done', function () { var p = B.Drive.pullOf(keyOf('top.txt')); return p && p.state === 'done'; });
-    assert.strictEqual(B.Drive.get('pc', 'ffffffffffffff'), 'That file is no longer in the drive');
+    var h = await until('top.txt held here', function () { return held('top.txt'); }, 15000);
+    assert.ok((await bytesOf(await B.Drive.heldBlob(h.id))).equals(top));
+    assert.deepStrictEqual([h.did, h.key, h.name, h.size, h.host, h.folder], ['pc', keyOf('top.txt'), 'top.txt', top.length, 'Desktop PC', 'Projects']);
+    assert.strictEqual(B.got.length, 0, 'nothing went to the Inbox');
+    assert.strictEqual(B.Drive.pullOf(keyOf('top.txt')).state, 'done');
+    assert.strictEqual(B.Drive.get('pc', 'zzzzzzzzzzzzzz'), 'That file is no longer in the drive');
+    assert.strictEqual(B.Drive.get('pc', keyOf('docs')), 'That file is no longer in the drive', 'a folder isn’t fetched');
 
     // 2. a big compressible one is gzipped there first (the phone hears how far), unpacked here
     assert.strictEqual(B.Drive.get('pc', keyOf('videos/big.log')), '');
-    await until('big.log received', function () { return B.got.length === 2; }, 15000);
-    assert.strictEqual(B.got[1].wire, 'big.log.gz'); assert.ok(B.got[1].packed);
-    assert.ok((await bytesOf(B.got[1].blob)).equals(big), 'unpacked to the same bytes');
+    var hb = await until('big.log held', function () { return held('videos/big.log'); }, 15000);
+    assert.ok((await bytesOf(await B.Drive.heldBlob(hb.id))).equals(big), 'unpacked to the same bytes');
+    assert.strictEqual(hb.mime, 'text/plain');
     assert.ok(pulls['videos/big.log'].prep, 'the phone saw “compressing there”');
     var bfp = D.fingerprint('videos/big.log', big.length, tree.read('videos/big.log').lastModified);
     assert.ok(PC.kv.has('beamdrive:z:' + bfp), 'the compressed copy is kept for the next one');
-    B.Drive.forget(keyOf('videos/big.log'));
-    assert.strictEqual(B.Drive.get('pc', keyOf('videos/big.log')), '');
-    await until('big.log again, from the kept copy', function () { return B.got.length === 3; }, 15000);
-    assert.ok((await bytesOf(B.got[2].blob)).equals(big));
+    // × removes it from this device only
+    await B.Drive.unhold(hb.id);
+    assert.ok(!held('videos/big.log') && !(await B.Drive.heldBlob(hb.id)));
+    assert.strictEqual(B.Drive.pullOf(keyOf('videos/big.log')), null);
+    assert.ok(tree.read('videos/big.log'), 'still in the drive');
 
-    // 3. beam files into the drive: written into that folder under a free name
+    // an older client (no rx) still gets it the old way, through the Inbox
+    await B.L.sendSig(PC.inst + '~d', { t: 'pull', w: 'drive', o: keyOf('top.txt'), n: 'iPhone', k: 'phone' });
+    await until('inbox copy', function () { return B.got.length === 1; }, 15000);
+    assert.ok((await bytesOf(B.got[0].blob)).equals(top));
+
+    // 3. uploads: a new name goes in as is; a taken name: keep both, or replace; skip sends nothing
     function upl(n) { return seen.uploads.filter(function (u) { return u.name === n; }); }
     var note = Buffer.from('a note from the phone\n');
+    assert.deepStrictEqual(D.clashes(seen.drives[0].entries, 'docs', ['new.txt']), {});
     assert.strictEqual(B.Drive.put('pc', 'docs', [new File([note], 'new.txt', { type: 'text/plain' })]), '');
     await until('placed', function () { var u = upl('new.txt')[0]; return u && u.state === 'placed'; }, 15000);
     assert.strictEqual(upl('new.txt')[0].path, 'docs/new.txt');
     assert.ok((await bytesOf(tree.read('docs/new.txt'))).equals(note));
-    assert.strictEqual(B.Drive.put('pc', 'docs', [new File([Buffer.from('second')], 'new.txt', { type: 'text/plain' })]), '');
-    await until('placed again', function () { return upl('new.txt').filter(function (u) { return u.state === 'placed'; }).length === 2; }, 15000);
-    assert.strictEqual(upl('new.txt')[0].path, 'docs/new (2).txt', 'the name was taken');
+    await until('the index has it', function () { return entry('docs/new.txt'); });
+    assert.deepStrictEqual(Object.keys(D.clashes(seen.drives[0].entries, 'docs', ['NEW.txt'])), ['new.txt'], 'the widget sees the clash');
+    assert.strictEqual(B.Drive.put('pc', 'docs', [new File([Buffer.from('second')], 'new.txt')], { 'new.txt': 'keep' }), '');
+    await until('kept both', function () { return upl('new.txt').filter(function (u) { return u.state === 'placed'; }).length === 2; }, 15000);
+    assert.strictEqual(upl('new.txt')[0].path, 'docs/new (2).txt');
     assert.strictEqual((await bytesOf(tree.read('docs/new (2).txt'))).toString(), 'second');
-    await until('the index picks them up', function () { var d = seen.drives[0]; return d && ['docs/new.txt', 'docs/new (2).txt'].every(function (p) { return d.files.some(function (f) { return f.path === p; }); }); });
+    assert.strictEqual(B.Drive.put('pc', 'docs', [new File([Buffer.from('third, replacing')], 'NEW.txt')], { 'new.txt': 'replace' }), '');
+    await until('replaced', function () { return upl('NEW.txt').filter(function (u) { return u.state === 'placed'; }).length === 1; }, 15000);
+    assert.deepStrictEqual([upl('NEW.txt')[0].path, upl('NEW.txt')[0].replaced], ['docs/new.txt', true], 'written over the file, its name as spelled there');
+    assert.strictEqual((await bytesOf(tree.read('docs/new.txt'))).toString(), 'third, replacing');
+    var before = seen.uploads.length;
+    assert.strictEqual(B.Drive.put('pc', 'docs', [new File(['x'], 'new.txt')], { 'new.txt': 'skip' }), '');
+    assert.strictEqual(seen.uploads.length, before, 'skipped: nothing sent');
+    // a folder of that name is never replaced
+    assert.strictEqual(B.Drive.put('pc', '', [new File([Buffer.from('not a folder')], 'docs')], { docs: 'replace' }), '');
+    await until('placed beside the folder', function () { var u = upl('docs')[0]; return u && u.state === 'placed'; }, 15000);
+    assert.strictEqual(upl('docs')[0].path, 'docs (2)');
+    assert.ok(tree.isDir('docs'));
 
     // a big compressible upload travels gzipped and is unpacked before it's written; a new folder is made
     var huge = logLines(6000);
@@ -543,51 +642,84 @@ test('end to end: a shared drive is listed everywhere, its files beamed on reque
     assert.strictEqual(B.Drive.put('pc', '../../etc', [new File([Buffer.from('x')], 'x.txt')]), '');
     await until('placed safely', function () { var u = upl('x.txt')[0]; return u && u.state === 'placed'; }, 15000);
     assert.strictEqual(upl('x.txt')[0].path, 'etc/x.txt');
-    assert.ok(tree.read('etc/x.txt'));
 
     // a beam to the drive's box that isn't an upload is turned away
     var J = B.L.send({ inst: PC.inst + '~d', name: 'Desktop PC' }, [{ blob: new Blob(['zz']), name: 'z.txt', mime: 'text/plain' }], {});
     await until('refused', function () { return J.over; }, 15000);
     assert.strictEqual(J.state, 'cancelled'); assert.strictEqual(J.err, 'Not a drive upload');
-
     B.Drive.clearUploads();
     assert.strictEqual(seen.uploads.length, 0);
 
-    // 4. the index follows the folder: a changed file keeps its entry, a removed one goes
+    // 4. new folders: made there, listed (empty), and a name taken by a file says so
+    assert.strictEqual(await B.Drive.mkdir('pc', 'docs', 'Empty one'), 'docs/Empty one');
+    assert.ok(tree.isDir('docs/Empty one'));
+    await until('listed while empty', function () { var d = entry('docs/Empty one'); return d && d.dir; });
+    assert.deepStrictEqual(D.tree(seen.drives[0].entries, 'docs').dirs.map(function (d) { return [d.name, d.files]; }), [['Empty one', 0]]);
+    assert.strictEqual(await B.Drive.mkdir('pc', 'docs', 'EMPTY ONE'), 'docs/Empty one', 'already there: that one');
+    await assert.rejects(B.Drive.mkdir('pc', 'docs', 'new.txt'), /A file called new\.txt is already there/);
+    assert.strictEqual(await B.Drive.mkdir('pc', '', '.secret'), '_.secret', 'a dot folder wouldn’t be listed: made visible');
+
+    // 5. the index follows the folder: a changed file keeps its id, a removed one goes
+    var topKey = keyOf('top.txt');
     tree.add('top.txt', Buffer.from('top level, now longer\n'), 'text/plain');
-    await until('new size listed', function () { var f = seen.drives[0].files.filter(function (x) { return x.path === 'top.txt'; })[0]; return f && f.size === 22; });
-    assert.ok(cloud.get(DV + '/f/' + keyOf('top.txt')), 'same key');
+    await until('new size listed', function () { var f = entry('top.txt'); return f && f.size === 22; });
+    assert.strictEqual(keyOf('top.txt'), topKey, 'same id');
+    assert.ok(seen.held.some(function (x) { return x.key === topKey && x.fp !== entry('top.txt').fp; }), 'the copy here is now older than the drive’s');
     tree.remove('docs/readme.md');
-    await until('removed from the index', function () { return !seen.drives[0].files.some(function (x) { return x.path === 'docs/readme.md'; }); });
-    assert.ok(!cloud.get(DV + '/f/' + keyOf('docs/readme.md')));
-    await until('counts in the drive’s entry', function () { return seen.drives[0].count === seen.drives[0].files.length && PC.Drive.status().files === seen.drives[0].count; });
+    await until('removed from the index', function () { return !entry('docs/readme.md'); });
+    await until('counts in the drive’s entry', function () { return seen.drives[0].count === PC.Drive.status().files; });
 
-    // a file that vanished before the index caught up
-    PC.Drive.stop('plugin');
-    tree.remove('docs/new.txt');
-    await PC.Drive.start('plugin');
-    await until('drive running again', function () { return PC.Drive.status().state === 'running' && seen.drives[0].online; });
-    if (seen.drives[0].files.some(function (x) { return x.path === 'docs/new.txt'; })) {
-      var k = keyOf('docs/new.txt'), why = B.Drive.get('pc', k);
-      if (!why) await until('refused: gone', function () { var p = B.Drive.pullOf(k); return p && p.state === 'error' && /no longer/.test(p.err); });
-    }
+    // while the page is hidden (a locked screen) the folder is still checked
+    X.POLL_HIDDEN = 80;
+    PC.doc.visibilityState = 'hidden';
+    tree.add('while-locked.txt', Buffer.from('added while locked'), 'text/plain');
+    await until('indexed while hidden', function () { return entry('while-locked.txt'); }, 8000);
+    PC.doc.visibilityState = 'visible';
 
-    // 5. the drive's computer goes away: offline, nothing to get or put
+    // 6. the connection drops (the server removes its presence), then comes back: online again by itself
+    cloud.setConnected(false);
+    await until('offline while disconnected', function () { return !seen.drives[0].online; });
+    assert.ok(/offline/.test(B.Drive.get('pc', topKey)));
+    cloud.setConnected(true);
+    await until('online again', function () { return seen.drives[0].ready; });
+    assert.strictEqual(typeof cloud.get(DV + '/on').s, 'string', 'presence written in full again');
+
+    // 7. Chrome takes the folder back: the phone is told why, and Reconnect there fixes it
+    tree.revoke();
+    PC.Drive.syncNow();
+    await until('needs your OK', function () { return seen.drives[0].needsOk; });
+    assert.strictEqual(PC.Drive.status().state, 'permission');
+    assert.ok(/Allow on every visit/.test(B.Drive.get('pc', topKey)));
+    assert.ok(/Allow on every visit/.test(B.Drive.put('pc', '', [new File(['x'], 'y.txt')])));
+    assert.ok(await PC.Drive.reconnect());
+    await until('ready again', function () { return seen.drives[0].ready; });
+    assert.strictEqual(PC.Drive.status().state, 'running');
+
+    // a full rewrite (Check now): every entry under a new id, none left behind
+    var oldIds = Object.keys(cloud.get(DV + '/f')).sort();
+    PC.Drive.syncNow(true);
+    await until('rewritten', function () { var n = Object.keys(cloud.get(DV + '/f') || {}); return n.length === oldIds.length && n.every(function (k) { return oldIds.indexOf(k) < 0; }); });
+
+    // 8. the drive's computer goes away: offline, nothing to get or put
     PC.Drive.stop('plugin');
     await until('offline', function () { return seen.drives[0] && !seen.drives[0].online; });
     assert.ok(/offline/.test(B.Drive.get('pc', keyOf('top.txt'))));
     assert.ok(/offline/.test(B.Drive.put('pc', '', [new File(['x'], 'y.txt')])));
+    await assert.rejects(B.Drive.mkdir('pc', '', 'x'), /offline/);
     assert.ok(seen.drives[0].count > 0, 'still listed while it’s shared');
 
-    // 6. stop sharing: gone from the list
+    // 9. stop sharing: gone from the list; what this device kept stays until removed
     await PC.Drive.unlink();
     await until('drive gone', function () { return seen.drives.length === 0; });
     assert.ok(!cloud.get(DV));
     assert.strictEqual(PC.Drive.status().state, 'setup');
     assert.ok(!PC.kv.has('beamdrive:cfg') && !PC.kv.has('beamdrive:z:' + bfp));
+    assert.strictEqual(seen.held.length, 1);
+    await B.Drive.clearHeld();
+    assert.strictEqual(seen.held.length, 0);
     off(); offPC();
   } finally {
-    PC.Drive.stop(); Object.assign(D.C, C0);
+    X.POLL_HIDDEN = P0; PC.Drive.stop(); Object.assign(D.C, C0);
   }
 });
 
