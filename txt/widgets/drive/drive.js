@@ -6,6 +6,10 @@
  * archives), by when it changed, by "on this device", or list everything
  * below the folder at once; sort by name, size, modified or kind.
  *
+ * This computer's own drive (when it shares one) is listed first: its files
+ * are already here, so their rows offer Download · Copy (read straight from
+ * the folder), and uploads / + Folder go straight into it.
+ *
  * Files: Get fetches a file to this device — straight from that computer,
  * direct over Wi-Fi or through the cloud relay (big compressible files are
  * gzipped there and unpacked here). It stays in this browser (IndexedDB) and
@@ -109,7 +113,7 @@
       '<div class="dv-ups"></div>' +
       '<details class="dv-held"><summary></summary><div class="dv-held-list"></div></details>' +
       '<details class="dv-host"><summary>Share a folder of this computer</summary><div class="dv-host-body"></div></details>' +
-      '<input type="file" class="dv-file" multiple tabindex="-1" aria-hidden="true">' +
+      '<input type="file" class="dv-picker" multiple tabindex="-1" aria-hidden="true">' +
       '<div class="dv-dialog" hidden></div>' +
     '</div>';
   }
@@ -165,7 +169,7 @@
       if (e.dir) return !filtering;
       if (prefs.kind !== 'all' && D.kindOf(e.name, e.mime) !== prefs.kind) return false;
       if (prefs.when !== 'any' && !(e.mtime && t - e.mtime <= WHEN_MS[prefs.when])) return false;
-      if (prefs.here && !heldOf(e, hm)) return false;
+      if (prefs.here && !d.mine && !heldOf(e, hm)) return false;   // a drive on this computer: all of it is here
       return true;
     });
     return { rows: D.sortRows(list, prefs.sort, prefs.desc), hm: hm, all: all, flat: !!(ql || prefs.deep || prefs.here) };
@@ -202,15 +206,20 @@
       return;
     }
     var pick = list.length > 1 ? '<div class="dv-pick" role="group" aria-label="Drive">' + list.map(function (x) {
-      return '<button type="button" data-act="drive" data-did="' + esc(x.did) + '" class="' + (x.did === d.did ? 'on' : '') + (x.online ? '' : ' off') + '">💽 ' + esc(x.host) + ' › ' + esc(x.folder) + '</button>';
+      return '<button type="button" data-act="drive" data-did="' + esc(x.did) + '" class="' + (x.did === d.did ? 'on' : '') + (x.online ? '' : ' off') + '">' +
+        (x.mine ? '💻 This computer' : '💽 ' + esc(x.host)) + ' › ' + esc(x.folder) + '</button>';
     }).join('') + '</div>' : '';
-    var st = d.ready ? '<span class="dv-st ok">online</span>' : d.needsOk ? '<span class="dv-st warn">needs your OK there</span>' : d.online ? '<span class="dv-st">paused</span>' : '<span class="dv-st">offline</span>';
-    var why = d.ready ? '' : d.needsOk
+    var st = d.ready ? '<span class="dv-st ok">' + (d.mine ? 'shared' : 'online') + '</span>' : d.needsOk ? '<span class="dv-st warn">needs your OK' + (d.mine ? '' : ' there') + '</span>'
+      : d.online ? '<span class="dv-st">paused</span>' : '<span class="dv-st">' + (d.mine ? 'not shared' : 'offline') + '</span>';
+    var why = d.ready ? '' : d.mine ? (d.needsOk
+        ? 'Chrome took the folder back, so other devices can’t reach it. Click <b>Reconnect</b> (below) and choose <b>Allow on every visit</b> — then it keeps working while this computer is locked.'
+        : 'Not shared right now — see “Share a folder of this computer” below.')
+      : d.needsOk
       ? 'Chrome took the folder back on ' + esc(d.host) + '. Click <b>Reconnect</b> in Drive there and choose <b>Allow on every visit</b> — then it keeps working while that computer is locked.'
       : d.online ? esc(d.host) + ' isn’t sharing right now — open Drive there.'
       : esc(d.host) + ' is offline — it needs to be awake with txt open (locked is fine). The list below is how it last looked.';
-    setHtml(el.top, pick + '<div class="dv-drive"><span class="dv-ic" aria-hidden="true">💽</span><span class="dv-dn"><b>' + esc(d.folder) + '</b>' +
-      '<small>on ' + esc(d.host) + ' · ' + d.count + ' file' + (d.count === 1 ? '' : 's') + ' · ' + K.fmtBytes(d.bytes) + '</small></span>' + st + '</div>' +
+    setHtml(el.top, pick + '<div class="dv-drive"><span class="dv-ic" aria-hidden="true">' + (d.mine ? '💻' : '💽') + '</span><span class="dv-dn"><b>' + esc(d.folder) + '</b>' +
+      '<small>' + (d.mine ? 'on this computer, shared with your other devices' : 'on ' + esc(d.host)) + ' · ' + d.count + ' file' + (d.count === 1 ? '' : 's') + ' · ' + K.fmtBytes(d.bytes) + '</small></span>' + st + '</div>' +
       (why ? '<p class="dv-note' + (d.needsOk ? ' dv-warn' : '') + '">' + why + '</p>' : ''));
     tools.hidden = table.hidden = false;
     // where we are
@@ -227,6 +236,10 @@
     });
   }
   function actCell(e, h, d) {
+    if (d.mine) {   // already on this computer: read straight from the folder
+      return '<button type="button" class="dv-a" data-act="lsave" title="Download a copy">⬇<span> Download</span></button>' +
+        '<button type="button" class="dv-a" data-act="lcopy" title="' + esc(copyHow(e)) + '">⧉<span> Copy</span></button>';
+    }
     var p = V.pullOf(e.key);
     if (view.saving[e.key]) return '<span class="dv-busy">Saving…</span>';
     if (p && (p.state === 'asking' || p.state === 'prep' || p.state === 'coming')) {
@@ -402,14 +415,17 @@
   function heldById(id) { return (view ? view.held : []).filter(function (h) { return h.id === id; })[0] || null; }
   function blobNow(id) { return blobs[id] && blobs[id].blob ? Promise.resolve(blobs[id].blob) : V.heldBlob(id); }
   function doCopy(h) {
-    var how = copyHow(h), bp = blobNow(h.id).then(function (b) { if (!b) throw new Error('It’s no longer on this device'); return b; });
-    var done = function () { Cade.showToast('Copied ' + h.name + (how === 'Copy the image' ? ' (image)' : ''), 'success', 2000); };
-    var fail = function (e) { Cade.showToast('Couldn’t copy ' + h.name + ': ' + ((e && e.message) || e), 'error', 3500); };
+    copyBlob(h, blobNow(h.id).then(function (b) { if (!b) throw new Error('It’s no longer on this device'); return b; }), blobs[h.id] && blobs[h.id].blob);
+  }
+  // f: { name, mime, size }; bp: Promise of its Blob; ready: the Blob if it's at hand already.
+  function copyBlob(f, bp, ready) {
+    var how = copyHow(f);
+    var done = function () { Cade.showToast('Copied ' + f.name + (how === 'Copy the image' ? ' (image)' : ''), 'success', 2000); };
+    var fail = function (e) { Cade.showToast('Couldn’t copy ' + f.name + ': ' + ((e && e.message) || e), 'error', 3500); };
     if (how === 'Copy its text') { writeClip('text/plain', bp.then(function (b) { return b.text(); }).then(function (t) { return new Blob([t], { type: 'text/plain' }); })).then(done, fail); return; }
     if (how === 'Copy the image') { writeClip('image/png', bp.then(toPng)).then(done, fail); return; }
-    var b = blobs[h.id] && blobs[h.id].blob;
-    if (b && Cade.files && Cade.files.copyAsText) { Cade.files.copyAsText(b, h.name, h.mime); return; }
-    bp.then(function (blob) { return Cade.files.copyAsText(blob, h.name, h.mime); }).catch(fail);
+    if (ready && Cade.files && Cade.files.copyAsText) { Cade.files.copyAsText(ready, f.name, f.mime); return; }
+    bp.then(function (blob) { return Cade.files.copyAsText(blob, f.name, f.mime); }).catch(fail);
   }
   function doSave(h) {
     var b = blobs[h.id] && blobs[h.id].blob;
@@ -522,6 +538,14 @@
       if (why) Cade.showToast(why, 'error', 4500);
       return;
     }
+    if (a === 'lsave' || a === 'lcopy') {   // this computer's own drive
+      var e = row && d && d.mine ? d.entries.filter(function (x) { return x.key === row.getAttribute('data-key'); })[0] : null;
+      if (!e) return;
+      var fp = V.localFile(e.key);
+      if (a === 'lcopy') { copyBlob(e, fp); return; }
+      fp.then(function (f) { Cade.files.save(f, e.name); }, function (err) { Cade.showToast((err && err.message) || 'Couldn’t read it', 'error', 3500); });
+      return;
+    }
     var h = row && row.getAttribute('data-id') ? heldById(row.getAttribute('data-id')) : null;
     if (a === 'save') { if (h) doSave(h); return; }
     if (a === 'copy') { if (h) doCopy(h); return; }
@@ -605,7 +629,7 @@
       top: q$('.dv-top'), tools: q$('.dv-tools'), crumbs: q$('.dv-crumbs'), q: q$('.dv-q'), scope: q$('.dv-scope'), up: q$('[data-act="up"]'), mk: q$('[data-act="mkdir"]'),
       when: q$('.dv-when'), deep: q$('.dv-deep'), here: q$('.dv-here'), table: q$('.dv-table'), rows: q$('.dv-rows'), sum: q$('.dv-sum'), ups: q$('.dv-ups'),
       held: q$('.dv-held'), heldSum: q$('.dv-held summary'), heldList: q$('.dv-held-list'), host: q$('.dv-host'), hostBody: q$('.dv-host-body'),
-      file: q$('.dv-file'), dialog: q$('.dv-dialog')
+      file: q$('.dv-picker'), dialog: q$('.dv-dialog')
     };
     var root = q$('.dv');
     root.addEventListener('click', onClick);

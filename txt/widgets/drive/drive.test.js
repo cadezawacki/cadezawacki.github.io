@@ -148,7 +148,7 @@ test('an upload into a name that’s there asks first: Replace · Keep both · S
   var t = load({});
   t.reg.open(); await tick();
   t.V.watchFn(driveView());
-  var file = t.pg.el('.dv-file'), dlg = t.pg.el('.dv-dialog');
+  var file = t.pg.el('.dv-picker'), dlg = t.pg.el('.dv-dialog');
   function pick(p) { dlg.fire('click', { target: { closest: function () { return { disabled: false, getAttribute: function () { return p; } }; } } }); }
   // no clash: straight up
   file.files = [new File(['n'], 'new.txt')]; file.fire('change');
@@ -171,6 +171,51 @@ test('an upload into a name that’s there asks first: Replace · Keep both · S
   assert.ok(/A folder there has this name/.test(dlg.innerHTML) && /data-pick="replace" disabled/.test(dlg.innerHTML));
   pick('keep'); await tick();
   assert.deepStrictEqual(t.V.calls.filter(function (c) { return c[0] === 'put'; }).pop()[4], { docs: 'keep' });
+  t.reg.close();
+});
+test('nothing a row is made of is hidden by the stylesheet (a file row once shared the hidden input’s class)', async function () {
+  var t = load({});
+  t.reg.open(); await tick();
+  t.V.watchFn(driveView([{ id: 'pc:k00000001', did: 'pc', key: 'k00000001', path: 'top.txt', name: 'top.txt', size: 30, mime: 'text/plain', fp: 'fk00000001', at: Date.now(), host: 'Desktop PC', folder: 'Projects' }]));
+  var html = rowsHtml(t), used = {};
+  (html.match(/class="[^"]*"/g) || []).forEach(function (c) { c.slice(7, -1).split(/\s+/).forEach(function (x) { if (x) used[x] = 1; }); });
+  assert.ok(used['dv-row'] && used['dv-file'] && used['dv-dir'], 'file and folder rows rendered');
+  // top-level rules (outside @container / @media) that hide or shrink what they match
+  var css = fs.readFileSync(path.join(__dirname, 'drive.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  var depth = 0, top = '';
+  for (var i = 0; i < css.length; i++) {
+    var ch = css[i];
+    if (ch === '@') { var j = css.indexOf('{', i), k = j + 1, n = 1; while (n && k < css.length) { if (css[k] === '{') n++; else if (css[k] === '}') n--; k++; } i = k - 1; continue; }
+    top += ch;
+  }
+  var bad = [];
+  top.replace(/([^{}]+)\{([^}]*)\}/g, function (m, sel, decl) {
+    if (!/width:\s*1px|display:\s*none/.test(decl)) return m;
+    sel.split(',').map(function (x) { return x.trim(); }).forEach(function (one) {
+      var cls = /^\.([\w-]+)$/.exec(one);   // a bare class: it would hide anything carrying it
+      if (cls && used[cls[1]]) bad.push(one);
+    });
+    return m;
+  });
+  assert.deepStrictEqual(bad, [], 'rows use a class the stylesheet hides');
+  assert.ok(/\.dv-picker\s*\{[^}]*width:\s*1px/.test(top) && !used['dv-picker'], 'the hidden input has a class of its own');
+  t.reg.close();
+});
+test('this computer’s own drive: listed first, its files offer Download · Copy straight away (no Get), all count as here', async function () {
+  var t = load({});
+  t.reg.open(); await tick();
+  var v = driveView();
+  v.drives[0].mine = true; v.drives[0].host = 'This PC';
+  t.V.watchFn(v);
+  var top = t.pg.el('.dv-top').innerHTML, html = rowsHtml(t);
+  assert.ok(/on this computer, shared with your other devices/.test(top) && />shared</.test(top));
+  assert.ok(/data-act="lsave"/.test(html) && /data-act="lcopy"/.test(html));
+  assert.ok(!/data-act="get"/.test(html) && !/data-act="unhold"/.test(html), 'nothing to fetch or remove: it’s here');
+  t.reg.close();
+  t = load({ 'cade-drive-prefs': JSON.stringify({ here: true }) });
+  t.reg.open(); await tick();
+  t.V.watchFn(v);
+  assert.deepStrictEqual(names(t), ['photo.jpg', 'readme.md', 'top.txt'], '“On this device” keeps them all');
   t.reg.close();
 });
 test('a drive that needs your OK, or is offline, says why and turns Get / Upload off', async function () {
