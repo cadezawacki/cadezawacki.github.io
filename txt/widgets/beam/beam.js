@@ -17,12 +17,8 @@
  * with Accept (beamed here) and × — for 24 h; and, on a desktop Chrome / Edge,
  * linking a folder on this computer so every new file in it — or a new version
  * of one already there — is offered to all your devices (over 100 MB it's
- * gzipped first when that gets it under 100 MB).
- *
- * Drive (beam-drive.js): the folders your computers share as drives — browse
- * one (folders, search), Beam any file of it here (it lands in the Inbox), or
- * Beam files into the folder you're looking at (Upload, or drop them on the
- * panel); and, on a desktop Chrome / Edge, sharing a folder of this computer.
+ * gzipped first when that gets it under 100 MB). (A folder shared as a drive
+ * is the Drive widget's — widgets/drive/drive.js.)
  *
  * File pills: "📡 Beam to another device" / "▦ Send as a QR stream" in a pill's
  * menu run this widget with the file handed over (Cade.files.take).
@@ -54,11 +50,6 @@
     return (window.__cadeBeamCore ? Promise.resolve() : load(BASE + 'beam-core.js')).then(function () { return load(BASE + 'beam-link.js'); })
       .then(function () { if (!window.__cadeBeamLink) throw new Error('Beam failed to start'); return window.__cadeBeamLink; });
   }
-  // The Beam drive (beam-drive.js, needs the folder's toolkit): null when it can't load.
-  function loadDrive() {
-    if (window.__cadeBeamDrive) return Promise.resolve(window.__cadeBeamDrive);
-    return load(BASE + 'beam-drive.js').then(function () { return window.__cadeBeamDrive || null; }, function () { return null; });
-  }
   // The Beam folder (beam-drop.js): null when it can't load — the rest of Beam works without it.
   function loadDrop() {
     if (window.__cadeBeamDrop) return Promise.resolve(window.__cadeBeamDrop);
@@ -66,7 +57,7 @@
       .then(function () { return window.__cadeBeamDrop || null; }, function () { return null; });
   }
 
-  var prefs = { tab: 'send', qr: 'send', lastDid: '', bg: false, drive: '' };
+  var prefs = { tab: 'send', qr: 'send', lastDid: '', bg: false };
   function loadPrefs() { try { var p = JSON.parse(Cade.store.get(PREFS_KEY) || 'null'); if (p) for (var k in prefs) if (k in p) prefs[k] = p[k]; } catch (e) {} }
   function savePrefs() { try { Cade.store.set(PREFS_KEY, JSON.stringify(prefs)); } catch (e) {} }
 
@@ -78,8 +69,6 @@
   var inboxRows = [], inboxUrls = [], stopInbox = null, stopJobs = null, liveRows = {}, clearArm = 0;
   var seq = 0, pendingHandoff = null;
   var D = null, stopOffers = null, offHost = null, offerList = [], hostSt = null, unlinkArm = 0;
-  var V = null, stopDrives = null, offDrive = null, driveView = null, driveSt = null, driveArm = 0, driveFailed = false;
-  var dv = { did: '', dir: '', q: '' };   // the drive being browsed, its folder, the search
   // Set innerHTML only when it changes: the folder's status updates often, and rebuilding the
   // buttons under the pointer would swallow a click.
   function setHtml(node, html) { if (node.__html !== html) { node.__html = html; node.innerHTML = html; } }
@@ -90,8 +79,7 @@
       '<div class="beam-tabs" role="tablist">' +
         '<button type="button" role="tab" data-tab="send">Send</button>' +
         '<button type="button" role="tab" data-tab="folder">Folder<span class="beam-badge beam-fo-badge" hidden></span></button>' +
-        '<button type="button" role="tab" data-tab="drive">Drive</button>' +
-        '<button type="button" role="tab" data-tab="qr">QR<span class="beam-tab-more"> stream</span></button>' +
+        '<button type="button" role="tab" data-tab="qr">QR stream</button>' +
         '<button type="button" role="tab" data-tab="inbox">Inbox<span class="beam-badge" hidden></span></button>' +
       '</div>' +
       '<div class="beam-pane" data-pane="send">' +
@@ -137,21 +125,6 @@
         '<div class="beam-h">A folder on this computer</div>' +
         '<div class="beam-fo"></div>' +
       '</div>' +
-      '<div class="beam-pane" data-pane="drive">' +
-        '<div class="beam-dv-top"></div>' +
-        '<div class="beam-dv-tools" hidden>' +
-          '<nav class="beam-dv-crumbs" aria-label="Folder"></nav>' +
-          '<div class="beam-dv-bar">' +
-            '<input type="search" class="beam-dv-q" placeholder="Search this drive" aria-label="Search this drive" enterkeyhint="search">' +
-            '<button type="button" class="beam-btn beam-sm" data-act="dv-up">⬆ Beam files here</button>' +
-          '</div>' +
-        '</div>' +
-        '<ul class="beam-in-list beam-dv-list"></ul>' +
-        '<div class="beam-dv-ups"></div>' +
-        '<input type="file" class="beam-dv-file" multiple tabindex="-1" aria-hidden="true">' +
-        '<div class="beam-h">Share a folder of this computer</div>' +
-        '<div class="beam-dv-host"></div>' +
-      '</div>' +
       '<div class="beam-pane" data-pane="inbox">' +
         '<div class="beam-in-live"></div>' +
         '<div class="beam-in-head"><span class="beam-in-sum">…</span><button type="button" class="beam-btn beam-sm" data-act="clear" hidden>Clear all</button></div>' +
@@ -163,7 +136,7 @@
 
   // ---- tabs --------------------------------------------------------------------------------------------------
   function setTab(t) {
-    if (['send', 'folder', 'drive', 'qr', 'inbox'].indexOf(t) < 0) t = 'send';
+    if (['send', 'folder', 'qr', 'inbox'].indexOf(t) < 0) t = 'send';
     var was = P.getAttribute('data-tab');
     prefs.tab = t; savePrefs();
     P.setAttribute('data-tab', t);
@@ -173,7 +146,6 @@
     else if (was === 'qr') pauseQr();
     if (t === 'inbox') renderInbox();
     if (t === 'folder') { renderOffers(); paintHost(); }
-    if (t === 'drive') { renderDrive(); renderUploads(); paintDriveHost(); }
   }
 
   // ---- Send: devices -------------------------------------------------------------------------------------------
@@ -608,209 +580,6 @@
     return false;
   }
 
-  // ---- Drive: your computers' shared folders, and sharing one from here ---------------------------------------------
-  var ROWS_MAX = 300;
-  function fmtWhen(ms) {
-    if (!ms) return '';
-    try { return new Date(ms).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }); } catch (e) { return new Date(ms).toLocaleString(); }
-  }
-  function curDrive() {
-    var list = driveView ? driveView.drives : [];
-    var d = list.filter(function (x) { return x.did === dv.did; })[0] || list.filter(function (x) { return x.did === prefs.drive; })[0] || list[0] || null;
-    if (d && d.did !== dv.did) { dv.did = d.did; dv.dir = ''; }
-    if (d && prefs.drive !== d.did) { prefs.drive = d.did; savePrefs(); }
-    return d;
-  }
-  function fileIcon(e) { return K.isImage(e.mime, e.name) ? '🖼' : /^video\//.test(e.mime) ? '🎞' : /^audio\//.test(e.mime) ? '🎵' : '📄'; }
-  function fileRow(e, showPath) {
-    var p = V.pullOf(e.key), busy = D.kit.pullBadge(p), done = p && p.state === 'done';
-    var where = showPath && e.path.indexOf('/') > 0 ? e.path.slice(0, e.path.lastIndexOf('/')) + ' · ' : '';
-    var sub = where + K.fmtBytes(e.size) + (e.mtime ? ' · ' + fmtWhen(e.mtime) : '');
-    var note = p && p.state === 'error' ? '<small class="beam-of-err">' + esc(p.err) + '</small>'
-      : done ? '<small class="beam-dv-ok">✓ Beamed here — it’s in the <button type="button" class="beam-link" data-act="dv-inbox">Inbox</button></small>' : '';
-    return '<li class="beam-ir beam-dv-f" data-key="' + esc(e.key) + '"><span class="beam-ic" aria-hidden="true">' + fileIcon(e) + '</span>' +
-      '<span class="beam-cf-n"><b title="' + esc(e.path) + '">' + esc(e.name) + '</b><small>' + esc(sub) + '</small>' + note + '</span>' +
-      '<span class="beam-acts">' + (busy || '<button type="button" class="beam-of-go" data-act="dv-get">' + (done ? 'Again' : 'Beam here') + '</button>') + '</span></li>';
-  }
-  function renderDrive() {
-    if (!P || !el.dvTop || prefs.tab !== 'drive') return;
-    var tools = el.dvTools;
-    if (!V) {
-      tools.hidden = true; setHtml(el.dvList, '');
-      setHtml(el.dvTop, '<p class="beam-note">' + (driveFailed ? 'The Beam drive couldn’t load' + (navigator.onLine === false ? ' (offline?)' : '') + '.' : 'Loading…') + '</p>');
-      return;
-    }
-    if (!Cade.cloud.configured()) { tools.hidden = true; setHtml(el.dvList, ''); setHtml(el.dvTop, '<p class="beam-note">Drives reach your devices through Sync — set it up in Settings.</p>'); return; }
-    var d = curDrive(), list = driveView ? driveView.drives : [];
-    if (!d) {
-      tools.hidden = true; setHtml(el.dvList, '');
-      var mine = driveSt && driveSt.configured ? ' This computer’s drive (“' + esc(driveSt.folder) + '”) shows up on your other devices.' : '';
-      setHtml(el.dvTop, '<p class="beam-note"><b>No drives yet.</b> Share a folder of a desktop computer as a drive (below, in Chrome or Edge there) — then, from any of your devices, browse it, Beam any of its files over, or Beam files into it.' + mine + '</p>');
-      return;
-    }
-    var pick = list.length > 1 ? '<div class="beam-dv-pick" role="group" aria-label="Drive">' + list.map(function (x) {
-      return '<button type="button" data-act="dv-drive" data-did="' + esc(x.did) + '" class="' + (x.did === d.did ? 'on' : '') + (x.online ? '' : ' off') + '">💽 ' + esc(x.host) + ' › ' + esc(x.folder) + '</button>';
-    }).join('') + '</div>' : '';
-    setHtml(el.dvTop, pick + '<div class="beam-dv-head"><span class="beam-ic" aria-hidden="true">💽</span><span class="beam-cf-n"><b>' + esc(d.folder) + '</b>' +
-      '<small>on ' + esc(d.host) + ' · ' + d.count + ' file' + (d.count === 1 ? '' : 's') + ' · ' + K.fmtBytes(d.bytes) + '</small></span>' +
-      '<span class="beam-dv-on' + (d.online ? ' on' : '') + '">' + (d.online ? 'online' : 'offline') + '</span></div>' +
-      (d.online ? '' : '<p class="beam-note">' + esc(d.host) + ' is offline — open txt there to Beam files from or to it. The list below is how it last looked.</p>'));
-    tools.hidden = false;
-    // where we are
-    var segs = dv.dir ? dv.dir.split('/') : [], crumbs = '<button type="button" data-act="dv-cd" data-path="">' + esc(d.folder) + '</button>';
-    segs.forEach(function (sg, i) { crumbs += '<span aria-hidden="true">›</span><button type="button" data-act="dv-cd" data-path="' + esc(segs.slice(0, i + 1).join('/')) + '">' + esc(sg) + '</button>'; });
-    setHtml(el.dvCrumbs, crumbs);
-    el.dvUp.disabled = !d.online;
-    el.dvUp.title = d.online ? 'Beam files into ' + (dv.dir ? '“' + dv.dir + '”' : 'the top of the drive') + ' — or drop them on this panel' : d.host + ' is offline';
-    var k = window.__cadeBeamDropCore, rows = [], more = 0, q = dv.q.trim().toLowerCase();
-    if (q) {
-      var hits = d.files.filter(function (e) { return e.path.toLowerCase().indexOf(q) >= 0; })
-        .sort(function (a, b) { return a.path.localeCompare(b.path, undefined, { numeric: true, sensitivity: 'base' }); });
-      more = Math.max(0, hits.length - ROWS_MAX);
-      rows = hits.slice(0, ROWS_MAX).map(function (e) { return fileRow(e, true); });
-      if (!hits.length) rows.push('<li class="beam-note beam-empty">Nothing in this drive matches “' + esc(dv.q.trim()) + '”.</li>');
-    } else {
-      var t = k.tree(d.files, dv.dir);
-      if (dv.dir && !t.dirs.length && !t.files.length && !d.files.some(function (e) { return e.path.toLowerCase().indexOf(dv.dir.toLowerCase() + '/') === 0; })) {
-        rows.push('<li class="beam-note beam-empty">This folder isn’t in the drive any more. <button type="button" class="beam-link" data-act="dv-cd" data-path="">Back to the top</button></li>');
-      } else {
-        if (dv.dir) {
-          var upTo = segs.slice(0, -1).join('/');
-          rows.push('<li class="beam-ir beam-dv-d" data-act="dv-cd" data-path="' + esc(upTo) + '" role="button" tabindex="0"><span class="beam-ic" aria-hidden="true">↩</span><span class="beam-cf-n"><b>..</b><small>Up to ' + esc(upTo ? segs[segs.length - 2] : d.folder) + '</small></span></li>');
-        }
-        t.dirs.forEach(function (x) {
-          rows.push('<li class="beam-ir beam-dv-d" data-act="dv-cd" data-path="' + esc(x.path) + '" role="button" tabindex="0"><span class="beam-ic" aria-hidden="true">📁</span>' +
-            '<span class="beam-cf-n"><b>' + esc(x.name) + '</b><small>' + x.files + ' file' + (x.files === 1 ? '' : 's') + ' · ' + K.fmtBytes(x.size) + '</small></span><span class="beam-dv-go" aria-hidden="true">›</span></li>');
-        });
-        more = Math.max(0, t.dirs.length + t.files.length - ROWS_MAX);
-        t.files.slice(0, Math.max(0, ROWS_MAX - t.dirs.length)).forEach(function (e) { rows.push(fileRow(e, false)); });
-        if (!t.dirs.length && !t.files.length) rows.push('<li class="beam-note beam-empty">' + (dv.dir ? 'This folder is empty.' : 'This drive is empty.') + (d.online ? ' Beam files into it with ⬆ above, or drop them here.' : '') + '</li>');
-      }
-    }
-    if (more) rows.push('<li class="beam-note beam-empty">+' + more + ' more — search to narrow it down.</li>');
-    setHtml(el.dvList, rows.join(''));
-  }
-  function upLine(u) {
-    switch (u.state) {
-      case 'queued': return 'Waiting';
-      case 'packing': return 'Compressing first (over 100 MB) · ' + u.pct + '%';
-      case 'sending': return 'Sending · ' + u.pct + '%' + (u.packed ? ' · zipped to ' + K.fmtBytes(u.packed) : '');
-      case 'placing': return 'Sent — saving it there…';
-      case 'placed': return 'Saved as ' + u.path;
-      case 'sent': return 'Sent (the drive didn’t confirm where it went)';
-      case 'cancelled': return 'Cancelled';
-      default: return u.err || 'Didn’t go through';
-    }
-  }
-  function renderUploads() {
-    if (!P || !el.dvUps || prefs.tab !== 'drive') return;
-    var ups = driveView ? driveView.uploads : [];
-    if (!ups.length) { setHtml(el.dvUps, ''); return; }
-    var names = {};
-    (driveView.drives || []).forEach(function (x) { names[x.did] = x.host + ' › ' + x.folder; });
-    var live = function (u) { return u.state === 'queued' || u.state === 'packing' || u.state === 'sending' || u.state === 'placing'; };
-    setHtml(el.dvUps, '<div class="beam-in-head"><span class="beam-h">Beamed to drives</span>' + (ups.some(function (u) { return !live(u); }) ? '<button type="button" class="beam-btn beam-sm" data-act="dv-clear">Clear</button>' : '') + '</div>' +
-      '<ul class="beam-in-list">' + ups.map(function (u) {
-        var bad = u.state === 'error';
-        return '<li class="beam-ir" data-up="' + u.id + '"><span class="beam-ic" aria-hidden="true">' + (u.state === 'placed' ? '✅' : bad ? '⚠️' : '⬆') + '</span>' +
-          '<span class="beam-cf-n"><b>' + esc(u.name) + '</b><small>' + esc(K.fmtBytes(u.size) + ' → ' + (names[u.did] || 'drive') + (u.dir ? '/' + u.dir : '')) + '</small>' +
-          '<small class="' + (bad ? 'beam-of-err' : 'beam-dv-st') + '">' + esc(upLine(u)) + '</small></span>' +
-          (live(u) && u.state !== 'placing' ? '<span class="beam-acts"><button type="button" class="beam-x" data-act="dv-cancel" title="Cancel" aria-label="Cancel ' + esc(u.name) + '">×</button></span>' : '') + '</li>';
-      }).join('') + '</ul>');
-  }
-  function driveHostLine(s) {
-    if (s.state === 'running') {
-      var bits = [s.files + ' file' + (s.files === 1 ? '' : 's') + ' (' + K.fmtBytes(s.bytes) + ') listed for your other devices'];
-      if (s.publishing) bits.push('updating the list…');
-      else if (s.waiting) bits.push(s.waiting + ' change' + (s.waiting === 1 ? '' : 's') + ' settling');
-      if (s.packing) bits.push('compressing a big file someone asked for');
-      return { t: 'Shared: ' + bits.join(' · ') + '. They can Beam any of these over, or Beam files in.' + (s.err ? ' Last problem: ' + s.err : ''), warn: false };
-    }
-    if (s.state === 'permission') return { t: 'Chrome needs your OK to read and write this folder again.', warn: true, reconnect: true };
-    if (s.state === 'waiting') return { t: s.note || 'Shared from another tab of this browser.', warn: false };
-    if (s.state === 'nosync') return { t: 'Needs Sync to reach your other devices.', warn: true };
-    if (s.state === 'error') return { t: s.note || 'Stopped after a problem.', warn: true, reconnect: true };
-    return { t: s.state === 'starting' ? 'Starting…' : 'Not shared right now.', warn: false };
-  }
-  function paintDriveHost() {
-    if (!P || !el.dvHost || prefs.tab !== 'drive') return;
-    var s = driveSt;
-    if (!V || !s) { setHtml(el.dvHost, '<p class="beam-note">' + (V ? 'Loading…' : '') + '</p>'); return; }
-    if (!s.supported) { setHtml(el.dvHost, '<p class="beam-note">Sharing a folder as a drive works in <b>desktop Chrome or Edge</b>. Drives your computers share show up above, here.</p>'); return; }
-    if (!s.configured) {
-      setHtml(el.dvHost, '<p class="beam-note"><b>Share a folder as a drive</b> and your other devices can see what’s in it — names, sizes, dates (sealed with your Sync key) — Beam any file of it over, and Beam files into it. Nothing is copied to the cloud but that list; files travel only when asked for. Files over 100 MB are gzipped on the way when that gets them under 100 MB.</p>' +
-        '<div class="beam-fo-row"><button type="button" class="beam-btn" data-act="dv-link">💽 Share a folder as a drive…</button></div>' +
-        (s.sync ? '' : '<p class="beam-note">Needs Sync (Settings) to reach your other devices.</p>'));
-      return;
-    }
-    var h = driveHostLine(s);
-    var jobs = s.jobs.map(function (j) {
-      return '<li>' + esc(j.from ? 'Receiving ' + j.name + ' from ' + j.from : (j.state === 'connecting' ? 'Connecting to ' + j.to + ' for ' + j.name : 'Sending ' + j.name + ' to ' + j.to)) + (j.pct ? ' · ' + K.fmtPct(j.pct) : '') + '</li>';
-    }).join('');
-    var log = s.log.slice().reverse().slice(0, 4).map(function (l) { return '<li>' + esc(l.m) + ' <span>' + esc(new Date(l.t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })) + '</span></li>'; }).join('');
-    setHtml(el.dvHost, '<div class="beam-fo-box">' +
-      '<div class="beam-fo-head"><span class="beam-ic" aria-hidden="true">💽</span><span class="beam-fo-name">' + esc(s.folder) + '</span></div>' +
-      '<div class="beam-fo-st' + (h.warn ? ' warn' : '') + '">' + esc(h.t) + '</div>' +
-      (jobs ? '<ul class="beam-dv-log live">' + jobs + '</ul>' : '') + (log ? '<ul class="beam-dv-log">' + log + '</ul>' : '') +
-      '<div class="beam-fo-row">' + (h.reconnect ? '<button type="button" class="beam-btn beam-sm" data-act="dv-reconnect">Reconnect</button>' : '') +
-        (s.state === 'running' ? '<button type="button" class="beam-btn beam-sm" data-act="dv-scan" title="Look for changes now (and write the whole list again)">Check now</button>' : '') +
-        '<button type="button" class="beam-btn beam-sm" data-act="dv-link">Change folder…</button>' +
-        '<button type="button" class="beam-btn beam-sm" data-act="dv-unlink">' + (driveArm ? 'Tap again to stop sharing' : 'Stop sharing') + '</button></div>' +
-      '</div>');
-  }
-  // Files to the drive being browsed, into the folder on screen. → true when they were taken.
-  function putToDrive(files) {
-    var d = V && curDrive();
-    if (!d) return false;
-    var why = V.put(d.did, dv.dir, files);
-    if (why) Cade.showToast(why, 'error', 3500);
-    else Cade.showToast('Beaming ' + (files.length === 1 ? files[0].name : files.length + ' files') + ' to ' + d.host + ' › ' + d.folder + (dv.dir ? '/' + dv.dir : ''), 'info', 2500);
-    return true;
-  }
-  function onDriveAct(a, t) {
-    if (!a || a.indexOf('dv-') !== 0) return false;
-    if (!V) return true;
-    if (a === 'dv-drive') { dv.did = t.getAttribute('data-did') || ''; dv.dir = ''; prefs.drive = dv.did; savePrefs(); renderDrive(); return true; }
-    if (a === 'dv-cd') {
-      dv.dir = t.getAttribute('data-path') || ''; dv.q = ''; el.dvQ.value = '';
-      renderDrive();
-      try { el.dvTools.scrollIntoView({ block: 'nearest' }); } catch (e) {}   // from far down a long list: back to the top of the new one
-      return true;
-    }
-    if (a === 'dv-get') {
-      var li = t.closest('[data-key]'), d = curDrive();
-      if (!li || !d) return true;
-      var key = li.getAttribute('data-key');
-      V.forget(key);
-      var why = V.get(d.did, key);
-      if (why) Cade.showToast(why, 'error', 4000);
-      return true;
-    }
-    if (a === 'dv-inbox') { setTab('inbox'); return true; }
-    if (a === 'dv-up') { el.dvFile.value = ''; el.dvFile.click(); return true; }
-    if (a === 'dv-cancel') { var u = t.closest('[data-up]'); if (u) V.cancelUpload(+u.getAttribute('data-up')); return true; }
-    if (a === 'dv-clear') { V.clearUploads(); return true; }
-    if (a === 'dv-link') {
-      // the folder picker needs this click: V.link() calls it before anything else
-      V.link().then(function (r) {
-        Cade.showToast('Sharing “' + r.name + '” as a drive — your other devices can browse it now', 'success', 4000);
-      }, function (e) {
-        if (e && e.name === 'AbortError') return;
-        Cade.showToast((e && e.message) || 'Couldn’t share that folder', 'error', 3500);
-      });
-      return true;
-    }
-    if (a === 'dv-reconnect') { V.reconnect().then(function (ok) { if (!ok) Cade.showToast('The drive stays offline until the folder is allowed', 'info', 2500); }); return true; }
-    if (a === 'dv-scan') { V.syncNow(true); return true; }
-    if (a === 'dv-unlink') {
-      if (!driveArm) { driveArm = setTimeout(function () { driveArm = 0; paintDriveHost(); }, 3000); paintDriveHost(); return true; }
-      clearTimeout(driveArm); driveArm = 0;
-      V.unlink().then(function () { Cade.showToast('Drive no longer shared — its list is gone from the cloud (the files stay where they are)', 'info', 3000); });
-      return true;
-    }
-    return true;
-  }
-
   // ---- file-pill handoff -------------------------------------------------------------------------------------------
   function takeHandoff() {
     var f = Cade.files && Cade.files.take;
@@ -853,7 +622,6 @@
     var a = t.getAttribute('data-act'), r;
     if (D && D.onOfferClick(t)) return;
     if (onFolderAct(a, t)) return;
-    if (onDriveAct(a, t)) return;
     if (a === 'choose') { el.file.value = ''; el.file.click(); }
     else if (a === 'note') { var n = noteFile(); picked.push({ id: ++seq, blob: n.blob, name: n.name, mime: n.mime }); renderPicked(); }
     else if (a === 'paste') pasteButton();
@@ -893,10 +661,7 @@
     else if (e.type === 'drop') {
       P.classList.remove('beam-over');
       var files = Array.prototype.slice.call(e.dataTransfer.files || []);
-      if (!files.length) return;
-      // on the Drive tab, dropped files go into the folder on screen
-      if (prefs.tab === 'drive' && putToDrive(files)) return;
-      take(files);
+      if (files.length) take(files);
     }
   }
   function onVis() {
@@ -919,11 +684,6 @@
     if (D) D.stop('widget');
     clearTimeout(unlinkArm); unlinkArm = 0;
     offerList = []; hostSt = null;
-    if (stopDrives) { stopDrives(); stopDrives = null; }
-    if (offDrive) { offDrive(); offDrive = null; }
-    if (V) V.stop('widget');
-    clearTimeout(driveArm); driveArm = 0;
-    driveView = null; driveSt = null; dv = { did: '', dir: '', q: '' };
     liveRows = {};
     clearTimeout(clearArm); clearArm = 0;
     freeInboxUrls();
@@ -948,9 +708,7 @@
       nosync: q('.beam-nosync'), sync: q('.beam-sync'), devs: q('.beam-devs'), name: q('.beam-name'), meSt: q('.beam-me-st'), drop: q('.beam-drop'), picked: q('.beam-picked'),
       file: q('.beam-file'), go: q('.beam-go'), bg: q('.beam-bg-on'), jobs: q('.beam-jobs'), qrHost: q('.beam-qr-host'), qrFn: q('.beam-qr-fn'), qrInput: q('.beam-qr-input'),
       inSum: q('.beam-in-sum'), inList: q('.beam-pane[data-pane="inbox"] .beam-in-list'), clear: q('[data-act="clear"]'), inLive: q('.beam-in-live'),
-      foOffers: q('.beam-fo-offers'), fo: q('.beam-fo'),
-      dvTop: q('.beam-dv-top'), dvTools: q('.beam-dv-tools'), dvCrumbs: q('.beam-dv-crumbs'), dvQ: q('.beam-dv-q'), dvUp: q('[data-act="dv-up"]'),
-      dvList: q('.beam-dv-list'), dvUps: q('.beam-dv-ups'), dvFile: q('.beam-dv-file'), dvHost: q('.beam-dv-host')
+      foOffers: q('.beam-fo-offers'), fo: q('.beam-fo')
     };
     var root = q('.beam');
     root.addEventListener('click', onClick);
@@ -959,13 +717,6 @@
     el.bg.checked = !!prefs.bg;
     el.bg.addEventListener('change', function () { prefs.bg = el.bg.checked; savePrefs(); });
     el.file.addEventListener('change', function () { if (el.file.files && el.file.files.length) addFiles(Array.prototype.slice.call(el.file.files)); });
-    el.dvFile.addEventListener('change', function () { if (el.dvFile.files && el.dvFile.files.length) putToDrive(Array.prototype.slice.call(el.dvFile.files)); el.dvFile.value = ''; });
-    el.dvQ.addEventListener('input', function () { dv.q = el.dvQ.value; renderDrive(); });
-    el.dvQ.addEventListener('keydown', function (e) { if (e.key === 'Escape' && el.dvQ.value) { e.stopPropagation(); el.dvQ.value = ''; dv.q = ''; renderDrive(); } });
-    // folder rows act on Enter / Space like buttons
-    el.dvList.addEventListener('keydown', function (e) {
-      if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('beam-dv-d')) { e.preventDefault(); onDriveAct('dv-cd', e.target); }
-    });
     el.qrInput.addEventListener('change', function () { var f = el.qrInput.files && el.qrInput.files[0]; if (f) setQrFile({ blob: f, name: K.safeName(f.name), mime: f.type || '' }); });
     el.name.addEventListener('keydown', function (e) { if (e.key === 'Enter') e.target.blur(); });
     ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(function (t) { P.addEventListener(t, onDrag); });
@@ -996,20 +747,11 @@
       loadDrop().then(function (d) {
         if (P !== p) return;
         D = d;
-        if (!D) { driveFailed = true; renderOffers(); paintHost(); renderDrive(); paintDriveHost(); return; }
+        if (!D) { renderOffers(); paintHost(); return; }
         stopOffers = D.watch(function (v) { offerList = v.offers; renderOffers(); });
         offHost = D.subscribe(function (s) { hostSt = s; paintHost(); });
         D.load().then(function (s) { if (P !== p) return; hostSt = hostSt || s; paintHost(); }, function () {});
         D.start('widget');
-        return loadDrive().then(function (v) {
-          if (P !== p) return;
-          V = v; driveFailed = !v;
-          if (!V) { renderDrive(); paintDriveHost(); return; }
-          stopDrives = V.watch(function (view) { driveView = view; renderDrive(); renderUploads(); });
-          offDrive = V.subscribe(function (s) { driveSt = s; paintDriveHost(); });
-          V.load().then(function (s) { if (P !== p) return; driveSt = driveSt || s; paintDriveHost(); renderDrive(); }, function () {});
-          V.start('widget');
-        });
       });
       try { root.focus({ preventScroll: true }); } catch (e) {}
       h = h || pendingHandoff; pendingHandoff = null;
@@ -1023,9 +765,9 @@
 
   Cade.registerWidget({
     name: 'Beam',
-    description: 'Send files straight to your other devices — direct over Wi-Fi, nothing stored in the cloud, no size limit — or as a QR stream with no network at all; watch a folder, or share one as a drive',
+    description: 'Send files straight to your other devices — direct over Wi-Fi, nothing stored in the cloud, no size limit — or as a QR stream with no network at all',
     icon: '📡',
-    tags: 'beam,send,share,transfer,airdrop,nearby,files,file,photo,devices,phone,laptop,ipad,wifi,p2p,peer,qr,qr stream,inbox,multi-device,folder,watch folder,drop folder,hot folder,auto send,drive,virtual drive,shared folder,network drive,remote files,upload',
+    tags: 'beam,send,share,transfer,airdrop,nearby,files,file,photo,devices,phone,laptop,ipad,wifi,p2p,peer,qr,qr stream,inbox,multi-device,folder,watch folder,drop folder,hot folder,auto send',
     open: open,
     close: close
   });

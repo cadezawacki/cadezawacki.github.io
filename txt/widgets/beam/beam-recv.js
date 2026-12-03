@@ -21,10 +21,11 @@
  * same card with Accept / ×, for 24 h. On a computer with a linked folder this
  * plugin also keeps the folder watched while the Beam widget is closed (and,
  * after a reload that needs the folder permission again, asks for it here).
- * Beam drive (beam-drive.js, desktop only): a folder shared as a drive stays
- * shared the same way — its index kept up to date, its files sent on request,
- * uploads written into it — with the same "needs your OK" line after a reload.
- * Files asked for from a drive arrive here like any other beam.
+ * Beam drive (beam-drive.js, desktop only): a folder shared as a drive (the
+ * Drive widget) stays shared the same way — its index kept up to date, its
+ * files sent on request, uploads written into it — with the same "needs your
+ * OK" line when Chrome wants the folder allowed again. (Files fetched with the
+ * Drive widget stay in the widget, not the Inbox.)
  *
  * Lifetime is tied to the plugin's editor extension (a ViewPlugin): turning
  * the setting off removes the extension, which cancels incoming transfers and
@@ -217,7 +218,7 @@
     var html = '';
     if (ask) html += '<div class="beam-of-ask"><span>🗂 Beam needs your OK to keep watching “' + esc(hostSt.folder) + '”</span>' +
       '<button type="button" class="beam-btn beam-sm" data-act="drop-reconnect">Reconnect</button><button type="button" class="beam-x" data-act="drop-hide" aria-label="Hide">×</button></div>';
-    if (askDrive) html += '<div class="beam-of-ask"><span>💽 Beam needs your OK to keep sharing “' + esc(driveSt.folder) + '” as a drive</span>' +
+    if (askDrive) html += '<div class="beam-of-ask"><span>💽 Drive needs your OK to keep sharing “' + esc(driveSt.folder) + '” — choose “Allow on every visit” so it keeps working while this computer is locked</span>' +
       '<button type="button" class="beam-btn beam-sm" data-act="drive-reconnect">Reconnect</button><button type="button" class="beam-x" data-act="drive-hide" aria-label="Hide">×</button></div>';
     if (offers.length) html += '<div class="beam-card-h"><span class="beam-card-t">📂 New on your other devices</span><span class="beam-card-n">· ' + offers.length + '</span></div>' +
       '<ul class="beam-files beam-of-list">' + offers.slice(0, 6).map(D.offerRow).join('') + '</ul>' +
@@ -397,7 +398,7 @@
     if (da === 'drive-hide') { driveHidden = true; paintOffers(); return; }
     if (da === 'drive-reconnect') {
       var V = window.__cadeBeamDrive;
-      if (V) V.reconnect().then(function (ok) { Cade.showToast(ok ? 'Beam drive reconnected' : 'The drive stays offline until the folder is allowed', ok ? 'success' : 'info', 2500); });
+      if (V) V.reconnect().then(function (ok) { Cade.showToast(ok ? 'Drive reconnected' : 'The drive stays offline until the folder is allowed', ok ? 'success' : 'info', 2500); });
       return;
     }
     if (da === 'drop-reconnect') {

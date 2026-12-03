@@ -6,7 +6,7 @@
  *              (case-insensitive), its size and its modified time. The same
  *              name with new contents (or just re-saved) is a new fingerprint,
  *              so an amended file counts as new. pathKey() hashes the path
- *              alone: the drive's index keeps one entry per path.
+ *              alone (local bookkeeping only: it never goes to the cloud).
  *   watching   a scan of the linked folder is a Map lowerPath → { path, size,
  *              mtime }. diffScan() compares it with what was seen before
  *              ({ known: fingerprint → lowPath, pend: lowPath → first sight }):
@@ -17,10 +17,15 @@
  *              at a path that was known before are "amended". Files present
  *              when the folder was linked are a baseline: not offered unless
  *              they change.
- *   drive      the drive publishes an index entry per file; indexDiff() says
- *              which entries to write (new or changed, once settled) and which
- *              to delete (gone from the folder); tree() lists one folder of it
- *              for browsing; safeDir() cleans the folder an upload asks for.
+ *   drive      the drive publishes an index entry per file and per folder (so
+ *              empty folders show too), each under a random id the host picks
+ *              and keeps for that path — no hash of the path is published, so
+ *              nobody reading the database can test a guessed name against it.
+ *              indexDiff() says which entries to write (new or changed, files
+ *              once settled) and which to delete (gone); tree() lists one
+ *              folder for browsing; kindOf() / sortRows() / clashes() serve
+ *              the Drive widget's filters, columns and upload prompt;
+ *              safeDir() cleans the folder an upload asks for.
  *   skipping   dot files, dot folders, and the temp files browsers, editors
  *              and the OS leave around (.crdownload, .part, ~$x.docx, …).
  *   packing    a file over BIG (the cloud relay's limit) that isn't already
@@ -215,29 +220,48 @@
   function expiredIds(recs, now) { return Object.keys(recs || {}).filter(function (id) { return expired(recs[id] && recs[id].at, now); }); }
 
   // ---- drive ---------------------------------------------------------------------------------------------
-  // The index to publish from a scan. pub: { key: fingerprint } already published; pend: { lowPath: { s, m, f } }.
-  // → { put: [entry + { key, fp }] (new or changed and settled), del: [key] (gone), pend, changed }
-  function indexDiff(pub, pend, listing, now) {
-    pub = pub || {}; pend = pend || {};
-    var put = [], del = [], np = {}, here = {}, changed = false;
+  var KEY_RE = /^[a-z0-9]{8,24}$/;
+  function dirPrint(path) { return hash('d\n' + lowPath(path)); }
+  // The index to publish from a scan.
+  //   prev:    { key: { p path, h fingerprint, d 1 for a folder, … } } — what's published now
+  //   pend:    { lowPath: { s, m, f } } — files waiting to hold still
+  //   listing: Map lowPath → { path, name, size, mtime, mime } or { path, name, dir: true }
+  //   newKey:  () → a fresh random id (one per path, kept for as long as the path is there)
+  // → { put: [entry + { key, fp, dir }] (new or changed; files once settled), del: [key] (gone), pend, changed }
+  function indexDiff(prev, pend, listing, now, newKey) {
+    prev = prev || {}; pend = pend || {};
+    var put = [], del = [], np = {}, here = {}, changed = false, byLow = {}, used = {};
+    Object.keys(prev).forEach(function (k) { if (prev[k] && typeof prev[k].p === 'string') byLow[lowPath(prev[k].p)] = k; used[k] = 1; });
+    function fresh() { for (var i = 0; i < 20; i++) { var k = newKey(); if (KEY_RE.test(k) && !used[k]) { used[k] = 1; return k; } } throw new Error('drive: no free id'); }
     listing.forEach(function (e, low) {
-      var key = pathKey(e.path), fp = fingerprint(e.path, e.size, e.mtime);
-      here[key] = 1;
-      if (pub[key] === fp) return;
+      var key = byLow[low], old = key ? prev[key] : null;
+      here[low] = 1;
+      if (e.dir) {
+        var dfp = dirPrint(e.path);
+        if (old && old.h === dfp && old.p === e.path) return;
+        put.push({ dir: true, path: e.path, name: e.name, size: 0, mtime: 0, mime: '', key: key || fresh(), fp: dfp });
+        changed = true;
+        return;
+      }
+      var fp = fingerprint(e.path, e.size, e.mtime);
+      if (old && old.h === fp && old.p === e.path) return;
       var p = pend[low];
       if (!p || p.s !== e.size || p.m !== e.mtime) { np[low] = { s: e.size, m: e.mtime, f: now }; changed = true; return; }
-      if (now - p.f >= C.SETTLE) { put.push({ path: e.path, name: e.name, size: e.size, mtime: e.mtime, mime: e.mime || '', key: key, fp: fp }); changed = true; }
+      if (now - p.f >= C.SETTLE) { put.push({ path: e.path, name: e.name, size: e.size, mtime: e.mtime, mime: e.mime || '', key: key || fresh(), fp: fp }); changed = true; }
       else np[low] = p;
     });
-    Object.keys(pub).forEach(function (key) { if (!here[key]) { del.push(key); changed = true; } });
+    Object.keys(byLow).forEach(function (low) { if (!here[low]) { del.push(byLow[low]); changed = true; } });
     if (Object.keys(pend).length !== Object.keys(np).length) changed = true;
     return { put: put, del: del, pend: np, changed: changed };
   }
-  // An index entry from the cloud, normalised — or null. body: { p path, s size, m mtime, t mime, h fingerprint }
+  // An index entry from the cloud, normalised — or null.
+  // body: { p path, s size, m mtime, t mime, h fingerprint } for a file, { p path, d: 1 } for a folder
   function validEntry(key, body, safeName, safeMime) {
-    if (!/^[0-9a-f]{14}$/.test(String(key)) || !body || typeof body !== 'object') return null;
+    if (!KEY_RE.test(String(key)) || !body || typeof body !== 'object') return null;
     var path = cleanPath(body.p, safeName);
-    if (!path || typeof body.s !== 'number' || !(body.s >= 0) || body.s % 1 !== 0) return null;
+    if (!path) return null;
+    if (body.d === 1) return { key: key, path: path, name: path.split('/').pop(), dir: true, size: 0, mtime: 0, mime: '', fp: '' };
+    if (typeof body.s !== 'number' || !(body.s >= 0) || body.s % 1 !== 0) return null;
     return { key: key, path: path, name: path.split('/').pop(), size: body.s, mtime: +body.m > 0 ? +body.m : 0,
       mime: safeMime ? safeMime(body.t) : str(body.t, 100), fp: typeof body.h === 'string' ? body.h.slice(0, 14) : '' };
   }
@@ -249,20 +273,68 @@
   }
   // The folder an upload goes to: the same cleaning, one level less (it's a folder, the name comes on its own).
   function safeDir(dir, safeName) { var c = cleanPath(dir, safeName); return c ? c.split('/').slice(0, C.DRIVE_DEPTH).join('/') : ''; }
-  // One folder of an index for browsing: → { dirs: [{ name, path, files, size }], files: [entry] }, names sorted.
+  function byName(a, b) { return a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }); }
+  // One folder of an index for browsing: → { dirs: [{ dir: true, name, path, files, size, mtime }], files: [entry] },
+  // names sorted. Folders come from folder entries (empty ones too) and from the paths of the files under them;
+  // files / size / mtime count everything below.
   function tree(entries, dir) {
     var pre = dir ? lowPath(dir) + '/' : '', dirs = {}, files = [];
     (entries || []).forEach(function (e) {
       var low = lowPath(e.path);
       if (pre && low.indexOf(pre) !== 0) return;
       var rest = e.path.slice(pre.length), i = rest.indexOf('/');
-      if (i < 0) { files.push(e); return; }
-      var name = rest.slice(0, i), k = name.toLowerCase();
-      var d = dirs[k] || (dirs[k] = { name: name, path: (dir ? dir + '/' : '') + name, files: 0, size: 0 });
-      d.files++; d.size += e.size || 0;
+      if (i < 0 && !e.dir) { files.push(e); return; }
+      var name = i < 0 ? rest : rest.slice(0, i), k = name.toLowerCase();
+      if (!name) return;
+      var d = dirs[k] || (dirs[k] = { dir: true, name: name, path: (dir ? dir + '/' : '') + name, files: 0, size: 0, mtime: 0 });
+      if (!e.dir) { d.files++; d.size += e.size || 0; if (e.mtime > d.mtime) d.mtime = e.mtime; }
     });
-    var by = function (a, b) { return a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }); };
-    return { dirs: Object.keys(dirs).map(function (k) { return dirs[k]; }).sort(by), files: files.sort(by) };
+    return { dirs: Object.keys(dirs).map(function (k) { return dirs[k]; }).sort(byName), files: files.sort(byName) };
+  }
+  // Every file at or below a folder ('' = the whole drive).
+  function under(entries, dir) {
+    var pre = dir ? lowPath(dir) + '/' : '';
+    return (entries || []).filter(function (e) { return !e.dir && (!pre || lowPath(e.path).indexOf(pre) === 0); });
+  }
+  // What kind of file, for the filters: image | video | audio | doc | text | archive | other.
+  var KINDS = {
+    image: /^(jpe?g|png|gif|webp|avif|heic|heif|bmp|tiff?|svg|ico|raw|cr2|nef|arw|dng|psd)$/,
+    video: /^(mp4|m4v|mov|webm|mkv|avi|wmv|flv|mpe?g|3gp|ts)$/,
+    audio: /^(mp3|m4a|aac|wav|flac|ogg|oga|opus|aiff?|wma|mid|midi)$/,
+    doc: /^(pdf|docx?|xlsx?|pptx?|odt|ods|odp|rtf|pages|numbers|key|epub|mobi)$/,
+    text: /^(txt|md|markdown|csv|tsv|json|jsonl|xml|ya?ml|toml|ini|cfg|conf|log|html?|css|s[ac]ss|less|m?js|cjs|jsx|tsx?|py|rb|go|rs|java|kt|swift|c|cc|cpp|h|hpp|cs|php|sh|bash|zsh|ps1|bat|sql|r|lua|pl|vue|svelte|tex)$/,
+    archive: /^(zip|gz|tgz|tar|7z|rar|bz2|xz|zst|lz|lzma|dmg|iso|pkg|deb|rpm|apk|cab|jar)$/
+  };
+  function kindOf(name, mime) {
+    var x = extOf(name), m = String(mime || '').toLowerCase();
+    for (var k in KINDS) if (KINDS[k].test(x)) return k;
+    if (/^image\//.test(m)) return 'image';
+    if (/^video\//.test(m)) return 'video';
+    if (/^audio\//.test(m)) return 'audio';
+    if (/^text\/|json|xml|javascript/.test(m)) return 'text';
+    if (/pdf|msword|officedocument|opendocument/.test(m)) return 'doc';
+    if (/zip|gzip|x-tar|compressed|x-7z|x-rar/.test(m)) return 'archive';
+    return 'other';
+  }
+  // Rows (folders and files) sorted by a column: name | size | mtime | kind; folders stay first.
+  function sortRows(rows, col, desc) {
+    var sign = desc ? -1 : 1;
+    function key(r) { return col === 'size' ? (r.size || 0) : col === 'mtime' ? (r.mtime || 0) : 0; }
+    return (rows || []).slice().sort(function (a, b) {
+      if (!!a.dir !== !!b.dir) return a.dir ? -1 : 1;
+      var c = 0;
+      if (col === 'size' || col === 'mtime') c = key(a) - key(b);
+      else if (col === 'kind') c = (a.dir ? '' : kindOf(a.name, a.mime)).localeCompare(b.dir ? '' : kindOf(b.name, b.mime)) || extOf(a.name).localeCompare(extOf(b.name));
+      return (c ? c * sign : 0) || byName(a, b) * (col === 'name' ? sign : 1);
+    });
+  }
+  // Upload names that already exist in a folder of the drive: → { lowName: entry (file) | { dir: true } (a folder) }.
+  function clashes(entries, dir, names) {
+    var t = tree(entries, dir), have = {}, out = {};
+    t.files.forEach(function (e) { have[e.name.toLowerCase()] = e; });
+    t.dirs.forEach(function (d) { have[d.name.toLowerCase()] = { dir: true, name: d.name }; });
+    (names || []).forEach(function (n) { var low = String(n).toLowerCase(); if (have[low]) out[low] = have[low]; });
+    return out;
   }
   // A name that isn't taken in a folder: "a.txt", "a (2).txt", … exists(lowerName) → bool.
   function freeName(name, exists) {
@@ -277,7 +349,8 @@
     keepPacked: keepPacked, wireName: wireName, unwireName: unwireName, diffScan: diffScan, baseline: baseline, pending: pending,
     expired: expired, leftMs: leftMs, fmtLeft: fmtLeft, okId: okId, validOffer: validOffer, wireSize: wireSize, visible: visible,
     pruneChoices: pruneChoices, expiredIds: expiredIds, hash: hash, fingerprint: fingerprint, pathKey: pathKey, normSeen: normSeen,
-    indexDiff: indexDiff, validEntry: validEntry, cleanPath: cleanPath, safeDir: safeDir, tree: tree, freeName: freeName
+    indexDiff: indexDiff, validEntry: validEntry, cleanPath: cleanPath, safeDir: safeDir, tree: tree, freeName: freeName,
+    under: under, kindOf: kindOf, sortRows: sortRows, clashes: clashes, KEY_RE: KEY_RE
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window !== 'undefined' && !window.__cadeBeamDropCore) window.__cadeBeamDropCore = api;
