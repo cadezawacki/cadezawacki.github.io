@@ -15,7 +15,7 @@
 //     Code Runner's Python 'cade-py-<version>'): bypass, so nothing is stored twice
 // ============================================
 
-const CACHE_VERSION = 244;
+const CACHE_VERSION = 246;
 const CACHE_NAME = `cade-v${CACHE_VERSION}`;
 // Cade.project's folder, resolved against this worker's own URL so it is right
 // whether the site is served at a domain root or under a sub-path (e.g. a
@@ -28,6 +28,11 @@ const BUGABOO_PATH = new URL('./bugaboo/', self.location).pathname;
 // Note: we use absolute paths so the cache keys match navigation requests.
 const PRECACHE = [
   './txt.html',
+  // Core pieces txt.html loads with itself: the dialog library, the keymap
+  // engine (hotkeys + macros) and the Settings dialog (loaded on first open).
+  './assets/cade-dialog.js',
+  './txt/core/keymap.js',
+  './txt/core/settings-ui.js',
   // Plain-language matching for txt.html's Ctrl+K palette (loaded on first open).
   './txt/widgets/intent/intent-core.js',
   // Sync conflicts: three-way merge + the line-by-line merge screen (loaded when needed).

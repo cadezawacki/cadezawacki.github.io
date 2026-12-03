@@ -741,6 +741,33 @@
       ]
     },
     {
+      "id": "pack-spark",
+      "type": "script-pack",
+      "name": "Sparkcharts Pack",
+      "description": "Text charts from a series of numbers — sparklines, bars, line, braille, heatmaps, box plots",
+      "entry": "scripts/pack-spark/pack-spark.js",
+      "scripts": [
+        {
+          "name": "Sparkcharts…",
+          "description": "Turn a series of numbers into a text chart — sparklines, bars, line, braille, heatmaps, box plots and more (pick from a gallery)",
+          "icon": "▁▃▆",
+          "tags": "sparkline,spark,chart,graph,plot,ascii,bars,histogram,braille,visualize,numbers,trend"
+        },
+        {
+          "name": "Sparkline (quick)",
+          "description": "Append a ▁▂▅█ sparkline after the selected numbers",
+          "icon": "▂▅",
+          "tags": "sparkline,spark,chart,inline,trend,numbers"
+        },
+        {
+          "name": "Sparkchart (repeat last style)",
+          "description": "Chart the selected numbers with the style and options you used last",
+          "icon": "↻▃",
+          "tags": "sparkline,chart,repeat,again,last"
+        }
+      ]
+    },
+    {
       "id": "pack-tools",
       "type": "script-pack",
       "name": "Tools Pack",

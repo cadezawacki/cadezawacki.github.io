@@ -51,15 +51,41 @@ Adds a Settings entry. (Plugins usually get one auto-created from `settingKey`.)
 def = {
   key: string,                 // storage key, e.g. "myfeature.enabled"
   label: string,
-  type: 'toggle'|'select'|'text'|'number',
+  type: 'toggle'|'select'|'text'|'number'|'range'|'color',
   default?: any,
-  section?: 'Appearance'|'Editor'|'Behavior'|'Plugins'|string,
+  section?: 'Appearance'|'Editor'|'Behavior'|'Storage'|'Devices'|'Plugins'|string,
+  group?: string,               // sub-heading inside the category
+  tags?: string,                // extra search words, e.g. 'font size zoom'
   hint?: string,
-  options?: { value, label }[], // for type:'select'
+  options?: { value, label }[], // for type:'select' (≤4 short options render as a segmented control)
+  min?, max?, step?, unit?,     // for 'number' / 'range'
   apply?: (value) => void,      // called on change AND once at registration
   getState?: () => any,         // proxy a value owned elsewhere (then not persisted here)
 }
 ```
+The Settings dialog (`txt/core/settings-ui.js`) files each entry under a
+category (Appearance, Editor, Markdown & typing, Behavior, Rooms & sidebar,
+Mobile, Storage & snapshots, Devices & sync, Editor plugins) — `section` maps
+onto these, an unknown section gets a category of its own — and searches the
+label, hint, `tags`, category, group and key with fuzzy matching.
+
+### Hotkeys and macros (`window.CadeKeymap`, `txt/core/keymap.js`)
+Built-in commands, user hotkeys (each a list of steps: command, script, widget,
+macro, wait, insert text…) and named conditional macros. A module can run one:
+`CadeKeymap.runMacro(id)`, `CadeKeymap.runSteps([{ t: 'action', id: 'docEnd' }, { t: 'wait', ms: 200 }])`,
+`CadeKeymap.runCommand(name)` (a palette row by name, loading lazy modules).
+The legacy stores `cade-hotkeys` / `cade-script-hotkeys` are still written as
+read-only views.
+
+### Dialogs and controls (`window.CadeDialog`, `assets/cade-dialog.js`)
+A small reusable library in the Cades design language — use it instead of
+`prompt()` / `confirm()`:
+`CadeDialog.confirm({ title, message, buttons })`, `CadeDialog.prompt({ title, label, value })`,
+`CadeDialog.open({ title, tabs, search, footer })` (a modal with a tab rail),
+`CadeDialog.combo(anchor, { items })` (fuzzy searchable dropdown),
+`CadeDialog.menu(anchor, items)`, `CadeDialog.sortable(list, { onReorder })`,
+`CadeDialog.ui.{toggle, select, segmented, number, range, text, color, keycap}`.
+Elements with `data-cd-tip` get tooltips. See the file header for the full API.
 
 ## Core handles
 

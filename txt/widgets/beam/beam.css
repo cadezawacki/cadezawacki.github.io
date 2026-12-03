@@ -177,6 +177,24 @@
 .beam-card-foot { font-size: 10.5px; color: var(--text-faint); text-align: right; padding-right: 4px; }
 .beam-card:not(:has(.beam-cf.kept, .beam-cf.done)) .beam-card-foot { display: none; }
 @media print { .beam-card { display: none; } }
+/* the card's top bar: a caption and a minimize button */
+.beam-card-bar { display: flex; align-items: center; gap: 6px; margin: -2px -2px -2px 0; }
+.beam-card-cap { flex: 1 1 auto; font: 600 10px var(--font-body, system-ui, sans-serif); text-transform: uppercase; letter-spacing: .08em; color: var(--text-muted); }
+.beam-min-btn { font: inherit; font-size: 15px; font-weight: 700; line-height: 1; width: 28px; height: 24px; border: 0; border-radius: 6px; background: none; color: var(--text-muted); cursor: pointer; }
+.beam-min-btn:hover { color: var(--text); background: var(--surface-2); }
+.beam-min-btn:focus-visible, .beam-pill:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
+/* minimized: just a pill that says what's going on; a click brings the card back */
+.beam-pill { display: none; }
+.beam-card.beam-min { width: auto; max-width: min(360px, calc(100vw - 24px)); padding: 0; overflow: hidden; border-radius: 999px; gap: 0; transition: opacity 160ms ease; }
+.beam-card.beam-min > :not(.beam-pill) { display: none !important; }
+.beam-card.beam-min .beam-pill {
+  display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px; max-width: 100%; border: 0; background: none; cursor: pointer;
+  font: 600 12px var(--font-body, system-ui, sans-serif); color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.beam-pill-t { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.beam-pill-c { color: var(--accent); font-size: 10px; }
+.beam-card.beam-min.beam-pill-live { border-color: var(--accent); }
+.beam-card.beam-min.beam-pill-live .beam-pill-t { color: var(--accent); }
 
 /* ---- Beam folder: offers (the card's top and the Folder tab) ---- */
 .beam-offers { display: flex; flex-direction: column; gap: 5px; }
@@ -262,6 +280,7 @@
   body:has(#beam-panel:not(.cade-minimized)) .beam-card { display: none; }
   #beam-panel { top: var(--menubar-h, 36px) !important; left: 0 !important; right: 0; bottom: 0; width: auto; height: auto; max-width: none; max-height: none; border-radius: 0; }
   .beam-card { left: 8px; right: 8px; width: auto; max-width: none; }
+  .beam-card.beam-min { right: auto; max-width: calc(100vw - 16px); }
   .beam-cf .beam-acts { width: 100%; justify-content: flex-end; }
   .beam-ir .beam-acts { width: 100%; justify-content: flex-end; }
   .beam-of .beam-acts { width: 100%; justify-content: flex-end; }
