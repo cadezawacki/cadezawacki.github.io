@@ -33,8 +33,10 @@
  *     told where it went (put-done) or why not (put-err). mkdir makes a folder.
  *   - One tab per browser shares the drive (a Web Lock).
  *
- * ANY DEVICE: watch(fn) → the drives on this account (not this device's own)
- *   with their entries and whether their computer is online / needs your OK;
+ * ANY DEVICE: watch(fn) → the drives on this account — this computer's own
+ *   first (mine: true, from what it publishes; its files read with
+ *   localFile(key), uploads and folders written straight in) — with their
+ *   entries and whether their computer is online / needs your OK;
  *   get(did, key) fetches a file into this browser (kept here — IndexedDB —
  *   until you remove it: held(), heldBlob(), unhold()); put(did, dir, files,
  *   choices) uploads; mkdir(did, dir, name) makes a folder.
@@ -72,7 +74,7 @@
   // HOST
   // =====================================================================================================
   var V = {
-    cfg: null, files: {}, pend: {}, loaded: null, state: 'off', note: '', owners: {}, running: false, rekey: false,
+    cfg: null, files: {}, pend: {}, loaded: null, state: 'off', note: '', owners: {}, running: false, rekey: false, ver: 0,
     timer: 0, pruneT: 0, busy: false, again: false, observer: null, observing: false, lock: null, sig: false,
     pres: null, subs: [], lastScan: 0, err: '', publishing: false, packs: {}, jobs: {}, puts: {}, log: []
   };
@@ -98,6 +100,7 @@
       emitT = 0;
       var s = hostStatus();
       V.subs.slice().forEach(function (fn) { try { fn(s); } catch (e) { console.error(e); } });
+      notify();   // this computer's own drive is in the list the widget shows
     }, 0);
   }
   function setState(s, note) {
@@ -116,6 +119,7 @@
         V.cfg = c && c.handle && typeof c.handle.values === 'function' ? c : null;
         V.files = r[1] && typeof r[1] === 'object' ? r[1] : {};
         V.rekey = !!V.cfg && V.cfg.v !== CFG_V;
+        V.ver++;
         if (!X.supported()) setState('unsupported'); else if (!V.cfg) setState('setup'); else setState('off');
         return hostStatus();
       }, function (e) { V.loaded = null; throw e; });
@@ -226,7 +230,7 @@
   async function rekey() {
     var r = await ref('vd/' + me().id + '/f');
     if (r) await r.remove();
-    V.files = {}; V.pend = {};
+    V.files = {}; V.pend = {}; V.ver++;
     await saveFiles();
     if (V.cfg && V.cfg.v !== CFG_V) { V.cfg.v = CFG_V; await idb().set(K_CFG, V.cfg); }
     V.rekey = false;
@@ -252,6 +256,7 @@
           if (x.e) V.files[x.k] = x.e.dir ? { p: x.e.path, d: 1, h: x.e.fp } : { p: x.e.path, s: x.e.size, m: x.e.mtime, t: x.e.mime, h: x.e.fp };
           else delete V.files[x.k];
         });
+        V.ver++;
       }
       await saveFiles();
       await writeMeta();
@@ -364,6 +369,38 @@
     emit();
   }
   function onJob2(J) { var t = now(); if (!J.over && t - (J._dvT || 0) < 1000) return; J._dvT = t; emit(); }
+  // Write a file into a folder of the drive (made if need be): over the file of that name when on is 'replace'
+  // (as it's spelled there; a folder of that name is never replaced), else under a free name. → { path, name, replaced }
+  async function writeInto(dir, name, blob, on) {
+    name = K.safeName(name);
+    var segs = dir ? dir.split('/') : [];
+    var d = await X.dirAt(V.cfg.handle, segs, true);
+    var taken = {};
+    for await (var entry of d.values()) taken[entry.name.toLowerCase()] = entry;
+    var ex = taken[name.toLowerCase()], replaced = false;
+    if (on === 'replace' && ex && ex.kind === 'file') { name = ex.name; replaced = true; }
+    else name = D.freeName(name, function (low) { return !!taken[low]; });
+    var fh = await d.getFileHandle(name, { create: true });
+    var w = await fh.createWritable();
+    try { await w.write(blob); await w.close(); }
+    catch (e) { try { await w.abort(); } catch (e2) {} throw e; }
+    kick(200);
+    return { path: segs.concat([name]).join('/'), name: name, replaced: replaced };
+  }
+  // A folder in the drive (or the one already there). → { path, had }; rejects with a message to show.
+  async function makeDir(dir, rawName) {
+    dir = D.safeDir(dir, K.safeName);
+    var name = K.safeName(String(rawName || '').trim());   // (a leading dot becomes "_": dot folders aren't listed)
+    if (!name) throw new Error('That name won’t do');
+    var segs = (dir ? dir.split('/') : []).concat([name]);
+    if (segs.length > DC.DRIVE_DEPTH) throw new Error('That’s deeper than the drive lists (' + DC.DRIVE_DEPTH + ' folders)');
+    var parent = await X.dirAt(V.cfg.handle, segs.slice(0, -1), true), found = null;
+    for await (var e of parent.values()) if (e.name.toLowerCase() === name.toLowerCase()) { found = e; break; }
+    if (found && found.kind !== 'directory') throw new Error('A file called ' + found.name + ' is already there');
+    var made = found || await parent.getDirectoryHandle(name, { create: true });
+    kick(100);
+    return { path: segs.slice(0, -1).concat([made.name]).join('/'), had: !!found };
+  }
   async function place(J, i, dir, from, on) {
     var F = J.files[i], blob = F.blob, name = F.n;
     try {
@@ -371,25 +408,12 @@
         var b = await L.gunzip(blob, F.ot || '');
         if (b) { blob = b; name = D.unwireName(name); }
       }
-      name = K.safeName(name);
-      var segs = dir ? dir.split('/') : [];
-      var d = await X.dirAt(V.cfg.handle, segs, true);
-      var taken = {};
-      for await (var entry of d.values()) taken[entry.name.toLowerCase()] = entry;
-      var ex = taken[name.toLowerCase()], replaced = false;
-      // Replace: write over that file (same name, as it's spelled there); a folder of that name is never replaced
-      if (on === 'replace' && ex && ex.kind === 'file') { name = ex.name; replaced = true; }
-      else name = D.freeName(name, function (low) { return !!taken[low]; });
-      var fh = await d.getFileHandle(name, { create: true });
-      var w = await fh.createWritable();
-      try { await w.write(blob); await w.close(); }
-      catch (e) { try { await w.abort(); } catch (e2) {} throw e; }
-      var path = segs.concat([name]).join('/');
+      var r = await writeInto(dir, name, blob, on);
+      name = r.name;
       F.blob = null;
-      X.reply(from, { t: 'put-done', x: J.x, i: i, p: path, r: replaced ? 1 : 0 });
-      note((replaced ? 'Replaced ' : 'Saved ') + path + ' from ' + J.peer);
-      try { Cade.showToast('💽 ' + J.peer + (replaced ? ' replaced ' : ' put ') + name + ' in “' + V.cfg.folderName + (dir ? '/' + dir : '') + '”', 'success', 3000); } catch (e) {}
-      kick(200);
+      X.reply(from, { t: 'put-done', x: J.x, i: i, p: r.path, r: r.replaced ? 1 : 0 });
+      note((r.replaced ? 'Replaced ' : 'Saved ') + r.path + ' from ' + J.peer);
+      try { Cade.showToast('💽 ' + J.peer + (r.replaced ? ' replaced ' : ' put ') + name + ' in “' + V.cfg.folderName + (dir ? '/' + dir : '') + '”', 'success', 3000); } catch (e) {}
     } catch (e) {
       X.reply(from, { t: 'put-err', x: J.x, i: i, why: 'Couldn’t write ' + name + ': ' + errMsg(e) });
       note('Couldn’t save ' + name + ': ' + errMsg(e));
@@ -403,22 +427,13 @@
     var no = function (why) { X.reply(from, { t: 'mkdir-no', id: id, why: why }); };
     var why = notServing();
     if (why) { no(why); return; }
-    var dir = D.safeDir(m.dir, K.safeName), name = K.safeName(String(m.n || '').trim());
-    if (!name) { no('That name won’t do'); return; }   // (safeName turns a leading dot into "_": dot folders aren't listed)
-    var segs = (dir ? dir.split('/') : []).concat([name]);
-    if (segs.length > DC.DRIVE_DEPTH) { no('That’s deeper than the drive lists (' + DC.DRIVE_DEPTH + ' folders)'); return; }
     try {
-      var parent = await X.dirAt(V.cfg.handle, segs.slice(0, -1), true), found = null;
-      for await (var e of parent.values()) if (e.name.toLowerCase() === name.toLowerCase()) { found = e; break; }
-      if (found && found.kind !== 'directory') { no('A file called ' + found.name + ' is already there'); return; }
-      var made = found || await parent.getDirectoryHandle(name, { create: true });
-      var path = segs.slice(0, -1).concat([made.name]).join('/');
-      X.reply(from, { t: 'mkdir-ok', id: id, p: path, had: found ? 1 : 0 });
-      if (!found) note('New folder ' + path + ' from ' + String(m.n2 || 'another device').slice(0, 40));
-      kick(100);
+      var r = await makeDir(m.dir, m.n);
+      X.reply(from, { t: 'mkdir-ok', id: id, p: r.path, had: r.had ? 1 : 0 });
+      if (!r.had) note('New folder ' + r.path + ' from ' + String(m.n2 || 'another device').slice(0, 40));
     } catch (err) {
-      no('Couldn’t make it: ' + errMsg(err));
-      if (X.denied(err)) { stopObserver(); setState('permission'); }
+      if (X.denied(err)) { stopObserver(); setState('permission'); no(notServing()); return; }
+      no(/^(That|A file called)/.test(errMsg(err)) ? errMsg(err) : 'Couldn’t make it: ' + errMsg(err));
     }
   }
 
@@ -432,7 +447,7 @@
     halt();
     await clearCloud();
     V.cfg = { v: CFG_V, handle: handle, folderName: handle.name, at: now() };
-    V.files = {}; V.pend = {}; V.rekey = false;
+    V.files = {}; V.pend = {}; V.rekey = false; V.ver++;
     await idb().set(K_CFG, V.cfg);
     await saveFiles();
     setState('off');
@@ -455,7 +470,7 @@
     var l = await packList();
     for (var fp in l) await idb().remove(K_Z + fp).catch(function () {});
     await idb().remove(K_ZL).catch(function () {});
-    V.cfg = null; V.files = {}; V.pend = {}; V.jobs = {}; V.puts = {}; V.rekey = false;
+    V.cfg = null; V.files = {}; V.pend = {}; V.jobs = {}; V.puts = {}; V.rekey = false; V.ver++;
     await idb().remove(K_CFG).catch(function () {});
     await idb().remove(K_FILES).catch(function () {});
     setState(X.supported() ? 'setup' : 'unsupported');
@@ -476,12 +491,31 @@
   var saving = {};     // key → true while a fetched file is unpacked / stored
   var HL = { list: {}, loaded: null };   // files fetched into this browser
 
+  // This computer's own drive, straight from what it publishes (no round trip through the cloud): first in the list.
+  var own = { ver: -1, entries: [], count: 0, bytes: 0 };
+  function ownDrive() {
+    if (!V.cfg) return null;
+    if (own.ver !== V.ver) {
+      var entries = [], count = 0, bytes = 0;
+      Object.keys(V.files).forEach(function (k) {
+        var f = V.files[k], name = f.p.split('/').pop();
+        if (f.d) entries.push({ key: k, path: f.p, name: name, dir: true, size: 0, mtime: 0, mime: '', fp: '' });
+        else { entries.push({ key: k, path: f.p, name: name, size: f.s || 0, mtime: f.m || 0, mime: f.t || '', fp: f.h || '' }); count++; bytes += f.s || 0; }
+      });
+      own = { ver: V.ver, entries: entries, count: count, bytes: bytes };
+    }
+    var d = me();
+    return { did: d.id, mine: true, folder: V.cfg.folderName, host: d.name, kind: d.kind, inst: d.inst, st: V.state === 'running' ? 'ok' : V.state === 'permission' ? 'perm' : 'off',
+      onAt: snow(), entries: own.entries, count: own.count, bytes: own.bytes, at: 0,
+      online: V.running, ready: V.running && V.state === 'running', needsOk: V.running && V.state === 'permission' };
+  }
   function view() {
-    var t = snow(), my = me();
+    var t = snow(), my = me(), mine = ownDrive();
     var drives = W.drives.filter(function (d) { return d.did !== my.id; }).map(function (d) {
       var online = !!(d.inst && t - d.onAt < DC.HOST_ONLINE);
       return Object.assign({}, d, { online: online, ready: online && d.st === 'ok', needsOk: online && d.st === 'perm' });
     });
+    if (mine) drives.unshift(mine);
     return { drives: drives, uploads: ups.map(upView), held: heldList(), saving: Object.assign({}, saving), sync: Cade.cloud.configured() };
   }
   function upView(u) { return { id: u.id, name: u.name, size: u.size, dir: u.dir, did: u.did, on: u.on, state: u.state, pct: u.pct, err: u.err, path: u.path, replaced: !!u.replaced, packed: u.zs || 0 }; }
@@ -545,10 +579,15 @@
       notify();
     });
   }
-  function drive(did) { return W.drives.filter(function (d) { return d.did === did; })[0] || null; }
+  function drive(did) { return did === me().id ? ownDrive() : W.drives.filter(function (d) { return d.did === did; })[0] || null; }
   // Can that drive's computer answer now? '' or why not.
   function unreachable(dv) {
     if (!dv) return 'That drive is gone';
+    if (dv.mine) {
+      if (V.running && V.state === 'running') return '';
+      if (V.running && V.state === 'permission') return 'Chrome took the folder back — click Reconnect (below) and choose “Allow on every visit”';
+      return 'The drive isn’t shared right now';
+    }
     if (!dv.inst || snow() - dv.onAt >= DC.HOST_ONLINE) return dv.host + ' is offline — it has to be awake with txt open (it can be locked)';
     if (dv.st === 'perm') return dv.host + ' needs the folder allowed again — click Reconnect in Drive there, and choose “Allow on every visit” so it keeps working while locked';
     if (dv.st === 'off') return dv.host + ' isn’t sharing right now — open Drive there';
@@ -560,6 +599,7 @@
   // → '' when asked, else why it can't be.
   function get(did, key) {
     var dv = drive(did);
+    if (dv && dv.mine) return 'It’s on this computer already';
     var e = dv && dv.entries.filter(function (x) { return x.key === key; })[0];
     if (dv && (!e || e.dir)) return 'That file is no longer in the drive';
     var why = unreachable(dv);
@@ -591,6 +631,16 @@
     }).catch(function (e) {
       try { Cade.showToast('Couldn’t keep ' + a.entry.name + ': ' + errMsg(e), 'error', 3500); } catch (x) {}
     }).then(function () { F.blob = null; delete saving[o]; delete asked[o]; notify(); });
+  }
+  // A file of this computer's own drive, read from the folder. → Promise<File>
+  function localFile(key) {
+    var ent = V.cfg ? V.files[key] : null;
+    if (!ent || ent.d) return Promise.reject(new Error('That file is no longer in the drive'));
+    return X.fileAt(V.cfg.handle, ent.p).catch(function (e) {
+      if (X.denied(e)) { stopObserver(); setState('permission'); throw new Error('Chrome took the folder back — click Reconnect and choose “Allow on every visit”'); }
+      kick(100);
+      throw new Error(ent.p.split('/').pop() + ' is no longer in the drive');
+    });
   }
   function pullOf(key) { return X.pullOf('drive', key); }
   function forget(key) { X.forgetPull('drive', key); }
@@ -656,6 +706,16 @@
   async function sendUp(u) {
     var dv = drive(u.did), why = unreachable(dv);
     if (why) { u.state = 'error'; u.err = why; return; }
+    if (dv.mine) {   // this computer's own drive: straight into the folder
+      u.state = 'placing'; u.pct = 100; notify();
+      var r = await writeInto(u.dir, u.name, u.file, u.on).catch(function (e) {
+        if (X.denied(e)) { stopObserver(); setState('permission'); }
+        throw new Error('Couldn’t write ' + u.name + ': ' + errMsg(e));
+      });
+      u.state = 'placed'; u.path = r.path; u.replaced = r.replaced; u.file = null;
+      note((r.replaced ? 'Replaced ' : 'Saved ') + r.path);
+      return;
+    }
     var blob = u.file, z = '';
     if (u.size > DC.BIG) {
       u.state = 'packing'; notify();
@@ -709,6 +769,10 @@
     if (why) return Promise.reject(new Error(why));
     name = String(name || '').trim();
     if (!name) return Promise.reject(new Error('Give the folder a name'));
+    if (dv.mine) return makeDir(dir, name).then(function (r) { if (!r.had) note('New folder ' + r.path); return r.path; }, function (e) {
+      if (X.denied(e)) { stopObserver(); setState('permission'); }
+      throw e;
+    });
     var id = K.rid(10);
     X.sigOn();
     return new Promise(function (resolve, reject) {
@@ -743,7 +807,7 @@
   window.__cadeBeamDrive = {
     supported: X.supported, load: load, status: hostStatus, subscribe: function (fn) { V.subs.push(fn); return function () { V.subs = V.subs.filter(function (f) { return f !== fn; }); }; },
     start: start, stop: stop, link: link, reconnect: reconnect, unlink: unlink, syncNow: syncNow,
-    watch: watch, get: get, pullOf: pullOf, forget: forget, put: put, cancelUpload: cancelUp, clearUploads: clearUps, mkdir: mkdir,
+    watch: watch, get: get, pullOf: pullOf, forget: forget, put: put, cancelUpload: cancelUp, clearUploads: clearUps, mkdir: mkdir, localFile: localFile,
     held: function () { return loadHeld().then(heldList); }, heldBlob: heldBlob, unhold: unhold, clearHeld: clearHeld,
     PERM_HELP: PERM_HELP, _V: V
   };

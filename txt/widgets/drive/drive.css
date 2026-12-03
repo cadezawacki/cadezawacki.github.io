@@ -18,7 +18,8 @@
 .dv-bad { color: var(--error, #dc2626); }
 .dv-fine { font-size: 11.5px; color: var(--text-faint); }
 .dv-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.dv-file { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; overflow: hidden; }
+/* the hidden "choose files" input (not .dv-file: that's a file row) */
+.dv-picker { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; overflow: hidden; }
 .dv-link { font: inherit; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; }
 
 /* buttons */

@@ -569,7 +569,21 @@ test('end to end: a shared drive — listed under random ids, files fetched into
     assert.ok(entry('docs').dir && entry('videos').dir);
     assert.deepStrictEqual(D.tree(dv.entries, '').dirs.map(function (d) { return d.name; }), ['docs', 'videos']);
     await sleep(50);
-    assert.strictEqual(seenPC.drives.length, 0, 'a drive isn’t listed on its own computer');
+    // the sharing computer sees its own drive too: first, from what it publishes
+    var mine = await until('own drive on the PC', function () { return seenPC && seenPC.drives[0] && seenPC.drives[0].count === 3 && seenPC.drives[0]; });
+    assert.deepStrictEqual([seenPC.drives.length, mine.mine, mine.did, mine.folder, mine.ready, mine.entries.length], [1, true, 'pc', 'Projects', true, 5]);
+    assert.deepStrictEqual(mine.entries.map(function (x) { return x.path; }).sort(), dv.entries.map(function (x) { return x.path; }).sort(), 'the same list the phone sees');
+    var mk = mine.entries.filter(function (x) { return x.path === 'docs/readme.md'; })[0].key;
+    assert.ok((await bytesOf(await PC.Drive.localFile(mk))).equals(readme), 'its files read straight from the folder');
+    assert.strictEqual(PC.Drive.get('pc', mk), 'It’s on this computer already');
+    // uploads and new folders on its own drive go straight in, and reach the other devices
+    assert.strictEqual(PC.Drive.put('pc', 'docs', [new File([Buffer.from('from the PC itself')], 'local.txt', { type: 'text/plain' })]), '');
+    await until('placed locally', function () { var u = seenPC.uploads.filter(function (x) { return x.name === 'local.txt'; })[0]; return u && u.state === 'placed'; });
+    assert.strictEqual((await bytesOf(tree.read('docs/local.txt'))).toString(), 'from the PC itself');
+    assert.strictEqual(await PC.Drive.mkdir('pc', '', 'Made here'), 'Made here');
+    assert.ok(tree.isDir('Made here'));
+    await until('the phone sees both', function () { var es = seen.drives[0].entries; return ['docs/local.txt', 'Made here'].every(function (p) { return es.some(function (x) { return x.path === p; }); }); });
+    PC.Drive.clearUploads();
 
     // 1. fetch a small file: kept by the asking device (not its Inbox)
     function held(p) { return seen.held.filter(function (h) { return h.path === p; })[0]; }
