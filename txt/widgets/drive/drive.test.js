@@ -1,8 +1,11 @@
 /* Checks for the Drive widget: it registers as the manifest says, loads Beam's
  * parts from ../beam/, and — run against a stand-in page and a stand-in drive
- * (no browser) — lists a folder, filters, sorts, searches, shows Get / Download
- * · Copy · × by what's on this device, and asks before an upload overwrites:
- * Replace · Keep both · Skip · Cancel. Not loaded by the app.
+ * (no browser) — lists a folder, filters, sorts, searches (with date
+ * conditions), shows Get / Download · Copy · × / Insert by what's on this
+ * device, ticks rows (shift ranges, folders, everything shown — following the
+ * filters), acts on what's ticked (get, zip, insert, remove), shows one
+ * progress bar for fetching and one for uploading, and asks before an upload
+ * overwrites: Replace · Keep both · Skip · Cancel. Not loaded by the app.
  * Run: node txt/widgets/drive/drive.test.js */
 'use strict';
 var assert = require('assert');
@@ -33,8 +36,26 @@ function page() {
   var els = {}, P = El('#drive-panel');
   P.isConnected = true;
   P.querySelector = function (s) { return els[s] || (els[s] = El(s)); };
+  P.contains = function (x) { return !!(x && x.inPanel); };
   return { P: P, el: function (s) { return P.querySelector(s); } };
 }
+// A clicked thing inside the panel: attrs as on the element; parent for closest().
+function Hit(attrs, parent) {
+  var h = {
+    inPanel: true, checked: !!attrs.checked, parent: parent || null,
+    getAttribute: function (n) { return Object.prototype.hasOwnProperty.call(attrs, n) ? attrs[n] : null; },
+    hasAttribute: function (n) { return Object.prototype.hasOwnProperty.call(attrs, n); },
+    closest: function (sel) {
+      var me = sel.split(',').some(function (x) { var m = /^\[([\w-]+)\]$/.exec(x.trim()); return m && Object.prototype.hasOwnProperty.call(attrs, m[1]); });
+      return me ? h : h.parent ? h.parent.closest(sel) : null;
+    }
+  };
+  return h;
+}
+function click(t, target, extra) { t.pg.el('.dv').fire('click', Object.assign({ target: target }, extra || {})); }
+// a row's tick (its index on screen), as the browser would leave it after the click
+function tickRow(t, i, on, shift) { click(t, Hit({ 'data-act': 'sel', checked: on }, Hit({ 'data-i': String(i) })), { shiftKey: !!shift }); }
+function act(t, a, row) { click(t, Hit({ 'data-act': a }, row || null)); }
 // A stand-in drive (what beam-drive.js offers the widget).
 function Drive() {
   var V = {
@@ -46,26 +67,40 @@ function Drive() {
     pullOf: function (k) { return V.pulls[k] || null; }, forget: function () {},
     get: function (did, key) { V.calls.push(['get', did, key]); return ''; },
     put: function (did, dir, files, choices) { V.calls.push(['put', did, dir, files.map(function (f) { return f.name; }), choices]); return ''; },
-    heldBlob: function () { return Promise.resolve(new Blob(['x'])); },
+    heldBlob: function (id) { return Promise.resolve(new Blob(['bytes of ' + id], { type: 'text/plain' })); },
+    localFile: function (key) { return Promise.resolve(new Blob(['local ' + key])); },
     unhold: function (id) { V.calls.push(['unhold', id]); return Promise.resolve(); },
-    mkdir: function () { return Promise.resolve('x'); }, cancelUpload: function () {}, clearUploads: function () {}, clearHeld: function () {}
+    getMany: function (did, keys) { V.calls.push(['getMany', did, keys.slice()]); return ''; },
+    cancelFetch: function () { V.calls.push(['cancelFetch']); }, clearFetch: function () { V.calls.push(['clearFetch']); },
+    editIgnore: function () { V.calls.push(['editIgnore']); return Promise.resolve(); },
+    mkdir: function () { return Promise.resolve('x'); }, cancelUpload: function (id) { V.calls.push(['cancelUpload', id]); }, clearUploads: function () {}, clearHeld: function () {}
   };
   return V;
 }
 function load(store) {
-  var pg = page(), reg = null, toasts = [], V = Drive();
+  var pg = page(), reg = null, toasts = [], V = Drive(), out = { saved: [], copied: [], imported: [] };
+  // JSZip as the app loads it: file(name, blob, opts), generateAsync(opts, onUpdate) → Blob
+  function FakeZip() { this.files = {}; FakeZip.last = this; }
+  FakeZip.prototype.file = function (n, b, o) { this.files[n] = { b: b, o: o }; };
+  FakeZip.prototype.generateAsync = function (o, cb) {
+    var me = this; if (cb) cb({ percent: 50 });
+    return Promise.all(Object.keys(me.files).sort().map(function (n) { return me.files[n].b.text().then(function (x) { return n + '=' + x; }); }))
+      .then(function (parts) { return new Blob([parts.join('|')], { type: o.mimeType }); });
+  };
   var win = {
     Cade: {
       loadCSS: function () {}, baseURL: function () { return './txt/widgets/drive/'; }, registerWidget: function (o) { reg = o; },
       escapeHtml: function (s) { return String(s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); },
       store: { get: function (k) { return store[k] == null ? null : store[k]; }, set: function (k, v) { store[k] = v; } },
       mkPanel: function () { return pg.P; }, closeAllMenus: function () {}, showToast: function (m) { toasts.push(m); },
-      files: { save: function () {}, copyAsText: function () {} }
+      files: { save: function (b, n) { out.saved.push([b, n]); }, copyAsText: function (b, n, m) { out.copied.push([b, n, m]); } },
+      importText: function (files) { out.imported.push(files); return Promise.resolve(); }
     },
+    JSZip: FakeZip,
     __cadeBeamDrive: V, __cadeBeamCore: K, __cadeBeamDropCore: D
   };
   new Function('window', 'document', SRC)(win, {});
-  return { reg: reg, pg: pg, V: V, toasts: toasts };
+  return { reg: reg, pg: pg, V: V, toasts: toasts, out: out, Zip: FakeZip };
 }
 var E = function (key, p, s, m, mime) { return { key: key, path: p, name: p.split('/').pop(), size: s, mtime: m, mime: mime || '', fp: 'f' + key }; };
 function driveView(held) {
@@ -74,7 +109,7 @@ function driveView(held) {
     { key: 'k00000005', path: 'docs', name: 'docs', dir: true, size: 0, mtime: 0 }];
   return {
     drives: [{ did: 'pc', folder: 'Projects', host: 'Desktop PC', kind: 'desktop', online: true, ready: true, needsOk: false, entries: entries, count: 3, bytes: 5150 }],
-    uploads: [], held: held || [], saving: {}, sync: true
+    uploads: [], held: held || [], saving: {}, fstate: {}, fetch: null, sync: true
   };
 }
 function rowsHtml(t) { return t.pg.el('.dv-rows').innerHTML; }
@@ -105,10 +140,19 @@ test('a folder: folders first, Get for files not here, Download · Copy · × fo
   var v = driveView([{ id: 'pc:k00000001', did: 'pc', key: 'k00000001', path: 'top.txt', name: 'top.txt', size: 30, mime: 'text/plain', fp: 'OLD', at: Date.now(), host: 'Desktop PC', folder: 'Projects' }]);
   t.V.watchFn(v);
   assert.ok(/An older copy is on this device/.test(rowsHtml(t)) && /↻/.test(rowsHtml(t)));
-  // fetching: the row says how far
-  t.V.pulls.k00000002 = { state: 'coming', pct: 42 };
+  // fetching: one bar for all of it; rows only say where they are
+  v.fstate = { k00000002: { state: 'coming' }, k00000003: { state: 'queued' } };
+  v.fetch = { active: true, files: 3, bytes: 5150, done: 1, failed: 0, got: 2163, pct: 42, state: 'coming', prep: 0, host: 'Desktop PC', errors: [] };
   t.V.watchFn(v);
-  assert.ok(/Coming · 42%/.test(rowsHtml(t)));
+  var fb = t.pg.el('.dv-fetch').innerHTML;
+  assert.ok(!t.pg.el('.dv-fetch').hidden && /Getting 1 of 3 files<\/b> · 42%/.test(fb), fb);
+  assert.strictEqual((fb.match(/class="dv-meter"/g) || []).length, 1, 'one progress bar, not one per file');
+  assert.ok(/>Coming</.test(rowsHtml(t)) && !/42%/.test(rowsHtml(t)), 'rows: no bars of their own');
+  v.fetch = { active: false, files: 3, bytes: 5150, done: 2, failed: 1, got: 5150, pct: 100, state: 'over', errors: [{ name: 'photo.jpg', why: 'No longer in the drive' }] };
+  v.fstate = { k00000002: { state: 'error', err: 'No longer in the drive' } };
+  t.V.watchFn(v);
+  assert.ok(/✓ Got 2 files/.test(t.pg.el('.dv-fetch').innerHTML) && /1 failed: photo\.jpg \(No longer in the drive\)/.test(t.pg.el('.dv-fetch').innerHTML));
+  assert.ok(/<small class="dv-err">No longer in the drive<\/small>/.test(rowsHtml(t)));
   t.reg.close();
   assert.ok(t.V.calls.some(function (c) { return c[0] === 'stop' && c[1] === 'widget'; }));
 });
@@ -216,6 +260,172 @@ test('this computer’s own drive: listed first, its files offer Download · Cop
   t.reg.open(); await tick();
   t.V.watchFn(v);
   assert.deepStrictEqual(names(t), ['photo.jpg', 'readme.md', 'top.txt'], '“On this device” keeps them all');
+  t.reg.close();
+});
+function heldOf(key, path, name, mime, size) { return { id: 'pc:' + key, did: 'pc', key: key, path: path, name: name, size: size || 3, mime: mime || 'text/plain', fp: 'f' + key, at: Date.now(), host: 'Desktop PC', folder: 'Projects' }; }
+function selBar(t) { return t.pg.el('.dv-selbar'); }
+test('ticks: one row, a shift range, a folder takes what’s in it; the header’s box takes everything shown — following the filters', async function () {
+  var t = load({});
+  t.reg.open(); await tick();
+  var v = driveView();
+  t.V.watchFn(v);
+  // on screen: 0 docs/, 1 empty/, 2 photo.jpg, 3 top.txt
+  assert.ok(selBar(t).hidden, 'nothing ticked: no bar');
+  tickRow(t, 3, true);
+  assert.ok(!selBar(t).hidden && /<b>1 file selected<\/b> · 30 B/.test(selBar(t).innerHTML), selBar(t).innerHTML);
+  assert.ok(/class="dv-row dv-file picked"[^>]*data-key="k00000001"/.test(rowsHtml(t)), 'the row shows it');
+  tickRow(t, 0, true, true);   // shift: docs/ … top.txt, docs/ standing for readme.md
+  assert.ok(/<b>3 files selected<\/b>/.test(selBar(t).innerHTML));
+  assert.ok(/data-act="sel" checked[^>]*aria-label="Select docs"/.test(rowsHtml(t)), 'a folder whose files are all ticked is ticked');
+  assert.ok(/data-act="sel" disabled|aria-label="Select empty" disabled/.test(rowsHtml(t)), 'an empty folder has nothing to tick');
+  // everything shown is ticked: the header box unticks it all
+  assert.strictEqual(t.pg.el('.dv-allsel').checked, true);
+  act(t, 'selall');
+  assert.ok(selBar(t).hidden);
+  // filters in place: the header box takes only what they show
+  click(t, Hit({ 'data-kind': 'image' }));
+  assert.deepStrictEqual(names(t), ['photo.jpg']);
+  act(t, 'selall');
+  click(t, Hit({ 'data-kind': 'all' }));
+  assert.ok(/<b>1 file selected<\/b> · 4\.9 KB/.test(selBar(t).innerHTML), 'only the image: ' + selBar(t).innerHTML);
+  assert.strictEqual(t.pg.el('.dv-allsel').indeterminate, true, 'some of what’s shown');
+  // a search too
+  act(t, 'sel-clear');
+  var q = t.pg.el('.dv-q');
+  q.value = '.md'; q.fire('input');
+  act(t, 'selall');
+  q.value = ''; q.fire('input');
+  assert.ok(/<b>1 file selected<\/b> · 120 B/.test(selBar(t).innerHTML));
+  // Get: only those not here yet, all in one go
+  tickRow(t, 2, true);
+  assert.ok(/⬇ Get 2/.test(selBar(t).innerHTML) && /2 not on this device/.test(selBar(t).innerHTML));
+  act(t, 'sel-get');
+  var gm = t.V.calls.filter(function (c) { return c[0] === 'getMany'; }).pop();
+  assert.deepStrictEqual([gm[1], gm[2].slice().sort()], ['pc', ['k00000002', 'k00000003']]);
+  t.reg.close();
+});
+test('ticked files zip into one .zip — downloaded or copied as encoded text; ones not here are got first', async function () {
+  var t = load({});
+  t.reg.open(); await tick();
+  var held = [heldOf('k00000001', 'top.txt', 'top.txt'), heldOf('k00000003', 'docs/readme.md', 'readme.md', 'text/markdown')];
+  var v = driveView(held);
+  t.V.watchFn(v);
+  tickRow(t, 0, true);   // docs/ → readme.md
+  tickRow(t, 3, true);   // top.txt
+  assert.ok(!/⬇ Get/.test(selBar(t).innerHTML), 'all here: nothing to get');
+  act(t, 'sel-zip');
+  await tick(); await tick(); await tick();
+  var z = t.pg.el('.dv-zip').innerHTML;
+  assert.ok(/<b>Projects\.zip<\/b><small>2 files · /.test(z), z);
+  assert.deepStrictEqual(Object.keys(t.Zip.last.files).sort(), ['docs/readme.md', 'top.txt'], 'paths kept below what they share');
+  assert.strictEqual(t.Zip.last.files['top.txt'].o.compression, 'DEFLATE');
+  act(t, 'zip-copy');
+  assert.strictEqual(t.out.copied.length, 1);
+  assert.deepStrictEqual([t.out.copied[0][1], t.out.copied[0][2]], ['Projects.zip', 'application/zip'], 'as encoded text, still a .zip once decoded');
+  assert.strictEqual(await t.out.copied[0][0].text(), 'docs/readme.md=bytes of pc:k00000003|top.txt=bytes of pc:k00000001');
+  act(t, 'zip-save');
+  assert.strictEqual(t.out.saved[0][1], 'Projects.zip');
+  act(t, 'zip-clear');
+  assert.ok(t.pg.el('.dv-zip').hidden);
+  // one not here: got first, then zipped
+  act(t, 'sel-clear');
+  tickRow(t, 2, true);   // photo.jpg (not here)
+  tickRow(t, 3, true);
+  act(t, 'sel-zip');
+  assert.deepStrictEqual(t.V.calls.filter(function (c) { return c[0] === 'getMany'; }).pop(), ['getMany', 'pc', ['k00000002']]);
+  assert.ok(/Getting 2 files here first, then zipping them/.test(t.pg.el('.dv-zip').innerHTML));
+  v.fstate = { k00000002: { state: 'coming' } };
+  v.fetch = { active: true, files: 1, bytes: 5000, done: 0, failed: 0, got: 0, pct: 10, state: 'coming', errors: [] };
+  t.V.watchFn(v);
+  assert.ok(/Getting 2 files here first/.test(t.pg.el('.dv-zip').innerHTML), 'still waiting');
+  v.held = held.concat([heldOf('k00000002', 'photo.jpg', 'photo.jpg', 'image/jpeg', 5000)]);
+  v.fstate = {}; v.fetch = { active: false, files: 1, bytes: 5000, done: 1, failed: 0, got: 5000, pct: 100, state: 'over', errors: [] };
+  t.V.watchFn(v);
+  await tick(); await tick(); await tick(); await tick();
+  assert.ok(/<b>Projects\.zip<\/b><small>2 files/.test(t.pg.el('.dv-zip').innerHTML), t.pg.el('.dv-zip').innerHTML);
+  assert.deepStrictEqual(Object.keys(t.Zip.last.files).sort(), ['photo.jpg', 'top.txt']);
+  assert.strictEqual(t.Zip.last.files['photo.jpg'].o.compression, 'STORE', 'already compressed: stored as is');
+  t.reg.close();
+});
+test('text and code files go into the open room as code blocks — like Import Text — fetched first if need be', async function () {
+  var t = load({});
+  t.reg.open(); await tick();
+  var v = driveView([heldOf('k00000001', 'top.txt', 'top.txt')]);
+  t.V.watchFn(v);
+  var html = rowsHtml(t);
+  assert.ok(/data-key="k00000001"[\s\S]*?data-act="insert"/.test(html), 'a text file offers Insert');
+  assert.ok(!/data-key="k00000002"(?:(?!dv-row)[\s\S])*data-act="insert"/.test(html), 'an image doesn’t');
+  act(t, 'insert', Hit({ 'data-key': 'k00000001', 'data-id': 'pc:k00000001' }));
+  await tick(); await tick();
+  assert.strictEqual(t.out.imported.length, 1);
+  var f = t.out.imported[0][0];
+  assert.deepStrictEqual([f.name, f.relativePath, f.type], ['top.txt', 'top.txt', 'text/plain']);
+  assert.strictEqual(await f.text(), 'bytes of pc:k00000001');
+  // not here yet: fetched, then inserted
+  act(t, 'insert', Hit({ 'data-key': 'k00000003' }));
+  assert.deepStrictEqual(t.V.calls.filter(function (c) { return c[0] === 'getMany'; }).pop(), ['getMany', 'pc', ['k00000003']]);
+  v.held = v.held.concat([heldOf('k00000003', 'docs/readme.md', 'readme.md', 'text/markdown')]);
+  t.V.watchFn(v);
+  await tick(); await tick(); await tick();
+  assert.strictEqual(t.out.imported.length, 2);
+  assert.strictEqual(t.out.imported[1][0].relativePath, 'docs/readme.md');
+  // ticked: only the text ones go in
+  tickRow(t, 0, true); tickRow(t, 2, true); tickRow(t, 3, true);
+  assert.ok(/📝 Insert 2/.test(selBar(t).innerHTML));
+  act(t, 'sel-insert');
+  await tick(); await tick(); await tick();
+  assert.deepStrictEqual(t.out.imported[2].map(function (x) { return x.relativePath; }).sort(), ['docs/readme.md', 'top.txt']);
+  t.reg.close();
+});
+test('search with dates: > >= < <= = and a date (space optional) — said back under the box; a bad date says so', async function () {
+  var t = load({});
+  t.reg.open(); await tick();
+  t.V.watchFn(driveView());
+  var q = t.pg.el('.dv-q'), hint = t.pg.el('.dv-qhint');
+  var d = new Date(Date.now() - 2 * 864e5), ymd = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+  q.value = '>= ' + ymd; q.fire('input');
+  assert.deepStrictEqual(names(t), ['readme.md', 'top.txt'], 'changed in the last two days, anywhere below');
+  assert.ok(!hint.hidden && /modified from /.test(hint.innerHTML));
+  q.value = 'top <' + ymd; q.fire('input');
+  assert.ok(/Nothing matches/.test(rowsHtml(t)));
+  q.value = '<' + ymd; q.fire('input');
+  assert.deepStrictEqual(names(t), ['photo.jpg']);
+  q.value = '>2026-02-30'; q.fire('input');
+  assert.ok(/Not a date: &#62;2026-02-30/.test(rowsHtml(t)) && /Not a date/.test(hint.innerHTML));
+  q.value = ''; q.fire('input');
+  assert.ok(hint.hidden);
+  t.reg.close();
+});
+test('uploads: one progress bar for all of them, the files folded under it', async function () {
+  var t = load({});
+  t.reg.open(); await tick();
+  var v = driveView();
+  v.uploads = [
+    { id: 3, name: 'c.bin', size: 300, dir: '', did: 'pc', state: 'sending', pct: 50, err: '', path: '' },
+    { id: 2, name: 'b.txt', size: 100, dir: 'docs', did: 'pc', state: 'placed', pct: 100, err: '', path: 'docs/b.txt' },
+    { id: 1, name: 'a.txt', size: 100, dir: '', did: 'pc', state: 'error', pct: 0, err: 'Disk full', path: '' }
+  ];
+  t.V.watchFn(v);
+  var u = t.pg.el('.dv-ups').innerHTML;
+  assert.ok(/Uploading 2 of 3 files<\/b> · 70%/.test(u), u);
+  assert.strictEqual((u.match(/class="dv-meter"/g) || []).length, 1, 'one bar');
+  assert.ok(/<details class="dv-upd" open><summary>3 files<\/summary>/.test(u) && /Disk full/.test(u), 'the files underneath (open: one failed)');
+  act(t, 'up-stop');
+  assert.deepStrictEqual(t.V.calls.filter(function (c) { return c[0] === 'cancelUpload'; }), [['cancelUpload', 3]], 'Stop cancels what’s still going');
+  v.uploads[0].state = 'placed'; v.uploads[0].path = 'c.bin';
+  t.V.watchFn(v);
+  assert.ok(/✓ Uploaded 2 files<\/b> · <span class="dv-err">1 failed/.test(t.pg.el('.dv-ups').innerHTML));
+  t.reg.close();
+});
+test('driveignore: said in the sharing section, and opened from there', async function () {
+  var t = load({});
+  t.reg.open(); await tick(); await tick();
+  t.V.watchFn(driveView());
+  t.V.subFn({ supported: true, configured: true, sync: true, state: 'running', folder: 'Projects', files: 3, bytes: 5150, dirs: 2, jobs: [], log: [], ignoreRules: 2, ignored: 4 });
+  var h = t.pg.el('.dv-host-body').innerHTML;
+  assert.ok(/driveignore<\/b> — 2 rules · 4 files \/ folders left out here/.test(h), h);
+  act(t, 'ignore');
+  assert.deepStrictEqual(t.V.calls.filter(function (c) { return c[0] === 'editIgnore'; }), [['editIgnore']]);
   t.reg.close();
 });
 test('a drive that needs your OK, or is offline, says why and turns Get / Upload off', async function () {

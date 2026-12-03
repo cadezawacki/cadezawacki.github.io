@@ -31,6 +31,10 @@
  *     'drive', dir, on}): written there — over the file of that name when on
  *     is 'replace', else under a free name ("a (2).txt") — and the sender is
  *     told where it went (put-done) or why not (put-err). mkdir makes a folder.
+ *   - The driveignore room (.gitignore rules — see ignoreRules() in
+ *     beam-drop-core.js) leaves files and folders out of every shared drive;
+ *     a change to it is followed within seconds (the room is watched).
+ *   - A pull with ks (several files) is answered with one beam of them all.
  *   - One tab per browser shares the drive (a Web Lock).
  *
  * ANY DEVICE: watch(fn) → the drives on this account — this computer's own
@@ -60,6 +64,12 @@
   var BATCH = 400;          // index entries per cloud write
   var PUT_WAIT = 60000;     // a sent upload not confirmed by then is shown as sent (not as placed)
   var MKDIR_WAIT = 20000;
+  var IGNORE_ROOM = 'driveignore';   // a room of .gitignore rules every shared drive follows
+  var IGNORE_HELP = '# driveignore — what Drive leaves out of every shared folder, written like a .gitignore file.\n' +
+    '# One pattern per line; # starts a comment; ! brings something back; a trailing / means folders only;\n' +
+    '# a leading / means the top of the shared folder; * ? ** and [a-z] work as in .gitignore.\n' +
+    '# Changes apply on every computer that shares a drive within a few seconds.\n#\n' +
+    '# node_modules/\n# *.tmp\n# /private/\n# **/.cache/\n';
   var PERM_HELP = 'When Chrome asks, choose “Allow on every visit” — otherwise Chrome takes the folder back once this tab has been in the background a while (a locked screen counts), and the drive stops until you’re back here.';
 
   function idb() { return Cade.idbStore; }
@@ -76,8 +86,45 @@
   var V = {
     cfg: null, files: {}, pend: {}, loaded: null, state: 'off', note: '', owners: {}, running: false, rekey: false, ver: 0,
     timer: 0, pruneT: 0, busy: false, again: false, observer: null, observing: false, lock: null, sig: false,
-    pres: null, subs: [], lastScan: 0, err: '', publishing: false, packs: {}, jobs: {}, puts: {}, log: []
+    pres: null, subs: [], lastScan: 0, err: '', publishing: false, packs: {}, jobs: {}, puts: {}, log: [], ignored: 0
   };
+  // ---- driveignore: read the room, follow its changes, rescan ----------------------------------------
+  var IG = { text: null, rules: null, ready: null, offChange: null, offWatch: null, readAt: 0 };
+  function ignoreOn() {
+    var api = Cade.roomsApi;
+    if (!api || IG.offChange) return;
+    // a removed room (text null) means no rules
+    try { IG.offChange = api.onChange(function (name, text) { if (String(name || '').toLowerCase() === IGNORE_ROOM) setIgnore(typeof text === 'string' ? text : ''); }); } catch (e) {}
+    try { IG.offWatch = api.watch([IGNORE_ROOM]); } catch (e) {}
+    IG.ready = readIgnore();
+  }
+  // Read it again (on start, then once a minute — a missed change event costs at most that). A room that isn't
+  // in this device's list (yet: the list syncs a little after a room is made elsewhere) reads as null: that
+  // keeps the rules in force rather than dropping them.
+  function readIgnore() {
+    var api = Cade.roomsApi;
+    IG.readAt = now();
+    if (!api) return Promise.resolve();
+    return Promise.resolve().then(function () { return api.read(IGNORE_ROOM); }).then(function (t) {
+      if (typeof t === 'string') setIgnore(t);
+      else if (IG.text === null) setIgnore('');
+    }, function () { if (IG.text === null) setIgnore(''); });
+  }
+  function ignoreOff() {
+    if (IG.offChange) try { IG.offChange(); } catch (e) {}
+    if (IG.offWatch) try { IG.offWatch(); } catch (e) {}
+    IG.offChange = IG.offWatch = null; IG.ready = null;
+  }
+  function setIgnore(text) {
+    text = typeof text === 'string' ? text : '';
+    if (IG.text === text) return;
+    var first = IG.text === null;
+    IG.text = text;
+    IG.rules = D.ignoreRules(text);
+    if (!first) note('driveignore changed — checking the folder again');
+    if (canScan()) { if (V.busy) V.again = true; else kick(100); }
+    emit();
+  }
   function counts() {
     var c = 0, b = 0, d = 0;
     Object.keys(V.files).forEach(function (k) { var f = V.files[k]; if (f.d) d++; else { c++; b += f.s || 0; } });
@@ -90,7 +137,8 @@
     return {
       supported: X.supported(), state: V.state, note: V.note, err: V.err, configured: !!V.cfg, folder: V.cfg ? V.cfg.folderName : '',
       files: n.files, bytes: n.bytes, dirs: n.dirs, waiting: Object.keys(V.pend).length, publishing: V.publishing, lastScan: V.lastScan,
-      observing: !!V.observer, sync: Cade.cloud.configured(), jobs: jobs, log: V.log.slice(-8), packing: Object.keys(V.packs).length
+      observing: !!V.observer, sync: Cade.cloud.configured(), jobs: jobs, log: V.log.slice(-8), packing: Object.keys(V.packs).length,
+      ignored: V.ignored, ignoreRules: IG.rules ? IG.rules.rules.length : 0, ignoreRoom: IGNORE_ROOM
     };
   }
   var emitT = 0;
@@ -160,11 +208,13 @@
     if (V.sig) { V.sig = false; X.sigOff(); }
     if (V.pres) { V.pres.stop(); V.pres = null; }
     if (V.lock) { V.lock.drop(); V.lock = null; }
+    ignoreOff();
   }
   // Present (and answer) even without the folder permission: the other devices then see why nothing comes.
   function begin(permitted) {
     V.err = '';
     if (!V.sig) { V.sig = true; X.sigOn(); }
+    ignoreOn();
     setState(permitted ? 'running' : 'permission');
     present();
     if (!permitted) return;
@@ -221,7 +271,12 @@
   }
   async function pass() {
     if (V.rekey) await rekey();
-    var listing = await X.scan(V.cfg.handle, DC.DRIVE_DEPTH, DC.DRIVE_MAX, true);
+    // the first look waits (a few seconds at most) for the driveignore rules, so nothing they hide goes up first
+    if (IG.ready && IG.text === null) await Promise.race([IG.ready, new Promise(function (r) { setTimeout(r, 3000); })]);
+    else if (IG.ready && now() - IG.readAt > 60000) readIgnore();
+    var ig = IG.rules && IG.rules.rules.length ? IG.rules : null;
+    var listing = await X.scan(V.cfg.handle, DC.DRIVE_DEPTH, DC.DRIVE_MAX, true, ig ? function (p, isDir) { return ig.own(p, isDir); } : null);
+    V.ignored = listing.ignored || 0;
     var d = D.indexDiff(V.files, V.pend, listing, now(), newKey);
     V.pend = d.pend;
     if (d.put.length || d.del.length) await publish(d.put, d.del);
@@ -230,7 +285,10 @@
   async function rekey() {
     var r = await ref('vd/' + me().id + '/f');
     if (r) await r.remove();
-    V.files = {}; V.pend = {}; V.ver++;
+    // files already known (and unchanged since) go straight back up on this pass — no settling, no empty drive meanwhile
+    var pend = {};
+    Object.keys(V.files).forEach(function (k) { var f = V.files[k]; if (!f.d) pend[f.p.toLowerCase()] = { s: f.s, m: f.m, f: 0 }; });
+    V.files = {}; V.pend = pend; V.ver++;
     await saveFiles();
     if (V.cfg && V.cfg.v !== CFG_V) { V.cfg.v = CFG_V; await idb().set(K_CFG, V.cfg); }
     V.rekey = false;
@@ -311,6 +369,7 @@
     return '';
   }
   async function drivePull(from, m) {
+    if (Array.isArray(m.ks)) { batchPull(from, m); return; }
     var why = notServing(), ent = why ? null : V.files[m.o];
     if (!why && !ent) why = 'That file is no longer in the drive';
     if (!why && ent.d) why = 'That’s a folder';
@@ -340,6 +399,34 @@
       [{ blob: blob, name: D.wireName(name, z), mime: z ? 'application/gzip' : ent.t, z: z, ot: ent.t }], hooks);
     V.jobs[J.x] = J;
     X.reply(from, { t: 'pull-ok', w: 'drive', o: m.o, x: J.x });
+    emit();
+  }
+  // Several files in one beam (each under BIG — the asking device sends bigger ones on their own). Files that
+  // aren't there any more are left out and named in pull-ok's miss.
+  async function batchPull(from, m) {
+    var why = notServing();
+    if (why) { X.reply(from, { t: 'pull-no', w: 'drive', o: m.o, why: why }); return; }
+    var keys = m.ks.filter(function (k) { return typeof k === 'string'; }).slice(0, 200), files = [], sent = [], miss = [];
+    for (var i = 0; i < keys.length; i++) {
+      var ent = V.files[keys[i]];
+      if (!ent || ent.d) { miss.push(keys[i]); continue; }
+      try {
+        var f = await X.fileAt(V.cfg.handle, ent.p);
+        files.push({ blob: f, name: ent.p.split('/').pop(), mime: ent.t || '', z: '', ot: ent.t || '' });
+        sent.push(keys[i]);
+      } catch (e) {
+        if (X.denied(e)) { stopObserver(); setState('permission'); X.reply(from, { t: 'pull-no', w: 'drive', o: m.o, why: notServing() }); return; }
+        miss.push(keys[i]);
+      }
+    }
+    if (miss.length) kick(100);
+    if (!files.length) { X.reply(from, { t: 'pull-no', w: 'drive', o: m.o, why: 'Those files are no longer in the drive' }); return; }
+    if (!V.running) { X.reply(from, { t: 'pull-no', w: 'drive', o: m.o, why: 'The drive stopped' }); return; }
+    var rx = m.rx === 'd', hooks = { onUpdate: onJob };
+    if (rx) hooks.meta = { w: 'get', o: m.o, ks: sent };
+    var J = L.send({ inst: rx ? from + '~d' : from, name: String(m.n || 'Device').slice(0, 40) }, files, hooks);
+    V.jobs[J.x] = J;
+    X.reply(from, { t: 'pull-ok', w: 'drive', o: m.o, x: J.x, miss: miss });
     emit();
   }
   function onJob(J) {
@@ -516,12 +603,14 @@
       return Object.assign({}, d, { online: online, ready: online && d.st === 'ok', needsOk: online && d.st === 'perm' });
     });
     if (mine) drives.unshift(mine);
-    return { drives: drives, uploads: ups.map(upView), held: heldList(), saving: Object.assign({}, saving), sync: Cade.cloud.configured() };
+    var fs = {};
+    Object.keys(fstate).forEach(function (k) { fs[k] = Object.assign({}, fstate[k]); });
+    return { drives: drives, uploads: ups.map(upView), held: heldList(), saving: Object.assign({}, saving), fetch: fetchView(), fstate: fs, sync: Cade.cloud.configured() };
   }
   function upView(u) { return { id: u.id, name: u.name, size: u.size, dir: u.dir, did: u.did, on: u.on, state: u.state, pct: u.pct, err: u.err, path: u.path, replaced: !!u.replaced, packed: u.zs || 0 }; }
   function notify() { if (!W.fns.length) return; var v = view(); W.fns.slice().forEach(function (fn) { try { fn(v); } catch (e) { console.error(e); } }); }
-  X.onPulls(notify);
-  // fn({ drives, uploads, held, saving, sync }) now and on every change; returns an unsubscribe.
+  X.onPulls(function () { onPullsChanged(); notify(); });
+  // fn({ drives, uploads, held, saving, fetch, fstate, sync }) now and on every change; returns an unsubscribe.
   function watch(fn) {
     W.fns.push(fn);
     loadHeld().then(notify);
@@ -595,42 +684,183 @@
   }
   function hostOf(dv) { return unreachable(dv) ? null : { inst: dv.inst, name: dv.host }; }
 
-  // ---- fetching a file into this browser ---------------------------------------------------------------
-  // → '' when asked, else why it can't be.
-  function get(did, key) {
+  // ---- fetching files into this browser ---------------------------------------------------------------
+  // One fetch session at a time, shown as one progress bar: the files asked for go in batches — up to BATCH_FILES
+  // files and BATCH_BYTES in one beam (a file bigger than that goes on its own, gzipped there when it helps) —
+  // one batch after another. More asked for while it runs join the same session.
+  var BATCH_FILES = 40, BATCH_BYTES = DC.BIG;
+  var FS = null;       // { active, files, bytes, done, doneBytes, failed, failedBytes, errors, queue, cur, t0 }
+  var fstate = {};     // key → { state: 'queued' | 'coming' | 'saving' | 'error', err }
+  function busyKey(k) { var f = fstate[k]; return !!(f && f.state !== 'error'); }
+  // → '' when asked (or nothing new to ask for), else why it can't be.
+  function getMany(did, keys) {
     var dv = drive(did);
-    if (dv && dv.mine) return 'It’s on this computer already';
-    var e = dv && dv.entries.filter(function (x) { return x.key === key; })[0];
-    if (dv && (!e || e.dir)) return 'That file is no longer in the drive';
+    if (dv && dv.mine) return keys.length === 1 ? 'It’s on this computer already' : 'They’re on this computer already';
+    var byKey = {};
+    (dv ? dv.entries : []).forEach(function (e) { byKey[e.key] = e; });
+    var list = (keys || []).map(function (k) { return byKey[k]; }).filter(function (e) { return e && !e.dir; });
+    if (dv && !list.length) return keys.length === 1 ? 'That file is no longer in the drive' : 'Those files are no longer in the drive';
     var why = unreachable(dv);
     if (why) return why;
-    asked[key] = { did: did, entry: e, host: dv.host, folder: dv.folder };
-    return X.requestPull('drive', key, { inst: dv.inst, name: dv.host }, { rx: 'd' });
+    list = list.filter(function (e) { return !busyKey(e.key); });
+    if (!list.length) return '';
+    if (!FS || !FS.active) FS = { active: true, files: 0, bytes: 0, done: 0, doneBytes: 0, failed: 0, failedBytes: 0, errors: [], queue: [], cur: null, t0: now() };
+    var b = null;
+    list.forEach(function (e) {
+      fstate[e.key] = { state: 'queued' };
+      FS.files++; FS.bytes += e.size;
+      if (e.size > BATCH_BYTES) { FS.queue.push(batchOf(did, [e])); return; }
+      if (!b || b.keys.length >= BATCH_FILES || b.bytes + e.size > BATCH_BYTES) { b = batchOf(did, []); FS.queue.push(b); }
+      b.keys.push(e.key); b.entries[e.key] = e; b.bytes += e.size;
+    });
+    notify();
+    runFetch();
+    return '';
+  }
+  function batchOf(did, es) {
+    var b = { did: did, keys: [], entries: {}, bytes: 0, got: {}, o: '', over: false, miss: null };
+    es.forEach(function (e) { b.keys.push(e.key); b.entries[e.key] = e; b.bytes += e.size; });
+    return b;
+  }
+  function get(did, key) { return getMany(did, [key]); }
+  function runFetch() {
+    if (!FS || FS.cur) return;
+    var b = FS.queue.shift();
+    if (!b) { if (FS.active) { FS.active = false; notify(); } return; }
+    FS.cur = b;
+    var dv = drive(b.did), why = unreachable(dv);
+    if (why) { failBatch(b, why); return; }
+    // one file: asked for by its own id (any drive answers that); several: one beam, by a batch id
+    b.o = b.keys.length === 1 ? b.keys[0] : 'b' + K.rid(13);
+    asked[b.o] = { did: b.did, entries: b.entries, host: dv.host, folder: dv.folder, batch: b };
+    X.forgetPull('drive', b.o);
+    why = X.requestPull('drive', b.o, { inst: dv.inst, name: dv.host }, { rx: 'd', ks: b.keys.length > 1 ? b.keys : null });
+    if (why) { failBatch(b, why); return; }
+    notify();
+  }
+  function onPullsChanged() {
+    var b = FS && FS.cur;
+    if (!b || !b.o || b.over) return;
+    var p = X.pullOf('drive', b.o);
+    if (!p) return;
+    if (p.miss && !b.miss) b.miss = p.miss;
+    if (p.state === 'error') failBatch(b, p.err || 'It stopped');
+    else if (p.state === 'done') checkBatch(b);
+  }
+  // Done once every file that came is stored here.
+  function checkBatch(b) {
+    if (!FS || FS.cur !== b || b.over) return;
+    var p = X.pullOf('drive', b.o);
+    if (!p || p.state !== 'done' || b.keys.some(function (k) { return saving[k]; })) return;
+    b.over = true;
+    b.keys.forEach(function (k) {
+      var e = b.entries[k];
+      if (b.got[k]) { FS.done++; FS.doneBytes += e.size; delete fstate[k]; return; }
+      var why = b.miss && b.miss.indexOf(k) >= 0 ? 'No longer in the drive' : 'Didn’t arrive';
+      FS.failed++; FS.failedBytes += e.size; fstate[k] = { state: 'error', err: why }; FS.errors.push({ name: e.name, why: why });
+    });
+    endBatch(b);
+  }
+  function failBatch(b, why) {
+    b.over = true;
+    // a drive from before batches answers a batch id with "no longer in the drive": ask file by file
+    if (b.keys.length > 1 && b.o && /no longer in the drive/i.test(why || '') && !b.split) {
+      var singles = b.keys.map(function (k) { var s1 = batchOf(b.did, [b.entries[k]]); s1.split = true; return s1; });
+      FS.queue = singles.concat(FS.queue);
+      endBatch(b);
+      return;
+    }
+    b.keys.forEach(function (k) {
+      if (b.got[k]) { FS.done++; FS.doneBytes += b.entries[k].size; delete fstate[k]; return; }
+      FS.failed++; FS.failedBytes += b.entries[k].size; fstate[k] = { state: 'error', err: why }; FS.errors.push({ name: b.entries[k].name, why: why });
+    });
+    endBatch(b);
+  }
+  function endBatch(b) {
+    if (b.o) { X.forgetPull('drive', b.o); delete asked[b.o]; }
+    if (FS && FS.cur === b) FS.cur = null;
+    if (FS && FS.errors.length > 50) FS.errors = FS.errors.slice(-50);
+    notify();
+    runFetch();
+  }
+  // Stop: what's queued, and the beam under way.
+  function cancelFetch() {
+    if (!FS) return;
+    FS.queue.forEach(function (b) { b.keys.forEach(function (k) { delete fstate[k]; }); });
+    FS.files -= FS.queue.reduce(function (n, b) { return n + b.keys.length; }, 0);
+    FS.bytes -= FS.queue.reduce(function (n, b) { return n + b.bytes; }, 0);
+    FS.queue = [];
+    var b = FS.cur;
+    if (b && !b.over) {
+      var p = b.o ? X.pullOf('drive', b.o) : null;
+      if (p && p.x) L.active('in').forEach(function (J) { if (J.x === p.x) J.cancel(); });
+      b.over = true;
+      b.keys.forEach(function (k) {
+        if (b.got[k]) { FS.done++; FS.doneBytes += b.entries[k].size; } else { FS.files--; FS.bytes -= b.entries[k].size; }
+        delete fstate[k];
+      });
+      FS.cancelled = true;
+      endBatch(b);
+    } else { FS.active = false; FS.cancelled = true; notify(); }
+  }
+  // Forget a finished session (and the files that failed in it).
+  function clearFetch() {
+    if (FS && FS.active) return;
+    Object.keys(fstate).forEach(function (k) { if (fstate[k].state === 'error') delete fstate[k]; });
+    FS = null;
+    notify();
+  }
+  function fetchView() {
+    if (!FS) return null;
+    var b = FS.cur, part = 0, st = FS.active ? 'queued' : 'over', prep = 0;
+    if (b && b.o && !b.over) {
+      var p = X.pullOf('drive', b.o);
+      st = p ? p.state : 'asking';
+      if (p && p.state === 'prep') prep = p.pct || 0;
+      if (p && (p.state === 'coming' || p.state === 'done')) part = b.bytes * Math.min(100, p.pct || (p.state === 'done' ? 100 : 0)) / 100;
+      if (b.keys.some(function (k) { return saving[k]; })) st = 'saving';
+    }
+    var got = FS.doneBytes + FS.failedBytes + part;
+    return {
+      active: FS.active, files: FS.files, bytes: FS.bytes, done: FS.done, failed: FS.failed, cancelled: !!FS.cancelled,
+      got: Math.min(got, FS.bytes), pct: FS.bytes ? Math.min(100, got * 100 / FS.bytes) : (FS.active ? 0 : 100),
+      state: st, prep: prep, host: b && asked[b.o] ? asked[b.o].host : '', errors: FS.errors.slice(-5), t0: FS.t0
+    };
   }
   function onGet(from, m) {
     var o = m.dm && m.dm.o, a = typeof o === 'string' ? asked[o] : null;
     if (!a || !X.expects('drive', o, from)) { refuse(from, m, 'Not asked for here'); return; }
-    var J = L.receive(from, m, { box: me().inst + '~d', onFile: function (j, i) { keep(o, a, j.files[i]); } });
+    var ks = Array.isArray(m.dm.ks) ? m.dm.ks : [o];
+    var n = m.m && Array.isArray(m.m.files) ? m.m.files.length : -1;
+    if (n !== ks.length || !ks.every(function (k) { return typeof k === 'string' && a.entries[k]; })) { refuse(from, m, 'Not what was asked for'); return; }
+    var J = L.receive(from, m, { box: me().inst + '~d', onFile: function (j, i) { keep(a, a.entries[ks[i]], j.files[i]); } });
     if (!J) { refuse(from, m, 'That made no sense'); return; }
     X.sawJob('drive', o, J.x);
+    ks.forEach(function (k) { if (fstate[k]) fstate[k].state = 'coming'; });
     notify();
   }
-  function keep(o, a, F) {
-    saving[o] = true; notify();
-    var blob = F.blob, mime = F.ot || F.t || a.entry.mime || '';
+  function keep(a, e, F) {
+    saving[e.key] = true;
+    if (fstate[e.key]) fstate[e.key].state = 'saving';
+    notify();
+    var blob = F.blob, mime = F.ot || F.t || e.mime || '';
     (F.z === 'gzip' ? L.gunzip(blob, mime) : Promise.resolve(blob)).then(function (b) {
       if (!b) throw new Error('Couldn’t unpack it');
-      var id = a.did + ':' + a.entry.key;
+      var id = a.did + ':' + e.key;
       return loadHeld().then(function () {
         return idb().set(K_HB + id, b);
       }).then(function () {
-        HL.list[id] = { id: id, did: a.did, key: a.entry.key, path: a.entry.path, name: a.entry.name, size: b.size, mime: mime,
-          fp: a.entry.fp, mtime: a.entry.mtime, at: now(), host: a.host, folder: a.folder };
+        HL.list[id] = { id: id, did: a.did, key: e.key, path: e.path, name: e.name, size: b.size, mime: mime,
+          fp: e.fp, mtime: e.mtime, at: now(), host: a.host, folder: a.folder };
+        if (a.batch) a.batch.got[e.key] = true;
         return saveHeld();
       });
-    }).catch(function (e) {
-      try { Cade.showToast('Couldn’t keep ' + a.entry.name + ': ' + errMsg(e), 'error', 3500); } catch (x) {}
-    }).then(function () { F.blob = null; delete saving[o]; delete asked[o]; notify(); });
+    }).catch(function (err) {
+      try { Cade.showToast('Couldn’t keep ' + e.name + ': ' + errMsg(err), 'error', 3500); } catch (x) {}
+    }).then(function () {
+      F.blob = null; delete saving[e.key]; notify();
+      if (a.batch) checkBatch(a.batch);
+    });
   }
   // A file of this computer's own drive, read from the folder. → Promise<File>
   function localFile(key) {
@@ -660,6 +890,7 @@
       var h = HL.list[id];
       delete HL.list[id];
       forget(h.key);
+      if (fstate[h.key] && fstate[h.key].state === 'error') delete fstate[h.key];
       return idb().remove(K_HB + id).catch(function () {}).then(saveHeld);
     }).then(notify);
   }
@@ -807,8 +1038,17 @@
   window.__cadeBeamDrive = {
     supported: X.supported, load: load, status: hostStatus, subscribe: function (fn) { V.subs.push(fn); return function () { V.subs = V.subs.filter(function (f) { return f !== fn; }); }; },
     start: start, stop: stop, link: link, reconnect: reconnect, unlink: unlink, syncNow: syncNow,
-    watch: watch, get: get, pullOf: pullOf, forget: forget, put: put, cancelUpload: cancelUp, clearUploads: clearUps, mkdir: mkdir, localFile: localFile,
+    watch: watch, get: get, getMany: getMany, cancelFetch: cancelFetch, clearFetch: clearFetch, pullOf: pullOf, forget: forget,
+    put: put, cancelUpload: cancelUp, clearUploads: clearUps, mkdir: mkdir, localFile: localFile,
     held: function () { return loadHeld().then(heldList); }, heldBlob: heldBlob, unhold: unhold, clearHeld: clearHeld,
-    PERM_HELP: PERM_HELP, _V: V
+    // the driveignore room: open it (made with a short how-to the first time) — call from a click
+    editIgnore: function () {
+      var api = Cade.roomsApi;
+      if (!api) return Promise.reject(new Error('Rooms aren’t available here'));
+      return Promise.resolve(api.read(IGNORE_ROOM)).then(function (t) {
+        if (t == null || !String(t).trim()) return api.write(IGNORE_ROOM, IGNORE_HELP, { create: true, reason: 'driveignore' });
+      }).then(function () { return api.switchRoom(IGNORE_ROOM); });
+    },
+    IGNORE_ROOM: IGNORE_ROOM, PERM_HELP: PERM_HELP, _V: V
   };
 })();

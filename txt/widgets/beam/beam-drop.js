@@ -96,8 +96,10 @@
   }
   // Map lowPath → { path, name, handle, size, mtime, mime }; depth / max: how deep, how many files.
   // withDirs: folders too, as { path, name, dir: true } (they don't count towards max).
-  async function scan(root, depth, max, withDirs) {
+  // skip(path, isDir) → true leaves a file out, or a folder and everything in it (counted in map.ignored).
+  async function scan(root, depth, max, withDirs, skip) {
     var out = new Map(), n = 0;
+    out.ignored = 0;
     depth = depth == null ? DC.MAX_DEPTH : depth; max = max || DC.MAX_ENTRIES;
     async function walk(dir, segs, d) {
       for await (var entry of dir.values()) {
@@ -107,14 +109,16 @@
         if (entry.kind === 'directory') {
           if (d >= depth) continue;
           var sub = segs.concat([name]);
+          if (skip && skip(sub.join('/'), true)) { out.ignored++; continue; }
           if (withDirs) out.set(sub.join('/').toLowerCase(), { path: sub.join('/'), name: name, dir: true });
           await walk(entry, sub, d + 1);
           continue;
         }
+        var path = segs.concat([name]).join('/');
+        if (skip && skip(path, false)) { out.ignored++; continue; }
         var f;
         try { f = await entry.getFile(); } catch (e) { continue; }
         n++;
-        var path = segs.concat([name]).join('/');
         out.set(path.toLowerCase(), { path: path, name: name, handle: entry, size: f.size, mtime: f.lastModified, mime: K.safeMime(f.type) });
       }
     }
@@ -295,7 +299,8 @@
     return '';
   }
   // Ask host { inst, name } for file o of w ('drop' | 'drive'). opts.rx 'd': the file comes to this tab's <inst>~d
-  // (taken by routes.get) instead of the Inbox, so the receiver plugin needn't be on. → '' when asked, else why not.
+  // (taken by routes.get) instead of the Inbox, so the receiver plugin needn't be on. opts.ks: a drive's files in one
+  // beam (o is then the batch's id). → '' when asked, else why not.
   function requestPull(w, o, host, opts) {
     var k = pkey(w, o), p = pulls[k], rx = opts && opts.rx === 'd' ? 'd' : '';
     if (p && (p.state === 'asking' || p.state === 'prep' || p.state === 'coming')) return '';
@@ -307,6 +312,7 @@
     armPull(k);
     var d = me(), msg = { t: 'pull', w: w, o: o, n: d.name, k: d.kind };
     if (rx) msg.rx = rx;
+    if (opts && Array.isArray(opts.ks)) msg.ks = opts.ks.slice(0, 200);
     L.sendSig(host.inst + '~d', msg).catch(function () {
       endPull(k); setPull(k, { state: 'error', err: 'Couldn’t reach the cloud (offline?)', t: now() });
     });
@@ -327,7 +333,8 @@
     if (typeof m.x !== 'string') return;
     // rx 'd': keep the box open — the beam itself (offer, relay…) comes through it
     if (!p.rx) endPull(k);
-    setPull(k, { state: 'coming', x: m.x, t: now(), host: p.host, hinst: p.hinst, w: p.w, o: p.o, rx: p.rx, asking: !!(p.rx && p.asking), seen: !!p.seen });
+    setPull(k, { state: 'coming', x: m.x, t: now(), host: p.host, hinst: p.hinst, w: p.w, o: p.o, rx: p.rx, asking: !!(p.rx && p.asking), seen: !!p.seen,
+      miss: Array.isArray(m.miss) ? m.miss.filter(function (x) { return typeof x === 'string'; }).slice(0, 200) : null });
     if (p.rx) armPull(k);
     // it may be under way, or even finished, already
     L.active('in').forEach(function (J) { if (J.x === m.x) onJob(J); });

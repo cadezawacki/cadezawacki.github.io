@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "2026.12.03-3",
+  "version": "2026.12.03-4",
   "modules": [
     {
       "id": "crawler",
@@ -2162,9 +2162,9 @@
       "id": "drive",
       "type": "widget",
       "name": "Drive",
-      "description": "Browse the folders your computers share as drives — fetch any file to this device, upload into them, make folders — and share a folder of this computer (desktop Chrome / Edge)",
+      "description": "Browse the folders your computers share as drives — fetch files to this device (several at once, or as one .zip), insert text files into the note, upload into them, make folders — and share a folder of this computer (desktop Chrome / Edge)",
       "icon": "💽",
-      "tags": "drive,virtual drive,shared folder,network drive,remote files,files,folder,folders,upload,download,browse,file browser,explorer,finder,devices,multi-device,beam,sync",
+      "tags": "drive,virtual drive,shared folder,network drive,remote files,files,folder,folders,upload,download,browse,file browser,explorer,finder,devices,multi-device,beam,sync,zip,multi-select,select all,driveignore,gitignore,insert,import",
       "entry": "widgets/drive/drive.js",
       "css": "widgets/drive/drive.css",
       "precache": [

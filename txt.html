@@ -4318,6 +4318,10 @@ window.Cade = (function () {
     offEditorUpdate(cb) { const h = window.__cadeUpdateHooks; const i = h ? h.indexOf(cb) : -1; if (i >= 0) h.splice(i, 1); },
     // ---- another room's text (local cache, else the server copy) — async ----
     roomText(name) { return loadRoomTextAnywhere(name); },
+    // ---- Import Text for modules: each File appended to the end of the open
+    //      room as "<path>" + a fenced code block, exactly as Import Text… does
+    //      (path = file.relativePath, else its name) — async ----
+    importText(files) { return appendFilesToEditor(files); },
     // ---- extensions for a read-only view styled like the editor (no gutters;
     //      { lineNumbers: true } adds them when the editor shows its own) ----
     readOnlyExtensions(opts) {

@@ -196,6 +196,66 @@ test('drive: browsing — folders (empty ones too), kinds, sorting, name clashes
   assert.strictEqual(D.freeName('A.txt', function (n) { return !!taken[n]; }), 'A (3).txt');
   assert.strictEqual(D.freeName('new.txt', function (n) { return !!taken[n]; }), 'new.txt');
 });
+test('search: >, >=, <, <=, = and a date (space optional) filter on modified time; the rest is words', function () {
+  var now = new Date(2026, 11, 3, 15, 0, 0).getTime();   // Dec 3 2026, 3 pm local
+  function at(y, m, d, h, mi) { return new Date(y, m - 1, d, h || 0, mi || 0).getTime(); }
+  var q = D.parseQuery('report >=2026-11-01 < 2026-12-01', now);
+  assert.strictEqual(q.text, 'report');
+  assert.deepStrictEqual(q.conds.map(function (c) { return c.op; }), ['>=', '<']);
+  assert.ok(q.test(at(2026, 11, 1, 0, 0)) && q.test(at(2026, 11, 30, 23, 59)));
+  assert.ok(!q.test(at(2026, 10, 31, 23, 59)) && !q.test(at(2026, 12, 1, 0, 0)));
+  assert.ok(!q.test(0), 'no modified time: no match');
+  // a date alone is the whole day: > after it, <= up to its end, = within it
+  assert.ok(!D.parseQuery('>2026-11-30', now).test(at(2026, 11, 30, 18)) && D.parseQuery('>2026-11-30', now).test(at(2026, 12, 1, 0, 1)));
+  assert.ok(D.parseQuery('<=2026-11-30', now).test(at(2026, 11, 30, 23, 59)));
+  assert.ok(D.parseQuery('=2026-11-30', now).test(at(2026, 11, 30, 12)) && !D.parseQuery('=2026-11-30', now).test(at(2026, 12, 1, 0)));
+  // with a time: to the minute
+  var t = D.parseQuery('> 2026-12-01 10:30', now);
+  assert.strictEqual(t.text, '');
+  assert.ok(!t.test(at(2026, 12, 1, 10, 30)) && t.test(at(2026, 12, 1, 10, 31)));
+  assert.ok(D.parseQuery('>=2026-12-01T10:30', now).test(at(2026, 12, 1, 10, 30)));
+  // US dates, today / yesterday / now, => and =<
+  assert.ok(D.parseQuery('=11/30/2026', now).test(at(2026, 11, 30, 9)));
+  assert.ok(D.parseQuery('>=12/1/26', now).test(at(2026, 12, 1)));
+  assert.ok(D.parseQuery('>=today', now).test(at(2026, 12, 3, 0, 5)) && !D.parseQuery('>=today', now).test(at(2026, 12, 2, 23)));
+  assert.ok(D.parseQuery('=yesterday', now).test(at(2026, 12, 2, 12)));
+  assert.ok(D.parseQuery('<now', now).test(now - 1) && !D.parseQuery('<now', now).test(now + 60000));
+  assert.deepStrictEqual(D.parseQuery('a =>2026-01-01 b =<2026-02-01', now).conds.map(function (c) { return c.op; }), ['>=', '<=']);
+  assert.strictEqual(D.parseQuery('a =>2026-01-01 b', now).text, 'a b');
+  // not a date: reported, and nothing it stood for matches
+  var bad = D.parseQuery('>2026-02-30', now);
+  assert.deepStrictEqual(bad.bad, ['>2026-02-30']);
+  assert.strictEqual(D.parseQuery('size>5', now).conds.length, 0, 'not followed by a date: just words');
+  assert.strictEqual(D.parseQuery('size>5', now).text, 'size>5');
+});
+test('driveignore: .gitignore rules', function () {
+  function ig(rules, path, isDir) { return D.ignoreRules(rules).test(path, isDir); }
+  var r = ['# comment', '', '*.log', 'node_modules/', '/build', 'docs/private/', '!keep.log', 'temp?.txt', 'img/*.jpg', '**/cache', 'a/**/z.txt', 'secret/**', '[Tt]humbs.db', '\\#hash.txt', '\\!bang.txt', 'space\\ '].join('\n');
+  assert.ok(ig(r, 'x.log') && ig(r, 'deep/down/y.log'), 'no slash: any level');
+  assert.ok(!ig(r, 'keep.log') && !ig(r, 'sub/keep.log'), '! brings it back (the last rule that matches wins)');
+  assert.ok(ig(r, 'node_modules', true) && ig(r, 'a/node_modules', true) && ig(r, 'node_modules/x/y.js'), 'a folder rule hides what’s inside');
+  assert.ok(!ig(r, 'node_modules', false), 'trailing /: folders only');
+  assert.ok(ig(r, 'build', true) && ig(r, 'build/out.js') && !ig(r, 'src/build', true) && !ig(r, 'src/build/out.js'), 'leading /: the top only');
+  assert.ok(ig(r, 'docs/private/x.md') && !ig(r, 'other/docs/private/x.md'), 'a slash in the middle anchors to the top');
+  assert.ok(ig(r, 'temp1.txt') && !ig(r, 'temp12.txt'), '? is one character');
+  assert.ok(ig(r, 'img/a.jpg') && !ig(r, 'img/sub/a.jpg') && !ig(r, 'other/img/a.jpg'), '* stays within a folder');
+  assert.ok(ig(r, 'cache', true) && ig(r, 'x/y/cache', true) && ig(r, 'x/cache/f.bin'), '**/ : in any folder');
+  assert.ok(ig(r, 'a/z.txt') && ig(r, 'a/b/c/z.txt') && !ig(r, 'b/z.txt'), 'a/**/b: zero or more folders between');
+  assert.ok(ig(r, 'secret/x') && ig(r, 'secret/a/b') && !ig(r, 'secret', true), 'x/** : everything inside, not x itself');
+  assert.ok(ig(r, 'thumbs.db') && ig(r, 'Thumbs.db'), 'classes');
+  assert.ok(ig(r, '#hash.txt') && ig(r, '!bang.txt'), 'escaped # and !');
+  assert.ok(ig(r, 'space ') && !ig(r, 'space'), 'an escaped trailing space stays');
+  assert.ok(ig(r, 'X.LOG'), 'case doesn’t matter (like Windows / macOS folders)');
+  // what a folder hides can't come back from inside it — but a folder can be brought back
+  var r2 = 'logs/\n!logs/keep.txt\n*.tmp\n!important.tmp\n/out/*\n!/out/keep/';
+  assert.ok(ig(r2, 'logs/keep.txt'), 'the folder is ignored: its files stay ignored');
+  assert.ok(!ig(r2, 'important.tmp') && ig(r2, 'x.tmp'));
+  assert.ok(ig(r2, 'out/a.js') && !ig(r2, 'out/keep', true) && !ig(r2, 'out/keep/k.js'), '/out/* then !/out/keep/');
+  var neg = D.ignoreRules('[!a]bc');
+  assert.ok(neg.test('xbc') && !neg.test('abc'), '[!…] negates');
+  assert.strictEqual(D.ignoreRules('# only comments\n\n').rules.length, 0);
+  assert.ok(!D.ignoreRules('').test('anything'));
+});
 test('offers expire after 24 h; choices and validation', function () {
   var H = 3600000, t = 50 * H;
   assert.strictEqual(D.C.TTL, 24 * H);
@@ -386,6 +446,19 @@ function device(cloud, id, name, kind, folders) {
     },
     __cadeBeamCore: K, __cadeBeamDropCore: D
   };
+  // rooms (this account's notes): what the drive reads its driveignore rules from
+  var roomText = {}, roomCbs = [], switched = [];
+  win.Cade.roomsApi = {
+    list: function () { return Object.keys(roomText); },
+    read: async function (n) { return Object.prototype.hasOwnProperty.call(roomText, n) ? roomText[n] : null; },
+    write: async function (n, t, o) {
+      if (!Object.prototype.hasOwnProperty.call(roomText, n) && !(o && o.create)) throw new Error('No room named ' + n);
+      roomText[n] = t; roomCbs.slice().forEach(function (cb) { cb(n, t, {}); });
+    },
+    onChange: function (cb) { roomCbs.push(cb); return function () { roomCbs = roomCbs.filter(function (x) { return x !== cb; }); }; },
+    watch: function () { return function () {}; },
+    switchRoom: function (n) { switched.push(n); }
+  };
   folders = folders || {};
   if (kind === 'desktop') win.showDirectoryPicker = async function (o) { var f = o && o.id === 'cade-beam-drive' ? folders.drive : folders.drop; if (!f) { var e = new Error('cancelled'); e.name = 'AbortError'; throw e; } return f.handle; };
   ['beam-link.js', 'beam-drop.js', 'beam-drive.js'].forEach(function (f) {
@@ -402,7 +475,8 @@ function device(cloud, id, name, kind, folders) {
         : Promise.resolve(got.push({ name: F.n, wire: F.n, blob: F.blob, packed: false })));
     } });
   });
-  return { win: win, doc: doc, L: L, Drop: win.__cadeBeamDrop, Drive: win.__cadeBeamDrive, got: got, kv: kv, inst: id + '-t1' };
+  var rooms = { text: roomText, switched: switched, set: function (n, t) { return win.Cade.roomsApi.write(n, t, { create: true }); } };
+  return { win: win, doc: doc, L: L, Drop: win.__cadeBeamDrop, Drive: win.__cadeBeamDrive, got: got, kv: kv, inst: id + '-t1', rooms: rooms };
 }
 async function bytesOf(b) { return Buffer.from(await b.arrayBuffer()); }
 function logLines(n) { return Buffer.from(Array.from({ length: n }, function (_, i) { return 'line ' + i + ' of a long log file\n'; }).join('')); }
@@ -592,7 +666,9 @@ test('end to end: a shared drive — listed under random ids, files fetched into
     assert.ok((await bytesOf(await B.Drive.heldBlob(h.id))).equals(top));
     assert.deepStrictEqual([h.did, h.key, h.name, h.size, h.host, h.folder], ['pc', keyOf('top.txt'), 'top.txt', top.length, 'Desktop PC', 'Projects']);
     assert.strictEqual(B.got.length, 0, 'nothing went to the Inbox');
-    assert.strictEqual(B.Drive.pullOf(keyOf('top.txt')).state, 'done');
+    await until('the fetch is over', function () { return seen.fetch && !seen.fetch.active; });
+    assert.deepStrictEqual([seen.fetch.files, seen.fetch.done, seen.fetch.failed], [1, 1, 0]);
+    assert.ok(!seen.fstate[keyOf('top.txt')] && B.Drive.pullOf(keyOf('top.txt')) === null, 'nothing left pending');
     assert.strictEqual(B.Drive.get('pc', 'zzzzzzzzzzzzzz'), 'That file is no longer in the drive');
     assert.strictEqual(B.Drive.get('pc', keyOf('docs')), 'That file is no longer in the drive', 'a folder isn’t fetched');
 
@@ -664,6 +740,67 @@ test('end to end: a shared drive — listed under random ids, files fetched into
     B.Drive.clearUploads();
     assert.strictEqual(seen.uploads.length, 0);
 
+    // several files at once: one beam for the small ones, a big one on its own — one progress for all
+    var jobsIn = {};
+    var offJobs = B.L.onJobs(function (J) { if (J.dir === 'in') jobsIn[J.x] = 1; });
+    var manyPaths = ['docs/new.txt', 'docs/new (2).txt', 'etc/x.txt', 'uploads/logs/huge.log'];
+    await until('the uploads are listed', function () { return manyPaths.every(function (p) { return entry(p); }); });
+    var many = manyPaths.map(keyOf);
+    var fetchSeen = [];
+    var offF = B.Drive.watch(function (v) { if (v.fetch) fetchSeen.push(v.fetch); });
+    assert.strictEqual(B.Drive.getMany('pc', many), '');
+    assert.ok(many.every(function (k) { return seen.fstate[k] || held2(k); }), 'each row knows it’s on its way');
+    function held2(k) { return seen.held.some(function (h) { return h.key === k; }); }
+    await until('all four held', function () { return many.every(held2); }, 20000);
+    await until('the session is over', function () { return seen.fetch && !seen.fetch.active; });
+    assert.deepStrictEqual([seen.fetch.files, seen.fetch.done, seen.fetch.failed, Math.round(seen.fetch.pct)], [4, 4, 0, 100]);
+    assert.strictEqual(seen.fetch.bytes, many.reduce(function (n, k) { return n + entry(seen.drives[0].entries.filter(function (x) { return x.key === k; })[0].path).size; }, 0));
+    assert.ok(fetchSeen.some(function (f) { return f.active && f.pct > 0 && f.pct < 100; }) || fetchSeen.length > 2, 'progress in between');
+    assert.ok(fetchSeen.every(function (f, i) { return i === 0 || f.pct >= fetchSeen[i - 1].pct - 0.001 || !fetchSeen[i - 1].active; }), 'one bar, only going up');
+    assert.strictEqual(Object.keys(jobsIn).length, 2, 'two beams: the three small files together, the big one alone');
+    var hh = seen.held.filter(function (x) { return x.path === 'uploads/logs/huge.log'; })[0];
+    assert.ok((await bytesOf(await B.Drive.heldBlob(hh.id))).equals(huge), 'the big one unpacked');
+    assert.strictEqual((await bytesOf(await B.Drive.heldBlob(seen.held.filter(function (x) { return x.path === 'docs/new (2).txt'; })[0].id))).toString(), 'second');
+    offJobs(); offF();
+    B.Drive.clearFetch();
+    assert.strictEqual(seen.fetch, null);
+    // asked for again while here: fetched again (a newer copy); a file the drive no longer has fails alone
+    var gone = keyOf('docs/readme.md'), still = keyOf('top.txt');
+    delete PC.Drive._V.files[gone];   // the drive's computer no longer has it, the list here still shows it
+    assert.strictEqual(B.Drive.getMany('pc', [gone, still]), '');
+    await until('one failed, one came', function () { return seen.fetch && !seen.fetch.active; }, 15000);
+    assert.deepStrictEqual([seen.fetch.done, seen.fetch.failed], [1, 1]);
+    assert.deepStrictEqual(seen.fstate[gone], { state: 'error', err: 'No longer in the drive' });
+    assert.strictEqual(seen.fetch.errors[0].why, 'No longer in the drive');
+    B.Drive.clearFetch();
+    assert.ok(!seen.fstate[gone], 'cleared with the session');
+    var before2 = seen.drives[0].entries.map(function (x) { return x.key; });
+    PC.Drive.syncNow(true);   // (the drive's own list put right again: every entry under a new id, at once)
+    await until('rewritten after the test edit', function () {
+      var es = seen.drives[0].entries;
+      return es.length >= before2.length && es.every(function (x) { return before2.indexOf(x.key) < 0; }) && !!entry('docs/readme.md') && !!entry('top.txt');
+    });
+
+    // driveignore: a room of .gitignore rules every shared drive follows, changes picked up as they happen
+    assert.strictEqual(PC.Drive.status().ignoreRules, 0);
+    await PC.rooms.set('driveignore', '# no logs\n*.log\nuploads/\n!keep.log\n');
+    await until('ignored files leave the list', function () { return !entry('videos/big.log') && !entry('uploads/logs/huge.log') && !entry('uploads'); });
+    assert.ok(entry('top.txt') && entry('docs/new.txt'), 'the rest stays');
+    assert.strictEqual(PC.Drive.status().ignoreRules, 3);
+    assert.ok(PC.Drive.status().ignored >= 2, 'counted: ' + PC.Drive.status().ignored);
+    tree.add('keep.log', Buffer.from('kept'), 'text/plain');
+    tree.add('more.log', Buffer.from('not kept'), 'text/plain');
+    await until('! brings one back', function () { return entry('keep.log'); });
+    assert.ok(!entry('more.log'));
+    await PC.rooms.set('driveignore', '');
+    await until('back once the rule goes', function () { return entry('videos/big.log') && entry('uploads/logs/huge.log') && entry('more.log'); });
+    // editing it: opened (made with a how-to the first time)
+    delete PC.rooms.text.driveignore;
+    await PC.Drive.editIgnore();
+    assert.ok(/driveignore/.test(PC.rooms.text.driveignore) && /node_modules\//.test(PC.rooms.text.driveignore));
+    assert.deepStrictEqual(PC.rooms.switched, ['driveignore']);
+    await until('only comments: nothing hidden', function () { return PC.Drive.status().ignoreRules === 0 && entry('videos/big.log'); });
+
     // 4. new folders: made there, listed (empty), and a name taken by a file says so
     assert.strictEqual(await B.Drive.mkdir('pc', 'docs', 'Empty one'), 'docs/Empty one');
     assert.ok(tree.isDir('docs/Empty one'));
@@ -678,7 +815,7 @@ test('end to end: a shared drive — listed under random ids, files fetched into
     tree.add('top.txt', Buffer.from('top level, now longer\n'), 'text/plain');
     await until('new size listed', function () { var f = entry('top.txt'); return f && f.size === 22; });
     assert.strictEqual(keyOf('top.txt'), topKey, 'same id');
-    assert.ok(seen.held.some(function (x) { return x.key === topKey && x.fp !== entry('top.txt').fp; }), 'the copy here is now older than the drive’s');
+    assert.ok(seen.held.some(function (x) { return x.path === 'top.txt' && x.fp !== entry('top.txt').fp; }), 'the copy here is now older than the drive’s (matched by path: ids change on a full rewrite)');
     tree.remove('docs/readme.md');
     await until('removed from the index', function () { return !entry('docs/readme.md'); });
     await until('counts in the drive’s entry', function () { return seen.drives[0].count === PC.Drive.status().files; });
@@ -728,7 +865,7 @@ test('end to end: a shared drive — listed under random ids, files fetched into
     assert.ok(!cloud.get(DV));
     assert.strictEqual(PC.Drive.status().state, 'setup');
     assert.ok(!PC.kv.has('beamdrive:cfg') && !PC.kv.has('beamdrive:z:' + bfp));
-    assert.strictEqual(seen.held.length, 1);
+    assert.strictEqual(seen.held.length, 5, 'top.txt, and the four fetched together, are still here');
     await B.Drive.clearHeld();
     assert.strictEqual(seen.held.length, 0);
     off(); offPC();
