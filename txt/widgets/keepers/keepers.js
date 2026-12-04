@@ -24,6 +24,7 @@
   var BASE = Cade.baseURL();
   Cade.loadCSS('keepers.css');
   Cade.loadCSS('keepers-mini.css');
+  Cade.loadCSS('keepers-tools.css');
 
   var NAME = 'The Keepers of Forgotten Things';
   var ICON = '🧤';
@@ -37,7 +38,7 @@
   // ---------------------------------------------------------------- libraries
   var FILES = [
     ['keepers-engine.js', '__KeepersEngine'], ['keepers-net.js', '__KeepersNet'],
-    ['keepers-mini.js', '__KeepersMini'], ['keepers-audio.js', '__KeepersAudio'], ['keepers-art.js', '__KeepersArt'], ['keepers-bot.js', '__KeepersBot']
+    ['keepers-mini.js', '__KeepersMini'], ['keepers-audio.js', '__KeepersAudio'], ['keepers-art.js', '__KeepersArt'], ['keepers-bot.js', '__KeepersBot'], ['keepers-tools.js', '__KeepersTools']
   ];
 
   // ---------------------------------------------------------------- the stories
@@ -679,7 +680,8 @@
     });
   }
 
-  var NAV = [['story', 'text', 'Story'], ['map', 'map', 'Map'], ['bag', 'bag', 'Bag'], ['board', 'board', 'Board'], ['notes', 'notebook', 'Notes'], ['chat', 'chat', 'Chat']];
+  var TOOLS_IC = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8.5" width="18" height="11" rx="2"/><path d="M8.5 8.5V6.8A1.8 1.8 0 0 1 10.3 5h3.4a1.8 1.8 0 0 1 1.8 1.8v1.7"/><path d="M3 13.5h7M14 13.5h7"/><rect x="10" y="12" width="4" height="3" rx=".8"/></svg>';
+  var NAV = [['story', 'text', 'Story'], ['map', 'map', 'Map'], ['bag', 'bag', 'Bag'], ['board', 'board', 'Board'], ['notes', 'notebook', 'Notes'], ['tools', TOOLS_IC, 'Tools'], ['chat', 'chat', 'Chat']];
   // [id, icon, what your partner sees, button label, what you see]
   var EMOTES = [['wave', 'wave', 'waves to you', 'Wave', 'You wave to {them}.'], ['heart', 'heart', 'sends you a heart', 'Heart', 'You send {them} a heart.'],
     ['question', 'question', 'is puzzled', 'Puzzled', 'You tell {them} you’re puzzled.'], ['exclaim', 'exclaim', 'wants your attention', 'Look!', 'You ask for {them}’s attention.'],
@@ -1230,7 +1232,7 @@
       var cur = st.wide ? st.pane : (st.story ? 'story' : st.pane);
       var html = items.map(function (n) {
         var badge = n[0] === 'chat' && st.unread ? '<span class="kp-badge">' + Math.min(9, st.unread) + '</span>' : (st.pulse[n[0]] ? '<span class="kp-dotb"></span>' : '');
-        return '<button type="button" data-tab="' + n[0] + '" class="' + (cur === n[0] ? 'is-on' : '') + (st.pulse[n[0]] ? ' is-pulse' : '') + '" aria-label="' + n[2] + '">' + icon(n[1], 20) + '<span>' + n[2] + '</span>' + badge + '</button>';
+        return '<button type="button" data-tab="' + n[0] + '" class="' + (cur === n[0] ? 'is-on' : '') + (st.pulse[n[0]] ? ' is-pulse' : '') + '" aria-label="' + n[2] + '">' + (n[1].charAt(0) === '<' ? n[1] : icon(n[1], 20)) + '<span>' + n[2] + '</span>' + badge + '</button>';
       }).join('');
       var target = st.wide ? ui.tabs : ui.nav;
       (st.wide ? ui.nav : ui.tabs).innerHTML = '';
@@ -1307,13 +1309,82 @@
     function renderPane() {
       if (!st.pane) return;
       var p0 = ui.pane;
-      if (p0._for !== st.pane || !p0._cur) { p0.innerHTML = ''; p0._for = st.pane; p0.className = 'kp-pane is-' + st.pane; p0._cur = p0.appendChild(h('div', 'kp-pane-in')); }
+      if (p0._for !== st.pane || !p0._cur) {
+        if (p0._cur && p0._cur._mod) { try { p0._cur._mod.destroy(); } catch (x) { /* ignore */ } p0._cur._mod = null; }
+        p0.innerHTML = ''; p0._for = st.pane; p0.className = 'kp-pane is-' + st.pane; p0._cur = p0.appendChild(h('div', 'kp-pane-in'));
+      }
       var p = p0._cur;
       if (st.pane === 'map') renderMap(p);
       else if (st.pane === 'bag') renderBag(p);
       else if (st.pane === 'board') renderBoard(p);
       else if (st.pane === 'notes') renderNotes(p);
       else if (st.pane === 'chat') renderChat(p);
+      else if (st.pane === 'tools') renderTools(p);
+    }
+
+    // ---- art for a picture someone works on: the image editor's photos, and sketches on the board
+    function baseSvg(base, by) {
+      if (!base || !A) return null;
+      var id = base.id;
+      if (base.t === 'item' && story.items[id]) { var ia = story.items[id].art; return ia && (!A.hasItem || A.hasItem(ia, SET)) ? A.item(ia, { size: 240, set: SET }) : null; }
+      if (base.t === 'npc' && story.npcs[id]) { var art = story.npcs[id].art || id; return A.portrait(A.hasPortrait && A.hasPortrait(art, SET) ? art : 'stranger', { size: 240, set: SET }); }
+      if (base.t === 'clue' && story.clues[id]) {
+        var c = story.clues[id];
+        if (c.kind === 'person' && c.npc) return baseSvg({ t: 'npc', id: c.npc }, by);
+        return c.icon && A.hasItem && A.hasItem(c.icon, SET) ? A.item(c.icon, { size: 240, set: SET }) : null;
+      }
+      if (base.t === 'pz' && story.puzzles[id]) { var sp = game.puzzleSpec(by || pl, id); return sp && sp.svg ? String(sp.svg) : null; }
+      return null;
+    }
+    // ---- tools
+    var toolsKey = 'cade-keepers-tools-' + e.id + '-' + pl;
+    var toolsStore = {
+      get: function (k) { try { var d = JSON.parse(Cade.store.get(toolsKey) || '{}') || {}; return d[k] == null ? null : d[k]; } catch (x) { return null; } },
+      set: function (k, v) {
+        var d; try { d = JSON.parse(Cade.store.get(toolsKey) || '{}') || {}; } catch (x) { d = {}; }
+        if (v == null) delete d[k]; else d[k] = String(v);
+        try { Cade.store.set(toolsKey, JSON.stringify(d)); } catch (x) { toast('There’s no room left to keep this on your device.', 'warning'); }
+      }
+    };
+    function toolImages() {
+      var out = [], seen = {}, s = S();
+      function add(group, base, label) {
+        var k = base.t + ':' + base.id; if (seen[k]) return;
+        var svg = baseSvg(base, pl); if (!svg) return;
+        seen[k] = 1; out.push({ id: k, group: group, label: label, base: base, svg: svg });
+      }
+      game.msgsFor(pl).forEach(function (m) {
+        if (m.k !== 'puzzle' || !m.pid || !story.puzzles[m.pid]) return;
+        var sp = game.puzzleSpec(pl, m.pid);
+        if (sp && sp.svg) add('Puzzles', { t: 'pz', id: m.pid }, sp.title || story.puzzles[m.pid].title || 'A puzzle');
+      });
+      mine().forEach(function (id) { add('Your things', { t: 'item', id: id }, story.items[id].name); });
+      Object.keys(s.items).forEach(function (id) { if (s.items[id] === them && story.items[id]) add(cap(themName()) + '’s things', { t: 'item', id: id }, story.items[id].name); });
+      Object.keys(story.npcs || {}).forEach(function (id) { if (s.flags['met:' + id]) add('People', { t: 'npc', id: id }, story.npcs[id].name); });
+      return out;
+    }
+    function toolsHost() {
+      return {
+        story: story, set: SET, art: A, me: pl,
+        name: function () { return nameOf(pl); }, partnerName: function () { return S().p[them].joined ? themName() : 'your partner'; },
+        clock: function () { return game.clock(); },
+        calendar: function () {
+          var c = game.clock(), marks = (story.calendar || []).filter(function (m) { return m && m.date && (!m.if || game.cond(pl, m.if)); })
+            .map(function (m) { return { date: m.date, label: fmt(m.label || '') }; });
+          return c.date || marks.length ? { today: c.date, marks: marks } : null;
+        },
+        images: toolImages,
+        pin: function (sk) { return send({ type: 'board', op: 'sketch', x: 0, y: 0, sketch: sk }) ? true : false; },
+        store: toolsStore,
+        sfx: function (n) { sfx(n); },
+        toast: function (m) { toast(m); }
+      };
+    }
+    function renderTools(p) {
+      var T = window.__KeepersTools;
+      if (!T) { p.innerHTML = '<div class="kp-empty">The tools didn’t load. Reload the page to try again.</div>'; return; }
+      if (!p._mod) p._mod = T.mount(p, toolsHost());
+      else p._mod.update();
     }
 
     // ---- map
@@ -2062,6 +2133,8 @@
         if (!ui.sugg.hidden) { hideSugg(); return true; }
         if (!ui.ref.hidden) { toggleRef(false); return true; }
         if (SH) return false;
+        var pm = ui.pane && ui.pane._cur && ui.pane._cur._mod;
+        if (pm && paneVisible(st.pane) && pm.escape && pm.escape()) return true;
         if (!st.wide && !st.story) { showStory(); return true; }
         return false;
       },

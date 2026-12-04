@@ -47,7 +47,7 @@
   var MAX_BYTES = 14000;
   var MAX_STROKES = 600, MAX_TEXTS = 60, MAX_D = 12000;   // the engine's limits (keepers-engine.js cleanSketch)
   var TOOLS = [
-    { id: 'scratchpad', label: 'Scratch', title: 'Scratchpad' },
+    { id: 'scratchpad', label: 'Pad', title: 'Scratchpad' },
     { id: 'calculator', label: 'Calc', title: 'Calculator' },
     { id: 'whiteboard', label: 'Draw', title: 'Whiteboard' },
     { id: 'image', label: 'Image', title: 'Image editor' },
@@ -1255,10 +1255,9 @@
         var tf = pad.doc().tf;
         v.querySelector('[data-a="inv"]').classList.toggle('is-on', tf.inv);
         v.querySelector('[data-a="gray"]').classList.toggle('is-on', tf.gray);
-        var turned = tf.rot || tf.fx || tf.fy;
-        v.querySelector('[data-a="rot"]').classList.toggle('is-on', !!tf.rot);
-        v.querySelector('[data-a="fx"]').classList.toggle('is-on', !!(tf.fx || tf.fy) && !tf.rot);
-        v.querySelector('[data-a="reset"]').disabled = !(turned || tf.inv || tf.gray);
+        v.querySelector('[data-a="inv"]').setAttribute('aria-pressed', tf.inv ? 'true' : 'false');
+        v.querySelector('[data-a="gray"]').setAttribute('aria-pressed', tf.gray ? 'true' : 'false');
+        v.querySelector('[data-a="reset"]').disabled = !(tf.rot || tf.fx || tf.fy || tf.inv || tf.gray);
       }
       function paintPick(force) {
         list = images();
