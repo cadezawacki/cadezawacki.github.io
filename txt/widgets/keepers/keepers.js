@@ -31,7 +31,7 @@
   var ICON = '🧤';
   var OPEN_KEY = 'cade-keepers-open';
   var PREF_KEY = 'cade-keepers-prefs';
-  var DEF = { music: 0.45, sfx: 0.7, speed: 'normal', size: 'm', cA: '#2a9d8f', cB: '#e05d5d', name: '', practice: '' };
+  var DEF = { music: 0.45, sfx: 0.7, speed: 'normal', size: 'm', cA: '#2a9d8f', cB: '#e05d5d', name: '', practice: '', keys: 'built', compass: 'on' };
   var SPEEDS = { slow: 1.1, normal: 2.6, fast: 7, instant: 0 };   // characters per frame
   var SIZES = { s: 15, m: 16.5, l: 18.5, xl: 21 };
   var esc = function (s) { return Cade.escapeHtml(String(s == null ? '' : s)); };
@@ -39,7 +39,8 @@
   // ---------------------------------------------------------------- libraries
   var FILES = [
     ['keepers-engine.js', '__KeepersEngine'], ['keepers-net.js', '__KeepersNet'],
-    ['keepers-mini.js', '__KeepersMini'], ['keepers-audio.js', '__KeepersAudio'], ['keepers-art.js', '__KeepersArt'], ['keepers-bot.js', '__KeepersBot'], ['keepers-tools.js', '__KeepersTools'], ['keepers-board.js', '__KeepersBoard']
+    ['keepers-mini.js', '__KeepersMini'], ['keepers-audio.js', '__KeepersAudio'], ['keepers-art.js', '__KeepersArt'], ['keepers-bot.js', '__KeepersBot'], ['keepers-tools.js', '__KeepersTools'], ['keepers-board.js', '__KeepersBoard'],
+    ['keepers-keys.js', '__KeepersKeys']
   ];
 
   // ---------------------------------------------------------------- the stories
@@ -217,6 +218,8 @@
     if (!SIZES[o.size]) o.size = DEF.size;
     if (!/^#[0-9a-f]{6}$/i.test(o.cA)) o.cA = DEF.cA;
     if (!/^#[0-9a-f]{6}$/i.test(o.cB)) o.cB = DEF.cB;
+    if (o.keys !== 'phone') o.keys = 'built';
+    if (o.compass !== 'off') o.compass = 'on';
     o.music = Math.max(0, Math.min(1, +o.music || 0));
     o.sfx = Math.max(0, Math.min(1, +o.sfx || 0));
     return o;
@@ -417,6 +420,10 @@
       '<label class="kp-field"><span class="kp-micro">Sound effects</span><input type="range" min="0" max="1" step="0.05" data-k="sfx" value="' + p.sfx + '"></label>' +
       '<div class="kp-field"><span class="kp-micro">Text speed</span>' + seg('speed', [['slow', 'Slow'], ['normal', 'Normal'], ['fast', 'Fast'], ['instant', 'Instant']]) + '</div>' +
       '<div class="kp-field"><span class="kp-micro">Text size</span>' + seg('size', [['s', 'S'], ['m', 'M'], ['l', 'L'], ['xl', 'XL']]) + '</div>' +
+      '<div class="kp-field"><span class="kp-micro">Typing on a phone</span>' + seg('keys', [['built', 'Built-in keys'], ['phone', 'Phone’s keyboard']]) +
+      '<span class="kp-small kp-muted">The built-in keys stay open under the story and the chat and take less room. The phone’s own keyboard brings its suggestions, emoji and microphone with it; a web page can’t turn those off.</span></div>' +
+      '<div class="kp-field"><span class="kp-micro">Compass</span>' + seg('compass', [['on', 'Show'], ['off', 'Hide']]) +
+      '<span class="kp-small kp-muted">The ways out of where you stand, in the story’s corner. Tap one to go.</span></div>' +
       '<div class="kp-field"><span class="kp-micro">String colors on the case board</span><div class="kp-colors">' +
       '<label><input type="color" data-k="cA" value="' + p.cA + '"> Player one</label>' +
       '<label><input type="color" data-k="cB" value="' + p.cB + '"> Player two</label>' +
@@ -701,7 +708,7 @@
     var el = L.el;
     var st = {
       pane: null, story: true, status: 'connecting', partner: { on: false, at: 0 }, gone: null,
-      hist: [], hi: -1, sugg: [], sa: -1, unread: 0, pulse: {}, typer: [], raf: 0, atBottom: true,
+      hist: [], hi: -1, sugg: [], sa: -1, unread: 0, pulse: {}, typer: [], raf: 0, atBottom: true, anchor: -1, anchorNext: false, free: false, lastSet: -1,
       zoom: 1, selRoom: null, sep: { me: false, them: false }, hushT: null,
       shown: {}, pz: null, lastMine: null, closed: false, refreshQ: false, lastPatch: 0, wide: false, synced: false
     };
@@ -717,22 +724,24 @@
       '<button type="button" class="kp-mate" data-a="mate" title="Your partner"><span class="kp-mate-dot"></span><span class="kp-mate-txt"><span class="kp-mate-l"><span class="kp-mate-k">Partner</span><span class="kp-mate-n"></span></span><span class="kp-mate-s"></span></span></button>' +
       '<span class="kp-net" title=""></span>' + ib('menu', 'menu', 'Menu: search, commands, settings') + '</div>' +
       '<div class="kp-canvas"><div class="kp-banners"></div><div class="kp-body">' +
-      '<section class="kp-story"><div class="kp-log" role="log"></div>' +
+      '<section class="kp-story"><div class="kp-logwrap"><div class="kp-log" role="log"></div>' +
+      '<button type="button" class="kp-below" hidden>' + icon('down', 14) + 'More below</button></div><div class="kp-compass" hidden></div>' +
       '<div class="kp-ref" hidden></div>' +
       '<div class="kp-chipbar"><button type="button" class="kp-ref-btn" data-a="ref" aria-expanded="false" title="What can I type?">' + icon('help', 18) + '</button><div class="kp-chips"></div></div>' +
       '<form class="kp-cmd" autocomplete="off"><div class="kp-sugg" role="listbox" hidden></div>' +
-      '<input class="kp-in" type="text" enterkeyhint="send" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="What do you do?" aria-label="Command">' +
+      '<input class="kp-in" type="text" enterkeyhint="send" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="What do you do?" aria-label="Command">' +
       '<button type="submit" class="kp-send" aria-label="Do it">' + icon('right', 18) + '</button></form></section>' +
       '<aside class="kp-side"><nav class="kp-tabs"></nav><div class="kp-pane"></div></aside>' +
-      '</div></div><nav class="kp-nav"></nav><div class="kp-toasts"></div>';
+      '</div></div><div class="kp-kbd" hidden></div><nav class="kp-nav"></nav><div class="kp-toasts"></div>';
     var $ = function (s) { return el.querySelector(s); };
     var ui = {
       log: $('.kp-log'), chips: $('.kp-chips'), ref: $('.kp-ref'), refBtn: $('.kp-ref-btn'), form: $('.kp-cmd'), input: $('.kp-in'), sugg: $('.kp-sugg'),
       side: $('.kp-side'), pane: $('.kp-pane'), tabs: $('.kp-tabs'), nav: $('.kp-nav'), banners: $('.kp-banners'),
-      ch: $('.kp-ch'), rn: $('.kp-rn'), mate: $('.kp-mate'), net: $('.kp-net'), toasts: $('.kp-toasts')
+      ch: $('.kp-ch'), rn: $('.kp-rn'), mate: $('.kp-mate'), net: $('.kp-net'), toasts: $('.kp-toasts'),
+      kbd: $('.kp-kbd'), compass: $('.kp-compass'), below: $('.kp-below')
     };
     ui.log.innerHTML = '<div class="kp-m kp-sys kp-wait-msg">' + esc(U('finding', 'Opening the story…')) + '</div>';
-    L.onFit = function () { if (st.atBottom) ui.log.scrollTop = ui.log.scrollHeight; };
+    L.onFit = function () { if (!st.free) follow(true); };
 
     // ---------------------------------------------------------- names, colors
     function S() { return game.state; }
@@ -848,7 +857,7 @@
       if (!text) return;
       var d = h('div', 'kp-m kp-hush', rich(fmt(text)));
       ui.log.appendChild(d);
-      scrollDown(true);
+      follow();
       sfx('hush');
     }
     function hushFound() {
@@ -875,17 +884,19 @@
         ui.log.appendChild(more);
       }
       appendMsgs(msgs.slice(from), !!animate, true, from);
-      scrollDown(true);
+      follow(true);
     }
     function appendMsgs(msgs, animate, quiet, base) {
       if (base == null) base = game.msgsFor(pl).length - msgs.length;
       var w = ui.log.querySelector('.kp-wait-msg');
       if (w && msgs.length) w.remove();
+      var caughtUp = logMax() - ui.log.scrollTop < 90, first = -1;
       msgs.forEach(function (m, mi) {
         if (animate && !quiet) effects(m);
         var x = msgEl(m);
         if (!x) return;
         x.el.setAttribute('data-mi', base + mi);
+        if (first < 0) first = base + mi;
         if (animate) {
           x.el.classList.add('kp-hold');
           if (x.text != null) { x.node = x.node || x.el; x.node.textContent = ''; }
@@ -897,7 +908,10 @@
           if (x.text != null) (x.node || x.el).innerHTML = rich(x.text);
         }
       });
-      scrollDown(false);
+      // What just happened starts here: after your own command, or when you'd
+      // read everything before it. A part that's still unread keeps its place.
+      if (!quiet && first >= 0 && (st.anchorNext || (!st.free && (st.anchor < 0 || caughtUp)))) { st.anchor = first; st.anchorNext = false; }
+      follow();
     }
     function typeStep() {
       st.raf = 0;
@@ -914,18 +928,30 @@
         if (budget >= 0) { t.node.innerHTML = rich(t.text); st.typer.shift(); }
         else t.node.textContent = plain.slice(0, Math.floor(t.i));
       }
-      scrollDown(false);
+      follow();
       if (st.typer.length) st.raf = requestAnimationFrame(typeStep);
     }
     function finishTyping() {
       if (st.raf) { cancelAnimationFrame(st.raf); st.raf = 0; }
       st.typer.forEach(function (t) { t.el.classList.remove('kp-hold'); if (t.text != null) t.node.innerHTML = rich(t.text); });
       st.typer = [];
-      scrollDown(false);
+      follow();
     }
     ui.log.addEventListener('scroll', function () {
-      st.atBottom = ui.log.scrollHeight - ui.log.scrollTop - ui.log.clientHeight < 90;
+      var gap = logMax() - ui.log.scrollTop;
+      st.atBottom = gap < 90;
+      if (Math.abs(ui.log.scrollTop - st.lastSet) > 2) {
+        // the player scrolled: up, they're reading and the log stays put; to the end, it follows again
+        st.free = gap > 24;
+        if (!st.free) st.anchor = -1;
+      }
+      paintBelow();
     }, { passive: true });
+    ui.below.addEventListener('click', function () {
+      st.free = false; st.anchor = -1;
+      finishTyping();
+      try { ui.log.scrollTo({ top: logMax(), behavior: 'smooth' }); } catch (x) { setTop(logMax()); }
+    });
     ui.log.addEventListener('click', function (ev) {
       var b = ev.target.closest('[data-do]');
       if (!b) { if (st.typer.length) finishTyping(); return; }
@@ -937,8 +963,31 @@
       else if (a === 'insert') { setInput(v); }
       else if (a === 'end') openEnd();
     });
+    // Scrolling: a long reply stops with its first line (usually your command)
+    // at the top instead of running past it to the end; "More below" shows
+    // there's more. Without a pending start, the log follows its end, unless
+    // the player has scrolled up to read.
+    function logMax() { return Math.max(0, ui.log.scrollHeight - ui.log.clientHeight); }
+    function setTop(v) { ui.log.scrollTop = Math.max(0, Math.round(v)); st.lastSet = ui.log.scrollTop; }
+    function follow(exact) {
+      if (!ui.log.clientHeight) return;   // the story isn't on screen (a phone showing a panel)
+      if (!st.free) {
+        var a = st.anchor >= 0 ? ui.log.querySelector('[data-mi="' + st.anchor + '"]') : null;
+        if (!a) setTop(logMax());
+        else if (a.offsetParent || !a.classList.contains('kp-hold')) {
+          var t = Math.min(a.getBoundingClientRect().top - ui.log.getBoundingClientRect().top + ui.log.scrollTop - 14, logMax());
+          if (exact || t > ui.log.scrollTop + 1) setTop(t);
+        }
+      }
+      paintBelow();
+    }
+    function paintBelow() {
+      var show = logMax() - ui.log.scrollTop > 60;
+      if (ui.below.hidden === show) ui.below.hidden = !show;
+    }
     function scrollDown(force) {
-      if (force || st.atBottom) ui.log.scrollTop = ui.log.scrollHeight;
+      if (force) { st.free = false; st.anchor = -1; }
+      follow();
     }
     function face(id, size) {
       if (!A) return '';
@@ -1086,13 +1135,21 @@
         return;
       }
       if (r.error != null) { if (r.error) { ui.log.appendChild(h('div', 'kp-m kp-echo', '<span>›</span> ' + esc(text))); localLine(r.error, r.options); sfx('fail'); } return; }
-      if (r.ev) { send(r.ev); showStory(); }
+      if (r.ev) { st.anchorNext = true; st.free = false; send(r.ev); showStory(); }
     }
     function setInput(v, focus) {
       ui.input.value = v;
       showStory();
-      if (focus !== false) { ui.input.focus(); try { ui.input.setSelectionRange(v.length, v.length); } catch (x) { /* ignore */ } }
+      if (focus !== false) focusIn();
       renderSugg();
+    }
+    // With the built-in keys the box isn't focused (they type into it all the
+    // same); with the phone's keyboard, focusing it is what brings the keys up.
+    function focusIn() {
+      if (keysOn(ui.input)) { ui.input.scrollLeft = ui.input.scrollWidth; return; }
+      ui.input.focus();
+      var n = ui.input.value.length;
+      try { ui.input.setSelectionRange(n, n); } catch (x) { /* ignore */ }
     }
     ui.form.addEventListener('submit', function (ev) {
       ev.preventDefault();
@@ -1105,7 +1162,7 @@
     });
     ui.input.addEventListener('input', function () { st.sa = -1; renderSugg(); });
     ui.input.addEventListener('focus', function () { renderSugg(); });
-    ui.input.addEventListener('blur', function () { setTimeout(hideSugg, 160); });
+    ui.input.addEventListener('blur', function () { setTimeout(function () { if (!keysOn(ui.input)) hideSugg(); }, 160); });
     ui.input.addEventListener('keydown', function (ev) {
       var open = !ui.sugg.hidden && st.sugg.length;
       if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
@@ -1130,7 +1187,7 @@
     });
     function renderSugg() {
       var v = ui.input.value;
-      if (!v.trim() || document.activeElement !== ui.input) { hideSugg(); return; }
+      if (!v.trim() || (document.activeElement !== ui.input && !keysOn(ui.input))) { hideSugg(); return; }
       var list = [];
       try { list = game.suggest(pl, v) || []; } catch (x) { list = []; }
       st.sugg = list.slice(0, 8);
@@ -1153,10 +1210,10 @@
     function acceptSugg(s, insertOnly) {
       if (!s) return;
       var t = s.insert;
-      if (insertOnly || /\s$/.test(t) || s.kind === 'verb') { ui.input.value = t; st.sa = -1; renderSugg(); ui.input.focus(); return; }
+      if (insertOnly || /\s$/.test(t) || s.kind === 'verb') { ui.input.value = t; st.sa = -1; focusIn(); renderSugg(); return; }
       var r = game.parse(pl, t);
       if (r.ev || r.ui) { ui.input.value = ''; hideSugg(); submit(t); renderChips(); }
-      else { ui.input.value = t + ' '; st.sa = -1; renderSugg(); ui.input.focus(); }
+      else { ui.input.value = t + ' '; st.sa = -1; focusIn(); renderSugg(); }
     }
 
     // ---------------------------------------------------------- chips (quick actions)
@@ -1182,6 +1239,124 @@
       var c = (ui.chips._list || [])[+b.getAttribute('data-i')]; if (!c) return;
       if (c.send) { submit(c.insert); renderChips(); }
       else setInput(c.insert);
+    });
+
+    // ---------------------------------------------------------- the keys (keepers-keys.js)
+    // On a phone the story and the chat keep a keyboard open the whole time:
+    // the built-in one by default (shorter than the phone's, no suggestion
+    // bar, no emoji or microphone, and it never shoves the page), or the
+    // phone's own, which then stays up between commands.
+    var coarse = window.matchMedia ? window.matchMedia('(pointer: coarse)') : null;
+    var kb = { k: null, tucked: false, pref: prefs().keys };
+    function builtIn() { return kb.pref !== 'phone' && !!window.__KeepersKeys && !!(coarse && coarse.matches) && !st.wide; }
+    function keysOn(inp) { return !!(kb.k && kb.k.isTarget(inp)); }
+    function chatIn() { return ui.pane._for === 'chat' && ui.pane._cur ? ui.pane._cur.querySelector('.kp-chat-form input') : null; }
+    function sendForm(f) {
+      if (!f) return;
+      if (f.requestSubmit) f.requestSubmit();
+      else f.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    }
+    function syncKeys() {
+      if (st.closed) return;
+      var on = builtIn(), ci = chatIn(), t = null, o = null;
+      [ui.input, ci].forEach(function (x) {
+        if (!x) return;
+        if (on) x.setAttribute('inputmode', 'none'); else x.removeAttribute('inputmode');
+      });
+      if (on && st.story) { t = ui.input; o = { label: 'Go', enter: function () { sendForm(ui.form); } }; }
+      else if (on && !st.story && st.pane === 'chat' && ci) { t = ci; o = { label: 'Send', autoCap: true, enter: function () { sendForm(ci.form); } }; }
+      if (!t) {
+        if (kb.k) { kb.k.target(null); kb.k.show(false); }
+        el.classList.remove('has-kbd');
+        return;
+      }
+      if (!kb.k) kb.k = window.__KeepersKeys.mount(ui.kbd, { onHide: tuckKeys });
+      kb.k.target(t, o);
+      kb.k.show(!kb.tucked);
+      el.classList.toggle('has-kbd', !kb.tucked);
+    }
+    function tuckKeys() {
+      kb.tucked = true;
+      var a = document.activeElement;
+      if (a && el.contains(a) && /^(INPUT|TEXTAREA)$/.test(a.tagName)) a.blur();
+      hideSugg();
+      syncKeys();
+    }
+    // Tapping a box brings the tucked-away keys back.
+    el.addEventListener('pointerdown', function (ev) {
+      if (!kb.tucked || !builtIn()) return;
+      var t = ev.target;
+      if (t === ui.input || (t.closest && t.closest('.kp-chat-form input'))) { kb.tucked = false; syncKeys(); }
+    });
+    if (coarse) {
+      var onCoarse = function () { syncKeys(); };
+      if (coarse.addEventListener) coarse.addEventListener('change', onCoarse); else if (coarse.addListener) coarse.addListener(onCoarse);
+    }
+    // With the phone's keyboard up, a tap on a button, a chip or the story
+    // around it doesn't close it: the keyboard stays until it's dismissed.
+    el.addEventListener('mousedown', function (ev) {
+      if (!coarse || !coarse.matches) return;
+      var a = document.activeElement;
+      if (!a || !el.contains(a) || !/^(INPUT|TEXTAREA)$/.test(a.tagName) || a.readOnly) return;
+      var t = ev.target;
+      if (!t.closest || t === a || t.closest('input, textarea, select, [contenteditable]')) return;
+      if (!t.closest('.kp-story, .kp-pane.is-chat')) return;
+      if (!a.closest('.kp-story, .kp-pane.is-chat')) return;
+      ev.preventDefault();
+    }, true);
+
+    // ---------------------------------------------------------- the compass
+    // The ways out of the room, in the story's corner; tap one to go.
+    var CDIR = { n: 'north', ne: 'northeast', e: 'east', se: 'southeast', s: 'south', sw: 'southwest', w: 'west', nw: 'northwest', u: 'up', d: 'down', in: 'in', out: 'out' };
+    var CVEC = { n: [0, -1], ne: [0.7071, -0.7071], e: [1, 0], se: [0.7071, 0.7071], s: [0, 1], sw: [-0.7071, 0.7071], w: [-1, 0], nw: [-0.7071, -0.7071] };
+    var CXTRA = [['u', 'Up'], ['d', 'Down'], ['in', 'In'], ['out', 'Out']];
+    function compassSvg(by) {
+      var f = function (n) { return Math.round(n * 100) / 100; };
+      var out = '<svg class="kp-cp-rose" viewBox="-32 -32 64 64" width="64" height="64" aria-hidden="true">' +
+        '<circle class="kp-cp-disc" r="30.5"/>';
+      Object.keys(CVEC).forEach(function (d) {
+        var v = CVEC[d], card = d.length === 1, R = card ? 21.5 : 16.5, w = card ? 5.2 : 4.2, m = card ? 8 : 7;
+        var px = -v[1], py = v[0], x = by[d], cls = 'kp-cp-p' + (x ? (x.open ? ' is-go' : ' is-shut') : '');
+        out += '<path class="' + cls + '" d="M' + f(v[0] * 2.5) + ' ' + f(v[1] * 2.5) +
+          'L' + f(v[0] * m + px * w) + ' ' + f(v[1] * m + py * w) + 'L' + f(v[0] * R) + ' ' + f(v[1] * R) +
+          'L' + f(v[0] * m - px * w) + ' ' + f(v[1] * m - py * w) + 'Z"/>';
+      });
+      ['n', 'e', 's', 'w'].forEach(function (d) {
+        var v = CVEC[d], x = by[d];
+        out += '<text class="kp-cp-l' + (x && x.open ? ' is-go' : '') + '" x="' + f(v[0] * 26.5) + '" y="' + f(v[1] * 26.5) + '">' + d.toUpperCase() + '</text>';
+      });
+      return out + '<circle class="kp-cp-hub" r="3.4"/></svg>';
+    }
+    function renderCompass() {
+      var on = prefs().compass !== 'off', v = null;
+      try { v = on ? game.view(pl) : null; } catch (x) { v = null; }
+      var xs = (v && v.exits) || [];
+      var sig = on ? xs.map(function (x) { return x.dir + (x.open ? '+' : '-') + (x.known ? x.name : ''); }).join('|') : '';
+      if (ui.compass._sig === sig) return;
+      ui.compass._sig = sig;
+      if (!xs.length) { ui.compass.hidden = true; ui.compass.innerHTML = ''; return; }
+      var by = {};
+      xs.forEach(function (x) { by[x.dir] = x; });
+      var tip = function (x) { return cap(CDIR[x.dir]) + ' — ' + (x.known ? x.name : 'somewhere new') + (x.open ? '' : ' (no way through yet)'); };
+      // Tap targets: a wedge of the disc for each way out, and a pill for up, down, in and out.
+      var hits = Object.keys(CVEC).filter(function (d) { return by[d]; }).map(function (d) {
+        var a = Math.atan2(CVEC[d][1], CVEC[d][0]) * 180 / Math.PI;
+        return '<button type="button" class="kp-cp-hit" data-dir="' + d + '" style="--a:' + Math.round(a + 90) + 'deg" title="' + esc(tip(by[d])) + '" aria-label="' + esc(tip(by[d])) + '"></button>';
+      }).join('');
+      var pills = CXTRA.filter(function (c) { return by[c[0]]; }).map(function (c) {
+        var x = by[c[0]];
+        return '<button type="button" class="kp-cp-x' + (x.open ? '' : ' is-shut') + '" data-dir="' + c[0] + '" title="' + esc(tip(x)) + '">' + c[1] + '</button>';
+      }).join('');
+      ui.compass.innerHTML = '<div class="kp-cp-face" role="group" aria-label="Ways out">' + compassSvg(by) + hits +
+        '<button type="button" class="kp-cp-look" data-look="1" title="Look around" aria-label="Look around"></button></div>' +
+        (pills ? '<div class="kp-cp-xs">' + pills + '</div>' : '');
+      ui.compass.hidden = false;
+    }
+    ui.compass.addEventListener('click', function (ev) {
+      var b = ev.target.closest('button'); if (!b) return;
+      if (b.getAttribute('data-look')) { submit('look'); return; }
+      var d = b.getAttribute('data-dir');
+      if (d && CDIR[d]) submit('go ' + CDIR[d]);
     });
 
     // ---------------------------------------------------------- header, banners, nav
@@ -1244,6 +1419,7 @@
       el.classList.toggle('is-wide', st.wide);
       el.classList.toggle('is-pane', !st.wide && !st.story);
       el.setAttribute('data-pane', st.pane || '');
+      syncKeys();
     }
     function navClick(ev) {
       var b = ev.target.closest('[data-tab]'); if (!b) return;
@@ -1256,7 +1432,8 @@
       if (st.wide || st.story) return;
       st.story = true;
       renderNav();
-      scrollDown(true);
+      st.free = false;
+      follow(true);
     }
     function showPane(p) {
       st.pane = p; st.story = false;
@@ -1283,7 +1460,7 @@
       requestAnimationFrame(function () {
         st.refreshQ = false;
         if (st.closed) return;
-        renderTop(); renderBanners(); renderChips(); renderNav();
+        renderTop(); renderBanners(); renderChips(); renderNav(); renderCompass();
         // "Read it" lasts as long as the look does
         el.querySelectorAll('[data-read]').forEach(function (b) { b.hidden = !canRead(b.getAttribute('data-read')); });
         if (!st.wide && st.story) { /* pane hidden */ } else renderPane();
@@ -1326,6 +1503,7 @@
       else if (st.pane === 'notes') renderNotes(p);
       else if (st.pane === 'chat') renderChat(p);
       else if (st.pane === 'tools') renderTools(p);
+      if (st.pane === 'chat') syncKeys();
     }
 
     // ---- art for a picture someone works on: the image editor's photos, and sketches on the board
@@ -1642,7 +1820,7 @@
         p._built = true;
         p.innerHTML = '<div class="kp-chat-list"></div><div class="kp-emotes"><span class="kp-micro kp-emotes-k">Send a signal</span>' + EMOTES.map(function (em) { return '<button type="button" class="kp-emote-btn" data-em="' + em[0] + '" title="' + esc(em[4].replace('{them}', 'your partner')) + '">' + icon(em[1], 16) + '<span>' + esc(em[3]) + '</span></button>'; }).join('') +
           '<button type="button" class="kp-emote-btn" data-a="here" title="Ask your partner to come to where you are">' + icon('ping', 16) + '<span>Come here</span></button></div>' +
-          '<form class="kp-chat-form"><input class="kp-text-in" maxlength="500" placeholder="Say something to your partner" enterkeyhint="send"><button type="submit" class="kp-send" aria-label="Send">' + icon('send', 16) + '</button></form>';
+          '<form class="kp-chat-form" autocomplete="off"><input class="kp-text-in" maxlength="500" placeholder="Say something to your partner" enterkeyhint="send" autocomplete="off" autocorrect="off" spellcheck="false"><button type="submit" class="kp-send" aria-label="Send">' + icon('send', 16) + '</button></form>';
         p.querySelector('form').addEventListener('submit', function (ev) {
           ev.preventDefault();
           var inp = p.querySelector('input'), t = inp.value.trim();
@@ -1914,7 +2092,7 @@
       var node = ui.log.querySelector('[data-mi="' + i + '"]');
       if (!node) return;
       node.scrollIntoView({ block: 'center' });
-      st.atBottom = false;
+      st.atBottom = false; st.free = true;
       node.classList.remove('is-found'); void node.offsetWidth; node.classList.add('is-found');
       setTimeout(function () { node.classList.remove('is-found'); }, 2400);
     }
@@ -2011,6 +2189,8 @@
         var s = S();
         patchGame(e.id, { last: s.t || Date.now(), ch: s.ch, mate: s.p[them].joined ? s.p[them].name : '', ended: !!s.ended });
         if (bot) bot.timers.forEach(clearTimeout);
+        if (kb.k) kb.k.destroy();
+        el.classList.remove('has-kbd');
         sess.close();
       },
       escape: function () {
@@ -2024,7 +2204,11 @@
       },
       myName: function () { return nameOf(pl); },
       rename: function (v) { v = String(v || '').replace(/\s+/g, ' ').trim().slice(0, 24); if (v) send({ type: 'name', name: v }); },
-      prefsChanged: function () { if (ui.pane && ui.pane._cur) { ui.pane._cur._sig = ''; renderPane(); } },
+      prefsChanged: function () {
+        if (ui.pane && ui.pane._cur) { ui.pane._cur._sig = ''; renderPane(); }
+        kb.pref = prefs().keys; kb.tucked = false; syncKeys();
+        ui.compass._sig = null; renderCompass();
+      },
       _game: game, _sess: sess, _submit: submit
     };
   }
