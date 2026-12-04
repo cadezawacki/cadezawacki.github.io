@@ -1572,6 +1572,59 @@
     }
 
     // ---- map
+    // ---- map zoom: the buttons, pinch, ctrl+wheel and Safari's trackpad pinch
+    var MAPZ = [0.5, 2];
+    function mapSvg(box) { return box && box.querySelector('svg.kp-map'); }
+    // the map point (in drawing units) under a point on screen
+    function mapAt(box, cx, cy) { var r = mapSvg(box).getBoundingClientRect(); return [(cx - r.left) / st.zoom, (cy - r.top) / st.zoom]; }
+    // zoom to z, keeping map point u under the screen point (cx, cy)
+    function mapZoomTo(box, z, u, cx, cy) {
+      var sv = mapSvg(box); if (!sv) return;
+      z = Math.max(MAPZ[0], Math.min(MAPZ[1], Math.round(z * 100) / 100));
+      st.zoom = z;
+      var vb = sv.viewBox.baseVal;
+      sv.setAttribute('width', Math.round(vb.width * z));
+      sv.setAttribute('height', Math.round(vb.height * z));
+      var r = sv.getBoundingClientRect();
+      box.scrollLeft += r.left + u[0] * z - cx;
+      box.scrollTop += r.top + u[1] * z - cy;
+    }
+    function mapGestures(box) {
+      var pz = null;
+      var two = function (e) { return [[e.touches[0].clientX, e.touches[0].clientY], [e.touches[1].clientX, e.touches[1].clientY]]; };
+      var mid = function (t) { return [(t[0][0] + t[1][0]) / 2, (t[0][1] + t[1][1]) / 2]; };
+      var dist = function (t) { return Math.hypot(t[0][0] - t[1][0], t[0][1] - t[1][1]); };
+      box.addEventListener('touchstart', function (e) {
+        if (e.touches.length !== 2 || !mapSvg(box)) return;
+        var t = two(e), m = mid(t);
+        pz = { z0: st.zoom, d0: Math.max(12, dist(t)), u: mapAt(box, m[0], m[1]), t: t, raf: 0 };
+      }, { passive: true });
+      box.addEventListener('touchmove', function (e) {
+        if (!pz || e.touches.length < 2) return;
+        if (e.cancelable) e.preventDefault();   // the fingers move the map, not the page's own scroll
+        pz.t = two(e);
+        if (pz.raf) return;
+        var P0 = pz;
+        P0.raf = requestAnimationFrame(function () {
+          P0.raf = 0;
+          if (pz !== P0) return;
+          var m = mid(P0.t);
+          mapZoomTo(box, P0.z0 * dist(P0.t) / P0.d0, P0.u, m[0], m[1]);
+        });
+      }, { passive: false });
+      var end = function (e) { if (pz && e.touches.length < 2) { if (pz.raf) cancelAnimationFrame(pz.raf); pz = null; } };
+      box.addEventListener('touchend', end);
+      box.addEventListener('touchcancel', end);
+      box.addEventListener('wheel', function (e) {
+        if (!e.ctrlKey || !mapSvg(box)) return;
+        e.preventDefault();
+        mapZoomTo(box, st.zoom * Math.exp(-e.deltaY * 0.01), mapAt(box, e.clientX, e.clientY), e.clientX, e.clientY);
+      }, { passive: false });
+      var gz = null, gu = null;
+      box.addEventListener('gesturestart', function (e) { e.preventDefault(); if (pz || !mapSvg(box)) return; gz = st.zoom; gu = mapAt(box, e.clientX, e.clientY); });
+      box.addEventListener('gesturechange', function (e) { e.preventDefault(); if (gz == null || pz) return; mapZoomTo(box, gz * e.scale, gu, e.clientX, e.clientY); });
+      box.addEventListener('gestureend', function (e) { e.preventDefault(); gz = null; });
+    }
     function renderMap(p) {
       var md = game.map(pl);
       if (!p._built) {
@@ -1580,25 +1633,31 @@
         p._built = true;
         p.addEventListener('click', function (ev) {
           var b = ev.target.closest('[data-a]');
-          if (b && b.getAttribute('data-a') === 'zin') { st.zoom = Math.min(1.6, st.zoom + 0.2); p._sig = ''; renderMap(p); return; }
-          if (b && b.getAttribute('data-a') === 'zout') { st.zoom = Math.max(0.5, st.zoom - 0.2); p._sig = ''; renderMap(p); return; }
+          if (b && (b.getAttribute('data-a') === 'zin' || b.getAttribute('data-a') === 'zout')) {
+            var bx = p.querySelector('.kp-map-scroll'), br = bx.getBoundingClientRect(), cx = br.left + br.width / 2, cy = br.top + br.height / 2;
+            if (mapSvg(bx)) mapZoomTo(bx, st.zoom * (b.getAttribute('data-a') === 'zin' ? 1.25 : 0.8), mapAt(bx, cx, cy), cx, cy);
+            return;
+          }
           if (b && b.getAttribute('data-a') === 'go') { var rid = b.getAttribute('data-v'); send({ type: 'go', to: rid, text: 'go to ' + story.rooms[rid].name.toLowerCase() }); st.selRoom = null; showStory(); return; }
           if (b && b.getAttribute('data-a') === 'call') { send({ type: 'ping', what: 'look', target: { t: 'room', id: b.getAttribute('data-v') } }); return; }
           var r = ev.target.closest('[data-room]');
           if (r) { st.selRoom = r.getAttribute('data-room'); p._sig = ''; renderMap(p); sfx('click'); }
         });
+        mapGestures(p.querySelector('.kp-map-scroll'));
       }
-      var sig = JSON.stringify([md.me, md.them, md.rooms.length, md.links.length, st.zoom, st.selRoom, md.rooms.map(function (r) { return r.npcs.length; })]);
+      var sig = JSON.stringify([md.me, md.them, md.rooms.length, md.links.length, st.selRoom, md.rooms.map(function (r) { return r.npcs.length; })]);
       if (p._sig === sig) return;
       var first = !p._sig;
       p._sig = sig;
       var box = p.querySelector('.kp-map-scroll'), card = p.querySelector('.kp-map-card');
       if (!md.rooms.length) { box.innerHTML = '<div class="kp-empty">Nowhere yet.</div>'; return; }
-      var U = 88 * st.zoom, xs = md.rooms.map(function (r) { return r.pos[0]; }), ys = md.rooms.map(function (r) { return r.pos[1]; });
+      // Laid out at one size and drawn at st.zoom (width/height against a fixed viewBox), so zooming is a true, crisp magnification.
+      var U = 88, z = st.zoom, xs = md.rooms.map(function (r) { return r.pos[0]; }), ys = md.rooms.map(function (r) { return r.pos[1]; });
       var x0 = Math.min.apply(0, xs) - 1, y0 = Math.min.apply(0, ys) - 0.8, W = (Math.max.apply(0, xs) - x0 + 1) * U, H = (Math.max.apply(0, ys) - y0 + 0.8) * U;
       var P = function (q) { return [(q[0] - x0) * U, (q[1] - y0) * U]; };
       var by = {}; md.rooms.forEach(function (r) { by[r.id] = r; });
-      var svg = '<svg class="kp-map" width="' + Math.round(W) + '" height="' + Math.round(H) + '" viewBox="0 0 ' + Math.round(W) + ' ' + Math.round(H) + '">';
+      W = Math.round(W); H = Math.round(H);
+      var svg = '<svg class="kp-map" width="' + Math.round(W * z) + '" height="' + Math.round(H * z) + '" viewBox="0 0 ' + W + ' ' + H + '">';
       // areas: a faint label at the middle of their rooms
       var areas = {};
       md.rooms.forEach(function (r) { var a = areas[r.area] = areas[r.area] || { x: 0, y: 0, n: 0, top: 1e9 }; a.x += r.pos[0]; a.y += r.pos[1]; a.n++; a.top = Math.min(a.top, r.pos[1]); });
@@ -1633,7 +1692,7 @@
       box.innerHTML = svg;
       if (first) {
         var me = by[md.me];
-        if (me) { var q = P(me.pos); box.scrollLeft = q[0] - box.clientWidth / 2; box.scrollTop = q[1] - box.clientHeight / 2; }
+        if (me) { var q = P(me.pos); box.scrollLeft = q[0] * z - box.clientWidth / 2; box.scrollTop = q[1] * z - box.clientHeight / 2; }
       } else { box.scrollLeft = sl; box.scrollTop = stp; }
       // the selected room
       var sel = st.selRoom && by[st.selRoom];
