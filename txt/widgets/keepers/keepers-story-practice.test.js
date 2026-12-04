@@ -96,7 +96,9 @@ function pumpOn(w, f, log, errsOut) {
     for (var i = 0; i < moves.length; i++) {
       var mv = moves[i];
       ok(mv.delay > 0 && (i === 0 || mv.delay > moves[i - 1].delay), 'bot delays grow: ' + mv.id);
+      ok(f[mv.id] === 'p', 'a scheduled move is pending: ' + mv.id);
       if (!Bot.ok(w.g, STORY, mv, f)) continue;     // the host re-checks just before pushing
+      ok(f[mv.id] === 1, 'a pushed move is marked done: ' + mv.id);
       var good = w.ev(B, mv.ev);
       log.push(mv.id);
       ok(good, 'bot move ' + mv.id + ' accepted: ' + w.last(B));
@@ -472,6 +474,21 @@ function wstep(w, id) { return !!w.g.state.flags['t_' + id]; }
   ok(wstep(w, 'rota') && w.room(A) === 'sorting', 'read from the sorting room');
 })();
 
+// the page closes while Sam's moves are waiting: after resume() they come again
+(function () {
+  var w = play(fresh(), SCRIPT.slice(0, MARK.give).concat(['go to front office', 'take umbrella']));
+  w.ev(A, w.g.parse(A, 'send umbrella').ev);
+  var due = Bot.next(w.g, STORY, w.f).map(function (m) { return m.id; });
+  ok(due.join() === 'dry,take_rota', 'Sam’s next moves: ' + due.join());
+  var saved = JSON.parse(JSON.stringify(w.f));       // what the page stored
+  ok(Bot.next(w.g, STORY, JSON.parse(JSON.stringify(saved))).length === 0, 'without resume they are lost');
+  Bot.resume(saved);
+  ok(Bot.next(w.g, STORY, JSON.parse(JSON.stringify(saved))).map(function (m) { return m.id; }).join() === due.join(), 'after resume they come again');
+  w.f = saved;
+  pumpOn(w, w.f, w.log, w.errs);
+  ok(w.g.state.p.A.peek === 'rota' && w.errs.length === 0, 'and Sam goes on to show the rota');
+})();
+
 // a wrong accusation still gets the confession, and a different epilogue
 (function () {
   var w = play(fresh(), SCRIPT.slice(0, MARK.ch4));
@@ -540,6 +557,8 @@ function wstep(w, id) { return !!w.g.state.flags['t_' + id]; }
   var f1 = JSON.parse(JSON.stringify(f)), f2 = JSON.parse(JSON.stringify(f));
   ok(JSON.stringify(Bot.next(g, TOY, f1, { max: 5 })) === JSON.stringify(Bot.next(g, TOY, f2, { max: 5 })), 'bot: deterministic');
   ok(Bot.next(g, { id: 'none' }, {}).length === 0, 'bot: a story without a bot has no moves');
+  var fr = { a: 1, b: 'p' };
+  ok(Bot.resume(fr) === fr && fr.a === 1 && !('b' in fr), 'bot: resume re-arms only the pending moves');
 })();
 // every command rule of the practice bot parses where it fires (checked live above), and its rules are well-formed
 (function () {

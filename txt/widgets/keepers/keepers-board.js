@@ -1,7 +1,7 @@
 /* The Keepers of Forgotten Things — the case board (a cork board).
  *
  * Plain browser script (no build). Defines window.__KeepersBoard:
- *   var b = __KeepersBoard.mount(container, host);   // → { update(), destroy(), escape() }
+ *   var b = __KeepersBoard.mount(container, host);   // → { update(), destroy(), escape(), el }
  * host = {
  *   story, set,                 the story and its art set id
  *   me: 'A'|'B', them,          roles
@@ -266,11 +266,12 @@
       if (sk.base) {
         var src = call(host.baseSvg, sk.base, by);
         if (typeof src === 'string' && src) {
-          var img = new Image(), tf = sk.tf || {}, turn = tf.rot === 90 || tf.rot === 270;
+          // As keepers-tools.js sketchSvg draws it: the picture on white, filling the
+          // canvas (contain), flipped and then turned about the center, then filtered.
+          var img = new Image(), tf = sk.tf || {};
           img.alt = ''; img.draggable = false; img.decoding = 'async'; img.className = 'kpb-skb';
           img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(src);
-          var iw = turn ? ch : cw, ih = turn ? cw : ch;
-          img.style.left = (cw - iw) / 2 + 'px'; img.style.top = (ch - ih) / 2 + 'px'; img.style.width = iw + 'px'; img.style.height = ih + 'px';
+          img.style.left = '0'; img.style.top = '0'; img.style.width = cw + 'px'; img.style.height = ch + 'px';
           img.style.transform = 'rotate(' + (+tf.rot || 0) + 'deg) scale(' + (tf.fx ? -1 : 1) + ',' + (tf.fy ? -1 : 1) + ')';
           var f = (tf.inv ? 'invert(1) ' : '') + (tf.gray ? 'grayscale(1)' : '');
           if (f) img.style.filter = f;

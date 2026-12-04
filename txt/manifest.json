@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "2026.12.04-4",
+  "version": "2026.12.04-5",
   "modules": [
     {
       "id": "crawler",
@@ -2760,7 +2760,14 @@
         "widgets/keepers/keepers-story-linden.js",
         "widgets/keepers/keepers-art-linden.js",
         "widgets/keepers/keepers-story-aurelia.js",
-        "widgets/keepers/keepers-art-aurelia.js"
+        "widgets/keepers/keepers-art-aurelia.js",
+        "widgets/keepers/keepers-bot.js",
+        "widgets/keepers/keepers-story-practice.js",
+        "widgets/keepers/keepers-art-practice.js",
+        "widgets/keepers/keepers-board.js",
+        "widgets/keepers/keepers-board.css",
+        "widgets/keepers/keepers-tools.js",
+        "widgets/keepers/keepers-tools.css"
       ]
     },
     {

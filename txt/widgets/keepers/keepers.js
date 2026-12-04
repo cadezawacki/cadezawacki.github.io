@@ -25,6 +25,7 @@
   Cade.loadCSS('keepers.css');
   Cade.loadCSS('keepers-mini.css');
   Cade.loadCSS('keepers-tools.css');
+  Cade.loadCSS('keepers-board.css');
 
   var NAME = 'The Keepers of Forgotten Things';
   var ICON = '🧤';
@@ -38,7 +39,7 @@
   // ---------------------------------------------------------------- libraries
   var FILES = [
     ['keepers-engine.js', '__KeepersEngine'], ['keepers-net.js', '__KeepersNet'],
-    ['keepers-mini.js', '__KeepersMini'], ['keepers-audio.js', '__KeepersAudio'], ['keepers-art.js', '__KeepersArt'], ['keepers-bot.js', '__KeepersBot'], ['keepers-tools.js', '__KeepersTools']
+    ['keepers-mini.js', '__KeepersMini'], ['keepers-audio.js', '__KeepersAudio'], ['keepers-art.js', '__KeepersArt'], ['keepers-bot.js', '__KeepersBot'], ['keepers-tools.js', '__KeepersTools'], ['keepers-board.js', '__KeepersBoard']
   ];
 
   // ---------------------------------------------------------------- the stories
@@ -58,9 +59,9 @@
   ];
   // The practice case: one player, with Sam (keepers-bot.js) as the partner.
   // It never touches the network and isn't in the picker.
-  var PRACTICE = { id: 'practice', file: 'keepers-story-practice.js', title: 'Practice Night', kicker: 'New here?',
+  var PRACTICE = { id: 'practice', file: 'keepers-story-practice.js', artFile: 'keepers-art-practice.js', title: 'Practice Night', kicker: 'New here?',
     blurb: 'A short practice case at the Lamplight Office. It teaches what you can type, how to work with a partner, and how the board and puzzles work. Sam plays your partner.',
-    art: { item: 'lantern' }, length: 'About 20 minutes', level: 1 };
+    art: { item: 'lantern' }, length: 'About 10–15 minutes', level: 1 };
   var PRACTICE_KEY = 'cade-keepers-practice';
   function storyInfo(id) { for (var i = 0; i < STORIES.length; i++) if (STORIES[i].id === id) return STORIES[i]; return id === PRACTICE.id ? PRACTICE : null; }
   function practiceSaved() { try { var x = JSON.parse(Cade.store.get(PRACTICE_KEY) || 'null'); return Array.isArray(x) && x.length > 0; } catch (e) { return false; } }
@@ -701,7 +702,7 @@
     var st = {
       pane: null, story: true, status: 'connecting', partner: { on: false, at: 0 }, gone: null,
       hist: [], hi: -1, sugg: [], sa: -1, unread: 0, pulse: {}, typer: [], raf: 0, atBottom: true,
-      zoom: 1, bzoom: 1, strMode: false, strFrom: null, selRoom: null, sep: { me: false, them: false }, hushT: null,
+      zoom: 1, selRoom: null, sep: { me: false, them: false }, hushT: null,
       shown: {}, pz: null, lastMine: null, closed: false, refreshQ: false, lastPatch: 0, wide: false, synced: false
     };
     var mq = window.matchMedia ? window.matchMedia('(min-width: 900px)') : null;
@@ -756,7 +757,10 @@
     }
     // The practice partner: after every change, ask the bot for its due moves.
     var bot = e.local && story.bot && window.__KeepersBot ? { fired: {}, timers: [], who: story.bot.player || 'B' } : null;
-    if (bot) { try { bot.fired = JSON.parse(Cade.store.get(e.storeKey + '-bot') || '{}') || {}; } catch (x) { bot.fired = {}; } }
+    if (bot) {
+      try { bot.fired = JSON.parse(Cade.store.get(e.storeKey + '-bot') || '{}') || {}; } catch (x) { bot.fired = {}; }
+      if (window.__KeepersBot.resume) window.__KeepersBot.resume(bot.fired);   // moves cut off by a reload come again
+    }
     function botSave() { try { Cade.store.set(e.storeKey + '-bot', JSON.stringify(bot.fired)); } catch (x) { /* full */ } }
     function botTick() {
       if (!bot || st.closed || !st.synced || S().ended || !S().p[bot.who].joined) return;
@@ -1019,7 +1023,7 @@
         var t = m.target, nm = t.t === 'item' && story.items[t.id] ? story.items[t.id].name : t.t === 'clue' && story.clues[t.id] ? story.clues[t.id].title : t.t === 'room' && story.rooms[t.id] ? story.rooms[t.id].name : '';
         var act = t.t === 'clue' ? '<button type="button" class="kp-btn is-sm" data-do="pane" data-v="board">Open the board</button>'
           : t.t === 'room' ? '<button type="button" class="kp-btn is-sm" data-do="goto" data-v="' + esc(t.id) + '">Go there</button>'
-            : t.t === 'item' && canRead(t.id) ? '<button type="button" class="kp-btn is-sm" data-do="cmd" data-v="examine ' + esc(nm.toLowerCase()) + '">Read it</button>' : '';
+            : t.t === 'item' && canRead(t.id) ? '<button type="button" class="kp-btn is-sm" data-read="' + esc(t.id) + '" data-do="cmd" data-v="examine ' + esc(nm.toLowerCase()) + '">Read it</button>' : '';
         return h('div', 'kp-m kp-pingmsg', '<span class="kp-emote">' + icon('eye', 20) + '</span><span><b>' + who + '</b>: “Look at this — ' + esc(nm) + '.”</span>' + act);
       }
       var rid = m.room, rn = story.rooms[rid] ? story.rooms[rid].name : 'somewhere';
@@ -1280,6 +1284,8 @@
         st.refreshQ = false;
         if (st.closed) return;
         renderTop(); renderBanners(); renderChips(); renderNav();
+        // "Read it" lasts as long as the look does
+        el.querySelectorAll('[data-read]').forEach(function (b) { b.hidden = !canRead(b.getAttribute('data-read')); });
         if (!st.wide && st.story) { /* pane hidden */ } else renderPane();
         if (SH && SH.o.live) SH.o.live();
         soundscape();
@@ -1573,156 +1579,34 @@
     }
 
     // ---- case board
+    // ---- the case board (keepers-board.js)
     function renderBoard(p) {
-      var s = S(), B = s.board, pr = prefs();
-      var acc = story.accuse, canAccuse = acc && !s.accuse[pl] && (!acc.if || game.cond(pl, acc.if));
-      if (!p._built) {
-        p._built = true;
-        p.innerHTML = '<div class="kp-ptools kp-board-tools"><button type="button" class="kp-btn is-sm" data-a="str">' + icon('string', 14) + ' String</button>' +
-          '<button type="button" class="kp-btn is-sm" data-a="q">' + icon('question', 14) + ' Question</button><span class="kp-legend"></span><span class="kp-sp"></span>' +
-          ib('bzout', 'minus', 'Zoom out') + ib('bzin', 'plus', 'Zoom in') + '</div><div class="kp-accuse-slot"></div>' +
-          '<div class="kp-cork-scroll"><div class="kp-cork"><svg class="kp-strings"></svg></div></div><div class="kp-board-tip kp-muted kp-small"></div>';
-        wireBoard(p);
-      }
-      p.querySelector('.kp-legend').innerHTML = '<i style="background:' + pr.cA + '"></i>' + esc(nameOf('A')) + ' <i style="background:' + pr.cB + '"></i>' + esc(nameOf('B'));
-      p.querySelector('.kp-accuse-slot').innerHTML = canAccuse ? '<button type="button" class="kp-btn is-commit" data-a="accuse">Make your accusation</button>' : '';
-      p.querySelector('[data-a="str"]').classList.toggle('is-on', st.strMode);
-      p.querySelector('.kp-board-tip').textContent = st.strMode ? (st.strFrom ? 'Now tap the card to tie the string to.' : 'Tap a card to tie a string from.') : 'Drag cards to arrange them. Tap a card to read it. Tie strings between things that belong together — ' + themName() + ' sees them too.';
-      var sig = JSON.stringify([Object.keys(s.clues).length, B, st.bzoom, st.strFrom, pr.cA, pr.cB, s.p.A.name, s.p.B.name]);
-      if (p._sig === sig) return;
-      p._sig = sig;
-      var cork = p.querySelector('.kp-cork'), svgS = cork.querySelector('.kp-strings');
-      cork.querySelectorAll('.kp-card').forEach(function (c) { c.remove(); });
-      var ids = Object.keys(s.clues).filter(function (id) { return story.clues[id]; }).sort(function (a, b) { return s.clues[a].i - s.clues[b].i; }).concat(Object.keys(B.q));
-      var maxX = 900, maxY = 700, centers = {};
-      ids.forEach(function (id) {
-        var isQ = !!B.q[id], c = isQ ? { title: B.q[id].text, kind: 'question' } : story.clues[id];
-        var pos = B.pos[id] || [40, 40];
-        var card = h('div', 'kp-card is-' + c.kind + (st.strFrom === id ? ' is-from' : ''));
-        card.setAttribute('data-card', id);
-        card.style.left = pos[0] + 'px'; card.style.top = pos[1] + 'px';
-        var who = isQ ? B.q[id].by : s.clues[id].by;
-        var pic = c.kind === 'person' && c.npc ? face(story.npcs[c.npc] && story.npcs[c.npc].art || c.npc, 34) : c.icon && A && A.hasItem(c.icon, SET) ? '<span class="kp-face is-thing">' + A.item(c.icon, { size: 30, set: SET }) + '</span>' : '';
-        card.innerHTML = '<span class="kp-pin" style="background:' + colorVar(who) + '"></span>' + pic + '<span class="kp-card-b"><span class="kp-micro">' + esc(isQ ? 'Question' : (KIND_LABEL[c.kind] || 'Clue')) + '</span><b>' + esc(c.title) + '</b></span>';
-        cork.appendChild(card);
-        centers[id] = [pos[0] + 80, pos[1] + 32];
-        maxX = Math.max(maxX, pos[0] + 260); maxY = Math.max(maxY, pos[1] + 200);
-      });
-      cork.style.width = maxX + 'px'; cork.style.height = maxY + 'px';
-      cork.style.transform = 'scale(' + st.bzoom + ')';
-      cork.parentNode.style.setProperty('--kp-bz', st.bzoom);
-      var sizer = cork.parentNode.querySelector('.kp-cork-size') || cork.parentNode.appendChild(h('div', 'kp-cork-size'));
-      sizer.style.width = (maxX * st.bzoom) + 'px'; sizer.style.height = (maxY * st.bzoom) + 'px';
-      svgS.setAttribute('width', maxX); svgS.setAttribute('height', maxY);
-      svgS.innerHTML = B.strings.map(function (sx) {
-        var a = centers[sx.a], b = centers[sx.b]; if (!a || !b) return '';
-        var mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2 + Math.min(60, Math.hypot(b[0] - a[0], b[1] - a[1]) * 0.12);
-        var col = sx.by === 'A' ? pr.cA : pr.cB;
-        return '<path class="kp-str-hit" data-sid="' + esc(sx.id) + '" d="M' + a[0] + ' ' + a[1] + 'Q' + mx + ' ' + my + ' ' + b[0] + ' ' + b[1] + '"/>' +
-          '<path class="kp-str" stroke="' + col + '" d="M' + a[0] + ' ' + a[1] + 'Q' + mx + ' ' + my + ' ' + b[0] + ' ' + b[1] + '"/>';
-      }).join('');
-      if (!ids.length) cork.insertAdjacentHTML('beforeend', '<div class="kp-card-empty kp-muted">Clues you find are pinned here.</div>');
+      var Bd = window.__KeepersBoard;
+      if (!Bd) { p.innerHTML = '<div class="kp-empty">The case board didn’t load. Reload the page to try again.</div>'; return; }
+      if (!p._mod) p._mod = Bd.mount(p, boardHost());
+      else p._mod.update();
     }
-    function wireBoard(p) {
-      var bd = null;
-      p.addEventListener('click', function (ev) {
-        var b = ev.target.closest('[data-a]');
-        if (b) {
-          var a = b.getAttribute('data-a');
-          if (a === 'str') { st.strMode = !st.strMode; st.strFrom = null; p._sig = ''; renderBoard(p); }
-          if (a === 'q') questionSheet();
-          if (a === 'bzin') { st.bzoom = Math.min(1.5, st.bzoom + 0.15); p._sig = ''; renderBoard(p); }
-          if (a === 'bzout') { st.bzoom = Math.max(0.45, st.bzoom - 0.15); p._sig = ''; renderBoard(p); }
-          if (a === 'accuse') openAccuse();
-          return;
-        }
-        var sp = ev.target.closest('.kp-str-hit');
-        if (sp) stringSheet(sp.getAttribute('data-sid'));
-      });
-      p.addEventListener('pointerdown', function (ev) {
-        var c = ev.target.closest('.kp-card'); if (!c) return;
-        var id = c.getAttribute('data-card'), pos = S().board.pos[id] || [40, 40];
-        bd = { id: id, c: c, x: ev.clientX, y: ev.clientY, px: pos[0], py: pos[1], on: false, pid: ev.pointerId };
-        try { c.setPointerCapture(ev.pointerId); } catch (x) { /* ignore */ }
-      });
-      p.addEventListener('pointermove', function (ev) {
-        if (!bd || ev.pointerId !== bd.pid) return;
-        var dx = (ev.clientX - bd.x) / st.bzoom, dy = (ev.clientY - bd.y) / st.bzoom;
-        if (!bd.on && Math.abs(dx) + Math.abs(dy) > 6) { bd.on = true; bd.c.classList.add('is-drag'); }
-        if (!bd.on) return;
-        ev.preventDefault();
-        bd.nx = Math.max(0, Math.round(bd.px + dx)); bd.ny = Math.max(0, Math.round(bd.py + dy));
-        bd.c.style.left = bd.nx + 'px'; bd.c.style.top = bd.ny + 'px';
-      });
-      var end = function (ev) {
-        if (!bd || ev.pointerId !== bd.pid) return;
-        var d = bd; bd = null;
-        d.c.classList.remove('is-drag');
-        if (d.on) { send({ type: 'board', op: 'mv', card: d.id, x: d.nx, y: d.ny }); sfx('pin'); return; }
-        if (ev.type === 'pointercancel') return;
-        if (st.strMode) {
-          if (!st.strFrom) { st.strFrom = d.id; p._sig = ''; renderBoard(p); return; }
-          if (st.strFrom !== d.id) { send({ type: 'board', op: 'str', a: st.strFrom, b: d.id }); sfx('string'); }
-          st.strFrom = null; p._sig = ''; renderBoard(p);
-          return;
-        }
-        cardSheet(d.id);
+    function boardHost() {
+      return {
+        story: story, set: SET, me: pl, them: them, art: A,
+        state: function () { return S(); },
+        names: function () { return { A: nameOf('A'), B: nameOf('B') }; },
+        colors: function () { var pr = prefs(); return { A: pr.cA, B: pr.cB }; },
+        send: send,
+        sfx: function (n) { sfx(n); },
+        canAccuse: function () { var s = S(), acc = story.accuse; return !!(acc && !s.ended && !s.accuse[pl] && (!acc.if || game.cond(pl, acc.if))); },
+        onAccuse: function () { openAccuse(); },
+        talkingTo: function () { return game.view(pl).talking || null; },
+        onShowClue: function (cid, npc) {
+          var c = story.clues[cid], n = story.npcs[npc]; if (!c || !n) return;
+          submit('show ' + c.title.toLowerCase() + ' to ' + n.name.toLowerCase()); showStory();
+        },
+        onAskLook: function (cid) {
+          if (!S().p[them].joined) { toast('Your partner hasn’t joined yet.'); return; }
+          send({ type: 'ping', what: 'look', target: { t: 'clue', id: cid } }); toast('Sent to ' + themName());
+        },
+        baseSvg: function (base, by) { return baseSvg(base, by) || ''; }
       };
-      p.addEventListener('pointerup', end);
-      p.addEventListener('pointercancel', end);
-    }
-    function cardSheet(id) {
-      var s = S(), B = s.board;
-      if (B.q[id]) { questionSheet(id); return; }
-      var c = story.clues[id]; if (!c) return;
-      var v = game.view(pl), body = h('div', 'kp-card-sheet');
-      var pic = c.kind === 'person' && c.npc ? face(story.npcs[c.npc] && story.npcs[c.npc].art || c.npc, 64) : c.icon && A && A.hasItem(c.icon, SET) ? '<span class="kp-face is-thing">' + A.item(c.icon, { size: 56, set: SET }) + '</span>' : '';
-      var acts = [];
-      if (v.talking) acts.push(['Show it to ' + story.npcs[v.talking].name, 'show ' + c.title.toLowerCase() + ' to ' + story.npcs[v.talking].name.toLowerCase()]);
-      body.innerHTML = '<div class="kp-item-head">' + pic + '<p>' + rich(c.text || '') + '</p></div>' +
-        '<p class="kp-muted kp-small">Found by ' + esc(nameOf(s.clues[id].by)) + '.</p>' +
-        '<div class="kp-actions">' + acts.map(function (a, i) { return '<button type="button" class="kp-act-btn" data-i="' + i + '">' + esc(a[0]) + '</button>'; }).join('') +
-        (s.p[them].joined ? '<button type="button" class="kp-act-btn" data-look="1">Ask ' + esc(themName()) + ' to look at this</button>' : '') + '</div>';
-      var sh = openSheet({ title: c.title, kicker: KIND_LABEL[c.kind] || 'Clue', body: body });
-      body.addEventListener('click', function (ev) {
-        var b = ev.target.closest('button'); if (!b) return;
-        sh.close();
-        if (b.hasAttribute('data-look')) { send({ type: 'ping', what: 'look', target: { t: 'clue', id: id } }); toast('Sent to ' + themName()); return; }
-        var a = acts[+b.getAttribute('data-i')]; if (a) { submit(a[1]); showStory(); }
-      });
-    }
-    function questionSheet(id) {
-      var B = S().board, q = id ? B.q[id] : null;
-      var body = h('div', 'kp-q-sheet', '<textarea class="kp-text-in" maxlength="200" rows="3" placeholder="Who was in the tower at midnight?">' + esc(q ? q.text : '') + '</textarea>');
-      var foot = h('div', 'kp-row-btns');
-      if (q) foot.appendChild(h('button', 'kp-btn is-danger', 'Take it down')).setAttribute('data-x', 'del');
-      foot.appendChild(h('button', 'kp-btn is-primary', q ? 'Save' : 'Pin it up')).setAttribute('data-x', 'ok');
-      var sh = openSheet({ title: q ? 'Question card' : 'A new question', kicker: 'Case board', body: body, foot: foot });
-      var ta = body.querySelector('textarea');
-      setTimeout(function () { ta.focus(); }, 50);
-      foot.addEventListener('click', function (ev) {
-        var b = ev.target.closest('[data-x]'); if (!b) return;
-        var t = ta.value.trim();
-        if (b.getAttribute('data-x') === 'del') send({ type: 'board', op: 'qdel', id: id });
-        else if (t) {
-          if (q) send({ type: 'board', op: 'qedit', id: id, text: t });
-          else {
-            var box = ui.pane.querySelector('.kp-cork-scroll');
-            var x = box ? Math.round((box.scrollLeft + 30) / st.bzoom) : 60, y = box ? Math.round((box.scrollTop + 30) / st.bzoom) : 60;
-            send({ type: 'board', op: 'q', text: t, x: x, y: y });
-            sfx('pin');
-          }
-        }
-        sh.close();
-      });
-    }
-    function stringSheet(sid) {
-      var sx = S().board.strings.filter(function (x) { return x.id === sid; })[0]; if (!sx) return;
-      var t = function (id) { return S().board.q[id] ? S().board.q[id].text : story.clues[id] ? story.clues[id].title : id; };
-      var body = h('div', '', '<p>A string from <b>' + esc(t(sx.a)) + '</b> to <b>' + esc(t(sx.b)) + '</b>, tied by ' + esc(nameOf(sx.by)) + '.</p>');
-      var foot = h('div', 'kp-row-btns', '<button type="button" class="kp-btn is-danger">Untie it</button>');
-      var sh = openSheet({ title: 'String', kicker: 'Case board', body: body, foot: foot });
-      foot.firstChild.onclick = function () { send({ type: 'board', op: 'unstr', sid: sid }); sh.close(); };
     }
 
     // ---- notebook
@@ -1783,7 +1667,7 @@
         var txt = m.k === 'xfer' ? xferText(m) : signalText(m), ic = m.k === 'xfer' ? (m.how === 'send' ? 'send' : 'hand') : m.text.indexOf('emote:') === 0 ? (EMOTES.filter(function (x) { return 'emote:' + x[0] === m.text; })[0] || EMOTES[0])[1] : m.text === 'look' ? 'eye' : 'ping';
         var act = '';
         if (m.k === 'ping' && m.text === 'here' && m.room && m.room !== S().p[pl].room) act = '<button type="button" class="kp-btn is-sm" data-do="goto" data-v="' + esc(m.room) + '">Go there</button>';
-        if (m.k === 'ping' && m.text === 'look' && m.target && m.target.t === 'item' && canRead(m.target.id)) act = '<button type="button" class="kp-btn is-sm" data-do="cmd" data-v="examine ' + esc(thingName(m.target).toLowerCase()) + '">Read it</button>';
+        if (m.k === 'ping' && m.text === 'look' && m.target && m.target.t === 'item' && canRead(m.target.id)) act = '<button type="button" class="kp-btn is-sm" data-read="' + esc(m.target.id) + '" data-do="cmd" data-v="examine ' + esc(thingName(m.target).toLowerCase()) + '">Read it</button>';
         if (m.k === 'ping' && m.text === 'look' && m.target && m.target.t === 'clue') act = '<button type="button" class="kp-btn is-sm" data-do="pane" data-v="board">Open the board</button>';
         return '<div class="kp-chat-ev' + (m.by === pl ? ' is-mine' : '') + '">' + icon(ic, 14) + '<span>' + esc(txt) + '</span>' + act + '</div>';
       }).join('') : '<div class="kp-empty">Nothing said yet. Typing a line that starts with " in the story box says it, too.</div>';

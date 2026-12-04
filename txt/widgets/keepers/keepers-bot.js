@@ -14,11 +14,13 @@
  *   __KeepersBot.next(game, story, fired, opts) → [{ id, delay, ev }]
  * Call it after every change to the game (the human's events and the bot's own). It returns the
  * bot's due moves, in rule order, at most opts.max (default 2) per call, and marks them in `fired`
- * (keep one object per game: { ruleId: 1 }). `delay` is in ms from now and grows along the list,
- * so the moves arrive in order. Push each `ev` as the bot's player after its delay.
+ * as pending (keep one object per game; it can be saved as JSON). `delay` is in ms from now and
+ * grows along the list, so the moves arrive in order. Push each `ev` as the bot's player after its delay.
+ *   __KeepersBot.ok(game, story, move, fired) → call just before pushing a move: true if its rule
+ *     still holds (the move is then marked done); false if not: drop the move, and the rule re-arms.
+ *   __KeepersBot.resume(fired) → call once after loading a saved `fired`: moves that were waiting
+ *     when the page closed were never pushed, so their rules re-arm and come again.
  *   __KeepersBot.join(story) → the bot's join event body, to send once at the start.
- *   __KeepersBot.ok(game, story, move, fired) → whether the move's rule still holds, just before you push it.
- *     If not, drop the move; passing `fired` re-arms the rule so it can come again later.
  * A command that does not parse is skipped (not marked), and reported to opts.onError(rule, error).
  * Deterministic: the same game state and `fired` always give the same moves.
  *
@@ -69,7 +71,7 @@
       if (fired[r.id] || !on || out.length >= max) continue;
       var b = build(game, story, pl, r);
       if (!b.ev) { if (opts.onError) opts.onError(r, b.error); continue; }
-      fired[r.id] = 1;
+      fired[r.id] = 'p';
       t += r.after != null ? +r.after : DEFAULT_AFTER[kindOf(r)];
       out.push({ id: r.id, delay: t, ev: b.ev });
     }
@@ -81,13 +83,17 @@
     for (var i = 0; i < list.length; i++) {
       if (list[i].id !== move.id) continue;
       var on = !game.state.ended && holds(game, who(story), list[i]);
-      if (!on && fired) delete fired[move.id];
+      if (fired) { if (on) fired[move.id] = 1; else delete fired[move.id]; }
       return on;
     }
     return false;
   }
+  function resume(fired) {
+    if (fired) for (var id in fired) if (fired[id] === 'p') delete fired[id];
+    return fired;
+  }
 
-  var api = { next: next, join: join, ok: ok };
+  var api = { next: next, join: join, ok: ok, resume: resume };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (root) root.__KeepersBot = api;
 })(typeof window !== 'undefined' ? window : null);

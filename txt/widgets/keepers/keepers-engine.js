@@ -1148,7 +1148,7 @@
     var e1 = entity(st, o), e2 = entity(st, o2);
     // Validate scope at replay time (things move while you type).
     if (o && !inScope(ctx, o, v)) {
-      if (o.t === 'item' && P.peek === o.id && S.items[o.id] === ctx.them) sys(ctx, 'That’s ' + S.p[ctx.them].name + '’s. You can read it, but to use it, ask them to pass it over.');
+      if (o.t === 'item' && S.items[o.id] === ctx.them && (P.peek === o.id || S.p[ctx.them].room === P.room)) sys(ctx, 'That’s ' + S.p[ctx.them].name + '’s. You can read it, but to use it, ask them to pass it over.');
       else sys(ctx, 'You don’t see that here.');
       ctx.ok = false; return;
     }
@@ -1409,10 +1409,16 @@
     var shared = them.joined && them.room === P.room;
     var before = ctx.out.length;
     runRules(ctx, tp.say != null || tp.do || tp.lie ? tp : tp.rules);
-    if (shared) {
-      var added = ctx.out.slice(before).filter(function (m) { return m.to === ctx.me && (m.k === 'npc' || m.k === 'narr'); });
-      added.forEach(function (m) { var c = {}; for (var x in m) c[x] = m[x]; c.to = ctx.them; c.overheard = 1; ctx.out.push(c); });
-    }
+    if (shared) overhear(ctx, before);
+  }
+  // The partner standing by hears what was said, each line just after it is said (so a tell
+  // the watcher sees comes after the words it gives the lie to).
+  function overhear(ctx, before) {
+    var tail = ctx.out.splice(before);
+    tail.forEach(function (m) {
+      ctx.out.push(m);
+      if (m.to === ctx.me && (m.k === 'npc' || m.k === 'narr')) { var c = {}; for (var x in m) c[x] = m[x]; c.to = ctx.them; c.overheard = 1; ctx.out.push(c); }
+    });
   }
   function matchTopic(ctx, npcId, raw) {
     var npc = ctx.story.npcs[npcId], ws = words(raw).filter(function (w) { return !ARTICLES[w]; });
@@ -1455,7 +1461,7 @@
     S.flags['showed:' + who.id + ':' + item.id] = 1;
     var r = npc.shows && (npc.shows[item.id] || npc.shows['*']);
     if (!r || !runRules(ctx, r)) say(ctx, '@' + who.id + ': ' + (npc.shrug || 'I’m afraid that doesn’t mean anything to me.'));
-    if (shared) ctx.out.slice(before).filter(function (m) { return m.to === ctx.me && (m.k === 'npc' || m.k === 'narr'); }).forEach(function (m) { var c = {}; for (var x in m) c[x] = m[x]; c.to = ctx.them; c.overheard = 1; ctx.out.push(c); });
+    if (shared) overhear(ctx, before);
   }
 
   // ---------------------------------------------------------------- parser
@@ -1470,6 +1476,9 @@
       var at = S.items[id], it = st.items[id];
       if (!it) continue;
       if (at === pl || (at === 'room:' + P.room && !(it.hidden && condS(S, st, ctx, it.hidden))) || (P.peek === id && at === OTHER[pl])) addE('item', id, it);
+      // What your partner holds, standing beside you: you can read it (and are told why you can't use it);
+      // it loses every tie to anything of your own or in the room.
+      else if (at === OTHER[pl] && S.p[OTHER[pl]].room === P.room) { addE('item', id, it); out[out.length - 1].far = true; }
     }
     roomFeatures(S, st, P.room, ctx).forEach(function (fid) { addE('feat', fid, st.features[fid]); });
     npcsIn(S, st, P.room).forEach(function (nid) { var n = st.npcs[nid]; addE('npc', nid, { name: n.name, nouns: (n.nouns || '') + ',' + (n.title || '') }); });
@@ -1500,6 +1509,7 @@
       });
       if (score && prefer && prefer(c)) score += 3;
       if (score && c.t === 'clue') score -= 4;
+      if (score && c.far) score -= 5;
       if (score > bestScore) { bestScore = score; best = [c]; } else if (score && score === bestScore) best.push(c);
     });
     if (!best.length) return { none: true };
@@ -1704,6 +1714,7 @@
     }
     var sc = scope(S, st, pl, ctx);
     var want = function (c) {
+      if (c.far) return v === 'examine' || v === 'read';
       if (v === 'talk' || v === 'watch' || v === 'ask') return c.t === 'npc';
       if (v === 'take') return c.t === 'item' && S.items[c.id] !== pl;
       if (v === 'drop' || v === 'send') return c.t === 'item' && S.items[c.id] === pl;

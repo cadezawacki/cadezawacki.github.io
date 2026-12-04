@@ -39,7 +39,7 @@
     { title: 'Putting It Together', sub: 'The board, a puzzle, two pairs of hands', music: 'intrigue', time: 'night',
       intro: 'Somewhere safe, Gus says — and he isn’t saying where. Somewhere in this little office is a whole lemon cake, and the two of you are going to find it.' },
     { title: 'Closing the Case', sub: 'An accusation, and a decision', music: 'evening', time: 'night',
-      intro: 'Gus comes in from the lodge with his cap in his hands and Biscuit at his heels, and stands by the door looking at his boots.\n@mabel: Well, partners? Who, how and why?' },
+      intro: 'Gus comes in from the lodge with his cap in his hands, and stands by the door looking at his boots. Biscuit, who has been sitting in front of the dresser all this while, gives him a long look.\n@mabel: Well, partners? Who, how and why?' },
     { title: 'Epilogue', sub: '', music: 'epilogue', time: 'night' }
   ];
 
@@ -314,7 +314,10 @@
 
     biscuit: {
       name: 'Biscuit', title: 'the office dog', suspect: true, art: 'biscuit', nouns: 'biscuit, dog, hound, pup, puppy',
-      desc: 'A large, patient, sand-colored dog of no particular kind, with a gray muzzle and eyebrows that do a great deal of work. You check his whiskers: not a speck of sugar. You check twice.',
+      desc: [
+        { if: 'ch=3', say: 'A large, patient, sand-colored dog with a gray muzzle and eyebrows that do a great deal of work. Not a speck of sugar on his whiskers. He is sitting in front of the dresser, staring at it very hard, nose going.' },
+        { say: 'A large, patient, sand-colored dog of no particular kind, with a gray muzzle and eyebrows that do a great deal of work. You check his whiskers: not a speck of sugar. You check twice.' }
+      ],
       clue: 'person:biscuit',
       loc: [{ if: 'ch>=3', room: 'kitchen' }, { room: 'lodge' }],
       talk: { if: 'dog_talks', no: 'Biscuit thumps his tail against the floor twice, which is as much as he says to anybody. He’s a dog. (You could *examine Biscuit* — or *pet Biscuit*.)' },
@@ -455,7 +458,7 @@
         if (!St.flags.rota_shown) return 'Sam has the umbrella, and the rota is right here. Type *read rota*.';
         return 'Sam is holding something up for you to see: the night rota. When your partner shows you a thing, you can read it from wherever you are — as long as you don’t move or do anything else first. Type *read rota*.\n(You can do the same for Sam: *show* a thing *to Sam*.)';
       },
-      hints: ['Sam is up in the archive and needs that umbrella. You don’t have to climb up there.', 'Type *send umbrella*. (If you’ve sent it already, give Sam a moment.)'] },
+      hints: ['Sam is up in the archive and needs that umbrella. You don’t have to climb up there.', 'Type *send umbrella*. (If you’ve sent it already, give Sam a moment.)', 'Or climb up and see: *go to archive*, then *read rota*.'] },
     { id: 'rota', ch: 1, goal: 'Read what Sam is showing you: *read rota*.', when: flag('read_rota'),
       say: 'Nine forty — kitchenette — urgent cake business? Whatever can Gus have meant?\nThe rota has pinned itself to your case board. Everything you find goes up there by itself; open the Board tab whenever you like to look it over.',
       do: 'ch:2',
@@ -559,8 +562,20 @@
       ctx.act('set:tried');
     };
   }
-  var SHOUT = fun('“Hello-o-o!” you shout. From somewhere in the office, Mabel calls back: “Indoor voice, dear!”', 'You shout at {it}. {It} takes it well.');
-  var SING = fun('You sing a few bars. From the sorting room, someone sings the next few back — slightly worse.', 'You play a little tune on {it}. Nobody asks for an encore.');
+  // The first word typed picks the reply ("whistle" and "sing" are the same verb to the engine).
+  function byWord(table, dflt) {
+    return function (ctx) {
+      var w = String((ctx.ev && ctx.ev.text) || '').toLowerCase().split(/\s+/)[0];
+      (table[w] || dflt)(ctx);
+    };
+  }
+  var SHOUT = byWord({
+    scream: fun('You let out a small scream, just to see what it’s like. Mabel calls back: “Everything all right, dear?”', 'You scream at {it}. {It} doesn’t flinch.')
+  }, fun('“Hello-o-o!” you shout. From somewhere in the office, Mabel calls back: “Indoor voice, dear!”', 'You shout at {it}. {It} takes it well.'));
+  var SING = byWord({
+    whistle: fun('You whistle a few notes. Somewhere nearby, somebody whistles them back, slightly flat.', 'You whistle at {it}. Nothing whistles back.'),
+    hum: fun('You hum a little tune. The radiator ticks along in time.', 'You hum at {it}. It hums nothing back.')
+  }, fun('You sing a few bars. Somewhere nearby, somebody sings the next few back — slightly worse.', 'You play a little tune on {it}. Nobody asks for an encore.'));
   var TOUCH = fun('You wiggle your fingers at the air. (Touch something: *touch desk*.)', 'You touch {it}. It feels exactly like {it}.');
   S.verbs = {
     call: SHOUT, shout: SHOUT, yell: SHOUT, scream: SHOUT,
