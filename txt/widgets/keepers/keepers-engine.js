@@ -1,0 +1,1600 @@
+/* The Keepers — two-player story engine (story-agnostic, no DOM).
+ *
+ * Event-sourced and deterministic: the whole game is a list of player events
+ * (each player appends to their own lane: { by: 'A'|'B', n, t, type, … }),
+ * merged in (t, by, n) order and replayed from the start. Replaying the same
+ * events always gives the same state and the same transcript, so two devices
+ * that have seen the same events agree, and a player who was offline simply
+ * has their events merged in when they come back.
+ *
+ * A story is plain data (rooms, items, features, people, puzzles, clues,
+ * triggers) with small rule lists: { if, say, see, all, them, do, lie, tell }.
+ *   if   — condition: space-separated tokens, all must hold; a|b = either;
+ *          !x = not. See cond() for the vocabulary.
+ *   say  — text to the acting player ({A: …, B: …} for per-player text);
+ *          a line "@npc: …" renders as that person speaking.
+ *   see  — text for the partner if in the same room ("{me} rings the bell.")
+ *   them — text for the partner wherever they are; all — text for both.
+ *   do   — actions: space-separated tokens, see act().
+ *
+ * UMD: window.__KeepersEngine in the page, module.exports in node. */
+(function (root) {
+  'use strict';
+
+  var DIRN = { n: 'north', s: 'south', e: 'east', w: 'west', ne: 'northeast', nw: 'northwest', se: 'southeast', sw: 'southwest', u: 'up', d: 'down', in: 'in', out: 'out' };
+  var DIRW = {
+    n: 'n', north: 'n', s: 's', south: 's', e: 'e', east: 'e', w: 'w', west: 'w',
+    ne: 'ne', northeast: 'ne', nw: 'nw', northwest: 'nw', se: 'se', southeast: 'se', sw: 'sw', southwest: 'sw',
+    u: 'u', up: 'u', upstairs: 'u', upward: 'u', d: 'd', down: 'd', downstairs: 'd', downward: 'd',
+    in: 'in', inside: 'in', enter: 'in', out: 'out', outside: 'out', exit: 'out', leave: 'out'
+  };
+  var DIR_ORDER = ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw', 'u', 'd', 'in', 'out'];
+  var OTHER = { A: 'B', B: 'A' };
+  // Story-supplied wording for the few engine lines that speak in the story's voice.
+  function uiText(st, k, d) { return (st && st.ui && typeof st.ui[k] === 'string') ? st.ui[k] : d; }
+
+  // Verb phrases → canonical verb. Longer phrases are tried first.
+  var VERB_SRC = {
+    look: ['look', 'l', 'look around', 'where am i'],
+    examine: ['examine', 'x', 'inspect', 'check', 'study', 'observe', 'look at', 'look in', 'look inside', 'look into', 'look under', 'look behind', 'look through', 'describe', 'view'],
+    read: ['read'],
+    search: ['search', 'rummage', 'search through', 'feel around'],
+    take: ['take', 'get', 'grab', 'pick up', 'pick', 'collect', 'pocket'],
+    drop: ['drop', 'put down', 'discard', 'leave behind'],
+    go: ['go', 'walk', 'run', 'head', 'move', 'travel', 'go to', 'walk to', 'head to', 'travel to', 'return to', 'visit'],
+    climb: ['climb', 'climb up', 'climb down', 'scale'],
+    open: ['open', 'unseal'],
+    close: ['close', 'shut'],
+    unlock: ['unlock'],
+    lock: ['lock'],
+    push: ['push', 'shove', 'nudge'],
+    pull: ['pull', 'tug', 'yank'],
+    turn: ['turn', 'twist', 'rotate', 'spin', 'crank'],
+    use: ['use', 'apply', 'try'],
+    put: ['put', 'place', 'insert', 'set down', 'slide', 'hang', 'lay'],
+    give: ['give', 'hand', 'offer', 'pass', 'lend'],
+    send: ['send', 'lose', 'let go of'],
+    show: ['show', 'present'],
+    talk: ['talk', 'talk to', 'talk with', 'speak', 'speak to', 'speak with', 'chat with', 'greet', 'interview', 'hello', 'hi'],
+    ask: ['ask', 'question', 'ask about', 'tell me about', 'what about'],
+    bye: ['bye', 'goodbye', 'farewell', 'leave conversation', 'stop talking', 'end conversation'],
+    reach: ['reach', 'reach for', 'reach into', 'reach in', 'reach out', 'lean out'],
+    catch: ['catch'],
+    step: ['step', 'step on', 'walk on', 'cross'],
+    wave: ['wave', 'wave arms', 'wave to'],
+    boost: ['boost', 'give a boost', 'give boost', 'lift'],
+    hold: ['hold', 'press', 'touch', 'grip', 'place hand on', 'put hand on', 'put hands on', 'lay hand on', 'hold down'],
+    release: ['release', 'let go', 'let go of stone', 'unhand'],
+    ring: ['ring', 'strike', 'toll', 'chime'],
+    wind: ['wind'],
+    light: ['light', 'ignite', 'kindle'],
+    knock: ['knock', 'knock on', 'rap'],
+    listen: ['listen', 'listen to', 'hear'],
+    smell: ['smell', 'sniff'],
+    sit: ['sit', 'sit on', 'sit down', 'rest'],
+    wait: ['wait', 'z', 'pause'],
+    play: ['play', 'whistle', 'hum', 'sing'],
+    write: ['write', 'sign', 'note'],
+    carve: ['carve', 'engrave'],
+    call: ['call', 'shout', 'yell'],
+    watch: ['watch', 'observe closely', 'study face', 'read body language', 'keep an eye on'],
+    follow: ['follow'],
+    combine: ['combine', 'join', 'match', 'attach', 'overlay', 'fit', 'assemble'],
+    set: ['set', 'adjust', 'move hands'],
+    drink: ['drink', 'sip'],
+    eat: ['eat', 'taste'],
+    wake: ['wake', 'wake up', 'stand', 'get up'],
+    sleep: ['sleep', 'go to bed'],
+    inventory: ['inventory', 'inv', 'i', 'bag', 'items'],
+    help: ['help', 'commands', '?'],
+    hint: ['hint', 'hints', 'clue me'],
+    map: ['map'],
+    board: ['board', 'case', 'cork board', 'case board'],
+    journal: ['journal', 'notes', 'notebook', 'goals'],
+    say: ['say', 'chat', 'tell partner'],
+    ping: ['ping', 'signal'],
+    accuse: ['accuse', 'name culprit'],
+    exits: ['exits', 'directions']
+  };
+  // Verbs that never touch the world (free in turn mode; not shown to the partner).
+  var FREE = { look: 1, examine: 1, read: 1, inventory: 1, help: 1, hint: 1, map: 1, board: 1, journal: 1, exits: 1, listen: 1, smell: 1, watch: 1, ask: 1, talk: 1, bye: 1, wait: 1 };
+  var PREPS = ['to', 'with', 'on', 'onto', 'in', 'into', 'about', 'at', 'from', 'under', 'using', 'through', 'against', 'behind', 'for', 'over'];
+  var ARTICLES = { the: 1, a: 1, an: 1, some: 1, my: 1, your: 1, this: 1, that: 1, these: 1, those: 1, his: 1, her: 1, their: 1, its: 1, our: 1 };
+
+  var VERB_LIST = [];
+  Object.keys(VERB_SRC).forEach(function (v) { VERB_SRC[v].forEach(function (p) { VERB_LIST.push({ p: p, w: p.split(' '), v: v }); }); });
+  VERB_LIST.sort(function (a, b) { return b.w.length - a.w.length || b.p.length - a.p.length; });
+
+  // ---------------------------------------------------------------- helpers
+  function has(o, k) { return !!o && Object.prototype.hasOwnProperty.call(o, k); }
+  function arr(x) { return x == null ? [] : Array.isArray(x) ? x : [x]; }
+  function words(s) { return String(s || '').toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9:\- ]+/g, ' ').split(/\s+/).filter(Boolean); }
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function cap(s) { s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); }
+  function listText(xs) { return xs.length < 2 ? (xs[0] || '') : xs.slice(0, -1).join(', ') + (xs.length > 2 ? ',' : '') + ' and ' + xs[xs.length - 1]; }
+  function aName(it) { var n = it.name; return it.proper ? n : ((it.article || (/^[aeiou]/i.test(n) ? 'an' : 'a')) + ' ' + n); }
+  function theName(it) { return it.proper ? it.name : 'the ' + it.name; }
+
+  // Event order: time, then lane, then the lane's sequence number.
+  function order(a, b) { return (a.t - b.t) || (a.by < b.by ? -1 : a.by > b.by ? 1 : 0) || (a.n - b.n); }
+
+  // ---------------------------------------------------------------- state
+  function initState(story, opts) {
+    opts = opts || {};
+    var S = {
+      v: 1, story: story.id, mode: opts.mode === 'turns' ? 'turns' : 'free', turnLen: opts.turnLen || 3,
+      ch: 0, flags: {}, counts: {}, npcAt: {}, solved: {}, clues: {}, clueN: 0, fired: {},
+      p: {}, items: {}, notes: {}, hintTier: {}, board: { pos: {}, strings: [], q: {}, colors: { A: '#2a9d8f', B: '#e05d5d' } },
+      accuse: {}, choice: {}, ended: false, endT: 0, startT: 0, t: 0,
+      turn: 'A', turnLeft: opts.turnLen || 3, events: 0
+    };
+    ['A', 'B'].forEach(function (pl) {
+      S.p[pl] = {
+        room: (story.start && story.start[pl]) || Object.keys(story.rooms)[0], name: (opts.names && opts.names[pl]) || (pl === 'A' ? 'Reporter One' : 'Reporter Two'),
+        joined: pl === 'A', seen: {}, talking: null, watching: null, hold: null, lastSeen: {},
+        st: { steps: 0, acts: 0, solved: 0, clues: 0, hints: 0, chats: 0, pings: 0, talks: 0, tells: 0, cmds: 0 }
+      };
+      S.pf = S.pf || {}; S.pf[pl] = {};
+    });
+    Object.keys(story.items || {}).forEach(function (id) {
+      var it = story.items[id];
+      S.items[id] = it.at || null; // 'room:<id>' | 'A' | 'B' | null
+    });
+    Object.keys(story.rooms || {}).forEach(function (rid) {
+      arr(story.rooms[rid].items).forEach(function (id) { S.items[id] = 'room:' + rid; });
+    });
+    ['A', 'B'].forEach(function (pl) {
+      arr(story.startItems && story.startItems[pl]).forEach(function (id) { S.items[id] = pl; });
+      S.p[pl].seen[S.p[pl].room] = 1;
+    });
+    return S;
+  }
+
+  // ---------------------------------------------------------------- the game
+  function Game(story, opts) {
+    if (!(this instanceof Game)) return new Game(story, opts);
+    this.story = story;
+    this.opts = opts || {};
+    this.events = [];
+    this.ids = {};
+    this.reset();
+  }
+  Game.prototype.reset = function () {
+    this.state = initState(this.story, this.opts);
+    this.log = [];
+    this.results = {};
+    var st = this.story;
+    this._withCtx('A', null, function (ctx) { if (st.onStart) runRules(ctx, st.onStart); describe(ctx, 'A', 'first'); });
+  };
+  // Add events (any order, duplicates ignored). Returns { msgs, full }:
+  // msgs are the transcript lines the new events produced (on a full replay,
+  // the lines of every event at or after the first new one).
+  Game.prototype.add = function (evs) {
+    var self = this, fresh = [];
+    arr(evs).forEach(function (e) {
+      if (!e || !e.by || e.n == null) return;
+      var id = e.by + ':' + e.n;
+      if (self.ids[id]) return;
+      self.ids[id] = 1; fresh.push(e);
+    });
+    if (!fresh.length) return { msgs: [], full: false };
+    fresh.sort(order);
+    var last = this.events[this.events.length - 1];
+    if (!last || order(fresh[0], last) > 0) {
+      var from = this.log.length;
+      for (var i = 0; i < fresh.length; i++) { this.events.push(fresh[i]); this._apply(fresh[i]); }
+      return { msgs: this.log.slice(from), full: false };
+    }
+    // Something landed in the past (a partner's offline events): replay all.
+    this.events = this.events.concat(fresh).sort(order);
+    var firstNew = fresh[0];
+    this.reset();
+    var cut = -1;
+    for (var j = 0; j < this.events.length; j++) {
+      if (cut < 0 && order(this.events[j], firstNew) >= 0) cut = this.log.length;
+      this._apply(this.events[j]);
+    }
+    return { msgs: cut < 0 ? [] : this.log.slice(cut), full: true };
+  };
+  Game.prototype.replayAll = function () {
+    var evs = this.events.slice();
+    this.reset();
+    for (var i = 0; i < evs.length; i++) this._apply(evs[i]);
+  };
+  Game.prototype.lastT = function () { var e = this.events[this.events.length - 1]; return e ? e.t : 0; };
+
+  // A context for one event: who acts, where messages go.
+  Game.prototype._withCtx = function (by, ev, fn) {
+    var ctx = helpers({ g: this, S: this.state, story: this.story, me: by, them: OTHER[by], ev: ev, out: [], ok: true, halt: false, with: null });
+    fn(ctx);
+    var t = ev ? ev.t : 0;
+    for (var i = 0; i < ctx.out.length; i++) { ctx.out[i].t = t; if (ev) ctx.out[i].ev = ev.by + ':' + ev.n; this.log.push(ctx.out[i]); }
+    return ctx;
+  };
+
+  Game.prototype._apply = function (ev) {
+    var S = this.state, self = this, story = this.story;
+    if (!S.startT) S.startT = ev.t;
+    S.t = Math.max(S.t, ev.t);
+    S.events++;
+    var me = ev.by, P = S.p[me];
+    if (!P) return;
+    var npcBefore = this._npcSnapshot();
+    var ctx = this._withCtx(me, ev, function (ctx) {
+      try {
+        if (S.ended && !{ chat: 1, ping: 1, board: 1, choose: 1, name: 1, color: 1, note: 1, presence: 1 }[ev.type]) { ctx.ok = false; return; }
+        // Turn mode: world-changing actions only on your turn.
+        var costly = isCostly(ev);
+        if (S.mode === 'turns' && costly && S.turn !== me && S.p[OTHER[me]].joined) {
+          ctx.ok = false;
+          sys(ctx, 'It’s ' + S.p[S.turn].name + '’s turn.');
+          return;
+        }
+        handle(ctx, ev);
+        if (ctx.ok && S.mode === 'turns' && costly && S.p[OTHER[me]].joined) {
+          S.turnLeft--;
+          if (S.turnLeft <= 0 || ev.type === 'pass') { S.turn = OTHER[me]; S.turnLeft = S.turnLen; msgTo(ctx, 'both', 'turn', S.p[S.turn].name + '’s turn.'); }
+        }
+      } catch (err) {
+        ctx.ok = false;
+        sys(ctx, 'Something went wrong with that.');
+        if (self.opts.debug) throw err;
+      }
+      if (ctx.ok) runTriggers(ctx);
+    });
+    this._npcMoves(npcBefore, ctx);
+    this.results[me + ':' + ev.n] = ctx.ok;
+  };
+
+  // Helpers for story rules written as functions: function (ctx) { … }.
+  function helpers(ctx) {
+    var swap = function (pl, fn) { var c0 = ctx.me; ctx.me = pl; ctx.them = OTHER[pl]; try { fn(); } finally { ctx.me = c0; ctx.them = OTHER[c0]; } };
+    ctx.cond = function (c) { return cond(ctx, c); };
+    ctx.say = function (rules) { return runRules(ctx, rules); };
+    ctx.sys = function (t) { sys(ctx, t); };
+    ctx.act = function (a) { act(ctx, a); };
+    ctx.to = function (pl, text) { emit(ctx, pl, text); };
+    ctx.all = function (text) { emit(ctx, 'A', text); if (ctx.S.p.B.joined) emit(ctx, 'B', text); };
+    ctx.puzzle = function (pid, pl) { var pz = ctx.story.puzzles[pid]; msgTo(ctx, pl || ctx.me, 'puzzle', (pz && pz.title) || pid, { pid: pid }); };
+    ctx.flagFor = function (pl, f) { ctx.S.pf[pl][f] = 1; };
+    ctx.clue = function (id, who) { swap(who || ctx.me, function () { addClue(ctx, id); }); };
+    ctx.fx = function (pl, name) { msgTo(ctx, pl, 'fx', '', { sfx: name }); };
+    return ctx;
+  }
+
+  function isCostly(ev) {
+    if (ev.type === 'act') return !FREE[ev.v];
+    return { go: 1, give: 1, send: 1, pass: 1 }[ev.type] === 1;
+  }
+
+  // NPCs that moved during an event are announced in the rooms they left/entered.
+  Game.prototype._npcSnapshot = function () {
+    var o = {}, st = this.story;
+    for (var id in st.npcs) o[id] = npcRoom(this.state, st, id);
+    return o;
+  };
+  Game.prototype._npcMoves = function (before, ctx0) {
+    var st = this.story, S = this.state, self = this;
+    var moved = [];
+    for (var id in st.npcs) { var now = npcRoom(S, st, id); if (now !== before[id]) moved.push([id, before[id], now]); }
+    if (!moved.length) return;
+    this._withCtx(ctx0.me, ctx0.ev, function (ctx) {
+      moved.forEach(function (m) {
+        var npc = st.npcs[m[0]];
+        ['A', 'B'].forEach(function (pl) {
+          var r = S.p[pl].room;
+          if (!S.p[pl].joined) return;
+          if (r === m[1] && m[2] !== r) {
+            var dir = dirBetween(st, m[1], m[2]);
+            pushMsg(ctx, pl, 'move', npc.name + (dir ? ' heads ' + (dir === 'u' ? 'upstairs' : dir === 'd' ? 'downstairs' : dir === 'in' ? 'inside' : dir === 'out' ? 'outside' : DIRN[dir]) + '.' : (m[2] ? ' leaves.' : ' is gone.')) + (m[2] && st.rooms[m[2]] ? ' (→ ' + st.rooms[m[2]].name + ')' : ''));
+          } else if (r === m[2] && m[1] !== r) {
+            pushMsg(ctx, pl, 'move', npc.name + ' arrives.');
+          }
+          if (S.p[pl].talking === m[0] && r !== m[2]) S.p[pl].talking = null;
+          if (S.p[pl].watching === m[0] && r !== m[2]) S.p[pl].watching = null;
+        });
+      });
+    });
+  };
+
+  function dirBetween(st, a, b) {
+    var r = st.rooms[a]; if (!r) return null;
+    for (var d in r.exits) { var x = r.exits[d]; var to = typeof x === 'string' ? x : x && x.to; if (to === b) return d; }
+    return null;
+  }
+
+  // ---------------------------------------------------------------- messages
+  // kinds: narr, npc, sys, act (partner action), move, chat, ping, clue, chapter, hint, tell, cmd, puzzle, fx, turn, note, end
+  function pushMsg(ctx, to, k, text, extra) {
+    var m = { to: to, k: k, text: text == null ? '' : String(text), by: ctx.me };
+    if (extra) for (var x in extra) m[x] = extra[x];
+    ctx.out.push(m);
+    return m;
+  }
+  function msgTo(ctx, who, k, text, extra) {
+    if (who === 'both') { pushMsg(ctx, 'A', k, text, extra); if (ctx.S.p.B.joined) pushMsg(ctx, 'B', k, text, extra); return; }
+    if (who === 'B' && !ctx.S.p.B.joined) return;
+    pushMsg(ctx, who, k, text, extra);
+  }
+  function fmt(ctx, s, forWho) {
+    var S = ctx.S, me = S.p[ctx.me], them = S.p[ctx.them];
+    return String(s).replace(/\{(me|them|A|B|Me|Them)\}/g, function (_, k) {
+      if (k === 'me' || k === 'Me') return me.name;
+      if (k === 'them' || k === 'Them') return them.name;
+      return S.p[k].name;
+    });
+  }
+  function pick(text, pl) {
+    if (text && typeof text === 'object' && !Array.isArray(text)) return text[pl] != null ? text[pl] : text.any;
+    return Array.isArray(text) ? text.join('\n\n') : text;
+  }
+  // Text may contain "@npc: words" lines (dialogue); everything else is narration.
+  function emit(ctx, to, text, kind) {
+    text = pick(text, to);
+    if (text == null || text === '') return;
+    text = fmt(ctx, text, to);
+    var buf = [];
+    String(text).split('\n').forEach(function (line) {
+      var m = line.match(/^@([a-z0-9_]+):\s*(.*)$/);
+      if (m && ctx.story.npcs[m[1]]) {
+        if (buf.length) { msgTo(ctx, to, kind || 'narr', buf.join('\n').trim()); buf = []; }
+        msgTo(ctx, to, 'npc', m[2], { npc: m[1] });
+      } else buf.push(line);
+    });
+    if (buf.length && buf.join('').trim()) msgTo(ctx, to, kind || 'narr', buf.join('\n').trim());
+  }
+  function say(ctx, text) { emit(ctx, ctx.me, text); }
+  function sys(ctx, text) { msgTo(ctx, ctx.me, 'sys', fmt(ctx, text)); }
+  function seePartner(ctx, text) {
+    var S = ctx.S, them = S.p[ctx.them];
+    if (!them.joined || them.room !== S.p[ctx.me].room) return;
+    var t = pick(text, ctx.them);
+    if (t) msgTo(ctx, ctx.them, 'act', fmt(ctx, t));
+  }
+
+  // ---------------------------------------------------------------- conditions
+  function npcRoom(S, st, id) {
+    if (has(S.npcAt, id)) return S.npcAt[id];
+    var npc = st.npcs[id]; if (!npc) return null;
+    var locs = arr(npc.loc);
+    for (var i = 0; i < locs.length; i++) {
+      var l = locs[i];
+      if (typeof l === 'string') return l;
+      if (!l.if || condS(S, st, null, l.if)) return l.room || null;
+    }
+    return null;
+  }
+  function condS(S, st, ctx, c) {
+    if (!c) return true;
+    if (typeof c === 'function') return !!c(S, ctx);
+    var toks = String(c).trim().split(/\s+/);
+    for (var i = 0; i < toks.length; i++) {
+      var alts = toks[i].split('|'), any = false;
+      for (var j = 0; j < alts.length; j++) if (tok(S, st, ctx, alts[j])) { any = true; break; }
+      if (!any) return false;
+    }
+    return true;
+  }
+  function cond(ctx, c) { return condS(ctx.S, ctx.story, ctx, c); }
+  function cmpNum(a, op, b) { return op === '>=' ? a >= b : op === '<=' ? a <= b : op === '>' ? a > b : op === '<' ? a < b : op === '!=' ? a !== b : a === b; }
+  // Condition tokens:
+  //   flag / !flag              global flag
+  //   me.f  them.f  any.f  both.f   per-player flags (A.f / B.f by lane)
+  //   has:item  thas:item  held:item  at:item:room  gone:item
+  //   in:room  tin:room  together  apart  seen:room  joined
+  //   talking:npc  ttalking:npc  watching:npc  here:npc  npc:id:room
+  //   ch>=N (any of = != < <= > >=)  count:name>=N
+  //   solved:p  clue:id  isA  isB  with:item (the item a two-object verb uses)
+  //   hold:group:part (actor holds) thold:group:part  ended
+  function tok(S, st, ctx, t) {
+    if (!t) return true;
+    if (t.charAt(0) === '!') return !tok(S, st, ctx, t.slice(1));
+    var me = ctx ? ctx.me : 'A', them = OTHER[me];
+    var m;
+    if ((m = t.match(/^ch(>=|<=|!=|=|<|>)(\d+)$/))) return cmpNum(S.ch, m[1], +m[2]);
+    if ((m = t.match(/^count:([\w-]+)(>=|<=|!=|=|<|>)(\d+)$/))) return cmpNum(S.counts[m[1]] || 0, m[2], +m[3]);
+    var ci = t.indexOf(':'), dot = t.indexOf('.');
+    if (dot > 0 && (ci < 0 || dot < ci)) {
+      var who = t.slice(0, dot), f = t.slice(dot + 1);
+      if (who === 'me') return !!S.pf[me][f];
+      if (who === 'them') return !!S.pf[them][f];
+      if (who === 'any') return !!(S.pf.A[f] || S.pf.B[f]);
+      if (who === 'both') return !!(S.pf.A[f] && S.pf.B[f]);
+      if (who === 'A' || who === 'B') return !!S.pf[who][f];
+    }
+    if (ci < 0) {
+      if (t === 'together') return S.p.A.room === S.p.B.room && S.p.B.joined;
+      if (t === 'apart') return S.p.A.room !== S.p.B.room || !S.p.B.joined;
+      if (t === 'isA') return me === 'A';
+      if (t === 'isB') return me === 'B';
+      if (t === 'joined') return !!S.p.B.joined;
+      if (t === 'ended') return !!S.ended;
+      if (t === 'turns') return S.mode === 'turns';
+      return !!S.flags[t];
+    }
+    var k = t.slice(0, ci), v = t.slice(ci + 1), P = S.p[me], Q = S.p[them];
+    switch (k) {
+      case 'has': return S.items[v] === me;
+      case 'thas': return S.items[v] === them;
+      case 'held': return S.items[v] === 'A' || S.items[v] === 'B';
+      case 'gone': return S.items[v] == null;
+      case 'at': { var p = v.split(':'); return S.items[p[0]] === 'room:' + p[1]; }
+      case 'in': return P.room === v;
+      case 'tin': return Q.room === v && Q.joined;
+      case 'seen': return !!(S.p.A.seen[v] || S.p.B.seen[v]);
+      case 'meseen': return !!P.seen[v];
+      case 'talking': return P.talking === v;
+      case 'ttalking': return Q.talking === v && Q.joined;
+      case 'watching': return P.watching === v;
+      case 'here': return npcRoom(S, st, v) === P.room;
+      case 'npc': { var q = v.split(':'); return npcRoom(S, st, q[0]) === (q[1] === 'none' ? null : q[1]); }
+      case 'solved': return !!S.solved[v];
+      case 'clue': return !!S.clues[v];
+      case 'with': return !!ctx && ctx.with === v;
+      case 'hold': return !!P.hold && P.hold.g + ':' + P.hold.p === v;
+      case 'thold': return !!Q.hold && Q.hold.g + ':' + Q.hold.p === v;
+      case 'accused': return !!S.accuse[v];
+      case 'chose': return !!S.flags['chose:' + v];
+      case 'fired': return !!S.fired[v];
+      case 'flag': return !!S.flags[v];
+    }
+    return !!S.flags[t];
+  }
+
+  // ---------------------------------------------------------------- actions
+  function act(ctx, actions) {
+    if (!actions) return;
+    if (typeof actions === 'function') { actions(ctx); return; }
+    var S = ctx.S, st = ctx.story, me = ctx.me, them = ctx.them;
+    String(actions).trim().split(/\s+/).forEach(function (a) {
+      if (!a) return;
+      var ci = a.indexOf(':'), k = ci < 0 ? a : a.slice(0, ci), v = ci < 0 ? '' : a.slice(ci + 1);
+      var parts = v.split(':');
+      switch (k) {
+        case 'set': S.flags[v] = 1; break;
+        case 'clr': delete S.flags[v]; break;
+        case 'pset': S.pf[me][v] = 1; break;
+        case 'pclr': delete S.pf[me][v]; break;
+        case 'tset': S.pf[them][v] = 1; break;
+        case 'bset': S.pf.A[v] = 1; S.pf.B[v] = 1; break;
+        case 'give': S.items[v] = me; break;
+        case 'tgive': S.items[v] = them; break;
+        case 'take': S.items[v] = null; break;
+        case 'hand': if (S.p[parts[0]] && S.p[parts[0]].joined) S.items[parts[1]] = parts[0]; else S.items[parts[1]] = me; break;
+        case 'notefor': if (S.p[parts[0]] && S.p[parts[0]].joined) addNote(ctx, parts[0], parts[1]); break;
+        case 'tally': { var tf = parts.slice(1).join(':'); if (!S.flags[tf]) { S.flags[tf] = 1; S.counts[parts[0]] = (S.counts[parts[0]] || 0) + 1; } break; }
+        case 'place': S.items[parts[0]] = parts[1] ? 'room:' + parts[1] : 'room:' + S.p[me].room; break;
+        case 'remove': S.items[v] = null; break;
+        case 'go': moveTo(ctx, me, v, null, true); break;
+        case 'tgo': moveTo(ctx, them, v, null, true); break;
+        case 'bothgo': moveTo(ctx, me, v, null, true); if (S.p[them].joined) moveTo(ctx, them, v, null, true); break;
+        case 'npc': S.npcAt[parts[0]] = parts[1] === 'none' ? null : parts[1]; break;
+        case 'npcfree': delete S.npcAt[v]; break;
+        case 'ch': setChapter(ctx, +v); break;
+        case 'clue': addClue(ctx, v); break;
+        case 'puzzle': msgTo(ctx, me, 'puzzle', (st.puzzles[v] && st.puzzles[v].title) || v, { pid: v }); break;
+        case 'tpuzzle': msgTo(ctx, them, 'puzzle', (st.puzzles[v] && st.puzzles[v].title) || v, { pid: v }); break;
+        case 'count': { var c = parts[0]; S.counts[c] = (S.counts[c] || 0) + (parts[1] ? +parts[1] : 1); break; }
+        case 'sfx': msgTo(ctx, me, 'fx', '', { sfx: v }); seeFx(ctx, v); break;
+        case 'bsfx': msgTo(ctx, 'both', 'fx', '', { sfx: v }); break;
+        case 'note': addNote(ctx, me, v); break;
+        case 'tnote': addNote(ctx, them, v); break;
+        case 'bnote': addNote(ctx, 'A', v); if (S.p.B.joined) addNote(ctx, 'B', v); break;
+        case 'hold': setHold(ctx, parts[0], parts[1]); break;
+        case 'unhold': S.p[me].hold = null; break;
+        case 'solve': solvePuzzle(ctx, v, true); break;
+        case 'end': S.ended = true; S.endT = S.t; msgTo(ctx, 'both', 'end', ''); break;
+        case 'stoptalk': S.p[me].talking = null; break;
+        case 'halt': ctx.halt = true; break;
+        case 'fire': S.fired[v] = 1; break;
+        case 'run': { var r = st.scripts && st.scripts[v]; if (r) runRules(ctx, r); break; }
+        default: if (ctx.g.opts.debug) throw new Error('unknown action ' + a);
+      }
+    });
+  }
+  function seeFx(ctx, v) {
+    var S = ctx.S, them = S.p[ctx.them];
+    if (them.joined && them.room === S.p[ctx.me].room) msgTo(ctx, ctx.them, 'fx', '', { sfx: v });
+  }
+  function addNote(ctx, pl, id) {
+    var S = ctx.S, n = ctx.story.notes && ctx.story.notes[id];
+    S.notes[pl] = S.notes[pl] || {};
+    if (S.notes[pl][id]) return;
+    S.notes[pl][id] = S.t || 1;
+    if (n) msgTo(ctx, pl, 'note', n.title, { note: id });
+  }
+  function addClue(ctx, id) {
+    var S = ctx.S, c = ctx.story.clues[id];
+    if (!c || S.clues[id]) return;
+    var i = S.clueN++;
+    S.clues[id] = { by: ctx.me, t: S.t, i: i };
+    if (!S.board.pos[id]) {
+      // A loose grid: people across the top, everything else below them,
+      // with a small fixed tilt so it reads as a cork board, not a table.
+      var person = c.kind === 'person', k = 0, cl = ctx.story.clues;
+      for (var cid in S.clues) if (cid !== id && cl[cid] && (cl[cid].kind === 'person') === person) k++;
+      var col = k % 5, row = Math.floor(k / 5), np = 0;
+      for (var pid in cl) if (cl[pid].kind === 'person') np++;
+      var jx = (i * 37) % 17 - 8, jy = (i * 53) % 13 - 6;
+      S.board.pos[id] = [40 + col * 196 + (row % 2 ? 24 : 0) + jx, (person ? 40 : 70 + Math.ceil(np / 5) * 96) + row * (person ? 96 : 104) + jy];
+    }
+    S.p[ctx.me].st.clues++;
+    msgTo(ctx, 'both', 'clue', c.title, { clue: id });
+  }
+  function setChapter(ctx, n) {
+    var S = ctx.S, chs = ctx.story.chapters || [];
+    if (S.ch === n) return;
+    S.ch = n;
+    var c = chs[n];
+    if (c) {
+      msgTo(ctx, 'both', 'chapter', c.title, { sub: c.sub || '', ch: n });
+      if (c.intro) { emit(ctx, 'A', c.intro); if (S.p.B.joined) emit(ctx, 'B', c.intro); }
+    }
+  }
+  function setHold(ctx, g, part) {
+    var S = ctx.S, st = ctx.story, me = ctx.me, them = ctx.them;
+    var grp = st.holds && st.holds[g];
+    if (!grp) return;
+    S.p[me].hold = { g: g, p: part };
+    var Q = S.p[them];
+    var other = Q.joined && Q.hold && Q.hold.g === g && Q.hold.p !== part;
+    if (other && grp.if && !cond(ctx, grp.if)) {
+      S.p[me].hold = null;
+      if (grp.no) runRules(ctx, grp.no); else if (grp.wait) say(ctx, grp.wait);
+    } else if (other) {
+      // The rule runs as the player holding the 'actor' part (who gets the item, etc.).
+      var actor = grp.actor ? (part === grp.actor ? me : them) : me;
+      S.p[me].hold = null; Q.hold = null;
+      S.fired['hold:' + g] = 1;
+      var c0 = ctx.me; ctx.me = actor; ctx.them = OTHER[actor];
+      runRule(ctx, { all: grp.all, say: grp.say, them: grp.them, do: grp.do });
+      ctx.me = c0; ctx.them = OTHER[c0];
+    } else if (grp.wait) say(ctx, grp.wait);
+  }
+
+  // ---------------------------------------------------------------- rules
+  function runRules(ctx, rules) {
+    if (rules == null) return false;
+    if (typeof rules === 'string' || typeof rules === 'function') { if (typeof rules === 'function') rules(ctx); else say(ctx, rules); return true; }
+    var list = Array.isArray(rules) ? rules : [rules];
+    for (var i = 0; i < list.length; i++) {
+      var r = list[i];
+      if (r == null) continue;
+      if (typeof r === 'string') { say(ctx, r); return true; }
+      if (r.once && ctx.S.fired[r.once]) continue;
+      if (r.if && !cond(ctx, r.if)) continue;
+      runRule(ctx, r);
+      return true;
+    }
+    return false;
+  }
+  function runRule(ctx, r) {
+    var S = ctx.S;
+    if (r.once) S.fired[r.once] = 1;
+    if (r.say != null) say(ctx, r.say);
+    if (r.see != null) seePartner(ctx, r.see);
+    if (r.them != null && S.p[ctx.them].joined) emit(ctx, ctx.them, r.them);
+    if (r.all != null) { emit(ctx, 'A', r.all); if (S.p.B.joined) emit(ctx, 'B', r.all); }
+    if (r.lie) caughtLie(ctx, r);
+    if (r.do) act(ctx, r.do);
+    if (r.then) runRules(ctx, r.then);
+  }
+  // A partner who is watching the person speaking sees the tell.
+  function caughtLie(ctx, r) {
+    var S = ctx.S, them = ctx.them, Q = S.p[them], P = S.p[ctx.me];
+    var npc = P.talking;
+    var watcher = null;
+    if (Q.joined && Q.watching === npc && Q.room === P.room) watcher = them;
+    else if (P.watching === npc && ctx.story.selfWatch) watcher = ctx.me;
+    if (!watcher) return;
+    S.pf[watcher]['saw:' + r.lie] = 1;
+    S.flags['caught:' + r.lie] = 1;
+    S.p[watcher].st.tells++;
+    msgTo(ctx, watcher, 'tell', fmt(ctx, r.tell || 'Something in their face doesn’t match their words.'), { npc: npc });
+    if (ctx.story.clues['lie_' + r.lie]) { var c0 = ctx.me; ctx.me = watcher; ctx.them = OTHER[watcher]; addClue(ctx, 'lie_' + r.lie); ctx.me = c0; ctx.them = OTHER[c0]; }
+  }
+  function runTriggers(ctx) {
+    var S = ctx.S, list = ctx.story.triggers || [];
+    for (var pass = 0; pass < 8; pass++) {
+      var any = false;
+      for (var i = 0; i < list.length; i++) {
+        var tr = list[i], key = 'trig:' + tr.id;
+        if (S.fired[key] && !tr.repeat) continue;
+        if (tr.who && tr.who !== ctx.me) continue;
+        if (!cond(ctx, tr.if)) continue;
+        S.fired[key] = 1; any = true;
+        runRule(ctx, tr);
+      }
+      if (!any) break;
+    }
+  }
+
+  // ---------------------------------------------------------------- movement
+  function exitOf(ctx, pl, dir) {
+    var r = ctx.story.rooms[ctx.S.p[pl].room];
+    return r && r.exits ? r.exits[dir] : null;
+  }
+  function moveTo(ctx, pl, room, dir, quiet, pass) {
+    var S = ctx.S, st = ctx.story, P = S.p[pl], from = P.room;
+    if (!st.rooms[room] || from === room) return;
+    var c0 = ctx.me; ctx.me = pl; ctx.them = OTHER[pl];
+    var Q = S.p[ctx.them];
+    if (Q.joined && Q.room === from && !quiet) msgTo(ctx, ctx.them, 'act', P.name + ' heads ' + (dir ? dirWord(dir) : 'off') + '.');
+    if (P.hold) P.hold = null;
+    P.talking = null; P.watching = null;
+    P.room = room; P.st.steps++;
+    var first = !P.seen[room];
+    P.seen[room] = 1;
+    var rm = st.rooms[room];
+    if (rm.surface || !quiet) msgTo(ctx, pl, 'fx', '', { sfx: 'step', surface: rm.surface || 'stone' });
+    if (Q.joined && Q.room === room) {
+      msgTo(ctx, ctx.them, 'act', P.name + ' arrives' + (dir ? ' from ' + fromWord(dir) : '') + '.');
+    }
+    // Quick travel: rooms on the way are only named.
+    if (pass && !first) msgTo(ctx, pl, 'room', rm.name, { room: room, why: 'pass' });
+    else describe(ctx, pl, first ? 'first' : 'enter');
+    if (rm.enter) runRules(ctx, rm.enter);
+    if (first && rm.first) runRules(ctx, rm.first);
+    ctx.me = c0; ctx.them = OTHER[c0];
+  }
+  function dirWord(d) { return d === 'u' ? 'up' : d === 'd' ? 'down' : d === 'in' ? 'inside' : d === 'out' ? 'out' : DIRN[d] || d; }
+  function fromWord(d) { var o = { n: 'the south', s: 'the north', e: 'the west', w: 'the east', ne: 'the southwest', nw: 'the southeast', se: 'the northwest', sw: 'the northeast', u: 'below', d: 'above', in: 'outside', out: 'inside' }; return o[d] || 'nearby'; }
+
+  function tryGo(ctx, dir, pass) {
+    var S = ctx.S, st = ctx.story, P = S.p[ctx.me];
+    var x = exitOf(ctx, ctx.me, dir);
+    if (!x) {
+      var r = st.rooms[P.room];
+      if (r.noexit && runRules(ctx, r.noexit)) return false;
+      sys(ctx, 'You can’t go ' + dirWord(dir) + ' from here.');
+      ctx.ok = false;
+      return false;
+    }
+    if (typeof x === 'string') x = { to: x };
+    if (x.if && !cond(ctx, x.if)) {
+      if (x.fail) runRules(ctx, x.fail); else sys(ctx, 'The way ' + dirWord(dir) + ' is closed.');
+      ctx.ok = false;
+      return false;
+    }
+    if (x.say) runRules(ctx, x.say);
+    moveTo(ctx, ctx.me, x.to, dir, false, pass);
+    return true;
+  }
+  // Room-to-room path over known rooms through exits the actor may use now.
+  function pathTo(S, st, pl, to, ctx) {
+    var from = S.p[pl].room;
+    if (from === to) return [];
+    var prev = {}, q = [from], seenR = {}; seenR[from] = 1;
+    var known = function (r) { return S.p.A.seen[r] || S.p.B.seen[r]; };
+    var c = ctx || { S: S, story: st, me: pl, them: OTHER[pl] };
+    while (q.length) {
+      var r = q.shift(), rm = st.rooms[r];
+      if (!rm || !rm.exits) continue;
+      for (var i = 0; i < DIR_ORDER.length; i++) {
+        var d = DIR_ORDER[i], x = rm.exits[d];
+        if (!x) continue;
+        if (typeof x === 'string') x = { to: x };
+        if (x.if) {
+          // Evaluate as if the actor stood in r (conditions rarely depend on position).
+          var saved = S.p[pl].room; S.p[pl].room = r;
+          var okx = cond(c, x.if);
+          S.p[pl].room = saved;
+          if (!okx) continue;
+        }
+        if (seenR[x.to] || (!known(x.to) && x.to !== to)) continue;
+        if (x.noTravel) continue;
+        seenR[x.to] = 1; prev[x.to] = [r, d]; q.push(x.to);
+        if (x.to === to) { var path = [], cur = to; while (cur !== from) { path.unshift(prev[cur][1]); cur = prev[cur][0]; } return path; }
+      }
+    }
+    return null;
+  }
+
+  // ---------------------------------------------------------------- describing
+  function visibleItems(S, st, room, ctx) {
+    var out = [];
+    for (var id in S.items) {
+      if (S.items[id] !== 'room:' + room) continue;
+      var it = st.items[id]; if (!it) continue;
+      if (it.hidden && condS(S, st, ctx, it.hidden)) continue;
+      out.push(id);
+    }
+    return out;
+  }
+  function roomFeatures(S, st, room, ctx) {
+    var out = [];
+    for (var id in st.features) {
+      var f = st.features[id];
+      if (arr(f.room).indexOf(room) < 0) continue;
+      if (f.if && !condS(S, st, ctx, f.if)) continue;
+      out.push(id);
+    }
+    return out;
+  }
+  function npcsIn(S, st, room) {
+    var out = [];
+    for (var id in st.npcs) if (npcRoom(S, st, id) === room) out.push(id);
+    return out;
+  }
+  function exitsOf(S, st, room, ctx) {
+    var rm = st.rooms[room], out = [];
+    if (!rm || !rm.exits) return out;
+    DIR_ORDER.forEach(function (d) {
+      var x = rm.exits[d];
+      if (!x) return;
+      if (typeof x === 'string') x = { to: x };
+      if (x.hidden && condS(S, st, ctx, x.hidden)) return;
+      var open = !x.if || condS(S, st, ctx, x.if);
+      out.push({ dir: d, to: x.to, name: x.label || (st.rooms[x.to] ? st.rooms[x.to].name : x.to), open: open, known: !!(S.p.A.seen[x.to] || S.p.B.seen[x.to]) });
+    });
+    return out;
+  }
+  function describe(ctx, pl, why) {
+    var S = ctx.S, st = ctx.story, P = S.p[pl], rm = st.rooms[P.room];
+    var c0 = ctx.me; ctx.me = pl; ctx.them = OTHER[pl];
+    var lines = [];
+    var d = rm.desc;
+    var txt = null;
+    if (Array.isArray(d)) { for (var i = 0; i < d.length; i++) { var r = d[i]; if (typeof r === 'string') { txt = r; break; } if (!r.if || cond(ctx, r.if)) { txt = pick(r.say != null ? r.say : r.text, pl); break; } } }
+    else txt = pick(d, pl);
+    msgTo(ctx, pl, 'room', rm.name, { room: P.room, why: why });
+    if (txt) emit(ctx, pl, txt);
+    if (rm.extra) arr(rm.extra).forEach(function (r) { if (!r.if || cond(ctx, r.if)) emit(ctx, pl, pick(r.say != null ? r.say : r.text, pl)); });
+    var ppl = npcsIn(S, st, P.room).map(function (id) { var n = st.npcs[id]; return n.name + (n.here ? ' ' + n.here : ''); });
+    var Q = S.p[OTHER[pl]];
+    if (Q.joined && Q.room === P.room) ppl.unshift(Q.name + ' (your partner)');
+    if (ppl.length) lines.push('Here: ' + listText(ppl) + '.');
+    var its = visibleItems(S, st, P.room, ctx).filter(function (id) { return !st.items[id].scenery; }).map(function (id) { return aName(st.items[id]); });
+    if (its.length) lines.push('You see ' + listText(its) + '.');
+    var ex = exitsOf(S, st, P.room, ctx).map(function (x) { return dirWord(x.dir) + (x.known ? ' (' + x.name + ')' : ''); });
+    if (ex.length) lines.push('Exits: ' + ex.join(' · '));
+    if (lines.length) msgTo(ctx, pl, 'meta', lines.join('\n'));
+    ctx.me = c0; ctx.them = OTHER[c0];
+  }
+
+  // ---------------------------------------------------------------- handling events
+  function handle(ctx, ev) {
+    var S = ctx.S, st = ctx.story, me = ctx.me, P = S.p[me];
+    switch (ev.type) {
+      case 'join': {
+        if (me === 'B' && !P.joined) {
+          P.joined = true;
+          if (ev.name) P.name = cleanName(ev.name) || P.name;
+          if (st.onJoin) runRules(ctx, st.onJoin);
+          describe(ctx, 'B', 'first');
+          msgTo(ctx, 'A', 'sys', P.name + ' has joined the story.');
+        } else ctx.ok = false;
+        return;
+      }
+      case 'name': { var nm = cleanName(ev.name); if (nm) P.name = nm; return; }
+      case 'color': { if (/^#[0-9a-f]{6}$/i.test(ev.c || '')) S.board.colors[me] = ev.c; return; }
+      case 'chat': {
+        var tx = String(ev.text || '').slice(0, 500).trim();
+        if (!tx) { ctx.ok = false; return; }
+        P.st.chats++;
+        msgTo(ctx, 'both', 'chat', tx, { by: me });
+        return;
+      }
+      case 'ping': {
+        P.st.pings++;
+        msgTo(ctx, OTHER[me], 'ping', String(ev.what || 'here'), { by: me, target: ev.target || null, room: P.room });
+        msgTo(ctx, me, 'pingout', String(ev.what || 'here'), { by: me, target: ev.target || null });
+        return;
+      }
+      case 'note': { S.notes.shared = S.notes.shared || {}; S.notes.shared[String(ev.pid || 'x')] = String(ev.text || '').slice(0, 2000); return; }
+      case 'board': boardOp(ctx, ev); return;
+      case 'hint': giveHint(ctx, ev); return;
+      case 'solve': solvePuzzle(ctx, ev.pid, false); return;
+      case 'go': {
+        if (ev.dir) { tryGo(ctx, ev.dir); return; }
+        if (ev.to) {
+          var path = pathTo(S, st, me, ev.to, ctx);
+          if (!path) { sys(ctx, 'You don’t know a way there from here.'); ctx.ok = false; return; }
+          for (var i = 0; i < path.length; i++) {
+            if (!tryGo(ctx, path[i], i < path.length - 1) || ctx.halt) break;
+          }
+        }
+        return;
+      }
+      case 'give': giveItem(ctx, ev.item, ev.to); return;
+      case 'send': sendItem(ctx, ev.item); return;
+      case 'accuse': {
+        var acc = st.accuse || {};
+        if (!acc.if || cond(ctx, acc.if)) {
+          S.accuse[me] = { who: ev.who, how: ev.how, why: ev.why };
+          S.pf[me].accused = 1;
+          msgTo(ctx, OTHER[me], 'sys', P.name + ' has made an accusation.');
+          sys(ctx, 'Your accusation is written down. ' + (S.accuse[OTHER[me]] ? '' : uiText(st, 'accuseWait', 'It needs your partner’s too — they must make theirs.')));
+          if (S.accuse.A && S.accuse.B && acc.reveal) runRules(ctx, acc.reveal);
+        } else { sys(ctx, acc.notYet || 'Not yet.'); ctx.ok = false; }
+        return;
+      }
+      case 'choose': {
+        var ch = st.choices || {};
+        if (ch.if && !cond(ctx, ch.if)) { ctx.ok = false; sys(ctx, 'Not yet.'); return; }
+        S.choice[me] = String(ev.choice || '');
+        var o = S.choice[OTHER[me]];
+        if (o && o === S.choice[me]) { S.flags['chose:' + o] = 1; if (ch.done) runRules(ctx, ch.done); }
+        else if (o) msgTo(ctx, 'both', 'sys', 'You haven’t agreed. ' + S.p.A.name + ' would print “' + label(ch, S.choice.A) + '”; ' + S.p.B.name + ' would print “' + label(ch, S.choice.B) + '”. ' + uiText(st, 'chooseDisagree', 'Nothing is settled until you both choose the same.'));
+        else { msgTo(ctx, OTHER[me], 'sys', P.name + ' has signed for “' + label(ch, S.choice[me]) + '”.'); sys(ctx, 'You sign for “' + label(ch, S.choice[me]) + '”. It needs ' + S.p[OTHER[me]].name + '’s signature too.'); }
+        return;
+      }
+      case 'pass': { sys(ctx, 'You pass the turn.'); S.turnLeft = 0; return; }
+      case 'act': doAct(ctx, ev); return;
+      case 'presence': return;
+    }
+    ctx.ok = false;
+  }
+  function label(ch, id) { var o = (ch.options || []).filter(function (x) { return x.id === id; })[0]; return o ? o.label : id; }
+  function cleanName(s) { return String(s || '').replace(/[\u0000-\u001f<>]+/g, '').replace(/\s+/g, ' ').trim().slice(0, 24); }
+
+  function boardOp(ctx, ev) {
+    var S = ctx.S, B = S.board, me = ctx.me;
+    var clamp = function (v) { v = +v; return isFinite(v) ? Math.max(-200, Math.min(4000, Math.round(v))) : 0; };
+    switch (ev.op) {
+      case 'mv': if (ev.card && (S.clues[ev.card] || B.q[ev.card])) B.pos[ev.card] = [clamp(ev.x), clamp(ev.y)]; break;
+      case 'str': {
+        if (!ev.a || !ev.b || ev.a === ev.b) return;
+        var dup = B.strings.some(function (s) { return s.by === me && ((s.a === ev.a && s.b === ev.b) || (s.a === ev.b && s.b === ev.a)); });
+        if (!dup) B.strings.push({ id: me + ctx.ev.n, a: ev.a, b: ev.b, by: me, l: String(ev.l || '').slice(0, 60) });
+        break;
+      }
+      case 'unstr': B.strings = B.strings.filter(function (s) { return s.id !== ev.sid; }); break;
+      case 'q': { var id = 'q:' + me + ctx.ev.n; B.q[id] = { text: String(ev.text || '').slice(0, 200), by: me }; B.pos[id] = [clamp(ev.x), clamp(ev.y)]; break; }
+      case 'qedit': if (B.q[ev.id]) B.q[ev.id].text = String(ev.text || '').slice(0, 200); break;
+      case 'qdel': delete B.q[ev.id]; delete B.pos[ev.id]; B.strings = B.strings.filter(function (s) { return s.a !== ev.id && s.b !== ev.id; }); break;
+    }
+  }
+
+  function giveHint(ctx, ev) {
+    var S = ctx.S, st = ctx.story, P = S.p[ctx.me];
+    var h = null, key = null;
+    if (ev.pid && st.puzzles[ev.pid]) { h = st.puzzles[ev.pid].hints; key = 'p:' + ev.pid; }
+    else {
+      var list = st.hints || [];
+      for (var i = 0; i < list.length; i++) if (!list[i].if || cond(ctx, list[i].if)) { h = list[i].tiers; key = 'h:' + list[i].id; break; }
+    }
+    if (!h || !h.length) { sys(ctx, 'No hint here — look around, and compare notes with your partner.'); return; }
+    var tier = Math.min(h.length - 1, S.hintTier[key] || 0);
+    S.hintTier[key] = tier + 1;
+    P.st.hints++;
+    msgTo(ctx, ctx.me, 'hint', fmt(ctx, pick(h[tier], ctx.me)), { tier: tier + 1, of: h.length, key: key });
+    if (S.p[ctx.them].joined) msgTo(ctx, ctx.them, 'sys', P.name + ' took a hint (' + (tier + 1) + ' of ' + h.length + ').');
+  }
+
+  function solvePuzzle(ctx, pid, silent) {
+    var S = ctx.S, st = ctx.story, pz = st.puzzles[pid];
+    if (!pz || S.solved[pid]) { ctx.ok = !!pz && !S.solved[pid]; return; }
+    if (pz.can && !cond(ctx, pz.can)) { ctx.ok = false; return; }
+    S.solved[pid] = { by: ctx.me, t: S.t };
+    S.p[ctx.me].st.solved++;
+    if (!silent) msgTo(ctx, 'both', 'solved', pz.title, { pid: pid, by: ctx.me });
+    if (pz.solve) runRules(ctx, pz.solve);
+  }
+
+  function giveItem(ctx, id, to) {
+    var S = ctx.S, st = ctx.story, me = ctx.me, P = S.p[me], it = st.items[id];
+    if (!it || S.items[id] !== me) { sys(ctx, 'You don’t have that.'); ctx.ok = false; return; }
+    if (to === 'partner' || to === ctx.them) {
+      var Q = S.p[ctx.them];
+      if (!Q.joined) { sys(ctx, 'Your partner isn’t here yet.'); ctx.ok = false; return; }
+      if (Q.room !== P.room) { sys(ctx, Q.name + ' isn’t here. (' + uiText(st, 'sendHint', 'You can *send* it to them.') + ')'); ctx.ok = false; return; }
+      if (it.keep) { runRules(ctx, it.keep); ctx.ok = false; return; }
+      S.items[id] = ctx.them;
+      say(ctx, 'You hand ' + theName(it) + ' to ' + Q.name + '.');
+      msgTo(ctx, ctx.them, 'act', P.name + ' hands you ' + theName(it) + '.', { item: id });
+      msgTo(ctx, 'both', 'fx', '', { sfx: 'pickup' });
+      return;
+    }
+    var npc = st.npcs[to];
+    if (npc && npcRoom(S, st, to) === P.room) {
+      ctx.with = id;
+      var r = (npc.gives && (npc.gives[id] || npc.gives['*'])) || (npc.shows && npc.shows[id]);
+      if (!r || !runRules(ctx, r)) { say(ctx, npc.name + ' looks at ' + theName(it) + ' and hands it back.'); }
+      return;
+    }
+    sys(ctx, 'Give it to whom?'); ctx.ok = false;
+  }
+  function sendItem(ctx, id) {
+    var S = ctx.S, st = ctx.story, me = ctx.me, it = st.items[id], Q = S.p[ctx.them];
+    if (!it || S.items[id] !== me) { sys(ctx, 'You don’t have that.'); ctx.ok = false; return; }
+    if (!Q.joined) { sys(ctx, 'There’s no one to send it to yet.'); ctx.ok = false; return; }
+    if (it.keep) { runRules(ctx, it.keep); ctx.ok = false; return; }
+    if (st.noSend && cond(ctx, st.noSend.if)) { runRules(ctx, st.noSend); ctx.ok = false; return; }
+    S.items[id] = ctx.them;
+    say(ctx, st.sendText ? fmt(ctx, st.sendText).replace('{item}', theName(it)) : 'You let ' + theName(it) + ' go. It will find ' + Q.name + '.');
+    msgTo(ctx, ctx.them, 'act', (st.recvText || '{item} turns up in your coat pocket — from {me}.').replace('{item}', cap(theName(it))).replace('{me}', S.p[me].name), { item: id });
+    msgTo(ctx, ctx.them, 'fx', '', { sfx: 'whoosh' });
+  }
+
+  // ---------------------------------------------------------------- verbs
+  function entity(st, o) {
+    if (!o) return null;
+    if (o.t === 'item') return st.items[o.id];
+    if (o.t === 'feat') return st.features[o.id];
+    if (o.t === 'npc') return st.npcs[o.id];
+    return null;
+  }
+  function verbRules(e, v, withId) {
+    if (!e) return null;
+    var vb = e.verbs || {};
+    if (withId && vb[v + ':' + withId]) return vb[v + ':' + withId];
+    if (vb[v]) return vb[v];
+    var alias = { read: 'examine', search: 'examine', press: 'push', hold: 'push', touch: 'push', ring: 'pull' };
+    return null;
+  }
+  function doAct(ctx, ev) {
+    var S = ctx.S, st = ctx.story, me = ctx.me, P = S.p[me], v = ev.v, o = ev.o, o2 = ev.o2;
+    P.st.cmds++;
+    if (ev.text) msgTo(ctx, me, 'cmd', ev.text);
+    if (!FREE[v]) P.st.acts++;
+    var e1 = entity(st, o), e2 = entity(st, o2);
+    // Validate scope at replay time (things move while you type).
+    if (o && !inScope(ctx, o, v)) { sys(ctx, 'You don’t see that here.'); ctx.ok = false; return; }
+    if (o2 && !inScope(ctx, o2, v)) { sys(ctx, 'You don’t see that here.'); ctx.ok = false; return; }
+    if (v !== 'release' && v !== 'hold' && !FREE[v] && P.hold && v !== 'wait') P.hold = null;
+    switch (v) {
+      case 'look': describe(ctx, me, 'look'); return;
+      case 'exits': describe(ctx, me, 'look'); return;
+      case 'inventory': {
+        var inv = Object.keys(S.items).filter(function (id) { return S.items[id] === me; }).map(function (id) { return aName(st.items[id]); });
+        say(ctx, inv.length ? 'You’re carrying ' + listText(inv) + '.' : 'Your pockets are empty.');
+        return;
+      }
+      case 'help': say(ctx, st.help || 'Try: look, examine (x) something, take, go north (n), talk to someone, ask about a topic, show an item, give, use … on …'); return;
+      case 'wait': say(ctx, (st.waitText && pick(st.waitText, me)) || 'You wait a moment.'); return;
+      case 'listen': case 'smell': {
+        var rr = st.rooms[P.room];
+        if (o && e1 && verbRules(e1, v)) { runRules(ctx, verbRules(e1, v)); return; }
+        if (rr[v] && runRules(ctx, rr[v])) return;
+        say(ctx, v === 'listen' ? 'You hear nothing unusual.' : 'Nothing out of the ordinary.');
+        return;
+      }
+      case 'go': if (ev.dir) { tryGo(ctx, ev.dir); return; } break;
+      case 'talk': talkTo(ctx, o); return;
+      case 'bye': {
+        if (P.talking) { var nn = st.npcs[P.talking]; var byeR = nn && nn.bye; P.talking = null; if (!byeR || !runRules(ctx, byeR)) say(ctx, 'You thank ' + (nn ? nn.name : 'them') + '.'); }
+        else sys(ctx, 'You aren’t talking to anyone.');
+        return;
+      }
+      case 'ask': askAbout(ctx, o, ev.topic, ev.x); return;
+      case 'show': showTo(ctx, o, o2); return;
+      case 'watch': {
+        if (!o || o.t !== 'npc') { sys(ctx, 'Watch whom?'); ctx.ok = false; return; }
+        P.watching = o.id;
+        var wn = st.npcs[o.id];
+        say(ctx, (st.watchText ? fmt(ctx, st.watchText) : 'You settle where you can see {npc}’s face and hands, and keep quiet.').replace('{npc}', wn.name));
+        seePartner(ctx, '{me} is watching ' + wn.name + ' closely. (Ask your questions — {me} will catch any tell.)');
+        return;
+      }
+      case 'hold': {
+        if (o && e1 && e1.verbs && (e1.verbs.hold || e1.verbs.push)) { runRules(ctx, e1.verbs.hold || e1.verbs.push); return; }
+        break;
+      }
+      case 'release': {
+        if (P.hold) { P.hold = null; say(ctx, 'You let go.'); seePartner(ctx, '{me} lets go.'); }
+        else sys(ctx, 'You aren’t holding anything.');
+        return;
+      }
+      case 'take': {
+        if (!o) { sys(ctx, 'Take what?'); ctx.ok = false; return; }
+        if (o.t === 'item') {
+          if (S.items[o.id] === me) { sys(ctx, 'You already have it.'); return; }
+          if (S.items[o.id] === ctx.them) { sys(ctx, S.p[ctx.them].name + ' has it. Ask them to give it to you.'); ctx.ok = false; return; }
+          var tk = e1.take;
+          if (tk === false) { say(ctx, e1.fixedText || 'That stays where it is.'); ctx.ok = false; return; }
+          if (tk && typeof tk !== 'boolean') { if (runRules(ctx, tk)) { if (S.items[o.id] !== me) return; } }
+          if (S.items[o.id] !== me) S.items[o.id] = me;
+          if (!tk || typeof tk === 'boolean') say(ctx, 'Taken: ' + e1.name + '.');
+          seePartner(ctx, '{me} picks up ' + theName(e1) + '.');
+          msgTo(ctx, me, 'fx', '', { sfx: 'pickup' });
+          if (e1.clue) addClue(ctx, e1.clue);
+          if (e1.onTake) runRules(ctx, e1.onTake);
+          return;
+        }
+        if (e1 && verbRules(e1, 'take')) { runRules(ctx, verbRules(e1, 'take')); return; }
+        if (o.t === 'npc') { say(ctx, 'Better not.'); return; }
+        say(ctx, 'You can’t take that.'); ctx.ok = false; return;
+      }
+      case 'drop': {
+        if (!o || o.t !== 'item' || S.items[o.id] !== me) { sys(ctx, 'You don’t have that.'); ctx.ok = false; return; }
+        if (e1.keep) { runRules(ctx, e1.keep); ctx.ok = false; return; }
+        S.items[o.id] = 'room:' + P.room;
+        say(ctx, 'Dropped.');
+        seePartner(ctx, '{me} sets down ' + theName(e1) + '.');
+        return;
+      }
+      case 'give': {
+        if (o2 && o2.t === 'partner') { giveItem(ctx, o.id, ctx.them); return; }
+        if (o2 && o2.t === 'npc') { giveItem(ctx, o.id, o2.id); return; }
+        sys(ctx, 'Give it to whom?'); ctx.ok = false; return;
+      }
+      case 'send': { if (o && o.t === 'item') { sendItem(ctx, o.id); return; } sys(ctx, 'Send what?'); ctx.ok = false; return; }
+      case 'examine': case 'read': case 'search': {
+        if (!o) {
+          var rr2 = st.rooms[P.room];
+          if (v === 'search' && rr2.search && runRules(ctx, rr2.search)) return;
+          describe(ctx, me, 'look'); return;
+        }
+        if (o.t === 'partner') { var Q = S.p[ctx.them]; say(ctx, Q.name + ' is ' + (Q.room === P.room ? 'right here' : 'in ' + st.rooms[Q.room].name) + (Q.talking ? ', talking with ' + st.npcs[Q.talking].name : '') + '.'); return; }
+        if (o.t === 'room') { describe(ctx, me, 'look'); return; }
+        if (o.t === 'clue') { var cl = st.clues[o.id]; msgTo(ctx, me, 'narr', '“' + cl.title + '” — ' + (cl.text || ''), { clue: o.id }); return; }
+        var r = verbRules(e1, v) || (v !== 'examine' ? verbRules(e1, 'examine') : null);
+        if (r && runRules(ctx, r)) { if (o.t === 'item' && e1.clue && S.items[o.id] === me) addClue(ctx, e1.clue); return; }
+        if (e1.desc != null && runRules(ctx, e1.desc)) { if (e1.clue && (o.t !== 'item' || S.items[o.id] === me || e1.clueOnLook)) addClue(ctx, e1.clue); return; }
+        say(ctx, 'Nothing special about ' + theName(e1) + '.');
+        return;
+      }
+      case 'combine': {
+        if (!o || !o2) { sys(ctx, 'Combine what with what?'); ctx.ok = false; return; }
+        var cr = (e1.combine && e1.combine[o2.id]) || (e2 && e2.combine && e2.combine[o.id]);
+        if (cr && runRules(ctx, cr)) return;
+        break;
+      }
+    }
+    // Generic: verb rules on the indirect object (with the direct one as "with"), then the direct object.
+    var rules = null;
+    if (o2 && e2) { ctx.with = o.id; rules = verbRules(e2, v, o.id); }
+    if (!rules && e1) { ctx.with = o2 ? o2.id : null; rules = verbRules(e1, v, o2 && o2.id); }
+    if (!rules && e1 && e1.verbs && e1.verbs.any) rules = e1.verbs.any;
+    if (rules && runRules(ctx, rules)) return;
+    // Room-level verbs ("ring" with no object, "sit", "call"…).
+    var rmv = st.rooms[P.room].verbs;
+    if (!o && rmv && rmv[v] && runRules(ctx, rmv[v])) return;
+    if (st.verbs && st.verbs[v] && runRules(ctx, st.verbs[v])) return;
+    ctx.ok = false;
+    if (!o) { sys(ctx, defaultNoObj(v)); return; }
+    sys(ctx, defaultFail(v, e1 ? theName(e1) : 'that'));
+  }
+  function defaultNoObj(v) {
+    var m = { open: 'Open what?', close: 'Close what?', push: 'Push what?', pull: 'Pull what?', turn: 'Turn what?', use: 'Use what?', put: 'Put what where?', light: 'Light what?', ring: 'Ring what?', hold: 'Hold what?', climb: 'Climb what?', knock: 'Knock on what?', play: 'Play what?', write: 'Write where?', sit: 'There’s nowhere special to sit.', call: 'You call out. Your voice falls flat in the quiet.', sleep: 'Not now — there’s a story to chase.', drink: 'Drink what?', eat: 'You’re not hungry.', wake: 'You’re awake.', unlock: 'Unlock what?', combine: 'Combine what with what?', follow: 'Follow whom?' };
+    return m[v] || 'Nothing happens.';
+  }
+  function defaultFail(v, n) {
+    var m = { open: 'You can’t open ' + n + '.', close: 'You can’t close ' + n + '.', push: 'Pushing ' + n + ' does nothing.', pull: 'Pulling ' + n + ' does nothing.', turn: n + ' won’t turn.', use: 'You can’t see how to use ' + n + ' here.', put: 'That doesn’t go there.', unlock: 'That won’t unlock it.', light: 'You can’t light ' + n + '.', hold: 'You hold ' + n + ' for a moment. Nothing happens.', climb: 'You can’t climb ' + n + '.', eat: 'Better not.', drink: 'Better not.', combine: 'Those don’t go together.', ring: 'Nothing to ring there.', knock: 'You knock. Nothing.', give: 'They don’t want that.', follow: 'You can’t follow that.' };
+    return cap(m[v] || 'You can’t do that with ' + n + '.');
+  }
+  function inScope(ctx, o, v) {
+    var S = ctx.S, st = ctx.story, P = S.p[ctx.me];
+    if (o.t === 'item') { var at = S.items[o.id], it = st.items[o.id]; if (at === 'room:' + P.room && it && it.hidden && cond(ctx, it.hidden)) return false; return at === ctx.me || at === 'room:' + P.room || (v === 'examine' && at === ctx.them && S.p[ctx.them].room === P.room); }
+    if (o.t === 'feat') { var f = st.features[o.id]; return !!f && arr(f.room).indexOf(P.room) >= 0 && (!f.if || cond(ctx, f.if)); }
+    if (o.t === 'npc') return npcRoom(S, st, o.id) === P.room;
+    if (o.t === 'partner') return true;
+    if (o.t === 'clue') return !!S.clues[o.id] && !!st.clues[o.id];
+    if (o.t === 'room' || o.t === 'topic') return true;
+    return false;
+  }
+  function talkTo(ctx, o) {
+    var S = ctx.S, st = ctx.story, P = S.p[ctx.me];
+    if (!o) {
+      var here = npcsIn(S, st, P.room);
+      if (here.length === 1) o = { t: 'npc', id: here[0] };
+      else if (P.talking) o = { t: 'npc', id: P.talking };
+      else { sys(ctx, here.length ? 'Talk to whom? (' + here.map(function (id) { return st.npcs[id].name; }).join(', ') + ')' : 'There’s no one here to talk to.'); ctx.ok = false; return; }
+    }
+    if (o.t === 'partner') { sys(ctx, 'Use the chat to talk with ' + S.p[ctx.them].name + '.'); ctx.ok = false; return; }
+    if (o.t !== 'npc') { sys(ctx, 'It doesn’t answer.'); ctx.ok = false; return; }
+    var npc = st.npcs[o.id];
+    if (npc.talk && npc.talk.if && !cond(ctx, npc.talk.if)) { runRules(ctx, npc.talk.no || (npc.name + ' isn’t able to talk right now.')); ctx.ok = false; return; }
+    P.talking = o.id;
+    P.watching = null;
+    P.st.talks++;
+    S.pf[ctx.me]['met:' + o.id] = 1;
+    S.flags['met:' + o.id] = 1;
+    if (npc.suspect && st.clues['person:' + o.id]) addClue(ctx, 'person:' + o.id);
+    msgTo(ctx, ctx.me, 'talk', npc.name, { npc: o.id });
+    seePartner(ctx, '{me} starts talking with ' + npc.name + '.');
+    var greet = npc.greet;
+    if (!greet || !runRules(ctx, greet)) say(ctx, '@' + o.id + ': Hello.');
+  }
+  function topicsOf(ctx, npcId) {
+    var st = ctx.story, npc = st.npcs[npcId], out = [];
+    if (!npc || !npc.topics) return out;
+    Object.keys(npc.topics).forEach(function (k) {
+      var tp = npc.topics[k];
+      if (tp.if && !cond(ctx, tp.if)) return;
+      out.push({ key: k, label: tp.label || k, asked: !!ctx.S.pf[ctx.me]['asked:' + npcId + ':' + k] || !!ctx.S.pf[ctx.them]['asked:' + npcId + ':' + k], fresh: !ctx.S.pf[ctx.me]['asked:' + npcId + ':' + k] });
+    });
+    return out;
+  }
+  function askAbout(ctx, o, topic, raw) {
+    var S = ctx.S, st = ctx.story, P = S.p[ctx.me];
+    var npcId = o && o.t === 'npc' ? o.id : P.talking;
+    if (!npcId) {
+      var here = npcsIn(S, st, P.room);
+      if (here.length === 1) npcId = here[0];
+    }
+    if (!npcId || npcRoom(S, st, npcId) !== P.room) { sys(ctx, 'Ask whom?'); ctx.ok = false; return; }
+    var npc = st.npcs[npcId];
+    if (P.talking !== npcId) {
+      if (npc.talk && npc.talk.if && !cond(ctx, npc.talk.if)) { runRules(ctx, npc.talk.no || (npc.name + ' isn’t able to talk right now.')); ctx.ok = false; return; }
+      P.talking = npcId; S.flags['met:' + npcId] = 1; S.pf[ctx.me]['met:' + npcId] = 1;
+      if (npc.suspect && st.clues['person:' + npcId]) addClue(ctx, 'person:' + npcId);
+      msgTo(ctx, ctx.me, 'talk', npc.name, { npc: npcId });
+    }
+    var tp = topic && npc.topics && npc.topics[topic];
+    if (tp && tp.if && !cond(ctx, tp.if)) tp = null;
+    if (!tp && raw) {
+      // Match free text against topic nouns / labels.
+      var best = matchTopic(ctx, npcId, raw);
+      if (best) { tp = npc.topics[best]; topic = best; }
+    }
+    if (!tp) {
+      if (npc.unknown && runRules(ctx, npc.unknown)) return;
+      say(ctx, '@' + npcId + ': I’m not sure what to tell you about that.');
+      return;
+    }
+    S.pf[ctx.me]['asked:' + npcId + ':' + topic] = 1;
+    S.flags['asked:' + npcId + ':' + topic] = 1;
+    seePartner(ctx, '{me} asks ' + npc.name + ' about ' + (tp.label || topic).toLowerCase().replace(/[?.]$/, '') + '.');
+    // The partner, if in the room, hears the answer too.
+    var them = S.p[ctx.them];
+    var shared = them.joined && them.room === P.room;
+    var before = ctx.out.length;
+    runRules(ctx, tp.say != null || tp.do || tp.lie ? tp : tp.rules);
+    if (shared) {
+      var added = ctx.out.slice(before).filter(function (m) { return m.to === ctx.me && (m.k === 'npc' || m.k === 'narr'); });
+      added.forEach(function (m) { var c = {}; for (var x in m) c[x] = m[x]; c.to = ctx.them; c.overheard = 1; ctx.out.push(c); });
+    }
+  }
+  function matchTopic(ctx, npcId, raw) {
+    var npc = ctx.story.npcs[npcId], ws = words(raw).filter(function (w) { return !ARTICLES[w]; });
+    if (!ws.length) return null;
+    var best = null, bestScore = 0;
+    Object.keys(npc.topics || {}).forEach(function (k) {
+      var tp = npc.topics[k];
+      if (tp.if && !cond(ctx, tp.if)) return;
+      var hay = words([k.replace(/_/g, ' '), tp.label || '', tp.nouns || ''].join(' '));
+      var score = 0;
+      ws.forEach(function (w) { if (hay.indexOf(w) >= 0) score += 2; else if (w.length > 3 && hay.some(function (h) { return h.indexOf(w) === 0 || w.indexOf(h) === 0 && h.length > 3; })) score += 1; });
+      if (score > bestScore) { bestScore = score; best = k; }
+    });
+    return best;
+  }
+  function showTo(ctx, o, o2) {
+    var S = ctx.S, st = ctx.story, P = S.p[ctx.me];
+    // "show X to Y" or "show Y X" — find which is the npc.
+    var item = o && o.t === 'item' ? o : o2 && o2.t === 'item' ? o2 : (o && (o.t === 'clue') ? o : o2 && o2.t === 'clue' ? o2 : null);
+    var who = o && o.t === 'npc' ? o : o2 && o2.t === 'npc' ? o2 : o && o.t === 'partner' ? o : o2 && o2.t === 'partner' ? o2 : null;
+    if (!who && P.talking) who = { t: 'npc', id: P.talking };
+    if (!item) { sys(ctx, 'Show what?'); ctx.ok = false; return; }
+    if (item.t === 'item' && S.items[item.id] !== ctx.me) { sys(ctx, 'You don’t have that.'); ctx.ok = false; return; }
+    if (!who) { sys(ctx, 'Show it to whom?'); ctx.ok = false; return; }
+    if (who.t === 'partner') { msgTo(ctx, ctx.them, 'ping', 'look', { by: ctx.me, target: item.id }); say(ctx, 'You hold it up for ' + S.p[ctx.them].name + ' to see.'); return; }
+    var npc = st.npcs[who.id];
+    if (npcRoom(S, st, who.id) !== P.room) { sys(ctx, npc.name + ' isn’t here.'); ctx.ok = false; return; }
+    if (P.talking !== who.id) { P.talking = who.id; S.flags['met:' + who.id] = 1; msgTo(ctx, ctx.me, 'talk', npc.name, { npc: who.id }); }
+    ctx.with = item.id;
+    var nm = item.t === 'item' ? theName(st.items[item.id]) : '“' + st.clues[item.id].title + '”';
+    seePartner(ctx, '{me} shows ' + npc.name + ' ' + nm + '.');
+    var them = S.p[ctx.them], shared = them.joined && them.room === P.room, before = ctx.out.length;
+    S.pf[ctx.me]['showed:' + who.id + ':' + item.id] = 1;
+    S.flags['showed:' + who.id + ':' + item.id] = 1;
+    var r = npc.shows && (npc.shows[item.id] || npc.shows['*']);
+    if (!r || !runRules(ctx, r)) say(ctx, '@' + who.id + ': ' + (npc.shrug || 'I’m afraid that doesn’t mean anything to me.'));
+    if (shared) ctx.out.slice(before).filter(function (m) { return m.to === ctx.me && (m.k === 'npc' || m.k === 'narr'); }).forEach(function (m) { var c = {}; for (var x in m) c[x] = m[x]; c.to = ctx.them; c.overheard = 1; ctx.out.push(c); });
+  }
+
+  // ---------------------------------------------------------------- parser
+  // Returns { ev } (an event body to send) or { error, options }.
+  function scope(S, st, pl, ctx, withClues) {
+    var P = S.p[pl], out = [];
+    var addE = function (t, id, e) {
+      var names = [e.name].concat(e.nouns ? String(e.nouns).split(/\s*,\s*/) : []);
+      out.push({ t: t, id: id, names: names.map(function (n) { return words(n).filter(function (w) { return !ARTICLES[w]; }); }).filter(function (x) { return x.length; }), label: e.name });
+    };
+    for (var id in S.items) {
+      var at = S.items[id], it = st.items[id];
+      if (!it) continue;
+      if (at === pl || (at === 'room:' + P.room && !(it.hidden && condS(S, st, ctx, it.hidden)))) addE('item', id, it);
+    }
+    roomFeatures(S, st, P.room, ctx).forEach(function (fid) { addE('feat', fid, st.features[fid]); });
+    npcsIn(S, st, P.room).forEach(function (nid) { var n = st.npcs[nid]; addE('npc', nid, { name: n.name, nouns: (n.nouns || '') + ',' + (n.title || '') }); });
+    var Q = S.p[OTHER[pl]];
+    if (Q.joined) out.push({ t: 'partner', id: OTHER[pl], names: [words(Q.name), ['partner'], ['colleague']].concat(((st.ui && st.ui.partnerWords) || []).map(function (w) { return words(w); })), label: Q.name });
+    if (withClues) Object.keys(S.clues).forEach(function (cid) { var c = st.clues[cid]; if (c && c.kind !== 'person') { addE('clue', cid, { name: c.title.replace(/^The\s+/i, ''), nouns: c.nouns || '' }); out[out.length - 1].label = c.title; } });
+    return out;
+  }
+  function resolve(S, st, pl, phrase, ctx, prefer, withClues) {
+    var ws = words(phrase).filter(function (w) { return !ARTICLES[w]; });
+    while (ws.length > 1 && PREPS.indexOf(ws[0]) >= 0) ws.shift();
+    if (!ws.length) return { none: true };
+    var cands = scope(S, st, pl, ctx, withClues), best = [], bestScore = 0;
+    cands.forEach(function (c) {
+      var score = 0;
+      c.names.forEach(function (nm) {
+        var s = 0;
+        if (nm.join(' ') === ws.join(' ')) s = 100;
+        else {
+          var all = ws.every(function (w) { return nm.indexOf(w) >= 0 || nm.some(function (x) { return x.length > 3 && (x.indexOf(w) === 0 && w.length >= 3); }); });
+          if (all) s = 50 + ws.length * 5 - Math.abs(nm.length - ws.length);
+          else {
+            var hit = ws.filter(function (w) { return nm.indexOf(w) >= 0; }).length;
+            if (hit && nm.indexOf(ws[ws.length - 1]) >= 0) s = 10 + hit;
+          }
+        }
+        if (s > score) score = s;
+      });
+      if (score && prefer && prefer(c)) score += 3;
+      if (score && c.t === 'clue') score -= 4;
+      if (score > bestScore) { bestScore = score; best = [c]; } else if (score && score === bestScore) best.push(c);
+    });
+    if (!best.length) return { none: true };
+    if (best.length > 1) {
+      // Prefer something carried, then items over scenery.
+      var held = best.filter(function (c) { return c.t === 'item' && S.items[c.id] === pl; });
+      if (held.length === 1) return { o: held[0] };
+      return { amb: best };
+    }
+    return { o: best[0] };
+  }
+  function parse(game, pl, text) {
+    var S = game.state, st = game.story;
+    var ctx = { g: game, S: S, story: st, me: pl, them: OTHER[pl], out: [] };
+    var raw = String(text || '').trim();
+    if (!raw) return { error: '' };
+    if (/^["“']/.test(raw)) return { ev: { type: 'chat', text: raw.replace(/^["“']|["”']$/g, '').trim() } };
+    var t = raw.toLowerCase().replace(/[’]/g, "'").replace(/[.!?]+$/, '').trim();
+    var ws = t.split(/\s+/);
+    var m = t.match(/^(say|chat|tell partner)\s+(.+)$/);
+    if (m) return { ev: { type: 'chat', text: raw.slice(raw.toLowerCase().indexOf(m[2])) } };
+    if (/^(ping|signal)$/.test(t)) return { ev: { type: 'ping', what: 'here' } };
+    if (/^(pass|end turn)$/.test(t)) return { ev: { type: 'pass' } };
+    // Direction alone, or go/walk + direction.
+    var dw = ws.length === 1 ? ws[0] : (ws.length === 2 && /^(go|walk|run|head|climb|move)$/.test(ws[0]) ? ws[1] : null);
+    if (dw && DIRW[dw] && !(dw === 'enter' && ws.length > 1)) return { ev: { type: 'act', v: 'go', dir: DIRW[dw], text: raw } };
+    // Verb.
+    var verb = null, rest = '';
+    for (var i = 0; i < VERB_LIST.length; i++) {
+      var vl = VERB_LIST[i];
+      if (ws.length >= vl.w.length && vl.w.every(function (w, k) { return ws[k] === w; })) { verb = vl; rest = ws.slice(vl.w.length).join(' '); break; }
+    }
+    var v;
+    if (!verb) { v = ws[0]; rest = ws.slice(1).join(' '); }
+    else v = verb.v;
+    if (v === 'say') return { ev: { type: 'chat', text: raw.split(/\s+/).slice(verb.w.length).join(' ') } };
+    if (v === 'ping') return { ev: { type: 'ping', what: 'here' } };
+    if (v === 'map' || v === 'board' || v === 'journal' || v === 'hint' || v === 'accuse') return { ui: v };
+    if (v === 'inventory' && !rest) return { ev: { type: 'act', v: 'inventory', text: raw } };
+    if (v === 'help') return { ev: { type: 'act', v: 'help', text: raw } };
+    // "go to <place>" — a known room.
+    if (v === 'go' || v === 'climb') {
+      if (DIRW[rest]) return { ev: { type: 'act', v: 'go', dir: DIRW[rest], text: raw } };
+      var rid = v === 'go' ? matchRoom(game, pl, rest) : null;
+      if (rid) return { ev: { type: 'go', to: rid, text: raw } };
+      if (v === 'go') {
+        // Maybe the name of a feature you can enter (door, gate…): try "enter".
+        var rr = resolve(S, st, pl, rest, ctx);
+        if (rr.o) return { ev: { type: 'act', v: 'go', o: strip(rr.o), text: raw } };
+        return { error: 'You don’t know the way to “' + rest + '”.' };
+      }
+    }
+    if ((v === 'look' || v === 'wait') && !rest) return { ev: { type: 'act', v: v, text: raw } };
+    if (v === 'bye') return { ev: { type: 'act', v: 'bye', text: raw } };
+    if (v === 'release') return { ev: { type: 'act', v: 'release', text: raw } };
+    // ask [npc] about topic
+    if (v === 'ask') {
+      var aboutVerb = verb && verb.w.length > 1;
+      var mm = aboutVerb ? [null, '', rest] : (rest.match(/^(.*?)\s*about\s+(.+)$/) || (rest.indexOf('about ') === 0 ? [null, '', rest.slice(6)] : null));
+      var who = mm ? mm[1] : '', what = mm ? mm[2] : rest;
+      var o = null;
+      if (who) { var r1 = resolve(S, st, pl, who, ctx); if (r1.o && r1.o.t === 'npc') o = strip(r1.o); else what = rest; }
+      if (!o && !mm) { var r2 = resolve(S, st, pl, rest, ctx); if (r2.o && r2.o.t === 'npc') return { ev: { type: 'act', v: 'talk', o: strip(r2.o), text: raw } }; }
+      return { ev: { type: 'act', v: 'ask', o: o, x: what, text: raw } };
+    }
+    // Two-object patterns.
+    var o1p = rest, o2p = '', prep = '';
+    for (var pi = 0; pi < PREPS.length; pi++) {
+      var re = new RegExp('^(.+?)\\s+' + PREPS[pi] + '\\s+(.+)$');
+      var mp = rest.match(re);
+      if (mp && (v !== 'talk' || PREPS[pi] !== 'to') && !(v === 'look' && pi === 0)) { o1p = mp[1]; o2p = mp[2]; prep = PREPS[pi]; break; }
+    }
+    if (v === 'talk' && /^(to|with)\s+/.test(rest)) { o1p = rest.replace(/^(to|with)\s+/, ''); o2p = ''; }
+    if (v === 'set' && o2p) {
+      var tgt = resolve(S, st, pl, o1p, ctx);
+      return tgt.o ? { ev: { type: 'act', v: 'set', o: strip(tgt.o), x: o2p, text: raw } } : { error: 'Set what?' };
+    }
+    // "give X Y" / "show X Y" without a preposition: try splitting.
+    if ((v === 'give' || v === 'show') && !o2p) {
+      var sw = o1p.split(' ');
+      for (var cut = 1; cut < sw.length; cut++) {
+        var a = resolve(S, st, pl, sw.slice(0, cut).join(' '), ctx), b = resolve(S, st, pl, sw.slice(cut).join(' '), ctx);
+        if (a.o && b.o && (a.o.t === 'npc' || a.o.t === 'partner')) { o1p = sw.slice(cut).join(' '); o2p = sw.slice(0, cut).join(' '); break; }
+      }
+    }
+    var ev = { type: 'act', v: v, text: raw };
+    if (o1p) {
+      if (v === 'look' && !o2p && DIRW[o1p]) return { ev: { type: 'act', v: 'look', text: raw } };
+      var clueOk = v === 'examine' || v === 'read' || v === 'show' || v === 'play';
+      var res = resolve(S, st, pl, o1p, ctx, v === 'drop' || v === 'give' || v === 'send' || v === 'show' ? function (c) { return c.t === 'item' && S.items[c.id] === pl; } : null, clueOk);
+      if (res.amb) return { error: 'Which do you mean: ' + listText(res.amb.map(function (c) { return c.label; })) + '?', options: res.amb.map(function (c) { return { label: c.label, insert: raw.replace(new RegExp(o1p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$'), c.label.toLowerCase()) }; }) };
+      if (res.none) {
+        if (v === 'examine' || v === 'look') {
+          var rid2 = matchRoom(game, pl, o1p);
+          if (rid2 === S.p[pl].room) return { ev: { type: 'act', v: 'look', text: raw } };
+        }
+        if (verb == null) return { error: 'I don’t know the word “' + ws[0] + '”.', unknownVerb: true };
+        return { error: 'You don’t see any “' + o1p + '” here.' };
+      }
+      ev.o = strip(res.o);
+    }
+    if (o2p) {
+      var res2 = resolve(S, st, pl, o2p, ctx);
+      if (res2.amb) return { error: 'Which do you mean: ' + listText(res2.amb.map(function (c) { return c.label; })) + '?' };
+      if (res2.none) {
+        if (v === 'put' || v === 'use' || v === 'give' || v === 'show' || v === 'combine' || v === 'unlock') return { error: 'You don’t see any “' + o2p + '” here.' };
+        ev.x = o2p;
+      } else ev.o2 = strip(res2.o);
+      if (prep) ev.prep = prep;
+    }
+    if (!verb && !ev.o) return { error: 'I don’t know how to “' + raw + '”.', unknownVerb: true };
+    if (v === 'give' && ev.o && ev.o2 && (ev.o.t === 'npc' || ev.o.t === 'partner') && ev.o2.t === 'item') { var tmp = ev.o; ev.o = ev.o2; ev.o2 = tmp; }
+    if (v === 'talk' && ev.o && ev.o.t !== 'npc' && ev.o.t !== 'partner') return { error: 'You can’t talk to that.' };
+    return { ev: ev };
+  }
+  function strip(c) { return { t: c.t, id: c.id }; }
+  function matchRoom(game, pl, phrase) {
+    var S = game.state, st = game.story, ws = words(phrase).filter(function (w) { return !ARTICLES[w]; });
+    if (!ws.length) return null;
+    var best = null, bs = 0;
+    for (var rid in st.rooms) {
+      if (!(S.p.A.seen[rid] || S.p.B.seen[rid])) continue;
+      var rm = st.rooms[rid];
+      var nm = words(rm.name + ' ' + (rm.nouns || '')).filter(function (w) { return !ARTICLES[w]; });
+      var s = 0;
+      if (words(rm.name).join(' ') === ws.join(' ')) s = 100;
+      else if (ws.every(function (w) { return nm.indexOf(w) >= 0; })) s = 40 + ws.length;
+      if (s > bs) { bs = s; best = rid; }
+    }
+    return best;
+  }
+
+  // ---------------------------------------------------------------- suggestions & view
+  var SUGGEST_VERBS = ['look', 'examine', 'take', 'talk to', 'ask about', 'show', 'give', 'send', 'use', 'open', 'read', 'search', 'go', 'hold', 'let go', 'watch', 'push', 'pull', 'turn', 'put', 'ring', 'listen', 'combine', 'knock', 'drop', 'inventory', 'hint', 'help', 'wait', 'unlock', 'climb', 'light', 'wind', 'set', 'play', 'write', 'bye'];
+  function suggest(game, pl, text) {
+    var S = game.state, st = game.story, ctx = { g: game, S: S, story: st, me: pl, them: OTHER[pl] };
+    var raw = String(text || ''), low = raw.toLowerCase().replace(/^\s+/, '');
+    var endsSpace = /\s$/.test(low);
+    var ws = low.trim().split(/\s+/).filter(Boolean);
+    var out = [];
+    var add = function (label, insert, kind) { if (out.length < 12 && !out.some(function (x) { return x.insert === insert; })) out.push({ label: label, insert: insert, kind: kind || 'word' }); };
+    if (!ws.length) return chips(game, pl);
+    // Completing the verb.
+    var verbMatch = null;
+    for (var i = 0; i < VERB_LIST.length; i++) {
+      var vl = VERB_LIST[i];
+      if (ws.length >= vl.w.length && vl.w.every(function (w, k) { return ws[k] === w; }) && (ws.length > vl.w.length || endsSpace)) { verbMatch = vl; break; }
+    }
+    if (!verbMatch) {
+      var part = low.trim();
+      SUGGEST_VERBS.forEach(function (v) { if (v.indexOf(part) === 0 && v !== part) add(v, v + ' ', 'verb'); });
+      Object.keys(DIRW).forEach(function (d) { if (d.length > 2 && d.indexOf(part) === 0 && d !== part) add(d, d, 'dir'); });
+      return out;
+    }
+    var v = verbMatch.v;
+    var restWords = ws.slice(verbMatch.w.length);
+    var partial = endsSpace ? '' : (restWords.pop() || '');
+    var prefix = verbMatch.w.join(' ') + ' ' + restWords.join(' ') + (restWords.length ? ' ' : '');
+    var P = S.p[pl];
+    var lastPrep = restWords.filter(function (w) { return PREPS.indexOf(w) >= 0; }).pop();
+    // ask … about <topic>
+    if (v === 'ask' && (lastPrep === 'about' || P.talking)) {
+      var nid = P.talking || (npcsIn(S, st, P.room)[0]);
+      if (nid) topicsOf(ctx, nid).forEach(function (tp) { var l = tp.label.toLowerCase(); if (!partial || l.indexOf(partial) >= 0) add(tp.label, (lastPrep === 'about' ? prefix : 'ask about ') + l, 'topic'); });
+      return out;
+    }
+    if (v === 'go') {
+      exitsOf(S, st, P.room, ctx).forEach(function (x) { var d = DIRN[x.dir]; if (!partial || d.indexOf(partial) === 0 || x.name.toLowerCase().indexOf(partial) >= 0) add(d + (x.known ? ' · ' + x.name : ''), 'go ' + d, 'dir'); });
+      for (var rid in st.rooms) if ((S.p.A.seen[rid] || S.p.B.seen[rid]) && rid !== P.room && partial && st.rooms[rid].name.toLowerCase().indexOf(partial) >= 0) add(st.rooms[rid].name, 'go to ' + st.rooms[rid].name.toLowerCase(), 'place');
+      return out;
+    }
+    var sc = scope(S, st, pl, ctx);
+    var want = function (c) {
+      if (v === 'talk' || v === 'watch' || v === 'ask') return c.t === 'npc';
+      if (v === 'take') return c.t === 'item' && S.items[c.id] !== pl;
+      if (v === 'drop' || v === 'send') return c.t === 'item' && S.items[c.id] === pl;
+      if ((v === 'give' || v === 'show') && !lastPrep) return c.t === 'item' && S.items[c.id] === pl;
+      if ((v === 'give' || v === 'show') && lastPrep) return c.t === 'npc' || c.t === 'partner';
+      return c.t !== 'partner';
+    };
+    sc.filter(want).forEach(function (c) {
+      var lab = c.label.toLowerCase();
+      if (!partial || lab.indexOf(partial) === 0 || lab.split(' ').some(function (w) { return w.indexOf(partial) === 0; })) add(c.label, prefix + lab + (((v === 'give' || v === 'show') && !lastPrep) ? (v === 'give' ? ' to ' : ' to ') : (v === 'use' || v === 'put' || v === 'combine') && !lastPrep ? ' ' : ''), c.t);
+    });
+    if ((v === 'use' || v === 'put' || v === 'combine' || v === 'unlock') && restWords.length && !lastPrep && !partial) {
+      ['on', 'in', 'with'].forEach(function (p) { add(p, prefix + p + ' ', 'prep'); });
+    }
+    return out;
+  }
+  // Quick actions for an empty prompt.
+  function chips(game, pl) {
+    var S = game.state, st = game.story, ctx = { g: game, S: S, story: st, me: pl, them: OTHER[pl] }, P = S.p[pl];
+    var out = [];
+    var add = function (label, insert, kind, send) { if (out.length < 14) out.push({ label: label, insert: insert, kind: kind, send: !!send }); };
+    if (P.talking && npcRoom(S, st, P.talking) === P.room) {
+      topicsOf(ctx, P.talking).forEach(function (tp) { add(tp.label, 'ask about ' + tp.label.toLowerCase(), tp.fresh ? 'topic' : 'topic-old', true); });
+      add('Show…', 'show ', 'verb');
+      add('Goodbye', 'bye', 'verb', true);
+      return out;
+    }
+    add('Look', 'look', 'verb', true);
+    npcsIn(S, st, P.room).forEach(function (id) { add('Talk to ' + st.npcs[id].name, 'talk to ' + st.npcs[id].name.toLowerCase(), 'npc', true); });
+    visibleItems(S, st, P.room, ctx).forEach(function (id) { var it = st.items[id]; if (it.take !== false && !it.scenery) add('Take ' + it.name, 'take ' + it.name.toLowerCase(), 'item', true); });
+    roomFeatures(S, st, P.room, ctx).forEach(function (id) { var f = st.features[id]; if (f.chip !== false) add(f.chipLabel || ('Examine ' + f.name), f.chipCmd || ('examine ' + f.name.toLowerCase()), 'feat', true); });
+    exitsOf(S, st, P.room, ctx).forEach(function (x) { add(cap(dirWord(x.dir)) + (x.known ? ' · ' + x.name : ''), x.dir, 'dir', true); });
+    if (P.hold) add('Let go', 'let go', 'verb', true);
+    return out;
+  }
+  // Everything the UI needs about one player's situation.
+  function view(game, pl) {
+    var S = game.state, st = game.story, ctx = { g: game, S: S, story: st, me: pl, them: OTHER[pl] }, P = S.p[pl], Q = S.p[OTHER[pl]];
+    var goals = (st.goals || []).filter(function (gl) { return (!gl.if || cond(ctx, gl.if)); }).map(function (gl) { return { id: gl.id, text: pick(gl.text, pl), done: !!gl.done && cond(ctx, gl.done) }; });
+    return {
+      me: pl, them: OTHER[pl], room: P.room, roomName: st.rooms[P.room].name, area: st.rooms[P.room].area,
+      ch: S.ch, chapter: (st.chapters || [])[S.ch] || null,
+      items: Object.keys(S.items).filter(function (id) { return S.items[id] === pl; }),
+      partnerItems: Object.keys(S.items).filter(function (id) { return S.items[id] === OTHER[pl]; }),
+      roomItems: visibleItems(S, st, P.room, ctx), features: roomFeatures(S, st, P.room, ctx), npcs: npcsIn(S, st, P.room),
+      exits: exitsOf(S, st, P.room, ctx), talking: P.talking, watching: P.watching, hold: P.hold,
+      topics: P.talking ? topicsOf(ctx, P.talking) : [],
+      partner: { name: Q.name, room: Q.room, roomName: st.rooms[Q.room] ? st.rooms[Q.room].name : '', joined: Q.joined, talking: Q.talking, hold: Q.hold, same: Q.room === P.room },
+      name: P.name, goals: goals, ended: S.ended, turn: S.mode === 'turns' ? { mine: S.turn === pl, left: S.turnLeft, who: S.p[S.turn].name } : null,
+      notes: Object.keys((S.notes[pl]) || {}).sort(function (a, b) { return S.notes[pl][a] - S.notes[pl][b]; })
+    };
+  }
+  // Map: rooms seen by either player, with exits between them.
+  function mapData(game, pl) {
+    var S = game.state, st = game.story, rooms = [], links = [], ctx = { g: game, S: S, story: st, me: pl, them: OTHER[pl] };
+    var known = function (r) { return !!(S.p.A.seen[r] || (S.p.B.joined && S.p.B.seen[r])); };
+    for (var rid in st.rooms) {
+      var rm = st.rooms[rid];
+      if (!known(rid) || !rm.pos) continue;
+      rooms.push({ id: rid, name: rm.name, short: rm.short || rm.name, pos: rm.pos, area: rm.area, npcs: npcsIn(S, st, rid) });
+      DIR_ORDER.forEach(function (d) {
+        var x = rm.exits && rm.exits[d]; if (!x) return;
+        var to = typeof x === 'string' ? x : x.to;
+        if (typeof x !== 'string' && x.hidden && condS(S, st, ctx, x.hidden)) return;
+        if (rid < to || !(st.rooms[to].exits && Object.keys(st.rooms[to].exits).some(function (k) { var y = st.rooms[to].exits[k]; return (typeof y === 'string' ? y : y.to) === rid; }))) links.push({ a: rid, b: to, d: d, known: known(to) });
+      });
+    }
+    return { rooms: rooms, links: links, me: S.p[pl].room, them: S.p[OTHER[pl]].joined ? S.p[OTHER[pl]].room : null, area: st.rooms[S.p[pl].room].area };
+  }
+  function stats(game) {
+    var S = game.state;
+    return { A: S.p.A.st, B: S.p.B.st, names: { A: S.p.A.name, B: S.p.B.name }, ms: (S.endT || S.t) - S.startT, solved: S.solved, clues: S.clues, accuse: S.accuse, choice: S.choice };
+  }
+
+  Game.prototype.parse = function (pl, text) { return parse(this, pl, text); };
+  Game.prototype.suggest = function (pl, text) { return suggest(this, pl, text); };
+  Game.prototype.chips = function (pl) { return chips(this, pl); };
+  Game.prototype.view = function (pl) { return view(this, pl); };
+  Game.prototype.map = function (pl) { return mapData(this, pl); };
+  Game.prototype.stats = function () { return stats(this); };
+  Game.prototype.path = function (pl, to) { return pathTo(this.state, this.story, pl, to); };
+  Game.prototype.cond = function (pl, c) { return condS(this.state, this.story, { g: this, S: this.state, story: this.story, me: pl, them: OTHER[pl] }, c); };
+  Game.prototype.msgsFor = function (pl) { return this.log.filter(function (m) { return m.to === pl; }); };
+  // Pick a per-player puzzle spec: puzzle.spec, or the first of puzzle.specs whose `if` holds.
+  Game.prototype.puzzleSpec = function (pl, pid) {
+    var pz = this.story.puzzles[pid]; if (!pz) return null;
+    if (pz.specs) {
+      for (var i = 0; i < pz.specs.length; i++) if (!pz.specs[i].if || this.cond(pl, pz.specs[i].if)) return pz.specs[i].spec;
+    }
+    return pz.spec;
+  };
+  Game.prototype.npcRoom = function (id) { return npcRoom(this.state, this.story, id); };
+
+  // ---------------------------------------------------------------- story checks (used by tests)
+  function lint(story) {
+    var errs = [];
+    var R = story.rooms, I = story.items, F = story.features || {}, N = story.npcs || {}, C = story.clues || {}, Pz = story.puzzles || {};
+    var condTok = function (where, c) {
+      if (!c || typeof c !== 'string') return;
+      c.trim().split(/\s+/).forEach(function (t) {
+        t.split('|').forEach(function (x) {
+          x = x.replace(/^!/, '');
+          var m = x.match(/^(has|thas|held|gone):(.+)$/); if (m && !I[m[2]]) errs.push(where + ': unknown item ' + m[2]);
+          m = x.match(/^(in|tin|seen|meseen):(.+)$/); if (m && !R[m[2]]) errs.push(where + ': unknown room ' + m[2]);
+          m = x.match(/^(talking|ttalking|watching|here):(.+)$/); if (m && !N[m[2]]) errs.push(where + ': unknown npc ' + m[2]);
+          m = x.match(/^solved:(.+)$/); if (m && !Pz[m[1]]) errs.push(where + ': unknown puzzle ' + m[1]);
+          m = x.match(/^clue:(.+)$/); if (m && !C[m[1]]) errs.push(where + ': unknown clue ' + m[1]);
+          m = x.match(/^at:([^:]+):(.+)$/); if (m && (!I[m[1]] || !R[m[2]])) errs.push(where + ': bad at ' + x);
+          m = x.match(/^npc:([^:]+):(.+)$/); if (m && (!N[m[1]] || (m[2] !== 'none' && !R[m[2]]))) errs.push(where + ': bad npc ' + x);
+        });
+      });
+    };
+    var actTok = function (where, a) {
+      if (!a || typeof a !== 'string') return;
+      a.trim().split(/\s+/).forEach(function (t) {
+        var ci = t.indexOf(':'), k = ci < 0 ? t : t.slice(0, ci), v = ci < 0 ? '' : t.slice(ci + 1), p = v.split(':');
+        if (['give', 'tgive', 'take', 'remove'].indexOf(k) >= 0 && !I[v]) errs.push(where + ': unknown item ' + v);
+        if (k === 'place' && (!I[p[0]] || (p[1] && !R[p[1]]))) errs.push(where + ': bad place ' + t);
+        if (['go', 'tgo', 'bothgo'].indexOf(k) >= 0 && !R[v]) errs.push(where + ': unknown room ' + v);
+        if (k === 'npc' && (!N[p[0]] || (p[1] !== 'none' && !R[p[1]]))) errs.push(where + ': bad npc move ' + t);
+        if (k === 'clue' && !C[v]) errs.push(where + ': unknown clue ' + v);
+        if ((k === 'puzzle' || k === 'tpuzzle' || k === 'solve') && !Pz[v]) errs.push(where + ': unknown puzzle ' + v);
+        if ((k === 'note' || k === 'tnote' || k === 'bnote') && !(story.notes && story.notes[v])) errs.push(where + ': unknown note ' + v);
+        if (k === 'hold' && !(story.holds && story.holds[p[0]])) errs.push(where + ': unknown hold ' + v);
+        if (k === 'run' && !(story.scripts && story.scripts[v])) errs.push(where + ': unknown script ' + v);
+        if (['set', 'clr', 'pset', 'pclr', 'tset', 'bset', 'give', 'tgive', 'take', 'remove', 'place', 'go', 'tgo', 'bothgo', 'npc', 'npcfree', 'ch', 'clue', 'puzzle', 'tpuzzle', 'count', 'sfx', 'bsfx', 'note', 'tnote', 'bnote', 'hold', 'unhold', 'solve', 'end', 'stoptalk', 'halt', 'fire', 'run', 'hand', 'notefor', 'tally'].indexOf(k) < 0) errs.push(where + ': unknown action ' + t);
+        if (k === 'hand' && (!/^[AB]$/.test(p[0]) || !I[p[1]])) errs.push(where + ': bad hand ' + t);
+        if (k === 'notefor' && (!/^[AB]$/.test(p[0]) || !(story.notes && story.notes[p[1]]))) errs.push(where + ': bad notefor ' + t);
+        if (k === 'tally' && p.length < 2) errs.push(where + ': bad tally ' + t);
+      });
+    };
+    var walk = function (where, rules) {
+      if (!rules || typeof rules === 'string' || typeof rules === 'function') return;
+      arr(rules).forEach(function (r, i) {
+        if (!r || typeof r !== 'object') return;
+        condTok(where + '[' + i + '].if', r.if); actTok(where + '[' + i + '].do', r.do);
+        if (r.then) walk(where + '.then', r.then);
+        ['say', 'all', 'them', 'see'].forEach(function (k) {
+          var s = r[k]; var list = s && typeof s === 'object' && !Array.isArray(s) ? Object.keys(s).map(function (x) { return s[x]; }) : arr(s);
+          list.forEach(function (txt) { String(txt).split('\n').forEach(function (line) { var m = line.match(/^@([a-z0-9_]+):/); if (m && !N[m[1]]) errs.push(where + ': unknown speaker ' + m[1]); }); });
+        });
+      });
+    };
+    Object.keys(R).forEach(function (rid) {
+      var r = R[rid];
+      if (!r.name) errs.push('room ' + rid + ': no name');
+      Object.keys(r.exits || {}).forEach(function (d) {
+        var x = r.exits[d]; var to = typeof x === 'string' ? x : x && x.to;
+        if (!DIRN[d]) errs.push('room ' + rid + ': bad dir ' + d);
+        if (!R[to]) errs.push('room ' + rid + ': exit ' + d + ' to unknown ' + to);
+        if (x && typeof x === 'object') { condTok('room ' + rid + ' exit ' + d, x.if); walk('room ' + rid + ' exit ' + d + ' fail', x.fail); }
+      });
+      arr(r.items).forEach(function (id) { if (!I[id]) errs.push('room ' + rid + ': unknown item ' + id); });
+      ['enter', 'first', 'search', 'listen', 'smell', 'noexit'].forEach(function (k) { walk('room ' + rid + '.' + k, r[k]); });
+      if (Array.isArray(r.desc)) walk('room ' + rid + '.desc', r.desc);
+      Object.keys(r.verbs || {}).forEach(function (v) { walk('room ' + rid + '.verbs.' + v, r.verbs[v]); });
+    });
+    Object.keys(I).forEach(function (id) {
+      var it = I[id];
+      if (!it.name) errs.push('item ' + id + ': no name');
+      walk('item ' + id + '.desc', it.desc); walk('item ' + id + '.take', it.take);
+      Object.keys(it.verbs || {}).forEach(function (v) { walk('item ' + id + '.verbs.' + v, it.verbs[v]); });
+      Object.keys(it.combine || {}).forEach(function (o) { if (!I[o]) errs.push('item ' + id + ': combine with unknown ' + o); walk('item ' + id + '.combine.' + o, it.combine[o]); });
+      if (it.clue && !C[it.clue]) errs.push('item ' + id + ': unknown clue ' + it.clue);
+      condTok('item ' + id + '.hidden', it.hidden);
+    });
+    Object.keys(F).forEach(function (id) {
+      var f = F[id];
+      arr(f.room).forEach(function (r) { if (!R[r]) errs.push('feature ' + id + ': unknown room ' + r); });
+      condTok('feature ' + id + '.if', f.if);
+      walk('feature ' + id + '.desc', f.desc);
+      Object.keys(f.verbs || {}).forEach(function (v) { walk('feature ' + id + '.verbs.' + v, f.verbs[v]); });
+      if (f.clue && !C[f.clue]) errs.push('feature ' + id + ': unknown clue ' + f.clue);
+    });
+    Object.keys(N).forEach(function (id) {
+      var n = N[id];
+      arr(n.loc).forEach(function (l) { if (typeof l === 'string') { if (!R[l]) errs.push('npc ' + id + ': loc ' + l); } else { condTok('npc ' + id + '.loc', l.if); if (l.room && !R[l.room]) errs.push('npc ' + id + ': loc ' + l.room); } });
+      walk('npc ' + id + '.greet', n.greet);
+      Object.keys(n.topics || {}).forEach(function (k) { var tp = n.topics[k]; condTok('npc ' + id + '.topic ' + k, tp.if); walk('npc ' + id + '.topic ' + k, tp.rules || tp); });
+      Object.keys(n.shows || {}).forEach(function (k) { if (k !== '*' && !I[k] && !C[k]) errs.push('npc ' + id + ': shows unknown ' + k); walk('npc ' + id + '.shows ' + k, n.shows[k]); });
+      Object.keys(n.gives || {}).forEach(function (k) { if (k !== '*' && !I[k]) errs.push('npc ' + id + ': gives unknown ' + k); walk('npc ' + id + '.gives ' + k, n.gives[k]); });
+    });
+    Object.keys(Pz).forEach(function (id) { var p = Pz[id]; condTok('puzzle ' + id + '.can', p.can); walk('puzzle ' + id + '.solve', p.solve); (p.specs || []).forEach(function (x, i) { condTok('puzzle ' + id + '.specs[' + i + ']', x.if); }); });
+    Object.keys(N).forEach(function (id) { Object.keys(N[id].verbs || {}).forEach(function (v) { walk('npc ' + id + '.verbs.' + v, N[id].verbs[v]); }); if (N[id].talk) condTok('npc ' + id + '.talk', N[id].talk.if); walk('npc ' + id + '.bye', N[id].bye); });
+    Object.keys(story.verbs || {}).forEach(function (v) { walk('verbs.' + v, story.verbs[v]); });
+    walk('onStart', story.onStart); walk('onJoin', story.onJoin);
+    if (story.accuse) { condTok('accuse.if', story.accuse.if); arr(story.accuse.suspects).forEach(function (sid) { if (!N[sid]) errs.push('accuse: unknown suspect ' + sid); }); }
+    if (story.choices) condTok('choices.if', story.choices.if);
+    (story.chapters || []).forEach(function (c, i) { walk('chapter ' + i + '.intro', [{ say: c.intro }]); });
+    (story.triggers || []).forEach(function (t) { condTok('trigger ' + t.id, t.if); actTok('trigger ' + t.id, t.do); walk('trigger ' + t.id, [{ say: t.say, all: t.all, them: t.them }]); });
+    Object.keys(story.holds || {}).forEach(function (h) { var g = story.holds[h]; actTok('hold ' + h, g.do); condTok('hold ' + h, g.if); walk('hold ' + h, [{ all: g.all, say: g.say, them: g.them }]); walk('hold ' + h + '.no', g.no); if (g.actor && g.parts && g.parts.indexOf(g.actor) < 0) errs.push('hold ' + h + ': actor not a part'); });
+    var holdRef = function (where, a) { if (typeof a !== 'string') return; a.split(/\s+/).forEach(function (t) { var m = t.match(/^hold:([^:]+):(.+)$/); if (m && story.holds && story.holds[m[1]] && story.holds[m[1]].parts && story.holds[m[1]].parts.indexOf(m[2]) < 0) errs.push(where + ': unknown hold part ' + t); }); };
+    var walkHolds = function (where, rules) { if (!rules || typeof rules !== 'object') return; arr(rules).forEach(function (r) { if (r && typeof r === 'object') { holdRef(where, r.do); if (r.then) walkHolds(where, r.then); } }); };
+    Object.keys(F).forEach(function (id) { Object.keys(F[id].verbs || {}).forEach(function (v) { walkHolds('feature ' + id + '.verbs.' + v, F[id].verbs[v]); }); });
+    Object.keys(R).forEach(function (id) { Object.keys(R[id].verbs || {}).forEach(function (v) { walkHolds('room ' + id + '.verbs.' + v, R[id].verbs[v]); }); });
+    (story.hints || []).forEach(function (h) { condTok('hint ' + h.id, h.if); });
+    (story.goals || []).forEach(function (g) { condTok('goal ' + g.id, g.if); condTok('goal ' + g.id + '.done', g.done); });
+    Object.keys(story.scripts || {}).forEach(function (s) { walk('script ' + s, story.scripts[s]); });
+    return errs;
+  }
+
+  var api = {
+    Game: Game, order: order, lint: lint, DIRN: DIRN, DIRW: DIRW, words: words, OTHER: OTHER,
+    _cond: condS, _npcRoom: npcRoom
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  if (root) root.__KeepersEngine = api;
+})(typeof window !== 'undefined' ? window : null);

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "2026.12.03-5",
+  "version": "2026.12.04-3",
   "modules": [
     {
       "id": "crawler",
@@ -2738,6 +2738,25 @@
       "css": "widgets/adventure/adventure.css",
       "precache": [
         "widgets/adventure/adventure-data.js"
+      ]
+    },
+    {
+      "id": "keepers",
+      "type": "widget",
+      "name": "The Keepers of Forgotten Things",
+      "description": "A two-player mystery: two reporters, a village that keeps what the world forgets, and a death at the clock tower. Play together by invite link — live or over days",
+      "icon": "🧤",
+      "tags": "game,two player,2 player,multiplayer,co-op,coop,together,mystery,detective,text adventure,interactive fiction,zork,story,puzzle,invite,keepers",
+      "entry": "widgets/keepers/keepers.js",
+      "css": "widgets/keepers/keepers.css",
+      "precache": [
+        "widgets/keepers/keepers-engine.js",
+        "widgets/keepers/keepers-story.js",
+        "widgets/keepers/keepers-net.js",
+        "widgets/keepers/keepers-mini.js",
+        "widgets/keepers/keepers-mini.css",
+        "widgets/keepers/keepers-audio.js",
+        "widgets/keepers/keepers-art.js"
       ]
     },
     {

@@ -1322,6 +1322,8 @@ body.split-open .mobile-toolbar { right: 50%; }
 
 .sync-dot.connected { background: var(--success); }
 .sync-dot.connecting { background: #eab308; animation: pulse 1.5s ease infinite; }
+/* No connection at all (measured, not navigator.onLine): a hollow red ring. */
+.sync-dot.offline { background: transparent; box-shadow: inset 0 0 0 2px var(--error); }
 /* Sync dot lives in the header now — clickable (opens Sync), a touch larger. */
 .menubar-sync-dot { width: 10px; height: 10px; margin: 0 8px 0 4px; cursor: pointer; }
 .menubar-sync-dot:hover { transform: scale(1.3); box-shadow: 0 0 0 3px var(--surface-hover); }
@@ -1470,6 +1472,13 @@ body.split-open .mobile-toolbar { right: 50%; }
 .picker-item.is-macro .picker-item-icon { background: color-mix(in srgb, #8a6ade 16%, var(--surface)); color: color-mix(in srgb, #8a6ade 75%, var(--text)); }
 .picker-item.is-macro:hover, .picker-item.is-macro.selected { background: color-mix(in srgb, #8a6ade 10%, transparent); }
 .picker-item.is-macro.selected { outline-color: #8a6ade; }
+/* Offline readiness of a widget: a faint filled dot once its files are in the
+   offline cache, a hollow ring until then. Rows that can't open right now
+   (offline and not cached) are dimmed. */
+.off-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-left: 6px; vertical-align: 1px; flex: none; }
+.off-dot.ready { background: var(--success); opacity: .6; }
+.off-dot.missing { box-shadow: inset 0 0 0 1.25px var(--text-faint); }
+.picker-item.off-unavail { opacity: .5; }
 .picker-macro-tag { display: inline-block; margin-left: 6px; padding: 1px 5px; border-radius: 999px; font-size: 9px; font-weight: 700; letter-spacing: .06em; vertical-align: 1px;
   color: color-mix(in srgb, #8a6ade 75%, var(--text)); background: color-mix(in srgb, #8a6ade 14%, var(--surface)); border: 1px solid color-mix(in srgb, #8a6ade 40%, var(--surface)); }
 
@@ -4377,6 +4386,27 @@ window.Cade = (function () {
       serverNow() { return Date.now() + (window.__cadeCloudOffset || 0); },
       get device() { return window.__cadeDevice(); },
       setDeviceName(name) { return window.__cadeSetDeviceName(name); },
+    },
+    // ---- measured connectivity (not navigator.onLine, which only knows an
+    //      interface is up): online is true / false, or null before the first
+    //      measurement. check() measures now → Promise<boolean>. on(fn) calls
+    //      fn(online) on every change and returns an unsubscribe function; the
+    //      same change fires a 'cade-net' window event ({ online, state }). ----
+    net: {
+      get online() { const n = window.__cadeNet; return !n || n.state === 'unknown' ? null : n.state === 'online'; },
+      get state() { const n = window.__cadeNet; return n ? n.state : 'unknown'; },
+      check() { return window.__cadeNetCheck ? window.__cadeNetCheck() : Promise.resolve(navigator.onLine !== false); },
+      on(fn) { return window.__cadeNetOn ? window.__cadeNetOn(fn) : function () {}; },
+    },
+    // ---- offline readiness of widgets: are a widget's files (manifest entry,
+    //      css and precache list) in the offline cache yet? status(idOrName)
+    //      → 'ready' | 'missing' | null (not known yet / no Cache Storage);
+    //      refresh() re-reads the cache → Promise; on(fn) is called after each
+    //      read and returns an unsubscribe function. ----
+    offline: {
+      status(key) { return window.__cadeOfflineStatus ? window.__cadeOfflineStatus(key) : null; },
+      refresh(force) { return window.__cadeOfflineRefresh ? window.__cadeOfflineRefresh(force) : Promise.resolve(); },
+      on(fn) { return window.__cadeOfflineOn ? window.__cadeOfflineOn(fn) : function () {}; },
     },
     // ---- command catalogue: the Ctrl+K palette's widgets + scripts (lazy
     //      manifest stubs included) for other launchers, e.g. a "/" menu ----
@@ -9724,6 +9754,8 @@ function loadModule(m) {
   window.Cade._setCurrent({ id: m.id, baseURL });
   const p = loadScriptOnce(entry).catch(err => { _moduleLoads.delete(m.id); throw err; });
   _moduleLoads.set(m.id, p);
+  // Its files may have just been cached (stale-while-revalidate): refresh the dots.
+  if (m.type === 'widget') p.then(() => setTimeout(() => { try { offlineRefresh(true); } catch {} }, 2500), () => {});
   return p;
 }
 
@@ -14338,6 +14370,73 @@ function pickerSource() {
 }
 // ---- Lazy stubs for external manifest modules (see bootModules) ----
 const _manifestById = new Map();
+
+// ---- Offline readiness of widgets ------------------------------------------
+// The service worker precaches every manifest module's files on install, but
+// that can be partial (a flaky install, a new widget since the last visit) and
+// a widget's code may also come in later on first use. A widget is "ready" when
+// all of its listed files (entry, css, precache) are in the offline cache; an
+// inline (built-in) widget is ready when txt.html itself is. The picker and the
+// Arcade show this as a small dot.
+const _offReady = new Map();      // manifest id → boolean
+let _offShell = null;             // txt.html cached? (null: not read yet)
+let _offScanAt = 0, _offScanP = null;
+const _offSubs = new Set();
+async function _offlineScan() {
+  if (!(window.caches && typeof caches.keys === 'function')) return;
+  const names = (await caches.keys()).filter(n => /^cade-v\d+$/.test(n));
+  const have = new Set();
+  for (const n of names) {
+    try { const c = await caches.open(n); for (const req of await c.keys()) have.add(req.url); } catch {}
+  }
+  const abs = (f) => { try { return new URL('./txt/' + f, location.href).href; } catch { return ''; } };
+  _offShell = have.has(new URL('./txt.html', location.href).href);
+  for (const [id, m] of _manifestById) {
+    if (!m || m.type !== 'widget') continue;
+    const files = [m.entry, m.css].concat(Array.isArray(m.precache) ? m.precache : []).filter(f => typeof f === 'string' && f);
+    _offReady.set(id, files.length > 0 && files.every(f => have.has(abs(f))));
+  }
+  _offScanAt = Date.now();
+  _offSubs.forEach(fn => { try { fn(); } catch {} });
+  try { if (pickerOpen) renderPickerList(); } catch {}
+}
+function offlineRefresh(force) {
+  if (_offScanP) return _offScanP;
+  if (!force && _offScanAt && Date.now() - _offScanAt < 8000) return Promise.resolve();
+  _offScanP = _offlineScan().catch(() => {}).finally(() => { _offScanP = null; });
+  return _offScanP;
+}
+function offlineStatus(key) {
+  key = String(key || '');
+  if (!key) return null;
+  let m = _manifestById.get(key);
+  if (!m) { const k = key.toLowerCase(); for (const x of _manifestById.values()) if (x && x.type === 'widget' && String(x.name || '').toLowerCase() === k) { m = x; break; } }
+  if (m) return _offReady.has(m.id) ? (_offReady.get(m.id) ? 'ready' : 'missing') : null;
+  const k = key.toLowerCase();
+  if (WIDGETS.some(w => !w.__moduleId && String(w.name || '').toLowerCase() === k)) return _offShell == null ? null : (_offShell ? 'ready' : 'missing');
+  return null;
+}
+// The dot for a picker row (widgets only).
+function _offDotHtml(st) {
+  if (st === 'ready') return '<span class="off-dot ready" title="Saved for offline use" aria-label="Saved for offline use"></span>';
+  if (st === 'missing') return '<span class="off-dot missing" title="Not saved for offline use yet — open it once while online" aria-label="Not saved for offline use yet"></span>';
+  return '';
+}
+window.__cadeOfflineStatus = offlineStatus;
+window.__cadeOfflineRefresh = offlineRefresh;
+window.__cadeOfflineOn = function (fn) {
+  if (typeof fn !== 'function') return () => {};
+  _offSubs.add(fn);
+  return () => _offSubs.delete(fn);
+};
+if ('serviceWorker' in navigator) {
+  // The worker says when it has (re)filled the cache; a new worker taking over
+  // means a fresh cache too.
+  navigator.serviceWorker.addEventListener('message', (e) => {
+    if (e.data && e.data.type === 'cade-cache-updated') offlineRefresh(true);
+  });
+  navigator.serviceWorker.addEventListener('controllerchange', () => setTimeout(() => offlineRefresh(true), 1500));
+}
 function registerWidgetStub(m) {
   registerWidget({
     name: m.name, description: m.description, icon: m.icon, tags: m.tags,
@@ -14468,6 +14567,7 @@ window.openPicker = function() {
   filteredScripts = pickerSource();
   _pickerHints.clear();
   _intentLoad();
+  offlineRefresh();   // the offline dots (re-reads the cache at most every few seconds)
   document.getElementById('picker-overlay').classList.add('open');
   const searchEl = document.getElementById('picker-search');
   searchEl.value = '';
@@ -14490,16 +14590,20 @@ function renderPickerList() {
     listEl.innerHTML = '<div class="picker-empty">No matching scripts</div>';
     return;
   }
-  listEl.innerHTML = filteredScripts.map((s, i) => `
-    <div class="picker-item ${i === pickerIndex ? 'selected' : ''}${s.__macro ? ' is-macro' : ''}" data-index="${i}">
+  const offNow = _net.state === 'offline';
+  listEl.innerHTML = filteredScripts.map((s, i) => {
+    const off = s.__widget ? offlineStatus(s.__widget.__moduleId || s.name) : null;
+    return `
+    <div class="picker-item ${i === pickerIndex ? 'selected' : ''}${s.__macro ? ' is-macro' : ''}${offNow && off === 'missing' ? ' off-unavail' : ''}" data-index="${i}">
       <div class="picker-item-icon">${s.__macro ? escapeHtml(s.icon || '⚡') : (s.icon || '')}</div>
       <div class="picker-item-info">
-        <div class="picker-item-name">${s.__macro ? escapeHtml(s.name) + '<span class="picker-macro-tag">MACRO</span>' : s.name}</div>
+        <div class="picker-item-name">${s.__macro ? escapeHtml(s.name) + '<span class="picker-macro-tag">MACRO</span>' : s.name}${_offDotHtml(off)}</div>
         <div class="picker-item-desc">${s.__macro ? escapeHtml(s.description) : s.description}</div>${_pickerHints.has(s) ? `
         <div class="picker-item-hint">matches: ${_pickerHints.get(s).split(', ').map(w => '<b>' + escapeHtml(w) + '</b>').join(', ')}</div>` : ''}
       </div>
     </div>
-  `).join('');
+  `;
+  }).join('');
 
   listEl.querySelectorAll('.picker-item').forEach(el => {
     el.addEventListener('click', () => {
@@ -14607,6 +14711,135 @@ const syncState = {
   connListener: null,       // the `.info/connected` listener handle
   serverVersion: null,      // last-known server version counter for active room
 };
+
+// ---- Real connectivity -------------------------------------------------------
+// navigator.onLine only says a network interface is up: a phone with bars but
+// no data, a dead Wi-Fi or a captive portal all read as "online". And the
+// Firebase socket can keep claiming `.info/connected` for minutes after the
+// network has gone. So reachability is measured: a tiny uncached request (a
+// HEAD of this site's favicon, then Google's 204 endpoint as a fallback) that
+// the service worker never answers from cache. A fresh Firebase handshake or
+// an acknowledged write counts as proof too, and skips the next probe.
+// state: 'unknown' (not measured yet) | 'online' | 'offline'.
+const _net = {
+  state: (typeof navigator !== 'undefined' && navigator.onLine === false) ? 'offline' : 'unknown',
+  at: 0,            // when state was last measured or proven
+  evidenceAt: 0,    // last proof of connectivity from the sync stream itself
+  inflight: null,   // the probe in progress (deduped)
+  timer: null,      // next scheduled probe
+  subs: new Set(),
+};
+const NET_TIMEOUT_MS = 7000;
+const NET_EVERY_ONLINE_MS = 30000;   // re-check this often while online and visible
+const NET_EVERY_OFFLINE_MS = 10000;  // and this often while offline (to notice it's back)
+function _netFetchOk(url, opts) {
+  const ac = typeof AbortController === 'function' ? new AbortController() : null;
+  const t = setTimeout(() => { try { if (ac) ac.abort(); } catch {} }, NET_TIMEOUT_MS);
+  // Any response at all (even a 404 or an opaque one) means the network carried it.
+  return fetch(url, Object.assign({ cache: 'no-store', credentials: 'omit', signal: ac ? ac.signal : undefined }, opts))
+    .then(() => true, () => false)
+    .finally(() => clearTimeout(t));
+}
+async function _netProbe() {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return false;
+  if (typeof fetch !== 'function') return true;
+  const h = location.hostname || '';
+  // A page served from this computer / the LAN answers itself with no internet.
+  const localOrigin = !/^https?:$/.test(location.protocol) || h === 'localhost' || /\.(localhost|local)$/.test(h) ||
+    /^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(h) || h === '[::1]';
+  const bust = 'net=' + Date.now().toString(36);
+  // HTTPS to our own origin can't be faked by a captive portal (a redirect to
+  // the portal fails the same-origin fetch), so a response is real reachability.
+  if (!localOrigin && await _netFetchOk(new URL('./favicon.ico?' + bust, location.href).href, { method: 'HEAD' })) return true;
+  // The sync database itself (a missing, tiny path: `null` or a 401 either
+  // way) — if it answers, the live socket can too, whatever else is blocked.
+  let fb = '';
+  try { fb = (store.get('cade-firebase-url') || '').replace(/\/+$/, ''); } catch {}
+  if (/^https:\/\//.test(fb) && await _netFetchOk(fb + '/__cade_net_probe.json?shallow=true&' + bust, { mode: 'no-cors' })) return true;
+  return _netFetchOk('https://www.gstatic.com/generate_204?' + bust, { mode: 'no-cors' });
+}
+function _netSet(online) {
+  const next = online ? 'online' : 'offline';
+  const prev = _net.state;
+  _net.at = Date.now();
+  if (prev === next) return;
+  _net.state = next;
+  try { _onNetChange(prev, next); } catch (e) { console.warn('net change:', e); }
+}
+// Proof of connectivity from the live stream (a handshake, an acked write).
+function _netEvidence() {
+  _net.evidenceAt = Date.now();
+  _netSet(true);
+  _netSchedule();
+}
+function netCheck() {
+  if (_net.inflight) return _net.inflight;
+  _net.inflight = _netProbe().catch(() => false).then(ok => {
+    _net.inflight = null;
+    _netSet(ok);
+    _netSchedule();
+    return ok;
+  });
+  return _net.inflight;
+}
+function _netSchedule() {
+  clearTimeout(_net.timer);
+  _net.timer = null;
+  if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return; // resumes on show
+  const every = _net.state === 'offline' ? NET_EVERY_OFFLINE_MS : NET_EVERY_ONLINE_MS;
+  _net.timer = setTimeout(() => {
+    _net.timer = null;
+    // Recent proof from the stream (an acked write, a handshake) is as good as a probe.
+    if (_net.state === 'online' && Date.now() - _net.evidenceAt < NET_EVERY_ONLINE_MS) { _netSchedule(); return; }
+    netCheck();
+  }, every);
+}
+function _onNetChange(prev, next) {
+  if (syncState.connected && syncState.firebaseDb) {
+    if (next === 'offline') {
+      // Nothing can reach the server: reconcile before live sync resumes. A
+      // socket that still claims to be connected is a zombie — drop it so the
+      // SDK starts its own reconnect and `.info/connected` tells the truth.
+      syncState.pendingReconcile = true;
+      if (syncState.streamConnected) {
+        try { syncState.firebaseDb.goOffline(); } catch {}
+        try { syncState.firebaseDb.goOnline(); } catch {}
+      }
+    } else if (prev === 'offline' && !syncState.streamConnected) {
+      // Back: don't wait out the SDK's reconnect back-off (up to minutes).
+      try { syncState.firebaseDb.goOffline(); } catch {}
+      try { syncState.firebaseDb.goOnline(); } catch {}
+    }
+  }
+  try { _renderSyncUI(); } catch {}
+  try { if (typeof pickerOpen !== 'undefined' && pickerOpen) renderPickerList(); } catch {}
+  if (prev === 'offline' && next === 'online') {
+    try { if (navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage('REFRESH_CACHE'); } catch {}
+  }
+  const online = next === 'online';
+  _net.subs.forEach(fn => { try { fn(online); } catch {} });
+  try { window.dispatchEvent(new CustomEvent('cade-net', { detail: { online, state: next } })); } catch {}
+}
+window.__cadeNet = _net;
+window.__cadeNetCheck = netCheck;
+window.__cadeNetOn = function (fn) {
+  if (typeof fn !== 'function') return () => {};
+  _net.subs.add(fn);
+  return () => _net.subs.delete(fn);
+};
+window.addEventListener('offline', () => { _netSet(false); _netSchedule(); });
+window.addEventListener('online', () => { netCheck(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') netCheck();
+  else { clearTimeout(_net.timer); _net.timer = null; }
+});
+window.addEventListener('pageshow', (e) => { if (e.persisted) netCheck(); });
+document.addEventListener('resume', () => { netCheck(); });
+try {
+  const nc = navigator.connection;
+  if (nc && typeof nc.addEventListener === 'function') nc.addEventListener('change', () => netCheck());
+} catch {}
+setTimeout(netCheck, 1200);
 
 // Restore saved config
 const savedFirebaseUrl = store.get('cade-firebase-url') || '';
@@ -15396,6 +15629,9 @@ function _fbTrackWrite(promise) {
     _fbStallTimer = setInterval(() => {
       if (_fbWritesOut <= 0) { clearInterval(_fbStallTimer); _fbStallTimer = null; return; }
       if (!syncState.streamConnected || !navigator.onLine) { _fbLastAckAt = Date.now(); return; }
+      // The stream claims to be up but nothing has been acknowledged for a
+      // while: measure the network now rather than keep showing "live".
+      if (Date.now() - _fbLastAckAt > 8000) netCheck();
       if (Date.now() - _fbLastAckAt > WRITE_STALL_MS && syncState.firebaseDb) {
         console.warn('Sync: writes unacknowledged for ' + (WRITE_STALL_MS / 1000) + 's — reconnecting');
         _fbLastAckAt = Date.now();
@@ -15404,7 +15640,10 @@ function _fbTrackWrite(promise) {
       }
     }, 5000);
   }
-  return promise.finally(() => { _fbWritesOut--; _fbLastAckAt = Date.now(); });
+  return promise.then(
+    (v) => { _netEvidence(); return v; },   // the server acknowledged it: we're reachable
+    (e) => { throw e; }
+  ).finally(() => { _fbWritesOut--; _fbLastAckAt = Date.now(); });
 }
 
 // ---- Following another device's upload as it happens (`live`) ----
@@ -15751,8 +15990,30 @@ function _applySyncUI(status, text) {
   const sActions = document.getElementById('sync-connected-actions');
   if (sActions) sActions.style.display = syncState.connected ? '' : 'none';
 }
+// What the sync code last asked to show. The dot itself only claims "live"
+// when the stream really is up AND the network is measured as reachable —
+// callers saying 'connected' right after a room switch, or a zombie socket,
+// used to paint it green with no service at all.
+let _syncUIWant = { status: '', text: 'Sync off' };
 function updateSyncUI(status, text) {
+  _syncUIWant = { status: status || '', text: text || '' };
+  _renderSyncUI();
+}
+function _renderSyncUI() {
   if (_connectingTimer) { clearTimeout(_connectingTimer); _connectingTimer = null; }
+  let { status, text } = _syncUIWant;
+  if (_net.state === 'offline') {
+    if (status === 'connected' || status === 'connecting') {
+      status = 'offline';
+      text = 'Offline — no connection. Changes are kept on this device and sync when you’re back.';
+    } else if (status === '') {
+      status = 'offline';
+      text = (text || 'Sync off') + ' · offline';
+    }
+  } else if (status === 'connected' && !syncState.streamConnected) {
+    status = 'connecting';
+    text = 'Connecting…';
+  }
   if (status === 'connecting') {
     // Defer the amber "connecting" state so brief reconnects (a normal room
     // switch) don't flicker green->amber->green. If we reach connected/off
@@ -16371,6 +16632,9 @@ function attachConnListener(db) {
   syncState.connListener = ref.on('value', (snap) => {
     const isConn = snap.val() === true;
     syncState.streamConnected = isConn;
+    // A fresh handshake is proof the network works; a drop is worth measuring
+    // (was it the network, or just this socket?).
+    if (isConn) _netEvidence(); else netCheck();
     if (!syncState.connected) return;
     if (isConn) {
       updateSyncUI('connected', syncState.roomName || 'Synced');
@@ -16384,7 +16648,7 @@ function attachConnListener(db) {
       // Stream dropped — the next time it comes back we must reconcile before
       // resuming live sync, in case the user edits in the meantime.
       syncState.pendingReconcile = true;
-      updateSyncUI('connecting', 'Offline');
+      updateSyncUI('connecting', 'Reconnecting…');
     }
   });
 }
@@ -16991,8 +17255,9 @@ window.disconnectSync = function() {
 window.addEventListener('offline', () => {
   if (syncState.connected) {
     // We're no longer live — force a reconcile before resuming sync next time.
+    // (The measured-connectivity code above turns the dot into the offline ring.)
     syncState.pendingReconcile = true;
-    updateSyncUI('connecting', 'Offline');
+    updateSyncUI('connecting', 'Reconnecting…');
   }
 });
 window.addEventListener('online', () => {
@@ -22905,6 +23170,35 @@ window.openBurnShare = function() {
   }, 2500);
 })();
 
+// The Keepers of Forgotten Things (txt/widgets/keepers/) — a two-player story
+// game, lazy. A #keepers=<payload> invite link (or this tab's open game, after
+// a reload) opens the game full-page; the hash is cleared at once, since the
+// payload holds the game's key.
+function _keepersModule() {
+  if (window.__cadeKeepers) return Promise.resolve(window.__cadeKeepers);
+  const t0 = Date.now();
+  return new Promise((res, rej) => {
+    (function go() {
+      const m = _manifestById.get('keepers') || (Date.now() - t0 > 4000 ? { id: 'keepers', entry: 'widgets/keepers/keepers.js', css: 'widgets/keepers/keepers.css' } : null);
+      if (!m) { setTimeout(go, 100); return; }
+      loadModule(m).then(() => window.__cadeKeepers ? res(window.__cadeKeepers) : rej(new Error('keepers module missing')), rej);
+    })();
+  });
+}
+(function() {
+  let payload = null, fromLink = false;
+  try {
+    const m = (window.location.hash || '').match(/[#&]keepers=([A-Za-z0-9_-]+)/);
+    if (m) {
+      payload = m[1]; fromLink = true;
+      window.history.replaceState({}, document.title, window.location.pathname + window.location.search);
+    } else payload = sessionStorage.getItem('cade-keepers-open');
+  } catch (e) {}
+  if (payload) {
+    _keepersModule().then(K => K.openLink(payload, { fromLink })).catch(() => showToast('Couldn’t open the story — check your connection and reload', 'error', 5000));
+  }
+})();
+
 // Public share link (#p=...) — a compressed, self-contained copy of a document
 // embedded in the URL hash (so the text never hits the server). Read on load,
 // after the bootstrap, so it can open the shared text (#15). Core promise:
@@ -28689,6 +28983,8 @@ async function bootModules() {
   }
   // Refresh an open picker so newly-registered metadata shows immediately.
   try { if (typeof pickerOpen !== 'undefined' && pickerOpen) renderPickerList(); } catch {}
+  // Which widgets are already saved for offline use (the picker / Arcade dots).
+  setTimeout(() => { try { offlineRefresh(true); } catch {} }, 1500);
 }
 // Gated/optional editor plugin: register a toggle Setting; registerSetting calls
 // apply() with the stored value immediately, so an enabled plugin loads eagerly.
@@ -28831,12 +29127,9 @@ if ('serviceWorker' in navigator) {
     });
   }).catch(() => {});
 
-  // On reconnect: refresh the cached HTML in the background (do NOT delete the cache)
-  window.addEventListener('online', () => {
-    if (navigator.serviceWorker.controller) {
-      navigator.serviceWorker.controller.postMessage('REFRESH_CACHE');
-    }
-  });
+  // On reconnect: refresh the cached HTML in the background (do NOT delete the
+  // cache). "Reconnect" is measured (see _onNetChange), so it also fires when
+  // mobile data comes back without the browser ever having gone "offline".
 }
 </script></body>
 </html>
