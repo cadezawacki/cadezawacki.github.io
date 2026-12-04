@@ -35,7 +35,7 @@
   var CLUE_KINDS = { person: 1, thing: 1, word: 1, time: 1, lie: 1 };
   var PENS = ['me', '#e05d5d', '#3f7fd9', '#2f9e6e', '#d9902a', 'hl'];
   var HL = { c: '#f2cf3b', w: 16, o: 0.45 };
-  var ZMIN = 0.4, ZMAX = 1.6, HOLD_MS = 420;
+  var ZMIN = 0.4, ZMAX = 2, HOLD_MS = 420;
   var VIEWS = {};   // per story + role, survives remounts: zoom, scroll, what was seen
   var uid = 0;
 
@@ -130,7 +130,7 @@
     var view = VIEWS[vkey] || (VIEWS[vkey] = { z: 0, sx: 0, sy: 0, seen: null, sseen: null });
     var V = {
       cards: {}, order: [], strs: {}, ink: {}, menu: null, drawer: null, dsig: '', edit: null, tie: null, pen: null,
-      press: null, drag: null, pull: null, pan: null, draw: null, auto: null, hl: {}, W: 0, H: 0, z: 1,
+      press: null, drag: null, pull: null, pan: null, pinch: null, draw: null, auto: null, hl: {}, W: 0, H: 0, z: 1,
       lsig: '', ssig: '', isig: '', csig: '', asig: '', restored: false, dead: false, timers: [], ptrs: {}, narrow: false, pending: null
     };
     var touchUI = !!(root.matchMedia && root.matchMedia('(hover: none)').matches);
@@ -464,7 +464,7 @@
         el.style.setProperty('--kpb-me', me === 'A' ? ca : cb); el.style.setProperty('--kpb-them', me === 'A' ? cb : ca);
         ui.legend.innerHTML = '<i class="is-' + me + '"></i>' + esc(nm[me] || '') + ' <span>(you)</span><i class="is-' + them + '"></i>' + esc(nm[them] || '');
         ui.tip.textContent = V.pen ? 'Draw on the board. Two fingers scroll.' : V.tie ? 'Tap the card to tie the string to.' :
-          touchUI ? 'Drag a pin onto a card to tie a string · hold a card to move it or for more' : 'Drag a pin onto a card to tie a string · right-click a card for more';
+          touchUI ? 'Drag a pin onto a card to tie a string · hold a card to move it or for more · pinch to zoom' : 'Drag a pin onto a card to tie a string · right-click a card for more';
       }
       var acc = !!call(host.canAccuse);
       if (acc !== V.acc) {
@@ -887,9 +887,10 @@
       V.ptrs[e.pointerId] = [e.clientX, e.clientY];
       var n = Object.keys(V.ptrs).length;
       try { ui.pad.setPointerCapture(e.pointerId); } catch (x) { /* ignore */ }
-      if (n >= 2) { // two fingers: scroll instead
+      if (n >= 2) { // two fingers: pinch and scroll instead of drawing
         if (V.draw) { V.draw = null; if (livePath) { livePath.remove(); livePath = null; } }
-        V.pan = { two: true, c: mid2(), sl: ui.scroll.scrollLeft, st: ui.scroll.scrollTop };
+        V.pan = { two: true };
+        pinchStart(two());
         return;
       }
       if (V.pen.erase) { V.draw = { erase: true, pid: e.pointerId, gone: {} }; eraseAt(e); return; }
@@ -898,11 +899,11 @@
       livePath = sv('path', { class: 'kpb-ink-p is-live', stroke: col, 'stroke-width': V.draw.w, 'stroke-opacity': V.draw.o, d: strokeD([p]) });
       ui.ink.appendChild(livePath);
     }
-    function mid2() { var ks = Object.keys(V.ptrs), a = V.ptrs[ks[0]], b = V.ptrs[ks[1]] || a; return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; }
+    function two() { var ks = Object.keys(V.ptrs); return [V.ptrs[ks[0]], V.ptrs[ks[1]]]; }
     function padMove(e) {
       if (!V.pen) return;
       if (V.ptrs[e.pointerId]) V.ptrs[e.pointerId] = [e.clientX, e.clientY];
-      if (V.pan && V.pan.two) { var m = mid2(); ui.scroll.scrollLeft = V.pan.sl - (m[0] - V.pan.c[0]); ui.scroll.scrollTop = V.pan.st - (m[1] - V.pan.c[1]); return; }
+      if (V.pan && V.pan.two) { if (Object.keys(V.ptrs).length >= 2) pinchMove(two()); return; }
       var D = V.draw; if (!D || D.pid !== e.pointerId) return;
       if (D.erase) { eraseAt(e); return; }
       var evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
@@ -915,7 +916,12 @@
     }
     function padUp(e) {
       delete V.ptrs[e.pointerId];
-      if (V.pan && V.pan.two) { if (!Object.keys(V.ptrs).length) V.pan = null; return; }
+      if (V.pan && V.pan.two) {
+        var left = Object.keys(V.ptrs).length;
+        if (left < 2) pinchEnd();
+        if (!left) V.pan = null;
+        return;
+      }
       var D = V.draw; if (!D || D.pid !== e.pointerId) return;
       V.draw = null;
       if (D.erase) return;
@@ -944,7 +950,7 @@
 
     // ---------------------------------------------------------------- pointers on the board
     function onDown(e) {
-      if (V.pen || V.dead) return;
+      if (V.pen || V.dead || V.pinch) return;
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       var t = e.target;
       if (t.closest('.kpb-ta') || t.closest('.kpb-more')) return;
@@ -1167,6 +1173,60 @@
       var r = ui.scroll.getBoundingClientRect();
       setZoom(V.z * Math.exp(-e.deltaY * 0.01), e.clientX - r.left, e.clientY - r.top);
     }, { passive: false });
+    // Pinch to zoom: two fingers zoom around the point between them, and the
+    // board moves with them. (One finger still scrolls natively; in marker
+    // mode the pad's pointers come here through the same pinchStart/Move.)
+    function tpts(e) { return [[e.touches[0].clientX, e.touches[0].clientY], [e.touches[1].clientX, e.touches[1].clientY]]; }
+    function pinchStart(pts) {
+      var r = ui.scroll.getBoundingClientRect(), m = pinchMid(pts, r);
+      V.pinch = { z0: V.z, d0: Math.max(12, pinchDist(pts)), bx: (ui.scroll.scrollLeft + m[0]) / V.z, by: (ui.scroll.scrollTop + m[1]) / V.z, pts: pts, raf: 0 };
+      if (V.menu) closeMenu();
+      el.classList.add('is-pinching');
+    }
+    function pinchMove(pts) {
+      var P = V.pinch; if (!P) return;
+      P.pts = pts;
+      if (P.raf) return;
+      P.raf = requestAnimationFrame(function () {
+        P.raf = 0;
+        if (V.dead || V.pinch !== P) return;
+        var r = ui.scroll.getBoundingClientRect(), m = pinchMid(P.pts, r);
+        setZoom(P.z0 * pinchDist(P.pts) / P.d0, m[0], m[1]);
+        ui.scroll.scrollLeft = Math.max(0, P.bx * V.z - m[0]);
+        ui.scroll.scrollTop = Math.max(0, P.by * V.z - m[1]);
+      });
+    }
+    function pinchEnd() {
+      if (!V.pinch) return;
+      if (V.pinch.raf) cancelAnimationFrame(V.pinch.raf);
+      V.pinch = null;
+      el.classList.remove('is-pinching');
+    }
+    function pinchMid(pts, r) { return [(pts[0][0] + pts[1][0]) / 2 - r.left, (pts[0][1] + pts[1][1]) / 2 - r.top]; }
+    function pinchDist(pts) { return Math.hypot(pts[0][0] - pts[1][0], pts[0][1] - pts[1][1]); }
+    ui.scroll.addEventListener('touchstart', function (e) {
+      if (V.pen || V.dead || e.touches.length !== 2 || V.drag || V.pull) return;   // a card in hand: a second finger does nothing
+      cancelPress();
+      pinchStart(tpts(e));
+    }, { passive: true });
+    ui.scroll.addEventListener('touchmove', function (e) {
+      if (!V.pinch || V.pen || e.touches.length < 2) return;
+      if (e.cancelable) e.preventDefault();   // no native scroll fighting the pinch
+      pinchMove(tpts(e));
+    }, { passive: false });
+    var touchUp = function (e) { if (V.pinch && !V.pen && e.touches.length < 2) pinchEnd(); };
+    ui.scroll.addEventListener('touchend', touchUp);
+    ui.scroll.addEventListener('touchcancel', touchUp);
+    // Safari: a trackpad pinch arrives as gesture events (on iOS the touch pinch above has it).
+    var gz = null;
+    ui.scroll.addEventListener('gesturestart', function (e) { e.preventDefault(); gz = V.pinch || V.pen ? null : V.z; });
+    ui.scroll.addEventListener('gesturechange', function (e) {
+      e.preventDefault();
+      if (gz == null || V.pinch) return;
+      var r = ui.scroll.getBoundingClientRect();
+      setZoom(gz * e.scale, e.clientX - r.left, e.clientY - r.top);
+    });
+    ui.scroll.addEventListener('gestureend', function (e) { e.preventDefault(); gz = null; });
     ui.scroll.addEventListener('keydown', function (e) {
       var ce = e.target.classList && e.target.classList.contains('kpb-card') ? e.target : null;
       if (!ce || ce.classList.contains('is-draft')) return;
