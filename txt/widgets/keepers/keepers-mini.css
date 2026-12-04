@@ -238,6 +238,25 @@
 .kpm .kpm-dots { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
 .kpm .kpm-dot { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--kpm-line-strong); background: transparent; transition: background-color 0.12s, border-color 0.12s; }
 .kpm .kpm-dot.is-on { background: var(--kpm-accent); border-color: var(--kpm-accent); }
+.kpm .kpm-st-name { font-size: 8px; font-weight: 600; fill: var(--kpm-muted); text-anchor: middle; letter-spacing: 0.02em; transition: fill 0.12s; }
+.kpm .kpm-st-note.is-lit .kpm-st-name { fill: var(--kpm-accent); }
+/* pads that write a mark (· —) show it large in place of the colored dot */
+.kpm .kpm-pad.has-mark { justify-content: center; align-items: center; flex-direction: column; gap: 2px; padding: 6px 6px 8px; max-width: 120px; }
+.kpm .kpm-pad.has-mark::before { display: none; }
+.kpm .kpm-pad-m { font-size: 26px; line-height: 26px; font-weight: 700; color: var(--pad); letter-spacing: 0; }
+.kpm .kpm-pad.is-lit .kpm-pad-m { color: var(--kpm-on-accent); }
+.kpm .kpm-pad.is-sep { --pad: var(--kpm-line-strong); }
+.kpm .kpm-pad.is-sep .kpm-pad-m { color: var(--kpm-muted); }
+/* the tape: what you have tapped so far, readable mark by mark */
+.kpm .kpm-tape {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 6px; width: 100%; max-width: 440px; min-height: 40px;
+  padding: 6px 10px; border: 1px dashed var(--kpm-line-strong); border-radius: 8px; background: var(--kpm-surface-2);
+}
+.kpm .kpm-tape-m { font-family: var(--kpm-mono); font-size: 20px; line-height: 24px; font-weight: 700; color: var(--kpm-ink); min-width: 10px; text-align: center; }
+.kpm .kpm-tape-sep { width: 1px; height: 20px; margin: 0 6px; background: var(--kpm-faint); }
+.kpm .kpm-tape-hint { font-size: 13px; color: var(--kpm-faint); }
+/* a breather after several wrong tries */
+.kpm.kpm-is-cooling .kpm-foot-r .kpm-btn-p { opacity: 0.55; }
 
 /* ---------- 5. toggles ---------- */
 .kpm .kpm-lamps { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; max-width: 100%; }
@@ -414,6 +433,8 @@
 .kpm .kpm-pglyph { font-size: 24px; line-height: 1; display: flex; align-items: center; justify-content: center; min-height: 28px; }
 .kpm .kpm-pglyph svg { width: 32px; height: 32px; display: block; }
 .kpm .kpm-plab { font-size: 12px; line-height: 1.2; text-align: center; overflow-wrap: anywhere; color: var(--kpm-text); }
+.kpm .kpm-psub { font-size: 11px; line-height: 1.25; text-align: center; color: var(--kpm-muted); }
+.kpm .kpm-pcard:has(.kpm-psub) .kpm-plab { font-weight: 600; }
 .kpm .kpm-pcard.is-on { border-color: var(--kpm-accent); background: var(--kpm-accent-tint); outline: 1px solid var(--kpm-accent); outline-offset: -2px; }
 
 /* ---------- 14. grid ---------- */

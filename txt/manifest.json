@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "2026.12.04-3",
+  "version": "2026.12.04-5",
   "modules": [
     {
       "id": "crawler",
@@ -2744,9 +2744,9 @@
       "id": "keepers",
       "type": "widget",
       "name": "The Keepers of Forgotten Things",
-      "description": "A two-player mystery: two reporters, a village that keeps what the world forgets, and a death at the clock tower. Play together by invite link — live or over days",
+      "description": "Mysteries for two players: two reporters in a village that keeps what the world forgets, two couriers on a frozen river, two inspectors on the last night train. Play together by invite link — live or over days",
       "icon": "🧤",
-      "tags": "game,two player,2 player,multiplayer,co-op,coop,together,mystery,detective,text adventure,interactive fiction,zork,story,puzzle,invite,keepers",
+      "tags": "game,two player,2 player,multiplayer,co-op,coop,together,mystery,detective,text adventure,interactive fiction,zork,story,puzzle,invite,keepers,spy,espionage,train,night train",
       "entry": "widgets/keepers/keepers.js",
       "css": "widgets/keepers/keepers.css",
       "precache": [
@@ -2756,7 +2756,18 @@
         "widgets/keepers/keepers-mini.js",
         "widgets/keepers/keepers-mini.css",
         "widgets/keepers/keepers-audio.js",
-        "widgets/keepers/keepers-art.js"
+        "widgets/keepers/keepers-art.js",
+        "widgets/keepers/keepers-story-linden.js",
+        "widgets/keepers/keepers-art-linden.js",
+        "widgets/keepers/keepers-story-aurelia.js",
+        "widgets/keepers/keepers-art-aurelia.js",
+        "widgets/keepers/keepers-bot.js",
+        "widgets/keepers/keepers-story-practice.js",
+        "widgets/keepers/keepers-art-practice.js",
+        "widgets/keepers/keepers-board.js",
+        "widgets/keepers/keepers-board.css",
+        "widgets/keepers/keepers-tools.js",
+        "widgets/keepers/keepers-tools.css"
       ]
     },
     {

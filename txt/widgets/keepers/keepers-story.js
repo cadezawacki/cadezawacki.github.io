@@ -27,14 +27,28 @@
   // Map positions are on a loose grid (x right, y down).
   S.areas = { road: 'The Way In', village: 'Ambry', tower: 'The Clock Tower', river: 'The River', north: 'The North Fields' };
 
+  // clock: in-game time when the chapter begins; until: a time its clock never passes;
+  // date: the in-game day. Ambry keeps no calendar of its own, but the reporters do.
   S.chapters = [
-    { title: 'The Way In', sub: 'Evening', music: 'road', time: 'dusk' },
-    { title: 'Ambry', sub: 'The first day', music: 'village', time: 'day' },
-    { title: 'The Morning After', sub: 'The second day', music: 'mystery', time: 'day' },
-    { title: 'The Keeping House', sub: 'The second afternoon', music: 'mystery', time: 'day' },
-    { title: 'The Hour Behind', sub: 'Dusk', music: 'past', time: 'dusk' },
-    { title: 'The Story', sub: 'The second night', music: 'tension', time: 'night' },
-    { title: 'Epilogue', sub: '', music: 'epilogue', time: 'day' }
+    { title: 'The Way In', sub: 'Evening', music: 'road', time: 'dusk', date: '1987-10-16', clock: '18:00', until: '19:40', step: 4 },
+    { title: 'Ambry', sub: 'The first day', music: 'village', time: 'day', date: '1987-10-17', clock: '08:20', until: '23:00', step: 10 },
+    { title: 'The Morning After', sub: 'The second day', music: 'mystery', time: 'day', date: '1987-10-18', clock: '07:10', until: '11:50', step: 4 },
+    { title: 'The Keeping House', sub: 'The second afternoon', music: 'mystery', time: 'day', date: '1987-10-18', clock: '12:40', until: '17:45', step: 2 },
+    { title: 'The Hour Behind', sub: 'Dusk', music: 'past', time: 'dusk', date: '1987-10-18', clock: '18:10', until: '20:45', step: 4 },
+    { title: 'The Story', sub: 'The second night', music: 'tension', time: 'night', date: '1987-10-18', clock: '21:00', until: '23:50', step: 1 },
+    { title: 'Epilogue', sub: '', music: 'epilogue', time: 'day', date: '1987-10-22', clock: '10:00' }
+  ];
+  // In-game minutes per world-changing action (by either player).
+  S.clock = { step: 6 };
+  // Days that matter, for the calendar on the case board.
+  S.calendar = [
+    { date: '1987-10-13', label: 'The Mayor’s letter arrives: an invitation to Ambry' },
+    { date: '1987-10-16', label: 'Dusk: the two of you meet at the Gate of Two Stones' },
+    { date: '1987-10-18', label: 'Noon: Ansel will show you both “everything”', if: 'met:ansel' },
+    { date: '1987-10-18', label: 'Ansel is found at the foot of the clock tower stairs. The clock stopped at five past twelve.', if: 'ch>=2' },
+    { date: '1987-10-22', label: 'The new moon: Odile will draw Ambry onto the map' },
+    { date: '1978-10-20', label: 'A child of about three is found asleep on the Weather Steps, in the rain', if: 'clue:arrivals' },
+    { date: '1978-10-20', label: 'A child of about three, in red mittens, is lost in fog on the Hollin Moor road', if: 'clue:page_bottom|clue:page61' }
   ];
 
   // ================================================================ ROOMS
@@ -77,7 +91,7 @@
       name: 'Reed Path', area: 'road', pos: [7.8, 14.6], surface: 'grass', amb: 'river',
       desc: [
         { if: 'solved:stones', say: 'The stepping stones you trusted lead safely through the reeds. North, the path rises to a gate between two standing stones.' },
-        { say: 'The ferry has left you on a bank of tall reeds. Through them runs a line of flat stepping stones over black water — eight stones, each carved with something small: a glove, a key, a coin, a bell, a fish, a leaf, a crown, a cup. Some of them, you suspect, would rather you didn’t step on them.' }
+        { say: 'The ferry has left you on a bank of tall reeds. Through them runs a scatter of flat stepping stones over black water — twelve stones, each carved with something small: a glove, a key, a coin, a bell, a fish, a leaf, a crown, a cup, a hat, a balloon, a button, a bottle. Some of them, you suspect, would rather you didn’t step on them.' }
       ],
       exits: { s: 'ferry_landing', n: { to: 'gate', if: 'solved:stones', fail: 'You put a foot on the nearest stone and it tips like a seesaw. Better to know which stones are honest.' } }
     },
@@ -321,7 +335,7 @@
     },
     keeping_house: {
       name: 'The Keeping House', area: 'north', pos: [6, 4.0], surface: 'stone', amb: 'room', short: 'Keeping',
-      desc: 'Inside, the Keeping House is one round room of shelves, each holding a single object under a glass bell — the first glove, the first key, the first coin, the first lost balloon, all the firsts of Ambry. In the middle stands a tall lectern with a locked lid. On the lid are three brass dials, each engraved with words.',
+      desc: 'Inside, the Keeping House is one round room of shelves, each holding a single object under a glass bell — the first glove, the first key, the first coin, the first lost balloon, all the firsts of Ambry. In the middle stands a tall lectern with a locked lid. On the lid are four brass dials, each engraved with words.',
       exits: { out: 'keeping_steps' }
     },
     orchard: {
@@ -355,16 +369,16 @@
   var LETTER_COMMON = 'The paper is so thick it could stand up by itself. The handwriting is large, generous and very sure of itself:\n\n“To the Reporter whose name is written below —\n\nBy order of the Council of Keepers, and in accordance with the Law of Two Witnesses, you are invited to AMBRY: a village you have never heard of, which is not your fault. For three hundred years the world has kept forgetting us. At the next new moon our mapmaker will draw Ambry onto the map at last, and before the world reads our name, it should read our story. It must be written by two reporters, because in Ambry nothing is true until two have seen it.\n\nThe other reporter carries the other half of these directions. Meet at the Gate of Two Stones. Come at dusk. Bring nothing you would mind losing.\n\nWith great anticipation, and a promise I fully intend to keep,\nBEATRIX, Mayor of Ambry, Keeper of Promises Made in Passing.”';
   S.items = {
     letter_a: {
-      name: 'your letter', proper: true, nouns: 'letter, invitation, envelope, directions, half, seal, wax seal, my letter', icon: 'envelope',
-      desc: LETTER_COMMON + '\n\nBelow, in the same hand: “YOUR HALF: From the Old Road, walk north to the milestone that says nothing. It answers only to the four signs pressed into the OTHER reporter’s seal. Then the birches — the other reporter knows the order of the trees.\n\nAnd please tell the other reporter: at the reeds, step only on the things Ambry keeps — what is lost from a pair, what has lost its door, and what was wished away.”\n\nThe wax seal on your envelope is pressed with a ring of marks: a long dash, a dot, a dot, a long dash, a dot. Under it, in tiny letters: FOR THE FERRY.',
+      name: 'road letter', nouns: 'letter, invitation, envelope, directions, half, seal, wax seal, my letter, road letter, road half, old road letter, road', icon: 'envelope',
+      desc: 'The envelope is addressed in the Mayor’s big hand: THE ROAD.\n\n' + LETTER_COMMON + '\n\nBelow, in the same hand: “YOUR HALF: From the Old Road, walk north to the milestone that says nothing. It answers only to the four signs pressed into the seal of the river letter, which the OTHER reporter carries. Then the birches — the other reporter knows the order of the trees.\n\nAnd please tell the other reporter: at the reeds, step only on the things Ambry keeps — what is lost from a pair, what has lost its door, and what was wished away.”\n\nThe wax seal on the envelope is pressed with a row of eight marks, read left to right:\n\n— · · — · — — ·\n\n(long, short, short, long, short, long, long, short). Under it, in tiny letters: FOR THE FERRY. A DOT IS A TAP; A DASH, A LONG RING.',
       verbs: { read: null }
     },
     letter_b: {
-      name: 'your letter', proper: true, nouns: 'letter, invitation, envelope, directions, half, seal, wax seal, my letter', icon: 'envelope',
-      desc: LETTER_COMMON + '\n\nBelow, in the same hand: “YOUR HALF: At the Ferry Landing, ring for the ferry in the rhythm pressed into the OTHER reporter’s seal. Then the reeds — the other reporter knows which stones are honest.\n\nAnd please tell the other reporter: in the birch wood, go first to the tree with a knot like an eye, then to the tree the lightning split, then to the tree wearing a blue ribbon, then to the youngest tree. Last of all, pass the whispering tree — and don’t listen to it.”\n\nThe wax seal on your envelope is pressed with four signs in a ring: a crescent moon, a flower, a star and a heart. Under it, in tiny letters: FOR THE MILESTONE.'
+      name: 'river letter', nouns: 'letter, invitation, envelope, directions, half, seal, wax seal, my letter, river letter, river half, river', icon: 'envelope',
+      desc: 'The envelope is addressed in the Mayor’s big hand: THE RIVER.\n\n' + LETTER_COMMON + '\n\nBelow, in the same hand: “YOUR HALF: At the Ferry Landing, ring for the ferry in the rhythm pressed into the seal of the road letter, which the OTHER reporter carries. Then the reeds — the other reporter knows which stones are honest.\n\nAnd please tell the other reporter: in the birch wood, go first to the tree with a knot like an eye, then to the tree the lightning split, then to the tree wearing a blue ribbon, then to the youngest tree. Last of all, pass the whispering tree — and don’t listen to it.”\n\nThe wax seal on the envelope is pressed with four signs in a ring, read from the top: a crescent moon, a flower, a star and a heart. Under it, in tiny letters: FOR THE MILESTONE.'
     },
-    press_a: { name: 'press pass', nouns: 'pass, press pass, card, badge', icon: 'card', desc: 'A card stamped with a knot: PRESS — AMBRY. Under it, your name in the Mayor’s big handwriting, and below that: “By the Law of Two Witnesses, the bearer may ask anyone anything. Answers are not guaranteed.”' },
-    press_b: { name: 'press pass', nouns: 'pass, press pass, card, badge', icon: 'card', desc: 'A card stamped with a knot: PRESS — AMBRY. Under it, your name in the Mayor’s big handwriting, and below that: “By the Law of Two Witnesses, the bearer may ask anyone anything. Answers are not guaranteed.”' },
+    press_a: { name: 'green press pass', nouns: 'pass, press pass, card, badge, green pass, green press pass, green card', icon: 'card', desc: 'A green card stamped with a knot: PRESS — AMBRY. Under it, in the Mayor’s big handwriting, a name: {A}. Below that: “By the Law of Two Witnesses, the bearer may ask anyone anything. Answers are not guaranteed.”' },
+    press_b: { name: 'red press pass', nouns: 'pass, press pass, card, badge, red pass, red press pass, red card', icon: 'card', desc: 'A red card stamped with a knot: PRESS — AMBRY. Under it, in the Mayor’s big handwriting, a name: {B}. Below that: “By the Law of Two Witnesses, the bearer may ask anyone anything. Answers are not guaranteed.”' },
     rain_card: {
       name: 'rain-code card', nouns: 'card, rain card, code card, rain code, key, wren card', icon: 'card', clue: 'raincode',
       desc: 'A postcard Wren has covered in tiny drawings: twenty-six little weather marks, each with a letter beside it in careful capitals. Across the top: WRENS RAIN CODE. DONT SHOW ANYONE (EXCEPT YOU).', glyphKey: 'rain'
@@ -434,7 +448,7 @@
     },
     stones: {
       room: 'reed_path', name: 'stepping stones', nouns: 'stones, stepping stones, stone, glove stone, key stone, coin stone', chipLabel: 'Pick your stones', chipCmd: 'step on stones',
-      desc: [{ if: 'solved:stones', say: 'You know the honest stones now.' }, { say: 'Eight stepping stones, each carved: a glove, a key, a coin, a bell, a fish, a leaf, a crown, a cup.' }],
+      desc: [{ if: 'solved:stones', say: 'You know the honest stones now.' }, { say: 'Twelve stepping stones, each carved: a glove, a key, a coin, a bell, a fish, a leaf, a crown, a cup, a hat, a balloon, a button, a bottle.' }],
       verbs: { step: EXAMINE_PUZZLE('stones', 'You’ve crossed already.'), use: EXAMINE_PUZZLE('stones', 'You’ve crossed already.'), climb: EXAMINE_PUZZLE('stones', 'You’ve crossed already.'), go: EXAMINE_PUZZLE('stones', 'You’ve crossed already.') }
     },
     west_stone: {
@@ -714,11 +728,11 @@
     },
     catalog: {
       room: 'keeping_steps', name: 'catalog plate', nouns: 'catalog, plate, brass plate, catalogue', chipLabel: 'Read the catalog',
-      desc: 'An engraved brass plate:\n\nTHE KEEPING HOUSE — CATALOG\nThe first glove · The first key · The first coin · The first balloon · The first hat · The first button · The first bottle · The first bell\n\nTHE BOOK OF ARRIVALS sleeps beneath the three that came first of all: what the wind took, what the well swallowed, and what a hand let go — in the order they came.\n\nAnd under it, much smaller: “The one inside sees the dials. The one outside reads the plate. Two to witness.”'
+      desc: 'An engraved brass plate:\n\nTHE KEEPING HOUSE — CATALOG\nThe first glove · The first key · The first coin · The first balloon · The first hat · The first button · The first bottle · The first bell\n\nTHE BOOK OF ARRIVALS sleeps beneath four of the firsts: what the wind took, what was lost from a pair, what the well swallowed, and what a hand let go — set in the order they came.\n\nAnd under it, much smaller: “The one inside sees the dials. The one outside reads the plate. Two to witness.”'
     },
     lectern: {
       room: 'keeping_house', name: 'lectern', nouns: 'lectern, dials, lid, lock, brass dials', chipLabel: 'Work the lectern dials',
-      desc: [{ if: 'solved:lectern', say: 'The lectern lid stands open over the Book of Arrivals.' }, { say: 'A tall lectern with a locked lid. Three brass dials across the lid, each engraved with the same words: GLOVE · KEY · COIN · BALLOON · HAT · BUTTON · BOTTLE · BELL. Nothing in here tells you which.' }],
+      desc: [{ if: 'solved:lectern', say: 'The lectern lid stands open over the Book of Arrivals.' }, { say: 'A tall lectern with a locked lid. Four brass dials across the lid, each engraved with the same words: GLOVE · KEY · COIN · BALLOON · HAT · BUTTON · BOTTLE · BELL. Nothing in here tells you which.' }],
       verbs: { open: EXAMINE_PUZZLE('lectern', 'It’s open.'), turn: EXAMINE_PUZZLE('lectern', 'It’s open.'), use: EXAMINE_PUZZLE('lectern', 'It’s open.'), unlock: EXAMINE_PUZZLE('lectern', 'It’s open.') }
     },
     arrivals_book: {
@@ -836,7 +850,7 @@
       loc: [FIN, { if: 'ch=0', room: 'mayor_office' }, { if: 'ch=2', room: 'tower_base' }, { if: 'ch=3 !kh_open', room: 'keeping_steps' }, { room: 'mayor_office' }],
       greet: [
         { if: 'finale', say: '@beatrix: Everyone is here. Tell them what you found. Tell it straight — that’s the only promise I ask of you.' },
-        { if: 'ch=1 !passes', do: 'set:passes give:press_a tgive:press_b', say: '@beatrix: There you are! Both of you, at last — and on time, which in Ambry is practically a miracle. Here: press passes. One each. I wrote your names myself.\n@beatrix: Now. Our story. Every keeper in this village looks after one thing the world has forgotten — gloves, keys, coins, balloons, the moment before rain. I want the world to meet them. Talk to them. Help them, if they’ll let you. Five keepers at least, and the story will write itself.\n@beatrix: And start with Ansel, at the Bookbarn. He knows everyone’s history better than they do. Sometimes better than they’d like.' },
+        { if: 'ch=1 !passes', do: 'set:passes give:press_a tgive:press_b', say: '@beatrix: There you are! Both of you, at last — and on time, which in Ambry is practically a miracle. Here: press passes, one each — green for {A}, red for {B}. I wrote your names myself.\n@beatrix: Now. Our story. Every keeper in this village looks after one thing the world has forgotten — gloves, keys, coins, balloons, the moment before rain. I want the world to meet them. Talk to them. Help them, if they’ll let you. Five keepers at least, and the story will write itself.\n@beatrix: And start with Ansel, at the Bookbarn. He knows everyone’s history better than they do. Sometimes better than they’d like.' },
         { if: 'ch>=3 !kh_open !held:mayor_key', do: 'give:mayor_key', say: '@beatrix: Well. You have made a council of me. Here — my key, for the left-hand lock. Pell keeps the other. I’ll stand back; this isn’t a door a Mayor should be seen to open.' },
         { if: 'ch=2', say: '@beatrix: Reporters. I’m so sorry you had to wake to this. Ansel — he must have slipped in the dark. Those stairs have been a disgrace for a hundred years.' },
         { say: '@beatrix: Reporters! How is our story coming along?' }
@@ -1202,6 +1216,29 @@
   };
 
   // People who can talk back with an action instead of words.
+  // Character cards on the case board: only what you'd know from meeting them.
+  var ABOUT = {
+    beatrix: { age: 'about 70', role: 'Mayor of Ambry; Keeper of Promises Made in Passing' },
+    ansel: { age: 'late seventies', role: 'Keeper of Things Found in Secondhand Books, at the Bookbarn' },
+    ida: { age: 'about 40', role: 'Keeper of Single Gloves, at the glove shop' },
+    margit: { age: 'mid-thirties', role: 'Keeper of Single Earrings; Ida’s younger sister' },
+    odile: { age: 'about 50', role: 'Ambry’s mapmaker; Keeper of the Map that Leaves Ambry Out' },
+    wren: { age: 'twelve', role: 'Keeper of the Moment Before Rain, on the Weather Steps' },
+    jonas: { age: 'about 45', role: 'The lamplighter' },
+    bram: { age: 'about 60', role: 'Keeper of the Clock that Runs One Day Behind' },
+    maud: { age: 'about 80', role: 'Keeper of Almost-Remembering; keeps the tea room' },
+    pell: { age: 'about 65', role: 'Keeper of Keys Without Locks, at the Key Hall' },
+    clementine: { age: 'about 55', role: 'Keeper of Coins from Wishing Wells, at the well in the square' },
+    otto: { age: 'about 50', role: 'Keeper of Balloons That Were Let Go, in the balloon loft' },
+    hester: { age: 'about 50', role: 'Keeper of Missing Jigsaw Pieces' },
+    silas: { age: 'about 70', role: 'Keeper of Messages in Bottles, at the weir' },
+    nell: { age: 'about 60', role: 'Keeper of Spare Buttons; mends coats while you talk' },
+    fitz: { age: 'about 25', role: 'Keeper of Hats Lost to the Wind, on Windy Hill' },
+    lark: { age: 'about 20', role: 'Keeper of Names Carved into Trees, in the orchard' },
+    tamsin: { age: 'about 25', role: 'Keeper of Tunes Whistled Once and Forgotten, at the bandstand' }
+  };
+  Object.keys(ABOUT).forEach(function (id) { if (S.npcs[id]) S.npcs[id].about = ABOUT[id]; });
+
   S.npcs.wren.verbs = {
     play: [{ if: 'clue:lullaby', then: S.npcs.wren.shows.lullaby }, { say: 'Wren tilts her head. “That’s not a song I know. Tamsin knows every song. Ask her.”' }]
   };
@@ -1258,39 +1295,45 @@
     milestone: {
       title: 'The milestone',
       spec: { kind: 'dials', title: 'The milestone that says nothing', prompt: 'Four stone rings, each carved with the same six signs. A line on the face marks where they’re read, top ring to bottom.', wheels: [RINGS, RINGS, RINGS, RINGS], answer: ['☾', '✿', '★', '♥'] },
-      hints: ['The milestone answers to the signs pressed into the OTHER reporter’s wax seal.', 'Ask your partner to read you the four signs on their seal, in order.', 'Top to bottom: moon, flower, star, heart.'],
+      hints: ['The milestone answers to the signs pressed into the river letter’s wax seal. The other reporter has it.', 'Ask your partner to read you the four signs on the river letter’s seal, in order from the top.', 'Top to bottom: moon, flower, star, heart.'],
       solve: { say: 'The last ring grinds into place. For a moment nothing happens — then letters rise out of the blank stone face as if they had always been there: AMBRY ↑. North, the fog draws back from a path between birches.', do: 'bsfx:gate' }
     },
     birches: {
       title: 'The birch wood',
       spec: {
         kind: 'order', title: 'The birch wood', prompt: 'Five birches stand out from the rest. Put them in the order you’ll walk to them.',
+        score: false,
         items: [{ id: 'eye', label: 'The tree with a knot like an eye' }, { id: 'split', label: 'The tree the lightning split' }, { id: 'ribbon', label: 'The tree wearing a blue ribbon' }, { id: 'young', label: 'The youngest tree', sub: 'no thicker than your wrist' }, { id: 'whisper', label: 'The whispering tree', sub: 'it leans close' }],
         answer: ['eye', 'split', 'ribbon', 'young', 'whisper']
       },
-      hints: ['The other reporter’s letter knows the order of the trees.', 'Ask your partner what their letter says about the birch wood.', 'Eye, split, ribbon, youngest — and pass the whispering tree last.'],
+      hints: ['The river letter knows the order of the trees. The other reporter has it.', 'Ask your partner what the river letter says about the birch wood.', 'Eye, split, ribbon, youngest — and pass the whispering tree last.'],
       solve: { say: 'You walk the birches in order — eye, split, ribbon, youngest — and pass the whispering tree without listening. Behind you, the trees step politely aside. A pale path runs north to two standing stones.' }
     },
     ferrybell: {
       title: 'The ferry bell',
-      spec: { kind: 'sequence', title: 'The ferry bell', prompt: 'A short tap, or a long low ring if you hold the pull. Ring for the ferry.', pads: [{ id: 'short', label: 'Tap', note: 'E5' }, { id: 'long', label: 'Long ring', note: 'A4' }], answer: ['long', 'short', 'short', 'long', 'short'], demo: false },
-      hints: ['The rhythm is pressed into the OTHER reporter’s wax seal.', 'Ask your partner to read the marks on their seal: long dashes and dots.', 'Long, short, short, long, short.'],
+      spec: {
+        kind: 'sequence', title: 'The ferry bell', prompt: 'A short tap (·), or a long low ring (—) if you hold the pull. Tap out the whole call, then ring for the ferry.',
+        pads: [{ id: 'short', label: 'Tap', mark: '·', note: 'E5', dur: 0.18 }, { id: 'long', label: 'Long ring', mark: '—', note: 'A4', dur: 0.8 }],
+        answer: ['long', 'short', 'short', 'long', 'short', 'long', 'long', 'short'], check: 'end', checkLabel: 'Ring for the ferry',
+        failText: 'The bell’s voice goes out over the water. Nothing answers.'
+      },
+      hints: ['The rhythm is pressed into the road letter’s wax seal. The other reporter has it.', 'Ask your partner to read you the marks on the road letter’s seal: a dot is a tap, a dash a long ring. There are eight.', '— · · — · — — ·  (long, short, short, long, short, long, long, short).'],
       solve: { say: 'Far across the black water, a lantern swings. The rope across the river creaks, and the flat ferry comes nosing out of the fog toward you — no ferryman, only the rope, pulling itself. You can board it now: go north.', do: 'bsfx:bell' }
     },
     stones: {
       title: 'The honest stones',
       spec: {
-        kind: 'pick', title: 'The stepping stones', prompt: 'Step only on the stones that show what Ambry keeps. Pick three.', cols: 4,
-        items: [{ id: 'glove', label: 'Glove' }, { id: 'key', label: 'Key' }, { id: 'coin', label: 'Coin' }, { id: 'bell', label: 'Bell' }, { id: 'fish', label: 'Fish' }, { id: 'leaf', label: 'Leaf' }, { id: 'crown', label: 'Crown' }, { id: 'cup', label: 'Cup' }],
+        kind: 'pick', title: 'The stepping stones', prompt: 'Step only on the honest stones — the three the other half of the directions describes. Pick three.', cols: 4, score: false,
+        items: [{ id: 'glove', label: 'Glove' }, { id: 'key', label: 'Key' }, { id: 'coin', label: 'Coin' }, { id: 'bell', label: 'Bell' }, { id: 'fish', label: 'Fish' }, { id: 'leaf', label: 'Leaf' }, { id: 'crown', label: 'Crown' }, { id: 'cup', label: 'Cup' }, { id: 'hat', label: 'Hat' }, { id: 'balloon', label: 'Balloon' }, { id: 'button', label: 'Button' }, { id: 'bottle', label: 'Bottle' }],
         answer: ['glove', 'key', 'coin']
       },
-      hints: ['The other reporter’s letter has a riddle for you about the reeds.', '“What is lost from a pair, what has lost its door, and what was wished away.”', 'The glove, the key and the coin.'],
+      hints: ['The road letter has a riddle for you about the reeds. The other reporter has it.', '“What is lost from a pair, what has lost its door, and what was wished away.”', 'The glove, the key and the coin.'],
       solve: { say: 'Glove, key, coin — each stone holds firm under your foot, and the others tip and splash behind you. You reach the far side of the reeds dry. North, the path climbs to a gate between two standing stones.' }
     },
     rainsigns: {
       title: 'Wren’s signs',
       spec: {
-        kind: 'order', title: 'Before the rain', prompt: 'Wren: “First the birds, then the trees, then your nose, then your ears — then the moment.” Put the signs in order.',
+        kind: 'order', title: 'Before the rain', prompt: 'Wren: “First the birds, then the trees, then your nose, then your ears — then the moment.” Put the signs in order.', score: false,
         items: [{ id: 'birds', label: 'Swallows skim low over the square' }, { id: 'trees', label: 'The poplar leaves flip their pale sides up' }, { id: 'nose', label: 'A smell like warm stone and wet dust' }, { id: 'ears', label: 'The bell from the next valley sounds close' }, { id: 'still', label: 'Everything goes still and waits' }],
         answer: ['birds', 'trees', 'nose', 'ears', 'still']
       },
@@ -1306,13 +1349,13 @@
     chimes: {
       title: 'Tamsin’s chimes',
       spec: { kind: 'sequence', title: 'A tune whistled once', prompt: 'Tamsin whistles a tune someone made up waiting for a bus in 1932. Play it back on the chimes.', pads: CHIMES, answer: ['g', 'e', 'a', 'g', 'e', 'd'], demo: true, staff: true },
-      hints: ['Listen to Tamsin’s whistle, or read the notes on the staff: higher on the staff is a higher chime.', 'The tune starts on the second-highest chime and ends low.', 'G, E, A, G, E, D.'],
+      hints: ['The tune is written on the staff, with each note’s name under it — and the chimes light up in order while Tamsin whistles (Listen, or Show me with the sound off).', 'The tune starts on the second-highest chime and ends low.', 'G, E, A, G, E, D.'],
       solve: { say: 'The last chime rings out over the bandstand.\n@tamsin: Oh — you caught it! That one won’t ever be whistled again, you know. Except by you, now. Keep it.' }
     },
     lullaby: {
       title: 'The midnight tune',
       spec: { kind: 'sequence', title: 'The midnight tune', prompt: 'Tamsin whistles the tune she caught by the tower last night, just before the bells. Play it back on the chimes.', pads: CHIMES, answer: ['g', 'e', 'g', 'e', 'd', 'e', 'c'], demo: true, staff: true, tempo: 0.6 },
-      hints: ['It rocks back and forth like a cradle, then settles down.', 'High, low, high, low — then down to the lowest chime.', 'G, E, G, E, D, E, C.'],
+      hints: ['It rocks back and forth like a cradle, then settles down. The staff shows it note by note, with the names underneath.', 'High, low, high, low — then down to the lowest chime.', 'G, E, G, E, D, E, C.'],
       solve: { do: 'clue:lullaby', say: 'The tune rocks out over the bandstand and settles, low and soft.\n@tamsin: That’s it. That’s the one. Somebody whistled that to keep their nerve. It’s a going-to-sleep song — you can hear it. Somebody sings it to a child.' }
     },
     rainlog: {
@@ -1330,12 +1373,13 @@
         kind: 'pick', title: 'The glove wall', prompt: 'The ledger said: “Left glove, gray wool, woman’s. Torn at forefinger.” Find it.', cols: 3,
         items: [
           { id: 'g1', label: 'Gray wool · right · woman’s · torn forefinger' }, { id: 'g2', label: 'Gray wool · left · woman’s · torn thumb' }, { id: 'g3', label: 'Gray leather · left · woman’s · torn forefinger' },
-          { id: 'g4', label: 'Gray wool · left · man’s · torn forefinger' }, { id: 'g5', label: 'Gray wool · left · woman’s · torn forefinger' }, { id: 'g6', label: 'Black wool · left · woman’s · torn forefinger' },
-          { id: 'g7', label: 'Gray wool · left · child’s · whole' }, { id: 'g8', label: 'Gray lace · left · woman’s · torn forefinger' }, { id: 'g9', label: 'Gray wool · left · woman’s · whole' }
+          { id: 'g4', label: 'Gray wool · left · man’s · torn forefinger' }, { id: 'g10', label: 'Gray wool · left · woman’s · torn little finger' }, { id: 'g6', label: 'Black wool · left · woman’s · torn forefinger' },
+          { id: 'g7', label: 'Gray wool · left · child’s · whole' }, { id: 'g5', label: 'Gray wool · left · woman’s · torn forefinger' }, { id: 'g11', label: 'Gray wool · right · man’s · whole' },
+          { id: 'g8', label: 'Gray lace · left · woman’s · torn forefinger' }, { id: 'g9', label: 'Gray wool · left · woman’s · whole' }, { id: 'g12', label: 'Brown wool · left · woman’s · torn forefinger' }
         ],
         answer: ['g5']
       },
-      hints: ['Every detail in the ledger entry matters: left, gray wool, woman’s, torn at the forefinger.', 'Rule out the right gloves, the man’s and child’s gloves, and anything not wool.', 'The middle glove of the middle row.'],
+      hints: ['Every detail in the ledger entry matters: left, gray wool, woman’s, torn at the forefinger.', 'Rule out the right gloves, the man’s and child’s gloves, anything not gray, and anything not wool — then look at which finger is torn.', 'The middle glove of the third row.'],
       solve: { do: 'give:grey_glove clue:grey_glove', say: 'You unpin it: a woman’s left glove of fine gray wool, the forefinger torn open at the tip. A little piece of it is missing.' }
     },
     buttons: {
@@ -1388,9 +1432,9 @@
     },
     lectern: {
       title: 'The lectern',
-      spec: { kind: 'dials', title: 'The lectern dials', prompt: 'Three brass dials across the lid of the lectern.', wheels: [ARRIVAL_WORDS, ARRIVAL_WORDS, ARRIVAL_WORDS], answer: ['HAT', 'COIN', 'BALLOON'] },
-      hints: ['The one inside sees the dials and the glass bells. The one outside reads the catalog plate. Talk.', 'What the wind took is a hat, what the well swallowed is a coin, what a hand let go is a balloon. The years on the glass bells give their order.', 'HAT, COIN, BALLOON.'],
-      solve: { say: 'The third dial clicks and the lectern lid lifts on a long sigh of old air. Beneath it lies the Book of Arrivals.', do: 'bsfx:unlock' }
+      spec: { kind: 'dials', title: 'The lectern dials', prompt: 'Four brass dials across the lid of the lectern.', wheels: [ARRIVAL_WORDS, ARRIVAL_WORDS, ARRIVAL_WORDS, ARRIVAL_WORDS], answer: ['HAT', 'GLOVE', 'COIN', 'BALLOON'] },
+      hints: ['The one inside sees the dials and the glass bells. The one outside reads the catalog plate. Talk.', 'What the wind took is a hat, what was lost from a pair is a glove, what the well swallowed is a coin, what a hand let go is a balloon. The years on the glass bells give their order.', 'HAT, GLOVE, COIN, BALLOON.'],
+      solve: { say: 'The last dial clicks and the lectern lid lifts on a long sigh of old air. Beneath it lies the Book of Arrivals.', do: 'bsfx:unlock' }
     },
     hands: {
       title: 'The clock hands',
@@ -1597,7 +1641,7 @@
     { id: 'oak', if: 'ch>=5 !held:tin !solved:tin', tiers: ['“Where the names grow.” Lark keeps the names carved into trees.', 'The Old Oak, past the orchard. “Look high” — the hollow is too high to reach alone.', 'At the south side of the Old Oak: one of you holds the trunk to give a boost; the other climbs.'] },
     { id: 'past', if: 'ch=4', tiers: ['One of you stands in the pendulum case; the other sets the clock hands. Try times from last night.', 'Jonas was there at 11:20, the lantern came at 11:40, the bells at midnight. Ansel came alone before any of that.', 'Set the hands to 11:15 and watch where Ansel hides something. Then search the beam.'] },
     { id: 'wind', if: 'ch>=2 !wound asked:bram:stopped', tiers: ['Bram says somebody borrowed his winding key.', 'Jonas borrows it for his lamps. Ask Jonas about Bram’s key.', 'Ask Jonas about the winding key, then wind the clock in the clock room.'] },
-    { id: 'lectern', if: 'kh_open !solved:lectern', tiers: ['The one inside sees the dials and the glass bells. The one outside reads the catalog plate. Talk.', 'What the wind took is a hat; the well swallowed a coin; a hand let go of a balloon. The years on the glass bells give their order.', 'HAT, COIN, BALLOON.'] },
+    { id: 'lectern', if: 'kh_open !solved:lectern', tiers: ['The one inside sees the dials and the glass bells. The one outside reads the catalog plate. Talk.', 'What the wind took is a hat; a glove is lost from a pair; the well swallowed a coin; a hand let go of a balloon. The years on the glass bells give their order.', 'HAT, GLOVE, COIN, BALLOON.'] },
     { id: 'keys', if: 'ch=3 !kh_open', tiers: ['The Keeping House has two locks. Beatrix has one key. Who keeps the key that found its lock?', 'Give Pell back his tower key — he’ll give you his key from the glass case. Beatrix gives hers at the Keeping House steps.', 'One of you at each keyhole: unlock left lock (the Mayor’s key) and unlock right lock (Pell’s key), at the same time.'] },
     { id: 'margit', if: 'clue:arrivals !margit_open', tiers: ['Margit doesn’t talk to reporters. But she wants to know where she came from.', 'Show her what the Book of Arrivals says about two sisters.', 'In the earring shop: show Book of Arrivals to Margit.'] },
     { id: 'attic', if: 'ch>=3 !attic_open', tiers: ['The Two-Door House has one room the sisters share.', 'The hatch cords in both shops are tied together. One of you in each shop.', 'One in the glove shop, one in the earring shop: both pull cord.'] },
@@ -1612,8 +1656,8 @@
     { id: 'meet', if: 'ch=1 passes count:profiles<5', tiers: ['Beatrix wants you to meet the keepers — and help them with their keeping, if they’ll let you.', 'Ask the keepers about the thing they keep. Several have something that needs two people: Clementine’s well, Fitz’s hat line, Silas’s bottles, Otto’s telescope.', 'Try: Bram (ask about the case), Maud (ask about tea), Tamsin (ask about tunes), Hester (ask about the village picture), Jonas (light the lamps).'] },
     { id: 'mayor', if: 'ch=1 !passes', tiers: ['Beatrix left you a note: come down to her office.', 'Go down from the guest rooms, then east to the Mayor’s office.'] },
     { id: 'gate', if: 'ch=0 solved:birches|solved:stones !gate_open', tiers: ['The gate has two hollows, one in each stone.', 'You both need to be at the gate, each with a hand on a different stone.', 'One of you: touch west stone. The other: touch east stone.'] },
-    { id: 'roadA', if: 'ch=0 isA', tiers: ['Read your letter — and ask the other reporter about theirs. Each of you has half the directions.', 'Your partner’s seal shows the milestone’s signs; your partner’s letter knows the order of the birches.'] },
-    { id: 'roadB', if: 'ch=0 isB', tiers: ['Read your letter — and ask the other reporter about theirs. Each of you has half the directions.', 'Your partner’s seal shows the ferry bell’s rhythm; your partner’s letter knows which stones are honest.'] }
+    { id: 'roadA', if: 'ch=0 isA', tiers: ['Read the road letter — and ask the other reporter about the river letter. Each of you has half the directions.', 'The river letter’s seal shows the milestone’s signs; the river letter itself knows the order of the birches.'] },
+    { id: 'roadB', if: 'ch=0 isB', tiers: ['Read the river letter — and ask the other reporter about the road letter. Each of you has half the directions.', 'The road letter’s seal shows the ferry bell’s rhythm, in dots and dashes; the road letter itself knows which stones are honest.'] }
   ];
 
   // ================================================================ THE ACCUSATION
@@ -1688,8 +1732,8 @@
     play: [{ if: 'clue:lullaby', say: 'You whistle the midnight tune under your breath. It rocks back and forth like a cradle.' }, { say: 'You whistle a few notes of nothing in particular. Somewhere, Tamsin is probably catching it.' }],
     sleep: [{ say: 'Not now — there’s a story to chase.' }]
   };
-  S.onStart = { say: 'Three days ago, a letter came for you on paper so thick it could stand up by itself. It invited you to a village called Ambry — which is not on any map — to write its first story, together with another reporter you have never met.\n\nThe bus left you here at dusk. Read your letter. The other reporter has the other half of the directions.' };
-  S.onJoin = { say: 'Three days ago, a letter came for you on paper so thick it could stand up by itself. It invited you to a village called Ambry — which is not on any map — to write its first story, together with another reporter you have never met.\n\nThe last ferry of the day put you ashore here at dusk. Read your letter. The other reporter has the other half of the directions.' };
+  S.onStart = { say: 'Three days ago, a letter came for you on paper so thick it could stand up by itself. It invited you to a village called Ambry — which is not on any map — to write its first story, together with another reporter you have never met.\n\nThe bus left you here at dusk. Read your letter — the road letter, addressed THE ROAD. The other reporter has the river letter, and the other half of the directions.' };
+  S.onJoin = { say: 'Three days ago, a letter came for you on paper so thick it could stand up by itself. It invited you to a village called Ambry — which is not on any map — to write its first story, together with another reporter you have never met.\n\nThe last ferry of the day put you ashore here at dusk. Read your letter — the river letter, addressed THE RIVER. The other reporter has the road letter, and the other half of the directions.' };
   S.hush = {
     lost: 'The Hush rolls in — thick white fog, the kind that makes Ambry forget itself for a while. You can’t see {them} anymore. Whatever you do now, you do on your own, until the fog lifts.',
     found: 'The Hush thins. Through the last of the fog, the world comes back together — and {them} with it.',
@@ -1722,6 +1766,10 @@
     accuseWait: 'By Ambry’s law it needs two witnesses — your partner must make theirs.',
     accuseNote: 'In Ambry an accusation needs two witnesses — they don’t have to agree.',
     chooseDisagree: 'Nothing is printed in Ambry unless both sign.',
+    chooseWould: 'would print',
+    choseThey: 'has signed for',
+    choseMe: 'You sign for',
+    chooseNeeds: 'It needs {them}’s signature too.',
     chooseNote: 'Nothing is printed in Ambry unless both of you sign for the same thing.',
     sendHint: 'You can *send* it — in Ambry, lost things find whoever is missing them.',
     sendZone: 'in Ambry, lost things find whoever is missing them',
@@ -1736,7 +1784,9 @@
     stay: 'Stay in Ambry',
     endButton: 'The epilogue',
     told: 'The story is told.',
-    endPortrait: 'wren'
+    endPortrait: 'wren',
+    nameA: 'Reporter One',
+    nameB: 'Reporter Two'
   };
 
   // ================================================================ REGISTER

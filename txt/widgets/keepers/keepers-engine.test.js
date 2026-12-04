@@ -75,6 +75,43 @@ ok(Object.keys(STORY.rooms).length >= 45, 'at least 45 rooms');
 ok(Object.keys(STORY.npcs).filter(function (k) { return STORY.npcs[k].suspect; }).length >= 6, 'at least six suspects');
 ok(Object.keys(STORY.puzzles).length >= 18, 'many puzzles');
 
+// ------------------------------------------------------------------ story data: names, people, clock, calendar
+// Every item has its own name (items change hands; "your letter" twice confuses
+// the parser and the players), every person has a character card, and every
+// chapter has an in-game date and time that move forward.
+(function storyDataChecks() {
+  var names = {};
+  Object.keys(STORY.items).forEach(function (id) {
+    var n = String(STORY.items[id].name || '').toLowerCase().replace(/[’']/g, '').trim();
+    ok(n && !names[n], 'item name "' + n + '" is unique (' + (names[n] || id) + ', ' + id + ')');
+    names[n] = names[n] || id;
+  });
+  Object.keys(STORY.npcs).forEach(function (id) {
+    var a = STORY.npcs[id].about;
+    ok(!!a && typeof a.age === 'string' && !!a.age && typeof a.role === 'string' && !!a.role, 'npc ' + id + ' has a character card (about.age, about.role)');
+  });
+  var HM = /^([01]\d|2[0-3]):[0-5]\d$/, YMD = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+  var mins = function (t) { return +t.slice(0, 2) * 60 + +t.slice(3); };
+  var prev = null;
+  STORY.chapters.forEach(function (c, i) {
+    ok(HM.test(c.clock || ''), 'chapter ' + i + ' has a clock (HH:MM)');
+    ok(YMD.test(c.date || ''), 'chapter ' + i + ' has a date (YYYY-MM-DD)');
+    if (c.until) ok(HM.test(c.until) && mins(c.until) > mins(c.clock || '00:00'), 'chapter ' + i + ' until comes after its clock');
+    if (prev) ok(c.date + ' ' + c.clock > prev.date + ' ' + (prev.until || prev.clock), 'chapter ' + i + ' begins after chapter ' + (i - 1) + ' ends');
+    prev = c;
+  });
+  ok(!!STORY.clock && STORY.clock.step > 0 && STORY.clock.step <= 30, 'story clock step');
+  var known = { clue: STORY.clues, solved: STORY.puzzles, met: STORY.npcs, has: STORY.items, held: STORY.items, gone: STORY.items, seen: STORY.rooms };
+  ok(Array.isArray(STORY.calendar) && STORY.calendar.length >= 3, 'a calendar of days that matter');
+  (STORY.calendar || []).forEach(function (d, i) {
+    ok(YMD.test(d.date || '') && typeof d.label === 'string' && !!d.label, 'calendar entry ' + i + ' has a date and a label');
+    String(d.if || '').split(/[\s|]+/).filter(Boolean).forEach(function (t) {
+      var m = t.replace(/^!/, '').match(/^([a-z]+):([\w-]+)$/);
+      if (m && known[m[1]]) ok(!!known[m[1]][m[2]], 'calendar entry ' + i + ' refers to a real ' + m[1] + ': ' + m[2]);
+    });
+  });
+})();
+
 // ------------------------------------------------------------------ 2. the whole story, two players
 var s = new Session();
 var A = 'A', B = 'B';
