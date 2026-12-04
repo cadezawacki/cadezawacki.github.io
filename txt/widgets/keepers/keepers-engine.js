@@ -76,7 +76,22 @@
     play: ['play', 'whistle', 'hum', 'sing'],
     write: ['write', 'sign', 'note'],
     carve: ['carve', 'engrave'],
-    call: ['call', 'shout', 'yell'],
+    call: ['call', 'shout', 'yell', 'scream', 'holler', 'call out'],
+    jump: ['jump', 'hop', 'leap', 'jump up and down'],
+    dance: ['dance', 'twirl', 'waltz'],
+    clap: ['clap', 'applaud'],
+    laugh: ['laugh', 'giggle', 'chuckle'],
+    cry: ['cry', 'weep', 'sob'],
+    kick: ['kick'],
+    hit: ['hit', 'punch', 'attack', 'fight', 'smash', 'break', 'slap'],
+    hug: ['hug', 'embrace', 'high five'],
+    kiss: ['kiss'],
+    swim: ['swim', 'dive'],
+    pray: ['pray'],
+    think: ['think', 'ponder', 'think about', 'consider'],
+    smile: ['smile', 'grin', 'wink'],
+    nod: ['nod', 'shrug', 'bow'],
+    feel: ['feel', 'pat', 'stroke', 'poke', 'tap'],
     watch: ['watch', 'observe closely', 'study face', 'read body language', 'keep an eye on'],
     follow: ['follow'],
     combine: ['combine', 'join', 'match', 'attach', 'overlay', 'fit', 'assemble'],
@@ -97,7 +112,8 @@
     exits: ['exits', 'directions']
   };
   // Verbs that never touch the world (free in turn mode; not shown to the partner).
-  var FREE = { look: 1, examine: 1, read: 1, inventory: 1, help: 1, hint: 1, map: 1, board: 1, journal: 1, exits: 1, listen: 1, smell: 1, watch: 1, ask: 1, talk: 1, bye: 1, wait: 1 };
+  var FREE = { look: 1, examine: 1, read: 1, inventory: 1, help: 1, hint: 1, map: 1, board: 1, journal: 1, exits: 1, listen: 1, smell: 1, watch: 1, ask: 1, talk: 1, bye: 1, wait: 1,
+    jump: 1, dance: 1, clap: 1, laugh: 1, cry: 1, swim: 1, pray: 1, think: 1, smile: 1, nod: 1 };
   var PREPS = ['to', 'with', 'on', 'onto', 'in', 'into', 'about', 'at', 'from', 'under', 'using', 'through', 'against', 'behind', 'for', 'over'];
   var ARTICLES = { the: 1, a: 1, an: 1, some: 1, my: 1, your: 1, this: 1, that: 1, these: 1, those: 1, his: 1, her: 1, their: 1, its: 1, our: 1 };
 
@@ -124,7 +140,7 @@
     var S = {
       v: 1, story: story.id, mode: opts.mode === 'turns' ? 'turns' : 'free', turnLen: opts.turnLen || 3,
       ch: 0, flags: {}, counts: {}, npcAt: {}, solved: {}, clues: {}, clueN: 0, fired: {},
-      p: {}, items: {}, notes: {}, hintTier: {}, board: { pos: {}, strings: [], q: {}, colors: { A: '#2a9d8f', B: '#e05d5d' } },
+      p: {}, items: {}, notes: {}, hintTier: {}, board: { pos: {}, strings: [], q: {}, colors: { A: '#2a9d8f', B: '#e05d5d' }, note: {}, sk: {}, x: {}, sz: {}, z: {}, zN: 0, ink: [], ed: {} },
       accuse: {}, choice: {}, ended: false, endT: 0, startT: 0, t: 0,
       turn: 'A', turnLeft: opts.turnLen || 3, events: 0
     };
@@ -241,6 +257,9 @@
         if (self.opts.debug) throw err;
       }
       if (ctx.ok) runTriggers(ctx);
+      if (ctx.ok && isCostly(ev)) S.tick = (S.tick || 0) + 1;
+      // Reading something your partner holds up lasts until you move or act on the world.
+      if (P.peek && ctx.ok && isCostly(ev) && !(ev.type === 'act' && ((ev.o && ev.o.id === P.peek) || (ev.o2 && ev.o2.id === P.peek)))) P.peek = null;
     });
     // A new chapter moves people about and its intro says so; don't also announce each move.
     if (this.state.ch === chBefore) this._npcMoves(npcBefore, ctx);
@@ -510,14 +529,13 @@
     var i = S.clueN++;
     S.clues[id] = { by: ctx.me, t: S.t, i: i };
     if (!S.board.pos[id]) {
-      // A loose grid: people across the top, everything else below them,
-      // with a small fixed tilt so it reads as a cork board, not a table.
-      var person = c.kind === 'person', k = 0, cl = ctx.story.clues;
-      for (var cid in S.clues) if (cid !== id && cl[cid] && (cl[cid].kind === 'person') === person) k++;
-      var col = k % 5, row = Math.floor(k / 5), np = 0;
+      // The first free spot in reading order, never on another card (see
+      // boardFree): people across the top, in a band sized for every person
+      // in the story, everything else below them.
+      var person = c.kind === 'person', np = 0, cl = ctx.story.clues;
       for (var pid in cl) if (cl[pid].kind === 'person') np++;
-      var jx = (i * 37) % 17 - 8, jy = (i * 53) % 13 - 6;
-      S.board.pos[id] = [40 + col * 196 + (row % 2 ? 24 : 0) + jx, (person ? 40 : 70 + Math.ceil(np / 5) * 96) + row * (person ? 96 : 104) + jy];
+      var bx = boxOf(c.kind, 'M'), per = Math.max(1, Math.floor((BOARD_W - BMARGIN + BGAP) / (BOX.person[0] + BGAP)));
+      S.board.pos[id] = boardFree(S, ctx.story, bx[0], bx[1], { top: person ? BMARGIN : BMARGIN + Math.ceil(np / per) * (BOX.person[1] + BGAP), right: BOARD_W });
     }
     S.p[ctx.me].st.clues++;
     msgTo(ctx, 'both', 'clue', c.title, { clue: id });
@@ -526,6 +544,7 @@
     var S = ctx.S, chs = ctx.story.chapters || [];
     if (S.ch === n) return;
     S.ch = n;
+    S.chTick = S.tick || 0;
     var c = chs[n];
     if (c) {
       msgTo(ctx, 'both', 'chapter', c.title, { sub: c.sub || '', ch: n });
@@ -661,12 +680,11 @@
     moveTo(ctx, ctx.me, x.to, dir, false, pass);
     return true;
   }
-  // Room-to-room path over known rooms through exits the actor may use now.
+  // Room-to-room path through exits the actor may use now (any room, seen or not).
   function pathTo(S, st, pl, to, ctx) {
     var from = S.p[pl].room;
     if (from === to) return [];
     var prev = {}, q = [from], seenR = {}; seenR[from] = 1;
-    var known = function (r) { return S.p.A.seen[r] || S.p.B.seen[r]; };
     var c = ctx || { S: S, story: st, me: pl, them: OTHER[pl] };
     while (q.length) {
       var r = q.shift(), rm = st.rooms[r];
@@ -682,7 +700,7 @@
           S.p[pl].room = saved;
           if (!okx) continue;
         }
-        if (seenR[x.to] || (!known(x.to) && x.to !== to)) continue;
+        if (seenR[x.to]) continue;
         if (x.noTravel) continue;
         seenR[x.to] = 1; prev[x.to] = [r, d]; q.push(x.to);
         if (x.to === to) { var path = [], cur = to; while (cur !== from) { path.unshift(prev[cur][1]); cur = prev[cur][0]; } return path; }
@@ -778,8 +796,9 @@
       }
       case 'ping': {
         P.st.pings++;
+        if (ev.what === 'look' && ev.target && ev.target.t === 'item' && S.items[ev.target.id] === me && S.p[OTHER[me]].joined) S.p[OTHER[me]].peek = ev.target.id;
         msgTo(ctx, OTHER[me], 'ping', String(ev.what || 'here'), { by: me, target: ev.target || null, room: P.room });
-        msgTo(ctx, me, 'pingout', String(ev.what || 'here'), { by: me, target: ev.target || null });
+        msgTo(ctx, me, 'pingout', String(ev.what || 'here'), { by: me, target: ev.target || null, room: P.room });
         return;
       }
       case 'note': { S.notes.shared = S.notes.shared || {}; S.notes.shared[String(ev.pid || 'x')] = String(ev.text || '').slice(0, 2000); return; }
@@ -789,11 +808,12 @@
       case 'go': {
         if (ev.dir) { tryGo(ctx, ev.dir); return; }
         if (ev.to) {
+          if (ev.to === P.room) { sys(ctx, 'You’re already here.'); ctx.ok = false; return; }
           var path = pathTo(S, st, me, ev.to, ctx);
-          if (!path) { sys(ctx, 'You don’t know a way there from here.'); ctx.ok = false; return; }
-          for (var i = 0; i < path.length; i++) {
-            if (!tryGo(ctx, path[i], i < path.length - 1) || ctx.halt) break;
-          }
+          if (!path) { sys(ctx, 'You can’t get there from here right now — the way is closed.'); ctx.ok = false; return; }
+          // Straight there: the rooms in between aren't entered.
+          if (path.length === 1) tryGo(ctx, path[0]);
+          else moveTo(ctx, me, ev.to, path[path.length - 1], false);
         }
         return;
       }
@@ -829,21 +849,204 @@
   function label(ch, id) { var o = (ch.options || []).filter(function (x) { return x.id === id; })[0]; return o ? o.label : id; }
   function cleanName(s) { return String(s || '').replace(/[\u0000-\u001f<>]+/g, '').replace(/\s+/g, ' ').trim().slice(0, 24); }
 
+  // ---------------------------------------------------------------- case board
+  // Cards are found clues (their story ids), questions 'q:<by><n>', notes
+  // 'n:<by><n>' and sketches 's:<by><n>'. S.board:
+  //   pos {id: [x, y]}  strings [{id, a, b, by, l, t}]  q {id: {text, by, a?, ab?}}
+  //   note {id: {text, by}}  sk {id: {by, sk}}  x {id: by} (crossed out)
+  //   sz {id: 'S'|'L'}  z {id: n} (brought to front; zN counts)  ink [{id, by, c, w, o, d}]
+  //   ed {id: [by, t]} (who last changed a card, and when: the page rings the partner's changes)
+  // Every card has a fixed footprint (board px; S and L scale it). The page
+  // draws cards to it and new cards are placed so footprints never overlap.
+  var BOX = { person: [112, 152], thing: [172, 76], lie: [172, 76], word: [156, 64], time: [140, 64], question: [184, 108], note: [152, 136], sketch: [176, 0] };
+  var BSCALE = { S: 0.8, M: 1, L: 1.3 };
+  var BOARD_W = 1000, BMARGIN = 24, BGAP = 18, BMAX = 4000, BEV_MAX = 14000;
+  function boxOf(kind, sz, sk) {
+    var b = BOX[kind] || BOX.thing, f = BSCALE[sz] || 1, h = b[1];
+    if (kind === 'sketch') h = Math.round(b[0] * Math.min(1.4, Math.max(0.5, sk && sk.w ? sk.h / sk.w : 0.75))) + 24;
+    return [Math.round(b[0] * f), Math.round(h * f)];
+  }
+  function cardKind(S, story, id) {
+    var B = S.board;
+    if (typeof id !== 'string') return null;
+    if (has(B.q, id)) return 'question';
+    if (has(B.note, id)) return 'note';
+    if (has(B.sk, id)) return 'sketch';
+    if (has(S.clues, id) && has(story.clues, id)) return story.clues[id].kind || 'thing';
+    return null;
+  }
+  function boardBox(S, story, id) {
+    var k = cardKind(S, story, id), B = S.board;
+    return k ? boxOf(k, B.sz && B.sz[id], k === 'sketch' ? B.sk[id].sk : null) : null;
+  }
+  // A free spot for a w×h card: never within BGAP of another card. Reading
+  // order (the first row with room, leftmost; x + w <= o.right) from o.top
+  // down, or with o.near: [x, y] the free spot whose center is nearest it.
+  function boardFree(S, story, w, h, o) {
+    o = o || {};
+    var B = S.board, R = [], G = BGAP, M = BMARGIN, lim = BMAX - 40, near = o.near, i, j;
+    for (var id in B.pos) {
+      if (id === o.skip || !has(B.pos, id)) continue;
+      var bx = boardBox(S, story, id), p = B.pos[id];
+      if (bx) R.push([p[0], p[1], p[0] + bx[0], p[1] + bx[1]]);
+    }
+    var top = Math.max(M, o.top || M), right = near ? lim : Math.min(lim, o.right || BOARD_W);
+    var ys = [near ? near[1] - h / 2 : top];
+    for (i = 0; i < R.length; i++) { ys.push(R[i][3] + G); if (near) ys.push(R[i][1] - G - h); }
+    ys = ys.map(function (y) { return Math.max(top, Math.min(lim - h, Math.round(y))); }).sort(function (a, b) { return a - b; });
+    var best = null, bestD = Infinity, tx = near ? Math.round(near[0] - w / 2) : M;
+    for (i = 0; i < ys.length; i++) {
+      var y = ys[i];
+      if (i && y === ys[i - 1]) continue;
+      // x is blocked in (r.x1 - G - w, r.x2 + G) by every card r in this band
+      var iv = [];
+      for (j = 0; j < R.length; j++) if (R[j][1] < y + h + G && R[j][3] + G > y) iv.push([R[j][0] - G - w, R[j][2] + G]);
+      iv.sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; });
+      var lo = M, hi = Math.max(M, right - w);
+      for (j = 0; j <= iv.length; j++) {
+        var end = Math.min(j < iv.length ? iv[j][0] : Infinity, hi);
+        if (end >= lo) {
+          var x = Math.max(lo, Math.min(end, tx));
+          var d = near ? Math.pow(x + w / 2 - near[0], 2) + Math.pow(y + h / 2 - near[1], 2) : 0;
+          if (d < bestD) { bestD = d; best = [Math.round(x), y]; }
+          if (!near) break;
+        }
+        if (j < iv.length) lo = Math.max(lo, iv[j][1]);
+      }
+      if (best && !near) break;
+    }
+    return best || [M, top];
+  }
+  function cleanText(s, max, multi) {
+    s = String(s == null ? '' : s).replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b-\u001f\u007f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '');
+    s = multi ? s.replace(/[\t\u2028\u2029]/g, ' ').replace(/\n{3,}/g, '\n\n') : s.replace(/[\n\t\u2028\u2029]+/g, ' ');
+    return s.trim().slice(0, max).trim();
+  }
+  function cleanColor(c) { return typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) ? c.toLowerCase() : null; }
+  function cleanNum(v, lo, hi, d) { v = typeof v === 'number' ? v : typeof v === 'string' && v !== '' ? +v : NaN; return isFinite(v) ? Math.round(Math.max(lo, Math.min(hi, v)) * 100) / 100 : d; }
+  function utf8Len(s) {
+    var n = 0;
+    for (var i = 0; i < s.length; i++) { var c = s.charCodeAt(i); if (c < 0x80) n++; else if (c < 0x800) n += 2; else if (c >= 0xd800 && c < 0xdc00) { n += 4; i++; } else n += 3; }
+    return n;
+  }
+  // A marker stroke: { c: '#rrggbb', w: 1..40, o: 0.1..1, d: path of M L Q C Z and numbers }.
+  function cleanStroke(o) {
+    if (!o || typeof o !== 'object') return null;
+    var c = cleanColor(o.c), d = typeof o.d === 'string' ? o.d.trim() : '';
+    if (!c || !d || d.length > 12000 || !/^M[MLQCZ0-9 ,.\-]*$/.test(d)) return null;
+    return { c: c, w: cleanNum(o.w, 1, 40, 3), o: cleanNum(o.o, 0.1, 1, 1), d: d };
+  }
+  // A drawing pinned from the tools (whiteboard / image editor); see keepers-board.js.
+  function cleanSketch(o, story) {
+    if (!o || typeof o !== 'object' || o.v !== 1) return null;
+    var w = cleanNum(o.w, 64, 1200, 0), h = cleanNum(o.h, 64, 1200, 0);
+    if (!w || !h) return null;
+    w = Math.round(w); h = Math.round(h);
+    var base = null, b = o.base;
+    if (b && typeof b === 'object' && typeof b.id === 'string' && b.id.length <= 80) {
+      var tab = { item: story.items, clue: story.clues, npc: story.npcs, pz: story.puzzles }[b.t];
+      if (typeof b.t === 'string' && tab && has(tab, b.id)) base = { t: b.t, id: b.id };
+    }
+    var tf = o.tf && typeof o.tf === 'object' ? o.tf : {}, rot = +tf.rot;
+    var out = {
+      v: 1, w: w, h: h, title: cleanText(o.title, 60), base: base,
+      tf: { rot: rot === 90 || rot === 180 || rot === 270 ? rot : 0, fx: tf.fx === true, fy: tf.fy === true, inv: tf.inv === true, gray: tf.gray === true },
+      strokes: [], texts: [], bg: cleanColor(o.bg)
+    };
+    arr(o.strokes).slice(0, 600).forEach(function (s) { s = cleanStroke(s); if (s) out.strokes.push(s); });
+    arr(o.texts).slice(0, 60).forEach(function (t) {
+      if (!t || typeof t !== 'object') return;
+      var tx = cleanText(t.t, 120);
+      if (tx) out.texts.push({ x: cleanNum(t.x, 0, w, 0), y: cleanNum(t.y, 0, h, 0), s: cleanNum(t.s, 8, 96, 16), c: cleanColor(t.c) || '#1b2522', t: tx });
+    });
+    return out;
+  }
+
   function boardOp(ctx, ev) {
-    var S = ctx.S, B = S.board, me = ctx.me;
+    var S = ctx.S, B = S.board, me = ctx.me, st = ctx.story, n = ctx.ev.n, t = ctx.ev.t;
+    ['note', 'sk', 'x', 'sz', 'z', 'ed'].forEach(function (k) { if (!B[k]) B[k] = {}; });
+    if (!B.ink) B.ink = [];
+    if (!B.zN) B.zN = 0;
     var clamp = function (v) { v = +v; return isFinite(v) ? Math.max(-200, Math.min(4000, Math.round(v))) : 0; };
+    var card = function (id) { return !!cardKind(S, st, id); };
+    var mine = function (id) { return typeof id === 'string' && (has(B.q, id) || has(B.note, id) || has(B.sk, id)); };
+    var made = function () { return Object.keys(B.q).length + Object.keys(B.note).length + Object.keys(B.sk).length; };
+    var touch = function (id) { B.ed[id] = [me, t]; };
+    var big = function () { try { return utf8Len(JSON.stringify(ev)) > BEV_MAX; } catch (e) { return true; } };
+    var id = ev.id;
     switch (ev.op) {
-      case 'mv': if (ev.card && (S.clues[ev.card] || B.q[ev.card])) B.pos[ev.card] = [clamp(ev.x), clamp(ev.y)]; break;
+      case 'mv': if (card(ev.card)) { B.pos[ev.card] = [clamp(ev.x), clamp(ev.y)]; if (ev.top) B.z[ev.card] = ++B.zN; touch(ev.card); } break;
       case 'str': {
-        if (!ev.a || !ev.b || ev.a === ev.b) return;
+        if (!card(ev.a) || !card(ev.b) || ev.a === ev.b || B.strings.length >= 600) return;
         var dup = B.strings.some(function (s) { return s.by === me && ((s.a === ev.a && s.b === ev.b) || (s.a === ev.b && s.b === ev.a)); });
-        if (!dup) B.strings.push({ id: me + ctx.ev.n, a: ev.a, b: ev.b, by: me, l: String(ev.l || '').slice(0, 60) });
+        if (!dup) B.strings.push({ id: me + n, a: ev.a, b: ev.b, by: me, l: cleanText(ev.l, 60), t: t });
         break;
       }
       case 'unstr': B.strings = B.strings.filter(function (s) { return s.id !== ev.sid; }); break;
-      case 'q': { var id = 'q:' + me + ctx.ev.n; B.q[id] = { text: String(ev.text || '').slice(0, 200), by: me }; B.pos[id] = [clamp(ev.x), clamp(ev.y)]; break; }
-      case 'qedit': if (B.q[ev.id]) B.q[ev.id].text = String(ev.text || '').slice(0, 200); break;
-      case 'qdel': delete B.q[ev.id]; delete B.pos[ev.id]; B.strings = B.strings.filter(function (s) { return s.a !== ev.id && s.b !== ev.id; }); break;
+      case 'q': {
+        if (made() >= 300) return;
+        id = 'q:' + me + n;
+        B.q[id] = { text: String(ev.text || '').slice(0, 200), by: me }; B.pos[id] = [clamp(ev.x), clamp(ev.y)]; touch(id);
+        break;
+      }
+      case 'note': {
+        if (made() >= 300) return;
+        id = 'n:' + me + n;
+        B.note[id] = { text: cleanText(ev.text, 300, true), by: me }; B.pos[id] = [clamp(ev.x), clamp(ev.y)]; touch(id);
+        break;
+      }
+      case 'sketch': {
+        if (made() >= 300 || big()) return;
+        var sk = cleanSketch(ev.sketch, st);
+        if (!sk) return;
+        id = 's:' + me + n;
+        B.sk[id] = { by: me, sk: sk }; B.pos[id] = [clamp(ev.x), clamp(ev.y)]; touch(id);
+        break;
+      }
+      case 'qedit': if (has(B.q, id)) { B.q[id].text = String(ev.text || '').slice(0, 200); touch(id); } break;
+      case 'edit': {
+        var tx = has(B.q, id) ? cleanText(ev.text, 200) : has(B.note, id) ? cleanText(ev.text, 300, true) : '';
+        if (!tx) return;
+        (has(B.q, id) ? B.q : B.note)[id].text = tx;
+        touch(id);
+        break;
+      }
+      case 'ans': {
+        if (!has(B.q, id)) return;
+        var a = cleanText(ev.text, 200);
+        if (a) { B.q[id].a = a; B.q[id].ab = me; } else { delete B.q[id].a; delete B.q[id].ab; }
+        touch(id);
+        break;
+      }
+      case 'qdel': case 'del': {
+        if (!mine(id)) return;
+        delete B.q[id]; delete B.note[id]; delete B.sk[id]; delete B.pos[id];
+        delete B.x[id]; delete B.sz[id]; delete B.z[id]; delete B.ed[id];
+        B.strings = B.strings.filter(function (s) { return s.a !== id && s.b !== id; });
+        break;
+      }
+      case 'x': {
+        if (!card(id)) return;
+        var on = typeof ev.on === 'boolean' ? ev.on : !has(B.x, id);
+        if (on) B.x[id] = me; else delete B.x[id];
+        touch(id);
+        break;
+      }
+      case 'size': {
+        if (!card(id)) return;
+        var sz = String(ev.s || '').toUpperCase();
+        if (sz === 'S' || sz === 'L') B.sz[id] = sz; else if (sz === 'M') delete B.sz[id]; else return;
+        touch(id);
+        break;
+      }
+      case 'top': if (card(id)) B.z[id] = ++B.zN; break;
+      case 'ink': {
+        if (B.ink.length >= 800 || big()) return;
+        var k = cleanStroke(ev);
+        if (k) B.ink.push({ id: 'i:' + me + n, by: me, c: k.c, w: k.w, o: k.o, d: k.d });
+        break;
+      }
+      case 'unink': B.ink = B.ink.filter(function (s) { return !(s.by === me && (ev.all === true || s.id === id)); }); break;
     }
   }
 
@@ -885,6 +1088,7 @@
       say(ctx, 'You hand ' + theName(it) + ' to ' + Q.name + '.');
       msgTo(ctx, ctx.them, 'act', P.name + ' hands you ' + theName(it) + '.', { item: id });
       msgTo(ctx, 'both', 'fx', '', { sfx: 'pickup' });
+      msgTo(ctx, 'both', 'xfer', it.name, { by: me, item: id, how: 'hand' });
       return;
     }
     var npc = st.npcs[to];
@@ -906,6 +1110,7 @@
     say(ctx, st.sendText ? fmt(ctx, st.sendText).replace('{item}', theName(it)) : 'You let ' + theName(it) + ' go. It will find ' + Q.name + '.');
     msgTo(ctx, ctx.them, 'act', (st.recvText || '{item} turns up in your coat pocket — from {me}.').replace('{item}', cap(theName(it))).replace('{me}', S.p[me].name), { item: id });
     msgTo(ctx, ctx.them, 'fx', '', { sfx: 'whoosh' });
+    msgTo(ctx, 'both', 'xfer', it.name, { by: me, item: id, how: 'send' });
   }
 
   // ---------------------------------------------------------------- verbs
@@ -931,7 +1136,11 @@
     if (!FREE[v]) P.st.acts++;
     var e1 = entity(st, o), e2 = entity(st, o2);
     // Validate scope at replay time (things move while you type).
-    if (o && !inScope(ctx, o, v)) { sys(ctx, 'You don’t see that here.'); ctx.ok = false; return; }
+    if (o && !inScope(ctx, o, v)) {
+      if (o.t === 'item' && P.peek === o.id && S.items[o.id] === ctx.them) sys(ctx, 'That’s ' + S.p[ctx.them].name + '’s. You can read it, but to use it, ask them to pass it over.');
+      else sys(ctx, 'You don’t see that here.');
+      ctx.ok = false; return;
+    }
     if (o2 && !inScope(ctx, o2, v)) { sys(ctx, 'You don’t see that here.'); ctx.ok = false; return; }
     if (v !== 'release' && v !== 'hold' && !FREE[v] && P.hold && v !== 'wait') P.hold = null;
     switch (v) {
@@ -1043,9 +1252,65 @@
     var rmv = st.rooms[P.room].verbs;
     if (!o && rmv && rmv[v] && runRules(ctx, rmv[v])) return;
     if (st.verbs && st.verbs[v] && runRules(ctx, st.verbs[v])) return;
+    if (playful(ctx, v, o, e1, ev.text)) return;
     ctx.ok = false;
     if (!o) { sys(ctx, defaultNoObj(v)); return; }
     sys(ctx, defaultFail(v, e1 ? theName(e1) : 'that'));
+  }
+  // Things people try just to see what happens. Stories can override any of them.
+  var PLAY_SOLO = {
+    jump: 'You jump on the spot. Nothing happens, but you feel a little more awake.',
+    dance: 'You do a few steps of something that is almost a dance. Nobody claps.',
+    clap: 'You clap once. The sound goes off and doesn’t come back.',
+    laugh: 'You laugh. It helps more than you’d think.',
+    cry: 'You take a moment. Then you get back to work.',
+    swim: 'There’s nowhere to swim here.',
+    pray: 'You close your eyes for a moment. When you open them, the case is still here.',
+    think: 'You think it over. Talking it through with your partner might help — or a look at the case board.',
+    smile: 'You smile to yourself.',
+    nod: 'You nod, mostly to yourself.',
+    kick: 'You kick at the air. Nothing changes.',
+    hit: 'There’s nothing here to hit, and it wouldn’t help.',
+    hug: 'You hug your own coat around you.',
+    kiss: 'There’s no one here for that.',
+    feel: 'You feel around. Nothing unusual.'
+  };
+  function playful(ctx, v, o, e1, text) {
+    var S = ctx.S, st = ctx.story, P = S.p[ctx.me], Q = S.p[ctx.them];
+    var w0 = words(text || '')[0] || '';
+    var nm = e1 ? theName(e1) : o && o.t === 'partner' ? Q.name : 'it';
+    if (o && o.t === 'partner') {
+      var pair = {
+        hug: ['You give {them} a hug.', '{me} gives you a hug.'], kiss: ['You blow {them} a kiss.', '{me} blows you a kiss.'],
+        smile: ['You smile at {them}.', '{me} smiles at you.'], nod: ['You nod at {them}.', '{me} nods at you.'],
+        laugh: ['You laugh with {them}.', '{me} laughs with you.'], clap: ['You applaud {them}.', '{me} applauds you.'],
+        kick: ['You pretend to kick {them}.', '{me} pretends to kick you. Rude.'], hit: ['You give {them} a friendly nudge.', '{me} gives you a friendly nudge.'],
+        feel: ['You tap {them} on the shoulder.', '{me} taps you on the shoulder.']
+      }[v];
+      if (!pair) return false;
+      if (Q.room !== P.room) { say(ctx, Q.name + ' isn’t here. Try the Chat tab.'); return true; }
+      say(ctx, pair[0].replace('{them}', Q.name));
+      msgTo(ctx, ctx.them, 'act', pair[1].replace('{me}', P.name));
+      return true;
+    }
+    if (o && o.t === 'npc') {
+      var npc = st.npcs[o.id];
+      var r = { hug: npc.name + ' looks startled, then pats your arm.', kiss: npc.name + ' takes a careful step back.', hit: 'Absolutely not.', kick: 'Absolutely not.', smile: npc.name + ' smiles back, a little warily.', nod: npc.name + ' nods back.', feel: npc.name + ' gives you a puzzled look.', laugh: npc.name + ' doesn’t see the joke.' }[v];
+      if (!r) return false;
+      say(ctx, r);
+      return true;
+    }
+    if (o && e1) {
+      var t = { kick: 'Kicking ' + nm + ' won’t help.', hit: 'Hitting ' + nm + ' won’t help.', hug: 'You give ' + nm + ' a brief, slightly embarrassing hug.', kiss: 'You’d rather not.', feel: 'You run your fingers over ' + nm + '. It feels just as it looks.', think: 'You think about ' + nm + '. Worth a closer look? Try *examine*.' }[v];
+      if (t) { say(ctx, t); return true; }
+      if (v === 'hold' && /^(touch|press|poke|pat)$/.test(w0)) { say(ctx, 'You touch ' + nm + '. Nothing happens.'); return true; }
+      return false;
+    }
+    if (!o) {
+      if (v === 'play' && /^(sing|hum|whistle)$/.test(w0)) { say(ctx, w0 === 'sing' ? 'You sing a few bars under your breath.' : w0 === 'hum' ? 'You hum a little tune.' : 'You whistle a few notes. They hang in the air.'); return true; }
+      if (PLAY_SOLO[v]) { say(ctx, PLAY_SOLO[v]); return true; }
+    }
+    return false;
   }
   function defaultNoObj(v) {
     var m = { open: 'Open what?', close: 'Close what?', push: 'Push what?', pull: 'Pull what?', turn: 'Turn what?', use: 'Use what?', put: 'Put what where?', light: 'Light what?', ring: 'Ring what?', hold: 'Hold what?', climb: 'Climb what?', knock: 'Knock on what?', play: 'Play what?', write: 'Write where?', sit: 'There’s nowhere special to sit.', call: 'You call out. Your voice falls flat in the quiet.', sleep: 'Not now — there’s a story to chase.', drink: 'Drink what?', eat: 'You’re not hungry.', wake: 'You’re awake.', unlock: 'Unlock what?', combine: 'Combine what with what?', follow: 'Follow whom?' };
@@ -1057,7 +1322,7 @@
   }
   function inScope(ctx, o, v) {
     var S = ctx.S, st = ctx.story, P = S.p[ctx.me];
-    if (o.t === 'item') { var at = S.items[o.id], it = st.items[o.id]; if (at === 'room:' + P.room && it && it.hidden && cond(ctx, it.hidden)) return false; return at === ctx.me || at === 'room:' + P.room || (v === 'examine' && at === ctx.them && S.p[ctx.them].room === P.room); }
+    if (o.t === 'item') { var at = S.items[o.id], it = st.items[o.id]; if (at === 'room:' + P.room && it && it.hidden && cond(ctx, it.hidden)) return false; return at === ctx.me || at === 'room:' + P.room || ((v === 'examine' || v === 'read') && at === ctx.them && (S.p[ctx.them].room === P.room || P.peek === o.id)); }
     if (o.t === 'feat') { var f = st.features[o.id]; return !!f && arr(f.room).indexOf(P.room) >= 0 && (!f.if || cond(ctx, f.if)); }
     if (o.t === 'npc') return npcRoom(S, st, o.id) === P.room;
     if (o.t === 'partner') return true;
@@ -1161,7 +1426,13 @@
     if (!item) { sys(ctx, 'Show what?'); ctx.ok = false; return; }
     if (item.t === 'item' && S.items[item.id] !== ctx.me) { sys(ctx, 'You don’t have that.'); ctx.ok = false; return; }
     if (!who) { sys(ctx, 'Show it to whom?'); ctx.ok = false; return; }
-    if (who.t === 'partner') { msgTo(ctx, ctx.them, 'ping', 'look', { by: ctx.me, target: item.id }); say(ctx, 'You hold it up for ' + S.p[ctx.them].name + ' to see.'); return; }
+    if (who.t === 'partner') {
+      var tgt = { t: item.t, id: item.id };
+      if (item.t === 'item') S.p[ctx.them].peek = item.id;
+      msgTo(ctx, ctx.them, 'ping', 'look', { by: ctx.me, target: tgt, room: P.room });
+      say(ctx, 'You hold it up for ' + S.p[ctx.them].name + ' to see.' + (item.t === 'item' ? ' They can read it until they move on.' : ''));
+      return;
+    }
     var npc = st.npcs[who.id];
     if (npcRoom(S, st, who.id) !== P.room) { sys(ctx, npc.name + ' isn’t here.'); ctx.ok = false; return; }
     if (P.talking !== who.id) { P.talking = who.id; S.flags['met:' + who.id] = 1; msgTo(ctx, ctx.me, 'talk', npc.name, { npc: who.id }); }
@@ -1187,7 +1458,7 @@
     for (var id in S.items) {
       var at = S.items[id], it = st.items[id];
       if (!it) continue;
-      if (at === pl || (at === 'room:' + P.room && !(it.hidden && condS(S, st, ctx, it.hidden)))) addE('item', id, it);
+      if (at === pl || (at === 'room:' + P.room && !(it.hidden && condS(S, st, ctx, it.hidden))) || (P.peek === id && at === OTHER[pl])) addE('item', id, it);
     }
     roomFeatures(S, st, P.room, ctx).forEach(function (fid) { addE('feat', fid, st.features[fid]); });
     npcsIn(S, st, P.room).forEach(function (nid) { var n = st.npcs[nid]; addE('npc', nid, { name: n.name, nouns: (n.nouns || '') + ',' + (n.title || '') }); });
@@ -1307,7 +1578,9 @@
     if (o1p) {
       if (v === 'look' && !o2p && DIRW[o1p]) return { ev: { type: 'act', v: 'look', text: raw } };
       var clueOk = v === 'examine' || v === 'read' || v === 'show' || v === 'play';
-      var res = resolve(S, st, pl, o1p, ctx, v === 'drop' || v === 'give' || v === 'send' || v === 'show' ? function (c) { return c.t === 'item' && S.items[c.id] === pl; } : null, clueOk);
+      var pref = v === 'drop' || v === 'give' || v === 'send' || v === 'show' ? function (c) { return c.t === 'item' && S.items[c.id] === pl; }
+        : v === 'take' ? function (c) { return c.t === 'item' && S.items[c.id] !== pl; } : null;
+      var res = resolve(S, st, pl, o1p, ctx, pref, clueOk);
       if (res.amb) return { error: 'Which do you mean: ' + listText(res.amb.map(function (c) { return c.label; })) + '?', options: res.amb.map(function (c) { return { label: c.label, insert: raw.replace(new RegExp(o1p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$'), c.label.toLowerCase()) }; }) };
       if (res.none) {
         if (v === 'examine' || v === 'look') {
@@ -1339,15 +1612,44 @@
     if (!ws.length) return null;
     var best = null, bs = 0;
     for (var rid in st.rooms) {
-      if (!(S.p.A.seen[rid] || S.p.B.seen[rid])) continue;
-      var rm = st.rooms[rid];
+      var rm = st.rooms[rid], seenRm = S.p.A.seen[rid] || S.p.B.seen[rid];
       var nm = words(rm.name + ' ' + (rm.nouns || '')).filter(function (w) { return !ARTICLES[w]; });
       var s = 0;
-      if (words(rm.name).join(' ') === ws.join(' ')) s = 100;
+      if (words(rm.name).filter(function (w) { return !ARTICLES[w]; }).join(' ') === ws.join(' ')) s = 100;
       else if (ws.every(function (w) { return nm.indexOf(w) >= 0; })) s = 40 + ws.length;
+      if (s && seenRm) s += 20;
+      else if (s && s < 100) s = 0;   // an unseen place only by its full name
       if (s > bs) { bs = s; best = rid; }
     }
     return best;
+  }
+
+  // ---------------------------------------------------------------- clock
+  var WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  function hm(t) { var m = /^(\d{1,2}):(\d{2})$/.exec(String(t || '')); return m ? (+m[1]) * 60 + (+m[2]) : null; }
+  function isoDate(d) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(d || '')); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) : null; }
+  function clockOf(S, st) {
+    var c = (st.chapters || [])[S.ch] || {}, start = hm(c.clock), day0 = isoDate(c.date);
+    var out = { time: null, day: null, date: null, label: c.sub || '', dateText: null };
+    if (start == null && day0 == null) return out;
+    var mins = 0;
+    if (start != null) {
+      var step = (st.clock && +st.clock.step) || 1;
+      mins = Math.max(0, ((S.tick || 0) - (S.chTick || 0)) * step);
+      var until = hm(c.until);
+      if (until != null) { var span = until - start; if (span < 0) span += 1440; mins = Math.min(mins, span); }
+      var t = start + mins;
+      out.time = ('0' + Math.floor(t / 60) % 24).slice(-2) + ':' + ('0' + t % 60).slice(-2);
+      mins = t;
+    }
+    if (day0 != null) {
+      var d = new Date(day0 + Math.floor(mins / 1440) * 86400000);
+      out.date = d.getUTCFullYear() + '-' + ('0' + (d.getUTCMonth() + 1)).slice(-2) + '-' + ('0' + d.getUTCDate()).slice(-2);
+      out.day = WEEKDAYS[d.getUTCDay()];
+      out.dateText = out.day + ', ' + MONTHS[d.getUTCMonth()] + ' ' + d.getUTCDate();
+    }
+    return out;
   }
 
   // ---------------------------------------------------------------- suggestions & view
@@ -1470,6 +1772,8 @@
   Game.prototype.chips = function (pl) { return chips(this, pl); };
   Game.prototype.view = function (pl) { return view(this, pl); };
   Game.prototype.map = function (pl) { return mapData(this, pl); };
+  // The in-game time: the chapter's starting clock plus a few minutes per world-changing action.
+  Game.prototype.clock = function () { return clockOf(this.state, this.story); };
   Game.prototype.stats = function () { return stats(this); };
   Game.prototype.path = function (pl, to) { return pathTo(this.state, this.story, pl, to); };
   Game.prototype.cond = function (pl, c) { return condS(this.state, this.story, { g: this, S: this.state, story: this.story, me: pl, them: OTHER[pl] }, c); };
@@ -1596,6 +1900,8 @@
     Game: Game, order: order, lint: lint, DIRN: DIRN, DIRW: DIRW, words: words, OTHER: OTHER,
     _cond: condS, _npcRoom: npcRoom
   };
+  // The case board's geometry and sanitizers, for keepers-board.js and the tools.
+  api.board = { BOX: BOX, SCALE: BSCALE, W: BOARD_W, GAP: BGAP, EV_MAX: BEV_MAX, boxOf: boxOf, box: boardBox, kind: cardKind, free: boardFree, sketch: cleanSketch, stroke: cleanStroke, text: cleanText };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (root) root.__KeepersEngine = api;
 })(typeof window !== 'undefined' ? window : null);

@@ -32,7 +32,7 @@
 
   var V = 1;
   var PREFIX = 'rooms/__cade_keepers_';
-  var MAX_EV = 6000;          // bytes of JSON an event may have
+  var MAX_EV = 16000;         // bytes of JSON an event may have (board sketches are the big ones)
   var C = root.crypto;
   var enc = new TextEncoder(), dec = new TextDecoder();
 
