@@ -29,7 +29,7 @@
   var ICON = '🧤';
   var OPEN_KEY = 'cade-keepers-open';
   var PREF_KEY = 'cade-keepers-prefs';
-  var DEF = { music: 0.45, sfx: 0.7, speed: 'normal', size: 'm', cA: '#2a9d8f', cB: '#e05d5d', name: '' };
+  var DEF = { music: 0.45, sfx: 0.7, speed: 'normal', size: 'm', cA: '#2a9d8f', cB: '#e05d5d', name: '', practice: '' };
   var SPEEDS = { slow: 1.1, normal: 2.6, fast: 7, instant: 0 };   // characters per frame
   var SIZES = { s: 15, m: 16.5, l: 18.5, xl: 21 };
   var esc = function (s) { return Cade.escapeHtml(String(s == null ? '' : s)); };
@@ -37,7 +37,7 @@
   // ---------------------------------------------------------------- libraries
   var FILES = [
     ['keepers-engine.js', '__KeepersEngine'], ['keepers-net.js', '__KeepersNet'],
-    ['keepers-mini.js', '__KeepersMini'], ['keepers-audio.js', '__KeepersAudio'], ['keepers-art.js', '__KeepersArt']
+    ['keepers-mini.js', '__KeepersMini'], ['keepers-audio.js', '__KeepersAudio'], ['keepers-art.js', '__KeepersArt'], ['keepers-bot.js', '__KeepersBot']
   ];
 
   // ---------------------------------------------------------------- the stories
@@ -47,15 +47,27 @@
   var STORIES = [
     { id: 'ambry', file: 'keepers-story.js', title: 'The Keepers of Forgotten Things', kicker: 'A village that isn’t on any map',
       blurb: 'Two reporters are invited to a village that isn’t on any map — to write its first story. Then the man with the scoop is found at the foot of the clock tower.',
-      art: { item: 'glove' }, length: 'About 2–3 hours', level: 2 },
+      art: { item: 'glove' }, length: 'About 4–6 hours', level: 3 },
     { id: 'linden', file: 'keepers-story-linden.js', artFile: 'keepers-art-linden.js', title: 'The Linden Bridge', kicker: 'A frozen river and a gate that opens at dawn',
       blurb: 'Velde, deep winter: an old city split by a frozen river, and a bridge that opens for a few minutes at first light. Two couriers from two services, each carrying half of everything, have come to bring a cryptographer out — and on the first night she vanishes from a room bolted on the inside.',
       art: { item: 'postcard' }, length: 'About 3–4 hours', level: 4 },
     { id: 'aurelia', file: 'keepers-story-aurelia.js', artFile: 'keepers-art-aurelia.js', title: 'Eleven Carriages to Morning', kicker: 'The last night train over the Gray Mountains',
       blurb: 'Two night inspectors ride the Aurelia sleeper on its very last run to the sea. Somewhere after the Long Tunnel, a quiet young woman vanishes from compartment seven — and the Company’s strongbox is found nearly empty.',
-      art: { portrait: 'ilse' }, length: 'About 3–4 hours', level: 3 }
+      art: { portrait: 'ilse' }, length: 'About 3–4 hours', level: 4 }
   ];
-  function storyInfo(id) { for (var i = 0; i < STORIES.length; i++) if (STORIES[i].id === id) return STORIES[i]; return null; }
+  // The practice case: one player, with Sam (keepers-bot.js) as the partner.
+  // It never touches the network and isn't in the picker.
+  var PRACTICE = { id: 'practice', file: 'keepers-story-practice.js', title: 'Practice Night', kicker: 'New here?',
+    blurb: 'A short practice case at the Lamplight Office. It teaches what you can type, how to work with a partner, and how the board and puzzles work. Sam plays your partner.',
+    art: { item: 'lantern' }, length: 'About 20 minutes', level: 1 };
+  var PRACTICE_KEY = 'cade-keepers-practice';
+  function storyInfo(id) { for (var i = 0; i < STORIES.length; i++) if (STORIES[i].id === id) return STORIES[i]; return id === PRACTICE.id ? PRACTICE : null; }
+  function practiceSaved() { try { var x = JSON.parse(Cade.store.get(PRACTICE_KEY) || 'null'); return Array.isArray(x) && x.length > 0; } catch (e) { return false; } }
+  function startPractice(fresh) {
+    if (fresh) { try { Cade.store.remove(PRACTICE_KEY); Cade.store.remove(PRACTICE_KEY + '-bot'); } catch (e) { /* ignore */ } }
+    var had = practiceSaved();
+    openGame({ id: 'practice', role: 'A', m: 'free', s: PRACTICE.id, local: true, storeKey: PRACTICE_KEY, me: prefs().name || 'You' }, { created: !had });
+  }
   var storyP = {}, artP = {};
   function loadArt(id) {
     var info = storyInfo(id);
@@ -445,6 +457,17 @@
       message('The story couldn’t load.', 'It needs one visit while online before it can be played offline.');
     });
   }
+  function practiceHtml(p) {
+    var going = practiceSaved();
+    if (p.practice && !going) return '';
+    return '<section class="kp-practice"><span class="kp-practice-art">' + storyArt(PRACTICE, 40) + '</span><div class="kp-practice-b">' +
+      '<span class="kp-micro">' + (going ? 'Your practice case' : 'New here?') + '</span><b>' + esc(PRACTICE.title) + '</b>' + storyMeta(PRACTICE) +
+      '<p class="kp-small kp-muted">' + esc(PRACTICE.blurb) + '</p><div class="kp-row-btns is-left">' +
+      '<button type="button" class="kp-btn is-primary" data-a="practice">' + (going ? 'Continue practice' : 'Start practice') + '</button>' +
+      (going ? '<button type="button" class="kp-btn" data-a="practice-over">Start over</button>' : '') +
+      (p.practice ? '' : '<button type="button" class="kp-btn is-quiet" data-a="practice-skip">Skip</button>') +
+      '</div></div></section>';
+  }
   function renderLobby() {
     if (!L) return;
     var el = L.el, list = games(), p = prefs();
@@ -476,6 +499,7 @@
       (host ? '<button type="button" class="kp-btn is-primary" data-a="new">' + icon('plus', 16) + ' Start a new story</button>'
         : '<p class="kp-note">To start a story you need Sync (Settings → Devices &amp; sync): the story is kept, encrypted, in your own database. You can still join one from an invite link.</p>') +
       '</div></section>' +
+      practiceHtml(p) +
       '<section class="kp-new" hidden><div class="kp-micro">New story</div>' +
       '<div class="kp-field"><span class="kp-micro">Which story</span><div class="kp-pick" role="radiogroup" aria-label="Which story">' + pick + '</div></div>' +
       '<label class="kp-field"><span class="kp-micro">Your name</span><input class="kp-text-in" data-a="myname" maxlength="24" placeholder="How the story will know you" value="' + esc(p.name) + '"></label>' +
@@ -484,6 +508,7 @@
       '<div class="kp-row-btns"><button type="button" class="kp-btn" data-a="cancel-new">Cancel</button><button type="button" class="kp-btn is-primary" data-a="create">Create the invite</button></div></section>' +
       '<section class="kp-made" hidden></section>' +
       '<section class="kp-list">' + (rows ? '<div class="kp-micro">Your stories</div>' + rows : '') + '</section>' +
+      (p.practice && !practiceSaved() ? '<section class="kp-practice-line"><span class="kp-muted kp-small">' + icon('help', 14) + ' Want a refresher? <button type="button" class="kp-link-btn" data-a="practice">Play the practice case</button></span></section>' : '') +
       '<section class="kp-join"><div class="kp-micro">Have an invite link?</div><div class="kp-inline"><input class="kp-text-in" data-a="paste" placeholder="Paste it here"><button type="button" class="kp-btn" data-a="join">Open</button></div></section>' +
       '</div></div>';
     var $ = function (s) { return el.querySelector(s); };
@@ -512,6 +537,9 @@
         return;
       }
       if (a === 'close') closeAll();
+      else if (a === 'practice') startPractice(false);
+      else if (a === 'practice-over') startPractice(true);
+      else if (a === 'practice-skip') { setPref('practice', 'skip'); renderLobby(); }
       else if (a === 'settings') openSettings();
       else if (a === 'new') { $('.kp-new').hidden = false; $('.kp-hero [data-a="new"]').hidden = true; $('[data-a="myname"]').focus(); }
       else if (a === 'cancel-new') { $('.kp-new').hidden = true; $('.kp-hero [data-a="new"]').hidden = false; }
@@ -586,6 +614,7 @@
 
   // ---------------------------------------------------------------- invite (the guest's first visit)
   function openLink(payload, opts) {
+    if (payload === 'practice') { startPractice(false); return; }
     shell();
     L.screen = 'invite';
     L.el.className = 'kp';
@@ -637,7 +666,7 @@
     leaveGame();
     closeSheet();
     if (!storyInfo(e.s) && !(window.__KeepersStories && window.__KeepersStories[e.s])) { message('This story needs a newer version of the app.', 'Reload the page to update it.'); return; }
-    try { sessionStorage.setItem(OPEN_KEY, payloadOf(e)); } catch (x) { /* ignore */ }
+    try { sessionStorage.setItem(OPEN_KEY, e.local ? 'practice' : payloadOf(e)); } catch (x) { /* ignore */ }
     L.screen = 'game';
     var token = L.opening = {};
     L.el.className = 'kp';
@@ -723,6 +752,25 @@
       if (x) st.lastMine = x.by + ':' + x.n;
       return x;
     }
+    // The practice partner: after every change, ask the bot for its due moves.
+    var bot = e.local && story.bot && window.__KeepersBot ? { fired: {}, timers: [], who: story.bot.player || 'B' } : null;
+    if (bot) { try { bot.fired = JSON.parse(Cade.store.get(e.storeKey + '-bot') || '{}') || {}; } catch (x) { bot.fired = {}; } }
+    function botSave() { try { Cade.store.set(e.storeKey + '-bot', JSON.stringify(bot.fired)); } catch (x) { /* full */ } }
+    function botTick() {
+      if (!bot || st.closed || !st.synced || S().ended || !S().p[bot.who].joined) return;
+      var B = window.__KeepersBot, moves;
+      try { moves = B.next(game, story, bot.fired, { onError: function (r, err) { console.warn('[keepers] practice partner', r && r.id, err); } }); } catch (x) { console.error('[keepers]', x); return; }
+      if (moves.length) botSave();
+      moves.forEach(function (mv) {
+        var t = setTimeout(function () {
+          bot.timers = bot.timers.filter(function (x) { return x !== t; });
+          if (st.closed) return;
+          if (!B.ok(game, story, mv, bot.fired)) { botSave(); botTick(); return; }
+          sess.pushAs(bot.who, mv.ev);
+        }, mv.delay || 0);
+        bot.timers.push(t);
+      });
+    }
     sess.start().then(function () {
       renderAll(game.events.length === 0);
       return sess.synced(pl === 'B' && opts.join ? 7000 : 4000);
@@ -731,6 +779,8 @@
       st.synced = true;
       if (opts.created && pl === 'A') send({ type: 'name', name: e.me || U('nameA', 'Player One') });
       if (pl === 'B' && !S().p.B.joined) send({ type: 'join', name: opts.join || e.me || U('nameB', 'Player Two') });
+      if (bot && !S().p[bot.who].joined) setTimeout(function () { if (!st.closed) sess.pushAs(bot.who, window.__KeepersBot.join(story)); }, 900);
+      else botTick();
       if (e.fresh) patchGame(e.id, { fresh: false });
       refresh();
     });
@@ -751,6 +801,10 @@
       if (mine().length > before.items && src !== 'cache') pulse('bag');
       if (src !== 'cache' && evs.some(function (x) { return x && x.type === 'board' && x.by === them; })) pulse('board');
       refresh();
+      if (bot) {
+        if (S().ended && !before.ended) setPref('practice', 'done');
+        setTimeout(botTick, 0);
+      }
     }
     function mine() { var s = S(); return Object.keys(s.items).filter(function (id) { return s.items[id] === pl; }); }
 
@@ -1830,7 +1884,8 @@
       var body = h('div', 'kp-actions',
         '<button type="button" class="kp-act-btn" data-m="search">' + SEARCH_IC + ' Search the story and chat</button>' +
         '<button type="button" class="kp-act-btn" data-m="ref">' + icon('help', 16) + ' What can I type?</button>' +
-        (pl === 'A' && !S().p[them].joined ? '<button type="button" class="kp-act-btn" data-m="invite">' + icon('link', 16) + ' Copy the invite link</button>' : '') +
+        (pl === 'A' && !e.local && !S().p[them].joined ? '<button type="button" class="kp-act-btn" data-m="invite">' + icon('link', 16) + ' Copy the invite link</button>' : '') +
+        (e.local ? '<button type="button" class="kp-act-btn" data-m="redo">' + icon('refresh', 16) + ' Start the practice over</button>' : '') +
         '<button type="button" class="kp-act-btn" data-m="settings">' + icon('gear', 16) + ' Settings</button>' +
         '<button type="button" class="kp-act-btn" data-m="lobby">' + icon('back', 16) + ' Back to your stories</button>');
       var sh = openSheet({ title: story.title || 'Menu', kicker: 'Menu', body: body });
@@ -1844,6 +1899,7 @@
           if (m === 'invite') shareLink(e);
           if (m === 'settings') openSettings();
           if (m === 'lobby') openLobby();
+          if (m === 'redo') confirmSheet('Start the practice over?', 'Everything you’ve done in the practice case is forgotten.', 'Start over', true).then(function (y) { if (y) startPractice(true); });
         }, 60);
       });
     }
@@ -1999,6 +2055,7 @@
         window.removeEventListener('pointercancel', onDragCancel);
         var s = S();
         patchGame(e.id, { last: s.t || Date.now(), ch: s.ch, mate: s.p[them].joined ? s.p[them].name : '', ended: !!s.ended });
+        if (bot) bot.timers.forEach(clearTimeout);
         sess.close();
       },
       escape: function () {

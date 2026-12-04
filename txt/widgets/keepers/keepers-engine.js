@@ -532,10 +532,8 @@
       // The first free spot in reading order, never on another card (see
       // boardFree): people across the top, in a band sized for every person
       // in the story, everything else below them.
-      var person = c.kind === 'person', np = 0, cl = ctx.story.clues;
-      for (var pid in cl) if (cl[pid].kind === 'person') np++;
-      var bx = boxOf(c.kind, 'M'), per = Math.max(1, Math.floor((BOARD_W - BMARGIN + BGAP) / (BOX.person[0] + BGAP)));
-      S.board.pos[id] = boardFree(S, ctx.story, bx[0], bx[1], { top: person ? BMARGIN : BMARGIN + Math.ceil(np / per) * (BOX.person[1] + BGAP), right: BOARD_W });
+      var bx = boxOf(c.kind, 'M');
+      S.board.pos[id] = boardFree(S, ctx.story, bx[0], bx[1], { top: c.kind === 'person' ? BMARGIN : belowPeople(ctx.story), right: BOARD_W });
     }
     S.p[ctx.me].st.clues++;
     msgTo(ctx, 'both', 'clue', c.title, { clue: id });
@@ -867,6 +865,12 @@
     if (kind === 'sketch') h = Math.round(b[0] * Math.min(1.4, Math.max(0.5, sk && sk.w ? sk.h / sk.w : 0.75))) + 24;
     return [Math.round(b[0] * f), Math.round(h * f)];
   }
+  // Where the clues that aren't people start: below a band with room for every person in the story.
+  function belowPeople(story) {
+    var np = 0, cl = story.clues || {}, per = Math.max(1, Math.floor((BOARD_W - BMARGIN + BGAP) / (BOX.person[0] + BGAP)));
+    for (var id in cl) if (has(cl, id) && cl[id].kind === 'person') np++;
+    return BMARGIN + Math.ceil(np / per) * (BOX.person[1] + BGAP);
+  }
   function cardKind(S, story, id) {
     var B = S.board;
     if (typeof id !== 'string') return null;
@@ -974,6 +978,12 @@
     var made = function () { return Object.keys(B.q).length + Object.keys(B.note).length + Object.keys(B.sk).length; };
     var touch = function (id) { B.ed[id] = [me, t]; };
     var big = function () { try { return utf8Len(JSON.stringify(ev)) > BEV_MAX; } catch (e) { return true; } };
+    // A new note or sketch goes to the free spot nearest where it was put (or,
+    // with no x/y, the first free spot below the people), never onto a card.
+    var spot = function (kind, sk) {
+      var bx = boxOf(kind, 'M', sk), xy = typeof ev.x === 'number' && typeof ev.y === 'number' && isFinite(ev.x) && isFinite(ev.y);
+      return boardFree(S, st, bx[0], bx[1], xy ? { near: [clamp(ev.x) + bx[0] / 2, clamp(ev.y) + bx[1] / 2] } : { top: belowPeople(st), right: BOARD_W });
+    };
     var id = ev.id;
     switch (ev.op) {
       case 'mv': if (card(ev.card)) { B.pos[ev.card] = [clamp(ev.x), clamp(ev.y)]; if (ev.top) B.z[ev.card] = ++B.zN; touch(ev.card); } break;
@@ -993,7 +1003,7 @@
       case 'note': {
         if (made() >= 300) return;
         id = 'n:' + me + n;
-        B.note[id] = { text: cleanText(ev.text, 300, true), by: me }; B.pos[id] = [clamp(ev.x), clamp(ev.y)]; touch(id);
+        B.pos[id] = spot('note'); B.note[id] = { text: cleanText(ev.text, 300, true), by: me }; touch(id);
         break;
       }
       case 'sketch': {
@@ -1001,7 +1011,7 @@
         var sk = cleanSketch(ev.sketch, st);
         if (!sk) return;
         id = 's:' + me + n;
-        B.sk[id] = { by: me, sk: sk }; B.pos[id] = [clamp(ev.x), clamp(ev.y)]; touch(id);
+        B.pos[id] = spot('sketch', sk); B.sk[id] = { by: me, sk: sk }; touch(id);
         break;
       }
       case 'qedit': if (has(B.q, id)) { B.q[id].text = String(ev.text || '').slice(0, 200); touch(id); } break;
