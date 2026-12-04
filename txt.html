@@ -23170,6 +23170,35 @@ window.openBurnShare = function() {
   }, 2500);
 })();
 
+// The Keepers of Forgotten Things (txt/widgets/keepers/) — a two-player story
+// game, lazy. A #keepers=<payload> invite link (or this tab's open game, after
+// a reload) opens the game full-page; the hash is cleared at once, since the
+// payload holds the game's key.
+function _keepersModule() {
+  if (window.__cadeKeepers) return Promise.resolve(window.__cadeKeepers);
+  const t0 = Date.now();
+  return new Promise((res, rej) => {
+    (function go() {
+      const m = _manifestById.get('keepers') || (Date.now() - t0 > 4000 ? { id: 'keepers', entry: 'widgets/keepers/keepers.js', css: 'widgets/keepers/keepers.css' } : null);
+      if (!m) { setTimeout(go, 100); return; }
+      loadModule(m).then(() => window.__cadeKeepers ? res(window.__cadeKeepers) : rej(new Error('keepers module missing')), rej);
+    })();
+  });
+}
+(function() {
+  let payload = null, fromLink = false;
+  try {
+    const m = (window.location.hash || '').match(/[#&]keepers=([A-Za-z0-9_-]+)/);
+    if (m) {
+      payload = m[1]; fromLink = true;
+      window.history.replaceState({}, document.title, window.location.pathname + window.location.search);
+    } else payload = sessionStorage.getItem('cade-keepers-open');
+  } catch (e) {}
+  if (payload) {
+    _keepersModule().then(K => K.openLink(payload, { fromLink })).catch(() => showToast('Couldn’t open the story — check your connection and reload', 'error', 5000));
+  }
+})();
+
 // Public share link (#p=...) — a compressed, self-contained copy of a document
 // embedded in the URL hash (so the text never hits the server). Read on load,
 // after the bootstrap, so it can open the shared text (#15). Core promise:
