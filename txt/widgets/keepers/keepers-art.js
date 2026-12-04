@@ -99,7 +99,7 @@
   // a single glove, fingers up (32-unit box); shared by the item and Ida's portrait
   var GLOVE_D = 'M10.4 28.2L9.4 17.6C9.2 15.4 8.4 13 9 11.6C9.6 10.4 11 10.6 11.4 11.8L12.2 15L12 6.4C12 5 14 5 14.2 6.4L14.8 13.8L15.4 4.8C15.6 3.4 17.6 3.6 17.6 5L17.4 14L18.8 6.6C19.1 5.2 21 5.6 20.8 7L19.8 15.2L21.4 11.8C22 10.6 23.8 11.2 23.4 12.6L21.4 20.4C20.8 23 20.4 25.6 20.2 28.2Z';
 
-  // a hand / glove for portraits, back of hand, fingers up, thumb to the right; centred on 0,0
+  // a hand / glove for portraits, back of hand, fingers up, thumb to the right; centered on 0,0
   var HAND64_D = 'M-4.6 6L-4.6 -6C-4.6 -8.2 -2.3 -8.2 -2.3 -6.4C-2.3 -9.8 0 -9.8 0 -6.6C0 -10.4 2.3 -10.4 2.3 -6.4C2.3 -9.6 4.6 -9.6 4.6 -5.8L4.6 -1.2C5.8 -2.8 6.8 -4.6 7.8 -4.2C8.8 -3.8 8.4 -2.2 7.6 -0.8L5.2 3.6L4.6 6Z';
 
   // ---------------------------------------------------------------- face kit
@@ -252,7 +252,7 @@
         P('M25.3 34.6C26.6 37.4 29 39 32 39C35 39 37.4 37.4 38.7 34.6'),
         face(m, { eyes: 'tired', by: 24.2, mw: 2.3, lift: 0.3 }),
         neck(32, 3.6, 37.8, 41.4),
-        // long grey coat, collar turned up
+        // long gray coat, collar turned up
         P('M28.4 41.2L24.6 37.2L21.2 46.4L29.6 52.6L32 50.4L34.4 52.6L42.8 46.4L39.4 37.2L35.6 41.2'),
         P('M5 64C5.6 53.2 11.6 47.8 21.2 46.4M59 64C58.4 53.2 52.4 47.8 42.8 46.4'),
         P('M32 50.4V64'), D(35.2, 56.4, 1), D(35.2, 61.2, 1),
@@ -380,7 +380,7 @@
         return s;
       };
       return [
-        // centre-parted, slicked hair
+        // center-parted, slicked hair
         P('M21.7 26C20.8 18 25.6 13.6 32 13.6C38.4 13.6 43.2 18 42.3 26'),
         P('M22.1 23.8C23.2 18.8 27.8 16.4 32 16.8C36.2 16.4 40.8 18.8 41.9 23.8'),
         thin('M32 13.8V16.8M31.6 16.4C28.4 15.2 25.2 17 23.6 20.4M32.4 16.4C35.6 15.2 38.8 17 40.4 20.4', 1),
@@ -1060,16 +1060,49 @@
   }
   function has(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
 
+  // ---------------------------------------------------------------- story sets
+  // A story can ship its own art file that calls
+  //   __KeepersArt.add('<story id>', { portraits: { id: function (mood, kit) { return '<path…/>…'; } },
+  //                                     items: { key: function (kit) { return '…'; } } })
+  // drawn on the same 64 / 32 grids with the same kit. portrait(id, { set }) and
+  // item(key, { set }) look in that set first, then in the shared art.
+  var SETS = {};
+  var KIT = {
+    P: P, C: C, E: E, R: R, D: D, G: G, A: A, AC: AC, thin: thin, r2: r2, ringD: ringD, starPts: starPts,
+    hatchEllipse: hatchEllipse, cableD: cableD, curlsD: curlsD, jigsawD: jigsawD,
+    jaw: jaw, ears: ears, neck: neck, face: face, mouth: mouth, HAND64_D: HAND64_D, GLOVE_D: GLOVE_D
+  };
+  function add(set, defs) {
+    var k = norm(set);
+    var s = SETS[k] = SETS[k] || { portraits: {}, items: {} };
+    ['portraits', 'items'].forEach(function (kind) {
+      var src = defs && defs[kind];
+      if (src) Object.keys(src).forEach(function (id) { if (typeof src[id] === 'function') s[kind][norm(id)] = src[id]; });
+    });
+    return api;
+  }
+  function fromSet(kind, set, k) {
+    var s = set != null && SETS[norm(set)];
+    return s && has(s[kind], k) ? s[kind][k] : null;
+  }
+  function hasPortrait(id, set) { var k = norm(id); return !!fromSet('portraits', set, k) || has(PORTRAITS, k); }
+  function hasItem(key, set) { var k = norm(key); return !!fromSet('items', set, k) || has(ITEMS, k); }
+
   function portrait(id, opts) {
     opts = opts || {};
     var k = norm(id), mood = norm(opts.mood);
     mood = MOOD_ALIAS[mood] || mood;
     if (!MOODS[mood]) mood = 'neutral';
+    var own = fromSet('portraits', opts.set, k);
+    if (own) return wrap('portrait', k, 64, 1.6, opts, own(mood, KIT), false, 64);
     var fb = !has(PORTRAITS, k);
     return wrap('portrait', k, 64, 1.6, opts, fb ? portraitFallback() : PORTRAITS[k](mood), fb, 64);
   }
   function item(key, opts) {
-    var k = norm(key), fb = !has(ITEMS, k);
+    opts = opts || {};
+    var k = norm(key), own = fromSet('items', opts.set, k);
+    if (own) return wrap('item', k, 32, 1.5, opts, own(KIT), false, 32);
+    var fb = !has(ITEMS, k);
     return wrap('item', k, 32, 1.5, opts, fb ? itemFallback() : ITEMS[k](IC[k]), fb, 32);
   }
   function icon(name, opts) {
@@ -1083,7 +1116,13 @@
     icon: icon,
     portraits: Object.keys(PORTRAITS),
     items: Object.keys(ITEMS),
-    icons: Object.keys(ICONS)
+    icons: Object.keys(ICONS),
+    add: add,
+    kit: KIT,
+    hasPortrait: hasPortrait,
+    hasItem: hasItem,
+    sets: function () { return Object.keys(SETS); },
+    setKeys: function (set) { var s = SETS[norm(set)]; return s ? { portraits: Object.keys(s.portraits), items: Object.keys(s.items) } : null; }
   };
   root.__KeepersArt = api;
 })(typeof window !== 'undefined' ? window : globalThis);

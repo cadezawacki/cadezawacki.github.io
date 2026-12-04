@@ -171,6 +171,52 @@
         { kind: 'sparkle', voice: 'music-box', vol: 0.07, density: 0.25, octave: 1 }
       ]
     },
+    // ---- the cold city (spies)
+    cold: {
+      root: 'C4', scale: 'minor', bpm: 84, beats: 4, sub: 2, chordBars: 2, swing: 0.2,
+      progs: [[0, 3, 6, 4], [0, 5, 3, 4], [0, 6, 5, 4], [5, 3, 0, 4]],
+      reverb: 0.35, humanize: 0.012,
+      layers: [
+        { kind: 'bass', pattern: 'walk', voice: 'pizz', vol: 0.24, octave: -1 },
+        { kind: 'pad', voice: 'pad', vol: 0.04, every: 1, octave: -1, add9: true, attack: 1.2 },
+        { kind: 'melody', voice: 'piano', vol: 0.2, density: 0.32, range: [2, 10], octave: 0 },
+        { kind: 'sparkle', voice: 'celesta', vol: 0.06, density: 0.2, octave: 1 }
+      ]
+    },
+    intrigue: {
+      root: 'F3', scale: 'dorian', bpm: 104, beats: 4, sub: 2, chordBars: 2,
+      progs: [[0, 0, 6, 6], [0, 3, 0, 6], [0, 1, 0, 4]],
+      reverb: 0.3, humanize: 0.006,
+      layers: [
+        { kind: 'bass', pattern: 'pulse', voice: 'pizz', vol: 0.22, octave: 0 },
+        { kind: 'arp', voice: 'harp', vol: 0.07, density: 0.45, octave: 0 },
+        { kind: 'melody', voice: 'celesta', vol: 0.13, density: 0.2, range: [4, 12], octave: 0 },
+        { kind: 'drone', voice: 'drone', vol: 0.06, every: 4, octave: -1, fifth: true }
+      ]
+    },
+    // ---- on the rails (the arpeggio rides on the rail joints' rhythm)
+    rails: {
+      root: 'A3', scale: 'mixolydian', bpm: 112, beats: 4, sub: 2, chordBars: 2,
+      progs: [[0, 6, 3, 0], [0, 3, 4, 0], [0, 6, 4, 3]],
+      reverb: 0.3, humanize: 0.008,
+      layers: [
+        { kind: 'bass', pattern: 'root2', voice: 'bass', vol: 0.16, octave: -1 },
+        { kind: 'arp', voice: 'harp', vol: 0.09, density: 0.7, octave: 0 },
+        { kind: 'melody', voice: 'piano', vol: 0.2, density: 0.4, range: [2, 10], octave: 0 },
+        { kind: 'pad', voice: 'pad', vol: 0.035, every: 2, octave: -1 }
+      ]
+    },
+    sleeper: {
+      root: 'E4', scale: 'minor', bpm: 66, beats: 4, sub: 2, chordBars: 2,
+      progs: [[0, 5, 3, 4], [0, 3, 5, 6], [5, 3, 0, 0]],
+      reverb: 0.55, humanize: 0.016,
+      layers: [
+        { kind: 'pad', voice: 'pad', vol: 0.05, every: 1, octave: -1, attack: 2.0 },
+        { kind: 'bass', pattern: 'pulse', voice: 'bass', vol: 0.1, octave: -1 },
+        { kind: 'melody', voice: 'celesta', vol: 0.16, density: 0.3, range: [0, 9], octave: 0 },
+        { kind: 'sparkle', voice: 'glass', vol: 0.05, density: 0.2, octave: 1 }
+      ]
+    },
     epilogue: {
       root: 'Bb4', scale: 'major', bpm: 84, beats: 3, sub: 2, chordBars: 1,
       progs: [[0, 5, 3, 4], [5, 3, 0, 4], [0, 2, 3, 4], [3, 4, 0, 0]],
@@ -187,7 +233,7 @@
   var THEME_NAMES = Object.keys(THEMES);
   var LAYER_KINDS = ['melody', 'pad', 'bass', 'arp', 'sparkle', 'drone', 'swell'];
   var BASS_PATTERNS = ['root', 'root2', 'fifth', 'walk', 'waltz', 'pulse'];
-  var AMB_NAMES = ['wind', 'rain', 'night', 'river', 'room', 'fog', 'crowd', 'tower'];
+  var AMB_NAMES = ['wind', 'rain', 'night', 'river', 'room', 'fog', 'crowd', 'tower', 'train', 'engine', 'tunnel', 'station', 'city', 'snow', 'static'];
   var SFX_NAMES = ['step', 'door', 'creak', 'page', 'paper', 'pickup', 'drop', 'chime', 'bell', 'bells2',
     'click', 'tick', 'unlock', 'lock', 'fail', 'success', 'solve', 'ping', 'chat', 'send', 'key', 'clock',
     'water', 'splash', 'whoosh', 'thunder', 'glass', 'cork', 'coin', 'whistle', 'hint', 'hush', 'reveal',
@@ -223,7 +269,7 @@
     }
     for (i = 0; i < xf; i++) { var a = i / xf; tmp[i] = tmp[i] * a + tmp[len + i] * (1 - a); } // seamless loop
     for (i = 0; i < len; i++) ss += tmp[i] * tmp[i];
-    var norm = 0.3 / (Math.sqrt(ss / len) || 1); // equal RMS for every colour
+    var norm = 0.3 / (Math.sqrt(ss / len) || 1); // equal RMS for every color
     var buf = ctx.createBuffer(1, len, sr), d = buf.getChannelData(0);
     for (i = 0; i < len; i++) d[i] = clamp(tmp[i] * norm, -1, 1);
     return buf;
@@ -1263,6 +1309,102 @@
         burst(A.k, tt, { f: A.tock ? 950 : 1300, q: 3, a: 0.001, d: 0.05, vel: 0.12, wet: 0.5 });
         tone(A.k, tt, { f: A.tock ? 400 : 520, a: 0.002, d: 0.08, vel: 0.06, wet: 0.5 });
         return 2.0;
+      });
+    },
+    // ---- on the rails
+    train: function (A, t) { // inside a carriage: body rumble, sway, the rail joints going by
+      var lo = A.bed('brown', t, 'lowpass', 180, 0.6, 0.34, 0);
+      A.lfo(0.37, 0.06, lo.g.gain, t);
+      var mid = A.bed('pink', t, 'bandpass', 700, 0.8, 0.05, 0.05);
+      A.lfo(0.21, 120, mid.f.frequency, t);
+      A.bed('white', t, 'highpass', 5000, 0.5, 0.006, 0);
+      var n = 0;
+      A.every(t + 0.4, function (tt) { // ta-dum … ta-dum: two bogies over each joint
+        var v = rnd(0.07, 0.1);
+        burst(A.k, tt, { f: rnd(260, 320), q: 3, a: 0.002, d: 0.06, vel: v, wet: 0.05, pan: -0.15 });
+        tone(A.k, tt, { f: 70, a: 0.002, d: 0.08, vel: v * 0.6 });
+        burst(A.k, tt + 0.16, { f: rnd(240, 300), q: 3, a: 0.002, d: 0.07, vel: v * 1.1, wet: 0.05, pan: 0.15 });
+        tone(A.k, tt + 0.16, { f: 64, a: 0.002, d: 0.09, vel: v * 0.7 });
+        if (chance(0.03)) tone(A.k, tt + 0.5, { f: 2900, f2: 3150, glide: 1.2, a: 0.5, d: 1.0, vel: 0.006, lp: 4000, wet: 0.4 }); // a far flange squeal
+        n++;
+        return n % 2 ? 0.5 : 0.9;
+      });
+    },
+    engine: function (A, t) { // the footplate: firebox roar, chuff, hiss, the same joints louder
+      var roar = A.bed('brown', t, 'lowpass', 260, 0.7, 0.36, 0);
+      A.lfo(0.9, 0.05, roar.g.gain, t);
+      var fire = A.bed('pink', t, 'bandpass', 900, 0.6, 0.06, 0.1);
+      A.lfo(0.3, 200, fire.f.frequency, t);
+      var hiss = A.bed('white', t, 'highpass', 3000, 0.5, 0.02, 0.1);
+      A.lfo(0.11, 0.012, hiss.g.gain, t);
+      var n = 0;
+      A.every(t + 0.2, function (tt) { // four chuffs to a wheel turn
+        n++;
+        burst(A.k, tt, { kind: 'pink', f: 500, f2: 260, sweep: 0.18, q: 1.2, a: 0.01, d: 0.2, vel: n % 4 === 1 ? 0.16 : 0.1, wet: 0.15 });
+        if (n % 8 === 0) {
+          burst(A.k, tt + 0.1, { f: rnd(240, 300), q: 3, a: 0.002, d: 0.06, vel: 0.1, wet: 0.05 });
+          burst(A.k, tt + 0.26, { f: rnd(240, 300), q: 3, a: 0.002, d: 0.06, vel: 0.11, wet: 0.05 });
+        }
+        return 0.27;
+      });
+    },
+    tunnel: function (A, t) { // the same train, boxed in stone: a resonant roar, faster joints
+      var lo = A.bed('brown', t, 'lowpass', 220, 0.8, 0.42, 0.2);
+      A.lfo(0.5, 0.06, lo.g.gain, t);
+      var box = A.bed('pink', t, 'bandpass', 420, 6, 0.12, 0.4);
+      A.lfo(0.17, 60, box.f.frequency, t);
+      var n = 0;
+      A.every(t + 0.3, function (tt) {
+        var v = rnd(0.09, 0.13);
+        burst(A.k, tt, { f: rnd(300, 360), q: 4, a: 0.002, d: 0.05, vel: v, wet: 0.5 });
+        burst(A.k, tt + 0.13, { f: rnd(280, 340), q: 4, a: 0.002, d: 0.06, vel: v, wet: 0.5 });
+        n++;
+        return n % 2 ? 0.4 : 0.7;
+      });
+    },
+    station: function (A, t) { // a night platform: open air, a waiting engine breathing, far clanks
+      var w = A.bed('pink', t, 'bandpass', 450, 0.6, 0.12, 0.3);
+      A.lfo(0.05, 160, w.f.frequency, t);
+      A.bed('brown', t, 'lowpass', 140, 0.5, 0.14, 0);
+      A.every(t + rnd(1, 3), function (tt) { // the engine letting off steam
+        burst(A.k, tt, { f: 4200, q: 0.8, a: 0.3, d: 1.6, vel: 0.025, wet: 0.4, pan: rnd(-0.5, 0.5) });
+        return rnd(6, 14);
+      });
+      A.every(t + rnd(4, 9), function (tt) { // a coupling clank somewhere down the yard
+        metal(A.k, tt, rnd(300, 420), 0.03, 0.5, { wet: 0.6, pan: rnd(-0.8, 0.8) });
+        return rnd(9, 20);
+      });
+    },
+    // ---- the city in winter
+    city: function (A, t) { // distant traffic, a tram bell now and then
+      var lo = A.bed('brown', t, 'lowpass', 300, 0.5, 0.26, 0.1);
+      A.lfo(0.04, 0.08, lo.g.gain, t);
+      var hum = A.bed('pink', t, 'bandpass', 800, 0.7, 0.05, 0.2);
+      A.lfo(0.07, 220, hum.f.frequency, t);
+      A.every(t + rnd(5, 12), function (tt) {
+        var f = rnd(1500, 1700), pan = rnd(-0.7, 0.7);
+        tone(A.k, tt, { f: f, a: 0.002, d: 0.6, vel: 0.03, wet: 0.6, pan: pan });
+        tone(A.k, tt + 0.22, { f: f, a: 0.002, d: 0.8, vel: 0.025, wet: 0.6, pan: pan });
+        return rnd(14, 30);
+      });
+    },
+    snow: function (A, t) { // muffled, nearly silent, the odd soft gust
+      var lo = A.bed('pink', t, 'lowpass', 300, 0.7, 0.14, 0.3);
+      A.lfo(0.03, 0.08, lo.g.gain, t);
+      var g = A.bed('white', t, 'bandpass', 1600, 1.5, 0.01, 0.4);
+      A.lfo(0.07, 0.012, g.g.gain, t); A.lfo(0.05, 500, g.f.frequency, t);
+    },
+    static: function (A, t) { // a radio left on between stations: hiss, crackle, a thin far tone
+      var h = A.bed('white', t, 'bandpass', 2600, 0.6, 0.05, 0);
+      A.lfo(0.4, 0.02, h.g.gain, t);
+      A.bed('brown', t, 'lowpass', 200, 0.5, 0.12, 0);
+      A.every(t + 0.2, function (tt) {
+        burst(A.k, tt, { f: rnd(2000, 6000), q: 2, a: 0.001, d: rnd(0.005, 0.02), vel: rnd(0.02, 0.06) });
+        return chance(0.25) ? rnd(0.02, 0.06) : rnd(0.15, 0.9);
+      });
+      A.every(t + rnd(3, 8), function (tt) {
+        tone(A.k, tt, { f: rnd(900, 1300), a: 0.4, d: 1.4, vel: 0.006, lp: 2500, wet: 0.2 });
+        return rnd(8, 20);
       });
     }
   };

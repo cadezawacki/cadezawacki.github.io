@@ -36,9 +36,48 @@
 
   // ---------------------------------------------------------------- libraries
   var FILES = [
-    ['keepers-engine.js', '__KeepersEngine'], ['keepers-story.js', '__KeepersStories'], ['keepers-net.js', '__KeepersNet'],
+    ['keepers-engine.js', '__KeepersEngine'], ['keepers-net.js', '__KeepersNet'],
     ['keepers-mini.js', '__KeepersMini'], ['keepers-audio.js', '__KeepersAudio'], ['keepers-art.js', '__KeepersArt']
   ];
+
+  // ---------------------------------------------------------------- the stories
+  // Each story is its own file, loaded the first time it is needed; a story can
+  // also have an art file that adds its people and things to keepers-art.js
+  // under the story's id. The lobby only needs what is here.
+  var STORIES = [
+    { id: 'ambry', file: 'keepers-story.js', title: 'The Keepers of Forgotten Things', kicker: 'A village that isn’t on any map',
+      blurb: 'Two reporters are invited to a village that isn’t on any map — to write its first story. Then the man with the scoop is found at the foot of the clock tower.',
+      art: { item: 'glove' } }
+  ];
+  function storyInfo(id) { for (var i = 0; i < STORIES.length; i++) if (STORIES[i].id === id) return STORIES[i]; return null; }
+  var storyP = {}, artP = {};
+  function loadArt(id) {
+    var info = storyInfo(id);
+    if (!info || !info.artFile) return Promise.resolve();
+    if (!artP[id]) artP[id] = (Art() && Art().sets().indexOf(id) >= 0 ? Promise.resolve() : addScript(BASE + info.artFile)).catch(function (e) { artP[id] = null; throw e; });
+    return artP[id];
+  }
+  function loadStory(id) {
+    var info = storyInfo(id), have = window.__KeepersStories && window.__KeepersStories[id];
+    if (!info && !have) return Promise.reject(new Error('unknown story ' + id));
+    if (!storyP[id]) {
+      storyP[id] = libs().then(function () {
+        return Promise.all([have ? null : addScript(BASE + info.file), loadArt(id)]);
+      }).then(function () {
+        var S = window.__KeepersStories && window.__KeepersStories[id];
+        if (!S) throw new Error('story ' + id + ' did not load');
+        return S;
+      }).catch(function (e) { storyP[id] = null; throw e; });
+    }
+    return storyP[id];
+  }
+  // A story's own wording for the page, with plain defaults.
+  function UI(story, k, d) { var u = story && story.ui; return u && typeof u[k] === 'string' ? u[k] : d; }
+  function storyArt(info, size) {
+    var A = Art(), a = info && info.art;
+    if (!A || !a) return '';
+    return a.portrait ? A.portrait(a.portrait, { size: size, set: info.id }) : A.item(a.item, { size: size, set: info.id });
+  }
   var libP = null;
   function addScript(src) {
     return new Promise(function (res, rej) {
@@ -334,37 +373,45 @@
     L.screen = 'lobby';
     try { sessionStorage.removeItem(OPEN_KEY); } catch (e) { /* ignore */ }
     L.el.className = 'kp kp-lobby-screen';
-    L.el.innerHTML = '<div class="kp-loading">Opening the road to Ambry…</div>';
+    L.el.innerHTML = '<div class="kp-loading">Opening the stories…</div>';
     libs().then(function () { if (L && L.screen === 'lobby') { renderLobby(); music('title', null); } }, function () {
       message('The story couldn’t load.', 'It needs one visit while online before it can be played offline.');
     });
   }
   function renderLobby() {
     if (!L) return;
-    var el = L.el, story = window.__KeepersStories.ambry, list = games(), p = prefs();
+    var el = L.el, list = games(), p = prefs();
     var A = Art();
     el.className = 'kp kp-lobby-screen';
     var rows = list.map(function (g) {
+      var info = storyInfo(g.s);
       var sub = g.gone ? 'Ended by the host' : g.ended ? 'Finished' + (g.mate ? ' with ' + esc(g.mate) : '')
-        : g.role === 'A' && !g.mate ? 'Waiting for the other reporter to join'
+        : g.role === 'A' && !g.mate ? 'Waiting for your partner to join'
           : 'With ' + esc(g.mate || 'your partner') + (g.ch ? ' · Chapter ' + g.ch : '') + (g.last ? ' · ' + ago(g.last) : '');
       return '<div class="kp-game-row' + (g.gone ? ' is-gone' : '') + '" data-id="' + g.id + '">' +
-        '<button type="button" class="kp-game-main" data-a="open"><span class="kp-game-t">' + esc(story.title) + '</span>' +
+        '<span class="kp-game-art" data-art="' + esc(g.s) + '" data-size="30">' + storyArt(info, 30) + '</span>' +
+        '<button type="button" class="kp-game-main" data-a="open"><span class="kp-game-t">' + esc(info ? info.title : 'A newer story') + '</span>' +
         '<span class="kp-game-s">' + sub + (g.m === 'turns' ? ' · taking turns' : '') + '</span></button>' +
         (g.role === 'A' && !g.gone ? ib('copy', 'link', 'Copy the invite link') : '') +
         ib('remove', 'trash', g.role === 'A' && !g.gone ? 'End this story for both of you' : 'Remove from your list') + '</div>';
     }).join('');
     var host = canHost();
-    el.innerHTML = topBar('<span class="kp-brand-mark">' + (A ? A.item('glove', { size: 26 }) : '') + '</span>', '<b>The Keepers</b> <span class="kp-faint">of Forgotten Things</span>', ib('settings', 'gear', 'Settings') + ib('close', 'close', 'Close')) +
+    var pick = STORIES.map(function (x, i) {
+      return '<button type="button" class="kp-pick-card' + (i === 0 ? ' is-on' : '') + '" role="radio" aria-checked="' + (i === 0) + '" data-story="' + esc(x.id) + '">' +
+        '<span class="kp-pick-art" data-art="' + esc(x.id) + '" data-size="44">' + storyArt(x, 44) + '</span>' +
+        '<span class="kp-pick-b"><span class="kp-micro">' + esc(x.kicker) + '</span><b>' + esc(x.title) + '</b><span class="kp-pick-s">' + esc(x.blurb) + '</span></span></button>';
+    }).join('');
+    el.innerHTML = topBar('<span class="kp-brand-mark">' + (A ? A.item('magnifier', { size: 26 }) : '') + '</span>', '<b>Mysteries</b> <span class="kp-faint">for two</span>', ib('settings', 'gear', 'Settings') + ib('close', 'close', 'Close')) +
       '<div class="kp-canvas"><div class="kp-lobby">' +
-      '<section class="kp-hero"><div class="kp-hero-art">' + (A ? A.portrait('beatrix', { size: 88 }) : '') + '</div><div>' +
-      '<h1>' + esc(story.title) + '</h1><p>' + esc(story.blurb) + '</p>' +
-      '<p class="kp-muted kp-small">A story for two. One of you starts it and sends the other an invite link. You can play together at the same time, or take it in turns over days — and if one of you loses the connection, the story carries on and catches up later.</p>' +
+      '<section class="kp-hero"><div class="kp-hero-art kp-hero-stack">' + STORIES.map(function (x) { return '<span data-art="' + esc(x.id) + '" data-size="52">' + storyArt(x, 52) + '</span>'; }).join('') + '</div><div>' +
+      '<h1>Mysteries for two</h1><p>' + (STORIES.length > 1 ? STORIES.length + ' stories' : 'A story') + ' to solve with someone else — each of you finds things the other can’t, and some things only work when you do them together.</p>' +
+      '<p class="kp-muted kp-small">One of you starts a story and sends the other an invite link. You can play together at the same time, or take it in turns over days — and if one of you loses the connection, the story carries on and catches up later.</p>' +
       (host ? '<button type="button" class="kp-btn is-primary" data-a="new">' + icon('plus', 16) + ' Start a new story</button>'
         : '<p class="kp-note">To start a story you need Sync (Settings → Devices &amp; sync): the story is kept, encrypted, in your own database. You can still join one from an invite link.</p>') +
       '</div></section>' +
       '<section class="kp-new" hidden><div class="kp-micro">New story</div>' +
-      '<label class="kp-field"><span class="kp-micro">Your name</span><input class="kp-text-in" data-a="myname" maxlength="24" placeholder="How the village will know you" value="' + esc(p.name) + '"></label>' +
+      '<div class="kp-field"><span class="kp-micro">Which story</span><div class="kp-pick" role="radiogroup" aria-label="Which story">' + pick + '</div></div>' +
+      '<label class="kp-field"><span class="kp-micro">Your name</span><input class="kp-text-in" data-a="myname" maxlength="24" placeholder="How the story will know you" value="' + esc(p.name) + '"></label>' +
       '<div class="kp-field"><span class="kp-micro">How you’ll play</span><div class="kp-seg kp-seg-wide" data-k="mode"><button type="button" data-v="free" class="is-on">Together, freely</button><button type="button" data-v="turns">Taking turns</button></div>' +
       '<p class="kp-muted kp-small" data-a="mode-help">Both of you act whenever you like.</p></div>' +
       '<div class="kp-row-btns"><button type="button" class="kp-btn" data-a="cancel-new">Cancel</button><button type="button" class="kp-btn is-primary" data-a="create">Create the invite</button></div></section>' +
@@ -373,10 +420,23 @@
       '<section class="kp-join"><div class="kp-micro">Have an invite link?</div><div class="kp-inline"><input class="kp-text-in" data-a="paste" placeholder="Paste it here"><button type="button" class="kp-btn" data-a="join">Open</button></div></section>' +
       '</div></div>';
     var $ = function (s) { return el.querySelector(s); };
-    var mode = 'free';
+    var mode = 'free', chosen = STORIES[0].id;
+    // Stories with their own art draw their cards once that art has loaded.
+    STORIES.forEach(function (x) {
+      if (!x.artFile) return;
+      loadArt(x.id).then(function () {
+        el.querySelectorAll('[data-art="' + x.id + '"]').forEach(function (n) { n.innerHTML = storyArt(x, +n.getAttribute('data-size') || 44); });
+      }, function () { /* offline before it was cached: the card stays plain */ });
+    });
     el.onclick = function (e) {
       var b = e.target.closest('button'); if (!b) return;
       var a = b.getAttribute('data-a'), row = b.closest('.kp-game-row'), g = row ? findGame(row.getAttribute('data-id')) : null;
+      var pc = b.closest('.kp-pick-card');
+      if (pc) {
+        chosen = pc.getAttribute('data-story');
+        el.querySelectorAll('.kp-pick-card').forEach(function (x) { var on = x === pc; x.classList.toggle('is-on', on); x.setAttribute('aria-checked', String(on)); });
+        return;
+      }
       var sg = b.closest('.kp-seg');
       if (sg) {
         mode = b.getAttribute('data-v');
@@ -389,9 +449,9 @@
       else if (a === 'new') { $('.kp-new').hidden = false; $('.kp-hero [data-a="new"]').hidden = true; $('[data-a="myname"]').focus(); }
       else if (a === 'cancel-new') { $('.kp-new').hidden = true; $('.kp-hero [data-a="new"]').hidden = false; }
       else if (a === 'create') {
-        var nm = $('[data-a="myname"]').value.replace(/\s+/g, ' ').trim().slice(0, 24) || 'Reporter One';
+        var nm = $('[data-a="myname"]').value.replace(/\s+/g, ' ').trim().slice(0, 24) || 'Player One';
         setPref('name', nm);
-        var e2 = createGame(nm, mode);
+        var e2 = createGame(nm, mode, chosen);
         $('.kp-new').hidden = true;
         showMade(e2);
       }
@@ -399,7 +459,7 @@
       else if (a === 'copy' && g) shareLink(g);
       else if (a === 'remove' && g) {
         if (g.role === 'A' && !g.gone) {
-          confirmSheet('End this story?', 'It ends for both of you and can’t be continued. The other reporter will see that you closed it.', 'End the story', true).then(function (y) {
+          confirmSheet('End this story?', 'It ends for both of you and can’t be continued. Your partner will see that you closed it.', 'End the story', true).then(function (y) {
             if (!y) return;
             rootFor(g.d).then(function (r) { return N().cancelNode({ db: g.d, id: g.id }, r); }).catch(function () { /* queued */ });
             N().dropCache(g.id);
@@ -424,7 +484,7 @@
     function showMade(e2) {
       var box = $('.kp-made');
       box.hidden = false;
-      box.innerHTML = '<div class="kp-micro">Your invite is ready</div><p>Send this link to the other reporter. Whoever opens it joins the story as your partner — keep it between the two of you.</p>' +
+      box.innerHTML = '<div class="kp-micro">Your invite is ready</div><p>Send this link to the person you want to play with. Whoever opens it joins the story as your partner — keep it between the two of you.</p>' +
         '<div class="kp-link-box"><input class="kp-text-in" readonly value="' + esc(linkOf(e2)) + '"></div>' +
         '<div class="kp-row-btns"><button type="button" class="kp-btn" data-b="copy">' + icon('copy', 16) + ' Copy link</button>' +
         (navigator.share ? '<button type="button" class="kp-btn" data-b="share">' + icon('send', 16) + ' Share…</button>' : '') +
@@ -448,9 +508,9 @@
     }
     copyText(url).then(function (ok) { toast(ok ? 'Invite link copied' : 'Couldn’t copy the link', ok ? 'success' : 'error'); });
   }
-  function createGame(name, mode) {
+  function createGame(name, mode, sid) {
     var db = localMode() ? 'local' : syncUrl();
-    var g = N().newGame({ db: db, mode: mode, story: 'ambry' });
+    var g = N().newGame({ db: db, mode: mode, story: storyInfo(sid) ? sid : STORIES[0].id });
     var e = { id: g.id, k: g.key, d: g.db, m: g.mode, s: g.story, role: 'A', created: Date.now(), last: Date.now(), me: name, mate: '', ch: 0, fresh: true };
     upsertGame(e);
     rootFor(db).then(function (r) { return N().createNode(g, r); }).catch(function () { /* written when back online */ });
@@ -462,39 +522,39 @@
     shell();
     L.screen = 'invite';
     L.el.className = 'kp';
-    L.el.innerHTML = '<div class="kp-loading">Opening the road to Ambry…</div>';
+    L.el.innerHTML = '<div class="kp-loading">Opening the invitation…</div>';
     libs().then(function () {
       var d = N().decodeLink(payload);
       if (!d) { message('This invite link is damaged or incomplete.', 'Ask for the link again — all of it, including the part after the #.'); return; }
       var e = findGame(d.id);
       if (e) { openGame(e); return; }
-      renderInvite(d);
-    }, function () {
+      if (!storyInfo(d.story)) { message('This story needs a newer version of the app.', 'Reload the page to update it.'); return; }
+      return loadStory(d.story).then(function (story) { if (L && L.screen === 'invite') renderInvite(d, story); });
+    }).catch(function () {
       message('The story couldn’t load.', 'Check your connection and reload the page.');
     });
   }
-  function renderInvite(d) {
-    var el = L.el, story = window.__KeepersStories[d.story], A = Art(), p = prefs();
-    if (!story) { message('This story needs a newer version of the app.', 'Reload the page to update it.'); return; }
+  function renderInvite(d, story) {
+    var el = L.el, A = Art(), p = prefs();
     L.screen = 'invite';
     try { sessionStorage.setItem(OPEN_KEY, N().encodeLink('', d).split('#keepers=')[1]); } catch (e) { /* ignore */ }
     el.className = 'kp kp-invite-screen';
     el.innerHTML = topBar('<span class="kp-brand-mark">' + (A ? A.item('envelope', { size: 26 }) : '') + '</span>', '<b>An invitation</b>', ib('close', 'close', 'Close')) +
       '<div class="kp-canvas"><div class="kp-invite">' +
-      '<div class="kp-invite-card"><div class="kp-micro">You are invited to Ambry</div>' +
+      '<div class="kp-invite-card"><div class="kp-micro">' + esc(UI(story, 'inviteKicker', 'You are invited')) + '</div>' +
       '<h1>' + esc(story.title) + '</h1><p>' + esc(story.blurb) + '</p>' +
-      '<p class="kp-muted">Another reporter has asked you to write this story with them. It’s a mystery for two: you’ll each find things the other can’t, and some things only work when you do them together.' +
+      '<p class="kp-muted">' + esc(UI(story, 'inviteBody', 'Someone has asked you to play this story with them. It’s a mystery for two: you’ll each find things the other can’t, and some things only work when you do them together.')) +
       (d.mode === 'turns' ? ' You’ll take turns — three actions each; looking, talking and examining are always free.' : ' You can both act whenever you like.') + '</p>' +
-      '<label class="kp-field"><span class="kp-micro">Your name</span><input class="kp-text-in" data-a="myname" maxlength="24" placeholder="How the village will know you" value="' + esc(p.name) + '"></label>' +
+      '<label class="kp-field"><span class="kp-micro">Your name</span><input class="kp-text-in" data-a="myname" maxlength="24" placeholder="How the story will know you" value="' + esc(p.name) + '"></label>' +
       '<button type="button" class="kp-btn is-primary is-big" data-a="join">Accept the invitation</button>' +
-      '<p class="kp-muted kp-small">Your story is kept on this device and, encrypted, in the other reporter’s database. Sound is on — turn it down in Settings.</p>' +
+      '<p class="kp-muted kp-small">Your story is kept on this device and, encrypted, in your partner’s database. Sound is on — turn it down in Settings.</p>' +
       '</div></div></div>';
     el.onclick = function (ev) {
       var b = ev.target.closest('button'); if (!b) return;
       var a = b.getAttribute('data-a');
       if (a === 'close') closeAll();
       if (a === 'join') {
-        var nm = el.querySelector('[data-a="myname"]').value.replace(/\s+/g, ' ').trim().slice(0, 24) || 'Reporter Two';
+        var nm = el.querySelector('[data-a="myname"]').value.replace(/\s+/g, ' ').trim().slice(0, 24) || 'Player Two';
         setPref('name', nm);
         var e = { id: d.id, k: d.key, d: d.db, m: d.mode, s: d.story, role: 'B', created: Date.now(), last: Date.now(), me: nm, mate: '', ch: 0 };
         upsertGame(e);
@@ -509,11 +569,18 @@
     shell();
     leaveGame();
     closeSheet();
-    var story = window.__KeepersStories && window.__KeepersStories[e.s];
-    if (!story) { message('This story needs a newer version of the app.', 'Reload the page to update it.'); return; }
+    if (!storyInfo(e.s) && !(window.__KeepersStories && window.__KeepersStories[e.s])) { message('This story needs a newer version of the app.', 'Reload the page to update it.'); return; }
     try { sessionStorage.setItem(OPEN_KEY, payloadOf(e)); } catch (x) { /* ignore */ }
     L.screen = 'game';
-    G = Play(e, story, opts || {});
+    var token = L.opening = {};
+    L.el.className = 'kp';
+    L.el.innerHTML = '<div class="kp-loading">Opening the story…</div>';
+    loadStory(e.s).then(function (story) {
+      if (!L || L.opening !== token || L.screen !== 'game') return;
+      G = Play(e, story, opts || {});
+    }, function () {
+      if (L && L.opening === token) message('The story couldn’t load.', 'It needs one visit while online before it can be played offline.');
+    });
   }
 
   var NAV = [['story', 'text', 'Story'], ['map', 'map', 'Map'], ['bag', 'bag', 'Bag'], ['board', 'board', 'Board'], ['notes', 'notebook', 'Notes'], ['chat', 'chat', 'Chat']];
@@ -523,6 +590,9 @@
 
   function Play(e, story, opts) {
     var E = window.__KeepersEngine, Mini = window.__KeepersMini, A = Art();
+    var SET = story.id;
+    function U(k, d) { return UI(story, k, d); }
+    function cap(x) { x = String(x || ''); return x.charAt(0).toUpperCase() + x.slice(1); }
     var pl = e.role, them = pl === 'A' ? 'B' : 'A';
     var game = new E.Game(story, { mode: e.m });
     var el = L.el;
@@ -557,7 +627,7 @@
       side: $('.kp-side'), pane: $('.kp-pane'), tabs: $('.kp-tabs'), nav: $('.kp-nav'), banners: $('.kp-banners'),
       ch: $('.kp-ch'), rn: $('.kp-rn'), mate: $('.kp-mate'), net: $('.kp-net'), toasts: $('.kp-toasts')
     };
-    ui.log.innerHTML = '<div class="kp-m kp-sys kp-wait-msg">Finding the way to Ambry…</div>';
+    ui.log.innerHTML = '<div class="kp-m kp-sys kp-wait-msg">' + esc(U('finding', 'Opening the story…')) + '</div>';
 
     // ---------------------------------------------------------- names, colors
     function S() { return game.state; }
@@ -659,7 +729,7 @@
       var msgs = game.msgsFor(pl);
       ui.log.innerHTML = '';
       if (!msgs.length) {
-        ui.log.innerHTML = '<div class="kp-m kp-sys kp-wait-msg">' + (pl === 'B' && !S().p.B.joined ? 'Finding the way to Ambry…' : '') + '</div>';
+        ui.log.innerHTML = '<div class="kp-m kp-sys kp-wait-msg">' + (pl === 'B' && !S().p.B.joined ? esc(U('finding', 'Opening the story…')) : '') + '</div>';
         return;
       }
       var from = Math.max(0, msgs.length - LIMIT);
@@ -736,7 +806,7 @@
     function face(id, size) {
       if (!A) return '';
       var known = A.portraits.indexOf(id) >= 0;
-      return '<span class="kp-face">' + A.portrait(known ? id : 'stranger', { size: size || 40 }) + '</span>';
+      return '<span class="kp-face">' + A.portrait(known ? id : 'stranger', { size: size || 40, set: SET }) + '</span>';
     }
     function msgEl(m) {
       var d, k = m.k;
@@ -959,12 +1029,12 @@
       ui.ch.textContent = c ? (s.ch ? 'Chapter ' + s.ch + ' · ' : '') + c.title : '';
       ui.rn.textContent = v.roomName;
       var Q = s.p[them], p = st.partner;
-      var line = !Q.joined ? 'not here yet' : (!p.on && st.status === 'online' && st.synced) ? 'in the Hush' + (p.at ? ' · ' + ago(p.at) : '') : v.partner.same ? 'here with you' : v.partner.roomName;
+      var line = !Q.joined ? 'not here yet' : (!p.on && st.status === 'online' && st.synced) ? U('partnerAway', 'out of reach') + (p.at ? ' · ' + ago(p.at) : '') : v.partner.same ? 'here with you' : v.partner.roomName;
       ui.mate.querySelector('.kp-mate-n').textContent = Q.joined ? Q.name : 'Your partner';
       ui.mate.querySelector('.kp-mate-s').textContent = line;
       ui.mate.classList.toggle('is-away', !Q.joined || !p.on);
       ui.mate.classList.toggle('is-here', !!v.partner.same && Q.joined);
-      var nt = st.status === 'online' ? 'Connected' : st.status === 'offline' ? 'No connection — in the Hush. Your moves are kept and sent later.' : 'Connecting…';
+      var nt = st.status === 'online' ? 'Connected' : st.status === 'offline' ? U('offlineDot', 'No connection. Your moves are kept and sent later.') : 'Connecting…';
       ui.net.className = 'kp-net is-' + st.status + (sess.pendingCount() ? ' is-pending' : '');
       ui.net.title = nt + (sess.pendingCount() ? ' (' + sess.pendingCount() + ' waiting to send)' : '');
     }
@@ -972,8 +1042,8 @@
       var s = S(), out = [], Q = s.p[them];
       if (st.gone) out.push('<div class="kp-ban is-neg">The host has ended this story. <button type="button" class="kp-btn is-sm" data-b="lobby">Back to your stories</button></div>');
       else {
-        if (st.status === 'offline' && st.synced) out.push('<div class="kp-ban is-hush"><span>In the Hush — no connection. Keep playing; ' + esc(Q.joined ? themName() : 'your partner') + ' will catch up when it lifts.</span></div>');
-        if (pl === 'A' && !Q.joined && st.synced) out.push('<div class="kp-ban">Waiting for the other reporter. <button type="button" class="kp-btn is-sm" data-b="invite">' + icon('link', 14) + ' Copy invite link</button></div>');
+        if (st.status === 'offline' && st.synced) out.push('<div class="kp-ban is-hush"><span>' + esc(U('offlineBanner', 'No connection. Keep playing; {them} will catch up when it comes back.')).replace(/\{them\}/g, esc(Q.joined ? themName() : 'your partner')) + '</span></div>');
+        if (pl === 'A' && !Q.joined && st.synced) out.push('<div class="kp-ban">Waiting for ' + esc(U('partnerRole', 'your partner')) + '. <button type="button" class="kp-btn is-sm" data-b="invite">' + icon('link', 14) + ' Copy invite link</button></div>');
         if (s.mode === 'turns' && Q.joined && !s.ended) {
           out.push(s.turn === pl ? '<div class="kp-ban is-turn">Your turn · ' + s.turnLeft + ' action' + (s.turnLeft === 1 ? '' : 's') + ' left <button type="button" class="kp-btn is-sm" data-b="pass">Pass</button></div>'
             : '<div class="kp-ban">' + esc(themName()) + '’s turn — you can still look, examine and talk.</div>');
@@ -984,7 +1054,7 @@
         if (ch && !s.ended && (!ch.if || game.cond(pl, ch.if))) {
           out.push('<div class="kp-ban is-accent">' + esc(ch.title || 'Decide') + (s.choice[pl] ? ' <span class="kp-small">You’ve signed; ' + esc(themName()) + (s.choice[them] ? ' signed for something else.' : ' hasn’t yet.') + '</span>' : '') + ' <button type="button" class="kp-btn is-sm is-commit" data-b="choose">' + (s.choice[pl] ? 'Change' : 'Decide') + '</button></div>');
         }
-        if (s.ended) out.push('<div class="kp-ban is-accent">The story is told. <button type="button" class="kp-btn is-sm" data-b="end">The epilogue</button></div>');
+        if (s.ended) out.push('<div class="kp-ban is-accent">' + esc(U('told', 'The story is told.')) + ' <button type="button" class="kp-btn is-sm" data-b="end">' + esc(U('endButton', 'The epilogue')) + '</button></div>');
       }
       var html = out.join('');
       if (ui.banners._html !== html) { ui.banners.innerHTML = html; ui.banners._html = html; }
@@ -1067,7 +1137,8 @@
     function soundscape() {
       var s = S(), chs = story.chapters || [], c = chs[s.ch] || {};
       var rm = story.rooms[s.p[pl].room] || {};
-      var theme = s.ended ? 'epilogue' : (s.flags.finale && !s.flags.confessed) ? 'finale' : (pl === 'B' && !s.p.B.joined) ? 'title' : (c.music || 'village');
+      var acc = story.accuse, finale = acc && acc.if && game.cond(pl, acc.if) && !(s.accuse && s.accuse.A && s.accuse.B);
+      var theme = s.ended ? 'epilogue' : finale ? 'finale' : (pl === 'B' && !s.p.B.joined) ? 'title' : (c.music || 'village');
       var amb = rm.amb || (c.time === 'night' ? 'night' : null);
       music(theme, amb);
     }
@@ -1176,11 +1247,11 @@
       p._sig = sig;
       var tile = function (id, mineT) {
         var it = story.items[id];
-        return '<button type="button" class="kp-tile' + (mineT ? '' : ' is-theirs') + (st.pulse['item:' + id] ? ' is-new' : '') + '" data-item="' + id + '">' + (A ? A.item(it.art || 'box', { size: 40 }) : '') + '<span>' + esc(it.name) + '</span></button>';
+        return '<button type="button" class="kp-tile' + (mineT ? '' : ' is-theirs') + (st.pulse['item:' + id] ? ' is-new' : '') + '" data-item="' + id + '">' + (A ? A.item(it.art || 'box', { size: 40, set: SET }) : '') + '<span>' + esc(it.name) + '</span></button>';
       };
       p.innerHTML = '<div class="kp-ptools"><span class="kp-micro">Your bag</span></div>' +
         '<div class="kp-bag">' + (v.items.length ? v.items.map(function (id) { return tile(id, true); }).join('') : '<div class="kp-empty">Nothing yet.</div>') + '</div>' +
-        (s.p[them].joined ? '<div class="kp-give-zone">' + icon('send', 16) + ' <span>' + (v.partner.same ? 'Drop here to hand it to ' + esc(themName()) : 'Drop here to send it to ' + esc(themName()) + ' — in Ambry, lost things find whoever is missing them') + '</span></div>' : '') +
+        (s.p[them].joined ? '<div class="kp-give-zone">' + icon('send', 16) + ' <span>' + (v.partner.same ? 'Drop here to hand it to ' + esc(themName()) : 'Drop here to send it to ' + esc(themName()) + (U('sendZone', '') ? ' — ' + esc(U('sendZone', '')) : '')) + '</span></div>' : '') +
         (v.partnerItems.length ? '<div class="kp-ptools"><span class="kp-micro">' + esc(themName()) + ' carries</span></div><div class="kp-bag is-theirs">' + v.partnerItems.map(function (id) { return tile(id, false); }).join('') + '</div>' : '') +
         '<p class="kp-muted kp-small kp-pad">Tap a thing for what you can do with it. Hold and drag it onto ' + esc(s.p[them].joined ? themName() : 'your partner') + ' to pass it over.</p>';
       Object.keys(st.pulse).forEach(function (k) { if (k.indexOf('item:') === 0) delete st.pulse[k]; });
@@ -1197,7 +1268,7 @@
       drag.on = true;
       vibrate(12);
       var it = story.items[drag.id];
-      drag.ghost = h('div', 'kp-ghost', (A ? A.item(it.art || 'box', { size: 40 }) : '') + '<span>' + esc(it.name) + '</span>');
+      drag.ghost = h('div', 'kp-ghost', (A ? A.item(it.art || 'box', { size: 40, set: SET }) : '') + '<span>' + esc(it.name) + '</span>');
       el.appendChild(drag.ghost);
       el.classList.add('is-dragging');
       moveGhost(drag.x, drag.y);
@@ -1259,7 +1330,7 @@
         acts.push(['look', 'Ask ' + themName() + ' to look at it', null]);
       }
       acts.push(['drop', 'Put it down here', 'drop ' + nm]);
-      body.innerHTML = '<div class="kp-item-head">' + (A ? A.item(it.art || 'box', { size: 56 }) : '') + '<p class="kp-muted">' + (v.partner.same && s.p[them].joined ? esc(themName()) + ' is here with you.' : 'What do you want to do with it?') + '</p></div>' +
+      body.innerHTML = '<div class="kp-item-head">' + (A ? A.item(it.art || 'box', { size: 56, set: SET }) : '') + '<p class="kp-muted">' + (v.partner.same && s.p[them].joined ? esc(themName()) + ' is here with you.' : 'What do you want to do with it?') + '</p></div>' +
         '<div class="kp-actions">' + acts.map(function (a, i) { return '<button type="button" class="kp-act-btn" data-i="' + i + '">' + esc(a[1]) + '</button>'; }).join('') + '</div>';
       var sh = openSheet({ title: it.name.charAt(0).toUpperCase() + it.name.slice(1), kicker: 'In your bag', body: body });
       body.addEventListener('click', function (ev) {
@@ -1304,7 +1375,7 @@
         card.setAttribute('data-card', id);
         card.style.left = pos[0] + 'px'; card.style.top = pos[1] + 'px';
         var who = isQ ? B.q[id].by : s.clues[id].by;
-        var pic = c.kind === 'person' && c.npc ? face(story.npcs[c.npc] && story.npcs[c.npc].art || c.npc, 34) : c.icon && A && A.items.indexOf(c.icon) >= 0 ? '<span class="kp-face is-thing">' + A.item(c.icon, { size: 30 }) + '</span>' : '';
+        var pic = c.kind === 'person' && c.npc ? face(story.npcs[c.npc] && story.npcs[c.npc].art || c.npc, 34) : c.icon && A && A.hasItem(c.icon, SET) ? '<span class="kp-face is-thing">' + A.item(c.icon, { size: 30, set: SET }) + '</span>' : '';
         card.innerHTML = '<span class="kp-pin" style="background:' + colorVar(who) + '"></span>' + pic + '<span class="kp-card-b"><span class="kp-micro">' + esc(isQ ? 'Question' : (KIND_LABEL[c.kind] || 'Clue')) + '</span><b>' + esc(c.title) + '</b></span>';
         cork.appendChild(card);
         centers[id] = [pos[0] + 80, pos[1] + 32];
@@ -1378,7 +1449,7 @@
       if (B.q[id]) { questionSheet(id); return; }
       var c = story.clues[id]; if (!c) return;
       var v = game.view(pl), body = h('div', 'kp-card-sheet');
-      var pic = c.kind === 'person' && c.npc ? face(story.npcs[c.npc] && story.npcs[c.npc].art || c.npc, 64) : c.icon && A && A.items.indexOf(c.icon) >= 0 ? '<span class="kp-face is-thing">' + A.item(c.icon, { size: 56 }) + '</span>' : '';
+      var pic = c.kind === 'person' && c.npc ? face(story.npcs[c.npc] && story.npcs[c.npc].art || c.npc, 64) : c.icon && A && A.hasItem(c.icon, SET) ? '<span class="kp-face is-thing">' + A.item(c.icon, { size: 56, set: SET }) + '</span>' : '';
       var acts = [];
       if (v.talking) acts.push(['Show it to ' + story.npcs[v.talking].name, 'show ' + c.title.toLowerCase() + ' to ' + story.npcs[v.talking].name.toLowerCase()]);
       body.innerHTML = '<div class="kp-item-head">' + pic + '<p>' + rich(c.text || '') + '</p></div>' +
@@ -1585,7 +1656,7 @@
         }).join('') + '</div>' +
           '<div class="kp-micro">How</div><div class="kp-opts-col">' + acc.hows.map(function (o) { return '<button type="button" class="kp-opt' + (pick.how === o.id ? ' is-on' : '') + '" data-how="' + o.id + '">' + esc(o.label) + '</button>'; }).join('') + '</div>' +
           '<div class="kp-micro">Why</div><div class="kp-opts-col">' + acc.whys.map(function (o) { return '<button type="button" class="kp-opt' + (pick.why === o.id ? ' is-on' : '') + '" data-why="' + o.id + '">' + esc(o.label) + '</button>'; }).join('') + '</div>' +
-          '<p class="kp-muted kp-small">' + esc(themName()) + ' makes their own. In Ambry an accusation needs two witnesses — they don’t have to agree.</p>';
+          '<p class="kp-muted kp-small">' + esc(themName()) + ' makes their own. ' + esc(U('accuseNote', 'You don’t have to agree.')) + '</p>';
         go.disabled = !(pick.who && pick.how && pick.why);
       }
       body.addEventListener('click', function (ev) {
@@ -1608,7 +1679,7 @@
           var mineO = s2.choice[pl] === o.id, theirs = s2.choice[them] === o.id;
           return '<button type="button" class="kp-opt is-tall' + (mineO ? ' is-on' : '') + '" data-c="' + o.id + '"><b>' + esc(o.label) + '</b><span class="kp-muted">' + esc(o.sub || '') + '</span>' +
             (mineO || theirs ? '<span class="kp-signs">' + (mineO ? '<i style="background:' + colorVar(pl) + '"></i>You' : '') + (theirs ? '<i style="background:' + colorVar(them) + '"></i>' + esc(themName()) : '') + '</span>' : '') + '</button>';
-        }).join('') + '<p class="kp-muted kp-small">Nothing is printed in Ambry unless both of you sign for the same thing.</p>';
+        }).join('') + '<p class="kp-muted kp-small">' + esc(U('chooseNote', 'Nothing is settled until you both choose the same.')) + '</p>';
       }
       draw();
       openSheet({ title: ch.title || 'Decide', kicker: 'Together', body: body, cls: 'is-wide', live: function () { if (S().ended) closeSheet(); else draw(); } });
@@ -1629,12 +1700,12 @@
       var nClues = Object.keys(story.clues).length, nPz = Object.keys(story.puzzles).filter(function (k) { return story.puzzles[k].spec || story.puzzles[k].specs; }).length;
       var opt = (story.choices && story.choices.options || []).filter(function (o) { return o.id === s.choice.A; })[0];
       var body = h('div', 'kp-end');
-      body.innerHTML = '<div class="kp-end-hero">' + (A ? A.portrait('wren', { size: 72 }) : '') + '<div><b>' + esc(story.title) + '</b><span class="kp-muted">' + esc(nameOf('A')) + ' and ' + esc(nameOf('B')) + (opt ? ' · ' + esc(opt.label) : '') + '</span></div></div>' +
+      body.innerHTML = '<div class="kp-end-hero">' + (A ? A.portrait(U('endPortrait', 'stranger'), { size: 72, set: SET }) : '') + '<div><b>' + esc(story.title) + '</b><span class="kp-muted">' + esc(nameOf('A')) + ' and ' + esc(nameOf('B')) + (opt ? ' · ' + esc(opt.label) : '') + '</span></div></div>' +
         '<div class="kp-readouts"><div><span class="kp-micro">Together for</span><b>' + dur(stx.ms) + '</b></div><div><span class="kp-micro">Clues</span><b>' + Object.keys(s.clues).length + '<small>/' + nClues + '</small></b></div><div><span class="kp-micro">Puzzles</span><b>' + Object.keys(s.solved).length + '<small>/' + nPz + '</small></b></div></div>' +
         '<table class="kp-stats"><thead><tr><th></th><th style="color:' + colorVar('A') + '">' + esc(nameOf('A')) + '</th><th style="color:' + colorVar('B') + '">' + esc(nameOf('B')) + '</th></tr></thead><tbody>' +
         rows.map(function (r) { return '<tr><td>' + r[1] + '</td><td>' + (stx.A[r[0]] || 0) + '</td><td>' + (stx.B[r[0]] || 0) + '</td></tr>'; }).join('') +
         '<tr><td>Accusation</td>' + accLine('A') + accLine('B') + '</tr></tbody></table>' +
-        '<div class="kp-row-btns"><button type="button" class="kp-btn" data-a="stay">Stay in Ambry</button><button type="button" class="kp-btn is-primary" data-a="lobby">Your stories</button></div>';
+        '<div class="kp-row-btns"><button type="button" class="kp-btn" data-a="stay">' + esc(U('stay', 'Stay a while')) + '</button><button type="button" class="kp-btn is-primary" data-a="lobby">Your stories</button></div>';
       var sh = openSheet({ title: 'The end', kicker: 'Epilogue', body: body, cls: 'is-wide' });
       body.addEventListener('click', function (ev) {
         var b = ev.target.closest('[data-a]'); if (!b) return;
@@ -1647,10 +1718,10 @@
       var s = S(), Q = s.p[them], v = game.view(pl);
       var body = h('div', 'kp-mate-sheet');
       if (!Q.joined) {
-        body.innerHTML = '<p>The other reporter hasn’t joined yet.</p>' + (pl === 'A' ? '<button type="button" class="kp-btn is-primary" data-a="invite">' + icon('link', 16) + ' Copy the invite link</button>' : '');
+        body.innerHTML = '<p>' + esc(cap(U('partnerRole', 'your partner'))) + ' hasn’t joined yet.</p>' + (pl === 'A' ? '<button type="button" class="kp-btn is-primary" data-a="invite">' + icon('link', 16) + ' Copy the invite link</button>' : '');
       } else {
         var path = v.partner.same ? null : game.path(pl, Q.room);
-        body.innerHTML = '<div class="kp-mate-head"><span class="kp-mate-dot is-big"></span><div><b>' + esc(Q.name) + '</b><span class="kp-muted">' + (st.partner.on ? (v.partner.same ? 'Here with you' : 'At ' + esc(v.partner.roomName)) : 'In the Hush' + (st.partner.at ? ' · last seen ' + ago(st.partner.at) : '')) +
+        body.innerHTML = '<div class="kp-mate-head"><span class="kp-mate-dot is-big"></span><div><b>' + esc(Q.name) + '</b><span class="kp-muted">' + (st.partner.on ? (v.partner.same ? 'Here with you' : 'At ' + esc(v.partner.roomName)) : esc(cap(U('partnerAway', 'out of reach'))) + (st.partner.at ? ' · last seen ' + ago(st.partner.at) : '')) +
           (Q.talking && story.npcs[Q.talking] ? ' · talking to ' + esc(story.npcs[Q.talking].name) : '') + '</span></div></div>' +
           '<div class="kp-actions">' + (path ? '<button type="button" class="kp-act-btn" data-a="goto">Go to ' + esc(v.partner.roomName) + '</button>' : '') +
           '<button type="button" class="kp-act-btn" data-a="here">Call ' + esc(Q.name) + ' to where you are</button>' +

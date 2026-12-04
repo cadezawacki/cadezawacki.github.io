@@ -160,6 +160,26 @@ html.kp-open, html.kp-open body { overflow: hidden; overscroll-behavior: none; }
 .kp-game-t { font-weight: 600; color: var(--kp-ink); font-size: 14.5px; }
 .kp-game-s { font-size: 12.5px; color: var(--kp-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .kp-game-row .kp-ib { color: var(--kp-muted); }
+.kp-game-art { flex: 0 0 auto; width: 36px; height: 36px; display: grid; place-items: center; margin-left: 4px; border-radius: 50%; background: var(--kp-surface-2); color: var(--kp-ink); }
+.kp-hero-stack { display: flex; flex-direction: column; gap: 2px; }
+.kp-hero-stack > span { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; background: var(--kp-surface); border: 1px solid var(--kp-line); }
+.kp-hero-stack > span + span { margin-top: -14px; }
+.kp-hero-stack > span:nth-child(2) { margin-left: 18px; }
+/* the story picker */
+.kp-pick { display: flex; flex-direction: column; gap: 6px; }
+.kp-pick-card {
+  display: flex; gap: 12px; align-items: flex-start; width: 100%; padding: 10px 12px; text-align: left; cursor: pointer;
+  background: var(--kp-surface); border: 1px solid var(--kp-line); border-radius: 8px; color: var(--kp-text); font: inherit;
+}
+.kp-pick-card:hover { background: var(--kp-accent-50); }
+.kp-pick-card:focus-visible { outline: 2px solid var(--kp-accent); outline-offset: 2px; }
+.kp-pick-card.is-on { background: var(--kp-accent-tint); border-color: var(--kp-accent-line); box-shadow: inset 2px 0 0 var(--kp-accent); }
+.kp-pick-art { flex: 0 0 auto; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; background: var(--kp-surface-2); color: var(--kp-ink); }
+.kp-pick-card.is-on .kp-pick-art { background: var(--kp-surface); }
+.kp-pick-b { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.kp-pick-b b { font-size: 14.5px; color: var(--kp-ink); line-height: 1.25; }
+.kp-pick-s { font-size: 12.5px; line-height: 1.4; color: var(--kp-muted); }
+.kp-pick-card:not(.is-on) .kp-pick-s { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .kp-invite { display: flex; }
 .kp-invite > div { margin: auto; width: 100%; }
 .kp-invite-card { padding: 22px 18px; }

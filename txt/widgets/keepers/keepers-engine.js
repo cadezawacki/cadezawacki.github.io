@@ -30,6 +30,8 @@
   };
   var DIR_ORDER = ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw', 'u', 'd', 'in', 'out'];
   var OTHER = { A: 'B', B: 'A' };
+  // Story-supplied wording for the few engine lines that speak in the story's voice.
+  function uiText(st, k, d) { return (st && st.ui && typeof st.ui[k] === 'string') ? st.ui[k] : d; }
 
   // Verb phrases → canonical verb. Longer phrases are tried first.
   var VERB_SRC = {
@@ -802,7 +804,7 @@
           S.accuse[me] = { who: ev.who, how: ev.how, why: ev.why };
           S.pf[me].accused = 1;
           msgTo(ctx, OTHER[me], 'sys', P.name + ' has made an accusation.');
-          sys(ctx, 'Your accusation is written down. ' + (S.accuse[OTHER[me]] ? '' : 'By Ambry’s law it needs two witnesses — your partner must make theirs.'));
+          sys(ctx, 'Your accusation is written down. ' + (S.accuse[OTHER[me]] ? '' : uiText(st, 'accuseWait', 'It needs your partner’s too — they must make theirs.')));
           if (S.accuse.A && S.accuse.B && acc.reveal) runRules(ctx, acc.reveal);
         } else { sys(ctx, acc.notYet || 'Not yet.'); ctx.ok = false; }
         return;
@@ -813,7 +815,7 @@
         S.choice[me] = String(ev.choice || '');
         var o = S.choice[OTHER[me]];
         if (o && o === S.choice[me]) { S.flags['chose:' + o] = 1; if (ch.done) runRules(ctx, ch.done); }
-        else if (o) msgTo(ctx, 'both', 'sys', 'You haven’t agreed. ' + S.p.A.name + ' would print “' + label(ch, S.choice.A) + '”; ' + S.p.B.name + ' would print “' + label(ch, S.choice.B) + '”. Nothing is printed in Ambry unless both sign.');
+        else if (o) msgTo(ctx, 'both', 'sys', 'You haven’t agreed. ' + S.p.A.name + ' would print “' + label(ch, S.choice.A) + '”; ' + S.p.B.name + ' would print “' + label(ch, S.choice.B) + '”. ' + uiText(st, 'chooseDisagree', 'Nothing is settled until you both choose the same.'));
         else { msgTo(ctx, OTHER[me], 'sys', P.name + ' has signed for “' + label(ch, S.choice[me]) + '”.'); sys(ctx, 'You sign for “' + label(ch, S.choice[me]) + '”. It needs ' + S.p[OTHER[me]].name + '’s signature too.'); }
         return;
       }
@@ -876,7 +878,7 @@
     if (to === 'partner' || to === ctx.them) {
       var Q = S.p[ctx.them];
       if (!Q.joined) { sys(ctx, 'Your partner isn’t here yet.'); ctx.ok = false; return; }
-      if (Q.room !== P.room) { sys(ctx, Q.name + ' isn’t here. (You can *send* it — in Ambry, lost things find whoever is missing them.)'); ctx.ok = false; return; }
+      if (Q.room !== P.room) { sys(ctx, Q.name + ' isn’t here. (' + uiText(st, 'sendHint', 'You can *send* it to them.') + ')'); ctx.ok = false; return; }
       if (it.keep) { runRules(ctx, it.keep); ctx.ok = false; return; }
       S.items[id] = ctx.them;
       say(ctx, 'You hand ' + theName(it) + ' to ' + Q.name + '.');
@@ -1189,7 +1191,7 @@
     roomFeatures(S, st, P.room, ctx).forEach(function (fid) { addE('feat', fid, st.features[fid]); });
     npcsIn(S, st, P.room).forEach(function (nid) { var n = st.npcs[nid]; addE('npc', nid, { name: n.name, nouns: (n.nouns || '') + ',' + (n.title || '') }); });
     var Q = S.p[OTHER[pl]];
-    if (Q.joined) out.push({ t: 'partner', id: OTHER[pl], names: [words(Q.name), ['partner'], ['colleague'], ['reporter']], label: Q.name });
+    if (Q.joined) out.push({ t: 'partner', id: OTHER[pl], names: [words(Q.name), ['partner'], ['colleague']].concat(((st.ui && st.ui.partnerWords) || []).map(function (w) { return words(w); })), label: Q.name });
     if (withClues) Object.keys(S.clues).forEach(function (cid) { var c = st.clues[cid]; if (c && c.kind !== 'person') { addE('clue', cid, { name: c.title.replace(/^The\s+/i, ''), nouns: c.nouns || '' }); out[out.length - 1].label = c.title; } });
     return out;
   }

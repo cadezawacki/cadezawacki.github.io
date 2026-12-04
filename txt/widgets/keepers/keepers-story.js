@@ -150,14 +150,14 @@
     },
     two_door: {
       name: 'The Two-Door House', area: 'village', pos: [4, 9], surface: 'stone', short: 'Two-Door',
-      desc: 'A tall, narrow house split exactly down the middle. The left half is painted grey; its door has a glove-shaped knocker and a sign: IDA — SINGLE GLOVES. The right half is painted the same grey, but its door has a knocker shaped like a drop earring: MARGIT — SINGLE EARRINGS. The two halves are so alike they look like a house and its reflection. Neither door opens toward the other.',
+      desc: 'A tall, narrow house split exactly down the middle. The left half is painted gray; its door has a glove-shaped knocker and a sign: IDA — SINGLE GLOVES. The right half is painted the same gray, but its door has a knocker shaped like a drop earring: MARGIT — SINGLE EARRINGS. The two halves are so alike they look like a house and its reflection. Neither door opens toward the other.',
       exits: { e: 'square', nw: { to: 'glove_shop', label: 'Ida’s door' }, sw: { to: 'earring_shop', label: 'Margit’s door' } }
     },
     glove_shop: {
       name: 'Ida’s Glove Shop', area: 'village', pos: [2.8, 8.3], surface: 'wood', amb: 'room', short: 'Gloves',
       desc: [
         { if: 'attic_open', say: 'The glove shop: a wall of single gloves pinned like butterflies, a counter with a heavy ledger, a coat stand. A square hatch in the ceiling now hangs open, a ladder folded down from it.' },
-        { say: 'A long, warm room whose whole back wall is gloves — single gloves, every one, pinned in rows like butterflies: wool, leather, lace, a child’s mitten, a gardening glove still with soil in its fingers. A heavy ledger sits on the counter. A coat stand by the door holds one long grey coat. A cord with a wooden bead hangs from a square hatch in the ceiling.' }
+        { say: 'A long, warm room whose whole back wall is gloves — single gloves, every one, pinned in rows like butterflies: wool, leather, lace, a child’s mitten, a gardening glove still with soil in its fingers. A heavy ledger sits on the counter. A coat stand by the door holds one long gray coat. A cord with a wooden bead hangs from a square hatch in the ceiling.' }
       ],
       exits: { se: { to: 'two_door', label: 'the street' }, u: { to: 'attic', if: 'attic_open', fail: 'The hatch is shut. The cord beside it is tied to something above — and, by the feel of it, to something on the other side of the house too.' } }
     },
@@ -384,7 +384,7 @@
     },
     jonas_button: { name: 'brass button', nouns: 'button, brass button, coat button', icon: 'button', clue: 'button', at: 'room:tower_base', hidden: 'ch<2', desc: 'A brass coat button with a tiny flame stamped on it, a twist of black waxed thread still caught in its shank. It was torn off, not cut.' },
     tower_key: { name: 'small iron key', nouns: 'key, iron key, small key, tower key, red string', icon: 'key', clue: 'tower_key', desc: 'A small iron key on a loop of red string. It fits the little door at the foot of the clock tower — or so it looks. Its tag reads, in Pell’s square hand: LENT — A.' },
-    wool_scrap: { name: 'scrap of grey wool', nouns: 'scrap, wool, grey wool, scrap of wool, fiber, threads', icon: 'scrap', clue: 'scrap', desc: 'A torn scrap of fine grey wool knit, about the size of a fingertip. It’s shaped like the tip of a glove’s finger — a left forefinger, if you had to guess.' },
+    wool_scrap: { name: 'scrap of gray wool', nouns: 'scrap, wool, gray wool, scrap of wool, fiber, threads, grey wool', icon: 'scrap', clue: 'scrap', desc: 'A torn scrap of fine gray wool knit, about the size of a fingertip. It’s shaped like the tip of a glove’s finger — a left forefinger, if you had to guess.' },
     ansel_hat: {
       name: 'Ansel’s hat', nouns: 'hat, felt hat, ansels hat, ansel’s hat, hatband, band', icon: 'hat', clue: 'hat',
       desc: 'A soft brown felt hat with a wide band, Ansel’s by the initials stitched inside. Something stiff is tucked under the band.',
@@ -399,7 +399,7 @@
     oilcan: { name: 'oil can', nouns: 'oil can, can, oil, oilcan, lamp oil', icon: 'candle', at: 'room:lamp_shed', desc: 'A small oil can with a long thin spout, half full of lamp oil.' },
     mayor_key: { name: 'the Mayor’s key', proper: true, nouns: 'key, mayors key, mayor’s key, big key, ornate key, keeping key', icon: 'bigkey', desc: 'A large ornate key, heavy as a horseshoe, with a knot worked into its bow. The Keeping House’s left-hand lock.' },
     pell_key: { name: 'the key that found its lock', proper: true, nouns: 'key, pells key, pell’s key, found key, velvet key, keeping key', icon: 'bigkey', desc: 'An old key with a plain round bow, still warm from its velvet. For years it had no lock; then, one day, it turned out to fit the Keeping House’s right-hand door.' },
-    grey_glove: { name: 'grey wool glove', nouns: 'glove, grey glove, wool glove, left glove, grey wool glove', icon: 'glove', clue: 'grey_glove', desc: 'A left glove of fine grey wool, a woman’s size. The forefinger is torn open at the tip — a little scrap of it is missing.', combine: { wool_scrap: { do: 'clue:glove_match', say: 'You lay the scrap against the torn forefinger. It fits exactly — the knit lines up stitch for stitch. Whoever wore this glove left part of it on the belfry rail.' } } },
+    grey_glove: { name: 'gray wool glove', nouns: 'glove, gray glove, wool glove, left glove, gray wool glove, grey glove, grey wool glove', icon: 'glove', clue: 'grey_glove', desc: 'A left glove of fine gray wool, a woman’s size. The forefinger is torn open at the tip — a little scrap of it is missing.', combine: { wool_scrap: { do: 'clue:glove_match', say: 'You lay the scrap against the torn forefinger. It fits exactly — the knit lines up stitch for stitch. Whoever wore this glove left part of it on the belfry rail.' } } },
     lantern_ida: { name: 'damp lantern', nouns: 'lantern, damp lantern, lamp, idas lantern, hand lantern', icon: 'lantern', clue: 'lantern', desc: 'A small hand lantern, the kind for walking at night. Its base is still damp, and a few green strands of river weed are caught in the hinge. Somebody carried it down to the water, and not long ago.' },
     slip: { name: 'slip of paper', nouns: 'slip, paper, slip of paper, beam note', icon: 'slip', clue: 'slip', desc: 'A narrow slip of paper, folded in four, in Ansel’s hand: “For the reporters, if I can’t. The Index sleeps where the names grow — look high. RIGHT: the names on the sunny side. LEFT: the names in the shade. RIGHT: the number beside the name that is carved twice.”' },
     tin: { name: 'locked tin', nouns: 'tin, box, locked tin, tin box, dial', icon: 'tin', desc: 'A flat tin box, heavy for its size, with a little brass dial on the lid like a safe’s. It rattles softly — something thick inside.', verbs: { open: { do: 'puzzle:tin', say: 'The tin has a combination dial.' }, turn: { do: 'puzzle:tin', say: 'You turn the little dial.' }, use: { do: 'puzzle:tin', say: 'You turn the little dial.' } } },
@@ -500,21 +500,21 @@
     glove_wall: {
       room: 'glove_shop', name: 'glove wall', nouns: 'gloves, glove wall, wall, wall of gloves, glove', chipLabel: 'Search the glove wall', chipCmd: 'search gloves',
       desc: [
-        { if: 'solved:glovewall', say: 'Hundreds of single gloves. One empty pin, now, where the grey wool one hung.' },
-        { if: 'ledger_read', do: 'puzzle:glovewall', say: 'You know what you’re looking for: a grey wool left glove, torn at the forefinger, logged in the night.' },
+        { if: 'solved:glovewall', say: 'Hundreds of single gloves. One empty pin, now, where the gray wool one hung.' },
+        { if: 'ledger_read', do: 'puzzle:glovewall', say: 'You know what you’re looking for: a gray wool left glove, torn at the forefinger, logged in the night.' },
         { say: 'Hundreds of single gloves pinned in rows. Without knowing what you’re looking for, you’d be here until next winter.' }
       ],
-      verbs: { search: [{ if: 'solved:glovewall', say: 'You’ve found the one that matters.' }, { if: 'ledger_read here:ida !ttalking:ida', say: 'Ida is standing right by the wall, watching you with her kind, tired eyes. Not while she’s watching.' }, { if: 'ledger_read', do: 'puzzle:glovewall', say: 'You scan the rows for grey wool.' }, { say: 'Without knowing what you’re looking for, you’d be here until next winter. Ida keeps a ledger of every glove.' }] }
+      verbs: { search: [{ if: 'solved:glovewall', say: 'You’ve found the one that matters.' }, { if: 'ledger_read here:ida !ttalking:ida', say: 'Ida is standing right by the wall, watching you with her kind, tired eyes. Not while she’s watching.' }, { if: 'ledger_read', do: 'puzzle:glovewall', say: 'You scan the rows for gray wool.' }, { say: 'Without knowing what you’re looking for, you’d be here until next winter. Ida keeps a ledger of every glove.' }] }
     },
     glove_ledger: {
       room: 'glove_shop', name: 'glove ledger', nouns: 'ledger, glove ledger, book, counter', chipLabel: 'Read the glove ledger', chipCmd: 'read ledger',
       desc: [
         { if: 'ch<2', say: 'A heavy ledger: every glove that has ever arrived in Ambry, with the date, the hour and a description. Every single hour says the same thing: first light. Gloves arrive with the morning, Ida says. They always have.' },
         { if: 'here:ida !ttalking:ida', say: 'Ida rests a gloved hand on the ledger as you reach for it. “That’s private, dear. The gloves’ business.” If she were busy with someone else, you might get a look at it.' },
-        { do: 'set:ledger_read clue:ledger_entry', say: 'While Ida is busy, you turn the ledger toward you. Every glove for years: “arrived at first light… first light… first light.” Except the newest entry, from last night, in a less steady hand: “Left glove, grey wool, woman’s. Torn at forefinger. Arrived: half past twelve, NIGHT.” No glove has ever arrived at night.' }
+        { do: 'set:ledger_read clue:ledger_entry', say: 'While Ida is busy, you turn the ledger toward you. Every glove for years: “arrived at first light… first light… first light.” Except the newest entry, from last night, in a less steady hand: “Left glove, gray wool, woman’s. Torn at forefinger. Arrived: half past twelve, NIGHT.” No glove has ever arrived at night.' }
       ]
     },
-    coat_stand_g: { room: 'glove_shop', name: 'coat stand', nouns: 'coat stand, coat, grey coat, long coat', desc: [{ if: 'ch>=2', say: 'A long grey wool coat with a deep hood. Its hem is still faintly damp, though the rain stopped hours before dawn, and a dry bit of river weed clings to the back of it.' }, { say: 'A long grey wool coat with a deep hood, Ida’s.' }] },
+    coat_stand_g: { room: 'glove_shop', name: 'coat stand', nouns: 'coat stand, coat, gray coat, long coat, grey coat', desc: [{ if: 'ch>=2', say: 'A long gray wool coat with a deep hood. Its hem is still faintly damp, though the rain stopped hours before dawn, and a dry bit of river weed clings to the back of it.' }, { say: 'A long gray wool coat with a deep hood, Ida’s.' }] },
     cord_glove: {
       room: 'glove_shop', name: 'cord', nouns: 'cord, bead, hatch, ceiling, wooden bead', chipLabel: 'Pull the cord', chipCmd: 'pull cord', if: '!attic_open',
       desc: 'A cord with a wooden bead hangs from the hatch. It goes up into the attic — and, by the way it pulls back against your hand, across to the other side of the house.',
@@ -530,7 +530,7 @@
     trunk: {
       room: 'attic', name: 'old trunk', nouns: 'trunk, chest, old trunk', chipLabel: 'Open the trunk', chipCmd: 'open trunk',
       desc: 'A battered trunk under the ridge beam, the only clean thing in the attic.',
-      verbs: { open: [{ if: 'trunk_open', say: 'Two small things tied together with a ribbon: a child’s grey glove and a child’s silver earring. Nothing else.' }, { do: 'set:trunk_open place:lantern_ida:attic', say: 'Inside: two small things tied together with a faded ribbon — a child’s grey glove and a child’s silver earring, the things two little girls carried through the Gate of Two Stones a long time ago. And on top, shoved in hastily this morning, a small hand lantern, still damp.' }], search: [{ if: '!trunk_open', do: 'set:trunk_open place:lantern_ida:attic', say: 'You lift the lid. A child’s glove and a child’s earring, tied with ribbon. On top of them, shoved in this morning: a damp hand lantern.' }, { say: 'The glove, the earring, the ribbon.' }] }
+      verbs: { open: [{ if: 'trunk_open', say: 'Two small things tied together with a ribbon: a child’s gray glove and a child’s silver earring. Nothing else.' }, { do: 'set:trunk_open place:lantern_ida:attic', say: 'Inside: two small things tied together with a faded ribbon — a child’s gray glove and a child’s silver earring, the things two little girls carried through the Gate of Two Stones a long time ago. And on top, shoved in hastily this morning, a small hand lantern, still damp.' }], search: [{ if: '!trunk_open', do: 'set:trunk_open place:lantern_ida:attic', say: 'You lift the lid. A child’s glove and a child’s earring, tied with ribbon. On top of them, shoved in this morning: a damp hand lantern.' }, { say: 'The glove, the earring, the ribbon.' }] }
     },
 
     // ---- bookbarn, tea, maps
@@ -563,7 +563,7 @@
     // ---- thimble lane
     coat_rail: {
       room: 'button_shop', name: 'coat rail', nouns: 'coats, rail, coat rail, coat', chipLabel: 'Match the buttons',
-      desc: 'Six coats on a rail, each missing a button: a lamplighter’s coat, a mayor’s, a clockmaker’s waistcoat, a fisherman’s sweater-coat, a balloonist’s jacket and a grey wool coat. A dish of six spare buttons sits beside them.',
+      desc: 'Six coats on a rail, each missing a button: a lamplighter’s coat, a mayor’s, a clockmaker’s waistcoat, a fisherman’s sweater-coat, a balloonist’s jacket and a gray wool coat. A dish of six spare buttons sits beside them.',
       verbs: { use: EXAMINE_PUZZLE('buttons', 'Every coat has its button back.'), search: EXAMINE_PUZZLE('buttons', 'Every coat has its button back.'), put: EXAMINE_PUZZLE('buttons', 'Every coat has its button back.') }
     },
     button_jars: { room: 'button_shop', name: 'button jars', nouns: 'jars, buttons, button jars', desc: 'Buttons by color, size, holes, and then by something Nell won’t explain: “by who they miss.”' },
@@ -691,12 +691,12 @@
     },
     rail: {
       room: 'belfry', name: 'rail', nouns: 'rail, wooden rail, railing, stairwell', chipLabel: 'Brace at the rail', chipCmd: 'hold rail',
-      desc: [{ if: 'held:wool_scrap|gone:wool_scrap', say: 'The wooden rail around the stairwell. A long gouge on its outer edge, where something — someone — went over hard.' }, { if: 'ch>=2', say: 'The wooden rail around the stairwell is gouged on its outer edge. Caught on a splinter out over the drop, a scrap of grey wool flutters in the draft — too far out to reach without leaning dangerously far, unless someone held on to you.' }, { say: 'A wooden rail around the open stairwell. It’s a long way down.' }],
+      desc: [{ if: 'held:wool_scrap|gone:wool_scrap', say: 'The wooden rail around the stairwell. A long gouge on its outer edge, where something — someone — went over hard.' }, { if: 'ch>=2', say: 'The wooden rail around the stairwell is gouged on its outer edge. Caught on a splinter out over the drop, a scrap of gray wool flutters in the draft — too far out to reach without leaning dangerously far, unless someone held on to you.' }, { say: 'A wooden rail around the open stairwell. It’s a long way down.' }],
       verbs: { hold: [{ if: 'ch>=2 !held:wool_scrap !gone:wool_scrap', do: 'hold:lean:brace', see: '{me} braces against the rail and holds out a hand for you.' }, { say: 'You hold the rail. Solid enough.' }], push: { say: 'It’s solid.' } }
     },
     scrap_snag: {
-      room: 'belfry', name: 'scrap of wool', nouns: 'scrap, wool, grey wool, snag, splinter, scrap of wool', if: 'ch>=2 !held:wool_scrap !gone:wool_scrap', chipLabel: 'Reach for the scrap', chipCmd: 'reach scrap',
-      desc: 'A scrap of grey wool caught on a splinter on the outside of the rail, out over the drop.',
+      room: 'belfry', name: 'scrap of wool', nouns: 'scrap, wool, gray wool, snag, splinter, scrap of wool, grey wool', if: 'ch>=2 !held:wool_scrap !gone:wool_scrap', chipLabel: 'Reach for the scrap', chipCmd: 'reach scrap',
+      desc: 'A scrap of gray wool caught on a splinter on the outside of the rail, out over the drop.',
       verbs: { reach: { do: 'hold:lean:reach', see: '{me} leans out over the rail toward the scrap of wool.' }, take: { do: 'hold:lean:reach', see: '{me} leans out over the rail toward the scrap of wool.' }, get: { do: 'hold:lean:reach' } }
     },
     bells: { room: 'belfry', name: 'bells', nouns: 'bells, bell, great bell, small bell', chip: false, desc: 'Two bells: a great dark one, a small bright one. Rung together, Bram says, they call every keeper in Ambry to the square — it happens about once a lifetime.' },
@@ -723,7 +723,7 @@
     },
     arrivals_book: {
       room: 'keeping_house', name: 'Book of Arrivals', nouns: 'book, book of arrivals, arrivals, ledger, entries', if: 'solved:lectern', chipLabel: 'Read the Book of Arrivals', chipCmd: 'read book of arrivals',
-      desc: { do: 'clue:arrivals', say: 'The Book of Arrivals: every person who ever came through the Gate of Two Stones, in a dozen hands over three hundred years. You turn to the recent pages.\n\n“Jonas — came with a lamp still lit. Odile — came with a map that did not show where she had been. Ansel — came reading; did not look up for a week.”\n\n“Two girls, about seven and nine, came through the gate holding hands. The elder carried one grey glove; the younger, one silver earring. Would not say where from. Named IDA and MARGIT by the Mayor.”\n\nAnd, nine years ago, in Ida’s handwriting: “A child, about three, found asleep on the Weather Steps in the rain. One red mitten. Would say no name but ‘Wren’, which she said to a bird. Kept by Ida — until she is remembered.”' }
+      desc: { do: 'clue:arrivals', say: 'The Book of Arrivals: every person who ever came through the Gate of Two Stones, in a dozen hands over three hundred years. You turn to the recent pages.\n\n“Jonas — came with a lamp still lit. Odile — came with a map that did not show where she had been. Ansel — came reading; did not look up for a week.”\n\n“Two girls, about seven and nine, came through the gate holding hands. The elder carried one gray glove; the younger, one silver earring. Would not say where from. Named IDA and MARGIT by the Mayor.”\n\nAnd, nine years ago, in Ida’s handwriting: “A child, about three, found asleep on the Weather Steps in the rain. One red mitten. Would say no name but ‘Wren’, which she said to a bird. Kept by Ida — until she is remembered.”' }
     },
     glass_bells: { room: 'keeping_house', name: 'glass bells', nouns: 'glass, glass bells, shelves, firsts, objects, years, labels', chipLabel: 'Read the glass bells', desc: 'Eight glass bells on the shelves, each over a first thing, each with a little card and a year in faded ink:\n\nThe first hat — a three-cornered one — 1689. The first bell, no bigger than a thimble — 1695. The first key — 1698. The first glove, white kid, very small — 1702. The first button — 1710. The first bottle — 1720. The first coin, worn smooth — 1731. The first balloon, a tiny wrinkled red skin — 1785.' },
 
@@ -799,7 +799,7 @@
     { from: 30, to: 39, id: 'wait', text: 'One day behind: Ansel alone, sitting on Bram’s cot with a single torn-out ledger page in his hands, reading it over and over. He says, to no one, “Sixty-one.” Outside the window, the night is dry and very still.' },
     { from: 40, to: 40, id: 'lantern', clue: 'past_lantern', text: 'One day behind, at twenty to twelve: the moment before rain. The whole tower seems to hold its breath. Through the window, far below, a single lantern is coming up the lane from the west side of the square — from the Two-Door House.' },
     { from: 41, to: 44, id: 'rain', text: 'One day behind: the rain arrives all at once, drumming on the roof. Footsteps on the stairs — quick, light — and someone whistling under their breath to keep their courage up: a slow, rocking tune, like a lullaby.' },
-    { from: 45, to: 55, id: 'talk', clue: 'past_woman', text: 'One day behind: a figure stands in the doorway, dripping — a long grey coat, the hood up, grey wool gloves. You can’t see the face. A woman’s voice, low and shaking: “You said you’d show me first.” Ansel: “I am showing you first. I owe you that. It’s her page.” He holds it out. The gloved hand doesn’t take it. They climb together to the belfry, and you hear them through the ceiling, arguing softly.' },
+    { from: 45, to: 55, id: 'talk', clue: 'past_woman', text: 'One day behind: a figure stands in the doorway, dripping — a long gray coat, the hood up, gray wool gloves. You can’t see the face. A woman’s voice, low and shaking: “You said you’d show me first.” Ansel: “I am showing you first. I owe you that. It’s her page.” He holds it out. The gloved hand doesn’t take it. They climb together to the belfry, and you hear them through the ceiling, arguing softly.' },
     { from: 56, to: 64, id: 'bells', clue: 'past_bells', text: 'One day behind, midnight: the bells. Twelve strokes, so loud the whole case shudders around you. Between them, from the belfry above: “It’s only one page, Ansel. ONE page —” “It’s her family!” — the sound of paper tearing — a cry — and then the twelfth stroke rings out over everything, and when it fades there is a silence you would rather not have heard. You do not see what happened. You know.' },
     { from: 65, to: 600, id: 'stop', text: 'One day behind, the clock room is dark. The hands have stopped at five past twelve. Somewhere below, quick footsteps going down, and a door. Then nothing at all.' }
   ];
@@ -901,7 +901,7 @@
 
     ida: {
       name: 'Ida', title: 'Keeper of Single Gloves', art: 'ida', suspect: true, nouns: 'ida, glove keeper',
-      desc: 'A neat woman with a dark bob and a long grey wool coat buttoned to the chin. She has a soft, tired, careful face, and she never stops wearing gloves — today a black leather left glove and a grey wool right one.',
+      desc: 'A neat woman with a dark bob and a long gray wool coat buttoned to the chin. She has a soft, tired, careful face, and she never stops wearing gloves — today a black leather left glove and a gray wool right one.',
       loc: [FIN, { room: 'glove_shop' }],
       greet: [
         { if: 'confessed', say: '@ida: You don’t have to be gentle with me. I wasn’t gentle with him.' },
@@ -917,12 +917,12 @@
           label: 'Where were you last night?', if: 'ch>=2 !finale', nouns: 'last night, night, where, alibi',
           rules: [
             { if: 'caught:ida_night|clue:margit_story', do: 'clue:ida_out', say: '@ida: …I went out. For a little while. I couldn’t sleep, and I walk when I can’t sleep. It rained. I came home. That’s all.' },
-            { lie: 'ida_night', tell: 'Ida tugs at the cuff of her left glove — black leather, new, nothing like the grey wool of the right one, or the grey wool of her coat.', say: '@ida: Here, at home. I went to bed early. I always do.' }
+            { lie: 'ida_night', tell: 'Ida tugs at the cuff of her left glove — black leather, new, nothing like the gray wool of the right one, or the gray wool of her coat.', say: '@ida: Here, at home. I went to bed early. I always do.' }
           ]
         },
         ansel: { label: 'Ansel', if: 'ch>=2', nouns: 'ansel, death', say: '@ida: He brought Wren books about weather. Every week, a new one. He was the only person in Ambry who read to her besides me.' },
         newglove: {
-          label: 'A glove that came in the night', if: 'ledger_read !finale', nouns: 'night glove, grey glove, half past twelve, new glove, ledger entry',
+          label: 'A glove that came in the night', if: 'ledger_read !finale', nouns: 'night glove, gray glove, half past twelve, new glove, ledger entry, grey glove',
           rules: [
             { if: 'clue:glove_match', say: '@ida: Please. Not here. Not where she might come in.' },
             { lie: 'ida_glove', tell: 'Ida’s eyes go to the glove wall — to one spot on it — and come back much too quickly.', say: '@ida: Gloves come with the morning. You must have misread my writing. It’s gone very untidy lately.' }
@@ -932,7 +932,7 @@
         page61: { label: 'Page sixty-one', if: 'clue:page61 !confessed', nouns: 'page, 61, sixty-one, wren, parents', say: 'Ida goes very still. When she speaks, it’s barely a whisper.\n@ida: Where did you get that? …No. Don’t tell me. I know where.' }
       },
       shows: {
-        wool_scrap: { say: '@ida: Wool is wool, dear. Half the village wears grey.' },
+        wool_scrap: { say: '@ida: Wool is wool, dear. Half the village wears gray.' },
         grey_glove: { say: '@ida: That’s from my wall. Every glove on that wall arrived on its own.' },
         lantern_ida: { say: 'Ida looks at the lantern and doesn’t answer at all.' },
         page61: { say: 'Ida takes the page in both gloved hands and reads it twice, and her face crumples and smooths and crumples again.\n@ida: They’re still looking. Nine years. I thought — I thought only the forgotten came here.' },
@@ -1152,11 +1152,11 @@
       topics: {
         buttons: { label: 'Spare buttons', nouns: 'buttons, spare, keeper', say: '@nell: Every spare button that comes on a little card with a new coat — the ones everyone puts in a drawer and never uses. They come to me. And the ones that fall off and roll away. Every button belongs to something. My test: give each spare button back to its coat. Try the rail.' },
         test: { label: 'Your test', if: '!solved:buttons', nouns: 'test, coats, rail, match', do: 'puzzle:buttons', say: '@nell: Six coats, six buttons. Go on.' },
-        thread: { label: 'Reading a button', if: 'solved:buttons', nouns: 'thread, read, reading, identify', say: '@nell: Thread tells you more than the button does. Waxed black thread — that’s a lamplighter, or someone who works with oil. Grey wool thread — that’s Ida, she sews her own coat with it. Horn toggles on fishing line — Silas. Don’t ever let anyone tell you a button is just a button.' }
+        thread: { label: 'Reading a button', if: 'solved:buttons', nouns: 'thread, read, reading, identify', say: '@nell: Thread tells you more than the button does. Waxed black thread — that’s a lamplighter, or someone who works with oil. Gray wool thread — that’s Ida, she sews her own coat with it. Horn toggles on fishing line — Silas. Don’t ever let anyone tell you a button is just a button.' }
       },
       shows: {
         jonas_button: { do: 'clue:button_id', say: '@nell: Brass, a stamped flame, waxed black thread through the shank. That’s Jonas — third button down on his lamplighter’s coat. Torn off, not cut. He’ll want it back; he’s particular.' },
-        wool_scrap: { say: '@nell: Grey wool, fine knit, good quality. Glove wool, not coat wool — look how tight the stitch is. Ida has a wall full of it.' },
+        wool_scrap: { say: '@nell: Gray wool, fine knit, good quality. Glove wool, not coat wool — look how tight the stitch is. Ida has a wall full of it.' },
         '*': { say: '@nell: Not a button.' }
       }
     },
@@ -1209,7 +1209,7 @@
 
   // ================================================================ CHAPTER OPENINGS
   S.chapters[1].intro = 'Morning. Sunlight through a round window, the smell of bread from somewhere below, and a note pushed under the door in big, confident handwriting: “Welcome to Ambry! Come down to my office the moment you are dressed. — B.”';
-  S.chapters[2].intro = 'Someone is knocking on the door — hard, then harder. The key turns. It’s Beatrix, still in her coat, her face grey.\n@beatrix: I’m sorry. I’m so sorry to wake you like this. It’s Ansel. Jonas found him at first light — at the foot of the clock tower stairs. He’s dead.\nShe leaves the door open behind her. Out over the square, the clock tower has stopped at five past twelve.';
+  S.chapters[2].intro = 'Someone is knocking on the door — hard, then harder. The key turns. It’s Beatrix, still in her coat, her face gray.\n@beatrix: I’m sorry. I’m so sorry to wake you like this. It’s Ansel. Jonas found him at first light — at the foot of the clock tower stairs. He’s dead.\nShe leaves the door open behind her. Out over the square, the clock tower has stopped at five past twelve.';
   S.chapters[3].intro = 'They carry Ansel to the Bookbarn and lay him among his books. Noon comes and goes; he was meant to tell you everything at noon.\n\nBeatrix sends word with Wren: Ansel’s ledger is missing, and the other half of everything he knew is in the Book of Arrivals, locked in the Keeping House. “By the Law of Two Witnesses,” her note says, “I am opening it to you — if the two of you can find both keys.”';
   S.chapters[4].intro = 'Somewhere inside the clock tower, something huge and patient has started again. Across Ambry, people stop in the street and look up: the clock is running — one day behind.\n\nOne of you in the pendulum case. One of you at the lever. Yesterday is waiting.';
   S.chapters[5].intro = 'Night falls on Ambry for the second time since you came. Lanterns go on in the windows one by one. You have a slip of paper in Ansel’s handwriting, and the feeling that the story is nearly finished telling itself.';
@@ -1327,27 +1327,27 @@
     glovewall: {
       title: 'The night glove',
       spec: {
-        kind: 'pick', title: 'The glove wall', prompt: 'The ledger said: “Left glove, grey wool, woman’s. Torn at forefinger.” Find it.', cols: 3,
+        kind: 'pick', title: 'The glove wall', prompt: 'The ledger said: “Left glove, gray wool, woman’s. Torn at forefinger.” Find it.', cols: 3,
         items: [
-          { id: 'g1', label: 'Grey wool · right · woman’s · torn forefinger' }, { id: 'g2', label: 'Grey wool · left · woman’s · torn thumb' }, { id: 'g3', label: 'Grey leather · left · woman’s · torn forefinger' },
-          { id: 'g4', label: 'Grey wool · left · man’s · torn forefinger' }, { id: 'g5', label: 'Grey wool · left · woman’s · torn forefinger' }, { id: 'g6', label: 'Black wool · left · woman’s · torn forefinger' },
-          { id: 'g7', label: 'Grey wool · left · child’s · whole' }, { id: 'g8', label: 'Grey lace · left · woman’s · torn forefinger' }, { id: 'g9', label: 'Grey wool · left · woman’s · whole' }
+          { id: 'g1', label: 'Gray wool · right · woman’s · torn forefinger' }, { id: 'g2', label: 'Gray wool · left · woman’s · torn thumb' }, { id: 'g3', label: 'Gray leather · left · woman’s · torn forefinger' },
+          { id: 'g4', label: 'Gray wool · left · man’s · torn forefinger' }, { id: 'g5', label: 'Gray wool · left · woman’s · torn forefinger' }, { id: 'g6', label: 'Black wool · left · woman’s · torn forefinger' },
+          { id: 'g7', label: 'Gray wool · left · child’s · whole' }, { id: 'g8', label: 'Gray lace · left · woman’s · torn forefinger' }, { id: 'g9', label: 'Gray wool · left · woman’s · whole' }
         ],
         answer: ['g5']
       },
-      hints: ['Every detail in the ledger entry matters: left, grey wool, woman’s, torn at the forefinger.', 'Rule out the right gloves, the man’s and child’s gloves, and anything not wool.', 'The middle glove of the middle row.'],
-      solve: { do: 'give:grey_glove clue:grey_glove', say: 'You unpin it: a woman’s left glove of fine grey wool, the forefinger torn open at the tip. A little piece of it is missing.' }
+      hints: ['Every detail in the ledger entry matters: left, gray wool, woman’s, torn at the forefinger.', 'Rule out the right gloves, the man’s and child’s gloves, and anything not wool.', 'The middle glove of the middle row.'],
+      solve: { do: 'give:grey_glove clue:grey_glove', say: 'You unpin it: a woman’s left glove of fine gray wool, the forefinger torn open at the tip. A little piece of it is missing.' }
     },
     buttons: {
       title: 'Nell’s test',
       spec: {
         kind: 'match', title: 'Nell’s test', prompt: 'Give each spare button back to its coat.',
-        left: [{ id: 'lamp', label: 'Lamplighter’s coat', sub: 'long, dark, waxed' }, { id: 'mayor', label: 'The Mayor’s coat', sub: 'good wool, very proud' }, { id: 'clock', label: 'Clockmaker’s waistcoat', sub: 'a watch-chain hole' }, { id: 'fish', label: 'Fisherman’s sweater-coat', sub: 'cable knit, salt stains' }, { id: 'balloon', label: 'Balloonist’s jacket', sub: 'worn with thick gloves' }, { id: 'grey', label: 'Grey wool coat', sub: 'sewn with wool thread' }],
-        right: [{ id: 'flame', label: 'Brass, a flame stamped on it', sub: 'waxed black thread' }, { id: 'knot', label: 'Silver, worked into a knot' }, { id: 'cog', label: 'Tiny brass, toothed like a gear' }, { id: 'toggle', label: 'Horn toggle', sub: 'on fishing line' }, { id: 'big', label: 'Big leather button', sub: 'easy to undo in gloves' }, { id: 'wool', label: 'Covered in grey wool' }],
+        left: [{ id: 'lamp', label: 'Lamplighter’s coat', sub: 'long, dark, waxed' }, { id: 'mayor', label: 'The Mayor’s coat', sub: 'good wool, very proud' }, { id: 'clock', label: 'Clockmaker’s waistcoat', sub: 'a watch-chain hole' }, { id: 'fish', label: 'Fisherman’s sweater-coat', sub: 'cable knit, salt stains' }, { id: 'balloon', label: 'Balloonist’s jacket', sub: 'worn with thick gloves' }, { id: 'grey', label: 'Gray wool coat', sub: 'sewn with wool thread' }],
+        right: [{ id: 'flame', label: 'Brass, a flame stamped on it', sub: 'waxed black thread' }, { id: 'knot', label: 'Silver, worked into a knot' }, { id: 'cog', label: 'Tiny brass, toothed like a gear' }, { id: 'toggle', label: 'Horn toggle', sub: 'on fishing line' }, { id: 'big', label: 'Big leather button', sub: 'easy to undo in gloves' }, { id: 'wool', label: 'Covered in gray wool' }],
         answer: { lamp: 'flame', mayor: 'knot', clock: 'cog', fish: 'toggle', balloon: 'big', grey: 'wool' }
       },
-      hints: ['Every button says something about the work its coat does.', 'A flame for light, a knot for a promise, a gear for a clock, a toggle a wet hand can work.', 'Lamplighter–flame, Mayor–knot, clockmaker–gear, fisherman–toggle, balloonist–big leather, grey coat–grey wool.'],
-      solve: { do: 'tally:profiles:profile:nell', say: '@nell: Six for six. Thread tells you more than the button does, mind. Waxed black thread is a lamplighter. Grey wool thread is Ida, she sews her own coat. If you ever find a button where it shouldn’t be — bring it to me.' }
+      hints: ['Every button says something about the work its coat does.', 'A flame for light, a knot for a promise, a gear for a clock, a toggle a wet hand can work.', 'Lamplighter–flame, Mayor–knot, clockmaker–gear, fisherman–toggle, balloonist–big leather, gray coat–gray wool.'],
+      solve: { do: 'tally:profiles:profile:nell', say: '@nell: Six for six. Thread tells you more than the button does, mind. Waxed black thread is a lamplighter. Gray wool thread is Ida, she sews her own coat. If you ever find a button where it shouldn’t be — bring it to me.' }
     },
     pellbox: {
       title: 'Pell’s puzzle box',
@@ -1422,7 +1422,7 @@
     button: { title: 'A brass button', kind: 'thing', icon: 'button', text: 'At the foot of the tower stairs: a stamped flame, waxed black thread. Torn off, not cut.' },
     button_id: { title: 'Whose button', kind: 'word', icon: 'button', text: 'Nell: third button down on Jonas’s lamplighter’s coat.' },
     prints: { title: 'Three sets of prints', kind: 'thing', text: 'Work boots, dry, up and down. Ansel’s soft shoes, dry, up only. A woman’s narrow boots, muddy and wet: up, then down fast.' },
-    scrap: { title: 'Grey wool on the rail', kind: 'thing', icon: 'scrap', text: 'Snagged on the belfry rail: fine grey glove-knit, the shape of a left forefinger tip.' },
+    scrap: { title: 'Gray wool on the rail', kind: 'thing', icon: 'scrap', text: 'Snagged on the belfry rail: fine gray glove-knit, the shape of a left forefinger tip.' },
     hat: { title: 'Ansel’s hat', kind: 'thing', icon: 'hat', text: 'On Fitz’s hat line at dawn. The wind blew it off the belfry after midnight.' },
     hat_note: { title: 'Note in the hatband', kind: 'thing', icon: 'note', text: '“Midnight. Tell her before the world does. She deserves to decide. — and then the reporters, at noon.”' },
     spectacles: { title: 'Ansel’s spectacles', kind: 'thing', icon: 'spectacles', text: 'Left at Maud’s. He spent the afternoon writing in a ledger, muttering “sixty-one.”' },
@@ -1438,8 +1438,8 @@
     rainlog: { title: 'Wren’s rain log', kind: 'time', text: 'Still at 11:40. Rain at 11:41. A song on the wind at twelve.' },
     margit_story: { title: 'What Margit heard', kind: 'word', npc: 'margit', text: 'Ida went out before the rain and came back at 12:20, soaked, one glove on, whistling the song she sings to Wren.' },
     ida_out: { title: 'Ida went out', kind: 'word', npc: 'ida', text: '“I couldn’t sleep. I walk when I can’t sleep. It rained. I came home. That’s all.”' },
-    ledger_entry: { title: 'A glove in the night', kind: 'time', icon: 'ledger', text: 'Gloves arrive at first light. Last night’s entry: “Left glove, grey wool, woman’s. Torn at forefinger. Arrived: half past twelve, NIGHT.”' },
-    grey_glove: { title: 'The night glove', kind: 'thing', icon: 'glove', text: 'From Ida’s wall: a woman’s left glove of grey wool, torn at the forefinger tip.' },
+    ledger_entry: { title: 'A glove in the night', kind: 'time', icon: 'ledger', text: 'Gloves arrive at first light. Last night’s entry: “Left glove, gray wool, woman’s. Torn at forefinger. Arrived: half past twelve, NIGHT.”' },
+    grey_glove: { title: 'The night glove', kind: 'thing', icon: 'glove', text: 'From Ida’s wall: a woman’s left glove of gray wool, torn at the forefinger tip.' },
     glove_match: { title: 'Glove and scrap', kind: 'thing', icon: 'glove', text: 'The scrap from the belfry rail fits the torn forefinger of the night glove, stitch for stitch.' },
     arrivals: { title: 'The Book of Arrivals', kind: 'thing', icon: 'book', text: 'Ida and Margit came through the gate as girls, holding hands. Nine years ago, in Ida’s hand: “Wren, about three, one red mitten. Kept by Ida — until she is remembered.”' },
     lantern: { title: 'The damp lantern', kind: 'thing', icon: 'lantern', text: 'Hidden in the Two-Door House’s shared attic this morning. Damp, river weed in the hinge.' },
@@ -1448,7 +1448,7 @@
     past_slip: { title: '11:15, a day behind', kind: 'time', icon: 'clock', text: 'Ansel hid a folded slip in the crack of the beam above the clock face. “Where the names grow. Look high.”' },
     past_jonas: { title: '11:20, a day behind', kind: 'time', icon: 'clock', text: 'Jonas and Ansel argued about the map. Jonas left angry; a brass button pinged off on the latch. His boots went down dry.' },
     past_lantern: { title: '11:40, a day behind', kind: 'time', icon: 'clock', text: 'The moment before rain. A lantern coming up the lane from the Two-Door House.' },
-    past_woman: { title: '11:45, a day behind', kind: 'time', icon: 'clock', text: 'A woman in a long grey coat and grey wool gloves, dripping: “You said you’d show me first.” Ansel: “It’s her page.”' },
+    past_woman: { title: '11:45, a day behind', kind: 'time', icon: 'clock', text: 'A woman in a long gray coat and gray wool gloves, dripping: “You said you’d show me first.” Ansel: “It’s her page.”' },
     past_bells: { title: 'Midnight, a day behind', kind: 'time', icon: 'bell', text: 'On the belfry, during the bells: “It’s only one page, Ansel —” “It’s her family!” Paper tearing. A cry.' },
     slip: { title: 'Ansel’s slip', kind: 'thing', icon: 'slip', text: '“Where the names grow — look high. RIGHT: the names on the sunny side. LEFT: the names in the shade. RIGHT: the number beside the name carved twice.”' },
     index: { title: 'Ansel’s Index', kind: 'thing', icon: 'ledger', text: 'A ledger in cipher, “written folded, like a map.” Page 61 is torn out.' },
@@ -1519,7 +1519,7 @@
     },
     lean: {
       parts: ['brace', 'reach'], actor: 'reach', if: 'ch>=2 !clue:scrap', wait: 'It’s a long drop. (One of you braces against the rail; the other leans out to reach.)',
-      all: 'One of you braces against the rail and holds on; the other leans out over the drop, fingers stretching — and pinches the scrap of grey wool free of its splinter.',
+      all: 'One of you braces against the rail and holds on; the other leans out over the drop, fingers stretching — and pinches the scrap of gray wool free of its splinter.',
       do: 'give:wool_scrap clue:scrap'
     },
     keys: {
@@ -1585,7 +1585,7 @@
   // ================================================================ HINTS (first match wins)
   S.hints = [
     { id: 'choose', if: 'confessed !ended', tiers: ['There’s no wrong answer. Talk it over in the chat — nothing is printed in Ambry unless both of you sign for the same thing.'] },
-    { id: 'accuse', if: 'finale !confessed', tiers: ['Type “accuse”. Each of you names who, how and why. You don’t have to agree.', 'Think about the wet woman’s boots on the stairs, the grey glove torn at the forefinger, and a wish at ten past twelve: LET HER STAY.', 'Ida. A struggle over the page on the belfry, and Ansel fell. To keep Wren.'] },
+    { id: 'accuse', if: 'finale !confessed', tiers: ['Type “accuse”. Each of you names who, how and why. You don’t have to agree.', 'Think about the wet woman’s boots on the stairs, the gray glove torn at the forefinger, and a wish at ten past twelve: LET HER STAY.', 'Ida. A struggle over the page on the belfry, and Ansel fell. To keep Wren.'] },
     { id: 'bells', if: 'clue:page61 !bells_rung', tiers: ['Ansel’s note in the weather book said what to do once you know whose page it is.', 'Ring both bells in the belfry — one of you on each rope, at the same time.', 'Go up to the belfry. One of you: pull great rope. The other: pull small rope.'] },
     { id: 'mend', if: 'held:page_top clue:page_bottom !clue:page61', tiers: ['Two halves of one page. One of you should be holding both.', 'Give your half to your partner (or send it), then combine the two halves.', 'With both halves in one bag: combine top half with bottom half.'] },
     { id: 'cork', if: 'bottle_clamped !bottle_open', tiers: ['Silas’s rule: two hands on the cork, neither the sender’s.', 'Both of you, at the weir: pull cork — at the same time.'] },
@@ -1602,7 +1602,7 @@
     { id: 'margit', if: 'clue:arrivals !margit_open', tiers: ['Margit doesn’t talk to reporters. But she wants to know where she came from.', 'Show her what the Book of Arrivals says about two sisters.', 'In the earring shop: show Book of Arrivals to Margit.'] },
     { id: 'attic', if: 'ch>=3 !attic_open', tiers: ['The Two-Door House has one room the sisters share.', 'The hatch cords in both shops are tied together. One of you in each shop.', 'One in the glove shop, one in the earring shop: both pull cord.'] },
     { id: 'ledger', if: 'ch>=3 !ledger_read', tiers: ['Ida’s glove ledger lists every glove that ever arrived. She won’t let you read it while she’s watching.', 'One of you keeps Ida busy talking; the other reads the ledger.', 'One of you: talk to Ida. The other: read ledger.'] },
-    { id: 'glove', if: 'ledger_read !clue:glove_match', tiers: ['The ledger describes the night glove exactly. It’s on the wall.', 'Search the glove wall while Ida is busy, then compare what you find with the scrap from the belfry.', 'Combine the grey glove with the scrap of grey wool.'] },
+    { id: 'glove', if: 'ledger_read !clue:glove_match', tiers: ['The ledger describes the night glove exactly. It’s on the wall.', 'Search the glove wall while Ida is busy, then compare what you find with the scrap from the belfry.', 'Combine the gray glove with the scrap of gray wool.'] },
     { id: 'jonas', if: 'ch=2 !jonas_admits', tiers: ['Jonas found Ansel. Is he telling the whole story?', 'One of you watches Jonas while the other asks about last night’s rounds — or show him what you found at the foot of the stairs.', 'Show Jonas the brass button.'] },
     { id: 'belfry', if: 'ch=2 !clue:scrap', tiers: ['Climb all the way up the tower.', 'There’s something caught on the belfry rail, out over the drop.', 'In the belfry: one of you holds the rail; the other reaches for the scrap.'] },
     { id: 'body', if: 'ch=2 !clue:corner', tiers: ['Look at Ansel closely, at the foot of the tower stairs.', 'Search Ansel.'] },
@@ -1714,6 +1714,30 @@
   // Items that are not anywhere yet (handed over later by people, holds or puzzles) start offstage,
   // so gone:item means used up, not merely not-yet-found.
   Object.keys(S.items).forEach(function (id) { if (!S.items[id].at) S.items[id].at = 'offstage'; });
+
+  // ================================================================ WORDING FOR THE ENGINE AND THE PAGE
+  S.ui = {
+    partnerWords: ['reporter', 'other reporter'],
+    partnerRole: 'the other reporter',
+    accuseWait: 'By Ambry’s law it needs two witnesses — your partner must make theirs.',
+    accuseNote: 'In Ambry an accusation needs two witnesses — they don’t have to agree.',
+    chooseDisagree: 'Nothing is printed in Ambry unless both sign.',
+    chooseNote: 'Nothing is printed in Ambry unless both of you sign for the same thing.',
+    sendHint: 'You can *send* it — in Ambry, lost things find whoever is missing them.',
+    sendZone: 'in Ambry, lost things find whoever is missing them',
+    loading: 'Opening the road to Ambry…',
+    finding: 'Finding the way to Ambry…',
+    inviteKicker: 'You are invited to Ambry',
+    inviteBody: 'Another reporter has asked you to write this story with them. It’s a mystery for two: you’ll each find things the other can’t, and some things only work when you do them together.',
+    offline: 'the Hush',
+    offlineBanner: 'In the Hush — no connection. Keep playing; {them} will catch up when it lifts.',
+    offlineDot: 'No connection — in the Hush. Your moves are kept and sent later.',
+    partnerAway: 'in the Hush',
+    stay: 'Stay in Ambry',
+    endButton: 'The epilogue',
+    told: 'The story is told.',
+    endPortrait: 'wren'
+  };
 
   // ================================================================ REGISTER
   root.__KeepersStories = root.__KeepersStories || {};
