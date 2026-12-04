@@ -238,6 +238,38 @@ SMALL (encrypt+push runs on every set, debounced 800ms) and normalize
 defensively in `onChange` — another device may run older code. Works fully
 offline; catches up when creds + network appear.
 
+## Connectivity — `Cade.net`
+
+`navigator.onLine` only says a network interface is up (a phone with bars but
+no data, a dead Wi-Fi or a captive portal all read as online). The core
+measures reachability instead: a tiny uncached request (a HEAD of the site's
+favicon, then the sync database, then Google's 204 endpoint) every 30 s while
+online and every 10 s while offline, on `online` / `offline` / visibility /
+network-change events, and when a sync write goes unacknowledged. A fresh
+Firebase handshake or an acknowledged write counts as proof and skips a probe.
+The header's sync dot follows it (hollow red ring = no connection).
+
+| Member | What |
+| --- | --- |
+| `Cade.net.online` | `true` / `false`, or `null` before the first measurement |
+| `Cade.net.state` | `'unknown'` \| `'online'` \| `'offline'` |
+| `Cade.net.check()` | measure now → `Promise<boolean>` (deduped while one is in flight) |
+| `Cade.net.on(fn)` | `fn(online)` on every change; returns an unsubscribe function. The same change fires a `'cade-net'` window event (`detail: { online, state }`) |
+
+## Offline readiness — `Cade.offline`
+
+Whether a widget's files (manifest `entry`, `css` and `precache` list) are in
+the service worker's offline cache yet; an inline (built-in) widget is ready
+when `txt.html` is. The Ctrl+K picker and the Arcade show it as a small dot
+(filled = saved, hollow ring = not yet) and dim unsaved widgets while offline.
+List every file a widget needs in its manifest `precache` so the dot is honest.
+
+| Member | What |
+| --- | --- |
+| `Cade.offline.status(idOrName)` | `'ready'` \| `'missing'` \| `null` (not read yet / no Cache Storage) |
+| `Cade.offline.refresh(force)` | re-read the cache → `Promise` (at most every 8 s unless `force`) |
+| `Cade.offline.on(fn)` | called after each read; returns an unsubscribe function |
+
 ## Room system — `Cade.roomsApi`
 
 Late-bound surface over the live room/workspace state (never hold stale
