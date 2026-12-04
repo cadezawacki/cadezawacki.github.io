@@ -95,9 +95,9 @@ Object.keys(STORIES).forEach(function (sid) {
   var all = new E.Game(story, { debug: true }); all.add(p.all.slice());
   var rev = new E.Game(story, { debug: true }); rev.add(p.all.slice().reverse());
   ok(J(all.state.board) === J(S.board) && J(rev.state.board) === J(S.board), sid + ': placement is the same added one by one, all at once, or in reverse');
-  // Every clue placed again after a reload with the board's cards as they are
-  var r = rect(S, story, found[0]), at = BD.free(S, story, r[2] - r[0], r[3] - r[1], { near: [r[0], r[1]], skip: found[0] });
-  ok(at[0] === r[0] - Math.round((r[2] - r[0]) / 2) || at[0] >= 24, sid + ': free() with skip ignores the card itself');
+  var c0 = others[3], r = rect(S, story, c0), w = r[2] - r[0], h = r[3] - r[1];
+  ok(J(BD.free(S, story, w, h, { near: [r[0] + w / 2, r[1] + h / 2], skip: c0 })) === J([r[0], r[1]]), sid + ': free() with skip: a card’s own spot is free for it');
+  ok(J(BD.free(S, story, w, h, { near: [r[0] + w / 2, r[1] + h / 2] })) !== J([r[0], r[1]]), sid + ': free() without skip: it is not');
 });
 
 // ------------------------------------------------------------------ 3. ops on the board (the Aurelia's end state)
@@ -370,8 +370,18 @@ ok(BD.stroke({ c: '#000000', w: '7', o: '0.5', d: 'M1,2 L-3.5,4' }).w === 7 && B
     bad = bad.concat(clashes(S, p.story, Object.keys(b.pos), BD.GAP, id));
   }
   ok(!bad.length, '60 notes and sketches on one spot: each lands clear of every card: ' + bad.slice(0, 4).join(', '));
-  var at = BD.free(S, p.story, 152, 136, { near: [spot[0], spot[1]] }), d = Math.abs(at[0] + 76 - spot[0]) + Math.abs(at[1] + 68 - spot[1]);
-  ok(d < 1200, 'free(near): still finds a spot nearby (' + d + 'px)');
+  // free(near) is the nearest free spot: no spot on a fine grid around it is clear and nearer.
+  var R = Object.keys(b.pos).map(function (id) { return rect(S, p.story, id); }), w = 152, h = 136, cx = spot[0] + 300, cy = spot[1] + 200;
+  var at = BD.free(S, p.story, w, h, { near: [cx, cy] }), d = Math.hypot(at[0] + w / 2 - cx, at[1] + h / 2 - cy), better = null;
+  for (var gx = Math.max(24, cx - d - w); gx <= cx + d && !better; gx += 4) {
+    for (var gy = Math.max(24, cy - d - h); gy <= cy + d && !better; gy += 4) {
+      if (Math.hypot(gx + w / 2 - cx, gy + h / 2 - cy) >= d - 1) continue;
+      var c = [gx, gy, gx + w, gy + h];
+      if (!R.some(function (q) { return near(q, c, BD.GAP); })) better = c;
+    }
+  }
+  ok(!R.some(function (q) { return near(q, [at[0], at[1], at[0] + w, at[1] + h], BD.GAP); }), 'free(near): the spot is clear');
+  ok(!better, 'free(near): no nearer clear spot (' + Math.round(d) + 'px; found ' + J(better) + ')');
   var rd = BD.free(S, p.story, 172, 76, { top: 24, right: BD.W });
   ok(rd[0] + 172 <= BD.W && !Object.keys(b.pos).some(function (id) { return near(rect(S, p.story, id), [rd[0], rd[1], rd[0] + 172, rd[1] + 76], BD.GAP); }), 'free(reading order): a clear spot inside the board width');
 })();
@@ -397,6 +407,7 @@ ok(BD.stroke({ c: '#000000', w: '7', o: '0.5', d: 'M1,2 L-3.5,4' }).w === 7 && B
       default: p.op(by, { op: 'top', id: c }, at);
     }
   }
+  S = p.S();   // a partner's event "in the past" replays everything into a new state
   var ref = J(S.board), evs = p.all;
   var g1 = new E.Game(p.story); g1.add(evs.slice());
   var g2 = new E.Game(p.story); g2.add(evs.filter(function (x) { return x.by === A; })); g2.add(evs.filter(function (x) { return x.by === B; }));

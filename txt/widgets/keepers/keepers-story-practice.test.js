@@ -461,14 +461,15 @@ function wstep(w, id) { return !!w.g.state.flags['t_' + id]; }
 (function () {
   var w = play(fresh(), SCRIPT.slice(0, MARK.give).concat(['go to front office', 'take umbrella', 'send umbrella']));
   ok(w.g.state.p.A.peek === 'rota', 'peeking');
-  wcmd(w, 'north');
+  w.cmd(A, 'north');                       // before Sam reacts
   ok(!w.g.state.p.A.peek, 'moving lets go of it');
-  wcmd(w, 'read rota', true);
-  ok(!wstep(w, 'rota'), 'cannot read it now');
-  ok(hintId(w) === 'rota' && w.g.cond(A, 'rota_shown'), 'the hint still knows the way');
-  wcmd(w, 'go to archive');
+  ok(!w.g.parse(A, 'read rota').ev, 'cannot read it now');
+  ok(hintId(w) === 'rota', 'the hint still knows the way');
+  var shows = w.log.filter(function (x) { return x === 'show_rota'; }).length;
+  pumpOn(w, w.f, w.log, w.errs);
+  ok(w.log.filter(function (x) { return x === 'show_rota'; }).length === shows + 1 && w.g.state.p.A.peek === 'rota', 'Sam holds it up again');
   wcmd(w, 'read rota');
-  ok(wstep(w, 'rota'), 'reading it in person still works');
+  ok(wstep(w, 'rota') && w.room(A) === 'sorting', 'read from the sorting room');
 })();
 
 // a wrong accusation still gets the confession, and a different epilogue
