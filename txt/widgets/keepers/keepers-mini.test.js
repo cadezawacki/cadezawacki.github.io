@@ -283,6 +283,42 @@ test('match + anagram helpers', function () {
   assert.ok(P.anagramFits('LLEBS', 'BELLS'));
   assert.ok(!P.anagramFits('NWR', 'WREN'));
 });
+test('cooldown: three free tries, then 4s, 8s, 15s, capped at 30s', function () {
+  assert.strictEqual(P.coolWait(1), 0);
+  assert.strictEqual(P.coolWait(2), 0);
+  assert.strictEqual(P.coolWait(3), 4);
+  assert.strictEqual(P.coolWait(4), 8);
+  assert.strictEqual(P.coolWait(5), 15);
+  assert.strictEqual(P.coolWait(6), 30);
+  assert.strictEqual(P.coolWait(40), 30);
+  var t = 1000000, rec = null, waits = [];
+  for (var i = 0; i < 6; i++) { rec = P.coolFail(rec, t); waits.push(rec.wait); t = Math.max(t + 1000, rec.until); }
+  assert.deepStrictEqual(waits, [0, 0, 4, 8, 15, 30]);
+  assert.strictEqual(rec.until, rec.last + 30000);
+  // a long pause forgets the streak
+  var later = P.coolFail(rec, rec.last + P.COOL_FORGET + 1);
+  assert.strictEqual(later.streak, 1);
+  assert.strictEqual(later.wait, 0);
+  // stale only once the wait is over and it has been quiet a while
+  assert.ok(P.coolStale(null, t));
+  assert.ok(!P.coolStale(rec, rec.until - 1));
+  assert.ok(!P.coolStale(rec, rec.until + 1));
+  assert.ok(P.coolStale(rec, rec.last + P.COOL_FORGET + 1));
+});
+test('cooldown key: stable per puzzle, distinct between puzzles', function () {
+  var a = { kind: 'cipher', title: 'The tin', answer: 'ABC' };
+  assert.strictEqual(P.coolKey(a), P.coolKey({ kind: 'cipher', title: 'The tin', answer: 'ABC' }));
+  assert.notStrictEqual(P.coolKey(a), P.coolKey({ kind: 'cipher', title: 'The tin', answer: 'ABD' }));
+  assert.strictEqual(P.coolKey({ coolKey: 'x', answer: 1 }), P.coolKey({ coolKey: 'x', answer: 2 }));
+});
+test('sequence entry: separator pads are ignored when checking', function () {
+  var pads = [{ id: 'dot' }, { id: 'dash' }, { id: 'gap', sep: true }];
+  assert.ok(P.seqEntryMatch(['dot', 'gap', 'dash', 'dash'], ['dot', 'dash', 'dash'], pads));
+  assert.ok(P.seqEntryMatch(['dot', 'dash', 'dash'], ['dot', 'dash', 'dash'], pads));
+  assert.ok(!P.seqEntryMatch(['dot', 'dash'], ['dot', 'dash', 'dash'], pads));
+  assert.ok(!P.seqEntryMatch(['dot', 'dash', 'dash', 'dot'], ['dot', 'dash', 'dash'], pads));
+  assert.ok(P.seqEntryMatch([1, 2], ['1', '2'], []));
+});
 test('seeded rng is deterministic', function () {
   var a = P.rng('x'), b = P.rng('x');
   for (var i = 0; i < 5; i++) assert.strictEqual(a(), b());

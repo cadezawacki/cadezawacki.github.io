@@ -28,14 +28,26 @@
   // along y = 6.2, engine on the left; Fellgate lies above it, Tallow and Gull Halt below.
   S.areas = { corvane: 'Corvane', front: 'The Front Carriages', rear: 'The Rear Carriages', tallow: 'Tallow Junction', fellgate: 'Fellgate', gull: 'Gull Halt' };
 
+  // clock: in-game time when the chapter begins; until: a time its clock never passes; date: the day.
+  // They follow the timetable in the rear orders: Corvane at dusk, Tallow 11.05 to 11.40 (the
+  // platform clock says 11.40 as she leaves), Fellgate 1.55, Gull Halt 5.40, Seaholm 6.25.
   S.chapters = [
-    { title: 'Eleven Carriages', sub: 'Corvane, at dusk', music: 'rails', time: 'dusk' },
-    { title: 'The Dining Car', sub: 'Evening, climbing into the mountains', music: 'sleeper', time: 'dusk' },
-    { title: 'Tallow Junction', sub: 'Eleven at night', music: 'night', time: 'night' },
-    { title: 'Compartment Seven', sub: 'Fellgate, two in the morning', music: 'tension', time: 'night' },
-    { title: 'The Wrong Carriage', sub: 'Fellgate, three in the morning', music: 'mystery', time: 'night' },
-    { title: 'The Last Water Stop', sub: 'Gull Halt, at dawn', music: 'intrigue', time: 'dawn' },
-    { title: 'Epilogue', sub: '', music: 'epilogue', time: 'day' }
+    { title: 'Eleven Carriages', sub: 'Corvane, at dusk', music: 'rails', time: 'dusk', date: '1934-03-30', clock: '18:30', until: '19:25' },
+    { title: 'The Dining Car', sub: 'Evening, climbing into the mountains', music: 'sleeper', time: 'dusk', date: '1934-03-30', clock: '19:30', until: '22:55', step: 3 },
+    { title: 'Tallow Junction', sub: 'Eleven at night', music: 'night', time: 'night', date: '1934-03-30', clock: '23:05', until: '23:40' },
+    { title: 'Compartment Seven', sub: 'Fellgate, two in the morning', music: 'tension', time: 'night', date: '1934-03-31', clock: '02:05', until: '02:55' },
+    { title: 'The Wrong Carriage', sub: 'Fellgate, three in the morning', music: 'mystery', time: 'night', date: '1934-03-31', clock: '03:00', until: '04:55' },
+    { title: 'The Last Water Stop', sub: 'Gull Halt, at dawn', music: 'intrigue', time: 'dawn', date: '1934-03-31', clock: '05:40', until: '06:20' },
+    { title: 'Epilogue', sub: '', music: 'epilogue', time: 'day', date: '1934-03-31', clock: '06:30' }
+  ];
+  // In-game minutes per world-changing action (by either player): a carriage’s length at a walk.
+  S.clock = { step: 1 };
+  // Days that matter, for the calendar on the case board.
+  S.calendar = [
+    { date: '1934-03-29', label: 'The Aurelia Line Company hires two night inspectors' },
+    { date: '1934-03-30', label: 'The line’s last day. The Aurelia’s last run leaves Corvane at dusk' },
+    { date: '1934-03-31', label: 'Marrow Halt 1.30 (the slip coach), Fellgate 1.55, Gull Halt 5.40, Seaholm 6.25: the end of the line', if: 'clue:timetable' },
+    { date: '1934-03-31', label: 'Two in the morning, at Fellgate: the lady in C7 is missing', if: 'ch>=3' }
   ];
 
   // Rooms that are part of the train (the saloon only once it is coupled on).
@@ -330,17 +342,17 @@
   // ================================================================ ITEMS
   S.items = {
     orders_a: {
-      name: 'your orders (front half)', proper: true, nouns: 'orders, my orders, front orders, half, instructions, paper, front half',
+      name: 'the front orders', proper: true, nouns: 'orders, my orders, front orders, half, instructions, paper, front half, front half orders',
       desc: 'AURELIA LINE COMPANY — NIGHT INSPECTORS — THE LAST RUN. FRONT HALF.\n\nBy the Company’s rule, no one inspector carries every key and every number. Your colleague at the rear carries the other half.\n\n1. As the train takes the long curve out of Corvane, count the carriages from the footplate. Your colleague will count from the guard’s van. Agree a number.\n2. The baggage van is to be stacked by stops — first off nearest the gangway door. Your colleague has the timetable.\n3. Meet your colleague at the mail van. The front gangway door takes your key; the rear door takes theirs; both at once. The van is sealed for the strongbox.\n4. For your colleague’s use, not yours: the stores locker in the guard’s van opens RIGHT 7, LEFT 21, RIGHT 4.\n5. The strongbox may be opened only by two inspectors together, with both keys.\n\n— By order, the Director.'
     },
     orders_b: {
-      name: 'your orders (rear half)', proper: true, nouns: 'orders, my orders, rear orders, half, instructions, paper, timetable, rear half', clue: 'timetable',
+      name: 'the rear orders', proper: true, nouns: 'orders, my orders, rear orders, half, instructions, paper, timetable, rear half, rear half orders', clue: 'timetable',
       desc: 'AURELIA LINE COMPANY — NIGHT INSPECTORS — THE LAST RUN. REAR HALF.\n\nBy the Company’s rule, no one inspector carries every key and every number. Your colleague at the front carries the other half.\n\n1. As the train takes the long curve out of Corvane, count the carriages from the guard’s van. Your colleague counts from the footplate. Agree a number.\n2. The guard’s van gangway is closed with a night lock. It is set to the engine’s number — your colleague at the front can read it off the cab side.\n3. Meet your colleague at the mail van. The rear gangway door takes your key; the front door takes theirs; both at once.\n\nTIMETABLE, THE LAST RUN: Corvane, dusk — Ashby Road 8.10 — Tallow Junction 11.05 to 11.40 — the Long Tunnel, midnight — Marrow Halt 1.30 (slip coach D slipped at the Marrow board; the train does not stop) — Fellgate 1.55 — Gull Halt 5.40, for water — Seaholm 6.25.\n\n— By order, the Director.'
     },
     key_front: { name: 'front gangway key', nouns: 'key, gangway key, front key, carriage key, front gangway key', desc: 'A heavy carriage key with a square socket, on a tag stamped MAIL VAN — FRONT.' },
     key_rear: { name: 'rear gangway key', nouns: 'key, gangway key, rear key, carriage key, rear gangway key', desc: 'A heavy carriage key with a square socket, on a tag stamped MAIL VAN — REAR.' },
-    lamp_a: { name: 'hand lamp', nouns: 'lamp, hand lamp, lantern, my lamp, inspectors lamp', desc: 'A railwayman’s hand lamp: a brass body warm to the touch, a wire handle, and a turning collar that shows white, green or red.', verbs: { wave: { do: 'run:lamp' }, hold: { do: 'run:lamp' }, use: { do: 'run:lamp' }, light: { say: 'It’s lit. It has been since Corvane.' } } },
-    lamp_b: { name: 'hand lamp', nouns: 'lamp, hand lamp, lantern, my lamp, inspectors lamp', desc: 'A railwayman’s hand lamp: a brass body warm to the touch, a wire handle, and a turning collar that shows white, green or red.', verbs: { wave: { do: 'run:lamp' }, hold: { do: 'run:lamp' }, use: { do: 'run:lamp' }, light: { say: 'It’s lit. It has been since Corvane.' } } },
+    lamp_a: { name: 'front hand lamp', nouns: 'lamp, hand lamp, lantern, my lamp, inspectors lamp, front lamp, front hand lamp', desc: 'A railwayman’s hand lamp: a brass body warm to the touch, a wire handle, a turning collar that shows white, green or red, and FRONT stamped into its base.', verbs: { wave: { do: 'run:lamp' }, hold: { do: 'run:lamp' }, use: { do: 'run:lamp' }, light: { say: 'It’s lit. It has been since Corvane.' } } },
+    lamp_b: { name: 'rear hand lamp', nouns: 'lamp, hand lamp, lantern, my lamp, inspectors lamp, rear lamp, rear hand lamp', desc: 'A railwayman’s hand lamp: a brass body warm to the touch, a wire handle, a turning collar that shows white, green or red, and REAR stamped into its base.', verbs: { wave: { do: 'run:lamp' }, hold: { do: 'run:lamp' }, use: { do: 'run:lamp' }, light: { say: 'It’s lit. It has been since Corvane.' } } },
     box_key_d: { name: 'the director’s strongbox key', proper: true, nouns: 'key, strongbox key, directors key, director key, black key, ribbon key', desc: 'A long black key on a black ribbon, stamped DIRECTOR. Linnea’s wrist has kept it warm.' },
     box_key_g: { name: 'the guard’s strongbox key', proper: true, nouns: 'key, strongbox key, guards key, guard key, brass key', desc: 'A long brass key on a leather thong, stamped GUARD.' },
     ticket_scraps: {
@@ -1005,6 +1017,22 @@
   S.chapters[6].intro = '';
 
   // ================================================================ NOTES (things one inspector knows)
+  // Character cards on the case board: only what you'd know from meeting them.
+  var ABOUT = {
+    viktor: { age: 'sixty', role: 'Director of the Aurelia Line Company; his father built the line' },
+    ilse: { age: 'about 25', role: 'Passenger in sleeping car C, compartment 7' },
+    arvid: { age: 'about 60', role: 'Driver of the Aurelia’s engine, forty-one years on the footplate' },
+    anton: { age: 'about 22', role: 'Fireman on the Aurelia’s engine' },
+    linnea: { age: 'thirty', role: 'The director’s private secretary' },
+    casimir: { age: 'about 40', role: 'Steward of the dining car' },
+    moritz: { age: 'about 23', role: 'Guard of the Aurelia, and the slip guard tonight' },
+    greta: { age: 'about 60', role: 'Sleeping-car attendant for cars C and D' },
+    ruth: { age: 'eighty', role: 'Passenger; has ridden the Aurelia on the last Friday of every month for forty years' },
+    lotte: { age: 'about 30', role: 'A schoolteacher, with a paper gull from her class on her lapel' },
+    hugo: { age: 'about 45', role: 'A gentleman from the city, with a private saloon' }
+  };
+  Object.keys(ABOUT).forEach(function (id) { if (S.npcs[id]) S.npcs[id].about = ABOUT[id]; });
+
   S.notes = {
     code_book: { title: 'The Fellgate code book', text: 'Company telegraph code, page 9. WAKE: “Search the slip coach at once. A passenger is aboard, asleep. Bring her by road to Gull Halt by dawn.” In Morse — W: dot dash dash. A: dot dash. K: dash dot dash. E: dot.' }
   };
@@ -1012,7 +1040,7 @@
   // ================================================================ PUZZLES
   var DIGITS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
   var PIANO = [{ id: 'c', label: 'C', note: 'C5' }, { id: 'd', label: 'D', note: 'D5' }, { id: 'e', label: 'E', note: 'E5' }, { id: 'f', label: 'F', note: 'F5' }, { id: 'g', label: 'G', note: 'G5' }, { id: 'a', label: 'A', note: 'A5' }];
-  var KEYPADS = [{ id: 'dot', label: 'Dot', note: 'E5' }, { id: 'dash', label: 'Dash', note: 'A4' }];
+  var KEYPADS = [{ id: 'dot', label: 'Dot', mark: '·', note: 'E5', dur: 0.15 }, { id: 'dash', label: 'Dash', mark: '—', note: 'E5', dur: 0.45 }, { id: 'gap', label: 'Letter gap', mark: '/', sep: true, sfx: 'tick' }];
   var WEIGH_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 200" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
     '<rect x="6" y="6" width="288" height="188" rx="8" fill="#f6e3b8" fill-opacity=".55"/>' +
     '<rect x="16" y="16" width="268" height="168" rx="4" stroke-opacity=".5"/>' +
@@ -1032,7 +1060,7 @@
       spec: {
         kind: 'order', title: 'Stacking by stops', prompt: 'Restack the baggage so the first to come off is nearest the gangway door. Top of the list: nearest the door.',
         items: [{ id: 'gull', label: 'GULL HALT', sub: 'a sack of mail and a bicycle' }, { id: 'tallow', label: 'TALLOW JN', sub: 'two steamer trunks' }, { id: 'seaholm', label: 'SEAHOLM', sub: 'everything else' }, { id: 'ashby', label: 'ASHBY ROAD', sub: 'a hamper of eggs' }, { id: 'fellgate', label: 'FELLGATE', sub: 'a crate of lamp glass' }],
-        answer: ['ashby', 'tallow', 'fellgate', 'gull', 'seaholm']
+        answer: ['ashby', 'tallow', 'fellgate', 'gull', 'seaholm'], score: false
       },
       hints: ['The order of stops is in the timetable — in the rear half of the orders, which your partner has.', 'Ask your partner to read you the timetable. First stop nearest the door.', 'Ashby Road, Tallow Junction, Fellgate, Gull Halt, Seaholm.'],
       solve: { say: 'You heave and stack until your arms ache: Ashby Road by the door, Seaholm at the back. The gangway door to Sleeping Car A comes clear at last.', do: 'sfx:slide' }
@@ -1063,7 +1091,7 @@
     waltz: {
       title: 'The Aurelia Waltz',
       spec: { kind: 'sequence', title: 'The Aurelia Waltz', prompt: 'Ruth hums it: “like a train taking a curve — up, and round, and down again.” Play it on the old piano.', pads: PIANO, answer: ['c', 'e', 'g', 'e', 'f', 'd', 'c'], demo: true, staff: true, tempo: 0.55 },
-      hints: ['Listen to Ruth’s humming, or read the notes on the staff: higher on the staff is a higher key.', 'It climbs from the lowest key to G, comes round, and settles home on C.', 'C, E, G, E, F, D, C.'],
+      hints: ['Ruth hums it and taps the time: tap Listen (or Show me, with the sound off) and the keys light up in order. The staff shows every note, with its name underneath.', 'It climbs from the lowest key to G, comes round, and settles home on C.', 'C, E, G, E, F, D, C.'],
       solve: { do: 'give:old_coin sfx:coin', say: 'The last low C hums away into the woodwork — and something rattles out from under the piano’s pedal board, rolls in a circle on the carpet, and falls flat at your feet. An old coin, with a hole punched through it.' }
     },
     steam: {
@@ -1099,7 +1127,7 @@
     spares: {
       title: 'The spare plates',
       spec: {
-        kind: 'pick', title: 'The spare plates', prompt: 'Spares should be clean and new, stenciled SPARE on the back. Which of these have been screwed to a carriage tonight? Pick three.', cols: 3, count: 3,
+        kind: 'pick', title: 'The spare plates', prompt: 'Spares should be clean and new, stenciled SPARE on the back. Which of these have been screwed to a carriage tonight? Pick three.', cols: 3, count: 3, score: false,
         items: [{ id: 'a', label: 'A board', sub: 'clean · SPARE stencil' }, { id: 'd1', label: 'D board', sub: 'gray with smoke · fresh screw scratches' }, { id: 'b', label: 'B board', sub: 'clean · SPARE stencil' }, { id: 'c3', label: 'C3 door plate', sub: 'clean · in its paper' }, { id: 'd7', label: 'D7 door plate', sub: 'smoke-filmed · screws still in it' }, { id: 'e', label: 'E board', sub: 'clean · SPARE stencil' }, { id: 'a5', label: 'A5 door plate', sub: 'clean · in its paper' }, { id: 'd2', label: 'D board', sub: 'gray with smoke · one corner chipped' }, { id: 'b2', label: 'B2 door plate', sub: 'clean · in its paper' }],
         answer: ['d1', 'd7', 'd2']
       },
@@ -1119,7 +1147,11 @@
     },
     telegram: {
       title: 'The telegram to Marrow',
-      spec: { kind: 'sequence', title: 'The telegraph key', prompt: 'Send the code word to Marrow Halt, letter by letter, in dots and dashes. The code book is downstairs.', pads: KEYPADS, answer: ['dot', 'dash', 'dash', 'dot', 'dash', 'dash', 'dot', 'dash', 'dot'], demo: false },
+      spec: {
+        kind: 'sequence', title: 'The telegraph key', prompt: 'Tap out the code word for Marrow Halt, letter by letter, in dots and dashes (a gap between letters is up to you) — then send it. The code book is downstairs.',
+        pads: KEYPADS, answer: ['dot', 'dash', 'dash', 'dot', 'dash', 'dash', 'dot', 'dash', 'dot'], check: 'end', checkLabel: 'Send to Marrow', max: 24,
+        tapeHint: 'The tape is blank', emptyText: 'Nothing on the tape yet.', failText: 'The wire hums. Marrow sends back one letter: ? — they didn’t understand.'
+      },
       can: 'knows_marrow in:fellgate_box tin:fellgate_locking them.read_code',
       hints: ['One of you reads the code book in the locking room; the other sends from the key upstairs. Call it up the stairs.', 'The code word is WAKE. Its Morse is in the table at the back of the code book.', 'W .--  A .-  K -.-  E .  → dot dash dash, dot dash, dash dot dash, dot.'],
       solve: { do: 'sfx:click', say: 'Dot dash dash. Dot dash. Dash dot dash. Dot. WAKE, down the wire into the mountains. Then nothing, for a long minute, but the wind on the box. Then the sounder begins to clatter.' }
@@ -1375,7 +1407,7 @@
     { id: 'gangway', if: 'ch=0 solved:stowage solved:nightlock !mail_open', tiers: ['The mail van has a door at each end, and each of you has one key.', 'One of you at the front gangway door (in the dining car), the other at the rear one (in car C). Both turn your keys.', 'Front: unlock gangway door. Rear: unlock gangway door. At the same time.'] },
     { id: 'stowage', if: 'ch=0 isA !solved:stowage', tiers: ['The baggage needs stacking by stops. You don’t know the stops.', 'Your partner’s orders have the timetable. Ask them to read it to you.'] },
     { id: 'nightlock', if: 'ch=0 isB !solved:nightlock', tiers: ['The night lock is set to the engine’s number.', 'Your partner is on the footplate. Ask them to read you the number plate on the cab side.'] },
-    { id: 'stowage2', if: 'ch=0 !solved:stowage', tiers: ['{them} can’t get through the baggage van until it’s stacked by stops — and the stops are in your half of the orders.', 'Read {them} the timetable from your orders: the stops, in order.'] },
+    { id: 'stowage2', if: 'ch=0 !solved:stowage', tiers: ['{them} can’t get through the baggage van until it’s stacked by stops — and the stops are in the timetable on the rear orders.', 'Read {them} the timetable from the rear orders: the stops, in order.'] },
     { id: 'nightlock2', if: 'ch=0 !solved:nightlock', tiers: ['{them} is stuck behind the night lock in the guard’s van. It’s set to the engine’s number.', 'Read {them} the number plate on the cab side of the engine.'] },
     { id: 'board0', if: 'ch=0', tiers: ['Read your orders. Then climb aboard the train.', 'Type “in” to board. The train leaves when you are both aboard.'] }
   ];
@@ -1459,8 +1491,8 @@
     shovel: [{ say: 'There’s nothing here to shovel.' }],
     unscrew: [{ say: 'There’s nothing loose here.' }]
   };
-  S.onStart = { do: 'set:at_corvane', say: 'Yesterday the Aurelia Line Company hired you as a night inspector. Today is the line’s last day. Tonight the Aurelia — the night sleeper over the Gray Mountains to the sea — makes her last run, and you are to ride it, with another inspector you have never met.\n\nYou have half of the night’s orders, a gangway key and a hand lamp. The other inspector boards at the far end of the train. Read your orders.' };
-  S.onJoin = { say: 'Yesterday the Aurelia Line Company hired you as a night inspector. Today is the line’s last day. Tonight the Aurelia — the night sleeper over the Gray Mountains to the sea — makes her last run, and you are to ride it, with another inspector you have never met.\n\nYou have half of the night’s orders, a gangway key and a hand lamp. The other inspector boards at the engine end. Read your orders.' };
+  S.onStart = { do: 'set:at_corvane', say: 'Yesterday the Aurelia Line Company hired you as a night inspector. Today is the line’s last day. Tonight the Aurelia — the night sleeper over the Gray Mountains to the sea — makes her last run, and you are to ride it, with another inspector you have never met.\n\nYou have the front half of the night’s orders, the front gangway key and the front hand lamp. The other inspector boards at the far end of the train, with the rear half of everything. Read your orders.' };
+  S.onJoin = { say: 'Yesterday the Aurelia Line Company hired you as a night inspector. Today is the line’s last day. Tonight the Aurelia — the night sleeper over the Gray Mountains to the sea — makes her last run, and you are to ride it, with another inspector you have never met.\n\nYou have the rear half of the night’s orders, the rear gangway key and the rear hand lamp. The other inspector boards at the engine end, with the front half of everything. Read your orders.' };
   S.hush = {
     lost: 'The train plunges into a tunnel. The lamps shiver, the roar closes in, and you can’t reach {them} at all. Whatever you do now, you do on your own, until the tunnel ends.',
     found: 'The roar opens out at the tunnel mouth, and the night comes back — and {them} with it.',

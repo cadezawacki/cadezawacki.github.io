@@ -625,6 +625,34 @@
   }
 
   /* ------------------------------------------------------------------ */
+  /* Cooldown: a breather after repeated wrong tries                      */
+  /* ------------------------------------------------------------------ */
+  // UI only: the engine never sees it, and a partner's solve or a scripted
+  // 'solve' event is never delayed. After COOL_FREE wrong tries in a row on a
+  // checkable puzzle, each further wrong try asks for a short pause that grows
+  // (4s, 8s, 15s, then 30s). A right answer clears it; so does coming back to
+  // the puzzle after COOL_FORGET ms without a wrong try. The record outlives the
+  // widget (closing and reopening the puzzle does not skip the wait).
+  var COOL_FREE = 3, COOL_STEPS = [4, 8, 15, 30], COOL_FORGET = 120000;
+  var coolBook = {};
+  function coolWait(streak) {
+    return streak < COOL_FREE ? 0 : COOL_STEPS[Math.min(streak - COOL_FREE, COOL_STEPS.length - 1)];
+  }
+  function coolKey(spec) {
+    spec = spec || {};
+    if (spec.coolKey != null) return 'k:' + spec.coolKey;
+    return 'h:' + hashStr(JSON.stringify([spec.kind, spec.title, spec.answer, spec.text, spec.goal, spec.items && spec.items.length]));
+  }
+  // Pure bookkeeping (testable): returns the record after a wrong try at time now.
+  function coolFail(rec, now) {
+    rec = rec && now - rec.last <= COOL_FORGET ? rec : { streak: 0, until: 0, last: now };
+    var streak = rec.streak + 1, wait = coolWait(streak);
+    return { streak: streak, until: wait ? now + wait * 1000 : 0, last: now, wait: wait };
+  }
+  // A record is stale (forgotten) once its wait is over and it has been quiet a while.
+  function coolStale(rec, now) { return !rec || (now >= rec.until && now - rec.last > COOL_FORGET); }
+
+  /* ------------------------------------------------------------------ */
   /* DOM helpers + shared puzzle chrome                                   */
   /* ------------------------------------------------------------------ */
 
@@ -732,11 +760,80 @@
       elem.classList.add('kpm-shake');
       ctx.later(function () { elem.classList.remove('kpm-shake'); }, 420);
     };
+    // A wrong try. Kinds with a memory game (nothing to guess) set ctx.noCool.
     ctx.fail = function (msg, elem) {
       ctx.sfx('fail');
       ctx.haptic(30);
       ctx.shake(elem);
       if (msg != null) ctx.status(msg, 'neg');
+      if (ctx.noCool) return;
+      var rec = coolFail(coolBook[ctx.coolKey], Date.now());
+      coolBook[ctx.coolKey] = rec;
+      if (rec.wait) coolRun(msg);
+    };
+    // ---- cooldown (see coolWait) ----
+    ctx.coolKey = coolKey(spec);
+    if (coolStale(coolBook[ctx.coolKey], Date.now())) delete coolBook[ctx.coolKey];
+    ctx.checks = [];
+    ctx.readyFns = [];
+    var coolT = null;
+    ctx.coolLeft = function () {
+      var r = coolBook[ctx.coolKey];
+      return r ? Math.max(0, Math.ceil((r.until - Date.now()) / 1000)) : 0;
+    };
+    // ms until the shown number of seconds next changes (ticks line up with the deadline)
+    function coolNext() {
+      var r = coolBook[ctx.coolKey], ms = r ? r.until - Date.now() : 0;
+      return ms > 0 ? (ms % 1000 || 1000) + 5 : 5;
+    }
+    function coolText(left) { return 'Take a breath — try again in ' + left + 's.'; }
+    function coolSet(on) {
+      root.classList.toggle('kpm-is-cooling', on);
+      ctx.checks.forEach(function (b) {
+        if (on) { if (!b.disabled) { b.disabled = true; b.setAttribute('data-kpm-cool', '1'); } }
+        else if (b.getAttribute('data-kpm-cool')) { b.removeAttribute('data-kpm-cool'); b.disabled = false; }
+      });
+    }
+    function coolRun(lead) {
+      if (coolT) { ctx.cancel(coolT); coolT = null; }
+      var left = ctx.coolLeft();
+      if (!left || ctx.solved) { coolSet(false); return; }
+      coolSet(true);
+      ctx.status((lead ? lead + ' ' : '') + coolText(left), lead ? 'neg' : 'warn');
+      (function tick() {
+        coolT = ctx.later(function () {
+          coolT = null;
+          if (ctx.solved) { coolSet(false); return; }
+          var l = ctx.coolLeft();
+          if (l > 0) { ctx.status(coolText(l), 'warn'); tick(); return; }
+          coolSet(false);
+          ctx.status('Ready when you are.');
+          var fns = ctx.readyFns.slice(); ctx.readyFns = [];
+          fns.forEach(function (fn) { try { fn(); } catch (e) { /* ignore */ } });
+        }, coolNext());
+      })();
+    }
+    ctx.coolResume = function () { if (ctx.coolLeft() > 0 && !ctx.solved) coolRun(''); else ctx.coolClear(false); };
+    ctx.coolClear = function (forget) {
+      if (forget) delete coolBook[ctx.coolKey];
+      if (coolT) { ctx.cancel(coolT); coolT = null; }
+      ctx.readyFns = [];
+      coolSet(false);
+    };
+    // Call at the top of a check: true (and a kind word) while the player must wait.
+    // onReady (optional) runs once the wait is over, for kinds that check by themselves.
+    ctx.gate = function (onReady) {
+      if (ctx.solved || ctx.coolLeft() <= 0) return false;
+      if (onReady && ctx.readyFns.indexOf(onReady) < 0) ctx.readyFns.push(onReady);
+      ctx.sfx('tick');
+      coolRun('');
+      return true;
+    };
+    // The primary Check button of a kind: gated, and resting during a cooldown.
+    ctx.checkBtn = function (label, onClick) {
+      var b = ctx.btn(label, function (e) { if (ctx.gate()) return; onClick(e); }, 'kpm-btn-p', ctx.footR);
+      ctx.checks.push(b);
+      return b;
     };
     ctx.showSolved = function () {
       root.classList.add('kpm-is-solved');
@@ -757,6 +854,7 @@
       if (ctx.solved) return;
       ctx.solved = true;
       ctx.locked = true;
+      ctx.coolClear(true);
       ctx.sfx(sound || 'solve');
       ctx.haptic(20);
       ctx.showSolved();
@@ -1179,10 +1277,10 @@
     inp.placeholder = 'Your reading';
     setInputAttrs(inp);
     inp.setAttribute('aria-label', 'Your answer');
-    var check = ctx.btn('Check', doCheck, 'kpm-btn-p', ctx.footR);
+    var check = ctx.checkBtn('Check', doCheck);
     ctx.on(inp, 'keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); doCheck(); } });
     function doCheck() {
-      if (ctx.locked) return;
+      if (ctx.locked || ctx.gate()) return;
       if (!letters(inp.value)) { ctx.status('Type what it says.'); return; }
       if (letters(inp.value) === letters(spec.answer)) { ctx.status(''); ctx.win(); }
       else ctx.fail('Not quite. Look again.', row);
@@ -1204,18 +1302,48 @@
   /* ------------------------------------------------------------------ */
   /* 4. sequence                                                          */
   /* ------------------------------------------------------------------ */
+  // Pads to press in order. Two ways to play:
+  //   check: 'each' (default with demo) — a memory game: every press is judged
+  //     at once, a wrong one starts over. The demo shows (and, with sound, plays)
+  //     the whole tune first, so nothing here needs to be heard.
+  //   check: 'end' (default without demo) — compose the whole thing on a tape
+  //     you can read back (pad.mark, e.g. '·' and '—'), then commit it with
+  //     checkLabel. Only the whole answer is judged, so it can't be felt out
+  //     press by press. A pad with sep: true writes a gap on the tape (between
+  //     letters, say) and is ignored by the check.
+  // staff: true draws the answer on a treble staff with its note names under it.
+  function seqEntryMatch(entry, answer, pads) {
+    var sep = {};
+    (pads || []).forEach(function (p) { if (p.sep) sep[String(p.id)] = 1; });
+    return sameArr((entry || []).map(String).filter(function (id) { return !sep[id]; }), (answer || []).map(String));
+  }
   B.sequence = function (ctx, spec) {
     var pads = spec.pads || [], answer = (spec.answer || []).map(String);
     var dur = spec.tempo || 0.45;
+    var mode = spec.check === 'end' || spec.check === 'each' ? spec.check : (spec.demo ? 'each' : 'end');
     var byId = {};
     pads.forEach(function (p) { byId[String(p.id)] = p; });
-    var progress = 0, playing = false, playTimers = [];
+    // A memory game has nothing to guess, so no cooldown for it.
+    if (mode === 'each' && spec.demo) ctx.noCool = true;
+    var progress = 0, playing = false, playTimers = [], entry = [];
+    var maxLen = spec.max || answer.length + 6;
     var staffHeads = [];
+    function noteName(p) {
+      var m = /^([A-G])([#b]?)/.exec(String((p && p.note) || ''));
+      return p && p.name != null ? String(p.name) : m ? m[1] + (m[2] === '#' ? '♯' : m[2] === 'b' ? '♭' : '') : '';
+    }
     if (spec.staff) {
       var sw = ctx.body.appendChild(h('div', 'kpm-staff'));
-      var n = answer.length, W = 24 + n * 22, inner = '';
+      var n = answer.length, W = 24 + n * 22, inner = '', names = spec.names !== false;
       // lines: E4..F5 at y 50..22 (gap 7)
       for (var l = 0; l < 5; l++) inner += '<line x1="4" x2="' + (W - 4) + '" y1="' + (50 - l * 7) + '" y2="' + (50 - l * 7) + '" class="kpm-st-line"/>';
+      var top = 14, bot = 58;
+      answer.forEach(function (id) {
+        var s2 = staffStep((byId[id] || {}).note), y2 = 50 - s2 * 3.5;
+        top = Math.min(top, s2 < 4 ? y2 - 23 : y2 - 6);
+        bot = Math.max(bot, s2 < 4 ? y2 + 6 : y2 + 23);
+      });
+      var nameY = bot + 9;
       answer.forEach(function (id, i) {
         var p = byId[id] || {}, s = staffStep(p.note), x = 18 + i * 22, y = 50 - s * 3.5;
         for (var lg = -2; lg >= s; lg -= 2) inner += '<line class="kpm-st-ledger" x1="' + (x - 7) + '" x2="' + (x + 7) + '" y1="' + (50 - lg * 3.5) + '" y2="' + (50 - lg * 3.5) + '"/>';
@@ -1223,32 +1351,48 @@
         var acc = /^[A-G]#/.test(String(p.note || '')) ? '<text class="kpm-st-acc" x="' + (x - 9) + '" y="' + (y + 3) + '">♯</text>' : '';
         var stem = s < 4 ? '<line class="kpm-st-stem" x1="' + (x + 3.6) + '" x2="' + (x + 3.6) + '" y1="' + (y - 1) + '" y2="' + (y - 21) + '"/>'
           : '<line class="kpm-st-stem" x1="' + (x - 3.6) + '" x2="' + (x - 3.6) + '" y1="' + (y + 1) + '" y2="' + (y + 21) + '"/>';
-        inner += '<g class="kpm-st-note" data-k="' + i + '">' + acc + '<ellipse cx="' + x + '" cy="' + y + '" rx="4.2" ry="3" transform="rotate(-20 ' + x + ' ' + y + ')"/>' + stem + '</g>';
+        var nm = names ? '<text class="kpm-st-name" x="' + x + '" y="' + nameY + '">' + esc(noteName(p)) + '</text>' : '';
+        inner += '<g class="kpm-st-note" data-k="' + i + '">' + acc + '<ellipse cx="' + x + '" cy="' + y + '" rx="4.2" ry="3" transform="rotate(-20 ' + x + ' ' + y + ')"/>' + stem + nm + '</g>';
       });
-      var top = 14, bot = 58;
-      answer.forEach(function (id) {
-        var s2 = staffStep((byId[id] || {}).note), y2 = 50 - s2 * 3.5;
-        top = Math.min(top, s2 < 4 ? y2 - 23 : y2 - 6);
-        bot = Math.max(bot, s2 < 4 ? y2 + 6 : y2 + 23);
-      });
-      sw.innerHTML = '<svg viewBox="0 ' + top + ' ' + W + ' ' + (bot - top) + '" style="max-width:' + (W * 1.3) + 'px" role="img" aria-label="The melody on a staff">' + inner + '</svg>';
+      if (names) bot = nameY + 3;
+      var noteList = answer.map(function (id) { return noteName(byId[id]); }).join(' ');
+      sw.innerHTML = '<svg viewBox="0 ' + top + ' ' + W + ' ' + (bot - top) + '" style="max-width:' + (W * 1.3) + 'px" role="img" aria-label="The melody on a staff' + (names ? ': ' + esc(noteList) : '') + '">' + inner + '</svg>';
       staffHeads = Array.prototype.slice.call(sw.querySelectorAll('.kpm-st-note'));
     }
     var padRow = ctx.body.appendChild(h('div', 'kpm-pads'));
     var padEls = {};
     pads.forEach(function (p) {
-      var b = padRow.appendChild(h('button', 'kpm-pad'));
+      var b = padRow.appendChild(h('button', 'kpm-pad' + (p.mark != null ? ' has-mark' : '') + (p.sep ? ' is-sep' : '')));
       b.type = 'button';
       b.setAttribute('data-id', p.id);
       if (p.color) b.style.setProperty('--pad', p.color);
-      b.innerHTML = '<span class="kpm-pad-l"></span>';
-      b.firstChild.textContent = p.label != null ? p.label : p.id;
+      if (p.mark != null) b.appendChild(h('span', 'kpm-pad-m', p.mark)).setAttribute('aria-hidden', 'true');
+      b.appendChild(h('span', 'kpm-pad-l', p.label != null ? p.label : p.id));
       padEls[String(p.id)] = b;
     });
-    var dots = ctx.body.appendChild(h('div', 'kpm-dots'));
-    answer.forEach(function () { dots.appendChild(h('span', 'kpm-dot')); });
+    var dots = null, tape = null;
+    if (mode === 'each') {
+      dots = ctx.body.appendChild(h('div', 'kpm-dots'));
+      answer.forEach(function () { dots.appendChild(h('span', 'kpm-dot')); });
+    } else {
+      tape = ctx.body.appendChild(h('div', 'kpm-tape'));
+      tape.setAttribute('aria-live', 'polite');
+    }
     function showProgress() {
-      Array.prototype.forEach.call(dots.children, function (d, i) { d.classList.toggle('is-on', i < progress); });
+      if (dots) Array.prototype.forEach.call(dots.children, function (d, i) { d.classList.toggle('is-on', i < progress); });
+    }
+    function renderTape() {
+      if (!tape) return;
+      tape.innerHTML = '';
+      if (!entry.length) { tape.appendChild(h('span', 'kpm-tape-hint', spec.tapeHint || 'Nothing yet')); tape.setAttribute('aria-label', 'Nothing yet'); return; }
+      var words = [];
+      entry.forEach(function (id) {
+        var p = byId[id] || {};
+        if (p.sep) { tape.appendChild(h('span', 'kpm-tape-sep')); words.push('gap'); return; }
+        tape.appendChild(h('span', 'kpm-tape-m', p.mark != null ? p.mark : (p.label != null ? p.label : id)));
+        words.push(p.label != null ? p.label : id);
+      });
+      tape.setAttribute('aria-label', words.join(', '));
     }
     function flash(id, ms) {
       var b = padEls[id];
@@ -1259,7 +1403,7 @@
     function play(id) {
       var p = byId[id];
       if (!p) return;
-      if (!(p.note && ctx.note(p.note, 0.4))) ctx.sfx('note');
+      if (!(p.note && ctx.note(p.note, p.dur || 0.4))) ctx.sfx(p.sfx || 'note');
     }
     ctx.on(padRow, 'click', function (e) {
       var b = e.target.closest ? e.target.closest('.kpm-pad') : null;
@@ -1267,6 +1411,12 @@
       var id = b.getAttribute('data-id');
       if (playing) stopDemo();
       flash(id, 200); play(id); ctx.haptic(5);
+      if (mode === 'end') {
+        if (entry.length >= maxLen) { ctx.status('That’s as long as the tape goes. Clear it, or take one back.'); return; }
+        entry.push(id); renderTape();
+        if (!ctx.coolLeft()) ctx.status('');
+        return;
+      }
       if (id === answer[progress]) {
         progress++; showProgress();
         if (progress >= answer.length) { ctx.locked = true; ctx.later(function () { ctx.locked = false; ctx.win(); }, 380); }
@@ -1284,12 +1434,14 @@
     }
     var listen = null;
     if (spec.demo) {
-      listen = ctx.btn(ICONS.play + '<span>Listen</span>', function () {
+      // Every demo is shown as well as played: pads and staff light in turn.
+      var heard = ctx.soundOn();
+      listen = ctx.btn(ICONS.play + '<span>' + (heard ? 'Listen' : 'Show me') + '</span>', function () {
         if (playing) return;
         playing = true; progress = 0; showProgress();
         listen.disabled = true;
-        ctx.status('Listen…');
         var withSound = !!ctx.tune(answer.map(function (id) { return { n: (byId[id] || {}).note || 'C5', d: dur }; }));
+        ctx.status(withSound || ctx.soundOn() ? 'Listen… and watch the pads.' : 'Watch the pads…');
         answer.forEach(function (id, i) {
           playTimers.push(ctx.later(function () {
             flash(id, dur * 1000 * 0.8);
@@ -1300,12 +1452,24 @@
         playTimers.push(ctx.later(function () { stopDemo(); ctx.status('Your turn.'); }, 120 + answer.length * dur * 1000 + 100));
       }, 'kpm-btn-ic', ctx.footL);
     }
+    if (mode === 'end') {
+      var back = ctx.btn(ICONS.back, function () { if (entry.length) { entry.pop(); renderTape(); ctx.sfx('tick'); } }, 'kpm-btn-i', ctx.footL);
+      back.setAttribute('aria-label', 'Take the last one back');
+      ctx.btn('Clear', function () { entry = []; renderTape(); ctx.sfx('click'); if (!ctx.coolLeft()) ctx.status(''); }, '', ctx.footL);
+      ctx.checkBtn(spec.checkLabel || 'Check', function () {
+        if (!entry.length) { ctx.status(spec.emptyText || 'Nothing to send yet.'); return; }
+        if (seqEntryMatch(entry, answer, pads)) { ctx.status(''); ctx.win({ entry: entry.slice() }); }
+        else ctx.fail(spec.failText || 'Nothing answers. Check it against what you have.', tape);
+      });
+      renderTape();
+    }
     showProgress();
-    ctx.status(spec.demo ? 'Listen, then play it back.' : 'Play it back.');
+    ctx.status(mode === 'end' ? (spec.status || 'Tap it out, then ' + String(spec.checkLabel || 'check').toLowerCase() + '.')
+      : spec.demo ? (ctx.soundOn() ? 'Listen, then play it back.' : 'Watch, then play it back.') : 'Play it back.');
     return {
-      reset: function () { stopDemo(); progress = 0; showProgress(); ctx.status(''); },
+      reset: function () { stopDemo(); progress = 0; entry = []; showProgress(); renderTape(); ctx.status(''); },
       destroy: stopDemo,
-      reveal: function () { progress = answer.length; showProgress(); }
+      reveal: function () { progress = answer.length; showProgress(); if (mode === 'end') { entry = answer.slice(); renderTape(); } }
     };
   };
 
@@ -1354,8 +1518,11 @@
         l.setAttribute('aria-pressed', state[k] ? 'true' : 'false');
         l.setAttribute('aria-label', (spec.labels && spec.labels[k] ? spec.labels[k] : 'Lamp ' + (k + 1)) + (state[k] ? ', lit' : ', dark'));
       });
-      ctx.status(presses ? 'Presses ' + presses : 'Tap a lamp.');
+      if (!confirm) ctx.status(presses ? 'Presses ' + presses : 'Tap a lamp.');
     }
+    // confirm: '<label>' — the pattern only counts when the player commits to it
+    // (for hidden goals, so that idle tapping can't stumble onto the answer).
+    var confirm = spec.confirm ? String(spec.confirm) : '';
     ctx.on(main.wrap, 'click', function (e) {
       var b = e.target.closest ? e.target.closest('.kpm-lamp') : null;
       if (!b || ctx.locked) return;
@@ -1364,9 +1531,17 @@
       presses++;
       ctx.sfx('click'); ctx.haptic(5);
       render();
+      if (confirm) { if (!ctx.coolLeft()) ctx.status(presses ? 'Presses ' + presses : ''); return; }
       if (sameArr(state, goal)) { ctx.locked = true; ctx.later(function () { ctx.locked = false; ctx.win({ presses: presses }); }, 300); }
     });
     ctx.btn('Reset', function () { state = start.slice(); presses = 0; render(); ctx.sfx('click'); }, '', ctx.footL);
+    if (confirm) {
+      ctx.checkBtn(confirm, function () {
+        if (sameArr(state, goal)) ctx.win({ presses: presses });
+        else ctx.fail('Not that pattern.', main.wrap);
+      });
+      ctx.status('Set the lamps, then ' + confirm.toLowerCase() + '.');
+    }
     render();
     return {
       reset: function () { state = start.slice(); presses = 0; render(); },
@@ -1491,11 +1666,12 @@
         ctx.later(function () { dragging = null; }, 0);
       }
     });
-    ctx.btn('Check', function () {
+    // score: false keeps the count to itself (for orders a clue gives outright).
+    ctx.checkBtn('Check', function () {
       var right = orderScore(order, answer);
       if (right === answer.length) ctx.win();
-      else ctx.fail(right + ' of ' + answer.length + ' in the right place.', list);
-    }, 'kpm-btn-p', ctx.footR);
+      else ctx.fail(spec.score === false ? 'Not in that order.' : right + ' of ' + answer.length + ' in the right place.', list);
+    });
     ctx.status('Drag the handles, or tap two to swap.');
     render();
     return {
@@ -1668,11 +1844,11 @@
       ro.observe(wrap);
       ctx.offs.push(function () { ro.disconnect(); });
     } else ctx.on(window, 'resize', draw);
-    ctx.btn('Check', function () {
+    ctx.checkBtn('Check', function () {
       var total = Object.keys(spec.answer || {}).length, right = matchScore(conn, spec.answer);
       if (right === total && Object.keys(conn).length === total) ctx.win();
-      else ctx.fail(right + ' of ' + total + ' are right.', wrap);
-    }, 'kpm-btn-p', ctx.footR);
+      else ctx.fail(spec.score === false ? 'Not all of them are right.' : right + ' of ' + total + ' are right.', wrap);
+    });
     ctx.btn('Clear', function () { conn = {}; sel = null; render(); ctx.status(''); ctx.sfx('click'); }, '', ctx.footL);
     ctx.status('Tap one on each side.');
     ctx.frame(render);
@@ -1751,10 +1927,11 @@
       else if (e.key === 'Enter' && !free) { e.preventDefault(); check(); }
     });
     function check() {
+      if (ctx.locked || ctx.gate()) return;
       if (clockParse(spec.answer) === total) ctx.win({ time: clockFormat(total) });
       else ctx.fail('The hands are not right yet.', wrap);
     }
-    if (!free) ctx.btn('Set', check, 'kpm-btn-p', ctx.footR);
+    if (!free) ctx.checkBtn('Set', check);
     else ctx.foot.classList.add('is-empty');
     render();
     return {
@@ -1907,13 +2084,13 @@
     inp.setAttribute('aria-label', 'Your answer');
     var answer = spec.answer != null ? spec.answer : text;
     function doCheck() {
-      if (ctx.locked) return;
+      if (ctx.locked || ctx.gate()) return;
       if (!letters(inp.value)) { ctx.status('Type what it says.'); return; }
       if (letters(inp.value) === letters(answer)) { ctx.status(''); ctx.win(); }
       else ctx.fail('Not quite. Look again.', row);
     }
     ctx.on(inp, 'keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); doCheck(); } });
-    ctx.btn('Check', doCheck, 'kpm-btn-p', ctx.footR);
+    ctx.checkBtn('Check', doCheck);
     return {
       reset: function () { inp.value = ''; ctx.status(''); },
       reveal: function () { inp.value = String(answer); }
@@ -2023,12 +2200,12 @@
       ctx.sfx('click'); ctx.haptic(4);
       render();
     });
-    ctx.btn('Check', function () {
+    ctx.checkBtn('Check', function () {
       if (chosen.length < count) { ctx.status('Choose ' + count + '.'); return; }
       var right = chosen.filter(function (id) { return answer.indexOf(id) >= 0; }).length;
       if (right === answer.length && chosen.length === answer.length) ctx.win();
-      else ctx.fail(right + ' of ' + count + ' are right.', grid);
-    }, 'kpm-btn-p', ctx.footR);
+      else ctx.fail(spec.score === false || count === 1 ? (count === 1 ? 'Not that one.' : 'Not those.') : right + ' of ' + count + ' are right.', grid);
+    });
     render();
     return {
       reset: function () { chosen = []; render(); },
@@ -2173,11 +2350,14 @@
       placed.push(i);
       ctx.sfx('click'); ctx.haptic(4);
       render();
-      if (placed.length === slotsN) {
-        var word = placed.map(function (k) { return pool[k]; }).join('');
-        if (word === target) { ctx.locked = true; ctx.later(function () { ctx.locked = false; ctx.win(); }, 260); }
-        else ctx.fail('Not a fit. Tap a letter to take it back.', slots);
-      } else ctx.status('');
+      if (placed.length === slotsN) judge();
+      else ctx.status('');
+    }
+    function judge() {
+      if (ctx.locked || placed.length !== slotsN || ctx.gate(judge)) return;
+      var word = placed.map(function (k) { return pool[k]; }).join('');
+      if (word === target) { ctx.locked = true; ctx.later(function () { ctx.locked = false; ctx.win(); }, 260); }
+      else ctx.fail('Not a fit. Tap a letter to take it back.', slots);
     }
     function removeAt(s) {
       if (ctx.locked || s < 0 || s >= placed.length) return;
@@ -2233,6 +2413,8 @@
     } else {
       ctx.body.appendChild(h('div', 'kpm-empty', 'Unknown puzzle.'));
     }
+    // A wait left over from an earlier visit carries on where it was.
+    ctx.coolResume();
     var dead = false;
     function stopAll() {
       ctx.timers.slice().forEach(function (t) { clearTimeout(t); });
@@ -2254,6 +2436,7 @@
       markSolved: function () {
         if (dead || ctx.solved) return;
         stopAll();
+        ctx.coolClear(true);
         ctx.solved = true;
         ctx.locked = true;
         if (inst.reveal) { try { inst.reveal(); } catch (e) { /* ignore */ } }
@@ -2268,6 +2451,7 @@
         ctx.hideSolved();
         ctx.status('');
         if (inst.reset) inst.reset();
+        ctx.coolResume();
       }
     };
     // test hooks (not part of the public contract)
@@ -2291,6 +2475,8 @@
       toggleApply: toggleApply, toggleSolve: toggleSolve,
       clockParse: clockParse, clockFormat: clockFormat,
       safeNew: safeNew, safeTurn: safeTurn, safeEnter: safeEnter, safeMatch: safeMatch,
+      coolWait: coolWait, coolKey: coolKey, coolFail: coolFail, coolStale: coolStale, COOL_FORGET: COOL_FORGET,
+      seqEntryMatch: seqEntryMatch,
       gridLayout: gridLayout, gridKey: gridKey, gridCheck: gridCheck, gridSolution: gridSolution,
       orderScore: orderScore, orderShuffle: orderShuffle, matchScore: matchScore, anagramFits: anagramFits,
       glyphSvg: glyphSvg, MORSE: MORSE, NOTE_PITCHES: NOTE_PITCHES, notesForText: notesForText, staffStep: staffStep,

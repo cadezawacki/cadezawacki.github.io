@@ -257,7 +257,7 @@
         if (self.opts.debug) throw err;
       }
       if (ctx.ok) runTriggers(ctx);
-      if (ctx.ok && isCostly(ev)) S.tick = (S.tick || 0) + 1;
+      if (ctx.ok && isCostly(ev)) { S.tick = (S.tick || 0) + 1; if (ctx.chTicked) S.chTick = S.tick; }   // the action that opens a chapter isn't counted in it
       // Reading something your partner holds up lasts until you move or act on the world.
       if (P.peek && ctx.ok && isCostly(ev) && !(ev.type === 'act' && ((ev.o && ev.o.id === P.peek) || (ev.o2 && ev.o2.id === P.peek)))) P.peek = null;
     });
@@ -545,6 +545,7 @@
     if (S.ch === n) return;
     S.ch = n;
     S.chTick = S.tick || 0;
+    ctx.chTicked = true;
     var c = chs[n];
     if (c) {
       msgTo(ctx, 'both', 'chapter', c.title, { sub: c.sub || '', ch: n });
@@ -1635,7 +1636,7 @@
     if (start == null && day0 == null) return out;
     var mins = 0;
     if (start != null) {
-      var step = (st.clock && +st.clock.step) || 1;
+      var step = +c.step || (st.clock && +st.clock.step) || 1;
       mins = Math.max(0, ((S.tick || 0) - (S.chTick || 0)) * step);
       var until = hm(c.until);
       if (until != null) { var span = until - start; if (span < 0) span += 1440; mins = Math.min(mins, span); }

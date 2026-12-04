@@ -29,14 +29,27 @@
   // Map positions are on a loose grid (x right = east, y down = south). The river runs north to south at x ≈ 12.
   S.areas = { arrivals: 'The Way In', oldtown: 'Old Velde', hotel: 'Hotel Aurora', river: 'The Aul', hill: 'Castle Hill' };
 
+  // clock: in-game time when the chapter begins; until: a time its clock never passes; date: the day.
+  // (The night mail lands at 23:05; Konrad knocks at half past two; the broadcast is at four;
+  // the gate opens a quarter of an hour after first light, and the plane goes at eight.)
   S.chapters = [
-    { title: 'Night Train, Night Mail', sub: 'Velde · the first night', music: 'cold', time: 'night' },
-    { title: 'The Aurora', sub: 'Before midnight', music: 'evening', time: 'night' },
-    { title: 'Room Nine', sub: 'Two in the morning', music: 'mystery', time: 'night' },
-    { title: 'Chalk', sub: 'The second day', music: 'intrigue', time: 'day' },
-    { title: 'The Lamps', sub: 'The second night', music: 'tension', time: 'night' },
-    { title: 'First Light', sub: 'Exchange morning', music: 'finale', time: 'dawn' },
-    { title: 'Epilogue', sub: '', music: 'epilogue', time: 'day' }
+    { title: 'Night Train, Night Mail', sub: 'Velde · the first night', music: 'cold', time: 'night', date: '1966-01-19', clock: '23:05', until: '23:30', step: 1 },
+    { title: 'The Aurora', sub: 'Before midnight', music: 'evening', time: 'night', date: '1966-01-19', clock: '23:35', until: '23:59', step: 1 },
+    { title: 'Room Nine', sub: 'Two in the morning', music: 'mystery', time: 'night', date: '1966-01-20', clock: '02:30', until: '06:40', step: 2 },
+    { title: 'Chalk', sub: 'The second day', music: 'intrigue', time: 'day', date: '1966-01-20', clock: '08:20', until: '16:10', step: 4 },
+    { title: 'The Lamps', sub: 'The second night', music: 'tension', time: 'night', date: '1966-01-20', clock: '16:50', until: '23:50' },
+    { title: 'First Light', sub: 'Exchange morning', music: 'finale', time: 'dawn', date: '1966-01-21', clock: '07:25', until: '07:44', step: 1 },
+    { title: 'Epilogue', sub: '', music: 'epilogue', time: 'day', date: '1966-01-21', clock: '07:45' }
+  ];
+  // In-game minutes per world-changing action (by either player).
+  S.clock = { step: 3 };
+  // Days that matter, for the calendar on the case board.
+  S.calendar = [
+    { date: '1966-01-17', label: 'Mila walks across the frozen Aul from the far bank, alone, at night', if: 'konrad_briefed' },
+    { date: '1966-01-19', label: 'The night train and the night mail bring two couriers to Velde' },
+    { date: '1966-01-20', label: 'Two in the morning: every light in the Aurora goes out, and Mila is gone', if: 'ch>=2' },
+    { date: '1966-01-21', label: 'Exchange morning: the gate opens at first light; the mail plane goes at eight' },
+    { date: '1924-10-18', label: 'Midnight: the gate on the Linden Bridge is shut, the night before a wedding', if: 'clue:song' }
   ];
 
   // ================================================================ ROOMS
@@ -853,6 +866,22 @@
   };
 
   // ================================================================ NOTEBOOK PAGES
+  // Character cards on the case board: only what you'd know from meeting them.
+  var ABOUT = {
+    konrad: { age: 'about 55', role: 'Head of Aurora Travel, which sells no travel; the Bureau’s man in Velde' },
+    feliks: { age: 'about 70', role: 'Night porter at the Hotel Aurora' },
+    dorota: { age: 'sixty', role: 'Owner of the Hotel Aurora' },
+    ines: { age: 'about 25', role: 'Radio operator; logs the air for the Bureau, top floor of the Aurora' },
+    rosa: { age: 'about 40', role: 'Singer at the Blue Bar' },
+    sasha: { age: 'about 25', role: 'Photographer: passports, weddings and the bridge' },
+    kasia: { age: 'about 70', role: 'Chestnut seller on the embankment, across from the Aurora' },
+    emil: { age: 'about 65', role: 'Bookseller on Linden Square; plays chess in the window' },
+    pavel: { age: 'about 55', role: 'Driver of Tram No. 4, the night line' },
+    mila: { age: 'twenty-four', role: 'A cryptographer from the far bank, who crossed the frozen Aul alone' },
+    teodor: { age: 'about 60', role: 'The Directorate’s negotiator at the bridge gate' }
+  };
+  Object.keys(ABOUT).forEach(function (id) { if (S.npcs[id]) S.npcs[id].about = ABOUT[id]; });
+
   S.notes = {
     groups: { title: 'Four o’clock on 6.8', text: 'The Directorate’s numbers station, four o’clock, in pairs:\n65 18 88 26 61 88 / 88 43 92 / 29 61 83 61 18 76 61 26 / 35 18 88 26 / 54 61 29\nThen a little tune, eight or nine notes, and nothing.' },
     song_words: { title: '“The Linden Bridge” (Rosa’s words)', text: 'My love lives over the water, / my love lives over the bridge. / I’ll wear white flowers at noon, my dear, / and meet you in the middle.\n\nThey shut the gate at midnight, / they shut it with a chain. / I put a lamp in my window, / and his lamp answers again.' },
@@ -894,7 +923,7 @@
   var LAMPS = {
     kind: 'toggles', title: 'The five lamps', prompt: 'Five brass switches under the five windows, numbered 1 to 5 from your left as you face the glass. The wiring is as old as the hotel: every switch throws more than one lamp. Light LINDEN’s call sign — as the far bank will read it.',
     n: 5, start: [0, 0, 0, 0, 0], goal: [0, 0, 1, 1, 0], links: [[0, 1, 3], [1, 3], [0, 2], [0, 2, 3], [2, 4]],
-    layout: 'row', labels: ['1', '2', '3', '4', '5'], showGoal: false
+    layout: 'row', labels: ['1', '2', '3', '4', '5'], showGoal: false, confirm: 'Show the far bank'
   };
   var BRIDGE_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
     '<rect x="0" y="0" width="300" height="300" fill="currentColor" fill-opacity=".05" stroke="none"/>' +
@@ -927,7 +956,7 @@
       spec: {
         kind: 'order', title: 'The way to Linden Square', prompt: 'Five enameled street signs around the square, half buried in snow. Put the streets in the order you’ll walk them.',
         items: [{ id: 'glass', label: 'Glass Street', sub: 'a steep lane of shuttered glassworks' }, { id: 'tanners', label: 'The Tanners’ Steps', sub: 'a stone stair between blind walls' }, { id: 'lantern', label: 'Lantern Lane', sub: 'one lamp, still lit' }, { id: 'coopers', label: 'Coopers’ Row', sub: 'barrel hoops over every door' }, { id: 'mill', label: 'Mill Street', sub: 'a single tree, a white ribbon' }],
-        answer: ['glass', 'tanners', 'lantern', 'coopers', 'mill']
+        answer: ['glass', 'tanners', 'lantern', 'coopers', 'mill'], score: false
       },
       hints: ['Velde doesn’t signpost. Your way from the station is in your contact’s orders.', 'Ask the other courier to read you the second part of their orders.', 'Glass Street, the Tanners’ Steps, Lantern Lane, Coopers’ Row, Mill Street.'],
       solve: { say: 'Glass Street, the Tanners’ Steps, Lantern Lane, Coopers’ Row: you walk them with the snow creaking under your boots, and come out into Mill Street, where a single linden stands with a white ribbon on its lowest branch. You can go northeast now, toward Mill Street and Linden Square.' }
@@ -941,8 +970,8 @@
     ticket: {
       title: 'The night ticket',
       spec: {
-        kind: 'pick', title: 'The night ticket', prompt: 'A rack of blank tickets and a punch with nine little dies. The night line wants three holes.', cols: 3, count: 3,
-        items: [{ id: 'moon', label: 'Moon' }, { id: 'star', label: 'Star' }, { id: 'key', label: 'Key' }, { id: 'bell', label: 'Bell' }, { id: 'bridge', label: 'Bridge' }, { id: 'fish', label: 'Fish' }, { id: 'crown', label: 'Crown' }, { id: 'lamp', label: 'Lamp' }, { id: 'tram', label: 'Tram' }],
+        kind: 'pick', title: 'The night ticket', prompt: 'A rack of blank tickets and a punch with twelve little dies. The night line wants three holes.', cols: 4, count: 3, score: false,
+        items: [{ id: 'moon', label: 'Moon' }, { id: 'star', label: 'Star' }, { id: 'key', label: 'Key' }, { id: 'bell', label: 'Bell' }, { id: 'bridge', label: 'Bridge' }, { id: 'fish', label: 'Fish' }, { id: 'crown', label: 'Crown' }, { id: 'lamp', label: 'Lamp' }, { id: 'tram', label: 'Tram' }, { id: 'sun', label: 'Sun' }, { id: 'wheel', label: 'Wheel' }, { id: 'anchor', label: 'Anchor' }],
         answer: ['moon', 'key', 'bridge']
       },
       hints: ['Which three holes? Your contact’s orders know.', 'Ask the other courier what their orders say about the night tram.', 'The moon, the key and the bridge.'],
@@ -951,7 +980,7 @@
     song: {
       title: '“The Linden Bridge”',
       spec: { kind: 'sequence', title: '“The Linden Bridge”', prompt: 'Rosa plays the old tune through once, slowly. Play it back to her.', pads: NOTES_PADS, answer: ['c', 'e', 'd', 'g', 'e', 'a', 'g', 'c'], demo: true, staff: true, tempo: 0.55 },
-      hints: ['Listen to Rosa play it first. The staff shows each note as it sounds.', 'It climbs in two steps, reaches the top note once, and falls home to where it started.', 'C, E, D, G, E, A, G, C.'],
+      hints: ['Rosa plays it through first: tap Listen (or Show me, with the sound off) and the keys light up in order. The staff shows every note, with its name underneath.', 'It climbs in two steps, reaches the top note once, and falls home to where it started.', 'C, E, D, G, E, A, G, C.'],
       solve: { do: 'clue:song note:song_words', say: '@rosa: That’s it. That’s the one. Now the words — I’ll say them; I won’t sing them, not that one.\n@rosa: “My love lives over the water, my love lives over the bridge. I’ll wear white flowers at noon, my dear, and meet you in the middle. They shut the gate at midnight, they shut it with a chain. I put a lamp in my window, and his lamp answers again.”\n@rosa: Somebody on this bank wrote it, the winter it happened. Nobody knows who. A bride on this side, a groom on that, and the gate shut the night before the wedding.' }
     },
     numbers: {
