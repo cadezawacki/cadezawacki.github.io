@@ -1722,6 +1722,10 @@
     accuseWait: 'By Ambry’s law it needs two witnesses — your partner must make theirs.',
     accuseNote: 'In Ambry an accusation needs two witnesses — they don’t have to agree.',
     chooseDisagree: 'Nothing is printed in Ambry unless both sign.',
+    chooseWould: 'would print',
+    choseThey: 'has signed for',
+    choseMe: 'You sign for',
+    chooseNeeds: 'It needs {them}’s signature too.',
     chooseNote: 'Nothing is printed in Ambry unless both of you sign for the same thing.',
     sendHint: 'You can *send* it — in Ambry, lost things find whoever is missing them.',
     sendZone: 'in Ambry, lost things find whoever is missing them',
@@ -1736,7 +1740,9 @@
     stay: 'Stay in Ambry',
     endButton: 'The epilogue',
     told: 'The story is told.',
-    endPortrait: 'wren'
+    endPortrait: 'wren',
+    nameA: 'Reporter One',
+    nameB: 'Reporter Two'
   };
 
   // ================================================================ REGISTER

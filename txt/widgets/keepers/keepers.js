@@ -47,7 +47,13 @@
   var STORIES = [
     { id: 'ambry', file: 'keepers-story.js', title: 'The Keepers of Forgotten Things', kicker: 'A village that isn’t on any map',
       blurb: 'Two reporters are invited to a village that isn’t on any map — to write its first story. Then the man with the scoop is found at the foot of the clock tower.',
-      art: { item: 'glove' } }
+      art: { item: 'glove' } },
+    { id: 'linden', file: 'keepers-story-linden.js', artFile: 'keepers-art-linden.js', title: 'The Linden Bridge', kicker: 'A frozen river and a gate that opens at dawn',
+      blurb: 'Velde, deep winter: an old city split by a frozen river, and a bridge that opens for a few minutes at first light. Two couriers from two services, each carrying half of everything, have come to bring a cryptographer out — and on the first night she vanishes from a room bolted on the inside.',
+      art: { item: 'postcard' } },
+    { id: 'aurelia', file: 'keepers-story-aurelia.js', artFile: 'keepers-art-aurelia.js', title: 'Eleven Carriages to Morning', kicker: 'The last night train over the Gray Mountains',
+      blurb: 'Two night inspectors ride the Aurelia sleeper on its very last run to the sea. Somewhere after the Long Tunnel, a quiet young woman vanishes from compartment seven — and the Company’s strongbox is found nearly empty.',
+      art: { portrait: 'ilse' } }
   ];
   function storyInfo(id) { for (var i = 0; i < STORIES.length; i++) if (STORIES[i].id === id) return STORIES[i]; return null; }
   var storyP = {}, artP = {};
@@ -337,8 +343,8 @@
       '<div class="kp-field"><span class="kp-micro">Text speed</span>' + seg('speed', [['slow', 'Slow'], ['normal', 'Normal'], ['fast', 'Fast'], ['instant', 'Instant']]) + '</div>' +
       '<div class="kp-field"><span class="kp-micro">Text size</span>' + seg('size', [['s', 'S'], ['m', 'M'], ['l', 'L'], ['xl', 'XL']]) + '</div>' +
       '<div class="kp-field"><span class="kp-micro">String colors on the case board</span><div class="kp-colors">' +
-      '<label><input type="color" data-k="cA" value="' + p.cA + '"> Reporter one</label>' +
-      '<label><input type="color" data-k="cB" value="' + p.cB + '"> Reporter two</label>' +
+      '<label><input type="color" data-k="cA" value="' + p.cA + '"> Player one</label>' +
+      '<label><input type="color" data-k="cB" value="' + p.cB + '"> Player two</label>' +
       '<button type="button" class="kp-btn is-ghost" data-a="reset-colors">Reset</button></div></div>' +
       (G ? '<label class="kp-field"><span class="kp-micro">Your name in this story</span><div class="kp-inline"><input class="kp-text-in" maxlength="24" data-a="name" value="' + esc(G.myName()) + '"><button type="button" class="kp-btn" data-a="save-name">Save</button></div></label>' : '') +
       '<p class="kp-muted kp-small">These settings are kept on this device.</p>';
@@ -404,7 +410,7 @@
     el.innerHTML = topBar('<span class="kp-brand-mark">' + (A ? A.item('magnifier', { size: 26 }) : '') + '</span>', '<b>Mysteries</b> <span class="kp-faint">for two</span>', ib('settings', 'gear', 'Settings') + ib('close', 'close', 'Close')) +
       '<div class="kp-canvas"><div class="kp-lobby">' +
       '<section class="kp-hero"><div class="kp-hero-art kp-hero-stack">' + STORIES.map(function (x) { return '<span data-art="' + esc(x.id) + '" data-size="52">' + storyArt(x, 52) + '</span>'; }).join('') + '</div><div>' +
-      '<h1>Mysteries for two</h1><p>' + (STORIES.length > 1 ? STORIES.length + ' stories' : 'A story') + ' to solve with someone else — each of you finds things the other can’t, and some things only work when you do them together.</p>' +
+      '<h1>Mysteries for two</h1><p>' + (STORIES.length > 1 ? (['Two', 'Three', 'Four', 'Five', 'Six'][STORIES.length - 2] || STORIES.length) + ' stories' : 'A story') + ' to solve with someone else — each of you finds things the other can’t, and some things only work when you do them together.</p>' +
       '<p class="kp-muted kp-small">One of you starts a story and sends the other an invite link. You can play together at the same time, or take it in turns over days — and if one of you loses the connection, the story carries on and catches up later.</p>' +
       (host ? '<button type="button" class="kp-btn is-primary" data-a="new">' + icon('plus', 16) + ' Start a new story</button>'
         : '<p class="kp-note">To start a story you need Sync (Settings → Devices &amp; sync): the story is kept, encrypted, in your own database. You can still join one from an invite link.</p>') +
@@ -655,8 +661,8 @@
     }).then(function () {
       if (st.closed) return;
       st.synced = true;
-      if (opts.created && pl === 'A') send({ type: 'name', name: e.me || 'Reporter One' });
-      if (pl === 'B' && !S().p.B.joined) send({ type: 'join', name: opts.join || e.me || 'Reporter Two' });
+      if (opts.created && pl === 'A') send({ type: 'name', name: e.me || U('nameA', 'Player One') });
+      if (pl === 'B' && !S().p.B.joined) send({ type: 'join', name: opts.join || e.me || U('nameB', 'Player Two') });
       if (e.fresh) patchGame(e.id, { fresh: false });
       refresh();
     });
@@ -805,7 +811,7 @@
     }
     function face(id, size) {
       if (!A) return '';
-      var known = A.portraits.indexOf(id) >= 0;
+      var known = A.hasPortrait ? A.hasPortrait(id, SET) : A.portraits.indexOf(id) >= 0;
       return '<span class="kp-face">' + A.portrait(known ? id : 'stranger', { size: size || 40, set: SET }) + '</span>';
     }
     function msgEl(m) {
@@ -1792,7 +1798,7 @@
   };
   Cade.registerWidget({
     name: NAME,
-    description: 'A two-player mystery: two reporters, a village that keeps what the world forgets, and a death at the clock tower. Play together by invite link — live or over days',
+    description: 'Mysteries for two players: two reporters in a village that keeps what the world forgets, two couriers on a frozen river, two inspectors on the last night train. Play together by invite link — live or over days',
     icon: ICON,
     tags: 'game,two player,2 player,multiplayer,co-op,coop,together,mystery,detective,text adventure,interactive fiction,zork,story,puzzle,invite,keepers',
     open: open

@@ -219,7 +219,7 @@
     S.events++;
     var me = ev.by, P = S.p[me];
     if (!P) return;
-    var npcBefore = this._npcSnapshot();
+    var npcBefore = this._npcSnapshot(), chBefore = this.state.ch;
     var ctx = this._withCtx(me, ev, function (ctx) {
       try {
         if (S.ended && !{ chat: 1, ping: 1, board: 1, choose: 1, name: 1, color: 1, note: 1, presence: 1 }[ev.type]) { ctx.ok = false; return; }
@@ -242,7 +242,8 @@
       }
       if (ctx.ok) runTriggers(ctx);
     });
-    this._npcMoves(npcBefore, ctx);
+    // A new chapter moves people about and its intro says so; don't also announce each move.
+    if (this.state.ch === chBefore) this._npcMoves(npcBefore, ctx);
     this.results[me + ':' + ev.n] = ctx.ok;
   };
 
@@ -815,8 +816,8 @@
         S.choice[me] = String(ev.choice || '');
         var o = S.choice[OTHER[me]];
         if (o && o === S.choice[me]) { S.flags['chose:' + o] = 1; if (ch.done) runRules(ctx, ch.done); }
-        else if (o) msgTo(ctx, 'both', 'sys', 'You haven’t agreed. ' + S.p.A.name + ' would print “' + label(ch, S.choice.A) + '”; ' + S.p.B.name + ' would print “' + label(ch, S.choice.B) + '”. ' + uiText(st, 'chooseDisagree', 'Nothing is settled until you both choose the same.'));
-        else { msgTo(ctx, OTHER[me], 'sys', P.name + ' has signed for “' + label(ch, S.choice[me]) + '”.'); sys(ctx, 'You sign for “' + label(ch, S.choice[me]) + '”. It needs ' + S.p[OTHER[me]].name + '’s signature too.'); }
+        else if (o) msgTo(ctx, 'both', 'sys', 'You haven’t agreed. ' + S.p.A.name + ' ' + uiText(st, 'chooseWould', 'would choose') + ' “' + label(ch, S.choice.A) + '”; ' + S.p.B.name + ' ' + uiText(st, 'chooseWould', 'would choose') + ' “' + label(ch, S.choice.B) + '”. ' + uiText(st, 'chooseDisagree', 'Nothing is settled until you both choose the same.'));
+        else { msgTo(ctx, OTHER[me], 'sys', P.name + ' ' + uiText(st, 'choseThey', 'has chosen') + ' “' + label(ch, S.choice[me]) + '”.'); sys(ctx, uiText(st, 'choseMe', 'You choose') + ' “' + label(ch, S.choice[me]) + '”. ' + uiText(st, 'chooseNeeds', 'It needs {them}’s choice too.').replace('{them}', S.p[OTHER[me]].name)); }
         return;
       }
       case 'pass': { sys(ctx, 'You pass the turn.'); S.turnLeft = 0; return; }

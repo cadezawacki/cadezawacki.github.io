@@ -414,6 +414,8 @@
 .kpm .kpm-pglyph { font-size: 24px; line-height: 1; display: flex; align-items: center; justify-content: center; min-height: 28px; }
 .kpm .kpm-pglyph svg { width: 32px; height: 32px; display: block; }
 .kpm .kpm-plab { font-size: 12px; line-height: 1.2; text-align: center; overflow-wrap: anywhere; color: var(--kpm-text); }
+.kpm .kpm-psub { font-size: 11px; line-height: 1.25; text-align: center; color: var(--kpm-muted); }
+.kpm .kpm-pcard:has(.kpm-psub) .kpm-plab { font-weight: 600; }
 .kpm .kpm-pcard.is-on { border-color: var(--kpm-accent); background: var(--kpm-accent-tint); outline: 1px solid var(--kpm-accent); outline-offset: -2px; }
 
 /* ---------- 14. grid ---------- */

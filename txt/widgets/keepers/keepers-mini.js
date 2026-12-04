@@ -1513,6 +1513,10 @@
     var vbm = /viewBox\s*=\s*["']\s*([-\d.]+)[\s,]+([-\d.]+)[\s,]+([-\d.]+)[\s,]+([-\d.]+)/i.exec(src);
     var vb = vbm ? [+vbm[1], +vbm[2], +vbm[3], +vbm[4]] : [0, 0, 300, 300];
     var inner = src.replace(/^[\s\S]*?<svg\b[^>]*>/i, '').replace(/<\/svg>\s*$/i, '');
+    // Keep the root's presentation attributes (fill="none", stroke…): without them, unfilled shapes paint black.
+    var rootTag = (/<svg\b[^>]*>/i.exec(src) || [''])[0], keep = [];
+    rootTag.replace(/\s((?:fill|stroke|font|text|opacity|color)[\w-]*)\s*=\s*("[^"]*"|'[^']*')/gi, function (m0, k, v) { keep.push(k + '=' + v); return m0; });
+    if (keep.length) inner = '<g ' + keep.join(' ') + '>' + inner + '</g>';
     var hole = spec.missing != null && !spec.havePiece ? spec.missing : -1;
     var tw = vb[2] / cols, th = vb[3] / rows;
     function initial() {
@@ -1998,6 +2002,7 @@
         if (/^\s*</.test(String(it.glyph))) g.innerHTML = String(it.glyph); else g.textContent = String(it.glyph);
       }
       if (it.label != null) b.appendChild(h('span', 'kpm-plab', it.label));
+      if (it.sub) b.appendChild(h('span', 'kpm-psub', it.sub));
       cards[it.id] = b;
     });
     function render() {
