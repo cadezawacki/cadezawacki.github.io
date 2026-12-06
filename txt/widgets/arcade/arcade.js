@@ -51,7 +51,7 @@
     // word
     crossword: 'word', wordle: 'word', cryptogram: 'word', wordladder: 'word', wordsearch: 'word', lettertiles: 'word',
     // board & cards
-    spider: 'board', connect4: 'board', chess: 'board', checkers: 'board', seabattle: 'board', mancala: 'board',
+    spider: 'board', connect4: 'board', chess: 'board', checkers: 'board', flankfire: 'board', seabattle: 'board', mancala: 'board',
     dotsboxes: 'board', blackjack: 'board', holdem: 'board', farkle: 'board', hearts: 'board', deckbuilder: 'board',
     // sports & physics
     minigolf: 'sports', pool: 'sports', bowling: 'sports', darts: 'sports', curling: 'sports', papertoss: 'sports', teegolf: 'sports', fishing: 'sports',
