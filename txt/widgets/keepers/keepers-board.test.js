@@ -74,7 +74,7 @@ ok(J(BD.boxOf('sketch', 'M', { w: 100, h: 1000 })) === '[176,270]' && J(BD.boxOf
   ok(compiled, 'keepers-board.js compiles');
   var m = /var FALLBACK = (\{[\s\S]*?EV_MAX: \d+\s*\});/.exec(src), fb = null;
   try { fb = m && vm.runInNewContext('(' + m[1] + ')'); } catch (e) { fb = null; }
-  ok(fb && J(fb.BOX) === J(BD.BOX) && J(fb.SCALE) === J(BD.SCALE) && fb.EV_MAX === BD.EV_MAX, 'keepers-board.js: its fallback geometry matches the engine');
+  ok(fb && J(fb.BOX) === J(BD.BOX) && J(fb.SCALE) === J(BD.SCALE) && J(fb.FREE) === J(BD.FREE) && fb.EV_MAX === BD.EV_MAX, 'keepers-board.js: its fallback geometry matches the engine');
   var threw = false;
   try { require('./keepers-board.js'); } catch (e) { threw = true; }
   ok(!threw, 'keepers-board.js: loading it in node does nothing');
@@ -203,6 +203,35 @@ ok(J(BB) === before, 'size: anything but S, M, L (or an unknown card) changes no
 e = P.op(A, { op: 'note', x: BB.pos[WORD][0] + 160, y: BB.pos[WORD][1], text: 'beside a big card' });
 ok(!clashes(P.S(), st, Object.keys(BB.pos), BD.GAP, 'n:A' + e.n).length, 'size: new cards keep clear of the bigger footprint');
 
+// box: a footprint from the card's handles
+var NB = BD.boxOf('note', 'M'), QB = BD.boxOf('question', 'M'), WB = BD.boxOf('word', 'M');
+P.op(B, { op: 'size', id: N1, s: 'L' });
+e = P.op(B, { op: 'box', id: N1, w: 260, h: 90 });
+ok(J(BB.wh[N1]) === '[260,90]' && !has(BB.sz, N1) && J(BD.box(P.S(), st, N1)) === '[260,90]', 'box: a note takes any shape, and it replaces S/M/L');
+ok(J(BB.ed[N1]) === J([B, e.t]), 'box: marks who changed it');
+P.op(B, { op: 'box', id: N1, w: 2, h: 99999 });
+ok(J(BB.wh[N1]) === J([Math.round(NB[0] * 0.5), NB[1] * 3]), 'box: a note is 0.5x to 3x its usual size on each side');
+P.op(A, { op: 'box', id: Q1, w: 300.4, h: 150.6, x: 2800, y: 40, top: 1 });
+ok(J(BB.wh[Q1]) === '[300,151]' && J(BB.pos[Q1]) === '[2800,40]' && BB.z[Q1] === BB.zN, 'box: a question too, rounded; x/y move it, top brings it to the front');
+P.op(A, { op: 'box', id: WORD, w: WB[0] * 2, h: 5 });
+ok(J(BB.wh[WORD]) === J([WB[0] * 2, WB[1] * 2]) && !has(BB.sz, WORD), 'box: a clue keeps its shape, scaled by w');
+P.op(A, { op: 'box', id: WORD, w: 99999 });
+ok(J(BB.wh[WORD]) === J([Math.round(WB[0] * 2.5), Math.round(WB[1] * 2.5)]), 'box: and scales 0.6x to 2.5x');
+before = J(BB);
+P.op(A, { op: 'box', id: N1, w: '200', h: 100 }); P.op(A, { op: 'box', id: N1, w: 200 }); P.op(A, { op: 'box', id: N1, w: NaN, h: 100 });
+P.op(A, { op: 'box', id: N1, w: Infinity, h: 100 }); P.op(A, { op: 'box', id: 'nope', w: 200, h: 100 }); P.op(A, { op: 'box', id: '__proto__', w: 200, h: 100 });
+ok(J(BB) === before && ({}).nope === undefined, 'box: no numbers, a note with no h, or not a card: nothing changes');
+P.op(A, { op: 'box', id: N1, w: 200, h: 100, x: 'far', y: 10 });
+ok(J(BB.wh[N1]) === '[200,100]' && J(BB.pos[N1]) !== J([0, 10]), 'box: x/y that are not numbers leave the card where it is');
+e = P.op(B, { op: 'note', x: BB.pos[WORD][0] + 40, y: BB.pos[WORD][1] + 20, text: 'beside a resized card' });
+ok(!clashes(P.S(), st, Object.keys(BB.pos), BD.GAP, 'n:B' + e.n).length, 'box: new cards keep clear of the new footprint');
+P.op(A, { op: 'size', id: WORD, s: 'M' });
+ok(!has(BB.wh, WORD) && !has(BB.sz, WORD) && J(BD.box(P.S(), st, WORD)) === J(WB), 'box: S/M/L afterwards drops it');
+ok(J(BD.fit('note', 10, 10)) === J([Math.round(NB[0] * 0.5), Math.round(NB[1] * 0.5)]) && BD.fit('note', 100) === null && BD.fit('word', 'x') === null, 'fit: the same limits for the page');
+ok(J(BD.boxOf('note', 'L', null, [210, 99])) === '[210,99]' && BD.FREE.note && BD.FREE.question && !BD.FREE.person, 'boxOf: a wh wins; FREE: the cards that take any shape');
+ok(J(BD.fit('sketch', 352, 0, { w: 400, h: 300 })) === J([352, 2 * BD.boxOf('sketch', 'M', { w: 400, h: 300 })[1]]), 'fit: a sketch keeps its own shape');
+void QB;
+
 // top
 var z0 = BB.zN;
 P.op(B, { op: 'top', id: LIE });
@@ -235,8 +264,12 @@ ok(!BB.strings.some(function (s) { return s.id === S1.id; }) && BB.strings.lengt
 e = P.op(B, { op: 'note', x: 2400, y: 2400, text: 'to be removed' });
 var N3 = 'n:B' + e.n;
 P.op(A, { op: 'str', a: N3, b: PERSON }); P.op(B, { op: 'x', id: N3 }); P.op(B, { op: 'size', id: N3, s: 'L' }); P.op(B, { op: 'top', id: N3 });
+P.op(B, { op: 'box', id: N3, w: 200, h: 100 }); P.op(B, { op: 'size', id: N3, s: 'L' });
 P.op(A, { op: 'del', id: N3 });
-ok(!has(BB.note, N3) && !has(BB.pos, N3) && !has(BB.x, N3) && !has(BB.sz, N3) && !has(BB.z, N3) && !has(BB.ed, N3), 'del: removes a note and all it had');
+ok(!has(BB.note, N3) && !has(BB.pos, N3) && !has(BB.x, N3) && !has(BB.sz, N3) && !has(BB.z, N3) && !has(BB.ed, N3) && !has(BB.wh, N3), 'del: removes a note and all it had');
+e = P.op(B, { op: 'note', x: 2400, y: 2600, text: 'resized, then removed' });
+P.op(B, { op: 'box', id: 'n:B' + e.n, w: 200, h: 100 }); P.op(B, { op: 'del', id: 'n:B' + e.n });
+ok(!has(BB.wh, 'n:B' + e.n), 'del: and its own footprint');
 ok(!BB.strings.some(function (s) { return s.a === N3 || s.b === N3; }), 'del: and its strings');
 before = J(BB);
 P.op(A, { op: 'del', id: PERSON }); P.op(A, { op: 'qdel', id: THING }); P.op(A, { op: 'del', id: 'nope' }); P.op(A, { op: 'del', id: '__proto__' });

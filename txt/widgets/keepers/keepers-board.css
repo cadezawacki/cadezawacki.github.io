@@ -89,9 +89,12 @@
   transition: box-shadow .16s, transform .16s;
 }
 .kpb-card.is-person, .kpb-card.is-note, .kpb-card.is-sketch { transform: rotate(var(--kpb-tilt, 0deg)); }
+.kpb-card.is-tf { transform: none; touch-action: none; }
 .kpb-card:focus-visible { box-shadow: 0 0 0 2px var(--kp-surface), 0 0 0 4px var(--kp-accent-2); }
 .kpb-card.is-open { box-shadow: 0 0 0 2px var(--kp-accent), var(--kp-lift); }
 .kpb-card.is-menu { box-shadow: 0 0 0 2px var(--kp-line-strong), var(--kp-lift); }
+.kpb-card.is-tf, .kpb-card.is-tf.is-menu { box-shadow: var(--kp-shadow); }
+.kpb-card.is-tf .kpb-more { display: none; }
 .kpb-card.is-from { box-shadow: 0 0 0 3px var(--kpb-me), var(--kp-lift); }
 .kpb-card.is-target { box-shadow: 0 0 0 3px var(--kp-accent-2), var(--kp-shadow); }
 .kpb-card.is-lift { box-shadow: var(--kp-shadow); transform: scale(1.04); }
@@ -159,19 +162,22 @@
 .kpb-qh { flex: 0 0 auto; padding-right: 1.4em; }
 .kpb-card.is-question .kpb-k { color: var(--kp-vio-ink); }
 .kpb-txt { min-height: 0; overflow-wrap: anywhere; }
-.kpb-card.is-question > .kpb-txt { flex: 0 1 auto; font-size: 1.04em; font-weight: 500; font-style: italic; line-height: 1.24; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.kpb-ans { flex: 0 0 auto; margin-top: auto; padding-top: .3em; border-top: 1px solid var(--kp-line); font-size: .95em; line-height: 1.22; color: var(--kp-text); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; cursor: text; }
+/* --kpb-fit (set by the page) shrinks long words until they fit the card */
+.kpb-card.is-question > .kpb-txt { flex: 0 1 auto; font-size: calc(1.04em * var(--kpb-fit, 1)); font-weight: 500; font-style: italic; line-height: 1.24; overflow: hidden; }
+.kpb-ans { flex: 0 0 auto; margin-top: auto; padding-top: .3em; border-top: 1px solid var(--kp-line); font-size: calc(.95em * var(--kpb-fit, 1)); line-height: 1.22; color: var(--kp-text); overflow: hidden; overflow-wrap: anywhere; cursor: text; }
 .kpb-ans .kpb-k { display: inline; margin-right: .45em; color: var(--kp-pos-ink); }
-.kpb-ans.is-empty { color: var(--kp-faint); font-size: .85em; border-top-style: dashed; }
+.kpb-ans.is-empty { color: var(--kp-faint); font-size: calc(.85em * var(--kpb-fit, 1)); border-top-style: dashed; }
 .kpb-card.is-question.is-edit > .kpb-txt.is-editing { flex: 1 1 auto; display: block; -webkit-line-clamp: unset; }
 .kpb-card.is-question.is-edit > .kpb-txt.is-editing ~ .kpb-ans { display: none; }
-.kpb-card.is-question.is-edit > .kpb-txt:not(.is-editing) { -webkit-line-clamp: 2; }
+.kpb-card.is-question.is-edit > .kpb-txt:not(.is-editing) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .kpb-ans.is-editing { flex: 1 1 auto; display: block; -webkit-line-clamp: unset; }
 
 /* notes: sticky notes */
 .kpb-card.is-note { padding: .7em .8em; border: 0; border-radius: 2px; background: var(--kpb-sticky); color: var(--kpb-sticky-ink); box-shadow: 0 1px 1px rgba(0, 0, 0, .06), 0 4px 10px -4px rgba(0, 0, 0, .28); }
 .kpb-card.is-note::after { content: ""; position: absolute; right: 0; bottom: 0; width: 1.4em; height: 1.4em; background: rgba(0, 0, 0, .1); clip-path: polygon(100% 0, 100% 100%, 0 100%); pointer-events: none; }
-.kpb-card.is-note > .kpb-txt { height: 100%; font-size: 1.12em; line-height: 1.3; white-space: pre-wrap; display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; padding-right: .6em; }
+.kpb-card.is-note > .kpb-txt { height: 100%; font-size: calc(1.12em * var(--kpb-fit, 1)); line-height: 1.3; white-space: pre-wrap; overflow: hidden; padding-right: .6em; }
+/* still too long at the smallest size: it fades out at the bottom */
+.kpb-txt.is-clip { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 1.5em), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 1.5em), transparent); }
 .kpb-card.is-note .kpb-more { background: transparent; box-shadow: none; color: inherit; opacity: 0; }
 .kpb-card.is-note:hover .kpb-more { opacity: .7; }
 @media (hover: none) { .kpb-card.is-note .kpb-more { opacity: .55; } }
@@ -188,6 +194,32 @@
 .kpb-skb { position: absolute; display: block; max-width: none; object-fit: contain; background: #fff; transform-origin: 50% 50%; pointer-events: none; -webkit-user-drag: none; }
 .kpb-sko { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: hidden; pointer-events: none; }
 .kpb-sko text { font-family: var(--kp-font); font-weight: 600; }
+
+/* handles: hold a card to resize it. They keep their size on screen at any zoom (--kpb-iz is 1 / zoom). */
+.kpb-tf { position: absolute; z-index: 5; pointer-events: none; border-radius: 4px; outline: calc(1.5px * var(--kpb-iz, 1)) solid var(--kp-accent-2); outline-offset: calc(3px * var(--kpb-iz, 1)); }
+.kpb-tf[hidden] { display: none; }
+.kpb.is-dragging .kpb-tf { visibility: hidden; }
+.kpb-h {
+  position: absolute; width: calc(28px * var(--kpb-iz, 1)); height: calc(28px * var(--kpb-iz, 1)); margin: calc(-14px * var(--kpb-iz, 1)) 0 0 calc(-14px * var(--kpb-iz, 1));
+  pointer-events: auto; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+}
+@media (hover: none) { .kpb-h { width: calc(40px * var(--kpb-iz, 1)); height: calc(40px * var(--kpb-iz, 1)); margin: calc(-20px * var(--kpb-iz, 1)) 0 0 calc(-20px * var(--kpb-iz, 1)); } }
+.kpb-h::after {
+  content: ""; position: absolute; left: 50%; top: 50%; width: calc(11px * var(--kpb-iz, 1)); height: calc(11px * var(--kpb-iz, 1)); transform: translate(-50%, -50%);
+  border-radius: 50%; background: var(--kp-surface); border: calc(1.5px * var(--kpb-iz, 1)) solid var(--kp-accent); box-shadow: 0 1px 3px rgba(27, 37, 34, .25); transition: transform .12s;
+}
+.kpb-h:hover::after, .kpb.is-resizing .kpb-h::after { transform: translate(-50%, -50%) scale(1.15); }
+.kpb-h.is-edge::after { border-radius: 999px; }
+.kpb-h.is-e::after, .kpb-h.is-w::after { width: calc(7px * var(--kpb-iz, 1)); height: calc(18px * var(--kpb-iz, 1)); }
+.kpb-h.is-s::after { width: calc(18px * var(--kpb-iz, 1)); height: calc(7px * var(--kpb-iz, 1)); }
+.kpb-h.is-nw { left: 0; top: 0; cursor: nwse-resize; }
+.kpb-h.is-ne { left: 100%; top: 0; cursor: nesw-resize; }
+.kpb-h.is-se { left: 100%; top: 100%; cursor: nwse-resize; }
+.kpb-h.is-sw { left: 0; top: 100%; cursor: nesw-resize; }
+.kpb-h.is-e { left: 100%; top: 50%; cursor: ew-resize; }
+.kpb-h.is-w { left: 0; top: 50%; cursor: ew-resize; }
+.kpb-h.is-s { left: 50%; top: 100%; cursor: ns-resize; }
+.kpb-tf:not(.is-free) .kpb-h.is-edge { display: none; }
 
 /* editing on the card: 16px text so phones don't zoom, scaled to fit */
 .kpb-txt.is-editing, .kpb-ans.is-editing { position: relative; overflow: hidden; border-top-style: solid; }
