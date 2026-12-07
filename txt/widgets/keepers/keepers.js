@@ -1,0 +1,2289 @@
+/* The Keepers of Forgotten Things — a two-player story game (the UI).
+ *
+ * The pieces, all in this folder and loaded on first open (precached):
+ *   keepers-engine.js  the event-sourced story engine (no DOM)
+ *   keepers-story.js   the story (SPOILERS)
+ *   keepers-net.js     links, encryption and syncing the two players' events
+ *   keepers-mini.js    the puzzles (mini-games); keepers-mini.css
+ *   keepers-audio.js   procedural music and sound effects
+ *   keepers-art.js     the line drawings (people, things, icons)
+ *
+ * One person starts a story from the lobby (it needs Sync: the game lives
+ * encrypted in their own database) and sends the invite link; whoever opens
+ * the link is the second reporter. The core opens #keepers= links and
+ * reopens this tab's game after a reload. The list of stories is kept in
+ * Cade.syncedBlob('keepers'), so the host sees theirs on every device.
+ *
+ * Everything either player does is an event; both devices replay the same
+ * events into the same story. Offline play goes on — the story calls it the
+ * Hush — and is merged when the connection comes back. */
+(function () {
+  'use strict';
+  if (typeof window === 'undefined' || !window.Cade) return;
+  var Cade = window.Cade;
+  var BASE = Cade.baseURL();
+  Cade.loadCSS('keepers.css');
+  Cade.loadCSS('keepers-mini.css');
+  Cade.loadCSS('keepers-tools.css');
+  Cade.loadCSS('keepers-board.css');
+
+  var NAME = 'The Keepers of Forgotten Things';
+  var ICON = '🧤';
+  var OPEN_KEY = 'cade-keepers-open';
+  var PREF_KEY = 'cade-keepers-prefs';
+  var DEF = { music: 0.45, sfx: 0.7, speed: 'normal', size: 'm', cA: '#2a9d8f', cB: '#e05d5d', name: '', practice: '', keys: 'built', compass: 'on' };
+  var SPEEDS = { slow: 1.1, normal: 2.6, fast: 7, instant: 0 };   // characters per frame
+  var SIZES = { s: 15, m: 16.5, l: 18.5, xl: 21 };
+  var esc = function (s) { return Cade.escapeHtml(String(s == null ? '' : s)); };
+
+  // ---------------------------------------------------------------- libraries
+  var FILES = [
+    ['keepers-engine.js', '__KeepersEngine'], ['keepers-net.js', '__KeepersNet'],
+    ['keepers-mini.js', '__KeepersMini'], ['keepers-audio.js', '__KeepersAudio'], ['keepers-art.js', '__KeepersArt'], ['keepers-bot.js', '__KeepersBot'], ['keepers-tools.js', '__KeepersTools'], ['keepers-board.js', '__KeepersBoard'],
+    ['keepers-keys.js', '__KeepersKeys']
+  ];
+
+  // ---------------------------------------------------------------- the stories
+  // Each story is its own file, loaded the first time it is needed; a story can
+  // also have an art file that adds its people and things to keepers-art.js
+  // under the story's id. The lobby only needs what is here.
+  var STORIES = [
+    { id: 'ambry', file: 'keepers-story.js', title: 'The Keepers of Forgotten Things', kicker: 'A village that isn’t on any map',
+      blurb: 'Two reporters are invited to a village that isn’t on any map — to write its first story. Then the man with the scoop is found at the foot of the clock tower.',
+      art: { item: 'glove' }, length: 'About 4–6 hours', level: 3 },
+    { id: 'linden', file: 'keepers-story-linden.js', artFile: 'keepers-art-linden.js', title: 'The Linden Bridge', kicker: 'A frozen river and a gate that opens at dawn',
+      blurb: 'Velde, deep winter: an old city split by a frozen river, and a bridge that opens for a few minutes at first light. Two couriers from two services, each carrying half of everything, have come to bring a cryptographer out — and on the first night she vanishes from a room bolted on the inside.',
+      art: { item: 'postcard' }, length: 'About 3–4 hours', level: 4 },
+    { id: 'aurelia', file: 'keepers-story-aurelia.js', artFile: 'keepers-art-aurelia.js', title: 'Eleven Carriages to Morning', kicker: 'The last night train over the Gray Mountains',
+      blurb: 'Two night inspectors ride the Aurelia sleeper on its very last run to the sea. Somewhere after the Long Tunnel, a quiet young woman vanishes from compartment seven — and the Company’s strongbox is found nearly empty.',
+      art: { portrait: 'ilse' }, length: 'About 3–4 hours', level: 4 }
+  ];
+  // The practice case: one player, with Sam (keepers-bot.js) as the partner.
+  // It never touches the network and isn't in the picker.
+  var PRACTICE = { id: 'practice', file: 'keepers-story-practice.js', artFile: 'keepers-art-practice.js', title: 'Practice Night', kicker: 'New here?',
+    blurb: 'A short practice case at the Lamplight Office. It teaches what you can type, how to work with a partner, and how the board and puzzles work. Sam plays your partner.',
+    art: { item: 'lantern' }, length: 'About 10–15 minutes', level: 1 };
+  var PRACTICE_KEY = 'cade-keepers-practice';
+  function storyInfo(id) { for (var i = 0; i < STORIES.length; i++) if (STORIES[i].id === id) return STORIES[i]; return id === PRACTICE.id ? PRACTICE : null; }
+  function practiceSaved() { try { var x = JSON.parse(Cade.store.get(PRACTICE_KEY) || 'null'); return Array.isArray(x) && x.length > 0; } catch (e) { return false; } }
+  function startPractice(fresh) {
+    if (fresh) { try { Cade.store.remove(PRACTICE_KEY); Cade.store.remove(PRACTICE_KEY + '-bot'); } catch (e) { /* ignore */ } }
+    var had = practiceSaved();
+    openGame({ id: 'practice', role: 'A', m: 'free', s: PRACTICE.id, local: true, storeKey: PRACTICE_KEY, me: prefs().name || 'You' }, { created: !had });
+  }
+  var storyP = {}, artP = {};
+  function loadArt(id) {
+    var info = storyInfo(id);
+    if (!info || !info.artFile) return Promise.resolve();
+    if (!artP[id]) artP[id] = (Art() && Art().sets().indexOf(id) >= 0 ? Promise.resolve() : addScript(BASE + info.artFile)).catch(function (e) { artP[id] = null; throw e; });
+    return artP[id];
+  }
+  function loadStory(id) {
+    var info = storyInfo(id), have = window.__KeepersStories && window.__KeepersStories[id];
+    if (!info && !have) return Promise.reject(new Error('unknown story ' + id));
+    if (!storyP[id]) {
+      storyP[id] = libs().then(function () {
+        return Promise.all([have ? null : addScript(BASE + info.file), loadArt(id)]);
+      }).then(function () {
+        var S = window.__KeepersStories && window.__KeepersStories[id];
+        if (!S) throw new Error('story ' + id + ' did not load');
+        return S;
+      }).catch(function (e) { storyP[id] = null; throw e; });
+    }
+    return storyP[id];
+  }
+  // A story's own wording for the page, with plain defaults.
+  function UI(story, k, d) { var u = story && story.ui; return u && typeof u[k] === 'string' ? u[k] : d; }
+  var LEVELS = ['', 'Very gentle', 'Gentle', 'Moderate', 'Challenging', 'Hard'];
+  function storyMeta(x) {
+    if (!x || !x.length) return '';
+    var lv = Math.max(1, Math.min(5, x.level || 3)), dots = '';
+    for (var i = 1; i <= 5; i++) dots += '<i class="' + (i <= lv ? 'is-on' : '') + '"></i>';
+    return '<span class="kp-pick-meta">' + icon('clock', 12) + ' ' + esc(x.length) + '<span class="kp-dot-sep"></span><span class="kp-level" title="Difficulty ' + lv + ' of 5">' + dots + '</span> ' + esc(LEVELS[lv]) + '</span>';
+  }
+  function storyArt(info, size) {
+    var A = Art(), a = info && info.art;
+    if (!A || !a) return '';
+    return a.portrait ? A.portrait(a.portrait, { size: size, set: info.id }) : A.item(a.item, { size: size, set: info.id });
+  }
+  var libP = null;
+  function addScript(src) {
+    return new Promise(function (res, rej) {
+      var s = document.createElement('script');
+      s.src = src; s.async = true; s.onload = res;
+      s.onerror = function () { rej(new Error('Could not load ' + src.split('/').pop())); };
+      document.head.appendChild(s);
+    });
+  }
+  function libs() {
+    if (!libP) {
+      libP = Promise.all(FILES.map(function (f) { return window[f[1]] ? null : addScript(BASE + f[0]); })).then(function () {
+        FILES.forEach(function (f) { if (!window[f[1]]) throw new Error(f[0] + ' did not load'); });
+      }).catch(function (e) { libP = null; throw e; });
+    }
+    return libP;
+  }
+  function Art() { return window.__KeepersArt; }
+  // A session that never leaves this device: the practice case, where the
+  // partner is played by keepers-bot.js. Same shape as N().connect's session,
+  // plus pushAs(role, ev) for the bot's lane. Its events are kept in the store
+  // under storeKey so a reload picks up where it left off.
+  function localSession(o) {
+    var role = o.role === 'B' ? 'B' : 'A', evs = [], t = 0, closed = false, saveT = 0;
+    function save() {
+      clearTimeout(saveT);
+      saveT = setTimeout(function () { try { Cade.store.set(o.storeKey, JSON.stringify(evs)); } catch (e) { /* full */ } }, 250);
+    }
+    function mk(by, partial) {
+      var ev = {};
+      for (var x in partial) if (Object.prototype.hasOwnProperty.call(partial, x)) ev[x] = partial[x];
+      ev.by = by; ev.t = ++t; ev.n = ev.t * 1000 + (by === 'A' ? 1 : 2);
+      evs.push(ev); save();
+      return ev;
+    }
+    return {
+      status: 'online', partner: { on: true, at: Date.now() }, gone: null, role: role, local: true,
+      now: function () { return Date.now(); },
+      pendingCount: function () { return 0; },
+      synced: function () { return Promise.resolve(true); },
+      start: function () {
+        var raw = null;
+        try { raw = JSON.parse(Cade.store.get(o.storeKey) || 'null'); } catch (e) { raw = null; }
+        if (Array.isArray(raw) && raw.length) {
+          evs = raw.filter(function (ev) { return ev && (ev.by === 'A' || ev.by === 'B') && typeof ev.n === 'number'; });
+          evs.forEach(function (ev) { t = Math.max(t, ev.t || 0); });
+          if (evs.length) o.onEvents(evs.slice(), 'cache');
+        }
+        if (o.onStatus) o.onStatus('online');
+        if (o.onPresence) o.onPresence({ on: true, at: Date.now() });
+        return Promise.resolve();
+      },
+      push: function (partial) { if (closed) return null; var ev = mk(role, partial); o.onEvents([ev], 'self'); return ev; },
+      pushAs: function (by, partial) { if (closed) return null; var ev = mk(by, partial); o.onEvents([ev], by === role ? 'self' : 'net'); return ev; },
+      reset: function () { evs = []; t = 0; clearTimeout(saveT); try { Cade.store.remove(o.storeKey); } catch (e) { /* ignore */ } },
+      flush: function () { clearTimeout(saveT); try { Cade.store.set(o.storeKey, JSON.stringify(evs)); } catch (e) { /* full */ } },
+      close: function () { if (closed) return; closed = true; this.flush(); }
+    };
+  }
+  function N() { return window.__KeepersNet; }
+  function icon(name, size) { var A = Art(); return A ? A.icon(name, { size: size || 18 }) : ''; }
+
+  // ---------------------------------------------------------------- small helpers
+  function h(tag, cls, html) {
+    var el = document.createElement(tag);
+    if (cls) el.className = cls;
+    if (html != null) el.innerHTML = html;
+    return el;
+  }
+  function rich(text) {
+    return esc(text).replace(/\*([^*\n]+)\*/g, '<em>$1</em>');
+  }
+  function ago(ms) {
+    if (!ms) return '';
+    var s = Math.max(0, (Date.now() - ms) / 1000);
+    if (s < 60) return 'just now';
+    if (s < 3600) return Math.round(s / 60) + ' min ago';
+    if (s < 86400) return Math.round(s / 3600) + ' h ago';
+    return Math.round(s / 86400) + ' d ago';
+  }
+  function dur(ms) {
+    var m = Math.round(Math.max(0, ms) / 60000);
+    if (m < 60) return m + ' min';
+    var hrs = Math.floor(m / 60);
+    if (hrs < 48) return hrs + ' h ' + (m % 60) + ' min';
+    return Math.round(hrs / 24) + ' days';
+  }
+  function copyText(t) {
+    if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(t).then(function () { return true; }, function () { return fallbackCopy(t); });
+    return Promise.resolve(fallbackCopy(t));
+  }
+  function fallbackCopy(t) {
+    var ta = h('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    ta.remove();
+    return ok;
+  }
+  function toast(msg, type) { try { Cade.showToast(msg, type || 'info', 2600); } catch (e) { /* ignore */ } }
+  function vibrate(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) { /* ignore */ } }
+
+  // ---------------------------------------------------------------- prefs (this device)
+  function prefs() {
+    var p = {};
+    try { p = JSON.parse(Cade.store.get(PREF_KEY) || '{}') || {}; } catch (e) { p = {}; }
+    var o = {};
+    for (var k in DEF) o[k] = p[k] != null ? p[k] : DEF[k];
+    if (!SPEEDS.hasOwnProperty(o.speed)) o.speed = DEF.speed;
+    if (!SIZES[o.size]) o.size = DEF.size;
+    if (!/^#[0-9a-f]{6}$/i.test(o.cA)) o.cA = DEF.cA;
+    if (!/^#[0-9a-f]{6}$/i.test(o.cB)) o.cB = DEF.cB;
+    if (o.keys !== 'phone') o.keys = 'built';
+    if (o.compass !== 'off') o.compass = 'on';
+    o.music = Math.max(0, Math.min(1, +o.music || 0));
+    o.sfx = Math.max(0, Math.min(1, +o.sfx || 0));
+    return o;
+  }
+  function setPref(k, v) {
+    var p = {};
+    try { p = JSON.parse(Cade.store.get(PREF_KEY) || '{}') || {}; } catch (e) { p = {}; }
+    p[k] = v;
+    Cade.store.set(PREF_KEY, JSON.stringify(p));
+    applyPrefs();
+  }
+  function applyPrefs() {
+    var p = prefs();
+    if (L && L.el) {
+      L.el.style.setProperty('--kp-fs', SIZES[p.size] + 'px');
+      L.el.style.setProperty('--kp-cA', p.cA);
+      L.el.style.setProperty('--kp-cB', p.cB);
+    }
+    if (AU) { AU.setVolume('music', p.music); AU.setVolume('sfx', p.sfx); }
+    if (G && G.prefsChanged) G.prefsChanged();
+  }
+
+  // ---------------------------------------------------------------- audio
+  var AU = null, unlocked = false;
+  function audio() {
+    if (!AU && window.__KeepersAudio) { var p = prefs(); AU = window.__KeepersAudio.create({ music: p.music, sfx: p.sfx }); }
+    return AU;
+  }
+  function unlockAudio() {
+    var a = audio();
+    if (a && !unlocked) { unlocked = true; a.unlock(); }
+  }
+  function sfx(name, o) { var a = audio(); if (a && unlocked) a.sfx(name, o); }
+  function music(name, amb) {
+    var a = audio(); if (!a) return;
+    a.music(name || null);
+    if (amb !== undefined) a.ambience(amb || null);
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (!AU) return;
+    if (document.hidden) AU.suspend(); else if (L) AU.resume();
+  });
+
+  // ---------------------------------------------------------------- the list of stories
+  var blob = null;
+  function gstore() {
+    if (!blob) blob = Cade.syncedBlob('keepers', { onChange: function () { if (L && L.screen === 'lobby') renderLobby(); } });
+    return blob;
+  }
+  function games() {
+    var d = gstore().get(), n = N();
+    var list = d && Array.isArray(d.games) ? d.games : [];
+    return list.filter(function (g) { return g && n.validId(g.id) && n.validKey(g.k) && n.validDb(g.d) && (g.role === 'A' || g.role === 'B'); });
+  }
+  function putGames(list) { gstore().set({ v: 1, games: list.slice(0, 40) }); }
+  function findGame(id) { return games().filter(function (g) { return g.id === id; })[0] || null; }
+  function upsertGame(e) { var list = games().filter(function (g) { return g.id !== e.id; }); list.unshift(e); putGames(list); }
+  function patchGame(id, patch) {
+    var list = games(), changed = false;
+    list.forEach(function (g) { if (g.id === id) for (var k in patch) if (g[k] !== patch[k]) { g[k] = patch[k]; changed = true; } });
+    if (changed) putGames(list);
+  }
+  function dropGame(id) { putGames(games().filter(function (g) { return g.id !== id; })); }
+  function linkOf(e) { return N().encodeLink(location.origin + location.pathname, { db: e.d, id: e.id, key: e.k, mode: e.m, story: e.s }); }
+  function payloadOf(e) { return linkOf(e).split('#keepers=')[1]; }
+
+  function syncUrl() { return Cade.store.get('cade-firebase-url') || ''; }
+  function localMode() { return Cade.store.get('cade-keepers-local') === '1'; }
+  function canHost() { return localMode() || (Cade.cloud.configured() && !!syncUrl()); }
+  // The host's own sync connection when the game is in their sync database; otherwise keepers-net opens its own.
+  function rootFor(db) {
+    if (db === 'local' || db !== syncUrl() || !Cade.cloud.configured()) return Promise.resolve(null);
+    return Cade.cloud.ref('keepers').then(function (r) { return r ? r.root : null; }).catch(function () { return null; });
+  }
+
+  // ---------------------------------------------------------------- the full-page shell
+  var L = null;   // { el, screen, offs }
+  var G = null;   // the open game (Play)
+  function shell() {
+    if (L && L.el && L.el.isConnected) return L;
+    var el = h('div', 'kp');
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-label', NAME);
+    document.body.appendChild(el);
+    L = { el: el, screen: null, offs: [] };
+    document.documentElement.classList.add('kp-open');
+    applyPrefs();
+    // iOS: keep the page above the keyboard.
+    var vv = window.visualViewport;
+    if (vv) {
+      // One update per frame while the keyboard animates; the log stays pinned to its bottom.
+      var raf = 0, lastH = -1, lastT = -1;
+      var apply = function () {
+        raf = 0;
+        var hgt = Math.round(vv.height), top = Math.round(vv.offsetTop);
+        if (hgt === lastH && top === lastT) return;
+        lastH = hgt; lastT = top;
+        el.style.height = hgt + 'px';
+        el.style.transform = top ? 'translateY(' + top + 'px)' : '';
+        var full = window.innerHeight || hgt;
+        el.classList.toggle('kp-kb', hgt < full * 0.78 && !!document.activeElement && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName));
+        if (L && L.onFit) L.onFit();
+      };
+      var fit = function () { if (!raf) raf = requestAnimationFrame(apply); };
+      vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); apply();
+      L.offs.push(function () { vv.removeEventListener('resize', fit); vv.removeEventListener('scroll', fit); if (raf) cancelAnimationFrame(raf); });
+    }
+    el.addEventListener('keydown', function (e) {
+      e.stopPropagation();
+      if (e.key === 'Escape') {
+        if (G && G.escape()) { e.preventDefault(); return; }
+        if (closeSheet()) { e.preventDefault(); return; }
+        if (L && L.screen === 'lobby') { e.preventDefault(); closeAll(); }
+      }
+    });
+    el.addEventListener('pointerdown', unlockAudio, true);
+    el.addEventListener('keydown', unlockAudio, true);
+    return L;
+  }
+  function closeAll() {
+    leaveGame();
+    closeSheet();
+    if (L) { L.offs.forEach(function (f) { try { f(); } catch (e) { /* ignore */ } }); if (L.el) L.el.remove(); }
+    L = null;
+    document.documentElement.classList.remove('kp-open');
+    try { sessionStorage.removeItem(OPEN_KEY); } catch (e) { /* ignore */ }
+    if (AU) { AU.music(null); AU.ambience(null); }
+  }
+  function leaveGame() { if (G) { var g = G; G = null; g.close(); } }
+  function topBar(left, title, right) {
+    return '<div class="kp-top">' + left + '<div class="kp-where">' + title + '</div>' + right + '</div>';
+  }
+  function ib(a, ic, label, extra) {
+    return '<button type="button" class="kp-ib' + (extra ? ' ' + extra : '') + '" data-a="' + a + '" aria-label="' + esc(label) + '" title="' + esc(label) + '">' + icon(ic, 18) + '</button>';
+  }
+  function message(text, sub) {
+    var el = shell().el;
+    L.screen = 'msg';
+    el.className = 'kp kp-msg-screen';
+    el.innerHTML = topBar(ib('lobby', 'back', 'Your stories'), '<b>The Keepers</b>', ib('close', 'close', 'Close')) +
+      '<div class="kp-canvas"><div class="kp-center"><p class="kp-big">' + esc(text) + '</p>' + (sub ? '<p class="kp-muted">' + esc(sub) + '</p>' : '') + '</div></div>';
+    el.querySelector('[data-a="lobby"]').onclick = openLobby;
+    el.querySelector('[data-a="close"]').onclick = closeAll;
+  }
+
+  // ---------------------------------------------------------------- sheets (bottom sheet on phones, dialog on desktop)
+  var SH = null;
+  function openSheet(o) {
+    closeSheet();
+    var root = L && L.el; if (!root) return null;
+    var wrap = h('div', 'kp-sheet-wrap' + (o.cls ? ' ' + o.cls : ''));
+    var sheet = wrap.appendChild(h('div', 'kp-sheet'));
+    sheet.setAttribute('role', 'dialog');
+    var head = sheet.appendChild(h('div', 'kp-sheet-head'));
+    head.innerHTML = '<div class="kp-sheet-t">' + (o.kicker ? '<span class="kp-micro">' + esc(o.kicker) + '</span>' : '') + '<b>' + esc(o.title || '') + '</b></div>' + ib('x', 'close', 'Close', 'is-quiet');
+    var body = sheet.appendChild(h('div', 'kp-sheet-body'));
+    if (o.body) body.appendChild(o.body);
+    var foot = null;
+    if (o.foot) { foot = sheet.appendChild(h('div', 'kp-sheet-foot')); foot.appendChild(o.foot); }
+    root.appendChild(wrap);
+    requestAnimationFrame(function () { wrap.classList.add('is-in'); });
+    var me = { wrap: wrap, body: body, foot: foot, o: o, close: function () { if (SH === me) closeSheet(); } };
+    head.querySelector('[data-a="x"]').onclick = me.close;
+    wrap.addEventListener('pointerdown', function (e) { if (e.target === wrap && !o.modal) me.close(); });
+    SH = me;
+    return me;
+  }
+  function closeSheet() {
+    if (!SH) return false;
+    var s = SH; SH = null;
+    try { if (s.o.onClose) s.o.onClose(); } catch (e) { /* ignore */ }
+    s.wrap.classList.remove('is-in');
+    setTimeout(function () { s.wrap.remove(); }, 180);
+    return true;
+  }
+  function confirmSheet(title, text, okLabel, danger) {
+    return new Promise(function (res) {
+      var body = h('div', 'kp-confirm', '<p>' + esc(text) + '</p>');
+      var foot = h('div', 'kp-row-btns');
+      var no = foot.appendChild(h('button', 'kp-btn', 'Keep it'));
+      var yes = foot.appendChild(h('button', 'kp-btn ' + (danger ? 'is-danger' : 'is-primary'), esc(okLabel)));
+      var done = false;
+      var s = openSheet({ title: title, body: body, foot: foot, onClose: function () { if (!done) res(false); } });
+      no.onclick = function () { s.close(); };
+      yes.onclick = function () { done = true; s.close(); res(true); };
+    });
+  }
+
+  // ---------------------------------------------------------------- settings
+  function openSettings() {
+    var p = prefs();
+    var body = h('div', 'kp-settings');
+    var seg = function (key, opts) {
+      return '<div class="kp-seg" data-k="' + key + '">' + opts.map(function (o) { return '<button type="button" data-v="' + o[0] + '"' + (p[key] === o[0] ? ' class="is-on"' : '') + '>' + esc(o[1]) + '</button>'; }).join('') + '</div>';
+    };
+    body.innerHTML =
+      '<label class="kp-field"><span class="kp-micro">Music</span><input type="range" min="0" max="1" step="0.05" data-k="music" value="' + p.music + '"></label>' +
+      '<label class="kp-field"><span class="kp-micro">Sound effects</span><input type="range" min="0" max="1" step="0.05" data-k="sfx" value="' + p.sfx + '"></label>' +
+      '<div class="kp-field"><span class="kp-micro">Text speed</span>' + seg('speed', [['slow', 'Slow'], ['normal', 'Normal'], ['fast', 'Fast'], ['instant', 'Instant']]) + '</div>' +
+      '<div class="kp-field"><span class="kp-micro">Text size</span>' + seg('size', [['s', 'S'], ['m', 'M'], ['l', 'L'], ['xl', 'XL']]) + '</div>' +
+      '<div class="kp-field"><span class="kp-micro">Typing on a phone</span>' + seg('keys', [['built', 'Built-in keys'], ['phone', 'Phone’s keyboard']]) +
+      '<span class="kp-small kp-muted">The built-in keys stay open under the story and the chat and take less room. The phone’s own keyboard brings its suggestions, emoji and microphone with it; a web page can’t turn those off.</span></div>' +
+      '<div class="kp-field"><span class="kp-micro">Compass</span>' + seg('compass', [['on', 'Show'], ['off', 'Hide']]) +
+      '<span class="kp-small kp-muted">The ways out of where you stand, in the story’s corner. Tap one to go.</span></div>' +
+      '<div class="kp-field"><span class="kp-micro">String colors on the case board</span><div class="kp-colors">' +
+      '<label><input type="color" data-k="cA" value="' + p.cA + '"> Player one</label>' +
+      '<label><input type="color" data-k="cB" value="' + p.cB + '"> Player two</label>' +
+      '<button type="button" class="kp-btn is-ghost" data-a="reset-colors">Reset</button></div></div>' +
+      (G ? '<label class="kp-field"><span class="kp-micro">Your name in this story</span><div class="kp-inline"><input class="kp-text-in" maxlength="24" data-a="name" value="' + esc(G.myName()) + '"><button type="button" class="kp-btn" data-a="save-name">Save</button></div></label>' : '') +
+      '<p class="kp-muted kp-small">These settings are kept on this device.</p>';
+    body.addEventListener('input', function (e) {
+      var k = e.target.getAttribute('data-k');
+      if (k === 'music' || k === 'sfx') { setPref(k, +e.target.value); if (k === 'sfx') sfx('click'); }
+      if (k === 'cA' || k === 'cB') setPref(k, e.target.value);
+    });
+    body.addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      var sg = b.closest('.kp-seg');
+      if (sg) {
+        setPref(sg.getAttribute('data-k'), b.getAttribute('data-v'));
+        sg.querySelectorAll('button').forEach(function (x) { x.classList.toggle('is-on', x === b); });
+        return;
+      }
+      var a = b.getAttribute('data-a');
+      if (a === 'reset-colors') {
+        setPref('cA', DEF.cA); setPref('cB', DEF.cB);
+        body.querySelector('[data-k="cA"]').value = DEF.cA; body.querySelector('[data-k="cB"]').value = DEF.cB;
+      }
+      if (a === 'save-name' && G) { var v = body.querySelector('[data-a="name"]').value; G.rename(v); setPref('name', v.trim().slice(0, 24)); closeSheet(); }
+    });
+    openSheet({ title: 'Settings', body: body });
+  }
+
+  // ---------------------------------------------------------------- lobby
+  function openLobby() {
+    shell();
+    leaveGame();
+    closeSheet();
+    L.screen = 'lobby';
+    try { sessionStorage.removeItem(OPEN_KEY); } catch (e) { /* ignore */ }
+    L.el.className = 'kp kp-lobby-screen';
+    L.el.innerHTML = '<div class="kp-loading">Opening the stories…</div>';
+    libs().then(function () { if (L && L.screen === 'lobby') { renderLobby(); music('title', null); } }, function () {
+      message('The story couldn’t load.', 'It needs one visit while online before it can be played offline.');
+    });
+  }
+  function practiceHtml(p) {
+    var going = practiceSaved();
+    if (p.practice && !going) return '';
+    return '<section class="kp-practice"><span class="kp-practice-art">' + storyArt(PRACTICE, 40) + '</span><div class="kp-practice-b">' +
+      '<span class="kp-micro">' + (going ? 'Your practice case' : 'New here?') + '</span><b>' + esc(PRACTICE.title) + '</b>' + storyMeta(PRACTICE) +
+      '<p class="kp-small kp-muted">' + esc(PRACTICE.blurb) + '</p><div class="kp-row-btns is-left">' +
+      '<button type="button" class="kp-btn is-primary" data-a="practice">' + (going ? 'Continue practice' : 'Start practice') + '</button>' +
+      (going ? '<button type="button" class="kp-btn" data-a="practice-over">Start over</button>' : '') +
+      (p.practice ? '' : '<button type="button" class="kp-btn is-quiet" data-a="practice-skip">Skip</button>') +
+      '</div></div></section>';
+  }
+  function renderLobby() {
+    if (!L) return;
+    var el = L.el, list = games(), p = prefs();
+    var A = Art();
+    el.className = 'kp kp-lobby-screen';
+    var rows = list.map(function (g) {
+      var info = storyInfo(g.s);
+      var sub = g.gone ? 'Ended by the host' : g.ended ? 'Finished' + (g.mate ? ' with ' + esc(g.mate) : '')
+        : g.role === 'A' && !g.mate ? 'Waiting for your partner to join'
+          : 'With ' + esc(g.mate || 'your partner') + (g.ch ? ' · Chapter ' + g.ch : '') + (g.last ? ' · ' + ago(g.last) : '');
+      return '<div class="kp-game-row' + (g.gone ? ' is-gone' : '') + '" data-id="' + g.id + '">' +
+        '<span class="kp-game-art" data-art="' + esc(g.s) + '" data-size="30">' + storyArt(info, 30) + '</span>' +
+        '<button type="button" class="kp-game-main" data-a="open"><span class="kp-game-t">' + esc(info ? info.title : 'A newer story') + '</span>' +
+        '<span class="kp-game-s">' + sub + (g.m === 'turns' ? ' · taking turns' : '') + '</span></button>' +
+        (g.role === 'A' && !g.gone ? ib('copy', 'link', 'Copy the invite link') : '') +
+        ib('remove', 'trash', g.role === 'A' && !g.gone ? 'End this story for both of you' : 'Remove from your list') + '</div>';
+    }).join('');
+    var host = canHost();
+    var pick = STORIES.map(function (x, i) {
+      return '<button type="button" class="kp-pick-card' + (i === 0 ? ' is-on' : '') + '" role="radio" aria-checked="' + (i === 0) + '" data-story="' + esc(x.id) + '">' +
+        '<span class="kp-pick-art" data-art="' + esc(x.id) + '" data-size="44">' + storyArt(x, 44) + '</span>' +
+        '<span class="kp-pick-b"><span class="kp-micro">' + esc(x.kicker) + '</span><b>' + esc(x.title) + '</b>' + storyMeta(x) + '<span class="kp-pick-s">' + esc(x.blurb) + '</span></span></button>';
+    }).join('');
+    el.innerHTML = topBar('<span class="kp-brand-mark">' + (A ? A.item('magnifier', { size: 26 }) : '') + '</span>', '<b>Mysteries</b> <span class="kp-faint">for two</span>', ib('settings', 'gear', 'Settings') + ib('close', 'close', 'Close')) +
+      '<div class="kp-canvas"><div class="kp-lobby">' +
+      '<section class="kp-hero"><div class="kp-hero-art kp-hero-stack">' + STORIES.map(function (x) { return '<span data-art="' + esc(x.id) + '" data-size="52">' + storyArt(x, 52) + '</span>'; }).join('') + '</div><div>' +
+      '<h1>Mysteries for two</h1><p>' + (STORIES.length > 1 ? (['Two', 'Three', 'Four', 'Five', 'Six'][STORIES.length - 2] || STORIES.length) + ' stories' : 'A story') + ' to solve with someone else — each of you finds things the other can’t, and some things only work when you do them together.</p>' +
+      '<p class="kp-muted kp-small">One of you starts a story and sends the other an invite link. You can play together at the same time, or take it in turns over days — and if one of you loses the connection, the story carries on and catches up later.</p>' +
+      (host ? '<button type="button" class="kp-btn is-primary" data-a="new">' + icon('plus', 16) + ' Start a new story</button>'
+        : '<p class="kp-note">To start a story you need Sync (Settings → Devices &amp; sync): the story is kept, encrypted, in your own database. You can still join one from an invite link.</p>') +
+      '</div></section>' +
+      practiceHtml(p) +
+      '<section class="kp-new" hidden><div class="kp-micro">New story</div>' +
+      '<div class="kp-field"><span class="kp-micro">Which story</span><div class="kp-pick" role="radiogroup" aria-label="Which story">' + pick + '</div></div>' +
+      '<label class="kp-field"><span class="kp-micro">Your name</span><input class="kp-text-in" data-a="myname" maxlength="24" placeholder="How the story will know you" value="' + esc(p.name) + '"></label>' +
+      '<div class="kp-field"><span class="kp-micro">How you’ll play</span><div class="kp-seg kp-seg-wide" data-k="mode"><button type="button" data-v="free" class="is-on">Together, freely</button><button type="button" data-v="turns">Taking turns</button></div>' +
+      '<p class="kp-muted kp-small" data-a="mode-help">Both of you act whenever you like.</p></div>' +
+      '<div class="kp-row-btns"><button type="button" class="kp-btn" data-a="cancel-new">Cancel</button><button type="button" class="kp-btn is-primary" data-a="create">Create the invite</button></div></section>' +
+      '<section class="kp-made" hidden></section>' +
+      '<section class="kp-list">' + (rows ? '<div class="kp-micro">Your stories</div>' + rows : '') + '</section>' +
+      (p.practice && !practiceSaved() ? '<section class="kp-practice-line"><span class="kp-muted kp-small">' + icon('help', 14) + ' Want a refresher? <button type="button" class="kp-link-btn" data-a="practice">Play the practice case</button></span></section>' : '') +
+      '<section class="kp-join"><div class="kp-micro">Have an invite link?</div><div class="kp-inline"><input class="kp-text-in" data-a="paste" placeholder="Paste it here"><button type="button" class="kp-btn" data-a="join">Open</button></div></section>' +
+      '</div></div>';
+    var $ = function (s) { return el.querySelector(s); };
+    var mode = 'free', chosen = STORIES[0].id;
+    // Stories with their own art draw their cards once that art has loaded.
+    STORIES.forEach(function (x) {
+      if (!x.artFile) return;
+      loadArt(x.id).then(function () {
+        el.querySelectorAll('[data-art="' + x.id + '"]').forEach(function (n) { n.innerHTML = storyArt(x, +n.getAttribute('data-size') || 44); });
+      }, function () { /* offline before it was cached: the card stays plain */ });
+    });
+    el.onclick = function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      var a = b.getAttribute('data-a'), row = b.closest('.kp-game-row'), g = row ? findGame(row.getAttribute('data-id')) : null;
+      var pc = b.closest('.kp-pick-card');
+      if (pc) {
+        chosen = pc.getAttribute('data-story');
+        el.querySelectorAll('.kp-pick-card').forEach(function (x) { var on = x === pc; x.classList.toggle('is-on', on); x.setAttribute('aria-checked', String(on)); });
+        return;
+      }
+      var sg = b.closest('.kp-seg');
+      if (sg) {
+        mode = b.getAttribute('data-v');
+        sg.querySelectorAll('button').forEach(function (x) { x.classList.toggle('is-on', x === b); });
+        $('[data-a="mode-help"]').textContent = mode === 'turns' ? 'You take turns — three actions each. Looking, talking and examining are always free.' : 'Both of you act whenever you like.';
+        return;
+      }
+      if (a === 'close') closeAll();
+      else if (a === 'practice') startPractice(false);
+      else if (a === 'practice-over') startPractice(true);
+      else if (a === 'practice-skip') { setPref('practice', 'skip'); renderLobby(); }
+      else if (a === 'settings') openSettings();
+      else if (a === 'new') { $('.kp-new').hidden = false; $('.kp-hero [data-a="new"]').hidden = true; $('[data-a="myname"]').focus(); }
+      else if (a === 'cancel-new') { $('.kp-new').hidden = true; $('.kp-hero [data-a="new"]').hidden = false; }
+      else if (a === 'create') {
+        var nm = $('[data-a="myname"]').value.replace(/\s+/g, ' ').trim().slice(0, 24) || 'Player One';
+        setPref('name', nm);
+        var e2 = createGame(nm, mode, chosen);
+        $('.kp-new').hidden = true;
+        showMade(e2);
+      }
+      else if (a === 'open' && g) openGame(g);
+      else if (a === 'copy' && g) shareLink(g);
+      else if (a === 'remove' && g) {
+        if (g.role === 'A' && !g.gone) {
+          confirmSheet('End this story?', 'It ends for both of you and can’t be continued. Your partner will see that you closed it.', 'End the story', true).then(function (y) {
+            if (!y) return;
+            rootFor(g.d).then(function (r) { return N().cancelNode({ db: g.d, id: g.id }, r); }).catch(function () { /* queued */ });
+            N().dropCache(g.id);
+            dropGame(g.id);
+            renderLobby();
+          });
+        } else {
+          confirmSheet('Remove it from your list?', 'You can open it again from the invite link, as long as the story is still running.', 'Remove', true).then(function (y) {
+            if (!y) return;
+            N().dropCache(g.id);
+            dropGame(g.id);
+            renderLobby();
+          });
+        }
+      }
+      else if (a === 'join') {
+        var d = N().decodeLink($('[data-a="paste"]').value);
+        if (!d) { toast('That doesn’t look like an invite link.', 'error'); return; }
+        openLink(N().encodeLink('', d).split('#keepers=')[1]);
+      }
+    };
+    function showMade(e2) {
+      var box = $('.kp-made');
+      box.hidden = false;
+      box.innerHTML = '<div class="kp-micro">Your invite is ready</div><p>Send this link to the person you want to play with. Whoever opens it joins the story as your partner — keep it between the two of you.</p>' +
+        '<div class="kp-link-box"><input class="kp-text-in" readonly value="' + esc(linkOf(e2)) + '"></div>' +
+        '<div class="kp-row-btns"><button type="button" class="kp-btn" data-b="copy">' + icon('copy', 16) + ' Copy link</button>' +
+        (navigator.share ? '<button type="button" class="kp-btn" data-b="share">' + icon('send', 16) + ' Share…</button>' : '') +
+        '<button type="button" class="kp-btn is-primary" data-b="play">Begin the story</button></div>';
+      box.onclick = function (ev) {
+        var bb = ev.target.closest('button'); if (!bb) return;
+        ev.stopPropagation();
+        var k = bb.getAttribute('data-b');
+        if (k === 'copy') copyText(linkOf(e2)).then(function (ok) { toast(ok ? 'Invite link copied' : 'Couldn’t copy — select the link and copy it', ok ? 'success' : 'error'); });
+        if (k === 'share') navigator.share({ url: linkOf(e2) }).catch(function () {});
+        if (k === 'play') openGame(e2, { created: true });
+      };
+      box.querySelector('input').onfocus = function () { this.select(); };
+    }
+  }
+  function shareLink(g) {
+    var url = linkOf(g);
+    if (navigator.share && /iPhone|iPad|Android/.test(navigator.userAgent)) {
+      navigator.share({ url: url }).catch(function () {});
+      return;
+    }
+    copyText(url).then(function (ok) { toast(ok ? 'Invite link copied' : 'Couldn’t copy the link', ok ? 'success' : 'error'); });
+  }
+  function createGame(name, mode, sid) {
+    var db = localMode() ? 'local' : syncUrl();
+    var g = N().newGame({ db: db, mode: mode, story: storyInfo(sid) ? sid : STORIES[0].id });
+    var e = { id: g.id, k: g.key, d: g.db, m: g.mode, s: g.story, role: 'A', created: Date.now(), last: Date.now(), me: name, mate: '', ch: 0, fresh: true };
+    upsertGame(e);
+    rootFor(db).then(function (r) { return N().createNode(g, r); }).catch(function () { /* written when back online */ });
+    return e;
+  }
+
+  // ---------------------------------------------------------------- invite (the guest's first visit)
+  function openLink(payload, opts) {
+    if (payload === 'practice') { startPractice(false); return; }
+    shell();
+    L.screen = 'invite';
+    L.el.className = 'kp';
+    L.el.innerHTML = '<div class="kp-loading">Opening the invitation…</div>';
+    libs().then(function () {
+      var d = N().decodeLink(payload);
+      if (!d) { message('This invite link is damaged or incomplete.', 'Ask for the link again — all of it, including the part after the #.'); return; }
+      var e = findGame(d.id);
+      if (e) { openGame(e); return; }
+      if (!storyInfo(d.story)) { message('This story needs a newer version of the app.', 'Reload the page to update it.'); return; }
+      return loadStory(d.story).then(function (story) { if (L && L.screen === 'invite') renderInvite(d, story); });
+    }).catch(function () {
+      message('The story couldn’t load.', 'Check your connection and reload the page.');
+    });
+  }
+  function renderInvite(d, story) {
+    var el = L.el, A = Art(), p = prefs();
+    L.screen = 'invite';
+    try { sessionStorage.setItem(OPEN_KEY, N().encodeLink('', d).split('#keepers=')[1]); } catch (e) { /* ignore */ }
+    el.className = 'kp kp-invite-screen';
+    el.innerHTML = topBar('<span class="kp-brand-mark">' + (A ? A.item('envelope', { size: 26 }) : '') + '</span>', '<b>An invitation</b>', ib('close', 'close', 'Close')) +
+      '<div class="kp-canvas"><div class="kp-invite">' +
+      '<div class="kp-invite-card"><div class="kp-micro">' + esc(UI(story, 'inviteKicker', 'You are invited')) + '</div>' +
+      '<h1>' + esc(story.title) + '</h1><p>' + esc(story.blurb) + '</p>' +
+      '<p class="kp-muted">' + esc(UI(story, 'inviteBody', 'Someone has asked you to play this story with them. It’s a mystery for two: you’ll each find things the other can’t, and some things only work when you do them together.')) +
+      (d.mode === 'turns' ? ' You’ll take turns — three actions each; looking, talking and examining are always free.' : ' You can both act whenever you like.') + '</p>' +
+      '<label class="kp-field"><span class="kp-micro">Your name</span><input class="kp-text-in" data-a="myname" maxlength="24" placeholder="How the story will know you" value="' + esc(p.name) + '"></label>' +
+      '<button type="button" class="kp-btn is-primary is-big" data-a="join">Accept the invitation</button>' +
+      '<p class="kp-muted kp-small">Your story is kept on this device and, encrypted, in your partner’s database. Sound is on — turn it down in Settings.</p>' +
+      '</div></div></div>';
+    el.onclick = function (ev) {
+      var b = ev.target.closest('button'); if (!b) return;
+      var a = b.getAttribute('data-a');
+      if (a === 'close') closeAll();
+      if (a === 'join') {
+        var nm = el.querySelector('[data-a="myname"]').value.replace(/\s+/g, ' ').trim().slice(0, 24) || 'Player Two';
+        setPref('name', nm);
+        var e = { id: d.id, k: d.key, d: d.db, m: d.mode, s: d.story, role: 'B', created: Date.now(), last: Date.now(), me: nm, mate: '', ch: 0 };
+        upsertGame(e);
+        openGame(e, { join: nm });
+      }
+    };
+    music('title', null);
+  }
+
+  // ---------------------------------------------------------------- a game
+  function openGame(e, opts) {
+    shell();
+    leaveGame();
+    closeSheet();
+    if (!storyInfo(e.s) && !(window.__KeepersStories && window.__KeepersStories[e.s])) { message('This story needs a newer version of the app.', 'Reload the page to update it.'); return; }
+    try { sessionStorage.setItem(OPEN_KEY, e.local ? 'practice' : payloadOf(e)); } catch (x) { /* ignore */ }
+    L.screen = 'game';
+    var token = L.opening = {};
+    L.el.className = 'kp';
+    L.el.innerHTML = '<div class="kp-loading">Opening the story…</div>';
+    loadStory(e.s).then(function (story) {
+      if (!L || L.opening !== token || L.screen !== 'game') return;
+      G = Play(e, story, opts || {});
+    }, function () {
+      if (L && L.opening === token) message('The story couldn’t load.', 'It needs one visit while online before it can be played offline.');
+    });
+  }
+
+  var TOOLS_IC = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8.5" width="18" height="11" rx="2"/><path d="M8.5 8.5V6.8A1.8 1.8 0 0 1 10.3 5h3.4a1.8 1.8 0 0 1 1.8 1.8v1.7"/><path d="M3 13.5h7M14 13.5h7"/><rect x="10" y="12" width="4" height="3" rx=".8"/></svg>';
+  var NAV = [['story', 'text', 'Story'], ['map', 'map', 'Map'], ['bag', 'bag', 'Bag'], ['board', 'board', 'Board'], ['notes', 'notebook', 'Notes'], ['tools', TOOLS_IC, 'Tools'], ['chat', 'chat', 'Chat']];
+  // [id, icon, what your partner sees, button label, what you see]
+  var EMOTES = [['wave', 'wave', 'waves to you', 'Wave', 'You wave to {them}.'], ['heart', 'heart', 'sends you a heart', 'Heart', 'You send {them} a heart.'],
+    ['question', 'question', 'is puzzled', 'Puzzled', 'You tell {them} you’re puzzled.'], ['exclaim', 'exclaim', 'wants your attention', 'Look!', 'You ask for {them}’s attention.'],
+    ['sparkle', 'sparkle', 'has an idea', 'Idea!', 'You tell {them} you have an idea.']];
+  var SEARCH_IC = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>';
+  var DV = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0], ne: [0.7, -0.7], nw: [-0.7, -0.7], se: [0.7, 0.7], sw: [-0.7, 0.7], u: [0.35, -0.65], d: [-0.35, 0.65], in: [0.55, -0.35], out: [-0.55, 0.35] };
+  var KIND_LABEL = { person: 'Person', thing: 'Evidence', word: 'Words', time: 'Time', lie: 'A lie' };
+
+  function Play(e, story, opts) {
+    var E = window.__KeepersEngine, Mini = window.__KeepersMini, A = Art();
+    var SET = story.id;
+    function U(k, d) { return UI(story, k, d); }
+    function cap(x) { x = String(x || ''); return x.charAt(0).toUpperCase() + x.slice(1); }
+    var pl = e.role, them = pl === 'A' ? 'B' : 'A';
+    var game = new E.Game(story, { mode: e.m });
+    var el = L.el;
+    var st = {
+      pane: null, story: true, status: 'connecting', partner: { on: false, at: 0 }, gone: null,
+      hist: [], hi: -1, sugg: [], sa: -1, unread: 0, pulse: {}, typer: [], raf: 0, atBottom: true, anchor: -1, anchorNext: false, free: false, lastSet: -1,
+      zoom: 1, selRoom: null, sep: { me: false, them: false }, hushT: null,
+      shown: {}, pz: null, lastMine: null, closed: false, refreshQ: false, lastPatch: 0, wide: false, synced: false
+    };
+    var mq = window.matchMedia ? window.matchMedia('(min-width: 900px)') : null;
+    st.wide = !!(mq && mq.matches);
+    if (st.wide) st.pane = 'map';
+
+    el.className = 'kp kp-game';
+    el.onclick = null;
+    el.innerHTML =
+      '<div class="kp-top">' + ib('lobby', 'back', 'Your stories') +
+      '<div class="kp-where"><span class="kp-ch"></span><span class="kp-rn"></span></div>' +
+      '<button type="button" class="kp-mate" data-a="mate" title="Your partner"><span class="kp-mate-dot"></span><span class="kp-mate-txt"><span class="kp-mate-l"><span class="kp-mate-k">Partner</span><span class="kp-mate-n"></span></span><span class="kp-mate-s"></span></span></button>' +
+      '<span class="kp-net" title=""></span>' + ib('menu', 'menu', 'Menu: search, commands, settings') + '</div>' +
+      '<div class="kp-canvas"><div class="kp-banners"></div><div class="kp-body">' +
+      '<section class="kp-story"><div class="kp-logwrap"><div class="kp-log" role="log"></div>' +
+      '<button type="button" class="kp-below" hidden>' + icon('down', 14) + 'More below</button></div><div class="kp-compass" hidden></div>' +
+      '<div class="kp-ref" hidden></div>' +
+      '<div class="kp-chipbar"><button type="button" class="kp-ref-btn" data-a="ref" aria-expanded="false" title="What can I type?">' + icon('help', 18) + '</button><div class="kp-chips"></div></div>' +
+      '<form class="kp-cmd" autocomplete="off"><div class="kp-sugg" role="listbox" hidden></div>' +
+      '<input class="kp-in" type="text" enterkeyhint="send" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="What do you do?" aria-label="Command">' +
+      '<button type="submit" class="kp-send" aria-label="Do it">' + icon('right', 18) + '</button></form></section>' +
+      '<aside class="kp-side"><nav class="kp-tabs"></nav><div class="kp-pane"></div></aside>' +
+      '</div></div><div class="kp-kbd" hidden></div><nav class="kp-nav"></nav><div class="kp-toasts"></div>';
+    var $ = function (s) { return el.querySelector(s); };
+    var ui = {
+      log: $('.kp-log'), chips: $('.kp-chips'), ref: $('.kp-ref'), refBtn: $('.kp-ref-btn'), form: $('.kp-cmd'), input: $('.kp-in'), sugg: $('.kp-sugg'),
+      side: $('.kp-side'), pane: $('.kp-pane'), tabs: $('.kp-tabs'), nav: $('.kp-nav'), banners: $('.kp-banners'),
+      ch: $('.kp-ch'), rn: $('.kp-rn'), mate: $('.kp-mate'), net: $('.kp-net'), toasts: $('.kp-toasts'),
+      kbd: $('.kp-kbd'), compass: $('.kp-compass'), below: $('.kp-below')
+    };
+    ui.log.innerHTML = '<div class="kp-m kp-sys kp-wait-msg">' + esc(U('finding', 'Opening the story…')) + '</div>';
+    L.onFit = function () { if (!st.free) follow(true); };
+
+    // ---------------------------------------------------------- names, colors
+    function S() { return game.state; }
+    function nameOf(p) { return S().p[p].name; }
+    function themName() { return nameOf(them); }
+    function fmt(t) { return String(t || '').replace(/\{them\}/g, themName()).replace(/\{me\}/g, nameOf(pl)); }
+    function colorVar(p) { return 'var(--kp-c' + p + ')'; }
+    el.style.setProperty('--kp-me', colorVar(pl));
+    el.style.setProperty('--kp-them', colorVar(them));
+
+    // ---------------------------------------------------------- the session
+    var sess = e.local ? localSession({ role: pl, storeKey: e.storeKey, onEvents: onEvents, onStatus: onStatus, onPresence: onPresence })
+      : N().connect({
+        db: e.d, id: e.id, key: e.k, role: pl, root: rootFor(e.d),
+        onEvents: onEvents, onStatus: onStatus, onPresence: onPresence, onGone: onGone
+      });
+    function send(ev) {
+      if (st.gone || st.closed) return null;
+      var x = sess.push(ev);
+      if (x) st.lastMine = x.by + ':' + x.n;
+      return x;
+    }
+    // The practice partner: after every change, ask the bot for its due moves.
+    var bot = e.local && story.bot && window.__KeepersBot ? { fired: {}, timers: [], who: story.bot.player || 'B' } : null;
+    if (bot) {
+      try { bot.fired = JSON.parse(Cade.store.get(e.storeKey + '-bot') || '{}') || {}; } catch (x) { bot.fired = {}; }
+      if (window.__KeepersBot.resume) window.__KeepersBot.resume(bot.fired);   // moves cut off by a reload come again
+    }
+    function botSave() { try { Cade.store.set(e.storeKey + '-bot', JSON.stringify(bot.fired)); } catch (x) { /* full */ } }
+    function botTick() {
+      if (!bot || st.closed || !st.synced || S().ended || !S().p[bot.who].joined) return;
+      var B = window.__KeepersBot, moves;
+      try { moves = B.next(game, story, bot.fired, { onError: function (r, err) { console.warn('[keepers] practice partner', r && r.id, err); } }); } catch (x) { console.error('[keepers]', x); return; }
+      if (moves.length) botSave();
+      moves.forEach(function (mv) {
+        var t = setTimeout(function () {
+          bot.timers = bot.timers.filter(function (x) { return x !== t; });
+          if (st.closed) return;
+          if (!B.ok(game, story, mv, bot.fired)) { botSave(); botTick(); return; }
+          sess.pushAs(bot.who, mv.ev);
+        }, mv.delay || 0);
+        bot.timers.push(t);
+      });
+    }
+    sess.start().then(function () {
+      renderAll(game.events.length === 0);
+      return sess.synced(pl === 'B' && opts.join ? 7000 : 4000);
+    }).then(function () {
+      if (st.closed) return;
+      st.synced = true;
+      if (opts.created && pl === 'A') send({ type: 'name', name: e.me || U('nameA', 'Player One') });
+      if (pl === 'B' && !S().p.B.joined) send({ type: 'join', name: opts.join || e.me || U('nameB', 'Player Two') });
+      if (bot && !S().p[bot.who].joined) setTimeout(function () { if (!st.closed) sess.pushAs(bot.who, window.__KeepersBot.join(story)); }, 900);
+      else botTick();
+      if (e.fresh) patchGame(e.id, { fresh: false });
+      refresh();
+    });
+
+    function onEvents(evs, src) {
+      if (st.closed) return;
+      var before = { items: mine().length, ended: S().ended, ch: S().ch };
+      var r;
+      try { r = game.add(evs); } catch (err) { console.error('[keepers]', err); return; }
+      if (src === 'cache') { renderAll(false); }
+      else if (r.full) {
+        renderAll(false);
+        if (st.sep.me || st.sep.them) hushFound();
+        r.msgs.forEach(function (m) { if (m.to === pl && m.k === 'solved' && st.pz && st.pz.pid === m.pid) st.pz.ctl.markSolved(); });
+      } else {
+        appendMsgs(r.msgs.filter(function (m) { return m.to === pl; }), true);
+      }
+      if (mine().length > before.items && src !== 'cache') pulse('bag');
+      if (src !== 'cache' && evs.some(function (x) { return x && x.type === 'board' && x.by === them; })) pulse('board');
+      refresh();
+      if (bot) {
+        if (S().ended && !before.ended) setPref('practice', 'done');
+        setTimeout(botTick, 0);
+      }
+    }
+    function mine() { var s = S(); return Object.keys(s.items).filter(function (id) { return s.items[id] === pl; }); }
+
+    function onStatus(s) {
+      var was = st.status;
+      st.status = s;
+      if (s === 'offline' && was !== 'offline' && st.synced && S().p[them].joined && !st.sep.me) {
+        st.sep.me = true;
+        hushLine(story.hush && story.hush.lost);
+      }
+      if (s === 'online' && st.sep.me) {
+        setTimeout(function () { if (st.sep.me && st.status === 'online') hushFound(); }, 1500);
+      }
+      refresh();
+    }
+    function onPresence(p) {
+      var was = st.partner.on;
+      st.partner = p;
+      clearTimeout(st.hushT);
+      if (was && !p.on && st.status === 'online' && S().p[them].joined) {
+        st.hushT = setTimeout(function () {
+          if (!st.partner.on && !st.sep.them && !st.closed) { st.sep.them = true; hushLine(story.hush && story.hush.alone); }
+        }, 20000);
+      }
+      if (p.on && !was && st.sep.them) hushFound();
+      refresh();
+    }
+    function onGone(t) {
+      st.gone = t || { why: 'cancelled' };
+      patchGame(e.id, { gone: true });
+      ui.input.disabled = true;
+      refresh();
+    }
+    function hushLine(text) {
+      if (!text) return;
+      var d = h('div', 'kp-m kp-hush', rich(fmt(text)));
+      ui.log.appendChild(d);
+      follow();
+      sfx('hush');
+    }
+    function hushFound() {
+      if (!st.sep.me && !st.sep.them) return;
+      st.sep.me = false; st.sep.them = false;
+      hushLine(story.hush && story.hush.found);
+    }
+
+    // ---------------------------------------------------------- transcript
+    var LIMIT = 320;
+    function renderAll(animate) {
+      finishTyping();
+      var msgs = game.msgsFor(pl);
+      ui.log.innerHTML = '';
+      if (!msgs.length) {
+        ui.log.innerHTML = '<div class="kp-m kp-sys kp-wait-msg">' + (pl === 'B' && !S().p.B.joined ? esc(U('finding', 'Opening the story…')) : '') + '</div>';
+        return;
+      }
+      var from = Math.max(0, msgs.length - LIMIT);
+      if (from > 0) {
+        var more = h('button', 'kp-more', 'Show earlier');
+        more.type = 'button';
+        more.onclick = function () { LIMIT += 400; renderAll(false); ui.log.scrollTop = 0; };
+        ui.log.appendChild(more);
+      }
+      appendMsgs(msgs.slice(from), !!animate, true, from);
+      follow(true);
+    }
+    function appendMsgs(msgs, animate, quiet, base) {
+      if (base == null) base = game.msgsFor(pl).length - msgs.length;
+      var w = ui.log.querySelector('.kp-wait-msg');
+      if (w && msgs.length) w.remove();
+      var caughtUp = logMax() - ui.log.scrollTop < 90, first = -1;
+      msgs.forEach(function (m, mi) {
+        if (animate && !quiet) effects(m);
+        var x = msgEl(m);
+        if (!x) return;
+        x.el.setAttribute('data-mi', base + mi);
+        if (first < 0) first = base + mi;
+        if (animate) {
+          x.el.classList.add('kp-hold');
+          if (x.text != null) { x.node = x.node || x.el; x.node.textContent = ''; }
+          ui.log.appendChild(x.el);
+          st.typer.push(x);
+          if (!st.raf) st.raf = requestAnimationFrame(typeStep);
+        } else {
+          ui.log.appendChild(x.el);
+          if (x.text != null) (x.node || x.el).innerHTML = rich(x.text);
+        }
+      });
+      // What just happened starts here: after your own command, or when you'd
+      // read everything before it. A part that's still unread keeps its place.
+      if (!quiet && first >= 0 && (st.anchorNext || (!st.free && (st.anchor < 0 || caughtUp)))) { st.anchor = first; st.anchorNext = false; }
+      follow();
+    }
+    function typeStep() {
+      st.raf = 0;
+      var cps = SPEEDS[prefs().speed];
+      if (!cps || document.hidden) { finishTyping(); return; }
+      var budget = cps;
+      while (st.typer.length && budget > 0) {
+        var t = st.typer[0];
+        t.el.classList.remove('kp-hold');
+        if (t.text == null) { st.typer.shift(); continue; }
+        var plain = t.plain || (t.plain = t.text.replace(/\*/g, ''));
+        t.i = (t.i || 0) + budget;
+        budget = t.i - plain.length;
+        if (budget >= 0) { t.node.innerHTML = rich(t.text); st.typer.shift(); }
+        else t.node.textContent = plain.slice(0, Math.floor(t.i));
+      }
+      follow();
+      if (st.typer.length) st.raf = requestAnimationFrame(typeStep);
+    }
+    function finishTyping() {
+      if (st.raf) { cancelAnimationFrame(st.raf); st.raf = 0; }
+      st.typer.forEach(function (t) { t.el.classList.remove('kp-hold'); if (t.text != null) t.node.innerHTML = rich(t.text); });
+      st.typer = [];
+      follow();
+    }
+    ui.log.addEventListener('scroll', function () {
+      var gap = logMax() - ui.log.scrollTop;
+      st.atBottom = gap < 90;
+      if (Math.abs(ui.log.scrollTop - st.lastSet) > 2) {
+        // the player scrolled: up, they're reading and the log stays put; to the end, it follows again
+        st.free = gap > 24;
+        if (!st.free) st.anchor = -1;
+      }
+      paintBelow();
+    }, { passive: true });
+    ui.below.addEventListener('click', function () {
+      st.free = false; st.anchor = -1;
+      finishTyping();
+      try { ui.log.scrollTo({ top: logMax(), behavior: 'smooth' }); } catch (x) { setTop(logMax()); }
+    });
+    ui.log.addEventListener('click', function (ev) {
+      var b = ev.target.closest('[data-do]');
+      if (!b) { if (st.typer.length) finishTyping(); return; }
+      var a = b.getAttribute('data-do'), v = b.getAttribute('data-v');
+      if (a === 'puzzle') openPuzzle(v);
+      else if (a === 'cmd') submit(v);
+      else if (a === 'goto') send({ type: 'go', to: v, text: 'go to ' + (story.rooms[v] ? story.rooms[v].name.toLowerCase() : v) });
+      else if (a === 'pane') showPane(v);
+      else if (a === 'insert') { setInput(v); }
+      else if (a === 'end') openEnd();
+    });
+    // Scrolling: a long reply stops with its first line (usually your command)
+    // at the top instead of running past it to the end; "More below" shows
+    // there's more. Without a pending start, the log follows its end, unless
+    // the player has scrolled up to read.
+    function logMax() { return Math.max(0, ui.log.scrollHeight - ui.log.clientHeight); }
+    function setTop(v) { ui.log.scrollTop = Math.max(0, Math.round(v)); st.lastSet = ui.log.scrollTop; }
+    function follow(exact) {
+      if (!ui.log.clientHeight) return;   // the story isn't on screen (a phone showing a panel)
+      if (!st.free) {
+        var a = st.anchor >= 0 ? ui.log.querySelector('[data-mi="' + st.anchor + '"]') : null;
+        if (!a) setTop(logMax());
+        else if (a.offsetParent || !a.classList.contains('kp-hold')) {
+          var t = Math.min(a.getBoundingClientRect().top - ui.log.getBoundingClientRect().top + ui.log.scrollTop - 14, logMax());
+          if (exact || t > ui.log.scrollTop + 1) setTop(t);
+        }
+      }
+      paintBelow();
+    }
+    function paintBelow() {
+      var show = logMax() - ui.log.scrollTop > 60;
+      if (ui.below.hidden === show) ui.below.hidden = !show;
+    }
+    function scrollDown(force) {
+      if (force) { st.free = false; st.anchor = -1; }
+      follow();
+    }
+    function face(id, size) {
+      if (!A) return '';
+      var known = A.hasPortrait ? A.hasPortrait(id, SET) : A.portraits.indexOf(id) >= 0;
+      return '<span class="kp-face">' + A.portrait(known ? id : 'stranger', { size: size || 40, set: SET }) + '</span>';
+    }
+    function msgEl(m) {
+      var d, k = m.k;
+      switch (k) {
+        case 'room':
+          if (m.why === 'pass') return { el: h('div', 'kp-m kp-pass', '<span>' + icon('right', 12) + '</span> ' + esc(m.text)) };
+          return { el: h('div', 'kp-m kp-room', esc(m.text)) };
+        case 'narr': d = h('div', 'kp-m kp-narr' + (m.clue ? ' is-clue' : '')); return { el: d, text: m.text };
+        case 'meta': d = h('div', 'kp-m kp-meta'); return { el: d, text: m.text };
+        case 'npc': {
+          var npc = story.npcs[m.npc] || { name: m.npc };
+          d = h('div', 'kp-m kp-npc', face(npc.art || m.npc, 40) + '<div class="kp-npc-b"><span class="kp-micro">' + esc(npc.name) + '</span><div class="kp-npc-q"></div></div>');
+          return { el: d, node: d.querySelector('.kp-npc-q'), text: m.text };
+        }
+        case 'cmd': return { el: h('div', 'kp-m kp-echo', '<span>›</span> ' + esc(m.text)) };
+        case 'sys': d = h('div', 'kp-m kp-sys'); return { el: d, text: m.text };
+        case 'act': d = h('div', 'kp-m kp-act'); d.style.borderColor = colorVar(m.by); return { el: d, text: m.text };
+        case 'move': return { el: h('div', 'kp-m kp-move', esc(m.text)) };
+        case 'chat': {
+          var minec = m.by === pl;
+          d = h('div', 'kp-m kp-chat' + (minec ? ' is-mine' : ''), '<span class="kp-micro" style="color:' + colorVar(m.by) + '">' + esc(nameOf(m.by)) + '</span><div class="kp-bubble">' + esc(m.text) + '</div>');
+          return { el: d };
+        }
+        case 'ping': return { el: pingEl(m) };
+        case 'pingout': return { el: h('div', 'kp-m kp-move', esc(signalText(m))) };
+        case 'xfer': return null;
+        case 'clue': {
+          var c = story.clues[m.clue] || {};
+          return { el: h('div', 'kp-m kp-cluemsg', '<button type="button" data-do="pane" data-v="board"><span class="kp-pin" style="background:' + colorVar(m.by) + '"></span><span class="kp-micro">Pinned to the case board · ' + esc(KIND_LABEL[c.kind] || 'Clue') + '</span><b>' + esc(m.text) + '</b></button>') };
+        }
+        case 'note': return { el: h('div', 'kp-m kp-notemsg', '<button type="button" data-do="pane" data-v="notes">' + icon('notebook', 14) + ' <span>In your notebook: <b>' + esc(m.text) + '</b></span></button>') };
+        case 'chapter': {
+          var chn = (m.ch || 0);
+          return { el: h('div', 'kp-m kp-chapter', '<span class="kp-micro">' + (chn ? 'Chapter ' + chn : 'Prologue') + '</span><b>' + esc(m.text) + '</b>' + (m.sub ? '<span class="kp-muted">' + esc(m.sub) + '</span>' : '')) };
+        }
+        case 'hint': d = h('div', 'kp-m kp-hint', '<span class="kp-micro">Hint ' + m.tier + ' of ' + m.of + '</span><div></div>'); return { el: d, node: d.lastChild, text: m.text };
+        case 'tell': d = h('div', 'kp-m kp-tell', '<span class="kp-tell-i">' + icon('eye', 16) + '</span><div></div>'); return { el: d, node: d.lastChild, text: m.text };
+        case 'puzzle': return { el: h('div', 'kp-m kp-pzmsg', '<button type="button" data-do="puzzle" data-v="' + esc(m.pid) + '">' + icon('grid', 16) + '<span><span class="kp-micro">' + (S().solved[m.pid] ? 'Solved' : 'Puzzle') + '</span><b>' + esc(m.text) + '</b></span></button>') };
+        case 'solved': return { el: h('div', 'kp-m kp-solvedmsg', icon('check', 14) + ' <span>Solved — <b>' + esc(m.text) + '</b>' + (m.by !== pl ? ' (by ' + esc(nameOf(m.by)) + ')' : '') + '</span>') };
+        case 'turn': return { el: h('div', 'kp-m kp-turnmsg', esc(m.text)) };
+        case 'end': return { el: h('div', 'kp-m kp-endmsg', '<button type="button" class="kp-btn is-primary" data-do="end">The end · see how you did</button>') };
+        case 'fx': return null;
+      }
+      if (m.text) return { el: h('div', 'kp-m kp-narr'), text: m.text };
+      return null;
+    }
+    function thingName(t) {
+      if (!t) return 'something';
+      if (t.t === 'item' && story.items[t.id]) return story.items[t.id].name;
+      if (t.t === 'clue' && story.clues[t.id]) return '“' + story.clues[t.id].title + '”';
+      if (t.t === 'room' && story.rooms[t.id]) return story.rooms[t.id].name;
+      return 'something';
+    }
+    function signalText(m) {
+      var w = m.text || 'here', mineS = m.by === pl, who = mineS ? 'You' : nameOf(m.by), other = mineS ? themName() : 'you';
+      if (w.indexOf('emote:') === 0) {
+        var em = EMOTES.filter(function (x) { return 'emote:' + x[0] === w; })[0] || EMOTES[0];
+        return mineS ? em[4].replace('{them}', themName()) : nameOf(m.by) + ' ' + em[2] + '.';
+      }
+      if (w === 'look') return mineS ? 'You ask ' + themName() + ' to look at ' + thingName(m.target) + '.' : nameOf(m.by) + ' asks you to look at ' + thingName(m.target) + '.';
+      var rn = story.rooms[m.room] ? story.rooms[m.room].name : 'where they are';
+      return mineS ? 'You call ' + other + ' to ' + rn + '.' : who + ' is calling you to ' + rn + '.';
+    }
+    function xferText(m) {
+      var nm = story.items[m.item] ? story.items[m.item].name : m.text;
+      if (m.by === pl) return (m.how === 'send' ? 'You sent ' : 'You handed ') + themName() + ' the ' + nm + '.';
+      return nameOf(m.by) + (m.how === 'send' ? ' sent you the ' : ' handed you the ') + nm + '.';
+    }
+    function canRead(id) { var s = S(); return s.items[id] === pl || (s.p[pl].peek === id && s.items[id] === them); }
+    function pingEl(m) {
+      var w = m.text || 'here', who = esc(nameOf(m.by));
+      if (w.indexOf('emote:') === 0) {
+        var em = EMOTES.filter(function (x) { return 'emote:' + x[0] === w; })[0] || EMOTES[0];
+        return h('div', 'kp-m kp-pingmsg', '<span class="kp-emote">' + icon(em[1], 20) + '</span><span><b>' + who + '</b> ' + em[2] + '.</span>');
+      }
+      if (w === 'look' && m.target) {
+        var t = m.target, nm = t.t === 'item' && story.items[t.id] ? story.items[t.id].name : t.t === 'clue' && story.clues[t.id] ? story.clues[t.id].title : t.t === 'room' && story.rooms[t.id] ? story.rooms[t.id].name : '';
+        var act = t.t === 'clue' ? '<button type="button" class="kp-btn is-sm" data-do="pane" data-v="board">Open the board</button>'
+          : t.t === 'room' ? '<button type="button" class="kp-btn is-sm" data-do="goto" data-v="' + esc(t.id) + '">Go there</button>'
+            : t.t === 'item' && canRead(t.id) ? '<button type="button" class="kp-btn is-sm" data-read="' + esc(t.id) + '" data-do="cmd" data-v="examine ' + esc(nm.toLowerCase()) + '">Read it</button>' : '';
+        return h('div', 'kp-m kp-pingmsg', '<span class="kp-emote">' + icon('eye', 20) + '</span><span><b>' + who + '</b>: “Look at this — ' + esc(nm) + '.”</span>' + act);
+      }
+      var rid = m.room, rn = story.rooms[rid] ? story.rooms[rid].name : 'somewhere';
+      return h('div', 'kp-m kp-pingmsg', '<span class="kp-emote">' + icon('ping', 20) + '</span><span><b>' + who + '</b> is calling you to ' + esc(rn) + '.</span>' +
+        (rid && rid !== S().p[pl].room ? '<button type="button" class="kp-btn is-sm" data-do="goto" data-v="' + esc(rid) + '">Go there</button>' : ''));
+    }
+    // Sounds, pulses and pop-ups for new lines.
+    function effects(m) {
+      switch (m.k) {
+        case 'fx': if (m.sfx) sfx(m.sfx, { surface: m.surface }); break;
+        case 'chat': if (m.by !== pl) { sfx('chat'); if (!paneVisible('chat')) { st.unread++; renderNav(); } } break;
+        case 'xfer': if (m.by !== pl && !paneVisible('chat')) { st.unread++; renderNav(); } break;
+        case 'ping': sfx('ping'); vibrate(30); popToast(pingEl(m)); break;
+        case 'clue': sfx('pin'); pulse('board'); break;
+        case 'note': sfx('page'); pulse('notes'); break;
+        case 'chapter': sfx('reveal'); break;
+        case 'solved': sfx('solve'); if (st.pz && st.pz.pid === m.pid) st.pz.ctl.markSolved(); break;
+        case 'hint': sfx('hint'); if (st.pz && m.key === 'p:' + st.pz.pid) pzHints(); break;
+        case 'turn': sfx('chime'); break;
+        case 'act': if (m.item) { sfx('pickup'); pulse('bag'); } break;
+        case 'puzzle': if (m.ev && m.ev.split(':')[0] === pl) setTimeout(function () { if (!SH) openPuzzle(m.pid); }, 600); break;
+        case 'end': setTimeout(function () { if (!SH && !st.closed) openEnd(); }, 4000); break;
+      }
+    }
+    function popToast(node) {
+      var t = h('div', 'kp-toast');
+      t.appendChild(node);
+      ui.toasts.appendChild(t);
+      t.addEventListener('click', function (ev) {
+        var b = ev.target.closest('[data-do]');
+        if (b) { var a = b.getAttribute('data-do'), v = b.getAttribute('data-v'); if (a === 'goto') send({ type: 'go', to: v, text: 'go to ' + story.rooms[v].name.toLowerCase() }); if (a === 'pane') showPane(v); if (a === 'cmd') submit(v); }
+        t.remove();
+      });
+      setTimeout(function () { t.classList.add('is-out'); setTimeout(function () { t.remove(); }, 300); }, 4200);
+    }
+    function localLine(text, options) {
+      var d = h('div', 'kp-m kp-sys kp-err', esc(text));
+      if (options && options.length) {
+        var row = d.appendChild(h('div', 'kp-opts'));
+        options.forEach(function (o) { var b = h('button', 'kp-chip', esc(o.label)); b.type = 'button'; b.setAttribute('data-do', 'cmd'); b.setAttribute('data-v', o.insert); row.appendChild(b); });
+      }
+      ui.log.appendChild(d);
+      scrollDown(true);
+    }
+
+    // ---------------------------------------------------------- commands
+    function submit(text) {
+      text = String(text || '').trim();
+      if (!text || st.gone) return;
+      finishTyping();
+      unlockAudio();
+      if (st.hist[st.hist.length - 1] !== text) st.hist.push(text);
+      if (st.hist.length > 60) st.hist.shift();
+      st.hi = -1;
+      var r = game.parse(pl, text);
+      if (r.ui) {
+        if (r.ui === 'hint') send({ type: 'hint' });
+        else if (r.ui === 'accuse') openAccuse();
+        else showPane(r.ui === 'journal' ? 'notes' : r.ui);
+        return;
+      }
+      if (r.error != null) { if (r.error) { ui.log.appendChild(h('div', 'kp-m kp-echo', '<span>›</span> ' + esc(text))); localLine(r.error, r.options); sfx('fail'); } return; }
+      if (r.ev) { st.anchorNext = true; st.free = false; send(r.ev); showStory(); }
+    }
+    function setInput(v, focus) {
+      ui.input.value = v;
+      showStory();
+      if (focus !== false) focusIn();
+      renderSugg();
+    }
+    // With the built-in keys the box isn't focused (they type into it all the
+    // same); with the phone's keyboard, focusing it is what brings the keys up.
+    function focusIn() {
+      if (keysOn(ui.input)) { ui.input.scrollLeft = ui.input.scrollWidth; return; }
+      ui.input.focus();
+      var n = ui.input.value.length;
+      try { ui.input.setSelectionRange(n, n); } catch (x) { /* ignore */ }
+    }
+    ui.form.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      if (st.sa >= 0 && st.sugg[st.sa]) { acceptSugg(st.sugg[st.sa]); return; }
+      var v = ui.input.value;
+      ui.input.value = '';
+      hideSugg();
+      submit(v);
+      renderChips();
+    });
+    ui.input.addEventListener('input', function () { st.sa = -1; renderSugg(); });
+    ui.input.addEventListener('focus', function () { renderSugg(); });
+    ui.input.addEventListener('blur', function () { setTimeout(function () { if (!keysOn(ui.input)) hideSugg(); }, 160); });
+    ui.input.addEventListener('keydown', function (ev) {
+      var open = !ui.sugg.hidden && st.sugg.length;
+      if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+        if (open) {
+          ev.preventDefault();
+          var n = st.sugg.length;
+          if (ev.key === 'ArrowDown') st.sa = st.sa + 1 >= n ? -1 : st.sa + 1;
+          else st.sa = st.sa <= -1 ? n - 1 : st.sa - 1;
+          paintSugg();
+        } else if (st.hist.length) {
+          ev.preventDefault();
+          if (ev.key === 'ArrowUp') st.hi = st.hi < 0 ? st.hist.length - 1 : Math.max(0, st.hi - 1);
+          else st.hi = st.hi < 0 ? -1 : st.hi + 1 >= st.hist.length ? -1 : st.hi + 1;
+          ui.input.value = st.hi < 0 ? '' : st.hist[st.hi];
+        }
+      } else if (ev.key === 'Tab' && open) {
+        ev.preventDefault();
+        acceptSugg(st.sugg[st.sa >= 0 ? st.sa : 0], true);
+      } else if (ev.key === 'Escape' && open) {
+        ev.preventDefault(); ev.stopPropagation(); hideSugg();
+      }
+    });
+    function renderSugg() {
+      var v = ui.input.value;
+      if (!v.trim() || (document.activeElement !== ui.input && !keysOn(ui.input))) { hideSugg(); return; }
+      var list = [];
+      try { list = game.suggest(pl, v) || []; } catch (x) { list = []; }
+      st.sugg = list.slice(0, 8);
+      if (!st.sugg.length) { hideSugg(); return; }
+      if (st.sa >= st.sugg.length) st.sa = -1;
+      ui.sugg.innerHTML = st.sugg.map(function (s, i) {
+        return '<button type="button" role="option" data-i="' + i + '" class="kp-sg' + (i === st.sa ? ' is-on' : '') + '"><span>' + esc(s.label) + '</span><span class="kp-sg-k">' + esc(kindName(s.kind)) + '</span></button>';
+      }).join('');
+      ui.sugg.hidden = false;
+    }
+    function kindName(k) { return { verb: 'verb', dir: 'way', place: 'place', npc: 'person', item: 'thing', feat: 'here', topic: 'topic', prep: '', partner: 'partner', clue: 'clue', room: 'place' }[k] || ''; }
+    function paintSugg() { ui.sugg.querySelectorAll('.kp-sg').forEach(function (b, i) { b.classList.toggle('is-on', i === st.sa); }); }
+    function hideSugg() { ui.sugg.hidden = true; st.sa = -1; }
+    ui.sugg.addEventListener('pointerdown', function (ev) { ev.preventDefault(); });
+    ui.sugg.addEventListener('click', function (ev) {
+      var b = ev.target.closest('.kp-sg'); if (!b) return;
+      acceptSugg(st.sugg[+b.getAttribute('data-i')]);
+    });
+    // A suggestion that completes a command runs it; one that needs more (ends in a space) is inserted.
+    function acceptSugg(s, insertOnly) {
+      if (!s) return;
+      var t = s.insert;
+      if (insertOnly || /\s$/.test(t) || s.kind === 'verb') { ui.input.value = t; st.sa = -1; focusIn(); renderSugg(); return; }
+      var r = game.parse(pl, t);
+      if (r.ev || r.ui) { ui.input.value = ''; hideSugg(); submit(t); renderChips(); }
+      else { ui.input.value = t + ' '; st.sa = -1; focusIn(); renderSugg(); }
+    }
+
+    // ---------------------------------------------------------- chips (quick actions)
+    function renderChips() {
+      if (ui.input.value.trim()) return;
+      var list = [];
+      try { list = game.chips(pl) || []; } catch (x) { list = []; }
+      var s = S(), Q = s.p[them], me = s.p[pl];
+      // Watch whoever your partner is questioning: that's how tells are caught.
+      if (Q.joined && Q.room === me.room && Q.talking && Q.talking !== me.talking && me.watching !== Q.talking && story.npcs[Q.talking]) {
+        list.splice(1, 0, { label: 'Watch ' + story.npcs[Q.talking].name, insert: 'watch ' + story.npcs[Q.talking].name.toLowerCase(), kind: 'watch', send: true });
+      }
+      if (s.mode === 'turns' && s.turn === pl && Q.joined) list.push({ label: 'Pass the turn', insert: 'pass', kind: 'verb', send: true });
+      list.push({ label: 'Hint', insert: 'hint', kind: 'hint', send: true });
+      ui.chips.innerHTML = list.map(function (c, i) {
+        return '<button type="button" class="kp-chip is-' + esc(c.kind || 'verb') + '" data-i="' + i + '" title="' + esc(c.send ? 'Do it: ' + c.insert : 'Start typing: ' + c.insert) + '">' + esc(c.label) + '</button>';
+      }).join('');
+      ui.chips._list = list;
+      ui.chips.scrollLeft = 0;
+    }
+    ui.chips.addEventListener('click', function (ev) {
+      var b = ev.target.closest('.kp-chip'); if (!b) return;
+      var c = (ui.chips._list || [])[+b.getAttribute('data-i')]; if (!c) return;
+      if (c.send) { submit(c.insert); renderChips(); }
+      else setInput(c.insert);
+    });
+
+    // ---------------------------------------------------------- the keys (keepers-keys.js)
+    // On a phone the story and the chat keep a keyboard open the whole time:
+    // the built-in one by default (shorter than the phone's, no suggestion
+    // bar, no emoji or microphone, and it never shoves the page), or the
+    // phone's own, which then stays up between commands.
+    var coarse = window.matchMedia ? window.matchMedia('(pointer: coarse)') : null;
+    var kb = { k: null, tucked: false, pref: prefs().keys };
+    function builtIn() { return kb.pref !== 'phone' && !!window.__KeepersKeys && !!(coarse && coarse.matches) && !st.wide; }
+    function keysOn(inp) { return !!(kb.k && kb.k.isTarget(inp)); }
+    function chatIn() { return ui.pane._for === 'chat' && ui.pane._cur ? ui.pane._cur.querySelector('.kp-chat-form input') : null; }
+    function sendForm(f) {
+      if (!f) return;
+      if (f.requestSubmit) f.requestSubmit();
+      else f.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    }
+    function syncKeys() {
+      if (st.closed) return;
+      var on = builtIn(), ci = chatIn(), t = null, o = null;
+      [ui.input, ci].forEach(function (x) {
+        if (!x) return;
+        if (on) x.setAttribute('inputmode', 'none'); else x.removeAttribute('inputmode');
+      });
+      if (on && st.story) { t = ui.input; o = { label: 'Go', enter: function () { sendForm(ui.form); } }; }
+      else if (on && !st.story && st.pane === 'chat' && ci) { t = ci; o = { label: 'Send', autoCap: true, enter: function () { sendForm(ci.form); } }; }
+      if (!t) {
+        if (kb.k) { kb.k.target(null); kb.k.show(false); }
+        el.classList.remove('has-kbd');
+        return;
+      }
+      if (!kb.k) kb.k = window.__KeepersKeys.mount(ui.kbd, { onHide: tuckKeys });
+      kb.k.target(t, o);
+      kb.k.show(!kb.tucked);
+      el.classList.toggle('has-kbd', !kb.tucked);
+    }
+    function tuckKeys() {
+      kb.tucked = true;
+      var a = document.activeElement;
+      if (a && el.contains(a) && /^(INPUT|TEXTAREA)$/.test(a.tagName)) a.blur();
+      hideSugg();
+      syncKeys();
+    }
+    // Tapping a box brings the tucked-away keys back.
+    el.addEventListener('pointerdown', function (ev) {
+      if (!kb.tucked || !builtIn()) return;
+      var t = ev.target;
+      if (t === ui.input || (t.closest && t.closest('.kp-chat-form input'))) { kb.tucked = false; syncKeys(); }
+    });
+    if (coarse) {
+      var onCoarse = function () { syncKeys(); };
+      if (coarse.addEventListener) coarse.addEventListener('change', onCoarse); else if (coarse.addListener) coarse.addListener(onCoarse);
+    }
+    // With the phone's keyboard up, a tap on a button, a chip or the story
+    // around it doesn't close it: the keyboard stays until it's dismissed.
+    el.addEventListener('mousedown', function (ev) {
+      if (!coarse || !coarse.matches) return;
+      var a = document.activeElement;
+      if (!a || !el.contains(a) || !/^(INPUT|TEXTAREA)$/.test(a.tagName) || a.readOnly) return;
+      var t = ev.target;
+      if (!t.closest || t === a || t.closest('input, textarea, select, [contenteditable]')) return;
+      if (!t.closest('.kp-story, .kp-pane.is-chat')) return;
+      if (!a.closest('.kp-story, .kp-pane.is-chat')) return;
+      ev.preventDefault();
+    }, true);
+
+    // ---------------------------------------------------------- the compass
+    // The ways out of the room, in the story's corner; tap one to go.
+    var CDIR = { n: 'north', ne: 'northeast', e: 'east', se: 'southeast', s: 'south', sw: 'southwest', w: 'west', nw: 'northwest', u: 'up', d: 'down', in: 'in', out: 'out' };
+    var CVEC = { n: [0, -1], ne: [0.7071, -0.7071], e: [1, 0], se: [0.7071, 0.7071], s: [0, 1], sw: [-0.7071, 0.7071], w: [-1, 0], nw: [-0.7071, -0.7071] };
+    var CXTRA = [['u', 'Up'], ['d', 'Down'], ['in', 'In'], ['out', 'Out']];
+    function compassSvg(by) {
+      var f = function (n) { return Math.round(n * 100) / 100; };
+      var out = '<svg class="kp-cp-rose" viewBox="-32 -32 64 64" width="64" height="64" aria-hidden="true">' +
+        '<circle class="kp-cp-disc" r="30.5"/>';
+      Object.keys(CVEC).forEach(function (d) {
+        var v = CVEC[d], card = d.length === 1, R = card ? 21.5 : 16.5, w = card ? 5.2 : 4.2, m = card ? 8 : 7;
+        var px = -v[1], py = v[0], x = by[d], cls = 'kp-cp-p' + (x ? (x.open ? ' is-go' : ' is-shut') : '');
+        out += '<path class="' + cls + '" d="M' + f(v[0] * 2.5) + ' ' + f(v[1] * 2.5) +
+          'L' + f(v[0] * m + px * w) + ' ' + f(v[1] * m + py * w) + 'L' + f(v[0] * R) + ' ' + f(v[1] * R) +
+          'L' + f(v[0] * m - px * w) + ' ' + f(v[1] * m - py * w) + 'Z"/>';
+      });
+      ['n', 'e', 's', 'w'].forEach(function (d) {
+        var v = CVEC[d], x = by[d];
+        out += '<text class="kp-cp-l' + (x && x.open ? ' is-go' : '') + '" x="' + f(v[0] * 26.5) + '" y="' + f(v[1] * 26.5) + '">' + d.toUpperCase() + '</text>';
+      });
+      return out + '<circle class="kp-cp-hub" r="3.4"/></svg>';
+    }
+    function renderCompass() {
+      var on = prefs().compass !== 'off', v = null;
+      try { v = on ? game.view(pl) : null; } catch (x) { v = null; }
+      var xs = (v && v.exits) || [];
+      var sig = on ? xs.map(function (x) { return x.dir + (x.open ? '+' : '-') + (x.known ? x.name : ''); }).join('|') : '';
+      if (ui.compass._sig === sig) return;
+      ui.compass._sig = sig;
+      if (!xs.length) { ui.compass.hidden = true; ui.compass.innerHTML = ''; return; }
+      var by = {};
+      xs.forEach(function (x) { by[x.dir] = x; });
+      var tip = function (x) { return cap(CDIR[x.dir]) + ' — ' + (x.known ? x.name : 'somewhere new') + (x.open ? '' : ' (no way through yet)'); };
+      // Tap targets: a wedge of the disc for each way out, and a pill for up, down, in and out.
+      var hits = Object.keys(CVEC).filter(function (d) { return by[d]; }).map(function (d) {
+        var a = Math.atan2(CVEC[d][1], CVEC[d][0]) * 180 / Math.PI;
+        return '<button type="button" class="kp-cp-hit" data-dir="' + d + '" style="--a:' + Math.round(a + 90) + 'deg" title="' + esc(tip(by[d])) + '" aria-label="' + esc(tip(by[d])) + '"></button>';
+      }).join('');
+      var pills = CXTRA.filter(function (c) { return by[c[0]]; }).map(function (c) {
+        var x = by[c[0]];
+        return '<button type="button" class="kp-cp-x' + (x.open ? '' : ' is-shut') + '" data-dir="' + c[0] + '" title="' + esc(tip(x)) + '">' + c[1] + '</button>';
+      }).join('');
+      ui.compass.innerHTML = '<div class="kp-cp-face" role="group" aria-label="Ways out">' + compassSvg(by) + hits +
+        '<button type="button" class="kp-cp-look" data-look="1" title="Look around" aria-label="Look around"></button></div>' +
+        (pills ? '<div class="kp-cp-xs">' + pills + '</div>' : '');
+      ui.compass.hidden = false;
+    }
+    ui.compass.addEventListener('click', function (ev) {
+      var b = ev.target.closest('button'); if (!b) return;
+      if (b.getAttribute('data-look')) { submit('look'); return; }
+      var d = b.getAttribute('data-dir');
+      if (d && CDIR[d]) submit('go ' + CDIR[d]);
+    });
+
+    // ---------------------------------------------------------- header, banners, nav
+    function renderTop() {
+      var v = game.view(pl), s = S(), chs = story.chapters || [];
+      var c = chs[s.ch];
+      ui.ch.textContent = c ? (s.ch ? 'Chapter ' + s.ch + ' · ' : '') + c.title : '';
+      ui.rn.textContent = v.roomName;
+      var Q = s.p[them], p = st.partner;
+      var line = !Q.joined ? 'not here yet' : (!p.on && st.status === 'online' && st.synced) ? U('partnerAway', 'out of reach') + (p.at ? ' · ' + ago(p.at) : '') : v.partner.same ? 'here with you' : v.partner.roomName;
+      ui.mate.querySelector('.kp-mate-n').textContent = Q.joined ? Q.name : 'Your partner';
+      ui.mate.querySelector('.kp-mate-s').textContent = line;
+      ui.mate.classList.toggle('is-away', !Q.joined || !p.on);
+      ui.mate.classList.toggle('is-here', !!v.partner.same && Q.joined);
+      var nt = st.status === 'online' ? 'Connected' : st.status === 'offline' ? U('offlineDot', 'No connection. Your moves are kept and sent later.') : 'Connecting…';
+      ui.net.className = 'kp-net is-' + st.status + (sess.pendingCount() ? ' is-pending' : '');
+      ui.net.title = nt + (sess.pendingCount() ? ' (' + sess.pendingCount() + ' waiting to send)' : '');
+    }
+    function renderBanners() {
+      var s = S(), out = [], Q = s.p[them];
+      if (st.gone) out.push('<div class="kp-ban is-neg">The host has ended this story. <button type="button" class="kp-btn is-sm" data-b="lobby">Back to your stories</button></div>');
+      else {
+        if (st.status === 'offline' && st.synced) out.push('<div class="kp-ban is-hush"><span>' + esc(U('offlineBanner', 'No connection. Keep playing; {them} will catch up when it comes back.')).replace(/\{them\}/g, esc(Q.joined ? themName() : 'your partner')) + '</span></div>');
+        if (pl === 'A' && !Q.joined && st.synced) out.push('<div class="kp-ban">Waiting for ' + esc(U('partnerRole', 'your partner')) + '. <button type="button" class="kp-btn is-sm" data-b="invite">' + icon('link', 14) + ' Copy invite link</button></div>');
+        if (s.mode === 'turns' && Q.joined && !s.ended) {
+          out.push(s.turn === pl ? '<div class="kp-ban is-turn">Your turn · ' + s.turnLeft + ' action' + (s.turnLeft === 1 ? '' : 's') + ' left <button type="button" class="kp-btn is-sm" data-b="pass">Pass</button></div>'
+            : '<div class="kp-ban">' + esc(themName()) + '’s turn — you can still look, examine and talk.</div>');
+        }
+        var acc = story.accuse;
+        if (acc && !s.accuse[pl] && (!acc.if || game.cond(pl, acc.if))) out.push('<div class="kp-ban is-accent">The square is waiting. <button type="button" class="kp-btn is-sm is-commit" data-b="accuse">Make your accusation</button></div>');
+        var ch = story.choices;
+        if (ch && !s.ended && (!ch.if || game.cond(pl, ch.if))) {
+          out.push('<div class="kp-ban is-accent">' + esc(ch.title || 'Decide') + (s.choice[pl] ? ' <span class="kp-small">You’ve signed; ' + esc(themName()) + (s.choice[them] ? ' signed for something else.' : ' hasn’t yet.') + '</span>' : '') + ' <button type="button" class="kp-btn is-sm is-commit" data-b="choose">' + (s.choice[pl] ? 'Change' : 'Decide') + '</button></div>');
+        }
+        if (s.ended) out.push('<div class="kp-ban is-accent">' + esc(U('told', 'The story is told.')) + ' <button type="button" class="kp-btn is-sm" data-b="end">' + esc(U('endButton', 'The epilogue')) + '</button></div>');
+      }
+      var html = out.join('');
+      if (ui.banners._html !== html) { ui.banners.innerHTML = html; ui.banners._html = html; }
+    }
+    ui.banners.addEventListener('click', function (ev) {
+      var b = ev.target.closest('[data-b]'); if (!b) return;
+      var a = b.getAttribute('data-b');
+      if (a === 'invite') shareLink(e);
+      if (a === 'pass') send({ type: 'pass' });
+      if (a === 'accuse') openAccuse();
+      if (a === 'choose') openChoice();
+      if (a === 'end') openEnd();
+      if (a === 'lobby') openLobby();
+    });
+    function renderNav() {
+      var items = NAV.filter(function (n) { return !(st.wide && n[0] === 'story'); });
+      var cur = st.wide ? st.pane : (st.story ? 'story' : st.pane);
+      var html = items.map(function (n) {
+        var badge = n[0] === 'chat' && st.unread ? '<span class="kp-badge">' + Math.min(9, st.unread) + '</span>' : (st.pulse[n[0]] ? '<span class="kp-dotb"></span>' : '');
+        return '<button type="button" data-tab="' + n[0] + '" class="' + (cur === n[0] ? 'is-on' : '') + (st.pulse[n[0]] ? ' is-pulse' : '') + '" aria-label="' + n[2] + '">' + (n[1].charAt(0) === '<' ? n[1] : icon(n[1], 20)) + '<span>' + n[2] + '</span>' + badge + '</button>';
+      }).join('');
+      var target = st.wide ? ui.tabs : ui.nav;
+      (st.wide ? ui.nav : ui.tabs).innerHTML = '';
+      target.innerHTML = html;
+      el.classList.toggle('is-wide', st.wide);
+      el.classList.toggle('is-pane', !st.wide && !st.story);
+      el.setAttribute('data-pane', st.pane || '');
+      syncKeys();
+    }
+    function navClick(ev) {
+      var b = ev.target.closest('[data-tab]'); if (!b) return;
+      var t = b.getAttribute('data-tab');
+      if (t === 'story') showStory(); else showPane(t);
+    }
+    ui.nav.addEventListener('click', navClick);
+    ui.tabs.addEventListener('click', navClick);
+    function showStory() {
+      if (st.wide || st.story) return;
+      st.story = true;
+      renderNav();
+      st.free = false;
+      follow(true);
+    }
+    function showPane(p) {
+      st.pane = p; st.story = false;
+      delete st.pulse[p];
+      if (p === 'chat') st.unread = 0;
+      renderNav();
+      renderPane();
+    }
+    function paneVisible(p) { return st.pane === p && (st.wide || !st.story); }
+    function pulse(p) {
+      if (paneVisible(p)) return;
+      st.pulse[p] = 1;
+      renderNav();
+    }
+    if (mq) {
+      var onMq = function () { st.wide = mq.matches; if (st.wide && !st.pane) st.pane = 'map'; if (!st.wide) st.story = true; renderNav(); renderPane(); };
+      if (mq.addEventListener) mq.addEventListener('change', onMq); else mq.addListener(onMq);
+    }
+
+    // ---------------------------------------------------------- refresh after any change
+    function refresh() {
+      if (st.refreshQ || st.closed) return;
+      st.refreshQ = true;
+      requestAnimationFrame(function () {
+        st.refreshQ = false;
+        if (st.closed) return;
+        renderTop(); renderBanners(); renderChips(); renderNav(); renderCompass();
+        // "Read it" lasts as long as the look does
+        el.querySelectorAll('[data-read]').forEach(function (b) { b.hidden = !canRead(b.getAttribute('data-read')); });
+        if (!st.wide && st.story) { /* pane hidden */ } else renderPane();
+        if (SH && SH.o.live) SH.o.live();
+        soundscape();
+        autoOpen();
+        var now = Date.now();
+        if (now - st.lastPatch > 4000) {
+          st.lastPatch = now;
+          var s = S();
+          patchGame(e.id, { last: s.t || now, ch: s.ch, mate: s.p[them].joined ? s.p[them].name : '', me: s.p[pl].name, ended: !!s.ended });
+        }
+      });
+    }
+    function soundscape() {
+      var s = S(), chs = story.chapters || [], c = chs[s.ch] || {};
+      var rm = story.rooms[s.p[pl].room] || {};
+      var acc = story.accuse, finale = acc && acc.if && game.cond(pl, acc.if) && !(s.accuse && s.accuse.A && s.accuse.B);
+      var theme = s.ended ? 'epilogue' : finale ? 'finale' : (pl === 'B' && !s.p.B.joined) ? 'title' : (c.music || 'village');
+      var amb = rm.amb || (c.time === 'night' ? 'night' : null);
+      music(theme, amb);
+    }
+    function autoOpen() {
+      var s = S(), ch = story.choices;
+      if (ch && !st.shown.choice && !s.ended && (!ch.if || game.cond(pl, ch.if)) && !s.choice[pl] && !SH) { st.shown.choice = 1; setTimeout(openChoice, 2500); }
+    }
+
+    // ---------------------------------------------------------- panes
+    function renderPane() {
+      if (!st.pane) return;
+      var p0 = ui.pane;
+      if (p0._for !== st.pane || !p0._cur) {
+        if (p0._cur && p0._cur._mod) { try { p0._cur._mod.destroy(); } catch (x) { /* ignore */ } p0._cur._mod = null; }
+        p0.innerHTML = ''; p0._for = st.pane; p0.className = 'kp-pane is-' + st.pane; p0._cur = p0.appendChild(h('div', 'kp-pane-in'));
+      }
+      var p = p0._cur;
+      if (st.pane === 'map') renderMap(p);
+      else if (st.pane === 'bag') renderBag(p);
+      else if (st.pane === 'board') renderBoard(p);
+      else if (st.pane === 'notes') renderNotes(p);
+      else if (st.pane === 'chat') renderChat(p);
+      else if (st.pane === 'tools') renderTools(p);
+      if (st.pane === 'chat') syncKeys();
+    }
+
+    // ---- art for a picture someone works on: the image editor's photos, and sketches on the board
+    function baseSvg(base, by) {
+      if (!base || !A) return null;
+      var id = base.id;
+      if (base.t === 'item' && story.items[id]) { var ia = story.items[id].art; return ia && (!A.hasItem || A.hasItem(ia, SET)) ? A.item(ia, { size: 240, set: SET }) : null; }
+      if (base.t === 'npc' && story.npcs[id]) { var art = story.npcs[id].art || id; return A.portrait(A.hasPortrait && A.hasPortrait(art, SET) ? art : 'stranger', { size: 240, set: SET }); }
+      if (base.t === 'clue' && story.clues[id]) {
+        var c = story.clues[id];
+        if (c.kind === 'person' && c.npc) return baseSvg({ t: 'npc', id: c.npc }, by);
+        return c.icon && A.hasItem && A.hasItem(c.icon, SET) ? A.item(c.icon, { size: 240, set: SET }) : null;
+      }
+      if (base.t === 'pz' && story.puzzles[id]) { var sp = game.puzzleSpec(by || pl, id); return sp && sp.svg ? String(sp.svg) : null; }
+      return null;
+    }
+    // ---- tools
+    var toolsKey = 'cade-keepers-tools-' + e.id + '-' + pl;
+    var toolsStore = {
+      get: function (k) { try { var d = JSON.parse(Cade.store.get(toolsKey) || '{}') || {}; return d[k] == null ? null : d[k]; } catch (x) { return null; } },
+      set: function (k, v) {
+        var d; try { d = JSON.parse(Cade.store.get(toolsKey) || '{}') || {}; } catch (x) { d = {}; }
+        if (v == null) delete d[k]; else d[k] = String(v);
+        try { Cade.store.set(toolsKey, JSON.stringify(d)); } catch (x) { toast('There’s no room left to keep this on your device.', 'warning'); }
+      }
+    };
+    function toolImages() {
+      var out = [], seen = {}, s = S();
+      function add(group, base, label) {
+        var k = base.t + ':' + base.id; if (seen[k]) return;
+        var svg = baseSvg(base, pl); if (!svg) return;
+        seen[k] = 1; out.push({ id: k, group: group, label: label, base: base, svg: svg });
+      }
+      game.msgsFor(pl).forEach(function (m) {
+        if (m.k !== 'puzzle' || !m.pid || !story.puzzles[m.pid]) return;
+        var sp = game.puzzleSpec(pl, m.pid);
+        if (sp && sp.svg) add('Puzzles', { t: 'pz', id: m.pid }, sp.title || story.puzzles[m.pid].title || 'A puzzle');
+      });
+      mine().forEach(function (id) { add('Your things', { t: 'item', id: id }, story.items[id].name); });
+      Object.keys(s.items).forEach(function (id) { if (s.items[id] === them && story.items[id]) add(cap(themName()) + '’s things', { t: 'item', id: id }, story.items[id].name); });
+      Object.keys(story.npcs || {}).forEach(function (id) { if (s.flags['met:' + id]) add('People', { t: 'npc', id: id }, story.npcs[id].name); });
+      return out;
+    }
+    function toolsHost() {
+      return {
+        story: story, set: SET, art: A, me: pl,
+        name: function () { return nameOf(pl); }, partnerName: function () { return S().p[them].joined ? themName() : 'your partner'; },
+        clock: function () { return game.clock(); },
+        calendar: function () {
+          var c = game.clock(), marks = (story.calendar || []).filter(function (m) { return m && m.date && (!m.if || game.cond(pl, m.if)); })
+            .map(function (m) { return { date: m.date, label: fmt(m.label || '') }; });
+          return c.date || marks.length ? { today: c.date, marks: marks } : null;
+        },
+        images: toolImages,
+        pin: function (sk) { return send({ type: 'board', op: 'sketch', x: 0, y: 0, sketch: sk }) ? true : false; },
+        store: toolsStore,
+        sfx: function (n) { sfx(n); },
+        toast: function (m) { toast(m); }
+      };
+    }
+    function renderTools(p) {
+      var T = window.__KeepersTools;
+      if (!T) { p.innerHTML = '<div class="kp-empty">The tools didn’t load. Reload the page to try again.</div>'; return; }
+      if (!p._mod) p._mod = T.mount(p, toolsHost());
+      else p._mod.update();
+    }
+
+    // ---- map
+    // ---- map zoom: the buttons, pinch, ctrl+wheel and Safari's trackpad pinch
+    var MAPZ = [0.5, 2];
+    function mapSvg(box) { return box && box.querySelector('svg.kp-map'); }
+    // the map point (in drawing units) under a point on screen
+    function mapAt(box, cx, cy) { var r = mapSvg(box).getBoundingClientRect(); return [(cx - r.left) / st.zoom, (cy - r.top) / st.zoom]; }
+    // zoom to z, keeping map point u under the screen point (cx, cy)
+    function mapZoomTo(box, z, u, cx, cy) {
+      var sv = mapSvg(box); if (!sv) return;
+      z = Math.max(MAPZ[0], Math.min(MAPZ[1], Math.round(z * 100) / 100));
+      st.zoom = z;
+      var vb = sv.viewBox.baseVal;
+      sv.setAttribute('width', Math.round(vb.width * z));
+      sv.setAttribute('height', Math.round(vb.height * z));
+      var r = sv.getBoundingClientRect();
+      box.scrollLeft += r.left + u[0] * z - cx;
+      box.scrollTop += r.top + u[1] * z - cy;
+    }
+    function mapGestures(box) {
+      var pz = null;
+      var two = function (e) { return [[e.touches[0].clientX, e.touches[0].clientY], [e.touches[1].clientX, e.touches[1].clientY]]; };
+      var mid = function (t) { return [(t[0][0] + t[1][0]) / 2, (t[0][1] + t[1][1]) / 2]; };
+      var dist = function (t) { return Math.hypot(t[0][0] - t[1][0], t[0][1] - t[1][1]); };
+      box.addEventListener('touchstart', function (e) {
+        if (e.touches.length !== 2 || !mapSvg(box)) return;
+        var t = two(e), m = mid(t);
+        pz = { z0: st.zoom, d0: Math.max(12, dist(t)), u: mapAt(box, m[0], m[1]), t: t, raf: 0 };
+      }, { passive: true });
+      box.addEventListener('touchmove', function (e) {
+        if (!pz || e.touches.length < 2) return;
+        if (e.cancelable) e.preventDefault();   // the fingers move the map, not the page's own scroll
+        pz.t = two(e);
+        if (pz.raf) return;
+        var P0 = pz;
+        P0.raf = requestAnimationFrame(function () {
+          P0.raf = 0;
+          if (pz !== P0) return;
+          var m = mid(P0.t);
+          mapZoomTo(box, P0.z0 * dist(P0.t) / P0.d0, P0.u, m[0], m[1]);
+        });
+      }, { passive: false });
+      var end = function (e) { if (pz && e.touches.length < 2) { if (pz.raf) cancelAnimationFrame(pz.raf); pz = null; } };
+      box.addEventListener('touchend', end);
+      box.addEventListener('touchcancel', end);
+      box.addEventListener('wheel', function (e) {
+        if (!e.ctrlKey || !mapSvg(box)) return;
+        e.preventDefault();
+        mapZoomTo(box, st.zoom * Math.exp(-e.deltaY * 0.01), mapAt(box, e.clientX, e.clientY), e.clientX, e.clientY);
+      }, { passive: false });
+      var gz = null, gu = null;
+      box.addEventListener('gesturestart', function (e) { e.preventDefault(); if (pz || !mapSvg(box)) return; gz = st.zoom; gu = mapAt(box, e.clientX, e.clientY); });
+      box.addEventListener('gesturechange', function (e) { e.preventDefault(); if (gz == null || pz) return; mapZoomTo(box, gz * e.scale, gu, e.clientX, e.clientY); });
+      box.addEventListener('gestureend', function (e) { e.preventDefault(); gz = null; });
+    }
+    function renderMap(p) {
+      var md = game.map(pl);
+      if (!p._built) {
+        p.innerHTML = '<div class="kp-ptools"><span class="kp-micro">Map</span><span class="kp-sp"></span>' + ib('zout', 'minus', 'Zoom out') + ib('zin', 'plus', 'Zoom in') + '</div>' +
+          '<div class="kp-map-scroll"></div><div class="kp-map-card" hidden></div>';
+        p._built = true;
+        p.addEventListener('click', function (ev) {
+          var b = ev.target.closest('[data-a]');
+          if (b && (b.getAttribute('data-a') === 'zin' || b.getAttribute('data-a') === 'zout')) {
+            var bx = p.querySelector('.kp-map-scroll'), br = bx.getBoundingClientRect(), cx = br.left + br.width / 2, cy = br.top + br.height / 2;
+            if (mapSvg(bx)) mapZoomTo(bx, st.zoom * (b.getAttribute('data-a') === 'zin' ? 1.25 : 0.8), mapAt(bx, cx, cy), cx, cy);
+            return;
+          }
+          if (b && b.getAttribute('data-a') === 'go') { var rid = b.getAttribute('data-v'); send({ type: 'go', to: rid, text: 'go to ' + story.rooms[rid].name.toLowerCase() }); st.selRoom = null; showStory(); return; }
+          if (b && b.getAttribute('data-a') === 'call') { send({ type: 'ping', what: 'look', target: { t: 'room', id: b.getAttribute('data-v') } }); return; }
+          var r = ev.target.closest('[data-room]');
+          if (r) { st.selRoom = r.getAttribute('data-room'); p._sig = ''; renderMap(p); sfx('click'); }
+        });
+        mapGestures(p.querySelector('.kp-map-scroll'));
+      }
+      var sig = JSON.stringify([md.me, md.them, md.rooms.length, md.links.length, st.selRoom, md.rooms.map(function (r) { return r.npcs.length; })]);
+      if (p._sig === sig) return;
+      var first = !p._sig;
+      p._sig = sig;
+      var box = p.querySelector('.kp-map-scroll'), card = p.querySelector('.kp-map-card');
+      if (!md.rooms.length) { box.innerHTML = '<div class="kp-empty">Nowhere yet.</div>'; return; }
+      // Laid out at one size and drawn at st.zoom (width/height against a fixed viewBox), so zooming is a true, crisp magnification.
+      var U = 88, z = st.zoom, xs = md.rooms.map(function (r) { return r.pos[0]; }), ys = md.rooms.map(function (r) { return r.pos[1]; });
+      var x0 = Math.min.apply(0, xs) - 1, y0 = Math.min.apply(0, ys) - 0.8, W = (Math.max.apply(0, xs) - x0 + 1) * U, H = (Math.max.apply(0, ys) - y0 + 0.8) * U;
+      var P = function (q) { return [(q[0] - x0) * U, (q[1] - y0) * U]; };
+      var by = {}; md.rooms.forEach(function (r) { by[r.id] = r; });
+      W = Math.round(W); H = Math.round(H);
+      var svg = '<svg class="kp-map" width="' + Math.round(W * z) + '" height="' + Math.round(H * z) + '" viewBox="0 0 ' + W + ' ' + H + '">';
+      // areas: a faint label at the middle of their rooms
+      var areas = {};
+      md.rooms.forEach(function (r) { var a = areas[r.area] = areas[r.area] || { x: 0, y: 0, n: 0, top: 1e9 }; a.x += r.pos[0]; a.y += r.pos[1]; a.n++; a.top = Math.min(a.top, r.pos[1]); });
+      Object.keys(areas).forEach(function (k) {
+        var a = areas[k], q = P([a.x / a.n, a.top]);
+        svg += '<text class="kp-map-area" x="' + q[0].toFixed(1) + '" y="' + (q[1] - 26).toFixed(1) + '">' + esc(((story.areas || {})[k] || k).toUpperCase()) + '</text>';
+      });
+      md.links.forEach(function (l) {
+        var a = by[l.a], b = by[l.b]; if (!a) return;
+        var pa = P(a.pos);
+        if (b) {
+          var pb = P(b.pos), vert = l.d === 'u' || l.d === 'd';
+          svg += '<line class="kp-map-link' + (vert ? ' is-vert' : '') + '" x1="' + pa[0].toFixed(1) + '" y1="' + pa[1].toFixed(1) + '" x2="' + pb[0].toFixed(1) + '" y2="' + pb[1].toFixed(1) + '"/>';
+        } else {
+          var v = DV[l.d] || [0, 0];
+          svg += '<line class="kp-map-link is-stub" x1="' + pa[0].toFixed(1) + '" y1="' + pa[1].toFixed(1) + '" x2="' + (pa[0] + v[0] * U * 0.5).toFixed(1) + '" y2="' + (pa[1] + v[1] * U * 0.5).toFixed(1) + '"/>';
+        }
+      });
+      md.rooms.forEach(function (r) {
+        var q = P(r.pos), label = r.short || r.name, w = Math.min(U * 1.3, Math.max(44, label.length * 6.3 + 14)), hgt = 24;
+        var cls = 'kp-mr' + (r.id === md.me ? ' is-me' : '') + (r.id === md.them ? ' is-them' : '') + (r.id === st.selRoom ? ' is-sel' : '');
+        svg += '<g class="' + cls + '" data-room="' + r.id + '" transform="translate(' + q[0].toFixed(1) + ' ' + q[1].toFixed(1) + ')">' +
+          '<rect x="' + (-w / 2).toFixed(1) + '" y="-12" width="' + w.toFixed(1) + '" height="' + hgt + '" rx="7"/>' +
+          '<text y="4">' + esc(label.length > 18 ? label.slice(0, 17) + '…' : label) + '</text>';
+        if (r.npcs.length) svg += '<g class="kp-mr-npc">' + r.npcs.slice(0, 4).map(function (n, i) { return '<circle cx="' + (-w / 2 + 6 + i * 7) + '" cy="17" r="2.6"/>'; }).join('') + '</g>';
+        if (r.id === md.me) svg += '<circle class="kp-mk is-me" cx="' + (-w / 2 + 1) + '" cy="-12" r="7"/><text class="kp-mk-t" x="' + (-w / 2 + 1) + '" y="-8.6">' + esc(nameOf(pl).charAt(0).toUpperCase()) + '</text>';
+        if (r.id === md.them) svg += '<circle class="kp-mk is-them" cx="' + (w / 2 - 1) + '" cy="-12" r="7"/><text class="kp-mk-t" x="' + (w / 2 - 1) + '" y="-8.6">' + esc(themName().charAt(0).toUpperCase()) + '</text>';
+        svg += '</g>';
+      });
+      svg += '</svg>';
+      var sl = box.scrollLeft, stp = box.scrollTop;
+      box.innerHTML = svg;
+      if (first) {
+        var me = by[md.me];
+        if (me) { var q = P(me.pos); box.scrollLeft = q[0] * z - box.clientWidth / 2; box.scrollTop = q[1] * z - box.clientHeight / 2; }
+      } else { box.scrollLeft = sl; box.scrollTop = stp; }
+      // the selected room
+      var sel = st.selRoom && by[st.selRoom];
+      card.hidden = !sel;
+      if (sel) {
+        var s = S(), here = sel.npcs.map(function (n) { return story.npcs[n].name; });
+        if (md.them === sel.id && s.p[them].joined) here.unshift(themName());
+        var path = sel.id === md.me ? [] : game.path(pl, sel.id);
+        card.innerHTML = '<div><span class="kp-micro">' + esc((story.areas || {})[sel.area] || '') + '</span><b>' + esc(sel.name) + '</b>' +
+          '<span class="kp-muted kp-small">' + (here.length ? 'Here: ' + esc(here.join(', ')) : 'Nobody here that you know of') + '</span></div>' +
+          '<div class="kp-row-btns">' + (s.p[them].joined ? '<button type="button" class="kp-btn is-sm" data-a="call" data-v="' + sel.id + '">' + icon('ping', 14) + ' Call ' + esc(themName()) + ' here</button>' : '') +
+          (sel.id === md.me ? '<span class="kp-muted kp-small">You are here</span>' : path ? '<button type="button" class="kp-btn is-sm is-primary" data-a="go" data-v="' + sel.id + '">Go here</button>' : '<span class="kp-muted kp-small">No way there yet</span>') + '</div>';
+      }
+    }
+
+    // ---- bag
+    var drag = null;
+    function renderBag(p) {
+      var v = game.view(pl), s = S();
+      var sig = JSON.stringify([v.items, v.partnerItems, s.p[them].joined, v.partner.same, v.npcs, v.talking]);
+      if (p._sig === sig) return;
+      p._sig = sig;
+      var tile = function (id, mineT) {
+        var it = story.items[id];
+        return '<button type="button" class="kp-tile' + (mineT ? '' : ' is-theirs') + (st.pulse['item:' + id] ? ' is-new' : '') + '" data-item="' + id + '">' + (A ? A.item(it.art || 'box', { size: 40, set: SET }) : '') + '<span>' + esc(it.name) + '</span></button>';
+      };
+      p.innerHTML = '<div class="kp-ptools"><span class="kp-micro">Your bag</span></div>' +
+        '<div class="kp-bag">' + (v.items.length ? v.items.map(function (id) { return tile(id, true); }).join('') : '<div class="kp-empty">Nothing yet.</div>') + '</div>' +
+        (s.p[them].joined ? '<div class="kp-give-zone">' + icon('send', 16) + ' <span>' + (v.partner.same ? 'Drop here to hand it to ' + esc(themName()) : 'Drop here to send it to ' + esc(themName()) + (U('sendZone', '') ? ' — ' + esc(U('sendZone', '')) : '')) + '</span></div>' : '') +
+        (v.partnerItems.length ? '<div class="kp-ptools"><span class="kp-micro">' + esc(themName()) + ' carries</span></div><div class="kp-bag is-theirs">' + v.partnerItems.map(function (id) { return tile(id, false); }).join('') + '</div>' : '') +
+        '<p class="kp-muted kp-small kp-pad">Tap a thing for what you can do with it. Hold and drag it onto ' + esc(s.p[them].joined ? themName() : 'your partner') + ' to pass it over.</p>';
+      Object.keys(st.pulse).forEach(function (k) { if (k.indexOf('item:') === 0) delete st.pulse[k]; });
+    }
+    ui.pane.addEventListener('pointerdown', function (ev) {
+      var t = ev.target.closest('.kp-tile:not(.is-theirs)');
+      if (!t || ui.pane._for !== 'bag') return;
+      var id = t.getAttribute('data-item');
+      drag = { id: id, x: ev.clientX, y: ev.clientY, el: t, on: false, pid: ev.pointerId, timer: null, touch: ev.pointerType !== 'mouse' };
+      if (drag.touch) drag.timer = setTimeout(function () { if (drag && !drag.on) startDrag(); }, 260);
+    });
+    function startDrag() {
+      if (!drag) return;
+      drag.on = true;
+      vibrate(12);
+      var it = story.items[drag.id];
+      drag.ghost = h('div', 'kp-ghost', (A ? A.item(it.art || 'box', { size: 40, set: SET }) : '') + '<span>' + esc(it.name) + '</span>');
+      el.appendChild(drag.ghost);
+      el.classList.add('is-dragging');
+      moveGhost(drag.x, drag.y);
+    }
+    function moveGhost(x, y) { if (drag && drag.ghost) { drag.ghost.style.left = x + 'px'; drag.ghost.style.top = y + 'px'; } }
+    function dropTarget(x, y) {
+      var t = document.elementFromPoint(x, y);
+      return t && (t.closest('.kp-mate') || t.closest('.kp-give-zone')) ? 'partner' : null;
+    }
+    window.addEventListener('pointermove', onDragMove, { passive: false });
+    window.addEventListener('pointerup', onDragEnd);
+    window.addEventListener('pointercancel', onDragCancel);
+    function onDragMove(ev) {
+      if (!drag) return;
+      var dx = ev.clientX - drag.x, dy = ev.clientY - drag.y;
+      if (!drag.on) {
+        if (Math.abs(dx) + Math.abs(dy) > 8) {
+          if (drag.touch) { clearTimeout(drag.timer); drag = null; return; }   // a scroll, not a drag
+          startDrag();
+        } else return;
+      }
+      ev.preventDefault();
+      moveGhost(ev.clientX, ev.clientY);
+      var over = dropTarget(ev.clientX, ev.clientY);
+      el.classList.toggle('is-drop-over', !!over);
+    }
+    function onDragEnd(ev) {
+      if (!drag) return;
+      var d = drag; drag = null;
+      clearTimeout(d.timer);
+      if (d.ghost) d.ghost.remove();
+      el.classList.remove('is-dragging', 'is-drop-over');
+      if (d.on) {
+        if (dropTarget(ev.clientX, ev.clientY)) passItem(d.id);
+        return;
+      }
+      if (ev.target.closest && ev.target.closest('.kp-tile') === d.el) itemSheet(d.id);
+    }
+    function onDragCancel() { if (drag) { clearTimeout(drag.timer); if (drag.ghost) drag.ghost.remove(); drag = null; el.classList.remove('is-dragging', 'is-drop-over'); } }
+    ui.pane.addEventListener('click', function (ev) {
+      var t = ev.target.closest('.kp-tile.is-theirs');
+      if (t && ui.pane._for === 'bag') toast(themName() + ' has that. Ask them to pass it over — or drag it from their bag.');
+    });
+    function passItem(id) {
+      var s = S(), Q = s.p[them];
+      if (!Q.joined) { toast('Your partner hasn’t joined yet.'); return; }
+      if (Q.room === s.p[pl].room) send({ type: 'give', item: id, to: 'partner' });
+      else send({ type: 'send', item: id });
+      sfx('send');
+    }
+    function itemSheet(id) {
+      var it = story.items[id], s = S(), v = game.view(pl), nm = it.name.toLowerCase();
+      var body = h('div', 'kp-item-sheet');
+      var acts = [['examine', 'Examine it', 'examine ' + nm], ['use', 'Use it on…', null], ['combine', 'Put it together with…', null]];
+      var people = v.npcs.slice();
+      people.forEach(function (n) { acts.push(['show', 'Show it to ' + story.npcs[n].name, 'show ' + nm + ' to ' + story.npcs[n].name.toLowerCase()]); });
+      if (s.p[them].joined) {
+        acts.push(['pass', v.partner.same ? 'Hand it to ' + themName() : 'Send it to ' + themName(), null]);
+        acts.push(['look', 'Ask ' + themName() + ' to look at it', null]);
+      }
+      acts.push(['drop', 'Put it down here', 'drop ' + nm]);
+      body.innerHTML = '<div class="kp-item-head">' + (A ? A.item(it.art || 'box', { size: 56, set: SET }) : '') + '<p class="kp-muted">' + (v.partner.same && s.p[them].joined ? esc(themName()) + ' is here with you.' : 'What do you want to do with it?') + '</p></div>' +
+        '<div class="kp-actions">' + acts.map(function (a, i) { return '<button type="button" class="kp-act-btn" data-i="' + i + '">' + esc(a[1]) + '</button>'; }).join('') + '</div>';
+      var sh = openSheet({ title: it.name.charAt(0).toUpperCase() + it.name.slice(1), kicker: 'In your bag', body: body });
+      body.addEventListener('click', function (ev) {
+        var b = ev.target.closest('[data-i]'); if (!b) return;
+        var a = acts[+b.getAttribute('data-i')];
+        sh.close();
+        if (a[2]) { submit(a[2]); showStory(); }
+        else if (a[0] === 'use') setInput('use ' + nm + ' on ');
+        else if (a[0] === 'combine') setInput('combine ' + nm + ' with ');
+        else if (a[0] === 'pass') passItem(id);
+        else if (a[0] === 'look') { send({ type: 'ping', what: 'look', target: { t: 'item', id: id } }); toast('Sent to ' + themName()); }
+      });
+    }
+
+    // ---- case board
+    // ---- the case board (keepers-board.js)
+    function renderBoard(p) {
+      var Bd = window.__KeepersBoard;
+      if (!Bd) { p.innerHTML = '<div class="kp-empty">The case board didn’t load. Reload the page to try again.</div>'; return; }
+      if (!p._mod) p._mod = Bd.mount(p, boardHost());
+      else p._mod.update();
+    }
+    function boardHost() {
+      return {
+        story: story, set: SET, me: pl, them: them, art: A,
+        state: function () { return S(); },
+        names: function () { return { A: nameOf('A'), B: nameOf('B') }; },
+        colors: function () { var pr = prefs(); return { A: pr.cA, B: pr.cB }; },
+        send: send,
+        sfx: function (n) { sfx(n); },
+        canAccuse: function () { var s = S(), acc = story.accuse; return !!(acc && !s.ended && !s.accuse[pl] && (!acc.if || game.cond(pl, acc.if))); },
+        onAccuse: function () { openAccuse(); },
+        talkingTo: function () { return game.view(pl).talking || null; },
+        onShowClue: function (cid, npc) {
+          var c = story.clues[cid], n = story.npcs[npc]; if (!c || !n) return;
+          submit('show ' + c.title.toLowerCase() + ' to ' + n.name.toLowerCase()); showStory();
+        },
+        onAskLook: function (cid) {
+          if (!S().p[them].joined) { toast('Your partner hasn’t joined yet.'); return; }
+          send({ type: 'ping', what: 'look', target: { t: 'clue', id: cid } }); toast('Sent to ' + themName());
+        },
+        baseSvg: function (base, by) { return baseSvg(base, by) || ''; }
+      };
+    }
+
+    // ---- notebook
+    function renderNotes(p) {
+      var v = game.view(pl), s = S(), c = (story.chapters || [])[s.ch] || {};
+      var seenPz = {}, pzs = [];
+      game.msgsFor(pl).forEach(function (m) { if (m.k === 'puzzle' && !seenPz[m.pid]) { seenPz[m.pid] = 1; pzs.push(m.pid); } });
+      var shared = (s.notes && s.notes.shared) || {};
+      var sig = JSON.stringify([s.ch, v.goals, v.notes, pzs, s.solved, shared]);
+      if (p._sig === sig) return;
+      p._sig = sig;
+      var notes = v.notes.map(function (id) { var n = story.notes && story.notes[id]; return n ? '<details class="kp-nb"><summary><b>' + esc(n.title) + '</b></summary><p>' + rich(n.text || '') + '</p></details>' : ''; }).join('');
+      p.innerHTML = '<div class="kp-notes">' +
+        '<div class="kp-nb-ch"><span class="kp-micro">' + (s.ch ? 'Chapter ' + s.ch : 'Prologue') + '</span><b>' + esc(c.title || '') + '</b><span class="kp-muted">' + esc(c.sub || '') + '</span></div>' +
+        '<div class="kp-micro">What you’re after</div><ul class="kp-goals">' + (v.goals.length ? v.goals.map(function (g) { return '<li class="' + (g.done ? 'is-done' : '') + '">' + icon(g.done ? 'check' : 'flag', 14) + '<span>' + rich(g.text) + '</span></li>'; }).join('') : '<li class="kp-muted">Look around.</li>') + '</ul>' +
+        '<button type="button" class="kp-btn" data-a="hint">' + icon('hint', 16) + ' A nudge, please</button>' +
+        (pzs.length ? '<div class="kp-micro">Puzzles</div><div class="kp-pzlist">' + pzs.map(function (pid) { var pz = story.puzzles[pid]; return '<button type="button" class="kp-act-btn" data-pz="' + pid + '">' + (s.solved[pid] ? icon('check', 14) : icon('grid', 14)) + ' ' + esc(pz ? pz.title : pid) + (shared[pid] ? ' <span class="kp-muted kp-small">· notes</span>' : '') + '</button>'; }).join('') + '</div>' : '') +
+        (notes ? '<div class="kp-micro">Notebook</div>' + notes : '') +
+        '<details class="kp-nb"><summary><b>How to play</b></summary><p>' + esc(story.help || '') + '</p><p>Start a line with a quote mark — "like this — to say it to ' + esc(themName()) + '.</p></details>' +
+        '</div>';
+    }
+    ui.pane.addEventListener('click', function (ev) {
+      if (ui.pane._for !== 'notes') return;
+      var b = ev.target.closest('button'); if (!b) return;
+      if (b.getAttribute('data-a') === 'hint') { send({ type: 'hint' }); showStory(); }
+      var pid = b.getAttribute('data-pz'); if (pid) openPuzzle(pid);
+    });
+
+    // ---- chat
+    function renderChat(p) {
+      var msgs = game.msgsFor(pl).filter(function (m) { return m.k === 'chat' || m.k === 'ping' || m.k === 'pingout' || m.k === 'xfer'; });
+      if (!p._built) {
+        p._built = true;
+        p.innerHTML = '<div class="kp-chat-list"></div><div class="kp-emotes"><span class="kp-micro kp-emotes-k">Send a signal</span>' + EMOTES.map(function (em) { return '<button type="button" class="kp-emote-btn" data-em="' + em[0] + '" title="' + esc(em[4].replace('{them}', 'your partner')) + '">' + icon(em[1], 16) + '<span>' + esc(em[3]) + '</span></button>'; }).join('') +
+          '<button type="button" class="kp-emote-btn" data-a="here" title="Ask your partner to come to where you are">' + icon('ping', 16) + '<span>Come here</span></button></div>' +
+          '<form class="kp-chat-form" autocomplete="off"><input class="kp-text-in" maxlength="500" placeholder="Say something to your partner" enterkeyhint="send" autocomplete="off" autocorrect="off" spellcheck="false"><button type="submit" class="kp-send" aria-label="Send">' + icon('send', 16) + '</button></form>';
+        p.querySelector('form').addEventListener('submit', function (ev) {
+          ev.preventDefault();
+          var inp = p.querySelector('input'), t = inp.value.trim();
+          if (t) { send({ type: 'chat', text: t }); inp.value = ''; sfx('send'); }
+        });
+        p.addEventListener('click', function (ev) {
+          var b = ev.target.closest('button'); if (!b) return;
+          var dd = b.getAttribute('data-do'), dv = b.getAttribute('data-v');
+          if (dd === 'goto') { send({ type: 'go', to: dv, text: 'go to ' + story.rooms[dv].name.toLowerCase() }); showStory(); return; }
+          if (dd === 'cmd') { submit(dv); showStory(); return; }
+          if (dd === 'pane') { showPane(dv); return; }
+          var em = b.getAttribute('data-em');
+          if (em) { send({ type: 'ping', what: 'emote:' + em }); sfx('ping'); }
+          if (b.getAttribute('data-a') === 'here') { send({ type: 'ping', what: 'here' }); sfx('ping'); }
+        });
+      }
+      var list = p.querySelector('.kp-chat-list');
+      if (list._n === msgs.length) return;
+      list._n = msgs.length;
+      list.innerHTML = msgs.length ? msgs.map(function (m) {
+        if (m.k === 'chat') return '<div class="kp-chat' + (m.by === pl ? ' is-mine' : '') + '"><span class="kp-micro" style="color:' + colorVar(m.by) + '">' + esc(nameOf(m.by)) + '</span><div class="kp-bubble">' + esc(m.text) + '</div></div>';
+        var txt = m.k === 'xfer' ? xferText(m) : signalText(m), ic = m.k === 'xfer' ? (m.how === 'send' ? 'send' : 'hand') : m.text.indexOf('emote:') === 0 ? (EMOTES.filter(function (x) { return 'emote:' + x[0] === m.text; })[0] || EMOTES[0])[1] : m.text === 'look' ? 'eye' : 'ping';
+        var act = '';
+        if (m.k === 'ping' && m.text === 'here' && m.room && m.room !== S().p[pl].room) act = '<button type="button" class="kp-btn is-sm" data-do="goto" data-v="' + esc(m.room) + '">Go there</button>';
+        if (m.k === 'ping' && m.text === 'look' && m.target && m.target.t === 'item' && canRead(m.target.id)) act = '<button type="button" class="kp-btn is-sm" data-read="' + esc(m.target.id) + '" data-do="cmd" data-v="examine ' + esc(thingName(m.target).toLowerCase()) + '">Read it</button>';
+        if (m.k === 'ping' && m.text === 'look' && m.target && m.target.t === 'clue') act = '<button type="button" class="kp-btn is-sm" data-do="pane" data-v="board">Open the board</button>';
+        return '<div class="kp-chat-ev' + (m.by === pl ? ' is-mine' : '') + '">' + icon(ic, 14) + '<span>' + esc(txt) + '</span>' + act + '</div>';
+      }).join('') : '<div class="kp-empty">Nothing said yet. Typing a line that starts with " in the story box says it, too.</div>';
+      list.scrollTop = list.scrollHeight;
+      p.querySelector('.kp-emotes').hidden = !S().p[them].joined;
+    }
+
+    // ---------------------------------------------------------- puzzles
+    function openPuzzle(pid) {
+      var pz = story.puzzles[pid]; if (!pz) return;
+      var spec = game.puzzleSpec(pl, pid);
+      if (!spec) return;
+      if (spec.layout && Mini.layouts && Mini.layouts[spec.layout]) {
+        var base = Mini.layouts[spec.layout], m = {};
+        for (var k in base) m[k] = base[k];
+        for (var k2 in spec) if (k2 !== 'layout') m[k2] = spec[k2];
+        spec = m;
+      }
+      var body = h('div', 'kp-pz');
+      var hostEl = body.appendChild(h('div', 'kp-pz-host'));
+      var commit = body.appendChild(h('div', 'kp-pz-commit')); commit.hidden = true;
+      var out = body.appendChild(h('div', 'kp-pz-out')); out.hidden = true;
+      var notes = body.appendChild(h('div', 'kp-pz-notes'));
+      var shared = (S().notes.shared || {})[pid] || '';
+      notes.innerHTML = '<label class="kp-field"><span class="kp-micro">Shared notes · ' + esc(S().p[them].joined ? themName() + ' sees these' : 'your partner will see these') + '</span><textarea class="kp-text-in" rows="2" maxlength="2000" placeholder="Jot what you know — your partner may know the other half.">' + esc(shared) + '</textarea></label>' +
+        '<div class="kp-row-btns"><button type="button" class="kp-btn is-sm" data-a="hint">' + icon('hint', 14) + ' Hint</button></div><div class="kp-pz-hints"></div>';
+      var ta = notes.querySelector('textarea'), noteT = null;
+      ta.addEventListener('input', function () {
+        clearTimeout(noteT);
+        noteT = setTimeout(function () { send({ type: 'note', pid: pid, text: ta.value }); }, 1200);
+      });
+      ta.addEventListener('blur', function () { if (noteT) { clearTimeout(noteT); noteT = null; send({ type: 'note', pid: pid, text: ta.value }); } });
+      notes.querySelector('[data-a="hint"]').onclick = function () { send({ type: 'hint', pid: pid }); };
+      var api = {
+        solved: function () { if (!S().solved[pid]) send({ type: 'solve', pid: pid }); },
+        change: function (val) {
+          if (!spec.cmd) return;
+          commit.hidden = false;
+          commit.innerHTML = '<button type="button" class="kp-btn is-primary">' + esc(spec.commitLabel || 'Set it to ' + val) + '</button>';
+          commit.firstChild.onclick = function () {
+            var cmd = spec.cmd.replace('{time}', val).replace('{value}', val);
+            var r = game.parse(pl, cmd);
+            if (!r.ev) return;
+            var from = game.log.length;
+            out.innerHTML = '';
+            send(r.ev);
+            // The engine applied it at once: show what it said, right here in the puzzle.
+            game.log.slice(from).forEach(function (m) { if (m.to === pl && (m.k === 'narr' || m.k === 'npc' || m.k === 'sys')) pzOut(m); });
+          };
+        },
+        sfx: function (n) { sfx(n); },
+        note: function (n, d) { var a = audio(); if (a && unlocked) a.note(n, d); },
+        tune: function (notes2) { var a = audio(); return a && unlocked ? a.playTune(notes2, { voice: 'whistle' }) : null; },
+        soundOn: function () { var a = audio(); return !!(a && unlocked && a.available && prefs().sfx > 0); },
+        haptic: function (ms) { vibrate(ms); }
+      };
+      var ctl;
+      try { ctl = Mini.open(hostEl, spec, api); } catch (x) { console.error('[keepers]', x); return; }
+      st.pz = { pid: pid, ctl: ctl, ta: ta, out: out, hints: notes.querySelector('.kp-pz-hints') };
+      if (S().solved[pid]) ctl.markSolved();
+      pzHints();
+      openSheet({
+        title: pz.title, kicker: 'Puzzle', body: body, cls: 'is-puzzle',
+        onClose: function () { if (noteT) { clearTimeout(noteT); send({ type: 'note', pid: pid, text: ta.value }); } try { ctl.destroy(); } catch (x) { /* ignore */ } st.pz = null; },
+        live: function () {
+          if (!st.pz) return;
+          var sv = (S().notes.shared || {})[pid] || '';
+          if (document.activeElement !== st.pz.ta && st.pz.ta.value !== sv) st.pz.ta.value = sv;
+        }
+      });
+    }
+    function pzOut(m) {
+      if (!st.pz) return;
+      st.pz.out.hidden = false;
+      var d = h('p', m.k === 'sys' ? 'kp-muted' : '');
+      d.innerHTML = (m.k === 'npc' && story.npcs[m.npc] ? '<b>' + esc(story.npcs[m.npc].name) + ':</b> ' : '') + rich(m.text);
+      st.pz.out.appendChild(d);
+    }
+    function pzHints() {
+      if (!st.pz) return;
+      var key = 'p:' + st.pz.pid;
+      var hs = game.msgsFor(pl).filter(function (m) { return m.k === 'hint' && m.key === key; });
+      st.pz.hints.innerHTML = hs.map(function (m) { return '<div class="kp-hint"><span class="kp-micro">Hint ' + m.tier + ' of ' + m.of + '</span><div>' + rich(m.text) + '</div></div>'; }).join('');
+    }
+
+    // ---------------------------------------------------------- the accusation, the choice, the end
+    function openAccuse() {
+      var acc = story.accuse; if (!acc) return;
+      var s = S();
+      if (acc.if && !game.cond(pl, acc.if)) {
+        openSheet({ title: 'Not yet', kicker: 'Accusation', body: h('div', '', '<p>' + rich(acc.notYet || 'Not yet.') + '</p>') });
+        return;
+      }
+      if (s.accuse[pl]) {
+        var a0 = s.accuse[pl];
+        openSheet({ title: 'Your accusation', kicker: 'Written down', body: h('div', '', '<p>You named <b>' + esc(story.npcs[a0.who] ? story.npcs[a0.who].name : a0.who) + '</b>.</p><p class="kp-muted">' + (s.accuse[them] ? 'Both accusations are made.' : 'It needs two witnesses — waiting for ' + esc(themName()) + '.') + '</p>') });
+        return;
+      }
+      var pick = { who: null, how: null, why: null };
+      var body = h('div', 'kp-accuse');
+      var foot = h('div', 'kp-row-btns', '<span class="kp-muted kp-small">You can’t change it once it’s written.</span><button type="button" class="kp-btn is-commit" disabled>Write it down</button>');
+      var go = foot.querySelector('button');
+      function draw() {
+        body.innerHTML = '<div class="kp-micro">Who</div><div class="kp-suspects">' + acc.suspects.map(function (id) {
+          var n = story.npcs[id];
+          return '<button type="button" class="kp-suspect' + (pick.who === id ? ' is-on' : '') + '" data-who="' + id + '">' + face(n.art || id, 48) + '<span>' + esc(n.name) + '</span></button>';
+        }).join('') + '</div>' +
+          '<div class="kp-micro">How</div><div class="kp-opts-col">' + acc.hows.map(function (o) { return '<button type="button" class="kp-opt' + (pick.how === o.id ? ' is-on' : '') + '" data-how="' + o.id + '">' + esc(o.label) + '</button>'; }).join('') + '</div>' +
+          '<div class="kp-micro">Why</div><div class="kp-opts-col">' + acc.whys.map(function (o) { return '<button type="button" class="kp-opt' + (pick.why === o.id ? ' is-on' : '') + '" data-why="' + o.id + '">' + esc(o.label) + '</button>'; }).join('') + '</div>' +
+          '<p class="kp-muted kp-small">' + esc(themName()) + ' makes their own. ' + esc(U('accuseNote', 'You don’t have to agree.')) + '</p>';
+        go.disabled = !(pick.who && pick.how && pick.why);
+      }
+      body.addEventListener('click', function (ev) {
+        var b = ev.target.closest('button'); if (!b) return;
+        ['who', 'how', 'why'].forEach(function (k) { if (b.hasAttribute('data-' + k)) pick[k] = b.getAttribute('data-' + k); });
+        sfx('click');
+        draw();
+      });
+      draw();
+      var sh = openSheet({ title: 'Make your accusation', kicker: 'The square', body: body, foot: foot, cls: 'is-wide' });
+      go.onclick = function () { send({ type: 'accuse', who: pick.who, how: pick.how, why: pick.why }); sfx('stamp'); sh.close(); showStory(); };
+    }
+    function openChoice() {
+      var ch = story.choices, s = S(); if (!ch || s.ended) return;
+      if (ch.if && !game.cond(pl, ch.if)) return;
+      var body = h('div', 'kp-choice');
+      function draw() {
+        var s2 = S();
+        body.innerHTML = ch.options.map(function (o) {
+          var mineO = s2.choice[pl] === o.id, theirs = s2.choice[them] === o.id;
+          return '<button type="button" class="kp-opt is-tall' + (mineO ? ' is-on' : '') + '" data-c="' + o.id + '"><b>' + esc(o.label) + '</b><span class="kp-muted">' + esc(o.sub || '') + '</span>' +
+            (mineO || theirs ? '<span class="kp-signs">' + (mineO ? '<i style="background:' + colorVar(pl) + '"></i>You' : '') + (theirs ? '<i style="background:' + colorVar(them) + '"></i>' + esc(themName()) : '') + '</span>' : '') + '</button>';
+        }).join('') + '<p class="kp-muted kp-small">' + esc(U('chooseNote', 'Nothing is settled until you both choose the same.')) + '</p>';
+      }
+      draw();
+      openSheet({ title: ch.title || 'Decide', kicker: 'Together', body: body, cls: 'is-wide', live: function () { if (S().ended) closeSheet(); else draw(); } });
+      body.addEventListener('click', function (ev) {
+        var b = ev.target.closest('[data-c]'); if (!b) return;
+        send({ type: 'choose', choice: b.getAttribute('data-c') }); sfx('stamp');
+      });
+    }
+    function openEnd() {
+      var s = S(), stx = game.stats(), acc = story.accuse || {}, ans = acc.answer || {};
+      var rows = [['steps', 'Steps taken'], ['solved', 'Puzzles solved'], ['clues', 'Clues found'], ['tells', 'Tells caught'], ['talks', 'Conversations'], ['hints', 'Hints taken'], ['chats', 'Things said'], ['pings', 'Signals']];
+      var label = function (list, id) { var o = (list || []).filter(function (x) { return x.id === id; })[0]; return o ? o.label : '—'; };
+      var accLine = function (p) {
+        var a = s.accuse[p]; if (!a) return '<td class="kp-muted">—</td>';
+        var mk = function (ok) { return ok ? ' <span class="kp-ok">' + icon('check', 12) + '</span>' : ''; };
+        return '<td>' + esc(story.npcs[a.who] ? story.npcs[a.who].name : a.who) + mk(a.who === ans.who) + '<br><span class="kp-muted kp-small">' + esc(label(acc.hows, a.how)) + mk(a.how === ans.how) + '<br>' + esc(label(acc.whys, a.why)) + mk(a.why === ans.why) + '</span></td>';
+      };
+      var nClues = Object.keys(story.clues).length, nPz = Object.keys(story.puzzles).filter(function (k) { return story.puzzles[k].spec || story.puzzles[k].specs; }).length;
+      var opt = (story.choices && story.choices.options || []).filter(function (o) { return o.id === s.choice.A; })[0];
+      var body = h('div', 'kp-end');
+      body.innerHTML = '<div class="kp-end-hero">' + (A ? A.portrait(U('endPortrait', 'stranger'), { size: 72, set: SET }) : '') + '<div><b>' + esc(story.title) + '</b><span class="kp-muted">' + esc(nameOf('A')) + ' and ' + esc(nameOf('B')) + (opt ? ' · ' + esc(opt.label) : '') + '</span></div></div>' +
+        '<div class="kp-readouts"><div><span class="kp-micro">Together for</span><b>' + dur(stx.ms) + '</b></div><div><span class="kp-micro">Clues</span><b>' + Object.keys(s.clues).length + '<small>/' + nClues + '</small></b></div><div><span class="kp-micro">Puzzles</span><b>' + Object.keys(s.solved).length + '<small>/' + nPz + '</small></b></div></div>' +
+        '<table class="kp-stats"><thead><tr><th></th><th style="color:' + colorVar('A') + '">' + esc(nameOf('A')) + '</th><th style="color:' + colorVar('B') + '">' + esc(nameOf('B')) + '</th></tr></thead><tbody>' +
+        rows.map(function (r) { return '<tr><td>' + r[1] + '</td><td>' + (stx.A[r[0]] || 0) + '</td><td>' + (stx.B[r[0]] || 0) + '</td></tr>'; }).join('') +
+        '<tr><td>Accusation</td>' + accLine('A') + accLine('B') + '</tr></tbody></table>' +
+        '<div class="kp-row-btns"><button type="button" class="kp-btn" data-a="stay">' + esc(U('stay', 'Stay a while')) + '</button><button type="button" class="kp-btn is-primary" data-a="lobby">Your stories</button></div>';
+      var sh = openSheet({ title: 'The end', kicker: 'Epilogue', body: body, cls: 'is-wide' });
+      body.addEventListener('click', function (ev) {
+        var b = ev.target.closest('[data-a]'); if (!b) return;
+        if (b.getAttribute('data-a') === 'lobby') openLobby(); else sh.close();
+      });
+    }
+
+    // ---------------------------------------------------------- menu, search, commands
+    function gameMenu() {
+      var body = h('div', 'kp-actions',
+        '<button type="button" class="kp-act-btn" data-m="search">' + SEARCH_IC + ' Search the story and chat</button>' +
+        '<button type="button" class="kp-act-btn" data-m="ref">' + icon('help', 16) + ' What can I type?</button>' +
+        (pl === 'A' && !e.local && !S().p[them].joined ? '<button type="button" class="kp-act-btn" data-m="invite">' + icon('link', 16) + ' Copy the invite link</button>' : '') +
+        (e.local ? '<button type="button" class="kp-act-btn" data-m="redo">' + icon('refresh', 16) + ' Start the practice over</button>' : '') +
+        '<button type="button" class="kp-act-btn" data-m="settings">' + icon('gear', 16) + ' Settings</button>' +
+        '<button type="button" class="kp-act-btn" data-m="lobby">' + icon('back', 16) + ' Back to your stories</button>');
+      var sh = openSheet({ title: story.title || 'Menu', kicker: 'Menu', body: body });
+      body.addEventListener('click', function (ev) {
+        var b = ev.target.closest('[data-m]'); if (!b) return;
+        var m = b.getAttribute('data-m');
+        sh.close();
+        setTimeout(function () {
+          if (m === 'search') searchSheet();
+          if (m === 'ref') { showStory(); toggleRef(true); }
+          if (m === 'invite') shareLink(e);
+          if (m === 'settings') openSettings();
+          if (m === 'lobby') openLobby();
+          if (m === 'redo') confirmSheet('Start the practice over?', 'Everything you’ve done in the practice case is forgotten.', 'Start over', true).then(function (y) { if (y) startPractice(true); });
+        }, 60);
+      });
+    }
+    function plainOf(m) {
+      switch (m.k) {
+        case 'chat': return nameOf(m.by) + ': ' + m.text;
+        case 'npc': return ((story.npcs[m.npc] || {}).name || '') + ': ' + m.text;
+        case 'ping': case 'pingout': return signalText(m);
+        case 'xfer': return xferText(m);
+        case 'narr': case 'meta': case 'sys': case 'act': case 'hint': case 'tell': case 'room': case 'clue': case 'chapter': case 'cmd': case 'move': case 'note': return String(m.text || '').replace(/\*/g, '');
+      }
+      return '';
+    }
+    function searchSheet() {
+      var body = h('div', 'kp-search',
+        '<input class="kp-text-in" type="search" enterkeyhint="search" placeholder="Search what you’ve read and said" aria-label="Search">' +
+        '<div class="kp-seg kp-seg-wide" data-k="f"><button type="button" data-v="all" class="is-on">Everything</button><button type="button" data-v="story">Story</button><button type="button" data-v="chat">Chat</button></div>' +
+        '<div class="kp-search-res"><p class="kp-muted kp-small">Type at least two letters.</p></div>');
+      var sh = openSheet({ title: 'Search', kicker: story.title || '', body: body });
+      var inp = body.querySelector('input'), res = body.querySelector('.kp-search-res'), filt = 'all', t0 = 0;
+      setTimeout(function () { inp.focus(); }, 60);
+      function run() {
+        var q = inp.value.trim().toLowerCase();
+        if (q.length < 2) { res.innerHTML = '<p class="kp-muted kp-small">Type at least two letters.</p>'; return; }
+        var msgs = game.msgsFor(pl), chs = story.chapters || [], ch = 0, found = [];
+        msgs.forEach(function (m, i) {
+          if (m.k === 'chapter') ch = m.ch || 0;
+          var isChat = m.k === 'chat' || m.k === 'ping' || m.k === 'pingout' || m.k === 'xfer';
+          if ((filt === 'chat' && !isChat) || (filt === 'story' && isChat)) return;
+          var t = plainOf(m); if (!t) return;
+          var at = t.toLowerCase().indexOf(q); if (at < 0) return;
+          found.push({ i: i, t: t, at: at, ch: ch });
+        });
+        if (!found.length) { res.innerHTML = '<p class="kp-muted kp-small">Nothing matches “' + esc(q) + '”.</p>'; return; }
+        var shown = found.slice(-80).reverse();
+        res.innerHTML = '<p class="kp-micro">' + found.length + ' match' + (found.length === 1 ? '' : 'es') + (found.length > 80 ? ' · newest 80' : '') + '</p>' + shown.map(function (f) {
+          var a = Math.max(0, f.at - 50), b = Math.min(f.t.length, f.at + q.length + 70);
+          var snip = (a ? '…' : '') + esc(f.t.slice(a, f.at)) + '<mark>' + esc(f.t.slice(f.at, f.at + q.length)) + '</mark>' + esc(f.t.slice(f.at + q.length, b)) + (b < f.t.length ? '…' : '');
+          var c = chs[f.ch];
+          return '<button type="button" class="kp-search-hit" data-i="' + f.i + '"><span class="kp-micro">' + esc((f.ch ? 'Chapter ' + f.ch : 'Prologue') + (c ? ' · ' + c.title : '')) + '</span><span>' + snip + '</span></button>';
+        }).join('');
+      }
+      inp.addEventListener('input', function () { clearTimeout(t0); t0 = setTimeout(run, 120); });
+      body.addEventListener('click', function (ev) {
+        var sb = ev.target.closest('.kp-seg button');
+        if (sb) { filt = sb.getAttribute('data-v'); body.querySelectorAll('.kp-seg button').forEach(function (x) { x.classList.toggle('is-on', x === sb); }); run(); return; }
+        var hit = ev.target.closest('.kp-search-hit'); if (!hit) return;
+        sh.close();
+        jumpTo(+hit.getAttribute('data-i'));
+      });
+    }
+    function jumpTo(i) {
+      showStory();
+      var n = game.msgsFor(pl).length;
+      if (i < n - LIMIT) { LIMIT = n - i + 30; renderAll(false); }
+      finishTyping();
+      var node = ui.log.querySelector('[data-mi="' + i + '"]');
+      if (!node) return;
+      node.scrollIntoView({ block: 'center' });
+      st.atBottom = false; st.free = true;
+      node.classList.remove('is-found'); void node.offsetWidth; node.classList.add('is-found');
+      setTimeout(function () { node.classList.remove('is-found'); }, 2400);
+    }
+    function toggleRef(on) {
+      var open = on == null ? ui.ref.hidden : !!on;
+      if (open && !ui.ref._built) { ui.ref.innerHTML = refHtml(); ui.ref._built = true; }
+      ui.ref.hidden = !open;
+      ui.refBtn.classList.toggle('is-on', open);
+      ui.refBtn.setAttribute('aria-expanded', String(open));
+      if (open) ui.ref.scrollTop = 0;
+    }
+    function refHtml() {
+      var themW = 'partner';
+      var groups = [
+        ['Looking', [['look', 'look', 'Describe where you are again. (Short: l)'], ['examine <thing>', 'examine ', 'Look closely at something or someone. (Short: x)'], ['read <thing>', 'read ', 'A letter, a sign, a page.'], ['search <thing>', 'search ', 'Look through, under or inside.'], ['listen · smell', 'listen', 'Notice what you can’t see.']]],
+        ['Moving', [['north · south · east · west', 'north', 'Walk that way. (Short: n, s, e, w, ne, nw, se, sw)'], ['up · down · in · out', 'up', 'Stairs, ladders, doors.'], ['go to <place>', 'go to ', 'Straight there by any open way, even somewhere you haven’t been. Or tap a room on the Map.']]],
+        ['Things', [['take <thing>', 'take ', 'Pick it up. (drop puts it down)'], ['inventory', 'inventory', 'What you’re carrying. (Short: i) Or open the Bag.'], ['open · close <thing>', 'open ', 'Doors, boxes, drawers.'], ['use <thing> on <thing>', 'use ', 'A key on a lock, a lamp on the dark.'], ['put <thing> in <thing>', 'put ', 'Or on, under, into.'], ['combine <thing> with <thing>', 'combine ', 'Fit two things together.'], ['push · pull · turn · ring · light <thing>', 'push ', 'Most things do something.'], ['unlock <thing> with <key>', 'unlock ', '']]],
+        ['People', [['talk to <person>', 'talk to ', 'Start a conversation; its topics appear as chips.'], ['ask <person> about <topic>', 'ask about ', 'While talking, just “ask about …”.'], ['show <thing> to <person>', 'show ', 'Things and case-board cards both work.'], ['give <thing> to <person>', 'give ', ''], ['watch <person>', 'watch ', 'While your partner asks the questions, to catch a lie.'], ['bye', 'bye', 'End the conversation.']]],
+        ['Together', [['"hello', '"', 'Start with a quote mark to say it to your partner.'], ['give <thing> to ' + themW, 'give ', 'Hand it over when you’re in the same place.'], ['send <thing>', 'send ', 'It finds your partner wherever they are.'], ['show <thing> to ' + themW, 'show ', 'They can read it until they move on.'], ['hold <thing>', 'hold ', 'Some things need both of you at once.'], ['signal', 'signal', 'Call your partner to where you are (or use the Chat tab).']]],
+        ['Help', [['hint', 'hint', 'A nudge. Ask again for a bigger one.'], ['wait', 'wait', 'Let a moment pass.'], ['map · board · notes', 'map', 'Open a panel.']]],
+        ['Just to see what happens', [['jump · dance · shout · sing', 'jump', 'Try anything. The story answers.'], ['touch <thing> · kick <thing>', 'touch ', ''], ['hug ' + themW, 'hug ' + themW, '']]]
+      ];
+      return '<div class="kp-ref-head"><span class="kp-micro">What can I type?</span><span class="kp-sp"></span><button type="button" class="kp-ib" data-a="ref-x" aria-label="Close">' + icon('close', 16) + '</button></div>' +
+        '<p class="kp-small kp-muted">Short sentences that start with a verb. Words in <i>&lt;angle brackets&gt;</i> stand for a thing, person or place. Tap a line to try it.</p>' +
+        groups.map(function (g) {
+          return '<div class="kp-ref-g"><div class="kp-micro">' + esc(g[0]) + '</div>' + g[1].map(function (r) {
+            return '<button type="button" class="kp-ref-row" data-ins="' + esc(r[1]) + '"><code>' + esc(r[0]).replace(/&lt;([^&]+)&gt;/g, '<i>&lt;$1&gt;</i>') + '</code>' + (r[2] ? '<span>' + esc(r[2]) + '</span>' : '') + '</button>';
+          }).join('') + '</div>';
+        }).join('');
+    }
+    ui.refBtn.addEventListener('click', function () { toggleRef(); });
+    ui.ref.addEventListener('click', function (ev) {
+      if (ev.target.closest('[data-a="ref-x"]')) { toggleRef(false); return; }
+      var r = ev.target.closest('[data-ins]'); if (!r) return;
+      var v = r.getAttribute('data-ins');
+      toggleRef(false);
+      if (/\s$|^"$/.test(v)) setInput(v); else { submit(v); renderChips(); }
+    });
+
+    // ---------------------------------------------------------- partner menu
+    function mateMenu() {
+      var s = S(), Q = s.p[them], v = game.view(pl);
+      var body = h('div', 'kp-mate-sheet');
+      if (!Q.joined) {
+        body.innerHTML = '<p>' + esc(cap(U('partnerRole', 'your partner'))) + ' hasn’t joined yet.</p>' + (pl === 'A' ? '<button type="button" class="kp-btn is-primary" data-a="invite">' + icon('link', 16) + ' Copy the invite link</button>' : '');
+      } else {
+        var path = v.partner.same ? null : game.path(pl, Q.room);
+        body.innerHTML = '<div class="kp-mate-head"><span class="kp-mate-dot is-big"></span><div><b>' + esc(Q.name) + '</b><span class="kp-muted">' + (st.partner.on ? (v.partner.same ? 'Here with you' : 'At ' + esc(v.partner.roomName)) : esc(cap(U('partnerAway', 'out of reach'))) + (st.partner.at ? ' · last seen ' + ago(st.partner.at) : '')) +
+          (Q.talking && story.npcs[Q.talking] ? ' · talking to ' + esc(story.npcs[Q.talking].name) : '') + '</span></div></div>' +
+          '<div class="kp-actions">' + (path ? '<button type="button" class="kp-act-btn" data-a="goto">Go to ' + esc(v.partner.roomName) + '</button>' : '') +
+          '<button type="button" class="kp-act-btn" data-a="here">Call ' + esc(Q.name) + ' to where you are</button>' +
+          '<button type="button" class="kp-act-btn" data-a="bag">Pass them something…</button>' +
+          '<button type="button" class="kp-act-btn" data-a="chat">Say something</button></div>' +
+          '<div class="kp-emotes">' + EMOTES.map(function (em) { return '<button type="button" class="kp-emote-btn" data-em="' + em[0] + '">' + icon(em[1], 16) + '<span>' + esc(em[3]) + '</span></button>'; }).join('') + '</div>';
+      }
+      var sh = openSheet({ title: Q.joined ? Q.name : 'Your partner', kicker: 'Partner', body: body });
+      body.addEventListener('click', function (ev) {
+        var b = ev.target.closest('button'); if (!b) return;
+        var a = b.getAttribute('data-a'), em = b.getAttribute('data-em');
+        sh.close();
+        if (em) { send({ type: 'ping', what: 'emote:' + em }); sfx('ping'); }
+        if (a === 'invite') shareLink(e);
+        if (a === 'goto') { send({ type: 'go', to: Q.room, text: 'go to ' + story.rooms[Q.room].name.toLowerCase() }); showStory(); }
+        if (a === 'here') { send({ type: 'ping', what: 'here' }); sfx('ping'); }
+        if (a === 'bag') showPane('bag');
+        if (a === 'chat') showPane('chat');
+      });
+    }
+
+    // ---------------------------------------------------------- top bar
+    el.querySelector('.kp-top').addEventListener('click', function (ev) {
+      var b = ev.target.closest('[data-a]'); if (!b) return;
+      var a = b.getAttribute('data-a');
+      if (a === 'lobby') openLobby();
+      if (a === 'settings') openSettings();
+      if (a === 'menu') gameMenu();
+      if (a === 'mate') mateMenu();
+    });
+
+    renderNav();
+    renderTop();
+    if (st.wide) renderPane();
+    var ageT = setInterval(function () { renderTop(); }, 30000);
+
+    return {
+      close: function () {
+        st.closed = true;
+        clearInterval(ageT);
+        clearTimeout(st.hushT);
+        finishTyping();
+        window.removeEventListener('pointermove', onDragMove);
+        window.removeEventListener('pointerup', onDragEnd);
+        window.removeEventListener('pointercancel', onDragCancel);
+        var s = S();
+        patchGame(e.id, { last: s.t || Date.now(), ch: s.ch, mate: s.p[them].joined ? s.p[them].name : '', ended: !!s.ended });
+        if (bot) bot.timers.forEach(clearTimeout);
+        if (kb.k) kb.k.destroy();
+        el.classList.remove('has-kbd');
+        sess.close();
+      },
+      escape: function () {
+        if (!ui.sugg.hidden) { hideSugg(); return true; }
+        if (!ui.ref.hidden) { toggleRef(false); return true; }
+        if (SH) return false;
+        var pm = ui.pane && ui.pane._cur && ui.pane._cur._mod;
+        if (pm && paneVisible(st.pane) && pm.escape && pm.escape()) return true;
+        if (!st.wide && !st.story) { showStory(); return true; }
+        return false;
+      },
+      myName: function () { return nameOf(pl); },
+      rename: function (v) { v = String(v || '').replace(/\s+/g, ' ').trim().slice(0, 24); if (v) send({ type: 'name', name: v }); },
+      prefsChanged: function () {
+        if (ui.pane && ui.pane._cur) { ui.pane._cur._sig = ''; renderPane(); }
+        kb.pref = prefs().keys; kb.tucked = false; syncKeys();
+        ui.compass._sig = null; renderCompass();
+      },
+      _game: game, _sess: sess, _submit: submit
+    };
+  }
+
+  // ---------------------------------------------------------------- entry points
+  function open() { openLobby(); }
+  window.__cadeKeepers = {
+    open: open, openLink: openLink, close: closeAll,
+    // for tests
+    _games: function () { return games(); }, _current: function () { return G; }, _sheet: function () { return SH; }, _closeSheet: closeSheet
+  };
+  Cade.registerWidget({
+    name: NAME,
+    description: 'Mysteries for two players: two reporters in a village that keeps what the world forgets, two couriers on a frozen river, two inspectors on the last night train. Play together by invite link — live or over days',
+    icon: ICON,
+    tags: 'game,two player,2 player,multiplayer,co-op,coop,together,mystery,detective,text adventure,interactive fiction,zork,story,puzzle,invite,keepers',
+    open: open
+  });
+})();

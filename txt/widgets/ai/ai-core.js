@@ -306,9 +306,126 @@
     if (k) for (var n in k) if (k[n] && k[n].r > best) best = k[n].r;
     return best;
   }
+  // ---- effort / thinking ---------------------------------------------------------------------------
+  // How hard a model thinks, where the provider lets you say so. Nothing here is sent unless a
+  // caller passes o.effort / o.think to buildChat, and a level the model doesn't take is dropped
+  // rather than sent (a 400 otherwise) — so the AI widget, which passes neither, is unchanged.
+  //   anthropic        output_config.effort; thinking {type: adaptive, display: summarized} to
+  //                    stream a readable summary, or the model's own way to turn it off
+  //   reasoning_effort OpenAI reasoning models (o-series, GPT-5…), Gemini 2.5+, xAI Grok 3 mini,
+  //                    gpt-oss / Qwen3 on Groq, Together, LM Studio, other OpenAI-compatible servers
+  //   openrouter       reasoning: {effort}, OpenRouter's one switch for every reasoning model
+  //   ollama           think: true / false, or "low" | "medium" | "high" for gpt-oss
+  var EFFORT_ORDER = ['none', 'minimal', 'default', 'low', 'medium', 'high', 'xhigh', 'max'];
+  var EFFORT_LABELS = { none: 'None', minimal: 'Minimal', 'default': 'Default', low: 'Low', medium: 'Medium', high: 'High', xhigh: 'Extra high', max: 'Max' };
+  function effortRank(e) { return EFFORT_ORDER.indexOf(String(e || '')); }
+  var CLAUDE_ALL5 = /^claude-(fable|mythos)-|^claude-(opus|sonnet|haiku)-5|^claude-opus-4-[78]/;
+  var CLAUDE_46 = /^claude-(opus|sonnet)-4-6/;
+  function claudeSpec(id) {
+    var levels = CLAUDE_ALL5.test(id) ? ['low', 'medium', 'high', 'xhigh', 'max'] : CLAUDE_46.test(id) ? ['low', 'medium', 'high', 'max'] : /^claude-opus-4-5/.test(id) ? ['low', 'medium', 'high'] : null;
+    if (!levels) return null;
+    var adaptive = CLAUDE_ALL5.test(id) || CLAUDE_46.test(id), off = null;
+    // thinking off: impossible on Fable / Mythos / Opus 5.5; Sonnet 5.5 says between_tools; Opus 5 and
+    // Haiku 5.5 take disabled only at effort high or below; 4.6–4.8 and Sonnet 5 take it at any level
+    if (/^claude-(fable|mythos)-|^claude-opus-5-5/.test(id)) off = null;
+    else if (/^claude-sonnet-5-5/.test(id)) off = { body: { type: 'between_tools' }, max: 'high' };
+    else if (/^claude-opus-5(?!-\d)|^claude-haiku-5-5/.test(id)) off = { body: { type: 'disabled' }, max: 'high' };
+    else if (adaptive) off = { body: { type: 'disabled' }, max: '' };
+    return {
+      param: 'anthropic', levels: levels, def: /^claude-(opus|haiku)-5-5/.test(id) ? 'medium' : 'high',
+      show: adaptive, off: !!off, offBody: off ? off.body : null, offMax: off ? off.max : '',
+      thinksByDefault: !/^claude-(opus-4-[678]|sonnet-4-6|opus-4-5)/.test(id),
+      note: off ? '' : 'This model always thinks — lower the effort to make it think less'
+    };
+  }
+  // pid: provider or endpoint id; model: the model id; meta (optional): the model object from
+  // parseModels (OpenRouter says per model whether it reasons) → null or
+  // { param, levels: [...], def, show, off, offBody, offMax, thinksByDefault, note }
+  function effortSpec(pid, model, meta) {
+    var p = providerOf(pid), m = String(model || '').toLowerCase(), id = m.replace(/^.*\//, '').replace(/:.*$/, '');
+    var base = { param: '', levels: [], def: '', show: false, off: false, offBody: null, offMax: '', thinksByDefault: false, note: '' };
+    function mk(x) { var o = {}; for (var k in base) o[k] = base[k]; for (var k2 in x) o[k2] = x[k2]; return o; }
+    if (p.kind === 'anthropic') return claudeSpec(id);
+    if (p.kind === 'ollama') {
+      if (/gpt-oss/.test(m)) return mk({ param: 'ollama', levels: ['low', 'medium', 'high'], def: 'medium', thinksByDefault: true, note: 'gpt-oss always thinks; the level sets how much' });
+      if (/qwen3|deepseek-r1|deepseek-v3\.1|magistral|phi4-reasoning|cogito|granite3\.[23]|smallthinker/.test(m))
+        return mk({ param: 'ollama', show: true, off: true, offBody: false, thinksByDefault: true });
+      return null;
+    }
+    if (p.id === 'openrouter') {
+      if (meta && meta.reason === false) return null;
+      return mk({ param: 'openrouter', levels: ['low', 'medium', 'high'], note: meta && meta.reason ? '' : 'Models that don’t reason ignore it' });
+    }
+    if (p.id === 'openai') {
+      if (/chat|audio|realtime|search|-pro\b/.test(id) && !/^o\d/.test(id)) return /-pro\b/.test(id) ? mk({ param: 'reasoning_effort', levels: ['high'], def: 'high' }) : null;
+      var n = /^gpt-5\.(\d+)/.exec(id);
+      if (n) return mk({ param: 'reasoning_effort', levels: +n[1] >= 2 ? ['none', 'low', 'medium', 'high', 'xhigh'] : ['none', 'low', 'medium', 'high'], def: 'none', thinksByDefault: false });
+      if (/^gpt-5/.test(id)) return mk({ param: 'reasoning_effort', levels: ['minimal', 'low', 'medium', 'high'], def: 'medium', thinksByDefault: true });
+      if (/^o\d/.test(id)) return mk({ param: 'reasoning_effort', levels: ['low', 'medium', 'high'], def: 'medium', thinksByDefault: true });
+      return null;
+    }
+    if (p.id === 'gemini') return /^gemini-(2\.5|[3-9])/.test(id) && !/image|tts|live|audio|embed/.test(id) ? mk({ param: 'reasoning_effort', levels: ['low', 'medium', 'high'], thinksByDefault: true }) : null;
+    if (p.id === 'xai') return /grok-3-mini/.test(id) ? mk({ param: 'reasoning_effort', levels: ['low', 'high'], def: 'low', thinksByDefault: true }) : null;
+    if (/gpt-oss/.test(m)) return mk({ param: 'reasoning_effort', levels: ['low', 'medium', 'high'], def: 'medium', thinksByDefault: true });
+    if (p.id === 'groq' && /qwen3/.test(m)) return mk({ param: 'reasoning_effort', levels: ['none', 'default'], def: 'default', thinksByDefault: true });
+    return null;
+  }
+  // What buildChat will actually do with a wanted effort / think for this model:
+  // → { effort: '' | level, think: '' | 'show' | 'off', dropped: [why…] }
+  function effortPlan(spec, effort, think) {
+    var out = { effort: '', think: '', dropped: [] };
+    effort = String(effort || ''); think = String(think || '');
+    if (!spec) {
+      if (effort) out.dropped.push('effort (this model has no setting for it)');
+      if (think) out.dropped.push('thinking (this model has no setting for it)');
+      return out;
+    }
+    if (effort) { if (spec.levels.indexOf(effort) >= 0) out.effort = effort; else out.dropped.push('effort “' + effort + '” (this model takes ' + (spec.levels.join(', ') || 'none') + ')'); }
+    if (think === 'show') { if (spec.show) out.think = 'show'; else out.dropped.push('show thinking'); }
+    else if (think === 'off') {
+      var lvl = out.effort || spec.def;
+      if (!spec.off) out.dropped.push('thinking off (' + (spec.note || 'not offered by this model') + ')');
+      else if (spec.offMax && effortRank(lvl) > effortRank(spec.offMax)) out.dropped.push('thinking off (only at effort ' + spec.offMax + ' or lower)');
+      else out.think = 'off';
+    }
+    return out;
+  }
+  // Put the plan into a request body (mutates body).
+  function applyEffort(body, spec, plan) {
+    if (!spec || !plan) return body;
+    if (spec.param === 'anthropic') {
+      if (plan.effort) body.output_config = Object.assign({}, body.output_config || {}, { effort: plan.effort });
+      if (plan.think === 'show') body.thinking = { type: 'adaptive', display: 'summarized' };
+      else if (plan.think === 'off') body.thinking = JSON.parse(JSON.stringify(spec.offBody));
+    } else if (spec.param === 'ollama') {
+      if (plan.effort) body.think = plan.effort;
+      else if (plan.think === 'show') body.think = true;
+      else if (plan.think === 'off') body.think = false;
+    } else if (spec.param === 'reasoning_effort') {
+      if (plan.effort) body.reasoning_effort = plan.effort;
+    } else if (spec.param === 'openrouter') {
+      if (plan.effort) body.reasoning = { effort: plan.effort };
+    }
+    return body;
+  }
   // A streamed chat request → { url, init }.
-  // o: { kind, provider, base, apiKey, headers, model, messages, temperature, maxTokens, numCtx, stream, fallbacks }
+  // o: { kind, provider, base, apiKey, headers, model, messages, temperature, maxTokens, numCtx, stream, fallbacks,
+  //      effort, think ('show' | 'off'), modelMeta } — effort / think only where effortSpec allows them
   function buildChat(o) {
+    var r = buildChatBody(o);
+    if (o.effort || o.think) {
+      var spec = effortSpec(o.provider || (o.kind === 'ollama' ? 'ollama' : o.kind === 'anthropic' ? 'anthropic' : 'custom'), o.model, o.modelMeta);
+      var plan = effortPlan(spec, o.effort, o.think);
+      if (plan.effort || plan.think) {
+        var body = JSON.parse(r.init.body);
+        applyEffort(body, spec, plan);
+        r.init.body = JSON.stringify(body);
+      }
+      r.effort = plan;
+    }
+    return r;
+  }
+  function buildChatBody(o) {
     var stream = o.stream !== false, body, p = providerOf(o.provider);
     var msgs = (o.messages || []).map(function (m) { return { role: m.role, content: String(m.content == null ? '' : m.content) }; });
     if (o.kind === 'ollama') {
@@ -375,6 +492,7 @@
         if (p.id === 'openai' && !/^(gpt-|o\d|chatgpt-)/.test(id)) nonchat = true;
         out.push({ id: id, name: String(m.display_name || (p.id === 'openrouter' ? m.name : '') || id), ctx: ctx, out: num(m.max_tokens) || (m.top_provider && num(m.top_provider.max_completion_tokens)) || 0,
           price: price, size: 0, family: '', params: '', quant: '', embed: EMBED_RE.test(id) || !!nonchat, idle: m.loaded === false });
+        if (Array.isArray(m.supported_parameters)) out[out.length - 1].reason = m.supported_parameters.indexOf('reasoning') >= 0 || m.supported_parameters.indexOf('reasoning_effort') >= 0;
       });
     }
     var seen = {};
@@ -848,7 +966,7 @@
     }).then(function () {
       w.done();
       if (err) { err.partial = text; throw err; }
-      return { text: text, thinking: thinking, reason: reason || 'stop', usage: usage, model: model || o.model, ms: Math.round(nowMs() - t0), firstMs: firstMs };
+      return { text: text, thinking: thinking, reason: reason || 'stop', usage: usage, model: model || o.model, ms: Math.round(nowMs() - t0), firstMs: firstMs, effort: rq.effort || null };
     }, function (e) { w.done(); throw failFrom(e, w, text); });
   }
   // Is anything at url? cors fetch first; when that fails, a no-cors one tells
@@ -1099,7 +1217,7 @@
       v: RELAY.V, id: o.id, f: o.from, n: String(o.name || '').slice(0, 60), k: o.kind || '', d: o.did || '',
       p: String(o.provider || '').slice(0, 40), model: String(o.model || '').slice(0, 240),
       messages: (o.messages || []).map(function (m) { return { role: m.role, content: String(m.content == null ? '' : m.content) }; }),
-      opt: { temperature: o.temperature, maxTokens: o.maxTokens }
+      opt: { temperature: o.temperature, maxTokens: o.maxTokens, effort: o.effort || undefined, think: o.think || undefined }
     };
   }
   // A received question, checked and clamped → { ok, req } | { ok: false, code, msg }.
@@ -1124,7 +1242,9 @@
       model: typeof o.model === 'string' ? o.model.slice(0, 240) : '',
       messages: msgs,
       temperature: clampNum(opt.temperature, 0, 2, 0.7),
-      maxTokens: +opt.maxTokens > 0 ? Math.round(clampNum(opt.maxTokens, 1, RELAY.MAX_TOKENS, 1024)) : 0   // 0 = no limit
+      maxTokens: +opt.maxTokens > 0 ? Math.round(clampNum(opt.maxTokens, 1, RELAY.MAX_TOKENS, 1024)) : 0,   // 0 = no limit
+      effort: typeof opt.effort === 'string' && EFFORT_ORDER.indexOf(opt.effort) >= 0 ? opt.effort : '',      // checked again per model by buildChat
+      think: opt.think === 'show' || opt.think === 'off' ? opt.think : ''
     } };
   }
   // ---- what a host shares ----
@@ -1584,7 +1704,7 @@
       var m = me(), id = rid(14), text = '', done = false, firstText = false, waitingOk = false;
       var timeoutMs = h.timeoutMs || 120000;
       var resRef = null, reqRef = null, fn = null, tAck = null, tIdle = null, offAbort = null;
-      var payload = makeRequest({ id: id, from: m.inst, name: m.name, kind: m.kind, did: m.id, provider: q.provider, model: q.model, messages: q.messages, temperature: q.temperature, maxTokens: q.maxTokens });
+      var payload = makeRequest({ id: id, from: m.inst, name: m.name, kind: m.kind, did: m.id, provider: q.provider, model: q.model, messages: q.messages, temperature: q.temperature, maxTokens: q.maxTokens, effort: q.effort, think: q.think });
       var size = 0;
       payload.messages.forEach(function (x) { size += x.content.length; });
       if (size > L.REQ_MAX) return Promise.reject(AiError('too-big', 'Too big'));
@@ -1792,7 +1912,8 @@
     providerOf: providerOf, presetOf: presetOf, kindOf: kindOf, endpointProvider: endpointProvider, normBase: normBase, hostOf: hostOf, addressSpace: addressSpace, isHttp: isHttp,
     refKey: refKey, parseRef: parseRef, parsePrefModel: parsePrefModel,
     headersFor: headersFor, providerHeaders: providerHeaders, modelsRequest: modelsRequest, modelsUrl: modelsUrl, anthropicMessages: anthropicMessages,
-    buildChat: buildChat, tokenLimit: tokenLimit, costTier: costTier, qualityTier: qualityTier, PICKER_FILTERS: PICKER_FILTERS, normFilters: normFilters,
+    buildChat: buildChat, EFFORT_ORDER: EFFORT_ORDER, EFFORT_LABELS: EFFORT_LABELS, effortRank: effortRank, effortSpec: effortSpec, effortPlan: effortPlan, applyEffort: applyEffort,
+    tokenLimit: tokenLimit, costTier: costTier, qualityTier: qualityTier, PICKER_FILTERS: PICKER_FILTERS, normFilters: normFilters,
     filtersActive: filtersActive, passes: passes, sortModels: sortModels, bestScore: bestScore, anthropicMaxOut: anthropicMaxOut, parseModels: parseModels, chatModels: chatModels, pickModel: pickModel, readChunk: readChunk,
     ndjsonParser: ndjsonParser, sseParser: sseParser,
     AiError: AiError, errorMessage: errorMessage, classifyHttp: classifyHttp, refineNetwork: refineNetwork, isAbort: isAbort, explain: explain,

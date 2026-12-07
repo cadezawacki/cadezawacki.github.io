@@ -238,6 +238,38 @@ SMALL (encrypt+push runs on every set, debounced 800ms) and normalize
 defensively in `onChange` — another device may run older code. Works fully
 offline; catches up when creds + network appear.
 
+## Connectivity — `Cade.net`
+
+`navigator.onLine` only says a network interface is up (a phone with bars but
+no data, a dead Wi-Fi or a captive portal all read as online). The core
+measures reachability instead: a tiny uncached request (a HEAD of the site's
+favicon, then the sync database, then Google's 204 endpoint) every 30 s while
+online and every 10 s while offline, on `online` / `offline` / visibility /
+network-change events, and when a sync write goes unacknowledged. A fresh
+Firebase handshake or an acknowledged write counts as proof and skips a probe.
+The header's sync dot follows it (hollow red ring = no connection).
+
+| Member | What |
+| --- | --- |
+| `Cade.net.online` | `true` / `false`, or `null` before the first measurement |
+| `Cade.net.state` | `'unknown'` \| `'online'` \| `'offline'` |
+| `Cade.net.check()` | measure now → `Promise<boolean>` (deduped while one is in flight) |
+| `Cade.net.on(fn)` | `fn(online)` on every change; returns an unsubscribe function. The same change fires a `'cade-net'` window event (`detail: { online, state }`) |
+
+## Offline readiness — `Cade.offline`
+
+Whether a widget's files (manifest `entry`, `css` and `precache` list) are in
+the service worker's offline cache yet; an inline (built-in) widget is ready
+when `txt.html` is. The Ctrl+K picker and the Arcade show it as a small dot
+(filled = saved, hollow ring = not yet) and dim unsaved widgets while offline.
+List every file a widget needs in its manifest `precache` so the dot is honest.
+
+| Member | What |
+| --- | --- |
+| `Cade.offline.status(idOrName)` | `'ready'` \| `'missing'` \| `null` (not read yet / no Cache Storage) |
+| `Cade.offline.refresh(force)` | re-read the cache → `Promise` (at most every 8 s unless `force`) |
+| `Cade.offline.on(fn)` | called after each read; returns an unsubscribe function |
+
 ## Room system — `Cade.roomsApi`
 
 Late-bound surface over the live room/workspace state (never hold stale
@@ -314,6 +346,7 @@ Mirror widget (`txt/widgets/mirror/`).
 | `window.__cadeMdPreview` | `widgets/htmlpreview/htmlpreview-md.js` (lazy, with marked) | Live Preview's Markdown renderer: `create(marked)` → `render(src, {embed, image})` → keyed blocks `{k, l, h}`, `shellDoc`, `staticDoc` |
 | `window.sendLinkToDevice({url, title?, to?})` | core (`txt.html`, lazy-loads `widgets/linksend`) | opens the Send to device sheet for that link: sends to `to` (device id or name) or the only receiver online, otherwise lets the user pick; same path as `txt.html?send=` |
 | `window.__DecodeLabTranslate` | `widgets/decodelab/decodelab-translate.js` (lazy: Decode Lab, the Translate widget, the inline runtime) | the translator: `create({workerUrl, core})` → manager with `status(code, to)`, `download(code, onProgress, to)`, `translate(text, code, onProgress, to)` (`to` defaults to `'en'`; X → Y goes through English), `downloaded()`, `usage()`, `remove(code, 'from'\|'to'\|'both')`, `detect(text)`, `dispose()`; helpers `route`, `pairFromInfo`, `langFromName`, `LANGS` |
+| `window.__cadeKeepers` | `widgets/keepers/keepers.js` (lazy: the palette entry, or core when the page opens with `#keepers=…` — core strips the hash, then calls `openLink`) | the two-player story game: `open()` shows the lobby, `openLink(payloadOrUrl)` joins an invite, `close()`. Game lists ride `Cade.syncedBlob('keepers')`; play goes through the user's Firebase (`rooms/__cade_keepers_<id>`, every value sealed with the key in the link) or, with `Cade.store` `cade-keepers-local` = `'1'`, a same-device test transport. The engine (`keepers-engine.js`) is story-agnostic. A story is a `keepers-story-<id>.js` data file (registering `window.__KeepersStories[<id>]`, with its own wording in `S.ui`), optionally a `keepers-art-<id>.js` that adds its portraits and items via `__KeepersArt.add(<id>, …)`, an entry in `STORIES` in `keepers.js` (lobby card: title, kicker, blurb, art, `length`, `level` 1–5), a walkthrough test built on `keepers-testkit.js`, and its files in the manifest's `keepers` precache list. Stories: `ambry` (`keepers-story.js`), `linden`, `aurelia`. The practice case (`keepers-story-practice.js`, `openLink('practice')`) runs on a local in-memory session with a scripted partner from `S.bot` (`keepers-bot.js`); its events live in `Cade.store` `cade-keepers-practice`. The case board is `keepers-board.js` (`__KeepersBoard.mount(el, host)`) and the Tools tab is `keepers-tools.js` (`__KeepersTools.mount(el, host)`); both are plain modules the game mounts into a pane, and the tools' per-game state is `Cade.store` `cade-keepers-tools-<game>-<role>`. On a touch phone the story and the chat type through `keepers-keys.js` (`__KeepersKeys.mount(el, {onHide})`, then `target(input, {enter, label, autoCap})`): a built-in keyboard that stays open under them, with the inputs set to `inputmode="none"`; the `keys` pref (`built`/`phone`) switches back to the phone's keyboard, which then stays up between commands. The story's corner holds a compass of the room's exits (`compass` pref `on`/`off`); a tap sends `go <direction>`. |
 
 ## Internal (loader-only — don't call from modules)
 `Cade._setCurrent(ctx)`, `Cade._ctx()`, `Cade._configs`. The loader sets the
@@ -445,3 +478,11 @@ Registered by the AI widget (`txt/widgets/ai/`) once it has loaded; `Cade.ai.ver
 - `Cade.ai.chat(messages, { model, temperature, maxTokens, signal, onToken(delta, full) })` → Promise of the full answer. `model` is `"service:model"` (e.g. `"ollama:llama3.2"`, `"anthropic:claude-opus-5-5"`); left out, the note's pick or the default is used. `messages` may be a string; the AI preferences' system prompt is added when none is given. Rejects with an Error carrying `.code`, `.info { title, steps }` and `.partial` (text received so far).
 - `Cade.ai.models()` → Promise of `[{ id: "service:model", provider, model, name, via, host, where, price, ctx, score }]` — every model that can answer here, with its badge data (`price` per million tokens, `ctx` context window, `score` LMArena rating; `null`/`0` when no source has the model).
 - `Cade.ai.open()` opens the AI panel.
+- Effort: `Cade.ai.chat` also takes `effort` (`'none' | 'minimal' | 'low' | 'medium' | 'high' | 'xhigh' | 'max'`) and `think` (`'show'` streams a readable thinking summary where the model offers one, `'off'` turns thinking off where it can be). They are checked per model against `window.__cadeAiCore.effortSpec(provider, model)` — Anthropic `output_config.effort` / `thinking`, OpenAI-style `reasoning_effort`, OpenRouter `reasoning.effort`, Ollama `think` — and a level the model doesn't take is dropped, never sent. They travel to another device through the relay too.
+
+### Cade.aiHub — the AI Hub widget
+
+Registered by `txt/widgets/aihub/` once loaded (it uses the AI widget's service, so the same services and keys).
+
+- `Cade.aiHub.addTask({ title, prompt, agent, ctx: 'none' | 'note', links: [urls], run })` → Promise of the new task's id. `agent` is an agent id (`'assistant'`, `'thinker'`, `'quick'`, `'planner'` or the user's own); `run: true` queues it at once.
+- `Cade.aiHub.open()` opens the hub.

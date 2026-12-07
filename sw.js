@@ -15,7 +15,7 @@
 //     Code Runner's Python 'cade-py-<version>'): bypass, so nothing is stored twice
 // ============================================
 
-const CACHE_VERSION = 250;
+const CACHE_VERSION = 263;
 const CACHE_NAME = `cade-v${CACHE_VERSION}`;
 // Cade.project's folder, resolved against this worker's own URL so it is right
 // whether the site is served at a domain root or under a sub-path (e.g. a
@@ -136,10 +136,20 @@ self.addEventListener('install', (e) => {
     // revalidate alone only caches a module AFTER it's been fetched online once).
     // The manifest is the single source of truth — no duplicate list here.
     await precacheModules(cache);
+    await notifyCacheUpdated();
 
     await self.skipWaiting();
   })());
 });
+
+// Tell open pages the cache was (re)filled, so txt.html can refresh which
+// widgets are saved for offline use (the dots in the picker and the Arcade).
+async function notifyCacheUpdated() {
+  try {
+    const list = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const c of list) { try { c.postMessage({ type: 'cade-cache-updated' }); } catch {} }
+  } catch {}
+}
 
 // Precache module files enumerated by ./txt/manifest.json (best-effort).
 async function precacheModules(cache) {
@@ -171,6 +181,7 @@ self.addEventListener('activate', (e) => {
       keys.filter(k => /^cade-v\d+$/.test(k) && k !== CACHE_NAME).map(k => caches.delete(k))
     );
     await self.clients.claim();
+    await notifyCacheUpdated();
   })());
 });
 
@@ -278,6 +289,7 @@ self.addEventListener('message', (e) => {
       );
       // Refresh feature modules from the manifest too (reconnect without a bump).
       await precacheModules(cache);
+      await notifyCacheUpdated();
     });
   }
 });

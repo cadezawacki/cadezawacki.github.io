@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "2026.12.03-5",
+  "version": "2026.12.07-4",
   "modules": [
     {
       "id": "crawler",
@@ -2434,6 +2434,21 @@
       }
     },
     {
+      "id": "aihub",
+      "type": "widget",
+      "name": "AI Hub",
+      "description": "A workspace for your AI models: many chats, agents with their own model and effort level, a task queue with dependencies and links, and a live monitor of every run, its tokens and cost. Uses the AI widget’s services and keys",
+      "icon": "🧭",
+      "tags": "ai hub,ai,hub,agents,agent,tasks,task queue,monitor,effort,reasoning effort,thinking,extended thinking,chat,llm,claude,anthropic,openai,gemini,ollama,openrouter,links,bookmarks,cost,usage,tokens,dashboard,prompt,workflow",
+      "entry": "widgets/aihub/aihub.js",
+      "css": "widgets/aihub/aihub.css",
+      "precache": [
+        "widgets/ai/ai-core.js",
+        "widgets/ai/ai-service.js",
+        "widgets/ai/ai-scores.js"
+      ]
+    },
+    {
       "id": "beam-recv",
       "type": "plugin",
       "name": "Receive files from my other devices",
@@ -2741,6 +2756,37 @@
       ]
     },
     {
+      "id": "keepers",
+      "type": "widget",
+      "name": "The Keepers of Forgotten Things",
+      "description": "Mysteries for two players: two reporters in a village that keeps what the world forgets, two couriers on a frozen river, two inspectors on the last night train. Play together by invite link — live or over days",
+      "icon": "🧤",
+      "tags": "game,two player,2 player,multiplayer,co-op,coop,together,mystery,detective,text adventure,interactive fiction,zork,story,puzzle,invite,keepers,spy,espionage,train,night train",
+      "entry": "widgets/keepers/keepers.js",
+      "css": "widgets/keepers/keepers.css",
+      "precache": [
+        "widgets/keepers/keepers-engine.js",
+        "widgets/keepers/keepers-story.js",
+        "widgets/keepers/keepers-net.js",
+        "widgets/keepers/keepers-mini.js",
+        "widgets/keepers/keepers-mini.css",
+        "widgets/keepers/keepers-audio.js",
+        "widgets/keepers/keepers-art.js",
+        "widgets/keepers/keepers-story-linden.js",
+        "widgets/keepers/keepers-art-linden.js",
+        "widgets/keepers/keepers-story-aurelia.js",
+        "widgets/keepers/keepers-art-aurelia.js",
+        "widgets/keepers/keepers-bot.js",
+        "widgets/keepers/keepers-story-practice.js",
+        "widgets/keepers/keepers-art-practice.js",
+        "widgets/keepers/keepers-board.js",
+        "widgets/keepers/keepers-board.css",
+        "widgets/keepers/keepers-tools.js",
+        "widgets/keepers/keepers-tools.css",
+        "widgets/keepers/keepers-keys.js"
+      ]
+    },
+    {
       "id": "pong",
       "type": "widget",
       "name": "Pong",
@@ -3016,6 +3062,16 @@
         "widgets/convert/convert-pandoc.js",
         "widgets/convert/convert-pandoc-worker.js"
       ]
+    },
+    {
+      "id": "decpuzzle",
+      "type": "widget",
+      "name": "December Puzzle Decoder",
+      "description": "Decode the symbol-wheel strips: tap symbols in, set the key letter or let it find the English",
+      "icon": "❄",
+      "tags": "december,puzzle,decoder,cipher,wheel,decode,symbols,secret,message,caesar,rotation,brute force,code,clue,christmas,advent",
+      "entry": "widgets/decpuzzle/decpuzzle.js",
+      "css": "widgets/decpuzzle/decpuzzle.css"
     },
     {
       "id": "decodelab",
@@ -3767,6 +3823,25 @@
       "tags": "game,board,checkers,draughts,2 player,cpu",
       "entry": "widgets/checkers/checkers.js",
       "css": "widgets/checkers/checkers.css"
+    },
+    {
+      "id": "flankfire",
+      "type": "widget",
+      "name": "Flank & Fire",
+      "description": "WWII wargame: flank with infantry, shell with artillery, take the HQ — vs CPU or pass-and-play",
+      "icon": "⚑",
+      "tags": "game,board,wargame,war,strategy,military,artillery,infantry,headquarters,tactics,2 player,cpu,pass and play",
+      "entry": "widgets/flankfire/flankfire.js",
+      "css": "widgets/flankfire/flankfire.css",
+      "prefs": {
+        "title": "Flank & Fire",
+        "fields": [
+          { "key": "warn", "type": "toggle", "label": "Warn when a piece is under fire", "default": true, "hint": "Marks your pieces with ! when they would be lost if you ended the turn now, and says so in the status line" },
+          { "key": "prey", "type": "toggle", "label": "Mark pieces you are set to capture", "default": true, "hint": "A ◎ on enemy pieces your guns or infantry will take at the start of your next turn" },
+          { "key": "fire", "type": "toggle", "label": "Shade squares under fire", "default": true, "hint": "Blue and red hatching on every square each side's artillery covers" },
+          { "key": "fast", "type": "toggle", "label": "Quicker moves", "default": false, "hint": "Shorter animations, and the CPU plays its moves faster" }
+        ]
+      }
     },
     {
       "id": "seabattle",
