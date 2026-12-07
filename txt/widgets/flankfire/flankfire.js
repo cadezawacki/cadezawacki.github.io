@@ -908,13 +908,13 @@
   // Infantry are triangles pointing at the enemy; artillery are squares with an arrow for where they fire.
   // Dots on a piece: how many squares it moves. Stars: how far its guns reach. Airborne: a parachute over a triangle.
   // A piece is drawn as its own side sees it (Red's turned round), then turned with the board.
-  function starPath(cx, cy, R, r) {
+  function starPath(cx, cy, R, r, cls) {
     var d = '';
     for (var i = 0; i < 10; i++) {
       var a = -Math.PI / 2 + i * Math.PI / 5, rr = i & 1 ? r : R;
       d += (i ? 'L' : 'M') + (cx + Math.cos(a) * rr).toFixed(2) + ' ' + (cy + Math.sin(a) * rr).toFixed(2);
     }
-    return '<path class="sf" d="' + d + 'z"/>';
+    return '<path class="' + (cls || 'sf') + '" d="' + d + 'z"/>';
   }
   function row(n, y, gap, mk1) { var h = ''; for (var i = 0; i < n; i++) h += mk1(20 + (i - (n - 1) / 2) * gap, y); return h; }
   function dot(x, y, r) { return '<circle class="sf" cx="' + x + '" cy="' + y + '" r="' + (r || 2.5) + '"/>'; }
@@ -929,7 +929,8 @@
         '<path class="fr" d="M20 21.5 28.5 36.5H11.5z"/>' + dot(20, 31.5, 2.2);
     }
     if (t === HQ) {
-      return '<circle class="fr" cx="20" cy="20" r="14.8"/><path class="s" d="M14.5 10v17.5"/><path class="sf" d="M14.5 10 27.5 14.6 14.5 19.2z"/>' + dot(24.5, 25.5, 2.4);
+      // a big five-point star, centered on its own height so it sits level with the other pieces
+      return starPath(20, 21.8, 18.6, 9.4, 'fr') + dot(20, 21.8, 2.7);
     }
     return '<rect class="fr" x="8.5" y="8.5" width="23" height="23" rx="2.6"/>' +
       row(TYPES[t].range, 16.2, t === HART ? 7.2 : 8.6, function (x, y) { return starPath(x, y, 3.8, 1.6); }) +
