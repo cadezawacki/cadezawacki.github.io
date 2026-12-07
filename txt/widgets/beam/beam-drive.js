@@ -35,6 +35,14 @@
  *     beam-drop-core.js) leaves files and folders out of every shared drive;
  *     a change to it is followed within seconds (the room is watched).
  *   - A pull with ks (several files) is answered with one beam of them all.
+ *   - Links: any device can ask for a file on the web to be downloaded into
+ *     the folder (addLink): a sealed request under vd/<did>/dl/<id>. This
+ *     computer downloads it — straight from the site, streamed to disk, a
+ *     free name unless asked to replace — and writes how far it got next to
+ *     the request; done or failed requests go after a day, and removing one
+ *     stops it. A request made while this computer is away waits for it. A
+ *     page can only download what the site lets pages read (CORS): for the
+ *     rest, a download proxy of your own can be set here (setProxy).
  *   - One tab per browser shares the drive (a Web Lock).
  *
  * ANY DEVICE: watch(fn) → the drives on this account — this computer's own
@@ -49,7 +57,10 @@
  *   vd/<did>/m          {s: sealed {fo folder, n hostName, k kind, c files, b bytes}, at}       the drive (stays while it's shared)
  *   vd/<did>/on         {s: sealed {i hostInst, st 'ok' | 'perm' | 'off'}, at}                  while its page is open
  *   vd/<did>/f/<id>     {s: sealed {p path, s size, m mtime, t mime, h fingerprint} | {p, d: 1}, at}   one per file / folder
- * Local (Cade.idbStore): beamdrive:cfg {v, handle, folderName, at}, beamdrive:files {id: {p, s, m, t, h} | {p, d, h}},
+ *   vd/<did>/dl/<id>    {s: sealed {u link, a link to try next, d folder, n name, o 'keep'|'replace', by, bd}, at,
+ *                        st: {s: sealed {state 'downloading'|'done'|'error', got, total, p path, nm name, r replaced, why}, at}}
+ * Local: Cade.store cade-drive-proxy (a download proxy: its URL with {url} where the link goes);
+ * Cade.idbStore: beamdrive:cfg {v, handle, folderName, at}, beamdrive:files {id: {p, s, m, t, h} | {p, d, h}},
  *   beamdrive:zl {fingerprint: at} + beamdrive:z:<fingerprint> (compressed copies);
  *   drivehold:list {id: record} + drivehold:b:<id> (files fetched from other devices' drives). */
 (function () {
@@ -64,6 +75,10 @@
   var BATCH = 400;          // index entries per cloud write
   var PUT_WAIT = 60000;     // a sent upload not confirmed by then is shown as sent (not as placed)
   var MKDIR_WAIT = 20000;
+  var LINK_MAX = 2;                    // links downloaded at once
+  var LINK_KEEP = 24 * 3600 * 1000;    // a finished (or failed) link request stays this long, for the asker to see
+  var LINK_TICK = 2000;                // how often a download says how far it got
+  var PROXY_KEY = 'cade-drive-proxy';
   var IGNORE_ROOM = 'driveignore';   // a room of .gitignore rules every shared drive follows
   var IGNORE_HELP = '# driveignore — what Drive leaves out of every shared folder, written like a .gitignore file.\n' +
     '# One pattern per line; # starts a comment; ! brings something back; a trailing / means folders only;\n' +
@@ -134,11 +149,16 @@
     var n = counts(), jobs = [];
     Object.keys(V.jobs).forEach(function (x) { var J = V.jobs[x]; jobs.push({ name: J.man.files[0].n, to: J.peer, pct: J.prog ? J.prog.pct : 0, state: J.state }); });
     Object.keys(V.puts).forEach(function (x) { var P = V.puts[x]; if (P.J && !P.J.over) jobs.push({ name: P.J.man.files[0].n, from: P.J.peer, pct: P.J.prog ? P.J.prog.pct : 0, state: 'receiving' }); });
+    Object.keys(LK.jobs).forEach(function (id) {
+      var j = LK.jobs[id];
+      jobs.push({ name: j.name || j.site, site: j.site, link: true, got: j.got, total: j.total, pct: j.total ? Math.min(100, j.got * 100 / j.total) : 0, state: 'downloading' });
+    });
     return {
       supported: X.supported(), state: V.state, note: V.note, err: V.err, configured: !!V.cfg, folder: V.cfg ? V.cfg.folderName : '',
       files: n.files, bytes: n.bytes, dirs: n.dirs, waiting: Object.keys(V.pend).length, publishing: V.publishing, lastScan: V.lastScan,
       observing: !!V.observer, sync: Cade.cloud.configured(), jobs: jobs, log: V.log.slice(-8), packing: Object.keys(V.packs).length,
-      ignored: V.ignored, ignoreRules: IG.rules ? IG.rules.rules.length : 0, ignoreRoom: IGNORE_ROOM
+      ignored: V.ignored, ignoreRules: IG.rules ? IG.rules.rules.length : 0, ignoreRoom: IGNORE_ROOM,
+      links: Object.keys(LK.jobs).length, linksWaiting: LK.queue.length, proxy: proxyTemplate()
     };
   }
   var emitT = 0;
@@ -209,15 +229,18 @@
     if (V.pres) { V.pres.stop(); V.pres = null; }
     if (V.lock) { V.lock.drop(); V.lock = null; }
     ignoreOff();
+    linksOff();
   }
   // Present (and answer) even without the folder permission: the other devices then see why nothing comes.
   function begin(permitted) {
     V.err = '';
     if (!V.sig) { V.sig = true; X.sigOn(); }
     ignoreOn();
+    linksOn();
     setState(permitted ? 'running' : 'permission');
     present();
     if (!permitted) return;
+    runLinks();
     clearInterval(V.pruneT);
     V.pruneT = setInterval(prunePacks, 3600000);
     prunePacks();
@@ -275,8 +298,12 @@
     if (IG.ready && IG.text === null) await Promise.race([IG.ready, new Promise(function (r) { setTimeout(r, 3000); })]);
     else if (IG.ready && now() - IG.readAt > 60000) readIgnore();
     var ig = IG.rules && IG.rules.rules.length ? IG.rules : null;
-    var listing = await X.scan(V.cfg.handle, DC.DRIVE_DEPTH, DC.DRIVE_MAX, true, ig ? function (p, isDir) { return ig.own(p, isDir); } : null);
-    V.ignored = listing.ignored || 0;
+    var busyN = 0;
+    var listing = await X.scan(V.cfg.handle, DC.DRIVE_DEPTH, DC.DRIVE_MAX, true, function (p, isDir) {
+      if (!isDir && LK.busy[p.toLowerCase()]) { busyN++; return true; }   // a link still downloading: listed once it's whole
+      return ig ? ig.own(p, isDir) : false;
+    });
+    V.ignored = Math.max(0, (listing.ignored || 0) - busyN);
     var d = D.indexDiff(V.files, V.pend, listing, now(), newKey);
     V.pend = d.pend;
     if (d.put.length || d.del.length) await publish(d.put, d.del);
@@ -524,6 +551,166 @@
     }
   }
 
+  // ---- links: files on the web, downloaded into the folder ----------------------------------------------
+  // The requests (vd/<me>/dl) are followed while sharing; up to LINK_MAX download at once, the rest wait their turn.
+  var LK = { ref: null, fn: null, live: {}, reqs: {}, jobs: {}, queue: [], busy: {}, cache: {} };
+  function secure() { return !(window.location && window.location.protocol === 'http:'); }
+  function proxyTemplate() { try { return String(Cade.store.get(PROXY_KEY) || ''); } catch (e) { return ''; } }
+  function proxyUrl(u) {
+    var t = proxyTemplate().trim();
+    if (!t) return '';
+    return t.indexOf('{url}') >= 0 ? t.split('{url}').join(encodeURIComponent(u)) : t + encodeURIComponent(u);
+  }
+  function siteOf(u) { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return 'the site'; } }
+  function linksOn() {
+    if (LK.ref || LK.asking) return;
+    LK.asking = true;
+    ref('vd/' + me().id + '/dl').then(function (r) {
+      LK.asking = false;
+      if (!r || !V.running || LK.ref) return;
+      LK.ref = r;
+      LK.fn = r.on('value', function (snap) { onLinks(snap.val() || {}); });
+    }, function () { LK.asking = false; });
+  }
+  function linksOff() {
+    if (LK.ref && LK.fn) try { LK.ref.off('value', LK.fn); } catch (e) {}
+    LK.ref = LK.fn = null;
+    Object.keys(LK.jobs).forEach(function (id) { LK.jobs[id].quiet = true; LK.jobs[id].ac.abort(); });   // picked up again next time (it still says downloading)
+    LK.queue = []; LK.live = {};
+  }
+  function openLk(key, sealed) {
+    var c = LK.cache[key];
+    if (c && c.s === sealed) return Promise.resolve(c.v);
+    return Cade.cloud.unseal(sealed).then(function (v) { LK.cache[key] = { s: sealed, v: v }; return v; }, function () { return null; });
+  }
+  function onLinks(v) {
+    var t = snow();
+    LK.live = {};
+    Object.keys(v).forEach(function (id) { if (v[id] && typeof v[id].s === 'string') LK.live[id] = 1; });
+    // removed by whoever asked: stop it
+    Object.keys(LK.jobs).forEach(function (id) { if (!LK.live[id]) { LK.jobs[id].quiet = true; LK.jobs[id].ac.abort(); } });
+    LK.queue = LK.queue.filter(function (id) { return LK.live[id]; });
+    Object.keys(LK.cache).forEach(function (k) { if (!LK.live[k.split('/')[0]]) delete LK.cache[k]; });
+    Object.keys(LK.live).forEach(function (id) {
+      if (!/^[a-z0-9]{6,24}$/.test(id)) return;
+      var node = v[id], stS = node.st && typeof node.st.s === 'string' ? node.st.s : null;
+      Promise.all([openLk(id, node.s), stS ? openLk(id + '/st', stS) : null]).then(function (r) {
+        var req = r[0], st = r[1];
+        if (!req || typeof req.u !== 'string' || !LK.live[id]) return;   // not sealed with our key: not ours to act on
+        if (st && (st.state === 'done' || st.state === 'error')) {
+          if (t - (+node.at || 0) > LINK_KEEP && LK.ref) LK.ref.child(id).remove().catch(function () {});
+          return;
+        }
+        if (LK.jobs[id] || LK.queue.indexOf(id) >= 0) return;
+        LK.reqs[id] = req;
+        LK.queue.push(id);
+        emit();
+        runLinks();
+      });
+    });
+  }
+  function runLinks() {
+    if (!canScan()) return;   // shared and allowed: else they wait
+    while (Object.keys(LK.jobs).length < LINK_MAX && LK.queue.length) {
+      var id = LK.queue.shift();
+      if (LK.reqs[id] && LK.live[id]) fetchLink(id, LK.reqs[id]);
+    }
+  }
+  function linkStatus(id, st) {
+    if (!LK.ref || !LK.live[id]) return Promise.resolve();
+    var r = LK.ref;
+    return Cade.cloud.seal(st).then(function (sealed) { if (LK.live[id]) return r.child(id + '/st').set({ s: sealed, at: Cade.cloud.TIMESTAMP }); }).catch(function () {});
+  }
+  // The response for a link: straight from the site (https first), else through the proxy if one is set.
+  // A page can't tell "the site doesn't let pages read it" from "the site isn't there"; a no-cors try can.
+  async function openLink(req, signal) {
+    var c = D.checkLink(req.u, secure());
+    if (c.why) throw new Error(c.why);
+    var site = siteOf(c.url), tries = [c.url].concat(c.alt && !secure() ? [c.alt] : []), res = null;
+    for (var i = 0; i < tries.length && !res; i++) {
+      try { res = await window.fetch(tries[i], { mode: 'cors', credentials: 'omit', redirect: 'follow', signal: signal }); }
+      catch (e) { if (signal.aborted) throw e; }
+    }
+    if (!res) {
+      var px = proxyUrl(c.url);
+      if (px) {
+        try { res = await window.fetch(px, { mode: 'cors', credentials: 'omit', redirect: 'follow', signal: signal }); }
+        catch (e) { if (signal.aborted) throw e; throw new Error('Couldn’t download it from ' + site + ', nor through your download proxy'); }
+      } else {
+        var there = false;
+        try { await window.fetch(c.url, { mode: 'no-cors', credentials: 'omit', signal: signal }); there = true; } catch (e) { if (signal.aborted) throw e; }
+        throw new Error(there
+          ? site + ' doesn’t let web pages download its files (no CORS permission). Try a direct link from another site, or set a download proxy in Drive on this computer'
+          : 'Couldn’t reach ' + site + (c.alt ? ' over https' : '') + ' — is the link right, and is this computer online?');
+      }
+    }
+    if (!res.ok) throw new Error(site + ' answered ' + res.status + (res.statusText ? ' ' + res.statusText : '') + (res.status === 404 ? ' — no file there' : res.status === 403 || res.status === 401 ? ' — it needs signing in' : ''));
+    return res;
+  }
+  // Body → the writable, in ~1 MB writes, saying how far it got.
+  async function pump(res, w, job, id, signal) {
+    if (!res.body || typeof res.body.getReader !== 'function') { var b = await res.blob(); job.got = b.size; await w.write(b); return; }
+    var reader = res.body.getReader(), buf = [], n = 0, lastT = now();
+    var stop = function () { try { reader.cancel(); } catch (e) {} };
+    signal.addEventListener('abort', stop);
+    try {
+      for (;;) {
+        var r = await reader.read();
+        if (signal.aborted) throw new Error('Stopped');
+        if (r.done) break;
+        buf.push(r.value); n += r.value.byteLength; job.got += r.value.byteLength;
+        if (n >= 1024 * 1024) { await w.write(new Blob(buf)); buf = []; n = 0; }
+        var t = now();
+        if (t - lastT >= LINK_TICK) { lastT = t; linkStatus(id, { state: 'downloading', got: job.got, total: job.total, nm: job.name }); emit(); }
+      }
+      if (n) await w.write(new Blob(buf));
+    } finally { signal.removeEventListener('abort', stop); }
+  }
+  async function fetchLink(id, req) {
+    var ac = new AbortController(), job = LK.jobs[id] = { ac: ac, name: '', site: siteOf(req.u), got: 0, total: 0, quiet: false };
+    var dirH = null, name = '', made = false, low = '';
+    emit();
+    try {
+      linkStatus(id, { state: 'downloading', got: 0, total: 0 });
+      var res = await openLink(req, ac.signal);
+      job.total = +res.headers.get('content-length') || 0;
+      name = D.linkName(req.n, res.headers.get('content-disposition'), res.url || req.u, res.headers.get('content-type'), K.safeName);
+      var segs = D.safeDir(req.d, K.safeName); segs = segs ? segs.split('/') : [];
+      dirH = await X.dirAt(V.cfg.handle, segs, true);
+      var taken = {};
+      for await (var e of dirH.values()) taken[e.name.toLowerCase()] = e;
+      var ex = taken[name.toLowerCase()], replaced = false;
+      if (req.o === 'replace' && ex && ex.kind === 'file') { name = ex.name; replaced = true; }
+      else name = D.freeName(name, function (l) { return !!taken[l]; });
+      job.name = name;
+      if (!replaced) { low = segs.concat([name]).join('/').toLowerCase(); LK.busy[low] = 1; made = true; }   // a new file: out of the list until it's whole
+      var fh = await dirH.getFileHandle(name, { create: true });
+      var w = await fh.createWritable();
+      try { await pump(res, w, job, id, ac.signal); await w.close(); }
+      catch (err) { try { await w.abort(); } catch (e2) {} throw err; }
+      made = false;
+      var path = segs.concat([name]).join('/');
+      await linkStatus(id, { state: 'done', got: job.got, total: job.got, p: path, nm: name, r: replaced ? 1 : 0 });
+      note((replaced ? 'Replaced ' : 'Downloaded ') + path + ' from ' + job.site + (req.by ? ' (asked by ' + String(req.by).slice(0, 40) + ')' : ''));
+      try { Cade.showToast('💽 Downloaded ' + name + ' from ' + job.site + ' into “' + V.cfg.folderName + (segs.length ? '/' + segs.join('/') : '') + '”', 'success', 3000); } catch (x) {}
+    } catch (err) {
+      var stopped = ac.signal.aborted;
+      if (X.denied(err)) { stopObserver(); setState('permission'); }
+      if (!job.quiet) {
+        var why = stopped ? 'Stopped' : X.denied(err) ? notServing() : errMsg(err);
+        await linkStatus(id, { state: 'error', why: String(why).slice(0, 300), got: job.got, total: job.total, nm: name });
+        note('Couldn’t download ' + (name || job.site) + ': ' + why);
+      }
+    } finally {
+      if (made && dirH && name) { try { await dirH.removeEntry(name); } catch (x) {} }   // nothing half-written left behind
+      if (low) delete LK.busy[low];
+      delete LK.jobs[id];
+      kick(200);
+      emit();
+      runLinks();
+    }
+  }
+
   // ---- panel actions --------------------------------------------------------------------------------------
   // Must be called straight from a click (the picker needs the gesture).
   async function link() {
@@ -602,7 +789,7 @@
       var online = !!(d.inst && t - d.onAt < DC.HOST_ONLINE);
       return Object.assign({}, d, { online: online, ready: online && d.st === 'ok', needsOk: online && d.st === 'perm' });
     });
-    if (mine) drives.unshift(mine);
+    if (mine) { var mc = W.drives.filter(function (d) { return d.did === my.id; })[0]; mine.links = mc ? mc.links : []; drives.unshift(mine); }
     var fs = {};
     Object.keys(fstate).forEach(function (k) { fs[k] = Object.assign({}, fstate[k]); });
     return { drives: drives, uploads: ups.map(upView), held: heldList(), saving: Object.assign({}, saving), fetch: fetchView(), fstate: fs, sync: Cade.cloud.configured() };
@@ -652,6 +839,12 @@
       var keys = Object.keys(node.f || {}).filter(function (k) { return node.f[k] && typeof node.f[k].s === 'string'; });
       keys.forEach(function (k) { used[did + '/f/' + k] = 1; });
       jobs.push(Promise.all(keys.map(function (k) { return open(did + '/f/' + k, node.f[k].s).then(function (b) { return D.validEntry(k, b, K.safeName, K.safeMime); }); })));
+      var dl = node.dl || {}, lids = Object.keys(dl).filter(function (id) { return dl[id] && typeof dl[id].s === 'string'; });
+      jobs.push(Promise.all(lids.map(function (id) {
+        var st = dl[id].st && typeof dl[id].st.s === 'string' ? dl[id].st.s : null;
+        used[did + '/dl/' + id] = 1; if (st) used[did + '/dl/' + id + '/st'] = 1;
+        return Promise.all([open(did + '/dl/' + id, dl[id].s), st ? open(did + '/dl/' + id + '/st', st) : null]).then(function (r2) { return linkView(id, dl[id], r2[0], r2[1]); });
+      })));
       return Promise.all(jobs).then(function (r) {
         var m = r[0], on = r[1];
         if (!m) return null;
@@ -659,7 +852,8 @@
         entries.forEach(function (e) { if (!e.dir) { count++; bytes += e.size; } });
         return { did: did, folder: String(m.fo || 'Drive').slice(0, 80), host: String(m.n || 'Device').slice(0, 40), kind: m.k === 'phone' || m.k === 'tablet' ? m.k : 'desktop',
           inst: on && typeof on.i === 'string' ? on.i : '', st: on ? (on.st === 'perm' || on.st === 'off' ? on.st : 'ok') : '',
-          onAt: node.on ? +node.on.at || 0 : 0, entries: entries, count: count, bytes: bytes, at: +node.m.at || 0 };
+          onAt: node.on ? +node.on.at || 0 : 0, entries: entries, count: count, bytes: bytes, at: +node.m.at || 0,
+          links: r[3].filter(Boolean).sort(function (a, b) { return b.at - a.at; }) };
       });
     })).then(function (list) {
       if (g !== W.gen) return;
@@ -669,6 +863,32 @@
     });
   }
   function drive(did) { return did === me().id ? ownDrive() : W.drives.filter(function (d) { return d.did === did; })[0] || null; }
+  // A link request as the widget shows it.
+  function linkView(id, node, req, st) {
+    if (!req || typeof req.u !== 'string') return null;
+    var state = st && (st.state === 'downloading' || st.state === 'done' || st.state === 'error') ? st.state : 'queued';
+    return { id: id, url: String(req.u).slice(0, 2000), site: siteOf(req.u), name: String((st && st.nm) || req.n || '').slice(0, 200), dir: String(req.d || '').slice(0, 400),
+      by: String(req.by || '').slice(0, 40), at: +node.at || 0, state: state, got: st ? +st.got || 0 : 0, total: st ? +st.total || 0 : 0,
+      path: st && typeof st.p === 'string' ? st.p.slice(0, 400) : '', replaced: !!(st && st.r), why: st && st.why ? String(st.why).slice(0, 300) : '', replace: req.o === 'replace' };
+  }
+  // Ask a drive's computer to download a file from the web into a folder of the drive — it waits for that computer if
+  // it's away. opts: { name, replace }. → Promise of the request's id; rejects with why not.
+  function addLink(did, dir, url, opts) {
+    opts = opts || {};
+    var dv = drive(did);
+    if (!dv) return Promise.reject(new Error('That drive is gone'));
+    var c = D.checkLink(url, secure());
+    if (c.why) return Promise.reject(new Error(c.why));
+    var id = K.rid(12), d = me();
+    return ref('vd/' + did + '/dl/' + id).then(function (r) {
+      if (!r) throw new Error('Sync is not set up');
+      return Cade.cloud.seal({ u: c.url, a: c.alt || '', d: D.safeDir(dir, K.safeName), n: opts.name ? K.safeName(String(opts.name).trim()) : '', o: opts.replace ? 'replace' : 'keep', by: d.name, bd: d.id })
+        .then(function (sealed) { return r.set({ s: sealed, at: Cade.cloud.TIMESTAMP }); });
+    }).then(function () { return id; });
+  }
+  // Forget a link request: a download under way stops (and leaves nothing half-written).
+  function dropLink(did, id) { return ref('vd/' + did + '/dl/' + id).then(function (r) { if (r) return r.remove(); }); }
+  function setProxy(t) { try { Cade.store.set(PROXY_KEY, String(t || '').trim()); } catch (e) {} emit(); }
   // Can that drive's computer answer now? '' or why not.
   function unreachable(dv) {
     if (!dv) return 'That drive is gone';
@@ -1040,6 +1260,7 @@
     start: start, stop: stop, link: link, reconnect: reconnect, unlink: unlink, syncNow: syncNow,
     watch: watch, get: get, getMany: getMany, cancelFetch: cancelFetch, clearFetch: clearFetch, pullOf: pullOf, forget: forget,
     put: put, cancelUpload: cancelUp, clearUploads: clearUps, mkdir: mkdir, localFile: localFile,
+    addLink: addLink, dropLink: dropLink, setProxy: setProxy, proxy: proxyTemplate,
     held: function () { return loadHeld().then(heldList); }, heldBlob: heldBlob, unhold: unhold, clearHeld: clearHeld,
     // the driveignore room: open it (made with a short how-to the first time) — call from a click
     editIgnore: function () {
