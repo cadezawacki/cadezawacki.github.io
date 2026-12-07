@@ -17,12 +17,14 @@
  *   baseSvg(base, by)           SVG text for a sketch's base picture, or ''
  * }
  * update() is cheap when nothing changed (cards are diffed by id; the DOM and
- * the scroll position are kept). escape() closes the menu / drawer / editing /
+ * the scroll position are kept). escape() closes the menu / drawer / editing / handles /
  * string or marker mode and returns true if it did something.
  *
- * Layers, bottom to top: cards, marker ink, strings, pins, the string being
- * pulled. Cards have fixed footprints (the engine's board.boxOf), so the
- * engine can place new clues where nothing is, and so can we for new notes.
+ * Layers, bottom to top: cards, marker ink, strings, pins, the handles of the
+ * card being resized, the string being pulled. Cards have footprints (the
+ * engine's board.boxOf: S/M/L, or one set with the handles), so the engine can
+ * place new clues where nothing is, and so can we for new notes. Text on
+ * notes and questions shrinks to fit its card.
  * Everything that comes from the other player is either validated by the
  * engine or put into the page as text; a sketch's base picture is shown as
  * an <img> of a data: URL, never as markup. */
@@ -36,6 +38,10 @@
   var PENS = ['me', '#e05d5d', '#3f7fd9', '#2f9e6e', '#d9902a', 'hl'];
   var HL = { c: '#f2cf3b', w: 16, o: 0.45 };
   var ZMIN = 0.4, ZMAX = 2, HOLD_MS = 420;
+  // The resize handles: no top edge (the pin is there); corners last, so they win.
+  var HANDLES = ['e', 's', 'w', 'nw', 'ne', 'se', 'sw'];
+  var HX = { nw: -1, ne: 1, e: 1, se: 1, s: 0, sw: -1, w: -1 }, HY = { nw: -1, ne: -1, e: 0, se: 1, s: 1, sw: 1, w: 0 };
+  var FIT_MIN = 7;   // px on the board: the smallest a note's words get before they fade out
   var VIEWS = {};   // per story + role, survives remounts: zoom, scroll, what was seen
   var uid = 0;
 
@@ -71,17 +77,36 @@
   // Geometry: the engine's (so the page and the placement agree), or a copy.
   var FALLBACK = {
     BOX: { person: [112, 152], thing: [172, 76], lie: [172, 76], word: [156, 64], time: [140, 64], question: [184, 108], note: [152, 136], sketch: [176, 0] },
-    SCALE: { S: 0.8, M: 1, L: 1.3 }, EV_MAX: 14000
+    SCALE: { S: 0.8, M: 1, L: 1.3 }, FREE: { note: 1, question: 1 }, EV_MAX: 14000
   };
   function geo() { var E = root.__KeepersEngine; return (E && E.board) || null; }
-  function boxOf(kind, sz, sk) {
+  function boxOf(kind, sz, sk, wh) {
     var g = geo();
-    if (g) return g.boxOf(kind, sz, sk);
+    if (g) return g.boxOf(kind, sz, sk, wh);
+    if (wh && wh.length === 2) return [wh[0], wh[1]];
     var b = FALLBACK.BOX[kind] || FALLBACK.BOX.thing, f = FALLBACK.SCALE[sz] || 1, hh = b[1];
     if (kind === 'sketch') hh = Math.round(b[0] * Math.min(1.4, Math.max(0.5, sk && sk.w ? sk.h / sk.w : 0.75))) + 24;
     return [Math.round(b[0] * f), Math.round(hh * f)];
   }
   function scaleOf(sz) { return (geo() || FALLBACK).SCALE[sz] || 1; }
+  // Notes and questions take any shape from their handles; other cards keep theirs.
+  function isFree(kind) { return !!((geo() || {}).FREE || FALLBACK.FREE)[kind]; }
+  // The footprint the handles may give a card (the engine's limits), or null.
+  function fitBox(kind, w, hh, sk) {
+    var g = geo();
+    if (g && g.fit) return g.fit(kind, w, hh, sk);
+    if (typeof w !== 'number' || !isFinite(w)) return null;
+    var b = boxOf(kind, 'M', sk), lim = function (v, lo, hi) { return Math.round(clamp(v, lo, hi)); };
+    if (isFree(kind)) return typeof hh === 'number' && isFinite(hh) ? [lim(w, b[0] * 0.5, b[0] * 3), lim(hh, b[1] * 0.5, b[1] * 3)] : null;
+    var f = clamp(w / b[0], 0.6, 2.5);
+    return [Math.round(b[0] * f), Math.round(b[1] * f)];
+  }
+  // A card's type size (x 12px): S/M/L, or from its own footprint.
+  function fontOf(kind, sz, sk, wh) {
+    if (!wh) return scaleOf(sz);
+    var b = boxOf(kind, 'M', sk);
+    return isFree(kind) ? clamp(Math.sqrt(wh[0] * wh[1] / (b[0] * b[1])), 0.75, 1.6) : wh[0] / b[0];
+  }
 
   // Quadratic string from a to b that sags a little; and a piece of it (t0..t1).
   function sag(a, b) {
@@ -130,7 +155,7 @@
     var view = VIEWS[vkey] || (VIEWS[vkey] = { z: 0, sx: 0, sy: 0, seen: null, sseen: null });
     var V = {
       cards: {}, order: [], strs: {}, ink: {}, menu: null, drawer: null, dsig: '', edit: null, tie: null, pen: null,
-      press: null, drag: null, pull: null, pan: null, pinch: null, draw: null, auto: null, hl: {}, W: 0, H: 0, z: 1,
+      press: null, drag: null, pull: null, pan: null, pinch: null, draw: null, auto: null, hl: {}, W: 0, H: 0, z: 1, tf: null, rs: null,
       lsig: '', ssig: '', isig: '', csig: '', asig: '', restored: false, dead: false, timers: [], ptrs: {}, narrow: false, pending: null
     };
     var touchUI = !!(root.matchMedia && root.matchMedia('(hover: none)').matches);
@@ -161,7 +186,9 @@
       '<div class="kpb-view">' +
         '<div class="kpb-scroll"><div class="kpb-sizer"></div><div class="kpb-cork">' +
           '<div class="kpb-cards"></div><svg class="kpb-ink" aria-hidden="true"></svg><svg class="kpb-strs"></svg>' +
-          '<div class="kpb-pins"></div><svg class="kpb-band" aria-hidden="true"></svg><div class="kpb-pad" hidden></div>' +
+          '<div class="kpb-pins"></div>' +
+          '<div class="kpb-tf" hidden aria-hidden="true">' + HANDLES.map(function (k) { return '<span class="kpb-h is-' + k + (k.length === 1 ? ' is-edge' : '') + '" data-h="' + k + '"></span>'; }).join('') + '</div>' +
+          '<svg class="kpb-band" aria-hidden="true"></svg><div class="kpb-pad" hidden></div>' +
           '<div class="kpb-empty" hidden>The clues you find are pinned here. Add your own notes and questions, tie strings between things that belong together, and draw on the board — your partner sees it all.</div>' +
         '</div></div>' +
         '<div class="kpb-banner" hidden role="status"></div>' +
@@ -174,7 +201,7 @@
     var $ = function (s) { return el.querySelector(s); };
     var ui = {
       tools: $('.kpb-tools'), accuse: $('.kpb-accuse'), view: $('.kpb-view'), scroll: $('.kpb-scroll'), sizer: $('.kpb-sizer'), cork: $('.kpb-cork'),
-      cards: $('.kpb-cards'), ink: $('.kpb-ink'), strs: $('.kpb-strs'), pins: $('.kpb-pins'), band: $('.kpb-band'), pad: $('.kpb-pad'), empty: $('.kpb-empty'),
+      cards: $('.kpb-cards'), ink: $('.kpb-ink'), strs: $('.kpb-strs'), pins: $('.kpb-pins'), tf: $('.kpb-tf'), band: $('.kpb-band'), pad: $('.kpb-pad'), empty: $('.kpb-empty'),
       banner: $('.kpb-banner'), penbar: $('.kpb-penbar'), menu: $('.kpb-menu'), drawer: $('.kpb-drawer'), legend: $('.kpb-legend'), tip: $('.kpb-tip'), zl: $('.kpb-zl')
     };
     var bandPath = sv('path', { class: 'kpb-pull' }); ui.band.appendChild(bandPath);
@@ -249,7 +276,7 @@
       var B = s.board;
       if (kind === 'question') return kind + '\u0001' + B.q[id].text + '\u0001' + (B.q[id].a || '');
       if (kind === 'note') return kind + '\u0001' + B.note[id].text;
-      if (kind === 'sketch') return kind + '\u0001' + ((B.sz && B.sz[id]) || 'M');
+      if (kind === 'sketch') return kind + '\u0001' + ((B.wh && B.wh[id] && B.wh[id].join('x')) || (B.sz && B.sz[id]) || 'M');
       return kind;
     }
 
@@ -301,36 +328,42 @@
       if (V.pending) { var pd = V.pending; V.pending = null; if (pd.parentNode) pd.remove(); }
       chrome(s);
       // cards
-      var ids = cardIds(s), seen = {}, lay = false;
+      var ids = cardIds(s), seen = {}, lay = false, toFit = [];
       if (view.seen == null) { view.seen = {}; ids.forEach(function (id) { view.seen[id] = partnerT(s, id); }); }
       if (view.sseen == null) { view.sseen = {}; (B.strings || []).forEach(function (x) { view.sseen[x.id] = 1; }); }
       ids.forEach(function (id) {
         seen[id] = 1;
         var kind = kindOf(s, id), c = V.cards[id];
         if (!c) { c = V.cards[id] = newCard(id); lay = true; }
-        var sig = contentSig(s, id, kind);
-        if (c.sig !== sig && !(V.edit && V.edit.id === id)) { renderCard(s, c, id, kind); c.sig = sig; lay = true; }
-        var sz = (B.sz && B.sz[id]) || 'M', p = posOf(s, id), bx = boxOf(kind, sz, kind === 'sketch' ? B.sk[id].sk : null);
-        var dragging = V.drag && V.drag.id === id;
-        var l = p[0] + ',' + p[1] + ',' + bx[0] + ',' + bx[1] + ',' + ((B.z && B.z[id]) || 0);
-        if (c.l !== l && !dragging) {
-          c.x = p[0]; c.y = p[1]; c.w = bx[0]; c.h = bx[1]; c.zz = (B.z && B.z[id]) || 0; c.l = l;
-          c.el.style.left = c.x + 'px'; c.el.style.top = c.y + 'px'; c.el.style.width = c.w + 'px'; c.el.style.height = c.h + 'px';
-          c.el.style.fontSize = (12 * scaleOf(sz)) + 'px';
-          c.el.style.setProperty('--kpb-f', (12 * scaleOf(sz) * 1.08 / 16).toFixed(3));
+        var sig = contentSig(s, id, kind), sk = kind === 'sketch' ? B.sk[id].sk : null, wh = B.wh && B.wh[id];
+        var sz = (B.sz && B.sz[id]) || 'M', p = posOf(s, id), bx = boxOf(kind, sz, sk, wh), f = fontOf(kind, sz, sk, wh);
+        var dragging = V.drag && V.drag.id === id, sizing = V.rs && V.rs.id === id;
+        var l = p[0] + ',' + p[1] + ',' + bx[0] + ',' + bx[1] + ',' + f + ',' + ((B.z && B.z[id]) || 0);
+        if (c.l !== l && !dragging && !sizing) {
+          c.x = p[0]; c.y = p[1]; c.w = bx[0]; c.h = bx[1]; c.f = f; c.zz = (B.z && B.z[id]) || 0; c.l = l;
+          styleCard(c);
           lay = true;
         }
-        var cls = 'kpb-card is-' + kind + (sz !== 'M' ? ' is-' + sz : '') + (B.x && B.x[id] ? ' is-x' : '') + (c.hl || '') + (V.edit && V.edit.id === id ? ' is-edit' : '') +
-          (V.tie && V.tie.from === id ? ' is-from' : '') + (dragging ? ' is-drag' : '') + (V.menu && V.menu.id === id ? ' is-menu' : '') + (V.drawer === id ? ' is-open' : '');
+        if (c.sig !== sig && !(V.edit && V.edit.id === id) && !sizing) { renderCard(s, c, id, kind); c.sig = sig; lay = true; }
+        if (kind === 'note' || kind === 'question') {
+          c.want = sig + '\u0002' + c.w + 'x' + c.h + 'x' + c.f;
+          if ((c.fsig !== c.want || c.unfit) && !(V.edit && V.edit.id === id) && !sizing) toFit.push(c);
+        }
+        var cls = 'kpb-card is-' + kind + (!wh && sz !== 'M' ? ' is-' + sz : '') + (B.x && B.x[id] ? ' is-x' : '') + (c.hl || '') + (V.edit && V.edit.id === id ? ' is-edit' : '') +
+          (V.tie && V.tie.from === id ? ' is-from' : '') + (dragging ? ' is-drag' : '') + (V.menu && V.menu.id === id ? ' is-menu' : '') + (V.drawer === id ? ' is-open' : '') +
+          (V.tf && V.tf.id === id ? ' is-tf' : '') + (sizing ? ' is-rs' : '');
         if (c.el.className !== cls) c.el.className = cls;
         var pc = 'kpb-pin is-' + ownerOf(s, id);
         if (c.pinCls !== pc) { c.pinCls = pc; c.pin.className = pc + (c.covered ? ' is-under' : ''); }
         c.kind = kind;
       });
+      toFit.forEach(fitText);
       Object.keys(V.cards).forEach(function (id) {
         if (seen[id]) return;
         var c = V.cards[id];
         c.el.remove(); c.pin.remove(); delete V.cards[id]; lay = true;
+        if (V.rs && V.rs.id === id) { if (V.rs.raf) cancelAnimationFrame(V.rs.raf); V.rs = null; edge(); gesture(false); el.classList.remove('is-resizing'); }
+        if (V.tf && V.tf.id === id) setTf(null);
         if (V.drawer === id) closeDrawer();
         if (V.menu && V.menu.id === id) closeMenu();
         if (V.tie && V.tie.from === id) setTie(null);
@@ -344,10 +377,11 @@
       if (V.drawer) drawer(s, false);
       if (V.menu) placeMenu();
       if (V.pen) penbar();
+      if (V.tf) placeTf();
     }
 
     function newCard(id) {
-      var c = { el: h('div', 'kpb-card'), pin: h('span', 'kpb-pin'), sig: '', l: '', x: 0, y: 0, w: 0, h: 0, zz: 0, hl: '' };
+      var c = { id: id, el: h('div', 'kpb-card'), pin: h('span', 'kpb-pin'), sig: '', l: '', x: 0, y: 0, w: 0, h: 0, f: 1, zz: 0, hl: '', fsig: '', want: '', unfit: false };
       c.el.setAttribute('data-id', id); c.el.tabIndex = 0; c.el.setAttribute('role', 'button');
       c.pin.setAttribute('data-id', id); c.pin.title = 'Drag to another card to tie a string';
       var t = hash(id);
@@ -358,9 +392,45 @@
     function renderCard(s, c, id, kind) {
       c.el.innerHTML = cardInner(s, id, kind);
       c.el.setAttribute('aria-label', KIND[kind] + ': ' + short(titleOf(s, id), 80));
-      if (kind === 'sketch') {
-        var B = s.board, sk = B.sk[id].sk, sz = (B.sz && B.sz[id]) || 'M', bx = boxOf('sketch', sz, sk), f = scaleOf(sz);
-        c.el.querySelector('.kpb-skwrap').appendChild(sketchView(sk, B.sk[id].by, bx[0] - 12 * f, bx[1] - 30 * f));
+      if (kind === 'sketch') drawSketch(s, c, id);
+    }
+    // a sketch is drawn to its card's size (c.w × c.h, type size c.f)
+    function drawSketch(s, c, id) {
+      var k = s.board.sk[id], w = c.el.querySelector('.kpb-skwrap');
+      if (!k || !w) return;
+      w.textContent = '';
+      w.appendChild(sketchView(k.sk, k.by, c.w - 12 * c.f, c.h - 30 * c.f));
+    }
+    function styleCard(c) {
+      var st = c.el.style;
+      st.left = c.x + 'px'; st.top = c.y + 'px'; st.width = c.w + 'px'; st.height = c.h + 'px';
+      st.fontSize = (12 * c.f) + 'px';
+      st.setProperty('--kpb-f', (12 * c.f * 1.08 / 16).toFixed(3));
+    }
+    // The words on a note or a question get smaller until they fit the card
+    // (down to FIT_MIN px; past that they fade out at the bottom). Measured on
+    // the page, so a board that isn't showing waits until it is.
+    function fitText(c) {
+      var t = c.el.querySelector('.kpb-txt');
+      if (!t || t.classList.contains('is-editing')) return;
+      if (!c.el.clientHeight) { c.unfit = true; return; }
+      c.unfit = false; c.fsig = c.want;
+      var k0 = Math.min(1, FIT_MIN / (12 * c.f * (c.kind === 'question' ? 1.04 : 1.12)));
+      var over = function () { return t.scrollHeight > t.clientHeight + 1 || c.el.scrollHeight > c.el.clientHeight + 1; };
+      var set = function (k) { c.el.style.setProperty('--kpb-fit', k.toFixed(3)); };
+      t.classList.remove('is-clip');
+      set(1);
+      if (!over()) { c.el.style.removeProperty('--kpb-fit'); return; }
+      set(k0);
+      if (over()) { t.classList.add('is-clip'); return; }
+      var lo = k0, hi = 1;
+      for (var i = 0; i < 7; i++) { var m = (lo + hi) / 2; set(m); if (over()) hi = m; else lo = m; }
+      set(lo);
+    }
+    function refit(all) {
+      for (var id in V.cards) {
+        var c = V.cards[id];
+        if ((all || c.unfit) && (c.kind === 'note' || c.kind === 'question') && !(V.edit && V.edit.id === id) && !(V.rs && V.rs.id === id)) fitText(c);
       }
     }
 
@@ -464,7 +534,7 @@
         el.style.setProperty('--kpb-me', me === 'A' ? ca : cb); el.style.setProperty('--kpb-them', me === 'A' ? cb : ca);
         ui.legend.innerHTML = '<i class="is-' + me + '"></i>' + esc(nm[me] || '') + ' <span>(you)</span><i class="is-' + them + '"></i>' + esc(nm[them] || '');
         ui.tip.textContent = V.pen ? 'Draw on the board. Two fingers scroll.' : V.tie ? 'Tap the card to tie the string to.' :
-          touchUI ? 'Drag a pin onto a card to tie a string · hold a card to move it or for more · pinch to zoom' : 'Drag a pin onto a card to tie a string · right-click a card for more';
+          touchUI ? 'Drag a pin onto a card to tie a string · hold a card to move it, resize it or for more · pinch to zoom' : 'Drag a pin onto a card to tie a string · right-click a card for more · hold one to resize it';
       }
       var acc = !!call(host.canAccuse);
       if (acc !== V.acc) {
@@ -511,6 +581,7 @@
       ui.sizer.style.width = Math.ceil(V.W * z) + 'px'; ui.sizer.style.height = Math.ceil(V.H * z) + 'px';
       ui.zl.textContent = Math.round(z * 100) + '%';
       el.style.setProperty('--kpb-z', z);
+      el.style.setProperty('--kpb-iz', (1 / z).toFixed(4));
       var mx = 0, my = 0;
       for (var id in V.cards) { mx = Math.max(mx, V.cards[id].x + V.cards[id].w); my = Math.max(my, V.cards[id].y + V.cards[id].h); }
       size(mx, my);
@@ -574,7 +645,8 @@
     function openMenu(id, at) {
       closeMenu(); endEdit(true);
       var s = S(); if (!V.cards[id]) return;
-      var sz = (s.board.sz && s.board.sz[id]) || 'M';
+      if (V.tf && V.tf.id !== id) setTf(null);
+      var sz = sizeOf(s, id);
       V.menu = { id: id, at: at || null, arm: false, sl: ui.scroll.scrollLeft, st: ui.scroll.scrollTop };
       ui.menu.innerHTML = '<div class="kpb-mh"><span class="kp-micro">' + esc(KIND[kindOf(s, id)]) + '</span><b>' + esc(short(titleOf(s, id), 40)) + '</b></div>' + menuItems(id).map(function (it) {
         if (it[0] === 'size') return '<div class="kpb-mi kpb-sizes" role="group" aria-label="Size"><span>Size</span>' + ['S', 'M', 'L'].map(function (k) { return '<button type="button" role="menuitemradio" aria-checked="' + (k === sz) + '" data-m="size" data-v="' + k + '" class="' + (k === sz ? 'is-on' : '') + '">' + k + '</button>'; }).join('') + '</div>';
@@ -593,8 +665,9 @@
       if (m.at) { x = m.at[0] - vr.left + 4; y = m.at[1] - vr.top + 4; }
       else {
         var r = c.el.getBoundingClientRect();
-        x = r.left - vr.left; y = r.bottom - vr.top + 6;
-        if (y + mh > vr.height - 8 && r.top - vr.top - mh - 6 > 8) y = r.top - vr.top - mh - 6;
+        var gap = V.tf && V.tf.id === m.id ? 18 : 6;   // clear of the handles
+        x = r.left - vr.left; y = r.bottom - vr.top + gap;
+        if (y + mh > vr.height - 8 && r.top - vr.top - mh - gap > 8) y = r.top - vr.top - mh - gap;
       }
       ui.menu.style.left = clamp(x, 8, Math.max(8, vr.width - mw - 8)) + 'px';
       ui.menu.style.top = clamp(y, 8, Math.max(8, vr.height - mh - 8)) + 'px';
@@ -610,7 +683,7 @@
       var b = e.target.closest('[data-m]'); if (!b || !V.menu) return;
       var id = V.menu.id, a = b.getAttribute('data-m'), s = S();
       if (a === 'del' && !V.menu.arm) { V.menu.arm = true; b.classList.add('is-arm'); b.querySelector('span').textContent = 'Tap again to remove'; return; }
-      if (a === 'size') { var v = b.getAttribute('data-v'); if (v !== ((s.board.sz && s.board.sz[id]) || 'M')) { send({ op: 'size', id: id, s: v }); sfx('pin'); } closeMenu(); return; }
+      if (a === 'size') { var v = b.getAttribute('data-v'); if (v !== sizeOf(s, id)) { send({ op: 'size', id: id, s: v }); sfx('pin'); } closeMenu(); return; }
       closeMenu();
       act(id, a);
     });
@@ -619,6 +692,8 @@
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); var n = bs[(i + (e.key === 'ArrowDown' ? 1 : -1) + bs.length) % bs.length]; if (n) n.focus(); }
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); var id = V.menu && V.menu.id; closeMenu(); if (id && V.cards[id]) V.cards[id].el.focus({ preventScroll: true }); }
     });
+    // S, M or L; '' for a card sized with its handles
+    function sizeOf(s, id) { var B = s.board; return B.wh && B.wh[id] ? '' : (B.sz && B.sz[id]) || 'M'; }
     function act(id, a) {
       var s = S(), B = s.board, kind = kindOf(s, id);
       if (!kind) return;
@@ -640,6 +715,7 @@
       V.tie = id ? { from: id } : null;
       if (id) {
         if (V.pen) setPen(false);
+        setTf(null);
         V.cards[id].el.classList.add('is-from');
         ui.banner.innerHTML = '<span>' + icon('string', 16) + '</span><span class="kpb-bt">Tie <b>' + esc(short(titleOf(S(), id), 28)) + '</b> to… <span class="kpb-muted">tap a card</span></span><button type="button" class="kp-btn is-sm" data-b="untie">Cancel</button>';
         ui.banner.hidden = false;
@@ -685,7 +761,7 @@
 
     // ---------------------------------------------------------------- editing on the card
     function startEdit(id, field) {
-      endEdit(true); closeMenu();
+      endEdit(true); closeMenu(); setTf(null);
       var s = S(), B = s.board, c = V.cards[id], kind = kindOf(s, id);
       if (!c || (kind !== 'note' && kind !== 'question')) return;
       if (field === 'ans' && kind !== 'question') return;
@@ -705,7 +781,7 @@
       reveal(id);
     }
     function draftCard(kind, near) {
-      endEdit(true); closeMenu(); setTie(null);
+      endEdit(true); closeMenu(); setTie(null); setTf(null);
       if (V.pen) setPen(false);
       var k = kind === 'q' ? 'question' : 'note', bx = boxOf(k, 'M'), g = geo(), s = S();
       near = near || center();
@@ -847,7 +923,7 @@
 
     // ---------------------------------------------------------------- the marker
     function setPen(on) {
-      if (on) { endEdit(true); closeMenu(); setTie(null); if (V.narrow) closeDrawer(); }
+      if (on) { endEdit(true); closeMenu(); setTie(null); setTf(null); if (V.narrow) closeDrawer(); }
       V.pen = on ? { c: (V.pen && V.pen.c) || 0, erase: false } : null;
       el.classList.toggle('is-pen', !!on);
       ui.pad.hidden = !on;
@@ -954,22 +1030,31 @@
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       var t = e.target;
       if (t.closest('.kpb-ta') || t.closest('.kpb-more')) return;
+      var hd = t.closest('.kpb-h');
+      if (hd && V.tf && !V.press && !V.drag && !V.pull && !V.rs) { startResize(e, hd.getAttribute('data-h')); return; }
       if (V.menu && !ui.menu.contains(t)) closeMenu();
-      if (V.press || V.drag || V.pull) return;
+      if (V.press || V.drag || V.pull || V.rs) return;
       var pin = t.closest('.kpb-pin');
-      if (pin) { startPull(e, pin.getAttribute('data-id')); return; }
+      if (pin) { if (V.tf && V.tf.id !== pin.getAttribute('data-id')) setTf(null); startPull(e, pin.getAttribute('data-id')); return; }
       var ce = t.closest('.kpb-card'), id = ce && !ce.classList.contains('is-draft') ? ce.getAttribute('data-id') : null;
       if (ce && ce.classList.contains('is-draft')) return;
       var hit = t.closest('.kpb-str-hit'), sid = hit ? hit.getAttribute('data-sid') : null;
       if (sid && !id) { var bp = toBoard(e.clientX, e.clientY); id = cardAt(bp[0], bp[1]); }
-      V.press = { pid: e.pointerId, type: e.pointerType, x: e.clientX, y: e.clientY, id: id, sid: sid, lifted: false, t: Date.now(), timer: 0, ans: !!t.closest('.kpb-ans') };
+      if (V.tf && V.tf.id !== id) setTf(null);
+      V.press = { pid: e.pointerId, type: e.pointerType, x: e.clientX, y: e.clientY, id: id, sid: sid, lifted: false, t: Date.now(), timer: 0, ans: !!t.closest('.kpb-ans'),
+        pre: !!(id && V.tf && V.tf.id === id) };   // the card with handles moves at once
       if (id && e.pointerType !== 'mouse') {
+        // hold: the card lifts, shows its handles, and moves with the finger; let go for the menu
         V.press.timer = later(function () {
           var P = V.press; if (!P || P.pid !== e.pointerId || !V.cards[P.id]) return;
           P.lifted = true;
           V.cards[P.id].el.classList.add('is-lift');
+          setTf(P.id);
           if (navigator.vibrate) { try { navigator.vibrate(8); } catch (x) { /* ignore */ } }
         }, HOLD_MS);
+      } else if (id && e.pointerType === 'mouse') {
+        // a mouse held still on a card shows its handles
+        V.press.timer = later(function () { var P = V.press; if (P && P.pid === e.pointerId && V.cards[P.id]) { P.held = true; setTf(P.id); } }, HOLD_MS);
       } else if (!id && e.pointerType === 'mouse') {
         V.press.pan = { sl: ui.scroll.scrollLeft, st: ui.scroll.scrollTop };
       } else if (!id && e.pointerType !== 'mouse') {
@@ -978,6 +1063,7 @@
       gesture(true);
     }
     function onMove(e) {
+      if (V.rs && e.pointerId === V.rs.pid) { rsMove(e); return; }
       if (V.pull && e.pointerId === V.pull.pid) { pullMove(e); return; }
       var P = V.press;
       if (V.drag && e.pointerId === V.drag.pid) { dragMove(e); return; }
@@ -988,10 +1074,11 @@
         if (P.pan && far > 3) { P.moved = true; ui.scroll.scrollLeft = P.pan.sl - dx; ui.scroll.scrollTop = P.pan.st - dy; el.classList.add('is-panning'); }
         return;
       }
-      if (!P.lifted && far > 9) { cancelPress(); return; }
-      if (P.lifted && P.id && far > 6) startDrag(e);
+      if (!P.lifted && !P.pre && far > 9) { cancelPress(); return; }
+      if ((P.lifted || P.pre) && P.id && far > 6) startDrag(e);
     }
     function onUp(e) {
+      if (V.rs && e.pointerId === V.rs.pid) { rsEnd(e); return; }
       if (V.pull && e.pointerId === V.pull.pid) { pullEnd(e); return; }
       if (V.drag && e.pointerId === V.drag.pid) { dragEnd(e); return; }
       var P = V.press;
@@ -1001,9 +1088,10 @@
       if (e.type === 'pointercancel' || P.moved) return;
       var at = [e.clientX, e.clientY];
       if (P.lifted) { if (P.id) openMenu(P.id); else boardMenu(at); return; }
+      if (P.held) return;
       if (V.tie) { if (P.id && P.id !== V.tie.from) { tie(V.tie.from, P.id); setTie(null); } else if (P.id === V.tie.from) setTie(null); return; }
       if (P.sid && V.strs[P.sid]) { stringMenu(P.sid, at); return; }
-      if (P.id) { activate(P.id, P.ans); return; }
+      if (P.id) { setTf(null); activate(P.id, P.ans); return; }
       if (V.drawer) closeDrawer();
     }
     function cancelPress() {
@@ -1055,6 +1143,7 @@
       c.el.style.left = c.x + 'px'; c.el.style.top = c.y + 'px';
       placePin(c);
       D.strs.forEach(drawStr);
+      if (V.tf && V.tf.id === D.id) placeTf();
       edge(D.lx, D.ly, dragMove);
     }
     function dragEnd(e) {
@@ -1069,6 +1158,87 @@
       sfx('pin');
       update();
     }
+    // ---------------------------------------------------------------- handles: resizing a card
+    // Hold a card (or press a mouse on it and wait) and it shows handles:
+    // notes and questions take any shape, other cards scale. The card stays
+    // selected until you press somewhere else.
+    function setTf(id) {
+      var prev = V.tf && V.cards[V.tf.id];
+      if (prev) prev.el.classList.remove('is-tf');
+      V.tf = id && V.cards[id] ? { id: id } : null;
+      if (V.tf) V.cards[id].el.classList.add('is-tf');
+      placeTf();
+    }
+    function placeTf() {
+      var c = V.tf && V.cards[V.tf.id];
+      if (!c) { ui.tf.hidden = true; return; }
+      var st = ui.tf.style, cls = 'kpb-tf' + (isFree(c.kind) ? ' is-free' : '');
+      if (ui.tf.className !== cls) ui.tf.className = cls;
+      st.left = c.x + 'px'; st.top = c.y + 'px'; st.width = c.w + 'px'; st.height = c.h + 'px';
+      ui.tf.hidden = false;
+    }
+    function startResize(e, hd) {
+      var id = V.tf.id, c = V.cards[id], s = S(), kind = kindOf(s, id);
+      if (!c || !kind || !HX.hasOwnProperty(hd)) return;
+      if (!isFree(kind) && (!HX[hd] || !HY[hd])) return;   // a card that keeps its shape: corners only
+      e.preventDefault();
+      closeMenu();
+      V.rs = { id: id, pid: e.pointerId, hx: HX[hd], hy: HY[hd], x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, sl: ui.scroll.scrollLeft, st: ui.scroll.scrollTop,
+        ox: c.x, oy: c.y, ow: c.w, oh: c.h, c: c, kind: kind, sk: kind === 'sketch' ? s.board.sk[id].sk : null, free: isFree(kind), strs: stringsOf(id), raf: 0 };
+      c.el.classList.add('is-rs');
+      el.classList.add('is-resizing');
+      try { ui.scroll.setPointerCapture(e.pointerId); } catch (x) { /* ignore */ }
+      gesture(true);
+    }
+    function rsMove(e) {
+      var R = V.rs;
+      if (e) { R.lx = e.clientX; R.ly = e.clientY; if (e.cancelable) e.preventDefault(); }
+      var dx = (R.lx - R.x + ui.scroll.scrollLeft - R.sl) / V.z, dy = (R.ly - R.y + ui.scroll.scrollTop - R.st) / V.z;
+      var w = R.ow + R.hx * dx, hh = R.oh + R.hy * dy, wh;
+      // a handle on the left or the top stops at the board's edge
+      if (R.hx < 0) w = Math.min(w, R.ox + R.ow);
+      if (R.hy < 0) hh = Math.min(hh, R.oy + R.oh);
+      if (R.free) wh = fitBox(R.kind, R.hx ? w : R.ow, R.hy ? hh : R.oh, R.sk);
+      else {
+        // the corner slides along the card's diagonal
+        var k = (w * R.ow + hh * R.oh) / (R.ow * R.ow + R.oh * R.oh);
+        if (R.hx < 0) k = Math.min(k, (R.ox + R.ow) / R.ow);
+        if (R.hy < 0) k = Math.min(k, (R.oy + R.oh) / R.oh);
+        wh = fitBox(R.kind, R.ow * k, R.oh * k, R.sk);
+      }
+      if (wh) {
+        var c = R.c, nx = Math.max(0, R.hx < 0 ? R.ox + R.ow - wh[0] : R.ox), ny = Math.max(0, R.hy < 0 ? R.oy + R.oh - wh[1] : R.oy);
+        if (c.x !== nx || c.y !== ny || c.w !== wh[0] || c.h !== wh[1]) {
+          c.x = nx; c.y = ny; c.w = wh[0]; c.h = wh[1]; c.f = fontOf(R.kind, null, R.sk, wh);
+          styleCard(c);
+          placePin(c);
+          R.strs.forEach(drawStr);
+          placeTf();
+          if (!R.raf) R.raf = requestAnimationFrame(function () {
+            R.raf = 0;
+            if (V.dead || V.rs !== R) return;
+            if (R.kind === 'sketch') drawSketch(S(), c, R.id); else fitText(c);
+          });
+        }
+      }
+      edge(R.lx, R.ly, rsMove);
+    }
+    function rsEnd(e) {
+      var R = V.rs; V.rs = null;
+      if (R.raf) cancelAnimationFrame(R.raf);
+      edge();
+      gesture(false);
+      el.classList.remove('is-resizing');
+      var c = R.c, same = c.x === R.ox && c.y === R.oy && c.w === R.ow && c.h === R.oh;
+      c.el.classList.remove('is-rs');
+      c.l = ''; c.fsig = '';
+      if (R.kind === 'sketch') c.sig = '';
+      if (e.type === 'pointercancel' || same) { update(); return; }
+      send({ op: 'box', id: R.id, w: c.w, h: c.h, x: c.x, y: c.y, top: 1 });
+      sfx('pin');
+      update();
+    }
+
     // pulling a string from a pin
     function startPull(e, id) {
       var c = V.cards[id]; if (!c) return;
@@ -1153,7 +1323,7 @@
       if (id) openMenu(id, [e.clientX, e.clientY]); else boardMenu([e.clientX, e.clientY]);
     });
     // While a card or a string is being dragged by touch, the board must not scroll.
-    var stopTouch = function (e) { if (V.drag || V.pull || (V.press && V.press.lifted)) { if (e.cancelable) e.preventDefault(); } };
+    var stopTouch = function (e) { if (V.drag || V.pull || V.rs || (V.press && (V.press.lifted || V.press.pre))) { if (e.cancelable) e.preventDefault(); } };
     ui.scroll.addEventListener('touchmove', stopTouch, { passive: false });
     ui.scroll.addEventListener('click', function (e) {
       var m = e.target.closest('.kpb-more');
@@ -1205,7 +1375,7 @@
     function pinchMid(pts, r) { return [(pts[0][0] + pts[1][0]) / 2 - r.left, (pts[0][1] + pts[1][1]) / 2 - r.top]; }
     function pinchDist(pts) { return Math.hypot(pts[0][0] - pts[1][0], pts[0][1] - pts[1][1]); }
     ui.scroll.addEventListener('touchstart', function (e) {
-      if (V.pen || V.dead || e.touches.length !== 2 || V.drag || V.pull) return;   // a card in hand: a second finger does nothing
+      if (V.pen || V.dead || e.touches.length !== 2 || V.drag || V.pull || V.rs) return;   // a card in hand: a second finger does nothing
       cancelPress();
       pinchStart(tpts(e));
     }, { passive: true });
@@ -1268,16 +1438,20 @@
       for (var id in V.cards) { mx = Math.max(mx, V.cards[id].x + V.cards[id].w); my = Math.max(my, V.cards[id].y + V.cards[id].h); }
       size(mx, my);
       highlights();
+      refit(false);
       if (V.menu) placeMenu();
     }) : null;
     if (ro) ro.observe(ui.view);
+    // the words were measured in a fallback font: again once the real one is in
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (!V.dead) refit(true); }, function () { /* ignore */ });
     var onVis = function () { if (!V.dead) highlights(); };
     document.addEventListener('visibilitychange', onVis);
 
     function escape() {
       if (V.edit) { endEdit(false); return true; }
       if (V.menu) { var g = V.menu.sid && V.strs[V.menu.sid]; if (g) g.g.classList.remove('is-hot'); closeMenu(); return true; }
-      if (V.pull || V.drag) return true;
+      if (V.pull || V.drag || V.rs) return true;
+      if (V.tf) { setTf(null); return true; }
       if (V.tie) { setTie(null); return true; }
       if (V.pen) { setPen(false); return true; }
       if (V.drawer) { closeDrawer(); return true; }
@@ -1289,6 +1463,7 @@
       V.dead = true;
       V.timers.forEach(clearTimeout); V.timers = [];
       if (V.auto) cancelAnimationFrame(V.auto.raf);
+      if (V.rs && V.rs.raf) cancelAnimationFrame(V.rs.raf);
       if (scrollRaf) cancelAnimationFrame(scrollRaf);
       gesture(false);
       document.removeEventListener('pointerdown', outside, true);

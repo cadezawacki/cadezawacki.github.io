@@ -855,15 +855,30 @@
   //   note {id: {text, by}}  sk {id: {by, sk}}  x {id: by} (crossed out)
   //   sz {id: 'S'|'L'}  z {id: n} (brought to front; zN counts)  ink [{id, by, c, w, o, d}]
   //   ed {id: [by, t]} (who last changed a card, and when: the page rings the partner's changes)
-  // Every card has a fixed footprint (board px; S and L scale it). The page
-  // draws cards to it and new cards are placed so footprints never overlap.
+  //   wh {id: [w, h]} (a footprint set with the card's handles; it replaces sz)
+  // Every card has a footprint (board px; S and L scale it, or the card's own
+  // wh). The page draws cards to it and new cards are placed so footprints
+  // never overlap.
   var BOX = { person: [112, 152], thing: [172, 76], lie: [172, 76], word: [156, 64], time: [140, 64], question: [184, 108], note: [152, 136], sketch: [176, 0] };
   var BSCALE = { S: 0.8, M: 1, L: 1.3 };
+  // Notes and questions take any shape (each side 0.5x to 3x its usual); the
+  // other cards keep theirs and scale (0.6x to 2.5x).
+  var BFREE = { note: 1, question: 1 }, BWH = [0.5, 3], BSC = [0.6, 2.5];
   var BOARD_W = 1000, BMARGIN = 24, BGAP = 18, BMAX = 4000, BEV_MAX = 14000;
-  function boxOf(kind, sz, sk) {
+  function boxOf(kind, sz, sk, wh) {
+    if (wh && wh.length === 2) return [wh[0], wh[1]];
     var b = BOX[kind] || BOX.thing, f = BSCALE[sz] || 1, h = b[1];
     if (kind === 'sketch') h = Math.round(b[0] * Math.min(1.4, Math.max(0.5, sk && sk.w ? sk.h / sk.w : 0.75))) + 24;
     return [Math.round(b[0] * f), Math.round(h * f)];
+  }
+  // A footprint from a card's handles, as the board keeps it: [w, h], or null.
+  // A card that keeps its shape is sized by w alone.
+  function boxFit(kind, w, h, sk) {
+    if (typeof w !== 'number' || !isFinite(w)) return null;
+    var b = boxOf(kind, 'M', sk), lim = function (v, lo, hi) { return Math.round(Math.max(lo, Math.min(hi, v))); };
+    if (BFREE[kind]) return typeof h === 'number' && isFinite(h) ? [lim(w, b[0] * BWH[0], b[0] * BWH[1]), lim(h, b[1] * BWH[0], b[1] * BWH[1])] : null;
+    var f = Math.max(BSC[0], Math.min(BSC[1], w / b[0]));
+    return [Math.round(b[0] * f), Math.round(b[1] * f)];
   }
   // Where the clues that aren't people start: below a band with room for every person in the story.
   function belowPeople(story) {
@@ -882,7 +897,7 @@
   }
   function boardBox(S, story, id) {
     var k = cardKind(S, story, id), B = S.board;
-    return k ? boxOf(k, B.sz && B.sz[id], k === 'sketch' ? B.sk[id].sk : null) : null;
+    return k ? boxOf(k, B.sz && B.sz[id], k === 'sketch' ? B.sk[id].sk : null, B.wh && B.wh[id]) : null;
   }
   // A free spot for a w×h card: never within BGAP of another card. Reading
   // order (the first row with room, leftmost; x + w <= o.right) from o.top
@@ -969,7 +984,7 @@
 
   function boardOp(ctx, ev) {
     var S = ctx.S, B = S.board, me = ctx.me, st = ctx.story, n = ctx.ev.n, t = ctx.ev.t;
-    ['note', 'sk', 'x', 'sz', 'z', 'ed'].forEach(function (k) { if (!B[k]) B[k] = {}; });
+    ['note', 'sk', 'x', 'sz', 'z', 'ed', 'wh'].forEach(function (k) { if (!B[k]) B[k] = {}; });
     if (!B.ink) B.ink = [];
     if (!B.zN) B.zN = 0;
     var clamp = function (v) { v = +v; return isFinite(v) ? Math.max(-200, Math.min(4000, Math.round(v))) : 0; };
@@ -1032,7 +1047,7 @@
       case 'qdel': case 'del': {
         if (!mine(id)) return;
         delete B.q[id]; delete B.note[id]; delete B.sk[id]; delete B.pos[id];
-        delete B.x[id]; delete B.sz[id]; delete B.z[id]; delete B.ed[id];
+        delete B.x[id]; delete B.sz[id]; delete B.z[id]; delete B.ed[id]; delete B.wh[id];
         B.strings = B.strings.filter(function (s) { return s.a !== id && s.b !== id; });
         break;
       }
@@ -1047,6 +1062,17 @@
         if (!card(id)) return;
         var sz = String(ev.s || '').toUpperCase();
         if (sz === 'S' || sz === 'L') B.sz[id] = sz; else if (sz === 'M') delete B.sz[id]; else return;
+        delete B.wh[id];
+        touch(id);
+        break;
+      }
+      // a card's own footprint, from its handles: {id, w, h, x?, y?, top?} (x, y: where it now starts)
+      case 'box': {
+        var bk = cardKind(S, st, id), wh = bk && boxFit(bk, ev.w, ev.h, bk === 'sketch' ? B.sk[id].sk : null);
+        if (!wh) return;
+        B.wh[id] = wh; delete B.sz[id];
+        if (typeof ev.x === 'number' && typeof ev.y === 'number' && isFinite(ev.x) && isFinite(ev.y)) B.pos[id] = [clamp(ev.x), clamp(ev.y)];
+        if (ev.top) B.z[id] = ++B.zN;
         touch(id);
         break;
       }
@@ -1923,7 +1949,7 @@
     _cond: condS, _npcRoom: npcRoom
   };
   // The case board's geometry and sanitizers, for keepers-board.js and the tools.
-  api.board = { BOX: BOX, SCALE: BSCALE, W: BOARD_W, GAP: BGAP, EV_MAX: BEV_MAX, boxOf: boxOf, box: boardBox, kind: cardKind, free: boardFree, sketch: cleanSketch, stroke: cleanStroke, text: cleanText };
+  api.board = { BOX: BOX, SCALE: BSCALE, FREE: BFREE, W: BOARD_W, GAP: BGAP, EV_MAX: BEV_MAX, boxOf: boxOf, fit: boxFit, box: boardBox, kind: cardKind, free: boardFree, sketch: cleanSketch, stroke: cleanStroke, text: cleanText };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (root) root.__KeepersEngine = api;
 })(typeof window !== 'undefined' ? window : null);
