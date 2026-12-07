@@ -703,22 +703,23 @@
     return out;
   }
   var MODES = { cpu: 1, pvp: 1 };
+  // Two players on one device: pass it each turn (the board turns to face the mover), sit face to face over it
+  // (Red's controls upside down, facing Red), or side by side (Blue at the bottom, nothing turns).
+  var SEATS = { pass: 1, face: 1, side: 1 };
+  function seatOf(o) { return SEATS[o.seat] ? o.seat : o.autoFlip === false ? 'side' : 'pass'; }
   function normPrefs(o) {
     o = o && typeof o === 'object' ? o : {};
     return {
       mode: MODES[o.mode] ? o.mode : 'cpu',
       level: levelOf(o.level).id,
       color: o.color === 'r' || o.color === 'x' ? o.color : 'b',
-      autoFlip: o.autoFlip !== false,
-      cover: o.cover !== false,
-      fire: o.fire !== false,
-      fast: !!o.fast
+      seat: seatOf(o)
     };
   }
   function gameSave(g) {
     return {
       v: 1, mode: g.mode, level: g.level, human: g.human, log: g.log.slice(), id: g.id, t: g.t, undos: g.undos, hints: g.hints,
-      autoFlip: g.autoFlip, cover: g.cover, recorded: !!g.recorded,
+      seat: g.seat, recorded: !!g.recorded,
       result: g.result && (g.result.reason === 'resign' || g.result.reason === 'agreed') ? g.result : undefined
     };
   }
@@ -730,7 +731,7 @@
     g.level = levelOf(o.level).id;
     g.human = o.human === RED ? RED : BLUE;
     g.id = nn(o.id) || 1; g.t = nn(o.t); g.undos = nn(o.undos); g.hints = nn(o.hints);
-    g.autoFlip = o.autoFlip !== false; g.cover = o.cover !== false;
+    g.seat = seatOf(o);
     g.recorded = !!o.recorded;
     if (!g.result && o.result && typeof o.result === 'object' && (o.result.reason === 'resign' || o.result.reason === 'agreed')) {
       g.result = { winner: o.result.winner === BLUE ? BLUE : o.result.winner === RED ? RED : 0, reason: o.result.reason };
@@ -747,7 +748,7 @@
     findAct: findAct, actText: actText, newGame: newGame, legal: legal, play: play, endTurn: endTurn, endGame: endGame, replay: replay,
     pendingLoss: pendingLoss, pendingGain: pendingGain, threatScan: threatScan, evalEnd: evalEnd, plan: plan, levelOf: levelOf, rng: rng,
     handle: handle, standing: standing, newStats: newStats, normStats: normStats, recordResult: recordResult, normPrefs: normPrefs,
-    gameSave: gameSave, normGame: normGame
+    gameSave: gameSave, normGame: normGame, SEATS: SEATS
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = ENGINE;
   // Loaded as a Web Worker (new Worker('flankfire.js')): answer search requests.
@@ -779,11 +780,42 @@
         if (!g) return false;
         cancelThink();
         g.mode = o.mode || 'pvp'; g.level = levelOf(o.level || 1).id; g.human = o.human === RED ? RED : BLUE;
-        g.id = (S.game ? S.game.id : 0) + 1; g.t = 0; g.undos = 0; g.hints = 0; g.autoFlip = !!o.autoFlip; g.cover = o.cover !== false;
+        g.id = (S.game ? S.game.id : 0) + 1; g.t = 0; g.undos = 0; g.hints = 0; g.seat = SEATS[o.seat] ? o.seat : 'pass';
         S.game = g; S.view = null; clearSel(); showCard(null); maybeThink();
         return true;
       }
     };
+  }
+
+  // Settings live in Cade.prefs('flankfire') (Widget preferences); the same fields are in the manifest entry.
+  var PREF_FIELDS = [
+    { key: 'warn', type: 'toggle', label: 'Warn when a piece is under fire', default: true },
+    { key: 'prey', type: 'toggle', label: 'Mark pieces you are set to capture', default: true },
+    { key: 'fire', type: 'toggle', label: 'Shade squares under fire', default: true },
+    { key: 'fast', type: 'toggle', label: 'Quicker moves', default: false }
+  ];
+  var prefFallback = null;
+  function prefsApi() {
+    if (Cade.prefs) { try { return Cade.prefs('flankfire'); } catch (e) {} }
+    if (prefFallback) return prefFallback;
+    var d = {}, ls = [];
+    PREF_FIELDS.forEach(function (f) { d[f.key] = f.default; });
+    return (prefFallback = {
+      get: function (k) { return d[k]; },
+      set: function (k, v) { d[k] = v; ls.slice().forEach(function (fn) { try { fn(k, v); } catch (e) {} }); return true; },
+      on: function (fn) { ls.push(fn); return function () { var i = ls.indexOf(fn); if (i >= 0) ls.splice(i, 1); }; }
+    });
+  }
+  function opt(k) {
+    var v;
+    try { v = prefsApi().get(k); } catch (e) {}
+    if (typeof v === 'boolean') return v;
+    for (var i = 0; i < PREF_FIELDS.length; i++) if (PREF_FIELDS[i].key === k) return PREF_FIELDS[i].default;
+    return false;
+  }
+  function openPrefs() {
+    if (Cade.prefs && Cade.prefs.open) { try { Cade.prefs.open('flankfire'); return; } catch (e) {} }
+    toast('Settings aren’t available here yet');
   }
 
   function sget(k) { try { return Cade.store.get(k); } catch (e) { return null; } }
@@ -861,7 +893,7 @@
   var IC_SND_OFF = svg('<path d="M11 5 6 9H3v6h3l5 4z"/><path d="m22 9-6 6M16 9l6 6"/>');
   var IC_HELP = svg('<circle cx="12" cy="12" r="9"/><path d="M9.6 9.2a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17h.01"/>');
   var IC_MENU = svg('<path d="M4 6h16M4 12h16M4 18h16"/>');
-  var IC_FIRE = svg('<circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/>');
+  var IC_GEAR = svg('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>');
   var IC_UNDO = svg('<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>');
   var IC_HINT = svg('<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>');
   var IC_FLIP = svg('<path d="M7 4v16M7 4 3 8M7 4l4 4M17 20V4M17 20l-4-4M17 20l4-4"/>');
@@ -872,27 +904,46 @@
   var IC_NEXT = svg('<path d="M9 6l6 6-6 6"/>');
   var IC_LAST = svg('<path d="M6 6l6 6-6 6M17 6v12"/>');
 
-  // ---- piece art: a unit-symbol token (frame + symbol), artillery with a facing pointer and range pips ----
-  var STAR = 'M20 11.2l2.5 5.4 5.9.6-4.4 4 1.3 5.8-5.3-3-5.3 3 1.3-5.8-4.4-4 5.9-.6z';
-  function symbol(t) {
-    var X = '<path class="s" d="M6.5 9.5 33.5 30.5M33.5 9.5 6.5 30.5"/>';
-    if (t === HQ) return '<path class="sf" d="' + STAR + '"/>';
-    if (t === INF) return X;
-    if (t === ARM) return X + '<ellipse class="s" cx="20" cy="20" rx="9" ry="5.2"/>';
-    if (t === AIR) return X + '<path class="s" d="M12.5 29.5Q20 22 27.5 29.5"/>';
-    var pips = '', n = TYPES[t].range;
-    for (var i = 0; i < n; i++) pips += '<circle class="sf" cx="' + (20 + (i - (n - 1) / 2) * 4.6) + '" cy="27.4" r="1.4"/>';
-    if (t === ART) return '<circle class="sf" cx="20" cy="18.5" r="4.4"/>' + pips;
-    if (t === AART) return '<circle class="sf" cx="20" cy="18.5" r="3.3"/><ellipse class="s" cx="20" cy="18.5" rx="8.6" ry="5"/>' + pips;
-    return '<circle class="sf" cx="20" cy="18.5" r="3.6"/><circle class="s" cx="20" cy="18.5" r="6.6"/>' + pips;
+  // ---- piece art ----
+  // Infantry are triangles pointing at the enemy; artillery are squares with an arrow for where they fire.
+  // Dots on a piece: how many squares it moves. Stars: how far its guns reach. Airborne: a parachute over a triangle.
+  // A piece is drawn as its own side sees it (Red's turned round), then turned with the board.
+  function starPath(cx, cy, R, r, cls) {
+    var d = '';
+    for (var i = 0; i < 10; i++) {
+      var a = -Math.PI / 2 + i * Math.PI / 5, rr = i & 1 ? r : R;
+      d += (i ? 'L' : 'M') + (cx + Math.cos(a) * rr).toFixed(2) + ' ' + (cy + Math.sin(a) * rr).toFixed(2);
+    }
+    return '<path class="' + (cls || 'sf') + '" d="' + d + 'z"/>';
   }
-  // full piece; rot: extra rotation of the board view (180 when flipped)
+  function row(n, y, gap, mk1) { var h = ''; for (var i = 0; i < n; i++) h += mk1(20 + (i - (n - 1) / 2) * gap, y); return h; }
+  function dot(x, y, r) { return '<circle class="sf" cx="' + x + '" cy="' + y + '" r="' + (r || 2.5) + '"/>'; }
+  function glyph(t) {
+    var mob = TYPES[t].mob;
+    if (t === INF || t === ARM) {
+      return '<path class="fr" d="M20 5 35.5 33.5H4.5z"/>' + row(mob, 25, 8.5, function (x, y) { return dot(x, y, 2.7); });
+    }
+    if (t === AIR) {
+      return '<path class="fr" d="M5.5 15.5A14.5 11.5 0 0 1 34.5 15.5Q30.9 13.4 27.25 15.5Q23.6 13.4 20 15.5Q16.4 13.4 12.75 15.5Q9.1 13.4 5.5 15.5z"/>' +
+        '<path class="sk" d="M6.5 16 20 22.5 33.5 16M20 16v6.5"/>' +
+        '<path class="fr" d="M20 21.5 28.5 36.5H11.5z"/>' + dot(20, 31.5, 2.2);
+    }
+    if (t === HQ) {
+      // a big five-point star, centered on its own height so it sits level with the other pieces
+      return starPath(20, 21.8, 18.6, 9.4, 'fr') + dot(20, 21.8, 2.7);
+    }
+    return '<rect class="fr" x="8.5" y="8.5" width="23" height="23" rx="2.6"/>' +
+      row(TYPES[t].range, 16.2, t === HART ? 7.2 : 8.6, function (x, y) { return starPath(x, y, 3.8, 1.6); }) +
+      row(mob, 25.6, 7.5, function (x, y) { return dot(x, y, 2.4); });
+  }
+  // rot: the board's turn (180 when flipped)
   function pieceSvg(v, rot) {
-    var t = pt(v), h = '<svg viewBox="0 0 40 40" aria-hidden="true"><rect class="fr" x="5.5" y="9" width="29" height="22" rx="3.2"/>' + symbol(t);
-    if (t >= ART) h += '<g class="ff-ptr" style="transform:rotate(' + ((pdir(v) * 45 + (rot || 0)) % 360) + 'deg)"><path d="M14.8 7.8 20 1.4l5.2 6.4z"/></g>';
+    var t = pt(v), turn = ((v > 0 ? 0 : 180) + (rot || 0)) % 360;
+    var h = '<svg viewBox="0 0 40 40" aria-hidden="true"><g' + (turn ? ' transform="rotate(' + turn + ' 20 20)"' : '') + '>' + glyph(t) + '</g>';
+    if (t >= ART) h += '<g class="ff-ptr" style="transform:rotate(' + ((pdir(v) * 45 + (rot || 0)) % 360) + 'deg)"><path d="M15.2 7.4 20 1.3l4.8 6.1z"/></g>';
     return h + '</svg>';
   }
-  function iconHtml(side, t) { return '<i class="ff-ic ' + (side > 0 ? 'b' : 'r') + '">' + pieceSvg(mk(side, t, side > 0 ? 0 : 4), 0) + '</i>'; }
+  function iconHtml(side, t, rot) { return '<i class="ff-ic ' + (side > 0 ? 'b' : 'r') + '">' + pieceSvg(mk(side, t, side > 0 ? 0 : 4), rot || 0) + '</i>'; }
 
   var SIDE_NAME = { 1: 'Blue', '-1': 'Red' };
   function sname(side) { return SIDE_NAME[side]; }
@@ -908,13 +959,18 @@
   function persistPrefs() { if (S) sset(PREFS_KEY, JSON.stringify(S.prefs)); }
 
   // ---- orientation ----
+  // Two players: 'pass' turns the board to face the mover; 'face' keeps it put with Red's controls upside down;
+  // 'side' keeps it put.
+  function seatMode() { var g = S.game; return g && g.mode === 'pvp' ? (SEATS[g.seat] ? g.seat : 'pass') : ''; }
   function bottomSide() {
     var g = S.game, b;
     if (!g) b = BLUE;
     else if (g.mode === 'cpu') b = g.human;
-    else b = g.autoFlip ? (g.result ? BLUE : g.pos.side) : BLUE;
+    else if (seatMode() === 'pass') b = g.result ? (g.sides.length ? g.sides[g.sides.length - 1] : BLUE) : g.pos.side;
+    else b = BLUE;
     return S.flip ? -b : b;
   }
+  function seatFor(side) { return side === bottomSide() ? S.seats.bot : S.seats.top; }
   function cellOf(sq) { var r = sq >> 3, c = sq & 7; return S.flipped ? [7 - r, 7 - c] : [r, c]; }
   function sqOfCell(r, c) { return S.flipped ? (7 - r) * 8 + (7 - c) : r * 8 + c; }
   function cellEl(sq) { var rc = cellOf(sq); return S.cells[rc[0] * 8 + rc[1]]; }
@@ -943,9 +999,10 @@
     return S.legal.filter(function (a) { return S.sel.res ? a.k === 2 && a.ty === S.sel.res : a.k === 0 && a.f === S.sel.sq; });
   }
   function renderBoard() {
-    var g = S.game, pos = shownPos(), b = pos.b, i, k, sq;
-    S.flipped = bottomSide() === RED;
-    var fb = S.prefs.fire ? bombMask(b, BLUE) : null, fr = S.prefs.fire ? bombMask(b, RED) : null;
+    var g = S.game, pos = shownPos(), b = pos.b, i, k, sq, nf = bottomSide() === RED;
+    var spin = S.shown && nf !== S.flipped && !S.rm && !!S.stage.animate;
+    S.flipped = nf; S.shown = true;
+    var shade = opt('fire'), fb = shade ? bombMask(b, BLUE) : null, fr = shade ? bombMask(b, RED) : null;
     var lv = live() && g && !g.result;
     for (k = 0; k < 64; k++) {
       var el = S.cells[k], r = k >> 3, c = k & 7;
@@ -979,8 +1036,8 @@
     // danger: lost if the turn ended now / taken at the start of our next turn
     var doom = {}, prey = {};
     if (act && !S.card) {
-      pendingLoss(pos).forEach(function (c) { doom[c.sq] = 1; });
-      pendingGain(pos).forEach(function (c) { prey[c.sq] = 1; });
+      if (opt('warn')) pendingLoss(pos).forEach(function (c) { doom[c.sq] = 1; });
+      if (opt('prey')) pendingGain(pos).forEach(function (c) { prey[c.sq] = 1; });
     }
     var picks = {};
     if (act && S.pick && S.pick.kind === 'cap') S.pick.opts.forEach(function (a) { picks[a.x] = 1; });
@@ -1006,7 +1063,16 @@
       lk += '<i class="ff-link ' + (a[0] === z[0] ? 'h' : 'v') + '" style="left:' + (x * 12.5) + '%;top:' + (y * 12.5) + '%"></i>';
     });
     S.linksEl.innerHTML = lk;
+    // whose move: a ring round the board in their color
+    var mv = g && !g.result && S.view == null ? pos.side : 0;
+    S.stage.classList.toggle('tb', mv === BLUE);
+    S.stage.classList.toggle('tr', mv === RED);
     renderFacing();
+    if (spin) {
+      // the board turns to face the new mover: start from where it was (this layout, half a turn round)
+      S.spinUntil = Date.now() + 560;
+      try { S.stage.animate([{ transform: 'rotate(180deg)' }, { transform: 'rotate(0deg)' }], { duration: 520, easing: 'cubic-bezier(.5,0,.3,1)' }); } catch (e) {}
+    }
   }
   // the facing picker: eight arrows round the square the artillery will stand on
   function renderFacing() {
@@ -1051,10 +1117,12 @@
       for (var t = INF; t <= HART; t++) {
         var n = pos.res[o + t], sel = mine && S.sel && S.sel.res === t;
         chips += '<button type="button" class="ff-chip' + (sel ? ' on' : '') + (ht === t ? ' hint' : '') + (n ? '' : ' none') + '" data-res="' + t + '" data-side="' + side + '"' + (mine && n ? '' : ' tabindex="-1"') +
-          ' title="' + esc(TYPES[t].name) + ' in reserve: ' + n + (mine && n ? ' — tap, then a square on your back row' : '') + '">' + iconHtml(side, t) + '<b>' + n + '</b></button>';
+          ' title="' + esc(TYPES[t].name) + ' in reserve: ' + n + (mine && n ? ' — tap, then a square on your back row' : '') + '">' + iconHtml(side, t, (rotView() + (S.face && side !== bs ? 180 : 0)) % 360) + '<b>' + n + '</b></button>';
       }
-      el.className = 'ff-bar ' + (el === S.barTop ? 'top' : 'bot') + (mine ? ' live' : '');
-      el.innerHTML = '<span class="ff-who ' + (side > 0 ? 'b' : 'r') + (turn ? ' on' : '') + '" title="' + on + ' on the board"><span class="ff-dot"></span>' + esc(who) +
+      var tag = turn && !think ? (g.mode === 'cpu' ? 'your turn' : 'to move') : '';
+      el.className = 'ff-bar ' + (side > 0 ? 'b' : 'r') + (mine ? ' live' : '');
+      el.innerHTML = '<span class="ff-who ' + (side > 0 ? 'b' : 'r') + (turn ? ' on' : '') + (tag ? ' tagged' : '') + '" title="' + on + ' on the board"><span class="ff-dot"></span><span class="ff-nm">' + esc(who) + '</span>' +
+        (tag ? '<span class="ff-tag">' + tag + '</span>' : '') +
         (think ? '<span class="ff-think"><b>.</b><b>.</b><b>.</b></span>' : '') + (won ? '<span class="ff-crown"> ★ wins</span>' : '') + '</span>' +
         '<span class="ff-res" role="group" aria-label="' + sname(side) + ' reserve">' + chips + '</span>';
     });
@@ -1069,35 +1137,67 @@
     return who + ' — ' + REASONS[r.reason];
   }
   function pips(n) { var h = ''; for (var i = 0; i < 3; i++) h += '<i class="' + (i < n ? 'on' : '') + '"></i>'; return '<span class="ff-pips" aria-label="' + n + ' of 3 actions used">' + h + '</span>'; }
-  function renderStatus() {
+  function capsLine(g, me) {
+    // what was taken as this turn began
+    var tn = g.turns[g.turns.length - 1], took = [], lost = [];
+    tn.caps.forEach(function (c) { (c.v * me > 0 ? lost : took).push(c); });
+    function names(cs) { return cs.map(function (c) { return esc(TYPES[pt(c.v)].short) + ' ' + sqName(c.sq); }).join(', '); }
+    var parts = [];
+    var shelled = took.filter(function (c) { return c.by === 'fire'; }), taken = took.filter(function (c) { return c.by !== 'fire'; });
+    if (shelled.length) parts.push('<span class="ff-acc">✸ Shelled ' + names(shelled) + '</span>');
+    if (taken.length) parts.push('<span class="ff-acc">✸ Took ' + names(taken) + '</span>');
+    if (lost.length) parts.push('<span class="ff-warn">Lost ' + names(lost) + '</span>');
+    return parts.join(' · ');
+  }
+  // me: the player this text is for (face to face), else null (the player to move, or vs the CPU)
+  function statusHtml(me) {
     var g = S.game, h;
-    if (!g) { S.status.innerHTML = 'Pick a game.'; return; }
-    if (S.view != null) h = '<b>Reviewing</b> ' + (S.view ? 'turn ' + S.view : 'the start') + '. <span class="ff-dim">' + (S.phone || S.coarse ? 'Tap the board to return.' : 'Click the board, or End, to return.') + '</span>';
-    else if (g.result) h = '<b>' + esc(resultText(g)) + '</b>';
-    else if (g.mode === 'cpu' && g.pos.side !== g.human) h = 'CPU is ' + (S.cpuQ ? 'moving' : 'thinking') + '<span class="ff-think"><b>.</b><b>.</b><b>.</b></span> ' + pips(g.pos.acts);
-    else {
-      var pos = g.pos, me = g.mode === 'cpu' ? 'Your turn' : sname(pos.side) + '’s turn';
-      h = '<b>' + me + '</b> ' + pips(pos.acts) + '<br>';
-      if (S.hintBusy) h += 'Finding a hint<span class="ff-think"><b>.</b><b>.</b><b>.</b></span>';
-      else if (S.hint && S.hint.n === g.log.length) h += 'Hint: <b class="ff-acc">' + esc(S.hint.a ? actText(S.hint.a) : 'end your turn') + '</b>';
-      else if (S.pick && S.pick.kind === 'face') h += '<span class="ff-acc">Pick a facing</span> — tap an arrow' + (S.coarse ? '.' : ' (or Q W E A D Z X C).');
-      else if (S.pick && S.pick.kind === 'cap') h += '<span class="ff-acc">Capture which?</span> Tap a marked piece.';
-      else if (S.sel && S.sel.res) h += 'Bring in ' + esc(TYPES[S.sel.res].name) + ': <span class="ff-dim">tap a marked square on your back row.</span>';
-      else if (S.sel) {
-        var sp = pos.b[S.sel.sq], st = pt(sp), n = selActs().length;
-        h += esc(TYPES[st].name) + (st === AIR && (S.sel.sq >> 3) === backRow(pos.side) ? ' — can drop anywhere marked.' : n ? ' — tap where it goes.' : ' — no move.');
-        if (st >= ART) h += ' <span class="ff-dim">Tap it again to turn it.</span>';
-      } else if (!S.legal.length) h += '<span class="ff-acc">No actions left</span> — end your turn.';
-      else {
-        var lose = pendingLoss(pos), val = 0, hq = false;
-        lose.forEach(function (c) { if (pt(c.v) === HQ) hq = true; val++; });
-        if (hq) h += '<span class="ff-warn">Your HQ falls if you end the turn now!</span>';
-        else if (val) h += '<span class="ff-warn">' + val + ' piece' + (val > 1 ? 's' : '') + ' (!) lost if you end now.</span>';
-        else h += '<span class="ff-dim">' + (pos.acts ? 'Act again, or end your turn.' : 'Tap a piece, or a reserve unit to bring it in.') + '</span>';
-      }
-      if (g.quiet >= QUIET - 10) h += '<br><span class="ff-dim">' + Math.ceil((QUIET - g.quiet) / 2) + ' turns each to a no-capture draw.</span>';
+    if (!g) return 'Pick a game.';
+    if (S.view != null) return '<b>Reviewing</b> ' + (S.view ? 'turn ' + S.view : 'the start') + '. <span class="ff-dim">' +
+      (me != null ? 'Tap the board to return.' : S.phone || S.coarse ? 'Tap the board to return.' : 'Click the board, or End, to return.') + '</span>';
+    if (g.result) {
+      if (me == null) return '<b>' + esc(resultText(g)) + '</b>';
+      var r = g.result, why = r.reason === 'resign' ? sname(-r.winner) + ' resigned' : REASONS[r.reason];
+      return (r.winner ? '<b>' + (r.winner === me ? 'You win' : sname(r.winner) + ' wins') + '</b>' : '<b>Draw</b>') + ' — ' + esc(why);
     }
-    S.status.innerHTML = h;
+    if (g.mode === 'cpu' && g.pos.side !== g.human) return 'CPU is ' + (S.cpuQ ? 'moving' : 'thinking') + '<span class="ff-think"><b>.</b><b>.</b><b>.</b></span> ' + pips(g.pos.acts);
+    var pos = g.pos;
+    if (me != null && me !== pos.side) {
+      return '<span class="ff-dim">' + sname(pos.side) + ' is playing</span> ' + pips(pos.acts) +
+        (canUndoSide(me) ? ' <span class="ff-dim">Undo takes back your last action.</span>' : '');
+    }
+    // each seat's line is narrow, so face to face the hint runs on after the title instead of under it
+    h = '<b>' + (g.mode === 'cpu' || me != null ? 'Your turn' : sname(pos.side) + '’s turn') + '</b> ' + pips(pos.acts) + (me != null ? ' ' : '<br>');
+    var caps = !pos.acts ? capsLine(g, pos.side) : '';
+    if (S.hintBusy) h += 'Finding a hint<span class="ff-think"><b>.</b><b>.</b><b>.</b></span>';
+    else if (S.hint && S.hint.n === g.log.length) h += 'Hint: <b class="ff-acc">' + esc(S.hint.a ? actText(S.hint.a) : 'end your turn') + '</b>';
+    else if (S.pick && S.pick.kind === 'face') h += '<span class="ff-acc">Pick a facing</span> — tap an arrow' + (S.coarse || me != null ? '.' : ' (or Q W E A D Z X C).');
+    else if (S.pick && S.pick.kind === 'cap') h += '<span class="ff-acc">Capture which?</span> Tap a marked piece.';
+    else if (S.sel && S.sel.res) h += 'Bring in ' + esc(TYPES[S.sel.res].name) + ': <span class="ff-dim">tap a marked square on your back row.</span>';
+    else if (S.sel) {
+      var sp = pos.b[S.sel.sq], st = pt(sp), n = selActs().length;
+      h += esc(TYPES[st].name) + (st === AIR && (S.sel.sq >> 3) === backRow(pos.side) ? ' — can drop anywhere marked.' : n ? ' — tap where it goes.' : ' — no move.');
+      if (st >= ART) h += ' <span class="ff-dim">Tap it again to turn it.</span>';
+    } else if (!S.legal.length) h += '<span class="ff-acc">No actions left</span> — end your turn.';
+    else {
+      var lose = opt('warn') ? pendingLoss(pos) : [], val = 0, hq = false;
+      lose.forEach(function (c) { if (pt(c.v) === HQ) hq = true; val++; });
+      if (caps) h += caps + '<br>';
+      if (hq) h += '<span class="ff-warn">Your HQ falls if you end the turn now!</span>';
+      else if (val) h += '<span class="ff-warn">' + val + ' piece' + (val > 1 ? 's' : '') + ' (!) lost if you end now.</span>';
+      else if (!caps) h += '<span class="ff-dim">' + (pos.acts ? 'Act again, or end your turn.' : 'Tap a piece, or a reserve unit to bring it in.') + '</span>';
+    }
+    if (g.quiet >= QUIET - 10) h += '<br><span class="ff-dim">' + Math.ceil((QUIET - g.quiet) / 2) + ' turns each to a no-capture draw.</span>';
+    return h;
+  }
+  function renderStatus() {
+    S.status.innerHTML = statusHtml(null);
+    var fc = S.face;
+    [S.seats.top, S.seats.bot].forEach(function (st) {
+      var me = +st.el.getAttribute('data-side');
+      st.msg.innerHTML = fc ? statusHtml(me) : '';
+      st.el.classList.toggle('turn', fc && !!S.game && !S.game.result && S.view == null && S.game.pos.side === me);
+    });
   }
   function renderLog() {
     var g = S.game, h = '', cv = curView();
@@ -1130,17 +1230,43 @@
     if (!g || g.result || !live() || S.anim || !g.log.length) return false;
     return g.mode === 'pvp' || g.sides.indexOf(g.human) >= 0;
   }
-  function renderPad() {
-    var g = S.game, l = live();
-    function dis(a, d) { var b = S.pad.querySelector('[data-act="' + a + '"]'); if (b) b.disabled = !!d; }
-    dis('undo', !canUndo());
-    dis('hint', !(canAct() && !S.hintBusy));
-    var et = S.pad.querySelector('[data-act="end"]');
-    et.disabled = !(canAct() && g.pos.acts > 0);
-    et.classList.toggle('go', !et.disabled && (g.pos.acts >= 1 && !S.legal.length));
-    dis('resign', !(g && !g.result));
-    var navs = S.nav.querySelectorAll('button'), cur = curView(), n = g ? doneTurns() : 0;
-    navs[0].disabled = navs[1].disabled = !g || cur <= 0;
+  // Face to face, each player takes back only their own last action (the other's Undo waits until they act).
+  function canUndoSide(side) { var g = S.game; return canUndo() && g.sides[g.sides.length - 1] === side; }
+  var PAD_SPECS = {
+    one: [['undo', 'IC_UNDO', 'Undo', 'Undo (U)'], ['hint', 'IC_HINT', 'Hint', 'Hint (H)'], ['end', 'IC_DONE', 'End turn', 'End your turn (E)'],
+      ['flip', 'IC_FLIP', 'Flip', 'Flip the board (F)'], ['resign', 'IC_FLAG', 'Quit', 'Resign or offer a draw']],
+    face: [['undo', 'IC_UNDO', 'Undo', 'Undo your last action'], ['hint', 'IC_HINT', 'Hint', 'Hint'], ['end', 'IC_DONE', 'End turn', 'End your turn'],
+      ['resign', 'IC_FLAG', 'Quit', 'Resign or agree a draw']],
+    review: [['first', 'IC_FIRST', 'Start', 'Start of the game'], ['prev', 'IC_PREV', 'Back', 'Back a turn'], ['next', 'IC_NEXT', 'Next', 'Forward a turn'],
+      ['live', 'IC_LAST', 'Game', 'Back to the game']]
+  };
+  var ICONS = null;
+  function renderPads() {
+    var g = S.game, l = live(), fc = S.face, kind = fc ? (l ? 'face' : 'review') : 'one';
+    if (!ICONS) ICONS = { IC_UNDO: IC_UNDO, IC_HINT: IC_HINT, IC_DONE: IC_DONE, IC_FLIP: IC_FLIP, IC_FLAG: IC_FLAG, IC_FIRST: IC_FIRST, IC_PREV: IC_PREV, IC_NEXT: IC_NEXT, IC_LAST: IC_LAST };
+    [S.seats.top, S.seats.bot].forEach(function (st) {
+      var pad = st.pad, me = +st.el.getAttribute('data-side');
+      if (pad.getAttribute('data-kind') !== kind) {
+        pad.setAttribute('data-kind', kind);
+        pad.innerHTML = PAD_SPECS[kind].map(function (x) {
+          return '<button type="button" data-act="' + x[0] + '"' + (x[0] === 'end' ? ' class="end"' : '') + ' title="' + x[3] + '">' + ICONS[x[1]] + '<span>' + x[2] + '</span></button>';
+        }).join('');
+      }
+      function dis(a, d) { var b = pad.querySelector('[data-act="' + a + '"]'); if (b) b.disabled = !!d; return b; }
+      var cur = curView();
+      if (kind === 'review') {
+        dis('first', !g || cur <= 0); dis('prev', !g || cur <= 0); dis('next', !g || l); dis('live', !g || l);
+        return;
+      }
+      var mine = !fc || (g && g.pos.side === me);
+      dis('undo', fc ? !canUndoSide(me) : !canUndo());
+      dis('hint', !(mine && canAct() && !S.hintBusy));
+      var et = dis('end', !(mine && canAct() && g.pos.acts > 0));
+      if (et) et.classList.toggle('go', !et.disabled && !S.legal.length);
+      dis('resign', !(g && !g.result));
+    });
+    var navs = S.nav.querySelectorAll('button'), c2 = curView();
+    navs[0].disabled = navs[1].disabled = !g || c2 <= 0;
     navs[2].disabled = navs[3].disabled = !g || l;
   }
   function syncHead() {
@@ -1149,15 +1275,19 @@
     b.classList.toggle('on', S.snd.on);
     b.title = S.snd.on ? 'Sound on' : 'Sound off';
     b.setAttribute('aria-label', b.title);
-    var f = S.head.querySelector('[data-h="fire"]');
-    f.classList.toggle('on', S.prefs.fire);
-    f.title = S.prefs.fire ? 'Fire zones shown' : 'Fire zones hidden';
-    f.setAttribute('aria-label', f.title);
+  }
+  // Seats: the bottom one is the player at the bottom of the board; face to face, the top one is turned round.
+  function placeSeats() {
+    var bs = bottomSide(), fc = seatMode() === 'face';
+    S.seats.bot.el.setAttribute('data-side', bs);
+    S.seats.top.el.setAttribute('data-side', -bs);
+    if (fc !== S.face) { S.face = fc; S.root.classList.toggle('face', fc); layout(); }
   }
   function renderAll() {
     if (!S) return;
     S.legal = S.game && live() && !S.game.result ? legal(S.game) : [];
-    renderBoard(); renderBars(); renderStatus(); renderLog(); renderPad();
+    placeSeats();
+    renderBoard(); renderBars(); renderStatus(); renderLog(); renderPads();
   }
   function say(t) { if (S && S.liveEl) S.liveEl.textContent = t; }
 
@@ -1188,11 +1318,22 @@
     S.fxEl.appendChild(wrap);
     setTimeout(function () { wrap.remove(); }, 1700);
   }
-  function shakeStatus() { S.status.classList.remove('shake'); void S.status.offsetWidth; S.status.classList.add('shake'); }
+  function shakeStatus() {
+    var el = S.face && S.game ? seatFor(S.game.pos.side).msg : S.status;
+    el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake');
+  }
+  // the new mover's bar flashes in their color (no click needed)
+  function pulseTurn() {
+    if (!S || !S.game || S.game.result || S.rm) return;
+    var st = seatFor(S.game.pos.side);
+    st.el.classList.remove('pulse'); void st.el.offsetWidth; st.el.classList.add('pulse');
+    clearTimeout(S.pulseT);
+    S.pulseT = setTimeout(function () { if (S) { S.seats.top.el.classList.remove('pulse'); S.seats.bot.el.classList.remove('pulse'); } }, 1300);
+  }
 
   // Slide / drop / turn the acting piece, then call done.
   function animateAction(a, done) {
-    var step = S.prefs.fast ? 110 : 200;
+    var step = opt('fast') ? 110 : 200;
     if (S.rm || a.k === 2) { if (a.k === 2) S.enter = a.t; done(); return; }
     var el = pieceEl(a.f);
     if (!el || !el.animate) { done(); return; }
@@ -1251,18 +1392,9 @@
       say(caps.length + ' piece' + (caps.length > 1 ? 's' : '') + ' captured as the turn begins');
     }
     if (g.result) { setTimeout(function () { if (S && S.game === g) finish(); }, caps && caps.length ? 450 : 0); return; }
-    if (g.mode === 'pvp') {
-      if (g.cover) setTimeout(function () { if (S && S.game === g && !g.result && !S.card) { sfx('hand'); showCard('handoff'); } }, caps && caps.length ? 700 : 250);
-      else handOff();
-    } else maybeThink();
-  }
-  function handOff() {
-    var g = S.game, el = document.createElement('div');
-    if (S.rm) return;
-    el.className = 'ff-hand ' + (g.pos.side > 0 ? 'b' : 'r');
-    el.innerHTML = '<span><i></i>' + sname(g.pos.side) + '’s turn</span>';
-    S.fxEl.appendChild(el);
-    setTimeout(function () { el.remove(); }, 1100);
+    pulseTurn();
+    if (g.mode === 'pvp') { if (!(caps && caps.length)) sfx('hand'); }
+    else maybeThink();
   }
   function finish() {
     var g = S.game;
@@ -1290,7 +1422,7 @@
     if (!S || !S.game) return;
     var g = S.game;
     if (S.view != null) { navTo(null); return; }
-    if (g.result || S.anim) return;
+    if (g.result || S.anim || Date.now() < S.spinUntil) return;
     if (!humanTurn() || S.thinking || S.cpuQ) { shakeStatus(); return; }
     S.snd.ensure();
     var pos = g.pos, v = pos.b[sq], own = v * pos.side > 0, a;
@@ -1396,7 +1528,7 @@
     if (g.result || g.mode !== 'cpu' || g.pos.side === g.human) return;
     if (S.cpuQ) { cpuStep(); return; }
     S.thinking = true;
-    renderBars(); renderStatus(); renderPad();
+    renderBars(); renderStatus(); renderPads();
     ask({ level: g.level, seed: (g.id * 7919 + g.log.length * 104729 + (Date.now() & 0xffff)) >>> 0 }, function (r) {
       if (!S) return;
       if (Cade.isMinimized && Cade.isMinimized(S.panel)) { S.heldReply = r; return; }
@@ -1410,7 +1542,7 @@
     if (!seq || !seq.length) { var l = legal(g); seq = l.length ? [encode(l[0])] : []; }
     S.cpuQ = seq.slice();
     renderAll();
-    S.cpuT = setTimeout(cpuStep, S.prefs.fast ? 120 : 260);
+    S.cpuT = setTimeout(cpuStep, opt('fast') ? 120 : 260);
   }
   function cpuStep() {
     if (!S || !S.cpuQ) return;
@@ -1433,7 +1565,7 @@
       persist();
       if (r.ended || g.result) S.cpuQ = null;
       afterAction(a, r, side);
-      if (S && S.cpuQ) { renderAll(); S.cpuT = setTimeout(cpuStep, S.prefs.fast ? 260 : 560); }
+      if (S && S.cpuQ) { renderAll(); S.cpuT = setTimeout(cpuStep, opt('fast') ? 260 : 560); }
     });
   }
   function hint() {
@@ -1442,7 +1574,7 @@
     if (S.hint && S.hint.n === g.log.length) return;
     S.hintBusy = true;
     clearSel();
-    renderStatus(); renderPad();
+    renderStatus(); renderPads();
     ask({ hint: true, time: 1500, seed: 7 }, function (r) {
       S.hintBusy = false;
       var a = r && r.seq && r.seq.length ? findAct(legal(g), r.seq[0]) : null;
@@ -1464,12 +1596,13 @@
     }
     var ng = replay(log);
     if (!ng) return;
-    ['mode', 'level', 'human', 'id', 't', 'hints', 'autoFlip', 'cover'].forEach(function (k) { ng[k] = g[k]; });
+    ['mode', 'level', 'human', 'id', 't', 'hints', 'seat'].forEach(function (k) { ng[k] = g[k]; });
     ng.undos = (g.undos || 0) + 1;
+    var turned = ng.pos.side !== g.pos.side;
     S.game = ng; S.view = null; clearSel(); S.hint = null;
-    if (S.card === 'handoff') showCard(null);
     persist(); sfx('click');
     renderAll();
+    if (turned) pulseTurn();
     maybeThink();
   }
   function navTo(v) {
@@ -1494,10 +1627,10 @@
     g.level = levelOf(o.level).id;
     g.human = o.color === 'r' ? RED : o.color === 'x' ? (Math.random() < 0.5 ? BLUE : RED) : BLUE;
     g.id = (S.game ? S.game.id || 0 : 0) + 1;
-    g.t = 0; g.undos = 0; g.hints = 0; g.autoFlip = !!o.autoFlip; g.cover = o.cover !== false; g.recorded = false;
+    g.t = 0; g.undos = 0; g.hints = 0; g.seat = SEATS[o.seat] ? o.seat : 'pass'; g.recorded = false;
     S.game = g; S.view = null; S.flip = false; clearSel(); S.hint = null;
     var p = S.prefs;
-    p.mode = g.mode; if (g.mode === 'cpu') { p.level = g.level; p.color = o.color; } else { p.autoFlip = g.autoFlip; p.cover = g.cover; }
+    p.mode = g.mode; if (g.mode === 'cpu') { p.level = g.level; p.color = o.color; } else p.seat = g.seat;
     persistPrefs(); persist();
     showCard(null);
     sfx('click');
@@ -1505,13 +1638,14 @@
   }
   function rematch() {
     var g = S.game;
-    startGame({ mode: g.mode, level: g.level, color: g.mode === 'cpu' ? (g.human === BLUE ? 'r' : 'b') : 'b', autoFlip: g.autoFlip, cover: g.cover });
+    startGame({ mode: g.mode, level: g.level, color: g.mode === 'cpu' ? (g.human === BLUE ? 'r' : 'b') : 'b', seat: g.seat });
   }
   function resign() {
     var g = S.game;
     if (!g || g.result) return;
     cancelThink();
-    endGame(g, g.mode === 'cpu' ? -g.human : -g.pos.side, 'resign');
+    var who = g.mode === 'cpu' ? g.human : S.cardSide != null ? S.cardSide : g.pos.side;
+    endGame(g, -who, 'resign');
     persist(); showCard(null); finish();
   }
   function offerDraw() {
@@ -1533,12 +1667,17 @@
   function levelRec(i) { var l = S.stats.lv[i]; return l.w + l.l + l.d ? ' <i>' + l.w + '-' + l.l + (l.d ? '-' + l.d : '') + '</i>' : ''; }
   function legend() {
     var h = '<div class="ff-legend">';
-    [[HQ, 'HQ — capture it to win'], [INF, 'Infantry'], [ARM, 'Armored infantry · 2 squares'], [AIR, 'Airborne · drops from the back row'],
-      [ART, 'Artillery · fires 2'], [AART, 'Armored artillery · 2 squares, fires 2'], [HART, 'Heavy artillery · fires 3']].forEach(function (x) {
+    [[HQ, 'HQ — capture it to win'], [INF, 'Infantry — points at the enemy'], [ARM, 'Armored infantry — moves 2'], [AIR, 'Airborne — drops in from the back row'],
+      [ART, 'Artillery — the arrow shows where it fires'], [AART, 'Armored artillery — moves 2'], [HART, 'Heavy artillery — fires 3']].forEach(function (x) {
       h += '<span>' + iconHtml(BLUE, x[0]) + esc(x[1]) + '</span>';
     });
-    return h + '</div>';
+    return h + '<span class="ff-lg2"><b>●</b> dots: squares it moves · <b>★</b> stars: how far it fires</span></div>';
   }
+  var SEAT_TIPS = {
+    pass: 'Hand the device over each turn. The board turns to face whoever is playing.',
+    face: 'Lay the device flat between you. Red’s half of the screen is upside down, facing Red, and each of you has your own Undo, Hint and End turn.',
+    side: 'Blue plays from the bottom, Red from the top, and nothing turns.'
+  };
   function cardHtml(kind) {
     var g = S.game, m = S.menu, h = '';
     if (kind === 'menu') {
@@ -1554,23 +1693,23 @@
           chip('color', 'b', m.color === 'b', '<span class="ff-sw b"></span>Blue · first') + chip('color', 'r', m.color === 'r', '<span class="ff-sw r"></span>Red') +
           chip('color', 'x', m.color === 'x', '? Random') + '</div></div>';
       } else {
-        h += '<div class="ff-sec"><div class="ff-h">Between turns</div><div class="ff-cps">' +
-          chip('cover', '1', m.cover, 'Hand-off screen') + chip('cover', '0', !m.cover, 'Just a banner') + '</div>' +
-          '<p class="ff-tip">' + (m.cover ? 'After each turn a screen asks the next player to take the device, and shows what their guns and infantry just took.' : 'A quick banner names whose turn it is.') + '</p></div>' +
-          '<div class="ff-sec"><div class="ff-h">Board</div><div class="ff-cps">' +
-          chip('af', '1', m.autoFlip, 'Turn to face the mover') + chip('af', '0', !m.autoFlip, 'Fixed (Blue at the bottom)') + '</div></div>';
+        h += '<div class="ff-sec"><div class="ff-h">How you sit</div><div class="ff-cps">' +
+          chip('seat', 'pass', m.seat === 'pass', 'Pass the device') + chip('seat', 'face', m.seat === 'face', 'Face to face') +
+          chip('seat', 'side', m.seat === 'side', 'Side by side') + '</div>' +
+          '<p class="ff-tip">' + SEAT_TIPS[m.seat] + '</p></div>';
       }
       h += '<div class="ff-btns">' + (resume ? '<button type="button" class="ff-go alt" data-act="close">Resume</button>' : g ? '<button type="button" class="ff-go alt" data-act="close">See board</button>' : '') +
         '<button type="button" class="ff-go" data-act="start">' + (resume ? 'New game' : 'Play') + '</button></div>' +
         '<div class="ff-foot"><button type="button" class="ff-lnk" data-act="stats">Records</button>' +
         '<button type="button" class="ff-lnk" data-act="help">How to play</button>' +
+        '<button type="button" class="ff-lnk" data-act="prefs">Settings</button>' +
         (resume ? '<button type="button" class="ff-lnk" data-act="confirm">Resign / draw…</button>' : '') + '</div>';
     } else if (kind === 'help') {
       h = '<div class="ff-title">HOW TO PLAY</div>' +
         '<p><b>Goal:</b> capture the enemy HQ.</p>' +
         '<p><b>Your turn.</b> First, captures you set up happen by themselves: your artillery destroys every enemy still in its fire, and free infantry finish any capture left in place. Then take up to <b>3 actions</b>: move a piece, bring one in from reserve onto an empty square of your back row, or turn an artillery. Each piece acts once. <b>End turn</b> stops early.</p>' +
-        '<p><b>Moving.</b> Every piece steps one square any way. Armored pieces (oval) may go two in a straight line. Nothing moves into or through enemy fire (hatched squares), or over another piece. <b>Airborne</b> standing on your back row may drop onto any empty square.</p>' +
-        '<p><b>Artillery</b> fires 2 squares the way it faces (heavy: 3), straight through pieces; the pips show its range. It may face any way after moving; turning in place costs an action.</p>' +
+        '<p><b>Moving.</b> Every piece steps one square any way. Armored pieces (two dots) may go two in a straight line. Nothing moves into or through enemy fire (hatched squares), or over another piece. <b>Airborne</b> standing on your back row may drop onto any empty square.</p>' +
+        '<p><b>Artillery</b> (squares) fires the way its arrow points, as many squares as it has stars, straight through pieces. It may face any way after moving; turning in place costs an action.</p>' +
         '<p><b>Infantry</b> side by side with an enemy infantry (not diagonally) are <b>engaged</b>: a standoff, shown by a link. A second infantry arriving beside an engaged enemy <b>captures</b> it. One free infantry beside an artillery captures it, unless it stands right in front of it. An infantry that arrives beside a free enemy infantry must engage it instead of capturing. One capture per move.</p>' +
         '<p><b>Zone of control:</b> an infantry beside an enemy infantry can’t step to another square beside one.</p>' +
         '<p><b>The HQ</b> falls to two free infantry beside it, or to fire it can’t step out of. HQs never capture.</p>' +
@@ -1578,7 +1717,7 @@
         legend() +
         '<div class="ff-keys"><span><b>Tap</b> a piece, then a marked square. Artillery: then tap an arrow to face. Tap a selected artillery again to turn it.</span>' +
         '<span><b>Tap a reserve chip</b>, then a square on your back row.</span>' +
-        '<span>Marks: <b>!</b> lost if you end now · <b>◎</b> yours to take next turn.</span>' +
+        '<span>Marks: <b>!</b> lost if you end now · <b>◎</b> yours to take next turn (either can be turned off in Settings).</span>' +
         '<span><b>Arrows</b> + <b>Enter</b> play · <b>E</b> end turn · <b>U</b> undo · <b>H</b> hint · <b>F</b> flip · <b>N</b> menu · <b>1–6</b> reserves · <b>Q W E A D Z X C</b> face</span></div>' +
         '<div class="ff-btns"><button type="button" class="ff-go" data-act="close">Got it</button></div>';
     } else if (kind === 'result') {
@@ -1614,26 +1753,12 @@
         '<div class="ff-foot">' + (S.resetArm ? '<span class="ff-ask">Erase all records?</span><span><button type="button" class="ff-lnk danger" data-act="reset-yes">Erase</button> <button type="button" class="ff-lnk" data-act="reset-no">Keep</button></span>'
           : '<span></span><button type="button" class="ff-lnk" data-act="reset">Reset records</button>') + '</div>';
     } else if (kind === 'confirm') {
-      h = '<div class="ff-title">END GAME?</div>' +
-        '<p class="ff-sub">' + (g.mode === 'cpu' ? 'Resigning counts as a loss. The CPU agrees to a draw only when it is not ahead.' : sname(g.pos.side) + ' to play. Resigning hands the game to ' + sname(-g.pos.side) + '.') + '</p>' +
+      var quitter = S.cardSide != null ? S.cardSide : g.pos.side;
+      h = '<div class="ff-title">' + (g.mode === 'pvp' && S.cardSide != null ? sname(quitter).toUpperCase() + ': END GAME?' : 'END GAME?') + '</div>' +
+        '<p class="ff-sub">' + (g.mode === 'cpu' ? 'Resigning counts as a loss. The CPU agrees to a draw only when it is not ahead.' : 'Resigning hands the game to ' + sname(-quitter) + '. A draw ends it level.') + '</p>' +
         '<div class="ff-btns"><button type="button" class="ff-go alt" data-act="draw">' + (g.mode === 'cpu' ? 'Offer draw' : 'Agree a draw') + '</button>' +
         '<button type="button" class="ff-go danger" data-act="resign-yes">Resign</button></div>' +
         '<div class="ff-btns"><button type="button" class="ff-go alt" data-act="back">Keep playing</button></div>';
-    } else if (kind === 'handoff') {
-      var side = g.pos.side, tn = g.turns[g.turns.length - 1], lost = [], took = [];
-      tn.caps.forEach(function (c) { (c.v * side > 0 ? lost : took).push(c); });
-      function list(cs, verb) {
-        return cs.map(function (c) { return '<span>' + iconHtml(c.v > 0 ? BLUE : RED, pt(c.v)) + esc(TYPES[pt(c.v)].name) + ' on ' + sqName(c.sq) + ' ' + verb(c) + '</span>'; }).join('');
-      }
-      var prev = g.turns[g.turns.length - 2], acts = prev ? prev.acts.length : 0, wl = pendingLoss(g.pos).length;
-      h = '<div class="ff-hdr ' + (side > 0 ? 'b' : 'r') + '"><span class="ff-dot"></span>PASS TO ' + sname(side).toUpperCase() + '</div>' +
-        '<div class="ff-sub">' + sname(-side) + ' took ' + acts + ' action' + (acts === 1 ? '' : 's') + '. Turn ' + Math.ceil(g.turns.length / 2) + ' for ' + sname(side) + '.</div>';
-      if (took.length) h += '<div class="ff-caps good"><div class="ff-h">As your turn begins</div>' + list(took, function (c) { return c.by === 'fire' ? 'shelled by your guns' : 'captured by your infantry'; }) + '</div>';
-      if (lost.length) h += '<div class="ff-caps bad"><div class="ff-h">You lost</div>' + list(lost, function () { return ''; }) + '</div>';
-      if (!took.length && !lost.length) h += '<p class="ff-sub">No captures as the turn begins.</p>';
-      if (wl) h += '<p class="ff-sub ff-warn">' + wl + ' of your pieces are marked <b>!</b> — they fall if you end without moving them.</p>';
-      h += '<div class="ff-btns"><button type="button" class="ff-go ' + (side > 0 ? 'b' : 'r') + '" data-act="close">' + sname(side) + ', start your turn</button></div>' +
-        '<div class="ff-foot"><span></span><button type="button" class="ff-lnk" data-act="undo">Undo the last action</button></div>';
     }
     return '<div class="ff-card ff-k-' + kind + '" role="dialog" aria-label="' + kind + '">' + h + '</div>';
   }
@@ -1645,13 +1770,15 @@
     if (kind === 'menu') {
       if (!S.card || S.card !== 'menu') {
         var p = S.prefs;
-        S.menu = { mode: p.mode, level: p.level, color: p.color, autoFlip: p.autoFlip, cover: p.cover };
+        S.menu = { mode: p.mode, level: p.level, color: p.color, seat: p.seat };
       }
       S.cardBack = back !== false && !!(S.game && !S.game.result);
     }
     S.card = kind || null;
     S.root.classList.toggle('dim', !!kind);
-    S.root.classList.toggle('hand', kind === 'handoff');
+    if (kind !== 'confirm') S.cardSide = null;
+    // face to face, a card one player opened from their own pad faces them
+    S.ovl.classList.toggle('up', !!(kind && S.face && S.cardSide != null && S.cardSide !== bottomSide()));
     if (!kind) { S.cardFrom = null; S.ovl.style.display = 'none'; S.ovl.innerHTML = ''; renderAll(); return; }
     S.ovl.innerHTML = cardHtml(kind);
     S.ovl.style.display = '';
@@ -1683,7 +1810,7 @@
     var k = e.key, kl = k.length === 1 ? k.toLowerCase() : k, onBtn = t && t.tagName === 'BUTTON' && S.panel.contains(t);
     if (k === 'Escape') {
       e.preventDefault();
-      if (S.card) { if (S.card === 'result' || S.card === 'handoff') showCard(null); else closeCard(); if (!S.card) maybeThink(); }
+      if (S.card) { if (S.card === 'result') showCard(null); else closeCard(); if (!S.card) maybeThink(); }
       else if (S.pick || S.sel) { clearSel(); renderAll(); }
       else if (S.view != null) navTo(null);
       else closePanel();
@@ -1692,7 +1819,6 @@
     if (S.card) {
       if ((k === 'Enter' || k === ' ') && !onBtn) {
         if (S.card === 'menu') { e.preventDefault(); startFromMenu(); }
-        else if (S.card === 'handoff') { e.preventDefault(); showCard(null); }
       }
       return;
     }
@@ -1728,7 +1854,7 @@
   }
   function startFromMenu() {
     var m = S.menu;
-    startGame({ mode: m.mode, level: m.level, color: m.color, autoFlip: m.autoFlip, cover: m.cover });
+    startGame({ mode: m.mode, level: m.level, color: m.color, seat: m.seat });
   }
 
   // ---- layout ----
@@ -1740,8 +1866,12 @@
     S.phone = phone;
     S.root.classList.toggle('phone', phone);
     S.coarse = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
-    var r = S.panel.getBoundingClientRect(), top = Math.min(Math.max(0, r.top || 50), 120), sz;
-    if (phone) sz = Math.min(vw - 34, vh - top - (40 + 2 * 36 + 92 + (S.coarse ? 60 : 50) + 40));
+    var r = S.panel.getBoundingClientRect(), top = Math.min(Math.max(0, r.top || 50), 120), sz, padH = S.coarse ? 58 : 48;
+    if (S.face) {
+      // two seats: bar, message and pad each side of the board
+      var seats = 2 * (34 + 50 + padH) + 16;
+      sz = Math.min(phone ? vw - 34 : solo ? 620 : 480, vh - top - seats - 50, phone ? 9999 : vw - 300);
+    } else if (phone) sz = Math.min(vw - 34, vh - top - (40 + 2 * 36 + 92 + (S.coarse ? 60 : 50) + 40));
     else sz = Math.min(solo ? 620 : 480, vh - top - (40 + 2 * 38 + 56 + 40), vw - 300);
     sz = Math.max(240, Math.floor(sz / 8) * 8);
     S.root.style.setProperty('--ff-sz', sz + 'px');
@@ -1752,7 +1882,8 @@
     if (!S) return;
     var s = S;
     S = null;
-    clearTimeout(s.cpuT); clearTimeout(s.resizeT); clearTimeout(s.resT);
+    clearTimeout(s.cpuT); clearTimeout(s.resizeT); clearTimeout(s.resT); clearTimeout(s.pulseT);
+    if (s.offPrefs) { try { s.offPrefs(); } catch (e) {} }
     if (s.worker) { try { s.worker.terminate(); } catch (e) {} }
     document.removeEventListener('keydown', s.onKey, true);
     window.removeEventListener('resize', s.onResize);
@@ -1774,20 +1905,16 @@
       closePanel();
       return;
     }
+    var seat = function (w) { return '<div class="ff-seat ' + w + '"><div class="ff-bar"></div><div class="ff-msg"></div><div class="ff-pad"></div></div>'; };
     var body = '<div class="ff">' +
-      '<div class="ff-main"><div class="ff-bar top"></div>' +
+      '<div class="ff-main">' + seat('top') +
       '<div class="ff-stage"><div class="ff-board"></div><div class="ff-links"></div><div class="ff-pcs"></div><div class="ff-fx"></div></div>' +
-      '<div class="ff-bar bot"></div></div>' +
+      seat('bot') + '</div>' +
       '<div class="ff-side"><div class="ff-status" aria-live="polite"></div><div class="ff-log"></div>' +
       '<div class="ff-nav"><button type="button" data-nav="first" title="Start (Home)" aria-label="Start of the game">' + IC_FIRST + '</button>' +
       '<button type="button" data-nav="prev" title="Back a turn (,)" aria-label="Previous turn">' + IC_PREV + '</button>' +
       '<button type="button" data-nav="next" title="Forward a turn (.)" aria-label="Next turn">' + IC_NEXT + '</button>' +
       '<button type="button" data-nav="last" title="Back to the game (End)" aria-label="Back to the game">' + IC_LAST + '</button></div></div>' +
-      '<div class="ff-pad"><button type="button" data-act="undo" title="Undo (U)">' + IC_UNDO + '<span>Undo</span></button>' +
-      '<button type="button" data-act="hint" title="Hint (H)">' + IC_HINT + '<span>Hint</span></button>' +
-      '<button type="button" data-act="end" class="end" title="End your turn (E)">' + IC_DONE + '<span>End turn</span></button>' +
-      '<button type="button" data-act="flip" title="Flip the board (F)">' + IC_FLIP + '<span>Flip</span></button>' +
-      '<button type="button" data-act="resign" title="Resign or offer a draw">' + IC_FLAG + '<span>Quit</span></button></div>' +
       '<div class="ff-ovl" style="display:none"></div><div class="ff-live" aria-live="polite"></div></div>';
     var p = Cade.mkPanel(PANEL_ID, '⚑ ' + NAME, body);
     if (Cade.markGamePanel) Cade.markGamePanel(p);
@@ -1796,15 +1923,17 @@
     hb.className = 'ff-hb';
     hb.innerHTML = '<button type="button" data-h="menu" title="New game (N)" aria-label="New game">' + IC_MENU + '</button>' +
       '<button type="button" data-h="help" title="How to play" aria-label="How to play">' + IC_HELP + '</button>' +
-      '<button type="button" data-h="fire">' + IC_FIRE + '</button>' +
+      '<button type="button" data-h="prefs" title="Settings" aria-label="Settings">' + IC_GEAR + '</button>' +
       '<button type="button" data-h="sound"></button>';
     if (head) head.insertBefore(hb, p.querySelector('.cade-panel-minbtn') || p.querySelector('.cade-panel-x'));
     var root = p.querySelector('.ff'), mm = window.matchMedia;
+    function seatEls(w) { var el = root.querySelector('.ff-seat.' + w); return { el: el, bar: el.querySelector('.ff-bar'), msg: el.querySelector('.ff-msg'), pad: el.querySelector('.ff-pad') }; }
+    var seats = { top: seatEls('top'), bot: seatEls('bot') };
     S = {
       panel: p, root: root, head: hb, stage: root.querySelector('.ff-stage'), boardEl: root.querySelector('.ff-board'), pcsEl: root.querySelector('.ff-pcs'),
       linksEl: root.querySelector('.ff-links'), fxEl: root.querySelector('.ff-fx'), ovl: root.querySelector('.ff-ovl'),
-      barTop: root.querySelector('.ff-bar.top'), barBot: root.querySelector('.ff-bar.bot'),
-      status: root.querySelector('.ff-status'), logEl: root.querySelector('.ff-log'), nav: root.querySelector('.ff-nav'), pad: root.querySelector('.ff-pad'),
+      seats: seats, barTop: seats.top.bar, barBot: seats.bot.bar, face: false, shown: false, spinUntil: 0, cardSide: null,
+      status: root.querySelector('.ff-status'), logEl: root.querySelector('.ff-log'), nav: root.querySelector('.ff-nav'),
       liveEl: root.querySelector('.ff-live'),
       snd: new Snd(sget(SOUND_KEY) === '1'), prefs: normPrefs(sjson(PREFS_KEY)), stats: normStats(sjson(STATS_KEY)),
       rm: !!(mm && mm('(prefers-reduced-motion: reduce)').matches), coarse: !!(mm && mm('(pointer: coarse)').matches), phone: false,
@@ -1818,6 +1947,7 @@
 
     var saved = normGame(sjson(GAME_KEY));
     if (saved) S.game = saved;
+    try { S.offPrefs = prefsApi().on(function () { if (S && S.panel === p) renderAll(); }); } catch (e) {}
 
     S.onKey = onKey;
     document.addEventListener('keydown', S.onKey, true);
@@ -1847,11 +1977,11 @@
       if (h === 'sound') {
         S.snd.on = !S.snd.on; sset(SOUND_KEY, S.snd.on ? '1' : '0');
         S.snd.ensure(); sfx('click'); syncHead();
-      } else if (h === 'fire') {
-        S.prefs.fire = !S.prefs.fire; persistPrefs(); syncHead(); renderBoard();
+      } else if (h === 'prefs') {
+        openPrefs();
       } else if (h === 'help') {
         if (S.card === 'help') closeCard();
-        else { S.cardFrom = S.card && S.card !== 'result' && S.card !== 'handoff' ? S.card : null; showCard('help', S.cardBack); }
+        else { S.cardFrom = S.card && S.card !== 'result' ? S.card : null; showCard('help', S.cardBack); }
       } else if (h === 'menu') {
         if (S.card === 'menu' && S.game) closeCard(); else showCard('menu');
       }
@@ -1899,18 +2029,22 @@
       if (!S.game || S.game.pos.side !== side || !canAct()) { if (S.game && !S.game.result && !S.card) shakeStatus(); return; }
       pickReserve(+b.getAttribute('data-res'));
     });
-    S.pad.addEventListener('click', function (e) {
-      var b = e.target.closest ? e.target.closest('button') : null;
+    root.querySelector('.ff-main').addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('.ff-pad button') : null;
       if (!b || !S || b.disabled) return;
       S.snd.ensure();
-      var a = b.getAttribute('data-act');
+      var a = b.getAttribute('data-act'), me = +b.closest('.ff-seat').getAttribute('data-side');
       if (S.card && S.card !== 'result') { if (S.card === 'menu' && !S.game) return; showCard(null); }
       else if (S.card === 'result') showCard(null);
-      if (a === 'undo') undoMove();
+      if (a === 'undo') { if (!S.face || canUndoSide(me)) undoMove(); }
       else if (a === 'hint') hint();
       else if (a === 'end') endTurnNow();
       else if (a === 'flip') flip();
-      else if (a === 'resign') showCard('confirm');
+      else if (a === 'resign') { S.cardSide = S.face ? me : null; showCard('confirm'); }
+      else if (a === 'first') navTo(0);
+      else if (a === 'prev') navTo(curView() - 1);
+      else if (a === 'next') navTo(curView() + 1);
+      else if (a === 'live') navTo(null);
     });
     S.nav.addEventListener('click', function (e) {
       var b = e.target.closest ? e.target.closest('button') : null;
@@ -1935,10 +2069,10 @@
       if (b.hasAttribute('data-mode')) { m.mode = b.getAttribute('data-mode'); redo = true; }
       else if (b.hasAttribute('data-level')) { m.level = +b.getAttribute('data-level'); redo = true; }
       else if (b.hasAttribute('data-color')) { m.color = b.getAttribute('data-color'); redo = true; }
-      else if (b.hasAttribute('data-af')) { m.autoFlip = b.getAttribute('data-af') === '1'; redo = true; }
-      else if (b.hasAttribute('data-cover')) { m.cover = b.getAttribute('data-cover') === '1'; redo = true; }
+      else if (b.hasAttribute('data-seat')) { m.seat = b.getAttribute('data-seat'); redo = true; }
       else if (a === 'start') startFromMenu();
-      else if (a === 'close') { if (S.card === 'handoff') { showCard(null); sfx('click'); } else closeCard(); }
+      else if (a === 'close') closeCard();
+      else if (a === 'prefs') openPrefs();
       else if (a === 'help') { S.cardFrom = S.card; showCard('help', S.cardBack); }
       else if (a === 'stats') { S.resetArm = false; var fr = S.card; showCard('stats', S.cardBack); S.cardFrom = fr; }
       else if (a === 'back') closeCard();
@@ -1952,10 +2086,9 @@
       else if (a === 'menu') showCard('menu', false);
       else if (a === 'resign-yes') resign();
       else if (a === 'draw') offerDraw();
-      else if (a === 'undo') { showCard(null); undoMove(); }
       if (redo) { sfx('click'); var keep = S.cardFrom; showCard('menu', S.cardBack); S.cardFrom = keep; }
       if (b.isConnected) return;
-      var sel = ['data-mode', 'data-level', 'data-color', 'data-af', 'data-cover'].filter(function (x) { return b.hasAttribute(x); })[0];
+      var sel = ['data-mode', 'data-level', 'data-color', 'data-seat'].filter(function (x) { return b.hasAttribute(x); })[0];
       if (sel && e.detail === 0) { var nb = S.ovl.querySelector('[' + sel + '="' + b.getAttribute(sel) + '"]'); if (nb) { try { nb.focus({ preventScroll: true }); } catch (er) {} } }
     });
 
@@ -1965,7 +2098,7 @@
       maybeThink();
     } else {
       renderAll();
-      if (!sget(PREFS_KEY) && !sget(STATS_KEY)) { S.cardFrom = 'menu'; S.menu = { mode: S.prefs.mode, level: S.prefs.level, color: S.prefs.color, autoFlip: S.prefs.autoFlip, cover: S.prefs.cover }; showCard('help', false); S.cardBack = false; }
+      if (!sget(PREFS_KEY) && !sget(STATS_KEY)) { S.cardFrom = 'menu'; S.menu = { mode: S.prefs.mode, level: S.prefs.level, color: S.prefs.color, seat: S.prefs.seat }; showCard('help', false); S.cardBack = false; }
       else showCard('menu', false);
     }
     requestAnimationFrame(function () { if (S && S.panel === p) { layout(); renderAll(); } });

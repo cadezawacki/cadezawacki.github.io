@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "2026.12.07-1",
+  "version": "2026.12.07-3",
   "modules": [
     {
       "id": "crawler",
@@ -3822,7 +3822,16 @@
       "icon": "⚑",
       "tags": "game,board,wargame,war,strategy,military,artillery,infantry,headquarters,tactics,2 player,cpu,pass and play",
       "entry": "widgets/flankfire/flankfire.js",
-      "css": "widgets/flankfire/flankfire.css"
+      "css": "widgets/flankfire/flankfire.css",
+      "prefs": {
+        "title": "Flank & Fire",
+        "fields": [
+          { "key": "warn", "type": "toggle", "label": "Warn when a piece is under fire", "default": true, "hint": "Marks your pieces with ! when they would be lost if you ended the turn now, and says so in the status line" },
+          { "key": "prey", "type": "toggle", "label": "Mark pieces you are set to capture", "default": true, "hint": "A ◎ on enemy pieces your guns or infantry will take at the start of your next turn" },
+          { "key": "fire", "type": "toggle", "label": "Shade squares under fire", "default": true, "hint": "Blue and red hatching on every square each side's artillery covers" },
+          { "key": "fast", "type": "toggle", "label": "Quicker moves", "default": false, "hint": "Shorter animations, and the CPU plays its moves faster" }
+        ]
+      }
     },
     {
       "id": "seabattle",
