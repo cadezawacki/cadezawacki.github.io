@@ -478,3 +478,11 @@ Registered by the AI widget (`txt/widgets/ai/`) once it has loaded; `Cade.ai.ver
 - `Cade.ai.chat(messages, { model, temperature, maxTokens, signal, onToken(delta, full) })` → Promise of the full answer. `model` is `"service:model"` (e.g. `"ollama:llama3.2"`, `"anthropic:claude-opus-5-5"`); left out, the note's pick or the default is used. `messages` may be a string; the AI preferences' system prompt is added when none is given. Rejects with an Error carrying `.code`, `.info { title, steps }` and `.partial` (text received so far).
 - `Cade.ai.models()` → Promise of `[{ id: "service:model", provider, model, name, via, host, where, price, ctx, score }]` — every model that can answer here, with its badge data (`price` per million tokens, `ctx` context window, `score` LMArena rating; `null`/`0` when no source has the model).
 - `Cade.ai.open()` opens the AI panel.
+- Effort: `Cade.ai.chat` also takes `effort` (`'none' | 'minimal' | 'low' | 'medium' | 'high' | 'xhigh' | 'max'`) and `think` (`'show'` streams a readable thinking summary where the model offers one, `'off'` turns thinking off where it can be). They are checked per model against `window.__cadeAiCore.effortSpec(provider, model)` — Anthropic `output_config.effort` / `thinking`, OpenAI-style `reasoning_effort`, OpenRouter `reasoning.effort`, Ollama `think` — and a level the model doesn't take is dropped, never sent. They travel to another device through the relay too.
+
+### Cade.aiHub — the AI Hub widget
+
+Registered by `txt/widgets/aihub/` once loaded (it uses the AI widget's service, so the same services and keys).
+
+- `Cade.aiHub.addTask({ title, prompt, agent, ctx: 'none' | 'note', links: [urls], run })` → Promise of the new task's id. `agent` is an agent id (`'assistant'`, `'thinker'`, `'quick'`, `'planner'` or the user's own); `run: true` queues it at once.
+- `Cade.aiHub.open()` opens the hub.
