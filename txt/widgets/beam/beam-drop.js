@@ -126,7 +126,8 @@
     return out;
   }
   // What went wrong, by the error's name — Chrome's messages don't say ("The request is not allowed by the user agent…").
-  function denied(e) { return !!e && (e.name === 'NotAllowedError' || /NotAllowed|permission/i.test(e.message || '')); }
+  // (A plain Error is ours — its words never count: "no CORS permission" from a site isn't the folder being taken back.)
+  function denied(e) { return !!e && (e.name === 'NotAllowedError' || (e.name !== 'Error' && /NotAllowed|permission/i.test(e.message || ''))); }
   function missing(e) { return !!e && (e.name === 'NotFoundError' || /NotFound/i.test(e.message || '')); }
   // Is the linked folder itself gone (vs. a file in it vanishing mid-scan)?
   async function rootGone(root) {

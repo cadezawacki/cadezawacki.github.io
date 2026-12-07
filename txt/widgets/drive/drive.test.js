@@ -73,6 +73,9 @@ function Drive() {
     getMany: function (did, keys) { V.calls.push(['getMany', did, keys.slice()]); return ''; },
     cancelFetch: function () { V.calls.push(['cancelFetch']); }, clearFetch: function () { V.calls.push(['clearFetch']); },
     editIgnore: function () { V.calls.push(['editIgnore']); return Promise.resolve(); },
+    addLink: function (did, dir, url, o) { V.calls.push(['addLink', did, dir, url, o]); return Promise.resolve('lnk000000001'); },
+    dropLink: function (did, id) { V.calls.push(['dropLink', did, id]); return Promise.resolve(); },
+    proxyT: '', proxy: function () { return V.proxyT; }, setProxy: function (t) { V.calls.push(['setProxy', t]); V.proxyT = t; },
     mkdir: function () { return Promise.resolve('x'); }, cancelUpload: function (id) { V.calls.push(['cancelUpload', id]); }, clearUploads: function () {}, clearHeld: function () {}
   };
   return V;
@@ -433,6 +436,70 @@ test('driveignore: said in the sharing section, and opened from there', async fu
   assert.ok(/driveignore<\/b> — 2 rules · 4 files \/ folders left out here/.test(h), h);
   act(t, 'ignore');
   assert.deepStrictEqual(t.V.calls.filter(function (c) { return c[0] === 'editIgnore'; }), [['editIgnore']]);
+  t.reg.close();
+});
+test('from link: the drive’s computer is asked to download it into the folder on screen; one bar for the links under way', async function () {
+  var t = load({});
+  t.reg.open(); await tick();
+  var v = driveView();
+  t.V.watchFn(v);
+  var dlg = t.pg.el('.dv-dialog');
+  function pick(p) { dlg.fire('click', { target: { closest: function () { return { disabled: false, getAttribute: function () { return p; } }; } } }); }
+  act(t, 'link-add');
+  assert.ok(!dlg.hidden && /Download a link into the top of Projects on Desktop PC/.test(dlg.innerHTML) && /doesn’t pass through this device/.test(dlg.innerHTML));
+  // a bad link: said in the dialog, which stays
+  var err = { hidden: true, textContent: '' }, fields = { '.dv-url': { value: 'javascript:x' }, '.dv-lname': { value: '' }, '.dv-lrep': { checked: false }, '.dv-dlg-err': err };
+  dlg.querySelector = function (sel) { return fields[sel] || null; };
+  pick('go');
+  assert.ok(!dlg.hidden && !err.hidden && /Only http and https/.test(err.textContent));
+  assert.ok(!t.V.calls.some(function (c) { return c[0] === 'addLink'; }));
+  fields['.dv-url'].value = 'https://files.test/a.zip'; fields['.dv-lname'].value = 'b.zip'; fields['.dv-lrep'].checked = true;
+  pick('go'); await tick();
+  assert.ok(dlg.hidden);
+  assert.deepStrictEqual(t.V.calls.filter(function (c) { return c[0] === 'addLink'; }).pop(), ['addLink', 'pc', '', 'https://files.test/a.zip', { name: 'b.zip', replace: true }]);
+  // one bar for those under way, each folded under it
+  v.drives[0].links = [
+    { id: 'l1', url: 'https://files.test/a.zip', site: 'files.test', name: 'a.zip', dir: '', by: 'iPhone', at: 4, state: 'downloading', got: 50, total: 100, path: '', why: '' },
+    { id: 'l2', url: 'https://files.test/b.iso', site: 'files.test', name: '', dir: 'isos', by: 'iPhone', at: 3, state: 'downloading', got: 25, total: 100, path: '', why: '' },
+    { id: 'l3', url: 'https://files.test/c.txt', site: 'files.test', name: 'c.txt', dir: '', by: 'iPhone', at: 2, state: 'done', got: 9, total: 9, path: 'c.txt', why: '' },
+    { id: 'l4', url: 'https://nocors.test/d', site: 'nocors.test', name: '', dir: '', by: 'iPhone', at: 1, state: 'error', got: 0, total: 0, path: '', why: 'nocors.test doesn’t let web pages download its files (no CORS permission)' }
+  ];
+  t.V.watchFn(v);
+  var lb = t.pg.el('.dv-links').innerHTML;
+  assert.ok(!t.pg.el('.dv-links').hidden && /Desktop PC is downloading 2 links<\/b> · 37% · 75 B of 200 B/.test(lb), lb);
+  assert.strictEqual((lb.match(/class="dv-meter/g) || []).length, 1, 'one bar');
+  assert.ok(/<summary>4 links<\/summary>/.test(lb) && /Saved as c\.txt/.test(lb) && /no CORS permission/.test(lb) && /<b title="https:\/\/files\.test\/b\.iso">b\.iso<\/b>/.test(lb));
+  act(t, 'link-drop', Hit({ 'data-link': 'l2' }));
+  assert.deepStrictEqual(t.V.calls.filter(function (c) { return c[0] === 'dropLink'; }).pop(), ['dropLink', 'pc', 'l2'], '× stops it');
+  act(t, 'links-clear');
+  assert.deepStrictEqual(t.V.calls.filter(function (c) { return c[0] === 'dropLink'; }).slice(-2).map(function (c) { return c[2]; }), ['l3', 'l4'], 'finished ones cleared');
+  // waiting for a computer that's away
+  v.drives[0].online = v.drives[0].ready = false;
+  v.drives[0].links = [{ id: 'l5', url: 'https://files.test/e', site: 'files.test', name: '', dir: '', by: '', at: 5, state: 'queued', got: 0, total: 0, path: '', why: '' }];
+  t.V.watchFn(v);
+  assert.ok(/1 link waiting for Desktop PC<\/b> \(offline — they’ll go when it’s back\)/.test(t.pg.el('.dv-links').innerHTML));
+  assert.strictEqual(t.pg.el('[data-act="link-add"]').disabled, false, 'still possible: it waits');
+  // a link dropped on the panel: the same question, link filled in
+  var drop = { type: 'drop', preventDefault: function () {}, stopPropagation: function () {}, target: { closest: function () { return null; } },
+    dataTransfer: { types: ['text/uri-list', 'text/plain'], getData: function (k) { return k === 'text/uri-list' ? '# a comment\nhttps://files.test/dropped.pdf\n' : ''; } } };
+  t.pg.P.fire('drop', drop);
+  assert.ok(/value="https:\/\/files\.test\/dropped\.pdf"/.test(dlg.innerHTML));
+  t.reg.close();
+});
+test('the download proxy for links is this computer’s own setting, in its sharing section', async function () {
+  var t = load({});
+  t.reg.open(); await tick(); await tick();
+  t.V.watchFn(driveView());
+  t.V.subFn({ supported: true, configured: true, sync: true, state: 'running', folder: 'Projects', files: 3, bytes: 5150, dirs: 2, log: [], ignoreRules: 0, ignored: 0,
+    jobs: [{ link: true, name: 'big.iso', site: 'files.test', got: 50, total: 200, pct: 25, state: 'downloading' }] });
+  assert.ok(/Downloading big\.iso from files\.test · 25/.test(t.pg.el('.dv-host-body').innerHTML), 'what it’s downloading, in its log');
+  var adv = t.pg.el('.dv-host-adv');
+  assert.ok(/Download proxy for links \(optional\)/.test(adv.innerHTML) && /\{url\}/.test(adv.innerHTML));
+  t.pg.el('.dv-proxy').value = 'https://p.test/?u={url}';
+  act(t, 'proxy-save');
+  assert.deepStrictEqual(t.V.calls.filter(function (c) { return c[0] === 'setProxy'; }).pop(), ['setProxy', 'https://p.test/?u={url}']);
+  t.V.subFn({ supported: true, configured: true, sync: true, state: 'running', folder: 'Projects', files: 3, bytes: 5150, dirs: 2, jobs: [], log: [] });
+  assert.ok(/Download proxy for links · on/.test(adv.innerHTML) && /value="https:\/\/p\.test\/\?u=\{url\}"/.test(adv.innerHTML) && /data-act="proxy-off"/.test(adv.innerHTML));
   t.reg.close();
 });
 test('a drive that needs your OK, or is offline, says why and turns Get / Upload off', async function () {
