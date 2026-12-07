@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "2026.12.07-3",
+  "version": "2026.12.07-4",
   "modules": [
     {
       "id": "crawler",
@@ -3062,6 +3062,16 @@
         "widgets/convert/convert-pandoc.js",
         "widgets/convert/convert-pandoc-worker.js"
       ]
+    },
+    {
+      "id": "decpuzzle",
+      "type": "widget",
+      "name": "December Puzzle Decoder",
+      "description": "Decode the symbol-wheel strips: tap symbols in, set the key letter or let it find the English",
+      "icon": "❄",
+      "tags": "december,puzzle,decoder,cipher,wheel,decode,symbols,secret,message,caesar,rotation,brute force,code,clue,christmas,advent",
+      "entry": "widgets/decpuzzle/decpuzzle.js",
+      "css": "widgets/decpuzzle/decpuzzle.css"
     },
     {
       "id": "decodelab",
