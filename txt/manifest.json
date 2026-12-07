@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "2026.12.07-2",
+  "version": "2026.12.07-3",
   "modules": [
     {
       "id": "crawler",
@@ -2432,6 +2432,21 @@
           }
         ]
       }
+    },
+    {
+      "id": "aihub",
+      "type": "widget",
+      "name": "AI Hub",
+      "description": "A workspace for your AI models: many chats, agents with their own model and effort level, a task queue with dependencies and links, and a live monitor of every run, its tokens and cost. Uses the AI widget’s services and keys",
+      "icon": "🧭",
+      "tags": "ai hub,ai,hub,agents,agent,tasks,task queue,monitor,effort,reasoning effort,thinking,extended thinking,chat,llm,claude,anthropic,openai,gemini,ollama,openrouter,links,bookmarks,cost,usage,tokens,dashboard,prompt,workflow",
+      "entry": "widgets/aihub/aihub.js",
+      "css": "widgets/aihub/aihub.css",
+      "precache": [
+        "widgets/ai/ai-core.js",
+        "widgets/ai/ai-service.js",
+        "widgets/ai/ai-scores.js"
+      ]
     },
     {
       "id": "beam-recv",

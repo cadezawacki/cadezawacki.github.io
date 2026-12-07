@@ -383,7 +383,7 @@
       return C.chatStream(fetchImpl, {
         kind: ep.kind, provider: ep.provider, base: ep.base, apiKey: ep.apiKey, headers: ep.headers, model: model.id, messages: messages,
         temperature: o.temperature != null ? o.temperature : pref('temperature'), maxTokens: o.maxTokens || pref('maxTokens'),
-        numCtx: ep.kind === 'ollama' ? pref('contextWindow') : 0,
+        numCtx: ep.kind === 'ollama' ? pref('contextWindow') : 0, effort: o.effort || '', think: o.think || '', modelMeta: model,
         signal: o.signal, timeoutMs: tmo, firstTimeoutMs: Math.max(tmo, 60000), onDelta: o.onToken, onThinking: o.onThinking, Request: mkReq
       }).then(function (r) { r.via = 'local'; r.host = null; r.ep = ep.id; r.epLabel = ep.label; return r; }, function (e) {
         if (e && e.code === 'model') delete modelCache[ep.id];
@@ -439,7 +439,8 @@
       if (!visHooked) { visHooked = true; document.addEventListener('visibilitychange', onVis); }
       return relay().request(h, {
         provider: group.ep, model: model.id, messages: messages,
-        temperature: o.temperature != null ? o.temperature : pref('temperature'), maxTokens: o.maxTokens || pref('maxTokens')
+        temperature: o.temperature != null ? o.temperature : pref('temperature'), maxTokens: o.maxTokens || pref('maxTokens'),
+        effort: o.effort || '', think: o.think || ''
       }, { signal: o.signal, timeoutMs: pref('timeout') * 1000, onDelta: o.onToken, onEvent: o.onEvent }).then(function (r) {
         r.via = 'host'; r.host = h.name; r.model = r.model || model.id; r.ep = group.ep; r.epLabel = group.label;
         return r;
@@ -597,6 +598,7 @@
       return C.chatStream(fetchImpl, {
         kind: ep.kind, provider: ep.provider, base: ep.base, apiKey: ep.apiKey, headers: ep.headers, model: t.model, messages: job.req.messages,
         temperature: job.req.temperature, maxTokens: t.maxTokens, numCtx: ep.kind === 'ollama' ? pref('contextWindow') : 0,
+        effort: job.req.effort || '', think: job.req.think || '', modelMeta: (t.ep.models || []).filter(function (m) { return m.id === t.model; })[0] || null,
         signal: h.signal, timeoutMs: tmo, firstTimeoutMs: Math.max(tmo, 60000), onDelta: h.onDelta, onThinking: h.onThinking, Request: mkReq
       }).then(function (r) { return { reason: r.reason, usage: r.usage, model: t.model }; }, function (e) {
         return refine(e, ep.base, ep.where).then(function (e2) {
@@ -717,7 +719,7 @@
       // picker ref → Promise<full text>. Rejects an Error with .code, .info { title, steps }, .partial.
       chat: function (messages, o) {
         o = o || {};
-        return chat(normMessages(messages), { model: o.model, temperature: o.temperature, maxTokens: o.maxTokens, signal: o.signal,
+        return chat(normMessages(messages), { model: o.model, temperature: o.temperature, maxTokens: o.maxTokens, signal: o.signal, effort: o.effort, think: o.think,
           onToken: typeof o.onToken === 'function' ? o.onToken : null }).then(function (r) { return r.text; });
       },
       // → Promise<[{ id: "provider:model", provider, model, name, via, host, where, price, ctx, score }]>
