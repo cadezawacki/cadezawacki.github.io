@@ -312,12 +312,15 @@ test('saves round-trip; stats count once', function () {
   var g = E.newGame();
   E.play(g, E.encode(E.legal(g)[3]));
   E.endTurn(g);
-  g.mode = 'cpu'; g.level = 3; g.human = B; g.id = 4; g.t = 99; g.undos = 1; g.hints = 2; g.autoFlip = true; g.cover = true;
+  g.mode = 'cpu'; g.level = 3; g.human = B; g.id = 4; g.t = 99; g.undos = 1; g.hints = 2; g.seat = 'face';
   var s = JSON.parse(JSON.stringify(E.gameSave(g))), g2 = E.normGame(s);
   assert.ok(g2);
   assert.strictEqual(E.posKey(g2.pos), E.posKey(g.pos));
   assert.strictEqual(g2.level, 3);
   assert.strictEqual(g2.hints, 2);
+  assert.strictEqual(g2.seat, 'face');
+  assert.strictEqual(E.normGame({ v: 1, log: [], autoFlip: false }).seat, 'side');   // saves from before seating
+  assert.strictEqual(E.normGame({ v: 1, log: [] }).seat, 'pass');
   assert.strictEqual(E.normGame({ v: 1, log: [[7, 7]] }), null);
   assert.strictEqual(E.normGame(null), null);
   var st = E.newStats();
@@ -327,7 +330,9 @@ test('saves round-trip; stats count once', function () {
   assert.strictEqual(st.lv[3].w, 1);
   assert.strictEqual(st.streak, 1);
   var p = E.normPrefs({ mode: 'pvp', level: 9, color: 'q' });
-  assert.deepStrictEqual([p.mode, p.level, p.color, p.cover, p.autoFlip], ['pvp', 4, 'b', true, true]);
+  assert.deepStrictEqual([p.mode, p.level, p.color, p.seat], ['pvp', 4, 'b', 'pass']);
+  assert.strictEqual(E.normPrefs({ seat: 'face' }).seat, 'face');
+  assert.strictEqual(E.normPrefs({ seat: 'nope', autoFlip: false }).seat, 'side');
   assert.deepStrictEqual(E.normStats(JSON.parse(JSON.stringify(st))), st);
 });
 
