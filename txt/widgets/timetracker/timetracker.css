@@ -12,6 +12,7 @@
 
 .tt-root {
   position: relative; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; outline: none; overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
   border-radius: 0 0 var(--radius-lg, 10px) var(--radius-lg, 10px); font-size: var(--text-sm);
 }
 .tt-root [hidden] { display: none !important; }
@@ -241,29 +242,29 @@
 .tt-grid thead th.today b { color: var(--accent); }
 .tt-grid .today { background: color-mix(in srgb, var(--accent) 6%, transparent); }
 .tt-grid .tt-gname {
-  position: sticky; left: 0; z-index: 1; text-align: left; padding: 6px 8px 6px 14px; min-width: 92px; max-width: 128px;
+  position: sticky; left: 0; z-index: 1; text-align: left; padding: 6px 6px 6px 13px; min-width: 80px;
   background: var(--surface); border-right: 1px solid var(--border);
 }
 .tt-grid tbody .tt-gname::before { content: ''; position: absolute; left: 5px; top: 8px; bottom: 8px; width: 3px; border-radius: 2px; background: var(--tc); }
-.tt-gn { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; color: var(--text); }
-.tt-grid .tt-gname small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-muted); }
+.tt-gn { display: block; max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; color: var(--text); }
+.tt-grid .tt-gname small { display: block; max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-muted); }
 .tt-grid tr.run .tt-gn::after { content: ' ●'; color: var(--error); font-size: 9px; vertical-align: 2px; }
 .tt-root input.tt-cell {
-  display: block; width: 100%; min-width: 46px; height: 36px; padding: 0 2px; border: 0; border-radius: 0; background: transparent; box-shadow: none;
+  display: block; width: 100%; min-width: 38px; height: 36px; padding: 0 2px; border: 0; border-radius: 0; background: transparent; box-shadow: none;
   text-align: center; font: 12px var(--font-mono, monospace); font-variant-numeric: tabular-nums; color: var(--text);
 }
 .tt-root input.tt-cell:hover { background: var(--surface-hover); }
 .tt-root input.tt-cell:focus { background: var(--surface); box-shadow: inset 0 0 0 2px var(--accent); }
 .tt-root input.tt-cell.bad { background: color-mix(in srgb, var(--error) 14%, transparent); }
 .tt-root input.tt-cell:disabled { color: var(--text-faint); }
-.tt-grid .tt-gt { padding: 0 8px; text-align: right; white-space: nowrap; font: 600 12px var(--font-mono, monospace); font-variant-numeric: tabular-nums; background: var(--surface-2); }
+.tt-grid .tt-gt { padding: 0 6px; text-align: right; white-space: nowrap; font: 600 12px var(--font-mono, monospace); font-variant-numeric: tabular-nums; background: var(--surface-2); }
 .tt-grid thead .tt-gt { font: inherit; }
 .tt-grid tfoot td { padding: 8px 2px; font: 600 12px var(--font-mono, monospace); font-variant-numeric: tabular-nums; }
 
 /* ---- Reports ---- */
 .tt-filters { display: flex; flex-wrap: wrap; gap: 6px 8px; padding: 10px 12px 6px; }
-.tt-fsel { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.tt-root .tt-fsel select, .tt-root .tt-fsel input { height: 30px; font-size: var(--text-xs); max-width: 148px; padding: 0 6px; }
+.tt-fsel { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1 1 92px; max-width: 170px; }
+.tt-root .tt-fsel select, .tt-root .tt-fsel input { width: 100%; height: 30px; font-size: var(--text-xs); padding: 0 6px; }
 .tt-rrange { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; padding: 4px 12px 8px; }
 .tt-rrange b { font-size: var(--text-sm); }
 .tt-rrange span { font-size: var(--text-xs); color: var(--text-faint); }
@@ -455,8 +456,14 @@ span.tt-cname { cursor: default; }
   #timetracker-panel { left: 6px !important; right: 6px; width: auto; max-width: none; top: 48px; height: calc(100vh - 110px); height: calc(100dvh - 110px); max-height: none; }
   .tt-pick { max-width: 34%; }
   .tt-tot .tt-micro { letter-spacing: 0.03em; }
-  .tt-root .tt-fsel select, .tt-root .tt-fsel input { max-width: 112px; }
   .tt-brow { column-gap: 8px; }
+  /* editor times: Date | Duration, then Start | End (a native time field needs the width) */
+  .tt-times { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "d u" "s e"; }
+  .tt-times > :nth-child(1) { grid-area: d; }
+  .tt-times > :nth-child(2) { grid-area: s; }
+  .tt-times > :nth-child(3) { grid-area: e; }
+  .tt-times > :nth-child(4) { grid-area: u; }
+  .tt-times.run { grid-template-areas: "d d" "s e"; }
 }
 @media (max-width: 380px) {
   .tt-bv2 { display: none; }
@@ -498,3 +505,5 @@ span.tt-cname { cursor: default; }
 @media (forced-colors: active) {
   .tt-btrack i, .tt-split span, .tt-dbar i, .tt-legend .sw { forced-color-adjust: none; border: 1px solid CanvasText; }
 }
+.tt-empty .tt-link { padding: 0 2px; font-size: inherit; vertical-align: baseline; }
+.tt-sheet:focus { outline: none; }

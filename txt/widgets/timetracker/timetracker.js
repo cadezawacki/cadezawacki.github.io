@@ -1632,7 +1632,7 @@
   function loadUI() {
     if (api.ui) return Promise.resolve();
     if (uiLoad) return uiLoad;
-    if (!document.getElementById('tt-css')) {
+    if (!document.getElementById('tt-css') && !document.querySelector('link[href$="timetracker.css"]')) {   // the loader may have added it
       var l = document.createElement('link');
       l.id = 'tt-css'; l.rel = 'stylesheet'; l.href = BASE + 'timetracker.css';
       document.head.appendChild(l);

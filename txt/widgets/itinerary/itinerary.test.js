@@ -216,6 +216,14 @@ function add(st, f, id, now) { f.t = f.t || 'trip1'; f.p = f.p || 'planA'; retur
   add(st4, { k: 'flight', ti: 'Out', d: '2027-01-11', s: '09:00', e: '11:00', l: { n: 'Airport', a: 38.774, o: -9.134 } });
   var d4 = M.buildDays(st4, S4.t, 'planA').days.filter(function (x) { return x.key === '2027-01-11'; })[0];
   eq(M.analyzeDay(d4.rows, S4.t)[1].tight, 30, '30 min before a flight from elsewhere is tight');
+  // a point in time (check-out) inside a timed activity clashes, rather than "overlaps by 1 min"
+  var S5 = setup(), st5 = S5.st;
+  add(st5, { k: 'lodging', ti: 'Inn', d: '2027-01-10', s: '15:00', ed: '2027-01-11', e: '11:00' }, 'inn');
+  add(st5, { k: 'activity', ti: 'Drive', d: '2027-01-11', s: '09:30', e: '14:00' }, 'drv');
+  var d5 = M.buildDays(st5, S5.t, 'planA').days.filter(function (x) { return x.key === '2027-01-11'; })[0];
+  var j5 = M.analyzeDay(d5.rows, S5.t), ci5 = d5.rows.findIndex(function (r) { return r.role === 'end'; });
+  ok(ci5 > 0 && j5[ci5] && j5[ci5].overlap && j5[ci5].during, 'check-out during a drive is a clash');
+  ok(!(j[1] && j[1].during), 'a real overlap is not a point clash');
 })();
 
 // ===================================================================== comparison metrics + diff
@@ -542,6 +550,10 @@ function unescText(v) { return v.replace(/\\n/gi, '\n').replace(/\\([;,\\])/g, '
   ok(t && M.tripPlans(st, t.id).length === 2, 'example has two plans');
   var size = M.sizeOf(st);
   ok(size < 40000, 'example is small: ' + size + ' bytes');
+  // a multi-day rental picked up on day 3: the next stop is measured from the pick-up, not the drop-off
+  var d3 = M.buildDays(st, t, M.mainPlan(st, t.id).id).days[2], j3 = M.analyzeDay(d3.rows, t);
+  var ci = d3.rows.findIndex(function (r) { return r.it.ti === 'Cliffs at Cabo da Roca'; });
+  ok(ci > 0 && j3[ci] && j3[ci].km > 20 && j3[ci].km < 50, 'rental → cliffs distance from the pick-up: ' + (j3[ci] && j3[ci].km));
   var md = M.toMarkdown(st, t.id, null, { h12: false });
   ok(/^## 🌊 Coast & hills/.test(md), 'markdown title');
   ok(/### Day 1 · Mon 1 Feb/.test(md), 'markdown day heading: ' + md.split('\n')[2]);

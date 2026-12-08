@@ -1659,7 +1659,7 @@
     var lines = [];
     all.forEach(function (r, i) {
       lines.push('| ' + r.map(function (cell, c) { return pad(cell || '', w[c], align && align[c] === 'r' && i > 0); }).join(' | ') + ' |');
-      if (i === 0) lines.push('|' + w.map(function (n, c) { return align && align[c] === 'r' ? ' ' + new Array(n).join('-') + ':' : ' ' + new Array(n + 1).join('-') + ' '; }).join('|') + '|');
+      if (i === 0) lines.push('|' + w.map(function (n, c) { return align && align[c] === 'r' ? ' ' + new Array(n + 1).join('-') + ':' : ' ' + new Array(n + 1).join('-') + ' '; }).join('|') + '|');
     });
     return lines.join('\n');
   };
@@ -1672,6 +1672,292 @@
     var max = 0;
     counts.forEach(function (c) { if (c > max) max = c; });
     return counts.map(function (c) { return !c ? ' ' : BARS[Math.max(0, Math.min(7, Math.ceil(c / max * 8) - 1))]; }).join('');
+  };
+
+  // =====================================================================
+  // Analysis reports: readouts, tables, assumption checks and a one-line
+  // plain-English interpretation, rendered by the panel and as Markdown/TSV.
+  // =====================================================================
+  function pTxt(p) { var s = fmtP(p); return s.charAt(0) === '<' ? 'p ' + s : 'p = ' + s; }
+  function altWord(alt, sigf) {
+    if (alt === 'greater') return sigf ? 'significantly greater than' : 'not significantly greater than';
+    if (alt === 'less') return sigf ? 'significantly less than' : 'not significantly less than';
+    return sigf ? 'significantly different from' : 'not significantly different from';
+  }
+  function pLabel(alt) { return alt === 'greater' || alt === 'less' ? 'p (one-sided)' : 'p (two-sided)'; }
+  function confLabel(conf) { return Math.round(conf * 100) + '% CI'; }
+  // Normality check for one sample, as an assumption row.
+  function normalityCheck(name, values, alpha) {
+    var x = finite(values), n = x.length;
+    if (n >= 30) {
+      var sw0 = n <= 5000 ? E.shapiroWilk(x) : null;
+      return { ok: true, text: name + ': n = ' + n + ' ≥ 30, so the test is robust to non-normality' + (sw0 && !sw0.error && sw0.p < alpha ? ' (Shapiro–Wilk ' + pTxt(sw0.p) + ')' : '') };
+    }
+    var sw = E.shapiroWilk(x);
+    if (sw.error) return { ok: null, text: name + ': normality not checked (' + sw.error.toLowerCase() + ')' };
+    if (sw.p >= alpha) return { ok: true, text: name + ': no evidence against normality (Shapiro–Wilk W = ' + fmtFixed(sw.w, 3) + ', ' + pTxt(sw.p) + ')' };
+    return { ok: false, text: name + ': looks non-normal (Shapiro–Wilk W = ' + fmtFixed(sw.w, 3) + ', ' + pTxt(sw.p) + ') with only n = ' + n + '; treat the p-value with caution or use a rank-based test' };
+  }
+  E.normalityCheck = normalityCheck;
+  function indep(text) { return { ok: null, text: text || 'Observations are independent of each other (a design question, not checked)' }; }
+  function dfTxt(df) { return fmtDf(df); }
+
+  var R = {};
+  R.oneSample = function (r, o) {
+    var name = o.name, a = o.alpha, sg = r.p < a, dec = o.dec || 0;
+    return {
+      title: 'One-sample t-test', subtitle: name + ' vs μ₀ = ' + fmtSig(r.mu0, 6),
+      readouts: [
+        { k: 't', v: fmtStat(r.t) }, { k: 'df', v: dfTxt(r.df) }, { k: pLabel(r.alt), v: fmtP(r.p), hot: sg },
+        { k: 'Mean', v: fmtVal(r.mean, dec) }, { k: confLabel(r.conf) + ' of mean', v: fmtCi(r.ci, function (v) { return fmtVal(v, dec); }) },
+        { k: 'Cohen’s d', v: fmtFixed(r.d, 2), sub: dLabel(r.d) },
+      ],
+      tables: [{ head: ['', 'n', 'Mean', 'SD', 'SE'], rows: [[name, String(r.n), fmtVal(r.mean, dec), fmtVal(r.sd, dec), fmtVal(r.se, dec)]], align: ['l', 'r', 'r', 'r', 'r'] }],
+      checks: [normalityCheck(name, o.values, a), indep()],
+      sentence: 'The mean of ' + name + ' (' + fmtVal(r.mean, dec) + ') is ' + altWord(r.alt, sg) + ' ' + fmtSig(r.mu0, 6) +
+        ' at α = ' + a + ' (t(' + dfTxt(r.df) + ') = ' + fmtStat(r.t) + ', ' + pTxt(r.p) + '); effect size d = ' + fmtFixed(r.d, 2) + ' (' + dLabel(r.d) + ').',
+    };
+  };
+  R.twoSample = function (r, o) {
+    var A = o.nameA, B = o.nameB, a = o.alpha, sg = r.p < a, dec = o.dec || 0, checks = [normalityCheck(A, o.valuesA, a), normalityCheck(B, o.valuesB, a)];
+    if (r.equalVar) {
+      var lv = E.anova([o.valuesA, o.valuesB]).levene;
+      if (lv) checks.push(lv.p >= a ? { ok: true, text: 'Equal variances: no evidence against (Brown–Forsythe ' + pTxt(lv.p) + ')' }
+        : { ok: false, text: 'Variances differ (Brown–Forsythe ' + pTxt(lv.p) + '); switch off “equal variances” to use Welch’s test' });
+    } else checks.push({ ok: true, text: 'Unequal variances are allowed (Welch’s correction; SDs ' + fmtVal(r.sd1, dec) + ' and ' + fmtVal(r.sd2, dec) + ')' });
+    checks.push(indep('The two groups are independent samples (not checked)'));
+    var lead;
+    if (r.alt === 'two-sided') lead = sg ? A + ' (mean ' + fmtVal(r.mean1, dec) + ') and ' + B + ' (mean ' + fmtVal(r.mean2, dec) + ') differ significantly'
+      : 'No significant difference between ' + A + ' (mean ' + fmtVal(r.mean1, dec) + ') and ' + B + ' (mean ' + fmtVal(r.mean2, dec) + ')';
+    else lead = A + ' (mean ' + fmtVal(r.mean1, dec) + ') is ' + altWord(r.alt, sg) + ' ' + B + ' (mean ' + fmtVal(r.mean2, dec) + ')';
+    return {
+      title: r.equalVar ? 'Two-sample t-test (pooled variance)' : 'Welch two-sample t-test', subtitle: A + ' vs ' + B,
+      readouts: [
+        { k: 't', v: fmtStat(r.t) }, { k: 'df', v: dfTxt(r.df) }, { k: pLabel(r.alt), v: fmtP(r.p), hot: sg },
+        { k: 'Mean difference', v: fmtVal(r.diff, dec), sub: A + ' − ' + B }, { k: confLabel(r.conf) + ' of difference', v: fmtCi(r.ci, function (v) { return fmtVal(v, dec); }) },
+        { k: 'Cohen’s d', v: fmtFixed(r.d, 2), sub: dLabel(r.d) + ' · Hedges’ g ' + fmtFixed(r.g, 2) },
+      ],
+      tables: [{ head: ['Group', 'n', 'Mean', 'SD'], rows: [[A, String(r.n1), fmtVal(r.mean1, dec), fmtVal(r.sd1, dec)], [B, String(r.n2), fmtVal(r.mean2, dec), fmtVal(r.sd2, dec)]], align: ['l', 'r', 'r', 'r'] }],
+      checks: checks,
+      sentence: lead + ' at α = ' + a + ' (t(' + dfTxt(r.df) + ') = ' + fmtStat(r.t) + ', ' + pTxt(r.p) + '); d = ' + fmtFixed(r.d, 2) + ' (' + dLabel(r.d) + ').',
+    };
+  };
+  R.paired = function (r, o) {
+    var A = o.nameA, B = o.nameB, a = o.alpha, sg = r.p < a, dec = o.dec || 0, md = r.meanDiff;
+    var dir = md > 0 ? 'higher' : md < 0 ? 'lower' : 'different';
+    var lead = r.alt === 'two-sided'
+      ? 'On average ' + A + ' is ' + fmtVal(Math.abs(md), dec) + ' ' + dir + ' than ' + B + '; the difference is ' + (sg ? 'significant' : 'not significant')
+      : 'The mean difference ' + A + ' − ' + B + ' (' + fmtVal(md, dec) + ') is ' + altWord(r.alt, sg) + ' 0';
+    var checks = [normalityCheck('Differences', r.diffs, a), indep('Pairs are independent of each other (not checked)')];
+    if (o.dropped) checks.unshift({ ok: null, text: o.dropped + ' incomplete pair' + (o.dropped === 1 ? '' : 's') + ' left out' });
+    return {
+      title: 'Paired t-test', subtitle: A + ' − ' + B,
+      readouts: [
+        { k: 't', v: fmtStat(r.t) }, { k: 'df', v: dfTxt(r.df) }, { k: pLabel(r.alt), v: fmtP(r.p), hot: sg },
+        { k: 'Mean difference', v: fmtVal(md, dec) }, { k: confLabel(r.conf) + ' of difference', v: fmtCi(r.ci, function (v) { return fmtVal(v, dec); }) },
+        { k: 'Cohen’s dz', v: fmtFixed(r.d, 2), sub: dLabel(r.d) },
+      ],
+      tables: [{ head: ['', 'n', 'Mean', 'SD'], rows: [
+        [A, String(r.n), fmtVal(r.mean1, dec), fmtVal(sd(pairs(o.valuesA, o.valuesB)[0]), dec)],
+        [B, String(r.n), fmtVal(r.mean2, dec), fmtVal(sd(pairs(o.valuesA, o.valuesB)[1]), dec)],
+        ['Difference', String(r.n), fmtVal(md, dec), fmtVal(r.sdDiff, dec)]], align: ['l', 'r', 'r', 'r'] }],
+      checks: checks,
+      sentence: lead + ' at α = ' + a + ' (t(' + dfTxt(r.df) + ') = ' + fmtStat(r.t) + ', ' + pTxt(r.p) + '); dz = ' + fmtFixed(r.d, 2) + ' (' + dLabel(r.d) + ').',
+    };
+  };
+  R.anova = function (r, o) {
+    var a = o.alpha, sg = r.p < a, dec = o.dec || 0, checks = [];
+    var bad = [], small = [];
+    r.names.forEach(function (nm, i) {
+      var c = normalityCheck(nm, o.groups[i], a);
+      if (c.ok === false) bad.push(nm);
+      if (o.groups[i].length < 3) small.push(nm);
+    });
+    checks.push(bad.length ? { ok: false, text: 'Looks non-normal within ' + bad.join(', ') + ' (Shapiro–Wilk p < ' + a + ', n < 30); ANOVA is fairly robust with similar group sizes' }
+      : { ok: small.length ? null : true, text: small.length ? 'Too few values to check normality in ' + small.join(', ') : 'Normality within groups: no evidence against (Shapiro–Wilk, or n ≥ 30)' });
+    if (r.levene) {
+      var lvOk = r.levene.p >= a;
+      checks.push({ ok: lvOk, text: (lvOk ? 'Equal variances: no evidence against' : 'Variances differ between groups') + ' (Brown–Forsythe F(' + r.levene.df1 + ', ' + r.levene.df2 + ') = ' + fmtStat(r.levene.F) + ', ' + pTxt(r.levene.p) + ')' +
+        (!lvOk && r.welch ? '; Welch’s F below doesn’t assume equal variances' : '') });
+    }
+    checks.push(indep());
+    var readouts = [
+      { k: 'F', v: fmtStat(r.F) }, { k: 'df', v: r.dfb + ', ' + r.dfw }, { k: 'p', v: fmtP(r.p), hot: sg },
+      { k: 'η²', v: fmtFixed(r.eta2, 3), sub: etaLabel(r.eta2) }, { k: 'ω²', v: fmtFixed(r.omega2, 3) },
+    ];
+    if (r.welch) readouts.push({ k: 'Welch’s F', v: fmtStat(r.welch.F), sub: 'df ' + r.welch.df1 + ', ' + fmtDf(r.welch.df2) + ' · ' + pTxt(r.welch.p) });
+    var what = o.what || 'values';
+    return {
+      title: 'One-way ANOVA', subtitle: o.subtitle || r.k + ' groups',
+      readouts: readouts,
+      tables: [
+        { title: 'ANOVA table', head: ['Source', 'SS', 'df', 'MS', 'F', 'p'], align: ['l', 'r', 'r', 'r', 'r', 'r'], rows: [
+          ['Between groups', fmtSig(r.ssb, 5), String(r.dfb), fmtSig(r.msb, 5), fmtStat(r.F), fmtP(r.p)],
+          ['Within groups', fmtSig(r.ssw, 5), String(r.dfw), fmtSig(r.msw, 5), '', ''],
+          ['Total', fmtSig(r.sst, 5), String(r.dfb + r.dfw), '', '', '']] },
+        { title: 'Groups', head: ['Group', 'n', 'Mean', 'SD'], align: ['l', 'r', 'r', 'r'], rows: r.names.map(function (nm, i) {
+          var st0 = r.stats[i];
+          return [nm, String(st0.n), fmtVal(st0.mean, dec), st0.n > 1 ? fmtVal(st0.sd, dec) : ''];
+        }) },
+      ],
+      checks: checks,
+      sentence: sg ? 'Mean ' + what + ' differs significantly between the ' + r.k + ' groups at α = ' + a + ' (F(' + r.dfb + ', ' + r.dfw + ') = ' + fmtStat(r.F) + ', ' + pTxt(r.p) +
+        '); the grouping explains ' + fmtPct(r.eta2, 0) + ' of the variance (η², ' + etaLabel(r.eta2) + '). Compare pairs of groups to see which differ.'
+        : 'No significant difference in mean ' + what + ' between the ' + r.k + ' groups at α = ' + a + ' (F(' + r.dfb + ', ' + r.dfw + ') = ' + fmtStat(r.F) + ', ' + pTxt(r.p) + ').',
+    };
+  };
+  R.chiSquare = function (r, o) {
+    var a = o.alpha, sg = r.p < a, rv = o.rowVar || 'Rows', cv = o.colVar || 'Columns';
+    var head = [rv + ' \\ ' + cv].concat(r.cols, ['Total']), rows = [];
+    r.observed.forEach(function (row, i) {
+      rows.push([r.rows[i]].concat(row.map(function (v, j) { return v + ' (' + fmtFixed(r.expected[i][j], 1) + ')'; }), [String(r.rowTotals[i])]));
+    });
+    rows.push(['Total'].concat(r.colTotals.map(String), [String(r.N)]));
+    var lowShare = r.lowCells / r.cells, okE = r.minExpected >= 1 && lowShare <= 0.2;
+    var checks = [okE ? { ok: true, text: r.lowCells ? r.lowCells + ' of ' + r.cells + ' cells have expected counts below 5 (≤ 20% is acceptable)' : 'All expected counts are at least 5 (smallest ' + fmtFixed(r.minExpected, 1) + ')' }
+      : { ok: false, text: r.lowCells + ' of ' + r.cells + ' cells (' + fmtPct(lowShare, 0) + ') have expected counts below 5' + (r.minExpected < 1 ? ', some below 1' : '') + '; ' +
+        (r.fisher ? 'use Fisher’s exact p' : 'merge sparse categories or collect more data') }];
+    checks.push(indep('Each observation is counted once, in one cell (not checked)'));
+    var readouts = [
+      { k: 'χ²', v: fmtStat(r.chi2) }, { k: 'df', v: String(r.df) }, { k: 'p', v: fmtP(r.p), hot: sg },
+      { k: 'Cramér’s V', v: fmtFixed(r.cramersV, 3), sub: vLabel(r.cramersV, r.dfStar) }, { k: 'N', v: String(r.N) },
+    ];
+    if (r.fisher) {
+      readouts.push({ k: 'Fisher’s exact p', v: fmtP(r.fisher.p), hot: r.fisher.p < a });
+      readouts.push({ k: 'Yates χ²', v: fmtStat(r.yates.chi2), sub: pTxt(r.yates.p) });
+    }
+    (r.notes || []).forEach(function (n) { checks.unshift({ ok: null, text: n }); });
+    var useP = r.fisher && !okE ? r.fisher.p : r.p, sg2 = useP < a;
+    var stat = r.fisher && !okE ? 'Fisher’s exact ' + pTxt(r.fisher.p) : 'χ²(' + r.df + ') = ' + fmtStat(r.chi2) + ', ' + pTxt(r.p);
+    return {
+      title: 'Chi-square test of independence', subtitle: rv + ' × ' + cv,
+      readouts: readouts,
+      tables: [{ title: 'Observed (expected) counts', head: head, rows: rows, align: head.map(function (_, i) { return i ? 'r' : 'l'; }) }],
+      checks: checks,
+      sentence: sg2 ? rv + ' and ' + cv + ' are associated at α = ' + a + ' (' + stat + '); Cramér’s V = ' + fmtFixed(r.cramersV, 2) + ' (' + vLabel(r.cramersV, r.dfStar) + ').'
+        : 'No evidence of an association between ' + rv + ' and ' + cv + ' at α = ' + a + ' (' + stat + ').',
+      sig: sg2,
+    };
+  };
+  R.correlation = function (r, o) {
+    var a = o.alpha, sg = r.p < a, X = o.nameX, Y = o.nameY, sp = r.method === 'spearman', sym = sp ? 'ρ' : 'r';
+    var dir = r.r > 0 ? 'positive' : 'negative';
+    var checks = sp ? [{ ok: null, text: 'Measures a monotonic (not necessarily linear) relationship; no normality needed' },
+      { ok: null, text: 'p-value from the t approximation (accurate for n ≥ 10)' }]
+      : [{ ok: null, text: 'Measures a linear relationship; check the scatter plot for curves and outliers' },
+        normalityCheck(X, o.valuesX, a), normalityCheck(Y, o.valuesY, a)];
+    if (o.dropped) checks.unshift({ ok: null, text: o.dropped + ' incomplete pair' + (o.dropped === 1 ? '' : 's') + ' left out' });
+    var readouts = [{ k: sym, v: fmtFixed(r.r, 3), sub: rLabel(r.r) }, { k: 'p', v: fmtP(r.p), hot: sg }, { k: 'n', v: String(r.n) }];
+    if (!sp && r.ci) readouts.push({ k: confLabel(o.conf || 0.95), v: fmtCi(r.ci, function (v) { return fmtFixed(v, 3); }) });
+    if (!sp) readouts.push({ k: 'r²', v: fmtFixed(r.r * r.r, 3) });
+    readouts.push({ k: 't', v: fmtStat(r.t), sub: 'df ' + r.df });
+    return {
+      title: sp ? 'Spearman rank correlation' : 'Pearson correlation', subtitle: X + ' and ' + Y,
+      readouts: readouts, tables: [], checks: checks,
+      sentence: sg ? X + ' and ' + Y + ' have a ' + rLabel(r.r) + ' ' + dir + ' ' + (sp ? 'rank ' : '') + 'correlation (' + sym + ' = ' + fmtFixed(r.r, 2) + ', ' + pTxt(r.p) + ', n = ' + r.n + ').'
+        : 'No significant ' + (sp ? 'rank ' : '') + 'correlation between ' + X + ' and ' + Y + ' at α = ' + a + ' (' + sym + ' = ' + fmtFixed(r.r, 2) + ', ' + pTxt(r.p) + ', n = ' + r.n + ').',
+    };
+  };
+  R.corrMatrix = function (m, names, o) {
+    var sym = o.method === 'spearman' ? 'ρ' : 'r';
+    function stars(p) { return p < 0.001 ? '***' : p < 0.01 ? '**' : p < 0.05 ? '*' : ''; }
+    var rows = names.map(function (nm, i) {
+      return [nm].concat(names.map(function (_, j) {
+        if (j === i) return '1';
+        if (j > i) return '';
+        var c = m[i][j];
+        return c.error ? '–' : fmtFixed(c.r, 2) + stars(c.p);
+      }));
+    });
+    return {
+      title: (o.method === 'spearman' ? 'Spearman' : 'Pearson') + ' correlation matrix', subtitle: names.length + ' numeric columns',
+      readouts: [], checks: [{ ok: null, text: 'Pairwise complete observations; * p < 0.05, ** p < 0.01, *** p < 0.001 (not adjusted for multiple comparisons)' }],
+      tables: [{ head: [sym].concat(names), rows: rows, align: [''].concat(names.map(function () { return 'r'; })).map(function (x, i) { return i ? 'r' : 'l'; }) }],
+      sentence: '',
+    };
+  };
+  R.regression = function (f, o) {
+    var a = o.alpha, sg = f.pB1 < a, X = o.nameX, Y = o.nameY, decY = o.decY || 0;
+    var unit = o.xDate ? 'Each day' : 'Each 1-unit increase in ' + X;
+    var q = E.boxStats(f.resid, 7);
+    var checks = [{ ok: null, text: 'Linearity: the residual plot should show no curve' }];
+    var sw = E.shapiroWilk(f.resid);
+    if (sw.error) checks.push({ ok: null, text: 'Residual normality not checked (' + sw.error.toLowerCase() + ')' });
+    else checks.push(sw.p >= a || f.n >= 30 ? { ok: true, text: 'Residuals: ' + (sw.p >= a ? 'no evidence against normality' : 'n ≥ 30, inference is robust') + ' (Shapiro–Wilk ' + pTxt(sw.p) + ')' }
+      : { ok: false, text: 'Residuals look non-normal (Shapiro–Wilk ' + pTxt(sw.p) + ', n = ' + f.n + '); p-values and intervals are approximate' });
+    if (f.bp) checks.push(f.bp.p >= a ? { ok: true, text: 'Constant spread: no evidence against (Breusch–Pagan ' + pTxt(f.bp.p) + ')' }
+      : { ok: false, text: 'Residual spread changes with ' + X + ' (Breusch–Pagan ' + pTxt(f.bp.p) + '); standard errors may be off' });
+    checks.push(indep());
+    if (o.dropped) checks.unshift({ ok: null, text: o.dropped + ' incomplete pair' + (o.dropped === 1 ? '' : 's') + ' left out' });
+    var b1s = fmtSig(f.b1, 4), ci = fmtCi(f.ciB1, function (v) { return fmtSig(v, 4); });
+    return {
+      title: 'Simple linear regression', subtitle: Y + ' = b₀ + b₁ · ' + X,
+      readouts: [
+        { k: 'Slope b₁', v: fmtSig(f.b1, 5) }, { k: 'Intercept b₀', v: fmtSig(f.b0, 5) }, { k: 'r²', v: fmtFixed(f.r2, 3), sub: 'adjusted ' + fmtFixed(f.adjR2, 3) },
+        { k: 'p (slope)', v: fmtP(f.pB1), hot: sg }, { k: 'Residual SE', v: fmtVal(f.s, decY) }, { k: 'n', v: String(f.n) },
+      ],
+      tables: [
+        { title: 'Coefficients', head: ['Term', 'Estimate', 'SE', 't', 'p', confLabel(f.conf)], align: ['l', 'r', 'r', 'r', 'r', 'r'], rows: [
+          ['Intercept', fmtSig(f.b0, 5), fmtSig(f.seB0, 4), fmtStat(f.tB0), fmtP(f.pB0), fmtCi(f.ciB0, function (v) { return fmtSig(v, 4); })],
+          [X, fmtSig(f.b1, 5), fmtSig(f.seB1, 4), fmtStat(f.tB1), fmtP(f.pB1), ci]] },
+        { title: 'Fit', head: ['r²', 'Adj. r²', 'F', 'df', 'p', 'Residual SE'], align: ['r', 'r', 'r', 'r', 'r', 'r'], rows: [
+          [fmtFixed(f.r2, 4), fmtFixed(f.adjR2, 4), fmtStat(f.F), '1, ' + f.df, fmtP(f.pF), fmtVal(f.s, decY)]] },
+        { title: 'Residuals', head: ['Min', 'Q1', 'Median', 'Q3', 'Max'], align: ['r', 'r', 'r', 'r', 'r'], rows: [
+          [fmtVal(q.min, decY), fmtVal(q.q1, decY), fmtVal(q.median, decY), fmtVal(q.q3, decY), fmtVal(q.max, decY)]] },
+      ],
+      checks: checks,
+      sentence: sg ? unit + ' goes with ' + (f.b1 >= 0 ? 'an increase' : 'a decrease') + ' of ' + fmtSig(Math.abs(f.b1), 4) + ' in ' + Y + ' (' + confLabel(f.conf) + ' ' + ci + ', ' + pTxt(f.pB1) + '); ' +
+        X + ' explains ' + fmtPct(f.r2, 0) + ' of the variance in ' + Y + '.'
+        : 'No significant linear relationship between ' + X + ' and ' + Y + ' at α = ' + a + ' (slope ' + b1s + ', ' + pTxt(f.pB1) + ', r² = ' + fmtFixed(f.r2, 3) + ').',
+    };
+  };
+  R.normality = function (sw, dp, d, o) {
+    var a = o.alpha, name = o.name, readouts = [], checks = [], sentence;
+    if (!sw.error) { readouts.push({ k: 'Shapiro–Wilk W', v: fmtFixed(sw.w, 4) }); readouts.push({ k: 'p (Shapiro–Wilk)', v: fmtP(sw.p), hot: sw.p < a }); }
+    if (dp && !dp.error) { readouts.push({ k: 'D’Agostino K²', v: fmtStat(dp.k2) }); readouts.push({ k: 'p (K²)', v: fmtP(dp.p), hot: dp.p < a }); }
+    if (d.skew != null) readouts.push({ k: 'Skewness', v: fmtFixed(d.skew, 3), sub: d.seSkew ? 'SE ' + fmtFixed(d.seSkew, 3) : '' });
+    if (d.kurt != null) readouts.push({ k: 'Excess kurtosis', v: fmtFixed(d.kurt, 3), sub: d.seKurt ? 'SE ' + fmtFixed(d.seKurt, 3) : '' });
+    readouts.push({ k: 'n', v: String(d.n) });
+    if (sw.note) checks.push({ ok: false, text: 'Shapiro–Wilk: ' + sw.note });
+    if (dp && dp.note) checks.push({ ok: null, text: 'D’Agostino–Pearson: ' + dp.note });
+    if (dp && dp.error && !sw.error) checks.push({ ok: null, text: 'D’Agostino–Pearson needs n ≥ 8' });
+    checks.push({ ok: null, text: 'A non-significant result doesn’t prove normality: small samples have little power, and very large samples flag trivial departures. Look at the Q–Q plot too.' });
+    var main = !sw.error ? { p: sw.p, txt: 'Shapiro–Wilk W = ' + fmtFixed(sw.w, 3) + ', ' + pTxt(sw.p) } : dp && !dp.error ? { p: dp.p, txt: 'D’Agostino K² = ' + fmtStat(dp.k2) + ', ' + pTxt(dp.p) } : null;
+    if (!main) sentence = 'Not enough distinct values to test normality.';
+    else if (main.p < a) {
+      var shape = d.skew > 0.5 ? ', with a right (positive) skew' : d.skew < -0.5 ? ', with a left (negative) skew' : d.kurt > 1 ? ', with heavy tails' : d.kurt < -1 ? ', with light tails' : '';
+      sentence = name + ' departs significantly from a normal distribution at α = ' + a + ' (' + main.txt + ')' + shape + '.';
+    } else sentence = name + ' is consistent with a normal distribution (' + main.txt + ').';
+    return { title: 'Normality check', subtitle: name, readouts: readouts, tables: [], checks: checks, sentence: sentence };
+  };
+  E.reports = R;
+
+  // A report as Markdown (for the note) and as TSV (for spreadsheets).
+  E.reportMarkdown = function (rep) {
+    var out = ['**' + rep.title + '**' + (rep.subtitle ? ' · ' + rep.subtitle : '')];
+    if (rep.readouts && rep.readouts.length) {
+      out.push('');
+      out.push(E.mdTable(['Measure', 'Value'], rep.readouts.map(function (r) { return [r.k, r.v + (r.sub ? ' (' + r.sub + ')' : '')]; }), ['l', 'r']));
+    }
+    (rep.tables || []).forEach(function (t) {
+      out.push('');
+      if (t.title) { out.push('*' + t.title + '*'); out.push(''); }
+      out.push(E.mdTable(t.head, t.rows, t.align));
+    });
+    if (rep.sentence) { out.push(''); out.push('> ' + rep.sentence); }
+    if (rep.checks && rep.checks.length) {
+      out.push('');
+      rep.checks.forEach(function (c) { out.push('- ' + (c.ok === true ? '✓ ' : c.ok === false ? '⚠ ' : '· ') + c.text); });
+    }
+    return out.join('\n');
+  };
+  E.reportTsv = function (rep) {
+    var blocks = [];
+    blocks.push(rep.title + (rep.subtitle ? '\t' + rep.subtitle : ''));
+    if (rep.readouts && rep.readouts.length) blocks.push(E.tsv(['Measure', 'Value'], rep.readouts.map(function (r) { return [r.k, r.v]; })));
+    (rep.tables || []).forEach(function (t) { blocks.push((t.title ? t.title + '\n' : '') + E.tsv(t.head, t.rows)); });
+    if (rep.sentence) blocks.push(rep.sentence);
+    return blocks.join('\n\n');
   };
 
   E.version = 1;

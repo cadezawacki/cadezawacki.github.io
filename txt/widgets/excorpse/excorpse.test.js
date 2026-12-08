@@ -71,7 +71,8 @@ eq(M.privateFor(G, B.id), { g: 1, k: 1, tail: '…splash at all.' }, 'Bea sees o
 ok(M.privateFor(G, 'H') === null && M.privateFor(G, C.id) === null, 'nobody else sees anything');
 var v = JSON.stringify(M.view(G));
 ok(v.indexOf('moon') < 0 && v.indexOf('splash') < 0, 'the public view never carries the text');
-ok(M.handle(G, { type: 'write', data: { k: 1, text: 'A fish wore it as a hat.' } }, B, [A, B, C], T0 + 1) === true, 'turn 2');
+ok(M.handle(G, { type: 'write', data: { k: 1, g: 0, text: 'From an old game.' } }, B, [A, B, C], T0 + 1) === 'stale', 'a turn from another game is stale');
+ok(M.handle(G, { type: 'write', data: { k: 1, g: 1, text: 'A fish wore it as a hat.' } }, B, [A, B, C], T0 + 1) === true, 'turn 2');
 ok(M.handle(G, { type: 'write', data: { k: 2, text: 'The hat sang at weddings.' } }, C, [A, B, C], T0 + 2) === true, 'turn 3');
 eq(G.slots.map(function (s) { return s.a; }).slice(3), [B.id, C.id, 'H'], 'round 2 rotates');
 ok(M.view(G).round === 1 && M.view(G).total === 3, 'view: round 2 of 3');
@@ -169,6 +170,15 @@ var evs = [
 var mine = M.replayMine(evs, 2);
 eq(mine.map(function (s) { return [s.c, s.w, s.p]; }), [[1, 2, [1, 1, 2, 2, 3, 3]], [5, 1, [4, 4, 5, 6]]], 'replay of my own section');
 ok(M.replayMine(evs.concat([{ type: 'clear', by: 'me', d: { k: 2 } }]), 2).length === 0, 'replayed clear');
+// a turn of another game with the same number is not mine now
+var evs2 = [
+  { type: '~', by: 'me', d: { s: 'e', q: 0, m: { k: 2, g: 1, c: 0, w: 0 }, p: [1, 1, 5, 5], e: 1 } },
+  { type: 'clear', by: 'me', d: { k: 2, g: 1 } },
+  { type: '~', by: 'me', d: { s: 'f', q: 0, m: { k: 2, g: 2, c: 3, w: 1 }, p: [8, 8, 9, 9], e: 1 } },
+  { type: 'clear', by: 'me', d: { k: 2, g: 1 } }
+];
+eq(M.replayMine(evs2, 2, 2).map(function (s) { return s.c; }), [3], 'replay keeps only this game’s strokes and clears');
+ok(M.replayMine(evs2, 2).length === 0, 'without a game number, everything replays');
 // simplify
 var line = []; for (var x = 0; x <= 100; x++) line.push(x, 50 + (x % 2 ? 0.3 : -0.3));
 var sl = M.simplify(line, 0.8);

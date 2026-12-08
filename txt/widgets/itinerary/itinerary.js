@@ -643,7 +643,8 @@
       if (it.k === 'lodging') return { s: tm.s, e: tm.s, hard: true, loc: it.l, at: it.l, zone: tm.sz };
       var multi = tm.e != null && tm.ed > it.d;   // runs past midnight: its end shows on a later day
       var e = tm.e != null && !multi ? tm.e : tm.s + KIND[it.k].def * MIN;
-      return { s: tm.s, e: multi ? tm.s : e, hard: tm.e != null && !multi, loc: toLoc(it), at: fromLoc(it), zone: tm.sz, kind: it.k };
+      // a rental picked up today is still with you: the next stop is measured from the pick-up, not the drop-off
+      return { s: tm.s, e: multi ? tm.s : e, hard: tm.e != null && !multi, loc: multi && it.k === 'car' ? fromLoc(it) : toLoc(it), at: fromLoc(it), zone: tm.sz, kind: it.k };
     }
     // Per row: what lies between it and the previous row on the clock.
     // joins[i] = { overlap, tight, free, km, order } or null.
@@ -655,7 +656,10 @@
         if (prev) {
           var j = {};
           if (sp.s < prevStart) j.order = true;
-          if (sp.s < prevEnd && prevHard) j.overlap = Math.round((Math.min(prevEnd, Math.max(sp.e, sp.s + MIN)) - sp.s) / MIN) || 1;
+          if (sp.s < prevEnd && prevHard) {
+            j.overlap = Math.round((Math.min(prevEnd, Math.max(sp.e, sp.s + MIN)) - sp.s) / MIN) || 1;
+            if (sp.e <= sp.s) j.during = true;   // a point in time (check-out, arrival) inside the item above
+          }
           else {
             var gap = Math.round((sp.s - prevEnd) / MIN);
             if (gap >= 0) {
@@ -1412,7 +1416,7 @@
       var add = function (pid, f) { f.t = tid; f.p = pid; return makeItem(st, f, idFn(), now); };
       var home = isZone(tz) ? tz : 'America/New_York';
       add(A, { k: 'flight', ti: 'Morning flight to Lisbon', no: 'XA 102', d: day(0), s: '07:40', z: 'Europe/London', e: '10:15', ez: 'Europe/Lisbon', l: { n: 'London Heathrow', a: 51.47, o: -0.4543 }, l2: { n: 'Lisbon Airport', a: 38.7742, o: -9.1342 }, cf: 'QX7Y2P', c: 38400, pb: ana });
-      add(A, { k: 'lodging', ti: 'Casa do Largo', d: day(0), s: '15:00', ed: day(3), e: '11:00', l: { n: 'Largo do Carmo, Lisbon', a: 38.7122, o: -9.1407 }, cf: 'HB-55120', c: 54000, pb: ben });
+      add(A, { k: 'lodging', ti: 'Casa do Largo', d: day(0), s: '15:00', ed: day(3), e: '10:00', l: { n: 'Largo do Carmo, Lisbon', a: 38.7122, o: -9.1407 }, cf: 'HB-55120', c: 54000, pb: ben });
       add(A, { k: 'meal', ti: 'Lunch by the river', d: day(0), s: '12:30', e: '14:00', l: { n: 'Cais do Sodré, Lisbon', a: 38.7057, o: -9.1445 }, c: 7200, pb: cy });
       add(A, { k: 'activity', ti: 'Tile museum', d: day(1), s: '10:00', e: '12:00', l: { n: 'Rua da Madre de Deus 4, Lisbon', a: 38.7247, o: -9.1136 }, c: 2400, pb: ana });
       add(A, { k: 'meal', ti: 'Dinner in Alfama', d: day(1), s: '19:30', e: '21:30', l: { n: 'Alfama, Lisbon', a: 38.7118, o: -9.1302 }, cf: 'T-88', c: 13500, pb: ben });
@@ -1420,7 +1424,7 @@
       add(A, { k: 'activity', ti: 'Cliffs at Cabo da Roca', d: day(2), s: '11:00', e: '12:30', l: { n: 'Cabo da Roca', a: 38.7804, o: -9.4989 } });
       add(A, { k: 'activity', ti: 'Beach afternoon', d: day(2), s: '13:00', e: '17:00', l: { n: 'Praia do Guincho', a: 38.7333, o: -9.4733 } });
       add(A, { k: 'lodging', ti: 'Quinta da Ribeira', d: day(3), s: '16:00', ed: day(5), e: '10:00', l: { n: 'Porto', a: 41.1496, o: -8.611 }, c: 36000, pb: ana });
-      add(A, { k: 'activity', ti: 'Coastal drive north', d: day(3), s: '09:30', e: '14:00', l: { n: 'Nazaré', a: 39.6012, o: -9.0701 }, l2: null });
+      add(A, { k: 'activity', ti: 'Coastal drive north', d: day(3), s: '11:00', e: '15:00', l: { n: 'Nazaré', a: 39.6012, o: -9.0701 }, l2: null });
       add(A, { k: 'activity', ti: 'Port cellars tour', d: day(4), s: '15:00', e: '16:30', l: { n: 'Vila Nova de Gaia', a: 41.1336, o: -8.6174 }, c: 4500, pb: ben });
       add(A, { k: 'flight', ti: 'Home', no: 'XA 377', d: day(5), s: '12:10', z: 'Europe/Lisbon', e: '15:05', ez: home, l: { n: 'Porto Airport', a: 41.2481, o: -8.6814 }, l2: { n: 'Home' }, c: 41000, pb: ana });
       add(A, { k: 'note', ti: 'Ask about late check-out', d: day(5) });
@@ -1434,7 +1438,7 @@
       });
       add(B, { k: 'activity', ti: 'Hike the ridge trail', d: day(2), s: '10:00', e: '15:00', l: { n: 'Serra da Estrela', a: 40.3217, o: -7.6114 }, c: 3000, pb: cy });
       add(B, { k: 'meal', ti: 'Mountain cheese lunch', d: day(2), s: '14:30', e: '15:30', l: { n: 'Manteigas', a: 40.4022, o: -7.5394 }, c: 6000, pb: ben });
-      add(B, { k: 'activity', ti: 'River valley vineyards', d: day(3), s: '10:00', e: '13:00', l: { n: 'Pinhão', a: 41.1897, o: -7.5464 }, c: 9000, pb: ana });
+      add(B, { k: 'activity', ti: 'River valley vineyards', d: day(3), s: '12:30', e: '15:00', l: { n: 'Pinhão', a: 41.1897, o: -7.5464 }, c: 9000, pb: ana });
       // A proposal for one afternoon in plan A
       var g = makeGroup(st, A, { n: 'Afternoon in Lisbon', d: day(1), s: '13:00', e: '18:00', names: ['Castle & viewpoints', 'Riverside bikes'] }, idFn, now);
       var op = options(st, g.id);
@@ -1656,7 +1660,7 @@
       '<span class="it-tc-sub">' + esc((t.dst ? t.dst + ' · ' : '') + Model.fmtRange(t.d0, t.d1)) + '</span>' +
       (nextTxt ? '<span class="it-tc-next">' + esc(nextTxt) + '</span>' : '') + '</span>' +
       '<span class="it-tc-side"><span class="it-when ' + w.cls + '">' + esc(w.txt) + '</span>' +
-      '<span class="it-tc-meta">' + plural(t.ppl.length, 'traveler') + (plans > 1 ? ' · ' + plans + ' plans' : '') + '</span></span></button>';
+      '<span class="it-tc-meta">' + [t.ppl.length ? plural(t.ppl.length, 'traveler') : '', plans > 1 ? plans + ' plans' : ''].filter(Boolean).join(' · ') + '</span></span></button>';
   }
   function renderTrips() {
     var now = nowMs(), s = Model.sortTrips(state, now), h = '';
@@ -1705,7 +1709,7 @@
     var top = '<div class="it-bar">' +
       '<button type="button" class="it-ib it-back" data-act="back" aria-label="All trips" title="All trips">‹</button>' +
       '<span class="it-cover sm it-c-' + t.col + '" aria-hidden="true">' + esc(t.em) + '</span>' +
-      '<button type="button" class="it-bar-t" data-act="edit-trip" title="Edit trip"><b>' + esc(t.n) + '</b><small>' + esc(Model.fmtRange(t.d0, t.d1) + ' · ' + plural(t.ppl.length, 'traveler') + (t.dst ? ' · ' + t.dst : '')) + '</small></button>' +
+      '<button type="button" class="it-bar-t" data-act="edit-trip" title="Edit trip"><b>' + esc(t.n) + '</b><small>' + esc([Model.fmtRange(t.d0, t.d1), t.ppl.length ? plural(t.ppl.length, 'traveler') : '', t.dst].filter(Boolean).join(' · ')) + '</small></button>' +
       '<button type="button" class="it-ib" data-act="trip-menu" aria-label="Trip actions" title="Share, export, print…">⋯</button></div>' +
       '<div class="it-tabs" role="tablist">' + tabs.map(function (x) {
         return '<button type="button" role="tab" class="it-tab' + (P.tab === x[0] ? ' on' : '') + '" aria-selected="' + (P.tab === x[0]) + '" data-act="tab" data-tab="' + x[0] + '">' + x[1] + '</button>';
@@ -1809,7 +1813,7 @@
   function joinHtml(j) {
     if (!j) return '';
     var parts = [], cls = 'it-join';
-    if (j.overlap) { cls += ' over'; parts.push('<b>⚠ Overlaps by ' + esc(Model.fmtDur(j.overlap)) + '</b>'); }
+    if (j.overlap) { cls += ' over'; parts.push('<b>⚠ ' + (j.during ? 'Clashes with the item above' : 'Overlaps by ' + esc(Model.fmtDur(j.overlap))) + '</b>'); }
     else if (j.tight != null) { cls += ' tight'; parts.push('<b>' + (j.tight > 0 ? 'Tight · ' + esc(Model.fmtDur(j.tight)) + ' to get there' : 'Back to back · no time to get there') + '</b>'); }
     else if (j.free) { cls += ' free'; parts.push('<b>Free time · ' + esc(Model.fmtDur(j.free)) + '</b>'); }
     if (j.order && !j.overlap) parts.push('<span>out of time order</span>');
@@ -2588,11 +2592,18 @@
   function mapSheet(sh) {
     var t = trip(), d = Model.buildDays(state, t, sh.pid).days.filter(function (x) { return x.key === sh.key; })[0];
     var pins = [];
+    var pin = function (loc, it, lab, hm) {
+      if (!Model.hasCoords(loc)) return;
+      var last = pins[pins.length - 1];
+      if (last && last.loc.a === loc.a && last.loc.o === loc.o) return;   // same spot as the previous pin
+      pins.push({ loc: loc, it: it, lab: lab, hm: hm || '' });
+    };
     (d ? d.rows : []).forEach(function (r) {
-      if (r.role !== 'start') return;
-      var a = Model.fromLoc(r.it), b = Model.toLoc(r.it);
-      if (Model.hasCoords(a)) pins.push({ loc: a, it: r.it, lab: Model.titleOf(r.it) + (K[r.it.k].move && b !== a ? ' (from)' : '') });
-      if (K[r.it.k].move && b && b !== a && Model.hasCoords(b)) pins.push({ loc: b, it: r.it, lab: (b.n || Model.titleOf(r.it)) + ' (to)' });
+      var it = r.it, k = K[it.k], a = Model.fromLoc(it), b = Model.toLoc(it), sameDay = r.tm && r.tm.ed === sh.key;
+      if (r.role === 'stay') { if (it.k === 'lodging') pin(it.l, it, Model.titleOf(it)); return; }
+      if (r.role === 'end') { pin(k.move ? b : a, it, k.endWord + ' · ' + Model.titleOf(it), it.e); return; }
+      pin(a, it, Model.titleOf(it) + (k.move && b && b !== a ? ' · ' + (it.k === 'car' ? 'pick-up' : 'depart') : ''), it.s);
+      if (k.move && b && b !== a && (sameDay || !r.tm || !r.tm.ed)) pin(b, it, (b.n || Model.titleOf(it)) + ' · ' + k.endWord.toLowerCase(), it.e);
     });
     var W = 360, Hh = 230, pr = Model.projectPins(pins.map(function (p) { return p.loc; }), W, Hh, 26);
     var pts = pr.pts, svg = '<svg class="it-map" viewBox="0 0 ' + W + ' ' + Hh + '" role="img" aria-label="Pins for ' + esc(Model.fmtDay(sh.key)) + '">';
@@ -2607,7 +2618,7 @@
     svg += '</svg>';
     var list = '<ol class="it-pins">' + pins.map(function (p, i) {
       var km = i ? Model.haversineKm(pins[i - 1].loc, p.loc) : NaN;
-      return '<li><span class="it-pn">' + (i + 1) + '</span><span class="it-rt"><span class="it-ti">' + esc(p.lab) + '</span><span class="it-sub">' + esc([p.it.s ? T(p.it.s) : '', km >= 0.05 ? Model.fmtKm(km) + ' from ' + (i) : ''].filter(Boolean).join(' · ')) + '</span></span>' + placeLinks(p.loc, 'inline') + '</li>';
+      return '<li><span class="it-pn">' + (i + 1) + '</span><span class="it-rt"><span class="it-ti">' + esc(p.lab) + '</span><span class="it-sub">' + esc([p.hm ? T(p.hm) : '', km >= 0.05 ? Model.fmtKm(km) + ' from ' + (i) : ''].filter(Boolean).join(' · ')) + '</span></span>' + placeLinks(p.loc, 'inline') + '</li>';
     }).join('') + '</ol>';
     return sheetHead('Map · ' + Model.fmtDay(sh.key), 'Pins only — positions as the crow flies') + '<div class="it-sh-b">' + (pins.length ? svg + list : '<div class="it-none">No places with coordinates this day. Use “Find” on an address to add them.</div>') + '</div>';
   }
@@ -2899,19 +2910,20 @@
     var built = Model.buildDays(state, t, pid), b = Model.budget(state, t, pid), p = state.plans[pid], hh = h12();
     var css = 'body{font:12px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;color:#1c1917;margin:24px}h1{font-size:20px;margin:0 0 2px}' +
       '.sub{color:#78716c;margin:0 0 16px}h2{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#57534e;border-bottom:1px solid #e2e0dc;padding-bottom:3px;margin:18px 0 4px;break-after:avoid}' +
-      'table{border-collapse:collapse;width:100%}td{padding:4px 6px 4px 0;vertical-align:top;border-bottom:1px solid #f0efee}td.t{width:96px;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}' +
-      'td.i{width:22px}td.c{width:80px;text-align:right;font-variant-numeric:tabular-nums}.s{color:#78716c;font-size:11px}.dim{color:#a8a29e}tr{break-inside:avoid}' +
+      'table{border-collapse:collapse;width:100%}table.day{table-layout:fixed}td{padding:4px 6px 4px 0;vertical-align:top;border-bottom:1px solid #f0efee}td.t{width:150px;font-variant-numeric:tabular-nums;font-weight:600}' +
+      'td.i{width:24px}td.c{width:88px;text-align:right;font-variant-numeric:tabular-nums}.s{color:#78716c;font-size:11px}.dim{color:#a8a29e}tr{break-inside:avoid}' +
       '.foot{margin-top:24px;color:#a8a29e;font-size:10px}';
     var h = '<!doctype html><html><head><meta charset="utf-8"><title>' + esc(t.n) + '</title><style>' + css + '</style></head><body>' +
       '<h1>' + esc(t.em + ' ' + t.n) + '</h1><p class="sub">' + esc([t.dst, Model.fmtRange(t.d0, t.d1), t.ppl.map(function (x) { return x.n; }).join(', '), p ? p.n : ''].filter(Boolean).join(' · ')) + '</p>';
     built.days.forEach(function (d) {
       h += '<h2>' + esc((d.out ? '' : 'Day ' + d.idx + ' · ') + Model.fmtDay(d.key)) + '</h2>';
       if (!d.rows.length) { h += '<p class="dim">Nothing planned</p>'; return; }
-      h += '<table>' + d.rows.map(function (r) {
+      h += '<table class="day">' + d.rows.map(function (r) {
         var it = r.it, role = r.role;
-        var ti = role === 'stay' ? 'Staying at ' + Model.titleOf(it) : role === 'end' ? K[it.k].endWord + ': ' + Model.titleOf(it) : Model.titleOf(it);
+        var ti = role === 'stay' ? (it.k === 'lodging' ? 'Staying at ' : 'Continues: ') + Model.titleOf(it) : role === 'end' ? K[it.k].endWord + ': ' + Model.titleOf(it) : Model.titleOf(it);
         var time = role === 'stay' ? '' : role === 'end' ? (it.e ? Model.fmtTime(it.e, hh) : '') : Model.timeText(it, t, hh);
         var sub = [Model.placeText(it), it.no, it.cf ? 'Conf. ' + it.cf : '', it.nt].filter(Boolean).join(' · ');
+        time = time.replace(/ (?=(am|pm|a\.m\.|p\.m\.)(\W|$))/gi, '\u00a0').replace(/–/g, '–\u200b');   // wrap at the dash, not inside "10:15 am"
         return '<tr' + (role === 'stay' ? ' class="dim"' : '') + '><td class="t">' + esc(time) + '</td><td class="i">' + K[it.k].icon + '</td><td><b>' + esc(ti) + '</b>' + (role === 'start' && sub ? '<div class="s">' + esc(sub) + '</div>' : '') + '</td>' +
           '<td class="c">' + (role === 'start' && it.c ? esc(money(t, it.c)) : '') + '</td></tr>';
       }).join('') + '</table>';

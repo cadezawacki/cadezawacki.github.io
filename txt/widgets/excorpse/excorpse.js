@@ -192,7 +192,7 @@
       var st = null;
       for (var i = 0; i < s.st.length; i++) if (s.st[i].i === c.id) { st = s.st[i]; break; }
       if (!st) {
-        if (c.seq !== 0 || !c.meta || c.meta.k !== G.cur) return false;
+        if (c.seq !== 0 || !c.meta || c.meta.k !== G.cur || (c.meta.g != null && G.game != null && c.meta.g !== G.game)) return false;
         st = { i: String(c.id).slice(0, 40), c: clamp(c.meta.c, 0, INKS.length - 1), w: clamp(c.meta.w, 0, WIDTHS.length - 1), p: [], q: 0, e: 0 };
         s.st.push(st);
       }
@@ -334,15 +334,16 @@
         reveal: G.phase === 'reveal' ? revealOf(G) : null
       };
     }
-    // Rebuild my own section from my own events: stroke chunks for turn k, undo and clear.
-    function replayMine(events, k) {
-      var G0 = { cfg: { mode: 'draw' }, phase: 'play', cur: k, slots: [] };
+    // Rebuild my own section from my own events: stroke chunks for turn k (of game g, when
+    // given), undo and clear.
+    function replayMine(events, k, g) {
+      var G0 = { cfg: { mode: 'draw' }, phase: 'play', cur: k, slots: [], game: g };
       G0.slots[k] = { a: 'me', st: [] };
       (events || []).forEach(function (ev) {
         if (ev.type === '~') {
           var d = ev.d || {};
           stroke(G0, 'me', { id: ev.by + '/' + d.s, seq: +d.q || 0, meta: d.m, pts: d.p, end: !!d.e });
-        } else if ((ev.type === 'undo' || ev.type === 'clear') && ev.d && ev.d.k === k) {
+        } else if ((ev.type === 'undo' || ev.type === 'clear') && ev.d && ev.d.k === k && (g == null || ev.d.g == null || ev.d.g === g)) {
           if (ev.type === 'undo') G0.slots[k].st.pop(); else G0.slots[k].st = [];
         }
       });
@@ -371,6 +372,8 @@
     function handle(G, it, pl, players, now) {
       var d = it && it.data && typeof it.data === 'object' ? it.data : {};
       var host = !!(pl && pl.host);
+      // a turn's intents carry their game: one sent late from an earlier game is stale
+      if (d.g != null && d.g !== G.game && /^(write|undo|clear|done|skip)$/.test(it.type)) return 'stale';
       switch (it && it.type) {
         case 'cfg': return host ? setCfg(G, d) : 'host only';
         case 'start': return host ? start(G, players, now) : 'host only';

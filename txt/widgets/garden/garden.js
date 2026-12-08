@@ -1574,7 +1574,7 @@
   var Cade = window.Cade;
   var BASE = (typeof Cade.baseURL === 'function' && Cade.baseURL()) || './txt/widgets/garden/';
   var SHADOW_KEY = 'cade-garden-shadow';
-  var LOCAL_KEY = 'cade-garden-local';      // this device: { rem, hour, remDay }
+  var LOCAL_KEY = 'cade-garden-local';      // this device: { rem, hour, remDay, view, hu }
   var NAME = 'Plants & Garden';
 
   var blob = null, state = null, local = null, subs = [];
@@ -1594,6 +1594,7 @@
       if (typeof l.hour === 'number' && l.hour >= 0 && l.hour <= 23) local.hour = Math.floor(l.hour);
       if (Model.isKey(l.remDay)) local.remDay = l.remDay;
       if (l.view === 'list' || l.view === 'grid') local.view = l.view;
+      if (typeof l.hu === 'string' && Model.UNIT_KEYS.indexOf(l.hu) !== -1) local.hu = l.hu;
     }
   }
   function saveLocal() { try { Cade.store.set(LOCAL_KEY, JSON.stringify(local)); } catch (e) {} }
@@ -1686,7 +1687,7 @@
   function loadUI() {
     if (api.ui) return Promise.resolve();
     if (uiLoad) return uiLoad;
-    if (!document.getElementById('gd-css')) {
+    if (!document.getElementById('gd-css') && !document.querySelector('link[href*="garden/garden.css"]')) {
       var l = document.createElement('link');
       l.id = 'gd-css'; l.rel = 'stylesheet'; l.href = BASE + 'garden.css';
       document.head.appendChild(l);

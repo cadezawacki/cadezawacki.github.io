@@ -1044,7 +1044,8 @@
     var e = el(z), box = P.focusEl;
     if (!e) {
       var touch = coarse();
-      var hint = prefs.mode === 'heat' ? 'Colored by ' + Model.PROP[prefs.heat].label.toLowerCase() + '.' :
+      var lab = Model.PROP[prefs.heat].label;
+      var hint = prefs.mode === 'heat' ? 'Colored by ' + lab.charAt(0).toLowerCase() + lab.slice(1) + '.' :
         prefs.mode === 'phase' ? 'Phases at ' + Model.fmtTemp(prefs.T, prefs.tu, 0) + '.' : '';
       box.innerHTML = '<div class="pt-fhint"><b>' + (touch ? 'Tap' : 'Click') + ' an element</b> for its card' +
         (touch ? '' : ' · hover to preview · <kbd>/</kbd> to search') + (hint ? '<br>' + esc(hint) : '') + '</div>';
@@ -1228,8 +1229,8 @@
       '<span class="pt-ml">Oxidation states</span><div class="pt-dph pt-num">' + (e.ox ? esc(Model.prettyOx(e.ox)) : '–') + '</div></div></section>';
     h += '<section class="pt-props">' + DETAIL_KEYS.map(function (k) { return propCell(e, k); }).join('') + '</section>';
     h += '<section class="pt-facts">' +
-      '<div><span class="pt-ml">Discovered</span><p><b class="pt-num">' + esc(Model.discovered(e)) + '</b> · ' + esc(e.disc) + '</p></div>' +
-      '<div><span class="pt-ml">Name</span><p>' + esc(e.orig) + '</p></div>' +
+      '<div><span class="pt-ml">Discovered</span><p><b class="pt-num">' + esc(Model.discovered(e)) + '</b>' + (e.disc && !(e.yr == null && /antiquity/i.test(e.disc)) ? ' · ' + esc(e.disc) : '') + '</p></div>' +
+      '<div><span class="pt-ml">Name origin</span><p>' + esc(e.orig) + '</p></div>' +
       '<div><span class="pt-ml">Uses</span><p>' + esc(e.use) + '</p></div>' +
       (e.note ? '<div><span class="pt-ml">Note</span><p>' + esc(e.note) + '</p></div>' : '') + '</section>';
     h += '</div><div class="pt-sact">' +
@@ -1412,8 +1413,9 @@
       clearTimeout(P.autoT);
       P.autoT = setTimeout(function () { if (P && P.qz.q === q && P.qz.ans) nextQuestion(); }, q.kind === 'tap' ? 900 : 700);
     } else {
-      var nb = P.quizEl.querySelector('[data-act="q-next"]');
+      var nb = P.quizEl.querySelector('[data-act="q-next"]'), fb = P.quizEl.querySelector('.pt-feed');
       if (nb) try { nb.focus({ preventScroll: true }); } catch (x) {}
+      if (fb && fb.scrollIntoView) fb.scrollIntoView({ block: 'nearest' });
     }
   }
   function startFill(id) {
@@ -1495,7 +1497,7 @@
     }).join('') + '</div>';
     h += '<div class="pt-sec"><span class="pt-ml">Timed fill-ins</span><small>Type every element in the set before the clock runs out</small></div><div class="pt-chals">' + Model.CHALLENGES.map(function (c) {
       var n = Model.challengeZs(c.id, D.els).length, b = prog.ch[c.id];
-      return '<button type="button" class="pt-chal' + (b && b[0] === n ? ' done' : '') + '" data-fill="' + c.id + '"><b>' + esc(c.label) + '</b><small>' + n + ' · ' + fmtClock(c.secs) + '</small>' +
+      return '<button type="button" class="pt-chal' + (b && b[0] === n ? ' done' : '') + '" data-fill="' + c.id + '"><b>' + esc(c.label) + '</b><small>' + n + ' to find · ' + fmtClock(c.secs) + '</small>' +
         (b ? '<span class="pt-cbest pt-num">' + b[0] + '/' + n + (b[0] === n ? ' · ' + fmtClock(b[1]) : '') + '</span>' : '') + '</button>';
     }).join('') + '</div>';
     h += '<div class="pt-sec"><span class="pt-ml">Mastery</span><small>Missed and due elements come up more often</small></div>' +
@@ -1555,6 +1557,9 @@
     var cells = cellsOf(g), a = cells[q.answer], e = el(+q.answer);
     if (a) { a.classList.add('right'); a.querySelector('.pt-s').textContent = e.s; }
     if (!ans.ok && cells[ans.pick]) { var w = cells[ans.pick]; w.classList.add('wrong'); w.querySelector('.pt-s').textContent = el(+ans.pick).s; }
+    // A missed cell can sit off to the side when the board scrolls sideways (phones): bring it into view.
+    var wrap = g.parentNode;
+    if (a && !ans.ok && wrap.scrollWidth > wrap.clientWidth) wrap.scrollLeft = Math.max(0, a.offsetLeft + a.offsetWidth / 2 - wrap.clientWidth / 2);
   }
   function summaryHtml() {
     var qz = P.qz, r = qz.round, newBest = r.best > r.prevBest && r.best > 0;

@@ -294,7 +294,12 @@
         return msDb(2 * p / winPow);
       });
     }
-    function freqLabel(f) { return f >= 1000 ? (Math.round(f / 100) / 10) + 'k' : String(Math.round(f)); }
+    var NOMINAL = [20, 25, 31.5, 40, 50, 63, 80, 100, 125, 160, 200, 250, 315, 400, 500, 630, 800, 1000, 1250, 1600, 2000, 2500, 3150, 4000, 5000, 6300, 8000, 10000, 12500, 16000, 20000];
+    // The usual name of a ⅓-octave band (31.5, 1k, 12.5k…), else the rounded frequency.
+    function freqLabel(f) {
+      for (var i = 0; i < NOMINAL.length; i++) if (Math.abs(f / NOMINAL[i] - 1) < 0.03) { f = NOMINAL[i]; break; }
+      return f >= 1000 ? String(+(f / 1000).toFixed(2)) + 'k' : String(Math.round(f * 10) / 10);
+    }
 
     // ---- formatting ----------------------------------------------------------------------------
     function fmtDb(L, d) {
@@ -512,7 +517,7 @@
       var s = {};
       try { s = tr.getSettings ? tr.getSettings() : {}; } catch (e) {}
       P.proc = { ec: s.echoCancellation, ns: s.noiseSuppression, agc: s.autoGainControl, label: tr.label || '' };
-      tr.onended = function () { if (P && P.track === tr) { teardown(); setState(hasData() ? 'stopped' : 'error', 'The microphone stopped (unplugged or turned off).'); } };
+      tr.onended = function () { if (P && P.track === tr) { teardown(); setState('error', 'The microphone stopped (unplugged or turned off).'); } };
       P.src = ctx.createMediaStreamSource(stream);
       return buildMeterNode(ctx);
     }).then(function (node) {
@@ -536,7 +541,7 @@
       if (!P || tok !== P.tok || (err && err.quiet)) return;
       teardown();
       var n = err && err.name;
-      setState(hasData() ? 'stopped' : 'error',
+      setState('error',
         n === 'NotAllowedError' || n === 'SecurityError' ? 'Microphone access was declined. Allow it for this site in the browser’s settings, then try again.'
           : n === 'NotFoundError' || n === 'OverconstrainedError' ? 'No microphone found.'
             : n === 'NotReadableError' ? 'The microphone is busy in another app.'
@@ -602,7 +607,7 @@
         if (r && r.then) r.then(function () { if (P && P.ctx === ctx && ctx.state !== 'running') setState('run', 'blocked'); }, function () { if (P && P.ctx === ctx) setState('run', 'blocked'); });
       } catch (e) {}
     }
-    P.note = 'Paused for ' + Model.fmtClock(gone) + ' while ' + (why === 'min' ? 'the panel was minimized' : 'the tab was hidden') + ' — not measured.';
+    P.note = 'paused ' + (gone < 1 ? 'briefly' : Model.fmtClock(gone)) + ' while ' + (why === 'min' ? 'minimized' : 'hidden') + ' — not counted';
     P.noteT = now();
     wakeAcquire();
     renderStatus();
@@ -624,7 +629,7 @@
       an.fftSize = FFT; an.smoothingTimeConstant = 0.55;
       P.src.connect(an);
       P.an = an; P.bins = new Float32Array(an.frequencyBinCount);
-      P.bands = Model.bands(P.ctx.sampleRate, FFT, 31.5, 16000);
+      P.bands = Model.bands(P.ctx.sampleRate, FFT, 31.5, 20000);
     } else if (!prefs.spec && P.an) {
       try { P.src.disconnect(P.an); } catch (e) {}
       P.an = null; P.bins = null;
@@ -687,14 +692,14 @@
     } else {
       setText(P.num, '–');
       P.num.classList.add('empty');
-      setText(P.like, P.st === 'starting' ? 'Asking for the microphone…' : P.st === 'stopped' ? 'Stopped — Start continues this session' : P.st === 'error' ? '' : 'Tap Start to measure');
+      setText(P.like, P.st === 'run' ? (P.last ? 'No signal — the microphone is silent' : 'Listening…') : P.st === 'starting' ? 'Asking for the microphone…' : P.st === 'stopped' ? 'Stopped — Continue adds to this session' : P.st === 'error' ? '' : 'Tap Start to measure');
       if (P.refI !== -1) { P.refI = -1; markRef(); }
     }
   }
   function lc(s) { return s.charAt(0).toLowerCase() + s.slice(1); }
   function renderNumbers(force) {
     var st = Model.stats(sess, prefs.w, prefs.tw, prefs.off), u = Model.unitOf(prefs.w);
-    setText(P.st_min, Model.fmtDb(st.min)); setText(P.st_leq, Model.fmtDb(st.leq)); setText(P.st_max, Model.fmtDb(st.max)); setText(P.st_peak, Model.fmtDb(st.peak));
+    setText(P.st_min, !isFinite(st.min) && hasData() ? 'silent' : Model.fmtDb(st.min)); setText(P.st_leq, Model.fmtDb(st.leq)); setText(P.st_max, Model.fmtDb(st.max)); setText(P.st_peak, Model.fmtDb(st.peak));
     [].forEach.call(P.root.querySelectorAll('.snd-u'), function (e) { setText(e, u); });
     setText(P.timer, Model.fmtClock(st.secs));
     // the session max on the bar
@@ -764,12 +769,12 @@
     });
     // grid + labels
     c.strokeStyle = rgba(C.muted, 0.18); c.lineWidth = 1;
-    [40, 60, 80, 100].forEach(function (L) { c.beginPath(); c.moveTo(padL, Math.round(y(L)) + 0.5); c.lineTo(w - 2, Math.round(y(L)) + 0.5); c.stroke(); txt(c, String(L), padL - 4, y(L), C.muted, 'right'); });
+    [40, 60, 80, 100].forEach(function (L) { c.beginPath(); c.moveTo(padL, Math.round(y(L)) + 0.5); c.lineTo(w - 2, Math.round(y(L)) + 0.5); c.stroke(); if (L !== 80) txt(c, String(L), padL - 4, y(L), C.muted, 'right'); });
     c.setLineDash([3, 3]); c.strokeStyle = rgba(C.harm, 0.6);
     c.beginPath(); c.moveTo(padL, Math.round(y(85)) + 0.5); c.lineTo(w - 2, Math.round(y(85)) + 0.5); c.stroke(); c.setLineDash([]);
     txt(c, '85', padL - 4, y(85), C.harm, 'right');
     var win = prefs.win, steps = Math.round(win / HIST_DT);
-    for (var s = 0; s <= win; s += win / 4) { var x = padL + pw * (1 - s / win); txt(c, s ? '−' + (win >= 120 ? (s / 60) + ' min' : s + ' s') : 'now', x, h - 6, C.faint, s ? 'center' : 'right'); }
+    for (var s = 0, ds = win >= 120 ? 60 : 15; s <= win; s += ds) { var x = padL + pw * (1 - s / win); txt(c, s ? '\u2212' + (win >= 120 ? (s / 60) + ' min' : s + ' s') : 'now', x, h - 6, C.faint, s ? (s === win ? 'left' : 'center') : 'right'); }
     // the level line (per pixel column: the loudest value in it)
     var cols = Math.max(1, Math.floor(pw)), per = steps / cols, started = false, k, a;
     c.lineWidth = 1.5; c.strokeStyle = C.text; c.lineJoin = 'round';
@@ -791,7 +796,7 @@
     c.clearRect(0, 0, w, h);
     c.strokeStyle = rgba(C.muted, 0.18); c.lineWidth = 1;
     [20, 40, 60, 80].forEach(function (L) { c.beginPath(); c.moveTo(padL, Math.round(y(L)) + 0.5); c.lineTo(w - 2, Math.round(y(L)) + 0.5); c.stroke(); txt(c, String(L), padL - 4, y(L), C.muted, 'right'); });
-    var bs = P.bands || Model.bands(48000, FFT, 31.5, 16000), n = bs.length, bw = pw / n, lv = null;
+    var bs = P.bands || Model.bands(48000, FFT, 31.5, 20000), n = bs.length, bw = pw / n, lv = null;
     if (P.an && P.bins) { P.an.getFloatFrequencyData(P.bins); lv = Model.bandLevels(P.bins, bs); }
     for (var i = 0; i < n; i++) {
       var x = padL + i * bw;
@@ -803,7 +808,7 @@
         }
       }
       var fc = bs[i].fc;
-      if ([63, 250, 1000, 4000, 16000].some(function (f) { return Math.abs(fc / f - 1) < 0.03; })) txt(c, Model.freqLabel(fc), x + bw / 2, h - 6, C.faint, 'center');
+      if ([63, 250, 1000, 4000, 16000].some(function (f) { return Math.abs(fc / f - 1) < 0.03; })) txt(c, Model.freqLabel(fc), x + bw / 2, h - 6, C.faint, i === n - 1 ? 'right' : 'center');
     }
     if (!lv) txt(c, 'Bands appear while measuring', padL + pw / 2, 4 + ph / 2, C.faint, 'center');
   }
@@ -865,11 +870,19 @@
     if (!P.sheet.hidden) { closeSheet(); return; }
     renderSheet();
     P.sheet.hidden = false; P.scrim.hidden = false; P.gear.classList.add('on');
+    document.addEventListener('keydown', onSheetKey, true);
     var f = P.sheet.querySelector('.snd-refin');
     if (f && !(window.matchMedia && matchMedia('(pointer: coarse)').matches)) try { f.focus({ preventScroll: true }); } catch (e) {}
   }
+  // While the sheet is open, Escape closes it wherever the focus is.
+  function onSheetKey(e) {
+    if (e.key !== 'Escape' || !P || P.sheet.hidden || isMin()) return;
+    e.preventDefault(); e.stopPropagation();
+    closeSheet();
+  }
   function closeSheet() {
     if (P.sheet.hidden) return;
+    document.removeEventListener('keydown', onSheetKey, true);
     P.sheet.hidden = true; P.scrim.hidden = true; P.sheet.innerHTML = ''; P.gear.classList.remove('on');
     try { P.gear.focus({ preventScroll: true }); } catch (e) {}
   }
@@ -911,7 +924,7 @@
       case 'settings': openSheet(); break;
       case 'sheet-close': closeSheet(); break;
       case 'off': setOffset(prefs.off + (+v)); var r = P.sheet.querySelector('[data-act="off-reset"]'); if (r) r.disabled = prefs.off === Model.DEFAULT_OFFSET; break;
-      case 'off-reset': setOffset(Model.DEFAULT_OFFSET); renderSheet(); break;
+      case 'off-reset': setOffset(Model.DEFAULT_OFFSET); renderSheet(); try { P.sheet.focus({ preventScroll: true }); } catch (x) {} break;
       case 'match': matchRef(); break;
     }
   }
@@ -944,6 +957,7 @@
   function cleanup() {
     if (!P) return;
     teardown();
+    document.removeEventListener('keydown', onSheetKey, true);
     clearTimeout(P.resizeT);
     if (P.ro) try { P.ro.disconnect(); } catch (e) {}
     if (P.mo) try { P.mo.disconnect(); } catch (e) {}
@@ -1010,7 +1024,7 @@
       '<details class="snd-card snd-refs"><summary><span class="snd-lbl">What these levels sound like</span></summary><ol class="snd-reflist">' +
       Model.REFS.map(function (r) { var z = Model.zoneOf(r[0]); return '<li class="z-' + z.id + '"><b>' + r[0] + '</b><span>' + esc(r[1]) + '</span></li>'; }).join('') +
       '</ol></details>' +
-      '</div><div class="snd-scrim" hidden></div><div class="snd-sheet" role="dialog" aria-label="Calibration" hidden></div>';
+      '</div><div class="snd-scrim" hidden></div><div class="snd-sheet" role="dialog" aria-label="Calibration" tabindex="-1" hidden></div>';
     var el = Cade.mkPanel(PANEL_ID, TITLE, body);
     var tools = document.createElement('div');
     tools.className = 'snd-tools';

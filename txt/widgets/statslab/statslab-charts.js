@@ -51,8 +51,7 @@
     var a = Math.abs(v), s;
     if (a >= 1e6) {
       var u = a >= 1e12 ? [1e12, 'T'] : a >= 1e9 ? [1e9, 'B'] : [1e6, 'M'];
-      s = trimNum((a / u[0]).toFixed(Math.max(0, Math.min(3, dec + Math.round(Math.log10(u[0])) - 0)))) + u[1];
-      s = trimNum((a / u[0]).toPrecision(3)) + u[1];
+      s = trimNum((a / u[0]).toPrecision(4)) + u[1];
     } else {
       s = a.toFixed(Math.max(0, Math.min(10, dec)));
       if (a >= 1e4) s = s.replace(/^(\d+)/, function (m) { return m.replace(/\B(?=(\d{3})+$)/g, ','); });

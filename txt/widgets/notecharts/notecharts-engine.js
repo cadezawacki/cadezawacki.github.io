@@ -2419,6 +2419,36 @@
     return bits.join(' · ');
   }
 
+  // HTML for a rendered chart: one span per run of the same class and glyph
+  // family (b braille, k blocks, x box drawing), so a view can even out a
+  // fallback font's widths with letter-spacing per family. pfx: class prefix.
+  function famOf(n) { return n >= 0x2800 && n <= 0x28ff ? 'b' : n >= 0x2580 && n <= 0x259f ? 'k' : n >= 0x2500 && n <= 0x257f ? 'x' : ''; }
+  function escH(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function toHTML(lines, marks, pfx) {
+    pfx = pfx || 'nc-';
+    var byRow = [];
+    (marks || []).forEach(function (m) { (byRow[m[0]] || (byRow[m[0]] = [])).push(m); });
+    return (lines || []).map(function (line, r) {
+      var cls = [], i, out = '', cur = null, buf = '';
+      (byRow[r] || []).forEach(function (m) { for (var j = m[1]; j < m[2] && j < line.length; j++) cls[j] = m[3]; });
+      function flush() {
+        if (!buf) return;
+        var c = cur.split('|'), names = [];
+        if (c[0]) names.push(pfx + c[0]);
+        if (c[1]) names.push(pfx + 'f' + c[1]);
+        out += names.length ? '<span class="' + names.join(' ') + '">' + escH(buf) + '</span>' : escH(buf);
+        buf = '';
+      }
+      for (i = 0; i < line.length; i++) {
+        var ch = line.charAt(i), key = (cls[i] || '') + '|' + (ch === ' ' ? '' : famOf(line.charCodeAt(i)));
+        if (key !== cur) { flush(); cur = key; }
+        buf += ch;
+      }
+      flush();
+      return out;
+    }).join('\n');
+  }
+
   // =========================================================================
   // starter templates (sample data is generated around today)
   // =========================================================================
@@ -2479,7 +2509,7 @@
     parseSpec: parseSpec, serializeSpec: serializeSpec, blankSpec: blankSpec, specFor: specFor, parseList: parseList, isThis: isThis,
     TYPES: TYPES, KEY_ALIAS: KEY_ALIAS,
     // transform + render
-    transform: transform, render: render, run: run, bakeText: bakeText, summary: summary, resolveSources: resolveSources,
+    transform: transform, render: render, run: run, bakeText: bakeText, summary: summary, resolveSources: resolveSources, toHTML: toHTML,
     niceScale: niceScale, fmtNum: fmtNum, fmtVal: fmtVal, fmtDur: fmtDur, strW: strW, fitW: fitW, Grid: Grid, hash: hash, norm: norm,
     TEMPLATES: TEMPLATES, templateSpec: templateSpec,
     _clearCaches: function () { ruleCache.clear(); exCache.clear(); specCache.clear(); partsCache.clear(); }

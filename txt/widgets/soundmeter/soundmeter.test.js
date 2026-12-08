@@ -197,7 +197,7 @@ ok(M.REFS.every(function (r, k) { return !k || r[0] > M.REFS[k - 1][0]; }), 'ref
   ok(lv.every(function (v, j) { return j === k1 || v < lv[k1] - 40; }), 'other bands are far below');
   near(M.BLACKMAN_POW, 0.3046, 1e-4, 'Blackman mean square');
 })();
-ok(M.freqLabel(1000) === '1k' && M.freqLabel(63.1) === '63' && M.freqLabel(12589) === '12.6k', 'frequency labels');
+ok(M.freqLabel(1000) === '1k' && M.freqLabel(63.1) === '63' && M.freqLabel(12589) === '12.5k' && M.freqLabel(31.62) === '31.5' && M.freqLabel(251.2) === '250' && M.freqLabel(1258.9) === '1.25k' && M.freqLabel(3162) === '3.15k' && M.freqLabel(700) === '700', 'nominal band labels');
 
 // ---- formatting ----
 ok(M.fmtDb(72.345) === '72.3' && M.fmtDb(-3.01) === '−3.0' && M.fmtDb(-Infinity) === '–' && M.fmtDb(65.4, 0) === '65', 'fmtDb');

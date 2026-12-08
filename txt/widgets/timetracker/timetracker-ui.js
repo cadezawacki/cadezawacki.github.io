@@ -73,7 +73,10 @@
   function colorVar(col) { return 'var(--ws-' + (col || 'neutral') + '-fg)'; }
   function wk() { return cfg().wk; }
   function weekOf(k) { return M.weekStart(k, wk()); }
-  function coarse() { return !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches); }
+  // The panel can be popped out into its own window: use that window's document.
+  function D() { return (P && P.el.ownerDocument) || document; }
+  function W() { return D().defaultView || window; }
+  function coarse() { var w = W(); return !!(w.matchMedia && w.matchMedia('(pointer: coarse)').matches); }
   function persist() { api.persist(); }
   function run() { return M.running(S()); }
   function pct(x) { return Math.round(x * 100) + '%'; }
@@ -120,14 +123,14 @@
   }
   function copyText(text, what) {
     var done = function () { toast((what || 'Copied') + ' to the clipboard', 'success', 1400); };
-    try { navigator.clipboard.writeText(text).then(done, function () { toast('Couldn’t copy', 'error'); }); } catch (e) { toast('Couldn’t copy', 'error'); }
+    try { W().navigator.clipboard.writeText(text).then(done, function () { toast('Couldn’t copy', 'error'); }); } catch (e) { toast('Couldn’t copy', 'error'); }
   }
   function download(name, text, type) {
     try {
       var url = URL.createObjectURL(new Blob([text], { type: type || 'text/csv;charset=utf-8' }));
-      var a = document.createElement('a');
+      var d = D(), a = d.createElement('a');
       a.href = url; a.download = name; a.style.display = 'none';
-      document.body.appendChild(a); a.click(); a.remove();
+      d.body.appendChild(a); a.click(); a.remove();
       setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
       toast('Saved ' + name, 'success', 1800);
     } catch (e) { toast('Couldn’t save the file', 'error'); }
@@ -177,6 +180,7 @@
     el.addEventListener('cade-panel-restore', onRestore);
     document.addEventListener('visibilitychange', onVis);
     window.addEventListener('resize', onResize);
+    if (window.ResizeObserver) { P.ro = new ResizeObserver(onResize); P.ro.observe(P.main); }
     P.off = api.onChange(onData);
     render();
     tick();
@@ -191,6 +195,7 @@
     if (P.off) P.off();
     document.removeEventListener('visibilitychange', onVis);
     window.removeEventListener('resize', onResize);
+    if (P.ro) P.ro.disconnect();
     P = null;
     api.refreshChip();
   }
@@ -212,18 +217,22 @@
   }
   function onMinimize() { if (P) { clearTimeout(P.tickT); P.tickT = 0; flushDesc(); hideTip(); } setTimeout(api.refreshChip, 0); }
   function onRestore() { if (P) { render(); tick(); } api.refreshChip(); }
-  function onVis() { if (!P) return; if (document.hidden) { clearTimeout(P.tickT); P.tickT = 0; flushDesc(); } else { if (P.day !== today() && P.dayWasToday) P.day = today(); render(); tick(); } }
+  function onVis() { if (!P) return; if (D().hidden) { clearTimeout(P.tickT); P.tickT = 0; flushDesc(); } else { if (P.day !== today() && P.dayWasToday) P.day = today(); render(); tick(); } }
   function onResize() {
     if (!P || isMin()) return;
     clearTimeout(P.resizeT);
-    P.resizeT = setTimeout(function () { if (P && P.view === 'reports') { P.sig = ''; renderMain(); } }, 180);
+    P.resizeT = setTimeout(function () {
+      if (!P || P.view !== 'reports') return;
+      var w = P.main.clientWidth;
+      if (w && w !== P.chartW) drawCharts();     // only the chart depends on the width
+    }, 150);
   }
 
   // ---- live ticking: elapsed every second, totals every minute ---------------------------
   function tick() {
     if (!P) return;
     clearTimeout(P.tickT); P.tickT = 0;
-    if (document.hidden || isMin()) return;
+    if (D().hidden || isMin()) return;
     var r = run(), now = Date.now();
     if (!r) return;
     var secs = Math.max(0, Math.floor(now / 1000) - r.s);
@@ -236,11 +245,11 @@
   }
   // One timer, only while something runs and the panel is visible.
   function ensureTick() {
-    if (!P || P.tickT || document.hidden || isMin() || !run()) return;
+    if (!P || P.tickT || D().hidden || isMin() || !run()) return;
     P.tickT = setTimeout(tick, 1000 - (Date.now() % 1000) + 15);
   }
   function fieldFocused() {
-    var a = document.activeElement;
+    var a = D().activeElement;
     return !!(P && a && P.root.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
   }
 
@@ -277,7 +286,7 @@
         '<span class="tt-sp"></span><span class="tt-tot"></span></div>';
     }
     var desc = P.bar.querySelector('.tt-desc');
-    if (document.activeElement !== desc) desc.value = r ? r.d : d.d;
+    if (D().activeElement !== desc) desc.value = r ? r.d : d.d;
     if (sig === P.barSig) return;
     P.barSig = sig;
     P.bar.classList.toggle('running', !!r);
@@ -322,7 +331,7 @@
     restoreFocus(focus);
   }
   function rememberFocus() {
-    var a = document.activeElement;
+    var a = D().activeElement;
     if (!a || !P.main.contains(a)) return null;
     return { sel: a.getAttribute('data-r') ? '.tt-cell[data-r="' + a.getAttribute('data-r') + '"][data-d="' + a.getAttribute('data-d') + '"]' :
       a.getAttribute('data-f') ? '[data-f="' + a.getAttribute('data-f') + '"]' : a.getAttribute('data-rf') ? '[data-rf="' + a.getAttribute('data-rf') + '"]' : null,
@@ -679,16 +688,17 @@
     var box = P.main.querySelector('[data-chart="days"]');
     if (!box || !P.rep) return;
     var rep = P.rep, X = M.ix(S()), bks = M.buckets(rep, wk());
-    var W = Math.max(240, Math.floor(box.clientWidth || 320)), H = 168, padL = 30, padB = 20, padT = 8, plotW = W - padL - 4, plotH = H - padB - padT;
+    P.chartW = P.main.clientWidth;
+    var CW = Math.max(240, Math.floor(box.clientWidth || 320)), H = 168, padL = 30, padB = 20, padT = 8, plotW = CW - padL - 4, plotH = H - padB - padT;
     var max = 0;
     bks.forEach(function (b) { max = Math.max(max, b.total); });
     var hours = max / 3600, step = hours <= 4 ? 1 : hours <= 8 ? 2 : hours <= 16 ? 4 : hours <= 40 ? 10 : hours <= 80 ? 20 : hours <= 200 ? 50 : 100;
     var top = Math.max(step, Math.ceil(hours / step) * step), n = bks.length, band = plotW / n, bw = Math.max(3, Math.min(24, band * 0.62));
     var order = rep.projects.map(function (x) { return x.p; });
-    var svg = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" class="tt-svg">';
+    var svg = '<svg width="' + CW + '" height="' + H + '" viewBox="0 0 ' + CW + ' ' + H + '" class="tt-svg">';
     for (var g = 0; g <= top; g += step) {
       var y = padT + plotH - g / top * plotH;
-      svg += '<line x1="' + padL + '" x2="' + (W - 2) + '" y1="' + y.toFixed(1) + '" y2="' + y.toFixed(1) + '" class="tt-gl"/><text x="' + (padL - 6) + '" y="' + (y + 3.5).toFixed(1) + '" class="tt-ax" text-anchor="end">' + g + 'h</text>';
+      svg += '<line x1="' + padL + '" x2="' + (CW - 2) + '" y1="' + y.toFixed(1) + '" y2="' + y.toFixed(1) + '" class="tt-gl"/><text x="' + (padL - 6) + '" y="' + (y + 3.5).toFixed(1) + '" class="tt-ax" text-anchor="end">' + g + 'h</text>';
     }
     var every = Math.ceil(n / Math.max(1, Math.floor(plotW / 34))), t = today();
     bks.forEach(function (b, i) {
@@ -738,9 +748,11 @@
     var tip = t.box.querySelector('.tt-tip');
     tip.innerHTML = t.html;
     tip.hidden = false;
-    var br = t.box.getBoundingClientRect(), r = target.getBoundingClientRect();
-    var left = r.left - br.left + r.width / 2 - tip.offsetWidth / 2;
-    tip.style.left = Math.max(0, Math.min(br.width - tip.offsetWidth, left)) + 'px';
+    // beside the column (right of it, or left when there's no room) so the bars stay visible
+    var br = t.box.getBoundingClientRect(), r = target.getBoundingClientRect(), w = tip.offsetWidth;
+    var left = r.right - br.left + 4;
+    if (left + w > br.width) left = r.left - br.left - w - 4;
+    tip.style.left = Math.max(0, Math.min(br.width - w, left)) + 'px';
     tip.style.top = '0px';
     var prev = t.box.querySelector('.tt-hit.on');
     if (prev) prev.classList.remove('on');
@@ -837,7 +849,9 @@
     P.sheet = sh;
     renderSheet();
     var f = P.layer.querySelector('[autofocus]') || P.layer.querySelector('.tt-sheet input:not([type=hidden]), .tt-sheet select, .tt-sheet button');
-    if (f && (!coarse() || sh.kind === 'pick')) { try { f.focus({ preventScroll: true }); } catch (e) {} }
+    // touch: focus the sheet itself (no on-screen keyboard), so Escape and focus stay in the panel
+    if (!f || (coarse() && sh.kind !== 'pick')) f = P.layer.querySelector('.tt-sheet');
+    try { f.focus({ preventScroll: true }); } catch (e) {}
   }
   function closeSheet() {
     if (!P || !P.sheet) return;
@@ -857,7 +871,7 @@
     else if (sh.kind === 'project') { var p2 = projectSheet(sh); title = p2[0]; body = p2[1]; foot = p2[2]; }
     else if (sh.kind === 'invoice') { var i2 = invoiceSheet(sh); title = i2[0]; body = i2[1]; foot = i2[2]; }
     else if (sh.kind === 'import') { var m2 = importSheet(sh); title = m2[0]; body = m2[1]; foot = m2[2]; }
-    P.layer.innerHTML = '<div class="tt-scrim" data-act="sheet-x"></div><div class="tt-sheet tt-sh-' + sh.kind + '" role="dialog" aria-modal="true" aria-label="' + esc(title) + '">' +
+    P.layer.innerHTML = '<div class="tt-scrim" data-act="sheet-x"></div><div class="tt-sheet tt-sh-' + sh.kind + '" tabindex="-1" role="dialog" aria-modal="true" aria-label="' + esc(title) + '">' +
       '<div class="tt-shead"><b>' + esc(title) + '</b><button type="button" class="tt-ib" data-act="sheet-x" aria-label="Close">' + I.x + '</button></div>' +
       '<div class="tt-sbody">' + body + '</div>' + (foot ? '<div class="tt-sfoot">' + foot + '</div>' : '') + '</div>';
     P.layer.classList.add('on');
@@ -921,7 +935,7 @@
       var have = M.cleanTags(f.g).map(function (x) { return x.toLowerCase(); });
       b += '<div class="tt-tagsug">' + tags.map(function (t) { return '<button type="button" class="tt-tag' + (have.indexOf(t.toLowerCase()) !== -1 ? ' on' : '') + '" data-act="tag-toggle" data-v="' + esc(t) + '">#' + esc(t) + '</button>'; }).join('') + '</div>';
     }
-    var pj = M.project(st, f.p), def = pj ? (M.projBill(st, pj) ? 'Billable' : 'Non-billable') : 'Non-billable';
+    var pj = M.project(st, f.p), def = pj && M.projBill(st, pj) ? 'yes' : 'no';
     b += '<div class="tt-field"><span class="tt-micro">Billable</span><div class="tt-seg wide" role="group">' +
       [['', 'Default (' + def + ')'], ['1', 'Billable'], ['0', 'Non-billable']].map(function (o) {
         return '<button type="button" data-act="bill" data-v="' + o[0] + '" aria-pressed="' + (f.b === o[0]) + '">' + o[1] + '</button>';
@@ -1225,8 +1239,20 @@
     offerUndo(snap.length === 1 ? 'Deleted “' + (snap[0].d || label(snap[0]).project) + '”' : 'Deleted ' + snap.length + ' entries', snap);
   }
 
+  // A rebuilt view or sheet can drop the focus to <body>; keep it in the panel so
+  // Escape and the shortcuts keep working.
   function onClick(e) {
+    handleClick(e);
+    var a = P && D().activeElement;
+    if (P && (!a || a === D().body)) {
+      var to = P.sheet ? P.layer.querySelector('.tt-sheet') : P.root;
+      try { if (to) to.focus({ preventScroll: true }); } catch (x) {}
+    }
+  }
+  function handleClick(e) {
     var t = e.target.closest ? e.target.closest('[data-act]') : null;
+    // a tap on empty space in the list ends selection mode
+    if (!t && P && P.sel && P.main.contains(e.target) && !e.target.closest('.tt-row')) { P.sel = null; render(); return; }
     if (!t || !P || (t.disabled)) return;
     var act = t.getAttribute('data-act'), id = t.getAttribute('data-id'), v = t.getAttribute('data-v'), st = S(), now = nowS(), sh = P.sheet;
     switch (act) {
@@ -1430,7 +1456,7 @@
     else if (ti && !f.run) {
       txt = M.fmtDurWords(ti.e - ti.s) + ' · ' + span(ti.s, ti.e) + (M.dayKey(ti.e - 1) !== M.dayKey(ti.s) ? ' (next day — split across both days in daily views)' : '');
       if (f.last === 'dur') { var et = P.layer.querySelector('[data-f="et"]'); if (et) { et.value = hm(ti.e); f.et = hm(ti.e); } }
-      else { var du = P.layer.querySelector('[data-f="dur"]'); if (du && document.activeElement !== du) { du.value = dur(ti.e - ti.s); f.dur = du.value; } }
+      else { var du = P.layer.querySelector('[data-f="dur"]'); if (du && D().activeElement !== du) { du.value = dur(ti.e - ti.s); f.dur = du.value; } }
     }
     info.textContent = txt;
   }

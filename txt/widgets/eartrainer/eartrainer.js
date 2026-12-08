@@ -1930,6 +1930,7 @@
     P.viewEl.className = 'et-view et-v-' + v;
     P.root.classList.toggle('et-nokeys', !P.prefs.keys);
     P.viewEl.innerHTML = v === 'home' ? homeHtml() : v === 'stats' ? statsHtml() : practiceHtml();
+    if (v === 'practice' && P.sess && P.sess.q) paintPad();
     if (P.tk) { paintPlaying(); paintPart(P.tk); }
     if (had) { try { P.root.focus({ preventScroll: true }); } catch (e) {} }
     P.tools.querySelector('[data-act="stats"]').classList.toggle('on', v === 'stats');
@@ -2130,8 +2131,8 @@
     switch (S.skill) {
       case 'iv': {
         var simple = c.ivs.filter(function (s) { return s <= 12; }), comp = c.ivs.filter(function (s) { return s > 12; });
-        if (simple.length) h += group(comp.length ? 'Within an octave' : '', simple.map(function (s) { return btn(s, Model.IVS[s].id, Model.IVS[s].name, s - 1, false); }).join(''));
-        if (comp.length) h += group('Compound', comp.map(function (s) { return btn(s, Model.IVS[s].id, Model.IVS[s].name, s - 13, true); }).join(''));
+        if (simple.length) h += group(comp.length ? 'Within an octave' : '', simple.map(function (s) { return btn(s, Model.IVS[s].id, Model.IVS[s].name, s - 1, false); }).join(''), 'ivs');
+        if (comp.length) h += group('Compound', comp.map(function (s) { return btn(s, Model.IVS[s].id, Model.IVS[s].name, s - 13, true); }).join(''), 'ivs');
         break;
       }
       case 'ch': {
@@ -2277,7 +2278,7 @@
   // ---- stats ----
   function statsHtml() {
     var sk = P.prefs.st, T = D.T, st = Model.skillTotals(T, sk), days = Model.streak(T.d, today());
-    var h = '<div class="et-bar"><button type="button" class="et-ib et-back" data-act="home" title="Back (Esc)" aria-label="Back">' + ICO.back + '</button><b class="et-title">Progress</b></div>';
+    var h = '<div class="et-bar"><button type="button" class="et-ib et-back" data-act="sback" title="Back (Esc)" aria-label="Back">' + ICO.back + '</button><b class="et-title">Progress</b></div>';
     h += '<div class="et-tabs" role="tablist">' + Model.SKILLS.map(function (s) {
       return '<button type="button" role="tab" class="et-tab' + (s.id === sk ? ' on' : '') + '" aria-selected="' + (s.id === sk) + '" data-act="stab" data-id="' + s.id + '">' + SK_ICO[s.id] + '<span>' + esc(s.name.split(' ')[0]) + '</span></button>';
     }).join('') + '</div>';
@@ -2314,7 +2315,7 @@
     var cm = Model.confusionMatrix(D.T, sk), n = cm.keys.length;
     if (n < 2 || n > 24) return '';
     var h = '<section class="et-sect"><div class="et-sect-h"><span class="et-ml">Confusion matrix</span><span class="et-ml r">rows asked · columns answered</span></div>' +
-      '<div class="et-cm" style="grid-template-columns:minmax(28px,auto) repeat(' + n + ',minmax(0,1fr))"><span></span>';
+      '<div class="et-cm" style="grid-template-columns:minmax(28px,auto) repeat(' + n + ',minmax(0,' + (n <= 8 ? 36 : 28) + 'px))"><span></span>';
     cm.keys.forEach(function (k) { h += '<span class="et-cm-h c">' + esc(Model.itemLabel(k, P.prefs.solf)) + '</span>'; });
     cm.keys.forEach(function (a) {
       var row = cm.m[a] || {}, tot = 0;
@@ -2552,9 +2553,11 @@
     switch (act) {
       case 'skill': go('practice', t.getAttribute('data-id')); break;
       case 'home': go('home'); break;
+      case 'sback': go(P.statsFrom); break;
       case 'stats':
-        if (P.view === 'stats') { go(P.skill ? 'practice' : 'home'); break; }
-        if (P.skill) P.prefs.st = P.skill;
+        if (P.view === 'stats') { go(P.statsFrom); break; }
+        P.statsFrom = P.view === 'practice' ? 'practice' : 'home';
+        if (P.statsFrom === 'practice') P.prefs.st = P.skill;
         go('stats'); break;
       case 'stab': P.prefs.st = t.getAttribute('data-id'); savePrefs(); render(); break;
       case 'htab': P.hintSk = t.getAttribute('data-id'); paintSheet(); P.sheetEl.querySelector('.et-sh-body').scrollTop = 0; break;
@@ -2623,7 +2626,7 @@
       if (P.tipEl) showTip(null);
       else if (P.sheet) closeSheet();
       else if (P.view === 'practice' && P.sess && P.sess.phase !== 'sum' && (P.sess.entry.length || P.sess.sel.id || P.sess.sel.inv != null)) undoAll();
-      else if (P.view !== 'home') go(P.view === 'stats' && P.skill ? 'practice' : 'home');
+      else if (P.view !== 'home') go(P.view === 'stats' ? P.statsFrom : 'home');
       else closePanel();
       return;
     }
@@ -2634,7 +2637,7 @@
     if (P.view === 'home') {
       var n = /^Digit([1-7])$/.exec(e.code);
       if (n) go('practice', Model.SKILLS[+n[1] - 1].id);
-      else if (k === 's' || k === 'S') go('stats');
+      else if (k === 's' || k === 'S') { P.statsFrom = 'home'; go('stats'); }
       else handled = false;
     } else if (P.view === 'practice') {
       var mapped = P.keymap && S && S.phase === 'ask' ? P.keymap[(e.shiftKey ? 'S' : '') + e.code] : null;
@@ -2710,7 +2713,7 @@
     P = {
       el: el, root: root, viewEl: root.querySelector('.et-view'), sheetEl: root.querySelector('.et-sheet'), tools: tools,
       prefs: loadPrefs(), view: 'home', skill: null, sess: null, sheet: null, tk: null, raf: 0, mic: null, keymap: {},
-      autoT: 0, idleT: 0, prefT: 0, tipEl: null, dirty: false, lastQuiet: 0
+      autoT: 0, idleT: 0, prefT: 0, tipEl: null, dirty: false, lastQuiet: 0, statsFrom: 'home'
     };
     el._onClose = cleanup;
     el.addEventListener('click', onClick);

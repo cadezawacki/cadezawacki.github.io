@@ -1599,7 +1599,7 @@
   function isRankKey(k) { return /^(top|worst)-[mtbg]$/.test(k || ''); }
   function listName(key) {
     var m = /^(top|worst)-([mtbg])$/.exec(key || '');
-    if (m) return (m[1] === 'top' ? 'Top ' : 'Worst ') + state.cfg.topN + ' ' + K[m[2]].plural;
+    if (m) return (m[1] === 'top' ? 'Top ' : 'Worst ') + state.cfg.topN + ' ' + K[m[2]].nouns;
     return state.l[key] ? state.l[key].nm : '';
   }
 
@@ -1764,7 +1764,7 @@
     var n = state.cfg.topN, items = Model.ranked(state, ix, k, dir, n), key = dir + '-' + k;
     var pins = items.filter(function (x) { return x.pinned; }).length;
     return '<button type="button" class="mdy-lcard" data-act="list" data-l="' + key + '">' + strip(items.map(function (x) { return x.t; })) +
-      '<b>' + (dir === 'top' ? 'My top ' : 'My worst ') + n + ' ' + K[k].plural.toLowerCase() + '</b>' +
+      '<b>' + (dir === 'top' ? 'My top ' : 'My worst ') + n + ' ' + K[k].nouns + '</b>' +
       '<span>' + (items.length ? Model.plural(items.length, K[k].noun) + (pins ? ' · ' + pins + ' pinned' : ' · by rating') : 'Rate some ' + K[k].nouns + ' to fill this') + '</span></button>';
   }
   function listsHtml() {
@@ -1877,7 +1877,7 @@
       return '<button type="button" role="tab" class="mdy-chip' + (y === c[0] ? ' on' : '') + '" data-act="syear" data-y="' + c[0] + '" aria-selected="' + (y === c[0]) + '">' + c[1] + '</button>';
     }).join('') + '</div>';
     if (!ix.diary.length) {
-      return chips + emptyHtml('📊', 'Stats grow with your diary', 'Log a few films, episodes or books and this fills with counts, hours, pages, your rating spread, months, decades, genres, streaks and a yearly goal.',
+      return emptyHtml('📊', 'Stats grow with your diary', 'Log a few films, episodes or books and this fills with counts, hours, pages, your rating spread, months, decades, genres, streaks and a yearly goal.',
         '<button type="button" class="mdy-btn primary" data-act="search">' + I.plus + ' Log something</button>');
     }
     var st = Model.stats(state, ix, y, kk);
@@ -1894,7 +1894,7 @@
     out += readout('Weeks', stk.wCur ? num(stk.wCur) : dash(), 'best ' + stk.wBest, 'Weeks in a row with an entry');
     out += '</div>';
     if (y) out += goalCard(y);
-    if (!st.count) return out + '<div class="mdy-none">Nothing logged ' + (y ? 'in ' + y : '') + (kk ? ' for ' + K[kk].plural.toLowerCase() : '') + '.</div>';
+    if (!st.count) return out + '<div class="mdy-none">Nothing logged ' + (y ? 'in ' + y : '') + (kk ? ' for ' + K[kk].nouns : '') + '.</div>';
     out += '<div class="mdy-charts">';
     out += colChart('Ratings', histData(st), 'entries', ['Rating', 'Entries']);
     if (y) out += colChart('By month', st.months.map(function (n, i) { return [Model.MON[i].charAt(0), n, Model.MONTHS[i]]; }), 'entries', ['Month', 'Entries']);
@@ -2140,7 +2140,7 @@
     var body;
     if (r.busy) body = '<div class="mdy-skel"><i></i><i></i><i></i></div>';
     else if (r.off) body = '<div class="mdy-none">Offline — add it by hand below; you can fetch details later.</div>';
-    else if (r.err || (!r.list.length && r.failed && r.failed.length)) body = '<div class="mdy-none">Couldn’t reach ' + esc((r.failed && r.failed.length ? r.failed : ['the source']).join(', ')) + '. <button type="button" class="mdy-link" data-act="retry">Try again</button></div>';
+    else if (r.err || (!r.list.length && r.failed && r.failed.length)) body = '<div class="mdy-none">Couldn’t reach ' + esc((r.failed && r.failed.length ? r.failed.filter(function (x, i, a) { return a.indexOf(x) === i; }) : ['the source']).join(' or ')) + '. <button type="button" class="mdy-link" data-act="retry">Try again</button></div>';
     else if (!r.list.length) body = '<div class="mdy-none">No ' + K[k].nouns + ' match “' + esc(q) + '”.</div>';
     else body = r.list.slice(0, 10).map(function (x, i) { return resultRow(k, x, i); }).join('');
     el.innerHTML = head + body;
@@ -2410,7 +2410,7 @@
     var pk = P.pk, pool = Model.pickFilter(state, { kind: P.kind, maxMin: pk.maxMin, high: pk.high, genre: pk.genre });
     var gs = {};
     Model.watchlist(state, P.kind, 'title').forEach(function (t) { (t.g || []).forEach(function (g) { gs[g] = (gs[g] || 0) + 1; }); });
-    var h = sheetHead(I.dice + ' Pick for tonight', 'From your ' + (P.kind ? K[P.kind].plural.toLowerCase() + ' ' : '') + wantName(P.kind).toLowerCase() + ' · ' + Model.plural(pool.length, 'match', 'matches'));
+    var h = sheetHead(I.dice + ' Pick for tonight', 'From your ' + (P.kind ? K[P.kind].noun + ' ' : '') + wantName(P.kind).toLowerCase() + ' · ' + Model.plural(pool.length, 'match', 'matches'));
     h += '<div class="mdy-frow wrap">';
     if (P.kind !== 'b') h += '<span class="mdy-seg" role="group" aria-label="Length">' + [[0, 'Any length'], [120, 'Under 2 h'], [90, 'Under 90 min']].map(function (o) {
       return '<button type="button" data-act="pk-len" data-v="' + o[0] + '" class="' + (pk.maxMin === o[0] ? 'on' : '') + '" aria-pressed="' + (pk.maxMin === o[0]) + '">' + o[1] + '</button>';
@@ -2445,7 +2445,7 @@
     var tk = kk || 'm';
     return sheetHead('Media Diary', 'Private to you · synced across your devices') +
       '<div class="mdy-sec">' + ml('Insert into the note') + '</div><div class="mdy-menu">' +
-      item('ins-top', I.list, 'My top ' + state.cfg.topN + ' ' + K[tk].plural.toLowerCase(), 'A ranked Markdown list') +
+      item('ins-top', I.list, 'My top ' + state.cfg.topN + ' ' + K[tk].nouns, 'A ranked Markdown list') +
       item('ins-year', I.spark, y + ' in review' + (kk ? ' — ' + K[kk].plural : ''), 'Counts, favorites and highlights') +
       item('ins-watch', I.flag, 'My ' + wantName(kk).toLowerCase(), 'A checklist') + '</div>' +
       '<div class="mdy-sec">' + ml('Export') + '</div><div class="mdy-menu">' +
@@ -2805,7 +2805,7 @@
   function mdEsc(s) { return String(s || '').replace(/([\\`*_\[\]<>#|])/g, '\\$1'); }
   function topMd(k, dir) {
     var n = state.cfg.topN, ts = Model.ranked(state, ix, k, dir, n).map(function (x) { return x.t; });
-    return Model.mdList(state, ix, (dir === 'top' ? 'My top ' : 'My worst ') + n + ' ' + K[k].plural.toLowerCase(), ts, true);
+    return Model.mdList(state, ix, (dir === 'top' ? 'My top ' : 'My worst ') + n + ' ' + K[k].nouns, ts, true);
   }
   function listMd(key) {
     var m = /^(top|worst)-([mtbg])$/.exec(key);
@@ -2817,7 +2817,7 @@
   function quoteMd(t, q) {
     return q[0].split('\n').map(function (l) { return '> ' + l; }).join('\n') + '\n>\n> — *' + mdEsc(t.n) + '*' + (t.by ? ', ' + mdEsc(t.by[0]) : '') + (q[1] ? ', p. ' + mdEsc(q[1]) : '');
   }
-  function fileStamp() { return (P.kind ? K[P.kind].plural.toLowerCase() + '-' : '') + today(); }
+  function fileStamp() { return (P.kind ? K[P.kind].nouns + '-' : '') + today(); }
 
   // ---- title actions -------------------------------------------------------------------------------------------
   function refreshDetails(id) {

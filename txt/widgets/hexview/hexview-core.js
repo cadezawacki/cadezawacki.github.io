@@ -1111,7 +1111,7 @@
     T('avi', 'AVI video', 'avi', 'video/x-msvideo', 'video', 'riff', function (h) { return at(h, 0, 'RIFF') && at(h, 8, 'AVI '); }),
     T('riff', 'RIFF file', 'riff', 'application/octet-stream', 'data', 'riff', function (h) { return at(h, 0, 'RIFF') && h.length >= 12; }),
     T('flac', 'FLAC audio', 'flac', 'audio/flac', 'audio', 'flac', function (h) { return at(h, 0, 'fLaC'); }),
-    T('mp3', 'MP3 audio', 'mp3', 'audio/mpeg', 'audio', 'id3', function (h) { return at(h, 0, 'ID3') || (h[0] === 0xff && (h[1] & 0xe0) === 0xe0 && (h[1] & 0x06) !== 0 && (h[2] & 0xf0) !== 0xf0 && (h[2] & 0x0c) !== 0x0c); }),
+    T('mp3', 'MP3 audio', 'mp3', 'audio/mpeg', 'audio', 'id3', function (h) { return at(h, 0, 'ID3') || (h[0] === 0xff && (h[1] & 0xe0) === 0xe0 && ((h[1] & 0x06) === 2 || (h[1] & 0x06) === 4) && (h[2] & 0xf0) !== 0xf0 && (h[2] & 0x0c) !== 0x0c); }),
     T('ogg', 'Ogg media', 'ogg', 'audio/ogg', 'audio', '', function (h) { return at(h, 0, 'OggS'); }),
     T('aiff', 'AIFF audio', 'aiff', 'audio/aiff', 'audio', '', function (h) { return at(h, 0, 'FORM') && (at(h, 8, 'AIFF') || at(h, 8, 'AIFC')); }),
     T('midi', 'MIDI', 'mid', 'audio/midi', 'audio', '', function (h) { return at(h, 0, 'MThd'); }),
