@@ -1766,12 +1766,11 @@
     var hi = ps.transit != null ? cell('Highest', esc(hmd(ps.transit, tz, S.t)), ps.transitAlt >= 0 ? esc(M.fmtDeg(ps.transitAlt, 0) + ' up') : 'still below the horizon') : cell('Highest', '—');
     if (ps.always === 'up') times = cell('Rises & sets', 'Never sets', 'circumpolar here', 'wide') + hi;
     else if (ps.always === 'down') times = cell('Rises & sets', 'Never rises', 'stays below the horizon here', 'wide') + hi;
-    else times = cell(riseL, esc(hmd(ps.rise, tz, S.t)), ps.up && ps.rise != null ? 'earlier' : '') + hi + cell(setL, esc(hmd(ps.set, tz, S.t)));
+    else times = cell(riseL, esc(hmd(ps.rise, tz, S.t))) + hi + cell(setL, esc(hmd(ps.set, tz, S.t)));
     return {
       title: title, sub: sub,
       body: '<div class="ns-cells">' + cells.join('') + '</div><div class="ns-cells ns-times">' + times + '</div>' + extra +
-        (desc ? '<p class="ns-desc">' + esc(desc) + '</p>' : '') +
-        (isPhone() ? '' : '<div class="ns-info-act"><button type="button" class="ns-btn primary ns-center">◎ Center on chart</button></div>'),
+        (desc ? '<p class="ns-desc">' + esc(desc) + '</p>' : ''),
     };
   }
   function renderInfo(force) {
@@ -1790,6 +1789,7 @@
       sh.className = 'ns-info';
       sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-label', 'Object details');
       sh.innerHTML = '<div class="ns-info-h"><div class="ns-info-tt"><div class="ns-info-name"></div><div class="ns-info-sub"></div></div>' +
+        '<button type="button" class="ns-chip ns-center" title="Center it on the chart">◎ Center</button>' +
         '<button type="button" class="ns-x ns-info-x" aria-label="Close details" title="Close (Esc)">✕</button></div><div class="ns-info-b"></div>';
       S.stage.appendChild(sh);
       winOf().requestAnimationFrame(function () { sh.classList.add('in'); });
@@ -2269,11 +2269,11 @@
         '<div class="ns-view ns-skyview">' +
           '<div class="ns-stage">' +
             '<canvas class="ns-cv" tabindex="0" role="img" aria-label="Sky chart"></canvas>' +
-            '<div class="ns-ov ns-ov-tl"><button type="button" class="ns-fab ns-facing" title="Turn the chart: the direction you face goes at the bottom (F)">Facing S</button></div>' +
+            '<div class="ns-ov ns-ov-tl"><button type="button" class="ns-fab ns-facing" title="Turn the chart: the direction you face goes at the bottom (F)">Facing S</button>' +
+              '<button type="button" class="ns-fab ns-point" hidden title="Hold your phone up and see what’s there">Point phone</button></div>' +
             '<div class="ns-ov ns-ov-tr"><button type="button" class="ns-fab ns-zin" title="Zoom in (+)" aria-label="Zoom in">+</button>' +
-              '<button type="button" class="ns-fab ns-zout" title="Zoom out (−)" aria-label="Zoom out">−</button></div>' +
-            '<div class="ns-ov ns-ov-bl"><button type="button" class="ns-fab ns-point" hidden title="Point your phone at the sky">Point phone</button></div>' +
-            '<div class="ns-ov ns-ov-br"><button type="button" class="ns-fab ns-reset" title="Whole sky (0)" aria-label="Show the whole sky">⤢</button></div>' +
+              '<button type="button" class="ns-fab ns-zout" title="Zoom out (−)" aria-label="Zoom out">−</button>' +
+              '<button type="button" class="ns-fab ns-reset" title="Whole sky (0)" aria-label="Show the whole sky">⤢</button></div>' +
             '<div class="ns-banner" hidden><span class="ns-btext"></span><button type="button" class="ns-chip ns-pexit">Done</button></div>' +
             '<div class="ns-status" hidden></div>' +
           '</div>' +
