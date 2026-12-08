@@ -266,8 +266,12 @@
       var parts = syl.map(function (s, i) {
         if (!s.nu) return s.on;
         var open = !s.co, nu = (open ? NU_OPEN[s.nu] : (NU_CLOSED[s.nu] || NU_OPEN[s.nu])) || s.nu;
-        if (nu === 'eye' && (s.on || s.co)) nu = 'y';
-        return rsOn(s.on, s.nu, i === 0) + nu + rsCo(s.co);
+        var co = rsCo(s.co);
+        if (nu === 'eye' && (s.on || s.co)) {
+          nu = 'y';                                                  // "ty"; closed: "gyle", not "gyl"
+          if (/^(?:[bdfgklmnprstvz]|th|sh|ch)$/.test(co)) co += 'e';
+        }
+        return rsOn(s.on, s.nu, i === 0) + nu + co;
       });
       // geminate across a boundary: thal-lan → thal-an
       for (var i = 1; i < parts.length; i++) {
@@ -401,6 +405,10 @@
     function style(o) {
       ['on0', 'on', 'nu', 'co', 'coF'].forEach(function (k) { if (typeof o[k] === 'string') o[k] = T(o[k]); });
       if (o.end) for (var g in o.end) if (typeof o.end[g] === 'string') o.end[g] = T(o.end[g]);
+      // endings that read feminine or masculine in this style (in one gender's list, not the other's)
+      if (o.end && o.end.f && o.end.m) {
+        o.feel = { f: o.end.f.v.filter(function (e) { return o.end.m.v.indexOf(e) < 0; }), m: o.end.m.v.filter(function (e) { return o.end.f.v.indexOf(e) < 0; }) };
+      }
       if (typeof o.syl === 'string') o.syl = T(o.syl);
       o.ons = o.onsX ? merged(ONS, set(o.onsX)) : ONS;
       o.cod = o.codX ? merged(COD, set(o.codX)) : COD;
@@ -589,6 +597,17 @@
     // everyday English words that should not pass for invented names
     var COMMON = set('the and for but nor yet she his her him hers you your are was were not can had has who why how what when then than this that these those there here with from into onto upon over under about after before again also any all one two three four five six some our out off its let may might must shall will would could should get got made make take took give gave like love hate mean done gone sure else even ever never only just more most much many very such well like line life lime time tide side ride wide hide bide fine mine nine pine wine dine rose nose hose pose dose rare care dare fare hare mare bare ware here mere sere were wire fire hire tire dire sire more bore core fore gore lore pore sore tore wore yore tale gale male pale sale vale dale hale bale kale');
     // invent one word in a style. o: { starts, contains, sylMin, sylMax, gender, engine, like, noSeed }
+    // 'f' / 'm' when a word's ending leans one way in its style, else ''
+    function feelOf(w, st) {
+      if (!st || !st.feel) return '';
+      w = String(w).toLowerCase().replace(/[^a-z]/g, '');
+      var best = '', len = 0;
+      ['f', 'm'].forEach(function (g) {
+        st.feel[g].forEach(function (e) { if (e.length > len && w.length > e.length && w.slice(-e.length) === e) { best = g; len = e.length; } });
+      });
+      if (!best && /[^aeiou]a$/.test(w)) best = 'f';
+      return best;
+    }
     function invent(rng, st, o) {
       o = o || {};
       for (var a = 0; a < 24; a++) {
@@ -614,6 +633,7 @@
         if (!w || w.replace(/'/g, '').length < (o.minLen || 3)) continue;
         if (o.maxLen && w.length > o.maxLen + 2) continue;
         if (!pronounceable(w, st) || isBlocked(w, true) || COMMON[w.replace(/'/g, '')]) continue;
+        if ((o.gender === 'f' || o.gender === 'm') && st.feel && feelOf(w, st) !== o.gender) continue;   // asked for a feel: it must read that way
         var ns = countSyl(w, st);
         if ((o.sylMin && ns < o.sylMin) || (o.sylMax && ns > o.sylMax)) continue;
         return capWord(w);
@@ -1048,15 +1068,17 @@
         id: 'fantasy', label: 'Fantasy', icon: '🧝', syl: true,
         styles: STYLE_IDS.map(function (s) { return { id: s, label: ST[s].label }; }).concat([{ id: 'cyber', label: 'Cyber' }]),
         opts: [
-          { k: 'gender', l: 'Feel', t: 'seg', d: 'n', o: [['n', 'Any'], ['f', 'Feminine'], ['m', 'Masculine']] },
+          { k: 'gender', l: 'Feel', t: 'seg', d: 'n', o: [['n', 'Any'], ['f', 'Feminine'], ['m', 'Masculine']], hideFor: ['alien', 'cyber'] },
           { k: 'fam', l: 'Family name', t: 'seg', d: 'none', o: [['none', 'None'], ['fam', 'Family'], ['epi', 'Epithet']] },
           { k: 'engine', l: 'Engine', t: 'seg', d: 'mix', o: [['mix', 'Mixed'], ['grammar', 'Syllables'], ['markov', 'Markov']], hideFor: ['cyber'] },
         ],
         make: function (c) {
-          var s = c.styleId, rng = c.rng, o = c.o, g = o.gender === 'f' || o.gender === 'm' ? o.gender : (rng.next() < 0.5 ? 'f' : 'm');
+          var s = c.styleId, rng = c.rng, o = c.o, set0 = (o.gender === 'f' || o.gender === 'm') && !!ST[s] && !!ST[s].feel, g = set0 ? o.gender : (rng.next() < 0.5 ? 'f' : 'm');
           if (s === 'cyber') return cyberPerson(c);
           var given = c.inv('given', 'Given', s, true, { gender: g });
           if (!given) return null;
+          var feel = set0 ? g : feelOf(given.v, ST[s]);
+          if (feel) g = feel;
           var seq = [given], fam = o.fam || 'none';
           if (fam === 'fam') {
             var p = null;
@@ -1092,7 +1114,7 @@
             var cog = c.inv('cognomen', 'Cognomen', 'imperial', false, { gender: g, sylMax: 2 });
             if (cog) seq.push(' ', cog);
           }
-          return { seq: seq, lead: 'given', type: 'Fantasy · ' + labelOf('fantasy', s), meta: g === 'f' ? 'Feminine' : 'Masculine' };
+          return { seq: seq, lead: 'given', type: 'Fantasy · ' + labelOf('fantasy', s), meta: feel === 'f' ? 'Feminine' : feel === 'm' ? 'Masculine' : '' };
         },
       },
       {
@@ -1782,7 +1804,7 @@
       Rng: Rng, randomSeed: randomSeed, parseSeed: parseSeed, seedStr: seedStr, hash36: hash36, T: T, pickT: pickT,
       Markov: Markov, ST: ST, STYLE_IDS: STYLE_IDS, W: W, FALL: FALL, NICK: NICK, GENS: GENS, GEN: GEN, ERAS: ERAS,
       pronounceable: pronounceable, syllabify: syllabify, countSyl: countSyl, respell: respell, invent: invent, grammarWord: grammarWord,
-      graft: graft, splice: splice, mutateWord: mutateWord, isBlocked: isBlocked, avoidHit: avoidHit, tokens: tokens, deleet: deleet, fold: fold, letters: letters,
+      graft: graft, splice: splice, feelOf: feelOf, mutateWord: mutateWord, isBlocked: isBlocked, avoidHit: avoidHit, tokens: tokens, deleet: deleet, fold: fold, letters: letters,
       SAFE: SAFE, BLOCK: { A: BLOCK_A, B: BLOCK_B, C: BLOCK_C }, AVOID_TOK: AVOID_TOK, AVOID_PHRASE: AVOID_PHRASE, TM: TM,
       decodeData: decodeData, fallbackData: fallbackData, givenTable: givenTable, surnameTable: surnameTable, isUnisex: isUnisex, share: share, peakDecade: peakDecade, ppm: ppm,
       generate: generate, mutate: mutate, check: check, optsFor: optsFor, cleanFilters: cleanFilters, labelOf: labelOf, typeOf: typeOf, partsOf: partsOf, joinCompound: joinCompound,

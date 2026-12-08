@@ -749,13 +749,17 @@
         }
         if (r && r.need != null) {
           if (used >= max) return false;
-          var cs = choicesFor(r.edge, allow);
+          var cs = choicesFor(r.edge, allow), kids = [];
           for (var i = 0; i < cs.length; i++) {
-            if (++nodes > limit) { aborted = true; return false; }
             var W2 = cloneWorld(W);
             W2.tiles[r.need] = cs[i];
-            if (used + 1 + lowerBound(W2) > max) continue;
-            if (rec(W2, used + 1)) return true;
+            var lb2 = lowerBound(W2);
+            if (used + 1 + lb2 <= max) kids.push([lb2, i, W2]);
+          }
+          kids.sort(function (p, q) { return p[0] - q[0] || p[1] - q[1]; });   // most promising first
+          for (i = 0; i < kids.length; i++) {
+            if (++nodes > limit) { aborted = true; return false; }
+            if (rec(kids[i][2], used + 1)) return true;
             if (aborted) return false;
           }
           return false;

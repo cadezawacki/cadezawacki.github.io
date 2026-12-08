@@ -1033,8 +1033,11 @@
     if (!Array.isArray(k) || k.length !== def.length) return def.map(function (a) { return a.slice(); });
     var used = {};
     return k.map(function (lane, i) {
-      var arr = (Array.isArray(lane) ? lane : [lane]).filter(function (c) { return typeof c === 'string' && CODE_RE.test(c) && !used[c]; }).slice(0, 2);
-      arr.forEach(function (c) { used[c] = 1; });
+      var src = Array.isArray(lane) ? lane : [lane], arr = [];
+      for (var j = 0; j < src.length && arr.length < 2; j++) {
+        var c = src[j];
+        if (typeof c === 'string' && CODE_RE.test(c) && !used[c]) { used[c] = 1; arr.push(c); }
+      }
       return arr.length ? arr : def[i].filter(function (c) { return !used[c]; }).slice(0, 1);
     });
   }

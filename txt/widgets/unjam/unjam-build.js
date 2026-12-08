@@ -9,6 +9,7 @@
  *
  *   node unjam-build.js            build all packs (4 processes)
  *   node unjam-build.js --jobs 1   one process
+ *   node unjam-build.js --cache F  keep finished lots in F and reuse them on a rerun
  *   node unjam-build.js --check    only re-verify the current file
  */
 'use strict';
@@ -54,10 +55,13 @@ var PACKS = [
 // A unit of work: some slots of one group → [{ code, par, n }]. Seeds depend
 // only on (pack, group, slot, attempt), so the split doesn't change the result.
 function slotsOf(gr) { return gr.pars ? gr.pars.map(function (p) { return [p, p]; }) : rep([gr.lo, gr.hi], gr.count); }
-function buildUnit(pk, gi, from, to, log) {
+// `pre` holds slots finished by an earlier, interrupted run (see --cache).
+function slotKey(pk, gi, si) { return pk.id + ':' + gi + ':' + si + ':' + JSON.stringify(pk.groups[gi]); }
+function buildUnit(pk, gi, from, to, log, pre, onLevel) {
   var gr = pk.groups[gi], slots = slotsOf(gr), seen = {}, got = [];
   for (var si = from; si < to; si++) {
-    var rg = slots[si];
+    var rg = slots[si], old = pre && pre[slotKey(pk, gi, si)];
+    if (old) { seen[old.code] = 1; got.push(old); continue; }
     for (var attempt = 0; attempt < 50; attempt++) {
       var spec = g(gr, { lo: rg[0], hi: rg[1], budget: 6000 });
       var t0 = Date.now(), res = U.generate('unjam:' + pk.id + ':' + gi + ':' + si + ':' + attempt, spec);
@@ -66,6 +70,7 @@ function buildUnit(pk, gi, from, to, log) {
       if (seen[code]) continue;
       seen[code] = 1;
       got.push({ code: code, par: res.moves, n: res.P.n, si: si });
+      if (onLevel) onLevel(slotKey(pk, gi, si), got[got.length - 1]);
       log(pk.id + ' g' + gi + ' #' + si + ' par ' + res.moves + ' (' + Math.round((Date.now() - t0) / 100) / 10 + ' s, ' + res.tries + ' tries) ' + code);
       break;
     }
@@ -136,11 +141,16 @@ if (require.main === module) {
   if (args.indexOf('--unit') >= 0) {                // a worker: build one unit, send it back
     var u = JSON.parse(args[args.indexOf('--unit') + 1]);
     var pk = PACKS.filter(function (p) { return p.id === u.pack; })[0];
-    var lv = buildUnit(pk, u.gi, u.from, u.to, function (s) { process.stderr.write(s + '\n'); });
-    if (process.send) process.send(lv); else console.log(JSON.stringify(lv));
+    var lv = buildUnit(pk, u.gi, u.from, u.to, function (s) { process.stderr.write(s + '\n'); }, u.pre,
+      function (k, l) { if (process.send) process.send({ slot: k, level: l }); });
+    if (process.send) process.send({ levels: lv }); else console.log(JSON.stringify(lv));
     return;
   }
   var jobs = args.indexOf('--jobs') >= 0 ? +args[args.indexOf('--jobs') + 1] : 4;
+  // --cache FILE keeps every finished slot, so an interrupted build picks up where it stopped.
+  var cacheFile = args.indexOf('--cache') >= 0 ? args[args.indexOf('--cache') + 1] : null, cache = {};
+  if (cacheFile && fs.existsSync(cacheFile)) cache = JSON.parse(fs.readFileSync(cacheFile, 'utf8'));
+  function keep(k, l) { if (!cacheFile) return; cache[k] = l; fs.writeFileSync(cacheFile, JSON.stringify(cache)); }
   var t0 = Date.now(), done = [], queue = units(), running = 0, cp = require('child_process');
   function finish() {
     var lists = {};
@@ -164,11 +174,14 @@ if (require.main === module) {
     running++;
     if (jobs <= 1) {
       var pk = PACKS.filter(function (p) { return p.id === u.pack; })[0];
-      done.push({ pack: u.pack, gi: u.gi, levels: buildUnit(pk, u.gi, u.from, u.to, function (s) { console.log(s); }) });
+      done.push({ pack: u.pack, gi: u.gi, levels: buildUnit(pk, u.gi, u.from, u.to, function (s) { console.log(s); }, cache, keep) });
       running--; next(); return;
     }
+    var pre = {}, pk2 = PACKS.filter(function (p) { return p.id === u.pack; })[0];
+    for (var si = u.from; si < u.to; si++) { var k = slotKey(pk2, u.gi, si); if (cache[k]) pre[k] = cache[k]; }
+    u.pre = pre;
     var got = null, ch = cp.fork(__filename, ['--unit', JSON.stringify(u)], { stdio: ['ignore', 'inherit', 'inherit', 'ipc'] });
-    ch.on('message', function (m) { got = m; });
+    ch.on('message', function (m) { if (m.slot) keep(m.slot, m.level); else got = m.levels; });
     ch.on('exit', function (code) {
       running--;
       if (code || !got) { console.error('unit ' + JSON.stringify(u) + ' failed'); process.exit(1); }
@@ -179,4 +192,4 @@ if (require.main === module) {
   for (var j = 0; j < Math.max(1, jobs); j++) next();
 }
 
-module.exports = { PACKS: PACKS, buildUnit: buildUnit, units: units, assemble: assemble, verify: verify, readFile: readFile };
+module.exports = { PACKS: PACKS, slotKey: slotKey, buildUnit: buildUnit, units: units, assemble: assemble, verify: verify, readFile: readFile };

@@ -72,19 +72,29 @@
    hands one to the OS calendar, whose alarm rings even when the app is closed.
 
    SHARED ALERT API (for other modules; feature-detect it):
-     window.CadeAlerts.raise({ id, icon, title, body, source, onDone, onSnooze?, onOpen? }) → id
+     window.CadeAlerts.raise({ id, icon, title, body, source, onDone, onSnooze?, onOpen?,
+                               doneLabel?, snoozeLabel? }) → id
          Shows the alert in the same card, with the same chime, repeats, title,
          badges and system notification. `source` is a short label (string) shown
-         as a chip. Done calls onDone(); Snooze (offered only with onSnooze) calls
+         as a chip. Done (labeled `doneLabel`, e.g. "Mark taken") calls onDone();
+         Snooze (offered only with onSnooze; labeled `snoozeLabel`) calls
          onSnooze(untilTs); Open (offered only with onOpen) calls onOpen(). Raising
-         an id again updates it. Alerts are local to this device and not persisted
-         (raise again after a reload if still due).
-     window.CadeAlerts.clear(id)          removes it (and its system notification).
+         the same id again updates that card in place (no duplicate, no re-chime).
+         Alerts are local to this device and not persisted (raise again after a
+         reload if still due). The notification buttons route back to these
+         callbacks (key 'ext:<id>').
+     window.CadeAlerts.clear(id)          removes the card row and closes its system
+         notification (e.g. a dose checked off in the caller's own panel).
      window.CadeAlerts.notify(title, opts) → Promise<boolean>
          SW-safe system notification: reg.showNotification when a service worker
-         is registered (actions allowed), else the Notification constructor
-         without actions. A click focuses or opens the app; it then dispatches a
-         `cade-alert-action` window event ({ action, key }) for opts.data.key.
+         is active (actions allowed), else the Notification constructor without
+         actions. `opts.data.kind` should start with 'cade-' (default
+         'cade-alert'); `opts.onClick(data)` runs on a click on the body and
+         `opts.onAction(action, data)` on an action button, matched by tag (else
+         kind) while this page lives. sw.js focuses (or opens) txt.html for every
+         'cade-*' notification and posts { type: 'cade-notification-click', kind,
+         action, data, tag }; the page re-dispatches it as a
+         `cade-notification-click` window event for anyone else listening.
 
    FILES: reminders.js (this, eager: model, engine, alert card, chip, chime,
    notifications), reminders.css (eager), reminders-ui.js + reminders-ui.css (the
@@ -976,7 +986,7 @@
   }
   function renderCard(list) {
     var c = ensureCard();
-    var sig = list.map(function (a) { return a.key + '|' + a.missed + '|' + a.elsewhere + '|' + a.msg + '|' + (a.body || ''); }).join('\n');
+    var sig = list.map(function (a) { return [a.key, a.missed, a.elsewhere, a.msg, a.body || '', a.source || '', a.icon || '', a.doneLabel || '', a.snoozeLabel || '', a.ext ? !!a.cbs.onSnooze + '' + !!a.cbs.onOpen : ''].join('|'); }).join('\n');
     card.list = list;
     c.host.classList.toggle('rmd-on', list.length > 0);
     c.host.classList.toggle('rmd-ringing', list.some(function (a) { return !a.missed && a.rings < RING_CAP; }));
@@ -1005,8 +1015,8 @@
         '<div class="rmd-msg">' + esc(a.msg) + '</div>' +
         (meta.length ? '<div class="rmd-meta">' + meta.join('') + '</div>' : '') +
         '<div class="rmd-acts" data-k="' + esc(a.key) + '">' +
-          '<button type="button" class="rmd-btn rmd-pri" data-act="done" data-i="0">' + ICON.check + '<span>Done</span></button>' +
-          (a.ext && !a.cbs.onSnooze ? '' : '<button type="button" class="rmd-btn" data-act="snooze" data-i="0" aria-haspopup="menu">' + ICON.snooze + '<span>Snooze</span>' + ICON.caret + '</button>') +
+          '<button type="button" class="rmd-btn rmd-pri" data-act="done" data-i="0">' + ICON.check + '<span>' + esc(doneLabel(a)) + '</span></button>' +
+          (a.ext && !a.cbs.onSnooze ? '' : '<button type="button" class="rmd-btn" data-act="snooze" data-i="0" aria-haspopup="menu">' + ICON.snooze + '<span>' + esc(snoozeLabel(a)) + '</span>' + ICON.caret + '</button>') +
           (canOpen(a) ? '<button type="button" class="rmd-btn rmd-ghost" data-act="open" data-i="0">' + ICON.open + '<span>Open</span></button>' : '') +
         '</div>';
     } else {
@@ -1018,8 +1028,8 @@
           '<div class="rmd-rx"><div class="rmd-rmsg" title="' + esc(a.msg) + '">' + esc(a.msg) + '</div>' +
             '<div class="rmd-rmeta">' + chip + '<span class="rmd-when">' + esc(dueText(a)) + '</span>' + (a.elsewhere ? '<span class="rmd-else">also elsewhere</span>' : '') + '</div></div>' +
           '<div class="rmd-racts">' +
-            '<button type="button" class="rmd-ib rmd-ib-done" data-act="done" data-i="' + i + '" aria-label="Done: ' + esc(a.msg) + '" title="Done">' + ICON.check + '</button>' +
-            (a.ext && !a.cbs.onSnooze ? '' : '<button type="button" class="rmd-ib" data-act="snooze" data-i="' + i + '" aria-haspopup="menu" aria-label="Snooze: ' + esc(a.msg) + '" title="Snooze">' + ICON.snooze + '</button>') +
+            '<button type="button" class="rmd-ib rmd-ib-done" data-act="done" data-i="' + i + '" aria-label="' + esc(doneLabel(a) + ': ' + a.msg) + '" title="' + esc(doneLabel(a)) + '">' + ICON.check + '</button>' +
+            (a.ext && !a.cbs.onSnooze ? '' : '<button type="button" class="rmd-ib" data-act="snooze" data-i="' + i + '" aria-haspopup="menu" aria-label="' + esc(snoozeLabel(a) + ': ' + a.msg) + '" title="' + esc(snoozeLabel(a)) + '">' + ICON.snooze + '</button>') +
             (canOpen(a) ? '<button type="button" class="rmd-ib" data-act="open" data-i="' + i + '" aria-label="Open: ' + esc(a.msg) + '" title="Open">' + ICON.open + '</button>' : '') +
           '</div></div>';
         if (a.missed) missRows += r; else nowRows += r;
@@ -1046,6 +1056,8 @@
       (sel || c.el).focus({ preventScroll: true });
     }
   }
+  function doneLabel(a) { return (a.ext && a.doneLabel) || 'Done'; }
+  function snoozeLabel(a) { return (a.ext && a.snoozeLabel) || 'Snooze'; }
   function canOpen(a) {
     if (a.ext) return typeof a.cbs.onOpen === 'function';
     return a.kind === 'cal' || a.kind === 'doc' || !!(a.room && a.room !== '(local)');
@@ -1470,21 +1482,56 @@
     } catch (e) { return Promise.resolve(null); }
   }
   var plainNotifs = {};   // tag → Notification (constructor fallback, so we can close them)
+  // Callbacks of notify() callers, routed when a click comes back: by tag, else by kind.
+  var notifCbs = { byTag: {}, byKind: {}, order: [] };
+  function rememberCbs(tag, kind, cb) {
+    if (!cb.onClick && !cb.onAction) return;
+    if (tag) {
+      if (!notifCbs.byTag[tag]) notifCbs.order.push(tag);
+      notifCbs.byTag[tag] = cb;
+      while (notifCbs.order.length > 120) delete notifCbs.byTag[notifCbs.order.shift()];
+    }
+    if (kind) notifCbs.byKind[kind] = cb;
+  }
+  function routeClick(kind, action, data, tag) {
+    data = data || {};
+    action = action || 'open';
+    tag = tag || data.tag || null;
+    try { window.dispatchEvent(new CustomEvent('cade-notification-click', { detail: { kind: kind, action: action, data: data, tag: tag } })); } catch (e) {}
+    var cb = (tag && notifCbs.byTag[tag]) || (kind && notifCbs.byKind[kind]);
+    if (!cb) return false;
+    try {
+      if (action === 'open') { if (cb.onClick) cb.onClick(data); else if (cb.onAction) cb.onAction(action, data); }
+      else if (cb.onAction) cb.onAction(action, data); else if (cb.onClick) cb.onClick(data);
+    } catch (e) { console.error(e); }
+    return true;
+  }
   function notify(title, opts) {
     opts = Object.assign({}, opts || {});
+    var cb = { onClick: typeof opts.onClick === 'function' ? opts.onClick : null, onAction: typeof opts.onAction === 'function' ? opts.onAction : null };
+    delete opts.onClick; delete opts.onAction;
     if (notifPerm() !== 'granted') return Promise.resolve(false);
     var ic = notifIcons();
     if (!opts.icon && ic.icon) opts.icon = ic.icon;
     if (!opts.badge && ic.badge) opts.badge = ic.badge;
-    opts.data = Object.assign({ kind: 'cade-reminder', key: null }, opts.data || {});
+    var data = Object.assign({}, opts.data || {});
+    if (!/^cade-/.test(String(data.kind || ''))) data.kind = 'cade-alert';
+    if (opts.tag && !data.tag) data.tag = opts.tag;
+    opts.data = data;
     if (opts.renotify && !opts.tag) delete opts.renotify;
+    rememberCbs(opts.tag, data.kind, cb);
     function fallback() {
       try {
         var o = Object.assign({}, opts);
         delete o.actions;
         var n = new Notification(title, o);
         if (o.tag) plainNotifs[o.tag] = n;
-        n.onclick = function () { try { window.focus(); } catch (e) {} try { n.close(); } catch (e) {} applyAction('open', o.data && o.data.key); };
+        n.onclick = function () {
+          try { window.focus(); } catch (e) {}
+          try { n.close(); } catch (e) {}
+          if (data.kind === 'cade-reminder') applyAction('open', data.key);
+          else routeClick(data.kind, 'open', data, o.tag);
+        };
         return true;
       } catch (e) { return false; }
     }
@@ -1497,8 +1544,8 @@
     var body = a.ext ? (a.body || '') : (a.missed ? 'Missed · was due ' + whenLabel(a.at) : (a.elsewhere ? 'Due ' + fmtTime(a.at) + ' · not answered on your other device' : 'Due now · ' + fmtTime(a.at)));
     var src = a.ext ? a.source : (a.kind === 'cal' ? 'Calendar' : (a.room && a.room !== '(local)' ? a.room : ''));
     if (src) body += (body ? ' · ' : '') + src;
-    var actions = [{ action: 'done', title: 'Done' }];
-    if (!a.ext || a.cbs.onSnooze) actions.push({ action: 'snooze10', title: 'Snooze 10 min' });
+    var actions = [{ action: 'done', title: doneLabel(a) }];
+    if (!a.ext || a.cbs.onSnooze) actions.push({ action: 'snooze10', title: a.ext && a.snoozeLabel ? a.snoozeLabel + ' · 10 min' : 'Snooze 10 min' });
     return notify((a.ext ? (a.icon || '🔔') : '⏰') + ' ' + clip(a.msg, 90), {
       body: body, tag: notifTag(a.key), renotify: !!repeat, requireInteraction: true, silent: false,
       timestamp: a.at, actions: actions, data: { kind: 'cade-reminder', key: a.key },
@@ -1537,7 +1584,7 @@
     var sig = action + '\n' + key, t = Date.now();
     if (lastActs[sig] && t - lastActs[sig] < 15000) return;   // the hash and the message both arrive on a fresh window
     lastActs[sig] = t;
-    try { window.dispatchEvent(new CustomEvent('cade-alert-action', { detail: { action: action, key: key || null } })); } catch (e) {}
+    try { window.dispatchEvent(new CustomEvent('cade-notification-click', { detail: { kind: 'cade-reminder', action: action, data: { kind: 'cade-reminder', key: key || null }, tag: key ? notifTag(key) : null } })); } catch (e) {}
     if (!key || key === 'test') { if (action === 'open' && !engine.alerts().length) openPanel(); return; }
     if (action === 'done') { actDone(key); toast('Marked done', 'success', 1600); }
     else if (action === 'snooze10') actSnooze(key, now() + 10 * MIN);
@@ -1551,7 +1598,9 @@
   try {
     if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', function (e) {
       var d = e.data;
-      if (d && d.type === 'cade-reminder-action') applyAction(d.action, d.key);
+      if (!d) return;
+      if (d.type === 'cade-reminder-action') applyAction(d.action, d.key);
+      else if (d.type === 'cade-notification-click') routeClick(d.kind, d.action, d.data, d.tag);
     });
   } catch (e) {}
   (function () {

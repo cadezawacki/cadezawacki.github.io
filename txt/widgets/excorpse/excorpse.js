@@ -1230,8 +1230,8 @@
         '<div class="xc-cvwrap"><canvas class="xc-cv" role="img" aria-label="Drawing area: the ' + esc(lower(name)) + '"></canvas><span class="xc-cvlab">' + esc(name) + '</span></div>' +
       '</div>' +
       '<div class="xc-tools" role="toolbar" aria-label="Pen"><div class="xc-inks">' + inks + '</div><div class="xc-wds">' + widths + '</div><span class="xc-sp"></span>' +
-        '<button type="button" class="xc-ib" data-a="undo" data-p="undob" aria-label="Undo the last line" title="Undo">' + icon('undo', 17) + '</button>' +
-        '<button type="button" class="xc-ib" data-a="clear" data-p="clearb" aria-label="Clear this part" title="Clear">' + icon('trash', 17) + '</button></div>' +
+        '<div class="xc-acts"><button type="button" class="xc-ib" data-a="undo" data-p="undob" aria-label="Undo the last line" title="Undo">' + icon('undo', 17) + '</button>' +
+        '<button type="button" class="xc-ib" data-a="clear" data-p="clearb" aria-label="Clear this part" title="Clear">' + icon('trash', 17) + '</button></div></div>' +
       '<p class="xc-hint" data-p="dhint">' + esc(hint) + '</p>' +
       '<div class="xc-row"><span class="xc-cnt" data-p="dcount"></span><span class="xc-sp"></span>' + btn('done', 'Fold &amp; pass', { cls: 'xc-primary', p: 'doneb' }) + '</div></div>';
   };
@@ -1633,7 +1633,7 @@
       case 'menu': openSheet('menu'); break;
       case 'players': openSheet('players'); break;
       case 'copy': if (x) copyText(linkOf(x.party)).then(function (ok) { toast(ok ? 'Invite link copied' : 'Couldn’t copy — select the link and copy it', ok ? 'success' : 'error'); }); closeSheet(); break;
-      case 'share': if (x && navigator.share) navigator.share({ title: NAME, text: 'Come play ' + NAME + ' with me', url: linkOf(x.party) }).catch(function () { /* cancelled */ }); break;
+      case 'share': if (x && navigator.share) navigator.share({ title: NAME, text: 'Come play ' + NAME + ' with me', url: linkOf(x.party) }).catch(function () { /* dismissed */ }); break;
       case 'kick': {
         if (!x || !x.host) break;
         if (U.armed !== 'kick:' + val) { arm('kick:' + val); refresh(); break; }
@@ -1713,7 +1713,6 @@
     if (sc === 'wait') PATCH.wait(); else if (sc === 'write' || sc === 'draw') patchTimer();
   }
 
-  window.__xcDebug = function () { return { X: X, U: U }; }; window.__xcRender = render;   // DEBUG-REMOVE
   Cade.registerWidget({
     name: NAME,
     description: 'The folding party game: write a line or draw a part seeing only the edge of the last, then unfold it together',

@@ -34,6 +34,7 @@
   var SKEY = 'cade-beattap', RKEY = 'cade-beattap-ratings';
   var FILES = [['beattap-engine.js', '__BeatTapEngine'], ['beattap-audio.js', '__BeatTapAudio']];
   var LANE_HUES = { 4: ['teal', 'blue', 'purple', 'pink'], 3: ['teal', 'purple', 'pink'] };
+  var FADE_H = 88;
   var CD_SEC = 2.4, REWIND_SEC = 2, FX_N = 24, FT_N = 240;
   var JUDGE_MS = 520;
   var E = null, AU = null, S = null;
@@ -236,6 +237,15 @@
     return { c: c, x: x };
   }
   // Pre-rendered note heads per lane, receptor outlines and the hit beam.
+  function fadeSprite(w, h, color, up) {
+    var k = mkCanvas(w, h), x = k.x, g = x.createLinearGradient(0, up ? h : 0, 0, up ? 0 : h);
+    x.fillStyle = color; x.fillRect(0, 0, w, h);
+    g.addColorStop(0, 'rgba(0,0,0,1)');
+    if (!up) g.addColorStop(0.52, 'rgba(0,0,0,1)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    x.globalCompositeOperation = 'destination-in'; x.fillStyle = g; x.fillRect(0, 0, w, h);
+    return k.c;
+  }
   function buildSprites() {
     if (!S || !S.col || !S.L) return;
     S.spritesDirty = false;
@@ -248,16 +258,11 @@
       rrect(x, 4, 2, L.nw - 8, Math.max(2, L.nh * 0.3), L.nh * 0.15); x.fill();
       S.spr.push(k.c);
     }
-    var b = mkCanvas(16, 128), bx = b.x, g = bx.createLinearGradient(0, 128, 0, 0);
-    g.addColorStop(0, C.accent); g.addColorStop(1, 'rgba(0,0,0,0)');
-    bx.fillStyle = g; bx.fillRect(0, 0, 16, 128);
-    S.beam = b.c;
-    // the surface color fading to transparent (any color syntax): paint it, then mask with a gradient
-    var f = mkCanvas(8, 72), fx = f.x, g2 = fx.createLinearGradient(0, 0, 0, 72);
-    fx.fillStyle = C.bg; fx.fillRect(0, 0, 8, 72);
-    g2.addColorStop(0, 'rgba(0,0,0,1)'); g2.addColorStop(0.45, 'rgba(0,0,0,0.85)'); g2.addColorStop(1, 'rgba(0,0,0,0)');
-    fx.globalCompositeOperation = 'destination-in'; fx.fillStyle = g2; fx.fillRect(0, 0, 8, 72);
-    S.fade = f.c;
+    // a beam per lane (its own hue, fading upward): any color syntax, so paint then mask
+    S.beams = [];
+    for (i = 0; i < L.lanes; i++) S.beams.push(fadeSprite(16, 128, C.hue[hues[i]].fg, true));
+    // the surface color over the HUD band, fading out below it
+    S.fade = fadeSprite(8, FADE_H, C.bg, false);
     S.laneCol = hues.map(function (h) { return C.hue[h]; });
   }
 
@@ -429,7 +434,7 @@
       x = lx + i * lw;
       c.fillStyle = S.laneCol[i].bg; c.fillRect(x, 0, lw, H);
       if (pulse > 0.02) { c.globalAlpha = pulse * 0.55; c.fillRect(x, 0, lw, hitY); c.globalAlpha = 1; }
-      if (S.down[i] > 0) { c.globalAlpha = 0.18; c.drawImage(S.beam, x, hitY - 150, lw, 150); c.globalAlpha = 1; }
+      if (S.down[i] > 0) { c.globalAlpha = 0.2; c.drawImage(S.beams[i], x, hitY - 150, lw, 150); c.globalAlpha = 1; }
     }
     c.fillStyle = C.border;
     for (i = 0; i <= lanes; i++) c.fillRect(lx + i * lw - (i === lanes ? 1 : 0), 0, 1, H);
@@ -476,7 +481,7 @@
           c.globalAlpha = s === 4 ? 0.2 : 0.85;
           c.fillRect(x + 8, yEnd - 2, lw - 16, 4);
         }
-        if (s === 2) { c.globalAlpha = 0.3; c.drawImage(S.beam, x, hitY - 110, lw, 110); }
+        if (s === 2) { c.globalAlpha = 0.3; c.drawImage(S.beams[nt.lane], x, hitY - 110, lw, 110); }
         y = yHead;
       }
       if (y < -nh || y > H + nh) continue;
@@ -498,8 +503,8 @@
       x = lx + f.lane * lw;
       var hgt = S.rm ? 90 : 70 + 60 * age;
       c.globalAlpha = (1 - age) * (f.k === 0 ? 0.75 : f.k === 1 ? 0.5 : 0.3);
-      c.drawImage(S.beam, x + 2, hitY - hgt, lw - 4, hgt);
-      c.fillStyle = C.accent;
+      c.drawImage(S.beams[f.lane], x + 2, hitY - hgt, lw - 4, hgt);
+      c.fillStyle = f.k === 0 ? C.accent : S.laneCol[f.lane].fg;
       var grow = S.rm ? 0 : 6 * age;
       rrect(c, x + 6 - grow, hitY - nh / 2 - grow, nw + 2 * grow, nh + 2 * grow, nh / 2 + grow);
       c.globalAlpha = (1 - age) * 0.5; c.fill();
@@ -514,7 +519,7 @@
       }
     }
     // top fade + HUD
-    c.drawImage(S.fade, 0, 0, W, 72);
+    c.drawImage(S.fade, 0, 0, W, FADE_H);
     if (G.hudDirty) refreshHud(G);
     var p = G.play, prog = clamp((G.vJ - 0) / (G.tl.endV || 1), 0, 1);
     c.fillStyle = C.accent; c.globalAlpha = 0.55; c.fillRect(0, 0, W * prog, 2); c.globalAlpha = 1;
@@ -533,7 +538,7 @@
     } else if (G.pr) {
       c.font = S.F.lbl; c.fillStyle = C.muted; c.fillText(G.pr, W / 2, 21);
     }
-    if (G.hud.combo) {
+    if (G.hud.combo && !G.cdEnd) {
       c.font = S.F.lbl; c.fillStyle = C.muted; c.fillText('COMBO', W / 2, L.comboY - 30);
       c.font = S.F.combo; c.fillStyle = C.text; c.globalAlpha = 0.9; c.fillText(G.hud.combo, W / 2, L.comboY + 4); c.globalAlpha = 1;
       if (G.hud.mult) { c.font = S.F.mult; c.fillStyle = C.accent; c.fillText(G.hud.mult, W / 2, L.comboY + 24); }

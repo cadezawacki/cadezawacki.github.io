@@ -9,7 +9,7 @@
 }
 
 /* header buttons (before the core minimize button) */
-.btp-hb { display: inline-flex; flex: none; gap: 4px; cursor: default; }
+.btp-hb { display: inline-flex; flex: none; gap: 4px; min-height: 26px; cursor: default; }
 .btp-hb button {
   width: 30px; height: 26px; padding: 0; display: inline-flex; align-items: center; justify-content: center;
   border: 1px solid var(--border); border-radius: var(--radius-md, 6px); background: var(--surface-2); color: var(--text-muted); cursor: pointer;
@@ -18,6 +18,7 @@
 .btp-hb button:hover, .btp-hb button.on { color: var(--accent); border-color: var(--accent); }
 .btp-hb button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
+#beattap-panel [hidden] { display: none !important; }
 .btp { position: relative; font-size: 12px; color: var(--text); font-variant-numeric: tabular-nums; }
 .btp-stage { position: relative; overflow: hidden; line-height: 1.4; border-radius: 0 0 var(--radius-lg, 10px) var(--radius-lg, 10px); background: var(--surface); }
 .btp-cv { display: block; touch-action: none; cursor: pointer; }
@@ -240,6 +241,7 @@
 .btp-cal .btp-acts .btp-rowc { border: 0; min-height: 0; }
 
 @media (pointer: coarse) {
+  .btp-hb { min-height: 34px; }
   .btp-hb button { width: 40px; height: 34px; }
   .btp-btn { min-height: 44px; padding: 0 14px; }
   .btp-diffs button { min-height: 40px; }

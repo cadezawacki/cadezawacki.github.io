@@ -291,7 +291,7 @@
         evT: new Uint8Array(EVMAX), evX: new Float32Array(EVMAX), evY: new Float32Array(EVMAX),
         evA: new Float32Array(EVMAX), evB: new Float32Array(EVMAX), nev: 0,
         // grid
-        gHead: new Int16Array(GW * GH), gNext: new Int16Array(EMAX), big: new Int16Array(16), nBig: 0,
+        gHead: new Int16Array(GW * GH), gNext: new Int16Array(EMAX), big: new Int16Array(EMAX), nBig: 0,
         qa: new Int16Array(EMAX), qb: new Int16Array(EMAX), dead: new Int16Array(EMAX), nDead: 0
       };
       S.E = pool(EMAX, ['x', 'y', 'px', 'py', 'vx', 'vy', 'kx', 'ky', 'r', 'hp', 'max', 'spd', 'a', 'b', 'c', 'dx', 'dy', 'fl', 'w', 'ot'], function (p) {

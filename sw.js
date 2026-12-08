@@ -312,6 +312,35 @@ self.addEventListener('push', (e) => {
   })());
 });
 self.addEventListener('notificationclick', (e) => {
+  // Cade.txt notifications (Reminders, CadeAlerts, Meds…): data.kind 'cade-*', or a
+  // data.url at txt.html. Focus an open txt.html window (or open one) and tell the
+  // page what was clicked. A reminder opened fresh carries its action in the hash
+  // (#remind=<action>:<key>), since the page may not be listening yet.
+  const nd = e.notification.data || {};
+  const kind = typeof nd.kind === 'string' ? nd.kind : '';
+  let txtUrl = false;
+  try { txtUrl = !!nd.url && /(^|\/)txt\.html$/.test(new URL(nd.url, self.location.href).pathname); } catch {}
+  if (kind.startsWith('cade-') || txtUrl) {
+    e.notification.close();
+    const action = e.action || 'open';
+    const tag = e.notification.tag || '';
+    const msg = kind === 'cade-reminder'
+      ? { type: 'cade-reminder-action', action, key: nd.key == null ? null : String(nd.key) }
+      : { type: 'cade-notification-click', kind, action, data: nd, tag };
+    e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      const isTxt = (c) => { try { return /(^|\/)txt\.html$/.test(new URL(c.url).pathname); } catch { return false; } };
+      const c = list.find((w) => isTxt(w) && w.focused) || list.find(isTxt);
+      if (c) {
+        c.postMessage(msg);
+        return c.focus ? c.focus().catch(() => {}) : undefined;
+      }
+      const url = kind === 'cade-reminder'
+        ? './txt.html#remind=' + encodeURIComponent(action) + ':' + encodeURIComponent(nd.key == null ? '' : String(nd.key))
+        : (nd.url || './txt.html');
+      return self.clients.openWindow(url).then((w) => { if (w) w.postMessage(msg); });
+    }));
+    return;
+  }
   e.notification.close();
   const url = (e.notification.data || {}).url || './ppc.html';
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {

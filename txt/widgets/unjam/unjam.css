@@ -47,6 +47,9 @@
 .uj-gap { position: absolute; background: linear-gradient(var(--accent-bg), var(--accent-bg)), var(--surface); }
 .uj-apron { position: absolute; display: flex; align-items: center; justify-content: center; color: var(--accent); }
 .uj-apron svg { width: 78%; height: auto; max-height: 60%; stroke-width: 2.4; }
+.uj-won .uj-apron svg { animation: uj-go 0.7s ease-out 0.25s 2; }
+@keyframes uj-go { 0% { transform: translateX(0); opacity: 1; } 60% { transform: translateX(45%); opacity: 0; } 61% { transform: translateX(-45%); opacity: 0; } 100% { transform: translateX(0); opacity: 1; } }
+.uj-won .uj-gap { background: color-mix(in srgb, var(--accent) 30%, var(--surface)); transition: background 0.3s; }
 .uj-lot {
   position: absolute; outline: none; border-radius: 4px; touch-action: none; cursor: default;
   -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none;
@@ -129,7 +132,7 @@
 /* where the picked vehicle can go; the hint outline + arrow */
 .uj-track { position: absolute; border-radius: 6px; pointer-events: none; background: color-mix(in srgb, var(--accent) 9%, transparent); }
 .uj-ghost {
-  position: absolute; left: 0; top: 0; box-sizing: border-box; z-index: 1; cursor: pointer;
+  position: absolute; left: 0; top: 0; box-sizing: border-box; z-index: 0; cursor: pointer;
   border: 2px dashed var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent);
 }
 .uj-arrow { position: absolute; left: 0; top: 0; z-index: 6; pointer-events: none; overflow: visible; }
@@ -378,6 +381,6 @@
 #unjam-panel.uj-coarse .uj-phead { min-height: 48px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .uj-car.uj-hinted, .uj-wstars span.on, .uj-spin, .uj-tb.uj-busy svg { animation: none; }
+  .uj-car.uj-hinted, .uj-wstars span.on, .uj-spin, .uj-tb.uj-busy svg, .uj-won .uj-apron svg { animation: none; }
   .uj-car.uj-hinted { box-shadow: 0 0 0 2px var(--surface), 0 0 0 5px var(--accent); }
 }

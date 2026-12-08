@@ -1021,8 +1021,7 @@
       S.carEls.push(el);
     }
     lot.insertBefore(frag, S.trackEl);
-    lot.classList.toggle('uj-n7', L.n === 7);
-    lot.classList.toggle('uj-n8', L.n === 8);
+    S.stage.classList.remove('uj-won');
     layout();
   }
 
@@ -1046,6 +1045,13 @@
     else { t.style.left = line + 'px'; t.style.top = a + 'px'; t.style.width = cs + 'px'; t.style.height = (b - a) + 'px'; }
   }
   function say(t) { if (S && S.live) S.live.textContent = t; }
+  // Focus the lot from code (no auto-pick: that is for Tab-ing in).
+  function focusLot() {
+    if (!S || document.activeElement === S.lotEl) return;
+    S.quietFocus = true;
+    try { S.lotEl.focus({ preventScroll: true }); } catch (e) {}
+    S.quietFocus = false;
+  }
 
   function clearHintShow() {
     if (!S || !S.hintShow) return;
@@ -1218,7 +1224,7 @@
     syncHud();
     baseMsg();
     saveCur();
-    if (!S.coarse) { try { S.lotEl.focus({ preventScroll: true }); } catch (e) {} }
+    if (!S.coarse) { focusLot(); }
     return true;
   }
   function saveCur() {
@@ -1310,6 +1316,7 @@
     drawHint(); syncSel();
     var el = S.carEls[0], xy = carXY(0, S.L.n + 0.7), rm = reduced();
     el.classList.add('uj-out');
+    S.stage.classList.add('uj-won');
     // let the snap land, then drive out through the gap
     setTimeout(function () {
       if (!S || !S.won || S.carEls[0] !== el) return;
@@ -1444,7 +1451,7 @@
     }
     S.ptr = d;
     try { S.lotEl.setPointerCapture(e.pointerId); } catch (er) {}
-    if (!S.coarse) { try { S.lotEl.focus({ preventScroll: true }); } catch (er) {} }
+    if (!S.coarse) { focusLot(); }
     S.snd.ensure();
     e.preventDefault();
   }
@@ -1631,7 +1638,7 @@
     S.hdr.help.setAttribute('aria-pressed', kind === 'help' ? 'true' : 'false');
     if (!kind) {
       S.ovl.style.display = 'none'; S.ovl.innerHTML = ''; S.root.classList.remove('uj-dim');
-      if (!S.coarse && S.mode === 'play') { try { S.lotEl.focus({ preventScroll: true }); } catch (e) {} }
+      if (!S.coarse && S.mode === 'play') { focusLot(); }
       return;
     }
     var h = kind === 'levels' ? levelsCard() : kind === 'win' ? winCard(arg) : kind === 'help' ? helpCard()
@@ -1658,9 +1665,9 @@
     var day = today(), dr = data.daily[day], spec = dailySpec(day), stk = streak(data.daily, day), tier = prefs().tier;
     tier = tier >= 0 && tier <= 4 ? tier : 1;
     var openPack = S.openPack != null ? S.openPack : S.ref && S.ref.kind === 'pack' ? S.ref.pack : -1;
-    var tot = 0, h = '<div class="uj-card uj-levels" role="dialog" aria-label="Lots">';
-    if (PACKS) PACKS.forEach(function (pk) { tot += packStats(pk).stars; });
-    h += '<div class="uj-lhead"><span class="uj-ctitle">Lots</span><span class="uj-ltot" title="Stars in the packs">★ ' + tot + '<span class="uj-of">/' + (PACKS ? PACKS.length * 120 : 600) + '</span></span>' +
+    var tot = 0, max = 0, h = '<div class="uj-card uj-levels" role="dialog" aria-label="Lots">';
+    if (PACKS) PACKS.forEach(function (pk) { tot += packStats(pk).stars; max += pk.levels.length * 3; });
+    h += '<div class="uj-lhead"><span class="uj-ctitle">Lots</span>' + (PACKS ? '<span class="uj-ltot" title="Stars in the packs">★ ' + tot + '<span class="uj-of">/' + max + '</span></span>' : '') +
       '<button type="button" class="uj-x" data-ovl="close" aria-label="Close (Esc)" title="Close (Esc)">×</button></div>';
     // today
     h += '<section class="uj-sec"><div class="uj-sech"><span class="uj-k">Today</span>' + (stk ? '<span class="uj-streak">' + plural(stk, 'day') + ' streak</span>' : '') + '</div>' +
@@ -1832,7 +1839,7 @@
       toast('Deleted “' + (m.name || 'Untitled lot') + '”', 'info');
     };
     if (window.CadeDialog && CadeDialog.confirm) {
-      CadeDialog.confirm({ title: 'Delete this lot?', message: '“' + (m.name || 'Untitled lot') + '” leaves My lots on all your devices.', buttons: [{ label: 'Cancel', value: false }, { label: 'Delete', value: true, danger: true }] })
+      CadeDialog.confirm({ title: 'Delete this lot?', message: '“' + (m.name || 'Untitled lot') + '” leaves My lots on all your devices.', okLabel: 'Delete', danger: true })
         .then(function (ok) { if (ok) go(); }, function () {});
     } else go();
   }
@@ -1891,9 +1898,7 @@
     S.mode = 'play';
     S.root.classList.remove('uj-editing');
     syncMode();
-    var cur = readJSON(K_CUR, null), back = S.edBack;
-    S.edBack = null;
-    if (back) { startLevel(back.ref); return; }
+    var cur = readJSON(K_CUR, null);
     if (cur && typeof cur.code === 'string') { startLevel(refFromCur(cur), cur); return; }
     var f = PACKS ? firstOpen() : null;
     if (f) goPack(f[0], f[1]);
@@ -2197,7 +2202,7 @@
     lot.addEventListener('pointercancel', onUp);
     lot.addEventListener('lostpointercapture', function (e) { if (S && S.ptr && S.ptr.id === e.pointerId) onUp({ pointerId: e.pointerId, type: 'pointercancel', timeStamp: e.timeStamp }); });
     lot.addEventListener('contextmenu', function (e) { e.preventDefault(); });
-    lot.addEventListener('focus', function () { if (S && S.mode === 'play' && S.sel < 0 && S.L && !S.won && !S.ptr && S.kbd) select(0); });
+    lot.addEventListener('focus', function () { if (S && !S.quietFocus && S.mode === 'play' && S.sel < 0 && S.L && !S.won && !S.ptr && S.kbd) select(0); });
     S.ovl.addEventListener('click', onOverlayClick);
     root.addEventListener('keydown', function () { if (S) S.kbd = true; }, true);
     root.addEventListener('pointerdown', function () { if (S) S.kbd = false; }, true);
@@ -2243,7 +2248,7 @@
       var a = b.getAttribute('data-act');
       if (a === 'levels') showOverlay(S.ovlKind === 'levels' ? null : 'levels');
       else if (a === 'help') showOverlay(S.ovlKind === 'help' ? null : 'help');
-      else if (a === 'edit') { if (S.mode === 'edit') leaveEditor(); else { if (S.ref && S.ref.kind !== 'test' && !S.gen) S.edBack = null; openEditor(null); } }
+      else if (a === 'edit') { if (S.mode === 'edit') leaveEditor(); else openEditor(null); }
       try { b.blur(); } catch (er) {}
     });
 

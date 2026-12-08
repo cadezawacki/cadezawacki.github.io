@@ -1113,12 +1113,13 @@
   // phone has (left, right, jump, dash). Returns the per-tick input list or null.
   function solve(L, opts) {
     opts = opts || {};
-    var budget = opts.budget || 250000, M = opts.macro || 6, W = opts.weight || 2.5;
+    var budget = opts.budget || 300000, M = opts.macro || 6, W = opts.weight || 2.5;
     var G0 = newGame(L, { quiet: true });
     if (!L.start || !L.exit) return null;
     var GF = opts.guide || guideField(L), w = L.w, D = GF ? GF.cells : distField(L, L.exit.x, L.exit.y), scale = GF ? 1 : TPS / K.run;
-    var acts = [0, IN_L, IN_R, IN_J, IN_L | IN_J, IN_R | IN_J];
+    var acts = [0, IN_L, IN_R, IN_J, IN_L | IN_J, IN_R | IN_J, -1];       // -1: stand still for a while
     if (L.dash) acts.push(IN_X | IN_L, IN_X | IN_R, IN_X | IN_L | IN_J, IN_X | IN_R | IN_J);
+    var LONG = 4 * M;
     function hOf(G) {
       var p = G.p, cx = Math.floor(p.x + PW / 2), cy = Math.floor(p.y + PH / 2), d;
       if (L.boss >= 0 && !G.bossDown) {
@@ -1133,8 +1134,10 @@
     }
     // state key: Tibb (quantized) plus whatever moves nearby, so far-off motion doesn't multiply states
     function key(G) {
-      var p = G.p, i, s = Math.round(p.x * 5) + ',' + Math.round(p.y * 5) + ',' + Math.round(p.vx / 1.5) + ',' + Math.round(p.vy / 2) + ',' +
-        (p.ground ? 1 : 0) + (p.dashOk ? 1 : 0) + ((p.pb & IN_J) ? 1 : 0) + ',' + G.gate;
+      var p = G.p, i, s;
+      if (p.plat >= 0 && p.ground) s = 'P' + p.plat + ',' + Math.round((p.x - G.plat[p.plat].x) * 4) + ',' + Math.round(p.vx / 2.5);   // riding: only the spot on the plank matters
+      else s = Math.round(p.x * 5) + ',' + Math.round(p.y * 5) + ',' + Math.round(p.vx / 1.5) + ',' + Math.round(p.vy / 2);
+      s += ',' + (p.ground ? 1 : 0) + (p.dashOk ? 1 : 0) + ((p.pb & IN_J) ? 1 : 0) + ',' + G.gate;
       var tq = opts.tq || 24;
       for (i = 0; i < L.plats.length; i++) {
         var P = L.plats[i], q = G.plat[i];
@@ -1171,26 +1174,28 @@
     while (heap.length && expanded < budget) {
       var nd = hpop();
       expanded++;
+      if (opts.debug) { var hx = Math.floor(nd.G.p.x); opts.debug.hist = opts.debug.hist || {}; opts.debug.hist[hx] = (opts.debug.hist[hx] || 0) + 1; }
       for (var ai = 0; ai < acts.length; ai++) {
-        var a = acts[ai], C = cloneGame(nd.G), dead = false, t;
-        for (t = 0; t < M; t++) {
-          step(C, a);
+        var a = acts[ai], C = cloneGame(nd.G), dead = false, t, len = a < 0 ? LONG : M, ab = a < 0 ? 0 : a;
+        if (a < 0 && !L.dynamic) continue;
+        for (t = 0; t < len; t++) {
+          step(C, ab);
           if (C.done) break;
           if (C.p.dead) { dead = true; break; }
         }
         if (dead) continue;
         if (C.done) {
           var seq = [], z = nd;
-          for (var q = 0; q <= t; q++) seq.push(a);
-          while (z.par) { for (q = 0; q < M; q++) seq.push(z.a); z = z.par; }
+          for (var q = 0; q <= t; q++) seq.push(ab);
+          while (z.par) { for (q = 0; q < (z.a < 0 ? LONG : M); q++) seq.push(z.a < 0 ? 0 : z.a); z = z.par; }
           seq.reverse();
           return { bits: seq, expanded: expanded };
         }
         var kk = key(C);
         if (seen[kk]) continue;
         seen[kk] = 1;
-        var g = nd.g + M, hh = hOf(C);
-        if (opts.debug && (!opts.debug.best || hh < opts.debug.best.h)) opts.debug.best = { h: hh, x: C.p.x, y: C.p.y, t: C.t, ex: expanded };
+        var g = nd.g + len, hh = hOf(C);
+        if (opts.debug && (!opts.debug.best || hh < opts.debug.best.h)) opts.debug.best = { h: hh, x: C.p.x, y: C.p.y, t: C.t, ex: expanded, node: { par: nd, a: a } };
         hpush({ G: C, g: g, f: g + W * hh, par: nd, a: a });
       }
       nd.G = null;

@@ -143,6 +143,8 @@ test('A*: zones of control', function () {
   for (var c = 1; c < g.W - 1; c++) { g.ter[at(g, c, 5)] = T.MOUNT; g.ter[at(g, c, 7)] = T.MOUNT; }   // a one-tile corridor
   g.ter[at(g, 6, 5)] = T.PLAINS;
   put(g, 1, 'spear', at(g, 6, 5));
+  put(g, 0, 'scout', at(g, 6, 3));   // a lookout keeps the enemy in sight
+  ok(g.players[0].vis[at(g, 6, 5)], 'the enemy is in sight');
   var path = E.pathArray(g, u, at(g, 9, 6));
   ok(path, 'path exists');
   var firstZoc = -1;
@@ -250,7 +252,7 @@ test('cities: defense, ranged limits, capture', function () {
   var th = put(g, 0, 'thrower', at(g, 10, 6)); c.hp = 100;
   eq(E.preview(g, th, c.i).A, 24, 'Stonethrower +100% against cities');
   var rd = put(g, 0, 'riders', at(g, 8, 7));
-  eq(Math.round(E.preview(g, rd, c.i).A * 10) / 10, 8, 'Riders −33% against cities');
+  eq(Math.round(E.preview(g, rd, c.i).A * 10) / 10, 9.2, 'Riders −33% against cities, +10% for the Spearband beside the city');
   c.hp = 20; c.pop = 3;
   var pv = E.preview(g, a, c.i);
   ok(pv.capture, 'the preview says it falls');
@@ -547,4 +549,5 @@ test('widget entry', function () {
   ok(entry === undefined || typeof entry === 'object', 'entry loads headless');
 });
 
-console.log('hexrealms: ' + (process.exitCode ? 'FAILED' : 'ok') + ' — ' + checks + ' checks in ' + passed + ' tests' + (failed ? ', ' + failed + ' failed' : ''));
+console.log('  ' + passed + ' tests passed' + (failed ? ', ' + failed + ' failed' : ''));
+console.log('hexrealms: ' + (process.exitCode ? 'FAILED' : 'ok') + ' — ' + checks + ' checks' + (failed ? ' (' + failed + ' tests failed)' : ''));

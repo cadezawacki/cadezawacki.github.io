@@ -407,7 +407,9 @@
   };
   // Instrument macros → the voice's frequency, duty and target amplitude.
   EP.update = function (v) {
-    if (!v.on) { v.target = 0; return; }
+    // Silent voices are parked here, at tick boundaries only, so the output never
+    // depends on how the audio is cut into blocks.
+    if (!v.on) { v.target = 0; if (v.amp < 1e-5) v.amp = 0; return; }
     var ins = this.inst(v), mv = 15, am = 0, iv = 0, t = v.ticks;
     if (v.rel) {
       if (v.relLen > 0) { mv = v.relFrom * v.relLeft / v.relLen; v.relLeft--; if (v.relLeft < 0) { v.on = false; mv = 0; } }
@@ -431,6 +433,7 @@
     }
     var audible = v.i >= NCH || (this.mask >> v.i) & 1;
     v.target = audible ? (v.vol / 15) * (mv / 15) * GAIN[v.kind] : 0;
+    if (v.target === 0 && v.amp < 1e-5) v.amp = 0;
     v.ticks++;
   };
   // Samples in the current tick: rows alternate long/short with swing.
@@ -483,7 +486,7 @@
     var k = this.smooth, end = off + n, sc = this.scopeOn, scope = this.scope;
     for (var vi = 0; vi < NV; vi++) {
       var v = this.v[vi], a = v.amp, tg = v.target, i, y, pk = v.peak;
-      if (a < 1e-5 && tg === 0) { v.amp = 0; continue; }
+      if (a === 0 && tg === 0) continue;
       var sOff = vi < NCH ? vi * 256 : -1, sw = this.scopeW;
       if (v.kind === 0) {
         var ph = v.ph, inc = v.inc, dd = DUTY[v.duty], dc = 2 * dd - 1, t2, x;
@@ -647,7 +650,7 @@
   function writePCM(view, at, f32, n) {
     for (var i = 0; i < n; i++) {
       var x = f32[i]; x = x > 1 ? 1 : x < -1 ? -1 : (x === x ? x : 0);
-      view.setInt16(44 + (at + i) * 2, Math.round(x * 32767), true);
+      view.setInt16(44 + (at + i) * 2, x < 0 ? -Math.round(-x * 32767) : Math.round(x * 32767), true);
     }
   }
   function encodeWAV(f32, sr) {
@@ -1004,6 +1007,29 @@
     return out;
   }
 
+  // Messages from the page to an engine (the worklet's port, or the fallback in the page).
+  function engineMsg(e, m) {
+    var s = e.song;
+    switch (m && m.t) {
+      case 'song': e.setSong(m.song); break;
+      case 'pat': e.setPattern(m.i, m.p); break;
+      case 'inst': if (s) s.inst[m.i] = m.inst; break;
+      case 'insts': if (s) s.inst = m.inst; break;
+      case 'meta':
+        if (s) { s.bpm = m.bpm; s.tpr = m.tpr; s.swing = m.swing; s.loop = m.loop; s.order = m.order; e.swing = m.swing; if (!e.playing) { e.bpm = m.bpm; e.tpr = m.tpr; } }
+        if (e.playing && s && e.order >= s.order.length) { e.order = 0; e.row = 0; e.tick = 0; }
+        break;
+      case 'play': e.play(m.o, m.r, m.mode); break;
+      case 'stop': e.stop(); break;
+      case 'on': e.noteOn(m.ch, m.n, m.i); break;
+      case 'off': e.noteOff(m.ch); break;
+      case 'mask': e.mask = m.mask; break;
+      case 'scope': e.scopeOn = !!m.on; break;
+    }
+    // A pattern may have shrunk under the playhead.
+    if (e.playing && s) { var p = s.pats[s.order[e.order]]; if (!p) { e.order = 0; e.row = 0; } else if (e.row >= p.len) { e.row = 0; e.tick = 0; } }
+  }
+
   // ===================================================================================
   // Exports
   // ===================================================================================
@@ -1022,7 +1048,7 @@
     toCode: toCode, fromCode: fromCode, codeBlock: codeBlock, findBlocks: findBlocks,
     normSel: normSel, copyRange: copyRange, clearRange: clearRange, pasteClip: pasteClip, transpose: transpose,
     interpolateVol: interpolateVol, fillClip: fillClip, insertRow: insertRow, pullRow: pullRow,
-    History: History, snap: snap, snapEqual: snapEqual, syncMerge: syncMerge
+    History: History, snap: snap, snapEqual: snapEqual, syncMerge: syncMerge, engineMsg: engineMsg
   };
 
   // ---- home 1: node ----
@@ -1039,21 +1065,9 @@
         this.port.onmessage = function (e) { self.msg(e.data); };
       }
       msg(m) {
-        var e = this.eng;
-        switch (m && m.t) {
-          case 'song': e.setSong(m.song); break;
-          case 'pat': e.setPattern(m.i, m.p); break;
-          case 'inst': if (e.song) e.song.inst[m.i] = m.inst; break;
-          case 'insts': if (e.song) e.song.inst = m.inst; break;
-          case 'meta': if (e.song) { var s = e.song; s.bpm = m.bpm; s.tpr = m.tpr; s.swing = m.swing; s.loop = m.loop; s.order = m.order; e.swing = m.swing; if (!e.playing) { e.bpm = m.bpm; e.tpr = m.tpr; } } break;
-          case 'play': e.play(m.o, m.r, m.mode); this.sent = e.evN; break;
-          case 'stop': e.stop(); break;
-          case 'on': e.noteOn(m.ch, m.n, m.i); break;
-          case 'off': e.noteOff(m.ch); break;
-          case 'mask': e.mask = m.mask; break;
-          case 'scope': e.scopeOn = !!m.on; break;
-          case 'bye': this.alive = false; break;
-        }
+        if (m && m.t === 'bye') { this.alive = false; return; }
+        if (m && m.t === 'play') this.sent = this.eng.evN;
+        engineMsg(this.eng, m);
       }
       process(inputs, outputs) {
         var out = outputs[0], L = out[0];

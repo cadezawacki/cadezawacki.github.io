@@ -240,10 +240,10 @@ html.cade-solo .xc-main { padding: 16px max(12px, calc((100% - 560px) / 2)); }
 .xc-cvlab { position: absolute; left: 8px; bottom: 6px; font-size: 9.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(70, 55, 40, 0.38); pointer-events: none; }
 [data-theme="dark"] .xc-paper canvas, [data-theme="dark"] .xc-sheet3d canvas, [data-theme="dark"] .xc-gthumb { filter: brightness(0.94); }
 .xc-tools { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.xc-inks, .xc-wds { display: flex; gap: 2px; }
+.xc-inks, .xc-wds, .xc-acts { display: flex; gap: 2px; }
 .xc-wds { padding-left: 6px; border-left: 1px solid var(--border); }
 .xc-ink, .xc-wd {
-  width: 34px; height: 34px; padding: 0; display: inline-flex; align-items: center; justify-content: center;
+  width: 32px; height: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center;
   border: 1px solid transparent; border-radius: 50%; background: none; cursor: pointer;
 }
 .xc-ink::before { content: ''; width: 18px; height: 18px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08); }
@@ -253,7 +253,7 @@ html.cade-solo .xc-main { padding: 16px max(12px, calc((100% - 560px) / 2)); }
 .xc-wd.is-on { border-color: var(--border); background: var(--surface-2); }
 .xc-wd.is-on i { background: var(--text); }
 @media (hover: hover) { .xc-ink:hover:not(.is-on), .xc-wd:hover:not(.is-on) { background: var(--surface-hover); } }
-@media (max-width: 420px) { .xc-tools .xc-sp { display: none; } .xc-inks { width: 100%; justify-content: space-between; } .xc-wds { border-left: 0; padding-left: 0; } }
+@media (max-width: 420px) { .xc-tools .xc-sp { display: none; } .xc-inks { width: 100%; justify-content: space-between; } .xc-wds { border-left: 0; padding-left: 0; } .xc-acts { margin-left: auto; } .xc-ink, .xc-wd { width: 34px; height: 34px; } }
 
 /* waiting */
 .xc-wait { display: flex; flex-direction: column; gap: 12px; }

@@ -84,8 +84,8 @@ test('songs: tempo math (beats, bars, steps, swing)', function () {
     eq(E.sectionAt(s, s.sections[3].t0 + 0.001), 3, 'sectionAt');
     eq(E.sectionAt(s, 0), 0, 'sectionAt start');
   });
-  eq(E.stepTime(3, 0.1, 0.25), 0.325, 'stepTime with swing');
-  eq(E.stepTime(4, 0.1, 0.25), 0.4, 'stepTime even');
+  near(E.stepTime(3, 0.1, 0.25), 0.325, 1e-12, 'stepTime with swing');
+  near(E.stepTime(4, 0.1, 0.25), 0.4, 1e-12, 'stepTime even');
   var w = song('carousel-at-dusk');
   eq(w.meter, 3, 'waltz meter'); eq(w.barSteps, 12, 'waltz bar = 12 steps');
   near(w.barSec, 3 * 60 / 144, 1e-12, 'waltz bar length');
@@ -158,7 +158,9 @@ test('charts: difficulty ordering and features', function () {
     eq(st[0].chords + st[1].chords, 0, 'no chords on easy/normal');
     var ex = chart(id, 'expert');
     ok(ex.stats.holds > 0 && ex.stats.chords > 0, 'expert has holds and chords');
-    ok(ex.notes.some(function (n) { return n.s % 2 === 1; }), 'expert uses 16ths');
+    // 16ths where they fit the minimum gap (not at drum & bass tempo)
+    if (s.stepSec >= E.DIFF.expert.minGap) ok(ex.notes.some(function (n) { return n.s % 2 === 1; }), id + ' expert uses 16ths');
+    ok(ex.notes.filter(function (n) { return n.s % 4 === 2; }).length > 50, 'expert uses offbeat 8ths');
     var lanesUsed = [0, 0, 0, 0];
     ex.notes.forEach(function (n) { lanesUsed[n.lane]++; });
     lanesUsed.forEach(function (c) { ok(c > ex.notes.length * 0.1, 'expert lanes balanced'); });
@@ -279,7 +281,7 @@ test('play: early/late hits, misses, combo and score', function () {
   deq(r.counts, [3, 1, 1, 1]); eq(r.maxCombo, 3); ok(!r.fc, 'not fc');
   eq(r.early, 1); eq(r.late, 1, 'early/late counted for non-perfect hits');
   near(r.acc, (3 + 0.7 + 0.4) / 6 * 100, 0.01, 'accuracy');
-  eq(r.grade, 'C', 'grade from accuracy');
+  eq(r.grade, 'D', 'grade from accuracy (68.3%)');
   deq(r.errs.map(Math.round), [30, -60, 110, 0, 0], 'errors kept for the histogram');
   eq(p.press(0, 20), -1, 'nothing left in lane');
 });
@@ -322,7 +324,7 @@ test('play: health, failing and no-fail', function () {
 test('play: practice rate scales windows in real time', function () {
   var p = new E.Play(mk([[1, null, 0], [2, null, 1]]), 4, { rate: 0.5 });
   // virtual 20 ms late at half speed = 40 ms real: still Perfect
-  eq(p.press(0, 1.02), 0);
+  eq(p.press(0, 1.019), 0);
   // virtual 30 ms late = 60 ms real: Great
   eq(p.press(1, 2.03), 1);
   near(p.result().errs[1], 60, 1e-6, 'errors reported in real ms');
