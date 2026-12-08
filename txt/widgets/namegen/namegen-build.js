@@ -154,7 +154,7 @@ function main() {
     process.exit(2);
   }
   var OUT = args[2] || path.join(__dirname, 'namegen-data.txt');
-  var Engine = require('./namegen.js');
+  var Engine = require('./namegen.js').Engine;
 
   // ---- given names ----
   var raw = fs.readFileSync(args[0]);

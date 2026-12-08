@@ -1277,6 +1277,11 @@
       var gctx = makeCanvas(g, Model.W, Model.GUIDE);
       paintSection(gctx, p.guide, Model.W, Model.GUIDE, FOLD);
     }
+    // The canvas consumes its touches: no scroll or fling starts under a quick stroke (a
+    // fling would swallow the next tap, say on "Fold & pass").
+    var eat = function (e) { if (e.cancelable) e.preventDefault(); };
+    cv.addEventListener('touchstart', eat, { passive: false });
+    cv.addEventListener('touchmove', eat, { passive: false });
     cv.addEventListener('pointerdown', onDown);
     cv.addEventListener('pointermove', onMove);
     cv.addEventListener('pointerup', onUp);

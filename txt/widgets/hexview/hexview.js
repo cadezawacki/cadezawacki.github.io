@@ -216,7 +216,9 @@
 
   // ---------------------------------------------------------------- build
   function shell() {
-    return '<div class="hx-root">' +
+    // tabindex -1: a click on plain text in the side pane keeps focus (and so
+    // Escape, Ctrl+F and friends) inside the panel.
+    return '<div class="hx-root" tabindex="-1">' +
       '<div class="hx-bar">' +
         '<button type="button" class="hx-file" data-act="file" aria-haspopup="menu" aria-expanded="false" data-r="fileA"></button>' +
         '<span class="hx-vs" data-r="vs" hidden>vs</span>' +
@@ -1826,7 +1828,6 @@
         if (n.kids && !S.tree.open.has(n)) S.tree.open.add(n);
         S.tree.sel = n;
         selectNode(n);
-        S.tree.sel = n;
         renderTree();
         break;
       }

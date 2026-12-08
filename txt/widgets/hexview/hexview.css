@@ -12,6 +12,7 @@
   font-family: var(--font-body); font-size: var(--text-sm); color: var(--text);
   --hx-micro: var(--text-muted);
 }
+.hx-root:focus { outline: none; }
 .hx-root * { box-sizing: border-box; }
 .hx-root [hidden] { display: none !important; }
 .hx-num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }

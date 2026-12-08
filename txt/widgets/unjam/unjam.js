@@ -725,4 +725,1493 @@
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window === 'undefined' || typeof window.Cade === 'undefined') return;
+
+  // =====================================================================
+  // UI (browser only)
+  // =====================================================================
+  var Cade = window.Cade;
+  Cade.loadCSS('unjam.css');
+  var DATA_URL = Cade.asset('unjam-levels.js');
+
+  var PANEL_ID = 'unjam-panel', NAME = 'Unjam';
+  var K_DATA = 'cade-unjam-data', K_CUR = 'cade-unjam-cur', K_PREF = 'cade-unjam-prefs', K_DRAFT = 'cade-unjam-draft', K_DAILY = 'cade-unjam-daily', K_SEEN = 'cade-unjam-seen';
+  var COLORS = ['blue', 'amber', 'purple', 'green', 'pink', 'orange', 'neutral'];
+  var COLOR_NAME = { blue: 'blue', amber: 'yellow', purple: 'purple', green: 'green', pink: 'pink', orange: 'orange', neutral: 'gray' };
+  var DIR_NAME = ['up', 'right', 'down', 'left'];
+  var HINT_SLICE = 20000, CHECK_LIMIT = 1500000, MAX_BLOCKS = 15;
+  var TOOLS = [
+    { id: 'h2', label: 'Car', sub: 'across', key: '1' }, { id: 'v2', label: 'Car', sub: 'up–down', key: '2' },
+    { id: 'h3', label: 'Truck', sub: 'across', key: '3' }, { id: 'v3', label: 'Truck', sub: 'up–down', key: '4' },
+    { id: 'wall', label: 'Block', sub: 'fixed', key: '5' }
+  ];
+  var S = null;                                   // the live session (one panel at a time)
+  var PACKS = null, packLoading = null, data = null, blob = null;
+  if (window.__CADE_UNIT__) window.__CADE_UNIT__.unjam = { live: function () { return S; }, api: api };
+
+  function sget(k) { try { return Cade.store.get(k); } catch (e) { return null; } }
+  function sset(k, v) { try { Cade.store.set(k, v); } catch (e) {} }
+  function sdel(k) { try { Cade.store.remove(k); } catch (e) {} }
+  function readJSON(k, d) { try { var v = sget(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
+  function now() { return window.performance && performance.now ? performance.now() : Date.now(); }
+  function nowS() { return Math.floor(Date.now() / 1000); }
+  function esc(t) { return Cade.escapeHtml ? Cade.escapeHtml(String(t)) : String(t).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+  function toast(msg, type) { if (Cade.showToast) Cade.showToast(msg, type || 'info', 2000); }
+  function plural(n, w) { return n + ' ' + (n === 1 ? w : w + 's'); }
+  function reduced() { try { return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; } }
+  function isMin() { return !!(S && Cade.isMinimized && Cade.isMinimized(S.panel)); }
+  function today() { return dateKey(new Date()); }
+  function prettyDay(day) { try { return parseDay(day).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }); } catch (e) { return day; } }
+  function starHtml(n, of) {
+    var h = '';
+    for (var i = 0; i < (of || 3); i++) h += '<i class="' + (i < n ? 'on' : '') + '">★</i>';
+    return '<span class="uj-stars" aria-label="' + n + ' of 3 stars">' + h + '</span>';
+  }
+  function svg(p, vb) { return '<svg viewBox="' + (vb || '0 0 24 24') + '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>'; }
+  var IC = {
+    undo: svg('<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>'),
+    redo: svg('<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>'),
+    restart: svg('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>'),
+    bulb: svg('<path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V17h6v-.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/>'),
+    prev: svg('<path d="m15 18-6-6 6-6"/>'),
+    next: svg('<path d="m9 18 6-6-6-6"/>'),
+    grid: svg('<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>'),
+    help: svg('<circle cx="12" cy="12" r="9.5"/><path d="M9.2 9.2a3 3 0 0 1 5.6 1c0 2-2.8 2.6-2.8 4.3"/><path d="M12 17.6h.01"/>'),
+    edit: svg('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>'),
+    play: svg('<path d="M7 4v16l13-8z" fill="currentColor" stroke="none"/>'),
+    back: svg('<path d="M10 19l-7-7 7-7"/><path d="M3 12h18"/>'),
+    trash: svg('<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/>'),
+    share: svg('<path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="m16 6-4-4-4 4"/><path d="M12 2v13"/>'),
+    plus: svg('<path d="M12 5v14M5 12h14"/>'),
+    shuffle: svg('<path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="m15 15 6 6"/><path d="M4 4l5 5"/>')
+  };
+
+  // ---------- packs: lazy-loaded data file ----------
+  function loadScript(url, test) {
+    return new Promise(function (res, rej) {
+      if (test()) { res(); return; }
+      var s = document.createElement('script');
+      s.src = url; s.async = true;
+      s.onload = function () { test() ? res() : rej(new Error('load ' + url)); };
+      s.onerror = function () { rej(new Error('load ' + url)); };
+      document.head.appendChild(s);
+    });
+  }
+  function ensurePacks() {
+    if (PACKS) return Promise.resolve(PACKS);
+    if (!packLoading) {
+      packLoading = loadScript(DATA_URL, function () { return !!window.__UnjamLevels; }).then(function () {
+        PACKS = readPacks(window.__UnjamLevels);
+        return PACKS;
+      }, function (e) { packLoading = null; throw e; });
+    }
+    return packLoading;
+  }
+  function findPack(code) {
+    if (!PACKS) return null;
+    for (var p = 0; p < PACKS.length; p++) for (var l = 0; l < PACKS[p].levels.length; l++) if (PACKS[p].levels[l].code === code) return [p, l];
+    return null;
+  }
+
+  // ---------- progress: synced blob + local shadow ----------
+  function saveShadow() { try { sset(K_DATA, JSON.stringify(data)); } catch (e) {} }
+  function persist() {
+    data = normalizeData(data);
+    saveShadow();
+    if (blob) { try { blob.set(data); } catch (e) {} }
+  }
+  function onRemote(remote) {
+    var merged = mergeData(data || readJSON(K_DATA, null), remote);
+    data = merged;
+    if (!sameData(merged, remote)) persist(); else saveShadow();
+    if (S && S.ovlKind === 'levels') showOverlay('levels');
+  }
+  function loadData() {
+    if (!blob && Cade.syncedBlob) { try { blob = Cade.syncedBlob('unjam', { onChange: onRemote }); } catch (e) { blob = null; } }
+    var shadow = readJSON(K_DATA, null), remote = null;
+    try { remote = blob ? blob.get() : null; } catch (e) { remote = null; }
+    data = mergeData(shadow, remote);
+    if (blob && !sameData(data, remote)) persist(); else saveShadow();
+  }
+  function bestOf(code) { return data && data.best[code] ? data.best[code] : null; }
+  function prefs() { var p = readJSON(K_PREF, null); return p && typeof p === 'object' ? p : {}; }
+  function setPref(k, v) { var p = prefs(); p[k] = v; sset(K_PREF, JSON.stringify(p)); }
+  // Daily Hub: one line per finished daily in the shared log.
+  function dailyLog(day, r) {
+    try {
+      var L = JSON.parse(sget('cade-daily-log') || '{}') || {};
+      if (typeof L !== 'object') L = {};
+      (L.unjam = L.unjam && typeof L.unjam === 'object' ? L.unjam : {})[day] = { r: r };
+      sset('cade-daily-log', JSON.stringify(L));
+    } catch (e) {}
+  }
+
+  // ---------- sound: a tiny WebAudio voice, made on a gesture, closed with the panel ----------
+  function Snd(on) { this.on = !!on; this.ac = null; }
+  Snd.prototype.ensure = function () {
+    if (!this.on || this.ac) return;
+    try { var AC = window.AudioContext || window.webkitAudioContext; if (AC) this.ac = new AC(); } catch (e) { this.ac = null; }
+  };
+  Snd.prototype.tone = function (f, dur, vol, delay, type) {
+    if (!this.on) return;
+    this.ensure();
+    var ac = this.ac;
+    if (!ac) return;
+    try {
+      if (ac.state === 'suspended') ac.resume();
+      var t = ac.currentTime + (delay || 0), o = ac.createOscillator(), g = ac.createGain();
+      o.type = type || 'sine'; o.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.05, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + dur + 0.02);
+    } catch (e) {}
+  };
+  Snd.prototype.close = function () { if (this.ac) { try { this.ac.close(); } catch (e) {} this.ac = null; } };
+
+  // ---------- the lot (DOM: a handful of absolutely placed vehicles) ----------
+  function colorOf(i) { return i === 0 ? 'hero' : COLORS[(i - 1) % COLORS.length]; }
+  function carName(i) {
+    if (i === 0) return 'your car';
+    return 'the ' + COLOR_NAME[colorOf(i)] + ' ' + (S.L.LEN[i] === 3 ? 'truck' : 'car');
+  }
+  function availWH() {
+    var vw = window.innerWidth || 800, vh = window.innerHeight || 700, vv = window.visualViewport;
+    if (vv && vv.height && vv.scale <= 1.01) vh = Math.min(vh, vv.height);
+    var phone = vw < 600, p = S.panel;
+    var w = phone ? vw - 24 - 18 : 404;
+    if (p.classList.contains('cade-sized') || p.classList.contains('cade-popped') || p.__snap) {
+      var body = p.querySelector('.cade-panel-body');
+      if (body && body.clientWidth > 100) w = body.clientWidth - 20;
+    }
+    var head = p.querySelector('.cade-panel-head'), hh = head ? head.offsetHeight : 40, other = 0, nrow = 0;
+    Array.prototype.forEach.call(S.root.children, function (el) {
+      if (el === S.stage || el === S.ovl || el === S.live) return;
+      if (getComputedStyle(el).display === 'none') return;
+      other += el.offsetHeight; nrow++;
+    });
+    var top = phone ? 48 : 64, h = vh - top - hh - other - nrow * 8 - (phone ? 18 : 28);
+    if (p.classList.contains('cade-sized') || p.classList.contains('cade-popped') || p.__snap) {
+      var b2 = p.querySelector('.cade-panel-body');
+      if (b2 && b2.clientHeight > 100) h = Math.min(h, b2.clientHeight - other - nrow * 8 - 16);
+    }
+    return [Math.max(220, w), Math.max(200, h)];
+  }
+  function layout() {
+    if (!S) return;
+    var n = S.L ? S.L.n : 6, wh = availWH();
+    var F = wh[0] >= 380 ? 9 : 7;
+    var cs = Math.floor(Math.min((wh[0] - 2 * F) / (n + 0.8), (wh[1] - 2 * F) / n));
+    cs = Math.max(26, Math.min(cs, 64));
+    var E = Math.round(cs * 0.4), lot = n * cs;
+    S.cs = cs; S.F = F; S.E = E; S.gap = Math.max(2, Math.round(cs * 0.065));
+    var sw = lot + 2 * F + 2 * E, sh = lot + 2 * F;
+    S.root.style.width = Math.max(sw, Math.min(wh[0], 300)) + 'px';
+    S.stage.style.width = sw + 'px'; S.stage.style.height = sh + 'px';
+    S.curb.style.left = E + 'px'; S.curb.style.width = (lot + 2 * F) + 'px'; S.curb.style.height = sh + 'px';
+    S.lotEl.style.left = (E + F) + 'px'; S.lotEl.style.top = F + 'px';
+    S.lotEl.style.width = lot + 'px'; S.lotEl.style.height = lot + 'px';
+    S.lotEl.style.setProperty('--cs', cs + 'px');
+    S.stage.style.setProperty('--cs', cs + 'px');
+    var ex = exitRow(n);
+    S.gapEl.style.left = (E + F + lot - 1) + 'px'; S.gapEl.style.top = (F + ex * cs + S.gap) + 'px';
+    S.gapEl.style.width = (F + 2) + 'px'; S.gapEl.style.height = (cs - 2 * S.gap) + 'px';
+    S.apron.style.left = (E + 2 * F + lot) + 'px'; S.apron.style.top = (F + ex * cs) + 'px';
+    S.apron.style.width = E + 'px'; S.apron.style.height = cs + 'px';
+    placeAll();
+  }
+  function carXY(i, p) {
+    var L = S.L, cs = S.cs, g = S.gap;
+    return L.H[i] ? [p * cs + g, L.LINE[i] * cs + g] : [L.LINE[i] * cs + g, p * cs + g];
+  }
+  function slideMs(d) { return reduced() ? 0 : Math.round(Math.min(230, 95 + 38 * Math.abs(d))); }
+  function placeCar(i, p, ms) {
+    var el = S.carEls[i];
+    if (!el) return;
+    var xy = carXY(i, p);
+    el.style.transition = ms ? 'transform ' + ms + 'ms cubic-bezier(.2,.75,.25,1)' : 'none';
+    el.style.transform = 'translate3d(' + xy[0].toFixed(2) + 'px,' + xy[1].toFixed(2) + 'px,0)';
+  }
+  function placeAll() {
+    if (!S.L) return;
+    var cs = S.cs, g = S.gap, i;
+    for (i = 0; i < S.carEls.length; i++) {
+      var el = S.carEls[i], len = S.L.LEN[i];
+      el.style.width = ((S.L.H[i] ? len * cs : cs) - 2 * g) + 'px';
+      el.style.height = ((S.L.H[i] ? cs : len * cs) - 2 * g) + 'px';
+      el.style.borderRadius = Math.round(cs * 0.2) + 'px';
+      if (!(S.won && i === 0)) placeCar(i, S.pos[i], 0);
+    }
+    for (i = 0; i < S.wallEls.length; i++) {
+      var w = S.wallEls[i], c = +w.getAttribute('data-c'), n = S.L.n;
+      w.style.transform = 'translate3d(' + ((c % n) * cs + 1) + 'px,' + (((c / n) | 0) * cs + 1) + 'px,0)';
+      w.style.width = w.style.height = (cs - 2) + 'px';
+    }
+    syncSel();
+    drawHint();
+  }
+  // (Re)build the vehicles and blocks for S.P / S.L.
+  function buildLot() {
+    var lot = S.lotEl;
+    S.carEls.forEach(function (el) { el.remove(); });
+    S.wallEls.forEach(function (el) { el.remove(); });
+    S.carEls = []; S.wallEls = [];
+    if (!S.L) return;
+    var frag = document.createDocumentFragment(), L = S.L, i;
+    for (i = 0; i < L.walls.length; i++) {
+      var w = document.createElement('div');
+      w.className = 'uj-wall';
+      w.setAttribute('data-c', L.walls[i]);
+      frag.appendChild(w);
+      S.wallEls.push(w);
+    }
+    for (i = 0; i < L.k; i++) {
+      var el = document.createElement('div'), back = i > 0 && (i % 2 === 0);
+      el.className = 'uj-car uj-' + (L.H[i] ? 'h' : 'v') + ' uj-l' + L.LEN[i] + ' uj-c-' + colorOf(i) + (back ? ' uj-back' : '');
+      el.setAttribute('data-i', i);
+      el.innerHTML = '<i></i>';
+      frag.appendChild(el);
+      S.carEls.push(el);
+    }
+    lot.insertBefore(frag, S.trackEl);
+    lot.classList.toggle('uj-n7', L.n === 7);
+    lot.classList.toggle('uj-n8', L.n === 8);
+    layout();
+  }
+
+  // ---------- selection, the slide track, hints ----------
+  function select(i, quiet) {
+    if (!S) return;
+    S.sel = i;
+    syncSel();
+    if (i >= 0 && !quiet) say('Selected ' + carName(i) + (S.L.H[i] ? ', slides left and right' : ', slides up and down'));
+  }
+  function syncSel() {
+    if (!S || !S.L) return;
+    for (var j = 0; j < S.carEls.length; j++) S.carEls[j].classList.toggle('uj-sel', j === S.sel);
+    var t = S.trackEl, i = S.sel;
+    if (i < 0 || i >= S.L.k || (S.won && S.mode === 'play')) { t.style.display = 'none'; return; }
+    var rg = slideRange(S.L, S.pos, i, fillGrid(S.L, S.pos, new Uint8Array(S.L.N))), cs = S.cs, len = S.L.LEN[i];
+    if (rg[0] === rg[1]) { t.style.display = 'none'; return; }
+    var a = rg[0] * cs, b = (rg[1] + len) * cs, line = S.L.LINE[i] * cs;
+    t.style.display = '';
+    if (S.L.H[i]) { t.style.left = a + 'px'; t.style.top = line + 'px'; t.style.width = (b - a) + 'px'; t.style.height = cs + 'px'; }
+    else { t.style.left = line + 'px'; t.style.top = a + 'px'; t.style.width = cs + 'px'; t.style.height = (b - a) + 'px'; }
+  }
+  function say(t) { if (S && S.live) S.live.textContent = t; }
+
+  function clearHintShow() {
+    if (!S || !S.hintShow) return;
+    S.hintShow = null;
+    drawHint();
+  }
+  function cancelHint() {
+    if (!S) return;
+    clearTimeout(S.hintT);
+    S.hintRun = null;
+    S.hintShow = null;
+    if (S.btn && S.btn.hint) S.btn.hint.classList.remove('uj-busy');
+    drawHint();
+  }
+  function drawHint() {
+    if (!S) return;
+    var hs = S.hintShow, g = S.ghostEl, ar = S.arrowEl;
+    S.carEls.forEach(function (el, j) { el.classList.toggle('uj-hinted', !!hs && j === hs.i); });
+    if (!hs || !S.L) { g.style.display = 'none'; ar.style.display = 'none'; return; }
+    var i = hs.i, from = carXY(i, S.pos[i]), to = carXY(i, hs.to), el = S.carEls[i];
+    g.style.display = '';
+    g.style.width = el.style.width; g.style.height = el.style.height; g.style.borderRadius = el.style.borderRadius;
+    g.style.transform = 'translate3d(' + to[0] + 'px,' + to[1] + 'px,0)';
+    // the arrow: from the vehicle's center to the outline's center
+    var w = parseFloat(el.style.width), h = parseFloat(el.style.height);
+    var x1 = from[0] + w / 2, y1 = from[1] + h / 2, x2 = to[0] + w / 2, y2 = to[1] + h / 2;
+    var lot = S.L.n * S.cs, dx = x2 - x1, dy = y2 - y1, d = Math.sqrt(dx * dx + dy * dy) || 1, ux = dx / d, uy = dy / d;
+    var hd = Math.max(7, S.cs * 0.2), sx = x1 + ux * Math.min(d * 0.25, S.cs * 0.35), ex = x2 - ux * Math.min(d * 0.2, S.cs * 0.25), ey = y2 - uy * Math.min(d * 0.2, S.cs * 0.25), sy = y1 + uy * Math.min(d * 0.25, S.cs * 0.35);
+    ar.setAttribute('viewBox', '0 0 ' + lot + ' ' + lot);
+    ar.style.width = ar.style.height = lot + 'px';
+    ar.innerHTML = '<path class="uj-arline" d="M' + sx.toFixed(1) + ' ' + sy.toFixed(1) + 'L' + ex.toFixed(1) + ' ' + ey.toFixed(1) + '"/>' +
+      '<path class="uj-arhead" d="M' + (ex - ux * hd - uy * hd * 0.7).toFixed(1) + ' ' + (ey - uy * hd + ux * hd * 0.7).toFixed(1) + 'L' + (ex + ux * 2).toFixed(1) + ' ' + (ey + uy * 2).toFixed(1) + 'L' + (ex - ux * hd + uy * hd * 0.7).toFixed(1) + ' ' + (ey - uy * hd - ux * hd * 0.7).toFixed(1) + '"/>';
+    ar.style.display = '';
+  }
+  function dirOfMove(i, from, to) { return S.L.H[i] ? (to > from ? 1 : 3) : (to > from ? 2 : 0); }
+  function hintIndex(key) {
+    var hp = S.hintPath;
+    if (!hp) return -1;
+    for (var j = 0; j < hp.path.length; j++) if (hp.keys[j] === key) return j;
+    return -1;
+  }
+  function showHint(j) {
+    var hp = S.hintPath, mv = hp.path[j], i = mv[0], to = mv[1], left = hp.path.length - j;
+    S.hintShow = { key: hp.keys[j], i: i, to: to, left: left };
+    S.hints++;
+    syncHud();
+    drawHint();
+    var tap = S.coarse ? 'Tap the outline' : 'Press <b>H</b> again or click the outline';
+    setMsg('Slide <b>' + esc(carName(i)) + '</b> ' + DIR_NAME[dirOfMove(i, S.pos[i], to)] + ' · ' + plural(left, 'move') + ' to go. ' + tap + ' to do it.', 'hint');
+    say('Hint: slide ' + carName(i) + ' ' + DIR_NAME[dirOfMove(i, S.pos[i], to)] + ', ' + plural(left, 'move') + ' to go');
+  }
+  function hint() {
+    if (!S || S.mode !== 'play' || S.won || S.gen || !S.L) return;
+    var key = keyOf(S.L, S.pos);
+    if (S.hintShow && S.hintShow.key === key) { applyHint(); return; }
+    var j = hintIndex(key);
+    if (j >= 0) { showHint(j); return; }
+    if (S.hintRun) return;
+    var start = new Uint8Array(S.pos), sol = new Solver(S.L, start, { limit: 4e6 });
+    S.hintRun = sol;
+    S.btn.hint.classList.add('uj-busy');
+    setMsg('Looking for the way out…', 'hint');
+    (function slice() {
+      if (!S || S.hintRun !== sol) return;
+      var st = sol.run(HINT_SLICE);
+      if (st === 'running') { S.hintT = setTimeout(slice, 0); return; }
+      S.hintRun = null;
+      S.btn.hint.classList.remove('uj-busy');
+      if (st !== 'solved' || !sol.path.length) { setMsg(st === 'limit' ? 'This lot is too big for a hint right now.' : 'No way out from here — try Undo.', 'warn'); return; }
+      var keys = [keyOf(S.L, start)], p = new Uint8Array(start);
+      sol.path.forEach(function (m) { p[m[0]] = m[1]; keys.push(keyOf(S.L, p)); });
+      S.hintPath = { keys: keys, path: sol.path };
+      if (keyOf(S.L, S.pos) === keys[0]) showHint(0); else baseMsg();
+    })();
+  }
+  function applyHint() {
+    var hs = S.hintShow;
+    if (!hs) return;
+    doMove(hs.i, hs.to);
+  }
+
+  // ---------- messages + HUD ----------
+  function setMsg(html, kind) {
+    S.msgEl.className = 'uj-msg' + (kind ? ' uj-m-' + kind : '');
+    S.msgEl.innerHTML = html || '';
+  }
+  function baseMsg() {
+    if (!S) return;
+    if (S.mode === 'edit') return;
+    var r = S.ref;
+    if (!r) { setMsg(''); return; }
+    if (S.won) { setMsg('Unjammed in ' + plural(S.hist.length, 'move') + '.', 'good'); return; }
+    if (!S.hist.length) {
+      var tip = r.kind === 'pack' && r.pack === 0 && r.idx < 3
+        ? (S.coarse ? 'Drag a vehicle along its lane to clear the row, then drive <b>your car</b> out on the right.' : 'Drag a vehicle (or pick one with <b>Tab</b> and slide it with the arrows) to clear the row; drive <b>your car</b> out on the right.')
+        : r.kind === 'daily' ? 'Today’s lot · par ' + r.par + '. Everyone gets the same one.'
+          : r.kind === 'test' ? 'Testing your lot · par ' + r.par + '.'
+            : 'Clear a lane for <b>your car</b> · par ' + r.par + '.';
+      setMsg(tip, 'tip');
+      return;
+    }
+    var over = S.hist.length - r.par;
+    setMsg(over < 0 ? plural(-over, 'move') + ' under par so far.' : over === 0 ? 'At par — the exit had better be clear.' : plural(over, 'move') + ' over par.', '');
+  }
+  function refTitle(r) {
+    if (!r) return ['', ''];
+    var size = S.L && S.L.n !== 6 ? ' · ' + S.L.n + '×' + S.L.n : '';
+    if (r.kind === 'pack') return [PACKS[r.pack].name + size, 'Lot ' + (r.idx + 1) + '<span class="uj-of">/' + PACKS[r.pack].levels.length + '</span>'];
+    if (r.kind === 'daily') return ['Daily · ' + (dailySpec(r.day).label) + size, prettyDay(r.day)];
+    if (r.kind === 'endless') return ['Endless' + size, TIERS[r.tier].name];
+    if (r.kind === 'test') return ['Editor test' + size, 'Your lot'];
+    return ['My lots' + size, esc(r.name || 'Untitled lot')];
+  }
+  function syncHud() {
+    if (!S) return;
+    var r = S.ref, t = refTitle(r), playing = S.mode === 'play';
+    S.hudK.textContent = t[0];
+    S.hudV.innerHTML = t[1] || '&nbsp;';
+    S.hudMoves.textContent = r ? S.hist.length : '–';
+    S.hudPar.textContent = r ? r.par : '–';
+    S.hudHints.textContent = S.hints;
+    S.hudHintsBox.style.display = S.hints ? '' : 'none';
+    var over = r && S.hist.length > r.par;
+    S.hudMoves.parentNode.classList.toggle('uj-over', !!over);
+    var dis = function (b, off) { if (b) { b.disabled = !!off; } };
+    var busy = !!S.gen || !S.L || !r;
+    dis(S.btn.undo, busy || !playing || S.won || (!S.hist.length && !S.undoRestart));
+    dis(S.btn.redo, busy || !playing || S.won || !S.fut.length);
+    dis(S.btn.restart, busy || !playing || (!S.hist.length && !S.won));
+    dis(S.btn.hint, busy || !playing || S.won);
+    var pk = r && r.kind === 'pack';
+    S.btn.prev.style.display = pk ? '' : 'none';
+    S.btn.next.style.display = pk || (r && r.kind === 'endless') ? '' : 'none';
+    S.btn.back.style.display = r && r.kind === 'test' ? '' : 'none';
+    dis(S.btn.prev, !pk || r.idx === 0);
+    dis(S.btn.next, pk && r.idx >= PACKS[r.pack].levels.length - 1);
+    S.btn.next.title = r && r.kind === 'endless' ? 'New lot (N)' : 'Next lot (N)';
+    S.btn.next.setAttribute('aria-label', S.btn.next.title);
+  }
+
+  // ---------- playing ----------
+  function setPuzzle(P) {
+    S.P = P;
+    S.L = compile(P);
+    S.pos = new Uint8Array(S.L.start);
+  }
+  function startLevel(ref, resume) {
+    cancelHint(); cancelGen(); clearTimeout(S.winT);
+    var P = decode(ref.code);
+    if (P.err) { toast('That lot can’t be read: ' + P.err, 'error'); return false; }
+    var leaveEdit = S.mode === 'edit';
+    S.mode = 'play';
+    S.ref = ref;
+    setPuzzle(P);
+    S.hist = []; S.fut = []; S.hints = 0; S.won = false; S.sel = -1; S.hintPath = null; S.undoRestart = null;
+    if (resume && Array.isArray(resume.h)) {
+      for (var j = 0; j < resume.h.length && j < 2000; j++) {
+        var m = resume.h[j];
+        if (!Array.isArray(m) || S.pos[m[0]] !== m[1] || !canMove(S.L, S.pos, m[0], m[2])) break;
+        if (m[0] === 0 && m[2] === S.L.n - 2) break;
+        S.pos[m[0]] = m[2]; S.hist.push([m[0], m[1], m[2]]);
+      }
+      S.hints = num(resume.n, 0, 1e4) || 0;
+    }
+    S.root.classList.toggle('uj-editing', false);
+    S.root.classList.remove('uj-building');
+    if (leaveEdit) syncMode();
+    buildLot();
+    syncHud();
+    baseMsg();
+    saveCur();
+    if (!S.coarse) { try { S.lotEl.focus({ preventScroll: true }); } catch (e) {} }
+    return true;
+  }
+  function saveCur() {
+    clearTimeout(S.curT);
+    var s = S;
+    S.curT = setTimeout(function () { writeCur(s); }, 300);
+  }
+  function writeCur(s) {
+    if (!s || !s.ref || s.ref.kind === 'test' || s.mode !== 'play') return;
+    if (s.won) { sdel(K_CUR); return; }
+    var r = s.ref, o = { kind: r.kind, code: r.code, par: r.par, h: s.hist, n: s.hints };
+    if (r.kind === 'pack') { o.pack = r.pack; o.idx = r.idx; }
+    if (r.kind === 'daily') o.day = r.day;
+    if (r.kind === 'endless') o.tier = r.tier;
+    if (r.kind === 'mine') o.name = r.name || '';
+    try { sset(K_CUR, JSON.stringify(o)); } catch (e) {}
+  }
+  function doMove(i, to) {
+    if (!S || S.won || !S.L) return false;
+    var from = S.pos[i];
+    if (!canMove(S.L, S.pos, i, to)) return false;
+    placeCar(i, to, slideMs(to - from));
+    commit(i, from, to);
+    return true;
+  }
+  function commit(i, from, to) {
+    S.pos[i] = to;
+    if (S.mode === 'edit') { edSlid(); return; }
+    S.undoRestart = null;
+    var top = S.hist[S.hist.length - 1];
+    if (top && top[0] === i) { top[2] = to; if (top[1] === to) S.hist.pop(); }   // one vehicle, one slide
+    else S.hist.push([i, from, to]);
+    S.fut = [];
+    S.snd.tone(i === 0 ? 523 : 392, 0.06, 0.035);
+    afterMove();
+    if (i === 0 && to === S.L.n - 2) win();
+  }
+  function afterMove() {
+    if (S.hintShow && keyOf(S.L, S.pos) !== S.hintShow.key) S.hintShow = null;
+    drawHint();
+    syncSel();
+    syncHud();
+    baseMsg();
+    saveCur();
+  }
+  function doUndo() {
+    if (!S || S.mode !== 'play' || S.won || S.gen) return;
+    if (!S.hist.length) {
+      var u = S.undoRestart;
+      if (!u) return;
+      S.undoRestart = null;
+      S.hist = u.hist; S.fut = u.fut; S.pos = u.pos;
+      for (var j = 0; j < S.L.k; j++) placeCar(j, S.pos[j], slideMs(2));
+      afterMove();
+      return;
+    }
+    var m = S.hist.pop();
+    S.fut.push(m);
+    S.pos[m[0]] = m[1];
+    placeCar(m[0], m[1], slideMs(m[2] - m[1]));
+    S.snd.tone(330, 0.05, 0.03);
+    afterMove();
+    say('Undo: ' + plural(S.hist.length, 'move'));
+  }
+  function doRedo() {
+    if (!S || S.mode !== 'play' || S.won || !S.fut.length) return;
+    var m = S.fut.pop();
+    S.hist.push(m);
+    S.pos[m[0]] = m[2];
+    placeCar(m[0], m[2], slideMs(m[2] - m[1]));
+    afterMove();
+    if (m[0] === 0 && m[2] === S.L.n - 2) win();
+  }
+  function doRestart() {
+    if (!S || S.mode !== 'play' || !S.ref || S.gen) return;
+    if (S.won) { startLevel(S.ref); return; }
+    if (!S.hist.length) return;
+    S.undoRestart = { hist: S.hist, fut: S.fut, pos: new Uint8Array(S.pos) };
+    S.hist = []; S.fut = [];
+    S.pos = new Uint8Array(S.L.start);
+    for (var j = 0; j < S.L.k; j++) placeCar(j, S.pos[j], slideMs(2));
+    afterMove();
+    setMsg('Back to the start. <b>Undo</b> brings your moves back.', 'tip');
+  }
+  function win() {
+    S.won = true;
+    S.sel = -1;
+    S.hintShow = null;
+    drawHint(); syncSel();
+    var el = S.carEls[0], xy = carXY(0, S.L.n + 0.7), rm = reduced();
+    el.classList.add('uj-out');
+    // let the snap land, then drive out through the gap
+    setTimeout(function () {
+      if (!S || !S.won || S.carEls[0] !== el) return;
+      el.style.transition = rm ? 'opacity 160ms linear' : 'transform 520ms cubic-bezier(.55,0,.8,.4), opacity 300ms linear 300ms';
+      el.style.transform = 'translate3d(' + xy[0] + 'px,' + xy[1] + 'px,0)';
+      el.style.opacity = '0';
+    }, rm ? 0 : 150);
+    S.snd.tone(659, 0.12, 0.05); S.snd.tone(880, 0.18, 0.05, 0.12);
+    var r = S.ref, moves = S.hist.length, rec = { moves: moves, par: r.par, hints: S.hints, stars: stars(r.par, moves) };
+    if (r.kind === 'daily') {
+      var res = recordWin(data, null, r.par, moves, S.hints, nowS(), r.day);
+      rec.first = res.first; rec.improved = res.improved; rec.streak = streak(data.daily, today());
+      dailyLog(r.day, dailyResult(res.best.m, r.par, res.best.h));
+      persist();
+    } else if (r.kind === 'endless') {
+      data.end[r.tier] = (data.end[r.tier] || 0) + 1;
+      rec.count = data.end[r.tier];
+      persist();
+    } else if (r.kind === 'pack' || r.kind === 'mine') {
+      var w = recordWin(data, r.code, r.par, moves, S.hints, nowS());
+      rec.first = w.first; rec.improved = w.improved && !w.first; rec.best = w.best;
+      persist();
+    }
+    sdel(K_CUR);
+    syncHud(); baseMsg();
+    say('Unjammed in ' + plural(moves, 'move') + ', par ' + r.par + ', ' + rec.stars + ' stars');
+    clearTimeout(S.winT);
+    S.winT = setTimeout(function () { if (S && S.won) showOverlay('win', rec); }, rm ? 220 : 760);
+  }
+  function goPack(pi, li) {
+    if (!PACKS || !PACKS[pi] || li < 0 || li >= PACKS[pi].levels.length) return;
+    var l = PACKS[pi].levels[li];
+    showOverlay(null);
+    startLevel({ kind: 'pack', pack: pi, idx: li, code: l.code, par: l.par });
+  }
+  function firstOpen() {
+    for (var p = 0; p < PACKS.length; p++) for (var l = 0; l < PACKS[p].levels.length; l++) if (!bestOf(PACKS[p].levels[l].code)) return [p, l];
+    return [0, 0];
+  }
+  function nextLevel() {
+    var r = S.ref;
+    if (!r) return;
+    if (r.kind === 'pack') {
+      if (r.idx + 1 < PACKS[r.pack].levels.length) goPack(r.pack, r.idx + 1);
+      else if (r.pack + 1 < PACKS.length) goPack(r.pack + 1, 0);
+      else showOverlay('levels');
+    } else if (r.kind === 'endless') newEndless(r.tier);
+    else if (r.kind === 'test') backToEditor();
+    else showOverlay('levels');
+  }
+
+  // ---------- generated lots (daily, endless), time-sliced ----------
+  function cancelGen() {
+    if (!S) return;
+    clearTimeout(S.genT);
+    S.gen = null;
+    S.root.classList.remove('uj-building');
+  }
+  function startGen(spec, label, done) {
+    cancelHint(); cancelGen();
+    showOverlay(null);
+    var step = generator(spec.seed, spec), t0 = now(), tick;
+    S.gen = tick = function () {
+      if (!S || S.gen !== tick) return;
+      if (isMin() || document.hidden) { S.genT = setTimeout(tick, 300); return; }
+      var t = now(), res = null;
+      while (!res && now() - t < 12) res = step();
+      if (!res) {
+        S.busyEl.innerHTML = '<span class="uj-spin" aria-hidden="true"></span><span>' + esc(label) + '</span><em>' + Math.round((now() - t0) / 100) / 10 + ' s</em>';
+        S.genT = setTimeout(tick, 0);
+        return;
+      }
+      S.gen = null;
+      S.root.classList.remove('uj-building');
+      done(res);
+    };
+    S.mode = 'play';
+    S.root.classList.add('uj-building');
+    S.busyEl.innerHTML = '<span class="uj-spin" aria-hidden="true"></span><span>' + esc(label) + '</span>';
+    syncHud();
+    setMsg('Every lot is built here and solved exactly, so par is the true minimum.', 'tip');
+    S.genT = setTimeout(tick, 40);
+  }
+  function openDaily() {
+    var day = today(), c = readJSON(K_DAILY, null);
+    showOverlay(null);
+    if (S.mode === 'edit') leaveEditor();
+    var go = function (code, par) {
+      var cur = readJSON(K_CUR, null);
+      startLevel({ kind: 'daily', day: day, code: code, par: par }, cur && cur.kind === 'daily' && cur.day === day && cur.code === code ? cur : null);
+    };
+    if (c && c.day === day && typeof c.code === 'string' && !decode(c.code).err && c.par > 0) { go(c.code, c.par); return; }
+    var spec = dailySpec(day);
+    startGen(spec, 'Building today’s lot…', function (res) {
+      if (res.fail) {                                  // never seen; a second seed keeps it deterministic
+        spec.seed += '#2'; spec.budget = 60000;
+        res = generate(spec.seed, spec);
+      }
+      var code = encode(res.P);
+      sset(K_DAILY, JSON.stringify({ day: day, code: code, par: res.moves }));
+      go(code, res.moves);
+    });
+  }
+  function newEndless(tier) {
+    tier = Math.max(0, Math.min(4, tier | 0));
+    setPref('tier', tier);
+    showOverlay(null);
+    if (S.mode === 'edit') leaveEditor();
+    var seed = Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36), spec = endlessSpec(tier, seed);
+    startGen(spec, 'Building a' + (tier === 4 || tier === 1 ? 'n ' : ' ') + TIERS[tier].name + ' lot…', function (res) {
+      if (res.fail) { toast('Couldn’t build a lot that hard this time — try again.', 'error'); syncHud(); baseMsg(); return; }
+      startLevel({ kind: 'endless', tier: tier, code: encode(res.P), par: res.moves });
+    });
+  }
+
+  // ---------- pointer: drag a vehicle, tap to select / tap a square to send it there ----------
+  function rub(x) { return x / (1 + x * 5) * 0.6; }
+  function lotXY(e) {
+    var r = S.lotEl.getBoundingClientRect();
+    return [(e.clientX - r.left) / S.cs, (e.clientY - r.top) / S.cs];
+  }
+  function onDown(e) {
+    if (!S || !S.L || S.ovlKind || S.gen || (e.button && e.button !== 0)) return;
+    if (S.ptr) return;
+    var t = e.target, carEl = t.closest ? t.closest('.uj-car') : null, i = carEl ? +carEl.getAttribute('data-i') : -1;
+    var d = { id: e.pointerId, sx: e.clientX, sy: e.clientY, car: i, moved: false, ghost: !!(t.closest && t.closest('.uj-ghost')), xy: lotXY(e) };
+    if (S.mode === 'play' && S.won) return;
+    if (i >= 0) {
+      var rg = slideRange(S.L, S.pos, i, fillGrid(S.L, S.pos, new Uint8Array(S.L.N)));
+      d.lo = rg[0]; d.hi = rg[1]; d.p0 = S.pos[i]; d.f = d.p0; d.v = 0; d.lt = e.timeStamp; d.lf = d.p0;
+      d.exit = S.mode === 'play' && i === 0 && rg[1] === S.L.n - 2;
+    }
+    S.ptr = d;
+    try { S.lotEl.setPointerCapture(e.pointerId); } catch (er) {}
+    if (!S.coarse) { try { S.lotEl.focus({ preventScroll: true }); } catch (er) {} }
+    S.snd.ensure();
+    e.preventDefault();
+  }
+  function onMove(e) {
+    var d = S && S.ptr;
+    if (!d || d.id !== e.pointerId) return;
+    var dx = e.clientX - d.sx, dy = e.clientY - d.sy;
+    if (!d.moved) {
+      if (Math.abs(dx) + Math.abs(dy) < (e.pointerType === 'mouse' ? 4 : 7)) return;
+      d.moved = true;
+      if (d.car < 0) return;
+      S.carEls[d.car].classList.add('uj-drag');
+      if (S.sel !== d.car) select(d.car, true);
+      if (S.hintShow && S.hintShow.i !== d.car) clearHintShow();
+    }
+    if (d.car < 0) return;
+    var i = d.car, f = d.p0 + (S.L.H[i] ? dx : dy) / S.cs, hi = d.hi + (d.exit ? 0.6 : 0);
+    if (f < d.lo) f = d.lo - rub(d.lo - f);
+    else if (f > hi) f = hi + rub(f - hi);
+    var dt = e.timeStamp - d.lt;
+    if (dt > 0) { d.v = d.v * 0.6 + 0.4 * (f - d.lf) / dt; d.lt = e.timeStamp; d.lf = f; }
+    d.f = f;
+    if (!S.raf) S.raf = requestAnimationFrame(dragFrame);
+  }
+  function dragFrame() {
+    if (!S) return;
+    S.raf = 0;
+    var d = S.ptr;
+    if (d && d.moved && d.car >= 0) placeCar(d.car, d.f, 0);
+  }
+  function onUp(e) {
+    var d = S && S.ptr;
+    if (!d || d.id !== e.pointerId) return;
+    S.ptr = null;
+    try { S.lotEl.releasePointerCapture(e.pointerId); } catch (er) {}
+    if (!d.moved) { if (e.type !== 'pointercancel') onTap(d); return; }
+    if (d.car < 0) return;
+    var i = d.car;
+    S.carEls[i].classList.remove('uj-drag');
+    if (S.raf) { cancelAnimationFrame(S.raf); S.raf = 0; }
+    if (e.type === 'pointercancel') { placeCar(i, d.p0, slideMs(d.f - d.p0)); return; }
+    if (e.timeStamp - d.lt > 80) d.v = 0;                  // held still before letting go
+    var proj = d.f + Math.max(-1.2, Math.min(1.2, d.v * 70)), to = Math.round(Math.max(d.lo, Math.min(d.hi, proj)));
+    if (d.exit && d.f > d.hi - 0.35) to = d.hi;          // a push toward the gap drives out
+    placeCar(i, to, slideMs(to - d.f));
+    if (to !== d.p0) commit(i, d.p0, to);
+    else if (S.mode === 'play') syncSel();
+  }
+  function onTap(d) {
+    if (S.mode === 'edit') { edTap(d); return; }
+    if (S.won) return;
+    if (d.ghost && S.hintShow) { applyHint(); return; }
+    if (d.car >= 0) { select(S.sel === d.car ? -1 : d.car); return; }
+    var i = S.sel;
+    if (i < 0) return;
+    // a tap on an empty square in the selected vehicle's lane sends it there
+    var cx = Math.floor(d.xy[0]), cy = Math.floor(d.xy[1]), L = S.L, along = L.H[i] ? cx : cy, across = L.H[i] ? cy : cx;
+    if (across === L.LINE[i]) {
+      var rg = slideRange(L, S.pos, i, fillGrid(L, S.pos, new Uint8Array(L.N))), len = L.LEN[i];
+      var to = along < S.pos[i] ? along : along - len + 1;
+      if (to >= rg[0] && to <= rg[1] && to !== S.pos[i]) { doMove(i, to); return; }
+    }
+    select(-1);
+  }
+
+  // ---------- keyboard ----------
+  function center(i) { var L = S.L, p = S.pos[i] + L.LEN[i] / 2, l = L.LINE[i] + 0.5; return L.H[i] ? [p, l] : [l, p]; }
+  function selectToward(dir) {
+    var c = center(S.sel), best = -1, bs = Infinity, ux = [0, 1, 0, -1][dir], uy = [-1, 0, 1, 0][dir];
+    for (var j = 0; j < S.L.k; j++) {
+      if (j === S.sel) continue;
+      var o = center(j), dx = o[0] - c[0], dy = o[1] - c[1], along = dx * ux + dy * uy, perp = Math.abs(dx * uy - dy * ux);
+      if (along <= 0.25) continue;
+      var sc = along + perp * 1.6;
+      if (sc < bs) { bs = sc; best = j; }
+    }
+    if (best >= 0) select(best);
+  }
+  function arrow(dir, shift) {
+    if (!S.L || (S.mode === 'play' && S.won)) return;
+    if (S.sel < 0 || S.sel >= S.L.k) { select(0); return; }
+    var i = S.sel, h = S.L.H[i], along = h ? (dir === 1 || dir === 3) : (dir === 0 || dir === 2);
+    if (!along) { selectToward(dir); return; }
+    var sgn = dir === 1 || dir === 2 ? 1 : -1, rg = slideRange(S.L, S.pos, i, fillGrid(S.L, S.pos, new Uint8Array(S.L.N)));
+    var to = shift ? (sgn > 0 ? rg[1] : rg[0]) : S.pos[i] + sgn;
+    if (to < rg[0] || to > rg[1] || to === S.pos[i]) { bump(i, sgn); return; }
+    S.snd.ensure();
+    doMove(i, to);
+  }
+  function bump(i, sgn) {
+    if (reduced()) return;
+    var p = S.pos[i];
+    placeCar(i, p + sgn * 0.08, 60);
+    setTimeout(function () { if (S && S.carEls[i] && !S.ptr) placeCar(i, S.pos[i], 110); }, 70);
+  }
+  function tabCar(back) {
+    var k = S.L.k, i = S.sel < 0 ? (back ? k : -1) : S.sel, j = i + (back ? -1 : 1);
+    if (j < 0 || j >= k) return false;
+    select(j);
+    return true;
+  }
+  function onKey(e) {
+    if (!S || isMin() || !S.panel.isConnected) return;
+    var p = S.panel, tg = e.target, typing = tg && (tg.tagName === 'INPUT' || tg.tagName === 'TEXTAREA' || tg.tagName === 'SELECT' || tg.isContentEditable);
+    if (typing && !p.contains(tg)) return;
+    var ae = document.activeElement;
+    if (ae && ae !== document.body && !p.contains(ae)) return;   // another panel or field has the keyboard
+    var k = e.key;
+    if (k === 'Escape') {
+      if (typing) { try { tg.blur(); } catch (er) {} }
+      e.preventDefault(); e.stopPropagation();
+      escape();
+      return;
+    }
+    if (typing) { if (k === 'Enter' && tg.classList.contains('uj-in')) { e.preventDefault(); doImport(false); } return; }
+    if (e.ctrlKey || e.metaKey || e.altKey) {
+      if (S.mode === 'play' && !S.ovlKind && (k === 'z' || k === 'Z')) { e.preventDefault(); e.stopPropagation(); e.shiftKey ? doRedo() : doUndo(); }
+      else if (S.mode === 'play' && !S.ovlKind && (k === 'y' || k === 'Y')) { e.preventDefault(); e.stopPropagation(); doRedo(); }
+      return;
+    }
+    var lk = k.length === 1 ? k.toLowerCase() : k, handled = true;
+    if (S.ovlKind) {
+      if (S.ovlKind === 'win' && (k === 'Enter' || lk === 'n') && !(ae && ae.tagName === 'BUTTON' && S.ovl.contains(ae))) { var nb = S.ovl.querySelector('[data-w="next"]'); if (nb) nb.click(); }
+      else if (lk === 'l') showOverlay(S.ovlKind === 'levels' ? null : 'levels');
+      else if (lk === '?' && S.ovlKind === 'help') showOverlay(null);
+      else if (S.ovlKind === 'win' && lk === 'r') { showOverlay(null); startLevel(S.ref); }
+      else handled = false;
+      if (handled) { e.preventDefault(); e.stopPropagation(); }
+      return;
+    }
+    if (S.gen && lk !== 'l' && lk !== '?' && k !== 'Tab') return;
+    if (k === 'Tab') {
+      if (ae === S.lotEl && S.L && tabCar(e.shiftKey)) { e.preventDefault(); e.stopPropagation(); }
+      return;
+    }
+    if (S.mode === 'edit') {
+      var tool = null;
+      TOOLS.forEach(function (t) { if (t.key === k) tool = t.id; });
+      if (tool) { S.ed.tool = tool; edSyncTools(); }
+      else if (k.indexOf('Arrow') === 0) arrow(['ArrowUp', 'ArrowRight', 'ArrowDown', 'ArrowLeft'].indexOf(k), e.shiftKey);
+      else if ((k === 'Delete' || k === 'Backspace') && S.sel > 0) edRemoveCar(S.sel);
+      else if (lk === 't') edTest();
+      else if (lk === '?') showOverlay('help');
+      else handled = false;
+      if (handled) { e.preventDefault(); e.stopPropagation(); }
+      return;
+    }
+    switch (lk) {
+      case 'ArrowUp': arrow(0, e.shiftKey); break;
+      case 'ArrowRight': arrow(1, e.shiftKey); break;
+      case 'ArrowDown': arrow(2, e.shiftKey); break;
+      case 'ArrowLeft': arrow(3, e.shiftKey); break;
+      case 'z': case 'u': case 'Backspace': doUndo(); break;
+      case 'y': doRedo(); break;
+      case 'r': doRestart(); break;
+      case 'h': hint(); break;
+      case 'l': showOverlay('levels'); break;
+      case 'e': openEditor(null); break;
+      case 'd': openDaily(); break;
+      case 'n': if (S.ref && (S.ref.kind === 'pack' || S.ref.kind === 'endless')) nextLevel(); break;
+      case 'p': if (S.ref && S.ref.kind === 'pack') goPack(S.ref.pack, S.ref.idx - 1); break;
+      case 'm': toggleSound(); break;
+      case '?': showOverlay('help'); break;
+      default: handled = false;
+    }
+    if (handled) { e.preventDefault(); e.stopPropagation(); }
+  }
+  function escape() {
+    if (S.ovlKind) { var was = S.ovlKind; showOverlay(null); if (was === 'win' && S.ref && S.ref.kind === 'test') backToEditor(); return; }
+    if (S.hintShow) { clearHintShow(); baseMsg(); return; }
+    if (S.sel >= 0) { select(-1); return; }
+    if (S.mode === 'edit') { leaveEditor(); return; }
+    if (S.ref && S.ref.kind === 'test') { backToEditor(); return; }
+    closePanel();
+  }
+
+  // ---------- cards over the game ----------
+  function showOverlay(kind, arg) {
+    if (!S) return;
+    S.ovlKind = kind || null;
+    S.hdr.levels.setAttribute('aria-pressed', kind === 'levels' ? 'true' : 'false');
+    S.hdr.help.setAttribute('aria-pressed', kind === 'help' ? 'true' : 'false');
+    if (!kind) {
+      S.ovl.style.display = 'none'; S.ovl.innerHTML = ''; S.root.classList.remove('uj-dim');
+      if (!S.coarse && S.mode === 'play') { try { S.lotEl.focus({ preventScroll: true }); } catch (e) {} }
+      return;
+    }
+    var h = kind === 'levels' ? levelsCard() : kind === 'win' ? winCard(arg) : kind === 'help' ? helpCard()
+      : kind === 'share' ? shareCard(arg) : kind === 'import' ? importCard(arg) : '';
+    S.ovl.innerHTML = h;
+    S.ovl.style.display = '';
+    S.ovl.scrollTop = 0;
+    S.root.classList.add('uj-dim');
+    var f = S.ovl.querySelector('[data-focus]');
+    if (kind === 'import') { var inp = S.ovl.querySelector('.uj-in'); if (inp) setTimeout(function () { try { inp.focus(); } catch (e) {} }, 30); }
+    else if (f && !S.coarse) { try { f.focus({ preventScroll: true }); } catch (e) {} }
+    if (kind === 'levels') { var cur = S.ovl.querySelector('.uj-tile.cur'); if (cur && cur.scrollIntoView) { try { cur.scrollIntoView({ block: 'nearest' }); } catch (e) {} } }
+  }
+  function packStats(pk) {
+    var solved = 0, st = 0;
+    pk.levels.forEach(function (l) { var b = bestOf(l.code); if (b) { solved++; st += b.s; } });
+    return { solved: solved, stars: st };
+  }
+  function levelsCard() {
+    var day = today(), dr = data.daily[day], spec = dailySpec(day), stk = streak(data.daily, day), tier = prefs().tier;
+    tier = tier >= 0 && tier <= 4 ? tier : 1;
+    var openPack = S.openPack != null ? S.openPack : S.ref && S.ref.kind === 'pack' ? S.ref.pack : -1;
+    var tot = 0, h = '<div class="uj-card uj-levels" role="dialog" aria-label="Lots">';
+    if (PACKS) PACKS.forEach(function (pk) { tot += packStats(pk).stars; });
+    h += '<div class="uj-lhead"><span class="uj-ctitle">Lots</span><span class="uj-ltot" title="Stars in the packs">★ ' + tot + '<span class="uj-of">/' + (PACKS ? PACKS.length * 120 : 600) + '</span></span>' +
+      '<button type="button" class="uj-x" data-ovl="close" aria-label="Close (Esc)" title="Close (Esc)">×</button></div>';
+    // today
+    h += '<section class="uj-sec"><div class="uj-sech"><span class="uj-k">Today</span>' + (stk ? '<span class="uj-streak">' + plural(stk, 'day') + ' streak</span>' : '') + '</div>' +
+      '<button type="button" class="uj-daily' + (dr ? ' done' : '') + '" data-go="daily" data-focus>' +
+      '<span class="uj-dl"><b>Daily lot</b><span>' + esc(prettyDay(day)) + ' · ' + spec.label + '</span></span>' +
+      (dr ? '<span class="uj-dr">' + starHtml(dr.s) + '<span>' + dr.m + ' moves · par ' + (dr.o || '–') + '</span></span>' : '<span class="uj-dgo">Play ' + IC.next + '</span>') +
+      '</button></section>';
+    // endless
+    h += '<section class="uj-sec"><div class="uj-sech"><span class="uj-k">Endless</span><span class="uj-sub">' + (data.end[tier] ? plural(data.end[tier], 'lot') + ' cleared' : 'a fresh lot every time') + '</span></div>' +
+      '<div class="uj-endless"><div class="uj-seg" role="radiogroup" aria-label="Difficulty">' + TIERS.map(function (t, i) {
+        return '<button type="button" role="radio" aria-checked="' + (i === tier) + '" class="' + (i === tier ? 'on' : '') + '" data-tier="' + i + '" title="' + t.name + ' · ' + (i === 4 ? t.lo + '+' : t.lo + '–' + t.hi) + ' moves">' + t.name + '</button>';
+      }).join('') + '</div><button type="button" class="uj-go2" data-go="endless">' + IC.shuffle + ' New</button></div></section>';
+    // packs
+    h += '<section class="uj-sec"><div class="uj-sech"><span class="uj-k">Packs</span><span class="uj-sub">par is the proven minimum</span></div>';
+    if (!PACKS) h += '<p class="uj-note">Loading the packs…</p>';
+    else PACKS.forEach(function (pk, pi) {
+      var st = packStats(pk), open = pi === openPack, pct = Math.round(st.solved / pk.levels.length * 100), t = TIERS[pi];
+      h += '<div class="uj-pack' + (open ? ' open' : '') + '"><button type="button" class="uj-phead" data-pack="' + pi + '" aria-expanded="' + open + '">' +
+        '<span class="uj-pn"><b>' + esc(pk.name) + '</b><span>' + (pi === 4 ? t.lo + '+' : t.lo + '–' + t.hi) + ' moves</span></span>' +
+        '<span class="uj-pbar" aria-hidden="true"><i style="width:' + pct + '%"></i></span>' +
+        '<span class="uj-pc">' + st.solved + '<span class="uj-of">/' + pk.levels.length + '</span></span>' +
+        '<span class="uj-ps">★ ' + st.stars + '</span></button>';
+      if (open) {
+        h += '<div class="uj-tiles">' + pk.levels.map(function (l, li) {
+          var b = bestOf(l.code), cur = S.ref && S.ref.kind === 'pack' && S.ref.pack === pi && S.ref.idx === li, P = decode(l.code);
+          var big = P.n !== 6 ? '<span class="uj-tsz">' + P.n + '×' + P.n + '</span>' : '', wl = P.walls && P.walls.length ? '<span class="uj-twl" title="Has blocks"></span>' : '';
+          return '<button type="button" class="uj-tile' + (b ? ' done' : '') + (cur ? ' cur' : '') + '" data-lv="' + pi + ':' + li + '" title="Lot ' + (li + 1) + ' · par ' + l.par + (b ? ' · best ' + b.m : '') + '">' +
+            big + wl + '<span class="uj-tn">' + (li + 1) + '</span>' + (b ? starHtml(b.s) : '<span class="uj-tpar">' + l.par + '</span>') + '</button>';
+        }).join('') + '</div>';
+      }
+      h += '</div>';
+    });
+    h += '</section>';
+    // my lots
+    var mine = Object.keys(data.mine).sort(function (a, b) { return data.mine[b].u - data.mine[a].u; });
+    h += '<section class="uj-sec"><div class="uj-sech"><span class="uj-k">My lots</span><span class="uj-sub">' + (mine.length ? plural(mine.length, 'lot') : '') + '</span></div>';
+    if (!mine.length) h += '<p class="uj-note">Build your own lot in the editor — it checks the lot can be solved and works out par — or paste a code a friend shared.</p>';
+    else h += '<ul class="uj-mylist">' + mine.map(function (code) {
+      var m = data.mine[code], b = bestOf(code), P = decode(code);
+      return '<li><button type="button" class="uj-myplay" data-mine="' + code + '"><span class="uj-myname">' + esc(m.name || 'Untitled lot') + '</span>' +
+        '<span class="uj-mymeta">' + (P.n || 6) + '×' + (P.n || 6) + ' · par ' + m.o + (b ? ' · best ' + b.m + ' ' + starHtml(b.s) : '') + '</span></button>' +
+        '<button type="button" class="uj-mini" data-medit="' + code + '" title="Edit a copy" aria-label="Edit a copy">' + IC.edit + '</button>' +
+        '<button type="button" class="uj-mini" data-mshare="' + code + '" title="Share" aria-label="Share">' + IC.share + '</button>' +
+        '<button type="button" class="uj-mini" data-mdel="' + code + '" title="Delete" aria-label="Delete">' + IC.trash + '</button></li>';
+    }).join('') + '</ul>';
+    h += '<div class="uj-wbtns"><button type="button" class="uj-b2" data-go="editor">' + IC.plus + ' New lot</button><button type="button" class="uj-b2" data-go="import">Import code</button></div></section>';
+    return h + '</div>';
+  }
+  function winCard(rec) {
+    var r = S.ref, sub = '';
+    if (rec.stars === 3) sub = rec.moves < rec.par ? 'Under par — that shouldn’t be possible!' : 'Perfect: the fewest moves there are.';
+    else if (rec.stars === 2) sub = plural(rec.moves - rec.par, 'move') + ' over par. Par or better for three stars.';
+    else sub = 'Out! Within ' + Math.floor(rec.par * 1.5) + ' moves earns two stars.';
+    var h = '<div class="uj-card uj-win" role="dialog" aria-label="Solved">' +
+      '<div class="uj-k uj-wk">' + (r.kind === 'daily' ? 'Daily lot cleared' : 'Unjammed') + '</div>' +
+      '<div class="uj-wstars">' + [0, 1, 2].map(function (i) { return '<span class="' + (i < rec.stars ? 'on' : '') + '" style="animation-delay:' + (i * 0.11) + 's">★</span>'; }).join('') + '</div>' +
+      '<div class="uj-wstats"><div><span class="uj-k">Moves</span><b>' + rec.moves + '</b></div><div><span class="uj-k">Par</span><b>' + rec.par + '</b></div><div><span class="uj-k">Hints</span><b>' + rec.hints + '</b></div></div>' +
+      '<p class="uj-wsub">' + sub + '</p>';
+    if (rec.improved) h += '<p class="uj-new">New best</p>';
+    if (r.kind === 'daily') h += '<p class="uj-note">' + (rec.streak > 1 ? '<b>' + rec.streak + '-day streak.</b> ' : '') + 'A new lot tomorrow.</p>';
+    if (r.kind === 'endless') h += '<p class="uj-note">' + plural(rec.count, TIERS[r.tier].name + ' lot') + ' cleared.</p>';
+    h += '<div class="uj-wbtns">';
+    if (r.kind === 'daily') h += '<button type="button" class="uj-b2" data-w="copy">Copy result</button><button type="button" class="uj-go2" data-w="levels" data-focus>More lots ' + IC.next + '</button>';
+    else if (r.kind === 'test') h += '<button type="button" class="uj-b2" data-w="replay">Replay</button><button type="button" class="uj-go2" data-w="next" data-focus>' + IC.back + ' Editor</button>';
+    else if (r.kind === 'endless') h += '<button type="button" class="uj-b2" data-w="replay">Replay</button><button type="button" class="uj-go2" data-w="next" data-focus>New lot ' + IC.next + '</button>';
+    else if (r.kind === 'mine') h += '<button type="button" class="uj-b2" data-w="replay">Replay</button><button type="button" class="uj-go2" data-w="levels" data-focus>Lots ' + IC.next + '</button>';
+    else h += '<button type="button" class="uj-b2" data-w="replay">Replay</button><button type="button" class="uj-go2" data-w="next" data-focus>Next lot ' + IC.next + '</button>';
+    return h + '</div></div>';
+  }
+  function helpCard() {
+    var touch = S.coarse;
+    return '<div class="uj-card uj-help" role="dialog" aria-label="How to play">' +
+      '<div class="uj-lhead"><span class="uj-ctitle">How to play</span><button type="button" class="uj-x" data-ovl="close" aria-label="Close (Esc)">×</button></div>' +
+      '<p>Get <b class="uj-herotxt">your car</b> out through the gap on the right. Every vehicle slides only along its own lane — cars and trucks never turn, and grey blocks never move.</p>' +
+      '<p><b>One slide of any distance is one move.</b> Par is the true minimum, found by a solver that tries every position. Three stars at par, two within 1.5× par, one for getting out.</p>' +
+      '<div class="uj-keys">' + (touch
+        ? '<span><b>Drag</b> a vehicle along its lane.</span><span><b>Tap</b> a vehicle, then a square in its lane, to send it there.</span><span><b>Hint</b> shows the solver’s next move; tap the outline to make it.</span>'
+        : '<span><b>Drag</b> a vehicle, or pick one with <b>Tab</b> / the arrows and slide it with the arrows (<b>Shift</b>: all the way).</span>' +
+          '<span><b>Z</b> undo · <b>Y</b> redo · <b>R</b> restart · <b>H</b> hint (twice: make it)</span><span><b>N</b>/<b>P</b> next/previous · <b>L</b> lots · <b>D</b> daily · <b>E</b> editor · <b>Esc</b> back</span>') + '</div>' +
+      '<p class="uj-note">Packs: Beginner to Expert, 40 lots each, bigger 7×7 and 8×8 lots and blocks later on. The daily lot is the same for everyone and gets harder through the week.</p>' +
+      '<div class="uj-wbtns"><button type="button" class="uj-b2" data-ovl="sound" aria-pressed="' + S.snd.on + '">Sound: ' + (S.snd.on ? 'on' : 'off') + '</button>' +
+      '<button type="button" class="uj-go2" data-ovl="close" data-focus>Got it</button></div></div>';
+  }
+  function shareCard(arg) {
+    return '<div class="uj-card" role="dialog" aria-label="Share">' +
+      '<div class="uj-lhead"><span class="uj-ctitle">Share this lot</span><button type="button" class="uj-x" data-ovl="close" aria-label="Close (Esc)">×</button></div>' +
+      '<p class="uj-note">' + (arg.par ? 'Par ' + arg.par + '. ' : '') + 'Anyone with Unjam can paste this code into <b>Import code</b>.</p>' +
+      '<input class="uj-codebox" type="text" readonly value="' + esc(arg.code) + '" aria-label="Lot code" spellcheck="false">' +
+      '<div class="uj-wbtns"><button type="button" class="uj-b2" data-ovl="close">Close</button><button type="button" class="uj-go2" data-share="copy" data-focus>Copy code</button></div></div>';
+  }
+  function importCard(val) {
+    return '<div class="uj-card" role="dialog" aria-label="Import a lot">' +
+      '<div class="uj-lhead"><span class="uj-ctitle">Import a lot</span><button type="button" class="uj-x" data-ovl="close" aria-label="Close (Esc)">×</button></div>' +
+      '<p class="uj-note">Paste a lot code. It’s checked and solved before you play.</p>' +
+      '<input class="uj-codebox uj-in" type="text" value="' + esc(val || '') + '" placeholder="Lot code" aria-label="Lot code" spellcheck="false" autocomplete="off" autocapitalize="off">' +
+      '<div class="uj-err" aria-live="polite"></div>' +
+      '<div class="uj-wbtns"><button type="button" class="uj-b2" data-imp="edit">Open in editor</button><button type="button" class="uj-go2" data-imp="play">Play</button></div></div>';
+  }
+  function onOverlayClick(e) {
+    var b = e.target.closest ? e.target.closest('button') : null;
+    if (!b || !S) {
+      if (e.target === S.ovl) showOverlay(null);            // tap outside the card
+      return;
+    }
+    S.snd.ensure();
+    var a;
+    if ((a = b.getAttribute('data-ovl'))) {
+      if (a === 'close') { var was = S.ovlKind; showOverlay(null); if (was === 'win' && S.ref && S.ref.kind === 'test') backToEditor(); }
+      else if (a === 'sound') { toggleSound(); showOverlay('help'); }
+      return;
+    }
+    if ((a = b.getAttribute('data-go'))) {
+      if (a === 'daily') openDaily();
+      else if (a === 'endless') newEndless(prefs().tier >= 0 ? prefs().tier : 1);
+      else if (a === 'editor') { showOverlay(null); openEditor(blankLot(6)); }
+      else if (a === 'import') showOverlay('import');
+      return;
+    }
+    if ((a = b.getAttribute('data-tier'))) { setPref('tier', +a); showOverlay('levels'); return; }
+    if ((a = b.getAttribute('data-pack'))) {
+      var pi = +a, cur = S.openPack != null ? S.openPack : S.ref && S.ref.kind === 'pack' ? S.ref.pack : -1;
+      S.openPack = cur === pi ? -1 : pi;
+      var top = S.ovl.scrollTop;
+      showOverlay('levels');
+      S.ovl.scrollTop = top;
+      var hb = S.ovl.querySelector('[data-pack="' + pi + '"]');
+      if (hb && !S.coarse) { try { hb.focus({ preventScroll: true }); } catch (er) {} }
+      return;
+    }
+    if ((a = b.getAttribute('data-lv'))) { var pl = a.split(':'); goPack(+pl[0], +pl[1]); return; }
+    if ((a = b.getAttribute('data-mine'))) { var m = data.mine[a]; if (m) { showOverlay(null); startLevel({ kind: 'mine', code: a, par: m.o, name: m.name }); } return; }
+    if ((a = b.getAttribute('data-medit'))) { var P = decode(a); if (!P.err) { showOverlay(null); openEditor(P, data.mine[a] && data.mine[a].name); } return; }
+    if ((a = b.getAttribute('data-mshare'))) { showOverlay('share', { code: a, par: data.mine[a] && data.mine[a].o }); return; }
+    if ((a = b.getAttribute('data-mdel'))) { deleteMine(a); return; }
+    if ((a = b.getAttribute('data-w'))) {
+      if (a === 'next') { showOverlay(null); nextLevel(); }
+      else if (a === 'replay') { showOverlay(null); startLevel(S.ref); }
+      else if (a === 'levels') showOverlay('levels');
+      else if (a === 'copy') copyText(dailyText(), 'Result copied');
+      return;
+    }
+    if ((a = b.getAttribute('data-share'))) { var box = S.ovl.querySelector('.uj-codebox'); if (box) copyText(box.value, 'Code copied', box); return; }
+    if ((a = b.getAttribute('data-imp'))) { doImport(a === 'edit'); return; }
+  }
+  function dailyText() {
+    var day = today(), d = data.daily[day];
+    if (!d) return '';
+    return 'Unjam daily ' + day + ': ' + dailyResult(d.m, d.o || S.ref.par, d.h) + ' ' + '★★★'.slice(0, d.s) + '☆☆☆'.slice(0, 3 - d.s);
+  }
+  function copyText(txt, ok, box) {
+    var done = function () { toast(ok, 'success'); };
+    var fallback = function () {
+      var ta = box || document.createElement('textarea');
+      if (!box) { ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); }
+      try { ta.select(); document.execCommand('copy'); done(); } catch (e) { toast('Couldn’t copy — select the text and copy it.', 'error'); }
+      if (!box) ta.remove();
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, fallback);
+    else fallback();
+  }
+  function deleteMine(code) {
+    var m = data.mine[code];
+    if (!m) return;
+    var go = function () {
+      delete data.mine[code];
+      data.gone[code] = nowS();
+      persist();
+      if (S && S.ovlKind === 'levels') { var top = S.ovl.scrollTop; showOverlay('levels'); S.ovl.scrollTop = top; }
+      toast('Deleted “' + (m.name || 'Untitled lot') + '”', 'info');
+    };
+    if (window.CadeDialog && CadeDialog.confirm) {
+      CadeDialog.confirm({ title: 'Delete this lot?', message: '“' + (m.name || 'Untitled lot') + '” leaves My lots on all your devices.', buttons: [{ label: 'Cancel', value: false }, { label: 'Delete', value: true, danger: true }] })
+        .then(function (ok) { if (ok) go(); }, function () {});
+    } else go();
+  }
+  function doImport(toEditor) {
+    var inp = S.ovl.querySelector('.uj-in'), err = S.ovl.querySelector('.uj-err');
+    if (!inp) return;
+    var P = decode(inp.value);
+    if (P.err) { err.textContent = inp.value.trim() ? P.err : 'Paste a code first.'; return; }
+    if (toEditor) { showOverlay(null); openEditor(P); return; }
+    err.textContent = 'Solving…';
+    var L = compile(P), sol = new Solver(L, L.start, { limit: CHECK_LIMIT }), code = encode(P);
+    (function slice() {
+      if (!S || S.ovlKind !== 'import') return;
+      var st = sol.run(HINT_SLICE);
+      if (st === 'running') { setTimeout(slice, 0); return; }
+      if (st !== 'solved') { err.textContent = st === 'limit' ? 'That lot is too big to solve here.' : 'That lot has no way out.'; return; }
+      if (sol.dist === 0) { err.textContent = 'The hero car is already at the exit.'; return; }
+      if (!data.mine[code]) { data.mine[code] = { o: sol.dist, u: nowS(), name: 'Imported lot' }; delete data.gone[code]; persist(); }
+      showOverlay(null);
+      startLevel({ kind: 'mine', code: code, par: sol.dist, name: data.mine[code].name });
+      toast('Saved to My lots · par ' + sol.dist, 'success');
+    })();
+  }
+  function toggleSound() {
+    S.snd.on = !S.snd.on;
+    setPref('sound', S.snd.on ? 1 : 0);
+    S.snd.ensure();
+    S.snd.tone(660, 0.06, 0.04);
+  }
+
+  // ---------- the editor ----------
+  function blankLot(n) { return { n: n, walls: [], cars: [{ h: 1, len: 2, r: exitRow(n), c: 0 }] }; }
+  function clonePuzzle(P) { return { n: P.n, walls: P.walls.slice(), cars: P.cars.map(function (c) { return { h: c.h ? 1 : 0, len: c.len, r: c.r, c: c.c }; }) }; }
+  function openEditor(P, name) {
+    cancelHint(); cancelGen(); showOverlay(null);
+    clearTimeout(S.winT);
+    var draft = readJSON(K_DRAFT, null), src = P;
+    if (!src && draft && typeof draft.code === 'string') { var d = decode(draft.code); if (!d.err) { src = d; if (name == null) name = draft.name; } }
+    if (!src) src = blankLot(6);
+    writeCur(S);
+    S.mode = 'edit';
+    S.ed = { P: clonePuzzle(src), tool: S.ed ? S.ed.tool : 'v2', name: name || '', check: null, sol: null };
+    S.edName.value = S.ed.name;
+    S.won = false; S.sel = -1; S.hintShow = null;
+    S.root.classList.add('uj-editing');
+    S.root.classList.remove('uj-building');
+    syncMode();
+    setPuzzle(S.ed.P);
+    buildLot();
+    edChanged();
+  }
+  function leaveEditor() {
+    if (!S || S.mode !== 'edit') return;
+    saveDraft();
+    edCancelCheck();
+    S.mode = 'play';
+    S.root.classList.remove('uj-editing');
+    syncMode();
+    var cur = readJSON(K_CUR, null), back = S.edBack;
+    S.edBack = null;
+    if (back) { startLevel(back.ref); return; }
+    if (cur && typeof cur.code === 'string') { startLevel(refFromCur(cur), cur); return; }
+    var f = PACKS ? firstOpen() : null;
+    if (f) goPack(f[0], f[1]);
+  }
+  function syncMode() {
+    var ed = S.mode === 'edit';
+    S.hdr.edit.setAttribute('aria-pressed', ed ? 'true' : 'false');
+    S.panel.classList.toggle('uj-p-edit', ed);
+    layout();
+  }
+  function saveDraft() {
+    if (!S || !S.ed) return;
+    try { sset(K_DRAFT, JSON.stringify({ code: encode(S.ed.P), name: S.ed.name })); } catch (e) {}
+  }
+  function edSyncTools() {
+    TOOLS.forEach(function (t) { var b = S.edTools[t.id]; if (b) { b.classList.toggle('on', S.ed.tool === t.id); b.setAttribute('aria-pressed', S.ed.tool === t.id ? 'true' : 'false'); } });
+    S.edSize.forEach(function (b) { var on = +b.getAttribute('data-n') === S.ed.P.n; b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); });
+  }
+  // After any edit: rebuild, save the draft, re-solve (debounced).
+  function edChanged() {
+    S.ed.P = clonePuzzle(S.ed.P);
+    setPuzzle(S.ed.P);
+    if (S.sel >= S.L.k) S.sel = -1;
+    buildLot();
+    edSyncTools();
+    clearTimeout(S.draftT);
+    S.draftT = setTimeout(saveDraft, 300);
+    edScheduleCheck();
+  }
+  // A slide in the editor only moves the piece (the lot keeps its shape).
+  function edSlid() {
+    var P = S.ed.P;
+    for (var i = 0; i < P.cars.length; i++) { var c = P.cars[i]; if (c.h) c.c = S.pos[i]; else c.r = S.pos[i]; }
+    S.L = compile(P); S.pos = new Uint8Array(S.L.start);
+    syncSel();
+    clearTimeout(S.draftT);
+    S.draftT = setTimeout(saveDraft, 300);
+    edScheduleCheck();
+  }
+  function edCancelCheck() { if (S && S.ed) { clearTimeout(S.edCheckT); S.ed.sol = null; } }
+  function edScheduleCheck() {
+    edCancelCheck();
+    S.ed.check = { state: 'wait' };
+    edStatus();
+    S.edCheckT = setTimeout(edCheck, 220);
+  }
+  function edCheck() {
+    if (!S || !S.ed) return;
+    var L = compile(S.ed.P), sol = new Solver(L, L.start, { limit: CHECK_LIMIT }), code = encode(S.ed.P);
+    S.ed.sol = sol;
+    S.ed.check = { state: 'running', code: code };
+    (function slice() {
+      if (!S || !S.ed || S.ed.sol !== sol) return;
+      var st = sol.run(HINT_SLICE);
+      if (st === 'running') { S.ed.check.n = sol.explored(); edStatus(); S.edCheckT = setTimeout(slice, 0); return; }
+      S.ed.sol = null;
+      S.ed.check = { state: st === 'solved' ? (sol.dist ? 'ok' : 'zero') : st, par: sol.dist, code: code };
+      edStatus();
+    })();
+  }
+  function edStatus() {
+    var P = S.ed.P, ck = S.ed.check || {}, nv = P.cars.length - 1, nb = P.walls.length;
+    var head = '<span class="uj-k">' + P.n + '×' + P.n + '</span> ' + plural(nv, 'vehicle') + (nb ? ' · ' + plural(nb, 'block') : '') + ' — ';
+    var tail;
+    if (ck.state === 'ok') tail = '<b class="uj-good">Par ' + ck.par + '</b> · ' + TIERS[tierOf(ck.par)].name;
+    else if (ck.state === 'zero') tail = '<span class="uj-bad">Your car is already at the exit — slide it left.</span>';
+    else if (ck.state === 'unsolvable') tail = '<span class="uj-bad">No way out yet.</span> Clear a lane for your car.';
+    else if (ck.state === 'limit') tail = '<span class="uj-bad">Too many positions to solve here.</span> Add blocks or vehicles.';
+    else tail = '<span class="uj-dimt">Solving' + (ck.n ? ' · ' + ck.n.toLocaleString() + ' positions' : '…') + '</span>';
+    S.edMsg.innerHTML = head + tail + '<br><span class="uj-dimt">' + (S.coarse ? 'Tap an empty square to place · tap a piece to remove it · drag to slide.' : 'Click an empty square to place (keys 1–5 pick) · click a piece to remove it · drag to slide.') + '</span>';
+    var ok = ck.state === 'ok';
+    S.edBtn.test.disabled = !ok; S.edBtn.save.disabled = !ok; S.edBtn.share.disabled = !ok;
+  }
+  function edOccupant(cell) {
+    var P = S.ed.P, n = P.n, i, j;
+    for (i = 0; i < P.walls.length; i++) if (P.walls[i] === cell) return { wall: i };
+    for (i = 0; i < P.cars.length; i++) { var cs = cellsOf(n, P.cars[i]); for (j = 0; j < cs.length; j++) if (cs[j] === cell) return { car: i }; }
+    return null;
+  }
+  function edRemoveCar(i) {
+    if (i <= 0) return;
+    S.ed.P.cars.splice(i, 1);
+    S.sel = -1;
+    edChanged();
+  }
+  function edTap(d) {
+    var P = S.ed.P, n = P.n, cx = Math.floor(d.xy[0]), cy = Math.floor(d.xy[1]);
+    if (cx < 0 || cy < 0 || cx >= n || cy >= n) return;
+    var cell = cy * n + cx, occ = edOccupant(cell);
+    if (occ) {
+      if (occ.car === 0) { select(0); edMsgFlash('Drag your car along the exit row to set where it starts.'); return; }
+      if (occ.car != null) { edRemoveCar(occ.car); return; }
+      P.walls.splice(occ.wall, 1); edChanged(); return;
+    }
+    var tool = S.ed.tool, used = new Uint8Array(n * n);
+    P.walls.forEach(function (w) { used[w] = 1; });
+    P.cars.forEach(function (c) { cellsOf(n, c).forEach(function (x) { used[x] = 1; }); });
+    if (tool === 'wall') {
+      if (P.walls.length >= MAX_BLOCKS) { edMsgFlash('That’s the most blocks a lot can have.'); return; }
+      P.walls.push(cell); edChanged(); return;
+    }
+    if (P.cars.length >= MAX_CARS) { edMsgFlash('That’s the most vehicles a lot can have.'); return; }
+    var h = tool.charAt(0) === 'h', len = +tool.charAt(1);
+    if (h && cy === exitRow(n)) { edMsgFlash('Only your car drives across the exit row.'); return; }
+    for (var back = 0; back < len; back++) {
+      var car = { h: h ? 1 : 0, len: len, r: h ? cy : cy - back, c: h ? cx - back : cx };
+      if (car.r < 0 || car.c < 0 || (h ? car.c + len > n : car.r + len > n)) continue;
+      var cs = cellsOf(n, car), ok = true;
+      for (var j = 0; j < cs.length; j++) if (used[cs[j]]) { ok = false; break; }
+      if (!ok) continue;
+      P.cars.push(car);
+      edChanged();
+      return;
+    }
+    edMsgFlash('No room for a ' + (len === 3 ? 'truck' : 'car') + ' there.');
+  }
+  function edMsgFlash(t) {
+    toast(t, 'info');
+  }
+  function edResize(n) {
+    if (n === S.ed.P.n) return;
+    var P = S.ed.P, ex = exitRow(n), Q = { n: n, walls: [], cars: [] }, used = new Uint8Array(n * n);
+    var hero = { h: 1, len: 2, r: ex, c: Math.min(P.cars[0].c, n - 3) };
+    Q.cars.push(hero);
+    cellsOf(n, hero).forEach(function (x) { used[x] = 1; });
+    P.walls.forEach(function (w) {
+      var r = (w / P.n) | 0, c = w % P.n;
+      if (r < n && c < n && !used[r * n + c]) { used[r * n + c] = 1; Q.walls.push(r * n + c); }
+    });
+    P.cars.slice(1).forEach(function (c) {
+      if (c.h ? c.c + c.len > n || c.r >= n : c.r + c.len > n || c.c >= n) return;
+      if (c.h && c.r === ex) return;
+      var cs = cellsOf(n, c);
+      for (var j = 0; j < cs.length; j++) if (used[cs[j]]) return;
+      cs.forEach(function (x) { used[x] = 1; });
+      Q.cars.push({ h: c.h, len: c.len, r: c.r, c: c.c });
+    });
+    S.ed.P = Q;
+    S.sel = -1;
+    edChanged();
+  }
+  function edClear() {
+    S.ed.P = blankLot(S.ed.P.n);
+    S.ed.name = ''; S.edName.value = '';
+    S.sel = -1;
+    edChanged();
+  }
+  function edReady() { var c = S.ed && S.ed.check; return c && c.state === 'ok' && c.code === encode(S.ed.P) ? c : null; }
+  function edTest() {
+    var c = edReady();
+    if (!c) return;
+    saveDraft();
+    S.edReturn = { P: clonePuzzle(S.ed.P), name: S.ed.name, tool: S.ed.tool };
+    S.root.classList.remove('uj-editing');
+    startLevel({ kind: 'test', code: c.code, par: c.par });
+    syncMode();
+  }
+  function backToEditor() {
+    var r = S.edReturn;
+    showOverlay(null);
+    openEditor(r ? r.P : null, r ? r.name : null);
+  }
+  function edSave() {
+    var c = edReady();
+    if (!c) return;
+    var name = (S.edName.value || '').trim().slice(0, 40);
+    data.mine[c.code] = { o: c.par, u: nowS(), name: name || 'Untitled lot' };
+    delete data.gone[c.code];
+    persist();
+    toast('Saved to My lots · par ' + c.par, 'success');
+  }
+  function edShare() { var c = edReady(); if (c) showOverlay('share', { code: c.code, par: c.par }); }
+  function refFromCur(cur) {
+    var r = { kind: cur.kind, code: cur.code, par: cur.par };
+    if (cur.kind === 'pack') { r.pack = cur.pack; r.idx = cur.idx; }
+    if (cur.kind === 'daily') r.day = cur.day;
+    if (cur.kind === 'endless') r.tier = cur.tier;
+    if (cur.kind === 'mine') r.name = cur.name;
+    return r;
+  }
+  function curValid(cur) {
+    if (!cur || typeof cur.code !== 'string' || !(cur.par > 0) || decode(cur.code).err) return false;
+    if (cur.kind === 'pack') { var f = PACKS && PACKS[cur.pack] && PACKS[cur.pack].levels[cur.idx]; return !!f && f.code === cur.code; }
+    if (cur.kind === 'daily') return cur.day === today();
+    if (cur.kind === 'endless') return cur.tier >= 0 && cur.tier <= 4;
+    return cur.kind === 'mine';
+  }
+
+  // ---------- open / close ----------
+  function teardown() {
+    if (!S) return;
+    var s = S;
+    try { if (s.mode === 'edit') saveDraft(); else writeCur(s); } catch (e) {}
+    S = null;
+    clearTimeout(s.curT); clearTimeout(s.winT); clearTimeout(s.genT); clearTimeout(s.hintT); clearTimeout(s.draftT); clearTimeout(s.edCheckT); clearTimeout(s.resizeT);
+    if (s.raf) cancelAnimationFrame(s.raf);
+    s.gen = null; s.hintRun = null;
+    if (s.ed) s.ed.sol = null;
+    document.removeEventListener('keydown', s.onKey, true);
+    window.removeEventListener('resize', s.onResize);
+    if (window.visualViewport) window.visualViewport.removeEventListener('resize', s.onResize);
+    if (s.ro) s.ro.disconnect();
+    window.removeEventListener('pagehide', s.onHide);
+    s.snd.close();
+  }
+  function closePanel() {
+    var p = document.getElementById(PANEL_ID);
+    teardown();
+    if (p) p.remove();
+    try { if (!(window.matchMedia && matchMedia('(pointer: coarse)').matches)) Cade.editor.focus(); } catch (e) {}
+  }
+  function open() {
+    Cade.closeAllMenus();
+    var ex = document.getElementById(PANEL_ID);
+    if (ex) {
+      if (Cade.isMinimized && Cade.isMinimized(ex) && Cade.restorePanel) { Cade.restorePanel(ex); return; }
+      closePanel(); return;
+    }
+    var mm = window.matchMedia, coarse = !!(mm && mm('(pointer: coarse)').matches);
+    var tb = function (act, icon, title, cls) { return '<button type="button" class="uj-tb' + (cls ? ' ' + cls : '') + '" data-act="' + act + '" title="' + title + '" aria-label="' + title.replace(/ \(.*\)$/, '') + '">' + icon + '</button>'; };
+    var body = '<div class="uj">' +
+      '<div class="uj-hud"><div class="uj-ttl"><span class="uj-k uj-hk"></span><b class="uj-hv"></b></div>' +
+        '<div class="uj-reads"><div class="uj-rd"><span class="uj-k">Moves</span><b class="uj-hm">–</b></div><div class="uj-rd"><span class="uj-k">Par</span><b class="uj-hp">–</b></div>' +
+        '<div class="uj-rd uj-rh" style="display:none"><span class="uj-k">Hints</span><b class="uj-hh">0</b></div></div></div>' +
+      '<div class="uj-edtop"><div class="uj-seg uj-size" role="radiogroup" aria-label="Lot size">' + [6, 7, 8].map(function (n) { return '<button type="button" role="radio" data-n="' + n + '">' + n + '×' + n + '</button>'; }).join('') + '</div>' +
+        '<input class="uj-name" type="text" maxlength="40" placeholder="Name your lot" aria-label="Lot name" spellcheck="false"></div>' +
+      '<div class="uj-tools" role="toolbar" aria-label="Pieces">' + TOOLS.map(function (t) {
+        return '<button type="button" class="uj-tool" data-tool="' + t.id + '" title="' + t.label + ' ' + t.sub + ' (' + t.key + ')" aria-pressed="false"><i class="uj-ti uj-ti-' + t.id + '"></i><span>' + t.label + '</span><em>' + t.sub + '</em></button>';
+      }).join('') + '</div>' +
+      '<div class="uj-stage"><div class="uj-curb"></div><div class="uj-gap" aria-hidden="true"></div>' +
+        '<div class="uj-apron" aria-hidden="true">' + svg('<path d="M6 6l6 6-6 6"/><path d="M13 6l6 6-6 6"/>') + '</div>' +
+        '<div class="uj-lot" tabindex="0" role="application" aria-roledescription="parking lot" aria-label="Parking lot. Tab picks a vehicle, arrow keys slide it.">' +
+          '<div class="uj-track" style="display:none"></div><div class="uj-ghost" style="display:none"></div><svg class="uj-arrow" style="display:none" aria-hidden="true"></svg></div>' +
+        '<div class="uj-busytxt" role="status"></div></div>' +
+      '<div class="uj-msg"></div>' +
+      '<div class="uj-edmsg" aria-live="polite"></div>' +
+      '<div class="uj-bar">' + tb('undo', IC.undo, 'Undo (Z)') + tb('redo', IC.redo, 'Redo (Y)') + tb('restart', IC.restart, 'Restart (R)') + tb('hint', IC.bulb, 'Hint (H)', 'uj-hintb') +
+        '<span class="uj-sp"></span>' + tb('back', IC.back, 'Back to the editor (Esc)') + tb('prev', IC.prev, 'Previous lot (P)') + tb('next', IC.next, 'Next lot (N)') + '</div>' +
+      '<div class="uj-edbar"><button type="button" class="uj-b2" data-ed="done" title="Back to playing (Esc)">' + IC.prev + ' Done</button>' +
+        '<button type="button" class="uj-b2" data-ed="clear">Clear</button><span class="uj-sp"></span>' +
+        '<button type="button" class="uj-b2" data-ed="share">Share</button><button type="button" class="uj-b2" data-ed="save">Save</button>' +
+        '<button type="button" class="uj-go2" data-ed="test" title="Play it (T)">' + IC.play + ' Test</button></div>' +
+      '<div class="uj-ovl" style="display:none"></div>' +
+      '<div class="uj-live" aria-live="polite"></div></div>';
+    var p = Cade.mkPanel(PANEL_ID, '🚙 Unjam', body);
+    if (Cade.markGamePanel) Cade.markGamePanel(p);
+    else { try { Cade.editor.contentDOM.blur(); } catch (e) {} }
+    if (coarse) p.classList.add('uj-coarse');
+    var hb = document.createElement('span');
+    hb.className = 'uj-hbtns';
+    hb.innerHTML = '<button type="button" class="uj-hb" data-act="levels" title="Lots (L)" aria-label="Lots" aria-pressed="false">' + IC.grid + '</button>' +
+      '<button type="button" class="uj-hb" data-act="edit" title="Editor (E)" aria-label="Editor" aria-pressed="false">' + IC.edit + '</button>' +
+      '<button type="button" class="uj-hb" data-act="help" title="How to play (?)" aria-label="How to play" aria-pressed="false">' + IC.help + '</button>';
+    var head = p.querySelector('.cade-panel-head');
+    if (head) head.insertBefore(hb, p.querySelector('.cade-panel-popbtn') || p.querySelector('.cade-panel-minbtn') || p.querySelector('.cade-panel-x'));
+    hb.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+    var root = p.querySelector('.uj'), q = function (s) { return p.querySelector(s); };
+    var pf = prefs();
+    S = {
+      panel: p, root: root, stage: q('.uj-stage'), curb: q('.uj-curb'), gapEl: q('.uj-gap'), apron: q('.uj-apron'), lotEl: q('.uj-lot'),
+      trackEl: q('.uj-track'), ghostEl: q('.uj-ghost'), arrowEl: q('.uj-arrow'), busyEl: q('.uj-busytxt'),
+      ovl: q('.uj-ovl'), live: q('.uj-live'), msgEl: q('.uj-msg'), edMsg: q('.uj-edmsg'), edName: q('.uj-name'),
+      hudK: q('.uj-hk'), hudV: q('.uj-hv'), hudMoves: q('.uj-hm'), hudPar: q('.uj-hp'), hudHints: q('.uj-hh'), hudHintsBox: q('.uj-rh'),
+      btn: {}, edBtn: {}, edTools: {}, edSize: Array.prototype.slice.call(p.querySelectorAll('.uj-size button')),
+      hdr: { levels: hb.querySelector('[data-act="levels"]'), edit: hb.querySelector('[data-act="edit"]'), help: hb.querySelector('[data-act="help"]') },
+      snd: new Snd(pf.sound === 1), coarse: coarse, mode: 'play',
+      ref: null, P: null, L: null, pos: null, hist: [], fut: [], hints: 0, won: false, sel: -1,
+      carEls: [], wallEls: [], ptr: null, raf: 0, ovlKind: null, gen: null, hintRun: null, hintPath: null, hintShow: null,
+      cs: 40, F: 8, E: 16, gap: 3, ed: null, openPack: null
+    };
+    ['undo', 'redo', 'restart', 'hint', 'prev', 'next', 'back'].forEach(function (a) { S.btn[a] = p.querySelector('.uj-bar [data-act="' + a + '"]'); });
+    ['test', 'save', 'share'].forEach(function (a) { S.edBtn[a] = p.querySelector('[data-ed="' + a + '"]'); });
+    TOOLS.forEach(function (t) { S.edTools[t.id] = p.querySelector('[data-tool="' + t.id + '"]'); });
+    p._onClose = teardown;
+    loadData();
+
+    S.onKey = onKey;
+    document.addEventListener('keydown', S.onKey, true);
+    p.addEventListener('cade-panel-minimize', function () { if (S && S.panel === p) { writeCur(S); if (S.raf) { cancelAnimationFrame(S.raf); S.raf = 0; } } });
+    p.addEventListener('cade-panel-restore', function () { if (S && S.panel === p) layout(); });
+    S.onResize = function () { if (!S) return; clearTimeout(S.resizeT); S.resizeT = setTimeout(function () { if (S && !isMin()) layout(); }, 100); };
+    window.addEventListener('resize', S.onResize);
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', S.onResize);
+    S.onHide = function () { if (S) { if (S.mode === 'edit') saveDraft(); else writeCur(S); } };
+    window.addEventListener('pagehide', S.onHide);
+    if (window.ResizeObserver) {
+      var lastW = 0;
+      S.ro = new ResizeObserver(function () {
+        if (!S || !(p.classList.contains('cade-sized') || p.classList.contains('cade-popped') || p.__snap)) return;
+        var w = p.clientWidth;
+        if (Math.abs(w - lastW) < 2) return;
+        lastW = w; S.onResize();
+      });
+      S.ro.observe(p);
+    }
+
+    var lot = S.lotEl;
+    lot.addEventListener('pointerdown', onDown);
+    lot.addEventListener('pointermove', onMove);
+    lot.addEventListener('pointerup', onUp);
+    lot.addEventListener('pointercancel', onUp);
+    lot.addEventListener('lostpointercapture', function (e) { if (S && S.ptr && S.ptr.id === e.pointerId) onUp({ pointerId: e.pointerId, type: 'pointercancel', timeStamp: e.timeStamp }); });
+    lot.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    lot.addEventListener('focus', function () { if (S && S.mode === 'play' && S.sel < 0 && S.L && !S.won && !S.ptr && S.kbd) select(0); });
+    S.ovl.addEventListener('click', onOverlayClick);
+    root.addEventListener('keydown', function () { if (S) S.kbd = true; }, true);
+    root.addEventListener('pointerdown', function () { if (S) S.kbd = false; }, true);
+    p.querySelector('.uj-bar').addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('button') : null;
+      if (!b || !S || b.disabled) return;
+      S.snd.ensure();
+      var a = b.getAttribute('data-act');
+      if (a === 'undo') doUndo();
+      else if (a === 'redo') doRedo();
+      else if (a === 'restart') doRestart();
+      else if (a === 'hint') hint();
+      else if (a === 'prev' && S.ref && S.ref.kind === 'pack') goPack(S.ref.pack, S.ref.idx - 1);
+      else if (a === 'next') nextLevel();
+      else if (a === 'back') backToEditor();
+      if (e.detail > 0) { try { b.blur(); } catch (er) {} }
+    });
+    p.querySelector('.uj-tools').addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('button') : null;
+      if (!b || !S || !S.ed) return;
+      S.ed.tool = b.getAttribute('data-tool');
+      edSyncTools();
+    });
+    p.querySelector('.uj-size').addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('button') : null;
+      if (b && S && S.ed) edResize(+b.getAttribute('data-n'));
+    });
+    p.querySelector('.uj-edbar').addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('button') : null;
+      if (!b || !S || !S.ed || b.disabled) return;
+      var a = b.getAttribute('data-ed');
+      if (a === 'done') leaveEditor();
+      else if (a === 'clear') edClear();
+      else if (a === 'test') edTest();
+      else if (a === 'save') edSave();
+      else if (a === 'share') edShare();
+    });
+    S.edName.addEventListener('input', function () { if (S && S.ed) { S.ed.name = S.edName.value; clearTimeout(S.draftT); S.draftT = setTimeout(saveDraft, 400); } });
+    S.edName.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); S.edName.blur(); } });
+    hb.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('button') : null;
+      if (!b || !S) return;
+      var a = b.getAttribute('data-act');
+      if (a === 'levels') showOverlay(S.ovlKind === 'levels' ? null : 'levels');
+      else if (a === 'help') showOverlay(S.ovlKind === 'help' ? null : 'help');
+      else if (a === 'edit') { if (S.mode === 'edit') leaveEditor(); else { if (S.ref && S.ref.kind !== 'test' && !S.gen) S.edBack = null; openEditor(null); } }
+      try { b.blur(); } catch (er) {}
+    });
+
+    setMsg('Loading lots…', '');
+    syncHud();
+    layout();
+    ensurePacks().then(function () {
+      if (!S || S.panel !== p) return;
+      var cur = readJSON(K_CUR, null);
+      if (curValid(cur)) startLevel(refFromCur(cur), cur);
+      else { var f = firstOpen(); goPack(f[0], f[1]); }
+      if (!sget(K_SEEN)) { sset(K_SEEN, '1'); showOverlay('help'); }
+    }, function () {
+      if (!S || S.panel !== p) return;
+      setMsg('The packs didn’t load (offline?). The daily, endless lots and the editor still work.', 'warn');
+      syncHud();
+    });
+    requestAnimationFrame(function () { if (S && S.panel === p) layout(); });
+  }
+
+  Cade.registerWidget({
+    name: NAME,
+    description: 'Slide cars and trucks to clear a lane for yours — 200 solver-checked lots, a daily, endless and an editor',
+    icon: '🚙',
+    tags: 'game,puzzle,sliding block,slide,cars,traffic,parking,jam,unjam,logic,brain,daily,editor,levels',
+    open: open
+  });
 })();

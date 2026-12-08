@@ -47,30 +47,48 @@ var PACKS = [
     g(P6, { cars: [10, 14], keep: 8, climb: 40, count: 4, lo: 44, hi: 70 }),
     g(P6, { cars: [10, 14], keep: 8, climb: 40, walls: [1, 2], count: 8, lo: 35, hi: 70 }),
     { n: 7, cars: [12, 16], trucks: 0.35, keep: 10, climb: 40, walls: [1, 3], count: 10, lo: 35, hi: 70 },
-    { n: 8, cars: [13, 17], trucks: 0.45, keep: 12, climb: 40, walls: [2, 5], count: 8, lo: 35, hi: 70, limit: 60000 }
+    { n: 8, cars: [16, 19], trucks: 0.5, keep: 13, climb: 40, walls: [4, 7], count: 8, lo: 35, hi: 70, limit: 150000 }
   ] }
 ];
 
-// One pack → [{ code, par, n, group }] in play order.
-function buildPack(pk, log) {
+// A unit of work: some slots of one group → [{ code, par, n }]. Seeds depend
+// only on (pack, group, slot, attempt), so the split doesn't change the result.
+function slotsOf(gr) { return gr.pars ? gr.pars.map(function (p) { return [p, p]; }) : rep([gr.lo, gr.hi], gr.count); }
+function buildUnit(pk, gi, from, to, log) {
+  var gr = pk.groups[gi], slots = slotsOf(gr), seen = {}, got = [];
+  for (var si = from; si < to; si++) {
+    var rg = slots[si];
+    for (var attempt = 0; attempt < 50; attempt++) {
+      var spec = g(gr, { lo: rg[0], hi: rg[1], budget: 6000 });
+      var t0 = Date.now(), res = U.generate('unjam:' + pk.id + ':' + gi + ':' + si + ':' + attempt, spec);
+      if (res.fail) { log(pk.id + ' g' + gi + ' #' + si + ' attempt ' + attempt + ' failed'); continue; }
+      var code = U.encode(res.P);
+      if (seen[code]) continue;
+      seen[code] = 1;
+      got.push({ code: code, par: res.moves, n: res.P.n, si: si });
+      log(pk.id + ' g' + gi + ' #' + si + ' par ' + res.moves + ' (' + Math.round((Date.now() - t0) / 100) / 10 + ' s, ' + res.tries + ' tries) ' + code);
+      break;
+    }
+  }
+  return got;
+}
+function units() {
+  var out = [];
+  PACKS.forEach(function (pk) {
+    pk.groups.forEach(function (gr, gi) {
+      var n = slotsOf(gr).length, chunk = gr.n === 8 ? 1 : gr.n === 7 ? 2 : 10;
+      for (var a = 0; a < n; a += chunk) out.push({ pack: pk.id, gi: gi, from: a, to: Math.min(n, a + chunk), cost: (gr.n === 8 ? 40 : gr.n === 7 ? 6 : 1) * (gr.lo || 0) });
+    });
+  });
+  return out.sort(function (a, b) { return b.cost - a.cost; });
+}
+// Put a pack together: groups in order, each sorted by par; duplicates dropped.
+function assemble(pk, results) {
   var seen = {}, out = [];
   pk.groups.forEach(function (gr, gi) {
-    var slots = gr.pars ? gr.pars.map(function (p) { return [p, p]; }) : rep([gr.lo, gr.hi], gr.count);
-    var got = [];
-    slots.forEach(function (rg, si) {
-      for (var attempt = 0; attempt < 50; attempt++) {
-        var spec = g(gr, { lo: rg[0], hi: rg[1], budget: 6000 });
-        var t0 = Date.now(), res = U.generate('unjam:' + pk.id + ':' + gi + ':' + si + ':' + attempt, spec);
-        if (res.fail) { log(pk.id + ' g' + gi + ' #' + si + ' attempt ' + attempt + ' failed'); continue; }
-        var code = U.encode(res.P);
-        if (seen[code]) continue;
-        seen[code] = 1;
-        got.push({ code: code, par: res.moves, n: res.P.n, group: gi });
-        log(pk.id + ' g' + gi + ' #' + si + ' par ' + res.moves + ' (' + (Date.now() - t0) + ' ms, ' + res.tries + ' tries) ' + code);
-        break;
-      }
-    });
-    got.sort(function (a, b) { return a.par - b.par || (a.code < b.code ? -1 : a.code > b.code ? 1 : 0); });
+    var got = results.filter(function (r) { return r.gi === gi; }).reduce(function (a, r) { return a.concat(r.levels); }, []);
+    got = got.filter(function (l) { if (seen[l.code]) return false; seen[l.code] = 1; return true; });
+    got.sort(function (a, b) { return a.par - b.par || a.si - b.si; });
     out = out.concat(got);
   });
   return out;
@@ -115,50 +133,50 @@ if (require.main === module) {
     console.log(errs.length ? errs.join('\n') : 'unjam levels ok: ' + D.packs.map(function (p) { return p.id + ' ' + p.levels.length; }).join(', '));
     process.exit(errs.length ? 1 : 0);
   }
-  var only = args.indexOf('--pack') >= 0 ? args[args.indexOf('--pack') + 1] : null;
-  if (only) {                                   // a worker: build one pack, send it back
-    var pk = PACKS.filter(function (p) { return p.id === only; })[0];
-    var lv = buildPack(pk, function (s) { process.stderr.write(s + '\n'); });
+  if (args.indexOf('--unit') >= 0) {                // a worker: build one unit, send it back
+    var u = JSON.parse(args[args.indexOf('--unit') + 1]);
+    var pk = PACKS.filter(function (p) { return p.id === u.pack; })[0];
+    var lv = buildUnit(pk, u.gi, u.from, u.to, function (s) { process.stderr.write(s + '\n'); });
     if (process.send) process.send(lv); else console.log(JSON.stringify(lv));
     return;
   }
   var jobs = args.indexOf('--jobs') >= 0 ? +args[args.indexOf('--jobs') + 1] : 4;
-  var t0 = Date.now(), results = {}, queue = PACKS.map(function (p) { return p.id; }), running = 0;
-  var cp = require('child_process');
+  var t0 = Date.now(), done = [], queue = units(), running = 0, cp = require('child_process');
   function finish() {
+    var lists = {};
     var packs = PACKS.map(function (p) {
-      return { id: p.id, name: p.name, levels: results[p.id].map(function (l) { return l.code + ':' + l.par; }) };
+      lists[p.id] = assemble(p, done.filter(function (r) { return r.pack === p.id; }));
+      return { id: p.id, name: p.name, levels: lists[p.id].map(function (l) { return l.code + ':' + l.par; }) };
     });
     var errs = verify(packs);
     if (errs.length) { console.error(errs.join('\n')); process.exit(1); }
     write(packs);
-    packs.forEach(function (p, i) {
-      var pars = results[p.id].map(function (l) { return l.par; });
-      console.log(p.id + ': ' + p.levels.length + ' levels, par ' + Math.min.apply(null, pars) + '–' + Math.max.apply(null, pars) +
-        ', sizes ' + Object.keys(results[p.id].reduce(function (a, l) { a[l.n] = 1; return a; }, {})).join('/'));
-      void i;
+    packs.forEach(function (p) {
+      var L = lists[p.id], pars = L.map(function (l) { return l.par; });
+      console.log(p.id + ': ' + L.length + ' levels, par ' + Math.min.apply(null, pars) + '–' + Math.max.apply(null, pars) +
+        ', sizes ' + Object.keys(L.reduce(function (a, l) { a[l.n] = (a[l.n] || 0) + 1; return a; }, {})).join('/'));
     });
     console.log('wrote ' + OUT + ' (' + fs.statSync(OUT).size + ' bytes) in ' + Math.round((Date.now() - t0) / 1000) + ' s');
   }
   function next() {
     if (!queue.length) { if (!running) finish(); return; }
-    var id = queue.shift();
+    var u = queue.shift();
     running++;
     if (jobs <= 1) {
-      results[id] = buildPack(PACKS.filter(function (p) { return p.id === id; })[0], function (s) { console.log(s); });
+      var pk = PACKS.filter(function (p) { return p.id === u.pack; })[0];
+      done.push({ pack: u.pack, gi: u.gi, levels: buildUnit(pk, u.gi, u.from, u.to, function (s) { console.log(s); }) });
       running--; next(); return;
     }
-    var ch = cp.fork(__filename, ['--pack', id], { stdio: ['ignore', 'inherit', 'inherit', 'ipc'] });
-    ch.on('message', function (m) { results[id] = m; });
+    var got = null, ch = cp.fork(__filename, ['--unit', JSON.stringify(u)], { stdio: ['ignore', 'inherit', 'inherit', 'ipc'] });
+    ch.on('message', function (m) { got = m; });
     ch.on('exit', function (code) {
       running--;
-      if (code || !results[id]) { console.error('pack ' + id + ' failed'); process.exit(1); }
+      if (code || !got) { console.error('unit ' + JSON.stringify(u) + ' failed'); process.exit(1); }
+      done.push({ pack: u.pack, gi: u.gi, levels: got });
       next();
     });
   }
-  // the slow packs first, so the processes finish together
-  queue = ['expert', 'hard', 'medium', 'easy', 'beginner'];
   for (var j = 0; j < Math.max(1, jobs); j++) next();
 }
 
-module.exports = { PACKS: PACKS, buildPack: buildPack, verify: verify, readFile: readFile };
+module.exports = { PACKS: PACKS, buildUnit: buildUnit, units: units, assemble: assemble, verify: verify, readFile: readFile };

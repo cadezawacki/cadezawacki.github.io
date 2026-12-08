@@ -351,14 +351,15 @@
     return {
       L: L, tiles: tiles, pts: new Uint8Array(n), trains: [], t: 0, si: 0, nid: 0,
       spawns: spawns, total: spawns.length, done: 0, res: null, fx: null, seen: null,
-      maxT: (spawns.length ? spawns[spawns.length - 1].t : 0) + 8 * n + 40, last: 0
+      maxT: (spawns.length ? spawns[spawns.length - 1].t : 0) + 8 * n + 40, last: 0, hist: null, dec: null
     };
   }
   function cloneWorld(W) {
     return {
       L: W.L, tiles: W.tiles.slice(), pts: W.pts.slice(),
       trains: W.trains.map(function (tr) { return { id: tr.id, c: tr.c, k: tr.k, a: tr.a, b: tr.b, st: tr.st, left: tr.left }; }),
-      t: W.t, si: W.si, nid: W.nid, spawns: W.spawns, total: W.total, done: W.done, res: W.res, fx: null, seen: null, maxT: W.maxT, last: W.last
+      t: W.t, si: W.si, nid: W.nid, spawns: W.spawns, total: W.total, done: W.done, res: W.res, fx: null, seen: null, maxT: W.maxT, last: W.last,
+      hist: W.hist ? W.hist.slice() : null, dec: W.dec ? W.dec.slice() : null
     };
   }
   function nb(L, k, d) {
@@ -418,7 +419,10 @@
       if (tr.st === DWELL) continue;
       tr.nk = nb(L, tr.k, tr.b);
       act.push(tr);
-      if (solver && unlaid(W, tr.nk)) return { need: tr.nk, edge: opp(tr.b) };
+      if (solver) {
+        if (unlaid(W, tr.nk)) return { need: tr.nk, edge: opp(tr.b) };
+        if (W.dec && upgradable(W, tr.nk, opp(tr.b))) return { need: tr.nk, edge: opp(tr.b), up: true };
+      }
     }
     var onSig = [];
     for (i = 0; i < act.length; i++) {
@@ -506,6 +510,7 @@
       var st = W.pts[tr.k], x = exitOf(t, tr.a, st);
       if (x < 0) x = opp(tr.a);
       if (!dead[tr.id] && isFacing(t, tr.a)) { W.pts[tr.k] = st ^ 1; if (!solver) fx.flip.push(tr.k); }
+      if (W.hist && L.kind[tr.k] === EMPTY) W.hist[tr.k] = { v: tr.a * 4 + x, n: W.hist[tr.k] };
       tr.b = x;
     }
     W.t++;
@@ -578,11 +583,43 @@
   // onto open ground, tries every piece that train could enter. Only cells a
   // train actually visits get track, so the search covers every useful layout;
   // a 0-1 distance bound prunes branches that can't reach a station in time.
+  // Solver: a laid straight or curve may still turn out to be a crossing or
+  // points, decided when the next train rolls onto it.
+  function upgradable(W, k, e) {
+    if (k < 0 || W.L.kind[k] !== EMPTY || !W.tiles[k] || W.dec[k] === W.t + 1) return false;
+    var t = W.tiles[k], kd = t >> 3, al = W.L.allow;
+    if (kd === STRAIGHT) return al.p || (al.x && !((tileMask(t) >> e) & 1));
+    return kd === CURVE && al.p;
+  }
+  // Replays the passages through a cell on a points tile: the state it would
+  // be in now, or -1 if those trains couldn't have gone that way.
+  function replayPts(P, h) {
+    var seq = [], st = 0;
+    for (; h; h = h.n) seq.push(h.v);
+    for (var i = seq.length - 1; i >= 0; i--) {
+      var a = seq[i] >> 2, x = seq[i] & 3;
+      if (exitOf(P, a, st) !== x) return -1;
+      if (isFacing(P, a)) st ^= 1;
+    }
+    return st;
+  }
+  function upgrades(W, k, e) {
+    var t = W.tiles[k], m = tileMask(t), al = W.L.allow, out = [];
+    if ((m >> e) & 1) out.push([t, W.pts[k]]);
+    if ((t >> 3) === STRAIGHT && al.x && !((m >> e) & 1)) out.push([T(CROSS, 0), 0]);
+    if (al.p) {
+      for (var o = 0; o < 8; o++) {
+        var P = T(POINTS, o), pm = tileMask(P);
+        if ((pm & m) !== m || !((pm >> e) & 1)) continue;
+        var st = replayPts(P, W.hist[k]);
+        if (st >= 0) out.push([P, st]);
+      }
+    }
+    return out;
+  }
   function choicesFor(e, allow) {
     var out = [T(STRAIGHT, e & 1)], o;
     for (o = 0; o < 4; o++) { var ct = T(CURVE, o); if ((tileMask(ct) >> e) & 1) out.push(ct); }
-    if (allow.x) out.push(T(CROSS, 0));
-    if (allow.p) for (o = 0; o < 8; o++) { var pt = T(POINTS, o); if ((tileMask(pt) >> e) & 1) out.push(pt); }
     if (allow.s) out.push(T(SIGNAL, e & 1));
     return out;
   }
@@ -636,6 +673,17 @@
     function rec(W, used) {
       for (var guard = 0; guard < 5000; guard++) {
         var r = phase(W, true);
+        if (r && r.up) {
+          var ups = upgrades(W, r.need, r.edge);
+          for (var u = 0; u < ups.length; u++) {
+            if (++nodes > limit) { aborted = true; return false; }
+            var Wu = cloneWorld(W);
+            Wu.tiles[r.need] = ups[u][0]; Wu.pts[r.need] = ups[u][1]; Wu.dec[r.need] = W.t + 1;
+            if (rec(Wu, used)) return true;
+            if (aborted) return false;
+          }
+          return false;
+        }
         if (r && r.need != null) {
           if (used >= max) return false;
           var cs = choicesFor(r.edge, allow);
@@ -657,7 +705,9 @@
       }
       return false;
     }
-    var W0 = start(newWorld(L, base));
+    var W0 = newWorld(L, base);
+    W0.hist = new Array(L.n); W0.dec = new Int32Array(L.n).fill(-1);
+    start(W0);
     if (W0.res) return { ok: false, nodes: 0 };
     if (lowerBound(W0) > max) return { ok: false, nodes: 0 };
     var ok = rec(W0, 0);
