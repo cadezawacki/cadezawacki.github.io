@@ -2901,9 +2901,11 @@
       if (!e) return '';
       var E2 = EVENTS[e.k];
       h = '<div class="cl-title">' + esc(E2.title.toUpperCase()) + '</div><p>' + esc(E2.text(s, e)) + '</p><div class="cl-choices">';
+      var first = -1;     // the first choice you can afford gets the strong style
+      E2.choices.forEach(function (ch, i) { if (first < 0 && choiceOk(s, ch)) first = i; });
       E2.choices.forEach(function (ch, i) {
         var can = choiceOk(s, ch);
-        h += '<button type="button" class="cl-go cl-ch' + (i ? ' alt' : '') + '" data-a="choose" data-id="' + e.id + '" data-n="' + ch.id + '"' + (can ? '' : ' aria-disabled="true"') + '><b>' + esc(ch.label) + (can ? '' : ' <i>(not enough)</i>') + '</b>' + (ch.hint ? '<span>' + esc(ch.hint) + '</span>' : '') + '</button>';
+        h += '<button type="button" class="cl-go cl-ch' + (i !== first ? ' alt' : '') + '" data-a="choose" data-id="' + e.id + '" data-n="' + ch.id + '"' + (can ? '' : ' aria-disabled="true"') + '><b>' + esc(ch.label) + (can ? '' : ' <i>(need ' + esc(lackText(s, ch.need)) + ')</i>') + '</b>' + (ch.hint ? '<span>' + esc(ch.hint) + '</span>' : '') + '</button>';
       });
       return h + '</div><p class="cl-sub">The colony waits while you decide. Later: ' + esc(defLabel(s, e)) + ' after ' + shortDate(e.exp) + '.</p>' +
         '<button type="button" class="cl-lnk" data-a="card-ok">Decide later</button>';
