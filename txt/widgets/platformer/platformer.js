@@ -42,7 +42,7 @@
     dashV: 21, dashT: 15, dashEndMul: 0.45,
     springV: 25.5, stompV: 12.5, stompHiV: 17.5,
     corner: 0.36, ledge: 0.32,
-    conv: 3.4, wind: 30, windMax: 11, updraft: 120, upMax: 9.5, lowG: 0.6,
+    conv: 3.4, windV: 3.6, windRamp: 16, updraft: 120, upMax: 9.5, lowG: 0.6,
     platV: 2.6, platPause: 54,
     respawn: 54
   };
@@ -246,7 +246,7 @@
   function makePlayer() {
     return { x: 0, y: 0, px: 0, py: 0, vx: 0, vy: 0, face: 1, ground: false, coyote: 0, buf: 0, cut: false, pb: 0,
       wall: 0, lastWall: 0, wallCoy: 0, lock: 0, lockDir: 0, dashT: 0, dashOk: true, surf: 0, plat: -1,
-      dead: false, deadT: 0, onSw: false, landV: 0, airT: 0, slide: false, dropT: 0, lockedT: 0 };
+      dead: false, deadT: 0, onSw: false, landV: 0, airT: 0, slide: false, dropT: 0, lockedT: 0, wv: 0 };
   }
   function makeFoe(L, e) {
     var f = { k: e.k, x0: e.x, y0: e.y, x: e.x, y: e.y, px: e.x, py: e.y, w: 0.8, h: 0.7, vx: 0, vy: 0, dir: -1, t: 0, alive: true, hp: 1, inv: 0, st: 0, lo: e.lo || 0, hi: e.hi || 0, per: e.per || 120, ph: e.ph || 0, ground: true };
@@ -266,7 +266,7 @@
     else { sx = 1; sy = 1; }
     p.x = sx + (1 - PW) / 2; p.y = sy + 1 - PH; p.px = p.x; p.py = p.y;
     p.vx = 0; p.vy = 0; p.ground = false; p.coyote = 0; p.buf = 0; p.dashT = 0; p.dashOk = true; p.plat = -1;
-    p.lock = 0; p.wall = 0; p.wallCoy = 0; p.surf = 0; p.dead = false; p.deadT = 0; p.cut = false; p.airT = 0; p.dropT = 0;
+    p.lock = 0; p.wall = 0; p.wallCoy = 0; p.surf = 0; p.wv = 0; p.dead = false; p.deadT = 0; p.cut = false; p.airT = 0; p.dropT = 0;
   }
   function cloneGame(G) {
     var C = {
@@ -482,6 +482,8 @@
     }
 
     var cell = fieldAt(G, p.x + PW / 2, p.y + PH / 2);
+    // wind: a drift that eases in and out on top of Tibb's own speed
+    p.wv = approach(p.wv, cell === T_WINDR ? K.windV : cell === T_WINDL ? -K.windV : 0, K.windRamp * DT);
     p.wall = (L.wj && !p.ground) ? wallSide(G) : 0;
     if (p.wall) { p.lastWall = p.wall; p.wallCoy = K.wallCoyote; } else if (p.wallCoy > 0) p.wallCoy--;
 
@@ -501,11 +503,6 @@
         else a = !d2 ? K.airDec : (p.vx * d2 < 0 ? K.airTurn : K.airAcc);
         if (d2 && p.vx * d2 > K.run) a = p.ground ? K.dec * 0.5 : K.airDec;   // overspeed bleeds off gently
         p.vx = approach(p.vx, tgt, a * DT);
-      }
-      // wind
-      if (cell === T_WINDL || cell === T_WINDR) {
-        var wv = cell === T_WINDR ? 1 : -1;
-        if (p.vx * wv < K.windMax) p.vx += wv * K.wind * DT;
       }
       // gravity
       var mul;
@@ -535,7 +532,7 @@
     }
 
     // move
-    var hx = moveX(G, (p.vx + (p.ground ? p.surf : 0)) * DT);
+    var hx = moveX(G, (p.vx + (p.ground ? p.surf + p.wv * 0.6 : p.wv)) * DT);
     if (hx) {
       if (p.dashT > 0) { p.vx = 0; }
       else if (p.vx * hx > 0) p.vx = 0;

@@ -317,11 +317,12 @@
     // invented: the extra strictness for made-up words (no word boundaries to lean on)
     // real words that only look rude to a substring match (kept for real-world data, never for invented words)
     var SAFE = set('atwater fuchs fuchsia');
+    function deacc(s) { s = String(s); return s.normalize ? s.normalize('NFD').replace(/[\u0300-\u036f]/g, '') : s; }
     function isBlocked(text, invented) {
-      if (!invented) text = tokens(fold(text)).filter(function (t) { return !SAFE[t]; }).join(' ');
-      var flat = letters(deleet(fold(text)));
+      var tk = tokens(deacc(text));                                   // humps split before case folds away
+      if (!invented) tk = tk.filter(function (t) { return !SAFE[t]; });
+      var flat = tk.join('');
       for (var i = 0; i < BLOCK_A.length; i++) if (flat.indexOf(BLOCK_A[i]) >= 0) return true;
-      var tk = tokens(fold(text));
       for (var j = 0; j < tk.length; j++) if (blockedWord(tk[j], invented)) return true;
       return false;
     }
@@ -345,8 +346,8 @@
       var flat = ' ' + tk.join(' ') + ' ', flatNoThe = ' ' + tk.filter(function (t, i) { return !(i === 0 && t === 'the'); }).join(' ') + ' ';
       for (var j = 0; j < AVOID_PHRASE.length; j++) {
         var p = AVOID_PHRASE[j], pp = ' ' + p + ' ';
+        if (p.indexOf(' ') < 0) { if (flatNoThe === pp) return true; continue; }   // "Queen" alone, not "Queen of Moths"
         if (flat.indexOf(pp) >= 0 || (' the ' + flatNoThe.slice(1)) === pp || flatNoThe === pp) return true;
-        if (p.indexOf(' ') < 0 && flatNoThe === pp) return true;
       }
       if (gen === 'company' || gen === 'band') {
         var core = tk.filter(function (t) { return !/^(the|inc|co|labs?|llc|ltd|group|studios?|and)$/.test(t); });
@@ -1292,13 +1293,13 @@
             }
             if (!w) return null;
             seq = [w];
-            if (c.o.tld) seq.push(c.fixed('tld', 'Domain', rng.pick(['.io', '.co', '.app', '.ai', '.dev', '.so', '.xyz', ' Inc.', ' Labs'])));
+            if (c.o.tld) seq.push(c.fixed('tld', 'Domain', rng.pick(['.io', '.co', '.app', '.ai', '.dev', '.so', '.xyz'])));
             return { seq: seq, lead: 'brand' };
           }
           if (s === 'tech') {
-            if (r < 0.5) seq = [c.fixed('brand', 'Brand', joinCompound(rng.pick(W.coTechA), rng.pick(W.coTechB)))];
+            if (r < 0.5 || c.o.tld) seq = [c.fixed('brand', 'Brand', joinCompound(rng.pick(W.coTechA), rng.pick(W.coTechB)))];
             else seq = [c.word('a', 'Word', 'coTechA', true), ' ', c.word('tail', 'Kind', 'coTail')];
-            if (c.o.tld && r < 0.5) seq.push(c.fixed('tld', 'Domain', rng.pick(['.io', '.dev', '.cloud', '.tech'])));
+            if (c.o.tld) seq.push(c.fixed('tld', 'Domain', rng.pick(['.io', '.dev', '.cloud', '.tech'])));
             return { seq: seq };
           }
           if (s === 'corporate') {
@@ -1674,7 +1675,10 @@
       if (raw.fix) text = raw.fix(text);
       text = text.replace(/\s+/g, ' ').replace(/s’s\b/g, 's’').trim();
       if (!text) return null;
-      var key = raw.caseStyle ? text : leadIdx >= 0 ? joinSeq(seq).slice(leadIdx).trim() : text.replace(/^the\s+/i, '');
+      var leadAt = -1;
+      for (i = 0; i < seq.length && leadAt < 0; i++) if (seq[i] === lead) leadAt = i;
+      var key = raw.caseStyle ? (leadAt > 0 ? applyCase(seq.slice(leadAt), raw.caseStyle) : text)
+        : leadIdx >= 0 ? joinSeq(seq).slice(leadIdx).trim() : text.replace(/^the\s+/i, '');
       var parts = seq.filter(function (x) { return typeof x === 'object'; });
       var stId = spec.gen === 'fantasy' ? spec.style : null, hint = '';
       if (parts.some(function (p) { return p.inv; })) {
@@ -1918,6 +1922,7 @@
       out.cols.forEach(function (c) { live[c.id] = 1; });
       var F = {};
       x.favs.concat(y.favs).forEach(function (f) {
+        if (own(out.gone, f.id) && out.gone[f.id] >= f.u) return;    // deleted (maybe with its collection)
         var r = f;
         if (!live[f.c]) { r = {}; for (var q in f) r[q] = f[q]; r.c = 'fav'; r.id = favId('fav', f.t); }
         F[r.id] = F[r.id] ? newer(F[r.id], r) : r;
