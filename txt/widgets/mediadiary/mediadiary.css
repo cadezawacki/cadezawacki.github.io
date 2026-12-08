@@ -350,7 +350,7 @@
 .mdy-charts { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px 16px; margin-top: 4px; }
 .mdy-chart { min-width: 0; padding-top: 8px; }
 .mdy-ch { display: flex; align-items: center; gap: 6px; min-height: 28px; }
-.mdy-cols { display: flex; align-items: stretch; gap: 2px; height: 120px; padding-top: 16px; box-sizing: border-box; }
+.mdy-cols { display: flex; align-items: stretch; gap: 2px; height: 120px; padding-top: 16px; box-sizing: border-box; overflow: hidden; }
 .mdy-col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; cursor: default; }
 .mdy-colb { position: relative; flex: 1 1 auto; display: flex; align-items: flex-end; justify-content: center; border-bottom: 1px solid var(--border); }
 .mdy-colb > i { display: block; width: 70%; max-width: 24px; min-width: 4px; border-radius: 4px 4px 0 0; background: var(--accent); }
