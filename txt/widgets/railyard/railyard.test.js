@@ -220,8 +220,6 @@ var ALL = { x: true, p: true, s: true }, NONE = { x: false, p: false, s: false }
   var L = lv({ rows: ['>0 -* -* -* @b', '.. .. .. .. ..'], sched: ['b'], par: 3, budget: 5, bonus: 'fast:4' });
   var r = E.simulate(L, L.ref, { frames: false }).res;
   eq(E.starsFor(L, L.ref, r), 7, 'par and bonus: three stars');
-  var longer = E.trackFrom(L, '.-r7......LJ');
-  void longer;
   var L2 = lv({ rows: ['>0 -* -* 7* ..', '.. .. .. L* @b'], sched: ['b'], par: 3, budget: 6, bonus: 'fast:4' });
   var r2 = E.simulate(L2, L2.ref, { frames: false }).res;
   ok(r2.ok, 'longer route works');
@@ -280,6 +278,11 @@ var ALL = { x: true, p: true, s: true }, NONE = { x: false, p: false, s: false }
   ok(E.sameData(M, E.mergeData(M, A)), 'merging old data changes nothing');
   var C = { custom: [{ id: 'm2', code: 'RY1\nn=again', u: 30 }] };
   eq(E.mergeData(M, C).custom.length, 2, 'a custom level saved after its deletion comes back');
+  var many = [];
+  for (var i = 0; i < E.MAX_CUSTOM + 5; i++) many.push({ id: 'k' + i, code: 'RY1\nn=' + i, u: i });
+  var capped = E.normalizeData({ custom: many });
+  eq(capped.custom.length, E.MAX_CUSTOM, 'custom levels are capped');
+  eq(capped.custom[capped.custom.length - 1].id, 'k' + (E.MAX_CUSTOM + 4), 'the newest custom levels are kept');
   var d = E.normalizeData(null);
   var w1 = E.recordWin(d, 'a1', 3, 8, 1000);
   ok(w1.first && w1.improved, 'first win');

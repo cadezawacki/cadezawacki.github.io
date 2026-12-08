@@ -737,9 +737,10 @@
     function guessedBy(G, pid) { for (var i = 0; i < G.guessed.length; i++) if (G.guessed[i].p === pid) return G.guessed[i]; return null; }
 
     function setCfg(G, c) { if (G.phase !== 'lobby') return 'only in the lobby'; G.cfg = cleanCfg(c, G.cfg); return true; }
-    function start(G, players, now, picker, rng) {
+    function start(G, players, now, picker, rng, min) {
       if (G.phase !== 'lobby') return 'not in the lobby';
-      if ((players || []).length < MIN_PLAYERS) return 'needs ' + MIN_PLAYERS + ' players';
+      min = min || MIN_PLAYERS;
+      if ((players || []).length < min) return 'needs ' + min + ' players';
       G.names = {}; note(G, players);
       G.scores = {}; ids(players).forEach(function (p) { G.scores[p] = 0; });
       G.order = ids(players); G.queue = G.order.slice(); G.round = 0; G.turn = 0;
@@ -1019,3 +1020,463 @@
       guessPoints: guessPoints, drawerPoints: drawerPoints, allGuessed: allGuessed, present: present
     };
   })();
+
+  // =========================================================================
+  // Party — one player's seat in a networked game, DOM-free (the UI and the tests drive
+  // it): the PartyNet session; on the host, the kept game and what it publishes; for
+  // everyone, the live drawing built from the drawer's events, the chat as this player
+  // may see it, and the drawing tools' wire format.
+  //   o: { party, role, name, packs, cfg, recent() → { word: 1 }, onWord(w), onChange(kind, arg),
+  //        onFinished(record), now() (tests), rng, store, tab, pid, root, vault }
+  // =========================================================================
+  var SNAP_MS = 8000, GAL_MS = 15000, GAL_BYTES = 200000;
+  function randId(n) { var s = ''; while (s.length < n) s += Math.random().toString(36).slice(2); return s.slice(0, n); }
+  function byN(a, b) { return a.n - b.n; }
+  function validView(v) {
+    return !!v && typeof v === 'object' && /^(lobby|pick|draw|reveal|end)$/.test(v.phase) && !!v.cfg && typeof v.names === 'object' &&
+      typeof v.scores === 'object' && Array.isArray(v.chat) && Array.isArray(v.order);
+  }
+  function Party(PN, o) {
+    o = o || {};
+    var host = o.role === 'host', closed = false, s = null;
+    var rng = o.rng || Math.random, notify = o.onChange || function () {};
+    var sent = {}, snapFor = {}, galFor = {}, snapN = 0, poolKey = '', pool = [];
+    var x = {
+      party: o.party, host: host, view: null, priv: null, roster: [], status: 'connecting', meta: null, M: null,
+      away: {}, disp: null, dispMode: '', dispDrawer: null, dev: {}, cur: null, st: null, pend: [], keep: [], galD: {}, kept: {},
+      mm: 0, lastSync: 0, snapSeen: '', galAsked: 0, endAt: 0, lastWord: '', lastDrawEv: 0, game: 0
+    };
+    function now() { return o.now ? o.now() : s.now(); }
+    function players() {
+      var t = now();
+      return s.roster().filter(function (p) { return !p.left; }).map(function (p) {
+        return { id: p.id, name: p.name, hex: p.hex, host: p.host, on: p.on !== false, away: !p.on && x.away[p.id] ? t - x.away[p.id] : 0 };
+      });
+    }
+    function ensureM() {
+      if (!x.M) x.M = Model.revive(s.secret) || Model.create(o.cfg);
+      return x.M;
+    }
+    function picker(G) {
+      var key = JSON.stringify([G.cfg.packs, G.cfg.custom, G.cfg.only]);
+      if (key !== poolKey) { poolKey = key; pool = Words.pool(o.packs || [], G.cfg); }
+      var used = {};
+      G.used.forEach(function (w) { used[Words.compact(w)] = 1; });
+      return Words.pick(pool, G.cfg, used, o.recent ? o.recent() : {}, rng, 3);
+    }
+
+    // ---- the host: publish the view, and each player's sealed part
+    function privFor(G, pid, t) {
+      var pv = Model.privateFor(G, pid), sn = snapFor[pid], gl = galFor[pid];
+      if (sn && sn.until > t && G.phase === 'draw' && sn.snap.k === G.k) pv.snap = sn.snap; else delete snapFor[pid];
+      if (gl && gl.until > t) pv.gal = gl.items; else delete galFor[pid];
+      return pv;
+    }
+    function commit() {
+      var G = ensureM(), v = Model.view(G);
+      s.setSecret(G);
+      try { s.setState(v); }
+      catch (e) {   // a huge drawing: players keep the one they saw
+        if (v.reveal) v.reveal.d = '';
+        v.chat = v.chat.slice(-20);
+        try { s.setState(v); } catch (e2) { notify('error', 'too big'); }
+      }
+      if (G.phase === 'draw' && G.word && G.word !== x.lastWord) { x.lastWord = G.word; if (o.onWord) o.onWord(G.word); }
+      var t = Date.now();
+      players().forEach(function (p) {
+        if (p.id === s.me) return;
+        var pv = privFor(G, p.id, t), j = JSON.stringify(pv);
+        if (sent[p.id] !== j) { sent[p.id] = j; try { s.setPrivate(p.id, pv); } catch (e) { /* capped below the limit */ } }
+      });
+      x.priv = Model.privateFor(G, s.me);
+      setView(v);
+    }
+    function hostIntent(it, pl) {
+      if (closed) return 'closed';
+      var G = ensureM(), d = it.data && typeof it.data === 'object' ? it.data : {};
+      if (it.type === 'sync') {
+        if (G.phase === 'draw' && G.dr && d.k === G.k) { snapFor[pl.id] = { until: Date.now() + SNAP_MS, snap: snapOf(G.dr) }; sent[pl.id] = ''; commit(); }
+        return true;
+      }
+      if (it.type === 'gal') {
+        var want = Array.isArray(d.ks) ? d.ks : [], items = [], bytes = 0;
+        G.gal.forEach(function (g) { if (want.indexOf(g.k) >= 0 && bytes + g.d.length < GAL_BYTES) { bytes += g.d.length; items.push(g); } });
+        galFor[pl.id] = { until: Date.now() + GAL_MS, items: items }; sent[pl.id] = ''; commit();
+        return true;
+      }
+      var r = Model.handle(G, it, pl, players(), now(), picker, rng);
+      if (r === true) commit();
+      return r;
+    }
+    function hostStream(ch, pl) {
+      if (closed || !pl) return;
+      var G = ensureM(), r = Model.stream(G, pl.id, ch);
+      if (r === 'add' || r === 'end') commit(); else if (r) s.setSecret(G);
+    }
+    function hostRoster() { if (x.M && Model.sync(x.M, players(), now())) commit(); }
+    function snapOf(D) { var sn = Drawing.snapshot(D); sn.id = (++snapN).toString(36) + randId(4); return sn; }
+
+    // ---- what this player sees
+    function setView(v) {
+      var old = x.view;
+      x.view = v;
+      if (v) {
+        if (v.game !== x.game) { x.game = v.game; x.keep = []; x.galD = {}; }
+        syncDisp(old, v);
+        if (v.phase === 'reveal' && v.reveal && v.reveal.d) x.galD[v.k] = { k: v.k, w: v.reveal.w, p: v.reveal.p, r: v.reveal.r, d: v.reveal.d };
+        x.endAt = v.phase === 'end' ? x.endAt || Date.now() : 0;
+        var me = s.me;
+        s.setActivity(v.drawer === me && v.phase === 'draw' ? 'drawing' : v.drawer === me && v.phase === 'pick' ? 'choosing' : '');
+        keepMine();
+      }
+      notify('view');
+    }
+    // The live drawing follows the turn: built from the drawer's events, replaced by the
+    // host's copy at the reveal when they differ.
+    function syncDisp(old, v) {
+      if (v.phase === 'draw') {
+        if (!x.disp || x.dispMode !== 'live' || x.disp.k !== v.k) {
+          if (x.cur) x.end();
+          x.disp = Drawing.create(v.k); x.dispMode = 'live'; x.dispDrawer = v.drawer; x.mm = 0;
+          rebuild();
+        }
+        checkSum();
+      } else if (v.phase === 'reveal' && v.reveal) {
+        if (x.cur) x.end();
+        if (!x.disp || x.disp.k !== v.k || x.dispMode === '') { x.disp = v.reveal.d ? Drawing.fromLog(v.k, v.reveal.d) : Drawing.create(v.k); x.dispMode = 'reveal'; }
+        else if (x.dispMode === 'live') {
+          Drawing.closeAll(x.disp);
+          x.dispMode = 'reveal';
+          if (v.reveal.d && Drawing.sum(x.disp) !== v.reveal.sum) x.disp = Drawing.fromLog(v.k, v.reveal.d);
+        }
+        x.mm = 0;
+      } else {
+        if (x.cur) x.end();
+        x.disp = null; x.dispMode = ''; x.mm = 0;
+      }
+    }
+    function reattach(D, cur) {
+      if (!cur) return;
+      var i = D.st[cur.sid];
+      if (i !== undefined) { D.nums -= D.ops[i].pts.length; D.ops[i] = cur; } else { D.ops.push(cur); D.st[cur.sid] = D.ops.length - 1; }
+      D.nums += cur.pts.length;
+    }
+    function ownCur() { return x.cur && x.disp && Drawing.owns(x.disp, x.cur) ? x.cur : null; }
+    function replayInto(D, after) {
+      var dr = x.dispDrawer, cur = ownCur(), list = (x.dev[dr] || []).slice().sort(byN), first = -1;
+      for (var i = 0; i < list.length; i++) {
+        var ev = list[i];
+        if (ev.n <= after) continue;
+        if (cur && ev.type === '~' && dr + '/' + (ev.d && ev.d.s) === cur.sid) { if (ev.n > D.wm) D.wm = ev.n; continue; }
+        if (Drawing.apply(D, ev, dr) && first < 0) first = i;
+      }
+      if (first > 0 && after < 0) x.dev[dr] = list.slice(first);   // older turns' lines are no use now
+      reattach(D, cur);
+      return D;
+    }
+    function rebuild() { x.disp = replayInto(Drawing.create(x.disp.k), -1); }
+    function loadSnap(sn) {
+      if (!sn || !x.disp || x.dispMode !== 'live' || sn.k !== x.disp.k) return;
+      var D = Drawing.fromSnapshot(sn);
+      x.disp = replayInto(D, +sn.wm || 0);
+      x.mm = 0; x.lastDrawEv = Date.now();
+      notify('draw');
+    }
+    function checkSum() {
+      var v = x.view, D = x.disp;
+      if (!v || v.phase !== 'draw' || !D || x.dispMode !== 'live' || D.k !== v.k || x.cur) { x.mm = 0; return; }
+      if (Drawing.sum(D) === v.sum) x.mm = 0; else if (!x.mm) x.mm = Date.now();
+    }
+    function requestSnap() {
+      x.lastSync = Date.now();
+      var v = x.view;
+      if (!v || !x.disp) return;
+      if (host) { if (x.M && x.M.dr && x.M.k === v.k) loadSnap(Drawing.snapshot(x.M.dr)); return; }
+      s.intent('sync', { k: v.k }, { private: true });
+    }
+    function onEvents(evs) {
+      var D = x.disp, live = !!D && x.dispMode === 'live', changed = false, late = false;
+      for (var i = 0; i < evs.length; i++) {
+        var ev = evs[i];
+        if (!Drawing.isEv(ev) || ev.sealed) continue;
+        (x.dev[ev.by] || (x.dev[ev.by] = [])).push(ev);
+        if (!live || ev.by !== x.dispDrawer) continue;
+        if (ev.n <= D.wm) { late = true; continue; }
+        if (Drawing.apply(D, ev, ev.by)) changed = true;
+      }
+      if (late) rebuild();
+      if (changed || late) { x.lastDrawEv = Date.now(); checkSum(); notify('draw'); }
+    }
+    // My sealed lines (near misses, the chat after guessing) stay in my feed after the turn.
+    function keepMine() {
+      var v = x.view, pv = x.priv;
+      if (!v || !pv || pv.k !== v.k || pv.g !== v.game) return;
+      var have = {};
+      x.keep.forEach(function (m) { have[m.i] = 1; });
+      (pv.notes || []).forEach(function (n) { if (!have[n.i]) x.keep.push({ i: n.i, t: 'close', p: s.me, x: n.x, c: n.c }); });
+      (pv.inner || []).forEach(function (m) { if (!have[m.i]) x.keep.push({ i: m.i, t: 'in', p: m.p, x: m.x, c: m.c }); });
+      if (x.keep.length > 60) x.keep.splice(0, x.keep.length - 60);
+      var seen = {};
+      v.chat.forEach(function (m) { if (m.c) seen[m.c] = 1; });
+      x.keep.forEach(function (m) { if (m.c) seen[m.c] = 1; });
+      var n = x.pend.length;
+      x.pend = x.pend.filter(function (p) { return !seen[p.c]; });
+      if (n !== x.pend.length) notify('chat');
+    }
+
+    // ---- the session
+    var opts = {
+      party: o.party, role: host ? 'host' : 'guest', name: o.name || undefined, mode: 'host', listen: 'all', throttle: 100,
+      meta: host ? { max: Model.MAX_PLAYERS, title: o.name || 'Host' } : undefined,
+      store: o.store, tab: o.tab, pid: o.pid, root: o.root, vault: o.vault,
+      onStatus: function (st) { if (closed) return; x.status = st; notify('status'); },
+      onRoster: function (list) {
+        if (closed) return;
+        var t = s ? now() : Date.now();
+        list.forEach(function (p) { if (p.on || p.left) delete x.away[p.id]; else if (!x.away[p.id]) x.away[p.id] = t; });
+        x.roster = list;
+        if (host) hostRoster();
+        notify('roster');
+      },
+      onMeta: function (m) { if (!closed) { x.meta = m; notify('meta'); } },
+      onState: function (v) { if (closed || host) return; setView(validView(v) ? v : null); },
+      onPrivate: function (pv) {
+        if (closed) return;
+        x.priv = pv && typeof pv === 'object' ? pv : null;
+        if (x.priv && x.priv.snap && x.priv.snap.id !== x.snapSeen) { x.snapSeen = x.priv.snap.id; loadSnap(x.priv.snap); }
+        if (x.priv && Array.isArray(x.priv.gal)) x.priv.gal.forEach(function (g) { if (g && g.d) x.galD[g.k] = g; });
+        keepMine();
+        notify('priv');
+      },
+      onEvents: function (evs) { if (!closed) onEvents(evs); },
+      onEnd: function () { if (!closed) notify('ended'); },
+      onKicked: function () { if (!closed) notify('kicked'); },
+      onError: function (code) { if (!closed) notify('error', code); }
+    };
+    if (host) {
+      opts.onIntent = function (it, pl) { return hostIntent(it, pl); };
+      opts.onStream = function (ch, pl) { hostStream(ch, pl); };
+    }
+    s = x.s = PN.connect(opts);
+
+    x.start = function () {
+      return s.start().then(function () {
+        if (closed) return x;
+        if (host) { var G = ensureM(); Model.sync(G, players(), now()); commit(); }
+        return x;
+      });
+    };
+    x.me = function () { return s.me; };
+    x.now = now;
+    x.players = players;
+    // A move: the host makes it at once; a player sends it sealed to the host.
+    x.act = function (type, data) {
+      if (closed) return Promise.resolve({ ok: false, why: 'closed' });
+      if (host) {
+        var r = Model.handle(ensureM(), { type: type, data: data || {} }, { id: s.me, host: true }, players(), now(), picker, rng);
+        if (r === true) commit();
+        return Promise.resolve({ ok: r === true, why: r === true ? null : r });
+      }
+      return s.intent(type, data || {}, { private: true });
+    };
+    x.say = function (text) {
+      var t = String(text == null ? '' : text).replace(/\s+/g, ' ').trim().slice(0, Model.MAX_MSG);
+      if (!t || closed) return Promise.resolve({ ok: false, why: 'empty' });
+      var c = randId(8);
+      if (host) return x.act('say', { x: t, c: c });
+      var pe = { c: c, x: t, at: Date.now() };
+      x.pend.push(pe);
+      notify('chat');
+      return s.intent('say', { x: t, c: c }, { private: true }).then(function (r) {
+        if (!r.ok && r.why !== 'timeout' && r.why !== 'closed') { x.pend = x.pend.filter(function (p) { return p !== pe; }); notify('chat'); }
+        return r;
+      });
+    };
+    // The chat as I may see it: public lines, my sealed ones, mine on their way.
+    x.feed = function () {
+      var v = x.view, out = [], seen = {}, me = s.me;
+      if (!v) return out;
+      v.chat.forEach(function (m) { out.push(m); seen[m.i] = 1; });
+      x.keep.forEach(function (m) { if (!seen[m.i]) { out.push(m); seen[m.i] = 1; } });
+      out.sort(function (a, b) { return a.i - b.i; });
+      x.pend.forEach(function (p) { out.push({ i: 'p' + p.c, t: 'pend', p: me, x: p.x, c: p.c }); });
+      return out;
+    };
+    x.word = function () {
+      var v = x.view, pv = x.priv;
+      if (!v) return null;
+      if (v.phase === 'reveal' && v.reveal) return v.reveal.w || null;
+      return pv && pv.k === v.k && pv.g === v.game && pv.w ? pv.w : null;
+    };
+    x.choices = function () {
+      var v = x.view, pv = x.priv;
+      return v && v.phase === 'pick' && v.drawer === s.me && pv && pv.k === v.k && pv.g === v.game && Array.isArray(pv.ch) ? pv.ch : null;
+    };
+    x.guessed = function (pid) { var v = x.view; return !!v && v.guessed.some(function (g) { return g.p === (pid || s.me); }); };
+
+    // ---- drawing (the drawer): strokes go out as PartyNet streams, the rest as intents
+    x.canDraw = function () { var v = x.view; return !closed && !!v && v.phase === 'draw' && v.drawer === s.me && !!x.disp && x.dispMode === 'live' && x.disp.k === v.k; };
+    x.full = function () { return !!x.disp && x.disp.nums > MAX_NUMS - 8; };
+    // tool { o: eraser, c: ink 1–12, z: size 0–3, pr: pressure }; rx, ry raster units; p 0–15
+    x.begin = function (tool, rx, ry, p) {
+      if (!x.canDraw() || x.cur || x.full()) return false;
+      var v = x.view, meta = { k: v.k, o: tool.o ? 1 : 0, c: iclamp(tool.c, 1, INKS.length - 1), z: iclamp(tool.z, 0, 3), p: tool.pr ? 1 : 0 };
+      var st = s.stream({ kind: 'sk', meta: meta, every: 60, max: 240, total: MAX_OP_NUMS });
+      x.st = st;
+      x.cur = Drawing.begin(x.disp, st.id, meta);
+      x.point(rx, ry, p);
+      notify('draw');
+      return true;
+    };
+    x.point = function (rx, ry, p) {
+      var op = x.cur;
+      if (!op || !x.st) return false;
+      var sz = op.pr ? 3 : 2, L = op.pts.length;
+      rx = iclamp(rx, MIN_C, MAX_X); ry = iclamp(ry, MIN_C, MAX_Y); p = iclamp(p, 0, 15);
+      if (L && Math.max(Math.abs(rx - op.pts[L - sz]), Math.abs(ry - op.pts[L - sz + 1])) < 2) return false;
+      if (!Drawing.point(x.disp, op, rx, ry, p)) return false;
+      var a = L ? [rx - op.pts[L - sz], ry - op.pts[L - sz + 1]] : [rx, ry];
+      if (sz === 3) a.push(p);
+      x.st.add(a);
+      return true;
+    };
+    x.end = function () {
+      var op = x.cur, st = x.st;
+      if (!op) return;
+      x.cur = null; x.st = null;
+      if (x.disp && Drawing.owns(x.disp, op)) Drawing.close(x.disp, op); else op.cl = 1;
+      try { if (st) st.end(); } catch (e) { /* closed */ }
+      checkSum();
+      notify('draw');
+    };
+    function drawIntent(type, d) {
+      if (!x.canDraw()) return Promise.resolve({ ok: false, why: 'not now' });
+      if (x.cur) x.end();
+      d.k = x.view.k;
+      return s.intent(type, d);
+    }
+    x.fill = function (rx, ry, c) { return drawIntent('fill', { x: iclamp(rx, 0, RW - 1), y: iclamp(ry, 0, RH - 1), c: iclamp(c, 0, INKS.length - 1) }); };
+    x.undo = function () { return x.disp && x.disp.ops.length ? drawIntent('undo', {}) : Promise.resolve({ ok: false, why: 'nothing to do' }); };
+    x.clear = function () { return x.disp && x.disp.ops.length ? drawIntent('clear', {}) : Promise.resolve({ ok: false, why: 'nothing to do' }); };
+
+    // ---- moderation (the host)
+    x.kick = function (pid) { if (!host || closed || pid === s.me) return; s.kick(pid); if (x.M && Model.remove(x.M, pid, now())) commit(); };
+    x.lock = function (on) { if (!host || closed) return; s.lock(!!on); ensureM().locked = !!on; commit(); };
+
+    // ---- the clock: the host's timers; everyone's drawing check and the finished game
+    x.tick = function () {
+      if (closed) return;
+      var t = Date.now(), v = x.view;
+      if (host && x.M && Model.tick(x.M, now(), players(), picker, x.away, rng)) { commit(); v = x.view; }
+      if (x.mm && t - x.mm > (x.disp && x.disp.ops.length ? 2500 : 1200) && t - x.lastSync > 5000 && t - x.lastDrawEv > 600) requestSnap();
+      if (v && v.phase === 'end' && v.end) {
+        var miss = missing(v);
+        if (miss.length && !host && x.galAsked !== v.game) { x.galAsked = v.game; s.intent('gal', { g: v.game, ks: miss }, { private: true }); }
+        if (!x.kept[v.game] && (!miss.length || t - x.endAt > 12000)) {
+          x.kept[v.game] = 1;
+          var rec = x.record();
+          if (rec && rec.items.length && o.onFinished) o.onFinished(rec);
+        }
+      }
+    };
+    function missing(v) { return v.end.gal.filter(function (g) { return !x.galD[g.k] && !(host && x.M); }).map(function (g) { return g.k; }); }
+    // The finished game as this player keeps it (the gallery)
+    x.record = function () {
+      var v = x.view;
+      if (!v || v.phase !== 'end' || !v.end) return null;
+      var src = {};
+      if (host && x.M) x.M.gal.forEach(function (g) { src[g.k] = g; }); else for (var k in x.galD) src[k] = x.galD[k];
+      var items = v.end.gal.map(function (g) { var it = src[g.k]; return it && it.d ? { w: g.w, p: g.p, r: g.r, d: it.d } : null; }).filter(Boolean);
+      return { id: o.party.id + ':' + v.game, at: Date.now(), names: v.names, rank: v.end.rank, items: items };
+    };
+    x.close = function () { if (closed) return; if (x.cur) x.end(); closed = true; try { s.close(); } catch (e) { /* ignore */ } };
+    x.leave = function () { if (x.cur) x.end(); closed = true; return s.leave(); };
+    x.endAll = function () { closed = true; return s.end(); };
+    x.closed = function () { return closed || s.closed; };
+    return x;
+  }
+
+  // =========================================================================
+  // Solo — pass and play: one device, handed around. The drawer looks at the words alone,
+  // then draws while the others watch and call out guesses; whoever gets it is tapped in.
+  // =========================================================================
+  function Solo(o) {
+    o = o || {};
+    var rng = o.rng || Math.random, now = o.now || function () { return Date.now(); }, pool = null, n = 0;
+    var x = { G: null, ps: [], cur: null, shown: 0 };
+    function picker(G) {
+      if (!pool) pool = Words.pool(o.packs || [], G.cfg);
+      var used = {};
+      G.used.forEach(function (w) { used[Words.compact(w)] = 1; });
+      return Words.pick(pool, G.cfg, used, o.recent ? o.recent() : {}, rng, 3);
+    }
+    function word() { if (x.G.phase === 'draw' && o.onWord) o.onWord(x.G.word); }
+    x.setup = function (names, cfg, colors) {
+      x.ps = names.map(function (nm, i) { return { id: 'p' + (i + 1), name: String(nm).slice(0, 24), hex: (colors && colors[i % colors.length]) || '#777777', on: true }; });
+      x.G = Model.create(cfg); x.shown = 0; pool = null;
+      return Model.start(x.G, x.ps, now(), picker, rng, 2);
+    };
+    x.restore = function (G, ps) { x.G = Model.revive(G); x.ps = ps || []; x.shown = 0; return !!x.G; };
+    x.view = function () { return Model.view(x.G); };
+    x.disp = function () { return x.G && (x.G.phase === 'draw' || x.G.phase === 'reveal') ? x.G.dr : null; };
+    x.pick = function (i) { var r = Model.pick(x.G, x.G.drawer, i, now(), x.ps, rng); if (r === true) word(); return r; };
+    x.mark = function (pid) {
+      var G = x.G;
+      if (G.phase !== 'draw' || pid === G.drawer || G.guessed.some(function (g) { return g.p === pid; })) return false;
+      return Model.correct(G, pid, '', now(), x.ps);
+    };
+    x.done = function () { if (x.cur) x.end(); return Model.endTurn(x.G, x.G.guessed.length ? 'done' : 'pass', now()); };
+    x.pass = function () { if (x.cur) x.end(); return Model.pass(x.G, x.G.drawer, now()); };
+    x.next = function () { x.shown = 0; return Model.next(x.G, now(), x.ps, picker, rng); };
+    x.finish = function () { if (x.cur) x.end(); return Model.finish(x.G, now()); };
+    x.again = function () { var r = Model.again(x.G); if (r === true) { x.shown = 0; return Model.start(x.G, x.ps, now(), picker, rng, 2); } return r; };
+    x.tick = function () {
+      var G = x.G;
+      if (!G || G.phase !== 'draw') return false;
+      var r = Model.tick(G, now(), x.ps, picker, null, rng);
+      if (r && G.phase !== 'draw' && x.cur) { x.cur = null; }
+      return r;
+    };
+    x.canDraw = function () { return !!x.G && x.G.phase === 'draw' && !!x.G.dr; };
+    x.full = function () { return !!x.G.dr && x.G.dr.nums > MAX_NUMS - 8; };
+    x.begin = function (tool, rx, ry, p) {
+      if (!x.canDraw() || x.cur || x.full()) return false;
+      x.cur = Drawing.begin(x.G.dr, 'l' + (++n), { k: x.G.k, o: tool.o ? 1 : 0, c: iclamp(tool.c, 1, INKS.length - 1), z: iclamp(tool.z, 0, 3), p: tool.pr ? 1 : 0 });
+      x.point(rx, ry, p);
+      return true;
+    };
+    x.point = function (rx, ry, p) {
+      var op = x.cur;
+      if (!op) return false;
+      var sz = op.pr ? 3 : 2, L = op.pts.length;
+      rx = iclamp(rx, MIN_C, MAX_X); ry = iclamp(ry, MIN_C, MAX_Y);
+      if (L && Math.max(Math.abs(rx - op.pts[L - sz]), Math.abs(ry - op.pts[L - sz + 1])) < 2) return false;
+      return Drawing.point(x.G.dr, op, rx, ry, iclamp(p, 0, 15));
+    };
+    x.end = function () { var op = x.cur; x.cur = null; if (op && x.G.dr) Drawing.close(x.G.dr, op); };
+    function op(type, d) {
+      if (!x.canDraw()) return false;
+      if (x.cur) x.end();
+      d.k = x.G.k;
+      return !!Drawing.apply(x.G.dr, { type: type, by: 'me', d: d }, 'me');
+    }
+    x.fill = function (rx, ry, c) { return op('fill', { x: rx, y: ry, c: c }); };
+    x.undo = function () { return op('undo', {}); };
+    x.clear = function () { return op('clear', {}); };
+    x.record = function () {
+      var G = x.G;
+      if (!G || G.phase !== 'end') return null;
+      return { id: 'pp:' + G.began + ':' + G.game, at: Date.now(), local: true, names: G.names, rank: Model.rank(G),
+        items: G.gal.map(function (g) { return { w: g.w, p: g.p, r: g.r, d: g.d }; }) };
+    };
+    return x;
+  }
+
+  var Engine = {
+    W: W, H: H, RS: RS, RW: RW, RH: RH, INKS: INKS, PEN_R: PEN_R, ERASER_R: ERASER_R, SIZE_NAMES: SIZE_NAMES, MAX_NUMS: MAX_NUMS,
+    MAX_OP_NUMS: MAX_OP_NUMS, PAL32: PAL32, Codec: Codec, Raster: Raster, Painter: Painter, renderOps: renderOps, Drawing: Drawing,
+    Words: Words, Model: Model, Party: Party, Solo: Solo, validView: validView
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = Engine;
+  if (typeof window === 'undefined' || !window.Cade) return;
+})();

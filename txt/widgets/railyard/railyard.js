@@ -3,7 +3,8 @@
  * station of its color. Press Run and a deterministic tick simulation moves
  * every train one cell per tick. Two trains in one cell (a crossing too), two
  * trains swapping cells head-on, a train running off the end of the track or
- * into the wrong station: the run fails and the replay shows where.
+ * into the wrong station: the run fails and the replay shows where. A run
+ * is solved when every train is home and every station got at least one.
  *
  * Pieces: straight, curve, crossing, points (one stem, a straight branch and a
  * curved branch: trains leaving through the stem take the straight branch,
@@ -164,7 +165,7 @@
   // Cell kinds of the fixed layer.
   var EMPTY = 0, ROCK = 1, HOUSE = 2, TREE = 3, STATION = 4, PORTAL = 5, TRACK = 6;
   var PORTAL_CH = '^>v<';
-  var MAX_W = 14, MAX_H = 14, MAX_SCHED = 40;
+  var MAX_W = 14, MAX_H = 14, MAX_SCHED = 40, MAX_CUSTOM = 40;
 
   // Schedules: one char per tick, a color letter or '.' for no train.
   function parseSched(str) {
@@ -916,13 +917,14 @@
     }
     if (Array.isArray(d.custom)) {
       var ids = {};
-      for (var i = 0; i < d.custom.length && out.custom.length < 100; i++) {
+      for (var i = 0; i < d.custom.length && i < 400; i++) {
         var c = d.custom[i];
         if (!c || typeof c !== 'object' || typeof c.id !== 'string' || !/^[\w-]{1,40}$/.test(c.id) || ids[c.id]) continue;
-        if (typeof c.code !== 'string' || c.code.length > 3000 || c.code.indexOf('RY1') !== 0) continue;
+        if (typeof c.code !== 'string' || c.code.length > 1500 || c.code.indexOf('RY1') !== 0) continue;
         ids[c.id] = 1;
         out.custom.push({ id: c.id, code: c.code, u: num(c.u, 0, 1e11) || 0 });
       }
+      if (out.custom.length > MAX_CUSTOM) out.custom = out.custom.slice(-MAX_CUSTOM);   // keep the newest
     }
     return out;
   }
@@ -970,7 +972,7 @@
     DX: DX, DY: DY, opp: opp, T: T, kindOf: kindOf, orOf: orOf,
     STRAIGHT: STRAIGHT, CURVE: CURVE, CROSS: CROSS, POINTS: POINTS, SIGNAL: SIGNAL,
     EMPTY: EMPTY, ROCK: ROCK, HOUSE: HOUSE, TREE: TREE, STATION: STATION, PORTAL: PORTAL, TRACK: TRACK,
-    RUN: RUN, HOLD: HOLD, DWELL: DWELL, MAX_W: MAX_W, MAX_H: MAX_H, MAX_SCHED: MAX_SCHED,
+    RUN: RUN, HOLD: HOLD, DWELL: DWELL, MAX_W: MAX_W, MAX_H: MAX_H, MAX_SCHED: MAX_SCHED, MAX_CUSTOM: MAX_CUSTOM,
     TCH: TCH, CHT: CHT, COLORS: COLORS, COLOR_NAMES: COLOR_NAMES, GLYPH_CH: GLYPH_CH, PORTAL_CH: PORTAL_CH,
     tileMask: tileMask, exitOf: exitOf, isFacing: isFacing, validTile: validTile, ptsStem: ptsStem, ptsCurve: ptsCurve,
     segTile: segTile, hasRoute: hasRoute, mergeTile: mergeTile, cycleTile: cycleTile, autoTile: autoTile, pointsTile: pointsTile,
@@ -1018,7 +1020,6 @@
   function isMin() { return !!(S && Cade.isMinimized && Cade.isMinimized(S.panel)); }
   function starStr(bitsv) { var n = starCount(bitsv || 0); return '★★★'.slice(0, n) + '☆☆☆'.slice(0, 3 - n); }
   function glyphHtml(c) { return '<i class="ry-g ry-c' + c + '">' + GLYPH_CH[c] + '</i>'; }
-  function colorWord(c) { return COLOR_NAMES[c] + ' ' + GLYPH_CH[c]; }
   function portalLabel(i) { return 'ABCDEFGHIJ'.charAt(i); }
 
   // ---------- levels ----------
@@ -2125,6 +2126,7 @@
       '<p class="ry-p"><span class="ry-k">signals</span> With the signal tool, tap a straight. A train on a signal waits until the track ahead, up to the next signal or station, is empty and nobody else is entering it.</p>' +
       '<p class="ry-p"><span class="ry-k">platforms</span> Some stations keep each train a few ticks (dots on the station). A train arriving meanwhile crashes into it.</p>' +
       '<p class="ry-p"><span class="ry-k">stars</span> Solve it · use no more than par pieces · meet the level’s bonus goal.</p>' +
+      '<p class="ry-p"><span class="ry-k">workshop</span> The wrench opens a yard of your own with unlimited track: add tunnels, stations, sheds and rocks, run anything, then save it as a puzzle and share its code.</p>' +
       '<p class="ry-p ry-keys"><span class="ry-k">keys</span> <kbd>Space</kbd> run/pause · <kbd>.</kbd> step · <kbd>F</kbd> speed · <kbd>R</kbd> back to building · <kbd>E</kbd> erase · <kbd>G</kbd> signal · <kbd>Z</kbd>/<kbd>Y</kbd> undo/redo · <kbd>L</kbd> levels · <kbd>W</kbd> workshop · <kbd>Esc</kbd> close</p>';
     return sheet('How to play', b);
   }
@@ -2351,6 +2353,7 @@
     // My levels keep your solution (so the workshop can reopen it); the share code doesn’t.
     var code = srcToText(o), id = S.shop.id && customById(S.shop.id) ? S.shop.id : 'y' + Date.now().toString(36);
     var c = customById(id);
+    if (!c && data.custom.length >= MAX_CUSTOM) { toast('My levels is full (' + MAX_CUSTOM + '). Delete one first.', 'error'); return; }
     if (c) { c.code = code; c.u = nowS(); } else data.custom.push({ id: id, code: code, u: nowS() });
     S.shop.id = id;
     persist();
@@ -2367,6 +2370,7 @@
       var text = srcToText(o), c = null;
       data.custom.forEach(function (x) { if (x.code === text || srcToText(stripRef(textToSrc(x.code))) === text) c = x; });
       var known = !!c;
+      if (!c && data.custom.length >= MAX_CUSTOM) return 'My levels is full (' + MAX_CUSTOM + '). Delete one first.';
       if (!c) { c = { id: 'y' + Date.now().toString(36), code: text, u: nowS() }; data.custom.push(c); persist(); }
       showOverlay(null);
       if (S.mode === 'shop') { flushWork(); S.mode = 'play'; }

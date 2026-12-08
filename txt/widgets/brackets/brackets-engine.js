@@ -203,11 +203,12 @@
       if (!s || s.charAt(0) === '#') return;
       s = s.replace(/^\s*(?:\d{1,4}[.)]|[-*•])\s+/, '');
       var r = null, t = '', m;
+      // a team in [brackets], before or after the rating
+      m = s.match(/\s*\[([^\]]*)\]/);
+      if (m) { t = cleanStr(m[1], MAX_TEAM); s = (s.slice(0, m.index) + ' ' + s.slice(m.index + m[0].length)).trim(); }
       m = s.match(/^(.*?)[\s]*[,;\t|][\s]*(-?\d{1,5}(?:\.\d+)?)\s*$/);
       if (m) { s = m[1]; r = +m[2]; }
       else if ((m = s.match(/^(.*?)\s*\((-?\d{1,5}(?:\.\d+)?)\)\s*$/))) { s = m[1]; r = +m[2]; }
-      m = s.match(/^(.*?)\s*\[([^\]]*)\]\s*$/);
-      if (m) { s = m[1]; t = cleanStr(m[2], MAX_TEAM); }
       var n = cleanStr(s, MAX_NAME);
       if (!n) return;
       var k = n.toLowerCase(), base = n, c = 2;

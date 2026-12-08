@@ -1174,7 +1174,6 @@
     while (heap.length && expanded < budget) {
       var nd = hpop();
       expanded++;
-      if (opts.debug) { var hx = Math.floor(nd.G.p.x); opts.debug.hist = opts.debug.hist || {}; opts.debug.hist[hx] = (opts.debug.hist[hx] || 0) + 1; }
       for (var ai = 0; ai < acts.length; ai++) {
         var a = acts[ai], C = cloneGame(nd.G), dead = false, t, len = a < 0 ? LONG : M, ab = a < 0 ? 0 : a;
         if (a < 0 && !L.dynamic) continue;
@@ -1195,7 +1194,6 @@
         if (seen[kk]) continue;
         seen[kk] = 1;
         var g = nd.g + len, hh = hOf(C);
-        if (opts.debug && (!opts.debug.best || hh < opts.debug.best.h)) opts.debug.best = { h: hh, x: C.p.x, y: C.p.y, t: C.t, ex: expanded, node: { par: nd, a: a } };
         hpush({ G: C, g: g, f: g + W * hh, par: nd, a: a });
       }
       nd.G = null;
@@ -1410,6 +1408,7 @@
   var PACK = null, packLoading = null, blob = null, data = null;
   // test hook (browser tests): the live session, the engine, and a way to feed recorded inputs tick by tick
   if (window.__CADE_UNIT__) window.__CADE_UNIT__.platformer = { live: function () { return S; }, api: api, pack: function () { return PACK; },
+    draw: function () { if (S && S.view !== 'map') drawScene(1); },
     script: function (route) { if (S && S.ref) { restartLevel(); S.script = typeof route === 'string' ? decodeRoute(route) : route; S.scriptI = 0; } } };
 
   function sget(k) { try { return Cade.store.get(k); } catch (e) { return null; } }
@@ -2356,7 +2355,8 @@
       S.hudName.innerHTML = '<b>' + esc(ref.kind === 'pack' ? ref.id : ref.kind === 'test' ? 'TEST' : 'MINE') + '</b> ' + esc(ref.name || L.name || 'Untitled');
       var boss = null;
       for (var j = 0; j < G.en.length; j++) if (G.en[j].k === 'boss') boss = G.en[j];
-      S.hudBoss.textContent = boss ? (boss.alive ? (ref.boss || 'Warden') + ' ' + '♥♥♥'.slice(0, boss.hp) : '') : '';
+      S.hudBoss.textContent = boss && boss.alive ? '♥♥♥'.slice(0, boss.hp) + '♡♡♡'.slice(boss.hp) : '';
+      S.hudBoss.title = boss && boss.alive ? (ref.boss || 'The warden') + ': ' + plural(boss.hp, 'bop') + ' to go' : '';
     }
   }
 
@@ -2381,7 +2381,7 @@
         optsHtml();
     } else if (kind === 'done') {
       var res = S.lastRes, b = isPack ? bestOf(ref.id) : null, next = isPack ? ref.idx + 1 : -1, hasNext = isPack && next < PACK.levels.length;
-      var parTxt = isPack && ref.par ? (G.finishT <= ref.par ? '<span class="tw-good">under par ' + fmtTime(ref.par) + '</span>' : 'par ' + fmtTime(ref.par)) : '';
+      var parTxt = isPack && ref.par ? (G.finishT < ref.par ? '<span class="tw-good">under par ' + fmtTime(ref.par) + '</span>' : G.finishT === ref.par ? '<span class="tw-good">right on par</span>' : 'par ' + fmtTime(ref.par)) : '';
       h = '<div class="tw-ml">' + (ref.boss ? 'Warden asleep · lantern lit' : 'Lantern lit') + '</div><div class="tw-ct">' + esc(isPack ? ref.id + ' · ' + ref.name : ref.name || 'Untitled') + '</div>' +
         '<div class="tw-big">' + fmtTime(G.finishT) + '</div>' +
         '<div class="tw-sub">' + (res && res.newBest && !res.first ? '<span class="tw-good">New best!</span> ' : '') +
@@ -2840,8 +2840,15 @@
       if (getComputedStyle(el).display === 'none') return;
       other += el.offsetHeight + 6;
     });
-    var avail = room - other;
+    var avail = room - other, ts;
     var ch = phone || solo ? avail : Math.min(avail, Math.round(cw * 0.62));
+    if (S.view === 'edit') ts = S.ed ? S.ed.z || 24 : 24;
+    else {
+      ts = phone ? Math.max(20, Math.min(30, Math.floor(cw / 13.5))) : Math.max(20, Math.min(38, Math.round(Math.min(cw / 24, ch / 14))));
+      // a short level gets a shorter stage (no tall empty sky); tall ones use all the room
+      var LL = S.G ? S.G.L : null;
+      if (LL && !solo) ch = Math.min(ch, Math.max(phone ? 300 : 260, (LL.h + 3) * ts));
+    }
     ch = Math.max(200, Math.floor(ch));
     var dpr = Math.min(2, window.devicePixelRatio || 1);
     var changed = cw !== S.cw || ch !== S.ch || dpr !== S.dpr;
@@ -2849,9 +2856,6 @@
     S.stage.style.height = ch + 'px';
     if (S.cv.width !== Math.round(cw * dpr) || S.cv.height !== Math.round(ch * dpr)) { S.cv.width = Math.round(cw * dpr); S.cv.height = Math.round(ch * dpr); }
     S.cv.style.width = cw + 'px'; S.cv.style.height = ch + 'px';
-    var ts;
-    if (S.view === 'edit') ts = S.ed ? S.ed.z || 24 : 24;
-    else ts = phone ? Math.max(20, Math.min(30, Math.floor(cw / 13.5))) : Math.max(20, Math.min(38, Math.round(Math.min(cw / 24, ch / 14))));
     if (ts !== S.ts || changed) { S.ts = ts; dropChunks(); }
     if (S.view === 'play' && S.G) { camSnap(); }
   }

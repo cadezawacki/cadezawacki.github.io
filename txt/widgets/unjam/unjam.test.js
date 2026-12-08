@@ -345,6 +345,17 @@ function lot(rows) {
   packs.forEach(function (pk) { pk.levels.forEach(function (l) { all.push({ id: l.id, p: B.pieces(l.code) }); }); });
   for (var i = 0; i < all.length; i++) for (var j = i + 1; j < all.length; j++) if (B.near(all[i].p, all[j].p)) nearPairs.push(all[i].id + ' ~ ' + all[j].id);
   ok(!nearPairs.length, 'no near-identical lots' + (nearPairs.length ? ': ' + nearPairs.join(', ') : ''));
+  // endless walks from the shipped lots: in its band, new, the same for a seed
+  var starts = [];
+  packs.forEach(function (pk) { pk.levels.forEach(function (l) { starts.push({ P: U.decode(l.code), par: l.par }); }); });
+  [2, 3, 4].forEach(function (tier) {
+    var sp = U.endlessSpec(tier, 'node-test', starts), r1 = U.generate(sp.seed, sp), r2 = U.generate(sp.seed, U.endlessSpec(tier, 'node-test', starts));
+    ok(sp.starts && sp.starts.length > 5, U.TIERS[tier].name + ' endless walks from shipped lots (' + (sp.starts || []).length + ')');
+    ok(!r1.fail && r1.moves >= sp.lo && r1.moves <= sp.hi, U.TIERS[tier].name + ' endless lot in band (' + r1.moves + ')');
+    ok(!sp.avoid[U.encode(r1.P)], U.TIERS[tier].name + ' endless lot is not a shipped one');
+    eq(U.encode(r2.P), U.encode(r1.P), U.TIERS[tier].name + ' endless walk is deterministic');
+    eq(U.solvePuzzle(r1.P).dist, r1.moves, U.TIERS[tier].name + ' endless par is exact');
+  });
   console.log('  shipped packs solved in ' + Math.round((Date.now() - t0) / 100) / 10 + ' s');
 })();
 

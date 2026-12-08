@@ -1257,7 +1257,9 @@
     replay: '<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
     phone: '<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/>',
-    bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>'
+    bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
+    down: '<path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/>',
+    image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/>'
   };
   function icon(n, sz) {
     sz = sz || 16;
@@ -2603,16 +2605,16 @@
     var x = X, v = x.view, me = x.s.me, e = v.rev.res[me], Q = v.q, a = myAnswer(v), h;
     if (Q.t === 'buzz' && !e) {
       var w = v.rev.d.b && v.rev.d.b.filter(function (b) { return b.ok === 1; })[0];
-      h = '<div class="qn-result is-none"><div class="qn-resic">' + icon('bell', 30) + '</div><div class="qn-rest">' + (w ? esc(v.pl[w.p] ? v.pl[w.p].n : 'Someone') + ' got it' : 'Nobody got it') + '</div><p class="qn-muted">You sat this one out.</p></div>';
+      h = '<div class="qn-result is-none"><div class="qn-resic">' + icon('bell', 30) + '</div><div class="qn-rtitle">' + (w ? esc(v.pl[w.p] ? v.pl[w.p].n : 'Someone') + ' got it' : 'Nobody got it') + '</div><p class="qn-muted">You sat this one out.</p></div>';
     } else if (!e || (!e.ok && a == null && Q.t !== 'buzz' && !e.g)) {
-      h = '<div class="qn-result is-none"><div class="qn-resic">' + icon('lock', 30) + '</div><div class="qn-rest">No answer</div><p class="qn-muted">Be quicker next time!</p></div>';
+      h = '<div class="qn-result is-none"><div class="qn-resic">' + icon('lock', 30) + '</div><div class="qn-rtitle">No answer</div><p class="qn-muted">Be quicker next time!</p></div>';
     } else {
       var parts = [];
       if (e.g - e.sp - e.sb) parts.push(signed(e.g - e.sp - e.sb) + (e.ok ? '' : ' close'));
       if (e.sp) parts.push('+' + e.sp + ' speed');
       if (e.sb) parts.push('+' + e.sb + ' streak');
       h = '<div class="qn-result ' + (e.ok ? 'is-ok' : 'is-no') + '"><div class="qn-resic">' + icon(e.ok ? 'check' : 'x', 30) + '</div>' +
-        '<div class="qn-rest">' + (e.ok ? 'Right!' : e.g > 0 ? 'Close!' : 'Not this time') + '</div>' +
+        '<div class="qn-rtitle">' + (e.ok ? 'Right!' : e.g > 0 ? 'Close!' : 'Not this time') + '</div>' +
         '<div class="qn-resp qn-num">' + signed(e.g) + ' <small>points</small></div>' +
         (parts.length > 1 ? '<div class="qn-chips qn-c">' + parts.map(function (p) { return '<span class="qn-bchip qn-num">' + esc(p) + '</span>'; }).join('') + '</div>' : '') +
         (e.ok && e.st > 1 ? '<p class="qn-streakl">🔥 ' + e.st + ' in a row</p>' : '') + '</div>';

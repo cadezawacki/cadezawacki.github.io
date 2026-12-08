@@ -1137,6 +1137,7 @@
     var self = this;
     this.o = o || {}; this.host = host; this.L = null; this.lsig = ''; this.sigs = {}; this.nodes = {}; this.hl = null;
     this.s = 1; this.tx = 0; this.ty = 0; this.fitMode = true; this.ptrs = {}; this.start = null; this.pinch = null; this.raf = 0; this.restored = o.view || null;
+    this.firstFit = !this.restored; this.tap = null;
     host.innerHTML = '<div class="bk-vp" tabindex="0" role="application" aria-roledescription="bracket" aria-label="Bracket. Drag to pan, pinch or Ctrl+scroll to zoom, tap a match."><div class="bk-world"></div></div>' +
       '<div class="bk-zoom" role="group" aria-label="Zoom">' +
       '<button type="button" data-z="out" aria-label="Zoom out" title="Zoom out">' + icon('minus', 16) + '</button>' +
@@ -1146,6 +1147,13 @@
     this.h = {
       down: function (e) { self.down(e); }, move: function (e) { self.move(e); }, up: function (e) { self.up(e); },
       wheel: function (e) { self.wheel(e); }, key: function (e) { self.key(e); },
+      // A tap opens on the click that follows it, so the sheet that opens can't take that click.
+      click: function () {
+        var t = self.tap;
+        self.tap = null;
+        if (!t || Date.now() - t.at > 1000) return;
+        if (t.id && self.o.onTap) self.o.onTap(t.id); else if (!t.id && self.o.onBg) self.o.onBg();
+      },
       zoom: function (e) { var b = e.target.closest('[data-z]'); if (!b) return; var z = b.getAttribute('data-z'); if (z === 'fit') self.fit(); else self.zoomAt(z === 'in' ? 1.25 : 0.8); }
     };
     this.vp.addEventListener('pointerdown', this.h.down);
@@ -1154,6 +1162,7 @@
     this.vp.addEventListener('pointercancel', this.h.up);
     this.vp.addEventListener('wheel', this.h.wheel, { passive: false });
     this.vp.addEventListener('keydown', this.h.key);
+    this.vp.addEventListener('click', this.h.click);
     host.querySelector('.bk-zoom').addEventListener('click', this.h.zoom);
     if (typeof ResizeObserver === 'function') {
       this.ro = new ResizeObserver(function () { if (!self.L) return; if (self.fitMode) self.fit(true); else self.clamp(); self.paint(); });
@@ -1222,6 +1231,7 @@
     var x = p.x * this.s + this.tx, y = p.y * this.s + this.ty;
     if (x >= 0 && y >= 0 && x + BW * this.s <= r.width && y + BH * this.s <= r.height) return;
     if (this.s < 0.6) this.s = 0.8;
+    this.s = Math.min(this.s, Math.max(0.3, (r.width - 24) / BW));
     this.tx = r.width / 2 - (p.x + BW / 2) * this.s;
     this.ty = r.height / 2 - p.cy * this.s;
     this.fitMode = false;
@@ -1230,6 +1240,8 @@
   BView.prototype.fit = function (quiet, first) {
     var r = this.vp.getBoundingClientRect(), L = this.L;
     if (!L || !r.width || !r.height) return;
+    first = first || this.firstFit;
+    this.firstFit = false;
     var s = Math.min((r.width - 16) / L.w, (r.height - 16) / L.h, 1.1);
     if (first && s < 0.5) {   // a big bracket: start readable at the top-left
       this.s = Math.max(0.62, Math.min(0.9, r.width / (COLW * 2.4)));
@@ -1306,9 +1318,8 @@
       this.vp.classList.remove('is-drag');
       if (st && !st.moved && e.type === 'pointerup') {
         var g = st.target && st.target.closest ? st.target.closest('[data-m]') : null;
-        if (g && this.o.onTap) this.o.onTap(g.getAttribute('data-m'));
-        else if (this.o.onBg) this.o.onBg();
-      }
+        this.tap = { id: g ? g.getAttribute('data-m') : null, at: Date.now() };
+      } else this.tap = null;
     } else if (ids.length === 1) {
       var p = this.ptrs[ids[0]];
       this.start = { x: p.x, y: p.y, tx: this.tx, ty: this.ty, moved: true };
@@ -1338,6 +1349,7 @@
     this.vp.removeEventListener('pointercancel', this.h.up);
     this.vp.removeEventListener('wheel', this.h.wheel);
     this.vp.removeEventListener('keydown', this.h.key);
+    this.vp.removeEventListener('click', this.h.click);
     this.host.innerHTML = '';
   };
 
@@ -1564,7 +1576,7 @@
     else if (N && N.st === 'done' && N.elim && N.win != null) {
       var next = B.ms.filter(function (X) { return (X.a === N.win || X.b === N.win) && (X.st === 'ready' || X.st === 'wait' || X.st === 'live'); })[0];
       toast(E.nameOf(B, N.win) + (next ? ' advances to ' + next.code : ' wins') + (inv.length ? ' · ' + plural(inv.length, 'later result') + ' cleared' : ''), 'success', 2200);
-    } else toast('Saved' + (inv.length ? ' · ' + plural(inv.length, 'later result') + ' cleared' : ''), 'success', 1600);
+    } else if (inv.length) toast(plural(inv.length, 'later result') + ' cleared — undo brings them back', 'info', 2200);
   }
   function schedPatchFromSheet(M, resultSaved) {
     var t = U.sheet.querySelector('[data-in="time"]'), c = U.sheet.querySelector('[data-in="court"]'), l = U.sheet.querySelector('[data-in="live"]');

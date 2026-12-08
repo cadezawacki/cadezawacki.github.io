@@ -620,6 +620,8 @@ test('participants: parsing a pasted list', function () {
   eq(list.map(function (x) { return x.n; }), ['Ada Lovelace', 'Bea', 'Cyd', 'Dan', 'Eve', 'bea (2)', 'Team 7']);
   eq(list.map(function (x) { return x.r; }), [2100, 1850, 1700, null, 1600, null, null]);
   eq(list[3].t, 'Reds'); eq(list[4].t, 'Blues');
+  var l2 = E.parseList('Zara, 1500 [Owls]\nYann [Kites] (1400)\nXi[ ]');
+  eq(l2.map(function (x) { return [x.n, x.r, x.t]; }), [['Zara', 1500, 'Owls'], ['Yann', 1400, 'Kites'], ['Xi', null, '']]);
   var T = E.create({ fmt: 'se', names: list });
   eq(E.plist(T).map(function (p) { return p.seed; }), [1, 2, 3, 4, 5, 6, 7]);
   eq(E.nextPid(T), 7);

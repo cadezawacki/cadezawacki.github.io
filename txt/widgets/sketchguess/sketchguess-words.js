@@ -175,7 +175,7 @@
       'grill, barbecue, toast bread, butter toast, juggle fire, breathe fire, walk a tightrope, lasso, ' +
       'milk a cow, shear a sheep, herd sheep, harvest, plow, sow seeds, pick apples, climb a tree, swing on a vine, ' +
       'skip stones, build a fort, pitch a tent, light a fire, tell a story, read a map, follow footprints, dig for treasure, ' +
-      'walk the plank, raise the anchor, row a boat, rock a baby, push a stroller, change a tire, fix a leak, paint a wall, ' +
+      'walk the plank, raise the anchor, paddle a canoe, rock a baby, push a stroller, change a tire, fix a leak, paint a wall, ' +
       'hang a picture, set the table, clear the table, do the dishes, dry dishes, fold laundry, hang laundry, make the bed, ' +
       'brush a horse, groom a dog, bathe a dog, fetch, beg, roll over, play dead, shake a paw, chase a tail, dig a hole, ' +
       'bury a bone, hatch, hibernate, migrate, pounce, prowl, slither, burrow, nibble, gnaw, peck, graze'] },

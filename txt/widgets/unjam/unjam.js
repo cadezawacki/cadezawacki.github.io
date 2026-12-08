@@ -494,9 +494,9 @@
         return null;
       }
       var Q = mutate(cur, r, opt), h = Q ? hardest(Q, limit) : null;
-      if (!h || h.moves < opt.lo - 3 || h.moves > opt.hi) { stale++; return null; }   // small dips let it wander
+      if (!h || h.moves < opt.lo || h.moves > opt.hi) { stale++; return null; }
       cur = Q; stale = 0;
-      if (++walked < need || h.moves < opt.lo) return null;
+      if (++walked < need) return null;
       walked = 0;
       return accept(h);
     }

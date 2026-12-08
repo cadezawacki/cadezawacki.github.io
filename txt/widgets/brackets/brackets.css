@@ -435,6 +435,7 @@ div.bk-swtop.bk-hint { display: block; }
   .bk-zoom button { min-width: 44px; height: 44px; }
   .bk-rowbtn { min-height: 44px; }
   .bk-tog { min-height: 44px; }
+  .bk-link { min-height: 38px; }
 }
 @media (max-width: 420px) {
   .bk-mrow { grid-template-columns: 58px minmax(0, 1fr) auto; gap: 8px; padding: 4px 8px; }

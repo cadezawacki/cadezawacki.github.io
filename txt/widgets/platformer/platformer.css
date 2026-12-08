@@ -217,6 +217,9 @@
 .tw-code:focus { outline: none; border-color: var(--accent); }
 .tw-err { color: var(--error); font-size: 11px; min-height: 14px; }
 
+@media (min-width: 761px) and (min-height: 760px) and (pointer: fine) {
+  .tw-tools { flex-wrap: wrap; overflow-x: visible; }
+}
 @media (max-width: 760px) {
   .tw-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
