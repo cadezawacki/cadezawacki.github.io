@@ -236,8 +236,9 @@
 
     // ---- climate & weather ---------------------------------------------------------
     // Units: the model works in °C and km/h; `unit` 'F' only changes labels.
-    function fmtT(c, unit) { return unit === 'F' ? Math.round(c * 9 / 5 + 32) + '°F' : Math.round(c) + '°C'; }
-    function fmtT0(c, unit) { return (unit === 'F' ? Math.round(c * 9 / 5 + 32) : Math.round(c)) + '°'; }
+    function deg(c, unit) { var n = Math.round(unit === 'F' ? c * 9 / 5 + 32 : c); return n < 0 ? '\u2212' + -n : String(n); } // a real minus sign
+    function fmtT(c, unit) { return deg(c, unit) + (unit === 'F' ? '°F' : '°C'); }
+    function fmtT0(c, unit) { return deg(c, unit) + '°'; }
     function destKey(d) { return d && d.lat != null && d.lon != null ? (+d.lat).toFixed(2) + ',' + (+d.lon).toFixed(2) : ''; }
 
     // Climate class: n north · s south (seasons flipped) · t tropical · d hot desert.
@@ -1524,7 +1525,7 @@
     if (!U) return;
     U.dirty = false;
     var had = hadFocus();
-    var top = U.main.scrollTop;
+    var top = U.main.scrollTop, who = U.main.querySelector('.pk-who'), whoX = who ? who.scrollLeft : 0;
     var v = U.view;
     if (v === 'trip' && !trip()) v = U.view = 'home';
     var html = v === 'trip' ? tripHtml() : v === 'form' ? formHtml() : v === 'tpls' ? tplsHtml() : v === 'tpl' ? tplHtml() : v === 'sug' ? sugHtml() : homeHtml();
@@ -1532,6 +1533,16 @@
     renderBar();
     U.el.setAttribute('data-view', v);
     if (keepScroll) U.main.scrollTop = top;
+    who = U.main.querySelector('.pk-who');
+    if (who) { // the travelers row scrolls sideways: keep its place, and the chosen one in view
+      who.scrollLeft = whoX;
+      var on = who.querySelector('.pk-wchip.on');
+      if (on) {
+        var l = on.offsetLeft - who.offsetLeft;
+        if (l < who.scrollLeft) who.scrollLeft = l - 12;
+        else if (l + on.offsetWidth > who.scrollLeft + who.clientWidth) who.scrollLeft = l + on.offsetWidth - who.clientWidth + 12;
+      }
+    }
     if (U.anim) {
       var a = U.main.querySelector(U.anim);
       if (a) { a.classList.remove('pk-pop'); void a.offsetWidth; a.classList.add('pk-pop'); }
@@ -2041,7 +2052,10 @@
       h += '<p class="pk-help">No forecast yet — ' + (offline() ? 'you’re offline, so the list uses ' : 'the list uses ') + 'a seasonal guess for ' + esc(Model.fmtDM(t.s)) + ' in the ' +
         ({ n: 'northern hemisphere', s: 'southern hemisphere', t: 'tropics', d: 'desert' }[Model.climate(t).cl]) + '.</p>';
     }
-    var flags = Object.keys(info.flags);
+    // cool / cold / freeze share one reason ("Lows of …"): show only the strongest
+    var flags = Object.keys(info.flags).filter(function (f) {
+      return !((f === 'cool' && (info.flags.cold || info.flags.freeze)) || (f === 'cold' && info.flags.freeze));
+    });
     if (flags.length) {
       h += '<div class="pk-lbl">What it adds</div><div class="pk-wxf">' + flags.map(function (f) {
         var x = window.__PackingRules.WX[f];
