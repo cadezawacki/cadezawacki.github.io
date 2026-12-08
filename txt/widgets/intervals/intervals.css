@@ -168,10 +168,12 @@ select.iv-in { padding-right: 4px; }
 }
 .iv-go {
   flex: 0 0 auto; width: 40px; height: 40px; border-radius: 50%; border: 0; cursor: pointer; padding: 0; display: inline-flex; align-items: center; justify-content: center;
-  background: var(--accent); color: #fff; touch-action: manipulation;
+  color: var(--accent); touch-action: manipulation;
+  background: var(--surface-2); background: color-mix(in srgb, var(--accent) 13%, var(--surface));
 }
 .iv-go svg { width: 18px; height: 18px; margin-left: 2px; }
-@media (hover: hover) { .iv-go:hover { background: var(--accent-hover, var(--accent)); } }
+.iv-go:active { background: var(--accent); color: #fff; }
+@media (hover: hover) { .iv-go:hover { background: var(--accent); color: #fff; } }
 .iv-resume {
   display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 12px; font: inherit; text-align: left; cursor: pointer;
   border-radius: var(--radius-lg, 10px); border: 1px solid var(--accent); background: var(--accent-bg, var(--surface-2)); color: var(--text);
