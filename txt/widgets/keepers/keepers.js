@@ -50,27 +50,53 @@
   var STORIES = [
     { id: 'ambry', file: 'keepers-story.js', title: 'The Keepers of Forgotten Things', kicker: 'A village that isn’t on any map',
       blurb: 'Two reporters are invited to a village that isn’t on any map — to write its first story. Then the man with the scoop is found at the foot of the clock tower.',
-      art: { item: 'glove' }, length: 'About 4–6 hours', level: 3 },
+      art: { item: 'glove' }, length: 'About 4–6 hours', level: 3, players: 2 },
     { id: 'linden', file: 'keepers-story-linden.js', artFile: 'keepers-art-linden.js', title: 'The Linden Bridge', kicker: 'A frozen river and a gate that opens at dawn',
       blurb: 'Velde, deep winter: an old city split by a frozen river, and a bridge that opens for a few minutes at first light. Two couriers from two services, each carrying half of everything, have come to bring a cryptographer out — and on the first night she vanishes from a room bolted on the inside.',
-      art: { item: 'postcard' }, length: 'About 3–4 hours', level: 4 },
+      art: { item: 'postcard' }, length: 'About 3–4 hours', level: 4, players: 2 },
     { id: 'aurelia', file: 'keepers-story-aurelia.js', artFile: 'keepers-art-aurelia.js', title: 'Eleven Carriages to Morning', kicker: 'The last night train over the Gray Mountains',
       blurb: 'Two night inspectors ride the Aurelia sleeper on its very last run to the sea. Somewhere after the Long Tunnel, a quiet young woman vanishes from compartment seven — and the Company’s strongbox is found nearly empty.',
-      art: { portrait: 'ilse' }, length: 'About 3–4 hours', level: 4 }
+      art: { portrait: 'ilse' }, length: 'About 3–4 hours', level: 4, players: 2 },
+    { id: 'vigil', file: 'keepers-story-vigil.js', artFile: 'keepers-art-vigil.js', title: 'The Salt Vigil', kicker: 'A dead sin-eater, a drowned bell, a wake at Christmas',
+      blurb: 'Winter, 1893: you cross the causeway alone into Hask, a fen parish half under water, to look into a young man’s death before his burial. The sin-eater who wrote to your Court is dead in his hut with his mouth full of salt — and at night the drowned church’s bell rings for somebody.',
+      art: { portrait: 'tansy' }, length: 'About 1–2 hours', level: 4, players: 1 },
+    { id: 'deadair', file: 'keepers-story-deadair.js', artFile: 'keepers-art-deadair.js', title: 'Dead Air', kicker: 'A poisoning on the midnight broadcast',
+      blurb: 'Midnight at Radio Wexley, eighteen floors above a city buried in snow. The star of the station’s mystery serial goes down at the microphone in the middle of the show — and while Midge keeps the station on the air from the booth, it’s up to you to find out who put him there.',
+      art: { portrait: 'desmond' }, length: 'About 1–2 hours', level: 3, players: 1, cpu: true },
+    { id: 'beacon', file: 'keepers-story-beacon.js', artFile: 'keepers-art-beacon.js', title: 'The Lamp Still Turning', kicker: 'A gale, a lighthouse, and a keeper gone missing',
+      blurb: 'Fennick Rock, October 1936. You’re the relief keeper, rowed out at dusk ahead of a gale — and the principal keeper is gone, the lamp still turning, the last page of the log torn out. Merryn, the assistant keeper, can’t climb on her broken ankle: the rock is yours, the machinery is hers.',
+      art: { item: 'fennicklight' }, length: 'About 1–2 hours', level: 3, players: 1, cpu: true },
+    { id: 'numbers', file: 'keepers-story-numbers.js', artFile: 'keepers-art-numbers.js', title: 'The Three O’Clock Voice', kicker: 'A numbers station at the edge of the map, 1974',
+      blurb: 'Winter, 1974: you are rowed out to Skarth, a gray island at the edge of the map, to relieve the operator of a station whose voice reads numbers into the dark at three every morning. The operator is gone, the islanders are lying, and tonight the voice will read something new.',
+      art: { portrait: 'tova' }, length: 'About 1–2 hours', level: 3, players: 1 }
   ];
-  // The practice case: one player, with Sam (keepers-bot.js) as the partner.
-  // It never touches the network and isn't in the picker.
-  var PRACTICE = { id: 'practice', file: 'keepers-story-practice.js', artFile: 'keepers-art-practice.js', title: 'Practice Night', kicker: 'New here?',
-    blurb: 'A short practice case at the Lamplight Office. It teaches what you can type, how to work with a partner, and how the board and puzzles work. Sam plays your partner.',
-    art: { item: 'lantern' }, length: 'About 10–15 minutes', level: 1 };
+  // The practice case: for two people (an invite link), or one, with Sam (keepers-bot.js) as the
+  // partner — played on this device, never touching the network.
+  var PRACTICE = { id: 'practice', file: 'keepers-story-practice.js', artFile: 'keepers-art-practice.js', title: 'Practice Night', kicker: 'New here? Learn the ropes',
+    blurb: 'A short practice case at the Lamplight Office. It teaches what you can type, how partners work together, and how the board and puzzles work. Play it with a friend, or with Sam, a practice partner.',
+    art: { item: 'lantern' }, length: 'About 15 minutes', level: 1, players: 2, cpu: true };
+  // Who a story is for: players 2 (two people, by invite link) or 1; cpu: a scripted partner plays
+  // the other half on this device (for a story for two, that's the choice to play it alone).
+  var LIBRARY = STORIES.concat([PRACTICE]);
   var PRACTICE_KEY = 'cade-keepers-practice';
-  function storyInfo(id) { for (var i = 0; i < STORIES.length; i++) if (STORIES[i].id === id) return STORIES[i]; return id === PRACTICE.id ? PRACTICE : null; }
-  function practiceSaved() { try { var x = JSON.parse(Cade.store.get(PRACTICE_KEY) || 'null'); return Array.isArray(x) && x.length > 0; } catch (e) { return false; } }
-  function startPractice(fresh) {
-    if (fresh) { try { Cade.store.remove(PRACTICE_KEY); Cade.store.remove(PRACTICE_KEY + '-bot'); } catch (e) { /* ignore */ } }
-    var had = practiceSaved();
-    openGame({ id: 'practice', role: 'A', m: 'free', s: PRACTICE.id, local: true, storeKey: PRACTICE_KEY, me: prefs().name || 'You' }, { created: !had });
+  function storyInfo(id) { for (var i = 0; i < LIBRARY.length; i++) if (LIBRARY[i].id === id) return LIBRARY[i]; return null; }
+  function forTwo(x) { return !!x && x.players !== 1; }
+  function playersKind(x) { return x.players === 1 ? (x.cpu ? 'cpu' : 'solo') : (x.cpu ? 'either' : 'two'); }
+  var PLAYERS = { two: '2 players', either: '1–2 players', cpu: '1 player + CPU partner', solo: '1 player' };
+  var PLAYERS_LONG = { two: 'For two people, each on their own device, by invite link.', either: 'With a friend by invite link, or on your own with a practice partner.', cpu: 'For one player. A CPU partner plays the other half.', solo: 'For one player, alone.' };
+  function playersChip(x) { var k = playersKind(x); return '<span class="kp-players is-' + k + '" title="' + esc(PLAYERS_LONG[k]) + '">' + icon(x.players === 1 ? 'person' : 'people', 12) + esc(PLAYERS[k]) + '</span>'; }
+  // One-player games (and the practice with Sam) are kept on this device, one save per story.
+  function localKey(sid) { return sid === PRACTICE.id ? PRACTICE_KEY : 'cade-keepers-solo-' + sid; }
+  function localSaved(sid) { try { var x = JSON.parse(Cade.store.get(localKey(sid)) || 'null'); return Array.isArray(x) && x.length > 0; } catch (e) { return false; } }
+  function localMeta(sid) { try { return JSON.parse(Cade.store.get(localKey(sid) + '-meta') || 'null') || null; } catch (e) { return null; } }
+  function practiceSaved() { return localSaved(PRACTICE.id); }
+  function startLocal(sid, fresh) {
+    var key = localKey(sid);
+    if (fresh) { try { Cade.store.remove(key); Cade.store.remove(key + '-bot'); Cade.store.remove(key + '-meta'); } catch (e) { /* ignore */ } }
+    var had = localSaved(sid);
+    openGame({ id: sid === PRACTICE.id ? 'practice' : 'solo-' + sid, role: 'A', m: 'free', s: sid, local: true, storeKey: key, me: prefs().name || '' }, { created: !had });
   }
+  function startPractice(fresh) { startLocal(PRACTICE.id, fresh); }
   var storyP = {}, artP = {};
   function loadArt(id) {
     var info = storyInfo(id);
@@ -99,7 +125,7 @@
     if (!x || !x.length) return '';
     var lv = Math.max(1, Math.min(5, x.level || 3)), dots = '';
     for (var i = 1; i <= 5; i++) dots += '<i class="' + (i <= lv ? 'is-on' : '') + '"></i>';
-    return '<span class="kp-pick-meta">' + icon('clock', 12) + ' ' + esc(x.length) + '<span class="kp-dot-sep"></span><span class="kp-level" title="Difficulty ' + lv + ' of 5">' + dots + '</span> ' + esc(LEVELS[lv]) + '</span>';
+    return '<span class="kp-pick-meta">' + (x.players ? playersChip(x) : '') + icon('clock', 12) + ' ' + esc(x.length) + '<span class="kp-dot-sep"></span><span class="kp-level" title="Difficulty ' + lv + ' of 5">' + dots + '</span> ' + esc(LEVELS[lv]) + '</span>';
   }
   function storyArt(info, size) {
     var A = Art(), a = info && info.art;
@@ -130,10 +156,14 @@
   // under storeKey so a reload picks up where it left off.
   function localSession(o) {
     var role = o.role === 'B' ? 'B' : 'A', evs = [], t = 0, closed = false, saveT = 0;
-    function save() {
-      clearTimeout(saveT);
-      saveT = setTimeout(function () { try { Cade.store.set(o.storeKey, JSON.stringify(evs)); } catch (e) { /* full */ } }, 250);
-    }
+    // o.bot: the lane the scripted partner plays. Saves from before joins were marked keep working.
+    var mark = function (ev) { if (o.bot && ev && ev.by === o.bot && ev.type === 'join' && !ev.bot) ev.bot = true; return ev; };
+    // Written at most 250 ms after a move (a steady stream of moves can't put it off), and at once
+    // when the page goes away.
+    function write() { saveT = 0; try { Cade.store.set(o.storeKey, JSON.stringify(evs)); } catch (e) { /* full */ } }
+    function save() { if (!saveT) saveT = setTimeout(write, 250); }
+    function onHide() { if (saveT) { clearTimeout(saveT); write(); } }
+    window.addEventListener('pagehide', onHide);
     function mk(by, partial) {
       var ev = {};
       for (var x in partial) if (Object.prototype.hasOwnProperty.call(partial, x)) ev[x] = partial[x];
@@ -150,7 +180,7 @@
         var raw = null;
         try { raw = JSON.parse(Cade.store.get(o.storeKey) || 'null'); } catch (e) { raw = null; }
         if (Array.isArray(raw) && raw.length) {
-          evs = raw.filter(function (ev) { return ev && (ev.by === 'A' || ev.by === 'B') && typeof ev.n === 'number'; });
+          evs = raw.filter(function (ev) { return ev && (ev.by === 'A' || ev.by === 'B') && typeof ev.n === 'number'; }).map(mark);
           evs.forEach(function (ev) { t = Math.max(t, ev.t || 0); });
           if (evs.length) o.onEvents(evs.slice(), 'cache');
         }
@@ -160,9 +190,9 @@
       },
       push: function (partial) { if (closed) return null; var ev = mk(role, partial); o.onEvents([ev], 'self'); return ev; },
       pushAs: function (by, partial) { if (closed) return null; var ev = mk(by, partial); o.onEvents([ev], by === role ? 'self' : 'net'); return ev; },
-      reset: function () { evs = []; t = 0; clearTimeout(saveT); try { Cade.store.remove(o.storeKey); } catch (e) { /* ignore */ } },
-      flush: function () { clearTimeout(saveT); try { Cade.store.set(o.storeKey, JSON.stringify(evs)); } catch (e) { /* full */ } },
-      close: function () { if (closed) return; closed = true; this.flush(); }
+      reset: function () { evs = []; t = 0; clearTimeout(saveT); saveT = 0; try { Cade.store.remove(o.storeKey); } catch (e) { /* ignore */ } },
+      flush: function () { clearTimeout(saveT); write(); },
+      close: function () { if (closed) return; closed = true; this.flush(); window.removeEventListener('pagehide', onHide); }
     };
   }
   function N() { return window.__KeepersNet; }
@@ -469,13 +499,35 @@
   function practiceHtml(p) {
     var going = practiceSaved();
     if (p.practice && !going) return '';
-    return '<section class="kp-practice"><span class="kp-practice-art">' + storyArt(PRACTICE, 40) + '</span><div class="kp-practice-b">' +
+    return '<section class="kp-practice"><span class="kp-practice-art" data-art="practice" data-size="40">' + storyArt(PRACTICE, 40) + '</span><div class="kp-practice-b">' +
       '<span class="kp-micro">' + (going ? 'Your practice case' : 'New here?') + '</span><b>' + esc(PRACTICE.title) + '</b>' + storyMeta(PRACTICE) +
       '<p class="kp-small kp-muted">' + esc(PRACTICE.blurb) + '</p><div class="kp-row-btns is-left">' +
-      '<button type="button" class="kp-btn is-primary" data-a="practice">' + (going ? 'Continue practice' : 'Start practice') + '</button>' +
+      '<button type="button" class="kp-btn is-primary" data-a="practice">' + (going ? 'Continue with Sam' : 'Play with Sam') + '</button>' +
       (going ? '<button type="button" class="kp-btn" data-a="practice-over">Start over</button>' : '') +
+      '<button type="button" class="kp-btn" data-a="lib-new" data-story="practice">Play with a friend</button>' +
       (p.practice ? '' : '<button type="button" class="kp-btn is-quiet" data-a="practice-skip">Skip</button>') +
       '</div></div></section>';
+  }
+  // A library card: what the story is, who it's for, and how to start it.
+  function libCard(x, host) {
+    var k = playersKind(x), saved = (k !== 'two') && localSaved(x.id), meta = saved ? localMeta(x.id) : null;
+    var btns = '';
+    if (k === 'two' || k === 'either') {
+      btns += '<button type="button" class="kp-btn' + (k === 'two' ? ' is-primary' : '') + '" data-a="lib-new" data-story="' + esc(x.id) + '"' + (host ? '' : ' disabled title="Starting a story for two needs Sync"') + '>' + icon('link', 14) + (k === 'either' ? ' Play with a friend' : ' Start with a friend') + '</button>';
+    }
+    if (k !== 'two') {
+      var alone = k === 'either' ? (saved ? 'Continue with Sam' : 'Play with Sam') : (saved ? 'Continue' : 'Play');
+      btns = '<button type="button" class="kp-btn is-primary" data-a="lib-play" data-story="' + esc(x.id) + '">' + esc(alone) + '</button>' + btns;
+      if (saved) btns += '<button type="button" class="kp-btn is-quiet" data-a="lib-over" data-story="' + esc(x.id) + '">Start over</button>';
+    }
+    var save = saved ? '<p class="kp-lib-save">' + icon('clock', 12) + (meta && meta.ended ? 'Finished' : 'In progress' + (meta && meta.ch ? ' · Chapter ' + meta.ch : '')) + (meta && meta.last ? ' · ' + ago(meta.last) : '') + '</p>' : '';
+    return '<article class="kp-lib-card is-' + k + '" data-story="' + esc(x.id) + '">' +
+      '<span class="kp-lib-art" data-art="' + esc(x.id) + '" data-size="44">' + storyArt(x, 44) + '</span>' +
+      '<div class="kp-lib-b"><span class="kp-micro">' + esc(x.kicker) + '</span><b>' + esc(x.title) + '</b>' + storyMeta(x) +
+      '<p class="kp-pick-s">' + esc(x.blurb) + '</p>' + save +
+      '<div class="kp-row-btns is-left">' + btns + '</div>' +
+      (k === 'two' && !host ? '<p class="kp-muted kp-small">Starting a story for two needs Sync (Settings → Devices &amp; sync). You can still join one from an invite link.</p>' : '') +
+      '</div></article>';
   }
   function renderLobby() {
     if (!L) return;
@@ -495,21 +547,25 @@
         ib('remove', 'trash', g.role === 'A' && !g.gone ? 'End this story for both of you' : 'Remove from your list') + '</div>';
     }).join('');
     var host = canHost();
-    var pick = STORIES.map(function (x, i) {
+    // Stories for two, to start by invite (the practice case too).
+    var TWO = LIBRARY.filter(forTwo);
+    var pick = TWO.map(function (x, i) {
       return '<button type="button" class="kp-pick-card' + (i === 0 ? ' is-on' : '') + '" role="radio" aria-checked="' + (i === 0) + '" data-story="' + esc(x.id) + '">' +
         '<span class="kp-pick-art" data-art="' + esc(x.id) + '" data-size="44">' + storyArt(x, 44) + '</span>' +
         '<span class="kp-pick-b"><span class="kp-micro">' + esc(x.kicker) + '</span><b>' + esc(x.title) + '</b>' + storyMeta(x) + '<span class="kp-pick-s">' + esc(x.blurb) + '</span></span></button>';
     }).join('');
-    el.innerHTML = topBar('<span class="kp-brand-mark">' + (A ? A.item('magnifier', { size: 26 }) : '') + '</span>', '<b>Mysteries</b> <span class="kp-faint">for two</span>', ib('settings', 'gear', 'Settings') + ib('close', 'close', 'Close')) +
+    var nOne = LIBRARY.filter(function (x) { return x.players === 1; }).length, nAll = LIBRARY.length - 1;
+    var NUM = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
+    el.innerHTML = topBar('<span class="kp-brand-mark">' + (A ? A.item('magnifier', { size: 26 }) : '') + '</span>', '<b>Mysteries</b> <span class="kp-faint">for one or two</span>', ib('settings', 'gear', 'Settings') + ib('close', 'close', 'Close')) +
       '<div class="kp-canvas"><div class="kp-lobby">' +
-      '<section class="kp-hero"><div class="kp-hero-art kp-hero-stack">' + STORIES.map(function (x) { return '<span data-art="' + esc(x.id) + '" data-size="52">' + storyArt(x, 52) + '</span>'; }).join('') + '</div><div>' +
-      '<h1>Mysteries for two</h1><p>' + (STORIES.length > 1 ? (['Two', 'Three', 'Four', 'Five', 'Six'][STORIES.length - 2] || STORIES.length) + ' stories' : 'A story') + ' to solve with someone else — each of you finds things the other can’t, and some things only work when you do them together.</p>' +
-      '<p class="kp-muted kp-small">One of you starts a story and sends the other an invite link. You can play together at the same time, or take it in turns over days — and if one of you loses the connection, the story carries on and catches up later.</p>' +
-      (host ? '<button type="button" class="kp-btn is-primary" data-a="new">' + icon('plus', 16) + ' Start a new story</button>'
-        : '<p class="kp-note">To start a story you need Sync (Settings → Devices &amp; sync): the story is kept, encrypted, in your own database. You can still join one from an invite link.</p>') +
+      '<section class="kp-hero"><div class="kp-hero-art kp-hero-stack">' + STORIES.slice(0, 4).map(function (x) { return '<span data-art="' + esc(x.id) + '" data-size="52">' + storyArt(x, 52) + '</span>'; }).join('') + '</div><div>' +
+      '<h1>Mysteries</h1><p>' + (NUM[nAll] || nAll) + ' stories to solve. ' + (nOne ? 'Most are for two — each of you finds things the other can’t, and some things only work when you do them together. The rest you play on your own: some with a CPU partner, some quite alone.' : 'Each is for two — each of you finds things the other can’t, and some things only work when you do them together.') + '</p>' +
+      '<p class="kp-muted kp-small">For a story for two, one of you starts it and sends the other an invite link. You can play at the same time, or take it in turns over days — and if one of you loses the connection, the story carries on and catches up later. Stories for one are kept on this device.</p>' +
+      (host ? '<button type="button" class="kp-btn is-primary" data-a="new">' + icon('plus', 16) + ' Start a story for two</button>'
+        : '<p class="kp-note">To start a story for two you need Sync (Settings → Devices &amp; sync): the story is kept, encrypted, in your own database. You can still join one from an invite link, and play any story for one.</p>') +
       '</div></section>' +
       practiceHtml(p) +
-      '<section class="kp-new" hidden><div class="kp-micro">New story</div>' +
+      '<section class="kp-new" hidden><div class="kp-micro">New story for two</div>' +
       '<div class="kp-field"><span class="kp-micro">Which story</span><div class="kp-pick" role="radiogroup" aria-label="Which story">' + pick + '</div></div>' +
       '<label class="kp-field"><span class="kp-micro">Your name</span><input class="kp-text-in" data-a="myname" maxlength="24" placeholder="How the story will know you" value="' + esc(p.name) + '"></label>' +
       '<div class="kp-field"><span class="kp-micro">How you’ll play</span><div class="kp-seg kp-seg-wide" data-k="mode"><button type="button" data-v="free" class="is-on">Together, freely</button><button type="button" data-v="turns">Taking turns</button></div>' +
@@ -517,13 +573,27 @@
       '<div class="kp-row-btns"><button type="button" class="kp-btn" data-a="cancel-new">Cancel</button><button type="button" class="kp-btn is-primary" data-a="create">Create the invite</button></div></section>' +
       '<section class="kp-made" hidden></section>' +
       '<section class="kp-list">' + (rows ? '<div class="kp-micro">Your stories</div>' + rows : '') + '</section>' +
-      (p.practice && !practiceSaved() ? '<section class="kp-practice-line"><span class="kp-muted kp-small">' + icon('help', 14) + ' Want a refresher? <button type="button" class="kp-link-btn" data-a="practice">Play the practice case</button></span></section>' : '') +
+      '<section class="kp-lib"><div class="kp-lib-head"><span class="kp-micro">The library</span><span class="kp-lib-key">' +
+      ['two', 'cpu', 'solo'].map(function (k) { return '<span class="kp-players is-' + k + '">' + esc(PLAYERS[k]) + '</span>'; }).join('') + '</span></div>' +
+      LIBRARY.filter(function (x) { return x.id !== PRACTICE.id; }).concat([PRACTICE]).map(function (x) { return libCard(x, host); }).join('') + '</section>' +
       '<section class="kp-join"><div class="kp-micro">Have an invite link?</div><div class="kp-inline"><input class="kp-text-in" data-a="paste" placeholder="Paste it here"><button type="button" class="kp-btn" data-a="join">Open</button></div></section>' +
       '</div></div>';
     var $ = function (s) { return el.querySelector(s); };
-    var mode = 'free', chosen = STORIES[0].id;
+    var mode = 'free', chosen = TWO[0].id;
+    function choose(sid) {
+      chosen = sid;
+      el.querySelectorAll('.kp-pick-card').forEach(function (x) { var on = x.getAttribute('data-story') === sid; x.classList.toggle('is-on', on); x.setAttribute('aria-checked', String(on)); });
+    }
+    function openNew(sid) {
+      if (!canHost()) { toast('Starting a story for two needs Sync — Settings → Devices & sync.', 'error'); return; }
+      if (sid) choose(sid);
+      $('.kp-new').hidden = false;
+      var hb = $('.kp-hero [data-a="new"]'); if (hb) hb.hidden = true;
+      $('.kp-new').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      $('[data-a="myname"]').focus({ preventScroll: true });
+    }
     // Stories with their own art draw their cards once that art has loaded.
-    STORIES.forEach(function (x) {
+    LIBRARY.forEach(function (x) {
       if (!x.artFile) return;
       loadArt(x.id).then(function () {
         el.querySelectorAll('[data-art="' + x.id + '"]').forEach(function (n) { n.innerHTML = storyArt(x, +n.getAttribute('data-size') || 44); });
@@ -533,11 +603,7 @@
       var b = e.target.closest('button'); if (!b) return;
       var a = b.getAttribute('data-a'), row = b.closest('.kp-game-row'), g = row ? findGame(row.getAttribute('data-id')) : null;
       var pc = b.closest('.kp-pick-card');
-      if (pc) {
-        chosen = pc.getAttribute('data-story');
-        el.querySelectorAll('.kp-pick-card').forEach(function (x) { var on = x === pc; x.classList.toggle('is-on', on); x.setAttribute('aria-checked', String(on)); });
-        return;
-      }
+      if (pc) { choose(pc.getAttribute('data-story')); return; }
       var sg = b.closest('.kp-seg');
       if (sg) {
         mode = b.getAttribute('data-v');
@@ -545,13 +611,17 @@
         $('[data-a="mode-help"]').textContent = mode === 'turns' ? 'You take turns — three actions each. Looking, talking and examining are always free.' : 'Both of you act whenever you like.';
         return;
       }
+      var sid = b.getAttribute('data-story');
       if (a === 'close') closeAll();
       else if (a === 'practice') startPractice(false);
-      else if (a === 'practice-over') startPractice(true);
+      else if (a === 'practice-over') confirmOver(PRACTICE.id);
       else if (a === 'practice-skip') { setPref('practice', 'skip'); renderLobby(); }
+      else if (a === 'lib-play' && sid) startLocal(sid, false);
+      else if (a === 'lib-over' && sid) confirmOver(sid);
+      else if (a === 'lib-new' && sid) openNew(sid);
       else if (a === 'settings') openSettings();
-      else if (a === 'new') { $('.kp-new').hidden = false; $('.kp-hero [data-a="new"]').hidden = true; $('[data-a="myname"]').focus(); }
-      else if (a === 'cancel-new') { $('.kp-new').hidden = true; $('.kp-hero [data-a="new"]').hidden = false; }
+      else if (a === 'new') openNew(null);
+      else if (a === 'cancel-new') { $('.kp-new').hidden = true; var hb = $('.kp-hero [data-a="new"]'); if (hb) hb.hidden = false; }
       else if (a === 'create') {
         var nm = $('[data-a="myname"]').value.replace(/\s+/g, ' ').trim().slice(0, 24) || 'Player One';
         setPref('name', nm);
@@ -585,6 +655,10 @@
         openLink(N().encodeLink('', d).split('#keepers=')[1]);
       }
     };
+    function confirmOver(sid) {
+      var info = storyInfo(sid);
+      confirmSheet('Start ' + (info ? info.title : 'it') + ' over?', 'Everything you’ve done in it on this device is forgotten.', 'Start over', true).then(function (y) { if (y) startLocal(sid, true); });
+    }
     function showMade(e2) {
       var box = $('.kp-made');
       box.hidden = false;
@@ -624,6 +698,8 @@
   // ---------------------------------------------------------------- invite (the guest's first visit)
   function openLink(payload, opts) {
     if (payload === 'practice') { startPractice(false); return; }
+    var lm = /^local:([a-z0-9_-]+)$/.exec(String(payload || ''));
+    if (lm) { if (storyInfo(lm[1])) startLocal(lm[1], false); else openLobby(); return; }
     shell();
     L.screen = 'invite';
     L.el.className = 'kp';
@@ -675,7 +751,7 @@
     leaveGame();
     closeSheet();
     if (!storyInfo(e.s) && !(window.__KeepersStories && window.__KeepersStories[e.s])) { message('This story needs a newer version of the app.', 'Reload the page to update it.'); return; }
-    try { sessionStorage.setItem(OPEN_KEY, e.local ? 'practice' : payloadOf(e)); } catch (x) { /* ignore */ }
+    try { sessionStorage.setItem(OPEN_KEY, e.local ? 'local:' + e.s : payloadOf(e)); } catch (x) { /* ignore */ }
     L.screen = 'game';
     var token = L.opening = {};
     L.el.className = 'kp';
@@ -705,6 +781,8 @@
     function cap(x) { x = String(x || ''); return x.charAt(0).toUpperCase() + x.slice(1); }
     var pl = e.role, them = pl === 'A' ? 'B' : 'A';
     var game = new E.Game(story, { mode: e.m });
+    // A story for one with no partner at all: everything about a partner stays out of sight.
+    var solo = !!(E.isSolo && E.isSolo(story));
     var el = L.el;
     var st = {
       pane: null, story: true, status: 'connecting', partner: { on: false, at: 0 }, gone: null,
@@ -716,7 +794,7 @@
     st.wide = !!(mq && mq.matches);
     if (st.wide) st.pane = 'map';
 
-    el.className = 'kp kp-game';
+    el.className = 'kp kp-game' + (solo ? ' is-solo' : '') + (e.local ? ' is-local' : '');
     el.onclick = null;
     el.innerHTML =
       '<div class="kp-top">' + ib('lobby', 'back', 'Your stories') +
@@ -753,7 +831,7 @@
     el.style.setProperty('--kp-them', colorVar(them));
 
     // ---------------------------------------------------------- the session
-    var sess = e.local ? localSession({ role: pl, storeKey: e.storeKey, onEvents: onEvents, onStatus: onStatus, onPresence: onPresence })
+    var sess = e.local ? localSession({ role: pl, storeKey: e.storeKey, bot: story.bot ? (story.bot.player || 'B') : null, onEvents: onEvents, onStatus: onStatus, onPresence: onPresence })
       : N().connect({
         db: e.d, id: e.id, key: e.k, role: pl, root: rootFor(e.d),
         onEvents: onEvents, onStatus: onStatus, onPresence: onPresence, onGone: onGone
@@ -817,11 +895,13 @@
       if (src !== 'cache' && evs.some(function (x) { return x && x.type === 'board' && x.by === them; })) pulse('board');
       refresh();
       if (bot) {
-        if (S().ended && !before.ended) setPref('practice', 'done');
+        if (S().ended && !before.ended && story.id === PRACTICE.id) setPref('practice', 'done');
         setTimeout(botTick, 0);
       }
     }
     function mine() { var s = S(); return Object.keys(s.items).filter(function (id) { return s.items[id] === pl; }); }
+    // A game on this device: the library card shows how far it got.
+    function noteLocal(s) { try { Cade.store.set(e.storeKey + '-meta', JSON.stringify({ ch: s.ch, ended: !!s.ended, last: Date.now() })); } catch (x) { /* full */ } }
 
     function onStatus(s) {
       var was = st.status;
@@ -1380,16 +1460,16 @@
       if (st.gone) out.push('<div class="kp-ban is-neg">The host has ended this story. <button type="button" class="kp-btn is-sm" data-b="lobby">Back to your stories</button></div>');
       else {
         if (st.status === 'offline' && st.synced) out.push('<div class="kp-ban is-hush"><span>' + esc(U('offlineBanner', 'No connection. Keep playing; {them} will catch up when it comes back.')).replace(/\{them\}/g, esc(Q.joined ? themName() : 'your partner')) + '</span></div>');
-        if (pl === 'A' && !Q.joined && st.synced) out.push('<div class="kp-ban">Waiting for ' + esc(U('partnerRole', 'your partner')) + '. <button type="button" class="kp-btn is-sm" data-b="invite">' + icon('link', 14) + ' Copy invite link</button></div>');
+        if (pl === 'A' && !Q.joined && st.synced && !solo && !e.local) out.push('<div class="kp-ban">Waiting for ' + esc(U('partnerRole', 'your partner')) + '. <button type="button" class="kp-btn is-sm" data-b="invite">' + icon('link', 14) + ' Copy invite link</button></div>');
         if (s.mode === 'turns' && Q.joined && !s.ended) {
           out.push(s.turn === pl ? '<div class="kp-ban is-turn">Your turn · ' + s.turnLeft + ' action' + (s.turnLeft === 1 ? '' : 's') + ' left <button type="button" class="kp-btn is-sm" data-b="pass">Pass</button></div>'
             : '<div class="kp-ban">' + esc(themName()) + '’s turn — you can still look, examine and talk.</div>');
         }
         var acc = story.accuse;
-        if (acc && !s.accuse[pl] && (!acc.if || game.cond(pl, acc.if))) out.push('<div class="kp-ban is-accent">The square is waiting. <button type="button" class="kp-btn is-sm is-commit" data-b="accuse">Make your accusation</button></div>');
+        if (acc && !s.accuse[pl] && (!acc.if || game.cond(pl, acc.if))) out.push('<div class="kp-ban is-accent">' + esc(U('accuseBanner', 'Time to name who did it.')) + ' <button type="button" class="kp-btn is-sm is-commit" data-b="accuse">Make your accusation</button></div>');
         var ch = story.choices;
         if (ch && !s.ended && (!ch.if || game.cond(pl, ch.if))) {
-          out.push('<div class="kp-ban is-accent">' + esc(ch.title || 'Decide') + (s.choice[pl] ? ' <span class="kp-small">You’ve signed; ' + esc(themName()) + (s.choice[them] ? ' signed for something else.' : ' hasn’t yet.') + '</span>' : '') + ' <button type="button" class="kp-btn is-sm is-commit" data-b="choose">' + (s.choice[pl] ? 'Change' : 'Decide') + '</button></div>');
+          out.push('<div class="kp-ban is-accent">' + esc(ch.title || 'Decide') + (s.choice[pl] && !solo ? ' <span class="kp-small">You’ve signed; ' + esc(themName()) + (s.choice[them] ? ' signed for something else.' : ' hasn’t yet.') + '</span>' : '') + ' <button type="button" class="kp-btn is-sm is-commit" data-b="choose">' + (s.choice[pl] ? 'Change' : 'Decide') + '</button></div>');
         }
         if (s.ended) out.push('<div class="kp-ban is-accent">' + esc(U('told', 'The story is told.')) + ' <button type="button" class="kp-btn is-sm" data-b="end">' + esc(U('endButton', 'The epilogue')) + '</button></div>');
       }
@@ -1407,7 +1487,7 @@
       if (a === 'lobby') openLobby();
     });
     function renderNav() {
-      var items = NAV.filter(function (n) { return !(st.wide && n[0] === 'story'); });
+      var items = NAV.filter(function (n) { return !(st.wide && n[0] === 'story') && !(solo && n[0] === 'chat'); });
       var cur = st.wide ? st.pane : (st.story ? 'story' : st.pane);
       var html = items.map(function (n) {
         var badge = n[0] === 'chat' && st.unread ? '<span class="kp-badge">' + Math.min(9, st.unread) + '</span>' : (st.pulse[n[0]] ? '<span class="kp-dotb"></span>' : '');
@@ -1471,7 +1551,8 @@
         if (now - st.lastPatch > 4000) {
           st.lastPatch = now;
           var s = S();
-          patchGame(e.id, { last: s.t || now, ch: s.ch, mate: s.p[them].joined ? s.p[them].name : '', me: s.p[pl].name, ended: !!s.ended });
+          if (e.local) noteLocal(s);
+          else patchGame(e.id, { last: s.t || now, ch: s.ch, mate: s.p[them].joined ? s.p[them].name : '', me: s.p[pl].name, ended: !!s.ended });
         }
       });
     }
@@ -1723,7 +1804,7 @@
         '<div class="kp-bag">' + (v.items.length ? v.items.map(function (id) { return tile(id, true); }).join('') : '<div class="kp-empty">Nothing yet.</div>') + '</div>' +
         (s.p[them].joined ? '<div class="kp-give-zone">' + icon('send', 16) + ' <span>' + (v.partner.same ? 'Drop here to hand it to ' + esc(themName()) : 'Drop here to send it to ' + esc(themName()) + (U('sendZone', '') ? ' — ' + esc(U('sendZone', '')) : '')) + '</span></div>' : '') +
         (v.partnerItems.length ? '<div class="kp-ptools"><span class="kp-micro">' + esc(themName()) + ' carries</span></div><div class="kp-bag is-theirs">' + v.partnerItems.map(function (id) { return tile(id, false); }).join('') + '</div>' : '') +
-        '<p class="kp-muted kp-small kp-pad">Tap a thing for what you can do with it. Hold and drag it onto ' + esc(s.p[them].joined ? themName() : 'your partner') + ' to pass it over.</p>';
+        '<p class="kp-muted kp-small kp-pad">Tap a thing for what you can do with it.' + (solo ? '' : ' Hold and drag it onto ' + esc(s.p[them].joined ? themName() : 'your partner') + ' to pass it over.') + '</p>';
       Object.keys(st.pulse).forEach(function (k) { if (k.indexOf('item:') === 0) delete st.pulse[k]; });
     }
     ui.pane.addEventListener('pointerdown', function (ev) {
@@ -1862,7 +1943,7 @@
         '<button type="button" class="kp-btn" data-a="hint">' + icon('hint', 16) + ' A nudge, please</button>' +
         (pzs.length ? '<div class="kp-micro">Puzzles</div><div class="kp-pzlist">' + pzs.map(function (pid) { var pz = story.puzzles[pid]; return '<button type="button" class="kp-act-btn" data-pz="' + pid + '">' + (s.solved[pid] ? icon('check', 14) : icon('grid', 14)) + ' ' + esc(pz ? pz.title : pid) + (shared[pid] ? ' <span class="kp-muted kp-small">· notes</span>' : '') + '</button>'; }).join('') + '</div>' : '') +
         (notes ? '<div class="kp-micro">Notebook</div>' + notes : '') +
-        '<details class="kp-nb"><summary><b>How to play</b></summary><p>' + esc(story.help || '') + '</p><p>Start a line with a quote mark — "like this — to say it to ' + esc(themName()) + '.</p></details>' +
+        '<details class="kp-nb"><summary><b>How to play</b></summary><p>' + esc(story.help || '') + '</p>' + (solo ? '' : '<p>Start a line with a quote mark — "like this — to say it to ' + esc(themName()) + '.</p>') + '</details>' +
         '</div>';
     }
     ui.pane.addEventListener('click', function (ev) {
@@ -1929,7 +2010,7 @@
       var out = body.appendChild(h('div', 'kp-pz-out')); out.hidden = true;
       var notes = body.appendChild(h('div', 'kp-pz-notes'));
       var shared = (S().notes.shared || {})[pid] || '';
-      notes.innerHTML = '<label class="kp-field"><span class="kp-micro">Shared notes · ' + esc(S().p[them].joined ? themName() + ' sees these' : 'your partner will see these') + '</span><textarea class="kp-text-in" rows="2" maxlength="2000" placeholder="Jot what you know — your partner may know the other half.">' + esc(shared) + '</textarea></label>' +
+      notes.innerHTML = '<label class="kp-field"><span class="kp-micro">' + (solo ? 'Your notes' : 'Shared notes · ' + esc(S().p[them].joined ? themName() + ' sees these' : 'your partner will see these')) + '</span><textarea class="kp-text-in" rows="2" maxlength="2000" placeholder="' + (solo ? 'Jot what you know.' : 'Jot what you know — your partner may know the other half.') + '">' + esc(shared) + '</textarea></label>' +
         '<div class="kp-row-btns"><button type="button" class="kp-btn is-sm" data-a="hint">' + icon('hint', 14) + ' Hint</button></div><div class="kp-pz-hints"></div>';
       var ta = notes.querySelector('textarea'), noteT = null;
       ta.addEventListener('input', function () {
@@ -2000,7 +2081,7 @@
       }
       if (s.accuse[pl]) {
         var a0 = s.accuse[pl];
-        openSheet({ title: 'Your accusation', kicker: 'Written down', body: h('div', '', '<p>You named <b>' + esc(story.npcs[a0.who] ? story.npcs[a0.who].name : a0.who) + '</b>.</p><p class="kp-muted">' + (s.accuse[them] ? 'Both accusations are made.' : 'It needs two witnesses — waiting for ' + esc(themName()) + '.') + '</p>') });
+        openSheet({ title: 'Your accusation', kicker: 'Written down', body: h('div', '', '<p>You named <b>' + esc(story.npcs[a0.who] ? story.npcs[a0.who].name : a0.who) + '</b>.</p><p class="kp-muted">' + (solo ? 'It’s written down.' : s.accuse[them] ? 'Both accusations are made.' : 'It needs two witnesses — waiting for ' + esc(themName()) + '.') + '</p>') });
         return;
       }
       var pick = { who: null, how: null, why: null };
@@ -2014,7 +2095,7 @@
         }).join('') + '</div>' +
           '<div class="kp-micro">How</div><div class="kp-opts-col">' + acc.hows.map(function (o) { return '<button type="button" class="kp-opt' + (pick.how === o.id ? ' is-on' : '') + '" data-how="' + o.id + '">' + esc(o.label) + '</button>'; }).join('') + '</div>' +
           '<div class="kp-micro">Why</div><div class="kp-opts-col">' + acc.whys.map(function (o) { return '<button type="button" class="kp-opt' + (pick.why === o.id ? ' is-on' : '') + '" data-why="' + o.id + '">' + esc(o.label) + '</button>'; }).join('') + '</div>' +
-          '<p class="kp-muted kp-small">' + esc(themName()) + ' makes their own. ' + esc(U('accuseNote', 'You don’t have to agree.')) + '</p>';
+          '<p class="kp-muted kp-small">' + (solo ? esc(U('accuseNote', 'Name who, how and why.')) : esc(themName()) + ' makes their own. ' + esc(U('accuseNote', 'You don’t have to agree.'))) + '</p>';
         go.disabled = !(pick.who && pick.how && pick.why);
       }
       body.addEventListener('click', function (ev) {
@@ -2024,7 +2105,7 @@
         draw();
       });
       draw();
-      var sh = openSheet({ title: 'Make your accusation', kicker: 'The square', body: body, foot: foot, cls: 'is-wide' });
+      var sh = openSheet({ title: 'Make your accusation', kicker: U('accuseKicker', 'Accusation'), body: body, foot: foot, cls: 'is-wide' });
       go.onclick = function () { send({ type: 'accuse', who: pick.who, how: pick.how, why: pick.why }); sfx('stamp'); sh.close(); showStory(); };
     }
     function openChoice() {
@@ -2037,10 +2118,10 @@
           var mineO = s2.choice[pl] === o.id, theirs = s2.choice[them] === o.id;
           return '<button type="button" class="kp-opt is-tall' + (mineO ? ' is-on' : '') + '" data-c="' + o.id + '"><b>' + esc(o.label) + '</b><span class="kp-muted">' + esc(o.sub || '') + '</span>' +
             (mineO || theirs ? '<span class="kp-signs">' + (mineO ? '<i style="background:' + colorVar(pl) + '"></i>You' : '') + (theirs ? '<i style="background:' + colorVar(them) + '"></i>' + esc(themName()) : '') + '</span>' : '') + '</button>';
-        }).join('') + '<p class="kp-muted kp-small">' + esc(U('chooseNote', 'Nothing is settled until you both choose the same.')) + '</p>';
+        }).join('') + '<p class="kp-muted kp-small">' + esc(U('chooseNote', solo ? 'Choose carefully: it can’t be undone.' : 'Nothing is settled until you both choose the same.')) + '</p>';
       }
       draw();
-      openSheet({ title: ch.title || 'Decide', kicker: 'Together', body: body, cls: 'is-wide', live: function () { if (S().ended) closeSheet(); else draw(); } });
+      openSheet({ title: ch.title || 'Decide', kicker: solo ? 'Your choice' : 'Together', body: body, cls: 'is-wide', live: function () { if (S().ended) closeSheet(); else draw(); } });
       body.addEventListener('click', function (ev) {
         var b = ev.target.closest('[data-c]'); if (!b) return;
         send({ type: 'choose', choice: b.getAttribute('data-c') }); sfx('stamp');
@@ -2058,11 +2139,11 @@
       var nClues = Object.keys(story.clues).length, nPz = Object.keys(story.puzzles).filter(function (k) { return story.puzzles[k].spec || story.puzzles[k].specs; }).length;
       var opt = (story.choices && story.choices.options || []).filter(function (o) { return o.id === s.choice.A; })[0];
       var body = h('div', 'kp-end');
-      body.innerHTML = '<div class="kp-end-hero">' + (A ? A.portrait(U('endPortrait', 'stranger'), { size: 72, set: SET }) : '') + '<div><b>' + esc(story.title) + '</b><span class="kp-muted">' + esc(nameOf('A')) + ' and ' + esc(nameOf('B')) + (opt ? ' · ' + esc(opt.label) : '') + '</span></div></div>' +
-        '<div class="kp-readouts"><div><span class="kp-micro">Together for</span><b>' + dur(stx.ms) + '</b></div><div><span class="kp-micro">Clues</span><b>' + Object.keys(s.clues).length + '<small>/' + nClues + '</small></b></div><div><span class="kp-micro">Puzzles</span><b>' + Object.keys(s.solved).length + '<small>/' + nPz + '</small></b></div></div>' +
-        '<table class="kp-stats"><thead><tr><th></th><th style="color:' + colorVar('A') + '">' + esc(nameOf('A')) + '</th><th style="color:' + colorVar('B') + '">' + esc(nameOf('B')) + '</th></tr></thead><tbody>' +
-        rows.map(function (r) { return '<tr><td>' + r[1] + '</td><td>' + (stx.A[r[0]] || 0) + '</td><td>' + (stx.B[r[0]] || 0) + '</td></tr>'; }).join('') +
-        '<tr><td>Accusation</td>' + accLine('A') + accLine('B') + '</tr></tbody></table>' +
+      body.innerHTML = '<div class="kp-end-hero">' + (A ? A.portrait(U('endPortrait', 'stranger'), { size: 72, set: SET }) : '') + '<div><b>' + esc(story.title) + '</b><span class="kp-muted">' + esc(nameOf('A')) + (solo ? '' : ' and ' + esc(nameOf('B'))) + (opt ? ' · ' + esc(opt.label) : '') + '</span></div></div>' +
+        '<div class="kp-readouts"><div><span class="kp-micro">' + (solo ? 'Played for' : 'Together for') + '</span><b>' + dur(stx.ms) + '</b></div><div><span class="kp-micro">Clues</span><b>' + Object.keys(s.clues).length + '<small>/' + nClues + '</small></b></div><div><span class="kp-micro">Puzzles</span><b>' + Object.keys(s.solved).length + '<small>/' + nPz + '</small></b></div></div>' +
+        '<table class="kp-stats"><thead><tr><th></th><th style="color:' + colorVar('A') + '">' + esc(nameOf('A')) + '</th>' + (solo ? '' : '<th style="color:' + colorVar('B') + '">' + esc(nameOf('B')) + '</th>') + '</tr></thead><tbody>' +
+        rows.filter(function (r) { return !solo || (r[0] !== 'chats' && r[0] !== 'pings'); }).map(function (r) { return '<tr><td>' + r[1] + '</td><td>' + (stx.A[r[0]] || 0) + '</td>' + (solo ? '' : '<td>' + (stx.B[r[0]] || 0) + '</td>') + '</tr>'; }).join('') +
+        '<tr><td>Accusation</td>' + accLine('A') + (solo ? '' : accLine('B')) + '</tr></tbody></table>' +
         '<div class="kp-row-btns"><button type="button" class="kp-btn" data-a="stay">' + esc(U('stay', 'Stay a while')) + '</button><button type="button" class="kp-btn is-primary" data-a="lobby">Your stories</button></div>';
       var sh = openSheet({ title: 'The end', kicker: 'Epilogue', body: body, cls: 'is-wide' });
       body.addEventListener('click', function (ev) {
@@ -2077,7 +2158,7 @@
         '<button type="button" class="kp-act-btn" data-m="search">' + SEARCH_IC + ' Search the story and chat</button>' +
         '<button type="button" class="kp-act-btn" data-m="ref">' + icon('help', 16) + ' What can I type?</button>' +
         (pl === 'A' && !e.local && !S().p[them].joined ? '<button type="button" class="kp-act-btn" data-m="invite">' + icon('link', 16) + ' Copy the invite link</button>' : '') +
-        (e.local ? '<button type="button" class="kp-act-btn" data-m="redo">' + icon('refresh', 16) + ' Start the practice over</button>' : '') +
+        (e.local ? '<button type="button" class="kp-act-btn" data-m="redo">' + icon('refresh', 16) + (story.id === PRACTICE.id ? ' Start the practice over' : ' Start this story over') + '</button>' : '') +
         '<button type="button" class="kp-act-btn" data-m="settings">' + icon('gear', 16) + ' Settings</button>' +
         '<button type="button" class="kp-act-btn" data-m="lobby">' + icon('back', 16) + ' Back to your stories</button>');
       var sh = openSheet({ title: story.title || 'Menu', kicker: 'Menu', body: body });
@@ -2091,7 +2172,7 @@
           if (m === 'invite') shareLink(e);
           if (m === 'settings') openSettings();
           if (m === 'lobby') openLobby();
-          if (m === 'redo') confirmSheet('Start the practice over?', 'Everything you’ve done in the practice case is forgotten.', 'Start over', true).then(function (y) { if (y) startPractice(true); });
+          if (m === 'redo') confirmSheet(story.id === PRACTICE.id ? 'Start the practice over?' : 'Start this story over?', 'Everything you’ve done in it on this device is forgotten.', 'Start over', true).then(function (y) { if (y) startLocal(story.id, true); });
         }, 60);
       });
     }
@@ -2169,11 +2250,11 @@
         ['Looking', [['look', 'look', 'Describe where you are again. (Short: l)'], ['examine <thing>', 'examine ', 'Look closely at something or someone. (Short: x)'], ['read <thing>', 'read ', 'A letter, a sign, a page.'], ['search <thing>', 'search ', 'Look through, under or inside.'], ['listen · smell', 'listen', 'Notice what you can’t see.']]],
         ['Moving', [['north · south · east · west', 'north', 'Walk that way. (Short: n, s, e, w, ne, nw, se, sw)'], ['up · down · in · out', 'up', 'Stairs, ladders, doors.'], ['go to <place>', 'go to ', 'Straight there by any open way, even somewhere you haven’t been. Or tap a room on the Map.']]],
         ['Things', [['take <thing>', 'take ', 'Pick it up. (drop puts it down)'], ['inventory', 'inventory', 'What you’re carrying. (Short: i) Or open the Bag.'], ['open · close <thing>', 'open ', 'Doors, boxes, drawers.'], ['use <thing> on <thing>', 'use ', 'A key on a lock, a lamp on the dark.'], ['put <thing> in <thing>', 'put ', 'Or on, under, into.'], ['combine <thing> with <thing>', 'combine ', 'Fit two things together.'], ['push · pull · turn · ring · light <thing>', 'push ', 'Most things do something.'], ['unlock <thing> with <key>', 'unlock ', '']]],
-        ['People', [['talk to <person>', 'talk to ', 'Start a conversation; its topics appear as chips.'], ['ask <person> about <topic>', 'ask about ', 'While talking, just “ask about …”.'], ['show <thing> to <person>', 'show ', 'Things and case-board cards both work.'], ['give <thing> to <person>', 'give ', ''], ['watch <person>', 'watch ', 'While your partner asks the questions, to catch a lie.'], ['bye', 'bye', 'End the conversation.']]],
+        ['People', [['talk to <person>', 'talk to ', 'Start a conversation; its topics appear as chips.'], ['ask <person> about <topic>', 'ask about ', 'While talking, just “ask about …”.'], ['show <thing> to <person>', 'show ', 'Things and case-board cards both work.'], ['give <thing> to <person>', 'give ', ''], ['watch <person>', 'watch ', solo ? 'Watch their face and hands as they answer, to catch a lie.' : 'While your partner asks the questions, to catch a lie.'], ['bye', 'bye', 'End the conversation.']]],
         ['Together', [['"hello', '"', 'Start with a quote mark to say it to your partner.'], ['give <thing> to ' + themW, 'give ', 'Hand it over when you’re in the same place.'], ['send <thing>', 'send ', 'It finds your partner wherever they are.'], ['show <thing> to ' + themW, 'show ', 'They can read it until they move on.'], ['hold <thing>', 'hold ', 'Some things need both of you at once.'], ['signal', 'signal', 'Call your partner to where you are (or use the Chat tab).']]],
         ['Help', [['hint', 'hint', 'A nudge. Ask again for a bigger one.'], ['wait', 'wait', 'Let a moment pass.'], ['map · board · notes', 'map', 'Open a panel.']]],
-        ['Just to see what happens', [['jump · dance · shout · sing', 'jump', 'Try anything. The story answers.'], ['touch <thing> · kick <thing>', 'touch ', ''], ['hug ' + themW, 'hug ' + themW, '']]]
-      ];
+        ['Just to see what happens', [['jump · dance · shout · sing', 'jump', 'Try anything. The story answers.'], ['touch <thing> · kick <thing>', 'touch ', '']].concat(solo ? [] : [['hug ' + themW, 'hug ' + themW, '']])]
+      ].filter(function (g) { return !(solo && g[0] === 'Together'); });
       return '<div class="kp-ref-head"><span class="kp-micro">What can I type?</span><span class="kp-sp"></span><button type="button" class="kp-ib" data-a="ref-x" aria-label="Close">' + icon('close', 16) + '</button></div>' +
         '<p class="kp-small kp-muted">Short sentences that start with a verb. Words in <i>&lt;angle brackets&gt;</i> stand for a thing, person or place. Tap a line to try it.</p>' +
         groups.map(function (g) {
@@ -2246,7 +2327,8 @@
         window.removeEventListener('pointerup', onDragEnd);
         window.removeEventListener('pointercancel', onDragCancel);
         var s = S();
-        patchGame(e.id, { last: s.t || Date.now(), ch: s.ch, mate: s.p[them].joined ? s.p[them].name : '', ended: !!s.ended });
+        if (e.local) noteLocal(s);
+        else patchGame(e.id, { last: s.t || Date.now(), ch: s.ch, mate: s.p[them].joined ? s.p[them].name : '', ended: !!s.ended });
         if (bot) bot.timers.forEach(clearTimeout);
         if (kb.k) kb.k.destroy();
         el.classList.remove('has-kbd');
@@ -2281,9 +2363,9 @@
   };
   Cade.registerWidget({
     name: NAME,
-    description: 'Mysteries for two players: two reporters in a village that keeps what the world forgets, two couriers on a frozen river, two inspectors on the last night train. Play together by invite link — live or over days',
+    description: 'Mysteries for one or two: stories for two played together by invite link — live or over days — and stories for one, with a CPU partner or alone',
     icon: ICON,
-    tags: 'game,two player,2 player,multiplayer,co-op,coop,together,mystery,detective,text adventure,interactive fiction,zork,story,puzzle,invite,keepers',
+    tags: 'game,two player,2 player,one player,1 player,single player,solo,cpu,multiplayer,co-op,coop,together,mystery,detective,text adventure,interactive fiction,zork,story,puzzle,invite,occult,horror,keepers',
     open: open
   });
 })();

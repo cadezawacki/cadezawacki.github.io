@@ -527,12 +527,13 @@
     // ---------------------------------------------------------------- toolbar, legend, accusation
     function chrome(s) {
       var col = colors(), nm = names(), ca = hexOk(col.A) ? col.A : '#2a9d8f', cb = hexOk(col.B) ? col.B : '#e05d5d';
-      var sig = [ca, cb, nm.A, nm.B, V.tie ? 1 : 0, V.pen ? 1 : 0, touchUI].join('\u0001');
+      var duo = !!(s && s.p && s.p[them] && s.p[them].joined);
+      var sig = [ca, cb, nm.A, nm.B, V.tie ? 1 : 0, V.pen ? 1 : 0, touchUI, duo].join('\u0001');
       if (sig !== V.asig) {
         V.asig = sig;
         el.style.setProperty('--kpb-cA', ca); el.style.setProperty('--kpb-cB', cb);
         el.style.setProperty('--kpb-me', me === 'A' ? ca : cb); el.style.setProperty('--kpb-them', me === 'A' ? cb : ca);
-        ui.legend.innerHTML = '<i class="is-' + me + '"></i>' + esc(nm[me] || '') + ' <span>(you)</span><i class="is-' + them + '"></i>' + esc(nm[them] || '');
+        ui.legend.innerHTML = '<i class="is-' + me + '"></i>' + esc(nm[me] || '') + ' <span>(you)</span>' + (duo ? '<i class="is-' + them + '"></i>' + esc(nm[them] || '') : '');
         ui.tip.textContent = V.pen ? 'Draw on the board. Two fingers scroll.' : V.tie ? 'Tap the card to tie the string to.' :
           touchUI ? 'Drag a pin onto a card to tie a string · hold a card to move it, resize it or for more · pinch to zoom' : 'Drag a pin onto a card to tie a string · right-click a card for more · hold one to resize it';
       }

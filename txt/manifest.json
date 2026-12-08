@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "2026.12.07-5",
+  "version": "2026.12.08-1",
   "modules": [
     {
       "id": "crawler",
@@ -2759,9 +2759,9 @@
       "id": "keepers",
       "type": "widget",
       "name": "The Keepers of Forgotten Things",
-      "description": "Mysteries for two players: two reporters in a village that keeps what the world forgets, two couriers on a frozen river, two inspectors on the last night train. Play together by invite link — live or over days",
+      "description": "Mysteries for one or two. For two, by invite link — live or over days: a village that keeps what the world forgets, a frozen river, the last night train. For one: a radio poisoning and a lighthouse with a CPU partner, or alone with a drowned fen parish and a numbers station",
       "icon": "🧤",
-      "tags": "game,two player,2 player,multiplayer,co-op,coop,together,mystery,detective,text adventure,interactive fiction,zork,story,puzzle,invite,keepers,spy,espionage,train,night train",
+      "tags": "game,two player,2 player,one player,1 player,single player,solo,cpu,multiplayer,co-op,coop,together,mystery,detective,text adventure,interactive fiction,zork,story,puzzle,invite,keepers,spy,espionage,train,night train,occult,horror,radio,lighthouse,numbers station",
       "entry": "widgets/keepers/keepers.js",
       "css": "widgets/keepers/keepers.css",
       "precache": [
@@ -2783,7 +2783,15 @@
         "widgets/keepers/keepers-board.css",
         "widgets/keepers/keepers-tools.js",
         "widgets/keepers/keepers-tools.css",
-        "widgets/keepers/keepers-keys.js"
+        "widgets/keepers/keepers-keys.js",
+        "widgets/keepers/keepers-story-vigil.js",
+        "widgets/keepers/keepers-art-vigil.js",
+        "widgets/keepers/keepers-story-deadair.js",
+        "widgets/keepers/keepers-art-deadair.js",
+        "widgets/keepers/keepers-story-numbers.js",
+        "widgets/keepers/keepers-art-numbers.js",
+        "widgets/keepers/keepers-story-beacon.js",
+        "widgets/keepers/keepers-art-beacon.js"
       ]
     },
     {

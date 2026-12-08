@@ -1761,6 +1761,8 @@
 
   // ================================================================ WORDING FOR THE ENGINE AND THE PAGE
   S.ui = {
+    accuseBanner: 'The square is waiting.',
+    accuseKicker: 'The square',
     partnerWords: ['reporter', 'other reporter'],
     partnerRole: 'the other reporter',
     accuseWait: 'By Ambry’s law it needs two witnesses — your partner must make theirs.',

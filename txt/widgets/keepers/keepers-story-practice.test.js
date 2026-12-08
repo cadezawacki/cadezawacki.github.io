@@ -514,6 +514,142 @@ function wstep(w, id) { return !!w.g.state.flags['t_' + id]; }
   ok(Object.keys(texts).length === 3 && texts.share !== texts.gus && texts.gus !== texts.biscuit, 'three distinct epilogues');
 })();
 
+// ------------------------------------------------------------------ 6b. two people (an invite link): both tracks
+(function () {
+  var d = new K.Session(STORY, t, { names: { A: 'Robin' } });
+  function dc(pl, text, expectFail) { return d.cmd(pl, text, expectFail); }
+  function dhint(pl) { var h = STORY.hints.filter(function (x) { return !x.if || d.g.cond(pl, x.if); })[0]; return h && h.id; }
+  function dgoals(pl) { return d.g.view(pl).goals.filter(function (g) { return !g.done && g.id !== 'g_board' && g.id !== 'gb_board'; }).map(function (g) { return g.id; }); }
+  function dat(pl, id) {
+    var hid = (pl === A ? '' : 'b_') + id, gid = (pl === A ? 'g_' : 'gb_') + id;
+    ok(dhint(pl) === hid, 'duet: ' + pl + '’s hint is about ' + id + ' (got ' + dhint(pl) + ')');
+    var og = dgoals(pl);
+    ok(og.length === 1 && og[0] === gid, 'duet: ' + pl + '’s open goal is ' + id + ' (got ' + og.join(',') + ')');
+  }
+  function dstep(pl, id) { return !!d.g.state.flags[(pl === A ? 't_' : 'tb_') + id]; }
+  function ddone(pl, id) { ok(dstep(pl, id), 'duet: ' + pl + ' step done: ' + id + ' — ' + d.last(pl)); }
+
+  // chapter 0, A alone: the partner hasn't opened the link yet
+  ['look', 'x umbrella', 'take umbrella', 'i', 'drop umbrella', 'open drawer', 'read card', 'jump'].forEach(function (c, i) {
+    dat(A, STEPS[i]); dc(A, c); ddone(A, STEPS[i]);
+  });
+  ok(d.g.state.ch === 0, 'duet: chapter 1 waits for the partner');
+  ok(d.saw(A, /choose \*Copy the invite link\*/), 'duet: A is told to send the link');
+  ok(dhint(A) === 'wait_join' && dgoals(A).join() === 'g_invite', 'duet: hint and goal say to send the link');
+  ok(!d.g.view(A).roomItems.some(function () { return false; }), 'duet: view ok');
+  // the partner joins (a person: no bot mark)
+  ok(d.ev(B, { type: 'join', name: 'Kit' }), 'duet: Kit joins');
+  ok(!d.g.state.pf.B.bot && d.g.state.p.B.joined, 'duet: B is a person');
+  ok(d.saw(B, /type \*look\*, and press Enter/) && d.saw(B, /Robin is out in the front office/), 'duet: B gets a welcome and a first lesson');
+  ok(d.saw(A, /Kit is still finding their feet/), 'duet: A hears that Kit is on their first lesson');
+  ok(dhint(A) === 'wait' && dgoals(A).join() === 'g_wait', 'duet: A waits for Kit');
+  ok(d.g.view(B).roomItems.indexOf('parcel') >= 0, 'duet: B’s parcel is on the table');
+  // chapter 0, B
+  ['look', 'x parcel', 'take parcel', 'i', 'drop parcel', 'open parcel', 'read note', 'sing'].forEach(function (c, i) {
+    dat(B, STORY.stepsB[i]); dc(B, c); ddone(B, STORY.stepsB[i]);
+  });
+  ok(d.g.state.ch === 1, 'duet: chapter 1 opens when both are done');
+  ok(d.saw(A, /Say hello to Kit/) && d.saw(B, /Say hello to Robin/), 'duet: each is told to greet the other');
+  ok(!d.saw(B, /Robin is still busy/), 'duet: no wait line for the one who finished last');
+
+  // chapter 1
+  dat(A, 'chat'); dat(B, 'chat');
+  dc(A, '"hello Kit'); dc(B, '"hi Robin'); ddone(A, 'chat'); ddone(B, 'chat');
+  dat(A, 'signal'); dat(B, 'signal');
+  dc(A, 'signal'); dc(B, 'signal'); ddone(A, 'signal'); ddone(B, 'signal');
+  dat(A, 'north'); dat(B, 'meet');
+  dc(A, 'north'); ddone(A, 'north'); ddone(B, 'meet');
+  ok(d.saw(A, /Kit looks up from behind a heap of parcels/), 'duet: Kit is there');
+  dat(A, 'give'); dat(B, 'postcard');
+  dc(A, 'take postcard'); dc(A, 'give postcard to Kit'); ddone(A, 'give'); ddone(B, 'postcard');
+  dc(B, 'read postcard');
+  ok(d.saw(B, /addressed in purple ink to Kit/), 'duet: the postcard has Kit’s name');
+  dat(A, 'fetch'); dat(B, 'up');
+  dc(B, 'up'); ddone(B, 'up');
+  ok(d.saw(B, /Could you send me the umbrella/), 'duet: B is told to ask for the umbrella');
+  dat(B, 'dry');
+  dc(B, '"Could you send me the umbrella?');
+  dc(A, 'go to front office'); dc(A, 'take umbrella'); ddone(A, 'fetch');
+  dat(A, 'send');
+  dc(A, 'send umbrella'); ddone(B, 'dry');
+  ok(!dstep(A, 'send'), 'duet: A’s send waits for the rota to be shown');
+  dat(B, 'rota'); dc(B, 'take rota'); ddone(B, 'rota');
+  dat(B, 'show'); dc(B, 'show rota to Robin'); ddone(B, 'show'); ddone(A, 'send');
+  ok(d.saw(A, /Kit is holding something up for you to see/), 'duet: A sees what Kit holds up');
+  dat(A, 'rota'); dc(A, 'read rota'); ddone(A, 'rota');
+  ok(d.g.state.ch === 2 && d.saw(B, /Come quick, both of you/), 'duet: chapter 2, for both');
+
+  // chapter 2
+  dat(A, 'kitchen'); dat(B, 'kitchen');
+  dc(A, 'go to kitchenette'); dc(B, 'go to kitchenette'); ddone(A, 'kitchen'); ddone(B, 'kitchen');
+  dat(A, 'plate'); dat(B, 'talk');
+  dc(A, 'take plate'); ddone(A, 'plate');
+  dc(B, 'talk to mabel'); ddone(B, 'talk');
+  dat(B, 'ask'); dc(B, 'ask mabel about gus'); ddone(B, 'ask');
+  dat(B, 'bye'); dc(B, 'bye'); ddone(B, 'bye');
+  dat(A, 'talk'); dc(A, 'talk to mabel'); ddone(A, 'talk');
+  dat(A, 'ask'); dc(A, 'ask mabel about the cake'); ddone(A, 'ask');
+  dat(A, 'show'); dc(A, 'show plate to mabel'); ddone(A, 'show');
+  dat(A, 'bye'); dc(A, 'bye'); ddone(A, 'bye');
+  ok(d.saw(A, /This time Kit will ask Gus about the cake, and you’ll watch/) && d.saw(B, /This time Robin will watch Gus, and you’ll ask him/), 'duet: who watches, who asks');
+  dat(A, 'tell'); dat(B, 'gus');
+  dc(B, 'go to porter’s lodge');
+  dc(B, 'ask gus about the cake'); ddone(B, 'gus');
+  ok(d.saw(B, /Only someone \*watching\* catches a lie/), 'duet: asked unwatched, the lie goes unseen');
+  dat(B, 'caught');
+  dc(A, 'go to porter’s lodge'); dc(A, 'watch gus'); dc(B, 'ask gus about the cake');
+  ddone(A, 'tell'); ddone(B, 'caught');
+  ok(d.saw(A, /You saw it: Gus said one thing/) && d.saw(B, /Robin saw it/), 'duet: the watcher caught it, and both hear so');
+  ok(dhint(B) === 'b_wait' && dgoals(B).length === 0, 'duet: B’s part of the chapter is done');
+  dat(A, 'admit'); dc(A, 'ask gus about the cake'); ddone(A, 'admit');
+  ok(d.g.state.ch === 3 && d.saw(B, /Where would a porter hide a cake/), 'duet: chapter 3, for both');
+
+  // chapter 3
+  dat(A, 'hint'); dat(B, 'hint');
+  d.ev(B, { type: 'hint' }); ddone(B, 'hint'); d.ev(A, { type: 'hint' }); ddone(A, 'hint');
+  dat(A, 'push'); dat(B, 'push');
+  dc(A, 'go to kitchenette'); dc(B, 'go to kitchenette'); dc(A, 'x dresser');
+  ok(d.saw(A, /Kit has to push at the same moment/), 'duet: the dresser needs Kit too');
+  dc(A, 'push dresser'); dc(B, 'push dresser');
+  ddone(A, 'push'); ddone(B, 'push');
+  dat(A, 'puzzle'); dat(B, 'puzzle');
+  dc(B, 'open cupboard'); d.solve(B, 'cupboard');
+  ddone(B, 'puzzle'); ddone(A, 'puzzle');
+  ok(d.g.state.ch === 4 && d.saw(B, /A case closes with an accusation/), 'duet: chapter 4, for both');
+
+  // chapter 4
+  dat(A, 'accuse'); dat(B, 'accuse');
+  ok(d.ev(A, { type: 'accuse', who: 'gus', how: 'hid', why: 'safe' }), 'duet: A accuses');
+  ok(d.saw(A, /Kit must make theirs/) && d.saw(B, /Robin has made an accusation/), 'duet: the accusation waits for Kit');
+  ddone(A, 'accuse'); dat(B, 'accuse');
+  ok(d.ev(B, { type: 'accuse', who: 'biscuit', how: 'ate', why: 'hungry' }), 'duet: B accuses');
+  ddone(B, 'accuse');
+  ok(d.saw(B, /Robin had it: Gus/) && d.saw(A, /Kit names Biscuit/), 'duet: the reveal names who had it');
+  dat(A, 'choose'); dat(B, 'choose');
+  d.ev(A, { type: 'choose', choice: 'gus' }); d.ev(B, { type: 'choose', choice: 'share' });
+  ok(!d.g.state.ended, 'duet: no ending until they agree');
+  d.ev(B, { type: 'choose', choice: 'gus' });
+  ok(d.g.state.ended && d.saw(B, /For services to cake/), 'duet: agreed, the end');
+  ddone(A, 'choose'); ddone(B, 'choose');
+
+  // Sam is nowhere in a game for two
+  [A, B].forEach(function (pl) {
+    var sam = d.g.msgsFor(pl).filter(function (m) { return /\bSam\b/.test(m.text || ''); });
+    ok(sam.length === 0, 'duet: ' + pl + ' never hears of Sam: ' + (sam[0] && sam[0].text));
+  });
+  // replay
+  var gd = new E.Game(STORY, { names: { A: 'Robin' } });
+  gd.add(d.all().slice().reverse());
+  ok(JSON.stringify(gd.state) === JSON.stringify(d.g.state), 'duet: replay in reverse gives the same state');
+})();
+
+// With Sam: B's track never runs, and the parcel stays out of the way
+(function () {
+  ok(!Object.keys(s.g.state.flags).some(function (f) { return /^tb_/.test(f); }), 'with Sam: B’s lessons never ran');
+  ok(s.g.state.pf.B.bot === 1, 'with Sam: B is marked as the bot');
+  ok(STORY.items.parcel.hidden === 'B.bot', 'with Sam: the parcel is hidden');
+})();
+
 // ------------------------------------------------------------------ 7. the bot on its own
 (function () {
   var TOY = {
