@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "2026.12.07-4",
+  "version": "2026.12.07-5",
   "modules": [
     {
       "id": "crawler",
@@ -2162,9 +2162,9 @@
       "id": "drive",
       "type": "widget",
       "name": "Drive",
-      "description": "Browse the folders your computers share as drives — fetch files to this device (several at once, or as one .zip), insert text files into the note, upload into them, make folders — and share a folder of this computer (desktop Chrome / Edge)",
+      "description": "Browse the folders your computers share as drives — fetch files to this device (several at once, or as one .zip), have a drive download links from the web by itself, insert text files into the note, upload, make folders — and share a folder of this computer (desktop Chrome / Edge)",
       "icon": "💽",
-      "tags": "drive,virtual drive,shared folder,network drive,remote files,files,folder,folders,upload,download,browse,file browser,explorer,finder,devices,multi-device,beam,sync,zip,multi-select,select all,driveignore,gitignore,insert,import",
+      "tags": "drive,virtual drive,shared folder,network drive,remote files,files,folder,folders,upload,download,browse,file browser,explorer,finder,devices,multi-device,beam,sync,zip,multi-select,select all,driveignore,gitignore,insert,import,download link,url,hotlink,remote download",
       "entry": "widgets/drive/drive.js",
       "css": "widgets/drive/drive.css",
       "precache": [
@@ -3062,6 +3062,16 @@
         "widgets/convert/convert-pandoc.js",
         "widgets/convert/convert-pandoc-worker.js"
       ]
+    },
+    {
+      "id": "decpuzzle",
+      "type": "widget",
+      "name": "December Puzzle Decoder",
+      "description": "Decode the symbol-wheel strips: tap symbols in, set the key letter or let it find the English",
+      "icon": "❄",
+      "tags": "december,puzzle,decoder,cipher,wheel,decode,symbols,secret,message,caesar,rotation,brute force,code,clue,christmas,advent",
+      "entry": "widgets/decpuzzle/decpuzzle.js",
+      "css": "widgets/decpuzzle/decpuzzle.css"
     },
     {
       "id": "decodelab",

@@ -29,6 +29,12 @@
  *   search     parseQuery() splits a search into words and modified-time
  *              conditions: >, >=, <, <=, = followed by a date (space optional)
  *              — 2026-11-01, 2026-11-01 14:30, 11/1/2026, today, yesterday, now.
+ *   links      checkLink() vets a link the drive's computer is asked to download
+ *              (http/https only; an http link from a secure page tries https,
+ *              since browsers block it as is); linkName() names the file: what
+ *              was typed, else the site's Content-Disposition, else the last
+ *              part of the link — with an extension from its type when it has
+ *              none.
  *   ignoring   ignoreRules() reads the driveignore room: .gitignore rules
  *              (comments, ! to bring back, trailing / for folders, a leading
  *              or middle / anchors to the top, *, ?, **, [a-z], \ escapes);
@@ -482,6 +488,48 @@
     };
   }
 
+  // ---- links: a file the drive's computer downloads by itself --------------------------------------
+  // → { url, alt, why }: url to fetch (https first for an http link on a secure page; alt the original), or why not.
+  function checkLink(raw, secure) {
+    var t = String(raw == null ? '' : raw).trim();
+    if (!t) return { why: 'Paste a link to a file' };
+    if (!/^[a-z][a-z0-9+.-]*:/i.test(t)) t = 'https://' + t;   // "example.com/a.zip"
+    var u;
+    try { u = new URL(t); } catch (e) { return { why: 'That isn’t a link' }; }
+    if (u.protocol !== 'https:' && u.protocol !== 'http:') return { why: 'Only http and https links can be downloaded' };
+    if (!u.hostname) return { why: 'That link has no site in it' };
+    if (u.username || u.password) return { why: 'Links with a user name or password in them aren’t supported' };
+    if (u.protocol === 'http:' && secure) { var alt = u.href; u.protocol = 'https:'; return { url: u.href, alt: alt }; }
+    return { url: u.href, alt: '' };
+  }
+  var EXT_FOR = {
+    'application/pdf': 'pdf', 'application/zip': 'zip', 'application/x-zip-compressed': 'zip', 'application/gzip': 'gz', 'application/x-gzip': 'gz',
+    'application/x-7z-compressed': '7z', 'application/x-tar': 'tar', 'application/json': 'json', 'application/xml': 'xml', 'text/xml': 'xml',
+    'text/plain': 'txt', 'text/html': 'html', 'text/csv': 'csv', 'text/markdown': 'md', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/gif': 'gif',
+    'image/webp': 'webp', 'image/svg+xml': 'svg', 'video/mp4': 'mp4', 'video/webm': 'webm', 'audio/mpeg': 'mp3', 'audio/mp4': 'm4a', 'audio/wav': 'wav',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'xlsx',
+    'application/vnd.openxmlformats-officedocument.presentationml.presentation': 'pptx', 'application/msword': 'doc', 'application/vnd.ms-excel': 'xls'
+  };
+  // The name a downloaded file gets: typed > Content-Disposition (when the site lets the page read it) > the link's last part.
+  function linkName(typed, disposition, url, type, safeName) {
+    var clean = safeName || function (x) { return String(x).replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').slice(0, 120) || 'download'; };
+    if (typed && String(typed).trim()) return clean(String(typed).trim());
+    var n = '', cd = String(disposition || ''), m;
+    if ((m = /filename\*\s*=\s*([\w-]+)?'[^']*'([^;]+)/i.exec(cd))) { try { n = decodeURIComponent(m[2].trim().replace(/^"|"$/g, '')); } catch (e) { n = m[2]; } }
+    else if ((m = /filename\s*=\s*"((?:[^"\\]|\\.)*)"/i.exec(cd)) || (m = /filename\s*=\s*([^;]+)/i.exec(cd))) n = m[1].trim().replace(/\\(.)/g, '$1');
+    if (!n) {
+      try {
+        var last = new URL(url).pathname.split('/').filter(Boolean).pop() || '';
+        try { n = decodeURIComponent(last); } catch (e) { n = last; }
+      } catch (e) { n = ''; }
+    }
+    n = clean(n || 'download');
+    if (n === 'file' || n === '_') n = 'download';
+    var t = String(type || '').split(';')[0].trim().toLowerCase();
+    if (!/\.[a-z0-9]{1,8}$/i.test(n) && EXT_FOR[t]) n += '.' + EXT_FOR[t];
+    return n;
+  }
+
   var api = {
     C: C, skipName: skipName, extOf: extOf, sniffPacked: sniffPacked, isPacked: isPacked, wantsPacking: wantsPacking, sampleWorth: sampleWorth,
     keepPacked: keepPacked, wireName: wireName, unwireName: unwireName, diffScan: diffScan, baseline: baseline, pending: pending,
@@ -489,7 +537,7 @@
     pruneChoices: pruneChoices, expiredIds: expiredIds, hash: hash, fingerprint: fingerprint, pathKey: pathKey, normSeen: normSeen,
     indexDiff: indexDiff, validEntry: validEntry, cleanPath: cleanPath, safeDir: safeDir, tree: tree, freeName: freeName,
     under: under, kindOf: kindOf, sortRows: sortRows, clashes: clashes, KEY_RE: KEY_RE,
-    parseQuery: parseQuery, timeSpan: timeSpan, ignoreRules: ignoreRules
+    parseQuery: parseQuery, timeSpan: timeSpan, ignoreRules: ignoreRules, checkLink: checkLink, linkName: linkName
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window !== 'undefined' && !window.__cadeBeamDropCore) window.__cadeBeamDropCore = api;

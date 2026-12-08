@@ -256,6 +256,25 @@ test('driveignore: .gitignore rules', function () {
   assert.strictEqual(D.ignoreRules('# only comments\n\n').rules.length, 0);
   assert.ok(!D.ignoreRules('').test('anything'));
 });
+test('links: what can be downloaded, and what the file gets called', function () {
+  assert.deepStrictEqual(D.checkLink('https://x.com/a.zip', true), { url: 'https://x.com/a.zip', alt: '' });
+  assert.deepStrictEqual(D.checkLink('  http://x.com/a.zip ', true), { url: 'https://x.com/a.zip', alt: 'http://x.com/a.zip' }, 'a secure page tries https');
+  assert.deepStrictEqual(D.checkLink('http://x.com/a.zip', false), { url: 'http://x.com/a.zip', alt: '' });
+  assert.strictEqual(D.checkLink('example.com/f.pdf').url, 'https://example.com/f.pdf', 'no scheme: https');
+  ['javascript:alert(1)', 'file:///etc/passwd', 'data:text/plain,hi', 'ftp://x.com/a'].forEach(function (u) { assert.ok(/Only http and https/.test(D.checkLink(u).why), u); });
+  assert.ok(D.checkLink('').why && D.checkLink('https://').why);
+  assert.ok(/user name or password/.test(D.checkLink('https://me:pw@x.com/a').why));
+  var n = function (typed, cd, url, type) { return D.linkName(typed, cd, url, type, K.safeName); };
+  assert.strictEqual(n('My name.bin', 'attachment; filename="x.y"', 'https://x/z.q', ''), 'My name.bin', 'typed wins');
+  assert.strictEqual(n('', 'attachment; filename="Report 2026.pdf"', 'https://x/y', ''), 'Report 2026.pdf');
+  assert.strictEqual(n('', "attachment; filename*=UTF-8''r%C3%A9sum%C3%A9.pdf; filename=\"resume.pdf\"", 'https://x/y', ''), 'résumé.pdf', 'the encoded name first');
+  assert.strictEqual(n('', 'attachment; filename=plain.txt', 'https://x/y', ''), 'plain.txt');
+  assert.strictEqual(n('', '', 'https://x.com/dl/My%20File.tar.gz?token=1', ''), 'My File.tar.gz', 'from the link, query left off');
+  assert.strictEqual(n('', '', 'https://x.com/download', 'application/pdf; charset=binary'), 'download.pdf', 'an extension from the type');
+  assert.strictEqual(n('', '', 'https://x.com/', 'image/png'), 'download.png');
+  assert.strictEqual(n('', 'attachment; filename="../../etc/passwd"', 'https://x/y', ''), 'passwd', 'no climbing out');
+  assert.strictEqual(n('', '', 'https://x.com/.htaccess', ''), '_.htaccess', 'no hidden files');
+});
 test('offers expire after 24 h; choices and validation', function () {
   var H = 3600000, t = 50 * H;
   assert.strictEqual(D.C.TTL, 24 * H);
@@ -384,6 +403,7 @@ function Tree(name) {
         if (c.kind !== 'file') { var e = new Error(n + ' is a folder'); e.name = 'TypeMismatchError'; throw e; }
         return fileHandle(node, n);
       },
+      removeEntry: async function (n) { if (!node.entries[n]) throw nf(n); delete node.entries[n]; },
       queryPermission: async function () { return perm.v; }, requestPermission: async function () { perm.v = 'granted'; return perm.v; }
     };
   }
@@ -871,6 +891,145 @@ test('end to end: a shared drive — listed under random ids, files fetched into
     off(); offPC();
   } finally {
     X.POLL_HIDDEN = P0; PC.Drive.stop(); Object.assign(D.C, C0);
+  }
+});
+
+// A stand-in web for the drive's computer: url → { body, headers, status, cors: false (the site says no to pages), stream }.
+function Web(routes) {
+  var calls = [];
+  function fetch(url, opts) {
+    opts = opts || {};
+    calls.push([url, opts.mode]);
+    if (opts.signal && opts.signal.aborted) return Promise.reject(Object.assign(new Error('aborted'), { name: 'AbortError' }));
+    var r = routes[url];
+    if (!r) return Promise.reject(new TypeError('Failed to fetch'));                       // nobody there
+    if (opts.mode === 'no-cors') return Promise.resolve({ type: 'opaque', ok: false, status: 0 });
+    if (r.cors === false) return Promise.reject(new TypeError('Failed to fetch'));         // there, but pages may not read it
+    var body = r.stream ? r.stream(opts.signal) : new Blob([r.body || '']).stream();
+    return Promise.resolve(new Response(body, { status: r.status || 200, headers: r.headers || {} }));
+  }
+  fetch.calls = calls;
+  return fetch;
+}
+test('end to end: links — the drive’s computer downloads a file from the web into the folder; the asker watches it happen', async function () {
+  var C0 = fast();
+  var cloud = Cloud(), tree = Tree('Projects');
+  tree.add('docs/a.txt', Buffer.from('a'), 'text/plain');
+  var PC = device(cloud, 'pc', 'Desktop PC', 'desktop', { drive: tree });
+  var B = device(cloud, 'phone', 'iPhone', 'phone', null);
+  var pdf = Buffer.from('%PDF-1.7 a report\n'.repeat(400)), csv = Buffer.from('a,b\n1,2\n');
+  var hold = { release: null };
+  PC.win.fetch = Web({
+    'https://files.test/pub/Report%202026.pdf': { body: pdf, headers: { 'content-type': 'application/pdf', 'content-length': String(pdf.length) } },
+    'https://files.test/get?id=7': { body: csv, headers: { 'content-disposition': 'attachment; filename="data.csv"', 'content-type': 'text/csv' } },
+    'https://files.test/get?id=8': { body: 'newer,csv\n', headers: { 'content-disposition': 'attachment; filename="data.csv"' } },
+    'https://files.test/pub/plain.txt': { body: 'over https' },
+    'https://nocors.test/f.zip': { cors: false, body: 'zip' },
+    'https://files.test/missing.bin': { status: 404, body: 'nope' },
+    ['https://proxy.test/?u=' + encodeURIComponent('https://nocors.test/f.zip')]: { body: 'zip via proxy' },
+    'https://files.test/slow.iso': { headers: { 'content-length': '100000' }, stream: function (signal) {
+      var sent = false;
+      return new ReadableStream({ pull: function (c) {
+        if (!sent) { sent = true; c.enqueue(new Uint8Array(1000)); return; }
+        return new Promise(function (res) { hold.release = res; if (signal) signal.addEventListener('abort', function () { res(); }); });
+      } });
+    } }
+  });
+  var DL = 'rooms/__cade_bm_fp/vd/pc/dl';
+  try {
+    await PC.Drive.start('plugin');
+    await PC.Drive.link();
+    await until('drive running', function () { return PC.Drive.status().state === 'running' && PC.Drive.status().files === 1; });
+    var seen = null;
+    var off = B.Drive.watch(function (v) { seen = v; });
+    await until('the drive on the phone', function () { return seen && seen.drives[0] && seen.drives[0].ready; });
+    function link(id) { return seen.drives[0] && seen.drives[0].links.filter(function (l) { return l.id === id; })[0]; }
+    async function ended(id, what) { return until(what || 'link ' + id + ' over', function () { var l = link(id); return l && (l.state === 'done' || l.state === 'error') && l; }, 15000); }
+
+    // 1. a direct link: downloaded into the folder asked for, named after the link
+    var id1 = await B.Drive.addLink('pc', 'downloads', 'https://files.test/pub/Report%202026.pdf');
+    assert.ok(/^[a-z0-9]{12}$/.test(id1));
+    assert.strictEqual(cloud.get(DL + '/' + id1).s.charAt(0), 'S', 'the request is sealed');
+    var l1 = await ended(id1);
+    assert.deepStrictEqual([l1.state, l1.path, l1.got, l1.total, l1.site, l1.by], ['done', 'downloads/Report 2026.pdf', pdf.length, pdf.length, 'files.test', 'iPhone'], l1.why);
+    assert.ok((await bytesOf(tree.read('downloads/Report 2026.pdf'))).equals(pdf), 'the same bytes, written by the drive’s computer');
+    await until('listed in the drive', function () { return seen.drives[0].entries.some(function (e) { return e.path === 'downloads/Report 2026.pdf' && e.size === pdf.length; }); });
+    assert.ok(PC.Drive.status().log.some(function (x) { return /Downloaded downloads\/Report 2026\.pdf from files\.test \(asked by iPhone\)/.test(x.m); }));
+
+    // 2. the site's own name for it; that name again: kept both, or replaced
+    var l2 = await ended(await B.Drive.addLink('pc', 'downloads', 'https://files.test/get?id=7'));
+    assert.strictEqual(l2.path, 'downloads/data.csv');
+    var l3 = await ended(await B.Drive.addLink('pc', 'downloads', 'https://files.test/get?id=7'));
+    assert.strictEqual(l3.path, 'downloads/data (2).csv', 'the name was taken: kept both');
+    var l4 = await ended(await B.Drive.addLink('pc', 'downloads', 'https://files.test/get?id=8', { replace: true }));
+    assert.deepStrictEqual([l4.path, l4.replaced], ['downloads/data.csv', true]);
+    assert.strictEqual((await bytesOf(tree.read('downloads/data.csv'))).toString(), 'newer,csv\n');
+    // a name typed for it; an http link tried over https (a secure page can't fetch http)
+    var l5 = await ended(await B.Drive.addLink('pc', '', 'http://files.test/pub/plain.txt', { name: 'renamed.txt' }));
+    assert.strictEqual(l5.path, 'renamed.txt');
+    assert.strictEqual((await bytesOf(tree.read('renamed.txt'))).toString(), 'over https');
+
+    // 3. what can go wrong says why — and leaves nothing behind
+    var bad = await ended(await B.Drive.addLink('pc', 'downloads', 'https://nocors.test/f.zip'));
+    assert.ok(bad.state === 'error' && /nocors\.test doesn’t let web pages download its files \(no CORS permission\)/.test(bad.why), bad.why);
+    assert.ok(!tree.read('downloads/f.zip'));
+    var gone = await ended(await B.Drive.addLink('pc', '', 'https://nowhere.test/x.bin'));
+    assert.ok(/Couldn’t reach nowhere\.test/.test(gone.why), gone.why);
+    var nf = await ended(await B.Drive.addLink('pc', '', 'https://files.test/missing.bin'));
+    assert.ok(/files\.test answered 404 — no file there/.test(nf.why), nf.why);
+    assert.ok(!tree.read('missing.bin'));
+    await assert.rejects(B.Drive.addLink('pc', '', 'javascript:alert(1)'), /Only http and https/);
+    await assert.rejects(B.Drive.addLink('pc', '', '   '), /Paste a link/);
+
+    // 4. a download proxy of your own, set on the drive's computer: sites without CORS come through it
+    PC.Drive.setProxy('https://proxy.test/?u={url}');
+    assert.strictEqual(PC.Drive.status().proxy, 'https://proxy.test/?u={url}');
+    var px = await ended(await B.Drive.addLink('pc', 'downloads', 'https://nocors.test/f.zip'));
+    assert.strictEqual(px.state, 'done', px.why);
+    assert.strictEqual((await bytesOf(tree.read('downloads/f.zip'))).toString(), 'zip via proxy');
+    PC.Drive.setProxy('');
+
+    // 5. asked while the drive's computer is away: it waits, then goes
+    PC.Drive.stop('plugin');
+    await until('offline', function () { return !seen.drives[0].online; });
+    var idq = await B.Drive.addLink('pc', '', 'https://files.test/pub/plain.txt', { name: 'later.txt' });
+    await until('listed as waiting', function () { var l = link(idq); return l && l.state === 'queued'; });
+    await sleep(100);
+    assert.ok(!tree.read('later.txt'));
+    await PC.Drive.start('plugin');
+    var lq = await ended(idq);
+    assert.deepStrictEqual([lq.state, lq.path], ['done', 'later.txt']);
+
+    // 6. removing a request stops it: nothing half-written stays, and it never shows in the drive
+    var ids = await B.Drive.addLink('pc', 'big', 'https://files.test/slow.iso');
+    await until('under way', function () { var l = link(ids); return l && l.state === 'downloading'; });
+    await until('started writing', function () { return tree.isDir('big') && PC.Drive.status().links === 1; });
+    var hostJob = PC.Drive.status().jobs.filter(function (j) { return j.link; })[0];
+    assert.deepStrictEqual([hostJob.name, hostJob.site], ['slow.iso', 'files.test']);
+    await sleep(150);
+    assert.ok(!seen.drives[0].entries.some(function (e) { return e.path === 'big/slow.iso'; }), 'not listed while downloading');
+    await B.Drive.dropLink('pc', ids);
+    await until('stopped', function () { return PC.Drive.status().links === 0; });
+    assert.ok(!tree.read('big/slow.iso'), 'the partial file is gone');
+    assert.ok(!cloud.get(DL + '/' + ids));
+
+    // 7. finished requests are cleared a day later
+    cloud.put(DL + '/' + id1 + '/at', Date.now() - 25 * 3600 * 1000);
+    await until('old request cleared', function () { return !cloud.get(DL + '/' + id1); });
+    assert.ok(cloud.get(DL + '/' + l2.id), 'recent ones stay');
+
+    // 8. the drive's own computer can ask itself
+    var seenPC = null, offPC = PC.Drive.watch(function (v) { seenPC = v; });
+    var ido = await PC.Drive.addLink('pc', 'mine', 'https://files.test/get?id=7');
+    await until('done on its own drive', function () { var m = seenPC && seenPC.drives[0], l = m && m.mine && m.links.filter(function (x) { return x.id === ido; })[0]; return l && l.state === 'done'; });
+    assert.ok(tree.read('mine/data.csv'));
+    // the requests can be cleared by whoever sees them
+    await B.Drive.dropLink('pc', ido);
+    await until('cleared', function () { return !link(ido); });
+    off(); offPC();
+  } finally {
+    if (hold.release) hold.release();
+    PC.Drive.stop(); Object.assign(D.C, C0);
   }
 });
 

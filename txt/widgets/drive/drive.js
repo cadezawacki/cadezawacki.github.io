@@ -29,6 +29,13 @@
  * or copy it as encoded text), inserts the text ones into the room, or
  * removes this device's copies.
  *
+ * From link: give a link to a file on the web and the drive's computer
+ * downloads it into the folder on screen by itself — nothing passes through
+ * this device (drop a link on the panel too). It waits for that computer if
+ * it's away; one progress bar for every link under way; removing a request
+ * stops it. Sites that don't let web pages read their files (no CORS) need
+ * a download proxy of your own, set on the drive's computer.
+ *
  * Upload: Upload (or drop files on the panel, or on a folder's row) sends them
  * into the folder on screen; a name that's already there asks first —
  * Replace · Keep both · Skip · Cancel (and "the same for the rest"). One
@@ -104,6 +111,7 @@
           '<input type="search" class="dv-q" placeholder="Search — e.g. report >=2026-11-01" aria-label="Search (> >= < <= = and a date filter on modified time)" enterkeyhint="search">' +
           '<select class="dv-scope" aria-label="Search in"><option value="folder">This folder</option><option value="all">Whole drive</option></select>' +
           '<button type="button" class="dv-btn" data-act="mkdir" title="Make a folder here">＋ Folder</button>' +
+          '<button type="button" class="dv-btn" data-act="link-add" title="Have the drive’s computer download a file from the web into this folder — or drop a link on this panel">🔗 From link</button>' +
           '<button type="button" class="dv-btn dv-primary" data-act="up" title="Send files from this device into the folder on screen — or drop them on this panel">⬆ Upload</button>' +
         '</div>' +
         '<div class="dv-qhint" hidden></div>' +
@@ -119,6 +127,7 @@
       '<div class="dv-activity">' +
         '<div class="dv-fetch" hidden></div>' +
         '<div class="dv-zip" hidden></div>' +
+        '<div class="dv-links" hidden></div>' +
         '<div class="dv-ups" hidden></div>' +
       '</div>' +
       '<div class="dv-table" role="table" aria-label="Files" hidden>' +
@@ -135,7 +144,7 @@
       '<div class="dv-selbar" hidden></div>' +   /* after the table: it stays in view at the bottom while the list scrolls */
       '<div class="dv-sum"></div>' +
       '<details class="dv-held"><summary></summary><div class="dv-held-list"></div></details>' +
-      '<details class="dv-host"><summary>Share a folder of this computer</summary><div class="dv-host-body"></div></details>' +
+      '<details class="dv-host"><summary>Share a folder of this computer</summary><div class="dv-host-body"></div><div class="dv-host-adv"></div></details>' +
       '<input type="file" class="dv-picker" multiple tabindex="-1" aria-hidden="true">' +
       '<div class="dv-dialog" hidden></div>' +
     '</div>';
@@ -237,6 +246,7 @@
     paintSel();
     paintFetch();
     paintZip();
+    paintLinks();
     paintUploads();
     paintHeld();
     paintHost();
@@ -276,6 +286,9 @@
     segs.forEach(function (sg, i) { crumbs += '<span aria-hidden="true">›</span><button type="button" data-act="cd" data-path="' + esc(segs.slice(0, i + 1).join('/')) + '">' + esc(sg) + '</button>'; });
     setHtml(el.crumbs, crumbs);
     el.up.disabled = el.mk.disabled = !d.ready;
+    el.lk.disabled = false;   // a link waits for the drive's computer if it's away
+    el.lk.title = 'Have ' + (d.mine ? 'this computer' : d.host) + ' download a file from the web into ' + (dir ? '“' + dir + '”' : 'the top of the drive') +
+      (d.ready ? '' : ' — once it’s back') + ' (or drop a link on this panel)';
     el.up.title = d.ready ? 'Send files from this device into ' + (dir ? '“' + dir + '”' : 'the top of the drive') + ' — or drop them on this panel' : d.host + ' can’t take files right now';
     P.querySelectorAll('[data-kind]').forEach(function (b) { var on = b.getAttribute('data-kind') === prefs.kind; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
     P.querySelectorAll('[data-sort]').forEach(function (b) {
@@ -443,6 +456,40 @@
       '<button type="button" class="dv-a" data-act="zip-copy" title="Copy the .zip as encoded text — paste it anywhere; the “Decode Encoded Text” script turns it back into the .zip">⧉<span> Copy as text</span></button>' +
       '<button type="button" class="dv-a dv-x" data-act="zip-clear" aria-label="Discard the zip">×</button></span></div>');
   }
+  // Links being downloaded by the drive's computer: one bar for those under way, each one folded underneath.
+  function linkLine(l, d) {
+    switch (l.state) {
+      case 'queued': return d.ready ? 'Waiting its turn' : 'Waiting for ' + d.host + (d.online ? '' : ' (offline)');
+      case 'downloading': return 'Downloading' + (l.total ? ' · ' + Math.floor(l.got * 100 / l.total) + '% · ' + K.fmtBytes(l.got) + ' of ' + K.fmtBytes(l.total) : l.got ? ' · ' + K.fmtBytes(l.got) : '…');
+      case 'done': return (l.replaced ? 'Replaced ' : 'Saved as ') + l.path + ' · ' + K.fmtBytes(l.got);
+      default: return l.why || 'Didn’t work';
+    }
+  }
+  function paintLinks() {
+    var d = view && cur(), b = el.links, ls = d && d.links ? d.links : [];
+    if (!ls.length) { b.hidden = true; setHtml(b, ''); return; }
+    b.hidden = false;
+    var going = ls.filter(function (l) { return l.state === 'queued' || l.state === 'downloading'; });
+    var got = 0, total = 0, sized = true, ok = 0, bad = 0;
+    ls.forEach(function (l) { if (l.state === 'done') ok++; else if (l.state === 'error') bad++; });
+    going.forEach(function (l) { got += l.got; if (l.total) total += l.total; else sized = false; });
+    var down = going.filter(function (l) { return l.state === 'downloading'; }).length, pct = sized && total ? Math.floor(got * 100 / total) : 0;
+    var who = d.mine ? 'this computer' : d.host, line;
+    if (going.length && !down) line = '<b>' + plural(going.length, 'link') + ' waiting for ' + esc(who) + '</b>' + (d.online ? '' : ' (offline — they’ll go when it’s back)');
+    else if (going.length) line = '<b>' + esc(who) + ' is downloading ' + plural(going.length, 'link') + '</b> · ' + (sized && total ? pct + '% · ' + K.fmtBytes(got) + ' of ' + K.fmtBytes(total) : K.fmtBytes(got));
+    else line = '<b>✓ ' + plural(ok, 'link') + ' downloaded</b>' + (bad ? ' · <span class="dv-err">' + bad + ' failed</span>' : '');
+    setHtml(b, '<div class="dv-prog' + (going.length ? ' live' : '') + '"><div class="dv-prog-t"><span>🔗 ' + line + '</span>' +
+      (ok + bad ? '<button type="button" class="dv-btn dv-sm" data-act="links-clear">Clear finished</button>' : '') + '</div>' +
+      (going.length ? '<div class="dv-meter' + (down && !(sized && total) ? ' busy' : '') + '"><i style="width:' + (down ? (sized && total ? pct : 100) : 0) + '%"></i></div>' : '') +
+      '<details class="dv-upd"' + (bad ? ' open' : '') + '><summary>' + plural(ls.length, 'link') + '</summary><ul class="dv-list">' + ls.map(function (l) {
+        var isBad = l.state === 'error', live = l.state === 'queued' || l.state === 'downloading';
+        var nm = l.name || (function () { try { var u = new URL(l.url); return decodeURIComponent(u.pathname.split('/').filter(Boolean).pop() || u.hostname); } catch (e) { return l.url; } })();
+        return '<li data-link="' + esc(l.id) + '"><span class="dv-ic" aria-hidden="true">' + (l.state === 'done' ? '✅' : isBad ? '⚠️' : '🔗') + '</span>' +
+          '<span class="dv-n"><b title="' + esc(l.url) + '">' + esc(nm) + '</b><small>' + esc(l.site + ' → ' + (l.dir || 'top of the drive') + (l.by ? ' · asked by ' + l.by : '')) + '</small>' +
+          '<small class="' + (isBad ? 'dv-err' : 'dv-ok') + '">' + esc(linkLine(l, d)) + '</small></span>' +
+          '<button type="button" class="dv-a dv-x" data-act="link-drop" title="' + (live ? 'Stop it' : 'Clear it') + '" aria-label="' + (live ? 'Stop ' : 'Clear ') + esc(nm) + '">×</button></li>';
+      }).join('') + '</ul></details></div>');
+  }
   function upLine(u) {
     switch (u.state) {
       case 'queued': return 'Waiting';
@@ -521,7 +568,19 @@
     return '<p class="dv-note dv-fine dv-ign">🙈 <b>driveignore</b> — ' + (n ? plural(n, 'rule') + (s && s.configured ? ' · ' + (hid ? hid + ' file' + (hid === 1 ? '' : 's') + ' / folder' + (hid === 1 ? '' : 's') + ' left out here' : 'nothing left out here') : '') : 'a room of .gitignore rules every shared drive follows') +
       ' <button type="button" class="dv-link" data-act="ignore">Edit driveignore</button></p>';
   }
+  // Where links are downloaded through when a site won't let pages read them — this computer's own setting.
+  function paintHostAdv() {
+    var s = hostSt, box2 = el.hostAdv;
+    if (!V || !s || !s.supported || !s.configured) { setHtml(box2, ''); return; }
+    var t = V.proxy ? V.proxy() : '';
+    setHtml(box2, '<details class="dv-adv"><summary>Download proxy for links' + (t ? ' · on' : ' (optional)') + '</summary>' +
+      '<p class="dv-note dv-fine">Some sites don’t let web pages download their files (no CORS), so a link to them fails here. A proxy of your own — a Cloudflare Worker, say — can fetch them instead: ' +
+      'put its address below, with <code>{url}</code> where the link goes. Only this computer uses it, and only when the site itself says no.</p>' +
+      '<div class="dv-row2"><input type="url" class="dv-proxy" placeholder="https://my-proxy.example.workers.dev/?url={url}" aria-label="Download proxy address" value="' + esc(t) + '">' +
+      '<button type="button" class="dv-btn dv-sm" data-act="proxy-save">Save</button>' + (t ? '<button type="button" class="dv-btn dv-sm" data-act="proxy-off">Turn off</button>' : '') + '</div></details>');
+  }
   function paintHost() {
+    paintHostAdv();
     var s = hostSt, body = el.hostBody;
     if (!V || !s) { setHtml(body, '<p class="dv-note">' + (V ? 'Loading…' : '') + '</p>'); return; }
     if (!s.supported) { setHtml(body, '<p class="dv-note">Sharing a folder works in <b>desktop Chrome or Edge</b> (they can read and write a folder you pick). Phones and Safari can browse, fetch and upload.</p>' + ignoreLine(s)); return; }
@@ -533,6 +592,7 @@
     }
     var h = hostLine(s), rs = window.__cadeBeamRecv && window.__cadeBeamRecv.status ? window.__cadeBeamRecv.status() : null;
     var jobs = s.jobs.map(function (j) {
+      if (j.link) return '<li>' + esc('Downloading ' + j.name + ' from ' + j.site) + (j.total ? ' · ' + K.fmtPct(j.pct) : j.got ? ' · ' + K.fmtBytes(j.got) : '') + '</li>';
       return '<li>' + esc(j.from ? 'Receiving ' + j.name + ' from ' + j.from : (j.state === 'connecting' ? 'Connecting to ' + j.to + ' for ' + j.name : 'Sending ' + j.name + ' to ' + j.to)) + (j.pct ? ' · ' + K.fmtPct(j.pct) : '') + '</li>';
     }).join('');
     var log = s.log.slice().reverse().slice(0, 4).map(function (l) { return '<li>' + esc(l.m) + ' <span>' + esc(new Date(l.t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })) + '</span></li>'; }).join('');
@@ -754,6 +814,31 @@
     if (!b || b.disabled || !dialogQ) return;
     dialogQ(b.getAttribute('data-pick'), el.dialog);
   }
+  // A link for the drive's computer to download into the folder on screen (or the one given).
+  function linkDialog(url, into) {
+    var d = cur();
+    if (!d) return;
+    var at = into == null ? dir : into;
+    var where = (at ? '“' + at + '”' : 'the top of ' + d.folder) + (d.mine ? ' on this computer' : ' on ' + d.host);
+    openDialog('<h3>Download a link into ' + esc(where) + '</h3>' +
+      '<p>' + (d.mine ? 'This computer' : esc(d.host)) + ' downloads it straight from the web — it doesn’t pass through this device' +
+        (d.ready ? '.' : ', once it’s back online.') + ' It needs a direct link to the file.</p>' +
+      '<input type="url" class="dv-url" aria-label="Link to a file" placeholder="https://example.com/file.zip" value="' + esc(url || '') + '" enterkeyhint="go">' +
+      '<input type="text" class="dv-lname" maxlength="120" aria-label="Save as (optional)" placeholder="Save as… (optional — else the site’s name for it)">' +
+      '<label class="dv-tick"><input type="checkbox" class="dv-lrep"> Replace a file with that name (else keep both)</label>' +
+      '<p class="dv-dlg-err dv-err" hidden></p>' +
+      '<div class="dv-row2 dv-dlg-btns"><button type="button" class="dv-btn dv-primary" data-pick="go">Download it</button><button type="button" class="dv-btn" data-pick="cancel">Cancel</button></div>',
+      function (pick, dlg) {
+        if (pick !== 'go') { closeDialog(); return; }
+        var u = dlg.querySelector('.dv-url'), nm = dlg.querySelector('.dv-lname'), rp = dlg.querySelector('.dv-lrep'), err = dlg.querySelector('.dv-dlg-err');
+        var c = D.checkLink(u ? u.value : '', !(window.location && window.location.protocol === 'http:'));
+        if (c.why) { if (err) { err.textContent = c.why; err.hidden = false; } else Cade.showToast(c.why, 'error', 3000); return; }
+        closeDialog();
+        V.addLink(d.did, at, u.value, { name: nm ? nm.value.trim() : '', replace: !!(rp && rp.checked) }).then(function () {
+          Cade.showToast((d.mine ? 'This computer is' : d.host + (d.ready ? ' is' : ' will be')) + ' downloading it into ' + (at || d.folder) + (d.ready ? '' : ' when it’s back'), 'info', 3000);
+        }, function (e) { Cade.showToast((e && e.message) || 'Couldn’t ask for it', 'error', 3500); });
+      });
+  }
   function newFolder() {
     var d = cur();
     if (!d || !d.ready) return;
@@ -860,6 +945,11 @@
       V.clearHeld(); return;
     }
     if (a === 'up') { el.file.value = ''; el.file.click(); return; }
+    if (a === 'link-add') { linkDialog('', dir); return; }
+    if (a === 'link-drop') { var li = t.closest('[data-link]'); if (li && d) V.dropLink(d.did, li.getAttribute('data-link')); return; }
+    if (a === 'links-clear') { if (d) (d.links || []).forEach(function (l) { if (l.state === 'done' || l.state === 'error') V.dropLink(d.did, l.id); }); return; }
+    if (a === 'proxy-save') { var pi = P.querySelector('.dv-proxy'); V.setProxy(pi ? pi.value : ''); Cade.showToast(pi && pi.value.trim() ? 'Download proxy saved — used when a site won’t let pages download' : 'Download proxy off', 'info', 2500); return; }
+    if (a === 'proxy-off') { V.setProxy(''); return; }
     if (a === 'mkdir') { newFolder(); return; }
     if (a === 'up-cancel') { var u = t.closest('[data-up]'); if (u) V.cancelUpload(+u.getAttribute('data-up')); return; }
     if (a === 'up-stop') { (view ? view.uploads : []).forEach(function (x) { if (live(x)) V.cancelUpload(x.id); }); return; }
@@ -891,14 +981,32 @@
   function onKey(e) {
     if (!el.dialog.hidden) {
       if (e.key === 'Escape') { e.stopPropagation(); if (dialogQ) dialogQ('cancel', el.dialog); }
-      else if (e.key === 'Enter' && e.target.classList && e.target.classList.contains('dv-name') && dialogQ) { e.preventDefault(); dialogQ('make', el.dialog); }
+      else if (e.key === 'Enter' && e.target.tagName === 'INPUT' && e.target.type !== 'checkbox' && dialogQ) {
+        e.preventDefault();
+        var main = el.dialog.querySelector('[data-pick]');
+        dialogQ(main ? main.getAttribute('data-pick') : 'make', el.dialog);
+      }
       return;
     }
     if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('dv-dir')) { e.preventDefault(); onClick({ target: e.target }); }
   }
   function hasFiles(e) { return e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], 'Files') >= 0; }
+  function hasLink(e) { return e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], 'text/uri-list') >= 0; }
   // Files dropped on the panel go into the folder on screen — or into the folder whose row they're dropped on.
+  // A link dropped there: the drive's computer downloads it (asked first).
   function onDrag(e) {
+    if (!hasFiles(e) && hasLink(e) && cur()) {
+      e.preventDefault(); e.stopPropagation();
+      var lrow = e.target.closest ? e.target.closest('[data-drop]') : null;
+      if (e.type === 'dragover' || e.type === 'dragenter') { try { e.dataTransfer.dropEffect = 'link'; } catch (x) {} P.classList.add('dv-dragging'); }
+      else if (e.type === 'dragleave') { if (!e.relatedTarget || !P.contains(e.relatedTarget)) P.classList.remove('dv-dragging'); }
+      else if (e.type === 'drop') {
+        P.classList.remove('dv-dragging');
+        var u = String(e.dataTransfer.getData('text/uri-list') || '').split(/\r?\n/).filter(function (x) { return x && x.charAt(0) !== '#'; })[0];
+        if (u) linkDialog(u.trim(), lrow ? lrow.getAttribute('data-drop') : dir);
+      }
+      return;
+    }
     if (!hasFiles(e)) return;
     e.preventDefault(); e.stopPropagation();
     var row = e.target.closest ? e.target.closest('[data-drop]') : null;
@@ -938,6 +1046,7 @@
     P._onClose = cleanup;
     el = {
       top: q$('.dv-top'), tools: q$('.dv-tools'), crumbs: q$('.dv-crumbs'), q: q$('.dv-q'), qhint: q$('.dv-qhint'), scope: q$('.dv-scope'), up: q$('[data-act="up"]'), mk: q$('[data-act="mkdir"]'),
+      lk: q$('[data-act="link-add"]'), links: q$('.dv-links'), hostAdv: q$('.dv-host-adv'),
       when: q$('.dv-when'), deep: q$('.dv-deep'), here: q$('.dv-here'), table: q$('.dv-table'), rows: q$('.dv-rows'), sum: q$('.dv-sum'), allsel: q$('.dv-allsel'),
       selbar: q$('.dv-selbar'), fetch: q$('.dv-fetch'), zip: q$('.dv-zip'), ups: q$('.dv-ups'),
       held: q$('.dv-held'), heldSum: q$('.dv-held summary'), heldList: q$('.dv-held-list'), host: q$('.dv-host'), hostBody: q$('.dv-host-body'),
@@ -983,9 +1092,9 @@
 
   Cade.registerWidget({
     name: 'Drive',
-    description: 'Browse the folders your computers share as drives — fetch files to this device (several at once, or as one .zip), insert text files into the note, upload into them, make folders — and share a folder of this computer (desktop Chrome / Edge)',
+    description: 'Browse the folders your computers share as drives — fetch files to this device (several at once, or as one .zip), have a drive download links from the web by itself, insert text files into the note, upload, make folders — and share a folder of this computer (desktop Chrome / Edge)',
     icon: '💽',
-    tags: 'drive,virtual drive,shared folder,network drive,remote files,files,folder,folders,upload,download,browse,file browser,explorer,finder,devices,multi-device,beam,sync,zip,multi-select,select all,driveignore,gitignore,insert,import',
+    tags: 'drive,virtual drive,shared folder,network drive,remote files,files,folder,folders,upload,download,browse,file browser,explorer,finder,devices,multi-device,beam,sync,zip,multi-select,select all,driveignore,gitignore,insert,import,download link,url,hotlink,remote download',
     open: open,
     close: close
   });

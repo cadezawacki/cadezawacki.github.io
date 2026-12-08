@@ -158,9 +158,20 @@
 .dv-meter { height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--text) 10%, transparent); overflow: hidden; }
 .dv-meter i { display: block; height: 100%; border-radius: 3px; background: var(--accent); transition: width 200ms linear; }
 .dv-prog:not(.live) .dv-meter i { background: var(--success, #16a34a); }
+/* a download whose size the site didn't say: a band that moves instead of a fill */
+.dv-meter.busy i { width: 30% !important; animation: dv-busy 1.2s ease-in-out infinite; }
+@keyframes dv-busy { 0% { transform: translateX(-100%); } 100% { transform: translateX(340%); } }
+@media (prefers-reduced-motion: reduce) { .dv-meter.busy i { animation: none; width: 100% !important; opacity: 0.5; } }
 .dv-upd summary { cursor: pointer; font-size: 11.5px; color: var(--text-faint); }
 .dv-zipready { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--accent); border-radius: 10px; background: var(--surface-2); }
 .dv-ign { margin-top: 2px; }
+/* this computer's download proxy for links */
+.dv-host-adv:empty { display: none; }
+.dv-adv { margin-top: 8px; }
+.dv-adv summary { cursor: pointer; font-size: 12px; color: var(--text-muted); }
+.dv-adv .dv-row2 { margin-top: 6px; }
+.dv-proxy { flex: 1 1 240px; }
+.dv-adv code, .dv-note code { font-family: var(--font-mono, monospace); font-size: 0.92em; background: var(--surface-2); padding: 0 4px; border-radius: 4px; }
 
 /* uploads, files on this device */
 .dv-ups:empty { display: none; }
@@ -195,8 +206,11 @@
 }
 .dv-dlg h3 { margin: 0; font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; }
 .dv-dlg p { margin: 0; font-size: 12.5px; color: var(--text-muted); line-height: 1.45; }
-.dv-dlg .dv-name { min-height: 34px; padding: 0 10px; font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 8px; }
-.dv-dlg .dv-name:focus { outline: none; border-color: var(--accent); }
+.dv-dlg input[type="text"], .dv-dlg input[type="url"], .dv-proxy {
+  min-height: 34px; padding: 0 10px; font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 8px; min-width: 0;
+}
+.dv-dlg input[type="text"]:focus, .dv-dlg input[type="url"]:focus, .dv-proxy:focus { outline: none; border-color: var(--accent); }
+.dv-dlg .dv-dlg-err { color: var(--error, #dc2626); }
 .dv-dlg-btns { justify-content: flex-end; }
 
 /* a narrow panel: name + actions; size and date under the name */
