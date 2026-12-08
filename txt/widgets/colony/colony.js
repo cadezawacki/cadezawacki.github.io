@@ -2392,11 +2392,8 @@
   function welcome(first) {
     var s = S.s, t = Date.now(), ms = t - s.rt;
     var rep = catchUp(s, t);
+    if (!first && rep.days >= 0.25 && ms >= 5 * 60000 && (awayLines(rep).length || rep.days >= 1)) queueCard('away', { ms: ms, rep: rep });   // the summary first
     react(rep);
-    if (!first && rep.days >= 0.25 && ms >= 5 * 60000) {
-      var L = awayLines(rep);
-      if (L.length || rep.days >= 1) { S.cards.unshift({ k: 'away', d: { ms: ms, rep: rep } }); if (!S.card) nextCard(); }
-    }
     s.pend.forEach(function (e) { queueCard('event', e.id); });
     if (s.raid && s.raid.warned && rep.warns.length === 0 && !first && S.cards.every(function (c) { return c.k !== 'warn'; })) queueCard('warn');
     persist();
