@@ -383,7 +383,7 @@ test('codes are found in text, fences and links', function () {
   var fence = E.fence('🎉 Big coin', a);
   ok(/^```bliplab\nBig coin\n/.test(fence), 'fence strips the leading emoji: ' + fence);
   var link = E.linkToken('Pew [1]', b, 'https://x.test/txt.html');
-  eq(link, '[🎛️ Pew 1](https://x.test/txt.html?widget=bliplab#blip=' + b + ')', 'link token');
+  eq(link, '[💥 Pew 1](https://x.test/txt.html?widget=bliplab#blip=' + b + ')', 'link token');
   var note = '# sounds\n' + fence + '\n\nsee ' + link + ' and ' + c + ' plus x' + a.slice(1) + 'y\n';
   var found = E.findCodes(note);
   eq(found.length, 3, 'three sounds found');

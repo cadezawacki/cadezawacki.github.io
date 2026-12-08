@@ -1408,7 +1408,9 @@
   var HUES = ['green', 'amber', 'blue', 'purple'];
   var S = null;                 // the live session (one panel at a time)
   var PACK = null, packLoading = null, blob = null, data = null;
-  if (window.__CADE_UNIT__) window.__CADE_UNIT__.platformer = { live: function () { return S; }, api: api, pack: function () { return PACK; } };
+  // test hook (browser tests): the live session, the engine, and a way to feed recorded inputs tick by tick
+  if (window.__CADE_UNIT__) window.__CADE_UNIT__.platformer = { live: function () { return S; }, api: api, pack: function () { return PACK; },
+    script: function (route) { if (S && S.ref) { restartLevel(); S.script = typeof route === 'string' ? decodeRoute(route) : route; S.scriptI = 0; } } };
 
   function sget(k) { try { return Cade.store.get(k); } catch (e) { return null; } }
   function sset(k, v) { try { Cade.store.set(k, String(v)); } catch (e) {} }
@@ -2148,7 +2150,7 @@
     var L = ref.kind === 'pack' ? levelOf(ref) : ref.L;
     if (!L || L.err) { toast(L && L.err ? L.err : 'That level can’t be played.', 'error'); return; }
     S.ref = ref;
-    S.demo = opts.demo ? decodeRoute(ref.route) : null; S.demoI = 0;
+    S.demo = opts.demo ? decodeRoute(ref.route) : null; S.demoI = 0; S.script = null;
     S.G = newGame(L);
     S.gemHave = ref.kind === 'pack' && bestOf(ref.id) ? bestOf(ref.id).g : 0;
     setRenderLevel(L, hueOf(ref));
@@ -2241,6 +2243,7 @@
     while (S.acc >= STEP_MS && n < 12) {
       var bits;
       if (S.demo) bits = S.demoI < S.demo.length ? S.demo[S.demoI++] : 0;
+      else if (S.script) { bits = S.scriptI < S.script.length ? S.script[S.scriptI++] : 0; }
       else { bits = inputBits() | S.latch; S.latch = 0; }
       step(G, bits);
       if (G.ev.length) handleEvents(G);
