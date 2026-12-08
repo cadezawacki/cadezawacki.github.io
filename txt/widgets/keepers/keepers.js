@@ -63,6 +63,9 @@
     { id: 'deadair', file: 'keepers-story-deadair.js', artFile: 'keepers-art-deadair.js', title: 'Dead Air', kicker: 'A poisoning on the midnight broadcast',
       blurb: 'Midnight at Radio Wexley, eighteen floors above a city buried in snow. The star of the station’s mystery serial goes down at the microphone in the middle of the show — and while Midge keeps the station on the air from the booth, it’s up to you to find out who put him there.',
       art: { portrait: 'desmond' }, length: 'About 1–2 hours', level: 3, players: 1, cpu: true },
+    { id: 'beacon', file: 'keepers-story-beacon.js', artFile: 'keepers-art-beacon.js', title: 'The Lamp Still Turning', kicker: 'A gale, a lighthouse, and a keeper gone missing',
+      blurb: 'Fennick Rock, October 1936. You’re the relief keeper, rowed out at dusk ahead of a gale — and the principal keeper is gone, the lamp still turning, the last page of the log torn out. Merryn, the assistant keeper, can’t climb on her broken ankle: the rock is yours, the machinery is hers.',
+      art: { item: 'fennicklight' }, length: 'About 1–2 hours', level: 3, players: 1, cpu: true },
     { id: 'numbers', file: 'keepers-story-numbers.js', artFile: 'keepers-art-numbers.js', title: 'The Three O’Clock Voice', kicker: 'A numbers station at the edge of the map, 1974',
       blurb: 'Winter, 1974: you are rowed out to Skarth, a gray island at the edge of the map, to relieve the operator of a station whose voice reads numbers into the dark at three every morning. The operator is gone, the islanders are lying, and tonight the voice will read something new.',
       art: { portrait: 'tova' }, length: 'About 1–2 hours', level: 3, players: 1 }

@@ -498,7 +498,7 @@
     desk: { room: 'watchroom', name: 'watch desk', nouns: 'desk, watch desk, stool, cigar, saucer', chip: false, desc: 'The watch desk: a lamp, a pen, the night order book, and the stub of a cigar in a saucer. The log used to lie open here; it goes down to the kitchen at nine every morning — Amos’s rule.' },
     barometer: { room: 'watchroom', name: 'barometer', nouns: 'barometer, glass', chip: false, desc: [{ if: 'ch>=4', say: 'Rising fast. The worst is over.' }, { say: 'Falling like a stone. 29.41, and the needle still trembling down.' }] },
     visitors: { room: 'watchroom', name: 'visitors’ book', nouns: 'visitors book, visitor book, book, register, signatures',
-      desc: { do: 'set:visits', say: 'The station visitors’ book, signed by every official who has ever come out to Fennick. The Board’s superintendent visits four times a year. This month: “Oct. 2nd–3rd, R. Hallam, Supt. — Oct. 8th–9th, R. Hallam, Supt. — Oct. 14th, R. Hallam, Supt., quarterly inspection.” Three visits in a fortnight, each one overnight.' } },
+      desc: { do: 'set:visits', say: 'The station visitors’ book, signed by every official who has ever come out to Fennick. The Board’s superintendent visits four times a year. This month: “Oct. 2nd–3rd, R. Hallam, Supt. — Oct. 8th–9th, R. Hallam, Supt. — Oct. 14th, R. Hallam, Supt., quarterly inspection.” Three visits in a fortnight — and on the 3rd and the 9th, he stayed the night.' } },
     // the lamp room
     lens: { room: 'lantern', name: 'lens', nouns: 'lens, prisms, glass, beehive, light', chip: false, desc: [{ if: 'dark2 !light_again', say: 'Still. One bar of light fixed out over the sea, pointing southwest at nothing.' }, { say: 'The lens: a beehive of brass and glass taller than you, turning on its bath of mercury with no more sound than a held breath. Look into it and you’ll see nothing else for an hour.' }], verbs: { push: 'Nobody touches the lens. Not ever.', turn: 'Nobody touches the lens. Not ever.', take: stay('It weighs four tons, and it’s floating on mercury.') } },
     burner: { room: 'lantern', name: 'burner', nouns: 'burner, mantle, flame', chip: false, desc: 'The burner: paraffin vaporized and roaring in a mantle white as the sun. It never goes out at night. Only the lens can be stopped.' },
@@ -604,7 +604,7 @@
           label: 'Amos', nouns: 'amos, tregar, principal, missing, gone',
           rules: [
             { if: 'amos_safe', say: '@jory: Twenty-four hours in that cave. He’s harder than the rock, Amos.' },
-            { say: '@jory: Gone? Gone where? There’s been no boat out to this rock since mine on Wednesday. Off the steps, the Super says? Amos? He knew them steps like his own stairs at home.' }
+            { say: '@jory: Gone? Gone where? There’s been no boat out to this rock since the Board’s tender on Wednesday, bar mine tonight. Off the steps, the Super says? Amos? He knew them steps like his own stairs at home.' }
           ]
         },
         boat: { label: 'The launch', nouns: 'launch, gannet, boat, trip, crossing, saltby, mooring, wednesday', say: '@jory: Came out with you, didn’t I. Lay on my mooring in Saltby all day waiting on the weather, then came out for the relief at four. And now I can’t get back, and I’ve a wife who’ll think I’m drowned.' },
@@ -1005,7 +1005,7 @@
   function lc(s) { return s.charAt(0).toLowerCase() + s.slice(1); }
   var CONFESSION = 'The Superintendent sits very still. Then he takes his hands out of his lap and lays them on the table, palms up, raw across the middle, and looks at them as if they belonged to somebody else.\n' +
     '@hallam: Forty pounds a dark night. That was the price of two minutes. A boat lies off the rock at ten past two; if the light stops, the cave is clear and they land; if it turns, they go home. Who would ever know? The light stops for two minutes in a gale, and a superintendent writes “weight jammed” in the log, and the Board nods.\n' +
-    '@hallam: Tregar knew. He wrote it in the log, and then he wrote where he was going. I read it at a quarter past seven and I went along the path and I pulled the ladder up. I told myself the inner shelf was above all tides. I told myself I would put it back at the next low water, when the Gannet had gone with me aboard her, and somebody would find him. And then the gale came, and you came, and the girl would not stop looking at me.\n' +
+    '@hallam: Tregar knew. He wrote it in the log, and then he wrote where he was going. I read it at ten past seven, and I went along the path and I pulled the ladder up. I told myself the inner shelf was above all tides. I told myself I would put it back at the next low water, when the Gannet had gone with me aboard her, and somebody would find him. And then the gale came, and you came, and the girl would not stop looking at me.\n' +
     '@amos: Twenty-four hours, Superintendent. With the light going round over my head.\n' +
     '@hallam: Yes. I know. I could see it, too.\n' +
     'Nobody says anything for a while. The fog signal has stopped; the kettle hasn’t.\n' +
@@ -1183,7 +1183,7 @@
       { id: 'up_tower', if: 'ch=0 met_merryn clue:torn_log !met:hallam', after: 1500, chat: 'Hallam’s up in the watch room, if you want to hear it from him. North across the yard, then up.' },
 
       // chapter 1: the aerial, the chest, the pocketbook
-      { id: 'aerial_plan', if: 'ch=1 !radio_on', after: 1400, chat: 'The aerial lead’s parted up on the gallery — you mend it up there, I’ll tune the set down here. My pliers are coming to you.' },
+      { id: 'aerial_plan', if: 'ch=1 !radio_on', after: 1400, chat: 'The aerial lead’s parted up on the gallery — you mend it up there, I’ll tune the set down here. You’ll want my pliers.' },
       { id: 'set_wireless', if: 'thold:aerial:lead in:wireless !radio_on', repeat: true, ev: act('use', 'feat', 'wset') },
       { id: 'radio_chat', if: 'radio_on', after: 1200, chat: 'We’re on the air — Saltby lifeboat house, Coxswain Beck and Amos’s wife, Dilys. Nobody ashore had heard a word.' },
       { id: 'chest_hint', if: 'chest_tried !solved:chest !chest_code', after: 1300, chat: 'Amos uses one number for everything. Dilys would know it.' },
@@ -1191,7 +1191,6 @@
       { id: 'code_chat', if: 'chest_code !solved:chest', after: 1000, chat: 'Oh-four, oh-six — their wedding day. Of course it is.' },
       { id: 'nb_ask', if: 'thas:amos_notebook !clue:amos_notes', after: 1200, chat: 'Is that Amos’s pocketbook? It’ll be shorthand — send it here, or hold it up; he taught me to read it.' },
       { id: 'read_nb', if: notebookInReach, after: 1800, ev: says('amos_notes', 'It’s shorthand: the light stopped at ten past two on the 3rd and the 9th, both on Hallam’s watch, and Amos found the brake ON. Then: “Not a word to the Board till I know — the Board is H.”') },
-      { id: 'notes_chat', if: 'clue:amos_notes', after: 1400, chat: 'Two minutes of dark, ten past two, twice, on the same man’s watch. Lights don’t jam to a timetable.' },
       { id: 'ask_beck', if: 'radio_on clue:amos_notes !clue:beck_noboat in:wireless here:beck', after: 1200, ev: act('ask', 'npc', 'beck', { topic: 'boats' }) },
       { id: 'beck_chat', if: 'clue:beck_noboat', after: 1000, chat: 'Beck says nothing left Saltby yesterday morning — no early boat. And nobody told him Amos was missing.' },
       { id: 'meet_hint', if: 'ch=1 radio_on solved:chest clue:amos_notes !met:jory|!met:rook', after: 1600, chat: 'Have you met the others? Jory’s in the boathouse with his launch, and there’s a bird woman on the gallery — Miss Rook.' },
@@ -1219,8 +1218,7 @@
       { id: 'cases_chat', if: 'clue:jory_cases', after: 1300, chat: 'Brandy, on our rock. And the ladder already gone at twenty past seven.' },
 
       // chapter 3: the torn page
-      { id: 'tube_idea', if: 'ch=3', after: 1600, chat: 'If I’d torn a page out up there in a hurry, I’d drop it down the weight tube. It all ends up in the pit behind my hatch.' },
-      { id: 'tube_how', if: 'ch=3 !scraps_out', after: 1400, chat: 'Wind the weight right up from the watch room and hold it there, and I’ll reach in under it.' },
+      { id: 'tube_idea', if: 'ch=3 !scraps_out clue:hallam_walk|!tin:kitchen', after: 1600, chat: 'If I’d torn a page out up there in a hurry, I’d drop it down the weight tube — it all ends up in the pit behind my hatch. Wind the weight right up from the watch room and hold it, and I’ll reach in under it.' },
       { id: 'hallam_plan', if: 'ch=3 !clue:hallam_walk in:kitchen tin:kitchen here:hallam !caught:hallam_morning', after: 900, chat: 'Watch Hallam. I’ll ask him where he was at seven yesterday.' },
       { id: 'ask_hallam', if: askHallam, repeat: true, after: 1200, ev: act('ask', 'npc', 'hallam', { topic: 'morning' }) },
       { id: 'hallam_unwatched', if: 'hallam_lied !caught:hallam_morning !clue:hallam_walk', after: 1300, chat: 'Asleep in his bunk, is it? Next time, *watch Hallam* while he says it.' },
@@ -1235,19 +1233,18 @@
       { id: 'show_tides', if: 'ch>=3 clue:page_text !clue:tides has:tide_table', after: 1000, ping: 'look', target: { t: 'item', id: 'tide_table' } },
 
       // chapter 4: low water
-      { id: 'ladder_idea', if: 'ch=4', after: 1600, chat: 'Low water at 7.54. And if the ladder went off toward the landing, it didn’t go far — thirty feet of wet rope is heavy.' },
+      { id: 'ladder_idea', if: 'ch=4 tin:ledges !clue:ladder_found', after: 1200, chat: 'Bare stanchions? If he carried the ladder off toward the landing, it didn’t go far — thirty feet of wet rope is heavy.' },
       { id: 'tides4', if: 'ch>=4 !clue:tides', after: 1500, ev: says('tides', 'Amos’s tide table: the gully cave’s dry two hours either side of low water — and the inner shelf is above all tides. If he got up on that shelf…') },
       { id: 'ladder_chat', if: 'clue:ladder_found !ladder_rigged', after: 1000, chat: 'Under Jory’s nets? Somebody wanted it to look like Jory — hang it at the gully head, and take a lamp.' },
       { id: 'lamp_chat', if: 'ladder_rigged !amos_seen !thas:hand_lamp', after: 1300, chat: 'The hurricane lamp’s on the hooks at the stair foot. Don’t go down there in the dark.' },
       { id: 'amos_chat', if: 'amos_seen !amos_slung', after: 1200, chat: 'He’s alive? Get the safety line round him and onto the crab’s hook — I’ll give it air from here.' },
       { id: 'emote_amos', if: 'amos_seen', ping: 'emote:heart' },
       { id: 'open_valve', if: 'thold:winch:lever in:engine !amos_safe', repeat: true, after: 900, ev: act('open', 'feat', 'airvalve') },
-      { id: 'safe_chat', if: 'amos_safe', after: 1200, chat: 'Amos, you stubborn old fool. By the oven with you — blankets, tea.' },
+      { id: 'safe_chat', if: 'amos_safe', after: 1200, chat: 'Amos, you stubborn old fool — by the oven with you. Ask him what happened, gently; I’ll chalk the times on the slate.' },
       { id: 'flask_give', if: 'has:flask together amos_seen', repeat: true, ev: { type: 'give', item: 'flask', to: 'partner' } },
       { id: 'flask_send', if: 'has:flask apart amos_seen !amos_safe !tin:cave', repeat: true, ev: { type: 'send', item: 'flask' } },
       { id: 'flask_chat', if: 'thas:flask !amos_tea', after: 900, chat: 'Tea for Amos. Give it to him — don’t you drink it.' },
-      { id: 'amos_talk', if: 'amos_safe !clue:amos_found', after: 1600, chat: 'Ask him what happened. Gently.' },
-      { id: 'slate_chat', if: 'amos_safe !solved:morning', after: 1800, chat: 'I’ve chalked the times down the slate. Let’s put the night in order before anyone leaves this rock — *use slate*.' },
+      { id: 'slate_chat', if: 'amos_safe clue:amos_found !solved:morning', after: 1800, chat: 'The times are on the slate. Let’s put the night in order before anyone leaves this rock — *use slate*.' },
 
       // the end: she accuses after the player, and chooses what the player chose
       { id: 'accuse_chat', if: 'them.accused !me.accused', after: 1400, ev: function (game) {
@@ -1272,7 +1269,7 @@
   S.ui = {
     partnerWords: ['assistant keeper', 'assistant', 'partner', 'merryn'],
     partnerRole: 'the assistant keeper',
-    accuseWait: 'On Fennick it takes two — {them} must give theirs.',
+    accuseWait: 'On Fennick it takes two: {them} will give an answer too.',
     accuseNote: 'Name who, how and why. Merryn will give her own answer after yours.',
     chooseDisagree: 'Nothing is settled on Fennick until you both choose the same.',
     chooseWould: 'would choose',
