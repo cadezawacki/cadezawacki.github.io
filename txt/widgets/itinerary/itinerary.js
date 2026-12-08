@@ -3205,6 +3205,14 @@
     P.dirty = false;
     if (P.view === 'trip' && trip()) renderTrip(); else renderTrips();
     P.el.setAttribute('data-view', P.view === 'trip' ? P.tab : 'trips');
+    // keep the selected chip of a scrolling chip row in view
+    P.body.querySelectorAll('.it-chips.scroll').forEach(function (row) {
+      var on = row.querySelector('.on');
+      if (!on) return;
+      var rb = row.getBoundingClientRect(), ob = on.getBoundingClientRect();
+      if (ob.right > rb.right) row.scrollLeft += ob.right - rb.right + 12;
+      else if (ob.left < rb.left) row.scrollLeft -= rb.left - ob.left + 12;
+    });
     scheduleTick();
   }
   function scheduleTick() {
