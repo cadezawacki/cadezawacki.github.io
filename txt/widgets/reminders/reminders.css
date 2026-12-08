@@ -6,15 +6,19 @@
 
 /* ---- the alert card: top right on desktop … ---- */
 #rmd-alerts {
-  position: fixed; top: calc(var(--menubar-h, 36px) + 8px); right: 12px; z-index: 6600;
+  position: fixed; top: var(--rmd-top, calc(var(--menubar-h, 36px) + 8px)); right: 12px; z-index: 6600;
   width: min(372px, calc(100vw - 24px)); pointer-events: none;
 }
 #rmd-alerts:not(.rmd-on) { display: none; }
+#rmd-alerts.rmd-docked .rmd-card { display: none; }   /* the Reminders panel is open: its rows are the card */
 /* … and a bottom sheet above the footer (and the keyboard) on a phone: the host is a
    zero-height row in the body's flex column, right before the find bar. */
 @media (max-width: 599px) {
   #rmd-alerts { position: relative; top: auto; right: auto; width: auto; order: 5; flex: 0 0 0; height: 0; }
   #rmd-alerts .rmd-card { position: absolute; left: 8px; right: 8px; bottom: 8px; max-height: min(62vh, 520px); }
+}
+@media (max-width: 599px) {   /* toasts ride above the sheet while it's up */
+  body.rmd-sheet .toast-container { bottom: calc(var(--rmd-sheet-h, 0px) + 34px); }
 }
 .rmd-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
 
@@ -81,7 +85,7 @@
 .rmd-row { display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 14px; }
 .rmd-row + .rmd-row { border-top: 1px solid var(--border); }
 .rmd-row:focus-within { background: var(--accent-bg); }
-.rmd-rt { flex: none; width: 46px; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text-muted); }
+.rmd-rt { flex: none; width: 58px; white-space: nowrap; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text-muted); }
 .rmd-rx { flex: 1 1 auto; min-width: 0; }
 .rmd-rmsg { font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rmd-rmeta { display: flex; align-items: center; gap: 6px; min-width: 0; margin-top: 2px; font-size: 11px; color: var(--text-muted); overflow: hidden; }

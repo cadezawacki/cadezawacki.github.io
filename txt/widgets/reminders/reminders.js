@@ -6,9 +6,10 @@
       it the rest of the line is the message.
    2. MANAGED REMINDERS: added from the panel. They live in the synced blob
       `Cade.syncedBlob('reminders')` as { items: [{ id, at, recur, msg, done,
-      snoozeOf?, room? }] } — no document is touched. `snoozeOf` (the occurrence
-      key a snooze came from) and `room` (the doc room it came from) are optional
-      display fields; older clients drop them and that is fine.
+      snoozeOf?, room?, from? }] } — no document is touched. Optional fields:
+      `snoozeOf` (the occurrence key a snooze came from), `room` (the doc room it
+      came from) and `from` (recurring: when it was set up, so a daily 08:30 added
+      at 20:00 doesn't ring for this morning). Older clients drop them; fine.
    3. CALENDAR: events in `Cade.syncedBlob('calendar')` with a 🔔 (`notify` =
       minutes before start). Read-only here.
 
@@ -211,6 +212,7 @@
     var out = { id: id, at: at, recur: rec, msg: String(it.msg || '').slice(0, 300), done: !!it.done };
     if (it.snoozeOf) out.snoozeOf = String(it.snoozeOf).slice(0, 400);
     if (it.room) out.room = String(it.room).slice(0, 100);
+    if (rec && +it.from > 0) out.from = +it.from;   // recurring: no occurrences before it was set up
     return out;
   }
   function normalizeManaged(data, now) {
@@ -356,6 +358,15 @@
     return 'in ' + d + (d === 1 ? ' day' : ' days');
   }
   function countdownLabel(ms) { return ms < MIN ? '<1m' : Math.ceil(ms / MIN) + 'm'; }
+  function agoLabel(ms) {   // "just now", "25 min ago", "2 h ago", "yesterday"…
+    if (ms < MIN) return 'just now';
+    var m = Math.floor(ms / MIN);
+    if (m < 60) return m + ' min ago';
+    var h = Math.floor(m / 60);
+    if (h < 24) return h + ' h ago';
+    var d = Math.floor(h / 24);
+    return d === 1 ? 'a day ago' : d + ' days ago';
+  }
 
   // =====================================================================
   // Engine — the alert state machine. All I/O comes through `env`:
@@ -470,9 +481,9 @@
     // ---- occurrences ----
     function dueOccurrences(t) {
       var nd = new Date(t), out = [];
-      function recurring(base, rec, extra) {
+      function recurring(base, rec, extra, from) {
         recentOccurrences(rec, nd).forEach(function (occ) {
-          if (t - occ < GRACE_MS) out.push(Object.assign({ key: base + '@' + dateKey(new Date(occ)), at: occ, recur: true }, extra));
+          if (t - occ < GRACE_MS && !(from && occ < from)) out.push(Object.assign({ key: base + '@' + dateKey(new Date(occ)), at: occ, recur: true }, extra));
         });
       }
       (env.docs ? env.docs() : []).forEach(function (r) {
@@ -482,7 +493,7 @@
       });
       items.forEach(function (it) {
         var extra = { kind: 'm', msg: it.msg, id: it.id, room: it.room || null, snoozeOf: it.snoozeOf || null };
-        if (it.recur) recurring('m:' + it.id, it.recur, extra);
+        if (it.recur) recurring('m:' + it.id, it.recur, extra, it.from);
         else if (it.at && it.at <= t && it.at > t - GRACE_MS) out.push(Object.assign({ key: 'm:' + it.id, at: it.at, done: it.done }, extra));
       });
       calOccurrences(env.calData ? env.calData() : null).forEach(function (c) {
@@ -528,7 +539,7 @@
         else add({ key: r.key, at: r.at, msg: r.msg, kind: 'doc', room: r.room, spec: r.spec });
       });
       items.forEach(function (it) {
-        if (it.recur) recentOccurrences(it.recur, nd).forEach(function (occ) { add({ key: 'm:' + it.id + '@' + dateKey(new Date(occ)), at: occ, msg: it.msg, kind: 'm', id: it.id, recur: it.recur }); });
+        if (it.recur) recentOccurrences(it.recur, nd).forEach(function (occ) { if (!(it.from && occ < it.from)) add({ key: 'm:' + it.id + '@' + dateKey(new Date(occ)), at: occ, msg: it.msg, kind: 'm', id: it.id, recur: it.recur }); });
         else add({ key: 'm:' + it.id, at: it.at, msg: it.msg, kind: 'm', id: it.id, room: it.room || null });
       });
       calOccurrences(env.calData ? env.calData() : null).forEach(function (c) { add({ key: c.key, at: c.at, msg: c.msg, kind: 'cal', calId: c.calId }); });
@@ -679,7 +690,7 @@
 
     // ---- items API (the panel) ----
     function addItem(f) {
-      var it = normalizeItem({ id: newId(), at: f.at, recur: f.recur, msg: f.msg, done: false, room: f.room, snoozeOf: f.snoozeOf });
+      var it = normalizeItem({ id: newId(), at: f.at, recur: f.recur, msg: f.msg, done: false, room: f.room, snoozeOf: f.snoozeOf, from: now() });
       if (!it) return null;
       mutate({ t: 'add', item: it });
       return it;
@@ -692,7 +703,7 @@
       var sched = ('at' in patch && patch.at !== it.at) || ('recur' in patch && JSON.stringify(normRecur(patch.recur)) !== JSON.stringify(it.recur));
       var merged = Object.assign({}, it, patch);
       if (sched) {
-        var n = normalizeItem(Object.assign(merged, { id: newId(), done: false }));
+        var n = normalizeItem(Object.assign(merged, { id: newId(), done: false, from: now() }));
         if (!n) return null;
         if (n.recur) n.at = null;
         applyOp({ t: 'del', id: id });
@@ -796,7 +807,7 @@
     normalizeManaged: normalizeManaged, normalizeTsMap: normalizeTsMap, pruneTsMap: pruneTsMap, scanText: scanText,
     calOccurrences: calOccurrences, normalizeSettings: normalizeSettings, snoozeOptions: snoozeOptions, hashKey: hashKey,
     notifTag: notifTag, newId: newId, fmtHM: fmtHM, dayDiff: dayDiff, dayLabel: dayLabel, relLabel: relLabel,
-    countdownLabel: countdownLabel, createEngine: createEngine,
+    countdownLabel: countdownLabel, agoLabel: agoLabel, createEngine: createEngine,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = M;
   if (typeof window === 'undefined' || typeof window.Cade === 'undefined') return;
@@ -814,7 +825,7 @@
   function quiet() {}
   var clockOffset = 0;   // test hook (__remindersTest.advance)
   function now() { return Date.now() + clockOffset; }
-  function fmtTime(ts) { try { return new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); } catch (e) { return fmtHM(ts); } }
+  function fmtTime(ts) { try { return new Date(ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); } catch (e) { return fmtHM(ts); } }
   function whenLabel(ts) { var t = now(); return dayLabel(ts, t) + ' ' + fmtTime(ts); }
 
   // ---- doc scan cache: the open room by document identity, others by modified stamp (+ a TTL) ----
@@ -954,7 +965,7 @@
     open: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5H3.5v9h9V10"/><path d="M9 3h4v4M13 3L7.5 8.5"/></svg>',
     caret: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 6.5L8 10l3.5-3.5"/></svg>',
   };
-  var card = { host: null, el: null, sr: null, list: [], sig: '' };
+  var card = { host: null, el: null, sr: null, list: [], sig: '', sheetH: -1 };
   function ensureCard() {
     if (card.host && card.host.isConnected) return card;
     var host = document.createElement('div');
@@ -977,22 +988,55 @@
   function srcChip(a) {
     if (a.ext) return a.source ? '<span class="rmd-src">' + esc(a.source) + '</span>' : '';
     if (a.kind === 'cal') return '<button type="button" class="rmd-src rmd-src-btn" data-act="open" data-i="IDX">Calendar</button>';
+    if (a.kind === 'doc' && !(a.room && a.room !== '(local)')) return '<button type="button" class="rmd-src rmd-src-btn" data-act="open" data-i="IDX" title="Show it in the note">Note</button>';
     if (a.room && a.room !== '(local)') return '<button type="button" class="rmd-src rmd-src-btn" data-act="open" data-i="IDX" title="Open ' + esc(a.room) + '">' + esc(a.room) + '</button>';
     if (a.snoozeOf) return '<span class="rmd-src">Snoozed</span>';
     return '';
   }
+  // "missed · 25 min ago", kept current in place (no re-render that would close a menu).
+  function agoSpan(at, pre) { return '<span class="rmd-when" data-ago="' + at + '" data-pre="' + esc(pre) + '">' + esc(pre + agoLabel(now() - at)) + '</span>'; }
+  function tickAgo() {
+    var els = card.el ? card.el.querySelectorAll('[data-ago]') : [];
+    for (var i = 0; i < els.length; i++) {
+      var tx = els[i].getAttribute('data-pre') + agoLabel(now() - +els[i].getAttribute('data-ago'));
+      if (els[i].textContent !== tx) els[i].textContent = tx;
+    }
+  }
   function dueText(a) {
     if (a.ext) return a.body || '';
-    if (a.missed) return 'missed · ' + fmtTime(a.at);
+    if (a.missed) return 'missed · ' + agoLabel(now() - a.at);
     return a.elsewhere ? 'due ' + fmtTime(a.at) : 'now';
   }
   function renderCard(list) {
+    drawCard(list);
+    // Phone: lift the toast stack above the bottom sheet so neither hides the other.
+    var phone = !!(window.matchMedia && window.matchMedia('(max-width: 599px)').matches);
+    var on = phone && list.length > 0 && !card.host.classList.contains('rmd-docked') && !card.el.hidden;
+    var h = on ? card.el.offsetHeight : 0;
+    document.body.classList.toggle('rmd-sheet', on);
+    if (h !== card.sheetH) { card.sheetH = h; document.body.style.setProperty('--rmd-sheet-h', h + 'px'); }
+  }
+  function drawCard(list) {
     var c = ensureCard();
     var sig = list.map(function (a) { return [a.key, a.missed, a.elsewhere, a.msg, a.body || '', a.source || '', a.icon || '', a.doneLabel || '', a.snoozeLabel || '', a.ext ? !!a.cbs.onSnooze + '' + !!a.cbs.onOpen : ''].join('|'); }).join('\n');
     card.list = list;
+    if (list.length) {   // desktop: sit below the menubar and the formatting toolbar, whichever is lower
+      var top = 0;
+      ['.menubar', '#mobile-toolbar'].forEach(function (sel) {
+        var el = document.querySelector(sel);
+        if (!el) return;
+        var r = el.getBoundingClientRect();
+        if (r.height > 0 && r.top < 160 && r.bottom > top && getComputedStyle(el).visibility !== 'hidden') top = r.bottom;
+      });
+      c.host.style.setProperty('--rmd-top', Math.round(top + 8) + 'px');
+    }
+    // With the Reminders panel on screen its "Needs attention" rows are the card: one place to act.
+    var docked = panelShown();
+    if (docked && !c.host.classList.contains('rmd-docked') && menu.el && c.el.contains(menu.anchor)) closeMenu(true);
+    c.host.classList.toggle('rmd-docked', docked);
     c.host.classList.toggle('rmd-on', list.length > 0);
     c.host.classList.toggle('rmd-ringing', list.some(function (a) { return !a.missed && a.rings < RING_CAP; }));
-    if (sig === card.sig) return;
+    if (sig === card.sig) { tickAgo(); return; }
     card.sig = sig;
     var ae = document.activeElement, focusInfo = null;
     if (ae && c.el.contains(ae)) {
@@ -1008,7 +1052,7 @@
       var meta = [];
       var chip = srcChip(a).replace(/IDX/g, '0');
       if (chip) meta.push(chip);
-      if (!a.ext && (a.missed || a.elsewhere)) meta.push('<span class="rmd-when">' + esc(a.missed ? 'due ' + whenLabel(a.at) : 'due ' + fmtTime(a.at)) + '</span>');
+      if (!a.ext && a.missed) meta.push(agoSpan(a.at, dayDiff(a.at, now()) ? whenLabel(a.at) + ' · ' : ''));
       if (a.elsewhere) meta.push('<span class="rmd-else">also alerting on another device</span>');
       if (a.ext && a.body) meta.push('<span class="rmd-when">' + esc(a.body) + '</span>');
       html = '<div class="rmd-head" data-k="' + esc(a.key) + '"><span class="rmd-ico" aria-hidden="true">' + esc(a.ext ? a.icon : '⏰') + '</span>' +
@@ -1028,7 +1072,7 @@
         var r = '<div class="rmd-row" data-k="' + esc(a.key) + '">' +
           '<span class="rmd-rt">' + esc(a.ext ? a.icon : fmtTime(a.at)) + '</span>' +
           '<div class="rmd-rx"><div class="rmd-rmsg" title="' + esc(a.msg) + '">' + esc(a.msg) + '</div>' +
-            '<div class="rmd-rmeta">' + chip + '<span class="rmd-when">' + esc(dueText(a)) + '</span>' + (a.elsewhere ? '<span class="rmd-else">also elsewhere</span>' : '') + '</div></div>' +
+            '<div class="rmd-rmeta">' + chip + (a.missed && !a.ext ? agoSpan(a.at, 'missed · ') : '<span class="rmd-when">' + esc(dueText(a)) + '</span>') + (a.elsewhere ? '<span class="rmd-else">also elsewhere</span>' : '') + '</div></div>' +
           '<div class="rmd-racts">' +
             '<button type="button" class="rmd-ib rmd-ib-done" data-act="done" data-i="' + i + '" aria-label="' + esc(doneLabel(a) + ': ' + a.msg) + '" title="' + esc(doneLabel(a)) + '">' + ICON.check + '</button>' +
             (a.ext && !a.cbs.onSnooze ? '' : '<button type="button" class="rmd-ib" data-act="snooze" data-i="' + i + '" aria-haspopup="menu" aria-label="' + esc(snoozeLabel(a) + ': ' + a.msg) + '" title="' + esc(snoozeLabel(a)) + '">' + ICON.snooze + '</button>') +
@@ -1038,7 +1082,7 @@
       });
       var nNow = list.filter(function (a) { return !a.missed; }).length;
       html = '<div class="rmd-head"><span class="rmd-ico" aria-hidden="true">⏰</span>' +
-        '<span class="rmd-ml"><b>' + list.length + '</b> reminders' + (nNow && nNow < list.length ? ' · ' + nNow + ' now' : '') + '</span>' +
+        '<span class="rmd-ml"><b>' + list.length + '</b> ' + (list.some(function (a) { return a.ext; }) ? 'alerts' : 'reminders') + (nNow && nNow < list.length ? ' · ' + nNow + ' now' : '') + '</span>' +
         '<button type="button" class="rmd-btn rmd-sm" data-act="doneall">' + ICON.check + '<span>Done all</span></button></div>' +
         '<div class="rmd-rows">' +
           (nowRows ? (missRows ? '<div class="rmd-gl">Now</div>' : '') + nowRows : '') +
@@ -1058,6 +1102,13 @@
       (sel || c.el).focus({ preventScroll: true });
     }
   }
+  function panelShown() {
+    var p = document.getElementById(PANEL_ID);
+    return !!(p && !(Cade.isMinimized && Cade.isMinimized(p)));
+  }
+  function onPanelState(e) { if (e.target && e.target.id === PANEL_ID) setTimeout(refresh, 0); }
+  document.addEventListener('cade-panel-minimize', onPanelState);
+  document.addEventListener('cade-panel-restore', onPanelState);
   function doneLabel(a) { return (a.ext && a.doneLabel) || 'Done'; }
   function snoozeLabel(a) { return (a.ext && a.snoozeLabel) || 'Snooze'; }
   function canOpen(a) {
@@ -1139,7 +1190,7 @@
     el.setAttribute('role', 'menu');
     el.setAttribute('aria-label', 'Snooze until');
     el.innerHTML = '<div class="rmd-menu-ml">Snooze until</div>' + opts.map(function (o) {
-      return '<button type="button" role="menuitem" class="rmd-mi" data-at="' + o.at + '"><span>' + esc(o.label) + '</span><span class="rmd-mi-t">' + esc(o.hint ? o.hint : fmtTime(o.at)) + '</span></button>';
+      return '<button type="button" role="menuitem" class="rmd-mi" data-at="' + o.at + '"><span>' + esc(o.label) + '</span><span class="rmd-mi-t">' + esc(fmtTime(o.at)) + '</span></button>';
     }).join('') +
       '<button type="button" role="menuitem" class="rmd-mi" data-custom="1"><span>Custom…</span><span class="rmd-mi-t">pick</span></button>' +
       '<div class="rmd-mcustom" hidden><input type="datetime-local" class="rmd-min" aria-label="Snooze until"><button type="button" class="rmd-btn rmd-pri rmd-sm" data-set="1">Set</button></div>';
@@ -1605,17 +1656,20 @@
       else if (d.type === 'cade-notification-click') routeClick(d.kind, d.action, d.data, d.tag);
     });
   } catch (e) {}
-  (function () {
+  // A window opened by a notification click arrives as txt.html#remind=<action>:<key>.
+  function takeHashAction(delay) {
     var m = /[#&]remind=([^&]*)/.exec(location.hash || '');
     if (!m) return;
     var raw = m[1], i = raw.indexOf(':');
     var action = decodeURIComponent(i === -1 ? raw : raw.slice(0, i)), key = i === -1 ? '' : decodeURIComponent(raw.slice(i + 1));
     try {
       var h = (location.hash || '').replace(/[#&]remind=[^&]*/, '').replace(/^&/, '#');
-      history.replaceState(null, '', location.pathname + location.search + (h && h !== '#' ? h : ''));
+      window.history.replaceState(null, '', location.pathname + location.search + (h && h !== '#' ? h : ''));   // (bare `history` is CodeMirror's here)
     } catch (e) {}
-    setTimeout(function () { applyAction(action, key); }, 1500);
-  })();
+    setTimeout(function () { applyAction(action, key); }, delay);
+  }
+  takeHashAction(1500);   // after the boot-time sync has had a moment
+  window.addEventListener('hashchange', function () { takeHashAction(0); });
 
   // =====================================================================
   // Panel (lazy: reminders-ui.js + reminders-ui.css on first open)

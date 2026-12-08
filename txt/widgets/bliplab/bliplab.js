@@ -713,6 +713,12 @@
         var scaleUp = Math.log(10000 / f0) / Math.LN2 / hi;
         if (scaleUp < 1) { Sv('slide', sl * Math.max(0, scaleUp)); Sv('accel', ac * Math.max(0, scaleUp)); }
       }
+      // a cutoff above every pitch the sound reaches never fires (the synth only cuts on the way down
+      // through it): show it as off rather than as a setting that does nothing
+      sl = V('slide'); ac = V('accel'); hi = 0;
+      for (i = 1; i <= 40; i++) { t = T * i / 40; hi = Math.max(hi, oct(t)); }
+      var up = hi + V('vib') / 12 + (V('arpTime') > 0 ? Math.max(0, V('arpStep') * V('arpCount')) / 12 : 0);
+      if (V('floor') > 0 && f0 * Math.pow(2, up) < V('floor') * 0.98) Sv('floor', 0);
       if (f0 * Math.pow(2, lo) < 40 && V('floor') === 0) Sv('floor', 40 + 30 * rng());
       // a cutoff that would end the sound in the first 60 ms is no cutoff at all
       var fl = V('floor');
@@ -1541,7 +1547,7 @@
         var tx = Math.round(Math.log(hz / lo) / Math.log(hi / lo) * W), right = hz === 10000;
         x2.fillStyle = C.muted;
         x2.fillRect(tx, bot - 4 * d, Math.max(1, Math.round(d)), 4 * d);
-        if (W > 120 * d || hz !== 100) {
+        if (W > 120 * d || hz === 1000) {
           var t = hz >= 1000 ? (hz / 1000) + 'k' : String(hz), lx = right ? tx - 2 * d : tx + 2 * d;
           x2.textAlign = right ? 'right' : 'left';
           x2.strokeText(t, lx, bot - 1 * d); x2.fillText(t, lx, bot - 1 * d);
@@ -1624,7 +1630,7 @@
       '<div class="bl-stage">' +
       '<button type="button" class="bl-play" data-act="play" title="Play (Space)" aria-label="Play">' + SVG.play + '</button>' +
       '<div class="bl-wave" data-act="play" title="Play (Space)"><canvas class="bl-wcv" aria-hidden="true"></canvas><i class="bl-head" aria-hidden="true"></i></div>' +
-      '<div class="bl-side"><canvas class="bl-scv" aria-hidden="true"></canvas><button type="button" class="bl-vt" data-act="view" title="Switch between spectrum and envelope / pitch"></button></div>' +
+      '<div class="bl-side" data-act="view" title="Switch between spectrum and envelope / pitch"><canvas class="bl-scv" aria-hidden="true"></canvas><button type="button" class="bl-vt" data-act="view" title="Switch between spectrum and envelope / pitch"></button></div>' +
       '</div>' +
       '<div class="bl-meta">' +
       '<input class="bl-name" type="text" maxlength="40" spellcheck="false" autocomplete="off" aria-label="Sound name">' +
@@ -1782,7 +1788,7 @@
     b.setAttribute('aria-checked', prefs.auto ? 'true' : 'false');
   }
   function syncView() {
-    var b = q('[data-act="view"]');
+    var b = q('.bl-vt');
     b.textContent = prefs.view === 'spec' ? 'Spectrum' : 'Env · pitch';
     b.setAttribute('aria-label', prefs.view === 'spec' ? 'Spectrum view — switch to envelope and pitch' : 'Envelope and pitch view — switch to spectrum');
     P.root.classList.toggle('bl-view-env', prefs.view === 'env');
@@ -1802,19 +1808,26 @@
   // ---- recent sounds (sound-level history entries) -------------------------------------------------------------
   var KIND_MARK = { gen: '', mut: '≈ ', rnd: '', load: '↓ ', lib: '↓ ' };
   function renderRecent() {
+    // One chip per sound: a run of mutations of the same sound shows as one chip (its newest take).
     var h = P.hist, items = h.items, rows = [], curIdx = -1, i;
     for (i = 0; i <= h.i; i++) if (items[i].k !== 'edit') curIdx = i;
-    for (i = items.length - 1; i >= 0 && rows.length < 16; i--) if (items[i].k !== 'edit') rows.push(i);
+    for (i = items.length - 1; i >= 0 && rows.length < 16; i--) {
+      var e0 = items[i];
+      if (e0.k === 'edit') continue;
+      var top = rows[rows.length - 1];
+      if (top && e0.k === 'mut' && items[top.j].k === 'mut' && items[top.j].n === e0.n) { top.n++; if (i === curIdx) top.cur = true; continue; }
+      rows.push({ j: i, n: 1, cur: i === curIdx });
+    }
     rows.reverse();
-    var key = rows.join(',') + '|' + curIdx + '|' + h.items.length;
+    var key = rows.map(function (r) { return r.j + ':' + r.n + (r.cur ? '*' : ''); }).join(',') + '|' + h.i + '|' + h.items.length;
     if (P.recentKey === key) return;
     P.recentKey = key;
     var el = q('.bl-rl');
     if (!rows.length) { el.innerHTML = '<span class="bl-empty">Tap a generator or press 1–9 — your sounds line up here.</span>'; return; }
-    el.innerHTML = rows.map(function (j) {
-      var e = items[j];
-      return '<button type="button" role="listitem" class="bl-rc' + (j === curIdx ? ' is-cur' : '') + (j > h.i ? ' is-ahead' : '') + '" data-h="' + j + '" title="' + esc(e.l || e.n) + '">' +
-        esc((KIND_MARK[e.k] || '') + (e.n || e.l)) + '</button>';
+    el.innerHTML = rows.map(function (r) {
+      var j = r.j, e = items[j];
+      return '<button type="button" role="listitem" class="bl-rc' + (r.cur ? ' is-cur' : '') + (j > h.i && !r.cur ? ' is-ahead' : '') + '" data-h="' + j + '" title="' + esc((e.l || e.n) + (r.n > 1 ? ' — ' + r.n + ' mutations' : '')) + '">' +
+        esc((KIND_MARK[e.k] || '') + (e.n || e.l)) + (r.n > 1 ? ' <b>×' + r.n + '</b>' : '') + '</button>';
     }).join('');
     var cur = el.querySelector('.is-cur');
     if (cur) { var r = cur.offsetLeft + cur.offsetWidth - el.clientWidth + 8; if (r > el.scrollLeft || cur.offsetLeft < el.scrollLeft) el.scrollLeft = Math.max(0, r); }
@@ -2006,7 +2019,7 @@
   }
   function commitRename(input, cancel) {
     var id = P.renaming;
-    P.renaming = null;
+    P.renaming = null; P.libOpen = null;
     if (!cancel && id && input) {
       var v = input.value;
       if (E.renameItem(lib, id, v, nowS())) {
@@ -2238,7 +2251,16 @@
     if (!row || !(e.target.closest('.bl-sl') || e.target.closest('.bl-lab'))) return;
     var k = row.getAttribute('data-k'), d = E.DEF[k];
     if (!d || d.k === 'wave' || d.m === 'bool') return;
-    if (setParam(k, d.di)) commitEdit(k);
+    // The first click of the double-click already moved the slider: fold that step into the reset,
+    // so one undo goes straight back to the value from before the double-click.
+    var lp = P.lastPtr, h = P.hist;
+    P.lastPtr = null;
+    if (lp && lp.k === k && performance.now() - lp.t < 800 && h.i === lp.at && lp.base >= 0 && lp.base < lp.at && h.i === h.items.length - 1) {
+      h.items.length = lp.base + 1; h.i = lp.base;
+    }
+    setParam(k, d.di);
+    commitEdit(k);
+    syncHistBtns();
   }
 
   // Sliders: a mouse sets the value where it presses and drags it absolutely; a touch waits for a
@@ -2290,7 +2312,11 @@
         Math.abs(e.clientX - dg.x0) < 8 && Math.abs(e.clientY - dg.y0) < 8) {
       if (setParam(dg.k, posIndex(dg, e.clientX))) dg.moved = true;
     }
-    if (dg.moved) { P.hist.endMerge(); commitEdit(dg.k); }
+    if (dg.moved) {
+      var base = P.hist.i;
+      P.hist.endMerge(); commitEdit(dg.k);
+      if (!dg.touch) P.lastPtr = { k: dg.k, t: performance.now(), base: base, at: P.hist.i };
+    }
   }
 
   function onKey(e) {

@@ -395,6 +395,192 @@ section('bot plays waves 1–5 on easy');
 })();
 
 // ---------------------------------------------------------------------------
+section('view and camera');
+(function () {
+  var AW = E.AW, AH = E.AH, M = E.CAM_M, PR = E.PR, CL = E.CAM_CLOSE, SD = E.CAM_STD, DT = E.DT;
+  // which view, and how big things are
+  var v = E.viewZoom('auto', 360, 660);
+  eq(v.mode, 'close', 'auto picks the close view on a 360×660 phone canvas');
+  near(2 * PR * v.zoom, E.CLOSE_PX, 1e-9, 'close view: the player is ' + E.CLOSE_PX + ' px across');
+  ok(2 * PR * v.zoom >= 1.6 * 2 * PR * (360 / 540), 'at least 1.6× the old phone view');
+  v = E.viewZoom('auto', 1040, 728);
+  eq(v.mode, 'std', 'auto keeps the wide view on a 1040×728 desktop canvas');
+  near(v.zoom, 728 / 640, 1e-12, 'desktop zoom unchanged (short side / 640)');
+  v = E.viewZoom('auto', 1400, 700);
+  near(v.zoom, 1400 / 1250, 1e-12, 'a very wide canvas still caps the long side at 1250 world units');
+  eq(E.viewZoom('auto', 599, 900).mode, 'close', 'just under 600 px short side → close');
+  eq(E.viewZoom('auto', 600, 900).mode, 'std', '600 px and up → wide');
+  eq(E.viewZoom('close', 1040, 728).mode, 'close', 'close can be forced');
+  eq(E.viewZoom('bogus', 360, 660).mode, 'close', 'an unknown setting acts like auto');
+  [[360, 660], [1040, 728], [700, 1200]].forEach(function (d) {
+    var f = E.viewZoom('full', d[0], d[1]);
+    ok((AW + 2 * M) * f.zoom <= d[0] + 1e-9 && (AH + 2 * M) * f.zoom <= d[1] + 1e-9, 'full arena fits ' + d.join('×'));
+  });
+  var tiny = E.viewZoom('close', 280, 420);
+  ok(280 / tiny.zoom >= 300 - 1e-9, 'a tiny canvas still shows at least 300 world units across');
+
+  // clamp
+  eq(E.camClamp(100, 2000, AW), AW / 2, 'a view wider than the arena centers');
+  eq(E.camClamp(0, 400, AW), 200 - M, 'clamped at the low wall (view may show ' + M + ' past it)');
+  eq(E.camClamp(AW, 400, AW), AW + M - 200, 'clamped at the high wall');
+  eq(E.camClamp(480, 400, AW), 480, 'free in the middle');
+  var r = lcg(42), bad = 0;
+  for (var i = 0; i < 2000; i++) {
+    var view = 100 + r() * 1300, c = -300 + r() * 1600, x = E.camClamp(c, view, AW);
+    if (view < AW + 2 * M && (x - view / 2 < -M - 1e-9 || x + view / 2 > AW + M + 1e-9)) bad++;
+  }
+  eq(bad, 0, 'the clamped view never shows more than ' + M + ' past a wall');
+
+  // snap
+  var cam = E.newCam(), vw = 360 / (28 / 24), vh = 660 / (28 / 24);
+  E.camSnap(cam, 20, 940, vw, vh);
+  eq(cam.x, vw / 2 - M, 'snap clamps x'); eq(cam.y, AH + M - vh / 2, 'snap clamps y'); eq(cam.lx + cam.ly, 0, 'snap clears look-ahead');
+
+  // look-ahead
+  var L = E.camLook(CL, 1, 0, vw, vh, false);
+  near(L[0], vw * CL.look, 1e-9, 'look-ahead along the aim: ' + CL.look + ' of the view'); eq(L[1], 0, 'and nothing across it');
+  L = E.camLook(CL, 0, -2, vw, vh, false);
+  near(L[1], -vh * CL.look, 1e-9, 'aim vectors are normalized');
+  L = E.camLook(CL, 0.6, 0.8, vw, vh, true);
+  ok(L[0] === 0 && L[1] === 0, 'no look-ahead with reduced motion');
+  L = E.camLook(SD, 1, 0, 1000, 700, false);
+  ok(L[0] === 0 && L[1] === 0, 'no look-ahead in the wide view');
+
+  // follow: the look-ahead settles at the share of the view, minus the dead zone
+  cam = E.camSnap(E.newCam(), 480, 480, vw, vh);
+  for (i = 0; i < 600; i++) E.camFollow(cam, CL, 480, 480, 1, 0, vw, vh, DT, false);
+  near(cam.lx, vw * CL.look, 0.01, 'look-ahead eases to its full length');
+  near(cam.x, 480 + vw * (CL.look - CL.dead), 0.05, 'camera settles ahead of you by look − dead zone');
+  near(cam.y, 480, 1e-6, 'and not sideways');
+  // easing never overshoots
+  cam = E.camSnap(E.newCam(), 480, 480, vw, vh);
+  var prev = cam.x, mono = true;
+  for (i = 0; i < 300; i++) { E.camFollow(cam, CL, 600, 480, 0, -1, vw, vh, DT, false); if (cam.x < prev - 1e-9 || cam.x > 600 + 1e-9) mono = false; prev = cam.x; }
+  ok(mono, 'the follow eases monotonically, no overshoot');
+  near(cam.x, 600 - vw * CL.dead, 0.05, 'and stops at the dead-zone edge');
+  // dead zone (reduced motion: no easing)
+  cam = E.camSnap(E.newCam(), 480, 480, vw, vh);
+  E.camFollow(cam, CL, 480 + vw * CL.dead * 0.9, 480, 1, 0, vw, vh, DT, true);
+  eq(cam.x, 480, 'inside the dead zone the camera holds still');
+  E.camFollow(cam, CL, 480 + vw * CL.dead + 10, 480, 1, 0, vw, vh, DT, true);
+  near(cam.x, 490, 1e-9, 'past it, reduced motion moves exactly with you');
+  // reduced motion at a steady run: the camera keeps a fixed offset, frame after frame (no jitter)
+  cam = E.camSnap(E.newCam(), 300, 480, vw, vh);
+  var offs = [], px = 300;
+  for (i = 0; i < 120; i++) { px += 4; E.camFollow(cam, CL, px, 480, i % 2 ? 1 : -1, 0, vw, vh, i % 3 ? DT : DT * 2, true); if (i > 20) offs.push(px - cam.x); }
+  ok(offs.every(function (o) { return Math.abs(o - offs[0]) < 1e-9; }), 'reduced motion: a steady offset even as aim flips and frame times vary');
+  // you never leave the middle of the view, however fast
+  cam = E.camSnap(E.newCam(), 300, 480, vw, vh);
+  E.camFollow(cam, CL, 640, 480, 0, -1, vw, vh, DT, false);
+  ok(Math.abs(640 - cam.x) <= vw * CL.keep + 1e-9, 'a sudden jump still keeps you within ' + CL.keep + ' of the view from center');
+  // corners clamp
+  cam = E.camSnap(E.newCam(), 480, 480, vw, vh);
+  for (i = 0; i < 600; i++) E.camFollow(cam, CL, PR, PR, -1, -1, vw, vh, DT, false);
+  near(cam.x, vw / 2 - M, 1e-6, 'in the top-left corner the camera stops at the wall (x)');
+  near(cam.y, vh / 2 - M, 1e-6, 'and (y)');
+  // the wide view follows as it always did: an eased follow straight to you
+  var sw = 1040 / (728 / 640), sh = 640, old = { x: 480, y: 480 }, cs = E.camSnap(E.newCam(), 480, 480, sw, sh), same = true;
+  var rr = lcg(9), qx = 480, qy = 480;
+  for (i = 0; i < 400; i++) {
+    qx = Math.max(PR, Math.min(AW - PR, qx + (rr() - 0.5) * 30)); qy = Math.max(PR, Math.min(AH - PR, qy + (rr() - 0.5) * 30));
+    var f = 1 - Math.exp(-DT * 10);
+    old.x += (E.camClamp(qx, sw, AW) - old.x) * f; old.y += (E.camClamp(qy, sh, AH) - old.y) * f;
+    E.camFollow(cs, SD, qx, qy, rr(), rr(), sw, sh, DT, false);
+    if (Math.abs(cs.x - old.x) > 1e-6 || Math.abs(cs.y - old.y) > 1e-6) same = false;
+  }
+  ok(same, 'the desktop camera is unchanged (matches the old eased clamp-follow step for step)');
+  // the rect
+  var rect = E.camRect({ x: 300, y: 400 }, 200, 100, {});
+  ok(rect.vx0 === 200 && rect.vx1 === 400 && rect.vy0 === 350 && rect.vy1 === 450, 'camRect is the view around the center');
+})();
+
+section('auto-aim prefers what you can see');
+(function () {
+  var S = E.newRun({ seed: 8, diff: 'normal' });
+  quiet(S);
+  S.px = 480; S.py = 480; S.inv = 1e9;
+  var a = E.spawnEnemy(S, E.T.SLAB, 480 + 200, 480, false);   // nearer, off to the side (off screen)
+  var b = E.spawnEnemy(S, E.T.SLAB, 480, 480 - 260, false);   // farther, straight up (on screen)
+  [a, b].forEach(function (i) { S.E.spd[i] = 0; S.E.hp[i] = S.E.max[i] = 1e9; });
+  var inp = E.newInput(); inp.auto = true;
+  inp.vx0 = 480 - 150; inp.vx1 = 480 + 150; inp.vy0 = 480 - 290; inp.vy1 = 480 + 290;   // a portrait view around you
+  E.step(S, inp);
+  ok(S.aimY < -0.95, 'with a close view, auto-aim picks the enemy on screen (' + S.aimX.toFixed(2) + ', ' + S.aimY.toFixed(2) + ')');
+  var full = E.newInput(); full.auto = true;
+  E.step(S, full);
+  ok(S.aimX > 0.95, 'with the whole arena in view, it picks the nearest (' + S.aimX.toFixed(2) + ', ' + S.aimY.toFixed(2) + ')');
+  // nothing on screen: the nearest anywhere in range
+  S.E.y[b] = 480 + 400; S.E.x[b] = 480 + 400;
+  E.step(S, inp);
+  ok(S.aimX > 0.95, 'nothing on screen → still the nearest in range');
+  eq(E.aimTarget(S, 480, 480, 620), a, 'aimTarget agrees');
+})();
+
+section('spawns in view wait to be seen');
+(function () {
+  function withMarker(x, y, warn) {
+    var S = E.newRun({ seed: 21, diff: 'normal' });
+    quiet(S); S.px = 480; S.py = 480; S.inv = 1e9;
+    S.nMark = 1; S.mX[0] = x; S.mY[0] = y; S.mT[0] = S.mT0[0] = warn; S.mTy[0] = E.T.NIB; S.mN[0] = 1; S.mTr[0] = 0; S.mS[0] = 0; S.pend = 1;
+    return S;
+  }
+  function ticksToOpen(S, inp) { var n = 0; while (S.nMark > 0 && n < 600) { E.step(S, inp); n++; } return n; }
+  var inp = E.newInput();
+  inp.vx0 = 330; inp.vx1 = 630; inp.vy0 = 200; inp.vy1 = 760;
+  // a marker that starts in view opens on its normal timer
+  near(ticksToOpen(withMarker(480, 260, 1.0), inp), 60, 1, 'in view all along: opens on time (1 s)');
+  // one that was out of view until the last moment (the camera moved): held until it's been on screen SEEN_MIN
+  var S = withMarker(620, 300, 0.5), n = 0;
+  var out = E.newInput(); out.vx0 = 0; out.vx1 = 300; out.vy0 = 0; out.vy1 = 960;
+  for (; n < 29; n++) E.step(S, out);
+  eq(S.nMark, 1, 'still waiting while out of view');
+  var more = ticksToOpen(S, inp);
+  ok(more >= Math.round(E.SEEN_MIN * 60) - 1 && more <= Math.round(E.SEEN_MIN * 60) + 1, 'came into view late → held ' + more + ' ticks (' + E.SEEN_MIN + ' s on screen)');
+  // out of view the whole time: opens on its timer (you get an edge arrow instead)
+  near(ticksToOpen(withMarker(900, 900, 0.5), out), 30, 1, 'off screen: opens on time');
+  // the whole-arena default never holds anything
+  near(ticksToOpen(withMarker(900, 900, 0.7), E.newInput()), 42, 1, 'full view: never held');
+})();
+
+section('fair spawns with the close camera');
+(function () {
+  // play with the phone's close view feeding the input; check every edge spawn against what was on screen
+  var vz = E.viewZoom('auto', 360, 660), vw = 360 / vz.zoom, vh = 660 / vz.zoom;
+  var seen = 0, inViewSpawns = 0, unfair = 0, tooClose = 0, spawns = 0, survived = 0;
+  function play(seed, diff, maxWave, maxTicks) {
+    var S = E.newRun({ seed: seed, diff: diff }), inp = E.newInput(), cam = E.camSnap(E.newCam(), S.px, S.py, vw, vh);
+    var mx = new Float64Array(64), my = new Float64Array(64), ms = new Float64Array(64), mtr = new Uint8Array(64);
+    while (!S.over && S.wave <= maxWave && S.tick < maxTicks) {
+      E.camFollow(cam, E.CAM_CLOSE, S.px, S.py, S.aimX, S.aimY, vw, vh, E.DT, false);
+      E.botInput(S, inp); E.camRect(cam, vw, vh, inp);
+      var nm = S.nMark;
+      for (var k = 0; k < nm; k++) { mx[k] = S.mX[k]; my[k] = S.mY[k]; ms[k] = S.mS[k]; mtr[k] = S.mTr[k]; }
+      E.step(S, inp);
+      for (var e = 0; e < S.nev; e++) {
+        if (S.evT[e] !== E.EV.SPAWN) continue;
+        spawns++;
+        var x = S.evX[e], y = S.evY[e], j = -1;
+        for (k = 0; k < nm; k++) if (Math.abs(mx[k] - x) < 0.01 && Math.abs(my[k] - y) < 0.01) { j = k; break; }
+        if (j < 0) { unfair++; continue; }
+        if (E.inView(S, x, y, E.SEEN_PAD)) { inViewSpawns++; if (ms[j] + E.DT < E.SEEN_MIN - 1e-9) unfair++; else seen++; }
+        var dx = x - S.px, dy = y - S.py;
+        if (dx * dx + dy * dy < E.SAFE_NEAR * E.SAFE_NEAR && mtr[j] < 3) tooClose++;
+      }
+    }
+    return S;
+  }
+  for (var s = 1; s <= 6; s++) play(s * 3571, s % 2 ? 'normal' : 'hard', 12, 60 * 60 * 15);
+  ok(spawns > 100, 'checked ' + spawns + ' edge spawns');
+  ok(inViewSpawns > 0, 'some of them opened on screen (' + inViewSpawns + ')');
+  eq(unfair, 0, 'every spawn that opened on screen had been visible for ≥ ' + E.SEEN_MIN + ' s');
+  eq(tooClose, 0, 'none opened within ' + E.SAFE_NEAR + ' of you (unless you kept standing on it)');
+  // the bot sanity check, with the close view feeding auto-aim
+  for (s = 1; s <= 12; s++) { var S = play(s * 7919, 'easy', 5, 60 * 60 * 10); if (!S.over && S.wave > 5) survived++; }
+  ok(survived >= 1, 'with the close view, the bot still survives easy waves 1–5 at least sometimes (' + survived + '/12)');
+  if (process.env.VERBOSE) console.log('   close view: ' + spawns + ' spawns, ' + inViewSpawns + ' on screen; easy 1–5 ' + survived + '/12');
+})();
+
+// ---------------------------------------------------------------------------
 section('daily');
 (function () {
   eq(E.dailySeed('2026-12-08'), E.dailySeed('2026-12-08'), 'daily seed stable');

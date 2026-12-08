@@ -752,7 +752,7 @@
           var cs = choicesFor(r.edge, allow), kids = [];
           for (var i = 0; i < cs.length; i++) {
             var W2 = cloneWorld(W);
-            W2.tiles[r.need] = cs[i];
+            W2.tiles[r.need] = cs[i]; W2.dec[r.need] = W.t + 1;   // fresh: no upgrade this same tick
             var lb2 = lowerBound(W2);
             if (used + 1 + lb2 <= max) kids.push([lb2, i, W2]);
           }
@@ -1226,7 +1226,7 @@
     if (vv && vv.height && vv.scale <= 1.01) vh = Math.min(vh, vv.height);
     var phone = vw <= 600;
     var L = S.L, w = L ? L.w : 8, h = L ? L.h : 6;
-    var sw = phone ? Math.max(260, vw - 34) : Math.max(320, Math.min(520, vw - 56));
+    var sw = phone ? Math.max(260, vw - 42) : Math.max(320, Math.min(520, vw - 56));
     // height left for the board once the rest of the panel is laid out
     var head = S.panel.querySelector('.cade-panel-head'), other = head ? head.offsetHeight : 40;
     Array.prototype.forEach.call(S.root.children, function (el) {
@@ -1588,6 +1588,7 @@
     S.hudCnt.innerHTML = '<span class="ry-k">track</span><b' + (bud && used >= bud ? ' class="ry-full"' : '') + '>' + used + '</b>' + (bud ? '<span class="ry-dim">/' + bud + '</span>' : '');
     S.root.classList.toggle('ry-running', running);
     S.root.classList.toggle('ry-shopping', shop);
+    S.hdr.shop.setAttribute('aria-pressed', shop ? 'true' : 'false');
     // tools
     var sigOk = shop || L.allow.s;
     S.btn.signal.style.display = sigOk ? '' : 'none';
@@ -1608,15 +1609,21 @@
   function syncRunBar() {
     if (!S) return;
     var R = S.run;
-    S.btn.run.innerHTML = R && R.playing ? IC.pause + '<span>Pause</span>' : IC.play + '<span>' + (R ? (R.ended ? 'Replay' : 'Play') : 'Run') + '</span>';
-    S.btn.run.title = R ? (R.playing ? 'Pause (Space)' : R.ended ? 'Watch again (Space)' : 'Play (Space)') : 'Run the trains (Space)';
-    S.btn.speed.textContent = S.speed + '×';
+    // only touch what changed: the run loop calls this every frame
+    var lab = R && R.playing ? 'Pause' : R ? (R.ended ? 'Replay' : 'Play') : 'Run';
+    if (S.runLab !== lab) {
+      S.runLab = lab;
+      S.btn.run.innerHTML = (lab === 'Pause' ? IC.pause : IC.play) + '<span>' + lab + '</span>';
+      S.btn.run.title = lab === 'Pause' ? 'Pause (Space)' : lab === 'Replay' ? 'Watch again (Space)' : lab === 'Play' ? 'Play (Space)' : 'Run the trains (Space)';
+    }
+    var spd = S.speed + '×';
+    if (S.btn.speed.textContent !== spd) S.btn.speed.textContent = spd;
     S.btn.step.disabled = !!(R && R.ended && R.p >= R.frames.length - 1);
     if (R) {
-      var last = R.frames.length - 1, tk = R.frames[Math.min(last, Math.round(R.p))].t;
-      S.scrub.max = String(Math.max(1, last));
-      S.scrub.value = String(R.p);
-      S.tickEl.textContent = 't ' + tk;
+      var last = R.frames.length - 1, tk = R.frames[Math.min(last, Math.round(R.p))].t, mx = String(Math.max(1, last));
+      if (S.scrub.max !== mx) S.scrub.max = mx;
+      if (document.activeElement !== S.scrub || R.playing) S.scrub.value = String(R.p);
+      if (S.tickN !== tk) { S.tickN = tk; S.tickEl.textContent = 't ' + tk; }
       syncTimetableTick(tk);
     } else syncTimetableTick(-1);
   }
@@ -2551,11 +2558,10 @@
       '<div class="ry-bar ry-build" role="toolbar" aria-label="Build">' +
         tb('track', IC.track, 'Track', 'ry-tool', 'Lay track (T)') + tb('signal', IC.signal, 'Signal', 'ry-tool', 'Signals (G)') + tb('erase', IC.erase, 'Erase', 'ry-tool', 'Erase (E)') +
         '<span class="ry-div"></span>' + tb('undo', IC.undo, 'Undo', 'ry-ic', 'Undo (Z)') + tb('redo', IC.redo, 'Redo', 'ry-ic', 'Redo (Y)') + tb('clear', IC.trash, 'Clear', 'ry-ic', 'Clear all your track') + tb('menu', IC.menu, 'Workshop menu', 'ry-ic') +
-        '<span class="ry-sp"></span>' + tb('prev', IC.back, 'Previous level', 'ry-ic', 'Previous level (P)') + tb('next', IC.next, 'Next level', 'ry-ic', 'Next level (N)') + '</div>' +
+        '<span class="ry-tick">t 0</span><input type="range" class="ry-scrub" min="0" max="1" step="0.01" value="0" aria-label="Tick"></div>' +
       '<div class="ry-bar ry-runbar" role="toolbar" aria-label="Run">' +
-        tb('reset', IC.edit, 'Build', 'ry-tool2', 'Back to building (R)') +
-        '<span class="ry-tick">t 0</span><input type="range" class="ry-scrub" min="0" max="1" step="0.01" value="0" aria-label="Tick">' +
-        tb('step', IC.step, 'Step', 'ry-ic', 'One tick (.)') + '<button type="button" class="ry-tb ry-ic ry-speed" data-act="speed" title="Speed (F)" aria-label="Speed">1×</button>' +
+        tb('reset', IC.edit, 'Build', 'ry-tool2', 'Back to building (R)') + tb('prev', IC.back, 'Previous level', 'ry-ic', 'Previous level (P)') + tb('next', IC.next, 'Next level', 'ry-ic', 'Next level (N)') +
+        '<span class="ry-sp"></span>' + tb('step', IC.step, 'Step', 'ry-ic', 'One tick (.)') + '<button type="button" class="ry-tb ry-ic ry-speed" data-act="speed" title="Speed (F)" aria-label="Speed">1×</button>' +
         '<button type="button" class="ry-tb ry-go" data-act="run"></button></div>' +
       '<div class="ry-ovl" style="display:none"></div>' +
       '<div class="ry-live" aria-live="polite"></div></div>';
@@ -2576,7 +2582,7 @@
       panel: p, root: root, stage: p.querySelector('.ry-stage'), cv: p.querySelector('.ry-cv'), ovl: p.querySelector('.ry-ovl'), live: p.querySelector('.ry-live'),
       hudLv: p.querySelector('.ry-lv'), hudCnt: p.querySelector('.ry-cnt'), msgEl: p.querySelector('.ry-msg'), ttEl: p.querySelector('.ry-tt'),
       banner: p.querySelector('.ry-banner'), shopEl: p.querySelector('.ry-shop'), scrub: p.querySelector('.ry-scrub'), tickEl: p.querySelector('.ry-tick'),
-      btn: {}, hdr: { levels: hb.querySelector('[data-act="levels"]'), help: hb.querySelector('[data-act="help"]'), snd: hb.querySelector('[data-act="sound"]') },
+      btn: {}, hdr: { levels: hb.querySelector('[data-act="levels"]'), help: hb.querySelector('[data-act="help"]'), shop: hb.querySelector('[data-act="shop"]'), snd: hb.querySelector('[data-act="sound"]') },
       snd: new Snd(prefs.snd === 1), speed: SPEEDS.indexOf(prefs.speed) >= 0 ? prefs.speed : 1,
       mode: 'play', ref: null, L: null, track: null, undo: [], redo: [], tool: 'track', hover: -1, ptr: null, run: null, ovlKind: null,
       raf: 0, sw: 300, sh: 300, cs: 30, ox: 0, oy: 0, dpr: 1, shop: null, ttTick: -2

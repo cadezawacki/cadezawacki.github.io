@@ -1,0 +1,313 @@
+/* Rail Yard widget styles (loaded on demand via Cade.loadCSS). */
+#railyard-panel {
+  top: calc(var(--menubar-h, 36px) + 12px); right: 12px;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100vh - var(--menubar-h, 36px) - 16px);
+  max-height: calc(100dvh - var(--menubar-h, 36px) - 16px);
+}
+#railyard-panel .cade-panel-body { padding: 8px 10px 10px; overflow: hidden; }
+#railyard-panel input, #railyard-panel textarea, #railyard-panel select { -webkit-user-select: text; user-select: text; }
+
+/* header buttons (levels, workshop, help, sound) sit before the core's own */
+.ry-hbtns { display: inline-flex; align-items: center; gap: 2px; margin-right: 2px; }
+.ry-hb {
+  width: 30px; height: 26px; padding: 0; display: inline-flex; align-items: center; justify-content: center;
+  border: 0; border-radius: var(--radius-sm, 4px); background: transparent; color: var(--text-muted); cursor: pointer;
+}
+.ry-hb:hover { color: var(--accent); background: var(--surface-2); }
+.ry-hb[aria-pressed="true"] { color: var(--accent); }
+.ry-hb svg { width: 17px; height: 17px; }
+
+.ry { position: relative; display: flex; flex-direction: column; gap: 6px; margin: 0 auto; font-family: var(--font-mono, ui-monospace, monospace); color: var(--text); }
+
+/* level name + track counter */
+.ry-hud {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-height: 20px;
+  font-size: var(--text-xs, 12px); color: var(--text-muted); white-space: nowrap;
+}
+.ry-lv { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
+.ry-lv b { color: var(--accent); font-weight: 700; margin-right: 2px; }
+.ry-stars { color: var(--ws-amber-fg, var(--accent)); letter-spacing: 0.04em; margin-left: 4px; }
+.ry-cnt { flex: 0 0 auto; font-variant-numeric: tabular-nums; }
+.ry-cnt b { color: var(--text); font-weight: 600; }
+.ry-cnt b.ry-full { color: var(--error, var(--text)); }
+.ry-k {
+  font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-faint); margin-right: 5px;
+}
+.ry-dim { color: var(--text-faint); }
+
+/* glyph chips: one color and one shape per line */
+.ry-g { font-style: normal; font-weight: 700; padding: 0 1px; }
+.ry-c0 { color: var(--ws-blue-fg, #0284c7); }
+.ry-c1 { color: var(--ws-amber-fg, #b45309); }
+.ry-c2 { color: var(--ws-pink-fg, #be185d); }
+.ry-c3 { color: var(--ws-teal-fg, #0d9488); }
+.ry-c4 { color: var(--ws-purple-fg, #7c3aed); }
+
+/* one quiet line for tips and warnings (room for two lines so the board never jumps) */
+.ry-msg {
+  min-height: 2.7em; font-size: 11.5px; line-height: 1.35; color: var(--text-muted);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.ry-msg b { color: var(--text); font-weight: 700; }
+.ry-msg .ry-k { margin-right: 3px; }
+.ry-msg.ry-tip::before { content: 'tip '; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.ry-msg.ry-warn { color: var(--error, var(--text)); }
+.ry-msg.ry-warn b { color: inherit; }
+
+/* workshop pieces */
+.ry-shop { display: none; gap: 4px; }
+.ry-shopping .ry-shop { display: flex; }
+.ry-running .ry-shop { opacity: 0.4; pointer-events: none; }
+.ry-yt {
+  flex: 1 1 0; min-width: 0; height: 32px; padding: 0 2px; font: inherit; font-size: 10px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--text-muted); background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-md, 6px); cursor: pointer;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.ry-yt:hover { border-color: var(--accent); }
+.ry-yt[aria-pressed="true"] { color: var(--text); background: var(--surface); border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.ry-swatch { flex: 0 0 40px; font-size: 16px; letter-spacing: 0; }
+.ry-swatch .ry-g { font-size: 15px; }
+
+/* the board */
+.ry-stage { position: relative; margin: 0 auto; line-height: 0; }
+.ry-cv {
+  display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair;
+  -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+}
+.ry-running .ry-cv { cursor: pointer; }
+
+/* failure banner over the bottom of the board */
+.ry-banner {
+  position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 2; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding: 8px 8px 8px 10px; line-height: 1.35; font-size: 12px; color: var(--text);
+  background: var(--surface); border: 1px solid var(--error, var(--border)); border-radius: var(--radius-md, 6px); box-shadow: var(--shadow-md, 0 2px 8px rgba(0, 0, 0, 0.12));
+}
+.ry-bk { flex: 1 1 180px; min-width: 0; }
+.ry-kerr { display: block; color: var(--error, var(--text-faint)); margin-bottom: 1px; }
+.ry-bbtns { display: flex; gap: 6px; margin-left: auto; }
+.ry-bbtns .ry-b2 { min-height: 34px; padding: 4px 10px; }
+
+/* timetable */
+.ry-tt { display: flex; flex-direction: column; gap: 2px; font-size: 11px; }
+.ry-tthead { display: flex; justify-content: space-between; align-items: baseline; }
+.ry-tthead .ry-k { margin-right: 0; }
+.ry-ttrow { display: flex; align-items: center; gap: 6px; min-height: 18px; }
+.ry-shopping .ry-ttrow { cursor: pointer; border-radius: var(--radius-sm, 4px); }
+.ry-shopping .ry-ttrow:hover { background: var(--surface-hover, var(--surface-2)); }
+.ry-ttk { flex: 0 0 auto; width: 14px; font-weight: 700; color: var(--text-muted); text-align: center; }
+.ry-slots { display: flex; flex-wrap: wrap; gap: 2px; min-width: 0; }
+.ry-slot {
+  width: 16px; height: 16px; display: inline-flex; align-items: center; justify-content: center; font-style: normal; font-size: 10px; line-height: 1;
+  border-radius: 3px; background: var(--surface-2); border: 1px solid transparent; font-weight: 700;
+}
+.ry-slot.ry-c0 { background: var(--ws-blue-bg, var(--surface-2)); border-color: var(--ws-blue-bd, transparent); }
+.ry-slot.ry-c1 { background: var(--ws-amber-bg, var(--surface-2)); border-color: var(--ws-amber-bd, transparent); }
+.ry-slot.ry-c2 { background: var(--ws-pink-bg, var(--surface-2)); border-color: var(--ws-pink-bd, transparent); }
+.ry-slot.ry-c3 { background: var(--ws-teal-bg, var(--surface-2)); border-color: var(--ws-teal-bd, transparent); }
+.ry-slot.ry-c4 { background: var(--ws-purple-bg, var(--surface-2)); border-color: var(--ws-purple-bd, transparent); }
+.ry-slot.ry-gap { color: var(--text-faint); background: transparent; }
+.ry-slot.ry-past { opacity: 0.4; }
+.ry-slot.ry-now { box-shadow: 0 0 0 1.5px var(--accent); opacity: 1; }
+.ry-ttedit { margin-left: auto; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent); }
+.ry-ttempty { color: var(--text-faint); font-size: 11px; }
+
+/* toolbars */
+.ry-bar { display: flex; align-items: center; gap: 4px; min-height: 40px; }
+.ry-sp { flex: 1; }
+.ry-div { flex: 0 0 1px; align-self: stretch; margin: 6px 2px; background: var(--border); }
+.ry-tb {
+  flex: 0 0 auto; height: 40px; min-width: 38px; padding: 0 6px; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  font: inherit; font-size: 11px; font-weight: 600; color: var(--text-muted); white-space: nowrap;
+  border: 1px solid var(--border); border-radius: var(--radius-md, 6px); background: var(--surface-2); cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.ry-tb:hover:not(:disabled) { color: var(--accent); border-color: var(--accent); }
+.ry-tb:disabled { opacity: 0.38; cursor: default; }
+.ry-tb svg { flex: 0 0 auto; }
+.ry-ic span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.ry-tool { flex: 1 1 0; min-width: 0; flex-direction: column; gap: 1px; padding: 0 2px; }
+.ry-tool span { font-size: 9.5px; letter-spacing: 0.06em; text-transform: uppercase; line-height: 1.1; }
+.ry-tool svg { width: 16px; height: 16px; }
+.ry-tool[aria-pressed="true"] { color: var(--text); background: var(--surface); border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.ry-tool[data-act="erase"][aria-pressed="true"] { border-color: var(--error, var(--accent)); box-shadow: inset 0 0 0 1px var(--error, var(--accent)); }
+.ry-speed { min-width: 44px; font-variant-numeric: tabular-nums; font-size: 12px; color: var(--text); }
+.ry-go {
+  min-width: 96px; padding: 0 14px; font-size: 12px; font-weight: 700; letter-spacing: 0.04em;
+  color: #fff; background: var(--accent); border-color: var(--accent);
+}
+.ry-go:hover:not(:disabled) { color: #fff; filter: brightness(1.07); }
+.ry-go svg { width: 15px; height: 15px; fill: currentColor; }
+.ry-tool2 { padding: 0 10px; }
+.ry-tick { flex: 0 0 auto; min-width: 42px; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text); }
+.ry-scrub { flex: 1 1 auto; min-width: 60px; height: 40px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+
+/* build mode vs run mode: the two rows swap their contents so the board never moves */
+.ry-tick, .ry-scrub, .ry-tool2 { display: none; }
+.ry-running .ry-tick, .ry-running .ry-tool2 { display: inline-flex; }
+.ry-running .ry-scrub { display: block; }
+.ry-running .ry-build > .ry-tb, .ry-running .ry-build > .ry-div, .ry-running [data-act="prev"], .ry-running [data-act="next"] { display: none; }
+.ry-tick { align-items: center; }
+
+.ry-tb:focus-visible, .ry-hb:focus-visible, .ry-b2:focus-visible, .ry-yt:focus-visible, .ry-lb:focus-visible, .ry-x:focus-visible,
+.ry-mplay:focus-visible, .ry-mic:focus-visible, .ry-sz:focus-visible, .ry-sl:focus-visible, .ry-scrub:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 1px;
+}
+
+/* buttons in sheets and the banner */
+.ry-b2 {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  font: inherit; font-size: 12px; font-weight: 600; min-height: 36px; padding: 6px 10px; border-radius: var(--radius-md, 6px); cursor: pointer;
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text); white-space: nowrap;
+}
+.ry-b2:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+.ry-b2 svg { width: 14px; height: 14px; }
+.ry-b2.ry-pri { border-color: var(--accent); background: var(--accent); color: #fff; }
+.ry-b2.ry-pri:hover:not(:disabled) { color: #fff; filter: brightness(1.07); }
+.ry-row2 { display: flex; flex-wrap: wrap; gap: 6px; }
+.ry-row2 > * { flex: 1 1 0; min-width: 0; }
+
+/* sheets over the game */
+.ry-ovl {
+  position: absolute; inset: 0; z-index: 3; display: flex; align-items: flex-start; justify-content: center; padding: 4px 0;
+  overflow: auto; overscroll-behavior: contain; line-height: 1.4;
+  background: rgba(127, 127, 127, 0.12);
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
+}
+.ry-sheet {
+  display: flex; flex-direction: column; width: 100%; max-width: 380px; margin: 0 auto auto;
+  color: var(--text); font-size: 12px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg, 10px); box-shadow: var(--shadow-lg, 0 8px 24px rgba(0, 0, 0, 0.16));
+}
+.ry-ovl-win .ry-sheet, .ry-ovl-sched .ry-sheet, .ry-ovl-code .ry-sheet { margin: auto; }
+.ry-sh { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 12px; border-bottom: 1px solid var(--border); }
+.ry-sh .ry-k { color: var(--text-muted); margin: 0; }
+.ry-sh .ry-k:first-child { color: var(--text); font-size: 10.5px; }
+.ry-tot { margin-left: auto !important; font-variant-numeric: tabular-nums; }
+.ry-x {
+  flex: 0 0 auto; width: 34px; height: 34px; margin-left: auto; padding: 0; font: inherit; font-size: 20px; line-height: 1; border: 0; border-radius: var(--radius-md, 6px);
+  background: transparent; color: var(--text-muted); cursor: pointer;
+}
+.ry-tot + .ry-x { margin-left: 0; }
+.ry-x:hover { background: var(--surface-2); color: var(--text); }
+.ry-sb { display: flex; flex-direction: column; gap: 10px; padding: 12px; }
+.ry-p { margin: 0; color: var(--text-muted); }
+.ry-p b { color: var(--text); }
+.ry-p .ry-k { color: var(--accent); }
+.ry-keys kbd {
+  display: inline-block; min-width: 1.4em; padding: 0 4px; font: inherit; font-size: 10.5px; text-align: center; color: var(--text);
+  border: 1px solid var(--border); border-radius: 3px; background: var(--surface-2);
+}
+.ry-err { min-height: 1.3em; color: var(--error, var(--text)); }
+
+/* level select */
+.ry-ch { display: flex; flex-direction: column; gap: 6px; }
+.ry-ch + .ry-ch { padding-top: 10px; border-top: 1px solid var(--border); }
+.ry-chh { display: flex; align-items: baseline; gap: 6px; font-weight: 600; color: var(--text); }
+.ry-chh b { color: var(--accent); }
+.ry-chs { margin-left: auto; font-size: 11px; font-weight: 600; color: var(--ws-amber-fg, var(--accent)); font-variant-numeric: tabular-nums; }
+.ry-chb { font-size: 11px; color: var(--text-faint); margin-top: -3px; }
+.ry-lgrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+.ry-lb {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; min-height: 52px; padding: 4px 2px;
+  font: inherit; color: var(--text); background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-md, 6px); cursor: pointer;
+}
+.ry-lb:hover:not(.ry-locked) { border-color: var(--accent); }
+.ry-lb.ry-cur { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.ry-lb.ry-done { background: var(--surface); }
+.ry-lb.ry-locked { opacity: 0.45; cursor: default; }
+.ry-lbn { font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.ry-lbs { font-size: 10px; line-height: 1; color: var(--text-faint); letter-spacing: 0; }
+.ry-done .ry-lbs { color: var(--ws-amber-fg, var(--accent)); }
+.ry-lbs svg { width: 11px; height: 11px; }
+.ry-lbt { max-width: 100%; font-size: 9.5px; line-height: 1.15; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ry-mine { display: flex; flex-direction: column; gap: 4px; }
+.ry-mrow { display: flex; gap: 2px; align-items: stretch; }
+.ry-mplay {
+  flex: 1 1 auto; min-width: 0; min-height: 40px; display: flex; align-items: center; gap: 8px; padding: 4px 8px;
+  font: inherit; text-align: left; color: var(--text); background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-md, 6px); cursor: pointer;
+}
+.ry-mplay:hover { border-color: var(--accent); }
+.ry-mname { flex: 1 1 auto; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ry-mic {
+  flex: 0 0 auto; width: 38px; padding: 0; display: inline-flex; align-items: center; justify-content: center;
+  color: var(--text-muted); background: transparent; border: 1px solid transparent; border-radius: var(--radius-md, 6px); cursor: pointer;
+}
+.ry-mic:hover { color: var(--accent); border-color: var(--border); }
+.ry-mic svg { width: 16px; height: 16px; }
+.ry-mic.ry-sure { color: var(--error, var(--text)); border-color: var(--error, var(--border)); }
+
+/* win */
+.ry-wbig { text-align: center; font-size: 30px; line-height: 1; letter-spacing: 0.1em; color: var(--ws-amber-fg, var(--accent)); }
+.ry-wl { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-variant-numeric: tabular-nums; }
+.ry-wl li { display: flex; gap: 8px; align-items: baseline; color: var(--text-muted); }
+.ry-wl li.ry-on { color: var(--text); }
+.ry-st { flex: 0 0 auto; width: 1em; color: var(--text-faint); }
+.ry-on .ry-st { color: var(--ws-amber-fg, var(--accent)); }
+
+/* workshop forms */
+.ry-form { display: flex; flex-direction: column; gap: 8px; }
+.ry-fl { display: flex; align-items: center; gap: 8px; min-height: 32px; }
+.ry-fl > .ry-k { flex: 0 0 74px; margin: 0; }
+.ry-in {
+  flex: 1 1 auto; min-width: 0; height: 32px; padding: 0 8px; font: inherit; font-size: 12px; color: var(--text);
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md, 6px);
+}
+.ry-in:focus { outline: none; border-color: var(--accent); }
+.ry-ta { width: 100%; box-sizing: border-box; height: auto; padding: 8px; resize: none; line-height: 1.4; word-break: break-all; background: var(--surface-2); }
+.ry-code { display: flex; flex-direction: column; gap: 4px; }
+.ry-step { display: inline-flex; align-items: center; gap: 2px; font-variant-numeric: tabular-nums; flex-wrap: wrap; }
+.ry-step b { min-width: 2em; text-align: center; }
+.ry-step .ry-dim { margin: 0 4px; font-size: 11px; }
+.ry-sz {
+  width: 30px; height: 30px; padding: 0; font: inherit; font-size: 15px; line-height: 1; color: var(--text-muted);
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm, 4px); cursor: pointer;
+}
+.ry-sz:hover { color: var(--accent); border-color: var(--accent); }
+.ry-sz.ry-on { color: var(--text); border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.ry-sep { padding-top: 8px; border-top: 1px solid var(--border); }
+.ry-chks { display: flex; flex-wrap: wrap; gap: 4px 10px; }
+.ry-chk { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+.ry-chk input { accent-color: var(--accent); margin: 0; }
+.ry-slots2 { display: flex; flex-wrap: wrap; gap: 4px; }
+.ry-sl {
+  width: 34px; height: 38px; padding: 0; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  font: inherit; font-size: 14px; font-weight: 700; color: var(--text-faint); cursor: pointer;
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-md, 6px);
+}
+.ry-sl small { font-size: 9px; font-weight: 600; color: var(--text-faint); font-variant-numeric: tabular-nums; }
+.ry-sl.ry-c0 { background: var(--ws-blue-bg, var(--surface-2)); border-color: var(--ws-blue-bd, var(--border)); }
+.ry-sl.ry-c1 { background: var(--ws-amber-bg, var(--surface-2)); border-color: var(--ws-amber-bd, var(--border)); }
+.ry-sl.ry-c2 { background: var(--ws-pink-bg, var(--surface-2)); border-color: var(--ws-pink-bd, var(--border)); }
+.ry-sl.ry-c3 { background: var(--ws-teal-bg, var(--surface-2)); border-color: var(--ws-teal-bd, var(--border)); }
+.ry-sl.ry-c4 { background: var(--ws-purple-bg, var(--surface-2)); border-color: var(--ws-purple-bd, var(--border)); }
+.ry-sl.ry-add { color: var(--text-muted); border-style: dashed; background: transparent; }
+.ry-sl:hover { border-color: var(--accent); }
+
+.ry-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+@media (max-width: 600px) {
+  #railyard-panel { left: 12px !important; right: 12px; top: calc(var(--menubar-h, 36px) + 6px); }
+  #railyard-panel .cade-panel-body { padding: 6px 8px max(8px, env(safe-area-inset-bottom)); }
+  .ry-go { min-width: 84px; }
+  .ry-lgrid { gap: 4px; }
+}
+@media (pointer: coarse) {
+  .ry-bar { min-height: 44px; }
+  .ry-tb { height: 44px; min-width: 42px; }
+  .ry-scrub { height: 44px; }
+  .ry-hb { width: 38px; height: 34px; }
+  .ry-b2 { min-height: 44px; }
+  .ry-bbtns .ry-b2 { min-height: 40px; }
+  .ry-x { width: 44px; height: 44px; }
+  .ry-yt { height: 44px; }
+  .ry-sz { width: 38px; height: 38px; }
+  .ry-sl { width: 40px; height: 44px; }
+  .ry-in { height: 40px; }
+  .ry-mic { width: 44px; }
+  .ry-mplay { min-height: 44px; }
+  .ry-fl { min-height: 40px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ry-ovl, .ry-sheet { scroll-behavior: auto; }
+}

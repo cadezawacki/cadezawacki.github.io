@@ -372,6 +372,7 @@
     renderPick();
     updatePreview();
     renderAll(true);
+    H.refresh();   // the alert card folds into the panel while it's open
     try { P.q.focus({ preventScroll: true }); } catch (e) {}
 
     // ---------------------------------------------------------------
@@ -380,12 +381,14 @@
       closeMore(true);
       H.closeMenu(true);
       P = null;
+      setTimeout(H.refresh, 0);   // the alert card comes back out of the panel
     }
     function close() {
       if (!P) return;
       var p = P.el;
       p.remove();
       cleanup();
+      try { if (window.editor) window.editor.focus(); } catch (e) {}
     }
     function saveUI() { try { Cade.store.set(UI_KEY, JSON.stringify({ past: P.pastOpen ? 1 : 0 })); } catch (e) {} }
     function now() { return H.now(); }
@@ -399,7 +402,8 @@
       ];
       var tonight = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 20, 0).getTime();
       if (tonight - t >= 15 * MIN) out.push({ id: 'tonight', label: 'Tonight', at: tonight });
-      out.push({ id: 'tom', label: 'Tomorrow 09:00', at: new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 9, 0).getTime() });
+      var tom = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 9, 0).getTime();
+      out.push({ id: 'tom', label: 'Tomorrow ' + H.fmtTime(tom), at: tom });
       out.push({ id: 'pick', label: 'Pick…' });
       return out;
     }
@@ -450,11 +454,15 @@
     }
     function describe(d) {
       if (!d) return '';
-      if (d.recur) return '↻ ' + cap(M.recurLabel(d.recur));
+      if (d.recur) return '↻ ' + recurText(d.recur);
       var t = now();
       return H.whenLabel(d.at) + (d.at > t ? ' · ' + M.relLabel(d.at - t) : '');
     }
-    function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+    // "Every Mon at 9:00 AM" / "Weekdays at 08:30" (the locale's clock, unlike the token syntax)
+    function recurText(rec) {
+      var k = rec.kind === 'daily' ? 'Daily' : rec.kind === 'weekdays' ? 'Weekdays' : 'Every ' + DOW_NAMES[rec.dow];
+      return k + ' at ' + H.fmtTime(new Date(2000, 0, 3, rec.hh, rec.mm).getTime());
+    }
     function updatePreview() {
       var text = P.q.value.trim(), d = draft(), html = '', ok = false;
       if (d && d.past) html = '<span class="rmp-pv-bad">That time has passed — pick a later one</span>';
@@ -478,7 +486,7 @@
       P.pick.hidden = true;
       updatePreview();
       H.refresh();
-      H.toast('Reminder set · ' + describe(d), 'success', 2200);
+      H.toast('Reminder set · ' + describe(d), 'success', 1800);
       try { P.q.focus({ preventScroll: true }); } catch (e) {}
     }
 
@@ -497,7 +505,7 @@
           (nx ? '<div class="rmp-ns">Then: ' + esc(nx.msg) + ' · ' + esc(H.whenLabel(nx.at)) + '</div>' : '');
       } else if (nx) {
         html = '<div class="rmp-ml">Next</div><div class="rmp-nv"><span class="rmp-nm">' + esc(nx.msg) + '</span><span class="rmp-nr">' + esc(M.relLabel(nx.at - t)) + '</span></div>' +
-          '<div class="rmp-ns">' + esc(H.whenLabel(nx.at)) + (srcLabel(nx) ? ' · ' + esc(srcLabel(nx)) : '') + (nx.recur ? ' · ↻ ' + esc(M.recurLabel(nx.recur)) : '') + '</div>';
+          '<div class="rmp-ns">' + esc(H.whenLabel(nx.at)) + (srcLabel(nx) ? ' · ' + esc(srcLabel(nx)) : '') + (nx.recur ? ' · ↻ ' + esc(recurText(nx.recur)) : '') + '</div>';
       } else html = '<div class="rmp-ml">Next</div><div class="rmp-nv"><span class="rmp-nm rmp-dim">Nothing scheduled</span></div>';
       if (html !== P.nsig) { P.nsig = html; P.next.innerHTML = html; }
     }
@@ -579,7 +587,7 @@
     }
     function upRow(r, mode) {
       var i = addRow(r), t = now();
-      var meta = chips(r) + (r.recur ? '<span class="rmp-rec">↻ ' + esc(M.recurLabel(r.recur)) + '</span>' : '') +
+      var meta = chips(r) + (r.recur ? '<span class="rmp-rec">↻ ' + esc(recurText(r.recur)) + '</span>' : '') +
         (mode === 'time' && r.at - t < 12 * HOUR ? '<span class="rmp-rel">' + esc(M.relLabel(r.at - t)) + '</span>' : '');
       return '<div class="rmp-row" data-i="' + i + '">' +
         '<button type="button" class="rmp-rb" data-act="row" data-i="' + i + '" data-k="' + esc(r.key) + '" title="' + esc(rowTitle(r)) + '">' + timeCol(r, mode) +
@@ -591,7 +599,7 @@
       var i = addRow(r);
       return '<div class="rmp-row" data-i="' + i + '">' +
         '<button type="button" class="rmp-rb" data-act="row" data-i="' + i + '" data-k="rec:' + esc(r.key) + '" title="' + esc(rowTitle(r)) + '">' +
-          '<span class="rmp-t rmp-t-rec"><b>' + esc(M.pad2(r.recur.hh) + ':' + M.pad2(r.recur.mm)) + '</b><i>' + esc(r.recur.kind === 'daily' ? 'Daily' : r.recur.kind === 'weekdays' ? 'Mon–Fri' : DOW_NAMES[r.recur.dow]) + '</i></span>' +
+          '<span class="rmp-t rmp-t-rec"><b>' + esc(H.fmtTime(new Date(2000, 0, 3, r.recur.hh, r.recur.mm).getTime())) + '</b><i>' + esc(r.recur.kind === 'daily' ? 'Daily' : r.recur.kind === 'weekdays' ? 'Mon–Fri' : DOW_NAMES[r.recur.dow]) + '</i></span>' +
           '<span class="rmp-x"><span class="rmp-m">' + esc(r.msg) + '</span><span class="rmp-s">' + chips(r) + '<span class="rmp-rel">next ' + esc(H.whenLabel(r.at)) + '</span></span></span></button>' +
         '<button type="button" class="rmp-ib" data-act="more" data-i="' + i + '" data-k="rec:' + esc(r.key) + '" aria-haspopup="menu" aria-label="More for ' + esc(r.msg) + '">' + ICO.more + '</button></div>';
     }
@@ -896,6 +904,10 @@
           e.preventDefault();
           if (P.edit) { endEdit(); return; }
           if (P.chip) { P.chip = null; P.pick.hidden = true; renderChips(); updatePreview(); return; }
+          if (t === P.q) {   // the add box: clear what's typed, then close
+            if (P.q.value) { P.q.value = ''; updatePreview(); } else close();
+            return;
+          }
           t.blur();
           try { P.main.focus({ preventScroll: true }); } catch (x) {}
         }

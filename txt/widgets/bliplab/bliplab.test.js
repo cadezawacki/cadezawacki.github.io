@@ -258,6 +258,26 @@ test('renderer stats and effects behave', function () {
   ok(E.render(fall).samples.length < full * 0.6, 'cutoff stops the slide');
 });
 
+test('a pitch cutoff only fires on the way down, so one above every pitch is shown as off', function () {
+  var g = rng(11), tested = 0;
+  function V(p, k) { return E.value(p, k); }
+  for (var i = 0; i < 2000 && tested < 120; i++) {
+    var p = g() < 0.5 ? E.randomize(null, g) : E.generate(E.GENS[i % E.GENS.length].k, g);
+    var T = (V(p, 'attack') + V(p, 'sustain') + V(p, 'decay')) / 1000;
+    if (V(p, 'repeat') > 0) T = Math.min(T, 1 / V(p, 'repeat'));
+    var hi = 0; for (var j = 1; j <= 40; j++) { var t = T * j / 40; hi = Math.max(hi, V(p, 'slide') * t + 0.5 * V(p, 'accel') * t * t); }
+    var top = V(p, 'freq') * Math.pow(2, hi + V(p, 'vib') / 12 + (V(p, 'arpTime') > 0 ? Math.max(0, V(p, 'arpStep') * V(p, 'arpCount')) / 12 : 0));
+    if (top > 2900) continue;
+    var off = E.copyParams(p); off.floor = 0;
+    var high = E.copyParams(p); E.setValue(high, 'floor', top * 1.06);
+    var a = E.render(off), b = E.render(high); tested++;
+    eq(E.hash(b.samples, b.samples.length), E.hash(a.samples, a.samples.length), 'unreachable cutoff changes nothing');
+    var mu = E.makeUsable(E.copyParams(high), rng(1));      // off, or the low guard (< 70 Hz) for sounds that dive
+    ok(mu.floor === 0 || E.value(mu, 'floor') <= 70, 'makeUsable turns an unreachable cutoff off (' + E.format('floor', mu.floor) + ')');
+  }
+  ok(tested >= 100, 'enough cases (' + tested + ')');
+});
+
 test('spectrum finds the fundamental', function () {
   var p = E.defaults(); p.wave = 3; E.setValue(p, 'freq', 1000); E.setValue(p, 'sustain', 300);
   var f = E.value(p, 'freq'), r = E.render(p), pow = new Float32Array(E.FFT_N / 2);

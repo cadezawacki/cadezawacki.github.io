@@ -1089,11 +1089,17 @@
       var x = i * bw + 1, w = Math.max(1, bw - 2);
       if (i < vals.length) {
         var v = vals[i], y = top + bh * ((rg[1] - v) / (rg[1] - rg[0]));
+        var neg = v < 0 && rg[0] < 0, by = neg ? zero : Math.min(y, zero), bhh = neg ? Math.max(2, y - zero) : Math.max(2, Math.abs(zero - y));
         g.fillStyle = c; g.globalAlpha = 0.85;
-        if (v >= 0 || rg[0] >= 0) g.fillRect(x, Math.min(y, zero), w, Math.max(2, Math.abs(zero - y)));
-        else g.fillRect(x, zero, w, Math.max(2, y - zero));
+        g.fillRect(x, by, w, bhh);
         g.globalAlpha = 1;
-        if (bw > 13 && !isWave) { g.fillStyle = col.muted; g.font = '9px ' + col.mono; g.textAlign = 'center'; g.fillText(String(v), x + w / 2, top + 9); }
+        if (bw > 13 && !isWave) {
+          // the value: just outside the bar's end, or inside it when there is no room
+          var room = neg ? top + bh - (by + bhh) : by - top, ly, inside = room < 11;
+          if (neg) ly = inside ? by + bhh - 3 : by + bhh + 10; else ly = inside ? by + 10 : by - 3;
+          g.fillStyle = inside ? col.surface : col.muted; g.font = '600 9px ' + col.mono; g.textAlign = 'center';
+          g.fillText(String(v), x + w / 2, ly);
+        }
       } else if (!isWave) { g.fillStyle = col.faint; g.globalAlpha = 0.25; g.fillRect(x, top + bh - 2, w, 2); g.globalAlpha = 1; }
     }
     if (!isWave) {
@@ -1203,7 +1209,7 @@
         '<div class="ct-ro"><i>Numbers</i><div class="ct-seg"><button type="button" data-hex="1" class="' + (P.hex ? 'on' : '') + '">Hex</button><button type="button" data-hex="0" class="' + (P.hex ? '' : 'on') + '">Decimal</button></div></div>' +
         '<div class="ct-ro"><i>Length</i><b data-ro="len">' + (t.s1 ? fmtTime(t.s1) + ' · loop ' + fmtTime(t.s2 - t.s1) : '…') + '</b></div>' +
       '</div>' +
-      '<div class="ct-oh"><span class="ct-ro"><i>Order list</i><b>' + s.order.length + ' · ' + s.pats.length + ' patterns</b></span><span class="ct-sp"></span>' +
+      '<div class="ct-oh"><span class="ct-ro"><i>Order list</i><b>' + s.order.length + (s.order.length === 1 ? ' order · ' : ' orders · ') + s.pats.length + (s.pats.length === 1 ? ' pattern' : ' patterns') + '</b></span><span class="ct-sp"></span>' +
         '<button type="button" class="ct-chip" data-act="oadd" title="A new empty pattern after the selected order">＋ New</button>' +
         '<button type="button" class="ct-chip" data-act="orep" title="Play the same pattern again">Repeat</button>' +
         '<button type="button" class="ct-chip" data-act="oclone" title="A copy you can change on its own">Clone</button>' +
@@ -1358,6 +1364,7 @@
     P.sheet = kind;
     var el = P.ui.sheet;
     el.hidden = false;
+    P.root.classList.add('ct-sheeton');
     el.className = 'ct-sheet ct-sheet-' + kind;
     el.setAttribute('aria-label', { note: 'Note keypad', inst: 'Instrument picker', vol: 'Volume keypad', fx: 'Effect keypad', help: 'Effects and keys', 'export': 'Export WAV', ipick: 'Instrument for new notes' }[kind] || '');
     renderSheet();
@@ -1374,6 +1381,7 @@
     if (P.sheet === 'export' && P.exp && P.exp.busy) cancelExport();
     P.sheet = null; P.sheetH = 0;
     P.ui.sheet.hidden = true; P.ui.sheet.innerHTML = ''; P.ui.sheet.removeAttribute('data-built');
+    P.root.classList.remove('ct-sheeton');
     if (P.view === 'pat') { layout(); requestDraw(); if (!coarse()) { try { P.ui.gwrap.focus({ preventScroll: true }); } catch (e) {} } }
     return true;
   }

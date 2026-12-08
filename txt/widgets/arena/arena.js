@@ -51,6 +51,7 @@
     var PR = 12;                            // player radius
     var EDGE = 34;                          // spawn markers sit this far inside the wall
     var SAFE_SPAWN = 330, SAFE_NEAR = 140;  // a marker is placed this far from you; it moves if you stand on it
+    var SEEN_MIN = 0.6, SEEN_PAD = 24;      // a marker inside your view must have been on screen this long before it opens
 
     // ---- random: mulberry32 streams in a Uint32Array (part of the state, so hashed and replayable) ----
     var R_DIR = 0, R_SP = 1, R_CB = 2, R_UP = 3, R_AI = 4, NR = 5;
@@ -283,7 +284,9 @@
         wvTotal: 1, wvDone: 0, budget: 0, uidN: 0, nAlive: 0, pend: 0,
         // markers
         mX: new Float64Array(MMAX), mY: new Float64Array(MMAX), mT: new Float64Array(MMAX), mT0: new Float64Array(MMAX),
-        mTy: new Uint8Array(MMAX), mN: new Uint8Array(MMAX), mTr: new Uint8Array(MMAX), nMark: 0,
+        mTy: new Uint8Array(MMAX), mN: new Uint8Array(MMAX), mTr: new Uint8Array(MMAX), mS: new Float64Array(MMAX), nMark: 0,
+        // what the player can see (world rect, from the input; the whole arena unless the UI says otherwise)
+        vx0: 0, vy0: 0, vx1: AW, vy1: AH,
         // upgrade offers
         offers: new Int8Array(3), nOff: 0,
         boss: -1, bossU: 0,
@@ -385,7 +388,7 @@
         x = S.px < AW / 2 ? AW - 150 : 150; y = S.py < AH / 2 ? AH - 150 : 150;
       }
       var k = S.nMark++, warn = (t === T_WARDEN ? 1.8 : 1.0) * S.D.warn;
-      S.mX[k] = x; S.mY[k] = y; S.mT[k] = warn; S.mT0[k] = warn; S.mTy[k] = t; S.mN[k] = n; S.mTr[k] = 0;
+      S.mX[k] = x; S.mY[k] = y; S.mT[k] = warn; S.mT0[k] = warn; S.mTy[k] = t; S.mN[k] = n; S.mTr[k] = 0; S.mS[k] = 0;
       S.pend += n;
       ev(S, EV.WARN, x, y, t, n);
       return true;
@@ -428,16 +431,20 @@
       }
       // markers count down, then materialize (moving away if you stand on one)
       for (var k = 0; k < S.nMark; k++) {
+        var seen = inView(S, S.mX[k], S.mY[k], SEEN_PAD);
+        if (seen) S.mS[k] += DT;
         S.mT[k] -= DT;
         if (S.mT[k] > 0) continue;
         var mx = S.mX[k], my = S.mY[k], dx = S.px - mx, dy = S.py - my;
         if (dx * dx + dy * dy < SAFE_NEAR * SAFE_NEAR && S.mTr[k] < 3) {
           S.mX[k] = AW - mx; S.mY[k] = AH - my;
           if (Math.abs(S.mX[k] - mx) + Math.abs(S.mY[k] - my) < SAFE_NEAR) { S.mX[k] = mx < AW / 2 ? AW - EDGE : EDGE; }
-          S.mT[k] = S.mT0[k] = 0.7; S.mTr[k]++;
+          S.mT[k] = S.mT0[k] = 0.7; S.mTr[k]++; S.mS[k] = 0;
           ev(S, EV.WARN, S.mX[k], S.mY[k], S.mTy[k], S.mN[k]);
           continue;
         }
+        // on screen but only just come into view (a close camera): hold it open until you've had a fair look
+        if (seen && S.mS[k] < SEEN_MIN) { S.mT[k] = 0; continue; }
         var t = S.mTy[k], n = S.mN[k], E = S.E, wt = typeCost(t, S.mods);
         for (var j = 0; j < n; j++) {
           var ang = rnd(S, R_SP) * TAU, rad = n > 1 ? 8 + rnd(S, R_SP) * (12 + 5 * n) : 0;
@@ -451,7 +458,7 @@
         var L = --S.nMark;
         if (k !== L) {
           S.mX[k] = S.mX[L]; S.mY[k] = S.mY[L]; S.mT[k] = S.mT[L]; S.mT0[k] = S.mT0[L];
-          S.mTy[k] = S.mTy[L]; S.mN[k] = S.mN[L]; S.mTr[k] = S.mTr[L];
+          S.mTy[k] = S.mTy[L]; S.mN[k] = S.mN[L]; S.mTr[k] = S.mTr[L]; S.mS[k] = S.mS[L];
         }
         k--;
       }
@@ -515,6 +522,25 @@
       }
       return best;
     }
+    function inView(S, x, y, pad) { return x >= S.vx0 - pad && x <= S.vx1 + pad && y >= S.vy0 - pad && y <= S.vy1 + pad; }
+    function fullView(S) { return S.vx0 <= 0 && S.vy0 <= 0 && S.vx1 >= AW && S.vy1 >= AH; }
+    // auto-aim: the nearest enemy you can see; failing that, the nearest in range
+    function aimTarget(S, x, y, maxD) {
+      if (fullView(S)) return nearestEnemy(S, x, y, maxD);
+      var E = S.E, best = -1, bd = maxD * maxD, vis = -1, vd = maxD * maxD;
+      for (var i = 0; i < E.hi; i++) {
+        if (!E.on[i]) continue;
+        var dx = E.x[i] - x, dy = E.y[i] - y, d = dx * dx + dy * dy;
+        if (d < bd) { bd = d; best = i; }
+        if (d < vd && inView(S, E.x[i], E.y[i], 0)) { vd = d; vis = i; }
+      }
+      return vis >= 0 ? vis : best;
+    }
+    function setView(S, inp) {
+      var x0 = +inp.vx0, y0 = +inp.vy0, x1 = +inp.vx1, y1 = +inp.vy1;
+      if (x1 > x0 && y1 > y0) { S.vx0 = x0; S.vy0 = y0; S.vx1 = x1; S.vy1 = y1; }
+      else { S.vx0 = 0; S.vy0 = 0; S.vx1 = AW; S.vy1 = AH; }
+    }
     function updPlayer(S, inp) {
       var st = S.st;
       S.ppx = S.px; S.ppy = S.py;
@@ -527,7 +553,7 @@
       var ax = +inp.ax || 0, ay = +inp.ay || 0, am = Math.sqrt(ax * ax + ay * ay);
       if (am > 0.2) { S.aimX = ax / am; S.aimY = ay / am; }
       else if (inp.auto) {
-        var e = nearestEnemy(S, S.px, S.py, 620);
+        var e = aimTarget(S, S.px, S.py, 620);
         if (e >= 0) {
           var E = S.E, tx = E.x[e] - S.px, ty = E.y[e] - S.py, lead = Math.sqrt(tx * tx + ty * ty) / st.bV * 0.6;
           tx += E.vx[e] * lead; ty += E.vy[e] * lead;
@@ -1171,6 +1197,7 @@
         return S;
       }
       S.time += DT;
+      setView(S, inp || NO_INPUT);
       updPlayer(S, inp || NO_INPUT);
       if (S.phase === PH_INTRO) {
         S.phT -= DT;
@@ -1200,7 +1227,8 @@
       return S;
     }
     var NO_INPUT = { mx: 0, my: 0, ax: 0, ay: 0, fire: false, dash: false, auto: false, pick: -1 };
-    function newInput() { return { mx: 0, my: 0, ax: 0, ay: 0, fire: false, dash: false, auto: false, pick: -1 }; }
+    // vx0..vy1: the world rect on screen (auto-aim prefers what you can see; markers in view wait until you've seen them)
+    function newInput() { return { mx: 0, my: 0, ax: 0, ay: 0, fire: false, dash: false, auto: false, pick: -1, vx0: 0, vy0: 0, vx1: AW, vy1: AH }; }
     function progress(S) {
       if (S.phase === PH_CLEAR || S.phase === PH_PICK) return 1;
       return clamp(S.wvDone / S.wvTotal, 0, 1);
@@ -1223,6 +1251,54 @@
       for (i = 0; i < G.hi; i++) if (G.on[i]) { mixI(i); mixF(G.x[i]); mixF(G.y[i]); mixI(G.k[i]); }
       for (i = 0; i < S.nMark; i++) { mixF(S.mX[i]); mixF(S.mY[i]); mixI(S.mN[i]); }
       return h >>> 0;
+    }
+
+    // ---- camera (pure math: the UI renders with it, the tests check it) ----
+    // std: the wide view (desktop), a plain eased follow. close: phones and small canvases, zoomed in,
+    // with a dead zone, a little look-ahead toward your aim, and the player kept near the middle.
+    var CAM_M = 40;   // how far past the wall the view may show
+    var CAM_STD = { dead: 0, look: 0, rate: 10, lookRate: 0, keep: 0.5 };
+    var CAM_CLOSE = { dead: 0.07, look: 0.15, rate: 7, lookRate: 3.5, keep: 0.34 };
+    var VIEW_STD = 640, VIEW_LONG = 1250, CLOSE_PX = 28, CLOSE_MIN = 300, AUTO_CLOSE = 600;
+    // the view for a canvas of W×H CSS px: { mode: 'std'|'close'|'full', zoom: CSS px per world unit }
+    function viewZoom(mode, W, H) {
+      var s = Math.min(W, H), l = Math.max(W, H), z;
+      if (mode !== 'full' && mode !== 'close') mode = s < AUTO_CLOSE ? 'close' : 'std';
+      if (mode === 'full') z = Math.min(W / (AW + 2 * CAM_M), H / (AH + 2 * CAM_M));
+      else if (mode === 'close') z = Math.min(CLOSE_PX / (2 * PR), s / CLOSE_MIN);
+      else { z = s / VIEW_STD; if (l / z > VIEW_LONG) z = l / VIEW_LONG; }
+      return { mode: mode, zoom: z };
+    }
+    // a camera center on one axis, kept so the view never shows more than CAM_M past the wall (centered if it can't help it)
+    function camClamp(c, view, len) { return view >= len + 2 * CAM_M ? len / 2 : clamp(c, view / 2 - CAM_M, len + CAM_M - view / 2); }
+    function newCam() { return { x: AW / 2, y: AH / 2, lx: 0, ly: 0 }; }
+    function camSnap(cam, px, py, vw, vh) { cam.lx = 0; cam.ly = 0; cam.x = camClamp(px, vw, AW); cam.y = camClamp(py, vh, AH); return cam; }
+    // the look-ahead offset the camera eases toward: a share of the view along your aim (none with reduced motion)
+    function camLook(prof, aimX, aimY, vw, vh, rm) {
+      if (rm || !prof.look) return [0, 0];
+      var m = Math.sqrt(aimX * aimX + aimY * aimY) || 1;
+      return [aimX / m * vw * prof.look, aimY / m * vh * prof.look];
+    }
+    // one camera update. vw/vh: the view in world units; dt: seconds; rm: reduced motion (no look-ahead, no easing:
+    // the camera only moves when you push past the dead zone, and then exactly with you)
+    function camFollow(cam, prof, px, py, aimX, aimY, vw, vh, dt, rm) {
+      var L = camLook(prof, aimX, aimY, vw, vh, rm), fl = rm ? 1 : prof.lookRate ? 1 - Math.exp(-dt * prof.lookRate) : 1;
+      cam.lx += (L[0] - cam.lx) * fl; cam.ly += (L[1] - cam.ly) * fl;
+      var tx = px + cam.lx, ty = py + cam.ly, dzx = vw * prof.dead, dzy = vh * prof.dead, gx = cam.x, gy = cam.y;
+      if (tx > gx + dzx) gx = tx - dzx; else if (tx < gx - dzx) gx = tx + dzx;
+      if (ty > gy + dzy) gy = ty - dzy; else if (ty < gy - dzy) gy = ty + dzy;
+      gx = camClamp(gx, vw, AW); gy = camClamp(gy, vh, AH);
+      var f = rm ? 1 : 1 - Math.exp(-dt * prof.rate);
+      var nx = cam.x + (gx - cam.x) * f, ny = cam.y + (gy - cam.y) * f;
+      var kx = vw * prof.keep, ky = vh * prof.keep;   // however fast you go, you stay well inside the view
+      nx = clamp(nx, px - kx, px + kx); ny = clamp(ny, py - ky, py + ky);
+      cam.x = camClamp(nx, vw, AW); cam.y = camClamp(ny, vh, AH);
+      return cam;
+    }
+    // the world rect a camera shows, written into an input (or any object)
+    function camRect(cam, vw, vh, out) {
+      out.vx0 = cam.x - vw / 2; out.vy0 = cam.y - vh / 2; out.vx1 = cam.x + vw / 2; out.vy1 = cam.y + vh / 2;
+      return out;
     }
 
     // ---- a simple bot (tests: does the difficulty curve make sense?) ----
@@ -1425,7 +1501,11 @@
       stateHash: stateHash, botInput: botInput, rnd: rnd, hashStr: hashStr, mix32: mix32,
       dayKey: dayKey, dailySeed: dailySeed, dailyMods: dailyMods, dailyRun: dailyRun,
       normMeta: normMeta, mergeMeta: mergeMeta, sameMeta: sameMeta, lifeTotals: lifeTotals, runRecord: runRecord, recordRun: recordRun,
-      newAchievements: newAchievements, loadoutUnlocked: loadoutUnlocked, addTop: addTop
+      newAchievements: newAchievements, loadoutUnlocked: loadoutUnlocked, addTop: addTop,
+      SAFE_SPAWN: SAFE_SPAWN, SAFE_NEAR: SAFE_NEAR, SEEN_MIN: SEEN_MIN, SEEN_PAD: SEEN_PAD,
+      CAM_M: CAM_M, CAM_STD: CAM_STD, CAM_CLOSE: CAM_CLOSE, VIEW_STD: VIEW_STD, CLOSE_PX: CLOSE_PX, AUTO_CLOSE: AUTO_CLOSE,
+      viewZoom: viewZoom, camClamp: camClamp, newCam: newCam, camSnap: camSnap, camLook: camLook, camFollow: camFollow, camRect: camRect,
+      inView: inView, aimTarget: aimTarget
     };
   })();
 
@@ -1441,7 +1521,6 @@
   var NAME = 'Ringward', ICON = '💠', PANEL_ID = 'arena-panel';
   var PREFS_KEY = 'cade-arena-prefs', TOP_KEY = 'cade-arena-top', DEV_KEY = 'cade-arena-dev', SHADOW_KEY = 'cade-arena-shadow', LOG_KEY = 'cade-daily-log';
   var X = Engine, T = X.T, PH = X.PH, EVT = X.EV, TYPES = X.TYPES, UPS = X.UPGRADES, DT = X.DT, AW = X.AW, AH = X.AH, TAU = Math.PI * 2;
-  var VIEW_SHORT = 640, VIEW_SHORT_PHONE = 540;   // world units across the canvas's short side
   var STICK_R = 54;              // touch stick radius (css px)
 
   var U = null;                  // the open panel's state
@@ -1470,6 +1549,7 @@
   function minimized() { return !!(U && Cade.isMinimized && Cade.isMinimized(U.panel)); }
 
   // ---- prefs (this device) ----
+  var VIEWS = ['auto', 'full', 'close'];
   function loadPrefs() {
     var p = jget(PREFS_KEY) || {}, touch = coarse();
     function b(v, d) { return typeof v === 'boolean' ? v : d; }
@@ -1477,6 +1557,7 @@
       snd: b(p.snd, true), vol: typeof p.vol === 'number' ? clamp(p.vol, 0, 1) : 0.7,
       shake: b(p.shake, !reducedMotion()), nums: b(p.nums, false),
       autoFire: b(p.autoFire, touch), autoAim: b(p.autoAim, touch), lefty: b(p.lefty, false),
+      view: VIEWS.indexOf(p.view) >= 0 ? p.view : 'auto', radar: b(p.radar, touch || (window.innerWidth || 800) <= 560),
       diff: X.DIFFS[p.diff] ? p.diff : 'normal', lo: typeof p.lo === 'string' ? p.lo : 'std', seen: b(p.seen, false)
     };
   }
@@ -1963,48 +2044,53 @@
     H = Math.max(H, 240);
     var dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
     if (W * H * dpr * dpr > 2400000) dpr = Math.max(1, Math.sqrt(2400000 / (W * H)));
+    var vz = X.viewZoom(U.prefs.view, W, H);   // auto: close on small canvases, the wide view otherwise
     if (W !== U.W || H !== U.H || dpr !== U.dpr) {
       U.W = W; U.H = H; U.dpr = dpr;
       U.cv.style.width = W + 'px'; U.cv.style.height = H + 'px';
       U.stage.style.width = W + 'px'; U.stage.style.height = H + 'px';
       U.panel.style.setProperty('--ar-w', W + 'px');
       U.cv.width = Math.round(W * dpr); U.cv.height = Math.round(H * dpr);
-      U.zoom = Math.min(W, H) / (phone ? VIEW_SHORT_PHONE : VIEW_SHORT);
-      if (Math.max(W, H) / U.zoom > 1250) U.zoom = Math.max(W, H) / 1250;
-      U.k = U.zoom * dpr;
+      U.k = 0;
+    }
+    U.viewMode = vz.mode;
+    U.camProf = vz.mode === 'close' ? X.CAM_CLOSE : X.CAM_STD;
+    if (U.k !== vz.zoom * dpr) {
+      U.zoom = vz.zoom; U.k = vz.zoom * dpr;
       if (U.pal) buildSprites();
     }
     U.phone = phone;
     if (!U.raf) render(1);
   }
-  // camera: where the view's center is (world), following the player, clamped to the arena
-  function camTarget(x, y, out) {
-    var vw = U.W / U.zoom, vh = U.H / U.zoom, m = 40;
-    out[0] = vw >= AW + 2 * m ? AW / 2 : clamp(x, vw / 2 - m, AW + m - vw / 2);
-    out[1] = vh >= AH + 2 * m ? AH / 2 : clamp(y, vh / 2 - m, AH + m - vh / 2);
+  // camera: the engine's follow math (dead zone + look-ahead when close), advanced once per animation frame
+  function updCam(plx, ply) {
+    var vw = U.W / U.zoom, vh = U.H / U.zoom, cam = U.cam, S = U.S;
+    if (!U.camInit) { X.camSnap(cam, plx, ply, vw, vh); U.camInit = true; U.camClock = U.clock; return; }
+    if (U.camClock !== U.clock && U.mode === 'play') {
+      X.camFollow(cam, U.camProf, plx, ply, S.aimX, S.aimY, vw, vh, Math.min(0.1, U.clock - U.camClock), U.rm && U.viewMode === 'close');
+    } else { cam.x = X.camClamp(cam.x, vw, AW); cam.y = X.camClamp(cam.y, vh, AH); }   // a still frame (resize, pause): just keep it legal
+    U.camClock = U.clock;
   }
 
   // =========================================================================
   // Rendering
   // =========================================================================
-  var _ct = [0, 0];
   function render(alpha) {
     if (!U || !U.pal || !U.spr) return;
     var c = U.ctx, S = U.S, P = U.pal, k = U.k, dpr = U.dpr, cw = U.cv.width, chh = U.cv.height;
     var a = alpha == null ? 1 : alpha, ia = 1 - a;
     var plx = S.ppx * ia + S.px * a, ply = S.ppy * ia + S.py * a;
     // camera (smoothed in world space; snaps when not running)
-    camTarget(plx, ply, _ct);
-    if (!U.camInit) { U.camX = _ct[0]; U.camY = _ct[1]; U.camInit = true; }
-    var f = U.frameDt ? 1 - Math.exp(-U.frameDt * 10) : 1;
-    U.camX += (_ct[0] - U.camX) * f; U.camY += (_ct[1] - U.camY) * f;
+    updCam(plx, ply);
     var sx = 0, sy = 0;
     if (U.shake > 0) { sx = (Math.random() - 0.5) * U.shake * 2; sy = (Math.random() - 0.5) * U.shake * 2; }
-    var ox = cw / 2 - U.camX * k + sx * dpr, oy = chh / 2 - U.camY * k + sy * dpr;   // world → device px: x * k + ox
+    var ox = cw / 2 - U.cam.x * k + sx * dpr, oy = chh / 2 - U.cam.y * k + sy * dpr;   // world → device px: x * k + ox
     U.ox = ox; U.oy = oy;
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.globalAlpha = 1;
     c.fillStyle = rgb(P.out); c.fillRect(0, 0, cw, chh);
+    var rb = radarBox();
+    U.radarR = rb ? [rb[0] * dpr, rb[1] * dpr, (rb[0] + rb[2]) * dpr, (rb[1] + rb[2]) * dpr] : null;
     // floor + grid + wall
     var fx0 = ox, fy0 = oy, fw = AW * k, fh = AH * k;
     c.fillStyle = rgb(P.floor); c.fillRect(fx0, fy0, fw, fh);
@@ -2031,8 +2117,10 @@
       gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, rgb(P.err, 0.32 * U.flash));
       c.fillStyle = gr; c.fillRect(0, 0, cw, chh);
     }
+    drawOffscreen(c, S, k, ox, oy, a);
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
     drawHud(c, S);
+    drawRadar(c, S, a);
     drawTouch(c);
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.globalAlpha = 1;
@@ -2053,20 +2141,138 @@
       c.globalAlpha = 0.35 + 0.3 * frac;
       c.drawImage(spr, x - spr.width / 2, y - spr.height / 2);
       // and where it is, when it's off screen
-      if (x < 0 || y < 0 || x > U.cv.width || y > U.cv.height) edgeArrow(c, x, y, P.warm);
+      if (x < 0 || y < 0 || x > U.cv.width || y > U.cv.height) { edgePos(x, y, _ep); pointer(c, _ep[0], _ep[1], _ep[2], (8 + 2 * pulse) * U.dpr, P.warm, 0.95); }
     }
     c.globalAlpha = 1;
   }
-  function edgeArrow(c, x, y, col) {
-    // keep the pointer inside an inset box that clears the HUD rows at the top
-    var m = 16 * U.dpr, top = (U.S && U.S.boss >= 0 ? (U.W < 520 ? 76 : 60) : 44) * U.dpr;
+  // where an off-screen point (device px) shows on the edge: [x, y, angle], inside an inset box that clears
+  // the HUD rows at the top, and stepping around the minimap
+  var _ep = [0, 0, 0];
+  function edgePos(x, y, out) {
+    var dpr = U.dpr, m = 16 * dpr, top = (U.S && U.S.boss >= 0 ? (U.W < 520 ? 76 : 60) : 44) * dpr;
     var cw = U.cv.width, chh = U.cv.height, cx = cw / 2, cy = (top + chh - m) / 2, dx = x - cx, dy = y - cy;
     var s = Math.min((cw / 2 - m) / Math.abs(dx || 1e-6), (chh - m - top) / 2 / Math.abs(dy || 1e-6));
-    var ax = cx + dx * s, ay = cy + dy * s, ang = Math.atan2(dy, dx), r = 7 * U.dpr;
-    c.save(); c.globalAlpha = 0.9; c.translate(ax, ay); c.rotate(ang);
+    var ax = cx + dx * s, ay = cy + dy * s, R = U.radarR;
+    if (R && ax > R[0] - 8 * dpr && ay < R[3] + 8 * dpr) {
+      if (ay <= top + 2 * dpr) ax = R[0] - 10 * dpr; else ay = R[3] + 10 * dpr;
+    }
+    out[0] = ax; out[1] = ay; out[2] = Math.atan2(dy, dx);
+    return out;
+  }
+  function pointer(c, x, y, ang, r, col, alpha) {
+    var cs = Math.cos(ang), sn = Math.sin(ang);
+    c.setTransform(cs, sn, -sn, cs, x, y);
+    c.globalAlpha = alpha;
     c.beginPath(); c.moveTo(r, 0); c.lineTo(-r * 0.7, r * 0.8); c.lineTo(-r * 0.3, 0); c.lineTo(-r * 0.7, -r * 0.8); c.closePath();
     c.fillStyle = col; c.fill();
-    c.restore();
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.globalAlpha = 1;
+  }
+  // off-screen awareness: a small pip for everything out of view (bigger when nearer), a clear pointer for the
+  // nearest, and warm, pulsing pointers for what's about to hurt: a Ram winding up or charging, a Lamp about to
+  // fire, a Moth about to dart, the Warden, and enemy shots on their way to you
+  function isDanger(S, i) {
+    var E = S.E, t = E.t[i], st = E.st[i];
+    if (t === T.WARDEN) return true;
+    if (t === T.RAM) return st === 1 || st === 2;
+    if (t === T.MOTH) return st >= 1;
+    if (t === T.LAMP) { var dx = E.x[i] - S.px, dy = E.y[i] - S.py; return E.a[i] < 0.7 && dx * dx + dy * dy < 560 * 560; }
+    return false;
+  }
+  function drawOffscreen(c, S, k, ox, oy, a) {
+    if (U.mode === 'home' || S.over || S.phase === PH.PICK) return;
+    var E = S.E, Q = S.Q, P = U.pal, ia = 1 - a, cw = U.cv.width, chh = U.cv.height, dpr = U.dpr;
+    if (U.W / U.zoom >= AW + 2 * X.CAM_M && U.H / U.zoom >= AH + 2 * X.CAM_M) return;   // the whole arena is on screen
+    var pulse = 0.5 + 0.5 * Math.sin(U.clock * 11), near = -1, nd = 1e18, i, wx, wy, x, y, r, dx, dy, d2;
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    // pips, one path
+    c.beginPath();
+    for (i = 0; i < E.hi; i++) {
+      if (!E.on[i]) continue;
+      wx = E.px[i] * ia + E.x[i] * a; wy = E.py[i] * ia + E.y[i] * a; x = wx * k + ox; y = wy * k + oy; r = E.r[i] * k;
+      if (x > -r && x < cw + r && y > -r && y < chh + r) continue;
+      dx = wx - S.px; dy = wy - S.py; d2 = dx * dx + dy * dy;
+      if (isDanger(S, i)) continue;
+      if (d2 < nd) { nd = d2; near = i; }
+      edgePos(x, y, _ep);
+      var pr = (1.6 + 1.6 * clamp(1 - Math.sqrt(d2) / 700, 0, 1)) * dpr;
+      c.moveTo(_ep[0] + pr, _ep[1]); c.arc(_ep[0], _ep[1], pr, 0, TAU);
+    }
+    c.globalAlpha = 0.5; c.fillStyle = P.muted; c.fill();
+    // the nearest one gets a proper pointer
+    if (near >= 0) {
+      x = (E.px[near] * ia + E.x[near] * a) * k + ox; y = (E.py[near] * ia + E.y[near] * a) * k + oy;
+      edgePos(x, y, _ep); pointer(c, _ep[0], _ep[1], _ep[2], 7 * dpr, P.text, 0.75);
+    }
+    // danger
+    for (i = 0; i < E.hi; i++) {
+      if (!E.on[i]) continue;
+      x = (E.px[i] * ia + E.x[i] * a) * k + ox; y = (E.py[i] * ia + E.y[i] * a) * k + oy; r = E.r[i] * k;
+      if (x > -r && x < cw + r && y > -r && y < chh + r) continue;
+      if (!isDanger(S, i)) continue;
+      var big = E.t[i] === T.WARDEN;
+      edgePos(x, y, _ep);
+      pointer(c, _ep[0], _ep[1], _ep[2], (big ? 11 : 8.5) * dpr * (1 + 0.18 * pulse), big ? P.danger : P.warm, 0.7 + 0.3 * pulse);
+    }
+    // shots heading your way
+    for (i = 0; i < Q.hi; i++) {
+      if (!Q.on[i]) continue;
+      x = (Q.px[i] * ia + Q.x[i] * a) * k + ox; y = (Q.py[i] * ia + Q.y[i] * a) * k + oy;
+      if (x > 0 && x < cw && y > 0 && y < chh) continue;
+      var vx = Q.vx[i], vy = Q.vy[i], v2 = vx * vx + vy * vy;
+      dx = S.px - Q.x[i]; dy = S.py - Q.y[i];
+      var tc = v2 > 0 ? (dx * vx + dy * vy) / v2 : -1;
+      if (tc <= 0 || tc > 1.6) continue;
+      var mx = dx - vx * tc, my = dy - vy * tc;
+      if (mx * mx + my * my > 48 * 48) continue;
+      edgePos(x, y, _ep);
+      pointer(c, _ep[0], _ep[1], _ep[2], 5.5 * dpr, P.warm, 0.95);
+    }
+    c.globalAlpha = 1;
+  }
+  // the minimap: where it shows (CSS px) and its box in device px (pointers step around it)
+  function radarBox() {
+    var vw = U.W / U.zoom, vh = U.H / U.zoom;
+    if (!U.prefs.radar || U.mode === 'home' || U.S.over || vw >= AW && vh >= AH) return null;
+    var sz = U.W >= 700 ? 84 : 64, x0 = U.W - 10 - sz, y0 = 54;
+    return [x0, y0, sz];
+  }
+  function drawRadar(c, S, a) {
+    var b = radarBox();
+    if (!b) return;
+    var P = U.pal, x0 = b[0], y0 = b[1], sz = b[2], sc = sz / AW, E = S.E, ia = 1 - a, i, x, y;
+    c.globalAlpha = 1;
+    c.fillStyle = rgb(P.sf, P.dark ? 0.78 : 0.82);
+    c.fillRect(x0, y0, sz, sz);
+    c.lineWidth = 1; c.strokeStyle = P.wall; c.strokeRect(x0 + 0.5, y0 + 0.5, sz - 1, sz - 1);
+    // your view
+    var vw = U.W / U.zoom, vh = U.H / U.zoom;
+    var rx0 = clamp(U.cam.x - vw / 2, 0, AW) * sc + x0, ry0 = clamp(U.cam.y - vh / 2, 0, AH) * sc + y0;
+    var rx1 = clamp(U.cam.x + vw / 2, 0, AW) * sc + x0, ry1 = clamp(U.cam.y + vh / 2, 0, AH) * sc + y0;
+    c.strokeStyle = P.faint; c.strokeRect(Math.round(rx0) + 0.5, Math.round(ry0) + 0.5, Math.max(1, Math.round(rx1 - rx0) - 1), Math.max(1, Math.round(ry1 - ry0) - 1));
+    // spawn markers
+    c.beginPath();
+    for (i = 0; i < S.nMark; i++) { x = x0 + S.mX[i] * sc; y = y0 + S.mY[i] * sc; c.moveTo(x + 3, y); c.arc(x, y, 3, 0, TAU); }
+    c.strokeStyle = P.warm; c.lineWidth = 1.2; c.stroke();
+    // enemies: plain, then danger
+    c.beginPath();
+    for (i = 0; i < E.hi; i++) {
+      if (!E.on[i] || isDanger(S, i)) continue;
+      x = x0 + (E.px[i] * ia + E.x[i] * a) * sc; y = y0 + (E.py[i] * ia + E.y[i] * a) * sc;
+      c.rect(x - 1, y - 1, 2, 2);
+    }
+    c.fillStyle = P.muted; c.fill();
+    c.beginPath();
+    for (i = 0; i < E.hi; i++) {
+      if (!E.on[i] || !isDanger(S, i)) continue;
+      var rr = E.t[i] === T.WARDEN ? 3.5 : 1.8;
+      x = x0 + (E.px[i] * ia + E.x[i] * a) * sc; y = y0 + (E.py[i] * ia + E.y[i] * a) * sc;
+      c.moveTo(x + rr, y); c.arc(x, y, rr, 0, TAU);
+    }
+    c.fillStyle = P.warm; c.fill();
+    // you
+    var px = x0 + (S.ppx * ia + S.px * a) * sc, py = y0 + (S.ppy * ia + S.py * a) * sc;
+    c.beginPath(); c.arc(px, py, 2.6, 0, TAU); c.fillStyle = P.accent; c.fill();
   }
   function drawTelegraphs(c, S, k, ox, oy, a) {
     var E = S.E, P = U.pal, ia = 1 - a, t = U.clock, pulse = 0.5 + 0.5 * Math.sin(t * 18);
@@ -2318,7 +2524,7 @@
     c.fillStyle = P.accent; c.fillRect(cx - bw / 2, pad + 15, bw * prog, 3);
     // boss bar
     if (S.boss >= 0 && S.E.on[S.boss]) {
-      var bb = Math.min(260, W * 0.6), bf = clamp(S.E.hp[S.boss] / S.E.max[S.boss], 0, 1);
+      var bb = Math.min(260, W * 0.6, U.radarR ? W - 2 * (W >= 700 ? 104 : 84) : 1e9), bf = clamp(S.E.hp[S.boss] / S.E.max[S.boss], 0, 1);
       // on a narrow canvas the build icons reach the middle, so the bar sits under them
       var by = W < 520 && held.length ? iy + Math.ceil(held.length / 12) * (isz + 3) + 4 : pad + 28;
       hudText(c, 'WARDEN', cx, by + 6, 9, '600', P.muted, 'center');
@@ -2470,6 +2676,7 @@
     inp.auto = P.autoAim;
     inp.dash = U.dashReq;
     inp.pick = -1;
+    X.camRect(U.cam, U.W / U.zoom, U.H / U.zoom, inp);   // what's on screen: auto-aim prefers it, spawns in it wait to be seen
   }
   function readPad() {
     var pads = null;
@@ -2883,6 +3090,10 @@
       toggleRow('autoFire', 'Auto-fire', 'Fire without holding. F toggles it in a run.') +
       toggleRow('autoAim', 'Auto-aim', 'Aim at the nearest enemy when you aren’t aiming.') +
       toggleRow('lefty', 'Left-handed sticks', 'Aim on the left, move on the right.') +
+      micro('View') +
+      seg('View', [['view', 'auto', 'Auto'], ['view', 'full', 'Full arena'], ['view', 'close', 'Close']], P.view) +
+      '<p class="ar-note">' + (P.view === 'auto' ? 'Auto follows you up close on small screens and shows the wide view otherwise.' : P.view === 'full' ? 'The whole arena at once. Small on a phone.' : 'Zoomed in and following you; arrows at the edges point to what’s off screen.') + '</p>' +
+      toggleRow('radar', 'Minimap', 'A small map of the arena in the corner when you can’t see all of it.') +
       micro('Feedback') +
       toggleRow('shake', 'Screen shake', U.rm ? 'Off while your device asks for reduced motion.' : '') +
       toggleRow('nums', 'Damage numbers', '') +
@@ -2897,7 +3108,7 @@
   function cardHelp() {
     return '<div class="ar-card ar-help">' +
       '<div class="ar-row"><div class="ar-title sm">How to play</div><button type="button" class="ar-lnk" data-a="back">Back</button></div>' +
-      '<p>Survive each wave. Enemies come in from the edges behind a <b class="warm">warm marker</b>; anything warm is danger: shots, warning lanes, glows. Collect <b class="gem">scrap</b> to reroll upgrades. Quick kills build your multiplier; a hit resets it.</p>' +
+      '<p>Survive each wave. Enemies come in from the edges behind a <b class="warm">warm marker</b>; anything warm is danger: shots, warning lanes, glows. Collect <b class="gem">scrap</b> to reroll upgrades. Quick kills build your multiplier; a hit resets it. When the view is close, dots at the edge show what’s out of sight, an arrow marks the nearest, and warm arrows mark what’s about to hurt.</p>' +
       '<div class="ar-keys">' +
         '<div><b>Keyboard + mouse</b> WASD move · mouse aim · hold left button to fire (or F for auto-fire) · Space / Shift / right button dash · P or Esc pause · 1 2 3 pick, R reroll</div>' +
         '<div><b>Touch</b> left half moves, right half aims and fires while held · Dash button · auto-aim and a left-handed swap in Settings</div>' +
@@ -2966,6 +3177,14 @@
         P[v] = !P[v]; savePrefs();
         if (v === 'snd') { U.snd.on = P.snd; if (P.snd) { U.snd.ensure(); U.snd.play('ui'); } syncHead(); }
         showCard('settings');
+        if (!U.raf) render(1);
+        break;
+      case 'view':
+        if (VIEWS.indexOf(v) < 0) return;
+        P.view = v; savePrefs(); U.snd.play('ui');
+        U.camInit = false; layout();
+        showCard('settings');
+        if (!U.raf) render(1);
         break;
     }
   }
@@ -3044,7 +3263,7 @@
       keys: {}, inp: X.newInput(), dashReq: false, mouseFire: false, mouseIn: false, mouseX: 0, mouseY: 0, mouseT: -9,
       sL: { id: -1, ox: 0, oy: 0, x: 0, y: 0 }, sR: { id: -1, ox: 0, oy: 0, x: 0, y: 0 }, dashPtr: -1, touchSeen: false,
       gp: { on: false, lx: 0, ly: 0, rx: 0, ry: 0, fire: false, dash: false, start: false }, gpm: {}, gpT: 0,
-      W: 0, H: 0, dpr: 1, zoom: 1, k: 1, camX: AW / 2, camY: AH / 2, camInit: false, ox: 0, oy: 0,
+      W: 0, H: 0, dpr: 1, zoom: 1, k: 1, cam: X.newCam(), camClock: -1, camInit: false, ox: 0, oy: 0, viewMode: 'std', camProf: X.CAM_STD,
       hud: {}, heldCache: [], heldN: -1, newAch: [], bannerQ: [], gemChain: 0, gemT: -1, endArm: false
     };
     makeFx();
