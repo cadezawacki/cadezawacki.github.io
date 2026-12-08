@@ -3199,7 +3199,8 @@
       "icon": "💾",
       "tags": "storage,space,quota,disk,cache,cleanup,clean,free space,snapshots,images,offline,persist,usage,manage storage",
       "entry": "widgets/storage/storage.js",
-      "css": "widgets/storage/storage.css"
+      "css": "widgets/storage/storage.css",
+      "offline": "always"
     },
     {
       "id": "trivia",
