@@ -748,6 +748,7 @@
         '*': { say: '@amos: You keep it.' }
       },
       shows: { '*': { say: 'Amos looks at it, and nods slowly.' } },
+      bye: { say: '@amos: Go on. I’m not going anywhere.' },
       verbs: { hug: { say: 'You put an arm round Amos’s shoulders. He bears it, just.' }, lift: { do: 'run:sling' }, help: { do: 'run:sling' }, tie: { do: 'run:sling' }, carry: { do: 'run:sling' }, rescue: { do: 'run:sling' }, sling: { do: 'run:sling' }, boost: { do: 'run:sling' }, 'use:lifeline': { do: 'run:sling' }, 'put:lifeline': { do: 'run:sling' }, 'combine:lifeline': { do: 'run:sling' } }
     }
   };
@@ -874,7 +875,7 @@
     },
     engine: {
       parts: ['crank', 'lever'], if: 'ch>=2 !fog_on together',
-      wait: { A: 'You fit the starting handle and lean on it. The engine is a dead weight — she won’t turn over with her valves shut. Somebody has to hold the little decompression lever up while you swing.', B: 'You hold the lever up. Somebody has to swing the starting handle.' },
+      wait: { A: 'You fit the starting handle and lean on it. The engine won’t budge — she won’t turn over with her valves shut. Somebody has to hold the little decompression lever up while you swing.', B: 'You hold the lever up. Somebody has to swing the starting handle.' },
       no: 'You both need to be in the engine room for this: one on the handle, one on the lever.',
       all: 'Merryn holds the lever up; you swing the handle — once, twice, three times, faster — and she drops the lever. The engine coughs, catches, and settles to a thump; the second follows. The receivers fill, and out on the rock the fog signal gives its first great groan. Two minutes later, another.',
       do: 'set:fog_on bsfx:whistle'
@@ -887,7 +888,7 @@
     },
     winch: {
       parts: ['lever', 'valve'], actor: 'lever', if: 'amos_slung !amos_safe',
-      wait: { A: 'You put your hand on the crab’s lever. It’s dead — no air. Merryn has to open the air valve in the engine room before it will turn.', B: 'You put your hand on the air valve. Somebody has to be at the crab when you open it.' },
+      wait: { A: 'You put your hand on the crab’s lever. It won’t move — no air. Merryn has to open the air valve in the engine room before it will turn.', B: 'You put your hand on the air valve. Somebody has to be at the crab when you open it.' },
       all: 'Merryn opens the air valve; you ease the crab’s lever over. The drum turns, coughing air, the wire comes up taut — and slowly, slowly, swinging against the gully wall, Amos Tregar comes up out of the dark in the safety belt, gray as the rock and hanging on. You get him over the lip and onto the thrift, and then, his arm over your shoulders, across the yard to the kitchen, where Merryn has the range roaring and every blanket on the station warming at it.',
       do: 'set:amos_safe go:kitchen tgo:kitchen bsfx:success'
     }
@@ -1159,10 +1160,10 @@
   function aChose(St) { return !!St.flags.confessed && !!St.choice.A && St.choice.B !== St.choice.A && !St.ended; }
   var CHOSE = {
     lifeboat: 'Then I’m calling Beck. Right now, before anyone thinks better of it.',
-    log: 'In the log, then. Every word. Amos’s rule.',
+    log: 'In the log, then — every word. Amos’s rule.',
     jory: 'Jory, then. He owes Amos that much — and he knows the boat.'
   };
-  var ACCUSE_SAME = 'Hallam. He stopped the light for the boat, and when Amos caught him at it he pulled the ladder up on him. I say the same.';
+  var ACCUSE_SAME = 'Hallam: he stopped the light for the boat, and when Amos caught him at it he pulled the ladder up on him. I say the same.';
   S.bot = {
     player: 'B', name: 'Merryn', join: 'Merryn',
     rules: [
@@ -1171,41 +1172,41 @@
       { id: 'chat_back', if: 'them.chatted', after: 1200, chat: 'I’m here. Keep talking — it beats listening to the wind.' },
 
       // chapter 0: the relief
-      { id: 'call0', if: 'ch=0 !met_merryn seen:yard', after: 1400, chat: 'Hello? Whoever’s in the yard — kitchen door, on your left. I can’t come to you.' },
+      { id: 'call0', if: 'ch=0 !met_merryn seen:yard', after: 1400, chat: 'Hello? Whoever’s in the yard — kitchen door, on your left; I can’t come to you.' },
       { id: 'call0_ping', if: 'ch=0 !met_merryn seen:yard', ping: 'here' },
-      { id: 'hello', if: 'met_merryn', chat: 'You’ll be the relief. Merryn, assistant keeper. Don’t look at the ankle — everybody looks at the ankle.' },
-      { id: 'boat_story', if: 'met_merryn', after: 1500, ev: says('hallam_boat', 'Amos had the morning watch. At nine the Superintendent came down and told me Amos had “gone across on an early boat.” No boat came near this rock all day. I’ve watched.') },
+      { id: 'hello', if: 'met_merryn', chat: 'You’ll be the relief — Merryn, assistant keeper. Don’t look at the ankle; everybody looks at the ankle.' },
+      { id: 'boat_story', if: 'met_merryn', after: 1500, ev: says('hallam_boat', 'At nine yesterday the Superintendent came down and told me Amos had “gone across on an early boat.” No boat came near this rock all day — I’ve watched.') },
       { id: 'log_chat', if: 'met_merryn !clue:torn_log', after: 1200, chat: 'And look at the log. Somebody’s been at it.' },
       { id: 'show_log', if: 'met_merryn !clue:torn_log has:logbook', ping: 'look', target: { t: 'item', id: 'logbook' } },
-      { id: 'two_stories', if: 'clue:hallam_sea clue:hallam_boat', after: 1300, chat: 'Off the steps, he tells you. Gone across on a boat, he told me. He can’t keep his own story straight.' },
-      { id: 'pipe_chat', if: 'clue:amos_pipe', chat: 'His pipe — at the gully head? Amos never puts that pipe down. Never.' },
+      { id: 'two_stories', if: 'clue:hallam_sea clue:hallam_boat', after: 1300, chat: 'Off the steps, he tells you; gone across on a boat, he told me. He can’t keep his own story straight.' },
+      { id: 'pipe_chat', if: 'clue:amos_pipe', chat: 'His pipe, at the gully head? Amos never puts that pipe down — never.' },
       { id: 'up_tower', if: 'ch=0 met_merryn clue:torn_log !met:hallam', after: 1500, chat: 'Hallam’s up in the watch room, if you want to hear it from him. North across the yard, then up.' },
 
       // chapter 1: the aerial, the chest, the pocketbook
-      { id: 'aerial_plan', if: 'ch=1 !radio_on', after: 1400, chat: 'The aerial lead’s parted up on the gallery — I heard it go. You mend it up there, I’ll tune the set down here. My pliers are coming to you.' },
+      { id: 'aerial_plan', if: 'ch=1 !radio_on', after: 1400, chat: 'The aerial lead’s parted up on the gallery — you mend it up there, I’ll tune the set down here. My pliers are coming to you.' },
       { id: 'set_wireless', if: 'thold:aerial:lead in:wireless !radio_on', repeat: true, ev: act('use', 'feat', 'wset') },
-      { id: 'radio_chat', if: 'radio_on', after: 1200, chat: 'We’re on the air! Saltby lifeboat house — Coxswain Beck, and Amos’s wife, Dilys. Nobody ashore had heard a word.' },
-      { id: 'chest_hint', if: 'chest_tried !solved:chest !chest_code', after: 1300, chat: 'Amos’s chest? He uses one number for everything. Dilys would know it.' },
+      { id: 'radio_chat', if: 'radio_on', after: 1200, chat: 'We’re on the air — Saltby lifeboat house, Coxswain Beck and Amos’s wife, Dilys. Nobody ashore had heard a word.' },
+      { id: 'chest_hint', if: 'chest_tried !solved:chest !chest_code', after: 1300, chat: 'Amos uses one number for everything. Dilys would know it.' },
       { id: 'ask_dilys', if: 'count:chest_tries>=2 !chest_code radio_on in:wireless here:dilys', ev: act('ask', 'npc', 'dilys', { topic: 'chest' }) },
-      { id: 'code_chat', if: 'chest_code !solved:chest', after: 1000, chat: 'Oh-four, oh-six. Their wedding day. Of course it is.' },
-      { id: 'nb_ask', if: 'thas:amos_notebook !clue:amos_notes', after: 1200, chat: 'Is that Amos’s pocketbook? It’ll be shorthand — he taught me, for the wireless. Send it here, or hold it up.' },
-      { id: 'read_nb', if: notebookInReach, after: 1800, ev: says('amos_notes', 'It’s shorthand. The light stopped at ten past two on the 3rd and on the 9th, two minutes each — both on Hallam’s watch — and Amos found the brake ON. “Not a word to the Board till I know. The Board is H.”') },
+      { id: 'code_chat', if: 'chest_code !solved:chest', after: 1000, chat: 'Oh-four, oh-six — their wedding day. Of course it is.' },
+      { id: 'nb_ask', if: 'thas:amos_notebook !clue:amos_notes', after: 1200, chat: 'Is that Amos’s pocketbook? It’ll be shorthand — send it here, or hold it up; he taught me to read it.' },
+      { id: 'read_nb', if: notebookInReach, after: 1800, ev: says('amos_notes', 'It’s shorthand: the light stopped at ten past two on the 3rd and the 9th, both on Hallam’s watch, and Amos found the brake ON. Then: “Not a word to the Board till I know — the Board is H.”') },
       { id: 'notes_chat', if: 'clue:amos_notes', after: 1400, chat: 'Two minutes of dark, ten past two, twice, on the same man’s watch. Lights don’t jam to a timetable.' },
       { id: 'ask_beck', if: 'radio_on clue:amos_notes !clue:beck_noboat in:wireless here:beck', after: 1200, ev: act('ask', 'npc', 'beck', { topic: 'boats' }) },
-      { id: 'beck_chat', if: 'clue:beck_noboat', after: 1000, chat: 'You heard Beck? Nothing left Saltby yesterday morning. No early boat. And nobody told him Amos was missing.' },
+      { id: 'beck_chat', if: 'clue:beck_noboat', after: 1000, chat: 'Beck says nothing left Saltby yesterday morning — no early boat. And nobody told him Amos was missing.' },
       { id: 'meet_hint', if: 'ch=1 radio_on solved:chest clue:amos_notes !met:jory|!met:rook', after: 1600, chat: 'Have you met the others? Jory’s in the boathouse with his launch, and there’s a bird woman on the gallery — Miss Rook.' },
 
       // chapter 2: the gale, the fog signal, the dark
-      { id: 'gale_chat', if: 'ch=2', after: 1400, chat: 'Can’t see Saltby. That’s thick weather by the rules — fog signal. Engine room, west of the kitchen: you swing the handle, I’ll hold the lever.' },
+      { id: 'gale_chat', if: 'ch=2', after: 1400, chat: 'Can’t see Saltby — that’s thick weather by the rules, and that means the fog signal. Engine room, west of the kitchen: you swing the handle, I’ll hold the lever.' },
       { id: 'hold_lever', if: 'thold:engine:crank in:engine !fog_on', repeat: true, after: 800, ev: act('hold', 'feat', 'declever') },
       { id: 'fog_chat', if: 'fog_on', after: 1500, chat: 'Listen to her. Somebody ought to be up with the light in this — take the safety line from the stair foot.' },
       { id: 'dark_chat', if: 'dark2 !light_again', chat: 'The light’s stopped! Hallam has the watch — get down to the clockwork!' },
       { id: 'emote_dark', if: 'dark2 !light_again', ping: 'emote:exclaim' },
-      { id: 'light_chat', if: 'light_again', after: 1300, chat: 'Two minutes. Ten past two. Same as the 3rd, same as the 9th.' },
+      { id: 'light_chat', if: 'light_again', after: 1300, chat: 'Two minutes, at ten past two. Same as the 3rd, same as the 9th.' },
       { id: 'brake_chat', if: 'clue:brake_marks', after: 1200, chat: 'Shoved home by hand. Weights don’t jam with the brake on.' },
       { id: 'flash_offer', if: 'light_again !held:flash_notes !solved:flashes', after: 2200, chat: 'Miss Rook was out on the gallery when it stopped. She writes down everything.' },
       { id: 'show_morse', if: morseCardUp, after: 1200, ping: 'look', target: { t: 'item', id: 'morse_card' } },
-      { id: 'morse_chat', if: 'thas:flash_notes !solved:flashes', after: 600, chat: 'Dots and dashes? I’m holding up the Morse card — or send me the page. I read Morse in my sleep.' },
+      { id: 'morse_chat', if: 'thas:flash_notes !solved:flashes', after: 600, chat: 'I’m holding up the Morse card — or send me the page. I read Morse in my sleep.' },
       { id: 'show_morse2', if: function (St) { return morseCardUp(St) && !!St.pf.A.read_flashes; }, after: 1200, ping: 'look', target: { t: 'item', id: 'morse_card' } },
       { id: 'decode_chat', if: 'has:flash_notes !solved:flashes', after: 700, chat: 'Give me a minute.' },
       { id: 'decode', if: 'has:flash_notes !solved:flashes', after: 1800, ev: { type: 'solve', pid: 'flashes' } },
@@ -1213,46 +1214,45 @@
       { id: 'jory_plan', if: watchJory, after: 900, chat: 'Ask Jory where he was last evening. I’ll keep my eyes on him.' },
       { id: 'watch_jory', if: watchJory, repeat: true, after: 700, ev: act('watch', 'npc', 'jory') },
       { id: 'jory_unwatched', if: 'jory_lied !caught:jory_gully !clue:jory_cases', after: 1200, chat: 'Did you believe that? Ask him again in here — I’ll watch him.' },
-      { id: 'jory_caught', if: 'caught:jory_gully !clue:jory_cases', after: 1000, chat: 'His boot heel — red weed. That only grows in the gully. Ask him again.' },
+      { id: 'jory_caught', if: 'caught:jory_gully !clue:jory_cases', after: 1000, chat: 'His boot heel — red weed, and that only grows in the gully. Ask him again.' },
       { id: 'rook_jory_chat', if: 'clue:rook_jory !clue:jory_cases', after: 1200, chat: 'Short and square, in a jacket? That’s Jory to the life.' },
-      { id: 'cases_chat', if: 'clue:jory_cases', after: 1300, chat: 'Brandy. On our rock. And the ladder already gone at twenty past seven.' },
+      { id: 'cases_chat', if: 'clue:jory_cases', after: 1300, chat: 'Brandy, on our rock. And the ladder already gone at twenty past seven.' },
 
       // chapter 3: the torn page
       { id: 'tube_idea', if: 'ch=3', after: 1600, chat: 'If I’d torn a page out up there in a hurry, I’d drop it down the weight tube. It all ends up in the pit behind my hatch.' },
       { id: 'tube_how', if: 'ch=3 !scraps_out', after: 1400, chat: 'Wind the weight right up from the watch room and hold it there, and I’ll reach in under it.' },
       { id: 'hallam_plan', if: 'ch=3 !clue:hallam_walk in:kitchen tin:kitchen here:hallam !caught:hallam_morning', after: 900, chat: 'Watch Hallam. I’ll ask him where he was at seven yesterday.' },
       { id: 'ask_hallam', if: askHallam, repeat: true, after: 1200, ev: act('ask', 'npc', 'hallam', { topic: 'morning' }) },
-      { id: 'hallam_unwatched', if: 'hallam_lied !caught:hallam_morning !clue:hallam_walk', after: 1300, chat: 'Asleep in his bunk. Hm. Next time, *watch Hallam* while he says it.' },
+      { id: 'hallam_unwatched', if: 'hallam_lied !caught:hallam_morning !clue:hallam_walk', after: 1300, chat: 'Asleep in his bunk, is it? Next time, *watch Hallam* while he says it.' },
       { id: 'hallam_caught', if: 'caught:hallam_morning !clue:hallam_walk', after: 1000, chat: 'His hands — rope burns, both palms. You don’t get those asleep in your bunk.' },
       { id: 'press_hallam', if: 'caught:hallam_morning !clue:hallam_walk in:kitchen here:hallam', repeat: true, after: 1500, ev: act('ask', 'npc', 'hallam', { topic: 'morning' }) },
       { id: 'walk_chat', if: 'clue:hallam_walk', after: 1200, chat: '“For the air.” In the rain, before seven, in his long coat. Right.' },
       { id: 'reach_pit', if: 'thold:weight:wind in:engine !scraps_out', repeat: true, after: 900, ev: act('reach', 'feat', 'hatch') },
       { id: 'scraps_chat', if: 'scraps_out !solved:page', after: 900, chat: 'Amos’s hand, all in pieces. You do it — I’ve only the one foot to stand on and the cat on my lap.' },
       { id: 'page_chat', if: 'solved:page', after: 1500, chat: '“I do not believe him, and I have written it here.” Oh, Amos. Seven o’clock, down the gully — so where’s the ladder?' },
-      { id: 'oilskin_chat', if: 'clue:oilskin', after: 1200, chat: 'Board issue, down to the ankles. Hallam’s. Nobody else on this rock owns a long coat.' },
+      { id: 'oilskin_chat', if: 'clue:oilskin', after: 1200, chat: 'Board issue, down to the ankles: Hallam’s. Nobody else on this rock owns a long coat.' },
       { id: 'rook_saw_chat', if: 'clue:rook_saw', after: 1300, chat: 'A tall man in a long oilskin. Hauling up the ladder, with Amos at the bottom of it.' },
       { id: 'show_tides', if: 'ch>=3 clue:page_text !clue:tides has:tide_table', after: 1000, ping: 'look', target: { t: 'item', id: 'tide_table' } },
 
       // chapter 4: low water
       { id: 'ladder_idea', if: 'ch=4', after: 1600, chat: 'Low water at 7.54. And if the ladder went off toward the landing, it didn’t go far — thirty feet of wet rope is heavy.' },
       { id: 'tides4', if: 'ch>=4 !clue:tides', after: 1500, ev: says('tides', 'Amos’s tide table: the gully cave’s dry two hours either side of low water — and the inner shelf is above all tides. If he got up on that shelf…') },
-      { id: 'ladder_chat', if: 'clue:ladder_found !ladder_rigged', after: 1000, chat: 'Under Jory’s nets? Somebody wanted it to look like Jory. Hang it at the gully head — and take a lamp.' },
+      { id: 'ladder_chat', if: 'clue:ladder_found !ladder_rigged', after: 1000, chat: 'Under Jory’s nets? Somebody wanted it to look like Jory — hang it at the gully head, and take a lamp.' },
       { id: 'lamp_chat', if: 'ladder_rigged !amos_seen !thas:hand_lamp', after: 1300, chat: 'The hurricane lamp’s on the hooks at the stair foot. Don’t go down there in the dark.' },
-      { id: 'amos_chat', if: 'amos_seen !amos_slung', after: 1200, chat: 'He’s alive? He’s ALIVE. Get the safety line round him and onto the crab’s hook. I’ll give it air from here.' },
+      { id: 'amos_chat', if: 'amos_seen !amos_slung', after: 1200, chat: 'He’s alive? Get the safety line round him and onto the crab’s hook — I’ll give it air from here.' },
       { id: 'emote_amos', if: 'amos_seen', ping: 'emote:heart' },
       { id: 'open_valve', if: 'thold:winch:lever in:engine !amos_safe', repeat: true, after: 900, ev: act('open', 'feat', 'airvalve') },
-      { id: 'safe_chat', if: 'amos_safe', after: 1200, chat: 'Amos. You stubborn old — here, by the oven. Blankets. Tea.' },
+      { id: 'safe_chat', if: 'amos_safe', after: 1200, chat: 'Amos, you stubborn old fool. By the oven with you — blankets, tea.' },
       { id: 'flask_give', if: 'has:flask together amos_seen', repeat: true, ev: { type: 'give', item: 'flask', to: 'partner' } },
       { id: 'flask_send', if: 'has:flask apart amos_seen !amos_safe !tin:cave', repeat: true, ev: { type: 'send', item: 'flask' } },
       { id: 'flask_chat', if: 'thas:flask !amos_tea', after: 900, chat: 'Tea for Amos. Give it to him — don’t you drink it.' },
       { id: 'amos_talk', if: 'amos_safe !clue:amos_found', after: 1600, chat: 'Ask him what happened. Gently.' },
       { id: 'slate_chat', if: 'amos_safe !solved:morning', after: 1800, chat: 'I’ve chalked the times down the slate. Let’s put the night in order before anyone leaves this rock — *use slate*.' },
-      { id: 'emote_q', if: 'count:slate_tries>=1 !solved:morning', ping: 'emote:question' },
 
       // the end: she accuses after the player, and chooses what the player chose
       { id: 'accuse_chat', if: 'them.accused !me.accused', after: 1400, ev: function (game) {
         var a = game.state.accuse.A || {};
-        return { type: 'chat', text: a.who === 'hallam' ? ACCUSE_SAME : 'Not ' + (S.npcs[a.who] ? S.npcs[a.who].name : 'them') + '. Look at his hands, look at his coat. Hallam stopped the light for the boat, and pulled the ladder up on Amos when he was caught.' };
+        return { type: 'chat', text: a.who === 'hallam' ? ACCUSE_SAME : 'Not ' + (S.npcs[a.who] ? S.npcs[a.who].name : 'them') + ' — look at his hands, look at his coat. Hallam stopped the light for the boat, and pulled the ladder up on Amos when he was caught.' };
       } },
       { id: 'accuse', if: 'them.accused !me.accused', ev: { type: 'accuse', who: 'hallam', how: 'ladder', why: 'signal' } },
       { id: 'choose_chat', if: aChose, after: 1200, ev: function (game) { return { type: 'chat', text: CHOSE[game.state.choice.A] || 'Same for me.' }; } },
