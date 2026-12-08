@@ -1220,7 +1220,7 @@
     L = M.parseLedger(R.text, M.parseOpts(S, today()));
     L.entries.forEach(function (e) { BYLN[e.ln] = e; });
   }
-  function idx() { return IDX || (IDX = M.payeeIndex(L)); }
+  function idx() { return IDX || (IDX = M.payeeIndex(L || M.parseLedger('', M.parseOpts(S, today())))); }
   function onRoomChange(name, text, info) {
     if (!P) return;
     info = info || {};
@@ -1395,7 +1395,7 @@
       return '<div class="lg-card lg-intro"><b>No note called ' + noteQuoted() + ' yet</b>' +
         '<p>Your ledger is a plain note: one line per transaction, like</p>' +
         '<code class="lg-code">2026-12-08  Groceries  -54.20  #food  @checking</code>' +
-        '<p>Create it now, add your first line with ＋, or pick another note in settings.</p>' +
+        '<p>Create it now, or just add your first line and it’s created for you. A different note works too.</p>' +
         '<div class="lg-btns"><button type="button" class="lg-btn primary" data-act="create">Create the note</button>' +
         '<button type="button" class="lg-btn" data-act="settings">Use another note</button></div></div>';
     }
@@ -1557,6 +1557,7 @@
     return h;
   }
   function updateLines() {
+    if (!L) { render(); return; }
     var el = q('.lg-res');
     if (el) el.innerHTML = linesRes();
   }

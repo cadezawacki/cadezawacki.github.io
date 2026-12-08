@@ -153,6 +153,7 @@ button.pk-chip { cursor: pointer; min-height: 30px; touch-action: manipulation; 
 
 /* ---- filters ---- */
 .pk-filters { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 4px; position: sticky; top: -8px; z-index: 2; padding: 8px 0 6px; background: var(--surface); }
+#packing-panel[data-view="trip"] .pk-main { scroll-padding-top: 120px; scroll-padding-bottom: 8px; } /* keep focused rows clear of the sticky filters */
 .pk-who { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 -12px; padding: 0 12px; }
 .pk-who::-webkit-scrollbar { display: none; }
 .pk-who.wrap { flex-wrap: wrap; overflow: visible; margin: 0; padding: 0; }

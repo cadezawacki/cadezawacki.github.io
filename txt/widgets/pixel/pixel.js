@@ -1275,10 +1275,21 @@
     setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e) {} }, 5000);
   }
   function cssVar(n, d) { try { return getComputedStyle(P ? P.el : document.documentElement).getPropertyValue(n).trim() || d; } catch (e) { return d; } }
+  // A variable resolved to a color the canvas understands (the checker colors are color-mix()es).
+  function cssColor(n, d) {
+    try {
+      var pr = document.createElement('i');
+      pr.style.cssText = 'position:absolute;width:0;height:0;visibility:hidden;color:var(' + n + ')';
+      P.root.appendChild(pr);
+      var c = getComputedStyle(pr).color;
+      pr.remove();
+      return c || d;
+    } catch (e) { return d; }
+  }
   function readTheme() {
     if (!P) return;
     P.col = {
-      stage: cssVar('--surface-2', '#f5f5f4'), c1: cssVar('--surface', '#ffffff'), c2: cssVar('--border', '#e2e0dc'),
+      stage: cssVar('--surface-2', '#f5f5f4'), c1: cssColor('--pxs-ck1', '#ffffff'), c2: cssColor('--pxs-ck2', '#e2e0dc'),
       line: cssVar('--text', '#1c1917'), accent: cssVar('--accent', '#0f9598'), dark: document.documentElement.getAttribute('data-theme') === 'dark'
     };
     P.checker = null;
@@ -1519,6 +1530,12 @@
     P.view.zoom = M.clamp(z, 0.5, 64);
     P.view.x = Math.round((s.w - proj.w * P.view.zoom) / 2);
     P.view.y = Math.round((s.h - proj.h * P.view.zoom) / 2);
+    // Keep the sprite clear of the live preview (top right) when there is room below it.
+    var pv = q('.pxs-prev');
+    if (ui.preview && pv && pv.offsetWidth && P.view.x + proj.w * P.view.zoom > pv.offsetLeft - 4) {
+      var below = pv.offsetTop + pv.offsetHeight + 4, room = s.h - proj.h * P.view.zoom - 4;
+      if (P.view.y < below) P.view.y = Math.max(P.view.y, Math.min(below, room));
+    }
     P.fitPending = false;
     renderTop(); queueDraw();
   }
@@ -2043,7 +2060,11 @@
     var r = P.cv.getBoundingClientRect(), cx = e.clientX - r.left, cy = e.clientY - r.top;
     var dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY, dx = e.deltaMode === 1 ? e.deltaX * 16 : e.deltaX;
     var mouseWheel = e.deltaMode !== 0 || (dx === 0 && Math.abs(dy) >= 50 && Math.abs(dy) % 1 === 0);
-    if (e.ctrlKey || e.metaKey) { zoomAt(P.view.zoom * Math.exp(-dy * 0.01), cx, cy); return; }
+    if (e.ctrlKey || e.metaKey) {
+      if (mouseWheel) zoomStep(dy < 0 ? 1 : -1, cx, cy);
+      else zoomAt(P.view.zoom * Math.exp(-M.clamp(dy, -40, 40) * 0.01), cx, cy);   // trackpad pinch
+      return;
+    }
     if (mouseWheel && !e.shiftKey) { zoomStep(dy < 0 ? 1 : -1, cx, cy); return; }
     P.view.x -= e.shiftKey && !dx ? dy : dx; P.view.y -= e.shiftKey && !dx ? 0 : dy;
     clampPan(); queueDraw();
@@ -2336,6 +2357,7 @@
       { label: 'Palette…', value: 'palette', icon: ic('palette') },
       { label: 'Frame timing…', value: 'frame', icon: ic('gear') },
       { label: (ui.preview ? 'Hide' : 'Show') + ' live preview', value: 'preview', icon: ic('play') },
+      { label: 'Zoom to fit', value: 'fit', icon: ic('zin'), hint: '0' },
       '-',
       { label: 'Keyboard shortcuts', value: 'help', icon: ic('keys') }
     ];
@@ -2343,6 +2365,7 @@
     var go = function (v) {
       if (!v || !P) return;
       if (v === 'preview') { ui.preview = !ui.preview; if (!ui.preview) stopPlay(); saveUI(); drawPreview(); return; }
+      if (v === 'fit') { fitView(); return; }
       openSheet(v);
     };
     if (D && D.menu) D.menu(b, items).then(go);
@@ -2411,7 +2434,7 @@
     if (P.stroke) endStroke(false);
     if (kind !== 'export') commitFloat();
     if (kind === 'new') P.form = { name: newDefaultProject().name, w: proj.w, h: proj.h, pal: 'current', custom: false };
-    if (kind === 'import' && P.sheet !== 'import') P.imp = P.imp && P.imp.keep ? P.imp : null;
+    if (kind === 'import' && P.sheet !== 'import') P.imp = null;
     if (kind === 'palette') { P.palSel = -1; loadPals(); }
     if (kind === 'canvas') P.cform = { w: proj.w, h: proj.h, ax: 0.5, ay: 0.5, scope: P.cform ? P.cform.scope : 'layer' };
     if (kind === 'export') { commitFloat(); P.xcache = {}; }
@@ -2572,8 +2595,8 @@
         'Now ' + proj.w + '×' + proj.h + '. The anchor keeps that side in place; pixels outside the new size are cut.') +
       field('Transform', chip('cscope', 'layer', 'This layer, this frame', scope === 'layer') + chip('cscope', 'all', 'Whole sprite', scope === 'all')) +
       '<div class="pxs-frow pxs-tgrid">' +
-        '<button type="button" class="pxs-btn" data-act="tflipH">' + ic('flipH') + 'Flip ↔</button>' +
-        '<button type="button" class="pxs-btn" data-act="tflipV">' + ic('flipV') + 'Flip ↕</button>' +
+        '<button type="button" class="pxs-btn" data-act="tflipH">' + ic('flipH') + 'Flip horizontally</button>' +
+        '<button type="button" class="pxs-btn" data-act="tflipV">' + ic('flipV') + 'Flip vertically</button>' +
         '<button type="button" class="pxs-btn" data-act="trotCW">' + ic('rotCW') + 'Rotate 90°</button>' +
         '<button type="button" class="pxs-btn" data-act="trotCCW">' + ic('rotCCW') + 'Rotate −90°</button>' +
         '<button type="button" class="pxs-btn" data-act="trot180">' + ic('rotCW') + 'Rotate 180°</button>' +
@@ -2784,8 +2807,9 @@
     readImage(file, 768).then(function (im) {
       if (!P) return;
       im.stamp = Date.now();
+      if (P.sheet !== 'import') openSheet('import');
       P.imp = im;
-      if (P.sheet !== 'import') openSheet('import'); else renderSheet();
+      renderSheet();
     }, function (err) { toast((err && err.message) || 'Could not read that image', 'error', 2400); });
   }
   function doImport() {

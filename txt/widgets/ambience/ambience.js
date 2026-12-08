@@ -1007,8 +1007,10 @@
     var inp = q('.amb-sname'), name = Model.cleanName(inp ? inp.value : '');
     if (!anyOn()) { toast('Turn on a sound first'); return; }
     if (saved.mixes.length >= Model.MAX_MIXES) { toast('That’s the most mixes you can keep — delete one first', 'error', 2600); return; }
-    if (!name) name = uniqueName(srcName() && isEdited() ? srcName() + ', my way' : P.src && P.src.kind === 'preset' ? srcName() : 'My mix');
-    var e = Model.addSaved(saved, name, P.mix, nowS());
+    if (!name) name = uniqueName(srcName() || 'My mix');
+    var t = nowS();
+    saved.mixes.forEach(function (m) { if (m.c >= t) t = m.c + 1; });     // newest stays on top
+    var e = Model.addSaved(saved, name, P.mix, t);
     if (!e) { toast('Couldn’t save that mix', 'error'); return; }
     persistSaved();
     P.src = { kind: 'saved', id: e.id };

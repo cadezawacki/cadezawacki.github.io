@@ -395,6 +395,7 @@
 .rl-sec:disabled { opacity: 0.3; cursor: default; }
 
 .rl-codeview { white-space: pre; overflow-x: auto; word-break: normal; overflow-wrap: normal; max-height: 420px; }
+.rl-code.rl-imp { white-space: pre-wrap; overflow-wrap: anywhere; overflow-x: hidden; }
 
 /* menu + dialog (inside the panel, so they follow it into a pop-out window) */
 .rl-menu {
@@ -459,6 +460,7 @@
   .rl-method { width: 82px; }
   .rl-send { min-width: 64px; padding: 0 10px; }
   .rl-env { max-width: 112px; }
+  .rl-codeview { white-space: pre-wrap; overflow-wrap: anywhere; overflow-x: hidden; }
   .rl-rhead { gap: 6px; flex-wrap: nowrap; }
   .rl-rhead > .rl-micro { display: none; }
   .rl-rhead .rl-stat { white-space: nowrap; }

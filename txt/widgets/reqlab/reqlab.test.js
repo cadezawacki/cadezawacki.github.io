@@ -119,9 +119,11 @@ section('cURL: auth, -G, --data-urlencode, -F', () => {
   eq([r.req.method, r.req.url, r.req.body.mode], ['GET', 'https://x.test/search?q=cats&page=2', 'none'], '-G moves data into the query');
   eq(kv(r.req.params), [['q', 'cats'], ['page', '2']], '-G params');
 
-  r = curl("curl https://x.test --data-urlencode 'msg=hello world&more' --data-urlencode '=just text'");
+  r = curl("curl https://x.test --data-urlencode 'msg=hello world&more' --data-urlencode 'n=1'");
   eq(r.req.body.mode, 'form', '--data-urlencode → form');
-  eq(kv(r.req.body.form)[0], ['msg', 'hello world&more'], '--data-urlencode name=value is encoded');
+  eq(kv(r.req.body.form), [['msg', 'hello world&more'], ['n', '1']], '--data-urlencode name=value is encoded');
+  r = curl("curl https://x.test --data-urlencode '=just text'");
+  eq([r.req.body.mode, r.req.body.text], ['raw', 'just%20text'], '--data-urlencode =text sends just the encoded text');
 
   r = curl("curl https://x.test/up -F 'file=@/home/u/photo.png;type=image/png' -F 'title=Hi there' --form-string 'raw=@literal'");
   eq([r.req.method, r.req.body.mode], ['POST', 'multipart'], '-F → multipart POST');
@@ -154,11 +156,11 @@ section('cURL: multiline, $VAR, shells, warnings', () => {
   eq([r.req.auth.type, r.req.auth.token], ['bearer', '{{TOKEN}}'], '$TOKEN in a header');
   eq(hdr(r.req, 'X-Literal'), '$NOPE', 'single quotes keep $ literal');
 
-  // Chrome-style "Copy as cURL (bash)"
+  // a browser dev-tools "Copy as cURL (bash)" export
   r = curl("curl 'https://x.test/api' \\\n  -H 'accept: */*' \\\n  -H 'content-type: application/json' \\\n  --data-raw $'{\"s\":\"it\\'s\"}' \\\n  --compressed");
   eq([r.req.body.mode, r.req.body.text, r.warnings], ['json', '{"s":"it\'s"}', []], 'bash export with $\'…\' body and --compressed');
 
-  // Chrome-style "Copy as cURL (cmd)"
+  // a browser dev-tools "Copy as cURL (cmd)" export
   r = curl('curl ^"https://x.test/api?q=1^" ^\n  -H ^"accept: application/json^" ^\n  --data-raw ^"^{^\\^"a^\\^":1^}^"');
   eq([r.req.url, hdr(r.req, 'accept')], ['https://x.test/api?q=1', 'application/json'], 'cmd export: URL and header');
   eq(JSON.parse(r.req.body.text), { a: 1 }, 'cmd export: body');
@@ -301,7 +303,7 @@ section('generated fetch() code runs', () => {
         }
         if (b.body && b.body.kind === 'form') assert.strictEqual(String(got.init.body), new URLSearchParams(b.body.fields).toString());
       } catch (e) { fails++; console.error('FAIL: ' + name + ': running toFetch output — ' + e.message); }
-    });
+    }, (e) => { checks++; fails++; console.error('FAIL: ' + name + ': toFetch output threw — ' + e.message); });
   });
 });
 

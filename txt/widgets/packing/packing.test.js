@@ -394,6 +394,10 @@ section('items', function () {
   eq(M.guessCat('Ibuprofen'), 'health', 'guess health');
   eq(M.guessCat('Diaper bag'), 'baby', 'guess baby');
   eq(M.guessCat('Lantern'), 'gear', 'guess from suggestion names');
+  eq(M.guessCat('Hand warmers'), 'gear', 'the last word leads: hand warmers are gear, not hand cream');
+  eq(M.guessCat('Neck pillow'), 'travel', '“pillow” is not pills');
+  eq(M.guessCat('Spare glasses'), 'toiletries', 'whole word beats part of a word (glasses, not sunglasses)');
+  eq(M.guessCat('Bug spray'), M.rule('bugspray').c, 'bug spray sits with insect repellent');
   eq(M.guessCat('zzz'), 'misc', 'fallback');
   ok(M.deleteItem(t, 'c1', T0 + 12) && t.it.c1.d === 1 && !t.it.c1.n, 'delete leaves a bare tombstone');
   // reorder

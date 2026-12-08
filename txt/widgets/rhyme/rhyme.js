@@ -1454,6 +1454,8 @@
   }
 
   // ---- rendering: shared -----------------------------------------------------------------------
+  // The breve is drawn in CSS: the glyph is tiny in most fonts.
+  function markHtml(ch) { return ch === '˘' ? '<span class="rym-breve" aria-label="˘"></span>' : esc(ch); }
   function markFor(w, beat) {
     var m = MARKS[prefs.marks] || MARKS.slash;
     if (prefs.show === 'natural') return w === 'S' || w === 's' ? m[1] : w === 'M' ? m[2] : m[0];
@@ -1501,10 +1503,14 @@
     html += '<div class="rym-ctx"><span>' + esc(ctx) + '</span>' + (stz.lines.length >= MAX_LINES ? '<span class="rym-ctx-n">first ' + MAX_LINES + ' lines</span>' : '') +
       (P.fallback && !dict ? '<span class="rym-badge g" title="The dictionary isn’t loaded: every word is guessed from its spelling">spelling rules</span>' : '') + '</div>';
     // readouts
-    var letters = sc.scheme ? sc.scheme.split('').map(function (c) {
-      if (c === ' ') return '<span class="rym-sl-gap"> </span>';
-      return '<span class="rym-sl rym-c' + letterColor(c) + '">' + esc(c) + '</span>';
-    }).join('') : '–';
+    var letters = '', gapNext = false;
+    sc.rows.forEach(function (row) {
+      var rh = row.rhyme;
+      if (!rh) { gapNext = !!letters; return; }
+      if (gapNext) { letters += '<span class="rym-sl-gap"> </span>'; gapNext = false; }
+      letters += '<span class="rym-sl ' + (rh.alone ? 'alone' : 'rym-c' + letterColor(rh.letter)) + '">' + esc(rh.letter) + '</span>';
+    });
+    if (!letters) letters = '–';
     html += '<div class="rym-sum">' +
       '<div class="rym-ro rym-ro-wide"><span class="rym-lbl">Meter</span><span class="rym-val">' + esc(m.name || '–') + '</span>' +
         (m.note ? '<span class="rym-sub">' + esc(m.note) + '</span>' : '') + '</div>' +
@@ -1527,21 +1533,33 @@
       html += '<div class="rym-row" role="listitem">' +
         '<span class="rym-let rym-c' + (rh ? letterColor(rh.letter) : 0) + (rh && rh.kind === 'slant' ? ' slant' : '') + (rh && rh.alone ? ' alone' : '') + '" title="' + esc(letTitle) + '">' + esc(rh ? rh.letter : '') + '</span>' +
         '<div class="rym-txt">';
+      // words with the punctuation touching them stay together (no line break inside "rain,")
+      var grp = null, prevK = '';
+      var flush = function () { if (grp !== null) { html += '<span class="rym-wg">' + grp + '</span>'; grp = null; } };
+      var punct = function (txt) { var h = '<span class="rym-gap">' + esc(txt) + '</span>'; if (grp !== null) grp += h; else grp = h; prevK = 'p'; };
+      var space = function (txt) { flush(); html += '<span class="rym-gap">' + esc(txt) + '</span>'; prevK = 's'; };
       row.toks.forEach(function (t, ti) {
-        if (t.gap) { html += '<span class="rym-gap">' + esc(t.text) + '</span>'; return; }
+        if (t.gap) {
+          var parts0 = t.text.match(/\s+|\S+/g) || [];
+          parts0.forEach(function (x) { if (/\s/.test(x[0])) space(x); else punct(x); });
+          return;
+        }
         var info = t.info, syl = info.syl || [], parts = Model.syllabify(t.text, syl.length || 1);
         var cls = info.src === 'guess' || info.number ? ' g' : info.src === 'derived' ? ' d' : '';
         var tip = (syl.length ? parts.join('·') : t.text) + (info.used ? ' — ' + Model.arpa(info.used) : '') + (info.sync ? ' (contracted)' : '') +
           (srcNote(info) ? ' — ' + srcNote(info) : '') + ' · tap for rhymes';
-        html += '<span class="rym-w' + cls + (info.sync ? ' sync' : '') + '" role="button" tabindex="0" data-r="' + ri + '" data-t="' + ti + '" title="' + esc(tip) + '">';
-        if (!syl.length) html += '<span class="rym-s"><i> </i><b>' + esc(t.text) + '</b></span>';
+        var h = '<span class="rym-w' + cls + (info.sync ? ' sync' : '') + '" role="button" tabindex="0" data-r="' + ri + '" data-t="' + ti + '" title="' + esc(tip) + '">';
+        if (!syl.length) h += '<span class="rym-s"><i> </i><b>' + esc(t.text) + '</b></span>';
         syl.forEach(function (s, si) {
           var text = parts[si] != null ? parts[si] : '';
           var conflict = showMeter && s.conflict, strong = prefs.show === 'natural' ? s.w === 'S' || s.w === 's' : s.beat;
-          html += '<span class="rym-s' + (conflict ? ' x' : strong ? ' on' : '') + (showMeter && prefs.feet && s.footEnd ? ' fe' : '') + '"><i>' + esc(markFor(s.w, s.beat)) + '</i><b>' + esc(text) + '</b></span>';
+          h += '<span class="rym-s' + (conflict ? ' x' : strong ? ' on' : '') + (showMeter && prefs.feet && s.footEnd ? ' fe' : '') + '"><i>' + markHtml(markFor(s.w, s.beat)) + '</i><b>' + esc(text) + '</b></span>';
         });
-        html += '</span>';
+        h += '</span>';
+        if (prevK === 'p' && grp !== null) grp += h; else { flush(); grp = h; }
+        prevK = 'w';
       });
+      flush();
       if (ln && ln.cut) html += '<span class="rym-gap rym-cut">…</span>';
       var feetTxt = row.feet ? row.feet + 'ft' : '';
       html += '</div><span class="rym-cnt" title="' + esc(plural(row.syllables || 0, 'syllable') + (row.feet ? ' · ' + plural(row.feet, 'foot').replace('foots', 'feet') : '')) + '">' +
@@ -1550,8 +1568,8 @@
     html += '</div>';
     var mk = MARKS[prefs.marks] || MARKS.slash;
     html += '<div class="rym-legend">' +
-      (showMeter ? '<span><b>' + esc(mk[1]) + '</b> beat</span><span><b>' + esc(mk[0]) + '</b> offbeat</span><span><b class="x">' + esc(mk[1]) + '</b> stress against the meter</span>'
-        : '<span><b>' + esc(mk[1]) + '</b> stressed</span><span><b>' + esc(mk[2]) + '</b> secondary</span><span><b>' + esc(mk[0]) + '</b> unstressed</span>') +
+      (showMeter ? '<span><b>' + markHtml(mk[1]) + '</b> beat</span><span><b>' + markHtml(mk[0]) + '</b> offbeat</span><span><b class="x">' + markHtml(mk[1]) + '</b> stress against the meter</span>'
+        : '<span><b>' + markHtml(mk[1]) + '</b> stressed</span><span><b>' + markHtml(mk[2]) + '</b> secondary</span><span><b>' + markHtml(mk[0]) + '</b> unstressed</span>') +
       '<span><u class="g">word</u> guessed sound</span><span>Tap a word for rhymes</span></div>';
     var keep = P.main.scrollTop;
     host.innerHTML = html;
@@ -1582,12 +1600,12 @@
     var r = P.rhymes, info = r.info, html = '';
     // the word
     var e = info.prons[0], n = e ? Model.syllables(e) : 0;
-    var marks = e ? Model.weightsOf(e, info.key).map(function (w) { return markFor(w, w === 'S' || w === 's'); }).join(' ') : '';
+    var marks = e ? Model.weightsOf(e, info.key).map(function (w) { return markHtml(markFor(w, w === 'S' || w === 's')); }).join(' ') : '';
     html += '<div class="rym-card"><div class="rym-card-w"><span class="rym-word">' + esc(r.query) + '</span>' +
       (info.src === 'guess' ? '<span class="rym-badge g" title="Not in the dictionary: the sound is guessed from the spelling">guess</span>' : '') +
       (info.src === 'derived' ? '<span class="rym-badge d" title="' + esc(srcNote(info)) + '">built</span>' : '') +
       '<span class="rym-sp"></span><button type="button" class="rym-ibtn" data-act="define" title="Look it up in the Dictionary" aria-label="Define">📖</button></div>' +
-      '<div class="rym-card-p">' + (e ? '<span class="rym-marks" aria-hidden="true">' + esc(marks) + '</span><span class="rym-mono" title="ARPAbet; 1 = main stress, 2 = secondary">' + esc(Model.arpa(e)) + '</span>' +
+      '<div class="rym-card-p">' + (e ? '<span class="rym-marks" aria-hidden="true">' + marks + '</span><span class="rym-mono" title="ARPAbet; 1 = main stress, 2 = secondary">' + esc(Model.arpa(e)) + '</span>' +
         '<span class="rym-num">' + plural(n, 'syllable') + '</span>' : '<span>No sound for this word</span>') +
       (info.prons.length > 1 ? '<span class="rym-faint" title="' + esc(info.prons.slice(1).map(Model.arpa).join(' · ')) + '">+' + (info.prons.length - 1) + ' more</span>' : '') + '</div></div>';
     // kinds

@@ -172,6 +172,7 @@ select.iv-in { padding-right: 4px; }
   background: var(--surface-2); background: color-mix(in srgb, var(--accent) 13%, var(--surface));
 }
 .iv-go svg { width: 18px; height: 18px; margin-left: 2px; }
+[data-theme="dark"] .iv-go { background: color-mix(in srgb, var(--accent) 22%, var(--surface)); }
 .iv-go:active { background: var(--accent); color: #fff; }
 @media (hover: hover) { .iv-go:hover { background: var(--accent); color: #fff; } }
 .iv-resume {

@@ -1384,7 +1384,7 @@
       '<button type="button" data-h="hint" title="Hint (H): what the computer would do" aria-label="Hint">' + IC.hint + '</button>' +
       '<button type="button" data-h="undo" title="Undo your last move (U)" aria-label="Undo">' + IC.undo + '</button>' +
       '<button type="button" data-h="help" title="Rules" aria-label="Rules">' + IC.help + '</button>' +
-      '<button type="button" data-h="stats" title="Records" aria-label="Records">' + IC.stats + '</button><button type="button" data-h="sound"></button>';
+      '<button type="button" data-h="sound"></button>';
     if (head) head.insertBefore(hb, p.querySelector('.cade-panel-minbtn') || p.querySelector('.cade-panel-popbtn') || p.querySelector('.cade-panel-x'));
     var prefs = normPrefs(jget(PREF_KEY)), saves = {};
     GAMES.forEach(function (G) { var env = readSave(jget(saveKey(G.id)), G.id); if (env) saves[G.id] = env; else if (sget(saveKey(G.id))) sdel(saveKey(G.id)); });

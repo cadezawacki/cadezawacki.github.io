@@ -1613,7 +1613,7 @@
     P.ptrs[e.pointerId] = { x: e.clientX, y: e.clientY };
     try { P.stage.setPointerCapture(e.pointerId); } catch (x) {}
     var n = Object.keys(P.ptrs).length;
-    e.preventDefault();
+    if (e.pointerType === 'mouse') e.preventDefault();   // no text selection; touch is held by touch-action: none
     if (n === 2) { cancelGesture(); startPinch(); return; }
     if (n > 2) return;
     try { P.stage.focus({ preventScroll: true }); } catch (x) { P.stage.focus(); }

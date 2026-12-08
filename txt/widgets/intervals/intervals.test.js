@@ -8,11 +8,13 @@
 var assert = require('assert');
 var M = require('./intervals.js');
 
-var checks = 0;
+var checks = 0, tests = 0;
 function test(name, fn) {
-  try { fn(); checks++; } catch (e) { console.error('FAIL ' + name + '\n' + (e.stack || e)); process.exitCode = 1; }
+  try { fn(); tests++; } catch (e) { console.error('FAIL ' + name + '\n' + (e.stack || e)); process.exitCode = 1; }
 }
-var eq = assert.strictEqual, deq = assert.deepStrictEqual;
+function eq(a, b, m) { checks++; assert.strictEqual(a, b, m); }
+function deq(a, b, m) { checks++; assert.deepStrictEqual(a, b, m); }
+function ok(v, m) { checks++; assert.ok(v, m); }
 function iv(k, d, n, note) { return { k: k, d: d, n: n || '', note: note || '' }; }
 function grp(r, items, o) { o = o || {}; return { t: 'g', r: r, s: o.s || 1, sr: o.sr || 0, skip: !!o.skip, items: items }; }
 function routine(blocks, id) { return M.normRoutine({ id: id || 'r1', name: 'Test', blocks: blocks }, 100); }
@@ -39,7 +41,7 @@ test('parseDur: clock, units, microwave digits, junk', function () {
   eq(M.parseDur('2h'), M.MAX_D);      // capped
   eq(M.parseDur('99:59'), 5999);
   eq(M.parseDur(' 20 '), 20);
-  ['', 'abc', '1:2:3:4', '-5', 'm', '1.5.5', null, undefined].forEach(function (s) { assert.ok(isNaN(M.parseDur(s)), String(s)); });
+  ['', 'abc', '1:2:3:4', '-5', 'm', '1.5.5', null, undefined].forEach(function (s) { ok(isNaN(M.parseDur(s)), String(s)); });
 });
 
 test('formatting: clock, short, totals, spoken', function () {
@@ -135,8 +137,8 @@ test('expand: warm-up, groups and cool-down in order; built-in totals', function
   deq(ps, { warm: 120, work: 960, rest: 420, cool: 120, set: 120, prep: 10 });
   var ids = M.builtins().map(function (r) { return r.id; });
   eq(ids.length, 7);
-  ids.forEach(function (id) { assert.ok(M.isBuiltin(id)); });
-  assert.ok(!M.isBuiltin('r123'));
+  ids.forEach(function (id) { ok(M.isBuiltin(id)); });
+  ok(!M.isBuiltin('r123'));
 });
 
 test('expand: caps the step count; describe and exercises', function () {
@@ -168,29 +170,29 @@ test('run: start and read the view from timestamps', function () {
   eq(run.status, 'ready');
   var v = M.view(tl, run, t0);
   eq(v.i, 0); eq(v.left, 10000); eq(v.step.k, 'prep');
-  assert.ok(M.start(tl, run, t0));
-  assert.ok(!M.start(tl, run, t0));                 // only once
+  ok(M.start(tl, run, t0));
+  ok(!M.start(tl, run, t0));                 // only once
   v = M.view(tl, run, t0 + 4000);
   eq(v.i, 0); eq(v.left, 6000); eq(v.remaining, 246000);
   v = M.view(tl, run, t0 + 10000);
   eq(v.i, 1); eq(v.step.k, 'work'); eq(v.left, 20000); eq(v.frac, 0); eq(v.next.k, 'rest');
   v = M.view(tl, run, t0 + 33000);
   eq(v.i, 2); eq(v.left, 7000); eq(v.elapsed, 23000); eq(v.plan, 240000);
-  assert.ok(Math.abs(M.view(tl, run, t0 + 15000).frac - 0.25) < 1e-9);
+  ok(Math.abs(M.view(tl, run, t0 + 15000).frac - 0.25) < 1e-9);
 });
 
 test('run: pause holds the position through any wait; resume continues', function () {
   var tl = tab(), run = M.newRun(tl), t = 1e6;
   M.start(tl, run, t);
-  assert.ok(M.pause(tl, run, t + 12000));
+  ok(M.pause(tl, run, t + 12000));
   eq(run.status, 'paused');
   eq(M.posAt(tl, run, t + 12000 + 3600e3), 12000);    // an hour later: unchanged
-  assert.ok(!M.pause(tl, run, t + 13000));
-  assert.ok(M.resume(tl, run, t + 60000));
+  ok(!M.pause(tl, run, t + 13000));
+  ok(M.resume(tl, run, t + 60000));
   eq(M.posAt(tl, run, t + 61000), 13000);
   eq(M.activeMs(run, t + 61000), 13000);              // pauses don't count
-  assert.ok(M.toggle(tl, run, t + 62000)); eq(run.status, 'paused');
-  assert.ok(M.toggle(tl, run, t + 70000)); eq(run.status, 'running');
+  ok(M.toggle(tl, run, t + 62000)); eq(run.status, 'paused');
+  ok(M.toggle(tl, run, t + 70000)); eq(run.status, 'running');
   eq(M.posAt(tl, run, t + 70000), 14000);
 });
 
@@ -198,7 +200,7 @@ test('run: a big jump (locked phone) lands on the right step and credits every s
   var tl = tab(), run = M.newRun(tl), t = 2e6;
   M.start(tl, run, t);
   M.update(tl, run, t + 250);
-  assert.ok(!M.update(tl, run, t + 107000));          // 3½ rounds later
+  ok(!M.update(tl, run, t + 107000));          // 3½ rounds later
   var v = M.view(tl, run, t + 107000);
   eq(v.i, 6); eq(v.step.k, 'work'); eq(v.left, 3000);
   eq(run.ran.slice(0, 6).join(','), '20000,10000,20000,10000,20000,10000');
@@ -215,24 +217,24 @@ test('run: a jump past the end finishes at the real end time', function () {
   M.start(tl, run, t);
   M.pause(tl, run, t + 30000);
   M.resume(tl, run, t + 90000);                       // a minute paused
-  assert.ok(M.update(tl, run, t + 3600e3));          // came back an hour later
+  ok(M.update(tl, run, t + 3600e3));          // came back an hour later
   eq(run.status, 'done');
   eq(run.ended, t + 60000 + 250000);
   eq(run.active, 250000);
   eq(M.posAt(tl, run, t + 9e6), 250000);
   eq(M.completion(tl, run), 1);
   eq(M.workDone(tl, run), 160);
-  assert.ok(!M.update(tl, run, t + 9e6));            // only once
-  assert.ok(!M.pause(tl, run, t + 9e6));
-  assert.ok(!M.skip(tl, run, t + 9e6));
-  assert.ok(!M.back(tl, run, t + 9e6));
-  assert.ok(!M.stop(tl, run, t + 9e6));
+  ok(!M.update(tl, run, t + 9e6));            // only once
+  ok(!M.pause(tl, run, t + 9e6));
+  ok(!M.skip(tl, run, t + 9e6));
+  ok(!M.back(tl, run, t + 9e6));
+  ok(!M.stop(tl, run, t + 9e6));
 });
 
 test('run: skip goes to the next step and only credits time really run', function () {
   var tl = tab(), run = M.newRun(tl), t = 4e6;
   M.start(tl, run, t);
-  assert.ok(M.skip(tl, run, t + 5000));               // 5 s into the first work
+  ok(M.skip(tl, run, t + 5000));               // 5 s into the first work
   var v = M.view(tl, run, t + 5000);
   eq(v.i, 1); eq(v.left, 10000);
   eq(run.ran[0], 5000); eq(run.skips, 1);
@@ -242,7 +244,7 @@ test('run: skip goes to the next step and only credits time really run', functio
   eq(M.activeMs(run, t + 15000), 15000);
   // skip while paused moves the paused position
   M.pause(tl, run, t + 16000);
-  assert.ok(M.skip(tl, run, t + 20000));
+  ok(M.skip(tl, run, t + 20000));
   eq(run.status, 'paused');
   eq(M.posAt(tl, run, t + 99999), 50000);
   M.resume(tl, run, t + 30000);
@@ -256,10 +258,10 @@ test('run: back restarts the step, or goes to the previous one right after a sta
   M.back(tl, run, t + 1000);                            // first step: restart it
   eq(M.posAt(tl, run, t + 1000), 0);
   M.update(tl, run, t + 26000);                         // 25 s run: in the first rest, 5 s in
-  assert.ok(M.back(tl, run, t + 26000));
+  ok(M.back(tl, run, t + 26000));
   eq(M.view(tl, run, t + 26000).i, 1);                  // restarted the rest
   eq(M.view(tl, run, t + 26000).left, 10000);
-  assert.ok(M.back(tl, run, t + 27000));               // 1 s in: back to the work before it
+  ok(M.back(tl, run, t + 27000));               // 1 s in: back to the work before it
   eq(M.view(tl, run, t + 27000).i, 0);
   eq(M.view(tl, run, t + 27000).left, 20000);
   eq(run.ran[0], 20000); eq(run.ran[1], 6000);          // credit never exceeds a step
@@ -276,25 +278,25 @@ test('run: skip from the last step ends it; stop ends it early', function () {
   eq(M.view(tl, run, t + 1000).i, 14);
   M.update(tl, run, t + 21000);                         // last work runs out
   eq(M.view(tl, run, t + 21000).i, 15);
-  assert.ok(M.skip(tl, run, t + 23000));               // skip the last rest
+  ok(M.skip(tl, run, t + 23000));               // skip the last rest
   eq(run.status, 'done');
   eq(run.ended, t + 23000);
   eq(run.ran[15], 2000);
-  assert.ok(M.completion(tl, run) < 0.2);
+  ok(M.completion(tl, run) < 0.2);
   // stop
   var r2 = M.newRun(tl);
-  assert.ok(!M.stop(tl, r2, t));                       // nothing to stop yet
+  ok(!M.stop(tl, r2, t));                       // nothing to stop yet
   M.start(tl, r2, t);
-  assert.ok(M.stop(tl, r2, t + 60000));
+  ok(M.stop(tl, r2, t + 60000));
   eq(r2.status, 'stopped'); eq(r2.ended, t + 60000); eq(r2.active, 60000);
   eq(M.completion(tl, r2), 0.25);
   eq(M.workDone(tl, r2), 40);
   // stop while paused keeps the active time
   var r3 = M.newRun(tl);
   M.start(tl, r3, t); M.pause(tl, r3, t + 10000);
-  assert.ok(M.stop(tl, r3, t + 99000));
+  ok(M.stop(tl, r3, t + 99000));
   eq(r3.active, 10000);
-  assert.ok(!M.resume(tl, r3, t + 99000));
+  ok(!M.resume(tl, r3, t + 99000));
 });
 
 test('run: before the start, skip/back move the starting point; empty routines finish at once', function () {
@@ -304,7 +306,7 @@ test('run: before the start, skip/back move the starting point; empty routines f
   M.back(tl, run, t);
   eq(M.view(tl, run, t).i, 1);
   run.pos = tl.steps[15].at;
-  assert.ok(!M.skip(tl, run, t));                     // can't skip past the end before starting
+  ok(!M.skip(tl, run, t));                     // can't skip past the end before starting
   run.pos = tl.steps[1].at;
   M.start(tl, run, t);
   eq(M.view(tl, run, t + 1000).i, 1);
@@ -359,12 +361,12 @@ test('cues: windows are (from, to]; the first start needs from < 0; the end fire
   deq(pos.slice().sort(function (a, b) { return a - b; }), pos);
 });
 
-test('cues: halfway counts — a 20 s work gets one', function () {
+test('cues: halfway — each 20 s work gets one, the 10 s rests none', function () {
   var tl = tab();
   var halves = M.cuesBetween(tl, -1, tl.total).filter(function (c) { return c.type === 'half'; });
-  eq(halves.length, 0 + 8 * 0 + (M.stepCues(tl, 0).some(function (c) { return c.type === 'half'; }) ? 8 : 0));
   eq(halves.length, 8);
   eq(halves[0].pos, 10000);
+  eq(M.stepCues(tl, 1).some(function (c) { return c.type === 'half'; }), false);
 });
 
 test('catch-up: ticks fire in time; a big jump drops stale cues and announces the step once', function () {
@@ -415,7 +417,7 @@ function entry(day, pct, extra) {
 }
 
 test('days: keys, weeks, month grid', function () {
-  assert.ok(M.isKey('2028-02-29')); assert.ok(!M.isKey('2026-02-29')); assert.ok(!M.isKey('2026-1-1'));
+  ok(M.isKey('2028-02-29')); ok(!M.isKey('2026-02-29')); ok(!M.isKey('2026-1-1'));
   eq(M.addDays('2026-12-31', 1), '2027-01-01');
   eq(M.diffDays('2027-01-01', '2026-12-25'), 7);
   eq(M.dow('2026-12-08'), 2);                           // a Tuesday
@@ -488,7 +490,7 @@ test('blob: normalize / serialize round trip, junk, built-in ids, tombstones, ca
   eq(s.log.length, 2); eq(s.log[0].day, '2026-12-02');      // newest first
   deq(s.gone, { r2: NOW - 100 });                             // 'old' expired, bad key dropped
   var back = M.normalize(JSON.parse(JSON.stringify(M.serialize(s))), NOW);
-  assert.ok(M.same(s, back));
+  ok(M.same(s, back));
   deq(M.serialize(back).routines[0].blocks, [{ k: 'work', d: 20 }, { t: 'g', r: 2, s: 1, sr: 0, skip: 0, items: [{ k: 'rest', d: 5, n: 'Breathe' }] }]);
   eq(M.normalize(null, NOW).routines.length, 0);
   eq(M.normalize({ routines: 'x', log: 5 }, NOW).log.length, 0);
@@ -522,16 +524,16 @@ test('merge: the log is a union by id; deletions travel; same result both ways',
   var a = st([], [e1, e2]), b = st([], [e2, e3]);
   var ab = M.merge(a, b), ba = M.merge(b, a);
   deq(ab.log.map(function (e) { return e.day; }), ['2026-12-03', '2026-12-02', '2026-12-01']);
-  assert.ok(M.same(ab, ba));
+  ok(M.same(ab, ba));
   var c = st([], [e1, e2, e3]);
   M.removeEntry(c, e2.id, NOW);
   eq(c.log.length, 2); eq(c.gone[e2.id], NOW);
   var back = M.merge(ab, c);
   deq(back.log.map(function (e) { return e.day; }), ['2026-12-03', '2026-12-01']);
-  assert.ok(M.same(M.merge(c, ab), back));
+  ok(M.same(M.merge(c, ab), back));
   eq(M.removeEntry(c, 'nope', NOW), false);
   // merging the result again changes nothing (idempotent)
-  assert.ok(M.same(M.merge(back, back), back));
+  ok(M.same(M.merge(back, back), back));
 });
 
 test('putRoutine / removeRoutine / fit', function () {
@@ -541,7 +543,7 @@ test('putRoutine / removeRoutine / fit', function () {
   var ed = M.cloneRoutine(s.routines[0]); ed.name = 'One (edited)';
   M.putRoutine(s, ed, NOW + 5);
   eq(s.routines[0].name, 'One (edited)'); eq(s.routines[0].o, 0); eq(s.routines[0].c, 10); eq(s.routines[0].u, NOW + 5);
-  assert.ok(M.removeRoutine(s, 'r1', NOW + 6));
+  ok(M.removeRoutine(s, 'r1', NOW + 6));
   eq(s.gone.r1, NOW + 6);
   M.putRoutine(s, ed, NOW + 7);                          // saved again (undo): the tombstone goes
   eq(s.gone.r1, undefined);
@@ -550,8 +552,8 @@ test('putRoutine / removeRoutine / fit', function () {
   big.log.sort(function (a, b) { return b.at - a.at; });
   var size = JSON.stringify(M.serialize(big)).length;
   var dropped = M.fit(big, Math.floor(size / 2));
-  assert.ok(dropped > 0);
-  assert.ok(JSON.stringify(M.serialize(big)).length <= size / 2);
+  ok(dropped > 0);
+  ok(JSON.stringify(M.serialize(big)).length <= size / 2);
   eq(big.log[0].day, M.addDays('2025-01-01', 399));      // the newest are kept
   eq(M.fit(big, 1e9), 0);
 });
@@ -625,4 +627,4 @@ test('summary text and where it lands in the note', function () {
   eq(apply('a\nb', 0, 'B'), 'a\n\nB\n\nb');
 });
 
-console.log((process.exitCode ? 'intervals: FAILED — ' : 'intervals: ok — ') + checks + ' checks');
+console.log((process.exitCode ? 'intervals: FAILED — ' : 'intervals: ok — ') + checks + ' checks (' + tests + ' tests)');
