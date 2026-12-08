@@ -56,7 +56,10 @@
       art: { item: 'postcard' }, length: 'About 3–4 hours', level: 4, players: 2 },
     { id: 'aurelia', file: 'keepers-story-aurelia.js', artFile: 'keepers-art-aurelia.js', title: 'Eleven Carriages to Morning', kicker: 'The last night train over the Gray Mountains',
       blurb: 'Two night inspectors ride the Aurelia sleeper on its very last run to the sea. Somewhere after the Long Tunnel, a quiet young woman vanishes from compartment seven — and the Company’s strongbox is found nearly empty.',
-      art: { portrait: 'ilse' }, length: 'About 3–4 hours', level: 4, players: 2 }
+      art: { portrait: 'ilse' }, length: 'About 3–4 hours', level: 4, players: 2 },
+    { id: 'vigil', file: 'keepers-story-vigil.js', artFile: 'keepers-art-vigil.js', title: 'The Salt Vigil', kicker: 'A dead sin-eater, a drowned bell, a wake at Christmas',
+      blurb: 'Winter, 1893: you cross the causeway alone into Hask, a fen parish half under water, to look into a young man’s death before his burial. The sin-eater who wrote to your Court is dead in his hut with his mouth full of salt — and at night the drowned church’s bell rings for somebody.',
+      art: { portrait: 'tansy' }, length: 'About 1–2 hours', level: 4, players: 1 }
   ];
   // The practice case: for two people (an invite link), or one, with Sam (keepers-bot.js) as the
   // partner — played on this device, never touching the network.
@@ -1448,16 +1451,16 @@
       if (st.gone) out.push('<div class="kp-ban is-neg">The host has ended this story. <button type="button" class="kp-btn is-sm" data-b="lobby">Back to your stories</button></div>');
       else {
         if (st.status === 'offline' && st.synced) out.push('<div class="kp-ban is-hush"><span>' + esc(U('offlineBanner', 'No connection. Keep playing; {them} will catch up when it comes back.')).replace(/\{them\}/g, esc(Q.joined ? themName() : 'your partner')) + '</span></div>');
-        if (pl === 'A' && !Q.joined && st.synced) out.push('<div class="kp-ban">Waiting for ' + esc(U('partnerRole', 'your partner')) + '. <button type="button" class="kp-btn is-sm" data-b="invite">' + icon('link', 14) + ' Copy invite link</button></div>');
+        if (pl === 'A' && !Q.joined && st.synced && !solo && !e.local) out.push('<div class="kp-ban">Waiting for ' + esc(U('partnerRole', 'your partner')) + '. <button type="button" class="kp-btn is-sm" data-b="invite">' + icon('link', 14) + ' Copy invite link</button></div>');
         if (s.mode === 'turns' && Q.joined && !s.ended) {
           out.push(s.turn === pl ? '<div class="kp-ban is-turn">Your turn · ' + s.turnLeft + ' action' + (s.turnLeft === 1 ? '' : 's') + ' left <button type="button" class="kp-btn is-sm" data-b="pass">Pass</button></div>'
             : '<div class="kp-ban">' + esc(themName()) + '’s turn — you can still look, examine and talk.</div>');
         }
         var acc = story.accuse;
-        if (acc && !s.accuse[pl] && (!acc.if || game.cond(pl, acc.if))) out.push('<div class="kp-ban is-accent">The square is waiting. <button type="button" class="kp-btn is-sm is-commit" data-b="accuse">Make your accusation</button></div>');
+        if (acc && !s.accuse[pl] && (!acc.if || game.cond(pl, acc.if))) out.push('<div class="kp-ban is-accent">' + esc(U('accuseBanner', 'Time to name who did it.')) + ' <button type="button" class="kp-btn is-sm is-commit" data-b="accuse">Make your accusation</button></div>');
         var ch = story.choices;
         if (ch && !s.ended && (!ch.if || game.cond(pl, ch.if))) {
-          out.push('<div class="kp-ban is-accent">' + esc(ch.title || 'Decide') + (s.choice[pl] ? ' <span class="kp-small">You’ve signed; ' + esc(themName()) + (s.choice[them] ? ' signed for something else.' : ' hasn’t yet.') + '</span>' : '') + ' <button type="button" class="kp-btn is-sm is-commit" data-b="choose">' + (s.choice[pl] ? 'Change' : 'Decide') + '</button></div>');
+          out.push('<div class="kp-ban is-accent">' + esc(ch.title || 'Decide') + (s.choice[pl] && !solo ? ' <span class="kp-small">You’ve signed; ' + esc(themName()) + (s.choice[them] ? ' signed for something else.' : ' hasn’t yet.') + '</span>' : '') + ' <button type="button" class="kp-btn is-sm is-commit" data-b="choose">' + (s.choice[pl] ? 'Change' : 'Decide') + '</button></div>');
         }
         if (s.ended) out.push('<div class="kp-ban is-accent">' + esc(U('told', 'The story is told.')) + ' <button type="button" class="kp-btn is-sm" data-b="end">' + esc(U('endButton', 'The epilogue')) + '</button></div>');
       }
@@ -1931,7 +1934,7 @@
         '<button type="button" class="kp-btn" data-a="hint">' + icon('hint', 16) + ' A nudge, please</button>' +
         (pzs.length ? '<div class="kp-micro">Puzzles</div><div class="kp-pzlist">' + pzs.map(function (pid) { var pz = story.puzzles[pid]; return '<button type="button" class="kp-act-btn" data-pz="' + pid + '">' + (s.solved[pid] ? icon('check', 14) : icon('grid', 14)) + ' ' + esc(pz ? pz.title : pid) + (shared[pid] ? ' <span class="kp-muted kp-small">· notes</span>' : '') + '</button>'; }).join('') + '</div>' : '') +
         (notes ? '<div class="kp-micro">Notebook</div>' + notes : '') +
-        '<details class="kp-nb"><summary><b>How to play</b></summary><p>' + esc(story.help || '') + '</p><p>Start a line with a quote mark — "like this — to say it to ' + esc(themName()) + '.</p></details>' +
+        '<details class="kp-nb"><summary><b>How to play</b></summary><p>' + esc(story.help || '') + '</p>' + (solo ? '' : '<p>Start a line with a quote mark — "like this — to say it to ' + esc(themName()) + '.</p>') + '</details>' +
         '</div>';
     }
     ui.pane.addEventListener('click', function (ev) {
@@ -2093,7 +2096,7 @@
         draw();
       });
       draw();
-      var sh = openSheet({ title: 'Make your accusation', kicker: 'The square', body: body, foot: foot, cls: 'is-wide' });
+      var sh = openSheet({ title: 'Make your accusation', kicker: U('accuseKicker', 'Accusation'), body: body, foot: foot, cls: 'is-wide' });
       go.onclick = function () { send({ type: 'accuse', who: pick.who, how: pick.how, why: pick.why }); sfx('stamp'); sh.close(); showStory(); };
     }
     function openChoice() {

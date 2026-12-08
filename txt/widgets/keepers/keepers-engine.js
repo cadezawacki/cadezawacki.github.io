@@ -1107,7 +1107,7 @@
       var list = st.hints || [];
       for (var i = 0; i < list.length; i++) if (!list[i].if || cond(ctx, list[i].if)) { h = list[i].tiers; key = 'h:' + list[i].id; break; }
     }
-    if (!h || !h.length) { sys(ctx, 'No hint here — look around, and compare notes with your partner.'); return; }
+    if (!h || !h.length) { sys(ctx, uiText(st, 'noHint', S.solo ? 'No hint here — look around, or look over the case board.' : 'No hint here — look around, and compare notes with your partner.')); return; }
     var tier = Math.min(h.length - 1, S.hintTier[key] || 0);
     S.hintTier[key] = tier + 1;
     P.st.hints++;
