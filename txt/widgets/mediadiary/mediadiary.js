@@ -1548,6 +1548,14 @@
     if (t.k === 'b' && t.pg) b.push(t.pg + ' pages');
     return b;
   }
+  // 'S1E3' watched as 3 in a row → 'S1 E1–3'.
+  function epShow(ep, n) {
+    var m = /^S(\d+)(?:E(\d+))?$/i.exec(ep || '');
+    if (!m) return ep + (n > 1 ? ' ×' + n : '');
+    if (!m[2]) return 'S' + m[1] + (n > 1 ? ' · ' + n + ' eps' : '');
+    var e = +m[2];
+    return n > 1 && e - n + 1 >= 1 ? 'S' + m[1] + ' E' + (e - n + 1) + '–' + e : 'S' + m[1] + ' E' + e + (n > 1 ? ' ×' + n : '');
+  }
   function fmtRuntime(m) { return m >= 60 ? (Math.floor(m / 60) + 'h ' + (m % 60 ? (m % 60) + 'm' : '')).trim() : m + 'm'; }
   function fmtKB(b) { return b >= 1024 * 100 ? Math.round(b / 1024) + ' KB' : (Math.round(b / 102.4) / 10) + ' KB'; }
   function num(n) { return Number(n || 0).toLocaleString('en-US'); }
@@ -1696,7 +1704,7 @@
     if (e.lk) meta += '<span class="mdy-ic lk" title="Liked">' + I.heart + '</span>';
     if (e.rw) meta += '<span class="mdy-ic" title="' + K[t.k].again + '">' + I.again + '</span>';
     if (e.rv) meta += '<span class="mdy-ic" title="Has a review">' + I.chat + '</span>';
-    if (e.ep) meta += '<span class="mdy-ep">' + esc(e.ep) + (e.n > 1 ? ' ×' + e.n : '') + '</span>';
+    if (e.ep) meta += '<span class="mdy-ep">' + esc(epShow(e.ep, e.n)) + '</span>';
     else if (e.n > 1) meta += '<span class="mdy-ep">×' + e.n + '</span>';
     if (!P.kind) meta += kindChip(t.k);
     return '<div class="mdy-row" data-act="open" data-id="' + esc(t.id) + '" data-e="' + e.id + '" role="button" tabindex="0">' +
@@ -2023,7 +2031,7 @@
   }
   function entryCard(t, e) {
     var meta = [];
-    if (e.ep) meta.push(esc(e.ep) + (e.n > 1 ? ' ×' + e.n : ''));
+    if (e.ep) meta.push(esc(epShow(e.ep, e.n)));
     else if (e.n > 1) meta.push(e.n + ' episodes');
     if (e.wi) meta.push('with ' + esc(e.wi));
     if (e.wh) meta.push('at ' + esc(e.wh));
@@ -2156,7 +2164,7 @@
     var sub = [];
     if (x.k === 't' && x.span) sub.push(x.span); else if (x.y) sub.push(x.y);
     if (x.by && x.by.length) sub.push(x.by.slice(0, 2).join(', '));
-    else if (x.ds && !/^\d{4} film$/.test(x.ds)) sub.push(x.ds);
+    else if (x.ds && !/^\d{4} film$/.test(x.ds)) sub.push(x.y ? x.ds.replace(new RegExp('^' + x.y + '\\s+'), '') : x.ds);
     return '<button type="button" class="mdy-sr" data-act="result" data-k="' + k + '" data-i="' + i + '">' +
       '<span class="mdy-pst sm mdy-h-' + h + (x.img ? ' has' : '') + '" aria-hidden="true"><i>' + esc(initials(x.n)) + '</i>' +
       (x.img ? '<img alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" src="' + esc(x.img) + '">' : '') + '</span>' +

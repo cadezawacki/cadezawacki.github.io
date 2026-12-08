@@ -106,7 +106,7 @@
       else {
         var t = document.createElement('div');
         t.innerHTML = html;
-        var n = t.firstElementChild || document.createElement('div');
+        var n = t.childNodes.length === 1 && t.firstElementChild ? t.firstElementChild : t;   // several roots: keep them together
         n.setAttribute('data-bk', k);
         n.__mzh = html;
         if (el) { box.replaceChild(n, el); delete old[k]; }

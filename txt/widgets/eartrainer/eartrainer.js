@@ -1291,6 +1291,8 @@
     pm: SVG('<path d="M12 4v16M8 8v8M16 8v8M4 11v2M20 11v2"/>')
   };
 
+  var SHORT = { iv: 'Intervals', ch: 'Chords', sc: 'Scales', pr: 'Numerals', md: 'Melody', dg: 'Degrees', pm: 'Pitch' };
+
   // ---- preferences (this device) -------------------------------------------------------
   function defPrefs() { return { timbre: 'piano', vol: 0.8, bpm: 90, len: 10, auto: true, solf: false, mdIn: 'deg', voice: 'mid', keys: true, lvl: {}, custom: {}, st: 'iv' }; }
   function loadPrefs() {
@@ -1933,7 +1935,15 @@
     if (v === 'practice' && P.sess && P.sess.q) paintPad();
     if (P.tk) { paintPlaying(); paintPart(P.tk); }
     if (had) { try { P.root.focus({ preventScroll: true }); } catch (e) {} }
-    P.tools.querySelector('[data-act="stats"]').classList.toggle('on', v === 'stats');
+    paintTools();
+  }
+  function paintTools() {
+    var bs = P.tools.querySelectorAll('[data-act]');
+    for (var i = 0; i < bs.length; i++) {
+      var a = bs[i].getAttribute('data-act'), on = a === 'stats' ? P.view === 'stats' && !P.sheet : P.sheet === a;
+      bs[i].classList.toggle('on', on);
+      bs[i].setAttribute('aria-pressed', String(on));
+    }
   }
   function readout(label, value, sub, title) {
     return '<div class="et-ro-i"' + (title ? ' title="' + esc(title) + '"' : '') + '><span class="et-ml">' + label + '</span><b>' + value + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>';
@@ -2280,7 +2290,7 @@
     var sk = P.prefs.st, T = D.T, st = Model.skillTotals(T, sk), days = Model.streak(T.d, today());
     var h = '<div class="et-bar"><button type="button" class="et-ib et-back" data-act="sback" title="Back (Esc)" aria-label="Back">' + ICO.back + '</button><b class="et-title">Progress</b></div>';
     h += '<div class="et-tabs" role="tablist">' + Model.SKILLS.map(function (s) {
-      return '<button type="button" role="tab" class="et-tab' + (s.id === sk ? ' on' : '') + '" aria-selected="' + (s.id === sk) + '" data-act="stab" data-id="' + s.id + '">' + SK_ICO[s.id] + '<span>' + esc(s.name.split(' ')[0]) + '</span></button>';
+      return '<button type="button" role="tab" class="et-tab' + (s.id === sk ? ' on' : '') + '" aria-selected="' + (s.id === sk) + '" data-act="stab" data-id="' + s.id + '" title="' + esc(s.name) + '">' + SK_ICO[s.id] + '<span>' + SHORT[s.id] + '</span></button>';
     }).join('') + '</div>';
     h += '<div class="et-ro">' + readout('Answered', st.n.toLocaleString()) + readout('Accuracy', st.n ? pct(st.c, st.n) + '%' : '–') +
       readout('Avg time', secs(st.t, st.n), '', 'Average time from the end of the question to your answer') + readout('Level', unlockedLvl(sk) + '<small>/' + Model.LEVELS[sk].length + '</small>', 'open') + '</div>';
@@ -2362,6 +2372,7 @@
     if (!P) return;
     P.sheet = kind;
     P.confirmReset = false;
+    paintTools();
     var sh = P.sheetEl;
     sh.hidden = false;
     if (kind === 'hints') P.hintSk = P.view === 'stats' ? P.prefs.st : P.skill || 'iv';
@@ -2372,6 +2383,7 @@
   function closeSheet() {
     if (!P || !P.sheet) return;
     P.sheet = null;
+    paintTools();
     P.sheetEl.classList.remove('open');
     P.sheetEl.hidden = true;
     try { P.root.focus({ preventScroll: true }); } catch (e) {}
@@ -2399,7 +2411,7 @@
         '<span class="et-lvs">' + (passed ? ICO.check : locked ? ICO.lock : '') + '</span></button>';
     });
     h += '<button type="button" role="radio" aria-checked="' + (cur === 0) + '" class="et-lvrow' + (cur === 0 ? ' on' : '') + '" data-act="pick" data-l="0"><span class="et-lvn">✎</span><span class="et-lvt"><b>Custom</b><small>' + esc(Model.cfgSummary(sk, customCfg(sk))) + '</small></span><span class="et-lvs"></span></button></div>';
-    if (u < L.length) h += '<p class="et-hint-l">Pass level ' + u + ' (8 of 10 right) to open level ' + (u + 1) + '. Custom setups are always open but don’t unlock levels.</p>';
+    if (u < L.length) h += '<p class="et-hint-l">Pass level ' + u + ' (' + Math.round(Model.PASS_ACC * 100) + '% right in a session of ' + Model.PASS_MIN + '+ questions) to open level ' + (u + 1) + '. Custom setups are always open but don’t unlock levels.</p>';
     if (cur === 0) h += customHtml(sk);
     return h;
   }
@@ -2480,7 +2492,7 @@
       return P.hintsLoading === 'err' ? '<p class="et-err">The theory sheet couldn’t load. Check your connection and try again.</p>' : '<p class="et-hint-l">Loading…</p>';
     }
     return '<div class="et-tabs sm" role="tablist">' + Model.SKILLS.map(function (s) {
-      return '<button type="button" role="tab" class="et-tab' + (s.id === sk ? ' on' : '') + '" aria-selected="' + (s.id === sk) + '" data-act="htab" data-id="' + s.id + '">' + SK_ICO[s.id] + '<span>' + esc(s.name.split(' ')[0]) + '</span></button>';
+      return '<button type="button" role="tab" class="et-tab' + (s.id === sk ? ' on' : '') + '" aria-selected="' + (s.id === sk) + '" data-act="htab" data-id="' + s.id + '" title="' + esc(s.name) + '">' + SK_ICO[s.id] + '<span>' + SHORT[s.id] + '</span></button>';
     }).join('') + '</div><div class="et-theory">' + (H[sk] || H.iv) + '</div>';
   }
   function seg(key, opts, cur) {

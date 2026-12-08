@@ -3298,7 +3298,7 @@
 
   Cade.registerWidget({
     name: 'Itinerary',
-    description: 'Day-by-day trip plans with times, bookings & map links — compare Plan A and B, vote, budget, today mode',
+    description: 'Day-by-day trip plans with local times, bookings & map links — Plan A vs B, votes, budget, today mode; synced',
     icon: '🧭',
     tags: 'itinerary,trip,travel,vacation,holiday,plan,plans,proposal,vote,flight,hotel,lodging,booking,reservation,schedule,time zone,map,budget,split,ics,calendar,today,countdown',
     open: open,

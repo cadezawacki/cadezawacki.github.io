@@ -1,8 +1,10 @@
-/* Node tests for the Time Tracker model: node txt/widgets/timetracker/timetracker.test.js
+/* Node tests for the Time Tracker model (timetracker-core.js) and the boot file's
+ * running-timer check (timetracker.js): node txt/widgets/timetracker/timetracker.test.js
  * Runs in a zone with daylight saving time so midnight / DST splits are exercised. */
 'use strict';
 process.env.TZ = 'America/New_York';
-var M = require('./timetracker.js');
+var M = require('./timetracker-core.js');
+var Boot = require('./timetracker.js');
 
 var checks = 0, fails = 0;
 function ok(cond, msg) { checks++; if (!cond) { fails++; console.error('FAIL: ' + msg); } }
@@ -414,6 +416,22 @@ function add(st, p, k, s, e, d, g, b) {
   var md = M.mdSheet(st, M.weekGrid(st, '2026-12-07', NOW));
   ok(md.indexOf('| Project | Mon 12/7 | Tue 12/8 |') !== -1, 'timesheet markdown header');
   ok(md.indexOf('| App · Design | 1:00 | – | – | 1:00 | 0:30 | – | – | 2:30 |') !== -1, 'timesheet markdown row');
+})();
+
+// ---------------------------------------------------------------- the boot file's running check
+(function () {
+  var F = fixture(), st = F.st;
+  ok(!Boot.isRunning(null) && !Boot.isRunning({}) && !Boot.isRunning({ en: 'x' }), 'no data: nothing running');
+  ok(!Boot.isRunning(M.serialize(st)), 'empty state: nothing running');
+  add(st, 'pWeb', '', at('2026-12-07', 9, 0), at('2026-12-07', 10, 0), 'done');
+  ok(!Boot.isRunning(JSON.parse(JSON.stringify(M.serialize(st)))), 'stopped entries only');
+  M.startTimer(st, { p: 'pApp', d: 'run' }, NOW - 60, 'devx');
+  ok(Boot.isRunning(JSON.parse(JSON.stringify(M.serialize(st)))), 'a running timer in the synced blob');
+  M.stopTimer(st, NOW);
+  ok(!Boot.isRunning(JSON.parse(JSON.stringify(M.serialize(st)))), 'stopped again');
+  M.startTimer(st, {}, NOW - 30, 'devx');
+  ok(Boot.isRunning(M.serialize(st)), 'a bare running timer (no project or description)');
+  eq(Boot.RUN_KEY, 'cade-timetracker-run', 'boot flag key');
 })();
 
 // ---------------------------------------------------------------- serialization & normalize

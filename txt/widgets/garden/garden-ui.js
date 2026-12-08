@@ -694,7 +694,7 @@
     out += segments(p, c);
     if (!g.end) {
       var j = M.nextIdx(c.R, c.idx), nx = j >= 0 ? c.R.list[j] : null;
-      out += '<div class="gd-acts">' + (nx ? '<button type="button" class="gd-btn primary" data-act="advance">' + SVG.next + (c.s.k === 'plan' ? sowVerb(p) + ' — ' + esc(nx.n) : 'Now ' + esc(nx.n)) + '</button>' : '') +
+      out += '<div class="gd-acts">' + (nx ? '<button type="button" class="gd-btn primary" data-act="advance">' + SVG.next + (c.s.k === 'plan' ? sowVerb(p) + ' — ' + esc(nx.n) : 'Move to ' + esc(nx.n)) + '</button>' : '') +
         '<button type="button" class="gd-btn" data-act="pick-stage">Set stage…</button></div>';
       if (c.s.k === 'plan') out += planLine(p);
     } else {
@@ -984,7 +984,11 @@
   // The stage a new plant most likely is in.
   function defaultStage(p) {
     var R = M.resolveStages(st(), p), at = function (id) { return M.idxOf(R.list, id) >= 0; };
-    if (p.cat === 'house') return at('growth') ? 'growth' : R.list[0].id;
+    if (p.cat === 'house' || (p.ind && !p.si && !p.ds)) {
+      // Indoors in the rest season (fall–winter), a plant is most likely resting.
+      if (at('rest') && M.restSpan(st().cfg, p, P.today)[0] === P.today) return 'rest';
+      return at('growth') ? 'growth' : R.list[0].id;
+    }
     if (p.how === 'plant') return at('transplanted') ? 'transplanted' : at('planted') ? 'planted' : R.list[0].id;
     return R.list[0].id;
   }
@@ -1033,7 +1037,7 @@
     var locs = locations();
     out += '<div class="gd-row2">' + fld('Where', '<input type="text" class="gd-in" data-f="loc" maxlength="40" list="gd-locs" value="' + esc(F.loc) + '" placeholder="' + (garden ? 'Raised bed, Patio pots…' : 'Living room, Kitchen sill…') + '">' +
       '<datalist id="gd-locs">' + locs.map(function (l) { return '<option value="' + esc(l) + '">'; }).join('') + '</datalist>', 'grow') +
-      fld(garden ? 'Sown / planted' : 'Since', '<input type="date" class="gd-in" data-f="d0" max="' + M.addDays(P.today, 400) + '" value="' + esc(F.d0) + '">') + '</div>';
+      fld(garden ? 'Sown / planted' : 'Acquired', '<input type="date" class="gd-in" data-f="d0" max="' + M.addDays(P.today, 400) + '" value="' + esc(F.d0) + '">') + '</div>';
     if (garden) {
       out += fld('How it starts', '<div class="gd-seg wide" role="group">' + [['indoor', 'Seeds indoors'], ['direct', 'Sown outside'], ['plant', 'A start / bulb']].map(function (o) {
         return '<button type="button" class="' + (F.how === o[0] ? 'on' : '') + '" data-act="f-how" data-v="' + o[0] + '" aria-pressed="' + (F.how === o[0]) + '">' + o[1] + '</button>';

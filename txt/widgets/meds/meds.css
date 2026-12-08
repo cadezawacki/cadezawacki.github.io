@@ -251,7 +251,8 @@ textarea.mz-in { resize: vertical; line-height: 1.45; min-height: 64px; }
   font: inherit; font-size: 12.5px; font-weight: 600; min-height: 34px; padding: 0 11px; border-radius: 9px; cursor: pointer; white-space: nowrap;
   border: 1px solid var(--border); background: var(--surface); color: var(--text); display: inline-flex; align-items: center; gap: 5px; touch-action: manipulation;
 }
-.mz-b.take { border-color: var(--accent); background: var(--accent); color: #fff; }
+.mz-b.take { border-color: color-mix(in srgb, var(--accent) 45%, transparent); background: var(--surface); color: var(--accent); }
+.mz-row.s-due .mz-b.take, .mz-row.s-late .mz-b.take, .mz-row.s-snoozed .mz-b.take { background: var(--surface); }
 .mz-b.take.quiet { background: transparent; color: var(--accent); border-color: color-mix(in srgb, var(--accent) 40%, transparent); }
 .mz-b.q { border-color: transparent; background: transparent; color: var(--text-muted); font-weight: 500; }
 .mz-row.s-due .mz-b.q, .mz-row.s-late .mz-b.q { background: color-mix(in srgb, var(--surface) 70%, transparent); }
@@ -475,7 +476,7 @@ textarea.mz-in { resize: vertical; line-height: 1.45; min-height: 64px; }
 .mz-times { display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
 .mz-times > .mz-btn { align-self: flex-start; }
 .mz-trow { display: flex; align-items: center; gap: 8px; }
-.mz-trow > input[type="time"] { flex: 0 0 132px; width: 132px; }
+.mz-trow > input[type="time"] { flex: 0 0 140px; width: 140px; }
 .mz-trow .mz-amt { flex: 1 1 auto; }
 .mz-taper { display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
 .mz-taper > .mz-btn { align-self: flex-start; }
@@ -511,7 +512,6 @@ textarea.mz-in { resize: vertical; line-height: 1.45; min-height: 64px; }
 @container (max-width: 380px) {
   .mz-grid3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .mz-grid-nm { grid-template-columns: minmax(0, 1fr); }
-  .mz-trow > input[type="time"] { flex-basis: 116px; width: 116px; }
 }
 
 /* ---- undo bar ---- */
@@ -540,7 +540,7 @@ textarea.mz-in { resize: vertical; line-height: 1.45; min-height: 64px; }
   .mz-card:hover, .mz-pre:hover, .mz-chip:hover:not(.on), .mz-dw:hover:not(.on) { background: var(--surface-hover); }
   .mz-card.dim:hover { opacity: 1; }
   .mz-b:hover { background: var(--surface-hover); }
-  .mz-b.take:hover { background: var(--accent-hover, var(--accent)); }
+  .mz-b.take:hover, .mz-row .mz-b.take:hover { background: var(--accent-bg); }
   .mz-b.take.quiet:hover { background: var(--accent-bg); }
   .mz-b.q:hover { background: var(--surface-hover); color: var(--text); }
   .mz-cd:hover:not(.sel) { box-shadow: inset 0 0 0 1px var(--text-muted); }

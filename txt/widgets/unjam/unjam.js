@@ -473,8 +473,8 @@
   // prune, budget }. Deterministic for a seed. With opt.step it returns a
   // stepper instead: call step() until it returns a result (time slicing).
   function generator(seed, opt) {
-    var r = rng(seed), tries = 0, best = null, cur = null, curScore = -1, iter = 0;
-    var climb = opt.climb || 0, budget = opt.budget || 4000;
+    var r = rng(seed), tries = 0, cur = null, curScore = -1, stale = 0;
+    var climb = opt.climb || 0, budget = opt.budget || 20000, limit = opt.limit || (climb ? 40000 : 150000);
     function accept(h) {
       if (h.moves < opt.lo || h.moves > opt.hi) return null;
       var P = opt.prune === false ? h.P : prune(h.P, h.moves, r, opt.keep || 0);
@@ -483,28 +483,23 @@
       return { P: canonical(P), moves: h.moves, states: h.states, tries: tries };
     }
     function step() {
-      if (tries >= budget) return best ? best : { fail: true, tries: tries };
+      if (tries >= budget) return { fail: true, tries: tries };
       tries++;
-      var h, res;
-      if (!climb || !cur || iter >= climb) {
-        iter = 0;
+      var h;
+      if (!climb || !cur || stale >= climb) {           // a fresh random lot
+        stale = 0;
         cur = randomLot(r, opt);
-        h = hardest(cur, opt.limit);
+        h = hardest(cur, limit);
         curScore = h ? h.moves : -1;
-        if (h && (res = accept(h))) return res;
-        return null;
+        return h ? accept(h) : null;
       }
-      iter++;
-      var Q = mutate(cur, r, opt);
-      if (!Q) return null;
-      h = hardest(Q, opt.limit);
-      if (!h) return null;
-      if (h.moves >= curScore || (h.moves > opt.hi && r() < 0.5)) {
-        cur = h.moves > opt.hi ? cur : Q;
-        curScore = h.moves > opt.hi ? curScore : h.moves;
-        if ((res = accept(h))) return res;
-      }
-      return null;
+      var Q = mutate(cur, r, opt);                       // or a step of the climb
+      h = Q ? hardest(Q, limit) : null;
+      if (!h || h.moves > opt.hi) { stale++; return null; }
+      stale = h.moves > curScore ? 0 : stale + 1;
+      if (h.moves < curScore) return null;
+      cur = Q; curScore = h.moves;
+      return accept(h);
     }
     return step;
   }

@@ -351,7 +351,7 @@ button.gd-chip { cursor: pointer; touch-action: manipulation; }
 .gd-form { padding-bottom: 8px; }
 .gd-cgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 6px 10px; }
 .gd-cin { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text); min-width: 0; }
-.gd-cin span { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gd-cin span { flex: 1 1 auto; min-width: 0; line-height: 1.2; overflow-wrap: anywhere; }
 .gd-cin .gd-in { width: 58px; flex: none; text-align: right; font-variant-numeric: tabular-nums; }
 .gd-more-f { margin-top: 10px; border-top: 1px solid var(--border); padding-top: 6px; }
 .gd-more-f summary { cursor: pointer; list-style: none; padding: 6px 0; display: flex; align-items: center; gap: 6px; }

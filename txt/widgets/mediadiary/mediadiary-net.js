@@ -313,11 +313,23 @@
       }
       if (kind === 'b') {
         var isbn = cleanIsbn(q);
-        var p = isbn ? run('Open Library', url.olIsbn(isbn), function (j) { return olIsbn(j, isbn); }) : Promise.resolve(null);
-        return p.then(function (r) {
-          if (r && r.length) return r;
-          return run('Open Library', url.olSearch(isbn || q), olSearch);
-        }).then(function (r) { rep.results = r || []; return rep; });
+        if (!isbn) return run('Open Library', url.olSearch(q), olSearch).then(function (r) { rep.results = r || []; return rep; });
+        // An ISBN names one edition (its pages, cover); the work search adds the first-published year and subjects.
+        return Promise.all([run('Open Library', url.olIsbn(isbn), function (j) { return olIsbn(j, isbn); }), run('Open Library', url.olSearch(isbn), olSearch)]).then(function (two) {
+          var ed = two[0] || [], wk = two[1] || [];
+          if (ed.length && wk.length) {
+            var e = ed[0], w = wk[0];
+            if (w.y && (!e.y || w.y < e.y)) e.y = w.y;
+            if ((!e.g || !e.g.length) && w.g && w.g.length) e.g = w.g;
+            if ((!e.by || !e.by.length) && w.by && w.by.length) e.by = w.by;
+            if (!e.img && w.img) e.img = w.img;
+            if (!e.pg && w.pg) e.pg = w.pg;
+          }
+          rep.ok = rep.ok.filter(function (x, i, a) { return a.indexOf(x) === i; });
+          rep.failed = ed.length || wk.length ? [] : rep.failed.filter(function (x, i, a) { return a.indexOf(x) === i; });
+          rep.results = ed.length ? ed : wk;
+          return rep;
+        });
       }
       // Films: Wikipedia (posters + descriptions + Wikidata ids); its REST title search if the action API is busy; iTunes to fill in.
       return run('Wikipedia', url.wpSearch(q), wpSearch).then(function (wp) {
