@@ -628,6 +628,13 @@ test('participants: parsing a pasted list', function () {
   ok(!E.started(T));
 });
 
+test('labels: a match against a bye names whoever reaches it', function () {
+  var T = E.create({ fmt: 'de', names: ['Ada', 'Bea', 'Cyd', 'Dev', 'Eli'].map(function (n) { return { n: n }; }) });
+  var md = E.markdown(T, E.build(T), { bracket: 'tree' });
+  ok(md.indexOf('L2-1: Loser W1-2 vs Loser W2-2') >= 0, 'pass-through label');
+  ok(!/Winner L1-/.test(md), 'no bye match is named');
+});
+
 // ---- sharing and exports --------------------------------------------------------------------
 test('public view: nothing private, and it rebuilds the same bracket', function () {
   var T = mkT('de', 6);

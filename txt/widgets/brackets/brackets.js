@@ -594,6 +594,7 @@
     U.dirty = false;
     var sc = screen(), key = screenKey(sc);
     renderBanner();
+    var fe = document.activeElement, had = key !== U.key && fe && U.main.contains(fe), fsel = had ? focusSel(fe) : null;
     if (key !== U.key) {
       destroyViews();
       U.key = key;
@@ -602,6 +603,7 @@
       if (AFTER[sc]) AFTER[sc]();
     }
     if (PATCH[sc]) PATCH[sc]();
+    if (had && !U.sk) { var g = fsel && U.main.querySelector(fsel); try { (g || U.root).focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
     if (U.sk) fillSheet();
   }
   function screen() {
@@ -618,11 +620,10 @@
   function fill(name, html) {
     var el = U.main.querySelector('[data-p="' + name + '"]');
     if (!el || el.__h === html) return el;
-    var f = document.activeElement, sel = null;
-    if (f && el.contains(f) && f.getAttribute('data-a')) sel = '[data-a="' + f.getAttribute('data-a') + '"]' + (f.getAttribute('data-v') != null ? '[data-v="' + f.getAttribute('data-v') + '"]' : '');
+    var f = document.activeElement, had = f && el.contains(f), sel = had ? focusSel(f) : null;
     el.__h = html;
     el.innerHTML = html;
-    if (sel) { var g = el.querySelector(sel); if (g && !g.disabled) g.focus(); }
+    if (had) { var g = sel && el.querySelector(sel); try { (g && !g.disabled ? g : U.root).focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
     return el;
   }
   function q(sel) { return U ? U.main.querySelector(sel) : null; }
@@ -842,6 +843,8 @@
       if (B.f === 'sw') {
         var S = B.swiss;
         bits.push('<span>Round <b class="bk-num">' + Math.max(1, S.rounds.length) + '</b> of ' + S.R + '</span>');
+        var lastR = S.rounds[S.rounds.length - 1];
+        if (lastR && lastR.bye != null) bits.push('<span class="bk-muted">Bye: ' + esc(E.nameOf(B, lastR.bye)) + '</span>');
         if (S.canPair && !spectator) bits.push(btn('pair', 'Pair round ' + S.next, { cls: 'bk-primary bk-small' }));
         else if (!S.rounds.length) bits.push('<span class="bk-muted">Not paired yet</span>');
       }
@@ -1485,10 +1488,16 @@
       [].forEach.call(parts, function (p) { var n = tmp.querySelector('[data-sp="' + p.getAttribute('data-sp') + '"]'); if (n && n.innerHTML !== p.innerHTML) p.innerHTML = n.innerHTML; });
       return;
     }
-    var fa = document.activeElement, sel = fa && U.sheet.contains(fa) && fa.getAttribute('data-a') ? '[data-a="' + fa.getAttribute('data-a') + '"]' + (fa.getAttribute('data-v') != null ? '[data-v="' + fa.getAttribute('data-v') + '"]' : '') : null;
+    var had = U.sheet.contains(ae), sel = had ? focusSel(ae) : null;
     U.sheet.__h = html;
     U.sheet.innerHTML = '<div class="bk-sgrip" aria-hidden="true"></div>' + html;
-    if (sel) { var g = U.sheet.querySelector(sel); if (g) g.focus(); }
+    if (had) { var g = sel && U.sheet.querySelector(sel); try { (g || U.sheet).focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
+  }
+  // a selector for the same control after a re-render (data-a / data-in, and data-v)
+  function focusSel(el) {
+    var k = el.getAttribute('data-a') != null ? 'data-a' : el.getAttribute('data-in') != null ? 'data-in' : null;
+    if (!k) return null;
+    return '[' + k + '="' + el.getAttribute(k) + '"]' + (el.getAttribute('data-v') != null ? '[data-v="' + el.getAttribute('data-v') + '"]' : '');
   }
   function sheetHead(title, sub) {
     return '<div class="bk-shd"><div class="bk-shtxt"><div class="bk-h3">' + title + '</div>' + (sub ? '<div class="bk-hsub">' + sub + '</div>' : '') + '</div>' + ib('close', 'x', 'Close') + '</div>';

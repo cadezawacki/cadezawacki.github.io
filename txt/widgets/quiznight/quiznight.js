@@ -1651,7 +1651,7 @@
     try { if (document.fullscreenElement === u.el) document.exitFullscreen().catch(noop); } catch (e) { /* ignore */ }
     libFlush();
     U = null;
-    try { if (!document.documentElement.classList.contains('cade-solo')) Cade.editor.focus(); } catch (e) { /* ignore */ }
+    try { if (!solo()) Cade.editor.focus(); } catch (e) { /* ignore */ }
   }
   // Keyboard focus stays in the panel while you use it: a re-render that removes the focused
   // button (Next, Kick, a sheet closing) hands focus to the panel itself, not the page, so
@@ -2016,7 +2016,7 @@
         leaveLib(quiz || quizById(id));
       },
       imgGet: imgGet, imgPut: imgPut, picOf: picOf,
-      noteText: noteText, toNote: toNote, keepFocus: keepFocus,
+      noteText: noteText, toNote: toNote, keepFocus: keepFocus, canNote: !solo(),
       back: function () { leaveLib(null); },
       scroller: U.main
     };
@@ -2031,6 +2031,8 @@
     setMode('home');
   }
   // The open note: its selection, or all of it.
+  // A solo link (?widget=quiznight) shows the panel without the note.
+  function solo() { return document.documentElement.classList.contains('cade-solo'); }
   function noteText() {
     var ed = Cade.editor;
     try {
@@ -2042,7 +2044,7 @@
   }
   function toNote(text, what) {
     var ed = Cade.editor;
-    if (!ed || !ed.state || document.documentElement.classList.contains('cade-solo')) { toast('No note is open here — copy it instead', 'error'); return false; }
+    if (!ed || !ed.state || solo()) { toast('No note is open here — copy it instead', 'error'); return false; }
     if (ed.state.readOnly) { toast('Read-only mode — editing is locked', 'error'); return false; }
     var doc = ed.state.doc, line = doc.lineAt(ed.state.selection.main.head);
     var ins = (line.text.trim() ? '\n\n' : '') + text;
@@ -2426,9 +2428,11 @@
   };
   AFTER['h-final'] = function () { var cv = q('.qn-confetti'); if (cv) setTimeout(function () { if (U && cv.isConnected) confetti(cv); }, 250); };
   PATCH['h-final'] = function () {
-    var has = X.view.fin.players.length;
-    fill('ctl', '<div class="qn-ctlrow">' + btn('again', 'Play again', { icon: 'replay', cls: 'qn-quiet' }) + (has ? btn('copy-res', 'Copy', { icon: 'copy', cls: 'qn-quiet', title: 'Copy the results as a Markdown table' }) : '') +
-      '<span class="qn-sp"></span>' + (has ? btn('note-res', 'Add results to the note', { icon: 'note', cls: 'qn-primary qn-go', primary: 1 }) : '') + '</div>');
+    var has = X.view.fin.players.length, note = has && !solo();
+    fill('ctl', '<div class="qn-ctlrow">' + btn('again', 'Play again', { icon: 'replay', cls: 'qn-quiet' }) +
+      (note ? btn('copy-res', 'Copy', { icon: 'copy', cls: 'qn-quiet', title: 'Copy the results as a Markdown table' }) : '') + '<span class="qn-sp"></span>' +
+      (note ? btn('note-res', 'Add results to the note', { icon: 'note', cls: 'qn-primary qn-go', primary: 1 })
+        : has ? btn('copy-res', 'Copy the results', { icon: 'copy', cls: 'qn-primary qn-go', primary: 1, title: 'Copy the results as a Markdown table' }) : '') + '</div>');
   };
   function resultsText() {
     var v = X.view;
@@ -2474,8 +2478,8 @@
   BUILD['g-lobby'] = function () {
     return '<div class="qn-stack qn-glob">' +
       '<div class="qn-me" data-p="me"></div>' +
-      '<section class="qn-card"><div class="qn-lab">Your look</div><div data-p="look"></div></section>' +
-      '<section class="qn-card"><div class="qn-lab">Players <span class="qn-num" data-p="pcount"></span></div><div class="qn-chipsl" data-p="pl"></div></section></div>';
+      '<section class="qn-sec"><div class="qn-lab">Your look</div><div class="qn-stack" data-p="look"></div></section>' +
+      '<section class="qn-sec"><div class="qn-lab">Players <span class="qn-num" data-p="pcount"></span></div><div class="qn-chipsl" data-p="pl"></div></section></div>';
   };
   PATCH['g-lobby'] = function () {
     var x = X, v = x.view, me = meOf(v), ids = Object.keys(v.pl).sort(function (a, b) { return v.pl[a].j - v.pl[b].j; });
@@ -2691,7 +2695,7 @@
     if (!p) return;
     var r = Model.act(x.M, 'answer', { p: p, k: v.k, v: val }, Date.now(), present(x));
     U.ppTurn = null;
-    if (r === true) { commit(x); toast('Locked in — pass it on', 'success', 1600); }
+    if (r === true) commit(x);   // the pass screen ticks their name: pass it on
     else { toast(why(r), 'error'); render(); }
   }
 

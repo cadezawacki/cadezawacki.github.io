@@ -384,7 +384,7 @@ html.cade-solo .qn-main.qn-fit { padding: 12px max(12px, calc((100% - 560px) / 2
   display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 10px; border-radius: var(--radius-md, 6px);
   border: 1px solid var(--border); background: var(--surface); font: inherit; font-weight: 600; color: var(--text); cursor: pointer; text-align: left;
 }
-.qn-ppb span { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.qn-ppb > span:not(.qn-av) { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .qn-ppb .qn-i { color: var(--success); }
 .qn-ppb.is-in, .qn-ppb.is-out { opacity: 0.55; cursor: default; background: var(--surface-2); }
 @media (hover: hover) { .qn-ppb:hover:not(:disabled) { border-color: var(--accent); } }
@@ -745,6 +745,7 @@ html.cade-solo .qn-main.qn-fit { padding: 12px max(12px, calc((100% - 560px) / 2
   .qn-btn, .qn-small, .qn-seg button, .qn-tog, .qn-link, .qn-sw, .qn-avb, .qne-cat, .qne-addb, .qne-types button { min-height: 44px; }
   .qn-ib { min-width: 44px; height: 44px; }
   .qn-chip { height: 44px; border-color: transparent; }
+  .qn-avbtn { min-width: 44px; min-height: 44px; margin: -8px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; }
   .qn-bar { padding-top: 2px; padding-bottom: 2px; }
   .qne-step button { width: 44px; height: 44px; }
   .qne-mark { width: 44px; height: 44px; }

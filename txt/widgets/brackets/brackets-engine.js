@@ -1099,9 +1099,17 @@
 
   // ---------------------------------------------------------------- reading helpers
   function nameOf(B, i) { return i === BYE ? 'bye' : i == null ? 'TBD' : B.pi[i] ? B.pi[i].n : '?'; }
-  function srcLabel(B, src) {
+  function srcLabel(B, src, depth) {
     if (!src) return 'TBD';
-    if (src.m) { var M = B.mi[src.m]; return (src.t === 'w' ? 'Winner ' : 'Loser ') + (M ? M.code : src.m); }
+    if (src.m) {
+      var M = B.mi[src.m];
+      // the winner of a match against a bye is whoever reaches it: name that source instead
+      if (M && src.t === 'w' && (depth || 0) < 8 && (M.a === BYE) !== (M.b === BYE)) {
+        var other = M.a === BYE ? 1 : 0, v = other ? M.b : M.a;
+        return v != null ? nameOf(B, v) : srcLabel(B, other ? M.sb : M.sa, (depth || 0) + 1);
+      }
+      return (src.t === 'w' ? 'Winner ' : 'Loser ') + (M ? M.code : src.m);
+    }
     if (src.q != null && B.qual && B.qual[src.q]) { var q = B.qual[src.q]; return groupName(q.g) + (q.t + 1); }
     return 'TBD';
   }

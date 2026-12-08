@@ -1390,6 +1390,7 @@
     clearTimeout(flushT);
     flushT = setTimeout(flush, 350);
     rearm();
+    clearHandledAlerts();
   }
   function onRemote(data) {
     var remote = Model.normalize(data, Date.now());
@@ -1502,16 +1503,35 @@
     }).catch(direct);
   }
   // The shared alert card (chime, repeats until acknowledged), when the app has one.
+  // Raised cards are remembered so checking the doses off anywhere (the panel, another
+  // device) clears the card and its system notification.
+  var raised = {};
   function raiseAlert(due, txt) {
     var CA = window.CadeAlerts, slots = due.map(function (d) { return d.slot; });
     if (!CA || typeof CA.raise !== 'function' || !slots.length) return false;
     try {
-      CA.raise({ id: 'meds:' + slots.map(function (s) { return s.id; }).join(','), icon: ICON, title: txt.title, body: txt.body, source: NAME,
-        onDone: function () { mark(slots, 't', 0); },
-        onSnooze: function (min) { mark(slots, 'z', +min > 0 ? +min : 10); },
+      var id = 'meds:' + slots.map(function (s) { return s.id; }).join(',');
+      CA.raise({ id: id, icon: ICON, title: txt.title, body: txt.body, source: NAME, doneLabel: 'Mark taken',
+        onDone: function () { delete raised[id]; mark(slots, 't', 0); },
+        // CadeAlerts passes the snooze-until time (ms); a bare minute count is accepted too.
+        onSnooze: function (v) {
+          delete raised[id];
+          v = +v;
+          var min = v > 1e11 ? Math.max(1, Math.round((v - Date.now()) / 6e4)) : v > 0 ? v : 10;
+          mark(slots, 'z', min);
+        },
         onOpen: function () { open(true); } });
+      raised[id] = slots;
       return true;
     } catch (e) { return false; }
+  }
+  function clearHandledAlerts() {
+    var CA = window.CadeAlerts;
+    if (!CA || typeof CA.clear !== 'function' || !state) return;
+    Object.keys(raised).forEach(function (id) {
+      var open = raised[id].some(function (sl) { var r = Model.liveRec(state, sl.id); return !(r && (r.st === 't' || r.st === 's')); });
+      if (!open) { delete raised[id]; try { CA.clear(id); } catch (e) {} }
+    });
   }
   // From an alert card: take (now) or snooze the doses it named, unless they were dealt with since.
   function mark(slots, st, min) {

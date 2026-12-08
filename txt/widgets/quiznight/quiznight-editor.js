@@ -123,7 +123,7 @@
           btn('rnd-go', 'Make a mix', { icon: 'replay' }) + '</div></div></section>' +
         '<section class="qne-sec"><div class="qne-sechead"><div class="qn-lab">Your quizzes</div><span class="qn-sp"></span>' +
           '<span class="qne-meter' + (pct >= 85 ? ' is-full' : '') + '" title="Your quizzes sync between your devices; pictures take the most room."><i style="width:' + pct + '%"></i></span><span class="qne-metert qn-num">' + fmtKB(size) + ' of ' + fmtKB(ctx.LIB_MAX) + '</span></div>' +
-          (rows ? '<ul class="qne-list">' + rows + '</ul>' : '<div class="qne-emptyc"><p>No quizzes of your own yet.</p><p class="qn-hint">Start one from scratch, copy a starter pack to change it, or import one written in Markdown or JSON — even from your note.</p></div>') +
+          (rows ? '<ul class="qne-list">' + rows + '</ul>' : '<div class="qne-emptyc"><p>No quizzes of your own yet.</p><p class="qn-hint">Start one from scratch, copy a starter pack to change it, or import one written in Markdown or JSON' + (ctx.canNote ? ' — even from your note' : '') + '.</p></div>') +
         '</section>';
     }
 
@@ -146,7 +146,7 @@
           '<input class="qn-in qne-title" data-f="title" maxlength="' + MAX.title + '" value="' + esc(z.title) + '" aria-label="Quiz title" placeholder="Quiz title">' +
           '<span class="qne-saved" data-s="saved">' + savedText() + '</span></div>' +
         '<div class="qne-tools">' + btn('play', 'Play this quiz', { cls: 'qn-primary', icon: 'play' }) + '<span class="qn-sp"></span><span class="qn-lab">Export</span>' +
-          btn('x-md', 'Markdown', { icon: 'copy', cls: 'qn-small qn-quiet', title: 'Copy as Markdown' }) + btn('x-note', 'Note', { icon: 'note', cls: 'qn-small qn-quiet', title: 'Add to the note as Markdown' }) +
+          btn('x-md', 'Markdown', { icon: 'copy', cls: 'qn-small qn-quiet', title: 'Copy as Markdown' }) + (ctx.canNote ? btn('x-note', 'Note', { icon: 'note', cls: 'qn-small qn-quiet', title: 'Add to the note as Markdown' }) : '') +
           btn('x-json', 'JSON', { icon: 'down', cls: 'qn-small qn-quiet', title: 'Download as JSON (with pictures)' }) + '</div>' +
         '<p class="qne-probs' + (probs.length ? ' is-bad' : '') + '" data-s="probs">' + probsText(probs) + '</p>' +
         rounds + '<button type="button" class="qn-rowbtn qne-addround" data-e="r-add">' + icon('plus', 16) + '<span>Add a round</span><span class="qn-muted">up to ' + MAX.rounds + '</span></button>' +
@@ -237,8 +237,8 @@
     var HELP = '# Quiz title\n## Round title\n? Question {20s 200pts}\n- [x] Right option\n- Wrong option\n\n? True or false: a question\n- [x] True\n- False\n\n? Typed answer\n= Answer\n= Another spelling\n\n? Closest number\n~ 8849 ± 300 m\n\n? Buzz in\n! Answer for the host\n> A fact shown at the reveal';
     function importHtml() {
       return '<div class="qne-head">' + ib('lib', 'back', 'Back to your quizzes') + '<h2 class="qn-title">Import a quiz</h2></div>' +
-        '<p class="qn-sub">Paste Markdown or JSON, open a file, or take it from your note (its selection, or all of it).</p>' +
-        '<div class="qn-row">' + btn('imp-note', 'From the note', { icon: 'note', cls: 'qn-small' }) + btn('imp-file', 'Open a file…', { icon: 'down', cls: 'qn-small' }) +
+        '<p class="qn-sub">Paste Markdown or JSON, open a file' + (ctx.canNote ? ', or take it from your note (its selection, or all of it)' : '') + '.</p>' +
+        '<div class="qn-row">' + (ctx.canNote ? btn('imp-note', 'From the note', { icon: 'note', cls: 'qn-small' }) : '') + btn('imp-file', 'Open a file…', { icon: 'down', cls: 'qn-small' }) +
           '<input type="file" accept=".json,.md,.markdown,.txt,application/json,text/markdown,text/plain" data-f="impfile" hidden>' +
           '<span class="qn-sp"></span>' + btn('imp-help', E.help ? 'Hide the format' : 'The Markdown format', { cls: 'qn-small qn-quiet' }) + '</div>' +
         (E.help ? '<pre class="qne-help">' + esc(HELP) + '</pre>' : '') +
