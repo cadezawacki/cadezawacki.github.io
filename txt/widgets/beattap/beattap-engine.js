@@ -547,7 +547,7 @@
     easy:   { lanes: 3, grid: 4, nps: 1.05, minGap: 0.40, jack: 0.55, holdMin: 0.9, holdP: 0.35, chordSal: 99, maxNps: 2.6, off: 9 },
     normal: { lanes: 4, grid: 2, nps: 1.9, minGap: 0.20, jack: 0.32, holdMin: 0.6, holdP: 0.45, chordSal: 99, maxNps: 4.2, off: 9 },
     hard:   { lanes: 4, grid: 1, nps: 3.0, minGap: 0.14, jack: 0.22, holdMin: 0.45, holdP: 0.55, chordSal: 6.5, maxNps: 6.6, off: 1.6 },
-    expert: { lanes: 4, grid: 1, nps: 4.6, minGap: 0.10, jack: 0.16, holdMin: 0.36, holdP: 0.6, chordSal: 5.2, maxNps: 9.6, off: 0.4 }
+    expert: { lanes: 4, grid: 1, nps: 4.5, minGap: 0.10, jack: 0.16, holdMin: 0.36, holdP: 0.6, chordSal: 5.6, maxNps: 9.6, off: 0.4 }
   };
   var ENERGY = { intro: 0.5, verse: 0.9, chorus: 1.15, bridge: 0.72, outro: 0.55 };
   var DRUM_SAL = [2, 2, 1.8, 0.35, 0.6, 0.8, 0.2, 1.2, 1.5];
@@ -683,7 +683,7 @@
       var holds = notes.filter(function (n) { return n.hold; });
       var extra = [];
       notes.forEach(function (n) {
-        if (n.hold || n.sal < P.chordSal) return;
+        if (n.hold || n.sal < P.chordSal || n.s % (diff === 'hard' ? song.barSteps : 4) !== 0) return;
         for (var h = 0; h < holds.length; h++) if (holds[h] !== n && n.t >= holds[h].t - 1e-9 && n.t <= holds[h].end + 1e-9) return;
         var order = lanes === 4 ? [[0, 2], [1, 3], [0, 3]] : [[0, 2]];
         var opts = [];

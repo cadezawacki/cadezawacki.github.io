@@ -318,6 +318,8 @@ async function main() {
   eq(row(C.inspect(hx('3f c0 00 00'), false), 'f32').a, '1.5', 'inspect float32 BE');
   eq(row(C.inspect(hx('00 00 c0 3f'), true), 'f32').a, '1.5', 'inspect float32 LE');
   eq(row(C.inspect(hx('cd cc cc 3d'), true), 'f32').a, '0.1', 'inspect float32 shortest form');
+  eq(row(C.inspect(hx('ff d8 ff e0'), true), 'f32').a, '-1.4748612e+20', 'inspect float32 large uses an exponent');
+  eq(row(C.inspect(hx('43 30 00 00 00 00 00 00'), false), 'f64').a, '4503599627370496', 'inspect float64 2^52 stays whole');
   eq(row(C.inspect(hx('18 2d 44 54 fb 21 09 40'), true), 'f64').a, String(Math.PI), 'inspect float64 pi');
   eq(row(C.inspect(hx('00 00 80 ff'), true), 'f32').a, '-Infinity', 'inspect float32 -inf');
   eq(row(C.inspect(hx('00 00 c0 7f'), true), 'f32').a, 'NaN', 'inspect float32 NaN');

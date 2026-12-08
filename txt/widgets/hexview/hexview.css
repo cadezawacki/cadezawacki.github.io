@@ -103,7 +103,7 @@
 .hx-tabs { flex: 0 0 auto; display: flex; gap: 2px; padding: 4px 6px; border-bottom: 1px solid var(--border); overflow-x: auto; scrollbar-width: none; }
 .hx-tabs::-webkit-scrollbar { display: none; }
 .hx-tab {
-  font: inherit; font-size: 12px; font-weight: 500; min-height: 28px; padding: 4px 9px; border: none; border-radius: var(--radius-md, 6px);
+  font: inherit; font-size: 12px; font-weight: 500; min-height: 28px; padding: 4px 7px; border: none; border-radius: var(--radius-md, 6px);
   background: transparent; color: var(--text-muted); cursor: pointer; white-space: nowrap; touch-action: manipulation; position: relative;
 }
 .hx-tab.on { color: var(--text); background: var(--surface-2); }

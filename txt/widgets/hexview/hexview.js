@@ -1119,7 +1119,7 @@
   // ---------------------------------------------------------------- side panel
   function renderTabs() {
     var tabs = [['inspect', 'Inspect'], ['structure', 'Structure'], ['search', 'Search'], ['tools', 'Tools']];
-    if (S.docB) tabs.push(['diff', 'Compare']);
+    if (S.docB) tabs.push(['diff', 'Diff']);
     if (S.prefs.tab === 'diff' && !S.docB) S.prefs.tab = 'inspect';
     var h = tabs.map(function (t) {
       var onp = S.prefs.tab === t[0] && !(S.narrow && S.prefs.sideMin);
@@ -1127,6 +1127,8 @@
     }).join('');
     if (S.narrow) h += '<button type="button" class="hx-tab collapse" data-act="side-min" aria-label="' + (S.prefs.sideMin ? 'Show the side panel' : 'Hide the side panel') + '">' + (S.prefs.sideMin ? '▴' : '▾') + '</button>';
     S.el.tabs.innerHTML = h;
+    var on = S.el.tabs.querySelector('.hx-tab.on');
+    if (on && on.scrollIntoView && S.el.tabs.scrollWidth > S.el.tabs.clientWidth) { try { on.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) { /* fine */ } }
     syncSideMin();
   }
   function setTab(t) {
@@ -1230,7 +1232,7 @@
     if (!t) return '<div class="hx-note">Detecting the file type…</div>';
     var p = d.parse, sum = p && p.summary ? p.summary : '';
     return '<div class="hx-type"><span class="hx-badge hx-cat-' + esc(t.cat) + '">' + esc(t.id === 'bin' ? 'BIN' : t.ext || t.id) + '</span><div style="min-width:0">' +
-      '<div class="hx-tn">' + esc(t.name) + '</div><div class="hx-tm">' + esc([t.mime, C.fmtSize(d.size) + ' (' + C.fmtInt(d.size) + ' B)'].filter(Boolean).join(' · ')) + '</div>' +
+      '<div class="hx-tn">' + esc(t.name) + '</div><div class="hx-tm">' + esc([t.mime, C.fmtSize(d.size) + (d.size >= 1024 ? ' (' + C.fmtInt(d.size) + ' B)' : '')].filter(Boolean).join(' · ')) + '</div>' +
       (sum ? '<div class="hx-tm" style="color:var(--text)">' + esc(sum) + '</div>' : '') + '</div></div>';
   }
   function renderStructure() {

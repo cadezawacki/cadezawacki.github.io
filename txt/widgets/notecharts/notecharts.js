@@ -282,7 +282,12 @@
       } catch (e) {}
     }
     // the open note changes: refresh a moment later
-    P.onEd = function (u) { if (P && u.docChanged && usesSource(activeName())) { clearTimeout(P.edT); P.edT = setTimeout(function () { schedule(0); }, 350); } };
+    P.onEd = function (u) {
+      if (!P || !u.docChanged) return;
+      // keep following the block being edited as text above it changes
+      if (P.target >= 0) { try { P.target = u.changes.mapPos(P.target, 1); } catch (e) {} }
+      if (usesSource(activeName())) { clearTimeout(P.edT); P.edT = setTimeout(function () { schedule(0); }, 350); }
+    };
     try { Cade.onEditorUpdate(P.onEd); } catch (e) {}
     if (typeof ResizeObserver === 'function') {
       var lastW = 0;

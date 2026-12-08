@@ -89,7 +89,7 @@
     // ---- weighted tables: 'a:5 e:5 _:2' (underscore = empty) ----------------------
     function T(spec) {
       var v = [], c = [], t = 0;
-      L(spec).forEach(function (tok) {
+      spec.split(/\s+/).filter(Boolean).forEach(function (tok) {
         var i = tok.lastIndexOf(':'), w = i > 0 ? +tok.slice(i + 1) : 1, s = i > 0 ? tok.slice(0, i) : tok;
         if (!(w > 0)) return;
         t += w; v.push(s === '_' ? '' : s.replace(/_/g, ' ')); c.push(t);
@@ -248,15 +248,15 @@
     }
     var NU_OPEN = { a: 'ah', e: 'eh', i: 'ee', o: 'oh', u: 'oo', y: 'ee', ae: 'ay', ai: 'eye', au: 'ow', ay: 'ay', ee: 'ee', ei: 'ay', eu: 'yoo', ey: 'ay', oa: 'oh', oo: 'oo', ou: 'oo', oy: 'oy', aa: 'ah', ii: 'ee', uu: 'oo' };
     var NU_CLOSED = { a: 'a', e: 'e', i: 'i', o: 'o', u: 'u', y: 'i', aa: 'ah', ii: 'ee', uu: 'oo' };
-    function rsOn(on, nu) {
+    function rsOn(on, nu, first) {
       var s = on.replace(/qu$/, 'kw').replace(/ph/g, 'f').replace(/wh/g, 'w').replace(/gh/g, 'g').replace(/dh/g, 'th')
-        .replace(/q/g, 'k').replace(/^x/, 'z').replace(/x/g, 'ks');
-      s = s.replace(/c(?!h)/g, /^[eiy]/.test(nu) ? 's' : 'k');
+        .replace(/q/g, 'k').replace(/^x/, first ? 'z' : 'ks').replace(/x/g, 'ks');
+      s = s.replace(/c$/, /^[eiy]/.test(nu) ? 's' : 'k').replace(/c(?!h)/g, 'k');
       return s.replace(/(.)\1/g, '$1');
     }
     function rsCo(co) {
       return co.replace(/ck/g, 'k').replace(/ph/g, 'f').replace(/x/g, 'ks').replace(/q/g, 'k').replace(/c(?!h)/g, 'k')
-        .replace(/dh/g, 'th').replace(/gh$/, '').replace(/(.)\1/g, '$1');
+        .replace(/dh/g, 'th').replace(/gh$/, 'g').replace(/(.)\1/g, '$1');
     }
     function respellSeg(seg, st) {
       st = st || {};
@@ -266,8 +266,8 @@
       var parts = syl.map(function (s, i) {
         if (!s.nu) return s.on;
         var open = !s.co, nu = (open ? NU_OPEN[s.nu] : (NU_CLOSED[s.nu] || NU_OPEN[s.nu])) || s.nu;
-        if (s.nu === 'u' && !open && /^r/.test(s.co)) nu = 'ur';
-        return rsOn(s.on, s.nu) + nu + rsCo(s.co);
+        if (nu === 'eye' && (s.on || s.co)) nu = 'y';
+        return rsOn(s.on, s.nu, i === 0) + nu + rsCo(s.co);
       });
       // geminate across a boundary: thal-lan → thal-an
       for (var i = 1; i < parts.length; i++) {
@@ -280,7 +280,7 @@
     }
     function respell(word, st) {
       return fold(word).replace(/[’']/g, "'").split(/\s+/).map(function (w) {
-        return w.split(/(['\-])/).map(function (x) { return x === "'" ? '' : x === '-' ? ' ' : x ? respellSeg(x, st) : ''; }).join('');
+        return w.split(/(['\-])/).map(function (x) { return x === "'" ? '’' : x === '-' ? '-' : x ? respellSeg(x, st) : ''; }).join('').replace(/’’/g, '’');
       }).join(' ');
     }
 
@@ -320,7 +320,7 @@
     }
 
     // ---- avoid-list: famous fictional names, real bands, trademarks ------------------------
-    var AVOID_TOK = set('legolas gandalf galadriel elrond arwen aragorn frodo bilbo gimli thorin smaug sauron saruman boromir faramir eowyn feanor luthien beren thranduil celebrimbor gollum smeagol balrog drizzt elminster raistlin tasslehoff geralt yennefer ciri kvothe daenerys tyrion targaryen lannister stark hodor atreides harkonnen muaddib skywalker kenobi vader yoda chewbacca palpatine anakin ahsoka grogu spock picard worf klingon romulan ferengi vulcan zelda hyrule ganondorf sephiroth aerith tifa kerrigan arthas thrall jaina illidan sylvanas azeroth tamriel skyrim morrowind thedas ferelden faerun waterdeep neverwinter krynn eberron greyhawk mordor gondor rohan rivendell lothlorien mirkwood moria erebor hogwarts hermione dumbledore voldemort hagrid westeros winterfell arrakis tatooine coruscant alderaan naboo dagobah kashyyyk gallifrey dalek krypton wakanda narnia aslan excalibur mjolnir stormbringer glamdring orcrist anduril narsil frostmourne ashbringer longclaw oathkeeper arkenstone silmaril palantir horcrux triforce keyblade necronomicon cthulhu zhentarim mordenkainen bigby otiluke tenser leomund drawmij nystul melf');
+    var AVOID_TOK = set('kitkat legolas gandalf galadriel elrond arwen aragorn frodo bilbo gimli thorin smaug sauron saruman boromir faramir eowyn feanor luthien beren thranduil celebrimbor gollum smeagol balrog drizzt elminster raistlin tasslehoff geralt yennefer ciri kvothe daenerys tyrion targaryen lannister stark hodor atreides harkonnen muaddib skywalker kenobi vader yoda chewbacca palpatine anakin ahsoka grogu spock picard worf klingon romulan ferengi vulcan zelda hyrule ganondorf sephiroth aerith tifa kerrigan arthas thrall jaina illidan sylvanas azeroth tamriel skyrim morrowind thedas ferelden faerun waterdeep neverwinter krynn eberron greyhawk mordor gondor rohan rivendell lothlorien mirkwood moria erebor hogwarts hermione dumbledore voldemort hagrid westeros winterfell arrakis tatooine coruscant alderaan naboo dagobah kashyyyk gallifrey dalek krypton wakanda narnia aslan excalibur mjolnir stormbringer glamdring orcrist anduril narsil frostmourne ashbringer longclaw oathkeeper arkenstone silmaril palantir horcrux triforce keyblade necronomicon cthulhu zhentarim mordenkainen bigby otiluke tenser leomund drawmij nystul melf');
     var AVOID_PHRASE = L(('prancing_pony green_dragon leaky_cauldron three_broomsticks hogs_head waystone_inn yawning_portal elfsong_tavern bannered_mare sleeping_giant winking_skeever drunken_clam moes_tavern slaughtered_lamb mos_eisley ' +
       'event_horizon red_dwarf millennium_falcon serenity enterprise black_pearl flying_dutchman nostromo rocinante normandy galactica ' +
       'so_much_for_subtlety of_course_i_still_love_you just_read_the_instructions a_shortfall_of_gravitas ' +
@@ -448,7 +448,7 @@
         co: '_:6 r:2 z:2 n:2 m:1 sh:1 l:1 s:1 kh:1',
         coF: 'n:3 r:3 m:2 sh:2 z:2 h:1 l:2 d:1 q:1 th:1 k:1 _:2',
         end: { m: 'un:3 ir:3 an:3 esh:2 ar:2 im:2 iz:2 ul:1 ad:1 aan:1', f: 'a:4 ira:3 ah:2 een:2 ara:2 isha:2 iya:1 ela:1 ana:2 essa:1', n: 'ar:2 in:2 esh:2 un:1' },
-        onsX: 'q kh gh dh zh', codX: 'h q kh sh zh dh', vpX: 'aa',
+        onsX: 'q kh gh dh zh', codX: 'h q kh sh zh dh', vpX: 'aa', diphX: 'aa',
         seeds: 'Zahrun Qesrin Imrath Tazmeen Sharun Navash Ozzara Talmesh Ketzir Raqish Suvari Ammaret Dezhan Jaliqa Miraz Basrun Zephira Khalun Varzin Ishrel Nazheen Qamesh Sorrath Hazmir Daruun Ezzith Farrun Murrah Tavrin Zubreth Ilsara Qadrel Rashun Yasmeth Nuraan Sahrel Khemrun Ozrin Tahvi Jessamir Qorrah Zhavira Ammun Sefreen Kasrah Darvesh',
       }),
       imperial: style({
@@ -468,7 +468,7 @@
         nu: 'a:3 i:3 u:3 e:1 o:2 aa:1 uu:1',
         co: '_:3 k:3 x:2 q:1 r:2 rr:2 t:2 kk:1 z:1 ss:1 l:1',
         coF: 'k:3 x:2 rr:2 t:2 q:1 l:1 _:2',
-        onsX: 'q x tk kx xh tl kr zh tz ts vr zr kl', codX: 'q x rr kk xx zz kt tk', vpX: 'aa uu', dbl: 'kxqz', single: true, maxC: 3,
+        onsX: 'q x tk kx xh tl kr zh tz ts vr zr kl', codX: 'q x rr kk xx zz kt tk', vpX: 'aa uu', diphX: 'aa uu', dbl: 'kxqz', single: true, maxC: 3,
         seeds: "K'tharr Xil'qa Q'vek T'kaal Vrr'tak Ch'kuu Tzik'ra Kla'xi Ixx'ora Qorr Tk'tak Xhul Vek'tal Zr'aak Q'eth Kik'ik Thrakk Ssil'ix Ukk'ra Xaq Ooq'tal Krr'ix Zaa'tik Vix'q Qa'tak Teth'ik Rrak'ta Ka'zzik Mok'tar Xi'reth Uul'ka Q'ruun Shk'ta Ttak'il Zix Quu'vak Tl'akk Xorr'ek",
       }),
       planet: style({
@@ -583,6 +583,8 @@
       return null;
     }
 
+    // everyday English words that should not pass for invented names
+    var COMMON = set('the and for but nor yet she his her him hers you your are was were not can had has who why how what when then than this that these those there here with from into onto upon over under about after before again also any all one two three four five six some our out off its let may might must shall will would could should get got made make take took give gave like love hate mean done gone sure else even ever never only just more most much many very such well like line life lime time tide side ride wide hide bide fine mine nine pine wine dine rose nose hose pose dose rare care dare fare hare mare bare ware here mere sere were wire fire hire tire dire sire more bore core fore gore lore pore sore tore wore yore tale gale male pale sale vale dale hale bale kale');
     // invent one word in a style. o: { starts, contains, sylMin, sylMax, gender, engine, like, noSeed }
     function invent(rng, st, o) {
       o = o || {};
@@ -606,9 +608,9 @@
         if (!w) continue;
         if (o.starts && w.indexOf(o.starts.toLowerCase()) !== 0) w = graft(o.starts, w, st, rng);
         if (w && o.contains && letters(w).indexOf(letters(o.contains)) < 0 && rng.next() < 0.8) w = splice(w, letters(o.contains), st, rng);
-        if (!w || w.replace(/'/g, '').length < 2) continue;
+        if (!w || w.replace(/'/g, '').length < (o.minLen || 3)) continue;
         if (o.maxLen && w.length > o.maxLen + 2) continue;
-        if (!pronounceable(w, st) || isBlocked(w, true)) continue;
+        if (!pronounceable(w, st) || isBlocked(w, true) || COMMON[w.replace(/'/g, '')]) continue;
         var ns = countSyl(w, st);
         if ((o.sylMin && ns < o.sylMin) || (o.sylMax && ns > o.sylMax)) continue;
         return capWord(w);
@@ -682,7 +684,7 @@
       petCute: L('Pip Button Peanut Bean Pebble Sprout Biscuit Waffles Noodle Bubbles Pickle Jellybean Muffin Cupcake Squeak Nibbles Snickers? Puddles Twinkle Dot Pixie Sprinkles Doodle Wiggles Fuzz Fluffy Snowball Tater Tiny Boo Bitsy Teacup Pom Poppy Tumble Mittens Socks Patches Whiskers Marshmallow Dumpling Pudding Cricket Bumble Fidget Taffy Gizmo Ziggy Scooter'.replace(/\S+\?/g, '')),
       petClassic: L('Max Bella Charlie Luna Lucy Daisy Buddy Rocky Molly Sadie Bailey Oscar Rosie Milo Toby Jack Lola Zoe Coco Ruby Duke Bear Tucker Winston Murphy Penny Gus Rex Rusty Lady Duchess Shadow Smokey Ginger Pepper Lucky Sam Sophie Chloe Abby Riley Cooper Bentley Zeus Maggie Rocco Teddy Leo Nala Simba Oliver Tigger Felix Misty Sassy'),
       petFood: L('Mochi Biscuit Pickles Nacho Waffles Noodle Dumpling Pretzel Pumpkin Muffin Olive Ginger Pepper Cocoa Taco Tofu Bagel Bean Sushi Peaches Clementine Basil Sage Nutmeg Cinnamon Brownie Cookie Jellybean Butterscotch Marshmallow Toast Crumpet Kiwi Mango Fig Plum Truffle Pudding Meatball Gnocchi Ravioli Paprika Wasabi Chickpea Lentil Cashew Pistachio Hazelnut Caramel Espresso Latte Mocha Biscotti Churro Tamale Pierogi Bao Ramen Udon Miso Edamame Pesto Brie Cheddar Gouda Nugget Tater Sprout Radish Turnip Parsnip Clover'),
-      petHuman: L('Gerald Doris Kevin Linda Steve Barbara Dennis Brenda Gary Susan Frank Margaret Bob Janet Carl Deborah Howard Gloria Larry Phyllis Stanley Bernice Norman Mildred Harold Edna Walter Agnes Bernard Myrtle Dave Karen Greg Sharon Phil Judy Ron Pam Ted Peggy Earl Marge Lloyd Dolores Melvin Gladys Herbert Ethel Clyde Wanda'),
+      petHuman: L('Gerald Doris Kevin Linda Steve Barbara Dennis Brenda Gary Susan Frank Margaret Bob Janet Carl Deborah Howard Gloria Larry Phyllis Stanley Bernice Norman Mildred Harold Edna Walter Agnes Bernard Myrtle Dave Greg Sharon Phil Judy Ron Pam Ted Peggy Earl Marge Lloyd Dolores Melvin Gladys Herbert Ethel Clyde Wanda'),
       petGrandTitle: L('Sir Lady Lord Duke Duchess Baron Baroness Count Countess Captain Professor Doctor Admiral General Major Colonel Sergeant Judge Mayor Senator Prince Princess King Queen Madame Monsieur Señor Dame'),
       petGrandName: L('Reginald Archibald Percival Bartholomew Cornelius Montgomery Winifred Penelope Theodora Wellington Fitzgerald Mortimer Ignatius Aurelius Barnaby Rupert Horatio Ophelia Clementine Beatrix Ambrose Leopold Florian Octavia Humphrey Algernon Gwendolyn Rosalind Marmaduke Thaddeus Waldo Prudence'),
       petGrandRoot: L('Fluff Whisker Snuggle Wiggle Paw Purr Bark Snooze Floof Muffin Waddle Nibble Sniffle Wobble Fuzz Pounce Tumble Scratch Wag Biscuit Puddle Snoot Mitten Frolic'),
@@ -713,6 +715,7 @@
       // spells & artifacts
       spEffect: L('Bolt Lance Ward Veil Shroud Grasp Touch Gaze Chains Bloom Storm Nova Sigil Hex Mending Binding Step Echo Mirror Barrier Brand Wave Spiral Lattice Cascade Torrent Spark Lash Pulse Blessing Whisper Call Hymn Song Breath Mantle Cage Snare Shield Beacon Rift Gate Bridge Lantern Feast Slumber Unmaking Unraveling'),
       spElem: L('Frost Ember Ash Storm Tide Shadow Dawn Dusk Thorn Stone Iron Glass Moon Star Void Bone Spirit Wind Lightning Rust Salt Silver Gold Amber Mist Smoke Thunder Cinder Starlight Moonlight Sunfire Twilight Bramble Hollow Echo Dream'),
+      spCompound: L('bolt lance ward veil storm nova hex step brand wave spark lash pulse breath mantle cage snare shield call fall bloom gaze grasp touch song'),
       spAdj: L('Lesser Greater Creeping Searing Shimmering Whispering Silent Wandering Hungry Grasping Binding Burning Freezing Lingering Sudden Gentle Patient Endless Hollow Radiant Shattering Unseen Inverted Mirrored Spiraling Weeping Laughing Forgotten Borrowed Second Last'),
       spVerbing: L('Whispering Creeping Howling Weeping Burning Drowning Dancing Shifting Falling Rising Wandering Waking Slumbering Hungering Shattering Unfolding'),
       artMat: L('Obsidian Silver Bone Glass Amber Jade Iron Pearl Starmetal Moonsteel Ashwood Crystal Brass Copper Gold Onyx Opal Quartz Coral Ebony Bronze Moonstone Sunstone Blackwood Driftwood Ironwood Ivory? Marble Jet'.replace(/\S+\?/g, '')),
@@ -740,6 +743,7 @@
       hNoun: L('fox wolf otter panda tiger dragon raven falcon viper phoenix ghost ninja pirate wizard knight ranger rogue pixel byte comet nova storm blaze frost ember shadow echo spark bolt orbit rocket taco waffle muffin noodle pickle biscuit penguin koala llama badger moose turtle sloth goose duck owl moth bee'),
       hCozy: L('moss fern maple willow honey clover juniper sage thistle meadow cloud rain fog dew moon star tea cocoa biscuit plum peach cherry lemon fig acorn pine cedar linen velvet ink paper candle lantern wool quilt pebble river tide shell'),
       hCozy2: L('and.ink and.tea and.honey garden notes diaries letters daydreams tales loops corner nook house cottage studio journal fields hours mornings evenings club co'),
+      hCute: L('bunbun pompom momo kiki lulu coco mimi bibi fifi jojo riri zuzu nunu mochimochi pipsqueak bunnybun teacake honeybun sugarplum buttercup dumpling sweetpea'),
       hTitle: L('lord lady sir captain doctor professor agent mister miss king queen duke'),
       hTech: L('null void byte root kernel proxy daemon socket vector cipher glitch static pulse flux nova echo shard drift hex volt zero nyx onyx vanta mirage rift specter raven lynx cobalt carbon silicon quartz prism vapor haze smoke circuit relay signal phantom wraith ember chrome neon wire synth ghost rogue'),
       hTechTail: L('runner walker rider breaker hacker coder smith wright jack born kid hound fox wolf eye hand heart mind byte bit core'),
@@ -924,12 +928,14 @@
       if (own(this.lock, k)) return Part(k, l, this.lock[k], true, stId);
       o = o || {};
       var st = ST[stId], f = this.f, opt = {
+        _: 0,
         gender: o.gender, engine: o.engine || this.o.engine, maxLen: o.maxLen || 12,
         starts: lead ? f.starts : '', contains: lead ? f.contains : '',
         sylMin: lead ? f.sylMin : o.sylMin, sylMax: lead ? f.sylMax : o.sylMax,
         like: own(this.like, k) ? this.like[k] : '',
       };
       if (o.sylMax && (!opt.sylMax || opt.sylMax > o.sylMax)) opt.sylMax = o.sylMax;
+      if (!opt.sylMax && !(lead && f.sylMin > 4)) opt.sylMax = 4;
       var v = invent(this.rng, st, opt);
       return v ? Part(k, l, v, true, stId) : null;
     };
@@ -1145,7 +1151,7 @@
           if (s === 'pirate') {
             if (r < 0.55) seq = [c.word('adj', 'Adjective', 'pirAdj', true), ' ', c.word('noun', 'Noun', 'pirNoun')];
             else if (r < 0.75) seq = [c.word('noun', 'Noun', 'pirNoun', true), '’s ', c.word('tail', 'Noun', '', false, L('Revenge Ransom Grin Folly Curse Bargain Wake Due Luck Reckoning Spite'))];
-            else if (r < 0.9) seq = [c.word('title', 'Title', '', true, L('Queen King Lady Captain Mother Widow Old')), ' ', c.word('person', 'Name', 'shipFem'), '’s ', c.word('tail', 'Noun', '', false, L('Revenge Ransom Folly Curse Bargain Lament Laughter Teeth'))];
+            else if (r < 0.9) seq = [c.word('title', 'Title', '', true, L('Queen Lady Captain Mother Widow Old Sister')), ' ', c.word('person', 'Name', 'shipFem'), '’s ', c.word('tail', 'Noun', '', false, L('Revenge Ransom Folly Curse Bargain Lament Laughter Teeth'))];
             else seq = ['The ', c.word('adj', 'Adjective', 'pirAdj', true), ' ', c.word('noun', 'Noun', 'pirNoun')];
             return { seq: seq };
           }
@@ -1208,7 +1214,7 @@
             return { seq: tn.seq.concat([' ', c.word('group', 'Group', '', false, L('String_Band Ramblers Choir Family_Band Players Society'))]) };
           }
           if (s === 'electronic') {
-            if (r < 0.35) return { seq: [c.fixed('word', 'Word', joinCompound(rng.pick(W.elecWord), rng.pick(W.elecWord).toLowerCase()))] };
+            if (r < 0.35) { var sw = W.elecWord.filter(function (x) { return x.length <= 6; }); return { seq: [c.fixed('word', 'Word', joinCompound(rng.pick(sw), rng.pick(sw).toLowerCase()))] }; }
             if (r < 0.6) return { seq: [c.word('word', 'Word', 'elecWord', true), ' ', c.word('tail', 'Noun', 'elecTail')] };
             if (r < 0.8) return { seq: [c.word('word', 'Word', 'elecWord', true), ' ', c.fixed('num', 'Number', String(rng.pick([1, 2, 3, 7, 9, 64, 77, 88, 99, 303, 404, 808, 909, 2000, 3000])))] };
             return { seq: [c.word('adj', 'Adjective', 'bandAdj', true), ' ', c.word('tail', 'Noun', 'elecTail')] };
@@ -1236,8 +1242,8 @@
           var s = c.styleId, r = c.rng.next(), rng = c.rng, seq;
           if (s === 'startup') {
             var w = null;
-            if (own(c.lock, 'brand')) w = Part('brand', 'Brand', c.lock.brand, true);
-            else if (own(c.like, 'brand')) { var mw = mutateWord(rng, ST.planet, c.like.brand); w = mw ? Part('brand', 'Brand', capWord(mw), true) : null; }
+            if (own(c.lock, 'brand')) w = Part('brand', 'Brand', c.lock.brand);
+            else if (own(c.like, 'brand')) { var mw = mutateWord(rng, ST.planet, c.like.brand); w = mw ? Part('brand', 'Brand', capWord(mw)) : null; }
             else {
               for (var t = 0; t < 12 && !w; t++) {
                 var root = rng.pick(W.coRoot), suf = rng.pick(W.coSuf), x = root;
@@ -1245,7 +1251,7 @@
                 if (/[aeiouy]$/.test(x) && /^[aeiouy]/.test(suf)) x = x.slice(0, -1);
                 if (/[^aeiouy]$/.test(x) && /^[^aeiouy]/.test(suf) && suf.length < 3) x += rng.pick(['a', 'i', 'o', 'e']);
                 var cand = x + suf;
-                if (cand.length >= 4 && cand.length <= 11 && pronounceable(cand) && !isBlocked(cand, true)) w = Part('brand', 'Brand', cap(cand), true);
+                if (cand.length >= 4 && cand.length <= 11 && pronounceable(cand) && !isBlocked(cand, true)) w = Part('brand', 'Brand', cap(cand));
               }
             }
             if (!w) return null;
@@ -1281,11 +1287,11 @@
           }
           // biotech
           var bw = null;
-          if (own(c.lock, 'brand')) bw = Part('brand', 'Brand', c.lock.brand, true);
+          if (own(c.lock, 'brand')) bw = Part('brand', 'Brand', c.lock.brand);
           else for (var t2 = 0; t2 < 10 && !bw; t2++) {
             var pre2 = rng.pick(W.bioPre), suf2 = rng.pick(W.bioSuf), joint = /[aeiou]$/i.test(pre2) || /^[aeiou]/.test(suf2) ? '' : rng.pick(['o', 'a', 'i']);
             var cand2 = pre2 + joint + suf2;
-            if (pronounceable(cand2) && !isBlocked(cand2, true)) bw = Part('brand', 'Brand', cand2, true);
+            if (pronounceable(cand2) && !isBlocked(cand2, true)) bw = Part('brand', 'Brand', cand2);
           }
           if (!bw) return null;
           return { seq: r < 0.6 ? [bw] : [bw, ' ', c.word('tail', 'Kind', '', false, L('Therapeutics Biosciences Genomics Pharma Health Labs Bio Medical Diagnostics'))], lead: 'brand' };
@@ -1333,7 +1339,7 @@
             if (r < 0.3) { var o1 = owner(true); if (!o1) return null; return { seq: [o1, '’s ', c.word('adj', 'Adjective', 'spAdj'), ' ', c.word('effect', 'Effect', 'spEffect')] }; }
             if (r < 0.55) return { seq: [c.word('effect', 'Effect', 'spEffect', true), ' of ', c.word('elem', 'Element', 'spElem')] };
             if (r < 0.75) return { seq: [c.word('adj', 'Adjective', 'spAdj', true), ' ', c.word('effect', 'Effect', 'spEffect')] };
-            if (r < 0.9) return { seq: [c.fixed('word', 'Word', joinCompound(rng.pick(W.spElem), rng.pick(W.spEffect)))] };
+            if (r < 0.9) return { seq: [c.fixed('word', 'Word', joinCompound(rng.pick(W.spElem.filter(function (x) { return x.length <= 6; })), rng.pick(W.spCompound)))] };
             return { seq: [c.word('verb', 'Verb', 'spVerbing', true), ' ', c.word('elem', 'Element', 'spElem')] };
           }
           if (s === 'artifact') {
@@ -1427,7 +1433,7 @@
             sepAuto = rng.pick(['_', '.', '', '_']);
           } else {
             var w = rng.pick(W.petCute).toLowerCase();
-            if (rng.next() < 0.4) parts = [c.fixed('a', 'Word', w.slice(0, Math.max(2, Math.min(4, w.length - 1))) + w.slice(0, Math.max(2, Math.min(4, w.length - 1))))];
+            if (rng.next() < 0.4) parts = [c.word('a', 'Word', 'hCute', true)];
             else parts = [c.word('a', 'Word', 'hCozy', true), c.fixed('b', 'Word', w)];
             sepAuto = rng.pick(['', '.', '_']);
           }
@@ -1524,12 +1530,13 @@
         var rt = c.word('root', 'Root', 'plRoot', lead), sf = c.word('suffix', 'Suffix', 'plSuf'), base;
         if (own(c.lock, 'root') || own(c.lock, 'suffix') || own(c.like, 'root') || own(c.like, 'suffix') || c.gen.id === 'place') base = [rt, sf];
         else base = [c.fixed('name', 'Name', joinCompound(rt.v, sf.v))];
-        var whole = joinCompound(rt.v, sf.v);
-        if (/(.)\1\1/i.test(whole) || /hh|ww|yy|jj|vv/i.test(whole)) return null;
+        var whole = joinCompound(rt.v, sf.v), rl = rt.v.toLowerCase(), sl = sf.v.toLowerCase();
+        if (/(.)\1\1/i.test(whole) || /hh|ww|yy|jj|vv|ss[^aeiouy]/i.test(whole)) return null;
+        if (rl === sl || rl.slice(-sl.length) === sl || sl.indexOf(rl) === 0) return null;   // Hamham, Wickwick
         var r = rng.next();
         if (c.gen.id !== 'place' || r < 0.68) seq = base;
         else if (r < 0.8) seq = [c.word('pre', 'Prefix', 'plPre'), ' '].concat(base);
-        else if (r < 0.88) { var rv = invent(rng, ST.river, { sylMax: 2, maxLen: 7 }); if (!rv) return null; seq = base.concat(['-on-', c.fixed('river', 'River', rv, true)]); }
+        else if (r < 0.88) { var rv = invent(rng, ST.river, { sylMax: 2, maxLen: 7, minLen: 4 }); if (!rv) return null; seq = base.concat(['-on-', c.fixed('river', 'River', rv, true)]); }
         else if (r < 0.94) seq = base.concat([' ', c.word('latin', 'Suffix', 'plLatin')]);
         else seq = base.concat(['’s ', c.word('end', 'Suffix', 'plEnd')]);
         return { seq: seq, glue: true };
@@ -1621,7 +1628,7 @@
       }
       text = raw.caseStyle ? applyCase(seq, raw.caseStyle) : joinSeq(seq);
       if (raw.fix) text = raw.fix(text);
-      text = text.replace(/\s+/g, ' ').trim();
+      text = text.replace(/\s+/g, ' ').replace(/s’s\b/g, 's’').trim();
       if (!text) return null;
       var key = raw.caseStyle ? text : leadIdx >= 0 ? joinSeq(seq).slice(leadIdx).trim() : text.replace(/^the\s+/i, '');
       var parts = seq.filter(function (x) { return typeof x === 'object'; });
@@ -1631,7 +1638,7 @@
           if (typeof x === 'string') return x.replace(/’s/g, '’s');
           if (!x.inv) return x.v;
           return respell(x.v, ST[x.src] || ST[stId] || {});
-        }).join('').replace(/\s+/g, ' ').trim();
+        }).join('').replace(/\s+/g, ' ').replace(/s’s\b/g, 's’').trim();
         if (fold(hint).replace(/[^a-z]/g, '') === fold(text).replace(/[^a-z]/g, '')) hint = '';
       }
       return {
@@ -1653,7 +1660,12 @@
         var ns = countSyl(it.leadV, ST[spec.gen === 'fantasy' ? spec.style : ''] || { silentE: spec.gen !== 'fantasy' });
         if ((f.sylMin && ns < f.sylMin) || (f.sylMax && ns > f.sylMax)) return false;
       }
-      var parts = partsOf(it);
+      var parts = partsOf(it), vals = {};
+      for (var q = 0; q < parts.length; q++) {
+        var pv = fold(parts[q].v);
+        if (vals[pv] && !/^[\d.]+$/.test(pv)) return false;            // "The Noose & Noose"
+        vals[pv] = 1;
+      }
       for (var k in spec.locks || {}) {
         if (!own(spec.locks, k)) continue;
         if (!parts.some(function (p) { return p.k === k && p.v === spec.locks[k]; })) return false;

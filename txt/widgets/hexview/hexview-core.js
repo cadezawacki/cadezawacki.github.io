@@ -231,11 +231,12 @@
     if (v === Infinity) return 'Infinity';
     if (v === -Infinity) return '-Infinity';
     if (v === 0) return 1 / v < 0 ? '-0' : '0';
+    var n = v;
     if (bits === 32) {
-      for (var p = 1; p <= 9; p++) { var s = v.toPrecision(p); if (Math.fround(+s) === v) return String(+s); }
-    }
-    if (bits === 16) return String(+v.toPrecision(5));
-    return String(v);
+      for (var p = 1; p <= 9; p++) { var s = v.toPrecision(p); if (Math.fround(+s) === v) { n = +s; break; } }
+    } else if (bits === 16) n = +v.toPrecision(5);
+    // Past 2^53 the digits are noise; show an exponent rather than 21 digits.
+    return Math.abs(n) >= 1e16 ? n.toExponential() : String(n);
   }
 
   // =========================================================================
