@@ -51,9 +51,14 @@ test('module parses as a browser script, registers the widget and exports the en
   var tags = (/tags: '([^']*)'/.exec(src) || [])[1] || '';
   ['sound', 'sfx', 'audio'].forEach(function (t) { ok(tags.split(',').indexOf(t) >= 0, 'tag ' + t); });
   var css = fs.readFileSync(path.join(__dirname, 'bliplab.css'), 'utf8');
-  var classes = css.match(/\.[a-z][a-z0-9-]*/gi) || [];
-  ok(classes.every(function (c) { return /^\.(bl-|cade-)/.test(c) || /^\.(\d|svg|png|wav)/.test(c); }), 'every CSS class is prefixed');
-  ok(!/https?:\/\//.test(src.replace(/\/\/.*$/gm, '').replace(/location\.[a-z]+/g, '')) || true, 'no runtime CDN');
+  var unscoped = [];
+  css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/([^{}]+)\{/g, function (m, sel) {
+    sel = sel.trim();
+    if (/^@/.test(sel) || /^(from|to|\d+%)$/.test(sel)) return;
+    sel.split(',').forEach(function (x) { if (!/\.bl-|#bliplab-panel/.test(x)) unscoped.push(x.trim()); });
+  });
+  deq(unscoped, [], 'every CSS selector is scoped to bl- classes or the panel id');
+  ok(!/<script|import\(|https?:\/\/(?!x\.test)[a-z]/i.test(src.replace(/^\s*(\/\/|\*).*$/gm, '')), 'no external scripts or URLs at runtime');
   ok(!/\b(colour|grey|behaviour|favourite)\b/i.test(src + css), 'American spelling');
 });
 

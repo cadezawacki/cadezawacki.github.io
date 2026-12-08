@@ -800,7 +800,7 @@
     el.innerHTML = html;
     P.ui.scopes = qa('.ct-scope');
     P.ui.scopes.forEach(function (cv) {
-      var w = Math.max(24, Math.min(90, g.chW - 110)), h = 18;
+      var w = clamp(g.chW - 150, 24, 64), h = 18;
       cv.style.width = w + 'px'; cv.style.height = h + 'px';
       cv.width = Math.round(w * P.dpr); cv.height = Math.round(h * P.dpr);
     });
@@ -887,7 +887,7 @@
       '<div class="ct-top">' +
         '<button type="button" class="ct-play" data-act="play" aria-label="Play (Space)"></button>' +
         '<button type="button" class="ct-stop" data-act="stop" aria-label="Stop"><svg viewBox="0 0 16 16"><rect x="4" y="4" width="8" height="8" rx="1.5"/></svg></button>' +
-        '<div class="ct-seg ct-modeseg" role="group" aria-label="What plays"><button type="button" data-mode="0" title="Play the song from the top">Song</button><button type="button" data-mode="1" title="Loop the pattern under the cursor">Pattern</button></div>' +
+        '<div class="ct-seg ct-modeseg" role="group" aria-label="What plays"><button type="button" data-mode="0" title="Play the song from the top">Song</button><button type="button" data-mode="1" title="Loop the pattern under the cursor"><span class="ct-lg">Pattern</span><span class="ct-sm">Pat</span></button></div>' +
         '<div class="ct-pos"><span class="ct-ro"><i>Order</i><b data-ro="ord">00/00</b></span><span class="ct-ro"><i>Row</i><b data-ro="row">00</b></span><span class="ct-ro ct-time"><i>Time</i><b data-ro="time">0:00</b></span></div>' +
         '<span class="ct-sp"></span>' +
         '<label class="ct-ro ct-in ct-bpm"><i>BPM</i><input type="number" inputmode="numeric" min="32" max="255" data-in="bpm" aria-label="Tempo in BPM"></label>' +
@@ -900,14 +900,14 @@
         '<div class="ct-pbar">' +
           '<div class="ct-ordnav"><button type="button" class="ct-ib" data-act="ord-" aria-label="Previous order (Ctrl+←)">‹</button><span class="ct-ro"><i>Pattern</i><b data-ro="pat">00</b></span><button type="button" class="ct-ib" data-act="ord+" aria-label="Next order (Ctrl+→)">›</button></div>' +
           '<label class="ct-ro ct-in"><i>Rows</i><input type="number" inputmode="numeric" min="1" max="64" data-in="len" aria-label="Rows in this pattern"></label>' +
-          '<div class="ct-ro ct-stp"><i>Octave</i><span><button type="button" data-act="oct-" aria-label="Octave down ([)">−</button><b data-ro="oct">4</b><button type="button" data-act="oct+" aria-label="Octave up (])">+</button></span></div>' +
+          '<div class="ct-ro ct-stp ct-octc"><i>Octave</i><span><button type="button" data-act="oct-" aria-label="Octave down ([)">−</button><b data-ro="oct">4</b><button type="button" data-act="oct+" aria-label="Octave up (])">+</button></span></div>' +
           '<div class="ct-ro ct-stp ct-stepc"><i>Step</i><span><button type="button" data-act="step-" aria-label="Edit step down (-)">−</button><b data-ro="step">1</b><button type="button" data-act="step+" aria-label="Edit step up (=)">+</button></span></div>' +
           '<button type="button" class="ct-instpick" data-act="instpick" title="Instrument for new notes ({ })"><i>Inst</i><b data-ro="inst">01</b><span data-ro="iname"></span></button>' +
           '<span class="ct-sp"></span>' +
           '<div class="ct-seg ct-pager" role="group" aria-label="Channels shown" hidden></div>' +
           '<button type="button" class="ct-tog ct-follow" data-act="follow" aria-pressed="true" title="Keep the playing row in view">Follow</button>' +
           '<button type="button" class="ct-tog ct-selbtn" data-act="selmode" aria-pressed="false" title="Tap cells to select a block">Select</button>' +
-          '<button type="button" class="ct-ib" data-act="keypad" aria-label="Keypad" title="On-screen keypad"><svg viewBox="0 0 16 16"><rect x="1.5" y="4" width="13" height="8.5" rx="1.5"/><path d="M4 7h1M7.5 7h1M11 7h1M5 10h6"/></svg></button>' +
+          '<button type="button" class="ct-ib ct-kpb" data-act="keypad" aria-label="Keypad" title="On-screen keypad"><svg viewBox="0 0 16 16"><rect x="1.5" y="4" width="13" height="8.5" rx="1.5"/><path d="M4 7h1M7.5 7h1M11 7h1M5 10h6"/></svg></button>' +
           '<button type="button" class="ct-ib" data-act="help" aria-label="Effects and keys" title="Effects and keys (?)">?</button>' +
         '</div>' +
         '<div class="ct-pmain"><div class="ct-ords" role="listbox" aria-label="Order list"></div>' +
