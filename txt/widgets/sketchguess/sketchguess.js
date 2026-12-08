@@ -398,9 +398,13 @@
       D.ops.push(op); D.st[op.sid] = D.ops.length - 1;
       return op;
     }
-    function point(D, op, x, y, p) {
-      var a = op.pr ? [x, y, p] : [x, y];
-      return addPts(D, op, a, true) > 0;
+    function point(D, op, x, y, p) {   // (no garbage: this runs for every pointer move)
+      var s = op.pr ? 3 : 2;
+      if (D.nums + s > MAX_NUMS || op.pts.length + s > MAX_OP_NUMS) { op.full = 1; return false; }
+      op.pts.push(iclamp(x, MIN_C, MAX_X), iclamp(y, MIN_C, MAX_Y));
+      if (s === 3) op.pts.push(iclamp(p, 0, 15));
+      D.nums += s;
+      return true;
     }
     function owns(D, op) { return !!op && D.ops[D.st[op.sid]] === op; }
     // ---- snapshots: the whole log (open strokes included) plus where their streams stand
@@ -1337,10 +1341,9 @@
       var sz = op.pr ? 3 : 2, L = op.pts.length;
       rx = iclamp(rx, MIN_C, MAX_X); ry = iclamp(ry, MIN_C, MAX_Y); p = iclamp(p, 0, 15);
       if (L && Math.max(Math.abs(rx - op.pts[L - sz]), Math.abs(ry - op.pts[L - sz + 1])) < 2) return false;
+      var dx = L ? rx - op.pts[L - sz] : rx, dy = L ? ry - op.pts[L - sz + 1] : ry;
       if (!Drawing.point(x.disp, op, rx, ry, p)) return false;
-      var a = L ? [rx - op.pts[L - sz], ry - op.pts[L - sz + 1]] : [rx, ry];
-      if (sz === 3) a.push(p);
-      x.st.add(a);
+      if (sz === 3) x.st.add(dx, dy, p); else x.st.add(dx, dy);
       return true;
     };
     x.end = function () {
@@ -1495,7 +1498,7 @@
   var K_NAME = 'cade-sketchguess-name', K_NAME0 = 'cade-excorpse-name', K_GAMES = 'cade-sketchguess-games', K_CFG = 'cade-sketchguess-cfg',
     K_PEN = 'cade-sketchguess-pen', K_RECENT = 'cade-sketchguess-recent', K_PP = 'cade-sketchguess-pp', K_GAL = 'cade-sketchguess-gallery';
   var SS_OPEN = 'cade-sketchguess-open', SS_LINK = 'cade-sketchguess-link', SS_PP = 'cade-sketchguess-ppgame';
-  var MAX_GAL = 20, MAX_GAMES = 12, GAME_TTL = 4 * 86400000, MAX_RECENT = 400, AWAY_NOTE = 12000;
+  var MAX_GAL = 20, MAX_GAMES = 12, GAME_TTL = 4 * 86400000, MAX_RECENT = 400;
   var PN = null, netP = null, PACKS = root.__SketchGuessWords || null, wordsP = null;
   var U = null;   // the open panel
   var X = null;   // the networked game it is connected to (a Party)
@@ -1851,12 +1854,6 @@
     'host only': 'Only the host can do that.', 'too big': 'That was too big to send.', 'nothing to do': 'Nothing to undo.', 'no words': 'Out of words — add packs or your own words.'
   };
   function why(r) { return WHY[r] || (r && /^needs /.test(r) ? 'Start needs at least ' + Model.MIN_PLAYERS + ' players.' : 'That didn’t work (' + r + ').'); }
-  function namesNow() {
-    var o = {}, k, v = curView();
-    for (k in (v && v.names) || {}) o[k] = v.names[k];
-    if (X && U && U.mode === 'game') X.roster.forEach(function (p) { o[p.id] = { n: p.name, c: p.hex }; });
-    return o;
-  }
   function who(pid) {
     var x = X, r = null;
     if (x && U.mode === 'game') x.roster.forEach(function (p) { if (p.id === pid) r = p; });
@@ -1934,7 +1931,7 @@
     try { if (!document.documentElement.classList.contains('cade-solo')) Cade.editor.focus(); } catch (e) { /* ignore */ }
   }
   function hiddenNow() { return !U || document.hidden || !!(Cade.isMinimized && Cade.isMinimized(U.el)); }
-  function onVis() { if (U && !document.hidden) { U.key = U.key; render(); paint(true); } }
+  function onVis() { if (U && !document.hidden) { render(); paint(true); } }
   function onRestore() { if (U) { U.key = ''; render(); paint(true); } }
   function minText() {
     var v = curView(), me = meId();
@@ -1957,6 +1954,7 @@
       st.setProperty('top', Math.max(0, Math.round(vv.offsetTop)) + 'px', 'important');
     }
     fitCanvas();
+    stickChat();
   }
   function onResize() {
     if (!U) return;
@@ -1964,6 +1962,7 @@
     U.root.classList.toggle('is-wide', w >= 700);
     U.root.classList.toggle('is-narrow', w < 480);
     fitCanvas();
+    stickChat();
   }
 
   // Where to go when the panel opens: an invite link in the address bar, this tab's
@@ -2311,13 +2310,11 @@
     fill('foot', foot);
   };
   function playersHtml() {
-    var x = X, now = Date.now();
+    var x = X;
     return x.roster.filter(function (p) { return !p.left; }).map(function (p) {
-      var since = !p.on && x.away[p.id] ? now - (x.away[p.id] - x.now() + now) : 0;
       var act = p.act ? p.act + '…' : !p.on ? (x.away[p.id] ? 'away' : 'joining…') : '';
       var arm = U.armed === 'kick:' + p.id;
       var kick = x.host && !p.me ? '<button type="button" class="sg-ib sg-kick' + (arm ? ' is-armed' : '') + '" data-a="kick" data-v="' + p.id + '" aria-label="Remove ' + esc(p.name) + '" title="Remove ' + esc(p.name) + '">' + (arm ? 'Remove?' : icon('x', 14)) + '</button>' : '';
-      void since;
       return '<li class="sg-pr" style="--pc:' + p.css + '"><span class="sg-pdot' + (p.on ? ' is-on' : '') + '" title="' + (p.on ? 'online' : 'away') + '"></span>' +
         '<span class="sg-pname">' + esc(p.name) + '</span>' + (p.host ? '<span class="sg-tag">host</span>' : '') + (p.me ? '<span class="sg-tag sg-tag-me">you</span>' : '') +
         '<span class="sg-pact">' + esc(act) + '</span>' + kick + '</li>';
@@ -2450,7 +2447,10 @@
     cv.addEventListener('pointercancel', cvUp);
     cv.addEventListener('lostpointercapture', cvUp);
     cv.addEventListener('contextmenu', function (e) { if (amDrawing()) e.preventDefault(); });
-    U.chatK = null;
+    // the chat sticks to its newest line unless it was scrolled back (layout changes too)
+    var ch = q('[data-p="chat"]');
+    U.stick = true;
+    if (ch) ch.addEventListener('scroll', function () { if (U) U.stick = ch.scrollHeight - ch.scrollTop - ch.clientHeight < 40; }, { passive: true });
   };
   PATCH.play = function () {
     var v = curView();
@@ -2470,6 +2470,7 @@
     U.root.classList.toggle('is-drawing', drawing);
     patchTimer();
     fitCanvas();
+    stickChat();
     paint();
   };
   function headHtml(v, me, pp) {
@@ -2579,8 +2580,9 @@
       prev = node;
     }
     for (var k in have) if (!used[k] && have[k].parentNode === el) el.removeChild(have[k]);
-    if (near || U.sent) { el.scrollTop = el.scrollHeight; U.sent = 0; }
+    if (near || U.sent) { U.stick = true; U.sent = 0; }
   }
+  function stickChat() { var el = U.stick && q('[data-p="chat"]'); if (el && el.scrollHeight - el.scrollTop - el.clientHeight > 1) el.scrollTop = el.scrollHeight; }
   function sendSay() {
     var inp = q('[data-in="say"]'), x = X;
     if (!inp || !x) return;
@@ -2972,7 +2974,9 @@
     var b = e.target.closest('[data-a]');
     if (!b || !U.root.contains(b) || b.disabled) return;
     var a = b.getAttribute('data-a'), val = b.getAttribute('data-v'), x = X, v = curView();
-    if (!ARMS.test(a) && U.armed) { U.armed = ''; clearTimeout(U.armT); if (U.sheetKind) { U.sheet.__h = ''; } }
+    var pr = U.pressed;
+    if (pr && e.detail !== 0) { U.pressed = null; if (pr.a === a && Date.now() - pr.at < 1500) return; }   // done on the press
+    if (!ARMS.test(a) && U.armed) disarm();
     switch (a) {
       // ---- start
       case 'host': hostNew(false); break;
@@ -3120,9 +3124,21 @@
     if ((e.key === 'z' || e.key === 'Z') && (e.metaKey || e.ctrlKey) && !e.shiftKey && amDrawing() && k !== 'say' && k !== 'custom') { e.preventDefault(); undoNow(); }
   }
   // hold the eye to peek at the word (pass and play)
+  // The drawing tools act as the finger lands (snappy, and a tap right after a line isn't
+  // lost as a click); the click that follows is then skipped.
+  var PRESS_A = /^(tool|ink|size|undo)$/;
   function onPress(e) {
+    if (!U || e.button > 0) return;
+    var t = e.target.closest && e.target.closest('[data-a]');
+    if (t && PRESS_A.test(t.getAttribute('data-a')) && !t.disabled && U.root.contains(t)) {
+      var a = t.getAttribute('data-a'), val = t.getAttribute('data-v');
+      U.pressed = { a: a, v: val, at: Date.now() };
+      if (U.armed) disarm();
+      if (a === 'undo') undoNow(); else setPen(a, a === 'tool' ? val : +val);
+      return;
+    }
     var b = e.target.closest && e.target.closest('[data-a="peek"]');
-    if (!b || !U) return;
+    if (!b) return;
     e.preventDefault();
     U.peek = true;
     if (screen() === 'play') fill('head', headHtml(curView(), meId(), inPP()));

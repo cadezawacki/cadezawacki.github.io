@@ -24637,6 +24637,11 @@ function _shareableModule(name) {
   for (const m of _manifestById.values()) if (m.type === 'widget' && m.name === name) return m;
   return null;
 }
+function _widgetForPanelId(id) {
+  const mm = /^(.+)-panel$/.exec(String(id || ''));
+  const m = mm && _manifestById.get(mm[1]);
+  return m && m.type === 'widget' ? m.name : null;
+}
 function _widgetLink(id) { return location.origin + location.pathname + '?widget=' + encodeURIComponent(id); }
 function _addShareBtn(p, m) {
   const b = document.createElement('span');
@@ -24882,7 +24887,9 @@ function _mkPanel(id, title, bodyHtml) {
     '<span class="cade-panel-minbtn" role="button" title="Minimize" aria-label="Minimize">–</span>' +
     '<span class="cade-panel-x" title="Close">×</span></div><div class="cade-panel-body">' + bodyHtml + '</div>';
   p.querySelector('.cade-panel-title').textContent = title;
-  p.__cadeWidget = _openingWidget || null;
+  // A widget that loads its UI lazily builds its panel after open() has returned, so
+  // _openingWidget is gone by then: fall back to the <module id>-panel naming convention.
+  p.__cadeWidget = _openingWidget || _widgetForPanelId(id) || null;
   const shareMod = _shareableModule(p.__cadeWidget);
   if (shareMod) _addShareBtn(p, shareMod);
   if (_isArcadeGame(shareMod)) _addArcadeBtn(p);

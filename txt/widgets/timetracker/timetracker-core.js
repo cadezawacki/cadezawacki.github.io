@@ -1644,15 +1644,25 @@
   }
 
   // ---- the panel (timetracker-ui.js, loaded on first open) ---------------------------------
+  // The panel's stylesheet, resolved once it applies (or fails, or after 4 s): the panel is
+  // drawn only after it, so it never shows unstyled. Not in the manifest's css (startup cost).
+  function loadCss(id, file) {
+    return new Promise(function (resolve) {
+      var l = document.getElementById(id) || document.querySelector('link[href$="' + file + '"]');
+      var t = setTimeout(resolve, 4000);
+      var done = function () { clearTimeout(t); resolve(); };
+      if (l) { if (l.sheet) done(); else { l.addEventListener('load', done); l.addEventListener('error', done); } return; }
+      l = document.createElement('link');
+      l.id = id; l.rel = 'stylesheet'; l.href = BASE + file;
+      l.onload = l.onerror = done;
+      document.head.appendChild(l);
+    });
+  }
   var uiLoad = null;
   function loadUI() {
     if (api.ui) return Promise.resolve();
     if (uiLoad) return uiLoad;
-    if (!document.getElementById('tt-css') && !document.querySelector('link[href$="timetracker.css"]')) {   // the loader may have added it
-      var l = document.createElement('link');
-      l.id = 'tt-css'; l.rel = 'stylesheet'; l.href = BASE + 'timetracker.css';
-      document.head.appendChild(l);
-    }
+    var css = loadCss('tt-css', 'timetracker/timetracker.css');
     uiLoad = new Promise(function (resolve, reject) {
       var s = document.createElement('script');
       s.src = BASE + 'timetracker-ui.js';
@@ -1660,7 +1670,7 @@
       s.onload = function () { api.ui ? resolve() : reject(new Error('ui missing')); };
       s.onerror = function () { reject(new Error('load failed')); };
       document.head.appendChild(s);
-    }).catch(function (e) { uiLoad = null; throw e; });
+    }).then(function () { return css; }).catch(function (e) { uiLoad = null; throw e; });
     return uiLoad;
   }
   function open() {

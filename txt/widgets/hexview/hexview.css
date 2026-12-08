@@ -315,3 +315,7 @@
   .hx-sb { flex-basis: 18px; }
   .hx-thumb { min-height: 40px; }
 }
+
+/* Solo link (?widget=hexview): a solo panel sizes to its content, and this layout fills its panel;
+   give it the whole window instead. */
+html.cade-solo #hexview-panel { box-sizing: border-box; min-height: 100%; }

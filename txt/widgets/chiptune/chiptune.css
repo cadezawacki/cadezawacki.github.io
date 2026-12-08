@@ -456,3 +456,7 @@ button.ct-sopen:hover { color: var(--accent); }
   .ct-sus .ct-play.on { animation: none; }
   .ct-prog > span { transition: none; }
 }
+
+/* Solo link (?widget=chiptune): a solo panel sizes to its content, and this layout fills its panel;
+   give it the whole window instead. */
+html.cade-solo #chiptune-panel { box-sizing: border-box; min-height: 100%; }

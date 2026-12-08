@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "2026.12.08-2",
+  "version": "2026.12.08-3",
   "modules": [
     {
       "id": "crawler",
@@ -4528,8 +4528,8 @@
       "icon": "⌚",
       "tags": "time tracker,time tracking,timesheet,timer,hours,billable,billing,invoice,clients,projects,tasks,freelance,work log,report,rounding,csv,earnings,stopwatch",
       "entry": "widgets/timetracker/timetracker.js",
-      "css": "widgets/timetracker/timetracker.css",
       "precache": [
+        "widgets/timetracker/timetracker.css",
         "widgets/timetracker/timetracker-core.js",
         "widgets/timetracker/timetracker-ui.js"
       ],
@@ -4658,8 +4658,8 @@
       "icon": "💊",
       "tags": "meds,medication,medications,medicine,pills,pill,dose,doses,drug,prescription,rx,supplement,vitamins,refill,pharmacy,reminder,schedule,adherence,as needed,prn,taper,inhaler,health,doctor,report",
       "entry": "widgets/meds/meds.js",
-      "css": "widgets/meds/meds.css",
       "precache": [
+        "widgets/meds/meds.css",
         "widgets/meds/meds-core.js",
         "widgets/meds/meds-ui.js"
       ],
@@ -4687,8 +4687,8 @@
       "icon": "🪴",
       "tags": "plants,plant,garden,gardening,houseplant,houseplants,water,watering,fertilize,care,schedule,seeds,sowing,frost,calendar,harvest,vegetables,herbs,flowers,beds,grow,growth log",
       "entry": "widgets/garden/garden.js",
-      "css": "widgets/garden/garden.css",
       "precache": [
+        "widgets/garden/garden.css",
         "widgets/garden/garden-core.js",
         "widgets/garden/garden-ui.js",
         "widgets/garden/garden-lib.js"
@@ -4819,6 +4819,49 @@
       "css": "widgets/railyard/railyard.css",
       "precache": [
         "widgets/railyard/railyard-levels.js"
+      ]
+    },
+    {
+      "id": "quiznight",
+      "type": "widget",
+      "name": "Quiz Night",
+      "description": "Host a trivia night on the big screen — players join by link or QR and answer on their phones",
+      "icon": "🛎️",
+      "tags": "game,party,trivia,quiz,party game,multiplayer,quiz night,pub quiz,buzzer,scoreboard,friends,link,invite,qr,questions,pass and play",
+      "entry": "widgets/quiznight/quiznight.js",
+      "css": "widgets/quiznight/quiznight.css",
+      "precache": [
+        "widgets/partynet/partynet.js",
+        "widgets/quiznight/quiznight-packs.js",
+        "widgets/quiznight/quiznight-editor.js"
+      ]
+    },
+    {
+      "id": "sketchguess",
+      "type": "widget",
+      "name": "Sketch & Guess",
+      "description": "Draw a secret word while friends race to guess it in the chat: live strokes, letter hints, a gallery",
+      "icon": "🖍️",
+      "tags": "game,party,drawing,guess,party game,draw and guess,sketch,doodle,multiplayer,friends,link,invite,pass and play,words",
+      "entry": "widgets/sketchguess/sketchguess.js",
+      "css": "widgets/sketchguess/sketchguess.css",
+      "precache": [
+        "widgets/partynet/partynet.js",
+        "widgets/sketchguess/sketchguess-words.js"
+      ]
+    },
+    {
+      "id": "brackets",
+      "type": "widget",
+      "name": "Brackets",
+      "description": "Run tournaments: single and double elimination, round robin and Swiss, with a live link to follow on phones",
+      "icon": "🏅",
+      "tags": "tournament,bracket,round robin,swiss,elimination,double elimination,knockout,league,seeding,standings,schedule,buchholz,competition,ladder,live,share",
+      "entry": "widgets/brackets/brackets.js",
+      "css": "widgets/brackets/brackets.css",
+      "precache": [
+        "widgets/brackets/brackets-engine.js",
+        "widgets/partynet/partynet.js"
       ]
     }
   ]

@@ -1786,16 +1786,26 @@
       document.head.appendChild(s);
     });
   }
+  // The panel's stylesheet, resolved once it applies (or fails, or after 4 s): the panel is
+  // drawn only after it, so it never shows unstyled. Not in the manifest's css (startup cost).
+  function loadCss(id, file) {
+    return new Promise(function (resolve) {
+      var l = document.getElementById(id) || document.querySelector('link[href$="' + file + '"]');
+      var t = setTimeout(resolve, 4000);
+      var done = function () { clearTimeout(t); resolve(); };
+      if (l) { if (l.sheet) done(); else { l.addEventListener('load', done); l.addEventListener('error', done); } return; }
+      l = document.createElement('link');
+      l.id = id; l.rel = 'stylesheet'; l.href = BASE + file;
+      l.onload = l.onerror = done;
+      document.head.appendChild(l);
+    });
+  }
   var uiLoad = null, libLoad = null;
   function loadUI() {
     if (api.ui) return Promise.resolve();
     if (uiLoad) return uiLoad;
-    if (!document.getElementById('gd-css') && !document.querySelector('link[href*="garden/garden.css"]')) {
-      var l = document.createElement('link');
-      l.id = 'gd-css'; l.rel = 'stylesheet'; l.href = BASE + 'garden.css';
-      document.head.appendChild(l);
-    }
-    uiLoad = loadScript('garden-ui.js', function () { return !!api.ui; }).catch(function (e) { uiLoad = null; throw e; });
+    uiLoad = Promise.all([loadCss('gd-css', 'garden/garden.css'), loadScript('garden-ui.js', function () { return !!api.ui; })])
+      .then(function () {}, function (e) { uiLoad = null; throw e; });
     return uiLoad;
   }
   function loadLib() {

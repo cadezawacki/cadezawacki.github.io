@@ -177,11 +177,11 @@ function hashOf(ops) { return E.renderOps(new Raster(E.RW, E.RH), ops).hash(); }
   }
   var BR = rng(99);
   for (var ft = 0; ft < 30; ft++) {
-    var w = 20 + Math.floor(BR() * 60), h = 10 + Math.floor(BR() * 50), A = new Raster(w, h), B = new Uint8Array(w * h);
-    for (var bi2 = 0; bi2 < w * h; bi2++) { var v = BR() < 0.42 ? 1 : 0; A.px[bi2] = v; B[bi2] = v; }
+    var w = 20 + Math.floor(BR() * 60), h = 10 + Math.floor(BR() * 50), FA = new Raster(w, h), B = new Uint8Array(w * h);
+    for (var bi2 = 0; bi2 < w * h; bi2++) { var v = BR() < 0.42 ? 1 : 0; FA.px[bi2] = v; B[bi2] = v; }
     var fx = Math.floor(BR() * w), fy = Math.floor(BR() * h), fc = 2 + Math.floor(BR() * 3);
-    A.fill(fx, fy, fc); refFill(B, w, h, fx, fy, fc);
-    ok(Array.prototype.every.call(A.px, function (vv, ii) { return vv === B[ii]; }), 'the scanline fill matches a plain flood fill (' + w + '×' + h + ')');
+    FA.fill(fx, fy, fc); refFill(B, w, h, fx, fy, fc);
+    ok(Array.prototype.every.call(FA.px, function (vv, ii) { return vv === B[ii]; }), 'the scanline fill matches a plain flood fill (' + w + '×' + h + ')');
   }
   // a fill in the log replays identically (and the eraser paints paper back)
   var fillOps = ringOps.concat([{ t: 1, c: 6, x: 800, y: 600 }, { t: 0, o: 1, c: 0, z: 3, pr: 0, pts: [800, 300, 800, 900], cl: 1 }, { t: 1, c: 8, x: 700, y: 600 }]);
@@ -492,7 +492,6 @@ function hashOf(ops) { return E.renderOps(new Raster(E.RW, E.RH), ops).hash(); }
   var byId = {};
   all.forEach(function (x) { byId[x.me()] = x; });
   function drawerX() { return byId[A.view.drawer]; }
-  function others(dx) { return all.filter(function (x) { return x !== dx && !x.closed() && x.view && x.me() !== 'gone'; }); }
   var D1 = drawerX();
   ok(D1 === A, 'the host draws first');
   ok(A.choices() && A.choices().length === 3 && Bx.choices() === null, 'the choices are the drawer’s alone');
