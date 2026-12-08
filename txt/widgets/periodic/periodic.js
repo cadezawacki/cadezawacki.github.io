@@ -984,7 +984,7 @@
         c.classList.toggle('pt-miss', t == null);
         c.classList.toggle('pt-estv', !!e.est[prefs.heat] && t != null);
         c.classList.toggle('pt-hi', t != null && t > 0.62);
-        c.classList.toggle('pt-peak', t != null && t > 0.86);
+        c.classList.toggle('pt-peak', t != null && t > 0.8);
         c.style.background = t == null ? '' : heatBg(t);
         var d = Model.display(e, prefs.heat, prefs.tu);
         v = d.missing ? '–' : (d.est ? '≈' : '') + d.text;
