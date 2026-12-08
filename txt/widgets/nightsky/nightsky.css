@@ -272,11 +272,16 @@
   background: #000; color: var(--text); border-color: #3a0f0b;
 }
 #nightsky-panel.ns-red .cade-panel-head { border-bottom-color: #3a0f0b; }
-#nightsky-panel.ns-red .cade-panel-title,
-#nightsky-panel.ns-red .ns-range,
-#nightsky-panel.ns-red .ns-moonsvg,
-#nightsky-panel.ns-red .ns-pdot,
-#nightsky-panel.ns-red .ns-sw2 { filter: grayscale(1) sepia(1) saturate(7) hue-rotate(-38deg) brightness(0.8); }
+#nightsky-panel.ns-red .ns-pdot { background: var(--text-muted) !important; box-shadow: none; }
+#nightsky-panel.ns-red .ns-sw2.s0 { background: #ff6b57; }
+#nightsky-panel.ns-red .ns-sw2.s1 { background: #b8402f; }
+#nightsky-panel.ns-red .ns-sw2.s2 { background: #7a2a20; }
+#nightsky-panel.ns-red .ns-sw2.s3 { background: #4a1712; }
+#nightsky-panel.ns-red .ns-mdark { fill: #1e0504; }
+#nightsky-panel.ns-red .ns-mlit { fill: #ff6b57; }
+#nightsky-panel.ns-red .ns-mrim { stroke: #5a1610; }
+#nightsky-panel.ns-red .ns-range::-webkit-slider-thumb { background: #000; border-color: var(--text); }
+#nightsky-panel.ns-red .ns-range::-moz-range-thumb { background: #000; border-color: var(--text); }
 #nightsky-panel.ns-red .ns-hred { color: #ff6b57; }
 #nightsky-panel.ns-red .ns-banner { background: rgba(0, 0, 0, 0.8); color: #ff6b57; }
 #nightsky-panel.ns-red .ns-banner .ns-chip { border-color: #5a1610; color: #ff6b57; }

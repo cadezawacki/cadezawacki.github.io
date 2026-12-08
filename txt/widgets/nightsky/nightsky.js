@@ -1196,6 +1196,7 @@
   function sizeCanvas() {
     var cv = S.cv, w = S.stage.clientWidth, h = S.stage.clientHeight;
     var dpr = Math.min(3, winOf().devicePixelRatio || 1);
+    if (!w || !h) return;   // hidden (Tonight tab, minimized): keep the last real size
     if (w === S.W && h === S.H && dpr === S.dpr) return;
     S.W = w; S.H = h; S.dpr = dpr;
     cv.width = Math.max(1, Math.round(w * dpr)); cv.height = Math.max(1, Math.round(h * dpr));
@@ -1622,21 +1623,22 @@
   }
 
   // ---- hit testing & selection ------------------------------------------------------------
+  // The object under a tap: the nearest (brightness-weighted) dot within reach; a constellation's
+  // name wins unless the tap is right on a dot.
   function hitTest(x, y, touch) {
-    var slop = touch ? 20 : 11, best = null, bestScore = 1e9;
+    var slop = touch ? 20 : 11, best = null, bestScore = 1e9, bestGap = 1e9;
     (S.hits || []).forEach(function (h) {
       var dx = h.x - x, dy = h.y - y, d = Math.sqrt(dx * dx + dy * dy);
       if (d > h.r + slop) return;
       var sc = d - h.r * 0.5 + h.w * 2.2;
-      if (sc < bestScore) { bestScore = sc; best = h.o; }
+      if (sc < bestScore) { bestScore = sc; best = h.o; bestGap = d - h.r; }
     });
-    if (best) return best;
     var lh = S.lblHits || [];
     for (var i = 0; i < lh.length; i++) {
       var b = lh[i];
-      if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) return b.o;
+      if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h && (!best || bestGap > 3)) return b.o;
     }
-    return null;
+    return best;
   }
   function sameObj(a, b) { return !!a && !!b && a.type === b.type && a.id === b.id; }
   function select(o, opts) {
@@ -1660,6 +1662,7 @@
   // Pan so a just-selected object isn't hidden under the info card.
   function ensureVisible(o) {
     if (isPhone()) return;
+    sizeCanvas();
     var sp = screenPos(o);
     if (!sp.p || sp.alt < 0) return;
     var vh = visibleH(), y = sp.p[1];
@@ -1667,6 +1670,7 @@
   }
   function centerOn(o) {
     if (isPhone() || !o) return;
+    sizeCanvas();
     var oldX = S.panX, oldY = S.panY;
     S.zoom = Math.max(S.zoom, o.type === 'con' ? 1.8 : 2.4);
     S.panX = 0; S.panY = 0;
@@ -1688,6 +1692,7 @@
     requestDraw();
   }
   function zoomBy(m) {
+    sizeCanvas();
     if (isPhone()) zoomAt(S.pzoom * m);
     else zoomAt(S.zoom * m, S.W / 2, visibleH() / 2);
   }
@@ -1807,12 +1812,16 @@
   }
   function ensureWin() {
     var t = S.t, w = S.win;
-    if (w && t >= w.start && t < w.end && w.tz === S.tz && w.lat === S.loc.lat && w.lon === S.loc.lon) return;
+    if (w && t >= w.start && t < w.end && w.tz === S.tz && w.lat === S.loc.lat && w.lon === S.loc.lon && w.red === S.red) return;
     var start = M.nightStart(t, S.tz), end = M.nightStart(start + 36 * HOUR, S.tz);
     if (end <= start + 20 * HOUR) end = start + 24 * HOUR;
-    w = S.win = { start: start, end: end, tz: S.tz, lat: S.loc.lat, lon: S.loc.lon };
+    w = S.win = { start: start, end: end, tz: S.tz, lat: S.loc.lat, lon: S.loc.lon, red: S.red };
     var len = end - start, fn = M.altFn(M.SUN, S.loc.lat, S.loc.lon), stops = [];
-    for (var i = 0; i <= 48; i++) stops.push(rgba(trackColor(fn(start + len * i / 48))) + ' ' + (i / 48 * 100).toFixed(1) + '%');
+    for (var i = 0; i <= 48; i++) {
+      var c = trackColor(fn(start + len * i / 48));
+      if (S.red) { var l = 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]; c = [Math.round(l), Math.round(l * 0.18), Math.round(l * 0.12)]; }
+      stops.push(rgba(c) + ' ' + (i / 48 * 100).toFixed(1) + '%');
+    }
     S.el.range.max = String(Math.round(len / MIN) - 1);
     S.el.range.style.setProperty('--ns-track', 'linear-gradient(90deg,' + stops.join(',') + ')');
     var ticks = '';
@@ -1889,10 +1898,12 @@
     S.el.place.classList.toggle('guess', l.source === 'guess');
   }
   function applyLoc(loc) {
+    var w = M.wallParts(S.t, S.tz);
     S.loc = loc; S.tz = tzOf(loc);
     S.win = null; S.tnKey = ''; S.passKey = '';
     updatePlace();
-    setTime(S.live ? Date.now() : S.t, S.live);
+    // live stays live; otherwise keep the same local clock time in the new place
+    setTime(S.live ? Date.now() : M.zonedTime(w.y, w.m, w.d, w.h, w.mi, S.tz) + w.s * 1000, S.live);
   }
   function setOwnLoc(loc) {
     if (!loc) return;
@@ -1999,6 +2010,7 @@
     var b = S.p.querySelector('.ns-hred');
     if (b) b.setAttribute('aria-pressed', String(S.red));
     S.colors = null;
+    updateTime();
     requestDraw();
   }
 
@@ -2071,18 +2083,20 @@
     var best = '';
     if (T.best) {
       best = '<div class="ns-best"><span class="ns-tag good">Best viewing</span><b>' + esc(hm(T.best.start, tz)) + ' – ' + esc(hm(T.best.end, tz)) + '</b>' +
-        '<span class="ns-muted">' + (T.best.moonless ? ' · dark and moonless, ' + dur(T.best.end - T.best.start) : ' · the Moon is only a thin crescent') + '</span></div>';
+        '<span class="ns-muted">· ' + (T.best.moonless ? 'dark with the Moon down' : mi.fraction < 0.03 ? 'new moon, no moonlight' : 'only a thin crescent Moon') + ', ' + dur(T.best.end - T.best.start) + '</span></div>';
     } else if (T.dark) {
       best = '<div class="ns-best"><span class="ns-tag warn">Moonlit</span><span class="ns-muted">The Moon is up through the dark hours tonight.</span></div>';
     }
     h += '<section class="ns-card"><div class="ns-h"><span>' + (isTonight ? 'Tonight' : 'Night of') + '</span><span class="ns-h-r">' + esc(dateLbl) + ' · ' + esc(S.loc.name) + '</span></div>' +
       hero + (note ? '<div class="ns-note">' + esc(note) + '</div>' : '') + best + '</section>';
     // moon
-    var mr = T.moon.rise, ms = T.moon.set;
+    var mev = [['Rises', T.moon.rise], ['Sets', T.moon.set]].filter(function (x) { return x[1] != null; }).sort(function (a, b) { return a[1] - b[1]; });
+    var mevTxt = mev.length ? mev.map(function (x, i) { return (i ? x[0].toLowerCase() : x[0]) + ' <b>' + esc(hmd(x[1], tz, T.start)) + '</b>'; }).join(' · ')
+      : (T.moon.up.length ? 'Up all night' : 'Down all night');
     h += '<section class="ns-card"><div class="ns-h"><span>Moon</span><span class="ns-h-r">' + esc(Math.round(mi.age * 10) / 10 + ' days old') + '</span></div>' +
       '<button type="button" class="ns-moonrow" data-show="moon">' + moonSVG(mi.fraction, mi.waxing, 64, S.loc.lat < 0) +
       '<span class="ns-moontxt"><span class="ns-phase">' + esc(mi.name) + '</span><span class="ns-muted"><b>' + pct(mi.fraction) + '</b> lit</span>' +
-      '<span class="ns-muted">Rises <b>' + esc(hmd(mr, tz, T.start)) + '</b> · sets <b>' + esc(hmd(ms, tz, T.start)) + '</b></span></span></button>' +
+      '<span class="ns-muted">' + mevTxt + '</span></span></button>' +
       '<div class="ns-mini">Full moon <b>' + esc(md(mi.nextFull, tz)) + '</b> · new moon <b>' + esc(md(mi.nextNew, tz)) + '</b> · first quarter <b>' + esc(md(mi.nextFirst, tz)) +
       '</b> · last quarter <b>' + esc(md(mi.nextLast, tz)) + '</b></div></section>';
     // planets

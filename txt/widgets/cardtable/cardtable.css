@@ -154,10 +154,10 @@
 .ct-c.under { transform: rotate(-7deg) translate(-3px, 1px); opacity: 0.85; }
 .ct-c.in:not(.ct-tc) { animation: ct-drop 240ms cubic-bezier(.2, .8, .3, 1.2) backwards; }
 .ct-c.slot { background: transparent; border-style: dashed; box-shadow: none; }
-.ct-seq { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; padding-left: 16px; min-height: 64px; }
-.ct-seq .ct-c.sq { margin-left: -16px; }
-.ct-seq .ct-c.sq.o1 { translate: 0 -5px; }
-.ct-seq .ct-c.sq.o0 { translate: 0 5px; }
+.ct-seq { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; padding-left: 10px; min-height: 64px; }
+.ct-seq .ct-c.sq { margin-left: -10px; }
+.ct-seq .ct-c.sq.o1 { translate: 0 -4px; }
+.ct-seq .ct-c.sq.o0 { translate: 0 4px; }
 .ct-seq .ct-c.sq.o1::before, .ct-seq .ct-c.sq.o0::before { content: ''; position: absolute; left: 50%; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; }
 .ct-seq .ct-c.sq.o0::before { bottom: -9px; background: var(--accent); }
 .ct-seq .ct-c.sq.o1::before { top: -9px; background: var(--ct-cpu); }
@@ -495,8 +495,8 @@ span.ct-hc { cursor: default; }
   .ct-tc.s-r { left: calc(50% + 52px); }
   .ct-cr { gap: 20px; min-height: 104px; }
   .ct-cr.peg { gap: 6px; padding: 4px 2px; }
-  .ct-seq { padding-left: 18px; }
-  .ct-seq .ct-c.sq { margin-left: -18px; }
+  .ct-seq { padding-left: 13px; }
+  .ct-seq .ct-c.sq { margin-left: -13px; }
   .ct-count b { font-size: 22px; }
   .ct-count { min-width: 40px; }
   .ct-stack { width: 46px; height: 56px; }

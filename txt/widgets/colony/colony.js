@@ -1833,7 +1833,7 @@
     ['food', 'wood', 'stone', 'tools', 'med', 'coin'].forEach(function (k) {
       var v = s.r[k], full = k !== 'coin' && v >= caps[k] - 0.5, low = k === 'food' ? v < s.c.length * 3 : k === 'wood' ? v < 10 : false, rt = R[k];
       h += '<span class="cl-r' + (full ? ' full' : '') + (low ? ' low' : '') + '" title="' + esc(RES_NAME[k] + ' ' + fmt(v) + (k !== 'coin' ? ' of ' + fmt(caps[k]) : '') + ', ' + fmtRate(rt) + ' a day') + '">' +
-        '<i>' + (k === 'med' ? 'Meds' : RES_NAME[k]) + '</i><b>' + fmt(Math.floor(v)) + '</b><u class="' + (rt > 0.05 ? 'up' : rt < -0.05 ? 'dn' : '') + '">' + fmtRate(rt) + '</u></span>';
+        '<i>' + (k === 'med' ? 'Meds' : RES_NAME[k]) + '</i><b>' + (v >= 1e4 ? (v / 1e3).toFixed(v < 1e5 ? 1 : 0) + 'k' : fmt(Math.floor(v))) + '</b><u class="' + (rt > 0.05 ? 'up' : rt < -0.05 ? 'dn' : '') + '">' + fmtRate(rt) + '</u></span>';
     });
     if (h !== S.resSig) { S.resSig = h; S.resEl.innerHTML = h; }
     var w = wxShown(s), D = Math.floor(s.d), pop = s.c.length, beds = housing(s);

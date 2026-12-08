@@ -404,9 +404,10 @@ html.cade-solo #colony-panel .cl { width: auto; height: calc(100dvh - 44px - env
   .cl-r b { font-size: 13px; }
   .cl-r i { letter-spacing: 0.04em; }
   .cl-bar { gap: 0; padding: 3px 4px; }
-  .cl-bar > button { padding: 0 5px; gap: 4px; }
+  .cl-bar > button { padding: 0 4px; gap: 4px; }
   .cl-wx, .cl-mbar, .cl-date i { display: none; }
-  .cl-spd button { min-width: 36px; padding: 0 2px; }
+  .cl-date { flex: none; }
+  .cl-spd button { min-width: 34px; padding: 0 2px; }
   .cl-sh-body { padding: 8px 10px 12px; }
   .cl-gh, .cl-gr { grid-template-columns: minmax(0, 1fr) 40px 74px 74px; }
 }

@@ -1504,7 +1504,7 @@
   }
 
   // ---- pointer: mouse, pen and multi-touch; sliding across keys is a glissando ----
-  function kbPoint(e) { var r = P.kbRect; return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+  function kbPoint(e) { var r = P.kbRect; return { x: e.clientX - r.left - P.kb.clientLeft, y: e.clientY - r.top - P.kb.clientTop }; }
   function velOf(k, y) { return P.prefs.vmode === 'fixed' ? 0.72 : Core.velAt(k, y); }
   function onKbDown(e) {
     if (!P || !P.lay || (e.pointerType === 'mouse' && e.button !== 0)) return;
@@ -2010,7 +2010,7 @@
     var cfg = P.cfg = kbConfig(w), two = cfg.rows === 2;
     P.root.classList.toggle('pn-two', two);
     if (!P.el.classList.contains('cade-sized')) {
-      var hh = two ? 2 * Core.clamp(Math.round(w * 0.3), 112, 160) + 8 : Core.clamp(Math.round(w * 0.21), 124, 210);
+      var hh = two ? 2 * Core.clamp(Math.round(w * 0.36), 120, 170) + 8 : Core.clamp(Math.round(w * 0.21), 124, 210);
       if (kb.style.height !== hh + 'px') kb.style.height = hh + 'px';
     } else if (kb.style.height) kb.style.height = '';
     var h = kb.clientHeight || 160;
@@ -2021,7 +2021,7 @@
     var html = '';
     lay.keys.forEach(function (k) {
       var p = Core.pc(k.m), cls = 'pn-k ' + (k.black ? 'pn-b' : 'pn-w');
-      if (hl) cls += hl[p] ? ' pn-in' + (p === pr.sroot ? ' pn-rt' : '') : ' pn-out';
+      if (hl) cls += hl[p] ? ' pn-in' + (p === pr.sroot ? ' pn-root' : '') : ' pn-out';
       var showName = names === 'all' || (names === 'white' && !k.black) || (names === 'c' && p === 0);
       var code = labels ? Core.codeFor(k.m - P.lo, cfg.rows, k.row) : '', lab = code ? (km[code] || Core.codeLabel(code)) : '';
       var x = k.black ? k.x : k.x + 0.5, kw = k.black ? k.w : k.w - 1;
