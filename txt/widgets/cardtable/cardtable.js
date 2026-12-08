@@ -881,7 +881,7 @@
         (g.dealer === 0 ? '<span class="ct-mi">dealer</span>' : '') + '<span class="ct-hn">hand ' + (g.handNo + 1) + '</span>';
       var L = ph === 'play' && myTurn() ? E.legal(g, 0) : null;
       var disc = ph === 'discard' && g.turn === 0 && myTurn();
-      r.hand = handHtml(g.hands[0].map(function (c) { return { c: c, cls: T >= 0 && E.effSuit(c, T) === T ? 'tr' : '' }; }), { legal: L, sel: disc ? S.sel : (S.lift != null ? [S.lift] : []), hint: S.hintCards, deal: S.dealAnim, fresh: ph === 'discard' && g.dealer === 0 ? g.up : -1, inert: !(ph === 'play' || disc) });
+      r.hand = handHtml(g.hands[0].map(function (c) { return { c: c, cls: T >= 0 && E.effSuit(c, T) === T ? 'tr' : '' }; }), { legal: L, sel: disc ? S.sel : (S.lift != null ? [S.lift] : []), hint: S.hintCards, deal: S.dealAnim, fresh: ph === 'discard' && g.dealer === 0 ? g.up : -1, inert: !((ph === 'play' && g.out !== 0) || disc) });
       r.bar = euchreBar(g);
       return r;
     },
@@ -1500,7 +1500,7 @@
 
   Cade.registerWidget({
     name: NAME,
-    description: 'Cribbage, Gin Rummy, Spades and Euchre vs computer players (three levels) — hints, undo, records, resume',
+    description: 'Cribbage, Gin Rummy, Spades and Euchre vs CPUs (easy/normal/hard) — hints, undo on Easy, records, resume',
     icon: '♣️',
     tags: 'game,cards,card games,cribbage,gin,gin rummy,rummy,spades,euchre,tricks,cpu,partners,board,classic',
     open: open,

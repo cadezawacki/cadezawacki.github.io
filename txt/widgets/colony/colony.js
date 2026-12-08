@@ -1926,7 +1926,7 @@
   function renderSheet(force) {
     if (!S.sheet) return;
     var a = document.activeElement;
-    if (!force && a && a.tagName === 'SELECT' && S.sheetEl.contains(a)) return;     // an open job picker
+    if (!force && ((a && a.tagName === 'SELECT' && S.sheetEl.contains(a)) || (S.press && Date.now() - S.pressAt < 1500))) return;     // an open job picker, a finger on a button
     var k = S.sheet.k, s = S.s, title = '', body = '';
     if (k === 'build') { title = 'Build'; body = buildHtml(); }
     else if (k === 'tile') { var t = tileHtml(S.sheet.x); title = t.title; body = t.body; }
@@ -2375,6 +2375,7 @@
   }
   function tick() {
     if (!S) return;
+    if (!S.panel.isConnected) { teardown(); return; }   // removed without the core's close
     if (!running()) return;
     var t = Date.now();
     if (S.hold || S.s.over) S.s.rt = t;
@@ -2451,15 +2452,20 @@
     h += '<button type="button" class="cl-btn ghost" data-a="place-cancel">Cancel</button>';
     if (h !== S.pbSig) { S.pbSig = h; S.placeBar.innerHTML = h; }
   }
-  function doPlace(x, y) {
-    var s = S.s, t = S.placing, r = place(s, t, x, y);
-    if (r.err) { toast(WHY[r.err] || 'Can’t build there.'); return; }
+  function plan(t, x, y) {
+    var s = S.s, r = place(s, t, x, y);
+    if (r.err) { toast(WHY[r.err] || 'Can’t build there.'); return false; }
     buzz(10);
     logMsg(s, s.d, DEF[t].name + ' planned at ' + x + ',' + y + '.', 'build');
     S.dirty = true; S.pvKey = '';
     S.sel = [x, y];
+    return true;
+  }
+  function doPlace(x, y) {
+    var t = S.placing;
+    if (!plan(t, x, y)) return;
     // walls: keep placing; anything else: done
-    if (t === 'wall' && afford(s, costOf(s, t))) { S.ghost = null; say('Wall placed. Tap another tile, or Cancel.'); render(); draw(); return; }
+    if (t === 'wall' && afford(S.s, costOf(S.s, t))) { S.ghost = null; say('Wall placed. Tap another tile, or Cancel.'); render(); draw(); return; }
     stopPlacing();
     persist();
   }
@@ -2611,16 +2617,15 @@
       case 'zoom-in': setZoom(S.zi + 1); break;
       case 'zoom-out': setZoom(S.zi - 1); break;
       case 'home': centerOn(fireOf(s).x, fireOf(s).y); requestDraw(); break;
-      case 'overview': openSheet('overview'); break;
+      case 'overview': if (S.sheet && S.sheet.k === 'overview') closeSheet(); else { if (S.placing) stopPlacing(); openSheet('overview'); } break;
       case 'pick': startPlacing(id); return;
       case 'build-here':
         var sx = S.sheet && S.sheet.x;
         if (!sx) break;
-        S.placing = id; S.pvKey = '';
-        r = canPlace(s, id, sx[0], sx[1]);
-        if (r) { S.placing = null; toast(WHY[r]); break; }
-        doPlace(sx[0], sx[1]);
+        if (!plan(id, sx[0], sx[1])) break;
+        persist();
         openSheet('tile', sx);
+        render(); draw();
         return;
       case 'place-ok': if (S.ghost) doPlace(S.ghost[0], S.ghost[1]); return;
       case 'place-cancel': stopPlacing(); return;
@@ -2810,9 +2815,13 @@
     S.cv.addEventListener('wheel', onWheel, { passive: false });
     S.cv.addEventListener('contextmenu', function (e) { e.preventDefault(); });
     ['gesturestart', 'gesturechange'].forEach(function (ty) { p.addEventListener(ty, function (e) { if (e.cancelable) e.preventDefault(); }, { passive: false }); });
-    root.addEventListener('pointerdown', function () { if (S) S.kbd = false; }, true);
+    root.addEventListener('pointerdown', function (e) { if (S) { S.kbd = false; S.press = S.sheetEl.contains(e.target); S.pressAt = Date.now(); } }, true);
+    ['pointerup', 'pointercancel'].forEach(function (ty) {
+      root.addEventListener(ty, function () { if (S && S.press) win().setTimeout(function () { if (S) { S.press = false; renderSheet(false); } }, 0); }, true);
+    });
     root.addEventListener('click', function (e) {
       if (!S) return;
+      S.press = false;                                   // the tap is done: render its result now
       var b = e.target.closest ? e.target.closest('button') : null;
       if (!b || !root.contains(b)) return;
       if (b.hasAttribute('data-spd')) { act('spd', b, b.getAttribute('data-spd')); return; }
@@ -2834,7 +2843,7 @@
 
   Cade.registerWidget({
     name: NAME,
-    description: 'An ASCII settlement that keeps going while you’re away — build, farm, trade, research and hold off raiders',
+    description: 'Run an ASCII settlement that lives on while you’re away — seasons, jobs, caravans, bandit raids and research',
     icon: '🏕️',
     tags: 'game,sim,idle,colony,settlement,village,city builder,strategy,survival,seasons,farming,trade,caravan,raid,research,ascii',
     open: open,

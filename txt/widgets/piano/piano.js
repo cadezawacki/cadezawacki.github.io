@@ -903,7 +903,7 @@
       return {
         v: 1, voice: 'piano', vol: 0.8, rev: 0.22, cho: 0.12, oct: 3, keys: 0, rows: 0, tr: 0, names: 'c', kl: null,
         sroot: 0, sc: 'off', chord: 'off', inv: 0, bpm: 96, ts: [4, 4], metro: false, vmode: 'pos', poly: 24,
-        db: '888000000', perc: true, tab: 'sound', q: 24, qs: 1, loop: true, midi: false, vs: {}
+        db: '888000000', perc: true, tab: '', q: 24, qs: 1, loop: true, midi: false, vs: {}
       };
     }
     function normPrefs(o) {

@@ -164,12 +164,12 @@
 }
 .pn-bpm .pn-ib { width: 30px; height: 34px; border-radius: 0; }
 .pn-bpml { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; cursor: text; }
-.pn .pn-bpmin {
+.pn .pn-bpm input.pn-bpmin {
   width: 38px; height: 18px; padding: 0; border: 0; border-radius: 3px; background: transparent;
-  text-align: center; font-size: 14px; font-weight: 650; font-variant-numeric: tabular-nums;
+  text-align: center; font-size: 14px; font-weight: 650; line-height: 18px; font-variant-numeric: tabular-nums;
 }
-.pn .pn-bpmin:focus { background: var(--surface-2); }
-.pn .pn-bpmin:disabled { opacity: 0.5; }
+.pn .pn-bpm input.pn-bpmin:focus { background: var(--surface-2); }
+.pn .pn-bpm input.pn-bpmin:disabled { opacity: 0.5; }
 .pn-bpml .pn-ml { font-size: 8px; line-height: 1; }
 .pn-stat { flex: 1 1 auto; min-width: 0; display: flex; justify-content: flex-end; align-items: baseline; gap: 6px; white-space: nowrap; overflow: hidden; font-variant-numeric: tabular-nums; }
 .pn-stt { font-size: 13px; font-weight: 650; }
@@ -184,8 +184,8 @@
 }
 .pn-tabs button.on { color: var(--text); border-bottom-color: var(--accent); }
 @media (hover: hover) { .pn-tabs button:hover:not(.on) { color: var(--text); } }
-.pn-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 4px 20px; }
-.pn-sec { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pn-grid { column-width: 260px; column-gap: 24px; }
+.pn-sec { min-width: 0; display: flex; flex-direction: column; gap: 2px; break-inside: avoid; padding-bottom: 6px; }
 .pn-h {
   display: flex; align-items: center; gap: 6px; margin: 6px 0 2px;
   font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted);
@@ -264,7 +264,6 @@
   .pn-rt { font-size: 14px; }
   .pn-tr { gap: 4px; }
   .pn-tabs button { flex: 1 1 0; }
-  .pn-grid { grid-template-columns: minmax(0, 1fr); }
   .pn-stats > div { padding: 5px 8px; }
 }
 @media (pointer: coarse) {
@@ -275,7 +274,7 @@
   .pn-tb { width: 44px; height: 44px; }
   .pn-bpm { height: 44px; }
   .pn-bpm .pn-ib { width: 34px; height: 42px; }
-  .pn .pn-bpmin { font-size: 16px; height: 22px; }
+  .pn .pn-bpm input.pn-bpmin { font-size: 16px; height: 22px; line-height: 22px; }
   .pn-seg button { height: 34px; min-width: 38px; }
   .pn-tabs button { height: 40px; }
   .pn-chip { height: 36px; padding: 0 12px; }

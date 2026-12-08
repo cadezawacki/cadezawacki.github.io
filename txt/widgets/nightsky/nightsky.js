@@ -1642,6 +1642,10 @@
   }
   function sameObj(a, b) { return !!a && !!b && a.type === b.type && a.id === b.id; }
   function select(o, opts) {
+    // closing the card puts back a nudge the chart made for it (unless the view was moved since)
+    var n = S.nudge;
+    S.nudge = null;
+    if (n && S.panY === n.to && S.panX === n.x && S.zoom === n.zoom) S.panY = n.from;
     S.sel = o || null;
     S.passKey = '';
     closeSheet();
@@ -1666,7 +1670,11 @@
     var sp = screenPos(o);
     if (!sp.p || sp.alt < 0) return;
     var vh = visibleH(), y = sp.p[1];
-    if (y > vh - 24) { S.panY -= y - vh * 0.55; clampPan(); }
+    if (y > vh - 24) {
+      var before = S.panY;
+      S.panY -= y - vh * 0.55; clampPan();
+      S.nudge = { from: before, to: S.panY, x: S.panX, zoom: S.zoom };
+    }
   }
   function centerOn(o) {
     if (isPhone() || !o) return;
@@ -2216,9 +2224,10 @@
       requestDraw();
     };
     if (typeof DOE.requestPermission === 'function') {
+      // iOS asks the user; other browsers may answer 'prompt' and simply start sending readings
       DOE.requestPermission().then(function (r) {
-        if (r === 'granted') go(); else Cade.showToast('Motion access was declined', 'error', 2200);
-      }, function () { Cade.showToast('Motion access isn’t available', 'error', 2200); });
+        if (r === 'denied') Cade.showToast('Motion access was declined', 'error', 2200); else go();
+      }, function () { go(); });
     } else go();
   }
   function orient(e, absolute) {
