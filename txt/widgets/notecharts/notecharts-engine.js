@@ -204,8 +204,9 @@
     '\\d{1,2}/\\d{1,2}'
   ];
   var F_DATE = '\\b(?:' + D_ALTS.join('|') + ')(?!\\d|[/.-]\\d)';
-  var F_TIME = '\\b(?:\\d{1,2}(?::\\d{2}(?::\\d{2})?)?\\s*[ap]\\.?m\\.?(?![a-z])|\\d{1,2}:\\d{2}(?::\\d{2})?(?!\\d))';
-  var F_DATETIME = F_DATE + '(?:(?:\\s*[T,]\\s*|\\s+)(?:at\\s+)?' + F_TIME + ')?';
+  var F_TIME_NB = '(?:\\d{1,2}(?::\\d{2}(?::\\d{2})?)?\\s*[ap]\\.?m\\.?(?![a-z])|\\d{1,2}:\\d{2}(?::\\d{2})?(?!\\d))';
+  var F_TIME = '\\b' + F_TIME_NB;
+  var F_DATETIME = F_DATE + '(?:(?:T|\\s*,\\s*|\\s+)(?:at\\s+)?' + F_TIME_NB + ')?';
   var NUM_CORE = '\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|\\d+,\\d{1,2}(?!\\d|,\\d)|\\d+(?:\\.\\d+)?|\\.\\d+';
   var CUR = '[$€£¥₹]';
   var CODES = 'usd|eur|gbp|cad|aud|jpy|chf|inr';
@@ -471,6 +472,7 @@
     return escRe(c);
   }
   var WORDCH = /[A-Za-z0-9\u00c0-\uffff]/;
+  var SEP_REQ = '(?:\\s*[:=,;|·–—]\\s*|\\s+-\\s+|\\s+)', SEP_OPT = '(?:\\s*[:=,;|·–—]\\s*|\\s+-\\s+|\\s*)';
   function enumFrag(f) {
     return '(?:' + f.alts.map(function (a) { return a.label; }).sort(function (x, y) { return y.length - x.length; }).map(function (l) {
       return (WORDCH.test(l.charAt(0)) ? '\\b' : '') + escRe(l) + (WORDCH.test(l.charAt(l.length - 1)) ? '\\b' : '');
@@ -506,9 +508,11 @@
       var it = items[i], prev = items[i - 1], next = items[i + 1];
       if (it.k === 's') {
         endWord();
-        var strict = prev && next && ((prev.k === 'ph' && next.k === 'ph') || (prev.k === 'w' && next.k === 'w')) &&
-          !(prev.f && prev.f.opt) && !(next.f && next.f.opt);
-        ws(strict ? '\\s+' : '\\s*');
+        var opt = (prev && prev.f && prev.f.opt) || (next && next.f && next.f.opt);
+        if (prev && next && prev.k === 'w' && next.k === 'w') ws('\\s+');
+        // a space between fields also takes a separator: "Dec 8: 70", "Dec 8 – 70", "coffee, 3"
+        else if (prev && next && !opt && prev.k !== 'p' && next.k !== 'p' && (prev.k === 'ph' || next.k === 'ph')) pieces.push(prev.k === 'ph' && next.k === 'ph' ? SEP_REQ : SEP_OPT);
+        else ws('\\s*');
         continue;
       }
       if (it.k === 'w') { wordRun += it.c; pieces.push(escRe(it.c)); continue; }
