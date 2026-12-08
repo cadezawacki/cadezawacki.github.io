@@ -28,7 +28,6 @@ module.exports = function (T) {
   T.eq(E.deadwood(Cs('AC 2C 3C 5D 6D 7D 9S 9H 9C KH')), 10, 'three melds and a king: 10');
   T.eq(E.deadwood(Cs('7C 7D 7H 7S 8S 9S TS')), 0, 'set of three + run of four');
   T.eq(E.deadwood(Cs('2C 3C 4C 5C 6C 7C')), 0, 'a run of six');
-  T.eq(E.deadwood(Cs('AC AD AH 2C 3C 2D 3D')), 0, 'three aces split into two runs and… no: A23♣ A23♦ leaves the A♥ (1)') || true;
   T.eq(E.deadwood(Cs('AC AD AH 2C 3C 2D 3D')), 1, 'A23♣ A23♦ + A♥ dead = 1');
   var sx = E.solve(Cs('AC 2C 3C 5D 6D 7D 9S 9H 9C KH'));
   T.deep(sx.dead, [C('KH')], 'the dead card is the king');
@@ -59,8 +58,8 @@ module.exports = function (T) {
   T.deep(sorted(lo.laid.map(function (x) { return x.c; })), sorted(Cs('9H 8H 4H')), 'runs extend at both ends and chain (8 then 9)');
   T.deep(lo.rest, [C('3S')], 'the rest stays dead');
   T.eq(E.layOffOnto([Cs('7C 7D 7H')], Cs('7S')).laid.length, 1, 'a set takes its fourth card');
-  T.eq(E.layOffOnto([Cs('7C 7D 7H 7S')], Cs('8C')).laid.length, 0, 'nothing on a full set but the same suit… none here');
-  T.eq(E.layOffOnto([Cs('QC KC AC'.replace('AC', 'JC'))], Cs('AC')).laid.length, 0, 'no ace on a J-Q-K (ace low)');
+  T.eq(E.layOffOnto([Cs('7C 7D 7H 7S')], Cs('8C')).laid.length, 0, 'nothing lays off on a full set');
+  T.eq(E.layOffOnto([Cs('JC QC KC')], Cs('AC')).laid.length, 0, 'no ace on a J-Q-K (ace low)');
 
   T.section('gin: settling a knock');
   var k1 = E.settle(Cs('AC 2C 3C 5D 6D 7D 9S 9H 9C 2H'), Cs('KS QH JD 8C 4S 6H 3D TH 2S 5S'));
@@ -129,7 +128,9 @@ module.exports = function (T) {
     return q;
   }
   var gk = setup('AC 2C 3C 5D 6D 7D 9S 9H 9C 2S KH', 'KS QH QD JS JH 4D 8S 3H 5H 7C');
-  T.ok(!E.act(gk, 0, { t: 'discard', c: C('2S'), knock: true }), 'knock refused at 10+ deadwood (K♥ left)') || true;
+  var gn = setup('AC 2C 3C 5D 6D 7D 9S 9H 2S KH QS', 'KS QH QD JS JH 4D 8S 3H 5H 7C');
+  T.ok(!E.act(gn, 0, { t: 'discard', c: C('KH'), knock: true }), 'knock refused with more than 10 deadwood');
+  T.eq(gn.phase, 'discard', '... nothing happens');
   T.ok(E.canKnock(gk, 0, C('KH')), 'can knock by throwing the king');
   T.ok(E.act(gk, 0, { t: 'discard', c: C('KH'), knock: true }), 'knock');
   T.eq(gk.phase, 'result', 'the hand is scored');
