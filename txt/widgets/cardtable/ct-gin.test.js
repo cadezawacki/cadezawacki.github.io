@@ -23,7 +23,7 @@ module.exports = function (T) {
   T.eq(E.allMelds(Cs('AC 2C 3C')).length, 1, 'A-2-3 is a run');
   T.eq(E.deadwood(Cs('KC KD QH 2S')), 32, 'faces count 10');
   T.eq(E.deadwood(Cs('5C 5D 5H 6H 7H')), 10, 'a card in a set and a run: the run leaves less (5-5 dead = 10)');
-  T.eq(E.deadwood(Cs('5C 5D 5H 6H 7H 8H')), 10, '... the run of four still beats the set');
+  T.eq(E.deadwood(Cs('5C 5D 5H 6H 7H 8H')), 0, '... add the 8♥: set of fives + 6-7-8 run = 0');
   T.eq(E.deadwood(Cs('4C 4D 4H 4S 5S 6S')), 0, 'four of a kind splits into a set and a run');
   T.eq(E.deadwood(Cs('AC 2C 3C 5D 6D 7D 9S 9H 9C KH')), 10, 'three melds and a king: 10');
   T.eq(E.deadwood(Cs('7C 7D 7H 7S 8S 9S TS')), 0, 'set of three + run of four');
@@ -162,10 +162,10 @@ module.exports = function (T) {
   T.eq(rr.my, go.fin.totals[0], 'result uses the game totals');
   T.ok(!E.act(go, 0, { t: 'next' }), 'nothing after the game');
 
-  var gs = setup('AC 2C 3C 5D 6D 7D 9S 9H 9C 2S KH', 'KS QH QD JS JH 4D 8S 3H 5H 7C', [10, 40], [1, 2], 100);
+  var gs = setup('AC 2C 3C 5D 6D 7D 9S 9H 9C 2S KH', 'KS QH QD JS JH 4D 8S 3H 5H 7C', [30, 40], [1, 2], 100);
   T.ok(E.act(gs, 0, { t: 'discard', c: C('KH'), knock: true }), 'a knock');
   T.ok(gs.phase === 'over' && !gs.fin.shutout, 'over, not a shutout');
-  T.eq(gs.fin.totals[0], 10 + 71 + 2 * 25 + 100, 'no doubling');
+  T.eq(gs.fin.totals[0], 30 + 71 + 2 * 25 + 100, 'no doubling');
   T.eq(gs.fin.totals[1], 40 + 2 * 25, 'the loser keeps points and boxes');
 
   T.section('gin: the stock runs out');
