@@ -20,7 +20,7 @@
     id: 'numbers', v: 1, players: 1,
     title: 'The Three O’Clock Voice',
     kicker: 'A numbers station at the edge of the map, 1974',
-    blurb: 'Winter, 1974. You are rowed out to Skarth, a gray island at the edge of the map, to relieve the operator of a station whose voice reads numbers into the dark at three every morning. The operator is gone, the islanders are lying, and tonight the voice will read something new.',
+    blurb: 'Winter, 1974: you are rowed out to Skarth, a gray island at the edge of the map, to relieve the operator of a station whose voice reads numbers into the dark at three every morning. The operator is gone, the islanders are lying, and tonight the voice will read something new.',
     start: { A: 'jetty' },
     startItems: { A: ['orders', 'keyring', 'pad', 'flashlight'] },
     selfWatch: true,
@@ -298,6 +298,7 @@
     else if (r === 'weather') ctx.say(EDDA_DRAWER);
     else ctx.say('There’s no lock here that these keys fit. The big steel one is for the bunker door, at the foot of the mast.');
   }
+  var WXPAD_TEXT = 'A thin booklet of sheets cut down from the gray pads of WEATHER FORM 3 — the printed boxes for wind and pressure still show on the backs — and on the fronts, in rows, typed five-figure groups. A one-time pad, home-made. Eleven sheets used and torn out to the stub. One sheet torn out of the middle, raggedly, by a smaller, clumsier hand. The next unused sheet begins: ' + ANS_KEY + '.';
   S.items = {
     orders: {
       name: 'relief orders', nouns: 'orders, relief orders, papers, directorate orders, my orders', art: 'envelope',
@@ -354,14 +355,17 @@
     drawing: {
       name: 'Tova’s drawing', nouns: 'drawing, tovas drawing, picture, crayon drawing, weather letters, letters, glyphs, row of pictures', art: 'crayon',
       desc: [
-        { if: 'solved:glyphs', say: 'Tova’s drawing: the mast in black and red, very tall, and the bog in brown, and along the bottom her row of little weather pictures. You can read them now. They say: WEATHER HOUSE.' },
-        { do: 'puzzle:glyphs', say: 'A crayon drawing on the back of a WEATHER FORM 3: the mast in black and red, enormously tall, and the bog in brown at its foot. Along the bottom, carefully, in a row, a line of little weather pictures — waves, clouds, a raindrop, an umbrella, a snowflake, a rainbow, a lightning bolt — with a gap in the middle, like two words.' }
+        { if: 'solved:glyphs', say: 'Tova’s drawing: the mast in black and red, very tall, and the bog in brown, and along the bottom her row of little weather pictures. You can read them now. They say: WEATHER HOUSE. On the other side of the sheet, typed, rows of five-figure groups.' },
+        { do: 'puzzle:glyphs', say: 'A crayon drawing on the back of a WEATHER FORM 3: the mast in black and red, enormously tall, and the bog in brown at its foot. Along the bottom, carefully, in a row, a line of little weather pictures — waves, clouds, a raindrop, an umbrella, a snowflake, a rainbow, a lightning bolt — with a gap in the middle, like two words.\nYou turn it over. The front of the sheet is typed, edge to edge, in rows of five-figure groups. One edge is torn, raggedly.' }
       ],
       verbs: { decode: { do: 'puzzle:glyphs', say: 'You look at the weather pictures again.' } }
     },
     wxpad: {
       name: 'weather-form sheets', nouns: 'sheets, weather form sheets, weather forms, form sheets, booklet, home made pad, homemade pad, pad sheets', art: 'wxforms',
-      desc: { say: 'A thin booklet of sheets cut down from the gray pads of WEATHER FORM 3 — the printed boxes for wind and pressure still show on the backs — and on the fronts, in rows, typed five-figure groups. A one-time pad, home-made. Eleven sheets used and torn out to the stub. One sheet torn out of the middle, raggedly, by a smaller, clumsier hand. The next unused sheet begins: ' + ANS_KEY + '.' },
+      desc: [
+        { if: 'has:drawing', say: WXPAD_TEXT + '\nYou lay Tova’s drawing against the stub of the missing sheet. The torn edges fit like a key in a lock. The proof has been in a child’s crayon drawing all along: on the back of the one sheet that could convict its owner.' },
+        { say: WXPAD_TEXT }
+      ],
       keep: { say: 'You keep them. They’re all the proof there is.' },
       verbs: { 'use:nightlog': [{ do: 'run:answer' }], combine: [{ do: 'run:answer' }] }
     },
@@ -483,13 +487,13 @@
     chess: {
       room: 'cottage', name: 'chessboard', nouns: 'chessboard, chess, board, pieces, game, chess game, knight', chip: false,
       desc: [
-        { if: 'ch>=2', say: 'The game half played. Something is different from last night, and it takes you a long moment to see it: the black knight has moved. You are sure of it. Nobody has a key to this cottage but you. Nobody has the spare but Halvard.' },
+        { if: 'ch>=2', say: 'The game half played. Something is different from last night, and it takes you a long moment to see it: the black knight has moved. You are sure of it. You have Rune’s spare keys. Nobody else has a key to this cottage — nobody but whoever has Rune’s own.' },
         { say: 'A game half played: white has the worse of it. A scrap of paper under the board in Rune’s hand: “E.L. to move. Take your time, Father.”' }
       ],
       verbs: { push: stay('You don’t touch it. It isn’t your game.'), play: stay('You don’t touch it. It isn’t your game.'), take: stay('You don’t touch it. It isn’t your game.') }
     },
     bunk: { room: 'cottage', name: 'bunk', nouns: 'bunk, bed, blankets', chip: false, desc: 'A narrow bunk with the blankets tucked in tight, military fashion. Under the pillow, nothing. You checked.', verbs: { sit: stay('You sit on the edge of Rune’s bunk for a moment. Then you get up again.') } },
-    cstove: { room: 'cottage', name: 'iron stove', nouns: 'stove, iron stove, fire', chip: false, desc: [{ if: 'ch>=1', say: 'The stove, lit now, ticking as it warms.' }, { say: 'A black iron stove, cold for days.' }], verbs: { light: stay('You light it with Rune’s matches. It takes, slowly.') } },
+    cstove: { room: 'cottage', name: 'iron stove', nouns: 'stove, iron stove, fire', chip: false, desc: [{ if: 'ch>=1|stove_lit', say: 'The stove, lit now, ticking as it warms.' }, { say: 'A black iron stove, cold for days.' }], verbs: { light: [{ if: 'ch>=1|stove_lit', say: 'It’s lit.' }, { do: 'set:stove_lit', say: 'You light it with Rune’s matches. It takes, slowly.' }] } },
     // the mast field
     themast: {
       room: 'mast', name: 'mast', nouns: 'mast, aerial, antenna, tower, lattice, red lamps, lamps', chip: false,
@@ -534,7 +538,7 @@
     hclock: { room: 'bunker', name: 'station clock', nouns: 'clock, station clock, second hand', chip: false, desc: [{ if: 'power_out', say: 'Stopped at nineteen minutes past two.' }, { say: 'A station clock with a red second hand that sweeps without ticking. It is the only clock on Skarth that’s right.' }] },
     grille: { room: 'bunker', name: 'floor grille', nouns: 'grille, grill, floor grille, grating', chip: false, desc: [{ if: 'ch=1 broadcast_done !clue:marit', say: 'Warm air coming up through the steel grille — and with it, from the engine room below, the sound of someone weeping. Then a scrape, and a gasp, and quiet.' }, { say: 'A steel grille in the floor, breathing up warm air and the thud of the generator from the engine room below.' }] },
     // the engine room
-    generator: { room: 'engine', name: 'generator', nouns: 'generator, diesel, engine, old lady', chip: false, desc: [{ if: 'power_out', say: 'The big green diesel, silent. It needs starting by hand: there’s a crank, a decompression lever, a priming pump, a fuel cock. And a panel.' }, { say: 'A big green diesel on a concrete bed, thudding steadily. A brass plate: 1951. She’s older than the voice’s death and younger than the voice.' }], verbs: { turn: GEN_PANEL, use: GEN_PANEL, start: GEN_PANEL, push: GEN_PANEL, kick: stay('You kick the old lady. She doesn’t notice. Rune would have been ashamed of you.') } },
+    generator: { room: 'engine', name: 'generator', nouns: 'generator, diesel, engine, old lady', chip: false, desc: [{ if: 'power_out', say: 'The big green diesel, silent. It needs starting by hand: there’s a crank, a decompression lever, a priming pump, a fuel cock. And a panel.' }, { say: 'A big green diesel on a concrete bed, thudding steadily. A brass plate: 1951, the year the voice died. She has run every night since.' }], verbs: { turn: GEN_PANEL, use: GEN_PANEL, start: GEN_PANEL, push: GEN_PANEL, kick: stay('You kick the old lady. She doesn’t notice. Rune would have been ashamed of you.') } },
     panel: {
       room: 'engine', name: 'control panel', nouns: 'panel, control panel, switches, needles, field switch, changeover, crank, fuel cock, chalk', chipLabel: 'Work the panel', chipCmd: 'use panel',
       desc: [{ if: 'power_out', say: 'A wall of dead needles and switches: FUEL, PRIME, DECOMP., FIELD, CHANGEOVER — STATION/ISLAND. Somebody has chalked along the top of it, a long time ago: FEED · PRIME · EASE · SWING · DROP · WAKE · HOUSE.' }, { say: 'Needles steady in their dials. Chalked along the top, a long time ago: FEED · PRIME · EASE · SWING · DROP · WAKE · HOUSE.' }],
@@ -561,7 +565,7 @@
     // the dome
     console: { room: 'dome', name: 'radar console', nouns: 'console, screen, green screen, scope, sweep, scanner', chip: false, desc: 'A round green screen. The sweep goes round, and the island lights up under it in a smear of green, and the skerries, and far out, a ship or two, and fades, and lights up again.' },
     board: { room: 'dome', name: 'plotting board', nouns: 'plotting board, board, glass board, frosted glass, marks, grease pencil, plot', chipLabel: 'Look at the plotting board', chipCmd: 'examine plotting board', desc: PLOT, verbs: { 'use:flashlight': PLOT, light: PLOT, shine: PLOT, search: PLOT } },
-    radarlog: { room: 'dome', name: 'radar log', nouns: 'radar log, clipboard, hook, log sheet', chip: false, desc: 'A clipboard of log sheets in Edda’s small, neat hand. The night of the 14th: 0231–0328 — OFF LINE. STORM FAULT. E.S.', verbs: { take: stay('It goes back on its hook. Edda would notice. Edda notices everything.') } },
+    radarlog: { room: 'dome', name: 'radar log', nouns: 'radar log, clipboard, hook, log sheet', chip: false, desc: 'A clipboard of log sheets in Edda’s small, neat hand. The night of the 14th: 0231–0328 — OFF LINE. STORM FAULT. E.V.', verbs: { take: stay('It goes back on its hook. Edda would notice. Edda notices everything.') } },
     mainswitch: { room: 'dome', name: 'main switch', nouns: 'main switch, switch, rotary switch, power', chip: false, desc: 'A big rotary switch on the wall, MAIN: ON — OFF. It takes a strong wrist to turn it. Storms trip breakers. Storms don’t turn switches.', verbs: { turn: stay('You leave it ON. Blinding the radar is somebody else’s trick.'), push: stay('You leave it ON.') } },
     // the weather station
     coat: {
@@ -975,7 +979,7 @@
   function broadcast(ctx) {
     var St = ctx.S, letters = nameLetters(St);
     clockTo(ctx, '02:58');
-    var coda = letters === 'YOU' ? ' It spells YOU.' : letters === 'RELIEF' ? ' It spells RELIEF. It means you.' : ' It is your name.';
+    var coda = letters === 'YOU' ? ' It spells YOU.' : (letters === 'RELIEF' || letters === 'OPERATOR') ? ' It spells ' + letters + '. It means you.' : ' It is your name.';
     ctx.say('You sit down at the desk, put the headphones on, and wait.\nAt two minutes to three the tape deck wakes by itself: a relay clacks in the timer, the capstan turns, the big reel begins to feed. A tone, held. Then a woman’s voice.\nShe is young, and calm, and very close, as if her mouth were an inch from your ear. “Attention. Attention. Four. Two. Seven. Seven.” And then the groups, five figures at a time, unhurried, every digit given its full weight. Thirty-one groups. You write them down, because it is the job. Your hand is not quite steady.\nThe end tone. The reel should stop. It doesn’t.\nA splice ticks through the heads — you hear it, a tiny dry click — and she goes on, the same voice, the same calm: eight groups more. Then a pause, longer than any pause there should be on a tape. Then, slowly, in pairs:\n“' + spokenPairs(St) + '.”\nPairs. One is A; two is B; the oldest code there is, a child’s code. You have the letters before you know you’ve worked them out: ' + letters.split('').join('. ') + '.' + coda + '\nThe reel runs on into silence, and stops.');
     ctx.say('At eight minutes past three a carrier comes up on the frequency, close and strong — so close the headphones buzz with it. A woman’s voice, and not the same woman: flat, quick, nearer than the sea. Four groups. Then nothing.\nSomeone on this island has just answered you.\nYou write it all down on a night-log sheet. You find you have written the time against every line, like evidence.\nAnd under your feet, through the grille in the floor, from the engine room below: someone is crying.');
     clockTo(ctx, '03:10');
@@ -1123,13 +1127,14 @@
     scream: fun('You scream, once, as loud as you can. The wind takes it out of your mouth and drops it somewhere over the sea. Nothing on Skarth so much as turns its head.', 'You scream at {it}. It doesn’t care.')
   }, fun('“Hello?” you call. The wind takes it. And then — it must be the wind — something calls “Hello?” back, a long way off, in your own voice.', 'You shout at {it}. The wind takes the words away before they get there.'));
   var SING = byWord({
+    play: fun('There’s nothing to play on Skarth but the wind, and it plays the guy wires by itself.', 'You leave {it} alone.'),
     whistle: fun('You whistle a few notes into the wind. The guy wires on the hill take them up, it seems to you, and hold them, and won’t give them back.', 'You whistle at {it}. Nothing whistles back. You stop.'),
     hum: fun('You hum under your breath. Somewhere in the humming there are numbers, and you stop.', 'You hum at {it}. It hums nothing back.')
   }, fun('You sing a few bars of something from the mainland. It sounds very small out here.', 'You sing to {it}. It doesn’t mind.'));
   var TOUCH = fun('You put out a hand into the cold. Nothing touches it back. Good.', 'You touch {it}. Cold. Everything on Skarth is cold.');
   S.verbs = {
     call: SHOUT, shout: SHOUT, yell: SHOUT, scream: SHOUT,
-    sing: SING, whistle: SING, hum: SING,
+    play: SING, sing: SING, whistle: SING, hum: SING,
     hold: TOUCH, touch: TOUCH, feel: TOUCH,
     think: fun('You think it over. Who was where, at three in the morning, on the night of the storm. The case board has it all laid out; your goals in the Notes tab say what’s still missing.', 'You think about {it}. Look at it closely: *examine* it.'),
     jump: fun('You jump on the spot to get the blood going. Your boots come down on Skarth, and Skarth doesn’t notice.', 'You eye {it}, and think better of jumping on it.'),
@@ -1183,7 +1188,7 @@
     '@edda: Then Tova found my hiding place. A child. I never thought of a child. She took one sheet and gave it to Rune, and he was cleverer than I was: he read my answers with it. On Saturday he came up to the dome and told me, very gently, that it would all go in the eight o’clock sked. He gave me till morning. He thought that was a kindness.\n' +
     '@edda: There was a boat coming that night, for my film. I put the radar out at half past two so she wouldn’t be on the plot. Then I went down to the bunker and said, Rune, give it back. He wouldn’t. He took his lamp and his satchel and went out into the storm, across the bog, for the village — and I went after him. I only wanted the sheet. I swear to you I only wanted the sheet.\n' +
     '@edda: At the old cutting the ground went out from under him. He was in to the chest before I reached him. He held up his hand to me. And I thought of Aron. I thought: if he lives, Aron dies. I stood there with my lamp. He got hold of my coat, and the toggle came away in his hand, and he went down holding it.\n' +
-    '@edda: I took the satchel off the bank. I went on to the old harbor and gave the boat my tin at ten past three. I came home and put the radar on at twenty-eight minutes past and wrote storm fault in the log. Last night, in the dark, I took his logbook. I burned all of it. That’s everything. That is all of it.\n' +
+    '@edda: I took the satchel off the bank. His keys were in it, and his notes of my answers. Not the sheet. I went on to the old harbor and gave the boat my tin at ten past three. I came home and put the radar on at twenty-eight minutes past and wrote storm fault in the log. I searched his cottage twice — the second time while you sat in this bunker, waiting for three — and the sheet wasn’t there. Yesterday, in the storm, while you were under the floor with the generator, I took the station log. I burned everything. I never once thought of the child. That’s all. That is all of it.\n' +
     'The reel runs on. Thirty-one groups. The end tone. Then the reel stops — you see it stop, the capstan still — and from the speaker over the door, and in the headphones on the desk, and, Dagny will tell you later, in every kitchen wireless on Skarth, there is a woman’s breath. And then her voice, not reading numbers, though she never recorded anything but numbers, says: “Thank you.”\n' +
     'Father Eskil says, “Marit,” as if answering a question. Dagny crosses herself, which you would not have thought she did. Edda Varn stares at the stopped reel.\n' +
     '@edda: That isn’t on the tape. There’s nothing after the tone. I know that tape. I’ve heard it every night for four years.\n' +

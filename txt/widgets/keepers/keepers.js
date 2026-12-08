@@ -59,7 +59,13 @@
       art: { portrait: 'ilse' }, length: 'About 3–4 hours', level: 4, players: 2 },
     { id: 'vigil', file: 'keepers-story-vigil.js', artFile: 'keepers-art-vigil.js', title: 'The Salt Vigil', kicker: 'A dead sin-eater, a drowned bell, a wake at Christmas',
       blurb: 'Winter, 1893: you cross the causeway alone into Hask, a fen parish half under water, to look into a young man’s death before his burial. The sin-eater who wrote to your Court is dead in his hut with his mouth full of salt — and at night the drowned church’s bell rings for somebody.',
-      art: { portrait: 'tansy' }, length: 'About 1–2 hours', level: 4, players: 1 }
+      art: { portrait: 'tansy' }, length: 'About 1–2 hours', level: 4, players: 1 },
+    { id: 'deadair', file: 'keepers-story-deadair.js', artFile: 'keepers-art-deadair.js', title: 'Dead Air', kicker: 'A poisoning on the midnight broadcast',
+      blurb: 'Midnight at Radio Wexley, eighteen floors above a city buried in snow. The star of the station’s mystery serial goes down at the microphone in the middle of the show — and while Midge keeps the station on the air from the booth, it’s up to you to find out who put him there.',
+      art: { portrait: 'desmond' }, length: 'About 1–2 hours', level: 3, players: 1, cpu: true },
+    { id: 'numbers', file: 'keepers-story-numbers.js', artFile: 'keepers-art-numbers.js', title: 'The Three O’Clock Voice', kicker: 'A numbers station at the edge of the map, 1974',
+      blurb: 'Winter, 1974: you are rowed out to Skarth, a gray island at the edge of the map, to relieve the operator of a station whose voice reads numbers into the dark at three every morning. The operator is gone, the islanders are lying, and tonight the voice will read something new.',
+      art: { portrait: 'tova' }, length: 'About 1–2 hours', level: 3, players: 1 }
   ];
   // The practice case: for two people (an invite link), or one, with Sam (keepers-bot.js) as the
   // partner — played on this device, never touching the network.
@@ -85,7 +91,7 @@
     var key = localKey(sid);
     if (fresh) { try { Cade.store.remove(key); Cade.store.remove(key + '-bot'); Cade.store.remove(key + '-meta'); } catch (e) { /* ignore */ } }
     var had = localSaved(sid);
-    openGame({ id: sid === PRACTICE.id ? 'practice' : 'solo-' + sid, role: 'A', m: 'free', s: sid, local: true, storeKey: key, me: prefs().name || 'You' }, { created: !had });
+    openGame({ id: sid === PRACTICE.id ? 'practice' : 'solo-' + sid, role: 'A', m: 'free', s: sid, local: true, storeKey: key, me: prefs().name || '' }, { created: !had });
   }
   function startPractice(fresh) { startLocal(PRACTICE.id, fresh); }
   var storyP = {}, artP = {};

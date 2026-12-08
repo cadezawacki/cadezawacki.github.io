@@ -158,7 +158,7 @@ ok(STORY.chapters.every(function (c) { return !/\{B\}|\{them\}/.test(c.intro || 
   ok(P.otp.spec.prompt.indexOf(pads.otpKey) >= 0 && STORY.items.pad.desc[0].say.indexOf(pads.otpKey) >= 0, 'the key is printed in the pad and in the puzzle');
   ok(/WITHOUT BORROWING/.test(STORY.items.pad.desc[0].say) && /01 = A/.test(STORY.items.pad.desc[0].say), 'the pad prints its method');
   ok(readPad(pads.ansCipher, pads.ansKey) === MP.letters(pads.ansPlain), 'the answer at 03.08 reads RELIEF HERE with the home-made pad');
-  ok(STORY.items.wxpad.desc.say.indexOf(pads.ansKey) >= 0, 'the home-made pad shows its next sheet');
+  ok([].concat(STORY.items.wxpad.desc).every(function (r) { return r.say.indexOf(pads.ansKey) >= 0; }), 'the home-made pad shows its next sheet');
   // the weather letters
   P.glyphs.specs.forEach(function (x) {
     ok(x.spec.glyphs === 'rain' && MP.GLYPH_SETS.indexOf('rain') >= 0 && MP.letters(x.spec.text) === MP.letters(x.spec.answer), 'glyphs: rain pictograms of the answer');
@@ -531,6 +531,12 @@ STORY.hints.forEach(function (h) {
   x.g.state.ch = 1; x.g.state.solved.tune = { by: A, t: 1 }; x.g.state.counts.alibi = 4; x.g.state.flags.bunker_open = 1; x.g.state.p.A.room = 'bunker';
   x.cmd(A, 'listen to receiver');
   ok(x.saw(A, /Z\. O\. E\. It is your name\./), 'an accented name is spelled plainly');
+  // the page's default name for a solo player
+  var o = new K.Session(STORY, t);
+  o.ev(A, { type: 'name', name: STORY.ui.nameA });
+  o.g.state.ch = 1; o.g.state.solved.tune = { by: A, t: 1 }; o.g.state.counts.alibi = 4; o.g.state.flags.bunker_open = 1; o.g.state.p.A.room = 'bunker';
+  o.cmd(A, 'put on headphones');
+  ok(o.saw(A, /O\. P\. E\. R\. A\. T\. O\. R\. It spells OPERATOR\. It means you\./), 'the default name: OPERATOR');
   // the catch-all hint, in a state no stage covers
   var y = new K.Session(STORY, t);
   y.g.state.ch = 5;
