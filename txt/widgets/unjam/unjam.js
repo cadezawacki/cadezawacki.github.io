@@ -1569,6 +1569,8 @@
     if (S.ovlKind) {
       if (S.ovlKind === 'win' && (k === 'Enter' || lk === 'n') && !(ae && ae.tagName === 'BUTTON' && S.ovl.contains(ae))) { var nb = S.ovl.querySelector('[data-w="next"]'); if (nb) nb.click(); }
       else if (lk === 'l') showOverlay(S.ovlKind === 'levels' ? null : 'levels');
+      else if (lk === 'd' && S.ovlKind === 'levels') openDaily();
+      else if (lk === 'e' && S.ovlKind === 'levels') openEditor(null);
       else if (lk === '?' && S.ovlKind === 'help') showOverlay(null);
       else if (S.ovlKind === 'win' && lk === 'r') { showOverlay(null); startLevel(S.ref); }
       else handled = false;

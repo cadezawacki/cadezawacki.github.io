@@ -2056,5 +2056,1073 @@
   if (typeof module !== 'undefined' && module.exports) module.exports = Model;
   if (typeof window === 'undefined' || typeof window.Cade === 'undefined') return;
 
-  // @@UI@@
+  // =========================================================================
+  // Panel UI
+  // =========================================================================
+  var Cade = window.Cade;
+  Cade.loadCSS('namegen.css');
+  var BASE = (function () { try { return Cade.baseURL() || ''; } catch (e) { return ''; } })();   // only valid at load time
+
+  var E = Engine, GEN = E.GEN;
+  var PANEL_ID = 'namegen-panel';
+  var TITLE = '📛 Name Generator';
+  var PREFS_KEY = 'cade-namegen-prefs', HIST_KEY = 'cade-namegen-history', SHADOW_KEY = 'cade-namegen-shadow';
+  var COUNTS = [10, 12, 15, 20];
+  var ROW_H = 56;                       // favorites rows, px (matches namegen.css)
+  var FILTER_KEYS = ['min', 'max', 'starts', 'contains', 'sylMin', 'sylMax'];
+  var BLOB_WARN = 240000;               // the synced blob holds 256 KB
+  var STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.5 5.2 5.7.8-4.1 4 1 5.6L12 16.5l-5.1 2.7 1-5.6-4.1-4 5.7-.8z" stroke-linejoin="round"/></svg>';
+  var SVG = {
+    copy: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6A1.5 1.5 0 0 0 14 4.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/></svg>',
+    clock: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></svg>',
+    back: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg>',
+    chev: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg>',
+    x: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>',
+    dice: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="4.5" width="15" height="15" rx="3"/><circle cx="9" cy="9" r="1.1" fill="currentColor" stroke="none"/><circle cx="15" cy="15" r="1.1" fill="currentColor" stroke="none"/><circle cx="15" cy="9" r="1.1" fill="currentColor" stroke="none"/><circle cx="9" cy="15" r="1.1" fill="currentColor" stroke="none"/></svg>',
+  };
+
+  var blob = null, state = null, P = null, prefs = null, hist = null;
+  var DATA = null, dataP = null;
+  var lastByGen = {};                   // this session's latest batch per generator (survives close / reopen)
+  var favDirty = false, persistT = 0, histT = 0, prefsT = 0, warnedSize = false;
+
+  // ---- small utils ----------------------------------------------------------------------
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; });
+  }
+  function nowS() { return Math.floor(Date.now() / 1000); }
+  function toast(m, t, ms) { try { Cade.showToast(m, t || 'info', ms || 1800); } catch (e) {} }
+  function haptic(ms) { try { if (Cade.haptic) Cade.haptic(ms); } catch (e) {} }
+  function isMin() { return !!(P && Cade.isMinimized && Cade.isMinimized(P.el)); }
+  function q(sel) { return P ? P.el.querySelector(sel) : null; }
+  function own(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
+  function copyObj(o) { var r = {}; for (var k in o) if (own(o, k)) r[k] = o[k]; return r; }
+  function plural(n, w, ws) { return n + ' ' + (n === 1 ? w : (ws || w + 's')); }
+  function coarse() { try { return window.matchMedia('(pointer: coarse)').matches; } catch (e) { return false; } }
+  function storeGet(k) { try { return Cade.store.get(k); } catch (e) { return null; } }
+  function storeSet(k, v) { try { Cade.store.set(k, v); } catch (e) {} }
+  function ago(ms) {
+    var s = Math.max(0, (Date.now() - ms) / 1000);
+    if (s < 60) return 'just now';
+    if (s < 3600) return Math.floor(s / 60) + ' min ago';
+    if (s < 86400) return Math.floor(s / 3600) + ' h ago';
+    if (s < 172800) return 'yesterday';
+    return new Date(ms).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  }
+  function copyText(text, what) {
+    var ok = function () { toast((what || 'Name') + ' copied', 'success', 1300); haptic(8); };
+    var legacy = function () {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0'; ta.style.top = '0';
+        document.body.appendChild(ta); ta.select();
+        var r = document.execCommand('copy');
+        ta.remove();
+        if (r) ok(); else toast('Couldn’t copy', 'error');
+      } catch (e) { toast('Couldn’t copy', 'error'); }
+      if (P) refocus();
+    };
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(ok, legacy); return; }
+    } catch (e) { /* fall through */ }
+    legacy();
+  }
+
+  // ---- preferences (device only) -------------------------------------------------------------
+  function loadPrefs() {
+    var p = { gen: 'fantasy', sty: {}, opts: {}, filt: {}, count: 12, target: 'fav', optsOpen: false, favCol: 'all' }, raw = null;
+    try { raw = JSON.parse(storeGet(PREFS_KEY) || 'null'); } catch (e) {}
+    if (raw && typeof raw === 'object') {
+      if (GEN[raw.gen]) p.gen = raw.gen;
+      ['sty', 'opts', 'filt'].forEach(function (k) { if (raw[k] && typeof raw[k] === 'object' && !Array.isArray(raw[k])) p[k] = raw[k]; });
+      if (COUNTS.indexOf(+raw.count) >= 0) p.count = +raw.count;
+      if (typeof raw.target === 'string') p.target = raw.target;
+      if (typeof raw.favCol === 'string') p.favCol = raw.favCol;
+      p.optsOpen = raw.optsOpen === true;
+      if (+raw.tipN > 0) p.tipN = Math.min(99, Math.floor(+raw.tipN));
+    }
+    prefs = p;
+  }
+  function savePrefsSoon() { clearTimeout(prefsT); prefsT = setTimeout(savePrefsNow, 500); }
+  function savePrefsNow() { clearTimeout(prefsT); prefsT = 0; if (prefs) storeSet(PREFS_KEY, JSON.stringify(prefs)); }
+  function styleOf(gen) {
+    var g = GEN[gen], s = prefs.sty[gen];
+    return g.styles.some(function (x) { return x.id === s; }) ? s : g.styles[0].id;
+  }
+  function optsOf(gen) { return E.optsFor(GEN[gen], prefs.opts[gen] || {}); }
+  function filtOf(gen) { var f = prefs.filt[gen]; return f && typeof f === 'object' ? f : {}; }
+  function visibleOpts(g, st) {
+    return g.opts.filter(function (d) {
+      if (d.showFor && d.showFor.indexOf(st) < 0) return false;
+      if (d.hideFor && d.hideFor.indexOf(st) >= 0) return false;
+      return true;
+    });
+  }
+
+  // ---- history (device only) ---------------------------------------------------------------
+  function loadHist() {
+    if (hist) return;
+    var raw = null;
+    try { raw = JSON.parse(storeGet(HIST_KEY) || '[]'); } catch (e) {}
+    hist = Array.isArray(raw) ? raw.filter(function (x) { return !!History.unpack(x); }).slice(0, History.MAX) : [];
+  }
+  function saveHistSoon() { clearTimeout(histT); histT = setTimeout(saveHistNow, 800); }
+  function saveHistNow() { clearTimeout(histT); histT = 0; if (hist) storeSet(HIST_KEY, JSON.stringify(hist)); }
+  function pushHist(b, coalesce) {
+    loadHist();
+    if (!b.items.length) return;
+    var top = hist[0];
+    // quick option tweaks replace the batch they refined rather than piling up
+    if (coalesce && top && top.g === b.gen && !top.lbl && b.at - top.at < 8000) hist.shift();
+    hist = History.push(hist, b);
+    saveHistSoon();
+  }
+
+  // ---- favorites: synced blob + local shadow ----------------------------------------------
+  function loadFavs() {
+    if (state) return;
+    var ns = nowS(), shadow = null;
+    try { blob = Cade.syncedBlob('namegen', { onChange: onRemote }); } catch (e) { blob = null; }
+    var cur = Favs.normalize(blob ? blob.get() : null, ns);
+    try { shadow = JSON.parse(storeGet(SHADOW_KEY) || 'null'); } catch (e) {}
+    state = shadow ? Favs.merge(Favs.normalize(shadow, ns), cur) : cur;
+    // A remote copy replaced this device's data while the widget wasn't loaded: put the local edits back.
+    if (shadow && !Favs.same(state, cur)) { favDirty = true; persistNow(); }
+  }
+  function persistSoon() { favDirty = true; clearTimeout(persistT); persistT = setTimeout(persistNow, 450); }
+  function persistNow() {
+    clearTimeout(persistT); persistT = 0;
+    if (!favDirty || !state) return;
+    favDirty = false;
+    var ser = Favs.serialize(state), json = JSON.stringify(ser);
+    if (json.length > BLOB_WARN && !warnedSize) { warnedSize = true; toast('Favorites are near the sync size limit — remove some or trim notes', 'error', 4000); }
+    try { if (blob) blob.set(ser); } catch (e) {}
+    storeSet(SHADOW_KEY, json);
+  }
+  // A newer copy from another device: merge ours in and push back only if that added something.
+  function onRemote(data) {
+    var remote = Favs.normalize(data, nowS());
+    if (!state) state = Favs.empty();
+    state = Favs.merge(state, remote);
+    if (!Favs.same(state, remote)) persistSoon();
+    else storeSet(SHADOW_KEY, JSON.stringify(Favs.serialize(state)));
+    favsChanged();
+  }
+  function flushAll() { flushNote(); persistNow(); saveHistNow(); savePrefsNow(); }
+  function target() { return Favs.col(state, prefs.target) ? prefs.target : 'fav'; }
+  function favCol() { return prefs.favCol === 'all' || Favs.col(state, prefs.favCol) ? prefs.favCol : 'all'; }
+
+  // ---- real-name data: fetched the first time People runs -----------------------------------
+  function loadData(then) {
+    if (DATA) { then(); return; }
+    if (P) { P.loading = true; renderRes(); }
+    if (!dataP) {
+      dataP = fetch(BASE + 'namegen-data.txt').then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.text();
+      }).then(function (t) {
+        var d = E.decodeData(t);
+        if (!d.ok) throw new Error('bad data');
+        return d;
+      });
+    }
+    dataP.then(function (d) { DATA = d; }, function () { dataP = null; DATA = E.fallbackData(); }).then(function () {
+      if (!P) return;
+      P.loading = false;
+      then();
+    });
+  }
+
+  // ---- generating ------------------------------------------------------------------------------
+  function resetSeedPage() { var s = E.parseSeed(P.seedText); P.seedBase = s.base; P.seedPage = s.page; }
+  function nextSeed() {
+    if (!P.seedBase) return E.randomSeed();
+    var s = E.seedStr(P.seedBase, P.seedPage);
+    P.seedPage++;
+    return s;
+  }
+  function generateNow(why) {
+    if (!P) return;
+    clearTimeout(P.autoT); P.autoT = 0;
+    var gen = prefs.gen, g = GEN[gen];
+    if (g.needsData && !DATA) { loadData(function () { if (P && prefs.gen === gen) generateNow(why); }); return; }
+    var style = styleOf(gen), f = filtOf(gen), filters = {};
+    FILTER_KEYS.forEach(function (k) { if (f[k] != null) filters[k] = f[k]; });
+    var seed = nextSeed();
+    var r = E.generate({ gen: gen, style: style, opts: optsOf(gen), filters: filters, locks: copyObj(P.locks), seed: seed, count: prefs.count }, DATA);
+    setBatch({ at: Date.now(), gen: gen, style: style, seed: seed, label: '', items: r.items, short: r.exhausted }, why);
+    if (why === 'go') haptic(6);
+  }
+  function scheduleAuto(ms) { clearTimeout(P.autoT); P.autoT = setTimeout(function () { generateNow('auto'); }, ms || 650); }
+  function setBatch(b, why) {
+    if (why !== 'like' && why !== 'back') P.prev = null;
+    P.batch = b;
+    lastByGen[b.gen] = b;
+    P.sel = -1;
+    if (why !== 'restore' && why !== 'back') {
+      pushHist(b, why === 'auto' || why === 'keep');
+      if ((prefs.tipN || 0) < 6) { prefs.tipN = (prefs.tipN || 0) + 1; savePrefsSoon(); }
+    }
+    renderRes();
+    updateNext();
+    if (why !== 'restore') announce(b.items.length ? plural(b.items.length, 'new name') + (b.label ? ' ' + b.label.toLowerCase() : '') : 'Nothing fits these filters');
+  }
+  function moreLike(i) {
+    var it = P.batch && P.batch.items[i];
+    if (!it) return;
+    var g = GEN[it.gen];
+    if (g.needsData && !DATA) { loadData(function () { if (P) moreLike(i); }); return; }
+    var seed = E.randomSeed(), vs = E.mutate(it, { gen: it.gen, style: it.style, opts: optsOf(it.gen), seed: seed }, DATA, prefs.count - 1);
+    if (!vs.length) { toast('No close variants of that one — try Generate'); return; }
+    if (!P.batch.like || !P.prev) P.prev = P.batch;     // Back returns to the batch the chain started from
+    setBatch({ at: Date.now(), gen: it.gen, style: it.style, seed: seed, label: 'Like “' + it.t + '”', items: [it].concat(vs), like: true }, 'like');
+    scrollResIntoView();
+  }
+  function keep(i, k) {
+    var it = P.batch && P.batch.items[i], part = null;
+    if (!it) return;
+    E.partsOf(it).forEach(function (p) { if (p.k === k && !part) part = p; });
+    if (!part) return;
+    if (it.style !== styleOf(prefs.gen)) { prefs.sty[prefs.gen] = it.style; savePrefsSoon(); renderTop(); }
+    P.locks[k] = part.v;
+    resetSeedPage();
+    generateNow('keep');
+  }
+  function unlock(k) {
+    if (k) delete P.locks[k]; else P.locks = {};
+    resetSeedPage();
+    generateNow('keep');
+  }
+
+  // ---- actions on names ---------------------------------------------------------------------------
+  function star(i) {
+    var it = P.batch && P.batch.items[i];
+    if (!it) return;
+    var on = Favs.toggle(state, { t: it.t, type: it.type, hint: it.hint }, target(), nowS());
+    persistSoon();
+    haptic(on ? 10 : 6);
+    updateRowStar(i);
+    updateHead(on);
+    announce((on ? 'Saved ' : 'Removed ') + it.t);
+  }
+  function editor() {
+    var ed = Cade.editor;
+    if (!ed || !ed.state) { toast('Open a note to insert into', 'error'); return null; }
+    if (ed.state.readOnly) { toast('Read-only mode — editing is locked', 'error', 2000); return null; }
+    return ed;
+  }
+  function insertText(text) {
+    var ed = editor();
+    if (!ed) return false;
+    var sel = ed.state.selection.main;
+    ed.dispatch({ changes: { from: sel.from, to: sel.to, insert: text }, selection: { anchor: sel.from + text.length }, scrollIntoView: true, userEvent: 'input.namegen' });
+    toast('Inserted “' + (text.length > 40 ? text.slice(0, 39) + '…' : text) + '” — Ctrl+Z to undo', 'success', 1800);
+    return true;
+  }
+  function insertBlock(kind) {
+    var list = Favs.inCol(state, favCol());
+    if (!list.length) return;
+    var ed = editor();
+    if (!ed) return;
+    var text = kind === 'table' ? Favs.asTable(list) : Favs.asList(list);
+    var doc = ed.state.doc, line = doc.lineAt(ed.state.selection.main.head);
+    var prev = line.number > 1 ? doc.line(line.number - 1).text : null, next = line.number < doc.lines ? doc.line(line.number + 1).text : null;
+    var plan = Favs.insertPlan(line.text, line.from, line.to, prev, next, text);
+    ed.dispatch({ changes: { from: plan.from, to: plan.to, insert: plan.insert }, selection: { anchor: plan.from + plan.cursor }, scrollIntoView: true, userEvent: 'input.namegen' });
+    toast((kind === 'table' ? 'Table' : 'List') + ' of ' + plural(list.length, 'name') + ' inserted — Ctrl+Z to undo', 'success', 2000);
+  }
+
+  // ---- rendering: generator view -------------------------------------------------------------------
+  function gensHtml() {
+    return '<div class="ng-gens" role="tablist" aria-label="Generator">' + E.GENS.map(function (g) {
+      var on = g.id === prefs.gen;
+      return '<button type="button" class="ng-gen' + (on ? ' on' : '') + '" role="tab" aria-selected="' + on + '" data-act="gen" data-v="' + g.id + '">' +
+        '<span class="ng-gi" aria-hidden="true">' + esc(g.icon) + '</span>' + esc(g.label) + '</button>';
+    }).join('') + '</div>';
+  }
+  function stylesHtml() {
+    var g = GEN[prefs.gen], st = styleOf(prefs.gen);
+    if (g.styles.length < 2) {
+      return '<div class="ng-src">Real names: US Social Security baby names, 1880–2017, and 2010 US Census surnames.</div>';
+    }
+    return '<div class="ng-styles" role="radiogroup" aria-label="Style">' + g.styles.map(function (s) {
+      var on = s.id === st;
+      return '<button type="button" class="ng-sty' + (on ? ' on' : '') + '" role="radio" aria-checked="' + on + '" data-act="style" data-v="' + s.id + '">' + esc(s.label) + '</button>';
+    }).join('') + '</div>';
+  }
+  function optLabel(d, v) { for (var i = 0; i < (d.o || []).length; i++) if (d.o[i][0] === v) return d.o[i][1]; return String(v); }
+  function optSummary() {
+    var gen = prefs.gen, g = GEN[gen], o = optsOf(gen), st = styleOf(gen), bits = [];
+    visibleOpts(g, st).forEach(function (d) {
+      var v = o[d.k];
+      if (v === d.d) return;
+      if (d.t === 'toggle') bits.push((v ? '' : 'no ') + d.l.toLowerCase());
+      else if (d.t === 'range') bits.push(d.l.toLowerCase() + ' ' + v);
+      else bits.push(optLabel(d, v));
+    });
+    var f = E.cleanFilters(filtOf(gen));
+    if (f.min && f.max) bits.push(f.min === f.max ? f.min + ' letters' : f.min + '–' + f.max + ' letters');
+    else if (f.min) bits.push(f.min + '+ letters');
+    else if (f.max) bits.push('≤ ' + f.max + ' letters');
+    if (f.starts) bits.push('starts “' + f.starts + '”');
+    if (f.contains) bits.push('has “' + f.contains + '”');
+    if (g.syl && (f.sylMin || f.sylMax)) {
+      bits.push(f.sylMin && f.sylMax ? (f.sylMin === f.sylMax ? plural(f.sylMin, 'syllable') : f.sylMin + '–' + f.sylMax + ' syllables') : f.sylMin ? f.sylMin + '+ syllables' : '≤ ' + plural(f.sylMax, 'syllable'));
+    }
+    if (P.seedBase) bits.push('seed ' + P.seedBase);
+    return bits.length ? bits.join(' · ') : 'Defaults';
+  }
+  function optCtl(d, v) {
+    if (d.t === 'seg') {
+      return '<div class="ng-seg" role="radiogroup" aria-label="' + esc(d.l) + '">' + d.o.map(function (x) {
+        var on = x[0] === v;
+        return '<button type="button" role="radio" aria-checked="' + on + '"' + (on ? ' class="on"' : '') + ' data-act="oset" data-k="' + esc(d.k) + '" data-v="' + esc(x[0]) + '">' + esc(x[1]) + '</button>';
+      }).join('') + '</div>';
+    }
+    if (d.t === 'select') {
+      return '<select class="ng-in ng-select" data-o="' + esc(d.k) + '" aria-label="' + esc(d.l) + '">' + d.o.map(function (x) {
+        return '<option value="' + esc(x[0]) + '"' + (x[0] === v ? ' selected' : '') + '>' + esc(x[1]) + '</option>';
+      }).join('') + '</select>';
+    }
+    if (d.t === 'range') {
+      return '<div class="ng-range"><span class="ng-rl">' + esc(d.lo) + '</span>' +
+        '<input type="range" min="' + d.min + '" max="' + d.max + '" step="5" value="' + v + '" data-o="' + esc(d.k) + '" aria-label="' + esc(d.l) + '" aria-valuetext="' + v + ' of ' + d.max + '">' +
+        '<span class="ng-rl">' + esc(d.hi) + '</span><b class="ng-rv" data-rv="' + esc(d.k) + '">' + v + '</b></div>';
+    }
+    return '<button type="button" class="ng-sw' + (v ? ' on' : '') + '" role="switch" aria-checked="' + !!v + '" aria-label="' + esc(d.l) + '" data-act="otog" data-k="' + esc(d.k) + '"><i></i></button>';
+  }
+  function numIn(k, ph, v) {
+    return '<input class="ng-in ng-num" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" data-f="' + k + '" placeholder="' + ph + '" value="' + esc(v == null ? '' : v) + '" aria-label="' + ph + '" autocomplete="off">';
+  }
+  function optBodyHtml() {
+    var gen = prefs.gen, g = GEN[gen], st = styleOf(gen), o = optsOf(gen), f = filtOf(gen), rows = [];
+    visibleOpts(g, st).forEach(function (d) {
+      rows.push('<div class="ng-orow"><span class="ng-ol">' + esc(d.l) + '</span><div class="ng-oc">' + optCtl(d, o[d.k]) + '</div></div>');
+    });
+    rows.push('<div class="ng-orow"><span class="ng-ol">Length</span><div class="ng-oc ng-pair">' + numIn('min', 'min', f.min) + '<span class="ng-dash">–</span>' + numIn('max', 'max', f.max) + '<span class="ng-unit">letters</span></div></div>');
+    rows.push('<div class="ng-orow"><span class="ng-ol">Starts with</span><div class="ng-oc"><input class="ng-in" type="text" data-f="starts" maxlength="12" value="' + esc(f.starts || '') + '" placeholder="any letters" autocomplete="off" autocapitalize="off" spellcheck="false"></div></div>');
+    rows.push('<div class="ng-orow"><span class="ng-ol">Contains</span><div class="ng-oc"><input class="ng-in" type="text" data-f="contains" maxlength="8" value="' + esc(f.contains || '') + '" placeholder="any letters" autocomplete="off" autocapitalize="off" spellcheck="false"></div></div>');
+    if (g.syl) rows.push('<div class="ng-orow"><span class="ng-ol">Syllables</span><div class="ng-oc ng-pair">' + numIn('sylMin', 'min', f.sylMin) + '<span class="ng-dash">–</span>' + numIn('sylMax', 'max', f.sylMax) + '<span class="ng-unit">' + (gen === 'people' ? 'first name' : gen === 'fantasy' ? 'given name' : 'main word') + '</span></div></div>');
+    rows.push('<div class="ng-orow"><span class="ng-ol">Seed</span><div class="ng-oc ng-seedc"><input class="ng-in" type="text" data-f="seed" maxlength="40" value="' + esc(P.seedText) + '" placeholder="random each batch" autocomplete="off" autocapitalize="off" spellcheck="false">' +
+      '<span class="ng-next" data-next>' + nextHtml() + '</span></div></div>');
+    rows.push('<div class="ng-ofoot"><span class="ng-help">Same seed + same settings = the same names.</span><button type="button" class="ng-btn quiet" data-act="oreset">Reset</button></div>');
+    return rows.join('');
+  }
+  function nextHtml() { return P.seedBase ? 'next: <b>' + esc(E.seedStr(P.seedBase, P.seedPage)) + '</b>' : ''; }
+  function optBoxHtml() {
+    var open = prefs.optsOpen;
+    return '<div class="ng-optbox' + (open ? ' open' : '') + '">' +
+      '<button type="button" class="ng-optsum" data-act="opts" aria-expanded="' + open + '" aria-controls="ng-optbody">' +
+      '<span class="ng-lbl">Options</span><span class="ng-sumtx">' + esc(optSummary()) + '</span><span class="ng-chev">' + SVG.chev + '</span></button>' +
+      '<div class="ng-optbody" id="ng-optbody"' + (open ? '' : ' hidden') + '>' + (open ? optBodyHtml() : '') + '</div></div>';
+  }
+  function partsFor(it) {
+    var seen = {};
+    return E.partsOf(it).filter(function (p) {
+      if (!p.v || !/\S/.test(p.v) || seen[p.k]) return false;
+      seen[p.k] = 1;
+      return true;
+    });
+  }
+  function actsHtml(it) {
+    var parts = partsFor(it), keepH = '';
+    if (parts.length > 1) {
+      keepH = '<div class="ng-keep"><span class="ng-lbl">Keep</span>' + parts.map(function (p) {
+        var kept = own(P.locks, p.k) && P.locks[p.k] === p.v;
+        return '<button type="button" class="ng-chip' + (kept ? ' kept' : '') + '" data-act="' + (kept ? 'unlock' : 'keep') + '" data-k="' + esc(p.k) + '" title="' +
+          (kept ? 'Kept — tap to let it change' : 'Keep this ' + esc(p.l.toLowerCase()) + ', reroll the rest') + '"><i>' + esc(p.l) + '</i>' + esc(p.v) + '</button>';
+      }).join('') + '</div>';
+    }
+    return '<div class="ng-acts">' +
+      '<div class="ng-abtns"><button type="button" class="ng-btn" data-act="insert" title="Insert at the cursor (I)">Insert</button>' +
+      '<button type="button" class="ng-btn" data-act="like" title="Variations on this name (M)">More like this</button></div>' + keepH + '</div>';
+  }
+  function rowHtml(it, i) {
+    var on = Favs.has(state, target(), it.t), sel = P.sel === i, src = P.batch.like && i === 0, sub = [];
+    if (src) sub.push('<span class="ng-srcl">original</span>');
+    if (it.hint) sub.push('<span class="ng-say"><i>say</i>' + esc(it.hint) + '</span>');
+    if (it.meta) sub.push('<span class="ng-meta">' + esc(it.meta) + '</span>');
+    return '<div class="ng-row' + (sel ? ' sel' : '') + (src ? ' src' : '') + '" data-i="' + i + '" role="listitem">' +
+      '<button type="button" class="ng-star' + (on ? ' on' : '') + '" data-act="star" aria-pressed="' + on + '" aria-label="Favorite ' + esc(it.t) + '" title="Favorite (F)">' + STAR + '</button>' +
+      '<div class="ng-tx" data-act="sel" tabindex="0" role="button" aria-expanded="' + sel + '">' +
+      '<div class="ng-nm">' + esc(it.t) + '</div>' + (sub.length ? '<div class="ng-sub">' + sub.join('') + '</div>' : '') + '</div>' +
+      '<button type="button" class="ng-ib" data-act="copy" aria-label="Copy ' + esc(it.t) + '" title="Copy (C)">' + SVG.copy + '</button>' +
+      (sel ? actsHtml(it) : '') + '</div>';
+  }
+  function colOptions(sel, withNew) {
+    return state.cols.map(function (c) { return '<option value="' + esc(c.id) + '"' + (c.id === sel ? ' selected' : '') + '>' + esc(c.n) + '</option>'; }).join('') +
+      (withNew ? '<option value="+">+ New collection…</option>' : '');
+  }
+  function resHtml() {
+    var b = P.batch, g = GEN[prefs.gen], out = '';
+    if (P.loading) return '<div class="ng-load" role="status"><span class="ng-spin" aria-hidden="true"></span>Loading 17,000 real names…</div>';
+    if (g.needsData && DATA && DATA.fallback) {
+      out += '<div class="ng-note">The full name list couldn’t load, so this is a short built-in one. <button type="button" class="ng-link" data-act="retry">Try again</button></div>';
+    }
+    var locks = Object.keys(P.locks);
+    if (locks.length) {
+      out += '<div class="ng-locks"><span class="ng-lbl">Keeping</span>' + locks.map(function (k) {
+        return '<button type="button" class="ng-chip kept" data-act="unlock" data-k="' + esc(k) + '" aria-label="Stop keeping ' + esc(P.locks[k]) + '">' + esc(P.locks[k]) + '<span class="ng-cx">' + SVG.x + '</span></button>';
+      }).join('') + (locks.length > 1 ? '<button type="button" class="ng-link" data-act="unlock">Clear</button>' : '') + '</div>';
+    }
+    if (!b) {
+      return out + '<div class="ng-empty"><b>Pick a generator and a style</b>, then press Generate' + (coarse() ? '' : ' (or Space)') + '. Star the names you like — they’re saved in collections that sync to your other devices.</div>';
+    }
+    var head = '<div class="ng-rhead">';
+    if (b.like) {
+      head += (P.prev ? '<button type="button" class="ng-ib ng-backb" data-act="likeback" aria-label="Back to the previous batch" title="Back">' + SVG.back + '</button>' : '') +
+        '<span class="ng-rt">' + esc(b.label) + '</span>';
+    } else {
+      head += '<span class="ng-lbl">' + plural(b.items.length, 'name') + '</span>' +
+        '<button type="button" class="ng-seed" data-act="seedcopy" title="Copy this batch’s seed — put it in Options › Seed to get the same names again">seed <b>' + esc(b.seed) + '</b></button>';
+    }
+    head += '<span class="ng-sp"></span><label class="ng-to"><span class="ng-tostar" aria-hidden="true">' + STAR + '</span><span class="ng-sr">Star saves to</span>' +
+      '<select class="ng-select ng-tosel" data-f="target" title="Stars save to this collection">' + colOptions(target(), true) + '</select></label></div>';
+    out += head;
+    if (!b.items.length) {
+      return out + '<div class="ng-empty"><b>Nothing fits these filters.</b> Loosen the length, starts-with, contains or syllable limits' + (locks.length ? ', or stop keeping parts' : '') + '.' +
+        '<div class="ng-erow"><button type="button" class="ng-btn" data-act="freset">Clear filters</button></div></div>';
+    }
+    out += '<div class="ng-list" role="list">' + b.items.map(rowHtml).join('') + '</div>';
+    if (b.short && b.items.length < prefs.count && !b.like) out += '<div class="ng-note">Only ' + plural(b.items.length, 'name fits', 'names fit') + ' these filters — loosen them for more.</div>';
+    if ((prefs.tipN || 0) < 6) {
+      out += '<div class="ng-tip">Tap a name to insert it, keep part of it or get more like it.' + (coarse() ? '' : ' Keys: <kbd>Space</kbd> new batch · <kbd>↑</kbd><kbd>↓</kbd> move · <kbd>F</kbd> favorite · <kbd>C</kbd> copy · <kbd>I</kbd> insert · <kbd>M</kbd> more like this') + '</div>';
+    }
+    return out;
+  }
+  function footHtml() {
+    return '<div class="ng-foot"><label class="ng-cnt"><span class="ng-lbl">Batch</span><select class="ng-select" data-f="count" aria-label="Names per batch">' +
+      COUNTS.map(function (n) { return '<option value="' + n + '"' + (n === prefs.count ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select></label>' +
+      '<button type="button" class="ng-btn primary ng-go" data-act="go">' + SVG.dice + '<span>Generate</span>' + (coarse() ? '' : '<kbd>Space</kbd>') + '</button></div>';
+  }
+  function genHtml() {
+    return '<div class="ng-scroll" data-scroll>' + gensHtml() + '<div class="ng-top">' + stylesHtml() + optBoxHtml() + '</div>' +
+      '<div class="ng-res" aria-live="off">' + resHtml() + '</div></div>' + footHtml();
+  }
+
+  // ---- rendering: favorites view (virtualized) -----------------------------------------------------
+  function vhead(title, right) {
+    return '<div class="ng-vhead"><button type="button" class="ng-ib ng-backb" data-act="back" aria-label="Back to the generator" title="Back (Esc)">' + SVG.back + '</button>' +
+      '<span class="ng-ttl">' + title + '</span><span class="ng-sp"></span>' + (right || '') + '</div>';
+  }
+  function favsHtml() {
+    var c = Favs.counts(state), sel = favCol(), list = Favs.inCol(state, sel);
+    P.favList = list;
+    var chip = function (id, name, n) {
+      var on = id === sel;
+      return '<button type="button" class="ng-col' + (on ? ' on' : '') + '" role="tab" aria-selected="' + on + '" data-act="col" data-v="' + esc(id) + '">' + esc(name) + '<span class="ng-cn">' + (n || 0) + '</span></button>';
+    };
+    var chips = '<div class="ng-cols" role="tablist" aria-label="Collections">' + chip('all', 'All', c.all) +
+      state.cols.map(function (col) { return chip(col.id, col.n, c[col.id]); }).join('') +
+      '<button type="button" class="ng-col ng-colnew" data-act="colnew">＋ New</button></div>';
+    var tools = '<div class="ng-ftools">' +
+      (list.length ? '<button type="button" class="ng-btn" data-act="ins" data-v="list" title="Insert these names into the note as a bulleted list">Insert list</button>' +
+        '<button type="button" class="ng-btn" data-act="ins" data-v="table" title="Insert a table: name, type, notes">Insert table</button>' +
+        '<button type="button" class="ng-btn" data-act="copyall">Copy</button>' : '') +
+      '<span class="ng-sp"></span>' + (sel !== 'all' ? '<button type="button" class="ng-btn quiet" data-act="coledit" title="Rename or delete this collection">Edit</button>' : '') + '</div>';
+    var body;
+    if (list.length) body = '<div class="ng-vwrap" data-vwrap><div class="ng-vin" role="list" style="height:' + list.length * ROW_H + 'px"></div></div>';
+    else if (!c.all) body = '<div class="ng-empty"><b>No favorites yet.</b> Tap the ☆ beside any generated name to keep it. The menu above the results picks which collection a star saves to — make one per project, campaign or story.</div>';
+    else body = '<div class="ng-empty"><b>This collection is empty.</b> Choose it in the “star saves to” menu above the results, then star names — or move a favorite here from its details.</div>';
+    var undo = P.undo ? '<div class="ng-undo" role="status"><span>Removed “' + esc(P.undo.t) + '”</span><button type="button" class="ng-link" data-act="undo">Undo</button></div>' : '';
+    return vhead('Favorites', '<span class="ng-lbl">' + plural(c.all, 'name') + ' · synced</span>') + chips + tools + body + undo;
+  }
+  function favRowHtml(f, i, all) {
+    var col = all ? Favs.col(state, f.c) : null, sub = [];
+    if (f.g) sub.push(esc(f.g));
+    if (col && f.c !== 'fav') sub.push('<span class="ng-fcol">' + esc(col.n) + '</span>');
+    if (f.n) sub.push('<span class="ng-fnote">' + esc(f.n.split('\n')[0]) + '</span>');
+    return '<div class="ng-frow" role="listitem" style="top:' + i * ROW_H + 'px" data-id="' + esc(f.id) + '">' +
+      '<button type="button" class="ng-ftx" data-act="fopen" aria-label="' + esc(f.t) + ' — details">' +
+      '<span class="ng-nm">' + esc(f.t) + '</span>' + (sub.length ? '<span class="ng-sub">' + sub.join(' · ') + '</span>' : '') + '</button>' +
+      '<button type="button" class="ng-ib" data-act="fcopy" aria-label="Copy ' + esc(f.t) + '" title="Copy">' + SVG.copy + '</button>' +
+      '<button type="button" class="ng-star on" data-act="funstar" aria-label="Remove ' + esc(f.t) + ' from favorites" title="Remove">' + STAR + '</button></div>';
+  }
+  function vRender(force) {
+    var w = q('[data-vwrap]'), inn = w && w.firstChild;
+    if (!inn || !P.favList) return;
+    var list = P.favList, top = w.scrollTop, h = w.clientHeight || 480;
+    var a = Math.max(0, Math.floor(top / ROW_H) - 6), z = Math.min(list.length, Math.ceil((top + h) / ROW_H) + 6);
+    if (!force && P.vA === a && P.vZ === z) return;
+    var ae = document.activeElement, fid = null, fact = null;
+    if (ae && inn.contains(ae)) { var r = ae.closest('.ng-frow'); fid = r && r.getAttribute('data-id'); fact = ae.getAttribute('data-act'); }
+    P.vA = a; P.vZ = z;
+    var all = favCol() === 'all', html = '';
+    for (var i = a; i < z; i++) html += favRowHtml(list[i], i, all);
+    inn.innerHTML = html;
+    if (fid) { var b = inn.querySelector('.ng-frow[data-id="' + fid + '"] [data-act="' + fact + '"]'); if (b) b.focus({ preventScroll: true }); }
+  }
+  function onScroll(e) {
+    if (!P || !e.target || !e.target.hasAttribute || !e.target.hasAttribute('data-vwrap')) return;
+    if (P.raf) return;
+    P.raf = requestAnimationFrame(function () { if (!P) return; P.raf = 0; vRender(false); });
+  }
+
+  // ---- rendering: history view -----------------------------------------------------------------------
+  function histHtml() {
+    loadHist();
+    var rows = hist.map(function (p, i) {
+      var g = GEN[p.g], title = p.lbl || (g.label + (g.styles.length > 1 ? ' · ' + E.labelOf(p.g, p.s) : ''));
+      var names = p.it.slice(0, 5).map(function (x) { return x[0]; }).join(', ') + (p.it.length > 5 ? ', …' : '');
+      return '<button type="button" class="ng-hrow" data-act="hopen" data-i="' + i + '"><span class="ng-hic" aria-hidden="true">' + esc(g.icon) + '</span>' +
+        '<span class="ng-htx"><span class="ng-hl"><b>' + esc(title) + '</b><span class="ng-ago">' + esc(ago(p.at)) + ' · ' + p.it.length + '</span></span>' +
+        '<span class="ng-hp">' + esc(names) + '</span></span></button>';
+    });
+    var clear = rows.length ? '<button type="button" class="ng-btn quiet' + (P.armClear ? ' danger' : '') + '" data-act="hclear">' + (P.armClear ? 'Clear all?' : 'Clear') + '</button>' : '';
+    return vhead('Recent batches', clear) + (rows.length ? '<div class="ng-scroll ng-hlist">' + rows.join('') + '</div>'
+      : '<div class="ng-empty"><b>No batches yet.</b> Every batch you generate lands here — the last ' + History.MAX + ', kept on this device — so a name you passed over is never lost. Tap one to bring it back.</div>');
+  }
+
+  // ---- sheets (favorite details, collections) -------------------------------------------------------
+  function sheetHtml() {
+    var s = P.sheet, inner = '', label = '';
+    if (s.kind === 'fav') {
+      var f = Favs.find(state, s.id);
+      if (!f) return '';
+      var bits = [];
+      if (f.h) bits.push('<span class="ng-say"><i>say</i>' + esc(f.h) + '</span>');
+      if (f.g) bits.push(esc(f.g));
+      if (f.a) bits.push('saved ' + esc(new Date(f.a * 1000).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })));
+      var note = P.noteDraft && P.noteDraft.id === f.id ? P.noteDraft.v : f.n;
+      label = f.t;
+      inner = '<div class="ng-shead"><div class="ng-stitle">' + esc(f.t) + '</div><button type="button" class="ng-ib" data-act="sheetx" aria-label="Close" title="Close (Esc)">' + SVG.x + '</button></div>' +
+        (bits.length ? '<div class="ng-smeta">' + bits.join('<span class="ng-dot">·</span>') + '</div>' : '') +
+        '<label class="ng-field"><span class="ng-lbl">Notes <em data-nc>' + (note || '').length + '/' + Favs.NOTE_MAX + '</em></span>' +
+        '<textarea class="ng-in" data-f="note" rows="3" maxlength="' + Favs.NOTE_MAX + '" placeholder="Who or what is it for? (goes in the table’s Notes column)">' + esc(note || '') + '</textarea></label>' +
+        '<label class="ng-field"><span class="ng-lbl">Collection</span><select class="ng-in ng-select" data-f="move">' + colOptions(f.c, true) + '</select></label>' +
+        '<div class="ng-srow"><button type="button" class="ng-btn" data-act="scopy">Copy</button><button type="button" class="ng-btn" data-act="sinsert">Insert</button>' +
+        '<span class="ng-sp"></span><button type="button" class="ng-btn danger" data-act="sremove">Remove</button></div>';
+    } else if (s.kind === 'newcol') {
+      label = 'New collection';
+      inner = '<div class="ng-shead"><div class="ng-stitle">New collection</div><button type="button" class="ng-ib" data-act="sheetx" aria-label="Close" title="Close (Esc)">' + SVG.x + '</button></div>' +
+        '<label class="ng-field"><span class="ng-lbl">Name</span><input class="ng-in" type="text" data-f="colname" maxlength="40" placeholder="Villains, Ship names, Campaign 3…" autocomplete="off"></label>' +
+        '<div class="ng-srow"><span class="ng-sp"></span><button type="button" class="ng-btn quiet" data-act="sheetx">Cancel</button><button type="button" class="ng-btn primary" data-act="colcreate">Create</button></div>';
+    } else if (s.kind === 'col') {
+      var c = Favs.col(state, s.id);
+      if (!c) return '';
+      var n = Favs.inCol(state, c.id).length;
+      label = 'Collection ' + c.n;
+      inner = '<div class="ng-shead"><div class="ng-stitle">Collection</div><button type="button" class="ng-ib" data-act="sheetx" aria-label="Close" title="Close (Esc)">' + SVG.x + '</button></div>' +
+        '<label class="ng-field"><span class="ng-lbl">Name</span><input class="ng-in" type="text" data-f="colname" maxlength="40" value="' + esc(c.n) + '" autocomplete="off"></label>' +
+        '<div class="ng-srow">' + (c.id === 'fav' ? '<span class="ng-help">The default collection can be renamed but not deleted.</span>'
+          : '<button type="button" class="ng-btn danger' + (s.arm ? ' solid' : '') + '" data-act="coldel">' + (s.arm ? 'Delete it and ' + plural(n, 'name') + '?' : 'Delete') + '</button>') +
+        '<span class="ng-sp"></span><button type="button" class="ng-btn primary" data-act="colsave">Save</button></div>';
+    }
+    return '<div class="ng-scrim" data-act="sheetx"></div><div class="ng-sheet" role="dialog" aria-modal="true" aria-label="' + esc(label) + '">' + inner + '</div>';
+  }
+  function renderSheet() {
+    var host = q('.ng-sheethost');
+    if (!host) return;
+    var html = P.sheet ? sheetHtml() : '';
+    if (P.sheet && !html) P.sheet = null;
+    host.innerHTML = html;
+    host.hidden = !html;
+    P.el.classList.toggle('ng-has-sheet', !!html);
+  }
+  function openSheet(s) {
+    flushNote();
+    P.sheet = s;
+    P.sheetFrom = document.activeElement;
+    renderSheet();
+    var f = q('.ng-sheet input, .ng-sheet textarea');
+    if (f && (s.kind !== 'fav' || !coarse())) { try { f.focus({ preventScroll: true }); if (f.select && s.kind === 'col') f.select(); } catch (e) {} }
+    else { var sh = q('.ng-sheet [data-act="sheetx"]'); if (sh) sh.focus({ preventScroll: true }); }
+  }
+  function closeSheet() {
+    flushNote();
+    var from = P.sheetFrom;
+    P.sheet = null; P.sheetFrom = null;
+    renderSheet();
+    if (from && P.el.contains(from) && document.contains(from)) { try { from.focus({ preventScroll: true }); } catch (e) {} }
+    else refocus();
+  }
+  function flushNote() {
+    if (!P) return;
+    clearTimeout(P.noteT); P.noteT = 0;
+    var d = P.noteDraft;
+    P.noteDraft = null;
+    if (d && Favs.setNote(state, d.id, d.v, nowS())) { persistSoon(); if (P.view === 'favs') vRender(true); }
+  }
+
+  // ---- render + incremental updates -----------------------------------------------------------------
+  function render() {
+    if (!P) return;
+    P.dirty = false;
+    var hadFocus = P.el.contains(document.activeElement);
+    if (P.view !== 'favs') P.favList = null;
+    P.box.innerHTML = P.view === 'favs' ? favsHtml() : P.view === 'hist' ? histHtml() : genHtml();
+    P.wrap.className = 'ng-wrap v-' + P.view;
+    if (P.view === 'favs') { P.vA = P.vZ = -1; vRender(true); }
+    if (P.view === 'gen') showActiveGen();
+    renderSheet();
+    updateHead();
+    if (hadFocus && !P.el.contains(document.activeElement)) refocus();
+  }
+  function renderTop() {
+    var top = q('.ng-top'), gens = q('.ng-gens');
+    if (!top || !gens) return;
+    gens.outerHTML = gensHtml();
+    top.innerHTML = stylesHtml() + optBoxHtml();
+    showActiveGen();
+  }
+  function renderRes() {
+    var box = q('.ng-res');
+    if (!box) return;
+    var had = box.contains(document.activeElement), fi = -1, fact = null;
+    if (had) { var r = document.activeElement.closest('.ng-row'); fi = r ? +r.getAttribute('data-i') : -1; fact = document.activeElement.getAttribute('data-act'); }
+    box.innerHTML = resHtml();
+    if (had) {
+      var t = fi >= 0 && fact ? box.querySelector('.ng-row[data-i="' + fi + '"] [data-act="' + fact + '"]') : null;
+      if (t) t.focus({ preventScroll: true }); else refocus();
+    }
+  }
+  function updateSummary() { var s = q('.ng-sumtx'); if (s) s.textContent = optSummary(); }
+  function updateNext() { var n = q('[data-next]'); if (n) n.innerHTML = nextHtml(); }
+  function rowEl(i) { return q('.ng-row[data-i="' + i + '"]'); }
+  function updateRowStar(i) {
+    var r = rowEl(i), it = P.batch && P.batch.items[i];
+    if (!r || !it) return;
+    var on = Favs.has(state, target(), it.t), b = r.querySelector('.ng-star');
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', String(on));
+    if (on) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
+  }
+  function updateStars() { if (P && P.batch && P.view === 'gen') P.batch.items.forEach(function (it, i) { updateRowStar(i); }); }
+  function updateHead(bump) {
+    if (!P) return;
+    var n = state.favs.length, b = P.el.querySelector('.ng-badge'), fb = P.el.querySelector('[data-act="favs"]'), hb = P.el.querySelector('[data-act="hist"]');
+    if (b) { b.textContent = n > 999 ? '999+' : String(n); b.hidden = !n; if (bump) { b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); } }
+    if (fb) { fb.classList.toggle('on', P.view === 'favs'); fb.setAttribute('aria-label', 'Favorites (' + n + ')'); fb.setAttribute('aria-pressed', String(P.view === 'favs')); }
+    if (hb) { hb.classList.toggle('on', P.view === 'hist'); hb.setAttribute('aria-pressed', String(P.view === 'hist')); }
+  }
+  function setSel(i, focus) {
+    if (!P.batch) return;
+    if (i >= P.batch.items.length) i = -1;
+    var old = P.sel;
+    if (old >= 0) {
+      var r = rowEl(old);
+      if (r) { r.classList.remove('sel'); var a = r.querySelector('.ng-acts'); if (a) a.remove(); r.querySelector('.ng-tx').setAttribute('aria-expanded', 'false'); }
+    }
+    P.sel = i;
+    if (i >= 0) {
+      var r2 = rowEl(i);
+      if (r2) {
+        r2.classList.add('sel');
+        r2.insertAdjacentHTML('beforeend', actsHtml(P.batch.items[i]));
+        r2.querySelector('.ng-tx').setAttribute('aria-expanded', 'true');
+        if (focus) r2.querySelector('.ng-tx').focus({ preventScroll: true });
+        scrollRowIntoView(r2);
+      }
+    }
+  }
+  function scrollRowIntoView(r) {
+    var sc = q('[data-scroll]'), foot = q('.ng-foot');
+    if (!sc || !r) return;
+    var a = r.getBoundingClientRect(), b = sc.getBoundingClientRect(), bottom = foot ? Math.min(b.bottom, foot.getBoundingClientRect().top) : b.bottom;
+    if (a.bottom > bottom - 4) sc.scrollTop += a.bottom - bottom + 8;
+    else if (a.top < b.top + 4) sc.scrollTop -= b.top - a.top + 8;
+  }
+  function scrollResIntoView() {
+    var sc = q('[data-scroll]'), res = q('.ng-res');
+    if (sc && res && res.offsetTop < sc.scrollTop) sc.scrollTop = Math.max(0, res.offsetTop - 8);
+  }
+  function showActiveGen() {
+    var strip = q('.ng-gens'), on = strip && strip.querySelector('.on');
+    if (!on) return;
+    var l = on.offsetLeft, r = l + on.offsetWidth;
+    if (l < strip.scrollLeft + 24) strip.scrollLeft = Math.max(0, l - 24);
+    else if (r > strip.scrollLeft + strip.clientWidth - 24) strip.scrollLeft = r - strip.clientWidth + 24;
+  }
+  function refocus() { if (P && P.wrap) { try { P.wrap.focus({ preventScroll: true }); } catch (e) {} } }
+  function announce(s) { var l = q('.ng-live'); if (l) l.textContent = s; }
+  // favorites changed under us (another device, or this device's star / sheet)
+  function favsChanged() {
+    if (!P) return;
+    if (P.sheet && P.sheet.kind === 'fav' && !Favs.find(state, P.sheet.id) && !(P.noteDraft && P.noteDraft.id === P.sheet.id)) {
+      P.sheet = null; renderSheet(); toast('That favorite was removed on another device');
+    }
+    if (isMin() || document.hidden) { P.dirty = true; return; }
+    updateHead();
+    if (P.view === 'gen') { updateStars(); var ts = q('.ng-tosel'); if (ts) ts.innerHTML = colOptions(target(), true); }
+    else if (P.view === 'favs') {
+      var w = q('[data-vwrap]'), top = w ? w.scrollTop : 0, ae = document.activeElement;
+      if (ae && ae.tagName === 'TEXTAREA' && P.el.contains(ae)) { P.dirty = true; return; }
+      render();
+      w = q('[data-vwrap]');
+      if (w && top) { w.scrollTop = top; vRender(true); }
+    }
+  }
+
+  // ---- views + navigation ----------------------------------------------------------------------------
+  function go(view) {
+    if (P.view === view) view = 'gen';
+    flushNote();
+    P.view = view; P.sheet = null; P.undo = null; P.armClear = false;
+    clearTimeout(P.undoT);
+    render();
+    if (view === 'gen' && !P.batch) startBatch();
+    refocus();
+  }
+  function back() {
+    if (P.sheet) { closeSheet(); return; }
+    if (P.view === 'gen' && P.sel >= 0) { setSel(-1); refocus(); return; }
+    if (P.view !== 'gen') { go('gen'); return; }
+    close();
+  }
+  function startBatch() {
+    var b = lastByGen[prefs.gen];
+    if (!b) {
+      loadHist();
+      for (var i = 0; i < hist.length && !b; i++) if (hist[i].g === prefs.gen && hist[i].s === styleOf(prefs.gen)) b = History.unpack(hist[i]);
+    }
+    if (b) setBatch(b, 'restore'); else generateNow('auto');
+  }
+  function switchGen(id) {
+    if (!GEN[id] || id === prefs.gen) return;
+    prefs.gen = id; savePrefsSoon();
+    P.locks = {}; P.sel = -1; P.prev = null; P.batch = null;
+    resetSeedPage();
+    renderTop();
+    renderRes();
+    startBatch();
+  }
+  function switchStyle(id) {
+    if (id === styleOf(prefs.gen)) return;
+    prefs.sty[prefs.gen] = id; savePrefsSoon();
+    P.locks = {};
+    resetSeedPage();
+    var ae = document.activeElement, had = ae && ae.getAttribute && ae.getAttribute('data-act') === 'style';
+    var top = q('.ng-top');
+    if (top) top.innerHTML = stylesHtml() + optBoxHtml();
+    if (had) { var b = q('.ng-sty[data-v="' + id + '"]'); if (b) b.focus({ preventScroll: true }); }
+    generateNow('auto');
+  }
+  function setOpt(k, v, el) {
+    var gen = prefs.gen;
+    if (!prefs.opts[gen] || typeof prefs.opts[gen] !== 'object') prefs.opts[gen] = {};
+    prefs.opts[gen][k] = v;
+    savePrefsSoon();
+    if (el && el.parentNode && el.getAttribute('role') === 'radio') {
+      [].forEach.call(el.parentNode.children, function (b) { var on = b === el; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); });
+    }
+    if (el && el.getAttribute('role') === 'switch') { el.classList.toggle('on', !!v); el.setAttribute('aria-checked', String(!!v)); }
+    updateSummary();
+    resetSeedPage();
+    generateNow('auto');
+  }
+  function toggleOpts() {
+    prefs.optsOpen = !prefs.optsOpen; savePrefsSoon();
+    var box = q('.ng-optbox'), body = q('.ng-optbody'), btn = q('.ng-optsum');
+    if (!box) return;
+    box.classList.toggle('open', prefs.optsOpen);
+    btn.setAttribute('aria-expanded', String(prefs.optsOpen));
+    body.innerHTML = prefs.optsOpen ? optBodyHtml() : '';
+    body.hidden = !prefs.optsOpen;
+  }
+  function resetOpts(filtersOnly) {
+    var gen = prefs.gen;
+    if (!filtersOnly) delete prefs.opts[gen];
+    delete prefs.filt[gen];
+    P.seedText = ''; resetSeedPage();
+    P.locks = {};
+    savePrefsSoon();
+    var top = q('.ng-top');
+    if (top) top.innerHTML = stylesHtml() + optBoxHtml();
+    generateNow('auto');
+  }
+
+  // ---- events --------------------------------------------------------------------------------------
+  function rowIndex(el) { var r = el && el.closest ? el.closest('.ng-row') : null; return r ? +r.getAttribute('data-i') : -1; }
+  function favIdOf(el) { var r = el && el.closest ? el.closest('.ng-frow') : null; return r ? r.getAttribute('data-id') : null; }
+  function onClick(e) {
+    if (!P) return;
+    var t = e.target, b = t && t.closest ? t.closest('[data-act]') : null;
+    if (b && !P.el.contains(b)) b = null;
+    // a tap anywhere outside the open row closes it
+    if (P.view === 'gen' && P.sel >= 0 && !(t.closest && t.closest('.ng-row.sel'))) {
+      var keepSel = b && b.getAttribute('data-act') === 'sel';
+      if (!keepSel) setSel(-1);
+    }
+    if (!b || b.disabled) return;
+    act(b.getAttribute('data-act'), b);
+  }
+  function act(a, b) {
+    var i = rowIndex(b), it = P.batch && i >= 0 ? P.batch.items[i] : null, v = b.getAttribute('data-v'), k = b.getAttribute('data-k'), id, f, c;
+    switch (a) {
+      case 'go': generateNow('go'); break;
+      case 'gen': switchGen(v); break;
+      case 'style': switchStyle(v); break;
+      case 'opts': toggleOpts(); break;
+      case 'oset': setOpt(k, v, b); break;
+      case 'otog': setOpt(k, b.getAttribute('aria-checked') !== 'true', b); break;
+      case 'oreset': resetOpts(false); break;
+      case 'freset': resetOpts(true); break;
+      case 'retry': DATA = null; dataP = null; generateNow('auto'); break;
+      case 'sel':
+        setSel(P.sel === i ? -1 : i, false);
+        if (P.sel === i) { try { b.focus({ preventScroll: true }); } catch (x) {} if ((prefs.tipN || 0) < 99) { prefs.tipN = 99; savePrefsSoon(); } }
+        break;
+      case 'star': star(i); break;
+      case 'copy': if (it) copyText(it.t); break;
+      case 'insert': if (it) insertText(it.t); break;
+      case 'like': moreLike(i); break;
+      case 'keep': keep(i, k); break;
+      case 'unlock': unlock(k); break;
+      case 'likeback': if (P.prev) { var pv = P.prev; P.prev = null; setBatch(pv, 'back'); } break;
+      case 'seedcopy': if (P.batch) copyText(P.batch.seed, 'Seed'); break;
+      case 'favs': go('favs'); break;
+      case 'hist': go('hist'); break;
+      case 'back': go('gen'); break;
+      case 'hopen': {
+        loadHist();
+        var hb = History.unpack(hist[+b.getAttribute('data-i')]);
+        if (!hb) break;
+        prefs.gen = hb.gen; prefs.sty[hb.gen] = hb.style; savePrefsSoon();
+        P.locks = {}; P.prev = null; P.view = 'gen';
+        resetSeedPage();
+        render();
+        setBatch(hb, 'restore');
+        refocus();
+        break;
+      }
+      case 'hclear':
+        if (!P.armClear) { P.armClear = true; render(); clearTimeout(P.armT); P.armT = setTimeout(function () { if (P && P.armClear) { P.armClear = false; if (P.view === 'hist') render(); } }, 3500); }
+        else { P.armClear = false; hist = []; saveHistNow(); render(); toast('History cleared'); }
+        break;
+      case 'col': prefs.favCol = v; savePrefsSoon(); P.undo = null; render(); { var cb = q('.ng-col[data-v="' + v + '"]'); if (cb) cb.focus({ preventScroll: true }); } break;
+      case 'colnew': openSheet({ kind: 'newcol', then: 'favs' }); break;
+      case 'coledit': openSheet({ kind: 'col', id: favCol() }); break;
+      case 'ins': insertBlock(v); break;
+      case 'copyall': copyText(Favs.asList(Favs.inCol(state, favCol())), 'List'); break;
+      case 'fopen': id = favIdOf(b); if (id) openSheet({ kind: 'fav', id: id }); break;
+      case 'fcopy': f = Favs.find(state, favIdOf(b)); if (f) copyText(f.t); break;
+      case 'funstar': removeFav(favIdOf(b)); break;
+      case 'undo': undoRemove(); break;
+      case 'sheetx': closeSheet(); break;
+      case 'scopy': f = Favs.find(state, P.sheet && P.sheet.id); if (f) copyText(f.t); break;
+      case 'sinsert': f = Favs.find(state, P.sheet && P.sheet.id); if (f && insertText(f.t)) closeSheet(); break;
+      case 'sremove': id = P.sheet && P.sheet.id; flushNote(); P.sheet = null; renderSheet(); removeFav(id); refocus(); break;
+      case 'colcreate': createCol(); break;
+      case 'colsave': {
+        var inp = q('.ng-sheet [data-f="colname"]');
+        if (inp && Favs.renameCol(state, P.sheet.id, inp.value, nowS())) persistSoon();
+        P.sheet = null; render();
+        break;
+      }
+      case 'coldel':
+        c = Favs.col(state, P.sheet.id);
+        if (!c) break;
+        if (!P.sheet.arm) { P.sheet.arm = true; renderSheet(); var db = q('[data-act="coldel"]'); if (db) db.focus({ preventScroll: true }); break; }
+        Favs.removeCol(state, c.id, nowS()); persistSoon();
+        P.sheet = null; prefs.favCol = 'all'; savePrefsSoon();
+        render(); toast('Deleted “' + c.n + '”');
+        break;
+    }
+  }
+  function createCol() {
+    var inp = q('.ng-sheet [data-f="colname"]'), name = inp ? inp.value : '';
+    if (!/\S/.test(name)) { if (inp) inp.focus(); toast('Give the collection a name'); return; }
+    var then = P.sheet.then, favId = P.sheet.favId, c = Favs.addCol(state, name, nowS());
+    if (!c) { toast('Too many collections', 'error'); return; }
+    persistSoon();
+    if (then === 'target') { prefs.target = c.id; savePrefsSoon(); P.sheet = null; renderSheet(); var ts = q('.ng-tosel'); if (ts) ts.innerHTML = colOptions(target(), true); updateStars(); toast('Stars now save to “' + c.n + '”'); refocus(); return; }
+    if (then === 'move' && favId) {
+      var nf = Favs.move(state, favId, c.id, nowS());
+      P.sheet = nf ? { kind: 'fav', id: nf.id } : null;
+      render();
+      return;
+    }
+    prefs.favCol = c.id; savePrefsSoon();
+    P.sheet = null;
+    render();
+  }
+  function removeFav(id) {
+    var f = Favs.find(state, id);
+    if (!f) return;
+    var rec = { t: f.t, g: f.g, h: f.h, n: f.n, c: f.c, a: f.a };
+    Favs.remove(state, id, nowS());
+    persistSoon();
+    P.undo = rec;
+    clearTimeout(P.undoT);
+    P.undoT = setTimeout(function () { if (P && P.undo === rec) { P.undo = null; var u = q('.ng-undo'); if (u) u.remove(); } }, 6000);
+    var w = q('[data-vwrap]'), top = w ? w.scrollTop : 0;
+    render();
+    w = q('[data-vwrap]');
+    if (w && top) { w.scrollTop = top; vRender(true); }
+    haptic(6);
+  }
+  function undoRemove() {
+    var r = P.undo;
+    if (!r) return;
+    P.undo = null; clearTimeout(P.undoT);
+    var f = Favs.add(state, r, Favs.col(state, r.c) ? r.c : 'fav', nowS());
+    if (f && r.a) f.a = r.a;          // back in its old place
+    if (f) persistSoon();
+    state.favs.sort(function (a, b) { return b.a - a.a || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0); });
+    render();
+  }
+  function onChange(e) {
+    if (!P) return;
+    var t = e.target, o = t.getAttribute && t.getAttribute('data-o'), f = t.getAttribute && t.getAttribute('data-f');
+    if (o) { setOpt(o, t.type === 'range' ? +t.value : t.value, null); return; }
+    if (f === 'count') { prefs.count = +t.value || 12; savePrefsSoon(); generateNow('auto'); return; }
+    if (f === 'target') {
+      if (t.value === '+') { t.value = target(); openSheet({ kind: 'newcol', then: 'target' }); return; }
+      prefs.target = t.value; savePrefsSoon(); updateStars();
+      return;
+    }
+    if (f === 'move' && P.sheet && P.sheet.kind === 'fav') {
+      flushNote();
+      if (t.value === '+') { t.value = (Favs.find(state, P.sheet.id) || {}).c || 'fav'; openSheet({ kind: 'newcol', then: 'move', favId: P.sheet.id }); return; }
+      var nf = Favs.move(state, P.sheet.id, t.value, nowS());
+      if (nf) { persistSoon(); P.sheet.id = nf.id; var nm = Favs.col(state, t.value); toast('Moved to “' + (nm ? nm.n : '') + '”', 'success', 1300); }
+      var w = q('[data-vwrap]'), top = w ? w.scrollTop : 0;
+      render();
+      w = q('[data-vwrap]'); if (w && top) { w.scrollTop = top; vRender(true); }
+      var mv = q('.ng-sheet [data-f="move"]'); if (mv) mv.focus({ preventScroll: true });
+    }
+  }
+  function onInput(e) {
+    if (!P) return;
+    var t = e.target, f = t.getAttribute && t.getAttribute('data-f'), o = t.getAttribute && t.getAttribute('data-o');
+    if (o && t.type === 'range') { var rv = q('[data-rv="' + o + '"]'); if (rv) rv.textContent = t.value; t.setAttribute('aria-valuetext', t.value + ' of ' + t.max); return; }
+    if (FILTER_KEYS.indexOf(f) >= 0) {
+      var gen = prefs.gen, v = t.value;
+      if (t.classList.contains('ng-num')) { v = v.replace(/\D/g, '').slice(0, 2); if (v !== t.value) t.value = v; }
+      if (!prefs.filt[gen] || typeof prefs.filt[gen] !== 'object') prefs.filt[gen] = {};
+      prefs.filt[gen][f] = v;
+      savePrefsSoon(); updateSummary(); resetSeedPage(); updateNext();
+      scheduleAuto(700);
+      return;
+    }
+    if (f === 'seed') { P.seedText = t.value; resetSeedPage(); updateSummary(); updateNext(); scheduleAuto(900); return; }
+    if (f === 'note' && P.sheet && P.sheet.kind === 'fav') {
+      P.noteDraft = { id: P.sheet.id, v: t.value };
+      var nc = q('[data-nc]'); if (nc) nc.textContent = t.value.length + '/' + Favs.NOTE_MAX;
+      clearTimeout(P.noteT); P.noteT = setTimeout(flushNote, 700);
+    }
+  }
+  function onKey(e) {
+    if (!P || isMin()) return;   // parked in the dock: keys belong to the editor
+    var t = e.target, tag = t.tagName, k = e.key;
+    var field = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+    if (field) {
+      e.stopPropagation();       // typing here must not reach the editor's shortcuts
+      if (k === 'Escape') {
+        e.preventDefault();
+        if (P.sheet) closeSheet(); else { t.blur(); refocus(); }
+        return;
+      }
+      if (k === 'Enter' && tag === 'INPUT' && !e.isComposing && t.type !== 'range') {
+        e.preventDefault();
+        var f = t.getAttribute('data-f');
+        if (f === 'colname') { if (P.sheet && P.sheet.kind === 'col') act('colsave', t); else createCol(); }
+        else generateNow('go');
+      }
+      return;
+    }
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (k === 'Escape') { e.preventDefault(); e.stopPropagation(); back(); return; }
+    if (P.sheet) return;
+    if (P.view !== 'gen') return;
+    var i = rowIndex(t);
+    if (i < 0) i = P.sel;
+    if ((k === ' ' || k === 'Enter' || k === 'Spacebar') && tag !== 'BUTTON' && tag !== 'A') {
+      e.preventDefault(); e.stopPropagation();
+      if (!e.repeat) generateNow('go');
+      return;
+    }
+    if (k === 'ArrowDown' || k === 'ArrowUp') {
+      var n = P.batch ? P.batch.items.length : 0;
+      if (!n) return;
+      e.preventDefault(); e.stopPropagation();
+      var j = i < 0 ? (k === 'ArrowDown' ? 0 : n - 1) : Math.max(0, Math.min(n - 1, i + (k === 'ArrowDown' ? 1 : -1)));
+      setSel(j, true);
+      return;
+    }
+    var lk = k.length === 1 ? k.toLowerCase() : '';
+    if (!lk || i < 0 || !P.batch || !P.batch.items[i]) return;
+    var it = P.batch.items[i];
+    if (lk === 'f') star(i);
+    else if (lk === 'c') copyText(it.t);
+    else if (lk === 'i') insertText(it.t);
+    else if (lk === 'm') moreLike(i);
+    else return;
+    e.preventDefault(); e.stopPropagation();
+  }
+  function onMinimize() { if (P) { flushAll(); } }
+  function onRestore() { if (P && P.dirty) render(); }
+  function onVis() { if (document.hidden) flushAll(); else if (P && P.dirty && !isMin()) render(); }
+  function onHide() { flushAll(); }
+  function onResize() {
+    if (!P) return;
+    clearTimeout(P.resizeT);
+    P.resizeT = setTimeout(function () { if (P && P.view === 'favs') vRender(true); if (P && P.view === 'gen') showActiveGen(); }, 120);
+  }
+
+  // ---- open / close --------------------------------------------------------------------------------
+  function cleanup() {
+    if (!P) return;
+    flushNote();
+    clearTimeout(P.autoT); clearTimeout(P.noteT); clearTimeout(P.undoT); clearTimeout(P.armT); clearTimeout(P.resizeT);
+    if (P.raf) cancelAnimationFrame(P.raf);
+    window.removeEventListener('pagehide', onHide);
+    document.removeEventListener('visibilitychange', onVis);
+    window.removeEventListener('resize', onResize);
+    P = null;
+    flushAll();
+  }
+  function close() {
+    var el = document.getElementById(PANEL_ID);
+    if (el) el.remove();
+    cleanup();
+  }
+  function open() {
+    try { Cade.closeAllMenus(); } catch (e) {}
+    var ex = document.getElementById(PANEL_ID);
+    if (ex) {
+      if (Cade.isMinimized && Cade.isMinimized(ex) && Cade.restorePanel) { Cade.restorePanel(ex); return; }
+      close(); return;
+    }
+    if (!prefs) loadPrefs();
+    loadFavs();
+    var el = Cade.mkPanel(PANEL_ID, TITLE, '<div class="ng-wrap v-gen" tabindex="-1"><div class="ng-box"></div><div class="ng-sheethost" hidden></div>' +
+      '<div class="ng-live ng-sr" aria-live="polite" role="status"></div></div>');
+    var tools = document.createElement('div');
+    tools.className = 'ng-tools';
+    tools.innerHTML = '<button type="button" class="ng-hbtn" data-act="favs" title="Favorites" aria-label="Favorites" aria-pressed="false">' + STAR + '<span class="ng-badge" hidden></span></button>' +
+      '<button type="button" class="ng-hbtn" data-act="hist" title="Recent batches" aria-label="Recent batches" aria-pressed="false">' + SVG.clock + '</button>';
+    var head = el.querySelector('.cade-panel-head');
+    if (head) head.insertBefore(tools, el.querySelector('.cade-panel-popbtn') || el.querySelector('.cade-panel-minbtn') || el.querySelector('.cade-panel-x'));
+    tools.addEventListener('pointerdown', function (e) { e.stopPropagation(); });   // controls, not a drag handle
+    P = {
+      el: el, wrap: el.querySelector('.ng-wrap'), box: el.querySelector('.ng-box'), view: 'gen', batch: null, prev: null, sel: -1, locks: {},
+      seedText: '', seedBase: '', seedPage: 1, sheet: null, sheetFrom: null, noteDraft: null, undo: null, armClear: false,
+      loading: false, dirty: false, favList: null, vA: -1, vZ: -1,
+      autoT: 0, noteT: 0, undoT: 0, armT: 0, resizeT: 0, raf: 0,
+    };
+    el._onClose = cleanup;
+    el.addEventListener('click', onClick);
+    el.addEventListener('input', onInput);
+    el.addEventListener('change', onChange);
+    el.addEventListener('keydown', onKey);
+    el.addEventListener('scroll', onScroll, true);
+    el.addEventListener('cade-panel-minimize', onMinimize);
+    el.addEventListener('cade-panel-restore', onRestore);
+    window.addEventListener('pagehide', onHide);
+    document.addEventListener('visibilitychange', onVis);
+    window.addEventListener('resize', onResize);
+    render();
+    startBatch();
+    refocus();
+  }
+
+  Cade.registerWidget({
+    name: 'Name Generator',
+    description: 'Names for people, fantasy folk, places, taverns, ships, bands, companies, pets and more — star favorites, insert them',
+    icon: '📛',
+    tags: 'name,names,name generator,generator,random name,baby names,character names,fantasy names,elvish,dwarvish,town names,place names,planet names,tavern,inn,ship names,starship,band names,company names,startup names,pet names,guild names,spell names,code names,usernames,handles,worldbuilding,writing,dnd,rpg',
+    open: open,
+    close: close,
+  });
 })();

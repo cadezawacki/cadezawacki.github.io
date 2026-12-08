@@ -721,6 +721,7 @@
         key: k, ext: true, extId: id, at: old ? old.at : (+def.at || t), raisedAt: old ? old.raisedAt : t,
         msg: String(def.title || 'Alert').slice(0, 200), body: String(def.body || '').slice(0, 300), icon: def.icon ? String(def.icon).slice(0, 8) : '🔔',
         source: def.source ? String(def.source).slice(0, 60) : null, missed: false, elsewhere: false,
+        doneLabel: def.doneLabel ? String(def.doneLabel).slice(0, 24) : null, snoozeLabel: def.snoozeLabel ? String(def.snoozeLabel).slice(0, 24) : null,
         rings: old ? old.rings : 0, lastRing: old ? old.lastRing : 0,
         cbs: { onDone: def.onDone, onSnooze: def.onSnooze, onOpen: def.onOpen },
       };
