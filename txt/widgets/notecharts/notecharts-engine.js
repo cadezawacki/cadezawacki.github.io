@@ -224,7 +224,7 @@
   function full(f) { return new RegExp('^\\s*(?:' + f + ')\\s*$', 'i'); }
   var DATE_FULL = full(F_DATE), TIME_FULL = full(F_TIME), DT_FULL = full(F_DATETIME), PCT_FULL = full(F_PERCENT),
     DUR_FULL = full(F_DUR), MONEY_FULL = full(F_MONEY);
-  var DATE_G = new RegExp(F_DATE, 'gi'), TIME_1 = new RegExp(F_TIME, 'i');
+  var DATE_G = new RegExp(F_DATE, 'gi'), TIME_1 = new RegExp(F_TIME_NB, 'i'), DATE_PREFIX = new RegExp('^\\s*' + F_DATE, 'i');
   var MON_FULL = new RegExp('^(?:' + MON + ')\\.?$', 'i');
   // A line that is just a date: "2026-12-08", "## Tue, Dec 8", "**Dec 8:**"
   var DATE_LINE = new RegExp('^\\s*(?:[-*+>]\\s+)?(?:\\*\\*|__)?\\s*(' + F_DATE + ')\\s*(?:\\*\\*|__)?\\s*:?\\s*$', 'i');
@@ -373,7 +373,7 @@
       case 'datetime': {
         var d = resolveDate(datePartsCached(raw, order), ctx);
         if (!isNum(d)) return NaN;
-        var tm = TIME_1.exec(String(raw).replace(new RegExp('^\\s*' + F_DATE, 'i'), ''));
+        var tm = TIME_1.exec(String(raw).replace(DATE_PREFIX, ''));
         var mins = tm ? parseTime(tm[0]) : 0;
         return d + (isNum(mins) ? mins / 1440 : 0);
       }

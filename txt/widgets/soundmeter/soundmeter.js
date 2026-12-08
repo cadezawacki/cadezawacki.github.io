@@ -194,7 +194,7 @@
 
     // ---- levels -----------------------------------------------------------------------------
     function msDb(ms) { return ms > 1e-15 ? 10 * log10(ms) : FLOOR; }       // mean square → dB
-    function ampDb(a) { return a > 1e-7.5 ? 20 * log10(a) : FLOOR; }        // amplitude → dB
+    function ampDb(a) { return a > 3e-8 ? 20 * log10(a) : FLOOR; }        // amplitude → dB
     function meanSquare(buf) {
       var s = 0, n = buf.length;
       for (var i = 0; i < n; i++) s += buf[i] * buf[i];
@@ -671,7 +671,7 @@
   }
   function setText(el, s) { if (el && el.textContent !== s) el.textContent = s; }
   function renderHero(force) {
-    var L = P.st === 'run' || P.st === 'stopped' ? (P.st === 'run' ? cur() : NaN) : NaN, live = P.st === 'run' && isFinite(L);
+    var L = P.st === 'run' ? cur() : NaN, live = P.st === 'run' && isFinite(L);
     var z = live ? Model.zoneOf(L) : null, zid = z ? z.id : '';
     if (force || zid !== P.zid) { P.zid = zid; P.hero.setAttribute('data-z', zid); setText(P.zone, z ? z.name : ''); P.zone.hidden = !z; }
     setText(P.lbl, ['A-weighted', 'C-weighted', 'Z (flat)'][prefs.w] + ' · ' + Model.TW_NAMES[prefs.tw]);
