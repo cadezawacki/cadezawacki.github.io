@@ -306,7 +306,7 @@ html.cade-solo .xc-main { padding: 16px max(12px, calc((100% - 560px) / 2)); }
 @keyframes xc-linein {
   from { opacity: 0; max-height: 0; padding-top: 0; padding-bottom: 0; border-top-color: transparent; filter: blur(2px); }
   45% { opacity: 0; }
-  to { max-height: 16em; }
+  to { max-height: 24em; }
 }
 @media (max-width: 420px) { .xc-line { grid-template-columns: 1fr; gap: 0; } .xc-by { text-align: left; } }
 .xc-papers { display: flex; flex-direction: column; gap: 16px; }
