@@ -120,6 +120,7 @@
     P.index.sort(function (a, b) { return b.m - a.m; });
     writeIndex(P.index);
     idbSet(K_SONG + P.songId, code);
+    P.code = code;
     syncPush(P.songId, e, code);
     if (P.view === 'lib') renderLib();
   }
@@ -302,6 +303,7 @@
   // ---- transport ----
   function play(fromCursor) {
     if (!P) return;
+    if (A) resume();
     var o = fromCursor ? P.cur.o : (P.mode ? P.cur.o : 0), r = fromCursor ? P.cur.r : 0;
     P.playing = true; P.evq = []; P.playStart = null; P.playShown = null;
     syncTransport();
@@ -328,6 +330,7 @@
     if (!P || n < C.NOTE_LO) return;
     P.held = P.held.filter(function (h) { return h.id !== id; });
     P.held.push({ id: id, ch: ch });
+    if (A) resume();
     audioInit().then(function () { if (!P) return; resume(); send({ t: 'on', ch: ch, n: n, i: inst }); startRaf(); }).catch(noop);
   }
   function previewOff(id) {
@@ -513,7 +516,7 @@
   }
 
   // ---- entry ----
-  function enterNote(n) {
+  function enterNote(n, noPreview) {
     var c = P.cur.c, r = P.cur.r;
     editPat(function (p) {
       var b = C.idx(c, r, 0);
@@ -521,7 +524,7 @@
       if (n !== C.OFF) p.d[b + 1] = P.inst + 1;
       else p.d[b + 1] = 0;
     });
-    if (n !== C.OFF && !P.playing) tapPreview(c, n, P.inst);
+    if (n !== C.OFF && !P.playing && !noPreview) tapPreview(c, n, P.inst);
     advance();
   }
   function enterDigit(v) {
@@ -547,7 +550,6 @@
     });
     if (ok === false) { toast('Type an effect letter first — see ? for the list', 'info', 1800); return true; }
     if (d < nd - 1) { P.cur.d = d + 1; done = false; }
-    else if (f === 3) P.cur.d = 1;
     else P.cur.d = 0;
     if (done) advance(); else cursorMoved();
     return true;
@@ -570,7 +572,7 @@
       else if (f === 2) p.d[b + 2] = -1;
       else { p.d[b + 3] = 0; p.d[b + 4] = 0; }
     });
-    P.cur.d = f === 3 ? 0 : 0;
+    P.cur.d = 0;
     advance(); if (!P.step) cursorMoved();
   }
   function insertRow(all) { var c0 = all ? 0 : P.cur.c, c1 = all ? C.NCH - 1 : P.cur.c, r = P.cur.r; editPat(function (p) { C.insertRow(p, c0, c1, r); }); }
@@ -642,7 +644,10 @@
     for (var i = 0; i < C.NCH; i++) P.colors['ch' + i] = v('--ws-' + CH_COLOR[i] + '-fg', '#888');
   }
   function layout() {
-    var g = P.grid, wrap = P.ui.gwrap, W = wrap.clientWidth, H = wrap.clientHeight;
+    var rw = P.root.clientWidth;
+    P.root.classList.toggle('ct-wide', rw >= 720);
+    P.root.classList.toggle('ct-narrow', rw > 0 && rw < 560);
+    var g = P.grid, wrap = P.ui.gwrap, W = P.ui.scroll.clientWidth || wrap.clientWidth, H = wrap.clientHeight;
     if (!W || !H) return false;
     var touch = coarse(), fs = touch ? 14 : 12, ctx = g.ctx;
     ctx.font = '500 ' + fs + 'px ' + P.colors.mono;
@@ -650,9 +655,9 @@
     var rowH = touch ? 30 : 18, rnW = Math.ceil(cw * 2 + 14);
     var volW = P.hex ? 1 : 2, chars = 3 + 2 + volW + 3, minG = cw * 0.7, minPad = 5;
     var need = chars * cw + 3 * minG + 2 * minPad;
-    var nvis = 4;
-    if (touch || W < 560) nvis = (W - rnW) >= 4 * need && !touch ? 4 : (W - rnW) >= 2 * (need + 20) ? 2 : 1;
-    if (!touch && (W - rnW) < 4 * need) nvis = (W - rnW) >= 2 * need ? 2 : 1;
+    var fit4 = (W - rnW) >= 4 * need, fit2 = (W - rnW) >= 2 * need, nvis;
+    if (touch && W < 700) nvis = fit2 ? 2 : 1;          // phones: 1–2 channels, paged
+    else nvis = fit4 ? 4 : fit2 ? 2 : 1;
     var avail = Math.floor((W - rnW) / nvis);
     var gap = clamp((avail - chars * cw - 2 * minPad) / 3, minG, cw * 2.2);
     var pad = Math.max(minPad, (avail - chars * cw - 3 * gap) / 2);
@@ -869,7 +874,7 @@
     openSheet(['note', 'inst', 'vol', 'fx'][h.f]);
   }
   function setCursorFromHit(h) {
-    P.cur.r = h.r; P.cur.c = h.c; P.cur.f = h.f; P.cur.d = h.f === 3 && h.d === 0 ? 0 : h.d;
+    P.cur.r = h.r; P.cur.c = h.c; P.cur.f = h.f; P.cur.d = h.d;
     if (P.sel && !P.selMode) { P.sel = null; renderSelbar(); }
     cursorMoved();
   }
@@ -900,6 +905,7 @@
           '<button type="button" class="ct-instpick" data-act="instpick" title="Instrument for new notes ({ })"><i>Inst</i><b data-ro="inst">01</b><span data-ro="iname"></span></button>' +
           '<span class="ct-sp"></span>' +
           '<div class="ct-seg ct-pager" role="group" aria-label="Channels shown" hidden></div>' +
+          '<button type="button" class="ct-tog ct-follow" data-act="follow" aria-pressed="true" title="Keep the playing row in view">Follow</button>' +
           '<button type="button" class="ct-tog ct-selbtn" data-act="selmode" aria-pressed="false" title="Tap cells to select a block">Select</button>' +
           '<button type="button" class="ct-ib" data-act="keypad" aria-label="Keypad" title="On-screen keypad"><svg viewBox="0 0 16 16"><rect x="1.5" y="4" width="13" height="8.5" rx="1.5"/><path d="M4 7h1M7.5 7h1M11 7h1M5 10h6"/></svg></button>' +
           '<button type="button" class="ct-ib" data-act="help" aria-label="Effects and keys" title="Effects and keys (?)">?</button>' +
@@ -953,6 +959,7 @@
     ro.inst.textContent = s.inst.length ? num2(P.inst + 1) : '––';
     ro.iname.textContent = ins ? ins.name : 'no instruments';
     var sb = q('.ct-selbtn'); sb.classList.toggle('on', P.selMode); sb.setAttribute('aria-pressed', P.selMode ? 'true' : 'false');
+    var fb = q('.ct-follow'); fb.classList.toggle('on', P.follow); fb.setAttribute('aria-pressed', P.follow ? 'true' : 'false');
     renderOrders();
     if (layout()) { renderPager(); requestDraw(); }
     renderSelbar();
@@ -1168,8 +1175,8 @@
     else {
       var n = (P.oct + 1) * 12 + semi;
       if (n < C.NOTE_LO || n > C.NOTE_HI) return;
-      previewOn(P.cur.c, n, P.inst, id);
-      enterNote(n);
+      if (!P.playing) previewOn(P.cur.c, n, P.inst, id);
+      enterNote(n, true);
       haptic(6);
     }
   }
@@ -1220,6 +1227,7 @@
 
   // ---- library view ----
   function renderLib() {
+    flush();
     var el = q('[data-v="lib"]'), s = P.song, ix = P.index, st = syncState(P.songId);
     var remote = [];
     if (syncOn()) {
@@ -1365,7 +1373,7 @@
     if (!P || !P.sheet) return false;
     if (P.sheet === 'export' && P.exp && P.exp.busy) cancelExport();
     P.sheet = null; P.sheetH = 0;
-    P.ui.sheet.hidden = true; P.ui.sheet.innerHTML = '';
+    P.ui.sheet.hidden = true; P.ui.sheet.innerHTML = ''; P.ui.sheet.removeAttribute('data-built');
     if (P.view === 'pat') { layout(); requestDraw(); if (!coarse()) { try { P.ui.gwrap.focus({ preventScroll: true }); } catch (e) {} } }
     return true;
   }
@@ -1385,6 +1393,18 @@
     if (!k) return;
     var pos = 'Row ' + num2(P.cur.r) + ' · ' + C.CH_SHORT[P.cur.c];
     var cellv = /^(note|inst|vol|fx)$/.test(k) ? C.cell(curPat(), P.cur.c, P.cur.r) : null;
+    if (k === 'note' && el.getAttribute('data-built') === 'note' && el.querySelector('[data-kb="entry"]')) {
+      var sub = el.querySelector('.ct-shead .ct-ro b');
+      if (sub) sub.textContent = pos + ' · ' + (cellv[0] ? C.noteName(cellv[0]) : 'empty');
+      var ob = el.querySelectorAll('.ct-shbar .ct-stp b');
+      if (ob[0]) ob[0].textContent = P.oct;
+      if (ob[1]) ob[1].textContent = P.step;
+      var ib = el.querySelector('.ct-instpick b'), isp = el.querySelector('.ct-instpick span');
+      if (ib) ib.textContent = num2(P.inst + 1);
+      if (isp) isp.textContent = s.inst[P.inst] ? s.inst[P.inst].name : '';
+      return;
+    }
+    el.setAttribute('data-built', k);
     if (k === 'note') {
       el.innerHTML = sheetHead('Note', pos + ' · ' + (cellv[0] ? C.noteName(cellv[0]) : 'empty')) +
         '<div class="ct-shbar"><div class="ct-ro ct-stp"><i>Octave</i><span><button type="button" data-act="oct-">−</button><b>' + P.oct + '</b><button type="button" data-act="oct+">+</button></span></div>' +
@@ -1437,7 +1457,6 @@
         '<h4>Touch</h4><p class="ct-help">Tap a cell for its keypad. “Select”, then tap two cells, for a block to copy, transpose or fill. Swipe the grid to scroll; the channel buttons page between channels.</p>' +
         '<h4>Cells</h4><p class="ct-help"><b>note</b> · <b>instrument</b> · <b>volume</b> (0–F; empty = full on a new note) · <b>effect</b>. A row is a sixteenth note; ticks per row set the effect resolution and, with BPM, nothing else.</p></div></div>';
     } else if (k === 'export') renderExport();
-    else if (k === 'ipick') renderSheet();
   }
 
   // ---- export ----
@@ -1553,7 +1572,8 @@
     }
     switch (act) {
       case 'play': togglePlay(false); break;
-      case 'stop': stop(); P.cur.r = P.playing ? P.cur.r : P.cur.r; break;
+      case 'stop': stop(); break;
+      case 'follow': P.follow = !P.follow; savePrefs(); renderPatView(); if (P.follow && P.playing) ensureVisible(true); break;
       case 'undo': undo(); break;
       case 'redo': redo(); break;
       case 'export': if (P.sheet === 'export') closeSheet(); else openSheet('export'); break;
@@ -1589,6 +1609,7 @@
       case 'idel': {
         var ix2 = P.insSel;
         editSong(function (so) { so.inst.splice(ix2, 1); remapInst(so, ix2 + 1, -1); });
+        if (P.inst > ix2) P.inst--;
         P.insSel = clamp(ix2, 0, s.inst.length - 1); toast('Instrument deleted — Undo brings it back', 'info', 2000); renderIns(); break;
       }
       case 'iuse': P.inst = P.insSel; savePrefs(); renderIns(); break;
@@ -1632,14 +1653,15 @@
       case 'xl+': P.exp.loops = clamp(P.exp.loops + 1, 2, 16); renderExport(); break;
     }
   }
-  // Instrument numbers in the patterns after an insert (+1) or delete (−1) at `from` (1-based).
-  function remapInst(so, from, dir) {
+  // Instrument numbers in the patterns after an insert (+1) or a delete (−1) at `at` (1-based).
+  function remapInst(so, at, dir) {
     so.pats.forEach(function (p) {
       for (var c = 0; c < C.NCH; c++) for (var r = 0; r < C.MAX_ROWS; r++) {
         var k = C.idx(c, r, 1), v = p.d[k];
-        if (dir < 0 && v === from - 1 + 1 && v === from) p.d[k] = 0;
-        if (v > (dir > 0 ? from - 1 : from)) p.d[k] = v + dir;
-        else if (dir < 0 && v === from) p.d[k] = 0;
+        if (!v) continue;
+        if (dir > 0) { if (v >= at) p.d[k] = Math.min(C.MAX_INST, v + 1); }
+        else if (v === at) p.d[k] = 0;
+        else if (v > at) p.d[k] = v - 1;
       }
     });
   }
@@ -1684,7 +1706,7 @@
     }
     if (ikey) {
       var i = P.insSel;
-      if (ikey === 'preset') { if (t.value) { var pr = C.preset(t.value); editInst(i, function (ins) { var keepName = ins.name; for (var k in pr) ins[k] = pr[k]; void keepName; }); toast('Loaded preset “' + C.preset(t.value).name + '”', 'success', 1200); renderIns(); } return; }
+      if (ikey === 'preset') { if (t.value) { var pr = C.preset(t.value); editInst(i, function (ins) { for (var k in pr) ins[k] = pr[k]; }); toast('Loaded preset “' + C.preset(t.value).name + '”', 'success', 1200); renderIns(); } return; }
       editInst(i, function (ins) {
         var val = Math.round(+t.value);
         if (ikey === 'name') ins.name = t.value.trim().slice(0, 24) || 'Instrument';
@@ -1706,6 +1728,7 @@
   function onKey(e) {
     if (!P || isMin()) return;
     var k = e.key, code = e.code, mod = e.ctrlKey || e.metaKey, t = e.target;
+    if (!P.el.contains(t)) return;
     if (inText(t)) {
       if (k === 'Escape') { e.preventDefault(); e.stopPropagation(); t.blur(); }
       else if (k === 'Enter' && t.tagName === 'INPUT') { t.blur(); }
@@ -1786,8 +1809,8 @@
         var n = (P.oct + 1) * 12 + PIANO[code];
         if (n >= C.NOTE_LO && n <= C.NOTE_HI) {
           var c = P.cur.c;
-          enterNote(n);
-          if (!P.playing) { previewOff('tap' + P.tapN); previewOn(c, n, P.inst, 'k' + code); }
+          enterNote(n, true);
+          if (!P.playing) previewOn(c, n, P.inst, 'k' + code);
         }
         return true;
       }
@@ -1823,8 +1846,6 @@
     clearTimeout(st.saveT); clearTimeout(st.timT); clearTimeout(st.annT);
     if (st.exp) { if (st.exp.worker) { try { st.exp.worker.terminate(); } catch (e) {} } clearTimeout(st.exp.timer); }
     stopRaf(); if (st.dq) cancelAnimationFrame(st.dq);
-    document.removeEventListener('keydown', onKey, true);
-    document.removeEventListener('keyup', onKeyUp, true);
     document.removeEventListener('visibilitychange', onVis);
     window.removeEventListener('pagehide', flush);
     if (st.ro) st.ro.disconnect();
@@ -1870,7 +1891,6 @@
     var head = el.querySelector('.cade-panel-head');
     if (head) head.insertBefore(seg, el.querySelector('.cade-panel-popbtn') || el.querySelector('.cade-panel-minbtn') || el.querySelector('.cade-panel-x'));
     seg.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
-    seg.addEventListener('click', onClick);
     P = {
       el: el, seg: seg, root: el.querySelector('.ct'), song: C.newSong('Untitled'), songId: null, index: readIndex(), dirty: false, saveT: 0, code: '',
       hist: new C.History(300), view: 'pat', cur: { o: 0, r: 0, c: 0, f: 0, d: 0 }, sel: null, selMode: false, clip: null,
@@ -1903,13 +1923,13 @@
       else if (e.target.closest && e.target.closest('.ct-lcv')) onLaneDown(e);
     });
     el.addEventListener('pointermove', function (e) { if (P && P.laneDrag) onLaneMove(e); });
-    el.addEventListener('pointerup', function (e) { if (P && P.laneDrag) onLaneUp(e); });
+    el.addEventListener('pointerup', function (e) { if (!P) return; if (P.laneDrag) onLaneUp(e); if (P.held.length) previewOff('kb' + e.pointerId); });
     el.addEventListener('pointercancel', function (e) { if (P && P.laneDrag) onLaneUp(e); });
     el.addEventListener('touchend', function () { if (A && A.ac.state !== 'running' && (P.playing || P.held.length)) resume(); }, { passive: true });
     el.addEventListener('cade-panel-minimize', function () { stopRaf(); });
     el.addEventListener('cade-panel-restore', function () { relayout(); if (P.playing) startRaf(); });
-    document.addEventListener('keydown', onKey, true);
-    document.addEventListener('keyup', onKeyUp, true);
+    el.addEventListener('keydown', onKey);
+    el.addEventListener('keyup', onKeyUp);
     document.addEventListener('visibilitychange', onVis);
     window.addEventListener('pagehide', flush);
     if (typeof ResizeObserver === 'function') {

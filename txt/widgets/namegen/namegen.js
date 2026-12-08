@@ -3149,7 +3149,7 @@
 
   Cade.registerWidget({
     name: 'Name Generator',
-    description: 'Names for people, fantasy folk, places, taverns, ships, bands, companies, pets and more — star favorites, insert them',
+    description: 'Names for people, fantasy folk, places, taverns, ships, bands and more — star favorites, insert lists',
     icon: '📛',
     tags: 'name,names,name generator,generator,random name,baby names,character names,fantasy names,elvish,dwarvish,town names,place names,planet names,tavern,inn,ship names,starship,band names,company names,startup names,pet names,guild names,spell names,code names,usernames,handles,worldbuilding,writing,dnd,rpg',
     open: open,

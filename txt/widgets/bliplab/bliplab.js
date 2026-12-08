@@ -1530,11 +1530,11 @@
       x2.lineTo(W, bot); x2.closePath();
       x2.globalAlpha = 0.22; x2.fillStyle = C.wave; x2.fill(); x2.globalAlpha = 1;
       x2.strokeStyle = C.wave; x2.lineWidth = Math.max(1, d); x2.stroke();
-      x2.fillStyle = C.faint; x2.font = (9 * d) + 'px ' + C.font; x2.textBaseline = 'top';
+      x2.fillStyle = C.muted; x2.font = (9 * d) + 'px ' + C.font; x2.textBaseline = 'bottom';
       [100, 1000, 10000].forEach(function (hz) {
         var tx = Math.round(Math.log(hz / lo) / Math.log(hi / lo) * W);
         x2.fillRect(tx, bot - 4 * d, Math.max(1, Math.round(d)), 4 * d);
-        x2.fillText(hz >= 1000 ? (hz / 1000) + 'k' : String(hz), tx + 2 * d, top - 11 * d + 12 * d);
+        if (W > 120 * d || hz !== 100) x2.fillText(hz >= 1000 ? (hz / 1000) + 'k' : String(hz), tx + 2 * d, bot - 1 * d);
       });
     } else {
       var n = R.trLen, mxe = 0.0001;
@@ -2443,7 +2443,7 @@
     });
     if (!prefs.open) {
       // first open: everything on a roomy screen; the essentials on a phone
-      var narrow = (el.getBoundingClientRect().width || window.innerWidth) < 640;
+      var narrow = window.innerWidth < 700;
       prefs.open = {};
       E.GROUPS.forEach(function (g) { prefs.open[g.k] = !narrow || g.k === 'wave' || g.k === 'env' || g.k === 'pitch'; });
     }

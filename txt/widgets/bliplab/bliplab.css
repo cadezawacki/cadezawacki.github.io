@@ -189,7 +189,7 @@
 .bl-glk.is-some svg { opacity: .55; }
 .bl-gb { padding: 4px 6px 6px 10px; }
 
-.bl-row { display: grid; grid-template-columns: 70px minmax(0, 1fr) 68px 24px; align-items: center; gap: 0 8px; height: 26px; }
+.bl-row { display: grid; grid-template-columns: 80px minmax(0, 1fr) 68px 24px; align-items: center; gap: 0 8px; height: 26px; }
 .bl-row.is-dim { opacity: .45; }
 .bl-lab {
   font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--text-muted);
@@ -214,13 +214,13 @@
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .bl-row.is-off .bl-v { color: var(--text-faint); font-weight: 500; }
-.bl-row-wave { grid-template-columns: 70px minmax(0, 1fr) 24px; height: 34px; }
+.bl-row-wave { grid-template-columns: 80px minmax(0, 1fr) 24px; height: 34px; }
 .bl-seg { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2px; padding: 2px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 6px; }
 .bl-seg button { height: 24px; border: 0; border-radius: 4px; background: transparent; color: var(--text-muted); cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; }
 .bl-seg button svg { width: 22px; height: 12px; stroke-width: 1.5; }
 .bl-seg button:hover { color: var(--text); }
 .bl-seg button[aria-checked="true"] { background: var(--surface); color: var(--accent); box-shadow: var(--shadow-sm); }
-.bl-row-bool { grid-template-columns: 70px minmax(0, 1fr) 34px 24px; }
+.bl-row-bool { grid-template-columns: 80px minmax(0, 1fr) 34px 24px; }
 .bl-hint { font-size: 11px; color: var(--text-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bl-sw {
   position: relative; width: 30px; height: 16px; padding: 0; border: 0; border-radius: 999px; flex: none;
@@ -354,14 +354,16 @@
   .bl-auto .bl-micro { display: none; }
   .bl-save span, .bl-share span { display: none; }
   .bl-save, .bl-share { width: 34px; padding: 0; }
+  .bl-acts { gap: 4px; }
+  .bl-acts .bl-tick { display: none; }
+  .bl-acts .bl-btn { padding: 0 8px; }
   .bl-tabs { padding: 0 8px; }
   .bl-body { padding: 8px 10px 16px; }
   .bl-params { columns: auto; }
   .bl-sheet-wrap { padding: 8px; }
 }
-@container bl (max-width: 360px) {
-  .bl-acts .bl-tick { display: none; }
-  .bl-acts { gap: 4px; }
+@container bl (max-width: 340px) {
+  .bl-acts .bl-btn:not(.bl-save):not(.bl-share) svg { display: none; }
 }
 
 /* ---- phone-width panel placement -------------------------------------------------------------- */
@@ -374,9 +376,9 @@
 
 /* ---- touch: 40–44px targets ---------------------------------------------------------------------- */
 @media (pointer: coarse) {
-  .bl-row { height: 44px; grid-template-columns: 64px minmax(0, 1fr) 64px 36px; gap: 0 6px; }
-  .bl-row-wave { height: 46px; grid-template-columns: 64px minmax(0, 1fr) 36px; }
-  .bl-row-bool { grid-template-columns: 64px minmax(0, 1fr) 40px 36px; }
+  .bl-row { height: 44px; grid-template-columns: 78px minmax(0, 1fr) 62px 36px; gap: 0 6px; }
+  .bl-row-wave { height: 46px; grid-template-columns: 78px minmax(0, 1fr) 36px; }
+  .bl-row-bool { grid-template-columns: 78px minmax(0, 1fr) 40px 36px; }
   .bl-sl { height: 40px; }
   .bl-th { width: 20px; height: 20px; margin: -10px 0 0 -10px; }
   .bl-tr { left: 10px; right: 10px; }
@@ -384,7 +386,6 @@
   .bl-lk, .bl-glk { width: 36px; height: 36px; }
   .bl-gh { height: 42px; }
   .bl-btn, .bl-ib { height: 40px; min-width: 40px; }
-  .bl-save, .bl-share { width: 40px; }
   .bl-gen { height: 38px; }
   .bl-rc { height: 30px; }
   .bl-tabs [role="tab"] { height: 42px; }

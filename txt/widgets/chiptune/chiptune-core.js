@@ -1016,7 +1016,7 @@
       case 'inst': if (s) s.inst[m.i] = m.inst; break;
       case 'insts': if (s) s.inst = m.inst; break;
       case 'meta':
-        if (s) { s.bpm = m.bpm; s.tpr = m.tpr; s.swing = m.swing; s.loop = m.loop; s.order = m.order; e.swing = m.swing; if (!e.playing) { e.bpm = m.bpm; e.tpr = m.tpr; } }
+        if (s) { s.bpm = m.bpm; s.tpr = m.tpr; s.swing = m.swing; s.loop = m.loop; s.order = m.order; e.swing = m.swing; e.bpm = m.bpm; e.tpr = m.tpr; }
         if (e.playing && s && e.order >= s.order.length) { e.order = 0; e.row = 0; e.tick = 0; }
         break;
       case 'play': e.play(m.o, m.r, m.mode); break;
