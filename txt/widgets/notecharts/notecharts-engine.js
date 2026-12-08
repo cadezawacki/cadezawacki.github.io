@@ -28,7 +28,14 @@
  *                                 heatmap | scatter | progress | stats | table
  *   style: braille                line: braille | box | blocks | area
  *   width: auto                   or a fixed number of columns (e.g. 60)
- *   height: 8                     plot rows
+ *   height: 8                     plot rows (auto adds a row or two so ticks
+ *                                 sit on even rows)
+ *   zero: auto                    yes | no — start the value axis at zero
+ *   dates: auto                   mdy | dmy — how to read 3/4/2026
+ *   weekstart: mon                mon | sun (week buckets, heatmap rows)
+ *   sort: value                   value | asc | label | none (categories)
+ *   limit: 12                     at most N categories (the rest → "other")
+ *   bins: 10                      histogram bins
  *   ```
  *   Keys are case-insensitive and have friendly aliases (from: → source, by: →
  *   series, every: → per, target: → goal, chart: → type …). Lines starting
