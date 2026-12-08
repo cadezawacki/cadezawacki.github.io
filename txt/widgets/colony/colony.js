@@ -444,6 +444,7 @@
         crop: num(q.crop, 0, 0, 1e4), dmg: q.dmg ? 1 : 0, rep: num(q.rep, q.dmg ? 1 : 0, 0, 10) };
       if (b.done) b.work = 0;
       if (q.paid && typeof q.paid === 'object') { b.paid = {}; for (var pk in d.cost) b.paid[pk] = int(q.paid[pk], d.cost[pk], 0, 1e4); }
+      if (b.dmg) b.rw = num(q.rw, Math.max(1, b.rep), Math.max(0.01, b.rep), 10);     // the repair's full size, for progress
       if (!d.job) b.want = 0;
       seen[y * W + x] = 1;
       s.b.push(b);
@@ -724,7 +725,7 @@
           if (b.work <= 1e-9) fin.push(b);
         } else if (b.dmg) {
           tk = Math.min(work, per, b.rep); b.rep -= tk; work -= tk;
-          if (b.rep <= 1e-9) { b.dmg = 0; b.rep = 0; logMsg(s, s.d + dt, DEF[b.t].name + ' repaired.', 'build'); }
+          if (b.rep <= 1e-9) { b.dmg = 0; b.rep = 0; delete b.rw; logMsg(s, s.d + dt, DEF[b.t].name + ' repaired.', 'build'); }
         }
       }
       for (i = 0; i < fin.length; i++) finish(s, fin[i], s.d + dt, rep);
@@ -861,7 +862,7 @@
       var cand = s.b.filter(function (b) { return b.done && !b.dmg && b.t !== 'campfire' && b.t !== 'wall'; });
       if (cand.length) {
         var hit = pick(rw, cand);
-        hit.dmg = 1; hit.rep = 1;
+        hit.dmg = 1; hit.rep = 1; hit.rw = 1;
         logMsg(s, D, 'A storm damaged the ' + DEF[hit.t].name.toLowerCase() + '. Builders will repair it.', 'bad');
         if (rep) rep.storms.push(DEF[hit.t].name);
       }
@@ -1079,7 +1080,7 @@
       ['food', 'coin', 'tools', 'med'].forEach(function (g) { var l = Math.floor(s.r[g] * frac); if (l > 0) { loot[g] = l; s.r[g] -= l; } });
       if (r() < 0.4) {
         var cand = s.b.filter(function (b) { return b.done && !b.dmg && b.t !== 'campfire'; });
-        if (cand.length) { burned = pick(r, cand); burned.dmg = 1; burned.rep = 1.5; }
+        if (cand.length) { burned = pick(r, cand); burned.dmg = 1; burned.rep = 1.5; burned.rw = 1.5; }
       }
       var lt = Object.keys(loot).map(function (g) { return loot[g] + ' ' + RES_NAME[g].toLowerCase(); });
       lines.push('The bandits break in' + (lt.length ? ' and carry off ' + lt.join(', ') : '') + '.' + (burned ? ' They set the ' + DEF[burned.t].name.toLowerCase() + ' alight.' : ''));
@@ -1133,7 +1134,7 @@
         var c = e.data.col;
         return c.n + ', ' + Math.floor(ageOf(c, s.d)) + ', ' + c.tr.map(function (t) { return TRAITS[t].name.toLowerCase(); }).join(' and ') + ', asks to join the colony. Another pair of hands, another mouth to feed.';
       },
-      choices: [{ id: 'accept', label: 'Welcome them' }, { id: 'refuse', label: 'Send them on' }],
+      choices: [{ id: 'accept', label: 'Welcome them', hint: '+1 worker, +1 mouth to feed' }, { id: 'refuse', label: 'Send them on', hint: 'Nothing changes' }],
       def: function (s) { return housing(s) > s.c.length && s.r.food >= s.c.length * 4 ? 'accept' : 'refuse'; },
       apply: function (s, e, ch) {
         if (ch === 'refuse') return 'The stranger went on their way.';
@@ -1156,7 +1157,9 @@
         return { first: c.n };
       },
       text: function (s, e) { return e.data.first + ' is burning with fever and others are coughing. It could spread.'; },
-      choices: [{ id: 'medicine', label: 'Use 3 medicine', need: { med: 3 } }, { id: 'quarantine', label: 'Quarantine (slower work, 3 days)' }, { id: 'wait', label: 'Carry on' }],
+      choices: [{ id: 'medicine', label: 'Use 3 medicine', need: { med: 3 }, hint: 'The sick recover sooner; no spread' },
+        { id: 'quarantine', label: 'Quarantine (slower work, 3 days)', hint: 'Everyone works 20% slower; no spread' },
+        { id: 'wait', label: 'Carry on', hint: 'Free, but 2 or 3 more may fall ill' }],
       def: function (s) { return s.r.med >= 3 ? 'medicine' : 'quarantine'; },
       apply: function (s, e, ch, r) {
         if (ch === 'medicine') {
@@ -1175,7 +1178,7 @@
       ok: function (s, D) { return seasonOf(D) === 2 && s.r.food >= 40 && s.mods.fest < D - 20 && s.c.length >= 4; },
       make: function () { return {}; },
       text: function (s) { return 'The barns are full and everyone is talking about a feast. It would cost 25 food and lift spirits for 8 days.'; },
-      choices: [{ id: 'feast', label: 'Hold the festival', need: { food: 25 } }, { id: 'skip', label: 'Save the food' }],
+      choices: [{ id: 'feast', label: 'Hold the festival', need: { food: 25 }, hint: '−25 food, +15 morale for 8 days' }, { id: 'skip', label: 'Save the food', hint: 'Nothing changes' }],
       def: function (s) { return s.r.food >= s.c.length * 10 + 25 ? 'feast' : 'skip'; },
       apply: function (s, e, ch) {
         if (ch === 'skip') { s.mods.fest = Math.max(s.mods.fest, Math.floor(s.d) - 10); return 'No festival this year; the food stays in store.'; }
@@ -1188,7 +1191,7 @@
       ok: function (s, D) { return working(s, 'lumber') && seasonOf(D) !== 1; },
       make: function () { return {}; },
       text: function () { return 'A pack of wolves has the woodcutters spooked. Hunt them down, or keep clear of the deep woods for a while?'; },
-      choices: [{ id: 'hunt', label: 'Hunt them' }, { id: 'avoid', label: 'Keep clear (less wood, 3 days)' }],
+      choices: [{ id: 'hunt', label: 'Hunt them', hint: 'Likely +18 food; someone may be mauled' }, { id: 'avoid', label: 'Keep clear (less wood, 3 days)', hint: 'Lumber camps at half pace for 3 days' }],
       def: function () { return 'avoid'; },
       apply: function (s, e, ch, r) {
         if (ch === 'avoid') { s.mods.wolves = Math.floor(s.d) + 3; return 'The woodcutters keep to the edge of the forest for a few days.'; }
@@ -1207,7 +1210,7 @@
       ok: function () { return true; },
       make: function () { return {}; },
       text: function () { return 'A merchant’s cart lies tipped in the ditch, its owner nowhere to be seen. Timber and a few tools spill out.'; },
-      choices: [{ id: 'salvage', label: 'Salvage it' }, { id: 'return', label: 'Find the owner' }],
+      choices: [{ id: 'salvage', label: 'Salvage it', hint: '+12 wood, +3 tools, −4 morale' }, { id: 'return', label: 'Find the owner', hint: '+15 coin, +3 morale' }],
       def: function () { return 'return'; },
       apply: function (s, e, ch) {
         var caps = capsOf(s);
@@ -1224,7 +1227,7 @@
       ok: function (s) { return s.r.coin >= 10; },
       make: function () { return {}; },
       text: function () { return 'A bard with a battered fiddle offers a night of songs for 10 coin.'; },
-      choices: [{ id: 'pay', label: 'Pay 10 coin', need: { coin: 10 } }, { id: 'decline', label: 'Not tonight' }],
+      choices: [{ id: 'pay', label: 'Pay 10 coin', need: { coin: 10 }, hint: '+8 morale' }, { id: 'decline', label: 'Not tonight', hint: 'Nothing changes' }],
       def: function () { return 'decline'; },
       apply: function (s, e, ch) {
         if (ch !== 'pay') return 'The bard wandered on, humming.';
@@ -1237,7 +1240,7 @@
       ok: function (s, D) { return seasonOf(D) === 0 && countB(s, 'farm', true) > 0 && s.mods.seedY !== yearOf(D); },
       make: function () { return {}; },
       text: function () { return 'A neighboring farmer offers a sack of hardy seed grain for 15 wood: farms would grow 20% faster this year.'; },
-      choices: [{ id: 'trade', label: 'Trade 15 wood', need: { wood: 15 } }, { id: 'decline', label: 'No, thanks' }],
+      choices: [{ id: 'trade', label: 'Trade 15 wood', need: { wood: 15 }, hint: 'Farms grow 20% faster this year' }, { id: 'decline', label: 'No, thanks', hint: 'Keep your wood' }],
       def: function () { return 'decline'; },
       apply: function (s, e, ch) {
         if (ch !== 'trade') return 'You kept your wood.';
@@ -1250,7 +1253,7 @@
       ok: function (s) { return s.c.length < MAX_POP - 1; },
       make: function (s, D, r) { return { col: newColonist(s, r, D, 6 + Math.floor(r() * 5)) }; },
       text: function (s, e) { return 'A child called ' + e.data.col.n + ' wandered in from the road, alone and hungry.'; },
-      choices: [{ id: 'adopt', label: 'Take them in' }, { id: 'send', label: 'Send to the next village' }],
+      choices: [{ id: 'adopt', label: 'Take them in', hint: '+1 child: eats half a meal, works when grown' }, { id: 'send', label: 'Send to the next village', hint: 'Nothing changes' }],
       def: function () { return 'adopt'; },
       apply: function (s, e, ch) {
         if (ch !== 'adopt') return 'The child was taken to the next village.';
@@ -1490,6 +1493,204 @@
     return { ok: true };
   }
 
+  // ---- who is doing what: the build queue, each colonist's task, idle hands (for the Work view) ----
+  function workTotal(s, b) {
+    if (!b.done) return DEF[b.t].work + (terrainAt(mapOf(s), b.x, b.y) === T_FOREST ? 1 : 0);
+    return Math.max(b.rw || 1, b.rep);
+  }
+  function foodCrisis(s, D) {
+    var eat = 0;
+    s.c.forEach(function (p) { eat += (isAdult(p, D) ? 1 : 0.5) * traitFx(p).eat; });
+    return s.r.food / Math.max(1, eat) < 2 && s.r.food < 20;
+  }
+  // The construction queue as flow() works it: builders' combined work goes to the sites in
+  // order, at most three builders' worth on one site. Each site: progress, who, ETA, and why
+  // it is waiting when nobody is on it.
+  function sitePlan(s, cs) {
+    cs = cs || census(s);
+    var D = Math.floor(s.d), wx = WX[weatherOf(s, D)], n = cs.njob.builder, rate = cs.job.builder * wx.out, per = n ? rate / n * 3 : 0;
+    var builders = s.c.filter(function (c) { return c.job === 'builder' && canWork(c, s.d); });
+    var sites = [], i, left = rate, bi = 0, avg = n ? rate / n : 0;
+    for (i = 0; i < s.b.length; i++) {
+      var b = s.b[i];
+      if (b.done && !b.dmg) continue;
+      var need = !b.done ? b.work : b.rep, tot = workTotal(s, b), r = Math.min(left, per);
+      left -= r;
+      var k = r > 1e-9 && avg > 0 ? Math.max(1, Math.round(r / avg)) : 0, who = builders.slice(bi, bi + k).map(function (c) { return c.id; });
+      bi += who.length;
+      sites.push({ b: b, n: sites.length + 1, repair: !!b.done, left: need, tot: tot, pct: clamp(1 - need / Math.max(0.01, tot), 0, 1), rate: r, who: who, eta: Infinity, why: '', behind: null });
+    }
+    // when each one should be done, if nothing changes
+    var need2 = sites.map(function (x) { return x.left; }), t = 0, guard = 0;
+    while (rate > 1e-9 && guard++ < 400) {
+      var l = rate, rs = [], dt = Infinity;
+      for (i = 0; i < sites.length; i++) {
+        if (need2[i] <= 1e-9) { rs.push(0); continue; }
+        var q = Math.min(l, per); l -= q; rs.push(q);
+        if (q > 1e-9) dt = Math.min(dt, need2[i] / q);
+      }
+      if (!isFinite(dt)) break;
+      t += dt;
+      for (i = 0; i < sites.length; i++) if (rs[i] > 0) { need2[i] -= rs[i] * dt; if (need2[i] <= 1e-6) { need2[i] = 0; sites[i].eta = t; } }
+    }
+    // why a site has nobody on it
+    var adults = s.c.some(function (c) { return canWork(c, s.d); });
+    var busy = null;
+    sites.forEach(function (x) {
+      if (x.rate > 1e-9) { busy = busy || x; return; }
+      if (n > 0) { x.why = 'queued'; x.behind = busy ? busy.b : null; }
+      else if (!adults) x.why = 'nohands';
+      else if (!s.auto) x.why = 'manual';
+      else if (s.pri.builder <= 0) x.why = 'off';
+      else if (foodCrisis(s, D)) x.why = 'food';
+      else x.why = 'busy';               // everyone is on higher-priority work
+    });
+    return { rate: rate, per: per, n: n, sites: sites, slow: wx.out < 1 ? wx.name : '', idle: builders.slice(bi).map(function (c) { return c.id; }) };
+  }
+  // Jobs that are open and would be worth filling right now (best first).
+  function openSlots(s) {
+    var D = Math.floor(s.d), se = seasonOf(D), out = [], caps = capsOf(s), sick = s.c.some(function (q) { return q.sick > 0; }), k;
+    s.b.forEach(function (b) {
+      var d = DEF[b.t];
+      if (!d.job || !b.done || b.dmg) return;
+      if (d.job === 'farmer' && (se === 3 || (se === 2 && b.crop < 1))) return;          // nothing to tend
+      if (d.job === 'healer' && !sick && s.r.med >= caps.med - 1) return;
+      var have = workersAt(s, b.id).length, cap = Math.min(b.want, d.slots);
+      for (k = have; k < cap; k++) out.push({ job: b.id, type: d.job, p: s.pri[d.job], b: b });
+    });
+    var sites = sitesOf(s), nb = s.c.filter(function (c) { return c.job === 'builder' && canWork(c, s.d); }).length;
+    for (k = nb; k < 3 * sites; k++) out.push({ job: 'builder', type: 'builder', p: s.pri.builder, b: null });
+    out.sort(function (a, b2) { return b2.p - a.p || JOB_ORDER.indexOf(a.type) - JOB_ORDER.indexOf(b2.type); });
+    return out;
+  }
+  // Each colonist's task right now: work (at a building), build (a site), forage, idle
+  // (nothing useful to do), wait (their workplace isn't ready), child or sick.
+  function tasks(s, plan) {
+    plan = plan || sitePlan(s);
+    // a forager counts as idle only while a workplace has room (auto-assign keeps some foragers on purpose)
+    var at = {}, open = openSlots(s).some(function (x) { return x.type !== 'builder'; }), idle = {};
+    plan.sites.forEach(function (x) { x.who.forEach(function (id) { at[id] = x; }); });
+    plan.idle.forEach(function (id) { idle[id] = 1; });
+    return s.c.map(function (c) {
+      var a = ageOf(c, s.d);
+      if (a < ADULT) return { c: c, k: 'child', days: (ADULT - a) * AGE_DAYS };
+      if (c.sick > 0) return { c: c, k: 'sick', days: c.sick };
+      if (typeof c.job === 'number') {
+        var b = bById(s, c.job);
+        if (b && b.done && !b.dmg) return { c: c, k: 'work', b: b, job: DEF[b.t].job };
+        return { c: c, k: 'wait', b: b, job: b ? DEF[b.t].job : 'forager', idle: true };
+      }
+      if (c.job === 'builder') {
+        if (at[c.id]) return { c: c, k: 'build', b: at[c.id].b, site: at[c.id], job: 'builder' };
+        return { c: c, k: 'idle', why: plan.sites.length ? 'crowded' : 'nosite', job: 'builder', idle: true };
+      }
+      return { c: c, k: 'forage', job: 'forager', idle: open };
+    });
+  }
+  function idlers(s, plan) { return tasks(s, plan).filter(function (t) { return t.idle; }); }
+  // One tap: give this colonist the best open job (kept there while auto-assign is on).
+  function putToWork(s, cid) {
+    var c = null;
+    s.c.forEach(function (p) { if (p.id === cid) c = p; });
+    if (!c) return { err: 'who' };
+    if (!isAdult(c, s.d)) return { err: 'child' };
+    if (c.sick > 0) return { err: 'sick' };
+    var best = null, bs = -Infinity;
+    openSlots(s).forEach(function (x) {
+      if (x.job === c.job) return;
+      var sc = x.p * 10 + suit(c, x.type);
+      if (sc > bs + 1e-9) { bs = sc; best = x; }
+    });
+    if (!best) return { err: 'none' };
+    var r = setJob(s, cid, best.job);
+    return r.ok ? { ok: true, job: best.job, type: best.type } : r;
+  }
+  function putAllToWork(s) {
+    var n = 0;
+    for (var guard = 0; guard < MAX_POP; guard++) {
+      var idle = idlers(s), done = false;
+      for (var i = 0; i < idle.length && !done; i++) if (putToWork(s, idle[i].c.id).ok) { n++; done = true; }
+      if (!done) break;
+    }
+    return n;
+  }
+  // A builder for a waiting site: the best-suited colonist who isn't doing anything vital.
+  function assignBuilder(s) {
+    var plan = sitePlan(s), best = null, bs = -1;
+    if (!plan.sites.length) return { err: 'nosite' };
+    tasks(s, plan).forEach(function (t) {
+      if (t.k !== 'forage' && t.k !== 'wait' && !(t.k === 'idle' && t.job !== 'builder')) return;
+      var sc = suit(t.c, 'builder') + (t.idle ? 1 : 0);
+      if (sc > bs) { bs = sc; best = t.c; }
+    });
+    if (!best) return { err: 'none' };
+    var r = setJob(s, best.id, 'builder');
+    return r.ok ? { ok: true, who: best.n } : r;
+  }
+  // Where each resource comes from and goes, per day (labels for the store tooltips).
+  function ledger(s) {
+    var D = Math.floor(s.d), se = seasonOf(D), cs = census(s), o = econ(s, D, cs), w = WX[weatherOf(s, D)], occ = occMap(s), L = {}, byT = {};
+    RES.forEach(function (k) { L[k] = { inc: [], out: [], net: 0 }; });
+    function add(k, label, v) { if (Math.abs(v) < 0.005) return; L[k][v > 0 ? 'inc' : 'out'].push([label, v]); L[k].net += v; }
+    s.b.forEach(function (b) { if (o.by[b.id] && b.t !== 'farm' && b.t !== 'tavern') byT[b.t] = (byT[b.t] || 0) + o.by[b.id]; });
+    var greens = 0;
+    if (se === 1) s.b.forEach(function (b) { if (b.t === 'farm' && b.done && !b.dmg && cs.eff[b.id]) greens += cs.eff[b.id] * 0.6 * adjOf(s, b, occ).mul; });
+    add('food', 'Fishing', byT.dock || 0);
+    add('food', 'Summer greens', greens);
+    add('food', 'Harvest', o.harv);
+    add('food', 'Foraging', cs.job.forager * FORAGE[se] * w.out);
+    add('food', 'Meals', -cs.eat);
+    if (o.tavern) add('food', 'Tavern', -1.5);
+    add('food', 'Spoilage', -o.spoil);
+    add('wood', 'Lumber camps', byT.lumber || 0);
+    add('wood', 'Foraging', cs.job.forager * 0.15 * w.out);
+    add('wood', 'Firewood', -o.fire);
+    add('wood', 'Workshop', -o.smith * 2);
+    add('stone', 'Quarries', byT.quarry || 0);
+    add('stone', 'Workshop', -o.smith);
+    add('tools', 'Workshop', o.smith);
+    add('tools', 'Wear', -o.toolsC);
+    add('med', 'Infirmary', o.med);
+    add('med', 'The sick', -o.medC);
+    add('coin', 'Market', o.coin);
+    L.grow = o.grow;
+    return L;
+  }
+  // The suggested next thing to build, for the first minutes and whenever things are quiet.
+  function nextStep(s) {
+    if (s.over) return null;
+    var D = Math.floor(s.d), se = seasonOf(D), pop = s.c.length, n = function (t) { return countB(s, t); };
+    var planned = (n('house') - countB(s, 'house', true)) * houseCap(s), beds = housing(s) + planned;
+    var occ = occMap(s), fits = {}, L = [];
+    function room(t) {                     // somewhere within reach to put one (cost aside)
+      if (fits[t] == null) {
+        fits[t] = false;
+        for (var i = 0; i < W * H && !fits[t]; i++) { var w = canPlace(s, t, i % W, Math.floor(i / W), occ); if (!w || w === 'cost') fits[t] = true; }
+      }
+      return fits[t];
+    }
+    function want(when, t, why) { if (when) L.push([t, why]); }
+    want(!n('dock') && !n('farm'), 'dock', 'steady food all year');
+    want(!n('dock') && !n('farm'), 'farm', 'food from the fields');
+    want(beds < pop, 'house', (pop - beds) + ' settler' + (pop - beds === 1 ? ' sleeps' : 's sleep') + ' outside');
+    want(!n('lumber'), 'lumber', 'wood for building and winter fires');
+    want(!n('farm'), 'farm', 'a big harvest in autumn');
+    want(!n('quarry'), 'quarry', 'stone for better buildings');
+    want(!n('granary') && (se >= 1 || D > 15), 'granary', 'room to store the harvest');
+    want(!n('well'), 'well', 'fewer fevers, happier people');
+    want(!n('store'), 'store', 'more room for wood, stone and tools');
+    want(!n('tower'), 'tower', 'spot bandits a day early');
+    want(!n('school'), 'school', 'research better ways');
+    want(n('farm') < Math.ceil(pop / 6), 'farm', 'more food for a growing colony');
+    want(beds < pop + 2, 'house', 'room for families to grow');
+    want(!n('workshop'), 'workshop', 'tools make everyone faster');
+    for (var i = 0; i < L.length; i++) {
+      var t = L[i][0];
+      if (room(t)) return { t: t, why: L[i][1], cost: costOf(s, t), ok: afford(s, costOf(s, t)) };
+    }
+    return null;
+  }
+
   // ---- goals ----
   var GOALS = [
     { id: 'homes', name: 'A roof overhead', info: 'Build 2 houses', test: function (s) { return countB(s, 'house', true) >= 2; } },
@@ -1582,6 +1783,8 @@
     answer: answer, choiceOk: choiceOk, autoAssign: autoAssign, jobType: jobType, workersAt: workersAt, setJob: setJob, setLock: setLock,
     setWant: setWant, setAuto: setAuto, setPri: setPri, costOf: costOf, afford: afford, canPlace: canPlace, place: place,
     refundOf: refundOf, removeB: removeB, prioritize: prioritize, pickResearch: pickResearch, settleResearch: settleResearch,
+    workTotal: workTotal, sitePlan: sitePlan, openSlots: openSlots, tasks: tasks, idlers: idlers, putToWork: putToWork, putAllToWork: putAllToWork,
+    assignBuilder: assignBuilder, ledger: ledger, nextStep: nextStep, suit: suit,
     checkGoals: checkGoals, advance: advance, liveTick: liveTick, awayDays: awayDays, catchUp: catchUp, setSpeed: setSpeed
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = ENGINE;
@@ -1626,6 +1829,172 @@
   var IC_HELP = svg('<circle cx="12" cy="12" r="9"/><path d="M9.6 9.2a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17h.01"/>');
   var IC_PAUSE = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
   var COLS = ['teal', 'blue', 'green', 'amber', 'orange', 'pink', 'purple', 'neutral'];
+
+  // ---- who is doing what: for the Now line, the Work sheet and the map ----
+  var VERB = { farmer: 'Farming', fisher: 'Fishing', woodcutter: 'Felling trees', quarrier: 'Quarrying', smith: 'Making tools', scholar: 'Studying',
+    healer: 'Tending the sick', trader: 'Trading', barkeep: 'Keeping the tavern', guard: 'Keeping watch' };
+  function cById(s, id) { for (var i = 0; i < s.c.length; i++) if (s.c[i].id === id) return s.c[i]; return null; }
+  function art(name) { return (/^[aeiou]/i.test(name) ? 'an ' : 'a ') + name.toLowerCase(); }
+  function where(b) { return DEF[b.t].name + ' ' + b.x + ',' + b.y; }
+  function cap1(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
+  function etaText(d) {
+    if (!isFinite(d)) return '';
+    if (d < 1) return 'under a day left';
+    var r = Math.round(d * 2) / 2;
+    return '~' + r + ' day' + (r === 1 ? '' : 's') + ' left';
+  }
+  function names(list, max) {
+    max = max || 3;
+    var n = list.map(function (t) { return t.c ? t.c.n : t; });
+    return n.slice(0, max).join(', ') + (n.length > max ? ' +' + (n.length - max) : '');
+  }
+  function stateOf(t) { return !t ? 'work' : t.k === 'child' ? 'kid' : t.k === 'sick' ? 'ill' : t.idle ? 'idle' : t.k === 'build' ? 'build' : t.k === 'forage' ? 'forage' : 'work'; }
+  function taskText(t) {
+    if (!t) return '';
+    switch (t.k) {
+      case 'child': return 'Child · grows up in ' + plural(Math.max(1, Math.ceil(t.days)), 'day');
+      case 'sick': return 'Ill · resting, ' + plural(Math.max(1, Math.ceil(t.days)), 'day') + ' to go';
+      case 'work': return VERB[t.job] + ' · ' + where(t.b);
+      case 'build': return (t.site.repair ? 'Repairing · ' : 'Building · ') + where(t.b) + ' · ' + Math.floor(t.site.pct * 100) + '%';
+      case 'wait': return t.b ? 'Waiting · ' + where(t.b) + (t.b.done ? ' is being repaired' : ' isn’t built yet') : 'Waiting · no workplace';
+      case 'idle': return t.why === 'nosite' ? 'Idle · a builder with nothing to build' : 'Idle · no room on a building site';
+      case 'forage': return 'Foraging · food and firewood' + (t.idle ? ', while a workplace has room' : '');
+    }
+    return '';
+  }
+  function idleWhy(t) {
+    if (t.k === 'wait') return t.b ? 'Waiting until the ' + DEF[t.b.t].name.toLowerCase() + (t.b.done ? ' is repaired' : ' is built') : 'Their workplace is gone';
+    if (t.k === 'idle') return t.why === 'nosite' ? 'A builder with nothing to build' : 'A builder with no room on a site';
+    if (t.k === 'forage') return 'Foraging, but a workplace has room';
+    return '';
+  }
+  // Why a building site has nobody on it (lowercase; callers add the lead-in).
+  function waitText(x, P) {
+    if (x.why === 'queued') {
+      var b = x.behind, n = 0;
+      P.sites.forEach(function (y) { if (y.b === b) n = y.n; });
+      return b ? 'builders are on the ' + DEF[b.t].name.toLowerCase() + ' (#' + n + ') first' : 'builders are busy on other sites';
+    }
+    return { manual: 'nobody is assigned to build', off: 'builder priority is Off', food: 'builders went foraging: food is nearly gone',
+      nohands: 'no one is able to work', busy: 'everyone is on more urgent work' }[x.why] || 'no builders';
+  }
+  function outText(s, b, o, D) {
+    var e = o.by[b.id] || 0, se = seasonOf(D), d = DEF[b.t];
+    if (!b.done) return 'Not built yet';
+    if (b.dmg) return 'Damaged: shut until repaired';
+    if (!d.job) return '';
+    if (b.t === 'farm' && se === 3) return 'Fallow until spring';
+    if (b.t === 'farm' && se === 2 && b.crop < 1) return 'Harvest is in';
+    if (!(o.cs.cnt[b.id] > 0)) return 'Nobody working';
+    switch (b.t) {
+      case 'farm': return se < 2 ? 'Crop ' + fmtRate(e) + ' a day' + (se === 1 ? ', plus greens' : '') : 'Harvest ' + fmtRate(Math.min(e, b.crop)) + ' food a day';
+      case 'dock': return fmtRate(e) + ' food a day';
+      case 'lumber': return fmtRate(e) + ' wood a day';
+      case 'quarry': return fmtRate(e) + ' stone a day';
+      case 'workshop': return fmtRate(e) + ' tools a day';
+      case 'school': return fmtRate(e) + ' research a day';
+      case 'infirmary': return fmtRate(e) + ' medicine a day';
+      case 'market': return fmtRate(e) + ' coin a day';
+      case 'tavern': return '+10 morale for 1.5 food a day';
+      case 'tower': return 'On watch';
+    }
+    return '';
+  }
+  function lackText(s, cost) {
+    var o = [];
+    for (var k in cost) if (s.r[k] < cost[k] - 1e-9) o.push(Math.ceil(cost[k] - s.r[k]) + ' more ' + RES_NAME[k].toLowerCase());
+    return o.join(', ');
+  }
+  // Everything the views share, worked out once a frame.
+  function derive() {
+    var s = S.s, cs = census(s);
+    S.plan = sitePlan(s, cs);
+    S.tasks = tasks(s, S.plan);
+    S.open = openSlots(s);
+    S.idle = S.tasks.filter(function (t) { return t.idle; });
+    S.taskOf = {}; S.tasks.forEach(function (t) { S.taskOf[t.c.id] = t; });
+    S.siteOf = {}; S.plan.sites.forEach(function (x) { S.siteOf[x.b.id] = x; });
+    S.openAt = {}; S.open.forEach(function (x) { if (x.b) S.openAt[x.b.id] = (S.openAt[x.b.id] || 0) + 1; });
+    var nk = s.b.length + '|' + Math.floor(s.r.wood) + '|' + Math.floor(s.r.stone) + '|' + Math.floor(s.r.tools) + '|' + s.c.length + '|' + seasonOf(s.d) + '|' + countB(s, 'house', true) + '|' + !!s.over;
+    if (S.nextKey !== nk) { S.nextKey = nk; S.next = nextStep(s); }
+    spotPeople();
+  }
+  // Where each colonist stands on the map: beside their workplace or site, foraging out by the
+  // trees, or by the fire (idle hands and children). Two share a tile (four when crowded).
+  var RING = [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [-1, 1], [-1, -1], [1, -1]];
+  var SLOTS = [[[0.5, 0.52]], [[0.29, 0.52], [0.71, 0.52]], [[0.29, 0.32], [0.71, 0.32], [0.5, 0.74]], [[0.29, 0.3], [0.71, 0.3], [0.29, 0.74], [0.71, 0.74]]];
+  function spotPeople() {
+    var s = S.s, M = mapOf(s), occ = occMap(s), D = Math.floor(s.d), fire = fireOf(s), load = {}, out = { at: {}, tiles: {}, keys: [] }, memo = {};
+    function free(x, y) { var t = terrainAt(M, x, y); return t >= 0 && TERRAIN[t].land && !occ[y * W + x]; }
+    function near(cx, cy, k0, self) {
+      var key = cx + ',' + cy + ',' + k0 + ',' + self;
+      if (memo[key]) return memo[key];
+      var L = [], r, dx, dy, i;
+      if (self && free(cx, cy)) L.push(cy * W + cx);
+      for (i = 0; i < 8; i++) { var d = RING[(i + k0) % 8]; if (free(cx + d[0], cy + d[1])) L.push((cy + d[1]) * W + cx + d[0]); }
+      for (r = 2; r <= 4 && L.length < 6; r++) for (dy = -r; dy <= r; dy++) for (dx = -r; dx <= r; dx++)
+        if (Math.max(Math.abs(dx), Math.abs(dy)) === r && free(cx + dx, cy + dy)) L.push((cy + dy) * W + cx + dx);
+      return (memo[key] = L);
+    }
+    function put(cid, L, cap) {
+      for (var i = 0; i < L.length; i++) {
+        var k = L[i];
+        if ((load[k] || 0) >= cap) continue;
+        load[k] = (load[k] || 0) + 1;
+        out.at[cid] = k;
+        if (!out.tiles[k]) { out.tiles[k] = []; out.keys.push(k); }
+        out.tiles[k].push(cid);
+        return;
+      }
+    }
+    var best = null, bh = Infinity, x, y;           // today's foraging ground: a stand of trees a little way out
+    for (y = fire.y - 6; y <= fire.y + 6; y++) for (x = fire.x - 6; x <= fire.x + 6; x++) {
+      if (Math.max(Math.abs(x - fire.x), Math.abs(y - fire.y)) < 3 || !free(x, y)) continue;
+      var h = hash2(x * 131 + y, s.seed + D * 7) + (terrainAt(M, x, y) === T_FOREST ? 0 : 5e9);
+      if (h < bh) { bh = h; best = [x, y]; }
+    }
+    var heal = null, home = null, order = { work: 0, build: 0, wait: 1, sick: 2, idle: 3, child: 4, forage: 5 };
+    s.b.forEach(function (b) { if (b.t === 'infirmary' && b.done && !b.dmg && !heal) heal = b; if (b.t === 'house' && b.done && !home) home = b; });
+    var fireL = near(fire.x, fire.y, 0, false);
+    S.tasks.slice().sort(function (a, b) { return order[a.k] - order[b.k] || a.c.id - b.c.id; }).forEach(function (t) {
+      var b = t.b, L = fireL;
+      if ((t.k === 'work' || t.k === 'build' || t.k === 'wait') && b) L = near(b.x, b.y, b.id % 8, false);
+      else if (t.k === 'sick') L = heal ? near(heal.x, heal.y, 3, false) : home ? near(home.x, home.y, 5, false) : fireL;
+      else if (t.k === 'forage' && best) L = near(best[0], best[1], D % 8, true);
+      put(t.c.id, L.length ? L : fireL, t.k === 'forage' ? 1 : 2);     // foragers spread out; two to a tile elsewhere
+      if (out.at[t.c.id] == null) put(t.c.id, fireL, 4);
+    });
+    S.ppl = out;
+  }
+  function spotOf(cid) {
+    var pp = S.ppl, k = pp && pp.at[cid];
+    if (k == null) return null;
+    var L = pp.tiles[k], n = Math.min(4, L.length), i = Math.min(3, L.indexOf(cid)), q = SLOTS[n - 1][i];
+    return { x: k % W + q[0], y: Math.floor(k / W) + q[1], n: n, tx: k % W, ty: Math.floor(k / W) };
+  }
+  // What's under a tap: a building, a colonist (nearest marker on the tile) or bare ground.
+  function hitAt(x, y, fx, fy) {
+    var s = S.s, b = bAt(s, x, y);
+    if (b) return { x: x, y: y, bid: b.id };
+    var L = S.ppl && S.ppl.tiles[y * W + x];
+    if (L && L.length) {
+      var n = Math.min(4, L.length), best = L[0], bd = 1e9;
+      for (var i = 0; i < n; i++) { var q = SLOTS[n - 1][i], d = (q[0] - fx) * (q[0] - fx) + (q[1] - fy) * (q[1] - fy); if (d < bd) { bd = d; best = L[i]; } }
+      return { x: x, y: y, cid: best };
+    }
+    return { x: x, y: y };
+  }
+  function selFor(k, v) {
+    if (k === 'tile') { var b = bAt(S.s, v[0], v[1]); return { x: v[0], y: v[1], bid: b ? b.id : null }; }
+    if (k === 'person') return { cid: v };
+    return null;
+  }
+  function sameSel(a, b) {
+    if (!a || !b) return false;
+    if (a.cid != null || b.cid != null) return a.cid === b.cid;
+    if (a.bid != null || b.bid != null) return a.bid === b.bid;
+    return a.x === b.x && a.y === b.y;
+  }
 
   // ---- the save ----
   function loadSave(now) {
@@ -1675,12 +2044,19 @@
     if (sr.left > st.left + 10) S.inR = Math.max(0, Math.min(S.W - 60, st.right - sr.left));
     else S.inB = Math.max(0, Math.min(S.H - 60, st.bottom - sr.top));
   }
+  // Keep the map on screen with the least movement: when it all fits it may sit anywhere in
+  // view, so opening or closing a sheet doesn't shift what's under your finger.
   function clampView() {
     var cs = S.cs, vw = (S.W - (S.inR || 0)) / cs, vh = (S.H - (S.inB || 0)) / cs;
-    S.vx = vw >= W + 1 ? (W - vw) / 2 : clamp(S.vx, -0.5, W - vw + 0.5);
-    S.vy = vh >= H + 1 ? (H - vh) / 2 : clamp(S.vy, -0.5, H - vh + 0.5);
+    S.vx = vw >= W + 1 ? clamp(S.vx, W + 0.5 - vw, -0.5) : clamp(S.vx, -0.5, W - vw + 0.5);
+    S.vy = vh >= H + 1 ? clamp(S.vy, H + 0.5 - vh, -0.5) : clamp(S.vy, -0.5, H - vh + 0.5);
   }
-  function centerOn(x, y) { S.vx = x + 0.5 - (S.W - (S.inR || 0)) / S.cs / 2; S.vy = y + 0.5 - (S.H - (S.inB || 0)) / S.cs / 2; clampView(); }
+  function centerOn(x, y) {
+    var vw = (S.W - (S.inR || 0)) / S.cs, vh = (S.H - (S.inB || 0)) / S.cs;
+    S.vx = vw >= W + 1 ? (W - vw) / 2 : x + 0.5 - vw / 2;
+    S.vy = vh >= H + 1 ? (H - vh) / 2 : y + 0.5 - vh / 2;
+    clampView();
+  }
   function setZoom(zi, cx, cy) {
     zi = clamp(zi, 0, ZOOMS.length - 1);
     if (zi === S.zi) return;
@@ -1688,6 +2064,9 @@
     var mx = S.vx + cx / S.cs, my = S.vy + cy / S.cs;
     S.zi = zi; S.cs = ZOOMS[zi];
     S.vx = mx - cx / S.cs; S.vy = my - cy / S.cs;
+    var vw = (S.W - (S.inR || 0)) / S.cs, vh = (S.H - (S.inB || 0)) / S.cs;
+    if (vw >= W + 1) S.vx = (W - vw) / 2;           // zoomed out to fit: center it
+    if (vh >= H + 1) S.vy = (H - vh) / 2;
     clampView(); saveUi(); requestDraw();
   }
   function ensureVisible(x, y) {
@@ -1714,8 +2093,9 @@
   }
   function draw() {
     if (!S || !S.ctx || !S.pal || !S.W) return;
+    if (!S.ppl) derive();
     var c = S.ctx, s = S.s, P = S.pal, cs = S.cs, M = mapOf(s), D = Math.floor(s.d), se = seasonOf(D), occ = occMap(s), fr = Math.floor(Date.now() / 450);
-    var cnt = census(s).cnt, x, y, i;
+    var cnt = census(s).cnt, x, y, i, ppl = S.ppl.tiles;
     c.setTransform(S.k, 0, 0, S.k, 0, 0);
     c.fillStyle = P.bg2; c.fillRect(0, 0, S.W, S.H);
     var x0 = Math.max(0, Math.floor(S.vx)), y0 = Math.max(0, Math.floor(S.vy));
@@ -1744,6 +2124,7 @@
         a = se === 3 ? 0.9 : 0.45;
         if (se === 0 && h % 23 === 0) { g = '*'; a = 0.8; }
       }
+      if (ppl[y * W + x] && !pv) a *= 0.22;             // people stand here: the ground fades back
       c.globalAlpha = a; c.fillStyle = col; c.fillText(g, cx, cy); c.globalAlpha = 1;
     }
     // placement: where it can go
@@ -1755,12 +2136,13 @@
         c.globalAlpha = 0.55; c.strokeStyle = P.accent; c.lineWidth = 1; c.strokeRect(qx + 1.5, qy + 1.5, cs - 3, cs - 3);
         c.globalAlpha = 1;
       }
-      if (S.ghost) {
-        var gx = (S.ghost[0] - S.vx) * cs, gy = (S.ghost[1] - S.vy) * cs, d = DEF[S.placing], okG = !pv[S.ghost[1] * W + S.ghost[0]];
-        c.fillStyle = okG ? P[d.col].bg : P.bg; c.fillRect(gx + 1, gy + 1, cs - 2, cs - 2);
-        c.fillStyle = okG ? P.accent : P.error; c.fillText(d.ch, gx + cs / 2, gy + cs / 2 + 0.5);
-        c.strokeStyle = okG ? P.accent : P.error; c.lineWidth = 2; c.setLineDash([3, 2]); c.strokeRect(gx + 1, gy + 1, cs - 2, cs - 2); c.setLineDash([]);
-      }
+    }
+    drawPeople(c, cs, pv ? 0.3 : 1);
+    if (pv && S.ghost) {
+      var gx = (S.ghost[0] - S.vx) * cs, gy = (S.ghost[1] - S.vy) * cs, d = DEF[S.placing], okG = !pv[S.ghost[1] * W + S.ghost[0]];
+      c.fillStyle = okG ? P[d.col].bg : P.bg; c.fillRect(gx + 1, gy + 1, cs - 2, cs - 2);
+      c.fillStyle = okG ? P.accent : P.error; c.fillText(d.ch, gx + cs / 2, gy + cs / 2 + 0.5);
+      c.strokeStyle = okG ? P.accent : P.error; c.lineWidth = 2; c.setLineDash([3, 2]); c.strokeRect(gx + 1, gy + 1, cs - 2, cs - 2); c.setLineDash([]);
     }
     // visitors: a caravan by the fire, raiders on the road
     var fire = fireOf(s);
@@ -1777,20 +2159,90 @@
         c.fillText(fr % 2 ? 'x' : 'X', (rx - S.vx) * cs + cs / 2, (ry - S.vy) * cs + cs / 2);
       }
     }
-    // the cursor / selection
-    var sel = S.sel;
-    if (sel) {
-      var sx = (sel[0] - S.vx) * cs, sy = (sel[1] - S.vy) * cs;
-      c.strokeStyle = P.accent; c.lineWidth = 2; rrect(c, sx + 1, sy + 1, cs - 2, cs - 2, 3); c.stroke();
+    if (!pv) drawSel(c, cs);
+    else if (S.kbd && !S.ghost && S.cur) tileBox(c, cs, S.cur[0], S.cur[1], 1.5, [2, 2]);
+  }
+  function pColor(t) {
+    var P = S.pal, k = stateOf(t);
+    return k === 'kid' ? P.blue.fg : k === 'ill' ? P.pink.fg : k === 'idle' ? P.amber.fg : k === 'build' ? P.purple.fg : k === 'forage' ? P.green.fg : P.teal.fg;
+  }
+  function markSize(cs, n) { return cs * (n === 1 ? 0.66 : n === 2 ? 0.56 : 0.46); }
+  // Colonists: '@' in the color of what they're doing (dots when zoomed far out). Idle hands
+  // get an amber halo; the selected colonist, or everyone working at the selected building,
+  // a spotlight.
+  function drawPeople(c, cs, alpha) {
+    var pp = S.ppl, P = S.pal, vw = S.W / cs, vh = S.H / cs, sel = alpha < 1 ? null : S.sel;
+    c.globalAlpha = alpha;
+    for (var j = 0; j < pp.keys.length; j++) {
+      var k = pp.keys[j], L = pp.tiles[k], tx = k % W, ty = Math.floor(k / W);
+      if (tx < S.vx - 1 || ty < S.vy - 1 || tx > S.vx + vw + 1 || ty > S.vy + vh + 1) continue;
+      var n = Math.min(4, L.length), fs = markSize(cs, n);
+      for (var i = 0; i < n; i++) {
+        var t = S.taskOf[L[i]];
+        if (!t) continue;
+        var q = SLOTS[n - 1][i], px = (tx + q[0] - S.vx) * cs, py = (ty + q[1] - S.vy) * cs, f = t.k === 'child' ? fs * 0.8 : fs, dot = f < 8;
+        var lit = sel && (sel.cid === t.c.id || (sel.bid != null && t.b && t.b.id === sel.bid)), r = Math.max(dot ? 4 : 0, fs * 0.6);
+        if (lit) { c.globalAlpha = 0.28; c.fillStyle = P.accent; c.beginPath(); c.arc(px, py, r + 1, 0, Math.PI * 2); c.fill(); c.globalAlpha = alpha; }
+        else if (t.idle) { c.fillStyle = P.amber.bg; c.strokeStyle = P.amber.bd; c.lineWidth = 1; c.beginPath(); c.arc(px, py, r, 0, Math.PI * 2); c.fill(); c.stroke(); }
+        c.fillStyle = pColor(t);
+        if (dot) { c.beginPath(); c.arc(px, py, Math.max(1.8, f * 0.3), 0, Math.PI * 2); c.fill(); continue; }
+        c.font = '700 ' + Math.round(f) + 'px ' + P.font;
+        c.fillText('@', px, py + 0.5);
+      }
     }
+    c.globalAlpha = 1;
+    c.font = '600 ' + Math.round(cs * 0.66) + 'px ' + P.font;
+  }
+  function tileBox(c, cs, x, y, lw, dash) {
+    c.strokeStyle = S.pal.accent; c.lineWidth = lw;
+    if (dash) c.setLineDash(dash);
+    rrect(c, (x - S.vx) * cs + lw / 2, (y - S.vy) * cs + lw / 2, cs - lw, cs - lw, 3); c.stroke();
+    c.setLineDash([]);
+  }
+  function ringAt(c, cs, cid) {
+    var p = spotOf(cid);
+    if (!p) return null;
+    var r = Math.max(5, markSize(cs, p.n) * 0.6 + 2), x = (p.x - S.vx) * cs, y = (p.y - S.vy) * cs;
+    c.strokeStyle = S.pal.accent; c.lineWidth = 2;
+    c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.stroke();
+    return { x: x, y: y, r: r };
+  }
+  // The selection: a person gets a ring and a dashed line to where they work; a building a
+  // heavy outline (its workers are lit in drawPeople); bare ground a plain outline.
+  function drawSel(c, cs) {
+    var sel = S.sel;
+    if (sel && sel.cid != null) {
+      var t = S.taskOf[sel.cid], p = ringAt(c, cs, sel.cid);
+      if (t && t.b && p) {
+        var bx = (t.b.x + 0.5 - S.vx) * cs, by = (t.b.y + 0.5 - S.vy) * cs, dx = bx - p.x, dy = by - p.y, dl = Math.hypot(dx, dy) || 1;
+        c.strokeStyle = S.pal.accent; c.lineWidth = 1.5; c.setLineDash([3, 3]);
+        c.beginPath(); c.moveTo(p.x + dx / dl * p.r, p.y + dy / dl * p.r); c.lineTo(bx - dx / dl * cs * 0.5, by - dy / dl * cs * 0.5); c.stroke(); c.setLineDash([]);
+        tileBox(c, cs, t.b.x, t.b.y, 2, [4, 3]);
+      }
+    } else if (sel) tileBox(c, cs, sel.x, sel.y, sel.bid != null ? 3 : 2);
+    if (S.kbd && S.cur && !(sel && sel.cid == null && sel.x === S.cur[0] && sel.y === S.cur[1])) tileBox(c, cs, S.cur[0], S.cur[1], 1.5, [2, 2]);
   }
   function freeNear(s, occ, M, x, y) {
     for (var r = 0; r < 5; r++) for (var dy = -r; dy <= r; dy++) for (var dx = -r; dx <= r; dx++) {
       var xx = x + dx, yy = y + dy, t = terrainAt(M, xx, yy);
       if (t < 0 || !TERRAIN[t].land || occ[yy * W + xx]) continue;
+      if (S.ppl && S.ppl.tiles[yy * W + xx]) continue;
       return [xx, yy];
     }
     return null;
+  }
+  // A building site's progress (bar), and its place in the build queue (number).
+  function siteMarks(c, b, px, py, cs) {
+    var P = S.pal, x = S.siteOf && S.siteOf[b.id];
+    if (!x) return;
+    var on = x.rate > 1e-9, w = cs - 6, bh = cs >= 22 ? 3 : 2;
+    c.fillStyle = P.border; c.fillRect(px + 3, py + cs - 3 - bh, w, bh);
+    c.fillStyle = on ? P.accent : P.faint; c.fillRect(px + 3, py + cs - 3 - bh, Math.max(on ? 1 : 0, w * x.pct), bh);
+    if (cs >= 22) {
+      c.font = '700 ' + Math.round(cs * 0.3) + 'px ' + P.font; c.fillStyle = on ? P.accent : P.muted;
+      c.fillText(String(x.n), px + cs * 0.2, py + cs * 0.24);
+      c.font = '600 ' + Math.round(cs * 0.66) + 'px ' + P.font;
+    }
   }
   function drawBuilding(c, b, px, py, cs, se, fr, workers) {
     var P = S.pal, d = DEF[b.t], col = P[d.col] || P.neutral, cx = px + cs / 2, cy = py + cs / 2 + 0.5;
@@ -1798,27 +2250,29 @@
     if (!b.done) {
       c.globalAlpha = 0.9; c.strokeStyle = col.bd; c.lineWidth = 1; c.setLineDash([2, 2]);
       rrect(c, px + 1.5, py + 1.5, cs - 3, cs - 3, 3); c.stroke(); c.setLineDash([]);
-      c.globalAlpha = 0.45; c.fillStyle = col.fg; c.fillText(d.ch, cx, cy); c.globalAlpha = 1;
-      var pr = clamp(1 - b.work / Math.max(0.01, d.work + 1), 0, 1);
-      c.fillStyle = P.accent; c.fillRect(px + 3, py + cs - 4, (cs - 6) * pr, 2);
+      c.globalAlpha = 0.45; c.fillStyle = col.fg; c.fillText(d.ch, cx, cs >= 22 ? cy - cs * 0.06 : cy); c.globalAlpha = 1;
+      siteMarks(c, b, px, py, cs);
       return;
     }
     c.fillStyle = col.bg; rrect(c, px + 1, py + 1, cs - 2, cs - 2, 3); c.fill();
     c.strokeStyle = col.bd; c.lineWidth = 1; rrect(c, px + 1.5, py + 1.5, cs - 3, cs - 3, 3); c.stroke();
-    var pips = d.slots && cs >= 22;          // worker dots under the glyph when there's room
+    var pips = d.slots && cs >= 22 && !b.dmg;          // worker dots under the glyph when there's room
     c.fillStyle = col.fg; c.globalAlpha = b.dmg ? 0.5 : 1;
-    c.fillText(g, cx, pips ? cy - cs * 0.1 : cy); c.globalAlpha = 1;
-    if (b.dmg) { c.fillStyle = P.error; c.font = '700 ' + Math.round(cs * 0.42) + 'px ' + P.font; c.fillText('!', px + cs - cs * 0.2, py + cs * 0.24); c.font = '600 ' + Math.round(cs * 0.66) + 'px ' + P.font; }
+    c.fillText(g, cx, pips || b.dmg ? cy - cs * 0.08 : cy); c.globalAlpha = 1;
+    if (b.dmg) {
+      c.fillStyle = P.error; c.font = '700 ' + Math.round(cs * 0.42) + 'px ' + P.font; c.fillText('!', px + cs - cs * 0.2, py + cs * 0.24); c.font = '600 ' + Math.round(cs * 0.66) + 'px ' + P.font;
+      siteMarks(c, b, px, py, cs);
+    }
     if (pips) {
       var n = Math.min(workers, d.slots), r = Math.max(1.3, cs * 0.05), gap = r * 3, w0 = cx - (d.slots - 1) * gap / 2;
       for (var i = 0; i < d.slots; i++) {
         c.beginPath(); c.arc(w0 + i * gap, py + cs - r - 3, r, 0, Math.PI * 2);
-        c.globalAlpha = i < n ? 1 : 0.3; c.fillStyle = col.fg; c.fill(); c.globalAlpha = 1;
+        c.globalAlpha = i < n ? 1 : i < b.want ? 0.45 : 0.18; c.fillStyle = i < n ? col.fg : P.muted; c.fill(); c.globalAlpha = 1;
       }
     }
   }
 
-  // ---- HUD, alerts, tabs ----
+  // ---- HUD, the Now line, alerts, tabs ----
   function rates(s) {
     var o = econ(s, s.d), R = {};
     R.food = o.food + o.harv - o.foodC - o.spoil;
@@ -1828,26 +2282,81 @@
     return R;
   }
   function wxShown(s) { return WX[weatherOf(s, Math.floor(s.d))]; }
+  function partsOf(L, k) { return L[k].inc.concat(L[k].out).sort(function (a, b) { return Math.abs(b[1]) - Math.abs(a[1]); }); }
+  function resTitle(s, k, L, caps, rt) {
+    var v = s.r[k], lines = [RES_NAME[k] + ': ' + fmt(Math.floor(v)) + (k !== 'coin' ? ' of ' + fmt(caps[k]) : '') + ', ' + fmtRate(rt) + ' a day'];
+    var parts = partsOf(L, k);
+    parts.forEach(function (p) { lines.push('  ' + fmtRate(p[1]) + '  ' + p[0]); });
+    if (!parts.length) lines.push(k === 'coin' ? '  Earned by a market trader, or by selling to caravans' : '  Nothing coming in or going out');
+    if (rt < -0.05 && v > 0.5) lines.push('Lasts ~' + Math.max(1, Math.round(v / -rt)) + ' days at this rate');
+    if (k !== 'coin' && v >= caps[k] - 0.5) lines.push('Full: ' + (k === 'food' ? 'a granary' : 'a storehouse') + ' holds more');
+    return lines.join('\n');
+  }
   function renderHud() {
-    var s = S.s, R = rates(s), caps = capsOf(s), h = '';
-    ['food', 'wood', 'stone', 'tools', 'med', 'coin'].forEach(function (k) {
-      var v = s.r[k], full = k !== 'coin' && v >= caps[k] - 0.5, low = k === 'food' ? v < s.c.length * 3 : k === 'wood' ? v < 10 : false, rt = R[k];
-      h += '<span class="cl-r' + (full ? ' full' : '') + (low ? ' low' : '') + '" title="' + esc(RES_NAME[k] + ' ' + fmt(v) + (k !== 'coin' ? ' of ' + fmt(caps[k]) : '') + ', ' + fmtRate(rt) + ' a day') + '">' +
-        '<i>' + (k === 'med' ? 'Meds' : RES_NAME[k]) + '</i><b>' + (v >= 1e4 ? (v / 1e3).toFixed(v < 1e5 ? 1 : 0) + 'k' : fmt(Math.floor(v))) + '</b><u class="' + (rt > 0.05 ? 'up' : rt < -0.05 ? 'dn' : '') + '">' + fmtRate(rt) + '</u></span>';
+    var s = S.s, R = S.lastRates, caps = capsOf(s), L = ledger(s);
+    RES.forEach(function (k) {
+      var el = S.resEls[k], v = s.r[k], full = k !== 'coin' && v >= caps[k] - 0.5, low = k === 'food' ? v < s.c.length * 3 : k === 'wood' ? v < 10 : false, rt = R[k];
+      var h = '<i>' + (k === 'med' ? 'Meds' : RES_NAME[k]) + '</i><b>' + (v >= 1e4 ? (v / 1e3).toFixed(v < 1e5 ? 1 : 0) + 'k' : fmt(Math.floor(v))) + '</b><u class="' + (rt > 0.05 ? 'up' : rt < -0.05 ? 'dn' : '') + '">' + fmtRate(rt) + '</u>';
+      var cls = 'cl-r' + (full ? ' full' : '') + (low ? ' low' : '') + (S.sheet && S.sheet.k === 'overview' && S.sheet.x === k ? ' on' : '');
+      if (h !== el._sig) { el._sig = h; el.innerHTML = h; }
+      if (cls !== el.className) el.className = cls;
+      var tt = resTitle(s, k, L, caps, rt);
+      if (tt !== el.title) { el.title = tt; el.setAttribute('aria-label', tt.split('\n')[0] + '. Details'); }
     });
-    if (h !== S.resSig) { S.resSig = h; S.resEl.innerHTML = h; }
     var w = wxShown(s), D = Math.floor(s.d), pop = s.c.length, beds = housing(s);
     var date = '<b>' + SEASONS[seasonOf(D)].name + ' ' + dayOfSeason(D) + '</b><i>Y' + yearOf(D) + '</i><span class="cl-wx">' + esc(w.name) + '</span>';
-    if (date !== S.dateSig) { S.dateSig = date; S.dateEl.innerHTML = date; S.dateEl.title = dateText(D) + ', ' + w.name.toLowerCase(); }
+    if (date !== S.dateSig) { S.dateSig = date; S.dateEl.innerHTML = date; S.dateEl.title = dateText(D) + ', ' + w.name.toLowerCase() + (w.out < 1 ? ' (work ' + Math.round((1 - w.out) * 100) + '% slower)' : ''); }
     var pm = '<i>Pop</i><b>' + pop + '</b><u>/' + beds + '</u>';
-    if (pm !== S.popSig) { S.popSig = pm; S.popEl.innerHTML = pm; S.popEl.classList.toggle('warn', pop > beds); }
+    if (pm !== S.popSig) { S.popSig = pm; S.popEl.innerHTML = pm; S.popEl.classList.toggle('warn', pop > beds); S.popEl.title = pop + ' colonists, ' + beds + ' beds' + (pop > beds ? ': build a house' : ''); }
     var mt = Math.round(s.mor), ms = '<i>Mood</i><b>' + mt + '</b><span class="cl-mbar"><s style="width:' + mt + '%"></s></span>';
-    if (ms !== S.moodSig) { S.moodSig = ms; S.moodEl.innerHTML = ms; S.moodEl.classList.toggle('warn', mt < 35); }
+    if (ms !== S.moodSig) { S.moodSig = ms; S.moodEl.innerHTML = ms; S.moodEl.classList.toggle('warn', mt < 35); S.moodEl.title = 'Morale ' + mt + ' of 100: happy colonists work harder'; }
     var sp = s.paused ? 0 : s.spd;
     if (S.spdSig !== sp + '|' + !!S.hold) {
       S.spdSig = sp + '|' + !!S.hold;
       S.spdEl.querySelectorAll('button').forEach(function (b) { var on = +b.getAttribute('data-spd') === sp; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
       S.root.classList.toggle('cl-paused', !!s.paused);
+    }
+    renderNow();
+  }
+  // The one line that says what matters right now, and where a tap on it goes.
+  function headline() {
+    var s = S.s, P = S.plan, act = null, wait = null, o = S.lastRates.o;
+    if (s.over) return { a: 'over', k: 'bad', lab: 'Fallen', t: 'The fire has gone out', sub: 'tap for the story of ' + s.name };
+    P.sites.forEach(function (x) { if (x.rate > 1e-9) { if (!act) act = x; } else if (!wait) wait = x; });
+    if (act) {
+      var more = P.sites.length - 1;
+      return { a: 'site', id: act.b.id, lab: act.repair ? 'Repairing' : 'Building', g: act.b.t, t: DEF[act.b.t].name, pct: act.pct,
+        sub: plural(act.who.length, 'builder') + (isFinite(act.eta) ? ' · ' + etaText(act.eta) : '') + (more ? ' · ' + more + ' more in line' : '') + (P.slow ? ' · ' + P.slow.toLowerCase() + ' slows them' : '') };
+    }
+    if (wait) return { a: 'site', id: wait.b.id, k: 'warn', lab: 'Stalled', g: wait.b.t, t: DEF[wait.b.t].name, pct: wait.pct, sub: cap1(waitText(wait, P)), go: 'Fix' };
+    if (S.idle.length) return { a: 'work', k: 'warn', lab: 'Idle', t: names(S.idle), sub: idleWhy(S.idle[0]), go: 'Put to work' };
+    var st = S.placing ? null : S.next, cur = s.tech.cur && TECH[s.tech.cur];
+    if (st && st.ok) return { a: 'next', id: st.t, k: 'tip', lab: 'Next', g: st.t, t: 'Build ' + art(DEF[st.t].name), sub: st.why, go: 'Place' };
+    if (cur) return { a: 'tech', lab: 'Research', t: cur.name, pct: Math.min(1, s.tech.pts / cur.cost),
+      sub: Math.floor(s.tech.pts) + ' of ' + cur.cost + ' points' + (o.pts > 0 ? ' · ' + etaText((cur.cost - s.tech.pts) / o.pts) : ' · no scholars at work') };
+    if (st) return { a: 'next', id: st.t, k: 'tip', lab: 'Next', g: st.t, t: 'Build ' + art(DEF[st.t].name), sub: st.why + ' · needs ' + lackText(s, st.cost), go: 'Build' };
+    var by = {}, kids = 0, ill = 0, work = 0;
+    S.tasks.forEach(function (t) { if (t.k === 'child') kids++; else if (t.k === 'sick') ill++; else { work++; by[t.job] = (by[t.job] || 0) + 1; } });
+    var parts = JOB_ORDER.filter(function (j) { return by[j]; }).map(function (j) { return by[j] + ' ' + JOBS[j].name.toLowerCase() + (by[j] > 1 ? 's' : ''); });
+    return { a: 'work', lab: 'At work', t: work + ' of ' + s.c.length + ' busy', sub: parts.join(', ') + (kids ? ' · ' + plural(kids, 'child', 'children') : '') + (ill ? ' · ' + ill + ' ill' : '') };
+  }
+  function renderNow() {
+    var h = headline(), pct = h.pct != null ? Math.floor(h.pct * 100) : -1;
+    S.nowAct = h;
+    var html = '<span class="cl-nl">' + esc(h.lab) + '</span>' + (h.g ? glyph(h.g) : '') + '<b class="cl-nt">' + esc(h.t) + '</b>' +
+      (pct >= 0 ? '<span class="cl-pbar"><s style="width:' + pct + '%"></s></span><i class="cl-np">' + pct + '%</i>' : '') +
+      '<u class="cl-ns">' + esc(h.sub || '') + '</u>' + (h.go ? '<em class="cl-ngo">' + esc(h.go) + ' ›</em>' : '');
+    if (html !== S.nowSig) {
+      S.nowSig = html; S.nowEl.innerHTML = html;
+      S.nowEl.className = 'cl-nw' + (h.k ? ' k-' + h.k : '');
+      var lab = h.lab + ': ' + h.t + (pct >= 0 ? ', ' + pct + '%' : '') + (h.sub ? '. ' + h.sub : '');
+      S.nowEl.title = lab; S.nowEl.setAttribute('aria-label', lab);
+    }
+    var n = h.lab === 'Idle' ? 0 : S.idle.length, ih = n ? '<i>Idle</i><b>' + n + '</b>' : '';     // the line already says it
+    if (ih !== S.idleSig) {
+      S.idleSig = ih; S.idleEl.innerHTML = ih; S.idleEl.hidden = !n;
+      S.idleEl.title = n ? plural(n, 'colonist') + ' with nothing useful to do: tap to put them to work' : '';
+      S.idleEl.setAttribute('aria-label', S.idleEl.title);
     }
   }
   function alerts() {
@@ -1871,13 +2380,15 @@
     }).join('');
     if (h !== S.alSig) { S.alSig = h; S.alEl.innerHTML = h; }
   }
-  var TABS = [['build', 'Build'], ['people', 'People'], ['jobs', 'Jobs'], ['tech', 'Tech'], ['trade', 'Trade'], ['goals', 'Goals'], ['log', 'Log']];
+  var TABS = [['build', 'Build'], ['people', 'People'], ['work', 'Work'], ['tech', 'Tech'], ['trade', 'Trade'], ['goals', 'Goals'], ['log', 'Log']];
+  var SHEET_NAME = { build: 'Build', people: 'People', work: 'Work', tech: 'Tech', trade: 'Trade', goals: 'Goals', log: 'Log', overview: 'Stores', key: 'Key' };
   function renderTabs() {
     var s = S.s, on = S.sheet ? S.sheet.k : '', h = '', sick = s.c.filter(function (c) { return c.sick > 0; }).length;
     var unread = unreadLog();
     TABS.forEach(function (t) {
       var badge = '';
       if (t[0] === 'people' && sick) badge = '<em class="bad">' + sick + '</em>';
+      if (t[0] === 'work' && S.idle.length) badge = '<em class="warn" title="Idle">' + S.idle.length + '</em>';
       if (t[0] === 'trade' && s.car) badge = '<em class="dot"></em>';
       if (t[0] === 'tech' && !s.tech.cur && working(s, 'school') && TECHS.some(function (x) { return techOk(s, x.id); })) badge = '<em class="dot"></em>';
       if (t[0] === 'log' && unread) badge = '<em>' + (unread > 99 ? '99+' : unread) + '</em>';
@@ -1900,8 +2411,12 @@
   }
 
   // ---- the bottom sheet ----
-  function openSheet(k, extra) {
-    S.sheet = { k: k, x: extra || null };
+  // A sheet is either a list (Build, Work, ...) or a selection: a tile/building ('tile') or a
+  // colonist ('person'). The selection lives and dies with its sheet, so nothing stays
+  // selected out of sight. A selection opened from a list remembers it for the back button.
+  function openSheet(k, extra, from) {
+    S.sheet = { k: k, x: extra == null ? null : extra, from: from || null };
+    S.sel = selFor(k, extra);
     S.armed = '';
     S.sheetSig = '';
     if (k === 'log') markLogRead();
@@ -1910,19 +2425,26 @@
     renderSheet(true);
     S.sheetBody.scrollTop = 0;
     insets();
-    if (k === 'tile') ensureVisible(extra[0], extra[1]); else clampView();
+    if (k === 'tile') ensureVisible(extra[0], extra[1]);
+    else if (k === 'person') { var p = spotOf(extra); if (p) ensureVisible(p.tx, p.ty); else clampView(); }
+    else clampView();
+    if (k === 'overview' && extra) { var r = S.sheetBody.querySelector('.cl-ovr.on'); if (r) { try { r.scrollIntoView({ block: 'nearest' }); } catch (e) {} } }
     requestDraw();
+    renderTabs();
     if (S.kbd) { var f = S.sheetEl.querySelector('.cl-sh-x'); if (f) { try { f.focus({ preventScroll: true }); } catch (e) {} } }
   }
   function closeSheet() {
     if (!S.sheet) return;
-    S.sheet = null; S.armed = '';
+    S.sheet = null; S.sel = null; S.armed = '';
     S.sheetEl.hidden = true; S.sheetBody.innerHTML = ''; S.sheetSig = '';
     S.root.classList.remove('cl-sheet-on');
     insets(); clampView(); requestDraw();
     renderTabs();
     try { S.stage.focus({ preventScroll: true }); } catch (e) {}
   }
+  function back() { var f = S.sheet && S.sheet.from; if (f) openSheet(f.k, f.x); else closeSheet(); }
+  function fromHere() { var c = S.sheet; if (!c) return null; return c.k === 'tile' || c.k === 'person' ? c.from : { k: c.k, x: c.x }; }
+  function openTab(k) { if (S.sheet && S.sheet.k === k) closeSheet(); else { if (S.placing) stopPlacing(); openSheet(k); } }
   function renderSheet(force) {
     if (!S.sheet) return;
     var a = document.activeElement;
@@ -1931,12 +2453,16 @@
     if (k === 'build') { title = 'Build'; body = buildHtml(); }
     else if (k === 'tile') { var t = tileHtml(S.sheet.x); title = t.title; body = t.body; }
     else if (k === 'people') { title = 'People · ' + s.c.length; body = peopleHtml(); }
-    else if (k === 'jobs') { title = 'Jobs'; body = jobsHtml(); }
+    else if (k === 'work') { title = 'Work'; body = workHtml(); }
+    else if (k === 'person') { var pr = personHtml(S.sheet.x); title = pr.title; body = pr.body; }
+    else if (k === 'key') { title = 'Map key'; body = keyHtml(); }
     else if (k === 'tech') { title = 'Research'; body = techHtml(); }
     else if (k === 'trade') { title = 'Trade'; body = tradeHtml(); }
     else if (k === 'goals') { title = 'Goals · ' + esc(s.name); body = goalsHtml(); }
     else if (k === 'log') { title = 'Chronicle'; body = logHtml(); markLogRead(); }
     else if (k === 'overview') { title = 'Stores and needs'; body = overviewHtml(); }
+    var f = S.sheet.from, bl = f ? '‹ ' + (SHEET_NAME[f.k] || 'Back') : '';
+    if (bl !== S.backSig) { S.backSig = bl; S.sheetBack.textContent = bl; S.sheetBack.hidden = !f; S.sheetBack.setAttribute('aria-label', f ? 'Back to ' + (SHEET_NAME[f.k] || 'the list') : 'Back'); }
     var sig = title + '\u0000' + body;
     if (!force && sig === S.sheetSig) return;
     var keep = S.sheetBody.scrollTop, fk = a && S.sheetEl.contains(a) ? focusKey(a) : null;
@@ -1960,70 +2486,161 @@
   function glyph(t, extra) { var d = DEF[t]; return '<b class="cl-gl c-' + d.col + (extra ? ' ' + extra : '') + '" aria-hidden="true">' + esc(d.ch) + '</b>'; }
 
   function buildHtml() {
-    var s = S.s, h = '<p class="cl-note">Pick a building, then tap a highlighted tile. Costs are paid up front; builders do the rest.</p>';
+    var s = S.s, nx = S.next, h = '<p class="cl-note">Pick a building, then tap a highlighted tile. Costs are paid up front; builders do the rest, one site at a time.</p>';
     CATS.forEach(function (cat) {
       var rows = '';
       BUILDINGS.forEach(function (d) {
         if (d.cat !== cat.id || d.place === 'none') return;
-        var cost = costOf(s, d.id), why = '';
+        var cost = costOf(s, d.id), why = '', sug = nx && nx.t === d.id;
         if (d.tech && !tech(s, d.tech)) why = 'Needs ' + TECH[d.tech].name + ' research';
         else if (d.max && countB(s, d.id) >= d.max) why = 'You have ' + (d.max === 1 ? 'one' : 'all ' + d.max);
-        else if (!afford(s, cost)) why = 'Not enough materials';
+        else if (!afford(s, cost)) why = 'Needs ' + lackText(s, cost);
         var n = countB(s, d.id);
-        rows += '<button type="button" class="cl-brow' + (why ? ' off' : '') + '" data-a="pick" data-id="' + d.id + '">' + glyph(d.id) +
-          '<span class="cl-bn"><b>' + esc(d.name) + (n ? ' <u>×' + n + '</u>' : '') + '</b><span>' + esc(why || d.info) + '</span></span>' +
-          '<span class="cl-bc">' + costHtml(s, cost) + '<i>' + (d.work < 1 ? '½' : d.work) + ' day' + (d.work > 1 ? 's' : '') + (d.slots ? ' · ' + d.slots + ' job' + (d.slots > 1 ? 's' : '') : '') + '</i></span></button>';
+        rows += '<button type="button" class="cl-brow' + (why ? ' off' : '') + (sug ? ' sug' : '') + '" data-a="pick" data-id="' + d.id + '">' + glyph(d.id) +
+          '<span class="cl-bn"><b>' + esc(d.name) + (n ? ' <u>×' + n + '</u>' : '') + (sug ? ' <em class="cl-tag">Suggested</em>' : '') + '</b><span>' + esc(sug && !why ? cap1(nx.why) + '. ' + d.info : why || d.info) + '</span></span>' +
+          '<span class="cl-bc">' + costHtml(s, cost) + '<i>' + (d.work < 1 ? '½' : d.work) + ' builder-day' + (d.work > 1 ? 's' : '') + (d.slots ? ' · ' + d.slots + ' job' + (d.slots > 1 ? 's' : '') : '') + '</i></span></button>';
       });
       h += '<div class="cl-sec"><div class="cl-k">' + cat.name + '</div>' + rows + '</div>';
     });
     return h;
   }
-  function workerList(s, b) {
-    return workersAt(s, b.id).map(function (c) { return esc(c.n) + (c.lock ? ' (kept)' : ''); }).join(', ') || '<span class="cl-faint">nobody</span>';
+  function atGlyph(t) { return '<b class="cl-at s-' + stateOf(t) + '" aria-hidden="true">@</b>'; }
+  function whoBtn(t, line) {
+    return '<button type="button" class="cl-wmain" data-a="sel-c" data-id="' + t.c.id + '">' + atGlyph(t) + '<span><b>' + esc(t.c.n) + '</b><i>' + esc(line) + '</i></span></button>';
+  }
+  function whoChips(list) {
+    return list.map(function (c) { return '<button type="button" class="cl-who" data-a="sel-c" data-id="' + c.id + '">' + atGlyph(S.taskOf[c.id]) + esc(c.n) + (c.lock && S.s.auto ? ' <i>kept</i>' : '') + '</button>'; }).join('');
+  }
+  function stepper(b, n) {
+    var d = DEF[b.t], nm = d.name.toLowerCase(), short = n < b.want && b.done && !b.dmg && S.openAt[b.id];
+    return '<span class="cl-step" title="' + esc(n + ' working · wants ' + b.want + ' of ' + d.slots + ' jobs') + '"><button type="button" class="cl-sb" data-a="want" data-id="' + b.id + '" data-d="-1" aria-label="Fewer workers at the ' + nm + '"' + (b.want <= 0 ? ' aria-disabled="true"' : '') + '>−</button>' +
+      '<b class="' + (short ? 'short' : '') + '">' + n + '/' + b.want + '</b><button type="button" class="cl-sb" data-a="want" data-id="' + b.id + '" data-d="1" aria-label="More workers at the ' + nm + '"' + (b.want >= d.slots ? ' aria-disabled="true"' : '') + '>+</button></span>';
+  }
+  function fixBtn(x) {
+    if (x.rate > 1e-9) return '';
+    if (x.why === 'queued') return x.n > 1 ? btn('prio', 'Build this next', ' data-id="' + x.b.id + '"', 'sm') : '';
+    if (x.why === 'off') return btn('fix-pri', 'Turn builders back on', '', 'sm primary');
+    if (x.why === 'manual' || x.why === 'busy' || x.why === 'food') return btn('fix-builder', 'Assign a builder', '', 'sm primary');
+    return '';
+  }
+  function siteLine(x, P) {
+    if (x.rate > 1e-9) return plural(x.who.length, 'builder') + (isFinite(x.eta) ? ' · ' + etaText(x.eta) : '');
+    return 'Waiting: ' + waitText(x, P) + (isFinite(x.eta) ? ' · ' + etaText(x.eta) : '');
+  }
+  function siteRow(x, P) {
+    var b = x.b, d = DEF[b.t], on = x.rate > 1e-9, pct = Math.floor(x.pct * 100), who = x.who.map(function (id) { var c = cById(S.s, id); return c ? c.n : ''; }).join(', ');
+    var fix = fixBtn(x);
+    return '<div class="cl-site' + (on ? ' on' : ' wait') + '"><button type="button" class="cl-wmain" data-a="sel-b" data-id="' + b.id + '">' +
+      '<u class="cl-qn" title="Build order">' + x.n + '</u>' + glyph(b.t) + '<span><b>' + (x.repair ? 'Repair: ' : '') + esc(d.name) + ' <small>' + b.x + ',' + b.y + '</small></b>' +
+      '<i class="' + (on ? '' : 'cl-warnt') + '">' + esc(siteLine(x, P)) + '</i>' + (who ? '<i class="cl-faint">' + esc(who) + '</i>' : '') + '</span>' +
+      '<span class="cl-prog"><span class="cl-pbar' + (on ? '' : ' idle') + '"><s style="width:' + pct + '%"></s></span><i>' + pct + '%</i></span></button>' +
+      (fix ? '<div class="cl-fix">' + fix + '</div>' : '') + '</div>';
+  }
+  function workHtml() {
+    var s = S.s, P = S.plan, T = S.tasks, D = Math.floor(s.d), o = S.lastRates.o, h = '';
+    if (S.idle.length) {
+      var can = S.open.length > 0;
+      h += '<div class="cl-sec cl-idlesec"><div class="cl-k cl-warnk">Idle · ' + S.idle.length + '</div>';
+      S.idle.forEach(function (t) { h += '<div class="cl-wrow">' + whoBtn(t, idleWhy(t)) + btn('put', 'Put to work', ' data-id="' + t.c.id + '"', 'sm', !can) + '</div>'; });
+      h += can ? (S.idle.length > 1 ? '<div class="cl-acts">' + btn('put-all', 'Put everyone to work', '', 'primary') + '</div>' : '')
+        : '<p class="cl-note">No open jobs right now: build a workplace, or raise a building’s workers below.</p>';
+      h += '</div>';
+    }
+    h += '<div class="cl-sec"><div class="cl-k">Construction' + (P.sites.length ? ' · ' + P.sites.length : '') + '</div>';
+    if (!P.sites.length) h += '<p class="cl-note">Nothing being built.' + (S.next ? ' ' + cap1(art(DEF[S.next.t].name)) + ' would help: ' + esc(S.next.why) + '.' : '') + '</p>' + (S.next ? '<div class="cl-acts">' + btn('pick', 'Build ' + art(DEF[S.next.t].name), ' data-id="' + S.next.t + '"', 'sm') + '</div>' : '');
+    else {
+      h += '<p class="cl-note">' + (P.n ? plural(P.n, 'builder') + ', ' + P.rate.toFixed(1) + ' builder-days a day' : 'No builders') + (P.slow ? ' (' + esc(P.slow.toLowerCase()) + ' slows them)' : '') + '. Sites go in order, up to three builders on each.</p>';
+      P.sites.forEach(function (x) { h += siteRow(x, P); });
+    }
+    h += '</div>';
+    var wp = s.b.filter(function (b) { return DEF[b.t].job; }).sort(function (a, b) { return JOB_ORDER.indexOf(DEF[a.t].job) - JOB_ORDER.indexOf(DEF[b.t].job) || a.id - b.id; });
+    h += '<div class="cl-sec"><div class="cl-k">Workplaces' + (wp.length ? ' · working / wanted' : '') + '</div>';
+    if (!wp.length) h += '<p class="cl-note">No workplaces yet: a fishing dock, farm or woodcutter gives people work.</p>';
+    wp.forEach(function (b) {
+      var d = DEF[b.t], here = workersAt(s, b.id), out = outText(s, b, o, D);
+      h += '<div class="cl-wrow' + (S.openAt[b.id] ? ' open' : '') + '"><button type="button" class="cl-wmain" data-a="sel-b" data-id="' + b.id + '">' + glyph(b.t) +
+        '<span><b>' + esc(d.name) + ' <small>' + b.x + ',' + b.y + '</small></b><i>' + esc(out) + '</i>' + (here.length ? '<i class="cl-faint">' + esc(here.map(function (c) { return c.n; }).join(', ')) + '</i>' : '') + '</span></button>' + stepper(b, here.length) + '</div>';
+    });
+    h += '</div>';
+    var fo = T.filter(function (t) { return t.k === 'forage'; }), kids = T.filter(function (t) { return t.k === 'child'; }), ill = T.filter(function (t) { return t.k === 'sick'; });
+    var L = ledger(s), ff = 0, fw = 0;
+    L.food.inc.forEach(function (p) { if (p[0] === 'Foraging') ff = p[1]; }); L.wood.inc.forEach(function (p) { if (p[0] === 'Foraging') fw = p[1]; });
+    h += '<div class="cl-sec"><div class="cl-k">Foraging · ' + fo.length + '</div><p class="cl-note">' +
+      (fo.length ? 'Anyone without a job gathers food and kindling: ' + fmtRate(ff) + ' food and ' + fmtRate(fw) + ' wood a day.' : 'Nobody is foraging: everyone has a job.') + '</p>' +
+      (fo.length ? '<div class="cl-chips">' + whoChips(fo.map(function (t) { return t.c; })) + '</div>' : '') + '</div>';
+    if (kids.length || ill.length) h += '<div class="cl-sec"><div class="cl-k">Not working</div><div class="cl-chips">' + whoChips(kids.concat(ill).map(function (t) { return t.c; })) + '</div></div>';
+    h += '<div class="cl-sec"><div class="cl-k">Priorities</div>' + prioHtml() + '</div>';
+    return h;
+  }
+  function prioHtml() {
+    var s = S.s, h = '', counts = {}, slots = {};
+    s.c.forEach(function (c) { if (!canWork(c, s.d)) return; var t = jobType(s, c); counts[t] = (counts[t] || 0) + 1; });
+    s.b.forEach(function (b) { var d = DEF[b.t]; if (d.job && b.done && !b.dmg) slots[d.job] = (slots[d.job] || 0) + d.slots; });
+    h += '<div class="cl-row"><label class="cl-tog"><input type="checkbox" data-a="auto"' + (s.auto ? ' checked' : '') + '><span></span>Auto-assign jobs</label></div>';
+    h += '<p class="cl-note">' + (s.auto ? 'Each day people fill open jobs, highest priority first. Food and firewood jump the queue when low; guards when raiders are near. Anyone you place by hand stays put.' : 'Manual: nobody changes job unless you move them, or change a building’s workers.') + '</p>';
+    h += '<div class="cl-jobs">';
+    JOB_ORDER.forEach(function (j) {
+      if (j === 'forager') return;
+      var n = counts[j] || 0, sl = j === 'builder' ? sitesOf(s) * 3 : slots[j] || 0, p = s.pri[j];
+      var right = '<span class="cl-seg" role="group" aria-label="' + JOBS[j].name + ' priority">' + ['Off', 'Low', 'Mid', 'High'].map(function (l, i) {
+        return '<button type="button" data-a="pri" data-id="' + j + '" data-n="' + i + '" class="' + (p === i ? 'on' : '') + '" aria-pressed="' + (p === i) + '"' + (s.auto ? '' : ' aria-disabled="true"') + '>' + l + '</button>';
+      }).join('') + '</span>';
+      var bl = JOBS[j].bld, info = j === 'builder' ? (sl ? n + ' · ' + plural(sitesOf(s), 'site') : n + ' · nothing to build') : sl || n ? n + ' of ' + sl + ' jobs' : 'no ' + DEF[bl].name.toLowerCase() + ' yet';
+      h += '<div class="cl-job' + (j !== 'builder' && !sl && !n ? ' idle' : '') + '"><span><b>' + JOBS[j].name + '</b><i>' + info + '</i></span>' + right + '</div>';
+    });
+    return h + '</div>';
+  }
+  function workerList(s, b) { return workersAt(s, b.id).length ? '<span class="cl-chips">' + whoChips(workersAt(s, b.id)) + '</span>' : '<span class="cl-faint">nobody</span>'; }
+  // Why a finished workplace has fewer workers than it wants (sentence, or '').
+  function staffNote(s, b, n) {
+    var d = DEF[b.t], j = d.job, D = Math.floor(s.d), se = seasonOf(D);
+    if (!j || !b.done || b.dmg || n >= b.want) return '';
+    if (!S.openAt[b.id]) return j === 'farmer' ? (se === 3 ? 'Nothing to tend in winter; farmers forage until spring.' : 'The harvest is in; farmers forage until spring.') : j === 'healer' ? 'Nobody is sick and the medicine is full, so the healer forages.' : '';
+    if (S.idle.length) return plural(S.idle.length, 'idle colonist') + ' could take ' + (b.want - n > 1 ? 'these jobs' : 'this job') + ': tap “Put to work” above.';
+    if (!s.auto) return 'Auto-assign is off: give someone this job from People.';
+    if (s.pri[j] <= 0) return JOBS[j].name + ' priority is Off (Work › Priorities).';
+    return 'More jobs than hands: higher-priority work gets people first. Raise ' + JOBS[j].name.toLowerCase() + ' priority in Work, or grow the colony.';
   }
   function tileHtml(xy) {
     var s = S.s, M = mapOf(s), x = xy[0], y = xy[1], t = terrainAt(M, x, y), b = bAt(s, x, y), T = TERRAIN[t], h = '', D = Math.floor(s.d);
     if (!b) {
       h += '<p class="cl-note">' + esc(T.info) + '</p>';
+      var here = S.ppl && S.ppl.tiles[y * W + x];
+      if (here && here.length) h += '<div class="cl-sec"><div class="cl-k">Standing here</div><div class="cl-chips">' + whoChips(here.map(function (id) { return cById(s, id); }).filter(Boolean)) + '</div></div>';
       if (T.land) {
         var occ = occMap(s), opts = '';
         BUILDINGS.forEach(function (d) {
           if (d.place === 'none') return;
           var why = canPlace(s, d.id, x, y, occ);
           if (why && why !== 'cost') return;
-          opts += '<button type="button" class="cl-chipb' + (why ? ' off' : '') + '" data-a="build-here" data-id="' + d.id + '" title="' + esc(d.name + (why ? ': ' + WHY[why] : '')) + '">' + glyph(d.id) + esc(d.name) + '</button>';
+          opts += '<button type="button" class="cl-chipb' + (why ? ' off' : '') + '" data-a="build-here" data-id="' + d.id + '" title="' + esc(d.name + (why ? ': needs ' + lackText(s, costOf(s, d.id)) : ': ' + d.info)) + '">' + glyph(d.id) + esc(d.name) + '</button>';
         });
         var far = canPlace(s, 'wall', x, y, occ) === 'far';
         h += '<div class="cl-sec"><div class="cl-k">Build here</div>' + (opts ? '<div class="cl-chips">' + opts + '</div>' : '<p class="cl-note">' + (far ? esc(WHY.far) : 'Nothing fits here.') + '</p>') + '</div>';
       }
       return { title: esc(T.name) + ' <small>' + x + ',' + y + '</small>', body: h };
     }
-    var d = DEF[b.t], o = econ(s, D), adj = adjOf(s, b), st;
-    if (!b.done) st = 'Being built · ' + Math.round(clamp(1 - b.work / Math.max(0.01, d.work + 1), 0, 1) * 100) + '% (' + b.work.toFixed(1) + ' builder-days left)';
-    else if (b.dmg) st = '<span class="cl-bad">Damaged</span> · builders will repair it';
-    else st = 'Working';
+    var d = DEF[b.t], o = S.lastRates.o, adj = adjOf(s, b), site = S.siteOf[b.id], P = S.plan;
     h += '<p class="cl-note">' + esc(d.info) + '</p>';
-    h += kv('Status', st);
-    if (b.done && d.job) {
+    if (site) {
+      var on = site.rate > 1e-9, pct = Math.floor(site.pct * 100), fix = fixBtn(site);
+      h += '<div class="cl-sitebox' + (on ? ' on' : ' wait') + '"><div class="cl-k">' + (site.repair ? 'Repairs' : 'Construction') + ' · #' + site.n + ' of ' + P.sites.length + ' in line</div>' +
+        '<div class="cl-prog big"><span class="cl-pbar' + (on ? '' : ' idle') + '"><s style="width:' + pct + '%"></s></span><b>' + pct + '%</b></div>' +
+        '<p class="' + (on ? 'cl-note' : 'cl-note cl-warnt') + '">' + esc(siteLine(site, P)) + '. ' + (site.left.toFixed(1)) + ' of ' + (+site.tot.toFixed(1)) + ' builder-days to go.' + (P.slow && on ? ' ' + esc(P.slow) + ' slows the work.' : '') + '</p>' +
+        (site.who.length ? '<span class="cl-chips">' + whoChips(site.who.map(function (id) { return cById(s, id); }).filter(Boolean)) + '</span>' : '') +
+        (fix ? '<div class="cl-acts">' + fix + '</div>' : '') + '</div>';
+    } else if (b.dmg) h += kv('Status', '<span class="cl-bad">Damaged</span>');
+    if (d.job) {
       var n = workersAt(s, b.id).length;
-      h += '<div class="cl-kv"><i>Workers</i><span class="cl-step"><button type="button" class="cl-sb" data-a="want" data-id="' + b.id + '" data-d="-1" aria-label="Fewer workers"' + (b.want <= 0 ? ' aria-disabled="true"' : '') + '>−</button>' +
-        '<b>' + n + ' / ' + d.slots + '</b><button type="button" class="cl-sb" data-a="want" data-id="' + b.id + '" data-d="1" aria-label="More workers"' + (b.want >= d.slots ? ' aria-disabled="true"' : '') + '>+</button>' +
-        (s.auto && b.want < d.slots ? '<u>wants ' + b.want + '</u>' : '') + '</span></div>';
-      h += kv('Who', workerList(s, b));
+      h += kv(b.done ? 'Workers' : 'Jobs', stepper(b, n) + (b.done ? '' : '<u class="cl-kvn">Filled once it’s built</u>'));
+      if (b.done && !b.dmg) h += kv('Output', esc(outText(s, b, o, D)));
+      if (n || b.done) h += kv('Who', workerList(s, b));
+      var sn = staffNote(s, b, n);
+      if (sn) h += '<p class="cl-note cl-warnt">' + esc(sn) + '</p>';
     }
     if (b.done && !b.dmg) {
-      var out = o.by[b.id] || 0, se = seasonOf(D);
-      if (b.t === 'farm') {
-        h += kv('Crop', Math.round(b.crop) + ' / ' + cropCap(s) + ' in the field');
-        h += kv('Season', se === 0 || se === 1 ? 'Growing ' + fmtRate(out) + ' a day' + (se === 1 ? ', plus greens to eat' : '') : se === 2 ? (b.crop >= 1 ? 'Harvesting up to ' + Math.round(out) + ' a day' : 'Harvest is in') : 'Fallow until spring');
-      } else if (b.t === 'dock') h += kv('Catch', fmtRate(out) + ' food a day');
-      else if (b.t === 'lumber') h += kv('Felling', fmtRate(out) + ' wood a day');
-      else if (b.t === 'quarry') h += kv('Cutting', fmtRate(out) + ' stone a day');
-      else if (b.t === 'workshop') h += kv('Making', (out ? out.toFixed(1) : '0') + ' tools a day (2 wood + 1 stone each)');
-      else if (b.t === 'school') h += kv('Research', fmtRate(out) + ' a day');
-      else if (b.t === 'infirmary') h += kv('Medicine', fmtRate(out) + ' a day');
-      else if (b.t === 'market') h += kv('Earning', fmtRate(out) + ' coin a day');
-      else if (b.t === 'tavern') h += kv('Spirits', anyStaff(s, 'tavern') ? '+10 morale for 1.5 food a day' : 'Closed: no barkeep');
+      var se = seasonOf(D);
+      if (b.t === 'farm') h += kv('Crop', Math.round(b.crop) + ' / ' + cropCap(s) + ' in the field · ' + (se === 0 ? 'sown in spring' : se === 1 ? 'growing; harvest in autumn' : se === 2 ? 'harvest time' : 'fallow in winter'));
       else if (b.t === 'house') h += kv('Beds', houseCap(s) + ' · firewood ' + Math.round(adj.mul * 100) + '% (' + esc(adj.why) + ')');
       else if (b.t === 'store') h += kv('Holds', '+120 wood and stone, +30 tools, +20 medicine');
       else if (b.t === 'granary') h += kv('Holds', '+' + (tech(s, 'preserve') ? 350 : 250) + ' food, half the spoilage');
@@ -2033,49 +2650,45 @@
       else if (b.t === 'campfire') {
         h += kv('Colony', esc(s.name) + ' · founded ' + shortDate(0));
         h += kv('Stores', 'food ' + capsOf(s).food + ', wood ' + capsOf(s).wood + ', stone ' + capsOf(s).stone);
+        var around = [];
+        S.tasks.forEach(function (q) { if (q.k === 'child' || q.k === 'idle') around.push(q.c); });
+        if (around.length) h += kv('By the fire', '<span class="cl-chips">' + whoChips(around) + '</span>');
       }
       if (['farm', 'dock', 'lumber', 'quarry', 'tower'].indexOf(b.t) >= 0) h += kv('Bonus', (adj.mul >= 1 ? '+' : '−') + Math.round(Math.abs(adj.mul - 1) * 100) + '% · ' + esc(adj.why));
     }
     var acts = '';
-    if (!b.done || b.dmg) acts += btn('prio', 'Build this next', ' data-id="' + b.id + '"');
     if (b.t !== 'campfire') {
       var back = refundOf(s, b), bt = Object.keys(back).map(function (q) { return back[q] + ' ' + RES_NAME[q].toLowerCase(); }).join(', ');
-      var verb = b.done ? 'Demolish' : 'Cancel', armed = S.armed === 'rm' + b.id;
-      acts += btn('remove', armed ? 'Tap again: ' + verb.toLowerCase() + (bt ? ' (+' + bt + ')' : '') : verb + (bt ? ' · +' + bt : ''), ' data-id="' + b.id + '"', 'danger' + (armed ? ' armed' : ''));
+      var verb = b.done ? 'Demolish' : 'Cancel building', armed = S.armed === 'rm' + b.id;
+      acts += btn('remove', armed ? 'Tap again: ' + (b.done ? 'demolish' : 'cancel it') + (bt ? ' (+' + bt + ')' : '') : verb + (bt ? ' · +' + bt : ''), ' data-id="' + b.id + '"', 'danger' + (armed ? ' armed' : ''));
     }
-    if (acts) h += '<div class="cl-acts">' + acts + '</div>';
+    if (acts) h += '<div class="cl-acts cl-end">' + acts + '</div>';
     return { title: glyph(b.t) + ' ' + esc(d.name) + ' <small>' + x + ',' + y + '</small>', body: h };
   }
   function traitChips(c) {
     return c.tr.map(function (t) { var T = TRAITS[t]; return '<em class="' + (T.good > 0 ? 'good' : 'bad') + '" title="' + esc(T.info) + '">' + esc(T.name) + '</em>'; }).join('');
   }
-  function jobLabel(s, c) {
-    var t = jobType(s, c);
-    if (typeof c.job === 'number') { var b = bById(s, c.job); if (b && !(b.done && !b.dmg)) return JOBS[t].name + ' (waiting)'; }
-    return JOBS[t].name;
+  function jobSelect(s, c) {
+    var opts = jobOptions(s), h = '<select data-a="job" data-id="' + c.id + '" aria-label="Job for ' + esc(c.n) + '">';
+    opts.forEach(function (op) { h += '<option value="' + op.v + '"' + (String(c.job) === String(op.v) ? ' selected' : '') + (op.full && String(c.job) !== String(op.v) ? ' disabled' : '') + '>' + esc(op.l) + '</option>'; });
+    return h + '</select>';
   }
   function peopleHtml() {
-    var s = S.s, D = s.d, kids = 0, sick = 0, elders = 0, h = '';
+    var s = S.s, D = s.d, kids = 0, sick = 0, elders = 0, h = '', can = S.open.length > 0;
     s.c.forEach(function (c) { if (!isAdult(c, D)) kids++; if (c.sick > 0) sick++; if (ageOf(c, D) >= ELDER + traitFx(c).old) elders++; });
-    h += '<div class="cl-stats">' + kv('Adults', s.c.length - kids) + kv('Children', kids) + kv('Elders', elders) + kv('Ill', sick) + kv('Beds', housing(s)) + '</div>';
-    if (s.auto) h += '<p class="cl-note">Jobs are assigned automatically. Pick a job yourself to keep someone there (tap ⌂ to let them go again).</p>';
-    var opts = jobOptions(s);
+    h += '<div class="cl-stats">' + kv('Adults', s.c.length - kids) + kv('Children', kids) + kv('Elders', elders) + kv('Ill', sick) + kv('Idle', S.idle.length, S.idle.length ? 'warn' : '') + kv('Beds', housing(s)) + '</div>';
+    h += '<p class="cl-note">Tap a name to see them on the map.' + (s.auto ? ' Jobs fill themselves; pick one yourself to keep someone there.' : '') + '</p>';
     h += '<div class="cl-plist">';
     s.c.forEach(function (c) {
-      var a = Math.floor(ageOf(c, D)), adult = isAdult(c, D), st = [];
-      if (c.sick > 0) st.push('<em class="bad">ill ' + Math.ceil(c.sick) + 'd</em>');
+      var a = Math.floor(ageOf(c, D)), adult = isAdult(c, D), st = [], t = S.taskOf[c.id];
+      if (c.sick > 0) st.push('<em class="bad">ill</em>');
       if (!adult) st.push('<em class="kid">child</em>');
       else if (a >= ELDER + traitFx(c).old) st.push('<em>elder</em>');
       if (c.hp < 60) st.push('<em class="bad">weak</em>');
-      var sel = '';
-      if (adult) {
-        sel = '<select data-a="job" data-id="' + c.id + '" aria-label="Job for ' + esc(c.n) + '">';
-        opts.forEach(function (op) { sel += '<option value="' + op.v + '"' + (String(c.job) === String(op.v) ? ' selected' : '') + (op.full && String(c.job) !== String(op.v) ? ' disabled' : '') + '>' + esc(op.l) + '</option>'; });
-        sel += '</select>';
-      } else sel = '<span class="cl-faint">grows up in ' + Math.ceil((ADULT - ageOf(c, D)) * AGE_DAYS) + ' days</span>';
-      h += '<div class="cl-prow"><div class="cl-pl"><b>' + esc(c.n) + '</b><i>' + a + '</i>' + traitChips(c) + st.join('') + '</div>' +
-        '<div class="cl-pr"><span class="cl-hp" title="Health ' + Math.round(c.hp) + '"><s style="width:' + Math.round(c.hp) + '%" class="' + (c.hp < 40 ? 'bad' : c.hp < 70 ? 'mid' : '') + '"></s></span>' + sel +
-        (c.lock && s.auto ? '<button type="button" class="cl-lock" data-a="unlock" data-id="' + c.id + '" title="Kept in this job; tap to let auto-assign move them" aria-label="Release ' + esc(c.n) + ' to auto-assign">⌂</button>' : '') + '</div></div>';
+      h += '<div class="cl-prow"><button type="button" class="cl-pl" data-a="sel-c" data-id="' + c.id + '">' + atGlyph(t) + '<b>' + esc(c.n) + '</b><i>' + a + '</i>' + traitChips(c) + st.join('') + '</button>' +
+        '<div class="cl-pr"><span class="cl-hp" title="Health ' + Math.round(c.hp) + '"><s style="width:' + Math.round(c.hp) + '%" class="' + (c.hp < 40 ? 'bad' : c.hp < 70 ? 'mid' : '') + '"></s></span>' +
+        (adult ? jobSelect(s, c) : '') + (c.lock && s.auto ? '<button type="button" class="cl-lock" data-a="unlock" data-id="' + c.id + '" title="Kept in this job; tap to let auto-assign move them" aria-label="Release ' + esc(c.n) + ' to auto-assign">⌂</button>' : '') + '</div>' +
+        '<div class="cl-pt s-' + stateOf(t) + '"><span>' + esc(taskText(t)) + '</span>' + (t && t.idle && can ? btn('put', 'Put to work', ' data-id="' + c.id + '"', 'sm') : '') + '</div></div>';
     });
     return h + '</div>';
   }
@@ -2089,27 +2702,43 @@
     });
     return out;
   }
-  function jobsHtml() {
-    var s = S.s, h = '', counts = {}, slots = {};
-    s.c.forEach(function (c) { if (!canWork(c, s.d)) return; var t = jobType(s, c); counts[t] = (counts[t] || 0) + 1; });
-    s.b.forEach(function (b) { var d = DEF[b.t]; if (d.job && b.done && !b.dmg) slots[d.job] = (slots[d.job] || 0) + d.slots; });
-    h += '<div class="cl-row"><label class="cl-tog"><input type="checkbox" data-a="auto"' + (s.auto ? ' checked' : '') + '><span></span>Auto-assign jobs</label></div>';
-    h += '<p class="cl-note">' + (s.auto ? 'Every day colonists fill the open jobs, highest priority first. Food and firewood jump the queue when they run low; guards when raiders are near.' : 'Manual: nobody changes job unless you move them (People) or change a building’s workers.') + '</p>';
-    h += '<div class="cl-jobs">';
-    JOB_ORDER.forEach(function (j) {
-      var n = counts[j] || 0, sl = j === 'builder' ? sitesOf(s) * 3 : slots[j] || 0;
-      var right = '';
-      if (j === 'forager') right = '<span class="cl-faint">anyone without a job</span>';
-      else {
-        var p = s.pri[j];
-        right = '<span class="cl-seg" role="group" aria-label="' + JOBS[j].name + ' priority">' + ['Off', 'Low', 'Mid', 'High'].map(function (l, i) {
-          return '<button type="button" data-a="pri" data-id="' + j + '" data-n="' + i + '" class="' + (p === i ? 'on' : '') + '" aria-pressed="' + (p === i) + '"' + (s.auto ? '' : ' aria-disabled="true"') + '>' + l + '</button>';
-        }).join('') + '</span>';
-      }
-      var bl = JOBS[j].bld, info = j === 'builder' ? (sl ? ' · ' + plural(sitesOf(s), 'site') : ' · nothing to build') : j === 'forager' ? '' : sl || n ? ' / ' + sl : ' · no ' + DEF[bl].name.toLowerCase() + ' yet';
-      h += '<div class="cl-job' + (j !== 'builder' && j !== 'forager' && !sl && !n ? ' idle' : '') + '"><span><b>' + JOBS[j].name + '</b><i>' + n + info + '</i></span>' + right + '</div>';
-    });
-    h += '</div>';
+  function personHtml(cid) {
+    var s = S.s, c = cById(s, cid), t = S.taskOf[cid], D = s.d;
+    if (!c || !t) return { title: 'Gone', body: '<p class="cl-note">They are no longer part of the colony.</p>' };
+    var a = Math.floor(ageOf(c, D)), adult = isAdult(c, D), st = stateOf(t), h = '';
+    h += '<div class="cl-nowbox s-' + st + '"><i>Now</i><span>' + esc(taskText(t)) + '</span>' +
+      (t.k === 'build' ? '<span class="cl-prog"><span class="cl-pbar"><s style="width:' + Math.floor(t.site.pct * 100) + '%"></s></span><i>' + esc(etaText(t.site.eta)) + '</i></span>' : '') +
+      (t.idle ? '<span class="cl-warnt">' + esc(idleWhy(t)) + '</span>' : '') + '</div>';
+    var acts = '';
+    if (t.idle && adult && !(c.sick > 0)) acts += btn('put', 'Put to work', ' data-id="' + c.id + '"', 'primary', !S.open.length);
+    if (t.b) acts += btn('sel-b', 'Show the ' + DEF[t.b.t].name.toLowerCase() + ' ›', ' data-id="' + t.b.id + '"', 'ghost');
+    if (acts) h += '<div class="cl-acts">' + acts + '</div>';
+    if (t.idle && !S.open.length) h += '<p class="cl-note">No open jobs right now: build a workplace or add workers to one.</p>';
+    h += kv('Job', adult ? jobSelect(s, c) : 'grows up in ' + plural(Math.max(1, Math.ceil((ADULT - ageOf(c, D)) * AGE_DAYS)), 'day'));
+    if (c.lock && s.auto) h += kv('Kept', 'You picked this job. ' + btn('unlock', 'Let auto-assign move them', ' data-id="' + c.id + '"', 'sm ghost'));
+    h += kv('Age', a + (adult && a >= ELDER + traitFx(c).old ? ' · elder, works slower' : !adult ? ' · child' : ''));
+    h += kv('Health', '<span class="cl-hp"><s style="width:' + Math.round(c.hp) + '%" class="' + (c.hp < 40 ? 'bad' : c.hp < 70 ? 'mid' : '') + '"></s></span> ' + Math.round(c.hp) + (c.sick > 0 ? ' · ill, ' + plural(Math.ceil(c.sick), 'day') + ' to go' : ''));
+    if (c.tr.length) h += kv('Traits', '<span class="cl-traits">' + c.tr.map(function (q) { var T = TRAITS[q]; return '<span><em class="' + (T.good > 0 ? 'good' : 'bad') + '">' + esc(T.name) + '</em> ' + esc(T.info) + '</span>'; }).join('') + '</span>');
+    return { title: atGlyph(t) + ' ' + esc(c.n) + ' <small>' + (adult ? 'age ' + a : 'child, ' + a) + '</small>', body: h };
+  }
+  function keyHtml() {
+    function row(g, cls, label) { return '<span class="cl-lg"><b class="' + cls + '" aria-hidden="true">' + esc(g) + '</b>' + label + '</span>'; }
+    var h = '<div class="cl-sec"><div class="cl-k">Land</div><div class="cl-legend">' +
+      row('.', 'g-green', 'Meadow: farms go here') + row('T', 'g-green', 'Forest: wood; clearing it gives +5') + row('^', 'g-neutral', 'Rock: quarries go beside it') +
+      row('~', 'g-water', 'Water: docks go on the shore') + row('n', 'g-amber', 'Hills: towers are 50% stronger') + '</div></div>';
+    h += '<div class="cl-sec"><div class="cl-k">People and visitors</div><div class="cl-legend">' +
+      row('@', 's-work', 'At work in a building') + row('@', 's-build', 'Building or repairing') + row('@', 's-forage', 'Foraging for food and wood') +
+      row('@', 's-idle', 'Idle: tap to put them to work') + row('@', 's-kid', 'Child') + row('@', 's-ill', 'Ill') +
+      row('&', 'g-purple', 'A trading caravan') + row('x', 'g-bad', 'Bandits on the way') + '</div></div>';
+    h += '<div class="cl-sec"><div class="cl-k">Marks</div><div class="cl-legend">' +
+      '<span class="cl-lg"><b class="g-site" aria-hidden="true">H</b>Dashed: being built. The bar fills as it goes; the number is its place in line</span>' +
+      '<span class="cl-lg"><b class="g-pips" aria-hidden="true">••</b>Dots: workers there (faint dots are open jobs)</span>' +
+      '<span class="cl-lg"><b class="g-bad" aria-hidden="true">!</b>Damaged: builders will repair it</span>' +
+      '<span class="cl-lg"><b class="g-sel" aria-hidden="true"></b>Selected. Tap it again, tap empty ground or press Esc to let go</span>' +
+      '<span class="cl-lg"><b class="g-line" aria-hidden="true">- -</b>Where the selected colonist works</span></div></div>';
+    h += '<div class="cl-sec"><div class="cl-k">Buildings</div><div class="cl-legend two">' +
+      BUILDINGS.map(function (d) { return '<span class="cl-lg">' + glyph(d.id) + esc(d.name) + '</span>'; }).join('') + '</div>' +
+      '<p class="cl-note">Farms change through the year: <b>,</b> sown, <b>;</b> growing, <b>"</b> ripe, <b>Y</b> harvest, <b>=</b> fallow.</p></div>';
     return h;
   }
   function techHtml() {
@@ -2180,20 +2809,13 @@
     return h + '</ol>';
   }
   function overviewHtml() {
-    var s = S.s, D = Math.floor(s.d), R = rates(s), o = R.o, caps = capsOf(s), h = '';
-    h += '<div class="cl-ov">';
-    var rows = [
-      ['food', o.food + o.harv, o.foodC + o.spoil, 'fish, forage' + (o.harv ? ', harvest' : '') + (seasonOf(D) === 1 ? ', greens' : '') + ' · meals' + (o.tavern ? ', tavern' : '') + ', spoilage'],
-      ['wood', o.wood, o.woodC, 'felling, foraging · firewood' + (o.smith ? ', workshop' : '')],
-      ['stone', o.stone, o.stoneC, 'quarry' + (o.smith ? ' · workshop' : '')],
-      ['tools', o.smith, o.toolsC, 'workshop · wear'],
-      ['med', o.med, o.medC, 'healer · the sick'],
-      ['coin', o.coin, 0, 'market trader']
-    ];
-    rows.forEach(function (r) {
-      var k = r[0];
-      h += '<div class="cl-ovr"><span><b>' + RES_NAME[k] + '</b><u>' + esc(r[3]) + '</u></span><span class="num">' + fmt(Math.floor(s.r[k])) + (k !== 'coin' ? '<i>/' + fmt(caps[k]) + '</i>' : '') + '</span>' +
-        '<span class="num up">' + (r[1] >= 0.05 ? '+' + r[1].toFixed(1) : '·') + '</span><span class="num dn">' + (r[2] >= 0.05 ? '−' + r[2].toFixed(1) : '·') + '</span></div>';
+    var s = S.s, D = Math.floor(s.d), R = S.lastRates, o = R.o, caps = capsOf(s), L = ledger(s), hl = S.sheet && S.sheet.x, h = '';
+    h += '<div class="cl-ov"><div class="cl-ovh"><i>Store</i><i>Have</i><i>A day</i></div>';
+    RES.forEach(function (k) {
+      var parts = partsOf(L, k), rt = R[k];
+      var src = parts.length ? parts.map(function (p) { return '<span class="' + (p[1] > 0 ? 'up' : 'dn') + '">' + esc(p[0]) + ' ' + fmtRate(p[1]) + '</span>'; }).join('') : '<span>' + (k === 'coin' ? 'a market trader, or selling to caravans' : 'nothing in or out') + '</span>';
+      h += '<div class="cl-ovr' + (hl === k ? ' on' : '') + '" data-k="' + k + '"><span><b>' + RES_NAME[k] + '</b><u>' + src + '</u></span><span class="num">' + fmt(Math.floor(s.r[k])) + (k !== 'coin' ? '<i>/' + fmt(caps[k]) + '</i>' : '') + '</span>' +
+        '<span class="num ' + (rt > 0.05 ? 'up' : rt < -0.05 ? 'dn' : '') + '">' + fmtRate(rt) + '</span></div>';
     });
     h += '</div>';
     var fd = R.food < 0 ? s.r.food / -R.food : Infinity, wd = R.wood < 0 ? s.r.wood / -R.wood : Infinity;
@@ -2252,16 +2874,20 @@
   function cardHtml(c) {
     var s = S.s, k = c.k, d = c.d, h = '';
     if (k === 'help') {
+      var nx = d && S.next;
       return '<div class="cl-title">' + esc(NAME.toUpperCase()) + '</div><pre class="cl-art" aria-hidden="true">' + esc(ART) + '</pre>' +
         (d ? '<p>Six settlers, a campfire and a little food at <b>' + esc(s.name) + '</b>. Help them through the seasons.</p>' : '') +
+        '<div class="cl-k">Start here</div><ol class="cl-start">' +
+        '<li><b>Food first.</b> Open <b>Build</b>, pick a fishing dock or a farm, then tap a highlighted tile.</li>' +
+        '<li><b>Then roofs.</b> A house sleeps four; everyone needs one before winter.</li>' +
+        '<li><b>Watch the line under the date.</b> It says what’s being built, who’s idle and what to do next. Tap it to act.</li></ol>' +
         '<div class="cl-keys">' +
-        '<span><b>Tap the map</b> to look at a tile; <b>Build</b> to place houses, farms, a dock and more on highlighted tiles.</span>' +
-        '<span><b>Food, firewood, a roof:</b> farms are sown in spring and harvested in autumn; winter needs stores and wood.</span>' +
-        '<span><b>Jobs</b> fill themselves by priority; pick someone’s job in <b>People</b> to keep them there.</span>' +
-        '<span><b>Caravans</b> trade, <b>bandits</b> raid (walls, towers and guards help), and events ask you to choose.</span>' +
-        '<span><b>While you’re away</b> the colony carries on at a day an hour, up to 3 days. Pause to stop the clock.</span>' +
-        '</div><p class="cl-sub">' + (S.coarse ? 'Drag to pan, pinch or −/+ to zoom.' : 'Arrows move the cursor, Enter inspects, B builds, Space pauses, 1/2/4 set the speed.') + '</p>' +
-        '<button type="button" class="cl-go" data-a="card-ok">' + (d ? 'Begin' : 'Back to the colony') + '</button>';
+        '<span><b>Tap anything</b> on the map to see who works there. Tap it again, tap empty ground or press Esc to let go.</span>' +
+        '<span><b class="cl-at s-work">@</b> are your people; an amber <b class="cl-at s-idle">@</b> is idle. <b>Key</b>, beside the zoom buttons, explains every symbol.</span>' +
+        '<span><b>Jobs</b> fill themselves (see <b>Work</b>). While you’re away the colony carries on, a day an hour for up to 3 days.</span>' +
+        '</div><p class="cl-sub">' + (S.coarse ? 'Drag to pan, pinch or −/+ to zoom, long-press the map to cancel.' : 'Arrows move the cursor, Enter selects, Esc lets go, B builds, K shows the key, Space pauses, 1/2/4 set the speed.') + '</p>' +
+        (nx && nx.ok ? '<button type="button" class="cl-go" data-a="card-next" data-id="' + nx.t + '">Begin: build ' + esc(art(DEF[nx.t].name)) + '</button><button type="button" class="cl-lnk" data-a="card-ok">Look around first</button>'
+          : '<button type="button" class="cl-go" data-a="card-ok">' + (d ? 'Begin' : 'Back to the colony') + '</button>');
     }
     if (k === 'away') {
       var L = awayLines(d.rep);
@@ -2275,9 +2901,11 @@
       if (!e) return '';
       var E2 = EVENTS[e.k];
       h = '<div class="cl-title">' + esc(E2.title.toUpperCase()) + '</div><p>' + esc(E2.text(s, e)) + '</p><div class="cl-choices">';
+      var first = -1;     // the first choice you can afford gets the strong style
+      E2.choices.forEach(function (ch, i) { if (first < 0 && choiceOk(s, ch)) first = i; });
       E2.choices.forEach(function (ch, i) {
         var can = choiceOk(s, ch);
-        h += '<button type="button" class="cl-go' + (i ? ' alt' : '') + '" data-a="choose" data-id="' + e.id + '" data-n="' + ch.id + '"' + (can ? '' : ' aria-disabled="true"') + '>' + esc(ch.label) + (can ? '' : ' <i>(not enough)</i>') + '</button>';
+        h += '<button type="button" class="cl-go cl-ch' + (i !== first ? ' alt' : '') + '" data-a="choose" data-id="' + e.id + '" data-n="' + ch.id + '"' + (can ? '' : ' aria-disabled="true"') + '><b>' + esc(ch.label) + (can ? '' : ' <i>(need ' + esc(lackText(s, ch.need)) + ')</i>') + '</b>' + (ch.hint ? '<span>' + esc(ch.hint) + '</span>' : '') + '</button>';
       });
       return h + '</div><p class="cl-sub">The colony waits while you decide. Later: ' + esc(defLabel(s, e)) + ' after ' + shortDate(e.exp) + '.</p>' +
         '<button type="button" class="cl-lnk" data-a="card-ok">Decide later</button>';
@@ -2294,10 +2922,13 @@
         '<button type="button" class="cl-go alt" data-a="card-ok">Ready</button>';
     }
     if (k === 'raid') {
-      var r = d;
+      var r = d, lt = Object.keys(r.loot || {}).map(function (g) { return r.loot[g] + ' ' + RES_NAME[g].toLowerCase(); });
       return '<div class="cl-title ' + (r.won ? 'cl-ok' : 'cl-bad') + '">' + (r.won ? 'RAID REPELLED' : 'RAIDED') + '</div>' +
-        '<ol class="cl-rounds">' + r.rounds.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol>' +
+        '<div class="cl-stats">' + kv('Bandits', r.n0) + kv('Brought down', r.n0 - r.left) + kv('Wounded', r.hurt.length, r.hurt.length ? 'warn' : '') + kv('Fallen', r.dead.length, r.dead.length ? 'bad' : '') + '</div>' +
         (r.dead.length ? '<p class="cl-bad">Fallen: ' + esc(r.dead.join(', ')) + '.</p>' : '') +
+        (lt.length ? '<p class="cl-bad">Stolen: ' + esc(lt.join(', ')) + '.</p>' : '') +
+        (r.burned ? '<p class="cl-bad">The ' + esc(r.burned.toLowerCase()) + ' was set alight; builders will repair it.</p>' : '') +
+        '<div class="cl-k">How it went</div><ol class="cl-rounds">' + r.rounds.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol>' +
         '<button type="button" class="cl-go" data-a="card-ok">' + (r.won ? 'Well fought' : 'Rebuild') + '</button>';
     }
     if (k === 'over') {
@@ -2353,6 +2984,8 @@
   function render() {
     if (!S) return;
     S.lastRates = rates(S.s);
+    derive();
+    if (S.sheet) { if (S.sheet.k === 'person' && !cById(S.s, S.sheet.x)) closeSheet(); else S.sel = selFor(S.sheet.k, S.sheet.x); }
     renderHud(); renderAlerts(); renderTabs(); renderTicker();
     if (S.sheet) renderSheet(false);
     S.placeBar.hidden = !S.placing;
@@ -2425,31 +3058,37 @@
     persist();
   }
 
-  // ---- placement ----
+  // ---- placement: a banner up top says what's being placed and how to get out ----
   function startPlacing(t) {
     var d = DEF[t], s = S.s;
     if (d.tech && !tech(s, d.tech)) { toast('The ' + d.name.toLowerCase() + ' needs ' + TECH[d.tech].name + ' research first.'); return; }
     if (d.max && countB(s, t) >= d.max) { toast('You already have ' + (d.max === 1 ? 'one' : d.max) + '.'); return; }
-    if (!afford(s, costOf(s, t))) { toast('Not enough materials for a ' + d.name.toLowerCase() + '.'); return; }
-    S.placing = t; S.ghost = null; S.pvKey = '';
+    if (!afford(s, costOf(s, t))) { toast('Not enough for ' + art(d.name) + ': needs ' + lackText(s, costOf(s, t)) + '.'); return; }
+    S.placing = t; S.ghost = null; S.pvKey = ''; S.wallN = 0;
     closeSheet();
     var pv = placeValid(), any = false;
     for (var i = 0; i < pv.length; i++) if (!pv[i]) { any = true; break; }
-    if (!any) { S.placing = null; toast('There’s nowhere to put a ' + d.name.toLowerCase() + ' within reach.'); return; }
-    say('Placing ' + d.name + ': tap a highlighted tile.');
+    if (!any) { S.placing = null; toast('There’s nowhere to put ' + art(d.name) + ' within reach.'); return; }
+    S.root.classList.add('cl-placing');
+    say('Placing ' + d.name + ': tap a highlighted tile. ' + (S.coarse ? 'Long-press to cancel.' : 'Escape cancels.'));
     render(); draw();
   }
-  function stopPlacing() { S.placing = null; S.ghost = null; S.placeBar.hidden = true; render(); draw(); }
+  function stopPlacing() { S.placing = null; S.ghost = null; S.placeBar.hidden = true; S.root.classList.remove('cl-placing'); render(); draw(); }
   function renderPlaceBar() {
-    var s = S.s, d = DEF[S.placing], g = S.ghost, h;
-    if (!g) h = '<span>' + glyph(d.id) + ' <b>' + esc(d.name) + '</b> · ' + costHtml(s, costOf(s, d.id)) + ' · tap a highlighted tile</span>';
-    else {
-      var why = canPlace(s, d.id, g[0], g[1]), adj = adjOf(s, { t: d.id, x: g[0], y: g[1] }), bonus = '';
-      if (['farm', 'dock', 'lumber', 'quarry', 'tower', 'house'].indexOf(d.id) >= 0) bonus = ' · ' + (d.id === 'house' ? 'firewood ' + Math.round(adj.mul * 100) + '%' : (adj.mul >= 1 ? '+' : '−') + Math.round(Math.abs(adj.mul - 1) * 100) + '%') + ' (' + esc(adj.why) + ')';
-      h = '<span>' + glyph(d.id) + ' <b>' + esc(d.name) + '</b> at ' + g[0] + ',' + g[1] + (why ? ' · <span class="cl-bad">' + esc(WHY[why]) + '</span>' : bonus) + '</span>' +
-        (why ? '' : '<button type="button" class="cl-btn primary" data-a="place-ok">Build</button>');
+    var s = S.s, d = DEF[S.placing], g = S.ghost, why = g ? canPlace(s, d.id, g[0], g[1]) : '', line, bonus = '';
+    if (g && !why && ['farm', 'dock', 'lumber', 'quarry', 'tower', 'house'].indexOf(d.id) >= 0) {
+      var adj = adjOf(s, { t: d.id, x: g[0], y: g[1] });
+      bonus = ' · ' + (d.id === 'house' ? 'firewood ' + Math.round(adj.mul * 100) + '%' : (adj.mul >= 1 ? '+' : '−') + Math.round(Math.abs(adj.mul - 1) * 100) + '%') + ' (' + esc(adj.why) + ')';
     }
-    h += '<button type="button" class="cl-btn ghost" data-a="place-cancel">Cancel</button>';
+    if (!g) line = 'Tap a highlighted tile' + (S.kbd ? ' (arrows, then Enter)' : '');
+    else if (why) line = '<span class="cl-bad">' + esc(WHY[why]) + '</span>';
+    else line = 'At ' + g[0] + ',' + g[1] + bonus + '. Tap it again to build';
+    var walls = S.placing === 'wall' && S.wallN > 0;
+    var h = '<div class="cl-pt1"><span class="cl-k">Placing</span>' + glyph(d.id) + '<b>' + esc(d.name) + '</b><span class="cl-pcost">' + costHtml(s, costOf(s, d.id)) + '</span></div>' +
+      '<div class="cl-pt2">' + line + '</div>' +
+      '<div class="cl-pa">' + (g && !why ? '<button type="button" class="cl-btn primary" data-a="place-ok">Build here</button>' : '') +
+      '<button type="button" class="cl-btn" data-a="place-cancel">' + (walls ? 'Done' : 'Cancel') + '</button></div>' +
+      '<div class="cl-pt3">' + (walls ? plural(S.wallN, 'segment') + ' placed. ' : '') + (S.coarse ? 'Long-press the map to cancel.' : 'Esc or right-click to cancel.') + '</div>';
     if (h !== S.pbSig) { S.pbSig = h; S.placeBar.innerHTML = h; }
   }
   function plan(t, x, y) {
@@ -2458,48 +3097,79 @@
     buzz(10);
     logMsg(s, s.d, DEF[t].name + ' planned at ' + x + ',' + y + '.', 'build');
     S.dirty = true; S.pvKey = '';
-    S.sel = [x, y];
     return true;
   }
   function doPlace(x, y) {
     var t = S.placing;
     if (!plan(t, x, y)) return;
-    // walls: keep placing; anything else: done
-    if (t === 'wall' && afford(S.s, costOf(S.s, t))) { S.ghost = null; say('Wall placed. Tap another tile, or Cancel.'); render(); draw(); return; }
+    // walls: keep placing; anything else: done, and show the new site (its place in line, who's on it)
+    if (t === 'wall' && afford(S.s, costOf(S.s, t))) { S.wallN = (S.wallN || 0) + 1; S.ghost = null; say('Wall placed. Tap another tile, or Done.'); render(); draw(); return; }
     stopPlacing();
+    openSheet('tile', [x, y]);
+    render(); draw();
     persist();
   }
 
   // ---- input ----
   function tileAt(cx, cy) {
-    var r = S.cv.getBoundingClientRect();
-    return [Math.floor(S.vx + (cx - r.left) / S.cs), Math.floor(S.vy + (cy - r.top) / S.cs)];
+    var r = S.cv.getBoundingClientRect(), fx = S.vx + (cx - r.left) / S.cs, fy = S.vy + (cy - r.top) / S.cs, x = Math.floor(fx), y = Math.floor(fy);
+    return [x, y, fx - x, fy - y];
   }
-  function tapTile(x, y) {
-    if (x < 0 || y < 0 || x >= W || y >= H) return;
+  function selName(h) {
+    if (h.cid != null) { var c = cById(S.s, h.cid); return c ? c.n + ': ' + taskText(S.taskOf[h.cid]) : ''; }
+    var b = h.bid != null ? bById(S.s, h.bid) : null;
+    return b ? where(b) : TERRAIN[terrainAt(mapOf(S.s), h.x, h.y)].name + ' ' + h.x + ',' + h.y;
+  }
+  // A tap on the map: place (when placing), select, or let go. Tapping what's selected, or empty
+  // ground while anything is open, lets go.
+  function tapTile(x, y, fx, fy) {
+    var out = x < 0 || y < 0 || x >= W || y >= H;
     if (S.placing) {
+      if (out) return;
       var why = canPlace(S.s, S.placing, x, y);
       if (S.ghost && S.ghost[0] === x && S.ghost[1] === y && !why) { doPlace(x, y); return; }
-      S.ghost = [x, y];
+      S.ghost = [x, y]; S.cur = [x, y];
       if (why) say(WHY[why]);
       render(); draw();
       return;
     }
-    S.sel = [x, y];
-    openSheet('tile', [x, y]);
-    draw();
+    var h = out ? null : hitAt(x, y, fx == null ? 0.5 : fx, fy == null ? 0.5 : fy);
+    if (h) S.cur = [x, y];
+    if (S.sheet && (!h || sameSel(S.sel, h) || (h.bid == null && h.cid == null))) { closeSheet(); say('Deselected'); render(); draw(); return; }
+    if (!h) return;
+    if (h.cid != null) openSheet('person', h.cid); else openSheet('tile', [x, y]);
+    say(selName(h));
+    render(); draw();
   }
+  // Right-click, a long press or Escape: step out of whatever is going on.
+  function backOut() {
+    if (S.placing) { stopPlacing(); say('Placement canceled'); return true; }
+    if (S.sheet) { closeSheet(); say('Deselected'); render(); draw(); return true; }
+    return false;
+  }
+  function longPress() {
+    if (!S || S.card) return;
+    if (S.drag) { if (S.drag.lp) return; S.drag.lp = true; }
+    if (Date.now() - (S.lpAt || 0) < 700) return;
+    S.lpAt = Date.now();
+    if (backOut()) buzz(15);
+  }
+  function clearLP() { if (S && S.lpT) { try { S.lpW.clearTimeout(S.lpT); } catch (e) {} S.lpT = 0; } }
   function onPointerDown(e) {
     if (!S || e.button > 0) return;
     try { S.stage.focus({ preventScroll: true }); } catch (er) {}
     S.ptrs[e.pointerId] = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY };
     try { S.cv.setPointerCapture(e.pointerId); } catch (er) {}
     var ids = Object.keys(S.ptrs);
+    clearLP();
     if (ids.length === 2) {
       var a = S.ptrs[ids[0]], b = S.ptrs[ids[1]];
       S.pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), zi: S.zi };
       S.drag = null;
-    } else if (ids.length === 1) S.drag = { x: e.clientX, y: e.clientY, vx: S.vx, vy: S.vy, moved: false };
+    } else if (ids.length === 1) {
+      S.drag = { x: e.clientX, y: e.clientY, vx: S.vx, vy: S.vy, moved: false };
+      if (e.pointerType !== 'mouse') { S.lpW = win(); S.lpT = S.lpW.setTimeout(function () { if (!S) return; S.lpT = 0; if (S.drag && !S.drag.moved && !S.pinch) longPress(); }, 520); }
+    }
   }
   function onPointerMove(e) {
     if (!S || !S.ptrs[e.pointerId]) return;
@@ -2517,18 +3187,19 @@
     if (!dr) return;
     var dx = e.clientX - dr.x, dy = e.clientY - dr.y;
     if (!dr.moved && Math.abs(dx) + Math.abs(dy) < 7) return;
-    dr.moved = true;
+    dr.moved = true; clearLP();
     S.vx = dr.vx - dx / S.cs; S.vy = dr.vy - dy / S.cs;
     clampView(); requestDraw();
   }
   function onPointerUp(e) {
     if (!S || !S.ptrs[e.pointerId]) return;
     delete S.ptrs[e.pointerId];
+    clearLP();
     var left = Object.keys(S.ptrs).length;
     if (S.pinch) { if (left < 2) { S.pinch = null; S.drag = null; } return; }
     var dr = S.drag;
     S.drag = null;
-    if (dr && !dr.moved && e.type === 'pointerup' && !S.card) { var t = tileAt(e.clientX, e.clientY); tapTile(t[0], t[1]); }
+    if (dr && !dr.moved && !dr.lp && e.type === 'pointerup' && !S.card) { var t = tileAt(e.clientX, e.clientY); tapTile(t[0], t[1], t[2], t[3]); }
   }
   function onWheel(e) {
     if (!S) return;
@@ -2539,13 +3210,20 @@
     S.vx += (e.shiftKey ? e.deltaY : e.deltaX) * k / S.cs; S.vy += (e.shiftKey ? 0 : e.deltaY) * k / S.cs;
     clampView(); requestDraw();
   }
+  function cursorBase() {
+    if (S.placing && S.ghost) return S.ghost;
+    if (S.cur) return S.cur;
+    if (S.sel) { if (S.sel.cid != null) { var p = spotOf(S.sel.cid); if (p) return [p.tx, p.ty]; } else return [S.sel.x, S.sel.y]; }
+    var f = fireOf(S.s);
+    return [f.x, f.y];
+  }
   function moveCursor(dx, dy) {
-    var c = S.placing ? (S.ghost || S.sel || [fireOf(S.s).x, fireOf(S.s).y]) : (S.sel || [fireOf(S.s).x, fireOf(S.s).y]);
-    var n = [clamp(c[0] + dx, 0, W - 1), clamp(c[1] + dy, 0, H - 1)];
-    if (S.placing) S.ghost = n; else S.sel = n;
+    var c = cursorBase(), n = [clamp(c[0] + dx, 0, W - 1), clamp(c[1] + dy, 0, H - 1)];
+    S.cur = n;
+    if (S.placing) S.ghost = n;
     ensureVisible(n[0], n[1]);
-    var M = mapOf(S.s), b = bAt(S.s, n[0], n[1]);
-    say((b ? DEF[b.t].name : TERRAIN[terrainAt(M, n[0], n[1])].name) + ', ' + n[0] + ',' + n[1]);
+    var M = mapOf(S.s), b = bAt(S.s, n[0], n[1]), L = S.ppl && S.ppl.tiles[n[1] * W + n[0]];
+    say((b ? DEF[b.t].name : TERRAIN[terrainAt(M, n[0], n[1])].name) + (L ? ', ' + plural(L.length, 'colonist') : '') + ', ' + n[0] + ',' + n[1]);
     if (S.placing) render();
     draw();
   }
@@ -2561,8 +3239,8 @@
       if (!inPanel && !S.card && !S.sheet && !S.placing) return;
       e.preventDefault(); e.stopPropagation();
       if (S.card) { if (S.card.k !== 'over') hideCard(); }
-      else if (S.placing) stopPlacing();
-      else if (S.sheet) closeSheet();
+      else if (S.placing) { stopPlacing(); say('Placement canceled'); }
+      else if (S.sheet) { if (S.sheet.from) back(); else closeSheet(); say('Deselected'); render(); draw(); }
       else closePanel();
       return;
     }
@@ -2577,13 +3255,8 @@
     }
     if (onMap && k === 'Enter') {
       e.preventDefault();
-      if (S.placing) {
-        var g = S.ghost;
-        if (g) tapTile(g[0], g[1]);
-        else { g = S.sel || [fireOf(S.s).x, fireOf(S.s).y]; S.ghost = [g[0], g[1]]; render(); draw(); }
-        return;
-      }
-      var c = S.sel || [fireOf(S.s).x, fireOf(S.s).y];
+      var c = cursorBase();
+      if (S.placing && !S.ghost) { S.ghost = [c[0], c[1]]; S.cur = S.ghost; render(); draw(); return; }
       tapTile(c[0], c[1]);
       return;
     }
@@ -2591,7 +3264,9 @@
     if (k === ' ' || k === 'p' || k === 'P') { e.preventDefault(); if (!e.repeat) act('spd', null, S.s.paused ? String(S.s.spd) : '0'); return; }
     if (k === '1' || k === '2' || k === '4') { e.preventDefault(); act('spd', null, k); return; }
     if (k === '0') { e.preventDefault(); act('spd', null, '0'); return; }
-    if (k === 'b' || k === 'B') { e.preventDefault(); if (S.sheet && S.sheet.k === 'build') closeSheet(); else openSheet('build'); return; }
+    if (k === 'b' || k === 'B') { e.preventDefault(); openTab('build'); render(); return; }
+    if (k === 'k' || k === 'K') { e.preventDefault(); act('key'); return; }
+    if (k === 'w' || k === 'W') { e.preventDefault(); openTab('work'); render(); return; }
     if (k === '+' || k === '=') { e.preventDefault(); setZoom(S.zi + 1); return; }
     if (k === '-' || k === '_') { e.preventDefault(); setZoom(S.zi - 1); return; }
   }
@@ -2605,10 +3280,31 @@
     }
     if (a !== 'remove' && a !== 'new') S.armed = '';
     switch (a) {
-      case 'tab':
-        if (S.sheet && S.sheet.k === id) closeSheet(); else { if (S.placing) stopPlacing(); openSheet(id); }
+      case 'tab': openTab(id); break;
+      case 'sheet-x': closeSheet(); say('Closed'); break;
+      case 'back': back(); break;
+      case 'now': nowGo(); return;
+      case 'idle': openTab('work'); break;
+      case 'key': openTab('key'); break;
+      case 'res':
+        if (S.sheet && S.sheet.k === 'overview' && S.sheet.x === id) closeSheet(); else { if (S.placing) stopPlacing(); openSheet('overview', id); }
         break;
-      case 'sheet-x': closeSheet(); break;
+      case 'sel-b':
+        var sb = bById(s, +id);
+        if (sb) openSheet('tile', [sb.x, sb.y], fromHere());
+        break;
+      case 'sel-c': if (cById(s, +id)) openSheet('person', +id, fromHere()); break;
+      case 'put': putMsg(putToWork(s, +id), +id); break;
+      case 'put-all':
+        r = putAllToWork(s);
+        if (r) { S.dirty = true; buzz(8); toast(plural(r, 'colonist') + ' put to work.', 'success'); } else toast('No open jobs right now.');
+        break;
+      case 'fix-builder':
+        r = assignBuilder(s);
+        if (r.ok) { S.dirty = true; buzz(8); toast(r.who + ' will build now.', 'success'); } else toast(r.err === 'none' ? 'Nobody is free to build.' : 'Nothing to build.');
+        break;
+      case 'fix-pri': setPri(s, 'builder', 3); S.dirty = true; toast('Builder priority set to High.', 'success'); break;
+      case 'card-next': hideCard(); startPlacing(id); return;
       case 'spd':
         if (!S.hold) react(liveTick(s, Date.now()));
         setSpeed(s, +v, Date.now());
@@ -2617,7 +3313,7 @@
       case 'zoom-in': setZoom(S.zi + 1); break;
       case 'zoom-out': setZoom(S.zi - 1); break;
       case 'home': centerOn(fireOf(s).x, fireOf(s).y); requestDraw(); break;
-      case 'overview': if (S.sheet && S.sheet.k === 'overview') closeSheet(); else { if (S.placing) stopPlacing(); openSheet('overview'); } break;
+      case 'overview': openTab('overview'); break;
       case 'pick': startPlacing(id); return;
       case 'build-here':
         var sx = S.sheet && S.sheet.x;
@@ -2633,13 +3329,13 @@
         var b = bById(s, +id);
         if (b) { setWant(s, b.id, b.want + (+el.getAttribute('data-d'))); S.dirty = true; }
         break;
-      case 'prio': if (prioritize(s, +id)) { toast('Builders will do this one next.'); S.dirty = true; } break;
+      case 'prio': if (prioritize(s, +id)) { toast('Builders will do this one next.', 'success'); S.dirty = true; } break;
       case 'remove':
         if (S.armed !== 'rm' + id) { S.armed = 'rm' + id; break; }
         S.armed = '';
         var bb = bById(s, +id);
         r = removeB(s, +id);
-        if (r.ok) { logMsg(s, s.d, DEF[bb.t].name + ' ' + r.was + '.', 'build'); S.dirty = true; S.pvKey = ''; closeSheet(); persist(); }
+        if (r.ok) { logMsg(s, s.d, DEF[bb.t].name + ' ' + r.was + '.', 'build'); S.dirty = true; S.pvKey = ''; if (S.sheet && S.sheet.from) back(); else closeSheet(); persist(); }
         break;
       case 'unlock': setLock(s, +id, false); S.dirty = true; break;
       case 'pri': setPri(s, id, +el.getAttribute('data-n')); S.dirty = true; break;
@@ -2666,9 +3362,9 @@
       case 'card-ev': queueCard('event', +id); return;
       case 'card-warn': queueCard('warn'); return;
       case 'card-over': queueCard('over'); return;
-      case 'sheet-overview': openSheet('overview'); return;
-      case 'sheet-trade': openSheet('trade'); return;
-      case 'sheet-tech': openSheet('tech'); return;
+      case 'sheet-overview': if (S.placing) stopPlacing(); openSheet('overview'); break;
+      case 'sheet-trade': if (S.placing) stopPlacing(); openSheet('trade'); break;
+      case 'sheet-tech': if (S.placing) stopPlacing(); openSheet('tech'); break;
       case 'build-house': startPlacing('house'); return;
       case 'choose':
         r = answer(s, +id, el.getAttribute('data-n'));
@@ -2684,10 +3380,34 @@
     }
     render(); draw();
   }
+  function putMsg(r, cid) {
+    var s = S.s, c = cById(s, cid);
+    if (r.ok) {
+      var b = typeof r.job === 'number' ? bById(s, r.job) : null;
+      S.dirty = true; buzz(8);
+      toast((c ? c.n : 'They') + (b ? ' now works at the ' + DEF[b.t].name.toLowerCase() + ' (' + JOBS[r.type].name.toLowerCase() + ').' : ' will help build.'), 'success');
+      return;
+    }
+    toast({ none: 'No open jobs right now: build a workplace first.', sick: 'They’re ill; they’ll go back to work once well.', child: 'Children don’t work yet.' }[r.err] || 'Can’t do that.');
+  }
+  // The Now line: go to whatever it's talking about.
+  function nowGo() {
+    var h = S.nowAct;
+    if (!h) return;
+    if (h.a === 'over') { queueCard('over'); return; }
+    if (h.a === 'site') {
+      var b = bById(S.s, h.id);
+      if (b) { if (S.placing) stopPlacing(); if (S.sheet && S.sheet.k === 'tile' && S.sel && S.sel.bid === b.id) closeSheet(); else openSheet('tile', [b.x, b.y]); }
+    } else if (h.a === 'work') openTab('work');
+    else if (h.a === 'tech') openTab('tech');
+    else if (h.a === 'next') { if (S.next && S.next.ok && !S.placing) { startPlacing(h.id); return; } openTab('build'); }
+    render(); draw();
+  }
   function newColony() {
     var t = Date.now();
     S.s = newSave((Math.random() * 4294967295) >>> 0, t);
-    S.sel = null; S.placing = null; S.ghost = null; S.pvKey = ''; S.seenLog = '';
+    S.sel = null; S.cur = null; S.placing = null; S.ghost = null; S.pvKey = ''; S.seenLog = ''; S.ppl = null; S.nextKey = '';
+    S.root.classList.remove('cl-placing'); S.placeBar.hidden = true;
     S.cards = []; if (S.card) { S.card = null; S.ovl.hidden = true; S.ovl.innerHTML = ''; S.root.classList.remove('cl-dim'); }
     closeSheet();
     centerOn(fireOf(S.s).x, fireOf(S.s).y);
@@ -2701,6 +3421,7 @@
     if (!S) return;
     var s = S;
     try { if (!s.hold) liveTick(s.s, Date.now()); else s.s.rt = Date.now(); if (!s.noSave) sset(SAVE_KEY, JSON.stringify(s.s)); } catch (e) {}
+    clearLP();
     stopTimer();
     unbindWin();
     if (s.drawQ) { try { win().cancelAnimationFrame(s.drawQ); } catch (e) {} }
@@ -2733,16 +3454,17 @@
       return;
     }
     var body = '<div class="cl" tabindex="-1">' +
-      '<div class="cl-hud"><button type="button" class="cl-res" data-a="overview" aria-label="Stores and needs"></button>' +
+      '<div class="cl-hud"><div class="cl-res" role="group" aria-label="Stores">' + RES.map(function (k) { return '<button type="button" class="cl-r" data-a="res" data-id="' + k + '"></button>'; }).join('') + '</div>' +
       '<div class="cl-bar"><button type="button" class="cl-date" data-a="overview"></button><button type="button" class="cl-pop" data-a="tab" data-id="people"></button>' +
       '<button type="button" class="cl-mood" data-a="overview"></button>' +
       '<span class="cl-spd" role="group" aria-label="Speed"><button type="button" data-a="spd" data-spd="0" aria-label="Pause" title="Pause (Space)">' + IC_PAUSE + '</button>' +
-      '<button type="button" data-a="spd" data-spd="1" title="1× · a day a minute">1×</button><button type="button" data-a="spd" data-spd="2" title="2×">2×</button><button type="button" data-a="spd" data-spd="4" title="4×">4×</button></span></div></div>' +
-      '<div class="cl-main"><div class="cl-stage" tabindex="0" aria-label="Map. Arrow keys move the cursor, Enter looks at a tile.">' +
+      '<button type="button" data-a="spd" data-spd="1" title="1× · a day a minute">1×</button><button type="button" data-a="spd" data-spd="2" title="2×">2×</button><button type="button" data-a="spd" data-spd="4" title="4×">4×</button></span></div>' +
+      '<div class="cl-now"><button type="button" class="cl-nw" data-a="now"></button><button type="button" class="cl-idle" data-a="idle" hidden></button></div></div>' +
+      '<div class="cl-main"><div class="cl-stage" tabindex="0" aria-label="Map. Arrow keys move the cursor, Enter selects, Escape lets go.">' +
       '<canvas class="cl-cv"></canvas><div class="cl-alerts"></div>' +
-      '<div class="cl-zoom"><button type="button" data-a="zoom-out" aria-label="Zoom out">−</button><button type="button" data-a="home" aria-label="Back to the campfire" title="Back to the campfire">⌖</button><button type="button" data-a="zoom-in" aria-label="Zoom in">+</button></div>' +
+      '<div class="cl-zoom"><button type="button" data-a="zoom-out" aria-label="Zoom out">−</button><button type="button" data-a="home" aria-label="Back to the campfire" title="Back to the campfire">⌖</button><button type="button" data-a="zoom-in" aria-label="Zoom in">+</button><button type="button" class="cl-keyb" data-a="key" aria-label="Map key" title="What the symbols mean (K)">Key</button></div>' +
       '<div class="cl-ticker" aria-hidden="true"></div><div class="cl-place" hidden></div><div class="cl-pausedtag" aria-hidden="true">Paused</div></div>' +
-      '<div class="cl-sheet" hidden><div class="cl-sh-head"><span class="cl-sh-t"></span><button type="button" class="cl-sh-x" data-a="sheet-x" aria-label="Close">×</button></div><div class="cl-sh-body"></div></div></div>' +
+      '<div class="cl-sheet" hidden><div class="cl-sh-head"><button type="button" class="cl-sh-b" data-a="back" hidden></button><span class="cl-sh-t"></span><button type="button" class="cl-sh-x" data-a="sheet-x" aria-label="Close" title="Close (Esc)">✕</button></div><div class="cl-sh-body"></div></div></div>' +
       '<nav class="cl-tabs" role="tablist" aria-label="Colony"></nav>' +
       '<div class="cl-ovl" hidden></div><div class="cl-live" aria-live="polite"></div></div>';
     var p = Cade.mkPanel(PANEL_ID, '🏕️ Colony', body);
@@ -2754,13 +3476,15 @@
     try { ui = JSON.parse(sget(UI_KEY) || '{}') || {}; } catch (e) { ui = {}; }
     var root = p.querySelector('.cl');
     S = {
-      panel: p, root: root, stage: root.querySelector('.cl-stage'), cv: root.querySelector('.cl-cv'), resEl: root.querySelector('.cl-res'),
+      panel: p, root: root, stage: root.querySelector('.cl-stage'), cv: root.querySelector('.cl-cv'), resEls: {},
+      nowEl: root.querySelector('.cl-nw'), idleEl: root.querySelector('.cl-idle'), sheetBack: root.querySelector('.cl-sh-b'),
       dateEl: root.querySelector('.cl-date'), popEl: root.querySelector('.cl-pop'), moodEl: root.querySelector('.cl-mood'), spdEl: root.querySelector('.cl-spd'),
       alEl: root.querySelector('.cl-alerts'), tkEl: root.querySelector('.cl-ticker'), placeBar: root.querySelector('.cl-place'), tabsEl: root.querySelector('.cl-tabs'),
       sheetEl: root.querySelector('.cl-sheet'), sheetTitle: root.querySelector('.cl-sh-t'), sheetBody: root.querySelector('.cl-sh-body'),
       ovl: root.querySelector('.cl-ovl'), liveEl: root.querySelector('.cl-live'),
       s: ld.s, noSave: !!ld.newer, dirty: false, savedAt: t, coarse: !!(mm && mm('(pointer: coarse)').matches),
-      zi: 2, cs: ZOOMS[2], vx: 0, vy: 0, W: 0, H: 0, k: 1, sel: null, placing: null, ghost: null, sheet: null, cards: [], card: null, hold: false,
+      zi: 2, cs: ZOOMS[2], vx: 0, vy: 0, W: 0, H: 0, k: 1, sel: null, cur: null, placing: null, ghost: null, sheet: null, cards: [], card: null, hold: false,
+      idle: [], tasks: [], open: [], taskOf: {}, siteOf: {}, openAt: {}, ppl: null,
       ptrs: {}, drag: null, pinch: null, armed: '', timer: 0, seenLog: ''
     };
     if (ld.newer) toast('This colony was saved by a newer version of the app; playing a fresh one (not saved).', 'error');
@@ -2769,8 +3493,10 @@
     S.cs = ZOOMS[S.zi];
     S.ctx = S.cv.getContext('2d');
     p._onClose = teardown;
+    root.querySelectorAll('.cl-r').forEach(function (el) { S.resEls[el.getAttribute('data-id')] = el; });
     var L = S.s.log;
     S.seenLog = logKey(L[L.length - 1]);
+    S.lastRates = rates(S.s); derive();
     readTheme();
     layout();
     centerOn(fireOf(S.s).x, fireOf(S.s).y);
@@ -2813,7 +3539,7 @@
     S.cv.addEventListener('pointerup', onPointerUp);
     S.cv.addEventListener('pointercancel', onPointerUp);
     S.cv.addEventListener('wheel', onWheel, { passive: false });
-    S.cv.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    S.cv.addEventListener('contextmenu', function (e) { e.preventDefault(); longPress(); });
     ['gesturestart', 'gesturechange'].forEach(function (ty) { p.addEventListener(ty, function (e) { if (e.cancelable) e.preventDefault(); }, { passive: false }); });
     root.addEventListener('pointerdown', function (e) { if (S) { S.kbd = false; S.press = S.sheetEl.contains(e.target); S.pressAt = Date.now(); } }, true);
     ['pointerup', 'pointercancel'].forEach(function (ty) {
@@ -2847,6 +3573,7 @@
     icon: '🏕️',
     tags: 'game,sim,idle,colony,settlement,village,city builder,strategy,survival,seasons,farming,trade,caravan,raid,research,ascii',
     open: open,
-    _engine: ENGINE   // pure engine, for headless checks (node)
+    _engine: ENGINE,  // pure engine, for headless checks (node)
+    _view: function () { return S ? { vx: S.vx, vy: S.vy, cs: S.cs, sel: S.sel, placing: S.placing, ghost: S.ghost, at: S.ppl && S.ppl.at, sheet: S.sheet && S.sheet.k, s: S.s } : null; }   // for browser checks
   });
 })();

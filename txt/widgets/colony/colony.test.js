@@ -663,6 +663,173 @@ test('goals and the chronicle', function () {
   eq(s.log[s.log.length - 1].m, 'x299');
 });
 
+test('work view: the build queue, progress, who, ETA and why sites wait', function () {
+  var s = quiet(901); noEvents(s);
+  s.r.wood = s.r.stone = 500;
+  var p1 = spot(s, 'house'); ok(E.place(s, 'house', p1[0], p1[1]).ok);
+  var p2 = spot(s, 'house'); ok(E.place(s, 'house', p2[0], p2[1]).ok);
+  var plan = E.sitePlan(s);
+  eq(plan.sites.length, 2, 'two sites');
+  eq(plan.sites[0].n, 1); eq(plan.sites[1].n, 2);
+  eq(plan.sites[0].pct, 0, 'nothing built yet');
+  var M = E.mapOf(s), b1 = plan.sites[0].b;
+  eq(E.workTotal(s, b1), E.DEF.house.work + (E.terrainAt(M, b1.x, b1.y) === E.T_FOREST ? 1 : 0), 'work includes clearing a forest tile');
+  ok(plan.n > 0, 'auto-assign found builders: ' + plan.n);
+  ok(plan.sites[0].who.length > 0 && plan.sites[0].who.length <= 3, 'at most three on a site');
+  ok(isFinite(plan.sites[0].eta) && plan.sites[0].eta > 0, 'an ETA for the first site');
+  ok(plan.sites[1].eta >= plan.sites[0].eta - 1e-9, 'the second is done no sooner than the first');
+  if (plan.n <= 3) { eq(plan.sites[1].why, 'queued'); eq(plan.sites[1].behind, plan.sites[0].b, 'queued behind #1'); }
+  // the ETA is about right (same builders, same weather)
+  var eta = plan.sites[0].eta, id1 = plan.sites[0].b.id;
+  var t = clone(s); t.nRaid = 1e6;
+  E.advance(t, Math.min(eta * 0.9, 0.95), 0.05);
+  ok(!E.bById(t, id1).done || eta > 1, 'not done well before its ETA');
+  // progress shows
+  var u = clone(s); E.advance(u, 0.5, 0.05);
+  var pu = E.sitePlan(u);
+  ok(pu.sites[0].pct > 0 && pu.sites[0].pct < 1, 'progress after half a day: ' + pu.sites[0].pct.toFixed(2));
+  // why nobody is on a site
+  var m = clone(s); E.setAuto(m, false); m.c.forEach(function (c) { c.job = 'forager'; c.lock = 0; });
+  eq(E.sitePlan(m).sites[0].why, 'manual', 'manual mode and no builders');
+  var r = E.assignBuilder(m);
+  ok(r.ok, 'one tap assigns a builder');
+  eq(E.sitePlan(m).sites[0].why, '', 'and the site is worked');
+  ok(E.sitePlan(m).sites[0].who.length === 1);
+  var o = clone(s); E.setPri(o, 'builder', 0);
+  eq(E.sitePlan(o).sites[0].why, 'off', 'builder priority off');
+  var f = clone(s); f.r.food = 0; E.autoAssign(f, Math.floor(f.d));
+  eq(E.sitePlan(f).sites[0].why, 'food', 'builders go foraging when food runs out');
+  var k = clone(s); k.c.forEach(function (c) { c.sick = 3; }); E.autoAssign(k, Math.floor(k.d));
+  eq(E.sitePlan(k).sites[0].why, 'nohands', 'nobody able to work');
+  // repairs show their own progress
+  var g = clone(s); var hb = build(g, 'house'); hb.dmg = 1; hb.rep = 1.5; hb.rw = 1.5;
+  var gs = E.sitePlan(g).sites.filter(function (x) { return x.b === hb; })[0];
+  ok(gs && gs.repair, 'a damaged building is a repair site'); eq(gs.tot, 1.5);
+  hb.rep = 0.75; near(E.sitePlan(g).sites.filter(function (x) { return x.b === hb; })[0].pct, 0.5, 1e-9, 'half repaired');
+  var gb = clone(g); eq(E.bById(gb, hb.id).rw, 1.5, 'the repair size survives a save');
+  ok(JSON.stringify(E.normSave(JSON.parse(JSON.stringify(gb)))) === JSON.stringify(gb), 'and round-trips');
+  var h = quiet(909); noEvents(h); var hh = build(h, 'house'); hh.dmg = 1; hh.rep = 0.2; hh.rw = 1.5; E.autoAssign(h, 0);
+  eq(E.sitePlan(h).sites[0].why, '', 'someone is repairing it');
+  E.advance(h, 1, 0.05);
+  ok(!hh.dmg && hh.rw === undefined, 'repaired: the mark is gone');
+  // a storm marks the repair size
+  var st = quiet(902); noEvents(st); build(st, 'house'); build(st, 'farm');
+  var hit = null;
+  for (var D = 0; D < 400 && !hit; D++) { st._wx = 'storm'; E.newDay(st, D, E.newRep()); st.b.forEach(function (b) { if (b.dmg && !hit) hit = b; }); }
+  ok(hit && hit.rw === 1 && hit.rep === 1, 'storm damage: one builder-day to repair');
+});
+
+test('work view: tasks, idle hands and putting them to work', function () {
+  var s = quiet(903); noEvents(s);
+  var dock = build(s, 'dock'), farm = build(s, 'farm');
+  E.setAuto(s, false);
+  s.c.forEach(function (c) { c.job = 'forager'; c.lock = 0; });
+  var T = E.tasks(s), kinds = {};
+  T.forEach(function (t) { kinds[t.k] = (kinds[t.k] || 0) + 1; });
+  eq(kinds.child, 1, 'the child'); eq(kinds.forage, 5, 'everyone else forages');
+  ok(T.filter(function (t) { return t.k === 'forage'; }).every(function (t) { return t.idle; }), 'foragers are idle while jobs are open');
+  // open jobs: the dock and the farm (spring), not a farm in winter
+  var open = E.openSlots(s);
+  eq(open.length, 4, 'two at the dock, two at the farm');
+  var w = clone(s); w.d = 3 * E.SEASON_LEN + 1;
+  eq(E.openSlots(w).filter(function (x) { return x.type === 'farmer'; }).length, 0, 'no farm work in winter');
+  // one tap
+  var who = T.filter(function (t) { return t.k === 'forage'; })[0].c;
+  var r = E.putToWork(s, who.id);
+  ok(r.ok && (r.job === dock.id || r.job === farm.id), 'put to work at an open job');
+  eq(E.tasks(s).filter(function (t) { return t.c.id === who.id; })[0].k, 'work');
+  eq(E.putToWork(s, s.c.filter(function (c) { return !E.isAdult(c, s.d); })[0].id).err, 'child');
+  var n = E.putAllToWork(s);
+  eq(n, 3, 'three more fill the open jobs');
+  eq(E.openSlots(s).length, 0, 'no open jobs left');
+  ok(E.idlers(s).length === 0, 'foragers are not idle when nothing is open');
+  eq(E.putToWork(s, s.c.filter(function (c) { return c.job === 'forager' && E.isAdult(c, s.d); })[0].id).err, 'none', 'nothing open');
+  // a builder with nothing to build is idle; a worker at an unbuilt place waits
+  var b = s.c.filter(function (c) { return c.job === 'forager' && E.isAdult(c, s.d); })[0];
+  b.job = 'builder';
+  var tb = E.tasks(s).filter(function (t) { return t.c === b; })[0];
+  eq(tb.k, 'idle'); eq(tb.why, 'nosite'); ok(tb.idle);
+  s.r.wood = 500; var p = spot(s, 'lumber'); var lid = E.place(s, 'lumber', p[0], p[1]).id;
+  var tb2 = E.tasks(s).filter(function (t) { return t.c === b; })[0];
+  eq(tb2.k, 'build', 'now building'); eq(tb2.b.id, lid);
+  var x = s.c.filter(function (c) { return c.job === dock.id; })[0];
+  x.job = lid;
+  var tw = E.tasks(s).filter(function (t) { return t.c === x; })[0];
+  eq(tw.k, 'wait', 'waiting for the lumber camp'); ok(tw.idle);
+  // sick
+  x.sick = 2;
+  eq(E.tasks(s).filter(function (t) { return t.c === x; })[0].k, 'sick');
+  // auto mode: put to work keeps them there
+  var a = quiet(904); noEvents(a); build(a, 'dock');
+  E.setPri(a, 'fisher', 0);
+  var fo = a.c.filter(function (c) { return E.canWork(c, a.d) && c.job === 'forager'; })[0];
+  ok(fo, 'a forager while fishing is off');
+  ok(E.idlers(a).some(function (t) { return t.c === fo; }), 'flagged idle: the dock has room');
+  var ra = E.putToWork(a, fo.id);
+  ok(ra.ok, 'put to work'); eq(fo.lock, 1, 'kept there by auto-assign');
+  E.autoAssign(a, 1);
+  ok(typeof fo.job === 'number', 'still at the dock after a new day');
+  // only building sites short of hands: foragers aren't idle (builders come from auto-assign)
+  var q = quiet(915); noEvents(q);
+  E.setAuto(q, false);
+  q.c.forEach(function (c) { c.job = 'forager'; c.lock = 0; });
+  q.r.wood = q.r.stone = 500;
+  var sp = spot(q, 'house'); ok(E.place(q, 'house', sp[0], sp[1]).ok, 'a house site');
+  ok(E.openSlots(q).length > 0 && E.openSlots(q).every(function (x) { return x.type === 'builder'; }), 'only builder slots open');
+  eq(E.idlers(q).length, 0, 'foragers are not flagged idle');
+  ok(E.tasks(q).some(function (t) { return t.k === 'forage' && !t.idle; }), 'they forage');
+});
+
+test('work view: the ledger matches the rates; a next step to start with', function () {
+  [905, 906, 907].forEach(function (seed) {
+    var s = quiet(seed); noEvents(s);
+    ['dock', 'farm', 'lumber', 'quarry', 'workshop', 'tavern', 'house'].forEach(function (t) { build(s, t); });
+    s.r.tools = 5;
+    [0.5, 12.5, 22.5, 33.5].forEach(function (d) {
+      s.d = d;
+      var L = E.ledger(s), o = E.econ(s, s.d);
+      near(L.food.net, o.food + o.harv - o.foodC - o.spoil, 1e-9, 'food ledger');
+      near(L.wood.net, o.wood - o.woodC, 1e-9, 'wood ledger');
+      near(L.stone.net, o.stone - o.stoneC, 1e-9, 'stone ledger');
+      near(L.tools.net, o.smith - o.toolsC, 1e-9, 'tools ledger');
+      near(L.coin.net, o.coin, 1e-9, 'coin ledger');
+      ok(L.food.out.some(function (x) { return x[0] === 'Meals'; }), 'meals listed');
+    });
+  });
+  var n = E.newSave(908, 0);
+  var st = E.nextStep(n);
+  eq(st.t, 'dock', 'start with food'); ok(st.ok, 'affordable'); ok(st.why.length > 3);
+  n.r.wood = 500; n.r.stone = 500;
+  var p = spot(n, 'dock'); E.place(n, 'dock', p[0], p[1]);
+  eq(E.nextStep(n).t, 'house', 'then a roof');
+  while (E.nextStep(n).t === 'house') { var q = spot(n, 'house'); ok(E.place(n, 'house', q[0], q[1]).ok); }
+  eq(E.nextStep(n).t, 'lumber', 'planned houses count as beds');
+  n.over = 5; eq(E.nextStep(n), null, 'nothing once it has fallen');
+  // following the suggestions always finds somewhere to put them, and they move on
+  [911, 912, 913, 914].forEach(function (seed) {
+    var g = E.newSave(seed, 0), seen = {};
+    g.d = 20.5;
+    for (var k = 0; k < 14; k++) {
+      var nx = E.nextStep(g);
+      if (!nx) break;
+      g.r.wood = g.r.stone = 900; g.r.tools = 50;
+      var at = spot(g, nx.t);
+      if (!at) {     // spot() only looks near the fire; the suggestion must still fit somewhere
+        var occ = E.occMap(g), any = false;
+        for (var i = 0; i < E.W * E.H && !any; i++) { var w = E.canPlace(g, nx.t, i % E.W, Math.floor(i / E.W), occ); any = !w; }
+        ok(any, seed + ': ' + nx.t + ' fits somewhere');
+        break;
+      }
+      ok(E.place(g, nx.t, at[0], at[1]).ok, seed + ': placed the suggested ' + nx.t);
+      seen[nx.t] = (seen[nx.t] || 0) + 1;
+    }
+    ok(Object.keys(seen).length >= 5, seed + ': suggestions cover the basics (' + Object.keys(seen).join(' ') + ')');
+    ok(Object.keys(seen).every(function (t) { return t === 'house' || t === 'farm' || seen[t] === 1; }), seed + ': no repeats but houses and farms');
+  });
+  // every event choice says what it does
+  Object.keys(E.EVENTS).forEach(function (k) { E.EVENTS[k].choices.forEach(function (c) { ok(c.hint && c.hint.length > 3, k + '/' + c.id + ' has a hint'); }); });
+});
+
 test('a sensible player survives the first year on any map', function () {
   function bot(s) {
     var n = function (t) { return E.countB(s, t); }, pop = s.c.length, D = Math.floor(s.d);

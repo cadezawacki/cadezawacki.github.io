@@ -2920,8 +2920,9 @@ body.origami-on .cade-panel-head .cade-panel-lockbtn, .cade-panel-head .cade-pan
   .cade-panel-head:has(.cade-panel-arcadebtn) .cade-panel-sharebtn { display: none; }
 }
 .cade-panel-head .cade-panel-sharebtn:hover, .cade-panel-head .cade-panel-sharebtn:focus-visible { opacity: 1; background: var(--surface-hover, rgba(127,127,127,0.15)); outline: none; }
-/* Solo widget link: nothing but the widget's panel (and toasts), filling the window. */
-html.cade-solo body > *:not(.cade-panel):not(.toast-container):not(.cade-solo-msg) { display: none !important; }
+/* Solo widget link: nothing but the widget's panel (and toasts), filling the window.
+   CadeDialog's floating layers (.cd-root: dialogs, menus, combos, tooltips) stay, since widgets open them. */
+html.cade-solo body > *:not(.cade-panel):not(.toast-container):not(.cade-solo-msg):not(.cd-root) { display: none !important; }
 html.cade-solo body { background: var(--surface); }
 html.cade-solo .cade-panel:not(.cade-solo-panel) { display: none !important; }
 /* full width, as tall as its content (widgets that size themselves from their
@@ -24636,6 +24637,11 @@ function _shareableModule(name) {
   for (const m of _manifestById.values()) if (m.type === 'widget' && m.name === name) return m;
   return null;
 }
+function _widgetForPanelId(id) {
+  const mm = /^(.+)-panel$/.exec(String(id || ''));
+  const m = mm && _manifestById.get(mm[1]);
+  return m && m.type === 'widget' ? m.name : null;
+}
 function _widgetLink(id) { return location.origin + location.pathname + '?widget=' + encodeURIComponent(id); }
 function _addShareBtn(p, m) {
   const b = document.createElement('span');
@@ -24721,8 +24727,17 @@ function _soloBoot() {
   }
   _soloOpen(stub);
   // The widget closed itself (its own Close / Esc): offer it again rather than a blank page.
+  // Only once its panel has existed — a lazy module's panel appears after the body
+  // has already changed (toasts, other boot nodes), and that is not a close.
+  let seen = !!document.querySelector('.cade-solo-panel');
+  setTimeout(() => {
+    if (seen || document.querySelector('.cade-solo-panel') || document.querySelector('.cade-solo-msg')) return;
+    _soloMsg('<div>' + escapeHtml(m.icon || '') + ' ' + escapeHtml(m.name) + ' didn’t open.</div>',
+      [{ label: 'Try again', primary: true, run: () => _soloOpen(stub) }, { label: 'Open Cade.txt', href: full }]);
+  }, 20000);
   new MutationObserver(() => {
-    if (document.querySelector('.cade-solo-panel') || document.querySelector('.cade-solo-msg')) return;
+    if (document.querySelector('.cade-solo-panel')) { seen = true; return; }
+    if (!seen || document.querySelector('.cade-solo-msg')) return;
     const minimized = document.querySelector('.cade-panel.cade-minimized');
     if (minimized) { try { _restorePanel(minimized); } catch {} return; }
     _soloMsg('<div>' + escapeHtml(m.icon || '') + ' ' + escapeHtml(m.name) + ' was closed.</div>',
@@ -24872,7 +24887,9 @@ function _mkPanel(id, title, bodyHtml) {
     '<span class="cade-panel-minbtn" role="button" title="Minimize" aria-label="Minimize">–</span>' +
     '<span class="cade-panel-x" title="Close">×</span></div><div class="cade-panel-body">' + bodyHtml + '</div>';
   p.querySelector('.cade-panel-title').textContent = title;
-  p.__cadeWidget = _openingWidget || null;
+  // A widget that loads its UI lazily builds its panel after open() has returned, so
+  // _openingWidget is gone by then: fall back to the <module id>-panel naming convention.
+  p.__cadeWidget = _openingWidget || _widgetForPanelId(id) || null;
   const shareMod = _shareableModule(p.__cadeWidget);
   if (shareMod) _addShareBtn(p, shareMod);
   if (_isArcadeGame(shareMod)) _addArcadeBtn(p);

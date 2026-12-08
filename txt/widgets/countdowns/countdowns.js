@@ -847,7 +847,17 @@
       due.forEach(function (r) {
         var shown = false;
         if (notifyOk()) {
-          try { new Notification(r.title, { body: r.body, tag: 'cade-countdowns-' + r.key }); shown = true; } catch (e) {}
+          // Through the shared CadeAlerts API when present: service-worker notifications work on
+          // Android (the constructor throws there) and a tap brings Cade.txt forward.
+          var CA = window.CadeAlerts;
+          if (CA && typeof CA.notify === 'function') {
+            try {
+              Promise.resolve(CA.notify(r.title, { body: r.body, tag: 'cade-countdowns-' + r.key, data: { kind: 'cade-countdowns' },
+                onClick: function () { open(); } })).catch(function () {});
+              shown = true;
+            } catch (e) {}
+          }
+          if (!shown) { try { new Notification(r.title, { body: r.body, tag: 'cade-countdowns-' + r.key }); shown = true; } catch (e) {} }
         }
         if (!shown && !document.hidden) { toast(r.title + ' · ' + r.body, 'info', 5000); shown = true; }
         // Nothing could be shown (a hidden tab without notifications): try again when it is visible.

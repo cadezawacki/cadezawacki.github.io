@@ -442,6 +442,24 @@
           out.own.best = num(d.best);
           return out;
         }
+      },
+      // Log-only adapters: these widgets write their finished day to the shared log
+      // ('cade-daily-log'), which readOne folds in, so read() only supplies a blank.
+      {
+        id: 'wordwheel', name: 'Word Wheel', title: 'Word Wheel', icon: '🌼', kind: 'word', core: false,
+        what: function () { return 'Nine letters, one center'; },
+        read: function () { return blank(); }
+      },
+      {
+        // unjam.js daily: Mon–Tue easy, Wed–Fri medium, Sat–Sun hard (6×6)
+        id: 'unjam', name: 'Unjam', title: 'Unjam', icon: '🚙', kind: 'puzzle', core: false,
+        what: function (t) { var d = dow(t); return (d === 1 || d === 2 ? 'Easy' : d >= 3 && d <= 5 ? 'Medium' : 'Hard') + ' lot'; },
+        read: function () { return blank(); }
+      },
+      {
+        id: 'arena', name: 'Ringward', title: 'Ringward', icon: '💠', kind: 'game', core: false,
+        what: function () { return 'Daily challenge'; },
+        read: function () { return blank(); }
       }
     ];
     var BY_ID = {};
