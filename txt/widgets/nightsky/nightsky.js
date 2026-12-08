@@ -99,6 +99,26 @@
       if (y >= 1961 && y < 1986) { t = y - 1975; return 45.45 + 1.067 * t - t * t / 260 - t * t * t / 718; }
       if (y >= 1941 && y < 1961) { t = y - 1950; return 29.07 + 0.407 * t - t * t / 233 + t * t * t / 2547; }
       if (y >= 1920 && y < 1941) { t = y - 1920; return 21.20 + 0.84493 * t - 0.076100 * t * t + 0.0020936 * t * t * t; }
+      if (y >= 1900 && y < 1920) { t = y - 1900; return -2.79 + 1.494119 * t - 0.0598939 * t * t + 0.0061966 * t * t * t - 0.000197 * t * t * t * t; }
+      if (y >= 1860 && y < 1900) {
+        t = y - 1860;
+        return 7.62 + 0.5737 * t - 0.251754 * t * t + 0.01680668 * Math.pow(t, 3) - 0.0004473624 * Math.pow(t, 4) + Math.pow(t, 5) / 233174;
+      }
+      if (y >= 1800 && y < 1860) {
+        t = y - 1800;
+        return 13.72 - 0.332447 * t + 0.0068612 * t * t + 0.0041116 * Math.pow(t, 3) - 0.00037436 * Math.pow(t, 4) +
+          0.0000121272 * Math.pow(t, 5) - 0.0000001699 * Math.pow(t, 6) + 0.000000000875 * Math.pow(t, 7);
+      }
+      if (y >= 1700 && y < 1800) { t = y - 1700; return 8.83 + 0.1603 * t - 0.0059285 * t * t + 0.00013336 * Math.pow(t, 3) - Math.pow(t, 4) / 1174000; }
+      if (y >= 1600 && y < 1700) { t = y - 1600; return 120 - 0.9808 * t - 0.01532 * t * t + Math.pow(t, 3) / 7129; }
+      if (y >= 500 && y < 1600) {
+        u = (y - 1000) / 100;
+        return 1574.2 - 556.01 * u + 71.23472 * u * u + 0.319781 * Math.pow(u, 3) - 0.8503463 * Math.pow(u, 4) - 0.005050998 * Math.pow(u, 5) + 0.0083572073 * Math.pow(u, 6);
+      }
+      if (y >= -500 && y < 500) {
+        u = y / 100;
+        return 10583.6 - 1014.41 * u + 33.78311 * u * u - 5.952053 * Math.pow(u, 3) - 0.1798452 * Math.pow(u, 4) + 0.022174192 * Math.pow(u, 5) + 0.0090316521 * Math.pow(u, 6);
+      }
       u = (y - 1820) / 100;
       return -20 + 32 * u * u;
     }
@@ -547,9 +567,11 @@
     // A wall-clock time in tz → UTC ms (gaps resolve forward, overlaps to the first).
     function zonedTime(y, m, d, h, mi, tz) {
       var guess = Date.UTC(y, m - 1, d, h, mi);
-      var t = guess - tzOffset(guess, tz) * MIN;
-      var t2 = guess - tzOffset(t, tz) * MIN;
-      return t2;
+      var t1 = guess - tzOffset(guess, tz) * MIN, t2 = guess - tzOffset(t1, tz) * MIN;
+      var at = function (t) { var w = wallParts(t, tz); return w.h === h && w.mi === mi; };
+      if (at(t2)) return t2;
+      if (at(t1)) return t1;
+      return Math.max(t1, t2);   // the clock skips this time (spring forward): the moment just after
     }
     // Local noon on the evening's date that "tonight" belongs to (before noon → last night).
     function nightStart(ms, tz) {
@@ -781,7 +803,7 @@
       (D.dso || []).forEach(function (d) {
         if (!d || !isFinite(d[3]) || !isFinite(d[4])) return;
         dsos.push({ type: 'dso', id: String(d[0]), name: String(d[1]), kind: String(d[2]), raJ: +d[3], decJ: +d[4],
-          mag: +d[5], ly: +d[6] || 0, desc: String(d[7] || ''), v: vec(+d[3], +d[4]) });
+          mag: +d[5] < 50 ? +d[5] : null, ly: +d[6] || 0, desc: String(d[7] || ''), v: vec(+d[3], +d[4]) });   // 99 = no magnitude (dark nebula)
       });
       return { stars: stars, byHr: byHr, cons: cons, figures: figures, dsos: dsos, bounds: parseBounds(D.bounds) };
     }
@@ -969,7 +991,7 @@
     function fmtRA(raDeg) { var t = sexa(n360(raDeg) / 15); if (t.d === 24) t.d = 0; return t.d + 'h ' + p2(t.m) + 'm ' + p2(t.s) + 's'; }
     function fmtDec(dec) { var t = sexa(dec); return (t.neg ? '−' : '+') + t.d + '° ' + p2(t.m) + '′ ' + p2(t.s) + '″'; }
     function fmtDeg(x, dp) {
-      var v = (round(x * Math.pow(10, dp || 0)) / Math.pow(10, dp || 0)).toFixed(dp || 0);
+      var f = Math.pow(10, dp || 0), v = ((x < 0 ? -1 : 1) * round(abs(x) * f) / f).toFixed(dp || 0);
       if (/^-0(\.0+)?$/.test(v)) v = v.slice(1);
       return (v.charAt(0) === '-' ? '−' + v.slice(1) : v) + '°';
     }
@@ -1110,11 +1132,11 @@
   function loadPrefs() {
     var p = readJSON(PREF_KEY) || {}, pl = p.layers || {}, layers = {};
     LAYERS.forEach(function (l) { layers[l[0]] = typeof pl[l[0]] === 'boolean' ? pl[l[0]] : l[2]; });
-    return { loc: M.normLoc(p.loc), layers: layers, red: p.red === true, facing: FACINGS.indexOf(p.facing) >= 0 ? p.facing : 180 };
+    return { loc: M.normLoc(p.loc), layers: layers, red: p.red === true, facing: FACINGS.indexOf(p.facing) >= 0 ? p.facing : null };
   }
   function savePrefs() {
     if (!S) return;
-    try { Cade.store.set(PREF_KEY, JSON.stringify({ loc: S.ownLoc, layers: S.layers, red: S.red, facing: S.facing })); } catch (e) {}
+    try { Cade.store.set(PREF_KEY, JSON.stringify({ loc: S.ownLoc, layers: S.layers, red: S.red, facing: S.facingAuto ? null : S.facing })); } catch (e) {}
   }
   function sharedLoc() {
     var g = readJSON(GEO_KEY);
@@ -1433,10 +1455,11 @@
           if (!p || !onScreen(p, 8)) return;
           var a = (0.35 + 0.45 * night);
           drawDso(ctx, d, p[0], p[1], a);
-          hits.push({ x: p[0], y: p[1], r: 5, o: d, w: d.mag + 1.5 });
+          var dm = d.mag == null ? 6 : d.mag;
+          hits.push({ x: p[0], y: p[1], r: 5, o: d, w: dm + 1.5 });
           var txt = zoomEff >= 2.5 || !/^M\d+$/.test(d.id) ? d.name : d.id;
           if (zoomEff < 2.5 && !/^M\d+$/.test(d.id) && txt.length > 14) txt = prettyId(d.id);
-          labels.push({ text: txt, x: p[0], y: p[1], r: 5, size: 9.5, weight: 400, color: 'rgba(150,215,195,' + a + ')', pri: 70 + d.mag, o: d });
+          labels.push({ text: txt, x: p[0], y: p[1], r: 5, size: 9.5, weight: 400, color: 'rgba(150,215,195,' + a + ')', pri: 70 + dm, o: d });
         });
       }
     }
@@ -1760,7 +1783,7 @@
       desc = o.desc || '';
     } else if (o.type === 'dso') {
       title = o.name; sub = [o.name !== o.id ? prettyId(o.id) : '', o.kind, S.data ? 'in ' + conOf(o.raJ, o.decJ) : ''].filter(Boolean).join(' · ');
-      cells.push(cell('Magnitude', M.fmtMag(o.mag)), altCell, azCell);
+      cells.push(o.mag == null ? cell('Magnitude', '—', 'seen in silhouette') : cell('Magnitude', M.fmtMag(o.mag)), altCell, azCell);
       if (o.ly) cells.push(cell('Distance', esc(M.fmtLy(o.ly))));
       desc = o.desc || '';
     } else if (o.type === 'con') {
@@ -1768,7 +1791,7 @@
       o.lines.forEach(function (pl2) { pl2.forEach(function (hr) { figStars[hr] = 1; }); });
       Object.keys(figStars).forEach(function (hr) { var s = S.data.stars[S.data.index[hr]]; if (s && (!bright || s.mag < bright.mag)) bright = s; });
       title = o.name; sub = 'Constellation · ' + o.con;
-      cells.push(altCell, azCell, cell('Stars drawn', String(Object.keys(figStars).length)));
+      cells.push(altCell, azCell, cell('Stars in figure', String(Object.keys(figStars).length)));
       if (bright) cells.push(cell('Brightest', esc(bright.name || bright.des), 'mag ' + M.fmtMag(bright.mag)));
       desc = o.meaning ? cap(o.meaning) + '.' : '';
     }
@@ -1905,10 +1928,16 @@
     S.el.psub.textContent = l.source === 'guess' ? 'Approximate — tap to set your location' : [l.region, fmtLatLon(l.lat, l.lon)].filter(Boolean).join(' · ');
     S.el.place.classList.toggle('guess', l.source === 'guess');
   }
+  // until the user turns the chart, face the equator: south from the north, north from the south
+  function autoFacing() {
+    if (S.facingAuto) { var f = S.loc.lat < 0 ? 0 : 180; if (f !== S.facing) { S.facing = f; S.panX = 0; S.panY = 0; } }
+    S.el.facing.textContent = 'Facing ' + FACE_NAME[S.facing];
+  }
   function applyLoc(loc) {
     var w = M.wallParts(S.t, S.tz);
     S.loc = loc; S.tz = tzOf(loc);
     S.win = null; S.tnKey = ''; S.passKey = '';
+    autoFacing();
     updatePlace();
     // live stays live; otherwise keep the same local clock time in the new place
     setTime(S.live ? Date.now() : M.zonedTime(w.y, w.m, w.d, w.h, w.mi, S.tz) + w.s * 1000, S.live);
@@ -2116,10 +2145,11 @@
         subl = 'Best ' + hm(p.peak.t, tz) + ', ' + Math.round(p.peak.alt) + '° up in the ' + M.compass(p.az, true) + ' · mag ' + M.fmtMag(p.mag) + (p.faint ? ' · binoculars' : '');
       } else {
         right = '<span class="ns-pwin off">Not visible</span>';
-        subl = p.elong < (p.id === 'mercury' ? 18 : 15) ? 'Lost in the Sun’s glare (' + Math.round(p.elong) + '° from the Sun)' : 'Below the horizon or too low after dark';
+        subl = T.minSun > (p.faint ? -15 : -6) ? 'The sky doesn’t get dark enough tonight'
+          : p.elong < (p.id === 'mercury' ? 18 : 15) ? 'Lost in the Sun’s glare (' + Math.round(p.elong) + '° from the Sun)' : 'Below the horizon or too low after dark';
       }
       return '<button type="button" class="ns-prow' + (p.visible ? '' : ' off') + '" data-planet="' + p.id + '"><span class="ns-pdot" style="background:' + info.color + '"></span>' +
-        '<span class="ns-pmain"><span class="ns-pname">' + esc(info.name) + '</span><span class="ns-psub">' + esc(subl) + '</span></span>' + right + '</button>';
+        '<span class="ns-pmain"><span class="ns-plname">' + esc(info.name) + '</span><span class="ns-plsub">' + esc(subl) + '</span></span>' + right + '</button>';
     }).join('');
     var nVis = T.planets.filter(function (p) { return p.visible; }).length;
     h += '<section class="ns-card"><div class="ns-h"><span>Planets</span><span class="ns-h-r">' + (nVis ? nVis + ' visible' : 'none visible') + '</span></div><div class="ns-plist">' + rows + '</div></section>';
@@ -2325,7 +2355,7 @@
       el: { place: q('.ns-place'), pname: q('.ns-pname'), psub: q('.ns-psub'), wday: q('.ns-wday'), wtime: q('.ns-wtime'), wtz: q('.ns-wtz'),
         now: q('.ns-now'), range: q('.ns-range'), ticks: q('.ns-ticks'), play: q('.ns-play'), banner: q('.ns-banner'), btext: q('.ns-btext'),
         status: q('.ns-status'), facing: q('.ns-facing'), foot: q('.ns-foot-n') },
-      ownLoc: prefs.loc, loc: null, tz: 'UTC', layers: prefs.layers, red: prefs.red, facing: prefs.facing,
+      ownLoc: prefs.loc, loc: null, tz: 'UTC', layers: prefs.layers, red: prefs.red, facing: prefs.facing, facingAuto: prefs.facing == null,
       t: Date.now(), live: true, playing: false, tab: 'sky', data: DATA, sel: null,
       mode: 'sky', zoom: 1, panX: 0, panY: 0, pzoom: 1, dv: null,
       W: 0, H: 0, dpr: 1, hits: [], lblHits: [], ptrs: {}, drag: null, pinch: null,
@@ -2334,7 +2364,7 @@
     S.loc = S.ownLoc || sharedLoc() || guessLoc();
     S.tz = tzOf(S.loc);
     p.classList.toggle('ns-red', S.red);
-    S.el.facing.textContent = 'Facing ' + FACE_NAME[S.facing];
+    autoFacing();
     if (canPoint()) q('.ns-point').hidden = false;
 
     // header tools: night mode and layers
@@ -2392,6 +2422,7 @@
     });
     function cycleFacing() {
       S.facing = FACINGS[(FACINGS.indexOf(S.facing) + 1) % 4];
+      S.facingAuto = false;
       S.el.facing.textContent = 'Facing ' + FACE_NAME[S.facing];
       S.panX = 0; S.panY = 0;
       savePrefs(); requestDraw();
@@ -2571,7 +2602,7 @@
 
   Cade.registerWidget({
     name: 'Night Sky',
-    description: 'Offline sky chart: stars, constellations, planets & the Moon for any place and time, plus tonight’s highlights',
+    description: 'Sky chart for any place and time: stars, constellations, planets & the Moon — what’s up tonight, offline',
     icon: '🌌',
     tags: 'night sky,stars,constellations,planets,moon,astronomy,stargazing,sky chart,planisphere,tonight,twilight,milky way,red light',
     open: open,
@@ -2582,6 +2613,7 @@
       hitTest: function (x, y) { return S ? hitTest(x, y, false) : null; },
       summary: function () { return S ? summary() : ''; },
       setTime: function (t) { if (S) { stopPlay(); setTime(t, false); } },
+      draw: function () { if (S) draw(); },
     },
   });
 })();

@@ -2528,7 +2528,7 @@
       '</div>' +
       // ---- PHRASE ----
       '<div class="pn-pane" data-pane="phrase" role="tabpanel" hidden>' +
-        '<div class="pn-roll"><canvas class="pn-rollc" role="img" aria-label="The phrase"></canvas><i class="pn-ph" hidden></i><p class="pn-rolle">Press <span class="pn-dot"></span> and play: the phrase shows up here. With the loop playing, <span class="pn-dot"></span> adds to it.</p></div>' +
+        '<div class="pn-roll"><canvas class="pn-rollc" role="img" aria-label="The phrase"></canvas><i class="pn-ph" hidden></i><p class="pn-rolle"><span>Press <span class="pn-dot"></span> and play: your phrase shows up here. While it loops, <span class="pn-dot"></span> adds to it.</span></p></div>' +
         '<div class="pn-stats"><div><span class="pn-ml">Notes</span><b class="pn-sn"></b></div><div><span class="pn-ml">Bars</span><b class="pn-sb"></b></div><div><span class="pn-ml">Length</span><b class="pn-stl"></b></div><div><span class="pn-ml">BPM</span><b class="pn-sbpm"></b></div></div>' +
         '<div class="pn-grid">' +
           '<section class="pn-sec">' +
