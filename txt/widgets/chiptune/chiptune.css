@@ -1,6 +1,6 @@
-/* Chiptune Tracker. Every colour comes from the app's theme variables, so the
+/* Chiptune Tracker. Every color comes from the app’s theme variables, so the
    panel follows light and dark; channel and effect hues use the workspace
-   palette (--ws-<colour>-fg/bg/bd) through the .ws-color-* classes. */
+   palette (--ws-<color>-fg/bg/bd) through the .ws-color-* classes. */
 #chiptune-panel {
   top: 52px; left: max(8px, calc(50vw - 440px)); width: min(880px, calc(100vw - 16px)); max-width: calc(100vw - 16px);
   height: min(680px, calc(100vh - 70px)); height: min(680px, calc(100dvh - 70px));
@@ -389,6 +389,10 @@ button.ct-sopen:hover { color: var(--accent); }
 .ct-narrow .ct-songset .ct-swing { width: 100%; }
 /* a sheet open on a narrow panel: the pattern bar steps aside so more rows show */
 .ct-narrow.ct-sheeton .ct-pbar { display: none; }
+.ct-narrow .ct-selbar { flex-wrap: wrap; gap: 6px; padding: 6px 8px 8px; }
+.ct-narrow .ct-selbar > .ct-ro { flex: 1 1 0; }
+.ct-narrow .ct-selops { order: 3; flex: 1 0 100%; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); overflow: visible; }
+.ct-narrow .ct-selops .ct-chip { padding: 0 4px; min-width: 0; }
 .ct-narrow .ct-sheet { max-height: 64%; padding: 8px 8px 10px; gap: 7px; }
 .ct-narrow .ct-sheet-help, .ct-narrow .ct-sheet-export { max-height: 86%; }
 .ct-narrow .ct-sheet .ct-shbar .ct-stp { flex-direction: column; align-items: flex-start; gap: 2px; }

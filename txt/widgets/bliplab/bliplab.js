@@ -162,6 +162,8 @@
     // ---- display ------------------------------------------------------------------------------
     var MINUS = '−';
     function sgn(v, s) { return (v > 0 ? '+' : v < 0 ? MINUS : '') + s; }
+    // Signed value with dp decimals; a value that would round to zero but isn't reads "≈0".
+    function sv(v, dp, unit) { return v === 0 ? '0' : Math.abs(v) < 0.5 * Math.pow(10, -dp) ? '≈0' : sgn(v, num(v, dp)) + unit; }
     function num(v, dp) { return Math.abs(v).toFixed(dp); }
     function fmtHz(v) {
       if (v >= 1000) return (v / 1000).toFixed(v >= 10000 ? 1 : 2) + ' kHz';
@@ -177,21 +179,21 @@
         case 'wave': return WAVE_LABEL[i] || '?';
         case 'norm': return i ? 'on' : 'off';
         case 'duty': case 'punch': case 'lpRes': case 'echoFb': case 'vol': return Math.round(v) + '%';
-        case 'dutySweep': return v === 0 ? '0' : sgn(v, num(v, Math.abs(v) < 10 ? 1 : 0)) + ' %/s';
+        case 'dutySweep': return sv(v, Math.abs(v) < 10 ? 1 : 0, ' %/s');
         case 'fm': return v === 0 ? 'off' : v.toFixed(2);
         case 'fmRatio': return v.toFixed(2) + '×';
         case 'attack': case 'sustain': case 'decay': return v === 0 ? '0' : fmtMs(v);
         case 'freq': case 'vibRate': return fmtHz(v);
         case 'floor': case 'hpCut': case 'repeat': return v === 0 ? 'off' : fmtHz(v);
         case 'lpCut': return i === d.n ? 'off' : fmtHz(v);
-        case 'slide': case 'lpSweep': case 'hpSweep': return v === 0 ? '0' : sgn(v, num(v, 2)) + ' oct/s';
-        case 'accel': return v === 0 ? '0' : sgn(v, num(v, Math.abs(v) < 10 ? 2 : 1)) + ' oct/s²';
+        case 'slide': case 'lpSweep': case 'hpSweep': return sv(v, 2, ' oct/s');
+        case 'accel': return sv(v, Math.abs(v) < 10 ? 2 : 1, ' oct/s²');
         case 'vib': return v === 0 ? 'off' : v.toFixed(v < 1 ? 2 : 1) + ' st';
         case 'arpStep': return v === 0 ? '0 st' : sgn(v, Math.abs(v)) + ' st';
         case 'arpTime': case 'echo': return v === 0 ? 'off' : fmtMs(v);
         case 'arpCount': return v + '×';
         case 'phase': return v === 0 ? 'off' : v.toFixed(2) + ' ms';
-        case 'phaseSweep': return v === 0 ? '0' : sgn(v, num(v, 1)) + ' ms/s';
+        case 'phaseSweep': return sv(v, 1, ' ms/s');
         case 'crush': return i === 0 ? 'off' : v + ' bit';
         case 'rate': return i === 0 ? 'off' : fmtHz(v);
         default: return String(v);
@@ -1710,7 +1712,7 @@
     switch (g) {
       case 'wave': parts.push(E.WAVE_LABEL[p.wave]); if (p.wave === 0) parts.push(f('duty', p.duty)); if (p.wave < 4 && p.fm) parts.push('FM ' + f('fm', p.fm)); break;
       case 'env': return [f('attack', p.attack), f('sustain', p.sustain), f('decay', p.decay)].join(' · ') + (p.punch ? ' · punch' : '');
-      case 'pitch': parts.push(f('freq', p.freq)); if (on('slide')) parts.push((E.value(p, 'slide') > 0 ? '↗ ' : '↘ ') + f('slide', p.slide).replace(/^[+−]/, '')); if (on('vib')) parts.push('vib'); if (on('floor')) parts.push('cut ' + f('floor', p.floor)); break;
+      case 'pitch': parts.push(f('freq', p.freq)); if (on('slide') && f('slide', p.slide) !== '≈0') parts.push((E.value(p, 'slide') > 0 ? '↗ ' : '↘ ') + f('slide', p.slide).replace(/^[+−]/, '')); if (on('vib')) parts.push('vib'); if (on('floor')) parts.push('cut ' + f('floor', p.floor)); break;
       case 'arp': if (p.arpTime) parts.push('arp ' + f('arpStep', p.arpStep) + (p.arpCount > 0 ? ' ' + f('arpCount', p.arpCount) : '')); if (p.repeat) parts.push('retrig ' + f('repeat', p.repeat)); break;
       case 'filter': if (p.lpCut < E.DEF.lpCut.n || on('lpSweep')) parts.push('LP ' + f('lpCut', p.lpCut)); if (p.hpCut) parts.push('HP ' + f('hpCut', p.hpCut)); break;
       case 'fx': if (on('phase') || on('phaseSweep')) parts.push('phaser'); if (p.crush) parts.push(f('crush', p.crush)); if (p.rate) parts.push(f('rate', p.rate)); if (p.echo) parts.push('echo ' + f('echo', p.echo)); break;
@@ -1789,9 +1791,8 @@
   }
   function syncView() {
     var b = q('.bl-vt');
-    b.textContent = prefs.view === 'spec' ? 'Spectrum' : 'Env · pitch';
+    b.innerHTML = prefs.view === 'spec' ? 'Spectrum' : 'Env · <span class="bl-vp">pitch</span>';
     b.setAttribute('aria-label', prefs.view === 'spec' ? 'Spectrum view — switch to envelope and pitch' : 'Envelope and pitch view — switch to spectrum');
-    P.root.classList.toggle('bl-view-env', prefs.view === 'env');
   }
   function syncTabs() {
     qa('[role="tab"]').forEach(function (t) { t.setAttribute('aria-selected', t.getAttribute('data-tab') === P.tab ? 'true' : 'false'); });

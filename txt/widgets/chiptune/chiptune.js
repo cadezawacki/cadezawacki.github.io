@@ -1542,7 +1542,7 @@
     x.busy = false; x.id = -1;
     if (x.worker) { try { x.worker.terminate(); } catch (e) {} x.worker = null; }
     clearTimeout(x.timer);
-    toast('Export cancelled', 'info', 1200);
+    toast('Export canceled', 'info', 1200);
     if (P.sheet === 'export') renderExport();
   }
 

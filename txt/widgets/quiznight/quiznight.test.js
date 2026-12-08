@@ -396,7 +396,7 @@ var loose = M.fromMarkdown([
   '? Nothing here', '## Later round', '? Tf', '- false', '- [x] true', 'stray text'
 ].join('\n'));
 eq(loose.quiz.title, 'Pub quiz', 'title');
-eq(loose.quiz.rounds.map(function (r) { return r.title + ':' + r.qs.length; }), ['Round 1:6', 'Later round:1'], 'a default round for questions before any ##');
+eq(loose.quiz.rounds.map(function (r) { return r.title + ':' + r.qs.length; }), ['Round 1:7', 'Later round:1'], 'a default round for questions before any ## (questions with problems are kept to fix)');
 var lq = loose.quiz.rounds[0].qs;
 eq([lq[0].q, lq[0].t, lq[0].a], ['A question that goes on onto a second line', 'mc', 0], 'a question over two lines, * bullets, [X]');
 eq([lq[1].t, lq[1].a], ['type', ['Answer one', 'answer two']], 'typed answers');

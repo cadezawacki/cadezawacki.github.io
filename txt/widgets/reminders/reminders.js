@@ -548,11 +548,13 @@
     }
 
     // ---- alerts ----
-    function raise(o, t, elsewhere) {
+    // `seenAt`: when a running copy first saw it due (the hold start, or the other device's
+    // fire) — a reminder is "missed" only if no copy of the app was there when it came due.
+    function raise(o, t, elsewhere, seenAt) {
       var a = {
         key: o.key, at: o.at, msg: o.msg || 'Reminder', kind: o.kind, room: o.room || null, id: o.id || null,
         spec: o.spec || null, calId: o.calId || null, recur: !!o.recur, snoozeOf: o.snoozeOf || null,
-        raisedAt: t, missed: t - o.at > MISSED_MS, elsewhere: !!elsewhere, rings: 0, lastRing: 0,
+        raisedAt: t, missed: (seenAt || t) - o.at > MISSED_MS, elsewhere: !!elsewhere, rings: 0, lastRing: 0,
       };
       alerts[o.key] = a;
       return a;
@@ -586,7 +588,7 @@
           // Fired elsewhere (or by an older version here before `since`) and still unacknowledged.
           var sf = syncedFired[k];
           if (escMs && sf && sf >= since && t - sf < ESC_WINDOW_MS) {
-            if (t - sf >= escMs) { raised.push(raise(o, t, true)); changedAlerts = true; }
+            if (t - sf >= escMs) { raised.push(raise(o, t, true, sf)); changedAlerts = true; }
             else if (escAt == null || sf + escMs < escAt) escAt = sf + escMs;
           }
           return;
@@ -598,8 +600,9 @@
           else if (t - holds[k].heldAt >= HOLDOFF_MS) go = true;
         }
         if (!go) return;
+        var seenAt = holds[k] ? holds[k].heldAt : t;
         delete holds[k];
-        raised.push(raise(o, t, false));
+        raised.push(raise(o, t, false, seenAt));
         firedLocal[k] = t; syncedFired[k] = t;
         changedFired = changedAlerts = true;
       });

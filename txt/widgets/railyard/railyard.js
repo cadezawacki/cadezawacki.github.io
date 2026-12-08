@@ -1156,7 +1156,7 @@
     shop: svg('<path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3 17.8V21h3.2l6.3-6.3a4 4 0 0 0 5.2-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>'),
     undo: svg('<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>'),
     redo: svg('<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>'),
-    play: svg('<path d="M7 4v16l13-8z"/>'),
+    play: svg('<path d="M7 4v16l13-8z" fill="currentColor"/>'),
     pause: svg('<path d="M8 5v14M16 5v14"/>'),
     step: svg('<path d="M5 5v14l10-7z"/><path d="M19 5v14"/>'),
     back: svg('<path d="m15 18-6-6 6-6"/>'),
@@ -1610,11 +1610,16 @@
     if (!S) return;
     var R = S.run;
     // only touch what changed: the run loop calls this every frame
-    var lab = R && R.playing ? 'Pause' : R ? (R.ended ? 'Replay' : 'Play') : 'Run';
-    if (S.runLab !== lab) {
-      S.runLab = lab;
-      S.btn.run.innerHTML = (lab === 'Pause' ? IC.pause : IC.play) + '<span>' + lab + '</span>';
-      S.btn.run.title = lab === 'Pause' ? 'Pause (Space)' : lab === 'Replay' ? 'Watch again (Space)' : lab === 'Play' ? 'Play (Space)' : 'Run the trains (Space)';
+    var failed = !!(R && R.ended && !R.ok), lab = R && R.playing ? 'Pause' : R ? (R.ended ? 'Replay' : 'Play') : 'Run';
+    if (S.failLab !== failed) {
+      S.failLab = failed;
+      S.btn.reset.querySelector('span').textContent = failed ? 'Fix it' : 'Build';
+      S.btn.reset.classList.toggle('ry-fix', failed);
+    }
+    if (S.runLab !== lab + failed) {
+      S.runLab = lab + failed;
+      S.btn.run.innerHTML = (lab === 'Pause' ? IC.pause : lab === 'Replay' ? IC.replay : IC.play) + '<span>' + lab + '</span>';
+      S.btn.run.title = lab === 'Pause' ? 'Pause (Space)' : lab === 'Replay' ? (failed ? 'Replay the crash slowly (Space)' : 'Watch it again (Space)') : lab === 'Play' ? 'Play (Space)' : 'Run the trains (Space)';
     }
     var spd = S.speed + '×';
     if (S.btn.speed.textContent !== spd) S.btn.speed.textContent = spd;
@@ -1723,13 +1728,31 @@
     var al = S.mode === 'shop' ? { x: true, p: true, s: true } : S.L.allow, m = tileMask(orig);
     if ((m >> opp(b)) & 1) return mergeTile(orig, opp(b), b, al);
     if (al.p) {
-      var want = wantMask(k), best = -1;
-      for (var d = 0; d < 4; d++) if ((m >> d) & 1) { if (best < 0 || ((want >> d) & 1)) { if (best < 0 || !((want >> best) & 1)) best = d; } }
+      // the stem goes on the side the trains come from: the edge whose track leads back to a tunnel
+      var want = wantMask(k), best = -1, up = -1, ups = 0;
+      for (var d = 0; d < 4; d++) if (((m >> d) & 1) && d !== b && leadsToTunnel(k, d)) { up = d; ups++; }
+      if (ups === 1) best = up;
+      else for (d = 0; d < 4; d++) if ((m >> d) & 1) { if (best < 0 || ((want >> d) & 1)) { if (best < 0 || !((want >> best) & 1)) best = d; } }
       if (best >= 0) { var r = mergeTile(orig, best, b, al); if ((r >> 3) === POINTS) return r; }
     }
     var kd = orig >> 3;
     if (al.x && (kd === STRAIGHT || kd === SIGNAL)) return T(CROSS, 0);
     return T(STRAIGHT, b & 1);
+  }
+  // Follow the track out of cell k through edge d: does it reach a tunnel mouth?
+  function leadsToTunnel(k, d) {
+    var L = S.L, cur = k, out = d;
+    for (var g = 0; g < L.n * 2; g++) {
+      var nk = nb(L, cur, out);
+      if (nk < 0) return false;
+      if (L.kind[nk] === PORTAL) return L.pdir[nk] === opp(out);
+      var t = tileAt(nk);
+      if (!t || (L.kind[nk] !== EMPTY && L.kind[nk] !== TRACK)) return false;
+      var x = exitOf(t, opp(out), 0);
+      if (x < 0) return false;
+      cur = nk; out = x;
+    }
+    return false;
   }
   function allowNow() { return S.mode === 'shop' ? { x: true, p: true, s: true } : S.L.allow; }
   // Lay the route a → b through cell k for the stroke in progress (b < 0: the
@@ -1799,7 +1822,7 @@
   }
   function describeCell(k) {
     var L = S.L, kd = L.kind[k];
-    if (kd === STATION) return '<b>' + esc(COLOR_NAMES[L.color[k]]) + '</b> ' + glyphHtml(L.color[k]) + ' station: takes ' + COLOR_NAMES[L.color[k]].toLowerCase() + ' trains from any side' + (L.dwell ? ', and keeps each for ' + plural(L.dwell, 'more tick') : '') + '. Every station needs at least one train.';
+    if (kd === STATION) return '<b>' + esc(COLOR_NAMES[L.color[k]]) + '</b> ' + glyphHtml(L.color[k]) + ' station: ' + COLOR_NAMES[L.color[k]].toLowerCase() + ' trains only, from any side' + (L.dwell ? '; each stays ' + plural(L.dwell, 'more tick') : '') + '. Every station needs one.';
     if (kd === PORTAL) {
       var i = L.portals.indexOf(k), sch = L.sched[L.psch[k]] || [];
       return 'Tunnel <b>' + portalLabel(i) + '</b>: ' + (sch.length ? sch.map(function (s) { return glyphHtml(s.c) + '<span class="ry-dim">t' + s.t + '</span>'; }).join(' ') : 'no trains') + ', heading ' + ['north', 'east', 'south', 'west'][L.pdir[k]] + '.';
@@ -1907,7 +1930,6 @@
     });
     S.run = { frames: sim.frames, res: sim.res, ok: sim.ok, p: 0, playing: !paused, ended: false, lastTs: 0, servedAt: servedAt, heard: 0, track: S.track.slice() };
     S.hover = -1;
-    S.banner.style.display = 'none';
     setMsg(sim.total ? 'Running: ' + plural(sim.total, 'train') + '. Tap the yard or press <b>Space</b> to pause.' : '', '');
     syncHud();
     loop();
@@ -1915,7 +1937,6 @@
   function stopRun(quiet) {
     if (!S || !S.run) return;
     S.run = null;
-    S.banner.style.display = 'none';
     if (S.raf) { cancelAnimationFrame(S.raf); S.raf = 0; }
     if (!quiet) { syncHud(); baseMsg(); draw(); }
   }
@@ -1924,7 +1945,8 @@
     var R = S.run;
     if (!R) { startRun(false); return; }
     if (R.playing) { R.playing = false; syncRunBar(); return; }
-    if (R.p >= R.frames.length - 1) { R.p = 0; R.ended = false; R.heard = 0; S.banner.style.display = 'none'; showOverlay(null); }
+    if (R.ended && !R.ok && R.p >= R.frames.length - 1) { replayFail(); return; }
+    if (R.p >= R.frames.length - 1) { R.p = 0; R.ended = false; R.heard = 0; showOverlay(null); }
     R.playing = true; R.lastTs = 0;
     syncRunBar();
     loop();
@@ -1950,7 +1972,6 @@
     if (!R) return;
     var last = R.frames.length - 1;
     R.p = Math.max(0, last - 4); R.ended = false; R.heard = Math.floor(R.p); R.playing = true; R.lastTs = 0; R.slow = true;
-    S.banner.style.display = 'none';
     syncRunBar(); loop();
   }
   function needsAnim() {
@@ -1992,11 +2013,11 @@
   }
   function trainName(id) {
     var F = S.run.frames;
-    for (var i = F.length - 1; i >= 0; i--) for (var j = 0; j < F[i].trains.length; j++) if (F[i].trains[j].id === id) return colorWord(F[i].trains[j].c);
+    for (var i = F.length - 1; i >= 0; i--) for (var j = 0; j < F[i].trains.length; j++) if (F[i].trains[j].id === id) { var c = F[i].trains[j].c; return esc(COLOR_NAMES[c]) + ' ' + glyphHtml(c); }
     return 'A train';
   }
   function failText(res) {
-    var f = res.fails[0], a = f.ids.length ? esc(trainName(f.ids[0])) : '', b = f.ids.length > 1 ? esc(trainName(f.ids[1])) : '';
+    var f = res.fails[0], a = f.ids.length ? trainName(f.ids[0]) : '', b = f.ids.length > 1 ? trainName(f.ids[1]) : '';
     if (f.kind === 'derail') return a + (f.why === 'edge' ? ' ran off the edge of the yard.' : f.why === 'rock' ? ' ran into the scenery.' : f.why === 'tunnel' ? ' ran into a tunnel.' : f.why === 'gap' ? ' hit track that doesn’t join up.' : ' ran off the end of the track.');
     if (f.kind === 'headon') return a + ' and ' + b + ' met head-on.';
     if (f.kind === 'crash') {
@@ -2006,8 +2027,8 @@
       if (f.why === 'points') return a + ' and ' + b + ' collided at the points.';
       return a + ' and ' + b + ' collided.';
     }
-    if (f.kind === 'wrong') return a + ' pulled into the ' + esc(COLOR_NAMES[f.sc]) + ' station.';
-    if (f.kind === 'unserved') return 'Everyone is home, but the ' + esc(colorWord(f.c)) + ' station never got a train.';
+    if (f.kind === 'wrong') return a + ' pulled into the ' + esc(COLOR_NAMES[f.sc]) + ' ' + glyphHtml(f.sc) + ' station.';
+    if (f.kind === 'unserved') return 'Everyone is home, but the ' + esc(COLOR_NAMES[S.L.color[f.k]]) + ' ' + glyphHtml(S.L.color[f.k]) + ' station never got a train.';
     if (f.kind === 'gridlock') return 'Gridlock: every train left is waiting at a red signal.';
     return 'A train is going round in circles and will never arrive.';
   }
@@ -2024,11 +2045,8 @@
       S.live.textContent = 'Solved with ' + starCount(bitsv) + ' stars.';
     } else {
       var t = R.res.fails && R.res.fails.length ? failText(R.res) : 'The run failed.';
-      S.banner.innerHTML = '<div class="ry-bk"><span class="ry-k ry-kerr">tick ' + R.res.t + '</span>' + t + '</div>' +
-        '<div class="ry-bbtns"><button type="button" class="ry-b2" data-o="replay">' + IC.replay + 'Replay</button><button type="button" class="ry-b2 ry-pri" data-o="edit">' + IC.edit + 'Fix it</button></div>';
-      S.banner.style.display = '';
-      setMsg('', '');
-      S.live.textContent = 'Failed at tick ' + R.res.t + '. ' + S.banner.querySelector('.ry-bk').textContent;
+      setMsg('<span class="ry-k ry-kerr">tick ' + R.res.t + '</span>' + t, 'warn');
+      S.live.textContent = 'Failed at tick ' + R.res.t + '. ' + S.msgEl.textContent.replace(/^tick \d+/, '');
       if (Cade.haptic) Cade.haptic(30);
     }
     syncRunBar();
@@ -2288,7 +2306,7 @@
     var slots = '';
     for (var t = 0; t < len; t++) slots += '<button type="button" class="ry-sl' + (map[t] != null ? ' ry-c' + map[t] : '') + '" data-slot="' + t + '" aria-label="Tick ' + t + ': ' + (map[t] != null ? COLOR_NAMES[map[t]] : 'no train') + '"><span>' + (map[t] != null ? GLYPH_CH[map[t]] : '·') + '</span><small>' + t + '</small></button>';
     var dirs = ['↑', '→', '↓', '←'].map(function (a, d) { return '<button type="button" class="ry-sz' + (L.pdir[k] === d ? ' ry-on' : '') + '" data-pdir="' + d + '" aria-label="Face ' + ['north', 'east', 'south', 'west'][d] + '">' + a + '</button>'; }).join('');
-    var body = '<p class="ry-p">Each square is one tick. Tap one to change its train: ' + COLORS.map(function (c, j) { return glyphHtml(j); }).join(' ') + ', then none.</p>' +
+    var body = '<p class="ry-p">Each square is one tick. Tap one to change its train: none → ' + COLORS.map(function (c, j) { return glyphHtml(j); }).join(' ') + ' → none. <b>+</b> adds a ' + esc(COLOR_NAMES[S.shop.color].toLowerCase()) + ' train at the end.</p>' +
       '<div class="ry-slots2">' + slots + '<button type="button" class="ry-sl ry-add" data-slot="add" aria-label="Add a tick">+</button>' + (len > 1 ? '<button type="button" class="ry-sl ry-add" data-slot="del" aria-label="Remove the last tick">−</button>' : '') + '</div>' +
       '<div class="ry-fl"><span class="ry-k">facing</span><span class="ry-step">' + dirs + '</span></div>' +
       '<div class="ry-row2"><button type="button" class="ry-b2" data-o="delportal">' + IC.trash + 'Remove tunnel</button><button type="button" class="ry-b2 ry-pri" data-o="close">Done</button></div>';
@@ -2420,7 +2438,7 @@
     len = Math.max(len, 1);
     if (a === 'add') { if (len >= MAX_SCHED) return; map[len] = S.shop.color; len++; }
     else if (a === 'del') { len = Math.max(1, len - 1); delete map[len]; }
-    else { var t = +a, c = map[t]; if (c == null) map[t] = S.shop.color; else if (c === (S.shop.color + 4) % 5) delete map[t]; else map[t] = (c + 1) % 5; }
+    else { var t = +a, c = map[t]; if (c == null) map[t] = 0; else if (c >= 4) delete map[t]; else map[t] = c + 1; }
     var out = [];
     for (var t2 = 0; t2 < len; t2++) if (map[t2] != null) out.push({ t: t2, c: map[t2] });
     L.sched[si] = out;
@@ -2553,7 +2571,7 @@
       '<div class="ry-shop" role="toolbar" aria-label="Yard pieces">' +
         YARD_TOOLS.map(function (t) { return '<button type="button" class="ry-yt" data-st="' + t.id + '">' + t.label + '</button>'; }).join('') +
         '<button type="button" class="ry-yt ry-swatch" data-st="color" aria-label="Color"></button></div>' +
-      '<div class="ry-stage"><canvas class="ry-cv" aria-label="Rail yard board"></canvas><div class="ry-banner" style="display:none" role="status"></div></div>' +
+      '<div class="ry-stage"><canvas class="ry-cv" aria-label="Rail yard board"></canvas></div>' +
       '<div class="ry-tt"></div>' +
       '<div class="ry-bar ry-build" role="toolbar" aria-label="Build">' +
         tb('track', IC.track, 'Track', 'ry-tool', 'Lay track (T)') + tb('signal', IC.signal, 'Signal', 'ry-tool', 'Signals (G)') + tb('erase', IC.erase, 'Erase', 'ry-tool', 'Erase (E)') +
@@ -2581,7 +2599,7 @@
     S = {
       panel: p, root: root, stage: p.querySelector('.ry-stage'), cv: p.querySelector('.ry-cv'), ovl: p.querySelector('.ry-ovl'), live: p.querySelector('.ry-live'),
       hudLv: p.querySelector('.ry-lv'), hudCnt: p.querySelector('.ry-cnt'), msgEl: p.querySelector('.ry-msg'), ttEl: p.querySelector('.ry-tt'),
-      banner: p.querySelector('.ry-banner'), shopEl: p.querySelector('.ry-shop'), scrub: p.querySelector('.ry-scrub'), tickEl: p.querySelector('.ry-tick'),
+      shopEl: p.querySelector('.ry-shop'), scrub: p.querySelector('.ry-scrub'), tickEl: p.querySelector('.ry-tick'),
       btn: {}, hdr: { levels: hb.querySelector('[data-act="levels"]'), help: hb.querySelector('[data-act="help"]'), shop: hb.querySelector('[data-act="shop"]'), snd: hb.querySelector('[data-act="sound"]') },
       snd: new Snd(prefs.snd === 1), speed: SPEEDS.indexOf(prefs.speed) >= 0 ? prefs.speed : 1,
       mode: 'play', ref: null, L: null, track: null, undo: [], redo: [], tool: 'track', hover: -1, ptr: null, run: null, ovlKind: null,
@@ -2624,11 +2642,6 @@
     S.ovl.addEventListener('click', onOverlayClick);
     S.ovl.addEventListener('input', onOverlayInput);
     S.ovl.addEventListener('change', onOverlayInput);
-    S.banner.addEventListener('click', function (e) {
-      var b = e.target.closest ? e.target.closest('button') : null;
-      if (!b || !S) return;
-      if (b.getAttribute('data-o') === 'replay') replayFail(); else backToBuild();
-    });
     hb.addEventListener('click', function (e) {
       var b = e.target.closest ? e.target.closest('button') : null;
       if (!b || !S) return;

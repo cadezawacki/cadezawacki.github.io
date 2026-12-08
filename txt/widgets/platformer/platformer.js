@@ -1132,7 +1132,10 @@
     // state key: Tibb (quantized) plus whatever moves nearby, so far-off motion doesn't multiply states
     function key(G) {
       var p = G.p, i, s;
-      if (p.plat >= 0 && p.ground) s = 'P' + p.plat + ',' + Math.round((p.x - G.plat[p.plat].x) * 4) + ',' + Math.round(p.vx / 2.5);   // riding: only the spot on the plank matters
+      if (p.plat >= 0 && p.ground) {      // riding: the spot on the plank and where the plank is in its trip
+        var RP = L.plats[p.plat], rq = G.plat[p.plat];
+        s = 'P' + p.plat + ',' + Math.round((p.x - rq.x) * 4) + ',' + Math.round(p.vx / 2.5) + ',' + (RP.axis && rq.wake >= 0 ? Math.floor(((G.t - rq.wake + RP.off) % RP.cycle) / (opts.tq || 24)) : 's');
+      }
       else s = Math.round(p.x * 5) + ',' + Math.round(p.y * 5) + ',' + Math.round(p.vx / 1.5) + ',' + Math.round(p.vy / 2);
       s += ',' + (p.ground ? 1 : 0) + (p.dashOk ? 1 : 0) + ((p.pb & IN_J) ? 1 : 0) + ',' + G.gate + (L.fields ? ',' + Math.round(p.wv) : '');
       var tq = opts.tq || 24;

@@ -464,6 +464,42 @@ function syncAll() { const devs = Array.from(arguments); for (let i = 0; i < 3; 
   ok(!!A.engine.alert('Inbox|daily 11:59|standup@2026-12-09'), 'recurring: next day, new key');
 })();
 
+(function backgroundAndFrom() {
+  // One device, tab in the background: it holds for HOLDOFF_MS, then rings — on time, not "missed"
+  const T = D(2026, 12, 8, 9, 0);
+  const clock = { t: T - MIN };
+  const A = makeDevice(makeCloud(), clock, { active: false });
+  const it = A.engine.addItem({ at: T, msg: 'Background' });
+  const k = 'm:' + it.id;
+  clock.t = T; A.check();
+  ok(!A.engine.alert(k) && A.engine._state().holds[k], 'background: holds first');
+  eq(A.engine.nextWake(), T + M.HOLDOFF_MS, 'background: wakes when the holdoff ends');
+  clock.t = T + M.HOLDOFF_MS + 20 * 1000; A.check();
+  const a = A.engine.alert(k);
+  ok(a && !a.missed, 'background: rings after the holdoff, not marked missed');
+  clock.t += 2 * MIN; A.check();
+  eq(A.ringKeys().length, 2, 'background: repeats like any other');
+  // A tab that wasn't running when it came due: missed
+  const B = makeDevice(makeCloud(), clock, { active: false });
+  const it2 = B.engine.addItem({ at: clock.t - 30 * MIN, msg: 'While closed' });
+  B.check();
+  clock.t += M.HOLDOFF_MS; B.check();
+  ok(B.engine.alert('m:' + it2.id).missed, 'closed when due → missed');
+  // Recurring items don't ring for slots before they were set up
+  const C = makeDevice(makeCloud(), { t: D(2026, 12, 8, 20, 0) }, {});
+  const cc = C.engine;
+  const r = cc.addItem({ recur: { kind: 'daily', hh: 8, mm: 30 }, msg: 'Meds' });
+  ok(r.from === D(2026, 12, 8, 20, 0), 'from: stamped on new recurring items');
+  C.check();
+  ok(!cc.alerts().length && !cc.past().some((x) => x.id === r.id), 'from: this morning’s slot neither rings nor shows as missed');
+  const C2 = makeDevice(makeCloud(), { t: D(2026, 12, 9, 8, 30) }, { store: C.store.m });
+  C2.engine.absorbItems({ items: cc.items() });
+  C2.check();
+  ok(!!C2.engine.alert('m:' + r.id + '@2026-12-09'), 'from: the next slot rings');
+  ok(M.normalizeItem({ id: 'x', at: 5, from: 9 }).from === undefined && M.normalizeItem({ id: 'x', recur: { kind: 'daily', hh: 1, mm: 0 }, from: 9 }).from === 9, 'from: kept on recurring items only');
+  eq([M.agoLabel(20 * 1000), M.agoLabel(25 * MIN), M.agoLabel(2 * HOUR + 5 * MIN), M.agoLabel(30 * HOUR), M.agoLabel(3 * M.DAY_MS)], ['just now', '25 min ago', '2 h ago', 'a day ago', '3 days ago'], 'agoLabel');
+})();
+
 (function extAlerts() {
   const clock = { t: D(2026, 12, 8, 8, 0) };
   const A = makeDevice(makeCloud(), clock);
@@ -519,6 +555,9 @@ function syncAll() { const devs = Array.from(arguments); for (let i = 0; i < 3; 
   clock.t = T + 3 * MIN; B.check();
   const ba = B.engine.alert(key);
   ok(ba && ba.elsewhere && B.ringKeys().length === 1, '2dev: escalates after the threshold, marked elsewhere');
+  ok(!ba.missed, '2dev: an escalated alert is not "missed" (it rang on time elsewhere), so it repeats');
+  clock.t = T + 5 * MIN; B.check();
+  eq(B.ringKeys().length, 2, '2dev: escalated alert repeats');
   // Ack on A clears B
   A.engine.done(key);
   syncAll(A, B);

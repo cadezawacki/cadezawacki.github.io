@@ -2184,7 +2184,7 @@
         if (!S) return null;
         var u = S.g && selUnit();
         return { phase: S.phase, overlay: S.overlay, turn: S.g && S.g.turn, cur: S.g && S.g.cur, view: S.view, sel: S.sel, selTile: u ? u.i : -1, pend: S.pend && { i: S.pend.kind === 'x' ? 0 : S.pend.i, kind: S.pend.kind },
-          sheet: S.sheet && S.sheet.k, info: S.info, z: S.z, cx: S.cx, cy: S.cy, msg: statusMsg().text, over: S.g && S.g.over, anim: animBusy(), raf: !!S.raf };
+          sheet: S.sheet && S.sheet.k, info: S.info, z: S.z, cx: S.cx, cy: S.cy, msg: statusMsg().text, over: S.g && S.g.over, anim: animBusy(), raf: !!S.raf, ff: !!S.ff, glide: !!S.glide };
       },
       game: function () { return S && S.g; },
       screen: function (i) { if (!S || !S.g) return null; cen(i); var r = S.cv.getBoundingClientRect(); return { x: r.left + sx(C2[0]), y: r.top + sy(C2[1]) }; },
