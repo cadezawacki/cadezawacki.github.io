@@ -39,6 +39,7 @@
   function toast(m, t, ms) { try { Cade.showToast(m, t || 'info', ms || 2000); } catch (e) {} }
   function haptic(ms) { try { if (Cade.haptic) Cade.haptic(ms); } catch (e) {} }
   function isMin() { return !!(P && Cade.isMinimized && Cade.isMinimized(P.el)); }
+  function doc() { return (P && P.el && P.el.ownerDocument) || document; }
   function plural(n, w, ws) { return n + ' ' + (n === 1 ? w : (ws || w + 's')); }
   function hashNum(s) { var h = 5381; for (var i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return h; }
   function cat(m) { return m && m.color ? M.COLORS[m.color].cat : CATS[hashNum(m ? m.id : '') % CATS.length]; }
@@ -120,11 +121,11 @@
   function focusKey(el) {
     if (!P || !el || !el.getAttribute || !P.root.contains(el)) return null;
     var a = el.getAttribute('data-act') || el.getAttribute('data-f') || el.getAttribute('data-cid');
-    return a ? [a, el.getAttribute('data-id') || '', el.getAttribute('data-v') || ''].join('|') : null;
+    return a ? [a, el.getAttribute('data-id') || '', el.getAttribute('data-v') || '', el.getAttribute('data-i') || '', el.getAttribute('data-j') || ''].join('|') : null;
   }
   function restoreFocus(fk, scope) {
     if (!fk) return;
-    var ae = document.activeElement;
+    var ae = doc().activeElement;
     if (ae && ae !== document.body && P.root.contains(ae)) return;
     var els = (scope || P.root).querySelectorAll('[data-act],[data-f],[data-cid]');
     for (var i = 0; i < els.length; i++) if (focusKey(els[i]) === fk) { try { els[i].focus({ preventScroll: true }); } catch (e) {} return; }
@@ -248,14 +249,13 @@
       '<div class="mz-hero-big"><b>' + esc(clock(h.at)) + '</b><span>' + esc(rel(h.at, now)) + '</span></div>' + heroList(h.items) + '</div>';
   }
   function dayNavHtml(dv) {
-    var k = P.day, t = P.today, tl = dv.tally, done = tl.taken + tl.skipped;
+    var k = P.day, t = P.today, tl = dv.tally;
     var sum = dv.slots.length ? tl.taken + ' of ' + dv.slots.length + ' taken' + (tl.missed ? ' · ' + tl.missed + ' missed' : '') : 'no scheduled doses';
     return '<div class="mz-daynav">' +
       '<button type="button" class="mz-ib" data-act="day" data-v="-1" aria-label="Previous day" title="Previous day">‹</button>' +
       '<div class="mz-dayt"><b>' + esc(dayWord(k, t)) + '</b><small>' + (k === t || Math.abs(M.diffDays(k, t)) === 1 ? esc(M.fmtDay(k)) + ' · ' : '') + esc(sum) + '</small></div>' +
       (k !== t ? '<button type="button" class="mz-link" data-act="day" data-v="0">Today</button>' : '') +
-      '<button type="button" class="mz-ib" data-act="day" data-v="1" aria-label="Next day" title="Next day"' + (M.diffDays(k, t) >= 14 ? ' disabled' : '') + '>›</button>' +
-      (done < 0 ? '' : '') + '</div>';
+      '<button type="button" class="mz-ib" data-act="day" data-v="1" aria-label="Next day" title="Next day"' + (M.diffDays(k, t) >= 14 ? ' disabled' : '') + '>›</button></div>';
   }
   function btn(act, id, label, cls, aria) {
     return '<button type="button" class="mz-b ' + (cls || '') + '" data-act="' + act + '" data-id="' + id + '"' + (aria ? ' aria-label="' + esc(aria) + '"' : '') + '>' + label + '</button>';
@@ -468,6 +468,7 @@
     }
     if (M.diffDays(t, m.start) >= days) html += '<button type="button" class="mz-btn sm wide" data-act="log-more">Show 30 more days</button>';
     out.push(['dl', html + '</section>']);
+    out.push(['da', medActionsHtml(m)]);
     return out;
   }
   // Every dose of one med in a range, newest first: scheduled slots (with status) and as-needed records.
