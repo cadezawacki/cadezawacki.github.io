@@ -486,6 +486,7 @@ button.it-none.add {
 .it-snack.on { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
 .it-snack span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .it-snack-b { font: inherit; font-size: 12px; font-weight: 700; background: none; border: none; color: var(--accent-hover, var(--accent)); cursor: pointer; padding: 4px 6px; border-radius: 6px; flex: 0 0 auto; }
+#itinerary-panel.it-has-sheet .it-snack { opacity: 0; pointer-events: none; }
 [data-theme="dark"] .it-snack { background: var(--surface-hover); color: var(--text); border: 1px solid var(--border); }
 
 /* ---- hover (only where hover exists) ---- */

@@ -143,7 +143,7 @@
       var fs = cfg.fs, A = cfg.A || [], C = cfg.C || [];
       var kF = 1 - Math.exp(-1 / (0.125 * fs)), kS = 1 - Math.exp(-1 / (1.0 * fs));
       var zA = new Float64Array(A.length * 2 + 2), zC = new Float64Array(C.length * 2 + 2);
-      var fast = [0, 0, 0], slow = [0, 0, 0], warm = cfg.warm | 0;
+      var fast = [0, 0, 0], slow = [0, 0, 0], warm = cfg.warm | 0, cnt = 0;
       var n, sum, peak, hiF, loF, hiS, loS;
       function clear() {
         n = 0; sum = [0, 0, 0]; peak = [0, 0, 0];
@@ -159,11 +159,13 @@
         }
         return x;
       }
-      function acc(w, v, measuring) {
+      // A fresh start averages plainly (weight 1/count) until that is slower than the time
+      // constant, so neither level ramps up from zero after a start or resume.
+      function acc(w, v, measuring, ic) {
         var e = v * v;
-        fast[w] += (e - fast[w]) * kF;
-        if (!measuring) { slow[w] = fast[w]; return; }   // warming up: slow starts where fast settled
-        slow[w] += (e - slow[w]) * kS;
+        fast[w] += (e - fast[w]) * (kF > ic ? kF : ic);
+        slow[w] += (e - slow[w]) * (kS > ic ? kS : ic);
+        if (!measuring) return;
         sum[w] += e;
         var a = v < 0 ? -v : v;
         if (a > peak[w]) peak[w] = a;
@@ -175,10 +177,10 @@
       this.process = function (buf, len) {
         len = len == null ? buf.length : len;
         for (var i = 0; i < len; i++) {
-          var x = +buf[i] || 0, m = warm <= 0;
-          acc(0, run(x, A, zA), m);
-          acc(1, run(x, C, zC), m);
-          acc(2, x, m);
+          var x = +buf[i] || 0, m = warm <= 0, ic = 1 / ++cnt;
+          acc(0, run(x, A, zA), m, ic);
+          acc(1, run(x, C, zC), m, ic);
+          acc(2, x, m, ic);
           if (m) n++; else warm--;
         }
       };
@@ -188,8 +190,8 @@
         clear();
         return o;
       };
-      // Skip the next k samples (a fresh or resumed stream settles first).
-      this.rewarm = function (k) { warm = k | 0; };
+      // Skip the next k samples and restart the level averages (after a resume or a reset).
+      this.rewarm = function (k) { warm = k | 0; cnt = 0; };
     }
 
     // ---- levels -----------------------------------------------------------------------------
@@ -300,7 +302,7 @@
       return (L < 0 ? '−' : '') + Math.abs(L).toFixed(d == null ? 1 : d);
     }
     function fmtClock(secs) {
-      secs = Math.max(0, Math.floor(secs || 0));
+      secs = Math.max(0, Math.floor((secs || 0) + 1e-6));
       var h = Math.floor(secs / 3600), m = Math.floor(secs / 60) % 60, s = secs % 60;
       return (h ? h + ':' + (m < 10 ? '0' : '') : '') + m + ':' + (s < 10 ? '0' : '') + s;
     }
@@ -329,7 +331,7 @@
         '### Sound level — ' + fmtWhen(o.when || new Date()),
         '- Duration: ' + fmtClock(st.secs) + (S.paused >= 1 ? ' (paused ' + fmtClock(S.paused) + ')' : ''),
         '- Leq (average): ' + fmtDb(st.leq) + ' ' + u,
-        '- Max: ' + fmtDb(st.max) + ' ' + u + ' (' + TW_NAMES[tw] + ') · min ' + fmtDb(st.min) + ' ' + u,
+        '- Max: ' + fmtDb(st.max) + ' ' + u + (isFinite(st.min) ? ', min ' + fmtDb(st.min) + ' ' + u : '') + ' (' + TW_NAMES[tw] + ')',
         '- Peak: ' + fmtDb(st.peak) + ' ' + u,
         '- Time over 85 dB: ' + fmtClock(st.over) + ' (' + pct + '%)',
         '- Daily exposure: ' + (st.dose < 1 && st.dose > 0 ? '<1' : Math.round(st.dose)) + '% of 85 dB(A) for 8 h (Leq ' + fmtDb(st.leqA) + ' dB(A))',

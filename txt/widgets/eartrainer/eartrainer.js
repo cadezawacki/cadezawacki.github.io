@@ -1798,7 +1798,9 @@
 
   // ---- demos (theory sheet) ----
   function demo(k) {
-    var sk = k.slice(0, 2), v = k.slice(3), b = 60 / bpm(), C = Model.note(0, 0, 4), key = { tonic: C, mode: 'major' }, R = null;
+    var sk = k.slice(0, 2), v = k.slice(3).split('@'), b = 60 / bpm(), C = Model.note(0, 0, 4), R = null;
+    var key = { tonic: C, mode: v[1] === 'minor' ? 'minor' : 'major' }, forced = v[1];
+    v = v[0];
     switch (sk) {
       case 'iv': { var iv = Model.IVS[+v]; if (iv) R = Model.render({ skill: 'iv', semis: iv.s, dir: 'asc', lo: C, hi: Model.transpose(C, iv.g, iv.s) }, { bpm: bpm() }); break; }
       case 'ch': {
@@ -1810,7 +1812,7 @@
       }
       case 'sc': if (Model.SCALE[v]) R = Model.render({ skill: 'sc', tones: Model.scaleTones(C, v), dir: 'up' }, { bpm: bpm() }); break;
       case 'pr': {
-        var mode = Model.NUM.major[v] ? 'major' : 'minor';
+        var mode = forced === 'minor' || !Model.NUM.major[v] ? 'minor' : 'major';
         var kk = { tonic: Model.note(0, 0, 4), mode: mode }, T = Model.tonicNum(mode);
         R = Model.render({ skill: 'pr', key: kk, nums: [T, v, T], cad: false }, { bpm: bpm() });
         break;
@@ -1926,6 +1928,7 @@
     var ae = P.el.ownerDocument.activeElement, had = P.el.contains(ae) && ae !== P.root;
     var v = P.view;
     P.viewEl.className = 'et-view et-v-' + v;
+    P.root.classList.toggle('et-nokeys', !P.prefs.keys);
     P.viewEl.innerHTML = v === 'home' ? homeHtml() : v === 'stats' ? statsHtml() : practiceHtml();
     if (P.tk) { paintPlaying(); paintPart(P.tk); }
     if (had) { try { P.root.focus({ preventScroll: true }); } catch (e) {} }
@@ -2531,9 +2534,14 @@
     P.viewEl.scrollTop = 0;
   }
   function onClick(e) {
+    if (!P) return;
+    if (e.target === P.sheetEl) { closeSheet(); return; }      // tap outside the sheet
     var t = e.target.closest ? e.target.closest('[data-act]') : null;
-    if (!P || !t || !P.el.contains(t)) {
-      if (P && P.tipEl && !(e.target.closest && e.target.closest('[data-tip]'))) showTip(null);
+    if (!t || !P.el.contains(t)) {
+      if (P.tipEl && !(e.target.closest && e.target.closest('[data-tip]'))) showTip(null);
+      // tap outside the pad: drop a half-made chord answer
+      var S0 = P.sess;
+      if (S0 && S0.phase === 'ask' && (S0.sel.id || S0.sel.inv != null) && P.root.contains(e.target) && !e.target.closest('.et-pad')) { S0.sel = { id: null, inv: null }; paintPad(); }
       return;
     }
     var act = t.getAttribute('data-act'), S = P.sess;

@@ -39,7 +39,6 @@
       }
       return out;
     }
-    function sentence(s) { s = str(s); return s ? s.charAt(0).toUpperCase() + s.slice(1) : ''; }
     function clip(s, n) { s = str(s); return s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : s; }
 
     // One vocabulary of genres across sources, so genre stats add up.

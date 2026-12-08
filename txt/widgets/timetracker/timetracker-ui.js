@@ -64,6 +64,12 @@
   function dur(secs) { return M.fmtDur(secs, fmt()); }
   function clock(secs) { return M.fmtClock(secs, api.h12()); }
   function money(n) { return M.fmtMoney(n, cfg().cur); }
+  // "9:00–9:30 am" (one am / pm when both ends share it); e = 0 → "now".
+  function span(s, e) {
+    var a = clock(s), b = e ? clock(e) : 'now';
+    if (e && / [ap]m$/.test(a) && a.slice(-2) === b.slice(-2)) a = a.slice(0, -3);
+    return a + '–' + b;
+  }
   function colorVar(col) { return 'var(--ws-' + (col || 'neutral') + '-fg)'; }
   function wk() { return cfg().wk; }
   function weekOf(k) { return M.weekStart(k, wk()); }
@@ -152,7 +158,7 @@
     P = {
       el: el, root: root, bar: root.querySelector('.tt-bar'), tabs: root.querySelector('.tt-tabs'), main: root.querySelector('.tt-main'),
       selbar: root.querySelector('.tt-selbar'), undoEl: root.querySelector('.tt-undo'), layer: root.querySelector('.tt-layer'), tools: tools,
-      view: prefs.view, back: prefs.view, day: today(), sheetWk: weekOf(today()), search: null, sel: null, sheet: null,
+      view: prefs.view, back: prefs.view, day: today(), dayWasToday: true, sheetWk: weekOf(today()), search: null, sel: null, sheet: null,
       sig: '', barSig: '', undo: null, undoT: 0, tickT: 0, descT: 0, extraRows: {}, arch: {}, archBusy: false, resizeT: 0, showArch: false,
     };
     // Minimize (–) parks the panel in the footer as a live chip (the running time).
@@ -221,15 +227,17 @@
     var r = run(), now = Date.now();
     if (!r) return;
     var secs = Math.max(0, Math.floor(now / 1000) - r.s);
-    var live = P.root.querySelectorAll('[data-live]');
-    for (var i = 0; i < live.length; i++) {
-      var kind = live[i].getAttribute('data-live');
-      if (kind === 'run') live[i].textContent = M.fmtDur(secs, 'hms');
-    }
+    var live = P.root.querySelectorAll('[data-live="run"]');
+    for (var i = 0; i < live.length; i++) live[i].textContent = M.fmtDur(secs, 'hms');
     // the minute changed: refresh totals and the running row (skipped while typing in a field)
     var minute = Math.floor(now / 60000);
     if (minute !== P.minute) { P.minute = minute; if (!fieldFocused()) render(); }
-    P.tickT = setTimeout(tick, 1000 - (now % 1000) + 15);
+    ensureTick();
+  }
+  // One timer, only while something runs and the panel is visible.
+  function ensureTick() {
+    if (!P || P.tickT || document.hidden || isMin() || !run()) return;
+    P.tickT = setTimeout(tick, 1000 - (Date.now() % 1000) + 15);
   }
   function fieldFocused() {
     var a = document.activeElement;
@@ -245,6 +253,7 @@
     renderSelbar();
     P.tools.querySelector('[data-act="search"]').classList.toggle('on', P.search != null);
     P.tools.querySelector('[data-act="manage"]').classList.toggle('on', P.view === 'manage');
+    ensureTick();
   }
   function totalsNow() {
     var st = S(), t = today(), ws = weekOf(t), tot = M.dayTotals(st, ws, 7, nowS()), w = 0;
@@ -297,6 +306,7 @@
     }).join('');
   }
   function renderMain() {
+    if (P.dayWasToday && P.day !== today()) P.day = today();     // past midnight: follow the new day
     var st = S(), sig = [P.view, st._v, fmt(), prefs.mode, P.day, P.sheetWk, P.search, P.sel ? Object.keys(P.sel).sort().join(',') : '-',
       JSON.stringify(prefs.rep), Math.floor(Date.now() / 60000), P.showArch, JSON.stringify(P.extraRows), Object.keys(P.arch).join(','), wk()].join('|');
     if (sig === P.sig) return;
@@ -404,10 +414,10 @@
     var flags = '';
     if (ovIds && ovIds.length) {
       var o = M.findEntry(st, ovIds[0]);
-      flags += '<span class="tt-warn" title="Overlaps ' + esc(o ? clock(o.s) + '–' + (o.e ? clock(o.e) : 'now') + ' ' + (o.d || label(o).project) : 'another entry') + '">' + I.warn + '</span>';
+      flags += '<span class="tt-warn" title="Overlaps ' + esc(o ? span(o.s, o.e) + ' ' + (o.d || label(o).project) : 'another entry') + '">' + I.warn + '</span>';
     }
     if (b) flags += '<span class="tt-bill" title="Billable">$</span>';
-    var range = (pc.from ? '↤ ' : '') + clock(pc.s) + '–' + (isRun ? 'now' : clock(pc.e)) + (pc.to ? ' ↦' : '');
+    var range = (pc.from ? '↤ ' : '') + span(pc.s, isRun ? 0 : pc.e) + (pc.to ? ' ↦' : '');
     return '<div class="tt-row' + (isRun ? ' run' : '') + (sel ? ' sel' : '') + '" data-id="' + en.id + '" style="--tc:' + colorVar(L.color) + '">' +
       (P.sel ? '<span class="tt-check" aria-hidden="true"></span>' : '') +
       '<button type="button" class="tt-rmain" data-act="row" data-id="' + en.id + '"' + (P.sel ? ' aria-pressed="' + !!sel + '"' : '') + '>' +
@@ -535,7 +545,7 @@
     }
   }
   function repOpts() {
-    var R = prefs.rep, rg = repRange(), o = { from: rg[0], to: rg[1], bill: R.bill, round: { mode: R.rmode, step: R.rstep, scope: R.rscope } };
+    var R = prefs.rep, rg = repRange(), o = { from: rg[0], to: rg[1], asOf: today(), bill: R.bill, round: { mode: R.rmode, step: R.rstep, scope: R.rscope } };
     if (R.cl) o.cl = [R.cl === '-' ? '' : R.cl];
     if (R.pr) o.pr = [R.pr === '-' ? '' : R.pr];
     if (R.tg) o.tg = [R.tg];
@@ -588,7 +598,7 @@
       (R.rmode !== 'none' ? selectHtml('rscope', [['entry', 'Each entry'], ['total', 'Each line total']], R.rscope, 'Round') : '') +
       '</div>';
     var filtered = R.cl || R.pr || R.tg || R.bill !== 'all';
-    h += '<div class="tt-rrange"><b>' + esc(M.fmtRange(rep.from, rep.to)) + '</b>' + (rep.prev ? '<span>vs ' + esc(M.fmtRange(rep.prev.from, rep.prev.to)) + '</span>' : '') +
+    h += '<div class="tt-rrange"><b>' + esc(M.fmtRange(rep.from, rep.to)) + '</b>' + (rep.prev ? '<span>vs ' + esc(M.fmtRange(rep.prev.from, rep.prev.to)) + (rep.prev.part ? ' (same days)' : '') + '</span>' : '') +
       (filtered ? '<button type="button" class="tt-link" data-act="rep-clear">Clear filters</button>' : '') + '</div>';
     if (rep.approx.length) h += '<p class="tt-note">' + I.warn + '<span>' + rep.approx.map(function (m) { return esc(M.MON[+m.slice(5) - 1] + ' ' + m.slice(0, 4)); }).join(', ') + ' ' + (rep.approx.length > 1 ? 'are' : 'is') + ' archived on another device: monthly totals only (no tags, no per-entry rounding).</span></p>';
     if (!rep.total && !rep.raw) {
@@ -925,7 +935,7 @@
       '</div>';
     var info = '';
     if (ti && !f.run) {
-      info = M.fmtDurWords(ti.e - ti.s) + ' · ' + clock(ti.s) + ' – ' + clock(ti.e) + (M.dayKey(ti.e - 1) !== M.dayKey(ti.s) ? ' (next day — split across both days in daily views)' : '');
+      info = M.fmtDurWords(ti.e - ti.s) + ' · ' + span(ti.s, ti.e) + (M.dayKey(ti.e - 1) !== M.dayKey(ti.s) ? ' (next day — split across both days in daily views)' : '');
       if (f.last === 'dur' && M.parseDuration(f.dur) == null && f.dur.trim()) info = 'Couldn’t read that duration — try 1:30, 1h30, 90m or 1.5';
     }
     b += '<p class="tt-finfo" data-info>' + esc(info) + '</p>';
@@ -935,7 +945,7 @@
       var ov = M.overlaps(others.filter(function (x) { return M.endOf(x, nowS()) > probe.s && x.s < probe.e; }).concat([probe]), nowS())['__probe'];
       if (ov && ov.length) {
         var o = M.findEntry(st, ov[0]);
-        b += '<p class="tt-note">' + I.warn + '<span>Overlaps ' + esc((o.d || label(o).project) + ' (' + clock(o.s) + '–' + (o.e ? clock(o.e) : 'now') + ')') + (ov.length > 1 ? ' and ' + (ov.length - 1) + ' more' : '') + '.</span></p>';
+        b += '<p class="tt-note">' + I.warn + '<span>Overlaps ' + esc((o.d || label(o).project) + ' (' + span(o.s, o.e) + ')') + (ov.length > 1 ? ' and ' + (ov.length - 1) + ' more' : '') + '.</span></p>';
       }
     }
     if (f.err) b += '<p class="tt-err" role="alert">' + esc(f.err) + '</p>';
@@ -1175,7 +1185,7 @@
       var d = prefs.draft, desc = P.bar.querySelector('.tt-desc');
       if (desc) d.d = desc.value;
       M.startTimer(st, { d: d.d, p: d.p && M.project(st, d.p) ? d.p : '', k: d.k }, now, api.dev());
-      d.d = ''; savePrefs();
+      d.d = ''; d.p = ''; d.k = ''; savePrefs();
       persist();
       haptic(12);
     }
@@ -1418,7 +1428,7 @@
     var txt = '';
     if (f.last === 'dur' && f.dur.trim() && M.parseDuration(f.dur) == null) txt = 'Couldn’t read that duration — try 1:30, 1h30, 90m or 1.5';
     else if (ti && !f.run) {
-      txt = M.fmtDurWords(ti.e - ti.s) + ' · ' + clock(ti.s) + ' – ' + clock(ti.e) + (M.dayKey(ti.e - 1) !== M.dayKey(ti.s) ? ' (next day — split across both days in daily views)' : '');
+      txt = M.fmtDurWords(ti.e - ti.s) + ' · ' + span(ti.s, ti.e) + (M.dayKey(ti.e - 1) !== M.dayKey(ti.s) ? ' (next day — split across both days in daily views)' : '');
       if (f.last === 'dur') { var et = P.layer.querySelector('[data-f="et"]'); if (et) { et.value = hm(ti.e); f.et = hm(ti.e); } }
       else { var du = P.layer.querySelector('[data-f="dur"]'); if (du && document.activeElement !== du) { du.value = dur(ti.e - ti.s); f.dur = du.value; } }
     }

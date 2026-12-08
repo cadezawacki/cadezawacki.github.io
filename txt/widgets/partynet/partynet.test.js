@@ -214,8 +214,11 @@ Ref.prototype.onDisconnect = function () {
   globalThis.sessionStorage = lsShim(ssB);
   var pB = N.resolvePid(lp, { tab: 'tabB' });
   ok(N.validPid(pB) && pB !== pA, 'another tab is another player while the first is open');
+  ok(N.inUse(lp, pA, 'tabB') === true && N.inUse(lp, pA, 'tabA') === false, 'inUse: another tab is that player, not this one');
+  ok(N.knownPid(lp, { tab: 'tabB' }) === null, 'knownPid: a tab beside the open one is a new player (ask a name)');
   globalThis.localStorage.removeItem('cade-pn-lock-' + lp.id + '-' + pA);
   ok(N.resolvePid(lp, { tab: 'tabB' }) === pA, 'reopening later on this device rejoins as the same player');
+  ok(N.knownPid(lp, { tab: 'tabB' }) === pA && N.inUse(lp, pA, 'tabB') === false, 'knownPid finds it once it is free');
   globalThis.localStorage.setItem('cade-pn-lock-' + lp.id + '-' + pA, JSON.stringify({ tab: 'tabA', at: Date.now() - 20000 }));
   ok(N.resolvePid(lp, { tab: 'tabB' }) === pA, 'a stale lock is free');
   ok(N.resolvePid(lp, { role: 'host' }) === 'H' && N.resolvePid(lp, { pid: 'zzzzzzzz' }) === 'zzzzzzzz', 'host and explicit ids');

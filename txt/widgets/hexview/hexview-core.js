@@ -2342,7 +2342,7 @@
     var b = await c.need(base, ps, 'Page ' + pg), ho = pg === 1 ? 100 : 0, type = b[ho], ncell = u16(b, ho + 3), interior = type === 2 || type === 5, hl = interior ? 12 : 8;
     if (pg === 1) {
       var bn = c.add(parent, 'Page 1 b-tree header', ho, hl, { 2: 'interior index', 5: 'interior table', 10: 'leaf index', 13: 'leaf table' }[type] || 'unknown type ' + type, 'group'), B = fields(c, bn, ho);
-      B('Page type', 0, 1, type); B('First freeblock', 1, 2, u16(b, ho + 1)); B('Cells', 3, 2, ncell); B('Cell content start', 5, 2, u16(b, ho + 5) || 65536); B('Fragmented free bytes', 7, 1, b[ho + 7]);
+      B('Page type', 0, 1, type + ' — ' + ({ 2: 'interior index', 5: 'interior table', 10: 'leaf index', 13: 'leaf table' }[type] || 'unknown')); B('First freeblock', 1, 2, u16(b, ho + 1)); B('Cells', 3, 2, ncell); B('Cell content start', 5, 2, u16(b, ho + 5) || 65536); B('Fragmented free bytes', 7, 1, b[ho + 7]);
       if (interior) B('Right-most child page', 8, 4, u32(b, ho + 8));
     }
     if (type !== 5 && type !== 13) return;
@@ -2376,14 +2376,16 @@
     var rows = [];
     if (okPs && c.size >= ps) {
       await sqPage(c, null, 1, ps, ps - h[20], enc, rows, { seen: {}, pages: 0 }, 0);
-      var sn = c.add(null, 'Schema', 100, 0, '', 'group'), kinds = {};
+      var sn = c.add(null, 'Schema', 100, 0, '', 'group'), kinds = {}, lo = Infinity, hi = 0;
       rows.forEach(function (r) {
+        lo = Math.min(lo, r.off); hi = Math.max(hi, r.off + r.len);
         var v = r.v, type = v[0], name = v[1];
         kinds[type] = (kinds[type] || 0) + 1;
-        c.add(sn, type + ' ' + clean(name, 60), r.off, r.len, v[4] ? clean(String(v[4]).replace(/\s+/g, ' '), 200) : 'root page ' + v[3]);
+        c.add(sn, clean(type, 20) + ' ' + clean(name, 60), r.off, r.len, v[4] ? clean(String(v[4]).replace(/\s+/g, ' '), 200) : 'root page ' + v[3]);
       });
+      if (rows.length) { sn.off = lo; sn.len = hi - lo; }
       sn.val = rows.length ? Object.keys(kinds).map(function (k) { return plural(kinds[k], k); }).join(', ') : 'empty';
-      if (pages > 1 && ps * 2 <= c.size) c.add(null, 'Pages 2–' + pages, ps, Math.min(c.size, pages * ps) - ps, fmtSize(Math.min(c.size, pages * ps) - ps));
+      if (pages > 1 && ps * 2 <= c.size) c.add(null, pages === 2 ? 'Page 2' : 'Pages 2–' + fmtInt(pages), ps, Math.min(c.size, pages * ps) - ps, fmtSize(Math.min(c.size, pages * ps) - ps));
     }
     var tables = rows.filter(function (r) { return r.v[0] === 'table'; }).length;
     return 'SQLite ' + (ver ? Math.floor(ver / 1000000) + '.' + Math.floor(ver / 1000) % 1000 + '.' + ver % 1000 : '3') + ' · ' + fmtSize(ps) + ' pages · ' + plural(pages, 'page') + ' · ' + plural(tables, 'table');

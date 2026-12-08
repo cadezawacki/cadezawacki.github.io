@@ -1810,7 +1810,7 @@
     if (!j) return '';
     var parts = [], cls = 'it-join';
     if (j.overlap) { cls += ' over'; parts.push('<b>⚠ Overlaps by ' + esc(Model.fmtDur(j.overlap)) + '</b>'); }
-    else if (j.tight != null) { cls += ' tight'; parts.push('<b>Tight · ' + esc(Model.fmtDur(j.tight)) + ' to get there</b>'); }
+    else if (j.tight != null) { cls += ' tight'; parts.push('<b>' + (j.tight > 0 ? 'Tight · ' + esc(Model.fmtDur(j.tight)) + ' to get there' : 'Back to back · no time to get there') + '</b>'); }
     else if (j.free) { cls += ' free'; parts.push('<b>Free time · ' + esc(Model.fmtDur(j.free)) + '</b>'); }
     if (j.order && !j.overlap) parts.push('<span>out of time order</span>');
     if (j.km) parts.push('<span>' + esc(Model.fmtKm(j.km)) + '</span>');
@@ -2053,7 +2053,7 @@
     h += '<div class="it-tally">' + tl.ranked.map(function (r) {
       var o = state.plans[r.id];
       return '<div class="it-trow' + (tl.lead && tl.lead.id === r.id ? ' lead' : '') + '"><span class="it-tname">' + esc(o.n) + '</span><span class="it-tbar"><i style="width:' + (r.pts / maxPts * 100).toFixed(1) + '%"></i></span>' +
-        '<span class="it-tpts">' + r.pts + ' pts' + (r.first ? ' · ' + r.first + ' first' : '') + '</span></div>';
+        '<span class="it-tpts">' + plural(r.pts, 'pt') + (r.first ? ' · ' + r.first + ' first' : '') + '</span></div>';
     }).join('') + '<div class="it-tnote">' + esc(tl.voted ? tl.voted + ' of ' + tl.of + ' voted' + (tl.tie ? ' · tied' : tl.lead ? ' · ' + state.plans[tl.lead.id].n + ' leads' : '') : 'No votes yet') + '</div></div>';
     var pickId = tl.lead ? tl.lead.id : (P.cmpChoose && ids.indexOf(P.cmpChoose) !== -1 ? P.cmpChoose : ids[0]);
     var pick = state.plans[pickId];
@@ -2707,7 +2707,8 @@
   function dupPlan(id) {
     var t = trip(), src = state.plans[id || (Model.mainPlan(state, t.id) || {}).id];
     if (!src) return;
-    ask('Duplicate “' + src.n + '”', [{ label: 'Name of the copy', value: nextPlanName(t) + ': ' + src.n.replace(/^Plan [A-Z]:\s*/, '') + ' (copy)', max: 60 }], function (v) {
+    var base = src.n.replace(/^Plan [A-Z](:\s*|$)/, '');
+    ask('Duplicate “' + src.n + '”', [{ label: 'Name of the copy', value: nextPlanName(t) + (base ? ': ' + base : ''), max: 60 }], function (v) {
       var p = Model.duplicatePlan(state, src.id, newId, nowMs(), v[0]);
       persist(); P.pid = p.id; P.tab = 'plan'; render();
       showSnack('Copied — change anything, then compare');

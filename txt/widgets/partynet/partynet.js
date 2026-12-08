@@ -44,6 +44,8 @@
  *   PN.decodeLink(str, game?)    → party | null   (a link for another game → null)
  *   PN.takeLink(game)            → parseLink of location.hash, clearing it when it's ours; null if none
  *   PN.connect(opts)             → session (below)        PN.forget(party) drops this device's copy
+ *   PN.hostHere(party)           → this device hosts it     PN.inUse(party, pid) → another open tab is pid
+ *   PN.knownPid(party)           → the guest this tab would rejoin as, or null (a new player: ask a name)
  *   PN.StreamSet, PN.Log, PN.COLORS, PN.HOST, PN.seal/open/… (lower level, see the export list)
  *
  *   connect({ party, role: 'host'|'guest', name, mode: 'host'|'events',
@@ -376,16 +378,24 @@
   function lockKey(p, pid) { return 'cade-pn-lock-' + p.id + '-' + pid; }
   function cacheKey(p, pid) { return 'cade-pn-c-' + p.id + '-' + pid; }
   function lockFree(p, pid, tab) { var v = jget(lockKey(p, pid)); return !v || v.tab === tab || Date.now() - (+v.at || 0) > LOCK_STALE; }
-  function resolvePid(p, o) {
-    if (o.role === 'host') return HOST;
-    if (validPid(o.pid) && o.pid !== HOST) return o.pid;
+  // The guest this tab would rejoin as (this tab's, else one this device has been that no
+  // other open tab is right now), or null: a new player.
+  function knownPid(p, o) {
+    o = o || {};
     var tab = o.tab || TAB;
     var t = ssGet(tabKey(p));
     if (validPid(t) && t !== HOST && lockFree(p, t, tab)) return t;
     var ids = jget(idsKey(p));
     if (Array.isArray(ids)) for (var i = ids.length - 1; i >= 0; i--) if (validPid(ids[i]) && ids[i] !== HOST && lockFree(p, ids[i], tab)) return ids[i];
-    return newPid();
+    return null;
   }
+  function resolvePid(p, o) {
+    if (o.role === 'host') return HOST;
+    if (validPid(o.pid) && o.pid !== HOST) return o.pid;
+    return knownPid(p, o) || newPid();
+  }
+  // Is another open tab of this browser that player (HOST: the host) right now?
+  function inUse(p, pid, tab) { return validParty(p) && validPid(pid) && !lockFree(p, pid, tab || TAB); }
   function rememberPid(p, pid) {
     var ids = jget(idsKey(p));
     if (!Array.isArray(ids)) ids = [];
@@ -1196,7 +1206,14 @@
       });
     }
 
-    var onHide = function () { if (S.started && !S.closed) { clearTimeout(saveT); saveT = 0; save(); } };
+    // Leaving the page (a reload too): save now, and let go of this tab's claim on the player
+    // so the reloaded page is it again at once (a page back from the bfcache claims it again).
+    var onHide = function () {
+      if (!S.started || S.closed) return;
+      clearTimeout(saveT); saveT = 0; save();
+      var lk = jget(lockKey(P, S.pid));
+      if (lk && lk.tab === S.tab) lsDel(lockKey(P, S.pid));
+    };
     var api = {
       get me() { return S.pid; },
       get isHost() { return isHost; },
@@ -1382,7 +1399,7 @@
     seal: seal, open: open, newPair: newPair, loadPair: loadPair, sealPair: sealPair, openPair: openPair,
     evKey: evKey, cmp: cmp, validEvent: validEvent, Clock: Clock, Log: Log, StreamSet: StreamSet,
     hosting: hosting, rootFor: rootFor, cloudVault: cloudVault, ownRoot: ownRoot, memStore: memStore,
-    resolvePid: resolvePid, hostHere: hostHere, forget: forget, sweepLocal: sweepLocal,
+    resolvePid: resolvePid, knownPid: knownPid, inUse: inUse, hostHere: hostHere, forget: forget, sweepLocal: sweepLocal,
     connect: connect
   };
   root.__PartyNet = api;

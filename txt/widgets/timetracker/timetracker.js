@@ -1073,11 +1073,21 @@
       res.n = res.count;
       res.ndays = diffDays(to, from) + 1;
       if (o.prev !== false) {
-        var len = res.ndays, pf = addDays(from, -len), pt = addDays(from, -1);
+        // A range still in progress (o.asOf = today, inside it) compares with the same
+        // number of days at the start of the previous period, not the whole of it.
+        // Whole calendar months and years compare with the previous month / year.
+        var len = res.ndays, pf = addDays(from, -len), pt = addDays(from, -1), part = false, fm = monthOf(from);
+        if (from === fm + '-01' && to === monthEnd(fm)) { pf = addMonths(fm, -1) + '-01'; pt = monthEnd(addMonths(fm, -1)); }
+        else if (from.slice(5) === '01-01' && to === from.slice(0, 4) + '-12-31') { pf = (+from.slice(0, 4) - 1) + '-01-01'; pt = (+from.slice(0, 4) - 1) + '-12-31'; }
+        if (o.asOf && isKey(o.asOf) && o.asOf >= from && o.asOf < to) {
+          var cut = addDays(pf, diffDays(o.asOf, from));
+          if (cut < pt) pt = cut;
+          part = true;
+        }
         var q = {}; for (var kq in o) if (own(o, kq)) q[kq] = o[kq];
         q.from = pf; q.to = pt; q.prev = false;
         var pv = report(st, q, nowS);
-        res.prev = { from: pf, to: pt, total: pv.total, bill: pv.bill, amount: pv.amount };
+        res.prev = { from: pf, to: pt, part: part, total: pv.total, bill: pv.bill, amount: pv.amount };
         res.delta = { total: pct(res.total, pv.total), bill: pct(res.bill, pv.bill), amount: pct(res.amount, pv.amount) };
       }
       return res;

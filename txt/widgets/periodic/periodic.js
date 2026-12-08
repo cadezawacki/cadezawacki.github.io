@@ -925,7 +925,7 @@
     if (!P || !P.grid || isMin()) return;
     var box = P.scroll, w = box.clientWidth;
     if (!w) return;
-    var cw = prefs.zoom ? 56 : (w - 16 - 18 * 2) / 18;
+    var cw = prefs.zoom ? 50 : (w - 16 - 18 * 2) / 18;
     var d = cw < 25 ? 0 : cw < 35 ? 1 : cw < 47 ? 2 : 3;
     if (d !== P.density) {
       P.grid.classList.remove('pt-d0', 'pt-d1', 'pt-d2', 'pt-d3');
@@ -1658,7 +1658,7 @@
       '<button type="button" role="tab" class="pt-tab" data-tab="table">Table</button>' +
       '<button type="button" role="tab" class="pt-tab" data-tab="quiz">Quiz</button></div>' +
       '<div class="pt-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>' +
-      '<input type="search" class="pt-sin" placeholder="Search name, symbol or number" autocomplete="off" autocapitalize="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="pt-sres" aria-label="Search elements">' +
+      '<input type="search" class="pt-sin" placeholder="Search elements" title="Search by name, symbol or atomic number (press /)" autocomplete="off" autocapitalize="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="pt-sres" aria-label="Search elements">' +
       '<div class="pt-sres" id="pt-sres" role="listbox" hidden></div></div></div>' +
       '<div class="pt-view pt-vtable">' +
       '<div class="pt-mbar"></div><div class="pt-tbar" hidden></div>' +

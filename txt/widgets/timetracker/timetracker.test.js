@@ -197,6 +197,17 @@ function add(st, p, k, s, e, d, g, b) {
   eq(rep.tags.map(function (t) { return [t.tag, t.secs]; }), [['dev', 22 * 60 + 3 * 3600], ['', 3600], ['call', 420]], 'by tag');
   eq(rep.prev.total, 7200, 'previous period total');
   ok(Math.abs(rep.delta.total - (rep.total - 7200) / 7200) < 1e-9, 'trend vs previous period');
+  // a week in progress compares with the same days of the week before
+  add(st, 'pWeb', '', at('2026-12-03', 9, 0), at('2026-12-03', 10, 0));                        // Thu of last week
+  var mid = M.report(st, Object.assign({ asOf: '2026-12-08' }, base), NOW);
+  eq([mid.prev.from, mid.prev.to, mid.prev.part], ['2026-11-30', '2026-12-01', true], 'to-date comparison range');
+  eq(mid.prev.total, 7200, 'to-date comparison leaves out the rest of last week');
+  eq(M.report(st, base, NOW).prev.total, 7200 + 3600, 'whole previous week without asOf');
+  var mon = M.report(st, { from: '2026-12-01', to: '2026-12-31' }, NOW);
+  eq([mon.prev.from, mon.prev.to], ['2026-11-01', '2026-11-30'], 'a calendar month compares with the previous month');
+  var monTD = M.report(st, { from: '2026-12-01', to: '2026-12-31', asOf: '2026-12-08' }, NOW);
+  eq([monTD.prev.from, monTD.prev.to], ['2026-11-01', '2026-11-08'], 'month to date vs the same days of last month');
+  eq(M.report(st, { from: '2026-01-01', to: '2026-12-31' }, NOW).prev.from, '2025-01-01', 'a year compares with the previous year');
   // rounding per entry piece: 7→15, 22→30, 2h→2h, 1h→1h, 1h→1h (up to 15)
   var up = M.report(st, Object.assign({ round: { mode: 'up', step: 15 } }, base), NOW + 86400 * 3);
   eq(up.total, 900 + 1800 + 7200 + 3600 + 3600, 'rounded up per entry');

@@ -769,6 +769,15 @@ test('work view: tasks, idle hands and putting them to work', function () {
   ok(ra.ok, 'put to work'); eq(fo.lock, 1, 'kept there by auto-assign');
   E.autoAssign(a, 1);
   ok(typeof fo.job === 'number', 'still at the dock after a new day');
+  // only building sites short of hands: foragers aren't idle (builders come from auto-assign)
+  var q = quiet(915); noEvents(q);
+  E.setAuto(q, false);
+  q.c.forEach(function (c) { c.job = 'forager'; c.lock = 0; });
+  q.r.wood = q.r.stone = 500;
+  var sp = spot(q, 'house'); ok(E.place(q, 'house', sp[0], sp[1]).ok, 'a house site');
+  ok(E.openSlots(q).length > 0 && E.openSlots(q).every(function (x) { return x.type === 'builder'; }), 'only builder slots open');
+  eq(E.idlers(q).length, 0, 'foragers are not flagged idle');
+  ok(E.tasks(q).some(function (t) { return t.k === 'forage' && !t.idle; }), 'they forage');
 });
 
 test('work view: the ledger matches the rates; a next step to start with', function () {
@@ -796,6 +805,27 @@ test('work view: the ledger matches the rates; a next step to start with', funct
   while (E.nextStep(n).t === 'house') { var q = spot(n, 'house'); ok(E.place(n, 'house', q[0], q[1]).ok); }
   eq(E.nextStep(n).t, 'lumber', 'planned houses count as beds');
   n.over = 5; eq(E.nextStep(n), null, 'nothing once it has fallen');
+  // following the suggestions always finds somewhere to put them, and they move on
+  [911, 912, 913, 914].forEach(function (seed) {
+    var g = E.newSave(seed, 0), seen = {};
+    g.d = 20.5;
+    for (var k = 0; k < 14; k++) {
+      var nx = E.nextStep(g);
+      if (!nx) break;
+      g.r.wood = g.r.stone = 900; g.r.tools = 50;
+      var at = spot(g, nx.t);
+      if (!at) {     // spot() only looks near the fire; the suggestion must still fit somewhere
+        var occ = E.occMap(g), any = false;
+        for (var i = 0; i < E.W * E.H && !any; i++) { var w = E.canPlace(g, nx.t, i % E.W, Math.floor(i / E.W), occ); any = !w; }
+        ok(any, seed + ': ' + nx.t + ' fits somewhere');
+        break;
+      }
+      ok(E.place(g, nx.t, at[0], at[1]).ok, seed + ': placed the suggested ' + nx.t);
+      seen[nx.t] = (seen[nx.t] || 0) + 1;
+    }
+    ok(Object.keys(seen).length >= 5, seed + ': suggestions cover the basics (' + Object.keys(seen).join(' ') + ')');
+    ok(Object.keys(seen).every(function (t) { return t === 'house' || t === 'farm' || seen[t] === 1; }), seed + ': no repeats but houses and farms');
+  });
   // every event choice says what it does
   Object.keys(E.EVENTS).forEach(function (k) { E.EVENTS[k].choices.forEach(function (c) { ok(c.hint && c.hint.length > 3, k + '/' + c.id + ' has a hint'); }); });
 });

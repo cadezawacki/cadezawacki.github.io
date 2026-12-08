@@ -1729,7 +1729,7 @@
     var out = [];
     for (var i = 0; i < n; i++) {
       var t = fitW(D.labels[i], Math.max(1, slot - 1));
-      out.push({ i: i, pos: posOf(i), text: t });
+      out.push({ i: i, pos: posOf(i), text: t, tick: false });
     }
     return out;
   }
@@ -1960,7 +1960,7 @@
         if (showVals && v >= 0 && top > 0) {
           // the value just above the bar, when it fits in the bar's slot
           var lab = fmtVal(v, D.yInfo, true), labRow = H - 1 - Math.floor((top - 1) / 8) - 1;
-          if (strW(lab) <= bw && labRow >= 0) g.text(bx + bw - strW(lab), labRow, lab, 'lb');
+          if (strW(lab) <= bw && labRow >= 0) g.text(bx + Math.floor((bw - strW(lab)) / 2), labRow, lab, 'lb');
         }
       }
     }
@@ -2124,7 +2124,7 @@
     var labW = 4, room = Math.max(4, L.cols - labW);
     var start = hasA ? D.range.a : isFinite(firstData) ? firstData : end;
     var want = Math.floor((bucketOf(end, 'week', ws) - bucketOf(start, 'week', ws)) / 7) + 1;
-    var weeks = Math.max(want, Math.min(8, Math.floor(room / 2)));
+    var weeks = hasA ? Math.max(1, want) : Math.max(want, Math.min(8, Math.floor(room / 2)));
     var cw = weeks <= Math.floor(room / 2) ? 2 : 1;
     weeks = Math.min(weeks, Math.floor(room / cw));
     var w0 = bucketOf(end, 'week', ws) - (weeks - 1) * 7, first = hasA ? Math.max(D.range.a, w0) : w0;
