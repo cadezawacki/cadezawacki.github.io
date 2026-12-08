@@ -1537,6 +1537,7 @@
       if (P.view.y < below) P.view.y = Math.max(P.view.y, Math.min(below, room));
     }
     P.fitPending = false;
+    P.fitted = { x: P.view.x, y: P.view.y, zoom: P.view.zoom };
     renderTop(); queueDraw();
   }
   function zoomAt(z, cx, cy) {
@@ -1573,7 +1574,13 @@
     if (P.cv.width !== W || P.cv.height !== H) { P.cv.width = W; P.cv.height = H; }
     P.cv.style.width = s.w + 'px'; P.cv.style.height = s.h + 'px';
     P.dpr = dpr;
-    if (P.fitPending && proj) fitView(); else if (proj) { clampPan(); queueDraw(); }
+    var last = P.lastStage || s, v = P.view, fv = P.fitted;
+    P.lastStage = s;
+    if (!proj) return;
+    // Still at the fitted view → fit again; otherwise keep the same point in the middle.
+    if (P.fitPending || (fv && fv.x === v.x && fv.y === v.y && fv.zoom === v.zoom)) { fitView(); return; }
+    v.x += Math.round((s.w - last.w) / 2); v.y += Math.round((s.h - last.h) / 2);
+    clampPan(); queueDraw();
   }
 
   // ---- drawing the stage ---------------------------------------------------------------------------------------

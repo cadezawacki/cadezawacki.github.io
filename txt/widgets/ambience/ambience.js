@@ -1251,7 +1251,7 @@
   // =========================================================================
   function onClick(e) {
     var t = e.target, b;
-    if (!t.closest) return;
+    if (!P || !t.closest) return;
     if (!t.closest('.amb-del')) disarm();
     if ((b = t.closest('[data-act]'))) {
       var a = b.getAttribute('data-act');
@@ -1288,7 +1288,7 @@
   }
   function onInput(e) {
     var t = e.target, k;
-    if (!t.getAttribute) return;
+    if (!P || !t.getAttribute) return;
     if ((k = t.getAttribute('data-in')) === 'vol') { setVol((+t.value || 0) / 100); return; }
     if ((k = t.getAttribute('data-lvol'))) {
       P.drag = true;
@@ -1301,7 +1301,7 @@
   }
   function onChange(e) {
     var t = e.target;
-    if (!t.getAttribute) return;
+    if (!P || !t.getAttribute) return;
     P.drag = false;
     if (t.getAttribute('data-in') === 'mins') { setTimer(+t.value || 0); return; }
     var k = t.getAttribute('data-lvol') || t.getAttribute('data-vary');

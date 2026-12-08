@@ -26,7 +26,6 @@
   font: inherit; font-size: 12px; font-weight: 600; min-height: 28px; padding: 4px 14px; border: 0; border-radius: 999px;
   background: transparent; color: var(--text-muted); cursor: pointer; touch-action: manipulation;
 }
-.rym-tab:hover { color: var(--text); }
 .rym-tab.on { background: var(--surface); color: var(--text); box-shadow: 0 0 0 1px var(--border); }
 .rym-tab:focus-visible, .rym-ibtn:focus-visible, .rym-chip:focus-visible, .rym-kind:focus-visible, .rym-mi:focus-visible,
 .rym-btn:focus-visible, .rym-more:focus-visible, .rym-segs button:focus-visible, .rym-w:focus-visible {
@@ -37,7 +36,6 @@
   display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: var(--radius-md, 6px);
   background: transparent; color: var(--text-muted); cursor: pointer; touch-action: manipulation;
 }
-.rym-ibtn:hover { background: var(--surface-hover); color: var(--text); }
 
 .rym-main { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 8px 12px 14px; }
 
@@ -64,9 +62,7 @@
   font: inherit; font-size: var(--text-sm, 13px); font-weight: 500; min-height: 34px; padding: 6px 14px; cursor: pointer;
   border: 1px solid var(--border); border-radius: var(--radius-md, 6px); background: var(--surface); color: var(--text);
 }
-.rym-btn:hover { background: var(--surface-hover); }
 .rym-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
-.rym-btn.primary:hover { filter: brightness(1.05); }
 
 /* ---- meter view ---- */
 .rym-ctx { display: flex; align-items: center; gap: 8px; font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-faint); padding: 2px 2px 6px; }
@@ -108,7 +104,6 @@
 .rym-wg { display: inline-flex; align-items: flex-end; white-space: nowrap; }
 .rym-cut { color: var(--text-faint); }
 .rym-w { display: inline-flex; align-items: flex-end; border-radius: 4px; cursor: pointer; touch-action: manipulation; }
-.rym-w:hover { background: var(--surface-hover); }
 .rym-s { display: inline-flex; flex-direction: column; align-items: center; position: relative; }
 .rym-s i {
   font-style: normal; font-size: 14px; line-height: 14px; height: 14px; color: var(--text-faint);
@@ -150,7 +145,6 @@
   border: 1px solid var(--border); background: var(--surface); color: var(--text-muted);
 }
 .rym-kind span { font-weight: 500; font-size: 11px; color: var(--text-faint); font-variant-numeric: tabular-nums; }
-.rym-kind:hover { color: var(--text); }
 .rym-kind.on { color: var(--text); background: var(--surface-hover); border-color: var(--accent); }
 @supports (background: color-mix(in srgb, red 10%, transparent)) {
   .rym-kind.on { background: color-mix(in srgb, var(--accent) 12%, transparent); border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
@@ -169,12 +163,11 @@
 }
 .rym-chip.c2 { color: var(--text-muted); }
 .rym-chip.c3 { color: var(--text-faint); font-style: italic; }
-.rym-chip:hover, .rym-chip.open { border-color: var(--accent); color: var(--accent); }
+.rym-chip.open { border-color: var(--accent); color: var(--accent); }
 .rym-more {
   font: inherit; font-size: 12px; margin-top: 6px; padding: 4px 8px; min-height: 28px; cursor: pointer; border: 0; border-radius: var(--radius-md, 6px);
   background: transparent; color: var(--accent); font-weight: 600;
 }
-.rym-more:hover { background: var(--surface-hover); }
 
 /* ---- chip menu (the one floating layer) ---- */
 .rym-menu {
@@ -188,7 +181,7 @@
   display: block; width: 100%; text-align: left; font: inherit; font-size: 13px; min-height: 32px; padding: 6px 8px; cursor: pointer;
   border: 0; border-radius: 5px; background: transparent; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.rym-mi:hover, .rym-mi:focus-visible { background: var(--surface-hover); }
+.rym-mi:focus-visible { background: var(--surface-hover); }
 .rym-mi.primary { color: var(--accent); font-weight: 600; }
 
 /* ---- options sheet ---- */
@@ -212,9 +205,22 @@
 .rym-check input { width: 16px; height: 16px; accent-color: var(--accent); margin: 0; flex: 0 0 auto; }
 .rym-about { font-size: 11px; color: var(--text-faint); line-height: 1.5; border-top: 1px solid var(--border); padding-top: 10px; }
 
+/* hover only where there is a real pointer (no sticky hover after a tap) */
+@media (hover: hover) {
+  .rym-tab:hover { color: var(--text); }
+  .rym-ibtn:hover { background: var(--surface-hover); color: var(--text); }
+  .rym-btn:hover { background: var(--surface-hover); }
+  .rym-btn.primary:hover { filter: brightness(1.05); }
+  .rym-w:hover { background: var(--surface-hover); }
+  .rym-kind:hover { color: var(--text); }
+  .rym-more:hover { background: var(--surface-hover); }
+  .rym-chip:hover { border-color: var(--accent); color: var(--accent); }
+  .rym-mi:hover { background: var(--surface-hover); }
+}
+
 /* ---- phones and touch ---- */
 @media (max-width: 560px) {
-  #rhyme-panel { left: 6px !important; right: 6px; width: auto; max-width: none; top: 48px; height: 56vh; height: 56dvh; max-height: calc(100dvh - 110px); }
+  #rhyme-panel { left: 6px !important; right: 6px; width: auto; max-width: none; top: 48px; height: min(620px, calc(100vh - 130px)); height: min(620px, calc(100dvh - 130px)); max-height: none; }
   .rym-sum { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .rym-ro-wide { grid-column: 1 / -1; border-bottom: 1px solid var(--border); }
   .rym-ro-wide + .rym-ro { border-left: 0; }

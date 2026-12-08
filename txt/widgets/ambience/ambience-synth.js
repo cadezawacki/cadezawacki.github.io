@@ -583,6 +583,7 @@
   var LOW_SR = 22050, BABBLE_SR = 16000;
   var FADE_IN = 1.6;            // a layer turned on fades in over this (s)
   var FADE_OUT = 0.5;           // … and out
+  var MAKEUP = 2.5;             // master volume 1 = +8 dB: a few quiet layers still reach a useful level (the limiter guards the top)
 
   // Hold a param's current value at t (dropping later automation).
   function hold(prm, t) {
@@ -664,7 +665,7 @@
     c.connect(ret);
     return (this.rev = c);
   };
-  Engine.prototype.setMaster = function (v, tc) { glide(this.master.gain, v * v, this.now(), tc || 0.05); };
+  Engine.prototype.setMaster = function (v, tc) { glide(this.master.gain, v * v * MAKEUP, this.now(), tc || 0.05); };
   Engine.prototype.transport = function (on, secs) {
     var t = this.now(), p = this.trans.gain;
     hold(p, t);
@@ -725,7 +726,7 @@
     this.out.gain.setValueAtTime(0, t);
     this.out.gain.linearRampToValueAtTime(this.level(), t + FADE_IN);
   }
-  Layer.prototype.level = function () { return (this.def.trim || 1) * this.vol * this.vol; };
+  Layer.prototype.level = function () { return (this.def.trim || 1) * Math.pow(this.vol, 1.5); };
   Layer.prototype.setVol = function (v) { this.vol = v; glide(this.out.gain, this.level(), this.ctx.currentTime, 0.06); };
   Layer.prototype.setVary = function (v) {
     this.vary = v;

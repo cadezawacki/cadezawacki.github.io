@@ -1728,9 +1728,9 @@
   }
 
   // ---- options sheet ---------------------------------------------------------------------------
-  function seg(name, opts, val) {
+  function seg(name, opts, val) {   // opts: [value, label, label html?]
     return '<div class="rym-segs" role="radiogroup" data-pref="' + name + '">' + opts.map(function (o) {
-      return '<button type="button" role="radio" aria-checked="' + (o[0] === val) + '" class="' + (o[0] === val ? 'on' : '') + '" data-v="' + o[0] + '">' + esc(o[1]) + '</button>';
+      return '<button type="button" role="radio" aria-checked="' + (o[0] === val) + '" class="' + (o[0] === val ? 'on' : '') + '" data-v="' + o[0] + '" aria-label="' + esc(o[1]) + '">' + (o[2] || esc(o[1])) + '</button>';
     }).join('') + '</div>';
   }
   function openSheet() {
@@ -1740,7 +1740,7 @@
     sh.className = 'rym-sheet';
     sh.innerHTML = '<div class="rym-sheet-h"><span>Display</span><button type="button" class="rym-ibtn" data-act="sheet-x" aria-label="Close">✕</button></div>' +
       '<div class="rym-sheet-b">' +
-      '<div class="rym-field"><div class="rym-lbl">Stress marks</div>' + seg('marks', [['slash', '˘ /'], ['acute', '˘ ´'], ['curve', '◡ —'], ['x', 'x /']], prefs.marks) + '</div>' +
+      '<div class="rym-field"><div class="rym-lbl">Stress marks</div>' + seg('marks', Object.keys(MARKS).map(function (k) { return [k, MARKS[k][0] + ' ' + MARKS[k][1], markHtml(MARKS[k][0]) + ' ' + markHtml(MARKS[k][1])]; }), prefs.marks) + '</div>' +
       '<div class="rym-field"><div class="rym-lbl">Marks show</div>' + seg('show', [['meter', 'The meter'], ['natural', 'Word stress']], prefs.show) +
         '<div class="rym-hint">The meter: beats and offbeats of the best-fitting meter, with stresses that go against it in amber. Word stress: each word’s own stresses from the dictionary.</div></div>' +
       '<label class="rym-check"><input type="checkbox" data-pref="feet"' + (prefs.feet ? ' checked' : '') + '><span>Show foot divisions</span></label>' +
