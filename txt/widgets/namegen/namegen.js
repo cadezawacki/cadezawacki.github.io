@@ -1718,7 +1718,7 @@
         if (!own(spec.locks, k)) continue;
         if (!parts.some(function (p) { return p.k === k && p.v === spec.locks[k]; })) return false;
       }
-      if (isBlocked(it.t, false)) return false;
+      if (isBlocked(it.t, g.id === 'handle' || spec.style === 'cyber')) return false;   // glued words get the strict check
       for (var i = 0; i < parts.length; i++) {
         if (parts[i].inv) {
           if (isBlocked(parts[i].v, true)) return false;
@@ -1856,7 +1856,7 @@
           var name = clean(c.n, 40);
           if (c.id === 'fav') { st.cols[0].n = name || 'Favorites'; st.cols[0].u = ts(c.u); continue; }
           if (seenC[c.id] || !name) continue;
-          if (own(st.gone, c.id) && st.gone[c.id] >= ts(c.u)) continue;
+          if (own(st.gone, c.id)) { if (st.gone[c.id] >= ts(c.u)) continue; delete st.gone[c.id]; }
           seenC[c.id] = 1;
           st.cols.push({ id: c.id, n: name, o: Math.floor(+c.o) || 0, u: ts(c.u) });
         }
@@ -1869,7 +1869,7 @@
           if (!t) continue;
           var col = typeof f.c === 'string' && seenC[f.c] ? f.c : 'fav', id = favId(col, t);
           var rec = { id: id, t: t, g: clean(f.g, 60), h: clean(f.h, 120), n: cleanNote(f.n), c: col, a: ts(f.a), u: ts(f.u) };
-          if (own(st.gone, id) && st.gone[id] >= rec.u) continue;
+          if (own(st.gone, id)) { if (st.gone[id] >= rec.u) continue; delete st.gone[id]; }
           if (seenF[id]) { var prev = seenF[id]; if (rec.u > prev.u) { for (k in rec) prev[k] = rec[k]; } continue; }
           seenF[id] = rec;
           st.favs.push(rec);
@@ -1915,6 +1915,7 @@
       for (k in C) {
         if (!own(C, k)) continue;
         if (k !== 'fav' && own(out.gone, k) && out.gone[k] >= C[k].u) continue;
+        delete out.gone[k];
         out.cols.push({ id: C[k].id, n: C[k].n, o: C[k].o, u: C[k].u });
       }
       if (!out.cols.some(function (c) { return c.id === 'fav'; })) out.cols.push({ id: 'fav', n: 'Favorites', o: 0, u: 0 });
@@ -1930,6 +1931,7 @@
       for (k in F) {
         if (!own(F, k)) continue;
         if (own(out.gone, k) && out.gone[k] >= F[k].u) continue;
+        delete out.gone[k];                                           // outdated: edited after it
         var f = F[k];
         out.favs.push({ id: f.id, t: f.t, g: f.g || '', h: f.h || '', n: f.n || '', c: f.c, a: f.a, u: f.u });
       }
@@ -2199,9 +2201,10 @@
     loadHist();
     if (!b.items.length) return;
     var top = hist[0];
-    // quick option tweaks replace the batch they refined rather than piling up
-    if (coalesce && top && top.g === b.gen && !top.lbl && b.at - top.at < 8000) hist.shift();
+    // quick option tweaks replace the tweak before them rather than piling up (never an explicit batch)
+    if (coalesce && top && P && top === P.autoTop && top.g === b.gen && b.at - top.at < 8000) hist.shift();
     hist = History.push(hist, b);
+    if (P) P.autoTop = coalesce ? hist[0] : null;
     saveHistSoon();
   }
 
@@ -2287,7 +2290,7 @@
     lastByGen[b.gen] = b;
     P.sel = -1;
     if (why !== 'restore' && why !== 'back') {
-      pushHist(b, why === 'auto' || why === 'keep');
+      pushHist(b, why === 'auto');
       if ((prefs.tipN || 0) < 6) { prefs.tipN = (prefs.tipN || 0) + 1; savePrefsSoon(); }
     }
     renderRes();
@@ -2552,7 +2555,7 @@
     else if (!c.all) body = '<div class="ng-empty"><b>No favorites yet.</b> Tap the ☆ beside any generated name to keep it. The menu above the results picks which collection a star saves to — make one per project, campaign or story.</div>';
     else body = '<div class="ng-empty"><b>This collection is empty.</b> Choose it in the “star saves to” menu above the results, then star names — or move a favorite here from its details.</div>';
     var undo = P.undo ? '<div class="ng-undo" role="status"><span>Removed “' + esc(P.undo.t) + '”</span><button type="button" class="ng-link" data-act="undo">Undo</button></div>' : '';
-    return vhead('Favorites', '<span class="ng-lbl">' + plural(c.all, 'name') + ' · synced</span>') + chips + tools + body + undo;
+    return vhead('Favorites', '<span class="ng-lbl">' + plural(c.all, 'name') + ' · synced</span>') + chips + tools + undo + body;
   }
   function favRowHtml(f, i, all) {
     var col = all ? Favs.col(state, f.c) : null, sub = [];
@@ -3126,7 +3129,7 @@
       el: el, wrap: el.querySelector('.ng-wrap'), box: el.querySelector('.ng-box'), view: 'gen', batch: null, prev: null, sel: -1, locks: {},
       seedText: '', seedBase: '', seedPage: 1, sheet: null, sheetFrom: null, noteDraft: null, undo: null, armClear: false,
       loading: false, dirty: false, favList: null, vA: -1, vZ: -1,
-      autoT: 0, noteT: 0, undoT: 0, armT: 0, resizeT: 0, raf: 0,
+      autoT: 0, noteT: 0, undoT: 0, armT: 0, resizeT: 0, raf: 0, autoTop: null,
     };
     el._onClose = cleanup;
     el.addEventListener('click', onClick);

@@ -14,7 +14,7 @@
   width: 30px; height: 26px; padding: 0; display: inline-flex; align-items: center; justify-content: center;
   border: 0; border-radius: var(--radius-sm, 4px); background: transparent; color: var(--text-muted); cursor: pointer;
 }
-.uj-hb:hover { color: var(--accent); background: var(--surface-2); }
+@media (hover: hover) { .uj-hb:hover { color: var(--accent); background: var(--surface-2); } }
 .uj-hb[aria-pressed="true"] { color: var(--accent); background: var(--accent-bg); }
 .uj-hb svg { width: 17px; height: 17px; }
 
@@ -173,7 +173,7 @@
   border: 1px solid var(--border); border-radius: var(--radius-md, 6px); background: var(--surface-2); color: var(--text-muted); cursor: pointer;
 }
 .uj-tb svg { width: 18px; height: 18px; }
-.uj-tb:hover:not(:disabled) { color: var(--accent); border-color: var(--accent); }
+@media (hover: hover) { .uj-tb:hover:not(:disabled) { color: var(--accent); border-color: var(--accent); } }
 .uj-tb:disabled { opacity: 0.35; cursor: default; }
 .uj-tb.uj-busy svg { animation: uj-blink 0.9s ease-in-out infinite; color: var(--accent); }
 @keyframes uj-blink { 50% { opacity: 0.3; } }
@@ -185,9 +185,9 @@
   border: 1px solid var(--border); background: var(--surface-2); color: var(--text); white-space: nowrap;
 }
 .uj-b2 svg, .uj-go2 svg { width: 14px; height: 14px; }
-.uj-b2:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+@media (hover: hover) { .uj-b2:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); } }
 .uj-go2 { border-color: var(--accent); background: var(--accent); color: #fff; }
-.uj-go2:hover:not(:disabled) { filter: brightness(1.08); }
+@media (hover: hover) { .uj-go2:hover:not(:disabled) { filter: brightness(1.08); } }
 .uj-b2:disabled, .uj-go2:disabled { opacity: 0.38; cursor: default; }
 .uj-b2:focus-visible, .uj-go2:focus-visible, .uj-tb:focus-visible, .uj-hb:focus-visible, .uj-x:focus-visible, .uj-tile:focus-visible,
 .uj-tool:focus-visible, .uj-seg button:focus-visible, .uj-phead:focus-visible, .uj-daily:focus-visible, .uj-myplay:focus-visible, .uj-mini:focus-visible {
@@ -200,7 +200,7 @@
   flex: 1 1 auto; min-width: 0; min-height: 28px; padding: 2px 9px; border: 0; border-radius: 999px; cursor: pointer;
   font: inherit; font-size: 11.5px; font-weight: 600; color: var(--text-muted); background: transparent; white-space: nowrap;
 }
-.uj-seg button:hover { color: var(--text); }
+@media (hover: hover) { .uj-seg button:hover { color: var(--text); } }
 .uj-seg button.on { color: var(--text); background: var(--surface); box-shadow: 0 0 0 1px var(--border), 0 1px 2px rgba(0, 0, 0, 0.06); }
 
 /* ---- editor ---- */
@@ -223,7 +223,7 @@
 }
 .uj-tool span { font-size: 10px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; line-height: 1.1; }
 .uj-tool em { font-style: normal; font-size: 9.5px; color: var(--text-faint); line-height: 1.1; }
-.uj-tool:hover { border-color: var(--accent); }
+@media (hover: hover) { .uj-tool:hover { border-color: var(--accent); } }
 .uj-tool.on { color: var(--text); border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--surface); }
 .uj-ti { display: block; height: 22px; position: relative; flex: none; }
 .uj-ti::before { content: ''; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); box-sizing: border-box; border-radius: 3px; border: 1.5px solid var(--ws-blue-fg); background: var(--ws-blue-bg); }
@@ -260,7 +260,7 @@
   margin-left: auto; width: 32px; height: 32px; padding: 0; font: inherit; font-size: 20px; line-height: 1; border: 0; border-radius: var(--radius-md, 6px);
   background: transparent; color: var(--text-muted); cursor: pointer;
 }
-.uj-x:hover { background: var(--surface-2); color: var(--text); }
+@media (hover: hover) { .uj-x:hover { background: var(--surface-2); color: var(--text); } }
 .uj-note { font-size: 12px; color: var(--text-muted); line-height: 1.45; }
 .uj-note b { color: var(--text); }
 .uj-wbtns { display: flex; gap: 6px; }
@@ -279,7 +279,7 @@
   font: inherit; text-align: left; color: var(--text); cursor: pointer;
   background: var(--accent-bg); border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border)); border-radius: var(--radius-md, 6px);
 }
-.uj-daily:hover { border-color: var(--accent); }
+@media (hover: hover) { .uj-daily:hover { border-color: var(--accent); } }
 .uj-daily.done { background: var(--surface-2); border-color: var(--border); }
 .uj-dl { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .uj-dl b { font-size: 13.5px; }
@@ -298,7 +298,7 @@
   box-sizing: border-box; font: inherit; text-align: left; color: var(--text); cursor: pointer;
   background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-md, 6px);
 }
-.uj-phead:hover { border-color: var(--accent); }
+@media (hover: hover) { .uj-phead:hover { border-color: var(--accent); } }
 .uj-pack.open .uj-phead { background: var(--surface); border-color: var(--accent); }
 .uj-pn { display: flex; flex-direction: column; min-width: 0; }
 .uj-pn b { font-size: 13px; }
@@ -312,7 +312,7 @@
   position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-height: 44px; padding: 3px 1px;
   font: inherit; border: 1px solid var(--border); border-radius: var(--radius-md, 6px); background: var(--surface-2); color: var(--text); cursor: pointer;
 }
-.uj-tile:hover { border-color: var(--accent); }
+@media (hover: hover) { .uj-tile:hover { border-color: var(--accent); } }
 .uj-tile.done { background: var(--surface); }
 .uj-tile.cur { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 .uj-tn { font-size: 13px; font-weight: 700; line-height: 1.1; }
@@ -327,14 +327,14 @@
   flex: 1 1 auto; min-width: 0; min-height: 42px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; padding: 4px 9px;
   font: inherit; text-align: left; color: var(--text); background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-md, 6px); cursor: pointer;
 }
-.uj-myplay:hover { border-color: var(--accent); }
+@media (hover: hover) { .uj-myplay:hover { border-color: var(--accent); } }
 .uj-myname { max-width: 100%; font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .uj-mymeta { font-size: 10.5px; color: var(--text-faint); }
 .uj-mini {
   flex: 0 0 auto; width: 36px; padding: 0; display: inline-flex; align-items: center; justify-content: center;
   color: var(--text-muted); background: transparent; border: 1px solid transparent; border-radius: var(--radius-md, 6px); cursor: pointer;
 }
-.uj-mini:hover { color: var(--accent); border-color: var(--border); }
+@media (hover: hover) { .uj-mini:hover { color: var(--accent); border-color: var(--border); } }
 .uj-mini svg { width: 15px; height: 15px; }
 
 .uj-win { text-align: center; max-width: 300px; }

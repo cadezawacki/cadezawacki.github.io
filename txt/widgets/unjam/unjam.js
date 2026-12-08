@@ -1684,7 +1684,7 @@
     h += '<section class="uj-sec"><div class="uj-sech"><span class="uj-k">Packs</span><span class="uj-sub">par is the proven minimum</span></div>';
     if (!PACKS) h += '<p class="uj-note">' + (S.packErr ? 'The packs couldn’t load (offline?). The daily, endless lots and the editor work without them.' : 'Loading the packs…') + '</p>';
     else PACKS.forEach(function (pk, pi) {
-      var st = packStats(pk), open = pi === openPack, pct = Math.round(st.solved / pk.levels.length * 100), t = TIERS[pi];
+      var st = packStats(pk), open = pi === openPack, pct = pk.levels.length ? Math.round(st.solved / pk.levels.length * 100) : 0, t = TIERS[pi];
       h += '<div class="uj-pack' + (open ? ' open' : '') + '"><button type="button" class="uj-phead" data-pack="' + pi + '" aria-expanded="' + open + '">' +
         '<span class="uj-pn"><b>' + esc(pk.name) + '</b><span>' + (pi === 4 ? t.lo + '+' : t.lo + '–' + t.hi) + ' moves</span></span>' +
         '<span class="uj-pbar" aria-hidden="true"><i style="width:' + pct + '%"></i></span>' +

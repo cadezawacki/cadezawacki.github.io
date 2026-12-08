@@ -44,8 +44,8 @@ var PACKS = [
   ] },
   { id: 'expert', name: 'Expert', groups: [
     g(P6, { cars: [10, 14], keep: 8, climb: 40, count: 5, lo: 35, hi: 38 }),
-    g(P6, { cars: [10, 14], keep: 8, climb: 40, count: 5, lo: 39, hi: 43 }),
-    g(P6, { cars: [10, 14], keep: 8, climb: 40, count: 4, lo: 44, hi: 70 }),
+    g(P6, { cars: [11, 15], keep: 8, climb: 150, count: 5, lo: 39, hi: 43, chunk: 1 }),
+    g(P6, { cars: [11, 15], keep: 8, climb: 150, count: 4, lo: 44, hi: 70, chunk: 1 }),
     g(P6, { cars: [10, 14], keep: 8, climb: 40, walls: [1, 2], count: 8, lo: 35, hi: 70 }),
     { n: 7, cars: [12, 16], trucks: 0.35, keep: 10, climb: 40, walls: [1, 3], count: 10, lo: 35, hi: 70 },
     { n: 8, cars: [16, 19], trucks: 0.5, keep: 13, climb: 40, walls: [4, 7], count: 8, lo: 35, hi: 70, limit: 150000 }
@@ -81,8 +81,8 @@ function units() {
   var out = [];
   PACKS.forEach(function (pk) {
     pk.groups.forEach(function (gr, gi) {
-      var n = slotsOf(gr).length, chunk = gr.n === 8 ? 1 : gr.n === 7 ? 2 : 10;
-      for (var a = 0; a < n; a += chunk) out.push({ pack: pk.id, gi: gi, from: a, to: Math.min(n, a + chunk), cost: (gr.n === 8 ? 40 : gr.n === 7 ? 6 : 1) * (gr.lo || 0) });
+      var n = slotsOf(gr).length, chunk = gr.chunk || (gr.n === 8 ? 1 : gr.n === 7 ? 2 : 10);
+      for (var a = 0; a < n; a += chunk) out.push({ pack: pk.id, gi: gi, from: a, to: Math.min(n, a + chunk), cost: (gr.n === 8 ? 40 : gr.n === 7 || gr.chunk ? 6 : 1) * (gr.lo || 0) });
     });
   });
   return out.sort(function (a, b) { return b.cost - a.cost; });

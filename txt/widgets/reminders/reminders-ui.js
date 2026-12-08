@@ -99,12 +99,13 @@
         if (!validDate(y, mo, d)) return false;
         return { y: y, mo: mo, d: d, kind: 'fixed' };
       }) ||
-      take(RE.md, function (m) { return monthDay(m[1], +m[2], m[3]); }) ||
-      take(RE.dm, function (m) { return monthDay(m[2], +m[1], m[3]); }) ||
+      take(RE.md, function (m) { return monthDay(MONTHS[m[1].slice(0, 3)], +m[2], m[3]); }) ||
+      take(RE.dm, function (m) { return monthDay(MONTHS[m[2].slice(0, 3)], +m[1], m[3]); }) ||
       take(RE.slash, function (m) {
         var mo = +m[1] - 1, d = +m[2], y = m[3] ? (m[3].length === 2 ? 2000 + +m[3] : +m[3]) : null;
-        if (!validDate(y || 2000, mo, d)) return false;
-        return { y: y || now.getFullYear(), mo: mo, d: d, kind: y ? 'fixed' : 'year' };
+        if (!y) return monthDay(mo, d, null);
+        if (!validDate(y, mo, d)) return false;
+        return { y: y, mo: mo, d: d, kind: 'fixed' };
       }) ||
       take(RE.dow, function (m, a, b) {
         var w = m[2], full = w.length > 4 && /day$/.test(w);
@@ -118,11 +119,16 @@
         return { y: now.getFullYear(), mo: now.getMonth(), d: now.getDate() + add, kind: 'dow' };
       });
     }
-    function monthDay(word, d, yr) {
-      var mo = MONTHS[word.slice(0, 3)];
+    function monthDay(mo, d, yr) {
       var y = yr ? +yr : now.getFullYear();
       if (yr && (y < 2000 || y > 2200)) return false;
-      if (!validDate(y, mo, d) && !(mo === 1 && d === 29 && !yr)) return false;
+      if (mo === 1 && d === 29 && !yr) {   // Feb 29 with no year: the next one that exists
+        for (y = now.getFullYear(); y < now.getFullYear() + 9; y++) {
+          if (validDate(y, 1, 29) && new Date(y, 2, 1).getTime() > now.getTime()) return { y: y, mo: 1, d: 29, kind: 'fixed' };
+        }
+        return false;
+      }
+      if (!validDate(y, mo, d)) return false;
       return { y: y, mo: mo, d: d, kind: yr ? 'fixed' : 'year' };
     }
     // ---- time ----

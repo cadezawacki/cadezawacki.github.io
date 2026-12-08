@@ -661,7 +661,11 @@
     if (code === 'Escape') { e.preventDefault(); e.stopPropagation(); back(); return; }
     if (S.screen === 'home') {
       if (code === 'ArrowDown' || code === 'ArrowUp') { e.preventDefault(); moveSel(code === 'ArrowDown' ? 1 : -1); return; }
-      if ((code === 'Enter' || code === 'NumpadEnter') && S.open && !(t && /^(BUTTON|INPUT)$/.test(t.tagName) && inPanel)) { e.preventDefault(); play(); }
+      if ((code === 'Enter' || code === 'NumpadEnter') && S.open) {
+        // Enter plays the open song: from the page, or from its own (focused) row
+        var onRow = t && t.classList && t.classList.contains('btp-row-main') && t.getAttribute('data-id') === S.open;
+        if (onRow || !(t && /^(BUTTON|INPUT)$/.test(t.tagName) && inPanel)) { e.preventDefault(); play(); }
+      }
     }
   }
   function onKeyUp(e) {
@@ -793,6 +797,10 @@
     if (!b || !b.s) return '<span class="btp-best is-none">' + (b && b.n ? 'not cleared' : '–') + '</span>';
     return '<span class="btp-best"><b class="btp-g btp-g-' + E.GRADES[b.g] + '">' + E.GRADES[b.g] + '</b><span class="btp-num">' + (b.a / 100).toFixed(2) + '%</span>' + (b.fc ? '<i class="btp-fc" title="Full combo">FC</i>' : '') + '</span>';
   }
+  function bestsCount() {
+    var n = Object.keys(S.bests).length;
+    return n === 0 ? 'No bests yet' : n === 1 ? 'One best (a song on one difficulty)' : n + ' bests across songs and difficulties';
+  }
   function showHome() {
     stopCal();
     S.screen = 'home'; S.bind = null;
@@ -819,6 +827,12 @@
     updateHome();
     syncHead();
     rateNext();
+    // bring the selected song back into view (after a run, settings, …)
+    var open = S.ovl.querySelector('.btp-row.is-open');
+    if (open) {
+      var ot = open.offsetTop, oh = open.offsetHeight, vh = S.ovl.clientHeight;
+      if (ot + oh > vh) S.ovl.scrollTop = Math.max(0, Math.min(ot - 8, ot + oh - vh + 8));
+    }
   }
   var DIFF_NOTE = {
     easy: '3 lanes · quarter notes · a few long holds',
@@ -1004,7 +1018,7 @@
       '</div>' +
       '<div class="btp-sec"><div class="btp-lbl">Records</div>' +
       (S.resetArm ? '<div class="btp-acts"><span class="btp-muted">Erase every best on all your devices?</span><button type="button" class="btp-btn btp-danger" data-act="reset-yes">Erase</button><button type="button" class="btp-btn" data-act="reset-no">Keep</button></div>'
-        : '<div class="btp-acts"><span class="btp-muted btp-small">' + Object.keys(S.bests).length + ' song and difficulty bests, synced when sync is on.</span><button type="button" class="btp-btn" data-act="reset">Reset bests…</button></div>') +
+        : '<div class="btp-acts"><span class="btp-muted btp-small">' + bestsCount() + ', synced when sync is on.</span><button type="button" class="btp-btn" data-act="reset">Reset bests…</button></div>') +
       '</div></div>';
   }
   function offsetRow(label, which, ms, hint) {
@@ -1036,8 +1050,10 @@
     } else {
       keys.forEach(function (arr) { var k = arr.indexOf(code); if (k >= 0) arr.splice(k, 1); });
       var lane = keys[b.lane];
-      if (b.slot === 0) lane.unshift(code); else lane.splice(1, 0, code);
-      if (lane.length > 2) lane.length = 2;
+      // replace what was in the slot (the alternate slot fills in behind the key)
+      if (b.slot === 0 && lane.length) lane[0] = code;
+      else if (b.slot === 1 && lane.length) lane[1] = code;
+      else lane.push(code);
       keys.forEach(function (arr, i) { if (!arr.length) arr.push((b.set === 3 ? E.DEFAULT_KEYS3 : E.DEFAULT_KEYS4)[i][0]); });
     }
     S.set = E.normSettings(S.set);

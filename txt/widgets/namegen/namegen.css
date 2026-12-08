@@ -9,6 +9,7 @@
   --ng-line: var(--border);
   --ng-tint: var(--accent-bg, rgba(20, 184, 166, 0.1));
 }
+#namegen-panel, #namegen-panel * { -webkit-tap-highlight-color: transparent; }
 #namegen-panel .cade-panel-body {
   flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow: hidden; padding: 0; position: relative;
 }
@@ -268,7 +269,7 @@ kbd {
 .ng-fcol { color: var(--accent); }
 .ng-fnote { color: var(--text-muted); }
 .ng-undo {
-  flex: none; display: flex; align-items: center; gap: 8px; margin: 8px 12px 10px; padding: 6px 8px 6px 12px; border-radius: var(--radius-md, 6px);
+  flex: none; display: flex; align-items: center; gap: 8px; margin: 8px 12px 2px; padding: 4px 6px 4px 12px; border-radius: var(--radius-md, 6px);
   background: var(--text); color: var(--surface); font-size: 12.5px; animation: ng-up 180ms ease-out;
 }
 .ng-undo span { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
