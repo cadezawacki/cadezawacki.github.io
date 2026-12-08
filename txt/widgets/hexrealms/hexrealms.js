@@ -404,12 +404,30 @@
   function bumpDyn() { if (S) { S.dynVer++; S.miniDirty = true; S.reachKey = ''; } }
   function buildDyn() {
     var g = S.g, geo = g.geo, N = geo.N, P = viewer(), NB = geo.NB, i, d;
-    var pu = new Path2D(), ps = new Path2D(), terr = [], bord = [], O = S.dynO && S.dynO.length === N ? S.dynO : (S.dynO = new Int8Array(N));
-    for (i = 0; i < N; i++) O[i] = P.vis[i] ? E.ownerAt(g, i) : P.known[i] ? P.kown[i] : -1;
+    var O = S.dynO && S.dynO.length === N ? S.dynO : (S.dynO = new Int8Array(N));
+    var K = S.dynK && S.dynK.length === N ? S.dynK : (S.dynK = new Int8Array(N).fill(-1)), same = !!S.dyn && S.dynFor === S.view;
+    for (i = 0; i < N; i++) {   // most state changes (a rival's move in the fog) leave what this viewer sees alone: then keep the paths
+      var ow = P.vis[i] ? E.ownerAt(g, i) : P.known[i] ? P.kown[i] : -1, key = P.known[i] ? (P.vis[i] ? 16 : 8) + ow + 1 : 0;
+      O[i] = ow;
+      if (K[i] !== key) { K[i] = key; same = false; }
+    }
+    S.dynBuilt = S.dynVer;
+    if (same) return;
+    S.dynFor = S.view;
+    var pu = new Path2D(), pe = new Path2D(), ps = new Path2D(), terr = [], bord = [];
     for (i = 0; i < N; i++) {
       E.center(geo, i, C2);
       var x = C2[0], y = C2[1];
-      if (!P.known[i]) { hexPath(pu, x, y, 1.02); continue; }
+      if (!P.known[i]) {
+        hexPath(pu, x, y, 1.02);
+        for (d = 0; d < 6; d++) {   // the fog's outer edge only: a stroke there hides the grid's hairlines
+          var nu = NB[i * 6 + d];
+          if (nu >= 0 && !P.known[nu]) continue;
+          var eu = EDGE[d], ua = HV[eu[0]], ub = HV[eu[1]];
+          pe.moveTo(x + ua[0] * 1.02, y + ua[1] * 1.02); pe.lineTo(x + ub[0] * 1.02, y + ub[1] * 1.02);
+        }
+        continue;
+      }
       if (!P.vis[i]) hexPath(ps, x, y, 1.0);
       var o = O[i];
       if (o < 0) continue;
@@ -422,8 +440,7 @@
         bp.moveTo(x + a[0] * k, y + a[1] * k); bp.lineTo(x + b[0] * k, y + b[1] * k);
       }
     }
-    S.dyn = { pu: pu, ps: ps, terr: terr, bord: bord };
-    S.dynBuilt = S.dynVer;
+    S.dyn = { pu: pu, pe: pe, ps: ps, terr: terr, bord: bord };
   }
 
   // ---------------- drawing ----------------
@@ -458,7 +475,7 @@
     for (p = 0; p < D.terr.length; p++) if (D.terr[p]) { ctx.fillStyle = P.own[p].soft; ctx.fill(D.terr[p]); }
     ctx.fillStyle = P.fogS; ctx.fill(D.ps);
     ctx.fillStyle = P.fogU; ctx.fill(D.pu);
-    ctx.strokeStyle = P.fogU; ctx.lineWidth = 2.5 / S.z; ctx.stroke(D.pu);   // covers the grid hairlines at the fog's edge
+    ctx.strokeStyle = P.fogU; ctx.lineWidth = 2.5 / S.z; ctx.stroke(D.pe);   // covers the grid hairlines at the fog's edge
     ctx.lineCap = 'round';
     for (p = 0; p < D.bord.length; p++) if (D.bord[p]) { ctx.strokeStyle = P.own[p].line; ctx.lineWidth = Math.max(1.5, Math.min(3, S.z * 0.09)) / S.z; ctx.stroke(D.bord[p]); }
     // overlays in screen px
@@ -831,7 +848,7 @@
     S.sel = 0; S.pend = null; S.info = -1; S.sheet = null; S.ff = false; S.run = null; S.endArm = 0; S.arm = '';
     S.aq = []; S.ac = null; S.vp = {}; S.fx = []; S.afterAnim = null; S.msg = null;
     S.news = {}; S.newsNow = []; S.newsLog = ui.news && typeof ui.news === 'object' ? ui.news : {};
-    clearChunks(); S.dynBuilt = -1; bumpDyn(); S.miniImg = null; S.miniW = 0;
+    clearChunks(); S.dynBuilt = -1; S.dyn = null; bumpDyn(); S.miniImg = null; S.miniW = 0;
     S.z = S.W < 600 ? 26 : 30;
     layoutMini();
     var home = homeTile(S.view);
@@ -2178,7 +2195,7 @@
     name: NAME,
     description: 'Hex conquest: found cities, grow them and take every rival capital — vs up to 3 CPU realms or hot-seat',
     icon: '🗺️',
-    tags: 'game,strategy,4x,hex,conquest,turn-based,civilization,empire,war,map,cpu,hot-seat,board',
+    tags: 'game,strategy,4x,hex,conquest,turn-based,civilization,empire,war,map,cpu,hot-seat,board,fun',
     open: open,
     _engine: function () { return E; },
     _debug: {   // for browser checks

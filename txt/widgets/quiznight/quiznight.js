@@ -674,7 +674,7 @@
       return d;
     }
     function revealOf(G, i, S) {
-      var Q = qAt(G, i), r = G.res[i], row = S.per[i] || {}, res = {}, fast = null;
+      var Q = qAt(G, i), row = S.per[i] || {}, res = {}, fast = null;
       Object.keys(row).forEach(function (p) {
         var e = row[p];
         if (!e) return;
@@ -1158,5 +1158,1756 @@
 
   if (typeof module !== 'undefined' && module.exports) module.exports = Model;
   if (typeof window === 'undefined' || !window.Cade) return;
-  // @@UI@@
+  // =========================================================================
+  // UI — the panel. Modes: loading, home, join, msg, lib (the quiz library and editor,
+  // quiznight-editor.js), game (host stage, player phone, or pass and play). A screen is
+  // built when it changes and patched in place otherwise ([data-p] slots), so a typed
+  // answer or a focused button is never rebuilt under the player's hands.
+  // =========================================================================
+  Cade.loadCSS('quiznight.css');
+  var NET_URL = Cade.asset('../partynet/partynet.js');
+  var PACKS_URL = Cade.asset('quiznight-packs.js');
+  var EDITOR_URL = Cade.asset('quiznight-editor.js');
+  var GAME = 'quiznight', PANEL_ID = 'quiznight-panel', NAME = 'Quiz Night', EMOJI = '🛎️', TITLE = EMOJI + ' ' + NAME;
+  var K_NAME = 'cade-quiznight-name', K_ME = 'cade-quiznight-me', K_GAMES = 'cade-quiznight-games', K_SEL = 'cade-quiznight-sel',
+    K_RAND = 'cade-quiznight-random', K_OPT = 'cade-quiznight-opt', K_PP = 'cade-quiznight-pp', K_SHADOW = 'cade-quiznight-lib', K_IMG = 'cade-quiznight-img-';
+  var SS_OPEN = 'cade-quiznight-open', SS_LINK = 'cade-quiznight-link';
+  var LIB_MAX = 180000, MAX_GAMES = 12, GAME_TTL = 2 * 86400000, MAX_PLAYERS = 16, PP_MAX = 12;
+  var OPT_HUE = ['blue', 'amber', 'teal', 'pink'];
+  var PN = null, netP = null, packsP = null, edP = null;
+  var U = null;     // the open panel
+  var X = null;     // the game it shows: { host, pp, s (PartyNet session), view, M (host model), … }
+  var LIB = null, blob = null, libP = null, shadowT = 0;
+  var imgs = {}, imgWait = {};   // pictures kept on this device, by 'idb:<key>'
+
+  function loadScript(url, global) {
+    if (window[global]) return Promise.resolve(window[global]);
+    return new Promise(function (res, rej) {
+      var sc = document.createElement('script');
+      sc.src = url; sc.async = true;
+      sc.onload = function () { if (window[global]) res(window[global]); else rej(new Error(global + ' missing')); };
+      sc.onerror = function () { rej(new Error('Could not load ' + url)); };
+      document.head.appendChild(sc);
+    });
+  }
+  function loadNet() {
+    if (!netP) netP = loadScript(NET_URL, '__PartyNet').then(function (x) { PN = x; return x; }, function (e) { netP = null; throw e; });
+    return netP;
+  }
+  function loadPacks() { if (!packsP) packsP = loadScript(PACKS_URL, '__QuizNightPacks').catch(function () { packsP = null; return []; }); return packsP; }
+  function loadEditor() { if (!edP) edP = loadScript(EDITOR_URL, '__QuizNightEditor').catch(function (e) { edP = null; throw e; }); return edP; }
+
+  // ---------------------------------------------------------------- small helpers
+  function noop() { /* nothing */ }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function toast(msg, type, ms) { try { Cade.showToast(msg, type || 'info', ms || 2400); } catch (e) { /* ignore */ } }
+  function sget(k, d) { try { var v = JSON.parse(Cade.store.get(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } }
+  function sset(k, v) { try { Cade.store.set(k, JSON.stringify(v)); } catch (e) { /* ignore */ } }
+  function ssGet(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
+  function ssSet(k, v) { try { sessionStorage.setItem(k, v); } catch (e) { /* ignore */ } }
+  function ssDel(k) { try { sessionStorage.removeItem(k); } catch (e) { /* ignore */ } }
+  function vibrate(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) { /* ignore */ } }
+  function fine() { try { return matchMedia('(pointer: fine)').matches; } catch (e) { return true; } }
+  function reduced() { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } }
+  function copyText(t) {
+    if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(t).then(function () { return true; }, function () { return fallbackCopy(t); });
+    return Promise.resolve(fallbackCopy(t));
+  }
+  function fallbackCopy(t) {
+    var ta = document.createElement('textarea');
+    ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    ta.remove();
+    return ok;
+  }
+  function ago(t) {
+    var s = Math.max(0, (Date.now() - t) / 1000);
+    if (s < 90) return 'just now';
+    if (s < 3600) return Math.round(s / 60) + ' min ago';
+    if (s < 86400) return Math.round(s / 3600) + ' h ago';
+    return Math.round(s / 86400) + ' d ago';
+  }
+  function fmtDate(t) { try { return new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }); } catch (e) { return ''; } }
+  function plural(n, one, many) { return n + ' ' + (n === 1 ? one : (many || one + 's')); }
+  function ord(n) { var s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
+  function pts(n) { return Model.fmtNum(n); }
+  function signed(n) { return n > 0 ? '+' + pts(n) : n < 0 ? pts(n) : '0'; }
+  function secs(ms) { return (ms / 1000).toFixed(1) + ' s'; }
+  var ICONS = {
+    copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>',
+    share: '<path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>',
+    more: '<circle cx="5" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="19" cy="12" r="1.4" fill="currentColor"/>',
+    x: '<path d="M6 6l12 12M18 6L6 18"/>',
+    check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    back: '<path d="M15 18l-6-6 6-6"/>',
+    users: '<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><path d="M16 5.2a3 3 0 0 1 0 5.6"/><path d="M17.5 14a5 5 0 0 1 3 5"/>',
+    link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+    screen: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+    shrink: '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>',
+    pause: '<path d="M9 5v14M15 5v14"/>',
+    play: '<path d="M8 5l11 7-11 7z"/>',
+    skip: '<path d="M6 5l9 7-9 7z"/><path d="M18 5v14"/>',
+    note: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/><path d="M9 13h7M9 17h5"/>',
+    lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+    unlock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/>',
+    list: '<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/>',
+    eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    replay: '<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    phone: '<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/>',
+    bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>'
+  };
+  function icon(n, sz) {
+    sz = sz || 16;
+    return '<svg class="qn-i" viewBox="0 0 24 24" width="' + sz + '" height="' + sz + '" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONS[n] || '') + '</svg>';
+  }
+  function btn(a, label, o) {
+    o = o || {};
+    return '<button type="button" class="qn-btn' + (o.cls ? ' ' + o.cls : '') + '" data-a="' + a + '"' + (o.data || '') + (o.disabled ? ' disabled' : '') +
+      (o.title ? ' title="' + esc(o.title) + '"' : '') + (o.label ? ' aria-label="' + esc(o.label) + '"' : '') + (o.primary ? ' data-primary="1"' : '') + '>' +
+      (o.icon ? icon(o.icon, o.isz || 15) : '') + (label ? '<span>' + label + '</span>' : '') + (o.kbd ? '<kbd class="qn-kbd">' + o.kbd + '</kbd>' : '') + '</button>';
+  }
+  var SHAPE_SVG = ['<circle cx="12" cy="12" r="8.5"/>', '<path d="M12 3l9.5 17h-19z"/>', '<rect x="4" y="4" width="16" height="16" rx="1.5"/>', '<path d="M12 2l10 10-10 10L2 12z"/>'];
+  function shape(i, sz) { return '<svg class="qn-shape" viewBox="0 0 24 24" width="' + sz + '" height="' + sz + '" fill="currentColor" aria-hidden="true">' + SHAPE_SVG[i] + '</svg>'; }
+  function colorHex(c) { var C = PN && PN.COLORS; return C && C[c] ? C[c].hex : '#6b7280'; }
+  function avatar(p, cls) {
+    p = p || { c: 7, av: 0 };
+    return '<span class="qn-av' + (cls ? ' ' + cls : '') + '" style="--pc:' + colorHex(p.c) + '" aria-hidden="true">' + (Model.AVATARS[p.av] || '🙂') + '</span>';
+  }
+  function nameHtml(p) { return '<span class="qn-pn" style="--pc:' + colorHex(p ? p.c : 7) + '">' + esc(p ? p.n : 'Someone') + '</span>'; }
+  function typeChip(t) { return '<span class="qn-tchip qn-t-' + t + '">' + esc(Model.TYPE_SHORT[t] || '') + '</span>'; }
+  function remain(v, now) { if (!v || !v.dl) return null; return Math.max(0, v.dl - (v.ps || now)); }
+
+  // ---------------------------------------------------------------- this device
+  function myName() { return PN ? PN.cleanName(Cade.store.get(K_NAME) || '') : String(Cade.store.get(K_NAME) || '').trim().slice(0, 24); }
+  function myLook() {
+    var m = sget(K_ME, null);
+    if (!m || typeof m !== 'object') { m = { c: Math.floor(Math.random() * Model.NCOLORS), av: Math.floor(Math.random() * Model.AVATARS.length) }; sset(K_ME, m); }
+    return { c: Math.max(0, Math.min(Model.NCOLORS - 1, m.c | 0)), av: Math.max(0, Math.min(Model.AVATARS.length - 1, m.av | 0)) };
+  }
+  function payloadOf(party) { var u = PN.joinUrl(party, 'x'); return u.slice(u.indexOf('#party=') + 7); }
+  function linkOf(party) { return PN.joinUrl(party, location.origin + location.pathname); }
+  function games() {
+    var a = sget(K_GAMES, []), cut = Date.now() - GAME_TTL;
+    return Array.isArray(a) ? a.filter(function (g) { return g && typeof g.p === 'string' && typeof g.id === 'string' && +g.at > cut; }) : [];
+  }
+  function noteGame(party, fields) {
+    var list = games(), e = null;
+    for (var i = 0; i < list.length; i++) if (list[i].id === party.id) { e = list.splice(i, 1)[0]; break; }
+    e = e || { id: party.id, p: payloadOf(party), local: party.db === 'local' };
+    for (var k in fields) e[k] = fields[k];
+    e.at = Date.now();
+    list.unshift(e);
+    sset(K_GAMES, list.slice(0, MAX_GAMES));
+  }
+  function dropGame(id) { sset(K_GAMES, games().filter(function (g) { return g.id !== id; })); }
+  function gameEntry(id) { return games().filter(function (g) { return g.id === id; })[0] || null; }
+  function lastOpt(local) {
+    var o = sget(K_OPT, {}) || {};
+    return { speed: local ? o.speedLocal !== false : !!o.speedSync, streak: o.streak !== false, neg: !!o.neg, board: o.board === 'round' ? 'round' : 'each', auto: o.auto !== false };
+  }
+  function keepOpt(opt, local) {
+    var o = sget(K_OPT, {}) || {};
+    o.streak = opt.streak; o.neg = opt.neg; o.board = opt.board; o.auto = opt.auto;
+    if (local) o.speedLocal = opt.speed; else o.speedSync = opt.speed;
+    sset(K_OPT, o);
+  }
+
+  // ---------------------------------------------------------------- the quiz library (synced)
+  // Cade.syncedBlob is whole-blob last-write-wins: this device keeps its own copy (a shadow
+  // in IndexedDB) and merges it with whatever arrives, per quiz, so edits made on two
+  // devices both survive.
+  function libLoad() {
+    if (libP) return libP;
+    try { blob = Cade.syncedBlob('quiznight', { onChange: libRemote }); } catch (e) { blob = null; }
+    var cur = Model.libNorm(blob ? blob.get() : null);
+    LIB = LIB ? Model.libMerge(LIB, cur, Date.now()) : cur;
+    libP = Promise.resolve().then(function () { return Cade.idbStore.get(K_SHADOW); }).catch(function () { return null; }).then(function (raw) {
+      var sh = null;
+      try { sh = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch (e) { sh = null; }
+      if (sh && typeof sh === 'object') {
+        LIB = Model.libMerge(LIB, sh, Date.now());
+        if (!Model.same(Model.libMerge(cur, cur, Date.now()), LIB)) libPersist();
+      }
+      return LIB;
+    });
+    return libP;
+  }
+  function libRemote(data) {
+    var remote = Model.libNorm(data);
+    LIB = Model.libMerge(LIB || Model.libEmpty(), remote, Date.now());
+    if (!Model.same(LIB, Model.libMerge(remote, remote, Date.now()))) libPersist(); else libShadow();
+    if (!U) return;
+    if (U.ed && U.ed.remote) U.ed.remote();
+    else if (U.mode === 'home') { U.key = ''; render(); }
+  }
+  function libShadow() {
+    clearTimeout(shadowT);
+    shadowT = setTimeout(function () { shadowT = 0; try { Promise.resolve(Cade.idbStore.set(K_SHADOW, JSON.stringify(LIB))).catch(noop); } catch (e) { /* ignore */ } }, 400);
+  }
+  function libFlush() { if (shadowT) { clearTimeout(shadowT); shadowT = 0; try { Promise.resolve(Cade.idbStore.set(K_SHADOW, JSON.stringify(LIB))).catch(noop); } catch (e) { /* ignore */ } } }
+  function libPersist() { if (blob) { try { blob.set(Model.copy(LIB)); } catch (e) { /* ignore */ } } libShadow(); }
+  // Save one quiz; false when the library would get too big to sync.
+  function libSave(z) {
+    var before = LIB.qz[z.id] ? Model.copy(LIB.qz[z.id]) : null, had = LIB.gone[z.id];
+    var saved = Model.libPut(LIB, z, Date.now());
+    if (Model.libSize(LIB) > LIB_MAX) {
+      if (before) LIB.qz[z.id] = before; else delete LIB.qz[z.id];
+      if (had) LIB.gone[z.id] = had;
+      return false;
+    }
+    libPersist();
+    return saved;
+  }
+  function libRemove(id) { if (Model.libDel(LIB, id, Date.now())) { libPersist(); if (selGet() === id) selSet(''); return true; } return false; }
+
+  // ---------------------------------------------------------------- which quiz
+  function packs() { return window.__QuizNightPacks || []; }
+  function selGet() { return Cade.store.get(K_SEL) || ''; }
+  function selSet(id) { try { Cade.store.set(K_SEL, id || ''); } catch (e) { /* ignore */ } }
+  function quizById(id) {
+    if (!id) return null;
+    if (id.indexOf('pack:') === 0) { var p = packs().filter(function (x) { return 'pack:' + x.id === id; })[0]; return p ? p.quiz : null; }
+    if (id === 'random') { var r = sget(K_RAND, null); return r && Array.isArray(r.rounds) ? Model.cleanQuiz(r) : null; }
+    return LIB && LIB.qz[id] ? LIB.qz[id] : null;
+  }
+  function selQuiz() { return quizById(selGet()) || (packs()[0] ? packs()[0].quiz : null); }
+  function selId() { var id = selGet(); return quizById(id) ? id : (packs()[0] ? 'pack:' + packs()[0].id : ''); }
+  function quizIcon(id) {
+    if (id && id.indexOf('pack:') === 0) { var p = packs().filter(function (x) { return 'pack:' + x.id === id; })[0]; return p ? p.icon : '📦'; }
+    return id === 'random' ? '🎲' : '📝';
+  }
+  function quizSummary(z) {
+    if (!z) return '';
+    var play = Model.forPlay(z), n = Model.count(play), r = play.rounds.length;
+    return plural(n, 'question') + (r > 1 ? ' · ' + plural(r, 'round') : '') + ' · ' + Model.typesOf(play).map(function (t) { return Model.TYPE_SHORT[t]; }).join(', ');
+  }
+
+  // ---------------------------------------------------------------- pictures on this device
+  function imgGet(ref) {
+    if (!Model.validImgRef(ref)) return Promise.resolve(null);
+    if (imgs[ref] !== undefined) return Promise.resolve(imgs[ref]);
+    if (!imgWait[ref]) {
+      imgWait[ref] = Promise.resolve().then(function () { return Cade.idbStore.get(K_IMG + ref.slice(4)); }).catch(function () { return null; }).then(function (v) {
+        imgs[ref] = typeof v === 'string' && v.indexOf('data:image/') === 0 ? v : null;
+        delete imgWait[ref];
+        return imgs[ref];
+      });
+    }
+    return imgWait[ref];
+  }
+  function imgPut(data) {
+    var ref = 'idb:' + Model.newId('i');
+    imgs[ref] = data;
+    return Promise.resolve().then(function () { return Cade.idbStore.set(K_IMG + ref.slice(4), data); }).then(function () { return ref; });
+  }
+  // The best picture this device has for a question: its own big one, else the inline one, else the thumbnail.
+  function picOf(Q, done) {
+    if (!Q || !Q.img) return '';
+    if (Model.validImgRef(Q.img)) {
+      if (imgs[Q.img]) return imgs[Q.img];
+      if (imgs[Q.img] === undefined) imgGet(Q.img).then(function (v) { if (v && done) done(); });
+      return Q.th || '';
+    }
+    return Q.img;
+  }
+
+  // ---------------------------------------------------------------- the connection
+  function validG(g) { return !!g && typeof g === 'object' && g.v === 1 && !!g.quiz && Array.isArray(g.flat) && /^(lobby|round|q|lock|reveal|board|final)$/.test(g.phase) && !!g.pl; }
+  function validView(v) { return !!v && typeof v === 'object' && v.v === 1 && /^(lobby|round|q|lock|reveal|board|final)$/.test(v.ph) && !!v.pl && !!v.opt; }
+  function present(x) {
+    if (x.pp) return Model.active(x.M);
+    return x.roster.filter(function (p) { return !p.host && !p.left && p.on; }).map(function (p) { return p.id; });
+  }
+  // The host publishes its whole game (kept, never sent) and the public view.
+  function commit(x) {
+    var G = x.M, v = Model.view(G);
+    if (x.pp) ppSaveSoon();
+    else {
+      x.s.setSecret(G);
+      try { x.s.setState(v); } catch (e) { toast('This quiz is too big to share — try one with fewer pictures', 'error'); }
+    }
+    x.view = v;
+    onView(x);
+  }
+  function hostIntent(x, it, pl) {
+    var r = Model.handle(x.M, it, pl, present(x), x.s.now());
+    if (r === true) commit(x);
+    return r;
+  }
+  function hostRoster(x) {
+    if (!x.M) return;
+    var pl = x.roster.filter(function (p) { return !p.host && !p.left; }).map(function (p) { return { id: p.id, name: p.name, color: p.color }; });
+    var changed = Model.seat(x.M, pl);
+    var G = x.M;
+    if (G.phase === 'q' && G.opt.auto && Model.qAt(G, G.cur).t !== 'buzz' && Model.allIn(G, present(x))) { Model.lock(G, x.s.now()); changed = true; }
+    if (changed) commit(x);
+  }
+  function connectTo(party, role, name, M) {
+    disconnect();
+    var host = role === 'host';
+    var x = X = { party: party, host: host, pp: false, s: null, view: null, roster: [], status: 'connecting', meta: null, M: M || null,
+      away: {}, onlineAt: 0, t0: Date.now(), mine: {}, sending: {}, prof: '', noted: '', locked: false, kept: {}, seenK: 0, seenRev: '' };
+    var e0 = gameEntry(party.id);
+    if (e0 && e0.locked) x.locked = true;
+    var mine = function (f) { return function () { if (X === x && U) return f.apply(null, arguments); return undefined; }; };
+    var opts = {
+      party: party, role: role, name: name || undefined, mode: 'host', listen: 'own', throttle: 150,
+      meta: host ? { max: MAX_PLAYERS, title: name || 'Host' } : undefined,
+      onStatus: mine(function (st) { x.status = st; if (st === 'online' && !x.onlineAt) x.onlineAt = Date.now(); if (st !== 'online') x.onlineAt = 0; render(); }),
+      onRoster: mine(function (list) {
+        var now = Date.now();
+        list.forEach(function (p) { if (p.on || p.left) delete x.away[p.id]; else if (!x.away[p.id]) x.away[p.id] = now; });
+        x.roster = list;
+        if (x.host) hostRoster(x);
+        render();
+      }),
+      onMeta: mine(function (m) { x.meta = m; render(); }),
+      onState: mine(function (v) { if (x.host) return; x.view = validView(v) ? v : null; onView(x); }),
+      onEnd: mine(function () { finished('ended'); }),
+      onKicked: mine(function () { finished('kicked'); }),
+      onError: mine(function (code) { finished(code); })
+    };
+    if (host) opts.onIntent = function (it, pl) { return X === x && x.M ? hostIntent(x, it, pl) : 'closed'; };
+    try { x.s = PN.connect(opts); } catch (e) { X = null; showMsg('bad'); return; }
+    noteGame(party, { role: role, title: M ? M.quiz.title : (e0 && e0.title) || '' });
+    ssSet(SS_OPEN, payloadOf(party));
+    ssDel(SS_LINK);
+    setMode('game');
+    x.s.start().then(function () {
+      if (X !== x) return;
+      if (host) {
+        if (!x.M) x.M = validG(x.s.secret) ? x.s.secret : Model.create(selQuiz(), lastOpt(party.db === 'local'));
+        x.roster = x.s.roster();
+        hostRoster(x);
+        commit(x);
+      }
+      render();
+    }, function (e) { if (X === x) finished(e && e.code === 'busy' ? 'busy' : 'error'); });
+  }
+  function disconnect() {
+    var x = X;
+    X = null;
+    if (U) { U.ppTurn = null; U.peek = 0; }
+    if (x && x.pp) ppFlush();
+    if (x && x.s) { try { x.s.close(); } catch (e) { /* ignore */ } }
+  }
+  // The game is over for this tab: the host ended it, we were removed, or couldn't get in.
+  function finished(code) {
+    var x = X;
+    if (!x) return;
+    var hostName = hostLabel(x);
+    if (code === 'ended') { dropGame(x.party.id); PN.forget(x.party); }
+    else if (code !== 'busy' && code !== 'error') { if (!PN.idsHere(x.party).length) dropGame(x.party.id); }
+    if (code !== 'error') ssDel(SS_OPEN);
+    disconnect();
+    U.retry = code === 'error' || code === 'busy' ? x.party : null;
+    showMsg(code, hostName);
+  }
+  function hostLabel(x) {
+    if (x.pp) return 'You';
+    var h = null;
+    x.roster.forEach(function (p) { if (p.host) h = p; });
+    return (h && h.name) || (x.meta && x.meta.title) || 'The host';
+  }
+  function onView(x) {
+    var v = x.view;
+    if (v) {
+      if (!x.host) {
+        var me = v.pl[x.s.me], look = myLook();
+        if (me && x.prof !== v.g + ':' + look.c + ':' + look.av && (me.c !== look.c || me.av !== look.av)) {
+          x.prof = v.g + ':' + look.c + ':' + look.av;
+          x.s.intent('profile', { c: look.c, av: look.av }).then(noop, noop);
+        }
+        if (v.ph === 'q' && v.k && x.seenK !== v.k) { if (x.seenK && Date.now() - x.t0 > 1500) vibrate(25); x.seenK = v.k; }
+        var rk = v.rev && v.k ? v.g + ':' + v.k : '';
+        if (v.ph === 'reveal' && rk && x.seenRev !== rk) {
+          x.seenRev = rk;
+          var mr = v.rev.res[x.s.me];
+          if (mr && Date.now() - x.t0 > 1500) vibrate(mr.ok ? [30, 60, 30] : 60);
+        }
+      }
+      var sig = v.ph + ':' + v.g + ':' + hostLabel(x);
+      if (!x.pp && x.noted !== sig) { x.noted = sig; noteGame(x.party, { role: x.host ? 'host' : 'guest', title: v.t, phase: v.ph, hostName: hostLabel(x), locked: x.locked }); }
+      minLabel();
+    }
+    render();
+  }
+  // A host action, applied to the model (host and pass and play).
+  function hostAct(type, data) {
+    var x = X;
+    if (!x || !x.host || !x.M) return 'closed';
+    var r = Model.act(x.M, type, data || {}, x.pp ? Date.now() : x.s.now(), present(x));
+    if (r === true) commit(x);
+    else if (r !== 'game over') toast(why(r), 'error');
+    return r;
+  }
+  var WHY = {
+    'no players': 'Wait for at least one player to join.', 'no questions': 'This quiz has no playable questions yet.',
+    late: 'Too late — time was up.', closed: 'Answers are locked.', stale: 'That question has passed.', already: 'You already answered.',
+    paused: 'The game is paused.', 'locked out': 'You’re locked out of this one.', invalid: 'That answer didn’t look right.',
+    'not playing': 'You’re not in this game.', timeout: 'Still sending — check your connection.', 'too big': 'That was too big to send.',
+    'nobody is answering': 'Nobody is answering yet.', 'not open': 'The question isn’t open.'
+  };
+  function why(r) { return WHY[r] || 'That didn’t work (' + r + ').'; }
+
+  // ---------------------------------------------------------------- pass and play (one device, no network)
+  var ppT = 0;
+  function ppLoad() {
+    var o = sget(K_PP, null);
+    return o && validG(o.G) ? o : null;
+  }
+  function ppSaveSoon() { clearTimeout(ppT); ppT = setTimeout(ppFlush, 300); }
+  function ppFlush() {
+    clearTimeout(ppT); ppT = 0;
+    var x = X;
+    if (x && x.pp && x.M) sset(K_PP, { G: x.M, at: Date.now() });
+  }
+  function ppStart(G) {
+    disconnect();
+    var x = X = { pp: true, host: true, party: null, s: null, view: null, roster: [], status: 'online', M: G, away: {}, mine: {}, sending: {}, t0: Date.now() };
+    ssDel(SS_OPEN);
+    setMode('game');
+    commit(x);
+  }
+  function ppNew() {
+    var z = selQuiz();
+    if (!z) { toast('Pick a quiz first'); return; }
+    var G = Model.create(z, Object.assign(lastOpt(true), { speed: false, pp: true }));
+    ppStart(G);
+  }
+  function ppAdd(name) {
+    var x = X, G = x && x.M;
+    if (!G) return;
+    name = Model.txt(name, 24);
+    if (!name) { toast('Type a name first'); return; }
+    if (Model.active(G).length >= PP_MAX) { toast('That’s the most players for one device'); return; }
+    var used = {};
+    Model.active(G).forEach(function (p) { used[G.pl[p].c] = 1; });
+    var c = 0;
+    while (c < Model.NCOLORS - 1 && used[c]) c++;
+    Model.seat(G, [{ id: 'pp' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: name, color: c }]);
+    commit(x);
+  }
+
+  // ---------------------------------------------------------------- the panel
+  function open() {
+    try { Cade.closeAllMenus(); } catch (e) { /* ignore */ }
+    if (document.getElementById(PANEL_ID)) {
+      if (U && String(location.hash || '').indexOf('party=') >= 0) { route(); return; }   // a link opened while it's up
+      close();
+      return;
+    }
+    var el = Cade.mkPanel(PANEL_ID, TITLE,
+      '<div class="qn" tabindex="-1"><div class="qn-bar" hidden></div><div class="qn-banner" role="status" hidden></div>' +
+      '<div class="qn-main"></div><div class="qn-scrim" hidden></div><div class="qn-sheet" hidden></div></div>');
+    var root = el.querySelector('.qn');
+    U = { el: el, root: root, bar: root.querySelector('.qn-bar'), banner: root.querySelector('.qn-banner'), main: root.querySelector('.qn-main'),
+      scrim: root.querySelector('.qn-scrim'), sheet: root.querySelector('.qn-sheet'),
+      mode: 'loading', key: '', barH: '', bannerT: '', sheetKind: '', armed: '', armT: 0, msg: null, msgN: 0, joinParty: null, joinNote: '',
+      tickT: 0, raf: 0, confRaf: 0, retry: null, present: false, ppTurn: null, peek: 0, ed: null, pickFor: '', clockK: '', clockS: -1 };
+    el.__cadeMinTo = 'footer';
+    el.__cadeMinLabel = minText;
+    el._onClose = cleanup;
+    root.addEventListener('click', onClick);
+    root.addEventListener('input', onInput);
+    root.addEventListener('keydown', onKey);
+    root.addEventListener('submit', function (e) { e.preventDefault(); });
+    el.addEventListener('cade-panel-restore', onRestore);
+    document.addEventListener('visibilitychange', onVis);
+    document.addEventListener('fullscreenchange', onFs);
+    window.addEventListener('pagehide', onHide);
+    U.tickT = setInterval(tick, 250);
+    route();
+    if (fine()) setTimeout(function () { try { if (U && !root.contains(document.activeElement)) root.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }, 0);
+  }
+  function close() {
+    var el = document.getElementById(PANEL_ID);
+    if (el) el.remove();
+    cleanup();
+  }
+  function cleanup() {
+    if (!U) return;
+    var u = U;
+    if (u.ed) { try { u.ed.unmount(); } catch (e) { /* ignore */ } u.ed = null; }
+    disconnect();   // this tab stays in the game: reopening (or a reload) rejoins it
+    clearInterval(u.tickT); clearTimeout(u.armT);
+    if (u.raf) cancelAnimationFrame(u.raf);
+    if (u.confRaf) cancelAnimationFrame(u.confRaf);
+    document.removeEventListener('visibilitychange', onVis);
+    document.removeEventListener('fullscreenchange', onFs);
+    window.removeEventListener('pagehide', onHide);
+    try { if (document.fullscreenElement === u.el) document.exitFullscreen().catch(noop); } catch (e) { /* ignore */ }
+    libFlush();
+    U = null;
+    try { if (!document.documentElement.classList.contains('cade-solo')) Cade.editor.focus(); } catch (e) { /* ignore */ }
+  }
+  function onHide() { ppFlush(); libFlush(); if (U && U.ed && U.ed.flush) U.ed.flush(); }
+  function hiddenNow() { return !U || document.hidden || !!(Cade.isMinimized && Cade.isMinimized(U.el)); }
+  function onVis() { if (U && !document.hidden) render(); }
+  function onRestore() { if (U) { U.key = ''; render(); } }
+  function onFs() { if (U) setPresent(document.fullscreenElement === U.el); }
+  function setPresent(on) {
+    if (!U || U.present === on) return;
+    U.present = on;
+    U.el.classList.toggle('qn-present', on);
+    U.barH = ''; U.key = ''; render();
+  }
+  function togglePresent() {
+    var el = U.el, fs = document.fullscreenElement;
+    if (fs === el) { document.exitFullscreen().catch(function () { setPresent(false); }); return; }
+    if (U.present) { setPresent(false); return; }
+    if (el.requestFullscreen) el.requestFullscreen().then(function () { setPresent(true); }, function () { setPresent(true); });
+    else setPresent(true);
+  }
+  function minText() {
+    var x = X, v = x && x.view;
+    if (v && v.ph === 'q' && !x.host) return EMOJI + (myAnswer(v) != null || (v.st && v.st[x.s.me]) ? ' Locked in' : ' Your turn to answer');
+    if (v && (v.ph === 'q' || v.ph === 'lock' || v.ph === 'reveal' || v.ph === 'board')) return EMOJI + ' Question ' + (v.i + 1) + ' of ' + v.nq;
+    if (v && v.ph === 'final') return EMOJI + ' Final results';
+    return TITLE;
+  }
+  function minLabel() { if (U && U.el.__dockChip && Cade.isMinimized && Cade.isMinimized(U.el)) U.el.__dockChip.textContent = minText(); }
+
+  // Where to go when the panel opens: an invite link in the address bar, this tab's
+  // pending link or open game (a reload), else the start screen.
+  function route() {
+    setMode('loading');
+    Promise.all([loadNet(), loadPacks(), libLoad()]).then(function () {
+      if (!U) return;
+      var r = PN.takeLink(GAME);
+      if (r && !r.ok) { showMsg(r.why === 'game' ? 'game' : r.why === 'version' ? 'version' : 'bad'); return; }
+      if (r && r.ok) { arrive(r.party); return; }
+      var pend = ssGet(SS_LINK), p = pend && PN.decodeLink(pend, GAME);
+      if (p) { arrive(p); return; }
+      ssDel(SS_LINK);
+      var cur = ssGet(SS_OPEN), q = cur && PN.decodeLink(cur, GAME);
+      if (q) { arrive(q); return; }
+      ssDel(SS_OPEN);
+      setMode('home');
+    }, function () { if (U) showMsg('load'); });
+  }
+  function arrive(party) {
+    if (X && X.party && X.party.id === party.id && X.s && !X.s.closed) { ssDel(SS_LINK); setMode('game'); return; }
+    var hostHere = PN.hostHere(party);
+    if (hostHere && !PN.inUse(party, PN.HOST)) { connectTo(party, 'host', null); return; }
+    if (PN.knownPid(party)) { connectTo(party, 'guest', null); return; }
+    disconnect();
+    U.joinParty = party;
+    U.joinNote = hostHere ? 'You’re hosting this game in another tab. Join here as a player?' : '';
+    ssSet(SS_LINK, payloadOf(party));
+    setMode('join');
+  }
+
+  // ---------------------------------------------------------------- rendering
+  function setMode(m) {
+    if (!U) return;
+    if (U.mode === 'lib' && m !== 'lib' && U.ed) { try { U.ed.unmount(); } catch (e) { /* ignore */ } U.ed = null; }
+    U.mode = m; closeSheet(); disarm(); render();
+  }
+  function showMsg(code, name) { if (!U) return; U.msg = { code: code, name: name || '' }; U.msgN++; setMode('msg'); }
+  function screen() {
+    if (U.mode !== 'game') return U.mode;
+    var x = X, v = x && x.view;
+    if (!x) return 'home';
+    if (!v) return 'connecting';
+    if (x.pp && U.ppTurn && v.ph === 'q') return 'pp-ans';
+    var pre = x.host ? 'h-' : 'g-';
+    if (!x.host && !v.pl[x.s.me] && v.ph !== 'final') return 'g-wait';
+    switch (v.ph) {
+      case 'lobby': return pre + 'lobby';
+      case 'round': return pre + 'round';
+      case 'q': case 'lock': return pre + 'q';
+      case 'reveal': return pre + 'reveal';
+      case 'board': return pre + 'board';
+      case 'final': return pre + 'final';
+    }
+    return 'connecting';
+  }
+  function screenKey(sc) {
+    var v = X && X.view, b = v ? v.g + ':' + v.k : '';
+    switch (sc) {
+      case 'h-lobby': case 'g-lobby': return sc + ':' + v.g + (X.pp ? ':pp' : '');
+      case 'h-round': case 'g-round': return sc + ':' + v.g + ':' + v.ri + ':' + v.rf;
+      case 'h-q': return sc + ':' + b + ':' + (U.present ? 1 : 0);
+      case 'g-q': return sc + ':' + b + ':' + gState(v);
+      case 'pp-ans': return sc + ':' + b + ':' + U.ppTurn;
+      case 'h-reveal': case 'g-reveal': case 'h-board': case 'g-board': return sc + ':' + b + ':' + (U.present ? 1 : 0);
+      case 'h-final': case 'g-final': return sc + ':' + v.g + ':' + (U.present ? 1 : 0);
+      case 'msg': return 'msg:' + U.msgN;
+      default: return sc;
+    }
+  }
+  function render() {
+    if (!U) return;
+    var sc = screen(), key = screenKey(sc);
+    renderBar(sc);
+    renderBanner();
+    U.el.classList.toggle('qn-ingame', U.mode === 'game' && !!X);
+    if (sc === 'lib') { renderLib(); return; }
+    if (key !== U.key) {
+      U.key = key;
+      U.clockK = ''; U.clockS = -1;
+      if (U.confRaf) { cancelAnimationFrame(U.confRaf); U.confRaf = 0; }
+      U.main.className = 'qn-main' + (FIT[sc] ? ' qn-fit' : '') + (STAGE[sc] ? ' qn-onstage' : '');
+      U.main.innerHTML = (BUILD[sc] || BUILD.loading)();
+      U.main.scrollTop = 0;
+      if (AFTER[sc]) AFTER[sc]();
+    }
+    if (PATCH[sc]) PATCH[sc]();
+    if (U.sheetKind) fillSheet();
+    clock();
+  }
+  // Fill a [data-p] slot only when its HTML changed; keep keyboard focus on the same control.
+  function fill(name, html) {
+    var el = U.main.querySelector('[data-p="' + name + '"]');
+    if (!el || el.__h === html) return el;
+    var f = document.activeElement, sels = [];
+    if (f && el.contains(f) && f.getAttribute('data-a')) {
+      var base = '[data-a="' + f.getAttribute('data-a') + '"]';
+      if (f.getAttribute('data-v') != null) sels.push(base + '[data-v="' + f.getAttribute('data-v') + '"]');
+      sels.push(base);
+    }
+    el.__h = html;
+    el.innerHTML = html;
+    for (var i = 0; i < sels.length; i++) {
+      var g = null;
+      try { g = el.querySelector(sels[i]); } catch (e) { g = null; }
+      if (g && !g.disabled) { g.focus({ preventScroll: true }); break; }
+    }
+    return el;
+  }
+  function q(sel) { return U ? U.main.querySelector(sel) : null; }
+
+  function renderBar(sc) {
+    var x = X, inGame = U.mode === 'game' && !!x;
+    U.bar.hidden = !inGame;
+    if (!inGame) { U.barH = ''; return; }
+    var v = x.view, where = 'Connecting…';
+    if (v) {
+      if (v.ph === 'lobby') where = (x.pp ? 'Pass and play · ' : '') + 'Getting ready';
+      else if (v.ph === 'final') where = 'Final results';
+      else if (v.ph === 'round') where = 'Round ' + (v.ri + 1) + ' of ' + v.nr;
+      else where = 'Question ' + (v.i + 1) + ' of ' + v.nq + (v.nr > 1 && v.q ? ' · round ' + (v.q.ri + 1) : '');
+      if (v.t) where = v.t + ' · ' + where;
+    }
+    var h = '<span class="qn-where">' + esc(where) + '</span>';
+    if (!x.pp) {
+      var n = x.roster.filter(function (p) { return !p.left && !p.host; }).length;
+      var stl = x.status === 'online' ? 'Online' : x.status === 'offline' ? 'Offline' : 'Connecting';
+      h += '<button type="button" class="qn-chip" data-a="players" aria-label="Players: ' + n + ' — ' + stl + '" title="' + stl + '"><span class="qn-sd is-' + x.status + '"></span>' + icon('users', 14) + '<span class="qn-num">' + n + '</span></button>';
+    } else {
+      h += '<button type="button" class="qn-chip" data-a="players" aria-label="Players">' + icon('users', 14) + '<span class="qn-num">' + (v ? Object.keys(v.pl).length : 0) + '</span></button>';
+    }
+    if (x.host) h += '<button type="button" class="qn-ib" data-a="present" aria-pressed="' + U.present + '" aria-label="' + (U.present ? 'Leave full screen' : 'Present full screen') + '" title="' + (U.present ? 'Leave full screen (F)' : 'Present full screen (F)') + '">' + icon(U.present ? 'shrink' : 'screen', 17) + '</button>';
+    h += '<button type="button" class="qn-ib" data-a="menu" aria-label="Game menu" aria-haspopup="menu" title="Game menu">' + icon('more', 18) + '</button>';
+    if (h !== U.barH) { U.barH = h; U.bar.innerHTML = h; }
+  }
+  function renderBanner() {
+    var x = X, t = '';
+    if (U.mode === 'game' && x && !x.pp) {
+      var v = x.view;
+      if (x.status === 'offline') t = 'You’re offline. ' + (x.host ? 'Players wait until you’re back.' : 'Your answers go out when you’re back.');
+      else if (!x.host && v && x.party.db !== 'local' && x.onlineAt && Date.now() - x.onlineAt > 3000) {
+        var h = null;
+        x.roster.forEach(function (p) { if (p.host) h = p; });
+        if (h && !h.on) t = h.name + ' (the host) is away — the quiz carries on when they’re back.';
+      } else if (!v && x.status === 'online' && Date.now() - x.t0 > 5000) t = 'Waiting for ' + hostLabel(x) + '’s device — the quiz shows up once it’s online.';
+      if (!t && v && v.ph === 'q' && v.pz) t = 'Paused — ' + (x.host ? 'resume when you’re ready.' : 'the clock is stopped.');
+    } else if (U.mode === 'game' && x && x.pp && x.view && x.view.ph === 'q' && x.view.pz) t = 'Paused.';
+    U.banner.hidden = !t;
+    if (t !== U.bannerT) { U.bannerT = t; U.banner.textContent = t; }
+  }
+
+  // ---------------------------------------------------------------- screens
+  var BUILD = {}, AFTER = {}, PATCH = {};
+  var FIT = { 'g-q': 1, 'pp-ans': 1 };   // phone screens that fit without scrolling
+  var STAGE = { 'h-round': 1, 'h-q': 1, 'h-reveal': 1, 'h-board': 1, 'h-final': 1 };
+  BUILD.loading = function () { return '<div class="qn-center qn-muted"><span class="qn-pulse"></span> Opening…</div>'; };
+  BUILD.connecting = function () {
+    return '<div class="qn-center"><div class="qn-bellart" aria-hidden="true">' + EMOJI + '</div><div class="qn-muted">Connecting to the quiz…</div>' +
+      btn('m-home', 'Back to start', { cls: 'qn-quiet' }) + '</div>';
+  };
+  BUILD['g-wait'] = function () {
+    return '<div class="qn-center"><div class="qn-bellart" aria-hidden="true">' + EMOJI + '</div><div class="qn-muted"><span class="qn-pulse"></span> Taking your seat…</div></div>';
+  };
+
+  // ---- home
+  BUILD.home = function () {
+    var h = PN.hosting(), list = games(), name = myName(), id = selId(), z = quizById(id), pp = ppLoad();
+    var host = h.can
+      ? btn('host', 'Host a quiz', { cls: 'qn-primary qn-wide', icon: 'link' }) +
+        '<p class="qn-hint qn-c">Players join on their phones with a link or a QR code.</p>' +
+        '<button type="button" class="qn-link" data-a="local">or try it in tabs on this device</button>'
+      : '<div class="qn-note"><b>Inviting players uses Sync.</b> The quiz travels through your own Sync database, so turn it on to play across devices (Settings → Devices &amp; sync). Until then, each tab or window of this browser can be a player.</div>' +
+        btn('local', 'Try it in tabs on this device', { cls: 'qn-primary qn-wide' });
+    var rows = list.map(function (g) {
+      var by = g.role === 'host' ? 'you’re hosting' : 'with ' + (g.hostName || 'friends');
+      var phase = g.phase === 'final' ? 'finished' : g.phase && g.phase !== 'lobby' ? 'in progress' : 'in the lobby';
+      return '<li class="qn-grow"><button type="button" class="qn-gopen" data-a="rejoin" data-id="' + esc(g.id) + '">' +
+        '<span class="qn-gic">' + icon(g.role === 'host' ? 'screen' : 'phone', 16) + '</span>' +
+        '<span class="qn-gmain"><span class="qn-gname">' + esc((g.title || NAME) + ' · ' + by) + '</span><span class="qn-gsub">' + esc(phase + ' · ' + ago(g.at) + (g.local ? ' · this device' : '')) + '</span></span>' +
+        '<span class="qn-ggo">Rejoin</span></button>' +
+        '<button type="button" class="qn-ib" data-a="forget" data-id="' + esc(g.id) + '" aria-label="Remove from this list" title="Remove from this list">' + icon('x', 14) + '</button></li>';
+    }).join('');
+    if (pp) {
+      var G = pp.G, st = G.phase === 'final' ? 'finished' : G.phase === 'lobby' ? 'getting ready' : 'question ' + (G.cur + 1) + ' of ' + G.flat.length;
+      rows = '<li class="qn-grow"><button type="button" class="qn-gopen" data-a="pp-resume">' +
+        '<span class="qn-gic">' + icon('users', 16) + '</span>' +
+        '<span class="qn-gmain"><span class="qn-gname">' + esc(G.quiz.title + ' · pass and play') + '</span><span class="qn-gsub">' + esc(st + ' · ' + ago(pp.at)) + '</span></span>' +
+        '<span class="qn-ggo">Continue</span></button>' +
+        '<button type="button" class="qn-ib' + (U.armed === 'pp-drop' ? ' is-armed' : '') + '" data-a="pp-drop" aria-label="Discard this game" title="Discard this game">' + (U.armed === 'pp-drop' ? 'Discard?' : icon('x', 14)) + '</button></li>' + rows;
+    }
+    return '<div class="qn-stack qn-home">' +
+      '<div class="qn-hero"><div class="qn-heroart" aria-hidden="true"><i>' + shape(0, 14) + '</i><i>' + shape(1, 14) + '</i><i>' + shape(2, 14) + '</i><i>' + shape(3, 14) + '</i></div><div>' +
+        '<h2 class="qn-title">' + NAME + '</h2>' +
+        '<p class="qn-sub">Host a trivia night on the big screen. Everyone answers on their phone — choices, true or false, typed answers, closest number and buzz-in rounds — and a live scoreboard keeps count.</p></div></div>' +
+      '<section class="qn-card qn-quizcard"><div class="qn-lab">The quiz</div>' +
+        (z ? '<button type="button" class="qn-qz" data-a="lib"><span class="qn-qzic" aria-hidden="true">' + quizIcon(id) + '</span><span class="qn-qzmain"><span class="qn-qzt">' + esc(z.title) + '</span><span class="qn-qzs">' + esc(quizSummary(z)) + '</span></span><span class="qn-ggo">Change</span></button>'
+          : '<button type="button" class="qn-qz" data-a="lib"><span class="qn-qzmain"><span class="qn-qzt">Pick a quiz</span><span class="qn-qzs">Starter packs, a random mix, or your own</span></span><span class="qn-chev">›</span></button>') +
+      '</section>' +
+      '<label class="qn-field"><span class="qn-lab">Your name</span><input class="qn-in" data-in="name" maxlength="24" autocomplete="nickname" spellcheck="false" placeholder="Shown to players as the host" value="' + esc(name) + '"></label>' +
+      '<div class="qn-hostbox">' + host + '</div>' +
+      '<button type="button" class="qn-rowbtn" data-a="pp-new">' + icon('users', 16) + '<span>Pass and play</span><span class="qn-muted">one device, handed round the table</span><span class="qn-chev">›</span></button>' +
+      '<div class="qn-field"><span class="qn-lab">Got an invite link?</span><div class="qn-row"><input class="qn-in" data-in="link" spellcheck="false" autocomplete="off" placeholder="Paste it here" aria-label="Invite link">' + btn('paste-join', 'Join') + '</div></div>' +
+      (rows ? '<section class="qn-sec"><div class="qn-lab">Your games</div><ul class="qn-glist">' + rows + '</ul></section>' : '') +
+      '<button type="button" class="qn-rowbtn" data-a="lib">' + icon('list', 16) + '<span>Quizzes</span><span class="qn-muted">' + esc(libLine()) + '</span><span class="qn-chev">›</span></button>' +
+    '</div>';
+  };
+  function libLine() {
+    var n = LIB ? Object.keys(LIB.qz).length : 0;
+    return n ? plural(n, 'quiz', 'quizzes') + ' of your own · make, import, export' : 'make your own, import or export';
+  }
+  function needName() {
+    var inp = q('[data-in="name"]'), n = PN.cleanName(inp ? inp.value : myName());
+    if (!n) {
+      toast('Add your name first');
+      if (inp) { inp.focus(); inp.classList.remove('qn-shake'); void inp.offsetWidth; inp.classList.add('qn-shake'); }
+      return '';
+    }
+    Cade.store.set(K_NAME, n);
+    return n;
+  }
+  function hostNew(local) {
+    var name = needName();
+    if (!name) return;
+    var z = selQuiz();
+    if (!z || !Model.count(Model.forPlay(z))) { toast('Pick a quiz with at least one question'); setLib('home'); return; }
+    var h = PN.hosting(), db = local ? 'local' : h.db;
+    if (!db) { toast('Hosting needs Sync — try it on this device instead'); return; }
+    var G = Model.create(z, lastOpt(db === 'local'));
+    connectTo(PN.newParty({ game: GAME, db: db }), 'host', name, G);
+  }
+
+  // ---- join (from a link)
+  function lookHtml(look) {
+    var sw = '', av = '';
+    for (var i = 0; i < Model.NCOLORS; i++) sw += '<button type="button" class="qn-sw' + (look.c === i ? ' is-on' : '') + '" data-a="me-c" data-v="' + i + '" style="--pc:' + colorHex(i) + '" aria-pressed="' + (look.c === i) + '" aria-label="Color ' + (i + 1) + '"></button>';
+    Model.AVATARS.forEach(function (a, j) { av += '<button type="button" class="qn-avb' + (look.av === j ? ' is-on' : '') + '" data-a="me-av" data-v="' + j + '" aria-pressed="' + (look.av === j) + '" aria-label="Avatar ' + (j + 1) + '">' + a + '</button>'; });
+    return '<div class="qn-field"><span class="qn-lab">Your color</span><div class="qn-sws" role="group" aria-label="Your color">' + sw + '</div></div>' +
+      '<div class="qn-field"><span class="qn-lab">Your avatar</span><div class="qn-avs" role="group" aria-label="Your avatar">' + av + '</div></div>';
+  }
+  BUILD.join = function () {
+    var p = U.joinParty, local = p && p.db === 'local';
+    return '<div class="qn-stack qn-joincard">' +
+      '<div class="qn-hero"><div class="qn-heroart" aria-hidden="true"><i>' + shape(0, 14) + '</i><i>' + shape(1, 14) + '</i><i>' + shape(2, 14) + '</i><i>' + shape(3, 14) + '</i></div><div>' +
+        '<div class="qn-lab">You’re invited to play</div><h2 class="qn-title">' + NAME + '</h2>' +
+        '<p class="qn-sub">The questions show on the host’s screen and on this one. Answer here — fast and right scores best.</p></div></div>' +
+      (U.joinNote ? '<div class="qn-note">' + esc(U.joinNote) + '</div>' : '') +
+      (local ? '<div class="qn-note">This quiz runs in this browser only — every player is a tab or window of it.</div>' : '') +
+      '<label class="qn-field"><span class="qn-lab">Your name</span><input class="qn-in" data-in="name" maxlength="24" autocomplete="nickname" spellcheck="false" placeholder="What should we call you?" value="' + esc(myName()) + '"></label>' +
+      '<div data-p="look"></div>' +
+      btn('join', 'Join the quiz', { cls: 'qn-primary qn-wide' }) +
+      '<button type="button" class="qn-link" data-a="m-home">Not now</button></div>';
+  };
+  PATCH.join = function () { fill('look', lookHtml(myLook())); };
+  AFTER.join = function () { var i = q('[data-in="name"]'); if (i && fine()) i.focus(); };
+  function joinNow() {
+    var name = needName(), p = U.joinParty;
+    if (!name || !p) return;
+    connectTo(p, 'guest', name);
+  }
+  function setLook(k, v) {
+    var m = myLook();
+    m[k] = +v;
+    sset(K_ME, m);
+    var x = X;
+    if (x && !x.host && x.view && x.view.pl[x.s.me]) {
+      x.prof = x.view.g + ':' + m.c + ':' + m.av;
+      x.s.intent('profile', { c: m.c, av: m.av }).then(noop, noop);
+    }
+    render();
+  }
+
+  // ---- messages
+  var MSG = {
+    ended: ['The quiz is over', '{h} ended this game. Thanks for playing!'],
+    kicked: ['You’re out of this quiz', '{h} removed you from the game.'],
+    full: ['This quiz is full', 'It already has ' + (MAX_PLAYERS - 1) + ' players. Ask the host about the next one.'],
+    locked: ['This quiz is closed', 'The host isn’t letting new players in right now.'],
+    busy: ['Open in another tab', 'You’re hosting this quiz in another tab of this browser. Carry on there, or close it and try again here.'],
+    error: ['Couldn’t open the quiz', 'Something went wrong while connecting. Check your connection and try again.'],
+    load: ['Couldn’t load the quiz', 'Part of Quiz Night didn’t load. Check your connection and try again.'],
+    bad: ['That link isn’t complete', 'Party links are long: ask for it again, and copy all of it.'],
+    game: ['That’s a link for another game', 'Open it from the game it belongs to.'],
+    version: ['This link needs a newer Cade.txt', 'Reload the page to update, then open the link again.']
+  };
+  BUILD.msg = function () {
+    var m = U.msg || { code: 'error' }, t = MSG[m.code] || MSG.error;
+    var retry = m.code === 'load' || ((m.code === 'error' || m.code === 'busy') && U.retry);
+    return '<div class="qn-center qn-msg"><div class="qn-bellart" aria-hidden="true">' + EMOJI + '</div>' +
+      '<h2 class="qn-title">' + esc(t[0]) + '</h2><p class="qn-sub">' + esc(t[1].replace('{h}', m.name || 'The host')) + '</p>' +
+      '<div class="qn-row qn-row-c">' + (retry ? btn('retry', 'Try again') : '') + btn('m-home', 'Back to start', { cls: 'qn-primary' }) + '</div></div>';
+  };
+
+  // ---- the library and editor (lazy-loaded)
+  function setLib(pickFor) { U.pickFor = pickFor || 'home'; setMode('lib'); }
+  function renderLib() {
+    if (U.key === 'lib') return;
+    U.key = 'lib';
+    U.main.className = 'qn-main qn-libmain';
+    U.main.innerHTML = '<div class="qn-center qn-muted"><span class="qn-pulse"></span> Opening your quizzes…</div>';
+    loadEditor().then(function (ED) {
+      if (!U || U.mode !== 'lib' || U.ed) return;
+      U.main.innerHTML = '';
+      var host = document.createElement('div');
+      host.className = 'qn-edhost';
+      U.main.appendChild(host);
+      U.ed = ED.mount(host, edCtx());
+    }, function () { if (U && U.mode === 'lib') showMsg('load'); });
+  }
+  function edCtx() {
+    return {
+      Model: Model, esc: esc, icon: icon, shape: shape, toast: toast, plural: plural, ago: ago, fine: fine, copyText: copyText, reduced: reduced, OPT_HUE: OPT_HUE,
+      lib: function () { return LIB; }, save: libSave, remove: libRemove, size: function () { return Model.libSize(LIB); }, LIB_MAX: LIB_MAX,
+      packs: packs, selected: selId, picking: U.pickFor,
+      pick: function (id, quiz) {
+        if (id === 'random') sset(K_RAND, quiz);
+        selSet(id);
+        leaveLib(quiz || quizById(id));
+      },
+      imgGet: imgGet, imgPut: imgPut, picOf: picOf,
+      noteText: noteText, toNote: toNote,
+      back: function () { leaveLib(null); },
+      scroller: U.main
+    };
+  }
+  function leaveLib(quiz) {
+    var x = X;
+    if (U.pickFor === 'game' && x && x.host && x.M) {
+      if (quiz && x.M.phase === 'lobby') { var r = Model.setQuiz(x.M, quiz); if (r === true) { commit(x); toast('Quiz changed to “' + x.M.quiz.title + '”', 'success'); } }
+      setMode('game');
+      return;
+    }
+    setMode('home');
+  }
+  // The open note: its selection, or all of it.
+  function noteText() {
+    var ed = Cade.editor;
+    try {
+      if (!ed || !ed.state) return '';
+      var sel = ed.state.selection.main;
+      if (sel && sel.to > sel.from) return ed.state.doc.sliceString(sel.from, sel.to);
+      return ed.state.doc.toString();
+    } catch (e) { return ''; }
+  }
+  function toNote(text, what) {
+    var ed = Cade.editor;
+    if (!ed || !ed.state || document.documentElement.classList.contains('cade-solo')) { toast('No note is open here — copy it instead', 'error'); return false; }
+    if (ed.state.readOnly) { toast('Read-only mode — editing is locked', 'error'); return false; }
+    var doc = ed.state.doc, line = doc.lineAt(ed.state.selection.main.head);
+    var ins = (line.text.trim() ? '\n\n' : '') + text;
+    var at = line.text.trim() ? line.to : line.from;
+    ed.dispatch({ changes: { from: at, insert: ins }, selection: { anchor: at + ins.length }, scrollIntoView: true, userEvent: 'input.quiznight' });
+    toast((what || 'It') + ' is in your note — Ctrl+Z to undo', 'success', 2400);
+    return true;
+  }
+
+  // ---------------------------------------------------------------- the host: lobby
+  BUILD['h-lobby'] = function () {
+    var x = X;
+    if (x.pp) {
+      return '<div class="qn-stack qn-lobby">' +
+        '<section class="qn-card"><div class="qn-lab">Players at the table <span class="qn-num" data-p="pcount"></span></div>' +
+          '<form class="qn-row qn-addrow" data-a="noop"><input class="qn-in" data-in="ppname" maxlength="24" autocomplete="off" spellcheck="false" placeholder="Add a player’s name" aria-label="Player name">' + btn('pp-add', 'Add', { icon: 'plus' }) + '</form>' +
+          '<ul class="qn-players" data-p="players"></ul>' +
+          '<p class="qn-hint">The device goes round: each player taps their name, answers in private, and passes it on. Tap an avatar to change it.</p></section>' +
+        '<section class="qn-card" data-p="quiz"></section>' +
+        '<section class="qn-card" data-p="opts"></section>' +
+        '<div class="qn-foot" data-p="foot"></div></div>';
+    }
+    var local = x.party.db === 'local';
+    return '<div class="qn-stack qn-lobby">' +
+      '<section class="qn-card qn-invite"><div class="qn-lab">Join on your phone</div>' +
+        '<div class="qn-invgrid"><div class="qn-qr" data-p="qr"></div><div class="qn-invside">' +
+          '<p class="qn-invt">Scan the code with a phone camera, or open the link.</p>' +
+          '<div class="qn-linkrow"><input class="qn-in qn-linkin" readonly aria-label="Invite link" value="' + esc(linkOf(x.party)) + '">' +
+          btn('copy', 'Copy', { icon: 'copy' }) + (navigator.share && !local ? btn('share', '', { icon: 'share', label: 'Share' }) : '') + '</div>' +
+          '<p class="qn-hint">' + (local ? 'This quiz lives in this browser: open the link in another tab or window for each player.'
+            : 'The link carries the game’s key — share it only with your players.') + '</p></div></div></section>' +
+      '<section class="qn-card"><div class="qn-row qn-cardhead"><div class="qn-lab">Players <span class="qn-num" data-p="pcount"></span></div><span class="qn-sp"></span><span data-p="lockbtn"></span></div><ul class="qn-players" data-p="players"></ul></section>' +
+      '<section class="qn-card" data-p="quiz"></section>' +
+      '<section class="qn-card" data-p="opts"></section>' +
+      '<div class="qn-foot" data-p="foot"></div></div>';
+  };
+  AFTER['h-lobby'] = function () {
+    var x = X;
+    if (x.pp) { var i = q('[data-in="ppname"]'); if (i && fine() && !Object.keys(x.view.pl).length) i.focus(); return; }
+    var box = q('[data-p="qr"]'), link = linkOf(x.party), qr = QR.encode(link);
+    if (!box) return;
+    if (!qr) { box.innerHTML = '<p class="qn-hint">This link is too long for a QR code — share the link instead.</p>'; box.classList.add('qn-qr-none'); return; }
+    var p = QR.svgPath(qr, 3);
+    box.innerHTML = '<svg viewBox="0 0 ' + p.size + ' ' + p.size + '" role="img" aria-label="QR code for the invite link" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="' + p.d + '" fill="#111"/></svg>';
+  };
+  PATCH['h-lobby'] = function () {
+    var x = X, v = x.view, ids = Object.keys(v.pl).sort(function (a, b) { return v.pl[a].j - v.pl[b].j; }), n = ids.length;
+    fill('pcount', x.pp ? String(n) : n + ' / ' + (MAX_PLAYERS - 1));
+    fill('players', lobbyPlayers(ids));
+    if (!x.pp) fill('lockbtn', '<button type="button" class="qn-tog' + (x.locked ? ' is-on' : '') + '" data-a="lockjoin" aria-pressed="' + x.locked + '">' + icon(x.locked ? 'lock' : 'unlock', 14) + '<span>' + (x.locked ? 'Joining locked' : 'Lock joining') + '</span></button>');
+    fill('quiz', quizCardHtml());
+    fill('opts', optsHtml(v.opt));
+    var can = n > 0 && v.nq > 0;
+    fill('foot', btn('start', can ? 'Start the quiz · ' + plural(n, 'player') : 'Start the quiz', { cls: 'qn-primary qn-wide', disabled: !can, primary: 1 }) +
+      '<p class="qn-hint qn-c">' + (!v.nq ? 'This quiz has no playable questions — change it.' : !n ? (x.pp ? 'Add the players first.' : 'Waiting for players to join…') : x.pp ? 'Hand the device round when a question is up.' : 'Players can still join once it’s running.') + '</p>');
+  };
+  function lobbyPlayers(ids) {
+    var x = X, v = x.view;
+    if (!ids.length) return '<li class="qn-empty">' + (x.pp ? 'Nobody yet — add everyone who’s playing.' : 'Nobody yet. Players appear here as they join.') + '</li>';
+    var on = {};
+    x.roster.forEach(function (p) { on[p.id] = p; });
+    return ids.map(function (pid) {
+      var p = v.pl[pid], r = on[pid], arm = U.armed === 'kick:' + pid;
+      var st = x.pp ? '' : r && r.on ? '' : r && !r.left ? 'away' : 'joining…';
+      var kick = '<button type="button" class="qn-ib qn-kick' + (arm ? ' is-armed' : '') + '" data-a="kick" data-v="' + pid + '" aria-label="Remove ' + esc(p.n) + '" title="Remove ' + esc(p.n) + '">' + (arm ? 'Remove?' : icon('x', 14)) + '</button>';
+      var av = x.pp ? '<button type="button" class="qn-avbtn" data-a="pp-av" data-v="' + pid + '" aria-label="Change ' + esc(p.n) + '’s avatar">' + avatar(p) + '</button>' : avatar(p);
+      return '<li class="qn-pl">' + av + nameHtml(p) + '<span class="qn-pact">' + esc(st) + '</span>' + kick + '</li>';
+    }).join('');
+  }
+  function quizCardHtml() {
+    var x = X, v = x.view;
+    var types = (x.M ? Model.typesOf(x.M.quiz) : []).map(function (t) { return typeChip(t); }).join('');
+    return '<div class="qn-row qn-cardhead"><div class="qn-lab">The quiz</div><span class="qn-sp"></span>' + btn('change-quiz', 'Change', { cls: 'qn-small' }) + '</div>' +
+      '<div class="qn-qzline"><span class="qn-qzt">' + esc(v.t) + '</span><span class="qn-qzs">' + plural(v.nq, 'question') + (v.nr > 1 ? ' · ' + plural(v.nr, 'round') : '') + '</span></div>' +
+      '<div class="qn-chips">' + types + '</div>';
+  }
+  function toggle(k, on, label, sub, dis) {
+    return '<button type="button" class="qn-set" role="switch" aria-checked="' + !!on + '" data-a="opt" data-k="' + k + '"' + (dis ? ' disabled' : '') + '>' +
+      '<span class="qn-setl"><span>' + label + '</span><small>' + sub + '</small></span><span class="qn-switch' + (on ? ' is-on' : '') + '" aria-hidden="true"><i></i></span></button>';
+  }
+  function optsHtml(o) {
+    var x = X, hasBuzz = x.M && Model.typesOf(x.M.quiz).indexOf('buzz') >= 0, remote = !x.pp && x.party.db !== 'local';
+    return '<div class="qn-lab">The rules</div>' +
+      (x.pp ? '' : toggle('speed', o.speed, 'Speed bonus', 'Faster right answers score up to 50 % more.' + (remote ? ' Fairest when everyone’s on the same Wi-Fi.' : ''))) +
+      toggle('streak', o.streak, 'Streak bonus', '+10 % for each right answer in a row, up to +50 %.') +
+      (hasBuzz ? toggle('neg', o.neg, 'Wrong buzz costs points', 'A wrong buzz loses half the question’s points.') : '') +
+      toggle('auto', o.auto, 'Lock when everyone’s answered', 'No waiting for the clock once all answers are in.') +
+      '<div class="qn-setrow"><span class="qn-setl"><span>Show the scores</span><small>The scoreboard between questions.</small></span>' +
+        '<div class="qn-seg" role="group">' +
+          '<button type="button" data-a="opt" data-k="board" data-v="each" aria-pressed="' + (o.board === 'each') + '"' + (o.board === 'each' ? ' class="is-on"' : '') + '>After each question</button>' +
+          '<button type="button" data-a="opt" data-k="board" data-v="round" aria-pressed="' + (o.board === 'round') + '"' + (o.board === 'round' ? ' class="is-on"' : '') + '>After each round</button>' +
+        '</div></div>';
+  }
+  function setOptFrom(b) {
+    var x = X, k = b.getAttribute('data-k'), o = {};
+    if (!x || !x.M) return;
+    o[k] = k === 'board' ? b.getAttribute('data-v') : !x.M.opt[k];
+    if (hostAct('opt', o) === true) keepOpt(x.M.opt, x.pp || x.party.db === 'local');
+  }
+
+  // ---------------------------------------------------------------- the host: stage
+  // The stage scales with its width (container query units): the same screens serve the
+  // panel, a maximized window and a TV in full screen.
+  function stageHead(v, extra) {
+    var Q = v.q;
+    return '<div class="qn-qhead"><span class="qn-qn"><span class="qn-lab">Question</span><b class="qn-num">' + (v.i + 1) + '</b><span class="qn-of">/ ' + v.nq + '</span></span>' +
+      typeChip(Q.t) + '<span class="qn-ptsl qn-num">' + Q.pts + ' pts</span>' + (v.nr > 1 ? '<span class="qn-rtl">' + esc(v.rt) + '</span>' : '') +
+      '<span class="qn-sp"></span>' + (extra || '') + '</div>';
+  }
+  function ring(big) {
+    var r = 21, c = 2 * Math.PI * r;
+    return '<div class="qn-clock' + (big ? ' qn-clock-big' : '') + '" data-clock="ring" role="timer" aria-live="off"><svg viewBox="0 0 48 48" aria-hidden="true"><circle class="qn-ring0" cx="24" cy="24" r="' + r + '"/>' +
+      '<circle class="qn-ring1" cx="24" cy="24" r="' + r + '" stroke-dasharray="' + c.toFixed(2) + '" stroke-dashoffset="0" transform="rotate(-90 24 24)"/></svg><span class="qn-secs qn-num">–</span></div>';
+  }
+  function qText(Q, cls) { return '<div class="qn-qtext' + (cls ? ' ' + cls : '') + '">' + esc(Q.q) + '</div>'; }
+  function stagePic(v) {
+    var x = X, Q = x.M ? Model.qAt(x.M, v.i) : null;
+    var src = Q ? picOf(Q, function () { if (U && X === x && x.view && x.view.i === v.i) { var f = q('[data-p="pic"]'); if (f) { f.__h = ''; fill('pic', picHtml(picOf(Q))); } } }) : v.q.img;
+    return picHtml(src);
+  }
+  function picHtml(src) { return src ? '<img src="' + esc(src) + '" alt="">' : ''; }
+  function optTiles(v, revealing) {
+    var Q = v.q, rev = revealing ? v.rev : null, d = rev && rev.d, tot = 0;
+    if (d && d.c) d.c.forEach(function (n) { tot += n; });
+    var labels = Q.t === 'tf' ? ['True', 'False'] : Q.o;
+    return '<div class="qn-tiles qn-tiles-' + labels.length + '">' + labels.map(function (o, i) {
+      var right = rev ? (Q.t === 'tf' ? (rev.a.v ? 0 : 1) === i : rev.a.i === i) : false;
+      var n = d && d.c ? d.c[i] || 0 : 0, pct = tot ? Math.round(n * 100 / tot) : 0;
+      var mark = Q.t === 'tf' ? icon(i === 0 ? 'check' : 'x', 22) : shape(i, 22);
+      return '<div class="qn-tile qn-h-' + (Q.t === 'tf' ? (i === 0 ? 'blue' : 'amber') : OPT_HUE[i]) + (rev ? (right ? ' is-right' : ' is-wrong') : '') + '">' +
+        '<span class="qn-tmark">' + mark + '</span><span class="qn-tlabel">' + esc(o) + '</span>' +
+        (rev ? '<span class="qn-tcount qn-num">' + n + '</span><span class="qn-tbar" style="--w:' + pct + '%"></span>' + (right ? '<span class="qn-tok">' + icon('check', 18) + '</span>' : '') : '') + '</div>';
+    }).join('') + '</div>';
+  }
+  BUILD['h-round'] = function () {
+    var v = X.view;
+    return '<div class="qn-stage qn-roundcard">' +
+      '<div class="qn-lab">' + (v.nr > 1 ? 'Round ' + (v.ri + 1) + ' of ' + v.nr : v.rf > 0 ? 'Next up' : 'Get ready') + '</div>' +
+      '<h2 class="qn-big">' + esc(v.nr > 1 ? v.rt : v.t) + '</h2>' +
+      '<p class="qn-rsub">' + plural(v.rq, 'question') + (v.rf > 0 ? ' · ' + plural(v.nq - v.rf, 'question') + ' to go' : '') + '</p>' +
+      '<div class="qn-ctl" data-p="ctl"></div></div>';
+  };
+  PATCH['h-round'] = function () {
+    fill('ctl', btn('next', X.view.rf > 0 ? 'Start the round' : 'First question', { cls: 'qn-primary qn-go', primary: 1, kbd: fine() ? 'Space' : '' }));
+  };
+  BUILD['h-q'] = function () {
+    var v = X.view, Q = v.q;
+    var body = Q.t === 'mc' || Q.t === 'tf' ? optTiles(v, false)
+      : Q.t === 'type' ? '<div class="qn-hintbig">' + icon('phone', 22) + '<span>Type your answer on your phone</span></div>'
+        : Q.t === 'num' ? '<div class="qn-hintbig">' + icon('phone', 22) + '<span>Guess the number' + (Q.u ? ' (' + esc(Q.u) + ')' : '') + ' — closest wins</span></div>'
+          : '<div class="qn-buzzst" data-p="buzz"></div>';
+    return '<div class="qn-stage qn-qstage qn-q-' + Q.t + '">' + stageHead(v, X.pp ? '' : ring(true)) + qText(Q) +
+      '<figure class="qn-pic" data-p="pic"></figure>' + body +
+      '<div class="qn-status" data-p="status"></div>' +
+      '<div class="qn-ctl" data-p="ctl"></div></div>';
+  };
+  PATCH['h-q'] = function () {
+    var x = X, v = x.view, Q = v.q;
+    fill('pic', stagePic(v));
+    if (Q.t === 'buzz') fill('buzz', buzzStage(v));
+    fill('status', x.pp ? ppPass(v) : statusHtml(v));
+    fill('ctl', hostQCtl(v));
+  };
+  function statusHtml(v) {
+    var ids = v.order.slice().sort(function (a, b) { return v.pl[a].j - v.pl[b].j; }), n = 0;
+    if (v.q.t === 'buzz') {
+      return '<div class="qn-stline"><span class="qn-lab">' + (v.bz && v.bz.q.length ? plural(v.bz.q.length, 'buzz', 'buzzes') : 'Buzz on your phone') + '</span></div>';
+    }
+    var chips = ids.map(function (p) {
+      var a = v.st && v.st[p];
+      if (a) n++;
+      return '<span class="qn-stc' + (a ? ' is-in' : '') + '" title="' + esc(v.pl[p].n) + (a ? ' — answered' : '') + '">' + avatar(v.pl[p], 'qn-av-s') + (a ? '<span class="qn-stok">' + icon('check', 11) + '</span>' : '') + '</span>';
+    }).join('');
+    return '<div class="qn-stline"><span class="qn-lab">' + (v.ph === 'lock' ? 'Answers locked' : 'Answered') + '</span><b class="qn-num">' + n + '</b><span class="qn-of">of ' + ids.length + '</span></div><div class="qn-stchips">' + chips + '</div>';
+  }
+  function buzzStage(v) {
+    var b = v.bz || { q: [], out: [] }, up = b.up && v.pl[b.up], x = X;
+    var queue = b.q.map(function (p, i) {
+      var out = b.out.indexOf(p) >= 0, isUp = p === b.up;
+      return '<li class="qn-bq' + (out ? ' is-out' : '') + (isUp ? ' is-up' : '') + '"><span class="qn-bqn qn-num">' + (i + 1) + '</span>' + avatar(v.pl[p], 'qn-av-s') + nameHtml(v.pl[p]) +
+        (out ? '<span class="qn-bqx">' + icon('x', 14) + '</span>' : isUp ? '<span class="qn-bqup">answering</span>' : '') + '</li>';
+    }).join('');
+    var peek = '';
+    if (x.host && x.M && U.peek && U.peek > Date.now()) peek = '<div class="qn-peek">' + icon('eye', 14) + '<span>' + esc(Model.qAt(x.M, v.i).a) + '</span></div>';
+    return (up ? '<div class="qn-upnow">' + avatar(up, 'qn-av-l') + '<div><div class="qn-lab">Answering now</div><div class="qn-upname">' + nameHtml(up) + '</div></div></div>'
+      : '<div class="qn-hintbig">' + icon('bell', 22) + '<span>' + (b.q.length ? 'Anyone else? Buzz in!' : 'Buzz in on your phone to answer out loud') + '</span></div>') +
+      (queue ? '<ol class="qn-bqs">' + queue + '</ol>' : '') + peek;
+  }
+  function hostQCtl(v) {
+    var x = X, Q = v.q, open = v.ph === 'q', kb = fine() ? 'Space' : '';
+    var pause = open && !x.pp ? btn(v.pz ? 'resume' : 'pause', v.pz ? 'Resume' : 'Pause', { icon: v.pz ? 'play' : 'pause', title: (v.pz ? 'Resume' : 'Pause') + ' (P)' }) : '';
+    var skip = btn('skip', U.armed === 'skip' ? 'Skip it?' : 'Skip', { icon: 'skip', cls: U.armed === 'skip' ? 'is-armed' : 'qn-quiet' });
+    if (Q.t === 'buzz' && open) {
+      var up = v.bz && v.bz.up;
+      if (up) {
+        return '<div class="qn-ctlrow">' + btn('peek', 'Peek', { icon: 'eye', cls: 'qn-quiet', title: 'Show the answer here for 4 seconds' }) + '<span class="qn-sp"></span>' +
+          btn('judge-no', 'Wrong', { icon: 'x', cls: 'qn-no' }) + btn('judge-ok', 'Right', { icon: 'check', cls: 'qn-primary qn-go', primary: 1 }) + '</div>';
+      }
+      return '<div class="qn-ctlrow">' + pause + skip + btn('peek', 'Peek', { icon: 'eye', cls: 'qn-quiet', title: 'Show the answer here for 4 seconds' }) + '<span class="qn-sp"></span>' +
+        btn('reveal', 'Reveal the answer', { cls: 'qn-primary qn-go', primary: 1, kbd: kb }) + '</div>';
+    }
+    if (open) return '<div class="qn-ctlrow">' + pause + skip + '<span class="qn-sp"></span>' + btn('lock', 'Lock answers', { cls: 'qn-primary qn-go', primary: 1, kbd: kb }) + '</div>';
+    return '<div class="qn-ctlrow">' + skip + '<span class="qn-sp"></span>' + btn('reveal', 'Reveal the answer', { cls: 'qn-primary qn-go', primary: 1, kbd: kb }) + '</div>';
+  }
+  // Pass and play: whose turn it is to hold the device.
+  function ppPass(v) {
+    var ids = Object.keys(v.pl).sort(function (a, b) { return v.pl[a].j - v.pl[b].j; });
+    if (v.q.t === 'buzz') {
+      var b = v.bz || { q: [], out: [] };
+      if (v.ph !== 'q' || b.up) return '';
+      return '<div class="qn-stline"><span class="qn-lab">Who buzzed first?</span></div><div class="qn-ppgrid">' + ids.map(function (p) {
+        var out = b.out.indexOf(p) >= 0, inq = b.q.indexOf(p) >= 0;
+        return '<button type="button" class="qn-ppb' + (out ? ' is-out' : '') + '" data-a="pp-buzz" data-v="' + p + '"' + (out || inq ? ' disabled' : '') + '>' + avatar(v.pl[p], 'qn-av-s') + '<span>' + esc(v.pl[p].n) + '</span></button>';
+      }).join('') + '</div>';
+    }
+    var n = 0;
+    var bt = ids.map(function (p) {
+      var a = v.st && v.st[p];
+      if (a) n++;
+      return '<button type="button" class="qn-ppb' + (a ? ' is-in' : '') + '" data-a="pp-turn" data-v="' + p + '"' + (a || v.ph !== 'q' ? ' disabled' : '') + '>' + avatar(v.pl[p], 'qn-av-s') + '<span>' + esc(v.pl[p].n) + '</span>' + (a ? icon('check', 14) : '') + '</button>';
+    }).join('');
+    return '<div class="qn-stline"><span class="qn-lab">' + (v.ph === 'lock' ? 'Answers locked' : 'Pass the device — tap your name') + '</span><b class="qn-num">' + n + '</b><span class="qn-of">of ' + ids.length + '</span></div><div class="qn-ppgrid">' + bt + '</div>';
+  }
+
+  // ---------------------------------------------------------------- the host: reveal
+  BUILD['h-reveal'] = function () {
+    var v = X.view, Q = v.q;
+    return '<div class="qn-stage qn-revst qn-q-' + Q.t + '">' + stageHead(v, '<span class="qn-revtag">' + icon('check', 13) + 'The answer</span>') + qText(Q, 'qn-qtext-s') +
+      '<div data-p="rev"></div><div class="qn-gains" data-p="gains"></div><div class="qn-ctl" data-p="ctl"></div></div>';
+  };
+  PATCH['h-reveal'] = function () {
+    var v = X.view;
+    fill('rev', revealBody(v, true));
+    fill('gains', gainsHtml(v));
+    fill('ctl', '<div class="qn-ctlrow"><span class="qn-sp"></span>' + btn('next', nextLabel(v), { cls: 'qn-primary qn-go', primary: 1, kbd: fine() ? 'Space' : '' }) + '</div>');
+  };
+  function revealBody(v, host) {
+    var Q = v.q, rev = v.rev, a = rev.a, d = rev.d, h = '';
+    if (Q.t === 'mc' || Q.t === 'tf') h = optTiles(v, true);
+    else if (Q.t === 'type') {
+      h = '<div class="qn-ansbig">' + icon('check', 22) + '<span>' + esc(a.l) + '</span></div>' + (a.alt && a.alt.length ? '<p class="qn-alt">Also accepted: ' + esc(a.alt.join(', ')) + '</p>' : '');
+      if (d.g && d.g.length) {
+        h += '<ul class="qn-groups">' + d.g.map(function (g) {
+          var tog = host && X.host ? '<button type="button" class="qn-acc' + (g.ok ? ' is-on' : '') + '" data-a="accept" data-v="' + esc(g.key) + '" aria-pressed="' + !!g.ok + '" title="' + (g.ok ? 'Counted as right — tap to refuse' : 'Tap to accept as right') + '">' + icon(g.ok ? 'check' : 'plus', 13) + '<span>' + (g.ok ? 'Right' : g.c ? 'Close — accept?' : 'Accept') + '</span></button>' : (g.ok ? '<span class="qn-gok">' + icon('check', 13) + '</span>' : '');
+          return '<li class="qn-grp' + (g.ok ? ' is-ok' : g.c ? ' is-close' : '') + '"><span class="qn-gl">' + esc(g.l) + '</span><span class="qn-gn qn-num">× ' + g.n + '</span>' + tog + '</li>';
+        }).join('') + (d.more ? '<li class="qn-grp qn-muted">+ ' + plural(d.more, 'more answer') + '</li>' : '') + '</ul>';
+      }
+    } else if (Q.t === 'num') {
+      h = '<div class="qn-ansbig qn-num">' + icon('check', 22) + '<span>' + esc(Model.fmtNum(a.v)) + (a.u ? ' <small>' + esc(a.u) + '</small>' : '') + '</span></div>' + numLine(v);
+    } else {
+      h = '<div class="qn-ansbig">' + icon('check', 22) + '<span>' + esc(a.l) + '</span></div>';
+      var b = d.b || [];
+      h += b.length ? '<ol class="qn-bqs">' + b.map(function (e, i) {
+        return '<li class="qn-bq' + (e.ok === 1 ? ' is-ok' : e.ok === 0 ? ' is-out' : '') + '"><span class="qn-bqn qn-num">' + (i + 1) + '</span>' + avatar(v.pl[e.p], 'qn-av-s') + nameHtml(v.pl[e.p]) +
+          '<span class="qn-bqx">' + (e.ok === 1 ? icon('check', 14) : e.ok === 0 ? icon('x', 14) : '') + '</span></li>';
+      }).join('') + '</ol>' : '<p class="qn-alt">Nobody buzzed this time.</p>';
+    }
+    if (rev.note) h += '<p class="qn-fact"><span class="qn-lab">Did you know?</span> ' + esc(rev.note) + '</p>';
+    return h;
+  }
+  // Closest number: every guess on one line, the answer and the scoring band marked.
+  function numLine(v) {
+    var a = v.rev.a, g = v.rev.d.g || [];
+    if (!g.length) return '<p class="qn-alt">No guesses this time.</p>';
+    var lo = Math.min(a.v - a.tol, g[0][0]), hi = Math.max(a.v + a.tol, g[g.length - 1][0]), span = hi - lo || 1;
+    lo -= span * 0.06; hi += span * 0.06; span = hi - lo;
+    var x = function (n) { return ((n - lo) / span * 100).toFixed(2) + '%'; };
+    var dots = g.map(function (e) { return '<span class="qn-nld' + (Math.abs(e[0] - a.v) < a.tol ? ' is-in' : '') + '" style="left:' + x(e[0]) + '" title="' + esc(Model.fmtNum(e[0])) + ' × ' + e[1] + '">' + (e[1] > 1 ? '<b>' + e[1] + '</b>' : '') + '</span>'; }).join('');
+    return '<div class="qn-nl" aria-label="Guesses from ' + esc(Model.fmtNum(g[0][0])) + ' to ' + esc(Model.fmtNum(g[g.length - 1][0])) + '"><span class="qn-nlband" style="left:' + x(a.v - a.tol) + ';width:' + ((2 * a.tol) / span * 100).toFixed(2) + '%"></span>' +
+      '<span class="qn-nlans" style="left:' + x(a.v) + '"></span>' + dots + '</div>' +
+      '<div class="qn-nlax qn-num"><span>' + esc(Model.fmtNum(g[0][0])) + '</span><span>scores within ± ' + esc(Model.fmtNum(a.tol)) + '</span><span>' + esc(Model.fmtNum(g[g.length - 1][0])) + '</span></div>';
+  }
+  function gainsHtml(v) {
+    var rev = v.rev, ids = Object.keys(rev.res).filter(function (p) { return v.pl[p]; });
+    var right = ids.filter(function (p) { return rev.res[p].ok; }).length, of = ids.length;
+    ids.sort(function (a, b) { return rev.res[b].g - rev.res[a].g || v.pl[a].j - v.pl[b].j; });
+    var top = ids.filter(function (p) { return rev.res[p].g !== 0; }).slice(0, 8).map(function (p) {
+      var e = rev.res[p];
+      return '<li class="qn-gain' + (e.g < 0 ? ' is-neg' : '') + '">' + avatar(v.pl[p], 'qn-av-s') + nameHtml(v.pl[p]) + '<b class="qn-num">' + signed(e.g) + '</b>' + (e.st > 1 && e.ok ? '<span class="qn-streak" title="' + e.st + ' right in a row">🔥' + e.st + '</span>' : '') + '</li>';
+    }).join('');
+    var f = rev.f && v.pl[rev.f.p] && v.q.t !== 'buzz' && v.q.t !== 'num' ? '<span class="qn-fast">⚡ Fastest: ' + nameHtml(v.pl[rev.f.p]) + ' <b class="qn-num">' + secs(rev.f.ms) + '</b></span>' : '';
+    return '<div class="qn-gainhead"><span class="qn-lab">' + (v.q.t === 'buzz' ? '' : 'Right') + '</span>' + (v.q.t === 'buzz' ? '' : '<b class="qn-num">' + right + '</b><span class="qn-of">of ' + of + '</span>') + f + '</div>' +
+      (top ? '<ul class="qn-gainl">' + top + '</ul>' : '');
+  }
+  function lastOfRound(v) { return v.q && v.q.qi === v.q.rn - 1; }
+  function nextLabel(v) {
+    var last = v.i >= v.nq - 1;
+    if (v.ph === 'reveal' && (v.opt.board === 'each' || lastOfRound(v))) return last ? 'Final scores' : 'Scores';
+    if (last) return 'Final results';
+    return lastOfRound(v) ? 'Next round' : 'Next question';
+  }
+
+  // ---------------------------------------------------------------- scoreboard (host and players)
+  function boardRows(v, limit, meId) {
+    var rev = v.rev || { res: {} }, prev = {};
+    v.order.forEach(function (p) { prev[p] = (v.sc[p] || 0) - ((rev.res[p] && rev.res[p].g) || 0); });
+    var before = v.order.slice().sort(function (a, b) { return prev[b] - prev[a] || v.pl[a].j - v.pl[b].j; });
+    var list = v.order.slice(0, limit || v.order.length);
+    if (meId && v.order.indexOf(meId) >= limit) list.push(meId);
+    return list.map(function (p, i) {
+      var was = before.indexOf(p), mv = v.pr && v.pr[p] ? v.pr[p] - v.rk[p] : 0, e = rev.res[p];
+      var move = mv > 0 ? '<span class="qn-mv is-up" title="Up ' + mv + '">▲' + mv + '</span>' : mv < 0 ? '<span class="qn-mv is-down" title="Down ' + (-mv) + '">▼' + (-mv) + '</span>' : '<span class="qn-mv"></span>';
+      return '<li class="qn-brow' + (p === meId ? ' is-me' : '') + (v.rk[p] === 1 ? ' is-top' : '') + '" data-i="' + i + '" data-from-i="' + (meId && i >= limit ? i : Math.min(was, list.length - 1)) + '">' +
+        '<span class="qn-brk qn-num">' + v.rk[p] + '</span>' + avatar(v.pl[p]) + '<span class="qn-bname">' + nameHtml(v.pl[p]) + (e && e.st > 2 && e.ok ? ' <span class="qn-streak">🔥' + e.st + '</span>' : '') + '</span>' +
+        move + '<span class="qn-bgain qn-num">' + (e && e.g ? signed(e.g) : '') + '</span>' +
+        '<span class="qn-bsc qn-num" data-from="' + prev[p] + '" data-to="' + (v.sc[p] || 0) + '">' + pts(v.sc[p] || 0) + '</span></li>';
+    }).join('');
+  }
+  function animateBoard(list) {
+    if (!list || reduced()) return;
+    var rows = [].slice.call(list.querySelectorAll('.qn-brow')), tops = rows.map(function (r) { return r.offsetTop; });
+    rows.forEach(function (r) {
+      var f = +r.getAttribute('data-from-i'), i = +r.getAttribute('data-i'), d = (tops[f] != null ? tops[f] : tops[i]) - tops[i];
+      if (d) { r.style.transition = 'none'; r.style.transform = 'translateY(' + d + 'px)'; }
+    });
+    void list.offsetHeight;
+    requestAnimationFrame(function () {
+      rows.forEach(function (r) { r.style.transition = 'transform 0.7s cubic-bezier(.2,.7,.2,1) 0.35s'; r.style.transform = ''; });
+    });
+    var els = [].slice.call(list.querySelectorAll('.qn-bsc')), t0 = performance.now();
+    if (!els.some(function (e) { return e.getAttribute('data-from') !== e.getAttribute('data-to'); })) return;
+    els.forEach(function (e) { e.textContent = pts(+e.getAttribute('data-from')); });
+    (function step(t) {
+      if (!U || !list.isConnected) return;
+      var k = Math.min(1, Math.max(0, (t - t0 - 300) / 900)), ease = 1 - Math.pow(1 - k, 3);
+      els.forEach(function (e) { var a = +e.getAttribute('data-from'), b = +e.getAttribute('data-to'); e.textContent = pts(Math.round(a + (b - a) * ease)); });
+      if (k < 1) requestAnimationFrame(step);
+    })(t0);
+  }
+  BUILD['h-board'] = function () {
+    var v = X.view;
+    return '<div class="qn-stage qn-boardst"><div class="qn-qhead"><span class="qn-lab">Scores after question ' + (v.i + 1) + ' of ' + v.nq + '</span></div>' +
+      '<ol class="qn-board">' + boardRows(v, 16) + '</ol><div class="qn-ctl" data-p="ctl"></div></div>';
+  };
+  AFTER['h-board'] = function () { animateBoard(q('.qn-board')); };
+  PATCH['h-board'] = function () {
+    fill('ctl', '<div class="qn-ctlrow"><span class="qn-sp"></span>' + btn('next', nextLabel(X.view), { cls: 'qn-primary qn-go', primary: 1, kbd: fine() ? 'Space' : '' }) + '</div>');
+  };
+
+  // ---------------------------------------------------------------- final results
+  function podium(v, meId) {
+    var f = v.fin, top = f.players.slice(0, 3), order = [1, 0, 2];
+    var cols = order.map(function (k) {
+      var e = top[k];
+      if (!e) return '<div class="qn-pod qn-pod-' + (k + 1) + ' is-empty"></div>';
+      var p = v.pl[e.p];
+      return '<div class="qn-pod qn-pod-' + e.r + (e.p === meId ? ' is-me' : '') + '"><div class="qn-podwho">' + avatar(p, 'qn-av-l') + '<span class="qn-podn">' + nameHtml(p) + '</span><b class="qn-pods qn-num">' + pts(e.s) + '</b></div>' +
+        '<div class="qn-podblock"><span class="qn-podr">' + ord(e.r) + '</span></div></div>';
+    }).join('');
+    return '<div class="qn-podium">' + cols + '</div>';
+  }
+  function statsHtml(v) {
+    var f = v.fin, tiles = [];
+    tiles.push(['Questions', f.played + (f.skipped ? ' <small>+ ' + f.skipped + ' skipped</small>' : '')]);
+    if (f.fast && v.pl[f.fast.p]) tiles.push(['Fastest right answer', nameHtml(v.pl[f.fast.p]) + ' <small class="qn-num">' + secs(f.fast.ms) + '</small>']);
+    var best = null;
+    f.players.forEach(function (e) { if (!best || e.best > best.best) best = e; });
+    if (best && best.best > 1) tiles.push(['Longest streak', nameHtml(v.pl[best.p]) + ' <small class="qn-num">' + best.best + ' in a row</small>']);
+    if (f.hard) tiles.push(['Hardest question', '<span class="qn-sq">“' + esc(f.hard.q) + '”</span> <small class="qn-num">' + f.hard.ok + ' of ' + f.hard.of + ' right</small>']);
+    return '<div class="qn-stats">' + tiles.map(function (t) { return '<div class="qn-stat"><span class="qn-lab">' + t[0] + '</span><span class="qn-statv">' + t[1] + '</span></div>'; }).join('') + '</div>';
+  }
+  function restRows(v, meId) {
+    var rest = v.fin.players.slice(3);
+    if (!rest.length) return '';
+    return '<ol class="qn-board qn-rest">' + rest.map(function (e) {
+      return '<li class="qn-brow' + (e.p === meId ? ' is-me' : '') + '"><span class="qn-brk qn-num">' + e.r + '</span>' + avatar(v.pl[e.p]) + '<span class="qn-bname">' + nameHtml(v.pl[e.p]) + '</span><span class="qn-bgain qn-num">' + e.ok + ' / ' + e.of + '</span><span class="qn-bsc qn-num">' + pts(e.s) + '</span></li>';
+    }).join('') + '</ol>';
+  }
+  BUILD['h-final'] = function () {
+    var v = X.view;
+    if (!v.fin.players.length) return '<div class="qn-stage qn-final"><div class="qn-lab">Final results</div><h2 class="qn-big">' + esc(v.t) + '</h2><p class="qn-rsub">Nobody played this time.</p><div class="qn-ctl" data-p="ctl"></div></div>';
+    return '<div class="qn-stage qn-final"><canvas class="qn-confetti" aria-hidden="true"></canvas>' +
+      '<div class="qn-qhead"><span class="qn-lab">Final results</span><span class="qn-rtl">' + esc(v.t) + '</span></div>' +
+      podium(v) + restRows(v) + statsHtml(v) + '<div class="qn-ctl" data-p="ctl"></div></div>';
+  };
+  AFTER['h-final'] = function () { var cv = q('.qn-confetti'); if (cv) setTimeout(function () { if (U && cv.isConnected) confetti(cv); }, 250); };
+  PATCH['h-final'] = function () {
+    var has = X.view.fin.players.length;
+    fill('ctl', '<div class="qn-ctlrow">' + btn('again', 'Play again', { icon: 'replay', cls: 'qn-quiet' }) + (has ? btn('copy-res', 'Copy', { icon: 'copy', cls: 'qn-quiet', title: 'Copy the results as a Markdown table' }) : '') +
+      '<span class="qn-sp"></span>' + (has ? btn('note-res', 'Add results to the note', { icon: 'note', cls: 'qn-primary qn-go', primary: 1 }) : '') + '</div>');
+  };
+  function resultsText() {
+    var v = X.view;
+    return Model.resultsMarkdown(v.fin, v.pl, v.t, fmtDate(Date.now()));
+  }
+  function confetti(cv) {
+    if (reduced() || hiddenNow()) return;
+    var W = cv.clientWidth, H = cv.clientHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (!W || !H) return;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    var ctx = cv.getContext('2d'), cols = PN.COLORS.map(function (c) { return c.hex; }), ps = [], N = 140;
+    ctx.scale(dpr, dpr);
+    for (var i = 0; i < N; i++) {
+      ps.push({ x: W * (0.15 + 0.7 * Math.random()), y: H * 0.42 + Math.random() * 24, vx: (Math.random() - 0.5) * 8, vy: -5 - Math.random() * 8,
+        r: 3 + Math.random() * 3.5, a: Math.random() * 6.3, va: (Math.random() - 0.5) * 0.3, c: cols[i % cols.length], s: i % 4 });
+    }
+    var t0 = performance.now(), last = t0;
+    function frame(t) {
+      if (!U || !cv.isConnected) return;
+      var dt = Math.min(40, t - last) / 16.7, age = t - t0, alive = false;
+      last = t;
+      ctx.clearRect(0, 0, W, H);
+      ctx.globalAlpha = Math.max(0, Math.min(1, (3300 - age) / 700));
+      for (var j = 0; j < ps.length; j++) {
+        var p = ps[j];
+        p.vy += 0.2 * dt; p.vx *= 0.992; p.x += p.vx * dt; p.y += p.vy * dt; p.a += p.va * dt;
+        if (p.y < H + 12) alive = true;
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a); ctx.fillStyle = p.c; ctx.beginPath();
+        if (p.s === 0) ctx.arc(0, 0, p.r * 0.75, 0, 6.2832);
+        else if (p.s === 1) { ctx.moveTo(0, -p.r); ctx.lineTo(p.r, p.r * 0.8); ctx.lineTo(-p.r, p.r * 0.8); }
+        else if (p.s === 2) ctx.rect(-p.r * 0.7, -p.r * 0.7, p.r * 1.4, p.r * 1.4);
+        else { ctx.moveTo(0, -p.r); ctx.lineTo(p.r, 0); ctx.lineTo(0, p.r); ctx.lineTo(-p.r, 0); }
+        ctx.fill(); ctx.restore();
+      }
+      if (alive && age < 3400 && !hiddenNow()) U.confRaf = requestAnimationFrame(frame);
+      else { ctx.clearRect(0, 0, W, H); U.confRaf = 0; }
+    }
+    U.confRaf = requestAnimationFrame(frame);
+  }
+
+  // ---------------------------------------------------------------- players: lobby, waiting
+  function meOf(v) { return X && X.s && v && v.pl ? v.pl[X.s.me] : null; }
+  BUILD['g-lobby'] = function () {
+    return '<div class="qn-stack qn-glob">' +
+      '<div class="qn-me" data-p="me"></div>' +
+      '<section class="qn-card"><div class="qn-lab">Your look</div><div data-p="look"></div></section>' +
+      '<section class="qn-card"><div class="qn-lab">Players <span class="qn-num" data-p="pcount"></span></div><div class="qn-chipsl" data-p="pl"></div></section></div>';
+  };
+  PATCH['g-lobby'] = function () {
+    var x = X, v = x.view, me = meOf(v), ids = Object.keys(v.pl).sort(function (a, b) { return v.pl[a].j - v.pl[b].j; });
+    fill('me', avatar(me, 'qn-av-xl') + '<div class="qn-memain"><div class="qn-lab">You’re in</div><div class="qn-title">' + esc(me.n) + '</div>' +
+      '<p class="qn-waitline"><span class="qn-pulse"></span>Waiting for ' + esc(hostLabel(x)) + ' to start “' + esc(v.t) + '”…</p></div>');
+    fill('look', lookHtml(myLook()).replace(/<span class="qn-lab">Your (color|avatar)<\/span>/g, ''));
+    fill('pcount', String(ids.length));
+    fill('pl', ids.map(function (p) { return '<span class="qn-pchip' + (p === x.s.me ? ' is-me' : '') + '">' + avatar(v.pl[p], 'qn-av-s') + nameHtml(v.pl[p]) + '</span>'; }).join(''));
+  };
+  function scoreLine(v) {
+    var me = X.s.me, s = v.sc[me] || 0, rk = v.rk[me], n = v.order.length;
+    return rk ? '<span class="qn-lab">Your score</span><b class="qn-num">' + pts(s) + '</b><span class="qn-of">' + ord(rk) + ' of ' + n + '</span>' : '';
+  }
+  BUILD['g-round'] = function () {
+    var v = X.view;
+    return '<div class="qn-center qn-gwait"><div class="qn-lab">' + (v.nr > 1 ? 'Round ' + (v.ri + 1) + ' of ' + v.nr : v.rf > 0 ? 'Next up' : 'Get ready') + '</div>' +
+      '<h2 class="qn-big">' + esc(v.nr > 1 ? v.rt : v.t) + '</h2><p class="qn-waitline"><span class="qn-pulse"></span>' + plural(v.rq, 'question') + ' — eyes on the screen…</p>' +
+      '<div class="qn-scoreline" data-p="score"></div></div>';
+  };
+  PATCH['g-round'] = function () { fill('score', scoreLine(X.view)); };
+
+  // ---------------------------------------------------------------- players: the question
+  function myAnswer(v) {
+    var x = X;
+    if (!x || !v || !v.k) return null;
+    if (x.mine[v.k] != null) return x.mine[v.k];
+    if (!x.s || x.pp) return null;
+    var me = x.s.me, evs = x.s.events();
+    for (var i = evs.length - 1; i >= 0; i--) {
+      var e = evs[i];
+      if (e.by === me && e.type === 'answer' && e.d && e.d.k === v.k && e.d.v != null) { x.mine[v.k] = e.d.v; return e.d.v; }
+    }
+    return null;
+  }
+  function gState(v) {
+    if (!v.q) return '';
+    if (v.q.t === 'buzz') return 'buzz';
+    var me = X.s.me, mine = myAnswer(v) != null || (v.st && v.st[me]);
+    return mine ? 'in' : v.ph === 'lock' ? 'lock' : 'ans';
+  }
+  function playTop(v, who) {
+    return '<div class="qn-ptop">' + (who || '<span class="qn-pqn qn-num">' + (v.i + 1) + '<small>/' + v.nq + '</small></span>' + typeChip(v.q.t)) +
+      '<span class="qn-sp"></span>' + (v.dl ? '<span class="qn-psecs qn-num" data-clock="text">–</span>' : '') + '</div>' +
+      (v.dl ? '<div class="qn-pbar" aria-hidden="true"><i data-clock="bar"></i></div>' : '');
+  }
+  function answerArea(Q) {
+    if (Q.t === 'mc') {
+      return '<div class="qn-pans qn-pans-' + Q.o.length + '">' + Q.o.map(function (o, i) {
+        return '<button type="button" class="qn-pa qn-h-' + OPT_HUE[i] + '" data-a="ans" data-v="' + i + '" aria-label="' + esc(Model.SHAPE_NAMES[i] + ': ' + o) + '">' +
+          '<span class="qn-tmark">' + shape(i, 26) + '</span><span class="qn-palabel">' + esc(o) + '</span>' + (fine() ? '<kbd class="qn-kbd">' + (i + 1) + '</kbd>' : '') + '</button>';
+      }).join('') + '</div>';
+    }
+    if (Q.t === 'tf') {
+      return '<div class="qn-pans qn-pans-2 qn-pans-tf">' +
+        '<button type="button" class="qn-pa qn-h-blue" data-a="ans" data-v="t"><span class="qn-tmark">' + icon('check', 28) + '</span><span class="qn-palabel">True</span></button>' +
+        '<button type="button" class="qn-pa qn-h-amber" data-a="ans" data-v="f"><span class="qn-tmark">' + icon('x', 28) + '</span><span class="qn-palabel">False</span></button></div>';
+    }
+    if (Q.t === 'type') {
+      return '<div class="qn-pform"><input class="qn-in qn-pin" data-in="ans" maxlength="80" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" placeholder="Type your answer" aria-label="Your answer">' +
+        btn('send', 'Send', { cls: 'qn-primary qn-wide' }) + '<p class="qn-hint qn-c">Small typos are fine.</p></div>';
+    }
+    if (Q.t === 'num') {
+      return '<div class="qn-pform"><div class="qn-numin"><input class="qn-in qn-pin qn-num" data-in="ans" inputmode="decimal" autocomplete="off" enterkeyhint="send" placeholder="Your guess" aria-label="Your guess">' +
+        (Q.u ? '<span class="qn-unit">' + esc(Q.u) + '</span>' : '') + '</div>' + btn('send', 'Send', { cls: 'qn-primary qn-wide' }) + '<p class="qn-hint qn-c">Closest wins — near guesses score too.</p></div>';
+    }
+    return '';
+  }
+  function thumb(v) { return v.q.img ? '<img class="qn-pimg" src="' + esc(v.q.img) + '" alt="">' : ''; }
+  function mineHtml(Q, a) {
+    if (a == null) return '<span class="qn-muted">Sent</span>';
+    if (Q.t === 'mc') return '<span class="qn-minec qn-h-' + OPT_HUE[a] + '">' + shape(a, 20) + '<span>' + esc(Q.o[a]) + '</span></span>';
+    if (Q.t === 'tf') return '<span class="qn-minec qn-h-' + (a ? 'blue' : 'amber') + '">' + icon(a ? 'check' : 'x', 20) + '<span>' + (a ? 'True' : 'False') + '</span></span>';
+    if (Q.t === 'num') return '<span class="qn-minet qn-num">' + esc(Model.fmtNum(+a)) + (Q.u ? ' <small>' + esc(Q.u) + '</small>' : '') + '</span>';
+    return '<span class="qn-minet">“' + esc(a) + '”</span>';
+  }
+  BUILD['g-q'] = function () {
+    var v = X.view, Q = v.q, st = gState(v);
+    if (st === 'ans') return '<div class="qn-play qn-q-' + Q.t + '">' + playTop(v) + '<div class="qn-pq">' + esc(Q.q) + '</div>' + thumb(v) + answerArea(Q) + '</div>';
+    if (st === 'buzz') return '<div class="qn-play qn-q-buzz">' + playTop(v) + '<div class="qn-pq">' + esc(Q.q) + '</div>' + thumb(v) + '<div class="qn-pbuzz" data-p="buzz"></div></div>';
+    return '<div class="qn-play qn-q-' + Q.t + '">' + playTop(v) + '<div class="qn-pq qn-pq-s">' + esc(Q.q) + '</div>' +
+      '<div class="qn-lockin" data-p="in"></div></div>';
+  };
+  AFTER['g-q'] = function () {
+    var i = q('[data-in="ans"]');
+    if (i && fine()) i.focus({ preventScroll: true });
+  };
+  PATCH['g-q'] = function () {
+    var x = X, v = x.view, Q = v.q, st = gState(v);
+    if (st === 'buzz') { fill('buzz', guestBuzz(v)); return; }
+    if (st === 'ans') return;
+    var a = myAnswer(v), n = Object.keys(v.st || {}).length;
+    var head = st === 'lock' ? '<div class="qn-lockic is-none">' + icon('lock', 26) + '</div><div class="qn-lab">Time’s up</div><p class="qn-lockt">No answer this time.</p>'
+      : '<div class="qn-lockic">' + icon('check', 26) + '</div><div class="qn-lab">' + (x.sending[v.k] ? 'Sending…' : 'Locked in') + '</div><div class="qn-mine">' + mineHtml(Q, a) + '</div>';
+    fill('in', head + '<p class="qn-waitline">' + (v.ph === 'lock' ? '<span class="qn-pulse"></span>Answers are locked — the reveal is next.' : '<span class="qn-pulse"></span>Waiting for the others · <b class="qn-num">' + n + '</b> of ' + v.order.length + ' in') + '</p>');
+  };
+  function guestBuzz(v) {
+    var x = X, me = x.s.me, b = v.bz || { q: [], out: [] }, pos = b.q.indexOf(me), out = b.out.indexOf(me) >= 0, up = b.up && v.pl[b.up];
+    if (b.up === me) return '<div class="qn-bzstate is-up">' + avatar(v.pl[me], 'qn-av-xl') + '<div class="qn-lab">You’re up!</div><p class="qn-bzt">Say your answer out loud.</p></div>';
+    if (out) return '<div class="qn-bzstate is-out"><div class="qn-lockic is-none">' + icon('x', 26) + '</div><div class="qn-lab">Not this time</div><p class="qn-bzt">You’re out of this question.</p>' + (up ? '<p class="qn-waitline">' + nameHtml(up) + ' is answering…</p>' : '') + '</div>';
+    if (pos >= 0) return '<div class="qn-bzstate"><div class="qn-bzpos qn-num">' + ord(pos + 1) + '</div><div class="qn-lab">You buzzed</div>' + (up ? '<p class="qn-waitline">' + nameHtml(up) + ' is answering…</p>' : '') + '</div>';
+    if (v.ph !== 'q') return '<div class="qn-bzstate"><div class="qn-lab">Buzzing is over</div></div>';
+    return '<button type="button" class="qn-buzz" data-a="buzz"' + (v.pz ? ' disabled' : '') + '><span class="qn-buzzi">' + icon('bell', 40) + '</span><span>' + (up ? 'Buzz to be next' : 'Buzz!') + '</span></button>' +
+      (up ? '<p class="qn-waitline">' + nameHtml(up) + ' is answering…</p>' : '<p class="qn-hint qn-c">First to buzz answers out loud.</p>');
+  }
+  // A player's answer: shown as locked in at once, sealed to the host.
+  function send(val) {
+    var x = X, v = x && x.view;
+    if (!v || v.ph !== 'q' || !v.q) return;
+    if (x.pp) { ppSend(val); return; }
+    var k = v.k;
+    if (myAnswer(v) != null || x.sending[k]) return;
+    x.mine[k] = val; x.sending[k] = 1;
+    vibrate(15);
+    render();
+    x.s.intent('answer', { k: k, v: val }, { private: true }).then(function (r) {
+      delete x.sending[k];
+      if (!r.ok && r.why !== 'already' && r.why !== 'timeout') { delete x.mine[k]; toast(why(r.why), 'error'); }
+      if (X === x) { U.key = ''; render(); }
+    });
+  }
+  function sendTyped() {
+    var x = X, v = x && x.view, i = q('[data-in="ans"]');
+    if (!v || !v.q || !i) return;
+    var raw = i.value;
+    if (v.q.t === 'num') {
+      var n = Model.parseNum(raw);
+      if (!isFinite(n)) { toast('Type a number', 'error'); i.focus(); return; }
+      send(n);
+    } else {
+      var t = Model.txt(raw, Model.MAX.ans);
+      if (!t) { toast('Type an answer first', 'error'); i.focus(); return; }
+      send(t);
+    }
+  }
+  function buzzIn() {
+    var x = X, v = x && x.view;
+    if (!v || v.ph !== 'q' || !v.q || v.q.t !== 'buzz' || x.buzzing === v.k) return;
+    x.buzzing = v.k;
+    vibrate(40);
+    x.s.intent('buzz', { k: v.k }).then(function (r) {
+      if (x.buzzing === v.k) x.buzzing = 0;
+      if (!r.ok && r.why !== 'already') toast(why(r.why), 'error');
+    });
+  }
+
+  // ---------------------------------------------------------------- players: reveal, scores, the end
+  function answerHtml(v) {
+    var Q = v.q, a = v.rev.a;
+    if (Q.t === 'mc') return '<span class="qn-minec qn-h-' + OPT_HUE[a.i] + '">' + shape(a.i, 20) + '<span>' + esc(a.l) + '</span></span>';
+    if (Q.t === 'tf') return '<span class="qn-minec qn-h-' + (a.v ? 'blue' : 'amber') + '">' + icon(a.v ? 'check' : 'x', 20) + '<span>' + (a.v ? 'True' : 'False') + '</span></span>';
+    if (Q.t === 'num') return '<span class="qn-minet qn-num">' + esc(Model.fmtNum(a.v)) + (a.u ? ' <small>' + esc(a.u) + '</small>' : '') + '</span>';
+    return '<span class="qn-minet">' + esc(a.l) + '</span>';
+  }
+  BUILD['g-reveal'] = function () {
+    return '<div class="qn-stack qn-gres"><div data-p="res"></div><section class="qn-card" data-p="ans"></section><div class="qn-scoreline" data-p="score"></div></div>';
+  };
+  PATCH['g-reveal'] = function () {
+    var x = X, v = x.view, me = x.s.me, e = v.rev.res[me], Q = v.q, a = myAnswer(v), h;
+    if (Q.t === 'buzz' && !e) {
+      var w = v.rev.d.b && v.rev.d.b.filter(function (b) { return b.ok === 1; })[0];
+      h = '<div class="qn-result is-none"><div class="qn-resic">' + icon('bell', 30) + '</div><div class="qn-rest">' + (w ? esc(v.pl[w.p] ? v.pl[w.p].n : 'Someone') + ' got it' : 'Nobody got it') + '</div><p class="qn-muted">You sat this one out.</p></div>';
+    } else if (!e || (!e.ok && a == null && Q.t !== 'buzz' && !e.g)) {
+      h = '<div class="qn-result is-none"><div class="qn-resic">' + icon('lock', 30) + '</div><div class="qn-rest">No answer</div><p class="qn-muted">Be quicker next time!</p></div>';
+    } else {
+      var parts = [];
+      if (e.g - e.sp - e.sb) parts.push(signed(e.g - e.sp - e.sb) + (e.ok ? '' : ' close'));
+      if (e.sp) parts.push('+' + e.sp + ' speed');
+      if (e.sb) parts.push('+' + e.sb + ' streak');
+      h = '<div class="qn-result ' + (e.ok ? 'is-ok' : 'is-no') + '"><div class="qn-resic">' + icon(e.ok ? 'check' : 'x', 30) + '</div>' +
+        '<div class="qn-rest">' + (e.ok ? 'Right!' : e.g > 0 ? 'Close!' : 'Not this time') + '</div>' +
+        '<div class="qn-resp qn-num">' + signed(e.g) + ' <small>points</small></div>' +
+        (parts.length > 1 ? '<div class="qn-chips qn-c">' + parts.map(function (p) { return '<span class="qn-bchip qn-num">' + esc(p) + '</span>'; }).join('') + '</div>' : '') +
+        (e.ok && e.st > 1 ? '<p class="qn-streakl">🔥 ' + e.st + ' in a row</p>' : '') + '</div>';
+    }
+    fill('res', h);
+    var mineG = Q.t === 'type' && a != null && v.rev.d.g ? v.rev.d.g.filter(function (g) { return g.key === Model.norm(a); })[0] : null;
+    fill('ans', '<div class="qn-lab">The answer</div><div class="qn-mine">' + answerHtml(v) + '</div>' +
+      (a != null && Q.t !== 'buzz' ? '<div class="qn-yours"><span class="qn-lab">You said</span>' + mineHtml(Q, a) + '</div>' : '') +
+      (mineG && mineG.c && !mineG.ok ? '<p class="qn-hint">Close! The host can still accept it.</p>' : '') +
+      (v.rev.note ? '<p class="qn-fact">' + esc(v.rev.note) + '</p>' : ''));
+    fill('score', scoreLine(v));
+  };
+  BUILD['g-board'] = function () {
+    var v = X.view, me = X.s.me;
+    return '<div class="qn-stack qn-gboard"><div class="qn-myrank"><span class="qn-lab">You’re</span><b class="qn-num">' + ord(v.rk[me] || v.order.length) + '</b><span class="qn-of">of ' + v.order.length + ' · ' + plural(v.sc[me] || 0, 'point') + '</span></div>' +
+      '<ol class="qn-board qn-board-s">' + boardRows(v, 5, me) + '</ol><p class="qn-waitline qn-c"><span class="qn-pulse"></span>Next question coming up…</p></div>';
+  };
+  AFTER['g-board'] = function () { animateBoard(q('.qn-board')); };
+  BUILD['g-final'] = function () {
+    var v = X.view, me = X.s.me, mine = v.fin.players.filter(function (e) { return e.p === me; })[0];
+    var head = mine ? '<div class="qn-myrank qn-myfinal"><span class="qn-lab">You finished</span><b class="qn-num">' + ord(mine.r) + '</b><span class="qn-of">of ' + v.fin.players.length + ' · ' + plural(mine.s, 'point') + ' · ' + mine.ok + ' of ' + mine.of + ' right</span></div>' : '';
+    return '<div class="qn-stack qn-gfinal"><canvas class="qn-confetti" aria-hidden="true"></canvas>' + head + podium(v, me) + restRows(v, me) +
+      '<p class="qn-waitline qn-c">Thanks for playing!</p>' + btn('m-home', 'Back to start', { cls: 'qn-quiet qn-wide' }) + '</div>';
+  };
+  AFTER['g-final'] = function () {
+    var v = X.view, mine = v.fin.players.filter(function (e) { return e.p === X.s.me; })[0], cv = q('.qn-confetti');
+    if (cv && mine && mine.r <= 3) setTimeout(function () { if (U && cv.isConnected) confetti(cv); }, 250);
+  };
+
+  // ---------------------------------------------------------------- pass and play: one player's private turn
+  BUILD['pp-ans'] = function () {
+    var v = X.view, p = v.pl[U.ppTurn];
+    if (!p) { U.ppTurn = null; return BUILD.loading(); }
+    return '<div class="qn-play qn-ppans qn-q-' + v.q.t + '">' +
+      playTop(v, avatar(p, 'qn-av-s') + '<span class="qn-ppwho">' + esc(p.n) + '’s answer</span>' + btn('pp-cancel', '', { icon: 'x', cls: 'qn-ib', label: 'Cancel' })) +
+      '<div class="qn-pq">' + esc(v.q.q) + '</div>' + thumb(v) + answerArea(v.q) + '</div>';
+  };
+  AFTER['pp-ans'] = AFTER['g-q'];
+  function ppSend(val) {
+    var x = X, v = x.view, p = U.ppTurn;
+    if (!p) return;
+    var r = Model.act(x.M, 'answer', { p: p, k: v.k, v: val }, Date.now(), present(x));
+    U.ppTurn = null;
+    if (r === true) { commit(x); toast('Locked in — pass it on', 'success', 1600); }
+    else { toast(why(r), 'error'); render(); }
+  }
+
+  // ---------------------------------------------------------------- sheets: the menu, the players
+  function openSheet(kind) {
+    if (U.sheetKind === kind) { closeSheet(); return; }
+    U.sheetKind = kind;
+    fillSheet();
+    U.sheet.hidden = false; U.scrim.hidden = false;
+    var f = U.sheet.querySelector('button:not([disabled])');
+    if (f && fine()) f.focus();
+  }
+  function fillSheet() {
+    var x = X;
+    if (!x) { closeSheet(); return; }
+    var v = x.view, playing = v && v.ph !== 'lobby' && v.ph !== 'final', h;
+    if (U.sheetKind === 'menu') {
+      var item = function (a, label, sub, cls) { return '<button type="button" role="menuitem" class="qn-mi' + (cls ? ' ' + cls : '') + '" data-a="' + a + '"><span>' + label + '</span>' + (sub ? '<small>' + sub + '</small>' : '') + '</button>'; };
+      h = '<div class="qn-menu" role="menu">' +
+        (!x.pp ? item('copy', 'Copy the invite link') : '') +
+        (x.host ? item('present', U.present ? 'Leave full screen' : 'Present full screen', 'For a TV or projector · F') : '') +
+        (x.host && v && v.ph === 'q' && !x.pp ? item(v.pz ? 'resume' : 'pause', v.pz ? 'Resume' : 'Pause', 'Stops the clock · P') : '') +
+        (x.host && v && (v.ph === 'q' || v.ph === 'lock') ? item('skip', 'Skip this question', 'It doesn’t count for anyone') : '') +
+        (x.host && playing ? item('m-finish', U.armed === 'm-finish' ? 'Tap again to finish now' : 'Finish now', 'Straight to the final results') : '') +
+        item('m-home', 'Back to start', x.pp ? 'The game is kept — continue it from the start screen' : 'You stay in the game — rejoin from the start screen') +
+        (x.pp ? item('m-end', U.armed === 'm-end' ? 'Tap again to discard it' : 'Discard this game', 'It can’t be undone', 'qn-danger')
+          : x.host ? item('m-end', U.armed === 'm-end' ? 'Tap again to end it' : 'End the game', 'For everyone — it can’t be undone', 'qn-danger')
+            : item('m-leave', U.armed === 'm-leave' ? 'Tap again to leave' : 'Leave the game', 'Your score stays on the board', 'qn-danger')) + '</div>';
+    } else {
+      var ids = v ? v.order.slice() : [], on = {};
+      x.roster.forEach(function (p) { on[p.id] = p; });
+      var rows = ids.map(function (pid) {
+        var p = v.pl[pid], r = on[pid], arm = U.armed === 'kick:' + pid;
+        var st = x.pp ? '' : r && r.on ? '' : 'away';
+        var kick = x.host && !(x.pp && v.ph !== 'lobby') ? '<button type="button" class="qn-ib qn-kick' + (arm ? ' is-armed' : '') + '" data-a="kick" data-v="' + pid + '" aria-label="Remove ' + esc(p.n) + '" title="Remove ' + esc(p.n) + '">' + (arm ? 'Remove?' : icon('x', 14)) + '</button>' : '';
+        return '<li class="qn-pl' + (!x.pp && x.s && pid === x.s.me ? ' is-me' : '') + '"><span class="qn-brk qn-num">' + v.rk[pid] + '</span>' + avatar(p, 'qn-av-s') + nameHtml(p) + '<span class="qn-pact">' + esc(st) + '</span><b class="qn-num qn-psc">' + pts(v.sc[pid] || 0) + '</b>' + kick + '</li>';
+      }).join('');
+      h = '<div class="qn-psheet"><div class="qn-lab">Players' + (x.pp ? '' : ' · ' + (x.status === 'online' ? 'you’re online' : x.status === 'offline' ? 'you’re offline' : 'connecting')) + '</div><ul class="qn-players">' + (rows || '<li class="qn-empty">Nobody yet.</li>') + '</ul></div>';
+    }
+    if (U.sheet.__h !== h) { U.sheet.__h = h; U.sheet.innerHTML = h; }
+  }
+  function closeSheet() {
+    if (!U || !U.sheetKind) return false;
+    U.sheetKind = ''; U.sheet.hidden = true; U.scrim.hidden = true; U.sheet.innerHTML = ''; U.sheet.__h = '';
+    return true;
+  }
+  function arm(what) {
+    U.armed = what;
+    clearTimeout(U.armT);
+    U.armT = setTimeout(function () { if (U) { U.armed = ''; refresh(); } }, 3200);
+  }
+  function disarm() { if (U && U.armed) { U.armed = ''; clearTimeout(U.armT); refresh(); } }
+  function refresh() {
+    if (!U) return;
+    if (U.sheetKind) { U.sheet.__h = ''; fillSheet(); }
+    if (U.mode === 'home') U.key = '';
+    render();
+  }
+  function kickPlayer(pid) {
+    var x = X;
+    if (!x || !x.host) return;
+    if (U.armed !== 'kick:' + pid) { arm('kick:' + pid); refresh(); return; }
+    disarm();
+    var n = x.view && x.view.pl[pid] ? x.view.pl[pid].n : 'Player';
+    if (!x.pp) x.s.kick(pid);
+    if (hostAct('kick', { p: pid }) === true) toast(n + ' was removed');
+  }
+
+  // ---------------------------------------------------------------- input
+  var ARMS = { kick: 1, 'm-end': 1, 'm-leave': 1, 'm-finish': 1, skip: 1, 'pp-drop': 1 };
+  function onClick(e) {
+    if (!U) return;
+    if (e.target === U.scrim) { closeSheet(); disarm(); return; }
+    var b = e.target.closest('[data-a]');
+    if (!b || !U.root.contains(b) || b.disabled) return;
+    var a = b.getAttribute('data-a'), val = b.getAttribute('data-v'), x = X;
+    if (!ARMS[a] && U.armed) { U.armed = ''; clearTimeout(U.armT); }
+    switch (a) {
+      case 'noop': break;
+      case 'host': hostNew(false); break;
+      case 'local': hostNew(true); break;
+      case 'pp-new': ppNew(); break;
+      case 'pp-resume': { var pp = ppLoad(); if (pp) ppStart(pp.G); break; }
+      case 'pp-drop':
+        if (U.armed !== 'pp-drop') { arm('pp-drop'); refresh(); break; }
+        disarm(); try { Cade.store.remove(K_PP); } catch (er) { /* ignore */ } U.key = ''; render(); break;
+      case 'paste-join': {
+        var inp = q('[data-in="link"]'), r = PN.parseLink(inp ? inp.value : '', GAME);
+        if (!r.ok) { toast(MSG[r.why === 'game' ? 'game' : r.why === 'version' ? 'version' : 'bad'][0], 'error'); if (inp) inp.focus(); break; }
+        arrive(r.party);
+        break;
+      }
+      case 'rejoin': { var g = gameEntry(b.getAttribute('data-id')), p = g && PN.decodeLink(g.p, GAME); if (p) arrive(p); else toast('That game isn’t here anymore'); break; }
+      case 'forget': { var id = b.getAttribute('data-id'), gg = gameEntry(id); dropGame(id); if (gg && gg.role !== 'host') { var pp2 = PN.decodeLink(gg.p, GAME); if (pp2) PN.forget(pp2); } U.key = ''; render(); break; }
+      case 'lib': setLib('home'); break;
+      case 'change-quiz': if (x && x.host && x.view && x.view.ph === 'lobby') setLib('game'); break;
+      case 'join': joinNow(); break;
+      case 'me-c': setLook('c', val); break;
+      case 'me-av': setLook('av', val); break;
+      case 'retry': if (U.retry) { var rp = U.retry; U.retry = null; arrive(rp); } else route(); break;
+      case 'm-home': closeSheet(); if (x) { disconnect(); ssDel(SS_OPEN); } setMode('home'); break;
+      case 'menu': openSheet('menu'); break;
+      case 'players': openSheet('players'); break;
+      case 'present': closeSheet(); togglePresent(); break;
+      case 'copy': if (x && x.party) copyText(linkOf(x.party)).then(function (ok) { toast(ok ? 'Invite link copied' : 'Couldn’t copy — select the link and copy it', ok ? 'success' : 'error'); }); closeSheet(); break;
+      case 'share': if (x && x.party && navigator.share) navigator.share({ title: NAME, text: 'Join my quiz', url: linkOf(x.party) }).catch(noop); break;
+      case 'kick': kickPlayer(val); break;
+      case 'lockjoin': if (x && x.host && !x.pp) { x.locked = !x.locked; x.s.lock(x.locked); noteGame(x.party, { locked: x.locked }); toast(x.locked ? 'Joining is locked' : 'Players can join again'); render(); } break;
+      case 'opt': setOptFrom(b); break;
+      case 'start': case 'next': hostAct('next'); break;
+      case 'lock': hostAct('lock'); break;
+      case 'reveal': hostAct('reveal'); break;
+      case 'pause': closeSheet(); hostAct('pause'); break;
+      case 'resume': closeSheet(); hostAct('resume'); break;
+      case 'skip':
+        if (U.armed !== 'skip') { arm('skip'); refresh(); break; }
+        disarm(); closeSheet(); hostAct('skip'); break;
+      case 'judge-ok': hostAct('judge', { ok: true }); break;
+      case 'judge-no': hostAct('judge', { ok: false }); break;
+      case 'peek': U.peek = Date.now() + 4000; if (PATCH['h-q']) PATCH['h-q'](); break;
+      case 'accept': { var gs = x && x.view && x.view.rev && x.view.rev.d.g, grp = gs && gs.filter(function (g2) { return g2.key === val; })[0]; if (grp) hostAct('accept', { key: val, on: !grp.ok }); break; }
+      case 'again': if (hostAct('again') === true) toast('Back in the lobby — same players, scores reset'); break;
+      case 'copy-res': copyText(resultsText()).then(function (ok) { toast(ok ? 'Results copied as a Markdown table' : 'Couldn’t copy', ok ? 'success' : 'error'); }); break;
+      case 'note-res':
+        if (U.present) { if (document.fullscreenElement === U.el) document.exitFullscreen().catch(noop); else setPresent(false); }
+        toNote(resultsText(), 'The results'); break;
+      case 'm-finish':
+        if (U.armed !== 'm-finish') { arm('m-finish'); refresh(); break; }
+        disarm(); closeSheet(); hostAct('end'); break;
+      case 'm-end':
+        if (U.armed !== 'm-end') { arm('m-end'); refresh(); break; }
+        disarm(); closeSheet();
+        if (x && x.pp) { X = null; clearTimeout(ppT); try { Cade.store.remove(K_PP); } catch (er) { /* ignore */ } setMode('home'); toast('Game discarded'); break; }
+        if (x) { var ep = x.party; X = null; dropGame(ep.id); ssDel(SS_OPEN); x.s.end().then(function () { toast('The quiz is over'); }); setMode('home'); }
+        break;
+      case 'm-leave':
+        if (U.armed !== 'm-leave') { arm('m-leave'); refresh(); break; }
+        disarm(); closeSheet();
+        if (x) { var lp = x.party; X = null; ssDel(SS_OPEN); x.s.leave().then(function () { if (!PN.idsHere(lp).length) dropGame(lp.id); if (U && U.mode === 'home') { U.key = ''; render(); } }); toast('You left the quiz'); setMode('home'); }
+        break;
+      case 'ans': if (val === 't' || val === 'f') send(val === 't'); else send(+val); break;
+      case 'send': sendTyped(); break;
+      case 'buzz': buzzIn(); break;
+      case 'pp-add': { var ni = q('[data-in="ppname"]'); if (ni) { ppAdd(ni.value); ni.value = ''; ni.focus(); } break; }
+      case 'pp-av': if (x && x.pp && x.M.pl[val]) { Model.profile(x.M, val, { av: (x.M.pl[val].av + 1) % Model.AVATARS.length }); commit(x); } break;
+      case 'pp-turn': if (x && x.pp) { U.ppTurn = val; render(); } break;
+      case 'pp-cancel': U.ppTurn = null; render(); break;
+      case 'pp-buzz': if (x && x.pp && x.view && x.view.k) { var rb = Model.act(x.M, 'buzz', { p: val, k: x.view.k }, Date.now(), present(x)); if (rb === true) commit(x); else toast(why(rb), 'error'); } break;
+    }
+  }
+  function onInput(e) {
+    var t = e.target, k = t.getAttribute && t.getAttribute('data-in');
+    if (k === 'name') { var n = PN ? PN.cleanName(t.value) : t.value.trim(); Cade.store.set(K_NAME, n); }
+  }
+  function primary() { var b = U.main.querySelector('[data-primary]:not([disabled])'); if (b) b.click(); return !!b; }
+  function onKey(e) {
+    if (!U) return;
+    e.stopPropagation();   // the note's shortcuts stay out of the game
+    if (e.defaultPrevented) return;   // the editor handled it
+    var t = e.target, k = t.getAttribute && t.getAttribute('data-in'), typing = /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      if (closeSheet()) { disarm(); return; }
+      if (U.armed) { disarm(); return; }
+      if (U.ppTurn) { U.ppTurn = null; render(); return; }
+      if (U.present && document.fullscreenElement !== U.el) { setPresent(false); return; }
+      if (typing && t.value) { t.blur(); U.root.focus({ preventScroll: true }); return; }
+      if (U.mode === 'lib' && U.ed && U.ed.escape && U.ed.escape()) return;
+      close();
+      return;
+    }
+    if (e.key === 'Enter' && k) {
+      e.preventDefault();
+      if (k === 'name') { if (U.mode === 'join') joinNow(); else hostNew(!PN.hosting().can); }
+      else if (k === 'link') { var b = q('[data-a="paste-join"]'); if (b) b.click(); }
+      else if (k === 'ans') sendTyped();
+      else if (k === 'ppname') { ppAdd(t.value); t.value = ''; }
+      return;
+    }
+    if (typing || e.metaKey || e.ctrlKey || e.altKey || U.mode !== 'game' || !X) return;
+    var x = X, v = x.view, key = e.key.length === 1 ? e.key.toLowerCase() : e.key, onBtn = t.tagName === 'BUTTON';
+    if (x.host && !U.ppTurn) {
+      if ((key === ' ' || key === 'Enter') && onBtn) return;   // the focused button
+      if (key === ' ' || key === 'Enter' || key === 'ArrowRight' || key === 'n') { if (primary()) e.preventDefault(); return; }
+      if (key === 'p' && v && v.ph === 'q' && !x.pp) { e.preventDefault(); hostAct(v.pz ? 'resume' : 'pause'); return; }
+      if (key === 'f') { e.preventDefault(); togglePresent(); return; }
+      return;
+    }
+    if (v && v.ph === 'q' && v.q) {
+      if (v.q.t === 'mc' && /^[1-4]$/.test(key) && +key <= v.q.o.length) { e.preventDefault(); send(+key - 1); return; }
+      if (v.q.t === 'tf' && (key === 't' || key === 'f' || key === '1' || key === '2')) { e.preventDefault(); send(key === 't' || key === '1'); return; }
+      if (v.q.t === 'buzz' && (key === ' ' || key === 'b') && !onBtn) { e.preventDefault(); buzzIn(); }
+    }
+  }
+
+  // ---------------------------------------------------------------- the clock
+  // The countdown is drawn from timestamps (the host's deadline, PartyNet's shared clock),
+  // in one rAF loop that runs only while a question is open and the panel is visible.
+  function clock() {
+    if (!U) return;
+    var v = X && X.view, has = U.mode === 'game' && v && v.q && v.dl && (v.ph === 'q' || v.ph === 'lock') && !U.ppTurn;
+    var els = has ? U.main.querySelectorAll('[data-clock]') : [];
+    if (els.length) paintClock(v, els);
+    var run = els.length && v.ph === 'q' && !v.ps && !hiddenNow();
+    if (run && !U.raf) U.raf = requestAnimationFrame(function () { if (U) { U.raf = 0; clock(); } });
+    else if (!run && U.raf) { cancelAnimationFrame(U.raf); U.raf = 0; }
+  }
+  function paintClock(v, els) {
+    var x = X, left = v.ph === 'lock' ? 0 : remain(v, x.s.now()), total = v.q.time * 1000, s = Math.ceil(left / 1000);
+    var frac = total ? Math.max(0, Math.min(1, (reduced() ? s * 1000 : left) / total)) : 0, low = s <= 5;
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i], kind = el.getAttribute('data-clock');
+      if (kind === 'ring') {
+        var c = el.querySelector('.qn-ring1'), tx = el.querySelector('.qn-secs');
+        if (c) c.style.strokeDashoffset = (2 * Math.PI * 21 * (1 - frac)).toFixed(2);
+        if (tx && tx.__s !== s) { tx.__s = s; tx.textContent = s; }
+        el.classList.toggle('is-low', low && v.ph === 'q');
+      } else if (kind === 'text') {
+        if (el.__s !== s) { el.__s = s; el.textContent = s + 's'; }
+        el.classList.toggle('is-low', low && v.ph === 'q');
+      } else if (kind === 'bar') {
+        el.style.transform = 'scaleX(' + frac.toFixed(4) + ')';
+        el.classList.toggle('is-low', low);
+      }
+    }
+  }
+  // Four times a second: the host's countdown (it runs even while minimized or hidden),
+  // a typed answer sent as time runs out, the peek, the banners.
+  function tick() {
+    if (!U) return;
+    var x = X, v = x && x.view;
+    if (x && x.host && !x.pp && x.M && x.M.phase === 'q' && Model.tick(x.M, x.s.now())) { commit(x); return; }
+    if (U.peek && U.peek < Date.now()) { U.peek = 0; if (screen() === 'h-q') PATCH['h-q'](); }
+    if (x && !x.host && v && v.ph === 'q' && v.q && (v.q.t === 'type' || v.q.t === 'num') && v.dl && !v.ps && myAnswer(v) == null && !x.sending[v.k]) {
+      var inp = q('[data-in="ans"]'), left = remain(v, x.s.now());
+      if (inp && inp.value.trim() && left != null && left < 350) {
+        if (v.q.t === 'num' ? isFinite(Model.parseNum(inp.value)) : Model.txt(inp.value)) sendTyped();
+      }
+    }
+    if (hiddenNow()) return;
+    U.tk = ((U.tk || 0) + 1) % 4;
+    if (!U.tk) renderBanner();
+    if (!U.raf) clock();
+  }
+
+  Cade.registerWidget({
+    name: NAME,
+    description: 'Host a trivia night on the big screen — players join by link or QR and answer on their phones',
+    icon: EMOJI,
+    tags: 'game,party,trivia,quiz,party game,multiplayer,quiz night,pub quiz,buzzer,scoreboard,friends,link,invite,qr,questions',
+    open: open,
+    close: close
+  });
 })();

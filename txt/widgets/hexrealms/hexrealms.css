@@ -360,12 +360,14 @@ button.hr-li:hover { background: var(--surface-hover); }
 }
 @media (pointer: coarse) {
   .hr-b { height: 44px; padding: 0 14px; }
+  .hr-c { min-height: 44px; }
   .hr-zoom button { width: 44px; height: 44px; }
-  .hr-x { width: 40px; height: 40px; }
-  .hr-seg button { height: 40px; }
-  .hr-q-b button { width: 40px; height: 40px; }
+  .hr-x { width: 44px; height: 44px; margin: -6px -8px -6px 0; }
+  .hr-seg button { height: 44px; min-width: 44px; }
+  .hr-q-b button { width: 44px; height: 44px; }
   .hr-news { height: 36px; }
-  .hr-hb button { width: 36px; height: 30px; }
+  .hr-hb button { width: 36px; height: 30px; position: relative; }
+  .hr-hb button::after { content: ""; position: absolute; inset: -8px -3px; }   /* a 42×46 touch target inside the header's height */
   .hr-yh { padding: 10px 8px; }
   .hr-seed input { height: 44px; }
   .hr-bar { min-height: 57px; }

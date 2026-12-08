@@ -494,16 +494,18 @@
         return null;
       }
       var Q = mutate(cur, r, opt), h = Q ? hardest(Q, limit) : null;
-      if (!h || h.moves < opt.lo || h.moves > opt.hi) { stale++; return null; }
+      if (!h || h.moves < opt.lo - 3 || h.moves > opt.hi) { stale++; return null; }   // small dips let it wander
       cur = Q; stale = 0;
-      if (++walked < need) return null;
+      if (++walked < need || h.moves < opt.lo) return null;
       walked = 0;
       return accept(h);
     }
     function finish(P, h) {
       var chk = solvePuzzle(P), C = canonical(P);
       if (chk.status !== 'solved' || chk.dist !== h.moves) return null;
-      if (opt.avoid && opt.avoid[encode(C)]) return null;    // e.g. a shipped lot
+      // Pruned back to a shipped lot: the walk only added spare vehicles.
+      // Start again from another one rather than circling this one.
+      if (opt.avoid && opt.avoid[encode(C)]) { if (starts) cur = null; return null; }
       return { P: C, moves: h.moves, states: h.states, tries: tries };
     }
     function accept(h) {

@@ -1003,7 +1003,7 @@
   var S = null;                       // the live session (one panel at a time)
   var PACK = null, packLoading = null;
   var blob = null, data = null;
-  if (window.__CADE_UNIT__) window.__CADE_UNIT__.railyard = { live: function () { return S; }, api: api };
+  if (window.__CADE_UNIT__) window.__CADE_UNIT__.railyard = { live: function () { return S; }, api: api, play: function (i) { if (S && PACK) startLevel(refPack(i)); }, draw: function () { draw(); } };   // test-only peek
 
   function sget(k) { try { return Cade.store.get(k); } catch (e) { return null; } }
   function sset(k, v) { try { Cade.store.set(k, v); } catch (e) {} }
@@ -1663,6 +1663,7 @@
 
   // ---------- starting levels ----------
   function startLevel(ref) {
+    if (workT) flushWork();             // the level being left keeps its last strokes
     stopRun(true);
     var L = ref.L || playable(ref.src);
     if (L.err) { toast(L.err, 'error'); return; }
@@ -2184,6 +2185,7 @@
     sset(K_SHOP, JSON.stringify({ text: shopSnap(), id: S.shop.id || null }));
   }
   function openShop(src, id) {
+    if (workT) flushWork();
     stopRun(true); showOverlay(null);
     if (S.mode !== 'shop') S.prevRef = S.ref;
     S.mode = 'shop';
@@ -2367,7 +2369,7 @@
       var known = !!c;
       if (!c) { c = { id: 'y' + Date.now().toString(36), code: text, u: nowS() }; data.custom.push(c); persist(); }
       showOverlay(null);
-      if (S.mode === 'shop') S.mode = 'play';
+      if (S.mode === 'shop') { flushWork(); S.mode = 'play'; }
       playCustom(c);
       if (!known) toast('Added to My levels.', 'success');
     } else openShop(o, null);
@@ -2382,7 +2384,7 @@
     if (!b) return;
     var o = b.getAttribute('data-o');
     if (b.hasAttribute('data-lv')) { if (b.getAttribute('aria-disabled') === 'true') { toast('Solve a few more levels to open this one.'); return; } goLevel(+b.getAttribute('data-lv')); return; }
-    if (b.hasAttribute('data-my')) { var c = customById(b.getAttribute('data-my')); if (c) { if (S.mode === 'shop') S.mode = 'play'; playCustom(c); } return; }
+    if (b.hasAttribute('data-my')) { var c = customById(b.getAttribute('data-my')); if (c) { if (S.mode === 'shop') { flushWork(); S.mode = 'play'; } playCustom(c); } return; }
     if (b.hasAttribute('data-myedit')) { var c2 = customById(b.getAttribute('data-myedit')); if (c2) openShop(textToSrc(c2.code), c2.id); return; }
     if (b.hasAttribute('data-myshare')) { var c3 = customById(b.getAttribute('data-myshare')); if (c3) showOverlay('code', encodeCode(stripRef(textToSrc(c3.code)))); return; }
     if (b.hasAttribute('data-mydel')) {

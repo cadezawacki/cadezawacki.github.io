@@ -264,7 +264,7 @@
   function lineR(R, x0, y0, x1, y1, ra, rb, c) {
     var X0 = Math.round(x0), Y0 = Math.round(y0), X1 = Math.round(x1), Y1 = Math.round(y1);
     if (ra === rb) { R.seg(X0, Y0, X1, Y1, ra, c); return; }
-    var n = Math.max(1, Math.ceil(Math.max(Math.abs(X1 - X0), Math.abs(Y1 - Y0)) / 4)), px = X0, py = Y0, pr = ra;
+    var n = Math.max(1, Math.ceil(Math.max(Math.abs(X1 - X0), Math.abs(Y1 - Y0)) / Math.max(3, Math.min(ra, rb) >> 1))), px = X0, py = Y0, pr = ra;
     for (var s = 1; s <= n; s++) {
       var t = s / n, X = Math.round(x0 + (x1 - x0) * t), Y = Math.round(y0 + (y1 - y0) * t), r = Math.round(ra + (rb - ra) * t);
       R.seg(px, py, X, Y, Math.max(pr, r), c); px = X; py = Y; pr = r;
@@ -272,7 +272,7 @@
   }
   function quadR(R, ax, ay, bx, by, cx, cy, ra, rb, c) {
     var len = Math.max(Math.abs(bx - ax), Math.abs(by - ay)) + Math.max(Math.abs(cx - bx), Math.abs(cy - by));
-    var n = Math.max(1, Math.ceil(len / 3)), px = Math.round(ax), py = Math.round(ay), pr = ra;
+    var n = Math.max(1, Math.ceil(len / Math.max(3, Math.min(ra, rb) >> 1))), px = Math.round(ax), py = Math.round(ay), pr = ra;
     for (var s = 1; s <= n; s++) {
       var t = s / n, u = 1 - t;
       var X = Math.round(u * u * ax + 2 * u * t * bx + t * t * cx), Y = Math.round(u * u * ay + 2 * u * t * by + t * t * cy);
@@ -311,7 +311,10 @@
   // 'fill' { k, x, y, c }, 'undo' { k }, 'clear' { k }.
   // =========================================================================
   var Drawing = (function () {
-    function create(k) { return { k: k || 0, ops: [], st: {}, wm: 0, nums: 0, rev: 0, low: Infinity, sumK: '', sumV: '' }; }
+    // (A drawing in the host's kept game serializes as a compact snapshot: see revive.)
+    function create(k) { return { k: k || 0, ops: [], st: {}, wm: 0, nums: 0, rev: 0, low: Infinity, sumK: '', sumV: '', toJSON: toJSON }; }
+    function toJSON() { return { $s: snapshot(this) }; }
+    function revive(o) { return o && o.$s ? fromSnapshot(o.$s) : o && Array.isArray(o.ops) ? fromSnapshot(snapshot(o)) : null; }
     function cut(D, keep) { D.rev++; if (keep < D.low) D.low = keep; }
     function newStroke(meta, sid) {
       meta = meta || {};
@@ -433,8 +436,10 @@
       if (D.sumK !== key) { D.sumK = key; D.sumV = Codec.sum(D.ops); }
       return D.sumV;
     }
-    return { create: create, apply: apply, begin: begin, point: point, close: closeOp, owns: owns, snapshot: snapshot,
-      fromSnapshot: fromSnapshot, fromLog: fromLog, sum: sum, chunk: chunk };
+    function closeAll(D) { D.ops.forEach(function (op) { if (op.t === 0) { closeOp(D, op); delete op.buf; } }); D.st = {}; }
+    function isEv(ev) { return !!ev && (ev.type === '~' || ev.type === 'fill' || ev.type === 'undo' || ev.type === 'clear'); }
+    return { create: create, apply: apply, begin: begin, point: point, close: closeOp, closeAll: closeAll, owns: owns, snapshot: snapshot,
+      fromSnapshot: fromSnapshot, fromLog: fromLog, revive: revive, sum: sum, chunk: chunk, isEv: isEv };
   })();
 
   // =========================================================================
@@ -495,9 +500,16 @@
   // =========================================================================
   var Words = (function () {
     var ART = { a: 1, an: 1, the: 1 };
-    var TOK = (function () { try { return new RegExp('[\\p{L}\\p{N}]+', 'gu'); } catch (e) { return /[A-Za-z0-9À-ɏ]+/g; } })();
-    function deaccent(s) { s = String(s == null ? '' : s); return s.normalize ? s.normalize('NFD').replace(/[̀-ͯ]/g, '') : s; }
-    function tokens(s) { return deaccent(s).toLowerCase().replace(/['’]/g, '').split(/[^a-z0-9]+/).filter(Boolean); }
+    // letters of any alphabet (Unicode property escapes where the engine has them)
+    function re(src, flags, alt) { try { return new RegExp(src, flags); } catch (e) { return alt; } }
+    var ALNUM = 'a-z0-9\\u00c0-\\u024f\\u0370-\\u03ff\\u0400-\\u04ff';
+    var TOK = re('[\\p{L}\\p{N}]+', 'gu', new RegExp('[' + ALNUM + ']+', 'gi'));
+    var NONW = re('[^\\p{L}\\p{N}]+', 'u', new RegExp('[^' + ALNUM + ']+', 'i'));
+    var ISW = re('[\\p{L}\\p{N}]', 'u', new RegExp('[' + ALNUM + ']', 'i'));
+    var JUNK = re('[^\\p{L}\\p{N} \'\\u2019-]', 'gu', new RegExp('[^' + ALNUM + ' \'\\u2019-]', 'gi'));
+    var MARKS = new RegExp('[\\u0300-\\u036f]', 'g');
+    function deaccent(s) { s = String(s == null ? '' : s); return s.normalize ? s.normalize('NFD').replace(MARKS, '') : s; }
+    function tokens(s) { return deaccent(s).toLowerCase().replace(/['’]/g, '').split(NONW).filter(Boolean); }
     function core(t) { var c = t.filter(function (x) { return !ART[x]; }); return c.length ? c : t; }
     function compact(s) { return core(tokens(s)).join(''); }
     // a is a plural of b
@@ -550,38 +562,45 @@
       if (stemEq(gt, wt)) return 'close';
       return 'no';
     }
-    // the word as a run of whole tokens, or inside one token
+    // the word as a run of whole tokens, or (4+ letters) at either end of one token
     function contains(gt, wc) {
       for (var i = 0; i < gt.length; i++) {
-        if (gt[i].indexOf(wc) >= 0) return true;
+        var t = gt[i];
+        if (wc.length >= 4 && t.length > wc.length && (t.slice(0, wc.length) === wc || t.slice(-wc.length) === wc)) return true;
         var acc = '';
         for (var j = i; j < gt.length && acc.length < wc.length; j++) { acc += gt[j]; if (acc === wc) return true; }
       }
       return false;
     }
-    // Hide the word(s) in a message: whole-token runs equal to a word (or its plural),
-    // and tokens containing a longer word. Spelled-out letters count as tokens.
+    // Hide the word(s) in a message: runs of whole tokens that spell a word (or its plural),
+    // spelled-out letters included, and tokens that contain a word of 4+ letters.
     function mask(text, words) {
       text = String(text == null ? '' : text);
-      var ws = (words || []).map(function (w) { return { c: compact(w), n: compact(w).length }; }).filter(function (w) { return w.n; });
+      var ws = [];
+      (words || []).forEach(function (w) {
+        var t = tokens(w), c = core(t).join(''), r = t.join('');
+        if (c) ws.push({ c: c, r: r, n: Math.max(c.length, r.length) });
+      });
       if (!ws.length) return text;
       var toks = [], m;
       TOK.lastIndex = 0;
       while ((m = TOK.exec(text))) toks.push({ a: m.index, b: m.index + m[0].length, t: tokens(m[0]).join('') });
       var spans = [];
+      var hit = function (s, w) { return s === w.c || s === w.r || plural(s, w.c) || plural(s, w.r); };
       ws.forEach(function (w) {
         for (var i = 0; i < toks.length; i++) {
-          if (w.n >= 4 && toks[i].t.indexOf(w.c) >= 0) { spans.push([toks[i].a, toks[i].b, w.n]); continue; }
-          var acc = '';
-          for (var j = i; j < toks.length && acc.length <= w.n + 3; j++) {
-            if (ART[toks[j].t] && j > i) continue;
-            acc += toks[j].t;
-            if (acc === w.c || plural(acc, w.c)) { spans.push([toks[i].a, toks[j].b, w.n]); break; }
+          if (w.c.length >= 4 && toks[i].t.indexOf(w.c) >= 0) { spans.push([toks[i].a, toks[i].b, w.c.length]); continue; }
+          var all = '', skip = '';
+          for (var j = i; j < toks.length && skip.length <= w.n + 3; j++) {
+            var tj = toks[j].t;
+            all += tj;
+            if (!(ART[tj] && j > i)) skip += tj;
+            if (hit(all, w) || hit(skip, w)) { spans.push([toks[i].a, toks[j].b, w.c.length]); break; }
           }
         }
       });
       if (!spans.length) return text;
-      spans.sort(function (a, b) { return b[0] - a[0]; });
+      spans.sort(function (a, b) { return b[0] - a[0] || b[1] - a[1]; });
       var out = text, lastA = Infinity;
       spans.forEach(function (s) {
         if (s[1] > lastA) return;
@@ -594,7 +613,7 @@
     function parseList(text) {
       var out = [], seen = {};
       String(text || '').split(/[\n,;]+/).forEach(function (raw) {
-        var w = String(raw).replace(/[\u0000-\u001f]/g, ' ').replace(/[^\p{L}\p{N} '’-]/gu, '').replace(/\s+/g, ' ').trim().toLowerCase();
+        var w = String(raw).replace(/[\u0000-\u001f]/g, ' ').replace(JUNK, '').replace(/\s+/g, ' ').trim().toLowerCase();
         w = w.replace(/^[-' ]+|[-' ]+$/g, '');
         var c = compact(w);
         if (w.length < 2 || w.length > 30 || c.length < 2 || seen[c] || out.length >= 300) return;
@@ -658,12 +677,12 @@
     // Hints: how many letters show over the turn, and when (fractions of the time)
     function hintCount(L) { return L <= 2 ? 0 : L <= 5 ? 1 : L <= 8 ? 2 : L <= 12 ? 3 : 4; }
     function hintFracs(R) { var a = []; for (var i = 0; i < R; i++) a.push(0.35 + 0.5 * (i + 1) / (R + 1)); return a; }
-    function letterIdx(word) { var a = []; for (var i = 0; i < word.length; i++) if (/[\p{L}\p{N}]/u.test(word.charAt(i))) a.push(i); return a; }
+    function letterIdx(word) { var a = []; for (var i = 0; i < word.length; i++) if (ISW.test(word.charAt(i))) a.push(i); return a; }
     function hintMask(word, shown) {
       var s = '';
       for (var i = 0; i < word.length; i++) {
         var ch = word.charAt(i);
-        s += /[\p{L}\p{N}]/u.test(ch) ? (shown[i] ? ch : '_') : ch;
+        s += ISW.test(ch) ? (shown[i] ? ch : '_') : ch;
       }
       return s;
     }
@@ -729,10 +748,13 @@
       return beginTurn(G, now, players, picker, rng);
     }
     // The next drawer in the round's queue (rounds re-queue everyone still here).
+    // A player who has been offline a while loses this round's turn (back in the queue next round).
     function beginTurn(G, now, players, picker, rng) {
       var here = ids(players), d = null;
+      var gone = {};
+      (players || []).forEach(function (p) { if (p.away && p.away > AWAY_MS / 2) gone[p.id] = 1; });
       for (var pass = 0; pass < 2 && !d; pass++) {
-        while (G.queue.length && !d) { var c = G.queue.shift(); if (here.indexOf(c) >= 0) d = c; }
+        while (G.queue.length && !d) { var c = G.queue.shift(); if (here.indexOf(c) >= 0 && !gone[c]) d = c; }
         if (!d) {
           if (pass === 0 && G.turn > 0) {
             G.round++;
@@ -819,6 +841,7 @@
       if (drew) {
         var eligN = Object.keys(G.elig).length, dp = drawerPoints(G.guessed.length, eligN);
         if (dp) { G.pts[G.drawer] = dp; G.scores[G.drawer] = (G.scores[G.drawer] || 0) + dp; }
+        if (G.dr) Drawing.closeAll(G.dr);   // a line still being drawn when time ran out ends there
         if (G.dr && G.dr.ops.length) G.gal.push({ k: G.k, w: G.word, p: G.drawer, r: G.round, d: Codec.encode(G.dr.ops) });
         G.inner.forEach(function (m) { m.t = 'in'; G.chat.push(m); });
         G.inner = [];
@@ -827,6 +850,23 @@
       G.until = now + (drew ? REVEAL_MS : SHORT_REVEAL_MS);
       sys(G, 'reveal', { p: G.drawer, x: drew ? G.word : '', w: G.why });
       return true;
+    }
+    // A removed player: out of the scores and the order (their drawings stay in the gallery).
+    function remove(G, pid, now) {
+      if (G.scores[pid] === undefined && G.order.indexOf(pid) < 0) return false;
+      delete G.scores[pid]; delete G.elig[pid]; delete G.pts[pid]; delete G.notes[pid];
+      G.order = G.order.filter(function (p) { return p !== pid; });
+      G.queue = G.queue.filter(function (p) { return p !== pid; });
+      G.guessed = G.guessed.filter(function (g) { return g.p !== pid; });
+      if (pid === G.drawer && (G.phase === 'pick' || G.phase === 'draw')) endTurn(G, 'gone', now);
+      return true;
+    }
+    // The kept game back from JSON (the host's cache or vault): its drawing as a live log.
+    function revive(G) {
+      if (!G || typeof G !== 'object' || G.v !== 1 || !G.cfg || !/^(lobby|pick|draw|reveal|end)$/.test(G.phase) || !G.scores || !Array.isArray(G.chat)) return null;
+      if (G.dr && typeof G.dr.toJSON !== 'function') G.dr = Drawing.revive(G.dr);
+      if (G.dr) G.dr.k = G.k;
+      return G;
     }
     function finish(G, now) {
       if (G.phase === 'lobby' || G.phase === 'end') return 'not playing';
@@ -898,7 +938,8 @@
     // A stroke chunk from the drawer (PartyNet onStream) → 'end' when a stroke closed
     function stream(G, pid, ch) {
       if (G.phase !== 'draw' || pid !== G.drawer || !G.dr || !ch) return false;
-      return Drawing.chunk(G.dr, String(ch.id), +ch.seq || 0, ch.meta, ch.pts, !!ch.end, ch.n) || false;
+      if (typeof ch.n === 'number' && ch.n > G.dr.wm) G.dr.wm = ch.n;
+      return Drawing.chunk(G.dr, String(ch.id), +ch.seq || 0, ch.meta, ch.pts, !!ch.end) || false;
     }
     function drawOp(G, pid, type, d, n) {
       if (G.phase !== 'draw') return 'not now';
@@ -921,7 +962,7 @@
       var rv = null;
       if (G.phase === 'reveal') {
         var last = G.gal[G.gal.length - 1], d = last && last.k === G.k ? last.d : '';
-        rv = { w: G.word, p: G.drawer, why: G.why, pts: G.pts, d: d, sum: d ? Codec.sum(Codec.decode(d) || []) : '' };
+        rv = { w: G.word, p: G.drawer, why: G.why, pts: G.pts, r: G.round, d: d, sum: d ? Codec.sum(Codec.decode(d) || []) : '' };
       }
       return {
         v: 1, phase: G.phase, game: G.game, k: G.k, cfg: publicCfg(G.cfg), round: G.round, rounds: G.cfg.rounds, turn: G.turn,
@@ -974,7 +1015,7 @@
       PICK_MS: PICK_MS, REVEAL_MS: REVEAL_MS, AWAY_MS: AWAY_MS, MAX_MSG: MAX_MSG, DRAWER_MAX: DRAWER_MAX,
       defaults: defaults, cleanCfg: cleanCfg, create: create, setCfg: setCfg, start: start, beginTurn: beginTurn, pick: pick,
       message: message, correct: correct, endTurn: endTurn, finish: finish, next: next, skip: skip, pass: pass, again: again,
-      sync: sync, tick: tick, stream: stream, drawOp: drawOp, view: view, privateFor: privateFor, handle: handle, rank: rank,
+      sync: sync, tick: tick, stream: stream, drawOp: drawOp, view: view, privateFor: privateFor, handle: handle, rank: rank, remove: remove, revive: revive,
       guessPoints: guessPoints, drawerPoints: drawerPoints, allGuessed: allGuessed, present: present
     };
   })();
