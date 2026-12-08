@@ -11,11 +11,17 @@
 process.env.TZ = 'America/New_York';   // DST cases below assume US Eastern
 const path = require('path');
 
-// A fake browser global without Cade: both files must export their pure parts and stop there.
+// A fake browser global without Cade: every file must export its pure parts and stop there.
 global.window = {};
-const M = require(path.join(__dirname, 'reminders.js'));
-const Q = require(path.join(__dirname, 'reminders-ui.js'));
+const CORE = require(path.join(__dirname, 'reminders.js'));          // eager: model + engine core
+const AL = require(path.join(__dirname, 'reminders-alert.js'));      // lazy: alert surfaces + alert operations
+const Q = require(path.join(__dirname, 'reminders-ui.js'));          // lazy: the panel + item operations
 delete global.window;
+// The whole engine, as the browser has it once both lazy files are in.
+const M = Object.assign({}, CORE, {
+  snoozeOptions: AL.snoozeOptions, agoLabel: AL.agoLabel, hashKey: AL.hashKey, notifTag: AL.notifTag, recurLabel: Q.recurLabel,
+  createEngine: (env) => Q.withItemOps(AL.withAlertOps(CORE.createEngine(env))),
+});
 
 let checks = 0;
 const fails = [];
@@ -715,6 +721,28 @@ function syncAll() { const devs = Array.from(arguments); for (let i = 0; i < 3; 
   D2.writable = true; D2.engine.flush();
   ok(D2.copies['reminders-fired'].data.fired['m:' + it.id] === T, 'gate: claim published on flush');
   ok(mine, 'gate: addItem returned the item');
+})();
+
+(function bootSplit() {
+  // The eager file holds the engine core only; the lazy files add their operations, once.
+  const env = () => ({ now: () => D(2026, 12, 8, 9, 0), store: fakeStore(), itemsBlob: { get: () => null, set() {} }, firedBlob: { get: () => null, set() {} }, docs: () => [] });
+  const core = CORE.createEngine(env());
+  ['check', 'ack', 'done', 'addItem', 'upcoming', 'next', 'alerts', 'absorbFired', 'absorbItems', 'flush', 'settings'].forEach((f) => ok(typeof core[f] === 'function', 'core engine has ' + f));
+  ['snooze', 'doneAll', 'raiseExt', 'clearExt', 'resolve', 'past', 'updateItem', 'deleteItem', 'dismissPast'].forEach((f) => ok(!(f in core), 'core engine leaves ' + f + ' to the lazy files'));
+  ['snoozeOptions', 'agoLabel', 'notifTag', 'recurLabel'].forEach((f) => ok(!(f in CORE), 'eager file leaves ' + f + ' out'));
+  const snz = AL.withAlertOps(core);
+  ok(snz === core && AL.withAlertOps(core).snooze === core.snooze, 'withAlertOps: adds to the same engine, once');
+  ok(Q.withItemOps(core) === core && typeof core.past === 'function', 'withItemOps: adds the panel operations');
+  // A CadeAlerts alert raised through the lazily added operation rings through the core.
+  const rings = [];
+  const e2 = AL.withAlertOps(CORE.createEngine(Object.assign(env(), { onRing: (l) => rings.push(l.map((a) => a.key)) })));
+  e2.raiseExt({ id: 'x', title: 'Lazy', onDone() {} });
+  e2.check();
+  eq(rings, [['ext:x']], 'ext alert added by the lazy ops rings via the core check');
+  // Boot weight: the eager file stays small (the alert surfaces and the panel load on demand).
+  const fs = require('fs');
+  const kb = fs.statSync(path.join(__dirname, 'reminders.js')).size / 1024;
+  ok(kb < 44, 'eager reminders.js is ' + kb.toFixed(1) + ' KB (budget 44 KB)');
 })();
 
 // =====================================================================

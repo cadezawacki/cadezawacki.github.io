@@ -45,14 +45,15 @@
     invaders: 'action', learntofly: 'action', uphill: 'action', duskdash: 'action', lander: 'action', roadhopper: 'action',
     mazemuncher: 'action', pinball: 'action', bugswarm: 'action', caveflyer: 'action', stacktower: 'action',
     slingshot: 'action', crawler: 'action', bubbles: 'action', povracer: 'action', streetheat: 'action', redline: 'action', towerdefense: 'action', towerdefense2: 'action',
+    beattap: 'action', platformer: 'action', arena: 'action',
     // puzzle
     g2048: 'puzzle', sudoku: 'puzzle', fifteen: 'puzzle', flowlines: 'puzzle', chesspuzzles: 'puzzle',
-    bridge: 'puzzle', factory: 'puzzle', inkdrop: 'puzzle', crates: 'puzzle',
+    bridge: 'puzzle', factory: 'puzzle', inkdrop: 'puzzle', crates: 'puzzle', unjam: 'puzzle', railyard: 'puzzle',
     // word
-    crossword: 'word', wordle: 'word', cryptogram: 'word', wordladder: 'word', wordsearch: 'word', lettertiles: 'word',
+    crossword: 'word', wordle: 'word', cryptogram: 'word', wordladder: 'word', wordsearch: 'word', lettertiles: 'word', wordwheel: 'word',
     // board & cards
     spider: 'board', connect4: 'board', chess: 'board', checkers: 'board', flankfire: 'board', seabattle: 'board', mancala: 'board',
-    dotsboxes: 'board', blackjack: 'board', holdem: 'board', farkle: 'board', hearts: 'board', deckbuilder: 'board', cardtable: 'board',
+    dotsboxes: 'board', blackjack: 'board', holdem: 'board', farkle: 'board', hearts: 'board', deckbuilder: 'board', cardtable: 'board', hexrealms: 'board',
     // sports & physics
     minigolf: 'sports', pool: 'sports', bowling: 'sports', darts: 'sports', curling: 'sports', papertoss: 'sports', teegolf: 'sports', fishing: 'sports',
     // sims & idle
@@ -61,12 +62,13 @@
     adventure: 'story', escaperoom: 'story',
     // party
     partygames: 'party', wheel: 'party', autocomplete: 'party', trivia: 'party', plates: 'party',
+    excorpse: 'party', quiznight: 'party', sketchguess: 'party',
     // learning
-    geoquiz: 'learn', morse: 'learn', typing: 'learn',
+    geoquiz: 'learn', morse: 'learn', typing: 'learn', eartrainer: 'learn', periodic: 'learn',
     // toys
-    fallingsand: 'toys', etch: 'toys', marblerun: 'toys', piano: 'toys',
+    fallingsand: 'toys', etch: 'toys', marblerun: 'toys', piano: 'toys', chiptune: 'toys', bliplab: 'toys',
     // game tools
-    scorekeeper: 'tools', chessclock: 'tools', remote: 'tools', arg: 'tools', picker: 'tools', dailyhub: 'tools',
+    scorekeeper: 'tools', chessclock: 'tools', remote: 'tools', arg: 'tools', picker: 'tools', dailyhub: 'tools', brackets: 'tools',
     'score keeper': 'tools', 'chess clock': 'tools', 'arg desk': 'tools', 'random picker': 'tools'
   };
 

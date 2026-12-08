@@ -479,7 +479,7 @@
     }
     var el = Cade.mkPanel(PANEL_ID, TITLE,
       '<div class="bk" tabindex="-1"><div class="bk-banner" role="status" hidden></div><div class="bk-main"></div>' +
-      '<div class="bk-scrim" hidden></div><div class="bk-sheet" role="dialog" aria-modal="true" hidden></div></div>');
+      '<div class="bk-scrim" hidden></div><div class="bk-sheet" role="dialog" aria-modal="true" tabindex="-1" hidden></div></div>');
     var root = el.querySelector('.bk');
     U = { el: el, root: root, banner: root.querySelector('.bk-banner'), main: root.querySelector('.bk-main'), scrim: root.querySelector('.bk-scrim'), sheet: root.querySelector('.bk-sheet'),
       mode: 'loading', key: '', tid: null, tabs: {}, hl: {}, mf: {}, views: {}, bv: null, vl: null, sk: '', sd: null, armed: '', armT: 0, form: null, arch: false, msg: null, msgN: 0,
@@ -1457,10 +1457,9 @@
     U.sheet.hidden = false; U.scrim.hidden = false;
     U.sheet.className = 'bk-sheet bk-sheet-' + kind;
     fillSheet(true);
-    if (fine()) {
-      var f = U.sheet.querySelector('[data-autofocus]') || U.sheet.querySelector('input:not([type=checkbox]), button');
-      if (f) setTimeout(function () { try { f.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }, 0);
-    }
+    // a field on a desktop; on touch the sheet itself (no keyboard pops up), so Escape still works
+    var f = fine() ? U.sheet.querySelector('[data-autofocus]') || U.sheet.querySelector('input:not([type=checkbox]), button') : U.sheet;
+    if (f) setTimeout(function () { try { if (U && U.sheet.contains(f) || f === (U && U.sheet)) f.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }, 0);
   }
   function closeSheet(quiet) {
     if (!U || !U.sk) return false;

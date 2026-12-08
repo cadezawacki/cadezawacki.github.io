@@ -613,13 +613,13 @@ function hashOf(ops) { return E.renderOps(new Raster(E.RW, E.RH), ops).hash(); }
   ok(all.filter(function (x) { return !x.closed(); }).every(function (x) { return hashOf(x.disp.ops) === h2b; }), 'after the drawer’s reload: the same pixels everywhere');
 
   // moderation: the host removes a guesser mid-turn
-  function live() { return all.filter(function (x) { return !x.closed(); }); }
-  var K = live().filter(function (x) { return x !== A && x !== D2b && x !== Ex; })[0], kMe = K.me();
+  function liveX() { return all.filter(function (x) { return !x.closed(); }); }
+  var K = liveX().filter(function (x) { return x !== A && x !== D2b && x !== Ex; })[0], kMe = K.me();
   A.kick(kMe);
   await until(function () { return K.log.kinds.kicked; }, 4000, 'the removed player is told');
   K.close();
   ok(A.view.scores[kMe] === undefined && A.players().every(function (p) { return p.id !== kMe; }), 'and is out of the game');
-  var G2s = live().filter(function (x) { return x !== D2b; });
+  var G2s = liveX().filter(function (x) { return x !== D2b; });
   ok(G2s.length === 3, 'three guessers left');
   for (var gi = 0; gi < G2s.length; gi++) ok((await G2s[gi].say(gi ? W2 + ' ' : W2.toUpperCase())).ok, 'a right guess');
   await until(function () { return A.view.phase === 'reveal' && A.view.reveal.why === 'all'; }, 4000, 'everyone got it');
@@ -627,10 +627,10 @@ function hashOf(ops) { return E.renderOps(new Raster(E.RW, E.RH), ops).hash(); }
 
   // the host ends the game: everyone keeps the drawings
   ok((await A.act('finish', {})).ok && A.view.phase === 'end', 'the host shows the results');
-  await until(function () { return live().every(function (x) { return x.log.finished; }); }, 15000, 'everyone keeps the finished game');
+  await until(function () { return liveX().every(function (x) { return x.log.finished; }); }, 15000, 'everyone keeps the finished game');
   ok(A.log.finished.items.length === 2 && A.log.finished.rank.length === 4, 'the host’s record: both drawings, four players');
   ok(Ex.log.finished.items.length === 2 && Ex.log.finished.items.every(function (it) { return it.d && it.w; }), 'the late joiner gets the drawing from before they came');
-  ok(live().every(function (x) { return hashOf(Codec.decode(x.log.finished.items[1].d)) === h2b; }), 'the kept drawing is the one everyone saw');
+  ok(liveX().every(function (x) { return hashOf(Codec.decode(x.log.finished.items[1].d)) === h2b; }), 'the kept drawing is the one everyone saw');
   ok(Ex.log.finished.items[0].w === W1 && Ex.log.finished.items[1].w === W2, 'with its word');
   ok((await A.act('again', {})).ok && A.view.phase === 'lobby' && A.view.game === 2, 'play again');
   await until(function () { return Ex.view.phase === 'lobby'; }, 3000, 'everyone is back in the lobby');

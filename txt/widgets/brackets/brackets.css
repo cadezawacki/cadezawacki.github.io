@@ -177,6 +177,7 @@ input[type="date"].bk-in { width: 150px; }
 }
 @keyframes bk-up { from { opacity: 0.4; transform: translate(-50%, 24px); } }
 @keyframes bk-fade { from { opacity: 0; } }
+.bk-sheet:focus { outline: none; }
 .bk-sgrip { width: 36px; height: 4px; margin: 6px auto 0; border-radius: 2px; background: var(--border); }
 .bk-shd { position: sticky; top: 0; z-index: 1; display: flex; align-items: flex-start; gap: 8px; padding: 8px 8px 8px 14px; background: var(--surface); }
 .bk-shtxt { flex: 1 1 auto; min-width: 0; padding-top: 6px; }
