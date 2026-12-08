@@ -1879,7 +1879,7 @@
   Cade.loadCSS('reqlab.css');
 
   var PANEL_ID = 'reqlab-panel';
-  var TITLE = '📡 Request Lab';
+  var TITLE = '🔌 Request Lab';
   var KEY = { draft: 'cade-reqlab-draft', prefs: 'cade-reqlab-prefs', secrets: 'cade-reqlab-secrets', shadow: 'cade-reqlab-shadow' };
   var HIST_KEY = 'cade-reqlab-history';
   var MAX_READ = 25 * 1048576;      // bytes read from one response
@@ -3648,7 +3648,7 @@
   Cade.registerWidget({
     name: 'Request Lab',
     description: 'A small API client: send HTTP requests, read JSON responses, save collections, import and copy cURL',
-    icon: '📡',
+    icon: '🔌',
     tags: 'api,http,rest,request,requests,curl,fetch,json,client,headers,endpoint,webhook,graphql,cors,developer,dev,test api,environment,variables',
     open: open,
     close: close,

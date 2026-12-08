@@ -2496,7 +2496,7 @@
           '<section class="pn-sec"><h4 class="pn-h">Playing</h4>' +
             row('Transpose', '<button type="button" class="pn-ib" data-a="trdn" aria-label="Transpose down">−</button><output class="pn-v pn-trv"></output><button type="button" class="pn-ib" data-a="trup" aria-label="Transpose up">+</button>') +
             row('Velocity', segHtml('vmode', [['pos', 'By position', 'Lower on a key plays louder'], ['fixed', 'Fixed']], 'Velocity')) +
-            row('Voices', segHtml('poly', Core.POLYS.map(function (n) { return [n, String(n)]; }), 'Polyphony')) +
+            row('Polyphony', segHtml('poly', Core.POLYS.map(function (n) { return [n, String(n)]; }), 'Polyphony')) +
             row('MIDI', '<button type="button" class="pn-btn pn-sm" data-a="midi">Connect</button><span class="pn-midist"></span>') +
             '<div class="pn-acts"><button type="button" class="pn-btn pn-sm" data-a="panic">All notes off</button></div>' +
           '</section>' +
@@ -2872,7 +2872,7 @@
 
   Cade.registerWidget({
     name: 'Piano & Synth',
-    description: 'Play a synth keyboard — piano, organ, pads, bells and more; learn scales and chords, record and save melodies',
+    description: 'Synth keyboard — piano, organ, pads, bells & more; scales, chords, metronome; record melodies into the note',
     icon: '🎹',
     tags: 'piano,keyboard,synth,synthesizer,music,instrument,play,notes,chords,scales,learn,organ,electric piano,strings,pad,bells,midi,record,melody,metronome,wav,karplus',
     open: open,

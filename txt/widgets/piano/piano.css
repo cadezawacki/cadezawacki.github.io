@@ -137,7 +137,6 @@
 .pn-kd { display: none; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); opacity: 0.6; }
 .pn-in .pn-kd { display: block; }
 .pn-root .pn-kd { width: 8px; height: 8px; opacity: 1; box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 28%, transparent); }
-.pn-k.on .pn-kn, .pn-k.on .pn-kk { color: var(--text); }
 .pn-k.pn-b.on .pn-kn, .pn-k.pn-b.on .pn-kk { color: #fff; }
 
 /* ---- transport ---- */

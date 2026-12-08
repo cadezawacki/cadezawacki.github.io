@@ -976,7 +976,7 @@
   Cade.registerWidget({
     name: NAME,
     description: 'Big cards counting down to (or up from) dates that matter — trips, birthdays, paydays; synced',
-    icon: '⏳',
+    icon: '⌛',
     tags: 'countdown,countdowns,count down,days until,days since,count up,birthday,anniversary,vacation,trip,event,deadline,payday,weekend,new year,timer,date,until,since,age',
     open: open,
     close: close,

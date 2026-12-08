@@ -19,7 +19,7 @@
   var M = api.Model;
 
   var PANEL_ID = 'countdowns-panel';
-  var TITLE = '⏳ Countdowns';
+  var TITLE = '⌛ Countdowns';
   var PREFS_KEY = 'cade-countdowns-ui';
   var COLOR_NAMES = { teal: 'Teal', blue: 'Blue', green: 'Green', amber: 'Amber', orange: 'Orange', pink: 'Pink', purple: 'Purple', gray: 'Gray' };
   var EMOJIS = ['🏖️', '✈️', '🎂', '🎉', '🎄', '🎆', '💍', '👶', '💰', '🚀', '🌱', '📅'];
