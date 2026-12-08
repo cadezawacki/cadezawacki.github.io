@@ -32,7 +32,9 @@
   display: inline-flex; align-items: center; justify-content: center; border: none; border-radius: var(--radius-md, 6px);
   background: transparent; color: var(--text-muted); touch-action: manipulation;
 }
-.cdw-hbtn.on { color: var(--accent); background: var(--surface-hover); }
+.cdw-hbtn.on, .cdw-hbtn:active { color: var(--accent); background: var(--surface-hover); }
+#countdowns-panel button, .cdw-fv button { -webkit-tap-highlight-color: transparent; }
+#countdowns-panel button:not(.cdw-grip):not(.cdw-tog):active, .cdw-fv button:active { transform: scale(0.97); }
 .cdw-hbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
 /* ---- shared bits ---- */
@@ -199,12 +201,13 @@
 .cdw-bar { width: 100%; max-width: 280px; height: 4px; margin-top: 4px; border-radius: 2px; background: var(--border); overflow: hidden; }
 .cdw-bar i { display: block; height: 100%; background: var(--hc); border-radius: 2px; }
 .cdw-bar-l { font-family: var(--font-mono); font-size: 10px; color: var(--text-faint); letter-spacing: 0.04em; }
-.cdw-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); border: 1px solid var(--border); border-radius: var(--radius-lg, 10px); background: var(--surface); overflow: hidden; }
-/* hairlines on the right and bottom of every cell; the box clips the outer ones (an empty last cell stays plain) */
+.cdw-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 1px solid var(--border); border-radius: var(--radius-lg, 10px); background: var(--surface); overflow: hidden; }
+/* hairlines on the right and bottom of every cell; the box clips the outer ones; a lone last fact spans the row */
 .cdw-fact { display: flex; flex-direction: column; gap: 3px; padding: 8px 10px; min-width: 0; box-shadow: 1px 0 0 var(--border), 0 1px 0 var(--border); }
 .cdw-fact span { font-family: var(--font-mono); font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-faint); }
 .cdw-fact b { font-weight: 600; font-size: var(--text-sm); color: var(--text); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .cdw-fact small { font-weight: 400; color: var(--text-muted); }
+.cdw-fact:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .cdw-acts { display: flex; flex-wrap: wrap; gap: 6px; }
 .cdw-acts .cdw-btn { flex: 1 1 auto; }
 .cdw-opts { display: flex; flex-direction: column; gap: 6px; }
@@ -391,17 +394,17 @@
 }
 /* touch: ≥ 44px targets, 16px inputs */
 @media (pointer: coarse) {
-  .cdw-hbtn { width: 40px; height: 40px; font-size: 19px; }
-  .cdw-tools { margin: -8px 2px -8px 0; }
-  .cdw-grip { flex-basis: 40px; }
+  .cdw-hbtn { width: 44px; height: 44px; font-size: 19px; }
+  .cdw-tools { margin: -10px 2px -10px 0; }
+  .cdw-grip { flex-basis: 44px; }
   .pinned .cdw-cmain { padding-left: 0; }
   .cdw-btn { min-height: 44px; padding: 8px 14px; }
-  .cdw-btn.sm { min-height: 40px; }
-  .cdw-ib { width: 44px; height: 44px; }
-  .cdw-ib.sm { width: 40px; height: 40px; }
-  .cdw-back { width: 40px; height: 44px; }
+  .cdw-btn.sm { min-height: 44px; }
+  .cdw-ib, .cdw-ib.sm { width: 44px; height: 44px; }
+  .cdw-back { width: 44px; height: 44px; }
+  .cdw-icons { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); }
   .cdw-ic, .cdw-swb { height: 44px; }
-  .cdw-seg button { min-height: 42px; }
+  .cdw-seg button { min-height: 44px; }
   .cdw-note-row, .cdw-past-tog { min-height: 44px; }
   .cdw-tog { min-height: 52px; }
   .cdw-in { font-size: 16px; min-height: 44px; }

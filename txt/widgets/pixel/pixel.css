@@ -388,3 +388,4 @@
   .pxs-sw { width: 26px; height: 26px; }
   .pxs-swatches { grid-template-columns: repeat(auto-fill, 26px); }
 }
+.pxs-sheet:focus { outline: none; }

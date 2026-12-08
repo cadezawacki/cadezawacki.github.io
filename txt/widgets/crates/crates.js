@@ -638,10 +638,11 @@
     bytes.push(ck[0], ck[1]);
     return CODE_PREFIX + b64enc(bytes);
   }
-  // Share code (or plain level text) → { text, name } or { err }.
+  // Share code (or plain level text) → { text, name } or { err }. A code may be
+  // wrapped over lines and have other words before or after it.
   function decodeCode(code) {
     var s = String(code == null ? '' : code).trim();
-    var m = /CP1:\s*([A-Za-z0-9_\-\s]+)/.exec(s);
+    var m = /CP1:\s*([A-Za-z0-9_\-]+(?:\s+[A-Za-z0-9_\-]+)*)/.exec(s);
     if (!m) {
       if (/[#]/.test(s) && /[@+]/.test(s)) {               // plain level text pasted
         var P = parseLevel(s);
@@ -649,7 +650,15 @@
       }
       return { err: 'That doesn’t look like a level code (it starts with CP1:).' };
     }
-    var b = b64dec(m[1].replace(/\s+/g, ''));
+    var parts = m[1].split(/\s+/), first = null;
+    for (var n = parts.length; n >= 1; n--) {              // drop trailing words until it checks out
+      var r = decodeBytes(b64dec(parts.slice(0, n).join('')));
+      if (!r.err) return r;
+      if (!first) first = r;
+    }
+    return first;
+  }
+  function decodeBytes(b) {
     if (!b || b.length < 5) return { err: 'The code is cut short.' };
     var ck = fletcher(b, b.length - 2);
     if (ck[0] !== b[b.length - 2] || ck[1] !== b[b.length - 1]) return { err: 'The code is damaged (a character is missing or changed).' };
@@ -734,7 +743,13 @@
     for (k in out.gone) if (out.gone[k] < Date.now() / 1000 - 400 * 86400) delete out.gone[k];   // old tombstones expire
     return out;
   }
-  function sameData(a, b) { return JSON.stringify(normalizeData(a)) === JSON.stringify(normalizeData(b)); }
+  // Key order doesn't matter: compare a canonical form.
+  function canon(v) {
+    if (Array.isArray(v)) return '[' + v.map(canon).join(',') + ']';
+    if (v && typeof v === 'object') return '{' + Object.keys(v).sort().map(function (k) { return JSON.stringify(k) + ':' + canon(v[k]); }).join(',') + '}';
+    return JSON.stringify(v);
+  }
+  function sameData(a, b) { return canon(normalizeData(a)) === canon(normalizeData(b)); }
   // Record a finished level; returns { stars, improved, best }.
   function recordWin(data, id, par, pushes, moves, nowS) {
     var s = stars(par, pushes, moves), b = data.best[id];

@@ -22,7 +22,7 @@
   var TITLE = '⏳ Countdowns';
   var PREFS_KEY = 'cade-countdowns-ui';
   var COLOR_NAMES = { teal: 'Teal', blue: 'Blue', green: 'Green', amber: 'Amber', orange: 'Orange', pink: 'Pink', purple: 'Purple', gray: 'Gray' };
-  var EMOJIS = ['🏖️', '✈️', '🎂', '🎉', '🎄', '🎆', '💍', '🎓', '👶', '🏠', '💰', '🚀', '🌱', '📅'];
+  var EMOJIS = ['🏖️', '✈️', '🎂', '🎉', '🎄', '🎆', '💍', '👶', '💰', '🚀', '🌱', '📅'];
   var UNIT_OPTS = [['auto', 'Auto'], ['d', 'Days'], ['w', 'Weeks + days'], ['s', 'D h m s'], ['wd', 'Workdays']];
   var WEEKEND_OPTS = [['ss', 'Sat & Sun'], ['fs', 'Fri & Sat'], ['s', 'Sun only']];
   var FALLBACK_ZONES = ['UTC', 'Pacific/Honolulu', 'America/Anchorage', 'America/Los_Angeles', 'America/Denver', 'America/Phoenix', 'America/Chicago',

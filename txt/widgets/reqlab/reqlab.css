@@ -281,7 +281,7 @@
 /* JSON tree */
 .rl-tree { font-family: var(--rl-mono); font-size: 12px; line-height: 1.55; padding: 6px 4px 6px 2px; border-radius: var(--radius-md, 6px); background: var(--surface-2); overflow-x: auto; }
 .rl-tl { display: flex; align-items: baseline; gap: 6px; padding: 1px 4px 1px 0; border-radius: 4px; cursor: default; min-width: 0; }
-.rl-tn > .rl-tl { cursor: pointer; }
+.rl-tn.br > .rl-tl { cursor: pointer; }
 .rl-tl.hit { background: color-mix(in srgb, var(--rl-hl) 40%, transparent); }
 .rl-tk { color: var(--ws-purple-fg, #7c3aed); white-space: nowrap; flex: 0 0 auto; }
 .rl-tk::after { content: ':'; color: var(--text-faint); }
@@ -441,7 +441,7 @@
   .rl-x:hover:not(.ghost) { color: var(--rl-red-fg); background: var(--surface-hover); }
   .rl-in:hover:not(:focus), .rl-url:hover:not(:focus), .rl-code:hover:not(:focus), .rl-env:hover, .rl-ptype:hover { border-color: var(--text-faint); }
   .rl-file:hover { border-color: var(--text-faint); color: var(--text); }
-  .rl-tn > .rl-tl:hover { background: var(--surface-hover); }
+  .rl-tn.br > .rl-tl:hover { background: var(--surface-hover); }
   .rl-tmore:hover { background: var(--surface-hover); }
   .rl-colt:hover, .rl-envb:hover { background: var(--surface-hover); }
   .rl-rqb:hover, .rl-hrow:hover { background: var(--surface-hover); }
@@ -458,35 +458,41 @@
   .rl-req, .rl-resp { padding-left: 10px; padding-right: 10px; }
   .rl-method { width: 82px; }
   .rl-send { min-width: 64px; padding: 0 10px; }
-  .rl-env { max-width: 118px; }
-  .rl-envwrap .rl-micro { display: none; }
+  .rl-env { max-width: 112px; }
+  .rl-rhead { gap: 6px; flex-wrap: nowrap; }
+  .rl-rhead > .rl-micro { display: none; }
+  .rl-rhead .rl-stat { white-space: nowrap; }
+  .rl-envwrap { gap: 4px; }
   .rl-hrow2 { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .rl-frame { height: 300px; }
 }
 /* touch: ≥ 40px targets, 16px inputs (no zoom on focus) */
 @media (pointer: coarse) {
-  .rl-hbtn { width: 40px; height: 40px; }
-  .rl-tools { margin: -8px 2px -8px 0; }
+  .rl-hbtn { width: 44px; height: 44px; }
+  .rl-tools { margin: -10px 2px -10px 0; }
   .rl-in, .rl-sel, .rl-url, .rl-code, .rl-env, .rl-ptype, .rl-kvr .rl-in, .rl-vr .rl-in { font-size: 16px; }
-  .rl-in, .rl-sel, .rl-kvr .rl-in, .rl-vr .rl-in, .rl-ptype, .rl-file { min-height: 40px; }
+  .rl-in, .rl-sel, .rl-kvr .rl-in, .rl-vr .rl-in, .rl-ptype, .rl-file, .rl-env, .rl-rsearch .rl-in { min-height: 44px; }
   .rl-url, .rl-method, .rl-send { min-height: 44px; }
-  .rl-env { min-height: 40px; }
-  .rl-btn { min-height: 40px; }
-  .rl-btn.sm { min-height: 36px; padding: 4px 12px; }
-  .rl-ib, .rl-x { width: 40px; height: 40px; }
-  .rl-ck { width: 32px; height: 40px; }
-  .rl-kvr { grid-template-columns: 32px minmax(0, 1fr) minmax(0, 1.3fr) 40px; }
-  .rl-kv[data-kv="parts"] .rl-kvr { grid-template-columns: 32px minmax(0, 1fr) minmax(0, 1.1fr) 66px 40px; }
-  .rl-vh, .rl-vr { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) 44px 40px; }
-  .rl-sec { width: 44px; height: 40px; }
-  .rl-vr .rl-pw .rl-ib { width: 36px; height: 36px; }
-  .rl-tab { min-height: 40px; padding: 8px 10px; }
-  .rl-seg button { min-height: 36px; padding: 6px 12px; }
-  .rl-back { width: 40px; height: 40px; }
+  .rl-btn, .rl-btn.sm { min-height: 44px; padding: 6px 14px; }
+  .rl-ib, .rl-x { width: 44px; height: 44px; }
+  .rl-ck { width: 40px; height: 44px; }
+  .rl-kvr { grid-template-columns: 40px minmax(0, 1fr) minmax(0, 1.3fr) 44px; gap: 4px; }
+  .rl-kv[data-kv="parts"] .rl-kvr { grid-template-columns: 40px minmax(0, 1fr) minmax(0, 1.1fr) 66px 44px; }
+  .rl-vh, .rl-vr { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) 44px 44px; }
+  .rl-sec { width: 44px; height: 44px; }
+  .rl-vr .rl-pw .rl-ib { width: 40px; height: 40px; }
+  .rl-tab { min-height: 44px; padding: 8px 10px; }
+  .rl-seg button, .rl-seg.sm button { min-height: 44px; padding: 6px 12px; }
+  .rl-back { width: 44px; height: 44px; }
+  .rl-crumb { min-height: 44px; }
   .rl-mi { min-height: 44px; }
-  .rl-tt { width: 22px; height: 22px; }
-  .rl-tmore { min-height: 36px; }
-  .rl-root input[type="checkbox"] { width: 18px; height: 18px; }
+  .rl-tn.br > .rl-tl { min-height: 40px; align-items: center; }
+  .rl-tt { width: 28px; height: 28px; }
+  .rl-tt.leaf { height: auto; }
+  .rl-tl { padding-top: 3px; padding-bottom: 3px; }
+  .rl-tmore { min-height: 44px; }
+  .rl-root input[type="checkbox"] { width: 20px; height: 20px; }
+  .rl-check { min-height: 44px; padding: 10px 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .rl-menu, .rl-dlg, .rl-dlgc { animation: none; }

@@ -128,8 +128,9 @@
 .lg-warn-go { margin-left: auto; font-size: 12px; font-weight: 600; color: var(--lg-warn); }
 
 /* month bar */
-.lg-mbar { display: flex; align-items: center; gap: 4px; min-height: 40px; }
-.lg-mname { display: flex; flex-direction: column; min-width: 0; padding: 0 4px; }
+.lg-mbar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-height: 40px; }
+.lg-mname { flex: 0 0 auto; display: flex; flex-direction: column; min-width: 0; padding: 0 4px; }
+.lg-mbar > .lg-seg { flex: 0 0 auto; margin-left: auto; }
 .lg-mname b { font-size: 15px; font-weight: 700; letter-spacing: -0.01em; color: var(--text); white-space: nowrap; }
 
 /* readouts */
@@ -404,21 +405,23 @@
 }
 /* touch: 44px targets, 16px inputs (no iOS zoom) */
 @media (pointer: coarse) {
-  .lg-hbtn { width: 40px; height: 40px; font-size: 18px; }
-  .lg-tools { margin: -8px 2px -8px 0; }
-  .lg-tabs button { min-height: 38px; font-size: 13px; }
-  .lg-seg button, .lg-seg.sm button { min-height: 38px; }
+  .lg-hbtn { width: 44px; height: 44px; font-size: 18px; }
+  .lg-tools { margin: -10px 0 -10px 0; gap: 0; }
+  .lg-tabs button { min-height: 44px; font-size: 13px; }
+  .lg-seg button, .lg-seg.sm button { min-height: 44px; }
   .lg-btn { min-height: 44px; padding: 8px 14px; }
-  .lg-btn.sm { min-height: 38px; }
+  .lg-btn.sm { min-height: 44px; }
   .lg-ib, .lg-back { width: 44px; height: 44px; }
-  .lg-link, .lg-link.small { min-height: 40px; padding: 8px 10px; }
-  .lg-more { min-height: 44px; }
+  .lg-link, .lg-link.small { min-height: 44px; padding: 8px 10px; }
+  .lg-more, .lg-warn { min-height: 44px; }
   .lg-in, .lg-sel { font-size: 16px; min-height: 44px; }
   .lg-ta { font-size: 14px; }
   .lg-row, .lg-irow, .lg-crow, .lg-arow { min-height: 48px; }
   .lg-rrow { min-height: 48px; }
-  .lg-post { min-height: 38px; min-width: 52px; }
-  .lg-schip { min-height: 34px; padding: 4px 12px; font-size: 12.5px; }
+  .lg-post { min-height: 44px; min-width: 56px; }
+  .lg-sugg { row-gap: 10px; column-gap: 8px; }
+  .lg-schip { position: relative; min-height: 34px; padding: 4px 12px; font-size: 12.5px; }
+  .lg-schip::after { content: ""; position: absolute; inset: -5px -4px; }   /* a 44px hit area around a 34px chip */
   .lg-check { min-height: 44px; }
   .lg-check input, .lg-irow input { width: 20px; height: 20px; }
   .lg-adorn { font-size: 15px; }

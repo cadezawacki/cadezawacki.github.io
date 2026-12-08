@@ -2058,7 +2058,7 @@
       '<option value="__custom">Other…</option>';
   }
   function envOptions() {
-    var h = '<option value="">No environment</option>';
+    var h = '<option value="">None</option>';
     state.envs.forEach(function (e) { h += '<option value="' + esc(e.id) + '"' + (e.id === prefs.env ? ' selected' : '') + '>' + esc(e.name) + '</option>'; });
     return h + '<option value="__manage">Edit environments…</option>';
   }
@@ -2722,10 +2722,10 @@
     }
     function node(k, v, path, lvl, isIdx) {
       var row = d.createElement('div'), line = d.createElement('div'), pk = Model.pathKey(path);
-      row.className = 'rl-tn';
+      var isCont = v !== null && typeof v === 'object';
+      row.className = 'rl-tn' + (isCont ? ' br' : '');
       row.setAttribute('role', 'treeitem');
       line.className = 'rl-tl' + (hits[pk] ? ' hit' : '');
-      var isCont = v !== null && typeof v === 'object';
       if (isCont) {
         var size = Array.isArray(v) ? v.length : Object.keys(v).length;
         var tog = d.createElement('button');
@@ -3382,7 +3382,7 @@
       { label: 'New request', value: 'new' },
       { label: s ? 'Save as…' : 'Save…', value: 'saveas' },
       '-',
-      { label: 'Import curl / fetch…', value: 'import' },
+      { label: 'Import cURL / fetch…', value: 'import' },
       { label: 'Copy as cURL', value: 'curl' },
       { label: 'Code: cURL, fetch, Python…', value: 'code' },
       '-',

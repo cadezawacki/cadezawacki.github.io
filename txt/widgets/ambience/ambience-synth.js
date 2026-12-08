@@ -558,16 +558,16 @@
     window: { sr: 'ctx', len: 10.13, render: function (sr, len, seed) { return texPatter(sr, len, seed, 'window'); } },
     roof: { sr: 'ctx', len: 10.13, render: function (sr, len, seed) { return texPatter(sr, len, seed, 'roof'); } },
     tent: { sr: 'ctx', len: 10.13, render: function (sr, len, seed) { return texPatter(sr, len, seed, 'tent'); } },
-    brook: { sr: 'low', len: 11.3, render: function (sr, len, seed) { return texBubbles(sr, len, seed, { rate: 55, rmin: 1.2, rmax: 7, rms: 0.09 }); } },
+    brook: { sr: 'low', len: 17.9, render: function (sr, len, seed) { return texBubbles(sr, len, seed, { rate: 55, rmin: 1.2, rmax: 7, rms: 0.09 }); } },
     rush: { sr: 'low', len: 8.7, render: function (sr, len, seed) { return texBubbles(sr, len, seed, { rate: 380, rmin: 0.6, rmax: 3, spray: 0.15, rms: 0.1 }); } },
-    crackle: { sr: 'ctx', len: 10.7, render: function (sr, len, seed) { return texCrackle(sr, len, seed); } },
+    crackle: { sr: 'ctx', len: 16.9, render: function (sr, len, seed) { return texCrackle(sr, len, seed); } },
     // the near crickets one per loop, loops of unrelated lengths: the trio never repeats as a whole
     cricketA: { sr: 'low', len: 6.1, render: function (sr, len, seed, M) { return texCrickets(sr, len, seed, { count: 1, amp: [1, 1], pan: -0.6, rms: 0.04 }, M); } },
     cricketB: { sr: 'low', len: 7.3, render: function (sr, len, seed, M) { return texCrickets(sr, len, seed, { count: 1, amp: [1, 1], pan: 0.1, rms: 0.03 }, M); } },
     cricketC: { sr: 'low', len: 8.9, render: function (sr, len, seed, M) { return texCrickets(sr, len, seed, { count: 1, amp: [1, 1], pan: 0.7, rms: 0.024, gaps: 0.15 }, M); } },
     cricketsFar: { sr: 'low', len: 11.3, render: function (sr, len, seed, M) { return texCrickets(sr, len, seed, { count: 7, amp: [0.25, 0.6], spread: 1, lp: 4200, gaps: 0.1, field: 0.05 }, M); } },
-    babbleA: { sr: 'babble', len: 11.3, steps: function (sr, len, seed) { return babbleSteps(sr, len, seed, { talkers: 4 }); } },
-    babbleB: { sr: 'babble', len: 14.9, steps: function (sr, len, seed) { return babbleSteps(sr, len, seed, { talkers: 5 }); } }
+    babbleA: { sr: 'babble', len: 19.7, steps: function (sr, len, seed) { return babbleSteps(sr, len, seed, { talkers: 4 }); } },
+    babbleB: { sr: 'babble', len: 23.3, steps: function (sr, len, seed) { return babbleSteps(sr, len, seed, { talkers: 5 }); } }
   };
 
   var DSP = {
@@ -1165,7 +1165,8 @@
         var E = L.E, P = L.p;
         P.sway = L.lfo([0.33, 0.53, 0.071], [0.5, 0.3, 0.2], t);
         P.rlp = L.filt('lowpass', 140, 0.9); P.rum = L.gain(0.6);
-        L.chain(L.loop(E.noise('brown'), t), P.rlp, P.rum, L.out);
+        L.chain(L.loop(E.noise('brown'), t), L.gain(0.71), P.rlp, P.rum, L.out);     // two passes of the loop at
+        L.chain(L.loop(E.noise('brown'), t, 0.87), L.gain(0.71), P.rlp);             // unrelated rates: no repeat
         L.mod(P.sway, P.rum.gain, 0.1);
         P.rbp = L.filt('bandpass', 700, 0.5); P.roll = L.gain(0.2);
         L.chain(L.loop(E.noise('pink'), t, 0.96), P.rbp, P.roll, L.out);
@@ -1222,7 +1223,7 @@
       trim: 1,
       build: function (L, t) { L.p.c = {}; DEFS.noise.vary(L, L.vary, t); },
       vary: function (L, v, t) {
-        var P = L.p, trim = { white: 0.32, pink: 0.47, brown: 0.8 }[v] || 0.47;
+        var P = L.p, trim = { white: 0.32, pink: 0.47, brown: 0.7 }[v] || 0.47;
         Object.keys(P.c).forEach(function (k) { if (k !== v) L.set(P.c[k].gain, 0, t, 0.35); });
         if (!P.c[v]) {
           P.c[v] = L.gain(0); P.c[v].connect(L.out);

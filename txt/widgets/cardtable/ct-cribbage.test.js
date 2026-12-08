@@ -147,6 +147,7 @@ module.exports = function (T) {
   var dh = E.ai(gh, 1, 'hard');
   T.ok(dh.cards.every(function (c) { return E.ord(c) !== 5; }), 'pone keeps its fives (never gives them away)');
   gh.dealer = 1;
+  gh.hands[1] = Cs('5C 5D JS QH KC TD');                     // no low cards: no pegging bonus in the sums below
   var opts = E.discardOptions(gh, 1, 'hard');
   T.ok(opts[0].ev >= opts[opts.length - 1].ev, 'options sorted by expected value');
   var five5 = opts.filter(function (o) { return E.ord(o.cards[0]) === 5 && E.ord(o.cards[1]) === 5; })[0];

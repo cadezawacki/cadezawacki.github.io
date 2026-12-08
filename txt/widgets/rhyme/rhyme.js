@@ -592,18 +592,36 @@
       }
       return null;
     }
+    var ELIDE = {
+      "o'er": 'AO1 R', "e'er": 'EH1 R', "e'en": 'IY1 N', "ta'en": 'T EY1 N', "whate'er": 'W AH2 T EH1 R', "howe'er": 'HH AW2 EH1 R',
+      "where'er": 'W EH2 R EH1 R', "whene'er": 'W EH2 N EH1 R', "whoe'er": 'HH UW2 EH1 R', "'gainst": 'AH0 G EH1 N S T',
+      "'neath": 'N IY1 TH', "'twixt": 'T W IH1 K S T', "'mid": 'M IH1 D', "'midst": 'M IH1 D S T', "'til": 'T IH1 L', "'tween": 'T W IY1 N',
+      "'twill": 'T W IH1 L', "'twere": 'T W ER1', "'twould": 'T W UH1 D',
+    };
+    // "heav'n" from "heaven": drop one unstressed vowel (an unstressed ER becomes R)
+    function elide(e) {
+      var s = syncope(e);
+      if (s) return s;
+      for (var i = e.length - 1; i > 0; i--) {
+        if (STRESS[e[i]] !== 0) continue;
+        if (BASE[e[i]] === 'ER') return e.slice(0, i) + ENC.R + e.slice(i + 1);
+        if (/^(AH|IH|EH)$/.test(BASE[e[i]]) && /^(R|L|N|M|V)$/.test(DEC[e[i + 1]] || '')) return e.slice(0, i) + e.slice(i + 1);
+      }
+      return null;
+    }
     // → { word, key, prons: [enc], src: 'dict' | 'derived' | 'guess', cls, how }
     function lookup(D, word) {
       var k = normWord(word);
       var res = { word: String(word), key: k, prons: [], src: 'guess', cls: 99, how: '' };
       if (!k) return res;
       var p = inDict(D, k);
+      if (!p && own(ELIDE, k)) { res.prons = [enc(ELIDE[k])]; res.src = 'dict'; res.how = 'elision'; return res; }
       if (!p && k[0] === "'") { k = k.replace(/^'+/, ''); p = inDict(D, k); }
       if (p) { res.prons = p.slice(); res.src = 'dict'; res.cls = D.cls[D.map[k]]; res.key = k; return res; }
       var m;
       // possessives and contractions are regular: no "guess" mark
       if ((m = /^(.+?)('s|s')$/.exec(k)) && (p = inDict(D, m[2] === "s'" ? m[1] + 's' : m[1]))) {
-        res.prons = m[2] === "s'" ? p.slice() : p.map(function (b) { return b + sEnding(b); }); res.src = 'dict'; res.how = 'possessive'; return res;
+        res.prons = m[2] === "s'" ? p.slice() : p.map(function (b) { return b + sEnding(b); }); res.src = 'dict'; res.how = 'possessive'; res.cls = 19; return res;
       }
       if ((m = /^(.+?)'(ll|d|ve|re|m)$/.exec(k)) && (p = inDict(D, m[1]))) {
         var add = { ll: 'L', d: 'D', ve: 'V', re: 'ER0', m: 'M' }[m[2]];
@@ -611,6 +629,12 @@
       }
       if ((m = /^(.+?)n't$/.exec(k)) && (p = inDict(D, m[1]))) {
         res.prons = p.map(function (b) { return b + enc('AH0 N T'); }); res.src = 'dict'; res.how = 'contraction'; return res;
+      }
+      // poetic elisions: o'er, e'en, heav'n, flow'rs, wand'ring
+      if (own(ELIDE, k)) { res.prons = [enc(ELIDE[k])]; res.src = 'dict'; res.how = 'elision'; return res; }
+      if (/[a-z]'[a-z]/.test(k) && (p = inDict(D, k.replace(/'/g, 'e')))) {
+        var el = p.map(elide).filter(Boolean);
+        if (el.length) { res.prons = el; res.src = 'dict'; res.how = 'elision'; return res; }
       }
       var kk = k.replace(/'/g, '');
       var d = kk.length >= 4 ? derive(D, kk, 0) : null;
@@ -686,7 +710,7 @@
       while ((m = WORD_RE.exec(s))) {
         var t = m[0], st = m.index;
         // a leading apostrophe is a quote mark unless the word needs it ('tis, 'twas)
-        if (/^['’]/.test(t) && !inDict(D, normWord(t))) { t = t.slice(1); st++; }
+        if (/^['’]/.test(t) && !inDict(D, normWord(t)) && !own(ELIDE, normWord(t))) { t = t.slice(1); st++; }
         if (/['’]$/.test(t) && !/s['’]$/i.test(t)) t = t.slice(0, -1);
         if (!t) continue;
         if (st > last) toks.push({ gap: true, text: s.slice(last, st), start: last });
@@ -1041,7 +1065,9 @@
         if (form === 'Unrhymed') form = '';
         if (syl.join('-') !== '5-7-5') real.forEach(applyNatural);
       } else if (meter.loose) real.forEach(applyNatural);
-      if (form === 'Blank verse' && meter.name === 'Iambic pentameter') meter.name = 'Blank verse';
+      if (form === 'Blank verse' && meter.name === 'Iambic pentameter') {
+        meter.name = 'Blank verse'; meter.note = 'unrhymed iambic pentameter' + (meter.note ? '; ' + meter.note : ''); form = 'Unrhymed';
+      }
       return { rows: rows, meter: meter, scheme: letters, form: form, totals: totals, lines: real.length };
     }
     // A line read with each word's own (first) pronunciation and no meter: marks follow word stress.
@@ -1502,8 +1528,8 @@
         if (!syl.length) html += '<span class="rm-s"><i> </i><b>' + esc(t.text) + '</b></span>';
         syl.forEach(function (s, si) {
           var text = parts[si] != null ? parts[si] : '';
-          var conflict = showMeter && s.conflict;
-          html += '<span class="rm-s' + (conflict ? ' x' : '') + (showMeter && prefs.feet && s.footEnd ? ' fe' : '') + '"><i>' + esc(markFor(s.w, s.beat)) + '</i><b>' + esc(text) + '</b></span>';
+          var conflict = showMeter && s.conflict, strong = prefs.show === 'natural' ? s.w === 'S' || s.w === 's' : s.beat;
+          html += '<span class="rm-s' + (conflict ? ' x' : strong ? ' on' : '') + (showMeter && prefs.feet && s.footEnd ? ' fe' : '') + '"><i>' + esc(markFor(s.w, s.beat)) + '</i><b>' + esc(text) + '</b></span>';
         });
         html += '</span>';
       });
@@ -1891,6 +1917,7 @@
     el.addEventListener('keydown', onKey);
     el.addEventListener('input', onInput);
     el.addEventListener('cade-panel-restore', onRestore);
+    P.main.addEventListener('scroll', function () { if (P && P.menu) closeMenu(); }, { passive: true });
     if (Cade.onEditorUpdate) Cade.onEditorUpdate(onEditor);
     else P.pollT = setInterval(function () { onEditor(null); }, 1500);
     document.addEventListener('cade-room-switched', onRoom);

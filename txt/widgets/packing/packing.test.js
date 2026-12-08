@@ -226,6 +226,15 @@ section('forecast summary', function () {
   eq([g.wf, g.why], ['rain', 'Rain likely 2 of 6 days'], 'weather reason on the item');
   eq(M.wxLabel(t, 'C').text, '9°–21° · rain 2/6 days', 'chip text');
   eq(M.wxLabel(t, 'F').text, '48°–70° · rain 2/6 days', 'chip text °F');
+  // Lisbon in December as Open-Meteo gave it: rain in the model on 4 days, odds all under 50%
+  var t2 = trip({ d: { n: 'Lisbon', lat: 38.7, lon: -9.14 } });
+  t2.wx = M.summarizeWx({ time: ['2026-12-18', '2026-12-19', '2026-12-20', '2026-12-21', '2026-12-22', '2026-12-23'], weather_code: [53, 51, 51, 51, 55, 1],
+    temperature_2m_max: [15.7, 18.8, 16.7, 16.6, 16.5, 17.4], temperature_2m_min: [10, 12, 12, 12, 12, 13], precipitation_probability_max: [25, 41, 33, 35, 20, 19],
+    precipitation_sum: [3.6, 1.2, 0.6, 2.3, 6.7, 0] }, 'fc', T0, t2);
+  eq(t2.wx.rd, 4, 'drizzle at 41% and rain totals ≥ 2 mm count as wet days');
+  eq(M.wxInfo(t2).why.rain, 'Showers possible 4 of 6 days', 'low odds: showers possible');
+  eq(M.wxLabel(t2, 'C').text, '10°–19° · showers 4/6 days', 'low odds chip text');
+  ok(M.wxInfo(t2).flags.rain, 'still packs for rain');
   var moved = JSON.parse(JSON.stringify(t)); moved.s = '2026-12-21';
   ok(!M.wxFits(moved), 'dates changed: forecast no longer fits');
 });

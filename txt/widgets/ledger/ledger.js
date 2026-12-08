@@ -1533,9 +1533,9 @@
     L.entries.forEach(function (e) { months[e.date.slice(0, 7)] = 1; });
     if (P.fm) months[P.fm] = 1;
     Object.keys(months).sort().reverse().forEach(function (m) { opts += '<option value="' + m + '"' + (m === P.fm ? ' selected' : '') + '>' + esc(M.monthLabel(m)) + '</option>'; });
-    var cats = '<option value="">All categories</option><option value="-"' + (P.fc === '-' ? ' selected' : '') + '>Uncategorized</option>' +
+    var cats = '<option value="">Category</option><option value="-"' + (P.fc === '-' ? ' selected' : '') + '>Uncategorized</option>' +
       L.cats.slice().sort().map(function (c) { return '<option value="' + esc(c) + '"' + (c === P.fc ? ' selected' : '') + '>#' + esc(c) + '</option>'; }).join('');
-    var accts = '<option value="">All accounts</option>' + L.accounts.map(function (a) { return '<option value="' + esc(a) + '"' + (a === P.fa ? ' selected' : '') + '>@' + esc(a) + '</option>'; }).join('');
+    var accts = '<option value="">Account</option>' + L.accounts.map(function (a) { return '<option value="' + esc(a) + '"' + (a === P.fa ? ' selected' : '') + '>@' + esc(a) + '</option>'; }).join('');
     return noticeHtml() +
       '<div class="lg-search"><input type="search" class="lg-in" data-k="q" value="' + esc(P.q) + '" placeholder="Search payee, #category, @account, >100" aria-label="Search lines" autocomplete="off" spellcheck="false"></div>' +
       '<div class="lg-filters"><select class="lg-sel" data-k="fm" aria-label="Month">' + opts + '</select>' +
@@ -1608,6 +1608,14 @@
     var pad = adorn ? ' style="padding-left:' + Math.round(14 + 8.5 * adorn.replace(/<[^>]*>/g, '').length) + 'px"' : '';
     return '<label class="lg-f"><span class="lg-micro">' + label + '</span><span class="lg-inw">' + (adorn ? '<span class="lg-adorn" data-adorn="' + f + '">' + adorn + '</span>' : '') +
       '<input class="lg-in" data-f="' + f + '" value="' + esc(val) + '" autocomplete="off"' + pad + ' ' + (attrs || '') + '></span></label>';
+  }
+  // Inputs with a symbol inside (#, @, \u2212$) start their text just past it, whatever the font.
+  function fitAdorns() {
+    var a = P.main.querySelectorAll('.lg-adorn');
+    for (var i = 0; i < a.length; i++) {
+      var inp = a[i].nextElementSibling, w = a[i].offsetWidth;
+      if (inp && w) inp.style.paddingLeft = Math.ceil(a[i].offsetLeft + w + 6) + 'px';
+    }
   }
   function datalists() {
     var ix = L ? idx() : { names: [] }, accts = L ? L.accounts.slice() : [];
@@ -1833,7 +1841,7 @@
       '<div class="lg-frow"><label class="lg-f"><span class="lg-micro">Symbol</span><input class="lg-in" data-s="sym" value="' + esc(S.sym) + '" maxlength="4" autocomplete="off" spellcheck="false" placeholder="none"></label>' +
       '<div class="lg-f"><span class="lg-micro">Position</span><div class="lg-seg sm">' + segBtn('pos', 'pre', 'Before', S.pos) + segBtn('pos', 'post', 'After', S.pos) + '</div></div></div>' +
       '<div class="lg-f"><span class="lg-micro">Decimals</span><div class="lg-seg sm">' + [0, 1, 2, 3].map(function (d) { return segBtn('dec', d, String(d), S.dec); }).join('') + '</div></div>' +
-      '<p class="lg-hint">Shown as <b>' + esc(ex) + '</b>. Lines in the note stay plain (–1234.56); symbols typed in them are fine.</p></div>' +
+      '<p class="lg-hint">Shown as <b>' + esc(ex) + '</b>. Lines in the note stay plain (-1234.56); symbols typed in them are fine.</p></div>' +
       '<div class="lg-group">' + micro('Dates like 3/4') +
       '<div class="lg-seg sm">' + segBtn('dmy', 'false', 'Month first (Mar 4)', S.dmy) + segBtn('dmy', 'true', 'Day first (3 Apr)', S.dmy) + '</div></div>' +
       '<div class="lg-group">' + micro('Default account') +
@@ -2056,10 +2064,10 @@
     var a = el.getAttribute('data-act'), v = el.getAttribute('data-v');
     switch (a) {
       case 'view': P.view = v; P.cat = null; P.catAllCat = false; saveUi(); render(); break;
-      case 'mprev': P.month = M.addMonths(P.month, -1); render(); break;
-      case 'mnext': P.month = M.addMonths(P.month, 1); render(); break;
-      case 'mtoday': P.month = curMonth(); render(); break;
-      case 'pickmonth': P.month = el.getAttribute('data-m'); render(); break;
+      case 'mprev': P.month = M.addMonths(P.month, -1); P.keepScroll = true; render(); break;
+      case 'mnext': P.month = M.addMonths(P.month, 1); P.keepScroll = true; render(); break;
+      case 'mtoday': P.month = curMonth(); P.keepScroll = true; render(); break;
+      case 'pickmonth': P.month = el.getAttribute('data-m'); P.keepScroll = true; render(); break;
       case 'add': openForm(null); break;
       case 'add-cat': openForm(null, { cat: P.cat, catTouched: true }); break;
       case 'settings': openSheet('settings'); break;
@@ -2212,7 +2220,8 @@
     clearTimeout(P.rt); P.rt = 0;
     P.dirty = false;
     hideTip();
-    var key = viewKey(), sc = q('.lg-scroll'), top = sc && P.lastKey === key ? sc.scrollTop : 0;
+    var key = viewKey(), sc = q('.lg-scroll'), top = sc && (P.lastKey === key || P.keepScroll) ? sc.scrollTop : 0;
+    P.keepScroll = false;
     var ae = document.activeElement, fk = ae && P.main.contains(ae) ? ae.getAttribute('data-k') || ae.getAttribute('data-f') : null;
     var fsel = fk && ae.selectionStart != null ? [ae.selectionStart, ae.selectionEnd] : null;
     P.recList = null;
@@ -2227,6 +2236,8 @@
       if (f) { try { f.focus({ preventScroll: true }); if (fsel && f.setSelectionRange) f.setSelectionRange(fsel[0], fsel[1]); } catch (x) {} }
     }
     drawCharts();
+    fitAdorns();
+    if (sc && top && sc.scrollTop !== top) sc.scrollTop = top;   // charts set their height when drawn
     var tools = P.el.querySelectorAll('.lg-hbtn[data-act]');
     for (var i = 0; i < tools.length; i++) tools[i].classList.toggle('on', tools[i].getAttribute('data-act') === P.sheet);
   }

@@ -76,7 +76,8 @@ select.pk-in { padding-right: 6px; }
 .pk-link {
   font: inherit; font-size: var(--text-xs); color: var(--accent); background: none; border: 0; padding: 10px 2px; cursor: pointer; min-height: 36px;
 }
-#packing-panel button:focus-visible, #packing-panel [tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+#packing-panel button:focus-visible, #packing-panel [tabindex]:not([tabindex="-1"]):focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.pk-root:focus, .pk-main:focus, .pk-sheet-card:focus { outline: none; }
 .pk-tag {
   display: inline-flex; align-items: center; gap: 3px; font-size: 10.5px; font-weight: 600; line-height: 1; padding: 3px 6px; border-radius: 99px; white-space: nowrap;
   color: var(--text-muted); background: var(--surface-2); border: 1px solid var(--border);

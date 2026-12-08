@@ -338,7 +338,9 @@
       var f = {}, why = {}, fc = wx.src === 'fc', n = wx.n;
       if (wx.rd > 0) {
         f.rain = 1;
-        why.rain = fc ? (wx.rd >= n ? 'Rain likely every day' : 'Rain likely ' + wx.rd + ' of ' + plural(n, 'day')) : 'Rained ' + wx.rd + ' of ' + n + ' days last year';
+        // wet days counted from the model's rain totals can all sit under 50% odds: say "showers possible" then
+        var likely = wx.pp == null || wx.pp >= 50, wd = likely ? 'Rain likely ' : 'Showers possible ';
+        why.rain = fc ? (wx.rd >= n ? wd + 'every day' : wd + wx.rd + ' of ' + plural(n, 'day')) : 'Rained ' + wx.rd + ' of ' + n + ' days last year';
       }
       if (wx.sd > 0) { f.snow = 1; why.snow = fc ? 'Snow in the forecast' : 'It snowed then last year'; }
       if (wx.lo != null && wx.lo <= 14) { f.cool = 1; why.cool = (fc ? 'Lows of ' : 'Lows last year: ') + fmtT(wx.lo, unit); }
@@ -369,7 +371,7 @@
         var t = fmtT0(w.lo, unit) + '–' + fmtT0(w.hi, unit);
         var bits = [t];
         if (w.sd) bits.push('snow');
-        else if (w.rd) bits.push(w.src === 'fc' ? 'rain ' + w.rd + '/' + w.n + ' days' : 'wet ' + w.rd + '/' + w.n);
+        else if (w.rd) bits.push(w.src === 'fc' ? (w.pp == null || w.pp >= 50 ? 'rain ' : 'showers ') + w.rd + '/' + w.n + ' days' : 'wet ' + w.rd + '/' + w.n);
         return { icon: ic, text: bits.join(' · '), src: w.src, note: w.src === 'fc' ? 'Forecast' : 'Last year on these dates' };
       }
       return { icon: ic, text: info.label, src: 'season', note: 'Seasonal guess — no forecast yet' };
@@ -1424,7 +1426,9 @@
     var lang = ((navigator.language || 'en').split('-')[0] || 'en').toLowerCase();
     return req(GEOCODE + '?name=' + encodeURIComponent(q) + '&count=' + (count || 6) + '&language=' + lang + '&format=json', null, 10000).then(function (d) {
       return (d && d.results || []).map(function (r) {
-        return Model.normDest({ n: r.name + (r.admin1 && r.admin1 !== r.name ? ', ' + r.admin1 : ''), lat: r.latitude, lon: r.longitude, cc: r.country_code || '', ct: r.country || '' });
+        // "Portland" + "Oregon, United States" (a region that only repeats the name, like "Lisbon District", is dropped)
+        var reg = r.admin1 && r.admin1.toLowerCase().indexOf(String(r.name).toLowerCase()) !== 0 ? r.admin1 : '';
+        return Model.normDest({ n: r.name, lat: r.latitude, lon: r.longitude, cc: r.country_code || '', ct: [reg, r.country].filter(Boolean).join(', ') });
       }).filter(function (x) { return x && x.lat != null; });
     });
   }
@@ -1498,9 +1502,21 @@
   }
 
   // ---- rendering ------------------------------------------------------------------------------
+  // re-rendering removes the focused control; keep focus inside the panel so its keys (Escape) still work
+  function hadFocus() { return !!U && U.el.contains(document.activeElement); }
+  function refocus(had) {
+    if (!had || !U || U.el.contains(document.activeElement)) return;
+    park();
+  }
+  function park() { // leave a text field without leaving the panel
+    var t = U.sheet && !U.sheetEl.hidden ? U.sheetCard : U.main;
+    t.setAttribute('tabindex', '-1');
+    try { t.focus({ preventScroll: true }); } catch (e) {}
+  }
   function render(keepScroll) {
     if (!U) return;
     U.dirty = false;
+    var had = hadFocus();
     var top = U.main.scrollTop;
     var v = U.view;
     if (v === 'trip' && !trip()) v = U.view = 'home';
@@ -1514,6 +1530,7 @@
       if (a) { a.classList.remove('pk-pop'); void a.offsetWidth; a.classList.add('pk-pop'); }
       U.anim = null;
     }
+    refocus(had);
   }
   function renderBar() {
     var v = U.view, h = '';
@@ -1915,12 +1932,14 @@
   }
   function closeSheet() {
     if (!U || !U.sheet) return false;
+    var had = hadFocus();
     flushItemText();
     U.sheet = null; U.sheetId = null; U.arm = null;
     U.sheetEl.hidden = true;
     U.sheetCard.innerHTML = '';
     U.el.classList.remove('pk-sheet-open');
     if (U.dirty) render(true);
+    refocus(had);
     return true;
   }
   function renderSheet() {
@@ -1930,7 +1949,9 @@
     else if (k === 'wx') h = wxSheetHtml();
     else if (k === 'save-tpl') h = saveTplHtml();
     else if (k === 'del-trip') h = delTripHtml();
+    var had = hadFocus();
     U.sheetCard.innerHTML = h;
+    refocus(had);
   }
   function sheetHead(title) {
     return '<div class="pk-sh-h"><span class="pk-sh-t">' + title + '</span><button type="button" class="pk-ib" data-act="sheet-x" aria-label="Close">×</button></div>';
@@ -2573,15 +2594,15 @@
         if (k === 'Escape') { e.preventDefault(); showSugg([]); return; }
       }
       if (k === 'Enter' && tag === 'INPUT' && !e.isComposing) {
-        if (t.getAttribute('data-if')) { e.preventDefault(); flushItemText(); t.blur(); return; }
+        if (t.getAttribute('data-if')) { e.preventDefault(); flushItemText(); park(); return; }
         if (t.getAttribute('data-sf') === 'nm') { e.preventDefault(); saveTemplate(); return; }
-        if (t.getAttribute('data-f') && U.view === 'form' && t.type !== 'date') { e.preventDefault(); t.blur(); return; }
+        if (t.getAttribute('data-f') && U.view === 'form' && t.type !== 'date') { e.preventDefault(); park(); return; }
       }
       if (k === 'Escape') {
         e.preventDefault();
         if (U.sheet) { closeSheet(); return; }
         if (t.value && t.closest('.pk-add')) { t.value = ''; return; }
-        t.blur();
+        park();
       }
       return;
     }
@@ -2725,7 +2746,7 @@
     }
     loadPrefs();
     var el = Cade.mkPanel(PANEL_ID, TITLE,
-      '<div class="pk-root"><div class="pk-main" tabindex="-1"><div class="pk-none">Loading…</div></div><div class="pk-bar" hidden></div>' +
+      '<div class="pk-root" tabindex="-1"><div class="pk-main" tabindex="-1"><div class="pk-none">Loading…</div></div><div class="pk-bar" hidden></div>' +
       '<div class="pk-sheet" hidden><div class="pk-sheet-bg" data-act="sheet-x"></div><div class="pk-sheet-card" role="dialog" aria-modal="true" aria-label="Details"></div></div></div>');
     U = {
       el: el, main: el.querySelector('.pk-main'), bar: el.querySelector('.pk-bar'), sheetEl: el.querySelector('.pk-sheet'), sheetCard: el.querySelector('.pk-sheet-card'),

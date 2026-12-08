@@ -2053,6 +2053,25 @@
     if (a && P.el.contains(a) && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) return;
     try { P.root.focus({ preventScroll: true }); } catch (e) {}
   }
+  // Re-rendering replaces the focused control; keep the keyboard focus (and so Esc and the shortcuts) in the panel.
+  function focusKey(scope) {
+    var a = document.activeElement;
+    if (!a || !scope.contains(a)) return null;
+    return ['data-in', 'data-act', 'data-v', 'data-i', 'data-id'].map(function (n) {
+      var v = a.getAttribute(n);
+      return v == null ? '' : '[' + n + '="' + String(v).replace(/["\\]/g, '') + '"]';
+    }).join('');
+  }
+  function refocus(key) {
+    if (!P) return;
+    var a = document.activeElement;
+    if (a && a !== document.body && a.isConnected) return;
+    var el = null;
+    try { el = key ? P.el.querySelector(key) : null; } catch (e) { el = null; }
+    if (el && el.disabled) el = null;
+    if (!el && P.sheet) el = q('.pxs-sheet');
+    if (el) { try { el.focus({ preventScroll: true }); } catch (e) {} } else focusPanel();
+  }
 
   // ---- clipboard & selection actions ---------------------------------------------------------------------------------------
   function copySel(cut) {
@@ -2177,10 +2196,11 @@
     var t = e.target, tag = t && t.tagName, k = e.key, mod = e.ctrlKey || e.metaKey;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
       e.stopPropagation();
-      if (k === 'Escape') { e.preventDefault(); t.blur(); }
-      if (k === 'Enter' && t.getAttribute('data-in') === 'hex') { e.preventDefault(); t.blur(); }
+      if (k === 'Escape') { e.preventDefault(); if (P.sheet) closeSheet(); else { t.blur(); focusPanel(); } }
+      if (k === 'Enter' && t.getAttribute('data-in') === 'hex') { e.preventDefault(); t.blur(); focusPanel(); }
       return;
     }
+    if ((k === ' ' || k === 'Enter') && t !== P.root && t.closest && t.closest('button,label,[role="button"]')) { e.stopPropagation(); return; }
     var done = true;
     if (k === 'Escape') {
       if (P.sheet) closeSheet();
@@ -2244,7 +2264,11 @@
     var b = e.target.closest ? e.target.closest('[data-act]') : null;
     if (!b || !P.el.contains(b) || b.disabled) return;
     if (P.longPressed) { P.longPressed = false; e.preventDefault(); return; }
+    var fk = focusKey(P.el), mouse = e.detail > 0 && !b.closest('.pxs-sheet');
     action(b.getAttribute('data-act'), b, e);
+    // A pointer click on the main controls hands the keys back to the canvas (shortcuts, Space to pan);
+    // keyboard activation keeps focus on the control.
+    if (P && mouse && !P.sheet) focusPanel(); else if (P) refocus(fk);
   }
   function action(act, b, e) {
     if (!proj && act !== 'sheetx') return;
@@ -2344,9 +2368,11 @@
   function onChange(e) {
     var t = e.target, k = t.getAttribute && t.getAttribute('data-in');
     if (!k || !P) return;
+    var fk = focusKey(P.el);
     if (k === 'c1' || k === 'c2') { pushRecent(ui[k]); renderColors(); }
     else if (k === 'hex') renderColors();
     else sheetChange(k, t, e);
+    if (P) refocus(fk);
   }
   function onContext(e) {
     if (!P) return;
@@ -2403,7 +2429,7 @@
     focusPanel();
   }
   function sheetFrame(kind, body, foot, sub) {
-    return '<div class="pxs-scrim" data-act="sheetx"></div><div class="pxs-sheet pxs-sh-' + kind + '" role="dialog" aria-label="' + esc(SHEET_TITLES[kind]) + '">' +
+    return '<div class="pxs-scrim" data-act="sheetx"></div><div class="pxs-sheet pxs-sh-' + kind + '" tabindex="-1" role="dialog" aria-label="' + esc(SHEET_TITLES[kind]) + '">' +
       '<div class="pxs-sh-head"><b>' + esc(SHEET_TITLES[kind]) + '</b>' + (sub ? '<span class="pxs-sh-sub">' + sub + '</span>' : '') + '<span class="pxs-gap"></span>' +
       ib('sheetx', 'x', 'Close (Esc)', 'pxs-sm') + '</div>' +
       '<div class="pxs-sh-body">' + body + '</div>' + (foot ? '<div class="pxs-sh-foot">' + foot + '</div>' : '') + '</div>';
@@ -2411,7 +2437,7 @@
   function renderSheet() {
     if (!P || !P.sheet) return;
     var k = P.sheet, host = q('.pxs-sheet-host'), keep = host.querySelector('.pxs-sh-body');
-    var st = keep ? keep.scrollTop : 0, h;
+    var st = keep ? keep.scrollTop : 0, h, fk = focusKey(host);
     if (k === 'gallery') h = galleryHTML();
     else if (k === 'new') h = newHTML();
     else if (k === 'export') h = exportHTML();
@@ -2424,6 +2450,7 @@
     host.innerHTML = h;
     var nb = host.querySelector('.pxs-sh-body');
     if (nb && keep) nb.scrollTop = st;
+    if (fk !== null) refocus(fk);
     if (k === 'layers') paintLayerThumbs();
     if (k === 'export' && P.xurl) showExportPreview();
     if (k === 'import') renderImportPreview();

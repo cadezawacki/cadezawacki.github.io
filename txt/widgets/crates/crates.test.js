@@ -75,6 +75,25 @@ function randomRoom(R, w, h, k) {
   return g.map(function (r) { return r.join(''); });
 }
 
+// Solvable random rooms: crates start on the docks, then the player walks about
+// pulling them (the reverse of pushing), so the result can always be solved.
+function pulledRoom(R, w, h, k, steps) {
+  var rows = randomRoom(R, w, h, k);
+  if (!rows) return null;
+  var L = E.parseLevel(rows);
+  if (L.err || L.open || L.crates.some(function (c, i) { return !L.inside[c] || !L.inside[L.goals[i]]; })) return null;
+  var box = new Uint8Array(L.n), p = L.player;
+  L.goals.forEach(function (g) { box[g] = 1; });
+  if (box[p]) return null;
+  for (var i = 0; i < steps; i++) {
+    var d = Math.floor(R() * 4), o = L.off[d], t = p + o;
+    if (L.solid[t] || box[t]) continue;
+    if (box[p - o] && R() < 0.6) { box[p - o] = 0; box[p] = 1; }
+    p = t;
+  }
+  return E.levelText(L, Array.prototype.filter.call(Object.keys(box), function (k) { return box[k]; }).map(Number), p);
+}
+
 // ---------------------------------------------------------------- parsing
 test('parse: sizes, crates, docks, player and the play area', function () {
   var L = E.parseLevel(['#####', '#@$.#', '#####']);
@@ -176,7 +195,7 @@ test('win detection: only when every crate is on a dock', function () {
   G = gameFrom(['#######', '#@$.  #', '#  $. #', '#######']);
   play(G, 'R');
   assert.ok(!E.isWon(G));
-  play(G, 'drR');
+  play(G, 'dR');
   assert.ok(E.isWon(G));
 });
 test('undo and redo restore positions, crates and counters', function () {
@@ -309,9 +328,9 @@ test('solver: unsolvable positions come back as none', function () {
   assert.strictEqual(E.solve(E.parseLevel(['#####', '#@$.#', '#####']), [], null).state, 'none', 'no crates');
 });
 test('solver: time-sliced runs reach the same answer as one long run', function () {
-  var L = E.parseLevel(PACK.levels[20].map), one = E.solve(L, null, null, { exact: true });
+  var L = E.parseLevel(PACK.levels[36].map), one = E.solve(L, null, null, { exact: true });
   var S = new E.Solver(L, L.crates, L.player, { exact: true }), slices = 0;
-  while (S.run(37) === 'running') slices++;
+  while (S.run(7) === 'running') slices++;
   assert.ok(slices > 3);
   assert.strictEqual(S.state, 'solved');
   assert.strictEqual(S.result.lurd, one.result.lurd);
@@ -347,7 +366,24 @@ test('solver: matches a plain exhaustive search on 150 random rooms', function (
     play(G, nm.result.lurd);
     assert.ok(E.isWon(G));
   }
-  assert.ok(solvable > 30, 'enough solvable rooms (' + solvable + ')');
+  assert.ok(tried === 150);
+});
+test('solver: matches a plain exhaustive search on 120 solvable pulled rooms', function () {
+  var R = rng(77), tried = 0, multi = 0;
+  while (tried < 120) {
+    var text = pulledRoom(R, 6 + Math.floor(R() * 3), 5 + Math.floor(R() * 3), R() < 0.5 ? 2 : 3, 60 + Math.floor(R() * 80));
+    if (!text) continue;
+    var L = E.parseLevel(text);
+    if (E.isWon(E.newGame(L))) continue;
+    tried++;
+    var bf = bruteForce(L), ex = E.solve(L, null, null, { exact: true }), nm = E.solve(L);
+    assert.ok(bf, 'pulled rooms are solvable: ' + text);
+    assert.strictEqual(ex.state, 'solved', 'pruning lost a solution: ' + text);
+    assert.deepStrictEqual([ex.result.pushes.length, ex.result.moves], [bf.pushes, bf.moves], text);
+    assert.strictEqual(nm.result.pushes.length, bf.pushes, text);
+    if (bf.pushes >= 3) multi++;
+  }
+  assert.ok(multi > 25, 'enough rooms needing 3+ pushes (' + multi + ')');
 });
 test('pushing a chosen crate to a chosen square (tap a crate, then a square)', function () {
   var L = E.parseLevel(['########', '#@     #', '# $  # #', '#    . #', '########']), box = boxOf(L, L.crates);
@@ -362,7 +398,8 @@ test('pushing a chosen crate to a chosen square (tap a crate, then a square)', f
   assert.ok(map[dest] && map[at(L, 3, 2)]);
   assert.ok(!map[crate], 'not its own square');
   assert.ok(!map[at(L, 5, 2)], 'not a wall');
-  assert.strictEqual(E.cratePlan(L, box, L.player, crate, at(L, 6, 1)), null, 'a corner it can’t be pushed out of… or into');
+  assert.strictEqual(E.cratePlan(L, box, L.player, crate, at(L, 6, 2)), null, 'behind a wall, no way to push it there');
+  assert.ok(!map[at(L, 6, 2)]);
   // other crates stay put and block
   var L2 = E.parseLevel(['#######', '#@$$ .#', '#   . #', '#######']), b2 = boxOf(L2, L2.crates);
   assert.strictEqual(E.cratePlan(L2, b2, L2.player, at(L2, 2, 1), at(L2, 4, 1)), null);
