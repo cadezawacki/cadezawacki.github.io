@@ -1331,6 +1331,8 @@
     if (!D || D.cur || !v || (e.pointerType === 'mouse' && e.button !== 0)) return;
     if (X.sent === v.game + ':' + v.cur) return;
     e.preventDefault();
+    // keep the keys here (Ctrl+Z undoes a line), not wherever focus was left
+    if (!U.root.contains(document.activeElement)) { try { U.root.focus({ preventScroll: true }); } catch (err) { /* ignore */ } }
     disarm();
     if (D.used >= Model.MAX_SEC_NUMS - 4) { D.full = true; toast('This part is full — fold and pass it on'); PATCH.draw(); return; }
     try { D.cv.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }

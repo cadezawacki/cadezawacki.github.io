@@ -34,6 +34,8 @@ function blank(players) {
   }
   g.players.forEach(function (P) { P.known.fill(1); P.memo = {}; P.mc.fill(0); P.cap = 0; P.alive = 1; P.gold = 0; P.sc = []; });
   g.turn = 10; g.cur = 0; g.over = null; g.ev = null;
+  // a far-off Founders keeps each realm in the game while units die in the tests
+  g.players.forEach(function (P, p) { E.spawn(g, p, U.founders.k, at(g, 1 + p, H - 2)); });
   E.updateAllVis(g);
   return g;
 }
@@ -138,6 +140,8 @@ test('A*: terrain costs and impassable mountains', function () {
 });
 test('A*: zones of control', function () {
   var g = blank(), u = put(g, 0, 'spear', at(g, 3, 6));
+  for (var c = 1; c < g.W - 1; c++) { g.ter[at(g, c, 5)] = T.MOUNT; g.ter[at(g, c, 7)] = T.MOUNT; }   // a one-tile corridor
+  g.ter[at(g, 6, 5)] = T.PLAINS;
   put(g, 1, 'spear', at(g, 6, 5));
   var path = E.pathArray(g, u, at(g, 9, 6));
   ok(path, 'path exists');
@@ -145,7 +149,7 @@ test('A*: zones of control', function () {
   for (var k = 0; k < path.length; k++) if (E.zocAt(g, path[k].i, 0, g.players[0])) { firstZoc = k; break; }
   ok(firstZoc >= 0, 'the route passes by the enemy');
   eq(path[firstZoc].mp, 0, 'entering an enemy zone ends the move');
-  var sc = put(g, 0, 'scout', at(g, 3, 8)), ps = E.pathArray(g, sc, at(g, 6, 6));
+  var sc = put(g, 0, 'scout', at(g, 2, 6)), ps = E.pathArray(g, sc, at(g, 9, 6));
   ok(ps.every(function (s, i) { return i === ps.length - 1 || s.mp > 0 || s.turn !== ps[i + 1].turn; }), 'Pathfinders slip through zones');
   var steps = E.moveAlong(g, u, at(g, 9, 6));
   ok(steps >= 1 && u.mp === 0, 'executing stops in the zone');
@@ -208,9 +212,9 @@ test('combat math and modifiers', function () {
   var g3 = blank(), sl = put(g3, 0, 'sling', at(g3, 4, 6)), tg = put(g3, 1, 'spear', at(g3, 6, 6));
   r = E.preview(g3, sl, tg.i);
   eq(r.dmgD, 27); eq(r.dmgA, 0, 'ranged takes nothing back');
+  eq(E.preview(g3, put(g3, 0, 'spear', at(g3, 6, 3)), tg.i).err, 'adjacent', 'melee must be next door');
   g3.ter[at(g3, 5, 6)] = T.FOREST;
   eq(E.preview(g3, sl, tg.i).err, 'los', 'no shot through a forest');
-  eq(E.preview(g3, put(g3, 0, 'spear', at(g3, 3, 3)), tg.i).err, 'adjacent', 'melee must be next door');
 });
 test('the preview is exactly the result', function () {
   for (var s = 0; s < 40; s++) {
@@ -245,7 +249,7 @@ test('cities: defense, ranged limits, capture', function () {
   eq(c.hp, 1, 'ranged attacks can’t take a city'); eq(c.p, 1);
   var th = put(g, 0, 'thrower', at(g, 10, 6)); c.hp = 100;
   eq(E.preview(g, th, c.i).A, 24, 'Stonethrower +100% against cities');
-  var rd = put(g, 0, 'riders', at(g, 9, 7));
+  var rd = put(g, 0, 'riders', at(g, 8, 7));
   eq(Math.round(E.preview(g, rd, c.i).A * 10) / 10, 8, 'Riders −33% against cities');
   c.hp = 20; c.pop = 3;
   var pv = E.preview(g, a, c.i);
@@ -478,7 +482,8 @@ test('AI attacks a weak neighbor', function () {
   home.b.workshop = 1;
   ['spear', 'spear', 'riders', 'wardens', 'thrower'].forEach(function (t, k) { put(g, 1, t, at(g, 5 + (k % 2), 5 + k)); });
   put(g, 1, 'spear', home.i);
-  E.updateAllVis(g);
+  var spy = put(g, 1, 'scout', at(g, 10, 7));   // a look at the target, then it goes home
+  E.removeUnit(g, spy); E.updateAllVis(g);
   ok(g.players[1].memo[weak.id], 'the CPU has seen the weak city');
   g.turn = 40; g.players[1].gold = 0;
   var fell = false;

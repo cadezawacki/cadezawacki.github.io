@@ -528,7 +528,7 @@
       i: p, name: COLORS[p].name, color: COLORS[p].id, k: kind, d: diff, gold: 10, alive: 1, cap: 0,
       known: new Uint8Array(N), vis: new Uint8Array(N), kown: new Int8Array(N).fill(-1), mc: new Int32Array(N), memo: {},
       st: { built: 0, killed: 0, lost: 0, founded: 0, captured: 0, fell: 0, peak: 0 },
-      sc: [], ai: { mode: 'peace', tgt: 0, tgtI: -1, rally: -1, army: [], modeT: 0, cool: 0, sites: {}, wait: {}, noSite: 0 }
+      sc: [], ai: { mode: 'peace', tgt: 0, tgtI: -1, rally: -1, army: [], modeT: 0, cool: 0, sites: {}, wait: {}, noSite: 0, bad: {} }
     };
   }
   function spawn(g, p, t, i) {
@@ -1496,7 +1496,15 @@
       var tg = aiPickTarget(g, p, R);
       if (tg) { A.mode = 'gather'; A.tgt = tg.cid; A.tgtI = tg.i; A.rally = tg.rally; A.modeT = g.turn; }
     }
-    for (var id in A.sites) { var f = g.unitById[id]; if (!f || f.p !== p) delete A.sites[id]; }
+    for (var id in A.sites) {
+      var f = g.unitById[id];
+      if (!f || f.p !== p) {   // lost on the way (not settled there): steer clear of that spot for a while
+        var st0 = A.sites[id], cs = g.cityAt[st0];
+        if (!cs || g.cityById[cs].p !== p) A.bad[st0] = g.turn;
+        delete A.sites[id];
+      }
+    }
+    for (id in A.bad) if (g.turn - A.bad[id] > 25) delete A.bad[id];
     for (id in A.wait) { var w = g.unitById[id]; if (!w || w.p !== p) delete A.wait[id]; }
     return R;
   }
@@ -1608,6 +1616,7 @@
     for (var k = 0; k < g.cities.length; k++) { var c = g.cities[k]; if (c.p === p && hdist(geo, c.i, t) < CITY_MIN_DIST) return false; }
     var A = P.ai;
     for (var id in A.sites) if (+id !== skipId && hdist(geo, A.sites[id], t) < CITY_MIN_DIST) return false;
+    for (var b in A.bad) if (hdist(geo, +b, t) <= 2) return false;
     return true;
   }
   var SITE_MIN = 30;
@@ -1791,7 +1800,7 @@
     var P = g.players[p], A = P.ai, geo = g.geo, k;
     if (!R.cities.length && !foundCheck(g, p, u.i)) { found(g, u); return; }   // the first city: settle at once
     var danger = false;
-    for (k = 0; k < R.enemies.length; k++) if (hdist(geo, R.enemies[k].i, u.i) <= 2) { danger = true; break; }
+    for (k = 0; k < R.enemies.length; k++) if (hdist(geo, R.enemies[k].i, u.i) <= UNITS[R.enemies[k].t].m + 1) { danger = true; break; }
     var site = A.sites[u.id];
     if (site != null && (!aiSiteOk(g, p, site, u.id) || foundCheck(g, p, site) === 'near')) { delete A.sites[u.id]; site = null; }
     if (site == null) {
@@ -1821,7 +1830,7 @@
     u.skip = 1;
   }
   function aiFindSite(g, p, u) {
-    var geo = g.geo, s = flood(g, u, 6), best = -1, bv = -1e9, N = geo.N;
+    var geo = g.geo, P = g.players[p], s = flood(g, u, 6), best = -1, bv = -1e9, N = geo.N;
     var cand = [];
     for (var i = 0; i < N; i++) if (geo.st[i] === s) cand.push(i, geo.key[i]);
     for (var k = 0; k < cand.length; k += 2) {
@@ -1830,6 +1839,11 @@
       var v = aiSiteScore(g, p, t);
       if (v < SITE_MIN) continue;
       v -= turns * 3;
+      for (var e = 0; e < g.units.length; e++) {   // keep away from enemies it can see …
+        var eu = g.units[e];
+        if (eu.p !== p && !UNITS[eu.t].civ && P.vis[eu.i] && hdist(geo, eu.i, t) <= 3) v -= 12;
+      }
+      for (var cid in P.memo) if (P.memo[cid][1] !== p && hdist(geo, P.memo[cid][0], t) <= 5) v -= 8;   // … and from their cities
       if (v > bv) { bv = v; best = t; }
     }
     return best;
@@ -1926,7 +1940,7 @@
     };
     for (var p = 0; p < g.players.length; p++) {
       var P = g.players[p];
-      for (var i = 0; i < N; i++) tmp[i] = P.known[i] ? P.kown[i] + 2 : 0;
+      for (var i = 0; i < N; i++) tmp[i] = (P.known[i] ? P.kown[i] + 2 : 0) + (P.vis[i] ? 8 : 0);
       var memo = [];
       for (var cid in P.memo) memo.push([+cid].concat(P.memo[cid]));
       o.players.push({ name: P.name, color: P.color, k: P.k, d: P.d, gold: P.gold, alive: P.alive, cap: P.cap, st: P.st, sc: P.sc,
@@ -1939,7 +1953,7 @@
     for (k = 0; k < g.cities.length; k++) {
       var c = g.cities[k];
       o.cities.push({ id: c.id, name: c.name, p: c.p, i: c.i, pop: c.pop, food: c.food, prod: c.prod, hp: c.hp, b: Object.keys(c.b).filter(function (x) { return c.b[x]; }),
-        q: c.q.slice(), tiles: c.tiles.slice(), cap: c.cap, focus: c.focus, t0: c.t0, o: c.o, hit: c.hit });
+        q: c.q.slice(), tiles: c.tiles.slice(), work: c.work.slice(), cap: c.cap, focus: c.focus, t0: c.t0, o: c.o, hit: c.hit });
     }
     return JSON.parse(JSON.stringify(o));
   }
@@ -1967,14 +1981,17 @@
       if (op.st) for (var sk in P.st) P.st[sk] = Math.max(0, op.st[sk] | 0);
       P.sc = Array.isArray(op.sc) ? op.sc.map(function (x) { return Math.max(0, x | 0); }) : [];
       tmp.fill(0); unrle(String(op.kn || ''), tmp);
-      for (i = 0; i < N; i++) { var v = tmp[i]; if (v) { P.known[i] = 1; P.kown[i] = v - 2; } }
+      var anyVis = false;
+      for (i = 0; i < N; i++) { var v = tmp[i] & 7; if (v) { P.known[i] = 1; P.kown[i] = v - 2; } if (tmp[i] & 8) { P.vis[i] = 1; anyVis = true; } }
+      P.visSaved = anyVis;
       if (Array.isArray(op.memo)) op.memo.forEach(function (m) { if (Array.isArray(m) && m.length >= 7) { P.memo[m[0]] = m.slice(1); if (m[1] >= 0 && m[1] < N) P.mc[m[1]] = m[0]; } });
       if (op.ai && typeof op.ai === 'object') {
         var a = op.ai;
         P.ai = { mode: ['peace', 'gather', 'march', 'siege'].indexOf(a.mode) >= 0 ? a.mode : 'peace', tgt: a.tgt | 0, tgtI: a.tgtI == null ? -1 : a.tgtI | 0,
           rally: a.rally == null ? -1 : a.rally | 0, army: Array.isArray(a.army) ? a.army.map(function (x) { return x | 0; }) : [], modeT: a.modeT | 0, cool: a.cool | 0,
           sites: a.sites && typeof a.sites === 'object' ? JSON.parse(JSON.stringify(a.sites)) : {},
-          wait: a.wait && typeof a.wait === 'object' ? JSON.parse(JSON.stringify(a.wait)) : {}, noSite: a.noSite | 0 };
+          wait: a.wait && typeof a.wait === 'object' ? JSON.parse(JSON.stringify(a.wait)) : {}, noSite: a.noSite | 0,
+          bad: a.bad && typeof a.bad === 'object' ? JSON.parse(JSON.stringify(a.bad)) : {} };
       }
       g.players.push(P);
     }
@@ -1985,6 +2002,8 @@
       (oc.b || []).forEach(function (x) { if (B[x]) c.b[x] = 1; });
       (oc.q || []).forEach(function (x) { if (ITEM[x] && c.q.length < 5) c.q.push(x); });
       (oc.tiles || []).forEach(function (t) { t = t | 0; if (t >= 0 && t < N && !g.tc[t]) { g.tc[t] = c.id; c.tiles.push(t); } });
+      if (Array.isArray(oc.work)) oc.work.forEach(function (t) { t = t | 0; if (g.tc[t] === c.id && t !== c.i && c.work.length < c.pop) c.work.push(t); });
+      else c.work = null;
       g.cities.push(c); g.cityById[c.id] = c; g.cityAt[c.i] = c.id;
     });
     (Array.isArray(o.units) ? o.units : []).forEach(function (a) {
@@ -1997,9 +2016,9 @@
       if (slot[u.i]) return;   // a corrupt double: drop it
       g.units.push(u); g.unitById[u.id] = u; slot[u.i] = u.id;
     });
-    for (var k = 0; k < g.cities.length; k++) chooseWork(g, g.cities[k]);
+    for (var k = 0; k < g.cities.length; k++) if (!g.cities[k].work) chooseWork(g, g.cities[k]);
     if (g.cur >= g.players.length) g.cur = 0;
-    updateAllVis(g);
+    for (p = 0; p < g.players.length; p++) { if (!g.players[p].visSaved) updateVis(g, p); delete g.players[p].visSaved; }
     return g;
   }
   // Checks the invariants the tests (and a paranoid load) care about; returns a list of problems.

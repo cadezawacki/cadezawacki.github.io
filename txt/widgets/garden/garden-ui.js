@@ -1,4 +1,4 @@
-/* Plants & Garden — the panel (lazy-loaded by garden.js on first open).
+/* Plants & Garden — the panel (lazy-loaded by garden-core.js on first open).
  *
  * Reads everything from window.__cadeGarden (Model, state(), persist(), local prefs,
  * the library loader) and sets __cadeGarden.ui = { open, close }.
