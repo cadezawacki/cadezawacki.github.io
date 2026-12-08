@@ -1,4 +1,4 @@
-/* Time Tracker — the panel. Loaded by timetracker.js on the first open (it reads
+/* Time Tracker — the panel. Loaded by timetracker-core.js on the first open (it reads
  * window.__cadeTimeTracker: the Model, the synced state and the data helpers).
  *
  * Layout: the timer bar (description, project, start / stop, elapsed, today and

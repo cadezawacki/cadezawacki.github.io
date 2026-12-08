@@ -186,7 +186,15 @@ section('top / worst N with tie-breaks', function () {
   var top = M.ranked(s, ix, 'm', 'top', 10).map(function (x) { return x.t.n; });
   eq(top, ['Alien', 'Blade Runner', 'Arrival', 'Heat', 'Cats'], 'top: rating, then liked, then more entries');
   var worst = M.ranked(s, ix, 'm', 'worst', 3).map(function (x) { return x.t.n; });
-  eq(worst, ['Cats', 'Heat', 'Arrival'], 'worst: rating up, unliked first, fewer entries, then recent');
+  eq(worst, ['Cats'], 'worst: four stars and up stay off it');
+  // Worst tie-breaks: same rating → unliked first, then fewer entries, then most recent.
+  var w = M.emptyState();
+  [['P', 0, 1, '2026-02-01'], ['Q', 1, 1, '2026-03-01'], ['R', 0, 2, '2026-01-01'], ['S', 0, 1, '2026-04-01']].forEach(function (x) {
+    M.upsertTitle(w, { id: 'x:' + x[0], k: 'm', n: x[0] }, 1);
+    for (var i = 0; i < x[2]; i++) M.addEntry(w, { id: 'w' + x[0] + i, t: 'x:' + x[0], d: x[3], r: 4, lk: x[1] }, 2);
+  });
+  M.upsertTitle(w, { id: 'x:T', k: 'm', n: 'T' }, 1); M.addEntry(w, { id: 'wT', t: 'x:T', d: '2026-01-01', r: 7 }, 2);
+  eq(M.ranked(w, M.index(w), 'm', 'worst', 10).map(function (x) { return x.t.n; }), ['S', 'P', 'R', 'Q', 'T'], 'worst: unliked, fewer entries, recent; 3.5★ still counts');
   eq(M.ranked(s, ix, 'm', 'top', 2).length, 2, 'N caps the list');
   // Same rating, same like, same count → most recently logged first, then title.
   var s2 = M.emptyState();
@@ -194,7 +202,7 @@ section('top / worst N with tie-breaks', function () {
   eq(M.ranked(s2, M.index(s2), 'b', 'top', 5).map(function (x) { return x.t.n; }), ['C', 'A', 'B'], 'recent first, then A→Z');
   // Unrated titles never appear.
   M.upsertTitle(s2, { id: 'x:U', k: 'b', n: 'Unrated' }, 3);
-  eq(M.ranked(s2, M.index(s2), 'b', 'worst', 5).length, 3, 'unrated excluded');
+  eq(M.ranked(s2, M.index(s2), 'b', 'top', 5).length, 3, 'unrated excluded');
   // A rating given without a log counts.
   M.setRating(s2, 'x:U', 1, 4);
   eq(M.ranked(s2, M.index(s2), 'b', 'worst', 1)[0].t.n, 'Unrated', 'rating without a log ranks');

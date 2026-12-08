@@ -69,6 +69,7 @@
       g: { k: 'g', label: 'Game', plural: 'Games', icon: '🎮', verb: 'Played', did: 'played', again: 'Replay', want: 'Backlog', by: 'Studio', byPl: 'Studios', noun: 'game', nouns: 'games' },
     };
     var KIND_ORDER = ['m', 't', 'b'];
+    var WORST_BELOW = 8;   // half stars: worst lists hold titles rated under four stars
     var ALL_KINDS = ['m', 't', 'b', 'g'];
     var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -664,6 +665,8 @@
         if (t && t.k === kind && !seen[id]) { seen[id] = 1; out.push({ t: t, pinned: true }); }
       });
       var auto = autoRank(s, ix, kind, dir);
+      // A worst list is for the misses: four stars and up stay off it (unless pinned there).
+      if (dir === 'worst') auto = auto.filter(function (t) { return effRating(s, ix, t) < WORST_BELOW; });
       for (var i = 0; i < auto.length && out.length < n; i++) if (!seen[auto[i].id]) out.push({ t: auto[i], pinned: false });
       return out.slice(0, n);
     }
@@ -1778,7 +1781,7 @@
     var pins = items.filter(function (x) { return x.pinned; }).length;
     return '<button type="button" class="mdy-lcard" data-act="list" data-l="' + key + '">' + strip(items.map(function (x) { return x.t; })) +
       '<b>' + (dir === 'top' ? 'My top ' : 'My worst ') + n + ' ' + K[k].nouns + '</b>' +
-      '<span>' + (items.length ? Model.plural(items.length, K[k].noun) + (pins ? ' · ' + pins + ' pinned' : ' · by rating') : 'Rate some ' + K[k].nouns + ' to fill this') + '</span></button>';
+      '<span>' + (items.length ? Model.plural(items.length, K[k].noun) + (pins ? ' · ' + pins + ' pinned' : ' · by rating') : dir === 'worst' && ix.counts[k] ? 'Nothing under four stars yet' : 'Rate some ' + K[k].nouns + ' to fill this') + '</span></button>';
   }
   function listsHtml() {
     var kinds = P.kind ? [P.kind] : KO, out = '<div class="mdy-sec">' + ml('Rankings') + '</div><div class="mdy-lgrid">';
@@ -1810,7 +1813,7 @@
     if (m) {
       var pins = items.filter(function (x) { return x.pinned; }).length;
       out += '<div class="mdy-lhead"><p class="mdy-fine">' + (m[1] === 'top' ? 'Highest rated first; ties go to ♥, then more ' + (m[2] === 'b' ? 'rereads' : 'rewatches') + ', then most recent.' :
-        'Lowest rated first; ties go to unliked, then fewer entries.') + ' Pin a title to keep it in place, or drag ≡ to reorder.</p>' +
+        'Lowest rated first, under four stars only; ties go to unliked, then fewer entries.') + ' Pin a title to keep it in place, or drag ≡ to reorder.</p>' +
         '<div class="mdy-bar"><span class="mdy-seg" role="group" aria-label="List length">' + [5, 10, 25, 50].map(function (n) {
           return '<button type="button" data-act="topn" data-n="' + n + '" class="' + (state.cfg.topN === n ? 'on' : '') + '" aria-pressed="' + (state.cfg.topN === n) + '">' + n + '</button>';
         }).join('') + '</span><span class="mdy-sp"></span>' + (pins ? '<button type="button" class="mdy-link" data-act="unpin-all">Reset to ratings</button>' : '') + '</div></div>';
@@ -1819,7 +1822,7 @@
         '<div class="mdy-bar"><button type="button" class="mdy-btn" data-act="list-add">' + I.plus + ' Add titles</button><span class="mdy-sp"></span>' +
         '<span class="mdy-fine">' + Model.plural(items.length, 'title') + (L.rk ? ' · ranked' : '') + '</span></div></div>';
     }
-    if (!items.length) return out + '<div class="mdy-none">' + (m ? 'Rate some ' + K[m[2]].nouns + ' in your diary and they’ll line up here.' : 'Empty for now — add titles here or from any title’s page.') + '</div>';
+    if (!items.length) return out + '<div class="mdy-none">' + (m ? (m[1] === 'worst' && ix.counts[m[2]] ? 'Nothing rated under four stars yet — lucky you.' : 'Rate some ' + K[m[2]].nouns + ' in your diary and they’ll line up here.') : 'Empty for now — add titles here or from any title’s page.') + '</div>';
     out += '<ol class="mdy-lrows' + (ranked ? ' ranked' : '') + '">' + items.map(function (x, i) {
       var t = x.t, r = Model.effRating(state, ix, t);
       return '<li class="mdy-lrow' + (x.pinned ? ' pinned' : '') + '" data-id="' + esc(t.id) + '" tabindex="-1">' +
@@ -1915,8 +1918,10 @@
       var yk = Object.keys(st.years).sort().slice(-12);
       out += colChart('By year', yk.map(function (k) { return ["'" + k.slice(2), st.years[k], k]; }), 'entries', ['Year', 'Entries']);
     }
+    // Decades run continuously from the oldest to the newest, empty ones included.
     var dk = Object.keys(st.decades).map(Number).sort(function (a, b) { return a - b; });
-    if (dk.length) out += colChart('By decade of release', dk.map(function (d) { return [String(d).slice(-2) + 's', st.decades[d], d + 's']; }), 'entries', ['Decade', 'Entries']);
+    if (dk.length > 1) { var d0 = dk[0], d1 = dk[dk.length - 1]; dk = []; for (var dd = Math.max(d0, d1 - 150); dd <= d1; dd += 10) dk.push(dd); }
+    if (dk.length) out += colChart('By decade of release', dk.map(function (d) { return [dk.length > 8 && d % 20 ? '' : (dk.length > 6 ? "'" : '') + String(d).slice(-2), st.decades[d] || 0, d + 's']; }), 'entries', ['Decade', 'Entries']);
     var wd = [];
     for (var i = 0; i < 7; i++) { var dI = (i + prefs.wk) % 7; wd.push([Model.DOW[dI].charAt(0), st.dow[dI], Model.DOW[dI]]); }
     out += colChart('By weekday', wd, 'entries', ['Weekday', 'Entries']);
@@ -1949,7 +1954,7 @@
       (kk !== 'b' ? readout('Hours', st.minutes ? Model.fmtHours(st.minutes) : dash()) : '') +
       (kk === 'b' || st.pages ? readout('Pages', st.pages ? num(st.pages) : dash()) : '') +
       readout('Avg rating', st.avg ? st.avg.toFixed(1) + '<span class="mdy-u">★</span>' : dash()) +
-      readout('New to you', num(rv.fresh), 'first time') + readout('Liked', num(st.liked)) + '</div>';
+      readout('New to you', num(rv.fresh), 'first time') + readout('Liked', st.liked ? num(st.liked) : dash()) + '</div>';
     if (rv.goal.target) out += goalCard(P.yYear);
     if (rv.best.length) {
       out += '<div class="mdy-sec">' + ml('Favorites') + '</div><div class="mdy-fav">' + rv.best.slice(0, 5).map(function (t, i) {

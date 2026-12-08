@@ -1470,11 +1470,17 @@
 
     // ---- labels & summaries ------------------------------------------------------------------------
     function plantLabel(p) { return p.n + (p.v ? ' · ' + p.v : ''); }
+    // "Water Monstera", "Check Fern for pests"; done: "Watered Monstera", "Checked Fern for pests".
+    function taskText(t, label, done) {
+      if (t === 'x') return (done ? 'Checked ' : 'Check ') + label + ' for pests';
+      if (t === 's') return (done ? 'Sowed more ' : 'Sow more ') + label;
+      return (done ? TASK[t].verb : TASK[t].n) + ' ' + label;
+    }
     function icon(p) { return p.ic || (own(CAT, p.cat) ? CAT[p.cat].ic : '🌱'); }
     function mdCell(s) { return String(s).replace(/\\/g, '\\\\').replace(/\|/g, '\\|'); }
     function dueWord(days) { return days < 0 ? (-days === 1 ? '1 day overdue' : -days + ' days overdue') : days === 0 ? 'today' : days === 1 ? 'tomorrow' : 'in ' + days + ' days'; }
     function itemText(st, x) {
-      if (x.kind === 'task') return TASK[x.t].n + ' ' + plantLabel(x.p);
+      if (x.kind === 'task') return taskText(x.t, plantLabel(x.p));
       if (x.kind === 'stage') return plantLabel(x.p) + ': ready for ' + x.next.n + '?';
       var how = x.p.how === 'indoor' ? 'Start ' + plantLabel(x.p) + ' indoors' : x.p.how === 'direct' ? 'Sow ' + plantLabel(x.p) : 'Plant ' + plantLabel(x.p);
       return how + (x.win && x.win[1] !== x.win[0] ? ' (window until ' + fmtDM(x.win[1]) + ')' : '');
@@ -1560,7 +1566,7 @@
       makeBed: makeBed, updateBed: updateBed, setCell: setCell, removeBed: removeBed, spacing: spacing, bedReport: bedReport,
       toGrams: toGrams, addHarvest: addHarvest, removeHarvest: removeHarvest, harvestYears: harvestYears, harvestStats: harvestStats,
       fmtWeight: fmtWeight, fmtLen: fmtLen, fmtTemp: fmtTemp,
-      plantLabel: plantLabel, icon: icon, mdCell: mdCell, dueWord: dueWord, itemText: itemText, summaryToday: summaryToday, summaryPlant: summaryPlant,
+      plantLabel: plantLabel, taskText: taskText, icon: icon, mdCell: mdCell, dueWord: dueWord, itemText: itemText, summaryToday: summaryToday, summaryPlant: summaryPlant,
       insertPlan: insertPlan, reminder: reminder, validPic: validPic, libFields: libFields,
     };
   })();

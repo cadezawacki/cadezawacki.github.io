@@ -2605,7 +2605,8 @@
         if (l === 0 && !P.prefs.custom[P.skill]) P.prefs.custom[P.skill] = customCfg(P.skill);
         savePrefs();
         endSession();
-        if (l) closeSheet(); else paintSheet();
+        if (l) closeSheet();
+        else { paintSheet(); var cu = P.sheetEl.querySelector('.et-custom'); if (cu && cu.scrollIntoView) cu.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
         render();
         break;
       }

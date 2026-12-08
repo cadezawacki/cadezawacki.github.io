@@ -339,12 +339,25 @@
     if (force || html !== P.html || key !== P.key) {
       var keep = key === P.key ? P.main.scrollTop : (fresh ? 0 : P.scroll[key] || 0);
       hideTip();
+      var had = P.main.contains(doc().activeElement), fk = had ? focusKey(doc().activeElement) : '';
       P.main.innerHTML = html;
       P.html = html;
       P.main.scrollTop = keep;
+      // The focused control was replaced: focus its twin (same action), else the panel, so keys stay here.
+      if (had) {
+        var twin = fk ? P.main.querySelector(fk) : null;
+        try { (twin || P.root).focus({ preventScroll: true }); } catch (e) {}
+      }
     }
     P.key = key;
     paintThumbs();
+  }
+  function focusKey(el) {
+    if (!el || !el.getAttribute) return '';
+    var parts = ['data-act', 'data-id', 'data-t', 'data-f', 'data-k', 'data-v', 'data-g', 'data-i', 'data-se', 'data-c'].filter(function (a) { return el.hasAttribute(a); }).map(function (a) {
+      return '[' + a + '="' + String(el.getAttribute(a)).replace(/["\\]/g, '\\$&') + '"]';
+    });
+    return parts.length ? el.tagName.toLowerCase() + parts.join('') : '';
   }
   function renderTabs() {
     var cur = tabOf(P.view), d = M.dueItems(st(), P.today, 0), n = d.due;
@@ -353,7 +366,11 @@
       return '<button type="button" role="tab" class="gd-tab' + (on ? ' on' : '') + '" data-tab="' + t[0] + '" aria-selected="' + on + '">' + t[1] +
         (t[0] === 'today' && n ? ' <span class="gd-badge' + (d.over ? ' over' : '') + '">' + n + '</span>' : '') + '</button>';
     }).join('');
-    if (P.tabsHtml !== html) { P.tabs.innerHTML = html; P.tabsHtml = html; }
+    if (P.tabsHtml !== html) {
+      var a = doc().activeElement, ft = a && P.tabs.contains(a) ? a.getAttribute('data-tab') : '';
+      P.tabs.innerHTML = html; P.tabsHtml = html;
+      if (ft) { var tb = P.tabs.querySelector('[data-tab="' + ft + '"]'); if (tb) try { tb.focus({ preventScroll: true }); } catch (e) {} }
+    }
   }
   function head(title, sub, right) {
     return '<div class="gd-head"><button type="button" class="gd-back" data-act="back" aria-label="Back">' + SVG.back + '</button>' +
@@ -469,8 +486,8 @@
     var snz = p.care[t] && p.care[t].s;
     if (!markDone(p, t)) return;
     var i = P.doneNow.length;
-    P.doneNow.push({ i: i, pid: pid, t: t, loc: M.groupOf(p), ic: M.TASK[t].ic, text: M.TASK[t].verb + ' ' + M.plantLabel(p), sub: 'just now', undone: false });
-    showUndo(M.TASK[t].verb + ' ' + p.n, function () {
+    P.doneNow.push({ i: i, pid: pid, t: t, loc: M.groupOf(p), ic: M.TASK[t].ic, text: M.taskText(t, M.plantLabel(p), true), sub: 'just now', undone: false });
+    showUndo(M.taskText(t, p.n, true), function () {
       var q = plantById(pid);
       if (q) { M.unlogTask(q, t, P.today, nowS()); if (snz) M.setCare(q, t, { s: snz }, P.today, nowS()); save(); }
       P.doneNow[i].undone = true;
@@ -1840,7 +1857,7 @@
       case 'care-row': P.open[t] = !P.open[t]; render(); break;
       case 'care-done': {
         p = plantById(P.pid);
-        if (p && markDone(p, t)) { var pid0 = p.id; showUndo(M.TASK[t].verb + ' ' + p.n, function () { var q = plantById(pid0); if (q) { M.unlogTask(q, t, P.today, nowS()); save(); } }); render(); }
+        if (p && markDone(p, t)) { var pid0 = p.id; showUndo(M.taskText(t, p.n, true), function () { var q = plantById(pid0); if (q) { M.unlogTask(q, t, P.today, nowS()); save(); } }); render(); }
         break;
       }
       case 'care-snz': p = plantById(P.pid); if (p) { M.snooze(p, t, M.addDays(P.today, +b.getAttribute('data-days')), nowS()); save(); render(); } break;
@@ -1956,16 +1973,17 @@
       // stage editor
       case 'se-up': case 'se-down': case 'se-del': case 'se-add': {
         seRead();
-        var L = P.se.list, si = +b.getAttribute('data-i');
+        var L = P.se.list, si = +b.getAttribute('data-i'), at = -1;
         if (a === 'se-up' && si > 0) L.splice(si - 1, 0, L.splice(si, 1)[0]);
         else if (a === 'se-down' && si < L.length - 1) L.splice(si + 1, 0, L.splice(si, 1)[0]);
         else if (a === 'se-del' && L.length > 1) { var gone = L.splice(si, 1)[0]; if (P.se.loop === gone.id) P.se.loop = ''; }
         else if (a === 'se-add') {
           var endAt = L.length && L[L.length - 1].k === 'end' ? L.length - 1 : L.length;
           L.splice(endAt, 0, { id: seSlug('New stage'), n: 'New stage', d: 14, wm: 1, fm: 1, k: '', io: 0, dk: '' });
+          at = endAt;
         }
         render(true);
-        if (a === 'se-add') { var ins = P.main.querySelectorAll('[data-se="n"]'), last = ins[Math.min(ins.length - 1, L.length - 1)]; if (last) { last.focus(); last.select(); } }
+        if (at >= 0) { var ni2 = P.main.querySelector('[data-se="n"][data-i="' + at + '"]'); if (ni2) { ni2.focus(); ni2.select(); } }
         break;
       }
       case 'se-save': seSave(); break;

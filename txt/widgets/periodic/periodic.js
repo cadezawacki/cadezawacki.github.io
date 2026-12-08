@@ -887,6 +887,24 @@
     toast('Inserted ' + what + ' into the note', 'success', 1500);
   }
 
+  // Replace a container's markup without dropping keyboard focus: the control that had it
+  // (matched by its data-* key) gets it back, or the panel root does.
+  var FOCUS_KEYS = ['data-filter', 'data-color-by', 'data-unit', 'data-preset', 'data-act', 'data-start', 'data-fill', 'data-pool', 'data-open', 'data-uncompare', 'data-ans'];
+  function setHtml(box, html) {
+    var a = P.el.ownerDocument.activeElement, key = null;
+    if (a && a !== box && box.contains(a)) {
+      key = '';
+      for (var i = 0; i < FOCUS_KEYS.length && !key; i++) {
+        if (a.hasAttribute(FOCUS_KEYS[i])) key = '[' + FOCUS_KEYS[i] + '="' + String(a.getAttribute(FOCUS_KEYS[i])).replace(/["\\]/g, '') + '"]';
+      }
+    }
+    box.innerHTML = html;
+    if (key === null) return;
+    var n = key ? box.querySelector(key) : null;
+    if (n) { try { n.focus({ preventScroll: true }); } catch (x) {} }
+    else focusRoot();
+  }
+
   // =========================================================================
   // Grid
   // =========================================================================
@@ -1097,7 +1115,7 @@
     }
     var active = (f && Object.keys(f.set).length) || P.hl;
     if (active) h += '<button type="button" class="pt-link" data-act="clear-filter">Show all <kbd>Esc</kbd></button>';
-    P.legend.innerHTML = h;
+    setHtml(P.legend, h);
   }
 
   // ---- mode bar / temperature bar ---------------------------------------------------------------
@@ -1116,21 +1134,21 @@
     }
     h += '<span class="pt-sp"></span><button type="button" class="pt-ib' + (prefs.zoom ? ' on' : '') + '" data-act="zoom" aria-pressed="' + (prefs.zoom ? 'true' : 'false') + '" title="' + (prefs.zoom ? 'Fit the table to the panel' : 'Bigger cells (scrolls sideways)') + '">' +
       (prefs.zoom ? '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21M7.5 10.5h6"/></svg>Fit' : '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21M7.5 10.5h6M10.5 7.5v6"/></svg>Zoom') + '</button>';
-    P.modeBar.innerHTML = h;
+    setHtml(P.modeBar, h);
     renderTempBar();
   }
   function renderTempBar() {
     var bar = P.tempBar;
-    if (prefs.mode !== 'phase') { bar.hidden = true; bar.innerHTML = ''; return; }
+    if (prefs.mode !== 'phase') { bar.hidden = true; setHtml(bar, ''); return; }
     bar.hidden = false;
     var v = Model.fromK(prefs.T, prefs.tu);
-    bar.innerHTML = '<div class="pt-trow"><span class="pt-ml">Temperature</span>' +
+    setHtml(bar, '<div class="pt-trow"><span class="pt-ml">Temperature</span>' +
       '<input type="range" class="pt-trange" min="0" max="1000" step="1" value="' + Model.kToSlider(prefs.T) + '" aria-label="Temperature" aria-valuetext="' + esc(Model.fmtTemp(prefs.T, prefs.tu, 0)) + '">' +
       '<input type="text" class="pt-tnum pt-num" inputmode="decimal" value="' + esc(String(Math.round(v * 100) / 100)) + '" aria-label="Temperature in ' + Model.unitLabel(prefs.tu) + '">' +
       seg('Unit', [{ id: 'K', label: 'K' }, { id: 'C', label: '°C' }, { id: 'F', label: '°F' }], prefs.tu) + '</div>' +
       '<div class="pt-presets">' + PRESETS.map(function (p) {
         return '<button type="button" class="pt-chipb' + (Math.abs(p.k - prefs.T) < 0.01 ? ' on' : '') + '" data-preset="' + p.k + '">' + esc(p.label) + ' <span class="pt-num">' + esc(Model.fmtTemp(p.k, prefs.tu, 0)) + '</span></button>';
-      }).join('') + '</div>';
+      }).join('') + '</div>');
   }
   function setT(k, from) {
     prefs.T = Math.max(0, Math.min(Model.T_MAX, k));
@@ -1150,14 +1168,14 @@
   function renderTray() {
     if (!P) return;
     var list = P.compare;
-    if (!list.length) { P.tray.hidden = true; P.tray.innerHTML = ''; return; }
+    if (!list.length) { P.tray.hidden = true; setHtml(P.tray, ''); return; }
     P.tray.hidden = false;
-    P.tray.innerHTML = '<span class="pt-ml">Compare</span>' + list.map(function (z) {
+    setHtml(P.tray, '<span class="pt-ml">Compare</span>' + list.map(function (z) {
       var e = el(z);
       return '<span class="pt-tchip pt-c-' + e.c + '"><button type="button" data-open="' + z + '">' + e.s + '</button><button type="button" class="pt-tx" data-uncompare="' + z + '" aria-label="Remove ' + esc(e.n) + ' from compare">×</button></span>';
     }).join('') + '<span class="pt-sp"></span>' +
       (list.length >= 2 ? '<button type="button" class="pt-btn primary" data-act="compare">Compare ' + list.length + '</button>' : '<span class="pt-thint">Add one more from a card</span>') +
-      '<button type="button" class="pt-link" data-act="clear-compare">Clear</button>';
+      '<button type="button" class="pt-link" data-act="clear-compare">Clear</button>');
   }
   function toggleCompare(z) {
     var i = P.compare.indexOf(z);
@@ -1642,7 +1660,7 @@
     else if (qz.screen === 'fill' && qz.fill) h = fillHtml();
     else if (qz.screen === 'fillsum' && qz.fill) h = fillSumHtml();
     else { qz.screen = 'home'; h = quizHome(); }
-    P.quizEl.innerHTML = h;
+    setHtml(P.quizEl, h);
     if (qz.screen === 'home') masteryPaint();
     else if (qz.screen === 'q') paintQuestionGrid();
     else if (qz.screen === 'fill') renderFillParts();
