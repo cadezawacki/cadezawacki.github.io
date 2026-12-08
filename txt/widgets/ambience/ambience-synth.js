@@ -888,7 +888,7 @@
   // =========================================================================
   var DEFS = {
     drizzle: {
-      trim: 0.9,
+      trim: 0.78,
       build: function (L, t) {
         var E = L.E, v = L.vary;
         var bed = L.loop(E.noise('pink'), t), hp = L.filt('highpass', 450, 0.5), bp = L.filt('peaking', 3200, 0.7), lp = L.filt('lowpass', 7000, 0.5);
@@ -908,7 +908,7 @@
       }
     },
     downpour: {
-      trim: 0.85,
+      trim: 0.62,
       build: function (L, t) {
         var E = L.E;
         var gust = L.lfo([0.051, 0.113, 0.23], [0.55, 0.3, 0.15], t);
@@ -939,7 +939,7 @@
       }
     },
     patter: {
-      trim: 1,
+      trim: 0.83,
       build: function (L, t) {
         var E = L.E;
         L.p.bed = L.gain(0.3); L.p.blp = L.filt('lowpass', 900, 0.6);
@@ -958,7 +958,7 @@
           L.tex(v, t, 1, 1, P.sv[v]);
           L.tex(v, t, 0.894, 0.55, P.sv[v]);
         }
-        L.set(P.sv[v].gain, 1, t, 0.3);
+        L.set(P.sv[v].gain, { window: 1, roof: 0.92, tent: 1.05 }[v] || 1, t, 0.3);
         var bed = { window: [0.32, 900], roof: [0.22, 1500], tent: [0.34, 1000] }[v] || [0.3, 900];
         L.set(P.bed.gain, bed[0], t, 0.4); L.set(P.blp.frequency, bed[1], t, 0.4);
         L.set(P.drum.gain, v === 'roof' ? 0.55 : 0, t, 0.4);
@@ -975,7 +975,7 @@
       }
     },
     wind: {
-      trim: 1,
+      trim: 1.15,
       build: function (L, t) {
         var E = L.E, P = L.p;
         P.gust = L.lfo([0.031, 0.067, 0.113, 0.19], [0.5, 0.3, 0.15, 0.08], t);
@@ -1010,7 +1010,7 @@
       }
     },
     waves: {
-      trim: 1, gen: 'waves',
+      trim: 1.25, gen: 'waves',
       build: function (L, t) {
         var E = L.E, P = L.p;
         P.bed = L.gain(0.3); P.blp = L.filt('lowpass', 420, 0.6);
@@ -1051,7 +1051,7 @@
       }
     },
     stream: {
-      trim: 1,
+      trim: 0.8,
       build: function (L, t) {
         var E = L.E, P = L.p;
         P.bed = L.gain(0.2); P.bbp = L.filt('bandpass', 900, 0.5);
@@ -1072,7 +1072,7 @@
       }
     },
     birds: {
-      trim: 1, gen: 'birds',
+      trim: 0.8, gen: 'birds',
       build: function (L, t) {
         var E = L.E, P = L.p;
         P.air = L.gain(0.06);
@@ -1092,7 +1092,7 @@
       }
     },
     crickets: {
-      trim: 1,
+      trim: 0.85,
       build: function (L, t) {
         var E = L.E, P = L.p;
         P.night = L.gain(0.08);
@@ -1107,7 +1107,7 @@
       }
     },
     fire: {
-      trim: 1, gen: 'fire',
+      trim: 1.3, gen: 'fire',
       build: function (L, t) {
         var E = L.E, P = L.p;
         P.flick = L.lfo([0.07, 0.41, 0.93, 1.7], [0.4, 0.3, 0.2, 0.1], t);
@@ -1135,7 +1135,7 @@
       }
     },
     cafe: {
-      trim: 1, gen: 'cafe',
+      trim: 1.12, gen: 'cafe',
       build: function (L, t) {
         var E = L.E, P = L.p;
         P.room = L.gain(0.1);
@@ -1160,7 +1160,7 @@
       }
     },
     train: {
-      trim: 1, gen: 'train',
+      trim: 1.4, gen: 'train',
       build: function (L, t) {
         var E = L.E, P = L.p;
         P.sway = L.lfo([0.33, 0.53, 0.071], [0.5, 0.3, 0.2], t);
@@ -1190,7 +1190,7 @@
       }
     },
     fan: {
-      trim: 1,
+      trim: 1.08,
       build: function (L, t) {
         var E = L.E, P = L.p, ctx = L.ctx;
         P.alp = L.filt('lowpass', 1200, 0.5); P.air = L.gain(0.5);
@@ -1222,7 +1222,7 @@
       trim: 1,
       build: function (L, t) { L.p.c = {}; DEFS.noise.vary(L, L.vary, t); },
       vary: function (L, v, t) {
-        var P = L.p, trim = { white: 0.42, pink: 0.75, brown: 1.15 }[v] || 0.75;
+        var P = L.p, trim = { white: 0.32, pink: 0.47, brown: 0.8 }[v] || 0.47;
         Object.keys(P.c).forEach(function (k) { if (k !== v) L.set(P.c[k].gain, 0, t, 0.35); });
         if (!P.c[v]) {
           P.c[v] = L.gain(0); P.c[v].connect(L.out);
@@ -1240,7 +1240,7 @@
       play: function (L, ev, at) {
         var P = L.p, sr = L.ctx.sampleRate, k = ev.kind + (ev.tock ? '-tock' : '-tick');
         if (!P.shots[k]) P.shots[k] = L.E.buffer([shotTick(sr, ev.kind, ev.tock, L.E.seedNext())], sr);
-        var lvl = ev.kind === 'grand' ? 0.42 : ev.kind === 'pocket' ? 0.16 : 0.3;
+        var lvl = ev.kind === 'grand' ? 0.45 : ev.kind === 'pocket' ? 0.3 : 0.45;
         L.shot(P.shots[k], sr, at, lvl * ev.vel, ev.kind === 'pocket' ? 0.15 : -0.1, P.dry);
       }
     }
