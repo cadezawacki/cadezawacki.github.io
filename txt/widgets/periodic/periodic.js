@@ -966,6 +966,7 @@
         c.classList.toggle('pt-miss', t == null);
         c.classList.toggle('pt-estv', !!e.est[prefs.heat] && t != null);
         c.classList.toggle('pt-hi', t != null && t > 0.62);
+        c.classList.toggle('pt-peak', t != null && t > 0.86);
         c.style.background = t == null ? '' : heatBg(t);
         var d = Model.display(e, prefs.heat, prefs.tu);
         v = d.missing ? '–' : (d.est ? '≈' : '') + d.text;
@@ -975,7 +976,7 @@
         key = 'p' + ph;
         if (P.ckey[e.z] === key) return;
         P.ckey[e.z] = key;
-        c.classList.remove('pt-miss', 'pt-estv', 'pt-hi', 'pt-ph-s', 'pt-ph-l', 'pt-ph-g', 'pt-ph-u');
+        c.classList.remove('pt-miss', 'pt-estv', 'pt-hi', 'pt-peak', 'pt-ph-s', 'pt-ph-l', 'pt-ph-g', 'pt-ph-u');
         c.classList.add('pt-ph-' + ph);
         if (ph === 'u') c.classList.add('pt-miss');
         c.style.background = '';
@@ -984,7 +985,7 @@
         key = 'c';
         if (P.ckey[e.z] === key) return;
         P.ckey[e.z] = key;
-        c.classList.remove('pt-miss', 'pt-estv', 'pt-hi', 'pt-ph-s', 'pt-ph-l', 'pt-ph-g', 'pt-ph-u');
+        c.classList.remove('pt-miss', 'pt-estv', 'pt-hi', 'pt-peak', 'pt-ph-s', 'pt-ph-l', 'pt-ph-g', 'pt-ph-u');
         c.style.background = '';
         c.querySelector('.pt-w').textContent = e.w;
       }
@@ -1109,7 +1110,7 @@
   function renderModeBar() {
     var h = seg('Color by', [{ id: 'cat', label: 'Category' }, { id: 'heat', label: 'Heatmap' }, { id: 'phase', label: 'Phase' }], prefs.mode);
     if (prefs.mode === 'heat') {
-      h += '<select class="pt-sel" data-act="heat" aria-label="Heatmap property">' + Model.PROPS.filter(function (p) { return p.heat; }).map(function (p) {
+      h += '<select class="pt-select" data-act="heat" aria-label="Heatmap property">' + Model.PROPS.filter(function (p) { return p.heat; }).map(function (p) {
         return '<option value="' + p.k + '"' + (p.k === prefs.heat ? ' selected' : '') + '>' + esc(p.short) + '</option>';
       }).join('') + '</select>';
     }

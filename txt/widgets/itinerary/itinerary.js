@@ -729,7 +729,9 @@
       m.open = groupsOf(st, pid).filter(function (g) { return !g.win; }).length;
       return m;
     }
-    function normTitle(s) { return String(s || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim(); }
+    // Letters and digits of any script stay; punctuation, symbols and spaces collapse (ES2017-safe: no \p{…}).
+    var NON_WORD = /[\s!-\/:-@\[-`{-~\u00a1-\u00bf\u00d7\u00f7\u2000-\u2bff\u3000-\u303f\ufe10-\ufe6f\uff01-\uff0f\uff1a-\uff20\ud800-\udfff\ufe0f\u200d]+/g;
+    function normTitle(s) { return String(s || '').toLowerCase().replace(NON_WORD, ' ').trim(); }
     function rootId(it) { return it.src || it.id; }
     // Day-by-day differences between plans a and b:
     // [{ key, rows: [{ st: 'same' | 'changed' | 'a' | 'b' | 'moved', a, b, what: [...] }] }]

@@ -293,9 +293,10 @@
         acts = btn('take', id, '✓<span>Take</span>', 'take', 'Take ' + name) + btn('skip', id, 'Skip', 'q', 'Skip ' + name) + btn('snooze', id, 'Snooze', 'q', 'Snooze ' + name);
         break;
       default:
-        acts = fut ? '' : btn('take', id, '✓<span>Take</span>', 'take quiet', 'Take ' + name + ' early') + btn('skip', id, 'Skip', 'q', 'Skip ' + name);
+        acts = fut ? '' : btn('take', id, '✓<span>Take</span>', 'take quiet', 'Take ' + name + ' early');
     }
-    return '<div class="mz-row s-' + s + ' mz-c-' + cat(m) + '">' +
+    var multi = (acts.match(/data-act=/g) || []).length > 1;
+    return '<div class="mz-row s-' + s + ' mz-c-' + cat(m) + (multi ? ' multi' : '') + '">' +
       '<button type="button" class="mz-rinfo" data-act="dose" data-id="' + id + '" title="Details, time and note">' + glyph(m) +
         '<span class="mz-tx"><span class="mz-name">' + esc(name) + kindTag(m) + '</span><span class="mz-meta">' + esc(meta.join(' · ')) + '</span></span></button>' +
       '<div class="mz-ract">' + pill + '<span class="mz-acts">' + acts + '</span></div></div>';

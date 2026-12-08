@@ -236,12 +236,12 @@
   .snd-hbtn svg { width: 19px; height: 19px; }
   .snd-tools { margin: -8px 0 -8px 0; }
   .snd-btn { min-height: 44px; padding: 0 14px; }
-  .snd-btn.quiet { min-height: 40px; }
+  .snd-btn.quiet { min-height: 44px; }
   .snd-btn.icon { width: 44px; }
-  .snd-seg button { min-height: 40px; }
-  .snd-chead .snd-seg button { min-height: 36px; padding: 0 9px; }
-  .snd-chip { min-height: 36px; padding: 0 12px; }
-  .snd-refs summary { min-height: 40px; }
+  .snd-seg button { min-height: 42px; }
+  .snd-chead .snd-seg button { min-height: 40px; padding: 0 10px; }
+  .snd-chip { min-height: 44px; padding: 0 12px; }
+  .snd-refs summary { min-height: 44px; }
   .snd-refin { min-height: 44px; font-size: 16px; }
   .snd-step .snd-btn { min-width: 52px; }
 }

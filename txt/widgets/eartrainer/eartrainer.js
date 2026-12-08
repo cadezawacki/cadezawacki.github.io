@@ -2377,9 +2377,18 @@
     try { P.root.focus({ preventScroll: true }); } catch (e) {}
   }
   function paintSheet() {
-    var body = P.sheetEl.querySelector('.et-sh-body'), top = body.scrollTop;
+    var body = P.sheetEl.querySelector('.et-sh-body'), top = body.scrollTop, ae = P.el.ownerDocument.activeElement, sel = null;
+    if (ae && body.contains(ae)) {
+      sel = ['data-act', 'data-id', 'data-k', 'data-v', 'data-l', 'data-pref'].filter(function (a) { return ae.hasAttribute(a); })
+        .map(function (a) { return '[' + a + '="' + String(ae.getAttribute(a)).replace(/["\\]/g, '\\$&') + '"]'; }).join('');
+    }
     body.innerHTML = P.sheet === 'levels' ? levelsHtml() : P.sheet === 'hints' ? hintsHtml() : settingsHtml();
     body.scrollTop = top;
+    if (sel != null) {
+      var el = null;
+      try { el = sel && body.querySelector(sel); } catch (e) {}
+      try { (el || P.sheetEl.querySelector('.et-sh-x')).focus({ preventScroll: true }); } catch (e) {}
+    }
   }
   function levelsHtml() {
     var sk = P.skill, L = Model.LEVELS[sk], u = unlockedLvl(sk), cur = curLevel(sk), h = '<div class="et-lvls" role="radiogroup" aria-label="Levels">';

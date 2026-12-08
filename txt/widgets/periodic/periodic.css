@@ -78,7 +78,7 @@
 }
 .pt-seg button.on { background: var(--surface); color: var(--text); font-weight: 600; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12); }
 [data-theme="dark"] .pt-seg button.on { background: var(--surface-hover); }
-.pt-sel {
+.pt-select {
   font: inherit; font-size: var(--text-sm); min-height: 34px; padding: 4px 8px; border-radius: var(--radius-md, 6px);
   border: 1px solid var(--border); background: var(--surface); color: var(--text); max-width: 190px; cursor: pointer;
 }
@@ -198,6 +198,9 @@
 .pt-m-heat .pt-cell { border-color: transparent; background: var(--surface-2); }
 .pt-m-heat .pt-cell .pt-s, .pt-m-phase .pt-cell .pt-s { color: var(--text); }
 .pt-m-heat .pt-cell.pt-hi .pt-s, .pt-m-heat .pt-cell.pt-hi .pt-n, .pt-m-heat .pt-cell.pt-hi .pt-nm, .pt-m-heat .pt-cell.pt-hi .pt-w { color: #fff; opacity: 1; }
+/* dark theme: the top of the ramp turns light, so its ink turns dark */
+[data-theme="dark"] .pt-m-heat .pt-cell.pt-peak .pt-s, [data-theme="dark"] .pt-m-heat .pt-cell.pt-peak .pt-n,
+[data-theme="dark"] .pt-m-heat .pt-cell.pt-peak .pt-nm, [data-theme="dark"] .pt-m-heat .pt-cell.pt-peak .pt-w { color: var(--surface); }
 .pt-m-heat .pt-phc, .pt-m-phase .pt-phc { border-color: var(--border); }
 .pt-grid .pt-cell.pt-miss, .pt-sw.pt-miss, .pt-lchip.pt-miss i {
   background-color: var(--surface);
@@ -281,6 +284,7 @@
 
 /* ---- sheets (detail card, compare) ---- */
 .pt-scrim { position: absolute; inset: 0; z-index: 4; background: color-mix(in srgb, var(--text) 16%, transparent); }
+[data-theme="dark"] .pt-scrim { background: color-mix(in srgb, var(--bg) 55%, transparent); }
 .pt-scrim[hidden], .pt-sheet[hidden] { display: none; }
 .pt-sheet {
   position: absolute; z-index: 5; top: 0; right: 0; bottom: 0; width: min(500px, 100%);
@@ -554,11 +558,11 @@
 }
 /* touch: 44px targets, 16px inputs (no zoom on focus) */
 @media (pointer: coarse) {
-  .pt-btn, .pt-sel { min-height: 44px; }
+  .pt-btn, .pt-select { min-height: 44px; }
   .pt-ib { min-width: 44px; height: 44px; }
   .pt-tab, .pt-seg button { min-height: 40px; }
   .pt-chipb, .pt-lchip, .pt-tchip button, .pt-rev, .pt-link { min-height: 40px; }
-  .pt-root input[type="text"], .pt-root input[type="search"], .pt-sel { font-size: 16px; min-height: 44px; }
+  .pt-root input[type="text"], .pt-root input[type="search"], .pt-select { font-size: 16px; min-height: 44px; }
   .pt-sr { min-height: 48px; }
   .pt-mode { min-height: 56px; }
   .pt-chal { min-height: 52px; }

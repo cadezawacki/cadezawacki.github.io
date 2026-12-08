@@ -1610,15 +1610,20 @@
     P.dirty = false;
     var oldKey = P.shownKey, key = viewKey();
     if (oldKey) P.scrolls[oldKey] = P.main.scrollTop;
+    var hadFocus = P.root.contains(document.activeElement) && document.activeElement !== P.root && !P.sheet.contains(document.activeElement);
     renderChrome();
-    if (P.view === 'search') { renderSearch(); P.shownKey = key; return; }
-    var v = P.view;
-    var html = v === 'watch' ? watchHtml() : v === 'lists' ? listsHtml() : v === 'stats' ? statsHtml() : v === 'title' ? titleHtml() :
-      v === 'list' ? listHtml() : v === 'year' ? yearHtml() : diaryHtml();
-    P.main.innerHTML = html;
-    P.main.scrollTop = P.scrolls[key] || 0;
+    if (P.view === 'search') renderSearch();
+    else {
+      var v = P.view;
+      var html = v === 'watch' ? watchHtml() : v === 'lists' ? listsHtml() : v === 'stats' ? statsHtml() : v === 'title' ? titleHtml() :
+        v === 'list' ? listHtml() : v === 'year' ? yearHtml() : diaryHtml();
+      P.main.innerHTML = html;
+      P.main.scrollTop = P.scrolls[key] || 0;
+      afterRender();
+    }
     P.shownKey = key;
-    afterRender();
+    // The focused control was replaced: keep focus in the panel so keys (Esc, /) still reach it.
+    if (hadFocus && !P.root.contains(document.activeElement)) { try { P.root.focus({ preventScroll: true }); } catch (e) {} }
   }
   function afterRender() {
     hydratePosters(P.main);
@@ -2254,10 +2259,11 @@
   function resheet(html) {
     var inner = P.sheet.querySelector('.mdy-sheet-in');
     if (!inner) return;
-    var st = inner.scrollTop;
+    var st = inner.scrollTop, hadFocus = inner.contains(document.activeElement);
     inner.innerHTML = html;
     inner.scrollTop = st;
     hydratePosters(inner);
+    if (hadFocus && !inner.contains(document.activeElement)) { try { inner.focus({ preventScroll: true }); } catch (e) {} }
   }
   function closeSheet() {
     if (!P || !P.sheetKind) return false;

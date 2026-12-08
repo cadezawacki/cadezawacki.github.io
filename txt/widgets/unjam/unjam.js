@@ -181,67 +181,134 @@
     return to >= rg[0] && to <= rg[1];
   }
 
+  // ---------- position tables ----------
+  // KeyTable: open addressing from a position key (an integer below 2^53) to
+  // an index — much lighter than a Map for the hundreds of thousands of
+  // positions a lot can have. StrTable is the same over a Map, for lots so big
+  // their keys are strings.
+  function hashKey(k) {
+    var lo = k >>> 0, hi = (k / 4294967296) >>> 0;
+    var h = Math.imul(lo ^ Math.imul(hi, 0x27d4eb2d), 0x9E3779B1);
+    return h ^ (h >>> 15);
+  }
+  function KeyTable(cap) {
+    var c = 1024;
+    while (c < (cap || 0) * 2) c *= 2;
+    this.cap = c; this.mask = c - 1; this.size = 0;
+    this.keys = new Float64Array(c); this.vals = new Int32Array(c).fill(-1);
+  }
+  KeyTable.prototype.get = function (k) {
+    var m = this.mask, i = hashKey(k) & m, vals = this.vals, keys = this.keys;
+    while (vals[i] >= 0) { if (keys[i] === k) return vals[i]; i = (i + 1) & m; }
+    return -1;
+  };
+  // put(k, v): the index already stored for k, else store v and return -1.
+  KeyTable.prototype.put = function (k, v) {
+    if (this.size * 2 >= this.cap) this.grow();
+    var m = this.mask, i = hashKey(k) & m, vals = this.vals, keys = this.keys;
+    while (vals[i] >= 0) { if (keys[i] === k) return vals[i]; i = (i + 1) & m; }
+    keys[i] = k; vals[i] = v; this.size++;
+    return -1;
+  };
+  KeyTable.prototype.grow = function () {
+    var ok = this.keys, ov = this.vals, c = this.cap * 2, m = c - 1;
+    this.cap = c; this.mask = m;
+    this.keys = new Float64Array(c); this.vals = new Int32Array(c).fill(-1);
+    for (var j = 0; j < ok.length; j++) {
+      if (ov[j] < 0) continue;
+      var i = hashKey(ok[j]) & m;
+      while (this.vals[i] >= 0) i = (i + 1) & m;
+      this.keys[i] = ok[j]; this.vals[i] = ov[j];
+    }
+  };
+  function StrTable() { this.map = new Map(); this.size = 0; }
+  StrTable.prototype.get = function (k) { var v = this.map.get(k); return v === undefined ? -1 : v; };
+  StrTable.prototype.put = function (k, v) {
+    var o = this.map.get(k);
+    if (o !== undefined) return o;
+    this.map.set(k, v); this.size++;
+    return -1;
+  };
+  function newTable(L) { return L.big ? new StrTable() : new KeyTable(4096); }
+  // The key after car i moves from pos[i] to `to` (pos itself is unchanged).
+  function nextKey(L, key, pos, i, to) {
+    if (!L.big) return key + (to - pos[i]) * L.MUL[i];
+    var from = pos[i];
+    pos[i] = to;
+    var k = String.fromCharCode.apply(null, pos);
+    pos[i] = from;
+    return k;
+  }
+  function I32(n) { return new Int32Array(n); }
+  function growI32(a, need) {
+    if (need <= a.length) return a;
+    var c = a.length * 2;
+    while (c < need) c *= 2;
+    var b = new Int32Array(c);
+    b.set(a);
+    return b;
+  }
+
   // ---------- the solver: breadth-first, one slide of any distance = one move ----------
-  // Solver(L, start): run(budget) explores up to `budget` positions and returns
+  // Solver(L, start): run(budget) expands up to `budget` positions and returns
   // 'solved' | 'unsolvable' | 'limit' | 'running'. Time-sliceable: call run()
   // again to go on. When solved, .path is [[car, to], …] and .dist its length.
   function Solver(L, start, opts) {
     opts = opts || {};
     this.L = L;
     this.limit = opts.limit || 4e6;
-    this.parent = new Map();
-    this.move = new Map();
-    this.q = [];
+    this.table = newTable(L);
+    this.keys = [];
+    this.parent = I32(4096);
+    this.mv = I32(4096);
     this.qi = 0;
     this.status = 'running';
     this.path = null; this.dist = -1;
-    this.scratch = new Uint8Array(L.k);
-    this.mv = [];
+    this.pos = new Uint8Array(L.k);
+    this.list = [];
     var k0 = keyOf(L, start);
-    this.parent.set(k0, null);
-    this.q.push(k0);
-    if (isGoal(L, start)) this.finish(k0);
+    this.table.put(k0, 0);
+    this.keys.push(k0);
+    this.parent[0] = -1;
+    if (isGoal(L, start)) this.finish(0);
   }
-  Solver.prototype.finish = function (key) {
-    var path = [], L = this.L, k = key;
-    while (this.parent.get(k) !== null) { path.push(this.move.get(k)); k = this.parent.get(k); }
+  Solver.prototype.finish = function (at) {
+    var path = [];
+    while (this.parent[at] >= 0) { var m = this.mv[at]; path.push([m >> 4, m & 15]); at = this.parent[at]; }
     path.reverse();
-    this.path = path.map(function (m) { return [m >> 4, m & 15]; });
+    this.path = path;
     this.dist = path.length;
     this.status = 'solved';
-    void L;
   };
   Solver.prototype.run = function (budget) {
     if (this.status !== 'running') return this.status;
-    var L = this.L, pos = this.scratch, mv = this.mv, end = budget ? this.qi + budget : Infinity;
-    var goal = L.n - L.LEN[0];
-    while (this.qi < this.q.length) {
+    var L = this.L, pos = this.pos, list = this.list, keys = this.keys, table = this.table;
+    var end = budget ? this.qi + budget : Infinity, goal = L.n - L.LEN[0];
+    while (this.qi < keys.length) {
       if (this.qi >= end) return 'running';
-      var key = this.q[this.qi++];
+      var at = this.qi++, key = keys[at];
       posOf(L, key, pos);
-      moves(L, pos, mv);
-      for (var m = 0; m < mv.length; m += 2) {
-        var i = mv[m], to = mv[m + 1], from = pos[i];
-        pos[i] = to;
-        var nk = keyOf(L, pos);
-        pos[i] = from;
-        if (this.parent.has(nk)) continue;
-        this.parent.set(nk, key);
-        this.move.set(nk, (i << 4) | to);
-        if (i === 0 && to === goal) { this.finish(nk); return this.status; }
-        this.q.push(nk);
-        if (this.parent.size > this.limit) { this.status = 'limit'; return this.status; }
+      moves(L, pos, list);
+      for (var m = 0; m < list.length; m += 2) {
+        var i = list[m], to = list[m + 1], nk = nextKey(L, key, pos, i, to), id = keys.length;
+        if (table.put(nk, id) >= 0) continue;
+        keys.push(nk);
+        if (id >= this.parent.length) { this.parent = growI32(this.parent, id + 1); this.mv = growI32(this.mv, id + 1); }
+        this.parent[id] = at;
+        this.mv[id] = (i << 4) | to;
+        if (i === 0 && to === goal) { this.finish(id); return this.status; }
+        if (id >= this.limit) { this.status = 'limit'; return this.status; }
       }
     }
     this.status = 'unsolvable';
     return this.status;
   };
-  Solver.prototype.explored = function () { return this.parent.size; };
+  Solver.prototype.explored = function () { return this.keys.length; };
   // solve(L, start) → { status, dist, path, states }
   function solve(L, start, opts) {
     var s = new Solver(L, start, opts);
     s.run(0);
-    return { status: s.status, dist: s.dist, path: s.path, states: s.parent.size };
+    return { status: s.status, dist: s.dist, path: s.path, states: s.keys.length };
   }
   function solvePuzzle(P, opts) {
     var L = compile(P);
@@ -249,28 +316,32 @@
   }
 
   // ---------- the whole state graph of a lot ----------
-  // analyze(L, start, limit) explores every position reachable from start,
-  // then measures each one's distance to the nearest exit (moves undo, so the
-  // graph is undirected). → { count, max, far: [keys at max], startDist,
-  // goals } or { count, over: true } past the limit.
+  // analyze(L, start, limit) explores every position reachable from start
+  // (keeping the edges), then measures each one's distance to the nearest exit
+  // (moves undo, so the graph is undirected). → { count, goals, max, far:
+  // [keys at max], startDist, keys, dist } or { count, over: true } past the limit.
   function analyze(L, start, limit) {
     limit = limit || 3e6;
-    var index = new Map(), keys = [], pos = new Uint8Array(L.k), mv = [], i, m;
+    var table = newTable(L), keys = [], pos = new Uint8Array(L.k), list = [], i, m;
+    var off = I32(4096), edges = I32(65536), ne = 0;
     var k0 = keyOf(L, start);
-    index.set(k0, 0); keys.push(k0);
+    table.put(k0, 0); keys.push(k0);
     for (var qi = 0; qi < keys.length; qi++) {
-      posOf(L, keys[qi], pos);
-      moves(L, pos, mv);
-      for (m = 0; m < mv.length; m += 2) {
-        var c = mv[m], from = pos[c];
-        pos[c] = mv[m + 1];
-        var nk = keyOf(L, pos);
-        pos[c] = from;
-        if (!index.has(nk)) {
-          index.set(nk, keys.length); keys.push(nk);
+      var key = keys[qi];
+      posOf(L, key, pos);
+      moves(L, pos, list);
+      if (qi + 1 >= off.length) off = growI32(off, qi + 2);
+      if (ne + list.length >= edges.length) edges = growI32(edges, ne + list.length + 1);
+      for (m = 0; m < list.length; m += 2) {
+        var nk = nextKey(L, key, pos, list[m], list[m + 1]), id = keys.length, got = table.put(nk, id);
+        if (got < 0) {
+          keys.push(nk);
           if (keys.length > limit) return { count: keys.length, over: true };
+          got = id;
         }
+        edges[ne++] = got;
       }
+      off[qi + 1] = ne;
     }
     var count = keys.length, dist = new Int32Array(count), q = new Int32Array(count), qn = 0, goal = L.n - L.LEN[0];
     for (i = 0; i < count; i++) {
@@ -280,15 +351,10 @@
     }
     var goals = qn, max = 0;
     for (var h = 0; h < qn; h++) {
-      var at = q[h], d = dist[at];
-      posOf(L, keys[at], pos);
-      moves(L, pos, mv);
-      for (m = 0; m < mv.length; m += 2) {
-        var c2 = mv[m], f2 = pos[c2];
-        pos[c2] = mv[m + 1];
-        var j = index.get(keyOf(L, pos));
-        pos[c2] = f2;
-        if (dist[j] < 0) { dist[j] = d + 1; if (d + 1 > max) max = d + 1; q[qn++] = j; }
+      var at = q[h], d = dist[at] + 1;
+      for (var e = off[at], ee = off[at + 1]; e < ee; e++) {
+        var j = edges[e];
+        if (dist[j] < 0) { dist[j] = d; if (d > max) max = d; q[qn++] = j; }
       }
     }
     var far = [];
@@ -654,7 +720,7 @@
     exitRow: exitRow, hashStr: hashStr, rng: rng,
     compile: compile, withPos: withPos, cellsOf: cellsOf, checkPuzzle: checkPuzzle,
     keyOf: keyOf, posOf: posOf, fillGrid: fillGrid, slideRange: slideRange, moves: moves, isGoal: isGoal, canMove: canMove,
-    Solver: Solver, solve: solve, solvePuzzle: solvePuzzle, analyze: analyze,
+    KeyTable: KeyTable, Solver: Solver, solve: solve, solvePuzzle: solvePuzzle, analyze: analyze,
     tierOf: tierOf, randomLot: randomLot, hardest: hardest, prune: prune, mutate: mutate, generator: generator, generate: generate, canonical: canonical,
     encode: encode, decode: decode, b64enc: b64enc, b64dec: b64dec,
     stars: stars, dateKey: dateKey, parseDay: parseDay, addDays: addDays, dailySpec: dailySpec, endlessSpec: endlessSpec, streak: streak,
