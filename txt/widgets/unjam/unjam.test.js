@@ -3,7 +3,7 @@
  * and an independent brute force), the state-graph analysis, generator
  * determinism and grading, the daily seed, the level code, stars, the
  * progress merge and the shipped packs (every level solved at its par, no
- * duplicates). */
+ * duplicates or near-duplicates). */
 'use strict';
 var fs = require('fs'), path = require('path');
 var U = require('./unjam.js');
@@ -340,6 +340,11 @@ function lot(rows) {
   ok(sizes[7] > 0 && sizes[8] > 0, '7×7 and 8×8 lots ship (' + JSON.stringify(sizes) + ')');
   ok(walls > 0, 'some lots have blocks (' + walls + ')');
   ok(packs[0].levels.every(function (l) { return !U.decode(l.code).walls.length && U.decode(l.code).n === 6; }), 'Beginner: plain 6×6');
+  // no two lots are nearly the same (one vehicle moved, added or taken away)
+  var B = require('./unjam-build.js'), all = [], nearPairs = [];
+  packs.forEach(function (pk) { pk.levels.forEach(function (l) { all.push({ id: l.id, p: B.pieces(l.code) }); }); });
+  for (var i = 0; i < all.length; i++) for (var j = i + 1; j < all.length; j++) if (B.near(all[i].p, all[j].p)) nearPairs.push(all[i].id + ' ~ ' + all[j].id);
+  ok(!nearPairs.length, 'no near-identical lots' + (nearPairs.length ? ': ' + nearPairs.join(', ') : ''));
   console.log('  shipped packs solved in ' + Math.round((Date.now() - t0) / 100) / 10 + ' s');
 })();
 

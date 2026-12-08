@@ -460,6 +460,14 @@
       if (S.down[i] > 0) { c.globalAlpha = 0.22; c.fillStyle = S.laneCol[i].fg; c.fill(); }
     }
     c.globalAlpha = 1;
+    // combo: behind the notes, so it never hides one
+    if (G.hudDirty) refreshHud(G);
+    if (G.hud.combo && !G.cdEnd) {
+      c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+      c.font = S.F.lbl; c.fillStyle = C.muted; c.fillText('COMBO', W / 2, L.comboY - 30);
+      c.font = S.F.combo; c.fillStyle = C.text; c.globalAlpha = 0.72; c.fillText(G.hud.combo, W / 2, L.comboY + 4); c.globalAlpha = 1;
+      if (G.hud.mult) { c.font = S.F.mult; c.fillStyle = C.accent; c.fillText(G.hud.mult, W / 2, L.comboY + 24); }
+    }
     // notes
     var notes = G.notes, st = G.play.st, n = notes.length, nt, s, y;
     i = G.first;
@@ -520,7 +528,6 @@
     }
     // top fade + HUD
     c.drawImage(S.fade, 0, 0, W, FADE_H);
-    if (G.hudDirty) refreshHud(G);
     var p = G.play, prog = clamp((G.vJ - 0) / (G.tl.endV || 1), 0, 1);
     c.fillStyle = C.accent; c.globalAlpha = 0.55; c.fillRect(0, 0, W * prog, 2); c.globalAlpha = 1;
     c.textBaseline = 'alphabetic';
@@ -537,11 +544,6 @@
       c.fillRect(hx, 30, hw * hv, 4);
     } else if (G.pr) {
       c.font = S.F.lbl; c.fillStyle = C.muted; c.fillText(G.pr, W / 2, 21);
-    }
-    if (G.hud.combo && !G.cdEnd) {
-      c.font = S.F.lbl; c.fillStyle = C.muted; c.fillText('COMBO', W / 2, L.comboY - 30);
-      c.font = S.F.combo; c.fillStyle = C.text; c.globalAlpha = 0.9; c.fillText(G.hud.combo, W / 2, L.comboY + 4); c.globalAlpha = 1;
-      if (G.hud.mult) { c.font = S.F.mult; c.fillStyle = C.accent; c.fillText(G.hud.mult, W / 2, L.comboY + 24); }
     }
     // judgment
     if (G.jk >= 0) {

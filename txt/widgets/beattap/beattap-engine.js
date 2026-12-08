@@ -252,6 +252,8 @@
     { id: 'velvet-switchback', name: 'Velvet Switchback', style: 'disco', bpm: 116, tonic: 11, seed: 0x1D15C0 },
     { id: 'moss-and-signal', name: 'Moss & Signal', style: 'boombap', bpm: 90, tonic: 0, seed: 0x8B0B1A }
   ];
+  // Output trim per style (dB), measured so the songs sit at a similar loudness.
+  var TRIM_DB = { chip: 3, house: 1, lofi: -3, boombap: -3, bossa: -2.5, waltz: -1.5 };
   function songDef(id) { for (var i = 0; i < SONGS.length; i++) if (SONGS[i].id === id) return SONGS[i]; return null; }
 
   // ===========================================================================
@@ -523,7 +525,7 @@
     return {
       v: VERSION, id: def.id, name: def.name, style: def.style, styleLabel: st.label, hue: st.hue, seed: def.seed,
       bpm: def.bpm, meter: meter, stepsPerBeat: 4, barSteps: barSteps, beatSec: beatSec, stepSec: stepSec, barSec: barSec, swing: swing,
-      key: meta.key, inst: { kit: st.kit, bass: st.bass, chords: st.chords, lead: st.lead, mix: st.mix.slice() },
+      key: meta.key, inst: { kit: st.kit, bass: st.bass, chords: st.chords, lead: st.lead, mix: st.mix.slice(), trim: TRIM_DB[def.style] || 0 },
       sections: secs.map(function (s) { return { name: s.name, label: s.label, bars: s.bars, bar0: s.bar0, s0: s.s0, s1: s.s1, t0: s.t0, t1: s.t1 }; }),
       totalBars: totalBars, totalSteps: totalSteps, end: T(totalSteps), dur: T(totalSteps),
       barChord: barChord, drums: drums, bass: bass, chords: chords, lead: lead, changes: changes, ev: all,

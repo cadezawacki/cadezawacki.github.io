@@ -318,7 +318,8 @@
   // inst = { kit, bass, chords, lead, mix: [drums, bass, chords, lead] }; bpm for the echo
   function Mixer(ac, inst, vol, bpm, rate) {
     this.ac = ac; this.inst = inst; this.R = resources(ac); this.K = KITS[inst.kit] || KITS.analog; this.dead = false;
-    this.out = gn(ac, vol);
+    this.trim = Math.pow(10, (inst.trim || 0) / 20);
+    this.out = gn(ac, vol * this.trim);
     var comp = ac.createDynamicsCompressor();
     comp.threshold.value = -16; comp.knee.value = 8; comp.ratio.value = 3; comp.attack.value = 0.005; comp.release.value = 0.2;
     var lim = ac.createDynamicsCompressor();
@@ -367,7 +368,7 @@
   };
   Mixer.prototype.setVolume = function (v) {
     if (this.dead) return;
-    this.out.gain.setTargetAtTime(v, this.ac.currentTime, 0.02);
+    this.out.gain.setTargetAtTime(v * this.trim, this.ac.currentTime, 0.02);
   };
   // Silence everything already queued: fade out, then disconnect the graph.
   Mixer.prototype.kill = function (fade) {

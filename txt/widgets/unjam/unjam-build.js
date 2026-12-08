@@ -57,7 +57,7 @@ var PACKS = [
 function slotsOf(gr) { return gr.pars ? gr.pars.map(function (p) { return [p, p]; }) : rep([gr.lo, gr.hi], gr.count); }
 // `pre` holds slots finished by an earlier, interrupted run (see --cache).
 function slotKey(pk, gi, si) { return pk.id + ':' + gi + ':' + si + ':' + JSON.stringify(pk.groups[gi]); }
-function buildUnit(pk, gi, from, to, log, pre, onLevel) {
+function buildUnit(pk, gi, from, to, log, pre, onLevel, avoid) {
   var gr = pk.groups[gi], slots = slotsOf(gr), seen = {}, got = [];
   for (var si = from; si < to; si++) {
     var rg = slots[si], old = pre && pre[slotKey(pk, gi, si)];
@@ -67,7 +67,7 @@ function buildUnit(pk, gi, from, to, log, pre, onLevel) {
       var t0 = Date.now(), res = U.generate('unjam:' + pk.id + ':' + gi + ':' + si + ':' + attempt, spec);
       if (res.fail) { log(pk.id + ' g' + gi + ' #' + si + ' attempt ' + attempt + ' failed'); continue; }
       var code = U.encode(res.P);
-      if (seen[code]) continue;
+      if (seen[code] || (avoid && avoid(code))) continue;
       seen[code] = 1;
       got.push({ code: code, par: res.moves, n: res.P.n, si: si });
       if (onLevel) onLevel(slotKey(pk, gi, si), got[got.length - 1]);
@@ -87,6 +87,23 @@ function units() {
   });
   return out.sort(function (a, b) { return b.cost - a.cost; });
 }
+// How alike two lots are: the pieces of one that aren't in the other, both
+// ways (a vehicle moved counts 2). NEAR or fewer is "the same lot" here.
+var NEAR = 3;
+function pieces(code) {
+  var P = U.decode(code), o = { n: P.n, set: {} };
+  P.cars.forEach(function (c) { o.set[(c.h ? 'h' : 'v') + c.len + ':' + c.r + ',' + c.c] = 1; });
+  P.walls.forEach(function (w) { o.set['w' + w] = 1; });
+  return o;
+}
+function near(a, b) {
+  if (a.n !== b.n) return false;
+  var d = 0, k;
+  for (k in a.set) if (!b.set[k] && ++d > NEAR) return false;
+  for (k in b.set) if (!a.set[k] && ++d > NEAR) return false;
+  return true;
+}
+
 // Put a pack together: groups in order, each sorted by par; duplicates dropped.
 function assemble(pk, results) {
   var seen = {}, out = [];
@@ -100,7 +117,7 @@ function assemble(pk, results) {
 }
 
 function verify(packs) {
-  var codes = {}, errs = [];
+  var codes = {}, errs = [], kept = [];
   packs.forEach(function (pk) {
     pk.levels.forEach(function (s, i) {
       var m = /^([A-Za-z0-9_-]+):(\d+)$/.exec(s), where = pk.id + ' #' + (i + 1);
@@ -109,6 +126,9 @@ function verify(packs) {
       codes[m[1]] = where;
       var P = U.decode(m[1]);
       if (P.err) { errs.push(where + ': ' + P.err); return; }
+      var pc = pieces(m[1]), twin = kept.filter(function (k) { return near(k.p, pc); })[0];
+      if (twin && twin.code !== m[1]) errs.push(where + ': nearly the same as ' + twin.where);
+      kept.push({ p: pc, code: m[1], where: where });
       var r = U.solvePuzzle(P);
       if (r.status !== 'solved' || r.dist !== +m[2]) errs.push(where + ': stored par ' + m[2] + ', solver says ' + r.status + ' ' + r.dist);
     });
@@ -152,7 +172,31 @@ if (require.main === module) {
   if (cacheFile && fs.existsSync(cacheFile)) cache = JSON.parse(fs.readFileSync(cacheFile, 'utf8'));
   function keep(k, l) { if (!cacheFile) return; cache[k] = l; fs.writeFileSync(cacheFile, JSON.stringify(cache)); }
   var t0 = Date.now(), done = [], queue = units(), running = 0, cp = require('child_process');
+  // Separate units can land on the same lot, or nearly (hill climbs meet at
+  // the same peak). Keep the first, in pack/group/slot order, and remake any
+  // lot that is within NEAR vehicle changes of one kept before it.
+  function dedupe() {
+    var kept = [];
+    function repeats(code) { var a = pieces(code); return kept.some(function (b) { return near(a, b); }); }
+    PACKS.forEach(function (pk) {
+      pk.groups.forEach(function (gr, gi) {
+        var lv = done.filter(function (r) { return r.pack === pk.id && r.gi === gi; })
+          .reduce(function (a, r) { return a.concat(r.levels); }, []).sort(function (a, b) { return a.si - b.si; });
+        lv.forEach(function (l) {
+          if (!repeats(l.code)) { kept.push(pieces(l.code)); return; }
+          var k = slotKey(pk, gi, l.si) + ':again', r = cache[k] && !repeats(cache[k].code) ? cache[k] : null;
+          if (!r) {
+            console.log(pk.id + ' g' + gi + ' #' + l.si + ' is (nearly) an earlier lot; making another');
+            r = buildUnit(pk, gi, l.si, l.si + 1, function (s) { console.log(s); }, null, null, repeats)[0];
+            if (r) keep(k, r);
+          }
+          if (r) { l.code = r.code; l.par = r.par; l.n = r.n; kept.push(pieces(r.code)); }
+        });
+      });
+    });
+  }
   function finish() {
+    dedupe();
     var lists = {};
     var packs = PACKS.map(function (p) {
       lists[p.id] = assemble(p, done.filter(function (r) { return r.pack === p.id; }));
@@ -192,4 +236,4 @@ if (require.main === module) {
   for (var j = 0; j < Math.max(1, jobs); j++) next();
 }
 
-module.exports = { PACKS: PACKS, slotKey: slotKey, buildUnit: buildUnit, units: units, assemble: assemble, verify: verify, readFile: readFile };
+module.exports = { PACKS: PACKS, slotKey: slotKey, pieces: pieces, near: near, buildUnit: buildUnit, units: units, assemble: assemble, verify: verify, readFile: readFile };

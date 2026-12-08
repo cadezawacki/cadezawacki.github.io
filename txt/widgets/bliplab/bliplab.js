@@ -1109,12 +1109,16 @@
     function normalizeLib(data, nowS) {
       var st = emptyLib();
       if (!isObj(data)) return st;
-      var g = isObj(data.gone) ? data.gone : {}, cutoff = (nowS || 0) - GONE_KEEP, byId = {};
-      for (var id in g) if (hasOwn.call(g, id) && ID_RE.test(id) && typeof g[id] === 'number' && isFinite(g[id]) && (!nowS || g[id] >= cutoff)) st.gone[id] = Math.floor(g[id]);
+      var g = isObj(data.gone) ? data.gone : {}, cutoff = (nowS || 0) - GONE_KEEP, byId = {}, all = {};
+      for (var id in g) {
+        if (!hasOwn.call(g, id) || !ID_RE.test(id) || typeof g[id] !== 'number' || !isFinite(g[id])) continue;
+        all[id] = Math.floor(g[id]);                       // every tombstone still hides older copies…
+        if (!nowS || g[id] >= cutoff) st.gone[id] = all[id]; // …but only recent ones are kept
+      }
       (Array.isArray(data.items) ? data.items : []).forEach(function (o) {
         var it = normItem(o);
         if (!it) return;
-        if (hasOwn.call(st.gone, it.id) && st.gone[it.id] >= it.u) return;
+        if (hasOwn.call(all, it.id) && all[it.id] >= it.u) return;
         if (!byId[it.id] || byId[it.id].u < it.u) byId[it.id] = it;
       });
       st.items = Object.keys(byId).map(function (k) { return byId[k]; });
@@ -1469,6 +1473,7 @@
     P.colors = {
       wave: v('--accent', '#0f9598'), line: v('--border', '#e2e0dc'), faint: v('--text-faint', '#a8a29e'),
       muted: v('--text-muted', '#78716c'), pitch: v('--ws-purple-fg', '#7c3aed'), font: v('--font-mono', 'monospace'),
+      bg: v('--surface', '#ffffff'),
     };
   }
   function fit(cv) {
@@ -1530,12 +1535,19 @@
       x2.lineTo(W, bot); x2.closePath();
       x2.globalAlpha = 0.22; x2.fillStyle = C.wave; x2.fill(); x2.globalAlpha = 1;
       x2.strokeStyle = C.wave; x2.lineWidth = Math.max(1, d); x2.stroke();
-      x2.fillStyle = C.muted; x2.font = (9 * d) + 'px ' + C.font; x2.textBaseline = 'bottom';
+      x2.font = (9 * d) + 'px ' + C.font; x2.textBaseline = 'bottom'; x2.lineJoin = 'round';
+      x2.strokeStyle = C.bg; x2.lineWidth = 3 * d;
       [100, 1000, 10000].forEach(function (hz) {
-        var tx = Math.round(Math.log(hz / lo) / Math.log(hi / lo) * W);
+        var tx = Math.round(Math.log(hz / lo) / Math.log(hi / lo) * W), right = hz === 10000;
+        x2.fillStyle = C.muted;
         x2.fillRect(tx, bot - 4 * d, Math.max(1, Math.round(d)), 4 * d);
-        if (W > 120 * d || hz !== 100) x2.fillText(hz >= 1000 ? (hz / 1000) + 'k' : String(hz), tx + 2 * d, bot - 1 * d);
+        if (W > 120 * d || hz !== 100) {
+          var t = hz >= 1000 ? (hz / 1000) + 'k' : String(hz), lx = right ? tx - 2 * d : tx + 2 * d;
+          x2.textAlign = right ? 'right' : 'left';
+          x2.strokeText(t, lx, bot - 1 * d); x2.fillText(t, lx, bot - 1 * d);
+        }
       });
+      x2.textAlign = 'left';
     } else {
       var n = R.trLen, mxe = 0.0001;
       for (i = 0; i < n; i++) if (R.trEnv[i] > mxe) mxe = R.trEnv[i];

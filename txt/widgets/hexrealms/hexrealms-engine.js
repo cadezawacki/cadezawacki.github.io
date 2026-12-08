@@ -1178,7 +1178,7 @@
       var cv = civAt(g, t);
       dp = cv.p;
       cv.p = u.p; cv.goal = -1; cv.mp = 0; cv.fort = 0;
-      emit(g, { k: 'atk', id: u.id, p: u.p, from: from, to: t, kind: 'civ', cap: 1 });
+      emit(g, { k: 'atk', id: u.id, t: u.t, p: u.p, from: from, to: t, kind: 'civ', cap: 1, dp: dp });
       note(g, u.p, g.players[u.p].name + ' captured ' + g.players[dp].name + ' Founders.');
       if (!g.mil[t] && !g.cityAt[t]) stepTo(g, u, t, 0);
       updateVis(g, dp);
@@ -1190,7 +1190,7 @@
       dp = c.p;
       c.hp = r.defHp; c.hit = 1;
       u.hp = r.atkHp;
-      emit(g, { k: 'atk', id: u.id, p: u.p, from: from, to: t, kind: 'city', cid: c.id, dmgD: r.dmgD, dmgA: r.dmgA, cap: r.capture, die: r.atkDies });
+      emit(g, { k: 'atk', id: u.id, t: u.t, p: u.p, from: from, to: t, kind: 'city', cid: c.id, dp: dp, dmgD: r.dmgD, dmgA: r.dmgA, cap: r.capture, die: r.atkDies });
       if (r.atkDies) { killUnit(g, u, dp); updateVis(g, u.p); checkAlive(g, u.p); }
       else if (r.capture) {
         captureCity(g, c, u.p);
@@ -1208,7 +1208,7 @@
     var v = g.unitById[r.def];
     dp = v.p;
     v.hp = r.defHp; u.hp = r.atkHp;
-    emit(g, { k: 'atk', id: u.id, p: u.p, from: from, to: t, kind: 'unit', did: v.id, dmgD: r.dmgD, dmgA: r.dmgA, kill: r.defDies, die: r.atkDies });
+    emit(g, { k: 'atk', id: u.id, t: u.t, p: u.p, from: from, to: t, kind: 'unit', did: v.id, dt: v.t, dp: dp, dmgD: r.dmgD, dmgA: r.dmgA, kill: r.defDies, die: r.atkDies });
     if (r.defDies) killUnit(g, v, u.p);
     if (r.atkDies) killUnit(g, u, dp);
     if (r.defDies && !r.atkDies && !ty.ranged && ty.rs === 0) {
@@ -1372,7 +1372,7 @@
       if (!best) continue;
       var dmgDone = Math.min(bd, best.hp);
       best.hp -= dmgDone;
-      emit(g, { k: 'fire', cid: c.id, p: p, to: best.i, id: best.id, dmg: dmgDone, kill: best.hp <= 0 ? 1 : 0 });
+      emit(g, { k: 'fire', cid: c.id, p: p, to: best.i, id: best.id, vp: best.p, vt: best.t, dmg: dmgDone, kill: best.hp <= 0 ? 1 : 0 });
       if (best.hp <= 0) { var bp = best.p; killUnit(g, best, p); updateVis(g, bp); checkAlive(g, bp); }
     }
   }

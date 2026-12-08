@@ -2058,8 +2058,10 @@
     c.globalAlpha = 1;
   }
   function edgeArrow(c, x, y, col) {
-    var cw = U.cv.width, chh = U.cv.height, cx = cw / 2, cy = chh / 2, dx = x - cx, dy = y - cy, m = 16 * U.dpr;
-    var s = Math.min((cw / 2 - m) / Math.abs(dx || 1e-6), (chh / 2 - m) / Math.abs(dy || 1e-6));
+    // keep the pointer inside an inset box that clears the HUD rows at the top
+    var m = 16 * U.dpr, top = (U.S && U.S.boss >= 0 ? (U.W < 520 ? 76 : 60) : 44) * U.dpr;
+    var cw = U.cv.width, chh = U.cv.height, cx = cw / 2, cy = (top + chh - m) / 2, dx = x - cx, dy = y - cy;
+    var s = Math.min((cw / 2 - m) / Math.abs(dx || 1e-6), (chh - m - top) / 2 / Math.abs(dy || 1e-6));
     var ax = cx + dx * s, ay = cy + dy * s, ang = Math.atan2(dy, dx), r = 7 * U.dpr;
     c.save(); c.globalAlpha = 0.9; c.translate(ax, ay); c.rotate(ang);
     c.beginPath(); c.moveTo(r, 0); c.lineTo(-r * 0.7, r * 0.8); c.lineTo(-r * 0.3, 0); c.lineTo(-r * 0.7, -r * 0.8); c.closePath();
@@ -2317,9 +2319,11 @@
     // boss bar
     if (S.boss >= 0 && S.E.on[S.boss]) {
       var bb = Math.min(260, W * 0.6), bf = clamp(S.E.hp[S.boss] / S.E.max[S.boss], 0, 1);
-      hudText(c, 'WARDEN', cx, pad + 34, 9, '600', P.muted, 'center');
-      c.fillStyle = P.hpEmpty; c.fillRect(cx - bb / 2, pad + 38, bb, 5);
-      c.fillStyle = P.ink.red; c.fillRect(cx - bb / 2, pad + 38, bb * bf, 5);
+      // on a narrow canvas the build icons reach the middle, so the bar sits under them
+      var by = W < 520 && held.length ? iy + Math.ceil(held.length / 12) * (isz + 3) + 4 : pad + 28;
+      hudText(c, 'WARDEN', cx, by + 6, 9, '600', P.muted, 'center');
+      c.fillStyle = P.hpEmpty; c.fillRect(cx - bb / 2, by + 10, bb, 5);
+      c.fillStyle = P.ink.red; c.fillRect(cx - bb / 2, by + 10, bb * bf, 5);
     }
     // score + combo (right)
     if (U.hud.score !== S.score) { U.hud.score = S.score; U.hud.scoreS = fmt(S.score); }
@@ -2350,7 +2354,7 @@
     }
   }
   function drawTouch(c) {
-    if (U.mode !== 'play' || !(U.dev === 'touch' || U.touchSeen)) return;
+    if (U.mode !== 'play' || U.S.over || !(U.dev === 'touch' || U.touchSeen)) return;
     var P = U.pal;
     c.lineWidth = 1.5;
     [U.sL, U.sR].forEach(function (s, idx) {

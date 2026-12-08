@@ -624,18 +624,20 @@
     }
 
     function ack(keys) {
-      var t = now(), cleared = [];
+      var t = now(), cleared = [], synced = false;
       keys.forEach(function (k) {
         if (!k) return;
         if (ext[k]) { delete ext[k]; cleared.push(k); return; }
+        if (k.indexOf('ext:') === 0) return;   // CadeAlerts never touch the synced maps
         if (alerts[k]) { delete alerts[k]; cleared.push(k); }
         acked[k] = t;
         if (!firedLocal[k]) firedLocal[k] = t;
         if (!syncedFired[k]) syncedFired[k] = t;
         delete holds[k];
+        synced = true;
       });
-      saveFiredLocal(); saveAcked(); saveAlerts();
-      publishFired();
+      saveAlerts();
+      if (synced) { saveFiredLocal(); saveAcked(); publishFired(); }
       onCleared(keys.slice(), 'here');
       onChange('alerts');
       return cleared;

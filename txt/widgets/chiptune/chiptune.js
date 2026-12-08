@@ -35,7 +35,7 @@
   var PANEL_ID = 'chiptune-panel', TITLE = '🎛️ Chiptune Tracker', NAME = 'Chiptune Tracker';
   var K_INDEX = 'cade-chiptune-index', K_PREFS = 'cade-chiptune-prefs', K_SONG = 'cade-chiptune-song:';
   var SYNC_MAX = 12000, SYNC_BUDGET = 180000, EXPORT_SR = 44100;
-  var VIEWS = [['pat', 'Pattern'], ['ins', 'Instruments'], ['song', 'Song'], ['lib', 'Files']];
+  var VIEWS = [['pat', 'Pattern', 'Pattern'], ['ins', 'Instruments', 'Instr.'], ['song', 'Song', 'Song'], ['lib', 'Files', 'Files']];
   // Piano keys by physical position (layout-independent): lower row from Z, upper row from Q.
   var PIANO = {
     KeyZ: 0, KeyS: 1, KeyX: 2, KeyD: 3, KeyC: 4, KeyV: 5, KeyG: 6, KeyB: 7, KeyH: 8, KeyN: 9, KeyJ: 10, KeyM: 11,
@@ -901,7 +901,7 @@
           '<div class="ct-ordnav"><button type="button" class="ct-ib" data-act="ord-" aria-label="Previous order (Ctrl+←)">‹</button><span class="ct-ro"><i>Pattern</i><b data-ro="pat">00</b></span><button type="button" class="ct-ib" data-act="ord+" aria-label="Next order (Ctrl+→)">›</button></div>' +
           '<label class="ct-ro ct-in"><i>Rows</i><input type="number" inputmode="numeric" min="1" max="64" data-in="len" aria-label="Rows in this pattern"></label>' +
           '<div class="ct-ro ct-stp"><i>Octave</i><span><button type="button" data-act="oct-" aria-label="Octave down ([)">−</button><b data-ro="oct">4</b><button type="button" data-act="oct+" aria-label="Octave up (])">+</button></span></div>' +
-          '<div class="ct-ro ct-stp"><i>Step</i><span><button type="button" data-act="step-" aria-label="Edit step down (-)">−</button><b data-ro="step">1</b><button type="button" data-act="step+" aria-label="Edit step up (=)">+</button></span></div>' +
+          '<div class="ct-ro ct-stp ct-stepc"><i>Step</i><span><button type="button" data-act="step-" aria-label="Edit step down (-)">−</button><b data-ro="step">1</b><button type="button" data-act="step+" aria-label="Edit step up (=)">+</button></span></div>' +
           '<button type="button" class="ct-instpick" data-act="instpick" title="Instrument for new notes ({ })"><i>Inst</i><b data-ro="inst">01</b><span data-ro="iname"></span></button>' +
           '<span class="ct-sp"></span>' +
           '<div class="ct-seg ct-pager" role="group" aria-label="Channels shown" hidden></div>' +
@@ -1073,7 +1073,7 @@
     if (!ins) return;
     var W = cv.clientWidth, H = cv.clientHeight, dpr = P.dpr || 1;
     if (!W || !H) return;
-    if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+    if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
     var g = cv.getContext('2d'), col = P.colors, rg = LANE_RANGE[key], isWave = key === 'wave';
     var vals = isWave ? ins.wave : ins[key].v, loop = isWave ? -1 : ins[key].loop, n = isWave ? C.WAVE_LEN : C.MACRO_MAX;
     var strip = isWave ? 0 : 12, bw = W / n, top = strip + 2, bh = H - top - 2;
@@ -1381,6 +1381,8 @@
     var want = ['note', 'inst', 'vol', 'fx'][P.cur.f];
     if (P.sheet !== want) { P.sheet = want; P.ui.sheet.className = 'ct-sheet ct-sheet-' + want; }
     renderSheet();
+    var h = P.ui.sheet.offsetHeight;
+    if (h && h !== P.sheetH) { P.sheetH = h; layout(); ensureVisible(false); requestDraw(); }
   }
   function sheetHead(label, sub) {
     var nav = '<div class="ct-shnav"><button type="button" class="ct-ib" data-act="up" aria-label="Row up">↑</button><button type="button" class="ct-ib" data-act="down" aria-label="Row down">↓</button>' +
@@ -1887,7 +1889,7 @@
     body.innerHTML = skeleton();
     var seg = document.createElement('div');
     seg.className = 'ct-vseg'; seg.setAttribute('role', 'tablist'); seg.setAttribute('aria-label', 'View');
-    seg.innerHTML = VIEWS.map(function (v) { return '<button type="button" role="tab" data-view="' + v[0] + '">' + v[1] + '</button>'; }).join('');
+    seg.innerHTML = VIEWS.map(function (v) { return '<button type="button" role="tab" data-view="' + v[0] + '" aria-label="' + v[1] + '"><span class="ct-lg">' + v[1] + '</span><span class="ct-sm" aria-hidden="true">' + v[2] + '</span></button>'; }).join('');
     var head = el.querySelector('.cade-panel-head');
     if (head) head.insertBefore(seg, el.querySelector('.cade-panel-popbtn') || el.querySelector('.cade-panel-minbtn') || el.querySelector('.cade-panel-x'));
     seg.addEventListener('pointerdown', function (e) { e.stopPropagation(); });

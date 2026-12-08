@@ -36,7 +36,7 @@
     weekly: /\b(?:every|each)\s+(sun|mon|tue|wed|thu|fri|sat)[a-z]*\b|\b(sun|mon|tues|wednes|thurs|fri|satur)days\b/g,
     rel: /(?:\bin\s+|(?:^|\s)\+\s*)(an?|one|two|three|four|five|ten|fifteen|twenty|thirty|forty[\s-]five|half\s+an?|a\s+couple\s+of|a\s+few|couple|few|\d+(?:\.\d+)?)\s*(minutes?|mins?|m|hours?|hrs?|h|days?|d|weeks?|wks?|w)(?![a-z])(?:\s*(?:and\s+)?(\d+)\s*(minutes?|mins?|m)(?![a-z]))?/g,
     dayword: /\b(day\s+after\s+tomorrow|today|tonight|tomorrow|tmrw|tmr|tomorow|tommorow)\b/g,
-    md: new RegExp('\\b' + MONTH_RE + '\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b(?:,?\\s+(\\d{4})\\b)?', 'g'),
+    md: new RegExp('\\b' + MONTH_RE + '\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b(?![:.]\\d)(?:,?\\s+(\\d{4})\\b)?', 'g'),
     dm: new RegExp('\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?' + MONTH_RE + '\\b\\.?(?:,?\\s+(\\d{4})\\b)?', 'g'),
     iso: /\b(\d{4})-(\d{1,2})-(\d{1,2})\b/g,
     slash: /\b(\d{1,2})\/(\d{1,2})(?:\/(\d{2}|\d{4}))?\b/g,
@@ -315,7 +315,7 @@
     snooze: '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8.5" r="5.5"/><path d="M8 5.5v3l2 1.5"/></svg>',
     open: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5H3.5v9h9V10"/><path d="M9 3h4v4M13 3L7.5 8.5"/></svg>',
     x: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg>',
-    gear: '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.8v1.6M8 12.6v1.6M1.8 8h1.6M12.6 8h1.6M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M3.6 12.4l1.1-1.1M11.3 4.7l1.1-1.1"/></svg>',
+    gear: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/><circle cx="5.5" cy="4.5" r="1.7" fill="currentColor"/><circle cx="10.5" cy="8" r="1.7" fill="currentColor"/><circle cx="7" cy="11.5" r="1.7" fill="currentColor"/></svg>',
     chev: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 6.5L8 9.5l3-3"/></svg>',
     cal: '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="3.5" width="11" height="10" rx="1.5"/><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3"/></svg>',
     edit: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 3l2.5 2.5L6 12.5H3.5V10z"/></svg>',
@@ -532,7 +532,7 @@
       if (alerts.length) {
         html += sec('attn', 'Needs attention', alerts.length, alerts.map(attnRow).join(''), 'rmp-sec-warn');
       }
-      html += sec('today', 'Today', g.today.length, g.today.map(function (r) { return upRow(r, 'time'); }).join('') || '<div class="rmp-empty-row">Nothing else today</div>');
+      if (g.today.length || up.length) html += sec('today', 'Today', g.today.length, g.today.map(function (r) { return upRow(r, 'time'); }).join('') || '<div class="rmp-empty-row">Nothing else today</div>');
       if (g.tomorrow.length) html += sec('tomorrow', 'Tomorrow', g.tomorrow.length, g.tomorrow.map(function (r) { return upRow(r, 'time'); }).join(''));
       if (g.week.length) html += sec('week', 'This week', g.week.length, g.week.map(function (r) { return upRow(r, 'dow'); }).join(''));
       if (g.later.length) html += sec('later', 'Later', g.later.length, g.later.map(function (r) { return upRow(r, 'date'); }).join(''));

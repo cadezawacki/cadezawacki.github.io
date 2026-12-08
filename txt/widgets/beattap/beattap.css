@@ -242,18 +242,23 @@
 
 @media (pointer: coarse) {
   .btp-hb { min-height: 34px; }
-  .btp-hb button { width: 40px; height: 34px; }
+  .btp-hb button { position: relative; width: 40px; height: 34px; }
+  .btp-hb button::after { content: ''; position: absolute; inset: -5px -2px; }
   .btp-btn { min-height: 44px; padding: 0 14px; }
-  .btp-diffs button { min-height: 40px; }
-  .btp-row-main { padding: 11px 12px; }
-  .btp-seg button, .btp-chip { min-height: 36px; }
-  .btp-dbc { padding: 8px 7px; }
-  .btp-sbtn { width: 40px; height: 40px; }
-  .btp-key { min-height: 40px; }
-  .btp-back { min-height: 40px; }
+  .btp-diffs button { min-height: 44px; }
+  .btp-row-main { padding: 12px; }
+  .btp-seg button { min-height: 44px; }
+  .btp-chip { min-height: 44px; padding: 0 12px; }
+  .btp-dbc { padding: 8px 7px; min-height: 52px; }
+  .btp-sbtn { width: 44px; height: 44px; }
+  .btp-key { min-height: 44px; }
+  .btp-back { min-height: 44px; }
+  .btp-check { min-height: 44px; }
   .btp-toggle { width: 44px; height: 26px; }
+  .btp-toggle::after { content: ''; position: absolute; inset: -9px -2px; }
   .btp-toggle i { width: 20px; height: 20px; }
   .btp-toggle.on i { transform: translateX(18px); }
+  .btp-rv input[type="range"] { height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .btp-toggle i { transition: none; }
