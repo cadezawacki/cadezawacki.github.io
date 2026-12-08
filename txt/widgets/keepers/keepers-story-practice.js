@@ -1,7 +1,9 @@
 /* Practice Night at the Lamplight Office — the optional practice case for the Keepers engine.
  *
- * A short tutorial that comes before any of the real stories. The player is A; B is Sam, a
- * scripted practice partner driven by keepers-bot.js from S.bot (below). Mabel, who has trained
+ * A short tutorial that comes before any of the real stories, for one player or two. Played
+ * alone, the player is A and B is Sam, a scripted practice partner driven by keepers-bot.js from
+ * S.bot (below; Sam's join marks the pf flag B.bot). Played by two people from an invite link,
+ * B is a second trainee with lessons of their own (STEPS_B), mirroring what Sam does. Mabel, who has trained
  * partners for forty years, teaches one thing at a time, in order: each lesson is a step whose
  * narration says exactly what to type next; the Notes tab lists the steps of the current
  * chapter as goals; `hint` always explains the current step. A toy case (a lemon cake that has
@@ -17,7 +19,7 @@
     id: 'practice', v: 1, practice: true,
     title: 'Practice Night',
     kicker: 'Learn the ropes at the Lamplight Office',
-    blurb: 'Before your first real case: one evening at the Lamplight Office, where Mabel has trained partners of every kind for forty years. Sam will be your practice partner. You’ll learn what you can type, how to work as a pair, and how a case closes — and there’s a lemon cake, which is about to go missing.',
+    blurb: 'Before your first real case: one evening at the Lamplight Office, where Mabel has trained partners of every kind for forty years. You’ll learn what you can type, how to work as a pair, and how a case closes — and there’s a lemon cake, which is about to go missing.',
     start: { A: 'front', B: 'sorting' },
     startItems: { A: [], B: [] },
     selfWatch: false,
@@ -33,7 +35,7 @@
   S.chapters = [
     { title: 'Eyes and Hands', sub: 'Looking, taking, opening', music: 'village', time: 'dusk' },
     { title: 'Two of You', sub: 'Talking, signaling, passing things', music: 'evening', time: 'dusk',
-      intro: 'Somewhere north of the front office, a cheerful voice is singing along to the radio — not well, but with feeling. That will be Sam.' },
+      intro: 'Somewhere north of the front office, the radio is playing dance music to nobody in particular. That’s where {B} is.' },
     { title: 'Asking Questions', sub: 'People, topics and tells', music: 'mystery', time: 'night',
       intro: 'Mabel goes off to the kitchenette to put the kettle on, humming. The humming stops. There is a long and terrible silence, and then her voice comes ringing down the passage: “My CAKE!”' },
     { title: 'Putting It Together', sub: 'The board, a puzzle, two pairs of hands', music: 'intrigue', time: 'night',
@@ -55,14 +57,14 @@
       noexit: NOEXIT,
       listen: [{ if: 'ch<=1', say: 'The radiator ticks. From somewhere to the north comes the sound of someone singing along to the radio, badly.' }, { say: 'The radiator ticks. Rain on the windows.' }],
       smell: 'Ink, toast, and — very faintly — lemon.',
-      verbs: { ring: [{ do: 'set:tried', say: 'Ding! The bell is louder than it has any right to be.\n@mabel: Yes, dear? I’m right here.' }] }
+      verbs: { ring: [{ do: 'pset:tried', say: 'Ding! The bell is louder than it has any right to be.\n@mabel: Yes, dear? I’m right here.' }] }
     },
     sorting: {
       name: 'The Sorting Room', short: 'Sorting', area: 'office', pos: [2, 1],
       amb: 'room', surface: 'wood', nouns: 'sorting, sorting room, post room, mail room',
       desc: 'A long table under a bright lamp, walls of pigeonholes with names on them, sacks of the evening post slumped in a corner, and a little radio playing dance music to nobody. A narrow stair goes up to the archive. The kitchenette is east; the front office, back south.',
       exits: { s: 'front', e: 'kitchen', u: 'archive' },
-      items: ['postcard'],
+      items: ['postcard', 'parcel'],
       noexit: NOEXIT,
       listen: 'A dance band on the radio, very far away, playing something you almost know.',
       smell: 'Brown paper, string, and other people’s parcels.'
@@ -107,9 +109,9 @@
   S.items = {
     umbrella: {
       name: 'green umbrella', nouns: 'umbrella, brolly, green umbrella, duck, umbrella down', art: 'umbrella',
-      desc: { do: 'set:x_umbrella', say: 'A big green umbrella with a duck’s-head handle, dripping steadily onto everything. A paper tag on the strap: FOUND ON THE NUMBER 9 TRAM — TUESDAY.' },
+      desc: { do: 'set:x_umbrella pset:x_umbrella', say: 'A big green umbrella with a duck’s-head handle, dripping steadily onto everything. A paper tag on the strap: FOUND ON THE NUMBER 9 TRAM — TUESDAY.' },
       verbs: {
-        open: { do: 'set:tried', say: 'You put it up, indoors. From somewhere in the office, Mabel: “Not indoors, dear! It’s bad luck!” You put it down again.' },
+        open: { do: 'pset:tried', say: 'You put it up, indoors. From somewhere in the office, Mabel: “Not indoors, dear! It’s bad luck!” You put it down again.' },
         use: { say: 'It’s for rain. There’s rain in the archive, as it happens.' },
         put: { do: 'place:umbrella', say: 'You put the umbrella down.' }
       }
@@ -117,20 +119,30 @@
     card: {
       name: 'rules card', nouns: 'card, rules, rules card, white card, index card, little card', art: 'card',
       hidden: '!drawer_open',
-      desc: { do: 'set:read_card', say: CARD_TEXT }
+      desc: { do: 'set:read_card pset:read_card', say: CARD_TEXT }
     },
     postcard: {
       name: 'postcard', nouns: 'postcard, sams postcard, picture postcard, goat', art: 'postcard',
-      desc: 'A postcard of a mountain with a goat on it, addressed in purple ink: SAM, c/o THE LAMPLIGHT OFFICE. On the back: “Thinking of you on your big night. Mind the cake. Love, Aunt Peg.” There is a small goat drawn under the name.'
+      desc: 'A postcard of a mountain with a goat on it, addressed in purple ink to {B}, c/o THE LAMPLIGHT OFFICE. On the back: “Thinking of you on your big night. Mind the cake. Love, Aunt Peg.” There is a small goat drawn under the name.'
+    },
+    // The second trainee's first lesson (two-player practice only: hidden when Sam plays B).
+    parcel: {
+      name: 'brown parcel', nouns: 'parcel, brown parcel, package, string, label, brown paper', art: 'box', hidden: 'B.bot',
+      desc: { do: 'pset:x_parcel', say: 'A brown-paper parcel the size of a loaf, tied with string that has mostly given up. The label, in green ink: FOR THE NEW PARTNERS — WITH LOVE, M.' },
+      verbs: { open: [{ do: 'run:parcel' }], untie: [{ do: 'run:parcel' }], unwrap: [{ do: 'run:parcel' }], search: [{ do: 'run:parcel' }] }
+    },
+    note: {
+      name: 'welcome note', nouns: 'note, welcome note, letter, tissue, rules', art: 'note',
+      desc: { do: 'pset:read_note', say: 'Mabel’s handwriting again, in green ink, on paper that smells of lemons:\nWELCOME, PARTNERS. THE LAMPLIGHT RULES.\n1. Two heads are better than one.\n2. Say what you see.\n3. Stuck? Ask for a hint. There’s no shame in it.\n4. Cake at ten o’clock sharp.' }
     },
     plate: {
       name: 'blue plate', nouns: 'plate, blue plate, cake plate, good plate, crumbs, cloth', art: 'plate', clue: 'crumbs', clueOnLook: true,
       desc: 'Mabel’s good blue plate, with a willow pattern round the rim. Not a slice of cake left on it — just a scatter of crumbs, and a glitter of yellow lemon sugar.',
-      verbs: { eat: { say: 'You lick a finger and dab up a crumb. Lemon. Very good lemon.', do: 'set:tried' } }
+      verbs: { eat: { say: 'You lick a finger and dab up a crumb. Lemon. Very good lemon.', do: 'pset:tried' } }
     },
     rota: {
       name: 'night rota', nouns: 'rota, night rota, duty rota, list, schedule', art: 'sheet',
-      desc: { do: 'set:read_rota clue:rota', say: ROTA_TEXT }
+      desc: { do: 'set:read_rota pset:read_rota clue:rota', say: ROTA_TEXT }
     },
     cake: {
       name: 'lemon cake', nouns: 'cake, lemon cake, lemon drizzle, note', art: 'cake', take: false,
@@ -183,23 +195,23 @@
     bell: {
       room: 'front', name: 'bell', nouns: 'bell, brass bell, service bell', chipLabel: 'Ring the bell', chipCmd: 'ring bell',
       desc: 'A brass bell for service. PLEASE RING, says a card. So you could.',
-      verbs: { ring: { do: 'set:tried', say: 'Ding! The bell is louder than it has any right to be.\n@mabel: Yes, dear? I’m right here.' }, push: { do: 'set:tried', say: 'Ding!\n@mabel: Yes, dear?' }, take: stay('The bell is screwed to the counter. Somebody tried that before you.') }
+      verbs: { ring: { do: 'pset:tried', say: 'Ding! The bell is louder than it has any right to be.\n@mabel: Yes, dear? I’m right here.' }, push: { do: 'pset:tried', say: 'Ding!\n@mabel: Yes, dear?' }, take: stay('The bell is screwed to the counter. Somebody tried that before you.') }
     },
     // sorting room
     table: { room: 'sorting', name: 'table', nouns: 'table, long table', chip: false, desc: 'A long table scarred with forty years of string-cutting. Parcels, labels, a ball of twine.' },
-    pigeonholes: { room: 'sorting', name: 'pigeonholes', nouns: 'pigeonholes, pigeon holes, holes, names, slots', chip: false, desc: 'A wall of little wooden boxes with names on them: MABEL, GUS, BISCUIT (empty but for a rubber ball), and a new one, freshly lettered: SAM.' },
-    sacks: { room: 'sorting', name: 'sacks', nouns: 'sacks, post, mail, evening post, parcels', chip: false, desc: 'The evening post, waiting to be sorted. Not tonight’s job.', verbs: { take: stay('Not tonight’s job. Leave the post for the morning.'), search: 'Nothing in there for you — the postcard on the table is Sam’s, though.' } },
+    pigeonholes: { room: 'sorting', name: 'pigeonholes', nouns: 'pigeonholes, pigeon holes, holes, names, slots', chip: false, desc: 'A wall of little wooden boxes with names on them: MABEL, GUS, BISCUIT (empty but for a rubber ball), and two new ones, freshly lettered: {A} and {B}.' },
+    sacks: { room: 'sorting', name: 'sacks', nouns: 'sacks, post, mail, evening post, parcels', chip: false, desc: 'The evening post, waiting to be sorted. Not tonight’s job.', verbs: { take: stay('Not tonight’s job. Leave the post for the morning.'), search: 'Nothing in there for you — the postcard on the table is {B}’s, though.' } },
     radio: {
       room: 'sorting', name: 'radio', nouns: 'radio, wireless, music', chip: false,
       desc: 'A brown radio the size of a loaf, playing dance music very quietly.',
-      verbs: { listen: { do: 'set:tried', say: 'A dance band, very far away, playing something you almost know.' }, turn: { do: 'set:tried', say: 'You turn the radio off. Somewhere, someone says “Hey!” You turn it back on.' }, play: { do: 'set:tried', say: 'You turn it up a little. A trombone, sounding pleased with itself.' } }
+      verbs: { listen: { do: 'pset:tried', say: 'A dance band, very far away, playing something you almost know.' }, turn: { do: 'pset:tried', say: 'You turn the radio off. Somewhere, someone says “Hey!” You turn it back on.' }, play: { do: 'pset:tried', say: 'You turn it up a little. A trombone, sounding pleased with itself.' } }
     },
     // kitchenette
     dresser: {
       room: 'kitchen', name: 'dresser', nouns: 'dresser, tall dresser, old dresser, cups, wallpaper, patch',
       desc: [
         { if: 'dresser_moved', say: 'The old dresser, back in its own pale patch on the wallpaper, every cup still rattling faintly with the indignity of it.' },
-        { if: 'ch>=3', do: 'set:x_dresser', say: 'A tall old dresser crowded with cups and jugs. It stands a good foot to the left of a pale patch on the wallpaper, where it has plainly stood for thirty years — and behind its edge you can see the corner of a little door, with a brass lock. It’s far too heavy for one person. (*push dresser* — and Sam will push too.)' },
+        { if: 'ch>=3', do: 'set:x_dresser', say: 'A tall old dresser crowded with cups and jugs. It stands a good foot to the left of a pale patch on the wallpaper, where it has plainly stood for thirty years — and behind its edge you can see the corner of a little door, with a brass lock. It’s far too heavy for one person. (*push dresser* — and {them} has to push at the same moment.)' },
         { say: 'A tall old dresser crowded with cups and jugs. It stands a little crooked — a good foot to the left of a pale patch on the wallpaper, where it has plainly stood for thirty years.' }
       ],
       verbs: { push: DRESSER_PUSH, pull: DRESSER_PUSH, boost: DRESSER_PUSH, go: DRESSER_PUSH, take: stay('The dresser weighs about as much as a piano. Nobody is taking it anywhere — though somebody has moved it.') }
@@ -249,9 +261,9 @@
             { say: '@mabel: Lemon drizzle, three layers. It’s in the kitchenette, under a cloth, and nobody touches it until ten o’clock. Rule four.' }
           ]
         },
-        gus: { label: 'Gus', nouns: 'gus, porter, night porter', say: '@mabel: Gus has been our night porter for twenty-two years. Heart of gold, appetite like a horse, and he writes everything he does on the rota in the archive. Everything.' },
+        gus: { label: 'Gus', nouns: 'gus, porter, night porter', do: 'pset:asked_gus', say: '@mabel: Gus has been our night porter for twenty-two years. Heart of gold, appetite like a horse, and he writes everything he does on the rota in the archive. Everything.' },
         biscuit: { label: 'Biscuit', nouns: 'biscuit, dog', say: '@mabel: Biscuit is Gus’s dog, officially. In practice he is everybody’s dog, and everybody’s supper is his supper.' },
-        sam: { label: 'Sam', nouns: 'sam, partner', say: '@mabel: Sam’s done this before, and Sam will look after you. Two people working together always see more than one.' },
+        sam: { label: 'Your partner', nouns: 'sam, partner, trainee, other trainee', say: '@mabel: You’ll look after each other — that’s what partners are for. Two people working together always see more than one.' },
         office: { label: 'The Lamplight Office', nouns: 'office, lamplight, practice, training, partners, case', say: '@mabel: Forty years I’ve trained partners up here. Reporters, couriers, inspectors — whoever comes up the stairs. Every case works the same way: look closely, ask, share what you find, and do the heavy things together.' }
       },
       shows: {
@@ -261,7 +273,7 @@
         ],
         umbrella: { say: '@mabel: Number 9 tram, Tuesday. Somebody will come for it. They always do.' },
         card: { say: '@mabel: My rules. Every word true.' },
-        postcard: { say: '@mabel: That’s Sam’s. Hand it over, dear.' },
+        postcard: { say: '@mabel: That’s {B}’s. Hand it over, dear.' },
         '*': { say: '@mabel: Very nice, dear. What about it?' }
       },
       gives: {
@@ -271,8 +283,8 @@
       },
       verbs: {
         take: { say: '@mabel: I am not lost property, dear.' },
-        hug: { do: 'set:tried', say: 'You give Mabel a hug. She pats your back.\n@mabel: Steady on. There’s work to do.' },
-        hold: { do: 'set:tried', say: 'You pat Mabel’s arm. She pats yours back.' }
+        hug: { do: 'pset:tried', say: 'You give Mabel a hug. She pats your back.\n@mabel: Steady on. There’s work to do.' },
+        hold: { do: 'pset:tried', say: 'You pat Mabel’s arm. She pats yours back.' }
       },
       bye: { say: '@mabel: Off you go.' }
     },
@@ -322,11 +334,11 @@
       loc: [{ if: 'ch>=3', room: 'kitchen' }, { room: 'lodge' }],
       talk: { if: 'dog_talks', no: 'Biscuit thumps his tail against the floor twice, which is as much as he says to anybody. He’s a dog. (You could *examine Biscuit* — or *pet Biscuit*.)' },
       verbs: {
-        pet: { do: 'set:tried', say: 'You pet Biscuit. He leans his whole weight against your legs and sighs like a kettle.' },
-        feel: { do: 'set:tried', say: 'You stroke Biscuit’s ears. His eyebrows go up and down in deep appreciation.' },
-        scratch: { do: 'set:tried', say: 'You scratch Biscuit behind the ears. One back leg starts to go, all by itself.' },
-        hug: { do: 'set:tried', say: 'You hug Biscuit. He permits it.' },
-        hold: { do: 'set:tried', say: 'You pet Biscuit. He leans his whole weight against your legs and sighs like a kettle.' },
+        pet: { do: 'pset:tried', say: 'You pet Biscuit. He leans his whole weight against your legs and sighs like a kettle.' },
+        feel: { do: 'pset:tried', say: 'You stroke Biscuit’s ears. His eyebrows go up and down in deep appreciation.' },
+        scratch: { do: 'pset:tried', say: 'You scratch Biscuit behind the ears. One back leg starts to go, all by itself.' },
+        hug: { do: 'pset:tried', say: 'You hug Biscuit. He permits it.' },
+        hold: { do: 'pset:tried', say: 'You pet Biscuit. He leans his whole weight against your legs and sighs like a kettle.' },
         feed: { say: 'Biscuit looks at you with enormous hope. You have nothing to give him. He forgives you, slowly.' },
         take: { say: 'Biscuit is not lost property, and weighs about as much as you do.' }
       },
@@ -374,6 +386,10 @@
   };
 
   S.scripts = {
+    parcel: [
+      { if: 'parcel_open', say: 'The parcel is open already: brown paper, string, and a lot of tissue.' },
+      { do: 'set:parcel_open place:note', say: 'You pick at the knot until the string gives up entirely. Inside the brown paper, in a nest of tissue: a welcome note, in Mabel’s green ink.' }
+    ],
     drawer: [
       { if: 'drawer_open', say: 'The drawer is already open. Inside, among the pencil stubs: Mabel’s card.' },
       { do: 'set:drawer_open sfx:slide', say: 'You tug, and wiggle, and tug — and the drawer shoots open. Inside, among the pencil stubs and the rubber bands, is a little white card in Mabel’s handwriting.' }
@@ -381,17 +397,33 @@
   };
 
   // ================================================================ THE LESSONS
-  // Each step: { id, ch, goal, when(state, ctx), say, do, next, hints }. `say` comes when the
-  // step is done (a string, or a function of the state), then `do`, then `next` (after a chapter
-  // change, say). Text goes to A only; A is the human, B is Sam.
-  function evA(ctx) { return ctx && ctx.ev && ctx.me === 'A' ? ctx.ev : null; }
-  function didA(verbs) { if (typeof verbs === 'string') { var o = {}; o[verbs] = 1; verbs = o; } return function (St, ctx) { var e = evA(ctx); return !!e && e.type === 'act' && !!verbs[e.v]; }; }
-  function evType(t) { return function (St, ctx) { var e = evA(ctx); return !!e && e.type === t; }; }
+  // Each step: { id, ch, till, goal, when(state, ctx), say, do, next, nextB, hints } (till: the
+  // last chapter it may still finish in, when that's later than its own). `say` comes when
+  // the step is done (a string, or a function of the state), then `do`, then `next` (after a
+  // chapter change, say). There are two tracks:
+  //   STEPS    — A's lessons. Text goes to A. With Sam, B's half is the bot's (S.bot, below).
+  //   STEPS_B  — the second trainee's lessons, only when B is a person (B joined, and not Sam):
+  //              the same things, from the other side. `nextB` on an A step is B's text at the
+  //              chapter change A's step makes.
+  // Chapter 0 is each trainee's own; chapter 1 opens when A is done (and B too, when B is a
+  // person). From then on A's steps move the chapters; B's steps run inside the chapter and are
+  // skipped if the chapter moves on without them.
+  function evOf(pl) { return function (ctx) { return ctx && ctx.ev && ctx.me === pl ? ctx.ev : null; }; }
+  var evA = evOf('A'), evB = evOf('B');
+  function did(pl, verbs) { if (typeof verbs === 'string') { var o = {}; o[verbs] = 1; verbs = o; } var e0 = evOf(pl); return function (St, ctx) { var e = e0(ctx); return !!e && e.type === 'act' && !!verbs[e.v]; }; }
+  function didA(verbs) { return did('A', verbs); }
+  function didB(verbs) { return did('B', verbs); }
+  function evType(t, pl) { var e0 = evOf(pl || 'A'); return function (St, ctx) { var e = e0(ctx); return !!e && e.type === t; }; }
   function flag(f) { return function (St) { return !!St.flags[f]; }; }
+  function pf(pl, f) { return function (St) { return !!St.pf[pl][f]; }; }
   function clue(c) { return function (St) { return !!St.clues[c]; }; }
   function aHas(id) { return function (St) { return St.items[id] === 'A'; }; }
+  function bHas(id) { return function (St) { return St.items[id] === 'B'; }; }
   function aIn(r) { return function (St) { return St.p.A.room === r; }; }
+  function bIn(r) { return function (St) { return St.p.B.room === r; }; }
   function any() { var fs = Array.prototype.slice.call(arguments); return function (St, ctx) { for (var i = 0; i < fs.length; i++) if (fs[i](St, ctx)) return true; return false; }; }
+  // B is a second person (not Sam): the B track runs.
+  function duet(St) { return !!St.p.B.joined && !St.pf.B.bot; }
   // The things you can just try (story verbs below, and the engine's own playful replies).
   var TRY = {};
   ('call play listen smell wait sit sleep eat drink wave knock climb ring hold jump dance clap laugh kick hit hug kiss swim pray ' +
@@ -400,20 +432,21 @@
   function roomName(St, loc) { var r = String(loc || '').replace(/^room:/, ''); return S.rooms[r] ? S.rooms[r].name : null; }
   function umbrellaLine(St) {
     var u = St.items.umbrella, here = 'room:' + St.p.A.room;
-    var lead = 'You *give* things when you’re side by side. When you’re apart, you *send* them instead — they find your partner wherever they are.\nSam is heading up to the archive under the roof, where the skylight leaks, and it’s raining hard.';
-    if (u === 'B') return lead + ' Sam has the umbrella already. Very wise.';
-    if (u === 'A') return lead + ' Sam could use that umbrella you’re carrying. Hold on to it a moment.';
-    if (u === here) return lead + ' Sam could use that umbrella. It’s right here: *take umbrella*.';
+    var lead = 'You *give* things when you’re side by side. When you’re apart, you *send* them instead — they find your partner wherever they are.\n{B} is needed up in the archive under the roof, where the skylight leaks, and it’s raining hard.';
+    if (u === 'B') return lead + ' {B} has the umbrella already. Very wise.';
+    if (u === 'A') return lead + ' {B} could use that umbrella you’re carrying. Hold on to it a moment.';
+    if (u === here) return lead + ' {B} could use that umbrella. It’s right here: *take umbrella*.';
     var nm = roomName(St, u) || 'the front office';
-    return lead + ' Sam could use that umbrella. It’s where you left it, in ' + nm.replace(/^The /, 'the ') + '. Get there in one step: type *go to ' + nm.replace(/^The /, '').toLowerCase() + '* — or open the Map tab, tap the room, and choose *Go here*. Then *take umbrella*.';
+    return lead + ' {B} could use that umbrella. It’s where you left it, in ' + nm.replace(/^The /, 'the ') + '. Get there in one step: type *go to ' + nm.replace(/^The /, '').toLowerCase() + '* — or open the Map tab, tap the room, and choose *Go here*. Then *take umbrella*.';
   }
 
+  var ACCUSE_NEXT = 'A case closes with an accusation. Each of you names *who* did it, *how*, and *why*. Type *accuse* — or use the Accuse button on the Board. You don’t have to agree with your partner, but you each have to say it.\nBefore you do, look over your case board: you can tie two cards together with string, and pin up questions of your own. It helps you see the whole story.';
   var STEPS = [
     // ---------------------------------------------------------------- chapter 0: eyes and hands
     { id: 'look', ch: 0, goal: 'Look around: type *look*.', when: didA({ look: 1, exits: 1 }),
       say: '@mabel: That’s it. *look* tells you where you are, who’s here, what you can see, and the ways out. Use it whenever you lose your bearings — or just type *l*.\n@mabel: Now, somebody’s left an umbrella dripping on my counter. Have a closer look at it: type *examine umbrella* — or *x umbrella* for short.',
       hints: ['Type *look* and press Enter.', 'Just the one word: *look*. (Or *l*.)'] },
-    { id: 'examine', ch: 0, goal: 'Examine the umbrella: *x umbrella*.', when: flag('x_umbrella'),
+    { id: 'examine', ch: 0, goal: 'Examine the umbrella: *x umbrella*.', when: pf('A', 'x_umbrella'),
       say: '@mabel: *examine* — or *x* — works on almost anything: things, furniture, people, even your partner.\n@mabel: The buttons under the story are shortcuts for the likeliest things to do. Tap one any time instead of typing.\n@mabel: Now pick that umbrella up: *take umbrella*.',
       hints: ['Have a close look at the umbrella on the counter.', 'Type *examine umbrella* — or *x umbrella*.'] },
     { id: 'take', ch: 0, goal: 'Pick it up: *take umbrella*.', when: aHas('umbrella'),
@@ -428,42 +461,44 @@
     { id: 'open', ch: 0, goal: 'Open the desk drawer: *open drawer*.', when: flag('drawer_open'),
       say: '@mabel: There’s my card. Read it out: *read card*.',
       hints: ['Mabel’s desk drawer, in the front office, sticks. Open it.', 'In the front office, type *open drawer*.'] },
-    { id: 'read', ch: 0, goal: 'Read the card: *read card*.', when: flag('read_card'), do: 'clr:tried',
+    { id: 'read', ch: 0, goal: 'Read the card: *read card*.', when: pf('A', 'read_card'), do: 'pclr:tried',
       say: '@mabel: Rule four is the important one. I baked a lemon cake for you both, and it’s waiting in the kitchenette.\n@mabel: Now — this is practice, so try anything you like. *jump*. *shout*. *touch* the desk. *listen*. *smell* the air. *wait*. Not everything does something, but you can’t break anything, and you might be surprised.',
       hints: ['There’s a card in the drawer. Read it.', 'Type *read card*.'] },
-    { id: 'try', ch: 0, goal: 'Try anything: *jump*, *shout*, *touch desk*, *listen*, *smell*, *wait*…', when: any(flag('tried'), didA(TRY)),
+    { id: 'try', ch: 0, goal: 'Try anything: *jump*, *shout*, *touch desk*, *listen*, *smell*, *wait*…', when: any(pf('A', 'tried'), didA(TRY)),
       say: '@mabel: Ha! That’s the spirit. When you can’t think of a word, type *help* for a list.\n@mabel: Right. Time you met your partner.',
-      do: 'ch:1',
-      next: '@mabel: Partners can’t always stand side by side, so you need ways to talk. Anything you type that starts with a quote mark goes straight to your partner. Say hello to Sam: type *"hello* — just the one quote mark at the front.',
       hints: ['Try something — anything at all.', 'Type *listen*, or *shout*, or *jump*.'] },
 
     // ---------------------------------------------------------------- chapter 1: two of you
-    { id: 'chat', ch: 1, goal: 'Say hello to Sam: *"hello*.', when: evType('chat'),
-      say: '@mabel: Everything the two of you say is kept in the Chat tab, so you can scroll back to it.\n@mabel: The Chat tab has signals, too: a wave, a heart, a question mark, an exclamation mark, a bright idea — and *Call here*, which shows your partner where you are. Send Sam a signal now — or just type *signal*.',
-      hints: ['Say something to Sam. Start the line with a quote mark.', 'Type *"hello* — with the quote mark at the front.'] },
-    { id: 'signal', ch: 1, goal: 'Send Sam a signal from the Chat tab (or type *signal*).', when: evType('ping'),
-      say: '@mabel: Signals are handy when you’re busy, or far apart.\n@mabel: Now go and find Sam. Directions take you from room to room: *north*, *south*, *east*, *west*, *up*, *down* — or just *n*, *s*, *e*, *w*, *u*, *d*. The ways out of a room are listed at the end of a *look*. Sam is north of here: type *north*.',
+    { id: 'chat', ch: 1, goal: 'Say hello to {B}: *"hello*.', when: evType('chat'),
+      say: '@mabel: Everything the two of you say is kept in the Chat tab, so you can scroll back to it.\n@mabel: The Chat tab has signals, too: a wave, a heart, a question mark, an exclamation mark, a bright idea — and *Call here*, which shows your partner where you are. Send {B} a signal now — or just type *signal*.',
+      hints: ['Say something to {B}. Start the line with a quote mark.', 'Type *"hello* — with the quote mark at the front.'] },
+    { id: 'signal', ch: 1, goal: 'Send {B} a signal from the Chat tab (or type *signal*).', when: evType('ping'),
+      say: '@mabel: Signals are handy when you’re busy, or far apart.\n@mabel: Now go and find {B}. Directions take you from room to room: *north*, *south*, *east*, *west*, *up*, *down* — or just *n*, *s*, *e*, *w*, *u*, *d*. The ways out of a room are listed at the end of a *look*. {B} is north of here: type *north*.',
       hints: ['Open the Chat tab and tap a signal — the wave, say.', 'Or just type *signal*.'] },
     { id: 'north', ch: 1, goal: 'Walk north to the sorting room: *north* (or *n*).', when: aIn('sorting'),
-      say: 'Sam waves at you from behind a heap of parcels.\nWhen you’re in the same room as your partner, you can hand each other things. There’s a postcard on the table with Sam’s name on it: *take postcard*, then *give postcard to Sam*.',
-      hints: ['Sam is in the sorting room, north of the front office.', 'From the front office, type *north* — or from anywhere, *go to sorting room*.'] },
-    { id: 'give', ch: 1, goal: 'Give Sam the postcard: *give postcard to Sam*.', when: function (St) { return St.items.postcard === 'B'; },
-      say: umbrellaLine,
-      hints: ['Pick up the postcard on the table, then give it to Sam — you’re in the same room.', 'Type *take postcard*, then *give postcard to Sam*.'] },
-    { id: 'fetch', ch: 1, goal: 'Fetch the umbrella. (*go to* takes you straight to a place — or tap it on the Map.)', when: function (St) { return St.items.umbrella === 'A' || St.items.umbrella === 'B'; },
-      say: function (St) { return St.items.umbrella === 'B' ? '' : 'Now *send umbrella*. It will find Sam, wherever Sam is.'; },
-      hints: ['The umbrella is wherever you put it down — the front office, most likely. *go to* a place takes you straight there.', 'Type *go to front office*, then *take umbrella*.'] },
-    { id: 'send', ch: 1, goal: 'Send the umbrella up to Sam: *send umbrella*.', when: function (St) { return St.items.umbrella === 'B' && (!!St.flags.rota_shown || (St.p.A.room === 'archive' && St.p.B.room === 'archive')); },
       say: function (St) {
-        if (!St.flags.rota_shown) return 'Sam has the umbrella, and the rota is right here. Type *read rota*.';
-        return 'Sam is holding something up for you to see: the night rota. When your partner shows you a thing, you can read it from wherever you are — as long as you don’t move or do anything else first. Type *read rota*.\n(You can do the same for Sam: *show* a thing *to Sam*.)';
+        return (St.p.B.room === 'sorting' ? '{B} looks up from behind a heap of parcels.' : 'No sign of {B} just now — but this is where they work.') +
+          '\nWhen you’re in the same room as your partner, you can hand each other things. There’s a postcard on the table with {B}’s name on it: *take postcard*, then *give postcard to {B}*.';
       },
-      hints: ['Sam is up in the archive and needs that umbrella. You don’t have to climb up there.', 'Type *send umbrella*. (If you’ve sent it already, give Sam a moment.)', 'Or climb up and see: *go to archive*, then *read rota*.'] },
-    { id: 'rota', ch: 1, goal: 'Read what Sam is showing you: *read rota*.', when: flag('read_rota'),
+      hints: ['{B} is in the sorting room, north of the front office.', 'From the front office, type *north* — or from anywhere, *go to sorting room*.'] },
+    { id: 'give', ch: 1, goal: 'Give {B} the postcard: *give postcard to {B}*.', when: function (St) { return St.items.postcard === 'B'; },
+      say: umbrellaLine,
+      hints: ['Pick up the postcard on the table, then give it to {B} — when you’re in the same room.', 'Type *take postcard*, then *give postcard to {B}*.'] },
+    { id: 'fetch', ch: 1, goal: 'Fetch the umbrella. (*go to* takes you straight to a place — or tap it on the Map.)', when: function (St) { return St.items.umbrella === 'A' || St.items.umbrella === 'B'; },
+      say: function (St) { return St.items.umbrella === 'B' ? '' : 'Now *send umbrella*. It will find {B}, wherever {B} is.'; },
+      hints: ['The umbrella is wherever you put it down — the front office, most likely. *go to* a place takes you straight there.', 'Type *go to front office*, then *take umbrella*.'] },
+    { id: 'send', ch: 1, goal: 'Send the umbrella up to {B}: *send umbrella*.', when: function (St) { return St.items.umbrella === 'B' && (!!St.flags.rota_shown || (St.p.A.room === 'archive' && St.p.B.room === 'archive')); },
+      say: function (St) {
+        if (!St.flags.rota_shown) return '{B} has the umbrella, and the rota is right here. Type *read rota*.';
+        return '{B} is holding something up for you to see: the night rota. When your partner shows you a thing, you can read it from wherever you are — as long as you don’t move or do anything else first. Type *read rota*.\n(You can do the same for {B}: *show* a thing *to {B}*.)';
+      },
+      hints: ['{B} is up in the archive and needs that umbrella. You don’t have to climb up there.', 'Type *send umbrella*. (If you’ve sent it already, give {B} a moment.)', 'Or climb up and see: *go to archive*, then *read rota*.'] },
+    { id: 'rota', ch: 1, goal: 'Read what {B} is showing you: *read rota*.', when: pf('A', 'read_rota'),
       say: 'Nine forty — kitchenette — urgent cake business? Whatever can Gus have meant?\nThe rota has pinned itself to your case board. Everything you find goes up there by itself; open the Board tab whenever you like to look it over.',
       do: 'ch:2',
-      next: '@mabel: Partners! Come quick, both of you!\nThe kitchenette is east of the sorting room. You haven’t been in yet, but *go to* takes you straight to any place you know the name of: type *go to kitchenette*. (Places you or Sam have been are on the Map tab, too: tap one to go there.)',
-      hints: ['Sam is showing you the night rota, up in the archive. You can read it from where you are.', 'Type *read rota*. (Or go up to the archive and read it there.)'] },
+      next: '@mabel: Partners! Come quick, both of you!\nThe kitchenette is east of the sorting room. You haven’t been in yet, but *go to* takes you straight to any place you know the name of: type *go to kitchenette*. (Places you or {B} have been are on the Map tab, too: tap one to go there.)',
+      nextB: 'Nine forty — kitchenette — urgent cake business? The rota has pinned itself to your case board: everything either of you finds goes up there by itself.\n@mabel: Partners! Come quick, both of you!\nThe kitchenette is east of the sorting room. *go to* takes you straight to any place you know the name of: type *go to kitchenette*. (Places you or {A} have been are on the Map tab, too: tap one to go there.)',
+      hints: ['{B} is showing you the night rota, up in the archive. You can read it from where you are.', 'Type *read rota*. (Or go up to the archive and read it there.)'] },
 
     // ---------------------------------------------------------------- chapter 2: asking questions
     { id: 'kitchen', ch: 2, goal: 'Go to the kitchenette: *go to kitchenette*.', when: aIn('kitchen'),
@@ -481,14 +516,19 @@
       say: 'When you’re done talking with someone, say *bye*. (While you’re talking, the buttons are all topics; *bye* brings the usual ones back.)',
       hints: ['You can show people the things you carry. Have you got the plate?', 'Type *show plate to Mabel*.'] },
     { id: 'bye', ch: 2, goal: 'Say goodbye: *bye*.', when: any(didA('bye'), function (St) { return St.p.A.talking !== 'mabel'; }),
-      say: '@mabel: Now. Gus. Our night porter, in his lodge, west of the front office.\nHere’s a trick worth knowing. When one of you asks the questions, the other can *watch* the person: their face, their hands. A watcher catches a lie. This time Sam will ask Gus about the cake, and you’ll watch. Type *go to porter’s lodge*, then *watch Gus*.',
+      say: '@mabel: Now. Gus. Our night porter, in his lodge, west of the front office.\nHere’s a trick worth knowing. When one of you asks the questions, the other can *watch* the person: their face, their hands. A watcher catches a lie. This time {B} will ask Gus about the cake, and you’ll watch. Type *go to porter’s lodge*, then *watch Gus*.',
       hints: ['End the conversation.', 'Type *bye*.'] },
-    { id: 'tell', ch: 2, goal: 'In Gus’s lodge, *watch Gus* while Sam asks the questions.', when: flag('caught:gus_cake'),
-      say: 'You saw it: Gus said one thing, and his cuff said another. When your partner is watching, a lie gives itself away — and it goes up on your case board.\nNow you ask him: *ask Gus about the cake*. He knows he’s been caught.',
-      hints: ['Go to Gus’s lodge, west of the front office. Sam asks the questions; your job is to watch Gus’s face and hands.', 'Type *go to porter’s lodge*, then *watch Gus* — and let Sam ask.'] },
+    { id: 'tell', ch: 2, goal: 'In Gus’s lodge, *watch Gus* while {B} asks the questions.', when: flag('caught:gus_cake'),
+      say: function (St) {
+        return (St.p.A.watching === 'gus' ? 'You saw it: Gus said one thing, and his cuff said another. When your partner is watching, a lie gives itself away — and it goes up on your case board.'
+          : '{B} saw it: Gus said one thing, and his cuff said another. When one of you is watching, a lie gives itself away — and it goes up on your case board.') +
+          '\nNow you ask him: *ask Gus about the cake*. He knows he’s been caught.';
+      },
+      hints: ['Go to Gus’s lodge, west of the front office. {B} asks the questions; your job is to watch Gus’s face and hands.', 'Type *go to porter’s lodge*, then *watch Gus* — and let {B} ask.'] },
     { id: 'admit', ch: 2, goal: 'Ask Gus about the cake yourself.', when: clue('gus_admits'),
       do: 'ch:3',
       next: 'Mabel calls from the kitchenette:\n@mabel: Well, partners? Where would a porter hide a cake? Come back here and think.\nWhen you’re stuck, there’s no shame in a hint. Type *hint* — or tap the hint button. Try it now.',
+      nextB: 'Mabel calls from the kitchenette:\n@mabel: Well, partners? Where would a porter hide a cake? Come back here and think.\nWhen you’re stuck, there’s no shame in a hint. Type *hint* — or tap the hint button. Try it now.',
       hints: ['He knows he’s been caught. Ask him again.', 'Type *ask Gus about the cake*.'] },
 
     // ---------------------------------------------------------------- chapter 3: putting it together
@@ -497,54 +537,191 @@
       hints: ['Gus moved the cake “somewhere safe” — safe from Biscuit. Something in the kitchenette has been moved, too: the big dresser stands a foot to the left of where it has stood for years.', 'Go to the kitchenette and *examine dresser*.'] },
     { id: 'push', ch: 3, goal: 'Push the dresser back, together: *push dresser*.', when: flag('dresser_moved'),
       say: 'Some things take two pairs of hands at once. One of you starts and waits; the other joins in. (Walking away, or doing something else, lets go.)\nBehind the dresser, the cold cupboard has a lock with three number wheels — and you’ve seen those numbers somewhere. *open cupboard* to try them.',
-      hints: ['The dresser is far too heavy for one. Both of you push at the same time.', 'In the kitchenette, type *push dresser*. Sam will push too.'] },
+      hints: ['The dresser is far too heavy for one. Both of you push at the same time.', 'In the kitchenette, type *push dresser* — {B} has to push at the same time.'] },
     { id: 'puzzle', ch: 3, goal: 'Open the cold cupboard: *open cupboard*, and turn the wheels.', when: function (St) { return !!St.solved.cupboard; },
       say: '@mabel: My cake! Oh, Gus, you great soft lump.',
       do: 'ch:4',
-      next: 'A case closes with an accusation. Each of you names *who* did it, *how*, and *why*. Type *accuse* — or use the Accuse button on the Board. You don’t have to agree with your partner, but you each have to say it.\nBefore you do, look over your case board: you can tie two cards together with string, and pin up questions of your own. It helps you see the whole story.',
+      next: ACCUSE_NEXT, nextB: '@mabel: My cake! Oh, Gus, you great soft lump.\n' + ACCUSE_NEXT,
       hints: ['The lock wants three numbers. Gus wrote the new code down — on the night rota. It’s on your case board.', 'Type *open cupboard*, and turn the wheels to 3, 1, 4.'] },
 
     // ---------------------------------------------------------------- chapter 4: closing the case
     { id: 'accuse', ch: 4, goal: 'Make your accusation: type *accuse*.', when: function (St) { return !!St.pf.A.accused; },
       hints: ['Type *accuse*, and name who took the cake, how, and why.', 'Gus hid it in the cold cupboard, to keep it safe from Biscuit.'] },
-    { id: 'choose', ch: 4, goal: 'Decide with Sam what happens to the cake.', when: function (St) { return !!St.ended; },
-      hints: ['Choose what happens to the cake. You and Sam have to choose the same thing.', 'Any of them is a good ending. Pick the one you like.'] }
+    { id: 'choose', ch: 4, till: 5, goal: 'Decide with {B} what happens to the cake.', when: function (St) { return !!St.ended; },
+      hints: ['Choose what happens to the cake. You and {B} have to choose the same thing.', 'Any of them is a good ending. Pick the one you like.'] }
+  ];
+
+  // The second trainee: B, when B is a person. They start in the sorting room with a parcel of their own.
+  var STEPS_B = [
+    // ---------------------------------------------------------------- chapter 0: eyes and hands
+    { id: 'look', ch: 0, goal: 'Look around: type *look*.', when: didB({ look: 1, exits: 1 }),
+      say: '@mabel: That’s it. *look* tells you where you are, who’s here, what you can see, and the ways out. Use it whenever you lose your bearings — or just type *l*.\n@mabel: Somebody’s left a parcel on the table for the new partners. Have a closer look at it: type *examine parcel* — or *x parcel* for short.',
+      hints: ['Type *look* and press Enter.', 'Just the one word: *look*. (Or *l*.)'] },
+    { id: 'examine', ch: 0, goal: 'Examine the parcel: *x parcel*.', when: pf('B', 'x_parcel'),
+      say: '@mabel: *examine* — or *x* — works on almost anything: things, furniture, people, even your partner.\n@mabel: The buttons under the story are shortcuts for the likeliest things to do. Tap one any time instead of typing.\n@mabel: Now pick the parcel up: *take parcel*.',
+      hints: ['Have a close look at the parcel on the table.', 'Type *examine parcel* — or *x parcel*.'] },
+    { id: 'take', ch: 0, goal: 'Pick it up: *take parcel*.', when: bHas('parcel'),
+      say: '@mabel: It’s in your bag now. To see what you’re carrying, type *inventory* — or just *i*. (The Bag tab shows the same.)',
+      hints: ['Pick up the parcel.', 'Type *take parcel* — or tap its Take button under the story.'] },
+    { id: 'inventory', ch: 0, goal: 'See what you’re carrying: *inventory* (or *i*).', when: didB('inventory'),
+      say: '@mabel: Now put it down again: *drop parcel*. Things you drop stay where you leave them, for anyone to find.',
+      hints: ['Check what you’re carrying.', 'Type *inventory* — or just *i*.'] },
+    { id: 'drop', ch: 0, goal: 'Put it down: *drop parcel*.', when: function (St) { return St.items.parcel !== 'B'; },
+      say: '@mabel: Lovely. And it’s for you, dear — open it: *open parcel*.',
+      hints: ['Put the parcel down.', 'Type *drop parcel*.'] },
+    { id: 'open', ch: 0, goal: 'Open the parcel: *open parcel*.', when: flag('parcel_open'),
+      say: '@mabel: That’s my note. Read it out: *read note*.',
+      hints: ['The parcel is tied up with string. Open it.', 'Type *open parcel*.'] },
+    { id: 'read', ch: 0, goal: 'Read the note: *read note*.', when: pf('B', 'read_note'), do: 'pclr:tried',
+      say: '@mabel: Rule four is the important one. I baked a lemon cake for you both, and it’s waiting in the kitchenette.\n@mabel: Now — this is practice, so try anything you like. *jump*. *sing*. *touch* the table. *listen*. *smell* the air. *wait*. Not everything does something, but you can’t break anything, and you might be surprised.',
+      hints: ['There’s a note in the parcel. Read it.', 'Type *read note*.'] },
+    { id: 'try', ch: 0, goal: 'Try anything: *jump*, *sing*, *touch table*, *listen*, *smell*, *wait*…', when: any(pf('B', 'tried'), didB(TRY)),
+      say: '@mabel: Ha! That’s the spirit. When you can’t think of a word, type *help* for a list.\n@mabel: Right. Time you met your partner.',
+      hints: ['Try something — anything at all.', 'Type *listen*, or *sing*, or *jump*.'] },
+
+    // ---------------------------------------------------------------- chapter 1: two of you
+    { id: 'chat', ch: 1, goal: 'Say hello to {A}: *"hello*.', when: evType('chat', 'B'),
+      say: '@mabel: Everything the two of you say is kept in the Chat tab, so you can scroll back to it.\n@mabel: The Chat tab has signals, too: a wave, a heart, a question mark, an exclamation mark, a bright idea — and *Call here*, which shows your partner where you are. Send {A} a signal now — or just type *signal*.',
+      hints: ['Say something to {A}. Start the line with a quote mark.', 'Type *"hello* — with the quote mark at the front.'] },
+    { id: 'signal', ch: 1, goal: 'Send {A} a signal from the Chat tab (or type *signal*).', when: evType('ping', 'B'),
+      say: '@mabel: Signals are handy when you’re busy, or far apart.\n@mabel: {A} is coming up from the front office to find you. Directions take you from room to room — *north*, *south*, *east*, *west*, *up*, *down*, or just *n*, *s*, *e*, *w*, *u*, *d* — but this time, stay where you are and let {A} do the walking.',
+      hints: ['Open the Chat tab and tap a signal — the wave, say.', 'Or just type *signal*.'] },
+    { id: 'meet', ch: 1, goal: 'Wait for {A} in the sorting room.', when: function (St) { return St.p.A.room === St.p.B.room; },
+      say: '{A} is here.\nWhen you’re in the same room as your partner, you can hand each other things. There’s a postcard on the table with your name on it — {A} is going to hand it to you.',
+      hints: ['{A} is on the way, from the front office, south of you. Stay where you are.', 'Wait in the sorting room — type *wait*, if you like.'] },
+    { id: 'postcard', ch: 1, goal: 'Get your postcard from {A}.', when: bHas('postcard'),
+      say: 'It’s in your bag: a postcard of a mountain with a goat on it. (*read postcard* — it’s yours.)\n@mabel: {B}, dear — would you run up to the archive and fetch me the night rota? The stair is right there: type *up* (or *u*).',
+      hints: ['{A} has a postcard for you — it’s on the table, with your name on it. Wait for them to hand it over.', 'Or *take postcard* yourself.'] },
+    { id: 'up', ch: 1, goal: 'Climb up to the archive: *up* (or *u*).', when: bIn('archive'),
+      say: function (St) {
+        return St.items.umbrella === 'B' ? 'Rain drums on the skylight and drips through it — but you have the umbrella. Very wise.'
+          : 'Rain drums on the skylight — and drips through it, steadily, onto you. You could do with that green umbrella from the front office.\nWhen you’re apart, your partner can *send* you things: they find you wherever you are. Ask {A} for it: type *"Could you send me the umbrella?*';
+      },
+      hints: ['The archive is up the narrow stair from the sorting room.', 'From the sorting room, type *up* — or from anywhere, *go to archive*.'] },
+    { id: 'dry', ch: 1, goal: 'Ask {A} to *send* you the umbrella.', when: bHas('umbrella'),
+      say: 'Dry at last.\nNow the night rota, pinned to the notice board by the stair: *take rota*.',
+      hints: ['It’s raining in the archive. {A} can send you the green umbrella from wherever they are.', 'Ask in the chat: *"Could you send me the umbrella?*'] },
+    { id: 'rota', ch: 1, goal: 'Take the night rota: *take rota*.', when: bHas('rota'),
+      say: 'When you show your partner something, they can read it from wherever they are — as long as they don’t move or do anything else first. Hold the rota up for {A}: type *show rota to {A}*.',
+      hints: ['The night rota is pinned to the notice board, up in the archive.', 'In the archive, type *take rota*.'] },
+    { id: 'show', ch: 1, goal: 'Show {A} the rota: *show rota to {A}*.', when: function (St) { return St.p.A.peek === 'rota' || !!St.pf.A.read_rota; },
+      say: '{A} can read it now. (*read rota* yourself, too, if you like: it’s yours to carry.)',
+      hints: ['You’re holding the rota. Show it to {A}, wherever they are.', 'Type *show rota to {A}*.'] },
+
+    // ---------------------------------------------------------------- chapter 2: asking questions
+    { id: 'kitchen', ch: 2, goal: 'Go to the kitchenette: *go to kitchenette*.', when: bIn('kitchen'),
+      say: '@mabel: Gone! Every crumb! {A} will see to my plate. You — come and talk to me: *talk to Mabel*. You can talk to anyone you meet.',
+      hints: ['Mabel is in the kitchenette, east of the sorting room.', 'Type *go to kitchenette* — or from the sorting room, *east*.'] },
+    { id: 'talk', ch: 2, goal: 'Talk to Mabel: *talk to Mabel*.', when: function (St) { return St.p.B.talking === 'mabel'; },
+      say: 'While you’re talking to someone, the buttons under the story turn into topics. Ask Mabel about Gus: tap *Gus* — or type *ask Mabel about Gus*.',
+      hints: ['Mabel is in the kitchenette. Talk to her.', 'Type *talk to Mabel*.'] },
+    { id: 'ask', ch: 2, goal: 'Ask Mabel about Gus — tap the topic, or *ask Mabel about Gus*.', when: pf('B', 'asked_gus'),
+      say: 'There’s always more to ask: the topic buttons show what’s left. When you’re done talking with someone, say *bye*. (*bye* brings the usual buttons back.)',
+      hints: ['While you talk to Mabel, the buttons under the story are topics. Tap “Gus”.', 'Type *ask Mabel about Gus*.'] },
+    { id: 'bye', ch: 2, goal: 'Say goodbye: *bye*.', when: any(didB('bye'), function (St) { return St.p.B.talking !== 'mabel'; }),
+      say: '@mabel: Gus is our night porter, in his lodge, west of the front office.\nHere’s a trick worth knowing. When one of you asks the questions, the other can *watch* the person: their face, their hands. A watcher catches a lie. This time {A} will watch Gus, and you’ll ask him about the cake. Type *go to porter’s lodge* — and once {A} is watching him, *ask Gus about the cake*.',
+      hints: ['End the conversation.', 'Type *bye*.'] },
+    { id: 'gus', ch: 2, goal: 'In Gus’s lodge, *ask Gus about the cake* while {A} watches him.', when: any(flag('caught:gus_cake'), flag('gus_lied')),
+      say: function (St) { return St.flags['caught:gus_cake'] ? '' : 'Gus says he hasn’t set foot in the kitchenette all night. Did anyone see his hands as he said it? Only someone *watching* catches a lie. Wait until {A} is watching Gus — then ask him again.'; },
+      hints: ['Go to Gus’s lodge, west of the front office. {A} watches; you ask.', 'Type *go to porter’s lodge*, then — when {A} is watching Gus — *ask Gus about the cake*.'] },
+    { id: 'caught', ch: 2, goal: 'Ask again while {A} watches Gus’s hands.', when: flag('caught:gus_cake'),
+      say: function (St) {
+        return (St.p.B.watching === 'gus' ? 'You saw it: Gus said one thing, and his cuff said another.' : '{A} saw it: Gus said one thing, and his cuff said another — a little glitter of lemon sugar.') +
+          ' A lie caught by a watcher goes up on your case board.\nNow {A} asks him again. He knows he’s been caught.';
+      },
+      hints: ['Gus lied — but only a watcher sees it. {A} has to be watching him while you ask.', 'When {A} is watching Gus, type *ask Gus about the cake*.'] },
+
+    // ---------------------------------------------------------------- chapter 3: putting it together
+    { id: 'hint', ch: 3, goal: 'Ask for a hint: type *hint*.', when: any(evType('hint', 'B'), flag('dresser_moved')),
+      say: 'Hints come in steps: ask again and they get plainer, right up to the answer. Your goals are always in the Notes tab, too, if you lose the thread.\nIn the kitchenette: *examine dresser*.',
+      hints: ['Gus moved the cake “somewhere safe” — safe from Biscuit. Something in the kitchenette has been moved, too: the big dresser stands a foot to the left of where it has stood for years.', 'Go to the kitchenette and *examine dresser*.'] },
+    { id: 'push', ch: 3, goal: 'Push the dresser back, together: *push dresser*.', when: flag('dresser_moved'),
+      say: 'Some things take two pairs of hands at once. One of you starts and waits; the other joins in. (Walking away, or doing something else, lets go.)\nBehind the dresser, the cold cupboard has a lock with three number wheels — and you’ve seen those numbers somewhere. *open cupboard* to try them.',
+      hints: ['The dresser is far too heavy for one. Both of you push at the same time.', 'In the kitchenette, type *push dresser* — {A} has to push at the same time.'] },
+    { id: 'puzzle', ch: 3, goal: 'Open the cold cupboard: *open cupboard*, and turn the wheels.', when: function (St) { return !!St.solved.cupboard; },
+      hints: ['The lock wants three numbers. Gus wrote the new code down — on the night rota. It’s on your case board.', 'Type *open cupboard*, and turn the wheels to 3, 1, 4.'] },
+
+    // ---------------------------------------------------------------- chapter 4: closing the case
+    { id: 'accuse', ch: 4, goal: 'Make your accusation: type *accuse*.', when: function (St) { return !!St.pf.B.accused; },
+      hints: ['Type *accuse*, and name who took the cake, how, and why.', 'Gus hid it in the cold cupboard, to keep it safe from Biscuit.'] },
+    { id: 'choose', ch: 4, till: 5, goal: 'Decide with {A} what happens to the cake.', when: function (St) { return !!St.ended; },
+      hints: ['Choose what happens to the cake. You and {A} have to choose the same thing.', 'Any of them is a good ending. Pick the one you like.'] }
   ];
   S.steps = STEPS.map(function (s) { return s.id; });
+  S.stepsB = STEPS_B.map(function (s) { return s.id; });
 
-  function toA(text) { return function (ctx) { var t = typeof text === 'function' ? text(ctx.S) : text; if (t) ctx.to('A', t); }; }
+  function toPl(pl, text) { return function (ctx) { var t = typeof text === 'function' ? text(ctx.S) : text; if (t) ctx.to(pl, t); }; }
+  // One track's steps, as triggers: each fires once, in order, inside its own chapter. A's track
+  // chains across chapters (A's steps move them); B's restarts at each chapter, and runs only with
+  // a person as B.
+  function track(list, pl) {
+    var key = pl === 'A' ? 't_' : 'tb_';
+    return list.map(function (st, i) {
+      var prev = i && (pl === 'A' || list[i - 1].ch === st.ch) ? key + list[i - 1].id : null, me = key + st.id;
+      var tr = { id: (pl === 'A' ? 'step_' : 'stepb_') + st.id, if: function (St, ctx) {
+        return (pl === 'A' || duet(St)) && (St.ch === st.ch || (st.till != null && St.ch > st.ch && St.ch <= st.till)) && (!prev || !!St.flags[prev]) && !St.flags[me] && !!st.when(St, ctx);
+      } };
+      var dyn = typeof st.say === 'function', txt = {}, nx = {};
+      if (st.say && !dyn) { txt[pl] = st.say; tr.all = txt; }
+      tr.do = 'set:' + me + (st.do && !dyn ? ' ' + st.do : '');
+      if (st.next) nx.A = st.next;
+      if (st.nextB) nx.B = st.nextB;
+      if (dyn) tr.then = function (ctx) { toPl(pl, st.say)(ctx); if (st.do) ctx.act(st.do); if (nx.A) toPl('A', nx.A)(ctx); if (nx.B && duet(ctx.S)) toPl('B', nx.B)(ctx); };
+      else if (st.next || st.nextB) tr.then = { all: nx };
+      return tr;
+    });
+  }
+  var OPEN_A = '@mabel: Partners can’t always stand side by side, so you need ways to talk. Anything you type that starts with a quote mark goes straight to your partner. Say hello to {B}: type *"hello* — just the one quote mark at the front.';
+  var OPEN_B = '@mabel: Partners can’t always stand side by side, so you need ways to talk. Anything you type that starts with a quote mark goes straight to your partner. Say hello to {A}: type *"hello* — just the one quote mark at the front.';
   S.triggers = [
-    // Sam holds the rota up for A (a look signal, or "show rota to partner"): A can read it from anywhere.
+    // B holds the rota up for A (a look signal, or "show rota to partner"): A can read it from anywhere.
     { id: 'rota_shown', if: function (St) { return St.p.A.peek === 'rota'; }, do: 'set:rota_shown' },
-    // A shows Sam something (a look signal, or "show X to Sam"): Sam says so.
+    // A shows B something (a look signal, or "show X to Sam"): Sam says so.
     { id: 'a_showed', if: function (St, ctx) { var e = evA(ctx); return !!e && ((e.type === 'ping' && e.what === 'look' && !!e.target) || (e.type === 'act' && e.v === 'show' && ((e.o2 && e.o2.t === 'partner') || (e.o && e.o.t === 'partner')))); }, do: 'set:a_showed' },
-    // The board is optional: strings and questions count.
-    { id: 'board', if: function (St, ctx) { var e = evA(ctx); return !!e && e.type === 'board' && (e.op === 'str' || e.op === 'q'); }, do: 'set:board_used' }
-  ];
-  STEPS.forEach(function (st, i) {
-    var prev = i ? 't_' + STEPS[i - 1].id : null, me = 't_' + st.id;
-    var tr = { id: 'step_' + st.id, if: function (St, ctx) { return (!prev || !!St.flags[prev]) && !St.flags[me] && !!st.when(St, ctx); } };
-    var dyn = typeof st.say === 'function';
-    if (st.say && !dyn) tr.all = { A: st.say };
-    tr.do = 'set:' + me + (st.do && !dyn ? ' ' + st.do : '');
-    if (dyn) tr.then = function (ctx) { toA(st.say)(ctx); if (st.do) ctx.act(st.do); if (st.next) toA(st.next)(ctx); };
-    else if (st.next) tr.then = { all: { A: st.next } };
-    S.triggers.push(tr);
-  });
+    // The board is optional: strings and questions count, from either of you.
+    { id: 'board', if: function (St, ctx) { var e = ctx && ctx.ev; return !!e && e.type === 'board' && (e.op === 'str' || e.op === 'q'); }, do: 'set:board_used' }
+  ].concat(track(STEPS_B, 'B'), track(STEPS, 'A'), [
+    // Chapter 0 is each trainee's own. Chapter 1 opens when A is done — and B too, if B is a person.
+    { id: 'wait_join', if: 'ch=0 t_try !joined', all: { A: '@mabel: Your partner hasn’t come up the stairs yet, dear. If you haven’t sent them the invite link, open the menu (top right) and choose *Copy the invite link*. Until they come, try anything you like.' } },
+    { id: 'wait_b0', if: function (St) { return St.ch === 0 && !!St.flags.t_try && duet(St) && !St.flags.tb_try; }, all: { A: '@mabel: Well done, dear. {B} is still finding their feet in the sorting room — give them a minute. Try anything you like while you wait.' } },
+    { id: 'wait_a0', if: function (St) { return St.ch === 0 && !!St.flags.tb_try && !St.flags.t_try; }, all: { B: '@mabel: Well done, dear. {A} is still busy with their own first lesson in the front office — give them a minute. Try anything you like while you wait.' } },
+    { id: 'open_ch1', if: function (St) { return St.ch === 0 && !!St.flags.t_try && (!!St.pf.B.bot || (duet(St) && !!St.flags.tb_try)); },
+      do: 'ch:1', then: function (ctx) { ctx.to('A', OPEN_A); if (duet(ctx.S)) ctx.to('B', OPEN_B); } }
+  ]);
 
-  // ================================================================ NOTES TAB: GOALS
-  S.goals = STEPS.map(function (st, i) {
-    var prev = i ? 't_' + STEPS[i - 1].id : '';
-    return { id: 'g_' + st.id, if: 'ch=' + st.ch + (prev ? ' ' + prev : ''), text: st.goal, done: 't_' + st.id };
-  });
-  S.goals.splice(S.goals.length - 2, 0, { id: 'g_board', if: 'ch>=3 ch<=4', text: 'If you like: on the Board tab, tie two cards together with string, or pin up a question.', done: 'board_used' });
+  // ================================================================ NOTES TAB: GOALS (each trainee sees their own)
+  function goalsOf(list, pl) {
+    var key = pl === 'A' ? 't_' : 'tb_';
+    return list.map(function (st, i) {
+      var prev = i && (pl === 'A' || list[i - 1].ch === st.ch) ? key + list[i - 1].id : '';
+      return { id: (pl === 'A' ? 'g_' : 'gb_') + st.id, if: 'is' + pl + ' ch=' + st.ch + (prev ? ' ' + prev : ''), text: st.goal, done: key + st.id };
+    });
+  }
+  S.goals = goalsOf(STEPS, 'A');
+  S.goals.splice(S.goals.length - 2, 0, { id: 'g_board', if: 'isA ch>=3 ch<=4', text: 'If you like: on the Board tab, tie two cards together with string, or pin up a question.', done: 'board_used' });
+  S.goals.splice(8, 0, { id: 'g_invite', if: 'isA ch=0 t_try !joined', text: 'Send your partner the invite link: the menu, top right → *Copy the invite link*.', done: 'joined' },
+    { id: 'g_wait', if: 'isA ch=0 t_try joined !B.bot', text: 'Wait for {B} to finish their first lesson, in the sorting room.', done: 'tb_try' });
+  S.goals = S.goals.concat(goalsOf(STEPS_B, 'B'));
+  S.goals.splice(S.goals.length - 2, 0, { id: 'gb_board', if: 'isB ch>=3 ch<=4', text: 'If you like: on the Board tab, tie two cards together with string, or pin up a question.', done: 'board_used' });
+  S.goals.push({ id: 'gb_wait', if: 'isB ch=0 tb_try', text: 'Wait for {A} to finish their first lesson, in the front office.', done: 't_try' });
   S.goals.push({ id: 'g_end', if: 'ch>=5', text: 'Practice done. You’re ready for a real case.', done: 'ended' });
 
   // ================================================================ HINTS (first match wins; exactly one step is current)
-  S.hints = [{ id: 'end', if: 'ended', tiers: ['That’s practice done. Your first real case is waiting — go and find it.'] }].concat(STEPS.map(function (st, i) {
-    var prev = i ? 't_' + STEPS[i - 1].id + ' ' : '';
-    return { id: st.id, if: prev + '!t_' + st.id, tiers: st.hints };
-  }));
+  function hintsOf(list, pl) {
+    var key = pl === 'A' ? 't_' : 'tb_';
+    return list.map(function (st, i) {
+      var prev = i && (pl === 'A' || list[i - 1].ch === st.ch) ? key + list[i - 1].id + ' ' : '';
+      return { id: (pl === 'A' ? '' : 'b_') + st.id, if: 'is' + pl + ' ch=' + st.ch + ' ' + prev + '!' + key + st.id, tiers: st.hints };
+    });
+  }
+  S.hints = [
+    { id: 'end', if: 'ended', tiers: ['That’s practice done. Your first real case is waiting — go and find it.'] },
+    { id: 'wait_join', if: 'isA ch=0 t_try !joined', tiers: ['Your partner hasn’t joined yet. Open the menu (top right), choose *Copy the invite link*, and send it to them.', 'Or practice with Sam instead: go back to your stories (top left) and choose *Play with Sam*.'] },
+    { id: 'wait', if: 'isA ch=0 t_try', tiers: ['{B} is still on their first lesson, in the sorting room. Give them a minute — try anything you like meanwhile.'] },
+    { id: 'b_wait0', if: 'isB ch=0 tb_try', tiers: ['{A} is still on their first lesson, in the front office. Give them a minute — try anything you like meanwhile.'] }
+  ].concat(hintsOf(STEPS, 'A'), hintsOf(STEPS_B, 'B'), [
+    { id: 'b_wait', if: 'isB', tiers: ['Your part of this lesson is done. {A} is finishing theirs — the Notes tab shows what’s left, and the chat is the place to ask how it’s going.'] }
+  ]);
 
   // ================================================================ TRY ANYTHING (story verbs)
   function nameOf(ctx, o) {
@@ -559,7 +736,7 @@
     return function (ctx) {
       var nm = nameOf(ctx, ctx.ev && ctx.ev.o);
       ctx.to(ctx.me, nm && some ? some.replace(/\{it\}/g, nm).replace(/\{It\}/g, nm.charAt(0).toUpperCase() + nm.slice(1)) : none);
-      ctx.act('set:tried');
+      ctx.act('pset:tried');
     };
   }
   // The first word typed picks the reply ("whistle" and "sing" are the same verb to the engine).
@@ -599,15 +776,19 @@
     sleep: fun('Not now — it isn’t even ten o’clock, and there’s cake at ten.', 'Not now — it isn’t even ten o’clock.'),
     eat: fun('Not yet. There’s cake at ten. Rule four.', 'You consider eating {it}, and decide against it.'),
     drink: fun('There’ll be tea. Mabel will see to it.', 'Better not drink {it}. There’ll be tea.'),
-    wave: fun('You wave. (To wave to Sam from anywhere, tap the wave signal in the Chat tab — or type *signal*.)', 'You wave at {it}.'),
+    wave: fun('You wave. (To wave to {them} from anywhere, tap the wave signal in the Chat tab — or type *signal*.)', 'You wave at {it}.'),
     knock: fun('You knock on the nearest wall. Knock, knock. Nobody’s there.', 'You knock on {it}. Nobody answers.'),
     climb: fun('There’s nothing here to climb.', 'You can’t climb {it} — Mabel would never let you hear the end of it.'),
     ring: fun('There’s nothing here to ring — the bell is on the front office counter.', 'You can’t ring {it}.')
   };
 
   // ================================================================ OPENING
-  S.onStart = { say: 'Practice night at the Lamplight Office: a handful of rooms at the top of a tall, narrow building, with a kitchenette, an archive under the roof, and a porter’s lodge by the stairs. For forty years Mabel has trained partners up here — reporters, couriers, inspectors, whoever comes up the stairs — before their first real case.\n@mabel: Welcome, dear! I’m Mabel. Tonight you’ll learn how a case works, one small thing at a time. Your practice partner, Sam, is about the place somewhere — you’ll meet properly in a minute.\n@mabel: You play by typing what you want to do, in plain words. Let’s start with the most useful word there is: type *look*, and press Enter.' };
-  S.onJoin = { say: 'You’re Sam, the practice partner. (This lane is played by the practice bot.)' };
+  S.onStart = { say: 'Practice night at the Lamplight Office: a handful of rooms at the top of a tall, narrow building, with a kitchenette, an archive under the roof, and a porter’s lodge by the stairs. For forty years Mabel has trained partners up here — reporters, couriers, inspectors, whoever comes up the stairs — before their first real case.\n@mabel: Welcome, dear! I’m Mabel. Tonight you’ll learn how a case works, one small thing at a time. Your practice partner is about the place somewhere — you’ll meet properly in a minute.\n@mabel: You play by typing what you want to do, in plain words. Let’s start with the most useful word there is: type *look*, and press Enter.' };
+  // Sam (the bot) joins marked B.bot; a second person gets a welcome and a first lesson of their own.
+  S.onJoin = [
+    { if: 'B.bot', say: 'You’re Sam, the practice partner. (This lane is played by the practice bot.)' },
+    { say: 'Practice night at the Lamplight Office: a handful of rooms at the top of a tall, narrow building, with a kitchenette, an archive under the roof, and a porter’s lodge by the stairs. For forty years Mabel has trained partners up here — reporters, couriers, inspectors, whoever comes up the stairs — before their first real case.\nMabel puts her head round the door: a small, square woman in a cardigan, with reading glasses pushed up into a cloud of white hair.\n@mabel: Welcome, dear! I’m Mabel. Tonight the two of you will learn how a case works, one small thing at a time. {A} is out in the front office, with a lesson of their own — you’ll meet properly in a minute.\n@mabel: You play by typing what you want to do, in plain words. Let’s start with the most useful word there is: type *look*, and press Enter.' }
+  ];
 
   // ================================================================ THE ACCUSATION
   var HOWS = [{ id: 'ate', label: 'Ate it, every crumb' }, { id: 'hid', label: 'Hid it in the cold cupboard' }, { id: 'home', label: 'Took it home in a hatbox' }];
@@ -632,10 +813,12 @@
         return S2.p[pl].name + ' names ' + who + ': ' + lc(labelOf(HOWS, a.how)) + ' — ' + lc(labelOf(WHYS, a.why)) + '.';
       };
       ctx.all('Mabel folds her arms, and everyone looks at the two of you.\n\n' + line('A') + '\n' + line('B'));
-      var a = acc.A || {};
-      if (a.who === 'gus' && a.how === 'hid' && a.why === 'safe') ctx.all('Spot on — who, how and why, both of you. Gus turns the color of a ripe tomato.');
-      else if (a.who === 'gus') ctx.all('You have the right person, if not quite the whole story — and that’s what a partner is for. Between the two of you, you have all of it. Gus turns the color of a ripe tomato.');
-      else ctx.all('Not quite — and that’s what a partner is for. In a real case you’d talk it over in the chat before you named anyone. Sam had it: Gus. Gus turns the color of a ripe tomato.');
+      var ans = S.accuse.answer, a = acc.A || {}, b = acc.B || {};
+      var right = function (x) { return x.who === ans.who && x.how === ans.how && x.why === ans.why; };
+      if (right(a) && right(b)) ctx.all('Spot on — who, how and why, both of you. Gus turns the color of a ripe tomato.');
+      else if (a.who === 'gus' && b.who === 'gus') ctx.all('You both have the right person, if not quite the whole story — and that’s what a partner is for. Between the two of you, you have all of it. Gus turns the color of a ripe tomato.');
+      else if (a.who === 'gus' || b.who === 'gus') ctx.all('Not quite — and that’s what a partner is for. In a real case you’d talk it over in the chat before you named anyone. ' + S2.p[a.who === 'gus' ? 'A' : 'B'].name + ' had it: Gus. Gus turns the color of a ripe tomato.');
+      else ctx.all('Not quite, either of you — and that’s what partners are for: in a real case you’d talk it over in the chat before you named anyone. It was Gus. Gus turns the color of a ripe tomato.');
       ctx.all(CONFESSION);
       ctx.act('set:confessed');
     }
@@ -722,7 +905,7 @@
   S.ui = {
     partnerWords: ['partner', 'trainee', 'other trainee', 'practice partner'],
     partnerRole: 'your practice partner',
-    accuseWait: 'At the Lamplight Office it takes two — Sam must make theirs.',
+    accuseWait: 'At the Lamplight Office it takes two — {them} must make theirs.',
     accuseNote: 'Each of you names who, how and why. You don’t have to agree.',
     chooseDisagree: 'Nothing is decided at the Lamplight Office until you both choose the same.',
     chooseWould: 'would choose',
@@ -735,7 +918,7 @@
     loading: 'Putting the kettle on…',
     finding: 'Climbing the stairs to the Lamplight Office…',
     inviteKicker: 'Practice',
-    inviteBody: 'A short practice case, to learn what you can type and how to work as a pair. Sam, a practice partner, does their half.',
+    inviteBody: 'A short practice case at the Lamplight Office, for the two of you: you’ll each learn what you can type, then work as a pair to find a missing lemon cake. About fifteen minutes.',
     offline: 'the dark',
     offlineBanner: 'The lights are out — no connection. Keep going; {them} will catch up.',
     offlineDot: 'No connection. Your moves are kept and sent later.',
@@ -745,7 +928,7 @@
     told: 'Practice is over. You’re ready.',
     endPortrait: 'mabel',
     nameA: 'Trainee',
-    nameB: 'Sam'
+    nameB: 'Trainee'
   };
 
   // ================================================================ REGISTER

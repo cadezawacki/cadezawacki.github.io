@@ -400,5 +400,38 @@ ok(p.g.parse('A', 'map').ui === 'map', 'map opens the map');
 ok(p.g.suggest('A', 'ta').some(function (x) { return x.insert === 'take ' || x.insert === 'talk to '; }), 'verb completion');
 ok(p.g.chips('A').length > 0, 'chips for an empty prompt');
 
+// ------------------------------------------------------------------ 6. one-player stories
+// A tiny story for one: nobody else joins, so talking, signaling and handing things over are
+// refused in voice, and the accusation and the last choice close with the one player alone.
+var SOLO = {
+  id: 'solo-t', title: 'Alone', players: 1,
+  start: { A: 'hall' },
+  rooms: { hall: { name: 'Hall', desc: 'A hall.', exits: { n: 'study' } }, study: { name: 'Study', desc: 'A study.', exits: { s: 'hall' }, items: ['key'] } },
+  items: { key: { name: 'key', desc: 'A key.' } },
+  accuse: { reveal: [{ if: 'chose_none', say: 'unused' }, { say: 'The truth comes out.', do: 'set:revealed' }] },
+  choices: { options: [{ id: 'keep', label: 'Keep it' }, { id: 'burn', label: 'Burn it' }], done: { say: 'It is done.', do: 'end' } },
+  ui: { soloChat: 'You talk to the walls.', accuseSolo: 'You write it down.' }
+};
+ok(E.lint(SOLO).length === 0, 'the solo story lints: ' + E.lint(SOLO).join('; '));
+ok(E.players(SOLO) === 1 && E.isSolo(SOLO), 'players 1 with no bot is solo');
+ok(!E.isSolo({ players: 1, bot: { rules: [{ cmd: 'look' }] } }), 'players 1 with a bot is not solo');
+ok(E.players({}) === 2 && !E.isSolo({}), 'stories are for two unless they say otherwise');
+ok(E.lint(Object.assign({}, SOLO, { players: 3 })).some(function (x) { return /players/.test(x); }), 'players must be 1 or 2');
+ok(E.lint(Object.assign({}, SOLO, { holds: { door: { a: 'hall', b: 'study' } } })).some(function (x) { return /holds/.test(x); }), 'a solo story may not need two pairs of hands');
+var so = { g: new E.Game(SOLO, { mode: 'turns' }), n: 0 };
+so.ev = function (body) { var e = Object.assign({ by: 'A', n: ++this.n, t: 1000 + this.n }, body); this.g.add([e]); return this.g.results['A:' + e.n]; };
+so.saw = function (re) { return this.g.msgsFor('A').some(function (m) { return re.test(m.text); }); };
+ok(so.g.state.solo === true && so.g.state.mode === 'free', 'a solo game is solo, never in turns');
+ok(so.g.view('A').solo === true, 'the view says solo');
+ok(so.ev({ type: 'chat', text: 'hello?' }) === false && so.saw(/talk to the walls/), 'chat is refused in the story’s voice');
+ok(so.ev({ type: 'ping', what: 'here' }) === false && so.saw(/no one with you/), 'signals are refused');
+ok(so.ev(so.g.parse('A', 'n').ev) === true, 'walking works');
+ok(so.ev(so.g.parse('A', 'take key').ev) === true, 'taking works');
+ok(so.ev({ type: 'give', item: 'key', to: 'B' }) === false && so.saw(/no one with you/), 'giving is refused');
+ok(so.ev({ type: 'send', item: 'key' }) === false, 'sending is refused');
+ok(so.ev({ type: 'accuse', who: 'x', how: 'y', why: 'z' }) === true && so.saw(/You write it down/) && so.saw(/The truth comes out/) && so.g.state.flags.revealed, 'one accusation reveals the truth');
+ok(so.ev({ type: 'choose', choice: 'burn' }) === true && so.g.state.flags['chose:burn'] && so.g.state.ended, 'one choice closes the case');
+ok(!so.g.state.p.B.joined, 'nobody else ever joined');
+
 console.log((failures ? 'FAILED ' + failures + ' of ' : 'keepers-engine: ok — ') + checks + ' checks');
 process.exit(failures ? 1 : 0);

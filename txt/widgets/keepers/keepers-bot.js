@@ -77,7 +77,8 @@
     }
     return out;
   }
-  function join(story) { var b = story && story.bot; return { type: 'join', name: (b && (b.join || b.name)) || 'Partner' }; }
+  // bot: true marks lane B as the scripted partner (stories test B.bot / !B.bot).
+  function join(story) { var b = story && story.bot; return { type: 'join', name: (b && (b.join || b.name)) || 'Partner', bot: true }; }
   function ok(game, story, move, fired) {
     var list = rulesOf(story);
     for (var i = 0; i < list.length; i++) {

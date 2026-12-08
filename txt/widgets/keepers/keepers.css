@@ -626,5 +626,30 @@ html.kp-open, html.kp-open body { overflow: hidden; overscroll-behavior: none; }
 .kp-link-btn { border: 0; background: none; padding: 0; font: inherit; color: var(--kp-accent); font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; text-decoration-color: var(--kp-accent-line); }
 .kp-link-btn:hover { text-decoration-color: currentColor; }
 
+/* ---------- the library: every story, labeled by who it's for ---------- */
+.kp-players { display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 8px 0 6px; border-radius: 999px; font-size: 11px; font-weight: 600; white-space: nowrap; border: 1px solid; }
+.kp-players svg { opacity: .85; }
+.kp-players.is-two, .kp-players.is-either { background: var(--kp-accent-tint); color: var(--kp-accent); border-color: var(--kp-accent-line); }
+.kp-players.is-cpu { background: var(--kp-info-tint); color: var(--kp-info-ink); border-color: var(--kp-info-line); }
+.kp-players.is-solo { background: var(--kp-vio-tint); color: var(--kp-vio-ink); border-color: var(--kp-vio-line); }
+.kp-pick-meta .kp-players { margin-right: 3px; }
+.kp-lib { display: flex; flex-direction: column; gap: 8px; }
+.kp-lib-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 6px 0 0; }
+.kp-lib-key { display: inline-flex; gap: 4px; flex-wrap: wrap; margin-left: auto; }
+.kp-lib-key .kp-players { height: 18px; padding: 0 7px; font-size: 10.5px; }
+.kp-lib-card { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; background: var(--kp-surface); border: 1px solid var(--kp-line); border-radius: 10px; }
+.kp-lib-art { flex: 0 0 auto; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; background: var(--kp-surface-2); color: var(--kp-ink); }
+.kp-lib-b { min-width: 0; flex: 1 1 auto; display: flex; flex-direction: column; gap: 2px; }
+.kp-lib-b > b { font-size: 15px; color: var(--kp-ink); line-height: 1.25; }
+.kp-lib-b .kp-pick-s { margin: 2px 0 0; }
+.kp-lib-b .kp-row-btns { margin-top: 8px; }
+.kp-lib-b .kp-btn[disabled] { opacity: .5; cursor: default; }
+.kp-lib-save { display: inline-flex; align-items: center; gap: 5px; margin: 4px 0 0; font-size: 11.5px; color: var(--kp-accent); font-weight: 600; font-variant-numeric: tabular-nums; }
+.kp-lib-card.is-solo .kp-lib-art { background: var(--kp-vio-tint); }
+.kp-lib-card.is-cpu .kp-lib-art { background: var(--kp-info-tint); }
+
+/* ---------- a story for one: no partner anywhere ---------- */
+.kp.is-solo .kp-mate, .kp.is-local .kp-net { display: none; }
+
 /* ---------- tools pane: each tool scrolls itself ---------- */
 .kp-pane.is-tools .kp-pane-in { overflow: hidden; }

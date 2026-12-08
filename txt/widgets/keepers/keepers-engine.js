@@ -135,6 +135,10 @@
   function order(a, b) { return (a.t - b.t) || (a.by < b.by ? -1 : a.by > b.by ? 1 : 0) || (a.n - b.n); }
 
   // ---------------------------------------------------------------- state
+  // story.players: 2 (the default: two people, each on their own device) or 1. A one-player
+  // story with a `bot` has a scripted partner in lane B (keepers-bot.js); without one it is solo.
+  function playersOf(story) { return story && story.players === 1 ? 1 : 2; }
+  function isSolo(story) { return playersOf(story) === 1 && !(story && story.bot); }
   function initState(story, opts) {
     opts = opts || {};
     var S = {
@@ -144,6 +148,8 @@
       accuse: {}, choice: {}, ended: false, endT: 0, startT: 0, t: 0,
       turn: 'A', turnLeft: opts.turnLen || 3, events: 0
     };
+    // A one-player story with no scripted partner: B never joins, and the case closes with A alone.
+    if (isSolo(story)) { S.solo = true; S.mode = 'free'; }
     ['A', 'B'].forEach(function (pl) {
       S.p[pl] = {
         room: (story.start && story.start[pl]) || Object.keys(story.rooms)[0], name: (opts.names && opts.names[pl]) || (pl === 'A' ? 'Reporter One' : 'Reporter Two'),
@@ -778,6 +784,8 @@
         if (me === 'B' && !P.joined) {
           P.joined = true;
           if (ev.name) P.name = cleanName(ev.name) || P.name;
+          // The scripted partner says so when it joins: stories can tell it apart (B.bot / !B.bot).
+          if (ev.bot) S.pf.B.bot = 1;
           if (st.onJoin) runRules(ctx, st.onJoin);
           describe(ctx, 'B', 'first');
           msgTo(ctx, 'A', 'sys', P.name + ' has joined the story.');
@@ -789,11 +797,13 @@
       case 'chat': {
         var tx = String(ev.text || '').slice(0, 500).trim();
         if (!tx) { ctx.ok = false; return; }
+        if (S.solo) { sys(ctx, uiText(st, 'soloChat', 'You say it out loud. There’s no one to hear it.')); ctx.ok = false; return; }
         P.st.chats++;
         msgTo(ctx, 'both', 'chat', tx, { by: me });
         return;
       }
       case 'ping': {
+        if (S.solo) { sys(ctx, uiText(st, 'alone', 'There’s no one with you.')); ctx.ok = false; return; }
         P.st.pings++;
         if (ev.what === 'look' && ev.target && ev.target.t === 'item' && S.items[ev.target.id] === me && S.p[OTHER[me]].joined) S.p[OTHER[me]].peek = ev.target.id;
         msgTo(ctx, OTHER[me], 'ping', String(ev.what || 'here'), { by: me, target: ev.target || null, room: P.room });
@@ -823,6 +833,7 @@
         if (!acc.if || cond(ctx, acc.if)) {
           S.accuse[me] = { who: ev.who, how: ev.how, why: ev.why };
           S.pf[me].accused = 1;
+          if (S.solo) { sys(ctx, uiText(st, 'accuseSolo', 'Your accusation is written down.')); if (acc.reveal) runRules(ctx, acc.reveal); return; }
           msgTo(ctx, OTHER[me], 'sys', P.name + ' has made an accusation.');
           sys(ctx, 'Your accusation is written down. ' + (S.accuse[OTHER[me]] ? '' : uiText(st, 'accuseWait', 'It needs your partner’s too — they must make theirs.')));
           if (S.accuse.A && S.accuse.B && acc.reveal) runRules(ctx, acc.reveal);
@@ -833,6 +844,7 @@
         var ch = st.choices || {};
         if (ch.if && !cond(ctx, ch.if)) { ctx.ok = false; sys(ctx, 'Not yet.'); return; }
         S.choice[me] = String(ev.choice || '');
+        if (S.solo) { S.flags['chose:' + S.choice[me]] = 1; if (ch.done) runRules(ctx, ch.done); return; }
         var o = S.choice[OTHER[me]];
         if (o && o === S.choice[me]) { S.flags['chose:' + o] = 1; if (ch.done) runRules(ctx, ch.done); }
         else if (o) msgTo(ctx, 'both', 'sys', 'You haven’t agreed. ' + S.p.A.name + ' ' + uiText(st, 'chooseWould', 'would choose') + ' “' + label(ch, S.choice.A) + '”; ' + S.p.B.name + ' ' + uiText(st, 'chooseWould', 'would choose') + ' “' + label(ch, S.choice.B) + '”. ' + uiText(st, 'chooseDisagree', 'Nothing is settled until you both choose the same.'));
@@ -1118,7 +1130,7 @@
     if (!it || S.items[id] !== me) { sys(ctx, 'You don’t have that.'); ctx.ok = false; return; }
     if (to === 'partner' || to === ctx.them) {
       var Q = S.p[ctx.them];
-      if (!Q.joined) { sys(ctx, 'Your partner isn’t here yet.'); ctx.ok = false; return; }
+      if (!Q.joined) { sys(ctx, S.solo ? uiText(st, 'alone', 'There’s no one with you.') : 'Your partner isn’t here yet.'); ctx.ok = false; return; }
       if (Q.room !== P.room) { sys(ctx, Q.name + ' isn’t here. (' + uiText(st, 'sendHint', 'You can *send* it to them.') + ')'); ctx.ok = false; return; }
       if (it.keep) { runRules(ctx, it.keep); ctx.ok = false; return; }
       S.items[id] = ctx.them;
@@ -1140,7 +1152,7 @@
   function sendItem(ctx, id) {
     var S = ctx.S, st = ctx.story, me = ctx.me, it = st.items[id], Q = S.p[ctx.them];
     if (!it || S.items[id] !== me) { sys(ctx, 'You don’t have that.'); ctx.ok = false; return; }
-    if (!Q.joined) { sys(ctx, 'There’s no one to send it to yet.'); ctx.ok = false; return; }
+    if (!Q.joined) { sys(ctx, S.solo ? uiText(st, 'alone', 'There’s no one with you.') : 'There’s no one to send it to yet.'); ctx.ok = false; return; }
     if (it.keep) { runRules(ctx, it.keep); ctx.ok = false; return; }
     if (st.noSend && cond(ctx, st.noSend.if)) { runRules(ctx, st.noSend); ctx.ok = false; return; }
     S.items[id] = ctx.them;
@@ -1779,7 +1791,7 @@
   // Everything the UI needs about one player's situation.
   function view(game, pl) {
     var S = game.state, st = game.story, ctx = { g: game, S: S, story: st, me: pl, them: OTHER[pl] }, P = S.p[pl], Q = S.p[OTHER[pl]];
-    var goals = (st.goals || []).filter(function (gl) { return (!gl.if || cond(ctx, gl.if)); }).map(function (gl) { return { id: gl.id, text: pick(gl.text, pl), done: !!gl.done && cond(ctx, gl.done) }; });
+    var goals = (st.goals || []).filter(function (gl) { return (!gl.if || cond(ctx, gl.if)); }).map(function (gl) { return { id: gl.id, text: fmt(ctx, pick(gl.text, pl) || ''), done: !!gl.done && cond(ctx, gl.done) }; });
     return {
       me: pl, them: OTHER[pl], room: P.room, roomName: st.rooms[P.room].name, area: st.rooms[P.room].area,
       ch: S.ch, chapter: (st.chapters || [])[S.ch] || null,
@@ -1789,7 +1801,7 @@
       exits: exitsOf(S, st, P.room, ctx), talking: P.talking, watching: P.watching, hold: P.hold,
       topics: P.talking ? topicsOf(ctx, P.talking) : [],
       partner: { name: Q.name, room: Q.room, roomName: st.rooms[Q.room] ? st.rooms[Q.room].name : '', joined: Q.joined, talking: Q.talking, hold: Q.hold, same: Q.room === P.room },
-      name: P.name, goals: goals, ended: S.ended, turn: S.mode === 'turns' ? { mine: S.turn === pl, left: S.turnLeft, who: S.p[S.turn].name } : null,
+      name: P.name, goals: goals, ended: S.ended, solo: !!S.solo, turn: S.mode === 'turns' ? { mine: S.turn === pl, left: S.turnLeft, who: S.p[S.turn].name } : null,
       notes: Object.keys((S.notes[pl]) || {}).sort(function (a, b) { return S.notes[pl][a] - S.notes[pl][b]; })
     };
   }
@@ -1941,11 +1953,19 @@
     (story.hints || []).forEach(function (h) { condTok('hint ' + h.id, h.if); });
     (story.goals || []).forEach(function (g) { condTok('goal ' + g.id, g.if); condTok('goal ' + g.id + '.done', g.done); });
     Object.keys(story.scripts || {}).forEach(function (s) { walk('script ' + s, story.scripts[s]); });
+    if (story.players != null && story.players !== 1 && story.players !== 2) errs.push('players must be 1 or 2');
+    if (isSolo(story)) {
+      // Nobody else will ever join a solo story: nothing may need a second pair of hands.
+      if (story.holds && Object.keys(story.holds).length) errs.push('solo story: holds need two players');
+      if (story.start && story.start.B && !R[story.start.B]) errs.push('start.B: unknown room');
+    }
+    if (story.bot && !(story.bot.rules && story.bot.rules.length)) errs.push('bot: no rules');
     return errs;
   }
 
   var api = {
     Game: Game, order: order, lint: lint, DIRN: DIRN, DIRW: DIRW, words: words, OTHER: OTHER,
+    players: playersOf, isSolo: isSolo,
     _cond: condS, _npcRoom: npcRoom
   };
   // The case board's geometry and sanitizers, for keepers-board.js and the tools.
