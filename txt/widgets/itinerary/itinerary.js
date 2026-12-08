@@ -2154,7 +2154,8 @@
     var f = P.sheetFocus;
     P.sheetFocus = null;
     if (P.dirty) render();
-    if (f && f.isConnected && f.focus) try { f.focus({ preventScroll: true }); } catch (e) {}
+    if (!f || !f.isConnected || !P.el.contains(f)) f = P.body;   // keep keyboard focus in the panel (Escape chain)
+    if (f && f.focus) try { f.focus({ preventScroll: true }); } catch (e) {}
   }
   function renderSheet(first) {
     var sh = P.sheet;
@@ -2162,11 +2163,14 @@
     var inner = sh.type === 'item' ? itemSheet(sh) : sh.type === 'trip' ? tripSheet(sh) : sh.type === 'menu' ? menuSheet(sh) :
       sh.type === 'prompt' ? promptSheet(sh) : sh.type === 'map' ? mapSheet(sh) : sh.type === 'settings' ? settingsSheet(sh) : '';
     var scrollEl = P.sheetEl.querySelector('.it-sh-b'), keep = scrollEl ? scrollEl.scrollTop : 0;
+    var ae = !first && P.sheetEl.contains(document.activeElement) ? document.activeElement : null;
+    var aeSel = ae && (ae.name ? '[name="' + cssEsc(ae.name) + '"]' : ae.getAttribute('data-act') ? '[data-act="' + cssEsc(ae.getAttribute('data-act')) + '"]' + (ae.getAttribute('data-i') ? '[data-i="' + cssEsc(ae.getAttribute('data-i')) + '"]' : '') : '.it-sheet');
     P.sheetEl.innerHTML = '<div class="it-scrim" data-act="sheet-close"></div><div class="it-sheet ' + (sh.type === 'menu' ? 'menu' : '') + '" role="dialog" aria-modal="true" aria-label="' + esc(sh.title || '') + '" tabindex="-1">' + inner + '</div>';
     P.sheetEl.hidden = false;
     P.el.classList.add('it-has-sheet');
     var b = P.sheetEl.querySelector('.it-sh-b');
     if (b && !first) b.scrollTop = keep;
+    if (ae) { var back = P.sheetEl.querySelector(aeSel) || P.sheetEl.querySelector('.it-sheet'); try { back.focus({ preventScroll: true }); } catch (e) {} }
     if (first) {
       var foc = P.sheetEl.querySelector('[data-autofocus]');
       var coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
@@ -3226,7 +3230,7 @@
     if (document.getElementById(PANEL_ID)) { close(); return; }
     if (!state) load();
     loadPrefs();
-    var el = Cade.mkPanel(PANEL_ID, TITLE, '<div class="it-wrap"><div class="it-top" hidden></div><div class="it-body"></div><div class="it-sheets" hidden></div><div class="it-snack" role="status" aria-live="polite"></div></div>');
+    var el = Cade.mkPanel(PANEL_ID, TITLE, '<div class="it-wrap"><div class="it-top" hidden></div><div class="it-body" tabindex="-1"></div><div class="it-sheets" hidden></div><div class="it-snack" role="status" aria-live="polite"></div></div>');
     var tools = document.createElement('div');
     tools.className = 'it-tools';
     tools.innerHTML = '<button type="button" class="it-hbtn" data-act="head-menu" title="New trip, example, settings" aria-label="Itinerary menu">⋯</button>';

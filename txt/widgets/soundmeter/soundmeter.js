@@ -952,6 +952,7 @@
     window.removeEventListener('resize', onResize);
     writePrefs();
     P = null;
+    try { delete window.__cadeSndDev; } catch (e) { window.__cadeSndDev = undefined; }
   }
   function close() {
     var el = document.getElementById(PANEL_ID);
@@ -1052,6 +1053,18 @@
     setState(hasData() ? 'stopped' : 'idle');
     renderControls();
     requestAnimationFrame(function () { if (P) drawAll(); });
+    // Dev / test hook (only while the panel is open).
+    window.__cadeSndDev = {
+      read: function () {
+        if (!P) return null;
+        var s = Model.stats(sess, prefs.w, prefs.tw, prefs.off);
+        return {
+          st: P.st, paused: P.paused, msg: P.msg, kind: P.node ? P.node.__kind : '', fs: P.fs, ctx: P.ctx ? P.ctx.state : '', level: P.st === 'run' ? cur() : null,
+          prefs: JSON.parse(JSON.stringify(prefs)), secs: s.secs, leq: s.leq, max: s.max, min: s.min, peak: s.peak, over: s.over, dose: s.dose, hist: hist.n,
+          bands: P.an && P.bins ? (P.an.getFloatFrequencyData(P.bins), Model.bandLevels(P.bins, P.bands).map(function (v, i) { return [Math.round(P.bands[i].fc), v]; })) : null,
+        };
+      },
+    };
   }
 
   Cade.registerWidget({

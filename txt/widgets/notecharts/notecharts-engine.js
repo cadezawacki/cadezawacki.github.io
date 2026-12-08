@@ -643,7 +643,7 @@
   // =========================================================================
   var KV_RE = /^\s*(?:[-*+•]\s+)?(?:\*\*|__)?([A-Za-z\u00c0-\uffff][\w\u00c0-\uffff ./()&'’-]{0,39}?)(?:\*\*|__)?\s*(?::|=)\s*(?:\*\*|__)?\s*(\S.*?)\s*$/;
   var CHECK_RE = /^\s*(?:[-*+•]|\d+[.)])\s+\[([ xX✓✔*-])\]\s+(.*?)\s*$/;
-  var TABLE_SEP = /^\s*\|?\s*:?-{2,}:?\s*(?:\|\s*:?-{2,}:?\s*)*\|?\s*$/;
+  var TABLE_SEP = /^\s*\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?\s*$/;
   function splitRow(t) {
     var s = t.trim(), cells = [], cur = '';
     if (s.charAt(0) === '|') s = s.slice(1);
@@ -914,7 +914,7 @@
     horizontal: 'hbar', 'horizontal bars': 'hbar', ranking: 'hbar', stacked: 'stacked', stack: 'stacked', 'stacked bars': 'stacked', spark: 'spark', sparkline: 'spark',
     sparklines: 'spark', histogram: 'histogram', hist: 'histogram', distribution: 'histogram', heatmap: 'heatmap', calendar: 'heatmap', heat: 'heatmap',
     scatter: 'scatter', dots: 'scatter', points: 'scatter', progress: 'progress', gauge: 'progress', meter: 'progress', stats: 'stats', summary: 'stats',
-    table: 'table', list: 'table' };
+    table: 'table', list: 'table', area: 'line', 'area chart': 'line', 'line chart': 'line', 'bar chart': 'bar', goal: 'progress' };
   var STYLE_NAMES = { braille: 'braille', dots: 'braille', box: 'box', lines: 'box', ascii: 'box', blocks: 'blocks', block: 'blocks', columns: 'blocks', area: 'area', filled: 'area' };
   var TYPES = ['line', 'bar', 'hbar', 'stacked', 'spark', 'histogram', 'heatmap', 'scatter', 'progress', 'stats', 'table'];
   var THIS_NAMES = { 'this': 1, 'this note': 1, here: 1, current: 1, '.': 1, 'this room': 1, self: 1 };
@@ -987,7 +987,7 @@
         }
         case 'smooth': n = intIn(val, 0, 365); if (/^(?:off|no|none)$/i.test(val)) n = 0; if (isNum(n)) s.smooth = n; else s.errors.push('smooth: a number of buckets, e.g. 7'); break;
         case 'goal': { var gn = parseNum(val.replace(/^(?:at least|>=?)\s*/i, '')); if (gn) s.goal = gn.v; else if (val) s.errors.push('goal: a number'); break; }
-        case 'type': n = TYPE_NAMES[val.toLowerCase()]; if (n) s.type = n; else if (val) s.errors.push('Unknown chart type “' + val + '”'); break;
+        case 'type': n = TYPE_NAMES[val.toLowerCase()]; if (n) { s.type = n; if (/^area/i.test(val) && !s.style) s.style = 'area'; } else if (val) s.errors.push('Unknown chart type “' + val + '”'); break;
         case 'style': n = STYLE_NAMES[val.toLowerCase()]; if (n) s.style = n; else if (val) s.errors.push('style: braille, box, blocks or area'); break;
         case 'width': s.width = /^(?:auto|fit|full)$/i.test(val) ? 0 : intIn(val, 16, 240) || 0; break;
         case 'height': s.height = /^auto$/i.test(val) ? 0 : intIn(val, 2, 40) || 0; break;

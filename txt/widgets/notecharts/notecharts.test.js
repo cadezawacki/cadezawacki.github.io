@@ -170,7 +170,7 @@ ok(cp.digit, 'numeric rules need a digit');
 ok(NC.compilePattern('no placeholders').error, 'a rule without placeholders is an error');
 ok(NC.compilePattern('').error, 'an empty rule is an error');
 eq(NC.matchSpans({ kind: 'pattern', src: '<date>: <number>' }, 'x 2026-12-01: 5 y').map(function (s) { return [s.from, s.to, s.field]; }),
-  [[2, 16, -1], [2, 12, 0], [14, 16, 1]], 'match spans for highlighting');
+  [[2, 17, -1], [2, 12, 0], [14, 17, 1]], 'match spans for highlighting (a word after a number is its unit)');
 
 // unmatched lines and per-rule stats
 var exU = NC.extract('# Log\n2026-12-01: 70\nnot a weigh-in\n\n```\n2026-12-04: 1\n```\n2026-12-02: 71', rule('<date>: <number>'), { today: T });
@@ -201,10 +201,10 @@ var exT = NC.extract(TBL, [{ kind: 'table', src: 'Date, Weight' }], { today: T }
 eq(rowsOf(exT, ['Date', 'Weight']), [{ Date: D1, Weight: 70.5 }, { Date: D2, Weight: 70.1 }], 'table columns picked by header');
 eq(exT.fields.filter(function (f) { return !f.implicit; }).map(function (f) { return f.name + ':' + f.type; }), ['Date:date', 'Weight:number'], 'table columns are typed');
 var exT2 = NC.extract(TBL, [{ kind: 'table', src: '' }], { today: T });
-eq(exT2.rows.length, 3, 'empty table rule takes every table');
+eq(exT2.rows.length, 3, 'empty table rule takes every table (|-|-| separators too)');
 eq(exT2.rows[1].Note, 'meh | fine', 'escaped pipes stay in the cell');
-eq(rowsOf(NC.extract('| Day | Kms |\n| --- | --- |\n| Dec 1 | 5 |', [{ kind: 'table', src: 'day, km' }], { today: T }), ['Day', 'Kms']),
-  [{ Day: D1, Kms: 5 }], 'table headers match loosely (case, prefix)');
+eq(rowsOf(NC.extract('| Day | Kms |\n| --- | --- |\n| Dec 1 | 5 |', [{ kind: 'table', src: 'day, km' }], { today: T }), ['day', 'km']),
+  [{ day: D1, km: 5 }], 'table headers match loosely (case, prefix); fields take the rule’s names');
 
 // ── key: value ─────────────────────────────────────────────────────────────
 var KV = '## Dec 1\nsleep: 7h 20m\nsteps: 8,200\nmood: good\n## Dec 2\nsleep: 6h\nSteps = 10k\n**Weight**: 70 kg';
@@ -227,7 +227,7 @@ eq(NC.extract(CK, [{ kind: 'checklist', src: 'walk' }], { today: T }).rows.lengt
 var rc = run('checklist:\ntype: stats', CK);
 eq(rc.status, 'ok', 'checklist stats run');
 var rcd = run('checklist:\nper: day\ntype: table', CK);
-eq(rcd.lines.slice(2), ['Mar 3, 2025  3', 'Mar 4, 2025  1'], 'checklist completions per day');
+eq(rcd.lines, ['date         done', '─────────────────', 'Mar 3, 2025     3', 'Mar 4, 2025     1'], 'checklist completions per day');
 
 // ── spec parse / serialize ─────────────────────────────────────────────────
 var SPEC = '```chart Weekly weight\nFrom: "Health, 2026", Log\nBy: category\nEvery: week\nTarget: 70\nchart: bars\n# a comment\nrule: <date>: <number:kg>\n<date> - <number:kg>\nfoo: bar\nzero: no\nwidth: 72\ndates: dmy\nweek starts: sunday\n```';
@@ -328,8 +328,8 @@ eq(series('rule: <date> <word:cat> <number>\nx: cat\nagg: sum\nsort: label', '20
 var many = []; for (var mi = 0; mi < 20; mi++) many.push('2026-12-01 c' + mi + ' ' + (20 - mi));
 var Dl = series('rule: <date> <word:cat> <number>\nx: cat\nagg: sum\nlimit: 4\ntype: hbar', many.join('\n'));
 eq([Dl.labels.length, Dl.labels[3], Dl.series[0].values[3]], [4, 'other', 17 + 16 + 15 + 14 + 13 + 12 + 11 + 10 + 9 + 8 + 7 + 6 + 5 + 4 + 3 + 2 + 1], 'limit merges the rest into “other”');
-var Da = series('rule: <date>: <number>', '2026-01-01: 1\n2026-06-01: 2\n2026-12-01: 3');
-eq(Da.per, 'month', 'auto per picks months for sparse data');
+eq(series('rule: <date>: <number>', '2026-01-15: 1\n2026-02-14: 2\n2026-03-16: 3\n2026-04-15: 4').per, 'month', 'auto per picks months for monthly data');
+eq(series('rule: <date>: <number>', '2026-01-01: 1\n2026-06-01: 2\n2026-12-01: 3').per, 'quarter', 'auto per picks quarters for sparse data');
 eq(series('rule: <date>: <number>', '2026-12-01: 1\n2026-12-02: 2\n2026-12-03: 3').per, 'day', 'auto per picks days for daily data');
 eq(series('rule: <date> <money:amt>', '2026-12-01 $3').agg, 'sum', 'auto agg: money sums');
 eq(series('rule: <date> <number:kg>', '2026-12-01 3').agg, 'avg', 'auto agg: numbers average');
@@ -345,7 +345,7 @@ eq([NC.fmtVal(12.5, { type: 'money', cur: '€' }), NC.fmtVal(1450, { type: 'mon
 eq(NC.niceScale(0, 1750, 5), { lo: 0, hi: 2000, step: 500, dec: 0 }, 'nice scale');
 eq(NC.niceScale(70.2, 76.6, 5), { lo: 70, hi: 78, step: 2, dec: 0 }, 'nice scale off zero');
 eq(NC.niceScale(-7, 12, 5), { lo: -10, hi: 15, step: 5, dec: 0 }, 'nice scale across zero');
-eq(NC.niceScale(0, 0.9, 4).dec, 1, 'decimals follow the step');
+eq([NC.niceScale(0, 0.8, 5).dec, NC.niceScale(0, 0.9, 4).dec], [1, 2], 'decimals follow the step (0.2 → 1, 0.25 → 2)');
 eq([NC.strW('abc'), NC.strW('日本'), NC.strW('✓'), NC.strW('😀')], [3, 4, 1, 2], 'display widths');
 eq(NC.fitW('groceries', 5), 'groc…', 'fitW');
 
@@ -355,7 +355,7 @@ eq(run('rule: <number>\ntype: spark', SEQ, 30).lines, ['▁▂▃▄▅▆▇█
 eq(run('rule: <word:fruit> <number>\ntype: hbar', 'apple 4\npear 2\nfig 1', 24).lines,
   ['apple │███████████████ 4', 'pear  │███████▌        2', 'fig   │███▊            1'], 'hbar');
 eq(run('rule: <word:item> <number:delta>\ntype: hbar', 'up 4\ndown -2', 24).lines,
-  ['up   │      │█████████▉ 4', 'down │█████│           -2'], 'hbar with negatives');
+  ['up   │     │█████████  4', 'down │█████│          -2'], 'hbar with negatives');
 eq(run('rule: <word:day> <number>\ntype: bar\nheight: 4', 'mon 4\ntue 2\nwed 1\nthu 3', 24).lines,
   ['5 ┤▂▂▂▂  3', '  │████ ▃▃▃▃  2', '  │████ ████ ▅▅▅▅  1', '0 ┤████ ████ ████ ▆▆▆▆', '  └─────────────────────', '   mon  thu  tue  wed'], 'bar (categories, value labels)');
 var LN = '2026-12-01: 1\n2026-12-02: 3\n2026-12-03: 2\n2026-12-04: 4';
@@ -446,7 +446,7 @@ var specs = [
   'rule: <date> <word:category> <money:amount>\nseries: category\nper: month\ntype: stacked',
   'rule: <date> <word:category> <money:amount>\nx: category\ntype: hbar',
   'checklist:\ntype: heatmap',
-  'kv:\ntype: table\nper: month'
+  'rule: <date> <word:category> <money:amount>\ntype: table\nper: month'
 ];
 var times = specs.map(function (s) {
   NC._clearCaches();

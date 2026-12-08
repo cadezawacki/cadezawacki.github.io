@@ -13,6 +13,7 @@
   position: relative; flex: 1 1 auto; min-height: min(600px, calc(100vh - 140px)); min-height: min(600px, calc(100dvh - 140px));
   display: flex; flex-direction: column; font-size: 12px; line-height: 1.4; color: var(--text);
 }
+.it-body:focus { outline: none; }
 .it-top { flex: 0 0 auto; border-bottom: 1px solid var(--border); background: var(--surface); }
 .it-body {
   flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
