@@ -1917,6 +1917,8 @@
   function sset(k, v) { try { Cade.store.set(k, String(v)); } catch (e) {} }
   function esc(s) { return Cade.escapeHtml ? Cade.escapeHtml(String(s)) : String(s).replace(/[&<>"']/g, function (ch) { return '&#' + ch.charCodeAt(0) + ';'; }); }
   function persist() { if (S) sset(SAVE_KEY, JSON.stringify(S.save)); }
+  // Daily Hub: one entry per finished daily in the shared log Cade.store 'cade-daily-log'.
+  function dailyLog(day, rec) { try { var L = JSON.parse(Cade.store.get('cade-daily-log') || '{}') || {}; (L.streetheat = L.streetheat || {})[day] = rec; Cade.store.set('cade-daily-log', JSON.stringify(L)); } catch (e) {} }
   function loadSave() {
     var raw = sget(SAVE_KEY), o = null;
     if (raw) { try { o = JSON.parse(raw); } catch (e) { o = null; } }
@@ -3337,7 +3339,7 @@
       if (ctx.kind === 'daily' && (res.win || E.type === 'drift' || E.type === 'speedtrap')) {
         var sc = evScore(res);
         if (sv.daily.d !== S.today) { sv.daily.d = S.today; sv.daily.best = null; sv.daily.type = E.type; }
-        if ((res.win || res.type === 'drift' || res.type === 'speedtrap') && evBetter(E.type, sc, sv.daily.best)) { sv.daily.best = sc; out.newRec = true; }
+        if ((res.win || res.type === 'drift' || res.type === 'speedtrap') && evBetter(E.type, sc, sv.daily.best)) { sv.daily.best = sc; out.newRec = true; dailyLog(S.today, { r: recTxt(E.type, sc) }); }
       }
     }
     // a standings table for races

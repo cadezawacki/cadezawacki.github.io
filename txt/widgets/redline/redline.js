@@ -2462,6 +2462,8 @@
   function sset(k, v) { try { Cade.store.set(k, String(v)); } catch (e) {} }
   function esc(s) { return Cade.escapeHtml ? Cade.escapeHtml(String(s)) : String(s).replace(/[&<>"']/g, function (ch) { return '&#' + ch.charCodeAt(0) + ';'; }); }
   function persist() { if (S) sset(SAVE_KEY, JSON.stringify(S.save)); }
+  // Daily Hub: one entry per finished daily in the shared log Cade.store 'cade-daily-log'.
+  function dailyLog(day, rec) { try { var L = JSON.parse(Cade.store.get('cade-daily-log') || '{}') || {}; (L.redline = L.redline || {})[day] = rec; Cade.store.set('cade-daily-log', JSON.stringify(L)); } catch (e) {} }
   function loadSave() {
     var raw = sget(SAVE_KEY), o = null;
     if (raw) { try { o = JSON.parse(raw); } catch (e) { o = null; } }
@@ -2855,7 +2857,7 @@
       } else if (ev.kind === 'daily') {
         if (p.fin) {
           var t = p.fin, b = sv.best.daily;
-          if (b.d !== ev.key || b.t == null || t < b.t) { sv.best.daily = { d: ev.key, t: t }; R.lines.push({ t: 'NEW DAILY BEST ' + fmtTime(t), hot: true }); }
+          if (b.d !== ev.key || b.t == null || t < b.t) { sv.best.daily = { d: ev.key, t: t }; R.lines.push({ t: 'NEW DAILY BEST ' + fmtTime(t), hot: true }); dailyLog(ev.key, { r: fmtTime(t) }); }
           else R.lines.push({ t: 'Best today ' + fmtTime(b.t) });
         }
         R.btns = [['menu', 'Menu'], ['retry', 'AGAIN']];
