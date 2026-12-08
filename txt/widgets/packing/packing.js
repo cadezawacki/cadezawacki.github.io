@@ -811,18 +811,18 @@
       ['toiletries', /shampoo|soap|tooth|deodorant|razor|lotion|cream|comb|brush|makeup|perfume|cologne|sunscreen|floss|lip|contacts|hair|nail|tweezer|tampon|pad\b/],
       ['clothes', /shirt|tee\b|pants|jeans|dress|sock|jacket|coat|shoe|boot|sandal|hat\b|cap\b|sweater|hoodie|shorts|skirt|underwear|bra\b|tie\b|belt|scarf|glove|pajama|swimsuit|bikini|trunks|leggings|blazer|suit\b|vest|cardigan|sneaker/],
       ['kids', /toy|crayon|lego|puzzle|coloring|stuffed|teddy|kids?\b/],
-      ['gear', /tent|stove|rope|goggles|board|racket|ball|rod\b|bike|helmet|mat\b|snorkel|fins|wetsuit|skis?\b|poles|harness|binocular|towel/],
+      ['gear', /tent|stove|rope|goggles|board|racket|ball|rod\b|bike|helmet|mat\b|snorkel|fins|wetsuit|skis?\b|poles|harness|binocular|towel|warmers?\b|heat ?packs?|thermos|flask|headlamp|flashlight|lantern|carabiner|cooler/],
       ['travel', /snack|pillow|book|magazine|gum|mints|water bottle|neck|eye mask|earplug|luggage|cooler/],
       ['house', /lock |plants?|trash|thermostat|mail|unplug|lights?|oven|fridge|alarm/],
     ];
     function guessCat(name) {
       var s = lower(name), i;
       for (i = 0; i < GUESS.length; i++) if (GUESS[i][1].test(s)) return GUESS[i][0];
-      var words = s.split(/[^a-z0-9]+/).filter(function (w) { return w.length > 3; });
+      // the last word is usually the thing itself ("hand warmers", "beach towel"): try it first
+      var words = s.split(/[^a-z0-9]+/).filter(function (w) { return w.length > 3; }).reverse();
       var rs = rules();
-      for (i = 0; i < rs.length; i++) {
-        var rn = lower(rs[i].n);
-        for (var j = 0; j < words.length; j++) if (rn.indexOf(words[j]) !== -1) return rs[i].c;
+      for (var j = 0; j < words.length; j++) {
+        for (i = 0; i < rs.length; i++) if (lower(rs[i].n).indexOf(words[j]) !== -1) return rs[i].c;
       }
       return 'misc';
     }
