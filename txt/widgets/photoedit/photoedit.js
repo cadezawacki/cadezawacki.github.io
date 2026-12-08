@@ -1354,6 +1354,7 @@
     syncAll();
     invalidate();
     saveDraftSoon();
+    if (P.sheet === 'xp') measureSoon();   // edited beside the side sheet: the file changes too
   }
   function undo() {
     if (!E) return;
@@ -1624,7 +1625,7 @@
   function annotFilter(mk) { return mk.k !== 'redact'; }
   function redactFilter(mk) { return mk.k === 'redact'; }
   function onDown(e) {
-    if (!E || P.root.dataset.mode !== 'edit' || P.sheet) return;
+    if (!E || P.root.dataset.mode !== 'edit' || P.sheet === 'cam') return;
     if (e.button) return;
     if (e.target === P.text) return;
     if (P.textEdit) { commitText(); e.preventDefault(); return; }
@@ -1759,7 +1760,7 @@
     applyView();
   }
   function onWheel(e) {
-    if (!E || P.root.dataset.mode !== 'edit' || P.sheet) return;
+    if (!E || P.root.dataset.mode !== 'edit' || P.sheet === 'cam') return;
     e.preventDefault();
     var f = Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0018));
     zoomAt(e.clientX, e.clientY, P.view.z * f);
@@ -2197,6 +2198,7 @@
     if (!E) return;
     commitText(); cancelGesture(); setCompare(false);
     P.sheet = 'xp';
+    P.root.dataset.sheet = 'xp';   // wide panels: a side sheet, the photo refits beside it
     P.xpEl.hidden = false;
     var rep = q('[data-act="replace"]'), ins = q('[data-act="insert"]');
     rep.hidden = !E.origin;
@@ -2223,6 +2225,7 @@
   function closeSheet(quiet) {
     if (!P || P.sheet !== 'xp') return;
     P.sheet = null;
+    delete P.root.dataset.sheet;
     P.xpEl.hidden = true;
     P.xpGen++;
     clearTimeout(P.xpT);

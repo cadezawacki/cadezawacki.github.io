@@ -1451,7 +1451,7 @@
       rows += '<div class="pxs-lrow' + (i === P.l ? ' on' : '') + (L.hidden ? ' hid' : '') + '" data-act="layer" data-i="' + i + '">' +
         '<button type="button" class="pxs-ib pxs-sm" data-act="lvis" data-i="' + i + '" title="' + (L.hidden ? 'Show' : 'Hide') + ' layer" aria-label="' + (L.hidden ? 'Show' : 'Hide') + ' ' + esc(L.name) + '">' + ic(L.hidden ? 'eyeOff' : 'eye') + '</button>' +
         '<canvas class="pxs-lth" data-li="' + i + '"></canvas>' +
-        '<span class="pxs-lname" title="' + esc(L.name) + ' — double-click to rename">' + esc(L.name) + '</span></div>';
+        '<span class="pxs-lname" title="' + esc(L.name) + (i === P.l ? ' — click to rename' : '') + '">' + esc(L.name) + '</span></div>';
     }
     var full = proj.layers.length >= M.MAX_LAYERS, one = proj.layers.length <= 1;
     return '<div class="pxs-lrows">' + rows + '</div><div class="pxs-lacts">' +
@@ -2332,7 +2332,13 @@
         if (c && (ui.tool === 'eraser' || ui.tool === 'pan' || ui.tool === 'select' || ui.tool === 'picker') && !(e && (e.button === 2 || e.altKey))) setTool('pencil');
         break;
       }
-      case 'layer': if (!e || !e.target.closest('[data-act="lvis"]')) setLayer(i); break;
+      case 'layer': {
+        if (e && e.target.closest('[data-act="lvis"]')) break;
+        // Click (or tap) the name of the selected layer to rename it; a double-click does the same.
+        if (i === P.l) { if (e && e.target.closest('.pxs-lname')) renameLayer(i); }
+        else setLayer(i);
+        break;
+      }
       case 'lvis': toggleLayerVis(i); break;
       case 'ladd': case 'ldup': case 'lup': case 'ldown': case 'lmerge': case 'ldel': layerAction(act); if (P.sheet === 'layers') renderSheet(); break;
       case 'frame': setFrame(i); break;
@@ -2414,10 +2420,6 @@
     var sw = e.target.closest && e.target.closest('.pxs-sw');
     if (sw) { e.preventDefault(); ui.c2 = +sw.getAttribute('data-c'); saveUI(); renderColors(); renderPaletteMarks(); return; }
     if (e.target === P.cv) e.preventDefault();
-  }
-  function onDbl(e) {
-    var n = e.target.closest && e.target.closest('.pxs-lrow');
-    if (n && !e.target.closest('[data-act="lvis"]')) renameLayer(+n.getAttribute('data-i'));
   }
   // Long-press a palette swatch (touch) → second color.
   function onPanelDown(e) {
@@ -3147,7 +3149,6 @@
     el.addEventListener('keydown', onSheetKey);
     el.addEventListener('keyup', onKeyUp);
     el.addEventListener('contextmenu', onContext);
-    el.addEventListener('dblclick', onDbl);
     el.addEventListener('pointerdown', onPanelDown);
     el.addEventListener('pointermove', onPanelMove);
     el.addEventListener('pointerup', onPanelUp);

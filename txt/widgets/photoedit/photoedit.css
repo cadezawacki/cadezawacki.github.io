@@ -195,6 +195,7 @@
 .pe-sw span { width: 20px; height: 20px; border-radius: 50%; background: var(--pe-c); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.18); transition: transform 0.1s ease; }
 .pe-sw[aria-pressed="true"] span { transform: scale(1.06); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.18), 0 0 0 2px var(--surface), 0 0 0 3.5px var(--pe-c); }
 .pe-sw[data-color="#ffffff"][aria-pressed="true"] span { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.18), 0 0 0 2px var(--surface), 0 0 0 3.5px var(--text-faint); }
+[data-theme="dark"] .pe-sw span { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22); }
 .pe-faces { margin-left: auto; }
 .pe-from { padding-left: 4px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .pe-lock { width: 32px; height: 32px; }
@@ -242,9 +243,13 @@
 .pe-shutter span { width: 48px; height: 48px; border-radius: 50%; background: #fff; transition: transform 0.1s ease; }
 .pe-shutter:active span { transform: scale(0.88); }
 
-/* Desktop: the export sheet slides in on the right, the photo stays in view. */
-@media (min-width: 700px) {
-  .pe-xp { left: auto; width: 380px; border-left: 1px solid var(--border); box-shadow: var(--shadow-md, none); }
+/* Wide panels: the export sheet sits on the right and the editor refits beside it
+   (edits made there re-measure the file). */
+.pe { container-type: inline-size; }
+@container (min-width: 760px) {
+  .pe-xp { left: auto; width: 360px; border-left: 1px solid var(--border); }
+  .pe[data-sheet="xp"] .pe-top, .pe[data-sheet="xp"] .pe-stage, .pe[data-sheet="xp"] .pe-opts, .pe[data-sheet="xp"] .pe-tabs { margin-right: 360px; }
+  .pe[data-sheet="xp"] .pe-go { display: none; }
 }
 
 /* Phones: a full-width sheet with 44 px targets. */
