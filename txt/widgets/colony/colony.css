@@ -90,14 +90,15 @@ html.cade-solo #colony-panel .cl { width: auto; height: calc(100dvh - 44px - env
 .cl-alerts { position: absolute; left: 6px; top: 6px; right: 54px; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; pointer-events: none; z-index: 2; }
 .cl-al {
   pointer-events: auto; max-width: 100%; padding: 3px 9px; min-height: 26px; border-radius: 999px; font-weight: 600; font-size: 11px;
-  border: 1px solid var(--ws-neutral-bd); background: var(--ws-neutral-bg); color: var(--ws-neutral-fg);
+  --t: var(--ws-neutral-bg); border: 1px solid var(--ws-neutral-bd); color: var(--ws-neutral-fg);
+  background: linear-gradient(var(--t), var(--t)) var(--surface);   /* pastel tint, opaque over the map */
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left;
 }
-.cl-al.bad { border-color: var(--ws-pink-bd); background: var(--ws-pink-bg); color: var(--error); }
-.cl-al.warn { border-color: var(--ws-amber-bd); background: var(--ws-amber-bg); color: var(--ws-amber-fg); }
-.cl-al.event { border-color: var(--ws-purple-bd); background: var(--ws-purple-bg); color: var(--ws-purple-fg); }
-.cl-al.trade { border-color: var(--ws-teal-bd); background: var(--ws-teal-bg); color: var(--ws-teal-fg); }
-.cl-al.info { border-color: var(--ws-blue-bd); background: var(--ws-blue-bg); color: var(--ws-blue-fg); }
+.cl-al.bad { border-color: var(--ws-pink-bd); --t: var(--ws-pink-bg); color: var(--error); }
+.cl-al.warn { border-color: var(--ws-amber-bd); --t: var(--ws-amber-bg); color: var(--ws-amber-fg); }
+.cl-al.event { border-color: var(--ws-purple-bd); --t: var(--ws-purple-bg); color: var(--ws-purple-fg); }
+.cl-al.trade { border-color: var(--ws-teal-bd); --t: var(--ws-teal-bg); color: var(--ws-teal-fg); }
+.cl-al.info { border-color: var(--ws-blue-bd); --t: var(--ws-blue-bg); color: var(--ws-blue-fg); }
 .cl-al:hover { filter: brightness(0.97); }
 .cl-zoom { position: absolute; right: 6px; top: 6px; display: flex; flex-direction: column; gap: 0; z-index: 2; border: 1px solid var(--border); border-radius: var(--radius-md, 6px); background: var(--surface); overflow: hidden; }
 .cl-zoom button { width: 32px; height: 30px; padding: 0; border: 0; border-top: 1px solid var(--border); background: transparent; color: var(--text-muted); font-size: 15px; font-weight: 600; }
@@ -115,7 +116,7 @@ html.cade-solo #colony-panel .cl { width: auto; height: calc(100dvh - 44px - env
 .cl-pausedtag {
   display: none; position: absolute; left: 50%; top: 6px; transform: translateX(-50%); z-index: 1; padding: 2px 10px;
   font-size: 10px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ws-amber-fg);
-  background: var(--ws-amber-bg); border: 1px solid var(--ws-amber-bd); border-radius: 999px; pointer-events: none;
+  background: linear-gradient(var(--ws-amber-bg), var(--ws-amber-bg)) var(--surface); border: 1px solid var(--ws-amber-bd); border-radius: 999px; pointer-events: none;
 }
 .cl-paused .cl-pausedtag { display: block; }
 .cl-paused .cl-alerts:not(:empty) ~ .cl-pausedtag { top: auto; bottom: 40px; }
@@ -161,7 +162,7 @@ html.cade-solo #colony-panel .cl { width: auto; height: calc(100dvh - 44px - env
 .cl-kv:last-child { border-bottom: 0; }
 .cl-kv > i { flex: 0 0 74px; }
 .cl-kv > span { flex: 1; min-width: 0; font-variant-numeric: tabular-nums; }
-.cl-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+.cl-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(68px, 1fr)); gap: 6px; }
 .cl-stats .cl-kv { flex-direction: column; gap: 1px; padding: 5px 8px; border: 1px solid var(--border); border-radius: var(--radius-md, 6px); background: var(--surface-2); }
 .cl-stats .cl-kv > i { flex: none; }
 .cl-stats .cl-kv > span { font-weight: 600; font-size: 13px; }
@@ -437,3 +438,4 @@ html.cade-solo #colony-panel .cl { width: auto; height: calc(100dvh - 44px - env
   .cl-tog span, .cl-tog span::after { transition: none; }
 }
 .cl-job.idle > span:first-child b { color: var(--text-muted); }
+.cl-card .cl-stats { grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); }

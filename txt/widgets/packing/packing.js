@@ -284,9 +284,11 @@
       } else {
         label = se.charAt(0).toUpperCase() + se.slice(1);
         if (se === 'winter') {
+          // no coordinates (offline, typed name): lean warm, but not hand warmers for a beach week
+          var ty = trip.ty || [], beachy = ty.indexOf('beach') !== -1 || ty.indexOf('cruise') !== -1;
           f.cool = 1; why.cool = mn + ' is winter there';
-          if (lat == null || lat >= 33) { f.cold = 1; why.cold = why.cool; }
-          if (lat == null || lat >= 45) { f.freeze = 1; why.freeze = 'Winter: it may freeze'; }
+          if (lat != null ? lat >= 33 : !beachy) { f.cold = 1; why.cold = why.cool; }
+          if (lat != null ? lat >= 45 : !beachy) { f.freeze = 1; why.freeze = 'Winter: it may freeze'; }
         } else if (se === 'summer') {
           f.sun = 1; why.sun = mn + ' is summer there';
           if (lat != null && lat < 40) { f.heat = 1; why.heat = 'Summer heat'; }
@@ -1634,7 +1636,7 @@
   }
   function whoFilter(t) {
     var w = prefs.who[t.id] || '';
-    if (w && w !== 's' && !Model.traveler(t, w)) w = '';
+    if (t.p.length < 2 || (w && w !== 's' && !Model.traveler(t, w))) w = ''; // one traveler: nothing to filter
     return w;
   }
   function collapsed(t, g) {
@@ -1718,7 +1720,7 @@
       });
     }
     whoChips += '<button type="button" class="pk-wchip' + (who === 's' ? ' on' : '') + '" data-act="who" data-v="s" aria-pressed="' + (who === 's') + '">Shared</button>';
-    h += '<div class="pk-filters"><div class="pk-who" role="group" aria-label="Whose items">' + whoChips + '</div>' +
+    h += '<div class="pk-filters">' + (t.p.length > 1 ? '<div class="pk-who" role="group" aria-label="Whose items">' + whoChips + '</div>' : '') +
       '<div class="pk-seg" role="group" aria-label="Show">' + [['all', 'All'], ['todo', 'To pack'], ['buy', 'To buy']].map(function (o) {
         return '<button type="button" data-act="show" data-v="' + o[0] + '" class="' + (show === o[0] ? 'on' : '') + '" aria-pressed="' + (show === o[0]) + '">' + o[1] +
           (o[0] === 'buy' && all.buy ? ' <span class="pk-num">' + all.buy + '</span>' : '') + '</button>';

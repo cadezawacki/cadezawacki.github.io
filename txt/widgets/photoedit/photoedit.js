@@ -1382,7 +1382,7 @@
     P.raf = 0;
     if (!E || P.root.dataset.mode !== 'edit') return;
     var st = liveState(), full = P.tab === 'crop';
-    var mm = M.buildMatrix(st, E.W, E.H, { full: full, scale: E.k });
+    var mm = M.buildMatrix(st, E.W, E.H, { full: full, scale: E.k * previewScale(st, full) });
     var key = JSON.stringify([st.q, st.fh, st.fv, st.st, full ? 0 : st.crop, P.compare ? 0 : st.adj, mm.w, mm.h]);
     if (key !== E.baseKey) {
       var b = E.base;
@@ -1431,9 +1431,28 @@
     P.layer.style.width = P.lw + 'px'; P.layer.style.height = P.lh + 'px';
     applyView();
   }
+  // The preview renders at screen resolution (× zoom once it settles), not at
+  // the working copy's: adjustments then cost a fraction while a slider moves.
+  function previewScale(st, full) {
+    var f = M.frameSize(E.W, E.H, st.q), cp = full ? { w: f.w, h: f.h } : M.cropPx(st, f.w, f.h);
+    var long = Math.max(cp.w, cp.h) * E.k;
+    var sw = P.stage.clientWidth || 800, sh = P.stage.clientHeight || 600, dpr = Math.min(window.devicePixelRatio || 1, 3);
+    var want = Math.ceil(Math.max(sw, sh) * dpr * (P.resZ || 1) / 128) * 128;
+    return Math.min(1, want / Math.max(1, long));
+  }
+  function settleRes() {
+    clearTimeout(P.resT);
+    P.resT = setTimeout(function () {
+      if (!P || !E) return;
+      if (G || P.pinch || P.textEdit) { settleRes(); return; }
+      var z = Math.min(4, Math.max(1, Math.round(P.view.z * 4) / 4));
+      if (z !== (P.resZ || 1)) { P.resZ = z; invalidate(); }
+    }, 220);
+  }
   function applyView() {
     var v = P.view;
     clampView();
+    settleRes();
     P.layer.style.transform = 'translate(-50%, -50%) translate(' + v.px.toFixed(1) + 'px, ' + v.py.toFixed(1) + 'px) scale(' + v.z.toFixed(4) + ')';
     P.layer.style.setProperty('--pe-inv', (1 / v.z).toFixed(4));
     P.root.classList.toggle('pe-zoomed', v.z > 1.01);
@@ -1776,8 +1795,8 @@
   function openText(mk, pt) {
     commitText();
     var unit = unitSrc(), sz = SIZES[prefs.size];
-    var center = mk ? M.mApply(E.mm.m, mk.pts[0][0], mk.pts[0][1]) : pt;
-    P.textEdit = { id: mk ? mk.id : null, center: center, size: mk ? mk.size : sz.t * unit, color: mk ? mk.c : prefs.color, orig: mk ? mk.text : '' };
+    var src = mk ? mk.pts[0].slice() : M.mApply(M.mInv(E.mm.m), pt[0], pt[1]);   // original pixels
+    P.textEdit = { id: mk ? mk.id : null, src: src, size: mk ? mk.size : sz.t * unit, color: mk ? mk.c : prefs.color, orig: mk ? mk.text : '' };
     var ta = P.text;
     ta.value = mk ? mk.text : '';
     ta.hidden = false;
@@ -1790,8 +1809,9 @@
     var te = P.textEdit, ta = P.text;
     if (!te) return;
     var cssPerCv = P.lw / P.cv.width, fs = te.size * M.mScaleOf(E.mm.m) * cssPerCv;
-    ta.style.left = (te.center[0] * cssPerCv) + 'px';
-    ta.style.top = (te.center[1] * cssPerCv) + 'px';
+    var center = M.mApply(E.mm.m, te.src[0], te.src[1]);
+    ta.style.left = (center[0] * cssPerCv) + 'px';
+    ta.style.top = (center[1] * cssPerCv) + 'px';
     // Type at ≥ 16 px and scale down (iOS zooms the page into smaller fields).
     var base = Math.max(16, fs);
     ta.style.fontSize = base + 'px';
@@ -1819,7 +1839,7 @@
       else if (v !== te.orig || mk.c !== te.color) commit(M.setMarkProp(M.setMarkProp(E.state, te.id, 'text', v), te.id, 'c', te.color), 'Edit text');
       else invalidate();
     } else if (v.trim()) {
-      var c = M.mApply(M.mInv(E.mm.m), te.center[0], te.center[1]);
+      var c = te.src;
       commit(M.addMark(E.state, { id: M.nextId(E.state.marks), k: 'text', pts: [c], c: te.color, w: 0, size: te.size, text: v }), 'Text');
     } else invalidate();
   }
@@ -2208,7 +2228,7 @@
     clearTimeout(P.xpT);
     if (E && E.full) { free(E.full.canvas); E.full = null; }
     if (E) E.fullP = null;
-    P.xpRes = null;
+    P.xpRes = null; P.xpWait = null; P.xpPending = false;
     if (!quiet) { try { P.stage.focus({ preventScroll: true }); } catch (e) {} }
   }
   function syncExport() {
@@ -2224,9 +2244,20 @@
     q('[data-k="max"]').value = String(prefs.maxLong);
     q('[data-k="target"]').value = String(prefs.target);
   }
-  function measureSoon(ms) { clearTimeout(P.xpT); P.xpRes = null; setReadout(null, true); P.xpT = setTimeout(measureExport, ms == null ? 300 : ms); }
+  function measureSoon(ms) {
+    clearTimeout(P.xpT); P.xpRes = null; setReadout(null, true);
+    P.xpPending = true;
+    P.xpT = setTimeout(measureExport, ms == null ? 300 : ms);
+  }
+  // Run `fn` with the encoded file once it's ready (a tap while it renders waits for it).
+  function whenReady(fn) {
+    if (P.xpRes) { fn(P.xpRes); return; }
+    P.xpWait = fn;
+    if (P.xpPending) { clearTimeout(P.xpT); measureExport(); }
+  }
   function measureExport() {
     if (!P || !E || P.sheet !== 'xp') return;
+    P.xpPending = false;
     var g = ++P.xpGen, fmt = prefs.fmt, target = prefs.target * 1024;
     fullRender().then(function (fr) {
       if (!P || g !== P.xpGen) return null;
@@ -2242,8 +2273,12 @@
       if (!P || g !== P.xpGen || !o || !o.r) return;
       P.xpRes = { blob: o.r.blob, w: o.r.w, h: o.r.h, q: o.q, fits: o.fits, fmt: fmt, capped: o.fr.capped };
       setReadout(P.xpRes);
+      var w = P.xpWait;
+      P.xpWait = null;
+      if (w) w(P.xpRes);
     }).catch(function () {
       if (!P || g !== P.xpGen) return;
+      P.xpWait = null;
       setReadout(null, false, 'Couldn’t render this photo — try a smaller longest side');
     });
   }
@@ -2251,7 +2286,7 @@
     if (!P) return;
     var dim = q('.pe-res-dim'), by = q('.pe-res-bytes'), note = q('.pe-res-note');
     note.classList.remove('pe-warn');
-    qa('.pe-acts .pe-btn').forEach(function (b) { b.disabled = !r; });
+    q('.pe-res').setAttribute('aria-busy', r || !working ? 'false' : 'true');   // (buttons stay enabled: disabling a focused one drops focus)
     if (!r) {
       dim.textContent = working ? '…' : '–'; by.textContent = working ? '…' : '–';
       note.textContent = err || (working ? 'Rendering from the full-size original…' : '');
@@ -2266,9 +2301,8 @@
     if (prefs.target && !r.fits) { note.textContent = 'Can’t get under ' + M.formatBytes(prefs.target * 1024) + ' — this is the smallest'; note.classList.add('pe-warn'); }
   }
   function fileName(fmt) { return baseName() + '-edited.' + FORMATS[fmt].ext; }
-  function doDownload() {
-    var r = P.xpRes;
-    if (!r) { toast('Still preparing…', 'info', 1500); return; }
+  function doDownload() { whenReady(download); }
+  function download(r) {
     var url = URL.createObjectURL(r.blob), a = document.createElement('a');
     a.href = url; a.download = fileName(r.fmt);
     document.body.appendChild(a); a.click(); a.remove();
@@ -2289,9 +2323,8 @@
       }, function () { toast('Couldn’t copy the picture', 'error', 2400); });
     } catch (e) { toast('Couldn’t copy the picture', 'error', 2400); }
   }
-  function doShare() {
-    var r = P.xpRes;
-    if (!r) { toast('Still preparing…', 'info', 1500); return; }
+  function doShare() { whenReady(share); }
+  function share(r) {
     var f;
     try { f = new File([r.blob], fileName(r.fmt), { type: r.blob.type }); } catch (e) { toast('This browser can’t share files', 'error'); return; }
     if (navigator.canShare && !navigator.canShare({ files: [f] })) { toast('This browser can’t share pictures', 'error', 2400); return; }
@@ -2361,19 +2394,22 @@
     var fd;
     try { fd = new window.FaceDetector({ fastMode: false, maxDetectedFaces: 40 }); } catch (e) { flashHint('Face finding isn’t available here — drag over each face.'); return; }
     busy('Looking for faces…');
-    var s = E;
-    Promise.resolve(fd.detect(E.base)).then(function (faces) {
+    // Look at the cropped picture at working resolution (the preview may be smaller).
+    var s = E, mm = M.buildMatrix(E.state, E.W, E.H, { scale: E.k }), c = newCanvas(mm.w, mm.h);
+    paintGeometry(ctxOf(c), E.work, E.W, E.H, mm.m, mm.w, mm.h);
+    Promise.resolve().then(function () { return fd.detect(c); }).then(function (faces) {
+      free(c);
       busy(false);
       if (!P || E !== s) return;
       if (!faces || !faces.length) { flashHint('No faces found — drag over any you want hidden.'); return; }
-      var inv = M.mInv(E.mm.m), st = M.cloneState(E.state);
+      var inv = M.mInv(mm.m), st = M.cloneState(E.state);
       faces.forEach(function (f) {
         var b = f.boundingBox, r = M.padRect({ x: b.x, y: b.y, w: b.width, h: b.height }, 0.2);
         st.marks.push({ id: M.nextId(st.marks), k: 'redact', mode: prefs.rmode, c: '#111111', w: 0, pts: M.mapPts(M.rectCorners(r.x, r.y, r.x + r.w, r.y + r.h), inv) });
       });
       commit(st, faces.length === 1 ? 'Hide a face' : 'Hide faces');
       flashHint('Hid ' + plural(faces.length, 'face') + '. Tap one to change its style or delete it; check for any it missed.');
-    }).catch(function () { busy(false); flashHint('Face finding failed — drag over each face.'); });
+    }).catch(function () { free(c); busy(false); flashHint('Face finding failed — drag over each face.'); });
   }
 
   // ----------------------------------------------------------------- events
@@ -2483,6 +2519,15 @@
     else if (k === '0') { e.preventDefault(); resetView(); }
   }
   function onKeyUp(e) { if (e.key === '\\') setCompare(false); }
+  // Escape when focus fell back to the page (nothing focused): still ours while open.
+  function onDocKey(e) {
+    if (!P || e.key !== 'Escape' || e.defaultPrevented) return;
+    var a = document.activeElement;
+    if (a && a !== document.body && a !== document.documentElement) return;
+    if (Cade.isMinimized && Cade.isMinimized(P.el)) return;
+    e.preventDefault(); e.stopPropagation();
+    escape();
+  }
   function escape() {
     if (P.textEdit) cancelText();
     else if (P.sheet === 'cam') closeCamera();
@@ -2546,6 +2591,7 @@
     P.capture.addEventListener('change', onFile);
     if (typeof ResizeObserver === 'function') { P.ro = new ResizeObserver(onResize); P.ro.observe(P.stage); }
     window.addEventListener('resize', onResize);
+    document.addEventListener('keydown', onDocKey, true);
     document.addEventListener('visibilitychange', onVisibility);
   }
   function cleanup() {
@@ -2556,10 +2602,11 @@
       if (E.hist.count()) toast('Your edit is kept — open Photo Edit to pick it up', 'info', 2600);
     }
     closeCamera();
-    clearTimeout(p.xpT); clearTimeout(p.draftT); clearTimeout(p.hintT);
+    clearTimeout(p.xpT); clearTimeout(p.draftT); clearTimeout(p.hintT); clearTimeout(p.resT);
     if (p.raf) cancelAnimationFrame(p.raf);
     if (p.ro) p.ro.disconnect();
     window.removeEventListener('resize', onResize);
+    document.removeEventListener('keydown', onDocKey, true);
     document.removeEventListener('visibilitychange', onVisibility);
     p.urls.forEach(function (u) { try { URL.revokeObjectURL(u); } catch (e) {} });
     if (E) releaseSession(E);

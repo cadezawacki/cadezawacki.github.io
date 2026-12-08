@@ -262,6 +262,8 @@ section('seasonal fallback', function () {
   var nw = sw({ n: 'Chicago' }, '2027-01-10');
   ok(nw.flags.cold && nw.flags.freeze && nw.season === 'winter', 'north January: winter');
   ok(/guess/.test(nw.label), 'no coordinates: labeled a guess');
+  var bw = M.seasonWx(trip({ d: { n: 'Sydney', ct: 'Australia' }, s: '2027-07-05', e: '2027-07-12', ty: ['beach'] }));
+  ok(bw.season === 'winter' && bw.flags.cool && !bw.flags.cold && !bw.flags.freeze, 'beach trip in a southern winter, no coordinates: cool, not freezing');
   var sy = sw({ n: 'Sydney', ct: 'Australia' }, '2027-01-10');
   ok(sy.flags.sun && !sy.flags.cold && sy.season === 'summer', 'Sydney January: summer (keyword)');
   var sc = sw({ n: 'Somewhere', lat: -34.6, lon: -58.4 }, '2027-07-10');

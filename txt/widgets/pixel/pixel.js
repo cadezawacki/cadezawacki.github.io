@@ -1527,15 +1527,20 @@
     var s = stageSize(), pad = s.w < 420 ? 12 : 24;
     var z = Math.min((s.w - pad * 2) / proj.w, (s.h - pad * 2) / proj.h);
     if (z >= 2) z = Math.floor(z); else z = Math.max(0.5, Math.floor(z * 4) / 4);
-    P.view.zoom = M.clamp(z, 0.5, 64);
-    P.view.x = Math.round((s.w - proj.w * P.view.zoom) / 2);
-    P.view.y = Math.round((s.h - proj.h * P.view.zoom) / 2);
-    // Keep the sprite clear of the live preview (top right) when there is room below it.
-    var pv = q('.pxs-prev');
-    if (ui.preview && pv && pv.offsetWidth && P.view.x + proj.w * P.view.zoom > pv.offsetLeft - 4) {
-      var below = pv.offsetTop + pv.offsetHeight + 4, room = s.h - proj.h * P.view.zoom - 4;
-      if (P.view.y < below) P.view.y = Math.max(P.view.y, Math.min(below, room));
+    z = M.clamp(z, 0.5, 64);
+    // Keep the sprite clear of the live preview (top right): move it down when there is room,
+    // else one zoom step smaller (only at large zooms, where a step is a small change).
+    var pv = q('.pxs-prev'), box = ui.preview && pv && pv.offsetWidth ? { l: pv.offsetLeft - 4, b: pv.offsetTop + pv.offsetHeight + 4 } : null;
+    var x, y;
+    for (var k = 0; k < 3; k++) {
+      var W = proj.w * z, H = proj.h * z;
+      x = Math.round((s.w - W) / 2); y = Math.round((s.h - H) / 2);
+      if (!box || x + W <= box.l || y >= box.b) break;
+      y = Math.max(y, Math.min(box.b, Math.round(s.h - H - 4)));
+      if (y >= box.b || z < 6) break;
+      z -= 1;
     }
+    P.view.zoom = z; P.view.x = x; P.view.y = y;
     P.fitPending = false;
     P.fitted = { x: P.view.x, y: P.view.y, zoom: P.view.zoom };
     renderTop(); queueDraw();
@@ -2355,19 +2360,19 @@
     }
   }
   function moreMenu(b) {
+    var touchOnly = !!(window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches);
     var items = [
       { label: 'New project…', value: 'new', icon: ic('plus') },
       { label: 'Projects', value: 'gallery', icon: ic('gallery') },
       '-',
       { label: 'Import an image…', value: 'import', icon: ic('imp') },
-      { label: 'Canvas size & transform…', value: 'canvas', icon: ic('canvas') },
+      { label: 'Canvas & transform…', value: 'canvas', icon: ic('canvas') },
       { label: 'Palette…', value: 'palette', icon: ic('palette') },
       { label: 'Frame timing…', value: 'frame', icon: ic('gear') },
       { label: (ui.preview ? 'Hide' : 'Show') + ' live preview', value: 'preview', icon: ic('play') },
-      { label: 'Zoom to fit', value: 'fit', icon: ic('zin'), hint: '0' },
-      '-',
-      { label: 'Keyboard shortcuts', value: 'help', icon: ic('keys') }
+      { label: 'Zoom to fit', value: 'fit', icon: ic('zin'), hint: touchOnly ? '' : '0' }
     ];
+    if (!touchOnly) items.push('-', { label: 'Keyboard shortcuts', value: 'help', icon: ic('keys'), hint: '?' });
     var D = dlg();
     var go = function (v) {
       if (!v || !P) return;

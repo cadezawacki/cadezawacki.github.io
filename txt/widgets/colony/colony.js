@@ -1068,7 +1068,7 @@
       lines.push('Round ' + round + ': ' + n + ' bandit' + (n === 1 ? '' : 's') + ' attack' + (n === 1 ? 's' : '') + '. ' +
         (down ? 'Your defenders bring down ' + down + '.' : 'Your defenders can’t stop them.') +
         (df.walls && atk <= 0 ? ' The walls hold them off.' : '') +
-        (names.length ? ' Wounded: ' + names.join(', ') + '.' : ''));
+        (names.length ? ' Wounded: ' + tally(names) + '.' : ''));
       n -= down;
       if (n <= Math.ceil(n0 * 0.45)) { won = true; break; }
     }
@@ -1087,6 +1087,11 @@
     // the dead fell in the fight
     for (var j = s.c.length - 1; j >= 0; j--) if (dead.indexOf(s.c[j].n) >= 0) die(s, j, D, 'wounds from the raid', rep);
     return { won: won, n0: n0, left: n, rounds: lines, hurt: hurt, dead: dead, loot: loot, burned: burned ? DEF[burned.t].name : '', df: df };
+  }
+  function tally(names) {
+    var seen = [], cnt = {};
+    names.forEach(function (x) { if (!cnt[x]) { cnt[x] = 0; seen.push(x); } cnt[x]++; });
+    return seen.map(function (x) { return x + (cnt[x] === 2 ? ' (twice)' : cnt[x] > 2 ? ' (' + cnt[x] + '×)' : ''); }).join(', ');
   }
   function raidDay(s, D, rep) {
     var r = rngOf(s.seed, D, 9);
@@ -2129,7 +2134,7 @@
     GOODS.forEach(function (g) {
       var lot = g.lot, have = s.r[g.id], pr = P[g.id];
       var canSell = have >= lot && (!car || car.purse >= pr.get), canBuy = s.r.coin >= pr.pay && (!car || car.stock[g.id] > 0) && s.r[g.id] + lot <= capsOf(s)[g.id] + 1e-9;
-      h += '<div class="cl-gr"><span><b>' + g.name + '</b><u>' + (lot > 1 ? 'lots of ' + lot : 'each') + (car ? ' · ' + car.stock[g.id] + ' in stock' : '') + '</u></span><span class="num">' + fmt(Math.floor(have)) + '</span>' +
+      h += '<div class="cl-gr"><span><b>' + g.name + '</b><u>' + (lot > 1 ? '×' + lot : 'each') + (car ? ' · ' + car.stock[g.id] + ' left' : '') + '</u></span><span class="num">' + fmt(Math.floor(have)) + '</span>' +
         btn('trade', '+' + pr.get + ' coin', ' data-id="' + where + '" data-g="' + g.id + '" data-d="sell"', 'sell', !canSell) +
         btn('trade', '−' + pr.pay + ' coin', ' data-id="' + where + '" data-g="' + g.id + '" data-d="buy"', 'buy', !canBuy) + '</div>';
     });
@@ -2191,7 +2196,7 @@
     rows.forEach(function (r) {
       var k = r[0];
       h += '<div class="cl-ovr"><span><b>' + RES_NAME[k] + '</b><u>' + esc(r[3]) + '</u></span><span class="num">' + fmt(Math.floor(s.r[k])) + (k !== 'coin' ? '<i>/' + fmt(caps[k]) + '</i>' : '') + '</span>' +
-        '<span class="num up">+' + r[1].toFixed(1) + '</span><span class="num dn">−' + r[2].toFixed(1) + '</span></div>';
+        '<span class="num up">' + (r[1] >= 0.05 ? '+' + r[1].toFixed(1) : '·') + '</span><span class="num dn">' + (r[2] >= 0.05 ? '−' + r[2].toFixed(1) : '·') + '</span></div>';
     });
     h += '</div>';
     var fd = R.food < 0 ? s.r.food / -R.food : Infinity, wd = R.wood < 0 ? s.r.wood / -R.wood : Infinity;
@@ -2210,7 +2215,8 @@
 
   // ---- cards (modal; the colony waits while one is open) ----
   function queueCard(k, d) {
-    if (k === 'event' && S.cards.some(function (c) { return c.k === 'event' && c.d === d; })) return;
+    function same(c) { return c && c.k === k && (k === 'warn' || (k === 'event' && c.d === d)); }
+    if (same(S.card) || S.cards.some(same)) return;
     S.cards.push({ k: k, d: d });
     if (!S.card) nextCard();
   }
@@ -2281,10 +2287,12 @@
     }
     if (k === 'warn') {
       if (!s.raid || !s.raid.warned) return '';
-      var df = defense(s, s.d, s.mods.rally === s.raid.at), rallied = s.mods.rally === s.raid.at;
-      return '<div class="cl-title cl-bad">RAIDERS SPOTTED</div><p>Lookouts count <b>' + s.raid.n + ' bandits</b> on the road. They will attack tomorrow.</p>' +
-        '<div class="cl-stats">' + kv('Bandits', s.raid.n) + kv('Your defense', df.fight.toFixed(0)) + kv('Walls', df.walls.toFixed(0)) + '</div>' +
-        '<p class="cl-sub">Guards on the towers count triple; walls soak up the charge. Militia drills give everyone +30%.</p>' +
+      var rallied = s.mods.rally === s.raid.at, df = defense(s, s.d, rallied), n0 = s.raid.n, per = df.fight / 4, need = n0 - Math.ceil(n0 * 0.45);
+      var odds = per * 2 >= need ? 'Good odds: they should break before long.' : per * 3 >= need ? 'It will be a close fight.' : 'Poor odds: drill the militia, man the towers, raise walls.';
+      return '<div class="cl-title cl-bad">RAIDERS SPOTTED</div><p>Lookouts count <b>' + n0 + ' bandits</b> on the road. They will attack tomorrow.</p>' +
+        '<div class="cl-stats">' + kv('Bandits', n0) + kv('Defenders', df.nM + df.nG) + kv('Downs/round', '~' + per.toFixed(1)) + kv('Walls', df.walls.toFixed(0)) + '</div>' +
+        '<p><b>' + odds + '</b> They flee once ' + need + ' are down.</p>' +
+        '<p class="cl-sub">Guards on towers count triple; walls blunt the charge (fewer wounded). Drills give everyone +30%.</p>' +
         (rallied ? '<p class="cl-ok">The militia is drilled and ready.</p>' : '<button type="button" class="cl-go" data-a="rally"' + (s.r.food >= 10 ? '' : ' aria-disabled="true"') + '>Drill the militia · 10 food</button>') +
         '<button type="button" class="cl-go alt" data-a="card-ok">Ready</button>';
     }
@@ -2339,6 +2347,8 @@
     if (r.droughts) L.push(['bad', 'A drought slowed the crops.']);
     r.auto.forEach(function (x) { L.push(['', x.title + ': ' + x.msg]); });
     r.goals.forEach(function (x) { L.push(['good', 'Milestone: ' + x + '.']); });
+    S.s.pend.forEach(function (e) { if (r.events.indexOf(e.id) >= 0) L.push(['', 'Waiting for you: ' + EVENTS[e.k].title.toLowerCase() + '.']); });
+    if (S.s.raid && S.s.raid.warned && r.warns.length) L.push(['bad', 'Bandits are on the road!']);
     return L;
   }
 
@@ -2351,15 +2361,17 @@
     S.placeBar.hidden = !S.placing;
     if (S.placing) renderPlaceBar();
   }
-  function react(rep) {
+  function react(rep, quiet) {
     if (!rep || !S) return;
     if (rep.days > 0) S.dirty = true;
     rep.warns.forEach(function () { queueCard('warn'); });
     rep.raids.forEach(function (r) { queueCard('raid', r); });
     rep.events.forEach(function (id) { queueCard('event', id); });
     if (rep.over) queueCard('over');
-    if (rep.techs.length) toast('Research complete: ' + rep.techs.join(', '), 'success');
-    rep.goals.forEach(function (g) { toast('Milestone: ' + g, 'success'); });
+    if (!quiet) {
+      if (rep.techs.length) toast('Research complete: ' + rep.techs.join(', '), 'success');
+      rep.goals.forEach(function (g) { toast('Milestone: ' + g, 'success'); });
+    }
     if (rep.deaths.length) say(rep.deaths.map(function (x) { return x.n + ' died of ' + x.why; }).join('. '));
     else if (rep.births.length) say(rep.births.join(', ') + ' was born');
     if (rep.built.length || rep.techs.length || rep.caravans.length) S.pvKey = '';
@@ -2401,13 +2413,17 @@
     S.bound = null;
   }
   // Coming back (open, tab shown, restored): replay the time away and say what happened.
-  function welcome(first) {
+  function welcome(first, opening) {
     var s = S.s, t = Date.now(), ms = t - s.rt;
     var rep = catchUp(s, t);
-    if (!first && rep.days >= 0.25 && ms >= 5 * 60000 && (awayLines(rep).length || rep.days >= 1)) queueCard('away', { ms: ms, rep: rep });   // the summary first
-    react(rep);
-    s.pend.forEach(function (e) { queueCard('event', e.id); });
-    if (s.raid && s.raid.warned && rep.warns.length === 0 && !first && S.cards.every(function (c) { return c.k !== 'warn'; })) queueCard('warn');
+    var away = !first && rep.days >= 0.25 && ms >= 5 * 60000 && (awayLines(rep).length || rep.days >= 1);
+    if (away) queueCard('away', { ms: ms, rep: rep });   // the summary first
+    react(rep, away);
+    if (opening) {                                        // decisions left for later come back when the colony is reopened
+      s.pend.forEach(function (e) { queueCard('event', e.id); });
+      if (s.raid && s.raid.warned && s.mods.rally !== s.raid.at) queueCard('warn');
+      if (s.over && !rep.over) queueCard('over');
+    }
     persist();
   }
 
@@ -2756,7 +2772,7 @@
     layout();
     centerOn(fireOf(S.s).x, fireOf(S.s).y);
     if (ld.fresh) { persist(); queueCard('help', true); }
-    welcome(ld.fresh);
+    welcome(ld.fresh, true);
     render(); draw();
 
     S.onVis = function () {

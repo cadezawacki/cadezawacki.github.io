@@ -612,6 +612,17 @@
       return null;
     }
     // → { word, key, prons: [enc], src: 'dict' | 'derived' | 'guess', cls, how }
+    // prons for a word the dictionary knows, as spelled or as a poetic elision of one ("heav'n")
+    function known(D, k) {
+      var p = inDict(D, k);
+      if (p) return p;
+      if (own(ELIDE, k)) return [enc(ELIDE[k])];
+      if (/[a-z]'[a-z]/.test(k) && (p = inDict(D, k.replace(/'/g, 'e')))) {
+        var el = p.map(elide).filter(Boolean);
+        if (el.length) return el;
+      }
+      return null;
+    }
     function lookup(D, word) {
       var k = normWord(word);
       var res = { word: String(word), key: k, prons: [], src: 'guess', cls: 99, how: '' };
@@ -622,22 +633,18 @@
       if (p) { res.prons = p.slice(); res.src = 'dict'; res.cls = D.cls[D.map[k]]; res.key = k; return res; }
       var m;
       // possessives and contractions are regular: no "guess" mark
-      if ((m = /^(.+?)('s|s')$/.exec(k)) && (p = inDict(D, m[2] === "s'" ? m[1] + 's' : m[1]))) {
+      if ((m = /^(.+?)('s|s')$/.exec(k)) && (p = known(D, m[2] === "s'" ? m[1] + 's' : m[1]))) {
         res.prons = m[2] === "s'" ? p.slice() : p.map(function (b) { return b + sEnding(b); }); res.src = 'dict'; res.how = 'possessive'; res.cls = 19; return res;
       }
-      if ((m = /^(.+?)'(ll|d|ve|re|m)$/.exec(k)) && (p = inDict(D, m[1]))) {
+      if ((m = /^(.+?)'(ll|d|ve|re|m)$/.exec(k)) && (p = known(D, m[1]))) {
         var add = { ll: 'L', d: 'D', ve: 'V', re: 'ER0', m: 'M' }[m[2]];
         res.prons = p.map(function (b) { return b + enc(add); }); res.src = 'dict'; res.how = 'contraction'; return res;
       }
-      if ((m = /^(.+?)n't$/.exec(k)) && (p = inDict(D, m[1]))) {
+      if ((m = /^(.+?)n't$/.exec(k)) && (p = known(D, m[1]))) {
         res.prons = p.map(function (b) { return b + enc('AH0 N T'); }); res.src = 'dict'; res.how = 'contraction'; return res;
       }
       // poetic elisions: o'er, e'en, heav'n, flow'rs, wand'ring
-      if (own(ELIDE, k)) { res.prons = [enc(ELIDE[k])]; res.src = 'dict'; res.how = 'elision'; return res; }
-      if (/[a-z]'[a-z]/.test(k) && (p = inDict(D, k.replace(/'/g, 'e')))) {
-        var el = p.map(elide).filter(Boolean);
-        if (el.length) { res.prons = el; res.src = 'dict'; res.how = 'elision'; return res; }
-      }
+      if ((p = known(D, k))) { res.prons = p; res.src = 'dict'; res.how = 'elision'; return res; }
       var kk = k.replace(/'/g, '');
       var d = kk.length >= 4 ? derive(D, kk, 0) : null;
       if (d) { res.prons = d.prons; res.src = 'derived'; res.how = d.how; res.parts = d.parts; return res; }
@@ -1362,10 +1369,8 @@
     var st = v.state, sel = st.selection.main;
     if (!sel.empty) {
       var s = st.sliceDoc(sel.from, sel.to);
-      if (/^\s*[A-Za-zÀ-ɏ'’-]+\s*$/.test(s) && s.length < 40) {
-        var lead = s.length - s.replace(/^\s+/, '').length, w = s.trim();
-        return { from: sel.from + lead, to: sel.from + lead + w.length, text: w };
-      }
+      var lead = (/^[^A-Za-zÀ-ɏ]*/.exec(s) || [''])[0].length, core = s.slice(lead).replace(/[^A-Za-zÀ-ɏ]+$/, '');
+      if (/^\S/.test(s.slice(lead)) && /^[A-Za-zÀ-ɏ'’-]+$/.test(core) && core.length < 40) return { from: sel.from + lead, to: sel.from + lead + core.length, text: core };
       return null;
     }
     return wordAt(st, sel.head);
@@ -1545,7 +1550,7 @@
           return;
         }
         var info = t.info, syl = info.syl || [], parts = Model.syllabify(t.text, syl.length || 1);
-        var cls = info.src === 'guess' || info.number ? ' g' : info.src === 'derived' ? ' d' : '';
+        var cls = info.number ? ' d' : info.src === 'guess' ? ' g' : info.src === 'derived' ? ' d' : '';
         var tip = (syl.length ? parts.join('·') : t.text) + (info.used ? ' — ' + Model.arpa(info.used) : '') + (info.sync ? ' (contracted)' : '') +
           (srcNote(info) ? ' — ' + srcNote(info) : '') + ' · tap for rhymes';
         var h = '<span class="rym-w' + cls + (info.sync ? ' sync' : '') + '" role="button" tabindex="0" data-r="' + ri + '" data-t="' + ti + '" title="' + esc(tip) + '">';
