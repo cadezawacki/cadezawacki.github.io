@@ -603,16 +603,19 @@
     }
     return st;
   }
+  // The choices when a train rolls onto it: keep it, or an upgrade that sends
+  // this train somewhere else (one that wouldn't is decided later, if ever).
   function upgrades(W, k, e) {
     var t = W.tiles[k], m = tileMask(t), al = W.L.allow, out = [];
-    if ((m >> e) & 1) out.push([t, W.pts[k]]);
-    if ((t >> 3) === STRAIGHT && al.x && !((m >> e) & 1)) out.push([T(CROSS, 0), 0]);
+    var keep = (m >> e) & 1 ? exitOf(t, e, W.pts[k]) : -1;
+    if (keep >= 0) out.push([t, W.pts[k]]);
+    if ((t >> 3) === STRAIGHT && al.x && keep < 0) out.push([T(CROSS, 0), 0]);
     if (al.p) {
       for (var o = 0; o < 8; o++) {
         var P = T(POINTS, o), pm = tileMask(P);
         if ((pm & m) !== m || !((pm >> e) & 1)) continue;
         var st = replayPts(P, W.hist[k]);
-        if (st >= 0) out.push([P, st]);
+        if (st >= 0 && exitOf(P, e, st) !== keep) out.push([P, st]);
       }
     }
     return out;

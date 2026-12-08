@@ -391,12 +391,12 @@
       for (b = 0; b < s.bars; b++) {
         var bar = s.bar0 + b, s0 = bar * barSteps, last = b === s.bars - 1, use = pats;
         if (s.name === 'intro') {
-          use = b < s.bars / 2 ? { h: pv.h || pv.p, p: pv.h ? null : null, k: null } : { k: pv.k, h: pv.h, p: pv.p };
+          use = b < s.bars / 2 ? { h: pv.h, p: pv.p } : { k: pv.k, h: pv.h, p: pv.p, r: pv.r };
           if (b < s.bars / 2) ev(drums, s0, 1, { k: DK.k, v: 0.7 });
         } else if (s.name === 'outro') {
           if (b >= s.bars - 2) use = { h: b === s.bars - 1 ? null : (pv.h || pv.p) };
         }
-        var fillLen = last && s.name !== 'outro' ? (si === secs.length - 2 ? 4 : 4) : 0;
+        var fillLen = last && s.name !== 'outro' ? 4 : 0;
         drumBar(bar, use, s0, 0, barSteps - fillLen);
         if (fillLen) {
           var kind = st.fill === 'tom' && rd() < 0.7 ? DK.t : DK.s;
@@ -614,7 +614,7 @@
     for (i = 0; i <= song.totalSteps; i++) if (picked[i]) acc.push({ s: i, t: T(i), sal: A.sal[i] });
 
     // ---- lanes and holds, in time order ----
-    var lastEnd = new Float64Array(lanes).fill(-1e9), notes = [], holdEnd = -1e9;
+    var lastEnd = new Float64Array(lanes).fill(-1e9), notes = [], holdEnd = -1e9, holdLane = -1;
     var lo = song.leadLo, hi = Math.max(song.leadHi, song.leadLo + 1), prevPitch = -1, prevLane = Math.floor(lanes / 2), alt = 0;
     var secIdx = 0;
     for (i = 0; i < acc.length; i++) {
@@ -658,7 +658,7 @@
           var nextT = i + 1 < acc.length ? acc[i + 1].t : song.end;
           end = Math.min(end, nextT - P.minGap);
         }
-        if (end - t >= P.holdMin * 0.8) { note.end = end; note.hold = 1; holdEnd = end; var holdLane = lane; }
+        if (end - t >= P.holdMin * 0.8) { note.end = end; note.hold = 1; holdEnd = end; holdLane = lane; }
       }
       lastEnd[lane] = note.end;
       prevLane = lane;
@@ -780,7 +780,7 @@
       if (size > 1) {
         if (P.chordSal > 50) out.push('chord on ' + chart.diff + ' at ' + n[i].t.toFixed(3));
         if (n[i].lane === n[i + 1].lane) out.push('chord in one lane at ' + i);
-        for (var h = 0; h < holds.length; h++) if (n[i].t > holds[h].t + eps && n[i].t <= holds[h].end + eps) out.push('chord during a hold at ' + n[i].t.toFixed(3));
+        for (var h = 0; h < holds.length; h++) if (n[i].t >= holds[h].t - eps && n[i].t <= holds[h].end + eps) out.push('chord during a hold at ' + n[i].t.toFixed(3));
       }
       i = j;
     }
