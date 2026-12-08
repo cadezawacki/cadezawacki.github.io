@@ -229,7 +229,8 @@
 .pn-stats > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 6px 10px; border-left: 1px solid var(--border); }
 .pn-stats > div:first-child { border-left: 0; }
 .pn-stats b { font-size: 15px; font-weight: 650; font-variant-numeric: tabular-nums; }
-.pn-save { margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--border); }
+.pn-save { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--border); }
+.pn-save .pn-acts { margin-top: 0; }
 .pn-bh { margin-top: 12px; }
 .pn-blocks { display: flex; flex-direction: column; }
 .pn-bk { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--border); }

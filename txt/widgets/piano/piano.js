@@ -2543,10 +2543,10 @@
               '<span class="pn-sp"></span><button type="button" class="pn-btn pn-sm" data-a="undo">Undo</button><button type="button" class="pn-btn pn-sm pn-danger" data-a="clear">Clear</button>') +
           '</section>' +
         '</div>' +
-        '<div class="pn-acts pn-save">' +
-          '<button type="button" class="pn-btn pri" data-a="save">Save to note</button><button type="button" class="pn-btn" data-a="upd" hidden>Update block</button>' +
-          '<span class="pn-sp"></span><span class="pn-ml">Export</span>' +
-          '<button type="button" class="pn-btn pn-sm" data-a="wav">WAV</button><button type="button" class="pn-btn pn-sm" data-a="mid">MIDI</button><button type="button" class="pn-btn pn-sm" data-a="copy">Copy</button>' +
+        '<div class="pn-save">' +
+          '<div class="pn-acts"><button type="button" class="pn-btn pri" data-a="save">Save to note</button><button type="button" class="pn-btn" data-a="upd" hidden>Update block</button></div>' +
+          '<div class="pn-acts pn-exp"><span class="pn-ml">Export</span>' +
+          '<button type="button" class="pn-btn pn-sm" data-a="wav">WAV</button><button type="button" class="pn-btn pn-sm" data-a="mid">MIDI</button><button type="button" class="pn-btn pn-sm" data-a="copy" title="Copy the ```melody block">Copy</button></div>' +
         '</div>' +
         '<h4 class="pn-h pn-bh">Blocks in this note</h4>' +
         '<div class="pn-blocks"></div>' +

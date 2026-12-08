@@ -64,7 +64,7 @@
     // learning
     geoquiz: 'learn', morse: 'learn', typing: 'learn',
     // toys
-    fallingsand: 'toys', etch: 'toys', marblerun: 'toys',
+    fallingsand: 'toys', etch: 'toys', marblerun: 'toys', piano: 'toys',
     // game tools
     scorekeeper: 'tools', chessclock: 'tools', remote: 'tools', arg: 'tools', picker: 'tools', dailyhub: 'tools',
     'score keeper': 'tools', 'chess clock': 'tools', 'arg desk': 'tools', 'random picker': 'tools'

@@ -4369,6 +4369,16 @@
       ]
     },
     {
+      "id": "piano",
+      "type": "widget",
+      "name": "Piano & Synth",
+      "description": "Synth keyboard — piano, organ, pads, bells & more; scales, chords, metronome; record melodies into the note",
+      "icon": "🎹",
+      "tags": "piano,keyboard,synth,synthesizer,music,instrument,play,notes,chords,scales,learn,organ,electric piano,strings,pad,bells,midi,record,melody,metronome,wav,karplus",
+      "entry": "widgets/piano/piano.js",
+      "css": "widgets/piano/piano.css"
+    },
+    {
       "id": "nightsky",
       "type": "widget",
       "name": "Night Sky",
