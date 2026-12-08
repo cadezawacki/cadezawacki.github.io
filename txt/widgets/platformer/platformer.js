@@ -231,7 +231,7 @@
     var G = {
       L: L, t: 0, done: false, deaths: 0, gate: 0, ghost: [], gems: 0, check: -1, cpGate: 0,
       crList: [], crV: [], ev: [], quiet: !!opts.quiet, noFoes: !!opts.noFoes,
-      bossDown: L.boss < 0, p: null, en: [], bolts: [], plat: [], gemCount: 0, finishT: 0
+      bossDown: L.boss < 0, p: null, en: [], bolts: [], plat: [], gemCount: 0, finishT: 0, springHit: -1
     };
     var i;
     for (i = 0; i < L.plats.length; i++) G.plat.push({ x: 0, y: 0, w: 1, px: 0, py: 0 });
@@ -271,7 +271,7 @@
     var C = {
       L: G.L, t: G.t, done: G.done, deaths: G.deaths, gate: G.gate, ghost: G.ghost.slice(), gems: G.gems, check: G.check, cpGate: G.cpGate,
       crList: G.crList.slice(), crV: G.crV.slice(), ev: [], quiet: G.quiet, noFoes: G.noFoes, bossDown: G.bossDown,
-      p: null, en: [], bolts: [], plat: [], gemCount: G.gemCount, finishT: G.finishT
+      p: null, en: [], bolts: [], plat: [], gemCount: G.gemCount, finishT: G.finishT, springHit: G.springHit
     };
     var k, i;
     var p = {}; for (k in G.p) p[k] = G.p[k];
@@ -721,6 +721,7 @@
           if (p.vy >= -1 && overlap(p.x, p.y, PW, PH, x + 0.08, y + 0.45, 0.84, 0.55)) {
             p.vy = -K.springV * (L.lowg ? 0.85 : 1); p.y = Math.min(p.y, y + 0.45 - PH); p.ground = false; p.coyote = 0; p.cut = false;
             p.dashOk = true; p.dashT = 0; p.plat = -1; p.buf = 0;
+            G.springHit = k;
             emit(G, EV.SPRING, x + 0.5, y + 0.6, k);
           }
         } else if (t === T_SWITCH) {
@@ -892,6 +893,41 @@
     var p = G.p;
     return { c: Math.floor(p.x + PW / 2), r: Math.floor(p.y + PH - 0.5) };
   }
+  function reachPolicies(V) {
+    var pol = [], holds = [0, 2, 6, 11, 18, 30, 400];
+    holds.forEach(function (h) {
+      if (h) pol.push({ d: 0, hold: h });
+      [-1, 1].forEach(function (d) {
+        pol.push({ d: d, hold: h });
+        if (h) pol.push({ d: d, hold: h, run: 1 });
+        if (h === 0 || h === 11 || h === 30 || h === 400) {
+          [6, 12, 20, 32].forEach(function (st) { pol.push({ d: d, hold: h, stop: st }); });
+          [16, 28].forEach(function (rv) { pol.push({ d: d, hold: h, rev: rv }); });
+        }
+      });
+    });
+    if (V.wj) [-1, 1].forEach(function (d) {
+      pol.push({ d: d, hold: 400, wj: 1 }); pol.push({ d: d, hold: 400, wj: 2 }); pol.push({ d: d, hold: 400, wj: 1, run: 1 });
+      pol.push({ d: d, hold: 0, wj: 2 }); pol.push({ d: d, hold: 0, wj: 1 });
+    });
+    if (V.dash) [-1, 1].forEach(function (d) {
+      [1, 12, 26, 40].forEach(function (a) { pol.push({ d: d, hold: a === 1 ? 0 : 400, dash: a }); pol.push({ d: d, hold: a === 1 ? 0 : 400, dash: a, run: 1 }); });
+      pol.push({ d: d, hold: 400, dash: 26, stop: 40 });
+      if (V.wj) pol.push({ d: d, hold: 400, wj: 1, dash: 30 });
+    });
+    return pol;
+  }
+  // after a spring: steer only
+  var SPRING_POL = (function () {
+    var pol = [{ d: 0 }];
+    [-1, 1].forEach(function (d) {
+      pol.push({ d: d });
+      [6, 12, 20, 32, 48].forEach(function (st) { pol.push({ d: d, stop: st }); });
+      [20, 36].forEach(function (rv) { pol.push({ d: d, rev: rv }); });
+      [10, 24].forEach(function (st) { pol.push({ d: d, start: st }); });
+    });
+    return pol;
+  })();
   function reach(L, opts) {
     opts = opts || {};
     var V = railLevel(L);
@@ -901,46 +937,40 @@
     var w = V.w, G = newGame(V, { quiet: true, noFoes: true });
     G.bossDown = true;
     var seen = {}, queue = [], cells = new Uint8Array(V.n), gems = 0, exit = false, sims = 0, maxT = V.lowg ? 420 : 300;
-    var maxSims = opts.maxSims || 400000;
+    var maxSims = opts.maxSims || 600000, full = !!opts.full, edges = full ? [] : null, exits = full ? [] : null;
+    var pol = reachPolicies(V);
     function push(c, r, gate) {
-      if (c < 0 || r < 0 || c >= w || r >= V.h) return;
+      if (c < 0 || r < 0 || c >= w || r >= V.h) return -1;
       var key = (r * w + c) * 2 + gate;
-      if (seen[key]) return;
-      seen[key] = 1; cells[r * w + c] = 1;
-      queue.push(key);
+      if (!seen[key]) { seen[key] = 1; cells[r * w + c] = 1; queue.push(key); }
+      return key;
     }
     push(V.start.x, V.start.y, 0);
-    var dirs = [-1, 0, 1], holds = [2, 6, 11, 18, 30, 400];
-    var pol = [];
-    dirs.forEach(function (d) {
-      pol.push({ d: d, hold: 0 });
-      holds.forEach(function (h) { pol.push({ d: d, hold: h }); if (d) pol.push({ d: d, hold: h, run: 1 }); });
-      if (d) { pol.push({ d: d, hold: 400, stop: 10 }); pol.push({ d: d, hold: 400, stop: 24 }); pol.push({ d: d, hold: 400, rev: 22 }); }
-    });
-    if (V.wj) [-1, 1].forEach(function (d) { pol.push({ d: d, hold: 400, wj: 1 }); pol.push({ d: d, hold: 400, wj: 2 }); pol.push({ d: d, hold: 400, wj: 1, run: 1 }); pol.push({ d: d, hold: 0, wj: 2 }); });
-    if (V.dash) [-1, 1].forEach(function (d) { [1, 12, 26, 40].forEach(function (a) { pol.push({ d: d, hold: a === 1 ? 0 : 400, dash: a }); pol.push({ d: d, hold: a === 1 ? 0 : 400, dash: a, run: 1 }); }); if (V.wj) pol.push({ d: d, hold: 400, wj: 1, dash: 30 }); });
-    while (queue.length && !exit) {
-      var key = queue.shift(), gate = key & 1, k = key >> 1, c0 = k % w, r0 = (k / w) | 0;
-      for (var pi = 0; pi < pol.length && !exit; pi++) {
-        var P = pol[pi];
-        if (P.run) {                       // a run-up needs floor behind us
-          if (!floorAt(G, c0 - P.d, r0 + 1) || solid(G, c0 - P.d, r0)) continue;
-        }
-        if (++sims > maxSims) return { ok: false, err: 'The level is too big to check.', cells: cells, gems: gems, nodes: Object.keys(seen).length };
+    var qh = 0;
+    while (qh < queue.length && (full || !exit)) {
+      var key = queue[qh++], gate = key & 1, k = key >> 1, c0 = k % w, r0 = (k / w) | 0;
+      var onSpring = V.tiles[k] === T_SPRING, list = onSpring ? SPRING_POL : pol;
+      for (var pi = 0; pi < list.length && (full || !exit); pi++) {
+        var P = list[pi];
+        if (P.run && (!floorAt(G, c0 - P.d, r0 + 1) || solid(G, c0 - P.d, r0))) continue;     // a run-up needs floor behind us
+        if (++sims > maxSims) return { ok: false, err: 'The level is too big to check.', cells: cells, gems: gems, nodes: qh };
         // reset the sim to this node
-        G.t = 0; G.done = false; G.gate = gate; G.ghost.length = 0; G.crList.length = 0; G.crV.length = 0; G.gems = 0; G.check = -1;
+        G.t = 0; G.done = false; G.gate = gate; G.ghost.length = 0; G.crList.length = 0; G.crV.length = 0; G.gems = 0; G.check = -1; G.springHit = -1;
         var p = G.p;
         placeAtStart(G);
-        p.x = c0 + (1 - PW) / 2; p.y = r0 + 1 - PH; p.px = p.x; p.py = p.y; p.ground = true; p.coyote = K.coyote; p.pb = 0; p.face = P.d || 1;
-        p.onSw = tileAt(V, c0, r0) === T_SWITCH;
+        p.x = c0 + (1 - PW) / 2; p.px = p.x; p.pb = 0; p.face = P.d || 1;
+        if (onSpring) { p.y = r0 + 0.45 - PH; p.vy = -K.springV * (V.lowg ? 0.85 : 1); p.ground = false; p.coyote = 0; p.onSw = false; }
+        else { p.y = r0 + 1 - PH; p.ground = true; p.coyote = K.coyote; p.onSw = tileAt(V, c0, r0) === T_SWITCH; }
+        p.py = p.y;
         if (P.run) p.vx = P.d * K.run;
-        var air = false, wjs = 0, rel = false, d = P.d, lastWallT = -99;
+        var air = onSpring, wjs = 0, rel = false, d = P.d, lastWallT = -99;
         for (var t = 0; t < maxT; t++) {
           var b = 0, dd = d;
           if (P.stop && t >= P.stop) dd = 0;
           if (P.rev && t >= P.rev) dd = -d;
+          if (P.start && t < P.start) dd = 0;
           if (dd > 0) b |= IN_R; else if (dd < 0) b |= IN_L;
-          if (t < P.hold) b |= IN_J;
+          if (t < (P.hold || 0)) b |= IN_J;
           if (P.wj && air && p.wall && wjs < 8 && t - lastWallT > 4) {
             if (!rel) { b &= ~IN_J; rel = true; }
             else { b |= IN_J; rel = false; wjs++; lastWallT = t; d = P.wj === 1 ? -p.wall : p.wall; }
@@ -949,19 +979,76 @@
           if (P.dash && t === P.dash) b |= IN_X;
           step(G, b);
           if (G.gems) gems |= G.gems;
-          if (G.done) { exit = true; break; }
+          if (G.done) { exit = true; if (exits) exits.push(key, t + 1); break; }
           if (p.dead) break;
-          if (!p.ground) air = true;
-          var sc = standCell(G);
-          if (p.ground && (air || (P.hold === 0 && !P.dash && (sc.c !== c0 || sc.r !== r0)))) {
-            if (air && t < 2 && sc.c === c0 && sc.r === r0) continue;
-            push(sc.c, sc.r, G.gate);
+          if (G.springHit >= 0 && (G.springHit !== k || t > 3)) {
+            var sk = push(G.springHit % w, (G.springHit / w) | 0, G.gate);
+            if (edges && sk >= 0) edges.push(key, sk, t + 1);
             break;
+          }
+          if (!p.ground) air = true;
+          if (p.ground) {
+            var sc = Math.floor(p.x + PW / 2), sr = Math.floor(p.y + PH - 0.5);
+            if (air || (!P.hold && !P.dash && (sc !== c0 || sr !== r0))) {
+              if (air && t < 2 && sc === c0 && sr === r0) continue;
+              var nk = push(sc, sr, G.gate);
+              if (edges && nk >= 0 && nk !== key) edges.push(key, nk, t + 1);
+              break;
+            }
           }
         }
       }
     }
-    return { ok: exit, exit: exit, gems: gems, nodes: Object.keys(seen).length, cells: cells, sims: sims };
+    return { ok: exit, exit: exit, gems: gems, nodes: qh, cells: cells, sims: sims, edges: edges, exits: exits, w: w };
+  }
+  // Ticks-to-exit for every open cell, from the jump-arc graph: graph distance at each
+  // standable spot, spread to the cells around it. Guides the bot.
+  function guideField(L) {
+    var R = reach(L, { full: true });
+    var w = L.w, n = L.n, i, INF = 1e9;
+    var Dn = {}, adj = {};
+    if (!R.edges) return null;
+    for (i = 0; i < R.edges.length; i += 3) {
+      var to = R.edges[i + 1];
+      (adj[to] = adj[to] || []).push(R.edges[i], R.edges[i + 2]);
+    }
+    // Dijkstra backward from the exit-touching nodes (small graph: simple array queue)
+    var open = [];
+    for (i = 0; i < R.exits.length; i += 2) {
+      var kx = R.exits[i], tx = R.exits[i + 1];
+      if (Dn[kx] == null || tx < Dn[kx]) { Dn[kx] = tx; open.push(kx); }
+    }
+    while (open.length) {
+      var bi = 0;
+      for (i = 1; i < open.length; i++) if (Dn[open[i]] < Dn[open[bi]]) bi = i;
+      var cur = open[bi]; open.splice(bi, 1);
+      var lst = adj[cur];
+      if (!lst) continue;
+      for (i = 0; i < lst.length; i += 2) {
+        var fr = lst[i], nd = Dn[cur] + lst[i + 1];
+        if (Dn[fr] == null || nd < Dn[fr] - 1e-9) { if (Dn[fr] == null) open.push(fr); Dn[fr] = nd; }
+      }
+    }
+    // spread to cells: value = min over nodes of (node value + 20 ticks per tile of grid distance through open cells)
+    var C = new Float32Array(n), q = [], head = 0;
+    for (i = 0; i < n; i++) C[i] = INF;
+    for (var kk in Dn) {
+      var cell = (+kk) >> 1;
+      if (Dn[kk] < C[cell]) { C[cell] = Dn[kk]; q.push(cell); }
+    }
+    if (L.exit) { C[L.exit.k] = 0; q.push(L.exit.k); }
+    while (head < q.length) {
+      var c = q[head++], cx = c % w, cy = (c / w) | 0;
+      for (var j = 0; j < 4; j++) {
+        var nx = cx + (j === 0 ? -1 : j === 1 ? 1 : 0), ny = cy + (j === 2 ? -1 : j === 3 ? 1 : 0);
+        if (nx < 0 || ny < 0 || nx >= w || ny >= L.h) continue;
+        var nc = ny * w + nx, t = L.tiles[nc];
+        if (t === T_SOLID || t === T_CONVL || t === T_CONVR || t === T_TURRET) continue;
+        var v = C[c] + (t === T_SPIKE || t === T_SPIKED ? 200 : 20);
+        if (v < C[nc] - 1e-6) { C[nc] = v; q.push(nc); }
+      }
+    }
+    return { cells: C, ok: R.ok, nodes: R.nodes };
   }
 
   // ---------- the route-finding bot (offline; records the shipped routes) ----------
@@ -990,21 +1077,30 @@
       for (dy = 0; dy <= 8 && !ok; dy++) { var tt = tileAt(L, x, y + dy); if (tt === T_SPRING || (tt === T_UP && dy <= 3)) ok = true; if (!open(x, y + dy)) break; }
       if (ok) climb[y * w + x] = 1;
     }
-    // Dijkstra on a small grid: a bucket queue on integer-ish costs
+    // cost of being in a cell: cheap near footing, dearer in open air, very dear just above thistles
+    var cost = new Float32Array(n);
+    for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
+      var ck = y * w + x, sup = false, dd;
+      for (dd = 1; dd <= lift && !sup; dd++) sup = base(x, y + dd) || tileAt(L, x, y + dd) === T_SPRING || tileAt(L, x, y + dd) === T_UP;
+      var tb = tileAt(L, x, y + 1);
+      cost[ck] = tb === T_SPIKE || tileAt(L, x, y - 1) === T_SPIKED ? 6 : sup ? 1 : 2.5;
+    }
+    // Dijkstra (label-correcting queue; the grid is small)
     var q = [gy * w + gx];
     D[gy * w + gx] = 0;
     var head = 0;
     while (head < q.length) {
       var k = q[head++], cx = k % w, cy = (k / w) | 0, dk = D[k];
-      var nb = [[cx - 1, cy], [cx + 1, cy], [cx, cy - 1], [cx, cy + 1]];
-      for (var j = 0; j < 4; j++) {
-        var nx = nb[j][0], ny = nb[j][1];
+      if (head > 4096 && head * 2 > q.length) { q = q.slice(head); head = 0; }
+      var nb = [cx - 1, cy, cx + 1, cy, cx, cy - 1, cx, cy + 1];
+      for (var j = 0; j < 8; j += 2) {
+        var nx = nb[j], ny = nb[j + 1];
         if (!open(nx, ny)) continue;
         var nk = ny * w + nx;
         // the move goes from (nx,ny) to (cx,cy): going up into (cx,cy) needs (cx,cy) climbable
         if (ny === cy + 1 && !climb[k]) continue;
-        var cost = ny === cy - 1 ? 0.7 : 1;
-        if (dk + cost < D[nk]) { D[nk] = dk + cost; q.push(nk); }
+        var c2 = (ny === cy - 1 ? 0.7 : 1) * cost[k];
+        if (dk + c2 < D[nk] - 1e-6) { D[nk] = dk + c2; q.push(nk); }
       }
     }
     return D;
@@ -1016,27 +1112,42 @@
     var budget = opts.budget || 250000, M = opts.macro || 6, W = opts.weight || 2.5;
     var G0 = newGame(L, { quiet: true });
     if (!L.start || !L.exit) return null;
-    var D = distField(L, L.exit.x, L.exit.y), w = L.w;
+    var GF = opts.guide || guideField(L), w = L.w, D = GF ? GF.cells : distField(L, L.exit.x, L.exit.y), scale = GF ? 1 : TPS / K.run;
     var acts = [0, IN_L, IN_R, IN_J, IN_L | IN_J, IN_R | IN_J];
     if (L.dash) acts.push(IN_X | IN_L, IN_X | IN_R, IN_X | IN_L | IN_J, IN_X | IN_R | IN_J);
-    var tilesPerTick = K.run / TPS;
     function hOf(G) {
       var p = G.p, cx = Math.floor(p.x + PW / 2), cy = Math.floor(p.y + PH / 2), d;
-      if (cx < 0 || cy < 0 || cx >= w || cy >= L.h) d = 200;
-      else d = D[cy * w + cx];
-      if (d > 1e8) d = 150 + Math.abs(L.exit.x - cx) + Math.abs(L.exit.y - cy);
       if (L.boss >= 0 && !G.bossDown) {
         var f = G.en[L.boss];
         var bx = f.x + f.w / 2, by = f.y - 0.5;
-        d = Math.abs(bx - (p.x + PW / 2)) + Math.abs(by - (p.y + PH)) * 0.6 + f.hp * 12 + 40;
+        return (Math.abs(bx - (p.x + PW / 2)) + Math.abs(by - (p.y + PH)) * 0.6 + f.hp * 14 + 60) * 16;
       }
-      return d / tilesPerTick;
+      if (cx < 0 || cy < 0 || cx >= w || cy >= L.h) d = cy < 0 && cx >= 0 && cx < w ? D[cx] + 20 * -cy : 1e6;
+      else d = D[cy * w + cx];
+      if (d > 1e8) d = 1e6;
+      return d * scale;
     }
+    // state key: Tibb (quantized) plus whatever moves nearby, so far-off motion doesn't multiply states
     function key(G) {
-      var p = G.p, s = Math.round(p.x * 5) + ',' + Math.round(p.y * 5) + ',' + Math.round(p.vx / 1.5) + ',' + Math.round(p.vy / 2) + ',' +
+      var p = G.p, i, s = Math.round(p.x * 5) + ',' + Math.round(p.y * 5) + ',' + Math.round(p.vx / 1.5) + ',' + Math.round(p.vy / 2) + ',' +
         (p.ground ? 1 : 0) + (p.dashOk ? 1 : 0) + ((p.pb & IN_J) ? 1 : 0) + ',' + G.gate;
-      if (L.dynamic) s += ',' + Math.floor(G.t / (opts.tq || 18));
-      if (L.boss >= 0) { var f = G.en[L.boss]; s += ',' + f.hp + ',' + Math.round(f.x) + ',' + f.st; }
+      var tq = opts.tq || 24;
+      for (i = 0; i < L.plats.length; i++) {
+        var P = L.plats[i], q = G.plat[i];
+        if (P.axis && Math.abs(q.x - p.x) < 9 && Math.abs(q.y - p.y) < 8) s += '|' + i + ':' + Math.floor(((G.t + P.off) % P.cycle) / tq);
+      }
+      for (i = 0; i < G.en.length; i++) {
+        var f = G.en[i];
+        if (Math.abs(f.x - p.x) > 9 || Math.abs(f.y - p.y) > 8) continue;
+        if (!f.alive) { s += '|d' + i; continue; }
+        if (f.k === 'walker') s += '|' + i + 'w' + Math.round(f.x * 2) + f.dir;
+        else if (f.k === 'hopper') s += '|' + i + 'h' + Math.floor(f.t / tq) + (f.ground ? 'g' : Math.round(f.y * 2));
+        else if (f.k === 'flyer' || f.k === 'flyerv') s += '|' + i + 'f' + Math.floor(((G.t + f.ph) % f.per) / tq);
+        else if (f.k === 'turret') s += '|' + i + 't' + Math.floor(f.t / tq);
+        else if (f.k === 'boss') s += '|b' + f.hp + ',' + Math.round(f.x) + ',' + Math.round(f.y) + ',' + f.st + ',' + Math.floor(f.t / tq);
+      }
+      for (i = 0; i < G.bolts.length; i++) { var b = G.bolts[i]; if (b.on && Math.abs(b.x - p.x) < 8) s += '|o' + Math.round(b.x) + ',' + Math.round(b.y); }
+      for (i = 0; i < G.crList.length; i++) s += '|c' + G.crList[i] + ':' + (G.crV[i] < CR_FALL ? Math.floor(G.crV[i] / 12) : 'x' + Math.floor(G.crV[i] / 60));
       return s;
     }
     // binary heap on f
@@ -1082,6 +1193,173 @@
     return null;
   }
 
+  // ---------- share codes ----------
+  // "TW1:" + base64url( 1, w, h, flag bits, name length, name UTF-8…, run-length cells…, Fletcher-16 ).
+  // A run is one byte: char index << 3 | (run − 1) for runs up to 7; | 7 plus a byte (run − 8) for longer ones.
+  var CODE_PREFIX = 'TW1:';
+  var B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+  function b64enc(bytes) {
+    var s = '', i;
+    for (i = 0; i < bytes.length; i += 3) {
+      var a = bytes[i], b = i + 1 < bytes.length ? bytes[i + 1] : 0, c = i + 2 < bytes.length ? bytes[i + 2] : 0, v = (a << 16) | (b << 8) | c;
+      s += B64.charAt((v >> 18) & 63) + B64.charAt((v >> 12) & 63);
+      if (i + 1 < bytes.length) s += B64.charAt((v >> 6) & 63);
+      if (i + 2 < bytes.length) s += B64.charAt(v & 63);
+    }
+    return s;
+  }
+  function b64dec(s) {
+    var out = [], bits = 0, acc = 0;
+    for (var i = 0; i < s.length; i++) {
+      var v = B64.indexOf(s.charAt(i));
+      if (v < 0) return null;
+      acc = (acc << 6) | v; bits += 6;
+      if (bits >= 8) { bits -= 8; out.push((acc >> bits) & 255); acc &= (1 << bits) - 1; }
+    }
+    return out;
+  }
+  function utf8(s) {
+    var out = [];
+    for (var i = 0; i < s.length; i++) {
+      var c = s.charCodeAt(i);
+      if (c >= 0xd800 && c < 0xdc00 && i + 1 < s.length) c = 0x10000 + ((c - 0xd800) << 10) + (s.charCodeAt(++i) - 0xdc00);
+      if (c < 0x80) out.push(c);
+      else if (c < 0x800) out.push(0xc0 | (c >> 6), 0x80 | (c & 63));
+      else if (c < 0x10000) out.push(0xe0 | (c >> 12), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63));
+      else out.push(0xf0 | (c >> 18), 0x80 | ((c >> 12) & 63), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63));
+    }
+    return out;
+  }
+  function unutf8(b) {
+    var s = '', i = 0;
+    while (i < b.length) {
+      var c = b[i++];
+      if (c >= 0xf0) c = ((c & 7) << 18) | ((b[i++] & 63) << 12) | ((b[i++] & 63) << 6) | (b[i++] & 63);
+      else if (c >= 0xe0) c = ((c & 15) << 12) | ((b[i++] & 63) << 6) | (b[i++] & 63);
+      else if (c >= 0xc0) c = ((c & 31) << 6) | (b[i++] & 63);
+      if (c >= 0x10000) { c -= 0x10000; s += String.fromCharCode(0xd800 + (c >> 10), 0xdc00 + (c & 1023)); } else s += String.fromCharCode(c);
+    }
+    return s;
+  }
+  function fletcher(b, n) {
+    var s1 = 0, s2 = 0;
+    for (var i = 0; i < n; i++) { s1 = (s1 + b[i]) % 255; s2 = (s2 + s1) % 255; }
+    return [s1, s2];
+  }
+  function cleanName(s, max) {
+    s = String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim();
+    var b = utf8(s);
+    while (b.length > (max || 40)) { s = s.slice(0, -1); b = utf8(s); }
+    return s;
+  }
+  // { rows, flags, name } → code, or null when the map can't be read.
+  function encodeCode(lv) {
+    var L = parseLevel(lv);
+    if (L.err) return null;
+    var fl = (L.wj ? 1 : 0) | (L.dash ? 2 : 0) | (L.lowg ? 4 : 0);
+    var nb = utf8(cleanName(lv.name));
+    var bytes = [1, L.w, L.h, fl, nb.length].concat(nb);
+    var cells = L.rows.join(''), i = 0;
+    while (i < cells.length) {
+      var ci = CHARS.indexOf(cells.charAt(i)), n = 1;
+      if (ci < 0) ci = 0;
+      while (i + n < cells.length && n < 263 && CHARS.indexOf(cells.charAt(i + n)) === ci) n++;
+      if (n <= 7) bytes.push((ci << 3) | (n - 1));
+      else bytes.push((ci << 3) | 7, n - 8);
+      i += n;
+    }
+    var ck = fletcher(bytes, bytes.length);
+    bytes.push(ck[0], ck[1]);
+    return CODE_PREFIX + b64enc(bytes);
+  }
+  // Code (or a pasted text map) → { rows, flags, name } or { err }. The code may wrap over lines and sit among other words.
+  function decodeCode(code) {
+    var s = String(code == null ? '' : code).trim();
+    var m = /TW1:\s*([A-Za-z0-9_\-]+(?:\s+[A-Za-z0-9_\-]+)*)/.exec(s);
+    if (!m) {
+      if (/S/.test(s) && /E/.test(s) && /#/.test(s)) {
+        var P = parseLevel({ rows: s });
+        return P.err ? { err: P.err } : { rows: P.rows, flags: '', name: '' };
+      }
+      return { err: 'That doesn’t look like a level code (they start with TW1:).' };
+    }
+    var parts = m[1].split(/\s+/), first = null;
+    for (var n = parts.length; n >= 1; n--) {
+      var r = decodeBytes(b64dec(parts.slice(0, n).join('')));
+      if (!r.err) return r;
+      if (!first) first = r;
+    }
+    return first;
+  }
+  function decodeBytes(b) {
+    if (!b || b.length < 8) return { err: 'The code is cut short.' };
+    var ck = fletcher(b, b.length - 2);
+    if (ck[0] !== b[b.length - 2] || ck[1] !== b[b.length - 1]) return { err: 'The code is damaged (a character is missing or changed).' };
+    if (b[0] !== 1) return { err: 'That code is from a newer version.' };
+    var w = b[1], h = b[2], fl = b[3], nl = b[4];
+    if (!w || !h || w > MAX_W || h > MAX_H || 5 + nl > b.length - 2) return { err: 'The code is damaged.' };
+    var name = cleanName(unutf8(b.slice(5, 5 + nl))), p = 5 + nl, end = b.length - 2, cells = '', total = w * h;
+    while (p < end) {
+      var v = b[p++], ci = v >> 3, n = (v & 7) + 1;
+      if (n === 8) { if (p >= end) return { err: 'The code is damaged.' }; n = 8 + b[p++]; }
+      if (ci >= CHARS.length) return { err: 'The code is damaged.' };
+      for (var j = 0; j < n; j++) cells += CHARS.charAt(ci);
+      if (cells.length > total) return { err: 'The code is damaged.' };
+    }
+    if (cells.length !== total) return { err: 'The code is damaged.' };
+    var rows = [];
+    for (var y = 0; y < h; y++) rows.push(cells.slice(y * w, y * w + w));
+    return { rows: rows, flags: (fl & 1 ? 'w' : '') + (fl & 2 ? 'd' : '') + (fl & 4 ? 'g' : ''), name: name };
+  }
+
+  // ---------- progress (synced; merged by best) ----------
+  // { v: 1, best: { <levelId>: { t: best time in ticks, g: gem bitmask (any run), n: clears, d: first clear (s) } } }
+  function num(v, lo, hi) { v = +v; return isFinite(v) && v >= lo && v <= hi ? Math.round(v) : null; }
+  function normalizeData(d) {
+    var out = { v: 1, best: {} }, k;
+    if (!d || typeof d !== 'object' || !d.best || typeof d.best !== 'object') return out;
+    for (k in d.best) {
+      if (!Object.prototype.hasOwnProperty.call(d.best, k) || !/^[\w:-]{1,48}$/.test(k)) continue;
+      var b = d.best[k];
+      if (!b || typeof b !== 'object') continue;
+      var t = num(b.t, 1, 1e9);
+      if (t == null) continue;
+      out.best[k] = { t: t, g: num(b.g, 0, 0x7fffffff) || 0, n: num(b.n, 1, 1e7) || 1, d: num(b.d, 0, 1e11) || 0 };
+    }
+    return out;
+  }
+  function mergeData(a, b) {
+    a = normalizeData(a); b = normalizeData(b);
+    var out = { v: 1, best: {} };
+    [a, b].forEach(function (src) {
+      for (var k in src.best) {
+        var x = src.best[k], y = out.best[k];
+        out.best[k] = y ? { t: Math.min(x.t, y.t), g: (x.g | y.g) >>> 0, n: Math.max(x.n, y.n), d: x.d && y.d ? Math.min(x.d, y.d) : (x.d || y.d) }
+          : { t: x.t, g: x.g, n: x.n, d: x.d };
+      }
+    });
+    return out;
+  }
+  function canon(v) {
+    if (Array.isArray(v)) return '[' + v.map(canon).join(',') + ']';
+    if (v && typeof v === 'object') return '{' + Object.keys(v).sort().map(function (k) { return JSON.stringify(k) + ':' + canon(v[k]); }).join(',') + '}';
+    return JSON.stringify(v);
+  }
+  function sameData(a, b) { return canon(normalizeData(a)) === canon(normalizeData(b)); }
+  // Record a finished run; returns { first, newBest, newGems, best }.
+  function recordClear(data, id, ticks, gemMask, nowS) {
+    var b = data.best[id];
+    var nb = b ? { t: Math.min(b.t, ticks), g: (b.g | gemMask) >>> 0, n: b.n + 1, d: b.d || nowS } : { t: ticks, g: gemMask >>> 0, n: 1, d: nowS };
+    data.best[id] = nb;
+    return { first: !b, newBest: !b || ticks < b.t, newGems: b ? (nb.g & ~b.g) >>> 0 : gemMask >>> 0, best: nb };
+  }
+  function popcount(m) { var n = 0; m >>>= 0; while (m) { n += m & 1; m >>>= 1; } return n; }
+  function fmtTime(ticks, short) {
+    var cs = Math.floor(ticks * 100 / TPS), m = Math.floor(cs / 6000), sec = Math.floor(cs / 100) % 60, c = cs % 100;
+    if (short) return (m ? m + ':' + (sec < 10 ? '0' : '') : '') + sec + '.' + Math.floor(c / 10);
+    return (m ? m + ':' + (sec < 10 ? '0' : '') : '') + sec + '.' + (c < 10 ? '0' : '') + c;
+  }
+
   var api = {
     TPS: TPS, DT: DT, K: K, PW: PW, PH: PH, MAX_W: MAX_W, MAX_H: MAX_H, CHARS: CHARS, EV: EV,
     IN: { L: IN_L, R: IN_R, U: IN_U, D: IN_D, J: IN_J, X: IN_X },
@@ -1093,7 +1371,9 @@
     newGame: newGame, cloneGame: cloneGame, step: step, solid: solid, floorAt: floorAt, tileAt: tileAt, platPos: platPos, platRect: platRect,
     flyerPos: flyerPos, kill: kill,
     encodeRoute: encodeRoute, decodeRoute: decodeRoute, runRoute: runRoute, stateHash: stateHash,
-    reach: reach, railLevel: railLevel, distField: distField, solve: solve
+    reach: reach, railLevel: railLevel, distField: distField, guideField: guideField, solve: solve,
+    encodeCode: encodeCode, decodeCode: decodeCode, cleanName: cleanName,
+    normalizeData: normalizeData, mergeData: mergeData, sameData: sameData, recordClear: recordClear, popcount: popcount, fmtTime: fmtTime
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window === 'undefined' || typeof window.Cade === 'undefined') return;

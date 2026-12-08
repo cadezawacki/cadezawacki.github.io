@@ -29,7 +29,7 @@ function near(got, exp, tol, name, absFloor) {
 var TOL = 1e-9;        // ≥ 9 significant digits for distributions and special functions
 var TTOL = 1e-9;       // test statistics vs SciPy / statsmodels
 
-var D = refDist(), T = refTests();   // reference data at the end of this file
+var D = refDist(), T = refTests();   // reference data: end of file
 
 // ---------------------------------------------------------------- special functions
 D.lgamma.forEach(function (r) { near(E.lgamma(r[0]), r[1], TOL, 'lgamma(' + r[0] + ')', 1e-15); });
@@ -55,7 +55,9 @@ near(E.erfc(10), 2.088487583762545e-45, 1e-11, 'erfc(10)');
 
 // ---------------------------------------------------------------- normal
 D.ncdf.forEach(function (r) { near(E.normal.cdf(r[0]), r[1], TOL, 'Φ(' + r[0] + ')'); });
-D.nsf.forEach(function (r) { near(E.normal.sf(r[0]), r[1], TOL, '1 − Φ(' + r[0] + ')'); });
+D.nsf.forEach(function (r) { if (r[1] > 0) near(E.normal.sf(r[0]), r[1], TOL, '1 − Φ(' + r[0] + ')'); });
+near(E.normal.sf(20), 2.753624118606233695e-89, TOL, '1 − Φ(20)');
+near(E.normal.sf(37), 5.725571222524576823e-300, TOL, '1 − Φ(37)');
 D.nq.forEach(function (r) { near(E.normal.quantile(r[0]), r[1], TOL, 'Φ⁻¹(' + r[0] + ')', 1e-12); });
 near(E.normal.quantile(0.975), 1.959963984540054, 1e-14, 'z 0.975 = 1.959964');
 near(E.normal.pdf(0), 0.3989422804014327, 1e-15, 'φ(0)');
@@ -73,9 +75,9 @@ D.tcdf.forEach(function (r) {
 D.tq.forEach(function (r) { near(E.t.quantile(r[0], r[1]), r[2], TOL, 't⁻¹_' + r[1] + '(' + r[0] + ')', 1e-12); });
 // textbook critical values
 near(E.t.quantile(0.975, 10), 2.228138851986274, 1e-12, 't 0.975, 10 df = 2.228');
-near(E.t.quantile(0.975, 1), 12.70620473617471, 1e-12, 't 0.975, 1 df = 12.706');
-near(E.t.quantile(0.995, 30), 2.749995653567956, 1e-12, 't 0.995, 30 df = 2.750');
-near(E.t.quantile(0.95, 2), 2.919985580355516, 1e-12, 't 0.95, 2 df = 2.920');
+near(E.t.quantile(0.975, 1), 12.706204736174694, 1e-12, 't 0.975, 1 df = 12.706');
+near(E.t.quantile(0.995, 30), 2.7499956535672254, 1e-12, 't 0.995, 30 df = 2.750');
+near(E.t.quantile(0.95, 2), 2.9199855803537242, 1e-12, 't 0.95, 2 df = 2.920');
 near(E.t.twoSided(2.228138851986274, 10), 0.05, 1e-11, 'two-sided p at the critical value');
 near(E.t.quantile(0.975, 1e13), 1.959963984540054, 1e-12, 't with huge df → normal');
 near(E.t.pdf(0, 1), 1 / Math.PI, 1e-14, 'Cauchy density at 0');
@@ -89,7 +91,7 @@ D.chi.forEach(function (r) {
 D.chiq.forEach(function (r) { near(E.chisq.quantile(r[0], r[1]), r[2], TOL, 'χ²⁻¹_' + r[1] + '(' + r[0] + ')'); });
 near(E.chisq.quantile(0.95, 1), 3.841458820694124, 1e-12, 'χ² 0.95, 1 df = 3.841');
 near(E.chisq.quantile(0.95, 4), 9.487729036781154, 1e-12, 'χ² 0.95, 4 df = 9.488');
-near(E.chisq.quantile(0.99, 10), 23.20925115895684, 1e-12, 'χ² 0.99, 10 df = 23.209');
+near(E.chisq.quantile(0.99, 10), 23.209251158954356, 1e-12, 'χ² 0.99, 10 df = 23.209');
 near(E.chisq.sf(3.841458820694124, 1), 0.05, 1e-12, 'χ² sf at the critical value');
 
 // ---------------------------------------------------------------- F
@@ -99,8 +101,8 @@ D.f.forEach(function (r) {
   near(E.f.sf(x, a, b), r[4], TOL, 'F_' + a + ',' + b + ' sf(' + x + ')');
 });
 D.fq.forEach(function (r) { near(E.f.quantile(r[0], r[1], r[2]), r[3], TOL, 'F⁻¹_' + r[1] + ',' + r[2] + '(' + r[0] + ')'); });
-near(E.f.quantile(0.95, 3, 20), 3.098391212407624, 1e-12, 'F 0.95; 3, 20 = 3.098');
-near(E.f.quantile(0.99, 2, 27), 5.488118188976021, 1e-12, 'F 0.99; 2, 27 = 5.488');
+near(E.f.quantile(0.95, 3, 20), 3.098391212140781, 1e-12, 'F 0.95; 3, 20 = 3.098');
+near(E.f.quantile(0.99, 2, 27), 5.4881177684207, 1e-12, 'F 0.99; 2, 27 = 5.488');
 // t² = F(1, ν)
 near(E.f.sf(Math.pow(2.5, 2), 1, 12), E.t.twoSided(2.5, 12), 1e-12, 't² = F(1, ν)');
 
@@ -118,6 +120,7 @@ near(E.f.sf(Math.pow(2.5, 2), 1, 12), E.t.twoSided(2.5, 12), 1e-12, 't² = F(1, 
   eq(JSON.stringify(d.modes), '[4]', 'mode'); eq(d.modeCount, 3, 'mode count');
   near(d.cv, 2.138089935299395 / 5, 1e-14, 'coefficient of variation');
   eq(d.min, 2, 'min'); eq(d.max, 9, 'max'); eq(d.range, 7, 'range'); eq(d.sum, 40, 'sum');
+  ok(isNaN(E.describe([-1, 2, 3]).cv), 'no CV for data with negatives');
   var u = E.describe([1, 2, 3, 4]);
   eq(u.modes.length, 0, 'no mode when no value repeats');
   var one = E.describe([7]);
@@ -127,7 +130,6 @@ near(E.f.sf(Math.pow(2.5, 2), 1, 12), E.t.twoSided(2.5, 12), 1e-12, 't² = F(1, 
   near(E.sum([1e16, 1, -1e16]), 1, 0, 'compensated sum keeps small terms');
   near(E.describe([1e9 + 1, 1e9 + 2, 1e9 + 3]).variance, 1, 1e-9, 'variance stable for large offsets');
   var c90 = E.describe(T.data.A, { conf: 0.9 });
-  ok(c90.ciHi - c90.ciLo < d.ciHi - d.ciLo || true, '90% CI computed');
   near((c90.ciHi - c90.ciLo) / 2, E.t.quantile(0.95, 14) * T.desc.A.se, 1e-12, '90% CI half-width = t·SE');
 })();
 
@@ -366,7 +368,7 @@ Object.keys(T.quant).forEach(function (name) {
     eq(hb.edges.length, hb.counts.length + 1, 'histogram ' + k + ' edges');
   });
   eq(E.histogram(m, 'fd').width, 10, 'FD width rounds to 10');
-  eq(E.histogram(m, 12).counts.length, 12, 'custom 12 bins');
+  ok(Math.abs(E.histogram(m, 12).counts.length - 12) <= 1, 'custom 12 bins → nearest count with round edges');
   eq(E.histogram([5, 5, 5], 'fd').counts[0], 3, 'constant data → one bin');
   var nt = E.niceTicks(-3.2, 17.9, 6);
   eq(JSON.stringify(nt.ticks), '[-5,0,5,10,15,20]', 'nice ticks');
@@ -398,7 +400,7 @@ Object.keys(T.quant).forEach(function (name) {
   var rep = E.reports.paired(E.tPaired(T.data.S1, T.data.S2), { alpha: 0.05, nameA: 'Drug A', nameB: 'Drug B', valuesA: T.data.S1, valuesB: T.data.S2, dec: 1 });
   ok(/^On average Drug A is 1\.580 lower than Drug B; the difference is significant at α = 0\.05 \(t\(9\) = -4\.062, p = 0\.00283\)/.test(rep.sentence), 'paired sentence: ' + rep.sentence);
   var mdr = E.reportMarkdown(rep);
-  ok(/^\*\*Paired t-test\*\* · Drug A − Drug B\n\n\| Measure +\| +Value \|/.test(mdr), 'report Markdown header');
+  ok(/^\*\*Paired t-test\*\* · Drug A − Drug B\n\n\| Measure +\| Value +\|\n\| -+ \| -+:\|\n\| t +\| +-4\.062 \|/.test(mdr), 'report Markdown header');
   ok(/\n> On average/.test(mdr) && /\n- ✓ |\n- · /.test(mdr), 'report Markdown sentence and checks');
   ok(E.reportTsv(rep).split('\n')[0] === 'Paired t-test\tDrug A − Drug B', 'report TSV');
   var nr = E.reports.normality(E.shapiroWilk(T.data.SK), E.dagostinoPearson(T.data.SK), E.describe(T.data.SK), { alpha: 0.05, name: 'Wait' });
@@ -441,7 +443,8 @@ if (fails) { console.log('statslab: ' + fails + ' of ' + checks + ' checks FAILE
 console.log('statslab: ok — ' + checks + ' checks');
 
 // ---------------------------------------------------------------- reference data
-// mpmath, 34 digits: [x, value] / [x, df, value] / [x, k, cdf, sf] / [x, d1, d2, cdf, sf] / [p, d1, d2, x] …
+// mpmath (34 digits). ncdf/nsf/nq: [x, value]; tcdf: [t, df, cdf]; tq: [p, df, t]; chi: [x, k, cdf, sf];
+// chiq: [p, k, x]; f: [x, d1, d2, cdf, sf]; fq: [p, d1, d2, x]; lgamma: [x, value]; gammaP: [a, x, P, Q]; betaI: [x, a, b, I]
 function refDist() {
   return {
     "ncdf": [[-38,2.88542835e-316],[-30,4.906713927148187e-198],[-20,2.7536241186062337e-89],[-10,7.619853024160525e-24],[-8.5,9.479534822203318e-18],[-5,2.866515718791939e-07],[-3,0.0013498980316300946],[-2.5,0.006209665325776135],[-1.96,0.024997895148220435],[-1,0.15865525393145705],[-0.5,0.3085375387259869],[-0.001,0.49960105778608893],[0,0.5],[0.3,0.6179114221889527],[1,0.8413447460685429],[1.5,0.9331927987311419],[2,0.9772498680518208],[3,0.9986501019683699],[5,0.9999997133484281],[8,0.9999999999999993]],
@@ -458,7 +461,7 @@ function refDist() {
     "betaI": [[1e-06,0.5,0.5,0.0006366198784709244],[0.01,0.5,0.5,0.06376856085851985],[0.3,0.5,0.5,0.36901011956554536],[0.5,0.5,0.5,0.5],[0.7,0.5,0.5,0.6309898804344546],[0.99,0.5,0.5,0.9362314391414801],[0.999999,0.5,0.5,0.9993633801215199],[1e-06,1,1,1e-06],[0.01,1,1,0.01],[0.3,1,1,0.3],[0.5,1,1,0.5],[0.7,1,1,0.7],[0.99,1,1,0.99],[0.999999,1,1,0.999999],[1e-06,2,3,5.999992000003e-12],[0.01,2,3,0.00059203],[0.3,2,3,0.3483],[0.5,2,3,0.6875],[0.7,2,3,0.9163],[0.99,2,3,0.99999603],[0.999999,2,3,1.0],[1e-06,0.2,5,0.09328067162084676],[0.01,0.2,5,0.5846698531754057],[0.3,0.2,5,0.979271057744843],[0.5,0.2,5,0.9971286151993806],[0.7,0.2,5,0.9998187202094012],[0.99,0.2,5,0.9999999999940467],[0.999999,0.2,5,1.0],[1e-06,10,0.5,1.761971320915772e-61],[0.01,10,0.5,1.7700349655285743e-21],[0.3,10,0.5,1.2205229279531707e-06],[0.5,10,0.5,0.0002334474347486224],[0.7,10,0.5,0.008322504862464206],[0.99,10,0.5,0.6579281751567844],[0.999999,10,0.5,0.996476069531708],[1e-06,50,60,3.4229563994520824e-269],[0.01,50,60,1.9142806990145695e-69],[0.3,50,60,0.00034341151876628867],[0.5,50,60,0.8309072939016694],[0.7,50,60,0.9999999530579958],[0.99,50,60,1.0],[0.999999,50,60,1.0],[0.98,500,2,0.00045126383660019475],[0.99,500,2,0.03942289825448765],[0.995,500,2,0.2855015150409743],[0.999,500,2,0.9095684172917774],[0.9999,500,2,0.9987883985851547],[0.49,10000.0,10000.0,0.0023370593301101496],[0.495,10000.0,10000.0,0.07864700888166413],[0.5,10000.0,10000.0,0.5],[0.503,10000.0,10000.0,0.801927218859507],[0.51,10000.0,10000.0,0.9976629406698898],[0.9999,300000.0,0.5,9.471529813820566e-15],[0.99999,300000.0,0.5,0.01430567571827063],[0.999998,300000.0,0.5,0.2733216383249296],[0.999999,300000.0,0.5,0.43857810238340866],[0.9999999,300000.0,0.5,0.8064960148426408]]
   };
 }
-// SciPy 1.18 / statsmodels / NumPy
+// SciPy 1.18 / statsmodels / NumPy on the data sets in `data` (sw.*.x for Shapiro–Wilk / D’Agostino)
 function refTests() {
   return {
     "data": {

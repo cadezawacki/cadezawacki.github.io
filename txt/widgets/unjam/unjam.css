@@ -54,7 +54,7 @@
   background-image: linear-gradient(to right, var(--uj-line) 1px, transparent 1px), linear-gradient(to bottom, var(--uj-line) 1px, transparent 1px);
   background-size: var(--cs, 50px) var(--cs, 50px); background-position: -0.5px -0.5px;
 }
-.uj-lot:focus-visible { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
+.uj-stage:has(.uj-lot:focus-visible) .uj-curb { box-shadow: inset 0 0 0 2px var(--accent); }
 
 /* vehicles: pastel body, same-hue ink outline, glass in the ink at low opacity */
 .uj-car {
@@ -133,6 +133,7 @@
   border: 2px dashed var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent);
 }
 .uj-arrow { position: absolute; left: 0; top: 0; z-index: 6; pointer-events: none; overflow: visible; }
+.uj-arhalo { stroke: var(--surface); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; fill: none; opacity: 0.85; }
 .uj-arline { stroke: var(--accent); stroke-width: 3; stroke-linecap: round; fill: none; }
 .uj-arhead { stroke: var(--accent); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; fill: none; }
 

@@ -728,6 +728,12 @@
     return { diff: diff, lanes: lanes, song: song.id, notes: out, stats: chartStats(out, song) };
   }
 
+  // Difficulty dots (1–5) for a chart rating, scaled within its difficulty.
+  var DOT_RANGE = { easy: [1.05, 1.5], normal: [1.85, 2.6], hard: [2.7, 4.6], expert: [3.6, 7.2] };
+  function dotsFor(diff, rating) {
+    var r = DOT_RANGE[diff] || DOT_RANGE.normal;
+    return clamp(1 + Math.round(4 * (rating - r[0]) / (r[1] - r[0])), 1, 5);
+  }
   function chartStats(notes, song) {
     var holds = 0, chords = 0, peak = 0, j = 0, i;
     for (i = 0; i < notes.length; i++) {
@@ -1090,15 +1096,19 @@
     return true;
   }
   function bestKey(songId, diff) { return songId + ':' + diff; }
-  // Fold a finished run into the bests. Returns { bests, isNew, prev }.
+  // Fold a finished run into the bests. A failed run only counts as a play.
+  // Returns { bests, isNew, prev }.
   function recordBest(bests, key, res, nowSec) {
     var out = normBests(bests), prev = out[key] ? normBest(out[key]) : null, cur = prev ? normBest(prev) : normBest({});
     var acc = Math.round(res.acc * 100);
-    var isNew = !prev || res.score > prev.s;
-    cur.s = Math.max(cur.s, res.score); cur.a = Math.max(cur.a, acc); cur.g = Math.max(cur.g, res.rank);
-    cur.fc = Math.max(cur.fc, res.fc ? 1 : 0); cur.c = Math.max(cur.c, res.maxCombo); cur.n += 1; cur.t = Math.max(cur.t, nowSec | 0);
+    var isNew = !res.failed && res.score > 0 && (!prev || res.score > prev.s);
+    if (!res.failed) {
+      cur.s = Math.max(cur.s, res.score); cur.a = Math.max(cur.a, acc); cur.g = Math.max(cur.g, res.rank);
+      cur.fc = Math.max(cur.fc, res.fc ? 1 : 0); cur.c = Math.max(cur.c, res.maxCombo);
+    }
+    cur.n += 1; cur.t = Math.max(cur.t, nowSec | 0);
     out[key] = cur;
-    return { bests: out, isNew: isNew && res.score > 0, prev: prev };
+    return { bests: out, isNew: isNew, prev: prev };
   }
 
   function fmtTime(sec) {
@@ -1113,7 +1123,7 @@
     STYLES: STYLES, SONGS: SONGS, songDef: songDef, FORM: FORM, MIN_SEC: MIN_SEC, MAX_SEC: MAX_SEC, DRUM_NAMES: DRUM_NAMES,
     arrange: arrange, songMeta: songMeta, buildSong: buildSong, stepTime: stepTime, stepAt: stepAt, barTime: barTime, beatTime: beatTime, sectionAt: sectionAt,
     DIFFS: DIFFS, DIFF: DIFF, DIFF_LABEL: DIFF_LABEL, ENERGY: ENERGY, DENSITY_WIN: DENSITY_WIN,
-    analyze: analyze, buildChart: buildChart, chartStats: chartStats, validateChart: validateChart,
+    analyze: analyze, buildChart: buildChart, chartStats: chartStats, validateChart: validateChart, dotsFor: dotsFor,
     timeline: timeline, playNotes: playNotes,
     J: J, J_NAMES: J_NAMES, WINDOWS: WINDOWS, POINTS: POINTS, TAIL_POINTS: TAIL_POINTS, ACC_W: ACC_W, GRADES: GRADES, HEALTH_START: HEALTH_START, RELEASE_TOL: RELEASE_TOL,
     judgeErr: judgeErr, multiplier: multiplier, gradeRank: gradeRank, gradeFor: gradeFor, Play: Play, histogram: histogram,

@@ -320,6 +320,7 @@
     if (n <= max) return null;
     var idx = [], step = n / max;
     for (var j = 0; j < n; j += step) idx.push(Math.floor(j));
+    if (idx[idx.length - 1] !== n - 1) idx.push(n - 1);   // keep both extremes
     return idx;
   }
   function dot(x, y, r, theme, tip, op) {

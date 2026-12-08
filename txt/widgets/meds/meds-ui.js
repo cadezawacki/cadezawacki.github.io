@@ -1,5 +1,5 @@
-/* Meds & Doses — the panel (loaded on first open by meds.js, which owns the data,
- * the merge and the background reminders; see the header there).
+/* Meds & Doses — the panel (loaded on first open by meds-core.js, which owns the
+ * data, the merge and the background reminders; see the header there).
  *
  * Views: Today (next-dose banner, a timeline of the day's doses with one-tap
  * Take / Skip / Snooze and undo, as-needed doses with interval and 24-hour

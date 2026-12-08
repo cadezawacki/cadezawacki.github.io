@@ -553,7 +553,7 @@
     if (n >= 2) {
       var v = variance(x, m);
       r.variance = v; r.sd = Math.sqrt(v); r.se = r.sd / Math.sqrt(n);
-      r.cv = m !== 0 ? r.sd / m : NaN;
+      r.cv = m > 0 && r.min >= 0 ? r.sd / m : NaN;   // only meaningful for non-negative (ratio-scale) data
       var tc = tdist.quantile(1 - (1 - conf) / 2, n - 1);
       r.ciLo = m - tc * r.se; r.ciHi = m + tc * r.se; r.conf = conf;
       var m2 = 0, m3 = 0, m4 = 0;
@@ -1618,7 +1618,7 @@
     ['iqr', 'IQR', 'Q3 − Q1'],
     ['skew', 'Skewness', 'Adjusted Fisher–Pearson G1 (as Excel SKEW, SPSS)'],
     ['kurt', 'Kurtosis', 'Excess kurtosis G2 (as Excel KURT, SPSS); 0 for a normal distribution'],
-    ['cv', 'CV', 'Coefficient of variation, SD/mean'],
+    ['cv', 'CV', 'Coefficient of variation, SD/mean (only for data that can’t be negative)'],
     ['sum', 'Sum', ''],
   ];
   E.SUMMARY_ROWS = SUMMARY_ROWS;

@@ -54,7 +54,7 @@
   function stop(e) { e.preventDefault(); e.stopPropagation(); }
 
   var IC = {
-    goto: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M5 20h14"/></svg>',
+    goto: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4v8a4 4 0 0 0 4 4h9"/><path d="M15 12l4 4-4 4"/></svg>',
     search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg>',
     view: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>',
   };
@@ -812,7 +812,9 @@
       if (!tu[k]) { tu[k] = 1; for (z = 0; z < bpr; z++) arr[z] = ' '; }
       arr[i] = ch;
     }
-    for (k = 0; k < 6; k++) if (tu[k]) { ctx.fillStyle = K.cls[k]; ctx.fillText(tb[k].join(''), p.tx, ty); }
+    // joined with a zero-width non-joiner: the app's mono font has coding
+    // ligatures (“<=>” would draw as one arrow), and bytes are not code
+    for (k = 0; k < 6; k++) if (tu[k]) { ctx.fillStyle = K.cls[k]; ctx.fillText(tb[k].join('\u200C'), p.tx, ty); }
     if (singles) {
       ctx.fillStyle = K.text;
       for (z = 0; z < singles.length; z += 2) {
@@ -962,9 +964,9 @@
     E.stOffW.hidden = !d; E.stSelW.hidden = !d;
     if (!d) { setText(E.stX, ''); return; }
     var C = S.C;
-    setHtml(E.stOff, S.size ? esc(offStr(S.cur)) + ' <i>' + C.fmtInt(S.cur) + '</i>' : '—');
+    setHtml(E.stOff, S.size ? esc(offStr(S.cur)) + ' <i class="hx-sub">' + C.fmtInt(S.cur) + '</i>' : '—');
     var sel = selRange();
-    setHtml(E.stSel, sel ? esc(C.fmtInt(sel[1] - sel[0] + 1)) + ' B <i>' + esc('0x' + C.hexN(sel[0]) + '–0x' + C.hexN(sel[1])) + '</i>' : '<i>none</i>');
+    setHtml(E.stSel, sel ? esc(C.fmtInt(sel[1] - sel[0] + 1)) + ' B <i class="hx-sub">' + esc('0x' + C.hexN(sel[0]) + '–0x' + C.hexN(sel[1])) + '</i>' : '<i>none</i>');
     var x = '';
     if (S.docB && S.diff) {
       var D = S.diff;
@@ -1938,6 +1940,7 @@
     if (!S.doc || !S.L) return;
     var cv = S.el.cv, r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
     try { cv.focus({ preventScroll: true }); } catch (er) { /* fine */ }
+    var flinging = !!(S.inertia && Math.abs(S.inertia.v) > 0.1);
     stopInertia();
     if (e.pointerType === 'mouse') {
       if (e.button !== 0) return;
@@ -1952,7 +1955,8 @@
       cursorChanged();
       return;
     }
-    var dd = S.drag = { id: e.pointerId, type: 'touch', x0: x, y0: y, x: x, y: y, moved: false, select: false, samples: [[now(), y]] };
+    // A tap that stops a fling only stops it; it doesn't move the cursor.
+    var dd = S.drag = { id: e.pointerId, type: 'touch', x0: x, y0: y, x: x, y: y, moved: false, select: false, stopOnly: flinging, samples: [[now(), y]] };
     dd.lp = setTimeout(function () {
       if (!S || S.drag !== dd || dd.moved) return;
       var h2 = hit(dd.x, dd.y, false);
@@ -1995,6 +1999,7 @@
     if (dd.select) { cursorChanged(); return; }
     if (e.type === 'pointercancel') return;
     if (!dd.moved) {
+      if (dd.stopOnly) return;
       var h = hit(dd.x, dd.y, false);
       if (h) { S.area = h.area; S.anc = -1; S.cur = h.off; cursorChanged(); } else clearSel();
       return;

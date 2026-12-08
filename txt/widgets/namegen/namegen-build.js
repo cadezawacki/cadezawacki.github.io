@@ -28,6 +28,8 @@ var fs = require('fs');
 var path = require('path');
 var cp = require('child_process');
 
+// SSA records for unnamed babies, not real given names
+var PLACEHOLDER = /^(Unknown|Baby|Babygirl|Babyboy|Infant|Female|Male|Son|Sister|Notnamed|Unnamed|Girl|Boy)$/;
 var PEAK_PPM = 40;          // keep a given name if some decade gave it ≥ 40 per million births of its sex
 var TOP_SURNAMES = 9000;
 var DECADES = [1880, 1890, 1900, 1910, 1920, 1930, 1940, 1950, 1960, 1970, 1980, 1990, 2000, 2010];
@@ -185,6 +187,7 @@ function main() {
         lv += level(ppm).toString(36);
       }
       if (peak < PEAK_PPM || nm.length < 2 || !/^[A-Z][a-z]+$/.test(nm)) return;
+      if (PLACEHOLDER.test(nm)) return;
       if (Engine.isBlocked(nm)) { blocked.push(nm); return; }
       list.push({ nm: nm, lv: lv, sum: sum });
     });

@@ -10,7 +10,7 @@
 # used; else about 2^((L-2)/2) babies per million of that sex). "@S" starts the surnames: lines
 # "L Name Name …" where L (base 36) is the frequency level of every surname on the line
 # (about 2^((L-2)/2) people per million in 2010); lines run from common to rare.
-# 4949 female and 3191 male given names (peak ≥ 40 per million in a decade); 9000 surnames (top by count). 15 blocked by the widget's filter.
+# 4943 female and 3185 male given names (peak ≥ 40 per million in a decade); 9000 surnames (top by count). 13 blocked by the widget's filter.
 @D 1880 1890 1900 1910 1920 1930 1940 1950 1960 1970 1980 1990 2000 2010
 @F
 Mary yyyyyxxwusrqpn
@@ -1723,7 +1723,6 @@ Karly 000000000bfhhg
 Hana 000630004adghh
 Danette 0000069fihda77
 Janiya 00000000000ajh
-Unknown 9bba89fic9bebc
 Shantel 00000000aghhda
 Evangelina 0049deeddeddef
 Latanya 0000003cgigb84
@@ -2352,7 +2351,6 @@ Kaela 0000000016ehfc
 Karis 000001368abdgg
 Sharonda 00000001bggd80
 Shyann 00000000029fhe
-Baby 0008ba7529dgf9
 Zina 9cbaa98agbaa9a
 Dayanara 00000000083bie
 Malvina ffedca87502133
@@ -3266,7 +3264,6 @@ Alea 0000000049beed
 Janene 000018bdeea721
 Emalee 00033130139dfe
 Deonna 00000016accedc
-Infant 0000000000cgc3
 Gracyn 000000000009fg
 Beckie ab7977bddb9411
 Kimberlyn 00000007cc9ddd
@@ -3964,7 +3961,6 @@ Corean 6cdca875300100
 Keilani 00000000064adf
 Petrina 0069a889bd9651
 Cathi 0000009dea7100
-Sister bddb7750000000
 Anayah 000000000005df
 Persephone 000000004768bf
 Odalis 00000000156eea
@@ -4517,7 +4513,6 @@ Ziva 0000000040008f
 Esha 000000000469dc
 Taylee 000000000008ce
 Nakayla 00000000002bdb
-Babygirl 0000000001adc7
 Kanesha 0000000008cd81
 Lakin 00000000009dca
 Kenadie 000000000005dd
@@ -4793,7 +4788,6 @@ Emilyn 000000100168bd
 Irelynn 000000000003bd
 Bellamy 0000000000017e
 Alysson 000000000487ad
-Female 00000000009d6a
 Jakiya 000000000018db
 Lakeysha 000000000db830
 Amiracle 000000000017bd
@@ -6104,7 +6098,6 @@ Judge hhgedcba88789a
 Simeon gedcbba9acdeff
 Elmore fgggfdcb885210
 Fidel 0ccdeedddeeffd
-Unknown dfeca7dhd9bebd
 Hayes eefdccb98a9bei
 Knox a6aaa8864337ck
 Lucious gggfedccaa979a
@@ -6722,7 +6715,6 @@ Rashawn 000000001ceged
 Norwood acdeedca976300
 Aryan 000000000169gh
 Brown eeedca96533111
-Baby 0001883309egf8
 Norval bceeedb8751000
 Maxim 00002253349cgh
 Campbell aa9ba887777cff
@@ -6989,7 +6981,6 @@ Braulio 000477767abdfd
 Hernan 000024568bbfed
 Paulo 000799879dccdd
 Roswell cfcdca97644123
-Son bffb711006a862
 Kendell 00015788bcdddc
 Jessy 000588767bdfdb
 Bridger 00000000058cfg
@@ -7177,7 +7168,6 @@ Tarik 000000017dcecc
 Cayson 000000000005ch
 Yitzchok 000000057abcdf
 Amar 000000001accef
-Infant 0000000000cgd5
 Gerold 000abedca97510
 Kamryn 000000000019eg
 Alek 00041000039eee
@@ -7873,7 +7863,6 @@ Amy 00012114adc751
 Osiris 00000000067acd
 Luverne 000cdb84000000
 Danielle 000000005cda73
-Babyboy 0000000000adc8
 Jayse 000000000006be
 Jarrad 000000003cdb74
 Cyle 0000000068cda8
@@ -8017,7 +8006,6 @@ Dondre 00000000067d98
 Zakariya 000000000018bd
 Huxley 0000000000007f
 Judith 00000ad9756200
-Male 00000000108d7a
 Dalvin 00003211567d98
 Savon 00000000000db9
 Javeon 000000000007dc
@@ -8232,25 +8220,25 @@ d Weller Upton Andrew Estrella Tharp Parrott Christy Singletary Mateo Gunderson 
 d Cheney Mesa Yancey Morrissey Weinstein Jarrell Rector Loyd Solorio Garvin Jaime Stamper Ivy Edmondson Pool Bearden Roldan Hemphill Emmons McNulty Newberry Valerio Trinidad Dowdy Guajardo Hook Aparicio Scherer Darden Joy Tirado Robb Templeton Rinehart Goetz Rhoads Bock Slack Carrier William
 d Asher Shell Layne Gilliland Alba Shank Traylor Holm Tam Bales Bourgeois Carrington Jasso Ko Stockton Graf Noonan Spear Pressley Felder Jameson Wahl Archuleta Nesbitt Seaman Myrick Kwon Byler Herrmann Yoo Vitale Loera Parson Marlow Jeter Tong Lyle Scales Segovia Burleson
 d Chiu Witherspoon Barfield Fabian Bouchard Chun Markham Zeigler Ulloa Leavitt Ely Martino Lance Dubose Redd Pringle Padron Damico Condon Wiles Garibay Culp Santillan Westfall Willey Lassiter Willett Graff Bachman Barkley Blank Croft Baltazar Salisbury Easter Burden Redman Salvador Schell Devlin
-d Woo Steen Leggett Girard Su Gann Lytle Nobles Bolin Radford Foy Epstein Lipscomb Carreon Pease Regalado Oldham Belanger Alcantar Looney Kenyon Reich Epperson Aguayo Beaty Ricketts Cheatham Lusk Mabry Millard Shen Thrasher Danielson Ebert Tubbs Gilchrist Cardoza Andres Willingham Ragland
-d Aiken Caron Snodgrass Gaffney Babb Denney Schofield Jauregui Main Tavares Barone Trout Rees Pedraza Crisp Gillette Stock Baggett Messina Killian Angulo Amato Wendt Parris Hammonds Steinberg Breaux East McArthur Grey Wisniewski Pan Guardado Benavidez Garber Lazo Lerma Alcantara Houck Seitz
-d Schubert Munguia Reddy Huntley Wing Adcock Slade Matlock Longo Orlando Hein Trammell Guinn Will Muse Clancy Caraballo Baugh Crawley Wheatley Linn Shockley Chisholm Dong McCurdy Bertrand Spann Preciado Cooney Berrios Zelaya Jaeger Smalls Clevenger Durant Bollinger Armendariz Denson Mixon Geary
-d Montiel Santamaria McAfee Donald Foust Sisk Rockwell Ferraro Still Casper Cintron Overstreet Borges Concepcion Lemons Matson Brinson Shelby Ralston Altamirano Swann Alicea Broughton Oglesby Caceres Braxton Ashton Lomeli Begum Scarborough Dewey Alfonso Duggan Nadeau Churchill Loya Ragsdale Mace Brubaker Riggins
-d Curley Graber McCrary Farnsworth Herrick Oates Nunes Harley Robert Talbert Hopson Waterman Gao Lantz Hamrick Cornwell Nye Reis Birch Milner Slone Spurlock Tolliver Almonte Razo Masterson Porras Moulton Monk Pence Hatton Rust Duckworth Frantz O'Reilly Bundy Bethea Reinhardt Sam Guo
-d Littlejohn Carlin Kimbrough Low Stoll Landrum Champagne Forte Dyson Jett Bach Streeter Christman Brink Herr Falk Beverly Wylie Fallon Billingsley Stack Chowdhury Pascual Qualls Persaud Christianson Fortner Gilman Cecil France Turpin Greenfield Mize Selby Cotter New Fontaine Valladares Edgar Forman
-d Hannon Reedy Galvin Doughty Fraley Beckwith Allan Beauchamp Viera Moffett Stuckey Brumfield Lankford Cyr Bolanos Shanks O'Sullivan Delvalle Hite Arenas Tomlin Cardwell Milam Bowie Halverson Speer Amaro McMillian Ponder Beckett Applegate Larue Hudgins Paxton Martins Fortune Bair Dorman Neville Rains
-d Smalley Lamar Holton Patten Harlow Vue Marx Sommers Kolb Morrell Havens Brice Finnegan Soares Godoy Carl Hildebrand Merino Rawls Rao Mello Blakely McAlister Lyman Harkins Sommer McHenry Cason Faulk Wharton Bigelow Helm Bull Dockery Thai Matias Boland Spain Jain Cowart
-d Brothers Fine Alcaraz Pulliam Benner Scanlon Nolasco Menendez Wallis Jacobo Branson Simpkins Ramon Whatley Lewandowski Quinonez Cepeda Watters Botello Barclay Grissom Cadena Canfield Edge Cota Perrin McAdams Haro Keeler Perea Menard Ricci Burkholder Poindexter Coyne Shackelford Ellington Krieger Ridley Troutman
-d Tello Nielson Cary Irby Ruelas Grigsby Paulino Maciel Steffen Blalock Levesque Forsythe Newby Lor Sample Barbee Butterfield Franz Keane Gooch Baumgartner Devore Hyman Wenzel Janssen Lauer Gresham Fennell Vest Schmid Grogan Rupp Corrigan Breeden Gossett Causey Waugh Roush Zamudio Mancini
-d Withers Sisson Pepper Choate Tolentino Whelan Yan McNeely Corrales Murrell Brownlee Fultz Harlan Lindquist Gooden Whiteside Gardiner Rodas Haggerty Shuler Garvey Cardoso Carman Nettles Burdette Villagomez Apodaca Royer Colby Daily Hammons Pemberton Wellman Montague Gaspar Paulsen Harwood Castellano Victor Stanfield
-d Bronson Ruvalcaba Newsom Shipp Wren Dao Sage Brockman Nino Parent Lenz Keck Houghton Noe Bunn South Kopp Snowden Martell Bruns Boyles Camarena Moe Herzog Kiefer Clary Ayres Amin Warden Muir Samson Ezell Switzer Pardo Mullin Eller Infante Kroll Rivero Sauceda
-d Zielinski Jeffrey Ragan Bostic Krebs Camarillo Urena Peek Seeley Strand Wyman Grooms Beers Barba Freitas Byrnes Ness Estevez Alanis Morley Keefe Llamas Brackett Lively Leahy Sell Mortensen Domingo Fanning Palumbo Hartmann Dial Pino Needham Wheat Tsai Nagle Sifuentes Hamel Landeros
-d Massie Pedroza Morey Larios Dees Brant Carvalho Miguel Agee Elrod McLemore Pak O'Toole Hardwick Skidmore Seibert Worrell Briseno Nolen Hardesty Pauley Haddad Reiter Dunaway Van Robins Laney Custer Gaither Vicente Wolford Danner Gatlin Dunning Salcido Wilde Somers Delagarza Plunkett McCloskey
-d Mendiola Medlin Millan Boehm Marr Drury Lennon March Horan Christenson Arana Jose Beaulieu Bone Feng Eng Farrow Islam Stowe Olguin Younger Toro Kitchens Libby Clawson Crider Newkirk Malcolm Montenegro Gulley Maples Galarza Wenger Zeller Carbone Maxey Narvaez Peng Pichardo Stepp
-d Florez Terrazas Ahn McIntire Pullen Phelan Parry Charlton Vail Schrock Hiller Iglesias Bayer Sager Kinder Koontz Cedillo Villatoro O'Shea Kimmel Conti Turley Behrens Acker Crist Kemper Currier Broderick Waldrop Lemke Snead Seifert Ratcliff Ingle Flannery Olivo Winchester Judge Serrato Ambriz
-d Gandy Sales Fogle Paez Jin Brinkman Conde Monson Etheridge Vieira Griswold Gaskins McClanahan Westmoreland Seward Chao Rand Poston Anglin Severson Windham Comstock Hubert Grantham Fugate Noll Lafferty McMillen Garnett Healey Burge Aldana Kozlowski Keegan Turk Tom Reichert Deguzman Paniagua Dupont
-d Skipper Venable Higgs Karr Bagwell Wicker Liles Fang Carrion Maya Ferry Marvin Quinlan Minter Cosby Barksdale Tisdale Meador Sikes Hanlon Easton Peyton Rojo Motley Ballesteros Lindley Caputo Steed Penny Luciano Hiatt Israel Crooks Searcy Logsdon Culbertson Glaser Weems McCallum Neil
-d Leger Wayne Leigh Mendenhall Hollins Dorn Tavarez Sowers Andrus Glick Everhart Deluna Ahrens Chapin Hodgson Niles Lanham Mendes Weiler Lindberg Valdovinos Murry Colwell Earley Culpepper Broome Shore Barreto Correia McDuffie Betz Alderman Tice Desantis Ashworth Tafoya
+d Woo Steen Leggett Girard Su Gann Lytle Nobles Bolin Fuchs Radford Foy Epstein Lipscomb Carreon Pease Regalado Oldham Belanger Alcantar Looney Kenyon Reich Epperson Aguayo Beaty Ricketts Cheatham Lusk Mabry Millard Shen Thrasher Danielson Ebert Tubbs Gilchrist Cardoza Andres Willingham
+d Ragland Aiken Caron Snodgrass Gaffney Babb Denney Schofield Jauregui Main Tavares Barone Trout Rees Pedraza Crisp Gillette Stock Baggett Messina Killian Angulo Amato Wendt Parris Hammonds Steinberg Breaux East McArthur Grey Wisniewski Pan Guardado Benavidez Garber Lazo Lerma Alcantara Houck
+d Seitz Schubert Munguia Reddy Huntley Wing Adcock Slade Matlock Longo Orlando Hein Trammell Guinn Will Muse Clancy Caraballo Baugh Crawley Wheatley Linn Shockley Chisholm Dong McCurdy Bertrand Spann Preciado Cooney Berrios Zelaya Jaeger Smalls Clevenger Durant Bollinger Armendariz Denson Mixon
+d Geary Montiel Santamaria McAfee Donald Foust Sisk Rockwell Ferraro Still Casper Cintron Overstreet Borges Concepcion Lemons Matson Brinson Shelby Ralston Altamirano Swann Alicea Broughton Oglesby Caceres Braxton Ashton Lomeli Begum Scarborough Dewey Alfonso Duggan Nadeau Churchill Loya Ragsdale Mace Brubaker
+d Riggins Curley Graber McCrary Farnsworth Herrick Oates Nunes Harley Robert Talbert Hopson Waterman Gao Lantz Hamrick Cornwell Nye Reis Birch Milner Slone Spurlock Tolliver Almonte Razo Masterson Porras Moulton Monk Pence Hatton Rust Duckworth Frantz O'Reilly Bundy Bethea Reinhardt Sam
+d Guo Littlejohn Carlin Kimbrough Low Stoll Landrum Champagne Forte Dyson Jett Bach Streeter Christman Brink Herr Falk Beverly Wylie Fallon Billingsley Stack Chowdhury Pascual Qualls Persaud Christianson Fortner Gilman Cecil France Turpin Greenfield Mize Selby Cotter New Fontaine Valladares Edgar
+d Forman Hannon Reedy Galvin Doughty Fraley Beckwith Allan Beauchamp Viera Moffett Stuckey Brumfield Lankford Cyr Bolanos Shanks O'Sullivan Delvalle Hite Arenas Tomlin Cardwell Milam Bowie Halverson Speer Amaro McMillian Ponder Beckett Applegate Larue Hudgins Paxton Martins Fortune Bair Dorman Neville
+d Rains Smalley Lamar Holton Patten Harlow Vue Marx Sommers Kolb Morrell Havens Brice Finnegan Soares Godoy Carl Hildebrand Merino Rawls Rao Mello Blakely McAlister Lyman Harkins Sommer McHenry Cason Faulk Wharton Bigelow Helm Bull Dockery Thai Matias Boland Spain Jain
+d Cowart Brothers Fine Alcaraz Pulliam Benner Scanlon Nolasco Menendez Wallis Jacobo Branson Simpkins Ramon Whatley Lewandowski Quinonez Cepeda Watters Botello Barclay Grissom Cadena Canfield Edge Cota Perrin McAdams Haro Keeler Perea Menard Ricci Burkholder Poindexter Coyne Shackelford Ellington Krieger Ridley
+d Troutman Tello Nielson Cary Irby Ruelas Grigsby Paulino Maciel Steffen Blalock Levesque Forsythe Newby Lor Sample Barbee Butterfield Franz Keane Gooch Baumgartner Devore Hyman Wenzel Janssen Lauer Gresham Fennell Vest Schmid Grogan Rupp Corrigan Breeden Gossett Causey Waugh Roush Zamudio
+d Mancini Withers Sisson Pepper Choate Tolentino Whelan Yan McNeely Corrales Murrell Brownlee Fultz Harlan Lindquist Gooden Whiteside Gardiner Rodas Haggerty Shuler Garvey Cardoso Carman Nettles Burdette Villagomez Apodaca Royer Colby Daily Hammons Pemberton Wellman Montague Gaspar Paulsen Harwood Castellano Victor
+d Stanfield Bronson Ruvalcaba Newsom Shipp Wren Dao Sage Brockman Nino Parent Lenz Keck Houghton Noe Bunn South Kopp Snowden Martell Bruns Boyles Camarena Moe Herzog Kiefer Clary Ayres Amin Warden Muir Samson Ezell Switzer Pardo Mullin Eller Infante Kroll Rivero
+d Sauceda Zielinski Jeffrey Ragan Bostic Krebs Camarillo Urena Peek Seeley Strand Wyman Grooms Beers Barba Freitas Byrnes Ness Estevez Alanis Morley Keefe Llamas Brackett Lively Leahy Sell Mortensen Domingo Fanning Palumbo Hartmann Dial Pino Needham Wheat Tsai Nagle Sifuentes Hamel
+d Landeros Massie Pedroza Morey Larios Dees Brant Carvalho Miguel Agee Elrod McLemore Pak O'Toole Hardwick Skidmore Seibert Worrell Briseno Nolen Hardesty Pauley Haddad Reiter Dunaway Van Robins Laney Custer Gaither Vicente Wolford Danner Gatlin Dunning Salcido Wilde Somers Delagarza Plunkett
+d McCloskey Mendiola Medlin Millan Boehm Marr Drury Lennon March Horan Christenson Arana Jose Beaulieu Bone Feng Eng Farrow Islam Stowe Olguin Younger Toro Kitchens Libby Clawson Crider Newkirk Malcolm Montenegro Gulley Maples Galarza Wenger Zeller Carbone Maxey Narvaez Peng Pichardo
+d Stepp Florez Terrazas Ahn McIntire Pullen Phelan Parry Charlton Vail Schrock Hiller Iglesias Bayer Sager Kinder Koontz Cedillo Villatoro O'Shea Kimmel Conti Turley Behrens Acker Crist Kemper Currier Broderick Waldrop Lemke Snead Seifert Ratcliff Ingle Flannery Olivo Winchester Judge Serrato
+d Ambriz Gandy Sales Fogle Paez Jin Brinkman Conde Monson Etheridge Vieira Griswold Gaskins McClanahan Westmoreland Seward Chao Rand Poston Anglin Severson Windham Comstock Hubert Grantham Fugate Noll Lafferty McMillen Garnett Healey Burge Aldana Kozlowski Keegan Turk Tom Reichert Deguzman Paniagua
+d Dupont Skipper Venable Higgs Karr Bagwell Wicker Liles Fang Carrion Maya Ferry Marvin Quinlan Minter Cosby Barksdale Tisdale Meador Sikes Hanlon Easton Peyton Rojo Motley Ballesteros Lindley Caputo Steed Penny Luciano Hiatt Israel Crooks Searcy Logsdon Culbertson Glaser Weems McCallum
+d Neil Leger Wayne Leigh Mendenhall Hollins Dorn Tavarez Sowers Andrus Glick Everhart Deluna Ahrens Chapin Hodgson Niles Lanham Mendes Weiler Lindberg Valdovinos Murry Colwell Earley Culpepper Broome Shore Barreto Correia McDuffie Betz Alderman Tice Desantis Ashworth Tafoya
 c Pfeifer Boudreau Mattox Dexter Isom Box Montez Martens Son Joshi Moffitt Schweitzer Kasper Caro Vines Dehart Perdomo Eggleston Shi Bills Allard Kirchner Faber Layman Calvillo Sanborn Harter Tuck Mauldin Nilson Blaylock Moriarty Luo Colburn Starling Haller Mears Thorn Bahena Curiel
 c Stine Catalano Beckham Ashcraft Haag Kunz Abney Albertson Littleton Hallman Cone McNabb Stephen Free Upchurch Wadsworth Partridge Osman Hawes Wirth Gilley Isbell Chamberlin Olmos Storm Quach Groff Mackay Thiel Agnew Aceves Jay McCarter Lebron Schott Kuykendall Ye Chou Caswell Weinberg
 c Zook McMurray Musser Canada Haskell Witte Johansen Delrio Guenther Taggart Renfro Schindler Huey Clemente Lomax Reddick Chaffin Broyles Coombs Quarles Lucio Gable Fisk Echevarria Parkinson Jeffery Albers Sutter Lindstrom Higdon Badillo Thatcher Weis Doll Dix Keeton Whitworth Majors Dover Card
@@ -8357,36 +8345,36 @@ a Arbuckle Towers Archambault Moultrie Reisinger Maroney Hilburn Lasher Otte Hec
 a Bachmann Smedley Tooley Glisson Go Encinas Minnich Rushton Urbano Saito Raphael Kasten Malin Colston Snapp Alas Bottoms Jager Maye Melville Burkey Poteet Timms Sandstrom Moynihan Orange Heuer Brann Weidman Stites Halter Grimaldi Pigg Zabala Aitken Paiz Grizzle Brogdon Walcott Kerby
 a Ito Abate Tippett Tittle Carlsen Caine McGuinness Winger Strang Stgermain Lent Puryear Gober Birdwell Matt Kowal Pilkington Hartford Desjardins Gillman Tester Knorr Niemeyer Moorhead Coomer Seibel Utter Whitted Waring Kellner Ratcliffe Wine Flake Espitia Chicas Depalma Kellam Kushner Breton Bevins
 a Drown Humbert Pascua Merz Nussbaum Gerhart Alleman Srinivasan Mathison Lingle Oxley Krieg Schmucker Mote Cosentino Santangelo Tabb Delreal Clare Chua Casares Stickney Won Weisman Straight Buller Diller Mortenson Lasley Bussell Lail McNew Tullis Bieber Stockdale Dingle Theobald Till Highsmith Higley
-a Esser Hardiman McCready Macdougall Paschall Wisner Warnick Favors Forsberg Labbe Witham Beaudry Vanness Kilburn Litchfield Lillie Herald Ballentine Bradfield Gideon Depriest McNaughton Tao Beckford Dixson Harvell Laskowski Ramer Heise Carleton Saddler Morell Novoa Woodland Noyola Chenault Harner Bedwell Dimarco Dambrosio
-a Fortson Albin Fehr Niemi Mercedes Marchetti Hinkley Grewal Mangrum McCollough Howarth Husted Witter Saltzman Gluck Fragoso Strachan Arceo Bumgardner Henninger Mattos Akhtar Nero Hertz Clift Marcano Kittle Jeon Kellerman Sabol Wert Belle Ippolito Greeley Doggett Tucci Hackman Perera Mullaney Desir
-a Charron Turek Thies Grote Gerken Danforth Shope Shiver Whitacre Higuera Danko Huertas Newport Londono Dunlop Shouse Reveles Drennan Janis Powe Sanjuan Thurber Bloomer Holston Moise Poynter Prevost Mori Selman Hinckley Gambill Percy Gordy Hopp Dutra Sperling Paden Look Cortese Glasser
-a Butz Kershner Alcazar Yung Bloodworth Pompa Doster Roseberry Angus Brian Seltzer Borkowski Florio Mullens Leasure Sotomayor Snelling Mensah Moller Derry Plourde Boozer McCourt Cottingham Eugene Bakken Shoemake Crank Pendley Horgan Dandridge Charley Pasillas Banker Plumley McGlynn Mackinnon Rein Fritsch Gallaher
-a Gilliard Natividad Llanes Heaney Worthen Strasser Maines Ou Gallimore Russel Brawley Reidy Hartsfield Bunton Bibbs Barefoot Waldon Sikorski Sutphin Huntsman McAuley Pegram Niemann Sweitzer Wilkey Auger Sundberg Schuck Margolis Reina Gehrke Gregor Driskell Wages Souders Petrillo Kinsella Binns Autrey Laux
-a Newlin Roop Barto Sanfilippo Motta Constant Basinger Desmarais Neu Paradise Kessinger Gales Riccio Rutland Blosser Waddle Wirtz Tesch Deas Mele Nottingham Quackenbush Czarnecki Welling Trusty Alleyne Olin Papp Gagliano Beech Tarantino Nilsen Nipper Harville Skelly Towle Halterman Coss Cheeks Harbour
-a Hartz Terwilliger Bednar Pinder Killen Colella Lechner Tillotson Chancellor McCutchen Shults Treece Moton Countryman Trussell Philpott Penland Murguia Mickle Crandell Zack Kittrell Norfleet Isham Sokolowski Steinman Haws Dicarlo Breuer Depaz Willman Borchardt Battista Pelfrey Kastner McAnally Derose McEachern Karns Arcos
-a Adelman Rosson Kamp Josey Reiff Shoop Yousif Seeger Templin McAndrew Kaul Cordeiro Tetreault Bowyer Dey Espana Pawlak Lakin Markel Bunce Carrero Polson Giffin Fulford Nystrom Schreck Abdallah Kirkham Halpern Charette Dantzler Gullett Griner Ronan Hagedorn Cleland Ketcham McEntire Palladino Bevan
-a Yoshida Copenhaver Felker Pastore Rabon Lafond Lawyer Almodovar Ashburn Kreger Krull Fant Cowden Chancey Elledge Fiske Gorton Ginsberg Tennyson Eddings Kindle Polite Force Jessee Haider Blakeney McCarley Kinley Jacquez Boykins Shulman Holifield Jost Lovely Knopp Carraway Gilles Villavicencio Brannen Trail
-a Feeley Debord Sheaffer Gillard Medford Holstein Stiffler Winkelman Flickinger Demars Meissner Laborde Burnell Gusman Almanzar Burrus Kania June Lydon Pursley Murchison Llanos Mancia Rodney Mangold Dunson Issa Deans Cavanagh Hockenberry Rosenblum Bixby Wilkens Erdmann Mastin Klassen Muldoon Champlin Brodsky Belmonte
-a Gamache Crew Anson Rye Shuck Armentrout Winkle Bing Rennie Farfan Slay Jerez Krupa Deoliveira Weekley Stroman Rhee Hardie Heiman Lauderdale Lesher Basso Wilcher Grosso Mayne Shubert Thoma Householder Brownfield Chatham Fitzwater Sinha McPhee Loos Paquin Crumley Armitage Hoey Klink Kimura
-a Jun Schuette Kucera Presnell Nunnally Granillo Wald Crafton Ensley Lark Hazard Roger Stella Haberman Eklund Collard Brodeur Kennon Jordon Kaczmarek Creek Finnerty Scheffler Severino Vella Boger Delapena Digiacomo Mackin Teter Lowther McAbee Jason Borst Woosley Riggle Fortunato Macomber Lobato Gallup
-a Matamoros Pitchford Sessoms Asuncion Prouty Lamp Delisle Hartsell Heid Risley Ji Galante Lucia Sheth Surber Hibbert Fontanez Rayner Bosse Jahnke Bonin Canning Polito Colucci Dearman Larrabee Chery Soileau Latorre Lakey Krol Emmert Rochester Bonnett Freeze Parkin Murphree Corrado Blatt Wendell
-a Chauvin Croy Durkee Prickett Kugler Edison Bullington Borland Bigler Duren Delcastillo Huth Murphey Mickey Piercy Craver Triana Caplan Pellegrini Rademacher Leitner Mains Man Winans Stoops Duffield Cueva Stuck Soles Hinojos Macarthur Cothran Tutt Beadle Yusuf Wiser Livesay Kerner O'Bryant Kanter
-a Jump Dulin Lal Maus Rosier Bergin Placencia Benford Blackshear Rembert Ice Roseman Schiff Brainard Widner Hoard Eady Lovelady Vannoy Kiss Northrop Jeanpierre Hafer Durfee Press Scudder Steinbach Steiger Rideout Malley Woodhouse McGlothlin Raleigh Odle Michalak Mo Kantor Fleischer Faith Beamer
-a Auguste Slavin Bowker Krall Janke Sawicki Hollar Largent Kapp Jardine Tupper Grainger Renfrow Funkhouser Densmore Eskridge Wadley Schooley Souder Tollefson Riegel Graybill Jessop Hazzard Frisby Despain Strouse Shabazz Ambrosio Caruthers Hiles Mecham Straw Sumrall Brunk Dewberry Housley Mounts Taliaferro Schade
-a Houlihan Daye Popovich Mahone Bressler Iyer Ardoin Rentz Greenleaf Dunford Matus Kalinowski Priester Ricciardi Simental Zuber Michaelson Devereaux Vierra Trost Townley Salamanca Board Mulvey Pohlman McGarvey Fetter Valera Halley Carlo Makowski Sigman Spry Schlesinger Higa Lavery Hermanson Aston Alvis Sternberg
-a Carrick Heron Janson Kutz Knepper Lukas Mike Winton McKinzie Knuth Kalman Hewlett Schaffner Zamorano Cater Buckler Stallard Braley Ceniceros Lair Wardell Lillard Hagood Campana Maurice Bhatti Peachey Hake Dameron Colman Jessie Desousa Eddins Esteves Lema Rost Rummel Bergquist Geiser Dimaggio
-a Holzer Linderman Springs Mier Morano Gilroy Congdon Drumm Pollak Edson Gilreath Maiden Lepe Danna Cesar Stutz Rothstein Shroyer Boulware Alderete Grimmett Corpus Vineyard Patti Virgen Braithwaite Burlingame Metts Lease Groh Rondeau Reinhard Matute Lebrun Cann Horta Frink Sirois Trump Alder
-a Mazzola Quinteros Tinney Halcomb Earhart Becerril Crowther Sharif Dills Ramage Poulsen Pereyra Ericksen Deville Callis Mefford Stetson Bogard Kurz Hubbs Frisbie Aho Aman Segarra Coddington Sainz Shedd Santibanez Brazell Burdett Demello Lepage Kale Pegues Pahl Geier Senior Coursey Marvel Sines
-a Mathers Drain Tunstall Essex Reep Moretti Mannino Bridgewater Ludlow Stengel Wendling Bilbrey Louden Earp Jesse Hilario Carruth Petrone Blaney Arms Stelly Winner Ram McElhaney McGann Lotz Blaisdell Birchfield Shutt Riehl Boe Gress Lafave Defelice Barwick Silverio Bove Vancleave Eder Eilers
-a Manrique Fitz Kobayashi Salamone Weathersby Pal Merryman Domingue Zeman Schock Harty Smeltzer Lezama Hudnall Conwell Ciccone Franck Kimber Sather Whisenant Kenna Leyba Hurlburt Willette Weise Eskew Millett Cueto Haack Bertsch Shears Alter Dowden Dash Neale Work Wheelock Mitchum Liggins Ivanov
-a Germany McGowen Lacour Borowski Felt Fleetwood Gribble Heng Dungan McGrady Roca Scarberry Mellinger Marrone Caulfield Caddell Hansel List Pifer Teller Towner Zucker Christen Zalewski Solares Core Gulledge Krishnan Rankins Kerwin Bracy Argo Waites McSweeney Hollingshead Hedge Chasteen Wessels Zacharias Shanklin
-a Weeden Lasalle Burdine Cancel Reichard Anand Silvey Casella Jemison Burkes Kass Blakey Bibb Behr Leeds Ekstrom Ginter Kapoor Hufford Callejas Bos Weintraub Merkle Murdoch Patch McKim Isenberg Ugalde Boney Alvares Wexler Chabot McGaha Prine Schall Swinson Remy Deitz Garretson Feist
-a Adorno Zazueta Gardea Hersey Forehand Millican Swink Rhine Veras Wickman Nicks Ospina Vidales Traver Wolters Andujar Pray Lares Shahan Avilez Roberto Stalnaker Lansing Kallas Just Gish Kuang Neiman Nuss Kircher Lockridge Hatter Ming Raymundo Ortez Lainez Delucia Glasscock Grundy Krouse
-a Knighten Swiger Rourke Werth Plowman Heins Chien Tobey Baskerville Gilkey Grindstaff Isley Berk Wiebe Trevizo Bitner Masse Marini Mui Seabolt Shackleford Stansberry Licata Lemmons Kam Pumphrey Boutin Westerfield Stoffel Hanner Karcher Tye Avitia Saez Everette Files Bouldin Henn Pye Goings
-a Shao Sullins Wolfson McElveen McVicker Hine Partain Peer Musa Moctezuma Hosey Dann Eliason Bernhard Wille Imhoff Oleson Reh Mauk Lorenzen Given Nyberg Sanger Zuckerman Florian Geraci Sack Hathcock Crotty Pasquale McRoberts Pavlik Sin Ober Belisle Vogler Vanhook Loring Krick Lambrecht
-a Willhite Sudduth Zabel Nowakowski Peart Brim Villela Romans Roberge Coblentz McAlpine Lonergan Perrotta Norvell Clardy Fabela Bucio Molitor Peluso Provenzano Leftwich Saba Saini Wolverton Dunigan Flower Mistry Retana Stiltner Stoller Vaillancourt Bonanno Pharr Meadors Cottrill Pinkham Boddie Colter Cusack Hedden
-a Merry Sedillo Sweatt Parrett Dunston Bowerman Bailon Marano Breault Bechtold Youssef Villafuerte Kautz Cover Licea Barbera Lutes Chadwell Drews Hoyos Zaman Alcocer Xia Bretz Cirillo Sheffer Phares Gailey Watterson Brittingham Paulin Laflamme O'Day Rosner Stanger Siegfried Applewhite McMurry Geddes Hollon
-a Lesser Bisson Langham Lefler Vereen Ruch Lambeth Diorio Embrey Wentzel Amado Santini Tarpley Malcom Brigman Corum Jasinski Shiflett Billington Groover Dear Marine Ruan Stapp Heinen Claus Lerch Kubiak Sloane Blumenthal Scheller Southwick Trivedi Freer Cropper Kersten Pinter Miele Klingler Epley
-a Broadwater Robinett Weigand Dunphy Ghosh Glassman Lahr Marten Godin Sealey Horstman Nickelson Galligan Cram Andresen Ancheta Zhen Keele Koger Blackmore Blackstone Villagran Kammerer Dail Clyde Confer Troup Starcher Lavalley Marrow Cauthen Delorenzo Diedrich Ferrier Mendonca Wines Perlman Deegan Lafontaine Colgan
-a Fleenor Braddy Markus Spindler Routh Adamo Mellor Harshman Dame Bresnahan McGuigan Loo Chandra Bolick Hartin Chafin Chon Northern Ormsby Trigg Rettig Lough Helsel Morman Lindell Lafountain Hubble Rehm Patricio Coots Crossland Strayer Stromberg Turgeon Fiorentino Heater Nolt Hames Gillam Uy
-a Sequeira Disney Cogan Motes Rafael Quesenberry Hirst Caesar Eakin
+a Esser Hardiman McCready Macdougall Paschall Wisner Warnick Favors Forsberg Labbe Witham Beaudry Vanness Kilburn Litchfield Lillie Herald Ballentine Atwater Bradfield Gideon Depriest McNaughton Tao Beckford Dixson Harvell Laskowski Ramer Heise Carleton Saddler Morell Novoa Woodland Noyola Chenault Harner Bedwell Dimarco
+a Dambrosio Fortson Albin Fehr Niemi Mercedes Marchetti Hinkley Grewal Mangrum McCollough Howarth Husted Witter Saltzman Gluck Fragoso Strachan Arceo Bumgardner Henninger Mattos Akhtar Nero Hertz Clift Marcano Kittle Jeon Kellerman Sabol Wert Belle Ippolito Greeley Doggett Tucci Hackman Perera Mullaney
+a Desir Charron Turek Thies Grote Gerken Danforth Shope Shiver Whitacre Higuera Danko Huertas Newport Londono Dunlop Shouse Reveles Drennan Janis Powe Sanjuan Thurber Bloomer Holston Moise Poynter Prevost Mori Selman Hinckley Gambill Percy Gordy Hopp Dutra Sperling Paden Look Cortese
+a Glasser Butz Kershner Alcazar Yung Bloodworth Pompa Doster Roseberry Angus Brian Seltzer Borkowski Florio Mullens Leasure Sotomayor Snelling Mensah Moller Derry Plourde Boozer McCourt Cottingham Eugene Bakken Shoemake Crank Pendley Horgan Dandridge Charley Pasillas Banker Plumley McGlynn Mackinnon Rein Fritsch
+a Gallaher Gilliard Natividad Llanes Heaney Worthen Strasser Maines Ou Gallimore Russel Brawley Reidy Hartsfield Bunton Bibbs Barefoot Waldon Sikorski Sutphin Huntsman McAuley Pegram Niemann Sweitzer Wilkey Auger Sundberg Schuck Margolis Reina Gehrke Gregor Driskell Wages Souders Petrillo Kinsella Binns Autrey
+a Laux Newlin Roop Barto Sanfilippo Motta Constant Basinger Desmarais Neu Paradise Kessinger Gales Riccio Rutland Blosser Waddle Wirtz Tesch Deas Mele Nottingham Quackenbush Czarnecki Welling Trusty Alleyne Olin Papp Gagliano Beech Tarantino Nilsen Nipper Harville Skelly Towle Halterman Coss Cheeks
+a Harbour Hartz Terwilliger Bednar Pinder Killen Colella Lechner Tillotson Chancellor McCutchen Shults Treece Moton Countryman Trussell Philpott Penland Murguia Mickle Crandell Zack Kittrell Norfleet Isham Sokolowski Steinman Haws Dicarlo Breuer Depaz Willman Borchardt Battista Pelfrey Kastner McAnally Derose McEachern Karns
+a Arcos Adelman Rosson Kamp Josey Reiff Shoop Yousif Seeger Templin McAndrew Kaul Cordeiro Tetreault Bowyer Dey Espana Pawlak Lakin Markel Bunce Carrero Polson Giffin Fulford Nystrom Schreck Abdallah Kirkham Halpern Charette Dantzler Gullett Griner Ronan Hagedorn Cleland Ketcham McEntire Palladino
+a Bevan Yoshida Copenhaver Felker Pastore Rabon Lafond Lawyer Almodovar Ashburn Kreger Krull Fant Cowden Chancey Elledge Fiske Gorton Ginsberg Tennyson Eddings Kindle Polite Force Jessee Haider Blakeney McCarley Kinley Jacquez Boykins Shulman Holifield Jost Lovely Knopp Carraway Gilles Villavicencio Brannen
+a Trail Feeley Debord Sheaffer Gillard Medford Holstein Stiffler Winkelman Flickinger Demars Meissner Laborde Burnell Gusman Almanzar Burrus Kania June Lydon Pursley Murchison Llanos Mancia Rodney Mangold Dunson Issa Deans Cavanagh Hockenberry Rosenblum Bixby Wilkens Erdmann Mastin Klassen Muldoon Champlin Brodsky
+a Belmonte Gamache Crew Anson Rye Shuck Armentrout Winkle Bing Rennie Farfan Slay Jerez Krupa Deoliveira Weekley Stroman Rhee Hardie Heiman Lauderdale Lesher Basso Wilcher Grosso Mayne Shubert Thoma Householder Brownfield Chatham Fitzwater Sinha McPhee Loos Paquin Crumley Armitage Hoey Klink
+a Kimura Jun Schuette Kucera Presnell Nunnally Granillo Wald Crafton Ensley Lark Hazard Roger Stella Haberman Eklund Collard Brodeur Kennon Jordon Kaczmarek Creek Finnerty Scheffler Severino Vella Boger Delapena Digiacomo Mackin Teter Lowther McAbee Jason Borst Woosley Riggle Fortunato Macomber Lobato
+a Gallup Matamoros Pitchford Sessoms Asuncion Prouty Lamp Delisle Hartsell Heid Risley Ji Galante Lucia Sheth Surber Hibbert Fontanez Rayner Bosse Jahnke Bonin Canning Polito Colucci Dearman Larrabee Chery Soileau Latorre Lakey Krol Emmert Rochester Bonnett Freeze Parkin Murphree Corrado Blatt
+a Wendell Chauvin Croy Durkee Prickett Kugler Edison Bullington Borland Bigler Duren Delcastillo Huth Murphey Mickey Piercy Craver Triana Caplan Pellegrini Rademacher Leitner Mains Man Winans Stoops Duffield Cueva Stuck Soles Hinojos Macarthur Cothran Tutt Beadle Yusuf Wiser Livesay Kerner O'Bryant
+a Kanter Jump Dulin Lal Maus Rosier Bergin Placencia Benford Blackshear Rembert Ice Roseman Schiff Brainard Widner Hoard Eady Lovelady Vannoy Kiss Northrop Jeanpierre Hafer Durfee Press Scudder Steinbach Steiger Rideout Malley Woodhouse McGlothlin Raleigh Odle Michalak Mo Kantor Fleischer Faith
+a Beamer Auguste Slavin Bowker Krall Janke Sawicki Hollar Largent Kapp Jardine Tupper Grainger Renfrow Funkhouser Densmore Eskridge Wadley Schooley Souder Tollefson Riegel Graybill Jessop Hazzard Frisby Despain Strouse Shabazz Ambrosio Caruthers Hiles Mecham Straw Sumrall Brunk Dewberry Housley Mounts Taliaferro
+a Schade Houlihan Daye Popovich Mahone Bressler Iyer Ardoin Rentz Greenleaf Dunford Matus Kalinowski Priester Ricciardi Simental Zuber Michaelson Devereaux Vierra Trost Townley Salamanca Board Mulvey Pohlman McGarvey Fetter Valera Halley Carlo Makowski Sigman Spry Schlesinger Higa Lavery Hermanson Aston Alvis
+a Sternberg Carrick Heron Janson Kutz Knepper Lukas Mike Winton McKinzie Knuth Kalman Hewlett Schaffner Zamorano Cater Buckler Stallard Braley Ceniceros Lair Wardell Lillard Hagood Campana Maurice Bhatti Peachey Hake Dameron Colman Jessie Desousa Eddins Esteves Lema Rost Rummel Bergquist Geiser
+a Dimaggio Holzer Linderman Springs Mier Morano Gilroy Congdon Drumm Pollak Edson Gilreath Maiden Lepe Danna Cesar Stutz Rothstein Shroyer Boulware Alderete Grimmett Corpus Vineyard Patti Virgen Braithwaite Burlingame Metts Lease Groh Rondeau Reinhard Matute Lebrun Cann Horta Frink Sirois Trump
+a Alder Mazzola Quinteros Tinney Halcomb Earhart Becerril Crowther Sharif Dills Ramage Poulsen Pereyra Ericksen Deville Callis Mefford Stetson Bogard Kurz Hubbs Frisbie Aho Aman Segarra Coddington Sainz Shedd Santibanez Brazell Burdett Demello Lepage Kale Pegues Pahl Geier Senior Coursey Marvel
+a Sines Mathers Drain Tunstall Essex Reep Moretti Mannino Bridgewater Ludlow Stengel Wendling Bilbrey Louden Earp Jesse Hilario Carruth Petrone Blaney Arms Stelly Winner Ram McElhaney McGann Lotz Blaisdell Birchfield Shutt Riehl Boe Gress Lafave Defelice Barwick Silverio Bove Vancleave Eder
+a Eilers Manrique Fitz Kobayashi Salamone Weathersby Pal Merryman Domingue Zeman Schock Harty Smeltzer Lezama Hudnall Conwell Ciccone Franck Kimber Sather Whisenant Kenna Leyba Hurlburt Willette Weise Eskew Millett Cueto Haack Bertsch Shears Alter Dowden Dash Neale Work Wheelock Mitchum Liggins
+a Ivanov Germany McGowen Lacour Borowski Felt Fleetwood Gribble Heng Dungan McGrady Roca Scarberry Mellinger Marrone Caulfield Caddell Hansel List Pifer Teller Towner Zucker Christen Zalewski Solares Core Gulledge Krishnan Rankins Kerwin Bracy Argo Waites McSweeney Hollingshead Hedge Chasteen Wessels Zacharias
+a Shanklin Weeden Lasalle Burdine Cancel Reichard Anand Silvey Casella Jemison Burkes Kass Blakey Bibb Behr Leeds Ekstrom Ginter Kapoor Hufford Callejas Bos Weintraub Merkle Murdoch Patch McKim Isenberg Ugalde Boney Alvares Wexler Chabot McGaha Prine Schall Swinson Remy Deitz Garretson
+a Feist Adorno Zazueta Gardea Hersey Forehand Millican Swink Rhine Veras Wickman Nicks Ospina Vidales Traver Wolters Andujar Pray Lares Shahan Avilez Roberto Stalnaker Lansing Kallas Just Gish Kuang Neiman Nuss Kircher Lockridge Hatter Ming Raymundo Ortez Lainez Delucia Glasscock Grundy
+a Krouse Knighten Swiger Rourke Werth Plowman Heins Chien Tobey Baskerville Gilkey Grindstaff Isley Berk Wiebe Trevizo Bitner Masse Marini Mui Seabolt Shackleford Stansberry Licata Lemmons Kam Pumphrey Boutin Westerfield Stoffel Hanner Karcher Tye Avitia Saez Everette Files Bouldin Henn Pye
+a Goings Shao Sullins Wolfson McElveen McVicker Hine Partain Peer Musa Moctezuma Hosey Dann Eliason Bernhard Wille Imhoff Oleson Reh Mauk Lorenzen Given Nyberg Sanger Zuckerman Florian Geraci Sack Hathcock Crotty Pasquale McRoberts Pavlik Sin Ober Belisle Vogler Vanhook Loring Krick
+a Lambrecht Willhite Sudduth Zabel Nowakowski Peart Brim Villela Romans Roberge Coblentz McAlpine Lonergan Perrotta Norvell Clardy Fabela Bucio Molitor Peluso Provenzano Leftwich Saba Saini Wolverton Dunigan Flower Mistry Retana Stiltner Stoller Vaillancourt Bonanno Pharr Meadors Cottrill Pinkham Boddie Colter Cusack
+a Hedden Merry Sedillo Sweatt Parrett Dunston Bowerman Bailon Marano Breault Bechtold Youssef Villafuerte Kautz Cover Licea Barbera Lutes Chadwell Drews Hoyos Zaman Alcocer Xia Bretz Cirillo Sheffer Phares Gailey Watterson Brittingham Paulin Laflamme O'Day Rosner Stanger Siegfried Applewhite McMurry Geddes
+a Hollon Lesser Bisson Langham Lefler Vereen Ruch Lambeth Diorio Embrey Wentzel Amado Santini Tarpley Malcom Brigman Corum Jasinski Shiflett Billington Groover Dear Marine Ruan Stapp Heinen Claus Lerch Kubiak Sloane Blumenthal Scheller Southwick Trivedi Freer Cropper Kersten Pinter Miele Klingler
+a Epley Broadwater Robinett Weigand Dunphy Ghosh Glassman Lahr Marten Godin Sealey Horstman Nickelson Galligan Cram Andresen Ancheta Zhen Keele Koger Blackmore Blackstone Villagran Kammerer Dail Clyde Confer Troup Starcher Lavalley Marrow Cauthen Delorenzo Diedrich Ferrier Mendonca Wines Perlman Deegan Lafontaine
+a Colgan Fleenor Braddy Markus Spindler Routh Adamo Mellor Harshman Dame Bresnahan McGuigan Loo Chandra Bolick Hartin Chafin Chon Northern Ormsby Trigg Rettig Lough Helsel Morman Lindell Lafountain Hubble Rehm Patricio Coots Crossland Strayer Stromberg Turgeon Fiorentino Heater Nolt Hames Gillam
+a Uy Sequeira Disney Cogan Motes Rafael Quesenberry Hirst

@@ -428,25 +428,32 @@
     }
     return { P: withPos(P, L, posOf(L, best)), moves: a.max, states: a.count };
   }
-  // Remove vehicles the solution doesn't need (the par stays the same).
-  function prune(P, par, r, keep) {
+  // Remove vehicles the solution doesn't need (the par stays the same). A
+  // Pruner does it one vehicle per step() so the browser can time-slice it.
+  function Pruner(P, par, r, keep) {
     var order = [];
     for (var i = P.cars.length - 1; i >= 1; i--) order.push(i);
     if (r) for (var s = order.length - 1; s > 0; s--) { var j = rint(r, s + 1), t = order[s]; order[s] = order[j]; order[j] = t; }
-    var cur = P;
-    for (var o = 0; o < order.length; o++) {
-      if (keep && cur.cars.length - 1 <= keep) break;
-      var idx = order[o];
-      if (idx >= cur.cars.length) continue;
-      var Q = { n: cur.n, walls: cur.walls.slice(), cars: cur.cars.filter(function (c, k) { return k !== idx; }) };
-      var res = solvePuzzle(Q, { limit: 600000 });
-      if (res.status === 'solved' && res.dist === par) {
-        cur = Q;
-        // renumber the remaining indices
-        for (var z = o + 1; z < order.length; z++) if (order[z] > idx) order[z]--;
-      }
+    this.order = order; this.o = 0; this.cur = P; this.par = par; this.keep = keep || 0;
+  }
+  // → true when finished (the result is .cur)
+  Pruner.prototype.step = function () {
+    var cur = this.cur, order = this.order;
+    if (this.o >= order.length || (this.keep && cur.cars.length - 1 <= this.keep)) return true;
+    var o = this.o++, idx = order[o];
+    if (idx >= cur.cars.length) return this.o >= order.length;
+    var Q = { n: cur.n, walls: cur.walls.slice(), cars: cur.cars.filter(function (c, k) { return k !== idx; }) };
+    var res = solvePuzzle(Q, { limit: 600000 });
+    if (res.status === 'solved' && res.dist === this.par) {
+      this.cur = Q;
+      for (var z = o + 1; z < order.length; z++) if (order[z] > idx) order[z]--;   // renumber the rest
     }
-    return cur;
+    return this.o >= order.length;
+  };
+  function prune(P, par, r, keep) {
+    var pr = new Pruner(P, par, r, keep);
+    while (!pr.step()) {}
+    return pr.cur;
   }
   // Mutate a lot for the hill climb: move, add or remove a vehicle, or a block.
   function mutate(P, r, opt) {
@@ -473,16 +480,26 @@
   // prune, budget }. Deterministic for a seed. With opt.step it returns a
   // stepper instead: call step() until it returns a result (time slicing).
   function generator(seed, opt) {
-    var r = rng(seed), tries = 0, cur = null, curScore = -1, stale = 0;
+    var r = rng(seed), tries = 0, cur = null, curScore = -1, stale = 0, job = null;
     var climb = opt.climb || 0, budget = opt.budget || 20000, limit = opt.limit || (climb ? 40000 : 150000);
-    function accept(h) {
-      if (h.moves < opt.lo || h.moves > opt.hi) return null;
-      var P = opt.prune === false ? h.P : prune(h.P, h.moves, r, opt.keep || 0);
+    function finish(P, h) {
       var chk = solvePuzzle(P);
       if (chk.status !== 'solved' || chk.dist !== h.moves) return null;
       return { P: canonical(P), moves: h.moves, states: h.states, tries: tries };
     }
+    function accept(h) {
+      if (h.moves < opt.lo || h.moves > opt.hi) return null;
+      if (opt.prune === false) return finish(h.P, h);
+      job = { h: h, pr: new Pruner(h.P, h.moves, r, opt.keep || 0) };
+      return null;
+    }
     function step() {
+      if (job) {                                         // pruning a find, one vehicle a step
+        if (!job.pr.step()) return null;
+        var j = job;
+        job = null;
+        return finish(j.pr.cur, j.h);
+      }
       if (tries >= budget) return { fail: true, tries: tries };
       tries++;
       var h;
@@ -718,7 +735,7 @@
     compile: compile, withPos: withPos, cellsOf: cellsOf, checkPuzzle: checkPuzzle,
     keyOf: keyOf, posOf: posOf, fillGrid: fillGrid, slideRange: slideRange, moves: moves, isGoal: isGoal, canMove: canMove,
     KeyTable: KeyTable, Solver: Solver, solve: solve, solvePuzzle: solvePuzzle, analyze: analyze,
-    tierOf: tierOf, randomLot: randomLot, hardest: hardest, prune: prune, mutate: mutate, generator: generator, generate: generate, canonical: canonical,
+    tierOf: tierOf, randomLot: randomLot, hardest: hardest, Pruner: Pruner, prune: prune, mutate: mutate, generator: generator, generate: generate, canonical: canonical,
     encode: encode, decode: decode, b64enc: b64enc, b64dec: b64dec,
     stars: stars, dateKey: dateKey, parseDay: parseDay, addDays: addDays, dailySpec: dailySpec, endlessSpec: endlessSpec, streak: streak,
     normalizeData: normalizeData, mergeData: mergeData, sameData: sameData, recordWin: recordWin, dailyResult: dailyResult, readPacks: readPacks
@@ -1015,19 +1032,20 @@
     var hs = S.hintShow, g = S.ghostEl, ar = S.arrowEl;
     S.carEls.forEach(function (el, j) { el.classList.toggle('uj-hinted', !!hs && j === hs.i); });
     if (!hs || !S.L) { g.style.display = 'none'; ar.style.display = 'none'; return; }
-    var i = hs.i, from = carXY(i, S.pos[i]), to = carXY(i, hs.to), el = S.carEls[i];
+    var i = hs.i, to = carXY(i, hs.to), el = S.carEls[i];
     g.style.display = '';
     g.style.width = el.style.width; g.style.height = el.style.height; g.style.borderRadius = el.style.borderRadius;
     g.style.transform = 'translate3d(' + to[0] + 'px,' + to[1] + 'px,0)';
-    // the arrow: from the vehicle's center to the outline's center
-    var w = parseFloat(el.style.width), h = parseFloat(el.style.height);
-    var x1 = from[0] + w / 2, y1 = from[1] + h / 2, x2 = to[0] + w / 2, y2 = to[1] + h / 2;
-    var lot = S.L.n * S.cs, dx = x2 - x1, dy = y2 - y1, d = Math.sqrt(dx * dx + dy * dy) || 1, ux = dx / d, uy = dy / d;
-    var hd = Math.max(7, S.cs * 0.2), sx = x1 + ux * Math.min(d * 0.25, S.cs * 0.35), ex = x2 - ux * Math.min(d * 0.2, S.cs * 0.25), ey = y2 - uy * Math.min(d * 0.2, S.cs * 0.25), sy = y1 + uy * Math.min(d * 0.25, S.cs * 0.35);
+    // the arrow: from the vehicle's leading edge to where that edge ends up
+    var L = S.L, cs = S.cs, len = L.LEN[i], fwd = hs.to > S.pos[i], gp = S.gap, lot = L.n * cs;
+    var a0 = fwd ? (S.pos[i] + len) * cs - gp : S.pos[i] * cs + gp, a1 = fwd ? (hs.to + len) * cs - gp : hs.to * cs + gp;
+    var sgn = fwd ? 1 : -1, mid = L.LINE[i] * cs + cs / 2, hd = Math.max(6, cs * 0.16);
+    a0 += sgn * Math.max(3, cs * 0.06); a1 -= sgn * Math.max(4, cs * 0.1);
+    var pt = function (a, c) { return L.H[i] ? (a.toFixed(1) + ' ' + c.toFixed(1)) : (c.toFixed(1) + ' ' + a.toFixed(1)); };
+    var line = 'M' + pt(a0, mid) + 'L' + pt(a1, mid), head = 'M' + pt(a1 - sgn * hd, mid - hd * 0.8) + 'L' + pt(a1, mid) + 'L' + pt(a1 - sgn * hd, mid + hd * 0.8);
     ar.setAttribute('viewBox', '0 0 ' + lot + ' ' + lot);
     ar.style.width = ar.style.height = lot + 'px';
-    ar.innerHTML = '<path class="uj-arline" d="M' + sx.toFixed(1) + ' ' + sy.toFixed(1) + 'L' + ex.toFixed(1) + ' ' + ey.toFixed(1) + '"/>' +
-      '<path class="uj-arhead" d="M' + (ex - ux * hd - uy * hd * 0.7).toFixed(1) + ' ' + (ey - uy * hd + ux * hd * 0.7).toFixed(1) + 'L' + (ex + ux * 2).toFixed(1) + ' ' + (ey + uy * 2).toFixed(1) + 'L' + (ex - ux * hd + uy * hd * 0.7).toFixed(1) + ' ' + (ey - uy * hd - ux * hd * 0.7).toFixed(1) + '"/>';
+    ar.innerHTML = '<path class="uj-arhalo" d="' + line + head + '"/><path class="uj-arline" d="' + line + '"/><path class="uj-arhead" d="' + head + '"/>';
     ar.style.display = '';
   }
   function dirOfMove(i, from, to) { return S.L.H[i] ? (to > from ? 1 : 3) : (to > from ? 2 : 0); }
@@ -1270,7 +1288,7 @@
     var r = S.ref, moves = S.hist.length, rec = { moves: moves, par: r.par, hints: S.hints, stars: stars(r.par, moves) };
     if (r.kind === 'daily') {
       var res = recordWin(data, null, r.par, moves, S.hints, nowS(), r.day);
-      rec.first = res.first; rec.improved = res.improved; rec.streak = streak(data.daily, today());
+      rec.first = res.first; rec.improved = res.improved && !res.first; rec.streak = streak(data.daily, today());
       dailyLog(r.day, dailyResult(res.best.m, r.par, res.best.h));
       persist();
     } else if (r.kind === 'endless') {

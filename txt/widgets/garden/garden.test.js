@@ -1,10 +1,12 @@
-/* Unit tests for Plants & Garden's pure model (days, seasons, life cycles and
- * projections, adaptive care schedules, frost-based sowing windows, merge,
- * beds, harvests, summaries) and a validation of the plant library.
+/* Unit tests for Plants & Garden's pure model in garden-core.js (days, seasons,
+ * life cycles and projections, adaptive care schedules, frost-based sowing
+ * windows, merge, beds, harvests, summaries), the boot file's due check in
+ * garden.js against the model, and a validation of the plant library.
  * Not loaded by the app (not in the manifest). Run: node txt/widgets/garden/garden.test.js */
 'use strict';
 var assert = require('assert');
-var M = require('./garden.js');
+var M = require('./garden-core.js');
+var Boot = require('./garden.js');
 var LIB = require('./garden-lib.js');
 
 var passed = 0, checks = 0;
@@ -689,6 +691,92 @@ test('library: every entry builds a plant with sensible stages, projections and 
       if (e.fr === 'tender') w.hv.forEach(function (h) { ok(h[1] <= '2026-10-15', e.id + ' tender harvest before frost'); });
     }
     eq(M.taskInfo(st, p, 'w', '2026-06-01').base, e.care.w);
+  });
+});
+
+// ---- the boot file (garden.js): when the core is worth loading --------------------------------
+// Gardens with work done shortly before `W`: quiet houseplants, a garden of mixed crops and stages
+// (sowing windows, succession, dormancy), and a busy mix.
+function lastAll(day, w) { var o = {}; M.TASK_KEYS.forEach(function (t) { o[t] = day; }); if (w) o.w = w; return o; }
+function bootStates(W) {
+  var ago = function (n) { return M.addDays(W, -n); };
+  var a = state(), b = state({ lf: '04-15', ff: '10-15' }), c = state({ lf: '04-15', ff: '10-15' });
+  fromLib(a, 'zzplant', { stage: 'growth', since: ago(30), last: lastAll(ago(5), ago(2)) }, 'a1', ago(300));
+  fromLib(a, 'snakeplant', { stage: 'growth', since: ago(60), last: lastAll(ago(4), ago(1)) }, 'a2', ago(400));
+  ['lettuce', 'tomato', 'garlic', 'asparagus', 'apple', 'tulip', 'strawberry', 'radish', 'rosemary'].forEach(function (id, i) {
+    fromLib(b, id, { last: lastAll(ago(2), ago(1)) }, 'b' + i, ago(20 + i * 25));
+  });
+  fromLib(b, 'carrot', { stage: 'sown', since: ago(4), last: lastAll(ago(3), ago(0)) }, 'b9', ago(4));
+  fromLib(c, 'bostonfern', { last: lastAll(ago(1), ago(2)) }, 'c1', ago(200));
+  fromLib(c, 'lettuce', { stage: 'sown', since: ago(5), last: lastAll(ago(0)) }, 'c2', ago(5));
+  fromLib(c, 'peony', { last: lastAll(ago(3)) }, 'c3', ago(500));
+  return [a, b, c];
+}
+test('boot file: its due check agrees with the model, day by day through a year', function () {
+  var W = '2026-01-02', quiet = 0, looks = 0;
+  for (var k = 0; k < 74; k++, W = M.addDays(W, 5)) {
+    bootStates(W).forEach(function (st, si) {
+      var nd = M.nextDue(st, W), ser = M.serialize(st), w = ' (garden ' + si + ', written ' + W + ', nd ' + nd + ')';
+      ser.r = 'r' + k; ser.nd = nd;
+      ser = JSON.parse(JSON.stringify(ser));                                         // as stored
+      for (var i = 0; i <= 9; i++) {
+        var D = M.addDays(W, i), due = M.dueItems(st, D, 0).due > 0, boot = Boot.dueBy(ser, null, D);
+        if (!si) { looks++; if (!boot) quiet++; }
+        if (due) ok(boot, 'boot missed ' + D + w);                                   // never misses a day the model has work
+        if (i <= 7) eq(boot, due || D >= nd, D + w);                                 // exact within the horizon
+      }
+      if (nd >= W && nd <= M.addDays(W, 7)) ok(M.dueItems(st, nd, 0).due > 0, 'nd is a due day' + w);
+      var rem = M.reminder(st, W, 10, '', 9), pl = Boot.plan(ser, Boot.prefs(null), null, new Date(W + 'T10:00:00'));
+      eq(!!pl.load, !!rem || nd <= W, 'reminder' + w);
+      if (rem) ok(pl.load, 'reminder due' + w);
+    });
+  }
+  ok(quiet > looks / 2, 'the boot file skips quiet days: ' + quiet + ' of ' + looks);          // a few houseplants
+});
+test('boot file: hints, settings and timing', function () {
+  var st = state();
+  fromLib(st, 'zzplant', { stage: 'growth', since: '2026-11-01', last: lastAll('2026-12-05') }, 'z', '2026-06-01');
+  var ser = M.serialize(st);
+  ser.r = 'abc'; ser.nd = M.nextDue(st, TODAY);
+  ok(ser.nd > TODAY, ser.nd);
+  ok(M.same(M.normalize(JSON.parse(JSON.stringify(ser)), TODAY, NOW), st));      // r and nd are derived, never state
+  eq(Boot.dueBy(ser, null, TODAY), false);
+  eq(Boot.dueBy(ser, null, ser.nd), true);
+  eq(Boot.dueBy(ser, { r: 'abc', nd: TODAY, d: 0 }, TODAY), true);              // this device's newer look at the same revision wins
+  eq(Boot.dueBy(ser, { r: 'old', nd: TODAY }, TODAY), false);                    // another revision: the writer's day
+  eq(Boot.dueBy(ser, { nd: TODAY }, TODAY), false);
+  eq(Boot.dueBy(M.serialize(st), null, TODAY), true);                            // no hint at all: the core decides
+  eq(Boot.dueBy(Object.assign({}, ser, { nd: 'soon' }), null, TODAY), true);
+  eq(Boot.dueBy(null, null, TODAY), false);
+  eq(Boot.dueBy(M.serialize(state()), null, TODAY), false);                      // no plants
+  var gone = state(), g = fromLib(gone, 'lettuce', { stage: 'sown', since: '2026-03-01' }, 'g', '2026-03-01');
+  M.setStage(g, '_died', '2026-05-01', NOW);
+  eq(M.nextDue(gone, TODAY), M.NEVER);
+  var gs = M.serialize(gone); gs.nd = M.nextDue(gone, TODAY);
+  eq(Boot.dueBy(gs, null, '2031-01-01'), false);
+  // settings, read as the core reads them
+  eq(Boot.prefs(null), { rem: true, hour: 9, remDay: '' });
+  eq(Boot.prefs({ rem: false, hour: 7.5, remDay: TODAY, view: 'list' }), { rem: false, hour: 7, remDay: TODAY });
+  eq(Boot.prefs({ hour: 24, rem: 'yes' }), { rem: true, hour: 9, remDay: '' });
+  // when to load, or when to look again
+  var due = Object.assign({}, ser, { nd: '2026-12-01' }), p = Boot.prefs(null);
+  eq(Boot.plan(due, p, null, new Date(2026, 11, 8, 9, 0, 0)), { load: true });
+  eq(Boot.plan(due, p, null, new Date(2026, 11, 8, 8, 30, 0)), { wait: 30 * 60e3 + 5000 });
+  eq(Boot.plan(due, p, null, new Date(2026, 11, 8, 3, 0, 0)), { wait: 3600e3 });           // at least hourly
+  eq(Boot.plan(due, Boot.prefs({ remDay: TODAY }), null, new Date(2026, 11, 8, 23, 30, 0)), { wait: 30 * 60e3 + 5000 });
+  eq(Boot.plan(due, Boot.prefs({ remDay: '2026-12-07' }), null, new Date(2026, 11, 8, 20, 0, 0)), { load: true });
+  eq(Boot.plan(due, Boot.prefs({ rem: false }), null, new Date(2026, 11, 8, 12, 0, 0)).load, undefined);
+  eq(Boot.plan(ser, p, null, new Date(2026, 11, 8, 12, 0, 0)).load, undefined);           // nothing due yet
+  eq(Boot.plan(ser, p, null, new Date(2026, 11, 8, 23, 59, 58)), { wait: 7000 });         // just after midnight
+  // day keys and the hour across DST, as the core sees them
+  withTZ('America/New_York', function () {
+    [Date.UTC(2026, 2, 8, 6, 59), Date.UTC(2026, 2, 8, 7, 1), Date.UTC(2026, 10, 1, 4, 30), Date.UTC(2026, 10, 1, 5, 30), Date.UTC(2026, 11, 31, 23, 0)].forEach(function (ms) {
+      eq(Boot.dayKey(new Date(ms)), M.localKey(new Date(ms)));
+    });
+    var early = Object.assign({}, ser, { nd: '2026-01-01' });
+    eq(Boot.plan(early, p, null, new Date(2026, 2, 8, 8, 30, 0)), { wait: 30 * 60e3 + 5000 });  // spring-forward day
+    eq(Boot.plan(early, p, null, new Date(2026, 10, 1, 8, 30, 0)), { wait: 30 * 60e3 + 5000 }); // fall-back day
+    eq(Boot.plan(early, p, null, new Date(2026, 10, 1, 9, 10, 0)), { load: true });
   });
 });
 

@@ -13,9 +13,12 @@
   --hx-micro: var(--text-muted);
 }
 .hx-root:focus { outline: none; }
+.hx-root button, .hx-root .hx-tr, .hx-root .hx-rr, .hx-root .hx-ir, .hx-canvas { -webkit-tap-highlight-color: transparent; }
 .hx-root * { box-sizing: border-box; }
 .hx-root [hidden] { display: none !important; }
 .hx-num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+/* bytes shown as text are data, not code: no “<=>” arrow ligatures */
+.hx-root .hx-input, .hx-root .hx-iv, .hx-root .hx-v, .hx-root .hx-tv, .hx-root .hx-rr, .hx-root .hx-ghost { font-variant-ligatures: none; }
 .hx-micro {
   font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--hx-micro);
   white-space: nowrap;
@@ -295,7 +298,7 @@
 @media (max-width: 560px) {
   #hexview-panel { left: 6px !important; right: 6px; width: auto; max-width: none; top: 48px; height: calc(100vh - 110px); height: calc(100dvh - 110px); max-height: none; }
   .hx-file { max-width: 64%; }
-  .hx-status .hx-hide-s { display: none; }
+  .hx-status .hx-hide-s, .hx-status .hx-sub { display: none; }
 }
 /* touch: ≥ 40px targets, 16px inputs (no zoom on focus) */
 @media (pointer: coarse) {

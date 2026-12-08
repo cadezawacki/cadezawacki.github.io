@@ -1,10 +1,12 @@
 /* Unit tests for the Meds & Doses widget's pure model: zones and DST, every
  * schedule type's dose generation, statuses, adherence, as-needed checks,
  * supply countdowns, reminders, normalize / merge / prune and the report.
+ * Also checks that the boot file (meds.js) decides like the model when the core is needed.
  * Not loaded by the app (not in the manifest). Run: node txt/widgets/meds/meds.test.js */
 'use strict';
 var assert = require('assert');
-var M = require('./meds.js');
+var M = require('./meds-core.js');
+var B = require('./meds.js');
 
 var checks = 0, failed = 0;
 function test(name, fn) {
@@ -717,6 +719,88 @@ test('insertPlan keeps blank lines around the block', function () {
   deq([p.from, p.insert], [4, '\n\nB']);
   p = M.insertPlan('', 5, 5, 'a', 'b', 'B');
   eq(p.insert, '\nB\n');
+});
+
+// ---- the boot file: when the core is needed ------------------------------------------------------------
+test('boot scan agrees with the model on when reminders need the core', function () {
+  var F = '2026-12-06';   // the day before yesterday
+  function both(st, expect, label) {
+    var ser = JSON.parse(JSON.stringify(M.serialize(st)));
+    eq(M.bgWanted(st, F), expect, 'model: ' + label);
+    eq(B.needsCore(ser, F), expect, 'boot: ' + label);
+  }
+  var daily = { name: 'A', start: '2026-01-01', s: { t: 'daily', ts: [480] } };
+  var prn = { name: 'P', start: '2026-01-01', s: { t: 'prn', q: 1, gap: 240, max: 4 } };
+  both(state([]), false, 'no meds');
+  eq(B.needsCore(null, F), false);
+  eq(B.needsCore({ meds: 'x' }, F), false);
+  both(state([med(daily)]), true, 'a daily med');
+  both(state([med(Object.assign({ arch: 1 }, daily))]), false, 'stopped');
+  both(state([med(Object.assign({ rem: 0 }, daily))]), false, 'reminders off for it');
+  both(state([med(daily)], { rem: 0 }), false, 'dose reminders off');
+  both(state([med(Object.assign({ end: '2026-06-30' }, daily))]), false, 'ended months ago');
+  both(state([med(Object.assign({ end: '2026-12-07' }, daily))]), true, 'ended yesterday: a late follow-up can still come');
+  both(state([med(prn)]), false, 'as needed, no supply');
+  var sp = state([med(prn, 'p1')]);
+  var fid = M.addFill(sp, 'p1', 's', Date.UTC(2026, 11, 1), 20, '', NOW_S).id;
+  both(sp, true, 'as needed with a supply count: refill nudges');
+  sp.meds[0].rd = 0;
+  both(sp, false, 'refill nudges off');
+  sp.meds[0].rd = 7;
+  M.removeFill(sp, fid, NOW_S + 1);
+  both(sp, false, 'count deleted');
+  var sc = state([med(daily, 'c1')], { rem: 0 });
+  M.addFill(sc, 'c1', 'r', Date.UTC(2026, 11, 1), 30, '', NOW_S);
+  both(sc, true, 'dose reminders off, refill nudges on');
+  // schedule versions: only those in effect from fromK on count
+  var v = med(daily, 'v1');
+  v.sv.push({ f: '2026-06-01', s: M.normSched({ t: 'prn', q: 1 }, '2026-06-01', 1) });
+  both(state([v]), false, 'switched to as needed in June');
+  v.sv.push({ f: '2027-01-05', s: M.normSched({ t: 'daily', ts: [540] }, '2027-01-05', 1) });
+  both(state([v]), true, 'back on a schedule next month');
+  var w = med(prn, 'w1');
+  w.sv.push({ f: '2026-12-07', s: M.normSched({ t: 'daily', ts: [540] }, '2026-12-07', 1) });
+  w.sv.push({ f: '2026-12-08', s: M.normSched({ t: 'prn', q: 1 }, '2026-12-08', 1) });
+  both(state([w]), true, 'scheduled yesterday only');
+  // raw shapes the model normalizes
+  ok(B.needsCore({ meds: [{ id: 'a', rem: false, sv: [{ f: '2026-01-01', s: { t: 'daily' } }] }] }, F) === false);
+  ok(B.needsCore({ meds: [{ id: 'a', arch: true, sv: [{ f: '2026-01-01', s: { t: 'daily' } }] }] }, F) === false);
+  ok(B.needsCore({ cfg: { rem: false }, meds: [{ id: 'a', sv: [{ f: '2026-01-01', s: { t: 'daily' } }] }] }, F) === false);
+  // many random states: the two always agree
+  var seed = 7, seen = {};
+  function rnd(n) { seed = (seed * 16807) % 2147483647; return Math.floor(seed / 2147483647 * n); }
+  var types = ['daily', 'hours', 'week', 'ndays', 'cycle', 'taper', 'prn'], ends = ['', '2026-03-01', '2026-12-05', '2026-12-06', '2026-12-09'];
+  for (var n = 0; n < 300; n++) {
+    var list = [], st = state([], { rem: rnd(4) ? 1 : 0 });
+    for (var i = 0, c = rnd(4); i < c; i++) {
+      var id = 'r' + n + 'x' + i, t = types[rnd(types.length)];
+      var m = med({ name: id, start: '2026-01-01', end: ends[rnd(ends.length)], rem: rnd(4) ? 1 : 0, arch: rnd(5) ? 0 : 1, rd: rnd(3) ? 7 : 0, s: { t: t, ts: [480] } }, id);
+      if (rnd(2)) m.sv.push({ f: ['2026-06-01', '2026-12-06', '2026-12-07', '2027-02-01'][rnd(4)], s: M.normSched({ t: types[rnd(types.length)], ts: [600] }, '2026-06-01', 1) });
+      m.sv.sort(function (a, b) { return a.f < b.f ? -1 : 1; });
+      list.push(m);
+      st.meds = list;
+      if (rnd(3) === 0) { var f = M.addFill(st, id, rnd(2) ? 's' : 'r', Date.UTC(2026, 10, 1 + rnd(20)), 10, '', NOW_S); if (rnd(4) === 0) M.removeFill(st, f.id, NOW_S + 1); }
+    }
+    var nst = roundTrip(st, Date.UTC(2026, 11, 8, 12)), want = M.bgWanted(nst, F);
+    eq(B.needsCore(JSON.parse(JSON.stringify(M.serialize(nst))), F), want, 'random state ' + n);
+    seen[want] = (seen[want] || 0) + 1;
+  }
+  ok(seen.true > 50 && seen.false > 50, JSON.stringify(seen));   // both outcomes well covered
+});
+test('boot plan: when to load the core', function () {
+  var now = Date.UTC(2026, 11, 8, 15), Z = 'America/New_York', F = '2026-12-06', H = 36e5;
+  var active = M.serialize(state([med({ start: '2026-01-01', s: { t: 'daily', ts: [480] } })]));
+  eq(B.plan(null, null, now, Z, F), -1);                                   // cold start, no meds
+  eq(B.plan({ on: 0 }, M.serialize(state([])), now, Z, F), -1);
+  eq(B.plan(null, active, now, Z, F), 0);                                  // no flag yet: the scan decides
+  eq(B.plan({ on: 0 }, active, now, Z, F), 0);                             // a stale "off" flag loses to the scan
+  eq(B.plan({ on: 1, at: now + 3 * H, z: Z }, null, now, Z, F), 3 * H - B.MARGIN);
+  eq(B.plan({ on: 1, at: now + 60e3, z: Z }, null, now, Z, F), 0);         // inside the margin
+  eq(B.plan({ on: 1, at: now - H, z: Z }, null, now, Z, F), 0);            // passed while closed
+  eq(B.plan({ on: 1, at: now + 3 * H, z: 'Europe/Paris' }, null, now, Z, F), 0);   // traveled
+  eq(B.plan({ on: 1, at: now + 30 * H, z: Z }, null, now, Z, F), 6 * H);   // never waits longer than 6 h
+  eq(B.plan({ on: 1, z: Z }, null, now, Z, F), 0);
+  eq(B.FLAG_KEY, 'cade-meds-bg');
 });
 
 console.log((process.exitCode ? 'meds: FAILED (' + failed + ' failing) — ' : 'meds: ok — ') + checks + ' checks');

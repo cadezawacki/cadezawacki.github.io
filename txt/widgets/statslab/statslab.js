@@ -102,7 +102,7 @@
     return x.toString(36) + '.' + s.length.toString(36);
   }
   function firstLine(s) { return String(s || '').replace(/^\s+/, '').split('\n')[0].trim(); }
-  function plural(n, w, ws) { return n + ' ' + (n === 1 ? w : (ws || w + 's')); }
+  function plural(n, w, ws) { return (n >= 10000 ? n.toLocaleString('en-US') : n) + ' ' + (n === 1 ? w : (ws || w + 's')); }
   function ago(t) {
     var s = Math.max(0, (Date.now() - t) / 1000);
     if (s < 60) return 'just now';
@@ -193,9 +193,28 @@
   }
   function pick(cur, allowed, fallback) { return allowed.indexOf(cur) >= 0 ? cur : (fallback !== undefined ? fallback : allowed[0]); }
 
+  // Row numbers / IDs (1, 2, 3… or a column called "id") are numeric but make
+  // poor defaults: they go to the end of the default order.
+  function isIdLike(c) {
+    if (/^\s*(id|#|no\.?|nr\.?|n°|index|idx|row|key|record)\s*$/i.test(c.name)) return true;
+    var prev = null, k = 0;
+    for (var i = 0; i < c.num.length; i++) {
+      var v = c.num[i];
+      if (isNaN(v)) continue;
+      if (v !== Math.round(v) || (prev != null && v !== prev + 1)) return false;
+      prev = v; k++;
+    }
+    return k >= 5;
+  }
+  function defaultNums() {
+    var all = cols('numeric'), main = all.filter(function (c) { return !isIdLike(c); });
+    return names(main.length ? main.concat(all.filter(isIdLike)) : all);
+  }
   // Keep every chosen column valid for the current dataset (after a parse).
   function fixOptions() {
-    var N = names(cols('numeric')), Cc = names(cols('categorical')), D = names(cols('date'));
+    var N = defaultNums(), Cc = names(cols('categorical')), D = names(cols('date'));
+    var NM = names(cols('numeric').filter(function (c) { return !isIdLike(c); }));
+    if (!NM.length) NM = N;
     var G = names(S.ds ? S.ds.cols.filter(canGroup) : []), XN = N.concat(D);
     var c = S.chart, t = S.test;
     c.col = pick(c.col, N);
@@ -205,7 +224,7 @@
     c.group = c.group ? pick(c.group, G, '') : '';
     c.value = pick(c.value, N);
     c.cols = (c.cols || []).filter(function (n) { return N.indexOf(n) >= 0; });
-    if (!c.cols.length) c.cols = N.slice(0, 8);
+    if (!c.cols.length) c.cols = NM.slice(0, 8);
     var barable = names(S.ds ? S.ds.cols.filter(function (x) { return x.type === 'categorical' || (x.type === 'numeric' && distinctCount(x) <= 40); }) : []);
     c.bcol = pick(c.bcol, barable, Cc[0] || barable[0]);
     if (!c.kind || (c.kind === 'bars' && !barable.length) || (c.kind !== 'bars' && !N.length)) c.kind = N.length ? (c.kind && c.kind !== 'bars' ? c.kind : 'hist') : 'bars';
@@ -217,12 +236,12 @@
     var gc = col(t.group), lv = gc ? levelsOf(gc).slice(0, 200) : [];
     t.la = pick(t.la, lv); t.lb = pick(t.lb, lv, lv.filter(function (x) { return x !== t.la; })[0]);
     t.acols = (t.acols || []).filter(function (n) { return N.indexOf(n) >= 0; });
-    if (!t.acols.length) t.acols = N.slice(0, 10);
+    if (!t.acols.length) t.acols = NM.slice(0, 10);
     t.avalue = pick(t.avalue, N); t.agroup = pick(t.agroup, G, Cc[0] || G.filter(function (n) { return n !== t.avalue; })[0]);
     t.ca = pick(t.ca, G, Cc[0]); t.cb = pick(t.cb, G, Cc.filter(function (n) { return n !== t.ca; })[0] || G.filter(function (n) { return n !== t.ca; })[0]);
     t.clabel = pick(t.clabel, Cc.concat(['']), Cc[0] || '');
     t.ccols = (t.ccols || []).filter(function (n) { return N.indexOf(n) >= 0; });
-    if (!t.ccols.length) t.ccols = N.slice();
+    if (!t.ccols.length) t.ccols = NM.slice();
     if (!t.cmode) t.cmode = Cc.length >= 2 || !N.length ? 'cols' : 'table';
     if (!t.amode) t.amode = Cc.length && N.length ? 'group' : 'cols';
     if (!t.tmode) t.tmode = 'cols';
@@ -247,16 +266,16 @@
   }
 
   // ---------------------------------------------------------------- parse
-  function reparse(keepOpts) {
+  // Parse the text again (options that still fit are kept). quiet: the
+  // caller switches tab next, which renders the view.
+  function reparse(quiet) {
     S.ds = E.parse(S.text, { readAs: S.readAs, overrides: S.overrides });
-    S.ver++;
-    if (!keepOpts) { S.chart = Object.assign(defaultChart(), S.chart.kind ? { kind: S.chart.kind } : {}); }
     fixOptions();
-    if (!S.test.kind || !keepOpts) S.test.kind = S.test.kind || defaultTestKind();
+    if (!S.test.kind) S.test.kind = defaultTestKind();
     S.dirty = { data: true, summary: true, charts: true, tests: true };
     renderBar();
     renderDataDynamic();
-    if (S.tab !== 'data') renderView(S.tab);
+    if (!quiet && S.tab !== 'data') renderView(S.tab);
     scheduleSave();
   }
   function setData(text, o) {
@@ -272,7 +291,6 @@
     S.input.value = S.text;
     S.nameEl.value = S.name;
     reparse(true);
-    if (!o.test || !o.test.kind) S.test.kind = defaultTestKind();
     if (o.recent !== false && S.ds.cols.length) saveRecentSoon(0);
     setTab(o.tab || (S.ds.cols.length ? 'summary' : 'data'));
   }
@@ -366,6 +384,8 @@
   }
   function setTab(id) {
     if (!S) return;
+    S.scroll = S.scroll || {};
+    if (S.tab) S.scroll[S.tab] = S.body.scrollTop;
     S.tab = id;
     TABS.forEach(function (t) {
       var on = t[0] === id, b = S.root.querySelector('#sl-tab-' + t[0]);
@@ -373,8 +393,8 @@
       b.tabIndex = on ? 0 : -1;
       S.views[t[0]].hidden = !on;
     });
-    S.body.scrollTop = 0;
-    renderView(id);
+    if (S.dirty[id] !== false) { S.body.scrollTop = 0; renderView(id); }
+    else S.body.scrollTop = S.scroll[id] || 0;     // an unchanged view comes back where it was
     scheduleSave();
   }
   function renderView(id) {
@@ -498,7 +518,7 @@
     var c = col(name);
     if (!c) return;
     if (type === c.auto) delete S.overrides[name]; else S.overrides[name] = type;
-    reparse(true);
+    reparse();
     var after = col(name);
     if (after && after.type === 'date' && type === 'date' && after.missing === after.n) toast('No dates recognized in “' + name + '”', 'error');
     if (after && after.type === 'numeric' && type === 'numeric' && after.bad > after.n / 2) toast('Most of “' + name + '” isn’t numeric', 'error');
@@ -520,11 +540,12 @@
     }).join('') + '</select></label>';
   }
   function tableHtml(head, rows, align, cls) {
+    var blank = /sl-mx/.test(cls || '') ? '' : '<span class="sl-dash">–</span>';
     return '<div class="sl-tw"><table class="sl-tbl ' + (cls || '') + '"><thead><tr>' + head.map(function (x, i) {
       return '<th' + (align && align[i] === 'r' ? ' class="r"' : '') + ' scope="col">' + h(x) + '</th>';
     }).join('') + '</tr></thead><tbody>' + rows.map(function (r) {
       return '<tr>' + r.map(function (x, i) {
-        return i === 0 ? '<th scope="row">' + h(x) + '</th>' : '<td' + (align && align[i] === 'r' ? ' class="r"' : '') + '>' + (x === '' ? '<span class="sl-dash">–</span>' : hn(x)) + '</td>';
+        return i === 0 ? '<th scope="row">' + h(x) + '</th>' : '<td' + (align && align[i] === 'r' ? ' class="r"' : '') + '>' + (x === '' ? blank : hn(x)) + '</td>';
       }).join('') + '</tr>';
     }).join('') + '</tbody></table></div>';
   }
@@ -585,7 +606,7 @@
     var d = summaryData(), parts = [], title = S.name || autoName();
     if (d.tb) {
       var head = d.tb.head, rows = d.tb.rows, align = head.map(function (_, i) { return i ? 'r' : 'l'; });
-      if (fmt === 'md') parts.push('**Summary statistics** · ' + title + ' (quartiles: ' + E.quantileMethod(prefs.qtype).label + ')\n\n' + E.mdTable(head, rows, align));
+      if (fmt === 'md') parts.push('**Summary statistics** · ' + title + ' · quartiles: ' + E.quantileMethod(prefs.qtype).label + '\n\n' + E.mdTable(head, rows, align));
       else parts.push('Summary statistics\t' + title + '\n' + E.tsv(head, rows));
     }
     d.freqs.forEach(function (fq) {
@@ -771,7 +792,7 @@
     var box = S.views.charts.querySelector('.sl-cres');
     if (!box) return;
     var m = chartModel(LIVE_THEME);
-    S.chartModel = m;
+    S.chartModel = m; S.hot = null;
     if (m.error) { box.innerHTML = '<div class="sl-none"><p>' + esc(m.error) + '</p></div>'; return; }
     if (S.chart.bins === 'custom' && m.effK && S.chart.kind === 'hist') {
       var kv = S.views.charts.querySelector('.sl-kval');
@@ -996,7 +1017,7 @@
     var box = S.views.tests.querySelector('.sl-tres');
     if (!box) return;
     var m = testModel(LIVE_THEME, chartWidth() - 26);
-    S.testModel = m;
+    S.testModel = m; S.hot = null;
     if (m.error) { box.innerHTML = '<div class="sl-none"><p>' + esc(m.error) + '</p></div>'; return; }
     m.rep.svgHtml = m.svgs.length ? '<div class="sl-chart sl-chart-sm" data-tipbox>' + m.svgs.join('') + '</div><div class="sl-readout" aria-live="polite">Hover or tap a mark for details</div>' : '';
     var act = '<div class="sl-actions"><button type="button" class="sl-btn primary" data-act="ins-test">Insert results</button><button type="button" class="sl-btn" data-act="copy-test">Copy TSV</button></div>';
@@ -1039,6 +1060,7 @@
   function insertBlock(md) {
     var ed = editorReady();
     if (!ed) return;
+    md = disp(md);   // typographic minus in the note (TSV copies keep ASCII)
     var st = ed.state, doc = st.doc, sel = st.selection.main, end = blockEnd(ed), from, to, insert;
     if (end != null) { from = to = end; insert = '\n\n' + md + '\n'; }
     else {
@@ -1116,6 +1138,7 @@
       return window.insertImageFile(file);
     }).then(function () { if (btn) btn.disabled = false; }, function (e) {
       if (btn) btn.disabled = false;
+      if (e && e.message === 'closed') return;
       toast('Insert failed: ' + ((e && e.message) || e), 'error', 2600);
     });
   }
@@ -1181,17 +1204,21 @@
     if (!S.text) return;
     var keep = { text: S.text, name: S.name, readAs: S.readAs, overrides: S.overrides, src: S.src, chart: S.chart, test: S.test };
     setData('', { recent: false, tab: 'data' });
-    toast('Cleared', 'info', 4000);
     showUndo(keep);
   }
   function showUndo(keep) {
+    var old = S.views.data.querySelector('.sl-undo');
+    if (old) old.remove();
     var b = document.createElement('div');
     b.className = 'sl-undo';
+    b.setAttribute('role', 'status');
     b.innerHTML = '<span>Data cleared</span><button type="button" class="sl-btn">Undo</button>';
     S.views.data.insertBefore(b, S.views.data.firstChild);
-    var t = setTimeout(function () { b.remove(); }, 8000);
+    clearTimeout(S.undoT);
+    S.undoT = setTimeout(function () { b.remove(); }, 8000);
     b.querySelector('button').addEventListener('click', function () {
-      clearTimeout(t); b.remove();
+      if (!S) return;
+      clearTimeout(S.undoT); b.remove();
       setData(keep.text, { name: keep.name, readAs: keep.readAs, overrides: keep.overrides, src: keep.src, chart: keep.chart, test: keep.test, recent: false, tab: 'data' });
     });
   }
@@ -1275,6 +1302,7 @@
   }
   function onClick(e) {
     if (!S) return;
+    if (S.hot && !(e.target.closest && e.target.closest('[data-tip]'))) clearHot();   // tap outside a mark deselects
     var b = e.target.closest ? e.target.closest('[data-act]') : null;
     if (!b || !S.el.contains(b) || b.disabled) return;
     var act = b.getAttribute('data-act'), v = b.getAttribute('data-v');
@@ -1286,7 +1314,7 @@
       case 'samples': openSheet('samples'); break;
       case 'sample': loadSample(v); break;
       case 'clear': clearData(); break;
-      case 'readas': S.readAs = v; reparse(true); break;
+      case 'readas': S.readAs = v; reparse(); break;
       case 'coltype': colTypeMenu(b, +v); break;
       case 'recent': if (S.sheet === 'recent') closeSheet(); else openSheet('recent'); break;
       case 'recent-load': loadRecent(+v); break;
@@ -1333,7 +1361,7 @@
       S.text = t.value;
       S.src = 'paste';
       clearTimeout(S.parseT);
-      S.parseT = setTimeout(function () { if (S) { reparse(true); saveRecentSoon(); } }, S.text.length > 2e5 ? 600 : 220);
+      S.parseT = setTimeout(function () { if (S) { reparse(); saveRecentSoon(); } }, S.text.length > 2e5 ? 600 : 220);
     } else if (key === 'name') {
       S.name = t.value.trim();
       scheduleSave();
@@ -1356,6 +1384,7 @@
       if (document.querySelector('.cd-pop')) return;   // a CadeDialog menu closes itself
       e.preventDefault(); e.stopPropagation();
       if (S.sheet) { closeSheet(); return; }
+      if (S.hot && S.hot.isConnected) { clearHot(); return; }
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') { t.blur(); S.el.focus && S.el.setAttribute('tabindex', '-1'); try { S.el.focus({ preventScroll: true }); } catch (x) {} return; }
       close();
       return;
@@ -1381,16 +1410,20 @@
     if (S.hot && S.hot !== tip) S.hot.classList.remove('sl-hot');
     S.hot = tip; tip.classList.add('sl-hot');
   }
-  function onOut(e) {
-    if (e.pointerType === 'touch') return;
-    var box = e.target.closest ? e.target.closest('[data-tipbox]') : null;
-    if (!box || (e.relatedTarget && box.contains(e.relatedTarget))) return;
-    if (S.hot) { S.hot.classList.remove('sl-hot'); S.hot = null; }
-    var ro = box.nextElementSibling;
+  function clearHot() {
+    if (!S || !S.hot) return;
+    var box = S.hot.closest ? S.hot.closest('[data-tipbox]') : null, ro = box && box.nextElementSibling;
+    S.hot.classList.remove('sl-hot'); S.hot = null;
     if (ro && ro.classList.contains('sl-readout')) {
       ro.classList.remove('on');
       ro.textContent = S.tab === 'charts' && S.chartModel ? S.chartModel.hint : 'Hover or tap a mark for details';
     }
+  }
+  function onOut(e) {
+    if (e.pointerType === 'touch') return;
+    var box = e.target.closest ? e.target.closest('[data-tipbox]') : null;
+    if (!box || (e.relatedTarget && box.contains(e.relatedTarget))) return;
+    clearHot();
   }
   function onResize() {
     if (!S || !S.ready || isMin()) return;
@@ -1412,7 +1445,7 @@
   function cleanup() {
     if (!S) return;
     flushSave();
-    clearTimeout(S.parseT); clearTimeout(S.saveT); clearTimeout(S.recentT); clearTimeout(S.inT); clearTimeout(S.rsT);
+    clearTimeout(S.parseT); clearTimeout(S.saveT); clearTimeout(S.recentT); clearTimeout(S.inT); clearTimeout(S.rsT); clearTimeout(S.undoT);
     if (S.grid && S.grid.raf) cancelAnimationFrame(S.grid.raf);
     if (S.ro) S.ro.disconnect();
     document.removeEventListener('visibilitychange', onVis);
@@ -1439,7 +1472,7 @@
     var head = el.querySelector('.cade-panel-head');
     if (head) head.insertBefore(tools, el.querySelector('.cade-panel-popbtn') || el.querySelector('.cade-panel-minbtn') || el.querySelector('.cade-panel-x'));
     tools.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
-    S = { el: el, root: el.querySelector('.sl-root'), ready: false, ver: 0, text: '', name: '', readAs: 'auto', overrides: {}, src: 'paste', tab: 'data', ds: null,
+    S = { el: el, root: el.querySelector('.sl-root'), ready: false, text: '', name: '', readAs: 'auto', overrides: {}, src: 'paste', tab: 'data', ds: null,
       chart: defaultChart(), test: defaultTest(), dirty: {}, sheet: null, cands: [], recent: [] };
     el._onClose = cleanup;
     el.addEventListener('click', onClick);

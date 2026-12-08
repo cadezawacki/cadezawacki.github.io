@@ -311,7 +311,10 @@
       return false;
     }
     // invented: the extra strictness for made-up words (no word boundaries to lean on)
+    // real words that only look rude to a substring match (kept for real-world data, never for invented words)
+    var SAFE = set('atwater fuchs fuchsia');
     function isBlocked(text, invented) {
+      if (!invented) text = tokens(fold(text)).filter(function (t) { return !SAFE[t]; }).join(' ');
       var flat = letters(deleet(fold(text)));
       for (var i = 0; i < BLOCK_A.length; i++) if (flat.indexOf(BLOCK_A[i]) >= 0) return true;
       var tk = tokens(fold(text));
@@ -802,7 +805,8 @@
       'Isabella:Bella,Izzy|Isabel:Izzy,Bel|Gabrielle:Gabby|Jacqueline:Jackie|Madeline:Maddie|Madison:Maddie|Natalie:Nat|Olivia:Liv,Livvy|Sophia:Sophie|Allison:Ally|Valerie:Val|Beatrice:Bea,Trixie|' +
       'Rosemary:Rosie|Rosalind:Ros,Roz|Louisa:Lou|Louise:Lou|Antoinette:Toni|Evelyn:Evie|Caroline:Carrie|Cassandra:Cass,Cassie|Veronica:Ronnie|Winifred:Winnie|Gwendolyn:Gwen|Agnes:Aggie|Ann:Annie|Anna:Annie')
       .split('|').forEach(function (e) { var p = e.split(':'); NICK[p[0]] = p[1].split(',').filter(function (n) { return n.slice(-1) !== '?'; }); });
-    var NICK_EPI = L('Ace Red Doc Lucky Slim Sunny Bud Skip Scout Bear Sparky Smokey Dutch Kid Moose Duke Chief Tiny Rusty Lefty Flash Pepper Buzz Dash Sketch Hawk Boots Patch Penny Birdie Cricket Pip Dot');
+    var NICK_EPI = L('Ace Red Doc Lucky Slim Sunny Scout Bear Sparky Smokey Kid Tiny Rusty Flash Pepper Buzz Dash Sketch Boots Patch Jinx Sugar Champ');
+    var NICK_EPI_SX = { M: L('Bud Skip Dutch Moose Duke Chief Lefty Hawk Butch Sonny'), F: L('Penny Birdie Cricket Pip Dot Dolly Goldie Peaches Missy Lulu') };
 
     // ---- real-name data (namegen-data.txt) -----------------------------------------------
     function ppm(L0) { return L0 ? Math.pow(2, (L0 - 2) / 2) : 0; }
@@ -858,6 +862,7 @@
       for (var d = 0; d < nd; d++) { var v = D[sx].lv[k * nd + d]; if (v > bv) { bv = v; best = d; } }
       return best;
     }
+    var ERA_FLOOR = 4;   // babies per million: below this a name was too rare that decade to read as “of” it
     function rarityExp(r) { r = Math.max(0, Math.min(100, +r || 0)) / 100; return 1 - 1.45 * r; }
     // weighted table of given names for sex F / M / U(nisex), era and rarity (cached)
     function givenTable(D, sx, era, rarity, starts) {
@@ -876,7 +881,15 @@
           var f = share(D, 'F', k, era), m = share(D, 'M', km, era), lo = Math.min(f, m), hi = Math.max(f, m);
           if (hi > 0 && lo / hi >= 0.2) add(n, f + m);
         });
-      } else D[sx].names.forEach(function (n, k) { add(n, share(D, sx, k, era)); });
+      } else {
+        var other = D[sx === 'F' ? 'M' : 'F'];
+        D[sx].names.forEach(function (n, k) {
+          var v = share(D, sx, k, era), ko = other.index[n];
+          if (D[sx].lv && era >= 0 && v < ERA_FLOOR) return;                  // barely used that decade
+          if (ko != null && share(D, sx === 'F' ? 'M' : 'F', ko, era) > 3 * v) return;   // mostly the other sex's name
+          add(n, v);
+        });
+      }
       var tb = cumTable(items, w);
       D.tables[key] = tb;
       return tb;
@@ -1004,7 +1017,8 @@
               var nk = own(c.lock, 'nick') ? c.lock.nick : null;
               if (!nk) {
                 var list = NICK[first.v];
-                nk = list && rng.next() < 0.75 ? rng.pick(list) : rng.next() < 0.5 ? rng.pick(NICK_EPI) : null;
+                var epi = NICK_EPI_SX[sx] ? NICK_EPI.concat(NICK_EPI_SX[sx]) : NICK_EPI;
+                nk = list && rng.next() < 0.75 ? rng.pick(list) : rng.next() < 0.5 ? rng.pick(epi) : null;
               }
               if (nk) seq.push(' “', Part('nick', 'Nickname', nk), '”');
             }
@@ -1458,6 +1472,14 @@
       for (var i = 0; i < g.styles.length; i++) if (g.styles[i].id === styleId) return g.styles[i].label;
       return '';
     }
+    // the label a favorite keeps: "Town", "Tavern · Seedy", "Ship mind"
+    var ONE = { tavern: 'Tavern', ship: 'Ship', band: 'Band', company: 'Company', pet: 'Pet', guild: 'Guild', project: 'Code name', handle: 'Handle', fantasy: 'Fantasy', people: 'Person' };
+    function typeOf(g, st) {
+      var sl = labelOf(g.id, st);
+      if (g.id === 'place' || g.id === 'spell') return sl.replace(/s$/, '');
+      if (st === 'mind') return 'Ship mind';
+      return (ONE[g.id] || g.label) + (sl ? ' · ' + sl : '');
+    }
     function firstLead(seq) { for (var i = 0; i < seq.length; i++) if (seq[i] && typeof seq[i] === 'object') return seq[i].k; return null; }
     function leetify(rng, w) {
       var map = { a: '4', e: '3', i: '1', o: '0', s: '5', t: '7' }, out = '', n = 0;
@@ -1643,7 +1665,7 @@
       }
       return {
         t: text, key: key, leadV: lead ? lead.v : text, hint: hint, meta: raw.meta || '',
-        type: raw.type || (g.label.replace(/s$/, '') + ' · ' + labelOf(g.id, spec.style)),
+        type: raw.type || typeOf(g, spec.style),
         seq: seq.map(function (x) { return typeof x === 'string' ? x : { k: x.k, l: x.l, v: x.v, inv: x.inv, src: x.src }; }),
         gen: g.id, style: spec.style,
       };
@@ -1761,9 +1783,9 @@
       Markov: Markov, ST: ST, STYLE_IDS: STYLE_IDS, W: W, FALL: FALL, NICK: NICK, GENS: GENS, GEN: GEN, ERAS: ERAS,
       pronounceable: pronounceable, syllabify: syllabify, countSyl: countSyl, respell: respell, invent: invent, grammarWord: grammarWord,
       graft: graft, splice: splice, mutateWord: mutateWord, isBlocked: isBlocked, avoidHit: avoidHit, tokens: tokens, deleet: deleet, fold: fold, letters: letters,
-      BLOCK: { A: BLOCK_A, B: BLOCK_B, C: BLOCK_C }, AVOID_TOK: AVOID_TOK, AVOID_PHRASE: AVOID_PHRASE, TM: TM,
+      SAFE: SAFE, BLOCK: { A: BLOCK_A, B: BLOCK_B, C: BLOCK_C }, AVOID_TOK: AVOID_TOK, AVOID_PHRASE: AVOID_PHRASE, TM: TM,
       decodeData: decodeData, fallbackData: fallbackData, givenTable: givenTable, surnameTable: surnameTable, isUnisex: isUnisex, share: share, peakDecade: peakDecade, ppm: ppm,
-      generate: generate, mutate: mutate, check: check, optsFor: optsFor, cleanFilters: cleanFilters, labelOf: labelOf, partsOf: partsOf, joinCompound: joinCompound,
+      generate: generate, mutate: mutate, check: check, optsFor: optsFor, cleanFilters: cleanFilters, labelOf: labelOf, typeOf: typeOf, partsOf: partsOf, joinCompound: joinCompound,
     };
   })();
 
