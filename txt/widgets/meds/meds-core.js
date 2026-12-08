@@ -1608,12 +1608,13 @@
   // drawn only after it, so it never shows unstyled. Not in the manifest's css (startup cost).
   function loadCss(id, file) {
     return new Promise(function (resolve) {
-      var l = document.getElementById(id) || document.querySelector('link[href$="' + file + '"]');
+      var href = new URL(BASE + file, location.href).href;
+      var l = document.getElementById(id) || [].filter.call(document.querySelectorAll('link[rel="stylesheet"]'), function (x) { return x.href === href; })[0];
       var t = setTimeout(resolve, 4000);
       var done = function () { clearTimeout(t); resolve(); };
       if (l) { if (l.sheet) done(); else { l.addEventListener('load', done); l.addEventListener('error', done); } return; }
       l = document.createElement('link');
-      l.id = id; l.rel = 'stylesheet'; l.href = BASE + file;
+      l.id = id; l.rel = 'stylesheet'; l.href = href;
       l.onload = l.onerror = done;
       document.head.appendChild(l);
     });
@@ -1622,7 +1623,7 @@
   function loadUI() {
     if (api.ui) return Promise.resolve();
     if (uiLoad) return uiLoad;
-    var css = loadCss('meds-css', 'meds/meds.css');
+    var css = loadCss('meds-css', 'meds.css');
     uiLoad = new Promise(function (resolve, reject) {
       var s = document.createElement('script');
       s.src = BASE + 'meds-ui.js';
