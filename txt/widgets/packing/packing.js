@@ -1538,9 +1538,9 @@
       who.scrollLeft = whoX;
       var on = who.querySelector('.pk-wchip.on');
       if (on) {
-        var l = on.offsetLeft - who.offsetLeft;
-        if (l < who.scrollLeft) who.scrollLeft = l - 12;
-        else if (l + on.offsetWidth > who.scrollLeft + who.clientWidth) who.scrollLeft = l + on.offsetWidth - who.clientWidth + 12;
+        var r = on.getBoundingClientRect(), wr = who.getBoundingClientRect();
+        if (r.left < wr.left) who.scrollLeft -= wr.left - r.left + 12;
+        else if (r.right > wr.right) who.scrollLeft += r.right - wr.right + 12;
       }
     }
     if (U.anim) {
@@ -1940,6 +1940,7 @@
     renderSheet();
     U.sheetEl.hidden = false;
     U.el.classList.add('pk-sheet-open');
+    fitSheet();
     var card = U.sheetEl.querySelector('.pk-sheet-card');
     if (card) {
       card.scrollTop = 0;
@@ -1969,7 +1970,12 @@
     else if (k === 'del-trip') h = delTripHtml();
     var had = hadFocus();
     U.sheetCard.innerHTML = h;
+    fitSheet();
     refocus(had);
+  }
+  function fitSheet() { // a divider over the pinned actions only when the sheet scrolls
+    if (!U || U.sheetEl.hidden) return;
+    U.sheetCard.classList.toggle('pk-scrolls', U.sheetCard.scrollHeight > U.sheetCard.clientHeight + 1);
   }
   function sheetHead(title) {
     return '<div class="pk-sh-h"><span class="pk-sh-t">' + title + '</span><button type="button" class="pk-ib" data-act="sheet-x" aria-label="Close">×</button></div>';

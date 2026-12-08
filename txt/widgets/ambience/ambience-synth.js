@@ -604,8 +604,16 @@
     this.hasPan = typeof ctx.createStereoPanner === 'function';
     var lim = ctx.createDynamicsCompressor();
     lim.threshold.value = -8; lim.knee.value = 6; lim.ratio.value = 8; lim.attack.value = 0.004; lim.release.value = 0.3;
-    lim.connect(ctx.destination);
-    this.lim = lim;
+    // after the limiter, a soft clipper for what slips past its attack (a close crack, a pop):
+    // straight up to 0.75, then a tanh knee that never quite reaches 1
+    var pre = ctx.createGain(), sh = ctx.createWaveShaper(), N = 4096, cv = new Float32Array(N);
+    for (var i = 0; i < N; i++) {
+      var x = (i / (N - 1) * 2 - 1) * 2, ax = Math.abs(x);
+      cv[i] = (x < 0 ? -1 : 1) * (ax < 0.75 ? ax : 0.75 + 0.25 * Math.tanh((ax - 0.75) / 0.25));
+    }
+    pre.gain.value = 0.5; sh.curve = cv;
+    lim.connect(pre); pre.connect(sh); sh.connect(ctx.destination);
+    this.lim = lim; this.clip = sh;
     this.master = this.g(0.5, lim);
     this.trans = this.g(0, this.master);
     this.tmr = this.g(1, this.trans);
@@ -707,7 +715,7 @@
     clearTimeout(this.qT); this.queue = [];
     for (var id in this.layers) if (Object.prototype.hasOwnProperty.call(this.layers, id)) this.layers[id].kill();
     this.layers = {};
-    try { this.lim.disconnect(); } catch (e) {}
+    try { this.lim.disconnect(); this.clip.disconnect(); } catch (e) {}
     this.res = {};
   };
 
@@ -1132,7 +1140,7 @@
       play: function (L, ev, at) {
         var sr = L.ctx.sampleRate;
         if (ev.kind === 'settle') L.shot(shotSettle(sr, ev.seed), sr, at, 0.35 * ev.vel, ev.pan);
-        else L.shot(shotPop(sr, ev.seed), sr, at, 0.45 * ev.vel * lerp(0.6, 1, L.vary), ev.pan);
+        else L.shot(shotPop(sr, ev.seed), sr, at, 0.36 * ev.vel * lerp(0.6, 1, L.vary), ev.pan);
       }
     },
     cafe: {

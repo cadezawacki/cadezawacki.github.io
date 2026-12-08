@@ -561,11 +561,11 @@
   // The cribbage board: streets of holes walked as a serpentine, two lanes, front and back pegs.
   function boardHtml(g) {
     var T = g.opts.target, per = T === 61 ? 30 : 40, streets = Math.round((T - 1) / per), W = 400, padX = 18;
-    var step = (W - 2 * padX - (per / 5 - 1) * 4.4) / per, H = 14 + streets * 28;
+    var step = (W - 2 * padX - (per / 5 - 1) * 4.4) / per, H = 14 + streets * 28, endX = (streets - 1) % 2 ? 7 : W - 7;
     function hx(i) { return padX + i * step + Math.floor(i / 5) * 4.4 + step / 2; }
     function pos(n, lane) {
       if (n <= 0) return { x: 7, y: 14 + lane * 9 - 4.5 };
-      if (n >= T) return { x: W - 7, y: 14 + (streets - 1) * 28 + lane * 9 - 4.5 };
+      if (n >= T) return { x: endX, y: 14 + (streets - 1) * 28 + lane * 9 - 4.5 };
       var s = Math.floor((n - 1) / per), i = (n - 1) % per;
       if (s % 2) i = per - 1 - i;
       return { x: hx(i), y: 14 + s * 28 + lane * 9 - 4.5 };
@@ -579,7 +579,7 @@
     }
     var sk = T - 30, skp = pos(sk, 0), skp2 = pos(sk + 1, 0), skx = (skp.x + skp2.x) / 2;
     var label = '<text x="' + skx.toFixed(1) + '" y="' + (skp.y - 4).toFixed(1) + '">S</text>';
-    var fin = '<circle class="fin" cx="' + (W - 7) + '" cy="' + (14 + (streets - 1) * 28) + '" r="3.2"/>';
+    var fin = '<circle class="fin" cx="' + endX + '" cy="' + (14 + (streets - 1) * 28) + '" r="3.2"/>';
     return '<svg class="ct-board" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Cribbage board: you ' + g.scores[0] + ', CPU ' + g.scores[1] + '">' +
       '<g class="h">' + holes + '</g><g class="m">' + marks + '<line x1="' + skx.toFixed(1) + '" x2="' + skx.toFixed(1) + '" y1="' + (skp.y - 2) + '" y2="' + (skp.y + 11) + '"/>' + label + '</g>' + fin +
       '<g class="pegs">' + [0, 1].map(function (p) {

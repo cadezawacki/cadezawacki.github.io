@@ -132,7 +132,11 @@
   border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); outline: none;
 }
 .rym-q:focus { border-color: var(--accent); }
-.rym-q::-webkit-search-cancel-button { cursor: pointer; }
+.rym-q::-webkit-search-cancel-button {
+  -webkit-appearance: none; appearance: none; width: 14px; height: 14px; cursor: pointer; background: var(--text-muted);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E") center / contain no-repeat;
+}
 .rym-card { margin-top: 8px; padding: 8px 10px 9px; border: 1px solid var(--border); border-radius: 8px; }
 .rym-card-w { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .rym-word { font-size: 18px; font-weight: 700; color: var(--text); letter-spacing: -0.01em; overflow-wrap: anywhere; }

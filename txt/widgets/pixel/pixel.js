@@ -2903,7 +2903,11 @@
       var json = M.sheetJSON(proj, L, scale, slug(proj.name) + '-sheet.png');
       pr = canvasBlob(sc).then(function (b) { return { blob: b, w: L.width, h: L.height, json: json }; });
     } else {
+      // Let “Working…” paint before the (main-thread) encode of a long animation.
       pr = loadGif().then(function (G) {
+        return new Promise(function (res) { requestAnimationFrame(function () { setTimeout(function () { res(G); }, 0); }); });
+      }).then(function (G) {
+        if (!P) throw new Error('Closed');
         var data = M.gifFrames(proj, { scale: scale });
         var bytes = G.encode(data);
         return { blob: new Blob([bytes], { type: 'image/gif' }), w: data.width, h: data.height };

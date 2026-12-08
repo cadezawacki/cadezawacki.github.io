@@ -48948,10 +48948,8 @@
 1frisco frIsk5
 1gain gEn
 1kay kJ
-1m um
 1n un
 1round rWnd
-1s Es
 1til tIl
 3s tIz
 2was twUz
@@ -48974,7 +48972,6 @@
 2mon kumAn
 1an't kQnt
 2ra'veras k!ruvEruz
-1hatz' cQts
 1omin' kUmin
 3pany'll kUmpunxul
 2okin' kHkin
@@ -49014,7 +49011,6 @@
 4say d&rsJ
 2souza disFzu
 1ancin' dQnsin
-2x' dQks
 1ell'aquila dElukwXlu
 1idn't dIdunt,dIdnt,dIdun
 1oesn't dUzunt,dUzun
@@ -49046,7 +49042,6 @@
 2ll Yl
 2m Ym,um
 2ve Yv
-1max' Ym$ks
 1sn't Izunt,izunt,Izun
 1t'd Itud
 3ll Itul,Itl
@@ -49061,17 +49056,14 @@
 2oreal lorxQl
 1ivin' lIvin
 1ookin' lHkin
-1untz' lUnts
 0m'bow mbG,-mbG
 1akin' mJkin
-2rash' mAruS
 1ickey'll mIkxul
 2ght've mYtuv
 5n't mYtunt
 1ustn't mUsunt
 0n'djamena ndyumXnu
 3our ndWr
-1atchez' nQc-z
 1e'er nEr
 2edn't nXdunt
 1obody'd nGb!d;d,nGbudxd
@@ -49202,7 +49194,6 @@
 2e'd SXd
 4ll SXl
 2ootin' SFtin
-3rtz' SOrts
 3uld've SHduv
 6n't SHdunt
 1ingin' sINin
@@ -49239,7 +49230,6 @@
 3ll wXl,wIl
 3re wXr,wIr,wR
 3ve wXv
-2intz' wYnts
 2ren't wRunt,wRnt
 1hat'd wUtid
 5ll wUtul

@@ -130,6 +130,8 @@ var entries = [];
 var stats = { scowl: 0, ngramOnly: 0, contractions: 0, extra: 0, derivable: 0, prons: 0, droppedVariants: 0 };
 cmu.forEach(function (prons, w) {
   if (/'s$|s'$/.test(w) && w !== "'s") return;        // possessives: derived at runtime
+  if (/'$/.test(w) && !/in'$|^o'$|^ol'$/.test(w)) return;   // names' possessives ("natchez'"); keep "goin'", "ol'"
+  if (/^'[a-z]$/.test(w) && w !== "'n") return;        // "'m", "'s": not words on their own
   var sc = scowl.get(w), ng = ngram.get(w);
   var cls = -1, display = w, src = '';
   if (sc) {

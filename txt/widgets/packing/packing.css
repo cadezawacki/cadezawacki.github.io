@@ -337,6 +337,12 @@ button.pk-chip { cursor: pointer; min-height: 30px; touch-action: manipulation; 
 .pk-seg.st button { padding: 4px 6px; }
 .pk-info { margin-top: 12px; font-size: 12px; line-height: 1.6; color: var(--text-muted); padding: 8px 10px; border-radius: var(--radius-md); background: var(--surface-2); }
 .pk-sh-foot { display: flex; align-items: center; gap: 8px; margin-top: 16px; }
+/* the actions stay on screen while a tall sheet scrolls (phones) */
+.pk-sheet-card > .pk-sh-foot {
+  position: sticky; bottom: 0; z-index: 1; background: var(--surface);
+  margin: 14px -14px calc(-12px - env(safe-area-inset-bottom, 0px)); padding: 10px 14px calc(12px + env(safe-area-inset-bottom, 0px));
+}
+.pk-sheet-card.pk-scrolls > .pk-sh-foot { box-shadow: 0 -1px 0 var(--border); }
 .pk-menu { display: flex; flex-direction: column; margin: 0 -14px; }
 .pk-mrow {
   display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 6px 16px; font: inherit; color: var(--text); text-align: left;

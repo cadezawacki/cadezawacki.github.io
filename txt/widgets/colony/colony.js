@@ -1656,19 +1656,28 @@
   // ---- the map canvas ----
   function layout() {
     if (!S) return;
-    var w = Math.max(120, Math.floor(S.stage.clientWidth)), h = Math.max(120, Math.floor(S.stage.clientHeight)), dpr = Math.min(2, window.devicePixelRatio || 1);
-    if (w === S.W && h === S.H && S.k === dpr) return;
+    var w = Math.max(120, Math.floor(S.stage.clientWidth)), h = Math.max(120, Math.floor(S.stage.clientHeight)), dpr = Math.min(2, win().devicePixelRatio || 1);
+    if (w === S.W && h === S.H && S.dpr === dpr) return;
+    S.dpr = dpr;
     S.cv.width = Math.round(w * dpr); S.cv.height = Math.round(h * dpr);
     S.cv.style.width = w + 'px'; S.cv.style.height = h + 'px';
     S.W = w; S.H = h; S.k = S.cv.width / w;
-    clampView();
+    insets(); clampView();
+  }
+  // The open sheet covers the right side (wide) or the bottom (narrow) of the map.
+  function insets() {
+    S.inR = 0; S.inB = 0;
+    if (!S.sheet || S.sheetEl.hidden) return;
+    var sr = S.sheetEl.getBoundingClientRect(), st = S.stage.getBoundingClientRect();
+    if (sr.left > st.left + 10) S.inR = Math.max(0, Math.min(S.W - 60, st.right - sr.left));
+    else S.inB = Math.max(0, Math.min(S.H - 60, st.bottom - sr.top));
   }
   function clampView() {
-    var cs = S.cs, vw = S.W / cs, vh = S.H / cs;
+    var cs = S.cs, vw = (S.W - (S.inR || 0)) / cs, vh = (S.H - (S.inB || 0)) / cs;
     S.vx = vw >= W + 1 ? (W - vw) / 2 : clamp(S.vx, -0.5, W - vw + 0.5);
     S.vy = vh >= H + 1 ? (H - vh) / 2 : clamp(S.vy, -0.5, H - vh + 0.5);
   }
-  function centerOn(x, y) { S.vx = x + 0.5 - S.W / S.cs / 2; S.vy = y + 0.5 - S.H / S.cs / 2; clampView(); }
+  function centerOn(x, y) { S.vx = x + 0.5 - (S.W - (S.inR || 0)) / S.cs / 2; S.vy = y + 0.5 - (S.H - (S.inB || 0)) / S.cs / 2; clampView(); }
   function setZoom(zi, cx, cy) {
     zi = clamp(zi, 0, ZOOMS.length - 1);
     if (zi === S.zi) return;
@@ -1679,7 +1688,7 @@
     clampView(); saveUi(); requestDraw();
   }
   function ensureVisible(x, y) {
-    var vw = S.W / S.cs, vh = S.H / S.cs;
+    var vw = (S.W - (S.inR || 0)) / S.cs, vh = (S.H - (S.inB || 0)) / S.cs;
     if (x < S.vx + 0.5) S.vx = x - 0.5; else if (x + 1 > S.vx + vw - 0.5) S.vx = x + 1.5 - vw;
     if (y < S.vy + 0.5) S.vy = y - 0.5; else if (y + 1 > S.vy + vh - 0.5) S.vy = y + 1.5 - vh;
     clampView();
@@ -1897,14 +1906,17 @@
     S.root.classList.add('cl-sheet-on');
     renderSheet(true);
     S.sheetBody.scrollTop = 0;
-    if (!S.coarse) { var f = S.sheetEl.querySelector('.cl-sh-x'); if (f) { try { f.focus({ preventScroll: true }); } catch (e) {} } }
+    insets();
+    if (k === 'tile') ensureVisible(extra[0], extra[1]); else clampView();
+    requestDraw();
+    if (S.kbd) { var f = S.sheetEl.querySelector('.cl-sh-x'); if (f) { try { f.focus({ preventScroll: true }); } catch (e) {} } }
   }
   function closeSheet() {
     if (!S.sheet) return;
     S.sheet = null; S.armed = '';
     S.sheetEl.hidden = true; S.sheetBody.innerHTML = ''; S.sheetSig = '';
     S.root.classList.remove('cl-sheet-on');
-    if (S.sel && !S.placing) S.sel = S.sel;   // keep the cursor
+    insets(); clampView(); requestDraw();
     renderTabs();
     try { S.stage.focus({ preventScroll: true }); } catch (e) {}
   }
@@ -2536,6 +2548,7 @@
       return;
     }
     if (!inPanel) return;
+    S.kbd = true;
     if (S.card) return;
     var onMap = t === S.stage || t === S.root || t === S.cv;
     if (onMap && (k === 'ArrowLeft' || k === 'ArrowRight' || k === 'ArrowUp' || k === 'ArrowDown')) {
@@ -2545,7 +2558,12 @@
     }
     if (onMap && k === 'Enter') {
       e.preventDefault();
-      if (S.placing) { var g = S.ghost; if (g) tapTile(g[0], g[1]); return; }
+      if (S.placing) {
+        var g = S.ghost;
+        if (g) tapTile(g[0], g[1]);
+        else { g = S.sel || [fireOf(S.s).x, fireOf(S.s).y]; S.ghost = [g[0], g[1]]; render(); draw(); }
+        return;
+      }
       var c = S.sel || [fireOf(S.s).x, fireOf(S.s).y];
       tapTile(c[0], c[1]);
       return;
@@ -2778,6 +2796,7 @@
     S.cv.addEventListener('wheel', onWheel, { passive: false });
     S.cv.addEventListener('contextmenu', function (e) { e.preventDefault(); });
     ['gesturestart', 'gesturechange'].forEach(function (ty) { p.addEventListener(ty, function (e) { if (e.cancelable) e.preventDefault(); }, { passive: false }); });
+    root.addEventListener('pointerdown', function () { if (S) S.kbd = false; }, true);
     root.addEventListener('click', function (e) {
       if (!S) return;
       var b = e.target.closest ? e.target.closest('button') : null;

@@ -1550,7 +1550,6 @@
     P.tab = t; P.root.dataset.tab = t;
     prefs.tab = t; savePrefs();
     qa('[data-tab]').forEach(function (b) { b.setAttribute('aria-selected', b.dataset.tab === t ? 'true' : 'false'); });
-    if (t === 'crop') P.cropSession++;
     P.sel = null;
     resetView();
     P.layoutDirty = true;
@@ -1581,7 +1580,7 @@
     if (id !== 'free' && E && E.mm) {
       var fw = E.mm.fw, fh = E.mm.fh, cur = M.cropPx(E.state, fw, fh);
       var r = M.fitAspect(curAspect(), fw, fh, cur.x + cur.w / 2, cur.y + cur.h / 2);
-      commit(M.withCrop(E.state, r, fw, fh), 'Crop ratio', 'crop:' + P.cropSession);
+      commit(M.withCrop(E.state, r, fw, fh), 'Crop ratio');
     }
     syncAll();
   }
@@ -1703,7 +1702,7 @@
     if (!g) return;
     if (e.type === 'pointercancel') { dropGesture(g); return; }
     if (g.t === 'crop') {
-      if (E.live) commit(E.live, 'Crop', 'crop:' + P.cropSession);
+      if (E.live) commit(E.live, 'Crop');
       updateCropUI();
     } else if (g.t === 'move') {
       if (g.moved && E.live) commit(E.live, 'Move ' + (LABELS[g.mk0.k] || 'mark').toLowerCase(), 'move:' + g.id);
@@ -2506,7 +2505,7 @@
     P = {
       el: el, root: el.querySelector('.pe'), tab: null, view: { z: 1, px: 0, py: 0 }, lw: 1, lh: 1, ptrs: {}, pinch: null,
       sel: null, compare: false, textEdit: null, draft: null, sheet: null, raf: 0, gen: 0, xpGen: 0, xpT: 0, draftT: 0, camGen: 0,
-      cropSession: 0, portrait: false, urls: [], stream: null, facing: 'environment', xpRes: null, dragN: 0, layoutDirty: true,
+      portrait: false, urls: [], stream: null, facing: 'environment', xpRes: null, dragN: 0, layoutDirty: true,
       noteList: [], atTok: null
     };
     P.stage = q('.pe-stage'); P.layer = q('.pe-layer'); P.cv = q('.pe-cv'); P.text = q('.pe-text');

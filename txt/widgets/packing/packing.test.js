@@ -646,6 +646,9 @@ section('units', function () {
   eq(M.unitFor('fr'), 'C', 'no region → °C');
   eq(M.regionOf('pt-BR'), 'BR', 'region');
   eq(M.fmtT(0, 'F'), '32°F', 'freezing in °F');
+  eq(M.fmtT(-2.4, 'C'), '\u22122°C', 'below zero gets a real minus sign');
+  eq(M.fmtT(-0.4, 'C'), '0°C', 'no “−0”');
+  eq(M.fmtT0(-19, 'F'), '\u22122°', 'short form below zero');
 });
 
 console.log('packing: ' + (failed ? failed + ' FAILED of ' : 'ok — ') + checks + ' checks');
