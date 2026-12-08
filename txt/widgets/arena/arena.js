@@ -321,7 +321,7 @@
     }
 
     // ---- wave plan (the director's budget) ----
-    function waveBudget(w, diff) { return Math.round((8 + 5.2 * w + 0.35 * w * w) * (DIFFS[diff] || DIFFS.normal).budget); }
+    function waveBudget(w, diff) { return Math.round((10 + 5.4 * w + 0.35 * w * w) * (DIFFS[diff] || DIFFS.normal).budget); }
     function waveCap(w, diff) { return Math.min(230, Math.round((24 + 7 * w) * (DIFFS[diff] || DIFFS.normal).cap)); }
     function waveGap(w, diff) { return Math.max(0.45, 2.4 - 0.07 * w) * (DIFFS[diff] || DIFFS.normal).gap; }
     function typeCost(t, mods) { return t === T_MOTE && mods && mods.swarm ? 0.5 : TYPES[t].cost; }

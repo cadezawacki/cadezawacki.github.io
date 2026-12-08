@@ -501,9 +501,10 @@
       return accept(h);
     }
     function finish(P, h) {
-      var chk = solvePuzzle(P);
+      var chk = solvePuzzle(P), C = canonical(P);
       if (chk.status !== 'solved' || chk.dist !== h.moves) return null;
-      return { P: canonical(P), moves: h.moves, states: h.states, tries: tries };
+      if (opt.avoid && opt.avoid[encode(C)]) return null;    // e.g. a shipped lot
+      return { P: C, moves: h.moves, states: h.states, tries: tries };
     }
     function accept(h) {
       if (h.moves < opt.lo || h.moves > opt.hi) return null;
@@ -647,7 +648,9 @@
     o.seed = 'unjam-endless-' + tier + '-' + seed;
     if (tier >= 2 && starts) {
       o.starts = starts.filter(function (s) { return s.P.n === 6 && s.par >= e.lo - 4 && s.par <= e.hi + 6; }).map(function (s) { return s.P; });
-      if (!o.starts.length) delete o.starts;
+      o.avoid = {};
+      starts.forEach(function (s) { o.avoid[encode(s.P)] = 1; });
+      if (!o.starts.length) { delete o.starts; delete o.avoid; }
     }
     return o;
   }
@@ -857,11 +860,6 @@
       PACKS.forEach(function (pk) { pk.levels.forEach(function (l) { var P = decode(l.code); if (!P.err) LOTS.push({ P: P, par: l.par }); }); });
     }
     return LOTS;
-  }
-  function findPack(code) {
-    if (!PACKS) return null;
-    for (var p = 0; p < PACKS.length; p++) for (var l = 0; l < PACKS[p].levels.length; l++) if (PACKS[p].levels[l].code === code) return [p, l];
-    return null;
   }
 
   // ---------- progress: synced blob + local shadow ----------
@@ -1643,6 +1641,10 @@
     var f = S.ovl.querySelector('[data-focus]');
     if (kind === 'import') { var inp = S.ovl.querySelector('.uj-in'); if (inp) setTimeout(function () { try { inp.focus(); } catch (e) {} }, 30); }
     else if (f && !S.coarse) { try { f.focus({ preventScroll: true }); } catch (e) {} }
+    if (kind === 'levels' && !PACKS && S.packErr) {      // try again (back online?)
+      S.packErr = false;
+      ensurePacks().then(function () { if (S && S.ovlKind === 'levels') showOverlay('levels'); }, function () { if (S) { S.packErr = true; if (S.ovlKind === 'levels') showOverlay('levels'); } });
+    }
     if (kind === 'levels') { var cur = S.ovl.querySelector('.uj-tile.cur'); if (cur && cur.scrollIntoView) { try { cur.scrollIntoView({ block: 'nearest' }); } catch (e) {} } }
   }
   function packStats(pk) {
@@ -1671,7 +1673,7 @@
       }).join('') + '</div><button type="button" class="uj-go2" data-go="endless">' + IC.shuffle + ' New</button></div></section>';
     // packs
     h += '<section class="uj-sec"><div class="uj-sech"><span class="uj-k">Packs</span><span class="uj-sub">par is the proven minimum</span></div>';
-    if (!PACKS) h += '<p class="uj-note">Loading the packs…</p>';
+    if (!PACKS) h += '<p class="uj-note">' + (S.packErr ? 'The packs couldn’t load (offline?). The daily, endless lots and the editor work without them.' : 'Loading the packs…') + '</p>';
     else PACKS.forEach(function (pk, pi) {
       var st = packStats(pk), open = pi === openPack, pct = Math.round(st.solved / pk.levels.length * 100), t = TIERS[pi];
       h += '<div class="uj-pack' + (open ? ' open' : '') + '"><button type="button" class="uj-phead" data-pack="' + pi + '" aria-expanded="' + open + '">' +
@@ -2254,8 +2256,10 @@
       if (!sget(K_SEEN)) { sset(K_SEEN, '1'); showOverlay('help'); }
     }, function () {
       if (!S || S.panel !== p) return;
+      S.packErr = true;
       setMsg('The packs didn’t load (offline?). The daily, endless lots and the editor still work.', 'warn');
       syncHud();
+      showOverlay('levels');
     });
     requestAnimationFrame(function () { if (S && S.panel === p) layout(); });
   }
