@@ -356,6 +356,21 @@ html.cade-solo .qn-main.qn-fit { padding: 12px max(12px, calc((100% - 560px) / 2
 .qn-go { min-height: 44px; padding: 0 18px; font-size: 13.5px; }
 .qn-present .qn-go { min-height: clamp(44px, 5cqi, 64px); font-size: clamp(13.5px, 1.6cqi, 20px); padding: 0 1.4em; }
 .qn-present .qn-ctl { opacity: 0.85; }
+/* the lobby on the big screen: a big code and the players; the quiz and the rules stay in the panel */
+.qn-present .qn-lobby { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2vw; align-items: start; min-height: 100%; align-content: center; }
+.qn-present .qn-lobby > .qn-invite { grid-row: span 2; padding: 2vh 2vw; gap: 1.6vh; }
+.qn-present .qn-lobby > [data-p="quiz"], .qn-present .qn-lobby > [data-p="opts"] { display: none; }
+.qn-present .qn-lobby > .qn-foot { grid-column: 2; align-self: start; }
+.qn-present .qn-lobby { grid-template-rows: auto 1fr; }
+.qn-present .qn-invgrid { flex-direction: column; align-items: center; text-align: center; gap: 2vh; }
+.qn-present .qn-qr { width: min(46vh, 34vw); padding: 1vh; }
+.qn-present .qn-invside { width: 100%; align-items: center; }
+.qn-present .qn-invt { font-size: clamp(15px, 1.8vw, 30px); }
+.qn-present .qn-linkrow { width: 100%; }
+.qn-present .qn-linkin { height: auto; padding: 0.6em 0.8em; font-size: clamp(11.5px, 1.1vw, 18px); }
+.qn-present .qn-lobby .qn-pl { min-height: clamp(40px, 6vh, 64px); font-size: clamp(13px, 1.5vw, 24px); }
+.qn-present .qn-lobby .qn-pl .qn-av { width: clamp(28px, 4.4vh, 48px); height: clamp(28px, 4.4vh, 48px); font-size: clamp(15px, 2.6vh, 28px); }
+@media (max-aspect-ratio: 1/1) { .qn-present .qn-lobby { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; } .qn-present .qn-lobby > .qn-invite { grid-row: auto; } .qn-present .qn-lobby > .qn-foot { grid-column: auto; } }
 .qn-roundcard { align-items: center; justify-content: center; text-align: center; min-height: 260px; gap: 10px; }
 .qn-big { margin: 0; font-size: clamp(22px, 6.4cqi, 96px); font-weight: 750; letter-spacing: -0.02em; line-height: 1.1; text-wrap: balance; }
 .qn-rsub { margin: 0; font-size: clamp(12.5px, 2.4cqi, 30px); color: var(--text-muted); }

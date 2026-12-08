@@ -281,9 +281,13 @@ html.cade-solo .sg-main { padding: 16px max(12px, calc((100% - 560px) / 2)); }
 .sg-hl { flex: none; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); }
 .sg-hs { min-width: 0; font-size: 13px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sg-mask { min-width: 0; display: inline-flex; align-items: baseline; gap: 8px; }
-.sg-mws { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 2px 11px; }
-.sg-mw { display: inline-flex; gap: 3px; }
-.sg-mw i, .sg-mw b { display: inline-block; width: 11px; text-align: center; }
+.sg-mws { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 2px 14px; }
+.sg-mw { display: inline-flex; gap: 5px; }
+.sg-mw i, .sg-mw b { display: inline-block; width: 10px; text-align: center; }
+.sg-mask.is-long .sg-mws { gap: 2px 10px; }
+.sg-mask.is-long .sg-mw { gap: 3px; }
+.sg-mask.is-long .sg-mw i, .sg-mask.is-long .sg-mw b { width: 8px; }
+.sg-mask.is-long .sg-mw b { font-size: 13px; }
 .sg-mw i { height: 2px; margin-bottom: 4px; align-self: flex-end; background: var(--text); border-radius: 1px; }
 .sg-mw b { font-size: 16px; font-weight: 700; line-height: 1.2; }
 .sg-mcount { flex: none; font-size: 10.5px; color: var(--text-muted); }
@@ -317,7 +321,7 @@ html.cade-solo .sg-main { padding: 16px max(12px, calc((100% - 560px) / 2)); }
 .sg-ovl .sg-hint { display: flex; align-items: center; gap: 2px; flex-wrap: wrap; justify-content: center; }
 .sg-rev {
   position: absolute; left: 8px; right: 8px; bottom: 8px; display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 12px;
-  background: color-mix(in srgb, var(--surface) 95%, transparent); border: 1px solid var(--border); border-radius: var(--radius-lg, 10px); box-shadow: var(--shadow-md);
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg, 10px); box-shadow: var(--shadow-md);
   animation: sg-up 0.25s ease-out;
 }
 @keyframes sg-up { from { opacity: 0; transform: translateY(8px); } }

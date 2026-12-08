@@ -1044,7 +1044,7 @@
     var x = {
       party: o.party, host: host, view: null, priv: null, roster: [], status: 'connecting', meta: null, M: null,
       away: {}, disp: null, dispMode: '', dispDrawer: null, dev: {}, cur: null, st: null, pend: [], keep: [], galD: {}, kept: {},
-      mm: 0, lastSync: 0, snapSeen: '', galAsked: 0, endAt: 0, lastWord: '', lastDrawEv: 0, game: 0
+      mm: 0, lastSync: 0, snapSeen: '', galAsked: 0, endAt: 0, lastWord: '', lastDrawEv: 0, game: 0, rosterOk: false
     };
     function now() { return o.now ? o.now() : s.now(); }
     function players() {
@@ -1113,7 +1113,9 @@
       var G = ensureM(), r = Model.stream(G, pl.id, ch);
       if (r === 'add' || r === 'end') commit(); else if (r) s.setSecret(G);
     }
-    function hostRoster() { if (x.M && Model.sync(x.M, players(), now())) commit(); }
+    // (The roster fills in a moment after a start — after a reload too: until my own record is
+    // in it, the others' are still loading, so nobody counts as gone yet.)
+    function hostRoster() { if (x.M && x.rosterOk && Model.sync(x.M, players(), now())) commit(); }
     function snapOf(D) { var sn = Drawing.snapshot(D); sn.id = (++snapN).toString(36) + randId(4); return sn; }
 
     // ---- what this player sees
@@ -1235,6 +1237,7 @@
         var t = s ? now() : Date.now();
         list.forEach(function (p) { if (p.on || p.left) delete x.away[p.id]; else if (!x.away[p.id]) x.away[p.id] = t; });
         x.roster = list;
+        if (!x.rosterOk && list.some(function (p) { return p.me; })) x.rosterOk = true;
         if (host) hostRoster();
         notify('roster');
       },
@@ -1262,7 +1265,7 @@
     x.start = function () {
       return s.start().then(function () {
         if (closed) return x;
-        if (host) { var G = ensureM(); Model.sync(G, players(), now()); commit(); }
+        if (host) { var G = ensureM(); if (x.rosterOk) Model.sync(G, players(), now()); commit(); }
         return x;
       });
     };
@@ -1367,7 +1370,7 @@
     x.tick = function () {
       if (closed) return;
       var t = Date.now(), v = x.view;
-      if (host && x.M && Model.tick(x.M, now(), players(), picker, x.away, rng)) { commit(); v = x.view; }
+      if (host && x.M && x.rosterOk && Model.tick(x.M, now(), players(), picker, x.away, rng)) { commit(); v = x.view; }
       if (x.mm && t - x.mm > (x.disp && x.disp.ops.length ? 2500 : 1200) && t - x.lastSync > 5000 && t - x.lastDrawEv > 600) requestSnap();
       if (v && v.phase === 'end' && v.end) {
         var miss = missing(v);
@@ -2461,7 +2464,7 @@
     if (pp) fill('ppside', ppSideHtml(v));
     else {
       patchChat(v, me);
-      var inp = q('[data-in="say"]'), ph = v.phase === 'draw' ? (v.drawer === me ? 'Chat — the word is hidden from them' : X.guessed() ? 'Chat with those who got it' : 'Type your guess') : 'Say something';
+      var inp = q('[data-in="say"]'), ph = v.phase === 'draw' ? (v.drawer === me ? 'Chat — your word stays hidden' : X.guessed() ? 'Chat with those who got it' : 'Type your guess') : 'Say something';
       if (inp && inp.placeholder !== ph) inp.placeholder = ph;
     }
     U.root.classList.toggle('is-drawing', drawing);
@@ -2491,7 +2494,8 @@
   function maskHtml(h) {
     if (!h) return '';
     var words = h.split(' '), counts = words.map(function (w) { return w.replace(/[^_A-Za-z0-9À-ɏ]/g, '').length; });
-    return '<span class="sg-mask" aria-label="' + esc(words.length > 1 ? plural(words.length, 'word') + ': ' + counts.join(', ') + ' letters' : plural(counts[0], 'letter')) + '"><span class="sg-mws" aria-hidden="true">' +
+    var total = counts.reduce(function (a, b) { return a + b; }, 0);
+    return '<span class="sg-mask' + (total + words.length > 16 ? ' is-long' : '') + '" aria-label="' + esc(words.length > 1 ? plural(words.length, 'word') + ': ' + counts.join(', ') + ' letters' : plural(counts[0], 'letter')) + '"><span class="sg-mws" aria-hidden="true">' +
       words.map(function (w) { return '<span class="sg-mw">' + w.split('').map(function (ch) { return ch === '_' ? '<i></i>' : '<b>' + esc(ch) + '</b>'; }).join('') + '</span>'; }).join('') +
       '</span><small class="sg-mcount sg-num" aria-hidden="true">' + counts.join(' ') + '</small></span>';
   }
@@ -2550,7 +2554,7 @@
       case 's': return ['sg-m sg-m-s', '<span>' + (SYS[m.e] ? SYS[m.e](m, me) : '') + '</span>'];
       case 'ok': return ['sg-m sg-m-ok', icon('check', 13) + '<span>' + (m.p === me ? 'You guessed it!' : nm(m.p) + ' guessed it!') + (m.s ? ' <b class="sg-num">+' + m.s + '</b>' : '') + '</span>'];
       case 'close': return ['sg-m sg-m-close', '<span>“' + esc(m.x) + '” is so close!</span><small>only you see this</small>'];
-      case 'in': return ['sg-m sg-m-in', nm(m.p) + ' <span>' + esc(m.x) + '</span><small>got it</small>'];
+      case 'in': return ['sg-m sg-m-in', nm(m.p) + ' <span>' + esc(m.x) + '</span><small>solved</small>'];
       case 'd': return ['sg-m sg-m-d', nm(m.p) + ' <span>' + esc(m.x) + '</span><small>drawing</small>'];
       case 'pend': return ['sg-m sg-m-pend', nm(m.p) + ' <span>' + esc(m.x) + '</span>'];
       default: return ['sg-m', nm(m.p) + ' <span>' + esc(m.x) + '</span>'];
@@ -2810,7 +2814,7 @@
   }
   BUILD.end = function () {
     return '<div class="sg-stack sg-end">' +
-      '<div class="sg-endhead"><div class="sg-lab" data-p="endlab">Final scores</div><h2 class="sg-title" data-p="endt"></h2></div>' +
+      '<div class="sg-endhead"><h2 class="sg-title" data-p="endt"></h2></div>' +
       '<div data-p="podium"></div><ol class="sg-rank" data-p="rank"></ol>' +
       '<section class="sg-sec"><div class="sg-row"><div class="sg-lab">The drawings</div><span class="sg-sp"></span>' +
         btn('set-note', 'Add all to note', { icon: 'image', cls: 'sg-small', p: 'setnote' }) + btn('set-dl', 'Save', { icon: 'down', cls: 'sg-small sg-quiet', title: 'Download the whole set as one PNG', p: 'setdl' }) + '</div>' +

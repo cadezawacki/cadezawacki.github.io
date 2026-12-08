@@ -573,6 +573,20 @@ function hashOf(ops) { return E.renderOps(new Raster(E.RW, E.RH), ops).hash(); }
   stroke(A, { o: 0, c: 7, z: 3 }, wave(300, 800, 20, 20));
   await until(function () { return Drawing.sum(Bx.disp) === A.view.sum && Drawing.sum(Bx.disp) !== bxBroken; }, 9000, 'a drifted drawing is repaired');
   ok(hashOf(Bx.disp.ops) === hashOf(A.disp.ops), 'repaired: the same pixels as the drawer');
+  // the host — the one drawing — reloads mid-turn: the turn carries on, the drawing comes back
+  var hk = A.view.k, hsum = A.view.sum, hScores = JSON.stringify(A.view.scores);
+  A.close();
+  await wait(100);
+  A = seat('Ada', 'host');
+  await A.start();
+  byId[A.me()] = A;
+  ok(A.view && A.view.phase === 'draw' && A.view.k === hk && A.view.drawer === A.me(), 'the host is back mid-turn, still the drawer');
+  await wait(400);
+  ok(A.view.phase === 'draw' && JSON.stringify(A.view.scores) === hScores, 'nobody counts as gone while the roster loads');
+  await until(function () { return A.canDraw() && Drawing.sum(A.disp) === hsum; }, 5000, 'the host’s drawing after a reload');
+  stroke(A, { o: 0, c: 2, z: 1 }, wave(300, 900, 20, 10));
+  await until(function () { var s = sums(); return s.every(function (v) { return v === s[0]; }) && Bx.view.sum === s[0] && A.view.sum === s[0]; }, 5000, 'the reloaded host draws on');
+  ok(hashOf(Bx.disp.ops) === hashOf(A.M.dr.ops), 'after the host’s reload: the same pixels');
 
   // time runs out: the reveal
   skew += A.view.deadline - clk() + 10;

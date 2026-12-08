@@ -111,9 +111,10 @@
     { id: 'amber', css: 'var(--ws-amber-fg, #b45309)', hex: '#b5852a' },
     { id: 'slate', css: 'var(--ws-neutral-fg, #57534e)', hex: '#6b7280' },
     { id: 'rust', css: 'var(--error, #b23a3a)', hex: '#a8473f' },
-    { id: 'indigo', css: 'var(--ws-blue-fg, #3730a3)', hex: '#4b55a8' },
-    { id: 'olive', css: 'var(--ws-green-fg, #4d5b1f)', hex: '#6f7a33' },
-    { id: 'plum', css: 'var(--ws-purple-fg, #7e3a6e)', hex: '#8a4a7c' }
+    // No theme variable of their own (blue / green / purple would make them look the same): fixed mid tones.
+    { id: 'indigo', css: '#4b55a8', hex: '#4b55a8' },
+    { id: 'olive', css: '#6f7a33', hex: '#6f7a33' },
+    { id: 'plum', css: '#8a4a7c', hex: '#8a4a7c' }
   ];
 
   // ---------------------------------------------------------------- encoding
@@ -379,6 +380,11 @@
   function tabKey(p) { return 'cade-pn-tab-' + p.id; }
   function lockKey(p, pid) { return 'cade-pn-lock-' + p.id + '-' + pid; }
   function cacheKey(p, pid) { return 'cade-pn-c-' + p.id + '-' + pid; }
+  // A synchronous copy of the snapshot written as the page hides: the async store (IndexedDB)
+  // may not finish before a reload, and the reloaded page would read an older snapshot.
+  // The newer of the two (by save count) wins on restore; the next regular save drops it.
+  function hideKey(p, pid) { return 'cade-pn-x-' + p.id + '-' + pid; }
+  var HIDE_COPY_MAX = 300000;
   function lockFree(p, pid, tab) { var v = jget(lockKey(p, pid)); return !v || v.tab === tab || Date.now() - (+v.at || 0) > LOCK_STALE; }
   // The guest this tab would rejoin as (this tab's, else one this device has been that no
   // other open tab is right now), or null: a new player.
@@ -412,7 +418,7 @@
     var st = store || defaultStore(), ids = jget(idsKey(p)) || [];
     if (ids.indexOf(HOST) < 0) ids.push(HOST);
     lsDel(idsKey(p)); ssDel(tabKey(p));
-    return Promise.all(ids.map(function (pid) { lsDel(lockKey(p, pid)); return st.remove(cacheKey(p, pid)); })).then(function () { return true; });
+    return Promise.all(ids.map(function (pid) { lsDel(lockKey(p, pid)); lsDel(hideKey(p, pid)); return st.remove(cacheKey(p, pid)); })).then(function () { return true; });
   }
 
   // Drop one player this device has been (a guest who left or was removed), keeping the
@@ -423,7 +429,7 @@
     var st = store || defaultStore(), ids = idsHere(p).filter(function (x) { return x !== pid; });
     if (ids.length) lsSet(idsKey(p), JSON.stringify(ids)); else lsDel(idsKey(p));
     if (ssGet(tabKey(p)) === pid) ssDel(tabKey(p));
-    lsDel(lockKey(p, pid));
+    lsDel(lockKey(p, pid)); lsDel(hideKey(p, pid));
     return Promise.resolve(st.remove(cacheKey(p, pid))).then(function () { return ids.length; }, function () { return ids.length; });
   }
   // The players this device has been in a party (HOST among them if it hosts).
@@ -735,7 +741,7 @@
     var isHost = o.role === 'host';
     var mode = o.mode === 'events' ? 'events' : 'host';
     var S = {
-      pid: resolvePid(P, o), tab: o.tab || TAB, status: 'connecting', closed: false, started: false, gone: null, kickedMe: false,
+      pid: resolvePid(P, o), tab: o.tab || TAB, status: 'connecting', closed: false, started: false, gone: null, kickedMe: false, sq: 0, hideSq: 0,
       store: o.store || defaultStore(), clock: new Clock(+(lsGet('cade-pn-off') || 0) || 0),
       salt: (function () { var r = rand(2); return ((r[0] << 8) | r[1]) % 1000; })(),
       name: cleanName(o.name) || (isHost ? 'Host' : 'Player'), color: -1, joined: 0, pair: null,
@@ -761,14 +767,30 @@
     function snapshot() {
       var pend = {};
       for (var k in S.pending) pend[k] = S.pending[k].ct;
-      var c = { v: 1, pid: S.pid, name: S.name, color: S.color, joined: S.joined, pair: S.pair ? { jwk: S.pair.jwk, pub: S.pair.pub } : null,
+      var c = { v: 1, sq: ++S.sq, pid: S.pid, name: S.name, color: S.color, joined: S.joined, pair: S.pair ? { jwk: S.pair.jwk, pub: S.pair.pub } : null,
         evs: S.evs.slice(-4000), pending: pend, metaW: S.metaW };
       if (isHost) c.host = hostSnap();
       else { c.st = S.st; c.pv = S.pv; }
       return c;
     }
     function hostSnap() { if (Object.keys(H.proc).length > 3000) pruneProc(); return { v: H.v, state: H.state, secret: H.secret, priv: H.priv, proc: H.proc, wm: H.wm, acks: H.acks }; }
-    function save() { if (!S.started) return Promise.resolve(); return S.store.set(cacheKey(P, S.pid), JSON.stringify(snapshot())); }
+    function save() {
+      if (!S.started) return Promise.resolve();
+      var snap = snapshot(), sq = snap.sq;
+      return Promise.resolve(S.store.set(cacheKey(P, S.pid), JSON.stringify(snap))).then(function (r) {
+        // The store now holds something newer than the page-hide copy: drop that copy.
+        if (S.hideSq && sq > S.hideSq && r !== false) { lsDel(hideKey(P, S.pid)); S.hideSq = 0; }
+        return r;
+      });
+    }
+    // Save at once, with the synchronous copy (the page is going, or may be killed in the background).
+    function saveNow() {
+      if (!S.started || S.closed) return;
+      clearTimeout(saveT); saveT = 0;
+      var json = JSON.stringify(snapshot());
+      Promise.resolve(S.store.set(cacheKey(P, S.pid), json)).catch(noop);
+      if (json.length <= HIDE_COPY_MAX) { lsSet(hideKey(P, S.pid), json); S.hideSq = S.sq; }
+    }
     function saveSoon() { if (!saveT && !S.closed) saveT = setTimeout(function () { saveT = 0; save(); }, 400); }
     function vaultSoon() {
       if (!isHost || !S.vault || vaultT || S.closed) return;
@@ -1254,10 +1276,11 @@
     // so the reloaded page is it again at once (a page back from the bfcache claims it again).
     var onHide = function () {
       if (!S.started || S.closed) return;
-      clearTimeout(saveT); saveT = 0; save();
+      saveNow();
       var lk = jget(lockKey(P, S.pid));
       if (lk && lk.tab === S.tab) lsDel(lockKey(P, S.pid));
     };
+    var onVis = function () { if (root.document && root.document.visibilityState === 'hidden') saveNow(); };
     var api = {
       get me() { return S.pid; },
       get isHost() { return isHost; },
@@ -1293,9 +1316,13 @@
         lockT = setInterval(holdLock, 2000);
         if (P.db === LOCAL) sweepLocal();
         return S.store.get(cacheKey(P, S.pid)).then(function (raw) {
-          var c = null;
+          var c = null, x = null, xs = lsGet(hideKey(P, S.pid));
           try { c = raw ? JSON.parse(raw) : null; } catch (e) { c = null; }
+          try { x = xs ? JSON.parse(xs) : null; } catch (e) { x = null; }
           if (c && c.pid !== S.pid) c = null;
+          if (x && x.pid === S.pid && (!c || (+x.sq || 0) > (+c.sq || 0))) c = x;   // the page-hide copy is newer
+          if (xs) S.hideSq = x && +x.sq > 0 ? +x.sq : 1;
+          if (c) S.sq = Math.max(S.sq, +c.sq || 0);
           if (c) {
             if (c.name && !o.name) S.name = cleanName(c.name) || S.name;
             if (typeof c.color === 'number') S.color = c.color;
@@ -1316,6 +1343,7 @@
             }
             S.started = true;
             if (root.addEventListener) root.addEventListener('pagehide', onHide);
+            if (root.document && root.document.addEventListener) root.document.addEventListener('visibilitychange', onVis);
             evs.sort(cmp);
             if (evs.length) {
               if (isHost && mode === 'host') evs.forEach(function (ev) { if (!H.proc[evKey(ev)]) process(ev, 'cache'); });
@@ -1429,6 +1457,7 @@
         S.waits.forEach(function (w) { clearTimeout(w.t); w.res({ ok: false, why: 'closed' }); });
         S.waits = [];
         if (root.removeEventListener) root.removeEventListener('pagehide', onHide);
+        if (root.document && root.document.removeEventListener) root.document.removeEventListener('visibilitychange', onVis);
         syncedRes(false);
       }
     };
