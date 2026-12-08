@@ -446,7 +446,7 @@
     groups.forEach(function (g) {
       var water = g.items.filter(function (x) { return x.kind === 'task' && x.t === 'w'; });
       var right = water.length > 1 ? '<button type="button" class="gd-batch" data-act="batch" data-loc="' + esc(g.loc) + '">💧 Water all (' + water.length + ')</button>' : '';
-      out += '<section class="gd-grp">' + ml(g.loc, '<span class="gd-cnt">' + g.items.length + '</span><span class="gd-sp"></span>' + right);
+      out += '<section class="gd-grp">' + ml(g.loc, (g.items.length ? '<span class="gd-cnt">' + g.items.length + '</span>' : '') + '<span class="gd-sp"></span>' + right);
       g.items.forEach(function (x) { out += itemRow(x, false); });
       P.doneNow.forEach(function (x) { if (!x.undone && x.loc === g.loc) out += doneRow(x); });
       out += '</section>';
@@ -697,7 +697,8 @@
     var meta = [];
     if (M.CAT[p.cat]) meta.push(M.CAT[p.cat].n);
     meta.push(M.groupOf(p));
-    meta.push((p.how === 'indoor' || p.how === 'direct' ? 'sown ' : 'since ') + M.fmtDM(p.d0, p.d0.slice(0, 4) !== P.today.slice(0, 4)));
+    var d0 = M.startedOn(S, p, c);
+    meta.push((c.s.k === 'plan' ? 'added ' : p.how === 'indoor' || p.how === 'direct' ? 'sown ' : 'since ') + M.fmtDM(d0, d0.slice(0, 4) !== P.today.slice(0, 4)));
     if (p.qty > 1) meta.push('× ' + p.qty);
     out += '<div class="gd-hero"><button type="button" class="gd-hpic" data-act="photo-add" aria-label="Add a photo" title="Add a photo">' + picHtml(p, 'gd-himg') + '<span class="gd-hcam">' + SVG.camera + '</span></button>' +
       '<div class="gd-hbody"><div class="gd-hmeta">' + esc(meta.join(' · ')) + '</div>' +
@@ -812,7 +813,7 @@
       else {
         var hi = -1;
         for (var j = 0; j < p.sh.length; j++) if (p.sh[j][1] === x.from && p.sh[j][0] === x.id) hi = j;
-        rows.push({ d: x.from, k: x.cur ? 'cur' : 'stage', html: '<b>' + esc(x.n) + '</b><span>' + (x.cur ? 'now' : esc(plural(M.diffDays(x.to, x.from), 'day'))) + '</span>' +
+        rows.push({ d: x.from, k: x.cur ? 'cur' : 'stage', html: '<b>' + esc(x.n) + '</b><span>' + (x.cur ? 'now' : x.to === x.from ? 'same day' : esc(plural(M.diffDays(x.to, x.from), 'day'))) + '</span>' +
           (hi >= 0 && p.sh.length > 1 ? '<button type="button" class="gd-x" data-act="sh-del" data-i="' + hi + '" aria-label="Remove this stage entry">' + SVG.x + '</button>' : '') });
       }
     });
@@ -825,8 +826,9 @@
       rows.push({ d: ph.d, k: 'photo', html: '<button type="button" class="gd-tph" data-act="photo" data-ph="' + esc(ph.id) + '" aria-label="Photo from ' + esc(M.fmtDM(ph.d)) + '"><img ' +
         (thumbs[ph.id] ? 'src="' + esc(thumbs[ph.id]) + '"' : 'data-ph="' + esc(ph.id) + '"') + ' alt=""></button>' + (ph.n ? '<span class="gd-ntext">' + esc(ph.n) + '</span>' : '') });
     });
-    var future = rows.filter(function (r) { return r.k === 'proj'; }).sort(function (a, b) { return a.d < b.d ? -1 : 1; });
-    var past = rows.filter(function (r) { return r.k !== 'proj'; }).sort(function (a, b) { return a.d < b.d ? 1 : a.d > b.d ? -1 : 0; });
+    rows.forEach(function (r, i) { r.i = i; });
+    var future = rows.filter(function (r) { return r.k === 'proj'; }).sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : a.i - b.i; });
+    var past = rows.filter(function (r) { return r.k !== 'proj'; }).sort(function (a, b) { return a.d < b.d ? 1 : a.d > b.d ? -1 : b.i - a.i; });
     var all = P.open.tl ? past : past.slice(0, 8);
     var html = '<section class="gd-cardx">' + ml('Timeline');
     html += '<div class="gd-addnote"><input type="text" class="gd-in" data-k="note" maxlength="1000" placeholder="Add a note — new leaf, moved to a brighter spot…" aria-label="Add a note" enterkeyhint="done">' +
@@ -839,7 +841,8 @@
     return html + '</section>';
   }
   function tlRow(r) {
-    return '<li class="gd-tli ' + r.k + '"><span class="gd-tld">' + esc(M.fmtDM(r.d, r.d.slice(0, 4) !== P.today.slice(0, 4))) + '</span><span class="gd-tlb">' + r.html + '</span></li>';
+    var yr = r.d.slice(0, 4) !== P.today.slice(0, 4) ? '<small>' + r.d.slice(0, 4) + '</small>' : '';
+    return '<li class="gd-tli ' + r.k + '"><span class="gd-tld">' + esc(M.fmtDM(r.d)) + yr + '</span><span class="gd-tlb">' + r.html + '</span></li>';
   }
   function photosCard(p) {
     var list = photosOf(p.id);
@@ -1336,23 +1339,32 @@
         if (z < y0 || a > y1) return;
         var tip = lab + ': ' + M.fmtDM(win[0]) + ' – ' + M.fmtDM(win[1]);
         desc.push(tip);
-        bars += '<i class="gd-cbar ' + c + '" style="left:' + pct(a) + '%;width:' + Math.max(1.2, pct(M.addDays(z, 1)) - pct(a)) + '%" data-tip="' + esc(M.plantLabel(p) + ' · ' + tip) + '"></i>';
+        bars += '<i class="gd-cbar ' + c + '" style="left:' + pct(a) + '%;width:' + Math.max(1.2, pct(M.addDays(z, 1)) - pct(a)) + '%" data-tip="' + esc(M.plantLabel(p) + ' · ' + tip) + '"></i>';   // lane by series (class)
       };
       add(w.si, 'gd-k1', 'Start indoors'); add(w.ds, 'gd-k2', 'Sow outdoors'); add(w.fs, 'gd-k2', 'Sow for fall'); add(w.tp, 'gd-k3', 'Plant out');
       w.hv.forEach(function (h) { add(h, 'gd-k4', 'Harvest'); });
       out += '<button type="button" class="gd-calrow" data-act="plant" data-id="' + esc(p.id) + '" aria-label="' + esc(M.plantLabel(p) + '. ' + desc.join('. ')) + '"><span class="gd-caln">' + esc(M.icon(p)) + ' ' + esc(p.n) + '</span><span class="gd-calt">' + lines + bars + '</span></button>';
     });
-    out += '</div><p class="gd-fine">Dashed lines: your frost dates; solid: today. Windows are general guidance — check the soil and the forecast before planting out.</p>';
+    out += '</div><p class="gd-fine">Each kind of window has its own lane. Dashed lines: your frost dates' + (P.today >= y0 && P.today <= y1 ? '; solid: today' : '') + '. Windows are general guidance — check the soil and the forecast before planting out.</p>';
     return out;
   }
+  // "4–18 Mar", "22 Apr–6 May" (kept on one line)
+  function range(r) {
+    var a = M.fmtDM(r[0]), b = M.fmtDM(r[1]);
+    if (r[0].slice(0, 7) === r[1].slice(0, 7)) a = String(+r[0].slice(8));
+    return '<span class="gd-nw">' + esc(a) + '–' + esc(b) + '</span>';
+  }
   function calList(plants, fr) {
-    var rows = '';
-    plants.forEach(function (p) {
-      var w = M.windows(p, fr), f = function (k) { return w[k] ? esc(M.fmtDM(w[k][0])) + '–' + esc(M.fmtDM(w[k][1])) : '<span class="gd-faint">–</span>'; };
-      rows += '<tr data-act="plant" data-id="' + esc(p.id) + '"><th>' + esc(M.icon(p)) + ' ' + esc(M.plantLabel(p)) + '</th><td>' + f('si') + '</td><td>' + f('ds') + (w.fs ? '<br>' + f('fs') : '') + '</td><td>' + f('tp') + '</td><td>' +
-        (w.hv.length ? w.hv.map(function (h) { return esc(M.fmtDM(h[0])) + '–' + esc(M.fmtDM(h[1])); }).join('<br>') : '<span class="gd-faint">–</span>') + '</td></tr>';
-    });
-    return '<div class="gd-tablewrap"><table class="gd-table"><thead><tr><th>Plant</th><th>Indoors</th><th>Sow</th><th>Plant out</th><th>Harvest</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+    // The chart's data as text: one entry per plant, its windows in order (wraps on phones).
+    return '<div class="gd-dates">' + plants.map(function (p) {
+      var w = M.windows(p, fr), parts = [];
+      var put = function (win, k, lab) { if (win) parts.push({ a: win[0], html: '<span class="gd-dw"><i class="gd-key ' + k + '"></i><span class="gd-ml">' + lab + '</span> ' + range(win) + '</span>' }); };
+      put(w.si, 'gd-k1', 'Indoors'); put(w.ds, 'gd-k2', 'Sow'); put(w.tp, 'gd-k3', 'Plant out'); put(w.fs, 'gd-k2', 'Fall sow');
+      w.hv.forEach(function (h) { put(h, 'gd-k4', 'Harvest'); });
+      parts.sort(function (a, b) { return a.a < b.a ? -1 : a.a > b.a ? 1 : 0; });
+      return '<button type="button" class="gd-drow" data-act="plant" data-id="' + esc(p.id) + '"><b>' + esc(M.icon(p)) + ' ' + esc(M.plantLabel(p)) + '</b><span class="gd-dws">' +
+        parts.map(function (x) { return x.html; }).join('') + '</span></button>';
+    }).join('') + '</div>';
   }
 
   // Harvests: totals, a weekly chart, by plant, and the log.
@@ -1508,7 +1520,7 @@
   function savedGeo() {
     try {
       var g = JSON.parse(Cade.store.get('cade-geo-location') || 'null');
-      if (g && isFinite(+g.lat) && isFinite(+g.lon)) return { name: String(g.name || '').slice(0, 80), lat: +g.lat, lon: +g.lon };
+      if (g && isFinite(+g.lat) && isFinite(+g.lon)) return { name: String(g.name || '').slice(0, 80) || 'your saved location', lat: +g.lat, lon: +g.lon };
     } catch (e) {}
     return null;
   }
@@ -1524,7 +1536,7 @@
       }).join('') + '</div>');
     out += '<div class="gd-sub">' + ml('Suggest from a place') + (cfg.place ? '<p class="gd-fine">Last looked up: ' + esc(cfg.place) + '</p>' : '');
     var g = savedGeo();
-    if (g) out += '<button type="button" class="gd-btn" data-act="geo-saved">Use ' + esc(g.name || 'my saved location') + '</button>';
+    if (g) out += '<button type="button" class="gd-btn" data-act="geo-saved">Use ' + esc(g.name) + '</button>';
     out += '<div class="gd-addnote"><input type="search" class="gd-in" data-k="geo-q" placeholder="Search a town or city" aria-label="Search a place" autocomplete="off" enterkeyhint="search">' +
       '<button type="button" class="gd-btn" data-act="geo-go">Search</button></div><div class="gd-geores" aria-live="polite">' + (P.geo ? geoHtml() : '') + '</div>' +
       '<p class="gd-fine">Looks up 10 years of daily lows (Open-Meteo, CC BY 4.0) and takes the median frost dates. Only the place you pick is sent. Offline, it falls back to a rough estimate from latitude.</p></div></section>';
@@ -1568,6 +1580,7 @@
     var g = P.geo;
     if (g.busy) return '<p class="gd-fine">' + esc(g.busy) + '</p>';
     if (g.err) return '<p class="gd-fine gd-late">' + esc(g.err) + '</p>';
+    if (g.note) return '<p class="gd-fine">' + esc(g.note) + '</p>';
     if (!g.res) return '';
     if (!g.res.length) return '<p class="gd-fine">No places found.</p>';
     return '<div class="gd-menu">' + g.res.map(function (r, i) {
@@ -1593,14 +1606,17 @@
   }
   function getJSON(url) {
     if (P.geoCtl) try { P.geoCtl.abort(); } catch (e) {}
-    var ctl = window.AbortController ? new AbortController() : null;
+    var ctl = window.AbortController ? new AbortController() : null, late = false;
     P.geoCtl = ctl;
-    var t = setTimeout(function () { if (ctl) ctl.abort(); }, 20000);
+    // A slow answer is a failure (shown), unlike an abort because a newer request or closing replaced it (silent).
+    var t = setTimeout(function () { late = true; if (ctl) ctl.abort(); }, 20000);
     return fetch(url, { cache: 'no-store', signal: ctl ? ctl.signal : undefined }).then(function (r) {
-      clearTimeout(t);
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
-    }, function (e) { clearTimeout(t); throw e; });
+    }).then(function (d) { clearTimeout(t); return d; }, function (e) {
+      clearTimeout(t);
+      throw late ? new Error('timeout') : e;
+    });
   }
   function geoSearch(q) {
     q = String(q || '').trim();
@@ -1622,7 +1638,7 @@
   // Median frost dates for a place from 10 years of daily minimum temperatures (latitude estimate offline).
   function lookupFrost(place) {
     var lat = Math.round(place.lat * 100) / 100, lon = Math.round(place.lon * 100) / 100, y = +P.today.slice(0, 4);
-    var label = place.name + (place.country ? ', ' + place.country : '');
+    var label = place.name + (place.admin || place.country ? ', ' + (place.admin || place.country) : '');
     var fallback = function (why) {
       var f = M.frostFromLat(lat);
       if (!f) { setGeo({ err: why }); return; }
@@ -1652,10 +1668,10 @@
     var prev = { lf: S.cfg.lf, ff: S.cfg.ff, hemi: S.cfg.hemi, place: S.cfg.place, lat: S.cfg.lat };
     M.setCfg(S, { lf: f.lf, ff: f.ff, hemi: f.hemi, place: label, lat: lat }, nowS());
     save();
-    P.geo = null;
+    // One message, in the panel: the dates (with undo) below, and why they are an estimate under the search.
+    P.geo = note ? { note: note } : null;
     render(true);
-    toast('Frost dates: ' + M.fmtMD(f.lf) + ' and ' + M.fmtMD(f.ff) + (note ? ' — ' + note : ''), 'success', 3200);
-    showUndo('Frost dates set for ' + label, function () { M.setCfg(st(), prev, nowS()); save(); });
+    showUndo('Frost dates: ' + M.fmtMD(f.lf) + ' and ' + M.fmtMD(f.ff), function () { M.setCfg(st(), prev, nowS()); P.geo = null; save(); });
   }
 
   // ---- stage editor ---------------------------------------------------------------------------------

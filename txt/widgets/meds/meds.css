@@ -137,7 +137,7 @@ textarea.mz-in { resize: vertical; line-height: 1.45; min-height: 64px; }
 .mz-row-btns { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .mz-row-btns.end { justify-content: flex-end; }
 .mz-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.mz-filters .mz-sel { flex: 1 1 140px; }
+.mz-filters .mz-sel { flex: 1 1 180px; }
 .mz-tog {
   font: inherit; font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted);
   background: none; border: 0; padding: 8px 2px 4px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; align-self: flex-start;
@@ -320,7 +320,7 @@ textarea.mz-in { resize: vertical; line-height: 1.45; min-height: 64px; }
   display: flex; align-items: flex-start; justify-content: center;
 }
 .mz-cd.out { opacity: 0.4; }
-.mz-cd.fut { background: transparent; color: var(--text-faint); box-shadow: inset 0 0 0 1px var(--border); }
+.mz-cd.fut { background: transparent; color: var(--text-faint); }
 .mz-cd.a-p { box-shadow: inset 0 0 0 1px var(--border); background: var(--surface); }
 .mz-cd.a1, .mz-legend .sw.a1 { background: color-mix(in srgb, var(--success) 10%, var(--surface)); }
 .mz-cd.a2, .mz-legend .sw.a2 { background: color-mix(in srgb, var(--success) 22%, var(--surface)); }
@@ -344,6 +344,8 @@ textarea.mz-in { resize: vertical; line-height: 1.45; min-height: 64px; }
 .mz-legend .sq { width: 8px; height: 10px; border-radius: 2px 2px 0 0; background: var(--mzc); }
 .mz-legend .sq.soft { opacity: 0.55; }
 .mz-legend .ln2 { width: 14px; height: 2px; border-radius: 1px; background: var(--mzc); }
+.mz-legend .ln2.ink { background: var(--text); height: 1.5px; }
+.mz-legend i[class=""] { display: none; }
 .mz-legend .proj2 { width: 14px; height: 0; border-top: 2px dashed var(--mzc); }
 .mz-legend .lim { width: 14px; height: 1px; background: var(--error); }
 .mz-legend .ref { width: 14px; height: 1px; background: var(--text-faint); }
@@ -358,8 +360,8 @@ textarea.mz-in { resize: vertical; line-height: 1.45; min-height: 64px; }
 .mz-svg text { font-family: var(--font-mono); font-size: 10px; fill: var(--text-faint); font-variant-numeric: tabular-nums; }
 .mz-svg .yl { text-anchor: end; }
 .mz-svg .xl { text-anchor: middle; }
-.mz-svg .yl2 { font-size: 9px; letter-spacing: 0.06em; text-transform: uppercase; }
-.mz-svg .liml { text-anchor: end; fill: var(--text-muted); }
+.mz-svg .liml { text-anchor: end; fill: var(--text-muted); paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }
+.mz-svg .liml.st { text-anchor: start; }
 .mz-svg .g { stroke: var(--border); stroke-width: 1; }
 .mz-svg .g.z { stroke: color-mix(in srgb, var(--text-faint) 70%, transparent); }
 .mz-svg .tk { stroke: var(--border); }
@@ -371,6 +373,7 @@ textarea.mz-in { resize: vertical; line-height: 1.45; min-height: 64px; }
 .mz-svg .pt { fill: var(--mzc); stroke: var(--surface); stroke-width: 1.5; }
 .mz-svg .pt.clip { fill: var(--surface); stroke: var(--mzc); }
 .mz-svg .ln { fill: none; stroke: var(--mzc); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.mz-svg .ln.ink { stroke: var(--text); stroke-width: 1.5; opacity: 0.85; }
 .mz-svg .area { fill: var(--mzc); opacity: 0.12; }
 .mz-svg .proj { fill: none; stroke: var(--mzc); stroke-width: 2; stroke-dasharray: 4 4; }
 .mz-svg .lim { stroke: var(--error); stroke-width: 1; }
@@ -400,7 +403,8 @@ textarea.mz-in { resize: vertical; line-height: 1.45; min-height: 64px; }
 .mz-rp h2 { font-size: 16px; margin: 0; font-weight: 600; }
 .mz-rp h3 { font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); margin: 16px 0 6px; }
 .mz-rp-h p { margin: 2px 0 0; color: var(--text-muted); font-family: var(--font-mono); font-size: 11.5px; }
-.mz-rp-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 8px; margin-top: 12px; }
+.mz-rp-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+@container (max-width: 480px) { .mz-rp-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .mz-rp-tile { border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; gap: 1px; }
 .mz-rp-tile b { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .mz-rp-tile small { font-size: 11px; color: var(--text-muted); }
@@ -438,6 +442,7 @@ textarea.mz-in { resize: vertical; line-height: 1.45; min-height: 64px; }
 .mz-foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .mz-foot .mz-btn { min-height: 38px; }
 .mz-who { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.mz-who .mz-meta { white-space: normal; line-height: 1.4; }
 .mz-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .mz-amt { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .mz-amt .mz-in { flex: 1 1 auto; }
@@ -509,6 +514,9 @@ textarea.mz-in { resize: vertical; line-height: 1.45; min-height: 64px; }
 .mz-about p { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--text-muted); }
 .mz-about b { color: var(--text); font-weight: 600; }
 .mz-more { display: flex; flex-direction: column; gap: 8px; }
+@container (max-width: 420px) {
+  .mz-grid2.dt { grid-template-columns: minmax(0, 1fr); }
+}
 @container (max-width: 380px) {
   .mz-grid3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .mz-grid-nm { grid-template-columns: minmax(0, 1fr); }
@@ -523,6 +531,8 @@ textarea.mz-in { resize: vertical; line-height: 1.45; min-height: 64px; }
 .mz-undo-t { flex: 1 1 auto; min-width: 0; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mz-undo .mz-btn { background: transparent; color: inherit; border-color: color-mix(in srgb, var(--bg) 35%, transparent); font-weight: 600; }
 .mz-undo .mz-ib { color: inherit; opacity: 0.7; }
+/* over an open sheet it sits at the top, clear of the sheet's buttons */
+#meds-panel.mz-sheet-open .mz-undo { z-index: 30; top: 10px; bottom: auto; animation-name: mz-fade; }
 
 @keyframes mz-fade { from { opacity: 0; } }
 @keyframes mz-up { from { transform: translateY(14px); opacity: 0; } }

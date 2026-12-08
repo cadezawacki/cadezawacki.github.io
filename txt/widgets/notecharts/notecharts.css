@@ -151,6 +151,8 @@
 }
 .nc-fb { letter-spacing: var(--nc-adj-b, 0px); }
 .nc-fk { letter-spacing: var(--nc-adj-k, 0px); }
+.nc-ff { letter-spacing: var(--nc-adj-k, 0px); background: currentColor; }
+.nc-fe { letter-spacing: var(--nc-adj-k, 0px); text-shadow: 0.5px 0 currentColor, -0.5px 0 currentColor; }
 .nc-fx { letter-spacing: var(--nc-adj-x, 0px); }
 .nc-s0 { color: var(--accent); }
 .nc-s1 { color: var(--ws-blue-fg); }
@@ -222,12 +224,12 @@
 @media (pointer: coarse) {
   .nc-in { height: 44px; font-size: 16px; }
   .nc-spec { font-size: 14px; }
-  .nc-seg button { height: 38px; }
-  .nc-chip { height: 36px; }
-  .nc-chip-x { width: 32px; height: 32px; margin-right: -10px; }
+  .nc-seg button, .nc-seg-sm button { height: 44px; }
+  .nc-chip { height: 44px; padding: 0 14px; }
+  .nc-chip-x { width: 40px; height: 44px; margin-right: -14px; }
   .nc-type { min-height: 52px; }
   .nc-btn { height: 44px; }
-  .nc-link { padding: 6px 0; }
+  .nc-link { min-height: 44px; display: inline-flex; align-items: center; vertical-align: middle; }
   .nc-sel { background-position: calc(100% - 14px) 20px, calc(100% - 10px) 20px; }
   .nc-more > summary { min-height: 40px; }
 }

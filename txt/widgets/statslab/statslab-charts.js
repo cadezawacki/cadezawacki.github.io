@@ -74,7 +74,7 @@
         var t = day(Date.UTC(y, 0, 1));
         if (t >= lo - 1e-9 && t <= hi + 1e-9) ticks.push({ v: t, s: String(y) });
       }
-    } else if (span > 50) {
+    } else if (span / want > 16) {
       var months = span / 30.44 / want;
       step = months <= 1 ? 1 : months <= 2 ? 2 : months <= 3 ? 3 : months <= 6 ? 6 : 12;
       y = dLo.getUTCFullYear(); m = dLo.getUTCMonth();
@@ -88,7 +88,9 @@
     } else {
       var days = span / want;
       step = days <= 1 ? 1 : days <= 2 ? 2 : days <= 7 ? 7 : 14;
-      for (d = Math.ceil(lo / step) * step; d <= hi + 1e-9; d += step) {
+      // weekly ticks fall on Mondays (day 4 since 1970-01-01 was one)
+      var base = step >= 7 ? 4 : 0;
+      for (d = base + Math.ceil((lo - base) / step) * step; d <= hi + 1e-9; d += step) {
         var dd = new Date(d * 864e5);
         ticks.push({ v: d, s: MON[dd.getUTCMonth()] + ' ' + dd.getUTCDate() });
       }
@@ -139,7 +141,12 @@
     return { lo: nt.lo, hi: nt.hi, ticks: nt.ticks.map(function (v) { return { v: v, s: tick(v, nt.dec) }; }), dec: nt.dec };
   }
   function intTicks(max, n) {
-    var nt = eng().niceTicks(0, Math.max(1, max), n), step = Math.max(1, nt.step), hi = Math.ceil(max / step) * step || step;
+    var nt = eng().niceTicks(0, Math.max(1, max), n), step = Math.max(1, nt.step);
+    if (step !== Math.round(step)) {      // counts: whole-number steps only (2.5 → 5)
+      var p = Math.pow(10, Math.floor(Math.log10(step))), f = step / p;
+      step = (f <= 2 ? 2 : f <= 5 ? 5 : 10) * p;
+    }
+    var hi = Math.ceil(max / step) * step || step;
     var t = [];
     for (var v = 0; v <= hi + 1e-9; v += step) t.push({ v: v, s: tick(v, 0) });
     return { lo: 0, hi: hi, ticks: t };
@@ -155,7 +162,7 @@
       'V' + r1(y + h - r) + 'Q' + r1(x + w) + ' ' + r1(y + h) + ' ' + r1(x + w - r) + ' ' + r1(y + h) + 'H' + r1(x) + 'Z';
   }
   function tipAttr(s) { return ' data-tip="' + esc(s) + '"'; }
-  function axisTitle(x, y, s, theme, rot) { return text(x, y, s, { anchor: 'middle', color: theme.faint, rot: rot }); }
+  function axisTitle(x, y, s, theme, rot) { return text(x, y, s, { anchor: 'middle', color: theme.muted, rot: rot }); }
 
   // ---------------------------------------------------------------------------
   // Histogram. d = { edges, counts, label, normal: { mean, sd } | null }

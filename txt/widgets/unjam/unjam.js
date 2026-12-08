@@ -638,8 +638,9 @@
     return out;
   }
   function normalizeData(d) {
-    var out = { v: 1, best: {}, daily: {}, mine: {}, gone: {} }, k;
+    var out = { v: 1, best: {}, daily: {}, mine: {}, gone: {}, end: {} }, k;
     if (!d || typeof d !== 'object') return out;
+    if (d.end && typeof d.end === 'object') for (k in d.end) if (own(d.end, k) && /^[0-4]$/.test(k)) { var e = num(d.end[k], 0, 1e7); if (e) out.end[k] = e; }
     if (d.best && typeof d.best === 'object') for (k in d.best) if (own(d.best, k) && /^[\w:-]{1,72}$/.test(k)) { var b = normRes(d.best[k]); if (b) out.best[k] = b; }
     if (d.daily && typeof d.daily === 'object') for (k in d.daily) if (own(d.daily, k) && isDay(k)) { var y = normRes(d.daily[k], true); if (y) out.daily[k] = y; }
     if (d.gone && typeof d.gone === 'object') for (k in d.gone) if (own(d.gone, k) && isCode(k)) { var g = num(d.gone[k], 0, 1e11); if (g != null) out.gone[k] = g; }
@@ -661,8 +662,9 @@
   // daily, every saved lot, deletions win over older saves.
   function mergeData(a, b) {
     a = normalizeData(a); b = normalizeData(b);
-    var out = { v: 1, best: {}, daily: {}, mine: {}, gone: {} }, k;
+    var out = { v: 1, best: {}, daily: {}, mine: {}, gone: {}, end: {} }, k;
     [a, b].forEach(function (src) {
+      for (k in src.end) out.end[k] = Math.max(out.end[k] || 0, src.end[k]);
       for (k in src.best) out.best[k] = better(out.best[k], src.best[k]);
       for (k in src.daily) out.daily[k] = better(out.daily[k], src.daily[k]);
       for (k in src.gone) out.gone[k] = Math.max(out.gone[k] || 0, src.gone[k]);

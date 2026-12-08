@@ -366,6 +366,9 @@ eq(run('rule: <date>: <number>\ntype: line\nstyle: box\nheight: 3\nper: day', LN
 eq(run('rule: <number>\nagg: sum\ntype: progress\ngoal: 100', '20\n30', 30).lines, ['███████░░░░░░░ 50%  50 / 100'], 'progress');
 eq(run('rule: <number>\nagg: sum\ntype: progress\ngoal: 40', '20\n30', 30).lines, ['██████████████ 125%  50 / 40 ✓'], 'progress past the goal');
 eq(run('rule: <date>: <number>\nper: day\ntype: table', '2026-12-01: 1\n2026-12-02: 3', 20).lines, ['date   number', '─────────────', 'Dec 1       1', 'Dec 2       3'], 'table');
+eq(run('checklist:\ntype: progress', '- [x] a\n- [ ] b\n- [x] c\n- [x] d', 30).lines, ['████████████▊░░░░ 75%  3 / 4'], 'checklist progress: the goal is every item');
+eq(run('rule: <word:item> <money:cost>\nx: item\ntype: table', 'rent $1,450\nfood $115.95\ntea $9.75', 30).lines,
+  ['item       cost', '───────────────', 'rent  $1,450.00', 'food    $115.95', 'tea       $9.75'], 'table money keeps cents in every row');
 eq(run('rule: <date>: <number>\ntype: stats', '2026-12-01: 1\n2026-12-02: 3\n2026-12-03: 2', 30).lines,
   ['entries  3', 'total    6', 'average  2', 'median   2', 'lowest   1 · Dec 1', 'highest  3 · Dec 2', 'latest   2 · Dec 3', 'change   +1 (+100%)', 'trend    ▁█▅'], 'stats');
 eq(run('rule: <number>\ntype: histogram\nbins: 2', '1\n2\n3\n4\n4', 24).lines, ['0–2 │████████▌         1', '2–4 │█████████████████ 2', '4–6 │█████████████████ 2'], 'histogram');

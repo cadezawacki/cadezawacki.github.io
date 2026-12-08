@@ -585,10 +585,10 @@
     // After a log: the title's rating follows its latest rated entry; a liked
     // entry likes the title; logging a watchlist title takes it off the
     // watchlist; a book / show logged as finished is done.
-    function afterEntry(s, tid, nowS) {
+    function afterEntry(s, tid, nowS, known) {
       var t = s.t[tid];
       if (!t) return;
-      var list = entriesOf(s, tid), ch = {};
+      var list = known ? known.slice().sort(cmpEntryDesc) : entriesOf(s, tid), ch = {};
       var rated = list.filter(function (e) { return e.r; });
       if (rated.length && rated[0].r !== t.r) ch.r = rated[0].r;
       if (list.length && list[0].lk && !t.lk) ch.lk = 1;
@@ -1024,6 +1024,27 @@
       var scale = opts.scale || detectScale(rows.map(function (r) { return col(r, 'rating'); }));
       var res = { rows: rows.length, entries: 0, titles: 0, watch: 0, rated: 0, dupes: 0, skipped: 0, scale: scale };
       var touched = {};
+      // Lookups built once (a big import would otherwise rescan every title and entry per row).
+      var byName = {}, byIm = {}, byIsbn = {}, ents = {};
+      var addIdx = function (t) {
+        var nk = t.k + '|' + fold(t.n);
+        (byName[nk] = byName[nk] || []).push(t.id);
+        if (t.im) byIm[t.im] = t.id;
+        if (t.isbn) byIsbn[t.isbn] = t.id;
+      };
+      for (var k0 in s.t) if (own(s.t, k0)) addIdx(s.t[k0]);
+      for (var k1 in s.e) if (own(s.e, k1)) (ents[s.e[k1].t] = ents[s.e[k1].t] || []).push(s.e[k1]);
+      var find = function (kind, name, year, im, isbn) {
+        if (im && s.t[byIm[im]]) return s.t[byIm[im]];
+        if (isbn && s.t[byIsbn[isbn]]) return s.t[byIsbn[isbn]];
+        var hit = null, loose = [];
+        (byName[kind + '|' + fold(name)] || []).forEach(function (id) {
+          var t = s.t[id];
+          if (!t) return;
+          if (year && t.y) { if (t.y === year) hit = hit || t; } else loose.push(t);
+        });
+        return hit || (loose.length === 1 ? loose[0] : null);
+      };
       rows.forEach(function (row) {
         var name = cleanText(col(row, 'name'), NAME_MAX);
         if (!name) { res.skipped++; return; }
@@ -1036,19 +1057,24 @@
         var wants = /want|to.?read|to.?watch|watchlist|backlog|plan/.test(col(row, 'status').toLowerCase());
         var mode = wants ? 'watch' : d ? '' : opts.noDate || 'auto';
         if (mode === 'skip') { res.skipped++; return; }
-        var t = findTitle(s, kind, name, year, im, isbn);
+        var t = find(kind, name, year, im, isbn);
         var fields = { k: kind, n: name, y: year || null, im: im || null, isbn: isbn || null,
           by: cleanList(col(row, 'creator'), BY_MAX, null, MAX_BY), pg: int(col(row, 'pages'), 1, 50000) || null, rt: int(col(row, 'runtime'), 1, 2000) || null };
         if (!t) {
           fields.id = freeTitleId(s, im ? 'im:' + im : isbn ? 'ib:' + isbn : manualId(kind, name, year));
           t = upsertTitle(s, fields, nowS);
           if (!t) { res.skipped++; return; }
+          addIdx(t);
           res.titles++;
         } else {
           var fill = {};
           ['y', 'im', 'isbn', 'pg', 'rt'].forEach(function (f) { if (fields[f] && !t[f]) fill[f] = fields[f]; });
           if (fields.by.length && !t.by) fill.by = fields.by;
-          if (Object.keys(fill).length) t = editTitle(s, t.id, fill, nowS);
+          if (Object.keys(fill).length) {
+            t = editTitle(s, t.id, fill, nowS);
+            if (t.im) byIm[t.im] = t.id;
+            if (t.isbn) byIsbn[t.isbn] = t.id;
+          }
         }
         if (mode) {
           if (mode === 'auto' && (r || lk)) {
@@ -1060,16 +1086,17 @@
         }
         var rv = cleanLong(col(row, 'review'), REVIEW_MAX);
         var eid = 'i' + hash(t.id + '|' + d + '|' + r + '|' + rv.slice(0, 60)).slice(0, 18);
-        var dupe = own(s.e, eid) || (entriesOf(s, t.id).some(function (e) { return e.d === d && (e.r || 0) === r && (e.rv || '') === rv; }));
+        var dupe = own(s.e, eid) || ((ents[t.id] || []).some(function (e) { return e.d === d && (e.r || 0) === r && (e.rv || '') === rv; }));
         if (dupe || own(s.gone, eid)) { res.dupes++; return; }
         var e = normEntry({ id: eid, t: t.id, d: d, r: r, lk: lk, rw: yes(col(row, 'rewatch')) ? 1 : 0, rv: rv, sp: col(row, 'spoiler'),
           tg: col(row, 'tags'), wh: col(row, 'where'), wi: col(row, 'with'), ep: col(row, 'episode'), c: nowS, u: nowS });
         if (!e) { res.skipped++; return; }
         s.e[e.id] = e;
+        (ents[t.id] = ents[t.id] || []).push(e);
         touched[t.id] = 1;
         res.entries++;
       });
-      Object.keys(touched).forEach(function (id) { afterEntry(s, id, nowS); });
+      Object.keys(touched).forEach(function (id) { afterEntry(s, id, nowS, ents[id]); });
       return res;
     }
     var DIARY_COLS = ['Date', 'Name', 'Year', 'Kind', 'Rating', 'Liked', 'Rewatch', 'Review', 'Spoiler', 'Tags', 'Where', 'With', 'Episode', 'Creator', 'IMDb', 'ISBN', 'Pages', 'Runtime'];
@@ -1385,7 +1412,7 @@
   function posterHtml(t, size) {
     var src = posterMem.get(t.id);
     return '<span class="mdy-pst ' + (size || 'sm') + ' mdy-h-' + hueOf(t) + (src ? ' has' : '') + '" data-pid="' + esc(t.id) + '" aria-hidden="true">' +
-      '<i>' + esc(size === 'lg' || size === 'md' ? t.n : initials(t.n)) + '</i>' +
+      '<i>' + esc(size === 'lg' ? t.n : initials(t.n)) + '</i>' +
       (src ? '<img alt="" draggable="false" decoding="async" src="' + esc(src) + '">' : '') + '</span>';
   }
   function memSet(id, src) {
@@ -1921,7 +1948,7 @@
     // Decades run continuously from the oldest to the newest, empty ones included.
     var dk = Object.keys(st.decades).map(Number).sort(function (a, b) { return a - b; });
     if (dk.length > 1) { var d0 = dk[0], d1 = dk[dk.length - 1]; dk = []; for (var dd = Math.max(d0, d1 - 150); dd <= d1; dd += 10) dk.push(dd); }
-    if (dk.length) out += colChart('By decade of release', dk.map(function (d) { return [dk.length > 8 && d % 20 ? '' : (dk.length > 6 ? "'" : '') + String(d).slice(-2), st.decades[d] || 0, d + 's']; }), 'entries', ['Decade', 'Entries']);
+    if (dk.length) out += colChart('By decade of release', dk.map(function (d) { return [dk.length > 8 && d % 20 ? '' : (dk.length > 6 ? "'" + String(d).slice(-2) : String(d).slice(-2) + 's'), st.decades[d] || 0, d + 's']; }), 'entries', ['Decade', 'Entries']);
     var wd = [];
     for (var i = 0; i < 7; i++) { var dI = (i + prefs.wk) % 7; wd.push([Model.DOW[dI].charAt(0), st.dow[dI], Model.DOW[dI]]); }
     out += colChart('By weekday', wd, 'entries', ['Weekday', 'Entries']);
@@ -2027,7 +2054,7 @@
     else out += '<div class="mdy-ents">' + es.map(function (e) { return entryCard(t, e); }).join('') + '</div>';
     if (t.k === 'b') out += quotesBlock(t);
     out += '<div class="mdy-sec">' + ml('Notes') + '<span class="mdy-fine">private · synced</span></div>' +
-      '<textarea class="mdy-ta mdy-notes" data-k="notes" rows="3" maxlength="' + Model.NOTE_MAX + '" placeholder="Thoughts, who recommended it, where to stream it…">' + esc(t.nt || '') + '</textarea>';
+      '<textarea class="mdy-ta mdy-notes" data-k="notes" rows="3" maxlength="' + Model.NOTE_MAX + '" placeholder="' + (t.k === 'b' ? 'Thoughts, who recommended it, which edition…' : 'Thoughts, who recommended it, where to stream it…') + '">' + esc(t.nt || '') + '</textarea>';
     var inLists = Object.keys(state.l).map(function (id) { return state.l[id]; }).filter(function (L) { return L.it.indexOf(t.id) >= 0; });
     if (inLists.length) out += '<div class="mdy-sec">' + ml('In your lists') + '</div><div class="mdy-gs">' + inLists.map(function (L) {
       return '<button type="button" class="mdy-g btn" data-act="list" data-l="' + L.id + '">' + esc(L.nm) + '</button>';
@@ -2154,10 +2181,10 @@
     if (!el) return;
     var q = qText(), r = P.res[k];
     if (q.length < 2 || !r) { el.innerHTML = ''; return; }
+    if (r.off) { el.innerHTML = k === searchKinds()[0] ? '<div class="mdy-none">You’re offline — add it by hand below; you can fetch details later.</div>' : ''; return; }
     var head = '<div class="mdy-sec">' + ml(K[k].plural) + (r.ok && r.ok.length ? '<span class="mdy-src">via ' + esc(r.ok.filter(function (x, i, a) { return a.indexOf(x) === i; }).join(' + ')) + '</span>' : '') + '</div>';
     var body;
     if (r.busy) body = '<div class="mdy-skel"><i></i><i></i><i></i></div>';
-    else if (r.off) body = '<div class="mdy-none">Offline — add it by hand below; you can fetch details later.</div>';
     else if (r.err || (!r.list.length && r.failed && r.failed.length)) body = '<div class="mdy-none">Couldn’t reach ' + esc((r.failed && r.failed.length ? r.failed.filter(function (x, i, a) { return a.indexOf(x) === i; }) : ['the source']).join(' or ')) + '. <button type="button" class="mdy-link" data-act="retry">Try again</button></div>';
     else if (!r.list.length) body = '<div class="mdy-none">No ' + K[k].nouns + ' match “' + esc(q) + '”.</div>';
     else body = r.list.slice(0, 10).map(function (x, i) { return resultRow(k, x, i); }).join('');
@@ -2303,7 +2330,7 @@
     var bits = [kk.label]; if (x.k === 't' && x.span) bits.push(x.span); else if (x.y) bits.push(String(x.y));
     if (x.rt && x.k === 'm') bits.push(fmtRuntime(x.rt)); if (x.pg) bits.push(x.pg + ' pages'); if (x.eps && x.eps.length) bits.push(Model.plural(x.eps.length, 'season'));
     var h = sheetHead(ex ? 'In your diary' : 'Add to your diary') +
-      '<div class="mdy-addh"><span class="mdy-pst md mdy-h-' + HUES[Model.hue(x.n)] + (x.img ? ' has' : '') + '" aria-hidden="true"><i>' + esc(x.n) + '</i>' +
+      '<div class="mdy-addh"><span class="mdy-pst md mdy-h-' + HUES[Model.hue(x.n)] + (x.img ? ' has' : '') + '" aria-hidden="true"><i>' + esc(initials(x.n)) + '</i>' +
       (x.img ? '<img alt="" decoding="async" referrerpolicy="no-referrer" src="' + esc(x.img) + '">' : '') + '</span>' +
       '<div class="mdy-dinfo">' + ml(esc(bits.join(' · '))) + '<h3 class="mdy-dname">' + esc(x.n) + '</h3>' +
       (x.by && x.by.length ? '<div class="mdy-dby">' + (x.k === 'm' ? 'Directed by ' : x.k === 'b' ? 'By ' : 'On ') + esc(x.by.join(', ')) + '</div>' : '') +
@@ -3383,6 +3410,19 @@
       if (dk === 'tv-s' || dk === 'tv-e') { e.preventDefault(); P.main.querySelector('[data-act="tv-set"]').click(); return; }
       if (dk === 'quote-p') { e.preventDefault(); P.main.querySelector('[data-act="quote-add"]').click(); return; }
       if (dk === 'page') { e.preventDefault(); t.blur(); return; }
+      return;
+    }
+    // Tabs: arrows move along the row and select.
+    if ((k === 'ArrowLeft' || k === 'ArrowRight') && t.getAttribute && t.getAttribute('role') === 'tab') {
+      var tabs = [].slice.call(t.parentNode.querySelectorAll('[role="tab"]')), ti = tabs.indexOf(t);
+      var nt = tabs[(ti + (k === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+      e.preventDefault(); e.stopPropagation();
+      if (nt) {
+        var sel = nt.getAttribute('data-act') === 'kind' ? '[data-act="kind"][data-k="' + nt.getAttribute('data-k') + '"]' : nt.getAttribute('data-act') === 'view' ? '[data-act="view"][data-v="' + nt.getAttribute('data-v') + '"]' : '[data-act="syear"][data-y="' + nt.getAttribute('data-y') + '"]';
+        nt.click();
+        var again = P.root.querySelector(sel);
+        if (again) again.focus();
+      }
       return;
     }
     // Arrow keys walk the search results.

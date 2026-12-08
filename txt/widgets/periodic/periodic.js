@@ -523,10 +523,15 @@
       if (p.ds[0] === day) return;
       p.ds = [day, p.ds[0] === day - 1 ? p.ds[1] + 1 : 1];
     }
-    // One answer about element z.
+    // One answer about element z. Leitner rules: a right answer moves the element up a box
+    // only when it was due (new elements are due at once), so mastery takes spaced days;
+    // a miss sends it back down and makes it due now.
     function record(p, z, ok, day, secs) {
       var m = p.m[z] ? p.m[z].slice() : [0, day, 0, 0, 0];
-      if (ok) { m[0] = Math.min(6, m[0] + 1); m[2]++; m[1] = day + INTERVALS[m[0]]; }
+      if (ok) {
+        if (m[1] <= day) { m[0] = Math.min(6, m[0] + 1); m[1] = day + INTERVALS[m[0]]; }
+        m[2]++;
+      }
       else { m[0] = m[0] > 2 ? 1 : 0; m[3]++; m[1] = day; }
       m[4] = secs;
       p.m[z] = m;
@@ -881,9 +886,12 @@
     var ed = Cade.editor;
     if (!ed || !text) return;
     if (ed.state.readOnly) { toast('Read-only mode — editing is locked', 'error', 2000); return; }
-    var sel = ed.state.selection.main, line = ed.state.doc.lineAt(sel.from);
-    var pre = sel.from > line.from ? '\n\n' : (line.number > 1 && ed.state.doc.line(line.number - 1).text.trim() ? '\n' : '');
-    ed.dispatch(ed.state.replaceSelection(pre + text), { userEvent: 'input', scrollIntoView: true });
+    // Keep the block on its own lines, with a blank line from any text around it
+    // (a Markdown table would otherwise swallow the next line as a row).
+    var doc = ed.state.doc, sel = ed.state.selection.main, line = doc.lineAt(sel.from), end = doc.lineAt(sel.to);
+    var pre = sel.from > line.from ? '\n\n' : (line.number > 1 && doc.line(line.number - 1).text.trim() ? '\n' : '');
+    var post = sel.to < end.to ? '\n' : '';   // at a line end, that line break already leaves a blank line
+    ed.dispatch(ed.state.replaceSelection(pre + text + post), { userEvent: 'input', scrollIntoView: true });
     toast('Inserted ' + what + ' into the note', 'success', 1500);
   }
 
@@ -1459,7 +1467,7 @@
   }
   function resumeFill() {
     var f = P && P.qz.fill;
-    if (!f || f.done || !f.paused || P.qz.screen !== 'fill') return;
+    if (!f || f.done || !f.paused || P.qz.screen !== 'fill' || P.tab !== 'quiz' || isMin() || document.hidden) return;
     f.paused = false; f.start = Date.now();
     startFillTimer();
   }
@@ -1761,6 +1769,8 @@
     if ((b = t.closest('[data-start]'))) { startRound(b.getAttribute('data-start')); return; }
     if ((b = t.closest('[data-fill]'))) { startFill(b.getAttribute('data-fill')); return; }
     if ((b = t.closest('[data-ans]'))) { answer(b.getAttribute('data-ans')); return; }
+    // Tapping the table's empty space drops a group / period highlight.
+    if (P.hl && t.closest('.pt-scroll') && !t.closest('button')) { P.hl = null; renderLegend(); applyDim(); return; }
     if ((b = t.closest('.pt-cell[data-z]'))) {
       var z = +b.getAttribute('data-z');
       if (b.closest('.pt-qgrid')) { answer(String(z)); return; }
@@ -1790,7 +1800,12 @@
   function onInput(e) {
     var t = e.target;
     if (t === P.searchIn) { P.searchOpen = true; runSearch(t.value); return; }
-    if (t.classList.contains('pt-trange')) { setT(Model.sliderToK(+t.value), 'range'); return; }
+    if (t.classList.contains('pt-trange')) {
+      // Dragging fires faster than frames: repaint at most once per frame.
+      P.tPending = Model.sliderToK(+t.value);
+      if (!P.tRaf) P.tRaf = requestAnimationFrame(function () { if (!P) return; P.tRaf = 0; setT(P.tPending, 'range'); });
+      return;
+    }
   }
   function onChange(e) {
     var t = e.target;
@@ -1907,6 +1922,7 @@
   function cleanup() {
     if (!P) return;
     clearTimeout(P.autoT); clearInterval(P.fillT);
+    if (P.tRaf) cancelAnimationFrame(P.tRaf);
     if (P.ro) try { P.ro.disconnect(); } catch (x) {}
     if (P.win) try { P.win.removeEventListener('resize', P.onResize); } catch (x) {}
     document.removeEventListener('visibilitychange', onVis);
@@ -1986,9 +2002,9 @@
 
   Cade.registerWidget({
     name: 'Periodic Table',
-    description: 'All 118 elements with facts, trend heatmaps, a phase-by-temperature slider, compare and quizzes',
+    description: 'All 118 elements — facts, trend heatmaps, phase by temperature, compare, insert as a table & quizzes',
     icon: '⚛️',
-    tags: 'periodic table,elements,element,chemistry,science,atom,atomic,heatmap,electronegativity,ionization,radius,density,melting point,boiling point,phase,electron configuration,quiz,learn,study,flash cards,school',
+    tags: 'game,learn,learning,quiz,periodic table,elements,element,chemistry,science,atom,atomic,atomic number,atomic weight,heatmap,electronegativity,ionization energy,atomic radius,density,melting point,boiling point,phase,electron configuration,flash cards,study,school,fun',
     open: open,
     close: close
   });

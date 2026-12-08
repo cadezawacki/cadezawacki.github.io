@@ -46,7 +46,7 @@
   function clock(ms) { return M.fmtMin(M.LOCAL.min(ms), P.h12); }
   function rel(ms, now) {
     var d = ms - now;
-    if (Math.abs(d) < MIN) return 'now';
+    if (Math.abs(d) < MIN) return 'just now';
     return d > 0 ? 'in ' + M.fmtDur(d) : M.fmtDur(d) + ' ago';
   }
   function dayWord(k, t) {
@@ -315,7 +315,7 @@
     var todays = dv.prn.filter(function (r) { return r.m === m.id; });
     var pill = '';
     if (!chk.gapOk || !chk.maxOk) pill = '<span class="mz-pill warn" title="' + esc(!chk.gapOk ? 'At least ' + M.fmtDur(s.gap * MIN) + ' between doses' : 'Max ' + M.amount(m.form, s.max) + ' in 24 h') + '">' + (chk.okAt === Infinity ? 'Over the 24 h max' : 'OK after ' + esc(clockOn(chk.okAt, P.today))) + '</span>';
-    return '<div class="mz-row mz-prn mz-c-' + cat(m) + '">' +
+    return '<div class="mz-row mz-prn mz-c-' + cat(m) + (pill ? ' multi' : '') + '">' +
       '<button type="button" class="mz-rinfo" data-act="prn" data-id="' + m.id + '" title="Log a dose with a time, amount or note">' + glyph(m) +
         '<span class="mz-tx"><span class="mz-name">' + esc(M.medLabel(m)) + kindTag(m) + '</span><span class="mz-meta">' + esc(meta.join(' · ')) + '</span>' +
         (todays.length ? '<span class="mz-meta mz-today">Today: ' + todays.map(function (r) { return esc(clock(r.t)) + (r.q !== s.q ? ' (' + M.fmtNum(r.q) + ')' : ''); }).join(', ') + '</span>' : '') + '</span></button>' +
@@ -666,7 +666,6 @@
     var x = function (t) { return PAD.l + (t - t0) / (t1 - t0) * pw; }, y = function (v) { return PAD.t + ph / 2 - Math.max(-Y, Math.min(Y, v)) / Y * ph / 2; };
     var body = '<rect class="band" x="' + PAD.l + '" width="' + pw + '" y="' + f1(y(cfg.late)) + '" height="' + f1(y(-cfg.early) - y(cfg.late)) + '"/>';
     body += yGrid(W, [Y, 0, -Y], y, function (v) { return v ? (v > 0 ? '+' : '−') + Math.abs(v) : '0'; });
-    body += '<text class="yl2" x="' + (PAD.l + 4) + '" y="' + (PAD.t + 10) + '">late</text><text class="yl2" x="' + (PAD.l + 4) + '" y="' + (H - PAD.b - 4) + '">early</text>';
     body += xTicks(from, to, function (k) { return x(z.at(k, 0)); }, H, W);
     var pts = [], seen = {}, on = 0;
     list.forEach(function (p) {
@@ -681,7 +680,7 @@
     var ids = Object.keys(seen), med = M.median(list.map(function (p) { return p.d; }));
     var head = list.length ? '<b class="mz-big">' + Math.round(on / list.length * 100) + '%</b><span>on time · typically ' + esc(med === 0 ? 'right on time' : M.signedMin(med) + (med > 0 ? ' late' : ' early')) + ' · ' + plural(list.length, 'dose') + '</span>' :
       '<span>Take a scheduled dose and its timing shows up here.</span>';
-    var leg = ids.length > 1 ? legend(ids.map(function (id) { return ['dot mz-c-' + cat(seen[id]), M.medLabel(seen[id])]; }).concat([['band', 'On-time window']])) : legend([['band', 'On-time window (−' + cfg.early + ' to +' + cfg.late + ' min)']]);
+    var leg = legend((ids.length > 1 ? ids.map(function (id) { return ['dot mz-c-' + cat(seen[id]), M.medLabel(seen[id])]; }) : []).concat([['band', 'On time (−' + cfg.early + ' to +' + cfg.late + ' min)'], ['', 'Minutes from planned · above 0 = late']]));
     var rows = list.slice(-60).reverse().map(function (p) { var m = find(p.m); return [esc(M.fmtMD(p.k)), esc(m ? M.medLabel(m) : ''), esc(clock(p.p)), esc(clock(p.t)), esc(M.signedMin(p.d))]; });
     var note = list.length > 60 ? '<p class="mz-help">The latest 60 of ' + list.length + '.</p>' : '';
     return chartBox('tim', 'Dose timing', '', head, list.length ? svg(W, H, body) : '', leg, tbl(['Day', 'Medication', 'Planned', 'Taken', 'Off by'], rows, [0, 0, 1, 1, 1]) + note);
@@ -718,13 +717,13 @@
       var dpath = 'M' + f1(x(roll[0].t)) + ' ' + f1(y(roll[0].v));
       for (var j = 1; j < roll.length; j++) dpath += 'H' + f1(x(roll[j].t)) + 'V' + f1(y(roll[j].v));
       dpath += 'H' + f1(x(t1));
-      body += '<path class="ln mz-c-' + c + '" d="' + dpath + '"/>';
+      body += '<path class="ln ink" d="' + dpath + '"/>';
     }
     P.cinfo['prn:' + m.id] = { W: W, H: H, pts: pts, mode: 'x' };
     var most = 0; for (k in peak) if (peak[k] > most) most = peak[k];
-    var head = doses ? '<b class="mz-big">' + doses + '</b><span>' + (doses === 1 ? 'dose' : 'doses') + ' on ' + days + ' of ' + n + ' days · ' + esc(M.amount(m.form, M.round2(used))) + ' · most in 24 h ' + esc(M.fmtNum(most) + (sc.max ? ' of ' + M.fmtNum(sc.max) : '')) + '</span>' :
+    var head = doses ? '<b class="mz-big">' + doses + '</b><span>' + (doses === 1 ? 'dose' : 'doses') + ' on ' + days + ' of ' + n + ' days · ' + esc(M.amount(m.form, M.round2(used))) + ' · most in 24 h: ' + esc(M.fmtNum(most) + (sc.max ? ' (limit ' + M.fmtNum(sc.max) + ')' : '')) + '</span>' :
       '<span>No as-needed doses in this range.</span>';
-    var leg = legend([['sq soft mz-c-' + c, 'Per day'], ['ln2 mz-c-' + c, 'Rolling 24 h']].concat(sc.max ? [['lim', '24 h max']] : []));
+    var leg = legend([['sq soft mz-c-' + c, 'Taken per day'], ['ln2 ink', 'Rolling 24-hour total']].concat(sc.max ? [['lim', '24 h max']] : []));
     var rows = [];
     for (k = to; k >= from; k = M.addDays(k, -1)) if (daily[k]) rows.push([esc(M.fmtMD(k)), daily[k].n, esc(M.fmtNum(daily[k].q)), esc(M.fmtNum(peak[k]))]);
     return chartBox('prn:' + m.id, 'As needed · ' + M.medLabel(m), '', head, doses ? svg(W, H, body) : '', doses ? leg : '', tbl(['Day', 'Doses', 'Amount', 'Most in 24 h'], rows, [0, 1, 1, 1]));
@@ -744,7 +743,7 @@
     var ymax = niceMax(Math.max(top, lvl, 1) * 1.08), x = function (t) { return PAD.l + (t - t0) / (tEnd - t0) * pw; }, y = function (v) { return PAD.t + ph * (1 - Math.max(0, v) / ymax); };
     var body = yGrid(W, [0, ymax / 2, ymax], y, function (v) { return M.fmtNum(v); });
     body += xTicks(from, z.key(tEnd), function (kk) { return x(z.at(kk, 0)); }, H, W);
-    if (lvl) body += '<line class="ref" x1="' + PAD.l + '" x2="' + (W - PAD.r) + '" y1="' + f1(y(lvl)) + '" y2="' + f1(y(lvl)) + '"/><text class="liml" x="' + (W - PAD.r - 2) + '" y="' + f1(y(lvl) - 4) + '">refill at ' + esc(M.fmtNum(Math.ceil(lvl))) + '</text>';
+    if (lvl) body += '<line class="ref" x1="' + PAD.l + '" x2="' + (W - PAD.r) + '" y1="' + f1(y(lvl)) + '" y2="' + f1(y(lvl)) + '"/><text class="liml st" x="' + (PAD.l + 4) + '" y="' + f1(y(lvl) - 4) + '">refill at ' + esc(M.fmtNum(Math.ceil(lvl))) + '</text>';
     var d = 'M' + f1(x(ser[0].t)) + ' ' + f1(y(ser[0].v)), pts = [];
     pts.push({ x: x(ser[0].t), y: y(ser[0].v), tip: '<b>' + esc(M.fmtMD(z.key(ser[0].t))) + '</b>' + esc(M.amount(m.form, ser[0].v)) + ' on hand' });
     for (var i = 1; i < ser.length; i++) {
@@ -944,7 +943,7 @@
       P.rep = M.report(S(), rg[0], rg[1], Date.now(), Z(), { h12: P.h12, notes: notes });
       P.rhtml = reportHtml(P.rep);
     }
-    var presets = [['30', 'Last 30 days'], ['90', '90 days'], ['month', 'This month'], ['last', 'Last month'], ['custom', 'Custom']];
+    var presets = [['30', '30 days'], ['90', '90 days'], ['month', 'This month'], ['last', 'Last month'], ['custom', 'Custom']];
     out.push(['rc', '<section class="mz-box"><div class="mz-box-h"><span class="mz-ml">Report for your doctor</span></div>' +
       '<div class="mz-seg wrap" role="group" aria-label="Dates">' + presets.map(function (p) {
         return '<button type="button" data-act="rp-preset" data-v="' + p[0] + '" aria-pressed="' + (r.preset === p[0]) + '"' + (r.preset === p[0] ? ' class="on"' : '') + '>' + p[1] + '</button>';
@@ -978,10 +977,10 @@
     var prev = line.number > 1 ? doc0.line(line.number - 1).text : null, next = line.number < doc0.lines ? doc0.line(line.number + 1).text : null;
     var pl = M.insertPlan(line.text, line.from, line.to, prev, next, md);
     ed.dispatch({ changes: { from: pl.from, to: pl.to, insert: pl.insert }, selection: { anchor: pl.from + pl.cursor }, scrollIntoView: true, userEvent: 'input' });
-    toast('Report added to the note', 'success', 1800);
+    say('Report added to the note at the cursor', 'success');
   }
   function copyText(s, okMsg) {
-    var ok = function () { toast(okMsg, 'success', 1600); };
+    var ok = function () { say(okMsg, 'success'); };
     var fallback = function () {
       var ta = document.createElement('textarea');
       ta.value = s; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0'; ta.style.top = '0';
@@ -1031,7 +1030,7 @@
     var blocks = [
       ['who', who(m, 'Planned ' + clock(slot.p) + ' · ' + M.fmtDay(slot.k) + ' · ' + stTxt)],
       st === 'skipped' ? ['sk', '<p class="mz-help">Skipped' + (rec.r ? ' — “' + esc(rec.r) + '”' : '') + '. If you did take it, log it below.</p>'] : null,
-      ['f', '<div class="mz-grid2">' + field(taken ? 'Taken at' : 'When you took it', '<input type="datetime-local" class="mz-in" data-f="t" value="' + d.t + '" max="' + dtVal(now) + '">') + field('Amount', amt('q', d.q, m.form)) + '</div>'],
+      ['f', '<div class="mz-grid2 dt">' + field(taken ? 'Taken at' : 'When you took it', '<input type="datetime-local" class="mz-in" data-f="t" value="' + d.t + '" max="' + dtVal(now) + '">') + field('Amount', amt('q', d.q, m.form)) + '</div>'],
       ['n', field('Note <i>optional</i>', txt('r', d.r, ' maxlength="200" placeholder="How you felt, a side effect…"'))],
       err(d),
     ].filter(Boolean);
@@ -1079,7 +1078,7 @@
     if (sc.max) rule.push('max ' + M.amount(m.form, sc.max) + ' in 24 h');
     return { title: 'Log an as-needed dose', blocks: [
       ['who', who(m, rule.join(' · '))],
-      ['f', '<div class="mz-grid2">' + field('When', '<input type="datetime-local" class="mz-in" data-f="t" value="' + d.t + '" max="' + dtVal(now) + '">') + field('Amount', amt('q', d.q, m.form)) + '</div>'],
+      ['f', '<div class="mz-grid2 dt">' + field('When', '<input type="datetime-local" class="mz-in" data-f="t" value="' + d.t + '" max="' + dtVal(now) + '">') + field('Amount', amt('q', d.q, m.form)) + '</div>'],
       ['n', field('Note <i>optional</i>', txt('r', d.r, ' maxlength="200" placeholder="What it was for, how it helped…"'))],
       ['~chk', '<div>' + warn + '</div>'],
       err(d),
@@ -1093,7 +1092,7 @@
     if (r.st !== 't') return { title: 'Skipped dose', blocks: [['who', who(m, meta)], ['sk', '<p class="mz-help">Skipped' + (r.r ? ' — “' + esc(r.r) + '”' : '') + '.</p>']], foot: foot(bt('r-del', 'Delete', 'danger'), bt('sheet-x', 'Done', 'primary')) };
     return { title: 'Edit dose', blocks: [
       ['who', who(m, meta)],
-      ['f', '<div class="mz-grid2">' + field('Taken at', '<input type="datetime-local" class="mz-in" data-f="t" value="' + d.t + '" max="' + dtVal(Date.now()) + '">') + field('Amount', amt('q', d.q, m.form)) + '</div>'],
+      ['f', '<div class="mz-grid2 dt">' + field('Taken at', '<input type="datetime-local" class="mz-in" data-f="t" value="' + d.t + '" max="' + dtVal(Date.now()) + '">') + field('Amount', amt('q', d.q, m.form)) + '</div>'],
       ['n', field('Note <i>optional</i>', txt('r', d.r, ' maxlength="200"'))],
       err(d),
     ], foot: foot(bt('r-del', 'Delete', 'danger'), bt('r-save', 'Save', 'primary')) };
@@ -1106,7 +1105,7 @@
     var q = num(d.q, 0), after = (fc ? fc.n : 0) + q;
     return { title: 'Log a refill', blocks: [
       ['who', who(m, fc ? M.amount(m.form, fc.n) + ' on hand now' : 'Not counted yet')],
-      ['f', '<div class="mz-grid2">' + field('Quantity', amt('q', d.q, m.form, ' autofocus')) + field('Picked up', '<input type="datetime-local" class="mz-in" data-f="t" value="' + d.t + '" max="' + dtVal(now) + '">') + '</div>'],
+      ['f', '<div class="mz-grid2 dt">' + field('Quantity', amt('q', d.q, m.form, ' autofocus')) + field('Picked up', '<input type="datetime-local" class="mz-in" data-f="t" value="' + d.t + '" max="' + dtVal(now) + '">') + '</div>'],
       ['n', field('Note <i>optional</i>', txt('r', d.r, ' maxlength="200" placeholder="Pharmacy, cost…"'))],
       m.rl >= 0 ? ['rl', '<label class="mz-check"><input type="checkbox" data-f="dec"' + (d.dec ? ' checked' : '') + '><span>Count one refill as used <small>(' + plural(m.rl, 'refill') + ' left on the prescription)</small></span></label>'] : null,
       ['~after', '<p class="mz-help">' + (fc ? 'On hand after: <b class="mz-num">' + esc(M.fmtNum(after)) + '</b>' : 'This starts the count at <b class="mz-num">' + esc(M.fmtNum(q)) + '</b>. If you had some left, use Set count instead (or after).') + '</p>'],
@@ -1341,7 +1340,7 @@
     if (!m) { toast('Couldn’t save that medication', 'error'); return; }
     A.commit();
     closeSheet();
-    toast((d.id ? 'Saved ' : 'Added ') + M.medLabel(m), 'success', 1600);
+    say((d.id ? 'Saved ' : 'Added ') + M.medLabel(m), 'success');
     if (!d.id && P.view !== 'today' && P.view !== 'meds') setView('today');
     render();
   }
@@ -1381,7 +1380,7 @@
   function testReminder() {
     var hide = S().cfg.hide, title = '💊 ' + (hide ? 'Medication reminder' : 'Test reminder'), body = hide ? 'A dose is due.' : 'This is how a dose reminder looks.';
     if (A.notifyPerm() === 'granted') { try { new Notification(title, { body: body, tag: 'cade-meds-test' }); return; } catch (e) {} }
-    toast(title + ' — ' + body, 'info', 4000);
+    say(title + ' — ' + body, 'info', 4000);
   }
   function backup() {
     var data = JSON.stringify(Object.assign({ app: 'cade-meds' }, M.serialize(S())), null, 1);
@@ -1390,7 +1389,7 @@
     a.download = 'meds-backup-' + P.today + '.json';
     document.body.appendChild(a); a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-    toast('Backup downloaded — it isn’t encrypted, so keep it somewhere private', 'info', 3500);
+    say('Backup downloaded — it isn’t encrypted, so keep it somewhere private', 'info', 5000);
   }
   function restore(file) {
     if (!file) return;
@@ -1405,13 +1404,14 @@
       A.commit();
       render();
       if (P.sheet) renderSheet();
-      toast('Backup merged — ' + plural(inc.meds.length, 'medication') + ' in it, ' + (st.meds.length - before) + ' new here', 'success', 3000);
+      say('Backup merged — ' + plural(inc.meds.length, 'medication') + ' in it, ' + (st.meds.length - before) + ' new here', 'success', 4000);
     };
     rd.readAsText(file);
   }
 
   function openSheet(kind, o) {
     hideTip();
+    if (!P.undo) hideUndo();   // a plain message has been seen; it would sit over the sheet's title
     var ae = doc().activeElement;
     P.sheet = o || {};
     P.sheet.kind = kind;
@@ -1468,15 +1468,38 @@
   // =====================================================================================================
   function snap(id) { var r = S().log[id]; return r ? JSON.parse(JSON.stringify(r)) : null; }
   function restoreAll(list) { var ns = nowS(); list.forEach(function (x) { M.restoreRec(S(), x.prev, x.id, ns); }); A.commit(); render(); if (P.sheet) renderSheet(); }
-  function showUndo(msg, fn) {
+  // The status bar at the foot of the panel: confirmations (with Undo when there is one) and, while
+  // the panel is in view, reminders — so nothing piles up over the panel as app toasts.
+  function showUndo(msg, fn, ms) {
     if (!P) return;
-    P.undo = fn;
-    P.undoEl.innerHTML = '<span class="mz-undo-t">' + esc(msg) + '</span><button type="button" class="mz-btn sm" data-act="undo-bar">↶ Undo</button><button type="button" class="mz-ib sm" data-act="undo-x" aria-label="Dismiss" title="Dismiss">✕</button>';
+    P.undo = fn || null;
+    if (fn) P.pend = '';   // a fresh action: a queued reminder may be stale now, and Today shows what's due
+    P.undoEl.innerHTML = '<span class="mz-undo-t">' + esc(msg) + '</span>' + (fn ? '<button type="button" class="mz-btn sm" data-act="undo-bar">↶ Undo</button>' : '') +
+      '<button type="button" class="mz-ib sm" data-act="undo-x" aria-label="Dismiss" title="Dismiss">✕</button>';
     P.undoEl.hidden = false;
     clearTimeout(P.undoT);
-    P.undoT = setTimeout(hideUndo, 7000);
+    P.undoT = setTimeout(hideUndo, ms || (fn ? 7000 : 3500));
   }
-  function hideUndo() { if (!P) return; clearTimeout(P.undoT); P.undo = null; P.undoEl.hidden = true; P.undoEl.innerHTML = ''; }
+  function inView() { return !!(P && P.el && P.el.isConnected && !isMin() && !(P.el.ownerDocument || document).hidden); }
+  // A message from the panel: its own status bar when it's in view, else an app toast.
+  function say(msg, type, ms) {
+    if (inView() && type !== 'error') showUndo(msg, null, ms);
+    else toast(msg, type, ms);
+  }
+  // A reminder while the panel is in view; an Undo still on offer isn't replaced — the reminder follows it.
+  function notify(msg) {
+    if (!inView()) return false;
+    if (P.undo) P.pend = msg; else showUndo(msg, null, 9000);
+    render();
+    return true;
+  }
+  function hideUndo() {
+    if (!P) return;
+    clearTimeout(P.undoT);
+    P.undo = null; P.undoEl.hidden = true; P.undoEl.innerHTML = '';
+    var q = P.pend; P.pend = '';
+    if (q && inView()) showUndo(q, null, 9000);
+  }
   function changed(msg, undo) {
     A.commit();
     render();
@@ -1546,7 +1569,7 @@
       case 'rp-insert': insertReport(); break;
       case 'rp-copy': if (P.rep) copyText(M.reportMd(P.rep), 'Report copied as Markdown'); break;
       // ---- banners
-      case 'travel': A.resolveTravel(v === 'interval'); toast(v === 'interval' ? 'Doses stay on ' + M.zoneLabel(S().cfg.tz) + ' time' : 'Doses follow the clock here', 'success', 2200); render(); break;
+      case 'travel': A.resolveTravel(v === 'interval'); say(v === 'interval' ? 'Doses stay on ' + M.zoneLabel(S().cfg.tz) + ' time' : 'Doses follow the clock here', 'success'); render(); break;
       case 'perm-yes': A.askPermission(); render(); if (P.sheet) renderSheet(); break;
       case 'perm-no': A.local().ask = 1; A.saveLocal(); render(); break;
       // ---- doses
@@ -1615,7 +1638,7 @@
         m = find(id || (d && d.id));
         if (!m) break;
         openSheet('confirm', { title: 'Delete ' + m.name + '?', msg: 'This removes ' + esc(M.medLabel(m)) + ' and its whole history — every logged dose, refill and count — on all your devices. To keep the history, use <b>Stop taking</b> instead.', label: 'Delete', danger: true,
-          fn: function () { var nm = m.name; M.removeMed(S(), m.id, nowS()); P.med = null; A.commit(); closeSheet(); render(); toast(nm + ' deleted', 'info', 1800); } });
+          fn: function () { var nm = m.name; M.removeMed(S(), m.id, nowS()); P.med = null; A.commit(); closeSheet(); render(); say(nm + ' deleted', 'info'); } });
         break;
       // ---- undo bar
       case 'undo-bar': { var fn = P.undo; hideUndo(); if (fn) fn(); break; }
@@ -1742,13 +1765,13 @@
       // ---- settings
       case 'cfg': { var patchC = {}; patchC[f] = S().cfg[f] ? 0 : 1; M.setCfg(s, patchC, nowS()); A.commit(); renderSheet(); render(); break; }
       case 'test-rem': testReminder(); break;
-      case 'tz-pin': M.setCfg(s, { tz: A.deviceZone() }, nowS()); A.commit(); renderSheet(); render(); toast('Doses now stay on ' + M.zoneLabel(A.deviceZone()) + ' time', 'success'); break;
-      case 'tz-unpin': M.setCfg(s, { tz: '' }, nowS()); A.local().travel = null; A.saveLocal(); A.commit(); renderSheet(); render(); toast('Doses follow this device’s clock', 'success'); break;
+      case 'tz-pin': M.setCfg(s, { tz: A.deviceZone() }, nowS()); A.commit(); renderSheet(); render(); say('Doses now stay on ' + M.zoneLabel(A.deviceZone()) + ' time', 'success'); break;
+      case 'tz-unpin': M.setCfg(s, { tz: '' }, nowS()); A.local().travel = null; A.saveLocal(); A.commit(); renderSheet(); render(); say('Doses follow this device’s clock', 'success'); break;
       case 'backup': backup(); break;
       case 'restore': { var fi = P.host.querySelector('[data-f="file"]'); if (fi) { fi.value = ''; fi.click(); } break; }
       case 'wipe':
         openSheet('confirm', { title: 'Delete everything?', msg: 'Every medication, dose, refill and note is removed from all your devices. This can’t be undone — download a backup first if you might want it back.', label: 'Delete everything', danger: true,
-          fn: function () { var ns = nowS(); S().meds.slice().forEach(function (mm) { M.removeMed(S(), mm.id, ns); }); P.med = null; A.commit(); closeSheet(); render(); toast('Everything deleted', 'info', 2000); } });
+          fn: function () { var ns = nowS(); S().meds.slice().forEach(function (mm) { M.removeMed(S(), mm.id, ns); }); P.med = null; A.commit(); closeSheet(); render(); say('Everything deleted', 'info'); } });
         break;
     }
   }
@@ -1934,7 +1957,7 @@
       view: loc.view || 'today', today: todayK(), day: '', h12: A.h12(), med: null, logDays: 14, showArch: false,
       hMonth: '', hMed: '', hDay: '', cRange: 30, cMed: '', adhU: 'w', tbl: {}, cinfo: {}, csig: '', cblocks: null,
       rp: { preset: '30', from: '', to: '' }, rsig: '', rep: null, rhtml: '',
-      sheet: null, draft: null, undo: null, undoT: 0, tickT: 0, rsT: 0, tip: null, ptrF: 0, ptrE: null, shown: '', cw: 0, off: null, ro: null };
+      sheet: null, draft: null, undo: null, undoT: 0, pend: '', tickT: 0, rsT: 0, tip: null, ptrF: 0, ptrE: null, shown: '', cw: 0, off: null, ro: null };
     P.day = P.today;
     el._onClose = cleanup;
     el.addEventListener('click', onClick);
@@ -1958,5 +1981,5 @@
     try { P.main.focus({ preventScroll: true }); } catch (e) {}
   }
 
-  A.ui = { open: open, close: close };
+  A.ui = { open: open, close: close, say: function (m, ms) { if (!inView()) return false; showUndo(m, null, ms); return true; }, notify: notify, isOpen: inView };
 })();

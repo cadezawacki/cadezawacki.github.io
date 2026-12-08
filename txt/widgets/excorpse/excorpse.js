@@ -799,8 +799,10 @@
   function arrive(party) {
     if (X && X.party.id === party.id && !X.s.closed) { ssDel(SS_LINK); setMode('game'); return; }
     var hostHere = PN.hostHere(party);
-    if (hostHere && !PN.inUse(party, PN.HOST)) { connectTo(party, 'host', myName() || 'Host'); return; }
-    if (PN.knownPid(party)) { connectTo(party, 'guest', myName() || null); return; }
+    // a rejoin keeps the name this player had (the cache has it); the name typed last in
+    // this browser may be another tab's player
+    if (hostHere && !PN.inUse(party, PN.HOST)) { connectTo(party, 'host', null); return; }
+    if (PN.knownPid(party)) { connectTo(party, 'guest', null); return; }
     disconnect();
     U.joinParty = party;
     U.joinNote = hostHere ? 'You’re hosting this game in another tab. Join here as another player?' : '';
@@ -1239,12 +1241,12 @@
     return ctx;
   }
   // One stroke, smoothed through the midpoints. dy shifts it (a section in a whole paper).
-  function drawStroke(ctx, st, dy) {
+  function drawStroke(ctx, st, dy, minW) {
     var p = st.p, n = p.length;
     if (n < 2) return;
     dy = dy || 0;
     ctx.strokeStyle = Model.INKS[st.c] || Model.INKS[0];
-    ctx.lineWidth = Model.WIDTHS[st.w] || 6;
+    ctx.lineWidth = Math.max(minW || 0, Model.WIDTHS[st.w] || 6);
     ctx.beginPath();
     ctx.moveTo(p[0], p[1] + dy);
     if (n === 2) ctx.lineTo(p[0] + 0.01, p[1] + dy);
@@ -1520,13 +1522,19 @@
       '<div class="xc-row"><button type="button" class="xc-ib" data-a="m-home" aria-label="Back" title="Back">' + icon('back', 18) + '</button><div class="xc-lab">Gallery · on this device</div></div>' +
       (items ? '<ul class="xc-gal">' + items + '</ul>' : '<div class="xc-empty">' + icon('grid', 26) + '<p>Finished games land here — the stories with their authors and the unfolded creatures, kept on this device.</p></div>') + '</div>';
   };
+  // Thumbnails are drawn at their own size, the lines kept at least ~1.4px wide on screen.
   AFTER.gallery = function () {
     U.main.querySelectorAll('canvas[data-gi]').forEach(function (cv) {
       var g = U.gal[+cv.getAttribute('data-gi')], paper = g && g.papers && g.papers[0];
       if (!paper) return;
-      var n = paper.length, ctx = makeCanvas(cv, Model.W, Model.H * n);
-      ctx.fillStyle = PAPER; ctx.fillRect(0, 0, Model.W, Model.H * n);
-      paper.forEach(function (sec, j) { Model.unpack(sec.st).forEach(function (st) { drawStroke(ctx, st, j * Model.H); }); });
+      var w = cv.clientWidth || 160, h = cv.clientHeight || 120, k = Math.min(3, Math.max(1, window.devicePixelRatio || 1));
+      var n = paper.length, sc = Math.min(w / Model.W, h / (Model.H * n));
+      cv.width = Math.round(w * k); cv.height = Math.round(h * k);
+      var ctx = cv.getContext('2d');
+      ctx.fillStyle = PAPER; ctx.fillRect(0, 0, cv.width, cv.height);
+      ctx.setTransform(k * sc, 0, 0, k * sc, k * (w - Model.W * sc) / 2, k * (h - Model.H * n * sc) / 2);
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      paper.forEach(function (sec, j) { Model.unpack(sec.st).forEach(function (st) { drawStroke(ctx, st, j * Model.H, 1.4 / sc); }); });
     });
   };
   BUILD.item = function () {
@@ -1695,6 +1703,7 @@
     if (sc === 'wait') PATCH.wait(); else if (sc === 'write' || sc === 'draw') patchTimer();
   }
 
+  window.__xcDebug = function () { return { X: X, U: U }; }; window.__xcRender = render;   // DEBUG-REMOVE
   Cade.registerWidget({
     name: NAME,
     description: 'The folding party game: write a line or draw a part seeing only the edge of the last, then unfold it together',

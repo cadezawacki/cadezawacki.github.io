@@ -14,7 +14,6 @@
 @media (max-width: 600px) {
   #excorpse-panel { left: 6px !important; right: 6px !important; width: auto !important; max-width: none; }
 }
-html.cade-solo #excorpse-panel .cade-panel-body { min-height: 100vh; min-height: 100dvh; }
 
 /* Tapped fast, passed around: nothing selects or zooms by accident. Fields stay editable. */
 #excorpse-panel .xc { -webkit-tap-highlight-color: transparent; }

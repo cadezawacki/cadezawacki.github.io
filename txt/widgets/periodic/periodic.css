@@ -46,7 +46,8 @@
   background: var(--kbd-bg, var(--surface-2)); border: 1px solid var(--kbd-border, var(--border));
 }
 @media (pointer: coarse) { .pt-root kbd { display: none; } }
-.pt-root button { font: inherit; color: inherit; touch-action: manipulation; }
+/* base resets at zero specificity, so every pt-* class below wins over them */
+:where(.pt-root) button { font: inherit; color: inherit; touch-action: manipulation; }
 .pt-root button:focus-visible, .pt-root select:focus-visible, .pt-root input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
 /* ---- controls ---- */
@@ -82,7 +83,7 @@
   font: inherit; font-size: var(--text-sm); min-height: 34px; padding: 4px 8px; border-radius: var(--radius-md, 6px);
   border: 1px solid var(--border); background: var(--surface); color: var(--text); max-width: 190px; cursor: pointer;
 }
-.pt-root input[type="text"], .pt-root input[type="search"] {
+:where(.pt-root) input[type="text"], :where(.pt-root) input[type="search"] {
   font: inherit; font-size: var(--text-sm); color: var(--text); background: var(--surface);
   border: 1px solid var(--border); border-radius: var(--radius-md, 6px); padding: 6px 8px; min-height: 34px; min-width: 0;
 }

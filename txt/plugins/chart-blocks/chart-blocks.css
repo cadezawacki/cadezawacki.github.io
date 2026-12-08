@@ -23,9 +23,12 @@
   color: var(--text); tab-size: 8;
 }
 @media (min-width: 900px) { .cm-nc-chart { font-size: 13.5px; } }
-/* fallback fonts: braille, blocks and box lines get the digit's width */
+/* fallback fonts: braille, blocks and box lines get the digit's width
+   (the view also sets a whole-pixel font size and line height inline) */
 .cm-nc-fb { letter-spacing: var(--nc-adj-b, 0px); }
 .cm-nc-fk { letter-spacing: var(--nc-adj-k, 0px); }
+.cm-nc-ff { letter-spacing: var(--nc-adj-k, 0px); background: currentColor; }
+.cm-nc-fe { letter-spacing: var(--nc-adj-k, 0px); text-shadow: 0.5px 0 currentColor, -0.5px 0 currentColor; }
 .cm-nc-fx { letter-spacing: var(--nc-adj-x, 0px); }
 /* series, axes, labels, goal, heat levels */
 .cm-nc-s0 { color: var(--accent); }
@@ -84,7 +87,7 @@
 @media (max-width: 600px) {
   .cm-nc-body { padding: 8px 10px 10px; }
   .cm-nc-title { padding: 10px 10px 0; }
-  .editor-wrap .cm-editor .cm-nc-chart { font-size: 12px !important; }
+  .editor-wrap .cm-editor .cm-nc-chart { font-size: 12px; }
   .cm-nc-acts button span { display: none; }
 }
 

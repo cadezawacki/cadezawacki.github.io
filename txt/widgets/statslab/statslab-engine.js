@@ -1088,6 +1088,9 @@
     '#n/a': 1, 'missing': 1, '#na': 1, '#value!': 1, '#div/0!': 1, 'undefined': 1 };
   function isMissingToken(s) { return hasOwn.call(MISSING, String(s).trim().toLowerCase()); }
   E.isMissingToken = isMissingToken;
+  // In a column of categories, "None" / "Nil" are answers, not gaps.
+  function isCatMissing(s) { return isMissingToken(s) && !/^\s*(none|nil)\s*$/i.test(String(s)); }
+  E.isCatMissing = isCatMissing;
   function unquote(s) {
     s = s.trim();
     if (s.length >= 2 && ((s[0] === '"' && s[s.length - 1] === '"') || (s[0] === "'" && s[s.length - 1] === "'"))) s = s.slice(1, -1).trim();
@@ -1271,8 +1274,8 @@
     }
     var auto;
     if (!nonMissing) auto = 'numeric';
-    else if (numOk / nonMissing >= 0.9 && numOk > 0 && !(dateOk > numOk)) auto = 'numeric';
-    else if ((dateOk + numOk) / nonMissing >= 0.9 && dateOk > 0 && isDateCol(raw, order)) auto = 'date';
+    else if (mostly(numOk, nonMissing) && numOk > 0 && !(dateOk > numOk)) auto = 'numeric';
+    else if (mostly(dateOk + numOk, nonMissing) && dateOk > 0 && isDateCol(raw, order)) auto = 'date';
     else auto = 'categorical';
     var type = forced && /^(numeric|categorical|date|ignore)$/.test(forced) ? forced : auto;
     var col = { name: name, raw: raw, type: type, auto: auto, n: n, missing: 0, bad: 0, nonMissing: nonMissing };
@@ -1300,11 +1303,13 @@
       col.cat = new Array(n);
       for (i = 0; i < n; i++) {
         var cv = unquote(raw[i]);
-        if (isMissingToken(cv)) { col.cat[i] = null; col.missing++; } else col.cat[i] = cv;
+        if (isCatMissing(cv)) { col.cat[i] = null; col.missing++; } else col.cat[i] = cv;
       }
     } else col.missing = n - nonMissing;
     return col;
   }
+  // ≥ 90% readable, or a small column with a single stray cell ("n/k", "bad").
+  function mostly(ok, tot) { return tot > 0 && (ok / tot >= 0.9 || (ok >= 4 && tot - ok <= 1)); }
   function isDateCol(raw, order) {
     var ok = 0, tot = 0;
     for (var i = 0; i < raw.length; i++) {
@@ -1312,7 +1317,7 @@
       tot++;
       if (isFinite(parseDate(raw[i], order))) ok++;
     }
-    return tot > 0 && ok / tot >= 0.9;
+    return mostly(ok, tot);
   }
 
   function detectHeader(rows) {
@@ -1384,7 +1389,9 @@
       var ncol = 0;
       rows.forEach(function (r) { if (r.length > ncol) ncol = r.length; });
       if (header && names.length > ncol) ncol = names.length;
-      names = uniqueNames((names || []).concat(new Array(Math.max(0, ncol - (names || []).length))).slice(0, ncol));
+      names = (names || []).slice(0, ncol);
+      while (names.length < ncol) names.push('');
+      names = uniqueNames(names);
       // trailing empty columns (e.g. "a,b,") are dropped
       var cells = [];
       rows.forEach(function (r) { for (var i = 0; i < r.length; i++) cells.push(r[i]); });
@@ -1437,7 +1444,7 @@
       // whitespace-aligned text table: needs a header row of names
       var wrows = lines.filter(function (l) { return l.trim(); }).map(function (l) { return l.trim().split(/\s{2,}|\t/).length > 1 ? l.trim().split(/\s{2,}|\t/) : l.trim().split(/\s+/); });
       var wc = consistency(wrows);
-      if (wc.cols >= 2 && wc.share >= 0.8 && (detectHeader(wrows) || force)) best = { rows: wrows, delim: 'ws', cs: wc };
+      if (wc.cols >= 2 && wc.share >= 0.8 && ((wrows[0].length === wc.cols && detectHeader(wrows)) || force)) best = { rows: wrows, delim: 'ws', cs: wc };
     }
     if (!best) return null;
     var rows2 = best.rows, header = detectHeader(rows2);

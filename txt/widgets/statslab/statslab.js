@@ -77,6 +77,22 @@
   // Typographic minus for display (never inside dates or exponents).
   function disp(s) { return String(s == null ? '' : s).replace(/(^|[\s(\[,:=;])-(?=[\d.∞])/g, '$1\u2212'); }
   function h(s) { return esc(disp(s)); }
+  // A number cell / readout: typographic minus, and 4.9e-11 as 4.9 × 10⁻¹¹.
+  var SUP = { '-': '⁻', '+': '', '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹' };
+  function hn(s) {
+    s = String(s == null ? '' : s);
+    var m = /^([<≤]\s*)?(-?\d+(?:\.\d+)?)e([+-]?\d+)$/.exec(s.trim());
+    if (m) s = (m[1] || '') + m[2] + '\u00a0×\u00a010' + m[3].replace(/./g, function (c) { return SUP[c]; });
+    return h(s);
+  }
+  // Running text: e-notation inside a sentence (p = 4.9e-11) shown the same way.
+  function hs(s) {
+    return h(String(s == null ? '' : s).replace(/(\d+(?:\.\d+)?)e([+-]\d+)\b/g, function (_, m, e) {
+      return m + '\u00a0×\u00a010' + e.replace(/./g, function (c) { return SUP[c]; });
+    }));
+  }
+  // Micro-label text: uppercase, but symbols (α, μ₀, r², b₁…) keep their case.
+  function lab(s) { return esc(s).replace(/([α-ωµ]+[₀-₉²³]*|[a-zA-Z][₀-₉²³]+|\b[a-z]\b(?=[\s)]|$))/g, '<span class="sl-nc">$1</span>'); }
   function toast(m, t, ms) { try { Cade.showToast(m, t || 'info', ms || 2000); } catch (e) {} }
   function isMin() { return !!(S && Cade.isMinimized && Cade.isMinimized(S.el)); }
   function isTouch() { return !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches); }
@@ -85,6 +101,7 @@
     for (var i = 0; i < n; i++) x = ((x * 33) ^ s.charCodeAt(i)) >>> 0;
     return x.toString(36) + '.' + s.length.toString(36);
   }
+  function firstLine(s) { return String(s || '').replace(/^\s+/, '').split('\n')[0].trim(); }
   function plural(n, w, ws) { return n + ' ' + (n === 1 ? w : (ws || w + 's')); }
   function ago(t) {
     var s = Math.max(0, (Date.now() - t) / 1000);
@@ -333,8 +350,7 @@
       '<button type="button" class="sl-btn" data-act="note" title="Use a table, CSV block or number list from the open note (nearest the cursor first)">' +
       '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h7l4.5 4.5v12.5h-11.5zM14 3.5V8h4.5M9.5 12.5h6M9.5 16h6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg>From note</button>' +
       '<button type="button" class="sl-btn" data-act="file" title="Open a CSV, TSV or text file"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5v11h17v-9h-9l-2-2zM3.5 7.5V5.5h6l2 2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>Open file</button>' +
-      '<button type="button" class="sl-btn" data-act="samples">Samples</button>' +
-      '<span class="sl-sp"></span><button type="button" class="sl-btn sl-quiet" data-act="clear" title="Clear the data">Clear</button></div>' +
+      '<button type="button" class="sl-btn" data-act="samples">Samples</button></div>' +
       '<textarea class="sl-in" data-opt="text" spellcheck="false" autocomplete="off" autocapitalize="off" rows="5" aria-label="Data" placeholder="Paste numbers or a table: 12, 15 9; 22 … or CSV, TSV, Markdown"></textarea>' +
       '<div class="sl-pinfo"></div><div class="sl-dyn"></div>' +
       '<input type="file" class="sl-file" accept=".csv,.tsv,.tab,.txt,.dat,.md,text/csv,text/tab-separated-values,text/plain" hidden>';
@@ -384,7 +400,7 @@
     var ds = S.ds;
     S.dirty.data = false;
     if (!ds || !ds.cols.length) {
-      S.pinfo.innerHTML = S.text.trim() ? '<div class="sl-warnline">No numbers or table found — check the separators or try “Read as”.</div>' + readAsSeg() : '';
+      S.pinfo.innerHTML = S.text.trim() ? '<div class="sl-warnline">No numbers or table found — check the separators or try “Read as”.</div><div class="sl-pline"><span class="sl-sp"></span>' + readAsSeg() + clearBtn() + '</div>' : '';
       S.dyn.innerHTML = emptyState();
       S.grid = null;
       return;
@@ -398,10 +414,11 @@
     bits.push(plural(miss, 'missing cell'));
     var notes = (ds.notes || []).slice();
     if (bad) notes.push(plural(bad, 'cell') + ' couldn’t be read and count as missing');
-    S.pinfo.innerHTML = '<div class="sl-pline"><span class="sl-meta">' + esc(bits.join(' · ')) + '</span>' + readAsSeg() + '</div>' +
+    S.pinfo.innerHTML = '<div class="sl-pline"><span class="sl-meta">' + esc(bits.join(' · ')) + '</span><span class="sl-pact">' + readAsSeg() + clearBtn() + '</span></div>' +
       (notes.length ? '<div class="sl-warnline">' + esc(notes.join(' · ')) + '</div>' : '');
     renderGrid();
   }
+  function clearBtn() { return '<button type="button" class="sl-btn sl-quiet" data-act="clear" title="Clear the data">Clear</button>'; }
   function readAsSeg() {
     return '<div class="sl-seg sl-seg-sm" role="radiogroup" aria-label="Read as">' + [['auto', 'Auto'], ['table', 'Table'], ['list', 'List']].map(function (o) {
       return '<button type="button" role="radio" aria-checked="' + (S.readAs === o[0]) + '" data-act="readas" data-v="' + o[0] + '">' + o[1] + '</button>';
@@ -426,8 +443,9 @@
       cs.map(function (c, i) {
         var info = c.type === 'ignore' ? 'left out' : c.missing ? c.missing + ' missing' : c.type === 'categorical' ? E.frequencies(c.cat).distinct + ' distinct' : 'complete';
         return '<div class="sl-gc sl-gh' + (c.type === 'ignore' ? ' off' : '') + '">' +
+          '<span class="sl-gname" title="' + esc(c.name) + '">' + esc(c.name) + '</span><span class="sl-gsub">' +
           '<button type="button" class="sl-type t-' + c.type + '" data-act="coltype" data-v="' + i + '" title="Column type: ' + c.type + (c.type !== c.auto ? ' (detected ' + c.auto + ')' : '') + ' — tap to change" aria-label="' + esc(c.name) + ': ' + c.type + ', change type">' + TYPE_LABEL[c.type] + '</button>' +
-          '<span class="sl-gname" title="' + esc(c.name) + '">' + esc(c.name) + '</span><span class="sl-ginfo">' + esc(info) + '</span></div>';
+          '<span class="sl-ginfo">' + esc(info) + '</span></span></div>';
       }).join('') + '</div>';
     S.dyn.innerHTML = '<div class="sl-grid" role="grid" aria-rowcount="' + (n + 1) + '" aria-colcount="' + (cs.length + 1) + '"><div class="sl-gscroll">' + head +
       '<div class="sl-gspace" style="height:' + (n * ROW_H) + 'px;min-width:' + minW + 'px"><div class="sl-gwin"></div></div></div></div>' +
@@ -452,7 +470,7 @@
       for (var c = 0; c < cs.length; c++) {
         var cc = cs[c], raw = cc.raw[r], cls = 'sl-gc', txt = raw;
         if (cc.type === 'ignore') cls += ' off';
-        else if (E.isMissingToken(raw)) { cls += ' miss'; txt = '–'; }
+        else if (cc.type === 'categorical' ? cc.cat[r] == null : E.isMissingToken(raw)) { cls += ' miss'; txt = '–'; }
         else if ((cc.type === 'numeric' && isNaN(cc.num[r])) || (cc.type === 'date' && isNaN(cc.ms[r]))) cls += ' bad';
         if (cc.type === 'numeric') cls += ' num';
         row += '<div class="' + cls + '"' + (cls.indexOf('bad') >= 0 ? ' title="Not a ' + (cc.type === 'date' ? 'date' : 'number') + ' — counted as missing"' : '') + '>' + esc(String(txt).slice(0, 80)) + '</div>';
@@ -497,7 +515,7 @@
     }).join('') + '</select></label>';
   }
   function alphaSelect(label) {
-    return '<label class="sl-field sl-narrow"><span class="sl-micro">' + (label || 'α') + '</span><select data-opt="alpha">' + [[0.1, '0.10 · 90% CI'], [0.05, '0.05 · 95% CI'], [0.01, '0.01 · 99% CI']].map(function (a) {
+    return '<label class="sl-field sl-narrow"><span class="sl-micro">' + lab(label || 'Significance α') + '</span><select data-opt="alpha">' + [[0.1, '0.10 · 90% CI'], [0.05, '0.05 · 95% CI'], [0.01, '0.01 · 99% CI']].map(function (a) {
       return '<option value="' + a[0] + '"' + (a[0] === prefs.alpha ? ' selected' : '') + '>' + a[1] + '</option>';
     }).join('') + '</select></label>';
   }
@@ -506,7 +524,7 @@
       return '<th' + (align && align[i] === 'r' ? ' class="r"' : '') + ' scope="col">' + h(x) + '</th>';
     }).join('') + '</tr></thead><tbody>' + rows.map(function (r) {
       return '<tr>' + r.map(function (x, i) {
-        return i === 0 ? '<th scope="row">' + h(x) + '</th>' : '<td' + (align && align[i] === 'r' ? ' class="r"' : '') + '>' + (x === '' ? '<span class="sl-dash">–</span>' : h(x)) + '</td>';
+        return i === 0 ? '<th scope="row">' + h(x) + '</th>' : '<td' + (align && align[i] === 'r' ? ' class="r"' : '') + '>' + (x === '' ? '<span class="sl-dash">–</span>' : hn(x)) + '</td>';
       }).join('') + '</tr>';
     }).join('') + '</tbody></table></div>';
   }
@@ -585,7 +603,7 @@
   // ---------------------------------------------------------------- shared controls
   function sel(opt, list, cur, label, o) {
     o = o || {};
-    return '<label class="sl-field' + (o.cls ? ' ' + o.cls : '') + '"><span class="sl-micro">' + esc(label) + '</span><select data-opt="' + opt + '">' +
+    return '<label class="sl-field' + (o.cls ? ' ' + o.cls : '') + '"><span class="sl-micro">' + lab(label) + '</span><select data-opt="' + opt + '">' +
       (o.none ? '<option value=""' + (!cur ? ' selected' : '') + '>' + esc(o.none) + '</option>' : '') +
       list.map(function (x) {
         var v = typeof x === 'string' ? x : x[0], l = typeof x === 'string' ? x : x[1];
@@ -598,7 +616,7 @@
     }).join('') + '</div>';
   }
   function chips(opt, list, chosen, label) {
-    return '<div class="sl-field sl-wide"><span class="sl-micro">' + esc(label) + '</span><div class="sl-chips">' + list.map(function (n) {
+    return '<div class="sl-field sl-wide"><span class="sl-micro">' + lab(label) + '</span><div class="sl-chips">' + list.map(function (n) {
       var on = chosen.indexOf(n) >= 0;
       return '<button type="button" class="sl-chip" aria-pressed="' + on + '" data-act="chip" data-k="' + opt + '" data-v="' + esc(n) + '">' + esc(n) + '</button>';
     }).join('') + '</div></div>';
@@ -731,7 +749,7 @@
     html += '<div class="sl-ctl">';
     if (c.kind === 'hist') {
       html += sel('c.col', N, c.col, 'Column');
-      html += '<div class="sl-field"><span class="sl-micro">Bins</span>' + seg('c.bins', [['fd', 'Auto (FD)'], ['sturges', 'Sturges'], ['custom', 'Custom']], c.bins, 'Bin rule', 'sl-seg-sm') + '</div>';
+      html += '<div class="sl-field sl-segf"><span class="sl-micro">Bins</span>' + seg('c.bins', [['fd', 'Auto (FD)'], ['sturges', 'Sturges'], ['custom', 'Custom']], c.bins, 'Bin rule', 'sl-seg-sm') + '</div>';
       if (c.bins === 'custom') html += '<label class="sl-field sl-range"><span class="sl-micro">Bin count <b class="sl-kval">' + (+c.k) + '</b></span><input type="range" min="2" max="60" step="1" value="' + (+c.k) + '" data-opt="c.k" aria-label="Bin count"></label>';
       html += check('c.normal', c.normal, 'Normal curve');
     } else if (c.kind === 'box' || c.kind === 'strip') {
@@ -743,7 +761,7 @@
     } else if (c.kind === 'qq') {
       html += sel('c.qcol', N, c.qcol, 'Column');
     } else if (c.kind === 'bars') {
-      html += sel('c.bcol', barable, c.bcol, 'Column') + '<div class="sl-field"><span class="sl-micro">Order</span>' + seg('c.sort', [['count', 'Count'], ['label', 'Label']], c.sort, 'Order', 'sl-seg-sm') + '</div>';
+      html += sel('c.bcol', barable, c.bcol, 'Column') + '<div class="sl-field sl-segf"><span class="sl-micro">Order</span>' + seg('c.sort', [['count', 'Count'], ['label', 'Label']], c.sort, 'Order', 'sl-seg-sm') + '</div>';
     }
     html += '</div><div class="sl-cres"></div>';
     v.innerHTML = html;
@@ -777,7 +795,7 @@
     var html = seg('t.kind', TEST_KINDS, t.kind, 'Test', 'sl-kinds');
     html += '<div class="sl-ctl">';
     if (t.kind === 'corr') {
-      html += '<div class="sl-field"><span class="sl-micro">Method</span>' + seg('t.method', [['pearson', 'Pearson'], ['spearman', 'Spearman']], t.method, 'Method', 'sl-seg-sm') + '</div>';
+      html += '<div class="sl-field sl-segf"><span class="sl-micro">Method</span>' + seg('t.method', [['pearson', 'Pearson'], ['spearman', 'Spearman']], t.method, 'Method', 'sl-seg-sm') + '</div>';
       html += sel('t.cx', N, t.cx, 'X') + sel('t.cy', N, t.cy, 'Y');
     } else if (t.kind === 'reg') {
       html += sel('t.rx', XN, t.rx, 'X (predictor)') + sel('t.ry', N, t.ry, 'Y (outcome)');
@@ -785,9 +803,9 @@
     } else if (t.kind === 't') {
       html += '<div class="sl-field sl-wide"><span class="sl-micro">Design</span>' + seg('t.ttype', [['one', 'One sample'], ['two', 'Two groups'], ['paired', 'Paired']], t.ttype, 'Design', 'sl-seg-sm') + '</div>';
       if (t.ttype === 'one') {
-        html += sel('t.col', N, t.col, 'Column') + '<label class="sl-field sl-narrow"><span class="sl-micro">μ₀ (test value)</span><input type="text" inputmode="decimal" data-opt="t.mu0" value="' + esc(t.mu0) + '" autocomplete="off"></label>';
+        html += sel('t.col', N, t.col, 'Column') + '<label class="sl-field sl-narrow"><span class="sl-micro">' + lab('Test value μ₀') + '</span><input type="text" inputmode="decimal" data-opt="t.mu0" value="' + esc(t.mu0) + '" autocomplete="off"></label>';
       } else if (t.ttype === 'two') {
-        html += '<div class="sl-field"><span class="sl-micro">Groups from</span>' + seg('t.tmode', [['cols', 'Two columns'], ['group', 'Group column']], t.tmode, 'Groups from', 'sl-seg-sm') + '</div>';
+        html += '<div class="sl-field sl-segf"><span class="sl-micro">Groups from</span>' + seg('t.tmode', [['cols', 'Two columns'], ['group', 'Group column']], t.tmode, 'Groups from', 'sl-seg-sm') + '</div>';
         if (t.tmode === 'cols') html += sel('t.a', N, t.a, 'Group A') + sel('t.b', N, t.b, 'Group B');
         else {
           var gc = col(t.group), lv = gc ? levelsOf(gc).slice(0, 200) : [];
@@ -801,11 +819,11 @@
       var altL = t.ttype === 'one' ? [['two-sided', 'Mean ≠ μ₀'], ['greater', 'Mean > μ₀'], ['less', 'Mean < μ₀']] : [['two-sided', 'A ≠ B'], ['greater', 'A > B'], ['less', 'A < B']];
       html += sel('t.alt', altL, t.alt, 'Alternative', { cls: 'sl-narrow' });
     } else if (t.kind === 'anova') {
-      html += '<div class="sl-field"><span class="sl-micro">Groups from</span>' + seg('t.amode', [['group', 'Group column'], ['cols', 'Columns']], t.amode, 'Groups from', 'sl-seg-sm') + '</div>';
+      html += '<div class="sl-field sl-segf"><span class="sl-micro">Groups from</span>' + seg('t.amode', [['group', 'Group column'], ['cols', 'Columns']], t.amode, 'Groups from', 'sl-seg-sm') + '</div>';
       if (t.amode === 'cols') html += chips('t.acols', N, t.acols, 'Columns (one group each)');
       else html += sel('t.avalue', N.filter(function (n) { return n !== t.agroup; }), t.avalue, 'Values') + sel('t.agroup', G.filter(function (n) { return n !== t.avalue; }), t.agroup, 'Group column');
     } else if (t.kind === 'chi') {
-      html += '<div class="sl-field"><span class="sl-micro">Counts from</span>' + seg('t.cmode', [['cols', 'Two columns'], ['table', 'Count table']], t.cmode, 'Counts from', 'sl-seg-sm') + '</div>';
+      html += '<div class="sl-field sl-segf"><span class="sl-micro">Counts from</span>' + seg('t.cmode', [['cols', 'Two columns'], ['table', 'Count table']], t.cmode, 'Counts from', 'sl-seg-sm') + '</div>';
       if (t.cmode === 'cols') html += sel('t.ca', G, t.ca, 'Rows') + sel('t.cb', G.filter(function (n) { return n !== t.ca; }), t.cb, 'Columns');
       else html += sel('t.clabel', Cc, t.clabel, 'Row labels', { none: 'Row numbers' }) + chips('t.ccols', N, t.ccols, 'Count columns');
     } else if (t.kind === 'norm') {
@@ -831,7 +849,6 @@
       if (N.length >= 3) {
         var m = E.corrMatrix(N.map(function (c) { return c.num; }), t.method);
         extra = E.reports.corrMatrix(m, names(N), { method: t.method });
-        extra.matrix = m;
       }
     } else if (t.kind === 'reg') {
       var rx = col(t.rx), ry = col(t.ry);
@@ -958,19 +975,19 @@
     var html = '<div class="sl-card"><div class="sl-card-h"><div class="sl-card-t">' + esc(rep.title) + '</div>' + (rep.subtitle ? '<div class="sl-card-s">' + esc(rep.subtitle) + '</div>' : '') + '</div>';
     if (rep.readouts && rep.readouts.length) {
       html += '<div class="sl-ros">' + rep.readouts.map(function (ro) {
-        return '<div class="sl-ro' + (ro.hot ? ' hot' : '') + '"><div class="sl-micro">' + esc(ro.k) + '</div><div class="sl-val">' + h(ro.v) + '</div>' + (ro.sub ? '<div class="sl-sub">' + h(ro.sub) + '</div>' : '') + '</div>';
+        return '<div class="sl-ro' + (ro.hot ? ' hot' : '') + '"><div class="sl-rk">' + h(ro.k) + '</div><div class="sl-val">' + hn(ro.v) + '</div>' + (ro.sub ? '<div class="sl-sub">' + hs(ro.sub) + '</div>' : '') + '</div>';
       }).join('') + '</div>';
     }
-    if (rep.sentence) html += '<p class="sl-interp">' + h(rep.sentence) + '</p>';
+    if (rep.sentence) html += '<p class="sl-interp">' + hs(rep.sentence) + '</p>';
     html += rep.svgHtml || '';
     (rep.tables || []).forEach(function (tb) {
-      html += (tb.title ? '<div class="sl-micro sl-sec">' + esc(tb.title) + '</div>' : '') + tableHtml(tb.head, tb.rows, tb.align, rep.matrix ? 'sl-mx' : '');
+      html += (tb.title ? '<div class="sl-micro sl-sec">' + lab(tb.title) + '</div>' : '') + tableHtml(tb.head, tb.rows, tb.align, rep.matrix ? 'sl-mx' : '');
     });
     if (rep.predNote) html += '<p class="sl-warnline">' + esc(rep.predNote) + '</p>';
     if (rep.checks && rep.checks.length) {
       html += '<div class="sl-micro sl-sec">Assumptions &amp; notes</div><ul class="sl-checks">' + rep.checks.map(function (c) {
         return '<li class="' + (c.ok === true ? 'ok' : c.ok === false ? 'warn' : 'info') + '"><span class="sl-ck" aria-label="' + (c.ok === true ? 'met' : c.ok === false ? 'warning' : 'note') + '">' +
-          (c.ok === true ? '✓' : c.ok === false ? '!' : 'i') + '</span><span>' + h(c.text) + '</span></li>';
+          (c.ok === true ? '✓' : c.ok === false ? '!' : 'i') + '</span><span>' + hs(c.text) + '</span></li>';
       }).join('') + '</ul>';
     }
     return html + (actions || '') + '</div>';
@@ -994,9 +1011,8 @@
     if (m.extra) {
       var cells = box.querySelectorAll('.sl-mx tbody td');
       [].forEach.call(cells, function (td) {
-        var v = parseFloat(td.textContent.replace('\u2212', '-'));
-        if (isFinite(v) && td.textContent.indexOf('1') !== 0 || (isFinite(v) && v !== 1)) td.style.setProperty('--r', Math.abs(v).toFixed(2));
-        if (v < 0) td.classList.add('neg');
+        var txt = td.textContent.trim(), v = parseFloat(txt.replace('\u2212', '-'));
+        if (txt !== '1' && isFinite(v)) td.style.setProperty('--r', Math.abs(v).toFixed(2));
       });
     }
   }
@@ -1086,9 +1102,16 @@
     var btn = S.views.charts.querySelector('[data-act="ins-chart"]');
     if (btn) btn.disabled = true;
     svgToPngBlob(svg, 2).then(function (blob) {
-      // land the image after the current paragraph / table, not inside it
-      var end = blockEnd(ed);
-      if (end != null) ed.dispatch({ changes: { from: end, insert: '\n' }, selection: { anchor: end + 1 } });
+      // land the image in its own paragraph after the current one (a line
+      // straight after a table would become one of its rows)
+      if (!S) throw new Error('closed');
+      var end = blockEnd(ed), st = ed.state;
+      if (end != null) ed.dispatch({ changes: { from: end, insert: '\n\n' }, selection: { anchor: end + 2 } });
+      else {
+        var line = st.doc.lineAt(st.selection.main.head), prev = line.number > 1 ? st.doc.line(line.number - 1).text.trim() : '';
+        if (prev) ed.dispatch({ changes: { from: line.from, insert: '\n' }, selection: { anchor: line.from + 1 } });
+        else ed.dispatch({ selection: { anchor: line.from } });
+      }
       var file = new File([blob], 'chart.png', { type: 'image/png' });
       return window.insertImageFile(file);
     }).then(function () { if (btn) btn.disabled = false; }, function (e) {
@@ -1305,6 +1328,8 @@
     if (!S || !S.ready) return;
     var t = e.target, key = t.getAttribute && t.getAttribute('data-opt');
     if (key === 'text') {
+      // replacing a sample / file / note table with something else: drop its name
+      if (S.src !== 'paste' && S.name && firstLine(t.value) !== firstLine(S.text)) { S.name = ''; S.nameEl.value = ''; }
       S.text = t.value;
       S.src = 'paste';
       clearTimeout(S.parseT);

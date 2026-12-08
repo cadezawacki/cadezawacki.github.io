@@ -215,7 +215,7 @@
   border-radius: 4px; cursor: pointer; min-width: 0;
 }
 .hx-tr .hx-tw { flex: 0 0 12px; color: var(--text-faint); font-size: 9px; text-align: center; }
-.hx-tr .hx-tk { flex: 0 1 auto; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 55%; }
+.hx-tr .hx-tk { flex: 0 0 auto; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 62%; }
 .hx-tr.grp .hx-tk { font-weight: 600; }
 .hx-tr .hx-tv { flex: 1 1 auto; min-width: 0; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: var(--font-mono); font-size: 11.5px; }
 .hx-tr .hx-to { flex: 0 0 auto; color: var(--text-faint); font-family: var(--font-mono); font-size: 10.5px; font-variant-numeric: tabular-nums; }

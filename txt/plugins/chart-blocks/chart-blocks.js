@@ -221,9 +221,13 @@
   function redrawAll(force) { mounted.forEach(function (w) { if (force) w.key = ''; draw(w); }); }
 
   // ---- measuring: columns and the mono font's glyph widths --------------------------
-  var metrics = null;   // { ch, adj: { b, k, x }, font }
-  // A hidden probe inside the editor, styled like a chart, so phone-size
-  // rules apply; measured once per font (and again after a resize).
+  var metrics = null;   // { ch, fs, lh, adj: { b, k, x }, font }
+  // A hidden probe inside the editor, styled like a chart (so phone-size rules
+  // apply), measured once per font and again after a resize. The font size is
+  // nudged so a character is a whole number of pixels wide and the line
+  // height is whole pixels: block bars then join without seams. Braille, block
+  // and box glyphs a fallback font draws wider or narrower get the digit's
+  // width back through letter-spacing.
   function measure(view) {
     var probe = document.createElement('pre');
     probe.className = 'cm-nc-chart';
@@ -232,10 +236,11 @@
     var cs = getComputedStyle(probe), font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
     if (metrics && metrics.font === font) { probe.remove(); return metrics; }
     function w(t) { probe.textContent = t; return probe.getBoundingClientRect().width / t.length; }
-    var N = 20, c = w(Array(N + 1).join('0')) || 8;
-    var adj = { b: c - w(Array(N + 1).join('\u28ff')), k: c - w(Array(N + 1).join('\u2588')), x: c - w(Array(N + 1).join('\u2500')) };
+    var N = 20, fs0 = parseFloat(cs.fontSize) || 13, c = w(Array(N + 1).join('0')) || fs0 * 0.6;
+    var ch = Math.max(6, Math.round(c)), k = ch / c, fs = fs0 * k;
+    var adj = { b: ch - w(Array(N + 1).join('\u28ff')) * k, k: ch - w(Array(N + 1).join('\u2588')) * k, x: ch - w(Array(N + 1).join('\u2500')) * k };
     probe.remove();
-    metrics = { ch: c, adj: adj, font: font };
+    metrics = { ch: ch, fs: fs, lh: Math.floor(fs * 1.28), adj: adj, font: font };
     return metrics;
   }
   var contentW = 0;
@@ -284,15 +289,15 @@
     if (!spec.title && parts.info) { spec = JSON.parse(JSON.stringify(spec)); spec.title = parts.info; }
     w.title.textContent = spec.title || '';
     w.title.hidden = !spec.title;
-    var cols = colsFor(w), me = activeName();
-    var res = NC.run(spec, getter(w.view), { cols: cols, thisName: me || 'this note', rooms: roomList() });
+    var cols = colsFor(w), me = activeName(), thisName = me || 'this note';
+    var res = NC.run(spec, getter(w.view), { cols: cols, thisName: thisName, rooms: roomList() });
     var deps = (res.meta.sources || []).concat(res.meta.pending || [], res.meta.missing || []);
     if (!spec.sources.length || spec.sources.some(function (s) { return NC.isThis(s); })) deps.push(me);
     w.deps = deps; w.usesThis = deps.indexOf(me) >= 0;
     updateWatch();
     w.res = res; w.drawn = true;
-    var srcs = res.meta.sources.filter(function (n) { return n !== me; });
-    var meta = [NC.summary(res), srcs.length ? 'from ' + srcs.join(', ') : ''].filter(Boolean).join(' · ');
+    var srcs = res.meta.sources.filter(function (n) { return n !== thisName; });
+    var meta = [NC.summary(res, { unmatched: w.live }), srcs.length ? 'from ' + srcs.join(', ') : ''].filter(Boolean).join(' · ');
     var key = res.status + '\u0001' + res.text + '\u0001' + (res.message || '') + '\u0001' + meta + '\u0001' + (w.live ? notesOf(res) : '') + '\u0001' + (metrics ? metrics.font : '');
     if (key === w.key) return;
     w.key = key;
@@ -301,6 +306,8 @@
       var m = metrics || measure(w.view);
       if (!w.pre) { w.body.innerHTML = '<pre class="cm-nc-chart"></pre>'; w.pre = w.body.firstChild; }
       w.body.className = 'cm-nc-body';
+      w.pre.style.fontSize = m.fs.toFixed(3) + 'px';
+      w.pre.style.lineHeight = m.lh + 'px';
       w.pre.style.setProperty('--nc-adj-b', adjPx(m.adj.b));
       w.pre.style.setProperty('--nc-adj-k', adjPx(m.adj.k));
       w.pre.style.setProperty('--nc-adj-x', adjPx(m.adj.x));

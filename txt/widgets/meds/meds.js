@@ -742,13 +742,16 @@
       st.meds.forEach(function (med) {
         if (mid && med.id !== mid) return;
         if (med.end && med.end < fromK) return;
+        // A med added today doesn't owe the doses that were already over when it was added
+        // (ones still in their due window count). Backdate its start to log earlier doses.
+        var cut = med.c && med.start >= Z.key(med.c * 1000) ? med.c * 1000 - st.cfg.late * MIN : 0;
         var list = [];
         for (var t = t0; t <= t1; t += DAY) {
           var k = fromMs(t);
           if (k < med.start) continue;
           if (med.end && k > med.end) break;
           var sl = slotsOn(med, k);
-          for (var i = 0; i < sl.length; i++) list.push({ id: slotId(med.id, k, sl[i].m), m: med.id, k: k, h: sl[i].m, q: sl[i].q, p: Z.at(k, sl[i].m), nx: 0 });
+          for (var i = 0; i < sl.length; i++) if (!cut || Z.at(k, sl[i].m) >= cut) list.push({ id: slotId(med.id, k, sl[i].m), m: med.id, k: k, h: sl[i].m, q: sl[i].q, p: Z.at(k, sl[i].m), nx: 0 });
         }
         list.sort(function (a, b) { return a.p - b.p; });
         for (var j = 0; j < list.length; j++) {
@@ -1128,7 +1131,7 @@
         var hasPrn = takenRecs(st, m.id, from - 1, to).some(function (r) { return r.h < 0; });
         if (!per[m.id] && !hasPrn && !inRange(m, fromK, toK)) return;
         var p = per[m.id] || { t: emptyTally(), reasons: {}, deltas: [] };
-        var changes = m.sv.filter(function (v) { return v.f > fromK && v.f <= toK; }).map(function (v) { return { f: v.f, text: schedText(m, v.s, h12) }; });
+        var changes = m.sv.filter(function (v, i) { return i > 0 && v.f > fromK && v.f <= toK; }).map(function (v) { return { f: v.f, text: schedText(m, v.s, h12) }; });
         meds.push({
           id: m.id, name: medLabel(m), kind: m.kind, form: m.form, sched: schedText(m, s, h12), changes: changes,
           instr: instrText(m), pr: m.pr, ph: m.ph, rx: m.rx, start: m.start, end: m.end, notes: m.notes, prn: !!s && s.t === 'prn',
@@ -1308,6 +1311,8 @@
 
   function nowS() { return Math.floor(Date.now() / 1000); }
   function toast(m, t, ms) { try { Cade.showToast(m, t || 'info', ms || 2200); } catch (e) {} }
+  // in the panel's status bar when it's in view, else an app toast
+  function say(m, ms) { if (!(api.ui && api.ui.say(m, ms))) toast(m, 'info', ms); }
   function deviceZone() { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { return ''; } }
   function zoneNow() { return Model.zone(state ? state.cfg.tz : ''); }
   function h12() {
@@ -1393,7 +1398,7 @@
       local.travel = null;
       saveLocal();
       commit();
-      toast('Back on ' + Model.zoneLabel(cur) + ' time — doses follow the clock again', 'info', 4000);
+      say('Back on ' + Model.zoneLabel(cur) + ' time — doses follow the clock again', 4000);
       emit('zone');
       return;
     }
@@ -1402,7 +1407,8 @@
     local.travel = sameClock || !scheduled() ? null : { from: from, to: cur };
     saveLocal();
     if (local.travel) {
-      toast('Your time zone changed — open ' + NAME + ' to choose how doses follow', 'info', 6000);
+      // with the panel in view its banner asks; otherwise a nudge to open it
+      if (!(api.ui && api.ui.isOpen())) toast('Your time zone changed — open ' + NAME + ' to choose how doses follow', 'info', 6000);
       emit('zone');
     }
   }
@@ -1427,20 +1433,25 @@
     } catch (e) { emit('perm'); }
   }
   function reminderText(due, refills) {
-    var hide = !!state.cfg.hide, hm = h12(), title, body = [], tag;
+    var hide = !!state.cfg.hide, hm = h12(), title, body = [], tag, line = '';
     if (due.length) {
       var late = due.every(function (d) { return d.kind === 'late'; });
+      var fresh = function (d) { return d.kind === 'dose' && d.at === d.slot.p; };
+      var same = due.every(function (d) { return fresh(d) && d.at === due[0].at; });
       var at = Model.fmtMin(Model.LOCAL.min(due[0].slot.p), hm);
       tag = 'cade-meds-dose';
       if (hide) {
         title = late ? 'A dose is still due' : 'Medication reminder';
-        body.push(due.length === 1 ? 'A dose is due at ' + at + '.' : due.length + ' doses are due.');
+        body.push(due.length === 1 ? 'A dose is due' + (fresh(due[0]) ? ' at ' + at : '') + '.' : due.length + ' doses are due.');
       } else {
-        title = (late ? 'Still due: ' : 'Time for ') + (due.length === 1 ? Model.medLabel(due[0].med) : 'your ' + at + ' doses');
+        title = due.length === 1 ? (late ? 'Still due: ' : 'Time for ') + Model.medLabel(due[0].med) :
+          late ? due.length + ' doses still due' : same ? 'Time for your ' + at + ' doses' : due.length + ' doses due';
         due.forEach(function (d) {
-          var ins = d.med.ins.length ? ' · ' + Model.INSTR[d.med.ins[0]].toLowerCase() : '';
-          body.push((due.length > 1 ? Model.medLabel(d.med) + ' — ' : '') + Model.amount(d.med.form, d.slot.q) + (late ? ' (planned ' + Model.fmtMin(Model.LOCAL.min(d.slot.p), hm) + ')' : ' at ' + Model.fmtMin(Model.LOCAL.min(d.slot.p), hm)) + ins);
+          var ins = d.med.ins.length ? ' · ' + Model.INSTR[d.med.ins[0]].toLowerCase() : '', t = Model.fmtMin(Model.LOCAL.min(d.slot.p), hm);
+          body.push((due.length > 1 ? Model.medLabel(d.med) + ' — ' : '') + Model.amount(d.med.form, d.slot.q) + (fresh(d) ? ' at ' + t : ' (planned ' + t + ')') + ins);
         });
+        // one line for the panel's status bar or a toast
+        if (due.length > 1) line = title + ' — ' + due.map(function (d) { return d.med.name; }).join(', ');
       }
     }
     if (refills.length) {
@@ -1449,7 +1460,7 @@
       if (!hide) refills.forEach(function (r) { body.push(r.med.name + ' — ' + (r.fc.days === 0 ? 'runs out today' : r.fc.days + ' day' + (r.fc.days === 1 ? '' : 's') + ' left')); });
       else if (!due.length) body.push('Open ' + NAME + ' to see which.');
     }
-    return { title: title, body: body.join('\n'), tag: tag };
+    return { title: title, body: body.join('\n'), tag: tag, line: line };
   }
   function checkReminders() {
     clearTimeout(remT); remT = 0;
@@ -1468,7 +1479,9 @@
           shown = true;
         } catch (e) {}
       }
-      if (!shown && !document.hidden) { toast('💊 ' + txt.title + (txt.body ? ' — ' + txt.body.split('\n')[0] : ''), 'info', 9000); shown = true; }
+      var line = '💊 ' + (txt.line || txt.title + (txt.body ? ' — ' + txt.body.split('\n')[0] : ''));
+      if (!shown && api.ui && api.ui.notify(line)) shown = true;
+      if (!shown && !document.hidden) { toast(line, 'info', 9000); shown = true; }
       // Nothing could be shown (a hidden tab without notifications): try again when it's visible.
       if (shown) {
         due.concat(refills).forEach(function (d) { local.fired[d.key] = now; });

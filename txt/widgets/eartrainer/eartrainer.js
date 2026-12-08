@@ -1837,6 +1837,12 @@
     if (!cands.length) for (m = lo; m <= vr.hi; m++) cands.push(m);
     q.target = Model.pick(cands, S.r);
     q.base = q.task === 'sing' ? q.target - q.semis : q.target;
+    // Spell the notes the way the interval reads (a major 3rd above F♯ is A♯, not B♭).
+    if (q.task === 'sing') {
+      var iv = Model.IVS[q.semis];
+      q.baseN = Model.bestSpelling(q.base, function (n) { return [n, Model.transpose(n, iv.g, iv.s)]; });
+      q.targetN = Model.transpose(q.baseN, iv.g, iv.s);
+    } else q.targetN = q.baseN = Model.bestSpelling(q.target);
     q.item = 'pm:' + Model.pc(q.target);
     return q;
   }
@@ -1917,7 +1923,8 @@
     needle.style.left = (50 + shownC / 60 * 50).toFixed(1) + '%';
     if (read) {
       var away = q && Math.abs(c) >= 60 ? (c > 0 ? 'too high' : 'too low') : (c >= 0 ? '+' : '−') + Math.abs(Math.round(c)) + '¢';
-      read.innerHTML = '<span class="et-ml">You</span><b>' + esc(info.name) + '</b><small>' + Math.round(hz) + ' Hz · ' + away + '</small>';
+      var nm = q && Model.pc(info.midi) === Model.pc(q.target) ? Model.pname(q.targetN, true) + (q.targetN.o + Math.round((info.midi - q.target) / 12)) : info.name;
+      read.innerHTML = '<span class="et-ml">You</span><b>' + esc(nm) + '</b><small>' + Math.round(hz) + ' Hz · ' + away + '</small>';
     }
     if (hold && q) hold.style.width = (P.sess.pm.inSince ? clamp((now - P.sess.pm.inSince) / HOLD_MS, 0, 1) * 100 : 0).toFixed(0) + '%';
   }
@@ -1982,7 +1989,7 @@
 
   // ---- practice ----
   function practiceHtml() {
-    var sk = P.skill, S = P.sess, lvl = curLevel(sk), L = Model.LEVELS[sk];
+    var sk = P.skill, S = P.sess, lvl = S ? S.lvl || 0 : curLevel(sk), L = Model.LEVELS[sk];
     var h = '<div class="et-bar">' +
       '<button type="button" class="et-ib et-back" data-act="home" title="All skills (Esc)" aria-label="All skills">' + ICO.back + '</button>' +
       '<button type="button" class="et-lvbtn" data-act="levels" aria-haspopup="dialog" title="Change level or set up your own">' +
@@ -1994,7 +2001,7 @@
     if (!S) return h + introHtml();
     if (S.phase === 'sum') return h + summaryHtml();
     if (sk === 'pm') return h + pmStageHtml();
-    return h + stageHtml() + slotsHtml() + feedbackHtml() + padHtml() + footHtml();
+    return h + stageHtml() + slotsHtml() + feedbackHtml() + footHtml() + padHtml();
   }
   function segsHtml(S) {
     var s = '<div class="et-segs" aria-hidden="true">';
@@ -2192,8 +2199,10 @@
     return h;
   }
   function keyboardHtml(q) {
-    var tm = Model.midi(q.key.tonic), whites = [], blacks = [], o, BL = [1, 3, 6, 8, 10];
-    for (o = 0; o <= 12; o++) { if (BL.indexOf(Model.pc(tm + o)) >= 0) blacks.push(o); else whites.push(o); }
+    // A movable-do keyboard: the tonic always sits where C would, so the white keys are
+    // the major scale's degrees whatever the key (each key's label names its real note).
+    var whites = [], blacks = [], o, BL = [1, 3, 6, 8, 10];
+    for (o = 0; o <= 12; o++) { if (BL.indexOf(o % 12) >= 0) blacks.push(o); else whites.push(o); }
     var W = 100 / whites.length, h = '<div class="et-kb" role="group" aria-label="Keyboard, from the tonic up an octave">';
     whites.forEach(function (x, j) {
       var lab = degLabel(Model.pc(x)), nm = Model.pname(Model.degNote(q.key.tonic, x), true);
@@ -2202,7 +2211,7 @@
     });
     blacks.forEach(function (x) {
       var before = whites.filter(function (w) { return w < x; }).length, lab = degLabel(Model.pc(x));
-      h += '<button type="button" class="et-bk" data-act="ans" data-v="' + x + '" style="left:' + (before * W - W * 0.32).toFixed(3) + '%;width:' + (W * 0.64).toFixed(3) + '%" aria-label="' + esc(lab) + '"><span>' + esc(lab) + '</span></button>';
+      h += '<button type="button" class="et-bk" data-act="ans" data-v="' + x + '" style="left:' + (before * W - W * 0.32).toFixed(3) + '%;width:' + (W * 0.64).toFixed(3) + '%" aria-label="' + esc(Model.pname(Model.degNote(q.key.tonic, x), true) + ', ' + lab) + '"><span>' + esc(lab) + '</span></button>';
     });
     return h + '</div>';
   }
@@ -2242,11 +2251,11 @@
   }
   function pmStageHtml() {
     var S = P.sess, q = S.q, done = S.phase === 'done', res = done ? S.last.res : null;
-    var task = q.task === 'sing' ? 'Sing a ' + Model.IVS[q.semis].name.toLowerCase() + ' above ' + pmNoteName(q.base) : 'Sing or play this note';
+    var task = q.task === 'sing' ? 'Sing a ' + Model.IVS[q.semis].name.toLowerCase() + ' above ' + Model.nname(q.baseN, true) : 'Sing or play this note';
     var h = '<div class="et-stage pm">' +
       '<button type="button" class="et-play" data-act="play" title="Play the note (Space)" aria-label="Play the note">' + ICO.play + ICO.stop + '</button>' +
       '<div class="et-q"><div class="et-ask">' + esc(task) + '</div><div class="et-sub">Hold it in tune (±' + q.tol + '¢) for a moment</div></div>' +
-      '<div class="et-target"><span class="et-ml">Target</span><b>' + esc(pmNoteName(q.target)) + '</b></div></div>';
+      '<div class="et-target"><span class="et-ml">Target</span><b>' + esc(Model.nname(q.targetN, true)) + '</b></div></div>';
     if (!P.mic || P.mic.state !== 'on') h += micCardHtml(false);
     else {
       h += '<div class="et-meter idle" role="img" aria-label="Tuning meter"><span class="et-zone" style="left:' + (50 - q.tol / 60 * 50).toFixed(1) + '%;width:' + (q.tol / 60 * 100).toFixed(1) + '%"></span>' +
@@ -2255,7 +2264,7 @@
     }
     if (done) {
       var best = S.pm.best;
-      h += '<div class="et-fb ' + (res.ok ? 'ok' : 'no') + '"><div class="et-fb-h">' + (res.ok ? '<b class="et-ok">' + ICO.check + ' In tune</b> · ' + esc(pmNoteName(q.target)) : '<b class="et-no">Not this time</b> · the note was ' + esc(pmNoteName(q.target))) + '</div>' +
+      h += '<div class="et-fb ' + (res.ok ? 'ok' : 'no') + '"><div class="et-fb-h">' + (res.ok ? '<b class="et-ok">' + ICO.check + ' In tune</b> · ' + esc(Model.nname(q.targetN, true)) : '<b class="et-no">Not this time</b> · the note was ' + esc(Model.nname(q.targetN, true))) + '</div>' +
         (best != null ? '<div class="et-fb-d">Closest: ' + (best >= 0 ? '+' : '−') + Math.abs(Math.round(best)) + '¢</div>' : '') + '</div>';
     }
     h += '<div class="et-foot">' + (done ? '<span class="et-sp"></span><button type="button" class="et-btn pri" data-act="next">' + (S.i >= S.n ? 'See results' : 'Next') + '<kbd>↵</kbd></button>'
@@ -2594,7 +2603,7 @@
       case 'giveup': giveUp(); break;
       case 'next': nextQuestion(); break;
       case 'yours': case 'right': case 'cmp': hear(act); break;
-      case 'again': startSession(); break;
+      case 'again': if (S && S.lvl) { P.prefs.lvl[P.skill] = S.lvl; savePrefs(); } startSession(); break;
       case 'nextlvl': if (S && S.lvl) { P.prefs.lvl[P.skill] = S.lvl + 1; savePrefs(); } startSession(); break;
       case 'demo': demo(t.getAttribute('data-k')); break;
       case 'mic': micStart(); break;
@@ -2664,7 +2673,10 @@
     } else if (P.view === 'practice') {
       var mapped = P.keymap && S && S.phase === 'ask' ? P.keymap[(e.shiftKey ? 'S' : '') + e.code] : null;
       if (mapped && S.skill !== 'pm') onAnswerTap(String(mapped.v), mapped.kind);
-      else if (k === ' ' || k === 'Spacebar') { if (!S) startSession(); else if (S.phase !== 'sum') playQuestion(); else handled = false; }
+      else if (k === ' ' || k === 'Spacebar') {
+        if (tag === 'BUTTON' && tg !== P.root) handled = false;      // a focused button: Space presses it
+        else if (!S) startSession(); else if (S.phase !== 'sum') playQuestion(); else handled = false;
+      }
       else if (k === 'Enter') {
         if (tag === 'BUTTON' && tg !== P.root) handled = false;      // let a focused button activate
         else if (!S) startSession();
@@ -2757,7 +2769,7 @@
   }
 
   // A hook for checks in the browser (an offline render of a question, the model).
-  window.__cadeEarTrainer = { Model: Model, renderOffline: renderOffline };
+  window.__cadeEarTrainer = { Model: Model, renderOffline: renderOffline, question: function () { return P && P.sess ? P.sess.q : null; } };
 
   Cade.registerWidget({
     name: NAME,

@@ -378,9 +378,12 @@ var p = M.emptyProgress(), day = 20000;
 M.record(p, 26, true, day, 100);
 eq(p.m[26].join(','), '1,' + (day + 1) + ',1,0,100', 'first right answer: box 1, due tomorrow');
 M.record(p, 26, true, day, 101);
-eq(p.m[26][0], 2, 'box 2'); eq(p.m[26][1], day + 2, 'due in 2 days');
-for (var r2 = 0; r2 < 10; r2++) M.record(p, 26, true, day, 102 + r2);
-eq(p.m[26][0], 6, 'box capped at 6'); eq(p.m[26][1], day + 32, 'longest interval');
+eq(p.m[26][0], 1, 'a right answer before it is due does not promote'); eq(p.m[26][2], 2, 'but it is counted');
+M.record(p, 26, true, day + 1, 102);
+eq(p.m[26][0], 2, 'box 2 when due'); eq(p.m[26][1], day + 3, 'due in 2 days');
+var lastDue = day;
+for (var r2 = 0; r2 < 10; r2++) { lastDue = p.m[26][1]; M.record(p, 26, true, lastDue, 103 + r2); }
+eq(p.m[26][0], 6, 'box capped at 6'); eq(p.m[26][1], lastDue + 32, 'longest interval');
 M.record(p, 26, false, day, 200);
 eq(p.m[26][0], 1, 'a miss from a high box drops to box 1'); eq(p.m[26][1], day, 'and is due now'); eq(p.m[26][3], 1, 'miss counted');
 M.record(p, 8, false, day, 201);
@@ -388,6 +391,9 @@ eq(p.m[8][0], 0, 'a miss on a new element: box 0');
 eq(M.box(p, 99), -1, 'never asked');
 eq(M.masteredCount(p), 0, 'nothing mastered yet');
 for (var r3 = 0; r3 < 4; r3++) M.record(p, 1, true, day, 300 + r3);
+eq(M.masteredCount(p), 0, 'four right answers in one sitting do not master an element');
+for (var r4 = 0, d4 = day; r4 < 3; r4++) { d4 = Math.max(d4, p.m[1][1]); M.record(p, 1, true, d4, 310 + r4); }
+eq(M.box(p, 1), 4, 'reviews on their due days climb the boxes');
 eq(M.masteredCount(p), 1, 'box 4 counts as mastered');
 // Weights: due & weak > new > not yet due & strong.
 var wDue = M.weight(p, 8, day), wNew = M.weight(p, 50, day), wStrong = M.weight(p, 1, day);

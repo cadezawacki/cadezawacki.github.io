@@ -246,6 +246,31 @@ test('editing a schedule keeps history on the old one', function () {
   eq(slotsHM(m, '2026-05-05'), '09:00');
 });
 
+test('a med added today owes only doses still in their window', function () {
+  var Z = M.zone('UTC');
+  var c = Date.UTC(2026, 11, 8, 13, 30) / 1000;              // added at 1:30 PM
+  var m = M.makeMed({ name: 'N', start: '2026-12-08', s: { t: 'daily', ts: [480, 750, 1200] } }, 'n1', '2026-12-08', c);
+  var st = state([m]);
+  // 8:00 AM was over, 12:30 PM is still inside the 60-min late window, 8:00 PM is ahead
+  deq(M.expand(st, '2026-12-08', '2026-12-09', Z).map(function (s) { return s.id; }),
+    ['n1.2612081230', 'n1.2612082000', 'n1.2612090800', 'n1.2612091230', 'n1.2612092000']);
+  // a backdated start keeps them all
+  m.start = '2026-12-07';
+  eq(M.expand(st, '2026-12-08', '2026-12-08', Z).length, 3);
+  eq(M.expand(st, '2026-12-07', '2026-12-07', Z).length, 3);
+  // a start in the future is untouched by the cut
+  var f = M.makeMed({ start: '2026-12-10', s: { t: 'daily', ts: [480] } }, 'f1', '2026-12-08', c);
+  eq(M.expand(state([f]), '2026-12-10', '2026-12-10', Z).length, 1);
+  // the report lists a schedule change but not the first schedule
+  var r = M.addMed(state([]), { name: 'R', start: '2026-05-05', s: { t: 'daily', ts: [480] } }, 'r1', '2026-05-05', NOW_S);
+  var rs = state([r]);
+  var sl = M.expand(rs, '2026-05-06', '2026-05-06', Z)[0];
+  M.take(rs, sl, sl.p, 1, '', NOW_S + 1);
+  M.updateMed(rs, 'r1', { s: { t: 'daily', ts: [540] } }, '2026-05-10', '2026-05-10', NOW_S + 2);
+  var rep = M.report(rs, '2026-05-01', '2026-05-31', Date.UTC(2026, 5, 1), Z);
+  deq(rep.meds[0].changes.map(function (x) { return x.f; }), ['2026-05-10']);
+});
+
 // ---- statuses -------------------------------------------------------------------------------------------
 test('status: upcoming, due, late, missed, snoozed, taken, skipped', function () {
   var cfg = { early: 30, late: 60 };

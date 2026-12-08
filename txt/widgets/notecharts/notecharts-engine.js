@@ -1502,7 +1502,8 @@
     if (m == null || !isFinite(m)) return '–';
     var neg = m < 0; m = Math.abs(m);
     var s;
-    if (m < 1) s = Math.round(m * 60) + 's';
+    if (m === 0) s = '0';
+    else if (m < 1) s = Math.round(m * 60) + 's';
     else if (m < 60) s = trimNum(m, m < 10 ? 1 : 0) + 'm';
     else {
       var h = Math.floor(m / 60), mm = Math.round(m - h * 60);
@@ -1926,6 +1927,9 @@
   // from the bottom, a whole cell) with an eighth-block top; down for negatives.
   function paintColumn(g, x, bw, H, v, sc, z8, cls) {
     var S = H * 8, top = clamp(Math.round((v - sc.lo) / (sc.hi - sc.lo) * S), 0, S);
+    // a value that is not zero always shows at least an eighth
+    if (v > 0 && top <= z8) top = Math.min(S, z8 + 1);
+    else if (v < 0 && top >= z8) top = Math.max(0, z8 - 1);
     for (var r = 0; r < H; r++) {
       var cb = (H - 1 - r) * 8, ch = '';
       if (v >= 0) { if (cb >= z8 && top > cb) ch = top - cb >= 8 ? '█' : EIGHTHS_UP.charAt(top - cb); }
@@ -1951,6 +1955,15 @@
     var goalRow = goal != null && isFinite(goal) ? H - 1 - Math.floor(clamp(Math.round((goal - sc.lo) / (sc.hi - sc.lo) * S), 0, S - 1) / 8) : -1;
     if (goalRow >= 0) for (var c0 = 0; c0 < P; c0++) g.set(x0 + c0, goalRow, '┄', 'gl');
     var showVals = n * ns <= 16 && gap > 0;
+    var labs = showVals ? D.series.map(function (sr) { return fmtAll(sr.values, D.yInfo, true); }) : null;
+    // values over the bars: all of them or none (a few labels read as a highlight)
+    // (a bar that reaches the top has no room for one; the axis reads it)
+    if (labs && labs.some(function (ls, si) {
+      return ls.some(function (l, i) {
+        var v = D.series[si].values[i];
+        return v != null && isFinite(v) && v > 0 && strW(l) > bw && Math.round((v - sc.lo) / (sc.hi - sc.lo) * S) <= (H - 1) * 8;
+      });
+    })) showVals = false;
     var used = Math.min(P, n * slot);
     for (var i = 0; i < n; i++) {
       for (var si = 0; si < ns; si++) {
@@ -1959,7 +1972,7 @@
         var bx = x0 + i * slot + si * bw, top = paintColumn(g, bx, bw, H, v, sc, z8, sCls(si));
         if (showVals && v >= 0 && top > 0) {
           // the value just above the bar, when it fits in the bar's slot
-          var lab = fmtVal(v, D.yInfo, true), labRow = H - 1 - Math.floor((top - 1) / 8) - 1;
+          var lab = labs[si][i], labRow = H - 1 - Math.floor((top - 1) / 8) - 1;
           if (strW(lab) <= bw && labRow >= 0) g.text(bx + Math.floor((bw - strW(lab)) / 2), labRow, lab, 'lb');
         }
       }
@@ -2208,12 +2221,15 @@
   }
   function rProgress(D, spec, L) {
     var goal = spec.goal, g = new Grid(L.cols, 0);
+    // yes/no values (a checklist): one bar, and the goal is every item done
+    var overall = false;
+    if ((goal == null || !isFinite(goal)) && D.yInfo && D.yInfo.type === 'bool' && D.series.length === 1 && D.totalAcc && D.totalAcc.n) { goal = D.totalAcc.n; overall = true; }
     if (goal == null || !isFinite(goal) || goal === 0) {
       var y0 = g.addRow();
       g.text(0, y0, fitW('Total ' + fmtVal(D.total, D.yInfo) + ' — add “goal: …” to see progress', L.cols), 'lb');
       return g.out();
     }
-    var rows = D.kind === 'cat' ? itemsOf(D).map(function (it) { var t = null; it.vals.forEach(function (v) { if (v != null) t = (t || 0) + v; }); return { name: it.label, v: t, cls: 's0' }; })
+    var rows = overall ? [{ name: '', v: D.total, cls: 's0' }] : D.kind === 'cat' ? itemsOf(D).map(function (it) { var t = null; it.vals.forEach(function (v) { if (v != null) t = (t || 0) + v; }); return { name: it.label, v: t, cls: 's0' }; })
       : D.series.length > 1 ? D.series.map(function (s, i) { return { name: s.name, v: s.total, cls: sCls(i) }; }) : [{ name: '', v: D.total, cls: 's0' }];
     var lw = Math.min(Math.floor(L.cols / 3), Math.max.apply(null, rows.map(function (r) { return strW(r.name); })));
     var labs = fmtAll(rows.map(function (r) { return r.v == null ? 0 : r.v; }).concat([goal]), D.yInfo, true), gl = labs.pop();
@@ -2274,10 +2290,20 @@
     var head = [D.kind === 'time' ? (D.per === 'day' || D.per === 'none' ? 'date' : D.per) : D.fx ? D.fx.name : '#'];
     D.series.forEach(function (s) { head.push(s.name); });
     if (ns > 1 && ADDITIVE[D.agg]) head.push('total');
-    var rows = items.map(function (it) {
-      var r = [it.label], t = 0;
-      it.vals.forEach(function (v, si) { r.push(fmtVal(v, D.series[si].yInfo || D.yInfo)); if (v != null) t += v; });
-      if (ns > 1 && ADDITIVE[D.agg]) r.push(fmtVal(t, D.yInfo));
+    // a table is read for exact figures: money keeps its cents in every row
+    // of a column when any row has them
+    var tot = items.map(function (it) { var t = 0; it.vals.forEach(function (v) { if (v != null) t += v; }); return t; });
+    function col(vals, yi) {
+      if (!yi || yi.type !== 'money') return vals.map(function (v) { return fmtVal(v, yi); });
+      var frac = vals.some(function (v) { return v != null && isFinite(v) && Math.round(Math.abs(v) * 100) % 100; });
+      return vals.map(function (v) { return fmtVal(v, yi, false, frac ? 2 : 0); });
+    }
+    var cols = D.series.map(function (sr, si) { return col(items.map(function (it) { return it.vals[si]; }), sr.yInfo || D.yInfo); });
+    var totCol = ns > 1 && ADDITIVE[D.agg] ? col(tot, D.yInfo) : null;
+    var rows = items.map(function (it, i) {
+      var r = [it.label];
+      cols.forEach(function (c) { r.push(c[i]); });
+      if (totCol) r.push(totCol[i]);
       return r;
     });
     var widths = head.map(function (h, c) { return Math.max(strW(h), Math.max.apply(null, rows.map(function (r) { return strW(r[c]); }))); });
@@ -2363,11 +2389,13 @@
   }
   // specText: the block body; get(name) → text (string), undefined (loading) or null (missing).
   // o: { cols, now|today, thisName, rooms } → { status, title, lines, marks, text, meta, spec, data }
+  // the widest a chart grows on its own (wider reads worse); "width:" overrides
+  var AUTO_MAX = { line: 120, bar: 120, scatter: 120, heatmap: 120, stacked: 100, histogram: 80, hbar: 80, progress: 72, spark: 80, stats: 72, table: 72 };
   function run(specText, get, o) {
     o = o || {};
     var spec = typeof specText === 'string' ? specFor(specText) : specText;
     var today = isNum(o.today) ? o.today : todayOf(o.now);
-    var cols = clamp(spec.width || o.cols || 60, 16, 240);
+    var cols = clamp(spec.width || Math.min(o.cols || 60, o.maxAuto === false ? 240 : AUTO_MAX[spec.type || 'line'] || 120), 16, 240);
     var res = { status: 'ok', title: spec.title, lines: [], marks: [], text: '', spec: spec, meta: { rows: 0, unmatched: 0, sources: [], missing: [], pending: [], notes: [] }, cols: cols };
     if (!spec.rules.length) { res.status = 'empty'; res.message = 'Add a rule, e.g. “rule: <date>: <number>”'; return res; }
     var errs = [];
@@ -2408,13 +2436,14 @@
     var t = res.title ? res.title + '\n' : '';
     return t + (res.lines || []).join('\n');
   }
-  function summary(res) {
+  function summary(res, o) {
     var m = res.meta || {}, bits = [];
+    o = o || {};
     if (res.status === 'ok' || res.status === 'nodata') {
       bits.push(m.rows + ' row' + (m.rows === 1 ? '' : 's'));
       if (m.per && m.kind === 'time') bits.push('per ' + m.per);
       if (m.agg) bits.push(m.agg === 'cum' ? 'running total' : m.agg === 'rate' ? '% done' : m.agg);
-      if (m.unmatched) bits.push(m.unmatched + ' unmatched');
+      if (m.unmatched && o.unmatched !== false) bits.push(m.unmatched + ' unmatched');
     }
     return bits.join(' · ');
   }
@@ -2422,7 +2451,10 @@
   // HTML for a rendered chart: one span per run of the same class and glyph
   // family (b braille, k blocks, x box drawing), so a view can even out a
   // fallback font's widths with letter-spacing per family. pfx: class prefix.
-  function famOf(n) { return n >= 0x2800 && n <= 0x28ff ? 'b' : n >= 0x2580 && n <= 0x259f ? 'k' : n >= 0x2500 && n <= 0x257f ? 'x' : ''; }
+  // glyph families, so the view can even out fallback-font widths: braille,
+  // box lines, blocks; full blocks (f) and eighth blocks (e) get their own, so
+  // a fill or a hairline shadow can close the seams some fonts leave
+  function famOf(n) { return n === 0x2588 ? 'f' : (n >= 0x2581 && n <= 0x258f) ? 'e' : n >= 0x2800 && n <= 0x28ff ? 'b' : n >= 0x2580 && n <= 0x259f ? 'k' : n >= 0x2500 && n <= 0x257f ? 'x' : ''; }
   function escH(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
   function toHTML(lines, marks, pfx) {
     pfx = pfx || 'nc-';

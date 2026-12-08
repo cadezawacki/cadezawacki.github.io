@@ -527,10 +527,21 @@
   function localTransport(party, pid, hooks) {
     var pre = 'cade-pn-L-' + party.id + '/', bc = null, hb = null, wasOff = false, closed = false;
     var vals = [], lanes = [], seen = {}, me = { on: false, a: '' }, lastPres = '';
+    // The latest value of each path, as its message (or this tab's own put) carried it:
+    // another tab's localStorage write can reach this tab after its BroadcastChannel
+    // message does, so a message's own value wins over a read of the store.
+    var recent = {};
     function offline() { return lsGet('cade-pn-local-offline') === '1' || lsGet('cade-pn-local-offline-' + pid) === '1'; }
     function post(m) { try { if (bc && !offline()) bc.postMessage(m); } catch (e) { /* ignore */ } }
+    function copy(v) { return v == null ? null : JSON.parse(JSON.stringify(v)); }
+    function noteVal(path, v) {
+      if (/^ev\//.test(path)) return;
+      if (v == null) Object.keys(recent).forEach(function (k) { if (k.indexOf(path + '/') === 0) delete recent[k]; });
+      recent[path] = v == null ? null : v;
+    }
     function read(path) {
       if (path === 'pres') return presMap();
+      if (hasOwn.call(recent, path)) return copy(recent[path]);
       var raw = lsGet(pre + path);
       if (raw != null) { try { return JSON.parse(raw); } catch (e) { return null; } }
       var kids = lsKeys(pre + path + '/'), out = null;
@@ -539,7 +550,12 @@
         if (!rest || rest.indexOf('/') >= 0) return;
         try { (out = out || {})[rest] = JSON.parse(lsGet(k)); } catch (e) { /* ignore */ }
       });
-      return out;
+      Object.keys(recent).forEach(function (k) {
+        var rest = k.indexOf(path + '/') === 0 ? k.slice(path.length + 1) : '';
+        if (!rest || rest.indexOf('/') >= 0) return;
+        if (recent[k] == null) { if (out) delete out[rest]; } else (out = out || {})[rest] = copy(recent[k]);
+      });
+      return out && Object.keys(out).length ? out : null;
     }
     function presMap() {
       var out = {}, now = Date.now();
@@ -574,6 +590,7 @@
       });
     }
     function onPut(path, v) {
+      noteVal(path, v);
       var m = /^ev\/([A-Za-z0-9]+)\/(\d+)$/.exec(path);
       if (m) {
         lanes.forEach(function (s) { if (!s.off && s.lane === m[1] && (!s.from || m[2] >= s.from)) setTimeout(function () { if (!closed && !s.off) s.cb(m[2], v); }, 0); });
@@ -629,14 +646,23 @@
       value: function (path, cb) {
         var s = { path: path, cb: cb, off: false };
         vals.push(s);
-        var v = read(path);
+        var v = read(path), first = JSON.stringify(v);
         setTimeout(function () { if (!closed && !s.off) cb(v); }, 0);
+        // writes from just before this tab subscribed may not have reached it yet: look again
+        [1200, 4000].forEach(function (ms) {
+          setTimeout(function () {
+            if (closed || s.off || offline() || path === 'pres') return;
+            var w = read(path);
+            if (JSON.stringify(w) !== first) cb(w);
+          }, ms);
+        });
         return function () { s.off = true; };
       },
       lane: function (lane, from, cb, ready) {
         var s = { lane: lane, from: from ? String(from) : '', cb: cb, off: false };
         lanes.push(s);
         setTimeout(function () { if (closed || s.off) return; if (!offline()) laneScan(s); ready(); }, 0);
+        [1200, 4000].forEach(function (ms) { setTimeout(function () { if (!closed && !s.off && !offline()) laneScan(s); }, ms); });   // as above (events dedupe)
         return function () { s.off = true; };
       },
       presence: function (on, act) {
@@ -647,8 +673,10 @@
       },
       end: function (why) {
         lsKeys(pre).forEach(lsDel);
-        lsSet(pre + 'tomb', JSON.stringify({ why: why || 'ended', at: Date.now() }));
-        post({ k: 'put', p: 'tomb', v: { why: why || 'ended', at: Date.now() } });
+        var tomb = { why: why || 'ended', at: Date.now() };
+        recent = { tomb: tomb };
+        lsSet(pre + 'tomb', JSON.stringify(tomb));
+        post({ k: 'put', p: 'tomb', v: tomb });
         fire('tomb');
         return Promise.resolve();
       },

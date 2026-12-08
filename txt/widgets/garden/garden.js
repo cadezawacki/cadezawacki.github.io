@@ -1297,6 +1297,16 @@
       setStage(p, s.id, maxKey(day, c.since), nowS, s.n);
       return s;
     }
+    // The day a plant really began: its first stage past “planned” (a plan made in December isn’t a sowing date).
+    function startedOn(st, p, c) {
+      c = c || current(st, p);
+      if (c.s.k === 'plan') return p.d0;
+      for (var i = 0; i < p.sh.length; i++) {
+        var j = idxOf(c.R.list, p.sh[i][0]);
+        if (j < 0 || c.R.list[j].k !== 'plan') return isKey(p.sh[i][1]) ? p.sh[i][1] : p.d0;
+      }
+      return p.d0;
+    }
     function removeStageEntry(p, i, nowS) {
       if (i < 0 || i >= p.sh.length) return false;
       p.sh.splice(i, 1);
@@ -1505,7 +1515,7 @@
       var meta = [];
       if (own(CAT, p.cat)) meta.push(CAT[p.cat].n);
       if (p.loc) meta.push(p.loc);
-      meta.push('since ' + fmtDM(p.d0, true));
+      meta.push((c.s.k === 'plan' ? 'added ' : 'since ') + fmtDM(startedOn(st, p, c), true));
       out.push(meta.join(' · '));
       out.push('', '- Stage: ' + c.s.n + (c.end ? '' : ' (' + (pr.idx + 1) + ' of ' + pr.n + ', since ' + fmtDM(c.since) + ')'));
       out.push('- Status: ' + s.n + (p.sn ? ' — ' + p.sn : ''));
@@ -1553,7 +1563,7 @@
       fmtDay: fmtDay, fmtDM: fmtDM, fmtMD: fmtMD, rel: rel, season: season, seasonName: seasonName, maxKey: maxKey, minKey: minKey,
       cleanText: cleanText, cleanNote: cleanNote, clampInt: clampInt, fold: fold, hash: hash,
       S: S, normStages: normStages, typeOf: typeOf, typeList: typeList, defaultType: defaultType, resolveStages: resolveStages, current: current,
-      nextIdx: nextIdx, idxOf: idxOf, stageName: stageName, project: project, progress: progress, restSpan: restSpan, stageEnd: stageEnd,
+      nextIdx: nextIdx, idxOf: idxOf, startedOn: startedOn, stageName: stageName, project: project, progress: progress, restSpan: restSpan, stageEnd: stageEnd,
       frostFor: frostFor, seasonFrost: seasonFrost, windows: windows, planWindow: planWindow, planDate: planDate, frostFromLat: frostFromLat, frostFromDaily: frostFromDaily,
       taskDays: taskDays, lastDone: lastDone, taskInfo: taskInfo, inSowSeason: inSowSeason, activePlants: activePlants, groupOf: groupOf,
       dueItems: dueItems, groupByLoc: groupByLoc,

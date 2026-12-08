@@ -30,12 +30,11 @@
  *
  * SOURCES (all U.S. government works in the public domain, or facts from IUPAC tables):
  *   - Standard atomic weights: IUPAC Commission on Isotopic Abundances and Atomic Weights
- *     (CIAAW), abridged values (2021 table; zirconium from the 2024 revision); mass numbers of
- *     the longest-lived isotopes as commonly
- *     tabulated.
+ *     (CIAAW), abridged values (2021 table; zirconium from the 2024 revision); for elements
+ *     without a standard weight, the mass number of the longest-lived known isotope.
  *   - Ionization energies and ground-state configurations: NIST Atomic Spectra Database,
- *     Ionization Energies (physics.nist.gov/asd), retrieved 2026; configurations for 109–118
- *     are predictions.
+ *     Ionization Energies (physics.nist.gov/asd), retrieved 2026; configurations for 104–118
+ *     are predictions (flagged in "est").
  *   - Electronegativity, empirical and covalent radii: PubChem Periodic Table
  *     (pubchem.ncbi.nlm.nih.gov/periodic-table), NCBI / NLM.
  *   - Electron affinity, melting and boiling points: Los Alamos National Laboratory periodic

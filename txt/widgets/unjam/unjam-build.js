@@ -1,0 +1,164 @@
+#!/usr/bin/env node
+/* Builds unjam-levels.js — the five shipped Unjam packs — with the generator
+ * and solver in unjam.js. Every lot is made here (no level is copied from
+ * anywhere): a seeded random lot, its hardest position, a hill climb for the
+ * hard ones, then vehicles the solution doesn't need are taken away while the
+ * par stays the same. Each level's par is re-checked by the breadth-first
+ * solver before it is written. Deterministic: the same script makes the same
+ * file, whatever --jobs is.
+ *
+ *   node unjam-build.js            build all packs (4 processes)
+ *   node unjam-build.js --jobs 1   one process
+ *   node unjam-build.js --check    only re-verify the current file
+ */
+'use strict';
+var fs = require('fs'), path = require('path');
+var U = require('./unjam.js');
+
+var OUT = path.join(__dirname, 'unjam-levels.js');
+
+// Each group: how many lots, the lot recipe, and the par range. A group with
+// `pars` makes one lot per listed par (exact), otherwise `count` lots in [lo, hi].
+var P6 = { n: 6, trucks: 0.3 };
+function g(base, extra) { var o = {}, k; for (k in base) o[k] = base[k]; for (k in extra) o[k] = extra[k]; return o; }
+function rep(v, k) { var a = []; for (var i = 0; i < k; i++) a.push(v); return a; }
+var PACKS = [
+  { id: 'beginner', name: 'Beginner', groups: [
+    g(P6, { cars: [4, 8], trucks: 0.25, keep: 5, climb: 0, pars: [].concat(rep(3, 4), rep(4, 4), rep(5, 5), rep(6, 5), rep(7, 5), rep(8, 6), rep(9, 5), rep(10, 6)) })
+  ] },
+  { id: 'easy', name: 'Easy', groups: [
+    g(P6, { cars: [7, 11], keep: 6, climb: 15, pars: [].concat(rep(11, 6), rep(12, 6), rep(13, 6), rep(14, 6), rep(15, 6), rep(16, 5), rep(17, 5)) })
+  ] },
+  { id: 'medium', name: 'Medium', groups: [
+    g(P6, { cars: [8, 12], keep: 7, climb: 25, pars: [].concat(rep(18, 3), rep(19, 3), rep(20, 3), rep(21, 3), rep(22, 3), rep(23, 3), rep(24, 2), rep(25, 2)) }),
+    g(P6, { cars: [8, 12], keep: 7, climb: 25, walls: [1, 2], count: 10, lo: 18, hi: 25 }),
+    { n: 7, cars: [10, 14], trucks: 0.35, keep: 9, climb: 25, walls: [1, 2], count: 8, lo: 18, hi: 25 }
+  ] },
+  { id: 'hard', name: 'Hard', groups: [
+    g(P6, { cars: [9, 13], keep: 7, climb: 30, count: 6, lo: 26, hi: 28 }),
+    g(P6, { cars: [9, 13], keep: 7, climb: 30, count: 6, lo: 29, hi: 31 }),
+    g(P6, { cars: [9, 13], keep: 7, climb: 30, count: 4, lo: 32, hi: 34 }),
+    g(P6, { cars: [9, 13], keep: 7, climb: 30, walls: [1, 2], count: 10, lo: 26, hi: 34 }),
+    { n: 7, cars: [11, 15], trucks: 0.35, keep: 9, climb: 30, walls: [1, 3], count: 14, lo: 26, hi: 34 }
+  ] },
+  { id: 'expert', name: 'Expert', groups: [
+    g(P6, { cars: [10, 14], keep: 8, climb: 40, count: 5, lo: 35, hi: 38 }),
+    g(P6, { cars: [10, 14], keep: 8, climb: 40, count: 5, lo: 39, hi: 43 }),
+    g(P6, { cars: [10, 14], keep: 8, climb: 40, count: 4, lo: 44, hi: 70 }),
+    g(P6, { cars: [10, 14], keep: 8, climb: 40, walls: [1, 2], count: 8, lo: 35, hi: 70 }),
+    { n: 7, cars: [12, 16], trucks: 0.35, keep: 10, climb: 40, walls: [1, 3], count: 10, lo: 35, hi: 70 },
+    { n: 8, cars: [13, 17], trucks: 0.45, keep: 12, climb: 40, walls: [2, 5], count: 8, lo: 35, hi: 70, limit: 60000 }
+  ] }
+];
+
+// One pack → [{ code, par, n, group }] in play order.
+function buildPack(pk, log) {
+  var seen = {}, out = [];
+  pk.groups.forEach(function (gr, gi) {
+    var slots = gr.pars ? gr.pars.map(function (p) { return [p, p]; }) : rep([gr.lo, gr.hi], gr.count);
+    var got = [];
+    slots.forEach(function (rg, si) {
+      for (var attempt = 0; attempt < 50; attempt++) {
+        var spec = g(gr, { lo: rg[0], hi: rg[1], budget: 6000 });
+        var t0 = Date.now(), res = U.generate('unjam:' + pk.id + ':' + gi + ':' + si + ':' + attempt, spec);
+        if (res.fail) { log(pk.id + ' g' + gi + ' #' + si + ' attempt ' + attempt + ' failed'); continue; }
+        var code = U.encode(res.P);
+        if (seen[code]) continue;
+        seen[code] = 1;
+        got.push({ code: code, par: res.moves, n: res.P.n, group: gi });
+        log(pk.id + ' g' + gi + ' #' + si + ' par ' + res.moves + ' (' + (Date.now() - t0) + ' ms, ' + res.tries + ' tries) ' + code);
+        break;
+      }
+    });
+    got.sort(function (a, b) { return a.par - b.par || (a.code < b.code ? -1 : a.code > b.code ? 1 : 0); });
+    out = out.concat(got);
+  });
+  return out;
+}
+
+function verify(packs) {
+  var codes = {}, errs = [];
+  packs.forEach(function (pk) {
+    pk.levels.forEach(function (s, i) {
+      var m = /^([A-Za-z0-9_-]+):(\d+)$/.exec(s), where = pk.id + ' #' + (i + 1);
+      if (!m) { errs.push(where + ': bad entry'); return; }
+      if (codes[m[1]]) errs.push(where + ': duplicate of ' + codes[m[1]]);
+      codes[m[1]] = where;
+      var P = U.decode(m[1]);
+      if (P.err) { errs.push(where + ': ' + P.err); return; }
+      var r = U.solvePuzzle(P);
+      if (r.status !== 'solved' || r.dist !== +m[2]) errs.push(where + ': stored par ' + m[2] + ', solver says ' + r.status + ' ' + r.dist);
+    });
+  });
+  return errs;
+}
+
+function write(packs) {
+  var body = JSON.stringify({ v: 1, packs: packs });
+  var src = '/* Unjam level packs — made by unjam-build.js from its own generator (do not edit by hand).\n' +
+    ' * Each level is "code:par": the lot code (see encode() in unjam.js) and the fewest moves,\n' +
+    ' * proven by the breadth-first solver. Original data, part of Cade.txt. */\n' +
+    'window.__UnjamLevels = ' + body.replace(/\],\{/g, ']},\n{').replace(/","/g, '","') + ';\n';
+  fs.writeFileSync(OUT, src);
+}
+
+function readFile() {
+  var src = fs.readFileSync(OUT, 'utf8'), win = {};
+  new Function('window', src)(win);
+  return win.__UnjamLevels;
+}
+
+if (require.main === module) {
+  var args = process.argv.slice(2);
+  if (args.indexOf('--check') >= 0) {
+    var D = readFile(), errs = verify(D.packs);
+    console.log(errs.length ? errs.join('\n') : 'unjam levels ok: ' + D.packs.map(function (p) { return p.id + ' ' + p.levels.length; }).join(', '));
+    process.exit(errs.length ? 1 : 0);
+  }
+  var only = args.indexOf('--pack') >= 0 ? args[args.indexOf('--pack') + 1] : null;
+  if (only) {                                   // a worker: build one pack, send it back
+    var pk = PACKS.filter(function (p) { return p.id === only; })[0];
+    var lv = buildPack(pk, function (s) { process.stderr.write(s + '\n'); });
+    if (process.send) process.send(lv); else console.log(JSON.stringify(lv));
+    return;
+  }
+  var jobs = args.indexOf('--jobs') >= 0 ? +args[args.indexOf('--jobs') + 1] : 4;
+  var t0 = Date.now(), results = {}, queue = PACKS.map(function (p) { return p.id; }), running = 0;
+  var cp = require('child_process');
+  function finish() {
+    var packs = PACKS.map(function (p) {
+      return { id: p.id, name: p.name, levels: results[p.id].map(function (l) { return l.code + ':' + l.par; }) };
+    });
+    var errs = verify(packs);
+    if (errs.length) { console.error(errs.join('\n')); process.exit(1); }
+    write(packs);
+    packs.forEach(function (p, i) {
+      var pars = results[p.id].map(function (l) { return l.par; });
+      console.log(p.id + ': ' + p.levels.length + ' levels, par ' + Math.min.apply(null, pars) + '–' + Math.max.apply(null, pars) +
+        ', sizes ' + Object.keys(results[p.id].reduce(function (a, l) { a[l.n] = 1; return a; }, {})).join('/'));
+      void i;
+    });
+    console.log('wrote ' + OUT + ' (' + fs.statSync(OUT).size + ' bytes) in ' + Math.round((Date.now() - t0) / 1000) + ' s');
+  }
+  function next() {
+    if (!queue.length) { if (!running) finish(); return; }
+    var id = queue.shift();
+    running++;
+    if (jobs <= 1) {
+      results[id] = buildPack(PACKS.filter(function (p) { return p.id === id; })[0], function (s) { console.log(s); });
+      running--; next(); return;
+    }
+    var ch = cp.fork(__filename, ['--pack', id], { stdio: ['ignore', 'inherit', 'inherit', 'ipc'] });
+    ch.on('message', function (m) { results[id] = m; });
+    ch.on('exit', function (code) {
+      running--;
+      if (code || !results[id]) { console.error('pack ' + id + ' failed'); process.exit(1); }
+      next();
+    });
+  }
+  // the slow packs first, so the processes finish together
+  queue = ['expert', 'hard', 'medium', 'easy', 'beginner'];
+  for (var j = 0; j < Math.max(1, jobs); j++) next();
+}
+
+module.exports = { PACKS: PACKS, buildPack: buildPack, verify: verify, readFile: readFile };

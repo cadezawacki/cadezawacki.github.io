@@ -155,6 +155,12 @@ test('stages: advance, set, remove; current; end stages', function () {
   eq(M.advance(st, p, '2026-04-02', NOW), null);
   eq(M.taskInfo(st, p, 'w', '2026-04-10').why, 'ended');
   eq(M.dueItems(st, '2026-04-10').items.length, 0);
+  // A plan added in winter: the start date is the day it left the plan stage, not the day it was added.
+  var q = fromLib(st, 'lettuce', { d0: '2026-01-10' }, 'pq');
+  eq(M.current(st, q).s.k, 'plan'); eq(M.startedOn(st, q), '2026-01-10');
+  M.advance(st, q, '2026-03-02', NOW);
+  eq(M.startedOn(st, q), '2026-03-02');
+  ok(/since 2 Mar 2026/.test(M.summaryPlant(st, q, '2026-03-04')));
 });
 test('projections: overdue stage moves to today; plan stage uses the frost window; one cycle', function () {
   var st = state({ lf: '04-15', ff: '10-15' });

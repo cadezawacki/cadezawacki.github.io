@@ -467,6 +467,12 @@
       s.type = t.getAttribute('data-type');
       setSeg(P.r.types, 'data-type', s.type, 'aria-checked');
       P.r.styles.hidden = s.type !== 'line';
+      // a ranking reads best by category: use the first text field if x is unset
+      // (and undo that when the choice moves to a chart over time)
+      var cat = catField();
+      if (s.type === 'hbar' && !s.x && cat && cat !== s.series) { s.x = cat; P.autoX = cat; }
+      else if (P.autoX && s.x === P.autoX && /^(line|spark|heatmap|scatter|histogram)$/.test(s.type)) { s.x = ''; P.autoX = null; }
+      syncForm();
       changed(0);
       return;
     }
@@ -523,8 +529,13 @@
     P.spec = NC.templateSpec(id);
     P.spec.sources = keep; P.spec.section = sec;
     P.spec.errors = [];
-    P.tpl = t;
+    P.tpl = t; P.autoX = null;
     syncForm(); changed(0);
+    // in the one-column layout the preview sits above: bring it back into view
+    var main = P.el.querySelector('.nc-main');
+    if (main && !P.el.classList.contains('nc-wide') && main.scrollTop > 0) {
+      try { main.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { main.scrollTop = 0; }
+    }
   }
   function makeSampleNote() {
     var t = P.tpl, R = rooms();
@@ -582,8 +593,10 @@
     probe.style.cssText = 'position:absolute;left:-9999px;top:0;visibility:hidden;margin:0;padding:0;white-space:pre';
     P.el.appendChild(probe);
     function w(t) { probe.textContent = t; return probe.getBoundingClientRect().width / t.length; }
-    var c = w('00000000000000000000') || 8;
-    P.metrics = { ch: c, b: c - w('⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿'), k: c - w('████████████████████'), x: c - w('────────────────────') };
+    // whole-pixel characters and lines, so block bars join without seams
+    var fs0 = parseFloat(getComputedStyle(probe).fontSize) || 12.5, c = w('00000000000000000000') || fs0 * 0.6;
+    var ch = Math.max(6, Math.round(c)), k = ch / c, fs = fs0 * k;
+    P.metrics = { ch: ch, fs: fs, lh: Math.floor(fs * 1.28), b: ch - w('⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿') * k, k: ch - w('████████████████████') * k, x: ch - w('────────────────────') * k };
     probe.remove();
     return P.metrics;
   }
@@ -614,6 +627,7 @@
         body.className = 'nc-pv-body';
         body.innerHTML = '<pre class="nc-chart" role="img"></pre>';
         var pre = body.firstChild;
+        pre.style.fontSize = m.fs.toFixed(3) + 'px'; pre.style.lineHeight = m.lh + 'px';
         pre.style.setProperty('--nc-adj-b', px(m.b)); pre.style.setProperty('--nc-adj-k', px(m.k)); pre.style.setProperty('--nc-adj-x', px(m.x));
         pre.innerHTML = NC.toHTML(res.lines, res.marks, 'nc-');
         pre.setAttribute('aria-label', (s.title ? s.title + ': ' : '') + (res.type || 'chart') + ' chart, ' + NC.summary(res));
@@ -690,7 +704,7 @@
       return '<span class="nc-field"><b>' + esc(f.name) + '</b> ' + esc(f.type === 'auto' ? 'text' : f.type) + (f.unit ? ' · ' + esc(f.unit) : '') + (f.cur ? ' · ' + esc(f.cur) : '') + (f.ctx ? ' · from headings' : '') + '</span>';
     }).join('');
     // lines (first source only)
-    var src = res.meta.sources[0], me = activeName();
+    var src = res.meta.sources[0], me = activeName() || 'this note';
     var L = src ? linesOf(src, src === me) : null, html = '';
     if (L) {
       var idx = [];
@@ -718,6 +732,10 @@
     if (f.type === 'datetime') return typeof v === 'number' ? NC.fmtDay(Math.floor(v)) + ' ' + clock((v % 1) * 1440) : String(v);
     if (typeof v === 'number') return NC.fmtVal(v, { type: f.type === 'enumnum' || f.type === 'bool' ? 'number' : f.type, unit: f.unit, cur: f.cur });
     return String(v).length > 24 ? String(v).slice(0, 24) + '…' : String(v);
+  }
+  function catField() {
+    var ex = P && P.res && P.res.ex, f = ex && ex.fields.filter(function (x) { return !x.implicit && /^(word|text|tag|enum|auto)$/.test(x.type); })[0];
+    return f ? f.name : '';
   }
   function clock(m) { m = Math.round(m); return Math.floor(m / 60) + ':' + ('0' + (m % 60)).slice(-2); }
   function highlight(rule, line) {
