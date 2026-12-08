@@ -1959,6 +1959,7 @@
     if (!U) return;
     var w = U.root.clientWidth;
     U.root.classList.toggle('is-wide', w >= 700);
+    U.root.classList.toggle('is-narrow', w < 480);
     fitCanvas();
   }
 
@@ -2031,6 +2032,7 @@
     if (!U) return;
     if (U.rq) { cancelAnimationFrame(U.rq); U.rq = 0; }
     var sc = screen(), key = screenKey(sc);
+    U.el.classList.toggle('sg-playing', sc === 'play');
     renderBar(sc);
     renderBanner();
     if (key !== U.key) {
@@ -2107,7 +2109,7 @@
 
   // ---------------------------------------------------------------- screens
   var BUILD = {}, AFTER = {}, PATCH = {};
-  var PACK_NAMES = { easy: 'Easy', medium: 'Medium', hard: 'Hard', animals: 'Animals', food: 'Food', objects: 'Objects', actions: 'Actions', places: 'Places' };
+  var PACK_NAMES = { easy: 'Starters', medium: 'Classics', hard: 'Challenge', animals: 'Animals', food: 'Food', objects: 'Objects', actions: 'Actions', places: 'Places' };
   var DIFFS = [['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard'], ['mixed', 'Mixed']];
   BUILD.loading = function () { return '<div class="sg-center sg-muted"><span class="sg-pulse"></span> Opening…</div>'; };
   BUILD.connecting = function () {
@@ -2419,3 +2421,752 @@
     if (!t) return '<span class="sg-tier sg-tier-own" title="' + label + '">own</span>';
     return '<span class="sg-tier" aria-label="' + label + '" title="' + label + '">' + [1, 2, 3].map(function (i) { return '<i' + (i <= t ? ' class="is-on"' : '') + '></i>'; }).join('') + '</span>';
   }
+
+  // ---- the play screen: the head, the canvas (the pick and the reveal float over it),
+  // the drawing tools, the players, the chat (or, passing one device, who got it)
+  BUILD.play = function () {
+    var pp = inPP();
+    return '<div class="sg-play' + (pp ? ' is-pp' : '') + '">' +
+      '<div class="sg-phead" data-p="head"></div>' +
+      '<div class="sg-stage"><div class="sg-cvbox"><canvas class="sg-cv" role="img" aria-label="The drawing"></canvas>' +
+        '<div class="sg-over" data-p="over"></div><div class="sg-catch" data-p="catch" hidden><span class="sg-pulse"></span>Catching up…</div></div>' +
+        '<div class="sg-tools" data-p="tools"></div></div>' +
+      '<div class="sg-side"><ul class="sg-strip" data-p="strip" aria-label="Scores"></ul>' +
+        (pp ? '<div class="sg-ppside" data-p="ppside"></div>'
+          : '<div class="sg-chat" data-p="chat" role="log" aria-live="polite" aria-label="Guesses and chat"></div>' +
+            '<div class="sg-say"><input class="sg-in" data-in="say" maxlength="' + Model.MAX_MSG + '" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" aria-label="Your guess">' +
+            '<button type="button" class="sg-send" data-a="send" aria-label="Send" title="Send">' + icon('send', 18) + '</button></div>') +
+      '</div></div>';
+  };
+  AFTER.play = function () {
+    var L = liveOf(), cv = q('.sg-cv');
+    L.cv = cv; L.ctx = cv.getContext('2d'); L.cw = 0; L.ch = 0; L.pid = null; L.full = true;
+    cv.addEventListener('pointerdown', cvDown);
+    cv.addEventListener('pointermove', cvMove);
+    cv.addEventListener('pointerup', cvUp);
+    cv.addEventListener('pointercancel', cvUp);
+    cv.addEventListener('lostpointercapture', cvUp);
+    cv.addEventListener('contextmenu', function (e) { if (amDrawing()) e.preventDefault(); });
+    U.chatK = null;
+  };
+  PATCH.play = function () {
+    var v = curView();
+    if (!v) return;
+    var me = meId(), pp = inPP(), drawing = amDrawing();
+    fill('head', headHtml(v, me, pp));
+    fill('over', overHtml(v, me, pp));
+    var tools = fill('tools', drawing ? toolsHtml() : '');
+    if (tools) tools.hidden = !drawing;
+    fill('strip', stripHtml(v));
+    if (pp) fill('ppside', ppSideHtml(v));
+    else {
+      patchChat(v, me);
+      var inp = q('[data-in="say"]'), ph = v.phase === 'draw' ? (v.drawer === me ? 'Chat — the word is hidden from them' : X.guessed() ? 'Chat with those who got it' : 'Type your guess') : 'Say something';
+      if (inp && inp.placeholder !== ph) inp.placeholder = ph;
+    }
+    U.root.classList.toggle('is-drawing', drawing);
+    patchTimer();
+    fitCanvas();
+    paint();
+  };
+  function headHtml(v, me, pp) {
+    var d = who(v.drawer), mine = !pp && v.drawer === me, mid;
+    var word = pp ? (S.G.word || '') : (X.word() || '');
+    if (v.phase === 'pick') mid = mine ? '<span class="sg-hw">Pick a word</span>' : '<span class="sg-hs"><b style="color:' + d.c + '">' + esc(d.n) + '</b> is choosing…</span>';
+    else if (v.phase === 'draw') {
+      if (mine) mid = '<span class="sg-hl">Draw</span><span class="sg-hw">' + esc(word) + '</span>';
+      else if (pp) mid = (U.peek ? '<span class="sg-hw">' + esc(word) + '</span>' : maskHtml(v.hint)) +
+        '<button type="button" class="sg-ib sg-peek" data-a="peek" aria-label="Hold to see the word" title="Hold to see the word">' + icon('eye', 18) + '</button>';
+      else if (word) mid = '<span class="sg-hw is-got">' + icon('check', 15) + esc(word) + '</span>';
+      else mid = maskHtml(v.hint);
+    } else if (v.phase === 'reveal' && v.reveal) mid = v.reveal.w ? '<span class="sg-hl">It was</span><span class="sg-hw">' + esc(v.reveal.w) + '</span>' : '<span class="sg-hs">Turn over</span>';
+    else mid = '';
+    return '<span class="sg-hround" title="Round ' + (v.round + 1) + ' of ' + v.rounds + '"><small>Round</small>' + (v.round + 1) + '<small>/' + v.rounds + '</small></span>' +
+      '<div class="sg-hmid">' + mid + '</div>' +
+      '<span class="sg-timer" data-p="timer" aria-label="Seconds left"></span>' +
+      '<button type="button" class="sg-ib" data-a="menu" aria-label="Game menu" aria-haspopup="menu" title="Game menu">' + icon('more', 18) + '</button>' +
+      '<span class="sg-tbar" aria-hidden="true"><i data-p="tbar"></i></span>';
+  }
+  // _ _ a _ _: one slot a letter, words apart, with the letter counts
+  function maskHtml(h) {
+    if (!h) return '';
+    var words = h.split(' '), counts = words.map(function (w) { return w.replace(/[^_A-Za-z0-9À-ɏ]/g, '').length; });
+    return '<span class="sg-mask" aria-label="' + esc(words.length > 1 ? plural(words.length, 'word') + ': ' + counts.join(', ') + ' letters' : plural(counts[0], 'letter')) + '"><span class="sg-mws" aria-hidden="true">' +
+      words.map(function (w) { return '<span class="sg-mw">' + w.split('').map(function (ch) { return ch === '_' ? '<i></i>' : '<b>' + esc(ch) + '</b>'; }).join('') + '</span>'; }).join('') +
+      '</span><small class="sg-mcount sg-num" aria-hidden="true">' + counts.join(' ') + '</small></span>';
+  }
+  function overHtml(v, me, pp) {
+    var d = who(v.drawer);
+    if (v.phase === 'pick') {
+      if (!pp && v.drawer === me) {
+        var ch = X.choices();
+        if (!ch) return '<div class="sg-ovl"><span class="sg-pulse"></span><span class="sg-muted">Getting your words…</span></div>';
+        return '<div class="sg-ovl sg-ovl-pick"><div class="sg-lab">Your turn — pick a word to draw</div><div class="sg-choices">' +
+          ch.map(function (c, i) { return '<button type="button" class="sg-choice" data-a="pick" data-v="' + i + '"><span>' + esc(c.w) + '</span>' + tierDots(c.t) + '</button>'; }).join('') +
+          '</div><div class="sg-hint"><span data-p="pickin"></span> · <button type="button" class="sg-link sg-inline" data-a="pass">Pass this turn</button></div></div>';
+      }
+      return '<div class="sg-ovl"><span class="sg-av sg-av-big" style="--pc:' + d.c + '">' + initial(d.n) + '</span><div><b>' + esc(d.n) + '</b> is choosing a word…</div>' +
+        '<div class="sg-hint">Get ready to guess.</div></div>';
+    }
+    if (v.phase === 'reveal' && v.reveal) return revealHtml(v, pp);
+    return '';
+  }
+  var WHY_T = { all: 'Everyone got it!', time: 'Time’s up', pass: '{d} passed', gone: '{d} left the turn', skip: 'Turn skipped', done: 'Turn over' };
+  function revealHtml(v, pp) {
+    var r = v.reveal, d = who(r.p), t = (WHY_T[r.why] || WHY_T.done).replace('{d}', d.me ? 'You' : d.n);
+    var got = v.guessed.length, last = v.round >= v.rounds - 1 && !(v.next || []).length, nx;
+    if (pp) nx = btn('pnext', last ? 'See the scores' : 'Next turn', { cls: 'sg-primary', icon: 'next' });
+    else if (X.host) nx = '<span class="sg-muted sg-num" data-p="nextin"></span>' + btn('next', last ? 'Scores' : 'Next', { cls: 'sg-primary sg-small', icon: 'next' });
+    else nx = '<span class="sg-muted sg-num" data-p="nextin"></span>';
+    return '<div class="sg-rev" role="status"><div class="sg-revt"><div class="sg-lab">' + esc(t) + (r.w && r.why !== 'all' ? ' · ' + (got ? plural(got, 'player') + ' got it' : 'nobody got it') : '') + '</div>' +
+      (r.w ? '<div class="sg-revw">' + esc(r.w) + '</div>' : '<div class="sg-revw sg-muted">No drawing this time</div>') + '</div>' +
+      '<div class="sg-revnx">' + nx + '</div></div>';
+  }
+  function stripHtml(v) {
+    var pts = v.phase === 'reveal' && v.reveal ? v.reveal.pts || {} : {}, got = {};
+    v.guessed.forEach(function (g) { got[g.p] = g.s; });
+    var list = v.order.filter(function (p) { return v.scores[p] !== undefined; }).sort(function (a, b) { return v.scores[b] - v.scores[a] || v.order.indexOf(a) - v.order.indexOf(b); });
+    return list.map(function (p) {
+      var w = who(p), dr = p === v.drawer && v.phase !== 'end', g = got[p] != null;
+      var st = dr ? (v.phase === 'pick' ? 'choosing' : v.phase === 'draw' ? 'drawing' : 'drew') : g ? 'guessed it' : '';
+      return '<li class="sg-spl' + (dr ? ' is-dr' : '') + (g ? ' is-got' : '') + (w.on ? '' : ' is-away') + '" style="--pc:' + w.c + '" title="' + esc(w.n + (st ? ' — ' + st : '') + (w.on ? '' : ' (away)')) + '">' +
+        '<span class="sg-av">' + (dr ? icon('pen', 13) : g ? icon('check', 13) : initial(w.n)) + '</span>' +
+        '<span class="sg-spn">' + esc(w.me ? 'You' : w.n) + '</span><span class="sg-sps sg-num">' + v.scores[p] + '</span>' +
+        (pts[p] ? '<span class="sg-plus sg-num">+' + pts[p] + '</span>' : '') + '</li>';
+    }).join('');
+  }
+  // ---- the chat: keyed, so a new line is one append (and the list keeps its scroll)
+  var SYS = {
+    round: function (m) { return 'Round ' + m.n + ' of ' + m.of; },
+    pick: function (m, me) { return m.p === me ? 'Your turn to draw' : nm(m.p) + ' is choosing a word'; },
+    draw: function (m, me) { return (m.p === me ? 'You’re' : nm(m.p) + ' is') + ' drawing · ' + plural(m.n, 'letter'); },
+    reveal: function (m) { return m.x ? 'The word was “' + esc(m.x) + '”' : m.w === 'pass' ? nm(m.p) + ' passed' : m.w === 'gone' ? nm(m.p) + '’s turn ended — they left' : 'Turn skipped'; },
+    join: function (m) { return nm(m.p) + ' joined'; },
+    end: function () { return 'That’s the game!'; }
+  };
+  function nm(p) { var w = who(p); return '<b style="color:' + w.c + '">' + esc(w.me ? 'You' : w.n) + '</b>'; }
+  function chatLine(m, me) {
+    switch (m.t) {
+      case 's': return ['sg-m sg-m-s', '<span>' + (SYS[m.e] ? SYS[m.e](m, me) : '') + '</span>'];
+      case 'ok': return ['sg-m sg-m-ok', icon('check', 13) + '<span>' + (m.p === me ? 'You guessed it!' : nm(m.p) + ' guessed it!') + (m.s ? ' <b class="sg-num">+' + m.s + '</b>' : '') + '</span>'];
+      case 'close': return ['sg-m sg-m-close', '<span>“' + esc(m.x) + '” is so close!</span><small>only you see this</small>'];
+      case 'in': return ['sg-m sg-m-in', nm(m.p) + ' <span>' + esc(m.x) + '</span><small>got it</small>'];
+      case 'd': return ['sg-m sg-m-d', nm(m.p) + ' <span>' + esc(m.x) + '</span><small>drawing</small>'];
+      case 'pend': return ['sg-m sg-m-pend', nm(m.p) + ' <span>' + esc(m.x) + '</span>'];
+      default: return ['sg-m', nm(m.p) + ' <span>' + esc(m.x) + '</span>'];
+    }
+  }
+  function patchChat(v, me) {
+    var el = q('[data-p="chat"]');
+    if (!el || !X) return;
+    var feed = X.feed(), near = el.scrollHeight - el.scrollTop - el.clientHeight < 60, have = {}, used = {}, prev = null, i;
+    for (i = 0; i < el.children.length; i++) have[el.children[i].__k] = el.children[i];
+    for (i = Math.max(0, feed.length - 90); i < feed.length; i++) {
+      var m = feed[i], key = String(m.i), pr = chatLine(m, me), node = have[key];
+      if (!node || node.__h !== pr[1] || node.className !== pr[0]) {
+        var nn = document.createElement('div');
+        nn.className = pr[0]; nn.innerHTML = pr[1]; nn.__k = key; nn.__h = pr[1];
+        if (node && node.parentNode === el) el.replaceChild(nn, node);
+        node = nn;
+      }
+      used[key] = 1;
+      var want = prev ? prev.nextSibling : el.firstChild;
+      if (want !== node) el.insertBefore(node, want);
+      prev = node;
+    }
+    for (var k in have) if (!used[k] && have[k].parentNode === el) el.removeChild(have[k]);
+    if (near || U.sent) { el.scrollTop = el.scrollHeight; U.sent = 0; }
+  }
+  function sendSay() {
+    var inp = q('[data-in="say"]'), x = X;
+    if (!inp || !x) return;
+    var t = inp.value.trim();
+    if (!t) return;
+    inp.value = '';
+    U.sent = 1;
+    x.say(t).then(function (r) { if (!r.ok && r.why !== 'timeout' && r.why !== 'closed' && U) toast(why(r.why), 'error'); });
+    patchSoon();
+  }
+  // ---- pass and play: who got it (the drawer taps them in), done, pass
+  function ppSideHtml(v) {
+    var G = S.G, got = {};
+    G.guessed.forEach(function (g) { got[g.p] = g.s; });
+    if (G.phase !== 'draw') return '<p class="sg-hint sg-pphint">Scores so far — the drawing goes to the gallery at the end.</p>';
+    var others = G.order.filter(function (p) { return p !== G.drawer && G.scores[p] !== undefined; });
+    return '<div class="sg-lab">Who guessed it?<small> tap each player as they call out the word</small></div>' +
+      '<div class="sg-whos">' + others.map(function (p) {
+        var w = who(p), g = got[p] != null;
+        return '<button type="button" class="sg-whob' + (g ? ' is-on' : '') + '" data-a="mark" data-v="' + p + '" style="--pc:' + w.c + '"' + (g ? ' disabled aria-pressed="true"' : ' aria-pressed="false"') + '>' +
+          (g ? icon('check', 14) : '<span class="sg-pdot is-on"></span>') + '<span>' + esc(w.n) + '</span>' + (g ? '<b class="sg-num">+' + got[p] + '</b>' : '') + '</button>';
+      }).join('') + '</div>' +
+      '<div class="sg-row">' + btn('pdone', G.guessed.length ? 'Done — show the word' : 'Nobody got it', { cls: G.guessed.length ? 'sg-primary' : '' }) +
+      btn('ppass', 'Pass', { cls: 'sg-quiet' }) + '</div>';
+  }
+
+  // ---- the drawing tools (thumb-reachable: right under the canvas)
+  function toolsHtml() {
+    var pe = U.pen, er = pe.t === 'eraser', fl = pe.t === 'fill', inks = '', sizes = '';
+    for (var i = 1; i < INKS.length; i++) {
+      var on = pe.c === i;
+      inks += '<button type="button" class="sg-ink' + (on ? ' is-on' : '') + '" data-a="ink" data-v="' + i + '" style="--ink:' + INKS[i][0] + '" aria-label="' + INKS[i][1] + '" aria-pressed="' + on + '" title="' + INKS[i][1] + '"></button>';
+    }
+    var cur = er ? pe.ez : pe.z, rs = er ? ERASER_R : PEN_R;
+    for (var z = 0; z < 4; z++) {
+      var son = cur === z, px = Math.max(3, Math.round(rs[z] * (er ? 0.5 : 0.75)));
+      sizes += '<button type="button" class="sg-size' + (son ? ' is-on' : '') + '" data-a="size" data-v="' + z + '" aria-label="' + SIZE_NAMES[z] + '" aria-pressed="' + son + '" title="' + SIZE_NAMES[z] + '"' + (fl ? ' disabled' : '') + '>' +
+        '<i style="width:' + px + 'px;height:' + px + 'px;' + (er ? '' : 'background:' + INKS[pe.c][0]) + '"' + (er ? ' class="is-er"' : '') + '></i></button>';
+    }
+    var tool = function (t, ic, label) { var o = pe.t === t; return '<button type="button" class="sg-tool' + (o ? ' is-on' : '') + '" data-a="tool" data-v="' + t + '" aria-pressed="' + o + '" aria-label="' + label + '" title="' + label + '">' + icon(ic, 20) + '</button>'; };
+    var c = ctl(), D = curDisp(), n = D ? D.ops.length : 0, armed = U.armed === 'clear';
+    return '<div class="sg-trow">' + tool('pen', 'pen', 'Pen') + tool('eraser', 'eraser', 'Eraser') + tool('fill', 'bucket', 'Fill') +
+      '<span class="sg-tsep"></span>' + sizes + '<span class="sg-tsep"></span>' +
+      '<button type="button" class="sg-tool" data-a="undo" aria-label="Undo" title="Undo (Ctrl+Z)"' + (n ? '' : ' disabled') + '>' + icon('undo', 20) + '</button>' +
+      '<button type="button" class="sg-tool' + (armed ? ' is-armed' : '') + '" data-a="clear" aria-label="' + (armed ? 'Tap again to clear' : 'Clear the drawing') + '" title="Clear"' + (n ? '' : ' disabled') + '>' + (armed ? '<span>Clear?</span>' : icon('trash', 20)) + '</button>' +
+      '</div><div class="sg-inks' + (er ? ' is-off' : '') + '" role="group" aria-label="Colors">' + inks + '</div>' +
+      (c && c.full() ? '<p class="sg-hint sg-warn">This drawing is full — undo or clear to keep going.</p>' : '');
+  }
+  function setPen(k, val) {
+    var pe = U.pen;
+    if (k === 'tool') pe.t = val;
+    else if (k === 'ink') { pe.c = iclamp(val, 1, INKS.length - 1); if (pe.t === 'eraser') pe.t = 'pen'; }
+    else if (k === 'size') { if (pe.t === 'eraser') pe.ez = iclamp(val, 0, 3); else pe.z = iclamp(val, 0, 3); }
+    sset(K_PEN, pe);
+    fill('tools', toolsHtml());
+  }
+  function undoNow() {
+    var c = ctl();
+    if (!c || !amDrawing()) return;
+    var r = c.undo();
+    if (inPP()) { savePP(); paint(); patchSoon(); } else if (r && r.then) r.then(function (o) { if (!o.ok && o.why !== 'nothing to do' && U) toast(why(o.why), 'error'); });
+  }
+  function clearNow() {
+    var c = ctl();
+    if (!c || !amDrawing()) return;
+    if (U.armed !== 'clear') { arm('clear'); fill('tools', toolsHtml()); return; }
+    disarm();
+    var r = c.clear();
+    if (inPP()) { savePP(); paint(); patchSoon(); } else if (r && r.then) r.then(function (o) { if (!o.ok && U) toast(why(o.why), 'error'); });
+  }
+
+  // ---------------------------------------------------------------- the canvas
+  // The paper is one 1600×1200 raster (color indices + an RGBA mirror in an ImageData);
+  // a Painter walks the drawing into it, a few ms a frame; what changed is put into an
+  // offscreen canvas, which is drawn scaled onto the visible one.
+  function liveOf() {
+    if (!U.live) {
+      var off = document.createElement('canvas');
+      off.width = RW; off.height = RH;
+      var octx = off.getContext('2d'), img = octx.createImageData(RW, RH), R = new Raster(RW, RH, new Uint32Array(img.data.buffer));
+      octx.putImageData(img, 0, 0);
+      U.live = { off: off, octx: octx, img: img, R: R, P: new Painter(R), cv: null, ctx: null, raf: 0, pid: null, full: true, behind: 0, cw: 0, ch: 0 };
+    }
+    return U.live;
+  }
+  function paint(force) {
+    var L = U && U.live;
+    if (!L || !L.cv) return;
+    if (force) L.full = true;
+    if (!L.raf && !hiddenNow()) L.raf = requestAnimationFrame(frame);
+  }
+  function frame() {
+    var L = U && U.live;
+    if (!L) return;
+    L.raf = 0;
+    if (!L.cv || !L.cv.isConnected || hiddenNow()) return;
+    var D = curDisp() || BLANK, done = L.P.sync(D, 8, perfNow), d = L.R.takeDirty();
+    if (d) L.octx.putImageData(L.img, 0, 0, d.x, d.y, d.w, d.h);
+    if ((d || L.full) && L.cv.width) {
+      L.full = false;
+      L.ctx.imageSmoothingEnabled = true; L.ctx.imageSmoothingQuality = 'high';
+      L.ctx.drawImage(L.off, 0, 0, L.cv.width, L.cv.height);
+    }
+    if (!done) { if (!L.behind) L.behind = perfNow(); L.raf = requestAnimationFrame(frame); }
+    else { L.behind = 0; var sm = Drawing.sum(D); if (L.cv.getAttribute('data-sum') !== sm) L.cv.setAttribute('data-sum', sm); }   // (the checksum: handy for checks)
+    var chip = q('[data-p="catch"]'), show = !!L.behind && perfNow() - L.behind > 250;
+    if (chip && chip.hidden === show) chip.hidden = !show;
+  }
+  // The canvas keeps 4:3 at the largest size the screen allows, leaving the chat a few lines.
+  function fitCanvas() {
+    var L = U && U.live;
+    if (!L || !L.cv || !L.cv.isConnected) return;
+    var play = L.cv.closest('.sg-play'), box = L.cv.parentNode;
+    if (!play) return;
+    var wide = U.root.classList.contains('is-wide'), kb = U.root.classList.contains('is-kb');
+    var head = play.querySelector('.sg-phead'), tools = play.querySelector('.sg-tools'), side = play.querySelector('.sg-side');
+    var hH = head ? head.offsetHeight : 0, tH = tools && !tools.hidden ? tools.offsetHeight : 0, W0, H0;
+    if (wide) {
+      W0 = box.parentNode.clientWidth;
+      H0 = play.clientHeight - hH - tH - 12;
+    } else {
+      var strip = play.querySelector('.sg-strip'), say = play.querySelector('.sg-say'), pps = play.querySelector('.sg-ppside');
+      var rest = (strip && !kb ? strip.offsetHeight : 0) + (say ? say.offsetHeight : 0) + (pps ? Math.min(pps.scrollHeight, 150) : 0);
+      var chatMin = inPP() ? 0 : kb ? 52 : amDrawing() ? 72 : 96;
+      W0 = play.clientWidth;
+      H0 = play.clientHeight - hH - tH - rest - chatMin - 8;
+      void side;
+    }
+    var cw = Math.max(120, Math.min(W0, Math.max(90, H0) * 4 / 3)), ch = Math.round(cw * 3 / 4);
+    cw = Math.round(cw);
+    if (cw !== L.cw || ch !== L.ch) {
+      L.cw = cw; L.ch = ch;
+      box.style.width = cw + 'px'; box.style.height = ch + 'px';
+    }
+    var k = Math.min(2, Math.max(1, root.devicePixelRatio || 1)), bw = Math.round(cw * k), bh = Math.round(ch * k);
+    if (L.cv.width !== bw || L.cv.height !== bh) { L.cv.width = bw; L.cv.height = bh; L.full = true; paint(); }
+  }
+  // ---- drawing with a finger, a mouse or a pen (pressure from a pen; a palm is ignored
+  // once a pen has been used; a second finger never starts a line)
+  function rasterXY(cv, e) {
+    var r = cv.getBoundingClientRect();
+    return [Math.round((e.clientX - r.left) / (r.width || 1) * RW), Math.round((e.clientY - r.top) / (r.height || 1) * RH)];
+  }
+  function pq(e) { return iclamp((e.pressure > 0 ? e.pressure : 0.5) * 15, 0, 15); }
+  function cvDown(e) {
+    var L = U && U.live, c = ctl();
+    if (!L || !c || !amDrawing() || !c.canDraw()) return;
+    if (e.pointerType === 'pen') U.penSeen = true;
+    else if (e.pointerType === 'touch' && U.penSeen) return;
+    if (e.button > 0 || L.pid != null) return;
+    e.preventDefault();
+    if (U.armed) disarm();
+    var p = rasterXY(L.cv, e), pe = U.pen;
+    if (pe.t === 'fill') {
+      if (p[0] < 0 || p[1] < 0 || p[0] >= RW || p[1] >= RH) return;
+      var r = c.fill(p[0], p[1], pe.c);
+      if (inPP()) { savePP(); paint(); patchSoon(); } else if (r && r.then) r.then(function (o) { if (!o.ok && U) toast(why(o.why), 'error'); });
+      return;
+    }
+    if (c.full()) { toast('This drawing is full — undo or clear to keep going'); return; }
+    var tool = { o: pe.t === 'eraser', c: pe.c, z: pe.t === 'eraser' ? pe.ez : pe.z, pr: e.pointerType === 'pen' && pe.t === 'pen' };
+    if (!c.begin(tool, p[0], p[1], pq(e))) return;
+    L.pid = e.pointerId;
+    try { L.cv.setPointerCapture(e.pointerId); } catch (er) { /* ignore */ }
+    paint();
+  }
+  function cvMove(e) {
+    var L = U && U.live, c = ctl();
+    if (!L || L.pid !== e.pointerId) return;
+    if (!c || !c.cur) { L.pid = null; return; }   // the turn ended under the pen
+    e.preventDefault();
+    var list = typeof e.getCoalescedEvents === 'function' ? e.getCoalescedEvents() : null, any = false;
+    if (!list || !list.length) list = [e];
+    var r = L.cv.getBoundingClientRect(), sx = RW / (r.width || 1), sy = RH / (r.height || 1);
+    for (var i = 0; i < list.length; i++) {
+      var ev = list[i];
+      if (c.point(Math.round((ev.clientX - r.left) * sx), Math.round((ev.clientY - r.top) * sy), pq(ev))) any = true;
+    }
+    if (any) paint();
+  }
+  function cvUp(e) {
+    var L = U && U.live, c = ctl();
+    if (!L || L.pid !== e.pointerId) return;
+    L.pid = null;
+    if (c && c.cur) {
+      if (e.type === 'pointerup') { var p = rasterXY(L.cv, e); c.point(p[0], p[1], pq(e)); }
+      c.end();
+    }
+    if (inPP()) savePP();
+    paint();
+    patchSoon();
+  }
+
+  // ---- the end: the podium, the scores, every drawing
+  function endItems() {
+    var v = curView();
+    if (!v || !v.end) return [];
+    var src = {}, k;
+    if (inPP()) S.G.gal.forEach(function (g) { src[g.k] = g; });
+    else if (X.host && X.M) X.M.gal.forEach(function (g) { src[g.k] = g; });
+    else for (k in X.galD) src[k] = X.galD[k];
+    return v.end.gal.map(function (g) { return { k: g.k, w: g.w, p: g.p, r: g.r, d: (src[g.k] && src[g.k].d) || '' }; });
+  }
+  function placeOf(rank, i) { var s = rank[i].s, n = 0; for (var j = 0; j < rank.length; j++) if (rank[j].s > s) n++; return n + 1; }
+  function podiumHtml(rank, names, meP) {
+    var top = rank.slice(0, 3), order = top.length === 3 ? [1, 0, 2] : top.length === 2 ? [1, 0] : [0];
+    return '<div class="sg-podium">' + order.map(function (i) {
+      var e = top[i], w = names ? { n: nameIn(names, e.p), c: colorCss(names[e.p] && names[e.p].c), me: e.p === meP } : who(e.p), pl = placeOf(rank, i);
+      return '<div class="sg-pod sg-pod-' + pl + '" style="--pc:' + w.c + '"><span class="sg-av sg-av-big">' + initial(w.n) + '</span>' +
+        '<span class="sg-podn">' + esc(w.me ? 'You' : w.n) + '</span><span class="sg-pods sg-num">' + e.s + '</span><span class="sg-podb"><b>' + ordinal(pl) + '</b></span></div>';
+    }).join('') + '</div>';
+  }
+  function rankHtml(rank, names, meP, from) {
+    return rank.slice(from || 0).map(function (e, j) {
+      var i = j + (from || 0), w = names ? { n: nameIn(names, e.p), c: colorCss(names[e.p] && names[e.p].c), me: e.p === meP } : who(e.p);
+      return '<li style="--pc:' + w.c + '"><span class="sg-rk sg-num">' + ordinal(placeOf(rank, i)) + '</span><span class="sg-pdot is-on"></span><span class="sg-pname">' + esc(w.me ? 'You' : w.n) + '</span><span class="sg-sp"></span><b class="sg-num">' + e.s + '</b></li>';
+    }).join('');
+  }
+  function gridHtml(items, names) {
+    return items.map(function (it, i) {
+      var by = names ? nameIn(names, it.p) : who(it.p).n;
+      return '<li><button type="button" class="sg-pic' + (it.d ? '' : ' is-wait') + '" data-a="pic" data-v="' + i + '"' + (it.d ? '' : ' disabled') + '>' +
+        (it.d ? thumbHtml(it.d, it.w + ', drawn by ' + by) : '<span class="sg-thumb sg-thumb-wait"><span class="sg-pulse"></span></span>') +
+        '<span class="sg-pcap"><b>' + esc(it.w) + '</b><small>' + esc(by) + '</small></span></button></li>';
+    }).join('');
+  }
+  function fillGrid(name, items, names) {
+    var el = q('[data-p="' + name + '"]'), before = el && el.__h;
+    fill(name, gridHtml(items, names));
+    if (el && el.__h !== before) bindThumbs(el, items.filter(function (it) { return it.d; }).map(function (it) { return it.d; }));
+  }
+  BUILD.end = function () {
+    return '<div class="sg-stack sg-end">' +
+      '<div class="sg-endhead"><div class="sg-lab" data-p="endlab">Final scores</div><h2 class="sg-title" data-p="endt"></h2></div>' +
+      '<div data-p="podium"></div><ol class="sg-rank" data-p="rank"></ol>' +
+      '<section class="sg-sec"><div class="sg-row"><div class="sg-lab">The drawings</div><span class="sg-sp"></span>' +
+        btn('set-note', 'Add all to note', { icon: 'image', cls: 'sg-small', p: 'setnote' }) + btn('set-dl', 'Save', { icon: 'down', cls: 'sg-small sg-quiet', title: 'Download the whole set as one PNG', p: 'setdl' }) + '</div>' +
+        '<ul class="sg-grid" data-p="grid"></ul></section>' +
+      '<div class="sg-foot" data-p="foot"></div></div>';
+  };
+  PATCH.end = function () {
+    var v = curView();
+    if (!v || !v.end) return;
+    var rank = v.end.rank, me = meId(), pp = inPP(), items = endItems(), x = X;
+    var won = rank[0] && rank.filter(function (e) { return e.s === rank[0].s; });
+    var t = !won || !won.length ? 'That’s the game' : won.length > 1 ? 'A tie at the top!' : (!pp && won[0].p === me ? 'You win!' : who(won[0].p).n + ' wins!');
+    setText('endt', t);
+    fill('podium', rank.length ? podiumHtml(rank, null, pp ? '' : me) : '');
+    fill('rank', rankHtml(rank, null, pp ? '' : me, 3));
+    fillGrid('grid', items, null);
+    var ready = items.some(function (it) { return it.d; });
+    ['setnote', 'setdl'].forEach(function (p) { var b = q('[data-p="' + p + '"]'); if (b) b.disabled = !ready; });
+    var foot;
+    if (pp) foot = btn('pagain', 'Play again', { cls: 'sg-primary sg-wide' }) + '<button type="button" class="sg-link" data-a="p-quit">Done — back to start</button>';
+    else if (x.host) foot = btn('again', 'Play again', { cls: 'sg-primary sg-wide' }) + '<p class="sg-hint">Everyone goes back to the lobby with the same settings.</p>' +
+      '<button type="button" class="sg-link" data-a="m-end">' + (U.armed === 'm-end' ? 'Tap again to end it for everyone' : 'End the game for everyone') + '</button>';
+    else foot = '<p class="sg-waitline"><span class="sg-pulse"></span>' + esc(hostLabel(x)) + ' can start another round of games.</p>' +
+      '<button type="button" class="sg-link" data-a="m-leave">' + (U.armed === 'm-leave' ? 'Tap again to leave' : 'Leave the game') + '</button>';
+    fill('foot', foot);
+  };
+  function endNames() { var v = curView(); return v ? v.names : {}; }
+  function setTitle(at) { return NAME + ' · ' + fmtDate(at || Date.now()); }
+  function setFile(at) { return 'sketch-and-guess-' + new Date(at || Date.now()).toISOString().slice(0, 10) + '.png'; }
+
+  // ---- the gallery (this device)
+  BUILD.gallery = function () {
+    var list = U.gal || [];
+    var rows = list.map(function (g, i) {
+      var names = (g.rank || []).map(function (r) { return nameIn(g.names, r.p); });
+      return '<li><button type="button" class="sg-gcard" data-a="gitem" data-v="' + i + '"><span class="sg-gthumbs">' +
+        g.items.slice(0, 3).map(function (it) { return thumbHtml(it.d, it.w); }).join('') + '</span>' +
+        '<span class="sg-gmeta"><b>' + esc(fmtDate(g.at)) + '</b><span>' + plural(g.items.length, 'drawing') + (g.local ? ' · pass and play' : '') + '</span>' +
+        '<small>' + esc(names.slice(0, 5).join(', ') + (names.length > 5 ? '…' : '')) + '</small></span></button></li>';
+    }).join('');
+    return '<div class="sg-stack">' +
+      '<div class="sg-row"><button type="button" class="sg-ib" data-a="m-home" aria-label="Back" title="Back">' + icon('back', 18) + '</button><div class="sg-lab">Gallery · on this device</div></div>' +
+      (rows ? '<ul class="sg-gal">' + rows + '</ul><p class="sg-hint">The last ' + MAX_GAL + ' games are kept.</p>'
+        : '<div class="sg-empty">' + icon('grid', 26) + '<p>Finished games land here — every drawing with its word and artist, kept on this device.</p></div>') + '</div>';
+  };
+  AFTER.gallery = function () {
+    var ds = [];
+    (U.gal || []).forEach(function (g) { g.items.slice(0, 3).forEach(function (it) { ds.push(it.d); }); });
+    bindThumbs(U.main, ds);
+  };
+  BUILD.gitem = function () {
+    var g = U.item;
+    if (!g) return BUILD.gallery();
+    var armed = U.armed === 'gdelete';
+    return '<div class="sg-stack sg-end">' +
+      '<div class="sg-row"><button type="button" class="sg-ib" data-a="gallery" aria-label="Back to the gallery" title="Back">' + icon('back', 18) + '</button>' +
+        '<div class="sg-lab">' + esc(fmtDate(g.at)) + (g.local ? ' · pass and play' : '') + '</div><span class="sg-sp"></span>' +
+        btn('gdelete', armed ? 'Tap again to delete' : 'Delete', { icon: 'trash', cls: 'sg-quiet sg-small' + (armed ? ' is-armed' : '') }) + '</div>' +
+      (g.rank && g.rank.length ? podiumHtml(g.rank, g.names, '') + '<ol class="sg-rank">' + rankHtml(g.rank, g.names, '', 3) + '</ol>' : '') +
+      '<section class="sg-sec"><div class="sg-row"><div class="sg-lab">' + plural(g.items.length, 'drawing') + '</div><span class="sg-sp"></span>' +
+        btn('set-note', 'Add all to note', { icon: 'image', cls: 'sg-small' }) + btn('set-dl', 'Save', { icon: 'down', cls: 'sg-small sg-quiet', title: 'Download the whole set as one PNG' }) + '</div>' +
+        '<ul class="sg-grid" data-p="grid"></ul></section></div>';
+  };
+  AFTER.gitem = function () { if (U.item) fillGrid('grid', U.item.items, U.item.names); };
+
+  // ---------------------------------------------------------------- sheets: the menu, the players, a picture
+  function openSheet(kind, arg) {
+    if (U.sheetKind === kind && kind !== 'pic') { closeSheet(); return; }
+    U.sheetKind = kind; U.sheetArg = arg || null;
+    U.sheet.className = 'sg-sheet sg-sheet-' + kind;
+    fillSheet();
+    U.sheet.hidden = false; U.scrim.hidden = false;
+    var f = U.sheet.querySelector('button:not([disabled])');
+    if (f && fine()) f.focus();
+  }
+  function mi(a, label, sub, cls) { return '<button type="button" role="menuitem" class="sg-mi' + (cls ? ' ' + cls : '') + '" data-a="' + a + '"><span>' + label + '</span>' + (sub ? '<small>' + sub + '</small>' : '') + '</button>'; }
+  function fillSheet() {
+    var x = X, h = '', kind = U.sheetKind;
+    if (kind === 'pic') {
+      var a = U.sheetArg;
+      if (!a || !a.it) { closeSheet(); return; }
+      var by = a.names ? nameIn(a.names, a.it.p) : who(a.it.p).n;
+      h = '<div class="sg-picv"><div class="sg-row"><div class="sg-pcap sg-pcap-big"><b>' + esc(a.it.w) + '</b><small>drawn by ' + esc(by) + '</small></div><span class="sg-sp"></span>' +
+        '<button type="button" class="sg-ib" data-a="sheet-x" aria-label="Close" title="Close">' + icon('x', 18) + '</button></div>' +
+        thumbHtml(a.it.d, a.it.w + ', drawn by ' + by).replace('sg-thumb', 'sg-thumb sg-big') +
+        '<div class="sg-row sg-row-c">' + btn('pic-note', 'Add to note', { icon: 'image', cls: 'sg-primary' }) + btn('pic-dl', 'Download PNG', { icon: 'down' }) + '</div></div>';
+      if (U.sheet.__h !== h) { U.sheet.__h = h; U.sheet.innerHTML = h; bindThumbs(U.sheet, [a.it.d]); }
+      return;
+    }
+    if (kind === 'menu' && inPP()) {
+      var G = S.G, turn = G.phase === 'pick' || G.phase === 'draw';
+      h = '<div class="sg-menu" role="menu">' +
+        (turn ? mi('ppass', 'Pass this turn', 'It goes to the next player') : '') +
+        (G.phase !== 'end' ? mi('p-finish', U.armed === 'p-finish' ? 'Tap again to finish' : 'Finish now', 'Skip to the final scores') : '') +
+        mi('p-home', 'Back to start', 'Resume this game from the start screen') +
+        mi('p-quit', U.armed === 'p-quit' ? 'Tap again to end it' : 'End this game', 'Finished drawings stay in the gallery only at the end', 'sg-danger') + '</div>';
+    } else if (kind === 'menu' && x) {
+      var v = x.view, live = v && (v.phase === 'pick' || v.phase === 'draw'), mineT = live && v.drawer === x.me(), playing = v && v.phase !== 'lobby' && v.phase !== 'end';
+      h = '<div class="sg-menu" role="menu">' + mi('copy', 'Copy the invite link') + mi('players', 'Players', plural(x.roster.filter(function (p) { return !p.left; }).length, 'player') + (v && v.locked ? ' · closed to new players' : '')) +
+        (mineT ? mi('pass', 'Pass my turn', 'It goes to the next player') : '') +
+        (x.host && live && !mineT ? mi('skip', 'Skip this turn', 'The word is shown and it moves on') : '') +
+        (x.host ? mi('lock', v && v.locked ? 'Open to new players' : 'Close to new players', v && v.locked ? 'The link works again' : 'Nobody new can join with the link') : '') +
+        (x.host && playing ? mi('m-finish', U.armed === 'm-finish' ? 'Tap again to finish' : 'Finish now', 'Skip to the final scores') : '') +
+        mi('m-home', 'Back to start', 'You stay in the game — rejoin from the start screen') +
+        (x.host ? mi('m-end', U.armed === 'm-end' ? 'Tap again to end it' : 'End the game', 'For everyone — it can’t be undone', 'sg-danger')
+          : mi('m-leave', U.armed === 'm-leave' ? 'Tap again to leave' : 'Leave the game', 'Your score leaves with you', 'sg-danger')) + '</div>';
+    } else if (kind === 'players' && x) {
+      h = '<div class="sg-psheet"><div class="sg-row"><div class="sg-lab">Players · ' + (x.status === 'online' ? 'you’re online' : x.status === 'offline' ? 'you’re offline' : 'connecting') + '</div><span class="sg-sp"></span>' +
+        '<button type="button" class="sg-ib" data-a="sheet-x" aria-label="Close" title="Close">' + icon('x', 16) + '</button></div>' +
+        (x.view && x.view.locked ? '<p class="sg-hint">' + icon('lock', 12) + ' Closed to new players.</p>' : '') +
+        '<ul class="sg-players">' + playersHtml() + '</ul></div>';
+    } else { closeSheet(); return; }
+    if (U.sheet.__h !== h) { U.sheet.__h = h; U.sheet.innerHTML = h; }
+  }
+  function closeSheet() {
+    if (!U || !U.sheetKind) return false;
+    U.sheetKind = ''; U.sheetArg = null; U.sheet.hidden = true; U.scrim.hidden = true; U.sheet.innerHTML = ''; U.sheet.__h = '';
+    return true;
+  }
+  function arm(what) {
+    U.armed = what;
+    clearTimeout(U.armT);
+    U.armT = setTimeout(function () { if (U) { U.armed = ''; refresh(); } }, 3200);
+  }
+  function disarm() { if (U && U.armed) { U.armed = ''; clearTimeout(U.armT); refresh(); } }
+  function refresh() {
+    if (!U) return;
+    if (U.sheetKind) { U.sheet.__h = ''; fillSheet(); }
+    if (U.mode === 'gitem') U.key = '';
+    var sc = screen();
+    if (sc === 'play' && amDrawing()) fill('tools', toolsHtml());
+    render();
+  }
+  function act(type, data) {
+    var x = X;
+    if (!x) return Promise.resolve({ ok: false, why: 'closed' });
+    return x.act(type, data || {}).then(function (r) { if (!r.ok && r.why !== 'stale' && r.why !== 'closed' && U) toast(why(r.why), 'error'); return r; });
+  }
+  function picFrom(val) {
+    var i = +val;
+    if (U.mode === 'gallery' || U.mode === 'gitem') { var g = U.item; return g && g.items[i] ? { it: g.items[i], names: g.names, at: g.at } : null; }
+    var items = endItems(), it = items[i];
+    return it && it.d ? { it: it, names: endNames(), at: Date.now() } : null;
+  }
+  function setOf() {
+    if (U.mode === 'gitem' && U.item) return { items: U.item.items, names: U.item.names, at: U.item.at };
+    return { items: endItems().filter(function (it) { return it.d; }), names: endNames(), at: Date.now() };
+  }
+
+  // ---------------------------------------------------------------- input
+  var ARMS = /^(kick|clear|m-end|m-leave|m-finish|gdelete|p-finish|p-quit)$/;
+  function onClick(e) {
+    if (!U) return;
+    if (e.target === U.scrim) { closeSheet(); disarm(); return; }
+    var b = e.target.closest('[data-a]');
+    if (!b || !U.root.contains(b) || b.disabled) return;
+    var a = b.getAttribute('data-a'), val = b.getAttribute('data-v'), x = X, v = curView();
+    if (!ARMS.test(a) && U.armed) { U.armed = ''; clearTimeout(U.armT); if (U.sheetKind) { U.sheet.__h = ''; } }
+    switch (a) {
+      // ---- start
+      case 'host': hostNew(false); break;
+      case 'local': hostNew(true); break;
+      case 'paste-join': {
+        var inp = q('[data-in="link"]'), r = PN.parseLink(inp ? inp.value : '', GAME);
+        if (!r.ok) { toast(MSG[r.why === 'game' ? 'game' : r.why === 'version' ? 'version' : 'bad'][0], 'error'); if (inp) inp.focus(); break; }
+        arrive(r.party);
+        break;
+      }
+      case 'rejoin': { var id0 = b.getAttribute('data-id'), g = games().filter(function (z) { return z.id === id0; })[0], p = g && PN.decodeLink(g.p, GAME); if (p) arrive(p); else toast('That game isn’t here anymore'); break; }
+      case 'forget': {
+        var id = b.getAttribute('data-id'), gg = games().filter(function (z) { return z.id === id; })[0];
+        dropGame(id);
+        if (gg && gg.role !== 'host') { var fp = PN.decodeLink(gg.p, GAME); if (fp) PN.forget(fp); }
+        U.key = ''; render();
+        break;
+      }
+      case 'join': joinNow(); break;
+      case 'retry': if (U.retry) { var rp = U.retry; U.retry = null; arrive(rp); } else route(); break;
+      case 'gallery': U.item = null; setMode('gallery'); break;
+      case 'gitem': U.item = (U.gal || [])[+val] || null; if (U.item) setMode('gitem'); break;
+      case 'gdelete': {
+        if (U.armed !== 'gdelete') { arm('gdelete'); U.key = ''; render(); break; }
+        var did = U.item && U.item.id;
+        disarm(); U.item = null;
+        galEdit(function (list) { return list.filter(function (g2) { return g2.id !== did; }); });
+        setMode('gallery'); toast('Deleted from the gallery');
+        break;
+      }
+      // ---- the game
+      case 'm-home': closeSheet(); if (x) { disconnect(); ssDel(SS_OPEN); } setMode('home'); break;
+      case 'menu': openSheet('menu'); break;
+      case 'players': closeSheet(); openSheet('players'); break;
+      case 'sheet-x': closeSheet(); break;
+      case 'copy': if (x) copyText(linkOf(x.party)).then(function (ok) { toast(ok ? 'Invite link copied' : 'Couldn’t copy — select the link and copy it', ok ? 'success' : 'error'); }); closeSheet(); break;
+      case 'share': if (x && navigator.share) navigator.share({ title: NAME, text: 'Come play ' + NAME + ' with me', url: linkOf(x.party) }).catch(function () { /* dismissed */ }); break;
+      case 'kick': {
+        if (!x || !x.host) break;
+        if (U.armed !== 'kick:' + val) { arm('kick:' + val); refresh(); break; }
+        disarm(); x.kick(val); toast('Removed from the game');
+        break;
+      }
+      case 'lock': if (x && x.host) { var on = !(x.view && x.view.locked); x.lock(on); toast(on ? 'Closed to new players' : 'Open to new players again'); } closeSheet(); break;
+      case 'cfg': setCfg(b.getAttribute('data-k'), val); break;
+      case 'pack': togglePack(val); break;
+      case 'start': { var ta = q('[data-in="custom"]'); if (ta) commitCustom(ta); act('start'); break; }
+      case 'pick': if (U.mode === 'pp') ppPick(+val); else if (v && v.phase === 'pick') act('pick', { i: +val, k: v.k }); break;
+      case 'pass': closeSheet(); if (v) act('pass', { k: v.k }); break;
+      case 'skip': closeSheet(); if (v) act('skip', { k: v.k }); break;
+      case 'next': act('next'); break;
+      case 'm-finish':
+        if (U.armed !== 'm-finish') { arm('m-finish'); refresh(); break; }
+        disarm(); closeSheet(); act('finish');
+        break;
+      case 'again': act('again'); break;
+      case 'm-end':
+        if (U.armed !== 'm-end') { arm('m-end'); refresh(); break; }
+        disarm(); closeSheet();
+        if (x) { var ep = x.party; X = null; dropGame(ep.id); ssDel(SS_OPEN); x.endAll().then(function () { toast('The game is over'); }, function () { /* ignore */ }); setMode('home'); }
+        break;
+      case 'm-leave':
+        if (U.armed !== 'm-leave') { arm('m-leave'); refresh(); break; }
+        disarm(); closeSheet();
+        if (x) { var lp = x.party; X = null; ssDel(SS_OPEN); x.leave().then(function () { dropIfGone(lp); if (U && U.mode === 'home') { U.key = ''; render(); } }, function () { /* ignore */ }); toast('You left the game'); setMode('home'); }
+        break;
+      case 'send': sendSay(); var si = q('[data-in="say"]'); if (si) try { si.focus({ preventScroll: true }); } catch (er) { /* ignore */ } break;
+      // ---- drawing
+      case 'tool': case 'ink': case 'size': setPen(a, a === 'tool' ? val : +val); break;
+      case 'undo': undoNow(); break;
+      case 'clear': clearNow(); break;
+      // ---- pictures
+      case 'pic': { var pc = picFrom(val); if (pc) openSheet('pic', pc); break; }
+      case 'pic-note': { var pa = U.sheetArg; if (pa) { toNote(drawingCanvas(pa.it, pa.names), slug(pa.it.w) + '.png'); closeSheet(); } break; }
+      case 'pic-dl': { var pd = U.sheetArg; if (pd) downloadCv(drawingCanvas(pd.it, pd.names), 'sketch-' + slug(pd.it.w) + '.png'); break; }
+      case 'set-note': { var so = setOf(); if (so.items.length) { toNote(setCanvas(so.items, so.names, setTitle(so.at)), setFile(so.at)); } break; }
+      case 'set-dl': { var sd = setOf(); if (sd.items.length) downloadCv(setCanvas(sd.items, sd.names, setTitle(sd.at)), setFile(sd.at)); break; }
+      // ---- pass and play
+      case 'ppsetup': ppSetup(); break;
+      case 'presume': ppResume(); break;
+      case 'pp-add': ppReadNames(); if (U.ppNames.length < Model.MAX_PLAYERS) { U.ppNames.push(''); ppNamesFill(U.ppNames); var li = U.main.querySelectorAll('[data-in="ppname"]'); if (li.length) li[li.length - 1].focus(); } break;
+      case 'pp-del': ppReadNames(); if (U.ppNames.length > 2) { U.ppNames.splice(+val, 1); ppNamesFill(U.ppNames); } break;
+      case 'pp-start': ppStart(); break;
+      case 'pshow': if (S && S.G) { S.shown = S.G.k; savePP(); render(); } break;
+      case 'pskip': if (S && S.G) { S.pass(); ppAfter(); } break;
+      case 'ppass': closeSheet(); if (S && S.G) { S.pass(); ppAfter(); } break;
+      case 'mark': if (S && S.G && S.mark(val)) { vibrate(15); ppAfter(); } break;
+      case 'pdone': if (S && S.G) { S.done(); ppAfter(); } break;
+      case 'pnext': if (S && S.G) { S.next(); ppAfter(); } break;
+      case 'pagain': if (S && S.G) { var ra = S.again(); S.kept = 0; if (ra !== true) toast(why(ra), 'error'); ppAfter(); } break;
+      case 'p-finish':
+        if (U.armed !== 'p-finish') { arm('p-finish'); refresh(); break; }
+        disarm(); closeSheet(); if (S && S.G) { S.finish(); ppAfter(); }
+        break;
+      case 'p-home': closeSheet(); savePPNow(); S = null; setMode('home'); break;
+      case 'p-quit':
+        if (S && S.G && S.G.phase !== 'end' && U.armed !== 'p-quit') { arm('p-quit'); refresh(); break; }
+        disarm(); closeSheet(); ssDel(SS_PP); S = null; setMode('home');
+        break;
+      case 'peek': if (e.detail === 0) { U.peek = true; patchSoon(); setTimeout(function () { if (U) { U.peek = false; patchSoon(); } }, 2500); } break;
+    }
+  }
+  // pass and play: the drawer's pick (its own screen)
+  function ppPick(i) {
+    if (!S || !S.G || S.G.phase !== 'pick') return;
+    var r = S.pick(i);
+    if (r !== true) { toast(why(r), 'error'); return; }
+    vibrate(20);
+    ppAfter();
+  }
+  function ppSetup() {
+    U.ppNames = ppNamesSaved();
+    U.ppCfg = lastCfg();
+    loadWords().then(function () { if (U && U.mode === 'ppsetup') { U.key = ''; render(); } }, function () { /* counts stay hidden */ });
+    setMode('ppsetup');
+  }
+  function onInput(e) {
+    var t = e.target, k = t.getAttribute && t.getAttribute('data-in');
+    if (k === 'name') { var n = PN ? PN.cleanName(t.value) : t.value.trim(); Cade.store.set(K_NAME, n); }
+    else if (k === 'custom') { customSoon(t); var n2 = Words.parseList(t.value).length; setText('ccount', n2 ? plural(n2, 'word') : 'none yet'); }
+    else if (k === 'ppname') U.ppNames[+t.getAttribute('data-i')] = t.value;
+  }
+  function onChangeEv(e) {
+    var t = e.target, k = t.getAttribute && t.getAttribute('data-in');
+    if (k === 'custom') commitCustom(t);
+  }
+  function onKey(e) {
+    if (!U) return;
+    e.stopPropagation();   // the note's shortcuts stay out of the game
+    var t = e.target, k = t.getAttribute && t.getAttribute('data-in');
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      if (closeSheet()) { disarm(); return; }
+      if (U.armed) { disarm(); return; }
+      if ((t.tagName === 'TEXTAREA' || t.tagName === 'INPUT') && t.value && k !== 'name') { t.blur(); U.root.focus({ preventScroll: true }); return; }
+      close();
+      return;
+    }
+    if (e.key === 'Enter' && !e.isComposing) {
+      if (k === 'name') { e.preventDefault(); if (U.mode === 'join') joinNow(); else hostNew(!PN.hosting().can); return; }
+      if (k === 'link') { e.preventDefault(); var b = q('[data-a="paste-join"]'); if (b) b.click(); return; }
+      if (k === 'say') { e.preventDefault(); sendSay(); return; }
+      if (k === 'ppname') { e.preventDefault(); var all = U.main.querySelectorAll('[data-in="ppname"]'), i = +t.getAttribute('data-i'); if (all[i + 1]) all[i + 1].focus(); else ppStart(); return; }
+    }
+    if ((e.key === 'z' || e.key === 'Z') && (e.metaKey || e.ctrlKey) && !e.shiftKey && amDrawing() && k !== 'say' && k !== 'custom') { e.preventDefault(); undoNow(); }
+  }
+  // hold the eye to peek at the word (pass and play)
+  function onPress(e) {
+    var b = e.target.closest && e.target.closest('[data-a="peek"]');
+    if (!b || !U) return;
+    e.preventDefault();
+    U.peek = true;
+    if (screen() === 'play') fill('head', headHtml(curView(), meId(), inPP()));
+    patchTimer();
+  }
+  function onRelease() {
+    if (!U || !U.peek) return;
+    U.peek = false;
+    if (screen() === 'play') { fill('head', headHtml(curView(), meId(), inPP())); patchTimer(); }
+  }
+
+  // ---------------------------------------------------------------- the clock
+  // Twice a second: the host's timers (they run while minimized or hidden too), the
+  // drawing check, pass and play's clock, the countdowns.
+  function tick() {
+    if (!U) return;
+    if (X) X.tick();
+    if (inPP() && S.tick()) ppAfter();
+    if (hiddenNow()) return;
+    renderBanner();
+    if (screen() === 'play') patchTimer();
+  }
+  function patchTimer() {
+    var v = curView();
+    if (!v || !U || screen() !== 'play') return;
+    var t = clock(), pp = inPP(), end = 0, total = 1;
+    if (v.phase === 'draw') { end = v.deadline; total = v.time * 1000; }
+    else if (v.phase === 'pick' && !pp) { end = v.pickAt; total = Model.PICK_MS; }
+    else if (v.phase === 'reveal' && !pp) { end = v.until; total = Model.REVEAL_MS; }
+    var left = end ? Math.max(0, end - t) : 0, s = Math.ceil(left / 1000);
+    var el = setText('timer', end ? String(s) : '');
+    if (el) el.classList.toggle('is-low', v.phase === 'draw' && s <= 10);
+    var bar = q('[data-p="tbar"]');
+    if (bar) {
+      var f = end ? Math.max(0, Math.min(1, left / total)) : 0, tr = 'scaleX(' + f.toFixed(3) + ')';
+      if (bar.style.transform !== tr) bar.style.transform = tr;
+      bar.parentNode.classList.toggle('is-low', v.phase === 'draw' && s <= 10);
+    }
+    if (v.phase === 'pick') setText('pickin', 'One is picked for you in ' + s + ' s');
+    if (v.phase === 'reveal') setText('nextin', end ? (X && X.host ? 'or in ' : 'Next in ') + s + ' s' : '');
+  }
+
+  Cade.registerWidget({
+    name: NAME,
+    description: 'Draw a secret word while friends race to guess it in the chat: live strokes, letter hints, a gallery',
+    icon: ICON,
+    tags: 'game,party,drawing,guess,party game,draw and guess,sketch,doodle,multiplayer,friends,link,invite,pass and play,words',
+    open: open,
+    close: close
+  });
+})();

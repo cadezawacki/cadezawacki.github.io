@@ -1498,7 +1498,7 @@
   Cade.loadCSS('itinerary.css');
 
   var PANEL_ID = 'itinerary-panel';
-  var TITLE = '🧭 Itinerary';
+  var TITLE = '✈️ Itinerary';
   var PREFS_KEY = 'cade-itinerary-prefs';
   var ATT_PREFIX = 'cade-itinerary-att:';
   var GEOCODE = 'https://geocoding-api.open-meteo.com/v1/search';
@@ -1668,7 +1668,7 @@
     var now = nowMs(), s = Model.sortTrips(state, now), h = '';
     var n = s.current.length + s.upcoming.length + s.past.length;
     if (!n) {
-      h = '<div class="it-empty"><div class="it-empty-ic" aria-hidden="true">🧭</div>' +
+      h = '<div class="it-empty"><div class="it-empty-ic" aria-hidden="true">✈️</div>' +
         '<div class="it-empty-t">Plan a trip, day by day</div>' +
         '<p>Add flights, stays, reservations and ideas with their own local times — then sketch a Plan B, compare the two, let everyone vote and pick one.</p>' +
         '<div class="it-empty-acts"><button type="button" class="it-btn primary" data-act="new-trip">New trip</button>' +
@@ -3299,7 +3299,7 @@
   Cade.registerWidget({
     name: 'Itinerary',
     description: 'Day-by-day trip plans with local times, bookings & map links — Plan A vs B, votes, budget, today mode; synced',
-    icon: '🧭',
+    icon: '✈️',
     tags: 'itinerary,trip,travel,vacation,holiday,plan,plans,proposal,vote,flight,hotel,lodging,booking,reservation,schedule,time zone,map,budget,split,ics,calendar,today,countdown',
     open: open,
     close: close,

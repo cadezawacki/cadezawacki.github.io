@@ -414,7 +414,7 @@
   // =========================================================================
   Cade.loadCSS('excorpse.css');
   var NET_URL = Cade.asset('../partynet/partynet.js');
-  var GAME = 'excorpse', PANEL_ID = 'excorpse-panel', NAME = 'Exquisite Corpse', TITLE = '🖋️ ' + NAME;
+  var GAME = 'excorpse', PANEL_ID = 'excorpse-panel', NAME = 'Exquisite Corpse', TITLE = '📜 ' + NAME;
   var K_NAME = 'cade-excorpse-name', K_GAMES = 'cade-excorpse-games', K_CFG = 'cade-excorpse-cfg', K_PEN = 'cade-excorpse-pen', K_GAL = 'cade-excorpse-gallery';
   var SS_OPEN = 'cade-excorpse-open', SS_LINK = 'cade-excorpse-link', SS_DRAFT = 'cade-excorpse-draft-';
   var MAX_GAL = 40, MAX_GAMES = 12, GAME_TTL = 4 * 86400000, AWAY_MS = 15000;
@@ -775,9 +775,9 @@
   function onRestore() { if (U) { U.key = ''; render(); } }
   function minText() {
     var x = X, v = x && x.view;
-    if (v && v.phase === 'play' && v.slots[v.cur] && v.slots[v.cur].a === x.s.me) return '🖋️ Your turn';
-    if (v && v.phase === 'reveal') return '🖋️ Reveal!';
-    return '🖋️ ' + NAME;
+    if (v && v.phase === 'play' && v.slots[v.cur] && v.slots[v.cur].a === x.s.me) return '📜 Your turn';
+    if (v && v.phase === 'reveal') return '📜 Reveal!';
+    return '📜 ' + NAME;
   }
   function minLabel() { if (U && U.el.__dockChip && Cade.isMinimized && Cade.isMinimized(U.el)) U.el.__dockChip.textContent = minText(); }
 
@@ -1716,7 +1716,7 @@
   Cade.registerWidget({
     name: NAME,
     description: 'The folding party game: write a line or draw a part seeing only the edge of the last, then unfold it together',
-    icon: '🖋️',
+    icon: '📜',
     tags: 'game,party,party game,exquisite corpse,story,drawing,folding,multiplayer,friends,link,invite,surrealist,consequences,creative',
     open: open,
     close: close

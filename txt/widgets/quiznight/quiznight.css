@@ -680,8 +680,8 @@ html.cade-solo .qn-main.qn-fit { padding: 12px max(12px, calc((100% - 560px) / 2
 }
 .qne-qmeta { flex: none; font-size: 11px; color: var(--text-muted); white-space: nowrap; }
 .qne-form { display: flex; flex-direction: column; gap: 10px; padding: 10px 10px 8px; border-top: 1px solid var(--border); }
-.qne-types { flex: none; }
-.qne-types button { min-height: 32px; font-size: 11.5px; }
+.qne-types { flex: none; flex-wrap: nowrap; }
+.qne-types button { flex: 1 1 0; min-width: 0; min-height: 32px; padding: 0 4px; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .qne-ta { height: auto; min-height: 58px; padding: 8px 10px; line-height: 1.4; resize: vertical; }
 .qne-pic { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .qne-pic img { display: block; max-width: 100%; max-height: 120px; border-radius: var(--radius-md, 6px); border: 1px solid var(--border); background: var(--surface-2); }
@@ -743,6 +743,7 @@ html.cade-solo .qn-main.qn-fit { padding: 12px max(12px, calc((100% - 560px) / 2
 /* touch: every control at least 44px tall */
 @media (pointer: coarse) {
   .qn-btn, .qn-small, .qn-seg button, .qn-tog, .qn-link, .qn-sw, .qn-avb, .qne-cat, .qne-addb, .qne-types button { min-height: 44px; }
+  .qn-btn { min-width: 44px; }
   .qn-ib { min-width: 44px; height: 44px; }
   .qn-chip { height: 44px; border-color: transparent; }
   .qn-avbtn { min-width: 44px; min-height: 44px; margin: -8px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; }

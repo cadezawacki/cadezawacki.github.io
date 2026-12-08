@@ -2920,8 +2920,9 @@ body.origami-on .cade-panel-head .cade-panel-lockbtn, .cade-panel-head .cade-pan
   .cade-panel-head:has(.cade-panel-arcadebtn) .cade-panel-sharebtn { display: none; }
 }
 .cade-panel-head .cade-panel-sharebtn:hover, .cade-panel-head .cade-panel-sharebtn:focus-visible { opacity: 1; background: var(--surface-hover, rgba(127,127,127,0.15)); outline: none; }
-/* Solo widget link: nothing but the widget's panel (and toasts), filling the window. */
-html.cade-solo body > *:not(.cade-panel):not(.toast-container):not(.cade-solo-msg) { display: none !important; }
+/* Solo widget link: nothing but the widget's panel (and toasts), filling the window.
+   CadeDialog's floating layers (.cd-root: dialogs, menus, combos, tooltips) stay, since widgets open them. */
+html.cade-solo body > *:not(.cade-panel):not(.toast-container):not(.cade-solo-msg):not(.cd-root) { display: none !important; }
 html.cade-solo body { background: var(--surface); }
 html.cade-solo .cade-panel:not(.cade-solo-panel) { display: none !important; }
 /* full width, as tall as its content (widgets that size themselves from their

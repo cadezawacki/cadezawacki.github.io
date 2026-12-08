@@ -10,7 +10,7 @@
 (function (root) {
   'use strict';
   var PACKS = [
-    { id: 'easy', name: 'Easy', blurb: 'Simple things anyone can sketch', w: [
+    { id: 'easy', name: 'Starters', blurb: 'Simple things anyone can sketch', w: [
       'sun, moon, star, cloud, rain, snow, rainbow, lightning, tree, flower, leaf, grass, rock, stick, seed, feather, seashell, ' +
       'acorn, pinecone, cactus, rose, tulip, sunflower, daisy, palm tree, puddle, wave, fire, smoke, icicle, snowflake, raindrop, ' +
       'log, branch, eye, nose, mouth, ear, hand, foot, finger, tooth, hair, beard, mustache, arm, leg, knee, lips, tongue, thumb, ' +
@@ -26,7 +26,7 @@
       'snowball, sandal, cheek, chin, eyebrow, ponytail, map, tire, bow and arrow, paper boat, sand, hill, bridge, nest, egg cup, ' +
       'paper hat, lunch bag, beach bucket',
       '', ''] },
-    { id: 'medium', name: 'Medium', blurb: 'A step up: scenes, gear and characters', w: ['',
+    { id: 'medium', name: 'Classics', blurb: 'A step up: scenes, gear and characters', w: ['',
       'hurricane, tornado, thunderstorm, sunset, sunrise, comet, planet, meteor, iceberg, fog, shooting star, full moon, crescent moon, ' +
       'skeleton, brain, muscle, fingerprint, skull, eyelash, freckles, braid, wig, hoodie, overalls, raincoat, swimsuit, flip-flops, ' +
       'slippers, high heels, sneakers, cowboy hat, top hat, beanie, earmuffs, bracelet, zipper, pocket, suspenders, wedding dress, ' +
@@ -49,7 +49,7 @@
       'sunscreen, sun hat, bucket hat, thunder cloud, rain cloud, mud puddle, ice crystal, frost, dewdrop, ' +
       'mountain bike, sports car, pickup truck, camper van, tow truck, cable car, steam train, paddle boat',
       ''] },
-    { id: 'hard', name: 'Hard', blurb: 'Tricky to draw, satisfying to guess', w: ['', '',
+    { id: 'hard', name: 'Challenge', blurb: 'Tricky to draw, satisfying to guess', w: ['', '',
       'eclipse, galaxy, constellation, black hole, avalanche, earthquake, tsunami, mirage, aurora, goosebumps, heartbeat, ' +
       'spine, ribcage, x-ray, tuxedo, kilt, tiara, monocle, bagpipes, harmonica, cello, trombone, accordion, werewolf, phoenix, ' +
       'centaur, cyclops, griffin, minotaur, leprechaun, sea monster, time machine, message in a bottle, ship in a bottle, ' +

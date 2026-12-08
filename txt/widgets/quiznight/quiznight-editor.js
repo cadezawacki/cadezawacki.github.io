@@ -584,7 +584,6 @@
       if (!at) return;
       if (f === 'time') { at.q.time = +t.value; touch(); render(); }
       else if (f === 'pts') { at.q.pts = +t.value; touch(); render(); }
-      else if (f === 'num' || f === 'tol') render();
     }
     function onKey(e) {
       if (e.key === 'Escape') { if (escape(e.target)) e.preventDefault(); return; }

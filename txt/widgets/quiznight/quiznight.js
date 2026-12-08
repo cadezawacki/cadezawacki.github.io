@@ -892,6 +892,8 @@
       if (images) c.rounds.forEach(function (r) { r.qs.forEach(function (q) { if (validImgRef(q.img) && images[q.img]) q.img = images[q.img]; }); });
       return JSON.stringify({ format: 'cade-quiznight', v: 1, quiz: c }, null, 1);
     }
+    // A picture embedded in an imported JSON file (re-encoded smaller on import): up to ~2 MB.
+    var BIG_IMG = 2800000;
     function fromJSON(text) {
       var o;
       try { o = typeof text === 'string' ? JSON.parse(text) : text; } catch (e) { return { quizzes: [], errors: [{ line: 0, msg: 'Not valid JSON' }] }; }
@@ -906,7 +908,7 @@
         var c = cleanQuiz(z), src = z && Array.isArray(z.rounds) ? z.rounds : [];
         c.rounds.forEach(function (r, ri) {
           var sq = src[ri] && Array.isArray(src[ri].qs) ? src[ri].qs : [];
-          r.qs.forEach(function (q, qi) { var o = sq[qi]; if (o && !q.img && validImg(o.img, 600000)) q.bigImg = o.img; });
+          r.qs.forEach(function (q, qi) { var o = sq[qi]; if (o && !q.img && validImg(o.img, BIG_IMG)) q.bigImg = o.img; });
         });
         return c;
       });
@@ -1174,7 +1176,7 @@
   var EDITOR_URL = Cade.asset('quiznight-editor.js');
   var GAME = 'quiznight', PANEL_ID = 'quiznight-panel', NAME = 'Quiz Night', EMOJI = '🛎️', TITLE = EMOJI + ' ' + NAME;
   var K_NAME = 'cade-quiznight-name', K_ME = 'cade-quiznight-me', K_GAMES = 'cade-quiznight-games', K_SEL = 'cade-quiznight-sel',
-    K_RAND = 'cade-quiznight-random', K_OPT = 'cade-quiznight-opt', K_PP = 'cade-quiznight-pp', K_SHADOW = 'cade-quiznight-lib', K_IMG = 'cade-quiznight-img-';
+    K_RAND = 'cade-quiznight-random', K_OPT = 'cade-quiznight-opt', K_PP = 'cade-quiznight-pp', K_HBAK = 'cade-quiznight-hostbak', K_SHADOW = 'cade-quiznight-lib', K_IMG = 'cade-quiznight-img-';
   var SS_OPEN = 'cade-quiznight-open', SS_LINK = 'cade-quiznight-link';
   var LIB_MAX = 180000, MAX_GAMES = 12, GAME_TTL = 2 * 86400000, MAX_PLAYERS = 16, PP_MAX = 12;
   var OPT_HUE = ['blue', 'amber', 'teal', 'pink'];
@@ -1432,6 +1434,7 @@
     var G = x.M, v = Model.view(G);
     if (x.pp) ppSaveSoon();
     else {
+      G.sv = (G.sv || 0) + 1;   // a save counter: the newest copy wins when the host comes back
       x.s.setSecret(G);
       try { x.s.setState(v); } catch (e) { toast('This quiz is too big to share — try one with fewer pictures', 'error'); }
     }
@@ -1485,13 +1488,26 @@
     x.s.start().then(function () {
       if (X !== x) return;
       if (host) {
-        if (!x.M) x.M = validG(x.s.secret) ? x.s.secret : Model.create(selQuiz(), lastOpt(party.db === 'local'));
+        if (!x.M) x.M = hostRestore(party, validG(x.s.secret) ? x.s.secret : null) || Model.create(selQuiz(), lastOpt(party.db === 'local'));
         x.roster = x.s.roster();
         hostRoster(x);
         commit(x);
       }
       render();
     }, function (e) { if (X === x) finished(e && e.code === 'busy' ? 'busy' : 'error'); });
+  }
+  // The host's game is saved by PartyNet (to IndexedDB, a moment after each change); a page
+  // that goes away (a reload) can beat that write. So the host also keeps a synchronous copy
+  // when the page hides, and on the way back the newer of the two wins.
+  function hostBackup() {
+    var x = X;
+    if (!x || !x.host || x.pp || !x.M || !x.party) return;
+    try { var s = JSON.stringify({ p: x.party.id, G: x.M }); if (s.length < 400000) Cade.store.set(K_HBAK, s); } catch (e) { /* ignore */ }
+  }
+  function hostRestore(party, sec) {
+    var b = sget(K_HBAK, null);
+    if (b && b.p === party.id && validG(b.G) && (!sec || (+b.G.sv || 0) > (+sec.sv || 0))) return b.G;
+    return sec;
   }
   function disconnect() {
     var x = X;
@@ -1640,6 +1656,7 @@
     if (!U) return;
     var u = U;
     if (u.ed) { try { u.ed.unmount(); } catch (e) { /* ignore */ } u.ed = null; }
+    hostBackup();
     disconnect();   // this tab stays in the game: reopening (or a reload) rejoins it
     clearInterval(u.tickT); clearTimeout(u.armT);
     if (u.raf) cancelAnimationFrame(u.raf);
@@ -1663,9 +1680,9 @@
     var a = document.activeElement;
     if (!a || a === document.body || a === document.documentElement) { try { U.root.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
   }
-  function onHide() { ppFlush(); libFlush(); if (U && U.ed && U.ed.flush) U.ed.flush(); }
+  function onHide() { ppFlush(); libFlush(); hostBackup(); if (U && U.ed && U.ed.flush) U.ed.flush(); }
   function hiddenNow() { return !U || document.hidden || !!(Cade.isMinimized && Cade.isMinimized(U.el)); }
-  function onVis() { if (U && !document.hidden) render(); }
+  function onVis() { if (!U) return; if (document.hidden) hostBackup(); else render(); }
   function onRestore() { if (U) { U.key = ''; render(); } }
   function onFs() { if (U) setPresent(document.fullscreenElement === U.el); }
   function setPresent(on) {
@@ -1918,6 +1935,7 @@
     var h = PN.hosting(), db = local ? 'local' : h.db;
     if (!db) { toast('Hosting needs Sync — try it on this device instead'); return; }
     var G = Model.create(z, lastOpt(db === 'local'));
+    try { Cade.store.remove(K_HBAK); } catch (e) { /* ignore */ }
     connectTo(PN.newParty({ game: GAME, db: db }), 'host', name, G);
   }
 
@@ -2830,7 +2848,7 @@
         if (U.armed !== 'm-end') { arm('m-end'); refresh(); break; }
         disarm(); closeSheet();
         if (x && x.pp) { X = null; clearTimeout(ppT); try { Cade.store.remove(K_PP); } catch (er) { /* ignore */ } setMode('home'); toast('Game discarded'); break; }
-        if (x) { var ep = x.party; X = null; dropGame(ep.id); ssDel(SS_OPEN); x.s.end().then(function () { toast('The quiz is over'); }); setMode('home'); }
+        if (x) { var ep = x.party; X = null; dropGame(ep.id); ssDel(SS_OPEN); try { Cade.store.remove(K_HBAK); } catch (er) { /* ignore */ } x.s.end().then(function () { toast('The quiz is over'); }); setMode('home'); }
         break;
       case 'm-leave':
         if (U.armed !== 'm-leave') { arm('m-leave'); refresh(); break; }
@@ -2862,7 +2880,7 @@
       if (closeSheet()) { disarm(); return; }
       if (U.armed) { disarm(); return; }
       if (U.ppTurn) { U.ppTurn = null; render(); return; }
-      if (U.present && document.fullscreenElement !== U.el) { setPresent(false); return; }
+      if (U.present) { if (document.fullscreenElement === U.el) document.exitFullscreen().catch(noop); else setPresent(false); return; }
       if (typing && t.value) { t.blur(); U.root.focus({ preventScroll: true }); return; }
       if (U.mode === 'lib') { if (!(U.ed && U.ed.escape && U.ed.escape())) leaveLib(null); return; }   // the library: back where you came from
       close();
