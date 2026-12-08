@@ -402,6 +402,12 @@
       seen[key] = 1;
       var st = pts[nk] != null ? pts[nk] : W.pts[nk];
       var x = exitOf(t, e, st);
+      if (solver && W.hist && kd === EMPTY) {
+        // the solver may still turn this piece into points or a crossing, so
+        // what the signal saw here is remembered and later upgrades must agree
+        if (x < 0 && !sawNoWay(W, nk, e) && canGrow(W.L.allow, t)) return { need: nk, edge: e, up: true, look: true };
+        noteSeen(W, nk, e, x);
+      }
       if (x < 0) break;
       if (isFacing(t, e)) pts[nk] = st ^ 1;
       k = nk; d = x;
@@ -511,7 +517,7 @@
       var st = W.pts[tr.k], x = exitOf(t, tr.a, st);
       if (x < 0) x = opp(tr.a);
       if (!dead[tr.id] && isFacing(t, tr.a)) { W.pts[tr.k] = st ^ 1; if (!solver) fx.flip.push(tr.k); }
-      if (W.hist && L.kind[tr.k] === EMPTY) W.hist[tr.k] = { v: tr.a * 4 + x, n: W.hist[tr.k] };
+      if (W.hist && L.kind[tr.k] === EMPTY) W.hist[tr.k] = { v: tr.a * 4 + x, t: W.t, n: W.hist[tr.k] };
       tr.b = x;
     }
     W.t++;
@@ -598,17 +604,38 @@
     if (kd === STRAIGHT) return al.p || (al.x && !((tileMask(t) >> e) & 1));
     return kd === CURVE && al.p;
   }
-  // Replays the passages through a cell on a points tile: the state it would
-  // be in now, or -1 if those trains couldn't have gone that way.
+  function canGrow(al, t) { var kd = t >> 3; return kd === STRAIGHT ? (al.p || al.x) : kd === CURVE && al.p; }
+  // A signal looking along its block through cell k (entering by edge a)
+  // found exit x (-1: no way through). Kept once per tick.
+  function noteSeen(W, k, a, x) {
+    for (var h = W.hist[k]; h && h.t === W.t; h = h.n) if (h.o && h.a === a && h.x === x) return;
+    W.hist[k] = { o: 1, a: a, x: x, t: W.t, n: W.hist[k] };
+  }
+  function sawNoWay(W, k, a) {
+    for (var h = W.hist[k]; h && h.t === W.t; h = h.n) if (h.o && h.a === a && h.x < 0) return true;
+    return false;
+  }
+  // Replays the passages (and signal look-aheads) through a cell on a points
+  // tile: the state it would be in now, or -1 if they couldn't have gone that way.
   function replayPts(P, h) {
-    var seq = [], st = 0;
-    for (; h; h = h.n) seq.push(h.v);
+    var seq = [], st = 0, pm = tileMask(P);
+    for (; h; h = h.n) seq.push(h);
     for (var i = seq.length - 1; i >= 0; i--) {
-      var a = seq[i] >> 2, x = seq[i] & 3;
+      var q = seq[i];
+      if (q.o) {
+        if (q.x < 0 ? (pm >> q.a) & 1 : exitOf(P, q.a, st) !== q.x) return -1;
+        continue;
+      }
+      var a = q.v >> 2, x = q.v & 3;
       if (exitOf(P, a, st) !== x) return -1;
       if (isFacing(P, a)) st ^= 1;
     }
     return st;
+  }
+  // Would a crossing here contradict a signal that saw no way through?
+  function crossSeen(h) {
+    for (; h; h = h.n) if (h.o && h.x < 0) return true;   // a straight's only blind sides are the crossing's
+    return false;
   }
   // The choices when a train rolls onto it: keep it, or an upgrade that sends
   // this train somewhere else (one that wouldn't is decided later, if ever).
@@ -616,7 +643,7 @@
     var t = W.tiles[k], m = tileMask(t), al = W.L.allow, out = [];
     var keep = (m >> e) & 1 ? exitOf(t, e, W.pts[k]) : -1;
     if (keep >= 0) out.push([t, W.pts[k]]);
-    if ((t >> 3) === STRAIGHT && al.x && keep < 0) out.push([T(CROSS, 0), 0]);
+    if ((t >> 3) === STRAIGHT && al.x && keep < 0 && !crossSeen(W.hist[k])) out.push([T(CROSS, 0), 0]);
     if (al.p) {
       for (var o = 0; o < 8; o++) {
         var P = T(POINTS, o), pm = tileMask(P);
@@ -738,10 +765,12 @@
         var r = phase(W, true);
         if (r && r.up) {
           var ups = upgrades(W, r.need, r.edge);
+          if (r.look) ups.push(null);   // or leave it: the signal sees no way through
           for (var u = 0; u < ups.length; u++) {
             if (++nodes > limit) { aborted = true; return false; }
             var Wu = cloneWorld(W);
-            Wu.tiles[r.need] = ups[u][0]; Wu.pts[r.need] = ups[u][1]; Wu.dec[r.need] = W.t + 1;
+            if (!ups[u]) noteSeen(Wu, r.need, r.edge, -1);
+            else { Wu.tiles[r.need] = ups[u][0]; Wu.pts[r.need] = ups[u][1]; Wu.dec[r.need] = W.t + 1; }
             if (used + lowerBound(Wu) > max) continue;
             if (rec(Wu, used)) return true;
             if (aborted) return false;
@@ -767,8 +796,13 @@
         }
         if (W.res) {
           if (!W.res.ok) return false;
-          if (opts.accept && !opts.accept(W)) return false;
-          found = W; return true;
+          // check the layout with a plain run before trusting it
+          var tr0 = new Uint8Array(L.n);
+          for (var q = 0; q < L.n; q++) if (L.kind[q] === EMPTY) tr0[q] = W.tiles[q];
+          var V = simulate(L, tr0, { frames: false });
+          if (!V.ok) return false;
+          if (opts.accept && !opts.accept(V.world)) return false;
+          found = V.world; return true;
         }
       }
       return false;

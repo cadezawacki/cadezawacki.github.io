@@ -359,12 +359,14 @@
       });
       return changed;
     }
+    function usedBy(G, pid, k, v) { return Object.keys(G.pl).some(function (o) { return o !== pid && !G.out[o] && G.pl[o][k] === v; }); }
     function profile(G, pid, d) {
       var e = G.pl[pid];
       if (!e || G.out[pid]) return 'not playing';
       d = d && typeof d === 'object' ? d : {};
-      if (d.c != null) e.c = clampInt(d.c, 0, NCOLORS - 1, e.c);
-      if (d.av != null) e.av = clampInt(d.av, 0, AVATARS.length - 1, e.av);
+      // a color or avatar another player already has is refused (the player keeps theirs)
+      if (d.c != null) { var c = clampInt(d.c, 0, NCOLORS - 1, e.c); if (!usedBy(G, pid, 'c', c)) e.c = c; }
+      if (d.av != null) { var av = clampInt(d.av, 0, AVATARS.length - 1, e.av); if (!usedBy(G, pid, 'av', av)) e.av = av; }
       if (d.n != null && txt(d.n, 24)) e.n = pname(d.n);
       return true;
     }
@@ -732,7 +734,9 @@
         if (r.bz) v.bz = { q: r.bz.q.filter(function (p) { return !!names[p]; }), up: r.bz.up, out: Object.keys(r.bz.out), h: r.bz.h || 0 };
         if (ph === 'reveal' || ph === 'board') {
           v.rev = revealOf(G, i, S);
-          v.pr = ranks(G, score(G, i - 1).tot).rk;
+          // the ranks before this question (none while everyone was still on zero: no moves to show)
+          var pt = score(G, i - 1).tot;
+          if (Object.keys(pt).some(function (p) { return pt[p]; })) v.pr = ranks(G, pt).rk;
         }
       }
       if (ph === 'final') v.fin = summary(G, S);
@@ -1609,7 +1613,7 @@
     U = { el: el, root: root, bar: root.querySelector('.qn-bar'), banner: root.querySelector('.qn-banner'), main: root.querySelector('.qn-main'),
       scrim: root.querySelector('.qn-scrim'), sheet: root.querySelector('.qn-sheet'),
       mode: 'loading', key: '', barH: '', bannerT: '', sheetKind: '', armed: '', armT: 0, msg: null, msgN: 0, joinParty: null, joinNote: '',
-      tickT: 0, raf: 0, confRaf: 0, retry: null, present: false, ppTurn: null, peek: 0, ed: null, pickFor: '', clockK: '', clockS: -1 };
+      tickT: 0, raf: 0, confRaf: 0, retry: null, present: false, ppTurn: null, peek: 0, ed: null, pickFor: '', clockK: '', clockS: -1, inside: false };
     el.__cadeMinTo = 'footer';
     el.__cadeMinLabel = minText;
     el._onClose = cleanup;
@@ -1617,6 +1621,8 @@
     root.addEventListener('input', onInput);
     root.addEventListener('keydown', onKey);
     root.addEventListener('submit', function (e) { e.preventDefault(); });
+    root.addEventListener('focusin', onFocusIn);
+    document.addEventListener('pointerdown', onDocDown, true);
     el.addEventListener('cade-panel-restore', onRestore);
     document.addEventListener('visibilitychange', onVis);
     document.addEventListener('fullscreenchange', onFs);
@@ -1639,12 +1645,23 @@
     if (u.raf) cancelAnimationFrame(u.raf);
     if (u.confRaf) cancelAnimationFrame(u.confRaf);
     document.removeEventListener('visibilitychange', onVis);
+    document.removeEventListener('pointerdown', onDocDown, true);
     document.removeEventListener('fullscreenchange', onFs);
     window.removeEventListener('pagehide', onHide);
     try { if (document.fullscreenElement === u.el) document.exitFullscreen().catch(noop); } catch (e) { /* ignore */ }
     libFlush();
     U = null;
     try { if (!document.documentElement.classList.contains('cade-solo')) Cade.editor.focus(); } catch (e) { /* ignore */ }
+  }
+  // Keyboard focus stays in the panel while you use it: a re-render that removes the focused
+  // button (Next, Kick, a sheet closing) hands focus to the panel itself, not the page, so
+  // Escape, Space and the other keys keep working. Clicking elsewhere lets it go.
+  function onFocusIn() { if (U) U.inside = true; }
+  function onDocDown(e) { if (U && !U.root.contains(e.target)) U.inside = false; }
+  function keepFocus() {
+    if (!U || !U.inside) return;
+    var a = document.activeElement;
+    if (!a || a === document.body || a === document.documentElement) { try { U.root.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
   }
   function onHide() { ppFlush(); libFlush(); if (U && U.ed && U.ed.flush) U.ed.flush(); }
   function hiddenNow() { return !U || document.hidden || !!(Cade.isMinimized && Cade.isMinimized(U.el)); }
@@ -1748,7 +1765,7 @@
     renderBar(sc);
     renderBanner();
     U.el.classList.toggle('qn-ingame', U.mode === 'game' && !!X);
-    if (sc === 'lib') { renderLib(); return; }
+    if (sc === 'lib') { renderLib(); keepFocus(); return; }
     if (key !== U.key) {
       U.key = key;
       U.clockK = ''; U.clockS = -1;
@@ -1761,6 +1778,7 @@
     if (PATCH[sc]) PATCH[sc]();
     if (U.sheetKind) fillSheet();
     clock();
+    keepFocus();
   }
   // Fill a [data-p] slot only when its HTML changed; keep keyboard focus on the same control.
   function fill(name, html) {
@@ -1904,10 +1922,17 @@
   }
 
   // ---- join (from a link)
-  function lookHtml(look) {
-    var sw = '', av = '';
-    for (var i = 0; i < Model.NCOLORS; i++) sw += '<button type="button" class="qn-sw' + (look.c === i ? ' is-on' : '') + '" data-a="me-c" data-v="' + i + '" style="--pc:' + colorHex(i) + '" aria-pressed="' + (look.c === i) + '" aria-label="Color ' + (i + 1) + '"></button>';
-    Model.AVATARS.forEach(function (a, j) { av += '<button type="button" class="qn-avb' + (look.av === j ? ' is-on' : '') + '" data-a="me-av" data-v="' + j + '" aria-pressed="' + (look.av === j) + '" aria-label="Avatar ' + (j + 1) + '">' + a + '</button>'; });
+  // taken: the colors and avatars other players have (in the lobby), shown but not offered
+  function lookHtml(look, taken) {
+    var sw = '', av = '', tc = taken ? taken.c : {}, ta = taken ? taken.av : {};
+    for (var i = 0; i < Model.NCOLORS; i++) {
+      sw += '<button type="button" class="qn-sw' + (look.c === i ? ' is-on' : '') + (tc[i] ? ' is-taken' : '') + '" data-a="me-c" data-v="' + i + '" style="--pc:' + colorHex(i) + '" aria-pressed="' + (look.c === i) + '"' +
+        (tc[i] ? ' disabled title="' + esc(tc[i]) + ' has this color"' : '') + ' aria-label="Color ' + (i + 1) + (tc[i] ? ', taken' : '') + '"></button>';
+    }
+    Model.AVATARS.forEach(function (a, j) {
+      av += '<button type="button" class="qn-avb' + (look.av === j ? ' is-on' : '') + (ta[j] ? ' is-taken' : '') + '" data-a="me-av" data-v="' + j + '" aria-pressed="' + (look.av === j) + '"' +
+        (ta[j] ? ' disabled title="' + esc(ta[j]) + ' has this one"' : '') + ' aria-label="Avatar ' + (j + 1) + (ta[j] ? ', taken' : '') + '">' + a + '</button>';
+    });
     return '<div class="qn-field"><span class="qn-lab">Your color</span><div class="qn-sws" role="group" aria-label="Your color">' + sw + '</div></div>' +
       '<div class="qn-field"><span class="qn-lab">Your avatar</span><div class="qn-avs" role="group" aria-label="Your avatar">' + av + '</div></div>';
   }
@@ -1991,7 +2016,7 @@
         leaveLib(quiz || quizById(id));
       },
       imgGet: imgGet, imgPut: imgPut, picOf: picOf,
-      noteText: noteText, toNote: toNote,
+      noteText: noteText, toNote: toNote, keepFocus: keepFocus,
       back: function () { leaveLib(null); },
       scroller: U.main
     };
@@ -2023,7 +2048,7 @@
     var ins = (line.text.trim() ? '\n\n' : '') + text;
     var at = line.text.trim() ? line.to : line.from;
     ed.dispatch({ changes: { from: at, insert: ins }, selection: { anchor: at + ins.length }, scrollIntoView: true, userEvent: 'input.quiznight' });
-    toast((what || 'It') + ' is in your note — Ctrl+Z to undo', 'success', 2400);
+    toast((what || 'It') + ' went into your note — Ctrl+Z to undo', 'success', 2400);
     return true;
   }
 
@@ -2285,10 +2310,17 @@
     var lo = Math.min(a.v - a.tol, g[0][0]), hi = Math.max(a.v + a.tol, g[g.length - 1][0]), span = hi - lo || 1;
     lo -= span * 0.06; hi += span * 0.06; span = hi - lo;
     var x = function (n) { return ((n - lo) / span * 100).toFixed(2) + '%'; };
+    var axis = function (a0, a1) {
+      var p0 = (a0 - lo) / span * 100, p1 = (a1 - lo) / span * 100;
+      if (a0 === a1 || p1 - p0 < 14) return '<span style="left:' + ((p0 + p1) / 2).toFixed(2) + '%">' + esc(Model.fmtNum(a0)) + (a0 !== a1 ? '–' + esc(Model.fmtNum(a1)) : '') + '</span>';
+      return '<span style="left:' + p0.toFixed(2) + '%">' + esc(Model.fmtNum(a0)) + '</span><span style="left:' + p1.toFixed(2) + '%">' + esc(Model.fmtNum(a1)) + '</span>';
+    };
     var dots = g.map(function (e) { return '<span class="qn-nld' + (Math.abs(e[0] - a.v) < a.tol ? ' is-in' : '') + '" style="left:' + x(e[0]) + '" title="' + esc(Model.fmtNum(e[0])) + ' × ' + e[1] + '">' + (e[1] > 1 ? '<b>' + e[1] + '</b>' : '') + '</span>'; }).join('');
     return '<div class="qn-nl" aria-label="Guesses from ' + esc(Model.fmtNum(g[0][0])) + ' to ' + esc(Model.fmtNum(g[g.length - 1][0])) + '"><span class="qn-nlband" style="left:' + x(a.v - a.tol) + ';width:' + ((2 * a.tol) / span * 100).toFixed(2) + '%"></span>' +
       '<span class="qn-nlans" style="left:' + x(a.v) + '"></span>' + dots + '</div>' +
-      '<div class="qn-nlax qn-num"><span>' + esc(Model.fmtNum(g[0][0])) + '</span><span>scores within ± ' + esc(Model.fmtNum(a.tol)) + '</span><span>' + esc(Model.fmtNum(g[g.length - 1][0])) + '</span></div>';
+      // labels under their values: the lowest and highest guesses, the scoring range between
+      '<div class="qn-nlax qn-num">' + axis(g[0][0], g[g.length - 1][0]) + '</div>' +
+      '<p class="qn-nlcap">The green band scores: ± ' + esc(Model.fmtNum(a.tol)) + (v.q.u ? ' ' + esc(v.q.u) : '') + ' of the answer</p>';
   }
   function gainsHtml(v) {
     var rev = v.rev, ids = Object.keys(rev.res).filter(function (p) { return v.pl[p]; });
@@ -2359,15 +2391,14 @@
 
   // ---------------------------------------------------------------- final results
   function podium(v, meId) {
-    var f = v.fin, top = f.players.slice(0, 3), order = [1, 0, 2];
+    var f = v.fin, top = f.players.slice(0, 3), order = [1, 0, 2].filter(function (k) { return top[k]; });
     var cols = order.map(function (k) {
       var e = top[k];
-      if (!e) return '<div class="qn-pod qn-pod-' + (k + 1) + ' is-empty"></div>';
       var p = v.pl[e.p];
       return '<div class="qn-pod qn-pod-' + e.r + (e.p === meId ? ' is-me' : '') + '"><div class="qn-podwho">' + avatar(p, 'qn-av-l') + '<span class="qn-podn">' + nameHtml(p) + '</span><b class="qn-pods qn-num">' + pts(e.s) + '</b></div>' +
         '<div class="qn-podblock"><span class="qn-podr">' + ord(e.r) + '</span></div></div>';
     }).join('');
-    return '<div class="qn-podium">' + cols + '</div>';
+    return '<div class="qn-podium qn-podium-' + order.length + '">' + cols + '</div>';
   }
   function statsHtml(v) {
     var f = v.fin, tiles = [];
@@ -2450,7 +2481,9 @@
     var x = X, v = x.view, me = meOf(v), ids = Object.keys(v.pl).sort(function (a, b) { return v.pl[a].j - v.pl[b].j; });
     fill('me', avatar(me, 'qn-av-xl') + '<div class="qn-memain"><div class="qn-lab">You’re in</div><div class="qn-title">' + esc(me.n) + '</div>' +
       '<p class="qn-waitline"><span class="qn-pulse"></span>Waiting for ' + esc(hostLabel(x)) + ' to start “' + esc(v.t) + '”…</p></div>');
-    fill('look', lookHtml(myLook()).replace(/<span class="qn-lab">Your (color|avatar)<\/span>/g, ''));
+    var taken = { c: {}, av: {} };
+    ids.forEach(function (p) { if (p !== x.s.me) { taken.c[v.pl[p].c] = v.pl[p].n; taken.av[v.pl[p].av] = v.pl[p].n; } });
+    fill('look', lookHtml(me ? { c: me.c, av: me.av } : myLook(), taken).replace(/<span class="qn-lab">Your (color|avatar)<\/span>/g, ''));
     fill('pcount', String(ids.length));
     fill('pl', ids.map(function (p) { return '<span class="qn-pchip' + (p === x.s.me ? ' is-me' : '') + '">' + avatar(v.pl[p], 'qn-av-s') + nameHtml(v.pl[p]) + '</span>'; }).join(''));
   };
@@ -2703,6 +2736,7 @@
   function closeSheet() {
     if (!U || !U.sheetKind) return false;
     U.sheetKind = ''; U.sheet.hidden = true; U.scrim.hidden = true; U.sheet.innerHTML = ''; U.sheet.__h = '';
+    keepFocus();
     return true;
   }
   function arm(what) {

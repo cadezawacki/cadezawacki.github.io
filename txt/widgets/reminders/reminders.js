@@ -483,12 +483,6 @@
       onChange('alerts');
       return cleared;
     }
-    function done(key) {
-      var e = ext[key];
-      ack([key]);
-      if (e) { try { e.cbs.onDone && e.cbs.onDone(); } catch (err) {} }
-      return true;
-    }
     function addItem(f) {
       var it = normalizeItem({ id: newId(), at: f.at, recur: f.recur, msg: f.msg, done: false, room: f.room, snoozeOf: f.snoozeOf, from: now() });
       if (it) mutate({ t: 'add', item: it });
@@ -517,7 +511,7 @@
       absorbFired: function (d) { absorbFired(d, false); onChange('fired'); },
       flush: flush,
       alerts: allAlerts, alert: function (k) { return alerts[k] || ext[k] || null; },
-      ack: ack, done: done, addItem: addItem,
+      ack: ack, addItem: addItem,
       items: function () { return items.slice(); },
       upcoming: upcoming, next: function (t) { return upcoming(t)[0] || null; },
       isFired: isFired, isAcked: function (k) { return !!acked[k]; },
@@ -761,45 +755,17 @@
     el.classList.toggle('rmd-chip-soon', cls === 'rmd-chip-soon');
   }
 
-  // ---- notification clicks: from sw.js as messages, or as #remind=<action>:<key> on a window it opened ----
-  function routeClick(kind, action, data, tag) {   // any 'cade-*' kind: a window event, then notify()'s callbacks
-    data = data || {};
-    action = action || 'open';
-    tag = tag || data.tag || null;
-    try { window.dispatchEvent(new CustomEvent('cade-notification-click', { detail: { kind: kind, action: action, data: data, tag: tag } })); } catch (e) {}
-    return A ? A.runCb(kind, action, data, tag) : false;
-  }
-  var lastActs = {};
-  function applyAction(action, key) {
-    action = String(action || 'open');
-    var sig = action + '\n' + key, t = Date.now();
-    if (lastActs[sig] && t - lastActs[sig] < 15000) return;   // the hash and the message both arrive on a fresh window
-    lastActs[sig] = t;
-    loadAlert().then(function (a) { a.act(action, key); }, function () {
-      if (action === 'done' && key) { engine.done(key); schedule(); }
-    });
-  }
+  // ---- notification clicks: sw.js posts { type: 'cade-reminder-action' | 'cade-notification-click' },
+  //      or opens txt.html#remind=<action>:<key>; reminders-alert.js handles both (and the window event) ----
   try {
-    if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', function (e) {
+    navigator.serviceWorker.addEventListener('message', function (e) {
       var d = e.data;
-      if (!d) return;
-      if (d.type === 'cade-reminder-action') applyAction(d.action, d.key);
-      else if (d.type === 'cade-notification-click') routeClick(d.kind, d.action, d.data, d.tag);
+      if (d && (d.type === 'cade-reminder-action' || d.type === 'cade-notification-click')) loadAlert().then(function (a) { a.message(d); }, quiet);
     });
   } catch (e) {}
-  function takeHashAction(delay) {
-    var m = /[#&]remind=([^&]*)/.exec(location.hash || '');
-    if (!m) return;
-    var raw = m[1], i = raw.indexOf(':');
-    var action = decodeURIComponent(i === -1 ? raw : raw.slice(0, i)), key = i === -1 ? '' : decodeURIComponent(raw.slice(i + 1));
-    try {
-      var h = (location.hash || '').replace(/[#&]remind=[^&]*/, '').replace(/^&/, '#');
-      window.history.replaceState(null, '', location.pathname + location.search + (h && h !== '#' ? h : ''));   // (bare `history` is CodeMirror's here)
-    } catch (e) {}
-    setTimeout(function () { applyAction(action, key); }, delay);
-  }
-  takeHashAction(1500);   // after the boot-time sync has had a moment
-  window.addEventListener('hashchange', function () { takeHashAction(0); });
+  function onHash(delay) { if (/[#&]remind=/.test(location.hash || '')) loadAlert().then(function (a) { a.hash(delay); }, quiet); }
+  onHash(1500);   // a fresh window: after the boot-time sync has had a moment
+  window.addEventListener('hashchange', function () { onHash(0); });
 
   // ---- other modules' alerts (API: reminders-alert.js). Until that file is in, raise() queues and
   //      returns the id, clear() drops a queued raise, notify() waits; each call brings it in. ----
@@ -823,7 +789,7 @@
   window.__remindersCore = {
     M: M, engine: engine, PANEL_ID: PANEL_ID, now: now, fmtTime: fmtTime, whenLabel: whenLabel, toast: toast,
     deviceActive: deviceActive, schedule: schedule, refresh: refresh, openPanel: openPanel,
-    routeClick: routeClick, applyAction: applyAction, audio: audio, idleSuspend: idleSuspend,
+    audio: audio, idleSuspend: idleSuspend,
     onRefresh: function (fn) { uiRefresh = fn; },
   };
   window.__remindersOpen = function () { openPanel(); };
@@ -831,17 +797,9 @@
   window.__remindersTest = {
     advance: function (ms) { clockOffset += +ms || 0; schedule(); return now(); },
     setNow: function (ts) { clockOffset = (+ts || Date.now()) - Date.now(); schedule(); return now(); },
-    check: schedule, engine: engine, applyAction: applyAction, openGate: openGate, docCache: docCache, loadAlert: loadAlert,
+    check: schedule, engine: engine, openGate: openGate, docCache: docCache, loadAlert: loadAlert,
     stats: function () { return { chimes: A ? A.chimes() : 0, lastWake: lastWake, writeReady: writeReady, alertLoaded: !!A }; },
   };
-
-  // Panel open: re-render after doc edits (debounced), and only while it's open.
-  var rerenderT = null;
-  Cade.onEditorUpdate(function (u) {
-    if (!u.docChanged || !uiRefresh || !document.getElementById(PANEL_ID)) return;
-    clearTimeout(rerenderT);
-    rerenderT = setTimeout(schedule, 800);
-  });
 
   Cade.registerWidget({
     name: 'Reminders',

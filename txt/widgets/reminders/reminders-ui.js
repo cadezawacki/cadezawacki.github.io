@@ -180,7 +180,7 @@
       if (recur.kind === 'weekly') out.recur.dow = recur.dow;
       return out;
     }
-    if (rel && (rel.unit === 'm' || rel.unit === 'h')) { out.at = Math.round((nt + rel.ms) / 1000) * 1000; return out; }
+    if (rel && (rel.unit === 'm' || rel.unit === 'h')) { out.at = Math.floor((nt + rel.ms) / 1000) * 1000; return out; }   // floor: "in 20 min" never reads "in 21 min"
     if (rel) {   // days / weeks: by the calendar (wall clock survives DST), at a given time or now's
       var days = rel.unit === 'w' ? Math.round(rel.n * 7) : Math.round(rel.n);
       var bh = time ? datedHour(time) : now.getHours(), bmi = time ? time.m : now.getMinutes();

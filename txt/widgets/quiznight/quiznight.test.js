@@ -315,10 +315,15 @@ eq(M.handle(A, { type: 'answer', data: { k: 1, v: 0 } }, { id: 'p2', name: 'Bea'
 eq(A.phase, 'lock', 'everyone present answered: locked');
 eq(M.handle(A, { type: 'nope' }, { id: 'p1' }, present, T), 'unknown', 'unknown intent');
 eq(M.handle(A, { type: 'answer', data: {} }, { id: 'H', host: true }, present, T), 'unknown', 'the host sends no intents');
+Object.keys(A.pl).forEach(function (p, i) { if (p !== 'p1') { A.pl[p].c = 6 + i; A.pl[p].av = 9 + i; } });
 eq(M.handle(A, { type: 'profile', data: { c: 5, av: 3, n: 'Ada L.' } }, { id: 'p1' }, present, T), true, 'profile');
 eq([A.pl.p1.c, A.pl.p1.av, A.pl.p1.n], [5, 3, 'Ada L.'], 'profile applied');
 eq(M.handle(A, { type: 'profile', data: { c: 99, av: -4 } }, { id: 'p1' }, present, T), true, 'profile clamps');
 eq([A.pl.p1.c, A.pl.p1.av], [11, 0], 'clamped');
+eq(M.handle(A, { type: 'profile', data: { c: A.pl.p2.c, av: A.pl.p2.av } }, { id: 'p1' }, present, T), true, 'a taken look is refused quietly');
+eq([A.pl.p1.c, A.pl.p1.av], [11, 0], 'kept their own look');
+eq(M.handle(A, { type: 'profile', data: { c: A.pl.p2.c, av: 2 } }, { id: 'p1' }, present, T), true, 'half taken');
+eq([A.pl.p1.c, A.pl.p1.av], [11, 2], 'the free avatar is taken, the color kept');
 eq(M.handle(A, { type: 'profile', data: {} }, { id: 'p9', name: 'New' }, present, T), true, 'an unseated player is seated on their first intent');
 ok(A.pl.p9 && A.pl.p9.n === 'New' && A.pl.p9.k0 === A.k, 'seated mid-question');
 eq(M.kick(A, 'p2'), true, 'kick');
@@ -326,6 +331,18 @@ eq(M.kick(A, 'p2'), 'not playing', 'kick twice');
 ok(M.active(A).indexOf('p2') < 0 && !M.view(A).pl.p2, 'a kicked player leaves the board');
 eq(M.answer(A, 'p2', { k: 1, v: 0 }, T), 'closed', 'and can’t answer');
 M.seat(A, [{ id: 'p2', name: 'Bea again' }]);
+// rank moves on the board: none after the first scored question (everyone was on zero)
+var RK = seated({ auto: false, board: 'each', speed: false, streak: false });
+M.start(RK, T); M.next(RK, T);
+M.answer(RK, 'p2', { k: RK.res[0].k, v: 1 }, T + 10);
+M.lock(RK, T + 20); M.reveal(RK, T + 30);
+ok(!M.view(RK).pr, 'no moves after the first question');
+M.next(RK, T + 40); M.next(RK, T + 50);
+M.answer(RK, 'p3', { k: RK.res[1].k, v: true }, T + 60);
+M.lock(RK, T + 70); M.reveal(RK, T + 80);
+var rv = M.view(RK);
+eq([rv.pr.p2, rv.pr.p1, rv.pr.p3], [1, 2, 2], 'ranks before question 2 (ties share a rank)');
+eq([rv.rk.p2, rv.rk.p3, rv.rk.p1], [1, 1, 3], 'ranks after it');
 ok(!A.pl.p2 || A.out.p2, 'a kicked player is not reseated');
 
 // ====================================================================== no answer leaks before the reveal
@@ -624,8 +641,17 @@ if (core && typeof core.encode === 'function') {
   for (var i = 0; i < names.length; i++) { var pp = mkPlayer(names[i]); P.push(pp); await pp.s.start(); }
   await until(function () { return M.active(HOST.G).length === 5; }, 6000, 'five seated');
   await until(function () { return present().length === 5; }, 8000, 'five present');
-  await Promise.all(P.map(function (p, k) { return p.s.intent('profile', { c: k + 3, av: k + 5 }); }));
-  ok(P.every(function (p, k) { var e = HOST.G.pl[p.s.me]; return e && e.c === k + 3 && e.av === k + 5; }), 'profiles reached the host');
+  // looks nobody has yet (a taken color or avatar is refused)
+  var usedC = {}, usedA = {};
+  M.active(HOST.G).forEach(function (id) { usedC[HOST.G.pl[id].c] = 1; usedA[HOST.G.pl[id].av] = 1; });
+  var freeC = [], freeA = [];
+  for (var fc = 0; fc < M.NCOLORS; fc++) if (!usedC[fc]) freeC.push(fc);
+  for (var fa = 0; fa < M.AVATARS.length; fa++) if (!usedA[fa]) freeA.push(fa);
+  ok(freeC.length >= 5 && freeA.length >= 5, 'room for five new looks');
+  await Promise.all(P.map(function (p, k) { return p.s.intent('profile', { c: freeC[k], av: freeA[k] }); }));
+  ok(P.every(function (p, k) { var e = HOST.G.pl[p.s.me]; return e && e.c === freeC[k] && e.av === freeA[k]; }), 'profiles reached the host');
+  var cs = M.active(HOST.G).map(function (id) { return HOST.G.pl[id].c; });
+  ok(cs.filter(function (c, i) { return cs.indexOf(c) === i; }).length === 5, 'five different colors');
   await until(function () { return P.every(function (p) { return p.view && p.view.pl && Object.keys(p.view.pl).length === 5; }); }, 5000, 'everyone sees five players');
   eq(hostAct('next'), true, 'host starts');
   eq(hostAct('next'), true, 'host opens question 1');

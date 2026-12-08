@@ -411,7 +411,8 @@ div.bk-swtop.bk-hint { display: block; }
 .bk-wside.is-w .bk-num { color: var(--text); }
 .bk-rep { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px solid var(--border); }
 .bk-picklist { display: flex; flex-direction: column; max-height: 50vh; overflow-y: auto; }
-.bk-picklist .bk-rowbtn { font-weight: 500; }
+.bk-picklist .bk-rowbtn { font-weight: 500; flex: none; }
+.bk-msep { height: 1px; margin: 4px 8px; background: var(--border); }
 
 /* live share */
 .bk-livebox { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; background: var(--surface-2); border-radius: var(--radius-md, 6px); }

@@ -44,13 +44,14 @@
          `opts.onAction(action, data)` on an action button, matched by tag (else
          kind) while this page lives. sw.js focuses (or opens) txt.html for every
          'cade-*' notification and posts { type: 'cade-notification-click', kind,
-         action, data, tag }; reminders.js re-dispatches it as a
+         action, data, tag }; it is re-dispatched here as a
          `cade-notification-click` window event for anyone else listening.
      The object itself lives in reminders.js: until this file is in, raise() queues
      (and returns the id at once), clear() drops a queued raise, notify() waits.
 
    Pure parts (node tests): snoozeOptions, agoLabel, hashKey, notifTag, and
-   withAlertOps(engine), the engine's alert operations on top of the core. */
+   withAlertOps(engine), the engine's alert operations on top of the core (done, done
+   all, snooze, resolve, and CadeAlerts' raiseExt / clearExt). */
 (function () {
   'use strict';
   var MIN = 60 * 1000, HOUR = 60 * MIN;
@@ -88,7 +89,7 @@
   }
   function notifTag(key) { return 'cade-rem-' + hashKey(key); }
 
-  // The engine's alert operations (idempotent): snooze, resolve, done all, CadeAlerts.
+  // The engine's alert operations (idempotent): done, done all, snooze, resolve, CadeAlerts.
   function withAlertOps(E) {
     if (E.snooze) return E;
     var x = E._x, M = x.M;
@@ -110,6 +111,12 @@
       x.mutate({ t: 'add', item: it });
       E.ack([key]);
       return it;
+    }
+    function done(key) {
+      var e = x.ext[key];
+      E.ack([key]);
+      if (e) { try { e.cbs.onDone && e.cbs.onDone(); } catch (err) {} }
+      return true;
     }
     function doneAll() {
       var list = E.alerts(), exts = list.filter(function (a) { return a.ext; });
@@ -141,7 +148,7 @@
       x.changed('alerts');
       return true;
     }
-    E.resolve = resolve; E.snooze = snooze; E.doneAll = doneAll; E.raiseExt = raiseExt; E.clearExt = clearExt;
+    E.resolve = resolve; E.snooze = snooze; E.done = done; E.doneAll = doneAll; E.raiseExt = raiseExt; E.clearExt = clearExt;
     return E;
   }
 
@@ -703,7 +710,12 @@
     }
     if (kind) notifCbs.byKind[kind] = cb;
   }
-  function runCb(kind, action, data, tag) {
+  // Any 'cade-*' click: a window event for every listener, then the callbacks notify() was given.
+  function routeClick(kind, action, data, tag) {
+    data = data || {};
+    action = action || 'open';
+    tag = tag || data.tag || null;
+    try { window.dispatchEvent(new CustomEvent('cade-notification-click', { detail: { kind: kind, action: action, data: data, tag: tag } })); } catch (e) {}
     var cb = (tag && notifCbs.byTag[tag]) || (kind && notifCbs.byKind[kind]);
     if (!cb) return false;
     try {
@@ -735,8 +747,8 @@
         n.onclick = function () {
           try { window.focus(); } catch (e) {}
           try { n.close(); } catch (e) {}
-          if (data.kind === 'cade-reminder') C.applyAction('open', data.key);
-          else C.routeClick(data.kind, 'open', data, o.tag);
+          if (data.kind === 'cade-reminder') applyAction('open', data.key);
+          else routeClick(data.kind, 'open', data, o.tag);
         };
         return true;
       } catch (e) { return false; }
@@ -782,8 +794,14 @@
     });
   }
 
-  // A notification click for a reminder (reminders.js dedupes and routes it here).
-  function act(action, key) {
+  // Clicks on reminder notifications: from sw.js as messages, or as #remind=<action>:<key> on a
+  // window it had to open (reminders.js forwards both here).
+  var lastActs = {};
+  function applyAction(action, key) {
+    action = String(action || 'open');
+    var sig = action + '\n' + key, t = Date.now();
+    if (lastActs[sig] && t - lastActs[sig] < 15000) return;   // the hash and the message both arrive on a fresh window
+    lastActs[sig] = t;
     try { window.dispatchEvent(new CustomEvent('cade-notification-click', { detail: { kind: 'cade-reminder', action: action, data: { kind: 'cade-reminder', key: key || null }, tag: key ? notifTag(key) : null } })); } catch (e) {}
     if (!key || key === 'test') { if (action === 'open' && !engine.alerts().length) openPanel(); return; }
     if (action === 'done') { actDone(key); toast('Marked done', 'success', 1600); }
@@ -794,6 +812,21 @@
       if (!c.el.hidden) { try { c.el.focus({ preventScroll: true }); } catch (e) {} c.host.classList.add('rmd-nudge'); setTimeout(function () { c.host.classList.remove('rmd-nudge'); }, 900); }
       else openPanel();
     }
+  }
+  function onMessage(d) {
+    if (d.type === 'cade-reminder-action') applyAction(d.action, d.key);
+    else routeClick(d.kind, d.action, d.data, d.tag);
+  }
+  function takeHashAction(delay) {
+    var m = /[#&]remind=([^&]*)/.exec(location.hash || '');
+    if (!m) return;
+    var raw = m[1], i = raw.indexOf(':');
+    var action = decodeURIComponent(i === -1 ? raw : raw.slice(0, i)), key = i === -1 ? '' : decodeURIComponent(raw.slice(i + 1));
+    try {
+      var h = (location.hash || '').replace(/[#&]remind=[^&]*/, '').replace(/^&/, '#');
+      window.history.replaceState(null, '', location.pathname + location.search + (h && h !== '#' ? h : ''));   // (bare `history` is CodeMirror's here)
+    } catch (e) {}
+    setTimeout(function () { applyAction(action, key); }, delay || 0);
   }
 
   function insertToken() {
@@ -818,9 +851,17 @@
     perm: notifPerm, requestPerm: requestPerm, testNotify: testNotify, hasSW: function () { return !!navigator.serviceWorker; },
   };
 
+  // Panel open: re-render after doc edits (debounced), and only while it's open.
+  var rerenderT = null;
+  Cade.onEditorUpdate(function (u) {
+    if (!u.docChanged || !document.getElementById(PANEL_ID)) return;
+    clearTimeout(rerenderT);
+    rerenderT = setTimeout(schedule, 800);
+  });
+
   window.__remindersAlert = {
     render: function (list) { renderCard(list); titleFlash(list); updateBadges(list.length); },
-    ring: ring, cleared: closeNotifs, act: act, runCb: runCb, notify: notify, host: host,
+    ring: ring, cleared: closeNotifs, message: onMessage, hash: takeHashAction, notify: notify, host: host, applyAction: applyAction,
     raise: function (def) { var id = engine.raiseExt(def); schedule(); return id; },
     clear: function (id) { var ok = engine.clearExt(String(id)); if (ok) refresh(); return ok; },
     chimes: function () { return chimes; },

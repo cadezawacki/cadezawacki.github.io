@@ -564,7 +564,7 @@
       var vc = ssGet(SS_VIEW);
       if (vc) return openCode(vc);
       var last = uiPrefs().open;
-      if (last && getT(last) && document.documentElement.classList.contains('cade-solo')) { openTour(last); return; }
+      if (last && getT(last)) { openTour(last); return; }   // back where it was closed
       setMode('home');
     }).catch(function () { if (U) showMsg('load'); });
   }
@@ -1248,9 +1248,9 @@
     first = first || this.firstFit;
     this.firstFit = false;
     var s = Math.min((r.width - 16) / L.w, (r.height - 16) / L.h, 1.1);
-    if (first && s < 0.5) {   // a big bracket: start readable at the top-left
-      this.s = Math.max(0.62, Math.min(0.9, r.width / (COLW * 2.4)));
-      this.tx = 8; this.ty = 8; this.fitMode = false;
+    if (first && s < 0.6) {   // too small to read whole (a phone, a big bracket): start readable at the top-left
+      this.s = Math.max(0.75, Math.min(1, r.width / (COLW * 1.9)));
+      this.tx = 8; this.ty = 40; this.fitMode = false;   // below the highlight / follow chip
     } else {
       this.s = Math.max(0.08, s);
       this.tx = (r.width - L.w * this.s) / 2; this.ty = Math.max(8, (r.height - L.h * this.s) / 2);
@@ -1477,7 +1477,8 @@
     var html = f(U.sd);
     if (html == null) { closeSheet(); return; }
     if (!first && U.sheet.__h === html) return;
-    if (!first && U.sheet.contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) {
+    var ae = document.activeElement;
+    if (!first && U.sheet.contains(ae) && /INPUT|TEXTAREA|SELECT/.test(ae.tagName) && ae.type !== 'checkbox') {
       // don't rebuild under a field being typed in: patch only the live parts
       var parts = U.sheet.querySelectorAll('[data-sp]'), tmp = document.createElement('div');
       tmp.innerHTML = html;
@@ -1682,6 +1683,7 @@
         '<p class="bk-hint">' + (x.party.db === 'local' ? 'Open the link in other tabs of this browser to watch.' : 'Anyone with the link sees the bracket and schedule update live — no app or name needed. The link carries its own key; ratings and your other tournaments are never shared.') + '</p>' +
         (ws.length ? '<div class="bk-wl" data-sp="wl">' + ws.map(function (p) { return '<span class="bk-chip">' + icon('eye', 12) + esc(p.name) + '</span>'; }).join('') + '</div>' : '') + '</div>' +
         toggle('d.rep', !!T.m.rep, 'Viewers can report scores', 'You approve each report before it counts');
+      body += '<div class="bk-stack" data-sp="reps">';
       if (reps.length) {
         body += '<div class="bk-lab">Score reports</div><ul class="bk-reps">' + reps.map(function (r) {
           var M = B.mi[r.m], ok = M && (M.st === 'ready' || M.st === 'live') && M.a === r.a && M.b === r.b;
@@ -1691,6 +1693,7 @@
             (ok ? btn('approve', 'Approve', { cls: 'bk-small bk-primary', v: r.k }) : '') + ib('dismiss', 'x', 'Dismiss', { v: r.k, sz: 14 }) + '</li>';
         }).join('') + '</ul>';
       }
+      body += '</div>';
       body += '<div class="bk-row bk-sfoot"><span class="bk-hint">Closing Brackets pauses the live view until you open it again.</span><span class="bk-sp"></span>' +
         btn('stoplive', U.armed === 'stop' ? 'Tap again to stop' : 'Stop sharing', { cls: 'bk-small bk-danger-q' + (U.armed === 'stop' ? ' is-armed' : '') }) + '</div>';
     } else if (liveMap()[T.id] && PN && (function (lp) { return lp && PN.inUse(lp, PN.HOST); })(PN.decodeLink(liveMap()[T.id], GAME))) {
@@ -1725,9 +1728,9 @@
     return sheetHead('Export', esc(T.m.t)) + '<div class="bk-sbody bk-stack">' +
       '<div class="bk-lab">Markdown</div>' +
       (bracketish ? '<div class="bk-field"><span class="bk-lab">Bracket as</span>' + seg('md', [['tree', 'ASCII tree'], ['table', 'Results table']], pref) + '</div>' : '') +
-      '<div class="bk-row bk-row-wrap">' + btn('insertmd', 'Insert into the note', { cls: 'bk-primary', icon: 'note' }) + btn('copymd', 'Copy', { icon: 'copy' }) + '</div>' +
+      '<div class="bk-row bk-row-wrap">' + (solo() ? '' : btn('insertmd', 'Insert into the note', { cls: 'bk-primary', icon: 'note' })) + btn('copymd', 'Copy', { icon: 'copy', cls: solo() ? 'bk-primary' : '' }) + '</div>' +
       '<div class="bk-lab bk-mt">Files</div><div class="bk-row bk-row-wrap">' + btn('csv', 'Matches CSV', { cls: 'bk-small', icon: 'table' }) +
-      btn('png', bracketish ? 'Bracket PNG' : 'Standings PNG', { cls: 'bk-small', icon: 'image' }) + btn('pngnote', 'PNG into the note', { cls: 'bk-small', icon: 'note' }) +
+      btn('png', bracketish ? 'Bracket PNG' : 'Standings PNG', { cls: 'bk-small', icon: 'image' }) + (solo() ? '' : btn('pngnote', 'PNG into the note', { cls: 'bk-small', icon: 'note' })) +
       btn('json1', 'JSON backup', { cls: 'bk-small', icon: 'download' }) + '</div>' +
       '<div class="bk-lab bk-mt">Snapshot</div><div class="bk-row bk-row-wrap">' + btn('copycode', 'Copy snapshot link', { cls: 'bk-small', icon: 'link' }) + btn('copycodeonly', 'Copy share code', { cls: 'bk-small', icon: 'copy' }) + '</div>' +
       '<p class="bk-hint">A snapshot link opens a read-only copy of this tournament as it is now, on any device, without Sync.</p></div>';
@@ -1909,7 +1912,7 @@
   function pickPlayer(anchor, cb) {
     var B = sheetB() || (W && W.B);
     if (!B) return;
-    var CD = Cade.dialog;
+    var CD = popsOk();
     if (CD && CD.combo) {
       CD.combo(anchor, { placeholder: 'Find a player…', width: 280, items: B.ps.map(function (p) { return { value: String(p.i), label: p.n, desc: (p.t ? p.t + ' · ' : '') + 'seed ' + p.seed + (p.out ? ' · withdrew' : ''), keywords: p.t || '' }; }) })
         .then(function (it) { if (it && U) cb(+it.value); });
@@ -1925,13 +1928,25 @@
       '<div class="bk-picklist" data-sp="pl">' + list.map(function (p) { return '<button type="button" class="bk-rowbtn" data-a="pickp" data-v="' + p.i + '"><span class="bk-num bk-muted">' + p.seed + '</span><span class="bk-trunc">' + esc(p.n) + '</span></button>'; }).join('') + '</div></div>';
   };
 
-  // ---- more menus
+  // ---- more menus. CadeDialog popovers live on <body>, which a solo window hides: there,
+  // and without CadeDialog, the menu is a sheet in the panel.
+  function solo() { return document.documentElement.classList.contains('cade-solo'); }
+  function popsOk() { var CD = Cade.dialog; return CD && !solo() ? CD : null; }
+  function showMenu(anchor, title, items) {
+    var CD = popsOk();
+    if (CD && CD.menu) { CD.menu(anchor, items).then(function (v) { if (v && U) act(v, null, anchor); }); return; }
+    openSheet('menu', { title: title, items: items });
+  }
+  SHEET.menu = function (d) {
+    return sheetHead(esc(d.title)) + '<div class="bk-sbody"><div class="bk-picklist">' + d.items.map(function (it) {
+      return it === '-' ? '<div class="bk-msep"></div>' : '<button type="button" class="bk-rowbtn" data-a="menuact" data-v="' + esc(it.value) + '"><span>' + esc(it.label) + '</span></button>';
+    }).join('') + '</div></div>';
+  };
   function tourMenu(anchor) {
-    var T = getT(U.tid), CD = Cade.dialog;
-    var items = [{ label: 'Export…', value: 'export' }, { label: 'Insert Markdown into the note', value: 'insertmd' }, { label: 'Details and settings', value: 'details' }, '-',
-      { label: T.m.a ? 'Unarchive' : 'Archive', value: 'archive' }];
-    if (CD && CD.menu) CD.menu(anchor, items).then(function (v) { if (v && U) act(v, null, anchor); });
-    else openSheet('export');
+    var T = getT(U.tid);
+    var items = [{ label: 'Export…', value: 'export' }].concat(solo() ? [] : [{ label: 'Insert Markdown into the note', value: 'insertmd' }])
+      .concat([{ label: 'Details and settings', value: 'details' }, '-', { label: T.m.a ? 'Unarchive' : 'Archive', value: 'archive' }]);
+    showMenu(anchor, 'More', items);
   }
 
   // ---------------------------------------------------------------- events
@@ -2011,6 +2026,7 @@
       case 'pickfilter': pickPlayer(el, function (pid) { if (U.mode === 'watch') setFollow(pid); else { U.mf[U.tid] = pid; refresh(); } }); break;
       case 'unfilter': delete U.mf[U.tid]; refresh(); break;
       case 'pickp': { var cb = U.sd && U.sd.cb; closeSheet(); if (cb) cb(+v); break; }
+      case 'menuact': closeSheet(true); act(v, null, el); break;
       case 'follow': setFollow(W && W.follow === +v ? null : +v); fillSheet(); break;
       case 'unfollow': setFollow(null); break;
       case 'wmore': watchMenu(el); break;
@@ -2060,11 +2076,10 @@
     }
   }
   function watchMenu(anchor) {
-    var CD = Cade.dialog, items = [{ label: 'Copy Markdown', value: 'copymd' }, { label: 'Copy snapshot link', value: 'copycode' }];
-    if (!document.documentElement.classList.contains('cade-solo')) items.push({ label: 'Insert Markdown into the note', value: 'insertmd' });
-    items.push('-', { label: 'Leave', value: 'home' });
-    if (CD && CD.menu) CD.menu(anchor, items).then(function (v) { if (v && U) act(v, null, anchor); });
-    else act('copymd');
+    var items = [{ label: 'Copy Markdown', value: 'copymd' }, { label: 'Copy snapshot link', value: 'copycode' }];
+    if (!solo()) items.push({ label: 'Insert Markdown into the note', value: 'insertmd' });
+    items.push('-', { label: solo() ? 'All tournaments' : 'Leave', value: 'home' });
+    showMenu(anchor, 'More', items);
   }
   function pairNext(T) {
     if (!T) return;
@@ -2172,6 +2187,7 @@
       var k = t.getAttribute && t.getAttribute('data-in');
       if (k === 'sc' || k === 'by') { e.preventDefault(); if (U.sk === 'wmatch') sendReport(null); else saveResult(null); return; }
       if (k === 'code') { e.preventDefault(); act('opencode'); return; }
+      if (k === 'pickq') { e.preventDefault(); var first = U.sheet.querySelector('[data-a="pickp"]'); if (first) act('pickp', first.getAttribute('data-v'), first); return; }
       if (k === 'paste' && U.sd && U.sd.add) { e.preventDefault(); applyPaste(false); return; }
       if (k === 'f.title' || k === 'f.game') { e.preventDefault(); return; }
     }

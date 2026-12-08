@@ -165,6 +165,7 @@ const MIN = M.MIN, HOUR = M.HOUR;
   // The examples from the brief
   eq(P('call mom at 6pm', now), { msg: 'call mom', at: '2026-12-08 18:00' }, 'nl: call mom at 6pm');
   eq(Q.parseQuick('in 20 min stretch', now), { msg: 'stretch', at: now + 20 * MIN }, 'nl: in 20 min (absolute)');
+  eq(M.relLabel(Q.parseQuick('in 20 min stretch', now + 700).at - (now + 700)), 'in 20 min', 'nl: a sub-second start never reads "in 21 min"');
   eq(P('tomorrow 9 standup', now), { msg: 'standup', at: '2026-12-09 09:00' }, 'nl: tomorrow 9');
   eq(P('fri 17:00 submit report', now), { msg: 'submit report', at: '2026-12-11 17:00' }, 'nl: fri 17:00');
   eq(P('every mon 9:00 review', now), { msg: 'review', recur: { kind: 'weekly', hh: 9, mm: 0, dow: 1 } }, 'nl: every mon');
@@ -727,8 +728,8 @@ function syncAll() { const devs = Array.from(arguments); for (let i = 0; i < 3; 
   // The eager file holds the engine core only; the lazy files add their operations, once.
   const env = () => ({ now: () => D(2026, 12, 8, 9, 0), store: fakeStore(), itemsBlob: { get: () => null, set() {} }, firedBlob: { get: () => null, set() {} }, docs: () => [] });
   const core = CORE.createEngine(env());
-  ['check', 'ack', 'done', 'addItem', 'upcoming', 'next', 'alerts', 'absorbFired', 'absorbItems', 'flush', 'settings'].forEach((f) => ok(typeof core[f] === 'function', 'core engine has ' + f));
-  ['snooze', 'doneAll', 'raiseExt', 'clearExt', 'resolve', 'past', 'updateItem', 'deleteItem', 'dismissPast'].forEach((f) => ok(!(f in core), 'core engine leaves ' + f + ' to the lazy files'));
+  ['check', 'ack', 'addItem', 'upcoming', 'next', 'alerts', 'absorbFired', 'absorbItems', 'flush', 'settings'].forEach((f) => ok(typeof core[f] === 'function', 'core engine has ' + f));
+  ['done', 'snooze', 'doneAll', 'raiseExt', 'clearExt', 'resolve', 'past', 'updateItem', 'deleteItem', 'dismissPast'].forEach((f) => ok(!(f in core), 'core engine leaves ' + f + ' to the lazy files'));
   ['snoozeOptions', 'agoLabel', 'notifTag', 'recurLabel'].forEach((f) => ok(!(f in CORE), 'eager file leaves ' + f + ' out'));
   const snz = AL.withAlertOps(core);
   ok(snz === core && AL.withAlertOps(core).snooze === core.snooze, 'withAlertOps: adds to the same engine, once');
@@ -742,7 +743,7 @@ function syncAll() { const devs = Array.from(arguments); for (let i = 0; i < 3; 
   // Boot weight: the eager file stays small (the alert surfaces and the panel load on demand).
   const fs = require('fs');
   const kb = fs.statSync(path.join(__dirname, 'reminders.js')).size / 1024;
-  ok(kb < 44, 'eager reminders.js is ' + kb.toFixed(1) + ' KB (budget 44 KB)');
+  ok(kb < 42, 'eager reminders.js is ' + kb.toFixed(1) + ' KB (budget 42 KB)');
 })();
 
 // =====================================================================

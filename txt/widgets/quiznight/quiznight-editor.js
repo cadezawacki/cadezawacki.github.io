@@ -68,6 +68,7 @@
       el.innerHTML = E.view === 'edit' ? editHtml() : E.view === 'import' ? importHtml() : libHtml();
       if (ctx.scroller) ctx.scroller.scrollTop = keep === false ? 0 : sc;
       if (f) refocus(f);
+      if (ctx.keepFocus) ctx.keepFocus();
       if (E.view === 'import') patchImport();
     }
     function focusKey() {
@@ -144,8 +145,9 @@
       return '<div class="qne-head">' + ib('lib', 'back', 'Back to your quizzes') +
           '<input class="qn-in qne-title" data-f="title" maxlength="' + MAX.title + '" value="' + esc(z.title) + '" aria-label="Quiz title" placeholder="Quiz title">' +
           '<span class="qne-saved" data-s="saved">' + savedText() + '</span></div>' +
-        '<div class="qne-tools">' + btn('play', 'Play this quiz', { cls: 'qn-primary', icon: 'play' }) + '<span class="qn-sp"></span>' +
-          btn('x-md', 'Copy Markdown', { icon: 'copy', cls: 'qn-small' }) + btn('x-note', 'Add to note', { icon: 'note', cls: 'qn-small' }) + btn('x-json', 'JSON', { icon: 'down', cls: 'qn-small', title: 'Download as JSON (with pictures)' }) + '</div>' +
+        '<div class="qne-tools">' + btn('play', 'Play this quiz', { cls: 'qn-primary', icon: 'play' }) + '<span class="qn-sp"></span><span class="qn-lab">Export</span>' +
+          btn('x-md', 'Markdown', { icon: 'copy', cls: 'qn-small qn-quiet', title: 'Copy as Markdown' }) + btn('x-note', 'Note', { icon: 'note', cls: 'qn-small qn-quiet', title: 'Add to the note as Markdown' }) +
+          btn('x-json', 'JSON', { icon: 'down', cls: 'qn-small qn-quiet', title: 'Download as JSON (with pictures)' }) + '</div>' +
         '<p class="qne-probs' + (probs.length ? ' is-bad' : '') + '" data-s="probs">' + probsText(probs) + '</p>' +
         rounds + '<button type="button" class="qn-rowbtn qne-addround" data-e="r-add">' + icon('plus', 16) + '<span>Add a round</span><span class="qn-muted">up to ' + MAX.rounds + '</span></button>' +
         '<p class="qn-hint qne-keys">Drag a question by its grip to move it, or focus it and press Alt+↑ / Alt+↓.</p>';
