@@ -336,7 +336,9 @@ ok(!A.pl.p2 || A.out.p2, 'a kicked player is not reseated');
   function v() { var s = JSON.stringify(M.view(L)); seen.push({ ph: L.phase, s: s, q: L.cur }); return s; }
   v(); M.start(L, t); v();
   for (var q = 0; q < L.flat.length; q++) {
-    M.next(L, t += 10); var s = v();
+    while (L.phase !== 'q' && L.phase !== 'final') { M.next(L, t += 10); v(); }
+    if (L.phase === 'final') break;
+    var s = v();
     var Q = M.qAt(L, L.cur), pv = JSON.parse(s);
     ok(pv.q && pv.q.a === undefined && pv.q.tol === undefined && pv.q.note === undefined && !pv.rev, 'no answer fields in the question (' + Q.t + ')');
     if (Q.t === 'type') { M.answer(L, 'p1', { k: L.res[L.cur].k, v: 'Narnia-xyz' }, t); M.answer(L, 'p2', { k: L.res[L.cur].k, v: 'Zanzib-typo' }, t); }
@@ -352,8 +354,7 @@ ok(!A.pl.p2 || A.out.p2, 'a kicked player is not reseated');
     s = v();
     pv = JSON.parse(s);
     ok(pv.rev && pv.rev.a !== undefined && pv.rev.a !== null, 'the reveal carries the answer');
-    M.next(L, t); if (L.phase === 'board') { v(); M.next(L, t); } v();
-    if (L.phase === 'final') break;
+    M.next(L, t += 10); v();
   }
   seen.forEach(function (x) {
     if (x.ph === 'reveal' || x.ph === 'board' || x.ph === 'final') return;

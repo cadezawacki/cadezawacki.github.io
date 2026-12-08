@@ -2423,7 +2423,7 @@
   function hashCode() {
     var m = /[#&]blip=([A-Za-z0-9_-]+)/.exec(location.hash || '');
     if (!m || !E.decode(m[1])) return null;
-    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+    try { window.history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
     return m[1];
   }
   function cleanup() {
