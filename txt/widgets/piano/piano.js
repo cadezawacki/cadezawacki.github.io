@@ -870,13 +870,13 @@
       { id: 'piano', name: 'Grand piano', gm: 0, a: 0.002, d: 4.5, s: 0, r: 0.3, cut: 0.8, res: 0.08, dkt: 0.75, lvl: 1, alias: ['piano', 'grand'] },
       { id: 'epiano', name: 'Electric piano', gm: 4, a: 0.002, d: 3.2, s: 0.1, r: 0.35, cut: 0.85, res: 0.05, dkt: 0.55, lvl: 0.95, alias: ['electric piano', 'ep', 'rhodes'] },
       { id: 'organ', name: 'Drawbar organ', gm: 16, a: 0.005, d: 0.2, s: 1, r: 0.07, cut: 0.9, res: 0.05, dkt: 0, lvl: 0.5, alias: ['organ'] },
-      { id: 'strings', name: 'Strings', gm: 48, a: 0.32, d: 1.2, s: 0.85, r: 0.9, cut: 0.7, res: 0.1, dkt: 0, lvl: 0.55, alias: ['string', 'string pad'] },
-      { id: 'pad', name: 'Warm pad', gm: 89, a: 0.75, d: 2, s: 0.8, r: 1.6, cut: 0.56, res: 0.22, dkt: 0, lvl: 0.6, alias: ['synth pad', 'warm synth pad'] },
-      { id: 'lead', name: 'Lead synth', gm: 81, a: 0.006, d: 0.4, s: 0.7, r: 0.16, cut: 0.6, res: 0.35, dkt: 0, lvl: 0.42, alias: ['lead', 'synth lead'] },
+      { id: 'strings', name: 'Strings', gm: 48, a: 0.32, d: 1.2, s: 0.85, r: 0.9, cut: 0.7, res: 0.1, dkt: 0, lvl: 0.85, alias: ['string', 'string pad'] },
+      { id: 'pad', name: 'Warm pad', gm: 89, a: 0.75, d: 2, s: 0.8, r: 1.6, cut: 0.56, res: 0.22, dkt: 0, lvl: 0.8, alias: ['synth pad', 'warm synth pad'] },
+      { id: 'lead', name: 'Lead synth', gm: 81, a: 0.006, d: 0.4, s: 0.7, r: 0.16, cut: 0.6, res: 0.35, dkt: 0, lvl: 0.62, alias: ['lead', 'synth lead'] },
       { id: 'bass', name: 'Synth bass', gm: 38, a: 0.003, d: 0.5, s: 0.5, r: 0.09, cut: 0.42, res: 0.4, dkt: 0, lvl: 0.75, alias: ['bass'] },
       { id: 'bells', name: 'Bells', gm: 14, a: 0.002, d: 5, s: 0, r: 1.2, cut: 0.95, res: 0.05, dkt: 0.6, lvl: 0.6, alias: ['bell', 'chimes'] },
       { id: 'mallets', name: 'Mallets', gm: 12, a: 0.001, d: 1, s: 0, r: 0.25, cut: 0.95, res: 0.05, dkt: 0.8, lvl: 0.9, alias: ['marimba', 'mallet'] },
-      { id: 'pluck', name: 'Plucked string', gm: 24, a: 0.001, d: 3, s: 1, r: 0.22, cut: 0.95, res: 0.05, dkt: 0.5, lvl: 1, alias: ['pluck', 'guitar', 'string pluck'] }
+      { id: 'pluck', name: 'Plucked string', gm: 24, a: 0.001, d: 3, s: 1, r: 0.22, cut: 0.95, res: 0.05, dkt: 0.5, lvl: 1.5, alias: ['pluck', 'guitar', 'string pluck'] }
     ];
     var VOICE_BY = {};
     VOICES.forEach(function (v) { VOICE_BY[v.id] = v; });
@@ -1505,7 +1505,8 @@
 
   // ---- pointer: mouse, pen and multi-touch; sliding across keys is a glissando ----
   function kbPoint(e) { var r = P.kbRect; return { x: e.clientX - r.left - P.kb.clientLeft, y: e.clientY - r.top - P.kb.clientTop }; }
-  function velOf(k, y) { return P.prefs.vmode === 'fixed' ? 0.72 : Core.velAt(k, y); }
+  var VEL_KEY = 80 / 127;   // mf: what a computer key (or a fixed velocity) plays
+  function velOf(k, y) { return P.prefs.vmode === 'fixed' ? VEL_KEY : Core.velAt(k, y); }
   function onKbDown(e) {
     if (!P || !P.lay || (e.pointerType === 'mouse' && e.button !== 0)) return;
     e.preventDefault();
@@ -1578,7 +1579,7 @@
     var m = P.lo + off;
     if (m > 127) return;
     P.keys[code] = 1;
-    press('k' + code, m, P.prefs.vmode === 'fixed' ? 0.72 : (e.shiftKey ? 1 : 0.7));
+    press('k' + code, m, e.shiftKey && P.prefs.vmode !== 'fixed' ? 112 / 127 : VEL_KEY);
   }
   function onKeyUp(e) {
     if (!P) return;
@@ -2513,7 +2514,7 @@
               '<optgroup label="Chords">' + chordOpts('c-') + '</optgroup></select>') +
           '</section>' +
           '<section class="pn-sec"><h4 class="pn-h">Chord mode</h4>' +
-            row('One key plays', '<select data-in="chord" aria-label="Chord mode">' + opt('off', 'Just the note') +
+            row('Plays', '<select data-in="chord" aria-label="Chord mode">' + opt('off', 'Just the note') +
               '<optgroup label="Chords">' + chordOpts('') + '</optgroup><optgroup label="More">' + Core.CHORD_MODES.map(function (c) { return opt(c.id, c.name); }).join('') + '</optgroup></select>') +
             row('Inversion', segHtml('inv', [['0', 'Root'], ['1', '1st'], ['2', '2nd'], ['3', '3rd']], 'Inversion')) +
             '<p class="pn-help pn-diahelp">Diatonic chords stack thirds inside the highlighted scale (major when none is chosen) on its root.</p>' +
