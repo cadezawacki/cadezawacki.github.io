@@ -227,7 +227,7 @@ html.cade-solo .qn-main.qn-fit { padding: 12px max(12px, calc((100% - 560px) / 2
   height: 36px; border-radius: 8px; cursor: pointer; border: 1px solid color-mix(in srgb, var(--pc) 55%, transparent);
   background: color-mix(in srgb, var(--pc) 22%, var(--surface)); position: relative;
 }
-.qn-sw::after { content: ''; position: absolute; inset: 9px; border-radius: 50%; background: var(--pc); transform: scale(0.55); transition: transform 0.15s; }
+.qn-sw::after { content: ''; position: absolute; left: 50%; top: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: var(--pc); transform: scale(0.55); transition: transform 0.15s; }
 .qn-sw.is-on { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--pc); }
 .qn-sw.is-on::after { transform: scale(1); }
 .qn-sw.is-taken { opacity: 0.3; cursor: default; }
