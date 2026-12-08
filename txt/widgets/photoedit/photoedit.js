@@ -1880,7 +1880,7 @@
       var hist = resume && resume.hist ? M.History.from(resume.hist) : null;
       E = {
         id: resume ? resume.src : uid(), blob: blob, name: name || 'photo', type: blob.type || 'image/jpeg',
-        W: d.w, H: d.h, work: work, k: fit.w / d.w, meta: r[1] || {}, alpha: hasAlpha(work),
+        W: d.w, H: d.h, work: work, k: fit.w / d.w, meta: r[1] || {}, alpha: !/jpe?g/i.test(blob.type || '') && hasAlpha(work),
         origin: origin || null, hist: hist || new M.History(M.emptyState()), live: null,
         base: newCanvas(1, 1), baseKey: '', mm: null, full: null, fullP: null, exported: false, t: Date.now()
       };

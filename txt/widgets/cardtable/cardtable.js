@@ -685,7 +685,7 @@
       if (a.t === 'pass') return 'pass on the up card';
       return '';
     },
-    result: function (g) { return ginResultHtml(g); }
+    result: function (g, last) { return ginResultHtml(g, last); }
   };
   function ginBar(g, mineDraw, mineFirst, top) {
     var E = S.E, ph = g.phase, hint = S.hintText ? '<div class="ct-hint">' + S.hintText + '</div>' : '';
@@ -711,20 +711,25 @@
     if (dead.length) o += '<span class="ct-meld dead">' + dead.map(function (c) { return cardHtml(c, 'xs'); }).join('') + '</span>';
     return '<div class="ct-melds ' + (cls || '') + '">' + (o || '<span class="ct-ml">—</span>') + '</div>';
   }
-  function ginResultHtml(g) {
+  // The top of a hand's result: a title and a big line, or one quiet line under GAME OVER.
+  function resHead(title, big, good, last) {
+    if (last) return '<div class="ct-lh"><span class="ct-ml">last hand · ' + title + '</span><b class="' + (good ? 'p' : 'n') + '">' + big + '</b></div>';
+    return '<div class="ct-title">' + title + '</div><div class="ct-big' + (good ? '' : ' lose') + '">' + big + '</div>';
+  }
+  function ginResultHtml(g, last) {
     var r = g.res;
     if (!r) return '';
-    if (r.draw) return '<div class="ct-title">VOID HAND</div><div class="ct-big lose">No score</div><p class="ct-sub">The stock ran down to two cards without a knock. Same dealer deals again.</p>';
+    if (r.draw) return resHead('VOID HAND', 'No score', false, last) + '<p class="ct-sub">The stock ran down to two cards without a knock. Same dealer deals again.</p>';
     var k = r.knocker, d = 1 - k, nm = ['You', 'CPU'];
     var title = r.gin ? 'GIN!' : r.undercut ? 'UNDERCUT!' : 'KNOCK';
     var big = (r.winner === 0 ? 'You score ' : 'CPU scores ') + r.pts;
     var line = r.gin ? nm[k] + ' went gin: ' + r.dDw + ' deadwood + 25' :
       r.undercut ? nm[k] + ' knocked with ' + r.kDw + ', ' + (d === 0 ? 'you' : 'the CPU') + ' had ' + r.dDw + ': ' + (r.kDw - r.dDw) + ' + 25' :
       nm[k] + ' knocked with ' + r.kDw + ' vs ' + r.dDw + ': ' + (r.dDw - r.kDw);
-    return '<div class="ct-title">' + title + '</div><div class="ct-big' + (r.winner === 0 ? '' : ' lose') + '">' + big + '</div><p class="ct-sub">' + line + '</p>' +
+    return resHead(title, big, r.winner === 0, last) + '<p class="ct-sub">' + line + '</p>' +
       '<div class="ct-rh"><span class="ct-ml">' + (k === 0 ? 'your' : 'CPU’s') + ' hand · knocked · deadwood ' + r.kDw + '</span>' + meldsHtml(r.kMelds, r.kDead, null) + '</div>' +
       '<div class="ct-rh"><span class="ct-ml">' + (d === 0 ? 'your' : 'CPU’s') + ' hand · deadwood ' + r.dDw + (r.laid.length ? ' after laying off ' + r.laid.length : '') + '</span>' + meldsHtml(r.dMelds, r.dDead, r.laid) + '</div>' +
-      '<div class="ct-tots">' + stat('You', g.scores[0], 'you', g.boxes[0] + ' won') + stat('CPU', g.scores[1], 'cpu', g.boxes[1] + ' won') + stat('Game to', g.opts.target) + '</div>';
+      (last ? '' : '<div class="ct-tots">' + stat('You', g.scores[0], 'you', g.boxes[0] + ' won') + stat('CPU', g.scores[1], 'cpu', g.boxes[1] + ' won') + stat('Game to', g.opts.target) + '</div>');
   }
 
   // ---------------- Spades ----------------
@@ -779,7 +784,7 @@
       if (a.t === 'bid') return a.blind ? 'bid blind nil' : a.n === 0 ? 'bid nil' : 'bid ' + a.n;
       return '';
     },
-    result: function (g) { return spadesResultHtml(g); }
+    result: function (g, last) { return spadesResultHtml(g, last); }
   };
   function teamLine(g, t) { return g.tricks[t] + g.tricks[t + 2]; }
   function spadesWhy(g) {
@@ -816,7 +821,7 @@
     if (ph === 'result') return '<div class="ct-acts"><button type="button" class="ct-a pri" data-act="next">Next hand →</button></div>';
     return '';
   }
-  function spadesResultHtml(g) {
+  function spadesResultHtml(g, last) {
     var r = g.res;
     if (!r) return '';
     function bidTxt(p) { var b = r.bids[p]; return b === 0 ? (r.blind[p] ? 'blind nil' : 'nil') : String(b); }
@@ -830,8 +835,8 @@
       return '<div class="ct-rt' + (t === 0 ? ' us' : '') + '"><div class="ct-rth"><b>' + (t === 0 ? 'Us' : 'Them') + '</b><span>' + seats + '</span><b class="' + (T.pts >= 0 ? 'p' : 'n') + '">' + (T.pts > 0 ? '+' : '') + T.pts + '</b></div><div class="ct-rtd">' + parts.join(' · ') + '</div></div>';
     }).join('');
     var d0 = r.teams[0].pts, d1 = r.teams[1].pts, big = d0 > d1 ? 'Good hand' : d0 < d1 ? 'Their hand' : 'Even hand';
-    return '<div class="ct-title">HAND ' + g.hist.length + '</div><div class="ct-big' + (d0 >= d1 ? '' : ' lose') + '">' + big + '</div>' + rows +
-      '<div class="ct-tots">' + stat('Us', g.scores[0], 'you', g.bags[0] + ' bags') + stat('Them', g.scores[1], 'cpu', g.bags[1] + ' bags') + stat('Game to', g.opts.target) + '</div>' + histTable(g);
+    return resHead('HAND ' + g.hist.length, big, d0 >= d1, last) + rows +
+      (last ? '' : '<div class="ct-tots">' + stat('Us', g.scores[0], 'you', g.bags[0] + ' bags') + stat('Them', g.scores[1], 'cpu', g.bags[1] + ' bags') + stat('Game to', g.opts.target) + '</div>') + histTable(g);
   }
   function histTable(g) {
     if (g.hist.length < 2) return '';
@@ -929,7 +934,7 @@
       if (a.t === 'pass') return 'pass';
       return '';
     },
-    result: function (g) { return euchreResultHtml(g); }
+    result: function (g, last) { return euchreResultHtml(g, last); }
   };
   function lastCall(g, p) {
     var c = null;
@@ -979,7 +984,7 @@
     if (ph === 'result') return '<div class="ct-acts"><button type="button" class="ct-a pri" data-act="next">Next hand →</button></div>';
     return '';
   }
-  function euchreResultHtml(g) {
+  function euchreResultHtml(g, last) {
     var r = g.res;
     if (!r) return '';
     var us = r.makers === 0, mk = SEAT4[r.maker], title, big;
@@ -987,9 +992,9 @@
     else if (r.march) { title = r.alone ? 'LONE MARCH!' : 'MARCH!'; big = (us ? 'We' : 'They') + ' take all five — +' + r.pts; }
     else { title = 'HAND ' + g.hist.filter(function (h) { return !h.redeal; }).length; big = (us ? 'We' : 'They') + ' make it — +' + r.pts; }
     var good = r.to === 0;
-    return '<div class="ct-title">' + title + '</div><div class="ct-big' + (good ? '' : ' lose') + '">' + big + '</div>' +
+    return resHead(title, big, good, last) +
       '<p class="ct-sub">' + mk + ' made ' + suitTag(r.trump) + ' trump' + (r.alone ? ' and went alone' : '') + ' · makers took <b>' + r.took + '</b> of 5</p>' +
-      '<div class="ct-tots">' + stat('Us', g.scores[0], 'you', (g.tricks[0] + g.tricks[2]) + ' tricks') + stat('Them', g.scores[1], 'cpu', (g.tricks[1] + g.tricks[3]) + ' tricks') + stat('Game to', g.opts.target) + '</div>' + histTable(g);
+      (last ? '' : '<div class="ct-tots">' + stat('Us', g.scores[0], 'you', (g.tricks[0] + g.tricks[2]) + ' tricks') + stat('Them', g.scores[1], 'cpu', (g.tricks[1] + g.tricks[3]) + ' tricks') + stat('Game to', g.opts.target) + '</div>') + histTable(g);
   }
   // shared trick-game card taps and events
   function trickCard(c, legalFn, whyFn) {
@@ -1200,12 +1205,14 @@
     var g = S.g, E = S.E, res = E.result(g), G = GMAP[S.gid], team = G.seats === 4, extra = '';
     var title = res.won ? (team ? 'Your team wins!' : 'You win!') : (team ? 'They win' : 'The CPU wins');
     if (S.gid === 'cribbage') {
-      if (g.skunk) extra = '<p class="ct-sub">' + (g.skunk === 2 ? 'Double skunk!' : 'Skunk!') + ' — ' + (res.won ? 'the CPU' : 'you') + ' didn’t reach ' + (g.opts.target - (g.skunk === 2 ? 60 : 30)) + '</p>';
-      if (g.cnt && g.phase === 'over') extra += '';
+      var m = Math.abs(res.margin);
+      extra = '<p class="ct-sub">' + (res.won ? 'You pegged out' : 'The CPU pegged out') + ' — by ' + plural(m, 'point') + (m <= 3 ? ', a close one' : '') + '</p>';
+      if (g.skunk) extra += '<p class="ct-sub"><b>' + (g.skunk === 2 ? 'Double skunk!' : 'Skunk!') + '</b> ' + (res.won ? 'The CPU' : 'You') + ' didn’t reach ' + (g.opts.target - (g.skunk === 2 ? 60 : 30)) + '</p>';
+      extra += '<div class="ct-sx c">' + [['your best hand', g.best.hand], ['best crib', g.best.crib], ['best peg play', g.best.peg]].map(function (x) { return '<span><i>' + x[0] + '</i><b>' + x[1] + '</b></span>'; }).join('') + '</div>';
     }
     if (S.gid === 'gin' && g.fin) {
       var f = g.fin, w = f.w;
-      extra = '<div class="ct-rh">' + (g.res ? ginResultHtml(g).replace(/<div class="ct-tots">[\s\S]*$/, '') : '') + '</div>' +
+      extra = (g.res ? ginResultHtml(g, true) : '') +
         '<pre class="ct-tab">' + esc(pad('', 12) + pad('You', 8, true) + pad('CPU', 8, true)) + '\n' +
         esc(pad('Points', 12) + pad(f.base[0], 8, true) + pad(f.base[1], 8, true)) + '\n' +
         esc(pad('Boxes ×25', 12) + pad(f.boxes[0] * 25, 8, true) + pad(f.boxes[1] * 25, 8, true)) + '\n' +
@@ -1213,7 +1220,7 @@
         (f.shutout ? esc(pad('Shutout ×2', 12) + pad(w === 0 ? '×2' : '', 8, true) + pad(w === 1 ? '×2' : '', 8, true)) + '\n' : '') +
         '<b>' + esc(pad('Total', 12) + pad(f.totals[0], 8, true) + pad(f.totals[1], 8, true)) + '</b></pre>';
     }
-    if ((S.gid === 'spades' || S.gid === 'euchre') && g.res) extra = view().result(g).replace(/<div class="ct-title">[\s\S]*?<\/div>/, '');
+    if ((S.gid === 'spades' || S.gid === 'euchre') && g.res) extra = view().result(g, true);
     var notes = (S.recNotes || []).map(function (n) { return '<div class="ct-new">' + esc(n) + '</div>'; }).join('');
     var s = S.stats[S.gid];
     return '<div class="ct-card wide"><div class="ct-title">GAME OVER</div><div class="ct-big' + (res.won ? '' : ' lose') + '">' + title + '</div>' +
@@ -1286,7 +1293,8 @@
       if (S.g.phase !== 'over') { persist(); var env = readSave(jget(saveKey(S.gid)), S.gid); if (env) S.saves[S.gid] = env; }
       S.open = S.gid;
     }
-    S.g = null; S.E = null; S.gid = null; S.hold = null; S.undo = null; S.newArm = null;
+    S.g = null; S.E = null; S.gid = null; S.hold = null; S.undo = null; S.newArm = null; S.sel = []; S.lift = null;
+    clearHint();
     showSheet(null);
     render();
   }

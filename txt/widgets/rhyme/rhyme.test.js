@@ -144,7 +144,7 @@ test('lookup: poetic elisions', function () {
   });
   eq(M.arpa(L("heav'n's").prons[0]), 'HH EH1 V N Z', 'possessive of an elision');
   eq(M.arpa(L("pow'r'll").prons[0]), 'P AW1 R L', 'contraction of an elision');
-  eq(scan("We'll dance till dawn o'er heav'n's gate").rows[0].syllables, 8);
+  eq(scan("We'll dance till dawn o'er heav'n's gate").rows[0].syllables, 7);
   var toks = M.tokenize("'Neath the 'old' tree, o'er heav'n's gate", D).filter(function (t) { return !t.gap; }).map(function (t) { return t.text; });
   eq(toks, ["'Neath", 'the', 'old', 'tree', "o'er", "heav'n's", 'gate'], 'quote marks are not part of words');
 });

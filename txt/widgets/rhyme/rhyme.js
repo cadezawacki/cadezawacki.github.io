@@ -1265,6 +1265,10 @@
   }
   function toast(m, t, ms) { try { Cade.showToast(m, t || 'info', ms || 1800); } catch (e) {} }
   function ed() { return Cade.editor || window.editor || null; }
+  // the panel can be popped out into its own window
+  function pdoc() { return (P && P.el.ownerDocument) || document; }
+  function pwin() { return pdoc().defaultView || window; }
+  function coarse() { var w = pwin(); return !!(w.matchMedia && w.matchMedia('(pointer: coarse)').matches); }
   function isMin() { return !!(P && Cade.isMinimized && Cade.isMinimized(P.el)); }
   function plural(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
   function loadPrefs() {
@@ -1419,11 +1423,12 @@
   function copyText(text) {
     function done() { toast('Copied “' + text + '”', 'success', 1200); }
     function fail() { toast('Couldn’t copy', 'error'); }
-    if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(done, fail); return; }
-    var ta = document.createElement('textarea');
+    var nav = pwin().navigator || navigator, d = pdoc();
+    if (nav.clipboard && nav.clipboard.writeText) { nav.clipboard.writeText(text).then(done, fail); return; }
+    var ta = d.createElement('textarea');
     ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
-    document.body.appendChild(ta); ta.select();
-    try { document.execCommand('copy'); done(); } catch (e) { fail(); }
+    d.body.appendChild(ta); ta.select();
+    try { d.execCommand('copy'); done(); } catch (e) { fail(); }
     ta.remove();
   }
   // Look a word up in the Dictionary widget (loads it if needed).
@@ -1461,9 +1466,9 @@
   // ---- rendering: shared -----------------------------------------------------------------------
   // The breve is drawn in CSS: the glyph is tiny in most fonts.
   function markHtml(ch) { return ch === '˘' ? '<span class="rym-breve" aria-label="˘"></span>' : esc(ch); }
-  function markFor(w, beat) {
+  function markFor(w, beat, natural) {   // natural: the word's own stress, not the meter's beat
     var m = MARKS[prefs.marks] || MARKS.slash;
-    if (prefs.show === 'natural') return w === 'S' || w === 's' ? m[1] : w === 'M' ? m[2] : m[0];
+    if (natural || prefs.show === 'natural') return w === 'S' || w === 's' ? m[1] : w === 'M' ? m[2] : m[0];
     return beat ? m[1] : m[0];
   }
   function srcNote(info) {
@@ -1521,8 +1526,10 @@
         (m.note ? '<span class="rym-sub">' + esc(m.note) + '</span>' : '') + '</div>' +
       '<div class="rym-ro"><span class="rym-lbl">Scheme</span><span class="rym-val rym-scheme">' + letters + '</span>' +
         (sc.form ? '<span class="rym-sub">' + esc(sc.form) + '</span>' : '') + '</div>' +
-      '<div class="rym-ro rym-ro-fit" title="How closely the lines keep the meter (substitutions, stresses off the beat)"><span class="rym-lbl">Fit</span>' +
-        '<span class="rym-val"><span class="rym-dot ' + fitWord(m.fit) + '"></span>' + Math.round(m.fit * 100) + '%</span><span class="rym-sub">' + fitWord(m.fit) + '</span></div>' +
+      (m.syllabic ? '<div class="rym-ro rym-ro-fit"><span class="rym-lbl">Syllables</span><span class="rym-val">' +
+        esc(sc.rows.filter(function (r) { return !r.blank; }).map(function (r) { return r.syllables; }).join('·')) + '</span></div>'
+      : '<div class="rym-ro rym-ro-fit" title="How closely the lines keep the meter (substitutions, stresses off the beat)"><span class="rym-lbl">Fit</span>' +
+        '<span class="rym-val"><span class="rym-dot ' + fitWord(m.fit) + '"></span>' + Math.round(m.fit * 100) + '%</span><span class="rym-sub">' + fitWord(m.fit) + '</span></div>') +
       '</div>';
     // lines
     html += '<div class="rym-lines" role="list">';
@@ -1555,10 +1562,15 @@
           (srcNote(info) ? ' — ' + srcNote(info) : '') + ' · tap for rhymes';
         var h = '<span class="rym-w' + cls + (info.sync ? ' sync' : '') + '" role="button" tabindex="0" data-r="' + ri + '" data-t="' + ti + '" title="' + esc(tip) + '">';
         if (!syl.length) h += '<span class="rym-s"><i> </i><b>' + esc(t.text) + '</b></span>';
+        else if (parts.length !== syl.length) {   // can't split the spelling ("1999"): all the marks over the whole word
+          var anyX = showMeter && syl.some(function (s) { return s.conflict; });
+          h += '<span class="rym-s rym-s-all' + (anyX ? ' x' : '') + '"><i>' + syl.map(function (s) { return markHtml(markFor(s.w, s.beat, !showMeter)); }).join(' ') + '</i><b>' + esc(t.text) + '</b></span>';
+          syl = [];
+        }
         syl.forEach(function (s, si) {
           var text = parts[si] != null ? parts[si] : '';
-          var conflict = showMeter && s.conflict, strong = prefs.show === 'natural' ? s.w === 'S' || s.w === 's' : s.beat;
-          h += '<span class="rym-s' + (conflict ? ' x' : strong ? ' on' : '') + (showMeter && prefs.feet && s.footEnd ? ' fe' : '') + '"><i>' + markHtml(markFor(s.w, s.beat)) + '</i><b>' + esc(text) + '</b></span>';
+          var conflict = showMeter && s.conflict, strong = showMeter ? s.beat : s.w === 'S' || s.w === 's';
+          h += '<span class="rym-s' + (conflict ? ' x' : strong ? ' on' : '') + (showMeter && prefs.feet && s.footEnd ? ' fe' : '') + '"><i>' + markHtml(markFor(s.w, s.beat, !showMeter)) + '</i><b>' + esc(text) + '</b></span>';
         });
         h += '</span>';
         if (prevK === 'p' && grp !== null) grp += h; else { flush(); grp = h; }
@@ -1594,7 +1606,7 @@
   }
   function renderRhymes() {
     var host = P.rhymesBody, D = activeDict();
-    if (P.input && document.activeElement !== P.input && P.input.value !== (P.query || '')) P.input.value = P.query || '';
+    if (P.input && pdoc().activeElement !== P.input && P.input.value !== (P.query || '')) P.input.value = P.query || '';
     if (!D) { host.innerHTML = loadingHtml(); return; }
     if (!P.query) {
       host.innerHTML = '<div class="rym-empty"><div class="rym-empty-t">Find a rhyme</div>' +
@@ -1674,7 +1686,7 @@
   function followCursor(force) {
     if (!P) return false;
     if (P.skipFollow) { P.skipFollow = false; if (!force) return false; }
-    if (!force && P.input && document.activeElement === P.input) return false;
+    if (!force && P.input && pdoc().activeElement === P.input) return false;
     var cw = cursorWord();
     if (!cw) return false;
     if (!force && P.query && cw.text.toLowerCase() === P.query.toLowerCase()) { P.target = cw; return false; }
@@ -1688,7 +1700,7 @@
     var w = btn.getAttribute('data-w');
     var tg = P.target, canReplace = !!(tg || cursorWord());
     var srcWord = tg ? tg.text : (cursorWord() || {}).text;
-    var m = document.createElement('div');
+    var m = pdoc().createElement('div');
     m.className = 'rym-menu';
     m.setAttribute('role', 'menu');
     m.innerHTML = '<div class="rym-menu-h">' + esc(curly(w)) + '</div>' +
@@ -1712,7 +1724,7 @@
     btn.classList.add('open');
     P.menuBtn = btn;
     var first = m.querySelector('.rym-mi');
-    if (first && !(window.matchMedia && window.matchMedia('(pointer: coarse)').matches)) first.focus();
+    if (first && !coarse()) first.focus();
   }
   function closeMenu() {
     if (!P || !P.menu) return false;
@@ -1741,7 +1753,7 @@
   function openSheet() {
     closeMenu();
     if (P.sheet) { closeSheet(); return; }
-    var sh = document.createElement('div');
+    var sh = pdoc().createElement('div');
     sh.className = 'rym-sheet';
     sh.innerHTML = '<div class="rym-sheet-h"><span>Display</span><button type="button" class="rym-ibtn" data-act="sheet-x" aria-label="Close">✕</button></div>' +
       '<div class="rym-sheet-b">' +
@@ -1754,9 +1766,9 @@
       '</div>';
     P.wrap.appendChild(sh);
     P.sheet = sh;
-    requestAnimationFrame(function () { sh.classList.add('in'); });
+    setTimeout(function () { sh.classList.add('in'); }, 16);
     var f = sh.querySelector('.rym-segs button.on');
-    if (f && !(window.matchMedia && window.matchMedia('(pointer: coarse)').matches)) f.focus();
+    if (f && !coarse()) f.focus();
   }
   function closeSheet() {
     if (!P || !P.sheet) return false;
@@ -1844,7 +1856,7 @@
     }
     if (t.classList && t.classList.contains('rym-w') && (k === 'Enter' || k === ' ')) { e.preventDefault(); wordClicked(t); return; }
     if (P.menu && (k === 'ArrowDown' || k === 'ArrowUp')) {
-      var items = [].slice.call(P.menu.querySelectorAll('.rym-mi')), i = items.indexOf(document.activeElement);
+      var items = [].slice.call(P.menu.querySelectorAll('.rym-mi')), i = items.indexOf(pdoc().activeElement);
       e.preventDefault();
       var n = items.length; if (!n) return;
       items[(i + (k === 'ArrowDown' ? 1 : -1) + n) % n].focus();

@@ -1078,7 +1078,12 @@
       }).then(function (raw) {
         var d = M.parseData(raw);
         d.index = {};
-        d.stars.forEach(function (s, i) { d.index[s.hr] = i; s.rgb = M.bvColor(s.bv); });
+        d.stars.forEach(function (s, i) {
+          d.index[s.hr] = i;
+          // the eye sees little color in faint stars: fade their tint toward white
+          var c = M.bvColor(s.bv), w = clamp((s.mag - 1.5) / 3, 0, 0.55);
+          s.rgb = [0, 1, 2].map(function (j) { return Math.round(c[j] + (245 - c[j]) * w); });
+        });
         d.order = d.stars.map(function (s, i) { return i; }).sort(function (a, b) { return d.stars[b].mag - d.stars[a].mag; });
         d.figIdx = d.figures.map(function (fg) { return fg.lines.map(function (pl) { return pl.map(function (hr) { return d.index[hr]; }); }); });
         DATA = d;
@@ -1087,7 +1092,7 @@
     }
     return dataP;
   }
-  // The Milky Way as three soft bands (galactic latitude ±13°, ±5°, and the bulge toward Sagittarius).
+  // The Milky Way as stacked soft bands (wide to narrow), plus the bulge toward Sagittarius.
   function mwBands() {
     if (MWB) return MWB;
     var mk = function (l0, l1, w, a) {
@@ -1095,7 +1100,7 @@
       for (var l = l0; l <= l1; l += 4) { lo.push(M.galToEq(l, -w)); hi.push(M.galToEq(l, w)); }
       return { lo: lo, hi: hi, a: a };
     };
-    MWB = [mk(0, 360, 13, 0.05), mk(0, 360, 5, 0.05), mk(-48, 48, 9, 0.06)];
+    MWB = [mk(0, 360, 20, 0.02), mk(0, 360, 13, 0.028), mk(0, 360, 7.5, 0.034), mk(0, 360, 3.5, 0.03), mk(-52, 52, 11, 0.03), mk(-36, 36, 6, 0.035)];
     return MWB;
   }
 
@@ -2553,6 +2558,7 @@
       select: function (o) { if (S) select(o); },
       hitTest: function (x, y) { return S ? hitTest(x, y, false) : null; },
       summary: function () { return S ? summary() : ''; },
+      setTime: function (t) { if (S) { stopPlay(); setTime(t, false); } },
     },
   });
 })();

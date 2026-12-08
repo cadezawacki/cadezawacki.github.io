@@ -112,6 +112,7 @@
 .rym-s.on i { color: var(--text); font-weight: 600; }
 .rym-s.x i { color: var(--ws-amber-fg, #b45309); font-weight: 700; }
 .rym-s b { font-weight: 400; white-space: pre; }
+.rym-s-all i { white-space: pre; letter-spacing: 0.05em; color: var(--text-muted); }
 .rym-s.fe::after {
   content: ''; position: absolute; right: -1px; top: 3px; height: 10px; border-right: 1px solid var(--border);
 }

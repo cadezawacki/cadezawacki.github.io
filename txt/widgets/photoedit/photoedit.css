@@ -196,6 +196,9 @@
 .pe-sw[aria-pressed="true"] span { transform: scale(1.06); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.18), 0 0 0 2px var(--surface), 0 0 0 3.5px var(--pe-c); }
 .pe-sw[data-color="#ffffff"][aria-pressed="true"] span { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.18), 0 0 0 2px var(--surface), 0 0 0 3.5px var(--text-faint); }
 [data-theme="dark"] .pe-sw span { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22); }
+[data-theme="dark"] .pe-sw[aria-pressed="true"] span { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22), 0 0 0 2px var(--surface), 0 0 0 3.5px var(--pe-c); }
+[data-theme="dark"] .pe-sw[data-color="#111111"][aria-pressed="true"] span { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22), 0 0 0 2px var(--surface), 0 0 0 3.5px var(--text-faint); }
+.pe-hold { touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .pe-faces { margin-left: auto; }
 .pe-from { padding-left: 4px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .pe-lock { width: 32px; height: 32px; }

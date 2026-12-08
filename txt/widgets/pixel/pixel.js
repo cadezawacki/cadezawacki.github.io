@@ -2335,8 +2335,13 @@
       case 'layer': {
         if (e && e.target.closest('[data-act="lvis"]')) break;
         // Click (or tap) the name of the selected layer to rename it; a double-click does the same.
-        if (i === P.l) { if (e && e.target.closest('.pxs-lname')) renameLayer(i); }
-        else setLayer(i);
+        // (A short wait on a single click, so the second click of a double-click doesn't land on the dialog's backdrop.)
+        if (i === P.l) {
+          if (e && e.target.closest('.pxs-lname')) {
+            clearTimeout(P.renT);
+            if (e.detail >= 2) renameLayer(i); else P.renT = setTimeout(function () { if (P) renameLayer(i); }, 280);
+          }
+        } else setLayer(i);
         break;
       }
       case 'lvis': toggleLayerVis(i); break;

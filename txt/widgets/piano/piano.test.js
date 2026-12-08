@@ -522,6 +522,7 @@ test('slider maps, voices, preferences', function () {
   eq(o.vmode, 'fixed'); eq(o.poly, 24); eq(o.db, '123456780'); eq(o.tab, 'learn'); eq(o.q, 32); eq(o.qs, 0.5); eq(o.loop, false); eq(o.midi, false);
   deq(o.vs, { bass: { a: 0.5, cut: 1 } }, 'only real differences are kept');
   eq(C.normPrefs({ sc: 'xyz', chord: 'xyz', voice: 'xyz' }).sc, 'off');
+  eq(C.normPrefs({ sc: 'c-maj7' }).sc, 'c-maj7', 'a chord to highlight'); eq(C.normPrefs({ sc: 'c-nope' }).sc, 'off'); eq(C.normPrefs({ sc: 'c-' }).sc, 'off');
 });
 
 console.log((process.exitCode ? 'piano: FAILED — ' : 'piano: ok — ') + checks + ' checks in ' + passed + ' tests');

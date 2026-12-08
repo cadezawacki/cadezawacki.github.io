@@ -522,3 +522,8 @@ span.ct-hc { cursor: default; }
   .ct-hc { height: 64px; }
   .ct-c.no { opacity: 0.38; }
 }
+.ct-lh { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding-top: 6px; border-top: 1px solid var(--border); }
+.ct-lh b { font-size: 13px; }
+.ct-lh b.p { color: var(--accent); }
+.ct-lh b.n { color: var(--text-muted); }
+.ct-sx.c { justify-content: center; }

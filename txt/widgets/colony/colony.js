@@ -1115,13 +1115,11 @@
     if (rep) rep.raids.push(res);
   }
   function rally(s) {
-    var D = Math.floor(s.d);
     if (!s.raid || !s.raid.warned || s.mods.rally === s.raid.at) return { err: 'none' };
     if (s.r.food < 10) return { err: 'food' };
     s.r.food -= 10;
     s.mods.rally = s.raid.at;
     logMsg(s, s.d, 'The militia drills for tomorrow’s fight (+30% strength).', 'raid');
-    void D;
     return { ok: true };
   }
 
@@ -1796,7 +1794,7 @@
   }
   function drawBuilding(c, b, px, py, cs, se, fr, workers) {
     var P = S.pal, d = DEF[b.t], col = P[d.col] || P.neutral, cx = px + cs / 2, cy = py + cs / 2 + 0.5;
-    var g = b.t === 'farm' ? farmGlyph(b, se) : b.t === 'campfire' ? (fr % 2 ? '*' : '+') : d.ch;
+    var g = b.t === 'farm' ? farmGlyph(b, se) : b.t === 'campfire' ? (S.s.over ? '.' : fr % 2 ? '*' : '+') : d.ch;
     if (!b.done) {
       c.globalAlpha = 0.9; c.strokeStyle = col.bd; c.lineWidth = 1; c.setLineDash([2, 2]);
       rrect(c, px + 1.5, py + 1.5, cs - 3, cs - 3, 3); c.stroke(); c.setLineDash([]);
@@ -1807,13 +1805,14 @@
     }
     c.fillStyle = col.bg; rrect(c, px + 1, py + 1, cs - 2, cs - 2, 3); c.fill();
     c.strokeStyle = col.bd; c.lineWidth = 1; rrect(c, px + 1.5, py + 1.5, cs - 3, cs - 3, 3); c.stroke();
+    var pips = d.slots && cs >= 22;          // worker dots under the glyph when there's room
     c.fillStyle = col.fg; c.globalAlpha = b.dmg ? 0.5 : 1;
-    c.fillText(g, cx, cy); c.globalAlpha = 1;
+    c.fillText(g, cx, pips ? cy - cs * 0.1 : cy); c.globalAlpha = 1;
     if (b.dmg) { c.fillStyle = P.error; c.font = '700 ' + Math.round(cs * 0.42) + 'px ' + P.font; c.fillText('!', px + cs - cs * 0.2, py + cs * 0.24); c.font = '600 ' + Math.round(cs * 0.66) + 'px ' + P.font; }
-    if (d.slots && cs >= 18) {
-      var n = Math.min(workers, d.slots), r = Math.max(1.2, cs * 0.055), gap = r * 3, w0 = cx - (d.slots - 1) * gap / 2;
+    if (pips) {
+      var n = Math.min(workers, d.slots), r = Math.max(1.3, cs * 0.05), gap = r * 3, w0 = cx - (d.slots - 1) * gap / 2;
       for (var i = 0; i < d.slots; i++) {
-        c.beginPath(); c.arc(w0 + i * gap, py + cs - r - 2.5, r, 0, Math.PI * 2);
+        c.beginPath(); c.arc(w0 + i * gap, py + cs - r - 3, r, 0, Math.PI * 2);
         c.globalAlpha = i < n ? 1 : 0.3; c.fillStyle = col.fg; c.fill(); c.globalAlpha = 1;
       }
     }
@@ -1856,9 +1855,8 @@
     if (s.over) return [{ k: 'bad', a: 'card-over', t: 'The colony has fallen' }];
     if (s.raid && s.raid.warned) out.push({ k: 'bad', a: 'card-warn', t: 'Bandits attack ' + (s.raid.at - D <= 1 ? 'tomorrow' : 'soon') + '!' });
     s.pend.forEach(function (e) { out.push({ k: 'event', a: 'card-ev', id: e.id, t: '! ' + EVENTS[e.k].title }); });
-    var eat = R.o.eat, fd = R.food < 0 ? s.r.food / -R.food : Infinity;
+    var fd = R.food < 0 ? s.r.food / -R.food : Infinity;
     if (s.c.length && fd < 4 && seasonOf(D) !== 2) out.push({ k: 'bad', a: 'sheet-overview', t: s.r.food < 1 ? 'Out of food!' : 'Food runs out in ~' + Math.max(1, Math.round(fd)) + ' day' + (Math.round(fd) === 1 ? '' : 's') });
-    void eat;
     var fire = R.o.fire, wd = R.wood < 0 ? s.r.wood / -R.wood : Infinity;
     if (fire > 0.3 && wd < 3) out.push({ k: 'bad', a: 'sheet-overview', t: s.r.wood < 1 ? 'No firewood!' : 'Firewood for ~' + Math.max(1, Math.round(wd)) + ' days' });
     var homeless = s.c.length - housing(s);
@@ -2092,7 +2090,7 @@
     return out;
   }
   function jobsHtml() {
-    var s = S.s, cs = census(s), h = '', counts = {}, slots = {};
+    var s = S.s, h = '', counts = {}, slots = {};
     s.c.forEach(function (c) { if (!canWork(c, s.d)) return; var t = jobType(s, c); counts[t] = (counts[t] || 0) + 1; });
     s.b.forEach(function (b) { var d = DEF[b.t]; if (d.job && b.done && !b.dmg) slots[d.job] = (slots[d.job] || 0) + d.slots; });
     h += '<div class="cl-row"><label class="cl-tog"><input type="checkbox" data-a="auto"' + (s.auto ? ' checked' : '') + '><span></span>Auto-assign jobs</label></div>';
@@ -2112,7 +2110,6 @@
       h += '<div class="cl-job' + (j !== 'builder' && j !== 'forager' && !sl && !n ? ' idle' : '') + '"><span><b>' + JOBS[j].name + '</b><i>' + n + info + '</i></span>' + right + '</div>';
     });
     h += '</div>';
-    void cs;
     return h;
   }
   function techHtml() {
@@ -2305,7 +2302,7 @@
     }
     if (k === 'over') {
       var st = s.st;
-      return '<div class="cl-title cl-bad">THE FIRE HAS GONE OUT</div><p>' + esc(s.name) + ' lasted until ' + esc(dateText(s.over)) + '. ' + plural(st.born, 'child', 'children') + ' were born there; ' + plural(st.peak, 'colonist') + ' at its busiest.</p>' +
+      return '<div class="cl-title cl-bad">THE FIRE HAS GONE OUT</div><p>' + esc(s.name) + ' lasted until ' + esc(dateText(s.over)) + '. ' + (st.born ? plural(st.born, 'child was', 'children were') : 'No children were') + ' born there; ' + plural(st.peak, 'colonist') + ' at its busiest.</p>' +
         '<div class="cl-stats">' + kv('Winters', st.winters) + kv('Built', st.built) + kv('Raids held', st.won) + kv('Milestones', Object.keys(s.goals).length) + '</div>' +
         '<button type="button" class="cl-go" data-a="new-yes">Found a new colony</button><button type="button" class="cl-lnk" data-a="card-ok">Look around first</button>';
     }
@@ -2708,7 +2705,8 @@
     s.cv.width = 0; s.cv.height = 0;
   }
   function closePanel() {
-    var p = document.getElementById(PANEL_ID);
+    var p = S ? S.panel : document.getElementById(PANEL_ID), x = p && p.querySelector('.cade-panel-x');
+    if (x) { x.click(); if (!S) return; }          // the core's close (also shuts a popped-out window)
     teardown();
     if (p) p.remove();
   }
