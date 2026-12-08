@@ -1106,7 +1106,7 @@
       cur.s = Math.max(cur.s, res.score); cur.a = Math.max(cur.a, acc); cur.g = Math.max(cur.g, res.rank);
       cur.fc = Math.max(cur.fc, res.fc ? 1 : 0); cur.c = Math.max(cur.c, res.maxCombo);
     }
-    cur.n += 1; cur.t = Math.max(cur.t, nowSec | 0);
+    cur.n += 1; cur.t = Math.max(cur.t, Math.floor(+nowSec || 0));
     out[key] = cur;
     return { bests: out, isNew: isNew, prev: prev };
   }

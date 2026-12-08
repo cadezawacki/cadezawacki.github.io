@@ -1641,8 +1641,8 @@
     var f = S.ovl.querySelector('[data-focus]');
     if (kind === 'import') { var inp = S.ovl.querySelector('.uj-in'); if (inp) setTimeout(function () { try { inp.focus(); } catch (e) {} }, 30); }
     else if (f && !S.coarse) { try { f.focus({ preventScroll: true }); } catch (e) {} }
-    if (kind === 'levels' && !PACKS && S.packErr) {      // try again (back online?)
-      S.packErr = false;
+    if (kind === 'levels' && !PACKS && S.packErr && Date.now() - (S.packTry || 0) > 5000) {      // try again (back online?)
+      S.packTry = Date.now();
       ensurePacks().then(function () { if (S && S.ovlKind === 'levels') showOverlay('levels'); }, function () { if (S) { S.packErr = true; if (S.ovlKind === 'levels') showOverlay('levels'); } });
     }
     if (kind === 'levels') { var cur = S.ovl.querySelector('.uj-tile.cur'); if (cur && cur.scrollIntoView) { try { cur.scrollIntoView({ block: 'nearest' }); } catch (e) {} } }

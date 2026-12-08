@@ -36,7 +36,7 @@
   var ENGINE_URL = Cade.asset('statslab-engine.js'), CHARTS_URL = Cade.asset('statslab-charts.js');
 
   var PANEL_ID = 'statslab-panel';
-  var TITLE = '📈 Stats Lab';
+  var TITLE = '📉 Stats Lab';
   var PREFS_KEY = 'cade-statslab-prefs', SESSION_KEY = 'cade-statslab-session', RECENT_KEY = 'cade-statslab-recent';
   var MAX_RECENT = 12, MAX_RECENT_TEXT = 2e6, MAX_FILE = 12e6, ROW_H = 28;
   var E = null, CH = null, S = null;
@@ -1513,7 +1513,7 @@
   Cade.registerWidget({
     name: 'Stats Lab',
     description: 'Paste numbers or a table for summary stats, histograms, box plots, regression, t-tests, ANOVA and χ²',
-    icon: '📈',
+    icon: '📉',
     tags: 'stats,statistics,data,csv,table,mean,median,standard deviation,quartiles,histogram,box plot,scatter,regression,correlation,t-test,anova,chi-square,normality,shapiro,q-q,analysis',
     open: open,
     close: close,
