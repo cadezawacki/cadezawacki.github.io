@@ -313,7 +313,7 @@ const SHAFT = [
   ok(G.p.x - x0 > 1, 'a tailwind pushes a standing Tibb (' + (G.p.x - x0).toFixed(2) + ')');
   const A = E.newGame(L); A.p.x = 14.2; A.p.px = 14.2; run(A, 0, 2); const a0 = A.p.x; run(A, IN.L, 60);
   const N = E.newGame(FLAT); run(N, 0, 2); const n0 = N.p.x; run(N, IN.R, 60);
-  ok(a0 - A.p.x < n0 - N.p.x - 0.5, 'a headwind slows a run (' + (a0 - A.p.x).toFixed(2) + ' vs ' + (n0 - N.p.x).toFixed(2) + ')');
+  ok(a0 - A.p.x < N.p.x - n0 - 0.5, 'a headwind slows a run (' + (a0 - A.p.x).toFixed(2) + ' vs ' + (N.p.x - n0).toFixed(2) + ')');
   const U = lv([
     '..........',
     '..uuu.....',

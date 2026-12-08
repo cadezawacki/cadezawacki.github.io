@@ -98,6 +98,8 @@ test('parameter table is well formed and every slider position round-trips', fun
   eq(E.format('wave', 0), 'Square');
   eq(E.format('slide', E.DEF.slide.n / 2), '0');
   ok(E.format('slide', 0).charAt(0) === '−', 'negative values use a real minus sign');
+  eq(E.format('slide', E.DEF.slide.n / 2 - 1), '≈0', 'a tiny nonzero sweep reads ≈0, not −0.00');
+  eq(E.format('freq', E.toIndex(E.DEF.freq, 1500)).slice(-3), 'kHz', 'kHz above 1000');
   eq(E.format('norm', 1), 'on');
   ok(E.isOff(E.DEF.echo, 0) && !E.isOff(E.DEF.echo, 10), 'echo off at 0');
   ok(E.isOff(E.DEF.slide, E.DEF.slide.n / 2), 'bipolar off at center');

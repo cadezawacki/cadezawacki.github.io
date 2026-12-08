@@ -392,7 +392,9 @@
     if (c) { S.chunks.delete(key); S.chunks.set(key, c); return c; }   // LRU touch
     if (budget.n <= 0) return null;
     budget.n--;
+    var t0 = S.perf ? now() : 0;
     c = renderChunk(L, ci, cj);
+    if (S.perf) S.perf.ch.push(+(now() - t0).toFixed(1));
     S.chunks.set(key, c);
     if (S.chunks.size > 56) { var first = S.chunks.keys().next().value, old = S.chunks.get(first); old.width = 0; old.height = 0; S.chunks.delete(first); }
     return c;
@@ -1998,10 +2000,10 @@
       pump(t);
       if (animBusy()) { busy = true; S.need = true; }
       else if (S.afterAnim) { var f = S.afterAnim; S.afterAnim = null; f(); }
-      if (S.phase === 'ai') { aiTick(); busy = true; S.need = true; }
+      if (S.phase === 'ai') { var a0 = S.perf ? now() : 0; aiTick(); if (S && S.perf) S.perf.ai.push(+(now() - a0).toFixed(1)); busy = true; S.need = true; }
       if (S.fx.length) { busy = true; S.need = true; }
     }
-    if (S && S.need) { S.need = false; draw(); }
+    if (S && S.need) { S.need = false; var d0 = S.perf ? now() : 0; draw(); if (S.perf) S.perf.fr.push(+(now() - d0).toFixed(1)); }
     if (S && busy) schedule();
     else if (S && S.need) schedule();
   }
@@ -2198,6 +2200,7 @@
       win: function (p, why) { if (!S || !S.g) return; E.forceWin(S.g, p == null ? S.view : p, why || 'capitals'); afterTurnChange(); },
       redraw: function () { if (S) { S.need = true; draw(); } },
       reveal: function () { if (!S || !S.g) return; var V = S.g.players[S.view]; V.known.fill(1); V.vis.fill(1); bumpDyn(); invalidate(); },
+      perf: function (on) { if (!S) return null; var r = S.perf; S.perf = on ? { fr: [], ch: [], ai: [] } : null; return r; },
       zoom: function (z) { if (S) { S.z = clamp(z, ZMIN, ZMAX); clampCam(); invalidate(); } }
     }
   });

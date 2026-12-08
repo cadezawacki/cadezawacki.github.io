@@ -177,8 +177,8 @@
     return out;
   }
   function schedStr(list) {
-    var s = '', last = -1;
-    list.forEach(function (x) { while (s.length < x.t) s += '.'; s += COLORS[x.c]; last = x.t; });
+    var s = '';
+    list.forEach(function (x) { while (s.length < x.t) s += '.'; s += COLORS[x.c]; });
     return s;
   }
 
@@ -1013,7 +1013,8 @@
   function esc(t) { return Cade.escapeHtml ? Cade.escapeHtml(String(t)) : String(t).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
   function toast(msg, type) { if (Cade.showToast) Cade.showToast(msg, type || 'info', 2200); }
   function plural(n, w) { return n + ' ' + (n === 1 ? w : w + 's'); }
-  function reduced() { try { return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; } }
+  var rmq = null;   // live media query: read every frame, made once
+  function reduced() { if (!rmq && window.matchMedia) { try { rmq = matchMedia('(prefers-reduced-motion: reduce)'); } catch (e) { rmq = { matches: false }; } } return !!(rmq && rmq.matches); }
   function isMin() { return !!(S && Cade.isMinimized && Cade.isMinimized(S.panel)); }
   function starStr(bitsv) { var n = starCount(bitsv || 0); return '★★★'.slice(0, n) + '☆☆☆'.slice(0, 3 - n); }
   function glyphHtml(c) { return '<i class="ry-g ry-c' + c + '">' + GLYPH_CH[c] + '</i>'; }
@@ -1059,7 +1060,6 @@
   }
 
   // ---------- progress + custom levels: synced blob, local shadow ----------
-  var persistT = 0;
   function saveShadow() { try { sset(K_DATA, JSON.stringify(data)); } catch (e) {} }
   function persist() {
     data = normalizeData(data);
@@ -2284,14 +2284,14 @@
       '<label class="ry-fl"><span class="ry-k">name</span><input type="text" class="ry-in" data-f="name" maxlength="40" placeholder="Untitled yard" value="' + esc(sh.name) + '" spellcheck="false"></label>' +
       '<div class="ry-fl"><span class="ry-k">size</span><span class="ry-step"><button type="button" class="ry-sz" data-sz="w-" aria-label="Narrower">−</button><b>' + L.w + '</b><button type="button" class="ry-sz" data-sz="w+" aria-label="Wider">+</button><span class="ry-dim">×</span>' +
         '<button type="button" class="ry-sz" data-sz="h-" aria-label="Shorter">−</button><b>' + L.h + '</b><button type="button" class="ry-sz" data-sz="h+" aria-label="Taller">+</button></span></div>' +
-      '<div class="ry-fl"><span class="ry-k">platform stop</span><span class="ry-step"><button type="button" class="ry-sz" data-sz="d-" aria-label="Shorter stop">−</button><b>' + sh.dwell + '</b><button type="button" class="ry-sz" data-sz="d+" aria-label="Longer stop">+</button><span class="ry-dim">extra ticks</span></span></div>' +
+      '<div class="ry-fl"><span class="ry-k">platform</span><span class="ry-step"><button type="button" class="ry-sz" data-sz="d-" aria-label="Shorter stop">−</button><b>' + sh.dwell + '</b><button type="button" class="ry-sz" data-sz="d+" aria-label="Longer stop">+</button><span class="ry-dim">extra ticks at stations</span></span></div>' +
       '<div class="ry-sep"><span class="ry-k">as a puzzle</span></div>' +
       '<div class="ry-fl"><span class="ry-k">pieces</span><span class="ry-chks">' + chk('x', 'Crossings') + chk('p', 'Points') + chk('s', 'Signals') + '</span></div>' +
       '<div class="ry-fl"><span class="ry-k">budget</span><span class="ry-step"><button type="button" class="ry-sz" data-sz="b-" aria-label="Less track">−</button><b>' + (sh.budget || 'auto') + '</b><button type="button" class="ry-sz" data-sz="b+" aria-label="More track">+</button><span class="ry-dim">your solution uses ' + countPieces(S.track) + '</span></span></div>' +
       '<label class="ry-fl"><span class="ry-k">bonus</span><select class="ry-in" data-f="bonus">' + bonusOpts.map(function (b) { return '<option value="' + b[0] + '"' + (sh.bonus === b[0] ? ' selected' : '') + '>' + b[1] + '</option>'; }).join('') + '</select></label>' +
       '<p class="ry-p ry-dim">Your track is the reference solution: run it, then save. Players get the yard without your track.</p>' +
       (v ? '<div class="ry-code"><span class="ry-k">share code</span><textarea class="ry-in ry-ta" readonly rows="3">' + esc(v.code) + '</textarea></div>' : '') +
-      '<div class="ry-row2"><button type="button" class="ry-b2 ry-pri" data-o="verify">' + (v ? 'Saved ✓ · save again' : 'Verify & save puzzle') + '</button><button type="button" class="ry-b2" data-o="copysand">Copy yard code</button></div>' +
+      '<div class="ry-row2"><button type="button" class="ry-b2 ry-pri" data-o="verify">' + (v ? 'Saved to My levels ✓' : 'Verify & save puzzle') + '</button><button type="button" class="ry-b2" data-o="copysand">Copy yard code</button></div>' +
       '<div class="ry-row2"><button type="button" class="ry-b2" data-o="newyard">New yard</button><button type="button" class="ry-b2" data-o="paste">Paste a code</button><button type="button" class="ry-b2" data-o="leave">Leave workshop</button></div>' +
       '</div>';
     return sheet('Workshop', body);
@@ -2363,12 +2363,13 @@
     if (o.budget > 0) {
       // puzzles join My levels, so stars are kept
       var text = srcToText(o), c = null;
-      data.custom.forEach(function (x) { if (x.code === text) c = x; });
+      data.custom.forEach(function (x) { if (x.code === text || srcToText(stripRef(textToSrc(x.code))) === text) c = x; });
+      var known = !!c;
       if (!c) { c = { id: 'y' + Date.now().toString(36), code: text, u: nowS() }; data.custom.push(c); persist(); }
       showOverlay(null);
       if (S.mode === 'shop') S.mode = 'play';
       playCustom(c);
-      toast('Added to My levels.', 'success');
+      if (!known) toast('Added to My levels.', 'success');
     } else openShop(o, null);
     return '';
   }

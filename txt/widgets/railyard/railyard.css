@@ -307,3 +307,4 @@
 @media (prefers-reduced-motion: reduce) {
   .ry-ovl, .ry-sheet { scroll-behavior: auto; }
 }
+.ry-ovl-win .ry-row2 .ry-pri { flex-basis: 100%; order: -1; }

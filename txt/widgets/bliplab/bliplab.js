@@ -938,7 +938,7 @@
       return s.slice(0, 40);
     }
     function fence(name, code) { return '```bliplab\n' + (cleanName(name) || 'Sound') + '\n' + code + '\n```'; }
-    function linkToken(name, code, base) { return '[🎛️ ' + (cleanName(name) || 'Sound').replace(/[[\]]/g, '') + '](' + base + '?widget=bliplab#blip=' + code + ')'; }
+    function linkToken(name, code, base) { return '[💥 ' + (cleanName(name) || 'Sound').replace(/[[\]]/g, '') + '](' + base + '?widget=bliplab#blip=' + code + ')'; }
 
     // =====================================================================================================
     // WAV (8- or 16-bit PCM, mono, 44.1 or 22.05 kHz)
@@ -1226,7 +1226,7 @@
   Cade.loadCSS('bliplab.css');
 
   var E = Engine;
-  var NAME = 'Blip Lab', ICON = '🎛️', PANEL_ID = 'bliplab-panel', TITLE = ICON + ' ' + NAME;
+  var NAME = 'Blip Lab', ICON = '💥', PANEL_ID = 'bliplab-panel', TITLE = ICON + ' ' + NAME;
   var K_PREFS = 'cade-bliplab-prefs', K_SESSION = 'cade-bliplab-session', K_SHADOW = 'cade-bliplab-shadow';
   var AC = window.AudioContext || window.webkitAudioContext;
   var NAV = window.navigator || {};

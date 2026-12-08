@@ -7,7 +7,7 @@
  * PASS AND PLAY: the device goes round the table. Several tabs of one browser can also be
  * the players (PartyNet's 'local' transport), for trying it alone and for tests.
  *
- * Question types: multiple choice (2–4 options, each with a color AND a shape: ▲ ◆ ● ■),
+ * Question types: multiple choice (2–4 options, each with a color AND a shape: ● ▲ ■ ◆),
  * true or false, type the answer (fuzzy-matched; the host can accept close answers at the
  * reveal), closest number (closest wins, partial points within a tolerance), buzz in (the
  * first buzzer answers aloud and the host marks it; a wrong buzzer is locked out and the
@@ -82,8 +82,8 @@
     var MAX = { title: 80, round: 60, q: 280, opt: 100, ans: 80, buzz: 160, note: 200, unit: 16, rounds: 12, qs: 50, total: 150, answers: 8, img: 24000, th: 9000 };
     var AVATARS = ['🦊', '🐼', '🐙', '🦉', '🐢', '🦁', '🐸', '🐝', '🦄', '🐳', '🌵', '🍉', '🚀', '🎸', '🌻', '⭐'];
     var NCOLORS = 12;
-    var SHAPES = ['▲', '◆', '●', '■'];
-    var SHAPE_NAMES = ['Triangle', 'Diamond', 'Circle', 'Square'];
+    var SHAPES = ['●', '▲', '■', '◆'];
+    var SHAPE_NAMES = ['Circle', 'Triangle', 'Square', 'Diamond'];
 
     // ---------------------------------------------------------------- small helpers
     function txt(s, max) {

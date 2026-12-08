@@ -1044,7 +1044,7 @@
         var nc = ny * w + nx, t = L.tiles[nc];
         if (t === T_SOLID || t === T_CONVL || t === T_CONVR || t === T_TURRET || (t === T_GATEA && g === 0) || (t === T_GATEB && g === 1)) continue;
         // from nc to c: falling is quick, climbing is hard, running is in between
-        var v = C[ck] + (t === T_SPIKE || t === T_SPIKED ? 200 : j === 2 ? 6 : j === 3 ? 30 : 16), nk = nc * 2 + g;
+        var v = C[ck] + (t === T_SPIKE || t === T_SPIKED ? 200 : j === 2 ? 6 : j === 3 ? (t === T_UP ? 8 : 30) : 16), nk = nc * 2 + g;
         if (v < C[nk] - 1e-6) { C[nk] = v; q.push(nk); }
       }
     }

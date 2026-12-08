@@ -107,7 +107,7 @@
     "###################..##..##....#####################...########....###....##################",
     "###################^^##^^##^^^^#####################^^^########^^^^###^^^^##################"
   ]});
-  D.levels.push({"id":"1-8","name":"The Long Meadow","flags":"","tip":"Everything you’ve learned, all in one long walk. Checkpoints (C) save your place.", rows: [
+  D.levels.push({"id":"1-8","name":"The Long Meadow","flags":"","tip":"Everything you’ve learned, all in one long walk. Checkpoints (C) save your place.","route":"C60A6C78A6C48A6C30A6C30A6C42A6C36A6C30A6C12S6A24S6A48C12A6C18S6A48C12A6C24A6S6A30S6A24C6A24C24A6C30A6C12S6A24S6A24C6R6A6C12A24C24B6C12A24C12A48C24A6C30A6C30A6C42A6C18S6A24C6A24C12A30C12A24C6A24C6A24C18A24C12A6C6A24C18A24C12S6B12A24C12R6A30C18R6A54C6B6A30B6C18R6B6A24C18S12A6R12B6S6A6B6C18S6Q6S6A6S6Q6S12Q6C18A6C6A6C12A24C18A6C42A6C36Q12S6Q12S6Q12C12A24C18S6A6Q6B6Q6C6A6C12S6A24C6A6C6S6A48C42A6C30A6C30A6C54A6C24A6C30A6C24Q6S6A12","par":2706, rows: [
     "............................................................................................................................",
     "............................................................................................................................",
     "............................................................................................................................",
@@ -310,7 +310,7 @@
     "############################^^^^^^####^^^^^^^^^^^^####################",
     "######################################################################"
   ]});
-  D.levels.push({"id":"3-3","name":"Gatehouse","flags":"w","tip":"Touch a switch (!) to flip the gates: A gates open, B gates shut — and back again.", rows: [
+  D.levels.push({"id":"3-3","name":"Gatehouse","flags":"w","tip":"Touch a switch (!) to flip the gates: A gates open, B gates shut — and back again.","route":"C60A6C12A6B12C24Q6S6Q6S6Q6A6S6Q24S24A6C12Q6A6S24A6C6A24C30A48C36A6C78Q18S6Q6B12C12A6R6S12C6Q6S6A24C12A6C24A6B6A6R6B6R6Q6R6S18Q6A6C6A6C6S6C12S6Q6S6Q12S24C6S6Q6S12C24Q6A6Q6S36C18A6C30A6C54A6C6Q6A24C6A6C24A6C18B6C6B12R6A30C6A6C6A6C36A6C36A6C30A6C6S6Q12S12Q6S6Q6S6A24C36S6R6A6S12Q6S6A6C12A48C12A6C48A6C12","par":1668, rows: [
     "............................................................................",
     "............................................................................",
     "........................BB..................................................",
@@ -344,7 +344,7 @@
     "############^^^^^^^^^^#########^^^^^#^^^^^^^^^^^^########^^^^^^^^^^###########",
     "##############################################################################"
   ]});
-  D.levels.push({"id":"3-5","name":"Bellows","flags":"w","tip":"Gusts from below, thistles above. Steer gently.", rows: [
+  D.levels.push({"id":"3-5","name":"Bellows","flags":"w","tip":"Gusts from below, thistles above. Steer gently.","route":"C60A6C48Q6S6Q6S12Q6C6S6A72C12A78S6C18A24S6A30C6S6A24C12A6C12S6Q6A6S6Q6S6A6C6Q18S30A24S6C6A30S6C6A30S6C6A12C6S6A24S12A24S6C6B6C12S6A24C6A24S6C6A6C6A6C12S6A24C12A24C12A6S6A24C18S6A24S6A24C18Q6A24C6S6A48C12A6C12A48C12Q6S6Q18S12A12Q24S36A6Q6A6S30A24C18A6C30A6C24A120C18A3","par":1707, rows: [
     "................................................................",
     "............................................####................",
     "..........######..................####..........................",
@@ -368,7 +368,7 @@
     "##########^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^##########",
     "################################################################"
   ]});
-  D.levels.push({"id":"3-6","name":"Two Keys","flags":"w","tip":"Two switches, one set of gates. Think before you touch.", rows: [
+  D.levels.push({"id":"3-6","name":"Two Keys","flags":"w","tip":"Two switches, one set of gates. Think before you touch.","route":"C36B6C6B12C30S6Q6C6Q12A6Q18S24C6A6Q12C6S18Q6S6C30A6B12R6A24C6A24C12A6C42A6C24A6C6S6Q12S6Q6S6A24C12A6C18A6C12S6Q6A6Q24S24C6Q6R6A6Q6S30R6C24A6C24B18R18Q12S6A6S6A24C6A6C24A6C6A6S6A6Q18S24Q6C6Q18S24Q6C6Q18S6C18A6C6Q12C6S24A12C18A6C30A6C54A60C12A6C30A6C54A6C24A6C30A6C30A6C48A6C30A6C30A6C54A6C18A6","par":1710, rows: [
     "........................BB............................................",
     "........................BB............................................",
     "........................BB............................................",
@@ -408,7 +408,7 @@
     "##########^^^^^^^^^^########^^^^^^^^#######^^^^^^^^^^^^######^^^^^^^^^^#############",
     "####################################################################################"
   ]});
-  D.levels.push({"id":"3-8","name":"Stormcrown","flags":"w","tip":"The top of the steeples. One long climb through the storm.", rows: [
+  D.levels.push({"id":"3-8","name":"Stormcrown","flags":"w","tip":"The top of the steeples. One long climb through the storm.","route":"C60A6C66A132S6C6S6C6A24C6A72C18A24S6A30C6S6A24C30A6C18A6C6Q6C6A6Q6C6A24C6A30S6C6A6C6A6C12S6A6Q6S12C6S6A24C6B6C6S6A48C54A6C18A6Q6S12Q6S6Q6S6Q6S12A6C18S6C6A6Q6S6A6S6Q12S6C18R6S12A6C6A24S6Q6C6Q6S6Q6S6Q6C6S6A24C6S6B6C6S6A6C12A6Q6C42S6C12Q12S18C48Q12S6A24C12A6C12A24C6A96C24S6A6C6S6Q6S6C6A6C6Q6C6S6A24C6S6A24B6Q6C6S12Q6S6Q6S12Q6S6A6C12A6S6C6Q12A6S30A6Q24S24A6C6Q6A6Q6S30C6A24C6S6A24B6A6R6Q24S24A6C24A6C24A6C30A6C30A6C42A5","par":2363, rows: [
     ".......................................................A........................................",
     ".......................................<<<<<<<<<<<<....A........................................",
     ".....................>>>>>>>>>>>>>>....<<<<<<<*<<<<....A........................................",
