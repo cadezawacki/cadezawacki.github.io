@@ -655,5 +655,765 @@
   if (typeof module !== 'undefined' && module.exports) module.exports = Model;
   if (typeof window === 'undefined' || typeof window.Cade === 'undefined') return;
 
-  // UI_PLACEHOLDER
+  // =========================================================================
+  // The panel
+  // =========================================================================
+  var Cade = window.Cade;
+  Cade.loadCSS('ambience.css');
+  var SYNTH_URL = Cade.asset('ambience-synth.js');           // resolve now, while currentScript is us
+
+  var PANEL_ID = 'ambience-panel', TITLE = '🎚️ Ambience Mixer', CHIP_ICON = '🎚️';
+  var K_STATE = 'cade-ambience', K_SHADOW = 'cade-ambience-shadow';
+  var AC = window.AudioContext || window.webkitAudioContext;
+  var NAV = window.navigator || {};
+  var IS_IOS = /iP(hone|ad|od)/.test(NAV.userAgent || '') || (NAV.platform === 'MacIntel' && NAV.maxTouchPoints > 1);
+  var LOOK_FG = 0.6, LOOK_BG = 5;         // event lookahead (s): visible / hidden (background timers run ~1 Hz)
+  var TABS = [['mix', 'Mixer'], ['presets', 'Presets'], ['saved', 'Saved']];
+  var ICON_PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>';
+  var ICON_PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z" fill="currentColor"/></svg>';
+  var ICON_EDIT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>';
+  var ICON_UPD = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4.5v4.2h-4.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var ICON_DEL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+  var SILENT_URL = null;
+
+  var esc = function (s) { return Cade.escapeHtml(String(s == null ? '' : s)); };
+  function noop() {}
+  function nowS() { return Math.floor(Date.now() / 1000); }
+  function toast(m, t, ms) { try { Cade.showToast(m, t || 'info', ms || 1800); } catch (e) {} }
+  function haptic(ms) { try { if (Cade.haptic) Cade.haptic(ms); } catch (e) {} }
+  function loadJSON(k) { try { var s = Cade.store.get(k); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
+  function saveJSON(k, o) { try { Cade.store.set(k, JSON.stringify(o)); } catch (e) {} }
+  function pct(v) { return Math.round(v * 100); }
+
+  // ---- the sound engine: one <script>, loaded when the panel first opens ----
+  function loadSynth() {
+    if (window.__AmbienceSynth) return Promise.resolve(window.__AmbienceSynth);
+    if (window.__ambienceSynthLoading) return window.__ambienceSynthLoading;
+    var p = new Promise(function (resolve, reject) {
+      var s = document.createElement('script');
+      s.src = SYNTH_URL; s.async = true;
+      s.onload = function () { if (window.__AmbienceSynth) resolve(window.__AmbienceSynth); else reject(new Error('no engine')); };
+      s.onerror = function () { reject(new Error('engine load failed')); };
+      document.head.appendChild(s);
+    });
+    window.__ambienceSynthLoading = p;
+    p.then(null, function () { window.__ambienceSynthLoading = null; });
+    return p;
+  }
+
+  // ---- saved mixes: synced blob + a local shadow (see the header) ----
+  var blob = null, saved = Model.emptyStore();
+  function loadSaved() {
+    var ns = nowS(), shadow = loadJSON(K_SHADOW);
+    if (!blob) blob = Cade.syncedBlob('ambience', { onChange: onRemote });
+    var cur = Model.normalizeStore(blob.get(), ns);
+    saved = Model.mergeStores(Model.mergeStores(shadow ? Model.normalizeStore(shadow, ns) : Model.emptyStore(), saved, ns), cur, ns);
+    // a remote copy replaced this device's edits while the widget wasn't loaded: put them back
+    if (!Model.sameStore(saved, cur)) persistSaved();
+  }
+  function persistSaved() {
+    var ser = Model.serializeStore(saved);
+    try { blob.set(ser); } catch (e) {}
+    saveJSON(K_SHADOW, ser);
+  }
+  function onRemote(data) {
+    var ns = nowS(), remote = Model.normalizeStore(data, ns);
+    saved = Model.mergeStores(saved, remote, ns);
+    if (!Model.sameStore(saved, remote)) persistSaved();
+    else saveJSON(K_SHADOW, Model.serializeStore(saved));
+    if (!P) return;
+    if (P.renaming && !Model.findSaved(saved, P.renaming)) P.renaming = null;
+    if (P.src && P.src.kind === 'saved' && !Model.findSaved(saved, P.src.id)) P.src = null;
+    if (P.renaming) { P.dirty = true; return; }
+    renderSaved(); renderNow(); renderTabs();
+  }
+
+  // =========================================================================
+  // State (only while the panel is open)
+  // =========================================================================
+  var P = null;
+  function q(sel) { return P ? P.el.querySelector(sel) : null; }
+  function qa(sel) { return P ? P.el.querySelectorAll(sel) : []; }
+  function isMin() { return !!(P && Cade.isMinimized && Cade.isMinimized(P.el)); }
+  function saveSoon() { if (!P) return; clearTimeout(P.saveT); P.saveT = setTimeout(saveNow, 400); }
+  function saveNow() {
+    if (!P) return;
+    clearTimeout(P.saveT); P.saveT = 0;
+    saveJSON(K_STATE, { mix: P.mix, vol: P.vol, mins: P.mins, tab: P.tab, mood: P.mood, src: P.src });
+  }
+  function normSrc(s) {
+    if (!s || typeof s.id !== 'string') return null;
+    if (s.kind === 'preset' && Model.preset(s.id)) return { kind: 'preset', id: s.id };
+    if (s.kind === 'saved' && Model.findSaved(saved, s.id)) return { kind: 'saved', id: s.id };
+    return null;
+  }
+  function srcMix() {
+    var s = P.src, e;
+    if (!s) return null;
+    if (s.kind === 'preset') return Model.applyPreset(P.mix, s.id);
+    e = Model.findSaved(saved, s.id);
+    return e ? Model.decodeLayers(e.l, P.mix) : null;
+  }
+  function srcName() {
+    var s = P.src, e;
+    if (s && s.kind === 'preset' && (e = Model.preset(s.id))) return e.name;
+    if (s && s.kind === 'saved' && (e = Model.findSaved(saved, s.id))) return e.name;
+    return '';
+  }
+  function curName() {
+    var n = srcName(), m;
+    if (n) return n;
+    m = Model.matchPreset(P.mix);
+    return m ? Model.preset(m).name : 'Your mix';
+  }
+  function isEdited() { var m = srcMix(); return !!m && !Model.sameSound(P.mix, m); }
+  function anyOn() { return Model.activeIds(P.mix).length > 0; }
+
+  // ---- timer: seconds counted on the audio clock (pauses don't count) ----
+  function tmElapsed() {
+    var T = P.tm;
+    if (T.base != null && P.A) return Math.max(0, P.A.ctx.currentTime - T.base);
+    return T.acc;
+  }
+  function tmLeft() { return P.tm.total ? Math.max(0, P.tm.total - tmElapsed()) : 0; }
+  function tmStart() {                         // a run begins (play): the engine's fade follows the plan
+    var A = P.A, T = P.tm, E = A && A.E;
+    if (!E) return;
+    var lead = 0.3, t = A.ctx.currentTime;
+    T.base = t - T.acc;
+    if (!T.total) { E.timer(null, 0, lead); return; }
+    E.timer(Model.fadePlan(t + lead - T.base, T.total), T.base, lead);
+    armEnd();
+  }
+  function tmHold() {                          // a run ends (pause)
+    var T = P.tm;
+    if (T.base != null && P.A) T.acc = tmElapsed();
+    T.base = null;
+    clearTimeout(P.endT); P.endT = 0;
+  }
+  function armEnd() {
+    clearTimeout(P.endT); P.endT = 0;
+    if (!P.tm.total || !P.playing) return;
+    P.endT = setTimeout(checkEnd, Math.max(200, tmLeft() * 1000 + 150));
+  }
+  function checkEnd() {
+    if (!P || !P.playing || !P.tm.total) return;
+    if (tmLeft() > 0.05) { armEnd(); return; }
+    pause(true);
+    P.tm.acc = 0;
+    renderNow();
+    toast('Timer done — faded out', 'success', 2400);
+  }
+  function setTimer(mins) {
+    P.mins = Model.TIMERS.indexOf(mins) >= 0 ? mins : 0;
+    P.tm.total = P.mins * 60; P.tm.acc = 0;
+    if (P.playing && P.A && P.A.E) { P.tm.base = null; tmStart(); }
+    else P.tm.base = null;
+    saveSoon(); renderNow();
+  }
+
+  // =========================================================================
+  // Audio
+  // =========================================================================
+  // Made on the first Play tap (a user gesture: iOS and Chrome need one).
+  function audio() {
+    if (!AC) { toast('This browser can’t play Web Audio', 'error', 2500); return null; }
+    var A = P.A;
+    if (!A) {
+      var ctx;
+      try { ctx = new AC({ latencyHint: 'playback' }); } catch (e) { try { ctx = new AC(); } catch (e2) { toast('Couldn’t start audio', 'error'); return null; } }
+      A = P.A = { ctx: ctx, E: null, wait: [] };
+      try { var b = ctx.createBufferSource(); b.buffer = ctx.createBuffer(1, 1, ctx.sampleRate); b.connect(ctx.destination); b.start(0); } catch (e) {} // iOS unlock
+      ctx.onstatechange = function () { if (P && P.A === A) renderPlay(); };
+      loadSynth().then(function (S) {
+        if (!P || P.A !== A) return;
+        A.E = S.create(ctx, Model, {});
+        A.E.lookahead = document.hidden ? LOOK_BG : LOOK_FG;
+        A.E.setMaster(P.vol, 0.01);
+        var w = A.wait; A.wait = [];
+        w.forEach(function (f) { f(A.E); });
+      }, function () {
+        if (!P || P.A !== A) return;
+        toast('Couldn’t load the sound engine', 'error', 2500);
+        pause();
+      });
+    }
+    if (A.ctx.state !== 'running') { try { var pr = A.ctx.resume(); if (pr && pr.catch) pr.catch(noop); } catch (e) {} }
+    return A;
+  }
+  function withEngine(f) { if (P.A.E) f(P.A.E); else P.A.wait.push(f); }
+  function eng() { return P && P.A && P.A.E; }
+
+  // iOS: Web Audio follows the ring / silent switch. The Audio Session API (iOS
+  // 17+) or a silent looping <audio> element switches the page to "playback".
+  function silentWav() {
+    var n = 4000, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+    function s4(o, s) { for (var j = 0; j < 4; j++) v.setUint8(o + j, s.charCodeAt(j)); }
+    s4(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); s4(8, 'WAVE'); s4(12, 'fmt ');
+    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true);
+    v.setUint32(28, 16000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); s4(36, 'data'); v.setUint32(40, n * 2, true);
+    return new Blob([buf], { type: 'audio/wav' });
+  }
+  function playbackSession(on) {
+    var s = NAV.audioSession;
+    if (s) {
+      try {
+        if (on && s.type !== 'playback') { if (P.prevSession == null) P.prevSession = s.type || 'auto'; s.type = 'playback'; }
+        if (!on && P.prevSession != null) { s.type = P.prevSession; P.prevSession = null; }
+      } catch (e) {}
+      return;
+    }
+    if (!IS_IOS) return;
+    if (on) {
+      if (!P.silent) {
+        if (!SILENT_URL) SILENT_URL = URL.createObjectURL(silentWav());
+        var el = document.createElement('audio');
+        el.setAttribute('x-webkit-airplay', 'deny'); el.setAttribute('playsinline', '');
+        el.preload = 'auto'; el.loop = true; el.src = SILENT_URL;
+        P.silent = el;
+      }
+      if (P.silent.paused) { try { var pr = P.silent.play(); if (pr && pr.catch) pr.catch(noop); } catch (e) {} }
+    } else if (P.silent) { try { P.silent.pause(); } catch (e) {} }
+  }
+  // Lock-screen / headset controls: play, pause, and next / previous preset.
+  function mediaSession(off) {
+    var ms = NAV.mediaSession;
+    if (!ms) return;
+    var acts = ['play', 'pause', 'stop', 'nexttrack', 'previoustrack'];
+    try {
+      if (off) {
+        acts.forEach(function (a) { try { ms.setActionHandler(a, null); } catch (e) {} });
+        ms.metadata = null; ms.playbackState = 'none';
+        return;
+      }
+      if (typeof window.MediaMetadata === 'function') {
+        var sum = Model.summary(P.mix);
+        ms.metadata = new window.MediaMetadata({ title: curName(), artist: sum.join(' · ') || 'Ambience', album: 'Ambience Mixer' });
+      }
+      var h = {
+        play: function () { if (P) play(); }, pause: function () { if (P) pause(); }, stop: function () { if (P) pause(); },
+        nexttrack: function () { if (P) stepPreset(1); }, previoustrack: function () { if (P) stepPreset(-1); }
+      };
+      acts.forEach(function (a) { try { ms.setActionHandler(a, h[a]); } catch (e) {} });
+      ms.playbackState = P.playing ? 'playing' : 'paused';
+    } catch (e) {}
+  }
+
+  // ---- transport ----
+  function play() {
+    if (!P) return;
+    if (!anyOn()) { toast('Turn on a sound or pick a preset first'); return; }
+    if (P.playing) {                              // iOS may have interrupted the context
+      if (P.A && P.A.ctx.state !== 'running') audio();
+      return;
+    }
+    var A = audio();
+    if (!A) return;
+    P.playing = true;
+    clearTimeout(P.susT);
+    playbackSession(true);
+    withEngine(function (E) {
+      if (!P || !P.playing || P.A !== A) return;
+      E.apply(P.mix);
+      E.transport(true, 1.2);
+      tmStart();
+      E.tick();
+    });
+    startTick();
+    afterState();
+    haptic(8);
+  }
+  function pause(done) {
+    if (!P || !P.playing) return;
+    P.playing = false;
+    tmHold();
+    var A = P.A;
+    if (A && A.E) A.E.transport(false, done ? 0.05 : 0.35);
+    clearTimeout(P.susT);
+    P.susT = setTimeout(function () {         // no CPU while paused
+      if (P && !P.playing && P.A === A && A) { try { var pr = A.ctx.suspend(); if (pr && pr.catch) pr.catch(noop); } catch (e) {} }
+    }, 500);
+    if (P.silent) { try { P.silent.pause(); } catch (e) {} }
+    stopTick();
+    afterState();
+  }
+  function togglePlay() { if (P.playing) pause(); else play(); }
+  function afterState() { mediaSession(); renderPlay(); renderNow(); }
+  function startTick() {
+    if (P.tickT) return;
+    P.tickT = setInterval(tick, 250);
+  }
+  function stopTick() { clearInterval(P.tickT); P.tickT = 0; }
+  function tick() {
+    if (!P) return;
+    var E = eng();
+    if (E && P.playing) E.tick();
+    var s = Math.floor(Date.now() / 1000);
+    if (s !== P.lastSec) {
+      P.lastSec = s;
+      if (P.tm.total && P.playing && tmLeft() <= 0.05) { checkEnd(); return; }
+      if (!document.hidden) renderTime();
+    }
+  }
+
+  // ---- mix changes ----
+  function pushLayer(id) { var E = eng(); if (E) E.set(id, P.mix[id]); }
+  function changed(id) {                           // one layer changed (on/off, volume, variation)
+    saveSoon();
+    if (id) pushLayer(id); else { var E = eng(); if (E) E.apply(P.mix); }
+    if (P.playing && !anyOn()) pause();
+    renderNow(); renderMarks();
+    if (P.playing) mediaSession();
+  }
+  function toggleLayer(id) {
+    var s = P.mix[id];
+    s.on = !s.on;
+    haptic(6);
+    changed(id); renderLayer(id);
+    if (s.on && !P.playing) play();               // a sound turned on: let it be heard
+  }
+  function loadMix(mix, src, autoplay) {
+    P.mix = Model.normalizeMix(mix);
+    P.src = src;
+    haptic(6);
+    changed(null); renderLayers(); renderSaved();
+    if (autoplay && !P.playing) play();
+  }
+  function loadPreset(id, autoplay) {
+    if (!Model.preset(id)) return;
+    loadMix(Model.applyPreset(P.mix, id), { kind: 'preset', id: id }, autoplay);
+  }
+  function stepPreset(d) {
+    var L = Model.PRESETS, i = -1, k;
+    if (P.src && P.src.kind === 'preset') for (k = 0; k < L.length; k++) if (L[k].id === P.src.id) i = k;
+    i = i < 0 ? (d > 0 ? 0 : L.length - 1) : (i + d + L.length) % L.length;
+    loadPreset(L[i].id, true);
+  }
+  function setVol(v) {
+    P.vol = Model.clamp(v, 0, 1);
+    var E = eng(); if (E) E.setMaster(P.vol);
+    var o = q('.amb-volv'); if (o) o.textContent = String(pct(P.vol));
+    saveSoon();
+  }
+
+  // ---- saved mixes ----
+  function uniqueName(base) {
+    var names = {}, n = 2, s = base;
+    saved.mixes.forEach(function (m) { names[m.name.toLowerCase()] = 1; });
+    while (names[s.toLowerCase()]) s = base + ' ' + n++;
+    return s;
+  }
+  function saveCurrent() {
+    var inp = q('.amb-sname'), name = Model.cleanName(inp ? inp.value : '');
+    if (!anyOn()) { toast('Turn on a sound first'); return; }
+    if (saved.mixes.length >= Model.MAX_MIXES) { toast('That’s the most mixes you can keep — delete one first', 'error', 2600); return; }
+    if (!name) name = uniqueName(srcName() && isEdited() ? srcName() + ', my way' : P.src && P.src.kind === 'preset' ? srcName() : 'My mix');
+    var e = Model.addSaved(saved, name, P.mix, nowS());
+    if (!e) { toast('Couldn’t save that mix', 'error'); return; }
+    persistSaved();
+    P.src = { kind: 'saved', id: e.id };
+    if (inp) inp.value = '';
+    saveSoon(); renderSaved(); renderNow(); renderTabs();
+    toast('Saved “' + e.name + '”', 'success');
+  }
+  function updateSavedMix(id) {
+    var e = Model.updateSaved(saved, id, P.mix, nowS());
+    if (!e) return;
+    persistSaved();
+    P.src = { kind: 'saved', id: id };
+    saveSoon(); renderSaved(); renderNow();
+    toast('Updated “' + e.name + '”', 'success');
+  }
+  function finishRename(commit) {
+    var id = P.renaming, inp = q('.amb-rn');
+    if (!id) return;
+    P.renaming = null;
+    if (commit && inp && Model.renameSaved(saved, id, inp.value, nowS())) persistSaved();
+    renderSaved(); renderNow();
+    var b = q('[data-load="' + id + '"]'); if (b) b.focus();
+  }
+  function deleteMix(id) {
+    var e = Model.findSaved(saved, id);
+    if (!e || !Model.deleteSaved(saved, id, nowS())) return;
+    persistSaved();
+    if (P.src && P.src.kind === 'saved' && P.src.id === id) P.src = null;
+    saveSoon(); renderSaved(); renderNow(); renderTabs();
+    toast('Deleted “' + e.name + '”');
+  }
+  function disarm() {
+    P.delArm = null; clearTimeout(P.delT);
+    var x = q('.amb-del.arm'); if (x) { x.classList.remove('arm'); x.innerHTML = ICON_DEL; x.setAttribute('aria-label', 'Delete'); }
+  }
+
+  // =========================================================================
+  // Rendering
+  // =========================================================================
+  function skeleton() {
+    var tm = Model.TIMERS.map(function (m) { return '<option value="' + m + '">' + esc(Model.timerLabel(m)) + '</option>'; }).join('');
+    return '<div class="amb"><div class="amb-top">' +
+      '<section class="amb-now">' +
+        '<button type="button" class="amb-play" data-act="play" aria-label="Play">' + ICON_PLAY + '</button>' +
+        '<div class="amb-info"><div class="amb-name"></div><div class="amb-sum"></div></div>' +
+      '</section>' +
+      '<div class="amb-ctl">' +
+        '<label class="amb-vol"><span class="amb-ml">Volume</span><input type="range" min="0" max="100" step="1" data-in="vol" aria-label="Master volume"><span class="amb-volv"></span></label>' +
+        '<label class="amb-tm"><span class="amb-ml">Timer</span><select data-in="mins" aria-label="Sleep timer">' + tm + '</select><span class="amb-left"></span></label>' +
+      '</div>' +
+      '<div class="amb-tabs" role="tablist">' + TABS.map(function (t) {
+        return '<button type="button" role="tab" data-tab="' + t[0] + '" aria-controls="amb-pane-' + t[0] + '">' + t[1] + '<span class="amb-cnt"></span></button>';
+      }).join('') + '</div></div>' +
+      '<div class="amb-pane" id="amb-pane-mix" data-pane="mix" role="tabpanel"></div>' +
+      '<div class="amb-pane" id="amb-pane-presets" data-pane="presets" role="tabpanel"></div>' +
+      '<div class="amb-pane" id="amb-pane-saved" data-pane="saved" role="tabpanel"></div>' +
+    '</div>';
+  }
+  function layerHtml(L) {
+    var v = L.vary, ctl;
+    if (v.opts) {
+      ctl = '<div class="amb-sl amb-sl-opt"><span class="amb-ml">' + esc(v.label) + '</span><div class="amb-seg" role="radiogroup" aria-label="' + esc(L.name + ' ' + v.label.toLowerCase()) + '">' +
+        v.opts.map(function (o) { return '<button type="button" role="radio" data-opt="' + L.id + '" data-v="' + esc(o[0]) + '">' + esc(o[1]) + '</button>'; }).join('') + '</div></div>';
+    } else {
+      ctl = '<label class="amb-sl"><span class="amb-ml">' + esc(v.label) + '</span><input type="range" min="0" max="100" step="1" data-vary="' + L.id + '" aria-label="' + esc(L.name + ' ' + v.label.toLowerCase()) + '">' +
+        '<span class="amb-ends" aria-hidden="true"><span>' + esc(v.lo) + '</span><span>' + esc(v.hi) + '</span></span></label>';
+    }
+    return '<div class="amb-ly" data-ly="' + L.id + '" data-hue="' + L.hue + '">' +
+      '<button type="button" class="amb-lyb" data-tog="' + L.id + '" aria-pressed="false">' +
+        '<span class="amb-ic" aria-hidden="true">' + L.icon + '</span><span class="amb-ln"></span><span class="amb-lv"></span>' +
+        '<span class="amb-sw" aria-hidden="true"><i></i></span></button>' +
+      '<div class="amb-lyc">' +
+        '<label class="amb-sl"><span class="amb-ml">Volume</span><input type="range" min="0" max="100" step="1" data-lvol="' + L.id + '" aria-label="' + esc(L.name + ' volume') + '"></label>' +
+        ctl +
+      '</div></div>';
+  }
+  function buildMixer() {
+    q('[data-pane="mix"]').innerHTML = Model.GROUPS.map(function (g) {
+      var ls = Model.LAYERS.filter(function (L) { return L.group === g.id; });
+      return '<div class="amb-grp"><div class="amb-gh"><span class="amb-ml">' + esc(g.name) + '</span></div>' + ls.map(layerHtml).join('') + '</div>';
+    }).join('') + '<p class="amb-note">Every sound is made live on this device: nothing is downloaded, and no two minutes are quite the same.</p>';
+  }
+  function renderLayer(id) {
+    var row = q('[data-ly="' + id + '"]'), s = P.mix[id], L = Model.layer(id);
+    if (!row) return;
+    row.classList.toggle('on', s.on);
+    var b = row.querySelector('[data-tog]');
+    b.setAttribute('aria-pressed', s.on ? 'true' : 'false');
+    b.setAttribute('aria-label', (s.on ? 'Turn off ' : 'Turn on ') + Model.layerLabel(id, s.vary));
+    row.querySelector('.amb-ln').textContent = Model.layerLabel(id, s.vary);
+    row.querySelector('.amb-lv').textContent = s.on ? String(pct(s.vol)) : '';
+    var vi = row.querySelector('[data-lvol]');
+    if (document.activeElement !== vi || !P.drag) vi.value = String(pct(s.vol));
+    if (L.vary.opts) {
+      var bs = row.querySelectorAll('[data-opt]');
+      for (var i = 0; i < bs.length; i++) {
+        var on = bs[i].getAttribute('data-v') === s.vary;
+        bs[i].classList.toggle('on', on);
+        bs[i].setAttribute('aria-checked', on ? 'true' : 'false');
+        bs[i].tabIndex = s.on ? 0 : -1;
+      }
+    } else {
+      var r = row.querySelector('[data-vary]');
+      r.value = String(pct(s.vary));
+      r.tabIndex = s.on ? 0 : -1;
+    }
+    vi.tabIndex = s.on ? 0 : -1;
+  }
+  function renderLayers() { Model.IDS.forEach(renderLayer); }
+  function renderPresets() {
+    var moods = '<div class="amb-moods" role="group" aria-label="Filter presets">' + Model.MOODS.map(function (m) {
+      return '<button type="button" data-mood="' + m.id + '" aria-pressed="false">' + esc(m.name) + '</button>';
+    }).join('') + '</div>';
+    var list = Model.PRESETS.filter(function (p) { return P.mood === 'all' || p.mood === P.mood; });
+    var grid = '<div class="amb-grid">' + list.map(function (p) {
+      var ic = Object.keys(p.l).map(function (id) { return Model.layer(id).icon; }).join(' ');
+      return '<button type="button" class="amb-pc" data-preset="' + p.id + '" data-pmood="' + p.mood + '" aria-pressed="false">' +
+        '<span class="amb-pn">' + esc(p.name) + '</span><span class="amb-pd">' + esc(p.desc) + '</span>' +
+        '<span class="amb-pi" aria-hidden="true">' + ic + '</span><span class="amb-pm">' + esc(p.mood) + '</span></button>';
+    }).join('') + '</div>';
+    q('[data-pane="presets"]').innerHTML = moods + grid;
+    renderMarks();
+  }
+  function renderMarks() {
+    var bs = qa('[data-preset]'), cur = P.src && P.src.kind === 'preset' ? P.src.id : Model.matchPreset(P.mix), ed = isEdited(), i;
+    for (i = 0; i < bs.length; i++) {
+      var on = bs[i].getAttribute('data-preset') === cur;
+      bs[i].classList.toggle('on', on);
+      bs[i].classList.toggle('amb-edited', on && ed && P.src && P.src.kind === 'preset');
+      bs[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+    bs = qa('[data-mood]');
+    for (i = 0; i < bs.length; i++) {
+      var m = bs[i].getAttribute('data-mood') === P.mood;
+      bs[i].classList.toggle('on', m); bs[i].setAttribute('aria-pressed', m ? 'true' : 'false');
+    }
+    bs = qa('[data-load]');
+    for (i = 0; i < bs.length; i++) {
+      var sv = !!P.src && P.src.kind === 'saved' && bs[i].getAttribute('data-load') === P.src.id;
+      bs[i].parentNode.classList.toggle('on', sv);
+      bs[i].setAttribute('aria-pressed', sv ? 'true' : 'false');
+    }
+    var up = qa('[data-upd]');
+    for (i = 0; i < up.length; i++) {
+      var e = Model.findSaved(saved, up[i].getAttribute('data-upd'));
+      up[i].hidden = !e || Model.sameSound(P.mix, Model.decodeLayers(e.l, P.mix)) || !anyOn();
+    }
+  }
+  function renderSaved() {
+    var pane = q('[data-pane="saved"]'), act = document.activeElement, keep = act && pane.contains(act) ? act.getAttribute('data-load') || act.getAttribute('data-ren') : null;
+    var form = '<div class="amb-save"><input type="text" class="amb-sname" maxlength="40" placeholder="Name this mix" aria-label="Name for the current mix" enterkeyhint="done">' +
+      '<button type="button" class="amb-btn" data-act="save">Save mix</button></div>';
+    var rows = saved.mixes.length ? '<ul class="amb-list">' + saved.mixes.slice().reverse().map(function (m) {
+      var mix = Model.decodeLayers(m.l, null), sum = Model.summary(mix).join(' · ');
+      if (P.renaming === m.id) {
+        return '<li class="amb-sv amb-ren"><input type="text" class="amb-rn" maxlength="40" value="' + esc(m.name) + '" aria-label="New name" enterkeyhint="done">' +
+          '<button type="button" class="amb-btn" data-act="ren-ok">Rename</button><button type="button" class="amb-lnk" data-act="ren-x">Cancel</button></li>';
+      }
+      return '<li class="amb-sv"><button type="button" class="amb-svb" data-load="' + m.id + '" aria-pressed="false">' +
+          '<span class="amb-svn">' + esc(m.name) + '</span><span class="amb-svs">' + esc(sum) + '</span></button>' +
+        '<span class="amb-sva">' +
+          '<button type="button" class="amb-ib" data-upd="' + m.id + '" aria-label="Update ' + esc(m.name) + ' to the current mix" title="Update to the current mix">' + ICON_UPD + '</button>' +
+          '<button type="button" class="amb-ib" data-ren="' + m.id + '" aria-label="Rename ' + esc(m.name) + '" title="Rename">' + ICON_EDIT + '</button>' +
+          '<button type="button" class="amb-ib amb-del" data-del="' + m.id + '" aria-label="Delete" title="Delete">' + ICON_DEL + '</button>' +
+        '</span></li>';
+    }).join('') + '</ul>' : '<p class="amb-empty">No saved mixes yet. Set up the layers you like, name the mix and save it — it follows you to your other devices when Sync is on.</p>';
+    var old = q('.amb-sname'), typed = old ? old.value : '';
+    pane.innerHTML = form + rows;
+    if (typed) q('.amb-sname').value = typed;
+    P.delArm = null;
+    renderMarks();
+    if (P.renaming) { var rn = q('.amb-rn'); if (rn) { rn.focus(); rn.select(); } }
+    else if (keep) { var k = q('[data-load="' + keep + '"]') || q('[data-ren="' + keep + '"]'); if (k) k.focus(); }
+  }
+  function renderTabs() {
+    var bs = qa('[data-tab]');
+    for (var i = 0; i < bs.length; i++) {
+      var t = bs[i].getAttribute('data-tab'), on = t === P.tab;
+      bs[i].classList.toggle('on', on);
+      bs[i].setAttribute('aria-selected', on ? 'true' : 'false');
+      bs[i].tabIndex = on ? 0 : -1;
+      var c = bs[i].querySelector('.amb-cnt');
+      if (t === 'mix') c.textContent = Model.activeIds(P.mix).length ? ' ' + Model.activeIds(P.mix).length : '';
+      else if (t === 'saved') c.textContent = saved.mixes.length ? ' ' + saved.mixes.length : '';
+    }
+    var ps = qa('[data-pane]');
+    for (i = 0; i < ps.length; i++) ps[i].hidden = ps[i].getAttribute('data-pane') !== P.tab;
+  }
+  function renderPlay() {
+    var b = q('.amb-play');
+    if (!b) return;
+    var stalled = P.playing && P.A && P.A.ctx.state !== 'running';
+    b.innerHTML = P.playing ? ICON_PAUSE : ICON_PLAY;
+    b.setAttribute('aria-label', P.playing ? 'Pause' : 'Play');
+    b.classList.toggle('amb-on', P.playing);
+    b.classList.toggle('amb-stalled', !!stalled);
+    b.title = stalled ? 'Tap to resume sound' : P.playing ? 'Pause (Space)' : 'Play (Space)';
+    P.root.classList.toggle('amb-playing', P.playing);
+    renderChip();
+  }
+  function renderNow() {
+    if (!P) return;
+    var n = curName(), ed = isEdited(), sum = Model.summary(P.mix);
+    q('.amb-name').innerHTML = esc(n) + (ed ? ' <span class="amb-ed">edited</span>' : '');
+    q('.amb-sum').textContent = sum.length ? sum.join(' · ') : 'Nothing on — pick a preset or turn on a sound';
+    var sel = q('[data-in="mins"]'); if (sel && sel.value !== String(P.mins)) sel.value = String(P.mins);
+    renderTime(); renderTabs(); renderMarks(); renderChip();
+  }
+  function renderTime() {
+    var o = q('.amb-left');
+    if (!o) return;
+    var s = '';
+    if (P.tm.total) {
+      var left = tmLeft(), fade = Model.fadeLen(P.tm.total);
+      s = Model.fmtClock(left) + (P.playing && left <= fade ? ' · fading' : P.playing ? ' left' : tmElapsed() > 0 ? ' left · paused' : '');
+    }
+    if (o.textContent !== s) o.textContent = s;
+    renderChip();
+  }
+  function chipLabel() {
+    if (!P) return CHIP_ICON + ' Ambience';
+    var s = CHIP_ICON + ' ' + (P.playing ? '' : '❚❚ ') + curName();
+    if (P.tm.total && (P.playing || tmElapsed() > 0)) s += ' · ' + Model.fmtClock(tmLeft());
+    return s;
+  }
+  function renderChip() {
+    var chip = P && P.el.__dockChip;
+    if (chip && chip.isConnected) { var t = chipLabel(); if (chip.textContent !== t) chip.textContent = t; }
+  }
+  function renderAll() {
+    q('[data-in="vol"]').value = String(pct(P.vol));
+    q('.amb-volv').textContent = String(pct(P.vol));
+    renderLayers(); renderPresets(); renderSaved(); renderPlay(); renderNow();
+  }
+
+  // =========================================================================
+  // Events
+  // =========================================================================
+  function onClick(e) {
+    var t = e.target, b;
+    if (!t.closest) return;
+    if (!t.closest('.amb-del')) disarm();
+    if ((b = t.closest('[data-act]'))) {
+      var a = b.getAttribute('data-act');
+      if (a === 'play') togglePlay();
+      else if (a === 'save') saveCurrent();
+      else if (a === 'ren-ok') finishRename(true);
+      else if (a === 'ren-x') finishRename(false);
+      return;
+    }
+    if ((b = t.closest('[data-tog]'))) { toggleLayer(b.getAttribute('data-tog')); return; }
+    if ((b = t.closest('[data-opt]'))) {
+      var id = b.getAttribute('data-opt');
+      P.mix[id].vary = b.getAttribute('data-v');
+      changed(id); renderLayer(id);
+      return;
+    }
+    if ((b = t.closest('[data-tab]'))) { P.tab = b.getAttribute('data-tab'); saveSoon(); renderTabs(); return; }
+    if ((b = t.closest('.amb-pc'))) { loadPreset(b.getAttribute('data-preset'), true); return; }
+    if ((b = t.closest('[data-mood]'))) { P.mood = b.getAttribute('data-mood'); saveSoon(); renderPresets(); var f = q('[data-mood="' + P.mood + '"]'); if (f) f.focus(); return; }
+    if ((b = t.closest('[data-load]'))) {
+      var m = Model.findSaved(saved, b.getAttribute('data-load'));
+      if (m) loadMix(Model.decodeLayers(m.l, P.mix), { kind: 'saved', id: m.id }, true);
+      return;
+    }
+    if ((b = t.closest('[data-upd]'))) { updateSavedMix(b.getAttribute('data-upd')); return; }
+    if ((b = t.closest('[data-ren]'))) { P.renaming = b.getAttribute('data-ren'); renderSaved(); return; }
+    if ((b = t.closest('[data-del]'))) {
+      var did = b.getAttribute('data-del');
+      if (P.delArm === did) { disarm(); deleteMix(did); return; }
+      disarm();
+      P.delArm = did; b.classList.add('arm'); b.textContent = 'Delete?'; b.setAttribute('aria-label', 'Tap again to delete');
+      P.delT = setTimeout(function () { if (P) disarm(); }, 3000);
+    }
+  }
+  function onInput(e) {
+    var t = e.target, k;
+    if (!t.getAttribute) return;
+    if ((k = t.getAttribute('data-in')) === 'vol') { setVol((+t.value || 0) / 100); return; }
+    if ((k = t.getAttribute('data-lvol'))) {
+      P.drag = true;
+      P.mix[k].vol = Model.clamp((+t.value || 0) / 100, 0, 1);
+      var lv = t.closest('.amb-ly').querySelector('.amb-lv'); if (lv) lv.textContent = String(pct(P.mix[k].vol));
+      changed(k);
+      return;
+    }
+    if ((k = t.getAttribute('data-vary'))) { P.mix[k].vary = Model.clamp((+t.value || 0) / 100, 0, 1); changed(k); }
+  }
+  function onChange(e) {
+    var t = e.target;
+    if (!t.getAttribute) return;
+    P.drag = false;
+    if (t.getAttribute('data-in') === 'mins') { setTimer(+t.value || 0); return; }
+    var k = t.getAttribute('data-lvol') || t.getAttribute('data-vary');
+    if (k) { P.mix = Model.normalizeMix(P.mix); renderLayer(k); renderNow(); }
+  }
+  function textFocus() {
+    var ae = document.activeElement;
+    return !!ae && (ae.isContentEditable || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT' || (ae.tagName === 'INPUT' && !/^(range|checkbox|radio|button)$/.test(ae.type)));
+  }
+  function onKey(e) {
+    if (!P) return;
+    var t = e.target;
+    if (e.key === 'Escape') {
+      e.preventDefault(); e.stopPropagation();
+      if (P.renaming) { finishRename(false); return; }
+      if (P.delArm) { disarm(); return; }
+      if (t && t.classList && t.classList.contains('amb-sname') && t.value) { t.value = ''; return; }
+      close();
+      return;
+    }
+    if (e.key === 'Enter' && t && t.classList) {
+      if (t.classList.contains('amb-sname')) { e.preventDefault(); saveCurrent(); return; }
+      if (t.classList.contains('amb-rn')) { e.preventDefault(); finishRename(true); return; }
+    }
+    if ((e.key === ' ' || e.key === 'Spacebar') && !e.ctrlKey && !e.metaKey && !e.altKey && !textFocus()) {
+      var tag = t && t.tagName;
+      if (tag === 'BUTTON' && !t.classList.contains('amb-play')) return;     // Space presses the focused button
+      e.preventDefault(); e.stopPropagation();
+      if (!e.repeat) togglePlay();
+      return;
+    }
+    // arrow keys move between the tabs
+    if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && t && t.getAttribute && t.getAttribute('data-tab')) {
+      e.preventDefault();
+      var i = 0; TABS.forEach(function (x, j) { if (x[0] === P.tab) i = j; });
+      P.tab = TABS[(i + (e.key === 'ArrowRight' ? 1 : TABS.length - 1)) % TABS.length][0];
+      saveSoon(); renderTabs();
+      var f = q('[data-tab="' + P.tab + '"]'); if (f) f.focus();
+    }
+  }
+  function onVis() {
+    if (!P) return;
+    var E = eng();
+    if (E) E.lookahead = document.hidden ? LOOK_BG : LOOK_FG;
+    if (document.hidden) { if (E && P.playing) E.tick(); return; }
+    if (P.playing && P.A && P.A.ctx.state !== 'running') audio();
+    if (P.playing && P.tm.total && tmLeft() <= 0.05) checkEnd();
+    if (P.dirty) { P.dirty = false; renderSaved(); }
+    renderPlay(); renderNow();
+  }
+
+  // ---- open / close ----
+  function teardown() {
+    if (!P) return;
+    var st = P;
+    clearInterval(st.tickT); clearTimeout(st.endT); clearTimeout(st.susT); clearTimeout(st.delT);
+    saveNow();
+    document.removeEventListener('visibilitychange', onVis);
+    mediaSession(true);
+    playbackSession(false);
+    if (st.silent) { try { st.silent.pause(); st.silent.removeAttribute('src'); st.silent.load(); } catch (e) {} st.silent = null; }
+    if (SILENT_URL) { try { URL.revokeObjectURL(SILENT_URL); } catch (e) {} SILENT_URL = null; }
+    if (st.A) {
+      if (st.A.E) { try { st.A.E.dispose(); } catch (e) {} }
+      try { st.A.ctx.onstatechange = null; st.A.ctx.close(); } catch (e) {}
+    }
+    P = null;
+  }
+  function close() {
+    var el = document.getElementById(PANEL_ID);
+    if (el) el.remove();
+    teardown();
+  }
+  function open() {
+    if (Cade.closeAllMenus) Cade.closeAllMenus();
+    if (document.getElementById(PANEL_ID)) { close(); return; }
+    loadSaved();
+    var st = loadJSON(K_STATE) || {}, el = Cade.mkPanel(PANEL_ID, TITLE, skeleton());
+    var vol = +st.vol, mins = Model.TIMERS.indexOf(st.mins) >= 0 ? st.mins : 0;
+    P = {
+      el: el, root: el.querySelector('.amb'),
+      mix: st.mix ? Model.normalizeMix(st.mix) : Model.applyPreset(Model.emptyMix(), 'rainy-cafe'),
+      src: st.mix ? null : { kind: 'preset', id: 'rainy-cafe' },
+      vol: isFinite(vol) ? Model.clamp(vol, 0, 1) : 0.7, mins: mins,
+      tab: TABS.some(function (t) { return t[0] === st.tab; }) ? st.tab : 'mix',
+      mood: Model.MOODS.some(function (m) { return m.id === st.mood; }) ? st.mood : 'all',
+      tm: { total: mins * 60, acc: 0, base: null },
+      playing: false, A: null, tickT: 0, endT: 0, susT: 0, saveT: 0, delT: 0, delArm: null, renaming: null,
+      lastSec: 0, drag: false, dirty: false, silent: null, prevSession: null
+    };
+    if (st.mix) P.src = normSrc(st.src);
+    el._onClose = teardown;
+    // Minimize (–) parks it in the footer, still playing, with the mix and the time left.
+    el.__cadeMinTo = 'footer';
+    el.__cadeMinLabel = chipLabel;
+    el.addEventListener('click', onClick);
+    el.addEventListener('input', onInput);
+    el.addEventListener('change', onChange);
+    el.addEventListener('keydown', onKey);
+    el.addEventListener('cade-panel-restore', function () { if (P) { renderPlay(); renderNow(); } });
+    document.addEventListener('visibilitychange', onVis);
+    buildMixer();
+    renderAll();
+    loadSynth().then(null, noop);                   // warm it up: Play starts sooner
+  }
+
+  Cade.registerWidget({
+    name: 'Ambience Mixer',
+    description: 'Mix rain, thunder, waves, wind, birds, a fire, a café, a train and noise — presets, sleep timer, saved mixes',
+    icon: '🎚️',
+    tags: 'ambience,ambient,ambient sound,background noise,sounds,soundscape,mixer,rain,thunder,storm,wind,ocean,waves,stream,river,birds,forest,crickets,night,fireplace,fire,cafe,coffee shop,train,fan,white noise,pink noise,brown noise,clock,sleep,focus,study,relax,timer,audio',
+    open: open,
+    close: close,
+    _model: Model,                                             // exposed for tests
+    _state: function () { return P; }
+  });
 })();

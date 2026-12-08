@@ -1245,8 +1245,9 @@
           '<div class="pe-crop" data-h="move">' + handles + '</div>' +
           '<textarea class="pe-text" rows="1" spellcheck="false" autocomplete="off" aria-label="Text on the photo" hidden></textarea>' +
         '</div>' +
-        '<div class="pe-start">' +
-          '<button type="button" class="pe-pick" data-act="file">' + I.photo + '<b>Choose a photo</b><span>or drop one here · paste with ' + modKey() + '+V</span></button>' +
+        '<div class="pe-start"><div class="pe-start-in">' +
+          '<button type="button" class="pe-pick" data-act="file">' + I.photo + '<b>Choose a photo</b><span>' +
+            (coarse() ? 'From your photos, the camera or the clipboard' : 'or drop one here · paste with ' + modKey() + '+V') + '</span></button>' +
           '<div class="pe-srcs">' +
             '<button type="button" class="pe-btn" data-act="file">' + I.photo + 'Photos</button>' +
             '<button type="button" class="pe-btn" data-act="camera">' + I.camera + 'Camera</button>' +
@@ -1257,7 +1258,7 @@
           '<div class="pe-card pe-at" hidden><img class="pe-thumb" alt=""><div class="pe-tx"><span class="pe-lbl">At the cursor</span><b>Photo in this note</b><span class="pe-sub">Edit it, then replace it in place</span></div>' +
             '<button type="button" class="pe-btn pe-prim" data-act="edit-at">Edit</button></div>' +
           '<div class="pe-noteimgs" hidden><span class="pe-lbl">In this note</span><div class="pe-strip"></div></div>' +
-        '</div>' +
+        '</div></div>' +
         '<div class="pe-badge" hidden>Before</div>' +
         '<div class="pe-drop">Drop the photo here</div>' +
         '<div class="pe-busy" hidden><span></span></div>' +
@@ -1416,7 +1417,7 @@
     x.lineWidth = 1.5 * k;
     x.setLineDash([5 * k, 4 * k]);
     x.strokeStyle = '#ffffff'; x.strokeRect(b.x - d, b.y - d, b.w + 2 * d, b.h + 2 * d);
-    x.lineDashOffset = 5 * k; x.strokeStyle = '#0f9598'; x.strokeRect(b.x - d, b.y - d, b.w + 2 * d, b.h + 2 * d);
+    x.lineDashOffset = 5 * k; x.strokeStyle = P.accent || '#0f9598'; x.strokeRect(b.x - d, b.y - d, b.w + 2 * d, b.h + 2 * d);
     x.restore();
   }
   // Fit the layer (canvas + overlays) into the stage; zoom / pan ride on a CSS transform.
@@ -1792,14 +1793,17 @@
     var cssPerCv = P.lw / P.cv.width, fs = te.size * M.mScaleOf(E.mm.m) * cssPerCv;
     ta.style.left = (te.center[0] * cssPerCv) + 'px';
     ta.style.top = (te.center[1] * cssPerCv) + 'px';
-    ta.style.fontSize = fs + 'px';
+    // Type at ≥ 16 px and scale down (iOS zooms the page into smaller fields).
+    var base = Math.max(16, fs);
+    ta.style.fontSize = base + 'px';
+    ta.style.transform = 'translate(-50%, -50%) scale(' + (fs / base).toFixed(4) + ')';
     ta.style.color = te.color;
     var dark = luma(te.color) > 0.62;
     ta.style.setProperty('--pe-halo', dark ? 'rgba(0,0,0,0.8)' : 'rgba(255,255,255,0.9)');
     var lines = (ta.value || ' ').split('\n'), w = 0;
-    lines.forEach(function (l) { w = Math.max(w, measureText(l || ' ', fs)); });
-    ta.style.width = Math.ceil(w + fs * 0.8) + 'px';
-    ta.style.height = Math.ceil(lines.length * fs * M.LINE_H + 4) + 'px';
+    lines.forEach(function (l) { w = Math.max(w, measureText(l || ' ', base)); });
+    ta.style.width = Math.ceil(w + base * 0.8) + 'px';
+    ta.style.height = Math.ceil(lines.length * base * M.LINE_H + 4) + 'px';
   }
   function commitText() {
     var te = P && P.textEdit;
@@ -2345,24 +2349,32 @@
   }
 
   // ------------------------------------------------------------------ faces
+  // Results show in the tab's hint line (a toast would cover the tab bar).
+  var RHINT = 'Drag over faces, plates or text to hide them. Only Solid hides text for sure.';
+  function flashHint(msg) {
+    var h = q('.pe-rhint');
+    h.textContent = msg; h.classList.add('pe-flash');
+    clearTimeout(P.hintT);
+    P.hintT = setTimeout(function () { if (P) { h.textContent = RHINT; h.classList.remove('pe-flash'); } }, 6000);
+  }
   function findFaces() {
     if (!('FaceDetector' in window) || !E) return;
     var fd;
-    try { fd = new window.FaceDetector({ fastMode: false, maxDetectedFaces: 40 }); } catch (e) { toast('Face finding isn’t available here — drag over each face', 'info', 2800); return; }
+    try { fd = new window.FaceDetector({ fastMode: false, maxDetectedFaces: 40 }); } catch (e) { flashHint('Face finding isn’t available here — drag over each face.'); return; }
     busy('Looking for faces…');
     var s = E;
     Promise.resolve(fd.detect(E.base)).then(function (faces) {
       busy(false);
       if (!P || E !== s) return;
-      if (!faces || !faces.length) { toast('No faces found — drag over any you want hidden', 'info', 2800); return; }
+      if (!faces || !faces.length) { flashHint('No faces found — drag over any you want hidden.'); return; }
       var inv = M.mInv(E.mm.m), st = M.cloneState(E.state);
       faces.forEach(function (f) {
         var b = f.boundingBox, r = M.padRect({ x: b.x, y: b.y, w: b.width, h: b.height }, 0.2);
         st.marks.push({ id: M.nextId(st.marks), k: 'redact', mode: prefs.rmode, c: '#111111', w: 0, pts: M.mapPts(M.rectCorners(r.x, r.y, r.x + r.w, r.y + r.h), inv) });
       });
       commit(st, faces.length === 1 ? 'Hide a face' : 'Hide faces');
-      toast('Hid ' + plural(faces.length, 'face') + ' — tap one to change or delete it', 'success', 2600);
-    }).catch(function () { busy(false); toast('Face finding failed — drag over each face', 'error', 2600); });
+      flashHint('Hid ' + plural(faces.length, 'face') + '. Tap one to change its style or delete it; check for any it missed.');
+    }).catch(function () { busy(false); flashHint('Face finding failed — drag over each face.'); });
   }
 
   // ----------------------------------------------------------------- events
@@ -2501,6 +2513,7 @@
     P.cropBox = q('.pe-crop'); P.hole = q('.pe-hole'); P.busyEl = q('.pe-busy'); P.badge = q('.pe-badge');
     P.xpEl = q('.pe-xp'); P.camEl = q('.pe-cam'); P.video = q('.pe-video'); P.file = q('.pe-file:not(.pe-capture)');
     P.capture = q('.pe-capture'); P.dims = q('.pe-dims');
+    try { P.accent = getComputedStyle(P.root).getPropertyValue('--accent').trim() || null; } catch (e) { P.accent = null; }
     P.live = document.createElement('span');
     P.live.className = 'pe-sr'; P.live.setAttribute('aria-live', 'polite');
     P.root.appendChild(P.live);
@@ -2544,7 +2557,7 @@
       if (E.hist.count()) toast('Your edit is kept — open Photo Edit to pick it up', 'info', 2600);
     }
     closeCamera();
-    clearTimeout(p.xpT); clearTimeout(p.draftT);
+    clearTimeout(p.xpT); clearTimeout(p.draftT); clearTimeout(p.hintT);
     if (p.raf) cancelAnimationFrame(p.raf);
     if (p.ro) p.ro.disconnect();
     window.removeEventListener('resize', onResize);

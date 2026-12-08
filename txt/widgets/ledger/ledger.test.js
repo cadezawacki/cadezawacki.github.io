@@ -540,6 +540,9 @@ test('payee index: suggestions from past lines', function () {
   eq(M.suggest(ix, 'Nowhere'), null);
   eq(ix.names[0], 'Corner Cafe');
   eq(M.payeeKey('POS PURCHASE WHOLEFDS MKT #10234'), 'wholefds mkt');
+  eq(M.tidyPayee('GREEN GROCER #221'), 'Green Grocer');
+  eq(M.tidyPayee('AMZN Mktp US*2K4 REF 99812345'), 'AMZN Mktp US*2K4 REF');
+  eq(M.tidyPayee('Route 66 Diner'), 'Route 66 Diner');
 });
 
 // ---- CSV import --------------------------------------------------------------------------------------------

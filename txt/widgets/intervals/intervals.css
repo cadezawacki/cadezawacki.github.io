@@ -201,7 +201,7 @@ select.iv-in { padding-right: 4px; }
   border: 0; border-radius: 7px; background: transparent; color: var(--text); cursor: pointer; padding: 0; position: relative; touch-action: manipulation;
   --lv: var(--ws-green-fg, #16a34a);
 }
-.iv-day.out { color: var(--text-faint); opacity: 0.55; }
+.iv-day.out { color: var(--text-muted); opacity: 0.5; }
 .iv-day.fut { color: var(--text-faint); }
 .iv-day.lv1 { background: color-mix(in srgb, var(--lv) 18%, var(--surface)); }
 .iv-day.lv2 { background: color-mix(in srgb, var(--lv) 32%, var(--surface)); }
@@ -301,7 +301,7 @@ select.iv-in { padding-right: 4px; }
 @media (hover: hover) { .iv-tbtn:not(.armed):hover { color: var(--text); background: var(--surface-hover); } .iv-tbtn.end:not(.armed):hover { color: var(--error, #dc2626); } }
 
 /* ---- done ---- */
-.iv-done { align-items: center; text-align: center; padding-top: 22px; }
+.iv-done { align-items: center; text-align: center; padding-top: 22px; padding-bottom: 56px; margin: auto 0; }
 .iv-done .iv-reads { width: 100%; }
 .iv-dmark {
   width: 72px; height: 72px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;

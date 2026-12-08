@@ -458,12 +458,15 @@ test('history: an entry from a finished or stopped run', function () {
   M.start(tl, run, t);
   M.update(tl, run, t + 400000);
   var e = M.entryFromRun(tl, run, { id: 'w1', rid: 'b-tabata', name: 'Tabata 20/10', nowS: NOW });
-  deq(e, { id: 'w1', at: t, day: '2026-12-08', rid: 'b-tabata', n: 'Tabata 20/10', dur: 250, plan: 240, w: 160, pct: 100, done: 1, u: NOW });
+  deq(e, { id: 'w1', at: t, day: '2026-12-08', rid: 'b-tabata', n: 'Tabata 20/10', dur: 240, plan: 240, w: 160, pct: 100, done: 1, u: NOW });
   var r2 = M.newRun(tl);
   M.start(tl, r2, t);
   M.stop(tl, r2, t + 70000);
   e = M.entryFromRun(tl, r2, { id: 'w2', rid: 'b-tabata', name: 'Tabata 20/10', nowS: NOW });
-  eq(e.done, 0); eq(e.pct, 25); eq(e.dur, 70); eq(e.w, 40);
+  eq(e.done, 0); eq(e.pct, 25); eq(e.dur, 60); eq(e.w, 40);   // the 10 s get-ready isn't training time
+  var r3 = M.newRun(tl);                                     // skipping the get-ready: nothing to take off
+  M.start(tl, r3, t); M.skip(tl, r3, t + 2000); M.stop(tl, r3, t + 32000);
+  eq(M.trainMs(tl, r3), 30000);
   eq(M.normEntry({ id: 'x', at: 0 }), null);
   eq(M.normEntry({ id: 'x', at: 5, pct: 900 }).pct, 100);
 });

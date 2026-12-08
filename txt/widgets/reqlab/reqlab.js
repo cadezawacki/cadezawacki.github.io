@@ -867,8 +867,9 @@
       for (var i = 0; i < parts.length; i++) {
         var s = parts[i];
         if (s === '') continue;
-        var e = s.indexOf('='), k = e < 0 ? s : s.slice(0, e), v = e < 0 ? '' : s.slice(e + 1);
-        if (e < 0 && /\s/.test(s)) return null;
+        var e = s.indexOf('=');
+        if (e < 1) return null;          // "flag" or "=x" — keep the text exactly as written
+        var k = s.slice(0, e), v = s.slice(e + 1);
         try { k = decodeURIComponent(k.replace(/\+/g, ' ')); v = decodeURIComponent(v.replace(/\+/g, ' ')); } catch (x) { return null; }
         out.push({ k: k, v: v, on: true });
       }

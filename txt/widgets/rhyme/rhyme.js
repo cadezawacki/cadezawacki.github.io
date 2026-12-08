@@ -13,16 +13,18 @@
  * up in the Dictionary widget.
  *
  * Pronunciations come from rhyme-data.txt (lazy-loaded once, then kept in
- * memory): the CMU Pronouncing Dictionary, Copyright (C) 1993-2015 Carnegie
- * Mellon University, used under its BSD 2-clause license (full text in the
- * data file header); word list and frequency tiers from SCOWL (Copyright
+ * memory): the CMU Pronouncing Dictionary,
+ * Copyright (C) 1993-2015 Carnegie Mellon University, used under its BSD
+ * 2-clause license (full text in the data file header); word list and
+ * frequency tiers from SCOWL (Copyright
  * 2000-2016 Kevin Atkinson, permissive notice in the data header); frequency
  * classes of the most common words from the Google Books Ngram Corpus v3 via
  * github.com/orgtre/google-books-ngram-frequency (CC BY 3.0). The data is built
  * by rhyme-build.js (a node tool, not loaded by the app).
  *
  * Words the dictionary lacks are built from known parts (possessives,
- * contractions, suffixes, prefixes, compounds: "derived") or, failing that,
+ * contractions, poetic elisions like "heav'n" and "o'er", suffixes, prefixes,
+ * compounds: "derived") or, failing that,
  * from letter-to-sound rules ("guess") — both are marked as such in the UI.
  *
  * The Model below is DOM-free and unit-tested by rhyme.test.js.
@@ -650,7 +652,11 @@
       var w = String(word);
       if (n <= 1 || w.length <= 1) return [w];
       var lw = w.toLowerCase(), groups = [], i = 0;
-      function vow(k) { var c = lw[k]; return c === 'y' ? k > 0 && !/[aeiou]/.test(lw[k - 1]) : /[aeiouàâäéèêëïîôöùûü]/.test(c || ''); }
+      function vow(k) {
+        var c = lw[k];
+        if (c === 'u' && lw[k - 1] === 'q') return false;
+        return c === 'y' ? k > 0 && !/[aeiou]/.test(lw[k - 1]) : /[aeiouàâäéèêëïîôöùûü]/.test(c || '');
+      }
       while (i < lw.length) {
         if (vow(i)) { var s = i; while (i < lw.length && vow(i)) i++; groups.push([s, i]); } else i++;
       }
@@ -682,14 +688,17 @@
       var cuts = [0];
       for (var g = 0; g < groups.length - 1; g++) {
         var a = groups[g][1], b = groups[g + 1][0], cl = b - a, cut;
+        var cluster = lw.slice(a, b), ing = g === groups.length - 2 && /^ings?$/.test(lw.slice(b));
         if (cl === 0) cut = a;
+        else if (/qu$/.test(cluster)) cut = b - 2;                                   // e-qual, li-quid
+        else if (/tch$/.test(cluster)) cut = b;                                       // watch-ing, kitch-en
+        else if (ing && cl <= 2) cut = cl === 2 && lw[b - 1] === lw[b - 2] ? b - 1 : b;   // fold-ing, mak-ing, run-ning
         else if (cl === 1) cut = a;
         else {
-          var cluster = lw.slice(a, b);
           if (/^(ch|sh|th|ph|wh|ck|gh|ng)$/.test(cluster.slice(0, 2)) && cl === 2) cut = /^(ck|ng)$/.test(cluster) ? b : a;
-          else if (/[bcdfgkpt][lr]$/.test(cluster) && cl >= 2 && !(lw[b] === 'e' && b === lw.length - 1)) cut = b - 2;
+          else if (/(?:[bcfgkp][lr]|[dt]r)$/.test(cluster) && !(lw[b] === 'e' && b === lw.length - 1)) cut = b - 2;   // hun-dred, ta-ble
           else if (b + 1 === lw.length - 0 && lw.slice(b - 1) === 'le') cut = b - 1;
-          else cut = a + 1;
+          else cut = cl >= 3 ? (/s[tpk]$/.test(cluster) ? b - 2 : b - 1) : a + 1;      // soft-ly, mon-ster, win-dow
         }
         if (g === groups.length - 2 && /[^aeiou]le$/.test(lw) && groups[g + 1][0] === lw.length - 1) cut = lw.length - 3 + (lw.length - 3 > groups[g][1] - 1 ? 0 : 1);
         if (cut <= cuts[cuts.length - 1]) cut = cuts[cuts.length - 1] + 1;
@@ -1459,17 +1468,17 @@
   }
   function loadingHtml() {
     if (dictErr && !P.fallback) {
-      return '<div class="rm-empty"><div class="rm-empty-t">Couldn’t load the pronunciations</div>' +
-        '<div class="rm-empty-s">' + esc(navigator.onLine === false ? 'You’re offline and the dictionary isn’t saved on this device yet.' : String(dictErr.message || dictErr)) + '</div>' +
-        '<div class="rm-empty-b"><button type="button" class="rm-btn primary" data-act="retry">Try again</button>' +
-        '<button type="button" class="rm-btn" data-act="fallback">Use spelling rules</button></div></div>';
+      return '<div class="rym-empty"><div class="rym-empty-t">Couldn’t load the pronunciations</div>' +
+        '<div class="rym-empty-s">' + esc(navigator.onLine === false ? 'You’re offline and the dictionary isn’t saved on this device yet.' : String(dictErr.message || dictErr)) + '</div>' +
+        '<div class="rym-empty-b"><button type="button" class="rym-btn primary" data-act="retry">Try again</button>' +
+        '<button type="button" class="rym-btn" data-act="fallback">Use spelling rules</button></div></div>';
     }
-    return '<div class="rm-empty rm-loading"><div class="rm-empty-t">Loading pronunciations…</div>' +
-      '<div class="rm-bar"><span class="rm-bar-in"></span></div>' +
-      '<div class="rm-empty-s">About 1.4 MB, once. After that Rhyme &amp; Meter works offline.</div></div>';
+    return '<div class="rym-empty rym-loading"><div class="rym-empty-t">Loading pronunciations…</div>' +
+      '<div class="rym-bar"><span class="rym-bar-in"></span></div>' +
+      '<div class="rym-empty-s">About 1.4 MB, once. After that Rhyme &amp; Meter works offline.</div></div>';
   }
   function setLoading(frac, got) {
-    var bar = P && P.el.querySelector('.rm-bar-in');
+    var bar = P && P.el.querySelector('.rym-bar-in');
     if (!bar) return;
     if (frac < 0) { bar.parentNode.classList.add('ind'); return; }
     bar.style.width = Math.round(Math.min(1, frac) * 100) + '%';
@@ -1483,64 +1492,64 @@
     scanNow();
     var stz = P.stanza, sc = P.scan;
     if (!stz || stz.empty || !sc || !sc.lines) {
-      host.innerHTML = '<div class="rm-empty"><div class="rm-empty-t">' + (ed() ? 'Put the cursor in a stanza' : 'No note open') + '</div>' +
-        '<div class="rm-empty-s">Rhyme &amp; Meter scans the lines around the cursor (or the lines you select): syllables, stresses, the meter and the rhyme scheme. It follows you as you write.</div></div>';
+      host.innerHTML = '<div class="rym-empty"><div class="rym-empty-t">' + (ed() ? 'Put the cursor in a stanza' : 'No note open') + '</div>' +
+        '<div class="rym-empty-s">Rhyme &amp; Meter scans the lines around the cursor (or the lines you select): syllables, stresses, the meter and the rhyme scheme. It follows you as you write.</div></div>';
       return;
     }
     var m = sc.meter, html = '';
     var ctx = stz.mode === 'selection' ? 'Selection · ' + plural(sc.lines, 'line') : (stz.first === stz.last ? 'Line ' + stz.first : 'Lines ' + stz.first + '–' + stz.last);
-    html += '<div class="rm-ctx"><span>' + esc(ctx) + '</span>' + (stz.lines.length >= MAX_LINES ? '<span class="rm-ctx-n">first ' + MAX_LINES + ' lines</span>' : '') +
-      (P.fallback && !dict ? '<span class="rm-badge g" title="The dictionary isn’t loaded: every word is guessed from its spelling">spelling rules</span>' : '') + '</div>';
+    html += '<div class="rym-ctx"><span>' + esc(ctx) + '</span>' + (stz.lines.length >= MAX_LINES ? '<span class="rym-ctx-n">first ' + MAX_LINES + ' lines</span>' : '') +
+      (P.fallback && !dict ? '<span class="rym-badge g" title="The dictionary isn’t loaded: every word is guessed from its spelling">spelling rules</span>' : '') + '</div>';
     // readouts
     var letters = sc.scheme ? sc.scheme.split('').map(function (c) {
-      if (c === ' ') return '<span class="rm-sl-gap"> </span>';
-      return '<span class="rm-sl rm-c' + letterColor(c) + '">' + esc(c) + '</span>';
+      if (c === ' ') return '<span class="rym-sl-gap"> </span>';
+      return '<span class="rym-sl rym-c' + letterColor(c) + '">' + esc(c) + '</span>';
     }).join('') : '–';
-    html += '<div class="rm-sum">' +
-      '<div class="rm-ro rm-ro-wide"><span class="rm-lbl">Meter</span><span class="rm-val">' + esc(m.name || '–') + '</span>' +
-        (m.note ? '<span class="rm-sub">' + esc(m.note) + '</span>' : '') + '</div>' +
-      '<div class="rm-ro"><span class="rm-lbl">Scheme</span><span class="rm-val rm-scheme">' + letters + '</span>' +
-        (sc.form ? '<span class="rm-sub">' + esc(sc.form) + '</span>' : '') + '</div>' +
-      '<div class="rm-ro rm-ro-fit" title="How closely the lines keep the meter (substitutions, stresses off the beat)"><span class="rm-lbl">Fit</span>' +
-        '<span class="rm-val"><span class="rm-dot ' + fitWord(m.fit) + '"></span>' + Math.round(m.fit * 100) + '%</span><span class="rm-sub">' + fitWord(m.fit) + '</span></div>' +
+    html += '<div class="rym-sum">' +
+      '<div class="rym-ro rym-ro-wide"><span class="rym-lbl">Meter</span><span class="rym-val">' + esc(m.name || '–') + '</span>' +
+        (m.note ? '<span class="rym-sub">' + esc(m.note) + '</span>' : '') + '</div>' +
+      '<div class="rym-ro"><span class="rym-lbl">Scheme</span><span class="rym-val rym-scheme">' + letters + '</span>' +
+        (sc.form ? '<span class="rym-sub">' + esc(sc.form) + '</span>' : '') + '</div>' +
+      '<div class="rym-ro rym-ro-fit" title="How closely the lines keep the meter (substitutions, stresses off the beat)"><span class="rym-lbl">Fit</span>' +
+        '<span class="rym-val"><span class="rym-dot ' + fitWord(m.fit) + '"></span>' + Math.round(m.fit * 100) + '%</span><span class="rym-sub">' + fitWord(m.fit) + '</span></div>' +
       '</div>';
     // lines
-    html += '<div class="rm-lines" role="list">';
+    html += '<div class="rym-lines" role="list">';
     var showMeter = prefs.show === 'meter' && !m.loose && !m.syllabic;
     sc.rows.forEach(function (row, ri) {
       var ln = stz.lines[ri];
-      if (row.blank) { html += '<div class="rm-row rm-blank" role="listitem"></div>'; return; }
+      if (row.blank) { html += '<div class="rym-row rym-blank" role="listitem"></div>'; return; }
       var rh = row.rhyme, letTitle = '';
       if (rh) {
         if (rh.with >= 0) letTitle = (rh.kind === 'slant' ? 'Slant rhyme' : rh.kind === 'identical' ? 'Same word' : 'Rhymes') + ' with line ' + (stz.lines[rh.with].n);
         else letTitle = rh.alone ? 'No rhyme in this stanza' : 'Rhyme ' + rh.letter;
       }
-      html += '<div class="rm-row" role="listitem">' +
-        '<span class="rm-let rm-c' + (rh ? letterColor(rh.letter) : 0) + (rh && rh.kind === 'slant' ? ' slant' : '') + (rh && rh.alone ? ' alone' : '') + '" title="' + esc(letTitle) + '">' + esc(rh ? rh.letter : '') + '</span>' +
-        '<div class="rm-txt">';
+      html += '<div class="rym-row" role="listitem">' +
+        '<span class="rym-let rym-c' + (rh ? letterColor(rh.letter) : 0) + (rh && rh.kind === 'slant' ? ' slant' : '') + (rh && rh.alone ? ' alone' : '') + '" title="' + esc(letTitle) + '">' + esc(rh ? rh.letter : '') + '</span>' +
+        '<div class="rym-txt">';
       row.toks.forEach(function (t, ti) {
-        if (t.gap) { html += '<span class="rm-gap">' + esc(t.text) + '</span>'; return; }
+        if (t.gap) { html += '<span class="rym-gap">' + esc(t.text) + '</span>'; return; }
         var info = t.info, syl = info.syl || [], parts = Model.syllabify(t.text, syl.length || 1);
         var cls = info.src === 'guess' || info.number ? ' g' : info.src === 'derived' ? ' d' : '';
         var tip = (syl.length ? parts.join('·') : t.text) + (info.used ? ' — ' + Model.arpa(info.used) : '') + (info.sync ? ' (contracted)' : '') +
           (srcNote(info) ? ' — ' + srcNote(info) : '') + ' · tap for rhymes';
-        html += '<span class="rm-w' + cls + (info.sync ? ' sync' : '') + '" role="button" tabindex="0" data-r="' + ri + '" data-t="' + ti + '" title="' + esc(tip) + '">';
-        if (!syl.length) html += '<span class="rm-s"><i> </i><b>' + esc(t.text) + '</b></span>';
+        html += '<span class="rym-w' + cls + (info.sync ? ' sync' : '') + '" role="button" tabindex="0" data-r="' + ri + '" data-t="' + ti + '" title="' + esc(tip) + '">';
+        if (!syl.length) html += '<span class="rym-s"><i> </i><b>' + esc(t.text) + '</b></span>';
         syl.forEach(function (s, si) {
           var text = parts[si] != null ? parts[si] : '';
           var conflict = showMeter && s.conflict, strong = prefs.show === 'natural' ? s.w === 'S' || s.w === 's' : s.beat;
-          html += '<span class="rm-s' + (conflict ? ' x' : strong ? ' on' : '') + (showMeter && prefs.feet && s.footEnd ? ' fe' : '') + '"><i>' + esc(markFor(s.w, s.beat)) + '</i><b>' + esc(text) + '</b></span>';
+          html += '<span class="rym-s' + (conflict ? ' x' : strong ? ' on' : '') + (showMeter && prefs.feet && s.footEnd ? ' fe' : '') + '"><i>' + esc(markFor(s.w, s.beat)) + '</i><b>' + esc(text) + '</b></span>';
         });
         html += '</span>';
       });
-      if (ln && ln.cut) html += '<span class="rm-gap rm-cut">…</span>';
+      if (ln && ln.cut) html += '<span class="rym-gap rym-cut">…</span>';
       var feetTxt = row.feet ? row.feet + 'ft' : '';
-      html += '</div><span class="rm-cnt" title="' + esc(plural(row.syllables || 0, 'syllable') + (row.feet ? ' · ' + plural(row.feet, 'foot').replace('foots', 'feet') : '')) + '">' +
+      html += '</div><span class="rym-cnt" title="' + esc(plural(row.syllables || 0, 'syllable') + (row.feet ? ' · ' + plural(row.feet, 'foot').replace('foots', 'feet') : '')) + '">' +
         '<b>' + (row.syllables || 0) + '</b>' + (showMeter && feetTxt ? '<i>' + feetTxt + '</i>' : '') + '</span></div>';
     });
     html += '</div>';
     var mk = MARKS[prefs.marks] || MARKS.slash;
-    html += '<div class="rm-legend">' +
+    html += '<div class="rym-legend">' +
       (showMeter ? '<span><b>' + esc(mk[1]) + '</b> beat</span><span><b>' + esc(mk[0]) + '</b> offbeat</span><span><b class="x">' + esc(mk[1]) + '</b> stress against the meter</span>'
         : '<span><b>' + esc(mk[1]) + '</b> stressed</span><span><b>' + esc(mk[2]) + '</b> secondary</span><span><b>' + esc(mk[0]) + '</b> unstressed</span>') +
       '<span><u class="g">word</u> guessed sound</span><span>Tap a word for rhymes</span></div>';
@@ -1565,8 +1574,8 @@
     if (P.input && document.activeElement !== P.input && P.input.value !== (P.query || '')) P.input.value = P.query || '';
     if (!D) { host.innerHTML = loadingHtml(); return; }
     if (!P.query) {
-      host.innerHTML = '<div class="rm-empty"><div class="rm-empty-t">Find a rhyme</div>' +
-        '<div class="rm-empty-s">Type a word above, put the cursor on a word in your note, or tap a word in the Meter view.</div></div>';
+      host.innerHTML = '<div class="rym-empty"><div class="rym-empty-t">Find a rhyme</div>' +
+        '<div class="rym-empty-s">Type a word above, put the cursor on a word in your note, or tap a word in the Meter view.</div></div>';
       return;
     }
     runRhymes();
@@ -1574,38 +1583,38 @@
     // the word
     var e = info.prons[0], n = e ? Model.syllables(e) : 0;
     var marks = e ? Model.weightsOf(e, info.key).map(function (w) { return markFor(w, w === 'S' || w === 's'); }).join(' ') : '';
-    html += '<div class="rm-card"><div class="rm-card-w"><span class="rm-word">' + esc(r.query) + '</span>' +
-      (info.src === 'guess' ? '<span class="rm-badge g" title="Not in the dictionary: the sound is guessed from the spelling">guess</span>' : '') +
-      (info.src === 'derived' ? '<span class="rm-badge d" title="' + esc(srcNote(info)) + '">built</span>' : '') +
-      '<span class="rm-sp"></span><button type="button" class="rm-ibtn" data-act="define" title="Look it up in the Dictionary" aria-label="Define">📖</button></div>' +
-      '<div class="rm-card-p">' + (e ? '<span class="rm-marks" aria-hidden="true">' + esc(marks) + '</span><span class="rm-mono" title="ARPAbet; 1 = main stress, 2 = secondary">' + esc(Model.arpa(e)) + '</span>' +
-        '<span class="rm-num">' + plural(n, 'syllable') + '</span>' : '<span>No sound for this word</span>') +
-      (info.prons.length > 1 ? '<span class="rm-faint" title="' + esc(info.prons.slice(1).map(Model.arpa).join(' · ')) + '">+' + (info.prons.length - 1) + ' more</span>' : '') + '</div></div>';
+    html += '<div class="rym-card"><div class="rym-card-w"><span class="rym-word">' + esc(r.query) + '</span>' +
+      (info.src === 'guess' ? '<span class="rym-badge g" title="Not in the dictionary: the sound is guessed from the spelling">guess</span>' : '') +
+      (info.src === 'derived' ? '<span class="rym-badge d" title="' + esc(srcNote(info)) + '">built</span>' : '') +
+      '<span class="rym-sp"></span><button type="button" class="rym-ibtn" data-act="define" title="Look it up in the Dictionary" aria-label="Define">📖</button></div>' +
+      '<div class="rym-card-p">' + (e ? '<span class="rym-marks" aria-hidden="true">' + esc(marks) + '</span><span class="rym-mono" title="ARPAbet; 1 = main stress, 2 = secondary">' + esc(Model.arpa(e)) + '</span>' +
+        '<span class="rym-num">' + plural(n, 'syllable') + '</span>' : '<span>No sound for this word</span>') +
+      (info.prons.length > 1 ? '<span class="rym-faint" title="' + esc(info.prons.slice(1).map(Model.arpa).join(' · ')) + '">+' + (info.prons.length - 1) + ' more</span>' : '') + '</div></div>';
     // kinds
     var kind = prefs.kind;
     if (!r[kind].length) { var firstNon = KINDS.filter(function (k) { return r[k.id].length; })[0]; if (firstNon) kind = firstNon.id; }
     P.kindShown = kind;
-    html += '<div class="rm-kinds" role="tablist" aria-label="Kind of rhyme">' + KINDS.map(function (k) {
+    html += '<div class="rym-kinds" role="tablist" aria-label="Kind of rhyme">' + KINDS.map(function (k) {
       var c = r[k.id].total || 0;
-      return '<button type="button" role="tab" class="rm-kind' + (k.id === kind ? ' on' : '') + (c ? '' : ' none') + '" data-kind="' + k.id + '" aria-selected="' + (k.id === kind) + '" title="' + esc(k.help) + '">' +
+      return '<button type="button" role="tab" class="rym-kind' + (k.id === kind ? ' on' : '') + (c ? '' : ' none') + '" data-kind="' + k.id + '" aria-selected="' + (k.id === kind) + '" title="' + esc(k.help) + '">' +
         esc(k.label) + '<span>' + (c > 999 ? Math.floor(c / 1000) + 'k' : c) + '</span></button>';
     }).join('') + '</div>';
     var kd = KINDS.filter(function (k) { return k.id === kind; })[0];
-    html += '<div class="rm-help">' + esc(kd.help) + (prefs.rare ? ' Names and rare words included.' : '') + '</div>';
+    html += '<div class="rym-help">' + esc(kd.help) + (prefs.rare ? ' Names and rare words included.' : '') + '</div>';
     var list = r[kind];
     if (!list.length) {
-      html += '<div class="rm-none">No ' + esc(kd.label.toLowerCase()) + ' rhymes found' + (info.src === 'guess' ? ' for this guessed sound' : '') + '.</div>';
+      html += '<div class="rym-none">No ' + esc(kd.label.toLowerCase()) + ' rhymes found' + (info.src === 'guess' ? ' for this guessed sound' : '') + '.</div>';
     } else {
       Model.groupBySyllables(list).forEach(function (g) {
         var key = kind + g.syl, all = P.more[key], items = all ? g.items : g.items.slice(0, CHIP_PAGE);
-        html += '<div class="rm-g"><div class="rm-gh"><span>' + g.syl + (g.plus ? '+' : '') + ' syllable' + (g.syl === 1 && !g.plus ? '' : 's') + '</span><span class="rm-gn">' + g.items.length + '</span></div><div class="rm-chips">' +
+        html += '<div class="rym-g"><div class="rym-gh"><span>' + g.syl + (g.plus ? '+' : '') + ' syllable' + (g.syl === 1 && !g.plus ? '' : 's') + '</span><span class="rym-gn">' + g.items.length + '</span></div><div class="rym-chips">' +
           items.map(function (it) {
             var tier = it.cls <= 9 ? 'c0' : it.cls <= 13 ? 'c1' : it.cls <= 18 ? 'c2' : 'c3';
-            return '<button type="button" class="rm-chip ' + tier + '" data-w="' + esc(it.w) + '">' + esc(curly(it.w)) + '</button>';
+            return '<button type="button" class="rym-chip ' + tier + '" data-w="' + esc(it.w) + '">' + esc(curly(it.w)) + '</button>';
           }).join('') + '</div>' +
-          (!all && g.items.length > CHIP_PAGE ? '<button type="button" class="rm-more" data-more="' + esc(key) + '">Show all ' + g.items.length + '</button>' : '') + '</div>';
+          (!all && g.items.length > CHIP_PAGE ? '<button type="button" class="rym-more" data-more="' + esc(key) + '">Show all ' + g.items.length + '</button>' : '') + '</div>';
       });
-      if (list.total > list.length) html += '<div class="rm-none">Showing the ' + list.length + ' most common of ' + list.total + '.</div>';
+      if (list.total > list.length) html += '<div class="rym-none">Showing the ' + list.length + ' most common of ' + list.total + '.</div>';
     }
     host.innerHTML = html;
   }
@@ -1614,7 +1623,7 @@
   function render() {
     if (!P) return;
     closeMenu();
-    P.el.querySelectorAll('.rm-tab').forEach(function (b) {
+    P.el.querySelectorAll('.rym-tab').forEach(function (b) {
       var on = b.getAttribute('data-tab') === prefs.tab;
       b.classList.toggle('on', on);
       b.setAttribute('aria-selected', on ? 'true' : 'false');
@@ -1657,14 +1666,14 @@
     var tg = P.target, canReplace = !!(tg || cursorWord());
     var srcWord = tg ? tg.text : (cursorWord() || {}).text;
     var m = document.createElement('div');
-    m.className = 'rm-menu';
+    m.className = 'rym-menu';
     m.setAttribute('role', 'menu');
-    m.innerHTML = '<div class="rm-menu-h">' + esc(curly(w)) + '</div>' +
-      (canReplace ? '<button type="button" role="menuitem" class="rm-mi primary" data-mi="replace">Replace “' + esc(curly(srcWord || '')) + '”</button>' : '') +
-      '<button type="button" role="menuitem" class="rm-mi" data-mi="insert">Insert at cursor</button>' +
-      '<button type="button" role="menuitem" class="rm-mi" data-mi="copy">Copy</button>' +
-      '<button type="button" role="menuitem" class="rm-mi" data-mi="rhymes">Rhymes for “' + esc(curly(w)) + '”</button>' +
-      '<button type="button" role="menuitem" class="rm-mi" data-mi="define">Look up in Dictionary</button>';
+    m.innerHTML = '<div class="rym-menu-h">' + esc(curly(w)) + '</div>' +
+      (canReplace ? '<button type="button" role="menuitem" class="rym-mi primary" data-mi="replace">Replace “' + esc(curly(srcWord || '')) + '”</button>' : '') +
+      '<button type="button" role="menuitem" class="rym-mi" data-mi="insert">Insert at cursor</button>' +
+      '<button type="button" role="menuitem" class="rym-mi" data-mi="copy">Copy</button>' +
+      '<button type="button" role="menuitem" class="rym-mi" data-mi="rhymes">Rhymes for “' + esc(curly(w)) + '”</button>' +
+      '<button type="button" role="menuitem" class="rym-mi" data-mi="define">Look up in Dictionary</button>';
     m.__word = w;
     P.wrap.appendChild(m);
     // place it under the chip, inside the panel
@@ -1679,7 +1688,7 @@
     P.lastChip = btn;
     btn.classList.add('open');
     P.menuBtn = btn;
-    var first = m.querySelector('.rm-mi');
+    var first = m.querySelector('.rym-mi');
     if (first && !(window.matchMedia && window.matchMedia('(pointer: coarse)').matches)) first.focus();
   }
   function closeMenu() {
@@ -1702,7 +1711,7 @@
 
   // ---- options sheet ---------------------------------------------------------------------------
   function seg(name, opts, val) {
-    return '<div class="rm-segs" role="radiogroup" data-pref="' + name + '">' + opts.map(function (o) {
+    return '<div class="rym-segs" role="radiogroup" data-pref="' + name + '">' + opts.map(function (o) {
       return '<button type="button" role="radio" aria-checked="' + (o[0] === val) + '" class="' + (o[0] === val ? 'on' : '') + '" data-v="' + o[0] + '">' + esc(o[1]) + '</button>';
     }).join('') + '</div>';
   }
@@ -1710,20 +1719,20 @@
     closeMenu();
     if (P.sheet) { closeSheet(); return; }
     var sh = document.createElement('div');
-    sh.className = 'rm-sheet';
-    sh.innerHTML = '<div class="rm-sheet-h"><span>Display</span><button type="button" class="rm-ibtn" data-act="sheet-x" aria-label="Close">✕</button></div>' +
-      '<div class="rm-sheet-b">' +
-      '<div class="rm-field"><div class="rm-lbl">Stress marks</div>' + seg('marks', [['slash', '˘ /'], ['acute', '˘ ´'], ['curve', '◡ —'], ['x', 'x /']], prefs.marks) + '</div>' +
-      '<div class="rm-field"><div class="rm-lbl">Marks show</div>' + seg('show', [['meter', 'The meter'], ['natural', 'Word stress']], prefs.show) +
-        '<div class="rm-hint">The meter: beats and offbeats of the best-fitting meter, with stresses that go against it in amber. Word stress: each word’s own stresses from the dictionary.</div></div>' +
-      '<label class="rm-check"><input type="checkbox" data-pref="feet"' + (prefs.feet ? ' checked' : '') + '><span>Show foot divisions</span></label>' +
-      '<label class="rm-check"><input type="checkbox" data-pref="rare"' + (prefs.rare ? ' checked' : '') + '><span>Include names and rare words in rhymes</span></label>' +
-      '<div class="rm-about">Pronunciations from the CMU Pronouncing Dictionary (Carnegie Mellon University, BSD license). Word list and frequencies from SCOWL (Kevin Atkinson) and the Google Books Ngram Corpus (CC BY 3.0). Words the dictionary lacks are built from known parts or guessed from their spelling, and marked.</div>' +
+    sh.className = 'rym-sheet';
+    sh.innerHTML = '<div class="rym-sheet-h"><span>Display</span><button type="button" class="rym-ibtn" data-act="sheet-x" aria-label="Close">✕</button></div>' +
+      '<div class="rym-sheet-b">' +
+      '<div class="rym-field"><div class="rym-lbl">Stress marks</div>' + seg('marks', [['slash', '˘ /'], ['acute', '˘ ´'], ['curve', '◡ —'], ['x', 'x /']], prefs.marks) + '</div>' +
+      '<div class="rym-field"><div class="rym-lbl">Marks show</div>' + seg('show', [['meter', 'The meter'], ['natural', 'Word stress']], prefs.show) +
+        '<div class="rym-hint">The meter: beats and offbeats of the best-fitting meter, with stresses that go against it in amber. Word stress: each word’s own stresses from the dictionary.</div></div>' +
+      '<label class="rym-check"><input type="checkbox" data-pref="feet"' + (prefs.feet ? ' checked' : '') + '><span>Show foot divisions</span></label>' +
+      '<label class="rym-check"><input type="checkbox" data-pref="rare"' + (prefs.rare ? ' checked' : '') + '><span>Include names and rare words in rhymes</span></label>' +
+      '<div class="rym-about">Pronunciations from the CMU Pronouncing Dictionary (Carnegie Mellon University, BSD license). Word list and frequencies from SCOWL (Kevin Atkinson) and the Google Books Ngram Corpus (CC BY 3.0). Words the dictionary lacks are built from known parts or guessed from their spelling, and marked.</div>' +
       '</div>';
     P.wrap.appendChild(sh);
     P.sheet = sh;
     requestAnimationFrame(function () { sh.classList.add('in'); });
-    var f = sh.querySelector('.rm-segs button.on');
+    var f = sh.querySelector('.rym-segs button.on');
     if (f && !(window.matchMedia && window.matchMedia('(pointer: coarse)').matches)) f.focus();
   }
   function closeSheet() {
@@ -1740,12 +1749,12 @@
     if (!P) return;
     var t = e.target;
     if (!t.closest) return;
-    var mi = t.closest('.rm-mi');
+    var mi = t.closest('.rym-mi');
     if (mi && P.menu) { menuAction(mi.getAttribute('data-mi'), P.menu.__word); return; }
-    if (P.menu && !t.closest('.rm-menu')) { var wasBtn = t.closest('.rm-chip') === P.menuBtn; closeMenu(); if (wasBtn) return; }
-    var tab = t.closest('.rm-tab');
+    if (P.menu && !t.closest('.rym-menu')) { var wasBtn = t.closest('.rym-chip') === P.menuBtn; closeMenu(); if (wasBtn) return; }
+    var tab = t.closest('.rym-tab');
     if (tab) { setTab(tab.getAttribute('data-tab')); return; }
-    var segb = t.closest('.rm-segs button');
+    var segb = t.closest('.rym-segs button');
     if (segb) {
       var name = segb.parentNode.getAttribute('data-pref'), v = segb.getAttribute('data-v');
       prefs[name] = v; savePrefs();
@@ -1764,13 +1773,13 @@
       else if (a === 'define') { if (P.query) define(P.query); }
       return;
     }
-    var w = t.closest('.rm-w');
+    var w = t.closest('.rym-w');
     if (w) { wordClicked(w); return; }
-    var kd = t.closest('.rm-kind');
+    var kd = t.closest('.rym-kind');
     if (kd) { prefs.kind = kd.getAttribute('data-kind'); savePrefs(); renderRhymes(); return; }
-    var chip = t.closest('.rm-chip');
+    var chip = t.closest('.rym-chip');
     if (chip) { openMenu(chip); return; }
-    var more = t.closest('.rm-more');
+    var more = t.closest('.rym-more');
     if (more) { P.more[more.getAttribute('data-more')] = true; renderRhymes(); return; }
   }
   function wordClicked(el) {
@@ -1810,15 +1819,15 @@
       }
       return;
     }
-    if (t.classList && t.classList.contains('rm-w') && (k === 'Enter' || k === ' ')) { e.preventDefault(); wordClicked(t); return; }
+    if (t.classList && t.classList.contains('rym-w') && (k === 'Enter' || k === ' ')) { e.preventDefault(); wordClicked(t); return; }
     if (P.menu && (k === 'ArrowDown' || k === 'ArrowUp')) {
-      var items = [].slice.call(P.menu.querySelectorAll('.rm-mi')), i = items.indexOf(document.activeElement);
+      var items = [].slice.call(P.menu.querySelectorAll('.rym-mi')), i = items.indexOf(document.activeElement);
       e.preventDefault();
       var n = items.length; if (!n) return;
       items[(i + (k === 'ArrowDown' ? 1 : -1) + n) % n].focus();
       return;
     }
-    if (t.classList && t.classList.contains('rm-chip')) P.lastChip = t;
+    if (t.classList && t.classList.contains('rym-chip')) P.lastChip = t;
     if (!e.ctrlKey && !e.metaKey) e.stopPropagation();
   }
   function onInput(e) {
@@ -1883,27 +1892,27 @@
     if (document.getElementById(PANEL_ID)) { close(); return; }
     loadPrefs();
     var el = Cade.mkPanel(PANEL_ID, TITLE,
-      '<div class="rm-wrap">' +
-        '<div class="rm-top">' +
-          '<div class="rm-tabs" role="tablist" aria-label="View">' +
-            '<button type="button" role="tab" class="rm-tab" data-tab="meter">Meter</button>' +
-            '<button type="button" role="tab" class="rm-tab" data-tab="rhymes">Rhymes</button>' +
+      '<div class="rym-wrap">' +
+        '<div class="rym-top">' +
+          '<div class="rym-tabs" role="tablist" aria-label="View">' +
+            '<button type="button" role="tab" class="rym-tab" data-tab="meter">Meter</button>' +
+            '<button type="button" role="tab" class="rym-tab" data-tab="rhymes">Rhymes</button>' +
           '</div>' +
-          '<span class="rm-sp"></span>' +
-          '<button type="button" class="rm-ibtn" data-act="opts" title="Display options" aria-label="Display options">⚙</button>' +
+          '<span class="rym-sp"></span>' +
+          '<button type="button" class="rym-ibtn" data-act="opts" title="Display options" aria-label="Display options">⚙</button>' +
         '</div>' +
-        '<div class="rm-main">' +
-          '<div class="rm-view rm-meter"></div>' +
-          '<div class="rm-view rm-rhymes" hidden>' +
-            '<div class="rm-search"><input class="rm-q" type="search" placeholder="Type a word" spellcheck="false" autocomplete="off" autocapitalize="off" enterkeyhint="search" aria-label="Word to rhyme">' +
-              '<button type="button" class="rm-ibtn" data-act="cursor" title="Use the word at the cursor" aria-label="Use the word at the cursor">⌖</button></div>' +
-            '<div class="rm-rbody"></div>' +
+        '<div class="rym-main">' +
+          '<div class="rym-view rym-meter"></div>' +
+          '<div class="rym-view rym-rhymes" hidden>' +
+            '<div class="rym-search"><input class="rym-q" type="search" placeholder="Type a word" spellcheck="false" autocomplete="off" autocapitalize="off" enterkeyhint="search" aria-label="Word to rhyme">' +
+              '<button type="button" class="rym-ibtn" data-act="cursor" title="Use the word at the cursor" aria-label="Use the word at the cursor">⌖</button></div>' +
+            '<div class="rym-rbody"></div>' +
           '</div>' +
         '</div>' +
       '</div>');
     P = {
-      el: el, wrap: el.querySelector('.rm-wrap'), main: el.querySelector('.rm-main'), meterEl: el.querySelector('.rm-meter'),
-      rhymesEl: el.querySelector('.rm-rhymes'), rhymesBody: el.querySelector('.rm-rbody'), input: el.querySelector('.rm-q'),
+      el: el, wrap: el.querySelector('.rym-wrap'), main: el.querySelector('.rym-main'), meterEl: el.querySelector('.rym-meter'),
+      rhymesEl: el.querySelector('.rym-rhymes'), rhymesBody: el.querySelector('.rym-rbody'), input: el.querySelector('.rym-q'),
       query: '', target: null, rhymes: null, more: {}, scan: null, scanKey: '', stanza: null, menu: null, sheet: null,
       updT: 0, typeT: 0, defT: 0, pollT: 0, dirty: false, skipFollow: false, fallback: false,
     };

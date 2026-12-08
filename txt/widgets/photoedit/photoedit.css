@@ -24,6 +24,7 @@
 .pe-lbl { font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-faint); white-space: nowrap; }
 .pe-sub { font-size: 12px; color: var(--text-muted); }
 .pe-hint { margin: 0; font-size: 12px; line-height: 1.4; color: var(--text-muted); }
+.pe-hint.pe-flash { color: var(--text); }
 
 /* ------------------------------------------------------------ controls */
 .pe-ib {
@@ -133,10 +134,8 @@
 }
 
 /* start: where the photo comes from */
-.pe-start { position: absolute; inset: 0; overflow: auto; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 20px 16px; background: var(--surface); }
-.pe-start > * { width: 100%; max-width: 460px; }
-.pe-start > :first-child { margin-top: auto; }
-.pe-start > :last-child { margin-bottom: auto; }
+.pe-start { position: absolute; inset: 0; overflow: auto; display: flex; padding: 20px 16px; background: var(--surface); }
+.pe-start-in { margin: auto; width: 100%; max-width: 460px; display: flex; flex-direction: column; gap: 12px; }
 .pe-pick {
   display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 30px 16px; cursor: pointer; text-align: center; line-height: 1.35;
   color: var(--text-muted); background: var(--surface-2); border: 1.5px dashed var(--border); border-radius: var(--radius-lg, 10px);

@@ -2055,7 +2055,7 @@
   function saveTplHtml() {
     var t = trip();
     if (!t) return '';
-    var n = Model.liveItems(t).filter(function (it) { return it.s !== 'x'; }).length;
+    var n = Model.makeTemplate(t, 'x', 'x', nowS()).it.length; // an item per traveler collapses to one entry
     return sheetHead('Save as a template') +
       '<label class="pk-lbl" for="pk-stn">Template name</label><input id="pk-stn" class="pk-in" type="text" data-sf="nm" value="' + esc((U.saveNm != null ? U.saveNm : Model.tripName(t) + ' list')) + '" maxlength="60" data-autofocus>' +
       '<div class="pk-togs"><button type="button" class="pk-tog' + (U.saveAu ? ' on' : '') + '" data-act="st-au" role="switch" aria-checked="' + !!U.saveAu + '">' +

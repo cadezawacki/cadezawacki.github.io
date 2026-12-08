@@ -941,7 +941,7 @@
     }
     // Bank descriptions → payees: control chars and card / reference numbers out, ALL CAPS → Title Case.
     function tidyPayee(s) {
-      var t = cleanPayee(s).split(' ').filter(function (w) { return !/^(?:#|x|\*|no\.?|ref:?|id:?)?\d{4,}$/i.test(w) && !/^\*+\d+$/.test(w); }).join(' ');
+      var t = cleanPayee(String(s == null ? '' : s).replace(/(^|\s)#\d+(?=\s|$)/g, '$1')).split(' ').filter(function (w) { return !/^(?:(?:#|x|\*|no\.?|ref:?|id:?)?\d{4,}|#\d+)$/i.test(w) && !/^\*+\d+$/.test(w); }).join(' ');
       if (!/[a-z]/.test(t) && /[A-Z].*[A-Z].*[A-Z]/.test(t)) {
         t = t.toLowerCase().replace(/(^|[\s\-\/&(])([a-z\u00E0-\u00FF])/g, function (x, a, b) { return a + b.toUpperCase(); });
       }
@@ -1326,7 +1326,8 @@
     var prev = line.number > 1 ? doc.line(line.number - 1).text : null, next = line.number < doc.lines ? doc.line(line.number + 1).text : null;
     var plan = M.insertPlan(line.text, line.from, line.to, prev, next, text);
     ed.dispatch({ changes: { from: plan.from, to: plan.to, insert: plan.insert }, selection: { anchor: plan.from + plan.cursor }, scrollIntoView: true, userEvent: 'input.ledger' });
-    toast(M.monthLabel(P.month) + ' summary inserted — Ctrl+Z to undo', 'success', 2200);
+    var coarse = window.matchMedia && matchMedia('(pointer: coarse)').matches;
+    toast(M.monthLabel(P.month) + ' summary inserted' + (coarse ? '' : ' — Ctrl+Z to undo'), 'success', 2200);
   }
 
   // ---- rendering: shared bits -------------------------------------------------------------------
@@ -1765,12 +1766,12 @@
       '<button type="button" data-act="imp-mode" data-v="split" class="' + (c.mode === 'split' ? 'on' : '') + '">Debit &amp; credit</button></div>' +
       (c.mode === 'split' ? '<div class="lg-frow">' + sel('debit', 'Debit (money out)', true) + sel('credit', 'Credit (money in)', true) + '</div>' : sel('amount', 'Amount')) +
       '<div class="lg-frow">' + sel('cat', 'Category', true) +
-      '<label class="lg-f"><span class="lg-micro">Account</span><span class="lg-inw"><span class="lg-adorn">@</span><input class="lg-in" data-i="acct" value="' + esc(c.acct) + '" list="lg-dl-acct" placeholder="' + esc(S.acct) + ' (default)" autocomplete="off" autocapitalize="off" spellcheck="false"></span></label></div>' +
+      '<label class="lg-f"><span class="lg-micro">Account</span><span class="lg-inw"><span class="lg-adorn">@</span><input class="lg-in" data-i="acct" value="' + esc(c.acct) + '" list="lg-dl-acct" placeholder="' + esc(S.acct) + '" autocomplete="off" autocapitalize="off" spellcheck="false"></span></label></div>' +
       '<label class="lg-check"><input type="checkbox" data-i="flip"' + (c.flip ? ' checked' : '') + '> Flip signs (the export shows spending as positive)</label>' + datalists();
     var it = I.items || [], n = { new: 0, dup: 0, bad: 0 }, on = 0;
     it.forEach(function (x) { n[x.status]++; if (x.on && x.status !== 'bad') on++; });
     h += '<div class="lg-impsum"><span><b>' + n.new + '</b> new</span><span><b>' + n.dup + '</b> already in the ledger</span>' + (n.bad ? '<span class="neg"><b>' + n.bad + '</b> unreadable</span>' : '') +
-      '<span class="lg-sp"></span><button type="button" class="lg-link small" data-act="imp-all">All</button><button type="button" class="lg-link small" data-act="imp-none">None</button></div>';
+      '<span class="lg-impsel"><button type="button" class="lg-link small" data-act="imp-all">All</button><button type="button" class="lg-link small" data-act="imp-none">None</button></span></div>';
     h += '<div class="lg-card lg-list lg-implist">' + it.slice(0, 300).map(function (x, i) {
       return '<label class="lg-irow st-' + x.status + '"><input type="checkbox" data-imp="' + i + '"' + (x.on && x.status !== 'bad' ? ' checked' : '') + (x.status === 'bad' ? ' disabled' : '') + '>' +
         '<span class="lg-rdate">' + esc(x.date ? M.fmtDate(x.date, today().slice(0, 4)) : '—') + '</span>' +
@@ -2224,6 +2225,8 @@
     P.keepScroll = false;
     var ae = document.activeElement, fk = ae && P.main.contains(ae) ? ae.getAttribute('data-k') || ae.getAttribute('data-f') : null;
     var fsel = fk && ae.selectionStart != null ? [ae.selectionStart, ae.selectionEnd] : null;
+    // A button that was focused (keyboard use) gets its twin back, else the panel keeps focus so Escape still works.
+    var fact = !fk && ae && P.main.contains(ae) ? [ae.getAttribute('data-act'), ae.getAttribute('data-v'), ae.getAttribute('data-cat')] : null;
     P.recList = null;
     var showTabs = R.status === 'ok' && !!L;
     P.main.innerHTML = P.sheet ? sheetHtml()
@@ -2234,6 +2237,12 @@
     if (fk) {
       var f = q('[data-k="' + fk + '"]') || q('[data-f="' + fk + '"]');
       if (f) { try { f.focus({ preventScroll: true }); if (fsel && f.setSelectionRange) f.setSelectionRange(fsel[0], fsel[1]); } catch (x) {} }
+      else try { P.main.focus({ preventScroll: true }); } catch (x) {}
+    } else if (fact) {
+      var sel = fact[0] ? '[data-act="' + fact[0] + '"]' + (fact[1] != null ? '[data-v="' + fact[1] + '"]' : '') + (fact[2] != null ? '[data-cat="' + fact[2] + '"]' : '') : '';
+      var tw = null;
+      try { tw = sel ? q(sel) : null; } catch (x) {}
+      try { (tw || P.main).focus({ preventScroll: true }); } catch (x) {}
     }
     drawCharts();
     fitAdorns();

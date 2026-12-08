@@ -2905,8 +2905,9 @@
     var box = q('.pxs-xbox'), bw = box.clientWidth || 240, bh = box.clientHeight || 180;
     var s = Math.min(bw / r.w, bh / r.h, 1 * Math.max(1, Math.floor(Math.min(bw / r.w, bh / r.h))));
     img.style.width = Math.max(1, Math.round(r.w * s)) + 'px'; img.style.height = Math.max(1, Math.round(r.h * s)) + 'px';
-    q('.pxs-xdim').textContent = r.w + '×' + r.h + (ui.xKind === 'gif' ? ' · ' + proj.frames.length + (proj.frames.length === 1 ? ' frame' : ' frames') : '');
-    q('.pxs-xsize').textContent = fmtBytes(r.blob.size);
+    var nf = ui.xKind === 'png' ? 0 : proj.frames.length;
+    q('.pxs-xdim').textContent = r.w + '×' + r.h;
+    q('.pxs-xsize').textContent = (nf ? nf + (nf === 1 ? ' frame · ' : ' frames · ') : '') + fmtBytes(r.blob.size);
   }
   function exportName(ext) { return slug(proj.name) + (ui.xKind === 'sheet' && ext !== 'gif' ? '-sheet' : '') + '.' + ext; }
   function exportAction(act) {

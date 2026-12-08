@@ -402,7 +402,7 @@ button.pk-chip { cursor: pointer; min-height: 30px; touch-action: manipulation; 
   .pk-ib.sm { width: 38px; height: 38px; }
   .pk-back { width: 44px; height: 44px; }
   .pk-in { font-size: 16px; } /* no iOS zoom on focus */
-  .pk-wchip, .pk-tchip { min-height: 40px; }
+  .pk-wchip, .pk-tchip, button.pk-chip { min-height: 40px; }
   .pk-seg button { min-height: 38px; }
   .pk-mini-t, .pk-qauto { min-height: 36px; padding: 4px 10px; }
   .pk-grip { width: 48px; height: 46px; }

@@ -467,6 +467,11 @@
       return Math.round(ms / 1000);
     }
     function activeMs(run, now) { return run.active + (run.status === 'running' ? Math.max(0, now - run.runFrom) : 0); }
+    // Time spent training: the running time without the get-ready lead-in.
+    function trainMs(tl, run, now) {
+      var prep = tl.lead && tl.steps.length && tl.steps[0].k === 'prep' ? Math.min(run.ran[0] || 0, tl.lead) : 0;
+      return Math.max(0, activeMs(run, now || 0) - prep);
+    }
     function view(tl, run, now) {
       var pos = posAt(tl, run, now), n = tl.steps.length, i = stepIndexAt(tl, pos);
       var st = i < n ? tl.steps[i] : null, left = st ? st.at + st.d * 1000 - pos : 0;
@@ -601,7 +606,7 @@
     }
     function entryFromRun(tl, run, info) {
       return makeEntry({
-        id: info.id, at: run.started, day: localKey(run.started), rid: info.rid, n: info.name, durMs: run.active,
+        id: info.id, at: run.started, day: localKey(run.started), rid: info.rid, n: info.name, durMs: trainMs(tl, run),
         plan: Math.round((tl.total - tl.lead) / 1000), w: workDone(tl, run), frac: completion(tl, run),
         done: run.status === 'done', nowS: info.nowS,
       });
@@ -775,7 +780,7 @@
       expand: expand, totalSecs: totalSecs, phaseSums: phaseSums, label: label, describe: describe, exercises: exercises,
       getAt: getAt, removeAt: removeAt, moveTo: moveTo, moveStep: moveStep,
       stepIndexAt: stepIndexAt, newRun: newRun, posAt: posAt, update: update, start: start, pause: pause, resume: resume,
-      toggle: toggle, skip: skip, back: back, stop: stop, completion: completion, workDone: workDone, activeMs: activeMs, view: view,
+      toggle: toggle, skip: skip, back: back, stop: stop, completion: completion, workDone: workDone, activeMs: activeMs, trainMs: trainMs, view: view,
       stepCues: stepCues, cuesBetween: cuesBetween, catchUp: catchUp, cueText: cueText,
       toMs: toMs, fromMs: fromMs, isKey: isKey, addDays: addDays, diffDays: diffDays, dow: dow, weekStart: weekStart,
       localKey: localKey, fmtDay: fmtDay, monthGrid: monthGrid,

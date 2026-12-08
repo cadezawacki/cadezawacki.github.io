@@ -393,8 +393,8 @@
         center = '<div class="ct-cr"><div class="ct-pile"><div class="ct-stack">' + (cb || '<span class="ct-c slot sm"></span>') + '</div><span class="ct-ml">crib · ' + (g.dealer === 0 ? 'yours' : 'CPU’s') + '</span></div>' +
           '<div class="ct-pile">' + (cutMine ? '<button type="button" class="ct-deckbtn' + (S.hintAct === 'cut' ? ' hint' : '') + '" data-act="cut" aria-label="Cut the deck">' + backHtml('deck') + '</button>' : backHtml('deck')) +
           '<span class="ct-ml">' + (cutMine ? 'tap to cut' : ph === 'cut' ? 'CPU cuts' : 'deck') + '</span></div></div>';
-      } else if (ph === 'peg' || (ph === 'over' && P && !g.cnt)) {
-        var seq = S.hold && S.hold.seq ? S.hold.seq : P.seq, owners = S.hold && S.hold.seq ? S.hold.own : P.seqOwn || [];
+      } else if (ph === 'peg' || (S.hold && S.hold.seq) || (ph === 'over' && P && !g.cnt)) {
+        var seq = S.hold && S.hold.seq ? S.hold.seq : P.seq, owners = S.hold && S.hold.seq ? S.hold.own : ownersOf(P, P.seq);
         var count = S.hold && S.hold.seq ? S.hold.count : P.count;
         var cards = seq.map(function (c, k) { return cardHtml(c, 'sq o' + (owners[k] != null ? owners[k] : '') + (S.fresh === c && !S.hold ? ' in' : '') + (k === seq.length - 1 && S.hold ? ' last' : ''), ' style="--k:' + k + '"'); }).join('');
         center = '<div class="ct-cr peg"><div class="ct-pile"><div class="ct-starter">' + cardHtml(g.starter, 'sm') + '</div><span class="ct-ml">starter</span></div>' +
@@ -454,13 +454,13 @@
           var pts = 0;
           e.items.forEach(function (it) { pts += it.pts; });
           if (pts) { var txt = pegText(e.items); setSay(e.p, txt + ' · ' + pts, 'pts'); flash((e.p === 0 ? 'You: ' : 'CPU: ') + txt + ' for ' + pts, e.p === 0 ? 'good' : 'warn', 1500); SFX.score(S.snd); }
-          if (e.reset) hold = { seq: g.peg.lastSeq.slice(), own: ownersOf(g), count: 31 };
+          if (e.reset) hold = { seq: g.peg.lastSeq.slice(), own: ownersOf(g.peg, g.peg.lastSeq), count: 31 };
         }
         else if (e.t === 'go') { setSay(e.p, 'Go', ''); if (e.p === 1) flash('CPU: “Go”', '', 1100); }
         else if (e.t === 'reset') {
           var who = e.p === 0 ? 'You' : 'CPU';
           flash(who + ': ' + (e.why === 'go' ? 'go for 1' : 'last card for 1'), e.p === 0 ? 'good' : 'warn', 1400);
-          if (!hold) hold = { seq: g.peg.lastSeq.slice(), own: ownersOf(g), count: seqCount(g.peg.lastSeq) };
+          if (!hold) hold = { seq: g.peg.lastSeq.slice(), own: ownersOf(g.peg, g.peg.lastSeq), count: seqCount(g.peg.lastSeq) };
         }
         else if (e.t === 'score' && e.kind === 'heels') { flash((g.dealer === 0 ? 'You' : 'CPU') + ': his heels for 2', 'good', 1800); SFX.score(S.snd); }
         else if (e.t === 'count') {
@@ -468,7 +468,7 @@
           if (g.cnt && g.cnt.total >= 20 && g.cnt.who === 0) { burst('♣♦♠♥★', g.cnt.total === 29 ? 30 : 16); SFX.big(S.snd); }
         }
       });
-      if (hold && g.phase === 'peg') {
+      if (hold && (g.phase === 'peg' || g.phase === 'count')) {
         S.hold = hold;
         render();
         later(pace().hold, function () { S.hold = null; S.fresh = -1; render(); flow(); });
@@ -493,17 +493,14 @@
       return '';
     }
   };
-  function ownersOf(g) {
-    // owners of the cards in the last sequence, from the play history
-    var P = g.peg, own = [], seq = P.lastSeq;
-    seq.forEach(function (c) { own.push(P.played[0].indexOf(c) >= 0 ? 0 : 1); });
-    return own;
-  }
+  // who played each card of a pegging sequence
+  function ownersOf(P, seq) { return seq.map(function (c) { return P.played[0].indexOf(c) >= 0 ? 0 : 1; }); }
   function seqCount(seq) { var n = 0; seq.forEach(function (c) { var r = rankOf(c), o = r === 12 ? 1 : r + 2; n += o > 10 ? 10 : o; }); return n; }
   var PEG_NAMES = { fifteen: 'fifteen', 'thirty-one': '31', pair: 'pair', 'pair royal': 'three of a kind', 'double pair royal': 'four of a kind', run: 'run' };
   function pegText(items) { return items.map(function (it) { return it.k === 'run' ? 'run of ' + it.n : PEG_NAMES[it.k] || it.k; }).join(' + '); }
   function cribBar(g) {
     var E = S.E, ph = g.phase, hint = S.hintText ? '<div class="ct-hint">' + S.hintText + '</div>' : '';
+    if (S.hold) return '<div class="ct-msgline">' + (ph === 'peg' ? 'The count starts over' : 'All cards pegged — on to the counting') + '</div>';
     if (ph === 'discard') {
       if (g.discards[0]) return '<div class="ct-msgline">Waiting for the CPU<span class="ct-dots"></span></div>';
       var n = S.sel.length;
@@ -594,7 +591,7 @@
   function syncBoard() {
     var g = S.g, el = S.extraEl;
     if (S.gid !== 'cribbage' || !g) { if (S.boardFor) { S.boardFor = null; el.innerHTML = ''; el._h = ''; } return; }
-    var key = g.opts.target + ':' + g.rs;
+    var key = g.opts.target + ':' + S.serial;
     if (S.boardFor !== key) { S.boardFor = key; el.innerHTML = '<div class="ct-bwrap">' + boardHtml(g) + '<div class="ct-blg"><span class="p0">● you</span><span class="p1">● CPU</span></div></div>'; el._h = ''; return; }
     // move the existing pegs so they glide
     var tmp = document.createElement('div');
@@ -862,10 +859,10 @@
         r.slots[POS4[p]] = seat4(g, p, line, st, (g.dealer === p ? 'dealer' : '') + (out ? ' out' : '') + (g.maker === p ? ' maker' : ''));
       });
       var center;
-      if (ph === 'bid1' || ph === 'bid2' || (ph === 'discard' && g.turn !== 0)) {
-        var upShown = ph === 'bid1' || ph === 'discard';
+      if (ph === 'bid1' || ph === 'bid2' || ph === 'discard') {
+        var upShown = ph === 'bid1';
         center = '<div class="ct-kit"><div class="ct-kitc">' + backHtml('sm k1') + backHtml('sm k2') + (upShown ? cardHtml(g.up, 'up' + (ph === 'bid1' ? ' glow' : '')) : backHtml('up')) + '</div>' +
-          '<span class="ct-ml">' + (ph === 'bid1' ? 'up card · ' + SEAT4[g.dealer] + (g.dealer === 0 ? ' deal' : ' deals') : ph === 'bid2' ? 'turned down · ' + GLYPH[suitOf(g.up)] + ' is out' : SEAT4[g.dealer] + ' picks it up') + '</span></div>';
+          '<span class="ct-ml">' + (ph === 'bid1' ? 'up card · ' + SEAT4[g.dealer] + (g.dealer === 0 ? ' deal' : ' deals') : ph === 'bid2' ? 'turned down · ' + GLYPH[suitOf(g.up)] + ' is out' : g.dealer === 0 ? 'you picked it up' : SEAT4[g.dealer] + ' picks it up') + '</span></div>';
       } else {
         var cards = S.hold ? S.hold.trick : g.trick, winP = S.hold ? S.hold.w : (g.trick.length ? E.trickWinner(g.trick, T).p : -1);
         var info = ph === 'play' && !g.trick.length && !S.hold && g.trickNo === 0 ? '<div class="ct-info"><b>' + tr + '</b>trump</div>' : '';
@@ -1125,7 +1122,7 @@
     if (!a) return;
     var m = view().hintMarks(a) || {};
     S.hintCards = m.cards || null; S.hintAct = m.act || '';
-    S.hintText = '<b>Hint:</b> ' + view().describe(a) + (a.why ? ' — ' + esc(a.why).replace(/\b(\d+)\b/g, '$1') : '');
+    S.hintText = '<b>Hint:</b> ' + view().describe(a) + (a.why ? ' — ' + esc(a.why) : '');
     if (S.gid === 'cribbage' && a.t === 'discard' && S.g.phase === 'discard') S.sel = a.cards.slice();
     if (S.gid === 'gin' && a.t === 'discard') S.sel = [a.c];
     if (S.gid === 'euchre' && a.t === 'discard') S.sel = [a.c];
@@ -1266,7 +1263,7 @@
       if (!g) g = E.newGame(S.prefs.opts[gid], (Math.random() * 4294967296) | 0);
       S.gid = gid; S.E = E; S.g = g; S.prefs.last = gid; savePrefs();
       S.sel = []; S.lift = null; S.kb = null; S.hold = null; S.fresh = -1; S.says = {}; S.undo = null; S.newArm = null; S.alone = false; S.claim = 0; S.newCard = -1;
-      S.recorded = ''; S.recNotes = []; S.boardFor = null; S.extraEl.innerHTML = ''; S.extraEl._h = '';
+      S.serial = (S.serial || 0) + 1; S.recorded = ''; S.recNotes = []; S.boardFor = null; S.extraEl.innerHTML = ''; S.extraEl._h = '';
       clearHint();
       var evs = g.ev.splice(0);
       if (!resume && gid === 'cribbage' && g.cutDeal) setTimeout(function () { if (S && S.g === g) flash('Cut for deal: you ' + mc(g.cutDeal[0]) + ', CPU ' + mc(g.cutDeal[1]) + ' — ' + (g.dealer === 0 ? 'you deal' : 'CPU deals'), '', 2600); }, 60);
@@ -1448,7 +1445,7 @@
     });
     function onActClick(e) {
       var b = e.target.closest ? e.target.closest('button[data-act]') : null;
-      if (!b || !S || !S.g || b.disabled) return;
+      if (!b || !S || !S.g || b.disabled || S.hold) return;
       S.snd.ensure();
       view().onAct(b.getAttribute('data-act'), b.getAttribute('data-v'));
     }

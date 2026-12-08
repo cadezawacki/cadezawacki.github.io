@@ -2235,7 +2235,7 @@
     name: NAME,
     description: 'Push crates onto the docks — 60 ASCII warehouse puzzles, hints, and a level editor',
     icon: '📦',
-    tags: 'game,puzzle,crates,boxes,push,warehouse,sokoban,logic,brain,editor,levels',
+    tags: 'game,puzzle,crates,boxes,push,warehouse,box pushing,logic,brain,editor,levels',
     open: open
   });
 })();

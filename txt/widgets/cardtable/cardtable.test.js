@@ -110,9 +110,9 @@ function shellTests(T) {
   T.section('shell: saves');
   var E = require('./ct-gin.js'), g = E.newGame({ level: 'easy' }, 42);
   g.ev.push({ t: 'x' });
-  var env = M.packSave('gin', g, E.summary(g), 7);
+  var nev = g.ev.length, env = M.packSave('gin', g, E.summary(g), 7);
   T.ok(!('ev' in env.g), 'events are not saved');
-  T.eq(g.ev.length, 1, 'the live game keeps its events');
+  T.eq(g.ev.length, nev, 'the live game keeps its events');
   var back = JSON.parse(JSON.stringify(env));
   T.ok(M.readSave(back, 'gin'), 'a save reads back');
   T.ok(E.normGame(M.readSave(back, 'gin').g), 'and the engine accepts it');

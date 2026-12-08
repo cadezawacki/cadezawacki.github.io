@@ -1824,7 +1824,7 @@
     });
     if (h !== S.resSig) { S.resSig = h; S.resEl.innerHTML = h; }
     var w = wxShown(s), D = Math.floor(s.d), pop = s.c.length, beds = housing(s);
-    var date = '<b>' + SEASONS[seasonOf(D)].name + ' ' + dayOfSeason(D) + '</b><i>Y' + yearOf(D) + '</i><span class="cl-wx"><em>' + esc(w.ch) + '</em>' + esc(w.name) + '</span>';
+    var date = '<b>' + SEASONS[seasonOf(D)].name + ' ' + dayOfSeason(D) + '</b><i>Y' + yearOf(D) + '</i><span class="cl-wx">' + esc(w.name) + '</span>';
     if (date !== S.dateSig) { S.dateSig = date; S.dateEl.innerHTML = date; S.dateEl.title = dateText(D) + ', ' + w.name.toLowerCase(); }
     var pm = '<i>Pop</i><b>' + pop + '</b><u>/' + beds + '</u>';
     if (pm !== S.popSig) { S.popSig = pm; S.popEl.innerHTML = pm; S.popEl.classList.toggle('warn', pop > beds); }
@@ -2083,7 +2083,6 @@
     h += '<div class="cl-jobs">';
     JOB_ORDER.forEach(function (j) {
       var n = counts[j] || 0, sl = j === 'builder' ? sitesOf(s) * 3 : slots[j] || 0;
-      if (j !== 'builder' && j !== 'forager' && !sl && !n) return;
       var right = '';
       if (j === 'forager') right = '<span class="cl-faint">anyone without a job</span>';
       else {
@@ -2092,7 +2091,8 @@
           return '<button type="button" data-a="pri" data-id="' + j + '" data-n="' + i + '" class="' + (p === i ? 'on' : '') + '" aria-pressed="' + (p === i) + '"' + (s.auto ? '' : ' aria-disabled="true"') + '>' + l + '</button>';
         }).join('') + '</span>';
       }
-      h += '<div class="cl-job"><span><b>' + JOBS[j].name + '</b><i>' + n + (j === 'builder' ? (sl ? ' · ' + plural(sitesOf(s), 'site') : ' · nothing to build') : j === 'forager' ? '' : ' / ' + sl) + '</i></span>' + right + '</div>';
+      var bl = JOBS[j].bld, info = j === 'builder' ? (sl ? ' · ' + plural(sitesOf(s), 'site') : ' · nothing to build') : j === 'forager' ? '' : sl || n ? ' / ' + sl : ' · no ' + DEF[bl].name.toLowerCase() + ' yet';
+      h += '<div class="cl-job' + (j !== 'builder' && j !== 'forager' && !sl && !n ? ' idle' : '') + '"><span><b>' + JOBS[j].name + '</b><i>' + n + info + '</i></span>' + right + '</div>';
     });
     h += '</div>';
     void cs;
@@ -2105,7 +2105,7 @@
     TECHS.forEach(function (t) {
       var done = tech(s, t.id), cur = s.tech.cur === t.id, okT = techOk(s, t.id), st;
       if (done) st = '<span class="cl-ok">✓ ' + shortDate(s.tech.done[t.id]) + '</span>';
-      else if (cur) st = '<span class="cl-bar"><s style="width:' + Math.min(100, s.tech.pts / t.cost * 100) + '%"></s></span><i>' + Math.floor(s.tech.pts) + '/' + t.cost + '</i>' + btn('research', 'Stop', ' data-id=""', 'ghost');
+      else if (cur) st = '<span class="cl-pbar"><s style="width:' + Math.min(100, s.tech.pts / t.cost * 100) + '%"></s></span><i>' + Math.floor(s.tech.pts) + '/' + t.cost + '</i>' + btn('research', 'Stop', ' data-id=""', 'ghost');
       else if (okT) st = btn('research', 'Research · ' + t.cost, ' data-id="' + t.id + '"');
       else st = '<span class="cl-faint">needs ' + t.req.filter(function (q) { return !tech(s, q); }).map(function (q) { return TECH[q].name; }).join(', ') + '</span>';
       h += '<div class="cl-tech' + (done ? ' done' : cur ? ' cur' : '') + '"><div><b>' + esc(t.name) + '</b><span>' + esc(t.info) + '</span></div><div class="cl-ts">' + st + '</div></div>';
