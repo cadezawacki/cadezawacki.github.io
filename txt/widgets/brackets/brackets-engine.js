@@ -874,6 +874,9 @@
     if (x.ff && w < 2) w += 3;
     var sa = x.sa == null || x.sa === '' || !isFinite(+x.sa) ? null : +x.sa, sb = x.sb == null || x.sb === '' || !isFinite(+x.sb) ? null : +x.sb;
     if (sa == null || sb == null) sa = sb = null;
+    // scores that contradict the winner are dropped (a winner may tie on score: shoot-outs)
+    var ww = w % 3;
+    if (sa != null && ((ww === 0 && sa < sb) || (ww === 1 && sb < sa) || (ww === 2 && sa !== sb))) sa = sb = null;
     p.r[mid] = [M.a, M.b, sa, sb, w];
     return p;
   }

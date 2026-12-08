@@ -628,6 +628,16 @@ test('participants: parsing a pasted list', function () {
   ok(!E.started(T));
 });
 
+test('results: scores that contradict the winner are dropped', function () {
+  var T = mkT('se', 4), B = E.build(T);
+  eq(E.resultPatch(B, 'W1-0', { w: 'b', sa: 3, sb: 1 }).r['W1-0'].slice(2), [null, null, 1]);
+  eq(E.resultPatch(B, 'W1-0', { w: 'b', sa: 2, sb: 2 }).r['W1-0'].slice(2), [2, 2, 1]);
+  eq(E.resultPatch(B, 'W1-0', { w: 'a', sa: 5, sb: 1, ff: 1 }).r['W1-0'].slice(2), [5, 1, 3]);
+  var R = mkT('rr', 4), BR = E.build(R), id = BR.ms[0].id;
+  eq(E.resultPatch(BR, id, { w: 'd', sa: 2, sb: 1 }).r[id].slice(2), [null, null, 2]);
+  eq(E.resultPatch(BR, id, { w: 'd', sa: 1, sb: 1 }).r[id].slice(2), [1, 1, 2]);
+});
+
 test('labels: a match against a bye names whoever reaches it', function () {
   var T = E.create({ fmt: 'de', names: ['Ada', 'Bea', 'Cyd', 'Dev', 'Eli'].map(function (n) { return { n: n }; }) });
   var md = E.markdown(T, E.build(T), { bracket: 'tree' });

@@ -2864,7 +2864,7 @@
       if (U.ppTurn) { U.ppTurn = null; render(); return; }
       if (U.present && document.fullscreenElement !== U.el) { setPresent(false); return; }
       if (typing && t.value) { t.blur(); U.root.focus({ preventScroll: true }); return; }
-      if (U.mode === 'lib' && U.ed && U.ed.escape && U.ed.escape()) return;
+      if (U.mode === 'lib') { if (!(U.ed && U.ed.escape && U.ed.escape())) leaveLib(null); return; }   // the library: back where you came from
       close();
       return;
     }

@@ -1723,10 +1723,21 @@
 
   // ---- the daily reminder (once a day per device, while the app is open) -----------
   function notifyOk() { try { return !!window.Notification && Notification.permission === 'granted'; } catch (e) { return false; } }
-  // The one place a reminder is shown (swap in a shared alert API here): a system notification when
-  // allowed, else a toast while the page is visible. → true when it was shown.
+  // The one place a reminder is shown: a system notification when allowed (through the shared
+  // CadeAlerts API, so it goes via the service worker and a tap opens the garden), else a toast
+  // while the page is visible. → true when it was shown.
   function notify(title, body) {
-    if (notifyOk()) { try { new Notification(title, { body: body, tag: 'cade-garden' }); return true; } catch (e) {} }
+    if (notifyOk()) {
+      var CA = window.CadeAlerts;
+      if (CA && typeof CA.notify === 'function') {
+        try {
+          Promise.resolve(CA.notify('🌱 ' + title, { body: body, tag: 'cade-garden', data: { kind: 'cade-garden' },
+            onClick: function () { open(); } })).catch(function () {});
+          return true;
+        } catch (e) {}
+      }
+      try { new Notification(title, { body: body, tag: 'cade-garden' }); return true; } catch (e) {}
+    }
     if (document.hidden) return false;
     toast(title + (body ? ' · ' + body : ''), 'info', 5000);
     return true;

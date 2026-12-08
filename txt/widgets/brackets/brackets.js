@@ -769,7 +769,7 @@
     setPref('last', { fmt: F.fmt, game: F.game });
     U.form = null;
     openTour(T.id);
-    toast('Created — tap a match to enter its result', 'success');
+    toast(F.fmt === 'sw' ? 'Created — pair round 1 to start' : 'Created — tap a match to enter its result', 'success');
   }
   function sample() {
     var names = ['Ada [Reds], 2010', 'Bea [Blues], 1950', 'Cyd [Reds], 1890', 'Dev [Greens], 1840', 'Eli [Blues], 1790', 'Fay [Greens], 1720', 'Gus [Reds], 1660', 'Hal [Blues], 1600'];
@@ -897,7 +897,7 @@
     if (up.length) { head('up', 'Up now', up.length); rows(up); }
     if (later.length) { head('later', 'Later', later.length); rows(later); }
     if (done.length) { head('done', 'Done', done.length); rows(done); }
-    fill('mempty', items.length ? '' : '<div class="bk-empty bk-empty-s"><p class="bk-sub">' + (B.f === 'sw' && !B.swiss.rounds.length ? (spectator ? 'The first round isn’t paired yet.' : 'Pair round 1 to make the first matches.') + '</p>' + (spectator ? '' : btn('pair', 'Pair round 1', { cls: 'bk-primary' })) : 'No matches here.</p>') + '</div>');
+    fill('mempty', items.length ? '' : '<div class="bk-empty bk-empty-s"><p class="bk-sub">' + (B.f === 'sw' && !B.swiss.rounds.length ? (spectator ? 'The first round isn’t paired yet.' : 'Tap “Pair round 1” above to make the first matches.') + '</p>' : 'No matches here.</p>') + '</div>');
     if (U.vl) U.vl.set(items);
   }
 
@@ -919,8 +919,8 @@
     var hl = spectator ? W.follow : U.hl[T.id];
     if (B.f === 'sw') {
       var S = B.swiss;
-      fill('stop', '<div class="bk-row bk-swtop">' + (S.canPair && !spectator ? btn('pair', 'Pair round ' + S.next, { cls: 'bk-primary', icon: 'shuffle' }) : '') +
-        '<span class="bk-hint">' + (S.complete ? 'All ' + S.R + ' rounds played.' : S.rounds.length ? 'Round ' + S.rounds.length + ' of ' + S.R + (S.canPair ? ' is complete.' : ' in play.') : 'Pair the first round to begin.') +
+      fill('stop', '<div class="bk-row bk-swtop">' +
+        '<span class="bk-hint">' + (S.complete ? 'All ' + S.R + ' rounds played.' : S.rounds.length ? 'Round ' + S.rounds.length + ' of ' + S.R + (S.canPair ? ' is complete.' : ' in play.') : spectator ? 'The first round isn’t paired yet.' : 'Pair the first round to begin.') +
         ' Ties: Buchholz, then Sonneborn–Berger, then wins.</span></div>' + standingsHead('sw'));
       fill('tables', '');
       var items = S.rows.map(function (r) { return { k: 'r' + r.i, h: 40, sig: [r.rank, r.tie, r.n, r.pts, r.w, r.d, r.l, r.bh, r.sb, r.out, hl === r.i].join('|'), html: function () { return standingsRow(r, 'sw', hl); } }; });

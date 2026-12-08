@@ -73,7 +73,17 @@ function _clockRemaining(hhmm) {
 }
 function _timerNotify(title, body, noToast) {
   try { navigator.vibrate && navigator.vibrate([120, 60, 120]); } catch {}
-  try { if (window.Notification && Notification.permission === 'granted') { new Notification(title, { body }); return; } } catch {}
+  try {
+    if (window.Notification && Notification.permission === 'granted') {
+      // Shared CadeAlerts path first: a service-worker notification (Android throws on the constructor).
+      const CA = window.CadeAlerts;
+      if (CA && typeof CA.notify === 'function') {
+        Promise.resolve(CA.notify(title, { body, tag: 'cade-timer', renotify: true, data: { kind: 'cade-timer' } })).catch(() => {});
+        return;
+      }
+      new Notification(title, { body }); return;
+    }
+  } catch {}
   if (!noToast) showToast(body, 'success', 4000);
 }
 function _timerPrime() {
