@@ -283,7 +283,9 @@
 
 /* ---- narrow: grid on top, the side panel below ---- */
 .hx-root.narrow .hx-main { flex-direction: column; }
-.hx-root.narrow .hx-side { flex: 0 0 42%; border-left: none; border-top: 1px solid var(--border); }
+/* ratios on a zero basis: a percentage basis is indefinite in nested flex columns */
+.hx-root.narrow .hx-gridwrap { flex: 58 1 0; }
+.hx-root.narrow .hx-side { flex: 42 1 0; min-height: 0; overflow: hidden; border-left: none; border-top: 1px solid var(--border); }
 .hx-root.narrow .hx-side.min { flex: 0 0 auto; }
 .hx-root.narrow .hx-side.min .hx-pane { display: none; }
 .hx-root.narrow .hx-side.min .hx-tabs { border-bottom: none; }
