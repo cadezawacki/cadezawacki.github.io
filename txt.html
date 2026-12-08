@@ -7964,8 +7964,19 @@ function showImageMenu(x, y, mime, b64, hash, posOf) {
   const editItem = hash
     ? [{ label: '✏️ Open in Whiteboard…', run: () => withDraw('__drawEditByHash', () => window.__drawEditByHash(hash)) }]
     : [{ label: '✏️ Draw on this image…', run: () => withDraw('__drawImportImage', () => window.__drawImportImage(mime, b64)) }];
+  // Photo Edit (lazy widget) opens this picture and replaces it in place on save.
+  const photoItem = posOf ? [{ label: '📸 Edit photo…', run: () => {
+    const go = () => { const p = posOf(); try { window.__photoEdit.openAt(p != null ? p : openPos); } catch {} };
+    if (window.__photoEdit) { go(); return; }
+    const stub = (typeof WIDGETS !== 'undefined') ? WIDGETS.find(x => x.name === 'Photo Edit') : null;
+    if (!stub) { showToast('Photo Edit module not available', 'error', 2500); return; }
+    try { stub.open(); } catch {}
+    let n = 0;
+    const t = setInterval(() => { if (window.__photoEdit) { clearInterval(t); go(); } else if (++n > 50) clearInterval(t); }, 100);
+  } }] : [];
   openMenu([
     ...editItem,
+    ...photoItem,
     ...alignItems,
     { label: 'Copy image', run: () => {
         try {

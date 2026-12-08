@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "2026.12.08-1",
+  "version": "2026.12.08-2",
   "modules": [
     {
       "id": "crawler",
@@ -4311,6 +4311,194 @@
         "widgets/redline/vendor/three.module.min.js",
         "widgets/redline/vendor/LICENSE"
       ]
+    },
+    {
+      "id": "rhyme",
+      "type": "widget",
+      "name": "Rhyme & Meter",
+      "description": "Scan a stanza’s meter and rhyme scheme as you write; find perfect, near and multi-syllable rhymes offline",
+      "icon": "🪶",
+      "tags": "rhyme,rhymes,rhyming,meter,metre,scansion,syllables,stress,poem,poetry,poet,lyrics,lyricist,songwriting,iambic,pentameter,sonnet,haiku,verse,slant rhyme,assonance",
+      "entry": "widgets/rhyme/rhyme.js",
+      "css": "widgets/rhyme/rhyme.css",
+      "precache": [
+        "widgets/rhyme/rhyme-data.txt"
+      ]
+    },
+    {
+      "id": "reqlab",
+      "type": "widget",
+      "name": "Request Lab",
+      "description": "A small API client: send HTTP requests, read JSON responses, save collections, import and copy cURL",
+      "icon": "🔌",
+      "tags": "api,http,rest,request,requests,curl,fetch,json,client,headers,endpoint,webhook,graphql,cors,developer,dev,test api,environment,variables",
+      "entry": "widgets/reqlab/reqlab.js",
+      "css": "widgets/reqlab/reqlab.css"
+    },
+    {
+      "id": "ledger",
+      "type": "widget",
+      "name": "Ledger",
+      "description": "Plain-text budgeting in a note: balances, budgets, recurring bills, charts and bank CSV import",
+      "icon": "📒",
+      "tags": "ledger,budget,budgeting,money,finance,expenses,spending,income,accounts,balance,transactions,bank,csv,import,envelope,recurring,bills,plain text accounting",
+      "entry": "widgets/ledger/ledger.js",
+      "css": "widgets/ledger/ledger.css"
+    },
+    {
+      "id": "photoedit",
+      "type": "widget",
+      "name": "Photo Edit",
+      "description": "Crop, straighten, adjust, mark up and redact photos before they go in a note — exports strip location data",
+      "icon": "📸",
+      "tags": "photo,photo editor,edit photo,image,image editor,picture,crop,rotate,straighten,flip,resize,scale,adjust,exposure,brightness,contrast,saturation,warmth,sharpen,annotate,markup,mark up,arrow,box,circle,highlight,highlighter,text,label,steps,numbered,redact,blur,pixelate,hide faces,faces,privacy,exif,metadata,location,gps,compress,file size,jpeg,png,webp,camera,screenshot,paste,share",
+      "entry": "widgets/photoedit/photoedit.js",
+      "css": "widgets/photoedit/photoedit.css"
+    },
+    {
+      "id": "pixel",
+      "type": "widget",
+      "name": "Pixel Studio",
+      "description": "Pixel art and sprites — layers, frames, onion skin, palettes; export PNG, sprite sheets and GIFs",
+      "icon": "🖌️",
+      "tags": "pixel,pixel art,sprite,sprites,sprite sheet,8-bit,16-bit,retro,art,draw,drawing,paint,editor,animation,animate,frames,gif,png,palette,dither,tiles,game art,icon",
+      "entry": "widgets/pixel/pixel.js",
+      "css": "widgets/pixel/pixel.css",
+      "precache": [
+        "widgets/pixel/pixel-gif.js"
+      ]
+    },
+    {
+      "id": "piano",
+      "type": "widget",
+      "name": "Piano & Synth",
+      "description": "Synth keyboard — piano, organ, pads, bells & more; scales, chords, metronome; record melodies into the note",
+      "icon": "🎹",
+      "tags": "piano,keyboard,synth,synthesizer,music,instrument,play,notes,chords,scales,learn,organ,electric piano,strings,pad,bells,midi,record,melody,metronome,wav,karplus",
+      "entry": "widgets/piano/piano.js",
+      "css": "widgets/piano/piano.css"
+    },
+    {
+      "id": "nightsky",
+      "type": "widget",
+      "name": "Night Sky",
+      "description": "Sky chart for any place and time: stars, constellations, planets & the Moon — what’s up tonight, offline",
+      "icon": "🌌",
+      "tags": "night sky,stars,constellations,planets,moon,astronomy,stargazing,sky chart,planisphere,tonight,twilight,milky way,red light",
+      "entry": "widgets/nightsky/nightsky.js",
+      "css": "widgets/nightsky/nightsky.css",
+      "precache": [
+        "widgets/nightsky/nightsky-data.js"
+      ]
+    },
+    {
+      "id": "ambience",
+      "type": "widget",
+      "name": "Ambience Mixer",
+      "description": "Mix rain, thunder, waves, wind, birds, a fire, a café, a train and noise — presets, sleep timer, saved mixes",
+      "icon": "🎚️",
+      "tags": "ambience,ambient,ambient sound,background noise,sounds,soundscape,mixer,rain,thunder,storm,wind,ocean,waves,stream,river,birds,forest,crickets,night,fireplace,fire,cafe,coffee shop,train,fan,white noise,pink noise,brown noise,clock,sleep,focus,study,relax,timer,audio",
+      "entry": "widgets/ambience/ambience.js",
+      "css": "widgets/ambience/ambience.css",
+      "precache": [
+        "widgets/ambience/ambience-synth.js"
+      ]
+    },
+    {
+      "id": "intervals",
+      "type": "widget",
+      "name": "Interval Trainer",
+      "description": "Workout intervals — build routines, run them with a big timer, beeps and spoken cues; log, streak, calendar",
+      "icon": "🏋️",
+      "tags": "interval,intervals,interval timer,workout,exercise,fitness,hiit,tabata,emom,circuit,training,gym,timer,rounds,sets,stretching,running,plank,routine,streak,boxing,round timer",
+      "entry": "widgets/intervals/intervals.js",
+      "css": "widgets/intervals/intervals.css"
+    },
+    {
+      "id": "people",
+      "type": "widget",
+      "name": "People",
+      "description": "Keep in touch — who’s due for a call, birthdays coming up, notes, gift ideas and a timeline; vCard import",
+      "icon": "👥",
+      "tags": "people,contacts,crm,personal crm,keep in touch,friends,family,birthday,birthdays,anniversary,reminder,call,catch up,relationships,network,vcard,vcf,address book,gift ideas,notes",
+      "entry": "widgets/people/people.js",
+      "css": "widgets/people/people.css"
+    },
+    {
+      "id": "countdowns",
+      "type": "widget",
+      "name": "Countdowns",
+      "description": "Big cards counting down to (or up from) dates that matter — trips, birthdays, paydays; synced",
+      "icon": "⌛",
+      "tags": "countdown,countdowns,count down,days until,days since,count up,birthday,anniversary,vacation,trip,event,deadline,payday,weekend,new year,timer,date,until,since,age",
+      "entry": "widgets/countdowns/countdowns.js",
+      "css": "widgets/countdowns/countdowns.css",
+      "precache": [
+        "widgets/countdowns/countdowns-ui.js"
+      ],
+      "eager": true
+    },
+    {
+      "id": "packing",
+      "type": "widget",
+      "name": "Packing Lists",
+      "description": "Smart packing checklists from trip, travelers & forecast — check off together, templates, insert into the note",
+      "icon": "🧳",
+      "tags": "packing,packing list,pack,trip,travel,vacation,holiday,luggage,suitcase,carry-on,checklist,travel checklist,weather,forecast,beach,camping,ski,business trip,road trip,family,kids,baby,template",
+      "entry": "widgets/packing/packing.js",
+      "css": "widgets/packing/packing.css",
+      "precache": [
+        "widgets/packing/packing-rules.js"
+      ]
+    },
+    {
+      "id": "crates",
+      "type": "widget",
+      "name": "Crate Pusher",
+      "description": "Push crates onto the docks — 60 ASCII warehouse puzzles, hints, and a level editor",
+      "icon": "📦",
+      "tags": "game,puzzle,crates,boxes,push,warehouse,box pushing,logic,brain,editor,levels",
+      "entry": "widgets/crates/crates.js",
+      "css": "widgets/crates/crates.css",
+      "precache": [
+        "widgets/crates/crates-levels.js"
+      ]
+    },
+    {
+      "id": "cardtable",
+      "type": "widget",
+      "name": "Card Table",
+      "description": "Cribbage, Gin Rummy, Spades and Euchre vs CPUs (easy/normal/hard) — hints, undo on Easy, records, resume",
+      "icon": "♣️",
+      "tags": "game,cards,card games,cribbage,gin,gin rummy,rummy,spades,euchre,tricks,cpu,partners,board,classic",
+      "entry": "widgets/cardtable/cardtable.js",
+      "css": "widgets/cardtable/cardtable.css",
+      "precache": [
+        "widgets/cardtable/ct-cribbage.js",
+        "widgets/cardtable/ct-gin.js",
+        "widgets/cardtable/ct-spades.js",
+        "widgets/cardtable/ct-euchre.js"
+      ]
+    },
+    {
+      "id": "colony",
+      "type": "widget",
+      "name": "Colony",
+      "description": "Run an ASCII settlement that lives on while you’re away — seasons, jobs, caravans, bandit raids and research",
+      "icon": "🏕️",
+      "tags": "game,sim,idle,colony,settlement,village,city builder,strategy,survival,seasons,farming,trade,caravan,raid,research,ascii",
+      "entry": "widgets/colony/colony.js",
+      "css": "widgets/colony/colony.css"
+    },
+    {
+      "id": "dailyhub",
+      "type": "widget",
+      "name": "Daily Hub",
+      "description": "Every daily puzzle in one place — today’s status, streaks, a calendar of completions; tap to play",
+      "icon": "📆",
+      "tags": "daily,dailies,daily puzzle,puzzles,streak,streaks,today,calendar,heatmap,tracker,word of the day,crossword,sudoku,word guess,games,hub",
+      "entry": "widgets/dailyhub/dailyhub.js",
+      "css": "widgets/dailyhub/dailyhub.css"
     }
   ]
 }

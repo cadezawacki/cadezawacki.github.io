@@ -41,6 +41,11 @@
     try { var v = JSON.parse(Cade.store.get(k) || 'null'); return v == null ? d : v; } catch (e) { return d; }
   }
   function writeJSON(k, v) { try { Cade.store.set(k, JSON.stringify(v)); } catch (e) {} }
+  // Daily Hub: note in the shared log Cade.store 'cade-daily-log' that today's word was shown.
+  function logSeen() {
+    var w = S && data && S.dayOff === 0 && prefs.tab === 'word' ? wordFor(0) : null, d = new Date(), k = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+    try { var L = JSON.parse(Cade.store.get('cade-daily-log') || '{}') || {}; if (!w || (L.prompts && L.prompts[k])) return; (L.prompts = L.prompts || {})[k] = { r: w.w }; Cade.store.set('cade-daily-log', JSON.stringify(L)); } catch (e) {}
+  }
   function loadPrefs() {
     var p = readJSON(PREFS_KEY, {}) || {};
     if (p.tab === 'word' || p.tab === 'prompt' || p.tab === 'favs') prefs.tab = p.tab;
@@ -237,6 +242,7 @@
       '<div class="pr-pos">' + esc(w.pos) + '</div>' +
       '<div class="pr-def">' + esc(w.def) + '</div>' +
       '<div class="pr-ex">' + esc(w.ex) + '</div>';
+    logSeen();
   }
 
   function renderChips() {
@@ -335,7 +341,7 @@
     var b = e.target.closest && e.target.closest('button');
     if (!b || !S || !data) return;
     if (b.classList.contains('pr-tab')) {
-      prefs.tab = b.getAttribute('data-tab'); savePrefs(); renderTabs();
+      prefs.tab = b.getAttribute('data-tab'); savePrefs(); renderTabs(); logSeen();
       if (prefs.tab === 'favs') renderFavs();
       if (prefs.tab === 'prompt') renderPrompt();
       return;
