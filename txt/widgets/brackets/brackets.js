@@ -347,6 +347,7 @@
         var p = PN.decodeLink(m[tid], GAME);
         if (!p || !getT(tid)) { setLive(tid, null); if (p && PN.hostHere(p)) { try { var s = PN.connect({ party: p, role: 'host', name: 'Organizer', mode: 'host' }); s.start().then(function () { s.end(); }); } catch (e) { /* ignore */ } } return; }
         if (!PN.hostHere(p)) { setLive(tid, null); return; }
+        if (PN.inUse(p, PN.HOST)) return;   // another tab of this browser is sharing it
         connectHost(tid, p);
       });
     }).catch(function () { /* offline: try next time */ });
@@ -365,9 +366,13 @@
   }
   function dropWatched(payload) { sset(K_WATCHED, watchedList().filter(function (w) { return w.p !== payload; })); }
   function watchParty(party) {
-    // the organizer's own device opening its link: open the tournament instead
+    // The organizer opening their own link where no other tab is sharing it: open the
+    // tournament (sharing resumes). With another tab sharing it, watch it like anyone.
     var m = liveMap();
-    for (var tid in m) { var p = PN.decodeLink(m[tid], GAME); if (p && p.id === party.id && getT(tid)) { openTour(tid); return; } }
+    for (var tid in m) {
+      var p = PN.decodeLink(m[tid], GAME);
+      if (p && p.id === party.id && getT(tid) && !PN.inUse(p, PN.HOST)) { reconnectHosts(); openTour(tid); return; }
+    }
     stopWatch();
     var w = W = { party: party, s: null, V: null, T: null, B: null, status: 'connecting', roster: [], ended: false, peek: null, tab: '', follow: null, live: true, t0: Date.now(), tries: 0, sent: {} };
     try { w.follow = JSON.parse(ssGet(SS_FOLLOW + party.id) || 'null'); } catch (e) { w.follow = null; }
@@ -1689,6 +1694,8 @@
       }
       body += '<div class="bk-row bk-sfoot"><span class="bk-hint">Closing Brackets pauses the live view until you open it again.</span><span class="bk-sp"></span>' +
         btn('stoplive', U.armed === 'stop' ? 'Tap again to stop' : 'Stop sharing', { cls: 'bk-small bk-danger-q' + (U.armed === 'stop' ? ' is-armed' : '') }) + '</div>';
+    } else if (liveMap()[T.id] && PN && (function (lp) { return lp && PN.inUse(lp, PN.HOST); })(PN.decodeLink(liveMap()[T.id], GAME))) {
+      body += '<div class="bk-note">This tournament is being shared live from another tab of this browser. Manage the live link there.</div>';
     } else {
       if (h.can) body += '<p class="bk-sub">A live link shows the bracket, schedule and standings on anyone’s phone and updates as you enter results. Viewers can follow a player and, if you allow it, report scores for you to approve.</p>' +
         btn('golive', 'Share live', { cls: 'bk-primary bk-wide', icon: 'live' }) + toggle('d.rep', !!T.m.rep, 'Viewers can report scores', 'You approve each report');

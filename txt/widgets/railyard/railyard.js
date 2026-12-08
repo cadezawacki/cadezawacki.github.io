@@ -16,7 +16,7 @@
  * track and paint sheds (locked track that recolors trains rolling through).
  * Later chapters add platforms that keep a train for a few ticks (one at a time).
  *
- * 50 original levels in five chapters (railyard-levels.js, loaded on demand),
+ * 49 original levels in five chapters (railyard-levels.js, loaded on demand),
  * each with a reference solution checked in railyard.test.js; the solver
  * below (lays track only where a train actually goes) proves most pars are
  * the fewest pieces possible. Stars: delivered; at or under par; the level's
@@ -2724,7 +2724,7 @@
 
   Cade.registerWidget({
     name: NAME,
-    description: 'Lay track so every train reaches its station: points, paint sheds, signals, 50 levels and a workshop',
+    description: 'Lay track so every train reaches its station: points, paint sheds, signals, 49 levels and a workshop',
     icon: '🚂',
     tags: 'game,puzzle,train,railway,track,logic,levels,sandbox,editor',
     open: open

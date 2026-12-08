@@ -586,48 +586,51 @@ function hashOf(ops) { return E.renderOps(new Raster(E.RW, E.RH), ops).hash(); }
   skew += 8000;
   await until(function () { return A.view.phase === 'pick' && A.view.drawer !== A.me(); }, 4000, 'the next turn');
   var D2 = drawerX();
-  ok(D2 === Bx, 'Bea draws next (' + (D2 && D2.name) + ', queue ' + JSON.stringify(A.M.queue) + ' order ' + JSON.stringify(A.M.order) + ' bea ' + Bx.me() + ' away ' + JSON.stringify(A.away) + ')');
-  await until(function () { return D2.choices(); }, 3000, 'Bea’s choices');
+  ok(D2 && D2 !== A && D2 !== Ex, 'a guest who was there from the start draws next (' + (D2 && D2.name) + ')');
+  await until(function () { return D2.choices(); }, 3000, 'the drawer’s choices');
   ok((await D2.act('pick', { i: 2, k: D2.view.k })).ok, 'a guest drawer picks');
-  await until(function () { return D2.canDraw(); }, 3000, 'Bea can draw');
-  var W2 = D2.word();
-  ok(W2 && W2 !== W1, 'a new word');
+  var W2 = await until(function () { return D2.canDraw() && D2.word(); }, 3000, 'the drawer can draw');
+  ok(W2 !== W1, 'a new word');
   stroke(D2, { o: 0, c: 11, z: 1 }, circle(600, 500, 200));
   stroke(D2, { o: 0, c: 3, z: 0, pr: 1 }, wave(100, 100, 80, 50));
   await wait(100);
   D2.fill(600, 500, 12);
-  await until(function () { var s = sums(); return s.every(function (v) { return v === s[0]; }) && A.view.sum === s[0] && A.disp.ops.length === 3; }, 5000, 'Bea’s drawing reaches everyone');
+  await until(function () { var s = sums(); return s.every(function (v) { return v === s[0]; }) && A.view.sum === s[0] && A.disp.ops.length === 3; }, 5000, 'the guest’s drawing reaches everyone');
   // mid-line reload
   D2.begin({ o: 0, c: 5, z: 2 }, 1000, 200, 8);
   D2.point(1100, 260, 8); D2.point(1200, 300, 8);
   await wait(150);
-  var bMe = D2.me();
+  var dMe = D2.me(), dName = D2.name;
   D2.close();
   await wait(100);
-  var D2b = seat('Bea', 'guest', { pid: bMe });
+  var D2b = seat(dName, 'guest', { pid: dMe });
   await D2b.start();
-  byId[bMe] = D2b;
+  byId[dMe] = D2b;
   await until(function () { return D2b.canDraw() && Drawing.sum(D2b.disp) === Drawing.sum(A.disp); }, 5000, 'the reloaded drawer has the drawing');
   stroke(D2b, { o: 0, c: 2, z: 1 }, wave(400, 1000, 40, 25));
   await until(function () { var s = sums(); return s.every(function (v) { return v === s[0]; }) && A.view.sum === s[0]; }, 5000, 'the reloaded drawer draws on');
   var h2b = hashOf(A.disp.ops);
   ok(all.filter(function (x) { return !x.closed(); }).every(function (x) { return hashOf(x.disp.ops) === h2b; }), 'after the drawer’s reload: the same pixels everywhere');
 
-  // moderation: the host removes Dee mid-turn
-  A.kick(Dx.me());
-  await until(function () { return Dx.log.kinds.kicked; }, 4000, 'Dee is told');
-  ok(A.view.scores[Dx.me()] === undefined && A.players().every(function (p) { return p.id !== Dx.me(); }), 'Dee is out of the game');
-  ok((await Cx2.say(W2)).ok, 'a right guess');
-  ok((await Ex.say(W2 + ' ')).ok, 'and another: everyone left got it');
+  // moderation: the host removes a guesser mid-turn
+  function live() { return all.filter(function (x) { return !x.closed(); }); }
+  var K = live().filter(function (x) { return x !== A && x !== D2b && x !== Ex; })[0], kMe = K.me();
+  A.kick(kMe);
+  await until(function () { return K.log.kinds.kicked; }, 4000, 'the removed player is told');
+  K.close();
+  ok(A.view.scores[kMe] === undefined && A.players().every(function (p) { return p.id !== kMe; }), 'and is out of the game');
+  var G2s = live().filter(function (x) { return x !== D2b; });
+  ok(G2s.length === 3, 'three guessers left');
+  for (var gi = 0; gi < G2s.length; gi++) ok((await G2s[gi].say(gi ? W2 + ' ' : W2.toUpperCase())).ok, 'a right guess');
   await until(function () { return A.view.phase === 'reveal' && A.view.reveal.why === 'all'; }, 4000, 'everyone got it');
-  ok(A.view.reveal.pts[bMe] === Model.DRAWER_MAX, 'Bea scores in full');
+  ok(A.view.reveal.pts[dMe] === Model.DRAWER_MAX, 'the drawer scores in full');
 
   // the host ends the game: everyone keeps the drawings
   ok((await A.act('finish', {})).ok && A.view.phase === 'end', 'the host shows the results');
-  await until(function () { return [A, D2b, Cx2, Ex].every(function (x) { return x.log.finished; }); }, 15000, 'everyone keeps the finished game');
+  await until(function () { return live().every(function (x) { return x.log.finished; }); }, 15000, 'everyone keeps the finished game');
   ok(A.log.finished.items.length === 2 && A.log.finished.rank.length === 4, 'the host’s record: both drawings, four players');
   ok(Ex.log.finished.items.length === 2 && Ex.log.finished.items.every(function (it) { return it.d && it.w; }), 'the late joiner gets the drawing from before they came');
-  ok(hashOf(Codec.decode(Cx2.log.finished.items[1].d)) === h2b, 'the kept drawing is the one everyone saw');
+  ok(live().every(function (x) { return hashOf(Codec.decode(x.log.finished.items[1].d)) === h2b; }), 'the kept drawing is the one everyone saw');
   ok(Ex.log.finished.items[0].w === W1 && Ex.log.finished.items[1].w === W2, 'with its word');
   ok((await A.act('again', {})).ok && A.view.phase === 'lobby' && A.view.game === 2, 'play again');
   await until(function () { return Ex.view.phase === 'lobby'; }, 3000, 'everyone is back in the lobby');

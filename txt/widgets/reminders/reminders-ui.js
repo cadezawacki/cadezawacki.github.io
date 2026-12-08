@@ -1,4 +1,5 @@
-/* Reminders panel — loaded by reminders.js on first open (with reminders-ui.css).
+/* Reminders panel — loaded by reminders.js on first open (with reminders-ui.css), next to
+ * reminders-alert.js, whose `host` it gets (engine, snooze menu, chime test, notifications).
  *
  * Pure parts (exported for node tests):
  *   parseQuick(text, nowTs)  the quick-add box's natural language: "call mom at 6pm",
@@ -9,6 +10,8 @@
  *                            gets stored is an absolute time (or a daily / weekdays / weekly rule).
  *   toICS(rem, nowTs)        one reminder as an .ics calendar file with a VALARM, so the OS
  *                            calendar can ring it while the app is closed.
+ *   withItemOps(engine)      the engine's panel operations: updateItem, deleteItem, restoreItem,
+ *                            past (the last 24 h with each one's fate), dismissPast.
  *
  * The panel: a "Next" readout, quick add (live preview, chips, a picker), then Needs attention,
  * Today, Tomorrow, This week, Later, Recurring and a collapsible Past 24h. Managed reminders edit
@@ -300,7 +303,77 @@
     return lines.map(foldLine).join('\r\n') + '\r\n';
   }
 
-  var Q = { parseQuick: parseQuick, cleanMsg: cleanMsg, toICS: toICS, foldLine: foldLine, icsEsc: icsEsc, nextRecurStart: nextRecurStart };
+  // A doc-token style label for a recurrence ("daily 08:30", "every Mon 09:00").
+  function recurLabel(rec) {
+    var t = pad2(rec.hh) + ':' + pad2(rec.mm);
+    if (rec.kind === 'daily') return 'daily ' + t;
+    if (rec.kind === 'weekdays') return 'weekdays ' + t;
+    return 'every ' + DOW_NAMES[rec.dow] + ' ' + t;
+  }
+
+  // =====================================================================
+  // The engine's item operations, on top of reminders.js's core (idempotent)
+  // =====================================================================
+  function withItemOps(E) {
+    if (E.past) return E;
+    var x = E._x, M = x.M, K = M.KEYS;
+    function find(id) { return E.items().filter(function (it) { return it.id === id; })[0] || null; }
+    // A schedule change gets a fresh id: occurrence keys carry the id, so the edited
+    // reminder can ring even where the old one already did (fired keys can't be unset).
+    E.updateItem = function (id, patch) {
+      var it = find(id);
+      if (!it) return null;
+      var sched = ('at' in patch && patch.at !== it.at) || ('recur' in patch && JSON.stringify(M.normRecur(patch.recur)) !== JSON.stringify(it.recur));
+      if (!sched) { x.mutate({ t: 'patch', id: id, patch: patch }); return find(id); }
+      var n = M.normalizeItem(Object.assign({}, it, patch, { id: M.newId(), done: false, from: x.now() }));
+      if (!n) return null;
+      if (n.recur) n.at = null;
+      x.mutate({ t: 'del', id: id }, { t: 'add', item: n });
+      return n;
+    };
+    // Deleting a reminder that is ringing is a dismissal of it.
+    E.deleteItem = function (id) {
+      var it = find(id);
+      if (!it) return null;
+      x.mutate({ t: 'del', id: id });
+      var keys = Object.keys(E._state().alerts).filter(function (k) { return k === 'm:' + id || k.indexOf('m:' + id + '@') === 0; });
+      if (keys.length) E.ack(keys);
+      return it;
+    };
+    E.restoreItem = function (it) {
+      var n = M.normalizeItem(it);
+      if (n) x.mutate({ t: 'add', item: n });
+      return n;
+    };
+    function dismissed() { return M.normalizeTsMap(M.parseJSON(x.store.get(K.dismissed), {})); }
+    E.dismissPast = function (key) {
+      var d = dismissed(), t = x.now();
+      d[key] = t;
+      x.store.set(K.dismissed, JSON.stringify(M.pruneTsMap(d, 25 * HOUR, 200, t)));
+    };
+    // The last 24 h, newest first, each with its fate: snoozed, done, active, rang or missed.
+    E.past = function (t) {
+      t = t == null ? x.now() : t;
+      var nd = new Date(t), dis = dismissed(), st = E._state(), snoozed = {}, rows = [];
+      st.items.forEach(function (it) { if (it.snoozeOf) snoozed[it.snoozeOf] = it.at; });
+      function add(r) {
+        if (r.at == null || r.at > t || r.at <= t - DAY || dis[r.key]) return;
+        delete r.snoozeOf; delete r.done;
+        r.status = snoozed[r.key] ? 'snoozed' : st.acked[r.key] ? 'done' : st.alerts[r.key] ? 'active' : E.isFired(r.key) ? 'rang' : 'missed';
+        if (snoozed[r.key]) r.snoozedTo = snoozed[r.key];
+        rows.push(r);
+      }
+      x.sources().forEach(function (s) {
+        if (s.recur) M.recentOccurrences(s.recur, nd).forEach(function (at) { if (!(s.from && at < s.from)) add(x.occ(s, at)); });
+        else add(x.occ(s, s.at));
+      });
+      rows.sort(function (a, b) { return b.at - a.at; });
+      return rows.slice(0, 60);
+    };
+    return E;
+  }
+
+  var Q = { parseQuick: parseQuick, cleanMsg: cleanMsg, toICS: toICS, foldLine: foldLine, icsEsc: icsEsc, nextRecurStart: nextRecurStart, recurLabel: recurLabel, withItemOps: withItemOps };
   if (typeof module !== 'undefined' && module.exports) module.exports = Q;
   if (typeof window === 'undefined' || typeof window.Cade === 'undefined') return;
 
@@ -324,7 +397,7 @@
   var UI_KEY = 'cade-reminders-ui';
 
   function open(host) {
-    var H = host, M = H.M, E = H.engine, esc = H.esc;
+    var H = host, M = H.M, E = withItemOps(H.engine), esc = H.esc;
     if (P && P.el && P.el.isConnected) {
       if (Cade.isMinimized && Cade.isMinimized(P.el) && Cade.restorePanel) Cade.restorePanel(P.el);
       renderAll(true);
@@ -515,7 +588,7 @@
       if (r.kind === 'doc') return 'this note';
       return '';
     }
-    function rowSig(r) { return [r.key, r.at, r.msg, r.room || '', r.status || '', r.recur ? M.recurLabel(r.recur) : '', r.snoozeOf ? 1 : 0].join('|'); }
+    function rowSig(r) { return [r.key, r.at, r.msg, r.room || '', r.status || '', r.recur ? recurLabel(r.recur) : '', r.snoozeOf ? 1 : 0].join('|'); }
     function renderList(force) {
       var t = now(), nd = new Date(t);
       var alerts = E.alerts(), up = E.upcoming(t), past = E.past(t);

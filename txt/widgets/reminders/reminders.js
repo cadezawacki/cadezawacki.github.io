@@ -596,26 +596,16 @@
   document.addEventListener('cade-room-switched', function () { docCache.act = null; docCache.rooms = {}; });
 
   // ---- write gate: let the boot-time pull land before any automatic write (whole-blob LWW) ----
-  var writeReady = !(store.get('cade-sync-key') && store.get('cade-firebase-url'));
-  var blobSeen = { items: false, fired: false };
+  var writeReady = !(store.get('cade-sync-key') && store.get('cade-firebase-url')), blobSeen = {};
   function openGate() { if (writeReady) return; writeReady = true; if (engine) { engine.flush(); schedule(); } }
   if (!writeReady) setTimeout(openGate, 6000);
-
   var engine = null;
-  var firedBlob = Cade.syncedBlob('reminders-fired', {
-    onChange: function (data) {
-      blobSeen.fired = true;
-      if (engine) { engine.absorbFired(data); if (blobSeen.items) openGate(); schedule(); }
-    },
-  });
-  var itemsBlob = Cade.syncedBlob('reminders', {
-    onChange: function (data) {
-      blobSeen.items = true;
-      if (engine) { engine.absorbItems(data); if (blobSeen.fired) openGate(); schedule(); }
-    },
-  });
-  // Read-only: passing no onChange leaves the calendar module's handler alone.
-  var calBlob = Cade.syncedBlob('calendar');
+  function onBlob(name, other, absorb) {
+    return { onChange: function (data) { blobSeen[name] = 1; if (engine) { engine[absorb](data); if (blobSeen[other]) openGate(); schedule(); } } };
+  }
+  var firedBlob = Cade.syncedBlob('reminders-fired', onBlob('fired', 'items', 'absorbFired'));
+  var itemsBlob = Cade.syncedBlob('reminders', onBlob('items', 'fired', 'absorbItems'));
+  var calBlob = Cade.syncedBlob('calendar');   // read-only: no onChange leaves the calendar module's handler alone
 
   // ACTIVE = the device the user is on (tab visible AND window focused).
   function deviceActive() {
@@ -627,14 +617,13 @@
     } catch (e) { return true; }
   }
 
-  var A = null;   // reminders-alert.js, once loaded
-  var pend = { ring: null, raise: {}, clear: [] };   // what waits for it
+  var A = null, pend = { ring: null, raise: {}, clear: [] };   // reminders-alert.js once it is in; what waits for it
   engine = createEngine({
-    now: now, store: store, itemsBlob: itemsBlob, firedBlob: firedBlob,
+    now: now, store: store, itemsBlob: itemsBlob, firedBlob: firedBlob, docs: collectDoc, isActive: deviceActive,
     calData: function () { try { return calBlob.get(); } catch (e) { return null; } },
-    docs: collectDoc, isActive: deviceActive, canWrite: function () { return writeReady; },
+    canWrite: function () { return writeReady; },
     onRing: function (list, info) {
-      if (A) { A.ring(list, info); return; }
+      if (A) return A.ring(list, info);
       var p = pend.ring;   // played the moment the alert module is in
       pend.ring = !p ? { list: list, info: info } : {
         list: p.list.concat(list.filter(function (a) { return p.list.indexOf(a) < 0; })),
@@ -642,7 +631,7 @@
       };
       loadAlert().catch(quiet);
     },
-    onCleared: function (keys) { if (A) A.cleared(keys); else if (alertLoad) pend.clear = pend.clear.concat(keys); },
+    onCleared: function (keys) { if (A) A.cleared(keys); else if (lazy.alert) pend.clear = pend.clear.concat(keys); },
   });
 
   // ---- scheduling: a timer to the next due moment, a slow safety poll, and visibility/focus re-checks ----
@@ -670,12 +659,8 @@
   }
   setInterval(schedule, 30 * 1000);
   setTimeout(schedule, 2000);
-  try { document.addEventListener('visibilitychange', function () { schedule(); titleFlash(); }); } catch (e) {}
-  try { window.addEventListener('focus', function () { schedule(); titleFlash(); }); } catch (e) {}
-  try { window.addEventListener('blur', function () { titleFlash(); }); } catch (e) {}
-  setInterval(schedule, 30 * 1000);
-  setTimeout(schedule, 2000);
-  try { document.addEventListener('visibilitychange', schedule); window.addEventListener('focus', schedule); } catch (e) {}
+  document.addEventListener('visibilitychange', schedule);
+  window.addEventListener('focus', schedule);
 
   var uiRefresh = null;
   function refresh() {
@@ -685,60 +670,60 @@
     if (uiRefresh) { try { uiRefresh(); } catch (e) { console.error(e); } }
   }
 
-  // ---- lazy files: a script resolves once it has run, a stylesheet once applied (nothing shows unstyled) ----
-  function load(file) {
-    return new Promise(function (resolve, reject) {
-      var css = /\.css$/.test(file), el = document.createElement(css ? 'link' : 'script');
-      if (css) { el.rel = 'stylesheet'; el.href = BASE + file; } else { el.src = BASE + file; el.async = true; }
-      el.onload = resolve;
-      el.onerror = function () { el.remove(); reject(new Error('load failed: ' + file)); };
-      document.head.appendChild(el);
-    });
+  // ---- lazy parts: the script resolves once it has run, the stylesheet once applied (nothing shows unstyled) ----
+  var lazy = {};
+  function load(name, glob) {
+    if (window[glob]) return Promise.resolve(window[glob]);
+    return lazy[name] || (lazy[name] = Promise.all(['.css', '.js'].map(function (ext) {
+      return new Promise(function (resolve, reject) {
+        var css = ext === '.css', url = BASE + 'reminders-' + name + ext, el = document.createElement(css ? 'link' : 'script');
+        if (css) { el.rel = 'stylesheet'; el.href = url; } else { el.src = url; el.async = true; }
+        el.onload = resolve;
+        el.onerror = function () { el.remove(); (css ? resolve : reject)(new Error('load failed: ' + url)); };
+        document.head.appendChild(el);
+      });
+    })).then(function () {
+      if (!window[glob]) throw new Error('reminders-' + name + '.js missing');
+      return window[glob];
+    }).catch(function (e) { delete lazy[name]; throw e; }));
   }
-  var alertLoad = null, uiLoad = null;
-  function loadAlert() {
-    if (A) return Promise.resolve(A);
-    return alertLoad || (alertLoad = Promise.all([load('reminders-alert.css').catch(quiet), load('reminders-alert.js')]).then(function () {
-      var mod = window.__remindersAlert;
-      if (!mod) throw new Error('reminders-alert.js missing');
-      Object.keys(pend.raise).forEach(function (id) { engine.raiseExt(pend.raise[id]); });
-      pend.raise = {};
-      try { engine.check(); } catch (e) { console.error(e); }   // their first ring joins the pending one
-      A = mod;
-      var p = pend;
-      pend = { ring: null, raise: {}, clear: [] };
-      if (p.clear.length) A.cleared(p.clear);
-      if (p.ring) A.ring(p.ring.list, p.ring.info);   // the ring that brought it in: chime + notification now
-      schedule();                                    // the card, title, badges; re-arms the repeats
-      return A;
-    }).catch(function (e) { alertLoad = null; throw e; }));
-  }
-  function loadUI() {
-    if (window.__remindersUI) return Promise.resolve(window.__remindersUI);
-    return uiLoad || (uiLoad = Promise.all([load('reminders-ui.css').catch(quiet), load('reminders-ui.js')]).then(function () {
-      if (!window.__remindersUI) throw new Error('reminders-ui.js missing');
-      return window.__remindersUI;
-    }).catch(function (e) { uiLoad = null; throw e; }));
+  function loadAlert() { return A ? Promise.resolve(A) : load('alert', '__remindersAlert').then(adopt); }
+  // The alert module is in: queued raises join one check, the ring that brought it in plays (chime and
+  // system notification), and schedule() draws the card and re-arms the repeats.
+  function adopt(mod) {
+    if (A) return A;
+    Object.keys(pend.raise).forEach(function (id) { engine.raiseExt(pend.raise[id]); });
+    pend.raise = {};
+    try { engine.check(); } catch (e) { console.error(e); }
+    A = mod;
+    var p = pend;
+    pend = { ring: null, raise: {}, clear: [] };
+    if (p.clear.length) A.cleared(p.clear);
+    if (p.ring) A.ring(p.ring.list, p.ring.info);
+    schedule();
+    return A;
   }
   function openPanel() {
     try { Cade.closeAllMenus(); } catch (e) {}
-    Promise.all([loadAlert(), loadUI()]).then(function (r) { r[1].open(r[0].host); }, function () {
+    Promise.all([loadAlert(), load('ui', '__remindersUI')]).then(function (r) { r[1].open(r[0].host); }, function () {
       toast('Couldn’t load Reminders — check the connection', 'error', 3000);
     });
   }
 
-  // ---- audio: unlocked on the first gesture (Safari needs that) for the chime, then let sleep ----
+  // ---- audio: a context unlocked inside the first gesture (Safari needs that) for the chime; idle, it sleeps ----
   var audio = { ctx: null, idleT: null };
   function idleSuspend(ms) {
     clearTimeout(audio.idleT);
-    audio.idleT = setTimeout(function () { try { if (audio.ctx && audio.ctx.state === 'running') audio.ctx.suspend().catch(quiet); } catch (e) {} }, ms || 3000);
+    audio.idleT = setTimeout(function () { try { if (audio.ctx.state === 'running') audio.ctx.suspend().catch(quiet); } catch (e) {} }, ms || 3000);
   }
   function unlockAudio() {
     if (engine.settings().sound === 'off') return;
-    var AC = window.AudioContext || window.webkitAudioContext, c = audio.ctx;
-    try { if (!c && AC) c = audio.ctx = new AC(); } catch (e) {}
-    if (!c) { offUnlock(); return; }
-    try { var s = c.createBufferSource(); s.buffer = c.createBuffer(1, 1, 22050); s.connect(c.destination); s.start(0); } catch (e) {}
+    var c = audio.ctx;
+    try {
+      c = audio.ctx = c || new (window.AudioContext || window.webkitAudioContext)();
+      var s = c.createBufferSource(); s.buffer = c.createBuffer(1, 1, 22050); s.connect(c.destination); s.start(0);
+    } catch (e) {}
+    if (!c) return offUnlock();
     var done = function () { if (c.state === 'running') { offUnlock(); idleSuspend(1500); } };
     try { if (c.state !== 'running') c.resume().then(done, quiet); else done(); } catch (e) {}
   }
@@ -816,8 +801,8 @@
   takeHashAction(1500);   // after the boot-time sync has had a moment
   window.addEventListener('hashchange', function () { takeHashAction(0); });
 
-  // ---- other modules' alerts (API: reminders-alert.js). Until that file is in, raise() queues
-  //      and returns the id, clear() drops a queued raise, notify() waits; each brings it in. ----
+  // ---- other modules' alerts (API: reminders-alert.js). Until that file is in, raise() queues and
+  //      returns the id, clear() drops a queued raise, notify() waits; each call brings it in. ----
   window.CadeAlerts = {
     raise: function (def) {
       if (A) return A.raise(def);
@@ -828,7 +813,7 @@
     },
     clear: function (id) {
       if (A) return A.clear(id);
-      var had = Object.prototype.hasOwnProperty.call(pend.raise, String(id));   // nothing else of theirs can show yet
+      var had = Object.prototype.hasOwnProperty.call(pend.raise, String(id));   // nothing else of theirs shows yet
       delete pend.raise[String(id)];
       return had;
     },
