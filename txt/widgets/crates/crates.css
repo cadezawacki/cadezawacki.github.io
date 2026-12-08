@@ -92,7 +92,8 @@
 /* editor */
 .crt-edtop, .crt-tools, .crt-edmsg, .crt-edbar { display: none; }
 .crt-editing .crt-hud, .crt-editing .crt-msg, .crt-editing .crt-bar, #crates-panel .crt-editing .crt-pad { display: none; }
-.crt-editing .crt-edtop, .crt-editing .crt-tools, .crt-editing .crt-edbar { display: flex; }
+.crt-editing .crt-edtop, .crt-editing .crt-tools { display: flex; }
+.crt-editing .crt-edbar { display: flex; }
 .crt-editing .crt-edmsg { display: block; }
 .crt-edtop { align-items: center; gap: 8px; }
 .crt-name {
@@ -245,7 +246,9 @@
   #crates-panel { left: 12px !important; right: 12px; top: calc(var(--menubar-h, 36px) + 6px); }
   #crates-panel .cade-panel-body { padding: 6px 8px max(8px, env(safe-area-inset-bottom)); }
   .crt-grid { grid-template-columns: repeat(4, 1fr); }
-  .crt-edbar .crt-b2, .crt-edbar .crt-go2 { padding: 4px 7px; font-size: var(--text-xs); }
+  .crt-editing .crt-edbar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+  .crt-edbar .crt-sp { display: none; }
+  .crt-edbar .crt-b2, .crt-edbar .crt-go2 { padding: 4px 6px; }
 }
 @media (pointer: coarse) {
   .crt-tb { width: 44px; height: 42px; }

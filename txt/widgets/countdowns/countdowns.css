@@ -143,6 +143,7 @@
 .cdw-num.today { font-size: 22px; letter-spacing: 0; }
 .cdw-vs b { font-weight: inherit; }
 .cdw-dg { display: inline-block; width: 0.62em; text-align: center; letter-spacing: 0; }
+#countdowns-panel [hidden] { display: none !important; }
 .cdw-vs i { font-style: normal; font-size: 0.55em; font-weight: 600; margin-left: 1px; color: var(--text-muted); letter-spacing: 0; }
 .cdw-unit {
   font-family: var(--font-mono); font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted);
@@ -326,7 +327,7 @@
 .cdw-fv-clock.n3 .cdw-fv-u b { font-size: min(19vw, 30vh, 260px); }
 .cdw-fv-clock.one .cdw-fv-u b { font-size: min(30vw, 34vh, 300px); }
 .cdw-fv-u.s b { color: var(--hc); }
-.cdw-fv-u span {
+.cdw-fv-u > span {
   font-family: var(--font-mono); font-size: min(2.4vw, 2.4vh, 15px); font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--text-muted);
 }
 .cdw-fv-today { font-weight: 700; font-size: min(20vw, 30vh, 260px); line-height: 1; letter-spacing: -0.03em; color: var(--hc); animation: cdw-pulse 2.6s ease-in-out infinite; }
@@ -347,7 +348,7 @@
   .cdw-fv-nav { top: auto; bottom: max(14px, env(safe-area-inset-bottom)); margin-top: 0; }
   .cdw-fv-title { font-size: min(5vw, 22px); }
   .cdw-fv-sub { font-size: min(4.2vw, 18px); }
-  .cdw-fv-u span { font-size: min(3vw, 13px); }
+  .cdw-fv-u > span { font-size: min(3vw, 13px); }
 }
 
 /* ---- hover only where there is a real hover ---- */

@@ -590,7 +590,7 @@
         if (forbiddenHeader(n) || n === 'accept' || n === 'accept-language' || n === 'content-language') return;
         if (n === 'content-type') {
           var mime = lc(String(h[1]).split(';')[0].trim());
-          if (SAFE_CT.indexOf(mime) < 0) out.push('Content-Type: ' + mime);
+          if (SAFE_CT.indexOf(mime) < 0) out.push('`Content-Type: ' + mime.replace(/`/g, '') + '`');
           return;
         }
         out.push('the ' + h[0] + ' header');
@@ -620,9 +620,9 @@
       }
       var origin = e.pageOrigin || 'this page';
       var reasons = preflightReasons(b), tips = [];
-      tips.push('The API has to allow this origin: its response needs Access-Control-Allow-Origin: ' + origin + ' (or *).' +
-        (reasons.length ? ' Because of ' + reasons.join(', ') + ', the browser first sends an OPTIONS “preflight” request, and the API must answer that too.' : ''));
-      if (b.cred) tips.push('With “Send cookies” on, the API must name this origin exactly (not *) and send Access-Control-Allow-Credentials: true.');
+      tips.push('The API has to allow this origin: its response needs `Access-Control-Allow-Origin: ' + origin + '` (or `*`).' +
+        (reasons.length ? ' Because of ' + reasons.join(', ') + ', the browser first sends an `OPTIONS` “preflight” request, and the API must answer that too.' : ''));
+      if (b.cred) tips.push('With “Send cookies” on, the API must name this origin exactly (not `*`) and send `Access-Control-Allow-Credentials: true`.');
       tips.push('Try an endpoint that allows requests from any site (many public APIs do).');
       tips.push('Copy it as cURL and run it in a terminal — CORS only applies inside browsers.');
       tips.push('Or the server couldn’t be reached: check the address, and that it’s up.');
@@ -1936,6 +1936,15 @@
     return !!(P && a && P.el.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
   }
 
+  // A re-render removed the focused element: keep focus in the panel so Escape and the shortcuts still work.
+  function keepFocus() {
+    if (!P) return;
+    var a = doc().activeElement;
+    if (a && a !== doc().body && a.isConnected && P.el.contains(a)) return;
+    if (a && a !== doc().body && a.isConnected) return;   // focus moved elsewhere on purpose
+    var t = P.sheet ? q1('.rl-sheet .rl-back') : q1('.rl-root');
+    if (t) try { t.focus({ preventScroll: true }); } catch (e) {}
+  }
   function copyText(text, what) {
     var done = function () { toast((what || 'Copied') + ' — on the clipboard', 'success', 1600); };
     var fallback = function () {
@@ -2190,7 +2199,7 @@
   }
   function renderTabBody() {
     var t = q1('.rl-tabbody');
-    if (t) { t.innerHTML = tabBodyHtml(); t.setAttribute('data-tab', prefs.tab); }
+    if (t) { t.innerHTML = tabBodyHtml(); t.setAttribute('data-tab', prefs.tab); keepFocus(); }
   }
   function resolvedHtml() {
     var q = draft.req, url = q.url.trim();
@@ -2556,7 +2565,7 @@
         '<span class="rl-stat"><b>' + esc(Model.fmtMs(r.ms)) + '</b></span><span class="rl-sp"></span>' +
         '<button type="button" class="rl-ib" data-act="r-insert" title="Insert the request into the note" aria-label="Insert into the note">' + ICON.note + '</button></div>' +
         '<div class="rl-err rl-err-' + d.kind + '"><div class="rl-err-t">' + esc(d.title) + '</div><p>' + esc(d.text) + '</p>' +
-        (d.tips.length ? '<ul>' + d.tips.map(function (t) { return '<li>' + esc(t).replace(/(Access-Control-[A-Za-z-]+(?::\s*[^\s,.]+)?|OPTIONS)/g, '<code>$1</code>') + '</li>'; }).join('') + '</ul>' : '') +
+        (d.tips.length ? '<ul>' + d.tips.map(function (t) { return '<li>' + esc(t).replace(/`([^`]+)`/g, '<code>$1</code>') + '</li>'; }).join('') + '</ul>' : '') +
         '<div class="rl-err-act">' + (d.kind === 'cancel' ? '' : '<button type="button" class="rl-btn sm" data-act="copy-curl">Copy as cURL</button>') +
         '<button type="button" class="rl-btn sm" data-act="send">Try again</button></div></div>';
     }
@@ -2591,6 +2600,7 @@
     if (!box) return;
     box.innerHTML = respHtml();
     if (P.resp && !P.resp.err && prefs.rtab === 'body') renderRespBody();
+    keepFocus();
   }
   function renderRespBody() {
     var r = P.resp, el = q1('.rl-rbody');
@@ -2986,7 +2996,7 @@
   function closeSheet() {
     if (!P || !P.sheet) return false;
     var was = P.sheet;
-    if (was === 'env') { flushEnv(); P.sheet = 'envs'; renderSheet(); return true; }
+    if (was === 'env') { flushEnv(); P.sheet = 'envs'; renderSheet(); var eb = q1('.rl-sheet [data-act="env-edit"][data-id="' + P.sheetArg + '"]') || q1('.rl-sheet .rl-back'); if (eb) eb.focus({ preventScroll: true }); return true; }
     P.sheet = null;
     var root = q1('.rl-root');
     root.classList.remove('sheet-open');
@@ -2996,6 +3006,7 @@
     renderResolved();
     var focus = q1(was === 'envs' ? '.rl-env' : '.rl-crumb');
     if (focus) try { focus.focus({ preventScroll: true }); } catch (e) {}
+    keepFocus();
     return true;
   }
   function sheetHead(title, right) {
@@ -3015,6 +3026,7 @@
       case 'save': sh.innerHTML = saveHtml(); break;
     }
     sh.scrollTop = top;
+    keepFocus();
   }
 
   // library: collections + history
@@ -3608,7 +3620,7 @@
     if (document.getElementById(PANEL_ID)) { close(); return; }
     load();
     var el = Cade.mkPanel(PANEL_ID, TITLE,
-      '<div class="rl-root"><div class="rl-main"><section class="rl-req" aria-label="Request"></section><section class="rl-resp" aria-label="Response"></section></div>' +
+      '<div class="rl-root" tabindex="-1"><div class="rl-main"><section class="rl-req" aria-label="Request"></section><section class="rl-resp" aria-label="Response"></section></div>' +
       '<div class="rl-sheet" hidden></div>' +
       '<datalist id="rl-hnames">' + HEADER_NAMES.map(function (n) { return '<option value="' + n + '">'; }).join('') + '</datalist>' +
       '<datalist id="rl-ctypes">' + CTYPES.map(function (n) { return '<option value="' + n + '">'; }).join('') + '</datalist></div>');

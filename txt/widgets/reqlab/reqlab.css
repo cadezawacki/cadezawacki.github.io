@@ -492,3 +492,4 @@
   .rl-menu, .rl-dlg, .rl-dlgc { animation: none; }
   .rl-spin { animation-duration: 1.6s; }
 }
+.rl-root:focus { outline: none; }

@@ -149,7 +149,9 @@ test('expand: caps the step count; describe and exercises', function () {
   eq(M.describe(B('b-tabata')), '8 × 20s/10s');
   eq(M.describe(B('b-hiit')), '10 × 30s/30s');
   eq(M.describe(B('b-circuit')), '8 exercises · 3 sets');
-  eq(M.describe(B('b-emom')), '4 × 1m/1m/1m');
+  eq(M.describe(B('b-emom')), '4 rounds · 3 exercises');
+  eq(M.describe(routine([grp(3, [iv('work', 40), iv('work', 20)])])), '3 rounds · 2 exercises');
+  eq(M.describe(routine([grp(1, [iv('work', 40), iv('rest', 20)])])), '40s/20s');
   eq(M.describe(B('b-plank')), '17 intervals');
   eq(M.describe(routine([iv('work', 5)])), '1 interval');
   eq(M.describe(routine([grp(2, [iv('work', 5)]), grp(3, [iv('work', 5)])])), '2 groups · 5 intervals');

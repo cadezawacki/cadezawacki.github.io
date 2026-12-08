@@ -224,7 +224,7 @@
     html += '<div class="cdw-facts">' + factsHtml(c, st) + '</div>';
     html += '<button type="button" class="cdw-btn primary wide" data-act="focus" data-id="' + c.id + '">' + FOCUS_SVG + ' Focus view</button>';
     html += '<div class="cdw-sec">Into the note</div><div class="cdw-acts">' +
-      '<button type="button" class="cdw-btn" data-act="ins-text" title="Insert “' + esc(M.lineBody(c, Date.now(), cfg(), false)) + '” at the cursor">Insert text</button>' +
+      '<button type="button" class="cdw-btn" data-act="ins-text" title="Insert “' + esc(M.plainLine(c, Date.now(), cfg())) + '” at the cursor">Insert text</button>' +
       '<button type="button" class="cdw-btn" data-act="ins-live" title="A line that keeps itself up to date">Insert live line</button>' +
       '<button type="button" class="cdw-btn" data-act="copy">Copy</button>' +
       (navigator.share ? '<button type="button" class="cdw-btn" data-act="share">Share…</button>' : '') + '</div>' +
@@ -331,11 +331,12 @@
           '<input class="cdw-in" type="date" data-f="d" min="1000-01-01" max="9999-12-31" value="' + esc(M.isKey(f.d) ? f.d : '') + '"></label>' +
         '<label class="cdw-fld"><span class="cdw-lbl">Time <small>optional</small></span><span class="cdw-inrow">' +
           '<input class="cdw-in" type="time" data-f="tm" value="' + esc(f.tm) + '">' +
-          (f.tm ? '<button type="button" class="cdw-ib sm" data-act="f-tm-x" aria-label="All day (clear the time)" title="All day">×</button>' : '') + '</span></label>' +
+          '<button type="button" class="cdw-ib sm" data-act="f-tm-x" aria-label="All day (clear the time)" title="All day"' + (f.tm ? '' : ' hidden') + '>×</button></span></label>' +
       '</div>' +
       '<label class="cdw-lbl" for="cdw-f-tz">Time zone</label><div class="cdw-inrow">' +
         '<input id="cdw-f-tz" class="cdw-in" data-f="tz" list="cdw-zones" autocomplete="off" spellcheck="false" placeholder="Your local time" value="' + esc(f.tz) + '">' +
-        (f.tz ? '<button type="button" class="cdw-ib sm" data-act="f-tz-x" aria-label="Use local time" title="Local time">×</button>' : '<button type="button" class="cdw-btn sm" data-act="f-tz-me" title="Pin it to this zone">Mine</button>') +
+        '<button type="button" class="cdw-ib sm" data-act="f-tz-x" aria-label="Use local time" title="Local time"' + (f.tz ? '' : ' hidden') + '>×</button>' +
+        '<button type="button" class="cdw-btn sm" data-act="f-tz-me" title="Pin it to this zone"' + (f.tz ? ' hidden' : '') + '>Mine</button>' +
       '</div><p class="cdw-help" data-hint="tz">' + zoneHint(f) + '</p>' +
       '<div class="cdw-lbl">Repeats</div>' + seg('f-rep', [['n', 'Once'], ['y', 'Yearly'], ['m', 'Monthly'], ['w', 'Weekly']], f.rep);
     if (f.rep === 'y') {
@@ -560,7 +561,7 @@
   function insertText(c) {
     var ed = editorOk();
     if (!ed) return;
-    var text = M.lineBody(c, Date.now(), cfg(), false), sel = ed.state.selection.main;
+    var text = M.plainLine(c, Date.now(), cfg()), sel = ed.state.selection.main;
     ed.dispatch({ changes: { from: sel.from, to: sel.to, insert: text }, selection: { anchor: sel.from + text.length }, scrollIntoView: true, userEvent: 'input.countdowns' });
     toast('Inserted — Ctrl+Z to undo', 'success', 1600);
   }
@@ -673,13 +674,22 @@
     if (k === 'tz' || k === 'tm' || k === 'd') {
       var h = P.main.querySelector('[data-hint="tz"]');
       if (h) h.innerHTML = zoneHint(f);
+      syncClears(f);
     }
   }
+  // Show / hide the × and “Mine” buttons in place. Never re-render here: a
+  // change event fires on blur, between the mousedown and the click on
+  // whatever was tapped next, and a re-render would swallow that click.
+  function syncClears(f) {
+    var q = function (a) { return P.main.querySelector('[data-act="' + a + '"]'); }, set = function (el, hide) { if (el && el.hidden !== hide) el.hidden = hide; };
+    set(q('f-tm-x'), !f.tm);
+    set(q('f-tz-x'), !f.tz);
+    set(q('f-tz-me'), !!f.tz);
+  }
   function onChange(e) {
-    // A picked time / cleared field shows or hides its × button.
     var t = e.target, f = P && P.form, k = t && t.getAttribute && t.getAttribute('data-f');
     if (!f || !k) return;
-    if ((k === 'tm' || k === 'tz') && !!f[k] !== !!P.main.querySelector(k === 'tm' ? '[data-act="f-tm-x"]' : '[data-act="f-tz-x"]')) render();
+    if (f[k] !== t.value) onInput(e);   // some pickers only fire change
   }
   function onKey(e) {
     if (!P || isMin() || F) return;

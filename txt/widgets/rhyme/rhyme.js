@@ -1035,9 +1035,26 @@
       rows.forEach(function (r, i) { r.rhyme = sch[i]; });
       var letters = schemeString(sch);
       var form = real.length >= 2 ? schemeForm(letters, meter.loose ? '' : meter.name) : '';
-      if (real.length === 3 && syl.join('-') === '5-7-5') { meter.name = 'Haiku'; meter.note = '5-7-5 syllables'; meter.loose = false; meter.haiku = true; if (form === 'Unrhymed') form = ''; }
+      var nat = real.map(function (r) { return r.scan.readings[0].W.length; });
+      if (real.length === 3 && (syl.join('-') === '5-7-5' || nat.join('-') === '5-7-5')) {
+        meter.name = 'Haiku'; meter.note = '5-7-5 syllables'; meter.syllabic = true;
+        if (form === 'Unrhymed') form = '';
+        if (syl.join('-') !== '5-7-5') real.forEach(applyNatural);
+      } else if (meter.loose) real.forEach(applyNatural);
       if (form === 'Blank verse' && meter.name === 'Iambic pentameter') meter.name = 'Blank verse';
       return { rows: rows, meter: meter, scheme: letters, form: form, totals: totals, lines: real.length };
+    }
+    // A line read with each word's own (first) pronunciation and no meter: marks follow word stress.
+    function applyNatural(r) {
+      var rd = r.scan.readings[0], n = 0;
+      r.reading = rd;
+      r.words.forEach(function (wd, wi) {
+        var v = rd.picks[wi];
+        wd.used = v.e; wd.sync = false;
+        wd.syl = v.W.map(function (w) { n++; return { w: w, beat: w === 'S' || w === 's' || w === 'M' ? 1 : 0, conflict: false, footEnd: false }; });
+      });
+      r.syllables = n;
+      r.feet = 0;
     }
     function uniq(a) { var o = [], s = {}; a.forEach(function (x) { if (!s[x]) { s[x] = 1; o.push(x); } }); return o.sort(function (x, y) { return x - y; }); }
 
@@ -1463,7 +1480,7 @@
       '</div>';
     // lines
     html += '<div class="rm-lines" role="list">';
-    var showMeter = prefs.show === 'meter' && !m.loose;
+    var showMeter = prefs.show === 'meter' && !m.loose && !m.syllabic;
     sc.rows.forEach(function (row, ri) {
       var ln = stz.lines[ri];
       if (row.blank) { html += '<div class="rm-row rm-blank" role="listitem"></div>'; return; }

@@ -446,6 +446,8 @@
       return (lead ? lead + ' ' : '') + phrase(card, st, cfg, { coarse: live });
     }
     function liveLine(card, now, cfg) { return lineBody(card, now, cfg, true) + ' ' + MARK + card.id; }
+    // Plain words for “Insert text”: “12 days until Lisbon trip”.
+    function plainLine(card, now, cfg) { return phrase(card, status(card, now), cfg, {}); }
     function shareText(card, now, cfg, h12) {
       var st = status(card, now);
       return lineBody(card, now, cfg, false) + ' — ' + whenLine(card, st.occ, h12, true);
@@ -472,6 +474,29 @@
       return { text: changed ? lines.join('\n') : text, changed: changed };
     }
     function hasLines(text) { return typeof text === 'string' && MARK_RE.test(text); }
+    // Editor changes that turn `a` into `b` when only whole lines changed in
+    // place (what refreshText does): one change per line, trimmed to the part
+    // that differs so a caret elsewhere on the line stays put. Null if the
+    // line counts differ.
+    function lineChanges(a, b) {
+      var la = a.split('\n'), lb = b.split('\n'), out = [], pos = 0;
+      if (la.length !== lb.length) return null;
+      for (var i = 0; i < la.length; i++) {
+        var x = la[i], y = lb[i];
+        if (x !== y) {
+          var p = 0, n = Math.min(x.length, y.length);
+          while (p < n && x.charCodeAt(p) === y.charCodeAt(p)) p++;
+          var q = 0;
+          while (q < n - p && x.charCodeAt(x.length - 1 - q) === y.charCodeAt(y.length - 1 - q)) q++;
+          // never split a surrogate pair
+          if (p > 0 && /[\ud800-\udbff]/.test(x.charAt(p - 1))) p--;
+          if (q > 0 && /[\udc00-\udfff]/.test(x.charAt(x.length - q))) q--;
+          out.push({ from: pos + p, to: pos + x.length - q, insert: y.slice(p, y.length - q) });
+        }
+        pos += x.length + 1;
+      }
+      return out;
+    }
 
     // Where a line lands: on the cursor's line when it is blank, else after it.
     // → { from, to, insert, cursor } (cursor = offset of the end inside insert).
@@ -732,7 +757,7 @@
       weekdaysBetween: weekdaysBetween, workdaysLeft: workdaysLeft, weekendOf: weekendOf, ymd: ymd, ymdWords: ymdWords, weeksWords: weeksWords,
       dhms: dhms, hmWords: hmWords,
       nextOcc: nextOcc, prevOcc: prevOcc, targetMs: targetMs, status: status, milestone: milestone, display: display,
-      yearSuffix: yearSuffix, phrase: phrase, whenLine: whenLine, repeatLabel: repeatLabel, lineBody: lineBody, liveLine: liveLine,
+      yearSuffix: yearSuffix, phrase: phrase, whenLine: whenLine, repeatLabel: repeatLabel, lineBody: lineBody, liveLine: liveLine, plainLine: plainLine, lineChanges: lineChanges,
       shareText: shareText, refreshText: refreshText, hasLines: hasLines, insertPlan: insertPlan,
       sections: sections, flatOrder: flatOrder, notes: notes,
       remindAt: remindAt, dueReminders: dueReminders, nextReminder: nextReminder, nextMidnight: nextMidnight,
@@ -836,19 +861,33 @@
 
   // ---- live lines in the open note -----------------------------------------------
   // → Promise of the number of lines changed (0 when nothing to do / not possible).
+  // A room goes through roomsApi.write (compare-and-swap, one undo step). The
+  // local, unsynced note has no room name, so it gets the same minimal edit
+  // straight on the editor (the text was read in this same tick).
+  function writeOpen(room, before, after) {
+    var ra = Cade.roomsApi;
+    if (room && ra && typeof ra.write === 'function') return ra.write(room, after, { reason: 'countdowns', base: before });
+    var ed = Cade.editor, err = function (code) { var e = new Error(code); e.code = code; return Promise.reject(e); };
+    if (!ed) return err('no-editor');
+    if (ed.state.readOnly) return err('read-only');
+    if (ed.state.doc.toString() !== before) return err('conflict');
+    var ch = Model.lineChanges(before, after);
+    if (!ch) return err('conflict');
+    ed.dispatch({ changes: ch, userEvent: 'input.countdowns', scrollIntoView: false });
+    return Promise.resolve();
+  }
   function refreshOpenNote(force) {
     var ra = Cade.roomsApi;
-    if (!state || !state.cards.length || !ra || typeof ra.write !== 'function') return Promise.resolve(0);
+    if (!state || !state.cards.length) return Promise.resolve(0);
     if (!force && !local.live) return Promise.resolve(0);
-    var room = null;
-    try { room = ra.activeRoom(); } catch (e) {}
-    if (!room) return Promise.resolve(0);
+    var room = '';
+    try { room = (ra && ra.activeRoom()) || ''; } catch (e) {}
     var text = null;
     try { text = Cade.editor ? Cade.editor.state.doc.toString() : null; } catch (e) {}
     if (text == null || !Model.hasLines(text)) return Promise.resolve(0);
     var r = Model.refreshText(text, state, Date.now());
     if (!r.changed) return Promise.resolve(0);
-    return ra.write(room, r.text, { reason: 'countdowns', base: text }).then(function () { lineTries = 0; return r.changed; }, function (err) {
+    return writeOpen(room, text, r.text).then(function () { lineTries = 0; return r.changed; }, function (err) {
       var code = err && err.code;
       if ((code === 'busy' || code === 'conflict') && lineTries < 4) { lineTries++; scheduleLines(1500 * lineTries); }
       return 0;

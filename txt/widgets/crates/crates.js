@@ -786,6 +786,7 @@
   function plural(n, w) { return n + ' ' + (n === 1 ? w : /(s|sh|ch|x)$/.test(w) ? w + 'es' : w + 's'); }
   function starStr(n) { return '★★★'.slice(0, n) + '☆☆☆'.slice(0, 3 - n); }
   function reduced() { try { return window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } }
+  function undoWord() { return S && S.coarse ? 'Undo (↶)' : 'Undo (<b>Z</b>)'; }
   function isMin() { return !!(S && Cade.isMinimized && Cade.isMinimized(S.panel)); }
 
   // ---------- levels ----------
@@ -1151,7 +1152,7 @@
   function baseMsg() {
     var ref = S.ref;
     if (!ref) return setMsg('');
-    if (ref.kind === 'test') return setMsg('Testing your level — <b>Esc</b> or ✎ goes back to the editor.', 'note');
+    if (ref.kind === 'test') return setMsg('Testing your level — ' + (S.coarse ? '✎' : '<b>Esc</b> or ✎') + ' goes back to the editor.', 'note');
     if (ref.tip) return setMsg(esc(ref.tip), 'tip');
     setMsg('');
   }
@@ -1232,7 +1233,7 @@
     var G = S.G, before = (S.stuck || []).length;
     S.stuck = deadlocks(G.L, G.box, crateList(G));
     if (S.stuck.length && !before && !quiet) {
-      setMsg('That crate can’t reach a dock any more. <b>Z</b> undoes.', 'warn');
+      setMsg('That crate can’t reach a dock any more. ' + undoWord() + ' takes the push back.', 'warn');
       if (Cade.haptic) Cade.haptic(14);
     } else if (!S.stuck.length && before) baseMsg();
     syncHud();
@@ -1398,7 +1399,7 @@
     var c = step[0], d = step[1];
     S.hintShow = { crate: c, d: d, to: c + L.off[d], stand: c - L.off[d] };
     var left = plan.pushes.length - plan.i;
-    setMsg('Next: push the ringed crate ' + ['up', 'right', 'down', 'left'][d] + ' — ' + plural(left, 'push') + ' to go. <b>H</b> again does it.', 'hint');
+    setMsg('Next: push the ringed crate ' + ['up', 'right', 'down', 'left'][d] + ' — ' + plural(left, 'push') + ' to go. ' + (S.coarse ? 'Tap the bulb again to do it.' : '<b>H</b> again does it.'), 'hint');
     draw();
   }
   function hint() {
@@ -1423,7 +1424,7 @@
       }
     }
     if (S.stuck && S.stuck.length) {
-      setMsg('A crate is stuck (marked !), so this can’t be finished from here. Undo (<b>Z</b>) back past that push.', 'warn');
+      setMsg('A crate is stuck (marked !), so this can’t be finished from here. ' + undoWord() + ' back past that push.', 'warn');
       return;
     }
     if (S.hintPlan && S.hintPlan.pos === posKey(G) && S.hintPlan.i < S.hintPlan.pushes.length) { showNextPush(S.hintPlan); return; }
@@ -1445,7 +1446,7 @@
         if (!S.hintPlan.pushes.length) { setMsg('', ''); return; }
         showNextPush(S.hintPlan);
       } else if (st === 'none') {
-        setMsg('There’s no way to finish from here. Undo (<b>Z</b>) a few moves and try another way.', 'warn');
+        setMsg('There’s no way to finish from here. ' + undoWord() + ' a few moves and try another way.', 'warn');
       } else {
         setMsg('Couldn’t work it out quickly from here. Try undoing a few moves, then ask again.', 'note');
       }
@@ -1591,16 +1592,18 @@
     return h;
   }
   function helpCard() {
+    var touch = '<div><b>tap</b> a square to walk there · <b>swipe</b> or the pad to step</div>' +
+      '<div><b>tap a crate</b>, then a dot, to push it there</div>' +
+      '<div><b>↶ ↷</b> undo / redo · <b>⟲</b> restart · <b>bulb</b> hint (tap twice: do it)</div>';
+    var keys = '<div><b>arrows / WASD</b> walk &amp; push</div>' +
+      '<div><b>Z</b> / <b>U</b> undo · <b>Y</b> redo · <b>R</b> restart</div>' +
+      '<div><b>H</b> hint (twice: do it) · <b>L</b> levels · <b>E</b> editor</div>' +
+      '<div><b>click</b> a square to walk · <b>click a crate</b>, then a dot, to push it there</div>';
     return '<div class="crt-card crt-help" role="dialog" aria-label="How to play"><div class="crt-wtitle">CRATE PUSHER</div>' +
       '<p>Push every crate onto a dock. You can push one crate at a time, and never pull.</p>' +
       '<div class="crt-legend"><span><i class="g-p">@</i> you</span><span><i class="g-c">[X]</i> crate</span><span><i class="g-d">x</i> dock</span><span><i class="g-w">#</i> wall</span><span><i class="g-h">[X]</i> docked</span><span><i class="g-s">[!]</i> stuck</span></div>' +
-      '<div class="crt-keys">' +
-      '<div><b>arrows / WASD</b> walk &amp; push</div>' +
-      '<div><b>Z</b> / <b>U</b> undo · <b>Y</b> redo · <b>R</b> restart</div>' +
-      '<div><b>H</b> hint (twice: do it) · <b>L</b> levels · <b>E</b> editor</div>' +
-      '<div><b>tap</b> a square to walk there · <b>swipe</b> to step</div>' +
-      '<div><b>tap a crate</b>, then a dot, to push it there</div></div>' +
-      '<p class="crt-note">★ solve it · ★ match par pushes · ★ match par moves. Par is the fewest pushes, then the fewest moves for that many. Restart is undoable (Y).</p>' +
+      '<div class="crt-keys">' + (S.coarse ? touch : keys) + '</div>' +
+      '<p class="crt-note"><b class="crt-stars">★★★</b> solve it · match par pushes · match par moves. Par is the fewest pushes, then the fewest moves for that many. Restart can be undone.</p>' +
       '<div class="crt-wbtns"><button type="button" class="crt-go2" data-act="close" data-focus>Got it</button></div></div>';
   }
   function shareCard(code) {

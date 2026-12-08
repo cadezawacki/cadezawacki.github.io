@@ -471,6 +471,46 @@ test('live lines: insert, refresh, prefixes kept, fences and unknown ids skipped
   });
 });
 
+test('plainLine and lineChanges (the minimal edit for the open note)', function () {
+  withTZ('UTC', function () {
+    var t0 = utc('2026-12-08T10:00:00Z');
+    eq(M.plainLine(card({ t: 'Lisbon trip', e: '🏖️', d: '2026-12-20' }), t0, CFG), '12 days until Lisbon trip');
+    eq(M.plainLine(card({ t: 'Quit', e: '🌱', d: '2026-11-28', up: true }), t0, CFG), '10 days since Quit');
+  });
+  function apply(text, ch) {   // changes are in original coordinates, non-overlapping, ascending
+    for (var i = ch.length - 1; i >= 0; i--) text = text.slice(0, ch[i].from) + ch[i].insert + text.slice(ch[i].to);
+    return text;
+  }
+  var a = '# x\n🏖️ 12 days until Lisbon @countdown!a\nkeep\n- 🎂 Mom is today! @countdown!b\n';
+  var b = '# x\n🏖️ 11 days until Lisbon @countdown!a\nkeep\n- 🎂 1 day until Mom @countdown!b\n';
+  var ch = M.lineChanges(a, b);
+  eq(ch.length, 2);
+  eq(apply(a, ch), b);
+  eq(ch[0], { from: 4 + '🏖️ 1'.length, to: 4 + '🏖️ 12'.length, insert: '1' });   // only the digit
+  eq(M.lineChanges(a, a), []);
+  eq(M.lineChanges('a\nb', 'a'), null);
+  // emoji boundaries: a change between two astral characters never splits a pair
+  var x = '🎂🎉 3', y = '🎂🎆 3', cx = M.lineChanges(x, y);
+  eq(apply(x, cx), y);
+  ok(cx[0].insert.length % 2 === 0 && cx[0].from % 2 === 0, 'whole surrogate pairs');
+  var x2 = '😀 2 days', y2 = '😁 2 days', c2 = M.lineChanges(x2, y2);
+  eq(apply(x2, c2), y2); eq(c2[0].from, 0); eq(c2[0].insert, '😁');
+  // randomized: apply(a, lineChanges(a, b)) === b for same-line-count edits
+  var alpha = ['a', 'b', ' ', '1', '2', '🎂', '🎉', 'é', '@'], bad = null;
+  for (var k = 0; k < 400 && !bad; k++) {
+    var lines = [], lines2 = [];
+    for (var j = 0; j < 1 + (k % 5); j++) {
+      var u = '', v;
+      for (var q = 0; q < (k * 7 + j * 3) % 9; q++) u += alpha[(k * 31 + j * 17 + q * 13) % alpha.length];
+      v = (k + j) % 3 ? u.slice(0, (k + j) % (u.length + 1)) + alpha[(k + j) % alpha.length] + u.slice(((k + j) % (u.length + 1)) + (k % 2)) : u;
+      lines.push(u); lines2.push(v);
+    }
+    var A = lines.join('\n'), B = lines2.join('\n'), C = M.lineChanges(A, B);
+    if (apply(A, C) !== B) bad = [A, B];
+  }
+  eq(bad, null, 'randomized lineChanges round trip');
+});
+
 test('insertPlan: a live line on a blank line, else after the cursor line', function () {
   eq(M.insertPlan('', 10, 10, 'L'), { from: 10, to: 10, insert: 'L', cursor: 1 });
   eq(M.insertPlan('   ', 10, 13, 'L'), { from: 10, to: 13, insert: 'L', cursor: 1 });

@@ -135,11 +135,11 @@
         var tau = btw(r, 0.0005, dense ? 0.0016 : 0.0025), bq = new Biquad('bandpass', btw(r, 2200, 8500) * lerp(1, 0.6, far), btw(r, dense ? 0.8 : 1.5, dense ? 2 : 4), sr);
         var nl = Math.round(sr * tau * 7);
         addGrain(L, R, t * sr, nl, pg[0], pg[1], function (j, s) { return bq.run((r() * 2 - 1) * Math.exp(-s / tau) * onset(j, 4)) * amp * 2.2; }, sr);
-      } else if (ty < 0.85) {                            // plink: a drop into a puddle (rising pitch)
+      } else if (ty < 0.7) {                             // plink: a drop into a puddle (rising pitch)
         var f0 = btw(r, 1300, 4200), up = btw(r, 0.25, 0.6), tp = btw(r, 0.005, 0.014), dl = Math.round(sr * tp * 6), ph = 0;
         addGrain(L, R, t * sr, dl, pg[0], pg[1], function (j, s) {
           ph += TAU * f0 * (1 + up * s / (tp * 6)) / sr;
-          return Math.sin(ph) * Math.exp(-s / tp) * onset(j, Math.round(sr * 0.0006)) * amp * 0.45;
+          return Math.sin(ph) * Math.exp(-s / tp) * onset(j, Math.round(sr * 0.0006)) * amp * 0.3;
         }, sr);
       } else {                                           // leaf: a dull pat
         var tl = btw(r, 0.002, 0.006), lb = new Biquad('bandpass', btw(r, 500, 1500), 1.2, sr), ll = Math.round(sr * tl * 6);
@@ -184,10 +184,10 @@
       rate = 24; t = expo(r, 1 / rate);
       while (t < len) {
         var at = 0.1 + 0.9 * Math.pow(r(), 1.8), pt = panGains(r() * 1.6 - 0.8), tn = btw(r, 0.003, 0.009), tm = btw(r, 0.01, 0.024);
-        var fm = btw(r, 120, 260), lb = new Biquad('lowpass', btw(r, 700, 1700), 0.9, sr), ph0 = 0;
+        var fm = btw(r, 140, 280), lb = new Biquad('lowpass', btw(r, 1300, 3000), 0.8, sr), ph0 = 0;
         addGrain(L, R, t * sr, Math.round(sr * Math.max(tn, tm) * 6), pt[0], pt[1], function (j, s) {
           ph0 += TAU * fm * (1 - 0.15 * s / 0.1) / sr;
-          return (lb.run((r() * 2 - 1) * Math.exp(-s / tn)) * 1.6 + 0.7 * Math.sin(ph0) * Math.exp(-s / tm)) * onset(j, 8) * at;
+          return (lb.run((r() * 2 - 1) * Math.exp(-s / tn)) * 2 + 0.3 * Math.sin(ph0) * Math.exp(-s / tm)) * onset(j, 8) * at;
         }, sr);
         t += expo(r, 1 / rate);
       }
@@ -285,7 +285,7 @@
     var r = rngOf(seed), n = Math.round(sr * len), L = new Float32Array(n), R = new Float32Array(n), c;
     for (c = 0; c < o.count; c++) {
       var slot = o.count > 1 ? c / (o.count - 1) * 2 - 1 : 0;   // spread evenly, a little jitter
-      var f = btw(r, 3900, 5300), amp = btw(r, o.amp[0], o.amp[1]), pg = panGains(clamp(slot * o.spread + (r() - 0.5) * 0.2, -1, 1));
+      var f = btw(r, 3900, 5300), amp = btw(r, o.amp[0], o.amp[1]), pg = panGains(o.pan != null ? o.pan : clamp(slot * o.spread + (r() - 0.5) * 0.2, -1, 1));
       var pat = M.cricketPattern((r() * 4294967296) >>> 0, len, { gaps: o.gaps });
       var sd = 0.55 / pat.rate, sl = Math.round(sr * sd), lp = o.lp ? onePole(o.lp, sr) : 0;
       pat.times.forEach(function (tm) {
@@ -323,7 +323,7 @@
       var r = rngOf((seed + k * 0x9E3779B1) >>> 0);
       var slot = o.talkers > 1 ? k / (o.talkers - 1) * 2 - 1 : 0;
       var fem = k % 2 === 1, F0 = fem ? btw(r, 175, 235) : btw(r, 95, 135), sc = fem ? 1.17 : 1, g = btw(r, 0.35, 1), pg = panGains(clamp(slot * 0.75 + (r() - 0.5) * 0.25, -1, 1));
-      var buf = new Float32Array(n), t0 = r() * 3, t = t0, F = [res(), res(), res()], fr = VOWELS[0].slice(), ph = 0, prev = 0, nz = 0;
+      var buf = new Float32Array(n), t0 = r() * 3, t = t0, F = [res(), res(), res()], fr = VOWELS[0].slice(), ph = 0, prev = 0, nz = 0, jit = 1, shim = 1;
       while (true) {
         var pd = Math.min(btw(r, 0.8, 3.4), len + t0 - 0.3 - t), ps = t, sylT = t;
         if (pd < 0.4) break;
@@ -338,12 +338,13 @@
               var mix = Math.min(1, s / 0.05);
               for (var q = 0; q < 3; q++) { fr[q] = lerp(from[q], v[q] * sc, mix); setRes(F[q], fr[q], q === 0 ? 70 : q === 1 ? 95 : 160); }
             }
-            var f0 = F0 * (1.12 - 0.22 * prog) * (1 + (acc - 1) * Math.sin(Math.PI * j / jn));
-            ph += f0 * T; if (ph >= 1) ph -= 1;
-            var gp = ph < 0.4 ? 0.5 - 0.5 * Math.cos(Math.PI * ph / 0.4) : ph < 0.6 ? Math.cos(Math.PI * (ph - 0.4) / 0.4) : 0;
+            var f0 = F0 * jit * (1.12 - 0.22 * prog) * (1 + (acc - 1) * Math.sin(Math.PI * j / jn));
+            ph += f0 * T;
+            if (ph >= 1) { ph -= 1; jit = 1 + (r() - 0.5) * 0.04; shim = 1 + (r() - 0.5) * 0.3; }   // every period a little different
+            var gp = (ph < 0.4 ? 0.5 - 0.5 * Math.cos(Math.PI * ph / 0.4) : ph < 0.6 ? Math.cos(Math.PI * (ph - 0.4) / 0.4) : 0) * shim;
             var x = (gp - prev) * 8; prev = gp;
             nz = (r() * 2 - 1);
-            x += nz * 0.04;
+            x += nz * (0.05 + 0.1 * gp);                 // breath, strongest while the glottis is open
             var e = Math.min(1, s / 0.025, (sd - s) / 0.045) * amp;
             var y = runRes(F[2], runRes(F[1], runRes(F[0], x)));
             var fv = fric && s < fric ? nz * 0.25 * Math.sin(Math.PI * s / fric) : 0;   // a consonant hiss
@@ -380,15 +381,15 @@
   // knock and a faint metal ring. `far`: the other end of the car (duller).
   function shotClack(sr, seed, far) {
     var r = rngOf(seed), n = Math.round(sr * 0.32), a = new Float32Array(n);
-    var lb = new Biquad('lowpass', far ? 180 : 260, 1.2, sr), bb = new Biquad('bandpass', btw(r, 1500, 2200), 1.6, sr), ph = 0;
+    var lb = new Biquad('lowpass', far ? 300 : 480, 1.1, sr), bb = new Biquad('bandpass', btw(r, 1300, 2000), 1.4, sr), ph = 0;
     var fm = [btw(r, 850, 950), btw(r, 2000, 2250), btw(r, 3300, 3600)], f0 = btw(r, 52, 64);
     for (var j = 0; j < n; j++) {
       var s = j / sr, w = r() * 2 - 1, v = 0;
-      v += lb.run(w * Math.exp(-s / 0.03)) * 3.2;
-      if (!far) v += bb.run(w * Math.exp(-s / 0.004)) * 1.3;
+      v += lb.run(w * Math.exp(-s / 0.025)) * 2.4;
+      v += bb.run(w * Math.exp(-s / 0.005)) * (far ? 0.6 : 1.8);
       ph += TAU * f0 * (1 - 0.2 * s) / sr;
-      v += Math.sin(ph) * Math.exp(-s / 0.05) * 0.55;
-      for (var q = 0; q < 3; q++) v += Math.sin(TAU * fm[q] * s) * Math.exp(-s / (0.045 / (q + 1))) * (far ? 0.015 : 0.05);
+      v += Math.sin(ph) * Math.exp(-s / 0.04) * 0.3;
+      for (var q = 0; q < 3; q++) v += Math.sin(TAU * fm[q] * s) * Math.exp(-s / (0.03 / (q + 1))) * (far ? 0.01 : 0.03);
       a[j] = v * onset(j, 12);
     }
     return fadeTail(fit(a, 0.9), sr, 20);
@@ -496,7 +497,7 @@
         ph += TAU * f / sr;
         var e = Math.min(onset(j, att), j > jn - rel ? 0.5 - 0.5 * Math.cos(Math.PI * (jn - j) / rel) : 1) * (0.85 + 0.15 * Math.sin(Math.PI * x));
         var v = Math.sin(ph) + (coo ? 0.25 : 0.1) * Math.sin(2 * ph) + (coo ? 0.08 * Math.sin(3 * ph) : 0);
-        if (coo) v += nb.run(r() * 2 - 1) * 0.25;
+        if (coo) v += nb.run(r() * 2 - 1) * 0.1;
         a[j0 + j] += v * e * q.amp;
       }
     });
@@ -560,7 +561,10 @@
     brook: { sr: 'low', len: 11.3, render: function (sr, len, seed) { return texBubbles(sr, len, seed, { rate: 55, rmin: 1.2, rmax: 7, rms: 0.09 }); } },
     rush: { sr: 'low', len: 8.7, render: function (sr, len, seed) { return texBubbles(sr, len, seed, { rate: 380, rmin: 0.6, rmax: 3, spray: 0.15, rms: 0.1 }); } },
     crackle: { sr: 'ctx', len: 10.7, render: function (sr, len, seed) { return texCrackle(sr, len, seed); } },
-    cricketsNear: { sr: 'low', len: 8.0, render: function (sr, len, seed, M) { return texCrickets(sr, len, seed, { count: 3, amp: [0.6, 1], spread: 0.8 }, M); } },
+    // the near crickets one per loop, loops of unrelated lengths: the trio never repeats as a whole
+    cricketA: { sr: 'low', len: 6.1, render: function (sr, len, seed, M) { return texCrickets(sr, len, seed, { count: 1, amp: [1, 1], pan: -0.6, rms: 0.04 }, M); } },
+    cricketB: { sr: 'low', len: 7.3, render: function (sr, len, seed, M) { return texCrickets(sr, len, seed, { count: 1, amp: [1, 1], pan: 0.1, rms: 0.03 }, M); } },
+    cricketC: { sr: 'low', len: 8.9, render: function (sr, len, seed, M) { return texCrickets(sr, len, seed, { count: 1, amp: [1, 1], pan: 0.7, rms: 0.024, gaps: 0.15 }, M); } },
     cricketsFar: { sr: 'low', len: 11.3, render: function (sr, len, seed, M) { return texCrickets(sr, len, seed, { count: 7, amp: [0.25, 0.6], spread: 1, lp: 4200, gaps: 0.1, field: 0.05 }, M); } },
     babbleA: { sr: 'babble', len: 11.3, steps: function (sr, len, seed) { return babbleSteps(sr, len, seed, { talkers: 4 }); } },
     babbleB: { sr: 'babble', len: 14.9, steps: function (sr, len, seed) { return babbleSteps(sr, len, seed, { talkers: 5 }); } }
@@ -955,7 +959,7 @@
           L.tex(v, t, 0.894, 0.55, P.sv[v]);
         }
         L.set(P.sv[v].gain, 1, t, 0.3);
-        var bed = { window: [0.32, 900], roof: [0.22, 1500], tent: [0.42, 650] }[v] || [0.3, 900];
+        var bed = { window: [0.32, 900], roof: [0.22, 1500], tent: [0.34, 1000] }[v] || [0.3, 900];
         L.set(P.bed.gain, bed[0], t, 0.4); L.set(P.blp.frequency, bed[1], t, 0.4);
         L.set(P.drum.gain, v === 'roof' ? 0.55 : 0, t, 0.4);
       }
@@ -964,9 +968,9 @@
       trim: 1, gen: 'thunder',
       build: function (L, t) { L.p.send = L.send(L.out, 0.25); },
       play: function (L, ev, at) {
-        var cut = lerp(1100, 260, ev.dist), env = L.E.M.thunderEnvelope(ev.seed, ev.dur, ev.dist, 256);
-        L.noiseVoice('brown', at, ev.dur, [{ type: 'lowpass', f: [cut * 1.5, [cut * 0.55, ev.dur]], q: 0.6 }], env, ev.gain * 2.4, L.out, ev.pan, 1);
-        L.noiseVoice('pink', at + 0.02, ev.dur * 0.8, [{ type: 'lowpass', f: [cut * 2.2, [cut * 0.7, ev.dur * 0.8]], q: 0.5 }], env, ev.gain * 0.35, L.out, -ev.pan * 0.5, 0.97);
+        var cut = lerp(1700, 420, ev.dist), env = L.E.M.thunderEnvelope(ev.seed, ev.dur, ev.dist, 256);
+        L.noiseVoice('brown', at, ev.dur, [{ type: 'lowpass', f: [cut * 1.5, [cut * 0.5, ev.dur]], q: 0.6 }], env, ev.gain * 1.3, L.out, ev.pan, 1);
+        L.noiseVoice('pink', at + 0.02, ev.dur * 0.8, [{ type: 'lowpass', f: [cut * 1.6, [cut * 0.5, ev.dur * 0.8]], q: 0.5 }], env, ev.gain * 0.4, L.out, -ev.pan * 0.5, 0.97);
         if (ev.crack > 0) L.shot(shotCrack(L.ctx.sampleRate, ev.seed ^ 0x5bd1), L.ctx.sampleRate, at, ev.crack * 0.55, ev.pan);
       }
     },
@@ -1071,9 +1075,9 @@
       trim: 1, gen: 'birds',
       build: function (L, t) {
         var E = L.E, P = L.p;
-        P.air = L.gain(0.025);
+        P.air = L.gain(0.06);
         L.chain(L.loop(E.noise('pink'), t, 0.98), L.filt('bandpass', 4200, 0.6), P.air, L.out);
-        L.mod(L.lfo([0.05, 0.13], [0.6, 0.4], t), P.air.gain, 0.015);
+        L.mod(L.lfo([0.05, 0.13], [0.6, 0.4], t), P.air.gain, 0.03);
         P.chains = {};
         P.send = L.gain(1); L.send(P.send, 0.5);
       },
@@ -1093,13 +1097,13 @@
         var E = L.E, P = L.p;
         P.night = L.gain(0.08);
         L.chain(L.loop(E.noise('brown'), t, 0.9), L.filt('lowpass', 200, 0.6), P.night, L.out);
-        P.near = L.tex('cricketsNear', t, 1, 1);
+        P.near = ['cricketA', 'cricketB', 'cricketC'].map(function (k) { return L.tex(k, t, 1, 1); });
         P.far = L.tex('cricketsFar', t, 1, 0);
         DEFS.crickets.vary(L, L.vary, t);
       },
       vary: function (L, v, t) {
         L.lv(L.p.far, lerp(0.15, 1.1, v), t);
-        L.lv(L.p.near, lerp(1, 0.8, v), t);
+        L.p.near.forEach(function (g) { L.lv(g, lerp(1, 0.8, v), t); });
       }
     },
     fire: {
@@ -1107,19 +1111,20 @@
       build: function (L, t) {
         var E = L.E, P = L.p;
         P.flick = L.lfo([0.07, 0.41, 0.93, 1.7], [0.4, 0.3, 0.2, 0.1], t);
-        P.rlp = L.filt('lowpass', 350, 0.8); P.roar = L.gain(0.4);
+        P.rlp = L.filt('lowpass', 350, 0.8); P.roar = L.gain(0.25);
         L.chain(L.loop(E.noise('brown'), t), P.rlp, P.roar, L.out);
-        P.mr = L.mod(P.flick, P.roar.gain, 0.12); L.mod(P.flick, P.rlp.frequency, 80);
+        P.mr = L.mod(P.flick, P.roar.gain, 0.08); L.mod(P.flick, P.rlp.frequency, 80);
         P.hiss = L.gain(0.03);
         L.chain(L.loop(E.noise('pink'), t, 1.04), L.filt('bandpass', 2600, 0.8), P.hiss, L.out);
         L.mod(P.flick, P.hiss.gain, 0.012);
-        P.c1 = L.tex('crackle', t, 1, 1); P.c2 = L.tex('crackle', t, 0.93, 0);
+        P.clp = L.filt('lowpass', 8500, 0.5); P.clp.connect(L.out);
+        P.c1 = L.tex('crackle', t, 1, 1, P.clp); P.c2 = L.tex('crackle', t, 0.93, 0, P.clp);
         P.send = L.send(L.out, 0.1);
         DEFS.fire.vary(L, L.vary, t);
       },
       vary: function (L, v, t) {
         var P = L.p;
-        L.set(P.rlp.frequency, lerp(240, 520, v), t); L.set(P.roar.gain, lerp(0.25, 0.7, v), t); L.set(P.mr.gain, lerp(0.08, 0.2, v), t);
+        L.set(P.rlp.frequency, lerp(260, 560, v), t); L.set(P.roar.gain, lerp(0.12, 0.4, v), t); L.set(P.mr.gain, lerp(0.04, 0.12, v), t);
         L.set(P.hiss.gain, lerp(0.015, 0.05, v), t);
         L.lv(P.c2, lerp(0.1, 0.85, v), t); L.lv(P.c1, lerp(0.8, 1, v), t);
       },
@@ -1162,9 +1167,9 @@
         P.rlp = L.filt('lowpass', 140, 0.9); P.rum = L.gain(0.6);
         L.chain(L.loop(E.noise('brown'), t), P.rlp, P.rum, L.out);
         L.mod(P.sway, P.rum.gain, 0.1);
-        P.rbp = L.filt('bandpass', 500, 0.7); P.roll = L.gain(0.1);
+        P.rbp = L.filt('bandpass', 700, 0.5); P.roll = L.gain(0.2);
         L.chain(L.loop(E.noise('pink'), t, 0.96), P.rbp, P.roll, L.out);
-        L.mod(P.sway, P.roll.gain, 0.02);
+        L.mod(P.sway, P.roll.gain, 0.04);
         P.hbp = L.filt('bandpass', 3000, 0.9); P.hiss = L.gain(0.02);
         L.chain(L.loop(E.noise('white'), t), P.hbp, P.hiss, L.out);
         P.clk = L.gain(1); P.clk.connect(L.out);
@@ -1175,13 +1180,13 @@
       },
       vary: function (L, v, t) {
         var P = L.p;
-        L.set(P.rlp.frequency, lerp(110, 190, v), t); L.set(P.rum.gain, lerp(0.5, 0.7, v), t);
-        L.set(P.rbp.frequency, lerp(380, 700, v), t); L.set(P.roll.gain, lerp(0.05, 0.16, v), t);
+        L.set(P.rlp.frequency, lerp(190, 300, v), t); L.set(P.rum.gain, lerp(0.24, 0.34, v), t);
+        L.set(P.rbp.frequency, lerp(550, 950, v), t); L.set(P.roll.gain, lerp(0.26, 0.5, v), t);
         L.set(P.hiss.gain, lerp(0.008, 0.04, v * v), t);
       },
       play: function (L, ev, at) {
         var P = L.p, sr = L.ctx.sampleRate, set = ev.near ? P.near : P.far, i = Math.floor(L.E.r() * set.length);
-        L.shot(set[i], sr, at, (ev.near ? 0.5 : 0.3) * ev.vel, ev.near ? -0.08 : 0.08, P.clk, ev.pitch);
+        L.shot(set[i], sr, at, (ev.near ? 0.6 : 0.34) * ev.vel, ev.near ? -0.08 : 0.08, P.clk, ev.pitch);
       }
     },
     fan: {

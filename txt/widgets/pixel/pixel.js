@@ -1671,7 +1671,7 @@
     ctx.save();
     ctx.fillStyle = P.col.line;
     for (var pass = 0; pass < 2; pass++) {
-      ctx.globalAlpha = pass ? (P.col.dark ? 0.28 : 0.22) : (P.col.dark ? 0.12 : 0.09);
+      ctx.globalAlpha = pass ? (P.col.dark ? 0.36 : 0.3) : (P.col.dark ? 0.18 : 0.15);
       for (var x = cx0; x <= cx1; x++) {
         if ((x % 8 === 0) !== !!pass || x === 0 || x === proj.w) continue;
         ctx.fillRect(Math.round((x0 + x * z) * dpr) / dpr, y0 + cy0 * z, lw, (cy1 - cy0) * z);
@@ -3131,7 +3131,7 @@
   Cade.registerWidget({
     name: 'Pixel Studio',
     description: 'Pixel art and sprites — layers, frames, onion skin, palettes; export PNG, sprite sheets and GIFs',
-    icon: '👾',
+    icon: '🖌️',
     tags: 'pixel,pixel art,sprite,sprites,sprite sheet,8-bit,16-bit,retro,art,draw,drawing,paint,editor,animation,animate,frames,gif,png,palette,dither,tiles,game art,icon',
     open: open,
     close: close

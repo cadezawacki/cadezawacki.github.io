@@ -271,9 +271,11 @@
     function describe(routine) {
       var groups = routine.blocks.filter(function (b) { return b.t === 'g' && b.items.length; });
       if (groups.length === 1) {
-        var g = groups[0];
-        var pat = g.items.length <= 3 ? g.items.map(function (x) { return fmtShort(x.d); }).join('/') : g.items.filter(function (x) { return x.k !== 'rest'; }).length + ' exercises';
-        return (g.r > 1 ? g.r + ' × ' : '') + pat + (g.s > 1 ? ' · ' + g.s + ' sets' : '');
+        // "8 × 20s/10s" for a short work/rest pattern, "4 rounds · 3 exercises" otherwise.
+        var g = groups[0], efforts = g.items.filter(function (x) { return x.k !== 'rest'; }).length, head;
+        if (g.items.length <= 3 && efforts < g.items.length) head = (g.r > 1 ? g.r + ' × ' : '') + g.items.map(function (x) { return fmtShort(x.d); }).join('/');
+        else head = (g.r > 1 ? g.r + ' rounds · ' : '') + efforts + (efforts === 1 ? ' exercise' : ' exercises');
+        return head + (g.s > 1 ? ' · ' + g.s + ' sets' : '');
       }
       var n = expand(routine).steps.length;
       return groups.length ? groups.length + ' groups · ' + n + ' intervals' : n + (n === 1 ? ' interval' : ' intervals');
@@ -1481,11 +1483,11 @@
 
   // ---- builder ----
   function groupSecs(g) { return Model.expand({ blocks: [g] }).total / 1000; }
+  // The ×N badge already shows the rounds; the meta line says what each round holds and how sets work.
   function groupMeta(g) {
-    var p = [plural(g.r, 'round')];
-    if (g.s > 1) p.push(g.s + ' sets');
-    if (g.s > 1 && g.sr) p.push('set rest ' + Model.fmtClock(g.sr));
-    if (g.skip) p.push('no last rest');
+    var p = [g.s > 1 ? g.s + ' sets' : plural(g.items.length, 'interval') + (g.r > 1 ? ' a round' : '')];
+    if (g.s > 1 && g.sr) p.push(Model.fmtShort(g.sr) + ' between sets');
+    if (g.skip) p.push('no final rest');
     return p.join(' · ');
   }
   function rowHtml(b, p, open) {
