@@ -1499,7 +1499,7 @@
       if (!S) return null;
       var n = Math.min(S.fi, FT_N), arr = Array.prototype.slice.call(S.ft, 0, n).sort(function (a, b) { return a - b; });
       return {
-        E: E, screen: S.screen, G: S.G, set: S.set, bests: S.bests, clk: S.clk, ac: S.ac, open: S.open,
+        E: E, screen: S.screen, G: S.G, set: S.set, L: S.L, cal: S.cal, bests: S.bests, clk: S.clk, ac: S.ac, open: S.open,
         frames: S.fi, ftAvg: n ? arr.reduce(function (a, b) { return a + b; }, 0) / n : 0, ftP95: n ? arr[Math.floor(n * 0.95)] : 0, ftMax: n ? arr[n - 1] : 0,
         audAt: function (ms) { return audAt(ms); }
       };
