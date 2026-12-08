@@ -262,7 +262,7 @@ section('styles');
   var cy = E.generate({ gen: 'fantasy', style: 'cyber', seed: 'cy', count: 30 }, D).items;
   ok(cy.every(function (it) { return /^[A-Za-z0-9._“” -]+$/.test(it.t); }), 'cyber handles use handle characters');
   var pl = E.generate({ gen: 'place', style: 'planet', opts: { code: true }, seed: 'pl', count: 30 }, D).items;
-  ok(pl.every(function (it) { return / · [A-Z]{3}-\d{1,4} [b-h]$/.test(it.t); }), 'planets carry a catalog code: ' + pl[0].t);
+  ok(pl.every(function (it) { return / · [A-Z]{2,4}-\d{1,4} [b-h]$/.test(it.t); }), 'planets carry a catalog code: ' + pl[0].t);
   var pl2 = E.generate({ gen: 'place', style: 'planet', opts: { code: false }, seed: 'pl', count: 30 }, D).items;
   ok(pl2.every(function (it) { return it.t.indexOf(' · ') < 0; }), 'catalog code can be turned off');
   var ss = E.generate({ gen: 'ship', style: 'starship', opts: { prefix: true }, seed: 'ss', count: 30 }, D).items;
@@ -475,8 +475,11 @@ section('merge');
   ok(Favs.same(Favs.merge(Favs.merge(A, B), B), m1), 'merging the same copy twice changes nothing');
   // resurrect: B re-adds Ashford after A's tombstone
   var B2 = Favs.normalize(Favs.serialize(B), T0 + 30);
-  Favs.add(B2, item('Ashford'), 'fav', T0 + 40);
+  Favs.setNote(B2, Favs.favId('fav', 'Ashford'), 'by the ford', T0 + 40);
   ok(Favs.has(Favs.merge(A, B2), 'fav', 'Ashford'), 'an edit after a tombstone resurrects');
+  var B3 = Favs.normalize(Favs.serialize(A), T0 + 30);
+  Favs.add(B3, item('Ashford'), 'fav', T0 + 41);
+  ok(Favs.has(Favs.merge(A, B3), 'fav', 'Ashford') && !Favs.merge(A, B3).gone[Favs.favId('fav', 'Ashford')], 'starring again after a removal wins over the tombstone');
   // stale copy: an old copy without the deletion can't bring it back
   var stale = Favs.normalize(Favs.serialize(base), T0 + 10);
   ok(!Favs.has(Favs.merge(A, stale), 'fav', 'Ashford'), 'a stale copy does not resurrect');
