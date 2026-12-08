@@ -350,7 +350,7 @@
     spawns.sort(function (a, b) { return a.t - b.t || a.pi - b.pi; });
     return {
       L: L, tiles: tiles, pts: new Uint8Array(n), trains: [], t: 0, si: 0, nid: 0,
-      spawns: spawns, total: spawns.length, done: 0, res: null, fx: null, seen: null,
+      spawns: spawns, total: spawns.length, done: 0, got: new Uint8Array(n), res: null, fx: null, seen: null,
       maxT: (spawns.length ? spawns[spawns.length - 1].t : 0) + 8 * n + 40, last: 0, hist: null, dec: null
     };
   }
@@ -358,7 +358,7 @@
     return {
       L: W.L, tiles: W.tiles.slice(), pts: W.pts.slice(),
       trains: W.trains.map(function (tr) { return { id: tr.id, c: tr.c, k: tr.k, a: tr.a, b: tr.b, st: tr.st, left: tr.left }; }),
-      t: W.t, si: W.si, nid: W.nid, spawns: W.spawns, total: W.total, done: W.done, res: W.res, fx: null, seen: null, maxT: W.maxT, last: W.last,
+      t: W.t, si: W.si, nid: W.nid, spawns: W.spawns, total: W.total, done: W.done, got: W.got.slice(), res: W.res, fx: null, seen: null, maxT: W.maxT, last: W.last,
       hist: W.hist ? W.hist.slice() : null, dec: W.dec ? W.dec.slice() : null
     };
   }
@@ -501,7 +501,7 @@
       if (!solver) fx.moved.push(tr.id);
       if (L.kind[tr.k] === STATION) {
         if (dead[tr.id]) { tr.b = opp(tr.a); continue; }
-        if (L.color[tr.k] === tr.c) { tr.st = DWELL; tr.left = L.dwell; tr.b = opp(tr.a); W.done++; W.last = W.t + 1; if (!solver) fx.arrive.push(tr.id); }
+        if (L.color[tr.k] === tr.c) { tr.st = DWELL; tr.left = L.dwell; tr.b = opp(tr.a); W.done++; if (W.got[tr.k] < 255) W.got[tr.k]++; W.last = W.t + 1; if (!solver) fx.arrive.push(tr.id); }
         else { fails.push({ kind: 'wrong', k: tr.k, ids: [tr.id], at: 'center', c: tr.c, sc: L.color[tr.k] }); tr.b = opp(tr.a); dead[tr.id] = 1; }
         continue;
       }
@@ -520,7 +520,13 @@
       W.res = { ok: false, kind: fails[0].kind, t: W.t, fails: fails };
       return null;
     }
-    if (W.si >= W.spawns.length && W.done === W.total) { W.res = { ok: true, t: W.last }; return null; }
+    if (W.si >= W.spawns.length && W.done === W.total) {
+      // every station must have had at least one train
+      for (i = 0; i < L.stations.length; i++) {
+        if (!W.got[L.stations[i]]) { W.res = { ok: false, kind: 'unserved', t: W.t, fails: [{ kind: 'unserved', k: L.stations[i], ids: [], at: 'center', c: L.color[L.stations[i]] }] }; return null; }
+      }
+      W.res = { ok: true, t: W.last }; return null;
+    }
     // gridlock / looping / too long
     if (W.si >= W.spawns.length) {
       var anyMove = movers.length > 0, dwelling = false;
@@ -655,17 +661,70 @@
     if (L._paint == null) { L._paint = false; for (var i = 0; i < L.n; i++) if (L.kind[i] === TRACK && L.color[i] >= 0) L._paint = true; }
     return L._paint;
   }
-  // A lower bound on the pieces still needed: the worst single train's distance
-  // to a station it may stop at (its own color, unless sheds can repaint it).
+  // Pieces a train leaving cell k through edge b (color c) still needs: it
+  // follows the track that can't change any more (locked, crossings,
+  // signals) for free; open ground costs 1 a cell. Infinity when it's doomed
+  // (off the end, into a rock or the wrong station, round a closed loop).
+  var INF = 9999;
+  function trainLB(W, k, b, c, distFor) {
+    var L = W.L, al = L.allow, seen = {};
+    for (var g = 0; g < 4 * L.n + 4; g++) {
+      var nk = nb(L, k, b);
+      if (nk < 0) return INF;
+      var kd = L.kind[nk];
+      if (kd === ROCK || kd === HOUSE || kd === TREE || kd === PORTAL) return INF;
+      if (kd === STATION) return L.color[nk] === c ? 0 : INF;
+      var t = W.tiles[nk], e = opp(b);
+      if (!t) return 1 + distFor(c)[nk];
+      var tk = t >> 3, has = (tileMask(t) >> e) & 1;
+      if (kd === EMPTY && (tk === STRAIGHT || tk === CURVE)) {
+        if (al.p) return distFor(c)[nk];
+        if (!has && !(tk === STRAIGHT && al.x)) return INF;
+        if (!has) { k = nk; continue; }          // will become a crossing: straight on
+      } else if (!has) return INF;
+      if (tk === POINTS) return distFor(c)[nk];
+      if (kd === TRACK && L.color[nk] >= 0) c = L.color[nk];
+      var x = exitOf(t, e, 0), key = nk * 4 + x;
+      if (seen[key]) return INF;
+      seen[key] = 1;
+      k = nk; b = x;
+    }
+    return INF;
+  }
+  // A lower bound on the pieces still needed: the worst single train, and
+  // each station still waiting for its first train.
   function lowerBound(W) {
-    var L = W.L, best = 0, i, paint = hasPaint(L), maps = {};
-    function dm(c) {
+    var L = W.L, best = 0, i, j, paint = hasPaint(L), maps = {}, one = {};
+    function distFor(c) {
       var key = paint ? 'a' : c;
       if (!maps[key]) maps[key] = distMap(W, paint ? L.stations : L.stations.filter(function (k) { return L.color[k] === c; }));
       return maps[key];
     }
-    for (i = 0; i < W.trains.length; i++) { var tr = W.trains[i]; if (tr.st !== DWELL) best = Math.max(best, dm(tr.c)[tr.k]); }
-    for (i = W.si; i < W.spawns.length; i++) best = Math.max(best, dm(W.spawns[i].c)[W.spawns[i].k]);
+    var rem = [];
+    for (i = 0; i < W.trains.length; i++) { var tr = W.trains[i]; if (tr.st !== DWELL) rem.push([tr.k, tr.b, tr.c]); }
+    for (i = W.si; i < W.spawns.length; i++) rem.push([W.spawns[i].k, W.spawns[i].d, W.spawns[i].c]);
+    for (i = 0; i < rem.length; i++) {
+      var lb = trainLB(W, rem[i][0], rem[i][1], rem[i][2], distFor);
+      if (lb > best) best = lb;
+      if (best >= INF) return INF;
+    }
+    var unserved = 0;
+    for (j = 0; j < L.stations.length; j++) {
+      var sk = L.stations[j];
+      if (W.got[sk]) continue;
+      unserved++;
+      var dm = one[sk] || (one[sk] = distMap(W, [sk])), m = INF;
+      for (i = 0; i < rem.length; i++) {
+        if (!paint && rem[i][2] !== L.color[sk]) continue;
+        var nk = nb(L, rem[i][0], rem[i][1]);
+        if (nk < 0) continue;
+        var v = nk === sk ? 0 : L.kind[nk] === STATION ? INF : ((L.kind[nk] === EMPTY && !W.tiles[nk]) ? 1 : 0) + dm[nk];
+        if (v < m) m = v;
+      }
+      if (m > best) best = m;
+      if (best >= INF) return INF;
+    }
+    if (unserved > rem.length) return INF;
     return best;
   }
   function solve(L, opts) {
@@ -682,6 +741,7 @@
             if (++nodes > limit) { aborted = true; return false; }
             var Wu = cloneWorld(W);
             Wu.tiles[r.need] = ups[u][0]; Wu.pts[r.need] = ups[u][1]; Wu.dec[r.need] = W.t + 1;
+            if (used + lowerBound(Wu) > max) continue;
             if (rec(Wu, used)) return true;
             if (aborted) return false;
           }

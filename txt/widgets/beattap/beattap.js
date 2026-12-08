@@ -134,9 +134,10 @@
       for (var d = 0; d < E.DIFFS.length && !todo; d++) for (i = 0; i < E.SONGS.length; i++) if (S.ratings[E.bestKey(E.SONGS[i].id, E.DIFFS[d])] == null) { todo = E.SONGS[i]; break; }
       if (!todo) return;
     }
+    S.rateIdle = !!window.requestIdleCallback;
     S.rateT = idle(function () {
       if (!S) return;
-      S.rateT = 0;
+      S.rateT = 0; S.rateIdle = false;
       if (S.screen === 'play') { S.rateT = setTimeout(function () { if (S) { S.rateT = 0; rateNext(); } }, 2000); return; }
       var song = E.buildSong(todo);
       E.DIFFS.forEach(function (d) { S.ratings[E.bestKey(todo.id, d)] = E.buildChart(song, d).stats.rating; });
@@ -251,9 +252,11 @@
     g.addColorStop(0, C.accent); g.addColorStop(1, 'rgba(0,0,0,0)');
     bx.fillStyle = g; bx.fillRect(0, 0, 16, 128);
     S.beam = b.c;
+    // the surface color fading to transparent (any color syntax): paint it, then mask with a gradient
     var f = mkCanvas(8, 72), fx = f.x, g2 = fx.createLinearGradient(0, 0, 0, 72);
-    g2.addColorStop(0, C.bg); g2.addColorStop(1, C.bg.indexOf('#') === 0 && C.bg.length === 7 ? C.bg + '00' : 'rgba(0,0,0,0)');
-    fx.fillStyle = g2; fx.fillRect(0, 0, 8, 72);
+    fx.fillStyle = C.bg; fx.fillRect(0, 0, 8, 72);
+    g2.addColorStop(0, 'rgba(0,0,0,1)'); g2.addColorStop(0.45, 'rgba(0,0,0,0.85)'); g2.addColorStop(1, 'rgba(0,0,0,0)');
+    fx.globalCompositeOperation = 'destination-in'; fx.fillStyle = g2; fx.fillRect(0, 0, 8, 72);
     S.fade = f.c;
     S.laneCol = hues.map(function (h) { return C.hue[h]; });
   }
@@ -420,8 +423,7 @@
     if (S.set.pulse && !S.rm) {
       var ph = v / G.song.beatSec;
       ph -= Math.floor(ph);
-      pulse = Math.exp(-ph * 5);
-      if (v / G.song.beatSec - Math.floor(v / G.song.beatSec) < 0 || G.paused) pulse = 0;
+      pulse = G.paused ? 0 : Math.exp(-ph * 5);
     }
     for (i = 0; i < lanes; i++) {
       x = lx + i * lw;
@@ -649,8 +651,10 @@
       if (!e.repeat) calTap(evMs(e));
       return;
     }
+    var ours = inPanel || !t || t === document.body || t === document.documentElement;
+    if (!ours) return;
     if (code === 'Escape') { e.preventDefault(); e.stopPropagation(); back(); return; }
-    if (S.screen === 'home' && inPanel !== false) {
+    if (S.screen === 'home') {
       if (code === 'ArrowDown' || code === 'ArrowUp') { e.preventDefault(); moveSel(code === 'ArrowDown' ? 1 : -1); return; }
       if ((code === 'Enter' || code === 'NumpadEnter') && S.open && !(t && /^(BUTTON|INPUT)$/.test(t.tagName) && inPanel)) { e.preventDefault(); play(); }
     }
@@ -836,8 +840,7 @@
     var lanes = diff === 'easy' ? S.set.keys3 : S.set.keys4;
     var foot = S.ovl.querySelector('.btp-foot');
     if (foot) foot.innerHTML = S.coarse ? 'Tap the lanes with your thumbs — any height works.' :
-      'Keys <span class="btp-kbd">' + lanes.map(function (a) { return esc(a.map(keyName).join('/')); }).join('</span> <span class="btp-kbd">') + '</span> · Esc pauses' +
-      (S.set.calibrated ? '' : '') ;
+      'Keys <span class="btp-kbd">' + lanes.map(function (a) { return esc(a.map(keyName).join('/')); }).join('</span> <span class="btp-kbd">') + '</span> · Esc pauses';
     S.metas.forEach(function (x) {
       var row = S.ovl.querySelector('.btp-row[data-id="' + x.id + '"]');
       if (!row) return;
@@ -1008,9 +1011,7 @@
   function showSettings() {
     stopCal();
     S.screen = 'settings';
-    var top = S.screen === 'settings' && S.ovl.querySelector('.btp-set') ? S.ovl.scrollTop : 0;
     showOverlay(settingsHtml(), 'btp-scroll');
-    S.ovl.scrollTop = top;
     syncHead();
   }
   function rerenderSettings(focusSel) {
@@ -1107,7 +1108,7 @@
     if (!cal || !cal.run) return;
     var a = audAt(ms);
     if (a < cal.clicks[CAL_IN] - CAL_P / 2) { flashPad(); return; }
-    cal.taps.push(a - S.set.audioMs * 0 );
+    cal.taps.push(a);
     flashPad();
     drawCalTaps();
   }
@@ -1316,7 +1317,7 @@
     if (s.cal && s.cal.raf) cancelAnimationFrame(s.cal.raf);
     clearInterval(s.schedT);
     clearTimeout(s.saveT); clearTimeout(s.failT); clearTimeout(s.resizeT);
-    if (s.rateT) { if (window.cancelIdleCallback) { try { window.cancelIdleCallback(s.rateT); } catch (e) {} } clearTimeout(s.rateT); }
+    if (s.rateT) { if (s.rateIdle && window.cancelIdleCallback) window.cancelIdleCallback(s.rateT); else clearTimeout(s.rateT); }
     document.removeEventListener('keydown', s.onKey, true);
     document.removeEventListener('keyup', s.onKeyUp, true);
     document.removeEventListener('visibilitychange', s.onVis);

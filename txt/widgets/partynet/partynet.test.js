@@ -222,6 +222,10 @@ Ref.prototype.onDisconnect = function () {
   globalThis.localStorage.setItem('cade-pn-lock-' + lp.id + '-' + pA, JSON.stringify({ tab: 'tabA', at: Date.now() - 20000 }));
   ok(N.resolvePid(lp, { tab: 'tabB' }) === pA, 'a stale lock is free');
   ok(N.resolvePid(lp, { role: 'host' }) === 'H' && N.resolvePid(lp, { pid: 'zzzzzzzz' }) === 'zzzzzzzz', 'host and explicit ids');
+  globalThis.localStorage.setItem('cade-pn-ids-' + lp.id, JSON.stringify(['H', pA, pB]));
+  ok(N.idsHere(lp).join() === ['H', pA, pB].join() && N.hostHere(lp), 'idsHere lists the device’s players');
+  ok(await N.forgetPid(lp, pB) === 2 && N.idsHere(lp).join() === ['H', pA].join() && N.hostHere(lp), 'forgetPid drops one player and keeps the host');
+  ok(await N.forgetPid(lp, 'nope!') === 0 && N.idsHere(lp).length === 2, 'forgetPid ignores a bad id');
   delete globalThis.sessionStorage;
   await N.forget(lp);
   ok(globalThis.localStorage.getItem('cade-pn-ids-' + lp.id) === null, 'forget drops the device’s ids');
@@ -301,8 +305,10 @@ Ref.prototype.onDisconnect = function () {
   EH.s.kick(E3.s.me);
   await until(function () { return E3.kicked; }, 4000, 'kicked player told');
   await until(function () { return EH.roster.length === 3 && !EH.roster.some(function (p) { return p.name === 'Dee'; }); }, 4000, 'kicked player gone from the roster');
+  ok(N.hostHere(ep) && N.idsHere(ep).indexOf(E3.s.me) < 0, 'a removed tab forgets only its own player (the host on this device stays)');
   await E2.s.leave();
   await until(function () { return EH.roster.some(function (p) { return p.name === 'Cy' && p.left && !p.on; }); }, 4000, 'leaver marked left');
+  ok(N.hostHere(ep) && N.idsHere(ep).indexOf(E2.s.me) < 0, 'a leaving tab forgets only its own player');
   await EH.s.end();
   await until(function () { return E1b.gone && E1b.gone.why === 'ended'; }, 4000, 'end reaches guests');
   ok(Object.keys(mem).filter(function (k) { return k.indexOf('cade-pn-L-' + ep.id + '/') === 0 && !/\/(tomb|pres\/.*)$/.test(k); }).length === 0, 'ended party wiped (tomb left)');

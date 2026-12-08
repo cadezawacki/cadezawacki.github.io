@@ -1914,13 +1914,21 @@
     function find(st, id) { for (var i = 0; i < st.favs.length; i++) if (st.favs[i].id === id) return st.favs[i]; return null; }
     function col(st, id) { for (var i = 0; i < st.cols.length; i++) if (st.cols[i].id === id) return st.cols[i]; return null; }
     function has(st, colId, text) { return !!find(st, favId(colId, text)); }
+    // edit time for a record coming back: later than its tombstone (a re-star in the same second
+    // would otherwise lose to it), and the tombstone goes
+    function revive(st, id, nowS) {
+      var u = nowS;
+      if (own(st.gone, id)) { if (st.gone[id] >= u) u = st.gone[id] + 1; delete st.gone[id]; }
+      return u;
+    }
     function add(st, item, colId, nowS) {
       if (!col(st, colId)) colId = 'fav';
       var t = clean(item.t, 120);
       if (!t) return null;
       var id = favId(colId, t), f = find(st, id);
       if (f) return f;
-      f = { id: id, t: t, g: clean(item.g || item.type, 60), h: clean(item.h || item.hint, 120), n: cleanNote(item.n || ''), c: colId, a: nowS, u: nowS };
+      var u = revive(st, id, nowS);
+      f = { id: id, t: t, g: clean(item.g || item.type, 60), h: clean(item.h || item.hint, 120), n: cleanNote(item.n || ''), c: colId, a: nowS, u: u };
       st.favs.unshift(f);
       if (st.favs.length > MAX_FAVS) { var drop = st.favs.pop(); st.gone[drop.id] = nowS; }
       return f;
@@ -1951,7 +1959,7 @@
       var nid = favId(colId, f.t), ex = find(st, nid);
       remove(st, id, nowS);
       if (ex) { if (f.n && !ex.n) { ex.n = f.n; ex.u = nowS; } return ex; }
-      var nf = { id: nid, t: f.t, g: f.g, h: f.h, n: f.n, c: colId, a: f.a, u: nowS };
+      var nf = { id: nid, t: f.t, g: f.g, h: f.h, n: f.n, c: colId, a: f.a, u: revive(st, nid, nowS) };
       st.favs.push(nf);
       sortFavs(st);
       return nf;
@@ -1962,7 +1970,7 @@
       for (var i = 0; i < st.cols.length; i++) if (st.cols[i].n.toLowerCase() === name.toLowerCase()) return st.cols[i];
       var id = idHint || ('c' + Engine.hash36(name + '|' + nowS + '|' + Math.random()).slice(0, 10));
       var o = st.cols.reduce(function (m, c) { return Math.max(m, c.o); }, 0) + 1;
-      var c = { id: id, n: name, o: o, u: nowS };
+      var c = { id: id, n: name, o: o, u: revive(st, id, nowS) };
       st.cols.push(c);
       sortFavs(st);
       return c;

@@ -1545,7 +1545,7 @@
       var inApp = function () { return !!(api.ui && api.ui.notify(line)) || (!document.hidden && (toast(line, 'info', 9000), true)); };
       var alerted = shown = raiseAlert(due, txt);
       if (notifyPerm() === 'granted') {
-        sysNotify('💊 ' + txt.title, { body: txt.body, tag: txt.tag, renotify: true, data: { url: location.href.split('#')[0] } },
+        sysNotify('💊 ' + txt.title, { body: txt.body, tag: txt.tag, renotify: true, data: { url: window.location.href.split('#')[0] } },
           function () { open(true); }, function () { if (!alerted) inApp(); });
         shown = true;
       }
@@ -1618,7 +1618,7 @@
     onChange: onChange, emit: emit,
     h12: h12, zone: zoneNow, deviceZone: deviceZone,
     checkZone: checkZone, resolveTravel: resolveTravel,
-    notifyPerm: notifyPerm, askPermission: askPermission,
+    notifyPerm: notifyPerm, askPermission: askPermission, sysNotify: sysNotify,
     checkReminders: checkReminders,
     ui: null,
   };

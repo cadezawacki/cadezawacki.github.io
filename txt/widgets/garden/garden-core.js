@@ -796,18 +796,30 @@
 
     // The first day, from `today`, that the daily reminder would have something to say: the
     // earliest due day when something is due already (so a device a day behind agrees), else the
-    // first day within `ahead` days (default 7) with something due, else the day after that
-    // (look again then). NEVER when no plant is active. The boot file reads it (blob nd).
+    // first day within `ahead` days (default 30) with something due, else the day after that (look
+    // again then). NEVER when no plant is active. The boot file reads it (blob nd) to skip loading
+    // the core on quiet days. Chores and stage checks fall due on fixed days, so only those days get
+    // a full look; plants whose sowing waits on a season or a window are looked at day by day.
     var NEVER = '9999-12-31';
     function nextDue(st, today, ahead) {
-      ahead = ahead == null ? 7 : ahead;
       if (!activePlants(st).length) return NEVER;
-      for (var i = 0; i <= ahead; i++) {
-        var d = addDays(today, i), r = dueItems(st, d, 0);
-        if (!r.due) continue;
-        if (i) return d;
+      ahead = ahead == null ? 30 : ahead;
+      var r = dueItems(st, today, 0), d = today;
+      if (r.due) {
         r.items.forEach(function (x) { if (x.due < d) d = x.due; });
         return d;
+      }
+      var fixed = {}, moving = [], sub = {}, k;
+      dueItems(st, today, ahead).items.forEach(function (x) { fixed[x.due] = 1; });
+      st.plants.forEach(function (p) {
+        var c = current(st, p);
+        if (!c.end && (c.s.k === 'plan' || (p.care.s && p.care.s.i > 0))) moving.push(p);
+      });
+      for (k in st) if (own(st, k)) sub[k] = st[k];
+      sub.plants = moving;
+      for (var i = 1; i <= ahead; i++) {
+        d = addDays(today, i);
+        if (own(fixed, d) ? dueItems(st, d, 0).due : moving.length && dueItems(sub, d, 0).due) return d;
       }
       return addDays(today, ahead + 1);
     }

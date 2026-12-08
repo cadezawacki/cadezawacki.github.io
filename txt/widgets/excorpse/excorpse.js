@@ -656,14 +656,17 @@
     var x = X;
     if (!x) return;
     var hostName = hostLabel(x);
-    if (code !== 'busy' && code !== 'error') {
-      dropGame(x.party.id);
-      if (code === 'ended') PN.forget(x.party);
-    }
+    if (code === 'ended') { dropGame(x.party.id); PN.forget(x.party); }
+    else if (code !== 'busy' && code !== 'error') dropIfGone(x.party);
     if (code !== 'error') ssDel(SS_OPEN);
     disconnect();
     U.retry = code === 'error' || code === 'busy' ? x.party : null;
     showMsg(code, hostName);
+  }
+  // A player of this tab is out: keep the game on the shared list while another tab of
+  // this browser still plays in it (the session already dropped this tab's player).
+  function dropIfGone(party) {
+    if (!PN.idsHere(party).length) dropGame(party.id);
   }
   function onView(x) {
     var v = x.view;
@@ -1648,7 +1651,7 @@
       case 'm-leave':
         if (U.armed !== 'm-leave') { arm('m-leave'); refresh(); break; }
         disarm(); closeSheet();
-        if (x) { var lp = x.party; X = null; dropGame(lp.id); ssDel(SS_OPEN); x.s.leave(); toast('You left the game'); setMode('home'); }
+        if (x) { var lp = x.party; X = null; ssDel(SS_OPEN); x.s.leave().then(function () { dropIfGone(lp); if (U && U.mode === 'home') { U.key = ''; render(); } }); toast('You left the game'); setMode('home'); }
         break;
       case 'again': act('again', {}); break;
       case 'pass': pass(); break;

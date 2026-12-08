@@ -66,7 +66,7 @@
 
   // events (for sound and particles)
   var EV = { JUMP: 1, LAND: 2, GEM: 3, STOMP: 4, DIE: 5, SPRING: 6, CHECK: 7, DASH: 8, WALLJUMP: 9, SWITCH: 10,
-    CRUMBLE: 11, FINISH: 12, BOSSHIT: 13, BOSSDOWN: 14, SHOOT: 15, RESPAWN: 16, BOSSLAND: 17, LOCKED: 18 };
+    CRUMBLE: 11, FINISH: 12, BOSSHIT: 13, BOSSDOWN: 14, SHOOT: 15, RESPAWN: 16, BOSSLAND: 17, LOCKED: 18, WAKE: 19 };
 
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function approach(v, t, d) { return v < t ? (v + d > t ? t : v + d) : (v - d < t ? t : v - d); }
@@ -173,7 +173,8 @@
           P.T = Math.max(1, Math.round(dist / K.platV * TPS));
           P.cycle = 2 * (P.T + K.platPause);
           var s = P.axis === 1 ? P.x : P.y;
-          P.off = K.platPause + Math.round((s - P.a) / (dist || 1) * P.T);
+          // a plank leaves as soon as it wakes: toward the far end of its rail
+          P.off = s >= P.b ? 2 * K.platPause + P.T : K.platPause + Math.round((s - P.a) / (dist || 1) * P.T);
           L.dynamic = true;
         }
         L.plats.push(P);
@@ -234,7 +235,7 @@
       bossDown: L.boss < 0, p: null, en: [], bolts: [], plat: [], gemCount: 0, finishT: 0, springHit: -1
     };
     var i;
-    for (i = 0; i < L.plats.length; i++) G.plat.push({ x: 0, y: 0, w: 1, px: 0, py: 0 });
+    for (i = 0; i < L.plats.length; i++) G.plat.push({ x: 0, y: 0, w: 1, px: 0, py: 0, wake: -1 });
     if (!G.noFoes) L.enemies.forEach(function (e) { G.en.push(makeFoe(L, e)); });
     G.p = makePlayer();
     placeAtStart(G);
@@ -278,7 +279,7 @@
     C.p = p;
     for (i = 0; i < G.en.length; i++) { var e = {}, s = G.en[i]; for (k in s) e[k] = s[k]; C.en.push(e); }
     for (i = 0; i < G.bolts.length; i++) { var b = G.bolts[i]; if (b.on) C.bolts.push({ on: true, x: b.x, y: b.y, vx: b.vx, t: b.t, px: b.px, py: b.py }); }
-    for (i = 0; i < G.plat.length; i++) { var q = G.plat[i]; C.plat.push({ x: q.x, y: q.y, w: q.w, px: q.px, py: q.py }); }
+    for (i = 0; i < G.plat.length; i++) { var q = G.plat[i]; C.plat.push({ x: q.x, y: q.y, w: q.w, px: q.px, py: q.py, wake: q.wake }); }
     return C;
   }
   function emit(G, e, x, y, a) { if (!G.quiet) G.ev.push({ e: e, x: x, y: y, a: a || 0 }); }
@@ -316,7 +317,7 @@
     for (var i = 0; i < L.plats.length; i++) {
       var P = L.plats[i], q = G.plat[i];
       q.px = q.x; q.py = q.y;
-      platRect(P, G.t, tmpR);
+      platRect(P, q.wake < 0 ? 0 : G.t - q.wake, tmpR);
       q.x = tmpR.x; q.y = tmpR.y; q.w = tmpR.w;
     }
   }
@@ -383,7 +384,7 @@
         var top = q.y;
         if (ob <= Math.max(top, q.py) + 0.05 && nb >= top && top < best) { best = top; bi = i; }
       }
-      if (bi >= 0) { p.y = best - PH; p.plat = bi; return 1; }
+      if (bi >= 0) { p.y = best - PH; p.plat = bi; if (G.plat[bi].wake < 0 && L.plats[bi].axis) { G.plat[bi].wake = G.t; emit(G, EV.WAKE, p.x + PW / 2, best, bi); } return 1; }
       if (land >= 0) { p.y = land - PH; return 1; }
       p.y = ny;
       return 0;
@@ -580,6 +581,9 @@
     var L = G.L, i;
     placeAtStart(G);
     G.gate = G.cpGate; G.ghost.length = 0;
+    for (i = 0; i < G.plat.length; i++) G.plat[i].wake = -1;
+    updatePlats(G);
+    for (i = 0; i < G.plat.length; i++) { G.plat[i].px = G.plat[i].x; G.plat[i].py = G.plat[i].y; }
     G.crList.length = 0; G.crV.length = 0;
     for (i = 0; i < G.bolts.length; i++) G.bolts[i].on = false;
     for (i = 0; i < G.en.length; i++) {
@@ -1134,7 +1138,7 @@
       var tq = opts.tq || 24;
       for (i = 0; i < L.plats.length; i++) {
         var P = L.plats[i], q = G.plat[i];
-        if (P.axis && Math.abs(q.x - p.x) < 9 && Math.abs(q.y - p.y) < 8) s += '|' + i + ':' + Math.floor(((G.t + P.off) % P.cycle) / tq);
+        if (P.axis && Math.abs(q.x - p.x) < 9 && Math.abs(q.y - p.y) < 8) s += '|' + i + ':' + (q.wake < 0 ? 's' : Math.floor(((G.t - q.wake + P.off) % P.cycle) / tq));
       }
       for (i = 0; i < G.en.length; i++) {
         var f = G.en[i];
@@ -1185,8 +1189,9 @@
         var kk = key(C);
         if (seen[kk]) continue;
         seen[kk] = 1;
-        var g = nd.g + M;
-        hpush({ G: C, g: g, f: g + W * hOf(C), par: nd, a: a });
+        var g = nd.g + M, hh = hOf(C);
+        if (opts.debug && (!opts.debug.best || hh < opts.debug.best.h)) opts.debug.best = { h: hh, x: C.p.x, y: C.p.y, t: C.t, ex: expanded };
+        hpush({ G: C, g: g, f: g + W * hh, par: nd, a: a });
       }
       nd.G = null;
     }

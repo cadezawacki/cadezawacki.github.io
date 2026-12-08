@@ -44,6 +44,8 @@
  *   PN.decodeLink(str, game?)    → party | null   (a link for another game → null)
  *   PN.takeLink(game)            → parseLink of location.hash, clearing it when it's ours; null if none
  *   PN.connect(opts)             → session (below)        PN.forget(party) drops this device's copy
+ *   PN.forgetPid(party, pid)     → drops one player of this device (→ how many remain)
+ *   PN.idsHere(party)            → the player ids this device has been in it (PN.HOST if it hosts)
  *   PN.hostHere(party)           → this device hosts it     PN.inUse(party, pid) → another open tab is pid
  *   PN.knownPid(party)           → the guest this tab would rejoin as, or null (a new player: ask a name)
  *   PN.StreamSet, PN.Log, PN.COLORS, PN.HOST, PN.seal/open/… (lower level, see the export list)
@@ -412,6 +414,20 @@
     lsDel(idsKey(p)); ssDel(tabKey(p));
     return Promise.all(ids.map(function (pid) { lsDel(lockKey(p, pid)); return st.remove(cacheKey(p, pid)); })).then(function () { return true; });
   }
+
+  // Drop one player this device has been (a guest who left or was removed), keeping the
+  // others: in tab-by-tab play the host and other players share this device's storage.
+  // Resolves to how many players this device still has in the party.
+  function forgetPid(p, pid, store) {
+    if (!p || !validId(p.id) || !validPid(pid)) return Promise.resolve(0);
+    var st = store || defaultStore(), ids = idsHere(p).filter(function (x) { return x !== pid; });
+    if (ids.length) lsSet(idsKey(p), JSON.stringify(ids)); else lsDel(idsKey(p));
+    if (ssGet(tabKey(p)) === pid) ssDel(tabKey(p));
+    lsDel(lockKey(p, pid));
+    return Promise.resolve(st.remove(cacheKey(p, pid))).then(function () { return ids.length; }, function () { return ids.length; });
+  }
+  // The players this device has been in a party (HOST among them if it hosts).
+  function idsHere(p) { var ids = p && validId(p.id) ? jget(idsKey(p)) : null; return Array.isArray(ids) ? ids.filter(validPid) : []; }
 
   // ---------------------------------------------------------------- the app's database
   // Where this device can host: the account's Sync database; 'local' when the store says
@@ -1189,7 +1205,7 @@
           var k = {};
           if (m && typeof m === 'object') Object.keys(m).forEach(function (pid) { if (validPid(pid) && pid !== HOST) k[pid] = 1; });
           S.kicked = k;
-          if (k[S.pid] && !S.kickedMe) { S.kickedMe = true; api.close(); forget(P, S.store); onKicked(); return; }
+          if (k[S.pid] && !S.kickedMe) { S.kickedMe = true; api.close(); forgetPid(P, S.pid, S.store); onKicked(); return; }
           rosterChanged(); gate();
         }));
         offs.push(T.value('tomb', function (v) {
@@ -1395,7 +1411,7 @@
         var w = gateDone && S.pair ? writePl({ left: true }) : Promise.resolve();
         return Promise.race([w, new Promise(function (r) { setTimeout(r, 1500); })]).then(function () {
           api.close();
-          return forget(P, S.store);
+          return isHost ? forget(P, S.store) : forgetPid(P, S.pid, S.store);
         });
       },
       flush: function () { clearTimeout(saveT); saveT = 0; return save(); },
@@ -1427,7 +1443,7 @@
     seal: seal, open: open, newPair: newPair, loadPair: loadPair, sealPair: sealPair, openPair: openPair,
     evKey: evKey, cmp: cmp, validEvent: validEvent, Clock: Clock, Log: Log, StreamSet: StreamSet,
     hosting: hosting, rootFor: rootFor, cloudVault: cloudVault, ownRoot: ownRoot, memStore: memStore,
-    resolvePid: resolvePid, knownPid: knownPid, inUse: inUse, hostHere: hostHere, forget: forget, sweepLocal: sweepLocal,
+    resolvePid: resolvePid, knownPid: knownPid, inUse: inUse, hostHere: hostHere, forget: forget, forgetPid: forgetPid, idsHere: idsHere, sweepLocal: sweepLocal,
     connect: connect
   };
   root.__PartyNet = api;

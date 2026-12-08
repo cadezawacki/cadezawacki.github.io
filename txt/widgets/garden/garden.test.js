@@ -719,13 +719,13 @@ test('boot file: its due check agrees with the model, day by day through a year'
       var nd = M.nextDue(st, W), ser = M.serialize(st), w = ' (garden ' + si + ', written ' + W + ', nd ' + nd + ')';
       ser.r = 'r' + k; ser.nd = nd;
       ser = JSON.parse(JSON.stringify(ser));                                         // as stored
-      for (var i = 0; i <= 9; i++) {
+      for (var i = 0; i <= 31; i++) {
         var D = M.addDays(W, i), due = M.dueItems(st, D, 0).due > 0, boot = Boot.dueBy(ser, null, D);
-        if (!si) { looks++; if (!boot) quiet++; }
+        if (!si && i <= 9) { looks++; if (!boot) quiet++; }                          // the 10 days after watering
         if (due) ok(boot, 'boot missed ' + D + w);                                   // never misses a day the model has work
-        if (i <= 7) eq(boot, due || D >= nd, D + w);                                 // exact within the horizon
+        if (i <= 30) eq(boot, due || D >= nd, D + w);                                // exact within the horizon (30 days here)
       }
-      if (nd >= W && nd <= M.addDays(W, 7)) ok(M.dueItems(st, nd, 0).due > 0, 'nd is a due day' + w);
+      if (nd >= W && nd <= M.addDays(W, 30)) ok(M.dueItems(st, nd, 0).due > 0, 'nd is a due day' + w);
       var rem = M.reminder(st, W, 10, '', 9), pl = Boot.plan(ser, Boot.prefs(null), null, new Date(W + 'T10:00:00'));
       eq(!!pl.load, !!rem || nd <= W, 'reminder' + w);
       if (rem) ok(pl.load, 'reminder due' + w);
@@ -752,6 +752,7 @@ test('boot file: hints, settings and timing', function () {
   var gone = state(), g = fromLib(gone, 'lettuce', { stage: 'sown', since: '2026-03-01' }, 'g', '2026-03-01');
   M.setStage(g, '_died', '2026-05-01', NOW);
   eq(M.nextDue(gone, TODAY), M.NEVER);
+  eq(M.nextDue(st, TODAY, 3), M.addDays(TODAY, 4));                              // nothing within the horizon: look again after it
   var gs = M.serialize(gone); gs.nd = M.nextDue(gone, TODAY);
   eq(Boot.dueBy(gs, null, '2031-01-01'), false);
   // settings, read as the core reads them

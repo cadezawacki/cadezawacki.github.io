@@ -337,7 +337,7 @@
     var s = S(), now = Date.now(), z = Z(), t = P.today, k = P.day, out = [], loc = A.local();
     if (!s.meds.length) return [['empty', emptyHtml()]];
     if (loc.travel && k === t) out.push(['travel', travelHtml(loc.travel, now)]);
-    if (k === t && A.notifyPerm() === 'default' && !loc.ask && s.cfg.rem && hasSchedules()) out.push(['perm', permHtml()]);
+    if (k === t && !loc.ask && s.cfg.rem && hasSchedules() && A.notifyPerm() === 'default') out.push(['perm', permHtml()]);
     var dv = M.dayView(s, k, now, z);
     if (k === t) {
       var al = refillAlerts(now, z);
@@ -1379,8 +1379,9 @@
   };
   function testReminder() {
     var hide = S().cfg.hide, title = '💊 ' + (hide ? 'Medication reminder' : 'Test reminder'), body = hide ? 'A dose is due.' : 'This is how a dose reminder looks.';
-    if (A.notifyPerm() === 'granted') { try { new Notification(title, { body: body, tag: 'cade-meds-test' }); return; } catch (e) {} }
-    say(title + ' — ' + body, 'info', 4000);
+    var inApp = function () { say(title + ' — ' + body, 'info', 4000); };
+    if (A.notifyPerm() === 'granted') A.sysNotify(title, { body: body, tag: 'cade-meds-test' }, function () { open(true); }, inApp);
+    else inApp();
   }
   function backup() {
     var data = JSON.stringify(Object.assign({ app: 'cade-meds' }, M.serialize(S())), null, 1);
@@ -1975,10 +1976,11 @@
     else window.addEventListener('resize', measure);
     P.off = A.onChange(onData);
     A.checkZone();
-    measure();
+    if (P.view === 'charts' || !P.ro) measure();   // else the ResizeObserver's first call sizes charts, without forcing a layout now
     render();
     schedTick();
-    try { P.main.focus({ preventScroll: true }); } catch (e) {}
+    // focus once the first frame has laid the panel out (focusing now would force a layout)
+    requestAnimationFrame(function () { if (P && P.el === el && !P.el.contains(doc().activeElement)) try { P.main.focus({ preventScroll: true }); } catch (e) {} });
   }
 
   A.ui = { open: open, close: close, say: function (m, ms) { if (!inView()) return false; showUndo(m, null, ms); return true; }, notify: notify, isOpen: inView };

@@ -482,6 +482,24 @@
   function generator(seed, opt) {
     var r = rng(seed), tries = 0, cur = null, curScore = -1, stale = 0, job = null;
     var climb = opt.climb || 0, budget = opt.budget || 20000, limit = opt.limit || (climb ? 40000 : 150000);
+    var starts = opt.starts && opt.starts.length ? opt.starts : null, walked = 0, need = opt.walk || 8;
+    // Walk mode: start from a known lot in (or near) the band and take random
+    // mutations that keep the hardest position inside it; after `walk` of
+    // them the lot is a new one. Much faster than climbing from scratch.
+    function walkStep() {
+      if (!cur || stale >= 60) {
+        var src = starts[rint(r, starts.length)];
+        cur = { n: src.n, walls: src.walls.slice(), cars: src.cars.map(function (c) { return { h: c.h, len: c.len, r: c.r, c: c.c }; }) };
+        stale = 0; walked = 0;
+        return null;
+      }
+      var Q = mutate(cur, r, opt), h = Q ? hardest(Q, limit) : null;
+      if (!h || h.moves < opt.lo || h.moves > opt.hi) { stale++; return null; }
+      cur = Q; stale = 0;
+      if (++walked < need) return null;
+      walked = 0;
+      return accept(h);
+    }
     function finish(P, h) {
       var chk = solvePuzzle(P);
       if (chk.status !== 'solved' || chk.dist !== h.moves) return null;
@@ -503,6 +521,7 @@
       if (tries >= budget) return { fail: true, tries: tries };
       tries++;
       var h;
+      if (starts) return walkStep();
       if (!climb || !cur || stale >= climb) {           // a fresh random lot
         stale = 0;
         cur = randomLot(r, opt);
@@ -610,20 +629,26 @@
   ];
   function dailySpec(day) {
     var d = DAILY[parseDay(day).getDay()];
-    return { seed: 'unjam-daily-' + day, n: 6, cars: [9, 13], trucks: 0.3, walls: [0, 0], lo: d.lo, hi: d.hi, climb: 40, keep: 7, label: d.label };
+    return { seed: 'unjam-daily-' + day, n: 6, cars: [9, 13], trucks: 0.3, walls: [0, 0], lo: d.lo, hi: d.hi, climb: 40, keep: 7, limit: 30000, label: d.label };
   }
   // Endless: one recipe per difficulty.
   var ENDLESS = [
-    { n: 6, cars: [6, 10], trucks: 0.25, lo: 4, hi: 10, climb: 0, keep: 5 },
+    { n: 6, cars: [6, 10], trucks: 0.25, lo: 4, hi: 10, climb: 0, keep: 5, limit: 30000 },
     { n: 6, cars: [8, 12], trucks: 0.3, lo: 11, hi: 17, climb: 20, keep: 6 },
     { n: 6, cars: [9, 13], trucks: 0.3, walls: [0, 1], lo: 18, hi: 25, climb: 40, keep: 7 },
     { n: 6, cars: [10, 14], trucks: 0.3, walls: [0, 1], lo: 26, hi: 34, climb: 80, keep: 8 },
     { n: 6, cars: [10, 15], trucks: 0.3, walls: [0, 1], lo: 35, hi: 60, climb: 200, keep: 8 }
   ];
-  function endlessSpec(tier, seed) {
-    var e = ENDLESS[Math.max(0, Math.min(ENDLESS.length - 1, tier | 0))], o = {};
+  // starts: optional shipped 6×6 lots to walk from (used from Medium up).
+  function endlessSpec(tier, seed, starts) {
+    tier = Math.max(0, Math.min(ENDLESS.length - 1, tier | 0));
+    var e = ENDLESS[tier], o = {};
     for (var k in e) o[k] = e[k];
     o.seed = 'unjam-endless-' + tier + '-' + seed;
+    if (tier >= 2 && starts) {
+      o.starts = starts.filter(function (s) { return s.P.n === 6 && s.par >= e.lo - 4 && s.par <= e.hi + 6; }).map(function (s) { return s.P; });
+      if (!o.starts.length) delete o.starts;
+    }
     return o;
   }
   // Consecutive days with a finished daily, ending today (or yesterday while
@@ -822,6 +847,16 @@
       }, function (e) { packLoading = null; throw e; });
     }
     return packLoading;
+  }
+  // Every shipped lot, decoded once (endless walks start from these).
+  var LOTS = null;
+  function packLots() {
+    if (!PACKS) return null;
+    if (!LOTS) {
+      LOTS = [];
+      PACKS.forEach(function (pk) { pk.levels.forEach(function (l) { var P = decode(l.code); if (!P.err) LOTS.push({ P: P, par: l.par }); }); });
+    }
+    return LOTS;
   }
   function findPack(code) {
     if (!PACKS) return null;
@@ -1385,7 +1420,7 @@
     setPref('tier', tier);
     showOverlay(null);
     if (S.mode === 'edit') leaveEditor();
-    var seed = Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36), spec = endlessSpec(tier, seed);
+    var seed = Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36), spec = endlessSpec(tier, seed, packLots());
     startGen(spec, 'Building a' + (tier === 4 || tier === 1 ? 'n ' : ' ') + TIERS[tier].name + ' lot…', function (res) {
       if (res.fail) { toast('Couldn’t build a lot that hard this time — try again.', 'error'); syncHud(); baseMsg(); return; }
       startLevel({ kind: 'endless', tier: tier, code: encode(res.P), par: res.moves });
