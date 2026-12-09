@@ -18,7 +18,7 @@
 //     first time it's opened
 // ============================================
 
-const CACHE_VERSION = 269;
+const CACHE_VERSION = 270;
 const CACHE_NAME = `cade-v${CACHE_VERSION}`;
 // Cade.project's folder, resolved against this worker's own URL so it is right
 // whether the site is served at a domain root or under a sub-path (e.g. a
@@ -160,14 +160,16 @@ async function fillCore(cache, reload) {
 
 // ---- Which feature modules are kept offline ----
 // A module is downloaded ahead of time (keepClass not null) when it is:
-//   'app'     part of the app itself: scripts, script packs, plugins, config
-//             modules, and widgets marked "eager" (they run from boot);
+//   'app'     part of the app itself: scripts, script packs, plugins and
+//             config modules;
 //   'always'  a widget the manifest marks "offline": "always" (an important
 //             widget that must work offline even if never opened), unless the
 //             user switched that off;
 //   'pinned'  a widget the user chose to keep offline (Storage Insights).
 // Any other widget is cached the first time it's opened (stale-while-
-// revalidate below). The page keeps the user's choices and when each widget
+// revalidate below). A widget marked "eager" (Reminders, Meds, Plants, Time
+// Tracker…) runs a small boot file at every start, so that one file is always
+// downloaded; the rest of it (core, panel, styles) is like any other widget's. The page keeps the user's choices and when each widget
 // was last opened at META_URL, in a cache that isn't versioned, so it is still
 // there when a new version of this worker installs.
 const META_CACHE = 'cade-meta';
@@ -189,7 +191,7 @@ function moduleFiles(m) {
     .filter(f => typeof f === 'string' && f).map(f => './txt/' + f);
 }
 function keepClass(m, meta) {
-  if (m.type !== 'widget' || m.eager) return 'app';
+  if (m.type !== 'widget') return 'app';
   const pin = meta && meta.pins ? meta.pins[m.id] : undefined;
   if (m.offline === 'always' && pin !== false) return 'always';
   if (pin === true) return 'pinned';
@@ -234,10 +236,14 @@ async function precacheModules(cache, mode) {
       if (!m || !m.id) return;
       const list = moduleFiles(m);
       if (!list.length) return;
+      // Was it cached? An eager widget's boot file always is: look past it.
+      const boot = m.eager && typeof m.entry === 'string' ? './txt/' + m.entry : '';
+      const probe = list.find(f => f !== boot) || list[0];
       let take = !!keepClass(m, meta);
-      if (!take && mode === 'install') take = recentlyUsed(m.id, meta, now) && await hasCached(list[0], 'prev', cache);
-      if (!take && mode === 'refresh') take = await hasCached(list[0], 'own', cache);
+      if (!take && mode === 'install') take = recentlyUsed(m.id, meta, now) && await hasCached(probe, 'prev', cache);
+      if (!take && mode === 'refresh') take = await hasCached(probe, 'own', cache);
       if (take) list.forEach(f => files.add(f));
+      else if (m.eager && typeof m.entry === 'string') files.add('./txt/' + m.entry);   // its boot file runs at every start
     }));
     await Promise.allSettled([...files].map(async (u) => {
       try { const r = await fetch(u, { cache: 'reload' }); if (r.ok) await cache.put(u, r); } catch {}

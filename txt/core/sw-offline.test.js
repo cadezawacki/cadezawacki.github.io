@@ -64,7 +64,8 @@ function modulesFetched(env) {
 var MANIFEST = { modules: [
   { id: 'pack', type: 'script-pack', entry: 'scripts/pack/pack.js' },
   { id: 'plug', type: 'plugin', entry: 'plugins/plug/plug.js' },
-  { id: 'eagerw', type: 'widget', eager: true, entry: 'widgets/eagerw/eagerw.js' },
+  { id: 'eagerw', type: 'widget', eager: true, entry: 'widgets/eagerw/eagerw.js', precache: ['widgets/eagerw/eagerw-core.js'] },
+  { id: 'eagerused', type: 'widget', eager: true, entry: 'widgets/eagerused/boot.js', precache: ['widgets/eagerused/core.js'] },
   { id: 'storage', type: 'widget', offline: 'always', entry: 'widgets/storage/storage.js', css: 'widgets/storage/storage.css' },
   { id: 'flagoff', type: 'widget', offline: 'always', entry: 'widgets/flagoff/flagoff.js' },
   { id: 'pinned', type: 'widget', entry: 'widgets/pinned/pinned.js' },
@@ -73,8 +74,9 @@ var MANIFEST = { modules: [
   { id: 'never', type: 'widget', entry: 'widgets/never/never.js' },
 ] };
 var NOW = Date.now();
-var META = { v: 1, since: NOW - 400 * DAY, pins: { pinned: true, flagoff: false }, used: { recent: NOW - 5 * DAY, stale: NOW - 120 * DAY } };
-var PREV = ['widgets/recent/recent.js', 'widgets/stale/stale.js', 'widgets/storage/storage.js'];
+var META = { v: 1, since: NOW - 400 * DAY, pins: { pinned: true, flagoff: false }, used: { recent: NOW - 5 * DAY, stale: NOW - 120 * DAY, eagerused: NOW - DAY } };
+var PREV = ['widgets/recent/recent.js', 'widgets/stale/stale.js', 'widgets/storage/storage.js', 'widgets/eagerused/boot.js', 'widgets/eagerused/core.js', 'widgets/eagerw/eagerw.js'];
+var EAGER_CORE = ORIGIN + '/txt/widgets/eagerw/eagerw-core.js', EAGER_BOOT = ORIGIN + '/txt/widgets/eagerw/eagerw.js';
 
 var tests = [];
 function test(name, fn) { tests.push([name, fn]); }
@@ -84,7 +86,7 @@ test('keepClass', function () {
   var k = function (id, meta) { return e.t.keepClass(MANIFEST.modules.find(function (m) { return m.id === id; }), meta); };
   assert.strictEqual(k('pack', META), 'app');
   assert.strictEqual(k('plug', META), 'app');
-  assert.strictEqual(k('eagerw', META), 'app');
+  assert.strictEqual(k('eagerw', META), null, 'an eager widget is a widget like any other');
   assert.strictEqual(k('storage', META), 'always');
   assert.strictEqual(k('storage', null), 'always');
   assert.strictEqual(k('flagoff', META), null, 'a flagged widget the user opted out of');
@@ -104,21 +106,39 @@ test('recentlyUsed', function () {
 test('install: kept + recently used widgets the old version had cached', async function () {
   var e = makeEnv(MANIFEST, META, PREV);
   await e.t.precacheModules(await e.caches.open(e.t.CACHE_NAME), 'install');
-  assert.deepStrictEqual(modulesFetched(e), ['eagerw', 'pack', 'pinned', 'plug', 'recent', 'storage']);
+  assert.deepStrictEqual(modulesFetched(e), ['eagerused', 'eagerw', 'pack', 'pinned', 'plug', 'recent', 'storage']);
   assert.ok(e.fetched.includes(ORIGIN + '/txt/widgets/recent/recent-ui.js'), 'every listed file of a kept module');
+  assert.ok(e.fetched.includes(EAGER_BOOT) && !e.fetched.includes(EAGER_CORE), 'an unused eager widget: only its boot file');
+  assert.ok(e.fetched.includes(ORIGIN + '/txt/widgets/eagerused/core.js'), 'an eager widget in use: all of it');
   assert.ok(e.fetched.includes(ORIGIN + '/txt/widgets/storage/storage.css'));
+});
+
+test('an eager widget whose boot file alone was cached is not carried over', async function () {
+  var e = makeEnv(MANIFEST, { v: 1, since: NOW - DAY, pins: {}, used: {} }, ['widgets/eagerw/eagerw.js']);
+  await e.t.precacheModules(await e.caches.open(e.t.CACHE_NAME), 'install');
+  assert.ok(e.fetched.includes(EAGER_BOOT), 'its boot file');
+  assert.ok(!e.fetched.includes(EAGER_CORE), 'not the rest: it was never opened');
+});
+
+test('refresh: an eager widget with only its boot file cached stays boot-only', async function () {
+  var e = makeEnv(MANIFEST, META, null);
+  var own = await e.caches.open(e.t.CACHE_NAME);
+  await own.put('./txt/widgets/eagerw/eagerw.js', {});
+  await e.t.precacheModules(own, 'refresh');
+  assert.ok(!e.fetched.includes(EAGER_CORE));
 });
 
 test('install with no records yet (first update to this scheme) keeps everything cached', async function () {
   var e = makeEnv(MANIFEST, null, PREV);
   await e.t.precacheModules(await e.caches.open(e.t.CACHE_NAME), 'install');
-  assert.deepStrictEqual(modulesFetched(e), ['eagerw', 'flagoff', 'pack', 'plug', 'recent', 'stale', 'storage']);
+  assert.deepStrictEqual(modulesFetched(e), ['eagerused', 'eagerw', 'flagoff', 'pack', 'plug', 'recent', 'stale', 'storage']);
 });
 
 test('fresh install downloads only the app and flagged widgets', async function () {
   var e = makeEnv(MANIFEST, null, null);
   await e.t.precacheModules(await e.caches.open(e.t.CACHE_NAME), 'install');
-  assert.deepStrictEqual(modulesFetched(e), ['eagerw', 'flagoff', 'pack', 'plug', 'storage']);
+  assert.deepStrictEqual(modulesFetched(e), ['eagerused', 'eagerw', 'flagoff', 'pack', 'plug', 'storage']);
+  assert.ok(e.fetched.includes(EAGER_BOOT) && !e.fetched.includes(EAGER_CORE), 'eager widgets: boot file only');
 });
 
 test('refresh: kept + whatever is cached now', async function () {
@@ -126,7 +146,8 @@ test('refresh: kept + whatever is cached now', async function () {
   var own = await e.caches.open(e.t.CACHE_NAME);
   await own.put('./txt/widgets/never/never.js', {});
   await e.t.precacheModules(own, 'refresh');
-  assert.deepStrictEqual(modulesFetched(e), ['eagerw', 'never', 'pack', 'pinned', 'plug', 'storage']);
+  assert.deepStrictEqual(modulesFetched(e), ['eagerused', 'eagerw', 'never', 'pack', 'pinned', 'plug', 'storage']);
+  assert.ok(!e.fetched.includes(EAGER_CORE), 'refresh: an eager widget not cached here stays boot-only');
 });
 
 test('force: only what is kept', async function () {
@@ -134,7 +155,8 @@ test('force: only what is kept', async function () {
   var own = await e.caches.open(e.t.CACHE_NAME);
   await own.put('./txt/widgets/never/never.js', {});
   await e.t.precacheModules(own, 'force');
-  assert.deepStrictEqual(modulesFetched(e), ['eagerw', 'pack', 'pinned', 'plug', 'storage']);
+  assert.deepStrictEqual(modulesFetched(e), ['eagerused', 'eagerw', 'pack', 'pinned', 'plug', 'storage']);
+  assert.ok(!e.fetched.includes(ORIGIN + '/txt/widgets/eagerused/core.js') && !e.fetched.includes(EAGER_CORE), 'force: eager widgets drop to their boot file');
 });
 
 (async function () {

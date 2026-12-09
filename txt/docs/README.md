@@ -532,10 +532,13 @@ Full reference in `txt/docs/cade-api.md`. The essentials:
 The service worker (`sw.js`) reads `txt/manifest.json` on install and downloads
 the `entry`, `css`, and `precache` files of the modules **kept offline**:
 
-- the app's own modules: scripts, script packs, plugins, config modules and
-  `eager` widgets;
+- the app's own modules: scripts, script packs, plugins and config modules;
+- the boot file (`entry`) of each `eager` widget, which runs at every start;
+  the rest of an eager widget (core, panel, styles) is cached when it's used
+  and can be cleared like any other widget's;
 - widgets marked `"offline": "always"`: use it for an important widget that
-  must work offline even if it has never been opened (Storage Insights is one);
+  must work offline even if it has never been opened (Storage Insights, and
+  Reminders, whose alert screen shows every module's alerts);
 - widgets the user pinned ("Keep offline" in Storage Insights);
 - on an update, widgets the previous version had cached that were opened in the
   last 90 days.
