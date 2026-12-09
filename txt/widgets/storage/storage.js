@@ -233,11 +233,188 @@
       return Math.round(d / 365) + 'y ago';
     }
 
+    // ---- capacity bars: how full, in color AND in words ----------------------
+    // Under 60% calm, 60–85% amber, over 85% red.
+    var WARN_PCT = 60, FULL_PCT = 85;
+    function level(pct) {
+      pct = +pct || 0;
+      return pct > FULL_PCT ? 'full' : pct >= WARN_PCT ? 'warn' : 'ok';
+    }
+    function pctLabel(pct) {
+      pct = +pct || 0;
+      if (pct <= 0) return '0%';
+      if (pct < 1) return '<1%';
+      if (pct > 99 && pct < 100) return '99%';
+      return Math.round(pct) + '%';
+    }
+    function fullness(used, cap) {
+      used = Math.max(0, +used || 0); cap = +cap || 0;
+      if (!(cap > 0)) return null;
+      var pct = (used / cap) * 100, lv = level(pct);
+      return {
+        pct: pct, width: Math.min(100, pct), level: lv, label: pctLabel(Math.min(100, pct)),  // the cap is an estimate: past it reads "100%", not "120%"
+        word: pct >= 99 ? 'full' : lv === 'full' ? 'nearly full' : lv === 'warn' ? 'filling up' : 'plenty of room',
+      };
+    }
+    function fmtTrim(n) { return fmt(n).replace(/\.0+ /, ' '); }
+    function unitOf(s) { var m = / ([KMG]B)$/.exec(s); return m ? m[1] : ''; }
+    // "4.1 of ~5 MB": a unit both sides share is said once.
+    function fmtOf(used, cap, capText) {
+      var u = fmt(used), c = capText || fmtTrim(cap), uu = unitOf(u);
+      return (uu && uu === unitOf(c) ? u.slice(0, -uu.length - 1) : u) + ' of ' + c;
+    }
+    // "Documents bucket 4.1 of ~5 MB — nearly full"
+    function capLine(name, used, cap, capText) {
+      var f = fullness(used, cap);
+      return f ? name + ' ' + fmtOf(used, cap, capText) + ' \u2014 ' + f.word : name;
+    }
+
+    // ---- bar segments ---------------------------------------------------------
+    // [{id, bytes}] → [{id, bytes, share, pct}] for the non-empty parts: share is
+    // the true percentage, pct the drawn width (sums to 100). A part too small
+    // to see is drawn at minPct, taken proportionally from the bigger ones.
+    function segments(parts, minPct) {
+      minPct = minPct == null ? 1.5 : +minPct;
+      var list = [], total = 0;
+      (parts || []).forEach(function (p) {
+        var b = p ? +p.bytes || 0 : 0;
+        if (b > 0) { list.push({ id: p.id, bytes: b }); total += b; }
+      });
+      if (!total) return [];
+      var small = 0, bigRaw = 0;
+      list.forEach(function (p) {
+        p.share = (p.bytes / total) * 100;
+        if (p.share < minPct) small += minPct; else bigRaw += p.share;
+      });
+      if (small >= 100 || !bigRaw) {
+        list.forEach(function (p) { p.pct = 100 / list.length; });
+        return list;
+      }
+      var k = (100 - small) / bigRaw;
+      list.forEach(function (p) { p.pct = p.share < minPct ? minPct : p.share * k; });
+      return list;
+    }
+
+    // ---- rooms grouped by workspace -------------------------------------------
+    // rooms: [{name, textBytes, snapBytes, imgBytes}], workspaces: [{id, name,
+    // color}], idsOf(name) → workspace ids. A room in several workspaces counts
+    // in each; rooms in none go to a "No workspace" group. Groups and their
+    // rooms are sorted by size (largest first).
+    function roomBytes(r) { return (+r.textBytes || 0) + (+r.snapBytes || 0) + (+r.imgBytes || 0); }
+    function bySize(a, b) {
+      return roomBytes(b) - roomBytes(a) || String(a.name).localeCompare(String(b.name));
+    }
+    function groupRooms(rooms, workspaces, idsOf) {
+      var byId = {}, order = [], multi = 0;
+      var none = { id: '', name: 'No workspace', color: 'neutral', none: true, rooms: [] };
+      (workspaces || []).forEach(function (w) {
+        if (!w || !w.id || byId[w.id]) return;
+        byId[w.id] = { id: String(w.id), name: w.name || 'Untitled', color: w.color || 'neutral', none: false, rooms: [] };
+        order.push(byId[w.id]);
+      });
+      (rooms || []).forEach(function (r) {
+        var ids = [];
+        try { ids = (idsOf ? idsOf(r.name) : []) || []; } catch (e) { ids = []; }
+        ids = ids.filter(function (id, i) { return byId[id] && ids.indexOf(id) === i; });
+        if (ids.length > 1) multi++;
+        if (!ids.length) none.rooms.push(r);
+        ids.forEach(function (id) { byId[id].rooms.push(r); });
+      });
+      var groups = order.concat(none.rooms.length ? [none] : []);
+      groups.forEach(function (g) {
+        g.text = 0; g.snap = 0; g.img = 0;
+        g.rooms.sort(bySize);
+        g.rooms.forEach(function (r) { g.text += +r.textBytes || 0; g.snap += +r.snapBytes || 0; g.img += +r.imgBytes || 0; });
+        g.bytes = g.text + g.snap + g.img;
+        g.count = g.rooms.length;
+      });
+      groups.sort(function (a, b) {
+        return b.bytes - a.bytes || b.count - a.count || (a.none ? 1 : 0) - (b.none ? 1 : 0) || String(a.name).localeCompare(String(b.name));
+      });
+      return { groups: groups, multi: multi };
+    }
+
+    // ---- offline widgets (Cade.offline.scan() modules) --------------------------
+    // Kept offline (part of the app / kept with the app / always keep) is a
+    // different thing from cached when opened: the badge says which.
+    var OFF_BADGE = {
+      app: ['Part of the app', 'neutral'], always: ['Kept with the app', 'teal'], pinned: ['Always keep', 'blue'],
+      used: ['Cached when opened', 'plain'], none: ['Not saved', 'none'],
+    };
+    function isWidget(m) { return !!m && (!m.type || m.type === 'widget'); }
+    function offCached(m) { return !!m && (m.state === 'full' || m.state === 'partial'); }
+    function offKept(m) { return !!m && (m.keep === 'always' || m.keep === 'pinned'); }
+    // Bytes clearing it would free: the core's `freeable` (its own files that
+    // nothing kept or cached still needs), else its own bytes less any
+    // shared byte count.
+    function offOwnBytes(m) {
+      if (typeof m.freeable === 'number' && isFinite(m.freeable)) return Math.max(0, m.freeable);
+      var b = +m.bytes || 0;
+      return typeof m.shared === 'number' ? Math.max(0, b - m.shared) : b;
+    }
+    function offBadge(m) {
+      if (!m) return null;
+      var k = m.keep === 'app' ? 'app' : m.keep === 'always' ? 'always' : m.keep === 'pinned' ? 'pinned' : offCached(m) ? 'used' : 'none';
+      return { key: k, label: OFF_BADGE[k][0], fam: OFF_BADGE[k][1], partial: m.state === 'partial' };
+    }
+    // The argument for Cade.offline.keep(id, ·) when the "Always keep offline"
+    // switch turns on/off: a manifest-flagged widget goes back to its default
+    // (null) when turned on and stores an override (false) when turned off;
+    // any other widget is pinned (true) or goes back to the default (null).
+    function keepArg(m, on) {
+      var flagged = !!(m && m.flagged);
+      return on ? (flagged ? null : true) : (flagged ? false : null);
+    }
+    function offMatch(m, q) {
+      q = String(q || '').trim().toLowerCase();
+      if (!q) return true;
+      var hay = (String(m.name || '') + ' ' + String(m.id || '')).toLowerCase();
+      return q.split(/\s+/).every(function (t) { return hay.indexOf(t) !== -1; });
+    }
+    // The widget list: cached (or kept) widgets by default, every widget with
+    // `all`; filtered by `q`; largest first. Add-ons (plugins, script packs)
+    // are part of the app and summed up separately.
+    function offRows(mods, opts) {
+      opts = opts || {};
+      return (mods || []).filter(function (m) {
+        return m && m.id && isWidget(m) && (opts.all || offCached(m) || offKept(m) || m.keep === 'app') && offMatch(m, opts.q);
+      }).sort(function (a, b) {
+        return (+b.bytes || 0) - (+a.bytes || 0) || (offCached(b) ? 1 : 0) - (offCached(a) ? 1 : 0) ||
+          String(a.name || a.id).localeCompare(String(b.name || b.id));
+      });
+    }
+    function offSummary(off) {
+      var s = { cached: 0, widgets: 0, total: 0, kept: 0, partial: 0, bytes: 0, addons: 0, addonBytes: 0,
+        appBytes: 0, opaque: 0, free: 0, clearIds: [], saveIds: [] };
+      if (!off) return s;
+      (off.modules || []).forEach(function (m) {
+        if (!m || !m.id) return;
+        if (!isWidget(m)) {                       // plugins, script packs, config: part of the app
+          if (offCached(m)) { s.addons++; s.addonBytes += +m.bytes || 0; }
+          return;
+        }
+        s.total++;
+        if (offCached(m)) { s.cached++; s.widgets++; s.bytes += +m.bytes || 0; }
+        if (offKept(m)) s.kept++;
+        if (m.state === 'partial') s.partial++;
+        if (m.keep == null && (offCached(m) || +m.files > 0)) { s.clearIds.push(m.id); s.free += offOwnBytes(m); }
+        if (m.state !== 'full') s.saveIds.push(m.id);
+      });
+      // Everything else in the app caches: core files, add-ons, libraries, fonts.
+      s.appBytes = Math.max(0, (+off.total || 0) - s.bytes);
+      s.opaque = (off.other && +off.other.opaque) || 0;
+      return s;
+    }
+
     return {
       IDB_FB: IDB_FB, HD_BUCKET: HD_BUCKET, fmt: fmt, classifyKey: classifyKey, bucketKind: bucketKind, appBuckets: appBuckets,
       knownSize: knownSize, voiceId: voiceId, voiceLabel: voiceLabel, shortUrl: shortUrl, hashesIn: hashesIn, refsIndex: refsIndex,
       snapItems: snapItems, snapPlan: snapPlan, pruneSnaps: pruneSnaps, imageCandidates: imageCandidates,
       fileMeta: fileMeta, valueSize: valueSize, relDays: relDays, moduleData: moduleData,
+      level: level, pctLabel: pctLabel, fullness: fullness, fmtTrim: fmtTrim, fmtOf: fmtOf, capLine: capLine,
+      segments: segments, groupRooms: groupRooms, roomBytes: roomBytes,
+      isWidget: isWidget, offCached: offCached, offKept: offKept, offOwnBytes: offOwnBytes, offBadge: offBadge, keepArg: keepArg,
+      offMatch: offMatch, offRows: offRows, offSummary: offSummary,
     };
   })();
 
@@ -258,31 +435,41 @@
   var LS_CAP = 5 * 1024 * 1024;                 // the ~5 MB localStorage bucket (same figure the core uses)
   var SNAP_DAYS = [7, 30, 90, 180, 365];
   var SLICE_MS = 12;
+  var ROOMS_SHOWN = 25, WIDGETS_SHOWN = 60;
   var ABORT = { abort: true };
+  // Category order = stacked-bar order = legend order. Colors are a validated
+  // categorical palette (storage.css), Settings is the neutral catch-all.
   var CATS = [
-    { id: 'docs', label: 'Documents', note: 'room text kept for offline use' },
-    { id: 'snaps', label: 'Snapshots', note: 'version history \u2014 this device only' },
-    { id: 'files', label: 'Images & files', note: 'attachments and drawings' },
-    { id: 'app', label: 'Offline app', note: 'app code, fonts, libraries' },
-    { id: 'hd', label: 'HD voices', note: 'Read Aloud neural voices' },
-    { id: 'cache', label: 'Other caches', note: 'module data, other apps on this site' },
-    { id: 'settings', label: 'Settings & app data', note: 'preferences, workspaces, module state' },
+    { id: 'docs', label: 'Documents', note: 'room text kept for offline use', tab: 'rooms' },
+    { id: 'snaps', label: 'Snapshots', note: 'version history, this device only', tab: 'rooms' },
+    { id: 'files', label: 'Images & files', note: 'attachments and drawings', tab: 'rooms' },
+    { id: 'widgets', label: 'Offline widgets', note: 'widgets saved for offline use', tab: 'widgets', off: true },
+    { id: 'app', label: 'App core', note: 'app code, fonts, libraries', tab: 'widgets' },
+    { id: 'hd', label: 'HD voices', note: 'Read Aloud neural voices', tab: 'clean' },
+    { id: 'cache', label: 'Other caches', note: 'module data, other apps on this site', tab: 'clean' },
+    { id: 'settings', label: 'Settings & app data', note: 'preferences, workspaces, module state', tab: 'clean' },
   ];
+  var TABS = [['overview', 'Overview'], ['rooms', 'Rooms'], ['widgets', 'Widgets'], ['clean', 'Clean up']];
   // Module data that is a pure cache (re-fetched on demand). Keyed by the
   // idbStore key prefix the module uses.
   var MODULE_CACHES = [
     { prefix: 'dict:', label: 'Dictionary lookups', note: 'words looked up in the Dictionary widget \u2014 fetched again when needed' },
   ];
 
-  var prefs = { snapDays: 30, allRooms: false, details: false };
+  var prefs = { tab: 'overview', snapDays: 30, details: false, offAll: false };
   var panelEl = null, lastYield = 0, renderTimer = 0, GEN = 0;   // GEN never resets, so a scan from a closed panel can't revive
+  var offUnsub = null, offTimer = 0, qTimer = 0;
   var S = fresh();
 
   function fresh() {
     return {
       gen: 0, busy: false, step: '', est: null, persisted: null, persistApi: false,
       ls: null, rooms: null, snaps: null, idb: null, caches: null, dbs: undefined,
-      refs: null, server: null, serverErr: '', html: '', confirm: null, working: '',
+      refs: null, server: null, serverErr: '', confirm: null, working: '',
+      // offline widgets (Cade.offline)
+      off: null, offErr: '', offSeq: 0, offLoading: false, offBusy: {}, offWorking: '', dl: null, cacheSeq: 0,
+      // view state for this open panel
+      ui: { openWs: {}, wsTouched: false, openRoom: '', wsMore: {}, q: '', offMore: false },
     };
   }
 
@@ -291,6 +478,7 @@
   function esc(s) {
     return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; });
   }
+  function plural(n, one, many) { return n + ' ' + (n === 1 ? one : (many || one + 's')); }
   function toast(msg, type, ms) { try { Cade.showToast(msg, type || 'info', ms || 2200); } catch (e) {} }
   function now() { return Date.now(); }
   function tick() { return new Promise(function (r) { setTimeout(r, 0); }); }
@@ -306,12 +494,14 @@
     try {
       var p = JSON.parse(Cade.store.get(PREFS_KEY) || '{}') || {};
       if (SNAP_DAYS.indexOf(+p.snapDays) !== -1) prefs.snapDays = +p.snapDays;
-      prefs.allRooms = !!p.allRooms;
       prefs.details = !!p.details;
+      prefs.offAll = !!p.offAll;
+      if (TABS.some(function (t) { return t[0] === p.tab; })) prefs.tab = p.tab;
     } catch (e) {}
   }
   function savePrefs() { try { Cade.store.set(PREFS_KEY, JSON.stringify(prefs)); } catch (e) {} }
   function rooms() { return Cade.roomsApi || null; }
+  function offApi() { var o = Cade.offline; return o && typeof o.scan === 'function' ? o : null; }
   function setting(k) { try { return Cade.Settings ? Cade.Settings.get(k) : undefined; } catch (e) { return undefined; } }
   function syncConfigured() { return !!(Cade.store.get('cade-firebase-url') && Cade.store.get('cade-sync-key')); }
   function pendingSet() {
@@ -325,6 +515,7 @@
     if (renderTimer) return;
     renderTimer = setTimeout(function () { renderTimer = 0; render(); }, 220);
   }
+  function roomLabel(n) { return n === '__local__' ? '(no room)' : n; }
 
   // =========================================================================
   // Measuring
@@ -334,6 +525,7 @@
     lastYield = now();
     S.busy = true; S.est = null; S.ls = null; S.rooms = null; S.snaps = null; S.idb = null; S.caches = null;
     S.dbs = undefined; S.refs = null; S.server = null; S.serverErr = '';
+    scanOffline();
     render();
     var steps = [
       ['Checking quota\u2026', scanEstimate], ['Measuring documents\u2026', scanLocal], ['Reading snapshots\u2026', scanSnaps],
@@ -418,7 +610,8 @@
       r.inList = list.indexOf(n) !== -1 || n === '__local__';
       r.current = n === current;
       r.syncOnly = n !== '__local__' && (all || !!meta.nocache);
-      r.archived = !!meta.archived;
+      try { r.archived = api && api.isArchived ? !!api.isArchived(n) : !!meta.archived; } catch (e) { r.archived = !!meta.archived; }
+      try { r.pinned = api && api.isPinned ? !!api.isPinned(n) : !!meta.pinned; } catch (e) { r.pinned = !!meta.pinned; }
       r.local = (r.text + r.base) > 0;
       r.offloaded = n !== '__local__' && !r.local && !r.current;
       try { r.modified = api ? api.modifiedAt(n) : 0; } catch (e) { r.modified = 0; }
@@ -484,6 +677,8 @@
           if (r.name === current) merge(protect, own);
           else serverOnly[r.name] = own;
         }
+        // The open room's live text (not yet flushed to its cache) counts too.
+        if (r.name === current) { try { Logic.hashesIn(Cade.editor.state.doc.toString(), own); } catch (e) {} }
         perRoom[r.name] = own;
         return loop();
       });
@@ -556,10 +751,13 @@
 
   // Cache Storage: sizes from Content-Length, the known-size table, or (last
   // resort) the body blob. Opaque (no-cors) entries can't be measured by a page.
-  function scanCaches(gen) {
+  // `quiet` re-measures in the background (after widgets were saved or
+  // cleared) and swaps the result in only when it's complete.
+  function scanCaches(gen, quiet) {
     var C = { done: false, supported: !!window.caches, buckets: [], pending: false, data: [] };
-    S.caches = C;
-    if (!window.caches || !caches.keys) { C.done = true; return Promise.resolve(); }
+    var seq = ++S.cacheSeq;
+    if (!quiet) S.caches = C;
+    if (!window.caches || !caches.keys) { C.done = true; S.caches = C; return Promise.resolve(); }
     var regP = Promise.resolve(null);
     try {
       if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) regP = navigator.serviceWorker.getRegistration().catch(function () { return null; });
@@ -596,7 +794,7 @@
                       e.bytes += m.bytes; e.urls.push(req.url); if (v.model) e.model = true;
                     }
                   }
-                  if (r % 20 === 0) soon();
+                  if (!quiet && r % 20 === 0) soon();
                 }, function (e) { if (e === ABORT) throw e; }).then(loop);
               });
             }
@@ -605,7 +803,10 @@
         }).then(nextBucket, function (e) { if (e === ABORT) throw e; return nextBucket(); });
       }
       return nextBucket();
-    }).then(function () { C.done = true; });
+    }).then(function () {
+      C.done = true;
+      if (seq === S.cacheSeq) S.caches = C;
+    });
   }
   function measure(url, res) {
     if (!res) return { bytes: 0 };
@@ -620,6 +821,12 @@
     if (cl > 20 * 1048576) return { bytes: cl, est: true };
     return res.blob().then(function (b) { return { bytes: b.size }; }, function () { return { bytes: cl > 0 ? cl : 0, est: cl > 0 }; });
   }
+  // Re-measure the caches in the background (no spinners) when they changed
+  // under us; a full scan in progress will pick the change up by itself.
+  function refreshCaches() {
+    if (!panelEl || S.busy || !S.caches || !S.caches.done) return;
+    scanCaches(S.gen, true).then(function () { soon(); }, function () {});
+  }
 
   function scanDbs() {
     if (!window.indexedDB || typeof indexedDB.databases !== 'function') { S.dbs = null; return Promise.resolve(); }
@@ -628,18 +835,73 @@
     }, function () { S.dbs = null; });
   }
 
+  // Offline widgets: the core's own accounting of the current app cache.
+  function scanOffline() {
+    var api = offApi();
+    if (!api) return Promise.resolve();
+    var seq = ++S.offSeq;
+    S.offLoading = true;
+    return Promise.resolve().then(function () { return api.scan(); }).then(function (r) {
+      if (!panelEl || seq !== S.offSeq) return;
+      S.off = r && typeof r === 'object' ? r : null;
+      S.offErr = '';
+      S.offLoading = false;
+      soon();
+    }, function (e) {
+      if (!panelEl || seq !== S.offSeq) return;
+      S.offErr = (e && e.message) || 'Couldn\u2019t read the offline cache.';
+      S.offLoading = false;
+      soon();
+    });
+  }
+  function onOfflineChange() {
+    if (!panelEl) return;
+    clearTimeout(offTimer);
+    offTimer = setTimeout(function () {
+      offTimer = 0;
+      if (!panelEl) return;
+      scanOffline();
+    }, 350);
+  }
+  function offMod(id) {
+    var mods = (S.off && S.off.modules) || [];
+    for (var i = 0; i < mods.length; i++) if (mods[i] && mods[i].id === id) return mods[i];
+    return null;
+  }
+
   // =========================================================================
   // Derived numbers
   // =========================================================================
+  function cats() {
+    var api = !!offApi();
+    return CATS.filter(function (c) { return api || !c.off; }).map(function (c) {
+      return !api && c.id === 'app' ? { id: 'app', label: 'Offline app', note: 'app code, widgets, fonts, libraries', tab: 'clean' } : c;
+    });
+  }
   function catSizes() {
-    var c = { docs: null, snaps: null, files: null, app: null, hd: null, cache: null, settings: null };
+    var c = { docs: null, snaps: null, files: null, widgets: null, app: null, hd: null, cache: null, settings: null };
     if (S.ls) { c.docs = S.ls.cats.docs; c.snaps = S.ls.cats.snaps; c.settings = S.ls.cats.settings; }
     if (S.ls && S.idb && S.idb.done) {
       c.files = S.ls.cats.files + S.idb.cats.img + S.idb.cats.file + S.idb.cats.draw;
     }
+    var appAll = 0, oldApp = 0;
     if (S.caches && S.caches.done) {
-      c.app = 0; c.hd = 0; c.cache = 0;
-      S.caches.buckets.forEach(function (B) { c[B.kind === 'app' ? 'app' : B.kind === 'hd' ? 'hd' : 'cache'] += B.bytes; });
+      c.hd = 0; c.cache = 0;
+      S.caches.buckets.forEach(function (B) {
+        if (B.kind === 'app') { appAll += B.bytes; if (!B.current) oldApp += B.bytes; }
+        else c[B.kind === 'hd' ? 'hd' : 'cache'] += B.bytes;
+      });
+    }
+    // The core's own accounting of the app caches says which part is widgets;
+    // the rest (core files, add-ons, libraries, fonts) plus any old app
+    // versions is "App core". Without it, the whole app cache is one slice.
+    if (offApi() && S.off && S.off.supported !== false) {
+      var os = Logic.offSummary(S.off);
+      c.widgets = os.bytes;
+      c.app = os.appBytes + oldApp;
+    } else if (S.caches && S.caches.done) {
+      c.app = appAll;
+      if (offApi() && (S.off || S.offErr)) c.widgets = 0;
     }
     if (S.idb && S.idb.done && c.cache != null) c.cache += S.idb.cats.mod + S.idb.cats.other;
     else if (S.idb && S.idb.done && !(S.caches && S.caches.supported)) c.cache = S.idb.cats.mod + S.idb.cats.other;
@@ -678,93 +940,424 @@
     if (!S.caches || !S.caches.done) return null;
     return S.caches.buckets.filter(function (B) { return B.kind === 'app' && !B.current; });
   }
-
-  // =========================================================================
-  // Rendering
-  // =========================================================================
-  function spin(label) { return '<span class="si-spin" aria-hidden="true"></span>' + (label ? '<span class="si-wait">' + esc(label) + '</span>' : ''); }
-  function sizeOrSpin(n) { return n == null ? (S.busy ? spin('') : '\u2014') : esc(fmt(n)); }
-  // Still measuring → spinner; measuring finished without an answer → say so.
-  function pend() { return S.busy ? spin('measuring') : 'Couldn\u2019t be measured in this browser.'; }
-
-  function overviewHtml(cs) {
-    var h = '<section class="si-card si-over">';
-    var measured = 0, known = true;
-    CATS.forEach(function (c) { if (cs[c.id] == null) known = false; else measured += cs[c.id]; });
-    h += '<div class="si-big"><span class="si-big-n">' + (known ? esc(fmt(measured)) : (measured ? '\u2265 ' + esc(fmt(measured)) : '\u2026')) + '</span>' +
-      '<span class="si-big-l">stored on this device' + (S.busy ? ' \u00b7 ' + spin(S.step) : '') + '</span></div>';
-    // Browser quota (IndexedDB + caches; localStorage is separate in most browsers)
-    if (S.est && S.est.quota) {
-      var u = S.est.usage || 0, q = S.est.quota, pct = Math.min(100, (u / q) * 100);
-      h += '<div class="si-meter"><div class="si-meter-row"><span>Browser storage</span><span class="si-num">' + esc(fmt(u)) + ' of ' + esc(fmt(q)) +
-        ' (' + (pct < 1 && u ? '<1' : Math.round(pct)) + '%)</span></div>' +
-        '<div class="si-bar" role="img" aria-label="' + esc(Math.round(pct) + '% of the browser quota used') + '"><span class="si-fill' + (pct > 85 ? ' si-hot' : '') + '" style="width:' + Math.max(pct, u ? 0.6 : 0).toFixed(2) + '%"></span></div></div>';
-    } else if (S.est === null && !S.busy) {
-      h += '<div class="si-note">This browser doesn\u2019t report its storage quota.</div>';
-    }
-    if (S.ls) {
-      var lp = Math.min(100, (S.ls.total / LS_CAP) * 100);
-      h += '<div class="si-meter"><div class="si-meter-row"><span>Documents bucket <span class="si-faint">(localStorage)</span></span><span class="si-num">' +
-        esc(fmt(S.ls.total)) + ' of ~5 MB (' + Math.round(lp) + '%)</span></div>' +
-        '<div class="si-bar" role="img" aria-label="' + esc(Math.round(lp) + '% of the documents bucket used') + '"><span class="si-fill si-fill-ls' + (lp > 80 ? ' si-hot' : '') + '" style="width:' + lp.toFixed(2) + '%"></span></div>' +
-        '<div class="si-note">Documents, snapshots and settings share this small, separate bucket \u2014 it\u2019s the one that fills up. ' +
-        (S.ls.ok ? '' : '<b>localStorage is unavailable \u2014 changes are kept in memory only.</b>') + '</div></div>';
-    }
-    // Persistence
-    if (S.persisted != null || S.persistApi) {
-      h += '<div class="si-persist">' + (S.persisted
-        ? '<span class="si-pill si-ok" title="The browser won\u2019t clear this app\u2019s data to make room for other sites">\u2714 Persistent storage</span>'
-        : '<span class="si-pill" title="Under storage pressure the browser may clear this site\u2019s data (unsynced work could be lost)">Best-effort storage</span>' +
-          (S.persistApi ? '<button type="button" class="si-btn si-sm" data-act="persist">Make persistent</button>' : '')) + '</div>';
-    }
-    return h + '</section>';
+  function offSum() { return S.off ? Logic.offSummary(S.off) : null; }
+  // What the one-tap cleanups could free right now (for the overview's hint).
+  function freeable() {
+    var b = 0, any = false;
+    if (S.ls && S.ls.debris) { b += S.ls.debris; any = true; }
+    var sp = snapPlanAll(prefs.snapDays);
+    if (sp && sp.freed) { b += sp.freed; any = true; }
+    var old = oldAppBuckets();
+    (old || []).forEach(function (B) { b += B.bytes; any = true; });
+    var md = modPlan();
+    if (md && md.bytes) { b += md.bytes; any = true; }
+    var os = offSum();
+    if (os && os.free && !(S.off && S.off.updating)) { b += os.free; any = true; }
+    return any ? b : 0;
+  }
+  // Rooms as the grouping logic wants them.
+  function roomRows() {
+    return (S.rooms || []).map(function (r) {
+      return { name: r.name, textBytes: r.text + r.base + r.ver, snapBytes: r.snap, imgBytes: r.img.bytes, r: r };
+    });
   }
 
-  function breakdownHtml(cs) {
-    var total = 0;
-    CATS.forEach(function (c) { if (cs[c.id]) total += cs[c.id]; });
-    var bar = '';
-    if (total > 0) {
-      CATS.forEach(function (c) {
-        var v = cs[c.id];
-        if (!v) return;
-        var pct = (v / total) * 100;
-        if (pct < 0.4) pct = 0.4;
-        bar += '<span class="si-seg si-c-' + c.id + '" style="width:' + pct.toFixed(2) + '%" title="' + esc(c.label + ': ' + fmt(v)) + '"></span>';
-      });
-    }
-    var h = '<section class="si-card"><h3 class="si-h">What\u2019s using space</h3>' +
-      '<div class="si-stack" role="img" aria-label="Storage by category">' + bar + '</div><div class="si-legend">';
-    CATS.forEach(function (c) {
-      var v = cs[c.id], extra = '';
-      if (c.id === 'app' && S.caches && S.caches.done) {
-        var op = 0;
-        S.caches.buckets.forEach(function (B) { if (B.kind === 'app') op += B.opaque; });
-        if (op) extra = ' \u00b7 +' + op + ' item' + (op === 1 ? '' : 's') + ' the browser won\u2019t size';
-      }
-      if (c.id === 'files' && S.idb && S.idb.done && !S.idb.unsupported) {
-        var ni = 0, nf = 0;
-        S.idb.items.forEach(function (it) { if (it.kind === 'img') ni++; else if (it.kind === 'file') nf++; });
-        extra = ' \u00b7 ' + ni + ' image' + (ni === 1 ? '' : 's') + ', ' + nf + ' file' + (nf === 1 ? '' : 's');
-      }
-      if (c.id === 'files' && S.idb && !S.idb.done && S.idb.n) extra = ' \u00b7 ' + S.idb.scanned + '/' + S.idb.n + ' read';
-      h += '<div class="si-leg"><span class="si-dot si-c-' + c.id + '" aria-hidden="true"></span>' +
-        '<span class="si-leg-l"><span class="si-leg-name">' + esc(c.label) + '</span><span class="si-leg-note">' + esc(c.note + extra) + '</span></span>' +
-        '<span class="si-leg-v">' + sizeOrSpin(v) + '</span></div>';
+  // =========================================================================
+  // Rendering helpers
+  // =========================================================================
+  var SVG = {
+    search: '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg>',
+    chev: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>',
+    lock: '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="7" width="9" height="6.5" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>',
+    info: '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 7.2v3.6M8 5.2v.1"/></svg>',
+    arrow: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4l4 4-4 4"/></svg>',
+    open: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9 3h4v4M13 3 7.5 8.5M12 9.5V12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h2.5"/></svg>',
+  };
+  function spin(label) { return '<span class="si-spin" aria-hidden="true"></span>' + (label ? '<span class="si-wait">' + esc(label) + '</span>' : ''); }
+  function sizeOrSpin(n) { return n == null ? (S.busy ? '<span class="si-skel si-skel-v"></span>' : '<span class="si-dash">\u2013</span>') : esc(fmt(n)); }
+  // Still measuring → spinner; measuring finished without an answer → say so.
+  function pend() { return S.busy ? spin('measuring') : 'Couldn\u2019t be measured in this browser.'; }
+  function dash(n) { return n > 0 ? esc(fmt(n)) : '<span class="si-dash">\u2013</span>'; }
+  function micro(t, extra) { return '<span class="si-micro"' + (extra || '') + '>' + t + '</span>'; }
+  function cardHead(title, right) {
+    return '<div class="si-card-h"><h3 class="si-micro">' + title + '</h3>' + (right ? '<span class="si-card-h-r">' + right + '</span>' : '') + '</div>';
+  }
+  function skelRows(n) {
+    var h = '';
+    for (var i = 0; i < n; i++) h += '<div class="si-skel-row"><span class="si-skel" style="width:' + (62 - i * 9) + '%"></span><span class="si-skel si-skel-v"></span></div>';
+    return h;
+  }
+  // A proportional split bar: total length = scale (0..1) of the track,
+  // split into text / snapshots / images (category colors).
+  function splitBar(parts, scale, label) {
+    var segs = Logic.segments(parts, 4), total = 0;
+    parts.forEach(function (p) { total += p.bytes || 0; });
+    var inner = segs.map(function (s) { return '<i class="si-c-' + s.id + '" style="width:' + s.pct.toFixed(2) + '%"></i>'; }).join('');
+    var w = total > 0 ? Math.max(1.2, Math.min(1, scale) * 100) : 0;
+    return '<span class="si-split"' + (label ? ' role="img" aria-label="' + esc(label) + '"' : ' aria-hidden="true"') + '>' +
+      '<span class="si-split-in" style="width:' + w.toFixed(2) + '%">' + inner + '</span></span>';
+  }
+  function partsLabel(t, s, i) {
+    var out = [];
+    if (t) out.push('text ' + fmt(t));
+    if (s) out.push('snapshots ' + fmt(s));
+    if (i) out.push('images & files ' + fmt(i));
+    return out.join(', ');
+  }
+
+  // A capacity meter: fill colored by fullness, threshold ticks at 60/85%,
+  // the state said in words.
+  function capMeter(o) {
+    var f = Logic.fullness(o.used, o.cap);
+    if (!f) return '';
+    var line = Logic.capLine(o.name, o.used, o.cap, o.capText);
+    return '<div class="si-cap si-lv-' + f.level + '">' +
+      '<div class="si-cap-top"><span class="si-cap-name">' + esc(o.name) + (o.sub ? ' <span class="si-faint">' + esc(o.sub) + '</span>' : '') + '</span>' +
+      '<span class="si-cap-amt"><b>' + esc(Logic.fmtOf(o.used, o.cap, o.capText)) + '</b> \u00b7 ' + esc(f.label) + '</span></div>' +
+      '<div class="si-meter" role="img" aria-label="' + esc(line + ' (' + f.label + ')') + '"><i style="width:' + Math.max(f.width, o.used > 0 ? 0.8 : 0).toFixed(2) + '%"></i>' +
+      '<b class="si-tick" style="left:60%"></b><b class="si-tick" style="left:85%"></b></div>' +
+      '<div class="si-cap-state"><span class="si-state">' + esc(f.word.charAt(0).toUpperCase() + f.word.slice(1)) + '</span>' +
+      (o.after ? '<span class="si-cap-after">' + o.after + '</span>' : '') + '</div>' +
+      (o.note ? '<div class="si-note">' + o.note + '</div>' : '') + '</div>';
+  }
+
+  // =========================================================================
+  // Overview
+  // =========================================================================
+  function heroHtml(cs) {
+    var list = cats(), measured = 0, known = true, parts = [];
+    list.forEach(function (c) {
+      if (cs[c.id] == null) known = false; else measured += cs[c.id];
+      parts.push({ id: c.id, bytes: cs[c.id] || 0 });
     });
-    h += '</div>';
+    var segs = Logic.segments(parts, 1.2);
+    var aria = 'Storage by category: ' + list.filter(function (c) { return cs[c.id]; }).map(function (c) { return c.label + ' ' + fmt(cs[c.id]); }).join(', ');
+    var h = '<section class="si-card si-hero">' + cardHead('On this device');
+    h += '<div class="si-hero-row"><span class="si-hero-n">' + (known ? esc(fmt(measured)) : measured ? '\u2265\u2009' + esc(fmt(measured)) : '<span class="si-skel si-skel-hero"></span>') + '</span>';
+    var sub = [];
+    if (S.rooms) sub.push(plural(S.rooms.filter(function (r) { return r.inList && r.name !== '__local__'; }).length, 'room'));
+    var os = offSum();
+    if (os && S.off && S.off.supported !== false) sub.push(plural(os.widgets, 'widget') + ' saved offline');
+    h += '<span class="si-hero-sub">' + esc(sub.join(' \u00b7 ')) + '</span></div>';
+    h += '<div class="si-stack' + (segs.length ? '' : ' si-skel') + '" role="img" aria-label="' + esc(aria) + '">' + segs.map(function (s) {
+      var c = list.filter(function (x) { return x.id === s.id; })[0];
+      return '<i class="si-c-' + s.id + '" style="width:' + s.pct.toFixed(2) + '%" title="' + esc(c.label + ': ' + fmt(s.bytes) + ' (' + Logic.pctLabel(s.share) + ')') + '"></i>';
+    }).join('') + '</div>';
+    h += '<div class="si-legend">' + list.map(function (c) {
+      var v = cs[c.id], share = v && measured ? Logic.pctLabel((v / measured) * 100) : '';
+      var val = v === 0 ? '<span class="si-dash">\u2013</span>' : sizeOrSpin(v);
+      return '<button type="button" class="si-leg ix" data-act="goto" data-tab="' + c.tab + '" title="' + esc(c.label + (share ? ' (' + share + ')' : '') + ' \u2014 ' + c.note) + '">' +
+        '<span class="si-sw si-c-' + c.id + '" aria-hidden="true"></span><span class="si-leg-name">' + esc(c.label) + '</span>' +
+        '<span class="si-leg-v">' + val + '<span class="si-leg-pct">' + esc(share) + '</span></span></button>';
+    }).join('') + '</div>';
     if (S.est && S.est.usage && !S.busy && cs.app != null) {
-      var browserSide = (cs.files || 0) - ((S.ls && S.ls.cats.files) || 0) + (cs.app || 0) + (cs.hd || 0) + (cs.cache || 0);
+      var browserSide = (cs.files || 0) - ((S.ls && S.ls.cats.files) || 0) + (cs.app || 0) + (cs.widgets || 0) + (cs.hd || 0) + (cs.cache || 0);
       var gap = S.est.usage - browserSide;
       if (gap > 5 * 1048576) {
-        h += '<div class="si-note">The browser reports ' + esc(fmt(gap)) + ' more than the items measured here \u2014 database overhead and ' +
+        h += '<div class="si-note">The browser reports ' + esc(fmt(gap)) + ' more than the items measured here: database overhead and ' +
           'cross-site library responses whose size the browser hides (Chrome counts each one as several MB).</div>';
       }
     }
+    var fr = S.busy ? 0 : freeable();
+    if (fr > 0) {
+      h += '<button type="button" class="si-hint ix" data-act="goto" data-tab="clean"><span>Up to <b>' + esc(fmt(fr)) + '</b> could be freed</span>' +
+        '<span class="si-hint-go">Clean up' + SVG.arrow + '</span></button>';
+    }
     return h + '</section>';
   }
 
-  // ---- clean-up actions ------------------------------------------------------
+  function capacityHtml() {
+    var h = '<section class="si-card">' + cardHead('Capacity');
+    var any = false;
+    if (S.ls) {
+      any = true;
+      var c = S.ls.cats, f = Logic.fullness(S.ls.total, LS_CAP);
+      var bits = [['docs', 'Documents', c.docs], ['snaps', 'Snapshots', c.snaps], ['settings', 'Settings', c.settings], ['files', 'Image fallbacks', c.files]]
+        .filter(function (b) { return b[2] > 0; })
+        .map(function (b) { return '<span class="si-bit"><span class="si-sw si-c-' + b[0] + '" aria-hidden="true"></span>' + esc(b[1]) + ' <b>' + esc(fmt(b[2])) + '</b></span>'; }).join('');
+      h += capMeter({
+        name: 'Documents bucket', sub: 'localStorage', used: S.ls.total, cap: LS_CAP, capText: '~5 MB',
+        after: f && f.level !== 'ok' ? '<button type="button" class="si-link ix" data-act="goto" data-tab="clean">Free space' + SVG.arrow + '</button>' : '',
+        note: (bits ? '<div class="si-bits">' + bits + '</div>' : '') +
+          'Room text, snapshots and settings share this small, separate bucket. It\u2019s the one that fills up.' +
+          (S.ls.ok ? '' : ' <b class="si-warn">localStorage is unavailable, so changes are kept in memory only.</b>'),
+      });
+    } else if (S.busy) {
+      any = true;
+      h += '<div class="si-cap">' + skelRows(1) + '</div>';
+    }
+    if (S.est && S.est.quota) {
+      any = true;
+      h += capMeter({
+        name: 'Browser storage', used: S.est.usage || 0, cap: S.est.quota,
+        note: 'Images, files, offline widgets and voices count here. The browser sets this limit.',
+      });
+    } else if (S.est === null && !S.busy) {
+      h += '<div class="si-note">This browser doesn\u2019t report its storage quota.</div>';
+    }
+    if (!any && !S.busy) h += '<div class="si-note">Nothing to measure in this browser.</div>';
+    if (S.persisted != null || S.persistApi) {
+      h += '<div class="si-persist">' + (S.persisted
+        ? '<span class="si-chip" data-fam="teal" title="The browser won\u2019t clear this app\u2019s data to make room for other sites">\u2713 Persistent storage</span>' +
+          '<span class="si-faint">The browser won\u2019t clear it to make room.</span>'
+        : '<span class="si-chip" data-fam="plain" title="Under storage pressure the browser may clear this site\u2019s data (unsynced work could be lost)">Best-effort storage</span>' +
+          (S.persistApi ? '<button type="button" class="si-btn si-btn-sm ix" data-act="persist">Make persistent</button>' : '')) + '</div>';
+    }
+    return h + '</section>';
+  }
+
+  // ---- largest stored items ---------------------------------------------------------
+  function itemsHtml() {
+    var h = '<section class="si-card">' + cardHead('Largest stored items'), items = [];
+    var owner = {};
+    if (S.refs) {
+      Object.keys(S.refs.perRoom).forEach(function (room) {
+        var own = S.refs.perRoom[room];
+        Object.keys(own.i).forEach(function (x) { if (!owner['i' + x]) owner['i' + x] = room; });
+        Object.keys(own.f).forEach(function (x) { if (!owner['f' + x]) owner['f' + x] = room; });
+      });
+    }
+    if (S.idb) {
+      S.idb.items.forEach(function (it) {
+        if (!it.bytes) return;
+        var label, where, cat = 'files';
+        if (it.kind === 'img') { label = 'Image ' + it.hash.slice(0, 8); where = owner['i' + it.hash] ? 'in ' + roomLabel(owner['i' + it.hash]) : 'not used by a room on this device'; }
+        else if (it.kind === 'file') { label = it.name || 'File ' + it.hash.slice(0, 8); where = owner['f' + it.hash] ? 'in ' + roomLabel(owner['f' + it.hash]) : 'not used by a room on this device'; }
+        else if (it.kind === 'draw') { label = 'Drawing strokes'; where = 'editable whiteboard data'; }
+        else { label = it.key.length > 40 ? it.key.slice(0, 38) + '\u2026' : it.key; where = it.kind === 'mod' ? 'module cache' : 'app database'; cat = 'cache'; }
+        items.push({ label: label, where: where, bytes: it.bytes, cat: cat });
+      });
+    }
+    if (S.caches) {
+      S.caches.buckets.forEach(function (B) {
+        B.items.forEach(function (it) {
+          if (!it.bytes) return;
+          var u = Logic.shortUrl(it.url);
+          items.push({ label: typeof u === 'string' ? u : u.name, where: (typeof u === 'string' ? '' : u.host + ' \u00b7 ') + bucketLabel(B),
+            bytes: it.bytes, est: it.est, title: it.url, cat: B.kind === 'app' ? 'app' : B.kind === 'hd' ? 'hd' : 'cache' });
+        });
+      });
+    }
+    if (S.ls) S.ls.top.forEach(function (o) { items.push({ label: o.key, where: 'setting / app data', bytes: o.bytes, cat: 'settings' }); });
+    items.sort(function (a, b) { return b.bytes - a.bytes; });
+    items = items.slice(0, 8);
+    if (!items.length) return h + (S.busy ? skelRows(3) : '<div class="si-note">Nothing large stored.</div>') + '</section>';
+    var max = items[0].bytes || 1;
+    h += '<div class="si-rows">' + items.map(function (it) {
+      return '<div class="si-item"><span class="si-sw si-c-' + it.cat + '" aria-hidden="true"></span><div class="si-item-main">' +
+        '<div class="si-item-name" title="' + esc(it.title || it.label) + '">' + esc(it.label) + '</div>' +
+        '<div class="si-item-meta">' + esc(it.where) + '</div></div>' +
+        '<div class="si-item-r"><span class="si-num">' + (it.est ? '~' : '') + esc(fmt(it.bytes)) + '</span>' +
+        '<span class="si-mini"><i style="width:' + Math.max(3, (it.bytes / max) * 100).toFixed(1) + '%"></i></span></div></div>';
+    }).join('') + '</div>';
+    if (S.busy) h += '<div class="si-note">' + spin('still measuring') + '</div>';
+    return h + '</section>';
+  }
+  function bucketLabel(B) {
+    if (B.kind === 'app') return B.current ? 'offline app' : 'old app version';
+    if (B.kind === 'hd') return 'HD voices';
+    return B.name;
+  }
+
+  // =========================================================================
+  // Rooms by workspace
+  // =========================================================================
+  function roomsHtml() {
+    var keys = '<span class="si-keys"><span><span class="si-sw si-c-docs"></span>Text</span><span><span class="si-sw si-c-snaps"></span>Snapshots</span>' +
+      '<span><span class="si-sw si-c-files"></span>Images & files</span></span>';
+    var h = '<section class="si-card">' + cardHead('Usage by workspace', keys);
+    if (!S.rooms) return h + (S.busy ? skelRows(4) : '<div class="si-note">' + pend() + '</div>') + '</section>';
+    var api = rooms(), ws = [];
+    try { ws = api && api.workspaces ? api.workspaces() || [] : []; } catch (e) {}
+    var rows = roomRows();
+    if (!rows.length) return h + '<div class="si-note">No rooms on this device.</div></section>';
+    var G = Logic.groupRooms(rows, ws, function (n) { return api && api.workspaceIds ? api.workspaceIds(n) : []; });
+    var maxG = 0, maxR = 0;
+    G.groups.forEach(function (g) { if (g.bytes > maxG) maxG = g.bytes; });
+    rows.forEach(function (r) { var b = Logic.roomBytes(r); if (b > maxR) maxR = b; });
+    var t = now();
+    if (!S.ui.wsTouched && G.groups.length && G.groups[0].bytes > 0) S.ui.openWs[G.groups[0].none ? '__none__' : G.groups[0].id] = true;
+    h += '<div class="si-wslist">' + G.groups.map(function (g) {
+      var key = g.none ? '__none__' : g.id, open = !!S.ui.openWs[key];
+      var gh = '<div class="si-ws' + (open ? ' is-open' : '') + '">' +
+        '<button type="button" class="si-ws-head ix" data-act="ws" data-id="' + esc(key) + '" aria-expanded="' + open + '">' +
+        '<span class="si-ws-dot ws-color-' + esc(g.color) + '" aria-hidden="true"></span>' +
+        '<span class="si-ws-name">' + esc(g.name) + '</span>' +
+        '<span class="si-ws-count">' + esc(plural(g.count, 'room')) + '</span>' +
+        '<span class="si-ws-v si-num">' + dash(g.bytes) + '</span>' +
+        '<span class="si-chev">' + SVG.chev + '</span>' +
+        splitBar([{ id: 'docs', bytes: g.text }, { id: 'snaps', bytes: g.snap }, { id: 'files', bytes: g.img }], maxG ? g.bytes / maxG : 0,
+          g.name + ': ' + (partsLabel(g.text, g.snap, g.img) || 'nothing stored')) +
+        '</button>';
+      if (open) {
+        var list = g.rooms, more = !!S.ui.wsMore[key], shown = more ? list : list.slice(0, ROOMS_SHOWN);
+        gh += '<div class="si-ws-rooms">' + (list.length ? shown.map(function (x) { return roomRowHtml(x, key, maxR, t); }).join('') :
+          '<div class="si-note">No rooms in this workspace.</div>');
+        if (list.length > ROOMS_SHOWN) gh += '<button type="button" class="si-link ix" data-act="ws-more" data-id="' + esc(key) + '">' + (more ? 'Show the largest ' + ROOMS_SHOWN : 'Show all ' + list.length + ' rooms') + '</button>';
+        gh += '</div>';
+      }
+      return gh + '</div>';
+    }).join('') + '</div>';
+    var notes = [];
+    if (G.multi) notes.push(plural(G.multi, 'room is', 'rooms are') + ' in more than one workspace and count toward each, so these totals can add up to more than the device total.');
+    notes.push('An image used by several rooms counts toward each of them.');
+    if (S.idb && !S.idb.done) notes.push(spin('adding image sizes'));
+    h += '<div class="si-foot-note2">' + notes.join(' ') + '</div>';
+    return h + '</section>';
+  }
+  function roomRowHtml(x, wsKey, maxR, t) {
+    var r = x.r, key = r.name + '\u0001' + wsKey, open = S.ui.openRoom === key, bytes = Logic.roomBytes(x);
+    var tags = '';
+    if (r.current) tags += '<span class="si-tag" data-fam="teal">open</span>';
+    if (r.pinned) tags += '<span class="si-tag" data-fam="plain" title="Pinned">\u2605</span>';
+    if (r.archived) tags += '<span class="si-tag" data-fam="plain">archived</span>';
+    if (r.syncOnly) tags += '<span class="si-tag" data-fam="plain" title="Its text isn\u2019t kept on this device">sync-only</span>';
+    else if (r.offloaded && r.inList) tags += '<span class="si-tag" data-fam="plain" title="Its text is on the server, not on this device. It downloads when opened.">server only</span>';
+    if (!r.inList) tags += '<span class="si-tag" data-fam="caut" title="Not in the room list: leftover data (Manage Storage can clear it)">orphaned</span>';
+    var meta = [];
+    if (x.textBytes) meta.push('text ' + fmt(x.textBytes));
+    if (r.snapCount || x.snapBytes) meta.push(plural(r.snapCount || 0, 'snapshot'));
+    if (r.img.n) meta.push(plural(r.img.n, 'image/file', 'images/files'));
+    if (r.modified) meta.push('edited ' + Logic.relDays(r.modified, t));
+    var h = '<div class="si-room' + (open ? ' is-open' : '') + (bytes ? '' : ' is-empty') + '">' +
+      '<button type="button" class="si-room-head ix" data-act="room" data-id="' + esc(key) + '" aria-expanded="' + open + '">' +
+      '<span class="si-room-name"><span class="si-ell" title="' + esc(roomLabel(r.name)) + '">' + esc(roomLabel(r.name)) + '</span>' + tags + '</span>' +
+      '<span class="si-room-v si-num">' + dash(bytes) + '</span>' +
+      splitBar([{ id: 'docs', bytes: x.textBytes }, { id: 'snaps', bytes: x.snapBytes }, { id: 'files', bytes: x.imgBytes }], maxR ? bytes / maxR : 0) +
+      '<span class="si-room-meta">' + esc(meta.join(' \u00b7 ') || 'nothing stored here') + '</span></button>';
+    if (open) {
+      var ro = [
+        ['docs', 'Text', x.textBytes ? fmt(x.textBytes) : ''],
+        ['snaps', 'Snapshots' + (x.snapBytes && r.snapCount ? ' (' + r.snapCount + ')' : ''), x.snapBytes ? fmt(x.snapBytes) : ''],
+        ['files', 'Images & files' + (x.imgBytes && r.img.n ? ' (' + r.img.n + ')' : ''), x.imgBytes ? fmt(x.imgBytes) : ''],
+        ['', 'Edited', r.modified ? Logic.relDays(r.modified, t) : ''],
+        ['', 'Opened here', r.opened ? Logic.relDays(r.opened, t) : ''],
+      ];
+      h += '<div class="si-room-more"><div class="si-kv2">' + ro.map(function (o) {
+        return '<div class="si-kv2-r"><span class="si-kv2-k">' + (o[0] ? '<span class="si-sw si-c-' + o[0] + '" aria-hidden="true"></span>' : '') + esc(o[1]) + '</span>' +
+          '<span class="si-kv2-v">' + (o[2] ? esc(o[2]) : '<span class="si-dash">\u2013</span>') + '</span></div>';
+      }).join('') + '</div><div class="si-room-acts">';
+      if (r.inList && !r.current && r.name !== '__local__' && rooms()) {
+        h += '<button type="button" class="si-btn si-btn-sm ix" data-act="open-room" data-id="' + esc(r.name) + '">' + SVG.open + 'Open room</button>';
+      }
+      h += '<button type="button" class="si-btn si-btn-sm si-btn-ghost ix" data-act="manage" title="The app\u2019s per-room cleanup: clear offline copies of rooms (they reload from the server)">Manage Storage\u2026</button>';
+      h += '</div></div>';
+    }
+    return h + '</div>';
+  }
+
+  // =========================================================================
+  // Offline widgets
+  // =========================================================================
+  function offSummaryHtml() {
+    var h = '<section class="si-card si-off">';
+    if (S.offErr && !S.off) return h + cardHead('Offline widgets') + '<div class="si-note si-warn">' + esc(S.offErr) + '</div></section>';
+    if (!S.off) return h + cardHead('Offline widgets') + skelRows(2) + '</section>';
+    var off = S.off;
+    if (off.supported === false) {
+      return h + cardHead('Offline widgets') + '<div class="si-note">This browser has no Cache Storage, so widgets can\u2019t be saved for offline use.</div></section>';
+    }
+    var s = Logic.offSummary(off);
+    h += cardHead('Offline widgets', S.offLoading ? spin('') : '');
+    h += '<div class="si-off-head"><span class="si-hero-n">' + s.widgets + '</span><span class="si-off-l">' + (s.widgets === 1 ? 'widget' : 'widgets') +
+      ' saved for offline \u00b7 <b class="si-num">' + esc(fmt(s.bytes)) + '</b></span></div>';
+    var unknown = s.opaque ? '+' + s.opaque + ' of unknown size' : '';
+    h += '<div class="si-band">' +
+      '<div class="si-ro" title="The app itself, add-ons (' + s.addons + ' plugins & script packs), fonts and libraries' + esc(unknown ? '; ' + s.opaque + ' library files are from other sites, and the browser hides their size' : '') + '">' +
+      '<span class="si-micro">App core</span><span class="si-ro-v si-num">' + dash(s.appBytes) + '</span><span class="si-ro-s">' + esc(unknown || 'always saved') + '</span></div>' +
+      '<div class="si-ro"><span class="si-micro">Kept</span><span class="si-ro-v si-num">' + s.kept + '</span><span class="si-ro-s">' + (s.kept === 1 ? 'widget stays' : 'widgets stay') + ' saved</span></div>' +
+      '<div class="si-ro"><span class="si-micro">Clearable</span><span class="si-ro-v si-num">' + dash(s.free) + '</span><span class="si-ro-s">' + esc(plural(s.clearIds.length, 'widget')) + '</span></div>' +
+      '</div>';
+    // `updating` is also true while widgets download (ours included).
+    if (off.updating && !S.dl) h += '<div class="si-note si-note-box">' + spin('') + '<span>The app is updating or downloading widgets. The list refreshes when it\u2019s done.</span></div>';
+    if (s.partial) h += '<div class="si-note">' + esc(plural(s.partial, 'widget is', 'widgets are')) + ' only partly saved. Turn on <b>Always keep</b> or open ' + (s.partial === 1 ? 'it' : 'them') + ' online to finish.</div>';
+    if (S.dl) {
+      var pct = S.dl.total ? (S.dl.done / S.dl.total) * 100 : 0;
+      h += '<div class="si-prog" role="progressbar" aria-valuemin="0" aria-valuemax="' + S.dl.total + '" aria-valuenow="' + S.dl.done + '" aria-label="Saving widgets for offline">' +
+        '<div class="si-prog-top"><span>Saving widgets for offline\u2026</span><span class="si-num">' + (S.dl.total ? S.dl.done + ' / ' + plural(S.dl.total, 'file') : 'starting') + '</span></div>' +
+        '<div class="si-prog-bar"><i style="width:' + pct.toFixed(1) + '%"></i></div></div>';
+    }
+    var busy = !!S.offWorking || (!!off.updating && !S.dl);
+    h += '<div class="si-bulk">' +
+      '<button type="button" class="si-btn ix" data-act="off-clear-all"' + (s.clearIds.length && !busy ? '' : ' disabled') + '>' +
+      (s.clearIds.length ? 'Clear widgets you haven\u2019t kept <span class="si-btn-sub">~' + esc(fmt(s.free)) + ' \u00b7 ' + esc(plural(s.clearIds.length, 'widget')) + '</span>' : 'Nothing to clear') + '</button>' +
+      '<button type="button" class="si-btn ix" data-act="off-save-all"' + (s.saveIds.length && !busy ? '' : ' disabled') + '>' +
+      (s.saveIds.length ? 'Save all widgets for offline <span class="si-btn-sub">' + esc(plural(s.saveIds.length, 'widget')) + ' not saved yet</span>' : 'Every widget is saved') + '</button>' +
+      '</div>';
+    var old = oldAppBuckets();
+    if (old && old.length) {
+      var ob = 0;
+      old.forEach(function (B) { ob += B.bytes; });
+      h += '<button type="button" class="si-hint ix" data-act="goto" data-tab="clean"><span>Old app versions use <b>' + esc(fmt(ob)) + '</b></span><span class="si-hint-go">Clean up' + SVG.arrow + '</span></button>';
+    }
+    return h + '</section>';
+  }
+
+  function offToolsHtml() {
+    return '<div class="si-wl-tools">' +
+      '<label class="si-search">' + SVG.search + '<input type="search" data-ctl="off-q" placeholder="Filter widgets" aria-label="Filter widgets" autocomplete="off" spellcheck="false"></label>' +
+      '<label class="si-swl"><span>Show all</span><input type="checkbox" role="switch" class="si-switch" data-ctl="off-all"' + (prefs.offAll ? ' checked' : '') + '></label>' +
+      '</div>' +
+      '<p class="si-wl-note"><b>Kept offline</b> widgets (part of the app, kept with the app, or set to always keep) stay saved and update with the app. ' +
+      '<b>Cached when opened</b>: widgets you open are cached for offline use; an update keeps those opened in the last 90 days.</p>';
+  }
+
+  function offListHtml() {
+    if (!S.off) return S.offErr ? '' : skelRows(5);
+    if (S.off.supported === false) return '';
+    var mods = S.off.modules || [];
+    var rows = Logic.offRows(mods, { all: prefs.offAll, q: S.ui.q });
+    var total = Logic.offRows(mods, { all: prefs.offAll }).length;
+    var max = 0;
+    rows.forEach(function (m) { if (+m.bytes > max) max = +m.bytes; });
+    var shown = S.ui.offMore ? rows : rows.slice(0, WIDGETS_SHOWN), t = now();
+    var h = '<div class="si-wl-cap" aria-hidden="true"><span>Widget</span><span>Size</span><span>Keep</span><span></span></div>';
+    if (!rows.length) {
+      h += '<div class="si-empty">' + (S.ui.q ? 'No widget matches \u201c' + esc(S.ui.q) + '\u201d.' + (prefs.offAll ? '' : ' Turn on <b>Show all</b> to search every widget.')
+        : 'No widgets saved for offline yet. They\u2019re cached the first time you open them, or turn on <b>Show all</b> to pick some to keep.') + '</div>';
+      return h;
+    }
+    h += '<div class="si-wl" role="list">' + shown.map(function (m) { return offRowHtml(m, max, t); }).join('') + '</div>';
+    var s = Logic.offSummary(S.off);
+    h += '<div class="si-wl-foot"><span>' + esc(rows.length < total || S.ui.q ? rows.length + ' of ' + total : plural(total, prefs.offAll ? 'widget' : 'saved widget')) +
+      (s.addons && !S.ui.q ? ' \u00b7 plus ' + esc(plural(s.addons, 'add-on')) + ' (part of the app, ' + esc(fmt(s.addonBytes)) + ')' : '') + '</span>';
+    if (rows.length > WIDGETS_SHOWN) h += '<button type="button" class="si-link ix" data-act="off-more">' + (S.ui.offMore ? 'Show fewer' : 'Show all ' + rows.length) + '</button>';
+    return h + '</div>';
+  }
+
+  function offRowHtml(m, max, t) {
+    var b = Logic.offBadge(m), busy = S.offBusy[m.id], cached = Logic.offCached(m);
+    var name = m.name || m.id, id = esc(m.id);
+    var on = busy && busy.on != null ? busy.on : Logic.offKept(m);
+    var chips = '<span class="si-chip" data-fam="' + b.fam + '">' + (b.key === 'app' ? SVG.lock : '') + esc(b.label) + '</span>';
+    if (b.partial) chips += '<span class="si-chip" data-fam="caut" title="Some of its files aren\u2019t saved yet">Partly saved</span>';
+    var sub = [];
+    if (m.usedAt) sub.push('opened ' + Logic.relDays(m.usedAt, t));
+    var own = +m.bytes || 0, free = Logic.offOwnBytes(m), borrowed = +m.borrowedBytes || 0;
+    var sizeTitle = cached ? fmt(own) + ' in ' + plural(+m.files || 0, 'file') +
+      (m.keep !== 'app' && free < own ? '; clearing it frees ' + fmt(free) + ' (other saved widgets use the rest)' : '') +
+      (borrowed ? '; it also uses ' + fmt(borrowed) + ' of shared files (counted elsewhere)'
+        : m.shared ? '; it also uses files another widget owns (not counted here)' : '') : 'Not saved on this device';
+    var h = '<div class="si-w' + (cached ? '' : ' is-off') + (busy ? ' is-busy' : '') + '" role="listitem">' +
+      '<span class="si-w-ic" aria-hidden="true">' + esc(m.icon || '\u25a2') + '</span>' +
+      '<div class="si-w-main"><div class="si-w-name" title="' + esc(name) + '">' + esc(name) + '</div>' +
+      '<div class="si-w-badges">' + chips + (sub.length ? '<span class="si-w-sub">' + esc(sub.join(' \u00b7 ')) + '</span>' : '') + '</div></div>' +
+      '<div class="si-w-size" title="' + esc(sizeTitle) + '"><span class="si-num">' + (cached ? dash(+m.bytes || 0) : '<span class="si-dash">\u2013</span>') + '</span>' +
+      '<span class="si-mini"><i style="width:' + (cached && max ? Math.max(3, ((+m.bytes || 0) / max) * 100) : 0).toFixed(1) + '%"></i></span></div>';
+    if (m.keep === 'app') {
+      h += '<span class="si-w-keep si-w-lock" title="Needed when the app starts, so it\u2019s always saved">' + SVG.lock + '<span class="si-sr">Always saved</span></span><span class="si-w-clr"></span>';
+    } else {
+      h += '<label class="si-w-keep" title="Always keep offline"><input type="checkbox" role="switch" class="si-switch" data-act="keep" data-id="' + id + '"' +
+        (on ? ' checked' : '') + (busy ? ' disabled' : '') + ' aria-label="Always keep ' + esc(name) + ' offline"></label>';
+      h += '<span class="si-w-clr">' + (busy ? spin('') : cached || +m.files > 0 ? '<button type="button" class="si-btn si-btn-sm si-btn-ghost ix" data-act="off-clear" data-id="' + id +
+        '" aria-label="Clear ' + esc(name) + ' from offline storage">Clear</button>' : '') + '</span>';
+    }
+    return h + '</div>';
+  }
+
+  // =========================================================================
+  // Clean up
+  // =========================================================================
   function actRow(id, title, desc, btn, opts) {
     opts = opts || {};
     return '<div class="si-act' + (opts.muted ? ' si-act-muted' : '') + '" data-row="' + id + '"><div class="si-act-main">' +
@@ -772,11 +1365,11 @@
       (btn ? '<div class="si-act-side">' + btn + '</div>' : '') + '</div>';
   }
   function runBtn(act, label, enabled, danger, extra) {
-    return '<button type="button" class="si-btn' + (danger ? ' si-danger' : '') + '" data-act="' + act + '"' + (enabled ? '' : ' disabled') + (extra || '') + '>' + label + '</button>';
+    return '<button type="button" class="si-btn ix' + (danger ? ' si-danger' : '') + '" data-act="' + act + '"' + (enabled ? '' : ' disabled') + (extra || '') + '>' + label + '</button>';
   }
 
   function actionsHtml() {
-    var h = '<section class="si-card"><h3 class="si-h">Free up space</h3>', ro = S.working;
+    var h = '<section class="si-card">' + cardHead('Free up space'), ro = S.working;
     // 0) stranded chunk fragments (pure debris)
     if (S.ls && S.ls.debris > 0) {
       h += actRow('debris', 'Stranded fragments', 'Pieces of half-written saves that nothing can read any more. Safe to remove.',
@@ -793,7 +1386,7 @@
         return '<option value="' + o[0] + '"' + (o[0] === auto ? ' selected' : '') + '>' + o[1] + '</option>';
       }).join('') + '</select>';
     var sdesc = 'Older than ' + sel + ' \u00b7 ' + (plan == null ? pend() : plan.removed
-      ? plan.removed + ' snapshot' + (plan.removed === 1 ? '' : 's') + ' in ' + plan.rooms.length + ' room' + (plan.rooms.length === 1 ? '' : 's')
+      ? plural(plan.removed, 'snapshot') + ' in ' + plural(plan.rooms.length, 'room')
       : 'none that old') + '. The newest snapshot of every room is always kept.' +
       '<div class="si-sub">Auto-delete on this device: ' + autoSel + '</div>';
     h += actRow('snaps', 'Old snapshots', sdesc, runBtn('snaps', plan && plan.removed ? 'Free ' + esc(fmt(plan.freed)) : 'Nothing to free', !!(plan && plan.removed) && !ro, true));
@@ -801,19 +1394,28 @@
     // 2) images & files of rooms not stored here
     var ip = imagePlan(), synced = syncConfigured();
     if (!synced) {
-      h += actRow('imgs', 'Images of offloaded rooms', 'Needs sync: without a server copy, the image on this device is the only one \u2014 so nothing is offered.', '', { muted: true });
+      h += actRow('imgs', 'Images of offloaded rooms', 'Needs sync: without a server copy, the image on this device is the only one, so nothing is offered.', '', { muted: true });
     } else {
       var ib = 0;
       (ip || []).forEach(function (c) { ib += c.bytes; });
       var idesc = ip == null ? pend()
-        : ip.length ? ip.length + ' image' + (ip.length === 1 ? '' : 's') + '/file' + (ip.length === 1 ? '' : 's') + ' used only by rooms whose text isn\u2019t kept here (' +
-          esc(uniqRooms(ip).slice(0, 3).join(', ')) + (uniqRooms(ip).length > 3 ? '\u2026' : '') + '). Each is checked against the server first; they download again when those rooms are opened online.'
-        : 'Nothing to free \u2014 every local image is used by a document kept here, or still uploading.';
+        : ip.length ? plural(ip.length, 'image/file', 'images/files') + ' used only by rooms whose text isn\u2019t kept here (' +
+          esc(uniqRooms(ip).slice(0, 3).map(roomLabel).join(', ')) + (uniqRooms(ip).length > 3 ? '\u2026' : '') + '). Each is checked against the server first; they download again when those rooms are opened online.'
+        : 'Nothing to free. Every local image is used by a document kept here, or still uploading.';
       if (S.serverErr) idesc += '<div class="si-sub si-warn">' + esc(S.serverErr) + '</div>';
       h += actRow('imgs', 'Images of offloaded rooms', idesc, runBtn('imgs', ip && ip.length ? 'Check &amp; free ~' + esc(fmt(ib)) : 'Nothing to free', !!(ip && ip.length) && !ro, true));
     }
 
-    // 3) old offline-app versions
+    // 3) offline widgets nobody kept (Cade.offline)
+    if (offApi() && S.off && S.off.supported !== false) {
+      var s = Logic.offSummary(S.off);
+      h += actRow('offw', 'Offline widgets you haven\u2019t kept', s.clearIds.length
+        ? plural(s.clearIds.length, 'widget') + ' cached when you opened ' + (s.clearIds.length === 1 ? 'it' : 'them') + '. Each downloads again the next time you open it online.'
+        : 'None. Every saved widget is part of the app or set to stay offline.',
+        runBtn('off-clear-all', s.clearIds.length ? 'Free ~' + esc(fmt(s.free)) : 'Nothing to free', !!s.clearIds.length && !S.offWorking && !S.off.updating, false), { muted: !s.clearIds.length });
+    }
+
+    // 4) old offline-app versions
     var old = oldAppBuckets();
     if (S.caches && !S.caches.supported) {
       h += actRow('app', 'Old app versions', 'This browser has no Cache Storage.', '', { muted: true });
@@ -821,13 +1423,13 @@
       var ob = 0;
       (old || []).forEach(function (B) { ob += B.bytes; });
       var adesc = old == null ? pend()
-        : S.caches.pending ? 'An app update is installing right now \u2014 try again in a moment.'
-        : old.length ? old.length + ' outdated cache' + (old.length === 1 ? '' : 's') + ' (' + esc(old.map(function (B) { return B.name; }).join(', ')) + '). The current version stays, so offline use is unaffected.'
+        : S.caches.pending ? 'An app update is installing right now. Try again in a moment.'
+        : old.length ? plural(old.length, 'outdated cache') + ' (' + esc(old.map(function (B) { return B.name; }).join(', ')) + '). The current version stays, so offline use is unaffected.'
         : 'Only the current version is cached.';
-      h += actRow('app', 'Old app versions', adesc, runBtn('app', old && old.length ? 'Free ' + esc(fmt(ob)) : 'Nothing to free', !!(old && old.length) && !ro, false));
+      h += actRow('app', 'Old app versions', adesc, runBtn('app', old && old.length ? 'Free ' + esc(fmt(ob)) : 'Nothing to free', !!(old && old.length) && !ro, false), { muted: !!old && !old.length });
     }
 
-    // 4) HD voices
+    // 5) HD voices
     var hd = hdBucket();
     if (S.caches && S.caches.done) {
       if (hd && hd.n) {
@@ -836,7 +1438,7 @@
           return '<div class="si-voice"><span class="si-voice-n">' + esc(Logic.voiceLabel(v.id)) + '</span><span class="si-num">' + esc(fmt(v.bytes)) + '</span>' +
             (vs.length > 1 ? runBtn('voice', 'Remove', !ro, true, ' data-voice="' + esc(v.id) + '"') : '') + '</div>';
         }).join('');
-        h += actRow('hd', 'Read Aloud HD voices', (vs.length ? vs.length + ' voice' + (vs.length === 1 ? '' : 's') + ' downloaded for offline use. ' : '') +
+        h += actRow('hd', 'Read Aloud HD voices', (vs.length ? plural(vs.length, 'voice') + ' downloaded for offline use. ' : '') +
           'Read Aloud keeps working with the standard voice; HD can be downloaded again (~66 MB, needs internet).' + (vl ? '<div class="si-voices">' + vl + '</div>' : ''),
           runBtn('hd', 'Free ' + esc(fmt(hd.bytes)), !ro, true));
       } else {
@@ -844,20 +1446,20 @@
       }
     }
 
-    // 5) module data caches (IndexedDB lookups + big CDN data files)
+    // 6) module data caches (IndexedDB lookups + big CDN data files)
     var md = modPlan();
     if (md) {
-      var mlines = md.idb.map(function (m) { return esc(m.def.label) + ' \u2014 ' + m.n + ' item' + (m.n === 1 ? '' : 's') + ', ' + esc(fmt(m.bytes)); })
+      var mlines = md.idb.map(function (m) { return esc(m.def.label) + ' \u2014 ' + plural(m.n, 'item') + ', ' + esc(fmt(m.bytes)); })
         .concat(md.data.map(function (d) { return esc(d.label) + ' \u2014 ' + esc(fmt(d.bytes)); }));
       h += actRow('mods', 'Module data caches', mlines.length
-        ? mlines.join('<br>') + '<div class="si-sub">Downloaded or looked up on demand \u2014 fetched again the next time a feature needs it (needs internet then).</div>'
+        ? mlines.join('<br>') + '<div class="si-sub">Downloaded or looked up on demand. Fetched again the next time a feature needs it (needs internet then).</div>'
         : 'No cached module data.', mlines.length ? runBtn('mods', 'Free ' + esc(fmt(md.bytes)), !ro, false) : '', { muted: !mlines.length });
     }
 
-    // 6) handovers to the core's own flows
+    // 7) handovers to the core's own flows
     h += '<div class="si-core">' +
-      '<button type="button" class="si-btn" data-act="manage" title="The core\u2019s per-room cleanup: clear offline copies of rooms (they reload from the server)">Manage Storage\u2026</button>' +
-      '<button type="button" class="si-btn" data-act="files" title="Every file attachment: download, delete, purge unreferenced">Attached Files\u2026</button>' +
+      '<button type="button" class="si-btn ix" data-act="manage" title="The app\u2019s per-room cleanup: clear offline copies of rooms (they reload from the server)">Manage Storage\u2026</button>' +
+      '<button type="button" class="si-btn ix" data-act="files" title="Every file attachment: download, delete, purge unreferenced">Attached Files\u2026</button>' +
       '</div>';
     return h + '</section>';
   }
@@ -867,91 +1469,10 @@
     return out;
   }
 
-  // ---- rooms ---------------------------------------------------------------------
-  function roomsHtml() {
-    var h = '<section class="si-card"><h3 class="si-h">Largest rooms</h3>';
-    if (!S.rooms) return h + '<div class="si-note">' + pend() + '</div></section>';
-    var list = S.rooms.slice().sort(function (a, b) { return (b.total + b.img.bytes) - (a.total + a.img.bytes) || (b.modified || 0) - (a.modified || 0); });
-    if (!list.length) return h + '<div class="si-note">No rooms on this device.</div></section>';
-    var shown = prefs.allRooms ? list : list.slice(0, 8), t = now();
-    h += '<div class="si-rows">';
-    shown.forEach(function (r) {
-      var badges = '';
-      if (r.current) badges += '<span class="si-tag si-tag-cur">open</span>';
-      if (r.syncOnly) badges += '<span class="si-tag">sync-only</span>';
-      else if (r.offloaded && r.inList) badges += '<span class="si-tag" title="Its text is on the server, not on this device \u2014 it downloads when opened">server only</span>';
-      if (!r.inList) badges += '<span class="si-tag si-tag-warn" title="Not in the tab list \u2014 leftover data (Manage Storage can clear it)">orphaned</span>';
-      if (r.archived) badges += '<span class="si-tag">archived</span>';
-      var parts = [];
-      if (r.text + r.base + r.ver) parts.push('text ' + fmt(r.text + r.base + r.ver));
-      if (r.snap) parts.push((r.snapCount ? r.snapCount + ' snapshot' + (r.snapCount === 1 ? '' : 's') : 'snapshots') + ' ' + fmt(r.snap));
-      if (r.img.n) parts.push(r.img.n + ' image' + (r.img.n === 1 ? '' : 's') + '/file' + (r.img.n === 1 ? '' : 's') + ' ' + fmt(r.img.bytes));
-      if (r.modified) parts.push('edited ' + Logic.relDays(r.modified, t));
-      if (r.opened) parts.push('opened here ' + Logic.relDays(r.opened, t));
-      var label = r.name === '__local__' ? '(no room)' : r.name;
-      h += '<div class="si-row"><div class="si-row-main"><div class="si-row-name"><span class="si-ell" title="' + esc(label) + '">' + esc(label) + '</span>' + badges + '</div>' +
-        '<div class="si-row-meta">' + esc(parts.join(' \u00b7 ') || 'nothing stored here') + '</div></div>' +
-        '<span class="si-row-v">' + esc(fmt(r.total + r.img.bytes)) + '</span>' +
-        (r.inList && !r.current && r.name !== '__local__' && rooms() ? '<button type="button" class="si-icon" data-act="open-room" data-room="' + esc(r.name) + '" title="Open this room" aria-label="Open ' + esc(label) + '">\u2197</button>' : '') +
-        '</div>';
-    });
-    h += '</div>';
-    if (list.length > 8) h += '<button type="button" class="si-link" data-act="all-rooms">' + (prefs.allRooms ? 'Show top 8' : 'Show all ' + list.length + ' rooms') + '</button>';
-    if (S.idb && !S.idb.done) h += '<div class="si-note">' + spin('adding image sizes') + '</div>';
-    return h + '</section>';
-  }
-
-  // ---- largest stored items ---------------------------------------------------------
-  function itemsHtml() {
-    var h = '<section class="si-card"><h3 class="si-h">Largest stored items</h3>', items = [];
-    var owner = {};
-    if (S.refs) {
-      Object.keys(S.refs.perRoom).forEach(function (room) {
-        var own = S.refs.perRoom[room];
-        Object.keys(own.i).forEach(function (x) { if (!owner['i' + x]) owner['i' + x] = room; });
-        Object.keys(own.f).forEach(function (x) { if (!owner['f' + x]) owner['f' + x] = room; });
-      });
-    }
-    if (S.idb) {
-      S.idb.items.forEach(function (it) {
-        if (!it.bytes) return;
-        var label, where;
-        if (it.kind === 'img') { label = 'Image ' + it.hash.slice(0, 8); where = owner['i' + it.hash] ? 'in ' + owner['i' + it.hash] : 'not used by a room on this device'; }
-        else if (it.kind === 'file') { label = it.name || 'File ' + it.hash.slice(0, 8); where = owner['f' + it.hash] ? 'in ' + owner['f' + it.hash] : 'not used by a room on this device'; }
-        else if (it.kind === 'draw') { label = 'Drawing strokes'; where = 'editable whiteboard data'; }
-        else { label = it.key.length > 40 ? it.key.slice(0, 38) + '\u2026' : it.key; where = it.kind === 'mod' ? 'module cache' : 'app database'; }
-        items.push({ label: label, where: where, bytes: it.bytes, src: 'IndexedDB' });
-      });
-    }
-    if (S.caches) {
-      S.caches.buckets.forEach(function (B) {
-        B.items.forEach(function (it) {
-          if (!it.bytes) return;
-          var u = Logic.shortUrl(it.url);
-          items.push({ label: typeof u === 'string' ? u : u.name, where: (typeof u === 'string' ? '' : u.host + ' \u00b7 ') + bucketLabel(B), bytes: it.bytes, src: 'cache', est: it.est, title: it.url });
-        });
-      });
-    }
-    if (S.ls) S.ls.top.forEach(function (o) { items.push({ label: o.key, where: 'setting / app data', bytes: o.bytes, src: 'localStorage' }); });
-    items.sort(function (a, b) { return b.bytes - a.bytes; });
-    items = items.slice(0, 10);
-    if (!items.length) return h + '<div class="si-note">' + (S.busy ? spin('measuring') : 'Nothing large stored.') + '</div></section>';
-    h += '<div class="si-rows">' + items.map(function (it) {
-      return '<div class="si-row"><div class="si-row-main"><div class="si-row-name"><span class="si-ell" title="' + esc(it.title || it.label) + '">' + esc(it.label) + '</span></div>' +
-        '<div class="si-row-meta">' + esc(it.where) + '</div></div><span class="si-row-v">' + (it.est ? '~' : '') + esc(fmt(it.bytes)) + '</span></div>';
-    }).join('') + '</div>';
-    if (S.busy) h += '<div class="si-note">' + spin('still measuring') + '</div>';
-    return h + '</section>';
-  }
-  function bucketLabel(B) {
-    if (B.kind === 'app') return B.current ? 'offline app' : 'old app version';
-    if (B.kind === 'hd') return 'HD voices';
-    return B.name;
-  }
-
   function detailsHtml() {
     var open = prefs.details;
-    var h = '<section class="si-card"><button type="button" class="si-h si-h-btn" data-act="details" aria-expanded="' + open + '">' + (open ? '\u25be' : '\u25b8') + ' Details</button>';
+    var h = '<section class="si-card"><button type="button" class="si-disc ix" data-act="details" aria-expanded="' + open + '">' +
+      '<span class="si-micro">Details</span><span class="si-chev">' + SVG.chev + '</span></button>';
     if (!open) return h + '</section>';
     var rows = [];
     if (S.est && S.est.usageDetails) {
@@ -959,8 +1480,13 @@
     }
     if (S.caches && S.caches.done) {
       S.caches.buckets.forEach(function (B) {
-        rows.push(['Cache \u201c' + B.name + '\u201d', B.n + ' item' + (B.n === 1 ? '' : 's') + ' \u00b7 ' + fmt(B.bytes) + (B.opaque ? ' + ' + B.opaque + ' unsized' : '')]);
+        rows.push(['Cache \u201c' + B.name + '\u201d', plural(B.n, 'item') + ' \u00b7 ' + fmt(B.bytes) + (B.opaque ? ' + ' + B.opaque + ' unsized' : '')]);
       });
+    }
+    if (S.off && S.off.cacheName) {
+      rows.push(['App caches (core\u2019s count)', S.off.cacheName + ' \u00b7 ' + fmt(S.off.total || 0)]);
+      if (S.off.other) rows.push(['\u2003Unclaimed files', plural(+S.off.other.files || 0, 'file') + ' \u00b7 ' + fmt(+S.off.other.bytes || 0) +
+        (S.off.other.opaque ? ' + ' + S.off.other.opaque + ' size unknown' : '')]);
     }
     if (S.idb && S.idb.done) rows.push(['IndexedDB (app store)', S.idb.items.length + ' entr' + (S.idb.items.length === 1 ? 'y' : 'ies')]);
     if (S.dbs) rows.push(['IndexedDB databases', S.dbs.length ? S.dbs.join(', ') : 'none']);
@@ -973,24 +1499,87 @@
     return h + '</section>';
   }
 
+  // =========================================================================
+  // Render: tabs → a view of slots; each slot is only rewritten when its HTML
+  // changed, so typing in the filter box or a focused control survives.
+  // =========================================================================
+  var VIEWS = {
+    overview: ['ov-hero', 'ov-cap', 'ov-items'],
+    rooms: ['rooms'],
+    widgets: ['w-sum', ['w-tools', 'w-list']],
+    clean: ['clean', 'details'],
+  };
+  var SLOTS = {
+    'ov-hero': heroHtml, 'ov-cap': capacityHtml, 'ov-items': itemsHtml, rooms: roomsHtml,
+    'w-sum': offSummaryHtml, 'w-list': offListHtml, clean: actionsHtml, details: detailsHtml,
+  };
+  function tabList() { return TABS.filter(function (t) { return t[0] !== 'widgets' || !!offApi(); }); }
+  function viewHtml(tab) {
+    return VIEWS[tab].map(function (s) {
+      if (typeof s === 'string') return '<div class="si-slot" data-slot="' + s + '"></div>';
+      // a card whose head (w-tools) is static and whose body is a slot
+      return '<section class="si-card si-wl-card">' + offToolsHtml() + '<div class="si-slot" data-slot="' + s[1] + '"></div></section>';
+    }).join('');
+  }
+  function tabsHtml(list) {
+    return list.map(function (t) {
+      var on = t[0] === prefs.tab;
+      return '<button type="button" role="tab" class="ix" data-act="tab" data-tab="' + t[0] + '" aria-selected="' + on + '" tabindex="' + (on ? 0 : -1) + '">' + t[1] + '</button>';
+    }).join('');
+  }
+  function focusSel(el) {
+    var parts = [];
+    ['data-act', 'data-id', 'data-tab', 'data-pref', 'data-setting', 'data-ctl', 'data-voice'].forEach(function (a) {
+      var v = el.getAttribute(a);
+      if (v != null) parts.push('[' + a + '="' + (window.CSS && CSS.escape ? CSS.escape(v) : v.replace(/["\\]/g, '\\$&')) + '"]');
+    });
+    return parts.length ? parts.join('') : null;
+  }
+  function put(el, html) {
+    if (el.__html === html) return;
+    var ae = document.activeElement, sel = null;
+    if (ae && el.contains(ae)) sel = focusSel(ae);
+    el.innerHTML = html;
+    el.__html = html;
+    if (sel) {
+      var f = el.querySelector(sel);
+      if (f && !f.disabled) { try { f.focus({ preventScroll: true }); } catch (e) {} }
+    }
+  }
   function render() {
     if (!panelEl) return;
     clearTimeout(renderTimer); renderTimer = 0;
-    var cs = catSizes();
-    var html = overviewHtml(cs) + actionsHtml() + breakdownHtml(cs) + roomsHtml() + itemsHtml() + detailsHtml();
-    var main = panelEl.querySelector('.si-main');
-    var btn = panelEl.querySelector('.si-rescan');
-    if (btn) { btn.disabled = S.busy || !!S.working; btn.textContent = S.busy ? 'Measuring\u2026' : '\u21bb Rescan'; }
-    if (html === S.html) return;
-    var top = main.scrollTop, ae = document.activeElement, focusKey = null;
-    if (ae && main.contains(ae)) focusKey = ae.getAttribute('data-act') || ae.getAttribute('data-pref') || ae.getAttribute('data-setting');
-    main.innerHTML = html;
-    S.html = html;
-    main.scrollTop = top;
-    if (focusKey) {
-      var el = main.querySelector('[data-act="' + focusKey + '"], [data-pref="' + focusKey + '"], [data-setting="' + focusKey + '"]');
-      if (el && !el.disabled) { try { el.focus({ preventScroll: true }); } catch (e) {} }
+    var list = tabList();
+    if (!list.some(function (t) { return t[0] === prefs.tab; })) prefs.tab = 'overview';
+    var tabs = panelEl.querySelector('.si-tabs'), main = panelEl.querySelector('.si-main');
+    put(tabs, tabsHtml(list));
+    var top = main.scrollTop;
+    if (main.getAttribute('data-tab') !== prefs.tab) {
+      main.innerHTML = viewHtml(prefs.tab);
+      main.setAttribute('data-tab', prefs.tab);
+      main.setAttribute('aria-labelledby', '');
+      var q = main.querySelector('[data-ctl="off-q"]');
+      if (q) q.value = S.ui.q;
+      top = 0;
     }
+    var cs = catSizes();
+    Array.prototype.forEach.call(main.querySelectorAll('[data-slot]'), function (el) {
+      var fn = SLOTS[el.getAttribute('data-slot')];
+      if (fn) put(el, fn(cs));
+    });
+    main.scrollTop = top;
+    var btn = panelEl.querySelector('.si-rescan'), st = panelEl.querySelector('.si-foot-note');
+    if (btn) { btn.disabled = S.busy || !!S.working; btn.textContent = S.busy ? 'Measuring\u2026' : '\u21bb Rescan'; }
+    if (st) {
+      var sh = S.busy ? spin(S.step || 'Measuring\u2026') : S.working ? spin('Working\u2026') : '<span class="si-ell">Measured on this device only. Nothing here touches the server.</span>';
+      if (st.__html !== sh) { st.innerHTML = sh; st.__html = sh; }
+    }
+  }
+  function setTab(tab) {
+    if (tab === prefs.tab) return;
+    prefs.tab = tab;
+    savePrefs();
+    render();
   }
 
   // =========================================================================
@@ -1010,15 +1599,19 @@
     }
     sheet.innerHTML = '<div class="si-sheet-box"><div class="si-sheet-title">' + esc(o.title) + '</div>' +
       '<div class="si-sheet-body">' + o.body + '</div>' + list +
-      '<div class="si-sheet-btns"><button type="button" class="si-btn" data-sheet="cancel">Cancel</button>' +
-      '<button type="button" class="si-btn ' + (o.safe ? 'si-primary' : 'si-danger-solid') + '" data-sheet="ok">' + esc(o.ok) + '</button></div></div>';
+      '<div class="si-sheet-btns"><button type="button" class="si-btn ix" data-sheet="cancel">Cancel</button>' +
+      '<button type="button" class="si-btn ix ' + (o.safe ? 'si-primary' : 'si-danger-solid') + '" data-sheet="ok">' + esc(o.ok) + '</button></div></div>';
     panelEl.appendChild(sheet);
-    S.confirm = { el: sheet, run: o.run };
+    S.confirm = { el: sheet, run: o.run, back: document.activeElement };
     var c = sheet.querySelector('[data-sheet="cancel"]');
     try { c.focus({ preventScroll: true }); } catch (e) { c.focus(); }
   }
   function closeConfirm() {
-    if (S.confirm) { S.confirm.el.remove(); S.confirm = null; }
+    if (!S.confirm) return;
+    var back = S.confirm.back;
+    S.confirm.el.remove();
+    S.confirm = null;
+    if (back && back.isConnected && panelEl && panelEl.contains(back)) { try { back.focus({ preventScroll: true }); } catch (e) {} }
   }
   function onSheet(which) {
     var C = S.confirm;
@@ -1030,7 +1623,7 @@
   function work(label, fn) {
     if (S.working) return;
     S.working = label;
-    S.html = ''; render();
+    render();
     Promise.resolve().then(fn).then(function (msg) {
       S.working = '';
       if (msg) toast(msg, 'success', 3200);
@@ -1038,7 +1631,7 @@
     }, function (e) {
       S.working = '';
       toast((e && e.message) || 'That didn\u2019t work', 'error', 3200);
-      if (panelEl) { S.html = ''; render(); }
+      if (panelEl) render();
     });
   }
 
@@ -1063,11 +1656,11 @@
     var days = prefs.snapDays, plan = snapPlanAll(days);
     if (!plan || !plan.removed) return;
     askConfirm({
-      title: 'Delete ' + plan.removed + ' old snapshot' + (plan.removed === 1 ? '' : 's') + '?',
+      title: 'Delete ' + plural(plan.removed, 'old snapshot') + '?',
       ok: 'Delete & free ' + fmt(plan.freed),
       body: 'Snapshots older than <b>' + (days < 365 ? days + ' days' : '1 year') + '</b> will be permanently deleted from these rooms. ' +
-        'Snapshots exist only on this device \u2014 <b>this can\u2019t be undone</b>. The newest snapshot of each room is kept, and your documents themselves are not touched.',
-      items: plan.rooms.map(function (r) { return r === '__local__' ? '(no room)' : r; }),
+        'Snapshots exist only on this device, so <b>this can\u2019t be undone</b>. The newest snapshot of each room is kept, and your documents themselves are not touched.',
+      items: plan.rooms.map(roomLabel),
       run: function () {
         work('snaps', function () {
           var cutoff = now() - days * 86400000, removed = 0, freed = 0;
@@ -1082,7 +1675,7 @@
             removed += arr.length - kept.length;
             freed += (v.length - nv.length) * 2;
           });
-          return 'Deleted ' + removed + ' snapshot' + (removed === 1 ? '' : 's') + ' \u2014 ' + fmt(freed) + ' freed';
+          return 'Deleted ' + plural(removed, 'snapshot') + ', ' + fmt(freed) + ' freed';
         });
       },
     });
@@ -1101,13 +1694,13 @@
   function serverListing() {
     var url = Cade.store.get('cade-firebase-url') || '', key = Cade.store.get('cade-sync-key') || '';
     if (!url || !key) return Promise.reject(new Error('Sync isn\u2019t set up on this device.'));
-    if (navigator.onLine === false) return Promise.reject(new Error('You\u2019re offline \u2014 can\u2019t confirm the server copies, so nothing was removed.'));
+    if (navigator.onLine === false) return Promise.reject(new Error('You\u2019re offline, so the server copies can\u2019t be confirmed. Nothing was removed.'));
     return keyFingerprint(key).then(function (fp) {
       if (!fp) throw new Error('This browser can\u2019t compute the sync fingerprint.');
       var base = url.replace(/\/+$/, '');
       function get(path) {
         return fetch(base + '/' + path + '/' + fp + '.json?shallow=true', { cache: 'no-store' }).then(function (r) {
-          if (!r.ok) throw new Error('The server said ' + r.status + ' \u2014 nothing was removed.');
+          if (!r.ok) throw new Error('The server said ' + r.status + '. Nothing was removed.');
           return r.json();
         });
       }
@@ -1123,7 +1716,7 @@
   function actImages() {
     if (!S.idb || !S.refs) return;
     S.serverErr = '';
-    S.working = 'imgs'; S.html = ''; render();
+    S.working = 'imgs'; render();
     // Re-collect what's in use right now (the scan may be minutes old) before
     // asking the server, then confirm only what it actually holds.
     var gen = S.gen, protect = { i: {}, f: {} };
@@ -1141,8 +1734,8 @@
       var cands = Logic.imageCandidates(S.idb.items, S.refs.protect, S.refs.serverOnly, pendingSet(), server);
       var all = imagePlan() || [];
       var skipped = all.length - cands.length;
-      S.html = ''; render();
-      if (!cands.length) { toast('None of them could be confirmed on the server \u2014 nothing was removed.', 'info', 3600); return; }
+      render();
+      if (!cands.length) { toast('None of them could be confirmed on the server, so nothing was removed.', 'info', 3600); return; }
       var bytes = 0;
       cands.forEach(function (c) { bytes += c.bytes; });
       var rs = uniqRooms(cands);
@@ -1150,9 +1743,9 @@
         title: 'Remove ' + cands.length + ' local cop' + (cands.length === 1 ? 'y' : 'ies') + '?',
         ok: 'Remove & free ~' + fmt(bytes),
         body: 'These images/files are used only by rooms whose text isn\u2019t kept on this device, and the server confirmed it holds every one of them. ' +
-          'Only this device\u2019s copy goes: they download again when you open those rooms <b>online</b> \u2014 offline, they won\u2019t show until then.' +
+          'Only this device\u2019s copy goes: they download again when you open those rooms <b>online</b>. Offline, they won\u2019t show until then.' +
           (skipped > 0 ? ' (' + skipped + ' more stay because the server doesn\u2019t list them.)' : ''),
-        items: rs,
+        items: rs.map(roomLabel),
         run: function () {
           work('imgs', function () {
             var p = pendingSet(), freed = 0, n = 0;
@@ -1162,7 +1755,7 @@
                 return Cade.idbStore.remove(c.key).then(function () { freed += c.bytes; n++; });
               });
             }, Promise.resolve()).then(function () {
-              return 'Removed ' + n + ' local cop' + (n === 1 ? 'y' : 'ies') + ' \u2014 ~' + fmt(freed) + ' freed (still on the server)';
+              return 'Removed ' + n + ' local cop' + (n === 1 ? 'y' : 'ies') + ', ~' + fmt(freed) + ' freed (still on the server)';
             });
           });
         },
@@ -1170,8 +1763,8 @@
     }, function (e) {
       if (e === ABORT) { S.working = ''; return; }
       S.working = '';
-      S.serverErr = (e && e.message) || 'Couldn\u2019t reach the server \u2014 nothing was removed.';
-      S.html = ''; render();
+      S.serverErr = (e && e.message) || 'Couldn\u2019t reach the server, so nothing was removed.';
+      render();
     });
   }
 
@@ -1181,13 +1774,13 @@
     var b = 0;
     old.forEach(function (B) { b += B.bytes; });
     askConfirm({
-      title: 'Delete ' + old.length + ' old app cache' + (old.length === 1 ? '' : 's') + '?',
+      title: 'Delete ' + plural(old.length, 'old app cache') + '?',
       ok: 'Free ' + fmt(b), safe: true,
       body: 'Leftover copies of earlier app versions. The version you\u2019re running keeps its cache, so the app still works offline. None of your documents are in these.',
       items: old.map(function (B) { return B.name + ' \u2014 ' + fmt(B.bytes); }),
       run: function () {
         work('app', function () {
-          return Promise.all(old.map(function (B) { return caches['delete'](B.name); })).then(function () { return 'Deleted ' + old.length + ' old app cache' + (old.length === 1 ? '' : 's'); });
+          return Promise.all(old.map(function (B) { return caches['delete'](B.name); })).then(function () { return 'Deleted ' + plural(old.length, 'old app cache'); });
         });
       },
     });
@@ -1223,9 +1816,9 @@
     if (!md || !(md.idb.length || md.data.length)) return;
     askConfirm({
       title: 'Clear module data caches?', ok: 'Free ' + fmt(md.bytes), safe: true,
-      body: 'Cached lookups and downloaded data files only \u2014 no documents or settings. Each is fetched again the next time its feature needs it; ' +
+      body: 'Cached lookups and downloaded data files only: no documents or settings. Each is fetched again the next time its feature needs it; ' +
         '<b>offline, that feature waits until you\u2019re back online</b>.',
-      items: md.idb.map(function (m) { return m.def.label + ' \u2014 ' + m.n + ' item' + (m.n === 1 ? '' : 's'); })
+      items: md.idb.map(function (m) { return m.def.label + ' \u2014 ' + plural(m.n, 'item'); })
         .concat(md.data.map(function (d) { return d.label + ' \u2014 ' + fmt(d.bytes); })),
       run: function () {
         work('mods', function () {
@@ -1243,7 +1836,7 @@
             return md.data.reduce(function (ch, d) {
               return ch.then(function () { return caches.open(d.bucket).then(function (c) { return c['delete'](d.url); }); });
             }, Promise.resolve());
-          }).then(function () { return 'Module caches cleared \u2014 ' + fmt(md.bytes) + ' freed'; });
+          }).then(function () { return 'Module caches cleared, ' + fmt(md.bytes) + ' freed'; });
         });
       },
     });
@@ -1253,10 +1846,113 @@
     if (!navigator.storage || !navigator.storage.persist) return;
     navigator.storage.persist().then(function (ok) {
       S.persisted = !!ok;
-      S.html = ''; render();
-      toast(ok ? 'Storage is now persistent \u2014 the browser won\u2019t clear it to make room'
-        : 'The browser declined for now (it decides by how much you use the app \u2014 installing it to the Home Screen helps)', ok ? 'success' : 'info', 4200);
+      render();
+      toast(ok ? 'Storage is now persistent. The browser won\u2019t clear it to make room.'
+        : 'The browser declined for now (it decides by how much you use the app; installing it to the Home Screen helps)', ok ? 'success' : 'info', 4200);
     }, function () { toast('Couldn\u2019t request persistent storage', 'error'); });
+  }
+
+  // ---- offline widgets -----------------------------------------------------------
+  // After a save/clear: the core fires onChange (→ one debounced scan); the
+  // byte-level cache measurements behind "Largest items" refresh quietly.
+  function offDone() { onOfflineChange(); refreshCaches(); }
+  function offFail(e, what) { toast((e && e.message) || what || 'That didn\u2019t work', 'error', 3600); }
+  function actKeep(id, on) {
+    var api = offApi(), m = offMod(id);
+    if (!api || !m || m.keep === 'app' || S.offBusy[id]) return;
+    var name = m.name || id, arg = Logic.keepArg(m, on);
+    if (on && navigator.onLine === false && !Logic.offCached(m)) {
+      toast('You\u2019re offline. ' + name + ' will be saved once you\u2019re back online.', 'info', 3600);
+    }
+    S.offBusy[id] = { op: 'keep', on: on };
+    render();
+    // keep() downloads whatever ends up kept (a pin, or a flagged widget back
+    // to its default).
+    Promise.resolve().then(function () { return api.keep(id, arg); }).then(function () {
+      toast(on ? name + ' will stay saved for offline use' : name + ' is no longer kept. Its saved copy stays until you clear it.', 'success', 3000);
+    }, function (e) { offFail(e, 'Couldn\u2019t change ' + name); }).then(function () {
+      delete S.offBusy[id];
+      offDone();
+    });
+  }
+  function actOffClear(id) {
+    var api = offApi(), m = offMod(id);
+    if (!api || !m || m.keep === 'app' || S.offBusy[id]) return;
+    var name = m.name || id;
+    function run(unkeep) {
+      S.offBusy[id] = { op: 'clear', on: unkeep ? false : null };
+      render();
+      Promise.resolve().then(function () { if (unkeep) return api.keep(id, Logic.keepArg(m, false)); })
+        .then(function () { return api.clear([id]); })
+        .then(function (r) {
+          var freed = (r && +r.freed) || 0;
+          toast(freed ? 'Cleared ' + name + ', ' + fmt(freed) + ' freed. It downloads again when you next open it online.'
+            : 'Cleared ' + name + '. Its files are shared with other saved widgets, so they stay.', 'success', 3600);
+        }, function (e) { offFail(e, 'Couldn\u2019t clear ' + name); })
+        .then(function () { delete S.offBusy[id]; offDone(); });
+    }
+    if (Logic.offKept(m)) {
+      askConfirm({
+        title: 'Clear ' + name + '?', ok: 'Clear ' + fmt(m.bytes || 0), safe: true,
+        body: 'It\u2019s set to stay saved for offline use. Clearing turns that off and removes its saved copy; it downloads again the next time you open it online.',
+        run: function () { run(true); },
+      });
+    } else run(false);
+  }
+  function actOffClearAll() {
+    var api = offApi(), s = offSum();
+    if (!api || !s || !s.clearIds.length || S.offWorking) return;
+    var names = (S.off.modules || []).filter(function (m) { return s.clearIds.indexOf(m.id) !== -1; })
+      .sort(function (a, b) { return (+b.bytes || 0) - (+a.bytes || 0); })
+      .map(function (m) { return (m.name || m.id) + ' \u2014 ' + fmt(+m.bytes || 0); });
+    askConfirm({
+      title: 'Clear ' + plural(s.clearIds.length, 'widget') + ' you haven\u2019t kept?', ok: 'Clear & free ~' + fmt(s.free), safe: true,
+      body: 'Frees about <b>' + esc(fmt(s.free)) + '</b>. Widgets that are part of the app or set to stay offline aren\u2019t touched. ' +
+        'The others download again the next time you open them online; <b>offline, they won\u2019t open until then</b>.',
+      items: names,
+      run: function () {
+        S.offWorking = 'clear';
+        render();
+        var res = null;
+        Promise.resolve().then(function () { return api.clearAll(); }).then(function (r) {
+          res = r || {};
+          return api.scan();
+        }).then(function (after) {
+          if (panelEl && after) { S.off = after; S.offSeq++; }
+          // clear() keeps files something kept still uses: say which stayed.
+          var stuck = ((after && after.modules) || []).filter(function (m) { return Logic.isWidget(m) && m.keep == null && Logic.offCached(m); })
+            .map(function (m) { return m.name || m.id; });
+          toast('Freed ' + fmt(+res.freed || 0) + (stuck.length ? '. ' + plural(stuck.length, 'widget') + ' stay because the app or a kept widget uses their files: ' + stuck.slice(0, 3).join(', ') +
+            (stuck.length > 3 ? '\u2026' : '') : ''), 'success', stuck.length ? 5200 : 3200);
+        }).catch(function (e) { offFail(e, 'Couldn\u2019t clear the widgets'); }).then(function () { S.offWorking = ''; offDone(); });
+      },
+    });
+  }
+  function actOffSaveAll() {
+    var api = offApi(), s = offSum();
+    if (!api || !s || !s.saveIds.length || S.offWorking) return;
+    if (navigator.onLine === false) { toast('You\u2019re offline. Saving widgets needs an internet connection.', 'info', 3200); return; }
+    var ids = s.saveIds.slice();
+    askConfirm({
+      title: 'Save all widgets for offline?', ok: 'Save ' + plural(ids.length, 'widget'), safe: true,
+      body: 'This downloads about <b>' + esc(plural(ids.length, 'widget')) + '</b> that aren\u2019t saved yet. Their size isn\u2019t known until they\u2019ve downloaded: ' +
+        'most are small, but a few games and tools are a few MB each. Needs an internet connection; you can clear them again any time.',
+      run: function () {
+        S.offWorking = 'save';
+        S.dl = { done: 0, total: 0 };
+        render();
+        Promise.resolve().then(function () {
+          return api.download(ids, function (done, total) {
+            if (!panelEl) return;
+            S.dl = { done: +done || 0, total: +total || 0 };
+            soon();
+          });
+        }).then(function (r) {
+          var ok = (r && +r.ok) || 0, failed = (r && +r.failed) || 0;
+          toast('Saved ' + plural(ok, 'widget') + ' for offline' + (failed ? '; ' + failed + ' couldn\u2019t be downloaded' : ''), failed ? 'info' : 'success', 3600);
+        }, function (e) { offFail(e, 'Couldn\u2019t save the widgets'); }).then(function () { S.offWorking = ''; S.dl = null; offDone(); });
+      },
+    });
   }
 
   // The core modals sit below floating panels, so hand over by closing first.
@@ -1275,6 +1971,7 @@
   // =========================================================================
   // Events
   // =========================================================================
+  var FREE_ACTS = { tab: 1, goto: 1, details: 1, ws: 1, 'ws-more': 1, room: 1, 'off-more': 1, 'open-room': 1 };
   function onClick(e) {
     var t = e.target, b;
     if (!t.closest) return;
@@ -1282,10 +1979,11 @@
     if (S.confirm && t.classList.contains('si-sheet')) { closeConfirm(); return; }
     if (t.closest('.si-rescan')) { if (!S.busy && !S.working) scan(); return; }
     b = t.closest('[data-act]');
-    if (!b || b.disabled) return;
-    var act = b.getAttribute('data-act');
-    if (S.working && act !== 'details' && act !== 'all-rooms') { toast('One moment \u2014 still working'); return; }
-    if (act === 'debris') actDebris();
+    if (!b || b.disabled || b.tagName === 'INPUT') return;
+    var act = b.getAttribute('data-act'), id = b.getAttribute('data-id');
+    if (S.working && !FREE_ACTS[act] && act.indexOf('off-') !== 0) { toast('One moment, still working'); return; }
+    if (act === 'tab' || act === 'goto') setTab(b.getAttribute('data-tab'));
+    else if (act === 'debris') actDebris();
     else if (act === 'snaps') actSnaps();
     else if (act === 'imgs') actImages();
     else if (act === 'app') actApp();
@@ -1295,27 +1993,55 @@
     else if (act === 'persist') actPersist();
     else if (act === 'manage') actManage();
     else if (act === 'files') actFiles();
-    else if (act === 'all-rooms') { prefs.allRooms = !prefs.allRooms; savePrefs(); render(); }
     else if (act === 'details') { prefs.details = !prefs.details; savePrefs(); render(); }
+    else if (act === 'ws') { S.ui.wsTouched = true; S.ui.openWs[id] = !S.ui.openWs[id]; render(); }
+    else if (act === 'ws-more') { S.ui.wsMore[id] = !S.ui.wsMore[id]; render(); }
+    else if (act === 'room') { S.ui.openRoom = S.ui.openRoom === id ? '' : id; render(); }
     else if (act === 'open-room') {
-      var name = b.getAttribute('data-room'), api = rooms();
-      if (api && name) { close(); try { api.switchRoom(name); } catch (x) {} }
+      var api = rooms();
+      if (api && id) { close(); try { api.switchRoom(id); } catch (x) {} }
     }
+    else if (act === 'off-clear') actOffClear(id);
+    else if (act === 'off-clear-all') actOffClearAll();
+    else if (act === 'off-save-all') actOffSaveAll();
+    else if (act === 'off-more') { S.ui.offMore = !S.ui.offMore; render(); }
   }
   function onChange(e) {
     var t = e.target;
+    if (t.getAttribute('data-act') === 'keep') { actKeep(t.getAttribute('data-id'), !!t.checked); return; }
+    if (t.getAttribute('data-ctl') === 'off-all') { prefs.offAll = !!t.checked; S.ui.offMore = false; savePrefs(); render(); return; }
     if (t.getAttribute('data-pref') === 'snapDays') { prefs.snapDays = +t.value || 30; savePrefs(); render(); }
     else if (t.getAttribute('data-setting')) {
-      try { Cade.Settings.set(t.getAttribute('data-setting'), t.value); toast('Saved \u2014 applies the next time snapshots are taken or opened', 'success', 2400); } catch (x) {}
+      try { Cade.Settings.set(t.getAttribute('data-setting'), t.value); toast('Saved. Applies the next time snapshots are taken or opened.', 'success', 2400); } catch (x) {}
     }
   }
+  function onInput(e) {
+    var t = e.target;
+    if (t.getAttribute('data-ctl') !== 'off-q') return;
+    S.ui.q = t.value;
+    S.ui.offMore = false;
+    clearTimeout(qTimer);
+    qTimer = setTimeout(render, 120);
+  }
   function onKey(e) {
+    var t = e.target, tag = t && t.tagName;
     if (e.key === 'Escape') {
       e.preventDefault(); e.stopPropagation();
-      if (S.confirm) closeConfirm(); else close(true);
+      if (S.confirm) closeConfirm();
+      else if (t && t.getAttribute && t.getAttribute('data-ctl') === 'off-q' && t.value) { t.value = ''; S.ui.q = ''; render(); }
+      else close(true);
       return;
     }
-    var tag = e.target && e.target.tagName;
+    // Arrow keys move between tabs (roving tabindex).
+    if (t && t.getAttribute && t.getAttribute('data-act') === 'tab' && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
+      var list = tabList().map(function (x) { return x[0]; }), i = list.indexOf(prefs.tab);
+      var nx = list[(i + (e.key === 'ArrowRight' ? 1 : -1) + list.length) % list.length];
+      e.preventDefault();
+      setTab(nx);
+      var nb = panelEl.querySelector('[data-act="tab"][data-tab="' + nx + '"]');
+      if (nb) nb.focus();
+      return;
+    }
     if (tag === 'SELECT' || tag === 'INPUT' || tag === 'TEXTAREA') e.stopPropagation();
   }
 
@@ -1324,6 +2050,9 @@
   // =========================================================================
   function cleanup() {
     clearTimeout(renderTimer); renderTimer = 0;
+    clearTimeout(offTimer); offTimer = 0;
+    clearTimeout(qTimer); qTimer = 0;
+    if (offUnsub) { try { offUnsub(); } catch (e) {} offUnsub = null; }
     S.gen++;                                    // aborts a running scan at its next slice
     panelEl = null;
     S = fresh();
@@ -1339,14 +2068,21 @@
     loadPrefs();
     S = fresh();
     var p = Cade.mkPanel(PANEL_ID, '\ud83d\udcbe Storage Insights',
-      '<div class="si-main" tabindex="-1"></div>' +
-      '<div class="si-foot"><span class="si-foot-note">Measured on this device only \u2014 nothing here touches the server.</span>' +
-      '<button type="button" class="si-btn si-sm si-rescan">\u21bb Rescan</button></div>');
+      '<div class="si-tabs" role="tablist" aria-label="Storage Insights sections"></div>' +
+      '<div class="si-main" tabindex="-1" role="tabpanel"></div>' +
+      '<div class="si-foot"><span class="si-foot-note"></span>' +
+      '<button type="button" class="si-btn si-btn-sm ix si-rescan">\u21bb Rescan</button></div>');
     panelEl = p;
     p._onClose = cleanup;
     p.addEventListener('click', onClick);
     p.addEventListener('change', onChange);
+    p.addEventListener('input', onInput);
     p.addEventListener('keydown', onKey);
+    var api = offApi();
+    if (api && typeof api.onChange === 'function') {
+      try { offUnsub = api.onChange(onOfflineChange); } catch (e) { offUnsub = null; }
+      if (typeof offUnsub !== 'function') offUnsub = null;
+    }
     scan();
   }
 

@@ -162,7 +162,7 @@
 .cr-b:focus-visible, .cr-choice:focus-visible, .cr-chipb:focus-visible, .cr-it:focus-visible, .cr-place:focus-visible, .cr-cls:focus-visible, .cr-talb:focus-visible, .cr-lnk:focus-visible, .cr-x:focus-visible, .cr-tabs button:focus-visible, .cr-sq:focus-visible {
   outline: 2px solid var(--accent); outline-offset: 1px;
 }
-button:disabled { opacity: 0.4; cursor: default; }
+#crawler-panel button:disabled { opacity: 0.4; cursor: default; }
 .cr-choice { min-height: 42px; padding: 8px 12px; text-align: left; line-height: 1.35; }
 .cr-lnk { border: 0; background: none; padding: 5px 2px; text-align: left; color: var(--accent); text-decoration: underline; text-underline-offset: 2px; min-height: 30px; }
 .cr-x { flex: none; width: 36px; height: 34px; padding: 0; margin-left: auto; color: var(--text-muted); }

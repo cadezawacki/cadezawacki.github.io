@@ -4402,12 +4402,31 @@ window.Cade = (function () {
     // ---- offline readiness of widgets: are a widget's files (manifest entry,
     //      css and precache list) in the offline cache yet? status(idOrName)
     //      → 'ready' | 'missing' | null (not known yet / no Cache Storage);
-    //      refresh() re-reads the cache → Promise; on(fn) is called after each
-    //      read and returns an unsubscribe function. ----
+    //      refresh() re-reads the cache → Promise; on(fn) (alias onChange) is
+    //      called after each read (and so after every change below) and
+    //      returns an unsubscribe function.
+    //      The cache manager: scan() → Promise<{ supported, cacheName,
+    //      updating, total, core: { bytes, files }, other: { bytes, files,
+    //      opaque }, modules: [{ id, name, icon, type, keep: 'app' | 'always' |
+    //      'pinned' | null, flagged, pinned: true | false | null, state: 'full'
+    //      | 'partial' | 'none', bytes, files, freeable (what clear frees),
+    //      borrowedBytes (cached files it uses that are another's), shared,
+    //      usedAt (last opened) }] }>.
+    //      keep(id, true | false | null) pins / opts out of the manifest's
+    //      "offline": "always" / back to default (downloads when kept);
+    //      download(ids, onProgress(done, total)) → { ok, failed };
+    //      clear(ids) → { freed, files } (never the app's own modules);
+    //      clearAll() clears every widget that isn't kept offline. ----
     offline: {
       status(key) { return window.__cadeOfflineStatus ? window.__cadeOfflineStatus(key) : null; },
       refresh(force) { return window.__cadeOfflineRefresh ? window.__cadeOfflineRefresh(force) : Promise.resolve(); },
       on(fn) { return window.__cadeOfflineOn ? window.__cadeOfflineOn(fn) : function () {}; },
+      onChange(fn) { return window.__cadeOfflineOn ? window.__cadeOfflineOn(fn) : function () {}; },
+      scan() { return window.__cadeOfflineApi ? window.__cadeOfflineApi.scan() : Promise.resolve({ supported: false, modules: [] }); },
+      keep(id, on) { return window.__cadeOfflineApi ? window.__cadeOfflineApi.keep(id, on) : Promise.resolve(false); },
+      download(ids, onProgress) { return window.__cadeOfflineApi ? window.__cadeOfflineApi.download(ids, onProgress) : Promise.resolve({ ok: 0, failed: 0 }); },
+      clear(ids) { return window.__cadeOfflineApi ? window.__cadeOfflineApi.clear(ids) : Promise.resolve({ freed: 0, files: 0 }); },
+      clearAll() { return window.__cadeOfflineApi ? window.__cadeOfflineApi.clearAll() : Promise.resolve({ freed: 0, files: 0 }); },
     },
     // ---- command catalogue: the Ctrl+K palette's widgets + scripts (lazy
     //      manifest stubs included) for other launchers, e.g. a "/" menu ----
@@ -14345,6 +14364,8 @@ function registerWidget(w) {
     if (min) { _restorePanel(min); return; }
     const prev = _openingWidget;
     _openingWidget = w.name;
+    // A manifest widget opened: an update keeps it offline (Cade.offline).
+    try { _offTouch(w.__moduleId || _offIdByName(w.name)); } catch {}
     try { return open.apply(this, arguments); } finally { _openingWidget = prev; }
   };
   WIDGETS.push(w);
@@ -14441,6 +14462,280 @@ window.__cadeOfflineOn = function (fn) {
   _offSubs.add(fn);
   return () => _offSubs.delete(fn);
 };
+
+// ---- What is kept offline, and the cache manager (Cade.offline) -------------
+// The service worker downloads ahead of time only the app itself and the
+// modules kept offline: widgets the manifest marks "offline": "always" and
+// widgets pinned here. Any other widget is cached the first time it is opened,
+// and an app update keeps those opened in the last 90 days (sw.js keepClass /
+// precacheModules). Pins and last-opened times are this device's; they are
+// mirrored to the 'cade-meta' cache, which is where the worker reads them.
+const OFF_META_KEY = 'cade-offline-meta';
+const OFF_META_CACHE = 'cade-meta';
+const OFF_META_URL = new URL('./__cade/offline.json', location.href).href;
+let _offMeta = null, _offMetaT = 0, _offBusy = 0;
+function _offMetaGet() {
+  if (_offMeta) return _offMeta;
+  let m = null;
+  try { m = JSON.parse(store.get(OFF_META_KEY) || 'null'); } catch {}
+  if (!m || typeof m !== 'object') m = {};
+  m.v = 1;
+  if (!m.pins || typeof m.pins !== 'object') m.pins = {};
+  if (!m.used || typeof m.used !== 'object') m.used = {};
+  if (!m.since) m.since = Date.now();
+  return (_offMeta = m);
+}
+function _offMetaWrite() {
+  if (!(window.caches && caches.open)) return Promise.resolve();
+  const body = JSON.stringify(_offMetaGet());
+  return caches.open(OFF_META_CACHE)
+    .then(c => c.put(OFF_META_URL, new Response(body, { headers: { 'Content-Type': 'application/json' } })))
+    .catch(() => {});
+}
+function _offMetaSave(now) {
+  try { store.set(OFF_META_KEY, JSON.stringify(_offMetaGet())); } catch {}
+  clearTimeout(_offMetaT);
+  if (now) return _offMetaWrite();
+  _offMetaT = setTimeout(_offMetaWrite, 2000);
+  return Promise.resolve();
+}
+// A widget was opened: its files are being cached now, and an update keeps it.
+function _offTouch(id) {
+  if (!id) return;
+  _offMetaGet().used[id] = Date.now();
+  _offMetaSave(false);
+}
+function _offIdByName(name) {
+  const k = String(name || '').toLowerCase();
+  if (!k) return null;
+  for (const [id, m] of _manifestById) if (m && m.type === 'widget' && String(m.name || '').toLowerCase() === k) return id;
+  return null;
+}
+function _offKeepClass(m) {
+  if (!m) return null;
+  if (m.type !== 'widget' || m.eager) return 'app';
+  const pin = _offMetaGet().pins[m.id];
+  if (m.offline === 'always' && pin !== false) return 'always';
+  if (pin === true) return 'pinned';
+  return null;
+}
+function _offFiles(m) {
+  const out = [];
+  [m.entry, m.css].concat(Array.isArray(m.precache) ? m.precache : []).forEach(f => {
+    if (typeof f !== 'string' || !f) return;
+    try { const u = new URL('./txt/' + f, location.href).href; if (!out.includes(u)) out.push(u); } catch {}
+  });
+  return out;
+}
+// The newest of the worker's app caches: where downloads go.
+async function _offCacheNames() {
+  if (!(window.caches && caches.keys)) return [];
+  return (await caches.keys()).filter(n => /^cade-v\d+$/.test(n)).sort((a, b) => +b.slice(6) - +a.slice(6));
+}
+// Bytes of one cached response, remembered while its headers don't change.
+const _offSizeMemo = new Map();
+async function _offEntryBytes(cache, cacheName, req) {
+  try {
+    const r = await cache.match(req);
+    if (!r) return { bytes: 0, opaque: false };
+    if (r.type === 'opaque') return { bytes: 0, opaque: true };
+    const sig = cacheName + '\n' + req.url + '\n' + (r.headers.get('etag') || '') + (r.headers.get('last-modified') || '') + (r.headers.get('date') || '') + (r.headers.get('content-length') || '');
+    if (_offSizeMemo.has(sig)) return { bytes: _offSizeMemo.get(sig), opaque: false };
+    const n = (await r.blob()).size;
+    _offSizeMemo.set(sig, n);
+    return { bytes: n, opaque: false };
+  } catch { return { bytes: 0, opaque: false }; }
+}
+// Read every entry of the worker's app caches and attribute each to a module:
+// a file belongs to the module whose own folder holds it (the folder of its
+// entry, when no other module shares that folder), else to the app module
+// (script pack, plugin…) that lists it, else to the app itself (same origin)
+// or to libraries and fonts (other sites). A widget that lists another
+// folder's file (a shared engine, the merge screen) borrows it: the file
+// counts toward the widget being fully cached, never toward its size, and
+// clearing the widget leaves it alone.
+function _offFolder(m) {
+  try { return typeof m.entry === 'string' ? new URL('./txt/' + m.entry.replace(/[^/]*$/, ''), location.href).href : ''; } catch { return ''; }
+}
+async function _offInventory() {
+  const names = await _offCacheNames();
+  const sizes = new Map(); // url → { bytes, opaque }
+  for (const n of names) {
+    let c; try { c = await caches.open(n); } catch { continue; }
+    let reqs = []; try { reqs = await c.keys(); } catch {}
+    await Promise.all(reqs.map(async (req) => {
+      if (sizes.has(req.url)) return;
+      sizes.set(req.url, { bytes: 0, opaque: false });
+      sizes.set(req.url, await _offEntryBytes(c, n, req));
+    }));
+  }
+  const listedBy = new Map(); // url → [ids]
+  const folderMods = new Map(); // folder url → [ids]
+  const txtRoot = new URL('./txt/', location.href).href;
+  for (const [id, m] of _manifestById) {
+    if (!m) continue;
+    _offFiles(m).forEach(u => { const a = listedBy.get(u) || []; a.push(id); listedBy.set(u, a); });
+    const f = _offFolder(m);
+    if (f && f !== txtRoot) { const a = folderMods.get(f) || []; a.push(id); folderMods.set(f, a); }
+  }
+  const folders = [...folderMods].sort((a, b) => b[0].length - a[0].length);
+  const isApp = (id) => { const m = _manifestById.get(id); return !!m && m.type !== 'widget'; };
+  const ownerOf = (u) => {
+    const bare = u.replace(/[?#].*$/, '');
+    const lists = listedBy.get(u) || [];
+    // A file the app itself lists (a plugin's engine kept in a widget's
+    // folder) is the app's: it stays whatever happens to the widget.
+    const app = lists.filter(isApp);
+    if (app.length) return app.find(id => bare.startsWith(_offFolder(_manifestById.get(id)))) || app[0];
+    const hit = folders.find(([f]) => bare.startsWith(f));
+    if (hit) {
+      const ids = hit[1];
+      if (ids.length === 1) return ids[0];
+      // A folder two modules share (a widget and its plugin): the one that
+      // lists the file, else the app module there.
+      const lister = ids.filter(id => lists.includes(id));
+      if (lister.length) return lister[0];
+      return ids.find(isApp) || null;
+    }
+    return null;
+  };
+  const owned = new Map(); // id → Set(url) of its cached files
+  const unowned = [];
+  for (const u of sizes.keys()) {
+    const id = ownerOf(u);
+    if (id) { let st = owned.get(id); if (!st) owned.set(id, st = new Set()); st.add(u); }
+    else unowned.push(u);
+  }
+  return { names, sizes, listedBy, owned, unowned, ownerOf };
+}
+async function _offScanFull() {
+  const out = { supported: false, cacheName: null, updating: _offBusy > 0, total: 0, core: { bytes: 0, files: 0 }, other: { bytes: 0, files: 0, opaque: 0 }, modules: [] };
+  if (!(window.caches && caches.keys)) return out;
+  out.supported = true;
+  try {
+    const reg = navigator.serviceWorker && navigator.serviceWorker.getRegistration ? await navigator.serviceWorker.getRegistration() : null;
+    if (reg && (reg.installing || reg.waiting)) out.updating = true;
+  } catch {}
+  const inv = await _offInventory();
+  out.cacheName = inv.names[0] || null;
+  for (const v of inv.sizes.values()) out.total += v.bytes;
+  for (const u of inv.unowned) {
+    const v = inv.sizes.get(u);
+    let same = false; try { same = new URL(u).origin === location.origin; } catch {}
+    const b = same ? out.core : out.other;
+    b.bytes += v.bytes; b.files++;
+    if (!same && v.opaque) out.other.opaque++;
+  }
+  const meta = _offMetaGet();
+  // Who still needs each file: modules kept offline or with files cached now.
+  const users = new Map(); // url → [ids]
+  for (const [id, m] of _manifestById) {
+    if (!m) continue;
+    const mine = inv.owned.get(id);
+    if (!_offKeepClass(m) && !(mine && mine.size)) continue;
+    _offFiles(m).forEach(u => { const a = users.get(u) || []; a.push(id); users.set(u, a); });
+  }
+  const sz = (u) => (inv.sizes.get(u) || {}).bytes || 0;
+  for (const [id, m] of _manifestById) {
+    if (!m) continue;
+    const listed = _offFiles(m);
+    const mine = inv.owned.get(id) || new Set();
+    let bytes = 0, freeable = 0, borrowedBytes = 0;
+    mine.forEach(u => {
+      bytes += sz(u);
+      if (!(users.get(u) || []).some(x => x !== id)) freeable += sz(u);
+    });
+    listed.forEach(u => { if (inv.sizes.has(u) && !mine.has(u)) borrowedBytes += sz(u); });
+    const have = listed.filter(u => inv.sizes.has(u)).length;
+    out.modules.push({
+      id, name: m.name || id, icon: m.icon || '', type: m.type || 'widget',
+      keep: _offKeepClass(m), flagged: m.offline === 'always',
+      pinned: meta.pins[id] === true ? true : meta.pins[id] === false ? false : null,
+      state: listed.length && have === listed.length ? 'full' : mine.size ? 'partial' : 'none',
+      bytes, files: mine.size,
+      // What clear([id]) would free now (files nothing else needs), and the
+      // cached files it uses that belong to another module or the app.
+      freeable: _offKeepClass(m) === 'app' ? 0 : freeable, borrowedBytes,
+      shared: listed.some(u => (inv.listedBy.get(u) || []).length > 1 || inv.ownerOf(u) !== id),
+      usedAt: +meta.used[id] || null,
+    });
+  }
+  return out;
+}
+// Fetch from the server (no-store: the worker passes these straight through)
+// and store in the app cache.
+async function _offDownload(ids, onProgress) {
+  ids = [].concat(ids || []);
+  const files = [];
+  ids.forEach(id => { const m = _manifestById.get(id); if (m) _offFiles(m).forEach(u => { if (!files.includes(u)) files.push(u); }); });
+  const name = (await _offCacheNames())[0];
+  if (!name || !files.length) return { ok: 0, failed: files.length };
+  const cache = await caches.open(name);
+  let ok = 0, failed = 0, done = 0, i = 0;
+  _offBusy++;
+  try {
+    const worker = async () => {
+      while (i < files.length) {
+        const u = files[i++];
+        try { const r = await fetch(u, { cache: 'no-store' }); if (r.ok) { await cache.put(u, r); ok++; } else failed++; } catch { failed++; }
+        done++;
+        try { if (typeof onProgress === 'function') onProgress(done, files.length); } catch {}
+      }
+    };
+    await Promise.all([worker(), worker(), worker(), worker()]);
+  } finally { _offBusy--; }
+  await offlineRefresh(true);
+  return { ok, failed };
+}
+// Remove modules' files from the app caches. A file another module still
+// needs (one that is kept offline or cached and not being cleared) stays.
+// Clearing also forgets when the widget was last opened and unpins it; the
+// app's own modules are never cleared.
+async function _offClear(ids) {
+  const want = new Set([].concat(ids || []).filter(id => _manifestById.has(id) && _offKeepClass(_manifestById.get(id)) !== 'app'));
+  if (!want.size || !(window.caches && caches.keys)) return { freed: 0, files: 0 };
+  const inv = await _offInventory();
+  const need = new Set();
+  for (const [id, m] of _manifestById) {
+    if (!m || want.has(id)) continue;
+    const mine = inv.owned.get(id);
+    if (_offKeepClass(m) || (mine && mine.size)) _offFiles(m).forEach(u => need.add(u));
+  }
+  const drop = new Set();
+  want.forEach(id => { (inv.owned.get(id) || new Set()).forEach(u => { if (!need.has(u)) drop.add(u); }); });
+  let freed = 0;
+  drop.forEach(u => { freed += (inv.sizes.get(u) || {}).bytes || 0; });
+  for (const n of inv.names) {
+    try { const c = await caches.open(n); await Promise.all([...drop].map(u => c.delete(u))); } catch {}
+  }
+  const meta = _offMetaGet();
+  want.forEach(id => { delete meta.used[id]; if (meta.pins[id] === true) delete meta.pins[id]; });
+  await _offMetaSave(true);
+  await offlineRefresh(true);
+  return { freed, files: drop.size };
+}
+async function _offClearAll() {
+  const r = await _offScanFull();
+  return _offClear(r.modules.filter(x => x.keep === null && (x.state !== 'none' || x.files)).map(x => x.id));
+}
+// on: true keeps it offline (and downloads it now), false opts a manifest-
+// flagged widget out, null goes back to the manifest's default.
+async function _offKeep(id, on) {
+  const m = _manifestById.get(id);
+  if (!m || _offKeepClass(m) === 'app') return false;
+  const meta = _offMetaGet();
+  if (on === true) meta.pins[id] = true;
+  else if (on === false && m.offline === 'always') meta.pins[id] = false;
+  else delete meta.pins[id];
+  await _offMetaSave(true);
+  if (_offKeepClass(m)) await _offDownload([id]);
+  else await offlineRefresh(true);
+  return true;
+}
+window.__cadeOfflineFlush = () => _offMetaSave(true);
+window.__cadeOfflineApi = { scan: _offScanFull, keep: _offKeep, download: _offDownload, clear: _offClear, clearAll: _offClearAll };
+// The worker reads the choices from the cache: make sure it has a copy.
+setTimeout(() => { try { _offMetaWrite(); } catch {} }, 4000);
 if ('serviceWorker' in navigator) {
   // The worker says when it has (re)filled the cache; a new worker taking over
   // means a fresh cache too.
@@ -17355,28 +17650,44 @@ document.addEventListener('resume', () => { try { _resumeSyncAfterHidden(); } ca
 
 window.forceSyncReload = async function() {
   closeAllMenus();
-  showToast('Refreshing app & sync…', 'success', 2000);
+  showToast('Refreshing app & sync…', 'success', 2500);
   // Save local content first so the hard reload can't lose anything.
   try { persistContent(); } catch {}
   try {
-    // Pull fresh app assets (JS/CSS/wasm/fonts) from the server, not the cache:
-    // wipe the service worker's app cache ('cade-v<N>') and ask it to update +
-    // skip waiting. Only that one: what modules downloaded into their own
-    // buckets — HD voices, translation models, converters, Python, archive
-    // tools — is versioned by URL, never stale, and stays put.
-    if (window.caches && caches.keys) {
+    // Pull fresh app assets (JS/CSS/wasm/fonts) from the server, not the cache.
+    // The service worker empties its app cache ('cade-v<N>') and downloads
+    // again the app and what is kept offline (Cade.offline); every other
+    // widget drops out and is cached again when it's next opened. Only that
+    // cache: what modules downloaded into their own buckets (HD voices,
+    // translation models, converters, Python, archive tools) is versioned by
+    // URL, never stale, and stays put.
+    try { await window.__cadeOfflineFlush(); } catch {}   // the worker reads pins from the cache
+    const sw = navigator.serviceWorker;
+    const c = sw && sw.controller;
+    let done = false;
+    if (c && window.MessageChannel) {
+      done = await new Promise((resolve) => {
+        const ch = new MessageChannel();
+        let t = setTimeout(() => resolve(false), 1500);   // an older worker won't answer
+        ch.port1.onmessage = (e) => {
+          const ty = e.data && e.data.type;
+          if (ty === 'cade-refresh-started') {
+            clearTimeout(t);
+            showToast('Downloading a fresh copy…', 'success', 30000);
+            t = setTimeout(() => resolve(false), 30000);
+          } else if (ty === 'cade-refresh-done') { clearTimeout(t); resolve(true); }
+        };
+        try { c.postMessage({ type: 'CADE_REFRESH' }, [ch.port2]); } catch { clearTimeout(t); resolve(false); }
+      });
+    }
+    if (!done && window.caches && caches.keys) {
       const names = (await caches.keys()).filter(n => /^cade-v\d+$/.test(n));
       await Promise.all(names.map(n => caches.delete(n)));
     }
-    if (navigator.serviceWorker) {
-      try {
-        const c = navigator.serviceWorker.controller;
-        if (c) { c.postMessage('REFRESH_CACHE'); c.postMessage('SKIP_WAITING'); }
-      } catch {}
-      if (navigator.serviceWorker.getRegistrations) {
-        const regs = await navigator.serviceWorker.getRegistrations();
-        await Promise.all(regs.map(r => r.update().catch(() => {})));
-      }
+    if (sw && sw.getRegistrations) {
+      const regs = await sw.getRegistrations();
+      await Promise.all(regs.map(r => r.update().catch(() => {})));
+      regs.forEach(r => { try { if (r.waiting) r.waiting.postMessage('SKIP_WAITING'); } catch {} });
     }
   } catch {}
   // Hard reload from the network; sync auto-reconnects on boot.

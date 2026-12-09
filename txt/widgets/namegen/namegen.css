@@ -79,7 +79,7 @@
 .ng-in:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px var(--ng-tint); }
 textarea.ng-in { height: auto; min-height: 76px; padding: 7px 8px; line-height: 1.45; resize: vertical; font-family: var(--font-body, inherit); }
 .ng-select { cursor: pointer; padding-right: 4px; }
-kbd {
+#namegen-panel kbd {
   font-family: var(--font-mono, monospace); font-size: 10px; line-height: 1; padding: 2px 4px; border-radius: 4px; color: var(--text-muted);
   background: var(--surface-2); border: 1px solid var(--border); border-bottom-width: 2px; white-space: nowrap;
 }

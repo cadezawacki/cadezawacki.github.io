@@ -13,9 +13,12 @@
 //   - Firebase realtime DB: bypass (live data, needs network)
 //   - Modules with their own cache buckets (Read Aloud HD, Archive Utility,
 //     Code Runner's Python 'cade-py-<version>'): bypass, so nothing is stored twice
+//   - Feature modules (txt/manifest.json): only what is kept offline is
+//     downloaded ahead of time (see keepClass); any other widget is cached the
+//     first time it's opened
 // ============================================
 
-const CACHE_VERSION = 267;
+const CACHE_VERSION = 269;
 const CACHE_NAME = `cade-v${CACHE_VERSION}`;
 // Cade.project's folder, resolved against this worker's own URL so it is right
 // whether the site is served at a domain root or under a sub-path (e.g. a
@@ -99,43 +102,13 @@ const PRECACHE_CORS = [
 self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
+    await fillCore(cache, false);
 
-    // Same-origin: fetch individually so one failure doesn't kill all.
-    await Promise.allSettled(
-      PRECACHE.map(async (url) => {
-        try {
-          const r = await fetch(url, { cache: 'reload' });
-          if (r.ok) await cache.put(url, r);
-        } catch {}
-      })
-    );
-
-    // Cross-origin: opaque responses still serve offline via <script>/<link>.
-    await Promise.allSettled(
-      PRECACHE_CROSS_ORIGIN.map(async (url) => {
-        try {
-          const r = await fetch(url, { mode: 'no-cors' });
-          await cache.put(url, r);
-        } catch {}
-      })
-    );
-
-    // Cross-origin but CORS-readable (dictionary): must stay non-opaque so the
-    // page can read them with fetch().text() while offline.
-    await Promise.allSettled(
-      PRECACHE_CORS.map(async (url) => {
-        try {
-          const r = await fetch(url, { mode: 'cors' });
-          if (r.ok) await cache.put(url, r);
-        } catch {}
-      })
-    );
-
-    // Feature modules: read ./txt/manifest.json and precache every module's
-    // entry + css + listed assets so they're available offline (stale-while-
-    // revalidate alone only caches a module AFTER it's been fetched online once).
-    // The manifest is the single source of truth — no duplicate list here.
-    await precacheModules(cache);
+    // Feature modules: read ./txt/manifest.json and download what is kept
+    // offline, plus the widgets the previous version had cached and that were
+    // opened recently (see precacheModules). The manifest is the single source
+    // of truth: no duplicate list here.
+    await precacheModules(cache, 'install');
     await notifyCacheUpdated();
 
     await self.skipWaiting();
@@ -151,20 +124,122 @@ async function notifyCacheUpdated() {
   } catch {}
 }
 
-// Precache module files enumerated by ./txt/manifest.json (best-effort).
-async function precacheModules(cache) {
+// The app's own files: the precache lists above (best-effort, per URL so one
+// failure doesn't sink the rest). `reload` also bypasses the HTTP cache for
+// the cross-origin ones.
+async function fillCore(cache, reload) {
+  // Same-origin: always straight from the server.
+  await Promise.allSettled(
+    PRECACHE.map(async (url) => {
+      try {
+        const r = await fetch(url, { cache: 'reload' });
+        if (r.ok) await cache.put(url, r);
+      } catch {}
+    })
+  );
+  // Cross-origin: opaque responses still serve offline via <script>/<link>.
+  await Promise.allSettled(
+    PRECACHE_CROSS_ORIGIN.map(async (url) => {
+      try {
+        const r = await fetch(url, reload ? { mode: 'no-cors', cache: 'reload' } : { mode: 'no-cors' });
+        await cache.put(url, r);
+      } catch {}
+    })
+  );
+  // Cross-origin but CORS-readable (dictionary): must stay non-opaque so the
+  // page can read them with fetch().text() while offline.
+  await Promise.allSettled(
+    PRECACHE_CORS.map(async (url) => {
+      try {
+        const r = await fetch(url, reload ? { mode: 'cors', cache: 'reload' } : { mode: 'cors' });
+        if (r.ok) await cache.put(url, r);
+      } catch {}
+    })
+  );
+}
+
+// ---- Which feature modules are kept offline ----
+// A module is downloaded ahead of time (keepClass not null) when it is:
+//   'app'     part of the app itself: scripts, script packs, plugins, config
+//             modules, and widgets marked "eager" (they run from boot);
+//   'always'  a widget the manifest marks "offline": "always" (an important
+//             widget that must work offline even if never opened), unless the
+//             user switched that off;
+//   'pinned'  a widget the user chose to keep offline (Storage Insights).
+// Any other widget is cached the first time it's opened (stale-while-
+// revalidate below). The page keeps the user's choices and when each widget
+// was last opened at META_URL, in a cache that isn't versioned, so it is still
+// there when a new version of this worker installs.
+const META_CACHE = 'cade-meta';
+const META_URL = new URL('./__cade/offline.json', self.location).href;
+// An update keeps (downloads again, fresh) the widgets the previous version had
+// cached that were opened in this many days.
+const CARRY_DAYS = 90;
+
+async function readMeta() {
+  try {
+    const c = await caches.open(META_CACHE);
+    const r = await c.match(META_URL);
+    if (r) { const j = await r.json(); if (j && typeof j === 'object') return j; }
+  } catch {}
+  return null;
+}
+function moduleFiles(m) {
+  return [m.entry, m.css].concat(Array.isArray(m.precache) ? m.precache : [])
+    .filter(f => typeof f === 'string' && f).map(f => './txt/' + f);
+}
+function keepClass(m, meta) {
+  if (m.type !== 'widget' || m.eager) return 'app';
+  const pin = meta && meta.pins ? meta.pins[m.id] : undefined;
+  if (m.offline === 'always' && pin !== false) return 'always';
+  if (pin === true) return 'pinned';
+  return null;
+}
+// Opened within CARRY_DAYS? With no record yet (the first update to this
+// scheme, or a widget not opened since) it counts from when the page started
+// keeping records, so an update never drops what was cached the day before.
+function recentlyUsed(id, meta, now) {
+  if (!meta) return true;
+  const t = (meta.used && +meta.used[id]) || +meta.since || 0;
+  return !t || now - t < CARRY_DAYS * 864e5;
+}
+// Is `url` in one of this worker's caches: the old versions' ('prev') or this one's ('own')?
+async function hasCached(url, which, cache) {
+  try {
+    if (which === 'own') return !!(await cache.match(url));
+    for (const k of await caches.keys()) {
+      if (!/^cade-v\d+$/.test(k) || k === CACHE_NAME) continue;
+      if (await (await caches.open(k)).match(url)) return true;
+    }
+  } catch {}
+  return false;
+}
+
+// Download feature-module files listed in ./txt/manifest.json (best-effort).
+//   'install'  on an update: what is kept offline, plus widgets the previous
+//              version had cached and that were opened recently;
+//   'refresh'  back online: what is kept offline, plus widgets already cached
+//              here (brought up to date where they are);
+//   'force'    the user's force refresh: only what is kept offline.
+async function precacheModules(cache, mode) {
   try {
     const mr = await fetch('./txt/manifest.json', { cache: 'reload' });
     if (!mr.ok) return;
     await cache.put('./txt/manifest.json', mr.clone());
     const manifest = await mr.json();
-    const files = [];
-    for (const m of (manifest.modules || [])) {
-      if (m.entry) files.push('./txt/' + m.entry);
-      if (m.css) files.push('./txt/' + m.css);
-      for (const f of (m.precache || [])) files.push('./txt/' + f);
-    }
-    await Promise.allSettled(files.map(async (u) => {
+    const meta = await readMeta();
+    const now = Date.now();
+    const files = new Set();
+    await Promise.all((manifest.modules || []).map(async (m) => {
+      if (!m || !m.id) return;
+      const list = moduleFiles(m);
+      if (!list.length) return;
+      let take = !!keepClass(m, meta);
+      if (!take && mode === 'install') take = recentlyUsed(m.id, meta, now) && await hasCached(list[0], 'prev', cache);
+      if (!take && mode === 'refresh') take = await hasCached(list[0], 'own', cache);
+      if (take) list.forEach(f => files.add(f));
+    }));
+    await Promise.allSettled([...files].map(async (u) => {
       try { const r = await fetch(u, { cache: 'reload' }); if (r.ok) await cache.put(u, r); } catch {}
     }));
   } catch {}
@@ -267,30 +342,33 @@ self.addEventListener('message', (e) => {
     });
   }
   if (e.data === 'REFRESH_CACHE') {
-    caches.open(CACHE_NAME).then(async (cache) => {
-      await Promise.allSettled(
-        [...PRECACHE, ...PRECACHE_CROSS_ORIGIN].map(async (url) => {
-          try {
-            const mode = url.startsWith('http') && !url.includes(self.location.host)
-              ? 'no-cors' : 'same-origin';
-            const r = await fetch(url, { mode, cache: 'reload' });
-            if (mode === 'no-cors' || r.ok) await cache.put(url, r);
-          } catch {}
-        })
-      );
-      // Dictionary stays CORS-readable.
-      await Promise.allSettled(
-        PRECACHE_CORS.map(async (url) => {
-          try {
-            const r = await fetch(url, { mode: 'cors', cache: 'reload' });
-            if (r.ok) await cache.put(url, r);
-          } catch {}
-        })
-      );
-      // Refresh feature modules from the manifest too (reconnect without a bump).
-      await precacheModules(cache);
+    // Back online: bring what is cached up to date (no version bump needed).
+    e.waitUntil(caches.open(CACHE_NAME).then(async (cache) => {
+      await fillCore(cache, true);
+      await precacheModules(cache, 'refresh');
       await notifyCacheUpdated();
-    });
+    }));
+  }
+  // The user's "Force reload": empty this worker's app cache and download again,
+  // from the server, the app and what is kept offline. Every other widget
+  // drops out and is cached again the next time it's opened. Replies on the
+  // given port: 'cade-refresh-started' at once (so the page knows this worker
+  // understood), then 'cade-refresh-done'.
+  if (e.data && e.data.type === 'CADE_REFRESH') {
+    const port = e.ports && e.ports[0];
+    const say = (type) => { try { if (port) port.postMessage({ type, version: CACHE_VERSION }); } catch {} };
+    say('cade-refresh-started');
+    e.waitUntil((async () => {
+      try {
+        const keys = await caches.keys();
+        await Promise.all(keys.filter(k => /^cade-v\d+$/.test(k)).map(k => caches.delete(k)));
+        const cache = await caches.open(CACHE_NAME);
+        await fillCore(cache, true);
+        await precacheModules(cache, 'force');
+      } catch {}
+      say('cade-refresh-done');
+      await notifyCacheUpdated();
+    })());
   }
 });
 
@@ -404,7 +482,14 @@ async function staleWhileRevalidate(request) {
   const cache = await caches.open(CACHE_NAME);
   const cached = await cache.match(request);
 
-  const networkPromise = fetch(request).then((response) => {
+  // Revalidate same-origin files with the server, not the browser's HTTP cache:
+  // a copy that is stale there would otherwise be stored back here after an
+  // update or a force refresh. (A conditional request: cheap when unchanged.)
+  let req = request;
+  if (request.cache === 'default' && new URL(request.url).origin === self.location.origin) {
+    try { req = new Request(request, { cache: 'no-cache' }); } catch { req = request; }
+  }
+  const networkPromise = fetch(req).then((response) => {
     if (response && (response.ok || response.type === 'opaque')) {
       cache.put(request, response.clone());
     }
