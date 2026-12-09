@@ -4409,7 +4409,9 @@ window.Cade = (function () {
     //      updating, total, core: { bytes, files }, other: { bytes, files,
     //      opaque }, modules: [{ id, name, icon, type, keep: 'app' | 'always' |
     //      'pinned' | null, flagged, pinned: true | false | null, state: 'full'
-    //      | 'partial' | 'none', bytes, files, shared, usedAt }] }>.
+    //      | 'partial' | 'none', bytes, files, freeable (what clear frees),
+    //      borrowedBytes (cached files it uses that are another's), shared,
+    //      usedAt (last opened) }] }>.
     //      keep(id, true | false | null) pins / opts out of the manifest's
     //      "offline": "always" / back to default (downloads when kept);
     //      download(ids, onProgress(done, total)) → { ok, failed };
@@ -14362,6 +14364,8 @@ function registerWidget(w) {
     if (min) { _restorePanel(min); return; }
     const prev = _openingWidget;
     _openingWidget = w.name;
+    // A manifest widget opened: an update keeps it offline (Cade.offline).
+    try { _offTouch(w.__moduleId || _offIdByName(w.name)); } catch {}
     try { return open.apply(this, arguments); } finally { _openingWidget = prev; }
   };
   WIDGETS.push(w);
@@ -14501,6 +14505,12 @@ function _offTouch(id) {
   _offMetaGet().used[id] = Date.now();
   _offMetaSave(false);
 }
+function _offIdByName(name) {
+  const k = String(name || '').toLowerCase();
+  if (!k) return null;
+  for (const [id, m] of _manifestById) if (m && m.type === 'widget' && String(m.name || '').toLowerCase() === k) return id;
+  return null;
+}
 function _offKeepClass(m) {
   if (!m) return null;
   if (m.type !== 'widget' || m.eager) return 'app';
@@ -14573,6 +14583,10 @@ async function _offInventory() {
   const ownerOf = (u) => {
     const bare = u.replace(/[?#].*$/, '');
     const lists = listedBy.get(u) || [];
+    // A file the app itself lists (a plugin's engine kept in a widget's
+    // folder) is the app's: it stays whatever happens to the widget.
+    const app = lists.filter(isApp);
+    if (app.length) return app.find(id => bare.startsWith(_offFolder(_manifestById.get(id)))) || app[0];
     const hit = folders.find(([f]) => bare.startsWith(f));
     if (hit) {
       const ids = hit[1];
@@ -14580,10 +14594,10 @@ async function _offInventory() {
       // A folder two modules share (a widget and its plugin): the one that
       // lists the file, else the app module there.
       const lister = ids.filter(id => lists.includes(id));
-      if (lister.length) return lister.find(isApp) || lister[0];
+      if (lister.length) return lister[0];
       return ids.find(isApp) || null;
     }
-    return lists.find(isApp) || null;
+    return null;
   };
   const owned = new Map(); // id → Set(url) of its cached files
   const unowned = [];
@@ -14613,11 +14627,25 @@ async function _offScanFull() {
     if (!same && v.opaque) out.other.opaque++;
   }
   const meta = _offMetaGet();
+  // Who still needs each file: modules kept offline or with files cached now.
+  const users = new Map(); // url → [ids]
+  for (const [id, m] of _manifestById) {
+    if (!m) continue;
+    const mine = inv.owned.get(id);
+    if (!_offKeepClass(m) && !(mine && mine.size)) continue;
+    _offFiles(m).forEach(u => { const a = users.get(u) || []; a.push(id); users.set(u, a); });
+  }
+  const sz = (u) => (inv.sizes.get(u) || {}).bytes || 0;
   for (const [id, m] of _manifestById) {
     if (!m) continue;
     const listed = _offFiles(m);
     const mine = inv.owned.get(id) || new Set();
-    let bytes = 0; mine.forEach(u => { bytes += (inv.sizes.get(u) || {}).bytes || 0; });
+    let bytes = 0, freeable = 0, borrowedBytes = 0;
+    mine.forEach(u => {
+      bytes += sz(u);
+      if (!(users.get(u) || []).some(x => x !== id)) freeable += sz(u);
+    });
+    listed.forEach(u => { if (inv.sizes.has(u) && !mine.has(u)) borrowedBytes += sz(u); });
     const have = listed.filter(u => inv.sizes.has(u)).length;
     out.modules.push({
       id, name: m.name || id, icon: m.icon || '', type: m.type || 'widget',
@@ -14625,6 +14653,9 @@ async function _offScanFull() {
       pinned: meta.pins[id] === true ? true : meta.pins[id] === false ? false : null,
       state: listed.length && have === listed.length ? 'full' : mine.size ? 'partial' : 'none',
       bytes, files: mine.size,
+      // What clear([id]) would free now (files nothing else needs), and the
+      // cached files it uses that belong to another module or the app.
+      freeable: _offKeepClass(m) === 'app' ? 0 : freeable, borrowedBytes,
       shared: listed.some(u => (inv.listedBy.get(u) || []).length > 1 || inv.ownerOf(u) !== id),
       usedAt: +meta.used[id] || null,
     });
@@ -14718,7 +14749,6 @@ function registerWidgetStub(m) {
     name: m.name, description: m.description, icon: m.icon, tags: m.tags,
     __moduleId: m.id,
     open() {
-      _offTouch(m.id);
       loadModule(m).then(() => {
         const real = WIDGETS.find(w => w.name === m.name && !w.__moduleId);
         if (real) real.open();

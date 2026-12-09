@@ -130,4 +130,139 @@ test('moduleData: big CDN data files only', function () {
   assert.strictEqual(L.moduleData('https://fonts.gstatic.com/s/x.json', MB), null);
 });
 
+test('fullness: thresholds, colors and words', function () {
+  assert.strictEqual(L.level(0), 'ok');
+  assert.strictEqual(L.level(59.9), 'ok');
+  assert.strictEqual(L.level(60), 'warn');
+  assert.strictEqual(L.level(85), 'warn');
+  assert.strictEqual(L.level(85.1), 'full');
+  assert.strictEqual(L.level(140), 'full');
+  var MB = 1048576, CAP = 5 * MB;
+  var f = L.fullness(4.1 * MB, CAP);                                 // 82%: amber, said in words too
+  assert.strictEqual(f.level, 'warn');
+  assert.strictEqual(f.word, 'filling up');
+  assert.strictEqual(f.label, '82%');
+  f = L.fullness(4.5 * MB, CAP);                                       // 90%: red
+  assert.strictEqual(f.level, 'full');
+  assert.strictEqual(f.word, 'nearly full');
+  assert.strictEqual(L.fullness(3.1 * MB, CAP).word, 'filling up');
+  assert.strictEqual(L.fullness(1 * MB, CAP).word, 'plenty of room');
+  assert.strictEqual(L.fullness(5 * MB, CAP).word, 'full');
+  assert.strictEqual(L.fullness(6 * MB, CAP).width, 100);           // drawn width is capped
+  assert.strictEqual(L.fullness(6 * MB, CAP).label, '100%');          // caps are estimates: never "120%"
+  assert.strictEqual(L.fullness(1, CAP).label, '<1%');
+  assert.strictEqual(L.fullness(0, CAP).label, '0%');
+  assert.strictEqual(L.fullness(CAP * 0.995, CAP).label, '99%');     // never rounds up to a false 100%
+  assert.strictEqual(L.fullness(5, 0), null);
+  assert.strictEqual(L.fullness(5, undefined), null);
+});
+
+test('capacity labels say the shared unit once', function () {
+  var MB = 1048576, GB = 1073741824;
+  assert.strictEqual(L.fmtOf(4.1 * MB, 5 * MB, '~5 MB'), '4.1 of ~5 MB');
+  assert.strictEqual(L.fmtOf(300 * 1024, 5 * MB, '~5 MB'), '300 KB of ~5 MB');
+  assert.strictEqual(L.fmtOf(72 * 1024, 10 * GB), '72 KB of 10 GB');
+  assert.strictEqual(L.fmtOf(2 * GB, 10 * GB), '2.00 of 10 GB');
+  assert.strictEqual(L.fmtTrim(10 * GB), '10 GB');
+  assert.strictEqual(L.capLine('Documents bucket', 4.5 * MB, 5 * MB, '~5 MB'), 'Documents bucket 4.5 of ~5 MB — nearly full');
+  assert.strictEqual(L.capLine('Documents bucket', 4.1 * MB, 5 * MB, '~5 MB'), 'Documents bucket 4.1 of ~5 MB — filling up');
+  assert.strictEqual(L.capLine('Browser storage', 0, 0), 'Browser storage');
+});
+
+test('segments: proportional, a visible minimum, sums to 100', function () {
+  var s = L.segments([{ id: 'a', bytes: 900 }, { id: 'b', bytes: 100 }, { id: 'z', bytes: 0 }, { id: 'n', bytes: null }]);
+  assert.deepStrictEqual(s.map(function (x) { return x.id; }), ['a', 'b']);
+  assert.ok(Math.abs(s[0].pct - 90) < 1e-9 && Math.abs(s[1].pct - 10) < 1e-9);
+  assert.strictEqual(s[0].share, 90);
+  var t = L.segments([{ id: 'big', bytes: 1e6 }, { id: 'tiny', bytes: 1 }], 2);
+  assert.strictEqual(t[1].pct, 2);                                    // tiny part still visible
+  assert.ok(t[1].share < 0.01);                                       // …but its true share is kept
+  var sum = t.reduce(function (a, x) { return a + x.pct; }, 0);
+  assert.ok(Math.abs(sum - 100) < 1e-9);
+  assert.deepStrictEqual(L.segments([{ id: 'a', bytes: 0 }]), []);
+  assert.deepStrictEqual(L.segments(null), []);
+  var eq = L.segments([{ id: 'a', bytes: 1 }, { id: 'b', bytes: 1 }], 60);   // minimums can't fit → equal widths
+  assert.deepStrictEqual(eq.map(function (x) { return x.pct; }), [50, 50]);
+});
+
+test('groupRooms: by workspace, multi-membership counts in each, sorted by size', function () {
+  var rooms = [
+    { name: 'journal', textBytes: 500, snapBytes: 200, imgBytes: 300 },
+    { name: 'q4', textBytes: 100, snapBytes: 50, imgBytes: 0 },
+    { name: 'scratch', textBytes: 10, snapBytes: 0, imgBytes: 0 },
+    { name: 'stray', textBytes: 0, snapBytes: 0, imgBytes: 0 },
+    { name: 'recipes', textBytes: 40, snapBytes: 0, imgBytes: 60 },
+  ];
+  var ws = [{ id: 'w1', name: 'Personal', color: 'teal' }, { id: 'w2', name: 'Work', color: 'blue' }, { id: 'w3', name: 'Empty', color: 'pink' }, { id: 'w1', name: 'dup' }];
+  var map = { journal: ['w1'], q4: ['w2', 'w1', 'w2'], recipes: ['w1', 'gone'], scratch: [] };
+  var G = L.groupRooms(rooms, ws, function (n) { if (n === 'stray') throw new Error('x'); return map[n]; });
+  assert.deepStrictEqual(G.groups.map(function (g) { return g.name; }), ['Personal', 'Work', 'No workspace', 'Empty']);
+  var p = G.groups[0];
+  assert.deepStrictEqual(p.rooms.map(function (r) { return r.name; }), ['journal', 'q4', 'recipes']);
+  assert.deepStrictEqual([p.text, p.snap, p.img, p.bytes, p.count], [640, 250, 360, 1250, 3]);
+  assert.strictEqual(G.groups[1].bytes, 150);                         // q4 counts in Work too
+  assert.strictEqual(G.groups[1].count, 1);
+  var none = G.groups[2];
+  assert.ok(none.none && none.id === '');
+  assert.deepStrictEqual(none.rooms.map(function (r) { return r.name; }), ['scratch', 'stray']);
+  assert.strictEqual(G.groups[3].count, 0);
+  assert.strictEqual(G.multi, 1);                                     // q4 (the duplicate id doesn't count twice)
+  assert.strictEqual(L.roomBytes(rooms[0]), 1000);
+  var only = L.groupRooms([{ name: 'a', textBytes: 1 }], [], null);
+  assert.deepStrictEqual(only.groups.map(function (g) { return g.name; }), ['No workspace']);
+  assert.deepStrictEqual(L.groupRooms([], [], null).groups, []);
+});
+
+test('offline widgets: badges, keep switch argument, list, summary', function () {
+  function M(o) { return Object.assign({ id: 'x', name: 'X', type: 'widget', keep: null, flagged: false, pinned: null, state: 'none', bytes: 0, files: 0, shared: false, usedAt: null }, o); }
+  assert.strictEqual(L.offBadge(M({ keep: 'app', state: 'full' })).label, 'Part of the app');
+  assert.strictEqual(L.offBadge(M({ keep: 'always', flagged: true, state: 'full' })).label, 'Kept with the app');
+  assert.strictEqual(L.offBadge(M({ keep: 'pinned', pinned: true, state: 'full' })).label, 'Always keep');
+  assert.strictEqual(L.offBadge(M({ state: 'full' })).label, 'Cached when opened');
+  assert.strictEqual(L.offBadge(M({})).label, 'Not saved');
+  var pb = L.offBadge(M({ state: 'partial' }));
+  assert.ok(pb.partial && pb.key === 'used');
+  assert.strictEqual(L.keepArg(M({ flagged: true }), false), false);  // opt a flagged widget out
+  assert.strictEqual(L.keepArg(M({ flagged: true }), true), null);    // back to its default
+  assert.strictEqual(L.keepArg(M({}), true), true);                   // pin
+  assert.strictEqual(L.keepArg(M({}), false), null);                  // unpin = default
+  assert.strictEqual(L.offOwnBytes(M({ bytes: 100, shared: true })), 100);
+  assert.strictEqual(L.offOwnBytes(M({ bytes: 100, shared: 30 })), 70);
+  assert.strictEqual(L.offOwnBytes(M({ bytes: 100, shared: true, freeable: 40 })), 40, 'the core\'s freeable wins');
+  assert.strictEqual(L.offOwnBytes(M({ bytes: 100, freeable: 0 })), 0);
+
+  var mods = [
+    M({ id: 'garden', name: 'Plants & Garden', keep: 'app', state: 'full', bytes: 300, files: 4 }),
+    M({ id: 'storage', name: 'Storage Insights', keep: 'always', flagged: true, state: 'full', bytes: 120, files: 3 }),
+    M({ id: 'snake', name: 'Snake', keep: 'pinned', pinned: true, state: 'none' }),
+    M({ id: 'calc', name: 'Calculator', state: 'partial', bytes: 60, files: 1, shared: true, usedAt: 5 }),
+    M({ id: 'chess', name: 'Chess', state: 'full', bytes: 200, files: 2 }),
+    M({ id: 'tetris', name: 'Tetris' }),
+    M({ id: 'pack-fun', name: 'Fun pack', type: 'script-pack', keep: 'app', state: 'full', bytes: 50, files: 1 }),
+    M({ id: 'code-hl', name: 'Code highlight', type: 'plugin', keep: 'app', state: 'full', bytes: 20, files: 1 }),
+  ];
+  var ids = function (l) { return l.map(function (m) { return m.id; }); };
+  assert.deepStrictEqual(ids(L.offRows(mods)), ['garden', 'chess', 'storage', 'calc', 'snake']);   // largest first; kept-but-missing stays listed
+  assert.deepStrictEqual(ids(L.offRows(mods, { all: true })), ['garden', 'chess', 'storage', 'calc', 'snake', 'tetris']);
+  assert.deepStrictEqual(ids(L.offRows(mods, { all: true, q: 'tet' })), ['tetris']);
+  assert.deepStrictEqual(ids(L.offRows(mods, { q: 'plants garden' })), ['garden']);
+  assert.deepStrictEqual(ids(L.offRows(mods, { q: 'tetris' })), []);                               // not saved → only with "Show all"
+  assert.ok(L.offMatch(mods[0], '') && !L.offMatch(mods[0], 'zzz'));
+
+  var s = L.offSummary({ total: 1000, core: { bytes: 400 }, other: { bytes: 30, opaque: 11 }, modules: mods });
+  assert.strictEqual(s.widgets, 4);                                   // garden, storage, calc, chess
+  assert.strictEqual(s.total, 6);
+  assert.strictEqual(s.bytes, 680);
+  assert.strictEqual(s.appBytes, 320);                                // everything else in the app caches
+  assert.strictEqual(s.addons, 2);
+  assert.strictEqual(s.addonBytes, 70);
+  assert.strictEqual(s.kept, 2);
+  assert.strictEqual(s.partial, 1);
+  assert.deepStrictEqual(s.clearIds, ['calc', 'chess']);
+  assert.strictEqual(s.free, 260);
+  assert.deepStrictEqual(s.saveIds, ['snake', 'calc', 'tetris']);
+  assert.strictEqual(s.opaque, 11);
+  assert.strictEqual(L.offSummary(null).widgets, 0);
+});
+
 console.log(passed + ' tests passed' + (process.exitCode ? ' (with failures)' : ''));
