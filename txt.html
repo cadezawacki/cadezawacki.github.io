@@ -14513,7 +14513,7 @@ function _offIdByName(name) {
 }
 function _offKeepClass(m) {
   if (!m) return null;
-  if (m.type !== 'widget' || m.eager) return 'app';
+  if (m.type !== 'widget') return 'app';
   const pin = _offMetaGet().pins[m.id];
   if (m.offline === 'always' && pin !== false) return 'always';
   if (pin === true) return 'pinned';
@@ -14526,6 +14526,19 @@ function _offFiles(m) {
     try { const u = new URL('./txt/' + f, location.href).href; if (!out.includes(u)) out.push(u); } catch {}
   });
   return out;
+}
+// An "eager" widget's entry is a small boot file that runs at every start (to
+// fire a reminder or pick up a running timer before the panel is opened): it is
+// part of the app. The rest of that widget is cached when used and clearable.
+function _offBootFile(m) {
+  if (!m || m.type !== 'widget' || !m.eager || typeof m.entry !== 'string') return '';
+  try { return new URL('./txt/' + m.entry, location.href).href; } catch { return ''; }
+}
+// The files that say whether a widget is saved: all it lists, less its boot file.
+function _offLazyFiles(m) {
+  const all = _offFiles(m), boot = _offBootFile(m);
+  const rest = boot ? all.filter(u => u !== boot) : all;
+  return rest.length ? rest : all;
 }
 // The newest of the worker's app caches: where downloads go.
 async function _offCacheNames() {
@@ -14571,9 +14584,12 @@ async function _offInventory() {
   }
   const listedBy = new Map(); // url → [ids]
   const folderMods = new Map(); // folder url → [ids]
+  const bootFiles = new Set();
   const txtRoot = new URL('./txt/', location.href).href;
   for (const [id, m] of _manifestById) {
     if (!m) continue;
+    const boot = _offBootFile(m);
+    if (boot) bootFiles.add(boot);
     _offFiles(m).forEach(u => { const a = listedBy.get(u) || []; a.push(id); listedBy.set(u, a); });
     const f = _offFolder(m);
     if (f && f !== txtRoot) { const a = folderMods.get(f) || []; a.push(id); folderMods.set(f, a); }
@@ -14581,6 +14597,7 @@ async function _offInventory() {
   const folders = [...folderMods].sort((a, b) => b[0].length - a[0].length);
   const isApp = (id) => { const m = _manifestById.get(id); return !!m && m.type !== 'widget'; };
   const ownerOf = (u) => {
+    if (bootFiles.has(u)) return null;   // part of the app (see _offBootFile)
     const bare = u.replace(/[?#].*$/, '');
     const lists = listedBy.get(u) || [];
     // A file the app itself lists (a plugin's engine kept in a widget's
@@ -14638,7 +14655,7 @@ async function _offScanFull() {
   const sz = (u) => (inv.sizes.get(u) || {}).bytes || 0;
   for (const [id, m] of _manifestById) {
     if (!m) continue;
-    const listed = _offFiles(m);
+    const listed = _offLazyFiles(m);
     const mine = inv.owned.get(id) || new Set();
     let bytes = 0, freeable = 0, borrowedBytes = 0;
     mine.forEach(u => {

@@ -1298,7 +1298,7 @@
       '<label class="si-search">' + SVG.search + '<input type="search" data-ctl="off-q" placeholder="Filter widgets" aria-label="Filter widgets" autocomplete="off" spellcheck="false"></label>' +
       '<label class="si-swl"><span>Show all</span><input type="checkbox" role="switch" class="si-switch" data-ctl="off-all"' + (prefs.offAll ? ' checked' : '') + '></label>' +
       '</div>' +
-      '<p class="si-wl-note"><b>Kept offline</b> widgets (part of the app, kept with the app, or set to always keep) stay saved and update with the app. ' +
+      '<p class="si-wl-note"><b>Kept offline</b> widgets (kept with the app, or set to always keep) stay saved and update with the app. ' +
       '<b>Cached when opened</b>: widgets you open are cached for offline use; an update keeps those opened in the last 90 days.</p>';
   }
 
