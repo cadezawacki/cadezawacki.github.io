@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "2026.12.09-2",
+  "version": "2026.12.09-3",
   "modules": [
     {
       "id": "crawler",
@@ -3103,6 +3103,29 @@
         "widgets/decodelab/decodelab-translate.js",
         "widgets/decodelab/decodelab-translate-worker.js?v=3",
         "widgets/decodelab/decodelab-inline.js"
+      ]
+    },
+    {
+      "id": "cipherlab",
+      "type": "widget",
+      "name": "Cipher Lab",
+      "description": "Type a message and see it in 131 ciphers at once — classical, codes, pictorial (pigpen, semaphore, flags), scripts, encodings, hashes, barcodes — or translate both ways",
+      "icon": "🔏",
+      "tags": "cipher,ciphers,encode,decode,encoder,decoder,code,secret message,cryptography,translate,translator,atbash,rot13,caesar,morse,nato,braille,pigpen,semaphore,dancing men,base64,hex,binary,hash,sha256,md5,qr,barcode,runes,hieroglyphs,aurebesh,klingon,tengwar,wingdings,zero width,steganography,puzzle",
+      "entry": "widgets/cipherlab/cipherlab.js",
+      "css": "widgets/cipherlab/cipherlab.css",
+      "precache": [
+        "widgets/cipherlab/cl-core.js",
+        "widgets/cipherlab/cl-classic.js",
+        "widgets/cipherlab/cl-words.js",
+        "widgets/cipherlab/cl-bytes.js",
+        "widgets/cipherlab/cl-pack.js",
+        "widgets/cipherlab/cl-hash.js",
+        "widgets/cipherlab/cl-barcode.js",
+        "widgets/cipherlab/cl-picture.js",
+        "widgets/cipherlab/cl-scripts-a.js",
+        "widgets/cipherlab/cl-scripts-b.js",
+        "widgets/qr/qr-core.js"
       ]
     },
     {
