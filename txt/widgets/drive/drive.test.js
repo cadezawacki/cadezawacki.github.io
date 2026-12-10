@@ -106,7 +106,7 @@ function load(store) {
     __cadeBeamDrive: V, __cadeBeamCore: K, __cadeBeamDropCore: D
   };
   new Function('window', 'document', SRC)(win, {});
-  return { reg: reg, pg: pg, V: V, toasts: toasts, out: out, Zip: FakeZip };
+  return { reg: reg, pg: pg, V: V, toasts: toasts, out: out, Zip: FakeZip, store: store };
 }
 var E = function (key, p, s, m, mime) { return { key: key, path: p, name: p.split('/').pop(), size: s, mtime: m, mime: mime || '', fp: 'f' + key }; };
 function driveView(held) {
@@ -121,6 +121,7 @@ function driveView(held) {
 function rowsHtml(t) { return t.pg.el('.dv-rows').innerHTML; }
 // prefs as saved: all time (the default is the past hour), plus whatever else
 function ALL(p) { return { 'cade-drive-prefs': JSON.stringify(Object.assign({ age: 'any' }, p || {})) }; }
+function place(t, v) { click(t, Hit({ 'data-place': v })); }
 function setTick(t, sel, on) { var x = t.pg.el(sel); x.checked = on; x.fire('change'); }
 function names(t) { return (rowsHtml(t).match(/<b title="[^"]*">[^<]*<\/b>|<b>[^<]*<\/b>/g) || []).map(function (b) { return b.replace(/<[^>]+>/g, ''); }); }
 
@@ -142,13 +143,19 @@ test('a folder: folders first, Get for files not here, Download · Copy · × fo
   assert.ok(/data-act="get"/.test(photo) && !/data-act="save"/.test(photo), 'not here: Get');
   assert.ok(/empty<\/small>/.test(html), 'an empty folder says so');
   assert.ok(/2 folders · 1 file .*\(of 2\)/.test(t.pg.el('.dv-sum').innerHTML), t.pg.el('.dv-sum').innerHTML);
-  // “On this device” ticked: only what's here — Download · Copy · ×
-  setTick(t, '.dv-here', true);
+  // “On this device” On: only what's here — Download · Copy · ×
+  place(t, 'here');
   assert.deepStrictEqual(names(t), ['top.txt']);
   var top = rowsHtml(t);
   assert.ok(/data-act="save"/.test(top) && /data-act="copy"/.test(top) && /data-act="unhold"/.test(top) && !/data-act="get"/.test(top), 'on this device: Download · Copy · ×');
   assert.ok(/title="Copy its text"/.test(top), 'a text file copies as text');
-  setTick(t, '.dv-here', false);
+  // All: both, each with its own actions
+  place(t, 'all');
+  assert.deepStrictEqual(names(t), ['docs', 'empty', 'photo.jpg', 'top.txt'], 'All: here or not');
+  var both = rowsHtml(t);
+  assert.ok(/data-key="k00000001"[\s\S]*data-act="unhold"/.test(both) && /data-key="k00000002"[\s\S]*?data-act="get"/.test(both));
+  assert.strictEqual(JSON.parse(t.store['cade-drive-prefs']).place, 'all', 'kept');
+  place(t, 'away');
   // a newer version on the drive than the copy here: listed, to update
   var v = driveView([{ id: 'pc:k00000001', did: 'pc', key: 'k00000001', path: 'top.txt', name: 'top.txt', size: 30, mime: 'text/plain', fp: 'OLD', at: Date.now(), host: 'Desktop PC', folder: 'Projects' }]);
   t.V.watchFn(v);
@@ -276,9 +283,9 @@ test('this computer’s own drive: listed first, its files offer Download · Cop
   assert.ok(/data-act="lsave"/.test(html) && /data-act="lcopy"/.test(html));
   assert.ok(!/data-act="get"/.test(html) && !/data-act="unhold"/.test(html), 'nothing to fetch or remove: it’s here');
   t.reg.close();
-  assert.deepStrictEqual(names(t), ['docs', 'empty', 'photo.jpg', 'top.txt'], 'unticked “On this device” hides none of them');
+  assert.deepStrictEqual(names(t), ['docs', 'empty', 'photo.jpg', 'top.txt'], '“On this device” Off hides none of them');
   t.reg.close();
-  t = load(ALL({ here: true }));
+  t = load(ALL({ place: 'here' }));
   t.reg.open(); await tick();
   t.V.watchFn(v);
   assert.deepStrictEqual(names(t), ['photo.jpg', 'readme.md', 'top.txt'], '“On this device” keeps them all');
@@ -332,7 +339,7 @@ test('ticked files zip into one .zip — downloaded or copied as encoded text; o
   var held = [heldOf('k00000001', 'top.txt', 'top.txt'), heldOf('k00000003', 'docs/readme.md', 'readme.md', 'text/markdown')];
   var v = driveView(held);
   t.V.watchFn(v);
-  setTick(t, '.dv-here', true);   // what's here: 0 readme.md, 1 top.txt
+  place(t, 'here');   // what's here: 0 readme.md, 1 top.txt
   tickRow(t, 0, true);
   tickRow(t, 1, true);
   assert.ok(!/⬇ Get/.test(selBar(t).innerHTML), 'all here: nothing to get');
@@ -353,7 +360,7 @@ test('ticked files zip into one .zip — downloaded or copied as encoded text; o
   // one not here: got first, then zipped
   act(t, 'sel-clear');
   tickRow(t, 1, true);   // top.txt
-  setTick(t, '.dv-here', false);   // what isn't: 0 empty/, 1 photo.jpg (docs/ holds nothing that isn't here)
+  place(t, 'away');   // what isn't: 0 empty/, 1 photo.jpg (docs/ holds nothing that isn't here)
   assert.deepStrictEqual(names(t), ['empty', 'photo.jpg']);
   tickRow(t, 1, true);   // photo.jpg (not here)
   act(t, 'sel-zip');
@@ -377,9 +384,9 @@ test('text and code files go into the open room as code blocks — like Import T
   t.reg.open(); await tick();
   var v = driveView([heldOf('k00000001', 'top.txt', 'top.txt')]);
   t.V.watchFn(v);
-  setTick(t, '.dv-here', true);
+  place(t, 'here');
   assert.ok(/data-key="k00000001"[\s\S]*?data-act="insert"/.test(rowsHtml(t)), 'a text file offers Insert');
-  setTick(t, '.dv-deep', true); setTick(t, '.dv-here', false);   // everything below that isn't here: photo.jpg, readme.md
+  setTick(t, '.dv-deep', true); place(t, 'away');   // everything below that isn't here: photo.jpg, readme.md
   var html = rowsHtml(t);
   assert.ok(/data-key="k00000003"[\s\S]*?data-act="insert"[^>]*gets it first/.test(html), 'one not here yet: Insert gets it first');
   assert.ok(!/data-key="k00000002"(?:(?!dv-row)[\s\S])*data-act="insert"/.test(html), 'an image doesn’t');
@@ -400,7 +407,7 @@ test('text and code files go into the open room as code blocks — like Import T
   // ticked: only the text ones go in
   assert.deepStrictEqual(names(t), ['photo.jpg'], 'readme.md is here now: out of this list');
   tickRow(t, 0, true);
-  setTick(t, '.dv-here', true);
+  place(t, 'here');
   assert.deepStrictEqual(names(t), ['readme.md', 'top.txt']);
   tickRow(t, 0, true); tickRow(t, 1, true);
   assert.ok(/<b>3 files selected<\/b>/.test(selBar(t).innerHTML) && /📝 Insert 2/.test(selBar(t).innerHTML));
@@ -585,7 +592,7 @@ test('when it changed: 5, 15, 30 minutes … all time — the past hour unless c
   assert.strictEqual(t3.pg.el('.dv-when').value, '1h', 'an unknown one: the default');
   t3.reg.close();
 });
-test('“On this device” unticked leaves out what’s here; what a fetch brought sits on its bar — Copy · Download · Insert', async function () {
+test('“On this device” Off leaves out what’s here; what a fetch brought sits on its bar — Copy · Download · Insert', async function () {
   var t = load(ALL());
   t.reg.open(); await tick();
   var v = driveView();
@@ -696,6 +703,15 @@ test('hide: ticked files leave the list in this browser (kept by path, per drive
   assert.ok(t.pg.el('.dv-hidt').hidden && !t.pg.el('.dv-showhid').checked);
   assert.deepStrictEqual(names(t), ['docs', 'empty', 'photo.jpg', 'top.txt']);
   t.reg.close();
+});
+test('“On this device” was a tick: ticked carries over as On, unticked as Off', async function () {
+  [[true, 'here'], [false, 'away']].forEach(function (x) {
+    var t = load({ 'cade-drive-prefs': JSON.stringify({ here: x[0], age: 'any' }) });
+    t.reg.open();
+    click(t, Hit({ 'data-kind': 'all' }));
+    assert.strictEqual(JSON.parse(t.store['cade-drive-prefs']).place, x[1], String(x[0]));
+    t.reg.close();
+  });
 });
 test('a drive that needs your OK, or is offline, says why and turns Get / Upload off', async function () {
   var t = load(ALL());
