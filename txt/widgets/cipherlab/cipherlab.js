@@ -54,7 +54,7 @@
   var loading = null;
   var panel = null;
   var S = null;
-  var prefs = { msg: '', view: 'all', cat: 'all', pins: [], tid: '', dir: 'enc', ctext: '' };
+  var prefs = { msg: '', view: 'all', cat: 'all', pins: [], tid: '', dir: 'enc', ctext: '', opts: {} };
 
   function readPrefs() {
     try {
@@ -66,6 +66,14 @@
       if (typeof p.tid === 'string') prefs.tid = p.tid;
       if (p.dir === 'dec' || p.dir === 'enc') prefs.dir = p.dir;
       if (typeof p.ctext === 'string') prefs.ctext = p.ctext;
+      // Chosen options, by cipher: { 'emoji-hide': { carrier: '🦊' } }
+      prefs.opts = {};
+      if (p.opts && typeof p.opts === 'object') Object.keys(p.opts).forEach(function (id) {
+        var o = p.opts[id], keep = {};
+        if (!o || typeof o !== 'object') return;
+        Object.keys(o).forEach(function (k) { if (typeof o[k] === 'string' && o[k].length <= 64) keep[k] = o[k]; });
+        prefs.opts[id] = keep;
+      });
     } catch (e) {}
   }
   var saveT = 0;
@@ -75,7 +83,7 @@
       if (!S) return;
       var pins = Object.keys(S.pins).filter(function (k) { return S.pins[k]; });
       var p = { msg: S.msg.slice(0, 4000), view: S.view, cat: S.cat, pins: pins, tid: S.tid, dir: S.dir,
-        ctext: (S.ctext || '').slice(0, 4000) };
+        ctext: (S.ctext || '').slice(0, 4000), opts: S.opts };
       try { Cade.store.set(PREFS_KEY, JSON.stringify(p)); } catch (e) {}
     }, 300);
   }
@@ -125,7 +133,7 @@
   // Run a cipher: { kind, val } or { err }, maybe as a Promise.
   function run(def, fn, input) {
     var out;
-    try { out = def[fn](input); } catch (e) { return { err: e && e.message || 'error' }; }
+    try { out = fn === 'encode' ? def.encode(input, CL.opts(def, S && S.opts[def.id])) : def[fn](input); } catch (e) { return { err: e && e.message || 'error' }; }
     if (out && typeof out.then === 'function') {
       return out.then(function (v) { return wrap(v); }, function (e) { return { err: e && e.message || 'error' }; });
     }
@@ -293,7 +301,7 @@
     S = {
       msg: prefs.msg, view: prefs.view, cat: prefs.cat, q: '', pins: {}, tid: prefs.tid, dir: prefs.dir,
       ctext: prefs.ctext, ctoks: [], gen: 0, res: {}, rows: {}, expanded: {}, queue: [], visible: {}, raf: 0,
-      lastInput: 0, slow: {}, trGen: 0, pickIdx: 0
+      lastInput: 0, slow: {}, trGen: 0, pickIdx: 0, opts: prefs.opts
     };
     prefs.pins.forEach(function (id) { S.pins[id] = true; });
     symIds = {}; symN = 0;
@@ -572,6 +580,7 @@
         '<button type="button" class="cl-ib" data-act="prev" aria-label="Previous cipher" title="Previous cipher">' + I.prev + '</button>' +
         '<button type="button" class="cl-ib" data-act="next" aria-label="Next cipher" title="Next cipher">' + I.next + '</button>' +
       '</div>' +
+      (enc && d.options ? optsHTML(d) : '') +
       '<div class="cl-panes">' +
         '<section class="cl-pane cl-src">' +
           '<div class="cl-lrow"><span class="cl-lbl">' + esc(srcLabel) + '</span><span class="cl-n cl-src-n"></span></div>' +
@@ -599,6 +608,38 @@
     var ta = $('.cl-src-in');
     if (ta) ta.value = enc ? S.msg : S.ctext;
     if (!enc && glyph) paintSrcGlyphs();
+    runTranslate();
+    savePrefs();
+  }
+  // A cipher's settings: a row of suggested values plus a field for your own.
+  function optsHTML(d) {
+    var cur = CL.opts(d, S.opts[d.id]);
+    return '<div class="cl-opts">' + d.options.map(function (o) {
+      var v = cur[o.id], own = o.choices.indexOf(v) < 0;
+      return '<div class="cl-orow" role="group" aria-label="' + esc(o.label) + '">' +
+        '<span class="cl-lbl">' + esc(o.label) + '</span>' +
+        '<div class="cl-ochips">' + o.choices.map(function (c) {
+          return '<button type="button" class="cl-oc' + (c === v ? ' on' : '') + '" data-act="opt" data-o="' + esc(o.id) + '" data-v="' + esc(c) + '" aria-pressed="' + (c === v) + '" title="' + esc(c) + '">' + esc(c) + '</button>';
+        }).join('') + '</div>' +
+        '<input type="text" class="cl-oin' + (own ? ' on' : '') + '" data-o="' + esc(o.id) + '" value="' + (own ? esc(v) : '') + '" placeholder="Your own" aria-label="Your own ' + esc(o.label.toLowerCase()) + '" maxlength="' + ((o.max || 16) * 2) + '" spellcheck="false" autocomplete="off">' +
+      '</div>';
+    }).join('') + '</div>';
+  }
+  // Store one option (blank: back to the default), then redo the result.
+  function setOpt(oid, v) {
+    var d = trDef();
+    if (!d || !d.options) return;
+    var o = S.opts[d.id] || (S.opts[d.id] = {});
+    if (v && v.trim()) o[oid] = v; else delete o[oid];
+    var cur = CL.opts(d, o)[oid];
+    panel.querySelectorAll('.cl-oc[data-o="' + oid + '"]').forEach(function (b) {
+      var on = b.getAttribute('data-v') === cur;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    var inp = panel.querySelector('.cl-oin[data-o="' + oid + '"]');
+    if (inp) inp.classList.toggle('on', !!(v && v.trim()) && !panel.querySelector('.cl-oc.on[data-o="' + oid + '"]'));
+    S.res = {};
     runTranslate();
     savePrefs();
   }
@@ -794,6 +835,12 @@
         break;
       }
       case 'save': if (S.trRes) saveResult(trDef(), S.trRes); break;
+      case 'opt': {
+        var inp = panel.querySelector('.cl-oin[data-o="' + t.getAttribute('data-o') + '"]');
+        if (inp) inp.value = '';
+        setOpt(t.getAttribute('data-o'), t.getAttribute('data-v'));
+        break;
+      }
       case 'key': {
         var set = CL.glyphs(trDef().glyphs);
         S.ctoks.push(set.keys[+t.getAttribute('data-k')]);
@@ -810,6 +857,7 @@
     if (t.classList.contains('cl-q')) { S.q = t.value; buildList(); invalidate(); return; }
     if (t.classList.contains('cl-pop-q')) { fillPop(t.value); return; }
     if (t.id === 'cl-msg-in') { setMsg(t.value); return; }
+    if (t.classList.contains('cl-oin')) { setOpt(t.getAttribute('data-o'), t.value); return; }
     if (t.classList.contains('cl-src-in')) {
       if (S.dir === 'enc') { S.msg = t.value; S.gen++; $('.cl-in').value = S.msg; } else S.ctext = t.value;
       runTranslate();

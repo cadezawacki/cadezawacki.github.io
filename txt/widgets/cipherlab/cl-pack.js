@@ -566,26 +566,49 @@
     }
   });
 
+  function isSelector(c) { return (c >= 0xFE00 && c <= 0xFE0F) || (c >= 0xE0100 && c <= 0xE01EF); }
+  // The visible part of a hidden-in-an-emoji message: the chosen text with any
+  // stray selectors taken out (an emoji keeps its own U+FE0F), capped at 16
+  // characters and always ending in U+FE0F, which marks where the data starts.
+  function carrier(c) {
+    var cps = codePoints(String(c == null ? '' : c).replace(/[\r\n\t]+/g, ' ').trim()), out = [];
+    for (var i = 0; i < cps.length && out.length < 16; i++) {
+      var x = cps[i];
+      if (isSelector(x) && !(x === 0xFE0F && out.length && !isSelector(out[out.length - 1]))) continue;
+      out.push(x);
+    }
+    if (!out.length) out = [0x1F642];
+    if (out[out.length - 1] !== 0xFE0F) out.push(0xFE0F);
+    return String.fromCodePoint.apply(String, out);
+  }
+
   // One variation selector per UTF-8 byte after a carrier emoji: bytes 0–15
   // are VS1–VS16 (U+FE00–FE0F), bytes 16–255 are VS17–VS256
   // (U+E0100–E01EF). Text renders the emoji alone.
   CL.add({
     id: 'emoji-hide', name: 'Hidden in an emoji', cat: 'hidden',
-    blurb: 'A single 🙂 that carries the whole message in invisible variation selectors after it.',
-    how: 'Each UTF-8 byte becomes one of the 256 Unicode variation selectors (bytes 0–15 → U+FE00–FE0F, 16–255 → U+E0100–E01EF), all tucked after one emoji, which still shows as just 🙂.',
-    tags: 'emoji, variation selector, invisible, smuggle, steganography, hidden, smiley',
+    blurb: 'One emoji of your choice that carries the whole message in invisible variation selectors after it.',
+    how: 'Each UTF-8 byte becomes one of the 256 Unicode variation selectors (bytes 0–15 → U+FE00–FE0F, 16–255 → U+E0100–E01EF), all tucked after one emoji, which still shows on its own. Pick the emoji in Translate, or type your own (a word works too).',
+    tags: 'emoji, variation selector, invisible, smuggle, steganography, hidden, smiley, carrier',
+    options: [{ id: 'carrier', label: 'Emoji', def: '🙂', max: 16,
+      choices: ['🙂', '😉', '🤫', '👻', '🐱', '🦊', '🌙', '⭐', '🔥', '🌹', '🎁', '❤️'] }],
     norm: wellFormed,
-    encode: function (text) {
+    encode: function (text, o) {
       var b = bytesOf(text);
       if (!b.length) return '';
-      var out = ['🙂'];
+      var out = [carrier(o && o.carrier)];
       for (var i = 0; i < b.length; i++) out.push(String.fromCodePoint(b[i] < 16 ? 0xFE00 + b[i] : 0xE0100 + b[i] - 16));
       return out.join('');
     },
+    // An emoji's own U+FE0F (❤️, 🏳️‍🌈) sits right after a visible character;
+    // every selector of the message follows another selector, because the
+    // carrier always ends in U+FE0F. So a U+FE0F after a visible character
+    // is presentation, not data.
     decode: function (s) {
       var cps = codePoints(s), bytes = [];
       for (var i = 0; i < cps.length; i++) {
         var c = cps[i];
+        if (c === 0xFE0F && i > 0 && !isSelector(cps[i - 1])) continue;
         if (c >= 0xFE00 && c <= 0xFE0F) bytes.push(c - 0xFE00);
         else if (c >= 0xE0100 && c <= 0xE01EF) bytes.push(c - 0xE0100 + 16);
       }

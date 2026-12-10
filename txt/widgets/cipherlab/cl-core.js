@@ -13,7 +13,8 @@
  *   blurb   one line (≤ 110 chars): what it is
  *   how     optional: 1–3 sentences on how it works, shown in Translate
  *   tags    optional comma list for search
- *   encode(text) → output (or a Promise of one when async: true)
+ *   encode(text, opts) → output (or a Promise of one when async: true);
+ *           opts holds the current value of each option below
  *   decode(input) → text (or a Promise); leave out for a one-way cipher and
  *           set oneWay: 'why it can't be reversed'
  *   norm(text) → what decode(encode(text)) gives back (case folded, letters
@@ -27,6 +28,11 @@
  *   async   true when encode / decode return Promises
  *   maxIn   optional cap on input characters (slow encoders)
  *   glyphs  glyph set id, for ciphers whose output is drawn
+ *   options optional settings the user can change, each
+ *           { id, label, def, choices: [...], max }: a short text value
+ *           with suggested choices; the user may also type their own (up to
+ *           max characters). Only encode() reads them: decode must work
+ *           whatever was chosen. Keep the choices few (a row of chips).
  *
  * Output kinds:
  *   'text'                       a string
@@ -78,9 +84,26 @@
     if (typeof def.encode !== 'function') fail(def.id + ': no encode');
     if (def.decode != null && typeof def.decode !== 'function') fail(def.id + ': decode is not a function');
     if (!def.decode && !def.oneWay) fail(def.id + ': one-way ciphers need oneWay: "why"');
+    if (def.options != null) {
+      if (!Array.isArray(def.options)) fail(def.id + ': options must be a list');
+      def.options.forEach(function (o) {
+        if (!o || !/^[a-z0-9-]+$/.test(o.id || '') || !o.label || typeof o.def !== 'string' || !Array.isArray(o.choices)) fail(def.id + ': each option needs id, label, def and choices');
+      });
+    }
     list.push(def);
     byId[def.id] = def;
     return def;
+  }
+
+  // The value of each option: the saved one when it is a usable string,
+  // else the default.
+  function opts(def, saved) {
+    var o = {};
+    (def.options || []).forEach(function (x) {
+      var v = saved && saved[x.id];
+      o[x.id] = typeof v === 'string' && v.trim() ? v : x.def;
+    });
+    return o;
   }
 
   function addGlyphs(id, set) {
@@ -219,6 +242,7 @@
     get: function (id) { return byId[id] || null; },
     list: function () { return list.slice(); },
     glyphs: function (id) { return glyphSets[id] || null; },
+    opts: opts,
     glyphList: function () { return Object.keys(glyphSets).map(function (k) { return glyphSets[k]; }); },
     // Shared primitives one family provides for others (looked up at call
     // time, never at load time): the hash family sets sha256, sha1, md5,

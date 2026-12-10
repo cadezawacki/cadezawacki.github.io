@@ -194,6 +194,25 @@
 .cl-pick > svg { position: absolute; right: 10px; top: 14px; color: var(--text-muted); }
 .cl-pick-k { font-size: 9px; line-height: 13px; }
 .cl-pick-v { font-size: 14px; font-weight: 700; letter-spacing: -0.01em; line-height: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+/* a cipher's settings (Translate, encode side) */
+.cl-opts { display: flex; flex-direction: column; gap: 6px; }
+.cl-orow { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; }
+.cl-ochips { display: flex; flex-wrap: wrap; gap: 4px; }
+.cl-oc {
+  min-width: 32px; height: 28px; padding: 0 6px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--text); font-size: 16px; line-height: 1; cursor: pointer; touch-action: manipulation;
+  transition: border-color .12s var(--cl-ease), background .12s var(--cl-ease);
+}
+@media (hover: hover) { .cl-oc:hover { border-color: color-mix(in srgb, var(--text) 25%, var(--border)); } }
+.cl-oc.on { background: var(--ws-teal-bg); border-color: var(--ws-teal-bd); box-shadow: inset 0 0 0 1px var(--ws-teal-bd); }
+.cl-oc:focus-visible, .cl-oin:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.cl-oin {
+  width: 104px; height: 28px; padding: 0 10px; border-radius: 999px; border: 1px solid transparent;
+  background: var(--cl-track); color: var(--text); font: inherit; font-size: 13px;
+}
+.cl-oin::placeholder { color: var(--text-faint); }
+.cl-oin:focus { outline: none; border-color: var(--accent); background: var(--surface); }
+.cl-oin.on { background: var(--ws-teal-bg); border-color: var(--ws-teal-bd); }
 .cl-panes { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px; align-items: stretch; }
 .cl-pane { display: flex; flex-direction: column; min-width: 0; padding: 8px 10px 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
 .cl-dst { background: var(--cl-strip); }
@@ -271,5 +290,5 @@
   .cl-notes dt { min-width: 88px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .cl-swap, .cl-pop, .cl-spin { transition: none; animation: none; }
+  .cl-swap, .cl-pop, .cl-spin, .cl-oc { transition: none; animation: none; }
 }
