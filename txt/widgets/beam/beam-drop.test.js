@@ -688,6 +688,7 @@ test('end to end: a shared drive — listed under random ids, files fetched into
     assert.strictEqual(B.got.length, 0, 'nothing went to the Inbox');
     await until('the fetch is over', function () { return seen.fetch && !seen.fetch.active; });
     assert.deepStrictEqual([seen.fetch.files, seen.fetch.done, seen.fetch.failed], [1, 1, 0]);
+    assert.deepStrictEqual(seen.fetch.arrived, [h.id], 'the session knows what came (the widget offers Copy for it on the bar)');
     assert.ok(!seen.fstate[keyOf('top.txt')] && B.Drive.pullOf(keyOf('top.txt')) === null, 'nothing left pending');
     assert.strictEqual(B.Drive.get('pc', 'zzzzzzzzzzzzzz'), 'That file is no longer in the drive');
     assert.strictEqual(B.Drive.get('pc', keyOf('docs')), 'That file is no longer in the drive', 'a folder isn’t fetched');
@@ -774,6 +775,7 @@ test('end to end: a shared drive — listed under random ids, files fetched into
     await until('all four held', function () { return many.every(held2); }, 20000);
     await until('the session is over', function () { return seen.fetch && !seen.fetch.active; });
     assert.deepStrictEqual([seen.fetch.files, seen.fetch.done, seen.fetch.failed, Math.round(seen.fetch.pct)], [4, 4, 0, 100]);
+    assert.deepStrictEqual(seen.fetch.arrived.slice().sort(), many.map(function (k) { return 'pc:' + k; }).sort(), 'all four came, in this session only');
     assert.strictEqual(seen.fetch.bytes, many.reduce(function (n, k) { return n + entry(seen.drives[0].entries.filter(function (x) { return x.key === k; })[0].path).size; }, 0));
     assert.ok(fetchSeen.some(function (f) { return f.active && f.pct > 0 && f.pct < 100; }) || fetchSeen.length > 2, 'progress in between');
     assert.ok(fetchSeen.every(function (f, i) { return i === 0 || f.pct >= fetchSeen[i - 1].pct - 0.001 || !fetchSeen[i - 1].active; }), 'one bar, only going up');
