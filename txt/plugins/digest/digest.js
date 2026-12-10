@@ -608,6 +608,7 @@
     sweep: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18"/><path d="M6 17l3-9 6 2-3 9"/><path d="M14 4l3 1-1 3"/></svg>',
     fold: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="7 15 12 20 17 15"/><polyline points="7 9 12 4 17 9"/></svg>',
     inbox: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.5 5.1L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z"/></svg>',
+    help: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.2 9.3a2.9 2.9 0 0 1 5.6 1c0 1.9-2.8 2.6-2.8 2.6"/><line x1="12" y1="17" x2="12" y2="17.01"/></svg>',
     gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
   };
   var RULE = '─'.repeat(200);
@@ -624,7 +625,7 @@
     q: '', status: 'all', f: { tag: {}, ws: {}, room: {}, when: '' },
     filtersOpen: false, folds: {}, searchFolds: {},
     items: [], P: null, seen: null, focus: -1, editing: -1, adding: '', pending: false,
-    undo: null, sheet: null, renderTimer: 0, pillTimer: 0,
+    undo: null, sheet: null, renderTimer: 0, pillTimer: 0, drag: null,
   };
   var els = {};
 
@@ -677,7 +678,8 @@
     mode.hidden = true;
     mode.setAttribute('role', 'group');
     mode.setAttribute('aria-label', 'Todo view');
-    mode.innerHTML = '<button type="button" data-mode="list" aria-pressed="true">List</button><button type="button" data-mode="text" aria-pressed="false">Text</button>';
+    mode.innerHTML = '<button type="button" data-mode="list" aria-pressed="true">List</button><button type="button" data-mode="text" aria-pressed="false">Text</button>' +
+      '<span class="dg-mode-sep" aria-hidden="true"></span><button type="button" class="dg-mode-go" data-go="digest">' + ICON.inbox + '</button>';
     wrap.appendChild(mode);
 
     var pill = el('div', 'dg-pill');
@@ -816,7 +818,7 @@
   }
   function editingNow() {
     var a = document.activeElement;
-    return V.editing >= 0 || !!(a && a.closest && a.closest('.dg-inline-add, .dg-edit'));
+    return V.editing >= 0 || (V.drag && V.drag.active()) || !!(a && a.closest && a.closest('.dg-inline-add, .dg-editbox'));
   }
 
   function render(force) {
@@ -1050,6 +1052,7 @@
       }
     }
   }
+  var NEW_GROUP = '\u0000new';
   function startEdit(i) {
     var it = V.items[i];
     if (!it || !canEdit()) return;
@@ -1058,34 +1061,87 @@
     var row = els.secs.querySelector('.dg-item[data-i="' + i + '"] .dg-body');
     if (!row) return;
     dirty(row);
+    var here = (V.P && V.P.sections[it.sec] && V.P.sections[it.sec].line >= 0) ? V.P.sections[it.sec].key : '';
+    var box = el('div', 'dg-editbox');
     var input = document.createElement('input');
     input.className = 'dg-edit';
     input.type = 'text';
     input.value = it.text;
     input.setAttribute('aria-label', 'Edit');
     input.setAttribute('enterkeyhint', 'done');
+    // The category, right there: pick another to move the item on save.
+    var sel = document.createElement('select');
+    sel.className = 'dg-edit-cat';
+    sel.setAttribute('aria-label', 'Category');
+    sel.title = 'Category';
+    var names = groupNames();
+    if (here && names.indexOf(here) < 0) names.unshift(here);
+    sel.innerHTML = (here ? '' : '<option value="" selected>—</option>') +
+      names.map(function (g) { return '<option value="' + esc(g) + '"' + (g === here ? ' selected' : '') + '>' + esc(g.toLowerCase()) + '</option>'; }).join('') +
+      '<option value="' + NEW_GROUP + '">+ new…</option>';
+    var newIn = document.createElement('input');
+    newIn.className = 'dg-edit-newcat';
+    newIn.type = 'text';
+    newIn.placeholder = 'new category';
+    newIn.setAttribute('aria-label', 'New category name');
+    newIn.setAttribute('autocapitalize', 'characters');
+    newIn.setAttribute('spellcheck', 'false');
+    newIn.setAttribute('enterkeyhint', 'done');
+    newIn.hidden = true;
+    box.appendChild(input);
+    box.appendChild(sel);
+    box.appendChild(newIn);
     row.innerHTML = '';
-    row.appendChild(input);
+    row.appendChild(box);
     input.focus();
     try { input.setSelectionRange(input.value.length, input.value.length); } catch (e) {}
     var done = false;
+    function target() {
+      if (sel.value === NEW_GROUP) return D.normGroup(newIn.value.replace(/[\[\]]/g, ' '));
+      return sel.value;
+    }
     function finish(save) {
       if (done) return;
       done = true;
       V.editing = -1;
-      try { input.blur(); } catch (e) {}           // (its blur handler sees `done`)
-      var v = input.value.replace(/\s+/g, ' ').trim();
-      if (save && v !== it.text) {
-        if (!v) commit((D.deleteAt(cur(), it.line, it.raw) || {}).text, 'Deleted');
-        else commit(D.setTextAt(cur(), it.line, it.raw, v, { sentinel: sentinel() }));
+      try { var a = document.activeElement; if (a && box.contains(a)) a.blur(); } catch (e) {}   // (the focusout handler sees `done`)
+      var v = input.value.replace(/\s+/g, ' ').trim(), g = target();
+      if (save) {
+        if (!v && v !== it.text) commit((D.deleteAt(cur(), it.line, it.raw) || {}).text, 'Deleted');
+        else {
+          var text = cur(), next = text, moved = g && g !== here;
+          if (v !== it.text) next = D.setTextAt(next, it.line, it.raw, v, { sentinel: sentinel() });
+          if (next != null && moved) {
+            // the line as it reads now (same place — a text edit keeps the line)
+            var L = D.splitLines(next), n = D.locate(D.splitLines(text), it.line, it.raw);
+            next = n < 0 ? null : D.moveAt(next, n, L[n], g, { sentinel: sentinel() });
+          }
+          if (next !== text) {
+            if (commit(next, moved ? 'Moved to ' + g : '') && moved && V.folds[g]) { delete V.folds[g]; writeJSON(FOLDS_KEY, V.folds); }
+          }
+        }
       }
       render();
     }
-    input.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter') { e.preventDefault(); finish(true); }
+    function onKey(e) {
+      if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); finish(true); }
       else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finish(false); }
+    }
+    input.addEventListener('keydown', onKey);
+    newIn.addEventListener('keydown', onKey);
+    sel.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finish(false); } });
+    sel.addEventListener('change', function () {
+      var isNew = sel.value === NEW_GROUP;
+      newIn.hidden = !isNew;
+      if (isNew) newIn.focus();
     });
-    input.addEventListener('blur', function () { finish(true); });
+    newIn.addEventListener('input', function () { newIn.value = newIn.value.replace(/[\[\]]/g, ''); });
+    // Saved when focus leaves the whole box (moving between its fields isn't leaving).
+    box.addEventListener('focusout', function (e) {
+      var to = e.relatedTarget;
+      if (to && box.contains(to)) return;
+      setTimeout(function () { if (!done && !box.contains(document.activeElement)) finish(true); }, 0);
+    });
   }
   function deleteItem(i) {
     var it = V.items[i];
@@ -1247,6 +1303,7 @@
     html += act('unfoldall', ICON.fold, 'Expand all groups');
     if (digestRoom()) html += act('digest', ICON.inbox, 'Open “' + digestRoom() + '”');
     html += act('textmode', ICON.text, 'Show the text');
+    html += act('help', ICON.help, 'How to use digest');
     html += act('prefs', ICON.gear, 'Preferences…');
     openSheet({ kind: 'menu', title: 'Todo', sub: 'Typed in “' + (digestRoom() || 'digest') + '”, or under @digest in any room — filed here when you leave', html: html });
   }
@@ -1269,6 +1326,33 @@
     else if (a === 'digest') goRoom(digestRoom());
     else if (a === 'textmode') setMode('text');
     else if (a === 'prefs') { try { Cade.prefs.open(ID); } catch (e) {} }
+    else if (a === 'help') openHelp();
+  }
+  // The ⋯ menu's "How to use digest": capture, categories, tags, the list.
+  function openHelp() {
+    var dr = esc(digestRoom() || 'digest'), tr = esc(todoRoom()), y = esc(YEN);
+    function code(lines) { return '<pre class="dg-help-pre">' + lines.map(esc).join('\n') + '</pre>'; }
+    var html = '<div class="dg-help">' +
+      '<h3>Capture</h3>' +
+      '<p>Type anything in the <b>“' + dr + '”</b> room. When you leave it, everything is filed here into <b>“' + tr + '”</b> — grouped, tagged and stamped with when and where it came from — and “' + dr + '” is cleared for the next batch. <kbd>' + MOD + '+D</kbd> (or <i>Digest now</i>) files it without leaving.</p>' +
+      '<p>In any other room, an <code>@digest</code> line sends the lines under it the same way (down to a blank line followed by prose, two blank lines, or <code>@end</code>).</p>' +
+      '<h3>Categories</h3>' +
+      '<p>A line followed straight away by entries becomes the category:</p>' +
+      code(['groceries', '- milk', '- eggs ' + YEN + 'errand']) +
+      '<p>These are headings too: <code>groceries:</code> · <code>[ groceries ]</code> · <code># groceries</code> · <code>GROCERIES</code>. A heading covers its paragraph, down to the next blank line. Case doesn’t matter — “Groceries” joins an existing <code>[ GROCERIES ]</code>. Anything without one lands in <b>UNCATEGORIZED</b>.</p>' +
+      code(['@digest work:', 'send the invoice', 'book the room ' + YEN + 'q4']) +
+      '<p>…puts both under <b>WORK</b>.</p>' +
+      '<h3>Entries</h3>' +
+      '<p>One per line: <code>- </code> <code>* </code> <code>1. </code> <code>[ ] </code> or just a bare line. <code>[x]</code> or <code>✓</code> files it as done. Indent a line to make it a sub-item. Entries already open in the same category aren’t added twice.</p>' +
+      '<h3>Tags</h3>' +
+      '<p>Write <code>' + y + 'tag</code> or <code>#tag</code> anywhere in an entry. Typing <code>yy</code> at the start of a word makes <code>' + y + '</code> — <code>yyerrand</code> → <code>' + y + 'errand</code>. Tap a tag in the list to show only that tag; the filter button narrows by tag, when it was added, workspace and room.</p>' +
+      '<h3>The list</h3>' +
+      '<p>Tap the box to tick an item · tap its text to edit it (and change its category) · <b>⋯</b> for more · drag a row onto another category to move it (on a phone, press and hold first) · <b>+</b> on a category adds straight to it.</p>' +
+      '<p class="dg-help-keys">Keys: <kbd>/</kbd> search · <kbd>n</kbd> add · <kbd>j</kbd> <kbd>k</kbd> move · <kbd>x</kbd> tick · <kbd>e</kbd> edit · <kbd>Del</kbd> delete · <kbd>' + MOD + '+D</kbd> tick (Text view)</p>' +
+      '<p>The List | Text pill shows the plain text underneath — it’s the real list; edit it freely.</p>' +
+      '</div>';
+    openSheet({ kind: 'help', title: 'How to use digest', sub: '', html: html });
+    try { els.sheet.querySelector('.dg-sheet').scrollTop = 0; } catch (e) {}
   }
   function copyText(t) {
     try { navigator.clipboard.writeText(t).then(function () { toast('Copied', 'success', 1000); }, function () { toast('Copy failed', 'error'); }); }
@@ -1313,6 +1397,9 @@
     document.body.classList.toggle('dg-todo-room', ok);
     els.mode.hidden = !ok;
     els.mode.querySelectorAll('button[data-mode]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-mode') === mode)); });
+    var go = els.mode.querySelector('[data-go]'), dr = digestRoom();
+    go.hidden = els.mode.querySelector('.dg-mode-sep').hidden = !dr;
+    if (dr) { go.title = 'Open “' + dr + '”'; go.setAttribute('aria-label', 'Open the ' + dr + ' room'); }
     if (show !== V.visible) {
       V.visible = show;
       els.view.hidden = !show;
@@ -1470,6 +1557,30 @@
     });
     list.addEventListener('touchmove', function () { var a = document.activeElement; if (a === els.q) a.blur(); }, { passive: true });
 
+    // Drag a row onto another category to move it (touch: press and hold first).
+    try {
+      V.drag = Cade.rowDrag({
+        box: secs, scroller: list,
+        row: '.dg-item', ignore: '.dg-box, .dg-more, .dg-editbox',
+        target: '.dg-sec[data-sec]',
+        keyOf: function (node) { return node.getAttribute('data-sec') || ''; },
+        from: function (row) {
+          var i = +row.getAttribute('data-i');
+          if (!V.items[i] || V.editing === i) return null;
+          var s = row.closest('.dg-sec');
+          return s ? s.getAttribute('data-sec') || '' : '';
+        },
+        payload: function (row) { return V.items[+row.getAttribute('data-i')]; },
+        enabled: function () { return V.visible && V.editing < 0 && !!Cade.editor && !Cade.editor.state.readOnly; },
+        onDrop: function (it, key) {
+          var i = V.items.indexOf(it);
+          if (i >= 0) moveItem(i, key);
+          else if (it && canEdit()) commit(D.moveAt(cur(), it.line, it.raw, key, { sentinel: sentinel() }), 'Moved to ' + key);
+          if (V.pending) render();
+        },
+      });
+    } catch (e) { V.drag = null; }
+
     var filterClick = function (e) {
       var t = e.target.closest('[data-ft], [data-fw], [data-fs], [data-fr], [data-fclear]');
       if (!t) return;
@@ -1518,7 +1629,11 @@
       if (addText(v, '')) { els.addIn.value = ''; autosize(els.addIn); els.add.querySelector('.dg-add-go').hidden = true; }
     }
 
-    els.mode.addEventListener('click', function (e) { var b = e.target.closest('button[data-mode]'); if (b) setMode(b.getAttribute('data-mode')); });
+    els.mode.addEventListener('click', function (e) {
+      if (e.target.closest('[data-go]')) { goRoom(digestRoom()); return; }
+      var b = e.target.closest('button[data-mode]');
+      if (b) setMode(b.getAttribute('data-mode'));
+    });
     els.undoBtn.addEventListener('click', undoList);
     els.pill.addEventListener('click', function (e) {
       var b = e.target.closest('[data-pill]');

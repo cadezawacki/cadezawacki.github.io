@@ -227,6 +227,25 @@ mark.dg-hit { background: var(--dg-hit-bg); color: inherit; border-radius: 2px; 
   font: inherit; font-size: 13.5px; outline: none;
 }
 .dg-inline-add { padding: 6px 16px 8px 46px; }
+/* editing a row: its text, and its category beside it */
+.dg-editbox { display: flex; flex-wrap: wrap; gap: 6px; margin: -5px 0; }
+.dg-editbox .dg-edit { flex: 1 1 180px; width: auto; min-width: 0; margin: 0; }
+.dg-edit-cat, .dg-edit-newcat {
+  flex: 0 1 auto; max-width: 46%; height: 30px; padding: 0 6px;
+  border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); color: var(--text-muted);
+  font: inherit; font-size: 12px; text-transform: lowercase; outline: none;
+}
+.dg-edit-newcat { flex: 1 1 120px; max-width: none; text-transform: uppercase; color: var(--text); }
+.dg-edit-newcat[hidden] { display: none; }
+.dg-edit-cat:focus, .dg-edit-newcat:focus { border-color: var(--border-focus); color: var(--text); }
+
+/* dragging a row onto another category (the drag itself: _rowDrag in the core) */
+@media (pointer: coarse) { .dg-item { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } }
+.dg-item a { -webkit-user-drag: none; }
+.dg-sec.row-drop-on { background: var(--dg-on-bg); box-shadow: inset 3px 0 0 var(--dg-on-border); border-radius: var(--radius-md); }
+.dg-sec.row-drop-on .dg-sec-name { color: var(--dg-on-text); }
+.dg-item.row-drag-ghost { padding-right: 16px; }
+.dg-item.row-drag-ghost .dg-more { display: none; }
 .dg-inline-in { margin: 0; }
 @keyframes dgFresh { from { background: var(--dg-hit-bg); } to { background: transparent; } }
 .dg-item.fresh { animation: dgFresh 1.8s ease-out; }
@@ -260,6 +279,12 @@ mark.dg-hit { background: var(--dg-hit-bg); color: inherit; border-radius: 2px; 
   font: inherit; font-size: 12.5px; cursor: pointer; -webkit-tap-highlight-color: transparent;
 }
 .dg-mode button[aria-pressed="true"] { background: var(--surface-hover); color: var(--text); }
+.dg-mode [hidden] { display: none; }
+/* → the digest room: a quiet icon after List | Text */
+.dg-mode-sep { align-self: center; width: 1px; height: 18px; margin: 0 2px; background: var(--border); }
+.dg-mode .dg-mode-go { min-width: 0; width: 38px; padding: 0; display: flex; align-items: center; justify-content: center; }
+.dg-mode-go svg { width: 16px; height: 16px; }
+@media (hover: hover) { .dg-mode .dg-mode-go:hover { color: var(--text); background: var(--surface-hover); } }
 
 /* the digest room's pill (and the undo after a digest, in any room) */
 .dg-pill {
@@ -322,6 +347,15 @@ mark.dg-hit { background: var(--dg-hit-bg); color: inherit; border-radius: 2px; 
   background: var(--bg); color: var(--text); font: inherit; font-size: 14px; text-transform: uppercase;
 }
 .dg-newgroup input:focus { outline: none; border-color: var(--border-focus); }
+/* ⋯ → How to use digest */
+.dg-help { padding: 0 12px 6px; font-size: 13px; line-height: 1.6; color: var(--text); }
+.dg-help h3 { margin: 14px 0 4px; font-size: 11.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
+.dg-help h3:first-child { margin-top: 2px; }
+.dg-help p { margin: 0 0 8px; }
+.dg-help code, .dg-help kbd { padding: 1px 4px; border-radius: 4px; background: var(--surface-2); font-family: var(--font-mono); font-size: 12px; white-space: nowrap; }
+.dg-help kbd { border: 1px solid var(--border); background: none; }
+.dg-help-pre { margin: 2px 0 8px; padding: 8px 10px; border-radius: var(--radius-md); background: var(--surface-2); font-family: var(--font-mono); font-size: 12.5px; line-height: 1.55; white-space: pre-wrap; }
+.dg-help-keys { color: var(--text-muted); font-size: 12px; }
 @media (min-width: 769px) {
   .dg-sheet-wrap { align-items: center; }
   .dg-sheet { border-bottom: 1px solid var(--border); border-radius: 14px; padding-bottom: 10px; }
@@ -338,7 +372,7 @@ mark.dg-hit { background: var(--dg-hit-bg); color: inherit; border-radius: 2px; 
   .dg-list > .dg-add { max-width: 756px; }
 }
 @media (max-width: 768px) {
-  .dg-q, .dg-add textarea, .dg-edit, .dg-inline-in, .dg-newgroup input { font-size: 16px; }   /* under 16px iOS zooms the page */
+  .dg-q, .dg-add textarea, .dg-edit, .dg-inline-in, .dg-newgroup input, .dg-edit-cat, .dg-edit-newcat { font-size: 16px; }   /* under 16px iOS zooms the page */
   .dg-text { font-size: 14.5px; line-height: 21px; }
   .dg-meta { font-size: 12px; }
   .dg-sec-head { font-size: 13px; }

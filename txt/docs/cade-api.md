@@ -69,6 +69,23 @@ Mobile, Storage & snapshots, Devices & sync, Editor plugins) — `section` maps
 onto these, an unknown section gets a category of its own — and searches the
 label, hint, `tags`, category, group and key with fuzzy matching.
 
+### Dragging list rows between sections (`Cade.rowDrag`)
+The clip inbox and the todo list use one helper: mouse = press a row and move
+it; touch = press and hold (~0.35s) until it lifts, then drag (a quick swipe
+still scrolls, a tap still taps). Returns `{ active() }`, or null if missing.
+```js
+Cade.rowDrag({
+  box, scroller,                 // rows' container; what auto-scrolls near its edges
+  row: '.my-row', ignore: '.my-btn',   // draggable rows; parts that never start a drag
+  target: '.my-sec[data-sec]', keyOf: el => el.dataset.sec,   // drop targets → section key
+  from: row => sectionKeyOf(row),      // null = this row can't be dragged
+  payload: row => itemOf(row),         // read when the drag starts
+  onDrop: (payload, key) => move(payload, key),
+  enabled: () => true,
+});
+```
+Classes while dragging: `body.row-dragging`, `.row-drag-src`, `.row-drag-ghost`, `.row-drop-on`.
+
 ### Hotkeys and macros (`window.CadeKeymap`, `txt/core/keymap.js`)
 Built-in commands, user hotkeys (each a list of steps: command, script, widget,
 macro, wait, insert text…) and named conditional macros. A module can run one:
