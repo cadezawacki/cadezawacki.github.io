@@ -7,7 +7,7 @@ var assert = require('assert');
 var E = require('./decpuzzle.js');
 // The module registers the same engine on the widget when a Cade core is present.
 var widget = null, css = [];
-global.window = { Cade: { loadCSS: function (p) { css.push(p); }, registerWidget: function (w) { widget = w; } } };
+global.window = { Cade: { loadCSS: function (p) { css.push(p); }, asset: function (p) { return './txt/widgets/decpuzzle/' + p; }, registerWidget: function (w) { widget = w; } } };
 delete require.cache[require.resolve('./decpuzzle.js')];
 require('./decpuzzle.js');
 delete global.window;
@@ -30,7 +30,7 @@ function strip(src) {
   });
 }
 var STRIP3 = strip('hash splat gem asterisk house plus curl eye / bang caret house heart waves hexagon / square triangle bang caret / ' +
-  'square spiral hexagon house heart splat hexagon hexagon / curl heart lens / lens splat curl eye star curl waves house heart pyramid | ' +
+  'square spiral hexagon house heart splat hexagon hexagon / curl heart lens / lens splat curl eye star curl waves house heart pyramid / curl gem splat | ' +
   'lens spiral star square');
 var STRIP4 = strip('eye asterisk hash waves eye spiral star6 eye / circleline square heart heart eye circleline curl circleline / ' +
   'house eye spiral circleline plus spiral / lens caret circleline / hash spiral / eye / hash curl triangle eye dots curl triangle eye | ' +
@@ -89,8 +89,8 @@ test('strip 3 decodes with key L, found by brute force', function () {
   assert.strictEqual(r.length, 26);
   assert.strictEqual(E.ALPHA[r[0].key], 'L');
   assert.strictEqual(E.confidence(r, E.symCount(STRIP3)), 'high');
-  assert.strictEqual(E.decode(STRIP3, r[0].key), 'PERCIVAL THINKS BOTH BUSINESS AND DEALMAKING\nDUMB');
-  assert.strictEqual(E.readsAs(STRIP3, r[0].key), 'PERCIVAL THINKS BOTH BUSINESS AND DEAL MAKING DUMB');
+  assert.strictEqual(E.decode(STRIP3, r[0].key), 'PERCIVAL THINKS BOTH BUSINESS AND DEALMAKING ARE\nDUMB');
+  assert.strictEqual(E.readsAs(STRIP3, r[0].key), 'PERCIVAL THINKS BOTH BUSINESS AND DEAL MAKING ARE DUMB');
 });
 
 test('strip 4 decodes with key E, and Reads as mends the line breaks', function () {

@@ -3082,11 +3082,14 @@
       "id": "decpuzzle",
       "type": "widget",
       "name": "December Puzzle Decoder",
-      "description": "Decode the symbol-wheel strips: tap symbols in, set the key letter or let it find the English",
+      "description": "Decode the symbol-wheel strips: tap symbols in or read them from a photo, set the key letter or let it find the English",
       "icon": "❄",
-      "tags": "december,puzzle,decoder,cipher,wheel,decode,symbols,secret,message,caesar,rotation,brute force,code,clue,christmas,advent",
+      "tags": "december,puzzle,decoder,cipher,wheel,decode,symbols,secret,message,caesar,rotation,brute force,code,clue,christmas,advent,photo,ocr,scan,camera",
       "entry": "widgets/decpuzzle/decpuzzle.js",
-      "css": "widgets/decpuzzle/decpuzzle.css"
+      "css": "widgets/decpuzzle/decpuzzle.css",
+      "precache": [
+        "widgets/decpuzzle/decpuzzle-scan.js"
+      ]
     },
     {
       "id": "decodelab",
