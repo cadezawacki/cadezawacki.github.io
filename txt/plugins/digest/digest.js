@@ -363,7 +363,7 @@
     var field = inEditableField(e.target);
     if (room === todoRoom()) {
       if (field || !matchesHotkey(e, toggleHotkey())) return;
-      if (V.visible) {
+      if (V.docked) {
         e.preventDefault(); e.stopImmediatePropagation();
         if (V.focus >= 0) toggleItem(V.focus);
         return;
@@ -626,6 +626,9 @@
     filtersOpen: false, folds: {}, searchFolds: {},
     items: [], P: null, seen: null, focus: -1, editing: -1, adding: '', pending: false,
     undo: null, sheet: null, renderTimer: 0, pillTimer: 0, drag: null,
+    // the floating window: the list in its own panel, working on the todo room
+    // from any room (its text read / written through Cade.roomsApi)
+    popped: false, docked: false, panel: null, ext: null, extLoading: false, extWrites: 0, offWatch: null, gotoLine: -1,
   };
   var els = {};
 
@@ -827,8 +830,15 @@
     if (!V.visible || !D || !Cade.editor) return;
     if (!force && editingNow()) { V.pending = true; return; }   // never pull an input out from under the user
     V.pending = false;
+    var src = srcText();
+    if (src == null) {                                          // the floating list, before the todo room is read
+      els.stats.innerHTML = ''; els.seg.hidden = true; els.filters.hidden = true; els.active.hidden = true;
+      patch(els.secs, [{ key: '\u0000loading', html: '<div class="dg-empty">' + (V.extLoading ? 'Loading “' + esc(todoRoom()) + '”…' : 'Couldn’t read “' + esc(todoRoom()) + '” right now.<br><button class="btn" type="button" data-empty="reload">Try again</button>') + '</div>' }]);
+      V.items = []; V.P = null;
+      return;
+    }
     var now = new Date(), T = terms();
-    var P = D.parseTodo(Cade.editor.state.doc.toString(), { sentinel: sentinel() });
+    var P = D.parseTodo(src, { sentinel: sentinel() });
     V.P = P;
     P.items.forEach(function (it) { itemInfo(it, now); });
     var todos = P.items.filter(function (it) { return it.kind === 'todo'; });
@@ -950,6 +960,7 @@
     }
     V.items = list;
     V.seen = seen;
+    emitFilter();
     if (V.focus >= list.length) V.focus = list.length - 1;
     patch(els.secs, parts);
     if (V.focus >= 0) paintFocus(false);
@@ -1023,20 +1034,70 @@
   // ---- edits (each ONE editor transaction on the open todo room) ---------------------
   function canEdit() {
     var ed = Cade.editor;
-    if (!ed || activeRoom() !== todoRoom()) return false;
-    if (ed.state.readOnly) { toast('Read-only mode is on', 'info'); return false; }
+    if (!ed) return false;
+    if (inTodo()) {
+      if (ed.state.readOnly) { toast('Read-only mode is on', 'info'); return false; }
+      return true;
+    }
+    if (!V.popped) return false;
+    if (V.ext == null) { toast('“' + todoRoom() + '” isn’t loaded yet', 'info'); return false; }
     return true;
   }
   function commit(next, undoMsg) {
     if (!canEdit()) return false;
     if (next == null) { toast('That item changed — try again', 'info'); render(); return false; }
-    var ed = Cade.editor, before = ed.state.doc.toString();
+    var before = cur();
     if (next === before) return false;
-    ed.dispatch({ changes: minimalChange(before, next), userEvent: 'input.todo' });
-    if (undoMsg) showListUndo(undoMsg, before, ed.state.doc.toString());
+    if (inTodo()) {
+      var ed = Cade.editor;
+      ed.dispatch({ changes: minimalChange(before, next), userEvent: 'input.todo' });
+      next = ed.state.doc.toString();
+    } else writeExt(next, before);
+    if (undoMsg) showListUndo(undoMsg, before, next);
     return true;
   }
-  function cur() { return Cade.editor.state.doc.toString(); }
+  // The list's text: the open editor in the todo room, else (the floating
+  // list) this device's copy of the todo room.
+  function inTodo() { return activeRoom() === todoRoom(); }
+  function srcText() { return inTodo() ? editorText() : (V.popped ? V.ext : null); }
+  function cur() { var t = srcText(); return t == null ? '' : t; }
+
+  // ---- the todo room while another room is open (the floating list) ----------
+  function loadExt() {
+    if (!V.popped || inTodo()) return;
+    var room = todoRoom(), ask = ++loadExt.n;
+    V.extLoading = true;
+    if (V.ext == null) scheduleRender();
+    (roomExists(room) ? Promise.resolve(Cade.roomsApi.read(room)) : Promise.resolve('')).then(function (t) {
+      if (ask !== loadExt.n || inTodo()) return;
+      V.extLoading = false;
+      if (t != null || V.ext == null) V.ext = t == null ? null : String(t);
+      render();
+    }, function () { if (ask === loadExt.n) { V.extLoading = false; render(); } });
+  }
+  loadExt.n = 0;
+  // Optimistic: the list shows the change at once; the write merges with
+  // edits made elsewhere meanwhile (base = what the list showed).
+  function writeExt(next, before) {
+    V.ext = next;
+    V.extWrites++;
+    scheduleRender();
+    var room = todoRoom();
+    serial(function () {
+      return Cade.roomsApi.write(room, next, { base: before, create: true, reason: 'todo-list' }).then(function (r) {
+        V.extWrites--;
+        if (!V.extWrites && r && typeof r.text === 'string' && !inTodo() && r.text !== V.ext) { V.ext = r.text; scheduleRender(); }
+      }, function (e) {
+        V.extWrites--;
+        toast('Couldn’t save to “' + room + '”: ' + errText(e), 'error', 4000);
+        loadExt();
+      });
+    });
+  }
+  function watchExt(on) {
+    if (V.offWatch) { try { V.offWatch(); } catch (e) {} V.offWatch = null; }
+    if (on) { try { V.offWatch = Cade.roomsApi.watch([todoRoom()]); } catch (e) {} }
+  }
   function toggleItem(i) {
     var it = V.items[i];
     if (!it || it.kind !== 'todo' || !canEdit()) return;
@@ -1205,10 +1266,11 @@
   function undoList() {
     var u = V.undo;
     hideListUndo();
-    if (!u || activeRoom() !== todoRoom() || !Cade.editor) return;
+    if (!u || !canEdit()) return;
     var now = cur();
     if (now !== u.after) { toast('The list changed since — use the Text view’s undo', 'info', 3000); return; }
-    Cade.editor.dispatch({ changes: minimalChange(now, u.before), userEvent: 'input.todo' });
+    if (inTodo()) Cade.editor.dispatch({ changes: minimalChange(now, u.before), userEvent: 'input.todo' });
+    else writeExt(u.before, now);
   }
 
   // ---- folds ------------------------------------------------------------------------------
@@ -1302,7 +1364,10 @@
     html += act('foldall', ICON.fold, 'Collapse all groups');
     html += act('unfoldall', ICON.fold, 'Expand all groups');
     if (digestRoom()) html += act('digest', ICON.inbox, 'Open “' + digestRoom() + '”');
-    html += act('textmode', ICON.text, 'Show the text');
+    if (V.popped) html += act('dock', ICON.inbox, 'Back into the “' + todoRoom() + '” room');
+    else html += act('popout', ICON.go, 'Pop out as a floating window');
+    if (!V.popped) html += act('textmode', ICON.text, 'Show the text');
+    else if (!inTodo()) html += act('opentodo', ICON.text, 'Open “' + todoRoom() + '”');
     html += act('help', ICON.help, 'How to use digest');
     html += act('prefs', ICON.gear, 'Preferences…');
     openSheet({ kind: 'menu', title: 'Todo', sub: 'Typed in “' + (digestRoom() || 'digest') + '”, or under @digest in any room — filed here when you leave', html: html });
@@ -1325,6 +1390,9 @@
     else if (a === 'unfoldall') foldAll(false);
     else if (a === 'digest') goRoom(digestRoom());
     else if (a === 'textmode') setMode('text');
+    else if (a === 'popout') popOut();
+    else if (a === 'dock') { dock(false); goRoom(todoRoom()); }
+    else if (a === 'opentodo') goRoom(todoRoom());
     else if (a === 'prefs') { try { Cade.prefs.open(ID); } catch (e) {} }
     else if (a === 'help') openHelp();
   }
@@ -1350,6 +1418,8 @@
       '<p>Tap the box to tick an item · tap its text to edit it (and change its category) · <b>⋯</b> for more · drag a row onto another category to move it (on a phone, press and hold first) · <b>+</b> on a category adds straight to it.</p>' +
       '<p class="dg-help-keys">Keys: <kbd>/</kbd> search · <kbd>n</kbd> add · <kbd>j</kbd> <kbd>k</kbd> move · <kbd>x</kbd> tick · <kbd>e</kbd> edit · <kbd>Del</kbd> delete · <kbd>' + MOD + '+D</kbd> tick (Text view)</p>' +
       '<p>The List | Text pill shows the plain text underneath — it’s the real list; edit it freely.</p>' +
+      '<h3>Other views</h3>' +
+      '<p><b>⋯ → Pop out</b> (or <i>Todo List</i> in the command palette) floats the list in its own window, so you can tick, add and move items from any room. <b>Kanban Board</b> shows each category as a column, and <b>Eisenhower Matrix</b> sorts items by <code>' + y + 'urgent</code> / <code>' + y + 'important</code>. Open either one in “' + tr + '”: both show only what the list’s search and filters leave.</p>' +
       '</div>';
     openSheet({ kind: 'help', title: 'How to use digest', sub: '', html: html });
     try { els.sheet.querySelector('.dg-sheet').scrollTop = 0; } catch (e) {}
@@ -1360,7 +1430,11 @@
   }
   function showInText(it) {
     var L = D.splitLines(cur()), n = D.locate(L, it.line, it.raw);
-    setMode('text');
+    if (!V.popped) setMode('text');
+    if (!inTodo()) { V.gotoLine = n; goRoom(todoRoom()); return; }   // selected once the room is open
+    selectLine(n);
+  }
+  function selectLine(n) {
     if (n < 0) return;
     requestAnimationFrame(function () {
       try {
@@ -1393,34 +1467,81 @@
   }
   function sync() {
     if (!V.inited) return;
-    var ok = applicable(), mode = viewMode(), show = ok && mode === 'list';
+    var ok = applicable(), mode = viewMode();
+    var docked = ok && !V.popped && mode === 'list', show = docked || (V.popped && !!D && enabled());
     document.body.classList.toggle('dg-todo-room', ok);
-    els.mode.hidden = !ok;
+    els.mode.hidden = !ok || V.popped;
     els.mode.querySelectorAll('button[data-mode]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-mode') === mode)); });
     var go = els.mode.querySelector('[data-go]'), dr = digestRoom();
     go.hidden = els.mode.querySelector('.dg-mode-sep').hidden = !dr;
     if (dr) { go.title = 'Open “' + dr + '”'; go.setAttribute('aria-label', 'Open the ' + dr + ' room'); }
-    if (show !== V.visible) {
-      V.visible = show;
-      els.view.hidden = !show;
-      document.body.classList.toggle('dg-list-on', show);
-      if (show) {
+    if (docked !== V.docked) {
+      V.docked = docked;
+      document.body.classList.toggle('dg-list-on', docked);
+      if (docked) {
+        // The list covers the editor: the find panel and the keyboard go away.
         try {
           var fp = document.getElementById('find-panel');
           if (fp && fp.classList.contains('open') && typeof window.closeFindPanel === 'function') window.closeFindPanel();
         } catch (e) {}
         try { Cade.editor.contentDOM.blur(); } catch (e) {}
-        V.seen = null;
-        V.focus = -1;
-      } else {
-        closeSheet();
-        hideListUndo();
-        V.editing = -1;
-        V.adding = '';
       }
+    }
+    if (!V.popped) els.view.hidden = !docked;
+    if (show !== V.visible) {
+      V.visible = show;
+      if (show) { V.seen = null; V.focus = -1; }
+      else { closeSheet(); hideListUndo(); V.editing = -1; V.adding = ''; }
+    }
+    if (V.popped) {
+      if (inTodo()) V.ext = null;
+      else if (V.ext == null && !V.extLoading) loadExt();
+      try { V.panel.querySelector('.cade-panel-title').textContent = '☑ ' + todoRoom(); } catch (e) {}
     }
     if (show) render();
     syncPill();
+  }
+
+  // ---- the floating window -------------------------------------------------------------
+  // The same list in a panel of its own: it works from any room (the todo
+  // room's text is read and written in the background), and the todo room
+  // itself shows its text while the list floats. Closing the panel puts the
+  // list back in the room.
+  var POP_KEY = 'cade-digest-popped';
+  function popOut() {
+    if (!D || !enabled()) return;
+    if (V.popped && V.panel && V.panel.isConnected) return;
+    var p = Cade.mkPanel('todo-list-panel', '☑ ' + todoRoom(), '');
+    p.classList.add('dg-panel');
+    var w = Math.min(460, window.innerWidth - 24);
+    if (!p.style.left && window.innerWidth >= 600) p.style.left = Math.max(12, window.innerWidth - w - 24) + 'px';
+    if (!p.style.top) p.style.top = '64px';
+    p.style.width = w + 'px';
+    var body = p.querySelector('.cade-panel-body');
+    body.appendChild(els.view);
+    els.view.hidden = false;
+    V.panel = p;
+    V.popped = true;
+    V.ext = null;
+    p._onClose = function () { dock(true); };
+    try { Cade.store.set(POP_KEY, '1'); } catch (e) {}
+    watchExt(true);
+    V.visible = false;            // re-entered by sync(): fresh focus / "new" state
+    sync();
+  }
+  function dock(closed) {
+    if (!V.popped) return;
+    var p = V.panel;
+    V.popped = false;
+    V.panel = null;
+    V.ext = null;
+    watchExt(false);
+    try { Cade.store.remove(POP_KEY); } catch (e) {}
+    els.wrap.appendChild(els.view);
+    els.view.hidden = true;
+    if (!closed && p && p.isConnected) p.remove();
+    V.visible = false;
+    sync();
   }
 
   // ---- the pill: the digest room's count + "Digest now", an undo after one ----------------
@@ -1497,6 +1618,7 @@
     saveViewPrefs();
     els.q.value = '';
     setQuery('');
+    emitFilter();
   }
   function autosize(ta) {
     ta.style.height = 'auto';
@@ -1525,7 +1647,8 @@
       if (t.hasAttribute('data-fs')) { if (!V.f.ws[t.getAttribute('data-fs')]) toggleFacet('ws', t.getAttribute('data-fs')); return; }
       if (t.hasAttribute('data-fr')) { if (!V.f.room[t.getAttribute('data-fr')]) toggleFacet('room', t.getAttribute('data-fr')); return; }
       if (t.hasAttribute('data-edit')) { startEdit(+t.getAttribute('data-edit')); return; }
-      if (t.getAttribute('data-empty') === 'clear') clearFilters();
+      if (t.getAttribute('data-empty') === 'reload') loadExt();
+      else if (t.getAttribute('data-empty') === 'clear') clearFilters();
       else if (t.getAttribute('data-empty') === 'digest') goRoom(digestRoom());
     });
     secs.addEventListener('keydown', function (e) {
@@ -1665,6 +1788,7 @@
       if (!els.sheet.hidden && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeSheet(); return; }
       if (!V.visible || e.ctrlKey || e.metaKey || e.altKey || !els.sheet.hidden) return;
       var t = e.target;
+      if (V.popped && !(t && els.view.contains(t))) return;     // floating: only while you're in it
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
       var k = e.key, hit = true;
       // Space / Enter on a focused button or link keep doing what they do natively.
@@ -1694,11 +1818,102 @@
     }
     // Nothing should focus the hidden editor while the list is up (on a phone
     // that would raise the keyboard over the list).
-    Cade.editor.contentDOM.addEventListener('focus', function () { if (V.visible) Cade.editor.contentDOM.blur(); });
+    Cade.editor.contentDOM.addEventListener('focus', function () { if (V.docked) Cade.editor.contentDOM.blur(); });
     // The split view needs the editor — the list steps aside while it's open.
     var sp = document.getElementById('split-pane');
     if (sp && window.MutationObserver) new MutationObserver(function () { sync(); }).observe(sp, { attributes: true, attributeFilter: ['hidden'] });
   }
+
+  // ============================================================================
+  // Cade.todo — what other widgets (Kanban, Eisenhower…) need to read the todo
+  // room the way this list does: its "[ GROUP ]" headings, the metadata suffix
+  // (not part of an item's text), its tick (a done stamp, no strike-through),
+  // and the list's search / filters, so they show the same items.
+  // ============================================================================
+  var lastFilterSig = '';
+  function filterSig() { return filterOn() ? JSON.stringify([V.q.trim(), V.status, V.f]) : ''; }
+  function filterOn() { return !!V.q.trim() || activeFilterCount() > 0 || V.status !== 'all'; }
+  // Tell listeners when what the list shows changes (search, filters, All/Open/Done).
+  function emitFilter() {
+    var sig = filterSig();
+    if (sig === lastFilterSig) return;
+    lastFilterSig = sig;
+    try { document.dispatchEvent(new CustomEvent('cade-todo-filter', { detail: { on: !!sig } })); } catch (e) {}
+  }
+  function filterLabel() {
+    if (!filterOn()) return '';
+    var out = [];
+    if (V.q.trim()) out.push('“' + V.q.trim() + '”');
+    if (V.status !== 'all') out.push(V.status === 'open' ? 'open' : 'done');
+    Object.keys(V.f.tag).forEach(function (k) { out.push(k === '∅' ? 'untagged' : YEN + k); });
+    if (V.f.when) out.push(WHEN.filter(function (w) { return w.v === V.f.when; })[0].label.toLowerCase());
+    Object.keys(V.f.ws).forEach(function (k) { out.push(k === '∅' ? 'no workspace' : k); });
+    Object.keys(V.f.room).forEach(function (k) { out.push(k === '∅' ? 'typed here' : k); });
+    return out.join(' · ');
+  }
+  // 0-based line numbers of the todo items the list's filters leave, as an
+  // object { line: 1 } — or null when nothing is filtered.
+  function visibleLines(text) {
+    if (!D || !filterOn()) return null;
+    var P = D.parseTodo(String(text == null ? '' : text), { sentinel: sentinel() }), now = new Date(), T = terms(), out = {};
+    P.items.forEach(function (it) {
+      if (it.kind !== 'todo') return;
+      itemInfo(it, now);
+      if (visibleItem(it, P.sections[it.sec], T)) out[it.line] = 1;
+    });
+    return out;
+  }
+  // An item's text after its checkbox → { text, suffix }: the suffix is the
+  // " (2026-11-04 14:32 · Home › digest)" metadata, kept apart so an edit or a
+  // new tag goes in front of it.
+  function splitBody(body) {
+    body = String(body == null ? '' : body);
+    var clean = body.replace(/\u0336/g, ''), r = D.splitMeta(clean);
+    if (!r.meta) return { text: body.replace(/[ \t]+$/, ''), suffix: '' };
+    return { text: r.text, suffix: clean.slice(r.text.length) };
+  }
+  Cade.todo = {
+    room: function () { return todoRoom(); },
+    digestRoom: function () { return digestRoom(); },
+    ready: function () { return !!D && enabled(); },
+    isTodoRoom: function (name) { return !!D && enabled() && (name == null ? activeRoom() : name) === todoRoom(); },
+    sectionHead: function (line) {
+      var h = D && D.sectionHead(String(line));
+      return h ? { name: h.name, key: D.normGroup(h.name), style: h.style } : null;
+    },
+    heading: function (name) { var g = D ? D.normGroup(name) : String(name).toUpperCase(); return g ? '[ ' + g + ' ]' : ''; },
+    splitBody: splitBody,
+    toggleLine: function (line) {
+      return D ? D.toggleLine(String(line), { stamp: pref('doneStamp', true) !== false, now: D.stamp(new Date()) }) : null;
+    },
+    // New item text with the room's metadata suffix: "milk" → "milk (2026-12-10 09:30 · Home › todo)".
+    stamp: function (text) {
+      if (!D) return String(text);
+      return String(text).replace(/[ \t]+$/, '') + D.fmtMeta({ at: D.stamp(new Date()), ws: wsNameFor(todoRoom()), room: todoRoom(), done: '', extra: [] });
+    },
+    // The todo room's text with new items filed the way the list files them
+    // (stamped, under `group` or UNCATEGORIZED) — null when nothing was added.
+    add: function (text, texts, group) {
+      if (!D) return null;
+      var g = group ? D.normGroup(group) : '', entries = [];
+      var meta = { at: D.stamp(new Date()), ws: wsNameFor(todoRoom()), room: todoRoom(), done: '', extra: [] };
+      (texts || []).forEach(function (t) {
+        D.extract(String(t), { mode: 'room', sentinel: sentinel() }).entries.forEach(function (e) {
+          if (g && e.group === D.UNCAT) e.group = g;
+          if (!e.meta) e.meta = { at: meta.at, ws: meta.ws, room: meta.room, done: '', extra: [] };
+          entries.push(e);
+        });
+      });
+      if (!entries.length) return null;
+      var r = D.insertEntries(String(text == null ? '' : text), entries, { sentinel: sentinel(), dedupe: pref('dedupe', true) !== false, groups: [] });
+      return r.added.length ? r.text : null;
+    },
+    filterOn: filterOn,
+    filterLabel: filterLabel,
+    visibleLines: visibleLines,
+    clearFilters: function () { clearFilters(); emitFilter(); },
+    openList: function () { if (inTodo()) setMode('list'); else popOut(); },
+  };
 
   // ============================================================================
   // BOOT
@@ -1715,6 +1930,18 @@
       description: 'Your todo list — groups, tags, stats, filters by when and where things came from',
       tags: 'todo,todos,tasks,checklist,list,digest,done,stats',
       open: function () { goRoom(todoRoom()); },
+    });
+    Cade.registerWidget({
+      name: 'Todo List', icon: '☑',
+      description: 'Your todo list in a floating window — tick, add, edit and move items from any room',
+      tags: 'todo,todos,tasks,checklist,list,floating,window,panel,widget,pop out,digest',
+      open: function () {
+        try { Cade.closeAllMenus(); } catch (e) {}
+        if (V.popped && V.panel && V.panel.isConnected) {
+          if (Cade.isMinimized && Cade.isMinimized(V.panel)) return;   // running it again restores it (core)
+          dock(false);
+        } else popOut();
+      },
     });
     Cade.registerWidget({
       name: 'Open Digest', icon: '📥',
@@ -1744,11 +1971,26 @@
       V.editing = -1;
       V.adding = '';
       V.focus = -1;
-      setTimeout(sync, 0);         // after the core's own post-switch work (the clip inbox's claim)
+      V.ext = null;                // the floating list re-reads the todo room (or follows the editor)
+      setTimeout(function () {     // after the core's own post-switch work (the clip inbox's claim)
+        sync();
+        if (V.gotoLine >= 0 && inTodo()) { var n = V.gotoLine; V.gotoLine = -1; setTimeout(function () { selectLine(n); }, 120); }
+        emitFilter();
+      }, 0);
     });
+    // The todo room changing while another room is open (a digest filed into
+    // it, another device): the floating list follows.
+    try {
+      Cade.roomsApi.onChange(function (name, text, info) {
+        if (name !== todoRoom() || !V.popped || inTodo() || V.extWrites) return;
+        if (info && info.kind && info.kind !== 'text') { loadExt(); return; }
+        if (typeof text === 'string' && text !== V.ext) { V.ext = text; scheduleRender(); }
+      });
+    } catch (e) {}
+    try { if (Cade.store.get(POP_KEY) === '1') setTimeout(popOut, 400); } catch (e) {}
     Cade.onEditorUpdate(function (u) {
       if (!u.docChanged) return;
-      if (V.visible) scheduleRender();
+      if (V.visible && inTodo()) scheduleRender();
       if (activeRoom() === digestRoom()) schedulePill();
     });
     try { var p = prefs(); if (p && p.on) p.on(function () { bumpDeco(); sync(); }); } catch (e) {}

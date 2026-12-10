@@ -207,4 +207,44 @@ test('changes are minimal and well-formed', function () {
   assert.strictEqual(c.insert, ' ' + Y + 'urgent');
 });
 
+// ---- the todo room (Digest & Todo's Cade.todo, built here from its core) ----
+var DC = require('../../plugins/digest/digest-core.js');
+var TODO = {
+  sectionHead: function (l) { var h = DC.sectionHead(l); return h ? { name: h.name, key: DC.normGroup(h.name) } : null; },
+  heading: function (n) { return '[ ' + DC.normGroup(n) + ' ]'; },
+  splitBody: function (b) { var c = String(b).replace(/̶/g, ''), r = DC.splitMeta(c); return r.meta ? { text: r.text, suffix: c.slice(r.text.length) } : { text: String(b).replace(/[ \t]+$/, ''), suffix: '' }; },
+  toggleLine: function (l) { return DC.toggleLine(l, { stamp: true, now: '2026-12-10 09:00' }); },
+  stamp: function (t) { return t + ' (2026-12-10 09:00 · todo)'; },
+  add: function (text, texts) {
+    var es = [];
+    texts.forEach(function (t) { DC.extract(t, { mode: 'room' }).entries.forEach(function (e) { e.meta = { at: '2026-12-10 09:00', ws: '', room: 'todo', done: '', extra: [] }; es.push(e); }); });
+    var r = DC.insertEntries(text, es, { groups: [] });
+    return r.added.length ? r.text : null;
+  },
+};
+var TDOC = '[ WORK ]\n[ ] send invoice (2026-12-01 10:00 · Home › digest)\n[ ] call bob\n\n[ HOME ]\n[ ] fix sink ¥errand (2026-12-02 08:00 · digest)\n';
+
+
+test('todo room: tasks read without their metadata, grouped', function () {
+  var P = M.parse(TDOC, { todo: TODO });
+  assert.deepStrictEqual(P.tasks.map(function (t) { return t.clean; }), ['send invoice', 'call bob', 'fix sink ¥errand']);
+  assert.deepStrictEqual(P.tasks.map(function (t) { return t.group; }), ['WORK', 'WORK', 'HOME']);
+  assert.strictEqual(P.tasks.length, 3);                              // "[ WORK ]" is not a task
+});
+test('todo room: quadrant tags go before the metadata; ticks stamp', function () {
+  var P = M.parse(TDOC, { todo: TODO });
+  var t = apply(TDOC, M.setQuadrant(P, P.tasks[0], 1, Y));
+  assert.ok(t.indexOf('[ ] send invoice ' + Y + 'urgent ' + Y + 'important (2026-12-01 10:00 · Home › digest)') >= 0, t);
+  assert.strictEqual(M.parse(t, { todo: TODO }).tasks[0].q, 1);
+  t = apply(TDOC, M.toggleDone(P, P.tasks[2]));
+  assert.ok(t.indexOf('[x] fix sink ¥errand (2026-12-02 08:00 · digest · ✓ 2026-12-10 09:00)') >= 0, t);
+  t = apply(TDOC, M.editTask(P, P.tasks[0], 'send the invoice'));
+  assert.ok(t.indexOf('[ ] send the invoice (2026-12-01 10:00 · Home › digest)') >= 0, t);
+  var r = M.addTasks(P, 2, ['plan q1'], Y);
+  t = apply(TDOC, r);
+  assert.ok(t.indexOf('[ UNCATEGORIZED ]\n[ ] plan q1 ' + Y + 'important (2026-12-10 09:00 · todo)') >= 0, t);
+  assert.ok(t.indexOf('## Tasks') < 0);
+  assert.strictEqual(t.split('\n')[r.firstLine].indexOf('plan q1') >= 0 || t.split('\n')[r.firstLine + 1].indexOf('plan q1') >= 0, true);
+});
+
 console.log(passed + ' tests passed' + (process.exitCode ? ' (with failures)' : ''));

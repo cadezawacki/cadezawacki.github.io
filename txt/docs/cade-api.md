@@ -86,6 +86,24 @@ Cade.rowDrag({
 ```
 Classes while dragging: `body.row-dragging`, `.row-drag-src`, `.row-drag-ghost`, `.row-drop-on`.
 
+### The todo room — `Cade.todo` (Digest & Todo plugin, when enabled)
+How to read the todo room the way its list does. Kanban and Eisenhower use it
+when the open room is the todo room.
+| Call / event | Does |
+| --- | --- |
+| `isTodoRoom(name?)` | is this (default: the open room) the todo room |
+| `room()` / `digestRoom()` | the room names |
+| `sectionHead(line)` | `{name, key, style}` for a `[ GROUP ]` (or `# Group`) line, else `null` |
+| `heading(name)` | the heading line for a new group: `[ NAME ]` |
+| `splitBody(body)` | an item's text after its checkbox → `{text, suffix}`; `suffix` is the `" (2026-11-04 14:32 · Home › digest)"` metadata (keep it at the end) |
+| `toggleLine(line)` | the line ticked / unticked the todo room's way (`[x]` + a done stamp, no strike-through) |
+| `stamp(text)` | `text` + a fresh metadata suffix, for a new item |
+| `add(text, texts, group?)` | the room's text with new items filed like the list files them, or `null` |
+| `filterOn()` / `filterLabel()` | is the list's search / filter / All-Open-Done narrowing it; a short description |
+| `visibleLines(text)` | `{ line: 1 }` (0-based) for each todo item the filters leave, or `null` when nothing is filtered |
+| `clearFilters()` / `openList()` | reset the list's filters; show the list (in the room, or floating) |
+| `cade-todo-filter` (on `document`) | fired when the list's filters change |
+
 ### Hotkeys and macros (`window.CadeKeymap`, `txt/core/keymap.js`)
 Built-in commands, user hotkeys (each a list of steps: command, script, widget,
 macro, wait, insert text…) and named conditional macros. A module can run one:

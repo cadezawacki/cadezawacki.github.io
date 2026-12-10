@@ -415,3 +415,15 @@ body.dg-list-on .find-panel { display: none !important; }
   -webkit-text-decoration: none !important;
   cursor: inherit;
 }
+
+/* ---- the floating window (⋯ → Pop out, or the "Todo List" command) ---------------------- */
+.cade-panel.dg-panel { height: min(72vh, 640px); min-width: 280px; min-height: 260px; resize: both; overflow: hidden; }
+.cade-panel.dg-panel > .cade-panel-body { position: relative; flex: 1 1 auto; min-height: 0; padding: 0; overflow: hidden; }
+.dg-panel .dg { position: absolute; inset: 0; z-index: auto; background: var(--surface); }
+.dg-panel .dg-top { background: var(--surface); padding-top: 8px; }
+.dg-panel .dg-bar { margin: 0 8px; }
+.dg-panel .dg-search, .dg-panel .dg-ibtn { height: 38px; }
+.dg-panel .dg-ibtn { width: 38px; }
+.dg-panel .dg-list { padding-bottom: 56px; }
+.dg-panel .dg-undo { bottom: 12px; }
+@media (max-width: 600px) { .cade-panel.dg-panel { height: min(78dvh, 640px); resize: none; } }

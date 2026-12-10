@@ -311,4 +311,44 @@ test('no board: single heading / deep headings only', function () {
   assert.strictEqual(boardOf('#hashtag\n#another').b, null);
 });
 
+// ---- the todo room (Digest & Todo's Cade.todo, built here from its core) ----
+var DC = require('../../plugins/digest/digest-core.js');
+var TODO = {
+  sectionHead: function (l) { var h = DC.sectionHead(l); return h ? { name: h.name, key: DC.normGroup(h.name) } : null; },
+  heading: function (n) { return '[ ' + DC.normGroup(n) + ' ]'; },
+  splitBody: function (b) { var c = String(b).replace(/̶/g, ''), r = DC.splitMeta(c); return r.meta ? { text: r.text, suffix: c.slice(r.text.length) } : { text: String(b).replace(/[ \t]+$/, ''), suffix: '' }; },
+  toggleLine: function (l) { return DC.toggleLine(l, { stamp: true, now: '2026-12-10 09:00' }); },
+  stamp: function (t) { return t + ' (2026-12-10 09:00 · todo)'; },
+  add: function (text, texts) {
+    var es = [];
+    texts.forEach(function (t) { DC.extract(t, { mode: 'room' }).entries.forEach(function (e) { e.meta = { at: '2026-12-10 09:00', ws: '', room: 'todo', done: '', extra: [] }; es.push(e); }); });
+    var r = DC.insertEntries(text, es, { groups: [] });
+    return r.added.length ? r.text : null;
+  },
+};
+var TDOC = '[ WORK ]\n[ ] send invoice (2026-12-01 10:00 · Home › digest)\n[ ] call bob\n\n[ HOME ]\n[ ] fix sink ¥errand (2026-12-02 08:00 · digest)\n';
+
+test('todo room: groups are columns, metadata stays out of the text', function () {
+  var P = M.parse(TDOC, { todo: TODO }), b = M.board(P, P.groups[M.pickBoard(P, null, null, null, null)]);
+  assert.deepStrictEqual(names(b), ['WORK', 'HOME']);
+  assert.strictEqual(b.columns[0].cards[0].text, 'send invoice');
+  assert.strictEqual(b.columns[1].cards[0].text, 'fix sink ¥errand');
+});
+test('todo room: move, tick, edit, add, rename keep its format', function () {
+  var P = M.parse(TDOC, { todo: TODO }), b = M.board(P, P.groups[0]);
+  var t = apply(TDOC, M.moveCard(P, b, 0, 0, 1, null));
+  assert.ok(/\[ HOME \]\n\[ \] fix sink ¥errand \(2026-12-02 08:00 · digest\)\n\[ \] send invoice \(2026-12-01 10:00 · Home › digest\)/.test(t), t);
+  t = apply(TDOC, M.toggleCheck(P, b, 0, 0));
+  assert.ok(t.indexOf('[x] send invoice (2026-12-01 10:00 · Home › digest · ✓ 2026-12-10 09:00)') >= 0, t);
+  assert.ok(!/̶/.test(t));
+  t = apply(TDOC, M.editCard(P, b, 0, 0, 'send the invoice'));
+  assert.ok(t.indexOf('[ ] send the invoice (2026-12-01 10:00 · Home › digest)') >= 0, t);
+  t = apply(TDOC, M.addCards(P, b, 1, ['buy milk']));
+  assert.ok(t.indexOf('[ ] buy milk (2026-12-10 09:00 · todo)') >= 0, t);
+  t = apply(TDOC, M.renameColumn(P, b, 1, 'house'));
+  assert.ok(t.indexOf('[ HOUSE ]') >= 0 && t.indexOf('## ') < 0, t);
+  t = apply(TDOC, M.addColumn(P, b, 'later'));
+  assert.ok(/\[ LATER \]/.test(t), t);
+});
+
 console.log(passed + ' tests passed' + (process.exitCode ? ' (with failures)' : ''));
