@@ -104,6 +104,31 @@ CL.list().forEach(function (def) {
   });
 });
 
+// Ciphers with options: every suggested choice (and a typed one) must encode
+// the battery and decode back, whatever was chosen.
+CL.list().filter(function (d) { return d.options; }).forEach(function (def) {
+  check(def.id + ': options', function () {
+    def.options.forEach(function (o) {
+      assert.ok(o.choices.length && o.choices.length <= 16, o.id + ': 1–16 choices');
+      assert.ok(o.choices.indexOf(o.def) >= 0, o.id + ': the default should be one of the choices');
+      assert.deepStrictEqual(CL.opts(def, {}), CL.opts(def, null), 'opts() defaults');
+      o.choices.concat(['typed by hand', '']).forEach(function (v) {
+        var saved = {}; saved[o.id] = v;
+        var cur = CL.opts(def, saved);
+        assert.strictEqual(cur[o.id], v.trim() ? v : o.def, 'opts() keeps a usable value, else the default');
+        BATTERY.forEach(function (input) {
+          var out = def.encode(input, cur);
+          validate(def, out, input);
+          if (!def.decode || def.fuzzy || input === '') return;
+          var back = def.decode(CL.kind(out) === 'glyphs' ? out.tokens : out);
+          var want = def.norm ? def.norm(input) : input;
+          assert.ok(sameOut(back, want), o.id + '=' + JSON.stringify(v) + ': round trip of ' + JSON.stringify(input) + ' gave ' + JSON.stringify(back));
+        });
+      });
+    });
+  });
+});
+
 CL.glyphList().forEach(function (set) {
   check('glyph set ' + set.id, function () {
     assert.ok(set.name, 'glyph set needs a name');

@@ -128,7 +128,23 @@ dec('tag-chars', 'x󠁈y󠁩', 'Hi');
 
 // Emoji variation selectors: 'H' 0x48 → U+E0138, 'i' 0x69 → U+E0159,
 // '\n' 0x0A → U+FE0A.
-both('emoji-hide', 'Hi\n', '🙂󠄸󠅙︊');
+both('emoji-hide', 'Hi\n', '🙂\uFE0F󠄸󠅙︊');
+// A chosen carrier: an emoji keeps its own U+FE0F, which decode skips; text
+// works as a carrier too; stray selectors in it are dropped.
+(function () {
+  var d = CL.get('emoji-hide'), vs = '\uDB40\uDD38\uDB40\uDD59';
+  eq('carrier heart', d.encode('Hi', { carrier: '❤️' }), '❤\uFE0F' + vs);
+  eq('carrier word', d.encode('Hi', { carrier: ' ok ' }), 'ok\uFE0F' + vs);
+  eq('carrier stray selectors', d.encode('Hi', { carrier: '\uFE0E🐱\uDB40\uDD00' }), '🐱\uFE0F' + vs);
+  eq('carrier empty → default', d.encode('Hi', { carrier: '  ' }), '🙂\uFE0F' + vs);
+  eq('carrier capped at 16', Array.from(d.encode('x', { carrier: 'abcdefghijklmnopqrstuvwxyz' })).length, 18);
+  ['❤️', '🏳️‍🌈', '1️⃣', '👩🏽‍💻', 'ok', '⭐'].forEach(function (c) {
+    var m = 'Meet at 9\u000F\n日本 🙂';
+    eq('round trip via ' + c, d.decode('see: ' + d.encode(m, { carrier: c }) + ' ❤️ bye'), m);
+  });
+  // A byte 15 (U+000F) first in the message survives: it follows the carrier's U+FE0F.
+  eq('leading U+000F', d.decode(d.encode('\u000Fx')), '\u000Fx');
+})();
 dec('emoji-hide', 'look 🙂󠄸󠅙 ok', 'Hi');
 
 // Whitespace: "A" = 01000001; a line with trailing spaces trimmed still reads.
