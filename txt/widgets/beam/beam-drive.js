@@ -907,9 +907,10 @@
   // ---- fetching files into this browser ---------------------------------------------------------------
   // One fetch session at a time, shown as one progress bar: the files asked for go in batches — up to BATCH_FILES
   // files and BATCH_BYTES in one beam (a file bigger than that goes on its own, gzipped there when it helps) —
-  // one batch after another. More asked for while it runs join the same session.
+  // one batch after another. More asked for while it runs join the same session, which also remembers the files that
+  // came (their held ids, in order — the widget offers Copy / Download for them on the bar).
   var BATCH_FILES = 40, BATCH_BYTES = DC.BIG;
-  var FS = null;       // { active, files, bytes, done, doneBytes, failed, failedBytes, errors, queue, cur, t0 }
+  var FS = null;       // { active, files, bytes, done, doneBytes, failed, failedBytes, errors, arrived, queue, cur, t0 }
   var fstate = {};     // key → { state: 'queued' | 'coming' | 'saving' | 'error', err }
   function busyKey(k) { var f = fstate[k]; return !!(f && f.state !== 'error'); }
   // → '' when asked (or nothing new to ask for), else why it can't be.
@@ -924,7 +925,7 @@
     if (why) return why;
     list = list.filter(function (e) { return !busyKey(e.key); });
     if (!list.length) return '';
-    if (!FS || !FS.active) FS = { active: true, files: 0, bytes: 0, done: 0, doneBytes: 0, failed: 0, failedBytes: 0, errors: [], queue: [], cur: null, t0: now() };
+    if (!FS || !FS.active) FS = { active: true, files: 0, bytes: 0, done: 0, doneBytes: 0, failed: 0, failedBytes: 0, errors: [], arrived: [], queue: [], cur: null, t0: now() };
     var b = null;
     list.forEach(function (e) {
       fstate[e.key] = { state: 'queued' };
@@ -938,7 +939,7 @@
     return '';
   }
   function batchOf(did, es) {
-    var b = { did: did, keys: [], entries: {}, bytes: 0, got: {}, o: '', over: false, miss: null };
+    var b = { did: did, keys: [], entries: {}, bytes: 0, got: {}, o: '', over: false, miss: null, sess: FS };
     es.forEach(function (e) { b.keys.push(e.key); b.entries[e.key] = e; b.bytes += e.size; });
     return b;
   }
@@ -1044,7 +1045,7 @@
     return {
       active: FS.active, files: FS.files, bytes: FS.bytes, done: FS.done, failed: FS.failed, cancelled: !!FS.cancelled,
       got: Math.min(got, FS.bytes), pct: FS.bytes ? Math.min(100, got * 100 / FS.bytes) : (FS.active ? 0 : 100),
-      state: st, prep: prep, host: b && asked[b.o] ? asked[b.o].host : '', errors: FS.errors.slice(-5), t0: FS.t0
+      state: st, prep: prep, host: b && asked[b.o] ? asked[b.o].host : '', errors: FS.errors.slice(-5), arrived: FS.arrived.slice(), t0: FS.t0
     };
   }
   function onGet(from, m) {
@@ -1073,6 +1074,8 @@
         HL.list[id] = { id: id, did: a.did, key: e.key, path: e.path, name: e.name, size: b.size, mime: mime,
           fp: e.fp, mtime: e.mtime, at: now(), host: a.host, folder: a.folder };
         if (a.batch) a.batch.got[e.key] = true;
+        var ss = a.batch && a.batch.sess;
+        if (ss && ss.arrived.indexOf(id) < 0) ss.arrived.push(id);
         return saveHeld();
       });
     }).catch(function (err) {
