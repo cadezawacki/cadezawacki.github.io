@@ -8,9 +8,10 @@
  * below the folder at once; sort by name, size, modified or kind. A folder is
  * listed while something in it gets through the filters (its count, size and
  * date are of those); an empty one only while neither kind nor time is set.
- * "On this device" splits the list: ticked, only the files kept here;
- * unticked, only the ones that aren't (or are here in an older version) — so
- * a file you get leaves the list once it's here. A search understands
+ * "On this device" has three settings: Off (the default) lists only the
+ * files that aren't here (or are here in an older version) — so a file you
+ * get leaves the list once it's here; On lists only the files kept here;
+ * All lists both. A search understands
  * modified-time conditions: > >= < <= = and a date, with or without a space
  * (report >=2026-11-01 <12/1/2026, =today, >2026-12-01 9:30).
  *
@@ -92,7 +93,9 @@
   }
 
   // ---- state --------------------------------------------------------------------------------------------
-  var prefs = { did: '', sort: 'name', desc: false, kind: 'all', age: '1h', here: false, deep: false, scope: 'folder' };
+  var prefs = { did: '', sort: 'name', desc: false, kind: 'all', age: '1h', place: 'away', deep: false, scope: 'folder' };
+  // "On this device": away (only what isn't here) | here (only what is) | all. Was a tick, `here` (true: here, false: away).
+  var PLACES = [['away', 'Off', 'Only the files that aren’t on this device yet'], ['here', 'On', 'Only the files on this device'], ['all', 'All', 'Every file, on this device or not']];
   // `age` was `when` (any | day | week | month | year): a choice made then carries over — but not "any", the old
   // default, which can't be told from a choice; the new default (the past hour) takes its place.
   var OLD_WHEN = { day: '24h', week: 'week', month: 'month', year: 'any' };
@@ -101,7 +104,9 @@
       var p = JSON.parse(Cade.store.get(PREFS_KEY) || 'null');
       if (p) for (var k in prefs) if (k in p) prefs[k] = p[k];
       if (p && !('age' in p) && OLD_WHEN[p.when]) prefs.age = OLD_WHEN[p.when];
+      if (p && !('place' in p) && typeof p.here === 'boolean') prefs.place = p.here ? 'here' : 'away';
     } catch (e) {}
+    if (!PLACES.some(function (x) { return x[0] === prefs.place; })) prefs.place = 'away';
     if (!Object.prototype.hasOwnProperty.call(AGE_MS, prefs.age)) prefs.age = '1h';
   }
   function savePrefs() { try { Cade.store.set(PREFS_KEY, JSON.stringify(prefs)); } catch (e) {} }
@@ -164,7 +169,8 @@
           '<div class="dv-more">' +
             '<select class="dv-when" aria-label="Modified">' + AGES.map(function (w) { return '<option value="' + w[0] + '">' + w[1] + '</option>'; }).join('') + '</select>' +
             '<label class="dv-tick"><input type="checkbox" class="dv-deep"> Subfolders too</label>' +
-            '<label class="dv-tick dv-heret"><input type="checkbox" class="dv-here"> On this device</label>' +
+            '<span class="dv-place"><span class="dv-place-l">On this device</span><span class="dv-seg" role="group" aria-label="On this device">' +
+              PLACES.map(function (x) { return '<button type="button" data-place="' + x[0] + '" title="' + x[2] + '">' + x[1] + '</button>'; }).join('') + '</span></span>' +
             '<label class="dv-tick dv-hidt" hidden title="Files you hid in this browser — tick to list them again (and unhide them)"><input type="checkbox" class="dv-showhid"> <span>Show hidden (<span class="dv-hidn">0</span>)</span></label>' +
           '</div>' +
         '</div>' +
@@ -234,7 +240,8 @@
       if (!showHidden && hid[low(e.path)] === 1) return false;
       if (d.mine) return true;   // a drive on this computer: all of it is here
       var h = heldOf(e, hm);
-      return prefs.here ? !!h : !h || stale(h, e);   // ticked: only what's here; else what isn't (or is, in an older version)
+      if (prefs.place === 'all') return true;
+      return prefs.place === 'here' ? !!h : !h || stale(h, e);   // on: only what's here; off: what isn't (or is, in an older version)
     };
   }
   // Per folder (lower-case path): how many files are below it, and of those, how many get through — their size, latest date.
@@ -264,7 +271,7 @@
         if (ql && e.path.toLowerCase().indexOf(ql) < 0) return false;
         return e.dir ? !pq.conds.length : pq.test(e.mtime);   // a date condition is about files
       });
-    } else if (prefs.deep || prefs.here) {
+    } else if (prefs.deep || prefs.place === 'here') {
       list = D.under(d.entries, dir);
     } else {
       var tr = D.tree(d.entries, dir);
@@ -279,7 +286,7 @@
       return { dir: true, name: e.name, path: e.path, files: st.files, size: st.size, mtime: st.mtime };
     }).filter(Boolean);
     pass = ok;
-    return { rows: D.sortRows(list, prefs.sort, prefs.desc), hm: hm, all: all, any: any, flat: !!(searching || prefs.deep || prefs.here), pq: pq };
+    return { rows: D.sortRows(list, prefs.sort, prefs.desc), hm: hm, all: all, any: any, flat: !!(searching || prefs.deep || prefs.place === 'here'), pq: pq };
   }
   // The files a row stands for: itself, or what's under a folder that gets through the filters.
   function filesOf(d, row) { return row.dir ? D.under(d.entries, row.path).filter(pass) : [row]; }
@@ -358,7 +365,8 @@
     el.lk.title = 'Have ' + (d.mine ? 'this computer' : d.host) + ' download a file from the web into ' + (dir ? '“' + dir + '”' : 'the top of the drive') +
       (d.ready ? '' : ' — once it’s back') + ' (or drop a link on this panel)';
     el.up.title = d.ready ? 'Send files from this device into ' + (dir ? '“' + dir + '”' : 'the top of the drive') + ' — or drop them on this panel' : d.host + ' can’t take files right now';
-    el.heret.title = d.mine ? 'Everything in this computer’s own drive is on this device' : 'Ticked: only the files on this device · unticked: only the ones that aren’t here yet';
+    el.place.title = d.mine ? 'Everything in this computer’s own drive is on this device' : '';
+    P.querySelectorAll('[data-place]').forEach(function (b) { var on = b.getAttribute('data-place') === prefs.place; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
     var nh = hiddenCount(d);
     if (!nh) showHidden = false;
     el.hidt.hidden = !nh;
@@ -462,7 +470,7 @@
     var w = [];
     if (AGE_MS[prefs.age]) w.push(AGE_LABEL[prefs.age].toLowerCase());
     if (prefs.kind !== 'all') KINDS.forEach(function (k) { if (k[0] === prefs.kind) w.push(k[1].toLowerCase()); });
-    if (!d.mine) w.push(prefs.here ? 'on this device' : 'not on this device yet');
+    if (!d.mine && prefs.place !== 'all') w.push(prefs.place === 'here' ? 'on this device' : 'not on this device yet');
     return w.join(' · ') || 'all of it hidden here';
   }
   function visibleFiles(d) {
@@ -982,9 +990,10 @@
     render();
   }
   function onClick(e) {
-    var t = e.target.closest ? e.target.closest('[data-act],[data-kind],[data-sort]') : null;
+    var t = e.target.closest ? e.target.closest('[data-act],[data-kind],[data-sort],[data-place]') : null;
     if (!t || !P.contains(t) || el.dialog.contains(t)) return;
     if (t.hasAttribute('data-kind')) { prefs.kind = t.getAttribute('data-kind'); savePrefs(); render(); return; }
+    if (t.hasAttribute('data-place')) { prefs.place = t.getAttribute('data-place'); savePrefs(); render(); return; }
     if (t.hasAttribute('data-sort')) {
       var c = t.getAttribute('data-sort');
       if (prefs.sort === c) prefs.desc = !prefs.desc; else { prefs.sort = c; prefs.desc = c === 'size' || c === 'mtime'; }
@@ -1158,9 +1167,9 @@
     el = {
       top: q$('.dv-top'), tools: q$('.dv-tools'), crumbs: q$('.dv-crumbs'), q: q$('.dv-q'), qhint: q$('.dv-qhint'), scope: q$('.dv-scope'), up: q$('[data-act="up"]'), mk: q$('[data-act="mkdir"]'),
       lk: q$('[data-act="link-add"]'), links: q$('.dv-links'), hostAdv: q$('.dv-host-adv'),
-      when: q$('.dv-when'), deep: q$('.dv-deep'), here: q$('.dv-here'), table: q$('.dv-table'), rows: q$('.dv-rows'), sum: q$('.dv-sum'), allsel: q$('.dv-allsel'),
+      when: q$('.dv-when'), deep: q$('.dv-deep'), place: q$('.dv-place'), table: q$('.dv-table'), rows: q$('.dv-rows'), sum: q$('.dv-sum'), allsel: q$('.dv-allsel'),
       selbar: q$('.dv-selbar'), fetch: q$('.dv-fetch'), fetchBar: q$('.dv-fetch-bar'), got: q$('.dv-got'), zip: q$('.dv-zip'), ups: q$('.dv-ups'),
-      heret: q$('.dv-heret'), hidt: q$('.dv-hidt'), showHid: q$('.dv-showhid'), hidn: q$('.dv-hidn'),
+      hidt: q$('.dv-hidt'), showHid: q$('.dv-showhid'), hidn: q$('.dv-hidn'),
       held: q$('.dv-held'), heldSum: q$('.dv-held summary'), heldList: q$('.dv-held-list'), host: q$('.dv-host'), hostBody: q$('.dv-host-body'),
       file: q$('.dv-picker'), dialog: q$('.dv-dialog')
     };
@@ -1176,8 +1185,6 @@
     el.when.addEventListener('change', function () { prefs.age = el.when.value; savePrefs(); render(); });
     el.deep.checked = prefs.deep;
     el.deep.addEventListener('change', function () { prefs.deep = el.deep.checked; savePrefs(); render(); });
-    el.here.checked = prefs.here;
-    el.here.addEventListener('change', function () { prefs.here = el.here.checked; savePrefs(); render(); });
     el.showHid.addEventListener('change', function () {
       showHidden = el.showHid.checked;
       var d = view && cur();
