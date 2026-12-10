@@ -303,11 +303,53 @@
     return out.join(' ').toUpperCase();
   }
 
+  // A photo reading, tidied by sense: where the reader wasn't sure of a
+  // symbol, the close runner-up that makes the message read as English wins.
+  // items: tokens, a symbol as { sym, alts: [{ c, sim }] } (alts best first).
+  // Returns { toks, key, changed: [item index] } (key −1: too short to judge).
+  var CLOSE = 0.12;
+  function correct(items) {
+    var toks = items.map(function (it) { return it && typeof it === 'object' ? it.sym : it; });
+    if (symCount(toks) < 6) return { toks: toks, key: -1, changed: [] };
+    var simOf = function (it, c) {
+      for (var k = 0; k < it.alts.length; k++) if (it.alts[k].c === c) return it.alts[k].sim;
+      return it.alts[it.alts.length - 1].sim;
+    };
+    var margin = function (i) { var a = items[i].alts; return a[0].sim - a[1].sim; };
+    var order = [];
+    items.forEach(function (it, i) { if (it && typeof it === 'object' && it.alts && it.alts.length > 1 && margin(i) < CLOSE) order.push(i); });
+    order.sort(function (a, b) { return margin(a) - margin(b); });
+    order = order.slice(0, 40);
+    var best = null;
+    rank(toks).slice(0, 3).forEach(function (r) {
+      var key = r.key, cur = toks.slice(), f = fitness(decode(cur, key)).score;
+      for (var pass = 0; pass < 2; pass++) {
+        var any = false;
+        order.forEach(function (i) {
+          var it = items[i], top = it.alts[0].sim, now = simOf(it, cur[i]), pick = null, gain = 0;
+          it.alts.slice(0, 4).forEach(function (a) {
+            if (a.c === cur[i] || top - a.sim > CLOSE) return;
+            var t = cur.slice(); t[i] = a.c;
+            // the English gained must outweigh how much worse the shape fits
+            var f2 = fitness(decode(t, key)).score, g = f2 - f - 0.6 * (now - a.sim);
+            if (g > gain + 0.004) { gain = g; pick = { c: a.c, f: f2 }; }
+          });
+          if (pick) { cur[i] = pick.c; f = pick.f; any = true; }
+        });
+        if (!any) break;
+      }
+      if (!best || f > best.f) best = { toks: cur, key: key, f: f };
+    });
+    var changed = [];
+    best.toks.forEach(function (t, i) { if (t !== toks[i]) changed.push(i); });
+    return { toks: best.toks, key: best.key, changed: changed };
+  }
+
   var ENGINE = {
     ALPHA: ALPHA, SYMS: SYMS, AUTO: AUTO,
     parse: parse, serialize: serialize, symCount: symCount, letterFor: letterFor, symFor: symFor,
     decode: decode, encode: encode, wordsOf: wordsOf, isWord: isWord, segment: segment, fitness: fitness,
-    rank: rank, confidence: confidence, readsAs: readsAs
+    rank: rank, confidence: confidence, readsAs: readsAs, correct: correct
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = ENGINE;
 
@@ -381,6 +423,7 @@
   if (typeof window === 'undefined' || typeof window.Cade === 'undefined') return;
   var Cade = window.Cade;
   Cade.loadCSS('decpuzzle.css');
+  var SCAN_URL = Cade.asset('decpuzzle-scan.js');   // resolve now, while the module folder is known
 
   var NAME = 'December Puzzle Decoder';
   var PANEL_ID = 'decpuzzle-panel';
@@ -391,6 +434,7 @@
   var IC_HELP = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.3 9.2a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.4-2.7 4.1"/><circle cx="12" cy="17.6" r=".6" fill="currentColor"/></svg>';
   var IC_BACK = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 6H9l-6 6 6 6h12z"/><path d="M17 9.5l-5 5M12 9.5l5 5"/></svg>';
   var IC_UNDO = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>';
+  var IC_CAM = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg>';
   var IC_ENTER = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 5v7a3 3 0 0 1-3 3H5"/><path d="M9 11l-4 4 4 4"/></svg>';
 
   // ---- saved state ----
@@ -577,6 +621,7 @@
         ' title="' + esc(tip) + '">' + esc(m.name) + '</button>';
     }).join('');
     h += '<button type="button" class="dp-chip dp-new" data-a="new" title="New message" aria-label="New message">+</button>';
+    h += '<button type="button" class="dp-chip dp-scanbtn" data-a="scan" title="Read a strip from a photo (or paste / drop a picture here)">' + IC_CAM + '<span>Photo</span></button>';
     h += '<button type="button" class="dp-chip dp-del" data-a="delete" title="Delete this message" aria-label="Delete this message">' +
       '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>';
     S.msgsEl.innerHTML = h;
@@ -586,7 +631,8 @@
     var k = effKey(), toks = S.toks, h = '', i;
     var caret = '<span class="dp-caret" aria-hidden="true"></span>';
     if (!toks.length) {
-      S.tapeEl.innerHTML = caret + '<span class="dp-ph">Tap the symbols in order, as they appear on the strip. Use <b>␣</b> between words.</span>';
+      S.tapeEl.innerHTML = caret + '<span class="dp-ph">Tap the symbols in order, as they appear on the strip. Use <b>␣</b> between words. ' +
+        'Or <button type="button" class="dp-link" data-a="scan">read it from a photo</button>.</span>';
       return;
     }
     for (i = 0; i < toks.length; i++) {
@@ -753,6 +799,475 @@
     setKey(k);
   }
 
+  // ================= reading a photo =================
+  // The reader (decpuzzle-scan.js) is loaded the first time a photo is read.
+  var READ_SIDE = 3200;    // photos are handed to the reader at most this size
+  var UNSURE = 0.04;       // a symbol this close to its runner-up is flagged
+  var scanLib = null, scanLoading = null;
+  function loadScanner() {
+    if (scanLib) return Promise.resolve(scanLib);
+    if (window.__cadeDecPuzzleScan) { scanLib = window.__cadeDecPuzzleScan; return Promise.resolve(scanLib); }
+    if (scanLoading) return scanLoading;
+    scanLoading = new Promise(function (resolve, reject) {
+      var s = document.createElement('script');
+      s.src = SCAN_URL;
+      s.async = true;
+      s.onload = function () {
+        if (window.__cadeDecPuzzleScan) { scanLib = window.__cadeDecPuzzleScan; resolve(scanLib); }
+        else { scanLoading = null; reject(new Error('reader')); }
+      };
+      s.onerror = function () { scanLoading = null; s.remove(); reject(new Error('reader')); };
+      document.head.appendChild(s);
+    });
+    return scanLoading;
+  }
+  // A picture file → a canvas of it, at most READ_SIDE on its longer side (an
+  // <img> applies the photo's own rotation, so phone pictures stand upright).
+  function photoCanvas(file) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(file), im = new Image();
+      im.onload = function () {
+        URL.revokeObjectURL(url);
+        var w = im.naturalWidth, h = im.naturalHeight;
+        if (!w || !h) { reject(new Error('picture')); return; }
+        var f = Math.min(1, READ_SIDE / Math.max(w, h)), c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(w * f)); c.height = Math.max(1, Math.round(h * f));
+        var ctx = c.getContext('2d', { willReadFrequently: true });
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(im, 0, 0, c.width, c.height);
+        resolve(c);
+      };
+      im.onerror = function () { URL.revokeObjectURL(url); reject(new Error('picture')); };
+      im.src = url;
+    });
+  }
+  function isImageFile(f) { return !!f && (/^image\//.test(f.type || '') || (!f.type && /\.(jpe?g|png|gif|webp|bmp|heic|heif|avif)$/i.test(f.name || ''))); }
+  function firstImage(list) {
+    for (var i = 0; list && i < list.length; i++) if (isImageFile(list[i])) return list[i];
+    return null;
+  }
+
+  function pickPhoto() {
+    if (!S) return;
+    S.fileEl.value = '';
+    S.fileEl.click();
+  }
+  function startScan(file) {
+    if (!S) return;
+    if (!isImageFile(file)) { Cade.showToast('That isn’t a picture', 'error', 1800); return; }
+    openScanView();
+    var tok = S.scanTok = {};
+    S.scan.src = null; S.scan.reads = []; S.scan.pick = null;
+    paintPhoto(); paintReads();
+    scanStatus('Reading the photo…', 'busy');
+    Promise.all([loadScanner(), photoCanvas(file)]).then(function (r) {
+      if (!S || S.scanTok !== tok) return;
+      S.scan.src = r[1];
+      paintPhoto();
+      runScan(tok, null);
+    }, function (e) {
+      if (!S || S.scanTok !== tok) return;
+      scanStatus(e && e.message === 'picture' ? 'That picture couldn’t be opened.' : 'The photo reader didn’t load — check the connection and try again.', 'err');
+    });
+  }
+  // Read the whole photo, or just the part inside `box` (photo pixels).
+  function runScan(tok, box) {
+    scanStatus(box ? 'Reading that part…' : 'Reading the photo…', 'busy');
+    S.scan.el.classList.add('busy');
+    setTimeout(function () {   // let the status paint first: reading takes a moment
+      if (!S || S.scanTok !== tok || !S.scan) return;
+      S.scan.el.classList.remove('busy');
+      var c = S.scan.src, res;
+      try { res = scanLib.scan(c.getContext('2d').getImageData(0, 0, c.width, c.height), box ? { box: box } : null); }
+      catch (e) { scanStatus('Something went wrong reading that photo.', 'err'); return; }
+      S.scan.reads = res.strips.map(makeRead);
+      S.scan.pick = null;
+      var n = S.scan.reads.length;
+      scanStatus(!n ? '' : n === 1 ? 'Found 1 strip' : 'Found ' + n + ' strips', '');
+      paintPhoto(); paintReads();
+    }, 40);
+  }
+  // A strip as read → editable items: symbols ({ sym, alts, g, unsure, fixed }),
+  // ' ' and '\n'; the clue number (if any) kept to one side as the name.
+  function makeRead(r) {
+    var items = [];
+    r.lines.forEach(function (l, li) {
+      if (li && items.length) items.push('\n');
+      l.forEach(function (g) {
+        if (g.gap && items.length && items[items.length - 1] !== '\n') items.push(' ');
+        items.push({ sym: g.sym, alts: g.cands, conf: g.conf, g: g });
+      });
+    });
+    tidyRead(items);
+    return { r: r, items: items, lab: r.label ? { text: r.label, glyphs: r.labelGlyphs || [] } : null, name: r.label ? '#' + r.label : '', on: true };
+  }
+  // Sense-check the reading again (after it was read, or a symbol was changed).
+  function tidyRead(items) {
+    items.forEach(function (it) { if (isItem(it) && !it.edited) { it.fixed = false; it.unsure = false; if (it.orig != null) it.sym = it.orig; } });
+    var fix = correct(items.map(function (it) { return isItem(it) && it.edited ? { sym: it.sym, alts: [{ c: it.sym, sim: 1 }] } : it; }));
+    items.forEach(function (it, i) {
+      if (!isItem(it) || it.edited) return;
+      if (fix.toks[i] !== it.sym) { it.orig = it.sym; it.sym = fix.toks[i]; it.fixed = true; }
+      else it.unsure = it.conf < UNSURE;
+    });
+  }
+  function isItem(it) { return !!it && typeof it === 'object'; }
+  function readToks(rd) { return rd.items.map(function (it) { return isItem(it) ? it.sym : it; }); }
+  // keep gaps and breaks tidy after an edit: none leading or trailing, none doubled
+  function cleanItems(items) {
+    for (var i = 0; i < items.length;) {
+      var it = items[i], prev = i ? items[i - 1] : null;
+      if (!isItem(it) && (!prev || !isItem(prev) || i === items.length - 1)) { items.splice(i, 1); if (i) i--; continue; }
+      i++;
+    }
+    while (items.length && !isItem(items[items.length - 1])) items.pop();
+  }
+
+  function openScanView() {
+    if (S.scan) return;
+    var el = document.createElement('div');
+    el.className = 'dp-scan';
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-label', 'Read a photo');
+    el.innerHTML =
+      '<div class="dp-shead"><b>Read a photo</b><span class="dp-sstat" aria-live="polite"></span>' +
+        '<button type="button" class="dp-sx" data-a="scanclose" title="Close (Esc)" aria-label="Close">×</button></div>' +
+      '<div class="dp-sbody">' +
+        '<div class="dp-sphoto"><canvas class="dp-scv" hidden></canvas></div>' +
+        '<div class="dp-shint" hidden>Not quite? Drag a box on the photo around one strip to read just that.</div>' +
+        '<div class="dp-scards"></div>' +
+      '</div>' +
+      '<div class="dp-sfoot"></div>' +
+      '<div class="dp-spick" hidden></div>';
+    S.body.appendChild(el);
+    S.panel.classList.add('dp-scanning');
+    S.scan = {
+      el: el, statEl: el.querySelector('.dp-sstat'), photoWrap: el.querySelector('.dp-sphoto'), photoEl: el.querySelector('.dp-scv'),
+      hintEl: el.querySelector('.dp-shint'), cardsEl: el.querySelector('.dp-scards'), footEl: el.querySelector('.dp-sfoot'),
+      pickEl: el.querySelector('.dp-spick'), src: null, reads: [], pick: null, drag: null
+    };
+    var cv = S.scan.photoEl;
+    cv.addEventListener('pointerdown', onPhotoDown);
+    cv.addEventListener('pointermove', onPhotoMove);
+    cv.addEventListener('pointerup', onPhotoUp);
+    cv.addEventListener('pointercancel', onPhotoUp);
+    el.addEventListener('input', function (e) {
+      var t = e.target, card = t.closest && t.closest('.dp-scard');
+      if (!card || !S.scan) return;
+      var rd = S.scan.reads[+card.getAttribute('data-r')];
+      if (!rd) return;
+      if (t.classList.contains('dp-sname')) rd.name = t.value;
+      else if (t.classList.contains('dp-son')) { rd.on = t.checked; card.classList.toggle('off', !rd.on); paintPhoto(); paintScanFoot(); }
+    });
+  }
+  function closeScan() {
+    if (!S || !S.scan) return;
+    S.scanTok = null;
+    S.scan.el.remove();
+    S.scan = null;
+    S.panel.classList.remove('dp-scanning');
+    focusBody();
+  }
+  function scanStatus(msg, kind) {
+    if (!S || !S.scan) return;
+    S.scan.statEl.textContent = msg;
+    S.scan.statEl.className = 'dp-sstat' + (kind ? ' ' + kind : '');
+    if (kind === 'err') { S.scan.cardsEl.innerHTML = ''; S.scan.footEl.innerHTML = footHtml(0); }
+  }
+
+  // ---- the photo, with what was found outlined ----
+  function cssVar(name, dflt) {
+    try { return getComputedStyle(S.panel).getPropertyValue(name).trim() || dflt; } catch (e) { return dflt; }
+  }
+  function paintPhoto() {
+    var sc = S && S.scan;
+    if (!sc) return;
+    var src = sc.src, cv = sc.photoEl;
+    cv.hidden = !src;
+    sc.hintEl.hidden = !src || !!sc.busy;
+    if (!src) return;
+    var wrapW = sc.photoWrap.clientWidth || 300;
+    var maxH = Math.max(150, Math.min(340, (S.panel.clientHeight || 640) * 0.36));
+    var f = Math.min(wrapW / src.width, maxH / src.height), dpr = Math.min(2, window.devicePixelRatio || 1);
+    var W = Math.max(1, Math.round(src.width * f)), H = Math.max(1, Math.round(src.height * f));
+    if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+    cv.style.width = W + 'px';
+    var ctx = cv.getContext('2d'), k = f * dpr;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    ctx.setTransform(k, 0, 0, k, 0, 0);
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(src, 0, 0);
+    var accent = cssVar('--accent', '#2563eb'), warn = cssVar('--warning', '#d97706');
+    var poly = function (pts) { ctx.beginPath(); pts.forEach(function (p, i) { if (i) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); }); ctx.closePath(); };
+    (sc.reads || []).forEach(function (rd, ri) {
+      var r = rd.r, pts = scanLib.glyphCorners(r, { x0: 0, y0: 0, x1: r.w - 1, y1: r.h - 1 });
+      ctx.lineWidth = 2.5 / f; ctx.strokeStyle = rd.on ? accent : 'rgba(140,140,140,0.9)';
+      poly(pts); ctx.stroke();
+      // its number, where reading starts
+      var rr = 10 / f;
+      ctx.fillStyle = rd.on ? accent : 'rgba(140,140,140,0.95)';
+      ctx.beginPath(); ctx.arc(pts[0][0], pts[0][1], rr, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.font = '700 ' + Math.round(12 / f) + 'px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(String(ri + 1), pts[0][0], pts[0][1] + 0.5 / f);
+    });
+    if (sc.pick) {
+      var rd = sc.reads[sc.pick.ri], gls = sc.pick.i === 'lab' ? (rd.lab ? rd.lab.glyphs : []) : [rd.items[sc.pick.i] && rd.items[sc.pick.i].g];
+      gls.forEach(function (g) { if (!g) return; ctx.lineWidth = 3 / f; ctx.strokeStyle = warn; poly(scanLib.glyphCorners(rd.r, g)); ctx.stroke(); });
+    }
+    if (sc.drag && sc.drag.moved) {
+      var d = sc.drag;
+      ctx.setLineDash([6 / f, 4 / f]); ctx.lineWidth = 2 / f; ctx.strokeStyle = accent;
+      ctx.strokeRect(Math.min(d.x0, d.x1), Math.min(d.y0, d.y1), Math.abs(d.x1 - d.x0), Math.abs(d.y1 - d.y0));
+      ctx.setLineDash([]);
+    }
+  }
+  function photoPt(e) {
+    var sc = S.scan, r = sc.photoEl.getBoundingClientRect();
+    return { x: clamp((e.clientX - r.left) / r.width, 0, 1) * sc.src.width, y: clamp((e.clientY - r.top) / r.height, 0, 1) * sc.src.height };
+  }
+  function onPhotoDown(e) {
+    var sc = S && S.scan;
+    if (!sc || !sc.src || (e.button && e.button !== 0)) return;
+    e.preventDefault();
+    var p = photoPt(e);
+    sc.drag = { id: e.pointerId, x0: p.x, y0: p.y, x1: p.x, y1: p.y, cx: e.clientX, cy: e.clientY, moved: false };
+    try { sc.photoEl.setPointerCapture(e.pointerId); } catch (er) {}
+  }
+  function onPhotoMove(e) {
+    var sc = S && S.scan, d = sc && sc.drag;
+    if (!d || e.pointerId !== d.id) return;
+    var p = photoPt(e);
+    d.x1 = p.x; d.y1 = p.y;
+    if (!d.moved && Math.abs(e.clientX - d.cx) + Math.abs(e.clientY - d.cy) < 8) return;
+    d.moved = true;
+    if (!sc.raf) sc.raf = requestAnimationFrame(function () { if (S && S.scan) { S.scan.raf = 0; paintPhoto(); } });
+  }
+  function onPhotoUp(e) {
+    var sc = S && S.scan, d = sc && sc.drag;
+    if (!d || e.pointerId !== d.id) return;
+    sc.drag = null;
+    try { sc.photoEl.releasePointerCapture(e.pointerId); } catch (er) {}
+    var r = sc.photoEl.getBoundingClientRect(), f = r.width / sc.src.width;
+    var box = { x: Math.min(d.x0, d.x1), y: Math.min(d.y0, d.y1), w: Math.abs(d.x1 - d.x0), h: Math.abs(d.y1 - d.y0) };
+    if (!d.moved || box.w * f < 14 || box.h * f < 10) { paintPhoto(); return; }
+    runScan(S.scanTok, box);
+  }
+
+  // ---- what was read: a card per strip ----
+  function footHtml(n) {
+    var h = '<button type="button" class="dp-btn" data-a="scanmore">Another photo</button><span class="dp-sp"></span>';
+    if (!n) return h;
+    var cur = curMsg(), empty = !symCount(S.toks);
+    if (n === 1 && !empty) h += '<button type="button" class="dp-btn" data-a="scanreplace" title="Put it in the open message, in place of what is there">Replace “' + esc(cur.name) + '”</button>';
+    h += '<button type="button" class="dp-btn primary" data-a="scanuse">' + (n === 1 ? (empty ? 'Use it' : 'Add as new message') : 'Add ' + n + ' messages') + '</button>';
+    return h;
+  }
+  function usable() { return S.scan.reads.filter(function (rd) { return rd.on && symCount(readToks(rd)); }); }
+  function paintScanFoot() { if (S && S.scan) S.scan.footEl.innerHTML = footHtml(usable().length); }
+  function paintReads() {
+    var sc = S && S.scan;
+    if (!sc) return;
+    var reads = sc.reads, h;
+    if (!sc.src) h = '<div class="dp-sbusy"><i></i></div>';
+    else if (!reads.length) h = '<div class="dp-snone"><b>No symbols found.</b> Drag a box around the writing on the photo, or take a closer, sharper photo of the strip in good light.</div>';
+    else h = reads.map(function (rd, ri) { return cardHtml(rd, ri, reads.length); }).join('');
+    sc.cardsEl.innerHTML = h;
+    drawCrops(sc.cardsEl);
+    paintScanFoot();
+  }
+  function cardHtml(rd, ri, count) {
+    var toks = readToks(rd), n = symCount(toks), rk = n ? rank(toks) : [], key = rk.length ? rk[0].key : 0;
+    var unsure = 0, fixed = 0, pairs = '';
+    if (rd.lab) pairs += '<button type="button" class="dp-gp dp-glab" data-i="lab" title="Clue number ' + esc(rd.lab.text) + ' (the name) — tap if it’s a symbol">' +
+      rd.lab.glyphs.map(function (g, k) { return '<canvas data-c="' + ri + ':lab:' + k + '"></canvas>'; }).join('') + '<b>#' + esc(rd.lab.text) + '</b></button><span class="dp-sgap"></span>';
+    rd.items.forEach(function (it, i) {
+      if (it === ' ') { pairs += '<span class="dp-sgap"></span>'; return; }
+      if (it === '\n') { pairs += '<span class="dp-nl"></span>'; return; }
+      if (it.unsure) unsure++;
+      if (it.fixed) fixed++;
+      var sel = S.scan.pick && S.scan.pick.ri === ri && S.scan.pick.i === i;
+      pairs += '<button type="button" class="dp-gp' + (it.unsure ? ' unsure' : '') + (it.fixed ? ' fixed' : '') + (sel ? ' sel' : '') + '" data-i="' + i + '" title="' +
+        esc(SYMS[it.sym].name + (it.fixed ? ' — chosen so the words read' : it.unsure ? ' — not sure' : '')) + '">' +
+        '<canvas data-c="' + ri + ':' + i + '"></canvas>' + symSvg(it.sym) + '<b>' + letterFor(it.sym, key) + '</b></button>';
+    });
+    var conf = confidence(rk, n), reads = n ? (readsAs(toks, key) || decode(toks, key).replace(/\s+/g, ' ')) : '';
+    var notes = [];
+    if (unsure) notes.push('<span class="dp-dot unsure"></span>' + unsure + ' unsure');
+    if (fixed) notes.push('<span class="dp-dot fixed"></span>' + fixed + ' picked so the words read');
+    return '<div class="dp-scard' + (rd.on ? '' : ' off') + '" data-r="' + ri + '">' +
+      '<div class="dp-schead">' +
+        (count > 1 ? '<input type="checkbox" class="dp-son"' + (rd.on ? ' checked' : '') + ' title="Use this strip" aria-label="Use strip ' + (ri + 1) + '">' : '') +
+        '<span class="dp-snum">' + (ri + 1) + '</span>' +
+        '<input class="dp-sname" type="text" maxlength="24" value="' + esc(rd.name) + '" placeholder="Name it (e.g. #5)" aria-label="Name for this message" spellcheck="false" autocomplete="off">' +
+        '<span class="dp-scount">' + n + ' symbol' + (n === 1 ? '' : 's') + '</span>' +
+      '</div>' +
+      '<div class="dp-spairs">' + pairs + '</div>' +
+      (n ? '<div class="dp-sread c-' + conf + '"><span>Key ' + ALPHA[key] + '</span><b>' + esc(reads) + '</b></div>' : '') +
+      '<div class="dp-snote">' + (notes.length ? notes.join(' · ') + ' — ' : '') + 'tap a symbol to change it</div>' +
+    '</div>';
+  }
+  function putImage(cv, im) {
+    cv.width = im.width; cv.height = im.height;
+    var ctx = cv.getContext('2d'), id = ctx.createImageData(im.width, im.height);
+    id.data.set(im.data);
+    ctx.putImageData(id, 0, 0);
+  }
+  function drawCrops(root) {
+    var cvs = root.querySelectorAll('canvas[data-c]');
+    for (var k = 0; k < cvs.length; k++) {
+      var a = cvs[k].getAttribute('data-c').split(':'), rd = S.scan.reads[+a[0]];
+      if (!rd) continue;
+      var g = a[1] === 'lab' ? rd.lab && rd.lab.glyphs[+a[2]] : rd.items[+a[1]] && rd.items[+a[1]].g;
+      if (g) putImage(cvs[k], scanLib.glyphImage(rd.r, g, 2));
+    }
+  }
+
+  // ---- changing one symbol ----
+  function openPick(ri, i) {
+    var sc = S.scan, rd = sc.reads[ri];
+    if (!rd) return;
+    var lab = i === 'lab', it = lab ? null : rd.items[i];
+    if (!lab && !isItem(it)) return;
+    sc.pick = { ri: ri, i: i };
+    var alts = lab ? ((rd.lab.glyphs[0] || {}).cands || []) : it.alts, cur = lab ? -1 : it.sym;
+    var btn = function (c, extra) {
+      return '<button type="button" class="dp-pk' + (c === cur ? ' on' : '') + (extra || '') + '" data-c="' + c + '" title="' + esc(SYMS[c].name) + '" aria-label="' + esc(SYMS[c].name) + '">' + symSvg(c) + '</button>';
+    };
+    var best = alts.slice(0, 4).map(function (a) { return btn(a.c); }).join(''), grid = '', c;
+    for (c = 0; c < N; c++) grid += btn(c);
+    var gapBefore = !lab && i > 0 && rd.items[i - 1] === ' ', canGap = !lab && i > 0 && rd.items[i - 1] !== '\n';
+    var say = lab ? '<b>Clue number ' + esc(rd.lab.text) + '</b> <span>— used as the name. If it’s a symbol, pick which:</span>'
+      : '<b>' + esc(SYMS[cur].name) + '</b> <span>' + (it.fixed ? '— picked so the words read; the shape looked most like the ' + esc(SYMS[it.orig != null ? it.orig : it.alts[0].c].name) : it.unsure ? '— not sure; closest shapes:' : '— closest shapes:') + '</span>';
+    sc.pickEl.innerHTML =
+      '<div class="dp-pkhead"><div class="dp-pkimg"></div><div class="dp-pkt">' + say + '<div class="dp-pkbest">' + best + '</div></div>' +
+        '<button type="button" class="dp-sx" data-a="pickx" title="Close (Esc)" aria-label="Close">×</button></div>' +
+      '<div class="dp-pkall">All symbols</div><div class="dp-pkgrid">' + grid + '</div>' +
+      (lab ? '' : '<div class="dp-pkfoot">' +
+        (canGap ? '<button type="button" class="dp-mini" data-a="pickgap">' + (gapBefore ? 'No gap before it' : 'Gap before it') + '</button>' : '') +
+        '<button type="button" class="dp-mini dp-pkdel" data-a="pickdel">Remove it</button></div>');
+    var holder = sc.pickEl.querySelector('.dp-pkimg'), gls = lab ? rd.lab.glyphs : [it.g];
+    gls.forEach(function (g) { var cv = document.createElement('canvas'); putImage(cv, scanLib.glyphImage(rd.r, g, 4)); holder.appendChild(cv); });
+    sc.pickEl.hidden = false;
+    markPicked();
+    paintPhoto();
+  }
+  function markPicked() {
+    var sc = S.scan, els = sc.cardsEl.querySelectorAll('.dp-gp');
+    for (var k = 0; k < els.length; k++) {
+      var card = els[k].closest('.dp-scard'), ri = card ? +card.getAttribute('data-r') : -1, i = els[k].getAttribute('data-i');
+      els[k].classList.toggle('sel', !!sc.pick && sc.pick.ri === ri && String(sc.pick.i) === i);
+    }
+  }
+  function closePick() {
+    var sc = S && S.scan;
+    if (!sc || !sc.pick) return;
+    sc.pick = null;
+    sc.pickEl.hidden = true;
+    sc.pickEl.innerHTML = '';
+    markPicked();
+    paintPhoto();
+  }
+  function pickSym(c) {
+    var sc = S.scan, p = sc.pick, rd = p && sc.reads[p.ri];
+    if (!rd) return;
+    if (p.i === 'lab') {
+      // not a clue number after all: its glyphs go back in front as symbols
+      var front = rd.lab.glyphs.map(function (g, k) { return { sym: k ? g.sym : c, alts: g.cands, conf: g.conf, g: g, edited: !k }; });
+      if (rd.items.length) front.push(' ');
+      rd.items = front.concat(rd.items);
+      if (rd.name === '#' + rd.lab.text) rd.name = '';
+      rd.lab = null;
+    } else {
+      var it = rd.items[p.i];
+      it.sym = c; it.edited = true; it.fixed = false; it.unsure = false;
+    }
+    tidyRead(rd.items);
+    closePick();
+    repaintCard(p.ri);
+  }
+  function pickGap() {
+    var sc = S.scan, p = sc.pick, rd = p && sc.reads[p.ri];
+    if (!rd || p.i === 'lab' || p.i < 1) return;
+    if (rd.items[p.i - 1] === ' ') rd.items.splice(p.i - 1, 1);
+    else if (rd.items[p.i - 1] !== '\n') rd.items.splice(p.i, 0, ' ');
+    tidyRead(rd.items);
+    closePick();
+    repaintCard(p.ri);
+  }
+  function pickDel() {
+    var sc = S.scan, p = sc.pick, rd = p && sc.reads[p.ri];
+    if (!rd || p.i === 'lab') return;
+    rd.items.splice(p.i, 1);
+    cleanItems(rd.items);
+    tidyRead(rd.items);
+    closePick();
+    repaintCard(p.ri);
+  }
+  function repaintCard(ri) {
+    var sc = S.scan, old = sc.cardsEl.querySelector('.dp-scard[data-r="' + ri + '"]');
+    if (!old) { paintReads(); return; }
+    var tmp = document.createElement('div');
+    tmp.innerHTML = cardHtml(sc.reads[ri], ri, sc.reads.length);
+    var card = tmp.firstChild;
+    old.parentNode.replaceChild(card, old);
+    drawCrops(card);
+    paintScanFoot();
+    paintPhoto();
+  }
+
+  // ---- into the messages ----
+  function useReads(replace) {
+    var on = usable();
+    if (!on.length) return;
+    var firstId = null, total = 0;
+    on.forEach(function (rd, k) {
+      var toks = readToks(rd), name = String(rd.name || '').trim().slice(0, 24), m;
+      total += symCount(toks);
+      if (k === 0 && (replace || !symCount(S.toks))) {
+        pushUndo();            // the open message: Undo brings back what was there
+        m = curMsg();
+        m.s = serialize(toks);
+        m.key = AUTO;
+        if (name) m.name = name;
+      } else {
+        var n = 1, names = {};
+        S.st.msgs.forEach(function (x) { names[x.name] = 1; });
+        while (names['#' + n]) n++;
+        m = blankMsg(n);
+        m.s = serialize(toks);
+        if (name) m.name = name;
+        S.st.msgs.push(m);
+      }
+      if (!firstId) firstId = m.id;
+    });
+    closeScan();
+    S.st.cur = '';
+    switchMsg(firstId);
+    Cade.showToast(on.length === 1 ? 'Read ' + total + ' symbols — check them against the strip' : 'Added ' + on.length + ' messages', 'success', 2200);
+  }
+
+  function scanClick(e, t) {
+    var b, sc = S.scan;
+    if ((b = t.closest('.dp-pk'))) { pickSym(+b.getAttribute('data-c')); return; }
+    if ((b = t.closest('.dp-gp'))) {
+      var card = b.closest('.dp-scard'), ri = +card.getAttribute('data-r'), i = b.getAttribute('data-i');
+      i = i === 'lab' ? 'lab' : +i;
+      if (sc.pick && sc.pick.ri === ri && sc.pick.i === i) closePick(); else openPick(ri, i);
+      return;
+    }
+    if ((b = t.closest('[data-a]'))) {
+      var a = b.getAttribute('data-a');
+      if (a === 'scanclose') closeScan();
+      else if (a === 'scanmore') pickPhoto();
+      else if (a === 'scanuse') useReads(false);
+      else if (a === 'scanreplace') useReads(true);
+      else if (a === 'pickx') closePick();
+      else if (a === 'pickgap') pickGap();
+      else if (a === 'pickdel') pickDel();
+    }
+  }
+
   // ---- help ----
   function helpHtml() {
     return '<div class="dp-help">' +
@@ -762,6 +1277,8 @@
       'The letter under each key shows what that symbol reads as right now.</p>' +
       '<p><b>Don’t know the key?</b> Leave it on <b>Auto</b>: all 26 settings are tried and ranked by how English they read. Tap any row to use that setting, or step the key with ‹ ›, or turn the wheel.</p>' +
       '<p><b>Reads as</b> fixes words a strip split across a line, or run together.</p>' +
+      '<p><b>Read a strip from a photo</b> with <b>Photo</b> (or paste or drop a picture on this panel). Lay the strips flat on a plain background, in good light. ' +
+      'Each symbol shows under its piece of the photo. A dashed outline means the reader wasn’t sure; a shaded one, that it chose the symbol so the words read. Tap any to change it. The photo never leaves this device.</p>' +
       '<p class="dp-hk">Keyboard (after a tap in this panel): Backspace, Delete, Space, Enter, ← →, Home/End, Ctrl+Z.</p>' +
       '<button type="button" class="dp-btn primary" data-a="helpok">Got it</button></div>';
   }
@@ -778,6 +1295,7 @@
     if (!S) return;
     var t = e.target, b;
     if (!t || !t.closest) return;
+    if (S.scan && t.closest('.dp-scan')) { scanClick(e, t); return; }
     if ((b = t.closest('.dp-kb [data-s]'))) { insertTok(+b.getAttribute('data-s')); haptic(); return; }
     if ((b = t.closest('.dp-ws'))) { if (!S.wDrag) { insertTok(+b.getAttribute('data-s')); haptic(); } return; }
     if ((b = t.closest('.dp-cand'))) { setKey(+b.getAttribute('data-k')); return; }
@@ -786,6 +1304,7 @@
       if (id === S.st.cur) renameMsg(); else switchMsg(id);
       return;
     }
+    if (t.closest('.dp-tape [data-a="scan"]')) { pickPhoto(); return; }
     if ((b = t.closest('.dp-tape'))) { tapeTap(e); return; }
     if ((b = t.closest('[data-a]'))) {
       var a = b.getAttribute('data-a');
@@ -810,6 +1329,7 @@
       else if (a === 'delete') deleteMsg();
       else if (a === 'help') { toggleHelp(); focusBody(); }
       else if (a === 'helpok') toggleHelp(false);
+      else if (a === 'scan') pickPhoto();
     }
   }
   function focusBody() { try { S.body.focus({ preventScroll: true }); } catch (e) { try { S.body.focus(); } catch (er) {} } }
@@ -832,6 +1352,11 @@
     if (!S) return;
     if (e.isComposing || e.altKey) return;
     var t = e.target;
+    if (S.scan) {
+      // the photo sheet is up: Esc closes it (or the symbol picker); the message underneath is left alone
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (S.scan.pick) closePick(); else closeScan(); }
+      return;
+    }
     if (t && t.tagName && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
     var k = e.key, mod1 = e.ctrlKey || e.metaKey, handled = true;
     if (mod1) {
@@ -853,6 +1378,7 @@
   // ================= open / close =================
   function teardown() {
     if (!S) return;
+    S.scanTok = null;
     saveState();
     S = null;
   }
@@ -889,6 +1415,7 @@
         '<div class="dp-cands" hidden></div>' +
         '<div class="dp-wheel" hidden></div>' +
       '</div>' +
+      '<input type="file" class="dp-file" accept="image/*" hidden tabindex="-1" aria-hidden="true">' +
       '<div class="dp-kb" role="group" aria-label="Symbol keyboard">' +
         '<div class="dp-keys">' + keys + '</div>' +
         '<div class="dp-ctl">' +
@@ -920,6 +1447,7 @@
       wheelBtn: p.querySelector('[data-a="wheel"]'), wheelEl: p.querySelector('.dp-wheel'),
       outEl: p.querySelector('.dp-out'), candEl: p.querySelector('.dp-cands'),
       kbLetters: Array.prototype.map.call(p.querySelectorAll('.dp-key b'), function (x) { return x; }),
+      fileEl: p.querySelector('.dp-file'), scan: null, scanTok: null,
       toks: [], cursor: 0, ranked: [], undo: {}, rot: 0, wInner: null, wSvg: null, wKey: null, wDrag: null,
       coarse: !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches)
     };
@@ -934,7 +1462,7 @@
     // keys and buttons never take focus: the panel body keeps it, so the
     // physical keyboard edits the message (and Space never re-presses a button)
     p.addEventListener('mousedown', function (e) {
-      if (!e.target.closest || e.target.closest('select') || e.target.closest('.cade-panel-head')) return;
+      if (!e.target.closest || e.target.closest('select, input') || e.target.closest('.cade-panel-head')) return;
       if (e.target.closest('.dp-text, .dp-reads b, .dp-help p')) return;   // text you may want to select
       e.preventDefault();
       focusBody();
@@ -948,6 +1476,38 @@
       setKey(v === 'auto' ? AUTO : +v);
       focusBody();
     });
+    // a photo: picked, pasted, or dropped on the panel
+    S.fileEl.addEventListener('change', function () {
+      var f = S && S.fileEl.files && S.fileEl.files[0];
+      if (f) startScan(f);
+    });
+    p.addEventListener('paste', function (e) {
+      var f = firstImage(e.clipboardData && e.clipboardData.files);
+      if (!f) return;
+      e.preventDefault(); e.stopPropagation();
+      startScan(f);
+    });
+    var hasFiles = function (e) { return e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], 'Files') >= 0; };
+    ['dragenter', 'dragover'].forEach(function (ev) {
+      p.addEventListener(ev, function (e) {
+        if (!hasFiles(e)) return;
+        e.preventDefault(); e.stopPropagation();          // ours, not the note's file import
+        e.dataTransfer.dropEffect = 'copy';
+        p.classList.add('dp-drop');
+      });
+    });
+    p.addEventListener('dragleave', function (e) {
+      if (!hasFiles(e)) return;
+      e.stopPropagation();
+      if (!e.relatedTarget || !p.contains(e.relatedTarget)) p.classList.remove('dp-drop');
+    });
+    p.addEventListener('drop', function (e) {
+      if (!hasFiles(e)) return;
+      e.preventDefault(); e.stopPropagation();
+      p.classList.remove('dp-drop');
+      var f = firstImage(e.dataTransfer.files);
+      if (f) startScan(f); else Cade.showToast('Drop a picture of a strip to read it', 'info', 1800);
+    });
     S.wheelEl.addEventListener('pointerdown', onWheelDown);
     S.wheelEl.addEventListener('pointermove', onWheelMove);
     S.wheelEl.addEventListener('pointerup', onWheelUp);
@@ -960,9 +1520,9 @@
 
   Cade.registerWidget({
     name: NAME,
-    description: 'Decode the symbol-wheel strips: tap symbols in, set the key letter or let it find the English',
+    description: 'Decode the symbol-wheel strips: tap symbols in or read them from a photo, set the key letter or let it find the English',
     icon: '❄',
-    tags: 'december,puzzle,decoder,cipher,wheel,decode,symbols,secret,message,caesar,rotation,brute force,code,clue,christmas,advent',
+    tags: 'december,puzzle,decoder,cipher,wheel,decode,symbols,secret,message,caesar,rotation,brute force,code,clue,christmas,advent,photo,ocr,scan,camera',
     open: open,
     _engine: ENGINE
   });
