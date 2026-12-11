@@ -134,6 +134,18 @@
 .cy-empty { padding: 26px 16px; text-align: center; color: var(--text-muted); line-height: 1.5; }
 .cy-more { margin: 10px auto 4px; display: flex !important; }
 
+/* ---- sheet (detail + editor) ---- */
+.cy-sheet { outline: none; position: absolute; inset: 0; z-index: 5; background: var(--surface); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; animation: cy-in 160ms ease; }
+.cy-sheet[hidden] { display: none; }
+@keyframes cy-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .cy-sheet, .cy-wq, .cy-lb { animation: none !important; } }
+.cy-shead { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 6px; padding: 8px 10px; background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-bottom: 1px solid var(--border); }
+.cy-stitle { min-width: 0; }
+.cy-sname { font-weight: 700; font-size: 17px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cy-ssub { color: var(--text-muted); font-size: 12px; }
+.cy-sname { font-size: 18px; }
+.cy-photo-none { display: none; }
+
 /* stone art boxes */
 .cy-sw canvas, .cy-sw svg { display: block; }
 .cy-row .cy-sw { overflow: hidden; }
@@ -277,7 +289,7 @@
 .cy-kid .cy-sw { width: 28px; height: 28px; border-radius: 50%; overflow: hidden; }
 .cy-detail > :last-child { margin-bottom: 18px; }
 /* lightbox */
-.cy-lb { position: absolute; inset: 0; z-index: 9; background: rgba(8, 10, 14, 0.82); display: flex; align-items: center; justify-content: center; padding: 16px; animation: cy-in 140ms ease; }
+.cy-lb { position: absolute; inset: 0; z-index: 9; background: rgba(8, 10, 14, 0.94); display: flex; align-items: center; justify-content: center; padding: 16px; animation: cy-in 140ms ease; }
 .cy-lb[hidden] { display: none; }
 .cy-lbin { position: relative; max-width: min(520px, 100%); width: 100%; display: flex; flex-direction: column; gap: 8px; }
 .cy-lbin img { width: 100%; max-height: 70vh; object-fit: contain; border-radius: 14px; background: #111; image-rendering: auto; }
@@ -533,3 +545,12 @@
   .cy-leadn { font-size: 19px; }
 }
 @media (max-width: 360px) { .cy-opts { grid-template-columns: 1fr; } .cy-modes { grid-template-columns: 1fr; } .cy-loc { grid-template-columns: 1fr; } }
+.cy-hero.solo { justify-content: center; }
+.cy-hero.solo .cy-dart { width: min(260px, 100%) !important; }
+.cy-hero.solo .cy-big { width: 100%; height: auto; aspect-ratio: 1 / 1; }
+.cy-quad .q-t.q-l { text-anchor: start; } .cy-quad .q-t.q-r { text-anchor: end; }
+.cy-memx { align-self: center; font-size: 12px; padding: 0 4px; }
+.cy-ticks { height: 34px; }
+.cy-ticks span { line-height: 1.15; }
+.cy-ticks span:first-child { text-align: left; }
+.cy-ticks span:last-child { text-align: right; }

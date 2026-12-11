@@ -445,6 +445,12 @@
       var qn = norm(q);
       if (!qn) return 0;
       var qs = qn.replace(/ /g, ''), s = 0;
+      // "heart chakra", "third eye chakra" … match the chakra list exactly
+      var chm = qn.match(/^(.+?) chakra$/);
+      if (chm) {
+        var chk = CHAKRAS.filter(function (c) { return norm(c.label) === chm[1]; })[0];
+        if (chk) return e.ch.indexOf(chk.id) >= 0 ? 60 + (e.ch.length === 1 ? 4 : 0) + (100 - e.rsc) * 0.015 + Math.log(1 + (e.shp || 0)) * 1.1 : 0;
+      }
       // whole-phrase against names and aliases
       for (var i = 0; i < e.keys.length; i++) {
         var k = e.keys[i], kn = e.keysNs[i];
@@ -777,7 +783,7 @@
         } },
       { id: 'tr', kind: 'slider', modes: 'quick lab', eps: 0.05, title: 'How much light gets through?',
         tip: 'In a dim room, hold a phone flashlight right behind the stone and look at its thinnest edge.',
-        min: 0, max: 100, step: 1, def: 50, bins: [0, 25, 50, 75, 100], ticks: ['Opaque', 'Edges glow', 'Translucent', 'Mostly clear', 'See-through'],
+        min: 0, max: 100, step: 1, def: 50, bins: [0, 25, 50, 75, 100], ticks: ['Opaque', 'Edges glow', 'Translucent', 'Mostly clear', 'Clear'],
         A: { o: 3, tl: 50, t: 97 },
         raw: function (e, x) { if (!e.tr.length) return 1; var b = 0.01, self = this; e.tr.forEach(function (t) { var a = self.A[t]; if (a != null) { var d = (x - a) / 24; b = Math.max(b, Math.exp(-d * d)); } }); return b; },
         fmt: function (x) { return this.ticks[Math.round(x / 25)]; },
@@ -1907,7 +1913,7 @@
   }
   function heroHtml(e, view) {
     var photos = photosOf(e);
-    var h = '<div class="cy-hero"><div class="cy-dart"><div class="cy-big" data-raw="' + (view === 'raw') + '">' + artBox(e, view, 200, 'cy-bigart') + '</div>' +
+    var h = '<div class="cy-hero' + (photos.length ? '' : ' solo') + '"><div class="cy-dart"><div class="cy-big" data-raw="' + (view === 'raw') + '">' + artBox(e, view, 200, 'cy-bigart') + '</div>' +
       '<div class="cy-seg"><button type="button" data-dview="raw" class="' + (view === 'raw' ? 'on' : '') + '">Raw</button><button type="button" data-dview="pol" class="' + (view !== 'raw' ? 'on' : '') + '">Polished</button></div>' +
       '<div class="cy-cap">Illustration · ' + esc(view === 'raw' ? (e.raw || '') : (e.pol || '')) + '</div></div>';
     if (photos.length) {
@@ -1921,7 +1927,10 @@
   function alsoHtml(e) {
     if (!e.aliases.length && !e.trade.length) return '';
     var seen = {}, items = [];
-    e.aliases.forEach(function (a) { var k = Model.norm(a.n); if (!seen[k]) { seen[k] = 1; items.push(a); } });
+    // hide misspellings (kept for search) and "<name> geode"-style form names
+    var nm = e.sn, nk = nm.replace(/ /g, '');
+    function typo(k) { var kk = k.replace(/ /g, ''); return kk === nk || (kk.length >= 5 && Model.lev(kk, nk, 3) <= (kk.length >= 7 ? 3 : 2)) || (k.indexOf(nm + ' ') === 0) || /\b(stone|crystal|rock|gem)$/.test(k) && k.indexOf(nm) >= 0; }
+    e.aliases.forEach(function (a) { var k = Model.norm(a.n); if (!seen[k] && (a.fake || !typo(k))) { seen[k] = 1; items.push(a); } });
     e.trade.forEach(function (t) { var k = Model.norm(t); if (!seen[k] && k !== e.sn) { seen[k] = 1; items.push({ n: t, fake: true }); } });
     items.sort(function (a, b) { return (a.fake ? 1 : 0) - (b.fake ? 1 : 0); });
     return '<div class="cy-also"><span class="cy-ml">Also called</span>' + items.slice(0, 14).map(function (a) {
@@ -1988,7 +1997,9 @@
       return '<li><span class="cy-flag" aria-hidden="true">' + (l[0] ? Model.flag(l[0]) : '📍') + '</span><span><b>' + esc(l[2] || l[1]) + '</b>' + (l[2] && l[1] && l[1] !== l[2] ? '<small>' + esc(l[1]) + '</small>' : '') + '</span></li>';
     }).join('') + '</ul>' : '', 'loc', '🗺️');
     h += section('History', e.hist.length ? '<ul class="cy-bul">' + e.hist.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '', 'hi', '📜');
-    var care = e.cf.map(function (c) { return Model.CARE[c]; }).filter(Boolean);
+    var CARE_KW = { wat: /water|wet|dissolv/, sun: /sun|fade/, hea: /heat|hot/, aci: /acid|vinegar|lemon/, por: /porous|dye|oil/, sft: /soft|scratch/, dry: /dry/, ult: /ultrason/ };
+    var caN = String(e.ca || '').toLowerCase();
+    var care = e.cf.filter(function (c) { return !(CARE_KW[c] && CARE_KW[c].test(caN)); }).map(function (c) { return Model.CARE[c]; }).filter(Boolean);
     if (e.ca) care.push(e.ca);
     if (!care.length) care.push('Durable for everyday handling. Clean with lukewarm water and mild soap; dry well.');
     h += section('Care', '<ul class="cy-bul">' + care.map(function (c) { return '<li>' + esc(c) + '</li>'; }).join('') + '</ul>', 'ca', '🧼');
@@ -2018,7 +2029,7 @@
     return h;
   }
   function quadrantSvg(e, en) {
-    var S = 200, c = S / 2, sc = (S / 2 - 22) / 2;
+    var S = 200, c = S / 2, sc = (S / 2 - 32) / 2;
     function X(x) { return c + x * sc; } function Y(y) { return c - y * sc; }
     var col = (e.rec.sw && e.rec.sw[0]) || colorBg(e.c[0] || 'gry');
     var others = '';
@@ -2037,7 +2048,7 @@
       [-1, 1].map(function (t) { return '<line x1="' + X(t) + '" y1="10" x2="' + X(t) + '" y2="' + (S - 10) + '" class="q-g"/><line x1="10" y1="' + Y(t) + '" x2="' + (S - 10) + '" y2="' + Y(t) + '" class="q-g"/>'; }).join('') +
       '<line x1="10" y1="' + c + '" x2="' + (S - 10) + '" y2="' + c + '" class="q-a"/><line x1="' + c + '" y1="10" x2="' + c + '" y2="' + (S - 10) + '" class="q-a"/>' +
       '<text x="' + c + '" y="22" class="q-t">uplifting</text><text x="' + c + '" y="' + (S - 14) + '" class="q-t">grounding</text>' +
-      '<text x="16" y="' + (c - 5) + '" class="q-t" text-anchor="start">calming</text><text x="' + (S - 16) + '" y="' + (c - 5) + '" class="q-t" text-anchor="end">energizing</text>' +
+      '<text x="16" y="' + (c - 5) + '" class="q-t q-l">calming</text><text x="' + (S - 16) + '" y="' + (c - 5) + '" class="q-t q-r">energizing</text>' +
       others +
       '<circle cx="' + X(en.x) + '" cy="' + Y(en.y) + '" r="16" class="q-halo" style="fill:' + esc(col) + '"/>' +
       '<circle cx="' + X(en.x) + '" cy="' + Y(en.y) + '" r="8.5" class="q-dot" style="fill:' + esc(col) + '"/></svg>';
@@ -2237,15 +2248,16 @@
   function liveStrip(R) {
     var top = R.ranked.slice(0, 3);
     if (!R.answered) return '<div class="cy-live cy-faint">' + R.total + ' stones possible</div>';
+    if (!top.length || top[0].p < 0.04) return '<div class="cy-live cy-faint">' + (R.candidates || R.total) + ' stones still possible — a few more answers will narrow it down</div>';
     return '<div class="cy-live">' + top.map(function (r) {
       return '<button type="button" class="cy-lv" data-act="wres">' + artBox(r.e, P.wz.A.form && !/^(tum|slb|bd|fac|jw|crv)$/.test(P.wz.A.form) ? 'raw' : 'pol', 30) + '<span><b>' + esc(r.e.n) + '</b><i class="cy-num">' + pct(r.p) + '%</i></span></button>';
     }).join('') + '</div>';
   }
   function renderQ() {
     var W = P.wz, q = Model.Q[W.cur], cur = W.A[q.id];
-    var R = Model.identify(D, W.A, { limit: 3 }), conf = R.answered ? R.ranked[0].p : 0;
+    var R = Model.identify(D, W.A, { limit: 3, mode: W.mode }), conf = R.answered ? R.ranked[0].p : 0;
     var qn = W.seq.indexOf(q.id); qn = qn < 0 ? W.seq.length + 1 : qn + 1;
-    var h = '<div class="cy-wq">' +
+    var h = '<div class="cy-wq" data-qid="' + q.id + '">' +
       '<div class="cy-wprog"><span class="cy-wmode' + (W.mode === 'lab' ? ' lab' : '') + '">' + esc(modeName(W.mode)) + '</span><span class="cy-ml">Question ' + qn + '</span>' +
       '<span class="cy-wbar" title="Confidence in the leading match"><i style="width:' + Math.round(conf * 100) + '%"></i></span><span class="cy-num cy-wpc">' + pct(conf) + '%</span></div>' +
       liveStrip(R) +
@@ -2325,20 +2337,24 @@
     if (!R.done && R.next) h += '<button type="button" class="cy-more2" data-act="wmore"><b>Keep going</b><span>Next: ' + esc(Model.Q[R.next].title) + '</span></button>';
     if (L) {
       var e = L.e, best = L.generic ? L.best : null;
+      if (best && best.e.id === e.id) best = R.families[0] && R.families[0].members.filter(function (m) { return m.e.id !== e.id; })[0] || null;
       h += '<div class="cy-lead">' + artBox(e, mode, 92, 'cy-leadart') + '<div class="cy-leadm"><span class="cy-ml">' + (L.generic ? 'Family — variety unclear' : esc(typeLine(e))) + '</span>' +
         '<b class="cy-leadn">' + esc(e.n) + '</b>' +
         '<span class="cy-conf"><span class="cy-cbar"><i style="width:' + Math.max(2, Math.round(L.p * 100)) + '%"></i></span><b class="cy-num">' + pct(L.p) + '%</b></span>' +
-        (best ? '<span class="cy-faint">Most likely variety: ' + link(best.e) + ' ' + pct(best.p) + '%</span>' : '') +
+        (best ? '<span class="cy-faint">Leading variety: ' + link(best.e) + ' ' + pct(best.p) + '%</span>' : '') +
         '<span class="cy-leadb">' + rarityPill(e) + valueTag(e) + '</span></div></div>' +
         '<div class="cy-racts"><button type="button" class="cy-btn" data-open="' + e.id + '">Details</button><button type="button" class="cy-btn primary" data-addid="' + e.id + '">＋ Add to collection</button></div>';
     }
     // families
-    h += '<div class="cy-fams">' + R.families.slice(0, 5).map(function (F, i) {
+    h += '<div class="cy-fams">' + R.families.slice(0, 5).filter(function (F, i) { return i < 2 || F.p >= 0.01; }).map(function (F, i) {
       var head = F.head, multi = F.members.length > 1, name = head ? (multi || head.wkids ? head.n + ' family' : head.n) : F.members[0].e.n;
       return '<div class="cy-fam' + (i === 0 ? ' top' : '') + '"><div class="cy-famh"><span>' + esc(name) + '</span><b class="cy-num">' + pct(F.p) + '%</b></div><div class="cy-fammem">' +
-        F.members.slice(0, 6).map(function (m) {
-          return '<button type="button" class="cy-mem" data-open="' + m.e.id + '">' + artBox(m.e, mode, 26) + '<span>' + esc(m.e.id === F.key && multi ? m.e.n + ' (other)' : m.e.n) + '</span><i class="cy-num">' + pct(m.p) + '%</i></button>';
-        }).join('') + '</div></div>';
+        (function () {
+          var shown = F.members.filter(function (m, j) { return j < 2 || m.p >= 0.005; }).slice(0, 6), more = F.members.length - shown.length;
+          return shown.map(function (m) {
+            return '<button type="button" class="cy-mem" data-open="' + m.e.id + '">' + artBox(m.e, mode, 26) + '<span>' + esc(m.e.id === F.key && multi ? m.e.n.replace(/\s*\(.*\)/, '') + ' (other)' : m.e.n) + '</span><i class="cy-num">' + pct(m.p) + '%</i></button>';
+          }).join('') + (more > 0 ? '<span class="cy-memx cy-faint">+' + more + ' less likely</span>' : '');
+        })() + '</div></div>';
     }).join('') + '</div>';
     // why, per top candidate
     h += '<div class="cy-sec0"><h3 class="cy-sh"><span aria-hidden="true">🧾</span>Why these match</h3>' + R.ranked.slice(0, 4).map(function (r, i) {
