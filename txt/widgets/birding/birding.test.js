@@ -293,5 +293,21 @@ ok(M.seasonFactor('w', 1) === 1 && M.seasonFactor('w', 7) < 0.1, 'winter bird');
   ok(Math.abs(M.distKm(40.7128, -74.006, 51.5074, -0.1278) - 5570) < 30, 'haversine');
 })();
 
+// ---- Nearby sources: key format, toggles, merging ----
+(function () {
+  ok(M.validEbirdKey('d43f06a8-00ad-4f7c-ad19-689d5c6f6c18'), 'UUID-style eBird key accepted');
+  ok(M.validEbirdKey('jfekjedvescr'), 'classic 12-char eBird key accepted');
+  ok(!M.validEbirdKey('not a key!'), 'spaces/punctuation rejected');
+  ok(!M.validEbirdKey('ab'), 'too short rejected');
+  var s = M.nearbySources(false, true, false); ok(!s.ebird && s.inat, 'no key → iNaturalist only');
+  s = M.nearbySources(true, true, false); ok(s.ebird && !s.inat, 'key → eBird by default');
+  s = M.nearbySources(true, true, true); ok(s.ebird && s.inat, 'both on');
+  s = M.nearbySources(true, false, false); ok(!s.ebird && s.inat, 'both off → iNaturalist pops on');
+  var eb = [{ id: 'a', name: 'A', sci: 'Aus bus', date: '2026-01-02 08:00', notable: true }], na = [{ id: 'a', name: 'A', sci: 'Aus bus', obs: 7, date: '2026-01-03 09:00', loc: 'Park' }, { id: null, name: 'B', sci: 'Cus dus', obs: 2 }];
+  var m = M.mergeSources(eb, na);
+  eq(m.length, 2, 'merged by species');
+  ok(m[0].notable && m[0].obs === 7 && m[0].date === '2026-01-03 09:00' && m[0].srcs.join() === 'ebird,inat', 'merged fields');
+})();
+
 console.log((fails ? 'FAILED ' + fails + ' of ' : 'OK — ') + checks + ' checks');
 if (fails) process.exit(1);

@@ -326,3 +326,8 @@ a.bd-row-x { cursor: pointer; }
   .bd-sheet { animation: none; }
   .bd-ib.busy { animation: none; }
 }
+.bd-src > span:first-child { margin-right: 4px; }
+.bd-srcseg { margin-right: 6px; border-radius: 999px; }
+.bd-srcseg button { padding: 3px 12px; font-size: 12px; border-radius: 999px; }
+.bd-srcseg button.on, [data-theme="dark"] .bd-srcseg button.on { background: var(--accent); color: var(--accent-contrast, #fff); }
+.bd-srcseg button.on::before { content: '✓ '; }
