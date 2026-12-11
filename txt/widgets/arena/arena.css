@@ -167,6 +167,29 @@
 .ar-up.r2 .ar-ur { color: var(--ws-blue-fg); }
 .ar-up.r3 .ar-ur { color: var(--ws-purple-fg); }
 .ar-ud { color: var(--text-muted); font-size: 12px; line-height: 1.4; margin-top: 2px; }
+/* categories: weapons (teal), pacts (warm: an upside and a downside), evolutions (purple) */
+.ar-up.c-wpn { border-color: var(--ws-teal-bd, var(--border)); }
+.ar-up.c-wpn .ar-ur { color: var(--ws-teal-fg, var(--text-muted)); }
+.ar-up.c-pact { border-color: var(--ws-orange-bd, var(--border)); border-style: dashed; }
+.ar-up.c-pact .ar-ur { color: var(--ws-orange-fg, #c2410c); }
+.ar-up.c-evo { border-color: var(--ws-purple-bd); border-width: 2px; padding: 9px; }
+.ar-up.c-evo .ar-ur { color: var(--ws-purple-fg); }
+.ar-up.c-wpn:hover, .ar-up.c-pact:hover, .ar-up.c-evo:hover, .ar-up.c-wpn:focus-visible, .ar-up.c-pact:focus-visible, .ar-up.c-evo:focus-visible { border-color: var(--accent); }
+.ar-ud.ar-upl { color: var(--text); }
+.ar-ud b { font-weight: 700; display: inline-block; width: 0.8em; }
+.ar-dn, .ar-ud.ar-dn { color: var(--error, #dc2626); font-weight: 600; }
+.ar-ud.ar-req { color: var(--ws-purple-fg); font-size: 11px; font-weight: 600; }
+.ar-chip.pact { border-color: var(--ws-orange-bd, var(--border)); border-style: dashed; }
+/* the upgrade list in How to play */
+details.ar-upl { border: 1px solid var(--border); border-radius: var(--radius-md, 6px); background: var(--surface); }
+details.ar-upl + details.ar-upl { margin-top: 4px; }
+details.ar-upl summary { cursor: pointer; padding: 8px 10px; font-size: 12px; font-weight: 700; color: var(--text); list-style-position: inside; }
+details.ar-upl summary i { font-style: normal; font-weight: 400; color: var(--text-muted); margin-left: 8px; }
+details.ar-upl ul { list-style: none; margin: 0; padding: 0 10px 8px; display: flex; flex-direction: column; gap: 4px; }
+details.ar-upl li { display: flex; align-items: flex-start; gap: 8px; color: var(--text-muted); font-size: 12px; line-height: 1.35; }
+details.ar-upl li b { color: var(--text); font-weight: 600; }
+details.ar-upl li i { color: var(--ws-purple-fg); font-style: normal; }
+details.ar-upl .ar-ic { flex: none; width: 18px; height: 18px; font-size: 10px; border-radius: 4px; }
 
 /* build chips */
 .ar-chips { display: flex; flex-wrap: wrap; gap: 4px; }

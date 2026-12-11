@@ -1,41 +1,59 @@
 /* Ringward — a top-down arena survival shooter for Cade.txt (widget id "arena").
  *
- * Survive escalating waves in one walled ring. Move, aim on its own axis, fire
- * (held or automatic), dash through danger (brief invulnerability, cooldown).
- * Eight original enemy kinds plus a Warden every fifth wave: the Nib chases,
- * Motes swarm, the Lamp keeps its distance and lobs shots, the Ram winds up and
- * charges, the Pod splits into Buds, the Slab soaks damage, the Moth circles and
- * darts, the Hive calls in Motes; the Warden rings, lunges, spirals and summons,
- * every attack telegraphed. Enemies arrive from the edges behind a warning
- * marker, never on top of you. A budget director scales count, mix and stats by
- * wave and difficulty (Easy, Normal, Hard). After each wave pick 1 of 3
- * upgrades from a pool of 24 with rarity (scrap from the gems you collect buys
- * rerolls). Quick kills build a combo multiplier.
+ * Survive escalating waves on a large seeded map. Move, aim on its own axis,
+ * fire (held or automatic), dash through danger (brief invulnerability,
+ * recharging charges). Each run is on one of five maps drawn from its seed
+ * (Open Field, Ruins, Canyon, Marsh, Thicket; 2400–3200 units a side): solid
+ * rocks, walls and trees block you, enemies and shots (Ricochet bounces off
+ * them); zones trade off — mud slows everyone, tall grass slows you a little
+ * but hides you from shooters at range, embers burn enemies and you if you
+ * linger. The start is always clear. Eleven original enemy kinds plus a Warden
+ * every fifth wave: the Nib chases, Motes weave, Gnats come in clouds of
+ * dozens, the Lamp keeps its distance and lobs shots, the Ram winds up and
+ * charges, the Pod splits into Buds, the Slab soaks damage, the Moth circles
+ * and darts, the Hive calls in Motes, the Delver tunnels under walls and
+ * surfaces beside you, the Spire aims from afar along a sight line; the Warden
+ * rings, lunges, spirals and summons. Every attack is telegraphed. From wave 7
+ * a few enemies are elites (ringed: sturdier, worth more). Enemies arrive near
+ * you behind a warning marker (on open, reachable ground, never on top of you)
+ * and path around terrain. A budget director scales count, mix and stats by
+ * wave and difficulty (Easy, Normal, Hard) up to hordes of over a thousand.
+ * After each wave pick 1 of 3 from 67 upgrades: plain upgrades, weapons that
+ * fire on their own (chain lightning, fire cone, mines, boomerang, nova,
+ * drones, lance, rockets, frost aura, venom), Pacts (an upside with a stated
+ * downside) and evolutions offered only once their two prerequisites are held.
+ * Scrap from the gems you collect buys rerolls. Quick kills build a combo.
  *
  * Meta: best runs per difficulty and lifetime stats follow the account through
  * Cade.syncedBlob('arena') (merged: best score wins, achievements and days are a
  * union, lifetime counters are kept per device and summed); a top-10 list per
  * difficulty stays on this device (Cade.store cade-arena-top). Achievements
- * unlock four extra starting loadouts. The daily challenge is the same seed and
- * the same two modifiers for everyone that day; finishing one logs
- * 'Wave N · score' to the Daily Hub (Cade.store cade-daily-log).
+ * unlock four extra starting loadouts. The daily challenge is the same seed, so
+ * the same map, and the same two modifiers for everyone that day; finishing one
+ * logs 'Wave N · score' to the Daily Hub (Cade.store cade-daily-log).
  *
  * ENGINE (DOM-free, unit-tested by arena.test.js): a fixed 60 Hz simulation,
- * deterministic from a seed — every random draw comes from one of five seeded
+ * deterministic from a seed — every random draw comes from one of six seeded
  * mulberry32 streams held in the state (director, spawn spots, combat, upgrade
- * offers per wave, AI), so the same seed and the same inputs give the same run.
- * All entities live in preallocated typed arrays (struct of arrays) with free
- * stacks; collisions use a uniform spatial hash (64-unit cells; enemies larger
- * than the grid padding go on a short "big" list checked directly). The step
- * allocates nothing; it reports what happened (shots, hits, kills…) as events
- * in a fixed ring for the renderer and the sound.
+ * offers per wave, AI, map), so the same seed and the same inputs give the same
+ * run. All entities live in preallocated typed arrays (struct of arrays) with
+ * free stacks; collisions use a uniform spatial hash (64-unit cells; enemies
+ * larger than the grid padding go on a short "big" list checked directly).
+ * Terrain is circles and boxes in a bucket grid (exact signed distance), plus a
+ * 40-unit nav grid (blocked / near a solid / zone) with a BFS flow field toward
+ * the player, rebuilt when the player changes cell; enemies with a clear line
+ * chase directly, others follow the field. Far enemies separate every other
+ * tick. The step allocates nothing; it reports what happened (shots, hits,
+ * kills…) as events in a fixed ring for the renderer and the sound.
  *
  * UI: one canvas at devicePixelRatio, sprites pre-rendered per kind, tint and
- * theme from the app's CSS variables, drawn in batches; rendering interpolates
- * between steps. One rAF loop that stops whenever play stops (paused, picking,
- * hidden, minimized, blurred). Keyboard + mouse, floating twin sticks for touch
- * (pointer ids, left-handed swap, auto-aim), and the Gamepad API.
- * Synthesized Web Audio sound; no assets, works offline.
+ * theme from the app's CSS variables, drawn in batches and culled to the view;
+ * rendering interpolates between steps. A minimap (terrain pre-rendered once
+ * per map) and edge pointers for what's off screen. One rAF loop that stops
+ * whenever play stops (paused, picking, hidden, minimized, blurred). Keyboard +
+ * mouse, floating twin sticks for touch (pointer ids, left-handed swap,
+ * auto-aim), and the Gamepad API. Synthesized Web Audio sound; no assets,
+ * works offline.
  */
 (function () {
   'use strict';
@@ -1293,9 +1311,12 @@
             // 0 burrowed (straight at you, under everything) → 1 surfacing (a warm ring) → 2 up and chasing → 3 digging back in
             var ds = E.st[i];
             if (ds === 0) {
-              steer(E, i, ux * spd * 1.25, uy * spd * 1.25, acc);
+              var bs = d < 100 ? -0.8 : 1.25;   // overshot (it can't come up right under you): back off to surfacing range
+              steer(E, i, (ux * bs - uy * 0.3) * spd, (uy * bs + ux * 0.3) * spd, acc);
               E.a[i] -= DT;
-              if (E.a[i] <= 0 && d < 170 && d > 80 && !S.blk[cellOf(S, E.x[i], E.y[i])] && !solidAt(S, E.x[i], E.y[i], E.r[i] + 2)) {
+              var dc = cellOf(S, E.x[i], E.y[i]);
+              // it comes up only on open ground with a clear line to you (so never on the far side of a wall)
+              if (E.a[i] <= 0 && d < 170 && d > 80 && !S.blk[dc] && (!terr || S.los[dc]) && !solidAt(S, E.x[i], E.y[i], E.r[i] + 2)) {
                 E.st[i] = 1; E.b[i] = 0.75 * (S.diff === 'easy' ? 1.2 : 1); E.vx[i] = 0; E.vy[i] = 0;
                 ev(S, EV.SURFACE, E.x[i], E.y[i], t, E.b[i]);
               }
@@ -1961,7 +1982,7 @@
       var U = UPGRADES[u];
       if (S.up[u] >= U.max) return 0;
       if (U.id === 'patch' && S.hp >= S.st.maxHp) return 0;
-      if (U.cat === 'evo') return reqMet(S, U) ? 30 * (S.mods.lucky ? 2 : 1) : 0;
+      if (U.cat === 'evo') return reqMet(S, U) ? 120 * (S.mods.lucky ? 2 : 1) : 0;
       if (U.cat === 'pact') {
         if (S.wave < 2) return 0;
         if ((U.id === 'p_glass' || U.id === 'p_blood') && S.st.maxHp <= 3) return 0;
@@ -2373,6 +2394,7 @@
       spawnEnemy: spawnEnemy, makeElite: makeElite, addBullet: addBullet, gridBuild: gridBuild, query: query, bruteQuery: bruteQuery, buried: buried,
       solidDist: solidDist, solidAt: solidAt, zoneAt: zoneAt, collide: collide, clearLine: clearLine, cellOf: cellOf, flowBuild: flowBuild, chase: chase,
       pathSteps: pathSteps, spawnSpot: spawnSpot, reqMet: reqMet, offerWeight: offerWeight, heldOfCat: heldOfCat, dronePos: dronePos,
+      addCirc: addCirc, addRect: addRect, addZone: addZone, buildTerrain: buildTerrain, makeOffers: makeOffers, eliteChance: eliteChance, NSRC: NSRC, PLAN_MAX: PLAN_MAX, EVMAX: EVMAX,
       progress: progress, countOn: countOn, rerollCost: rerollCost, upgradesHeld: upgradesHeld, orbitPos: orbitPos,
       stateHash: stateHash, botInput: botInput, rnd: rnd, hashStr: hashStr, mix32: mix32,
       dayKey: dayKey, dailySeed: dailySeed, dailyMods: dailyMods, dailyMap: dailyMap, dailyRun: dailyRun,
@@ -2622,8 +2644,9 @@
       P[k] = hue[k];
     });
     // terrain, all from the theme: rocks lean on the text color, zones on the workspace hues
-    P.rock = rgb(mix(P.floor, tx, dark ? 0.2 : 0.16)); P.rockTop = rgb(mix(P.floor, tx, dark ? 0.27 : 0.09)); P.rockInk = rgb(mix(P.floor, tx, dark ? 0.42 : 0.38));
-    P.mud = rgb(mix(P.floor, hue.amber, dark ? 0.2 : 0.16)); P.grass = rgb(mix(P.floor, hue.green, dark ? 0.2 : 0.15));
+    P.rock = rgb(mix(P.floor, tx, dark ? 0.24 : 0.3)); P.rockTop = rgb(mix(P.floor, tx, dark ? 0.32 : 0.2)); P.rockShade = dark ? 'rgba(0,0,0,0.4)' : rgb(mix(P.floor, tx, 0.42), 0.35);
+    P.rockInk = rgb(mix(P.floor, tx, dark ? 0.42 : 0.38));
+    P.mud = rgb(mix(P.floor, mix(hue.amber, hue.neutral, 0.45), dark ? 0.24 : 0.2)); P.grass = rgb(mix(P.floor, hue.green, dark ? 0.2 : 0.15));
     P.grassInk = rgb(mix(P.floor, hue.green, dark ? 0.45 : 0.4)); P.ember = rgb(mix(P.floor, hue.red, dark ? 0.32 : 0.24));
     P.shotFill = rgb(dark ? mix(hue.orange, white, 0.05) : mix(hue.orange, white, 0.25));
     P.shotInk = rgb(dark ? mix(hue.orange, black, 0.55) : mix(hue.orange, black, 0.45));
@@ -3097,26 +3120,29 @@
     }
     c.lineWidth = Math.max(1, 1.4 * k); c.strokeStyle = P.grassInk; c.stroke();
   }
+  // rocks and walls read as raised stone: a soft shadow, the body, a lighter top face; no ink outline (enemies have one)
+  function solidPath(c, S, k, ox, oy, dy, shrink, lift) {
+    var cw = U.cv.width, chh = U.cv.height, o, x, y, a, b, rr, any = false;
+    c.beginPath();
+    for (o = 0; o < S.nO; o++) {
+      x = S.oX[o] * k + ox; y = S.oY[o] * k + oy + dy; a = S.oA[o] * k; b = S.oK[o] ? S.oB[o] * k : a;
+      if (x + a < -8 || y + b < -8 || x - a > cw + 8 || y - b > chh + 8) continue;
+      var sa = a - shrink * k, sb = b - shrink * k;
+      if (sa < 2 || sb < 2) continue;
+      if (S.oK[o]) { rr = Math.min(sa, sb, 7 * k); polyPath(c, [[x - sa, y - sb - lift * k], [x + sa, y - sb - lift * k], [x + sa, y + sb - lift * k], [x - sa, y + sb - lift * k]], rr); }
+      else { c.moveTo(x + sa, y - lift * k); c.arc(x, y - lift * k, sa, 0, TAU); }
+      any = true;
+    }
+    return any;
+  }
   function drawSolids(c, S, k, ox, oy) {
     if (!S.nO) return;
-    var P = U.pal, cw = U.cv.width, chh = U.cv.height, o, x, y, a, b, rr;
-    c.beginPath();
-    for (o = 0; o < S.nO; o++) {
-      x = S.oX[o] * k + ox; y = S.oY[o] * k + oy; a = S.oA[o] * k; b = S.oK[o] ? S.oB[o] * k : a;
-      if (x + a < -4 || y + b < -4 || x - a > cw + 4 || y - b > chh + 4) continue;
-      if (S.oK[o]) { rr = Math.min(a, b, 6 * k); polyPath(c, [[x - a, y - b], [x + a, y - b], [x + a, y + b], [x - a, y + b]], rr); }
-      else { c.moveTo(x + a, y); c.arc(x, y, a, 0, TAU); }
-    }
+    var P = U.pal;
+    if (!solidPath(c, S, k, ox, oy, 5 * k, 0, 0)) return;
+    c.fillStyle = P.rockShade; c.fill();
+    solidPath(c, S, k, ox, oy, 0, 0, 0);
     c.fillStyle = P.rock; c.fill();
-    c.lineWidth = Math.max(1.5, 2.2 * k); c.strokeStyle = P.rockInk; c.stroke();
-    // a lighter top face so they read as raised
-    c.beginPath();
-    for (o = 0; o < S.nO; o++) {
-      x = S.oX[o] * k + ox; y = S.oY[o] * k + oy; a = S.oA[o] * k; b = S.oK[o] ? S.oB[o] * k : a;
-      if (x + a < -4 || y + b < -4 || x - a > cw + 4 || y - b > chh + 4) continue;
-      if (S.oK[o]) { if (a > 5 && b > 5) { rr = Math.min(a, b, 6 * k) * 0.7; polyPath(c, [[x - a + 4 * k, y - b + 3 * k], [x + a - 4 * k, y - b + 3 * k], [x + a - 4 * k, y + b - 6 * k], [x - a + 4 * k, y + b - 6 * k]], rr); } }
-      else if (a > 6) { c.moveTo(x + a * 0.72, y - a * 0.12); c.arc(x, y - a * 0.12, a * 0.72, 0, TAU); }
-    }
+    solidPath(c, S, k, ox, oy, 0, 4, 2.5);
     c.fillStyle = P.rockTop; c.fill();
   }
   // under the enemies: the frost aura, mines, the fire cone
@@ -3347,14 +3373,14 @@
         c.setLineDash([6 * k, 6 * k]); c.strokeRect(0, -w / 2, len, w); c.setLineDash([]);
         c.restore();
       } else if (ty === T.LAMP && E.a[i] < 0.45) {
-        var f = 1 - E.a[i] / 0.45;
+        var f = clamp(1 - E.a[i] / 0.45, 0, 1);
         c.globalAlpha = 0.25 + 0.6 * f; c.strokeStyle = P.warm; c.lineWidth = Math.max(1.5, 2.5 * k);
         c.beginPath(); c.arc(x, y, r * (2.2 - 1.1 * f), 0, TAU); c.stroke();
       } else if (ty === T.MOTH && st === 1) {
         c.globalAlpha = 0.35 + 0.4 * pulse; c.strokeStyle = P.warm; c.lineWidth = Math.max(1.5, 2 * k);
         c.beginPath(); c.arc(x, y, r * 1.8, 0, TAU); c.stroke();
       } else if (ty === T.HIVE && st === 1) {
-        var hf = 1 - E.a[i] / 0.8;
+        var hf = clamp(1 - E.a[i] / 0.8, 0, 1);
         c.globalAlpha = 0.2 + 0.5 * hf; c.strokeStyle = P.warm; c.lineWidth = Math.max(1.5, 2 * k);
         c.beginPath(); c.arc(x, y, r * (1.3 + hf * 0.9), 0, TAU); c.stroke();
       } else if (ty === T.SPIRE && st === 1) {
@@ -4506,7 +4532,7 @@
 
   Cade.registerWidget({
     name: NAME,
-    description: 'Arena survival shooter — escalating waves, Wardens, upgrades between waves, a daily challenge',
+    description: 'Arena survival shooter — big seeded maps with terrain, hordes, Wardens, 60+ upgrades and pacts, a daily challenge',
     icon: ICON,
     tags: 'game,action,arcade,shooter,twin stick,arena,survival,waves,roguelite,upgrades,bullet,daily,gamepad,fun',
     open: open

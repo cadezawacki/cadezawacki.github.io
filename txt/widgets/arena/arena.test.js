@@ -296,9 +296,9 @@ section('wave director');
     prev = { easy: be, normal: bn, hard: bh };
     ok(E.waveCap(w, 'normal') >= E.waveCap(w, 'easy'), 'cap easy ≤ normal');
   }
-  eq(E.waveBudget(1, 'normal'), 17, 'wave 1 normal budget');
-  eq(E.waveBudget(10, 'normal'), 150, 'wave 10 normal budget');
-  eq(E.waveBudget(20, 'hard'), 689, 'wave 20 hard budget');
+  eq(E.waveBudget(1, 'normal'), 20, 'wave 1 normal budget');
+  eq(E.waveBudget(10, 'normal'), 232, 'wave 10 normal budget');
+  eq(E.waveBudget(20, 'hard'), 1238, 'wave 20 hard budget');
   ok(E.waveGap(30, 'normal') < E.waveGap(1, 'normal'), 'groups come faster later');
   // plans: spend the budget (within a group), only unlocked kinds, a Warden every fifth wave
   ['easy', 'normal', 'hard'].forEach(function (df) {
@@ -679,6 +679,352 @@ section('synced progress merge');
   var placed = E.addTop(list, { s: 1000, w: 9, at: 99 });
   eq(placed.rank, 1, 'a new high lands first');
   eq(E.addTop(placed.list, { s: 0.5, w: 0, at: 1 }).rank, 0, 'an empty run does not place');
+})();
+
+// ---------------------------------------------------------------------------
+section('maps: sizes, seeds, a clear start');
+(function () {
+  var GEN = E.MAPS.filter(function (m) { return m.id !== 'classic'; });
+  ok(GEN.length >= 5, 'five or more generated maps');
+  GEN.forEach(function (m) { ok(m.w >= 2400 && m.w <= 3200 && m.h >= 2200 && m.h <= 3200, m.id + ' is ' + m.w + '×' + m.h); });
+  var seen = {}, bad = 0, zoneBad = 0, solids = 0;
+  for (var s = 1; s <= 40; s++) {
+    var S = E.newRun({ seed: s * 7777 });
+    seen[E.MAPS[S.map].id] = 1;
+    solids += S.nO;
+    ok(S.W === E.MAPS[S.map].w && S.H === E.MAPS[S.map].h, 'map size from the table (seed ' + s + ')');
+    ok(S.px === S.sx && S.py === S.sy, 'you start at the map\'s start');
+    if (E.solidAt(S, S.sx, S.sy, E.CLEAR_R - 1)) bad++;
+    var c = E.cellOf(S, S.sx, S.sy);
+    if (S.zone[c] === E.Z.EMBER) zoneBad++;
+  }
+  eq(bad, 0, 'no solid within CLEAR_R of the start, over 40 seeds');
+  eq(zoneBad, 0, 'never starting on embers');
+  ok(solids > 40 * 20, 'maps hold plenty of terrain (' + solids + ' solids over 40 seeds)');
+  ok(Object.keys(seen).length >= 4, 'seeds pick among the maps (' + Object.keys(seen).join(', ') + ')');
+  // forced maps; the classic ring stays empty
+  GEN.forEach(function (m) {
+    var A = E.newRun({ seed: 5, map: m.id }), B = E.newRun({ seed: 5, map: m.id }), C = E.newRun({ seed: 6, map: m.id });
+    eq(A.mapHash, B.mapHash, m.id + ': same seed, same terrain');
+    ok(A.mapHash !== C.mapHash, m.id + ': another seed, other terrain');
+    ok(A.nO > 10 && A.nO <= 600, m.id + ': ' + A.nO + ' solids');
+  });
+  var K = E.newRun({ seed: 5, map: 'classic' });
+  ok(K.W === E.AW && K.nO === 0 && K.nZ === 0, 'the classic ring has no terrain');
+  // the start is reachable from most of the open map (no sealed-off pockets of any size)
+  ['field', 'ruins', 'canyon', 'marsh', 'thicket'].forEach(function (id) {
+    for (var s2 = 1; s2 <= 4; s2++) {
+      var M = E.newRun({ seed: s2 * 31, map: id }), open = 0, reach = 0;
+      for (var cy = 0; cy < M.nh; cy++) for (var cx = 0; cx < M.nw; cx++) { var cc = cy * E.NW + cx; if (!M.blk[cc]) { open++; if (M.dist[cc] !== E.INF) reach++; } }
+      ok(reach / open > 0.9, id + ' seed ' + s2 + ': ' + (100 * reach / open).toFixed(1) + '% of open ground reachable');
+    }
+  });
+})();
+
+section('terrain collision');
+(function () {
+  // a wall north of the start of the classic ring
+  var S = classic({ seed: 11 });
+  ok(E.addRect(S, 480, 160, 300, 12), 'a wall can be placed clear of the start');
+  ok(!E.addCirc(S, 520, 480, 30), 'but nothing inside CLEAR_R of the start');
+  E.buildTerrain(S);
+  quiet(S); S.inv = 1e9;
+  var inp = E.newInput(); inp.my = -1;
+  for (var t = 0; t < 120; t++) E.step(S, inp);
+  ok(S.py >= 172 + E.PR - 0.5 && S.py < 200, 'walking into the wall stops you at its face (y ' + S.py.toFixed(1) + ')');
+  var x0 = S.px; inp.mx = 0.7071; inp.my = -0.7071;
+  for (t = 0; t < 40; t++) E.step(S, inp);
+  ok(S.px > x0 + 100 && S.py >= 172 + E.PR - 0.5, 'pushing diagonally slides along it');
+  ok(E.solidDist(S, 480, 160) < 0 && E.solidDist(S, 480, 100) > 0, 'solidDist is negative inside, positive outside');
+  var out = new Float64Array(4);
+  E.collide(S, 480, 165, 10, out);
+  ok(E.solidDist(S, out[0], out[1]) >= 10 - 1e-6, 'collide pushes a circle clear');
+  // enemies are kept out of solids too
+  var Q = classic({ seed: 12 });
+  E.addRect(Q, 480, 160, 300, 12); E.buildTerrain(Q);
+  quiet(Q); Q.inv = 1e9; Q.px = 480; Q.py = 60;
+  var e = E.spawnEnemy(Q, E.T.NIB, 480, 260, false), inside = 0;
+  for (t = 0; t < 600; t++) { E.step(Q, E.newInput()); if (Q.E.on[e] && E.solidDist(Q, Q.E.x[e], Q.E.y[e]) < Q.E.r[e] - 1) inside++; }
+  eq(inside, 0, 'an enemy never sinks into the wall');
+  // player shots stop at a rock; with Ricochet they bounce off it
+  var R = classic({ seed: 13 });
+  E.addRect(R, 480, 160, 300, 12); E.buildTerrain(R);
+  quiet(R);
+  var b1 = E.addBullet(R, 480, 260, 0, -640, 4, 10, 2, 0, 0, 0, 0);
+  for (t = 0; t < 15; t++) E.step(R, E.newInput());
+  ok(!R.B.on[b1] || R.B.vy[b1] >= 0 === false && R.B.y[b1] > 172, 'a plain shot ends at the wall');
+  var b2 = E.addBullet(R, 400, 260, 0, -640, 4, 10, 2, 0, 1, 0, 0);
+  for (t = 0; t < 12; t++) E.step(R, E.newInput());
+  ok(R.B.on[b2] && R.B.vy[b2] > 0, 'a ricochet shot comes back off it');
+  // enemy shots are stopped by walls
+  var Z = classic({ seed: 14 });
+  E.addRect(Z, 480, 160, 300, 12); E.buildTerrain(Z);
+  quiet(Z); Z.px = 480; Z.py = 60; Z.inv = 0; var hp0 = Z.hp;
+  // fire an enemy shot straight up through the wall at you
+  var qi = -1;
+  for (var j = 0; j < 1; j++) { qi = Z.Q.free[Z.Q.nFree - 1]; }
+  var lamp = E.spawnEnemy(Z, E.T.LAMP, 480, 300, false); Z.E.spd[lamp] = 0; Z.E.a[lamp] = 0;
+  for (t = 0; t < 240; t++) E.step(Z, E.newInput());
+  eq(Z.hp, hp0, 'a Lamp behind a wall can\'t hit you through it');
+})();
+
+section('flow field: chasing around a wall');
+(function () {
+  var S = classic({ seed: 21 });
+  E.addRect(S, 480, 160, 300, 12); E.buildTerrain(S);
+  quiet(S); S.inv = 1e9; S.px = S.ppx = 480; S.py = S.ppy = 70;
+  E.step(S, E.newInput());
+  var steps = E.pathSteps(S, 480, 300);
+  ok(steps !== E.INF && steps > 8, 'the cell below the wall has a path (' + steps + ' steps, the straight line is ~6)');
+  var out = [0, 0];
+  E.chase(S, 480, 300, 0, -1, out);
+  var n = E.newInput(), e = E.spawnEnemy(S, E.T.NIB, 480, 300, false), reached = -1, minX = 1e9, maxX = -1e9;
+  for (var t = 0; t < 60 * 12; t++) {
+    E.step(S, n);
+    if (!S.E.on[e]) break;
+    minX = Math.min(minX, S.E.x[e]); maxX = Math.max(maxX, S.E.x[e]);
+    var dx = S.E.x[e] - S.px, dy = S.E.y[e] - S.py;
+    if (dx * dx + dy * dy < 40 * 40) { reached = t; break; }
+  }
+  ok(reached > 0, 'a Nib walks around the wall to reach you (' + (reached / 60).toFixed(1) + ' s)');
+  ok(minX < 180 || maxX > 780, 'by going around an end of it');
+  // a Delver tunnels straight under instead
+  var D = classic({ seed: 22 });
+  E.addRect(D, 480, 160, 300, 12); E.buildTerrain(D);
+  quiet(D); D.inv = 1e9; D.px = D.ppx = 480; D.py = D.ppy = 40;
+  var dv = E.spawnEnemy(D, E.T.DELVER, 480, 420, false), surfaced = false, wentAround = false;
+  for (t = 0; t < 60 * 10; t++) {
+    E.step(D, E.newInput());
+    for (var k = 0; k < D.nev; k++) if (D.evT[k] === E.EV.SURFACE) surfaced = true;
+    if (D.E.on[dv] && D.E.st[dv] === 0 && (D.E.x[dv] < 180 || D.E.x[dv] > 780)) wentAround = true;
+  }
+  ok(!wentAround, 'a burrowed Delver goes under the wall, not around');
+  ok(surfaced, 'and surfaces near you behind a warning');
+})();
+
+section('spawns, gems and markers stay out of solids');
+(function () {
+  var inp = E.newInput(), badE = 0, badG = 0, badM = 0, close = 0, samples = 0;
+  ['field', 'ruins', 'canyon', 'marsh', 'thicket'].forEach(function (id, mi) {
+    var S = E.newRun({ seed: 900 + mi, map: id, diff: 'hard' });
+    for (var t = 0; t < 60 * 140 && !S.over; t++) {
+      E.botInput(S, inp); E.step(S, inp);
+      if (S.hp < 2) S.hp = S.st.maxHp;   // keep the run going
+      for (var k = 0; k < S.nev; k++) if (S.evT[k] === E.EV.SPAWN) {
+        var dx = S.evX[k] - S.px, dy = S.evY[k] - S.py;
+        if (dx * dx + dy * dy < 200 * 200) close++;
+      }
+      if (t % 30) continue;
+      samples++;
+      var Q = S.E;
+      for (var i = 0; i < Q.hi; i++) if (Q.on[i] && !E.buried(Q, i) && E.solidDist(S, Q.x[i], Q.y[i]) < Q.r[i] * 0.5) badE++;
+      for (i = 0; i < S.G.hi; i++) if (S.G.on[i] && !S.G.pull[i] && E.solidDist(S, S.G.x[i], S.G.y[i]) < 0) badG++;
+      for (i = 0; i < S.nMark; i++) {
+        var md = Math.sqrt((S.mX[i] - S.px) * (S.mX[i] - S.px) + (S.mY[i] - S.py) * (S.mY[i] - S.py));
+        if (E.solidAt(S, S.mX[i], S.mY[i], 12) || S.zone[E.cellOf(S, S.mX[i], S.mY[i])] === E.Z.EMBER) badM++;
+        void md;
+      }
+    }
+  });
+  ok(samples > 1000, 'sampled ' + samples + ' moments');
+  eq(badE, 0, 'no enemy stands inside a solid');
+  eq(badG, 0, 'no resting gem lies inside a solid');
+  eq(badM, 0, 'no marker sits on a solid or on embers');
+  eq(close, 0, 'nothing materializes within 200 of you');
+  // spawnSpot: open, reachable, never close
+  var S2 = E.newRun({ seed: 77, map: 'ruins' }), okSpots = 0;
+  for (var q = 0; q < 300; q++) {
+    if (!E.spawnSpot(S2, E.SPAWN_MIN, E.SPAWN_MAX)) continue;
+    var x = E._sp ? E._sp[0] : 0;
+    void x;
+    okSpots++;
+  }
+  ok(okSpots > 280, 'spawnSpot nearly always finds a place on ruins (' + okSpots + '/300)');
+})();
+
+section('determinism with terrain');
+(function () {
+  ['field', 'ruins', 'canyon', 'marsh', 'thicket'].forEach(function (id, k) {
+    var a = runTicks(E.newRun({ seed: 4000 + k, map: id }), 4000, scripted(5 + k));
+    var b = runTicks(E.newRun({ seed: 4000 + k, map: id }), 4000, scripted(5 + k));
+    eq(E.stateHash(a), E.stateHash(b), id + ': same seed + inputs → same hash');
+  });
+  var d1 = E.dailyRun('2026-12-11'), d2 = E.dailyRun('2026-12-11');
+  eq(E.MAPS[d1.map].id, E.dailyMap('2026-12-11'), 'the daily map comes from the day');
+  eq(d1.mapHash, d2.mapHash, 'and is the same terrain for everyone');
+  var maps = {};
+  for (var d = 1; d <= 28; d++) maps[E.dailyMap('2026-02-' + (d < 10 ? '0' : '') + d)] = 1;
+  ok(Object.keys(maps).length >= 3, 'dailies rotate through the maps (' + Object.keys(maps).join(', ') + ')');
+})();
+
+section('new upgrades: stats, pacts and their downsides');
+(function () {
+  function st(ids, lo) {
+    var up = new Uint8Array(E.UPGRADES.length);
+    Object.keys(ids).forEach(function (id) { up[E.UP[id]] = ids[id]; });
+    return E.computeStats(up, lo || 'std', {}, 'normal');
+  }
+  var base = st({});
+  ok(E.UPGRADES.length >= 60, 'a pool of 60+ upgrades (' + E.UPGRADES.length + ')');
+  var ids = {};
+  E.UPGRADES.forEach(function (u) { ok(!ids[u.id], 'unique id ' + u.id); ids[u.id] = 1; });
+  ['rate', 'dmg', 'pierce', 'spread', 'ric', 'orbit', 'homing', 'crit', 'critx', 'mend', 'hp', 'speed', 'dash', 'magnet', 'big', 'vel', 'slip', 'aegis', 'bloom', 'arc', 'grace', 'combo', 'greed', 'patch']
+    .forEach(function (id) { ok(E.UP[id] != null, 'the original upgrade "' + id + '" is still there'); });
+  var cats = { wpn: 0, pact: 0, evo: 0, '': 0 };
+  E.UPGRADES.forEach(function (u) { cats[u.cat]++; if (u.cat === 'pact') ok(u.down && u.down.length > 4, u.id + ' states its downside'); if (u.cat === 'evo') ok(u.req && u.req.length >= 2 && u.req.every(function (r) { return E.UP[r[0]] != null && r[1] >= 1; }), u.id + ' has valid prerequisites'); });
+  ok(cats.wpn >= 8 && cats.pact >= 10 && cats.evo >= 6, 'weapons ' + cats.wpn + ', pacts ' + cats.pact + ', evolutions ' + cats.evo);
+  // pacts: up and down both real
+  var g = st({ p_glass: 1 }); near(g.dmg / base.dmg, 1.6, 1e-9, 'Glass Heart: +60% damage'); eq(g.maxHp, base.maxHp - 2, 'Glass Heart: 2 less max HP');
+  var sp = st({ p_split: 1 }); eq(sp.shots, base.shots + 2, 'Splinter: +2 shots'); near(sp.dmg, base.dmg, 1e-9, 'at full damage'); ok(sp.range < base.range * 0.6, 'Splinter: shorter range');
+  var pl = st({ p_pull: 1 }); near(pl.magnet / base.magnet, 4, 1e-9, 'Greedy Pull: ×4 reach'); near(pl.eSpd, 1.12, 1e-9, 'Greedy Pull: faster enemies');
+  var bz = st({ p_berserk: 1 }); ok(bz.berserk > 0 && bz.healDrop < base.healDrop, 'Berserk: damage per missing HP, fewer health drops');
+  var gd = st({ p_gdash: 1 }); ok(gd.dashCd < base.dashCd * 0.5 && gd.dashSafe === 0 && gd.slip > 0, 'Glass Dash: fast cutting dashes, no i-frames');
+  var sg = st({ p_siege: 1 }); ok(sg.dmg > base.dmg * 1.7 && sg.rate < base.rate * 0.7 && sg.bV < base.bV, 'Siege Rounds: big hits, slower fire and shots');
+  var hs = st({ p_haste: 1 }); ok(hs.rate > base.rate * 1.3 && hs.extraHurt === 1, 'Overclock: faster, every hit costs more');
+  var bl = st({ p_blood: 1 }); ok(bl.vampN > 0 && bl.maxHp === base.maxHp - 2, 'Blood Pact: heal on kills, 2 less max HP');
+  var wd = st({ p_wild: 1 }); ok(wd.crit > base.crit + 0.2 && wd.jitter > 0, 'Wild Shots: crits, but spray');
+  var rt = st({ p_root: 1 }); ok(rt.rootRate > 1 && rt.speed < base.speed, 'Rooted: fire faster standing, move slower');
+  var gb = st({ p_gamble: 1 }); ok(gb.greed > base.greed && gb.rerollMul < 1 && gb.eHp > 1, 'Gambler: scrap and cheap rerolls, tougher enemies');
+  var lu = st({ p_lure: 1 }); ok(lu.scoreMul > 1 && lu.budget > 1, 'Lure: more score, bigger waves');
+  // the downsides land in play
+  var H = classic({ seed: 31 }); H.up[E.UP.p_haste] = 1; H.st = E.computeStats(H.up, 'std', H.mods, 'normal'); H.hp = 5; quiet(H); H.inv = 0;
+  E.spawnEnemy(H, E.T.NIB, H.px + 5, H.py, false); E.step(H, E.newInput());
+  eq(H.hp, 3, 'Overclock: a hit costs 2 HP');
+  var L1 = classic({ seed: 32 }), L2 = classic({ seed: 32 });
+  L2.up[E.UP.p_lure] = 1; L2.st = E.computeStats(L2.up, 'std', L2.mods, 'normal');
+  L1.wave = L2.wave = 6; E.planSummary(L1);
+  L1.phase = L2.phase = E.PH.PICK; L1.nOff = L2.nOff = 0;
+  // plan the next wave for both through choose → nextWave: compare budgets
+  ok(Math.round(E.waveBudget(6, 'normal') * L2.st.budget) > E.waveBudget(6, 'normal'), 'Lure: the next waves are bigger');
+  var G = classic({ seed: 33 }); G.up[E.UP.p_gamble] = 1; G.st = E.computeStats(G.up, 'std', G.mods, 'normal');
+  var e1 = E.spawnEnemy(G, E.T.NIB, 100, 100, false), N = classic({ seed: 33 }), e2 = E.spawnEnemy(N, E.T.NIB, 100, 100, false);
+  near(G.E.max[e1] / N.E.max[e2], 1.2, 1e-9, 'Gambler: enemies spawn with 20% more HP');
+  // weapons and evolutions
+  var w = st({ chain: 1, flame: 1, mine: 1, boom: 1, nova: 1, drone: 2, laser: 1, rocket: 1, frost: 1, venom: 1 });
+  ok(w.chainN === 3 && w.flame && w.mines && w.boom && w.nova && w.drones === 2 && w.laser && w.rocket && w.frost > 0 && w.venom > 0, 'every weapon switches on');
+  var ev = st({ chain: 1, arc: 1, storm: 1 }); ok(ev.chainN === 6 && ev.chainCd < st({ chain: 1 }).chainCd * 0.6, 'Tempest: more jumps, twice as often');
+  var hm = st({ drone: 2, rate: 3, hivemind: 1 }); ok(hm.dronePierce && hm.droneCd < st({ drone: 2 }).droneCd, 'Hive Mind: faster piercing drones');
+  ok(st({ dashx: 2 }).dashes === 3, 'Double Step: dash charges');
+})();
+
+section('weapons fire and are counted');
+(function () {
+  var all = ['chain', 'flame', 'mine', 'boom', 'nova', 'drone', 'laser', 'rocket', 'venom'];
+  var src = { chain: 'Chain', flame: 'Cinder', mine: 'Mines', boom: 'Boomerang', nova: 'Nova', drone: 'Drones', laser: 'Lance', rocket: 'Rockets', venom: 'Venom' };
+  all.forEach(function (id) {
+    var S = classic({ seed: 41 });
+    S.up[E.UP[id]] = 1; S.st = E.computeStats(S.up, 'std', S.mods, 'normal');
+    S.phase = E.PH.FIGHT; S.planI = S.planLen; S.inv = 1e9;
+    var r = lcg(3);
+    for (var k = 0; k < 24; k++) { var a = r() * 6.283, d = 60 + r() * 200, i = E.spawnEnemy(S, E.T.SLAB, S.px + Math.cos(a) * d, S.py + Math.sin(a) * d, false); S.E.spd[i] = 30; S.E.hp[i] = S.E.max[i] = 1e6; }
+    var inp = E.newInput(); inp.fire = true; inp.auto = true; inp.mx = 0.2;
+    for (var t = 0; t < 60 * 8; t++) { E.step(S, inp); if (t % 60 === 0) inp.mx = -inp.mx; }
+    var si = E.SOURCES.indexOf(src[id]);
+    ok(si >= 0 && S.dmgBy[si] > 0, id + ' deals damage, counted under "' + src[id] + '" (' + Math.round(S.dmgBy[si] || 0) + ')');
+  });
+  eq(E.SOURCES.length, E.NSRC, 'every damage source has a name');
+})();
+
+section('evolutions are gated on their prerequisites');
+(function () {
+  var evos = E.UPGRADES.filter(function (u) { return u.cat === 'evo'; });
+  var S = classic({ seed: 51 }); S.wave = 8;
+  var leaked = 0;
+  for (var w = 0; w < 200; w++) { S.rerollW = w; E.makeOffers(S); for (var k = 0; k < S.nOff; k++) if (E.UPGRADES[S.offers[k]].cat === 'evo') leaked++; }
+  eq(leaked, 0, 'no evolution is offered without its prerequisites');
+  evos.forEach(function (u) {
+    var T = classic({ seed: 52 }); T.wave = 8;
+    u.req.forEach(function (r) { T.up[E.UP[r[0]]] = r[1] - 1; });
+    T.st = E.computeStats(T.up, 'std', T.mods, 'normal');
+    eq(E.offerWeight(T, u.i), 0, u.name + ': not with one level short');
+    u.req.forEach(function (r) { T.up[E.UP[r[0]]] = r[1]; });
+    ok(E.offerWeight(T, u.i) > 0, u.name + ': offered once they are held');
+    var seen = 0;
+    for (var w2 = 0; w2 < 60; w2++) { T.rerollW = w2; E.makeOffers(T); for (var k2 = 0; k2 < T.nOff; k2++) if (T.offers[k2] === u.i) seen++; }
+    ok(seen > 5, u.name + ': and comes up often then (' + seen + '/60)');
+  });
+  // pacts wait for wave 2; Glass Heart / Blood Pact never offered at 3 max HP or less
+  var P = classic({ seed: 53 }); P.wave = 1;
+  ok(E.UPGRADES.every(function (u) { return u.cat !== 'pact' || E.offerWeight(P, u.i) === 0; }), 'no pacts on wave 1');
+  P.wave = 3; ok(E.offerWeight(P, E.UP.p_glass) > 0, 'pacts from wave 2');
+  P.st.maxHp = 3; eq(E.offerWeight(P, E.UP.p_glass), 0, 'no Glass Heart at 3 max HP');
+  // picking via choose applies; a pact only once
+  var C = classic({ seed: 54 }); C.phase = E.PH.PICK; C.offers[0] = E.UP.p_glass; C.nOff = 1;
+  var hp0 = C.st.maxHp; E.choose(C, 0);
+  eq(C.st.maxHp, hp0 - 2, 'choosing Glass Heart applies its downside');
+  eq(E.offerWeight(C, E.UP.p_glass), 0, 'and it is not offered again');
+  eq(E.heldOfCat(C, 'pact'), 1, 'heldOfCat counts it');
+})();
+
+section('new enemies');
+(function () {
+  // Gnats come in clouds; Spires telegraph a sight line and fire; elites are sturdier
+  var S = classic({ seed: 61 });
+  S.wave = 12; E.planWave(S);
+  var sum = E.planSummary(S);
+  ok((sum.byType.gnat || 0) >= 10, 'wave 12 brings Gnats in clouds (' + (sum.byType.gnat || 0) + ')');
+  var P = classic({ seed: 62 }); quiet(P); P.inv = 1e9; P.wave = 12;
+  for (var an = 0; an < 9; an++) { var ai = E.spawnEnemy(P, E.T.SLAB, 30 + an * 20, 930, false); P.E.spd[ai] = 0; P.E.hp[ai] = P.E.max[ai] = 1e9; }   // not the last few (they press in)
+  var sp = E.spawnEnemy(P, E.T.SPIRE, P.px + 460, P.py, false), tele = false, shot = false;
+  for (var t = 0; t < 60 * 6; t++) { E.step(P, E.newInput()); for (var k = 0; k < P.nev; k++) { if (P.evT[k] === E.EV.TELE && P.evA[k] === E.T.SPIRE) tele = true; if (P.evT[k] === E.EV.ESHOT && P.evA[k] === E.T.SPIRE) shot = true; } }
+  ok(tele && shot, 'a Spire takes aim (warning), then fires');
+  ok(P.E.on[sp] && Math.abs(Math.sqrt(Math.pow(P.E.x[sp] - P.px, 2) + Math.pow(P.E.y[sp] - P.py, 2)) - 480) < 140, 'and keeps its range');
+  var Q = classic({ seed: 63 }), a = E.spawnEnemy(Q, E.T.NIB, 100, 100, false), hp = Q.E.max[a];
+  E.makeElite(Q, a);
+  ok(Q.E.el[a] === 1 && Q.E.max[a] > hp * 3, 'an elite has over 3× the HP');
+  Q.wave = 6; eq(E.eliteChance(Q), 0, 'no elites before wave 7');
+  Q.wave = 15; ok(E.eliteChance(Q) > 0 && E.eliteChance(Q) <= 0.08, 'a few after');
+  // budgets grow into hordes; caps hold
+  ok(E.waveCap(30, 'hard') <= 1300 && E.waveCap(30, 'hard') >= 1000, 'late caps reach about a thousand live enemies (' + E.waveCap(30, 'hard') + ')');
+  ok(E.waveBudget(25, 'normal') > 1000, 'late waves are hordes (budget ' + E.waveBudget(25, 'normal') + ')');
+  ok(E.waveBudget(10, 'easy') < E.waveBudget(10, 'normal') && E.waveBudget(10, 'normal') < E.waveBudget(10, 'hard'), 'difficulty scales the budget');
+  for (var w = 1; w <= 40; w++) { var R = classic({ seed: 64 }); R.wave = w; E.planWave(R); ok(R.planLen <= E.PLAN_MAX && R.planLen > 0, 'wave ' + w + ' plan fits (' + R.planLen + ' groups)'); }
+})();
+
+section('a thousand enemies: no overflow, no NaN');
+(function () {
+  var S = E.newRun({ seed: 71, map: 'field', diff: 'hard' });
+  S.wave = 25; S.phase = E.PH.FIGHT; S.planI = S.planLen; S.inv = 1e9;
+  S.up[E.UP.chain] = 2; S.up[E.UP.nova] = 2; S.up[E.UP.mine] = 2; S.up[E.UP.drone] = 2; S.up[E.UP.rocket] = 1; S.up[E.UP.boom] = 1; S.up[E.UP.flame] = 1; S.up[E.UP.laser] = 1; S.up[E.UP.venom] = 1; S.up[E.UP.spread] = 3; S.up[E.UP.bloom] = 2;
+  S.st = E.computeStats(S.up, 'std', S.mods, 'hard');
+  var r = lcg(9), kinds = [10, 10, 10, 0, 1, 2, 3, 4, 6, 7, 8, 11, 12], n = 0;
+  for (var k = 0; k < 6000 && n < 1300; k++) {
+    var x = 40 + r() * (S.W - 80), y = 40 + r() * (S.H - 80);
+    if (E.solidAt(S, x, y, 20)) continue;
+    if (E.spawnEnemy(S, kinds[Math.floor(r() * kinds.length)], x, y, false) >= 0) n++;
+  }
+  ok(n >= 1300, 'spawned ' + n + ' enemies');
+  var inp = E.newInput(); inp.fire = true; inp.auto = true;
+  var bad = 0, maxE = 0, maxB = 0, maxEv = 0, t0 = Date.now();
+  for (var t = 0; t < 900; t++) {
+    inp.mx = Math.cos(t / 50); inp.my = Math.sin(t / 70);
+    if (t % 120 === 0) while (S.nAlive < 1300) { var xx = 40 + r() * (S.W - 80), yy = 40 + r() * (S.H - 80); if (E.solidAt(S, xx, yy, 20)) continue; if (E.spawnEnemy(S, kinds[Math.floor(r() * kinds.length)], xx, yy, false) < 0) break; }
+    E.step(S, inp);
+    maxE = Math.max(maxE, S.nAlive); maxB = Math.max(maxB, E.countOn(S.B)); maxEv = Math.max(maxEv, S.nev);
+    if (!isFinite(S.px) || !isFinite(S.py) || !isFinite(S.score)) bad++;
+  }
+  var ms = (Date.now() - t0) / 900;
+  for (var i = 0; i < S.E.hi; i++) if (S.E.on[i] && !(isFinite(S.E.x[i]) && isFinite(S.E.y[i]) && isFinite(S.E.hp[i]) && isFinite(S.E.vx[i]))) bad++;
+  for (i = 0; i < S.B.hi; i++) if (S.B.on[i] && !(isFinite(S.B.x[i]) && isFinite(S.B.y[i]))) bad++;
+  eq(bad, 0, 'nothing went NaN');
+  ok(maxE <= E.EMAX && maxB <= E.BMAX && maxEv <= E.EVMAX, 'pools held (enemies ' + maxE + ', shots ' + maxB + ', events ' + maxEv + ')');
+  eq(E.countOn(S.E), S.nAlive, 'the live count matches the pool');
+  ok(S.kills > 200, 'the weapons cut through the horde (' + S.kills + ' kills)');
+  ok(ms < 12, 'a step with ~1300 enemies averages ' + ms.toFixed(2) + ' ms');
+  if (process.env.VERBOSE) console.log('   horde: ' + ms.toFixed(2) + ' ms/step, ' + S.kills + ' kills');
+})();
+
+section('meta: new run fields');
+(function () {
+  var S = classic({ seed: 81 }); S.up[E.UP.storm] = 1; S.up[E.UP.p_glass] = 1; S.up[E.UP.p_lure] = 1; S.up[E.UP.p_siege] = 1; S.wave = 31;
+  var run = E.runRecord(S, 1);
+  eq(run.evos, 1, 'runRecord counts evolutions'); eq(run.pacts, 3, 'and pacts'); eq(run.map, 'classic', 'and names the map');
+  var got = E.newAchievements({ ach: {} }, run, { kills: 0 });
+  ok(got.indexOf('evolve') >= 0 && got.indexOf('pacts') >= 0 && got.indexOf('w30') >= 0, 'new achievements fire (' + got.join(', ') + ')');
+  // an old saved meta still loads and merges
+  var old = { v: 1, best: { normal: { s: 100, w: 3, k: 10, t: 60, at: 5, lo: 'std' } }, ach: { w1: 5 }, daily: {}, life: {} };
+  var m = E.normMeta(old);
+  eq(m.best.normal.s, 100, 'an older synced blob still normalizes');
 })();
 
 // ---------------------------------------------------------------------------

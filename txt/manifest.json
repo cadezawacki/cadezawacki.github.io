@@ -4767,7 +4767,7 @@
       "id": "arena",
       "type": "widget",
       "name": "Ringward",
-      "description": "Arena survival shooter — escalating waves, Wardens, upgrades between waves, a daily challenge",
+      "description": "Arena survival shooter — big seeded maps with terrain, hordes, Wardens, 60+ upgrades and pacts, a daily challenge",
       "icon": "💠",
       "tags": "game,action,arcade,shooter,twin stick,arena,survival,waves,roguelite,upgrades,bullet,daily,gamepad,fun",
       "entry": "widgets/arena/arena.js",
