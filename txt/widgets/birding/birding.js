@@ -754,6 +754,26 @@
       });
       return counts;
     }
+    // Both sources on: one row per species, eBird fields first, iNaturalist adds observation counts/photos.
+    function mergeSources(eb, inat) {
+      var by = {}, out = [];
+      (eb || []).forEach(function (it) { var k = norm(it.sci); by[k] = it; it.srcs = ['ebird']; out.push(it); });
+      (inat || []).forEach(function (it) {
+        var k = norm(it.sci), e = by[k];
+        if (!e) { it.srcs = ['inat']; by[k] = it; out.push(it); return; }
+        e.srcs.push('inat');
+        if (it.obs) e.obs = it.obs;
+        if (it.photo && !e.photo) e.photo = it.photo;
+        if (it.date && (!e.date || it.date > e.date)) { e.date = it.date; if (it.loc) e.loc = it.loc; }
+      });
+      return out;
+    }
+    // Which Nearby sources to use: eBird only with a key; never both off (iNaturalist takes over).
+    function nearbySources(hasKey, wantE, wantI) {
+      var e = !!hasKey && wantE !== false, i = wantI === true || !e;
+      return { ebird: e, inat: i };
+    }
+    function validEbirdKey(k) { return /^[A-Za-z0-9][A-Za-z0-9-]{4,62}[A-Za-z0-9]$/.test(String(k || '').trim()); }
     function parseHotspots(arr) {
       if (!Array.isArray(arr)) return [];
       return arr.map(function (h) {
@@ -792,7 +812,7 @@
       speciesList: speciesList, lifeFirstIds: lifeFirstIds, seenMap: seenMap, years: years, stats: stats, tripStats: tripStats,
       toCSV: toCSV, parseCSV: parseCSV, fromCSV: fromCSV, importInto: importInto,
       ebirdURL: ebirdURL, inatURL: inatURL, parseEbird: parseEbird, parseInatCounts: parseInatCounts, parseInatObs: parseInatObs,
-      combineInat: combineInat, parseHotspots: parseHotspots, distKm: distKm, nearbyIds: nearbyIds, dayStr: dayStr
+      combineInat: combineInat, mergeSources: mergeSources, nearbySources: nearbySources, validEbirdKey: validEbirdKey, parseHotspots: parseHotspots, distKm: distKm, nearbyIds: nearbyIds, dayStr: dayStr
     };
   })();
 
@@ -821,7 +841,7 @@
   var D = null, dataLoading = null, blob = null, LOG = null, P = null;
   var prefs = {
     tab: 'catalog', region: '', sort: 'tax', group: '', colors: [], size: 0, hab: '', seen: 'all', season: false,
-    lmode: 'life', lyear: '', lsort: 'tax', radius: 25, days: 7, loc: null, ans: null, step: 0
+    lmode: 'life', lyear: '', lsort: 'tax', radius: 25, days: 7, srcE: true, srcI: false, loc: null, ans: null, step: 0
   };
 
   // ---- small utils ---------------------------------------------------------------------
@@ -874,6 +894,8 @@
     if (/^\d{4}$/.test(p.lyear || '')) prefs.lyear = p.lyear;
     if ([5, 10, 25, 50].indexOf(p.radius) >= 0) prefs.radius = p.radius;
     if ([1, 3, 7, 14, 30].indexOf(p.days) >= 0) prefs.days = p.days;
+    if (typeof p.srcE === 'boolean') prefs.srcE = p.srcE;
+    if (typeof p.srcI === 'boolean') prefs.srcI = p.srcI;
     if (p.loc && isFinite(p.loc.lat) && isFinite(p.loc.lon)) prefs.loc = { lat: +p.loc.lat, lon: +p.loc.lon, name: String(p.loc.name || '').slice(0, 80), src: p.loc.src === 'gps' ? 'gps' : 'search' };
     if (p.ans) prefs.ans = Model.normAnswers(p.ans);
     if (p.step >= 0 && p.step <= Model.STEPS.length) prefs.step = p.step | 0;
@@ -1574,6 +1596,8 @@
   // Nearby
   // =========================================================================
   function ebirdKey() { try { return String(Cade.store.get(KEY_KEY) || '').trim(); } catch (e) { return ''; } }
+  function srcs() { return Model.nearbySources(!!ebirdKey(), prefs.srcE, prefs.srcI); }
+  function srcLabel(src) { return src === 'both' ? 'eBird + iNaturalist' : src === 'ebird' ? 'eBird' : 'iNaturalist'; }
   function nearLoc() {
     if (prefs.loc) return prefs.loc;
     var g = window.__cadeGeo && window.__cadeGeo.get && window.__cadeGeo.get();
@@ -1589,7 +1613,13 @@
       '<button type="button" class="bd-btn" data-act="near-gps">◎ GPS</button><button type="button" class="bd-btn" data-act="near-place">Place…</button></div>' +
       '<div class="bd-nbar"><select class="bd-select" data-ch="radius" aria-label="Radius">' + rad + '</select><select class="bd-select" data-ch="days" aria-label="Days back">' + days + '</select>' +
       '<span class="bd-sp"></span><button type="button" class="bd-btn primary" data-act="near-go"' + (loc ? '' : ' disabled') + '>' + (P.nbBusy ? 'Loading…' : 'Refresh') + '</button></div>' +
-      '<div class="bd-src">Source: <b>' + (key ? 'eBird' : 'iNaturalist') + '</b>' + (key ? '' : ' (no key needed)') + ' · <button type="button" class="bd-link" data-act="ebird-settings">' + (key ? 'eBird key ✓' : 'Use eBird…') + '</button></div>';
+      (key ? (function () {
+        var sc = srcs();
+        return '<div class="bd-src"><span>Sources</span><span class="bd-seg bd-srcseg" role="group" aria-label="Nearby sources">' +
+          '<button type="button" class="' + (sc.ebird ? 'on' : '') + '" data-act="src-toggle" data-src="ebird" aria-pressed="' + sc.ebird + '">eBird</button>' +
+          '<button type="button" class="' + (sc.inat ? 'on' : '') + '" data-act="src-toggle" data-src="inat" aria-pressed="' + sc.inat + '">iNaturalist</button></span>' +
+          '<button type="button" class="bd-link" data-act="ebird-settings">eBird key ✓</button></div>';
+      })() : '<div class="bd-src">Source: <b>iNaturalist</b> (no key needed) · <button type="button" class="bd-link" data-act="ebird-settings">Use eBird…</button></div>');
     if (P.nbErr) h += '<div class="bd-warn">' + esc(P.nbErr) + '</div>';
     if (!loc) h += '<div class="bd-empty">Use GPS or pick a place to see what birders have reported nearby recently.</div>';
     else if (cache && cache.items) h += nearbyResultsHtml(cache, loc);
@@ -1603,7 +1633,7 @@
     var sm = seen();
     var matched = items.filter(function (it) { return it.id; }).length;
     var needed = items.filter(function (it) { return it.id && !sm[it.id]; }).length;
-    var h = '<div class="bd-count"><b>' + items.length + '</b> species · ' + notable.length + ' notable · <b>' + needed + '</b> you haven’t seen · ' + (c.src === 'ebird' ? 'eBird' : 'iNaturalist') + ' · updated ' + ago(c.at) +
+    var h = '<div class="bd-count"><b>' + items.length + '</b> species · ' + notable.length + ' notable · <b>' + needed + '</b> you haven’t seen · ' + srcLabel(c.src) + ' · updated ' + ago(c.at) +
       (far ? ' · <span class="bd-warnt">for ' + esc(c.name || 'another place') + '</span>' : '') + '</div>';
     if (offline()) h += '<div class="bd-note">You’re offline — showing results from ' + esc(new Date(c.at).toLocaleString()) + '.</div>';
     function row(it) {
@@ -1627,7 +1657,7 @@
         return '<a class="bd-row bd-row-x" href="https://ebird.org/hotspot/' + encodeURIComponent(s.id) + '" target="_blank" rel="noopener"><span class="bd-tnum"><b>' + s.all + '</b><span>species</span></span><span class="bd-rt"><span class="bd-rn">' + esc(s.name) + '</span><span class="bd-rs">' + km.toFixed(1) + ' km' + (s.latest ? ' · last visit ' + esc(fmtDate(s.latest)) : '') + '</span></span><span class="bd-chev">↗</span></a>';
       }).join('') + '</div>';
     }
-    h += '<div class="bd-note bd-faint">Data © ' + (c.src === 'ebird' ? 'eBird / Cornell Lab of Ornithology' : 'iNaturalist contributors') + '. Reports are unreviewed until confirmed.</div>';
+    h += '<div class="bd-note bd-faint">Data © ' + (c.src === 'both' ? 'eBird / Cornell Lab of Ornithology and iNaturalist contributors' : c.src === 'ebird' ? 'eBird / Cornell Lab of Ornithology' : 'iNaturalist contributors') + '. Reports are unreviewed until confirmed.</div>';
     return h;
   }
   function fetchJSON(url, headers) {
@@ -1649,10 +1679,10 @@
     P.nbBusy = true; P.nbErr = ''; renderNearby();
     var key = ebirdKey(), p = { lat: loc.lat, lon: loc.lon, radius: prefs.radius, days: prefs.days };
     var region = Model.regionsAt(loc.lat, loc.lon)[0] || prefs.region;
-    var job;
-    if (key) {
+    var sc = Model.nearbySources(!!key, prefs.srcE, prefs.srcI), jobs = [];
+    if (sc.ebird) {
       var hd = { 'X-eBirdApiToken': key };
-      job = Promise.all([
+      jobs.push(Promise.all([
         fetchJSON(Model.ebirdURL('recent', p), hd),
         fetchJSON(Model.ebirdURL('notable', p), hd).catch(function () { return []; }),
         fetchJSON(Model.ebirdURL('hotspots', p), hd).catch(function () { return []; })
@@ -1663,21 +1693,31 @@
         recent.forEach(function (it) { if (nmap[it.sci]) { it.notable = true; it.reports = nmap[it.sci].reports; delete nmap[it.sci]; } });
         Object.keys(nmap).forEach(function (k) { recent.push(nmap[k]); });
         return { src: 'ebird', items: recent, hotspots: Model.parseHotspots(r[2]) };
-      });
-    } else {
-      job = Promise.all([fetchJSON(Model.inatURL('counts', p)), fetchJSON(Model.inatURL('obs', p)).catch(function () { return { results: [] }; })]).then(function (r) {
-        return { src: 'inat', items: Model.combineInat(Model.parseInatCounts(r[0], D), Model.parseInatObs(r[1], D), D, region), hotspots: [] };
-      });
+      }));
     }
+    if (sc.inat) {
+      jobs.push(Promise.all([fetchJSON(Model.inatURL('counts', p)), fetchJSON(Model.inatURL('obs', p)).catch(function () { return { results: [] }; })]).then(function (r) {
+        return { src: 'inat', items: Model.combineInat(Model.parseInatCounts(r[0], D), Model.parseInatObs(r[1], D), D, region), hotspots: [] };
+      }));
+    }
+    var failed = [];
+    var job = Promise.all(jobs.map(function (j) { return j.then(null, function (e) { failed.push(e); return null; }); })).then(function (rs) {
+      rs = rs.filter(Boolean);
+      if (!rs.length) throw failed[0] || new Error('failed');
+      if (failed.length) P.nbErr = (failed[0] && (failed[0].status === 401 || failed[0].status === 403)) ? 'eBird didn’t accept the API key. Check it in “eBird key”. Showing iNaturalist only.' : 'One source didn’t respond; showing ' + srcLabel(rs[0].src) + ' only.';
+      if (rs.length === 1) return rs[0];
+      var eb = rs[0].src === 'ebird' ? rs[0] : rs[1], na = rs[0].src === 'ebird' ? rs[1] : rs[0];
+      return { src: 'both', items: Model.mergeSources(eb.items, na.items), hotspots: eb.hotspots };
+    });
     job.then(function (res) {
       var c = { at: Date.now(), src: res.src, lat: loc.lat, lon: loc.lon, name: loc.name || '', radius: prefs.radius, days: prefs.days, items: res.items, hotspots: res.hotspots };
       writeJSON(NEARBY_KEY, c);
       try { if (window.__cadeGeo && window.__cadeGeo.sweep) window.__cadeGeo.sweep(['https://api.ebird.org/v2/data/obs/geo/recent', 'https://api.inaturalist.org/v1/observations']); } catch (e) {}
-      if (!res.items.length) P.nbErr = 'No reports in this area and time span — try a wider radius or more days.';
+      if (!res.items.length && !P.nbErr) P.nbErr = 'No reports in this area and time span — try a wider radius or more days.';
     }, function (e) {
       P.nbErr = e && (e.status === 401 || e.status === 403) ? 'eBird didn’t accept the API key. Check it in “eBird key”.'
         : e && e.status === 429 ? 'The service is busy (rate limit). Try again in a minute.'
-        : 'Couldn’t reach ' + (key ? 'eBird' : 'iNaturalist') + ' — showing the last results, if any.';
+        : 'Couldn’t reach ' + srcLabel(sc.ebird && sc.inat ? 'both' : sc.ebird ? 'ebird' : 'inat') + ' — showing the last results, if any.';
     }).then(function () {
       if (!P) return;
       P.nbBusy = false;
@@ -1826,9 +1866,17 @@
       case 'near-place': openPlacePicker(); break;
       case 'near-go': loadNearby(); break;
       case 'ebird-settings': openEbirdSettings(); break;
+      case 'src-toggle':
+        var which = el.getAttribute('data-src'), cur = srcs();
+        if (which === 'ebird') prefs.srcE = !cur.ebird; else prefs.srcI = !cur.inat;
+        var nx = Model.nearbySources(!!ebirdKey(), prefs.srcE, prefs.srcI);
+        if (!nx.ebird && !nx.inat) { prefs.srcI = true; }
+        if (!prefs.srcE) prefs.srcI = true;   // both off → iNaturalist takes over
+        savePrefs(); renderNearby(); if (nearLoc()) loadNearby(); break;
       case 'key-save':
         var kin = P.root.querySelector('[data-key]'), kv2 = kin ? kin.value.trim() : '';
-        if (kv2 && !/^[A-Za-z0-9]{6,40}$/.test(kv2)) { toast('That doesn’t look like an eBird key', 'error'); break; }
+        if (kv2 && !Model.validEbirdKey(kv2)) { toast('That doesn’t look like an eBird key (letters, digits and dashes)', 'error'); break; }
+        if (kv2) { prefs.srcE = true; savePrefs(); }
         try { if (kv2) Cade.store.set(KEY_KEY, kv2); else Cade.store.remove(KEY_KEY); } catch (e2) {}
         toast(kv2 ? 'eBird key saved on this device' : 'Key removed', 'success'); closeSheet(true); break;
       case 'key-clear': try { Cade.store.remove(KEY_KEY); } catch (e3) {} toast('Key removed — using iNaturalist', 'info'); closeSheet(true); break;
