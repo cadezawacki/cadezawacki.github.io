@@ -74,8 +74,14 @@
     }
 
     // ---- parse ------------------------------------------------------------
-    function parse(text) {
+    // opts.todo (the todo room — Cade.todo from the Digest & Todo plugin):
+    //   { sectionHead(line) → {name, key} | null, heading(name) → line,
+    //     splitBody(body) → {text, suffix}, toggleLine(line) → line, stamp(text) → text }
+    // Its "[ GROUP ]" lines are the columns (one board), a card's metadata
+    // suffix stays out of its text, and ticks follow the room's convention.
+    function parse(text, opts) {
       text = String(text);
+      var todo = opts && opts.todo || null;
       var lines = text.split('\n'), n = lines.length, starts = new Array(n), pos = 0, i, k;
       for (i = 0; i < n; i++) { starts[i] = pos; pos += lines[i].length + 1; }
       // Fences first: a "## x" inside ``` is code, not a column.
@@ -91,12 +97,18 @@
         if ((c0 === 96 || c0 === 126 || c0 === 32 || c0 === 9) && (f = FENCE_RE.exec(t))) {
           open = i; fch = f[1].charAt(0); flen = f[1].length; continue;
         }
+        if (todo) {
+          var sh = (c0 === 91 || c0 === 35 || c0 === 32) ? todo.sectionHead(t) : null;
+          if (sh) heads.push({ line: i, level: 2, raw: sh.key || sh.name });
+          continue;
+        }
         if (c0 === 35) {
           var h = HEAD_RE.exec(t);
           if (h) heads.push({ line: i, level: h[1].length, raw: (h[2] || '').replace(/[ \t]+#+$/, '').replace(/^#+$/, '') });
         } else if (!marked && t.indexOf('@') !== -1 && isDirective(t)) marked = true;
       }
       if (open >= 0) fenceEnd[open] = n - 1;
+      if (todo) marked = true;                     // every group is a column
 
       // parent (nearest shallower heading above), direct-body end (next heading
       // of ANY level) and section end (next heading of the same or shallower level)
@@ -141,7 +153,7 @@
         g.from = heads[g.heads[0]].line;
         g.to = heads[g.heads[g.heads.length - 1]].sectionEnd;
       });
-      return { text: text, lines: lines, starts: starts, heads: heads, groups: groups, fenceEnd: fenceEnd, marked: marked };
+      return { text: text, lines: lines, starts: starts, heads: heads, groups: groups, fenceEnd: fenceEnd, marked: marked, todo: todo };
     }
 
     // Cards of one column: list items in the heading's DIRECT body (sub-headings
@@ -172,7 +184,8 @@
         cur = null;
         notes.push(i);
       }
-      var raw = hd.raw, w = WIP_RE.exec(raw);
+      if (P.todo) cards.forEach(function (cd) { var sb = P.todo.splitBody(cd.text); cd.text = sb.text; cd.suffix = sb.suffix; });
+      var raw = hd.raw, w = P.todo ? null : WIP_RE.exec(raw);
       return {
         head: k, line: hd.line, level: hd.level, raw: raw,
         name: (w ? raw.slice(0, w.index) : raw).trim(), wip: w ? +w[1] : 0,
@@ -361,6 +374,19 @@
       }
       return head + (on && text ? strike(text) : text);
     }
+    // Tick / untick in the document's own convention (the todo room's: a done
+    // stamp, no strike-through).
+    function checkLine(P, line, on) {
+      if (P && P.todo) {
+        var m = matchItem(line);
+        if (m && m.check !== null) {
+          if ((m.check !== ' ') === on) return line;
+          var t = P.todo.toggleLine(line);
+          if (t != null) return t;
+        }
+      }
+      return setCheck(line, on);
+    }
     // A card moving between columns takes the destination's indent and marker
     // style (so "1." cards don't land in a "-" list and vice versa).
     function adoptStyle(lines, refLine) {
@@ -416,8 +442,8 @@
         if (ref != null) lines = adoptStyle(lines, ref);
         if (opts.doneMarks && dst.done !== src.done) {
           var m = matchItem(lines[0]), on = m.check !== null && m.check !== ' ';
-          if (dst.done && !on) lines[0] = setCheck(lines[0], true);
-          else if (!dst.done && on) lines[0] = setCheck(lines[0], false);
+          if (dst.done && !on) lines[0] = checkLine(P, lines[0], true);
+          else if (!dst.done && on) lines[0] = checkLine(P, lines[0], false);
         }
       }
       insertCard(dEnts, lines, at, isLoose(dEnts));
@@ -450,8 +476,16 @@
       if (NUM_RE.test(marker)) marker = '1' + marker.slice(-1);
       if (!marker && !check) marker = '-';
       var on = check && !!opts.doneMarks && col.done, num = numberedStart(ents), loose = isLoose(ents);
+      if (P.todo) { marker = r ? r.marker : ''; check = true; }   // the todo room: "[ ] text (stamp)"
       texts.forEach(function (t) {
-        var line = indent + (marker ? marker + ' ' : '') + (check ? (on ? '[x] ' : '[ ] ') : '') + (on ? strike(t) : t);
+        var line;
+        if (P.todo) {
+          line = indent + (marker ? marker + ' ' : '') + '[ ] ' + (P.todo.stamp ? P.todo.stamp(t) : t);
+          if (on) line = checkLine(P, line, true);
+          insertCard(ents, [line], cardCount(ents), loose);
+          return;
+        }
+        line = indent + (marker ? marker + ' ' : '') + (check ? (on ? '[x] ' : '[ ] ') : '') + (on ? strike(t) : t);
         insertCard(ents, [line], cardCount(ents), loose);
       });
       if (numberedStart(ents) >= 0) renumber(ents, num >= 0 ? num : 1);
@@ -491,7 +525,7 @@
       var struck = card.check !== null && card.check !== ' ' && HAS_STRIKE.test(card.text);
       if (t0 && head && !/[ \t]$/.test(head)) head += ' ';
       var pre = prefixFor(card, P.lines.slice(card.start + 1, card.end));
-      var nl = [head + (struck ? strike(t0) : t0)];
+      var nl = [head + (struck ? strike(t0) : t0) + (card.suffix || '')];
       for (var k = 1; k < vl.length; k++) nl.push(isBlank(vl[k]) ? '' : pre + vl[k].replace(/[ \t]+$/, ''));
       return result([replaceLines(P, card.start, card.end, nl)], { col: c, ci: i });
     }
@@ -499,21 +533,21 @@
     function toggleCheck(P, b, c, i) {
       var col = b.columns[c], card = col && col.cards[i];
       if (!card || card.check === null) return null;
-      return result([replaceLines(P, card.start, card.start + 1, [setCheck(P.lines[card.start], card.check === ' ')])], { col: c, ci: i });
+      return result([replaceLines(P, card.start, card.start + 1, [checkLine(P, P.lines[card.start], card.check === ' ')])], { col: c, ci: i });
     }
     function toggleSubCheck(P, b, c, i, off) {
       var col = b.columns[c], card = col && col.cards[i];
       if (!card || !(off >= 1) || card.start + off >= card.end) return null;
       var at = card.start + off, m = matchItem(P.lines[at]);
       if (!m || m.check === null) return null;
-      return result([replaceLines(P, at, at + 1, [setCheck(P.lines[at], m.check === ' ')])], { col: c, ci: i });
+      return result([replaceLines(P, at, at + 1, [checkLine(P, P.lines[at], m.check === ' ')])], { col: c, ci: i });
     }
 
     function renameColumn(P, b, c, name) {
       var col = b.columns[c];
       name = cleanName(name);
       if (!col || !name) return null;
-      return result([replaceLines(P, col.line, col.line + 1, [hashes(col.level) + ' ' + name])], null);
+      return result([replaceLines(P, col.line, col.line + 1, [P.todo ? P.todo.heading(name) : hashes(col.level) + ' ' + name])], null);
     }
 
     // New heading (same level) after the last column's section.
@@ -521,7 +555,7 @@
       name = cleanName(name);
       if (!name || !b.columns.length) return null;
       var last = b.columns[b.columns.length - 1], q = lastNonBlank(P, last.line, last.sectionEnd);
-      var nl = ['', hashes(last.level) + ' ' + name];
+      var nl = ['', P.todo ? P.todo.heading(name) : hashes(last.level) + ' ' + name];
       if (q + 1 < P.lines.length && !isBlank(P.lines[q + 1])) nl.push('');
       return result([replaceLines(P, q + 1, q + 1, nl)], null, { col: b.columns.length });
     }
@@ -613,6 +647,11 @@
   var S = freshState();
   var TODAY = '';
 
+  // In the todo room, read it the way the todo list does (Cade.todo — Digest & Todo).
+  function todoHooks() {
+    var T = Cade.todo;
+    return T && T.isTodoRoom && T.isTodoRoom() ? T : null;
+  }
   function freshState() {
     return {
       doc: null, ro: false, room: undefined, P: null, gi: -1, board: null, key: null, names: null, sig: '',
@@ -670,7 +709,9 @@
 
   function reparse(pickLine) {
     var ed = Cade.editor, doc = ed.state.doc;
-    var P = Model.parse(doc.toString()), cursor = null;
+    var text = doc.toString(), T = todoHooks();
+    var P = Model.parse(text, T ? { todo: T } : null), cursor = null;
+    S.vis = T ? Cade.todo.visibleLines(text) : null;
     if (!S.key) { try { cursor = doc.lineAt(ed.state.selection.main.head).number - 1; } catch (e) {} }
     var gi = Model.pickBoard(P, S.key, S.names, cursor, pickLine);
     S.doc = doc; S.P = P; S.gi = gi;
@@ -776,7 +817,7 @@
   // ---- rendering -----------------------------------------------------------------
   function groupLabel(g) {
     var P = S.P, names = g.heads.map(function (k) { return P.heads[k].raw.replace(Model.WIP_RE, '') || '(untitled)'; });
-    var parent = g.marked ? '@kanban' : g.parent >= 0 ? P.heads[g.parent].raw : '';
+    var parent = g.marked ? (P.todo ? Cade.todo.room() : '@kanban') : g.parent >= 0 ? P.heads[g.parent].raw : '';
     var s = (parent ? parent + ': ' : '') + names.join(' \u00b7 ');
     return s.length > 64 ? s.slice(0, 63) + '\u2026' : s;
   }
@@ -856,14 +897,19 @@
     b.columns.forEach(function (col, i) {
       var n = col.cards.length, shown = 0, cards = '';
       col.cards.forEach(function (card, j) {
+        if (S.vis) {                                   // the todo list's search / filters
+          var hit = false;
+          for (var ln = card.start; ln < card.end && !hit; ln++) if (S.vis[ln]) hit = true;
+          if (!hit) return;
+        }
         var info = cardInfo(P, card);
         for (var t = 0; t < toks.length; t++) if (info.search.indexOf(toks[t]) === -1) return;
         shown++;
         cards += cardHtml(col, i, j, card, info);
       });
-      var over = col.wip && n > col.wip;
-      var count = toks.length ? shown + ' of ' + n : String(n) + (col.wip ? '/' + col.wip : '');
-      var countTitle = toks.length ? shown + ' of ' + n + ' cards match' : n + ' card' + (n === 1 ? '' : 's') + (col.wip ? ' (WIP limit ' + col.wip + ')' : '');
+      var over = col.wip && n > col.wip, narrow = toks.length || S.vis;
+      var count = narrow ? shown + ' of ' + n : String(n) + (col.wip ? '/' + col.wip : '');
+      var countTitle = narrow ? shown + ' of ' + n + ' cards match' : n + ' card' + (n === 1 ? '' : 's') + (col.wip ? ' (WIP limit ' + col.wip + ')' : '');
       h += '<section class="kb-col' + (col.done ? ' kb-col-done' : '') + (over ? ' kb-over' : '') + '" data-col="' + i + '" aria-label="' + esc(col.name || 'Untitled') + '">' +
         '<header class="kb-col-head">' +
           '<span class="kb-col-name" title="' + esc(col.raw || '(untitled)') + (ro ? '' : ' \u2014 double-click to rename') + '">' + esc(col.name || '(untitled)') + '</span>' +
@@ -871,7 +917,7 @@
           '<button type="button" class="kb-icon kb-col-menu" title="Column actions" aria-haspopup="menu" aria-label="Column actions">\u22ef</button>' +
         '</header>' + noteHtml(P, col) +
         '<div class="kb-list" role="list" data-col="' + i + '">' + cards +
-          (shown ? '' : '<div class="kb-empty">' + (toks.length && n ? 'No matches' : 'No cards') + '</div>') +
+          (shown ? '' : '<div class="kb-empty">' + (narrow && n ? 'No matches' : 'No cards') + '</div>') +
         '</div>';
       if (!ro) {
         h += S.addCol === i
@@ -923,6 +969,9 @@
     tog.classList.toggle('on', prefs.doneMarks);
     tog.setAttribute('aria-pressed', prefs.doneMarks ? 'true' : 'false');
     p.querySelector('.kb-filter').hidden = !S.board;
+    var fb = p.querySelector('.kb-tfilter'), fl = S.vis && Cade.todo ? Cade.todo.filterLabel() : '';
+    fb.hidden = !fl;
+    if (fl) fb.firstChild.textContent = 'Todo list filter: ' + fl;
   }
 
   function render(focusReq) {
@@ -1526,6 +1575,11 @@
     if (ed.state.doc !== S.doc || !!ed.state.readOnly !== S.ro || activeRoom() !== S.room) refresh();
   }
 
+  // The todo list's search / filters changed: show the same cards.
+  document.addEventListener('cade-todo-filter', function () {
+    if (panelEl && todoHooks()) { S.html = ''; refresh({ reparse: true }); }
+  });
+
   // Update hook: cheap no-op while the panel is closed or nothing changed.
   Cade.onEditorUpdate(function (u) {
     if (!panelEl || !u.docChanged) return;
@@ -1562,6 +1616,7 @@
         '<button type="button" class="kb-tog kb-done-tog" aria-pressed="false" title="When on, moving a card into a Done column checks it off (and moving it out unchecks it)">\u2611 Auto-check in Done</button>' +
         '<span class="kb-ro" hidden title="Read-only mode is on \u2014 the board is view-only">\ud83d\udd12 Read-only</span>' +
       '</div>' +
+      '<div class="kb-tfilter" hidden><span></span><button type="button" class="kb-btn kb-tfilter-clear">Clear</button></div>' +
       '<div class="kb-main"></div>' +
       '<div class="kb-hint"><span class="kb-hint-fine">Drag cards \u00b7 double-click to edit \u00b7 focus a card: Alt+\u2190/\u2192 change column, Alt+\u2191/\u2193 reorder, Space ticks \u00b7 Ctrl+Z undoes</span>' +
       '<span class="kb-hint-coarse">Long-press a card (or drag \u283f) to move it \u00b7 swipe for more columns \u00b7 \u270e edits</span></div>');
@@ -1570,7 +1625,10 @@
     var w = Math.min(960, window.innerWidth - 24);
     p.style.left = Math.max(12, Math.round((window.innerWidth - w) / 2)) + 'px';
     p._onClose = cleanup;
-    p.addEventListener('click', onClick);
+    p.addEventListener('click', function (e) {
+      if (e.target.closest && e.target.closest('.kb-tfilter-clear')) { e.preventDefault(); try { Cade.todo.clearFilters(); } catch (x) {} return; }
+      onClick(e);
+    });
     p.addEventListener('dblclick', onDblClick);
     p.addEventListener('change', onChange);
     p.addEventListener('input', onInput);

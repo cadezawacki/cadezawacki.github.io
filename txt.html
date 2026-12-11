@@ -3245,6 +3245,20 @@ mark.ibx-hit { background: var(--ibx-hit-bg); color: inherit; border-radius: 2px
 .ibx-empty .btn { margin-top: 14px; font-family: var(--font-mono); }
 @keyframes ibxFresh { from { background: var(--ibx-hit-bg); } to { background: transparent; } }
 .ibx-item.fresh .ibx-row { animation: ibxFresh 1.8s ease-out; }
+/* Dragging a row into another section (_rowDrag — the todo list uses it too). */
+@media (pointer: coarse) {
+  .ibx-item, .ibx-row { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+}
+.ibx-row { -webkit-user-drag: none; }
+body.row-dragging, body.row-dragging * { -webkit-user-select: none !important; user-select: none !important; cursor: grabbing !important; }
+.row-drag-src { opacity: 0.3; }
+.row-drag-ghost {
+  background: var(--surface); border: 1px solid var(--border-focus); border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md); opacity: 0.96; transition: none !important; animation: none !important;
+}
+.ibx-sec.row-drop-on { background: var(--ibx-chip-on-bg); box-shadow: inset 3px 0 0 var(--ibx-chip-on-border); }
+.ibx-sec.row-drop-on .ibx-sec-name, .ibx-sec.row-drop-on .ibx-sec-n { color: var(--ibx-chip-on-text); }
+.ibx-chip.row-drop-on { background: var(--ibx-chip-on-bg); border-color: var(--ibx-chip-on-border); color: var(--ibx-chip-on-text); transform: scale(1.06); }
 .ibx-undo {
   position: absolute; left: 50%; bottom: 68px; transform: translateX(-50%); z-index: 46;
   display: flex; align-items: center; gap: 10px;
@@ -4287,6 +4301,8 @@ window.Cade = (function () {
     get Settings() { return window.Settings; },
     get dialog() { return window.CadeDialog; },   // assets/cade-dialog.js — dialogs, combos, controls
     get keymap() { return window.CadeKeymap; },   // txt/core/keymap.js — hotkeys, steps, macros
+    // Drag list rows between sections (mouse: press + move; touch: hold, then drag). See _rowDrag.
+    rowDrag(opts) { return window.__cadeRowDrag ? window.__cadeRowDrag(opts) : null; },
     // ---- UI helpers ----
     mkPanel(id, t, html) { return window.__mkPanel(id, t, html); },
     // A game panel owns input while open: editor pointer input is blocked, the
@@ -9737,6 +9753,72 @@ window.editor = editor;
   apply();
 })();
 
+// First tap into the editor on a phone: stay where you tapped. When the editor
+// isn't focused yet, its own selection is still wherever it was last (often
+// the top of the room). Focusing writes THAT selection into the page before
+// the tap's caret lands, and the keyboard opening (above) scrolls to it — so
+// the first tap threw you back to the top. Now a still tap on an unfocused
+// editor moves the selection to the tapped spot BEFORE focus (no scrolling:
+// it's on screen), and for a moment afterwards a jump that carries the tapped
+// spot off screen is put back.
+(function() {
+  const sd = editor.scrollDOM;
+  let tap = null;      // { x, y, t, top } while a finger is down on an unfocused editor
+  let guard = null;    // { pos, top, until, fixes } after such a tap
+  function visible(pos) {
+    let c = null;
+    try { c = editor.coordsAtPos(pos); } catch {}
+    if (!c) return false;
+    const r = sd.getBoundingClientRect();
+    const vv = window.visualViewport;
+    const bottom = Math.min(r.bottom, vv ? vv.offsetTop + vv.height : window.innerHeight);
+    return c.bottom > r.top && c.top < bottom;
+  }
+  sd.addEventListener('touchstart', (e) => {
+    guard = null;                                 // a new touch: the user is driving now
+    if (editor.hasFocus || e.touches.length !== 1 || _selModeOn) { tap = null; return; }
+    const t = e.touches[0];
+    tap = { x: t.clientX, y: t.clientY, t: Date.now(), top: sd.scrollTop };
+  }, { passive: true, capture: true });
+  sd.addEventListener('touchmove', (e) => {
+    const t = e.touches[0];
+    if (tap && (!t || Math.hypot(t.clientX - tap.x, t.clientY - tap.y) > 10)) tap = null;
+  }, { passive: true, capture: true });
+  sd.addEventListener('touchcancel', () => { tap = null; }, { passive: true, capture: true });
+  sd.addEventListener('touchend', (e) => {
+    const tp = tap;
+    tap = null;
+    if (!tp || editor.hasFocus || Date.now() - tp.t > 500) return;
+    const el = e.target;
+    // Taps on widgets (checkboxes, links, images, chips) do their own thing.
+    if (el && el.closest && el.closest('a, button, input, select, textarea, [contenteditable="false"], .cm-widgetBuffer')) return;
+    if (!editor.contentDOM.contains(el) && el !== sd) return;
+    if (editor.contentDOM.getAttribute('contenteditable') !== 'true') return;
+    let pos = null;
+    try { pos = editor.posAtCoords({ x: tp.x, y: tp.y }, false); } catch {}
+    if (pos == null) return;
+    try { editor.dispatch({ selection: { anchor: pos }, scrollIntoView: false, userEvent: 'select.pointer' }); } catch { return; }
+    guard = { pos, top: sd.scrollTop, until: Date.now() + 1200, fixes: 0 };
+  }, { capture: true });
+  sd.addEventListener('scroll', () => {
+    const g = guard;
+    if (!g) return;
+    if (Date.now() > g.until || g.fixes >= 3) { guard = null; return; }
+    if (Math.abs(sd.scrollTop - g.top) < 60 || visible(g.pos)) return;
+    // The view jumped away from where you tapped: put it back.
+    g.fixes++;
+    sd.scrollTop = g.top;
+    try {
+      const sel = editor.state.selection.main;
+      const keepSel = sel.empty && Math.abs(sel.head - g.pos) <= 1;
+      editor.dispatch({
+        selection: keepSel ? undefined : { anchor: g.pos },
+        effects: EditorView.scrollIntoView(g.pos, { y: 'nearest', yMargin: 110 }),
+      });
+    } catch {}
+  }, { passive: true });
+})();
+
 // ============================================
 // SPELL CHECK — runtime (loader, toggle, suggestion popup)
 // ============================================
@@ -13223,6 +13305,7 @@ let _ibxRenderTimer = 0;
 let _ibxSeen = null;           // row keys in the last render — new ones get a flash
 let _ibxUndo = null;           // { room, before, after, timer }
 let _ibxSheetItem = null;
+let _ibxDrag = null;           // the row drag (see _rowDrag)
 
 // ---- reading the document --------------------------------------------------
 function _ibxLinkParts(it) {
@@ -13372,7 +13455,7 @@ function _ibxRowHtml(it, i, terms, fresh) {
   const row = it.href
     ? '<a class="ibx-row" href="' + escapeHtml(it.href) + '" target="_blank" rel="noopener noreferrer">' + body + '</a>'
     : '<div class="ibx-row" data-more="' + i + '">' + body + '</div>';
-  return '<div class="ibx-item' + (fresh ? ' fresh' : '') + '">' + row
+  return '<div class="ibx-item' + (fresh ? ' fresh' : '') + '" data-i="' + i + '">' + row
     + '<button class="ibx-more" type="button" data-more="' + i + '" aria-label="Actions for ' + escapeHtml(it.title) + '">' + _IBX_DOTS + '</button></div>';
 }
 
@@ -13385,6 +13468,8 @@ function inboxViewRender() {
   clearTimeout(_ibxRenderTimer);
   _ibxRenderTimer = 0;
   if (!_ibxVisible) return;
+  // Mid-drag the rows stay put; the drop re-renders anyway.
+  if (_ibxDrag && _ibxDrag.active()) { _ibxScheduleRender(); return; }
   const list = document.getElementById('ibx-list');
   const chipsEl = document.getElementById('ibx-chips');
   const input = document.getElementById('ibx-q');
@@ -13434,7 +13519,7 @@ function inboxViewRender() {
     if (!sec.name) { html += '<div class="ibx-rows">' + rowsHtml + '</div>'; continue; }
     // A section picked from the chips is always shown open.
     const folded = _ibxFilter !== sec.name && _ibxIsFolded(sec.name);
-    html += '<section class="ibx-sec' + (folded ? ' folded' : '') + '">'
+    html += '<section class="ibx-sec' + (folded ? ' folded' : '') + '" data-sec="' + escapeHtml(sec.name) + '">'
       + '<h2 class="ibx-h"><button class="ibx-sec-head" type="button" data-fold="' + escapeHtml(sec.name) + '" aria-expanded="' + !folded + '">'
       + '<span class="ibx-rule" aria-hidden="true">──</span><span class="ibx-sec-name">' + _ibxMark(sec.name, terms) + '</span>'
       + '<span class="ibx-rule fill" aria-hidden="true">' + _IBX_RULE + '</span>'
@@ -13797,6 +13882,154 @@ function _ibxSetQuery(v) {
   inboxViewRender();
 }
 
+// ---- drag a row into another section (the inbox, and the todo list too) ----
+// Mouse: press a row and move it. Touch: press and hold (~0.35s) until it
+// lifts, then drag — a quick swipe still scrolls and a tap still taps. Drop it
+// on another section (its heading or its rows) to move it there.
+//   o.box       container the rows live in (listeners go here)
+//   o.scroller  what scrolls while dragging near its edges (default o.box)
+//   o.row       row selector · o.ignore  selector of parts that never start a drag
+//   o.target    drop-target selector · o.keyOf(el) → section key, or '' / null
+//   o.from(row) → the row's own section key (null = not draggable)
+//   o.payload(row) → what onDrop gets (read at the start — a re-render mid-drag is fine)
+//   o.onDrop(payload, key) · o.enabled() → false to switch it off for now
+// Returns { active() } — true while a row is being dragged.
+function _rowDrag(o) {
+  const box = o.box, scroller = o.scroller || o.box;
+  const HOLD = 350, SLOP = 9;
+  let s = null;
+  let noClickUntil = 0;
+  function eligible(t) {
+    if (!t || !t.closest || (o.enabled && !o.enabled())) return null;
+    const row = t.closest(o.row);
+    if (!row || !box.contains(row)) return null;
+    if (t.closest('input, textarea, select, [contenteditable="true"]' + (o.ignore ? ', ' + o.ignore : ''))) return null;
+    return o.from(row) == null ? null : row;
+  }
+  function begin(row, x, y, touch) {
+    s = { row, from: o.from(row), payload: o.payload(row), x, y, lx: x, ly: y, touch, on: false, timer: 0, raf: 0, vy: 0, overEl: null, overKey: '' };
+  }
+  function lift() {
+    if (!s || s.on || !s.row.isConnected) { if (s && !s.on) s = null; return; }
+    s.on = true;
+    clearTimeout(s.timer);
+    try { const sel = window.getSelection(); if (sel) sel.removeAllRanges(); } catch {}
+    const r = s.row.getBoundingClientRect();
+    const g = s.row.cloneNode(true);
+    g.removeAttribute('id');
+    g.classList.add('row-drag-ghost');
+    g.setAttribute('aria-hidden', 'true');
+    const cs = getComputedStyle(s.row);          // it leaves the list: keep the list's type
+    g.style.cssText += ';position:fixed;left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;margin:0;z-index:7000;pointer-events:none;'
+      + 'font-family:' + cs.fontFamily + ';color:' + cs.color + ';';
+    document.body.appendChild(g);
+    s.ghost = g;
+    s.row.classList.add('row-drag-src');
+    document.body.classList.add('row-dragging');
+    try { if (navigator.vibrate) navigator.vibrate(12); } catch {}
+    drag(s.lx, s.ly);
+  }
+  function drag(x, y) {
+    s.lx = x; s.ly = y;
+    s.ghost.style.transform = 'translate(' + Math.round(x - s.x) + 'px,' + Math.round(y - s.y) + 'px) rotate(-0.6deg)';
+    const hit = document.elementFromPoint(x, y);
+    const t = hit && hit.closest ? hit.closest(o.target) : null;
+    const key = t && box.contains(t) ? (o.keyOf(t) || '') : '';
+    const el = key && key !== s.from ? t : null;
+    if (el !== s.overEl) {
+      if (s.overEl) s.overEl.classList.remove('row-drop-on');
+      if (el) el.classList.add('row-drop-on');
+      s.overEl = el;
+    }
+    s.overKey = el ? key : '';
+    // Near the top / bottom edge the list scrolls, faster the closer you get.
+    const sr = scroller.getBoundingClientRect(), E = 56;
+    s.vy = y < sr.top + E ? -Math.min(18, Math.ceil((sr.top + E - y) / 3))
+      : y > sr.bottom - E ? Math.min(18, Math.ceil((y - (sr.bottom - E)) / 3)) : 0;
+    if (s.vy && !s.raf) s.raf = requestAnimationFrame(tick);
+  }
+  function tick() {
+    if (!s) return;
+    s.raf = 0;
+    if (!s.on || !s.vy) return;
+    scroller.scrollTop += s.vy;
+    drag(s.lx, s.ly);
+  }
+  function end(drop) {
+    const st = s;
+    s = null;
+    if (!st) return;
+    clearTimeout(st.timer);
+    if (!st.on) return;
+    if (st.raf) cancelAnimationFrame(st.raf);
+    if (st.ghost) st.ghost.remove();
+    st.row.classList.remove('row-drag-src');
+    if (st.overEl) st.overEl.classList.remove('row-drop-on');
+    document.body.classList.remove('row-dragging');
+    noClickUntil = Date.now() + 450;            // the click that ends a drag isn't a tap
+    if (drop && st.overKey && st.overKey !== st.from) { try { o.onDrop(st.payload, st.overKey); } catch (e) { console.error(e); } }
+  }
+  window.addEventListener('click', (e) => {
+    if (Date.now() < noClickUntil) { noClickUntil = 0; e.preventDefault(); e.stopPropagation(); }
+  }, true);
+
+  // mouse / pen
+  box.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'touch' || e.button !== 0 || s) return;
+    const row = eligible(e.target);
+    if (row) begin(row, e.clientX, e.clientY, false);
+  });
+  window.addEventListener('pointermove', (e) => {
+    if (!s || s.touch) return;
+    if (!s.on) {
+      if (Math.hypot(e.clientX - s.x, e.clientY - s.y) < 6) return;
+      lift();
+      if (!s) return;
+    }
+    e.preventDefault();
+    drag(e.clientX, e.clientY);
+  });
+  window.addEventListener('pointerup', () => { if (s && !s.touch) end(true); });
+  window.addEventListener('pointercancel', () => { if (s && !s.touch) end(false); });
+  // Links and images in a row would start the browser's own drag instead.
+  box.addEventListener('dragstart', (e) => { if (e.target && e.target.closest && e.target.closest(o.row)) e.preventDefault(); });
+
+  // touch: hold, then drag
+  box.addEventListener('touchstart', (e) => {
+    if (s) { if (!s.on) end(false); return; }
+    if (e.touches.length !== 1) return;
+    const row = eligible(e.target);
+    if (!row) return;
+    const t = e.touches[0];
+    begin(row, t.clientX, t.clientY, true);
+    s.timer = setTimeout(lift, HOLD);
+  }, { passive: true });
+  box.addEventListener('touchmove', (e) => {
+    if (!s || !s.touch) return;
+    const t = e.touches[0];
+    if (!t || e.touches.length !== 1) { end(false); return; }
+    if (!s.on) {
+      if (Math.hypot(t.clientX - s.x, t.clientY - s.y) > SLOP) end(false);   // a scroll
+      else { s.lx = t.clientX; s.ly = t.clientY; }
+      return;
+    }
+    if (e.cancelable) e.preventDefault();
+    drag(t.clientX, t.clientY);
+  }, { passive: false });
+  box.addEventListener('touchend', (e) => {
+    if (!s || !s.touch) return;
+    if (s.on && e.cancelable) e.preventDefault();      // no click / link open after a drag
+    end(true);
+  });
+  box.addEventListener('touchcancel', () => { if (s && s.touch) end(false); });
+  // The long press is ours: no context menu / link preview mid-drag.
+  box.addEventListener('contextmenu', (e) => { if (s && s.touch) e.preventDefault(); });
+  document.addEventListener('keydown', (e) => { if (s && s.on && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); end(false); } }, true);
+
+  return { active: () => !!(s && s.on) };
+}
+window.__cadeRowDrag = _rowDrag;
+
 function inboxViewInit() {
   if (_ibxInited) return;
   const view = document.getElementById('inbox-view');
@@ -13816,6 +14049,23 @@ function inboxViewInit() {
   });
   // Scrolling the results puts the keyboard away, the way native lists do.
   list.addEventListener('touchmove', () => { if (document.activeElement === input) input.blur(); }, { passive: true });
+
+  // Drag a link onto another section — or onto its chip up top — to move it there.
+  _ibxDrag = _rowDrag({
+    box: view, scroller: list,
+    row: '#ibx-list .ibx-item', ignore: '.ibx-more',
+    target: '.ibx-sec[data-sec], .ibx-chip[data-chip]',
+    keyOf: (el) => el.getAttribute('data-sec') || el.getAttribute('data-chip') || '',
+    from: (row) => { const it = _ibxItems[+row.getAttribute('data-i')]; return it ? (it.sec || '') : null; },
+    payload: (row) => _ibxItems[+row.getAttribute('data-i')],
+    enabled: () => _ibxVisible && !editor.state.readOnly,
+    onDrop: (it, key) => {
+      if (!it) return;
+      _ibxMove(it, key);
+      const f = _ibxFolds();
+      if (f[key]) { delete f[key]; try { store.set(INBOX_FOLDS_KEY, JSON.stringify(f)); } catch {} inboxViewRender(); }
+    },
+  });
 
   document.getElementById('ibx-chips').addEventListener('click', (e) => {
     const c = e.target.closest('[data-chip]');

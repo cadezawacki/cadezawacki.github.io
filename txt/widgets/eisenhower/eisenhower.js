@@ -133,8 +133,15 @@
     function displayText(s) { return retag(s, 0, DEFAULT_SENTINEL).trim(); }
 
     // ---- parse ------------------------------------------------------------
-    function parse(text) {
+    // opts.todo (the todo room — Cade.todo from the Digest & Todo plugin):
+    //   { splitBody(body) → {text, suffix}, toggleLine(line) → line,
+    //     sectionHead(line) → {name, key} | null, add(text, bodies) → text | null }
+    // A task's metadata suffix "(2026-11-04 14:32 · Home › digest)" is kept out
+    // of its text (t.suffix) so tags and edits go in front of it; "[ GROUP ]"
+    // lines give each task its group; ticking uses the room's own convention.
+    function parse(text, opts) {
       text = String(text);
+      var todo = opts && opts.todo || null, group = '';
       var lines = text.split('\n'), n = lines.length, starts = new Array(n), pos = 0, i;
       for (i = 0; i < n; i++) { starts[i] = pos; pos += lines[i].length + 1; }
       var tasks = [], heads = [], fences = [], byLine = {}, open = -1, fch = '', flen = 0, f;
@@ -151,20 +158,29 @@
         }
         if (c0 === 35) {
           var h = HEAD_RE.exec(t);
-          if (h) { heads.push({ line: i, level: h[1].length, raw: (h[2] || '').replace(/[ \t]+#+$/, '').replace(/^#+$/, '') }); continue; }
+          if (h) {
+            heads.push({ line: i, level: h[1].length, raw: (h[2] || '').replace(/[ \t]+#+$/, '').replace(/^#+$/, '') });
+            if (todo) { var mh = todo.sectionHead(t); if (mh) group = mh.key || mh.name; }
+            continue;
+          }
         }
         if (t.length > 2000) continue;                 // data / image lines aren't todos
         var m = TASK_RE.exec(t);
-        if (!m) continue;
-        var pre = m[0].length, raw = t.slice(pre), clean = raw.replace(STRIKE_G, ''), tags = findTags(clean);
+        if (!m) {
+          if (todo) { var sh = todo.sectionHead(t); if (sh) group = sh.key || sh.name; }
+          continue;
+        }
+        var pre = m[0].length, raw = t.slice(pre), clean = raw.replace(STRIKE_G, ''), suffix = '';
+        if (todo) { var sb = todo.splitBody(clean); clean = sb.text; suffix = sb.suffix; }
+        var tags = findTags(clean);
         byLine[i] = tasks.length;
         tasks.push({
           line: i, indent: m[1], marker: m[2] || '', check: m[3], done: m[3] !== ' ', pre: pre,
-          raw: raw, clean: clean, struck: HAS_STRIKE.test(raw), q: quadrantOf(tags), depth: indentWidth(m[1]),
+          raw: raw, clean: clean, suffix: suffix, group: group, struck: HAS_STRIKE.test(raw), q: quadrantOf(tags), depth: indentWidth(m[1]),
         });
       }
       if (open >= 0) fences.push([open, n - 1]);
-      return { text: text, lines: lines, starts: starts, tasks: tasks, heads: heads, fences: fences, byLine: byLine };
+      return { text: text, lines: lines, starts: starts, tasks: tasks, heads: heads, fences: fences, byLine: byLine, todo: todo };
     }
     function taskAt(P, line) { var k = P.byLine[line]; return k == null ? null : P.tasks[k]; }
     function inFence(P, line) {
@@ -206,7 +222,7 @@
     // ---- actions (each returns {changes, …} or null for "nothing to do") -----
     function setQuadrant(P, task, q, sentinel) {
       if (!task || task.q === q) return null;
-      var body = retag(task.clean, q, sentinel);
+      var body = retag(task.clean, q, sentinel) + (task.suffix || '');
       if (task.struck) body = strike(body);
       return result([replaceLine(P, task.line, lineWith(P, task, body))]);
     }
@@ -214,6 +230,10 @@
     // Same text effect as the core's toggleTodoAtCursor: tick + strike / untick + unstrike.
     function toggleDone(P, task) {
       if (!task) return null;
+      if (P.todo) {
+        var tl = P.todo.toggleLine(P.lines[task.line]);
+        if (tl != null) return result([replaceLine(P, task.line, tl)], { done: !task.done });
+      }
       var line = P.lines[task.line], head = line.slice(0, task.pre), bi = head.lastIndexOf('['), on = !task.done;
       head = head.slice(0, bi + 1) + (on ? 'x' : ' ') + head.slice(bi + 2);
       var body = task.raw.replace(STRIKE_G, '');
@@ -228,6 +248,7 @@
       if (!task) return null;
       var v = String(value).replace(/[\r\n]+/g, ' ').replace(/[ \t]+$/, '').replace(/^[ \t]+/, '');
       if (!v) return null;
+      v += task.suffix || '';
       if (task.struck) v = strike(v);
       return result([replaceLine(P, task.line, lineWith(P, task, v))]);
     }
@@ -256,6 +277,13 @@
       if (!texts.length) return null;
       var hk = findTasksHeading(P), n = P.lines.length, nl, at, first;
       var bodies = texts.map(function (t) { return retag(t, q, sentinel); });
+      if (P.todo && P.todo.add) {                    // the todo room files them its own way (stamped, grouped)
+        var next = P.todo.add(P.text, bodies);
+        if (next == null || next === P.text) return null;
+        var NL = next.split('\n'), fl = -1;
+        for (var z = 0; z < NL.length && fl < 0; z++) if (NL[z] !== P.lines[z]) fl = z;
+        return result([minimize(P.text, 0, P.text.length, next)], { firstLine: fl < 0 ? NL.length - 1 : fl, count: texts.length });
+      }
       if (hk >= 0) {
         var hd = P.heads[hk], a = hd.line + 1, b = hk + 1 < P.heads.length ? P.heads[hk + 1].line : n;
         var ref = null, minD = Infinity;
@@ -373,6 +401,11 @@
   var S = freshState();
   var TODAY = '';
 
+  // In the todo room, read it the way the todo list does (Cade.todo — Digest & Todo).
+  function todoHooks() {
+    var T = Cade.todo;
+    return T && T.isTodoRoom && T.isTodoRoom() ? T : null;
+  }
   function freshState() {
     return {
       doc: null, ro: false, room: undefined, P: null, sentinel: Model.DEFAULT_SENTINEL, html: '',
@@ -451,7 +484,9 @@
   function reparse() {
     var ed = Cade.editor;
     S.doc = ed.state.doc;
-    S.P = Model.parse(S.doc.toString());
+    var text = S.doc.toString(), T = todoHooks();
+    S.P = Model.parse(text, T ? { todo: T } : null);
+    S.vis = T ? Cade.todo.visibleLines(text) : null;
   }
 
   function refresh(opts) {
@@ -530,7 +565,8 @@
       '" aria-label="' + esc((t.done ? 'Done: ' : '') + label.slice(0, 120)) + '">' +
       '<input type="checkbox" class="em-cb" tabindex="-1"' + (t.done ? ' checked' : '') + (ro ? ' disabled' : '') + ' aria-label="Done">' +
       '<div class="em-body"><div class="em-text">' + (t.depth ? '<span class="em-sub-mark" aria-hidden="true" title="Sub-task">\u21b3</span>' : '') +
-        (text ? inline(text, t.done) : '<span class="em-placeholder">(empty)</span>') + '</div></div>' +
+        (text ? inline(text, t.done) : '<span class="em-placeholder">(empty)</span>') +
+        (S.P && S.P.todo && t.group ? ' <span class="em-grp" title="' + esc(t.group) + '">' + esc(t.group.toLowerCase()) + '</span>' : '') + '</div></div>' +
       '<div class="em-acts">' +
         (ro ? '' : '<button type="button" class="em-icon em-edit" tabindex="-1" title="Edit (Enter / double-click)" aria-label="Edit task">\u270e</button>') +
         '<button type="button" class="em-icon em-goto" tabindex="-1" title="Show in editor" aria-label="Show in editor">\u2197</button>' +
@@ -550,7 +586,7 @@
     if (S.addQ !== q) return '';
     return '<div class="em-adding"><textarea class="em-input em-add-input" rows="1" enterkeyhint="done" placeholder="New task \u2014 Enter adds (one per line)" aria-label="New task"></textarea>' +
       '<div class="em-row"><button type="button" class="em-btn primary em-add-ok">Add</button><button type="button" class="em-btn em-add-cancel">Cancel</button>' +
-      '<span class="em-add-where">\u2192 under \u201c## Tasks\u201d</span></div></div>';
+      '<span class="em-add-where">' + (S.P && S.P.todo ? '\u2192 filed in \u201c' + esc(Cade.todo.room()) + '\u201d' : '\u2192 under \u201c## Tasks\u201d') + '</span></div></div>';
   }
 
   function countHtml(open, done) {
@@ -561,6 +597,7 @@
   function mainHtml() {
     var P = S.P, groups = [[], [], [], [], []], open = [0, 0, 0, 0, 0], done = [0, 0, 0, 0, 0];
     P.tasks.forEach(function (t) {
+      if (S.vis && !S.vis[t.line]) return;           // the todo list's search / filters
       if (t.done) done[t.q]++; else open[t.q]++;
       if (!(prefs.hideDone && t.done)) groups[t.q].push(t);
     });
@@ -598,6 +635,9 @@
 
   function renderBar() {
     var p = panelEl, P = S.P;
+    var fb = p.querySelector('.em-filter'), fl = S.vis && Cade.todo ? Cade.todo.filterLabel() : '';
+    fb.hidden = !fl;
+    if (fl) fb.firstChild.textContent = 'Todo list filter: ' + fl;
     var total = P ? P.tasks.length : 0, done = 0;
     if (P) P.tasks.forEach(function (t) { if (t.done) done++; });
     p.querySelector('.em-sum').textContent = total ? total + ' task' + (total === 1 ? '' : 's') + (done ? ' \u00b7 ' + done + ' done' : '') : '';
@@ -1053,6 +1093,11 @@
     if (ed.state.doc !== S.doc || !!ed.state.readOnly !== S.ro || activeRoom() !== S.room || sentinelNow() !== S.sentinel) refresh();
   }
 
+  // The todo list's search / filters changed: show the same items.
+  document.addEventListener('cade-todo-filter', function () {
+    if (panelEl && todoHooks()) { S.html = ''; refresh({ reparse: true }); }
+  });
+
   // Update hook: a cheap no-op while the panel is closed or nothing changed.
   Cade.onEditorUpdate(function (u) {
     if (!panelEl || !u.docChanged) return;
@@ -1088,6 +1133,7 @@
         '<span class="em-ro" hidden title="Read-only mode is on \u2014 the matrix is view-only">\ud83d\udd12 Read-only</span>' +
         '<button type="button" class="em-icon em-menu-btn" title="Summary\u2026" aria-haspopup="menu" aria-label="More actions">\u22ef</button>' +
       '</div>' +
+      '<div class="em-filter" hidden><span></span><button type="button" class="em-btn em-filter-clear">Clear</button></div>' +
       '<div class="em-main"></div>' +
       '<div class="em-hint"><div class="em-tags"></div>' +
         '<div class="em-hint-fine">Drag to move (rewrites the tags) \u00b7 click to tick \u00b7 double-click to edit \u00b7 focused card: 1\u20134 / 0 move, Space ticks, Ctrl+Z undoes</div>' +
@@ -1097,7 +1143,10 @@
     var w = Math.min(760, window.innerWidth - 24);
     p.style.left = Math.max(12, Math.round((window.innerWidth - w) / 2)) + 'px';
     p._onClose = cleanup;
-    p.addEventListener('click', onClick);
+    p.addEventListener('click', function (e) {
+      if (e.target.closest && e.target.closest('.em-filter-clear')) { e.preventDefault(); try { Cade.todo.clearFilters(); } catch (x) {} return; }
+      onClick(e);
+    });
     p.addEventListener('dblclick', onDblClick);
     p.addEventListener('change', onChange);
     p.addEventListener('input', onInput);

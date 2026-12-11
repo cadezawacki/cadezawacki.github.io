@@ -172,7 +172,13 @@
     { id: 'paste', label: 'Paste', icon: '📋', group: 'Editing', run: W('mobilePaste') },
     { id: 'clearEditor', label: 'Clear editor', icon: '⌧', group: 'Editing', run: W('clearEditor') },
     // Find & navigate
-    { id: 'findReplace', label: 'Find & replace', icon: '⌕', group: 'Find & navigate', input: true, run: function () { if (searchState.open) window.closeFindPanel(); else window.openFindPanel(); } },
+    { id: 'findReplace', label: 'Find & replace', icon: '⌕', group: 'Find & navigate', input: true, run: function () {
+      // Typing in the find panel's own boxes: the hotkey closes it. Anywhere
+      // else (the room's text): open it if needed and put the caret in Find.
+      var a = document.activeElement, fp = document.getElementById('find-panel');
+      var inPanel = !!(fp && a && fp.contains(a) && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA') && !/^(checkbox|radio|button)$/i.test(a.type || ''));
+      if (searchState.open && inPanel) window.closeFindPanel(); else window.openFindPanel();
+    } },
     { id: 'gotoLine', label: 'Go to line', icon: '↧', group: 'Find & navigate', run: W('gotoLinePrompt') },
     { id: 'docStart', label: 'Go to start of document', icon: '⤒', group: 'Find & navigate', run: function () { dispatch({ selection: { anchor: 0 }, scrollIntoView: true }); } },
     { id: 'docEnd', label: 'Go to end of document', icon: '⤓', group: 'Find & navigate', run: function () { dispatch({ selection: { anchor: ed().state.doc.length }, scrollIntoView: true }); } },
