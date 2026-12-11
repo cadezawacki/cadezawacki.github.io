@@ -4622,6 +4622,19 @@
       ]
     },
     {
+      "id": "crystals",
+      "type": "widget",
+      "name": "Crystals",
+      "description": "Field guide to 400+ rocks, minerals & gems — fuzzy search, raw/polished looks, an identification wizard & your collection",
+      "icon": "💎",
+      "tags": "crystals,crystal,rocks,rock,minerals,mineral,gems,gemstone,gemstones,stones,geology,identify,identification,rockhounding,collection,healing crystals,chakra,birthstone,quartz,amethyst,agate,jasper,field guide,catalog",
+      "entry": "widgets/crystals/crystals.js",
+      "css": "widgets/crystals/crystals.css",
+      "precache": [
+        "widgets/crystals/crystals-data.js"
+      ]
+    },
+    {
       "id": "eartrainer",
       "type": "widget",
       "name": "Ear Trainer",
