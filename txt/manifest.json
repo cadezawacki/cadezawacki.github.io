@@ -4426,6 +4426,21 @@
       ]
     },
     {
+      "id": "birding",
+      "type": "widget",
+      "name": "Birding",
+      "description": "Field guide to 900+ birds, life / year / trip lists, an ID wizard with confidence scores, and live sightings nearby (eBird / iNaturalist)",
+      "icon": "🐦",
+      "tags": "birding,birds,bird,birdwatching,field guide,ornithology,ebird,inaturalist,life list,year list,checklist,identify,identification,wildlife,nature,species,sightings,hotspots,rare birds,audubon,outdoors",
+      "entry": "widgets/birding/birding.js",
+      "css": "widgets/birding/birding.css",
+      "precache": [
+        "widgets/birding/birding-data.js",
+        "widgets/weather/geo.js",
+        "widgets/weather/geo.css"
+      ]
+    },
+    {
       "id": "ambience",
       "type": "widget",
       "name": "Ambience Mixer",
@@ -4607,6 +4622,19 @@
       ]
     },
     {
+      "id": "crystals",
+      "type": "widget",
+      "name": "Crystals",
+      "description": "Field guide to 400+ rocks, minerals & gems — fuzzy search, raw/polished looks, an identification wizard & your collection",
+      "icon": "💎",
+      "tags": "crystals,crystal,rocks,rock,minerals,mineral,gems,gemstone,gemstones,stones,geology,identify,identification,rockhounding,collection,healing crystals,chakra,birthstone,quartz,amethyst,agate,jasper,field guide,catalog",
+      "entry": "widgets/crystals/crystals.js",
+      "css": "widgets/crystals/crystals.css",
+      "precache": [
+        "widgets/crystals/crystals-data.js"
+      ]
+    },
+    {
       "id": "eartrainer",
       "type": "widget",
       "name": "Ear Trainer",
@@ -4767,7 +4795,7 @@
       "id": "arena",
       "type": "widget",
       "name": "Ringward",
-      "description": "Arena survival shooter — escalating waves, Wardens, upgrades between waves, a daily challenge",
+      "description": "Arena survival shooter — big seeded maps with terrain, hordes, Wardens, 60+ upgrades and pacts, a daily challenge",
       "icon": "💠",
       "tags": "game,action,arcade,shooter,twin stick,arena,survival,waves,roguelite,upgrades,bullet,daily,gamepad,fun",
       "entry": "widgets/arena/arena.js",
