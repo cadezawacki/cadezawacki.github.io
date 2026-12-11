@@ -45,16 +45,21 @@
   // =========================================================================
   var Engine = (function () {
     var HZ = 60, DT = 1 / HZ, TAU = Math.PI * 2;
-    var AW = 960, AH = 960;                 // the arena, in world units
-    var CELL = 64, GW = AW / CELL, GH = AH / CELL, BIGR = 26;   // grid; enemies with r > BIGR go on the big list
-    var EMAX = 320, BMAX = 640, QMAX = 640, GMAX = 640, MMAX = 48, EVMAX = 1024, PLAN_MAX = 240, PICK_MAX = 96;
+    var AW = 960, AH = 960;                 // the classic ring (the 'classic' map; camera defaults)
+    var MAP_MAX = 3200;                     // the largest map side; every per-map grid is sized for it
+    var CELL = 64, GW = MAP_MAX / CELL, GH = MAP_MAX / CELL, BIGR = 26;   // spatial hash; enemies with r > BIGR go on the big list
+    var EMAX = 1536, BMAX = 2048, QMAX = 1024, GMAX = 1536, MMAX = 96, EVMAX = 4096, PLAN_MAX = 640, PICK_MAX = 160, NMINE = 32;
+    var NC = 40, NW = MAP_MAX / NC, NCELLS = NW * NW, INF = 65535;      // the nav grid (flow field, zones, "near a solid")
+    var OB = 128, OBW = MAP_MAX / OB, OBPAD = 96, OMAX = 600, ZMAX = 200; // obstacle buckets (static, built once per map)
+    var INFL = 14, NEAR = 78, CLEAR_R = 300, LOS_R = 16;
     var PR = 12;                            // player radius
-    var EDGE = 34;                          // spawn markers sit this far inside the wall
+    var EDGE = 34;                          // spawn markers stay this far inside the wall
     var SAFE_SPAWN = 330, SAFE_NEAR = 140;  // a marker is placed this far from you; it moves if you stand on it
+    var SPAWN_MIN = 480, SPAWN_MAX = 860;   // …and comes from this ring around you (not the far side of a big map)
     var SEEN_MIN = 0.6, SEEN_PAD = 24;      // a marker inside your view must have been on screen this long before it opens
 
     // ---- random: mulberry32 streams in a Uint32Array (part of the state, so hashed and replayable) ----
-    var R_DIR = 0, R_SP = 1, R_CB = 2, R_UP = 3, R_AI = 4, NR = 5;
+    var R_DIR = 0, R_SP = 1, R_CB = 2, R_UP = 3, R_AI = 4, R_MAP = 5, NR = 6;
     function rnd(S, k) {
       var R = S.rng, t = (R[k] + 0x6D2B79F5) >>> 0;
       R[k] = t;
@@ -82,8 +87,25 @@
     };
     var DIFF_IDS = ['easy', 'normal', 'hard'];
 
+    // ---- maps: generated per run from the seed (the daily's map is the same for everyone) ----
+    var MAPS = [
+      { id: 'field', name: 'Open Field', w: 2560, h: 2560, desc: 'Open ground, rock clusters, grass and mud.' },
+      { id: 'ruins', name: 'Ruins', w: 2880, h: 2880, desc: 'Broken walls and pillars to fight around.' },
+      { id: 'canyon', name: 'Canyon', w: 3200, h: 2240, desc: 'Long ridges cut by narrow passes.' },
+      { id: 'marsh', name: 'Marsh', w: 2720, h: 2720, desc: 'Wide mud flats and reeds: slow going for everyone.' },
+      { id: 'thicket', name: 'Thicket', w: 2400, h: 2400, desc: 'Dense trees and tall grass.' },
+      { id: 'classic', name: 'Classic Ring', w: 960, h: 960, desc: 'The small open ring.' }
+    ];
+    var NGEN = 5, MAPI = {};
+    MAPS.forEach(function (m, i) { MAPI[m.id] = i; m.i = i; });
+    var Z_MUD = 1, Z_GRASS = 2, Z_EMBER = 3;
+    var ZONES = [null,
+      { id: 'mud', name: 'Mud', desc: 'Slows everyone who wades in.' },
+      { id: 'grass', name: 'Tall grass', desc: 'Shooters lose sight of you unless they’re close; you move a little slower.' },
+      { id: 'ember', name: 'Embers', desc: 'Burn enemies standing in them — and you, if you linger.' }];
+
     // ---- enemy kinds ----
-    var T_NIB = 0, T_MOTE = 1, T_LAMP = 2, T_RAM = 3, T_POD = 4, T_BUD = 5, T_SLAB = 6, T_MOTH = 7, T_HIVE = 8, T_WARDEN = 9, NT = 10;
+    var T_NIB = 0, T_MOTE = 1, T_LAMP = 2, T_RAM = 3, T_POD = 4, T_BUD = 5, T_SLAB = 6, T_MOTH = 7, T_HIVE = 8, T_WARDEN = 9, T_GNAT = 10, T_DELVER = 11, T_SPIRE = 12, NT = 13;
     var TYPES = [
       { key: 'nib', name: 'Nib', r: 11, hp: 20, spd: 118, acc: 560, score: 10, cost: 2, gems: 1, from: 1, col: 'purple', kb: 1, dmg: 1, desc: 'Runs straight at you.' },
       { key: 'mote', name: 'Mote', r: 7, hp: 7, spd: 158, acc: 720, score: 4, cost: 1, gems: 0.5, from: 1, col: 'pink', kb: 1.4, dmg: 1, desc: 'Weaves in, in swarms.' },
@@ -94,9 +116,12 @@
       { key: 'slab', name: 'Slab', r: 24, hp: 160, spd: 52, acc: 200, score: 50, cost: 9, gems: 5, from: 7, col: 'neutral', kb: 0.15, dmg: 1, desc: 'Slow and very sturdy.' },
       { key: 'moth', name: 'Moth', r: 10, hp: 22, spd: 175, acc: 660, score: 18, cost: 3, gems: 1, from: 6, col: 'teal', kb: 1, dmg: 1, desc: 'Circles you, flickers, then darts in.' },
       { key: 'hive', name: 'Hive', r: 20, hp: 95, spd: 48, acc: 220, score: 45, cost: 8, gems: 4, from: 8, col: 'orange', kb: 0.3, dmg: 1, desc: 'Hangs back and pulses out Motes.' },
-      { key: 'warden', name: 'Warden', r: 40, hp: 1250, spd: 72, acc: 260, score: 500, cost: 0, gems: 24, from: 99, col: 'red', kb: 0, dmg: 2, desc: 'Every fifth wave. Rings, lunges, spirals.' }
+      { key: 'warden', name: 'Warden', r: 40, hp: 1250, spd: 72, acc: 260, score: 500, cost: 0, gems: 24, from: 99, col: 'red', kb: 0, dmg: 2, desc: 'Every fifth wave. Rings, lunges, spirals.' },
+      { key: 'gnat', name: 'Gnat', r: 6, hp: 5, spd: 150, acc: 820, score: 2, cost: 0.34, gems: 0.25, from: 4, col: 'purple', kb: 1.5, dmg: 1, desc: 'Tiny, and comes in clouds of dozens.' },
+      { key: 'delver', name: 'Delver', r: 12, hp: 38, spd: 105, acc: 520, score: 24, cost: 4, gems: 2, from: 9, col: 'amber', kb: 0.8, dmg: 1, desc: 'Tunnels under walls as a moving mound, then surfaces beside you behind a warm ring.' },
+      { key: 'spire', name: 'Spire', r: 12, hp: 34, spd: 78, acc: 360, score: 30, cost: 6, gems: 3, from: 11, col: 'blue', kb: 0.7, dmg: 1, desc: 'Takes aim from afar along a warm sight line; walls and tall grass break its sight.' }
     ];
-    var SPAWNABLE = [T_NIB, T_MOTE, T_LAMP, T_RAM, T_POD, T_SLAB, T_MOTH, T_HIVE];
+    var SPAWNABLE = [T_NIB, T_MOTE, T_LAMP, T_RAM, T_POD, T_SLAB, T_MOTH, T_HIVE, T_GNAT, T_DELVER, T_SPIRE];
     function typeWeight(t, w) {
       switch (t) {
         case T_NIB: return 10;
@@ -107,18 +132,24 @@
         case T_MOTH: return 2.5 + w * 0.15;
         case T_SLAB: return 1 + w * 0.12;
         case T_HIVE: return 0.8 + w * 0.08;
+        case T_GNAT: return 2 + w * 0.6;
+        case T_DELVER: return 1.5 + w * 0.08;
+        case T_SPIRE: return 1 + w * 0.07;
       }
       return 0;
     }
     function groupRange(t, w) {
       switch (t) {
-        case T_NIB: return [w > 2 ? 2 : 1, Math.min(5, 2 + (w >> 2))];
-        case T_MOTE: return [4, Math.min(10, 6 + Math.floor(w / 5))];
-        case T_LAMP: return [1, 1 + (w >= 8 ? 1 : 0) + (w >= 16 ? 1 : 0)];
-        case T_RAM: return [1, w >= 9 ? 2 : 1];
-        case T_POD: return [1, w >= 12 ? 2 : 1];
-        case T_MOTH: return [2, w >= 12 ? 4 : 3];
-        case T_SLAB: return [1, w >= 15 ? 2 : 1];
+        case T_NIB: return [w > 2 ? 2 : 1, Math.min(24, 2 + (w >> 1) + (w >> 3))];
+        case T_MOTE: return [4, Math.min(30, 6 + (w >> 1))];
+        case T_GNAT: return [12, Math.min(64, 14 + 2 * w)];
+        case T_LAMP: return [1, 1 + (w >= 8 ? 1 : 0) + (w >= 16 ? 1 : 0) + (w >= 24 ? 1 : 0)];
+        case T_RAM: return [1, 1 + (w >= 9 ? 1 : 0) + (w >= 18 ? 1 : 0)];
+        case T_POD: return [1, 1 + (w >= 12 ? 1 : 0) + (w >= 20 ? 1 : 0)];
+        case T_MOTH: return [2, w >= 20 ? 5 : w >= 12 ? 4 : 3];
+        case T_SLAB: return [1, 1 + (w >= 15 ? 1 : 0) + (w >= 25 ? 1 : 0)];
+        case T_DELVER: return [1, w >= 14 ? 3 : 2];
+        case T_SPIRE: return [1, w >= 18 ? 2 : 1];
       }
       return [1, 1];
     }
@@ -143,12 +174,14 @@
     }
 
     // ---- upgrades ----
+    // cat: '' a plain upgrade, 'wpn' a new weapon (works on its own), 'pact' a tradeoff (desc = upside, down = downside),
+    // 'evo' an evolution, only offered once every [id, level] in req is held. Ids are stable (saves and stats name them).
     var UPGRADES = [
       { id: 'rate', name: 'Quickdraw', ic: '»', rar: 1, max: 6, desc: '+14% fire rate' },
       { id: 'dmg', name: 'Heavy Rounds', ic: '◆', rar: 1, max: 6, desc: '+18% damage' },
       { id: 'pierce', name: 'Needle', ic: '⇥', rar: 2, max: 3, desc: 'Shots pass through one more enemy' },
       { id: 'spread', name: 'Fan', ic: '∴', rar: 3, max: 3, desc: '+1 shot per volley; each 10% weaker' },
-      { id: 'ric', name: 'Ricochet', ic: '↯', rar: 2, max: 3, desc: 'Shots bounce off the wall once more' },
+      { id: 'ric', name: 'Ricochet', ic: '↯', rar: 2, max: 3, desc: 'Shots bounce off walls and rocks once more' },
       { id: 'orbit', name: 'Satellite', ic: '◎', rar: 3, max: 4, desc: 'An orbiting shard: hits enemies, blocks shots' },
       { id: 'homing', name: 'Seeker', ic: '↝', rar: 3, max: 3, desc: 'Shots curve toward enemies' },
       { id: 'crit', name: 'Keen Eye', ic: '✦', rar: 1, max: 5, desc: '+8% critical chance' },
@@ -167,11 +200,59 @@
       { id: 'grace', name: 'Afterglow', ic: '◌', rar: 2, max: 2, desc: 'Longer safety after a hit' },
       { id: 'combo', name: 'Momentum', ic: '×', rar: 2, max: 3, desc: 'Combo lasts 30% longer' },
       { id: 'greed', name: 'Prospector', ic: '◇', rar: 1, max: 3, desc: '+25% scrap and more drops' },
-      { id: 'patch', name: 'Patch Kit', ic: '+', rar: 1, max: 99, desc: 'Heal 2 HP now' }
+      { id: 'patch', name: 'Patch Kit', ic: '+', rar: 1, max: 99, desc: 'Heal 2 HP now' },
+      // more of the plain kind
+      { id: 'regen', name: 'Second Wind', ic: '⊕', rar: 2, max: 2, desc: 'Heal 1 as each wave starts (2 at level 2)' },
+      { id: 'execute', name: 'Reaper', ic: '†', rar: 2, max: 3, desc: 'Any hit finishes an enemy below 7% HP (+7% per level)' },
+      { id: 'knock', name: 'Impact', ic: '⇛', rar: 1, max: 3, desc: '+50% knockback' },
+      { id: 'dashx', name: 'Double Step', ic: '⇈', rar: 3, max: 2, desc: '+1 dash charge' },
+      { id: 'focus', name: 'Long Sight', ic: '⌖', rar: 1, max: 3, desc: '+20% damage to enemies more than 300 away' },
+      { id: 'brawl', name: 'Close Quarters', ic: '⊗', rar: 1, max: 3, desc: '+25% damage to enemies within 150' },
+      { id: 'armor', name: 'Thick Skin', ic: '▣', rar: 2, max: 3, desc: '12% chance to shrug off a hit' },
+      { id: 'scav', name: 'Scavenger', ic: '⊞', rar: 1, max: 3, desc: 'Health drops 40% more often' },
+      { id: 'path', name: 'Pathfinder', ic: '⋔', rar: 2, max: 1, desc: 'Mud and grass don’t slow you; embers don’t burn you' },
+      { id: 'crystal', name: 'Crystal Heart', ic: '◊', rar: 2, max: 2, desc: 'Heal 1 per 120 scrap collected (90 at level 2)' },
+      { id: 'rebound', name: 'Rebound', ic: '↺', rar: 2, max: 1, desc: 'Dashing reloads you, and the next volley crits' },
+      { id: 'opener', name: 'Opener', ic: '⊳', rar: 2, max: 2, desc: '+60% damage to enemies that are unhurt' },
+      { id: 'stun', name: 'Concuss', ic: '≋', rar: 2, max: 2, desc: 'Shots slow what they hit by 35% (50%) for a moment' },
+      // weapons: each works on its own, alongside your gun
+      { id: 'chain', cat: 'wpn', name: 'Chain Lightning', ic: '⌁', rar: 2, max: 4, desc: 'Every 1.8 s a bolt strikes the nearest enemy and jumps to 3 more (+2 per level)' },
+      { id: 'flame', cat: 'wpn', name: 'Cinder Cone', ic: '△', rar: 2, max: 4, desc: 'While firing, a short cone of fire scorches everything in front of you' },
+      { id: 'mine', cat: 'wpn', name: 'Mines', ic: '⊙', rar: 2, max: 4, desc: 'Drop a mine every 2.4 s; it bursts when an enemy steps on it' },
+      { id: 'boom', cat: 'wpn', name: 'Boomerang', ic: '⟲', rar: 2, max: 3, desc: 'While firing, throw a blade that cuts out and back through everything (+1 blade per level)' },
+      { id: 'nova', cat: 'wpn', name: 'Nova', ic: '✺', rar: 2, max: 4, desc: 'Every 3 s a pulse hurts and shoves everything close to you' },
+      { id: 'drone', cat: 'wpn', name: 'Drone', ic: '⟡', rar: 3, max: 3, desc: 'A drone that shoots the nearest enemy (+1 drone per level)' },
+      { id: 'laser', cat: 'wpn', name: 'Lance', ic: '═', rar: 3, max: 3, desc: 'While firing, every 2.2 s a beam pierces everything along your aim; walls stop it' },
+      { id: 'rocket', cat: 'wpn', name: 'Rockets', ic: '⊛', rar: 2, max: 3, desc: 'Every 2 s a rocket seeks an enemy and bursts' },
+      { id: 'frost', cat: 'wpn', name: 'Frost Aura', ic: '✳', rar: 2, max: 3, desc: 'Enemies near you move 25% slower (+10% per level)' },
+      { id: 'venom', cat: 'wpn', name: 'Venom', ic: '◍', rar: 2, max: 3, desc: 'Shots poison: 35% of the hit again each second, for 3 s' },
+      // pacts: a real upside and a real downside; one of each
+      { id: 'p_glass', cat: 'pact', name: 'Glass Heart', ic: '⬖', rar: 2, max: 1, desc: '+60% damage', down: '2 less max HP' },
+      { id: 'p_split', cat: 'pact', name: 'Splinter', ic: '⫶', rar: 2, max: 1, desc: '+2 shots per volley at full damage', down: 'Shot range cut by 45%' },
+      { id: 'p_pull', cat: 'pact', name: 'Greedy Pull', ic: '⊐', rar: 2, max: 1, desc: 'Pickup reach ×4, +50% scrap', down: 'Enemies move 12% faster' },
+      { id: 'p_berserk', cat: 'pact', name: 'Berserk', ic: '‼', rar: 2, max: 1, desc: '+15% damage for each missing HP', down: 'Health drops half as often' },
+      { id: 'p_gdash', cat: 'pact', name: 'Glass Dash', ic: '⤳', rar: 2, max: 1, desc: 'Dash recharges 2.5× faster and cuts through enemies', down: 'Dashing no longer makes you untouchable' },
+      { id: 'p_siege', cat: 'pact', name: 'Siege Rounds', ic: '■', rar: 2, max: 1, desc: '+80% damage, +40% shot size', down: '35% slower fire, 20% slower shots' },
+      { id: 'p_haste', cat: 'pact', name: 'Overclock', ic: '↟', rar: 2, max: 1, desc: '+40% fire rate, +12% move speed', down: 'Every hit costs 1 extra HP' },
+      { id: 'p_blood', cat: 'pact', name: 'Blood Pact', ic: '⨁', rar: 2, max: 1, desc: 'Heal 1 every 12 kills', down: '2 less max HP' },
+      { id: 'p_wild', cat: 'pact', name: 'Wild Shots', ic: '⁑', rar: 2, max: 1, desc: '+25% critical chance, criticals deal +100%', down: 'Shots spray up to 12° off your aim' },
+      { id: 'p_root', cat: 'pact', name: 'Rooted', ic: '⊥', rar: 2, max: 1, desc: '+70% fire rate while standing still', down: '25% slower movement' },
+      { id: 'p_gamble', cat: 'pact', name: 'Gambler', ic: '¤', rar: 2, max: 1, desc: 'Double scrap; rerolls cost half', down: 'Enemies have 20% more HP' },
+      { id: 'p_lure', cat: 'pact', name: 'Lure', ic: '⊚', rar: 2, max: 1, desc: '+50% kill score, +40% scrap', down: 'Waves are 30% bigger' },
+      // evolutions: offered only once their prerequisites are held
+      { id: 'storm', cat: 'evo', name: 'Tempest', ic: 'Ϟ', rar: 3, max: 1, req: [['chain', 1], ['arc', 1]], desc: 'Chain Lightning strikes twice as often and jumps 3 more times' },
+      { id: 'inferno', cat: 'evo', name: 'Inferno', ic: '▲', rar: 3, max: 1, req: [['flame', 1], ['venom', 1]], desc: 'The fire cone reaches 40% farther and poisons' },
+      { id: 'minefield', cat: 'evo', name: 'Minefield', ic: '⦿', rar: 3, max: 1, req: [['mine', 1], ['bloom', 1]], desc: 'Twice as many mines, and they burst into shards' },
+      { id: 'halo', cat: 'evo', name: 'Halo', ic: '◉', rar: 3, max: 1, req: [['orbit', 2], ['aegis', 1]], desc: '+2 satellites, and satellites hit twice as hard' },
+      { id: 'hunter', cat: 'evo', name: 'Hunter’s Mark', ic: '⌾', rar: 3, max: 1, req: [['homing', 1], ['crit', 3]], desc: 'Shots pierce one more enemy and crit 20% more often' },
+      { id: 'singular', cat: 'evo', name: 'Singularity', ic: '⊜', rar: 3, max: 1, req: [['rocket', 1], ['magnet', 2]], desc: 'Rocket bursts are 50% wider and drag enemies inward' },
+      { id: 'razor', cat: 'evo', name: 'Razor Bounce', ic: '⟁', rar: 3, max: 1, req: [['ric', 2], ['pierce', 1]], desc: 'Each bounce makes a shot 40% stronger' },
+      { id: 'hivemind', cat: 'evo', name: 'Hive Mind', ic: '⬡', rar: 3, max: 1, req: [['drone', 2], ['rate', 3]], desc: 'Drones fire twice as fast and their shots pierce' }
     ];
     var NUP = UPGRADES.length, UP = {};
-    UPGRADES.forEach(function (u, i) { UP[u.id] = i; u.i = i; });
+    UPGRADES.forEach(function (u, i) { UP[u.id] = i; u.i = i; u.cat = u.cat || ''; });
     var RARITY = [null, { id: 'common', name: 'Common', w: 62 }, { id: 'uncommon', name: 'Uncommon', w: 28 }, { id: 'rare', name: 'Rare', w: 10 }];
+    var CATS = { '': 'Upgrade', wpn: 'Weapon', pact: 'Pact', evo: 'Evolution' };
 
     // ---- starting loadouts (unlocked by achievements) ----
     var LOADOUTS = [
@@ -195,51 +276,85 @@
       { id: 'daily', name: 'Daily Ward', desc: 'Finish a daily challenge' },
       { id: 'hard5', name: 'Hard Line', desc: 'Clear wave 5 on Hard' },
       { id: 'build', name: 'Full Kit', desc: 'Hold 12 upgrades in one run' },
-      { id: 'w20', name: 'Twenty', desc: 'Reach wave 20' }
+      { id: 'w20', name: 'Twenty', desc: 'Reach wave 20' },
+      { id: 'evolve', name: 'Evolved', desc: 'Take an evolution' },
+      { id: 'pacts', name: 'Pactmaker', desc: 'Hold three Pacts in one run' },
+      { id: 'w30', name: 'Horde Breaker', desc: 'Reach wave 30' }
     ];
 
     // ---- damage sources (run summary chart) ----
-    var SRC_GUN = 0, SRC_CRIT = 1, SRC_ORBIT = 2, SRC_DASH = 3, SRC_BLOOM = 4, SRC_ARC = 5, NSRC = 6;
-    var SOURCES = ['Shots', 'Criticals', 'Satellites', 'Slipstream', 'Bloom', 'Static'];
+    var SRC_GUN = 0, SRC_CRIT = 1, SRC_ORBIT = 2, SRC_DASH = 3, SRC_BLOOM = 4, SRC_ARC = 5, SRC_CHAIN = 6, SRC_FLAME = 7, SRC_MINE = 8,
+      SRC_BOOM = 9, SRC_NOVA = 10, SRC_DRONE = 11, SRC_LASER = 12, SRC_BLAST = 13, SRC_VENOM = 14, SRC_TERRAIN = 15, NSRC = 16;
+    var SOURCES = ['Shots', 'Criticals', 'Satellites', 'Slipstream', 'Bloom', 'Static', 'Chain', 'Cinder', 'Mines', 'Boomerang', 'Nova', 'Drones', 'Lance', 'Rockets', 'Venom', 'Terrain'];
 
     // ---- phases, events ----
     var PH_INTRO = 0, PH_FIGHT = 1, PH_CLEAR = 2, PH_PICK = 3, PH_DEAD = 4;
     var EV = {
       SHOT: 1, HIT: 2, KILL: 3, HURT: 4, DASH: 5, GEM: 6, HEAL: 7, WARN: 8, SPAWN: 9, ESHOT: 10, TELE: 11, BOSS: 12,
-      WAVE: 13, CLEAR: 14, BLOCK: 15, DEATH: 16, ARC: 17, PICK: 18, AEGIS: 19, SPLIT: 20, SUMMON: 21, REROLL: 22, BOUNCE: 23
+      WAVE: 13, CLEAR: 14, BLOCK: 15, DEATH: 16, ARC: 17, PICK: 18, AEGIS: 19, SPLIT: 20, SUMMON: 21, REROLL: 22, BOUNCE: 23,
+      LASER: 24, NOVA: 25, BLAST: 26, SURFACE: 27, MINE: 28
     };
 
     // ---- stats from upgrades + loadout + modifiers ----
     function computeStats(up, loId, mods, diff) {
       var n = function (id) { return up[UP[id]] || 0; };
       var L = (LO[loId] || LO.std).m, M = mods || {}, D = DIFFS[diff] || DIFFS.normal;
-      var shotsExtra = n('spread') + (L.shots || 0);
+      var fan = n('spread') + (L.shots || 0), split = n('p_split'), siege = n('p_siege'), haste = n('p_haste');
+      var base = 10 * (1 + 0.18 * n('dmg')) * (1 + 0.06 * n('big')) * (M.glass ? 1.4 : 1) * (n('p_glass') ? 1.6 : 1) * (siege ? 1.8 : 1);
+      var critCap = 0.6 + 0.25 * n('p_wild') + 0.2 * n('hunter');
       var st = {
-        rate: 5.5 * (1 + 0.14 * n('rate')) * (L.rate || 1) * (M.rapid ? 1.25 : 1),
-        shots: 1 + shotsExtra,
-        dmg: 10 * (1 + 0.18 * n('dmg')) * (1 + 0.06 * n('big')) * Math.pow(0.9, shotsExtra) * (M.glass ? 1.4 : 1),
-        pierce: n('pierce') + (L.pierce || 0),
+        rate: 5.5 * (1 + 0.14 * n('rate')) * (L.rate || 1) * (M.rapid ? 1.25 : 1) * (siege ? 0.65 : 1) * (haste ? 1.4 : 1),
+        shots: 1 + fan + 2 * split,
+        dmgK: base / 10,
+        dmg: base * Math.pow(0.9, fan),
+        pierce: n('pierce') + (L.pierce || 0) + n('hunter'),
         bounce: n('ric'),
-        orbit: n('orbit') + (L.orbit || 0),
+        orbit: n('orbit') + (L.orbit || 0) + 2 * n('halo'),
+        orbD: n('halo') ? 2 : 1,
         homing: 2.4 * n('homing'),
-        crit: Math.min(0.6, 0.05 + 0.08 * n('crit') + (L.crit || 0)),
-        critX: 2 + 0.5 * n('critx'),
+        crit: Math.min(critCap, 0.05 + 0.08 * n('crit') + (L.crit || 0) + 0.25 * n('p_wild') + 0.2 * n('hunter')),
+        critX: 2 + 0.5 * n('critx') + n('p_wild'),
         mendN: [0, 30, 22, 15][n('mend')] || 0,
-        maxHp: Math.max(1, D.php + n('hp') + (L.hp || 0) - (M.glass ? 2 : 0)),
-        speed: 250 * (1 + 0.08 * n('speed')) * (L.speed || 1),
-        dashCd: 1.25 * Math.pow(0.85, n('dash')) * (L.dash || 1) * (M.rapid ? 1.3 : 1),
-        magnet: 64 * (1 + 0.5 * n('magnet')) * (M.magnet ? 2 : 1),
-        bR: 4 * (1 + 0.25 * n('big')),
-        bV: 640 * (1 + 0.15 * n('vel')),
-        bLife: 0.8 * (1 + 0.1 * n('vel')),
-        slip: 28 * n('slip'),
+        maxHp: Math.max(1, D.php + n('hp') + (L.hp || 0) - (M.glass ? 2 : 0) - 2 * n('p_glass') - 2 * n('p_blood')),
+        speed: 250 * (1 + 0.08 * n('speed')) * (L.speed || 1) * (haste ? 1.12 : 1) * (n('p_root') ? 0.75 : 1),
+        dashCd: 1.25 * Math.pow(0.85, n('dash')) * (L.dash || 1) * (M.rapid ? 1.3 : 1) * (n('p_gdash') ? 0.4 : 1),
+        dashes: 1 + n('dashx'),
+        dashSafe: n('p_gdash') ? 0 : 1,
+        magnet: 64 * (1 + 0.5 * n('magnet')) * (M.magnet ? 2 : 1) * (n('p_pull') ? 4 : 1),
+        bR: 4 * (1 + 0.25 * n('big')) * (siege ? 1.4 : 1),
+        bV: 640 * (1 + 0.15 * n('vel')) * (siege ? 0.8 : 1),
+        bLife: 0.8 * (1 + 0.1 * n('vel')) * (split ? 0.55 : 1),
+        slip: 28 * n('slip') + (n('p_gdash') ? 60 : 0),
         aegis: n('aegis'),
         bloom: n('bloom') ? 2 + 2 * n('bloom') : 0,
         arc: n('arc'),
         inv: D.inv + 0.35 * n('grace'),
         comboT: 1.8 * (1 + 0.3 * n('combo')),
-        greed: 1 + 0.25 * n('greed')
+        greed: (1 + 0.25 * n('greed')) * (n('p_pull') ? 1.5 : 1) * (n('p_gamble') ? 2 : 1) * (n('p_lure') ? 1.4 : 1),
+        // plain extras
+        regen: n('regen'), exec: 0.07 * n('execute'), knock: 1 + 0.5 * n('knock'), focus: 0.2 * n('focus'), brawl: 0.25 * n('brawl'),
+        armor: 0.12 * n('armor'), healDrop: (1 + 0.4 * n('scav')) * (n('p_berserk') ? 0.5 : 1), path: n('path'),
+        crystal: [0, 120, 90][n('crystal')] || 0, rebound: n('rebound'), opener: 0.6 * n('opener'), stun: [0, 0.35, 0.5][n('stun')] || 0,
+        // pacts
+        berserk: 0.15 * n('p_berserk'), extraHurt: haste, vampN: n('p_blood') ? 12 : 0, jitter: 0.21 * n('p_wild'), rootRate: n('p_root') ? 1.7 : 1,
+        rerollMul: n('p_gamble') ? 0.5 : 1, eHp: n('p_gamble') ? 1.2 : 1, eSpd: n('p_pull') ? 1.12 : 1, scoreMul: n('p_lure') ? 1.5 : 1, budget: n('p_lure') ? 1.3 : 1,
+        razor: n('razor') ? 0.4 : 0
       };
+      var K = st.dmgK, lv;
+      lv = n('chain'); st.chainN = lv ? 3 + 2 * (lv - 1) + 3 * n('storm') : 0;
+      st.chainCd = 1.8 * Math.pow(0.88, Math.max(0, lv - 1)) * (n('storm') ? 0.5 : 1); st.chainD = 16 * K * (1 + 0.15 * Math.max(0, lv - 1));
+      lv = n('flame'); st.flame = lv; st.flameR = (120 + 22 * Math.max(0, lv - 1)) * (n('inferno') ? 1.4 : 1);
+      st.flameD = lv ? 4 * K * (1 + 0.25 * (lv - 1)) : 0; st.flamePsn = n('inferno');
+      lv = n('mine'); st.mines = lv; st.mineCd = 2.4 * Math.pow(0.88, Math.max(0, lv - 1)); st.mineMax = Math.min(NMINE, (3 + lv) * (n('minefield') ? 2 : 1));
+      st.mineR = 80 + 12 * Math.max(0, lv - 1); st.mineD = 40 * K * (1 + 0.2 * Math.max(0, lv - 1)); st.mineShard = n('minefield');
+      lv = n('boom'); st.boom = lv; st.boomCd = 1.6; st.boomD = 12 * K * (1 + 0.1 * Math.max(0, lv - 1));
+      lv = n('nova'); st.nova = lv; st.novaCd = 3 * Math.pow(0.88, Math.max(0, lv - 1)); st.novaR = 140 + 28 * Math.max(0, lv - 1); st.novaD = 20 * K * (1 + 0.2 * Math.max(0, lv - 1));
+      lv = n('drone'); st.drones = lv; st.droneCd = 0.55 / (n('hivemind') ? 2 : 1); st.droneD = 6 * K; st.dronePierce = n('hivemind');
+      lv = n('laser'); st.laser = lv; st.laserCd = 2.2 * Math.pow(0.85, Math.max(0, lv - 1)); st.laserD = 26 * K * (1 + 0.25 * Math.max(0, lv - 1)); st.laserLen = 560;
+      lv = n('rocket'); st.rocket = lv; st.rocketCd = 2 * Math.pow(0.85, Math.max(0, lv - 1)); st.rocketR = (70 + 10 * Math.max(0, lv - 1)) * (n('singular') ? 1.5 : 1);
+      st.rocketD = 22 * K * (1 + 0.2 * Math.max(0, lv - 1)); st.rocketPull = n('singular');
+      lv = n('frost'); st.frost = lv ? 0.25 + 0.1 * (lv - 1) : 0; st.frostR = 120 + 20 * Math.max(0, lv - 1);
+      st.venom = 0.35 * n('venom');
       st.spreadA = st.shots > 1 ? Math.min(0.9, 0.13 * (st.shots - 1)) : 0;
       st.range = st.bV * st.bLife;
       return st;
@@ -264,6 +379,8 @@
     function pfree(p, i) { if (!p.on[i]) return; p.on[i] = 0; p.free[p.nFree++] = i; }
     function pshrink(p) { while (p.hi > 0 && !p.on[p.hi - 1]) p.hi--; }
 
+    // o: { seed, diff, loadout, mods, daily, map } — map: a MAPS id to force one ('classic' = the small empty ring);
+    // otherwise the map comes from the seed.
     function newRun(o) {
       o = o || {};
       var diff = DIFFS[o.diff] ? o.diff : 'normal', lo = LO[o.loadout] ? o.loadout : 'std';
@@ -271,10 +388,22 @@
       var S = {
         seed: seed, diff: diff, D: DIFFS[diff], lo: lo, modList: modList, mods: modsObj(modList), daily: o.daily || '',
         rng: new Uint32Array(NR), tick: 0, time: 0, phase: PH_INTRO, phT: 1.6, wave: 1, over: false,
+        // the map
+        W: AW, H: AH, map: 0, nw: 1, nh: 1, sx: AW / 2, sy: AH / 2, mapHash: 0,
+        nO: 0, oK: new Uint8Array(OMAX), oX: new Float64Array(OMAX), oY: new Float64Array(OMAX), oA: new Float64Array(OMAX), oB: new Float64Array(OMAX),
+        nZ: 0, zK: new Uint8Array(ZMAX), zX: new Float64Array(ZMAX), zY: new Float64Array(ZMAX), zR: new Float64Array(ZMAX),
+        obS: new Int32Array(OBW * OBW + 1), obL: new Int16Array(OMAX * 24),
+        blk: new Uint8Array(NCELLS), near: new Uint8Array(NCELLS), zone: new Uint8Array(NCELLS),
+        dist: new Uint16Array(NCELLS), fdx: new Int8Array(NCELLS), fdy: new Int8Array(NCELLS), los: new Uint8Array(NCELLS), bq: new Int16Array(NCELLS),
+        flowC: -1, flowT: 0,
         // player
         px: AW / 2, py: AH / 2, ppx: AW / 2, ppy: AH / 2, pvx: 0, pvy: 0, hp: 0, inv: 0, hurtT: 0,
-        dashT: 0, dashCd: 0, dashN: 0, ddx: 0, ddy: -1, aimX: 0, aimY: -1, fireCd: 0, aeg: 0, orbA: 0,
+        dashT: 0, dashCd: 0, dashC: 1, dashN: 0, ddx: 0, ddy: -1, aimX: 0, aimY: -1, fireCd: 0, aeg: 0, orbA: 0,
+        hid: 0, zoneP: 0, heat: 0, critNext: 0, firing: 0, vampK: 0, crys: 0,
         up: new Uint8Array(NUP), st: null, picks: new Uint8Array(PICK_MAX), nPicks: 0,
+        // weapons
+        wChain: 1, wFlame: 0, flmT: 0, wMine: 1, wBoom: 0.5, wNova: 1.5, wDrone: 0.5, droneK: 0, wLaser: 0.8, wRocket: 1, lzN: 0,
+        mnX: new Float64Array(NMINE), mnY: new Float64Array(NMINE), mnT: new Float64Array(NMINE), nMn: 0,
         // score & stats
         score: 0, kills: 0, combo: 0, comboT: 0, bestCombo: 0, bestMult: 1, gems: 0, scrap: 0, scrapF: 0,
         rerolls: 0, rerollW: 0, mendK: 0, hitsTaken: 0, waveHit: false, cleanW: 0, bossKills: 0, healed: 0,
@@ -285,8 +414,8 @@
         // markers
         mX: new Float64Array(MMAX), mY: new Float64Array(MMAX), mT: new Float64Array(MMAX), mT0: new Float64Array(MMAX),
         mTy: new Uint8Array(MMAX), mN: new Uint8Array(MMAX), mTr: new Uint8Array(MMAX), mS: new Float64Array(MMAX), nMark: 0,
-        // what the player can see (world rect, from the input; the whole arena unless the UI says otherwise)
-        vx0: 0, vy0: 0, vx1: AW, vy1: AH,
+        // what the player can see (world rect, from the input; the whole map unless the UI says otherwise)
+        vx0: 0, vy0: 0, vx1: MAP_MAX, vy1: MAP_MAX,
         // upgrade offers
         offers: new Int8Array(3), nOff: 0,
         boss: -1, bossU: 0,
@@ -297,10 +426,10 @@
         gHead: new Int16Array(GW * GH), gNext: new Int16Array(EMAX), big: new Int16Array(EMAX), nBig: 0,
         qa: new Int16Array(EMAX), qb: new Int16Array(EMAX), dead: new Int16Array(EMAX), nDead: 0
       };
-      S.E = pool(EMAX, ['x', 'y', 'px', 'py', 'vx', 'vy', 'kx', 'ky', 'r', 'hp', 'max', 'spd', 'a', 'b', 'c', 'dx', 'dy', 'fl', 'w', 'ot'], function (p) {
+      S.E = pool(EMAX, ['x', 'y', 'px', 'py', 'vx', 'vy', 'kx', 'ky', 'r', 'hp', 'max', 'spd', 'a', 'b', 'c', 'dx', 'dy', 'fl', 'w', 'ot', 'bt', 'slow', 'psn', 'pd'], function (p) {
         p.t = new Uint8Array(EMAX); p.st = new Uint8Array(EMAX); p.pat = new Uint8Array(EMAX); p.n = new Int16Array(EMAX);
         p.uid = new Int32Array(EMAX); p.own = new Int16Array(EMAX); p.ownU = new Int32Array(EMAX); p.kids = new Int16Array(EMAX);
-        p.sum = new Uint8Array(EMAX); p.dsh = new Int32Array(EMAX);
+        p.sum = new Uint8Array(EMAX); p.dsh = new Int32Array(EMAX); p.el = new Uint8Array(EMAX); p.lz = new Int32Array(EMAX); p.col = new Uint8Array(EMAX);
       });
       S.B = pool(BMAX, ['x', 'y', 'px', 'py', 'vx', 'vy', 'r', 'd', 'l', 'l0'], function (p) {
         p.p = new Int16Array(BMAX); p.bo = new Int16Array(BMAX); p.f = new Uint8Array(BMAX); p.h1 = new Int32Array(BMAX); p.h2 = new Int32Array(BMAX);
@@ -309,10 +438,14 @@
       S.Q = pool(QMAX, ['x', 'y', 'px', 'py', 'vx', 'vy', 'r', 'l']);
       S.G = pool(GMAX, ['x', 'y', 'px', 'py', 'vx', 'vy', 'l', 'v'], function (p) { p.k = new Uint8Array(GMAX); p.pull = new Uint8Array(GMAX); });
       for (var k = 0; k < NR; k++) S.rng[k] = mix32(seed, k + 1);
+      var mi = MAPI[o.map] != null ? MAPI[o.map] : mix32(seed, 0xB10E) % NGEN;
+      genMap(S, mi);
       S.st = computeStats(S.up, lo, S.mods, diff);
       S.hp = S.st.maxHp;
       S.aeg = S.st.aegis;
+      S.dashC = S.st.dashes;
       planWave(S);
+      flowBuild(S);
       return S;
     }
 
@@ -323,14 +456,327 @@
       S.nev = n + 1;
     }
 
+    // =====================================================================
+    // Terrain: solid circles and boxes (collide), zone blobs (mud, grass, embers), all generated
+    // from the R_MAP stream; rasterized once into a 40-unit nav grid for zones, "near a solid"
+    // and the flow field. The start is always clear for CLEAR_R around you.
+    // =====================================================================
+    function gR(S) { return rnd(S, R_MAP); }
+    function okBox(S, x0, y0, x1, y1) {
+      var m = 64;
+      if (x0 < m || y0 < m || x1 > S.W - m || y1 > S.H - m) return false;
+      var cx = clamp(S.sx, x0, x1), cy = clamp(S.sy, y0, y1), dx = S.sx - cx, dy = S.sy - cy;
+      return dx * dx + dy * dy >= CLEAR_R * CLEAR_R;
+    }
+    function addCirc(S, x, y, r) {
+      if (S.nO >= OMAX || !okBox(S, x - r, y - r, x + r, y + r)) return false;
+      var k = S.nO++;
+      S.oK[k] = 0; S.oX[k] = x; S.oY[k] = y; S.oA[k] = r; S.oB[k] = r;
+      return true;
+    }
+    function addRect(S, cx, cy, hw, hh) {
+      if (S.nO >= OMAX || !okBox(S, cx - hw, cy - hh, cx + hw, cy + hh)) return false;
+      var k = S.nO++;
+      S.oK[k] = 1; S.oX[k] = cx; S.oY[k] = cy; S.oA[k] = hw; S.oB[k] = hh;
+      return true;
+    }
+    function addZone(S, t, x, y, r) {
+      if (S.nZ >= ZMAX || x < 0 || y < 0 || x > S.W || y > S.H) return false;
+      var dx = x - S.sx, dy = y - S.sy, keep = r + (t === Z_EMBER ? 240 : 130);
+      if (dx * dx + dy * dy < keep * keep) return false;
+      var k = S.nZ++;
+      S.zK[k] = t; S.zX[k] = x; S.zY[k] = y; S.zR[k] = r;
+      return true;
+    }
+    function blob(S, t, x, y, n, r0, r1) {
+      for (var k = 0; k < n; k++) {
+        var a = gR(S) * TAU, d = k ? (0.35 + gR(S) * 0.45) * r1 : 0, r = r0 + gR(S) * (r1 - r0);
+        addZone(S, t, x + Math.cos(a) * d, y + Math.sin(a) * d, r);
+      }
+    }
+    var _gp = [0, 0];
+    function rpt(S, m) { _gp[0] = m + gR(S) * (S.W - 2 * m); _gp[1] = m + gR(S) * (S.H - 2 * m); return _gp; }
+    function zones(S, grass, mud, ember) {
+      var i, p;
+      for (i = 0; i < grass; i++) { p = rpt(S, 150); blob(S, Z_GRASS, p[0], p[1], 3 + Math.floor(gR(S) * 3), 60, 120); }
+      for (i = 0; i < mud; i++) { p = rpt(S, 150); blob(S, Z_MUD, p[0], p[1], 3 + Math.floor(gR(S) * 3), 65, 120); }
+      for (i = 0; i < ember; i++) { p = rpt(S, 150); blob(S, Z_EMBER, p[0], p[1], 2 + Math.floor(gR(S) * 2), 42, 76); }
+    }
+    var GEN = {
+      field: function (S) {
+        var i, k, p, n, x, y;
+        for (i = 0; i < 26; i++) {
+          p = rpt(S, 120); x = p[0]; y = p[1]; n = 2 + Math.floor(gR(S) * 4);
+          for (k = 0; k < n; k++) addCirc(S, x + (gR(S) - 0.5) * 110, y + (gR(S) - 0.5) * 110, 22 + gR(S) * 34);
+        }
+        for (i = 0; i < 16; i++) { p = rpt(S, 100); addCirc(S, p[0], p[1], 16 + gR(S) * 12); }
+        zones(S, 8, 5, 3);
+      },
+      ruins: function (S) {
+        var B = 4, bw = S.W / B, bh = S.H / B, T = 18, bx, by, k, side;
+        for (by = 0; by < B; by++) for (bx = 0; bx < B; bx++) {
+          var cx = (bx + 0.5) * bw + (gR(S) - 0.5) * bw * 0.25, cy = (by + 0.5) * bh + (gR(S) - 0.5) * bh * 0.25, r = gR(S);
+          if (r < 0.62) {   // a room: four walls (some missing), each with a doorway
+            var hs = 150 + gR(S) * 90;
+            for (side = 0; side < 4; side++) {
+              if (gR(S) < 0.22) continue;
+              var gap = 120 + gR(S) * 60, gp = (gR(S) - 0.5) * (2 * hs - gap - 60);
+              wallSeg(S, side, cx, cy, hs, -hs, gp - gap / 2, T);
+              wallSeg(S, side, cx, cy, hs, gp + gap / 2, hs, T);
+            }
+          } else if (r < 0.82) {   // a colonnade
+            var vert = gR(S) < 0.5, nP = 3 + Math.floor(gR(S) * 3);
+            for (k = 0; k < nP; k++) { var o = (k - (nP - 1) / 2) * 115; addCirc(S, cx + (vert ? 0 : o), cy + (vert ? o : 0), 20); }
+          } else {   // rubble
+            for (k = 0; k < 5; k++) addCirc(S, cx + (gR(S) - 0.5) * 220, cy + (gR(S) - 0.5) * 220, 14 + gR(S) * 18);
+          }
+        }
+        zones(S, 5, 2, 4);
+      },
+      canyon: function (S) {
+        var nr = 4, k, g, x;
+        for (k = 0; k < nr; k++) {
+          var y = 300 + (S.H - 600) * k / (nr - 1), gaps = [];
+          for (g = 0; g < 3; g++) gaps.push(220 + gR(S) * (S.W - 440));
+          for (x = 70; x < S.W - 90; x += 240) {
+            var x1 = Math.min(S.W - 70, x + 240), skip = false;
+            for (g = 0; g < 3; g++) if (x1 > gaps[g] - 100 && x < gaps[g] + 100) skip = true;
+            if (skip) continue;
+            var yy = y + (gR(S) - 0.5) * 50, hh = 26 + gR(S) * 16;
+            addRect(S, (x + x1) / 2, yy, (x1 - x) / 2 + 6, hh);
+            if (gR(S) < 0.55) addCirc(S, x + 30 + gR(S) * (x1 - x - 60), yy + (gR(S) - 0.5) * hh, hh + 12 + gR(S) * 16);
+          }
+          if (k < nr - 1) {   // mud along the floor of the gorge below this ridge
+            var ym = y + (S.H - 600) / (nr - 1) / 2;
+            for (x = 140; x < S.W - 140; x += 130) if (gR(S) < 0.45) addZone(S, Z_MUD, x, ym + (gR(S) - 0.5) * 120, 55 + gR(S) * 45);
+          }
+        }
+        zones(S, 6, 0, 4);
+      },
+      marsh: function (S) {
+        var i, k, p, x, y;
+        for (i = 0; i < 9; i++) { p = rpt(S, 180); blob(S, Z_MUD, p[0], p[1], 5 + Math.floor(gR(S) * 4), 90, 160); }
+        for (i = 0; i < 11; i++) { p = rpt(S, 150); blob(S, Z_GRASS, p[0], p[1], 3 + Math.floor(gR(S) * 3), 60, 110); }
+        for (i = 0; i < 12; i++) { p = rpt(S, 120); x = p[0]; y = p[1]; for (k = 0; k < 3; k++) addCirc(S, x + (gR(S) - 0.5) * 80, y + (gR(S) - 0.5) * 80, 18 + gR(S) * 22); }
+        zones(S, 0, 0, 2);
+      },
+      thicket: function (S) {
+        var i, j, p, r, ok, tries = 0, trees = 0;
+        while (trees < 170 && tries++ < 900) {
+          p = rpt(S, 90); r = 14 + gR(S) * 12; ok = true;
+          for (j = 0; j < S.nO && ok; j++) { var dx = S.oX[j] - p[0], dy = S.oY[j] - p[1], m = r + S.oA[j] + 104; if (dx * dx + dy * dy < m * m) ok = false; }
+          if (ok && addCirc(S, p[0], p[1], r)) trees++;
+        }
+        zones(S, 14, 3, 2);
+      }
+    };
+    // one side of a room: a wall along the side from a0 to a1 (along its axis), thickness 2T
+    function wallSeg(S, side, cx, cy, hs, a0, a1, T) {
+      if (a1 - a0 < 30) return;
+      var m = (a0 + a1) / 2, hl = (a1 - a0) / 2 + T;
+      if (side === 0) addRect(S, cx + m, cy - hs, hl, T);
+      else if (side === 1) addRect(S, cx + hs, cy + m, T, hl);
+      else if (side === 2) addRect(S, cx + m, cy + hs, hl, T);
+      else addRect(S, cx - hs, cy + m, T, hl);
+    }
+    function genMap(S, mi) {
+      var M = MAPS[mi] || MAPS[0];
+      S.map = M.i; S.W = M.w; S.H = M.h; S.nw = Math.ceil(S.W / NC); S.nh = Math.ceil(S.H / NC);
+      S.sx = S.W / 2; S.sy = S.H / 2;
+      S.px = S.ppx = S.sx; S.py = S.ppy = S.sy;
+      S.nO = 0; S.nZ = 0;
+      S.rng[R_MAP] = mix32(S.seed, 0x7E44A1);
+      if (GEN[M.id]) GEN[M.id](S);
+      buildTerrain(S);
+    }
+    function bucketOf(x, y) {
+      var bx = (x / OB) | 0, by = (y / OB) | 0;
+      if (bx < 0) bx = 0; else if (bx >= OBW) bx = OBW - 1;
+      if (by < 0) by = 0; else if (by >= OBW) by = OBW - 1;
+      return by * OBW + bx;
+    }
+    function cellOf(S, x, y) {
+      var cx = (x / NC) | 0, cy = (y / NC) | 0;
+      if (cx < 0) cx = 0; else if (cx >= S.nw) cx = S.nw - 1;
+      if (cy < 0) cy = 0; else if (cy >= S.nh) cy = S.nh - 1;
+      return cy * NW + cx;
+    }
+    function buildTerrain(S) {
+      var i, bx, by, k, obS = S.obS, nb = OBW * OBW;
+      // obstacle buckets (CSR): each obstacle is listed in every bucket within OBPAD of its box
+      obS.fill(0);
+      for (var pass = 0; pass < 2; pass++) {
+        for (i = 0; i < S.nO; i++) {
+          var hw = S.oA[i] + OBPAD, hh = S.oB[i] + OBPAD;
+          var b0 = Math.max(0, Math.floor((S.oX[i] - hw) / OB)), b1 = Math.min(OBW - 1, Math.floor((S.oX[i] + hw) / OB));
+          var c0 = Math.max(0, Math.floor((S.oY[i] - hh) / OB)), c1 = Math.min(OBW - 1, Math.floor((S.oY[i] + hh) / OB));
+          for (by = c0; by <= c1; by++) for (bx = b0; bx <= b1; bx++) {
+            var b = by * OBW + bx;
+            if (pass === 0) obS[b + 1]++;
+            else if (obS[b] < S.obL.length) S.obL[obS[b]++] = i;
+          }
+        }
+        if (pass === 0) { for (k = 0; k < nb; k++) obS[k + 1] += obS[k]; }
+        else { for (k = nb; k > 0; k--) obS[k] = obS[k - 1]; obS[0] = 0; }
+      }
+      // the nav grid: blocked (inflated solids), near a solid (exact checks needed), zone
+      S.blk.fill(1); S.near.fill(0); S.zone.fill(0);
+      for (var cy = 0; cy < S.nh; cy++) for (var cx = 0; cx < S.nw; cx++) {
+        var c = cy * NW + cx, d = S.nO ? solidDist(S, (cx + 0.5) * NC, (cy + 0.5) * NC) : 1e9;
+        S.blk[c] = d < INFL ? 1 : 0;
+        S.near[c] = d < NEAR ? 1 : 0;
+      }
+      for (i = 0; i < S.nZ; i++) {
+        var r = S.zR[i], zx = S.zX[i], zy = S.zY[i], t = S.zK[i];
+        var x0 = Math.max(0, Math.floor((zx - r) / NC)), x1 = Math.min(S.nw - 1, Math.floor((zx + r) / NC));
+        var y0 = Math.max(0, Math.floor((zy - r) / NC)), y1 = Math.min(S.nh - 1, Math.floor((zy + r) / NC));
+        for (by = y0; by <= y1; by++) for (bx = x0; bx <= x1; bx++) {
+          var ex = (bx + 0.5) * NC - zx, ey = (by + 0.5) * NC - zy, cc = by * NW + bx;
+          if (ex * ex + ey * ey > r * r) continue;
+          if (t === Z_EMBER || S.zone[cc] === 0 || (t === Z_MUD && S.zone[cc] === Z_GRASS)) S.zone[cc] = t;
+        }
+      }
+      var h = mix32(S.nO, S.nZ);
+      for (i = 0; i < S.nO; i++) h = mix32(h, (S.oX[i] * 8 | 0) ^ (S.oY[i] * 8 | 0) << 12 ^ (S.oA[i] * 8 | 0) << 3);
+      for (i = 0; i < S.nZ; i++) h = mix32(h, (S.zX[i] * 8 | 0) ^ (S.zY[i] * 8 | 0) << 12 ^ S.zK[i]);
+      S.mapHash = h;
+      S.flowC = -1;
+    }
+    // signed distance from (x, y) to the nearest solid (negative inside); 1e9 when none is within OBPAD
+    function solidDist(S, x, y) {
+      var b = bucketOf(x, y), best = 1e9, L = S.obL;
+      for (var k = S.obS[b], e = S.obS[b + 1]; k < e; k++) {
+        var i = L[k], d;
+        if (S.oK[i] === 0) { var dx = x - S.oX[i], dy = y - S.oY[i]; d = Math.sqrt(dx * dx + dy * dy) - S.oA[i]; }
+        else {
+          var qx = Math.abs(x - S.oX[i]) - S.oA[i], qy = Math.abs(y - S.oY[i]) - S.oB[i];
+          if (qx > 0 || qy > 0) { var mx = qx > 0 ? qx : 0, my = qy > 0 ? qy : 0; d = Math.sqrt(mx * mx + my * my); }
+          else d = qx > qy ? qx : qy;
+        }
+        if (d < best) best = d;
+      }
+      return best;
+    }
+    // push a circle out of every solid it overlaps; out = [x, y, nx, ny] (the last push's normal). Returns the pushes made.
+    var _co = new Float64Array(4);
+    function collide(S, x, y, r, out) {
+      var L = S.obL, hits = 0, nx = 0, ny = 0;
+      for (var it = 0; it < 2; it++) {
+        var b = bucketOf(x, y), moved = false;
+        for (var k = S.obS[b], e = S.obS[b + 1]; k < e; k++) {
+          var i = L[k], dx, dy, d2, d;
+          if (S.oK[i] === 0) {
+            dx = x - S.oX[i]; dy = y - S.oY[i]; d2 = dx * dx + dy * dy;
+            var rr = r + S.oA[i];
+            if (d2 >= rr * rr) continue;
+            d = Math.sqrt(d2);
+            if (d < 1e-6) { dx = 1; dy = 0; d = 1; }
+            nx = dx / d; ny = dy / d; x = S.oX[i] + nx * rr; y = S.oY[i] + ny * rr;
+          } else {
+            var cx = S.oX[i], cy = S.oY[i], hw = S.oA[i], hh = S.oB[i];
+            var qx = clamp(x, cx - hw, cx + hw), qy = clamp(y, cy - hh, cy + hh);
+            dx = x - qx; dy = y - qy; d2 = dx * dx + dy * dy;
+            if (d2 >= r * r) continue;
+            if (d2 > 1e-9) { d = Math.sqrt(d2); nx = dx / d; ny = dy / d; x = qx + nx * r; y = qy + ny * r; }
+            else {   // the center is inside the box: out along the shallow axis
+              var px = hw - Math.abs(x - cx), py = hh - Math.abs(y - cy);
+              if (px < py) { nx = x >= cx ? 1 : -1; ny = 0; x = cx + nx * (hw + r); }
+              else { nx = 0; ny = y >= cy ? 1 : -1; y = cy + ny * (hh + r); }
+            }
+          }
+          hits++; moved = true;
+        }
+        if (!moved) break;
+      }
+      out[0] = x; out[1] = y; out[2] = nx; out[3] = ny;
+      return hits;
+    }
+    function solidAt(S, x, y, r) { return S.nO > 0 && S.near[cellOf(S, x, y)] === 1 && solidDist(S, x, y) < r; }
+    function zoneAt(S, x, y) { return S.nZ ? S.zone[cellOf(S, x, y)] : 0; }
+    // is the straight line clear of solids? (samples every 16; only cells near a solid are checked exactly)
+    function clearLine(S, x0, y0, x1, y1) {
+      if (!S.nO) return true;
+      var dx = x1 - x0, dy = y1 - y0, len = Math.sqrt(dx * dx + dy * dy), n = Math.ceil(len / 16);
+      for (var s = 1; s < n; s++) {
+        var x = x0 + dx * s / n, y = y0 + dy * s / n;
+        if (S.near[cellOf(S, x, y)] && solidDist(S, x, y) < 1) return false;
+      }
+      return true;
+    }
+    // ---- the flow field: BFS from your cell over open cells (8-way, no corner cutting); each cell points to the
+    // neighbor one step nearer (ties go to the one most in line with you). Cells within LOS_R that can see you
+    // straight get los = 1: enemies there run straight at you. Rebuilt whenever you change cell.
+    var DX8 = [1, -1, 0, 0, 1, 1, -1, -1], DY8 = [0, 0, 1, -1, 1, -1, 1, -1];
+    function flowBuild(S) {
+      var nw = S.nw, nh = S.nh, blk = S.blk, dist = S.dist, q = S.bq, k, c, cx, cy;
+      var pcx = clamp((S.px / NC) | 0, 0, nw - 1), pcy = clamp((S.py / NC) | 0, 0, nh - 1), pc = pcy * NW + pcx;
+      S.flowC = pc; S.flowT = 0;
+      dist.fill(INF);
+      var head = 0, tail = 0;
+      dist[pc] = 0; q[tail++] = pc;
+      while (head < tail) {
+        c = q[head++]; cx = c % NW; cy = (c / NW) | 0;
+        var nd = dist[c] + 1;
+        for (k = 0; k < 8; k++) {
+          var nx = cx + DX8[k], ny = cy + DY8[k];
+          if (nx < 0 || ny < 0 || nx >= nw || ny >= nh) continue;
+          var n = ny * NW + nx;
+          if (blk[n] || dist[n] !== INF) continue;
+          if (k >= 4 && (blk[cy * NW + nx] || blk[ny * NW + cx])) continue;
+          dist[n] = nd; q[tail++] = n;
+        }
+      }
+      for (cy = 0; cy < nh; cy++) for (cx = 0; cx < nw; cx++) {
+        c = cy * NW + cx;
+        var md = INF, bk = -1, bdot = -9, open = !blk[c];
+        var tx = S.px - (cx + 0.5) * NC, ty = S.py - (cy + 0.5) * NC, tm = Math.sqrt(tx * tx + ty * ty) || 1;
+        for (k = 0; k < 8; k++) {
+          var ax = cx + DX8[k], ay = cy + DY8[k];
+          if (ax < 0 || ay < 0 || ax >= nw || ay >= nh) continue;
+          var dn = dist[ay * NW + ax];
+          if (dn === INF || dn > md) continue;
+          if (k >= 4 && open && (blk[cy * NW + ax] || blk[ay * NW + cx])) continue;
+          var dot = (DX8[k] * tx + DY8[k] * ty) / (tm * (k >= 4 ? 1.4142 : 1));
+          if (dn < md || dot > bdot) { md = dn; bk = k; bdot = dot; }
+        }
+        if (bk >= 0 && (!open || md < dist[c])) { S.fdx[c] = DX8[bk]; S.fdy[c] = DY8[bk]; } else { S.fdx[c] = 0; S.fdy[c] = 0; }
+      }
+      // line of sight near you
+      S.los.fill(0);
+      var y0 = Math.max(0, pcy - LOS_R), y1 = Math.min(nh - 1, pcy + LOS_R), x0 = Math.max(0, pcx - LOS_R), x1 = Math.min(nw - 1, pcx + LOS_R);
+      for (cy = y0; cy <= y1; cy++) for (cx = x0; cx <= x1; cx++) {
+        var ox = cx - pcx, oy = cy - pcy;
+        if (ox * ox + oy * oy > LOS_R * LOS_R) continue;
+        S.los[cy * NW + cx] = clearLine(S, (cx + 0.5) * NC, (cy + 0.5) * NC, S.px, S.py) ? 1 : 0;
+      }
+    }
+    function updFlow(S) {
+      if (cellOf(S, S.px, S.py) !== S.flowC || ++S.flowT >= 45) flowBuild(S);
+    }
+    // the way to go from (x, y) toward you → _cd; returns 1 if it can see you (then the way is straight at you)
+    var _cd = [0, 0];
+    function chase(S, x, y, ux, uy) {
+      if (!S.nO) { _cd[0] = ux; _cd[1] = uy; return 1; }
+      var cx = clamp((x / NC) | 0, 0, S.nw - 1), cy = clamp((y / NC) | 0, 0, S.nh - 1), c = cy * NW + cx;
+      if (S.los[c]) { _cd[0] = ux; _cd[1] = uy; return 1; }
+      var fx = S.fdx[c], fy = S.fdy[c];
+      if (!fx && !fy) { _cd[0] = ux; _cd[1] = uy; return 0; }
+      var tx = (cx + fx + 0.5) * NC - x, ty = (cy + fy + 0.5) * NC - y, tm = Math.sqrt(tx * tx + ty * ty);
+      if (tm < 1) { tx = fx; ty = fy; tm = Math.sqrt(fx * fx + fy * fy); }
+      _cd[0] = tx / tm; _cd[1] = ty / tm;
+      return 0;
+    }
+    // steps from (x, y) to you along the flow field (INF: no way there)
+    function pathSteps(S, x, y) { return S.dist[cellOf(S, x, y)]; }
+
     // ---- wave plan (the director's budget) ----
-    function waveBudget(w, diff) { return Math.round((10 + 5.4 * w + 0.35 * w * w) * (DIFFS[diff] || DIFFS.normal).budget); }
-    function waveCap(w, diff) { return Math.min(230, Math.round((24 + 7 * w) * (DIFFS[diff] || DIFFS.normal).cap)); }
-    function waveGap(w, diff) { return Math.max(0.45, 2.4 - 0.07 * w) * (DIFFS[diff] || DIFFS.normal).gap; }
+    function waveBudget(w, diff) { return Math.round((12 + 7 * w + 1.0 * w * w + 0.05 * w * w * w) * (DIFFS[diff] || DIFFS.normal).budget); }
+    function waveCap(w, diff) { return Math.min(1300, Math.round((24 + 9 * w + 0.9 * w * w) * (DIFFS[diff] || DIFFS.normal).cap)); }
+    function waveGap(w, diff) { return Math.max(0.25, 2 - 0.07 * w) * (DIFFS[diff] || DIFFS.normal).gap; }
     function typeCost(t, mods) { return t === T_MOTE && mods && mods.swarm ? 0.5 : TYPES[t].cost; }
     // A plan is a list of groups [type, count]; deterministic from the director stream.
     function planWave(S) {
-      var w = S.wave, budget = waveBudget(w, S.diff), boss = w % 5 === 0;
+      var w = S.wave, budget = Math.round(waveBudget(w, S.diff) * (S.st ? S.st.budget : 1)), boss = w % 5 === 0;
       S.planLen = 0; S.planI = 0; S.dirT = 0.4; S.wvTotal = 0; S.wvDone = 0; S.budget = budget;
       if (boss) {
         S.planT[0] = T_WARDEN; S.planN[0] = 1; S.planLen = 1;
@@ -338,7 +784,7 @@
         budget = Math.round(budget * 0.5);
       }
       var left = budget, guard = 0;
-      while (left >= 0.5 && S.planLen < PLAN_MAX && guard++ < 2000) {
+      while (left >= 0.34 && S.planLen < PLAN_MAX && guard++ < 4000) {
         var tot = 0, i, t;
         for (i = 0; i < SPAWNABLE.length; i++) { t = SPAWNABLE[i]; if (TYPES[t].from <= w && typeCost(t, S.mods) <= left) tot += typeWeight(t, w); }
         if (tot <= 0) break;
@@ -351,8 +797,8 @@
           if (r < 0) break;
         }
         var c = typeCost(t, S.mods), g = groupRange(t, w), n = g[0] + Math.floor(rnd(S, R_DIR) * (g[1] - g[0] + 1));
-        if (S.mods.swarm && t === T_MOTE) n = Math.min(14, n + 3);
-        n = Math.min(n, Math.floor(left / c));
+        if (S.mods.swarm && t === T_MOTE) n = Math.min(36, n + 4);
+        n = Math.min(n, Math.floor(left / c + 1e-9));
         if (n < 1) break;
         S.planT[S.planLen] = t; S.planN[S.planLen] = n; S.planLen++;
         left -= c * n;
@@ -370,24 +816,43 @@
       }
       return out;
     }
+    // enemies still to come this wave (alive, behind a marker, or not yet called)
+    function waveLeft(S) {
+      var n = S.nAlive + S.pend;
+      for (var i = S.planI; i < S.planLen; i++) n += S.planN[i];
+      return n;
+    }
 
     // ---- spawning ----
-    function perimeterPoint(S, u) {
-      var L = AW - 2 * EDGE, s = u * 4 * L;
-      if (s < L) return [EDGE + s, EDGE];
-      s -= L; if (s < L) return [AW - EDGE, EDGE + s];
-      s -= L; if (s < L) return [AW - EDGE - s, AH - EDGE];
-      s -= L; return [EDGE, AH - EDGE - s];
+    // a spot for a marker: on a ring around you (not the far side of a big map), inside the wall, on open
+    // ground you can be reached from (the flow field), never on embers, never within SAFE_SPAWN of you
+    var _sp = [0, 0];
+    function spawnSpot(S, minD, maxD) {
+      for (var t = 0; t < 14; t++) {
+        var a = rnd(S, R_SP) * TAU, d = minD + rnd(S, R_SP) * (maxD - minD);
+        var x = clamp(S.px + Math.cos(a) * d, EDGE, S.W - EDGE), y = clamp(S.py + Math.sin(a) * d, EDGE, S.H - EDGE);
+        if (spotOk(S, x, y)) { _sp[0] = x; _sp[1] = y; return true; }
+      }
+      // fallback: the first good cell from a random start, scanning the map
+      var nc = S.nw * S.nh, s0 = Math.floor(rnd(S, R_SP) * nc);
+      for (var k = 0; k < nc; k++) {
+        var i = (s0 + k) % nc, cx = i % S.nw, cy = (i / S.nw) | 0, px = (cx + 0.5) * NC, py = (cy + 0.5) * NC;
+        if (spotOk(S, px, py)) { _sp[0] = px; _sp[1] = py; return true; }
+      }
+      return false;
+    }
+    function spotOk(S, x, y) {
+      var dx = x - S.px, dy = y - S.py;
+      if (dx * dx + dy * dy < SAFE_SPAWN * SAFE_SPAWN) return false;
+      var c = cellOf(S, x, y);
+      return !S.blk[c] && S.dist[c] !== INF && S.zone[c] !== Z_EMBER && !solidAt(S, x, y, 30);
     }
     function addMarker(S, t, n) {
       if (S.nMark >= MMAX) return false;
-      var p = perimeterPoint(S, rnd(S, R_SP)), x = p[0], y = p[1];
-      var dx = x - S.px, dy = y - S.py;
-      if (dx * dx + dy * dy < SAFE_SPAWN * SAFE_SPAWN) { x = AW - x; y = AH - y; }
-      if (t === T_WARDEN) {   // the Warden walks in from the far side, a little inside the wall
-        x = S.px < AW / 2 ? AW - 150 : 150; y = S.py < AH / 2 ? AH - 150 : 150;
-      }
-      var k = S.nMark++, warn = (t === T_WARDEN ? 1.8 : 1.0) * S.D.warn;
+      var boss = t === T_WARDEN;
+      if (!spawnSpot(S, boss ? 520 : SPAWN_MIN, boss ? 720 : SPAWN_MAX)) return false;
+      var x = _sp[0], y = _sp[1];
+      var k = S.nMark++, warn = (boss ? 1.8 : 1.0) * S.D.warn;
       S.mX[k] = x; S.mY[k] = y; S.mT[k] = warn; S.mT0[k] = warn; S.mTy[k] = t; S.mN[k] = n; S.mTr[k] = 0; S.mS[k] = 0;
       S.pend += n;
       ev(S, EV.WARN, x, y, t, n);
@@ -396,40 +861,53 @@
     function spawnEnemy(S, t, x, y, sum) {
       var E = S.E, i = palloc(E);
       if (i < 0) return -1;
-      var T = TYPES[t], w = S.wave, D = S.D, M = S.mods;
-      var hpM = D.hp * (1 + 0.085 * (w - 1) + 0.0035 * (w - 1) * (w - 1)) * (M.tough ? 1.25 : 1);
+      var T = TYPES[t], w = S.wave, D = S.D, M = S.mods, st = S.st;
+      var hpM = D.hp * (1 + 0.085 * (w - 1) + 0.0035 * (w - 1) * (w - 1)) * (M.tough ? 1.25 : 1) * (st ? st.eHp : 1);
       var hp = T.hp * hpM;
-      if (t === T_WARDEN) { var bn = Math.max(1, Math.floor(w / 5)); hp = T.hp * (1 + 0.6 * (bn - 1)) * D.hp * (M.tough ? 1.25 : 1); }
-      E.t[i] = t; E.x[i] = E.px[i] = clamp(x, T.r, AW - T.r); E.y[i] = E.py[i] = clamp(y, T.r, AH - T.r);
+      if (t === T_WARDEN) { var bn = Math.max(1, Math.floor(w / 5)); hp = T.hp * (1 + 0.6 * (bn - 1)) * D.hp * (M.tough ? 1.25 : 1) * (st ? st.eHp : 1); }
+      E.t[i] = t; E.x[i] = E.px[i] = clamp(x, T.r, S.W - T.r); E.y[i] = E.py[i] = clamp(y, T.r, S.H - T.r);
       E.vx[i] = E.vy[i] = E.kx[i] = E.ky[i] = 0;
       E.r[i] = T.r; E.hp[i] = E.max[i] = hp;
-      E.spd[i] = T.spd * D.spd * Math.min(1.3, 1 + 0.012 * (w - 1)) * (M.brisk ? 1.12 : 1);
-      E.st[i] = 0; E.pat[i] = 255; E.n[i] = 0; E.fl[i] = 0; E.ot[i] = 0; E.dsh[i] = 0; E.kids[i] = 0; E.own[i] = -1; E.ownU[i] = 0;
+      E.spd[i] = T.spd * D.spd * Math.min(1.3, 1 + 0.012 * (w - 1)) * (M.brisk ? 1.12 : 1) * (st ? st.eSpd : 1);
+      E.st[i] = 0; E.pat[i] = 255; E.n[i] = 0; E.fl[i] = 0; E.ot[i] = 0; E.bt[i] = 0; E.slow[i] = 0; E.psn[i] = 0; E.pd[i] = 0;
+      E.dsh[i] = 0; E.kids[i] = 0; E.own[i] = -1; E.ownU[i] = 0; E.el[i] = 0; E.lz[i] = 0; E.col[i] = 0;
       E.sum[i] = sum ? 1 : 0;
       E.c[i] = rnd(S, R_AI) < 0.5 ? -1 : 1;
-      E.a[i] = t === T_LAMP ? 1.1 + rnd(S, R_AI) * 1.2 : t === T_RAM ? 0.6 + rnd(S, R_AI) : t === T_MOTH ? 1.8 + rnd(S, R_AI) * 1.6 : t === T_HIVE ? 1.6 : t === T_WARDEN ? 1.6 : 0;
-      E.b[i] = t === T_MOTE ? rnd(S, R_AI) * TAU : 0;
+      E.a[i] = t === T_LAMP ? 1.1 + rnd(S, R_AI) * 1.2 : t === T_RAM ? 0.6 + rnd(S, R_AI) : t === T_MOTH ? 1.8 + rnd(S, R_AI) * 1.6 : t === T_HIVE ? 1.6 : t === T_WARDEN ? 1.6 :
+        t === T_SPIRE ? 1.5 + rnd(S, R_AI) : t === T_DELVER ? 0.4 : 0;
+      E.b[i] = t === T_MOTE || t === T_GNAT ? rnd(S, R_AI) * TAU : 0;
       E.dx[i] = 0; E.dy[i] = 0;
       E.w[i] = 0;
       E.uid[i] = ++S.uidN;
       S.nAlive++;
+      if (S.nO && t !== T_DELVER && collide(S, E.x[i], E.y[i], E.r[i], _co)) { E.x[i] = E.px[i] = _co[0]; E.y[i] = E.py[i] = _co[1]; }
       if (t === T_WARDEN) { S.boss = i; S.bossU = E.uid[i]; }
       return i;
     }
+    // an elite: bigger, much sturdier, a little faster; worth three times the score and drops
+    function makeElite(S, i) {
+      var E = S.E;
+      E.el[i] = 1; E.r[i] *= 1.2; E.hp[i] *= 3.2; E.max[i] *= 3.2; E.spd[i] *= 1.08;
+    }
+    function eliteChance(S) { return S.wave < 7 ? 0 : Math.min(0.08, 0.01 + 0.003 * (S.wave - 7)) * (S.diff === 'hard' ? 1.3 : S.diff === 'easy' ? 0.6 : 1); }
+    // a burrowed Delver is under ground: nothing hits it, it hits nothing
+    function buried(E, i) { return E.t[i] === T_DELVER && E.st[i] === 0; }
     function director(S) {
       S.dirT -= DT;
       var w = S.wave;
       if (S.planI < S.planLen) {
         var cap = waveCap(w, S.diff), live = S.nAlive + S.pend;
         if (live < 2 + Math.floor(w / 3) && S.dirT > 0.3) S.dirT = 0.3;
-        if (S.dirT <= 0 && live + S.planN[S.planI] <= Math.max(cap, S.planN[S.planI])) {
-          if (addMarker(S, S.planT[S.planI], S.planN[S.planI])) {
-            S.planI++;
-            S.dirT = waveGap(w, S.diff) * (0.75 + 0.5 * rnd(S, R_DIR));
-          }
+        // later waves call several groups at once (a surge from different sides)
+        for (var sg = 1 + (w >> 3); sg > 0 && S.dirT <= 0 && S.planI < S.planLen; sg--) {
+          live = S.nAlive + S.pend;
+          if (live + S.planN[S.planI] > Math.max(cap, S.planN[S.planI]) || !addMarker(S, S.planT[S.planI], S.planN[S.planI])) break;
+          S.planI++;
+          if (sg === 1) S.dirT = waveGap(w, S.diff) * (0.75 + 0.5 * rnd(S, R_DIR));
         }
       }
       // markers count down, then materialize (moving away if you stand on one)
+      var ec = eliteChance(S);
       for (var k = 0; k < S.nMark; k++) {
         var seen = inView(S, S.mX[k], S.mY[k], SEEN_PAD);
         if (seen) S.mS[k] += DT;
@@ -437,8 +915,7 @@
         if (S.mT[k] > 0) continue;
         var mx = S.mX[k], my = S.mY[k], dx = S.px - mx, dy = S.py - my;
         if (dx * dx + dy * dy < SAFE_NEAR * SAFE_NEAR && S.mTr[k] < 3) {
-          S.mX[k] = AW - mx; S.mY[k] = AH - my;
-          if (Math.abs(S.mX[k] - mx) + Math.abs(S.mY[k] - my) < SAFE_NEAR) { S.mX[k] = mx < AW / 2 ? AW - EDGE : EDGE; }
+          if (spawnSpot(S, 420, 760)) { S.mX[k] = _sp[0]; S.mY[k] = _sp[1]; }
           S.mT[k] = S.mT0[k] = 0.7; S.mTr[k]++; S.mS[k] = 0;
           ev(S, EV.WARN, S.mX[k], S.mY[k], S.mTy[k], S.mN[k]);
           continue;
@@ -447,10 +924,12 @@
         if (seen && S.mS[k] < SEEN_MIN) { S.mT[k] = 0; continue; }
         var t = S.mTy[k], n = S.mN[k], E = S.E, wt = typeCost(t, S.mods);
         for (var j = 0; j < n; j++) {
-          var ang = rnd(S, R_SP) * TAU, rad = n > 1 ? 8 + rnd(S, R_SP) * (12 + 5 * n) : 0;
+          var ang = rnd(S, R_SP) * TAU, rad = n > 1 ? 8 + rnd(S, R_SP) * (12 + 5 * Math.min(n, 24)) : 0;
           var i = spawnEnemy(S, t, mx + Math.cos(ang) * rad, my + Math.sin(ang) * rad, false);
-          if (i >= 0) E.w[i] = t === T_WARDEN ? Math.max(12, Math.round(S.budget * 0.6)) : wt;
-          else S.wvDone += t === T_WARDEN ? Math.max(12, Math.round(S.budget * 0.6)) : wt;
+          if (i >= 0) {
+            E.w[i] = t === T_WARDEN ? Math.max(12, Math.round(S.budget * 0.6)) : wt;
+            if (ec > 0 && t !== T_WARDEN && t !== T_GNAT && t !== T_MOTE && rnd(S, R_SP) < ec) makeElite(S, i);
+          } else S.wvDone += t === T_WARDEN ? Math.max(12, Math.round(S.budget * 0.6)) : wt;
         }
         S.pend -= n;
         ev(S, EV.SPAWN, mx, my, t, n);
@@ -469,7 +948,7 @@
       var E = S.E, head = S.gHead, next = S.gNext, nb = 0;
       head.fill(-1);
       for (var i = 0; i < E.hi; i++) {
-        if (!E.on[i]) continue;
+        if (!E.on[i] || buried(E, i)) continue;
         if (E.r[i] > BIGR) { if (nb < S.big.length) S.big[nb++] = i; continue; }
         var cx = (E.x[i] / CELL) | 0, cy = (E.y[i] / CELL) | 0;
         if (cx < 0) cx = 0; else if (cx >= GW) cx = GW - 1;
@@ -504,7 +983,7 @@
     function bruteQuery(S, x, y, rad) {
       var E = S.E, out = [];
       for (var j = 0; j < E.hi; j++) {
-        if (!E.on[j]) continue;
+        if (!E.on[j] || buried(E, j)) continue;
         var dx = E.x[j] - x, dy = E.y[j] - y, rr = rad + E.r[j];
         if (dx * dx + dy * dy < rr * rr) out.push(j);
       }
@@ -516,20 +995,20 @@
     function nearestEnemy(S, x, y, maxD) {
       var E = S.E, best = -1, bd = maxD * maxD;
       for (var i = 0; i < E.hi; i++) {
-        if (!E.on[i]) continue;
+        if (!E.on[i] || buried(E, i)) continue;
         var dx = E.x[i] - x, dy = E.y[i] - y, d = dx * dx + dy * dy;
         if (d < bd) { bd = d; best = i; }
       }
       return best;
     }
     function inView(S, x, y, pad) { return x >= S.vx0 - pad && x <= S.vx1 + pad && y >= S.vy0 - pad && y <= S.vy1 + pad; }
-    function fullView(S) { return S.vx0 <= 0 && S.vy0 <= 0 && S.vx1 >= AW && S.vy1 >= AH; }
+    function fullView(S) { return S.vx0 <= 0 && S.vy0 <= 0 && S.vx1 >= S.W && S.vy1 >= S.H; }
     // auto-aim: the nearest enemy you can see; failing that, the nearest in range
     function aimTarget(S, x, y, maxD) {
       if (fullView(S)) return nearestEnemy(S, x, y, maxD);
       var E = S.E, best = -1, bd = maxD * maxD, vis = -1, vd = maxD * maxD;
       for (var i = 0; i < E.hi; i++) {
-        if (!E.on[i]) continue;
+        if (!E.on[i] || buried(E, i)) continue;
         var dx = E.x[i] - x, dy = E.y[i] - y, d = dx * dx + dy * dy;
         if (d < bd) { bd = d; best = i; }
         if (d < vd && inView(S, E.x[i], E.y[i], 0)) { vd = d; vis = i; }
@@ -539,16 +1018,29 @@
     function setView(S, inp) {
       var x0 = +inp.vx0, y0 = +inp.vy0, x1 = +inp.vx1, y1 = +inp.vy1;
       if (x1 > x0 && y1 > y0) { S.vx0 = x0; S.vy0 = y0; S.vx1 = x1; S.vy1 = y1; }
-      else { S.vx0 = 0; S.vy0 = 0; S.vx1 = AW; S.vy1 = AH; }
+      else { S.vx0 = 0; S.vy0 = 0; S.vx1 = S.W; S.vy1 = S.H; }
     }
     function updPlayer(S, inp) {
       var st = S.st;
       S.ppx = S.px; S.ppy = S.py;
       if (S.inv > 0) S.inv -= DT;
       if (S.hurtT > 0) S.hurtT -= DT;
-      if (S.dashCd > 0) S.dashCd -= DT;
+      // dash charges: one recharges at a time
+      if (S.dashC < st.dashes) {
+        if (S.dashCd <= 0) S.dashCd = st.dashCd;
+        S.dashCd -= DT;
+        if (S.dashCd <= 0) { S.dashC++; S.dashCd = S.dashC < st.dashes ? st.dashCd : 0; }
+      } else { S.dashC = st.dashes; S.dashCd = 0; }
       var mx = +inp.mx || 0, my = +inp.my || 0, m = Math.sqrt(mx * mx + my * my);
       if (m > 1) { mx /= m; my /= m; m = 1; }
+      // ground: mud and grass slow you, embers burn you if you linger, grass hides you from shooters
+      var z = zoneAt(S, S.px, S.py), zm = 1;
+      S.zoneP = z; S.hid = z === Z_GRASS ? 1 : 0;
+      if (!st.path) { if (z === Z_MUD) zm = 0.62; else if (z === Z_GRASS) zm = 0.9; }
+      if (z === Z_EMBER && !st.path && S.phase !== PH_DEAD) {
+        S.heat += DT;
+        if (S.heat >= 1.2) { S.heat = 0; hurt(S, 1, S.px, S.py + 1); }
+      } else if (S.heat > 0) S.heat = Math.max(0, S.heat - 2 * DT);
       // aim: explicit vector, else auto (nearest enemy, with a little lead), else keep
       var ax = +inp.ax || 0, ay = +inp.ay || 0, am = Math.sqrt(ax * ax + ay * ay);
       if (am > 0.2) { S.aimX = ax / am; S.aimY = ay / am; }
@@ -562,32 +1054,41 @@
         }
       }
       // dash
-      if (inp.dash && S.dashCd <= 0 && S.dashT <= 0) {
+      if (inp.dash && S.dashC > 0 && S.dashT <= 0) {
         var dx = mx, dy = my, dm = m;
         if (dm < 0.2) { dx = S.aimX; dy = S.aimY; dm = 1; }
         dx /= dm; dy /= dm;
-        S.ddx = dx; S.ddy = dy; S.dashT = DASH_T; S.dashCd = st.dashCd; S.dashN++;
-        S.inv = Math.max(S.inv, DASH_T + 0.08);
+        S.ddx = dx; S.ddy = dy; S.dashT = DASH_T; S.dashN++;
+        S.dashC--; if (S.dashCd <= 0) S.dashCd = st.dashCd;
+        if (st.dashSafe) S.inv = Math.max(S.inv, DASH_T + 0.08);
         S.pvx = dx * DASH_V; S.pvy = dy * DASH_V;
+        if (st.rebound) { S.fireCd = 0; S.critNext = 1; }
         ev(S, EV.DASH, S.px, S.py, Math.atan2(dy, dx), 0);
       }
       if (S.dashT > 0) {
         S.dashT -= DT;
         if (S.dashT <= 0) { S.pvx = S.ddx * st.speed; S.pvy = S.ddy * st.speed; }
       } else {
-        var tvx = mx * st.speed, tvy = my * st.speed, acc = (m > 0.05 ? 2600 : 2200) * DT;
+        var tvx = mx * st.speed * zm, tvy = my * st.speed * zm, acc = (m > 0.05 ? 2600 : 2200) * DT;
         var vx = tvx - S.pvx, vy = tvy - S.pvy, vd = Math.sqrt(vx * vx + vy * vy);
         if (vd > acc) { vx *= acc / vd; vy *= acc / vd; }
         S.pvx += vx; S.pvy += vy;
       }
       S.px += S.pvx * DT; S.py += S.pvy * DT;
-      if (S.px < PR) { S.px = PR; if (S.pvx < 0) S.pvx = 0; } else if (S.px > AW - PR) { S.px = AW - PR; if (S.pvx > 0) S.pvx = 0; }
-      if (S.py < PR) { S.py = PR; if (S.pvy < 0) S.pvy = 0; } else if (S.py > AH - PR) { S.py = AH - PR; if (S.pvy > 0) S.pvy = 0; }
+      if (S.px < PR) { S.px = PR; if (S.pvx < 0) S.pvx = 0; } else if (S.px > S.W - PR) { S.px = S.W - PR; if (S.pvx > 0) S.pvx = 0; }
+      if (S.py < PR) { S.py = PR; if (S.pvy < 0) S.pvy = 0; } else if (S.py > S.H - PR) { S.py = S.H - PR; if (S.pvy > 0) S.pvy = 0; }
+      // solids: pushed out, sliding along the surface
+      if (S.nO && S.near[cellOf(S, S.px, S.py)] && collide(S, S.px, S.py, PR, _co)) {
+        S.px = _co[0]; S.py = _co[1];
+        var vn = S.pvx * _co[2] + S.pvy * _co[3];
+        if (vn < 0) { S.pvx -= vn * _co[2]; S.pvy -= vn * _co[3]; }
+      }
       // fire
+      S.firing = inp.fire ? 1 : 0;
       if (S.fireCd > 0) S.fireCd -= DT;
       if (inp.fire && S.fireCd <= 0) {
         fireVolley(S);
-        S.fireCd += 1 / st.rate;
+        S.fireCd += 1 / (st.rate * (st.rootRate !== 1 && m < 0.1 && S.dashT <= 0 ? st.rootRate : 1));
         if (S.fireCd < 0) S.fireCd = 0;
       } else if (S.fireCd < 0) S.fireCd = 0;
       S.orbA += 3.1 * DT;
@@ -601,14 +1102,17 @@
       B.tg[i] = -1; B.tgu[i] = 0; B.rt[i] = i % 6;
       return i;
     }
+    // bullet flags: 1 crit, 2 homing, 4 shard (bloom/mine), 8 boomerang, 16 rocket
     function fireVolley(S) {
       var st = S.st, n = st.shots, base = Math.atan2(S.aimY, S.aimX), a0 = base - st.spreadA / 2, da = n > 1 ? st.spreadA / (n - 1) : 0;
       var ox = S.px + S.aimX * (PR + 2), oy = S.py + S.aimY * (PR + 2);
       for (var k = 0; k < n; k++) {
-        var a = n > 1 ? a0 + da * k : base, crit = rnd(S, R_CB) < st.crit;
+        var a = n > 1 ? a0 + da * k : base, crit = S.critNext ? true : rnd(S, R_CB) < st.crit;
+        if (st.jitter) a += (rnd(S, R_CB) - 0.5) * 2 * st.jitter;
         var d = st.dmg * (crit ? st.critX : 1), flags = (crit ? 1 : 0) | (st.homing > 0 ? 2 : 0);
         addBullet(S, ox, oy, Math.cos(a) * st.bV, Math.sin(a) * st.bV, st.bR * (crit ? 1.15 : 1), d, st.bLife, st.pierce, st.bounce, flags, crit ? SRC_CRIT : SRC_GUN);
       }
+      S.critNext = 0;
       ev(S, EV.SHOT, ox, oy, base, n);
     }
     function heal(S, n) {
@@ -616,14 +1120,21 @@
       S.hp = Math.min(S.st.maxHp, S.hp + n);
       if (S.hp > before) { S.healed += S.hp - before; ev(S, EV.HEAL, S.px, S.py, S.hp - before, 0); }
     }
+    function safeDash(S) { return S.dashT > 0 && S.st.dashSafe; }
     function hurt(S, dmg, sx, sy) {
-      if (S.inv > 0 || S.dashT > 0 || S.phase === PH_DEAD) return false;
+      if (S.inv > 0 || safeDash(S) || S.phase === PH_DEAD) return false;
       var dx = S.px - sx, dy = S.py - sy, d = Math.sqrt(dx * dx + dy * dy) || 1;
       if (S.aeg > 0) {
         S.aeg--; S.inv = 0.6;
         ev(S, EV.AEGIS, S.px, S.py, S.aeg, 0);
         return true;
       }
+      if (S.st.armor && rnd(S, R_CB) < S.st.armor) {   // Thick Skin: shrugged off
+        S.inv = 0.45;
+        ev(S, EV.AEGIS, S.px, S.py, S.aeg, 1);
+        return true;
+      }
+      dmg += S.st.extraHurt;
       S.hp -= dmg; S.inv = S.st.inv; S.hurtT = 0.3;
       S.combo = 0; S.comboT = 0; S.hitsTaken++; S.waveHit = true;
       S.pvx += dx / d * 260; S.pvy += dy / d * 260;
@@ -650,39 +1161,62 @@
       Q.x[i] = Q.px[i] = x; Q.y[i] = Q.py[i] = y; Q.vx[i] = Math.cos(ang) * spd; Q.vy[i] = Math.sin(ang) * spd; Q.r[i] = r; Q.l[i] = 6;
     }
     function fireScale(S) { return S.D.fire * Math.max(0.6, 1 - 0.018 * (S.wave - 1)); }
+    // can a shooter at distance d take a shot at you? (tall grass hides you unless it's close)
+    function canSee(S, los, d) { return los && !(S.hid && d > 170); }
     function updEnemies(S) {
-      var E = S.E, px = S.px, py = S.py;
+      var E = S.E, px = S.px, py = S.py, st = S.st, tick = S.tick, terr = S.nO > 0, W = S.W, H = S.H;
+      var frost = st.frost, fr2 = st.frostR * st.frostR, emberD = 6 * (1 + 0.08 * (S.wave - 1));
+      // the last few of a wave press in: the kinds that keep their distance come much closer
+      var pf = S.planI >= S.planLen && S.pend === 0 && S.nAlive <= 8 ? 0.45 : 1;
       for (var i = 0; i < E.hi; i++) {
         if (!E.on[i]) continue;
         var t = E.t[i], T = TYPES[t];
         E.px[i] = E.x[i]; E.py[i] = E.y[i];
         if (E.fl[i] > 0) E.fl[i] -= DT;
         if (E.ot[i] > 0) E.ot[i] -= DT;
-        var dx = px - E.x[i], dy = py - E.y[i], d = Math.sqrt(dx * dx + dy * dy) || 1, ux = dx / d, uy = dy / d;
+        if (E.bt[i] > 0) E.bt[i] -= DT;
+        var dx = px - E.x[i], dy = py - E.y[i], d2 = dx * dx + dy * dy, d = Math.sqrt(d2) || 1, ux = dx / d, uy = dy / d;
+        var under = buried(E, i), mul = 1;
+        if (!under) {
+          if (E.slow[i] > 0) { E.slow[i] -= DT; mul *= 1 - st.stun; }
+          if (frost && d2 < fr2) mul *= 1 - frost;
+          var z = S.nZ ? S.zone[cellOf(S, E.x[i], E.y[i])] : 0;
+          if (z === Z_MUD) mul *= 0.6;
+          else if (z === Z_EMBER && (tick + i) % 15 === 0) { dmgEnemy(S, i, emberD, SRC_TERRAIN, false, 0, 0, true); if (!E.on[i]) continue; }
+          if (E.psn[i] > 0) {
+            E.psn[i] -= DT;
+            if ((tick + i) % 30 === 0) { dmgEnemy(S, i, E.pd[i] * 0.5, SRC_VENOM, false, 0, 0, true); if (!E.on[i]) continue; }
+            if (E.psn[i] <= 0) E.pd[i] = 0;
+          }
+        }
+        var los = under ? 1 : chase(S, E.x[i], E.y[i], ux, uy), fx = under ? ux : _cd[0], fy = under ? uy : _cd[1];
         var spd = E.spd[i], acc = T.acc;
         switch (t) {
           case T_NIB: case T_BUD: case T_SLAB:
-            steer(E, i, ux * spd, uy * spd, acc);
+            steer(E, i, fx * spd, fy * spd, acc);
             break;
-          case T_MOTE: {
-            E.b[i] += DT * 5;
-            var wv = Math.sin(E.b[i]) * 0.65 * E.c[i];
-            steer(E, i, (ux - uy * wv) * spd, (uy + ux * wv) * spd, acc);
+          case T_MOTE: case T_GNAT: {
+            E.b[i] += DT * (t === T_GNAT ? 7 : 5);
+            var wv = Math.sin(E.b[i]) * (t === T_GNAT ? 0.8 : 0.65) * E.c[i];
+            steer(E, i, (fx - fy * wv) * spd, (fy + fx * wv) * spd, acc);
             break;
           }
           case T_POD: {
             E.b[i] += DT * 2;
             var pw = Math.sin(E.b[i]) * 0.35;
-            steer(E, i, (ux - uy * pw) * spd, (uy + ux * pw) * spd, acc);
+            steer(E, i, (fx - fy * pw) * spd, (fy + fx * pw) * spd, acc);
             break;
           }
           case T_LAMP: {
-            var rad = d > 330 ? 1 : d < 210 ? -1 : 0, sx = -uy * E.c[i] * 0.6, sy = ux * E.c[i] * 0.6;
-            steer(E, i, (ux * rad + sx) * spd, (uy * rad + sy) * spd, acc);
-            if (E.x[i] < 60 || E.x[i] > AW - 60 || E.y[i] < 60 || E.y[i] > AH - 60) { if (rnd(S, R_AI) < 0.01) E.c[i] = -E.c[i]; }
+            if (!los) steer(E, i, fx * spd, fy * spd, acc);
+            else {
+              var rad = d > 330 * pf ? 1 : d < 210 * pf ? -1 : 0, sx = -uy * E.c[i] * 0.6, sy = ux * E.c[i] * 0.6;
+              steer(E, i, (ux * rad + sx) * spd, (uy * rad + sy) * spd, acc);
+              if (E.col[i] || E.x[i] < 60 || E.x[i] > W - 60 || E.y[i] < 60 || E.y[i] > H - 60) { if (rnd(S, R_AI) < 0.01) E.c[i] = -E.c[i]; }
+            }
             E.a[i] -= DT;
             if (E.a[i] <= 0) {
-              if (d < 560) {
+              if (d < 560 && canSee(S, los, d)) {
                 var ang = Math.atan2(dy, dx), three = S.wave >= 10 || S.diff === 'hard' && S.wave >= 6;
                 eShot(S, E.x[i] + ux * 14, E.y[i] + uy * 14, ang, 200, 5.5);
                 if (three) { eShot(S, E.x[i] + ux * 14, E.y[i] + uy * 14, ang - 0.24, 200, 5.5); eShot(S, E.x[i] + ux * 14, E.y[i] + uy * 14, ang + 0.24, 200, 5.5); }
@@ -695,9 +1229,9 @@
           case T_RAM: {
             var s = E.st[i];
             if (s === 0) {
-              steer(E, i, ux * spd, uy * spd, acc);
+              steer(E, i, fx * spd, fy * spd, acc);
               E.a[i] -= DT;
-              if (d < 290 && E.a[i] <= 0) {
+              if (d < 290 && los && E.a[i] <= 0) {
                 E.st[i] = 1; E.b[i] = 0.85 * (S.diff === 'easy' ? 1.2 : 1); E.dx[i] = ux; E.dy[i] = uy;
                 ev(S, EV.TELE, E.x[i], E.y[i], t, E.b[i]);
               }
@@ -707,7 +1241,7 @@
               if (E.b[i] <= 0) { E.st[i] = 2; E.b[i] = 0.55; E.vx[i] = E.dx[i] * 540 * S.D.spd; E.vy[i] = E.dy[i] * 540 * S.D.spd; }
             } else if (s === 2) {
               E.b[i] -= DT;
-              var hitWall = E.x[i] <= E.r[i] + 1 || E.x[i] >= AW - E.r[i] - 1 || E.y[i] <= E.r[i] + 1 || E.y[i] >= AH - E.r[i] - 1;
+              var hitWall = E.col[i] || E.x[i] <= E.r[i] + 1 || E.x[i] >= W - E.r[i] - 1 || E.y[i] <= E.r[i] + 1 || E.y[i] >= H - E.r[i] - 1;
               if (E.b[i] <= 0 || hitWall) { E.st[i] = 3; E.b[i] = 0.75; }
             } else {
               steer(E, i, 0, 0, 1400);
@@ -719,10 +1253,13 @@
           case T_MOTH: {
             var ms = E.st[i], R = 165;
             if (ms === 0) {
-              var tx = -uy * E.c[i], ty = ux * E.c[i], rc = clamp((d - R) / 60, -1, 1);
-              steer(E, i, (tx * 0.85 + ux * rc) * spd, (ty * 0.85 + uy * rc) * spd, acc);
+              if (!los) steer(E, i, fx * spd, fy * spd, acc);
+              else {
+                var tx = -uy * E.c[i], ty = ux * E.c[i], rc = clamp((d - R) / 60, -1, 1);
+                steer(E, i, (tx * 0.85 + ux * rc) * spd, (ty * 0.85 + uy * rc) * spd, acc);
+              }
               E.a[i] -= DT;
-              if (E.a[i] <= 0 && d < 300) { E.st[i] = 1; E.b[i] = 0.42; }
+              if (E.a[i] <= 0 && d < 300 && los) { E.st[i] = 1; E.b[i] = 0.42; }
             } else if (ms === 1) {
               steer(E, i, 0, 0, 1200);
               E.b[i] -= DT;
@@ -734,9 +1271,11 @@
             break;
           }
           case T_HIVE: {
-            // hover about 380 from you
-            var want = d - 380, hx = ux * clamp(want / 80, -1, 1) - uy * E.c[i] * 0.3, hy = uy * clamp(want / 80, -1, 1) + ux * E.c[i] * 0.3;
-            steer(E, i, hx * spd, hy * spd, acc);
+            if (!los || d > 700) steer(E, i, fx * spd, fy * spd, acc);
+            else {   // hover about 380 from you
+              var want = d - 380 * pf, hx = ux * clamp(want / 80, -1, 1) - uy * E.c[i] * 0.3, hy = uy * clamp(want / 80, -1, 1) + ux * E.c[i] * 0.3;
+              steer(E, i, hx * spd, hy * spd, acc);
+            }
             E.a[i] -= DT;
             E.st[i] = E.a[i] < 0.8 ? 1 : 0;
             if (E.a[i] <= 0) {
@@ -750,28 +1289,97 @@
             }
             break;
           }
+          case T_DELVER: {
+            // 0 burrowed (straight at you, under everything) → 1 surfacing (a warm ring) → 2 up and chasing → 3 digging back in
+            var ds = E.st[i];
+            if (ds === 0) {
+              steer(E, i, ux * spd * 1.25, uy * spd * 1.25, acc);
+              E.a[i] -= DT;
+              if (E.a[i] <= 0 && d < 170 && d > 80 && !S.blk[cellOf(S, E.x[i], E.y[i])] && !solidAt(S, E.x[i], E.y[i], E.r[i] + 2)) {
+                E.st[i] = 1; E.b[i] = 0.75 * (S.diff === 'easy' ? 1.2 : 1); E.vx[i] = 0; E.vy[i] = 0;
+                ev(S, EV.SURFACE, E.x[i], E.y[i], t, E.b[i]);
+              }
+            } else if (ds === 1) {
+              steer(E, i, 0, 0, 1400);
+              E.b[i] -= DT;
+              if (E.b[i] <= 0) { E.st[i] = 2; E.b[i] = 3.2; }
+            } else if (ds === 2) {
+              steer(E, i, fx * spd, fy * spd, acc);
+              E.b[i] -= DT;
+              if (E.b[i] <= 0) { E.st[i] = 3; E.b[i] = 0.45; }
+            } else {
+              steer(E, i, 0, 0, 1400);
+              E.b[i] -= DT;
+              if (E.b[i] <= 0) { E.st[i] = 0; E.a[i] = 1.6 + rnd(S, R_AI); }
+            }
+            break;
+          }
+          case T_SPIRE: {
+            // 0 keeping its range (480–560), reloading → 1 aiming: a warm sight line that tracks you, locks, then a fast shot
+            if (E.st[i] === 0) {
+              if (!los || d > 640) steer(E, i, fx * spd, fy * spd, acc);
+              else {
+                var keep = d < 400 * pf ? -1 : d > 560 * pf ? 1 : 0;
+                steer(E, i, (ux * keep - uy * E.c[i] * 0.45) * spd, (uy * keep + ux * E.c[i] * 0.45) * spd, acc);
+                if (E.col[i] && rnd(S, R_AI) < 0.02) E.c[i] = -E.c[i];
+              }
+              E.a[i] -= DT;
+              if (E.a[i] <= 0 && d < 700 && canSee(S, los, d)) {
+                E.st[i] = 1; E.b[i] = 1.0 * (S.diff === 'easy' ? 1.25 : 1); E.dx[i] = ux; E.dy[i] = uy;
+                ev(S, EV.TELE, E.x[i], E.y[i], t, E.b[i]);
+              }
+            } else {
+              steer(E, i, 0, 0, 900);
+              E.b[i] -= DT;
+              if (E.b[i] > 0.3) {   // still tracking
+                var tk = 1 - Math.exp(-DT * 3.2), ndx = E.dx[i] + (ux - E.dx[i]) * tk, ndy = E.dy[i] + (uy - E.dy[i]) * tk, nm = Math.sqrt(ndx * ndx + ndy * ndy) || 1;
+                E.dx[i] = ndx / nm; E.dy[i] = ndy / nm;
+                if (!canSee(S, los, d)) { E.st[i] = 0; E.a[i] = 0.8; }
+              } else if (E.b[i] <= 0) {
+                eShot(S, E.x[i] + E.dx[i] * 16, E.y[i] + E.dy[i] * 16, Math.atan2(E.dy[i], E.dx[i]), 470, 5);
+                ev(S, EV.ESHOT, E.x[i], E.y[i], t, 0);
+                E.st[i] = 0; E.a[i] = (2.6 + rnd(S, R_AI)) * fireScale(S);
+              }
+            }
+            break;
+          }
           case T_WARDEN:
-            updWarden(S, i, dx, dy, d, ux, uy);
+            updWarden(S, i, dx, dy, d, ux, uy, fx, fy, los);
             break;
         }
-        // integrate (velocity + decaying knockback), keep inside the wall
-        E.x[i] += (E.vx[i] + E.kx[i]) * DT; E.y[i] += (E.vy[i] + E.ky[i]) * DT;
+        // integrate (velocity, slowed by mud/frost/concussion, + decaying knockback), keep inside the wall and out of solids
+        E.x[i] += (E.vx[i] * mul + E.kx[i]) * DT; E.y[i] += (E.vy[i] * mul + E.ky[i]) * DT;
         E.kx[i] *= 0.86; E.ky[i] *= 0.86;
         var r = E.r[i];
-        if (E.x[i] < r) { E.x[i] = r; if (E.vx[i] < 0) E.vx[i] = 0; } else if (E.x[i] > AW - r) { E.x[i] = AW - r; if (E.vx[i] > 0) E.vx[i] = 0; }
-        if (E.y[i] < r) { E.y[i] = r; if (E.vy[i] < 0) E.vy[i] = 0; } else if (E.y[i] > AH - r) { E.y[i] = AH - r; if (E.vy[i] > 0) E.vy[i] = 0; }
+        if (E.x[i] < r) { E.x[i] = r; if (E.vx[i] < 0) E.vx[i] = 0; } else if (E.x[i] > W - r) { E.x[i] = W - r; if (E.vx[i] > 0) E.vx[i] = 0; }
+        if (E.y[i] < r) { E.y[i] = r; if (E.vy[i] < 0) E.vy[i] = 0; } else if (E.y[i] > H - r) { E.y[i] = H - r; if (E.vy[i] > 0) E.vy[i] = 0; }
+        E.col[i] = 0;
+        if (terr && !under) solidPush(S, i);
       }
+    }
+    function solidPush(S, i) {
+      var E = S.E;
+      if (!S.near[cellOf(S, E.x[i], E.y[i])] && E.r[i] <= 30) return;
+      if (!collide(S, E.x[i], E.y[i], E.r[i], _co)) return;
+      E.x[i] = _co[0]; E.y[i] = _co[1]; E.col[i] = 1;
+      var vn = E.vx[i] * _co[2] + E.vy[i] * _co[3];
+      if (vn < 0) { E.vx[i] -= vn * _co[2]; E.vy[i] -= vn * _co[3]; }
+      var kn = E.kx[i] * _co[2] + E.ky[i] * _co[3];
+      if (kn < 0) { E.kx[i] -= kn * _co[2]; E.ky[i] -= kn * _co[3]; }
     }
     // Warden: idle → telegraph → attack → recover. States: 0 idle, 1 ring tele, 2 lunge tele, 3 lunge,
     // 4 spiral tele, 5 spiral, 6 summon tele, 7 recover. pat = last pattern (0 ring, 1 lunge, 2 spiral, 3 summon).
     var W_TELE = [0.9, 0.85, 0.6, 0.7];
-    function updWarden(S, i, dx, dy, d, ux, uy) {
+    function updWarden(S, i, dx, dy, d, ux, uy, fx, fy, los) {
       var E = S.E, s = E.st[i], bn = Math.max(1, Math.floor(S.wave / 5)), spd = E.spd[i];
       if (s === 0) {
-        var want = d - 240, k = clamp(want / 100, -1, 1);
-        steer(E, i, (ux * k - uy * E.c[i] * 0.5) * spd, (uy * k + ux * E.c[i] * 0.5) * spd, 260);
+        if (!los) steer(E, i, fx * spd, fy * spd, 260);
+        else {
+          var want = d - 240, k = clamp(want / 100, -1, 1);
+          steer(E, i, (ux * k - uy * E.c[i] * 0.5) * spd, (uy * k + ux * E.c[i] * 0.5) * spd, 260);
+        }
         E.a[i] -= DT;
-        if (E.a[i] <= 0) {
+        if (E.a[i] <= 0 && los) {
           var nPat = bn >= 3 ? 4 : bn >= 2 ? 3 : 2, p = Math.floor(rnd(S, R_AI) * nPat);
           if (p === E.pat[i]) p = (p + 1 + Math.floor(rnd(S, R_AI) * (nPat - 1))) % nPat;
           E.pat[i] = p; E.n[i] = 0;
@@ -801,7 +1409,7 @@
         E.vx[i] = E.dx[i] * 600; E.vy[i] = E.dy[i] * 600;
         ev(S, EV.BOSS, E.x[i], E.y[i], 1, 0);
       } else if (s === 3) {
-        var r = E.r[i], wall = E.x[i] <= r + 1 || E.x[i] >= AW - r - 1 || E.y[i] <= r + 1 || E.y[i] >= AH - r - 1;
+        var r = E.r[i], wall = E.col[i] || E.x[i] <= r + 1 || E.x[i] >= S.W - r - 1 || E.y[i] <= r + 1 || E.y[i] >= S.H - r - 1;
         if (E.b[i] <= 0 || wall) { E.st[i] = 7; E.b[i] = 0.8; E.vx[i] *= 0.2; E.vy[i] *= 0.2; }
       } else if (s === 4) {
         if (E.b[i] > 0) return;
@@ -832,11 +1440,13 @@
         if (E.c[i] !== -1 && E.c[i] !== 1) E.c[i] = 1;
       }
     }
-    // separation: overlapping enemies push apart (heavier ones move less)
+    // separation: overlapping enemies push apart (heavier ones move less); far-off crowds settle every other tick
     function separate(S) {
-      var E = S.E, buf = S.qa;
+      var E = S.E, buf = S.qa, odd = S.tick & 1, px = S.px, py = S.py;
       for (var i = 0; i < E.hi; i++) {
-        if (!E.on[i]) continue;
+        if (!E.on[i] || buried(E, i)) continue;
+        var ox = E.x[i] - px, oy = E.y[i] - py;
+        if ((i & 1) === odd && ox * ox + oy * oy > 1400 * 1400) continue;
         var n = query(S, E.x[i], E.y[i], E.r[i], buf);
         for (var k = 0; k < n; k++) {
           var j = buf[k];
@@ -851,25 +1461,47 @@
           E.x[j] += nx * ov * wj * 2; E.y[j] += ny * ov * wj * 2;
         }
       }
+      var terr = S.nO > 0;
       for (var q = 0; q < E.hi; q++) {
         if (!E.on[q]) continue;
         var r = E.r[q];
-        E.x[q] = clamp(E.x[q], r, AW - r); E.y[q] = clamp(E.y[q], r, AH - r);
+        E.x[q] = clamp(E.x[q], r, S.W - r); E.y[q] = clamp(E.y[q], r, S.H - r);
+        if (terr && !buried(E, q)) solidPush(S, q);
       }
     }
 
     // ---- damage, kills, drops ----
-    function dmgEnemy(S, i, dmg, src, crit, nx, ny) {
-      var E = S.E;
+    // silent: damage over time (embers, venom) — no flash, no event, no knockback
+    function dmgEnemy(S, i, dmg, src, crit, nx, ny, silent) {
+      var E = S.E, st = S.st;
       if (!E.on[i] || E.hp[i] <= 0) return false;
+      var direct = src !== SRC_TERRAIN && src !== SRC_VENOM;
+      if (direct) {
+        var m = 1;
+        if (st.opener && E.hp[i] >= E.max[i]) m += st.opener;
+        if (st.focus || st.brawl) {
+          var ex = E.x[i] - S.px, ey = E.y[i] - S.py, e2 = ex * ex + ey * ey;
+          if (st.focus && e2 > 90000) m += st.focus;
+          if (st.brawl && e2 < 22500) m += st.brawl;
+        }
+        if (st.berserk) m += st.berserk * Math.max(0, st.maxHp - S.hp);
+        dmg *= m;
+      }
       var real = Math.min(dmg, E.hp[i]);
       E.hp[i] -= dmg;
       S.dmgBy[src] += real;
-      E.fl[i] = 0.09;
-      var kb = TYPES[E.t[i]].kb * (E.t[i] === T_RAM && E.st[i] === 2 ? 0 : 1);
-      if (kb > 0 && (nx || ny)) { E.kx[i] += nx * 70 * kb; E.ky[i] += ny * 70 * kb; }
-      ev(S, EV.HIT, E.x[i], E.y[i], real, (crit ? 1 : 0) + (src === SRC_ORBIT || src === SRC_DASH || src === SRC_ARC ? 2 : 0));
+      if (!silent) {
+        E.fl[i] = 0.09;
+        var kb = TYPES[E.t[i]].kb * (E.t[i] === T_RAM && E.st[i] === 2 ? 0 : 1) * st.knock * (E.el[i] ? 0.5 : 1);
+        if (kb > 0 && (nx || ny)) { E.kx[i] += nx * 70 * kb; E.ky[i] += ny * 70 * kb; }
+        ev(S, EV.HIT, E.x[i], E.y[i], real, (crit ? 1 : 0) + (src >= SRC_ORBIT && src !== SRC_BLOOM ? 2 : 0));
+      }
       if (E.hp[i] <= 0) { killEnemy(S, i, src); return true; }
+      if (st.exec && direct && E.hp[i] < E.max[i] * st.exec * (E.t[i] === T_WARDEN ? 0.34 : 1)) {   // Reaper
+        S.dmgBy[src] += E.hp[i]; E.hp[i] = 0;
+        killEnemy(S, i, src);
+        return true;
+      }
       return false;
     }
     function dropGem(S, x, y, kind, v) {
@@ -883,26 +1515,27 @@
       S.scrapF += v * S.st.greed;
       var whole = Math.floor(S.scrapF);
       S.scrap += whole; S.scrapF -= whole;
+      if (S.st.crystal) { S.crys += whole; while (S.crys >= S.st.crystal) { S.crys -= S.st.crystal; heal(S, 1); } }
     }
     function killEnemy(S, i, src) {
-      var E = S.E, t = E.t[i], T = TYPES[t], x = E.x[i], y = E.y[i];
+      var E = S.E, t = E.t[i], T = TYPES[t], x = E.x[i], y = E.y[i], st = S.st, el = E.el[i];
       E.on[i] = 0; E.hp[i] = 0;
       S.dead[S.nDead++] = i;
       S.nAlive--;
       S.kills++; S.killsBy[t]++;
-      S.combo++; S.comboT = S.st.comboT;
+      S.combo++; S.comboT = st.comboT;
       if (S.combo > S.bestCombo) S.bestCombo = S.combo;
       var mult = comboMult(S.combo);
       if (mult > S.bestMult) S.bestMult = mult;
-      var M = S.mods, sc = Math.round(T.score * mult * S.D.score * (M.brisk ? 1.15 : 1) * (M.tough ? 1.2 : 1) * (E.sum[i] ? 0.5 : 1));
+      var M = S.mods, sc = Math.round(T.score * mult * S.D.score * (M.brisk ? 1.15 : 1) * (M.tough ? 1.2 : 1) * (E.sum[i] ? 0.5 : 1) * st.scoreMul * (el ? 3 : 1));
       S.score += sc;
       S.wvDone += E.w[i];
       // drops
       if (!E.sum[i]) {
-        var g = T.gems * S.st.greed, n = Math.floor(g) + (rnd(S, R_CB) < g - Math.floor(g) ? 1 : 0);
+        var g = T.gems * st.greed * (el ? 3 : 1), n = Math.floor(g) + (rnd(S, R_CB) < g - Math.floor(g) ? 1 : 0);
         if (n >= 6) { var big = Math.floor(n / 5); for (var b = 0; b < big; b++) dropGem(S, x, y, 1, 5); n -= big * 5; }
         for (var k = 0; k < n; k++) dropGem(S, x, y, 0, 1);
-        var hc = (t === T_MOTE || t === T_BUD ? 0.008 : 0.022) * (M.bounty ? 2 : 1) * (S.hp <= 2 ? 1.6 : 1);
+        var hc = (t === T_MOTE || t === T_BUD || t === T_GNAT ? 0.008 : 0.022) * (M.bounty ? 2 : 1) * (S.hp <= 2 ? 1.6 : 1) * st.healDrop * (el ? 4 : 1);
         if (t === T_WARDEN) { dropGem(S, x, y, 2, 1); dropGem(S, x, y, 2, 1); }
         else if (rnd(S, R_CB) < hc) dropGem(S, x, y, 2, 1);
       }
@@ -918,15 +1551,16 @@
         ev(S, EV.SPLIT, x, y, 3, 0);
       }
       if (t === T_WARDEN) { S.bossKills++; S.boss = -1; S.bossU = 0; }
-      if (S.st.bloom && src !== SRC_BLOOM) {
-        var bn = S.st.bloom, ba = rnd(S, R_CB) * TAU;
+      if (st.bloom && src !== SRC_BLOOM) {
+        var bn = st.bloom, ba = rnd(S, R_CB) * TAU;
         for (var k2 = 0; k2 < bn; k2++) {
           var aa = ba + TAU * k2 / bn;
-          addBullet(S, x, y, Math.cos(aa) * 420, Math.sin(aa) * 420, 3.5, S.st.dmg * 0.45, 0.32, 0, 0, 4, SRC_BLOOM);
+          addBullet(S, x, y, Math.cos(aa) * 420, Math.sin(aa) * 420, 3.5, st.dmg * 0.45, 0.32, 0, 0, 4, SRC_BLOOM);
         }
       }
-      if (S.st.mendN) { S.mendK++; if (S.mendK >= S.st.mendN) { S.mendK = 0; heal(S, 1); } }
-      ev(S, EV.KILL, x, y, t, sc);
+      if (st.mendN) { S.mendK++; if (S.mendK >= st.mendN) { S.mendK = 0; heal(S, 1); } }
+      if (st.vampN) { S.vampK++; if (S.vampK >= st.vampN) { S.vampK = 0; heal(S, 1); } }
+      ev(S, EV.KILL, x, y, t, sc + (el ? 0.5 : 0));
     }
     // Static: a critical hit jumps on to the nearest other enemies (one hop per level), half damage each.
     function arc(S, from, dmg) {
@@ -948,60 +1582,117 @@
       }
       return done;
     }
+    // a burst: everything within R takes dmg, shoved out (Singularity: dragged in)
+    function blast(S, x, y, R, dmg, src) {
+      var E = S.E, buf = S.qb, n = query(S, x, y, R, buf), pull = src === SRC_BLAST && S.st.rocketPull;
+      for (var k = 0; k < n; k++) {
+        var j = buf[k];
+        if (!E.on[j]) continue;
+        var dx = E.x[j] - x, dy = E.y[j] - y, d = Math.sqrt(dx * dx + dy * dy) || 1;
+        dmgEnemy(S, j, dmg, src, false, pull ? 0 : dx / d, pull ? 0 : dy / d);
+        if (pull && E.on[j] && E.t[j] !== T_WARDEN) { E.kx[j] -= dx / d * 260; E.ky[j] -= dy / d * 260; }
+      }
+      ev(S, EV.BLAST, x, y, R, src);
+    }
 
     // ---- player shots ----
     function updBullets(S) {
-      var B = S.B, E = S.E, buf = S.qa, st = S.st;
+      var B = S.B, E = S.E, buf = S.qa, st = S.st, terr = S.nO > 0, W = S.W, H = S.H;
       for (var i = 0; i < B.hi; i++) {
         if (!B.on[i]) continue;
         B.px[i] = B.x[i]; B.py[i] = B.y[i];
-        // homing: re-target every 6 ticks, turn toward the target
-        if ((B.f[i] & 2) && st.homing > 0) {
+        var f = B.f[i];
+        // homing (Seeker; rockets always): re-target every 6 ticks, turn toward the target
+        if (((f & 2) && st.homing > 0) || (f & 16)) {
           if (++B.rt[i] >= 6) {
             B.rt[i] = 0;
-            var n0 = query(S, B.x[i], B.y[i], 220, S.qb), best = -1, bd = 1e12, vx0 = B.vx[i], vy0 = B.vy[i];
+            var n0 = query(S, B.x[i], B.y[i], f & 16 ? 320 : 220, S.qb), best = -1, bd = 1e12, vx0 = B.vx[i], vy0 = B.vy[i];
             for (var k0 = 0; k0 < n0; k0++) {
               var j0 = S.qb[k0], ex = E.x[j0] - B.x[i], ey = E.y[j0] - B.y[i];
               if (ex * vx0 + ey * vy0 < 0) continue;     // only ahead
               var dd = ex * ex + ey * ey;
               if (dd < bd) { bd = dd; best = j0; }
             }
-            B.tg[i] = best; B.tgu[i] = best >= 0 ? E.uid[best] : 0;
+            if (best >= 0 || !(f & 16)) { B.tg[i] = best; B.tgu[i] = best >= 0 ? E.uid[best] : 0; }
           }
           var tg = B.tg[i];
           if (tg >= 0 && E.on[tg] && E.uid[tg] === B.tgu[i]) {
             var cur = Math.atan2(B.vy[i], B.vx[i]), want = Math.atan2(E.y[tg] - B.y[i], E.x[tg] - B.x[i]), da = want - cur;
             while (da > Math.PI) da -= TAU;
             while (da < -Math.PI) da += TAU;
-            var turn = st.homing * DT;
+            var turn = (f & 16 ? 3.4 : st.homing) * DT;
             if (da > turn) da = turn; else if (da < -turn) da = -turn;
             var sp = Math.sqrt(B.vx[i] * B.vx[i] + B.vy[i] * B.vy[i]), na = cur + da;
             B.vx[i] = Math.cos(na) * sp; B.vy[i] = Math.sin(na) * sp;
           }
         }
+        // boomerang: out, then back to you
+        if (f & 8) {
+          if (B.l[i] < B.l0[i] * 0.52) {
+            var bx = S.px - B.x[i], by = S.py - B.y[i], bm = Math.sqrt(bx * bx + by * by) || 1;
+            if (bm < 20) { pfree(B, i); continue; }
+            B.vx[i] = bx / bm * 560; B.vy[i] = by / bm * 560;
+          }
+        }
         B.x[i] += B.vx[i] * DT; B.y[i] += B.vy[i] * DT; B.l[i] -= DT;
         var r = B.r[i], gone = B.l[i] <= 0;
-        if (!gone && (B.x[i] < r || B.x[i] > AW - r || B.y[i] < r || B.y[i] > AH - r)) {
+        if (f & 8) {
+          if (gone || B.x[i] < -60 || B.y[i] < -60 || B.x[i] > W + 60 || B.y[i] > H + 60) { pfree(B, i); continue; }
+          var nb = query(S, B.x[i], B.y[i], r, buf);
+          for (var kb = 0; kb < nb; kb++) {
+            var jb = buf[kb];
+            if (!E.on[jb] || E.bt[jb] > 0) continue;
+            E.bt[jb] = 0.3;
+            dmgEnemy(S, jb, B.d[i], SRC_BOOM, false, B.vx[i] / 560, B.vy[i] / 560);
+          }
+          continue;
+        }
+        if (gone && (f & 16)) { blast(S, B.x[i], B.y[i], st.rocketR, B.d[i], SRC_BLAST); pfree(B, i); continue; }
+        if (!gone && (B.x[i] < r || B.x[i] > W - r || B.y[i] < r || B.y[i] > H - r)) {
+          if (f & 16) { blast(S, clamp(B.x[i], 0, W), clamp(B.y[i], 0, H), st.rocketR, B.d[i], SRC_BLAST); pfree(B, i); continue; }
           if (B.bo[i] > 0) {
             B.bo[i]--;
-            if (B.x[i] < r) { B.x[i] = 2 * r - B.x[i]; B.vx[i] = -B.vx[i]; } else if (B.x[i] > AW - r) { B.x[i] = 2 * (AW - r) - B.x[i]; B.vx[i] = -B.vx[i]; }
-            if (B.y[i] < r) { B.y[i] = 2 * r - B.y[i]; B.vy[i] = -B.vy[i]; } else if (B.y[i] > AH - r) { B.y[i] = 2 * (AH - r) - B.y[i]; B.vy[i] = -B.vy[i]; }
+            if (B.x[i] < r) { B.x[i] = 2 * r - B.x[i]; B.vx[i] = -B.vx[i]; } else if (B.x[i] > W - r) { B.x[i] = 2 * (W - r) - B.x[i]; B.vx[i] = -B.vx[i]; }
+            if (B.y[i] < r) { B.y[i] = 2 * r - B.y[i]; B.vy[i] = -B.vy[i]; } else if (B.y[i] > H - r) { B.y[i] = 2 * (H - r) - B.y[i]; B.vy[i] = -B.vy[i]; }
             B.h1[i] = 0; B.h2[i] = 0; B.l[i] = Math.max(B.l[i], B.l0[i] * 0.6);
+            if (st.razor) B.d[i] *= 1 + st.razor;
             ev(S, EV.BOUNCE, B.x[i], B.y[i], 0, 0);
           } else gone = true;
+        }
+        // terrain: rockets burst, Ricochet bounces off the surface, anything else stops
+        if (!gone && terr && S.near[cellOf(S, B.x[i], B.y[i])] && solidDist(S, B.x[i], B.y[i]) < r) {
+          if (f & 16) { blast(S, B.x[i], B.y[i], st.rocketR, B.d[i], SRC_BLAST); pfree(B, i); continue; }
+          if (B.bo[i] > 0 && collide(S, B.x[i], B.y[i], r, _co)) {
+            B.bo[i]--;
+            var nx0 = _co[2], ny0 = _co[3], vn = B.vx[i] * nx0 + B.vy[i] * ny0;
+            if (vn < 0) { B.vx[i] -= 2 * vn * nx0; B.vy[i] -= 2 * vn * ny0; }
+            B.x[i] = _co[0]; B.y[i] = _co[1];
+            B.h1[i] = 0; B.h2[i] = 0; B.l[i] = Math.max(B.l[i], B.l0[i] * 0.6);
+            if (st.razor) B.d[i] *= 1 + st.razor;
+            ev(S, EV.BOUNCE, B.x[i], B.y[i], 0, 0);
+          } else { ev(S, EV.BOUNCE, B.x[i], B.y[i], 1, 0); gone = true; }
         }
         if (gone) { pfree(B, i); continue; }
         var n = query(S, B.x[i], B.y[i], r, buf);
         if (!n) continue;
-        var sp2 = Math.sqrt(B.vx[i] * B.vx[i] + B.vy[i] * B.vy[i]) || 1, nx = B.vx[i] / sp2, ny = B.vy[i] / sp2;
+        var sp2 = Math.sqrt(B.vx[i] * B.vx[i] + B.vy[i] * B.vy[i]) || 1, nx = B.vx[i] / sp2, ny = B.vy[i] / sp2, src = B.s[i];
+        if (f & 16) {
+          var first = -1;
+          for (var kr = 0; kr < n; kr++) if (E.on[buf[kr]]) { first = buf[kr]; break; }
+          if (first >= 0) { blast(S, B.x[i], B.y[i], st.rocketR, B.d[i], SRC_BLAST); pfree(B, i); }
+          continue;
+        }
+        var gun = src === SRC_GUN || src === SRC_CRIT || src === SRC_DRONE;
         for (var k = 0; k < n; k++) {
           var j = buf[k];
           if (!E.on[j]) continue;
           var u = E.uid[j];
           if (u === B.h1[i] || u === B.h2[i]) continue;
-          var crit = (B.f[i] & 1) === 1;
-          dmgEnemy(S, j, B.d[i], B.s[i], crit, nx, ny);
-          if (crit && st.arc && B.s[i] === SRC_CRIT) arc(S, j, B.d[i]);
+          var crit = (f & 1) === 1;
+          if (gun && st.venom) { E.psn[j] = 3; var pd = B.d[i] * st.venom; if (pd > E.pd[j]) E.pd[j] = pd; }
+          if (gun && st.stun) E.slow[j] = 0.6;
+          dmgEnemy(S, j, B.d[i], src, crit, nx, ny);
+          if (crit && st.arc && src === SRC_CRIT) arc(S, j, B.d[i]);
           if (B.p[i] > 0) { B.p[i]--; B.h2[i] = B.h1[i]; B.h1[i] = u; }
           else { pfree(B, i); break; }
         }
@@ -1016,7 +1707,7 @@
     function updOrbit(S) {
       var n = S.st.orbit;
       if (!n || S.phase === PH_DEAD) return;
-      var E = S.E, buf = S.qa, Q = S.Q, dmg = 12 + 0.6 * S.st.dmg;
+      var E = S.E, buf = S.qa, Q = S.Q, dmg = (12 + 0.6 * S.st.dmg) * S.st.orbD;
       for (var k = 0; k < n; k++) {
         orbitPos(S, k, _op);
         var ox = _op[0], oy = _op[1], m = query(S, ox, oy, 7, buf);
@@ -1034,6 +1725,147 @@
         }
       }
     }
+    // ---- weapons (each on its own timer) ----
+    var _hit = new Int32Array(24);
+    function chainBolt(S) {
+      var E = S.E, buf = S.qb, st = S.st, n = query(S, S.px, S.py, 330, buf), best = -1, bd = 1e12, k, j, dx, dy, d;
+      for (k = 0; k < n; k++) { j = buf[k]; if (!E.on[j]) continue; dx = E.x[j] - S.px; dy = E.y[j] - S.py; d = dx * dx + dy * dy; if (d < bd) { bd = d; best = j; } }
+      if (best < 0) return false;
+      var lx = S.px, ly = S.py, cur = best, nh = 0, hops = Math.min(_hit.length, st.chainN + 1);
+      for (var h = 0; h < hops && cur >= 0; h++) {
+        _hit[nh++] = E.uid[cur];
+        var x = E.x[cur], y = E.y[cur];
+        ev(S, EV.ARC, lx, ly, x, y);
+        dmgEnemy(S, cur, st.chainD, SRC_CHAIN, false, 0, 0);
+        lx = x; ly = y;
+        var m = query(S, x, y, 150, buf), nb = -1, nd = 1e12;
+        for (k = 0; k < m; k++) {
+          j = buf[k];
+          if (!E.on[j]) continue;
+          var seen = false;
+          for (var q = 0; q < nh; q++) if (_hit[q] === E.uid[j]) { seen = true; break; }
+          if (seen) continue;
+          dx = E.x[j] - x; dy = E.y[j] - y; d = dx * dx + dy * dy;
+          if (d < nd) { nd = d; nb = j; }
+        }
+        cur = nb;
+      }
+      return true;
+    }
+    function nova(S) {
+      var E = S.E, buf = S.qb, st = S.st, R = st.novaR, n = query(S, S.px, S.py, R, buf);
+      for (var k = 0; k < n; k++) {
+        var j = buf[k];
+        if (!E.on[j]) continue;
+        var dx = E.x[j] - S.px, dy = E.y[j] - S.py, d = Math.sqrt(dx * dx + dy * dy) || 1;
+        dmgEnemy(S, j, st.novaD, SRC_NOVA, false, dx / d, dy / d);
+        if (E.on[j] && E.t[j] !== T_WARDEN) { E.kx[j] += dx / d * 240 * TYPES[E.t[j]].kb; E.ky[j] += dy / d * 240 * TYPES[E.t[j]].kb; }
+      }
+      ev(S, EV.NOVA, S.px, S.py, R, 0);
+    }
+    var FLAME_COS = Math.cos(0.5);
+    function flame(S) {
+      var E = S.E, buf = S.qb, st = S.st, R = st.flameR, ax = S.aimX, ay = S.aimY;
+      var n = query(S, S.px + ax * R * 0.5, S.py + ay * R * 0.5, R * 0.62, buf);
+      for (var k = 0; k < n; k++) {
+        var j = buf[k];
+        if (!E.on[j]) continue;
+        var dx = E.x[j] - S.px, dy = E.y[j] - S.py, d = Math.sqrt(dx * dx + dy * dy) || 1, along = dx * ax + dy * ay;
+        if (d - E.r[j] > R || (along + E.r[j]) < d * FLAME_COS) continue;
+        if (st.flamePsn) { E.psn[j] = 3; if (st.flameD * 2 > E.pd[j]) E.pd[j] = st.flameD * 2; }
+        dmgEnemy(S, j, st.flameD, SRC_FLAME, false, ax * 0.4, ay * 0.4);
+      }
+      S.flmT = 0.16;
+    }
+    function dropMine(S) {
+      if (S.nMn >= S.st.mineMax) return;
+      var k = S.nMn++;
+      S.mnX[k] = S.px; S.mnY[k] = S.py; S.mnT[k] = 0.6;
+      ev(S, EV.MINE, S.px, S.py, 0, 0);
+    }
+    function updMines(S) {
+      var st = S.st, E = S.E;
+      for (var k = 0; k < S.nMn; k++) {
+        if (S.mnT[k] > 0) { S.mnT[k] -= DT; continue; }
+        var n = query(S, S.mnX[k], S.mnY[k], 24, S.qb), hit = false;
+        for (var q = 0; q < n; q++) if (E.on[S.qb[q]]) { hit = true; break; }
+        if (!hit) continue;
+        var x = S.mnX[k], y = S.mnY[k];
+        blast(S, x, y, st.mineR, st.mineD, SRC_MINE);
+        if (st.mineShard) for (var s = 0; s < 6; s++) { var a = TAU * s / 6 + 0.3; addBullet(S, x, y, Math.cos(a) * 420, Math.sin(a) * 420, 3.5, st.dmg * 0.6, 0.4, 1, 0, 4, SRC_MINE); }
+        var L = --S.nMn;
+        S.mnX[k] = S.mnX[L]; S.mnY[k] = S.mnY[L]; S.mnT[k] = S.mnT[L];
+        k--;
+      }
+    }
+    function throwBoom(S) {
+      var st = S.st, n = st.boom, base = Math.atan2(S.aimY, S.aimX);
+      for (var k = 0; k < n; k++) {
+        var a = base + (k - (n - 1) / 2) * 0.4;
+        addBullet(S, S.px, S.py, Math.cos(a) * 520, Math.sin(a) * 520, 8, st.boomD, 1.15, 0, 0, 8, SRC_BOOM);
+      }
+    }
+    function lance(S) {
+      var st = S.st, E = S.E, buf = S.qb, ax = S.aimX, ay = S.aimY, x0 = S.px + ax * (PR + 4), y0 = S.py + ay * (PR + 4), ex = x0, ey = y0;
+      S.lzN++;
+      for (var s = 0; s <= st.laserLen; s += 20) {
+        var x = x0 + ax * s, y = y0 + ay * s;
+        if (x < 0 || y < 0 || x > S.W || y > S.H) break;
+        if (S.nO && S.near[cellOf(S, x, y)] && solidDist(S, x, y) < 3) break;
+        ex = x; ey = y;
+        var n = query(S, x, y, 10, buf);
+        for (var k = 0; k < n; k++) {
+          var j = buf[k];
+          if (!E.on[j] || E.lz[j] === S.lzN) continue;
+          E.lz[j] = S.lzN;
+          dmgEnemy(S, j, st.laserD, SRC_LASER, false, ax, ay);
+        }
+      }
+      ev(S, EV.LASER, x0, y0, ex, ey);
+    }
+    function rocket(S) {
+      var e = aimTarget(S, S.px, S.py, 640);
+      if (e < 0) return false;
+      var E = S.E, a = Math.atan2(E.y[e] - S.py, E.x[e] - S.px), i = addBullet(S, S.px, S.py, Math.cos(a) * 430, Math.sin(a) * 430, 6, S.st.rocketD, 1.7, 0, 0, 16, SRC_BLAST);
+      if (i >= 0) { S.B.tg[i] = e; S.B.tgu[i] = E.uid[e]; }
+      return true;
+    }
+    function dronePos(S, k, out) {
+      var n = S.st.drones || 1, a = -S.orbA * 0.7 + TAU * k / n;
+      out[0] = S.px + Math.cos(a) * 30; out[1] = S.py + Math.sin(a) * 30;
+    }
+    function droneShot(S) {
+      var st = S.st, E = S.E, buf = S.qb, k = S.droneK % st.drones;
+      S.droneK = (S.droneK + 1) % 6;
+      dronePos(S, k, _op);
+      var x = _op[0], y = _op[1], n = query(S, x, y, 460, buf), best = -1, bd = 1e12;
+      for (var q = 0; q < n; q++) {
+        var j = buf[q];
+        if (!E.on[j]) continue;
+        var dx = E.x[j] - x, dy = E.y[j] - y, d = dx * dx + dy * dy;
+        if (d < bd) { bd = d; best = j; }
+      }
+      if (best < 0) return;
+      var tx = E.x[best] - x, ty = E.y[best] - y, lead = Math.sqrt(bd) / 600 * 0.6;
+      tx += E.vx[best] * lead; ty += E.vy[best] * lead;
+      var a = Math.atan2(ty, tx);
+      addBullet(S, x, y, Math.cos(a) * 600, Math.sin(a) * 600, 3.4, st.droneD, 0.85, st.dronePierce, 0, 0, SRC_DRONE);
+    }
+    function updWeapons(S) {
+      var st = S.st;
+      if (S.phase === PH_DEAD) return;
+      var fight = S.nAlive > 0;
+      if (S.flmT > 0) S.flmT -= DT;
+      if (st.chainN) { S.wChain -= DT; if (S.wChain <= 0 && fight) S.wChain = chainBolt(S) ? st.chainCd : 0.2; }
+      if (st.nova) { S.wNova -= DT; if (S.wNova <= 0 && fight) { nova(S); S.wNova = st.novaCd; } }
+      if (st.flame && S.firing) { if (--S.wFlame <= 0) { S.wFlame = 5; flame(S); } }
+      if (st.mines) { S.wMine -= DT; if (S.wMine <= 0 && fight) { dropMine(S); S.wMine = st.mineCd; } }
+      if (S.nMn) updMines(S);
+      if (st.boom) { S.wBoom -= DT; if (S.wBoom <= 0 && S.firing && fight) { throwBoom(S); S.wBoom = st.boomCd; } }
+      if (st.laser) { S.wLaser -= DT; if (S.wLaser <= 0 && S.firing && fight) { lance(S); S.wLaser = st.laserCd; } }
+      if (st.rocket) { S.wRocket -= DT; if (S.wRocket <= 0 && fight) S.wRocket = rocket(S) ? st.rocketCd : 0.25; }
+      if (st.drones) { S.wDrone -= DT; if (S.wDrone <= 0 && fight) { droneShot(S); S.wDrone = st.droneCd / st.drones; } }
+    }
     // ---- Slipstream: a dash hurts each enemy it passes once ----
     function updDash(S) {
       if (S.dashT <= 0 || !S.st.slip) return;
@@ -1047,16 +1879,17 @@
     }
     // ---- enemy shots ----
     function updEShots(S) {
-      var Q = S.Q, px = S.px, py = S.py;
+      var Q = S.Q, px = S.px, py = S.py, terr = S.nO > 0, W = S.W, H = S.H;
       for (var i = 0; i < Q.hi; i++) {
         if (!Q.on[i]) continue;
         Q.px[i] = Q.x[i]; Q.py[i] = Q.y[i];
         Q.x[i] += Q.vx[i] * DT; Q.y[i] += Q.vy[i] * DT; Q.l[i] -= DT;
         var r = Q.r[i];
-        if (Q.l[i] <= 0 || Q.x[i] < -r || Q.x[i] > AW + r || Q.y[i] < -r || Q.y[i] > AH + r) { pfree(Q, i); continue; }
+        if (Q.l[i] <= 0 || Q.x[i] < -r || Q.x[i] > W + r || Q.y[i] < -r || Q.y[i] > H + r) { pfree(Q, i); continue; }
+        if (terr && S.near[cellOf(S, Q.x[i], Q.y[i])] && solidDist(S, Q.x[i], Q.y[i]) < r * 0.5) { ev(S, EV.BLOCK, Q.x[i], Q.y[i], 1, 0); pfree(Q, i); continue; }
         var dx = Q.x[i] - px, dy = Q.y[i] - py, rr = r + PR - 3;
         if (dx * dx + dy * dy < rr * rr) {
-          if (S.inv > 0 || S.dashT > 0) continue;   // passes through while you're safe
+          if (S.inv > 0 || safeDash(S)) continue;   // passes through while you're safe
           hurt(S, 1, Q.x[i], Q.y[i]);
           pfree(Q, i);
         }
@@ -1075,7 +1908,7 @@
     }
     // ---- gems ----
     function updGems(S) {
-      var G = S.G, px = S.px, py = S.py, mag = S.phase === PH_CLEAR ? 1e9 : S.st.magnet, mag2 = mag * mag;
+      var G = S.G, px = S.px, py = S.py, mag = S.phase === PH_CLEAR ? 1e9 : S.st.magnet, mag2 = mag * mag, terr = S.nO > 0;
       for (var i = 0; i < G.hi; i++) {
         if (!G.on[i]) continue;
         G.px[i] = G.x[i]; G.py[i] = G.y[i];
@@ -1090,7 +1923,9 @@
           G.l[i] -= DT;
           if (G.l[i] <= 0) { pfree(G, i); continue; }
         }
-        G.x[i] = clamp(G.x[i] + G.vx[i] * DT, 4, AW - 4); G.y[i] = clamp(G.y[i] + G.vy[i] * DT, 4, AH - 4);
+        G.x[i] = clamp(G.x[i] + G.vx[i] * DT, 4, S.W - 4); G.y[i] = clamp(G.y[i] + G.vy[i] * DT, 4, S.H - 4);
+        // a loose gem never rests inside a rock (pulled ones fly straight to you, over anything)
+        if (terr && !G.pull[i] && S.near[cellOf(S, G.x[i], G.y[i])] && collide(S, G.x[i], G.y[i], 6, _co)) { G.x[i] = _co[0]; G.y[i] = _co[1]; G.vx[i] = 0; G.vy[i] = 0; }
         dx = px - G.x[i]; dy = py - G.y[i];
         if (dx * dx + dy * dy < (PR + 9) * (PR + 9)) {
           if (G.k[i] === 2) {
@@ -1117,37 +1952,48 @@
       for (var i = 0; i < Q.hi; i++) if (Q.on[i]) { ev(S, EV.BLOCK, Q.x[i], Q.y[i], 1, 0); pfree(Q, i); }
       ev(S, EV.CLEAR, S.px, S.py, S.wave, bonus + (clean ? 0.5 : 0));
     }
+    function reqMet(S, U) {
+      if (!U.req) return true;
+      for (var k = 0; k < U.req.length; k++) if ((S.up[UP[U.req[k][0]]] || 0) < U.req[k][1]) return false;
+      return true;
+    }
     function offerWeight(S, u) {
       var U = UPGRADES[u];
       if (S.up[u] >= U.max) return 0;
       if (U.id === 'patch' && S.hp >= S.st.maxHp) return 0;
+      if (U.cat === 'evo') return reqMet(S, U) ? 30 * (S.mods.lucky ? 2 : 1) : 0;
+      if (U.cat === 'pact') {
+        if (S.wave < 2) return 0;
+        if ((U.id === 'p_glass' || U.id === 'p_blood') && S.st.maxHp <= 3) return 0;
+        return 9;
+      }
       var w = RARITY[U.rar].w;
       if (U.rar === 3) w = (w + Math.min(10, S.wave * 0.5)) * (S.mods.lucky ? 3 : 1);
       if (U.id === 'patch') w = S.hp <= S.st.maxHp / 2 ? 60 : 20;
       return w;
     }
+    function offered(S, n, u) { for (var k = 0; k < n; k++) if (S.offers[k] === u) return true; return false; }
     function makeOffers(S) {
       S.rng[R_UP] = mix32(S.seed ^ 0x5bd1e995, S.wave * 64 + S.rerollW);
-      var taken = 0, n = 0;
+      var n = 0;
       for (var k = 0; k < 3; k++) {
         var tot = 0, u;
-        for (u = 0; u < NUP; u++) if (!(taken & (1 << u))) tot += offerWeight(S, u);
+        for (u = 0; u < NUP; u++) if (!offered(S, n, u)) tot += offerWeight(S, u);
         if (tot <= 0) break;
         var r = rnd(S, R_UP) * tot, pick = -1;
         for (u = 0; u < NUP; u++) {
-          if (taken & (1 << u)) continue;
+          if (offered(S, n, u)) continue;
           var w = offerWeight(S, u);
           if (w <= 0) continue;
           pick = u; r -= w;
           if (r < 0) break;
         }
         if (pick < 0) break;
-        taken |= 1 << pick;
         S.offers[n++] = pick;
       }
       S.nOff = n;
     }
-    function rerollCost(S) { return 12 + 8 * S.rerolls; }
+    function rerollCost(S) { return Math.round((12 + 8 * S.rerolls) * S.st.rerollMul); }
     function enterPick(S) {
       // gems still loose are banked
       var G = S.G;
@@ -1160,6 +2006,7 @@
     function nextWave(S) {
       S.wave++; S.phase = PH_INTRO; S.phT = 1.4; S.waveHit = false;
       S.aeg = S.st.aegis;
+      if (S.st.regen) heal(S, S.st.regen);
       planWave(S);
     }
     function choose(S, k) {
@@ -1180,12 +2027,14 @@
       S.st = computeStats(S.up, S.lo, S.mods, S.diff);
       if (U.id === 'hp') heal(S, 1 + Math.max(0, S.st.maxHp - oldMax - 1));
       if (U.id === 'patch') heal(S, 2);
+      if (U.id === 'dashx') S.dashC = Math.min(S.st.dashes, S.dashC + 1);
       if (S.hp > S.st.maxHp) S.hp = S.st.maxHp;
       ev(S, EV.PICK, S.px, S.py, u, 0);
       nextWave(S);
       return true;
     }
     function upgradesHeld(S) { var n = 0; for (var i = 0; i < NUP; i++) if (UPGRADES[i].id !== 'patch') n += S.up[i]; return n; }
+    function heldOfCat(S, cat) { var n = 0; for (var i = 0; i < NUP; i++) if (UPGRADES[i].cat === cat && S.up[i]) n++; return n; }
 
     // ---- one step (1/60 s) ----
     function step(S, inp) {
@@ -1199,6 +2048,7 @@
       S.time += DT;
       setView(S, inp || NO_INPUT);
       updPlayer(S, inp || NO_INPUT);
+      updFlow(S);
       if (S.phase === PH_INTRO) {
         S.phT -= DT;
         if (S.phT <= 0) { S.phase = PH_FIGHT; ev(S, EV.WAVE, S.px, S.py, S.wave, 0); }
@@ -1208,6 +2058,7 @@
       separate(S);
       updBullets(S);
       updOrbit(S);
+      updWeapons(S);
       updDash(S);
       updEShots(S);
       updContact(S);
@@ -1228,7 +2079,7 @@
     }
     var NO_INPUT = { mx: 0, my: 0, ax: 0, ay: 0, fire: false, dash: false, auto: false, pick: -1 };
     // vx0..vy1: the world rect on screen (auto-aim prefers what you can see; markers in view wait until you've seen them)
-    function newInput() { return { mx: 0, my: 0, ax: 0, ay: 0, fire: false, dash: false, auto: false, pick: -1, vx0: 0, vy0: 0, vx1: AW, vy1: AH }; }
+    function newInput() { return { mx: 0, my: 0, ax: 0, ay: 0, fire: false, dash: false, auto: false, pick: -1, vx0: 0, vy0: 0, vx1: MAP_MAX, vy1: MAP_MAX }; }
     function progress(S) {
       if (S.phase === PH_CLEAR || S.phase === PH_PICK) return 1;
       return clamp(S.wvDone / S.wvTotal, 0, 1);
@@ -1241,6 +2092,7 @@
       function mixI(v) { v = v | 0; for (var s = 0; s < 32; s += 8) { h ^= (v >>> s) & 255; h = Math.imul(h, 16777619); } }
       function mixF(v) { mixI(Math.round(v * 4096)); }
       mixI(S.tick); mixI(S.phase); mixI(S.wave); mixI(S.score); mixI(S.kills); mixI(S.hp); mixI(S.combo); mixI(S.scrap); mixI(S.nAlive);
+      mixI(S.map); mixI(S.mapHash); mixI(S.dashC);
       mixF(S.px); mixF(S.py); mixF(S.pvx); mixF(S.pvy); mixF(S.aimX); mixF(S.aimY); mixF(S.dashCd); mixF(S.fireCd);
       for (var r = 0; r < NR; r++) mixI(S.rng[r]);
       for (var u = 0; u < NUP; u++) mixI(S.up[u]);
@@ -1250,29 +2102,33 @@
       for (i = 0; i < Q.hi; i++) if (Q.on[i]) { mixI(i); mixF(Q.x[i]); mixF(Q.y[i]); }
       for (i = 0; i < G.hi; i++) if (G.on[i]) { mixI(i); mixF(G.x[i]); mixF(G.y[i]); mixI(G.k[i]); }
       for (i = 0; i < S.nMark; i++) { mixF(S.mX[i]); mixF(S.mY[i]); mixI(S.mN[i]); }
+      for (i = 0; i < S.nMn; i++) { mixF(S.mnX[i]); mixF(S.mnY[i]); }
       return h >>> 0;
     }
 
     // ---- camera (pure math: the UI renders with it, the tests check it) ----
     // std: the wide view (desktop), a plain eased follow. close: phones and small canvases, zoomed in,
     // with a dead zone, a little look-ahead toward your aim, and the player kept near the middle.
+    // mw, mh: the map size (defaults: the classic ring).
     var CAM_M = 40;   // how far past the wall the view may show
     var CAM_STD = { dead: 0, look: 0, rate: 10, lookRate: 0, keep: 0.5 };
     var CAM_CLOSE = { dead: 0.07, look: 0.15, rate: 7, lookRate: 3.5, keep: 0.34 };
-    var VIEW_STD = 640, VIEW_LONG = 1250, CLOSE_PX = 28, CLOSE_MIN = 300, AUTO_CLOSE = 600;
-    // the view for a canvas of W×H CSS px: { mode: 'std'|'close'|'full', zoom: CSS px per world unit }
-    function viewZoom(mode, W, H) {
+    var VIEW_STD = 640, VIEW_LONG = 1250, VIEW_FAR = 1150, CLOSE_PX = 28, CLOSE_MIN = 300, AUTO_CLOSE = 600;
+    // the view for a canvas of W×H CSS px: { mode: 'std'|'close'|'full', zoom: CSS px per world unit }.
+    // 'full' shows the whole map when it fits the canvas well, else a far view (VIEW_FAR across the short side).
+    function viewZoom(mode, W, H, mw, mh) {
+      mw = mw || AW; mh = mh || AH;
       var s = Math.min(W, H), l = Math.max(W, H), z;
       if (mode !== 'full' && mode !== 'close') mode = s < AUTO_CLOSE ? 'close' : 'std';
-      if (mode === 'full') z = Math.min(W / (AW + 2 * CAM_M), H / (AH + 2 * CAM_M));
+      if (mode === 'full') z = Math.max(Math.min(W / (mw + 2 * CAM_M), H / (mh + 2 * CAM_M)), s / VIEW_FAR);
       else if (mode === 'close') z = Math.min(CLOSE_PX / (2 * PR), s / CLOSE_MIN);
       else { z = s / VIEW_STD; if (l / z > VIEW_LONG) z = l / VIEW_LONG; }
       return { mode: mode, zoom: z };
     }
     // a camera center on one axis, kept so the view never shows more than CAM_M past the wall (centered if it can't help it)
     function camClamp(c, view, len) { return view >= len + 2 * CAM_M ? len / 2 : clamp(c, view / 2 - CAM_M, len + CAM_M - view / 2); }
-    function newCam() { return { x: AW / 2, y: AH / 2, lx: 0, ly: 0 }; }
-    function camSnap(cam, px, py, vw, vh) { cam.lx = 0; cam.ly = 0; cam.x = camClamp(px, vw, AW); cam.y = camClamp(py, vh, AH); return cam; }
+    function newCam(mw, mh) { return { x: (mw || AW) / 2, y: (mh || AH) / 2, lx: 0, ly: 0 }; }
+    function camSnap(cam, px, py, vw, vh, mw, mh) { cam.lx = 0; cam.ly = 0; cam.x = camClamp(px, vw, mw || AW); cam.y = camClamp(py, vh, mh || AH); return cam; }
     // the look-ahead offset the camera eases toward: a share of the view along your aim (none with reduced motion)
     function camLook(prof, aimX, aimY, vw, vh, rm) {
       if (rm || !prof.look) return [0, 0];
@@ -1281,18 +2137,19 @@
     }
     // one camera update. vw/vh: the view in world units; dt: seconds; rm: reduced motion (no look-ahead, no easing:
     // the camera only moves when you push past the dead zone, and then exactly with you)
-    function camFollow(cam, prof, px, py, aimX, aimY, vw, vh, dt, rm) {
+    function camFollow(cam, prof, px, py, aimX, aimY, vw, vh, dt, rm, mw, mh) {
+      mw = mw || AW; mh = mh || AH;
       var L = camLook(prof, aimX, aimY, vw, vh, rm), fl = rm ? 1 : prof.lookRate ? 1 - Math.exp(-dt * prof.lookRate) : 1;
       cam.lx += (L[0] - cam.lx) * fl; cam.ly += (L[1] - cam.ly) * fl;
       var tx = px + cam.lx, ty = py + cam.ly, dzx = vw * prof.dead, dzy = vh * prof.dead, gx = cam.x, gy = cam.y;
       if (tx > gx + dzx) gx = tx - dzx; else if (tx < gx - dzx) gx = tx + dzx;
       if (ty > gy + dzy) gy = ty - dzy; else if (ty < gy - dzy) gy = ty + dzy;
-      gx = camClamp(gx, vw, AW); gy = camClamp(gy, vh, AH);
+      gx = camClamp(gx, vw, mw); gy = camClamp(gy, vh, mh);
       var f = rm ? 1 : 1 - Math.exp(-dt * prof.rate);
       var nx = cam.x + (gx - cam.x) * f, ny = cam.y + (gy - cam.y) * f;
       var kx = vw * prof.keep, ky = vh * prof.keep;   // however fast you go, you stay well inside the view
       nx = clamp(nx, px - kx, px + kx); ny = clamp(ny, py - ky, py + ky);
-      cam.x = camClamp(nx, vw, AW); cam.y = camClamp(ny, vh, AH);
+      cam.x = camClamp(nx, vw, mw); cam.y = camClamp(ny, vh, mh);
       return cam;
     }
     // the world rect a camera shows, written into an input (or any object)
@@ -1302,13 +2159,18 @@
     }
 
     // ---- a simple bot (tests: does the difficulty curve make sense?) ----
-    var BOT_PRI = ['hp', 'patch', 'aegis', 'dmg', 'rate', 'spread', 'orbit', 'pierce', 'crit', 'mend', 'speed', 'homing', 'big', 'dash', 'grace', 'ric', 'critx', 'bloom', 'arc', 'vel', 'magnet', 'slip', 'combo', 'greed'];
+    var BOT_PRI = ['hp', 'patch', 'aegis', 'storm', 'halo', 'hunter', 'hivemind', 'singular', 'inferno', 'minefield', 'razor',
+      'dmg', 'rate', 'nova', 'chain', 'spread', 'orbit', 'rocket', 'drone', 'pierce', 'crit', 'mine', 'flame', 'boom', 'laser', 'frost', 'mend', 'armor',
+      'speed', 'homing', 'regen', 'big', 'dash', 'dashx', 'grace', 'venom', 'execute', 'ric', 'critx', 'bloom', 'arc', 'stun', 'opener', 'brawl', 'focus',
+      'vel', 'magnet', 'scav', 'crystal', 'knock', 'slip', 'rebound', 'path', 'combo', 'greed'];
+    var _probe = [1, 0, -1, 0, 0, 1, 0, -1, 0.707, 0.707, -0.707, 0.707, 0.707, -0.707, -0.707, -0.707];
     function botInput(S, inp) {
       inp.fire = true; inp.auto = true; inp.ax = 0; inp.ay = 0; inp.dash = false; inp.pick = -1;
       if (S.phase === PH_PICK) {
-        var best = 0, bp = 99;
+        var best = 0, bp = 999;
         for (var k = 0; k < S.nOff; k++) {
           var id = UPGRADES[S.offers[k]].id, p = BOT_PRI.indexOf(id);
+          if (p < 0) p = 80;   // pacts: only when nothing else is on offer
           if (id === 'patch' && S.hp > S.st.maxHp - 2) p = 50;
           if (id === 'hp' && S.hp >= S.st.maxHp) p = 8;
           if (p < bp) { bp = p; best = k; }
@@ -1318,7 +2180,7 @@
       }
       var E = S.E, Q = S.Q, px = S.px, py = S.py, fx = 0, fy = 0, danger = false, i, dx, dy, d2, d;
       for (i = 0; i < E.hi; i++) {
-        if (!E.on[i]) continue;
+        if (!E.on[i] || buried(E, i)) continue;
         dx = px - E.x[i]; dy = py - E.y[i]; d2 = dx * dx + dy * dy;
         var rr = E.r[i] + 150;
         if (d2 > rr * rr * 4) continue;
@@ -1346,13 +2208,20 @@
           if (tt < 0.22) danger = true;
         }
       }
-      fx += (AW / 2 - px) * 0.0025; fy += (AH / 2 - py) * 0.0025;
-      // keep moving: a slow circle around the middle
-      var ox = px - AW / 2, oy = py - AH / 2, om = Math.sqrt(ox * ox + oy * oy) || 1;
+      // stay near the middle (gently: a big map has room), circling slowly
+      var ox = px - S.sx, oy = py - S.sy, om = Math.sqrt(ox * ox + oy * oy) || 1, pull = clamp((om - 120) / 500, 0, 1) * 0.9;
+      fx -= ox / om * pull; fy -= oy / om * pull;
       fx += -oy / om * 0.35; fy += ox / om * 0.35;
+      // keep off rocks and out of embers
+      if (S.nO || S.nZ) {
+        for (var q = 0; q < 16; q += 2) {
+          var qx = px + _probe[q] * 44, qy = py + _probe[q + 1] * 44;
+          if (solidAt(S, qx, qy, PR + 4) || zoneAt(S, qx, qy) === Z_EMBER) { fx -= _probe[q] * 0.9; fy -= _probe[q + 1] * 0.9; }
+        }
+      }
       var fm = Math.sqrt(fx * fx + fy * fy);
       inp.mx = fm > 0.05 ? fx / fm : 0; inp.my = fm > 0.05 ? fy / fm : 0;
-      if (danger && S.dashCd <= 0) inp.dash = true;
+      if (danger && S.dashC > 0) inp.dash = true;
       return inp;
     }
 
@@ -1367,6 +2236,7 @@
       if (b >= a) b++;
       return [MODS[a].id, MODS[b].id];
     }
+    function dailyMap(key) { return MAPS[mix32(dailySeed(key), 0xB10E) % NGEN].id; }
     function dailyRun(key) { return newRun({ seed: dailySeed(key), diff: 'normal', loadout: 'std', mods: dailyMods(key), daily: key }); }
 
     // ---- meta (synced): { v, best: {diff: rec}, daily: {day: {s, w}}, ach: {id: secs}, life: {dev: counters} } ----
@@ -1446,6 +2316,7 @@
         s: S.score, w: S.wave, cleared: S.wave - (S.phase === PH_DEAD || S.over ? 1 : 0), k: S.kills, t: Math.round(S.time), at: at || 0,
         lo: S.lo, diff: S.diff, daily: S.daily || '', bosses: S.bossKills, gems: S.gems, mult: S.bestMult, combo: S.bestCombo,
         clean: S.cleanW, held: held, nHeld: upgradesHeld(S), picks: S.nPicks,
+        evos: heldOfCat(S, 'evo'), pacts: heldOfCat(S, 'pact'), map: MAPS[S.map].id,
         dmg: Array.prototype.slice.call(S.dmgBy).map(function (v) { return Math.round(v); })
       };
     }
@@ -1473,7 +2344,8 @@
       var test = {
         w1: run.cleared >= 1, boss: run.bosses >= 1, k1000: (totals.kills || 0) >= 1000, w10: run.w >= 10,
         clean: run.clean >= 1, combo: run.mult >= 3, daily: !!run.daily && !!run.finished, hard5: run.diff === 'hard' && run.cleared >= 5,
-        build: run.nHeld >= 12, w20: run.w >= 20
+        build: run.nHeld >= 12, w20: run.w >= 20,
+        evolve: (run.evos || 0) >= 1, pacts: (run.pacts || 0) >= 3, w30: run.w >= 30
       };
       ACHS.forEach(function (a) { if (!have[a.id] && test[a.id]) out.push(a.id); });
       return out;
@@ -1490,20 +2362,24 @@
     }
 
     return {
-      HZ: HZ, DT: DT, AW: AW, AH: AH, PR: PR, CELL: CELL, EMAX: EMAX, BMAX: BMAX, QMAX: QMAX, GMAX: GMAX,
-      DIFFS: DIFFS, DIFF_IDS: DIFF_IDS, TYPES: TYPES, T: { NIB: T_NIB, MOTE: T_MOTE, LAMP: T_LAMP, RAM: T_RAM, POD: T_POD, BUD: T_BUD, SLAB: T_SLAB, MOTH: T_MOTH, HIVE: T_HIVE, WARDEN: T_WARDEN, N: NT },
-      UPGRADES: UPGRADES, UP: UP, RARITY: RARITY, LOADOUTS: LOADOUTS, ACHS: ACHS, MODS: MODS, SOURCES: SOURCES,
+      HZ: HZ, DT: DT, AW: AW, AH: AH, MAP_MAX: MAP_MAX, PR: PR, CELL: CELL, NC: NC, NW: NW, INF: INF, EMAX: EMAX, BMAX: BMAX, QMAX: QMAX, GMAX: GMAX, MMAX: MMAX, NMINE: NMINE,
+      DIFFS: DIFFS, DIFF_IDS: DIFF_IDS, TYPES: TYPES,
+      T: { NIB: T_NIB, MOTE: T_MOTE, LAMP: T_LAMP, RAM: T_RAM, POD: T_POD, BUD: T_BUD, SLAB: T_SLAB, MOTH: T_MOTH, HIVE: T_HIVE, WARDEN: T_WARDEN, GNAT: T_GNAT, DELVER: T_DELVER, SPIRE: T_SPIRE, N: NT },
+      MAPS: MAPS, NGEN: NGEN, ZONES: ZONES, Z: { MUD: Z_MUD, GRASS: Z_GRASS, EMBER: Z_EMBER }, CLEAR_R: CLEAR_R, SPAWN_MIN: SPAWN_MIN, SPAWN_MAX: SPAWN_MAX,
+      UPGRADES: UPGRADES, UP: UP, RARITY: RARITY, CATS: CATS, LOADOUTS: LOADOUTS, ACHS: ACHS, MODS: MODS, SOURCES: SOURCES,
       PH: { INTRO: PH_INTRO, FIGHT: PH_FIGHT, CLEAR: PH_CLEAR, PICK: PH_PICK, DEAD: PH_DEAD }, EV: EV, LIFE_KEYS: LIFE_KEYS,
       newRun: newRun, newInput: newInput, step: step, choose: choose, computeStats: computeStats, comboMult: comboMult,
-      waveBudget: waveBudget, waveCap: waveCap, waveGap: waveGap, planWave: planWave, planSummary: planSummary, typeCost: typeCost,
-      spawnEnemy: spawnEnemy, addBullet: addBullet, gridBuild: gridBuild, query: query, bruteQuery: bruteQuery,
+      waveBudget: waveBudget, waveCap: waveCap, waveGap: waveGap, planWave: planWave, planSummary: planSummary, typeCost: typeCost, waveLeft: waveLeft,
+      spawnEnemy: spawnEnemy, makeElite: makeElite, addBullet: addBullet, gridBuild: gridBuild, query: query, bruteQuery: bruteQuery, buried: buried,
+      solidDist: solidDist, solidAt: solidAt, zoneAt: zoneAt, collide: collide, clearLine: clearLine, cellOf: cellOf, flowBuild: flowBuild, chase: chase,
+      pathSteps: pathSteps, spawnSpot: spawnSpot, reqMet: reqMet, offerWeight: offerWeight, heldOfCat: heldOfCat, dronePos: dronePos,
       progress: progress, countOn: countOn, rerollCost: rerollCost, upgradesHeld: upgradesHeld, orbitPos: orbitPos,
       stateHash: stateHash, botInput: botInput, rnd: rnd, hashStr: hashStr, mix32: mix32,
-      dayKey: dayKey, dailySeed: dailySeed, dailyMods: dailyMods, dailyRun: dailyRun,
+      dayKey: dayKey, dailySeed: dailySeed, dailyMods: dailyMods, dailyMap: dailyMap, dailyRun: dailyRun,
       normMeta: normMeta, mergeMeta: mergeMeta, sameMeta: sameMeta, lifeTotals: lifeTotals, runRecord: runRecord, recordRun: recordRun,
       newAchievements: newAchievements, loadoutUnlocked: loadoutUnlocked, addTop: addTop,
       SAFE_SPAWN: SAFE_SPAWN, SAFE_NEAR: SAFE_NEAR, SEEN_MIN: SEEN_MIN, SEEN_PAD: SEEN_PAD,
-      CAM_M: CAM_M, CAM_STD: CAM_STD, CAM_CLOSE: CAM_CLOSE, VIEW_STD: VIEW_STD, CLOSE_PX: CLOSE_PX, AUTO_CLOSE: AUTO_CLOSE,
+      CAM_M: CAM_M, CAM_STD: CAM_STD, CAM_CLOSE: CAM_CLOSE, VIEW_STD: VIEW_STD, VIEW_FAR: VIEW_FAR, CLOSE_PX: CLOSE_PX, AUTO_CLOSE: AUTO_CLOSE,
       viewZoom: viewZoom, camClamp: camClamp, newCam: newCam, camSnap: camSnap, camLook: camLook, camFollow: camFollow, camRect: camRect,
       inView: inView, aimTarget: aimTarget
     };
@@ -1745,6 +2621,10 @@
       P.ink[k] = rgb(dark ? mix(hue[k], white, 0.1) : mix(hue[k], black, 0.38));
       P[k] = hue[k];
     });
+    // terrain, all from the theme: rocks lean on the text color, zones on the workspace hues
+    P.rock = rgb(mix(P.floor, tx, dark ? 0.2 : 0.16)); P.rockTop = rgb(mix(P.floor, tx, dark ? 0.27 : 0.09)); P.rockInk = rgb(mix(P.floor, tx, dark ? 0.42 : 0.38));
+    P.mud = rgb(mix(P.floor, hue.amber, dark ? 0.2 : 0.16)); P.grass = rgb(mix(P.floor, hue.green, dark ? 0.2 : 0.15));
+    P.grassInk = rgb(mix(P.floor, hue.green, dark ? 0.45 : 0.4)); P.ember = rgb(mix(P.floor, hue.red, dark ? 0.32 : 0.24));
     P.shotFill = rgb(dark ? mix(hue.orange, white, 0.05) : mix(hue.orange, white, 0.25));
     P.shotInk = rgb(dark ? mix(hue.orange, black, 0.55) : mix(hue.orange, black, 0.45));
     P.shotCore = rgb(dark ? mix(hue.orange, white, 0.75) : mix(hue.orange, white, 0.8));
@@ -1786,6 +2666,9 @@
         break;
       case T.HIVE: polyPath(c, ngon(6, r * 1.02, Math.PI / 6), r * 0.2); break;
       case T.WARDEN: polyPath(c, ngon(8, r, Math.PI / 8), r * 0.16); break;
+      case T.GNAT: polyPath(c, [[r * 1.3, 0], [-r * 0.5, r * 0.95], [-r * 0.1, 0], [-r * 0.5, -r * 0.95]], r * 0.25); break;
+      case T.DELVER: polyPath(c, [[r * 1.15, 0], [r * 0.45, r * 0.95], [-r * 0.75, r * 0.85], [-r * 1.05, 0], [-r * 0.75, -r * 0.85], [r * 0.45, -r * 0.95]], r * 0.3); break;
+      case T.SPIRE: polyPath(c, [[r * 1.45, 0], [0, r * 0.82], [-r * 1.05, 0], [0, -r * 0.82]], r * 0.18); break;
     }
     c.fillStyle = fill; c.fill();
     c.lineWidth = t === T.WARDEN ? 3 : t === T.MOTE ? 1.6 : 2;
@@ -1803,6 +2686,9 @@
       case T.SLAB: c.beginPath(); polyPath(c, [[-r * 0.5, -r * 0.5], [r * 0.5, -r * 0.5], [r * 0.5, r * 0.5], [-r * 0.5, r * 0.5]], r * 0.18); c.stroke(); break;
       case T.MOTH: c.beginPath(); c.arc(r * 0.55, 0, r * 0.16, 0, TAU); c.fill(); break;
       case T.HIVE: for (var q = 0; q < 3; q++) { var b = -Math.PI / 2 + TAU * q / 3; c.beginPath(); c.arc(Math.cos(b) * r * 0.42, Math.sin(b) * r * 0.42, r * 0.2, 0, TAU); c.stroke(); } break;
+      case T.GNAT: break;
+      case T.DELVER: c.beginPath(); for (var dq = -1; dq <= 1; dq++) { c.moveTo(-r * 0.55, dq * r * 0.42); c.lineTo(r * 0.35, dq * r * 0.3); } c.stroke(); break;
+      case T.SPIRE: c.beginPath(); c.moveTo(-r * 0.6, 0); c.lineTo(r * 0.9, 0); c.stroke(); c.beginPath(); c.arc(r * 0.35, 0, r * 0.2, 0, TAU); c.fill(); break;
       case T.WARDEN:
         c.lineWidth = 2; c.beginPath(); c.arc(0, 0, r * 0.62, 0, TAU); c.stroke();
         for (var w = 0; w < 8; w++) { var wa = TAU * w / 8; c.beginPath(); c.moveTo(Math.cos(wa) * r * 0.62, Math.sin(wa) * r * 0.62); c.lineTo(Math.cos(wa) * r * 0.82, Math.sin(wa) * r * 0.82); c.stroke(); }
@@ -1890,13 +2776,14 @@
   // =========================================================================
   // Effects (render-only, pooled; not part of the simulation)
   // =========================================================================
-  var PMAX = 700, RMAX = 48, NMAX = 48, AMAX = 24;
+  var PMAX = 900, RMAX = 64, NMAX = 48, AMAX = 32, LMAX = 12;
   function makeFx() {
     U.fx = {
       p: { n: 0, x: new Float32Array(PMAX), y: new Float32Array(PMAX), vx: new Float32Array(PMAX), vy: new Float32Array(PMAX), l: new Float32Array(PMAX), l0: new Float32Array(PMAX), s: new Float32Array(PMAX), c: new Uint8Array(PMAX) },
       r: { n: 0, x: new Float32Array(RMAX), y: new Float32Array(RMAX), r0: new Float32Array(RMAX), r1: new Float32Array(RMAX), l: new Float32Array(RMAX), l0: new Float32Array(RMAX), c: new Uint8Array(RMAX) },
       d: { n: 0, x: new Float32Array(NMAX), y: new Float32Array(NMAX), l: new Float32Array(NMAX), v: new Float32Array(NMAX), cr: new Uint8Array(NMAX) },
-      a: { n: 0, x0: new Float32Array(AMAX), y0: new Float32Array(AMAX), x1: new Float32Array(AMAX), y1: new Float32Array(AMAX), l: new Float32Array(AMAX) }
+      a: { n: 0, x0: new Float32Array(AMAX), y0: new Float32Array(AMAX), x1: new Float32Array(AMAX), y1: new Float32Array(AMAX), l: new Float32Array(AMAX) },
+      b: { n: 0, x0: new Float32Array(LMAX), y0: new Float32Array(LMAX), x1: new Float32Array(LMAX), y1: new Float32Array(LMAX), l: new Float32Array(LMAX) }
     };
     U.shake = 0; U.flash = 0; U.banner = null;
   }
@@ -1930,6 +2817,10 @@
     var A = U.fx.a, j = A.n < AMAX ? A.n++ : (Math.random() * AMAX) | 0;
     A.x0[j] = x0; A.y0[j] = y0; A.x1[j] = x1; A.y1[j] = y1; A.l[j] = 0.14;
   }
+  function beam(x0, y0, x1, y1) {
+    var B = U.fx.b, j = B.n < LMAX ? B.n++ : (Math.random() * LMAX) | 0;
+    B.x0[j] = x0; B.y0[j] = y0; B.x1[j] = x1; B.y1[j] = y1; B.l[j] = 0.22;
+  }
   function stepFx(dt) {
     var F = U.fx, p = F.p, i = 0, drag = Math.pow(0.04, dt);
     while (i < p.n) {
@@ -1960,6 +2851,12 @@
       if (A.l[i] <= 0) { var L4 = --A.n; A.x0[i] = A.x0[L4]; A.y0[i] = A.y0[L4]; A.x1[i] = A.x1[L4]; A.y1[i] = A.y1[L4]; A.l[i] = A.l[L4]; continue; }
       i++;
     }
+    var Bm = F.b; i = 0;
+    while (i < Bm.n) {
+      Bm.l[i] -= dt;
+      if (Bm.l[i] <= 0) { var L5 = --Bm.n; Bm.x0[i] = Bm.x0[L5]; Bm.y0[i] = Bm.y0[L5]; Bm.x1[i] = Bm.x1[L5]; Bm.y1[i] = Bm.y1[L5]; Bm.l[i] = Bm.l[L5]; continue; }
+      i++;
+    }
     if (U.shake > 0) U.shake = Math.max(0, U.shake - dt * 30);
     if (U.flash > 0) U.flash = Math.max(0, U.flash - dt * 2.5);
     if (U.banner) { U.banner.t -= dt; if (U.banner.t <= 0) U.banner = U.bannerQ.length ? U.bannerQ.shift() : null; }
@@ -1972,9 +2869,10 @@
   function say(msg) { if (U && U.live) U.live.textContent = msg; }
 
   // Simulation events → effects + sound
-  var KILL_PITCH = [620, 900, 520, 440, 380, 760, 260, 700, 320, 140];
+  var KILL_PITCH = [620, 900, 520, 440, 380, 760, 260, 700, 320, 140, 1040, 340, 580];
   function handleEvents(S) {
     var n = S.nev, snd = U.snd;
+    U.nKill = 0; U.nBlast = 0;
     for (var e = 0; e < n; e++) {
       var t = S.evT[e], x = S.evX[e], y = S.evY[e], a = S.evA[e], b = S.evB[e];
       switch (t) {
@@ -1985,7 +2883,8 @@
           snd.play('hit', b & 1);
           break;
         case EVT.KILL: {
-          var ty = a | 0, big = ty === T.WARDEN || ty === T.SLAB || ty === T.HIVE;
+          var ty = a | 0, big = ty === T.WARDEN || ty === T.SLAB || ty === T.HIVE || b % 1 > 0;   // b % 1: an elite
+          if (U.nKill++ > 40 && ty === T.GNAT) break;   // a cloud of Gnats popping at once: keep the effects bounded
           burst(x, y, big ? 26 : 10, big ? 260 : 180, big ? 0.7 : 0.45, big ? 3.4 : 2.6, 5 + ty);
           ring(x, y, TYPES[ty].r * 0.6, TYPES[ty].r * (big ? 3 : 2.2), big ? 0.5 : 0.3, 5 + ty);
           if (ty === T.WARDEN) { addShake(7); snd.play('big'); banner('Warden down', '+' + fmt(b), 2.2); }
@@ -1999,7 +2898,10 @@
           snd.play('hurt');
           try { if (U.prefs.shake) Cade.haptic && Cade.haptic(30); } catch (er) {}
           break;
-        case EVT.AEGIS: ring(x, y, 14, 70, 0.45, 0); snd.play('aegis'); addShake(2); break;
+        case EVT.AEGIS:
+          if (b === 1) { ring(x, y, 12, 44, 0.35, 4); snd.play('block'); }   // Thick Skin shrugged it off
+          else { ring(x, y, 14, 70, 0.45, 0); snd.play('aegis'); addShake(2); }
+          break;
         case EVT.DASH: burst(x, y, 8, 90, 0.3, 2.4, 0); snd.play('dash'); break;
         case EVT.GEM:
           burst(x, y, 2, 60, 0.2, 1.8, b === 2 ? 4 : 2);
@@ -2027,7 +2929,12 @@
         case EVT.ARC: zap(x, y, a, b); break;
         case EVT.SPLIT: ring(x, y, 6, 40, 0.25, 5 + T.POD); break;
         case EVT.SUMMON: ring(x, y, 20, 70, 0.4, 1); break;
-        case EVT.BOUNCE: burst(x, y, 2, 60, 0.15, 1.6, 0); break;
+        case EVT.BOUNCE: burst(x, y, 2, 60, 0.15, 1.6, a ? 4 : 0); break;
+        case EVT.LASER: beam(x, y, a, b); snd.play('shot'); break;
+        case EVT.NOVA: ring(x, y, 16, a, 0.3, 0); ring(x, y, 10, a * 0.7, 0.24, 0); snd.play('aegis'); break;
+        case EVT.BLAST: ring(x, y, 6, a, 0.28, 1); burst(x, y, 8, 160, 0.35, 2.4, 1); if (U.nBlast++ < 4) snd.play('kill', 180); break;
+        case EVT.SURFACE: ring(x, y, 40, 14, 0.7, 1); burst(x, y, 6, 90, 0.4, 2.2, 4); snd.play('tele', 0); break;
+        case EVT.MINE: break;
       }
     }
   }
@@ -2057,7 +2964,7 @@
     H = Math.max(H, 240);
     var dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
     if (W * H * dpr * dpr > 2400000) dpr = Math.max(1, Math.sqrt(2400000 / (W * H)));
-    var vz = X.viewZoom(U.prefs.view, W, H);   // auto: close on small canvases, the wide view otherwise
+    var vz = X.viewZoom(U.prefs.view, W, H, U.S ? U.S.W : AW, U.S ? U.S.H : AH);   // auto: close on small canvases, the wide view otherwise
     if (W !== U.W || H !== U.H || dpr !== U.dpr) {
       U.W = W; U.H = H; U.dpr = dpr;
       U.cv.style.width = W + 'px'; U.cv.style.height = H + 'px';
@@ -2078,10 +2985,10 @@
   // camera: the engine's follow math (dead zone + look-ahead when close), advanced once per animation frame
   function updCam(plx, ply) {
     var vw = U.W / U.zoom, vh = U.H / U.zoom, cam = U.cam, S = U.S;
-    if (!U.camInit) { X.camSnap(cam, plx, ply, vw, vh); U.camInit = true; U.camClock = U.clock; return; }
+    if (!U.camInit) { X.camSnap(cam, plx, ply, vw, vh, S.W, S.H); U.camInit = true; U.camClock = U.clock; return; }
     if (U.camClock !== U.clock && U.mode === 'play') {
-      X.camFollow(cam, U.camProf, plx, ply, S.aimX, S.aimY, vw, vh, Math.min(0.1, U.clock - U.camClock), U.rm && U.viewMode === 'close');
-    } else { cam.x = X.camClamp(cam.x, vw, AW); cam.y = X.camClamp(cam.y, vh, AH); }   // a still frame (resize, pause): just keep it legal
+      X.camFollow(cam, U.camProf, plx, ply, S.aimX, S.aimY, vw, vh, Math.min(0.1, U.clock - U.camClock), U.rm && U.viewMode === 'close', S.W, S.H);
+    } else { cam.x = X.camClamp(cam.x, vw, S.W); cam.y = X.camClamp(cam.y, vh, S.H); }   // a still frame (resize, pause): just keep it legal
     U.camClock = U.clock;
   }
 
@@ -2120,20 +3027,24 @@
     c.globalAlpha = 1;
     c.fillStyle = rgb(P.out); c.fillRect(0, 0, cw, chh);
     var rb = radarBox();
-    U.radarR = rb ? [rb[0] * dpr, rb[1] * dpr, (rb[0] + rb[2]) * dpr, (rb[1] + rb[2]) * dpr] : null;
-    // floor + grid + wall
-    var fx0 = ox, fy0 = oy, fw = AW * k, fh = AH * k;
+    U.radarR = rb ? [rb[0] * dpr, rb[1] * dpr, (rb[0] + rb[2]) * dpr, (rb[1] + rb[3]) * dpr] : null;
+    // floor + grid + wall (the grid only where it's on screen: big maps)
+    var fx0 = ox, fy0 = oy, fw = S.W * k, fh = S.H * k;
     c.fillStyle = rgb(P.floor); c.fillRect(fx0, fy0, fw, fh);
     c.beginPath();
-    var g0 = Math.max(0, Math.floor((-ox / k) / 64)), g1 = Math.min(15, Math.ceil(((cw - ox) / k) / 64));
-    for (var gx = g0; gx <= g1; gx++) { var X0 = Math.round(gx * 64 * k + ox) + 0.5; c.moveTo(X0, Math.max(0, fy0)); c.lineTo(X0, Math.min(chh, fy0 + fh)); }
-    var h0 = Math.max(0, Math.floor((-oy / k) / 64)), h1 = Math.min(15, Math.ceil(((chh - oy) / k) / 64));
-    for (var gy = h0; gy <= h1; gy++) { var Y0 = Math.round(gy * 64 * k + oy) + 0.5; c.moveTo(Math.max(0, fx0), Y0); c.lineTo(Math.min(cw, fx0 + fw), Y0); }
+    var g0 = Math.max(0, Math.floor((-ox / k) / 64)), g1 = Math.min(Math.floor(S.W / 64), Math.ceil(((cw - ox) / k) / 64));
+    var cy0 = Math.max(0, fy0), cy1 = Math.min(chh, fy0 + fh), cx0 = Math.max(0, fx0), cx1 = Math.min(cw, fx0 + fw);
+    for (var gx = g0; gx <= g1; gx++) { var X0 = Math.round(gx * 64 * k + ox) + 0.5; c.moveTo(X0, cy0); c.lineTo(X0, cy1); }
+    var h0 = Math.max(0, Math.floor((-oy / k) / 64)), h1 = Math.min(Math.floor(S.H / 64), Math.ceil(((chh - oy) / k) / 64));
+    for (var gy = h0; gy <= h1; gy++) { var Y0 = Math.round(gy * 64 * k + oy) + 0.5; c.moveTo(cx0, Y0); c.lineTo(cx1, Y0); }
     c.lineWidth = 1; c.strokeStyle = P.grid; c.stroke();
-    c.beginPath(); c.arc(AW / 2 * k + ox, AH / 2 * k + oy, 90 * k, 0, TAU); c.stroke();
+    c.beginPath(); c.arc(S.sx * k + ox, S.sy * k + oy, 90 * k, 0, TAU); c.stroke();
     c.lineWidth = Math.max(2, 3 * k); c.strokeStyle = P.wall; c.strokeRect(fx0, fy0, fw, fh);
 
+    drawZones(c, S, k, ox, oy);
     drawMarkers(c, S, k, ox, oy);
+    drawWeaponsUnder(c, S, k, ox, oy, a, plx, ply);
+    drawSolids(c, S, k, ox, oy);
     drawTelegraphs(c, S, k, ox, oy, a);
     drawGems(c, S, k, ox, oy, a);
     drawEnemies(c, S, k, ox, oy, a);
@@ -2153,6 +3064,86 @@
     drawRadar(c, S, a);
     drawTouch(c);
     c.setTransform(1, 0, 0, 1, 0, 0);
+    c.globalAlpha = 1;
+  }
+  // terrain: zone blobs (mud, grass, embers) under everything, then the solid rocks and walls; only what's on screen
+  function drawZones(c, S, k, ox, oy) {
+    if (!S.nZ) return;
+    var P = U.pal, cw = U.cv.width, chh = U.cv.height, z, kind;
+    for (kind = 1; kind <= 3; kind++) {
+      c.beginPath();
+      var any = false;
+      for (z = 0; z < S.nZ; z++) {
+        if (S.zK[z] !== kind) continue;
+        var x = S.zX[z] * k + ox, y = S.zY[z] * k + oy, r = S.zR[z] * k;
+        if (x + r < 0 || y + r < 0 || x - r > cw || y - r > chh) continue;
+        c.moveTo(x + r, y); c.arc(x, y, r, 0, TAU); any = true;
+      }
+      if (!any) continue;
+      if (kind === 1) { c.fillStyle = P.mud; c.fill(); }
+      else if (kind === 2) { c.fillStyle = P.grass; c.fill(); }
+      else { c.globalAlpha = 0.75 + 0.25 * Math.sin(U.clock * 3); c.fillStyle = P.ember; c.fill(); c.globalAlpha = 1; }
+    }
+    // a little texture: reeds on grass, glints on embers (deterministic per blob)
+    c.beginPath();
+    for (z = 0; z < S.nZ; z++) {
+      if (S.zK[z] !== 2) continue;
+      var gx = S.zX[z] * k + ox, gy = S.zY[z] * k + oy, gr = S.zR[z] * k;
+      if (gx + gr < 0 || gy + gr < 0 || gx - gr > cw || gy - gr > chh) continue;
+      for (var q = 0; q < 5; q++) {
+        var qa = z * 2.4 + q * 1.3, qd = gr * (0.15 + 0.13 * q), tx = gx + Math.cos(qa) * qd, ty = gy + Math.sin(qa) * qd, h = 7 * k;
+        c.moveTo(tx - 3 * k, ty); c.lineTo(tx - 1 * k, ty - h); c.moveTo(tx, ty); c.lineTo(tx + 2 * k, ty - h * 1.1); c.moveTo(tx + 3 * k, ty); c.lineTo(tx + 5 * k, ty - h * 0.8);
+      }
+    }
+    c.lineWidth = Math.max(1, 1.4 * k); c.strokeStyle = P.grassInk; c.stroke();
+  }
+  function drawSolids(c, S, k, ox, oy) {
+    if (!S.nO) return;
+    var P = U.pal, cw = U.cv.width, chh = U.cv.height, o, x, y, a, b, rr;
+    c.beginPath();
+    for (o = 0; o < S.nO; o++) {
+      x = S.oX[o] * k + ox; y = S.oY[o] * k + oy; a = S.oA[o] * k; b = S.oK[o] ? S.oB[o] * k : a;
+      if (x + a < -4 || y + b < -4 || x - a > cw + 4 || y - b > chh + 4) continue;
+      if (S.oK[o]) { rr = Math.min(a, b, 6 * k); polyPath(c, [[x - a, y - b], [x + a, y - b], [x + a, y + b], [x - a, y + b]], rr); }
+      else { c.moveTo(x + a, y); c.arc(x, y, a, 0, TAU); }
+    }
+    c.fillStyle = P.rock; c.fill();
+    c.lineWidth = Math.max(1.5, 2.2 * k); c.strokeStyle = P.rockInk; c.stroke();
+    // a lighter top face so they read as raised
+    c.beginPath();
+    for (o = 0; o < S.nO; o++) {
+      x = S.oX[o] * k + ox; y = S.oY[o] * k + oy; a = S.oA[o] * k; b = S.oK[o] ? S.oB[o] * k : a;
+      if (x + a < -4 || y + b < -4 || x - a > cw + 4 || y - b > chh + 4) continue;
+      if (S.oK[o]) { if (a > 5 && b > 5) { rr = Math.min(a, b, 6 * k) * 0.7; polyPath(c, [[x - a + 4 * k, y - b + 3 * k], [x + a - 4 * k, y - b + 3 * k], [x + a - 4 * k, y + b - 6 * k], [x - a + 4 * k, y + b - 6 * k]], rr); } }
+      else if (a > 6) { c.moveTo(x + a * 0.72, y - a * 0.12); c.arc(x, y - a * 0.12, a * 0.72, 0, TAU); }
+    }
+    c.fillStyle = P.rockTop; c.fill();
+  }
+  // under the enemies: the frost aura, mines, the fire cone
+  function drawWeaponsUnder(c, S, k, ox, oy, a, plx, ply) {
+    var P = U.pal, st = S.st, x = plx * k + ox, y = ply * k + oy;
+    if (S.phase === PH.DEAD || U.mode === 'home') return;
+    if (st.frost) {
+      c.globalAlpha = 0.1; c.fillStyle = P.accent;
+      c.beginPath(); c.arc(x, y, st.frostR * k, 0, TAU); c.fill();
+      c.globalAlpha = 0.35; c.strokeStyle = P.accent; c.lineWidth = Math.max(1, 1.2 * k); c.setLineDash([4 * k, 7 * k]);
+      c.beginPath(); c.arc(x, y, st.frostR * k, U.clock * 0.3, U.clock * 0.3 + TAU); c.stroke(); c.setLineDash([]);
+    }
+    for (var m = 0; m < S.nMn; m++) {
+      var mx = S.mnX[m] * k + ox, my = S.mnY[m] * k + oy, armed = S.mnT[m] <= 0;
+      c.globalAlpha = 1;
+      c.beginPath(); c.arc(mx, my, 7 * k, 0, TAU); c.fillStyle = P.dark ? rgb(P.sf) : '#fff'; c.fill();
+      c.lineWidth = Math.max(1.5, 2 * k); c.strokeStyle = P.accentInk; c.stroke();
+      c.beginPath(); c.arc(mx, my, 2.6 * k, 0, TAU); c.fillStyle = armed && Math.sin(U.clock * 8 + m) > 0 ? P.warm : P.accent; c.fill();
+    }
+    if (S.flmT > 0 && st.flame) {
+      var ang = Math.atan2(S.aimY, S.aimX), R = st.flameR * k, f = S.flmT / 0.16;
+      c.globalAlpha = 0.22 + 0.18 * f;
+      var gr = c.createRadialGradient(x, y, R * 0.1, x, y, R);
+      gr.addColorStop(0, P.warmA(0.9)); gr.addColorStop(1, P.warmA(0));
+      c.fillStyle = gr;
+      c.beginPath(); c.moveTo(x, y); c.arc(x, y, R, ang - 0.5, ang + 0.5); c.closePath(); c.fill();
+    }
     c.globalAlpha = 1;
   }
   function drawMarkers(c, S, k, ox, oy) {
@@ -2207,23 +3198,28 @@
     if (t === T.RAM) return st === 1 || st === 2;
     if (t === T.MOTH) return st >= 1;
     if (t === T.LAMP) { var dx = E.x[i] - S.px, dy = E.y[i] - S.py; return E.a[i] < 0.7 && dx * dx + dy * dy < 560 * 560; }
-    return false;
+    if (t === T.SPIRE) return st === 1;
+    if (t === T.DELVER) return st === 1;
+    return E.el[i] > 0;
   }
   function drawOffscreen(c, S, k, ox, oy, a) {
     if (U.mode === 'home' || S.over || S.phase === PH.PICK) return;
     var E = S.E, Q = S.Q, P = U.pal, ia = 1 - a, cw = U.cv.width, chh = U.cv.height, dpr = U.dpr;
-    if (U.W / U.zoom >= AW + 2 * X.CAM_M && U.H / U.zoom >= AH + 2 * X.CAM_M) return;   // the whole arena is on screen
+    if (U.W / U.zoom >= S.W + 2 * X.CAM_M && U.H / U.zoom >= S.H + 2 * X.CAM_M) return;   // the whole map is on screen
     var pulse = 0.5 + 0.5 * Math.sin(U.clock * 11), near = -1, nd = 1e18, i, wx, wy, x, y, r, dx, dy, d2;
     c.setTransform(1, 0, 0, 1, 0, 0);
-    // pips, one path
+    // pips, one path: only what's within reach (a big map holds far more than the edge can show), at most PIPS
     c.beginPath();
+    var pips = 0;
     for (i = 0; i < E.hi; i++) {
       if (!E.on[i]) continue;
       wx = E.px[i] * ia + E.x[i] * a; wy = E.py[i] * ia + E.y[i] * a; x = wx * k + ox; y = wy * k + oy; r = E.r[i] * k;
       if (x > -r && x < cw + r && y > -r && y < chh + r) continue;
       dx = wx - S.px; dy = wy - S.py; d2 = dx * dx + dy * dy;
-      if (isDanger(S, i)) continue;
+      if (d2 > 1100 * 1100 || E.t[i] === T.DELVER && E.st[i] === 0 || isDanger(S, i)) continue;
       if (d2 < nd) { nd = d2; near = i; }
+      if (pips >= 160) continue;
+      pips++;
       edgePos(x, y, _ep);
       var pr = (1.6 + 1.6 * clamp(1 - Math.sqrt(d2) / 700, 0, 1)) * dpr;
       c.moveTo(_ep[0] + pr, _ep[1]); c.arc(_ep[0], _ep[1], pr, 0, TAU);
@@ -2240,6 +3236,8 @@
       x = (E.px[i] * ia + E.x[i] * a) * k + ox; y = (E.py[i] * ia + E.y[i] * a) * k + oy; r = E.r[i] * k;
       if (x > -r && x < cw + r && y > -r && y < chh + r) continue;
       if (!isDanger(S, i)) continue;
+      dx = E.x[i] - S.px; dy = E.y[i] - S.py;
+      if (dx * dx + dy * dy > 1400 * 1400) continue;
       var big = E.t[i] === T.WARDEN;
       edgePos(x, y, _ep);
       pointer(c, _ep[0], _ep[1], _ep[2], (big ? 11 : 8.5) * dpr * (1 + 0.18 * pulse), big ? P.danger : P.warm, 0.7 + 0.3 * pulse);
@@ -2261,24 +3259,51 @@
     c.globalAlpha = 1;
   }
   // the minimap: where it shows (CSS px) and its box in device px (pointers step around it)
+  // [x, y, w, h] in CSS px; the long side of the map gets the full size
   function radarBox() {
-    var vw = U.W / U.zoom, vh = U.H / U.zoom;
-    if (!U.prefs.radar || U.mode === 'home' || U.S.over || vw >= AW && vh >= AH) return null;
-    var sz = U.W >= 700 ? 84 : 64, x0 = U.W - 10 - sz, y0 = 54;
-    return [x0, y0, sz];
+    var vw = U.W / U.zoom, vh = U.H / U.zoom, S = U.S;
+    if (!U.prefs.radar || U.mode === 'home' || S.over || vw >= S.W && vh >= S.H) return null;
+    var sz = U.W >= 700 ? 104 : 80, l = Math.max(S.W, S.H), w = Math.round(sz * S.W / l), h = Math.round(sz * S.H / l);
+    return [U.W - 10 - w, 54, w, h];
+  }
+  // the terrain at minimap scale, drawn once per map / size / theme
+  function radarTerrain(S, w, h) {
+    var key = S.seed + ':' + S.map + ':' + w + 'x' + h + ':' + U.themeKey + ':' + U.dpr;
+    if (U.radarCv && U.radarKey === key) return U.radarCv;
+    var d = U.dpr, cv = U.radarCv || mkCanvas(1, 1), P = U.pal;
+    cv.width = Math.max(1, Math.round(w * d)); cv.height = Math.max(1, Math.round(h * d));
+    var c = cv.getContext('2d'), sc = w / S.W * d, i;
+    if (!c) return null;
+    c.clearRect(0, 0, cv.width, cv.height);
+    for (i = 0; i < S.nZ; i++) {
+      c.fillStyle = S.zK[i] === 1 ? P.mud : S.zK[i] === 2 ? P.grass : P.ember;
+      c.beginPath(); c.arc(S.zX[i] * sc, S.zY[i] * sc, Math.max(1, S.zR[i] * sc), 0, TAU); c.fill();
+    }
+    c.fillStyle = P.rockInk;
+    c.beginPath();
+    for (i = 0; i < S.nO; i++) {
+      var x = S.oX[i] * sc, y = S.oY[i] * sc, a = Math.max(0.8, S.oA[i] * sc);
+      if (S.oK[i]) { var b = Math.max(0.8, S.oB[i] * sc); c.rect(x - a, y - b, a * 2, b * 2); }
+      else { c.moveTo(x + a, y); c.arc(x, y, a, 0, TAU); }
+    }
+    c.fill();
+    U.radarCv = cv; U.radarKey = key;
+    return cv;
   }
   function drawRadar(c, S, a) {
     var b = radarBox();
     if (!b) return;
-    var P = U.pal, x0 = b[0], y0 = b[1], sz = b[2], sc = sz / AW, E = S.E, ia = 1 - a, i, x, y;
+    var P = U.pal, x0 = b[0], y0 = b[1], bw = b[2], bh = b[3], sc = bw / S.W, E = S.E, ia = 1 - a, i, x, y;
     c.globalAlpha = 1;
-    c.fillStyle = rgb(P.sf, P.dark ? 0.78 : 0.82);
-    c.fillRect(x0, y0, sz, sz);
-    c.lineWidth = 1; c.strokeStyle = P.wall; c.strokeRect(x0 + 0.5, y0 + 0.5, sz - 1, sz - 1);
+    c.fillStyle = rgb(P.sf, P.dark ? 0.8 : 0.85);
+    c.fillRect(x0, y0, bw, bh);
+    var tc = (S.nO || S.nZ) ? radarTerrain(S, bw, bh) : null;
+    if (tc) { c.globalAlpha = 0.9; c.drawImage(tc, x0, y0, bw, bh); c.globalAlpha = 1; }
+    c.lineWidth = 1; c.strokeStyle = P.wall; c.strokeRect(x0 + 0.5, y0 + 0.5, bw - 1, bh - 1);
     // your view
     var vw = U.W / U.zoom, vh = U.H / U.zoom;
-    var rx0 = clamp(U.cam.x - vw / 2, 0, AW) * sc + x0, ry0 = clamp(U.cam.y - vh / 2, 0, AH) * sc + y0;
-    var rx1 = clamp(U.cam.x + vw / 2, 0, AW) * sc + x0, ry1 = clamp(U.cam.y + vh / 2, 0, AH) * sc + y0;
+    var rx0 = clamp(U.cam.x - vw / 2, 0, S.W) * sc + x0, ry0 = clamp(U.cam.y - vh / 2, 0, S.H) * sc + y0;
+    var rx1 = clamp(U.cam.x + vw / 2, 0, S.W) * sc + x0, ry1 = clamp(U.cam.y + vh / 2, 0, S.H) * sc + y0;
     c.strokeStyle = P.faint; c.strokeRect(Math.round(rx0) + 0.5, Math.round(ry0) + 0.5, Math.max(1, Math.round(rx1 - rx0) - 1), Math.max(1, Math.round(ry1 - ry0) - 1));
     // spawn markers
     c.beginPath();
@@ -2287,15 +3312,15 @@
     // enemies: plain, then danger
     c.beginPath();
     for (i = 0; i < E.hi; i++) {
-      if (!E.on[i] || isDanger(S, i)) continue;
-      x = x0 + (E.px[i] * ia + E.x[i] * a) * sc; y = y0 + (E.py[i] * ia + E.y[i] * a) * sc;
-      c.rect(x - 1, y - 1, 2, 2);
+      if (!E.on[i] || isDanger(S, i) || E.t[i] === T.DELVER && E.st[i] === 0) continue;
+      x = x0 + E.x[i] * sc; y = y0 + E.y[i] * sc;
+      c.rect(x - 0.9, y - 0.9, 1.8, 1.8);
     }
     c.fillStyle = P.muted; c.fill();
     c.beginPath();
     for (i = 0; i < E.hi; i++) {
       if (!E.on[i] || !isDanger(S, i)) continue;
-      var rr = E.t[i] === T.WARDEN ? 3.5 : 1.8;
+      var rr = E.t[i] === T.WARDEN ? 3.5 : E.el[i] ? 2.4 : 1.8;
       x = x0 + (E.px[i] * ia + E.x[i] * a) * sc; y = y0 + (E.py[i] * ia + E.y[i] * a) * sc;
       c.moveTo(x + rr, y); c.arc(x, y, rr, 0, TAU);
     }
@@ -2332,6 +3357,17 @@
         var hf = 1 - E.a[i] / 0.8;
         c.globalAlpha = 0.2 + 0.5 * hf; c.strokeStyle = P.warm; c.lineWidth = Math.max(1.5, 2 * k);
         c.beginPath(); c.arc(x, y, r * (1.3 + hf * 0.9), 0, TAU); c.stroke();
+      } else if (ty === T.SPIRE && st === 1) {
+        // a sight line that tracks you, then locks (solid) just before the shot
+        var lock = E.b[i] <= 0.3, sl = 620 * k;
+        c.globalAlpha = lock ? 0.85 : 0.3 + 0.25 * pulse; c.strokeStyle = P.warm; c.lineWidth = Math.max(1, (lock ? 2.2 : 1.4) * k);
+        if (!lock) c.setLineDash([8 * k, 6 * k]);
+        c.beginPath(); c.moveTo(x + E.dx[i] * r, y + E.dy[i] * r); c.lineTo(x + E.dx[i] * sl, y + E.dy[i] * sl); c.stroke();
+        c.setLineDash([]);
+      } else if (ty === T.DELVER && st === 1) {
+        var sf = clamp(1 - E.b[i] / 0.75, 0, 1);
+        c.globalAlpha = 0.25 + 0.55 * sf; c.strokeStyle = P.warm; c.lineWidth = Math.max(1.5, 2.5 * k);
+        c.beginPath(); c.arc(x, y, r * (2.6 - 1.4 * sf), 0, TAU); c.stroke();
       } else if (ty === T.WARDEN && (st === 1 || st === 4 || st === 6)) {
         var tele = st === 1 ? 0.9 : st === 4 ? 0.6 : 0.7, wf = clamp(1 - E.b[i] / tele, 0, 1);
         c.strokeStyle = P.warm; c.lineWidth = Math.max(2, 3 * k);
@@ -2364,7 +3400,7 @@
     }
     c.globalAlpha = 1;
   }
-  var ROT = [true, false, false, true, false, false, false, true, false, false];
+  var ROT = [true, false, false, true, false, false, false, true, false, false, true, true, false];
   function drawEnemies(c, S, k, ox, oy, a) {
     var E = S.E, ia = 1 - a, cw = U.cv.width, chh = U.cv.height, spr = U.spr;
     // batched by kind, so each sprite is bound once in a row
@@ -2377,6 +3413,11 @@
         if (x < -hw || y < -hh || x > cw + hw || y > chh + hh) continue;
         var im = E.fl[i] > 0 ? fimg : img;
         if (ty === T.MOTH && E.st[i] === 1 && Math.sin(U.clock * 40) > 0) im = fimg;   // flicker before a dart
+        if (ty === T.DELVER && E.st[i] !== 2) {
+          // burrowed: a moving mound of earth; surfacing / digging: half in the ground
+          if (E.st[i] === 0) { mound(c, x, y, E.r[i] * k, i); continue; }
+          c.globalAlpha = E.st[i] === 1 ? 0.4 + 0.6 * clamp(1 - E.b[i] / 0.75, 0, 1) : clamp(E.b[i] / 0.45, 0.2, 1);
+        }
         if (rot) {
           var ang;
           if (ty === T.WARDEN) ang = U.clock * 0.6;
@@ -2386,20 +3427,42 @@
           c.setTransform(cs, sn, -sn, cs, x, y);
           c.drawImage(im, -hw, -hh);
         } else c.drawImage(im, x - hw, y - hh);
+        c.globalAlpha = 1;
       }
     }
     c.setTransform(1, 0, 0, 1, 0, 0);
+    // elites: a red ring that turns slowly
+    var P0 = U.pal, any = false;
+    c.beginPath();
+    for (var e = 0; e < E.hi; e++) {
+      if (!E.on[e] || !E.el[e]) continue;
+      var ex = (E.px[e] * ia + E.x[e] * a) * k + ox, ey = (E.py[e] * ia + E.y[e] * a) * k + oy, er = (E.r[e] + 5) * k;
+      if (ex < -er || ey < -er || ex > cw + er || ey > chh + er) continue;
+      for (var sgm = 0; sgm < 3; sgm++) { var s0 = U.clock * 1.4 + sgm * TAU / 3; c.moveTo(ex + Math.cos(s0) * er, ey + Math.sin(s0) * er); c.arc(ex, ey, er, s0, s0 + 1.4); }
+      any = true;
+    }
+    if (any) { c.lineWidth = Math.max(1.5, 2.2 * k); c.strokeStyle = P0.danger; c.stroke(); }
     // health bars for sturdy kinds that are hurt
     var P = U.pal;
     for (var j = 0; j < E.hi; j++) {
       if (!E.on[j]) continue;
       var t2 = E.t[j];
-      if ((t2 !== T.SLAB && t2 !== T.HIVE && t2 !== T.POD) || E.hp[j] >= E.max[j]) continue;
+      if ((t2 !== T.SLAB && t2 !== T.HIVE && t2 !== T.POD && !E.el[j]) || E.hp[j] >= E.max[j]) continue;
       var bx = (E.px[j] * ia + E.x[j] * a) * k + ox, by = (E.py[j] * ia + E.y[j] * a) * k + oy - (E.r[j] + 8) * k;
       var bw = E.r[j] * 1.6 * k, bh = Math.max(2, 2.5 * k);
       c.fillStyle = P.hpEmpty; c.fillRect(bx - bw / 2, by, bw, bh);
       c.fillStyle = P.ink[TYPES[t2].col]; c.fillRect(bx - bw / 2, by, bw * clamp(E.hp[j] / E.max[j], 0, 1), bh);
     }
+  }
+  function mound(c, x, y, r, i) {
+    var P = U.pal, w = Math.sin(U.clock * 9 + i) * 0.15;
+    c.globalAlpha = 0.55; c.fillStyle = P.mud;
+    c.beginPath(); c.ellipse(x, y, r * (1.25 + w), r * (0.8 - w), 0, 0, TAU); c.fill();
+    c.globalAlpha = 0.7; c.fillStyle = P.rockInk;
+    c.beginPath();
+    for (var q = 0; q < 3; q++) { var qa = U.clock * 5 + i + q * 2.1, qx = x + Math.cos(qa) * r * 0.6, qy = y + Math.sin(qa) * r * 0.4; c.moveTo(qx + r * 0.2, qy); c.arc(qx, qy, r * 0.2, 0, TAU); }
+    c.fill();
+    c.globalAlpha = 1;
   }
   function drawShots(c, S, k, ox, oy, a) {
     var B = S.B, Q = S.Q, ia = 1 - a, cw = U.cv.width, chh = U.cv.height, spr = U.spr;
@@ -2409,8 +3472,13 @@
       var x = (B.px[i] * ia + B.x[i] * a) * k + ox, y = (B.py[i] * ia + B.y[i] * a) * k + oy;
       if (x < -20 || y < -20 || x > cw + 20 || y > chh + 20) continue;
       var s = B.r[i] / base, im = (B.f[i] & 1) ? crit : img, w = im.width * s, h = im.height * s;
-      if (B.f[i] & 4) s *= 0.9;
-      var ang = Math.atan2(B.vy[i], B.vx[i]), cs = Math.cos(ang), sn = Math.sin(ang);
+      var ang = Math.atan2(B.vy[i], B.vx[i]);
+      if (B.f[i] & 8) { im = spr.shard; w = im.width * 1.3; h = im.height * 1.3; ang = U.clock * 18 + i; }
+      else if (B.f[i] & 16) {
+        c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 0.5; c.fillStyle = U.pal.warm;
+        c.beginPath(); c.arc(x - B.vx[i] / 430 * 9 * k, y - B.vy[i] / 430 * 9 * k, 4 * k, 0, TAU); c.fill(); c.globalAlpha = 1;
+      }
+      var cs = Math.cos(ang), sn = Math.sin(ang);
       c.setTransform(cs, sn, -sn, cs, x, y);
       c.drawImage(im, -w / 2, -h / 2, w, h);
     }
@@ -2437,7 +3505,23 @@
       }
       c.setTransform(1, 0, 0, 1, 0, 0);
     }
-    // magnet reach (faint) while gems are near
+    // drones
+    if (S.st.drones) {
+      var dp = [0, 0];
+      for (var dk = 0; dk < S.st.drones; dk++) {
+        X.dronePos(S, dk, dp);
+        var ddx = (dp[0] - S.px + plx) * k + ox, ddy = (dp[1] - S.py + ply) * k + oy, dr = 5 * k;
+        c.beginPath(); c.moveTo(ddx, ddy - dr); c.lineTo(ddx + dr, ddy); c.lineTo(ddx, ddy + dr); c.lineTo(ddx - dr, ddy); c.closePath();
+        c.fillStyle = P.dark ? rgb(P.sf) : '#fff'; c.fill(); c.lineWidth = Math.max(1.2, 1.6 * k); c.strokeStyle = P.accentInk; c.stroke();
+      }
+    }
+    // dash charges beyond the first: small dots under you
+    if (S.st.dashes > 1) {
+      for (var ci = 0; ci < S.st.dashes; ci++) {
+        c.beginPath(); c.arc(x + (ci - (S.st.dashes - 1) / 2) * 7 * k, y + r + 9 * k, 2.2 * k, 0, TAU);
+        c.fillStyle = ci < S.dashC ? P.accent : P.hpEmpty; c.fill();
+      }
+    }
     // dash cooldown ring
     if (S.dashCd > 0) {
       var frac = 1 - S.dashCd / S.st.dashCd;
@@ -2498,6 +3582,16 @@
         c.beginPath(); c.moveTo(x0, y0); c.lineTo(mx, my); c.lineTo(x1, y1); c.stroke();
       }
     }
+    var Bm = F.b;
+    if (Bm.n) {
+      c.lineCap = 'round';
+      for (i = 0; i < Bm.n; i++) {
+        var bf = Bm.l[i] / 0.22, bx0 = Bm.x0[i] * k + ox, by0 = Bm.y0[i] * k + oy, bx1 = Bm.x1[i] * k + ox, by1 = Bm.y1[i] * k + oy;
+        c.globalAlpha = 0.35 * bf; c.strokeStyle = U.pal.accent; c.lineWidth = Math.max(3, 14 * k * bf);
+        c.beginPath(); c.moveTo(bx0, by0); c.lineTo(bx1, by1); c.stroke();
+        c.globalAlpha = 0.9 * bf; c.strokeStyle = '#fff'; c.lineWidth = Math.max(1.5, 4 * k * bf); c.stroke();
+      }
+    }
     var D = F.d;
     if (D.n) {
       c.textAlign = 'center'; c.textBaseline = 'middle';
@@ -2547,7 +3641,9 @@
     }
     c.globalAlpha = 1;
     // wave + progress (center)
-    var cx = W / 2, wl = U.hud.wave !== S.wave ? (U.hud.wave = S.wave, U.hud.waveS = 'WAVE ' + S.wave) : U.hud.waveS;
+    var left = S.phase === PH.FIGHT ? X.waveLeft(S) : 0;
+    if (U.hud.wave !== S.wave || U.hud.left !== left) { U.hud.wave = S.wave; U.hud.left = left; U.hud.waveS = 'WAVE ' + S.wave + (left > 0 ? ' · ' + fmt(left) + ' LEFT' : ''); }
+    var cx = W / 2, wl = U.hud.waveS;
     hudText(c, wl, cx, pad + 10, 10, '600', P.muted, 'center');
     var bw = Math.min(140, W * 0.3), prog = X.progress(S);
     c.fillStyle = P.hpEmpty; c.fillRect(cx - bw / 2, pad + 15, bw, 3);
@@ -2578,7 +3674,10 @@
       c.globalAlpha = clamp(it / 0.4, 0, 1);
       hudText(c, 'Wave ' + S.wave, cx, H * 0.38, 22, '700', P.text, 'center');
       if (S.wave % 5 === 0) hudText(c, 'WARDEN', cx, H * 0.38 + 20, 10, '600', P.warm, 'center');
-      else if (S.wave === 1 && U.S.daily) hudText(c, 'DAILY · ' + U.S.modList.map(function (m) { return modById(m).name.toUpperCase(); }).join(' + '), cx, H * 0.38 + 20, 10, '600', P.muted, 'center');
+      else if (S.wave === 1) {
+        hudText(c, X.MAPS[S.map].name.toUpperCase(), cx, H * 0.38 + 20, 10, '600', P.accentInk, 'center');
+        if (U.S.daily) hudText(c, 'DAILY · ' + U.S.modList.map(function (m) { return modById(m).name.toUpperCase(); }).join(' + '), cx, H * 0.38 + 34, 10, '600', P.muted, 'center');
+      }
       c.globalAlpha = 1;
     }
     if (U.banner) {
@@ -2613,16 +3712,17 @@
       c.globalAlpha = 1;
     });
     // dash button with its cooldown ring
-    var db = dashBtn(), S = U.S, ready = S.dashCd <= 0;
+    var db = dashBtn(), S = U.S, ready = S.dashC > 0;
     c.globalAlpha = U.dashPtr !== -1 ? 0.9 : 0.6;
     c.fillStyle = ready ? P.accent : P.hpEmpty;
     c.beginPath(); c.arc(db.x, db.y, db.r, 0, TAU); c.fill();
-    if (!ready) {
-      c.strokeStyle = P.accent; c.lineWidth = 3;
+    if (S.dashCd > 0) {
+      c.strokeStyle = ready ? '#fff' : P.accent; c.lineWidth = 3;
       c.beginPath(); c.arc(db.x, db.y, db.r - 2, -Math.PI / 2, -Math.PI / 2 + TAU * (1 - S.dashCd / S.st.dashCd)); c.stroke();
     }
     c.globalAlpha = 1;
     hudText(c, 'DASH', db.x, db.y + 4, 10, '700', ready ? '#fff' : P.muted, 'center');
+    if (S.st.dashes > 1) hudText(c, '×' + S.dashC, db.x, db.y + 16, 9, '700', ready ? '#fff' : P.muted, 'center');
   }
   function dashBtn() {
     var r = 30, left = U.prefs.lefty;
@@ -2896,7 +3996,7 @@
   }
   function goHome() {
     U.S = idleRun(); U.camInit = false; U.mode = 'home'; U.hud = {};
-    U.fx.p.n = U.fx.r.n = U.fx.d.n = U.fx.a.n = 0; U.banner = null; U.bannerQ = [];
+    U.fx.p.n = U.fx.r.n = U.fx.d.n = U.fx.a.n = U.fx.b.n = 0; U.banner = null; U.bannerQ = [];
     syncHead(); render(1); showCard('home');
   }
   function hideCard() { U.card = null; U.ovl.style.display = 'none'; U.ovl.innerHTML = ''; }
@@ -2907,8 +4007,9 @@
     if (daily) { U.S = X.dailyRun(todayKey()); }
     else U.S = X.newRun({ seed: (Math.random() * 4294967296) >>> 0, diff: P.diff, loadout: lo });
     U.runDaily = !!daily;
+    layout();   // the far view depends on the map's size
     U.acc = 0; U.overT = 0; U.camInit = false; U.heldN = -1; U.newAch = [];
-    U.fx.p.n = U.fx.r.n = U.fx.d.n = U.fx.a.n = 0; U.banner = null; U.bannerQ = []; U.shake = 0; U.flash = 0;
+    U.fx.p.n = U.fx.r.n = U.fx.d.n = U.fx.a.n = U.fx.b.n = 0; U.banner = null; U.bannerQ = []; U.shake = 0; U.flash = 0;
     U.hud = {};
     refreshHeld();
     U.snd.ensure();
@@ -2991,7 +4092,7 @@
     for (var u = 0; u < UPS.length; u++) {
       if (!S.up[u]) continue;
       var U2 = UPS[u];
-      out.push('<span class="ar-chip" title="' + esc(U2.name + ' — ' + U2.desc) + '">' + iconTile(U2) + (withNames ? '<span>' + esc(U2.name) + '</span>' : '') + (S.up[u] > 1 ? '<b>' + S.up[u] + '</b>' : '') + '</span>');
+      out.push('<span class="ar-chip' + (U2.cat === 'pact' ? ' pact' : '') + '" title="' + esc(U2.name + ' — ' + U2.desc + (U2.down ? '; ' + U2.down : '')) + '">' + iconTile(U2) + (withNames ? '<span>' + esc(U2.name) + '</span>' : '') + (S.up[u] > 1 ? '<b>' + S.up[u] + '</b>' : '') + '</span>');
     }
     return out.length ? '<div class="ar-chips">' + out.join('') + '</div>' : '<div class="ar-note">No upgrades yet — they come after each wave.</div>';
   }
@@ -3023,11 +4124,15 @@
     var S = U.S, cost = X.rerollCost(S), can = S.scrap >= cost;
     var cards = '';
     for (var k = 0; k < S.nOff; k++) {
-      var u = UPS[S.offers[k]], lv = S.up[u.i];
-      cards += '<button type="button" class="ar-up r' + u.rar + '" data-a="pick" data-v="' + k + '">' +
+      var u = UPS[S.offers[k]], lv = S.up[u.i], kind = u.cat ? X.CATS[u.cat] : X.RARITY[u.rar].name;
+      var body = u.cat === 'pact'
+        ? '<span class="ar-ud ar-upl"><b aria-hidden="true">+</b> ' + esc(u.desc) + '</span><span class="ar-ud ar-dn"><b aria-hidden="true">−</b> ' + esc(u.down) + '</span>'
+        : '<span class="ar-ud">' + esc(u.desc) + '</span>' + (u.cat === 'evo' ? '<span class="ar-ud ar-req">Evolves ' + u.req.map(function (r) { return esc(UPS[X.UP[r[0]]].name); }).join(' + ') + '</span>' : '');
+      cards += '<button type="button" class="ar-up r' + u.rar + (u.cat ? ' c-' + u.cat : '') + '" data-a="pick" data-v="' + k + '"' +
+        (u.cat === 'pact' ? ' aria-label="' + esc(u.name + ', pact: ' + u.desc + '. Downside: ' + u.down) + '"' : '') + '>' +
         '<span class="ar-key" aria-hidden="true">' + (k + 1) + '</span>' + iconTile(u, 'big') +
-        '<span class="ar-ut"><span class="ar-un">' + esc(u.name) + '</span><span class="ar-ur">' + X.RARITY[u.rar].name + (u.id === 'patch' ? '' : ' · ' + (lv ? 'Lv ' + lv + ' → ' + (lv + 1) : 'New')) + '</span>' +
-        '<span class="ar-ud">' + esc(u.desc) + '</span></span></button>';
+        '<span class="ar-ut"><span class="ar-un">' + esc(u.name) + '</span><span class="ar-ur">' + kind + (u.id === 'patch' ? '' : ' · ' + (lv ? 'Lv ' + lv + ' → ' + (lv + 1) : 'New')) + '</span>' +
+        body + '</span></button>';
     }
     return '<div class="ar-card ar-pick">' +
       '<div class="ar-row"><div>' + micro('Wave ' + (S.wave) + ' cleared') + '<div class="ar-v">' + fmt(S.score) + '</div></div>' +
@@ -3068,7 +4173,7 @@
       return '<span class="ar-pill ok">' + esc(a.name) + (lo ? ' · ' + esc(lo.name) + ' loadout' : '') + '</span>';
     }).join('') + '</div></div>' : '';
     return '<div class="ar-card ar-over">' +
-      micro(run.daily ? 'Daily challenge · ' + esc(prettyDay(run.daily)) : 'Run over · ' + X.DIFFS[run.diff].name + ' · ' + esc(loById(run.lo).name)) +
+      micro((run.daily ? 'Daily challenge · ' + esc(prettyDay(run.daily)) : 'Run over · ' + X.DIFFS[run.diff].name + ' · ' + esc(loById(run.lo).name)) + ' · ' + esc(X.MAPS[S.map].name)) +
       '<div class="ar-row"><div class="ar-big">' + fmt(run.s) + '</div>' + tag + '</div>' +
       '<div class="ar-stats four">' +
         '<div><div class="ar-h">Wave</div><div class="ar-v">' + run.w + '</div></div>' +
@@ -3128,9 +4233,9 @@
       toggleRow('autoAim', 'Auto-aim', 'Aim at the nearest enemy when you aren’t aiming.') +
       toggleRow('lefty', 'Left-handed sticks', 'Aim on the left, move on the right.') +
       micro('View') +
-      seg('View', [['view', 'auto', 'Auto'], ['view', 'full', 'Full arena'], ['view', 'close', 'Close']], P.view) +
-      '<p class="ar-note">' + (P.view === 'auto' ? 'Auto follows you up close on small screens and shows the wide view otherwise.' : P.view === 'full' ? 'The whole arena at once. Small on a phone.' : 'Zoomed in and following you; arrows at the edges point to what’s off screen.') + '</p>' +
-      toggleRow('radar', 'Minimap', 'A small map of the arena in the corner when you can’t see all of it.') +
+      seg('View', [['view', 'auto', 'Auto'], ['view', 'full', 'Far'], ['view', 'close', 'Close']], P.view) +
+      '<p class="ar-note">' + (P.view === 'auto' ? 'Auto follows you up close on small screens and shows the wide view otherwise.' : P.view === 'full' ? 'Pulled far back: a lot more of the map at once. Small on a phone.' : 'Zoomed in and following you; arrows at the edges point to what’s off screen.') + '</p>' +
+      toggleRow('radar', 'Minimap', 'A small map of the whole map, terrain and all, in the corner.') +
       micro('Feedback') +
       toggleRow('shake', 'Screen shake', U.rm ? 'Off while your device asks for reduced motion.' : '') +
       toggleRow('nums', 'Damage numbers', '') +
@@ -3145,14 +4250,27 @@
   function cardHelp() {
     return '<div class="ar-card ar-help">' +
       '<div class="ar-row"><div class="ar-title sm">How to play</div><button type="button" class="ar-lnk" data-a="back">Back</button></div>' +
-      '<p>Survive each wave. Enemies come in from the edges behind a <b class="warm">warm marker</b>; anything warm is danger: shots, warning lanes, glows. Collect <b class="gem">scrap</b> to reroll upgrades. Quick kills build your multiplier; a hit resets it. When the view is close, dots at the edge show what’s out of sight, an arrow marks the nearest, and warm arrows mark what’s about to hurt.</p>' +
+      '<p>Survive each wave. Enemies come in around you behind a <b class="warm">warm marker</b>; anything warm is danger: shots, warning lanes, sight lines, glows. Collect <b class="gem">scrap</b> to reroll upgrades. Quick kills build your multiplier; a hit resets it. Dots at the edge show what’s out of sight, an arrow marks the nearest, and warm arrows mark what’s about to hurt. Enemies ringed in red are elites: tougher, worth more.</p>' +
+      '<p>Each run is on a map drawn from its seed (' + X.MAPS.filter(function (m) { return m.id !== 'classic'; }).map(function (m) { return esc(m.name); }).join(', ') + '). <b>Rocks and walls</b> block you, enemies and shots; enemies path around them. <b>Mud</b> slows everyone. <b>Tall grass</b> slows you a little, but shooters can’t pick you out from afar. <b>Embers</b> burn enemies, and you if you linger.</p>' +
       '<div class="ar-keys">' +
         '<div><b>Keyboard + mouse</b> WASD move · mouse aim · hold left button to fire (or F for auto-fire) · Space / Shift / right button dash · P or Esc pause · 1 2 3 pick, R reroll</div>' +
         '<div><b>Touch</b> left half moves, right half aims and fires while held · Dash button · auto-aim and a left-handed swap in Settings</div>' +
         '<div><b>Gamepad</b> left stick move · right stick aim (push it to fire) · right trigger fire · A or a bumper dash · Start pause</div>' +
       '</div>' +
       micro('Who you’ll meet') + '<ul class="ar-legend">' + legendHtml() + '</ul>' +
+      micro('Upgrades') + upgradeListHtml() +
     '</div>';
+  }
+  function upgradeListHtml() {
+    var groups = [['', 'Upgrades', 'Stack them for a stronger gun and body.'], ['wpn', 'Weapons', 'Each works on its own, alongside your gun.'],
+      ['pact', 'Pacts', 'A real upside with a real downside. Offered from wave 2.'], ['evo', 'Evolutions', 'Offered only once you hold both halves.']];
+    return groups.map(function (g) {
+      var items = UPS.filter(function (u) { return u.cat === g[0]; }).map(function (u) {
+        return '<li>' + iconTile(u) + '<span><b>' + esc(u.name) + '</b> ' + esc(u.desc) + (u.down ? ' <span class="ar-dn">− ' + esc(u.down) + '</span>' : '') +
+          (u.req ? ' <i>(' + u.req.map(function (r) { return esc(UPS[X.UP[r[0]]].name) + (r[1] > 1 ? ' ' + r[1] : ''); }).join(' + ') + ')</i>' : '') + '</span></li>';
+      }).join('');
+      return '<details class="ar-upl"><summary>' + esc(g[1]) + ' · ' + UPS.filter(function (u) { return u.cat === g[0]; }).length + '<i>' + esc(g[2]) + '</i></summary><ul>' + items + '</ul></details>';
+    }).join('');
   }
   function showCard(name) {
     if (!U) return;
@@ -3237,9 +4355,10 @@
   function idleRun() {
     var S = X.newRun({ seed: 3 });
     S.phase = PH.FIGHT; S.planI = S.planLen;
-    var pts = [[T.NIB, -150, -60], [T.MOTE, -110, -110], [T.MOTE, -90, -95], [T.LAMP, 170, -120], [T.POD, 140, 110], [T.SLAB, -170, 120], [T.MOTH, 60, -170], [T.RAM, 210, 30]];
+    var pts = [[T.NIB, -150, -60], [T.MOTE, -110, -110], [T.MOTE, -90, -95], [T.LAMP, 170, -120], [T.POD, 140, 110], [T.SLAB, -170, 120], [T.MOTH, 60, -170], [T.RAM, 210, 30],
+      [T.GNAT, -40, 190], [T.GNAT, -25, 205], [T.GNAT, -55, 210], [T.SPIRE, 260, -40]];
     pts.forEach(function (p) {
-      var i = X.spawnEnemy(S, p[0], AW / 2 + p[1], AH / 2 + p[2], false);
+      var i = X.spawnEnemy(S, p[0], S.sx + p[1], S.sy + p[2], false);
       if (i >= 0) { S.E.vx[i] = -p[1]; S.E.vy[i] = -p[2]; }
     });
     return S;

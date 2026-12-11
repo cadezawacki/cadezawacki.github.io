@@ -28,31 +28,33 @@ function quiet(S) {
   S.E.spd[i] = 0; S.E.hp[i] = S.E.max[i] = 1e9;
   return i;
 }
+// the legacy tests below use the open 960-unit 'classic' ring, whose geometry they rely on
+function classic(o) { o = o || {}; if (o.map == null) o.map = 'classic'; return E.newRun(o); }
 function runTicks(S, n, inputFn) { for (var t = 0; t < n && !S.over; t++) E.step(S, inputFn(S, t)); return S; }
 
 // ---------------------------------------------------------------------------
 section('determinism');
 (function () {
-  var a = runTicks(E.newRun({ seed: 12345, diff: 'normal' }), 5000, scripted(99));
-  var b = runTicks(E.newRun({ seed: 12345, diff: 'normal' }), 5000, scripted(99));
+  var a = runTicks(classic({ seed: 12345, diff: 'normal' }), 5000, scripted(99));
+  var b = runTicks(classic({ seed: 12345, diff: 'normal' }), 5000, scripted(99));
   eq(E.stateHash(a), E.stateHash(b), 'same seed + same inputs → same hash after 5000 ticks');
   eq(a.tick, b.tick, 'same tick count');
   ok(a.kills > 0, 'the scripted run killed something (' + a.kills + ')');
-  var c = runTicks(E.newRun({ seed: 12346, diff: 'normal' }), 5000, scripted(99));
+  var c = runTicks(classic({ seed: 12346, diff: 'normal' }), 5000, scripted(99));
   ok(E.stateHash(c) !== E.stateHash(a), 'a different seed diverges');
-  var d = runTicks(E.newRun({ seed: 12345, diff: 'normal' }), 5000, scripted(100));
+  var d = runTicks(classic({ seed: 12345, diff: 'normal' }), 5000, scripted(100));
   ok(E.stateHash(d) !== E.stateHash(a), 'different inputs diverge');
   // the bot (input derived from state) is deterministic too, across difficulties, loadouts and mods
   ['easy', 'normal', 'hard'].forEach(function (df) {
-    var mk = function () { return E.newRun({ seed: 777, diff: df, loadout: 'guard', mods: ['swarm', 'lucky'] }); };
+    var mk = function () { return classic({ seed: 777, diff: df, loadout: 'guard', mods: ['swarm', 'lucky'] }); };
     var inp = E.newInput(), bot = function (S) { return E.botInput(S, inp); };
     var x = runTicks(mk(), 5000, bot), y = runTicks(mk(), 5000, bot);
     eq(E.stateHash(x), E.stateHash(y), 'bot run deterministic on ' + df);
   });
   // stepping in two chunks equals stepping in one
-  var e1 = E.newRun({ seed: 5, diff: 'hard' }), f1 = scripted(3);
+  var e1 = classic({ seed: 5, diff: 'hard' }), f1 = scripted(3);
   runTicks(e1, 2500, f1);
-  var e2 = E.newRun({ seed: 5, diff: 'hard' }), f2 = scripted(3), t2 = 0;
+  var e2 = classic({ seed: 5, diff: 'hard' }), f2 = scripted(3), t2 = 0;
   for (; t2 < 2500 && !e2.over; t2++) E.step(e2, f2(e2, t2));
   eq(E.stateHash(e1), E.stateHash(e2), 'chunked stepping matches');
   // the step allocates nothing that grows: pools stay within their caps
@@ -64,7 +66,7 @@ section('spatial hash vs brute force');
 (function () {
   var r = lcg(42), mismatches = 0, queries = 0, kinds = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
   for (var trial = 0; trial < 12; trial++) {
-    var S = E.newRun({ seed: 1000 + trial });
+    var S = classic({ seed: 1000 + trial });
     var n = 40 + Math.floor(r() * 260);
     for (var i = 0; i < n; i++) E.spawnEnemy(S, kinds[Math.floor(r() * kinds.length)], r() * E.AW, r() * E.AH, false);
     // kill a few to leave holes
@@ -81,7 +83,7 @@ section('spatial hash vs brute force');
   }
   eq(mismatches, 0, 'grid query equals brute force over ' + queries + ' queries');
   // every overlapping pair is found by querying each enemy with its own radius
-  var S2 = E.newRun({ seed: 9 }), rr = lcg(7);
+  var S2 = classic({ seed: 9 }), rr = lcg(7);
   for (var j = 0; j < 220; j++) E.spawnEnemy(S2, Math.floor(rr() * 10), rr() * E.AW, rr() * E.AH, false);
   E.gridBuild(S2);
   var pairsGrid = 0, pairsBrute = 0, b2 = new Int16Array(E.EMAX);
@@ -102,7 +104,7 @@ section('spatial hash vs brute force');
 section('collisions');
 (function () {
   // a shot hits the enemy in its path; pierce passes through
-  var S = E.newRun({ seed: 3 });
+  var S = classic({ seed: 3 });
   S.phase = E.PH.FIGHT; S.planI = S.planLen;   // nothing else spawns
   var a = E.spawnEnemy(S, E.T.SLAB, 600, 480, false), b = E.spawnEnemy(S, E.T.SLAB, 700, 480, false);
   var hp0 = S.E.hp[a];
@@ -112,14 +114,14 @@ section('collisions');
   near(hp0 - S.E.hp[a], 10, 1e-9, 'each enemy hit once by one shot');
   eq(S.dmgBy[0], 20, 'damage by source counted');
   // without pierce it stops at the first
-  var S2 = E.newRun({ seed: 3 });
+  var S2 = classic({ seed: 3 });
   S2.phase = E.PH.FIGHT; S2.planI = S2.planLen;
   var c = E.spawnEnemy(S2, E.T.SLAB, 600, 480, false), d = E.spawnEnemy(S2, E.T.SLAB, 700, 480, false);
   E.addBullet(S2, 540, 480, 640, 0, 4, 10, 1, 0, 0, 0, 0);
   for (t = 0; t < 40; t++) E.step(S2, E.newInput());
   ok(S2.E.hp[c] < S2.E.max[c] && S2.E.hp[d] === S2.E.max[d], 'a plain shot stops at the first enemy');
   // ricochet: a shot fired at the wall comes back
-  var S3 = E.newRun({ seed: 3 });
+  var S3 = classic({ seed: 3 });
   quiet(S3);
   var i3 = E.addBullet(S3, 900, 200, 640, 0, 4, 10, 2, 0, 1, 0, 0);
   for (t = 0; t < 10; t++) E.step(S3, E.newInput());
@@ -128,7 +130,7 @@ section('collisions');
   for (t = 0; t < 10; t++) E.step(S3, E.newInput());
   ok(!S3.B.on[i4] || S3.B.vx[i4] > 0, 'without ricochet the wall ends the shot');
   // enemy shot hurts; dash i-frames and invulnerability protect
-  var S4 = E.newRun({ seed: 4, diff: 'normal' });
+  var S4 = classic({ seed: 4, diff: 'normal' });
   quiet(S4);
   var hp = S4.hp;
   var qi = (function () { var Q = S4.Q, i = Q.free[--Q.nFree]; Q.on[i] = 1; Q.hi = Math.max(Q.hi, i + 1); Q.x[i] = Q.px[i] = S4.px + 40; Q.y[i] = Q.py[i] = S4.py; Q.vx[i] = -200; Q.vy[i] = 0; Q.r[i] = 5; Q.l[i] = 3; return i; })();
@@ -136,7 +138,7 @@ section('collisions');
   eq(S4.hp, hp - 1, 'an enemy shot costs 1 HP');
   ok(!S4.Q.on[qi], 'the shot is spent');
   ok(S4.inv > 0, 'brief invulnerability after a hit');
-  var S5 = E.newRun({ seed: 4 });
+  var S5 = classic({ seed: 4 });
   S5.phase = E.PH.FIGHT; S5.planI = S5.planLen;
   var e5 = E.spawnEnemy(S5, E.T.NIB, S5.px + 30, S5.py, false);
   var inp = E.newInput(); inp.dash = true; inp.mx = 1;
@@ -145,7 +147,7 @@ section('collisions');
   eq(S5.hp, S5.st.maxHp, 'no damage while dashing through an enemy');
   ok(S5.E.on[e5], 'enemy still there');
   // contact damage when standing still next to an enemy
-  var S6 = E.newRun({ seed: 6 });
+  var S6 = classic({ seed: 6 });
   S6.phase = E.PH.FIGHT; S6.planI = S6.planLen;
   E.spawnEnemy(S6, E.T.NIB, S6.px + 60, S6.py, false);
   for (t = 0; t < 120; t++) E.step(S6, E.newInput());
@@ -202,10 +204,12 @@ section('upgrades and stacking');
   E.UPGRADES.forEach(function (u, i) { all[i] = Math.min(u.max, 6); });
   var mx = E.computeStats(all, 'keen', { rapid: true, glass: true }, 'hard');
   ok(Object.keys(mx).every(function (k) { return isFinite(mx[k]); }), 'all stats finite when maxed');
-  ok(mx.crit <= 0.6, 'crit capped at 60%');
+  ok(mx.crit <= 0.6 + 0.25 + 0.2 + 1e-9, 'crit capped (60%, more only with Wild Card / Hunter\'s Mark)');
+  var mx0 = E.computeStats(new Uint8Array(E.UPGRADES.length).map(function (v, i) { return E.UPGRADES[i].id === 'crit' ? 20 : 0; }), 'keen', {}, 'hard');
+  ok(mx0.crit <= 0.6, 'crit capped at 60% from Keen Edge alone');
 
   // offers: three distinct, nothing maxed, Patch Kit only when hurt; picking applies
-  var S = E.newRun({ seed: 2024 });
+  var S = classic({ seed: 2024 });
   S.phase = E.PH.CLEAR; S.phT = 0;
   E.step(S, E.newInput());
   eq(S.phase, E.PH.PICK, 'clear → pick');
@@ -221,14 +225,14 @@ section('upgrades and stacking');
   eq(S.wave, w0 + 1, 'picking starts the next wave');
   eq(S.phase, E.PH.INTRO, 'next wave intro');
   // maxed upgrades are never offered
-  var S2 = E.newRun({ seed: 1 });
+  var S2 = classic({ seed: 1 });
   E.UPGRADES.forEach(function (u, i) { if (u.id !== 'rate' && u.id !== 'dmg' && u.id !== 'crit' && u.id !== 'patch') S2.up[i] = u.max; });
   S2.phase = E.PH.CLEAR; S2.phT = 0;
   E.step(S2, E.newInput());
   var ids = []; for (k = 0; k < S2.nOff; k++) ids.push(E.UPGRADES[S2.offers[k]].id);
   eq(ids.sort().join(','), 'crit,dmg,rate', 'only upgrades below their cap are offered');
   // reroll costs scrap and changes the offers deterministically
-  var S3 = E.newRun({ seed: 55 }), S3b = E.newRun({ seed: 55 });
+  var S3 = classic({ seed: 55 }), S3b = classic({ seed: 55 });
   [S3, S3b].forEach(function (s) { s.scrap = 100; s.phase = E.PH.CLEAR; s.phT = 0; E.step(s, E.newInput()); });
   var before = Array.prototype.slice.call(S3.offers).join(',');
   inp = E.newInput(); inp.pick = 3;
@@ -245,12 +249,12 @@ section('upgrades and stacking');
   [D1, D2].forEach(function (s) { s.phase = E.PH.CLEAR; s.phT = 0; E.step(s, E.newInput()); });
   eq(Array.prototype.slice.call(D1.offers).join(','), Array.prototype.slice.call(D2.offers).join(','), 'daily offers are the same for everyone');
   // Vigor heals; Aegis absorbs a hit; Mend heals after N kills
-  var S4 = E.newRun({ seed: 8 });
+  var S4 = classic({ seed: 8 });
   S4.hp = 3; S4.phase = E.PH.PICK; S4.nOff = 1; S4.offers[0] = E.UP.hp;
   E.choose(S4, 0);
   eq(S4.st.maxHp, 7, 'Vigor raised max HP');
   eq(S4.hp, 4, 'Vigor healed 1');
-  var S5 = E.newRun({ seed: 8 });
+  var S5 = classic({ seed: 8 });
   S5.phase = E.PH.PICK; S5.nOff = 1; S5.offers[0] = E.UP.aegis;
   E.choose(S5, 0);
   eq(S5.aeg, 1, 'Aegis charge ready');
@@ -259,7 +263,7 @@ section('upgrades and stacking');
   E.step(S5, E.newInput());
   eq(S5.hp, S5.st.maxHp, 'Aegis took the hit');
   eq(S5.aeg, 0, 'Aegis spent');
-  var S6 = E.newRun({ seed: 8 });
+  var S6 = classic({ seed: 8 });
   S6.up[E.UP.mend] = 1; S6.st = E.computeStats(S6.up, 'std', {}, 'normal'); S6.hp = 2;
   S6.phase = E.PH.FIGHT; S6.planI = S6.planLen;
   for (k = 0; k < 30; k++) { var j = E.spawnEnemy(S6, E.T.MOTE, 100 + k * 20, 100, false); S6.E.hp[j] = 0.5; E.addBullet(S6, 100 + k * 20, 140, 0, -600, 4, 10, 1, 0, 0, 0, 0); }
@@ -267,7 +271,7 @@ section('upgrades and stacking');
   eq(S6.kills, 30, '30 kills');
   eq(S6.hp, 3, 'Mend healed 1 after 30 kills');
   // orbit shards hit enemies near you
-  var S7 = E.newRun({ seed: 8, loadout: 'guard' });
+  var S7 = classic({ seed: 8, loadout: 'guard' });
   S7.phase = E.PH.FIGHT; S7.planI = S7.planLen;
   var p = [0, 0]; E.orbitPos(S7, 0, p);
   var e7 = E.spawnEnemy(S7, E.T.SLAB, p[0], p[1], false);
@@ -292,14 +296,14 @@ section('wave director');
     prev = { easy: be, normal: bn, hard: bh };
     ok(E.waveCap(w, 'normal') >= E.waveCap(w, 'easy'), 'cap easy ≤ normal');
   }
-  eq(E.waveBudget(1, 'normal'), 16, 'wave 1 normal budget');
-  eq(E.waveBudget(10, 'normal'), 99, 'wave 10 normal budget');
-  eq(E.waveBudget(20, 'hard'), 335, 'wave 20 hard budget');
+  eq(E.waveBudget(1, 'normal'), 17, 'wave 1 normal budget');
+  eq(E.waveBudget(10, 'normal'), 150, 'wave 10 normal budget');
+  eq(E.waveBudget(20, 'hard'), 689, 'wave 20 hard budget');
   ok(E.waveGap(30, 'normal') < E.waveGap(1, 'normal'), 'groups come faster later');
   // plans: spend the budget (within a group), only unlocked kinds, a Warden every fifth wave
   ['easy', 'normal', 'hard'].forEach(function (df) {
     for (var seed = 1; seed <= 6; seed++) {
-      var S = E.newRun({ seed: seed * 31, diff: df });
+      var S = classic({ seed: seed * 31, diff: df });
       for (var w = 1; w <= 25; w++) {
         S.wave = w; E.planWave(S);
         var sum = E.planSummary(S), boss = w % 5 === 0, budget = E.waveBudget(w, df) * (boss ? 0.5 : 1);
@@ -314,26 +318,26 @@ section('wave director');
     }
   });
   // the mix shifts: heavy kinds appear later, more of everything on harder settings
-  function avgEnemies(df, w) { var t = 0; for (var s = 1; s <= 20; s++) { var S = E.newRun({ seed: s, diff: df }); S.wave = w; E.planWave(S); t += E.planSummary(S).enemies; } return t / 20; }
+  function avgEnemies(df, w) { var t = 0; for (var s = 1; s <= 20; s++) { var S = classic({ seed: s, diff: df }); S.wave = w; E.planWave(S); t += E.planSummary(S).enemies; } return t / 20; }
   ok(avgEnemies('hard', 8) > avgEnemies('normal', 8) && avgEnemies('normal', 8) > avgEnemies('easy', 8), 'more enemies on harder settings');
   ok(avgEnemies('normal', 16) > avgEnemies('normal', 4) * 2, 'many more enemies later');
-  var S1 = E.newRun({ seed: 1 }); S1.wave = 1; E.planWave(S1);
+  var S1 = classic({ seed: 1 }); S1.wave = 1; E.planWave(S1);
   var k1 = Object.keys(E.planSummary(S1).byType);
   ok(k1.every(function (k) { return k === 'nib' || k === 'mote'; }), 'wave 1 is Nibs and Motes only');
   // Swarm Day: motes cost half
   eq(E.typeCost(E.T.MOTE, { swarm: true }), 0.5, 'Swarm Day mote cost');
   // stats scale with the wave
-  var Sa = E.newRun({ seed: 1 }), Sb = E.newRun({ seed: 1 });
+  var Sa = classic({ seed: 1 }), Sb = classic({ seed: 1 });
   Sb.wave = 12;
   var ia = E.spawnEnemy(Sa, E.T.NIB, 100, 100), ib = E.spawnEnemy(Sb, E.T.NIB, 100, 100);
   ok(Sb.E.max[ib] > Sa.E.max[ia] * 1.8, 'enemy HP grows with the wave');
   ok(Sb.E.spd[ib] > Sa.E.spd[ia], 'enemy speed grows with the wave');
-  var Sh = E.newRun({ seed: 1, diff: 'hard' }), Se = E.newRun({ seed: 1, diff: 'easy' });
+  var Sh = classic({ seed: 1, diff: 'hard' }), Se = classic({ seed: 1, diff: 'easy' });
   ok(Sh.E.max[E.spawnEnemy(Sh, E.T.NIB, 1, 1)] > Se.E.max[E.spawnEnemy(Se, E.T.NIB, 1, 1)], 'harder settings, tougher enemies');
   // fair spawning: markers appear far from you; enemies never materialize on top of you
   var closest = 1e9, closestMarker = 1e9, warns = 0, inp = E.newInput();
   for (var seed = 1; seed <= 4; seed++) {
-    var S = E.newRun({ seed: seed, diff: 'hard' });
+    var S = classic({ seed: seed, diff: 'hard' });
     while (!S.over && S.wave <= 8) {
       E.botInput(S, inp); E.step(S, inp);
       for (var e = 0; e < S.nev; e++) {
@@ -347,7 +351,7 @@ section('wave director');
   ok(closest >= 140, 'no group materializes within 140 of you (closest ' + Math.round(closest) + ')');
   ok(closestMarker >= 140, 'markers are never placed on you (closest ' + Math.round(closestMarker) + ')');
   // telegraphs: a Ram winds up before it charges
-  var R = E.newRun({ seed: 3 });
+  var R = classic({ seed: 3 });
   R.phase = E.PH.FIGHT; R.planI = R.planLen;
   var ri = E.spawnEnemy(R, E.T.RAM, R.px + 200, R.py, false), windup = 0, charged = false;
   for (var t = 0; t < 400 && R.E.on[ri]; t++) {
@@ -358,7 +362,7 @@ section('wave director');
   ok(charged, 'the Ram charges');
   ok(windup >= 0.8 * 60, 'after a wind-up of at least 0.8 s (' + windup + ' ticks)');
   // the Warden telegraphs every attack
-  var W = E.newRun({ seed: 11 });
+  var W = classic({ seed: 11 });
   W.wave = 5; W.phase = E.PH.FIGHT; W.planI = W.planLen;
   var wi = E.spawnEnemy(W, E.T.WARDEN, 480, 200, false), teles = 0, attacks = 0, pats = {};
   for (t = 0; t < 60 * 30; t++) {
@@ -380,13 +384,13 @@ section('bot plays waves 1–5 on easy');
 (function () {
   var inp = E.newInput(), seeds = 12, survived = 0, hardSurvivedTo10 = 0;
   for (var s = 1; s <= seeds; s++) {
-    var S = E.newRun({ seed: s * 7919, diff: 'easy' });
+    var S = classic({ seed: s * 7919, diff: 'easy' });
     while (!S.over && S.wave <= 5 && S.tick < 60 * 60 * 10) { E.botInput(S, inp); E.step(S, inp); }
     if (!S.over && S.wave > 5) survived++;
   }
   ok(survived >= 1, 'the bot survives waves 1–5 on easy at least sometimes (' + survived + '/' + seeds + ')');
   for (s = 1; s <= 4; s++) {
-    var H = E.newRun({ seed: s * 104729, diff: 'hard' });
+    var H = classic({ seed: s * 104729, diff: 'hard' });
     while (!H.over && H.wave <= 14 && H.tick < 60 * 60 * 30) { E.botInput(H, inp); E.step(H, inp); }
     if (!H.over) hardSurvivedTo10++;
   }
@@ -496,7 +500,7 @@ section('view and camera');
 
 section('auto-aim prefers what you can see');
 (function () {
-  var S = E.newRun({ seed: 8, diff: 'normal' });
+  var S = classic({ seed: 8, diff: 'normal' });
   quiet(S);
   S.px = 480; S.py = 480; S.inv = 1e9;
   var a = E.spawnEnemy(S, E.T.SLAB, 480 + 200, 480, false);   // nearer, off to the side (off screen)
@@ -519,7 +523,7 @@ section('auto-aim prefers what you can see');
 section('spawns in view wait to be seen');
 (function () {
   function withMarker(x, y, warn) {
-    var S = E.newRun({ seed: 21, diff: 'normal' });
+    var S = classic({ seed: 21, diff: 'normal' });
     quiet(S); S.px = 480; S.py = 480; S.inv = 1e9;
     S.nMark = 1; S.mX[0] = x; S.mY[0] = y; S.mT[0] = S.mT0[0] = warn; S.mTy[0] = E.T.NIB; S.mN[0] = 1; S.mTr[0] = 0; S.mS[0] = 0; S.pend = 1;
     return S;
@@ -548,7 +552,7 @@ section('fair spawns with the close camera');
   var vz = E.viewZoom('auto', 360, 660), vw = 360 / vz.zoom, vh = 660 / vz.zoom;
   var seen = 0, inViewSpawns = 0, unfair = 0, tooClose = 0, spawns = 0, survived = 0;
   function play(seed, diff, maxWave, maxTicks) {
-    var S = E.newRun({ seed: seed, diff: diff }), inp = E.newInput(), cam = E.camSnap(E.newCam(), S.px, S.py, vw, vh);
+    var S = classic({ seed: seed, diff: diff }), inp = E.newInput(), cam = E.camSnap(E.newCam(), S.px, S.py, vw, vh);
     var mx = new Float64Array(64), my = new Float64Array(64), ms = new Float64Array(64), mtr = new Uint8Array(64);
     while (!S.over && S.wave <= maxWave && S.tick < maxTicks) {
       E.camFollow(cam, E.CAM_CLOSE, S.px, S.py, S.aimX, S.aimY, vw, vh, E.DT, false);
@@ -641,7 +645,7 @@ section('synced progress merge');
   ok(!G.life['BAD ID!'], 'bad device id dropped');
   ok(E.sameMeta(E.mergeMeta(null, undefined), E.normMeta({})), 'empty merges to empty');
   // record a run, then merge from another device
-  var S = E.newRun({ seed: 3, diff: 'hard' });
+  var S = classic({ seed: 3, diff: 'hard' });
   S.score = 777; S.wave = 4; S.kills = 33; S.time = 90; S.bossKills = 0; S.over = true; S.phase = E.PH.DEAD;
   var run = E.runRecord(S, 1000);
   eq(run.cleared, 3, 'cleared waves = reached − 1 on death');
@@ -680,7 +684,7 @@ section('synced progress merge');
 // ---------------------------------------------------------------------------
 section('performance');
 (function () {
-  var S = E.newRun({ seed: 2026, diff: 'hard' });
+  var S = classic({ seed: 2026, diff: 'hard' });
   S.wave = 15; S.phase = E.PH.FIGHT; S.planI = S.planLen;
   S.inv = 1e9;      // stay alive
   var r = lcg(1), kinds = [0, 1, 2, 3, 4, 6, 7, 8];
