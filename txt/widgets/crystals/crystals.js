@@ -186,7 +186,13 @@
         });
         return out;
       }
-      String(loc || '').split(';').forEach(function (part) {
+      var parts = [], depth = 0, cur = '';
+      String(loc || '').split('').forEach(function (ch) {
+        if (ch === '(') depth++; else if (ch === ')') depth = Math.max(0, depth - 1);
+        if ((ch === ';' || ch === ',') && !depth) { parts.push(cur); cur = ''; } else cur += ch;
+      });
+      parts.push(cur);
+      parts.forEach(function (part) {
         part = part.trim(); if (!part) return;
         var m = part.match(/^([^(]*?)\s*(?:\((.*)\))?\s*$/), nm = (m ? m[1] : part).trim(), area = m && m[2] ? m[2].trim() : '';
         var code = isoOfName(nm);
@@ -390,12 +396,14 @@
         e.trade = [];
         String(e.fk || '').replace(/[“"]([^”"]{3,32})[”"]/g, function (m, q) { if (!/[.!?]/.test(q) && q.split(' ').length <= 4) e.trade.push(q.trim()); return m; });
         var names = [e.n].concat(aliases).concat(e.trade).map(norm).filter(Boolean);
+        var fakeN = {}; e.aliases.forEach(function (a) { if (a.fake) fakeN[norm(a.n)] = 1; }); e.trade.forEach(function (t) { fakeN[norm(t)] = 1; });
+        e.keyFake = names.map(function (x, i) { return i > 0 && !!fakeN[x]; });
         e.sn = norm(e.n); e.keys = names; e.keysNs = names.map(function (x) { return x.replace(/ /g, ''); });
         e.toks = {}; names.forEach(function (n) { n.split(' ').forEach(function (t) { if (t.length > 1) e.toks[t] = 1; }); });
         var pn = e.p && out[e.p] ? norm(out[e.p].n) : '';
         e.weak = norm([pn, e.locs.map(function (l) { return l[2] + ' ' + l[1]; }).join(' '), e.maj.join(' '), e.min.join(' '), label('type', e.t),
           e.fm.map(function (f) { return label('formation', f); }).join(' '),
-          e.ch.map(function (c) { return label('chakra', c); }).join(' '), e.zo.map(function (z) { return ZODIAC[z] || ''; }).join(' '),
+          e.ch.map(function (c) { return label('chakra', c) + ' chakra'; }).join(' '), e.zo.map(function (z) { return ZODIAC[z] || ''; }).join(' '),
           e.el.map(function (x) { return label('element', x); }).join(' ')].join(' '));
         e.wtoks = {}; e.weak.split(' ').forEach(function (t) { if (t.length > 2) e.wtoks[t] = 1; });
       });
@@ -440,8 +448,9 @@
       // whole-phrase against names and aliases
       for (var i = 0; i < e.keys.length; i++) {
         var k = e.keys[i], kn = e.keysNs[i];
-        if (k === qn || kn === qs) { s = Math.max(s, i === 0 ? 120 : 105); continue; }
-        if (k.indexOf(qn) === 0) s = Math.max(s, i === 0 ? 92 : 80);
+        var fk = e.keyFake[i] ? 14 : 0;   // trade/fraud names rank below the real stone
+        if (k === qn || kn === qs) { s = Math.max(s, (i === 0 ? 120 : 105) - fk); continue; }
+        if (k.indexOf(qn) === 0) s = Math.max(s, (i === 0 ? 92 : 80) - fk);
         else if (qn.length >= 3 && k.indexOf(qn) > 0) s = Math.max(s, 66);
         var tol = tolerance(qs.length);
         if (tol && kn[0] === qs[0] && Math.abs(kn.length - qs.length) <= tol) {
@@ -469,7 +478,7 @@
         sum += sc; used++;
       }
       if (used && all) s = Math.max(s, 60 * sum / used + (used > 1 ? 4 : 0));
-      if (s > 0) s += (100 - e.rsc) * 0.03;   // gentle nudge toward common stones on ties
+      if (s > 0) s += (100 - e.rsc) * 0.015 + Math.log(1 + (e.shp || 0)) * 1.1;   // gentle nudge toward familiar, common stones on ties
       return s;
     }
     function matchesFilters(e, f) {
@@ -936,7 +945,7 @@
         opts: [opt('strong', 'Fizzes right away', 'Lots of bubbles'), opt('weak', 'Only a little', 'Slow bubbles, or only on powder'), opt('none', 'No fizz', 'Nothing happens')],
         raw: function (e, o) { return [{ strong: 0.01, weak: 0.03, none: 0.96 }, { strong: 0.15, weak: 0.6, none: 0.25 }, { strong: 0.85, weak: 0.12, none: 0.03 }][e.fizz][o]; },
         why: function (e) { return e.fizz === 2 ? 'A carbonate — fizzes in acid' : e.fizz === 1 ? 'Fizzes weakly (or only as powder)' : 'Not a carbonate — no fizz'; } },
-      { id: 'sgm', kind: 'sg', modes: 'lab', eps: 0.03, cost: 0.3, title: 'Measure its specific gravity',
+      { id: 'sgm', kind: 'sg', modes: 'lab', eps: 0.03, cost: 0.55, title: 'Measure its specific gravity',
         tip: 'Kitchen scale: 1) weigh the stone dry (A). 2) Put a cup of water on the scale and tare it. 3) Hang the stone on a thread fully under water, touching nothing — the reading is B. SG = A ÷ B. Works best for stones over ~20 g.',
         bins: [1.05, 1.3, 1.6, 1.9, 2.2, 2.45, 2.6, 2.7, 2.85, 3.0, 3.2, 3.5, 3.8, 4.1, 4.5, 5.0, 5.6, 6.5, 7.5, 9, 12, 16, 19],
         raw: function (e, x) { if (!e.sg) return 1; var d = x < e.sg[0] ? e.sg[0] - x : x > e.sg[1] ? x - e.sg[1] : 0, s = Math.max(0.07, 0.045 * x); return Math.exp(-(d / s) * (d / s) / 2) + 0.005; },

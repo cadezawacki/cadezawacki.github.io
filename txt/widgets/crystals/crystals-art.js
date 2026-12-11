@@ -123,6 +123,7 @@
   var CHEX = { clr: '#e6eef3', wht: '#f3f1ea', gry: '#9aa0a6', blk: '#232326', red: '#b3261e', pnk: '#e9a0b4', org: '#e2782c', yel: '#e8c640', brn: '#8a5a36', grn: '#3f8f5a', tea: '#2aa198', blu: '#2f5fb3', pur: '#7b4bb0', gld: '#c9a43a', slv: '#a9adb3', cop: '#b8693d' };
   // [regex on "id parent name", preset]. First match wins for each property.
   var RULES = [
+    [/desert-rose|barite-rose|selenite-rose|gypsum-rose/, { raw: 'rosette' }],
     [/watermelon/, { style: 'wmelon', pol: 'slice', raw: 'trig' }],
     [/bismuth/, { style: 'iri', metal: 1, pol: 'hopper', raw: 'hopper' }],
     [/geode|thunderegg/, { style: 'agate', pol: 'geode', raw: 'geode' }],
@@ -237,7 +238,7 @@
       var showy = ['poc', 'lab', 'adu', 'chat', 'avn', 'iri', 'orb', 'den', 'brc', 'bnd', 'spk', 'vei', 'ndl', 'zon'];
       var pick = null;
       for (i = 0; i < showy.length; i++) if (has(pt, showy[i])) { pick = showy[i]; break; }
-      var map = { poc: 'opal', lab: 'lab', adu: 'moon', chat: (sat(pal[0]) > 0.35 && lum(pal[0]) < 0.4 ? 'tiger' : 'silk'), avn: 'aventurine', iri: 'iri', orb: 'orbs', den: 'moss', brc: 'brecc', bnd: tv > 0.3 ? 'agate' : 'straight', spk: (t === 'rck' ? 'grain' : 'spots'), vei: 'marble', ndl: 'needles', zon: 'zone' };
+      var map = { poc: 'opal', lab: 'lab', adu: 'moon', chat: (sat(pal[0]) > 0.35 && lum(pal[0]) < 0.4 ? 'tiger' : 'silk'), avn: 'aventurine', iri: 'iri', orb: 'orbs', den: 'moss', brc: 'brecc', bnd: (has(hb, 'bla') || has(hb, 'fib')) ? 'foliate' : tv > 0.3 ? 'agate' : 'straight', spk: (t === 'rck' ? 'grain' : 'spots'), vei: 'marble', ndl: 'needles', zon: 'zone' };
       style = pick ? map[pick] : (M.metal ? 'metal' : t === 'rck' ? 'grain' : tv > 0.6 ? 'quartz' : 'solid');
       if (pick === 'vei' && (has(c, 'tea') || has(c, 'blu') || has(c, 'grn'))) style = 'web';
     }
@@ -280,8 +281,11 @@
     // ---- raw presentation
     var raw = P.raw;
     if (!raw) {
-      var vzRaw = { cl: 'cluster', pt: 'point', gd: 'geode', nug: 'nugget', cub: 'cube', oct: 'octa', bot: 'bot', fib: 'fibers', msv: 'chunk' };
+      var vzRaw = { cl: 'cluster', pt: 'point', gd: 'geode', nug: 'nugget', cub: 'cube', oct: 'octa', bot: 'bot', fib: 'fibers', msv: 'chunk', bla: 'blades', tab: 'plates', ndl: 'needles', rho: 'rhomb', dod: 'dodeca', dru: 'druzy' };
       for (i = 0; i < vz.length && !raw; i++) if (vzRaw[vz[i]]) raw = vzRaw[vz[i]];
+      if (raw === 'cluster' && (hb[0] === 'tab' || hb[0] === 'shs')) raw = 'plates';
+      if (raw === 'cluster' && hb[0] === 'bla') raw = 'blades';
+      if (raw === 'cluster' && (hb[0] === 'ndl' || hb[0] === 'fib')) raw = 'needles';
     }
     var cs = e.cs || '';
     if (!raw) {
@@ -391,6 +395,13 @@
     var ang = R() * PI, ca = Math.cos(ang), sa = Math.sin(ang);
     var tmp = [0, 0, 0];
     var L, L2, i;
+    // coarser, softer bands for thumbnails so fine banding does not alias into noise
+    function BL(R2, cols, minW, maxW, opts) {
+      opts = opts || {};
+      if (det === 0) { opts.blur = (opts.blur || 1) + 3; minW = Math.max(minW * 4, 14); maxW = Math.max(maxW * 2.2, minW * 2); if (opts.thinWhite) opts.thinWhite *= 0.5; }
+      else if (det === 1) { opts.blur = (opts.blur || 1) + 1; minW = minW * 1.3; }
+      return bandLUT(R2, cols, minW, maxW, opts);
+    }
     function mottle(u, v, a, b, amt, sc) { var m = fbm(u * sc + ox, v * sc + oy, O); setmix(a, b, sstep(-0.55, 0.75, m) * amt); return m; }
     switch (M.style) {
       case 'quartz': {
@@ -407,7 +418,7 @@
       }
       case 'zone': {
         // amethyst: angular colour zoning, darker tips, pale/white zones
-        L = bandLUT(R, [C0, C0, lmix(C0, C2, 0.5), lmix(C0, C1, 0.45), lmix(C0, C1, 0.75)], 50, 200, { pow: 1.2, blur: 6 });
+        L = BL(R, [C0, C0, lmix(C0, C2, 0.5), lmix(C0, C1, 0.45), lmix(C0, C1, 0.75)], 50, 200, { pow: 1.2, blur: 6 });
         return function (u, v, nx, ny, nz, t) {
           var a = u * ca + v * sa, b = -u * sa + v * ca;
           var z = Math.abs(a * 0.9 + 0.2) + b * 0.35 + 0.08 * fbm(u * 2 + ox, v * 2 + oy, O);
@@ -426,7 +437,7 @@
         };
       }
       case 'fluor': {
-        L = bandLUT(R, [C0, C1, C2, lmix(C0, WHITE, 0.4), lmix(C1, WHITE, 0.5)], 40, 220, { pow: 1.2, blur: 4 });
+        L = BL(R, [C0, C1, C2, lmix(C0, WHITE, 0.4), lmix(C1, WHITE, 0.5)], 40, 220, { pow: 1.2, blur: 4 });
         return function (u, v) {
           var b = (u * ca + v * sa) + 0.06 * fbm(u * 1.5 + ox, v * 1.5 + oy, O);
           var z = b + 0.12 * Math.abs(-u * sa + v * ca);
@@ -437,7 +448,7 @@
       }
       case 'agate': {
         var cols = [C0, C1, C2, lmix(C0, C1, 0.5), lmix(C0, WHITE, 0.55)];
-        L = bandLUT(R, cols, 3, 26, { thinWhite: 0.18, white: lmix(C1, WHITE, 0.7), blur: det ? 1 : 2 });
+        L = BL(R, cols, 3, 26, { thinWhite: 0.18, white: lmix(C1, WHITE, 0.7), blur: det ? 1 : 2 });
         var cx = (R() - 0.5) * 0.5, cy = (R() - 0.5) * 0.5, a2 = 0.12 + R() * 0.12, p2 = R() * TAU, a3 = 0.06 + R() * 0.08, p3 = R() * TAU, a5 = 0.04 + R() * 0.05, p5 = R() * TAU;
         var freq = 0.55 + R() * 0.35, core = 0.12 + R() * 0.18, carn = /carnelian|sard(\s|$)|chalcedony|chrysoprase/.test(M.key);
         if (carn) { freq = 0.18; core = -1; }
@@ -457,7 +468,7 @@
         };
       }
       case 'rhodo': {
-        L = bandLUT(R, [C0, C0, C1, lmix(C0, C2, 0.5)], 4, 30, { thinWhite: 0.3, white: lmix(WHITE, C0, 0.15), blur: 1 });
+        L = BL(R, [C0, C0, C1, lmix(C0, C2, 0.5)], 4, 30, { thinWhite: 0.3, white: lmix(WHITE, C0, 0.15), blur: 1 });
         var rcx = (R() - 0.5) * 1.6, rcy = 1.2 + R() * 0.6;
         return function (u, v) {
           var dx = u - rcx, dy = v - rcy, d = Math.sqrt(dx * dx + dy * dy) + 0.16 * fbm(u * 1.6 + ox, v * 1.6 + oy, O) + 0.05 * noise(u * 6, v * 6 + ox2);
@@ -466,7 +477,7 @@
       }
       case 'wavy': case 'lace': {
         var lace = M.style === 'lace';
-        L = bandLUT(R, lace ? [C0, C1, lmix(C0, WHITE, 0.5), C2] : [C0, C1, C2, C3, lmix(C1, WHITE, 0.5)], lace ? 4 : 3, lace ? 14 : 18, { thinWhite: lace ? 0.35 : 0.15, white: lmix(C1, WHITE, 0.75), blur: 1 });
+        L = BL(R, lace ? [C0, C1, lmix(C0, WHITE, 0.5), C2] : [C0, C1, C2, C3, lmix(C1, WHITE, 0.5)], lace ? 4 : 3, lace ? 14 : 18, { thinWhite: lace ? 0.35 : 0.15, white: lmix(C1, WHITE, 0.75), blur: 1 });
         return function (u, v) {
           var a = u * ca + v * sa, b = -u * sa + v * ca;
           var wv = lace ? 0.08 * Math.sin(a * 7 + ox) + 0.12 * fbm(a * 1.2 + ox, b * 3 + oy, O) : 0.45 * fbm(a * 1.6 + ox, b * 1.6 + oy, O) + 0.12 * Math.sin(a * 5);
@@ -476,7 +487,7 @@
       }
       case 'straight': {
         var zeb = /zebra|bumblebee/.test(M.key);
-        L = bandLUT(R, [C0, C1, C2, C3], zeb ? 6 : 8, zeb ? 30 : 60, { blur: 1, pow: 1.3 });
+        L = BL(R, [C0, C1, C2, C3], zeb ? 6 : 8, zeb ? 30 : 60, { blur: 1, pow: 1.3 });
         return function (u, v) {
           var a = u * ca + v * sa, b = -u * sa + v * ca;
           lutAt(L, (b + 0.1 * fbm(a * 1.4 + ox, b * 2 + oy, O) + (zeb ? 0.06 * Math.sin(a * 4 + ox2) : 0)) * 0.55 + 0.5);
@@ -484,7 +495,7 @@
         };
       }
       case 'chevron': {
-        L = bandLUT(R, [C0, lmix(C1, WHITE, 0.6), C0, C2, WHITE], 6, 40, { blur: 2 });
+        L = BL(R, [C0, lmix(C1, WHITE, 0.6), C0, C2, WHITE], 6, 40, { blur: 2 });
         return function (u, v) {
           var a = u * ca + v * sa, b = -u * sa + v * ca;
           lutAt(L, (b + Math.abs(a + 0.1) * 0.9 + 0.05 * fbm(u * 2 + ox, v * 2 + oy, O)) * 0.5 + 0.5);
@@ -492,7 +503,7 @@
       }
       case 'eyes': {
         var dk = lmul(C2, 0.6);
-        L = bandLUT(R, [C0, C1, dk, C2, lmix(C1, WHITE, 0.2)], 3, 18, { blur: 0 });
+        L = BL(R, [C0, C1, dk, C2, lmix(C1, WHITE, 0.2)], 3, 18, { blur: 0 });
         var cs2 = [], n = 3 + Math.floor(R() * 3);
         for (i = 0; i < n; i++) cs2.push([(R() - 0.5) * 1.8, (R() - 0.5) * 1.8, 0.8 + R() * 0.6]);
         return function (u, v, nx, ny, nz) {
@@ -535,7 +546,7 @@
       }
       case 'orbs': {
         var oc = [C1, C2, C3, C4, lmix(C1, WHITE, 0.5)];
-        L = bandLUT(R, oc, 18, 70, { blur: 2 });
+        L = BL(R, oc, 18, 70, { blur: 2 });
         var osc = 3.6 + R() * 1.5;
         return function (u, v) {
           mottle(u, v, C0, lmix(C0, C3, 0.5), 0.6, 1.8);
@@ -658,7 +669,7 @@
         };
       }
       case 'foliate': {
-        L = bandLUT(R, [C0, C1, C2, lmix(C0, C1, 0.5)], 6, 40, { blur: 2 });
+        L = BL(R, [C0, C1, C2, lmix(C0, C1, 0.5)], 6, 40, { blur: 2 });
         return function (u, v) {
           var a = u * ca + v * sa, b = -u * sa + v * ca;
           var z = b * 1.4 + 0.35 * fbm(a * 0.8 + ox, b * 2.5 + oy, O) + 0.1 * Math.sin(a * 3 + ox2);
@@ -667,7 +678,7 @@
         };
       }
       case 'landscape': {
-        L = bandLUT(R, [C0, C1, C2, C3, lmix(C0, WHITE, 0.4)], 20, 110, { blur: 3, pow: 1.2 });
+        L = BL(R, [C0, C1, C2, C3, lmix(C0, WHITE, 0.4)], 20, 110, { blur: 3, pow: 1.2 });
         return function (u, v) {
           var b = v + 0.32 * fbm(u * 0.9 + ox, v * 0.6 + oy, O) + 0.1 * Math.sin(u * 2.2 + ox2);
           lutAt(L, b * 0.45 + 0.5);
@@ -676,7 +687,7 @@
         };
       }
       case 'tiger': {
-        L = bandLUT(R, [C0, C1, C2, lmix(C1, C0, 0.5), lmul(C2, 0.7)], 10, 70, { blur: 2 });
+        L = BL(R, [C0, C1, C2, lmix(C1, C0, 0.5), lmul(C2, 0.7)], 10, 70, { blur: 2 });
         var hawk = /hawk|blue/.test(M.key), swirl = M.swirl;
         return function (u, v, nx, ny, nz) {
           var a = u * ca + v * sa, b = -u * sa + v * ca;
@@ -840,7 +851,7 @@
         };
       }
       case 'wood': {
-        L = bandLUT(R, [C0, C1, C2, lmix(C0, C1, 0.5), C3], 3, 16, { blur: 1 });
+        L = BL(R, [C0, C1, C2, lmix(C0, C1, 0.5), C3], 3, 16, { blur: 1 });
         var pcx = (R() - 0.5) * 0.6, pcy = (R() - 0.5) * 0.6;
         return function (u, v) {
           var dx = u - pcx, dy = v - pcy, d = Math.sqrt(dx * dx + dy * dy);
@@ -860,10 +871,11 @@
           var sept = Math.abs(Math.sin(PI * (ch + 0.12 * Math.sin(whorl * 18 + th * 3))));
           if (amm) {
             var m = fbm(u * 2 + ox, v * 2 + oy, O);
-            sampleRamp(RAINBOW, m * 0.9 + nx * 0.3 - ny * 0.2 + 0.1, true, TMP3);
+            sampleRamp(RAINBOW, 0.02 + clamp(0.32 + m * 0.45 + nx * 0.15 - ny * 0.1, 0, 0.62), false, TMP3);
             setc(lmul(C0, 0.25));
-            var I = 0.9 + 0.3 * sstep(0.0, 0.3, Math.abs(noise(u * 6, v * 6)));
-            var crack = 1 - sstep(0.02, 0.06, Math.abs(ridged(u * 3 + 3, v * 3, 3) - 0.9));
+            worley(u * 5 + m * 0.4, v * 5, ws);
+            var I = 0.5 + 0.2 * sstep(0.0, 0.3, Math.abs(noise(u * 6, v * 6)));
+            var crack = 1 - sstep(0.02, 0.07, W2 - W1);
             I *= 1 - crack * 0.8;
             ER = TMP3[0] * I; EG = TMP3[1] * I; EB = TMP3[2] * I; return;
           }
@@ -1187,7 +1199,8 @@
         var spec = en * F * ks * SPK;
         if (MET > 0) {
           var mspec = en * (0.55 + 0.45 * f5) * SPK;
-          var mr = AR * (mspec * 1.15 + dif * 0.25 + 0.05), mg = AG * (mspec * 1.15 + dif * 0.25 + 0.05), mb = AB * (mspec * 1.15 + dif * 0.25 + 0.05);
+          var mk = mspec * 1.55 + dif * 0.5 + 0.1;
+          var mr = AR * mk, mg = AG * mk, mb = AB * mk;
           cr += (mr - cr) * MET; cg += (mg - cg) * MET; cb += (mb - cb) * MET;
           spec *= 1 - MET * 0.85;
         }
@@ -1217,13 +1230,13 @@
   }
   // soft cast + contact shadow from an image's alpha
   function castShadow(ctx, img, x, y, w, h, D, k, tint) {
-    ctx.save();
-    var off = D * 4;
-    ctx.shadowColor = 'rgba(25,18,12,' + (0.3 * k) + ')'; ctx.shadowBlur = D * 0.05; ctx.shadowOffsetX = off + D * 0.025; ctx.shadowOffsetY = D * 0.045;
-    ctx.drawImage(img, x - off, y, w, h);
-    ctx.shadowColor = 'rgba(25,18,12,' + (0.35 * k) + ')'; ctx.shadowBlur = D * 0.012; ctx.shadowOffsetX = off + D * 0.004; ctx.shadowOffsetY = D * 0.012;
-    ctx.drawImage(img, x - off, y, w, h);
-    ctx.restore();
+    // blurred shadows are rendered at a quarter resolution (cheap) and scaled up
+    var q = D > 160 ? 3 : D > 80 ? 2 : 1, S = Math.ceil(D / q), sc = mkCanvas(S), c = sc.getContext('2d'), off = S * 4;
+    c.shadowColor = 'rgba(25,18,12,' + (0.3 * k) + ')'; c.shadowBlur = S * 0.05; c.shadowOffsetX = off + S * 0.025; c.shadowOffsetY = S * 0.045;
+    c.drawImage(img, x / q - off, y / q, w / q, h / q);
+    c.shadowColor = 'rgba(25,18,12,' + (0.35 * k) + ')'; c.shadowBlur = S * 0.012; c.shadowOffsetX = off + S * 0.004; c.shadowOffsetY = S * 0.012;
+    c.drawImage(img, x / q - off, y / q, w / q, h / q);
+    ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(sc, 0, 0, D, D); ctx.restore();
     if (tint) {
       ctx.save();
       ctx.globalCompositeOperation = 'source-over';
@@ -1246,7 +1259,7 @@
 
   // ---- polished renderers ------------------------------------------------------------------
   function detailFor(css) { return css <= 72 ? 0 : css <= 150 ? 1 : 2; }
-  function internalRes(D, det) { return det === 2 ? Math.min(D, 420) : det === 1 ? Math.min(D, 260) : Math.min(D, 128); }
+  function internalRes(D, det) { return det === 2 ? Math.min(D, 300) : det === 1 ? Math.min(D, 220) : Math.min(D, 120); }
 
   function drawShaded(ctx, D, det, field, alb, mat, M, opts) {
     var W = internalRes(D, det);
@@ -1475,16 +1488,19 @@
       poly(outline); ctx.fillStyle = linCss(dark, 1); ctx.fill();
       // pavilion steps seen through the table: hall of mirrors
       var steps = det ? 7 : 4;
+      // pavilion steps reflected through the table: each side of each step is a trapezoid
+      // whose brightness depends on which way it faces (the "hall of mirrors" look)
+      var mid = lmul(body, colorless ? 0.8 : 0.75);
+      poly(ring(0.64)); ctx.fillStyle = linCss(mid, 1); ctx.fill();
       for (var s = 0; s < steps; s++) {
-        var k = 0.62 * (1 - s / steps);
-        poly(ring(k));
-        var t = s % 2 ? 0.25 + R() * 0.2 : 0.7 + R() * 0.3;
-        ctx.fillStyle = linCss(lmix(dark, light, t), 1); ctx.fill();
-        // dark/light diagonal split typical of step cuts
-        ctx.save(); poly(ring(k)); ctx.clip();
-        var gg = ctx.createLinearGradient(-k, -k, k, k);
-        gg.addColorStop(0, linCss(WHITE, s % 2 ? 0.05 : 0.25)); gg.addColorStop(0.5, linCss(body, 0)); gg.addColorStop(1, linCss(BLACK, 0.3));
-        ctx.fillStyle = gg; ctx.fillRect(-1, -1, 2, 2); ctx.restore();
+        var k0 = 0.64 * (1 - s / steps), k1 = 0.64 * (1 - (s + 1) / steps), A0 = ring(k0), B0 = ring(Math.max(0.001, k1));
+        for (var q8 = 0; q8 < 8; q8++) {
+          var q9 = (q8 + 1) % 8, faz = Math.atan2((A0[q8][1] + A0[q9][1]) / 2, (A0[q8][0] + A0[q9][0]) / 2);
+          // reflections invert: the lower-right steps catch the key light
+          var lit = 0.5 + 0.42 * Math.cos(faz - 0.9) * (s % 2 ? 0.55 : 1) + (R() - 0.5) * 0.15;
+          poly([A0[q8], A0[q9], B0[q9], B0[q8]]);
+          ctx.fillStyle = linCss(lmix(dark, light, clamp(lit, 0, 1)), 0.92); ctx.fill();
+        }
       }
       // crown steps
       var rings = [1, 0.86, 0.74, 0.62];
@@ -1493,10 +1509,10 @@
         for (var i = 0; i < 8; i++) {
           var j = (i + 1) % 8, az = Math.atan2((A[i][1] + A[j][1]) / 2, (A[i][0] + A[j][0]) / 2);
           var e = shadeFacet(0.45 - ri * 0.1, az, body);
-          var t2 = clamp(0.2 + e * 0.25 + (ri % 2) * 0.1, 0, 1);
+          var t2 = clamp(0.35 + 0.3 * Math.cos(az + 2.2) + e * 0.12, 0, 1);
           poly([A[i], A[j], B[j], B[i]]);
-          var col = lmix(lmul(body, 0.5), light, t2);
-          ctx.fillStyle = linCss(col, 0.55 + (e > 1.5 ? 0.3 : 0)); ctx.fill();
+          var col = lmix(lmul(body, 0.55), light, t2);
+          ctx.fillStyle = linCss(col, 0.85); ctx.fill();
           if (e > 1.5) { ctx.fillStyle = 'rgba(255,255,255,' + Math.min(0.6, (e - 1.5) * 0.25) + ')'; ctx.fill(); }
         }
       }
@@ -1545,7 +1561,7 @@
         ctx.fillStyle = linCss(lmix(lmul(body, colorless ? 0.7 : 0.55), light, t3), 0.38);
         ctx.fill();
         if (e > 1.4) { ctx.fillStyle = 'rgba(255,255,255,' + Math.min(0.7, (e - 1.4) * 0.3) + ')'; ctx.fill(); }
-        if (M.fire > 0.3 && R() < 0.22 * M.fire) { ctx.fillStyle = fireCols[Math.floor(R() * 6)]; ctx.globalAlpha = 0.35 + R() * 0.4; ctx.fill(); ctx.globalAlpha = 1; }
+        if (M.fire > 0.3 && f.tilt > 0.7 && R() < 0.25 * M.fire) { ctx.fillStyle = fireCols[Math.floor(R() * 6)]; ctx.globalAlpha = 0.18 + R() * 0.22; ctx.fill(); ctx.globalAlpha = 1; }
       });
       // table
       poly(Tb); ctx.fillStyle = linCss(lmix(body, WHITE, 0.3), 0.12); ctx.fill();
@@ -1741,7 +1757,16 @@
   // Generic rough matrix base (shaded) used under clusters and crystals in matrix.
   function drawMatrix(ctx, D, det, M, R, opts) {
     var mm = { pal: opts.pal, dark: lmul(opts.pal[0], 0.5), light: opts.pal[1], style: opts.style || 'cloud', key: 'matrix', vz: [], seed: M.seed ^ 99, t: 'rck', tr: 0 };
-    var field = makeChunk(R, { size: opts.size || 0.55, aspect: opts.aspect || 0.5, planes: 10, tops: 4, height: opts.height || 0.35, smooth: 0.03, grain: 0.15, druzy: opts.druzy ? (det ? 60 : 34) : 0, dseed: M.seed });
+    var field0 = makePebble(R, { aspect: opts.aspect || 0.5, rot: (R() - 0.5) * 0.15, size: opts.size || 0.55, height: opts.height || 0.35, flat: 0.3, irr: 0.22, bump: opts.druzy ? 0.3 : 0.9, bumpF: 7, tr: 0 });
+    var dz = opts.druzy ? (det ? 60 : 34) : 0, ds = M.seed;
+    var field = function (x, y) {
+      field0(x, y); if (FA <= 0 || !dz) return;
+      worley(x * dz, y * dz, ds);
+      var an = Math.atan2(WY, WX), q = Math.round(an / (PI / 3)) * (PI / 3) + (WID & 15) * 0.05, s = 0.9 * sstep(0.0, 0.25, W1);
+      var gx = -FNX / FNZ - Math.cos(q) * s, gy = -FNY / FNZ - Math.sin(q) * s, l = 1 / Math.sqrt(gx * gx + gy * gy + 1);
+      FNX = -gx * l; FNY = -gy * l; FNZ = l; FAO = 0.75 + 0.25 * (1 - sstep(0.2, 0.6, W1));
+    };
+    field.setPPU = field0.setPPU;
     var alb = makeAlbedo(mm, R, det, 'raw');
     var mat = { kd: 1, ks: opts.druzy ? 0.9 : 0.15, soft: opts.druzy ? 0.04 : 0.3, F0: 0.05, metal: 0, tr: 0, sss: 0, pearl: 0, rimDark: 0 };
     var W = internalRes(D, det);
@@ -1759,6 +1784,7 @@
     var amethyst = /amethyst|super-seven|auralite/.test(M.key);
     var tintTip = function (f, n) { return body; };
     var body = p[0];
+    if (M.colorless || (lum(p[0]) > 0.6 && sat(p[0]) < 0.15)) body = lmix(p[0], hexLin('#93a2b4'), 0.4);
     function crystalOpts(extra) {
       var o = { stria: stria, color: body };
       if (M.quartzy) {
@@ -1800,7 +1826,11 @@
         }
         items.sort(function (a, b) { return a.tilt - b.tilt; });
         items.forEach(function (it) {
-          var mesh = meshRings(6, [[-0.1, it.r], [it.len, it.r * 1.02], [it.len + it.r * 1.15, 0]], { R: R, jit: 0.25, apx: (R() - 0.5) * it.r * 0.4, apz: (R() - 0.5) * it.r * 0.4 });
+          // quartz family: six-sided points; other minerals: flat or low terminations by system
+          var mesh = M.quartzy ? meshRings(6, [[-0.1, it.r], [it.len, it.r * 1.02], [it.len + it.r * 1.15, 0]], { R: R, jit: 0.25, apx: (R() - 0.5) * it.r * 0.4, apz: (R() - 0.5) * it.r * 0.4 })
+            : M.cs === 'tet' ? meshRings(4, [[-0.1, it.r], [it.len, it.r], [it.len + it.r * 0.9, 0]], { a0: PI / 4 })
+            : (M.cs === 'mon' || M.cs === 'tri' || M.cs === 'ort') ? meshRings(4, [[-0.1, it.r], [it.len, it.r], [it.len + it.r * 0.5, it.r * 0.3]], { a0: PI / 4, sx: 1.3, sz: 0.7 })
+            : meshRings(6, [[-0.1, it.r], [it.len, it.r], [it.len + it.r * 0.08, it.r * 0.85]], { R: R, jit: 0.1 });
           objs.push({ pl: place(mesh, [it.tilt, it.spin, it.lean], 1, [it.x, it.y, it.tilt * 0.3]), mat: mat, opt: crystalOpts() });
         });
         baseOpts = { pal: [lmix(lmix(p[0], WHITE, 0.5), hexLin('#8a8278'), 0.45), lmix(p[0], WHITE, 0.7), lmul(p[0], 0.5)], cx: 0, cy: 0.3, size: 0.62, aspect: 0.42, druzy: true, height: 0.3 };
@@ -1953,23 +1983,27 @@
   // Bismuth hopper crystal: nested stepped square frames with iridescent oxide.
   function renderHopper(ctx, D, det, M, R) {
     var lay = mkCanvas(D), c = lay.getContext('2d');
-    var Mx = rotMat(0.75, 0.6, 0);
-    var sc = D * 0.36, cx = D / 2, cy = D * 0.52;
+    var Mx = rotMat(0.7, 0.62, 0.05);
+    var sc = D * 0.25, cx = D * 0.5, cy = D * 0.58;
     function pr(p) { var q = xf(Mx, p); return [cx + q[0] * sc, cy - q[1] * sc, q[2]]; }
+    var hop = [[-1.15, -0.25, -0.9, 0.42], [0, 0, 0, 1], [0.75, -0.3, 1.1, 0.38]];
     var steps = det ? 6 : 4;
     var quads = [];
+    hop.forEach(function (hp, hi) {
+    var ox = hp[0], oy = hp[1], oz = hp[2], hs = hp[3];
     for (var s = 0; s < steps; s++) {
       var o = 1 - s / steps * 0.9, in_ = o - 0.85 / steps, y = 0.35 - s * 0.11;
-      var yb = y - 0.1;
+      var yb = y - (s === 0 ? 0.55 : 0.16);
       // top rim (frame between o and in_) + outer wall
-      var ring = function (r, yy) { return [[-r, yy, -r], [r, yy, -r], [r, yy, r], [-r, yy, r]]; };
+      var ring = function (r, yy) { r *= hs; yy = yy * hs + oy; return [[ox - r, yy, oz - r], [ox + r, yy, oz - r], [ox + r, yy, oz + r], [ox - r, yy, oz + r]]; };
       var A = ring(o, y), B = ring(in_, y), Cw = ring(o, yb);
       for (var k = 0; k < 4; k++) {
         var k1 = (k + 1) % 4;
         quads.push({ p: [A[k], A[k1], B[k1], B[k]], top: 1, s: s, k: k });
-        quads.push({ p: [A[k], A[k1], Cw[k1], Cw[k]], top: 0, s: s, k: k });
+        quads.push({ p: [A[k], A[k1], Cw[k1], Cw[k]], top: 0, s: s + hi * 2, k: k });
       }
     }
+    });
     quads.forEach(function (q) {
       var P = q.p.map(pr);
       var z = (P[0][2] + P[1][2] + P[2][2] + P[3][2]) / 4; q.z = z; q.P = P;
@@ -2013,7 +2047,7 @@
     } else if (kind === 'pearl') {
       field = makePebble(R, { aspect: 0.95, rot: 0, size: 0.58, height: 1, flat: 0, irr: 0.03, tr: 0 });
     } else if (kind === 'glass') {
-      field = makeChunk(R, { size: 0.72, aspect: 0.8, planes: 8, tops: 3, height: 0.55, smooth: 0.012, ripple: 0.45 });
+      field = makeChunk(R, { size: 0.64, aspect: 0.8, planes: 8, tops: 3, height: 0.55, smooth: 0.012, ripple: 0.45 });
       mat.ks = Math.max(mat.ks, 1); mat.soft = 0.015;
     } else if (kind === 'druzy') {
       field = makeChunk(R, { size: 0.72, aspect: 0.75, planes: 9, tops: 3, height: 0.45, smooth: 0.05, druzy: det ? 70 : 40, dseed: M.seed });
@@ -2024,7 +2058,7 @@
     } else {
       var dull = M.lus === 'dul' || M.t === 'rck';
       var glassy = !dull && (M.lus === 'vit' || M.lus === 'ada') && M.tr > 0.3;
-      field = makeChunk(R, { size: 0.72, aspect: 0.72 + R() * 0.2, planes: 9 + Math.floor(R() * 3), tops: 3, height: 0.5, smooth: dull ? 0.04 : 0.02, ripple: glassy ? 0.22 : (M.lus === 'vit' ? 0.1 : 0), grain: dull ? 0.35 : M.lus === 'wax' ? 0.12 : 0.05 });
+      field = makeChunk(R, { size: 0.58, aspect: 0.72 + R() * 0.2, planes: 9 + Math.floor(R() * 3), tops: 3, height: 0.5, smooth: dull ? 0.04 : 0.02, ripple: glassy ? 0.22 : (M.lus === 'vit' ? 0.1 : 0), grain: dull ? 0.35 : M.lus === 'wax' ? 0.12 : 0.05 });
       if (dull) { mat.ks = 0.12; mat.soft = 0.3; }
     }
     alb = makeAlbedo(M, R, det, 'raw');
