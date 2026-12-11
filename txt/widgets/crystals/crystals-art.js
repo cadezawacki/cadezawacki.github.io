@@ -147,10 +147,11 @@
     [/cats-eye/, { style: 'catseye', pol: 'cab' }],
     [/star-/, { star: 1, pol: 'cab' }],
     [/malachite|azurmalachite/, { style: 'eyes' }],
-    [/rhodochrosite/, { style: 'rhodo' }],
+    [/rhodochrosite/, { style: 'rhodo', raw: 'chunk' }],
     [/crazy-lace|mexican-lace/, { style: 'wavy' }],
     [/blue-lace/, { style: 'lace' }],
     [/chrysocolla-chalcedony|gem-silica/, { style: 'solid' }],
+    [/chrysocolla/, { style: 'web', raw: 'chunk' }],
     [/turquoise|variscite|chrysocolla|gaspeite|eilat|magnesite-turq|howlite-turq/, { style: 'web' }],
     [/lapis/, { style: 'lapis' }],
     [/sodalite|hackmanite/, { style: 'sodalite' }],
@@ -203,7 +204,9 @@
     var c = arr(e.c), pt = arr(e.pt), hb = arr(e.hb), lu = arr(e.lu), tr = arr(e.tr), vz = arr(e.vz), fo = arr(e.fo), t = e.t || 'min';
     var M = { id: id, seed: hashStr(id), key: key, pt: pt, vz: vz, hb: hb, fo: fo, t: t };
     var P = {};
-    for (var i = 0; i < RULES.length; i++) if (RULES[i][0].test(key)) { var r = RULES[i][1]; for (var k in r) if (!(k in P)) P[k] = r[k]; }
+    // the entry's own id decides first; parent and name only fill what is still open
+    var keys2 = [id, key];
+    for (var pass = 0; pass < 2; pass++) for (var i = 0; i < RULES.length; i++) if (RULES[i][0].test(keys2[pass])) { var r = RULES[i][1]; for (var k in r) if (!(k in P)) P[k] = r[k]; }
     // palette
     var hx = Array.isArray(e.sw) ? e.sw.slice(0, 5) : arr(e.sw).slice(0, 5);
     if (!hx.length) { c.forEach(function (cc) { if (CHEX[cc]) hx.push(CHEX[cc]); }); if (!hx.length) hx = ['#8a8a8a']; }
@@ -404,13 +407,14 @@
       }
       case 'zone': {
         // amethyst: angular colour zoning, darker tips, pale/white zones
-        L = bandLUT(R, [C0, C0, C2, lmix(C0, C1, 0.6), lmix(C1, WHITE, 0.5)], 30, 160, { pow: 1.3, blur: 3 });
+        L = bandLUT(R, [C0, C0, lmix(C0, C2, 0.5), lmix(C0, C1, 0.45), lmix(C0, C1, 0.75)], 50, 200, { pow: 1.2, blur: 6 });
         return function (u, v, nx, ny, nz, t) {
           var a = u * ca + v * sa, b = -u * sa + v * ca;
           var z = Math.abs(a * 0.9 + 0.2) + b * 0.35 + 0.08 * fbm(u * 2 + ox, v * 2 + oy, O);
           lutAt(L, z * 0.55 + 0.3);
           var m = fbm(u * 2.2 + ox2, v * 2.2 + oy2, O);
-          toward(WHITE, sstep(0.35, 0.8, m) * 0.35); TRL = 1 - sstep(0.35, 0.8, m) * 0.5;
+          toward(lmix(C1, WHITE, 0.5), sstep(0.3, 0.8, m) * 0.45); TRL = 1 - sstep(0.35, 0.8, m) * 0.5;
+          toward(C2, sstep(0.2, 0.7, fbm(u * 1.2 + oy, v * 1.2 + ox, 3)) * 0.35);
         };
       }
       case 'ametrine': {
@@ -649,7 +653,7 @@
           if (strong) { var m3 = fbm(wu * 3 + 7, wv * 3 + 3, 3); toward(C3, sstep(0.25, 0.4, m3) * 0.8); }
           // fine quartz veinlets, typical of jasper
           var r1 = 1 - Math.abs(noise(wu * 3 + ox, wv * 3 + oy)); r1 *= r1; r1 *= r1; r1 *= r1; r1 *= r1;
-          toward(lmix(WHITE, C0, 0.4), r1 * 0.6);
+          toward(lmix(WHITE, C0, 0.55), r1 * 0.3 * sstep(0.1, 0.5, noise(u * 1.3 + oy2, v * 1.3)));
           var sp = noise(u * 24 + ox, v * 24 + oy); toward(M.dark, sstep(0.55, 0.8, sp) * 0.3);
         };
       }
@@ -708,7 +712,7 @@
           if (sw) toward(M.dark, sstep(0.45, 0.75, fbm(u * 2.5 + 3, v * 2.5 + 1, 3)) * 0.6);
           var nb = nx * ca + ny * sa, s = nb * 2 + 0.15 * fib;
           var band = Math.exp(-s * s * 6);
-          var em = band * (sw ? 0.25 : 0.5);
+          var em = band * (sw ? 0.3 : 0.9);
           ER = AR * em + 0.05 * em; EG = AG * em + 0.05 * em; EB = AB * em + 0.06 * em; SPK = 0.7;
           TRL = 0.9;
         };
@@ -1676,7 +1680,7 @@
       var e = env(rx, ry, rz, mat.soft), f1 = 1 - Math.abs(n[2]), f5 = f1 * f1 * f1 * f1 * f1, F = mat.F0 + (1 - mat.F0) * f5;
       var b = o.faceTint ? o.faceTint(f, n) : body;
       var c;
-      if (mat.metal) { var k = e * 0.75 + dif * 1.05 + 0.1; c = lmul(b, k); }
+      if (mat.metal) { var k = 0.06 + dif * dif * 1.5 + e * 0.8; c = lmul(b, k); }
       else {
         var kb = dif * 1.05 * mat.kd * (1 - tr * 0.35) + 0.1 + tr * 0.22;
         c = lmul(b, kb);
@@ -1706,8 +1710,8 @@
       var g = ctx.createLinearGradient(pmx[0], pmx[1], pmn[0], pmn[1]);
       var a = 1 - tr * 0.42;
       var b = o.faceTint ? o.faceTint(f, fc.n) : body;
-      var far = tr > 0.25 ? lmix(lmul(satBoost(b, 1.25), 0.95 + tr * 0.4), c, 0.35) : lmul(c, mat.metal ? 1.25 : 0.82);
-      g.addColorStop(0, linCss(far, a)); g.addColorStop(0.55, linCss(c, a)); g.addColorStop(1, linCss(lmix(c, WHITE, mat.metal ? 0.1 : 0.12), a));
+      var far = tr > 0.25 ? lmix(c, lmul(satBoost(b, 1.25), 0.6 + tr * 0.5), 0.45 * tr) : lmul(c, mat.metal ? 0.6 : 0.82);
+      g.addColorStop(0, linCss(far, a)); g.addColorStop(0.55, linCss(c, a)); g.addColorStop(1, linCss(lmix(c, WHITE, mat.metal ? 0.3 : 0.12), a));
       ctx.fillStyle = g; ctx.fill();
       // striations
       if (o.stria && det && f.i.length === 4 && (o.striaKinds ? o.striaKinds.indexOf(f.k) >= 0 : f.k === 's')) {
@@ -1901,16 +1905,22 @@
     // fit to canvas
     var mnx = 1e9, mny = 1e9, mxx = -1e9, mxy = -1e9;
     objs.forEach(function (ob) { ob.pl.P.forEach(function (q) { if (q[0] < mnx) mnx = q[0]; if (q[0] > mxx) mxx = q[0]; if (q[1] < mny) mny = q[1]; if (q[1] > mxy) mxy = q[1]; }); });
-    if (baseOpts) { mnx = Math.min(mnx, baseOpts.cx - baseOpts.size); mxx = Math.max(mxx, baseOpts.cx + baseOpts.size); mxy = Math.max(mxy, baseOpts.cy + baseOpts.size * baseOpts.aspect); }
+    var baseImg = null;
+    if (baseOpts) {
+      baseImg = drawMatrix(null, D, det, M, R, baseOpts);
+      // true extent of the matrix from its alpha
+      var bw = baseImg.width, bd = baseImg.getContext('2d').getImageData(0, 0, bw, bw).data, b0x = bw, b1x = -1, b0y = bw, b1y = -1;
+      for (var yy = 0; yy < bw; yy += 2) for (var xx = 0; xx < bw; xx += 2) if (bd[(yy * bw + xx) * 4 + 3] > 40) { if (xx < b0x) b0x = xx; if (xx > b1x) b1x = xx; if (yy < b0y) b0y = yy; if (yy > b1y) b1y = yy; }
+      if (b1x > 0) { mnx = Math.min(mnx, b0x / bw * 2 - 1); mxx = Math.max(mxx, b1x / bw * 2 - 1); mny = Math.min(mny, b0y / bw * 2 - 1); mxy = Math.max(mxy, b1y / bw * 2 - 1); }
+    }
     var span = Math.max(mxx - mnx, mxy - mny), sc = D * 0.84 / span;
     var T = { s: sc, x: D / 2 - (mnx + mxx) / 2 * sc, y: D * 0.5 - (mny + mxy) / 2 * sc };
     // shadow
     var botY = T.y + mxy * sc;
     groundShadow(ctx, D, D / 2 + D * 0.02, Math.min(D * 0.95, botY - D * 0.02), (mxx - mnx) * sc * 0.5, D * 0.06, 0.32);
     var lay = mkCanvas(D), lc = lay.getContext('2d');
-    var baseImg = null, bx = 0, by = 0, bs = 0;
-    if (baseOpts) {
-      baseImg = drawMatrix(lc, D, det, M, R, baseOpts);
+    var bx = 0, by = 0, bs = 0;
+    if (baseImg) {
       // the matrix image covers object space -1..1 -> map through T
       bs = 2 * sc; bx = T.x - sc; by = T.y - sc;
       lc.imageSmoothingEnabled = true;
