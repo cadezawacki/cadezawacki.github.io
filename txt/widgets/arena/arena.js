@@ -1812,15 +1812,29 @@
   }
   function sprite(sizeWorld, k, draw) {
     var px = Math.ceil(sizeWorld * k) + 2, cv = mkCanvas(px, px), c = cv.getContext('2d');
+    if (!c) throw new Error('arena: sprite context unavailable');
     c.translate(px / 2, px / 2); c.scale(k, k);
     draw(c);
     return cv;
   }
   function buildSprites() {
     var k = U.k, P = U.pal, old = U.spr;
-    if (old && old.k === k && old.theme === U.themeKey) return;
-    if (old) freeSprites(old);
+    if (old && old.k === k && old.theme === U.themeKey && spritesOk(old)) return;
+    // Build the new set first and only free the old one once it succeeded: on iOS a
+    // canvas can fail to allocate under memory pressure, and freeing first left the
+    // renderer drawing 0x0 canvases (which throws and stalled the loop on a blank floor).
     var spr = { k: k, theme: U.themeKey, en: [], fl: [] };
+    try { fillSprites(spr, k, P); }
+    catch (e) { freeSprites(spr); U.sprRetry = (U.clock || 0) + 0.5; return; }
+    U.spr = spr; U.sprRetry = 0;
+    if (old) freeSprites(old);
+  }
+  function spritesOk(s) {
+    var probe = [s.bullet, s.crit, s.shot, s.gem, s.gemBig, s.health, s.shard].concat(s.en, s.fl);
+    for (var i = 0; i < probe.length; i++) if (!probe[i] || !probe[i].width || !probe[i].height) return false;
+    return true;
+  }
+  function fillSprites(spr, k, P) {
     TYPES.forEach(function (Ty, t) {
       var size = Ty.r * 2.7 + 6;
       spr.en[t] = sprite(size, k, function (c) { enemyShape(c, t, P.fill[Ty.col], P.ink[Ty.col], false); });
@@ -1866,7 +1880,6 @@
       c.beginPath(); c.moveTo(7, 0); c.lineTo(0, 5); c.lineTo(-7, 0); c.lineTo(0, -5); c.closePath();
       c.fillStyle = P.accent; c.fill(); c.lineWidth = 1.5; c.strokeStyle = P.accentInk; c.stroke();
     });
-    U.spr = spr;
   }
   function freeSprites(s) {
     function f(cv) { if (cv) { cv.width = 0; cv.height = 0; } }
@@ -2075,8 +2088,25 @@
   // =========================================================================
   // Rendering
   // =========================================================================
+  // render() must never throw: the rAF loop only re-arms after a full frame, so one
+  // exception used to freeze the canvas (blank floor) until pause/resume restarted it.
   function render(alpha) {
-    if (!U || !U.pal || !U.spr) return;
+    if (!U || !U.pal) return;
+    if (!U.spr || !spritesOk(U.spr)) {
+      if (U.spr && !spritesOk(U.spr)) U.spr = null;
+      if (!U.sprRetry || (U.clock || 0) >= U.sprRetry) buildSprites();
+      if (!U.spr) return;
+    }
+    if (U.ctx && U.ctx.isContextLost && U.ctx.isContextLost()) return;
+    try { renderFrame(alpha); }
+    catch (e) {
+      if (!U.renderErr) { U.renderErr = 1; try { console.warn('Ringward render error', e); } catch (_) {} }
+      try { var c = U.ctx; c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.shadowBlur = 0; } catch (_) {}
+      // a bad sprite set is the usual culprit: rebuild it (at most once a second)
+      if (!U.rebuildT || (U.clock || 0) - U.rebuildT > 1) { U.rebuildT = U.clock || 0.001; U.spr = null; }
+    }
+  }
+  function renderFrame(alpha) {
     var c = U.ctx, S = U.S, P = U.pal, k = U.k, dpr = U.dpr, cw = U.cv.width, chh = U.cv.height;
     var a = alpha == null ? 1 : alpha, ia = 1 - a;
     var plx = S.ppx * ia + S.px * a, ply = S.ppy * ia + S.py * a;
@@ -2610,6 +2640,13 @@
     U.raf = 0;
     if (!U.panel.isConnected) { teardown(); return; }
     if (!running()) return;
+    try { stepFrame(ts); }
+    catch (e) {
+      if (!U.frameErr) { U.frameErr = 1; try { console.warn('Ringward frame error', e); } catch (_) {} }
+      if (running() && !U.raf) U.raf = requestAnimationFrame(frame);
+    }
+  }
+  function stepFrame(ts) {
     var dt = U.last ? Math.min(0.1, (ts - U.last) / 1000) : DT;
     U.last = ts; U.frameDt = dt; U.clock += dt;
     pollPad();
@@ -3268,6 +3305,8 @@
     };
     makeFx();
     U.ctx = U.cv.getContext('2d');
+    U.cv.addEventListener('contextlost', function (e) { e.preventDefault(); });
+    U.cv.addEventListener('contextrestored', function () { if (!U) return; U.spr = null; readTheme(); buildSprites(); render(1); kick(); });
     U.S = idleRun();
     p._onClose = teardown;
     readTheme();
