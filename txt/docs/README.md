@@ -90,7 +90,7 @@ Every module, regardless of kind, is integrated by these **five steps**:
 2. **Add one entry** to the `"modules"` array in `txt/manifest.json` describing it.
 3. **Bump `manifest.version`** (any new string) in `txt/manifest.json`.
 4. **Bump `CACHE_VERSION`** in `sw.js` (e.g. `55` → `56`). *Required* — the service
-   worker only re-precaches module files (for offline) when `sw.js` changes.
+   worker only re-downloads module files (for offline) when `sw.js` changes.
 5. **Validate**: `node -e "new Function(require('fs').readFileSync('txt/<path>/<id>.js','utf8'))"`
    and `node -e "JSON.parse(require('fs').readFileSync('txt/manifest.json','utf8'))"`.
 
@@ -510,6 +510,8 @@ Full reference in `txt/docs/cade-api.md`. The essentials:
       "section": "Editor",           // plugin only: Settings section for the toggle
       "default": false,              // plugin only: initial toggle value
       "eager": false,                // plugin/other: load at boot (rare)
+      "offline": "always",           // widget: download with the app, so it works
+                                     // offline even if never opened (important widgets)
       "scripts": [                   // script-pack only: one palette row per entry;
         { "name": "…", "description": "…", "icon": "…", "tags": "…" }
       ]
@@ -527,16 +529,32 @@ Full reference in `txt/docs/cade-api.md`. The essentials:
 
 ## 11. Offline / service worker
 
-The service worker (`sw.js`) reads `txt/manifest.json` on install and precaches
-every module's `entry`, `css`, and `precache` files, so modules work with **no
-network**. Two consequences for you:
+The service worker (`sw.js`) reads `txt/manifest.json` on install and downloads
+the `entry`, `css`, and `precache` files of the modules **kept offline**:
+
+- the app's own modules: scripts, script packs, plugins and config modules;
+- the boot file (`entry`) of each `eager` widget, which runs at every start;
+  the rest of an eager widget (core, panel, styles) is cached when it's used
+  and can be cleared like any other widget's;
+- widgets marked `"offline": "always"`: use it for an important widget that
+  must work offline even if it has never been opened (Storage Insights, and
+  Reminders, whose alert screen shows every module's alerts);
+- widgets the user pinned ("Keep offline" in Storage Insights);
+- on an update, widgets the previous version had cached that were opened in the
+  last 90 days.
+
+Any other widget is cached the first time it's opened (stale-while-revalidate),
+so list every file it needs in `css` / `precache`. Pins and last-opened times
+live in the page (`Cade.offline`) and are mirrored to the `cade-meta` cache for
+the worker. **Force reload** empties the app cache and downloads again only what
+is kept offline; Storage Insights lists what is cached, its size, and clears one
+widget or all of them (`Cade.offline.scan / keep / download / clear / clearAll`).
 
 - **Bump `CACHE_VERSION` in `sw.js` on every module add/edit.** The install
-  handler (which re-precaches) only re-runs when `sw.js` itself changes byte-wise.
-  Forgetting this means existing users won't get your module offline.
-- Same-origin module files are also cached on first online fetch
-  (stale-while-revalidate), so between version bumps updates still propagate when
-  online — but offline-from-cold needs the precache (hence the bump).
+  handler only re-runs when `sw.js` itself changes byte-wise. Forgetting this
+  means existing users keep the old copy of a cached module.
+- Same-origin module files are revalidated on every fetch (stale-while-
+  revalidate), so between version bumps updates still propagate when online.
 
 ---
 
@@ -548,6 +566,8 @@ network**. Two consequences for you:
 node -e "new Function(require('fs').readFileSync('txt/widgets/<id>/<id>.js','utf8')); console.log('OK')"
 # manifest is valid JSON?
 node -e "JSON.parse(require('fs').readFileSync('txt/manifest.json','utf8')); console.log('OK')"
+# (if you DID edit sw.js) which modules it downloads ahead of time?
+node txt/core/sw-offline.test.js
 # (if you DID edit txt.html) every inline <script> still parses?
 node -e "const h=require('fs').readFileSync('txt.html','utf8');[...h.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].forEach((m,i)=>{try{new Function(m[1])}catch(e){console.log('ERR',i,e.message)}});console.log('checked')"
 ```
@@ -558,8 +578,8 @@ node -e "const h=require('fs').readFileSync('txt.html','utf8');[...h.matchAll(/<
   it runs. Reopen → no second fetch.
 - **Plugin:** Settings → your section → toggle on → effect appears live; switch
   rooms → effect persists; toggle off → effect removed.
-- **Offline:** load online once (so the SW precaches), then go offline and reload
-  → the module still works.
+- **Offline:** load online once and open the module (or mark it `"offline": "always"`),
+  then go offline and reload → the module still works, and Storage Insights lists it as cached.
 - **Fallback:** temporarily rename `manifest.json` → the app still launches with
   built-in features intact (proves you didn't couple core to your module).
 

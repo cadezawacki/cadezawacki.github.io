@@ -17,16 +17,16 @@ var MANIFEST = [
     id: 'beam', type: 'widget', name: 'Beam',
     description: 'Send files straight to your other devices — direct over Wi-Fi, nothing stored in the cloud, no size limit — or as a QR stream with no network at all',
     icon: '📡',
-    tags: 'beam,send,share,transfer,airdrop,nearby,files,file,photo,devices,phone,laptop,ipad,wifi,p2p,peer,qr,qr stream,inbox,multi-device',
+    tags: 'beam,send,share,transfer,airdrop,nearby,files,file,photo,devices,phone,laptop,ipad,wifi,p2p,peer,qr,qr stream,inbox,multi-device,folder,watch folder,drop folder,hot folder,auto send',
     entry: 'widgets/beam/beam.js', css: 'widgets/beam/beam.css',
-    precache: ['widgets/beam/beam-link.js', 'widgets/beam/beam-core.js', 'widgets/beam/beam-qr.js', 'widgets/beam/beam-qr-core.js', 'widgets/beam/beam-qr.css', 'widgets/qr/qr-core.js'],
+    precache: ['widgets/beam/beam-link.js', 'widgets/beam/beam-core.js', 'widgets/beam/beam-drop-core.js', 'widgets/beam/beam-drop.js', 'widgets/beam/beam-qr.js', 'widgets/beam/beam-qr-core.js', 'widgets/beam/beam-qr.css', 'widgets/qr/qr-core.js'],
     fileMenu: [{ label: '📡 Beam to another device', kind: 'beam' }, { label: '▦ Send as a QR stream', kind: 'beam-qr' }]
   },
   {
     id: 'beam-recv', type: 'plugin', name: 'Receive files from my other devices',
-    description: 'While this screen is open, Beam on your other devices (same Sync) can send files straight to it — accepted automatically and kept in Beam’s Inbox for 7 days. Uses nothing while the page is hidden',
+    description: 'While this screen is open, Beam on your other devices (same Sync) can send files straight to it — accepted automatically and kept in Beam’s Inbox for 7 days — and files offered by a Beam folder on your computers show up to Accept. Keeps this computer’s Beam folder watched and its Drive folder shared. Uses next to nothing while the page is hidden',
     entry: 'widgets/beam/beam-recv.js',
-    precache: ['widgets/beam/beam-core.js', 'widgets/beam/beam-link.js', 'widgets/beam/beam.css'],
+    precache: ['widgets/beam/beam-core.js', 'widgets/beam/beam-link.js', 'widgets/beam/beam-drop-core.js', 'widgets/beam/beam-drop.js', 'widgets/beam/beam-drive.js', 'widgets/beam/beam.css'],
     settingKey: 'plugins.beam-recv', section: 'Devices', default: true
   }
 ];
@@ -193,11 +193,51 @@ test('meter: steady speed converges, ETA counts down smoothly', function () {
     prev = s.eta;
   }
   assert.ok(maxJump < 6, 'ETA jumps stay small, max ' + maxJump);
+  // the cloud relay: 2 MB lands at once, then nothing for 12 s while acks round-trip (≈ 170 KB/s).
+  // The old per-tick EWMA decayed to ~0 B/s in each gap and showed billions of hours.
+  var big = 52.7 * 1024 * 1024, m4 = K.meter(big), d4 = 0, s4, worst = 0;
+  for (var v = 0; v <= 120000; v += 250) {
+    if (v % 12000 === 1000) d4 += 2 * 1024 * 1024;
+    s4 = m4.update(d4, v);
+    if (v > 15000 && s4.eta != null) {
+      var truth = (big - d4) / (2 * 1024 * 1024 / 12);
+      worst = Math.max(worst, s4.eta / truth, truth / s4.eta);
+    }
+    if (v > 15000) assert.ok(s4.eta != null, 'ETA stays up between relay bursts (' + v + ')');
+  }
+  assert.ok(worst < 2.5, 'relay ETA stays within 2.5× of the truth, worst ' + worst.toFixed(2));
+  // a real stall: the ETA goes away rather than growing without bound
+  for (var w = 120250; w <= 150000; w += 250) s4 = m4.update(d4, w);
+  assert.strictEqual(s4.eta, null, 'no ETA after a long stall');
+  // a fallback rewinds to the last acked byte: the meter restarts instead of seeing negative speed
+  var m5 = K.meter(total);
+  for (var z = 0; z <= 4000; z += 250) m5.update(z * 1024, z);
+  m5.update(1024 * 1024, 4250);
+  for (z = 4500; z <= 8000; z += 250) s4 = m5.update(1024 * 1024 + (z - 4250) * 1024, z);
+  assert.ok(s4.bps > 900 * 1024 && s4.bps < 1100 * 1024, 'speed right after a rewind, got ' + s4.bps);
   var m3 = K.meter(100);
   assert.strictEqual(m3.update(0, 0).eta, null, 'no ETA before there is a rate');
   assert.strictEqual(m3.update(100, 400).eta, 0);
   assert.strictEqual(m3.update(100, 400).pct, 100);
   assert.strictEqual(K.meter(0).update(0, 0).pct, 100, 'an empty beam is complete');
+});
+test('device list: one row per device, aimed at the tab used last', function () {
+  var list = [
+    { inst: 'pc-5uf04', name: 'Windows PC · Chrome app', kind: 'desktop', did: 'pc', since: 100, at: 900, used: 500 },
+    { inst: 'pc-8cf5q', name: 'Windows PC · Chrome app', kind: 'desktop', did: 'pc', since: 300, at: 900, used: 800 },
+    { inst: 'ip-aaaaa', name: 'iPhone', kind: 'phone', did: 'ip', since: 50, at: 900, self: true },
+    { inst: 'ip-bbbbb', name: 'iPhone', kind: 'phone', did: 'ip', since: 60, at: 900, sameDevice: true },
+    { inst: 'old-xxxxx', name: 'Old', kind: 'desktop', did: '', since: 10, at: 900 }
+  ];
+  var g = K.groupDevices(list);
+  assert.deepStrictEqual(g.map(function (d) { return d.key + '>' + d.inst + '×' + d.tabs; }), ['d:pc>pc-8cf5q×2', 'd:ip>ip-bbbbb×1', 'i:old-xxxxx>old-xxxxx×1']);
+  // older clients send no "used": the newest tab wins
+  list[1].used = 0; list[0].used = 0;
+  assert.strictEqual(K.groupDevices(list)[0].inst, 'pc-8cf5q');
+  list[0].used = 1000;
+  assert.strictEqual(K.groupDevices(list)[0].inst, 'pc-5uf04', 'tapping the other tab moves it there');
+  assert.strictEqual(K.tabId('pc-5uf04'), '5uf04');
+  assert.deepStrictEqual(K.groupDevices(null), []);
 });
 test('formatting: bytes, speed, ETA, percent, path', function () {
   assert.strictEqual(K.fmtBytes(512), '512 B');

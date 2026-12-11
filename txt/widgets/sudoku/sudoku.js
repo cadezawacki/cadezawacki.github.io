@@ -372,6 +372,8 @@
   // ---- small helpers ----------------------------------------------------------
   function readJSON(k, d) { try { var v = JSON.parse(Cade.store.get(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } }
   function writeJSON(k, v) { try { Cade.store.set(k, JSON.stringify(v)); } catch (e) {} }
+  // Daily Hub: one entry per finished daily in the shared log Cade.store 'cade-daily-log'.
+  function dailyLog(day, rec) { try { var L = JSON.parse(Cade.store.get('cade-daily-log') || '{}') || {}; (L.sudoku = L.sudoku || {})[day] = rec; Cade.store.set('cade-daily-log', JSON.stringify(L)); } catch (e) {} }
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
   function dateKey(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
   function today() { return dateKey(new Date()); }
@@ -601,6 +603,7 @@
         st.last = g.date;
       }
       streak = st.streak || 0;
+      if (g.date === today()) dailyLog(g.date, { r: fmtTime(t) });
     } else {
       st = stats[g.level] = stats[g.level] || {};
     }

@@ -202,3 +202,12 @@
   .kb-subs { line-height: 24px; }
   .kb-menu-item { padding: 10px 12px; }
 }
+
+/* ---- the todo room (Digest & Todo): its list's search / filters apply here too ---- */
+.kb-tfilter {
+  display: flex; align-items: center; gap: 8px; padding: 4px 10px; border-bottom: 1px solid var(--border);
+  font-size: var(--text-xs); color: var(--accent); background: var(--accent-bg, transparent);
+}
+.kb-tfilter[hidden] { display: none; }
+.kb-tfilter > span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.kb-tfilter .kb-btn { padding: 2px 8px; font-size: var(--text-xs); }

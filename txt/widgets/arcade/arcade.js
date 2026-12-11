@@ -45,28 +45,30 @@
     invaders: 'action', learntofly: 'action', uphill: 'action', duskdash: 'action', lander: 'action', roadhopper: 'action',
     mazemuncher: 'action', pinball: 'action', bugswarm: 'action', caveflyer: 'action', stacktower: 'action',
     slingshot: 'action', crawler: 'action', bubbles: 'action', povracer: 'action', streetheat: 'action', redline: 'action', towerdefense: 'action', towerdefense2: 'action',
+    beattap: 'action', platformer: 'action', arena: 'action',
     // puzzle
     g2048: 'puzzle', sudoku: 'puzzle', fifteen: 'puzzle', flowlines: 'puzzle', chesspuzzles: 'puzzle',
-    bridge: 'puzzle', factory: 'puzzle', inkdrop: 'puzzle',
+    bridge: 'puzzle', factory: 'puzzle', inkdrop: 'puzzle', crates: 'puzzle', unjam: 'puzzle', railyard: 'puzzle',
     // word
-    crossword: 'word', wordle: 'word', cryptogram: 'word', wordladder: 'word', wordsearch: 'word', lettertiles: 'word',
+    crossword: 'word', wordle: 'word', cryptogram: 'word', wordladder: 'word', wordsearch: 'word', lettertiles: 'word', wordwheel: 'word',
     // board & cards
-    spider: 'board', connect4: 'board', chess: 'board', checkers: 'board', seabattle: 'board', mancala: 'board',
-    dotsboxes: 'board', blackjack: 'board', holdem: 'board', farkle: 'board', hearts: 'board', deckbuilder: 'board',
+    spider: 'board', connect4: 'board', chess: 'board', checkers: 'board', flankfire: 'board', seabattle: 'board', mancala: 'board',
+    dotsboxes: 'board', blackjack: 'board', holdem: 'board', farkle: 'board', hearts: 'board', deckbuilder: 'board', cardtable: 'board', hexrealms: 'board',
     // sports & physics
     minigolf: 'sports', pool: 'sports', bowling: 'sports', darts: 'sports', curling: 'sports', papertoss: 'sports', teegolf: 'sports', fishing: 'sports',
     // sims & idle
-    lemonade: 'sims', tinyfarm: 'sims', spacetrader: 'sims',
+    lemonade: 'sims', tinyfarm: 'sims', spacetrader: 'sims', colony: 'sims',
     // story
     adventure: 'story', escaperoom: 'story',
     // party
     partygames: 'party', wheel: 'party', autocomplete: 'party', trivia: 'party', plates: 'party',
+    excorpse: 'party', quiznight: 'party', sketchguess: 'party',
     // learning
-    geoquiz: 'learn', morse: 'learn', typing: 'learn',
+    geoquiz: 'learn', morse: 'learn', typing: 'learn', eartrainer: 'learn', periodic: 'learn',
     // toys
-    fallingsand: 'toys', etch: 'toys', marblerun: 'toys',
+    fallingsand: 'toys', etch: 'toys', marblerun: 'toys', piano: 'toys', chiptune: 'toys', bliplab: 'toys',
     // game tools
-    scorekeeper: 'tools', chessclock: 'tools', remote: 'tools', arg: 'tools', picker: 'tools',
+    scorekeeper: 'tools', chessclock: 'tools', remote: 'tools', arg: 'tools', picker: 'tools', dailyhub: 'tools', brackets: 'tools',
     'score keeper': 'tools', 'chess clock': 'tools', 'arg desk': 'tools', 'random picker': 'tools'
   };
 
@@ -541,18 +543,31 @@
     }
     return h;
   }
+  // Saved for offline play yet? (the core reads the offline cache; null = not known)
+  function offStatus(e) {
+    try { return (Cade.offline && Cade.offline.status(e.id || e.name)) || null; } catch (er) { return null; }
+  }
+  function offHtml(st) {
+    if (st === 'ready') return '<i class="ac-off ready" title="Saved for offline play" aria-label="Saved for offline play"></i>';
+    if (st === 'missing') return '<i class="ac-off missing" title="Not saved for offline play yet — open it once while online" aria-label="Not saved for offline play yet"></i>';
+    return '';
+  }
+  function netDown() {
+    try { return !!(Cade.net && Cade.net.online === false); } catch (er) { return false; }
+  }
   function cardHtml(e, idx) {
     var fav = S.st.favs.indexOf(e.name) !== -1, n = S.st.plays[e.name] || 0;
     var c = CAT[e.cat] || CAT.action;
     var meta = '';
     if (S.st.view === 'list') meta = '<span class="ac-cat">' + esc(c.chip) + '</span>';
     var plays = n ? '<span class="ac-plays" title="Launched ' + n + ' time' + (n === 1 ? '' : 's') + ' from the Arcade">x' + n + '</span>' : '<span class="ac-new" title="Not played from the Arcade yet">NEW</span>';
-    return '<div class="ac-card' + (fav ? ' fav' : '') + (e.cat === 'tools' ? ' tool' : '') + '" role="listitem" data-i="' + idx + '">' +
+    var off = offStatus(e);
+    return '<div class="ac-card' + (fav ? ' fav' : '') + (e.cat === 'tools' ? ' tool' : '') + (off === 'missing' && netDown() ? ' off-na' : '') + '" role="listitem" data-i="' + idx + '">' +
       '<button type="button" class="ac-play" data-name="' + attr(e.name) + '" tabindex="-1" title="' + attr(e.name + (e.desc ? ' — ' + e.desc : '')) + '">' +
       '<span class="ac-ico" aria-hidden="true">' + iconHtml(e.icon) + '</span>' +
       '<span class="ac-txt"><span class="ac-name">' + esc(e.name) + '</span>' +
       '<span class="ac-desc">' + esc(e.desc || c.label) + '</span></span>' +
-      '<span class="ac-meta">' + meta + badgeHtml(e) + plays + '</span>' +
+      '<span class="ac-meta">' + meta + badgeHtml(e) + plays + offHtml(off) + '</span>' +
       '</button>' +
       '<button type="button" class="ac-star' + (fav ? ' on' : '') + '" data-fav="' + attr(e.name) + '" tabindex="-1" aria-pressed="' + fav + '" title="' + (fav ? 'Remove from favourites' : 'Add to favourites') + '" aria-label="' + attr((fav ? 'Unfavourite ' : 'Favourite ') + e.name) + '">' + (fav ? '*' : '+') + '</button>' +
       '</div>';
@@ -853,6 +868,8 @@
     if (!S) return;
     cancelRoulette();
     stopMarquee();
+    if (S.unOff) { try { S.unOff(); } catch (e) {} }
+    if (S.unNet) { try { S.unNet(); } catch (e) {} }
     document.removeEventListener('visibilitychange', S.onVis);
     S.snd.close();
     S = null;
@@ -906,6 +923,15 @@
 
     S.onVis = function () { if (S && !document.hidden) drawMarquee(); };
     document.addEventListener('visibilitychange', S.onVis);
+    // The offline dots: re-render (keeping focus) when the cache is re-read or
+    // the connection comes / goes (unsaved games dim while offline).
+    function reOff() {
+      if (!S || S.panel !== p) return;
+      var cur = S.cards[S.focusI] && S.cards[S.focusI].querySelector('.ac-play');
+      render(cur && cur.getAttribute('data-name'));
+    }
+    try { if (Cade.offline) { S.unOff = Cade.offline.on(reOff); Cade.offline.refresh(); } } catch (e) {}
+    try { if (Cade.net) S.unNet = Cade.net.on(reOff); } catch (e) {}
     p.addEventListener('cade-panel-minimize', function () { if (S && S.panel === p) cancelRoulette(); });
     // coming back: games may have registered since — rediscover
     p.addEventListener('cade-panel-restore', function () {

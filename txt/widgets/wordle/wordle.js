@@ -110,6 +110,8 @@
     try { var v = JSON.parse(Cade.store.get(key) || 'null'); return v == null ? dflt : v; } catch (e) { return dflt; }
   }
   function writeJSON(key, v) { try { Cade.store.set(key, JSON.stringify(v)); } catch (e) {} }
+  // Daily Hub: one entry per finished daily in the shared log Cade.store 'cade-daily-log'.
+  function dailyLog(day, rec) { try { var L = JSON.parse(Cade.store.get('cade-daily-log') || '{}') || {}; (L.wordle = L.wordle || {})[day] = rec; Cade.store.set('cade-daily-log', JSON.stringify(L)); } catch (e) {} }
   function blankStats() { return { played: 0, wins: 0, streak: 0, maxStreak: 0, dist: [0, 0, 0, 0, 0, 0], lastWinDay: null }; }
   function cleanStats(s) {
     var b = blankStats();
@@ -211,6 +213,7 @@
     } else s.streak = 0;
     if (s.streak > s.maxStreak) s.maxStreak = s.streak;
     saveStats();
+    if (mode === 'daily' && g.day != null) dailyLog(new Date((g.day + EPOCH) * 864e5).toISOString().slice(0, 10), won ? { r: g.guesses.length + '/6' + (g.hard ? '*' : '') } : { r: 'X/6' + (g.hard ? '*' : ''), f: 1 });
   }
   function currentStreak(mode) {
     var s = stats[mode];

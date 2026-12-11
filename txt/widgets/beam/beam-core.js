@@ -15,9 +15,11 @@
  *              file's CRC follows its bytes), next file, …, end.
  *   crc32      incremental (crc32(b, crc32(a)) === crc32(a ++ b)); checked per
  *              file together with the size when its fin arrives.
- *   meter      smoothed speed (EWMA) and an ETA that counts down steadily
- *              instead of jumping with every sample.
+ *   meter      speed over a sliding window and an ETA that counts down steadily
+ *              instead of jumping with every sample (or with relay bursts).
  *   inbox      received files are kept 7 days (and within a size budget).
+ *   packed     a file may travel gzip-compressed (z: 'gzip', ot: its own type);
+ *              the receiver unpacks it on arrival (beam-recv.js).
  * UMD: module.exports in node, window.__cadeBeamCore in the browser. */
 (function (root) {
   'use strict';
@@ -37,7 +39,9 @@
     DIRECT_WAIT: 8000,          // no direct channel by then → cloud relay
     DIRECT_STALL: 10000,        // a direct channel that stops moving for this long → cloud relay
     ANSWER_WAIT: 20000,         // no answer at all by then → give up
-    STALL: 45000,               // no progress for this long → connection lost
+    STALL: 90000,               // no progress for this long → connection lost
+    HOLD_STALL: 15 * 60 * 1000, // …or this long while the other device said it went to the background
+    FROZEN: 5000,               // a 250 ms tick that comes this late means this page was suspended (iOS background)
     SIG_STALE: 60000,           // signalling older than this is ignored
     ONLINE_FOR: 3 * 60 * 1000,  // presence older than this is a device that went away
     TOUCH_EVERY: 60000,         // presence refresh
@@ -128,9 +132,15 @@
   }
 
   // ---- manifest -----------------------------------------------------------------------------
+  // A file sent gzip-compressed (a Beam folder's big file, see beam-drop.js) says so: z 'gzip' and
+  // ot, its own type. Its name ends in .gz, so a receiver that doesn't unpack still gets a valid file.
+  function packed(out, f) {
+    if (f && f.z === 'gzip') { out.z = 'gzip'; var ot = safeMime(f.ot); if (ot) out.ot = ot; }
+    return out;
+  }
   function makeManifest(x, files) {
     var names = uniqueNames(files.map(function (f) { return safeName(f.name); })), total = 0;
-    var list = files.map(function (f, i) { total += f.size; return { n: names[i], s: f.size, t: safeMime(f.type || f.mime) }; });
+    var list = files.map(function (f, i) { total += f.size; return packed({ n: names[i], s: f.size, t: safeMime(f.type || f.mime) }, f); });
     return { v: C.V, x: x, files: list, total: total };
   }
   // A manifest from the network, normalised — or null when anything is off.
@@ -142,7 +152,7 @@
     for (var i = 0; i < m.files.length; i++) {
       var f = m.files[i];
       if (!f || typeof f !== 'object' || typeof f.s !== 'number' || !(f.s >= 0) || f.s % 1 !== 0 || f.s > C.MAX_SIZE) return null;
-      out.push({ n: safeName(f.n), s: f.s, t: safeMime(f.t) });
+      out.push(packed({ n: safeName(f.n), s: f.s, t: safeMime(f.t) }, f));
       total += f.s;
     }
     if (m.total != null && m.total !== total) return null;
@@ -211,23 +221,48 @@
 
   // ---- progress -----------------------------------------------------------------------------
   // meter(total).update(doneBytes, nowMs) → { done, total, pct, bps, eta (s | null) }.
+  // Speed is bytes moved over a sliding window (not a per-tick EWMA): the cloud
+  // relay delivers in bursts with quiet gaps between them, and a per-tick
+  // average decays toward 0 B/s in every gap, which sent the ETA to billions of
+  // hours. Speed and ETA use the window blended with the transfer's average
+  // since the first byte, so a lull barely moves them; the ETA disappears
+  // (null) only once nothing has moved for METER_QUIET.
+  var METER_WIN = 8000, METER_MIN = 1000, METER_QUIET = 20000, METER_SAMPLE = 250, ETA_MAX = 7 * 24 * 3600;
   function meter(total) {
-    var t0 = -1, lastT = 0, lastD = 0, bps = 0, eta = null, n = 0;
+    var hist = [], start = null, bps = 0, eta = null, lastT = -1, moveT = 0;
+    function reset(done, now) { hist = [{ t: now, d: done }]; start = null; bps = 0; eta = null; lastT = now; moveT = now; }
     return {
       update: function (done, now) {
-        if (t0 < 0) { t0 = now; lastT = now; lastD = done; }
+        if (lastT < 0 || done < hist[hist.length - 1].d) reset(done, now);  // first call, or a resume rewound
         var dt = now - lastT;
-        if (dt >= 250) {
-          var inst = Math.max(0, done - lastD) * 1000 / dt;
-          bps = n ? bps + 0.3 * (inst - bps) : inst;
-          n++; lastT = now; lastD = done;
-          var raw = bps > 0 ? Math.max(0, total - done) / bps : null;
-          if (raw == null) eta = null;
-          else if (eta == null || n < 3) eta = raw;
-          else { var pred = Math.max(0, eta - dt / 1000); eta = pred + 0.25 * (raw - pred); }
+        if (dt >= METER_SAMPLE) {
+          lastT = now;
+          if (done > hist[hist.length - 1].d) moveT = now;
+          if (start == null && done > hist[0].d) start = hist[hist.length - 1];  // first bytes: the average starts at the sample before them
+          hist.push({ t: now, d: done });
+          while (hist.length > 2 && hist[1].t <= now - METER_WIN) hist.shift();
+          var base = hist[0], span = now - base.t;
+          if (span >= METER_MIN) {
+            var win = Math.max(0, done - base.d) * 1000 / span;
+            var avgSpan = start ? now - start.t : 0;
+            var avg = avgSpan >= METER_MIN ? (done - start.d) * 1000 / avgSpan : win;
+            // the window keeps it current, the average keeps it calm; a gap between bursts that
+            // empties the window falls back on the average until it has lasted METER_QUIET
+            var rate = win > 0 ? 0.6 * win + 0.4 * avg : (now - moveT < METER_QUIET ? avg : 0);
+            bps = rate;
+            var raw = rate > 0 ? Math.max(0, total - done) / rate : null;
+            if (raw == null || raw > ETA_MAX) eta = null;
+            else if (eta == null) eta = raw;
+            else {
+              var pred = Math.max(0, eta - dt / 1000);
+              // far off (a real change of speed): follow quickly; close: glide so it counts down steadily
+              var k = (raw > pred * 2 || raw < pred / 2) ? 0.5 : 0.2;
+              eta = pred + k * (raw - pred);
+            }
+          }
         }
         if (done >= total) eta = 0;
-        return { done: done, total: total, pct: total > 0 ? Math.min(100, done * 100 / total) : (done >= total ? 100 : 0), bps: bps, eta: n >= 2 || done >= total ? eta : null };
+        return { done: done, total: total, pct: total > 0 ? Math.min(100, done * 100 / total) : (done >= total ? 100 : 0), bps: bps, eta: eta };
       }
     };
   }
@@ -249,12 +284,28 @@
   }
   function fmtPct(p) { return p >= 100 ? '100%' : (p < 10 ? p.toFixed(1) : Math.floor(p)) + '%'; }
   // How a transfer is travelling, for the UI.
-  function pathLabel(path, note) {
+  function pathLabel(path, note, held) {
+    if (held) return 'paused · other device in background';
     if (path === 'direct') return 'direct · ' + (note === 'lan' ? 'Wi-Fi' : note === 'internet' ? 'internet' : 'peer-to-peer');
     if (path === 'relay') return 'via cloud · slower';
     if (path === 'qr') return 'QR stream';
     return 'connecting…';
   }
+  // The send list: one row per device, not per tab. Tabs of one device (same device id) collapse
+  // into a row that sends to the tab used last (u: last focus/tap, else since/at). list: watchDevices'.
+  // → [{ key, inst (the tab it goes to), name, kind, did, tabs, self, sameDevice, used }], order kept.
+  function groupDevices(list) {
+    var by = {}, out = [];
+    (list || []).forEach(function (d) {
+      if (d.self) return;
+      var key = d.did ? 'd:' + d.did : 'i:' + d.inst, g = by[key], u = d.used || d.since || d.at || 0;
+      if (!g) { g = by[key] = { key: key, inst: d.inst, name: d.name, kind: d.kind, did: d.did, tabs: 0, self: false, sameDevice: !!d.sameDevice, used: u }; out.push(g); }
+      g.tabs++;
+      if (u > g.used) { g.used = u; g.inst = d.inst; g.name = d.name; g.kind = d.kind; }
+    });
+    return out;
+  }
+  function tabId(inst) { return String(inst || '').split('-')[1] || ''; }
   // Two host candidates = the same local network.
   function pathNote(localType, remoteType) { return localType === 'host' && (!remoteType || remoteType === 'host') ? 'lan' : 'internet'; }
 
@@ -302,7 +353,7 @@
     openKind: openKind, isImage: isImage, openType: openType, makeManifest: makeManifest, validManifest: validManifest,
     msgSize: msgSize, encodeFrame: encodeFrame, decodeFrame: decodeFrame, offsetOf: offsetOf, posOf: posOf, cursor: cursor,
     overlap: overlap, crcAdvance: crcAdvance, meter: meter, fmtBytes: fmtBytes, fmtRate: fmtRate, fmtEta: fmtEta, fmtPct: fmtPct,
-    pathLabel: pathLabel, pathNote: pathNote, b64enc: b64enc, b64dec: b64dec, expired: expired, prune: prune, ago: ago, kindIcon: kindIcon
+    pathLabel: pathLabel, pathNote: pathNote, groupDevices: groupDevices, tabId: tabId, b64enc: b64enc, b64dec: b64dec, expired: expired, prune: prune, ago: ago, kindIcon: kindIcon
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window !== 'undefined' && !window.__cadeBeamCore) window.__cadeBeamCore = api;

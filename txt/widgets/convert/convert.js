@@ -46,6 +46,9 @@
   var GRACE_MS = 60 * 1000;             // keep files/URLs this long after close (downloads in flight)
   var TEXT_INLINE_MAX = 2 * 1024 * 1024;  // text results kept as strings for Copy/Insert
   var MEMORY_OK = 48 * 1024 * 1024;     // inputs below this may convert into RAM when OPFS is missing
+  var ENC_SCAN_MAX = 64 * 1024 * 1024;  // text files up to this are checked for encoded (Base64 / hex / data URI) content
+  var ENCODE_MAX = 96 * 1024 * 1024;    // largest file encoded to Base64 text (the text is ~4/3 of it, held in RAM)
+  var EMBED_MAX = 200;                  // most data: URIs pulled out of one document
 
   // ---- third-party converters (pinned; fetched once into CACHE) ---------------
   // size = bytes stored (uncompressed), wire = what the CDN sends (brotli).
@@ -118,6 +121,183 @@
   function baseOf(name) {
     var b = String(name || 'file').replace(/\.[a-z0-9]{1,8}$/i, '');
     return b.replace(/[\\\/:*?"<>|\u0000-\u001f]+/g, ' ').trim().slice(0, 120) || 'file';
+  }
+
+  // ---- encoded files as text (Base64 / URL-safe Base64 / hex / data: URI / PEM) ---
+  // Decoding: findEncoded(text) -> null | {whole, items: [{bytes, mime, name, enc}]}.
+  //   whole: the text IS one encoded file (paste a Base64 blob, a data URI...).
+  //   !whole: data: URIs embedded in a larger document (HTML, Markdown, CSS).
+  // Plain words never qualify: bare Base64 / hex must decode to a recognizable
+  // file (magic bytes), to clean UTF-8 text, or be long enough to be a blob.
+  function b64ToBytes(s) {
+    s = String(s || '').replace(/[\s=]+/g, '').replace(/-/g, '+').replace(/_/g, '/');
+    if (s.length % 4 === 1 || /[^A-Za-z0-9+\/]/.test(s)) return null;
+    while (s.length % 4) s += '=';
+    var bin;
+    try { bin = atob(s); } catch (e) { return null; }
+    var out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  function bytesToB64(b) {
+    var s = '';
+    for (var i = 0; i < b.length; i += 24576) s += btoa(String.fromCharCode.apply(null, b.subarray(i, i + 24576)));
+    return s;
+  }
+  function hexToBytes(s) {
+    s = String(s || '').replace(/^0x/i, '').replace(/[\s:]+/g, '');
+    if (s.length % 2 || /[^0-9a-f]/i.test(s)) return null;
+    var out = new Uint8Array(s.length / 2);
+    for (var i = 0; i < out.length; i++) out[i] = parseInt(s.substr(i * 2, 2), 16);
+    return out;
+  }
+  function utf8Bytes(s) { return new TextEncoder().encode(s); }
+  // Magic-byte formats that are hard to hit by accident (short random strings).
+  var STRONG_FMT = { png: 1, jpeg: 1, gif: 1, webp: 1, bmp: 1, pdf: 1, zip: 1, docx: 1, xlsx: 1, ods: 1, odt: 1, odp: 1, epub: 1, pptx: 1,
+    gz: 1, '7z': 1, rar: 1, wav: 1, ogg: 1, opus: 1, flac: 1, mp4: 1, mov: 1, m4a: 1, webm: 1, mkv: 1, avif: 1, heic: 1, psd: 1, midi: 1, ole: 1 };
+  var TEXT_FMT = { txt: 1, md: 1, html: 1, json: 1, xml: 1, csv: 1, tsv: 1, svg: 1, rtf: 1 };
+  // What a decoded byte string is: sniffBytes + the zip directory (DOCX/XLSX/...).
+  function sniffDecoded(bytes, mime) {
+    var sn = sniffBytes(bytes.subarray(0, 4096), '', mime || '');
+    if (sn.fmt === 'zip' || sn.fmt === 'xlsx') {
+      var k = zipKindFromNames(zipNames(bytes.subarray(Math.max(0, bytes.length - 66000))));
+      if (k && FMT[k]) { sn.fmt = k; sn.cat = FMT[k][0]; sn.label = FMT[k][1]; }
+    }
+    return sn;
+  }
+  function cleanText(bytes) {
+    var s;
+    try { s = new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch (e) { return false; }
+    if (!s.length) return false;
+    var bad = (s.match(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f�]/g) || []).length;
+    return bad / s.length < 0.01;
+  }
+  // Bare (no data: prefix) decode result -> believable as a file?
+  function plausible(bytes, rawLen) {
+    if (!bytes || !bytes.length) return null;
+    var sn = sniffDecoded(bytes, '');
+    if (TEXT_FMT[sn.fmt]) {
+      if (cleanText(bytes)) return rawLen >= 24 ? sn : null;
+      sn = { fmt: 'bin', cat: 'none', label: FMT.bin[1], ext: '', mismatch: false }; // control bytes: data, not text
+    }
+    if (sn.fmt !== 'bin' && (STRONG_FMT[sn.fmt] ? rawLen >= 16 : rawLen >= 256)) return sn;
+    return sn.fmt === 'bin' && rawLen >= 256 ? sn : null;
+  }
+  function dataUriParts(meta) {
+    var parts = String(meta || '').split(';'), o = { mime: '', b64: false, name: '' };
+    parts.forEach(function (p, i) {
+      p = p.trim();
+      if (!i && p.indexOf('/') !== -1) o.mime = p.toLowerCase();
+      else if (/^base64$/i.test(p)) o.b64 = true;
+      else if (/^(file)?name=/i.test(p)) { try { o.name = decodeURIComponent(p.replace(/^[^=]*=/, '')); } catch (e) { o.name = p.replace(/^[^=]*=/, ''); } }
+    });
+    return o;
+  }
+  function parseDataUri(s) {
+    var m = /^data:([^,]*),([\s\S]*)$/i.exec(s);
+    if (!m) return null;
+    var o = dataUriParts(m[1]), body = m[2], bytes;
+    if (o.b64) {
+      if (/%[0-9a-f]{2}/i.test(body)) { try { body = decodeURIComponent(body); } catch (e) {} }
+      bytes = b64ToBytes(body);
+    } else {
+      try { bytes = utf8Bytes(decodeURIComponent(body)); } catch (e) { bytes = utf8Bytes(body); }
+    }
+    if (!bytes) return null;
+    return { bytes: bytes, mime: o.mime, name: o.name, enc: 'Data URI' };
+  }
+  function findEncoded(text) {
+    var s = String(text || '').replace(/^﻿/, '').trim();
+    if (!s) return null;
+    // 1) The whole text is one data: URI.
+    if (/^data:[^,]{0,300},/i.test(s)) {
+      var d = parseDataUri(s);
+      if (d) return { whole: true, items: [d] };
+    }
+    // 2) PEM armor (certificates, keys...): Base64 between BEGIN/END lines.
+    var pem = /^-----BEGIN ([A-Z0-9 ]+)-----\r?\n([\s\S]*?)\r?\n-----END \1-----$/.exec(s);
+    if (pem) {
+      var body = pem[2].split(/\r?\n/).filter(function (l) { return !/^[\w-]+:/.test(l); }).join('');
+      var pb = b64ToBytes(body);
+      if (pb && pb.length) {
+        return { whole: true, items: [{ bytes: pb, mime: 'application/octet-stream', name: '', enc: 'PEM ' + pem[1].toLowerCase(),
+          ext: /CERTIFICATE/.test(pem[1]) ? 'der' : /KEY/.test(pem[1]) ? 'key' : 'bin' }] };
+      }
+    }
+    // 3) Bare hex / Base64. Lines may wrap, but no spaces inside a line (that's prose).
+    var hexish = /^(0x)?[0-9a-f\s:]+$/i.test(s);
+    var lines = s.split(/\r?\n/);
+    var tight = lines.every(function (l) { return !/\S\s+\S/.test(l.trim()); });
+    var compact = s.replace(/\s+/g, '');
+    if (hexish) {
+      var hc = compact.replace(/^0x/i, '').replace(/:/g, '');
+      if (hc.length >= 32) {
+        var hb = hexToBytes(hc), hs = plausible(hb, hc.length);
+        if (hs) return { whole: true, items: [{ bytes: hb, mime: '', name: '', enc: 'Hex', sn: hs }] };
+      }
+    }
+    if (tight && compact.length >= 16 && /^[A-Za-z0-9+\/_-]+={0,2}$/.test(compact) && !(/[+\/]/.test(compact) && /[_-]/.test(compact))) {
+      var bb = b64ToBytes(compact), bs = plausible(bb, compact.length);
+      if (bs) return { whole: true, items: [{ bytes: bb, mime: '', name: '', enc: /[_-]/.test(compact) ? 'Base64 (URL-safe)' : 'Base64', sn: bs }] };
+    }
+    // 4) data: URIs inside a document (<img src>, Markdown images, CSS url()).
+    if (s.length < 40 || s.toLowerCase().indexOf('data:') === -1) return null;
+    var re = /data:([a-z]+\/[a-z0-9.+-]+)((?:;[a-z0-9-]+=[^;,"'\s)]*)*);base64,([A-Za-z0-9+\/_-]{16,}={0,2})/gi, m, items = [];
+    while ((m = re.exec(s)) && items.length < EMBED_MAX) {
+      var eb = b64ToBytes(m[3]);
+      if (eb && eb.length) items.push({ bytes: eb, mime: m[1].toLowerCase(), name: dataUriParts(m[1] + m[2]).name, enc: 'Data URI' });
+    }
+    return items.length ? { whole: false, items: items } : null;
+  }
+  // Extension for decoded bytes: sniffed format first, then the declared MIME type.
+  function extFor(sn, mime) {
+    var f = sn && sn.fmt;
+    if (f === 'jpeg') return 'jpg';
+    if (f === 'ole') return 'doc';
+    if (f && f !== 'bin' && EXT_FMT[f] === f) return f;
+    if (f && f !== 'bin') for (var k in EXT_FMT) if (EXT_FMT[k] === f) return k;
+    mime = String(mime || '').split(';')[0].toLowerCase();
+    for (var t in T) if (T[t].mime === mime && !/^pd:/.test(t)) return T[t].ext;
+    var sub = /^[a-z]+\/(?:x-)?([a-z0-9]{1,8})$/.exec(mime);
+    return sub ? sub[1].replace('jpeg', 'jpg').replace('plain', 'txt') : 'bin';
+  }
+  function mimeFor(sn, declared) {
+    if (declared) return declared;
+    var f = sn && sn.fmt;
+    if (f && T[f] && !/^pd:/.test(f)) return T[f].mime;
+    if (f === 'txt') return 'text/plain';
+    if (f === 'svg') return 'image/svg+xml';
+    if (f === 'xml') return 'application/xml';
+    return 'application/octet-stream';
+  }
+  // "photo.png.base64.txt" -> "photo.png"; pasted text -> "Decoded".
+  function decodedBase(name) {
+    var b = baseOf(name).replace(/\.(b64|base64|datauri|data-uri|hex|pem|enc)$/i, '');
+    return /^(Pasted( \d+)?|Selection|Note)$/.test(b) ? 'Decoded' : b;
+  }
+  // Names + MIME types for findEncoded() items.
+  function decodedOutputs(enc, srcName) {
+    var base = decodedBase(srcName), used = {};
+    return enc.items.map(function (x, i) {
+      var sn = x.sn || sniffDecoded(x.bytes, x.mime);
+      var ext = x.ext || extFor(sn, x.mime);
+      var name = x.name ? String(x.name).replace(/[\\\/:*?"<>|\u0000-\u001f]+/g, ' ').trim() : '';
+      if (!name) {
+        var stem = enc.whole ? base : base + '-' + (i + 1);
+        name = new RegExp('\\.' + ext + '$', 'i').test(stem) ? stem : stem + '.' + ext;
+      }
+      var n = 2, cand = name;
+      while (used[cand.toLowerCase()]) cand = name.replace(/(\.[^.]+)?$/, ' (' + (n++) + ')$1');
+      used[cand.toLowerCase()] = 1;
+      return { bytes: x.bytes, name: cand, mime: mimeFor(sn, x.mime), sn: sn, enc: x.enc };
+    });
+  }
+  // Item description for an encoded text: {fmt:'encoded', cat:'encoded', enc}.
+  function encodedSn(enc, srcExt) {
+    var one = decodedOutputs(enc, 'x')[0], inner = one.sn;
+    var what = inner.fmt === 'bin' ? 'Binary data' : inner.label;
+    return { fmt: 'encoded', cat: 'encoded', label: what + ' · ' + one.enc + ' text', ext: srcExt || '', mismatch: false,
+      enc: enc, innerCat: inner.cat, target: 'Decoded file (.' + extFor(inner, one.mime) + ')' };
   }
 
   // ---- format sniffing (magic bytes first, extension only as a hint) ----------
@@ -409,7 +589,13 @@
     csv: { label: 'CSV', ext: 'csv', mime: 'text/csv', kind: 'doc', text: true },
     tsv: { label: 'TSV', ext: 'tsv', mime: 'text/tab-separated-values', kind: 'doc', text: true },
     json: { label: 'JSON', ext: 'json', mime: 'application/json', kind: 'doc', text: true },
+    // Any file -> text, and encoded text -> the file again.
+    b64: { label: 'Base64 text', ext: 'txt', mime: 'text/plain', kind: 'encode', text: true },
+    datauri: { label: 'Data URI', ext: 'txt', mime: 'text/plain', kind: 'encode', text: true },
+    decoded: { label: 'Decoded file', ext: 'bin', mime: 'application/octet-stream', kind: 'decode' },
   };
+  var ENC_TARGETS = ['b64', 'datauri'];
+  function isEncTarget(t) { return t === 'b64' || t === 'datauri'; }
   var TARGETS_BY_CAT = {
     video: ['mp4', 'webm', 'mov', 'mkv', 'gif', 'm4a', 'mp3', 'wav', 'flac', 'ogg'],
     audio: ['m4a', 'mp3', 'wav', 'flac', 'ogg'],
@@ -420,6 +606,7 @@
     md: ['docx', 'html', 'txt'],
     html: ['md', 'docx', 'txt'],
     text: ['docx', 'html'],
+    encoded: ['decoded'],
   };
   var PRESETS = {
     video: [['original', 'Original'], ['smaller', 'Smaller file'], ['1080', '1080p'], ['720', '720p'], ['480', '480p']],
@@ -443,9 +630,11 @@
   }
   function targetsFor(sn) {
     var list = (TARGETS_BY_CAT[sn.cat] || []).slice();
+    if (sn.cat === 'encoded') return list;
     if (sn.fmt === 'gif') list = list.concat(['mp4', 'webm']);
     if (sn.cat === 'sheet') list = list.filter(function (t) { return t !== sn.fmt; });
-    return list.concat(pandocTargets(sn));
+    if (sn.enc) list.push('decoded'); // data: URIs embedded in a document
+    return list.concat(pandocTargets(sn), ENC_TARGETS);
   }
   function presetKind(target) {
     var k = T[target] ? T[target].kind : '';
@@ -462,6 +651,7 @@
     } else if (sn.cat === 'video') d = 'mp4';
     else if (sn.cat === 'audio') d = { wav: 'm4a', aiff: 'm4a', flac: 'm4a', caf: 'm4a', au: 'm4a', mp3: 'm4a' }[f] || 'mp3';
     else if (sn.cat === 'pdoc') d = 'pd:md';
+    else if (sn.cat === 'encoded') d = 'decoded';
     else d = { pdf: 'txt', docx: 'md', xlsx: 'csv', xls: 'csv', ods: 'csv', csv: 'xlsx', tsv: 'xlsx', json: 'csv', md: 'docx', html: 'md', txt: 'docx', xml: 'docx' }[f];
     return list.indexOf(d) !== -1 ? d : list[0] || '';
   }
@@ -480,6 +670,8 @@
   // -> {engine, label, assets}
   function planFor(it, caps) {
     var sn = it.sn, t = it.target, o = it.opts || {};
+    if (isEncTarget(t)) return { engine: 'encode', label: 'Native', assets: [] };
+    if (t === 'decoded') return { engine: 'decode', label: 'Native', assets: [] };
     if (isPandocTarget(t)) return { engine: 'pandoc', label: 'pandoc', assets: PANDOC_ASSETS };
     var media = sn.cat === 'video' || sn.cat === 'audio';
     if (sn.cat === 'image') {
@@ -988,30 +1180,40 @@
     f.slice(0, 4096).arrayBuffer().then(function (buf) {
       var head = new Uint8Array(buf);
       var sn = sniffBytes(head, f.name, f.type);
-      var more = Promise.resolve(sn);
-      if (sn.fmt === 'zip' || sn.fmt === 'xlsx') {
-        var start = Math.max(0, f.size - 66000);
-        more = f.slice(start).arrayBuffer().then(function (tb) {
-          var k = zipKindFromNames(zipNames(new Uint8Array(tb)));
-          if (k) { sn.fmt = k; sn.cat = FMT[k][0]; sn.label = FMT[k][1]; sn.mismatch = false; }
-          return sn;
-        }, function () { return sn; });
-      }
-      return Promise.all([more, loadPandocMap()]).then(function (r) {
-        var sn2 = refinePandoc(r[0], r[1], f, head);
-        var dimsP = Promise.resolve(null);
-        if (sn2.cat === 'image') {
-          dimsP = (sn2.fmt === 'jpeg' || sn2.fmt === 'heic' || sn2.fmt === 'avif'
-            ? f.slice(0, 262144).arrayBuffer().then(function (b) { return imageDims(new Uint8Array(b), sn2.fmt); })
-            : Promise.resolve(imageDims(head, sn2.fmt)));
-        }
-        return dimsP.then(function (d) {
-          if (d && d.w > 0 && d.h > 0) { it.meta.w = d.w; it.meta.h = d.h; }
-          applySniff(it, sn2);
-        });
+      // Text that is (or embeds) an encoded file: Base64 / hex / data: URIs.
+      var encP = !isText(head) || f.size > ENC_SCAN_MAX || sn.fmt === 'rtf' ? Promise.resolve(null)
+        : f.text().then(findEncoded, function () { return null; });
+      return encP.then(function (enc) {
+        if (enc && enc.whole) { applySniff(it, encodedSn(enc, sn.ext)); return; }
+        return sniffRest(it, f, head, sn, enc);
       });
     }).catch(function (e) {
       applySniff(it, { fmt: 'bin', cat: 'none', label: 'Unreadable file (' + ((e && e.message) || 'error') + ')', ext: extOf(f.name), mismatch: false });
+    });
+  }
+  function sniffRest(it, f, head, sn, enc) {
+    var more = Promise.resolve(sn);
+    if (sn.fmt === 'zip' || sn.fmt === 'xlsx') {
+      var start = Math.max(0, f.size - 66000);
+      more = f.slice(start).arrayBuffer().then(function (tb) {
+        var k = zipKindFromNames(zipNames(new Uint8Array(tb)));
+        if (k) { sn.fmt = k; sn.cat = FMT[k][0]; sn.label = FMT[k][1]; sn.mismatch = false; }
+        return sn;
+      }, function () { return sn; });
+    }
+    return Promise.all([more, loadPandocMap()]).then(function (r) {
+      var sn2 = refinePandoc(r[0], r[1], f, head);
+      var dimsP = Promise.resolve(null);
+      if (sn2.cat === 'image') {
+        dimsP = (sn2.fmt === 'jpeg' || sn2.fmt === 'heic' || sn2.fmt === 'avif'
+          ? f.slice(0, 262144).arrayBuffer().then(function (b) { return imageDims(new Uint8Array(b), sn2.fmt); })
+          : Promise.resolve(imageDims(head, sn2.fmt)));
+      }
+      return dimsP.then(function (d) {
+        if (d && d.w > 0 && d.h > 0) { it.meta.w = d.w; it.meta.h = d.h; }
+        if (enc) sn2.enc = enc;
+        applySniff(it, sn2);
+      });
     });
   }
   // Which pandoc reader (if any) reads this file; text files that only pandoc
@@ -1035,7 +1237,7 @@
   function applySniff(it, sn) {
     if (!itemById(it.id)) return;
     it.sn = sn;
-    it.state = sn.cat === 'none' ? 'unsupported' : 'ready';
+    it.state = targetsFor(sn).length ? 'ready' : 'unsupported';
     pickDefaults(it);
     renderCard(it);
     renderFoot();
@@ -1043,6 +1245,8 @@
   }
   function pickDefaults(it) {
     it.target = defaultTarget(it.sn, S.caps, S.prefs.targets[it.sn.fmt]);
+    // Pasted / selected text with data: URIs in it: pulling them out is the likely ask.
+    if (it.sn.enc && /^(Pasted( \d+)?|Selection)\.(txt|html)$/.test(it.name)) it.target = 'decoded';
     it.preset = defaultPreset(it.sn, it.target);
   }
   // Duration / size from a media element: free, no library. Formats the
@@ -1083,6 +1287,7 @@
   function isMediaJob(it) {
     if (!it.sn) return false;
     var pl = planFor(it, S.caps);
+    if (pl.engine === 'encode' || pl.engine === 'decode') return false;
     return (it.sn.cat === 'video' || it.sn.cat === 'audio' || pl.engine === 'ffmpeg') && pl.engine !== '';
   }
   function trimVals(it) {
@@ -1090,7 +1295,8 @@
     return { start: a, end: b };
   }
   function validate(it) {
-    if (!it.sn || it.sn.cat === 'none' || !it.target) return 'This file type isn\u2019t supported';
+    if (!it.sn || !it.target) return 'This file type isn\u2019t supported';
+    if (isEncTarget(it.target) && it.size > ENCODE_MAX) return 'Too big to encode as text here (up to ' + fmtBytes(ENCODE_MAX) + ')';
     var tv = trimVals(it);
     if (isNaN(tv.start) || isNaN(tv.end)) return 'Trim times look wrong \u2014 use seconds or m:ss';
     if (tv.end && tv.end <= tv.start) return 'Trim end must be after the start';
@@ -1238,6 +1444,8 @@
     if (pl.engine === 'sheet') return runSheet(it);
     if (pl.engine === 'doc') return runDoc(it);
     if (pl.engine === 'pandoc') return runPandoc(it);
+    if (pl.engine === 'encode') return runEncode(it);
+    if (pl.engine === 'decode') return runDecode(it);
     return Promise.reject(codedError('This file type isn\u2019t supported'));
   }
   function mediaOpts(it) {
@@ -1652,6 +1860,43 @@
     });
   }
 
+  // ---- encode as text / decode back to a file -----------------------------------
+  function readDataUrl(file) {
+    return new Promise(function (resolve, reject) {
+      var r = new FileReader();
+      r.onload = function () { resolve(String(r.result || '')); };
+      r.onerror = function () { reject(r.error || codedError('Couldn\u2019t read the file')); };
+      r.readAsDataURL(file);
+    });
+  }
+  function runEncode(it) {
+    var t = it.target, name = String(it.name || 'file').replace(/[\\\/:*?"<>|\u0000-\u001f]+/g, ' ').trim() || 'file';
+    var sn = it.sn || {}, mime = mimeFor(sn.cat === 'none' ? null : sn, it.file.type);
+    setStage(it, 'Encoding\u2026');
+    return readDataUrl(it.file).then(function (url) {
+      var b64 = url.slice(url.indexOf(',') + 1);
+      var text = t === 'datauri' ? 'data:' + mime + ';base64,' + b64 : b64;
+      var o = fileOut(text, name + (t === 'datauri' ? '.datauri.txt' : '.b64.txt'), 'text/plain;charset=utf-8', null);
+      o.text = text;       // Copy works at any size here — copying is the point
+      o.encoded = true;
+      it.note = (t === 'datauri' ? 'Data URI' : 'Base64') + ' \u00b7 ' + text.length.toLocaleString() + ' characters';
+      return [o];
+    });
+  }
+  function runDecode(it) {
+    setStage(it, 'Decoding\u2026');
+    var encP = it.sn.enc ? Promise.resolve(it.sn.enc) : it.file.text().then(findEncoded);
+    return encP.then(function (enc) {
+      if (!enc || !enc.items.length) throw codedError('No encoded file found in this text');
+      return decodedOutputs(enc, it.name).map(function (d) {
+        var isTxt = TEXT_FMT[d.sn.fmt] && d.bytes.length <= TEXT_INLINE_MAX;
+        var o = fileOut(d.bytes, d.name, d.mime, isTxt ? new TextDecoder('utf-8').decode(d.bytes) : null);
+        o.decoded = true;
+        return o;
+      });
+    });
+  }
+
   // ---- documents via pandoc (convert-pandoc-worker.js) --------------------------
   var IMPORT_IMG = /^image\/(png|jpeg|gif|webp|bmp|avif)$/;
   // GHC heap cap: past it pandoc exits with "out of memory" (catchable) rather
@@ -1820,6 +2065,13 @@
     if (!ed) return;
     var text = ed.state.doc.toString();
     if (!text.trim()) { toast('This note is empty', 'info', 1600); return; }
+    var sel = ed.state.selection.main, picked = sel.empty ? '' : ed.state.sliceDoc(sel.from, sel.to);
+    var enc = findEncoded(picked || text);
+    if (enc && (enc.whole || picked)) {
+      // A selected (or whole-note) Base64 / data URI / hex blob: decode it.
+      addFiles([new File([picked || text], (picked ? 'Selection' : 'Note') + '.txt', { type: 'text/plain' })]);
+      return;
+    }
     loadPandocMap().then(function (P) {
       if (!panel()) return;
       var ra = Cade.roomsApi, room = ra && typeof ra.activeRoom === 'function' ? ra.activeRoom() : '';
@@ -1858,6 +2110,7 @@
   function iconFor(it) {
     if (it.combine) return ICONS.combine;
     var c = it.sn ? it.sn.cat : 'none';
+    if (c === 'encoded') c = it.sn.innerCat || 'none';
     if (c === 'docx' || c === 'md' || c === 'html' || c === 'text' || c === 'pdoc') return ICONS.doc;
     return ICONS[c] || ICONS.none;
   }
@@ -1874,6 +2127,9 @@
   function warnings(it, pl) {
     var w = [];
     if (!it.sn || it.state === 'unsupported') return w;
+    if (it.sn.cat === 'none' && isEncTarget(it.target)) w.push('No converter for this type \u2014 it can still be encoded as text (Base64 / data URI).');
+    if (it.sn.cat === 'encoded' && it.sn.enc.items[0].bytes.length) w.push('Holds ' + fmtBytes(it.sn.enc.items[0].bytes.length) + ' of encoded data \u2014 Convert rebuilds the file.');
+    if (it.sn.enc && !it.sn.enc.whole && it.target === 'decoded') w.push('Pulls out the ' + it.sn.enc.items.length + ' file' + (it.sn.enc.items.length === 1 ? '' : 's') + ' embedded as data: URIs.');
     if (pl.engine === 'ffmpeg') {
       var video = T[it.target] && (T[it.target].kind === 'video' || T[it.target].kind === 'gif');
       if (video) w.push('Compatible engine is single-threaded \u2014 video re-encoding can take a while.');
@@ -1926,18 +2182,21 @@
     var shareAll = many && S.caps.share && canShareFiles(it.outputs.map(function (o) { return o.file; }));
     var rows = it.outputs.map(function (o, i) {
       var isImg = /^image\/(png|jpeg|webp|gif)/.test(o.mime);
-      var canInsert = (o.text != null && o.text.length <= 1024 * 1024) || (isImg && typeof window.insertImageFile === 'function');
+      var canInsert = !o.encoded && ((o.text != null && o.text.length <= 1024 * 1024) || (isImg && typeof window.insertImageFile === 'function'));
       var share = S.caps.share && canShareFiles([o.file]);
       var ra = Cade.roomsApi;
       var canNote = o.text != null && /^text\/markdown/.test(o.mime) && !!(ra && typeof ra.ensureRoom === 'function' && typeof ra.switchRoom === 'function');
+      var copyFirst = o.encoded && o.text != null;
       return '<div class="cv-out">' +
         '<div class="cv-out-name"><span title="' + esc(o.name) + '">' + esc(o.name) + '</span><small>' + fmtBytes(o.size) + (o.saved ? ' \u00b7 saved to disk' : '') + '</small></div>' +
         '<div class="cv-out-acts">' +
-          (share ? '<button class="cv-btn' + (S.caps.coarse ? ' primary' : '') + '" data-act="share" data-i="' + i + '">Share</button>' : '') +
-          (o.saved ? '' : '<button class="cv-btn' + (S.caps.coarse && share ? '' : ' primary') + '" data-act="download" data-i="' + i + '">Download</button>') +
+          (copyFirst ? '<button class="cv-btn primary" data-act="copy" data-i="' + i + '" title="Copy the text to the clipboard">Copy</button>' : '') +
+          (share ? '<button class="cv-btn' + (S.caps.coarse && !copyFirst ? ' primary' : '') + '" data-act="share" data-i="' + i + '">Share</button>' : '') +
+          (o.saved ? '' : '<button class="cv-btn' + (copyFirst || (S.caps.coarse && share) ? '' : ' primary') + '" data-act="download" data-i="' + i + '">Download</button>') +
+          (o.decoded ? '<button class="cv-btn" data-act="reconvert" data-i="' + i + '" title="Add the decoded file to the list to convert it further">Convert\u2026</button>' : '') +
           (canInsert ? '<button class="cv-btn" data-act="insert" data-i="' + i + '" title="Insert into the document at the cursor">Insert</button>' : '') +
           (canNote ? '<button class="cv-btn" data-act="newnote" data-i="' + i + '" title="Import as a new note">New note</button>' : '') +
-          (o.text != null ? '<button class="cv-btn" data-act="copy" data-i="' + i + '">Copy</button>' : '') +
+          (o.text != null && !copyFirst ? '<button class="cv-btn" data-act="copy" data-i="' + i + '">Copy</button>' : '') +
         '</div></div>';
     }).join('');
     return '<div class="cv-outs' + (many ? ' many' : '') + '">' +
@@ -1949,11 +2208,19 @@
   }
   // Pandoc's targets sit in their own group under the built-in ones.
   function targetOptions(it, targets) {
-    var opt = function (t) { return '<option value="' + t + '"' + (t === it.target ? ' selected' : '') + '>' + esc(T[t].label) + '</option>'; };
-    var quick = targets.filter(function (t) { return !isPandocTarget(t); }), pd = targets.filter(isPandocTarget);
-    if (!pd.length) return quick.map(opt).join('');
-    if (!quick.length) return pd.map(opt).join('');
-    return quick.map(opt).join('') + '<optgroup label="More formats · pandoc">' + pd.map(opt).join('') + '</optgroup>';
+    var enc = it.sn && it.sn.enc;
+    var label = function (t) {
+      if (t !== 'decoded' || !enc) return T[t].label;
+      if (it.sn.target) return it.sn.target;
+      return 'Extract embedded file' + (enc.items.length === 1 ? '' : 's (' + enc.items.length + ')');
+    };
+    var opt = function (t) { return '<option value="' + t + '"' + (t === it.target ? ' selected' : '') + '>' + esc(label(t)) + '</option>'; };
+    var group = function (name, list) { return list.length ? '<optgroup label="' + name + '">' + list.map(opt).join('') + '</optgroup>' : ''; };
+    var quick = targets.filter(function (t) { return !isPandocTarget(t) && !isEncTarget(t); }), pd = targets.filter(isPandocTarget);
+    var et = targets.filter(isEncTarget);
+    if (!quick.length && !et.length) return pd.map(opt).join('');
+    if (!pd.length && !et.length) return quick.map(opt).join('');
+    return quick.map(opt).join('') + group('More formats · pandoc', pd) + group('Encode as text', et);
   }
   function cardHtml(it) {
     var pl = it.sn ? planFor(it, S.caps) : { engine: '', label: '', assets: [] };
@@ -2207,10 +2474,16 @@
       items.forEach(function (ci, n) {
         var types = ci.types || [];
         var img = types.filter(function (t) { return /^(image|video|audio)\//.test(t); })[0];
-        var pick = img || (types.indexOf('text/html') !== -1 ? 'text/html' : types.indexOf('text/plain') !== -1 ? 'text/plain' : '');
+        var hasHtml = types.indexOf('text/html') !== -1, hasPlain = types.indexOf('text/plain') !== -1;
+        if (!img && (hasHtml || hasPlain)) {
+          var txt = function (t, has) { return has ? ci.getType(t).then(function (b) { return b.text(); }) : Promise.resolve(''); };
+          jobs.push(Promise.all([txt('text/plain', hasPlain), txt('text/html', hasHtml)]).then(function (r) { return pastedTextFile(r[0], r[1], n); }));
+          return;
+        }
+        var pick = img;
         if (!pick) return;
         jobs.push(ci.getType(pick).then(function (b) {
-          var ext = pick === 'text/html' ? 'html' : pick === 'text/plain' ? 'txt' : (pick.split('/')[1] || 'bin').replace('jpeg', 'jpg').replace(/[^a-z0-9]/g, '');
+          var ext = (pick.split('/')[1] || 'bin').replace('jpeg', 'jpg').replace(/[^a-z0-9]/g, '');
           return new File([b], 'Pasted' + (n ? ' ' + (n + 1) : '') + '.' + ext, { type: pick });
         }));
       });
@@ -2294,6 +2567,13 @@
       case 'newnote': if (o) newNoteFrom(o); break;
       case 'note': addCurrentNote(); break;
       case 'copy': if (o && o.text != null) copyText(o.text); break;
+      case 'reconvert':
+        if (o) {
+          addFiles([new File([o.file], o.name, { type: String(o.mime || '').split(';')[0] })]);
+          var last = S.items[S.items.length - 1], el = last && cardEl(last);
+          if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' });
+        }
+        break;
       default: break;
     }
   }
@@ -2364,12 +2644,30 @@
   }
   function onPaste(e) {
     var cd = e.clipboardData;
-    if (!cd || !cd.files || !cd.files.length) return;
+    if (!cd) return;
     var tag = e.target && e.target.tagName;
     if (tag === 'TEXTAREA' || tag === 'INPUT') return;
+    if (cd.files && cd.files.length) {
+      e.preventDefault();
+      e.stopPropagation();
+      addFiles(cd.files);
+      return;
+    }
+    // Pasted text: an encoded file (Base64 / data URI / hex) decodes; anything
+    // else becomes a text / HTML document like the Paste button makes.
+    var plain = cd.getData('text/plain') || '', html = cd.getData('text/html') || '';
+    if (!plain.trim() && !html.trim()) return;
     e.preventDefault();
     e.stopPropagation();
-    addFiles(cd.files);
+    addFiles([pastedTextFile(plain, html, 0)]);
+  }
+  // Plain text wins when it is an encoded file (copying Base64 from a web page
+  // or a chat also puts an HTML version of it on the clipboard).
+  function pastedTextFile(plain, html, n) {
+    var suffix = n ? ' ' + (n + 1) : '';
+    var useHtml = html && html.trim() && !(plain && findEncoded(plain));
+    return useHtml ? new File([html], 'Pasted' + suffix + '.html', { type: 'text/html' })
+      : new File([plain], 'Pasted' + suffix + '.txt', { type: 'text/plain' });
   }
 
   function closePanel() {
@@ -2418,13 +2716,13 @@
         '<div class="cv-drop" role="button" tabindex="0" aria-label="Choose files to convert">' +
           '<span class="cv-drop-ico">' + UPLOAD_SVG + '</span>' +
           '<span class="cv-drop-main"><b>Choose files</b><span class="cv-drop-or"> or drop them here</span></span>' +
-          '<span class="cv-drop-sub">Video \u00b7 audio \u00b7 photos (HEIC too) \u00b7 PDF \u00b7 Word \u00b7 spreadsheets \u00b7 Markdown \u00b7 ODT, EPUB, LaTeX, Jupyter &amp; more</span>' +
+          '<span class="cv-drop-sub">Video \u00b7 audio \u00b7 photos (HEIC too) \u00b7 PDF \u00b7 Word \u00b7 spreadsheets \u00b7 Markdown \u00b7 ODT, EPUB, LaTeX, Jupyter &amp; more \u00b7 Base64 / data URI both ways</span>' +
         '</div>' +
         '<div class="cv-row">' +
           '<span class="cv-privacy">' + LOCK_SVG + 'Files never leave this device</span>' +
           '<span class="cv-row-btns">' +
-            '<button class="cv-btn cv-note" data-act="note" title="Convert the current note (Markdown) to Word, EPUB, LaTeX\u2026">This note</button>' +
-            '<button class="cv-btn cv-paste" data-act="paste" title="Paste files, images or text from the clipboard">Paste</button>' +
+            '<button class="cv-btn cv-note" data-act="note" title="Convert the current note (Markdown) to Word, EPUB, LaTeX\u2026 \u2014 or decode the selected Base64 / data URI">This note</button>' +
+            '<button class="cv-btn cv-paste" data-act="paste" title="Paste files, images or text from the clipboard \u2014 Base64, hex and data URIs decode back into files">Paste</button>' +
           '</span>' +
         '</div>' +
         '<input class="cv-file" type="file" multiple hidden>' +
@@ -2459,9 +2757,9 @@
 
   Cade.registerWidget({
     name: 'File Converter',
-    description: 'Convert video, audio, photos (HEIC), PDF, Word, spreadsheets & documents (pandoc: ODT, EPUB, LaTeX, Jupyter\u2026) on this device \u2014 files never leave it',
+    description: 'Convert video, audio, photos (HEIC), PDF, Word, spreadsheets & documents (pandoc: ODT, EPUB, LaTeX, Jupyter\u2026), Base64 / data URI \u2194 file, on this device \u2014 files never leave it',
     icon: '<svg viewBox=\'0 0 24 24\' fill=\'none\' stroke=\'currentColor\' stroke-width=\'2\' stroke-linecap=\'round\' stroke-linejoin=\'round\'><path d=\'M4 8h13l-3.5-3.5\'/><path d=\'M20 16H7l3.5 3.5\'/></svg>',
-    tags: 'convert,converter,file converter,transcode,compress,video,audio,image,photo,heic,heif,jpeg,jpg,png,webp,gif,ico,favicon,svg,mp4,mov,webm,mkv,avi,mp3,m4a,aac,wav,flac,ogg,opus,extract audio,pdf,pdf to text,pdf to png,images to pdf,docx,word,markdown,html,xlsx,excel,csv,tsv,json,ods,ffmpeg,offline,private,pandoc,document converter,odt,opendocument,epub,ebook,rtf,latex,tex,rst,restructuredtext,org,org mode,mediawiki,wiki,textile,asciidoc,typst,ipynb,jupyter,notebook,pptx,powerpoint,docbook,export note,note to word,import document',
+    tags: 'convert,converter,file converter,transcode,compress,video,audio,image,photo,heic,heif,jpeg,jpg,png,webp,gif,ico,favicon,svg,mp4,mov,webm,mkv,avi,mp3,m4a,aac,wav,flac,ogg,opus,extract audio,pdf,pdf to text,pdf to png,images to pdf,docx,word,markdown,html,xlsx,excel,csv,tsv,json,ods,ffmpeg,offline,private,pandoc,document converter,odt,opendocument,epub,ebook,rtf,latex,tex,rst,restructuredtext,org,org mode,mediawiki,wiki,textile,asciidoc,typst,ipynb,jupyter,notebook,pptx,powerpoint,docbook,export note,note to word,import document,base64,data uri,datauri,hex,pem,encode,decode,base64 to file,file to base64',
     open: open,
     // Pure helpers for node checks (unused at runtime).
     _test: {
@@ -2470,6 +2768,8 @@
       joinArgs: joinArgs, buildIco: buildIco, targetsFor: targetsFor, defaultTarget: defaultTarget, defaultPreset: defaultPreset,
       planFor: planFor, fitSize: fitSize, baseOf: baseOf, outName: outName, ASSETS: ASSETS, T: T,
       refinePandoc: refinePandoc, addPandocTargets: addPandocTargets, roomNameFor: roomNameFor, targetOptions: targetOptions,
+      findEncoded: findEncoded, b64ToBytes: b64ToBytes, bytesToB64: bytesToB64, hexToBytes: hexToBytes, decodedOutputs: decodedOutputs,
+      encodedSn: encodedSn, extFor: extFor, isEncTarget: isEncTarget,
     },
   });
 })();

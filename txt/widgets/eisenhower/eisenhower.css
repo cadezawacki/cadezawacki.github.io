@@ -211,3 +211,16 @@
   .em-menu-item { padding: 11px 12px; }
   .em-tray-tog { padding: 8px 6px; }
 }
+
+/* ---- the todo room (Digest & Todo): its list's filter, each card's group ---- */
+.em-filter {
+  display: flex; align-items: center; gap: 8px; padding: 4px 8px 4px 10px; border-bottom: 1px solid var(--border);
+  font-size: var(--text-xs); color: var(--accent); background: var(--accent-bg, transparent);
+}
+.em-filter[hidden] { display: none; }
+.em-filter > span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.em-filter .em-btn { padding: 2px 8px; font-size: var(--text-xs); }
+.em-grp {
+  display: inline-block; margin-left: 2px; padding: 0 5px; border-radius: 4px; vertical-align: 1px;
+  font-size: 0.78em; line-height: 1.5; letter-spacing: 0.04em; color: var(--text-muted); background: var(--surface-hover, rgba(127,127,127,0.12));
+}

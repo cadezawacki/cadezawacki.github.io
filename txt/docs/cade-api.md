@@ -51,15 +51,76 @@ Adds a Settings entry. (Plugins usually get one auto-created from `settingKey`.)
 def = {
   key: string,                 // storage key, e.g. "myfeature.enabled"
   label: string,
-  type: 'toggle'|'select'|'text'|'number',
+  type: 'toggle'|'select'|'text'|'number'|'range'|'color',
   default?: any,
-  section?: 'Appearance'|'Editor'|'Behavior'|'Plugins'|string,
+  section?: 'Appearance'|'Editor'|'Behavior'|'Storage'|'Devices'|'Plugins'|string,
+  group?: string,               // sub-heading inside the category
+  tags?: string,                // extra search words, e.g. 'font size zoom'
   hint?: string,
-  options?: { value, label }[], // for type:'select'
+  options?: { value, label }[], // for type:'select' (≤4 short options render as a segmented control)
+  min?, max?, step?, unit?,     // for 'number' / 'range'
   apply?: (value) => void,      // called on change AND once at registration
   getState?: () => any,         // proxy a value owned elsewhere (then not persisted here)
 }
 ```
+The Settings dialog (`txt/core/settings-ui.js`) files each entry under a
+category (Appearance, Editor, Markdown & typing, Behavior, Rooms & sidebar,
+Mobile, Storage & snapshots, Devices & sync, Editor plugins) — `section` maps
+onto these, an unknown section gets a category of its own — and searches the
+label, hint, `tags`, category, group and key with fuzzy matching.
+
+### Dragging list rows between sections (`Cade.rowDrag`)
+The clip inbox and the todo list use one helper: mouse = press a row and move
+it; touch = press and hold (~0.35s) until it lifts, then drag (a quick swipe
+still scrolls, a tap still taps). Returns `{ active() }`, or null if missing.
+```js
+Cade.rowDrag({
+  box, scroller,                 // rows' container; what auto-scrolls near its edges
+  row: '.my-row', ignore: '.my-btn',   // draggable rows; parts that never start a drag
+  target: '.my-sec[data-sec]', keyOf: el => el.dataset.sec,   // drop targets → section key
+  from: row => sectionKeyOf(row),      // null = this row can't be dragged
+  payload: row => itemOf(row),         // read when the drag starts
+  onDrop: (payload, key) => move(payload, key),
+  enabled: () => true,
+});
+```
+Classes while dragging: `body.row-dragging`, `.row-drag-src`, `.row-drag-ghost`, `.row-drop-on`.
+
+### The todo room — `Cade.todo` (Digest & Todo plugin, when enabled)
+How to read the todo room the way its list does. Kanban and Eisenhower use it
+when the open room is the todo room.
+| Call / event | Does |
+| --- | --- |
+| `isTodoRoom(name?)` | is this (default: the open room) the todo room |
+| `room()` / `digestRoom()` | the room names |
+| `sectionHead(line)` | `{name, key, style}` for a `[ GROUP ]` (or `# Group`) line, else `null` |
+| `heading(name)` | the heading line for a new group: `[ NAME ]` |
+| `splitBody(body)` | an item's text after its checkbox → `{text, suffix}`; `suffix` is the `" (2026-11-04 14:32 · Home › digest)"` metadata (keep it at the end) |
+| `toggleLine(line)` | the line ticked / unticked the todo room's way (`[x]` + a done stamp, no strike-through) |
+| `stamp(text)` | `text` + a fresh metadata suffix, for a new item |
+| `add(text, texts, group?)` | the room's text with new items filed like the list files them, or `null` |
+| `filterOn()` / `filterLabel()` | is the list's search / filter / All-Open-Done narrowing it; a short description |
+| `visibleLines(text)` | `{ line: 1 }` (0-based) for each todo item the filters leave, or `null` when nothing is filtered |
+| `clearFilters()` / `openList()` | reset the list's filters; show the list (in the room, or floating) |
+| `cade-todo-filter` (on `document`) | fired when the list's filters change |
+
+### Hotkeys and macros (`window.CadeKeymap`, `txt/core/keymap.js`)
+Built-in commands, user hotkeys (each a list of steps: command, script, widget,
+macro, wait, insert text…) and named conditional macros. A module can run one:
+`CadeKeymap.runMacro(id)`, `CadeKeymap.runSteps([{ t: 'action', id: 'docEnd' }, { t: 'wait', ms: 200 }])`,
+`CadeKeymap.runCommand(name)` (a palette row by name, loading lazy modules).
+The legacy stores `cade-hotkeys` / `cade-script-hotkeys` are still written as
+read-only views.
+
+### Dialogs and controls (`window.CadeDialog`, `assets/cade-dialog.js`)
+A small reusable library in the Cades design language — use it instead of
+`prompt()` / `confirm()`:
+`CadeDialog.confirm({ title, message, buttons })`, `CadeDialog.prompt({ title, label, value })`,
+`CadeDialog.open({ title, tabs, search, footer })` (a modal with a tab rail),
+`CadeDialog.combo(anchor, { items })` (fuzzy searchable dropdown),
+`CadeDialog.menu(anchor, items)`, `CadeDialog.sortable(list, { onReorder })`,
+`CadeDialog.ui.{toggle, select, segmented, number, range, text, color, keycap}`.
+Elements with `data-cd-tip` get tooltips. See the file header for the full API.
 
 ## Core handles
 
@@ -212,6 +273,38 @@ SMALL (encrypt+push runs on every set, debounced 800ms) and normalize
 defensively in `onChange` — another device may run older code. Works fully
 offline; catches up when creds + network appear.
 
+## Connectivity — `Cade.net`
+
+`navigator.onLine` only says a network interface is up (a phone with bars but
+no data, a dead Wi-Fi or a captive portal all read as online). The core
+measures reachability instead: a tiny uncached request (a HEAD of the site's
+favicon, then the sync database, then Google's 204 endpoint) every 30 s while
+online and every 10 s while offline, on `online` / `offline` / visibility /
+network-change events, and when a sync write goes unacknowledged. A fresh
+Firebase handshake or an acknowledged write counts as proof and skips a probe.
+The header's sync dot follows it (hollow red ring = no connection).
+
+| Member | What |
+| --- | --- |
+| `Cade.net.online` | `true` / `false`, or `null` before the first measurement |
+| `Cade.net.state` | `'unknown'` \| `'online'` \| `'offline'` |
+| `Cade.net.check()` | measure now → `Promise<boolean>` (deduped while one is in flight) |
+| `Cade.net.on(fn)` | `fn(online)` on every change; returns an unsubscribe function. The same change fires a `'cade-net'` window event (`detail: { online, state }`) |
+
+## Offline readiness — `Cade.offline`
+
+Whether a widget's files (manifest `entry`, `css` and `precache` list) are in
+the service worker's offline cache yet; an inline (built-in) widget is ready
+when `txt.html` is. The Ctrl+K picker and the Arcade show it as a small dot
+(filled = saved, hollow ring = not yet) and dim unsaved widgets while offline.
+List every file a widget needs in its manifest `precache` so the dot is honest.
+
+| Member | What |
+| --- | --- |
+| `Cade.offline.status(idOrName)` | `'ready'` \| `'missing'` \| `null` (not read yet / no Cache Storage) |
+| `Cade.offline.refresh(force)` | re-read the cache → `Promise` (at most every 8 s unless `force`) |
+| `Cade.offline.on(fn)` | called after each read; returns an unsubscribe function |
+
 ## Room system — `Cade.roomsApi`
 
 Late-bound surface over the live room/workspace state (never hold stale
@@ -288,6 +381,8 @@ Mirror widget (`txt/widgets/mirror/`).
 | `window.__cadeMdPreview` | `widgets/htmlpreview/htmlpreview-md.js` (lazy, with marked) | Live Preview's Markdown renderer: `create(marked)` → `render(src, {embed, image})` → keyed blocks `{k, l, h}`, `shellDoc`, `staticDoc` |
 | `window.sendLinkToDevice({url, title?, to?})` | core (`txt.html`, lazy-loads `widgets/linksend`) | opens the Send to device sheet for that link: sends to `to` (device id or name) or the only receiver online, otherwise lets the user pick; same path as `txt.html?send=` |
 | `window.__DecodeLabTranslate` | `widgets/decodelab/decodelab-translate.js` (lazy: Decode Lab, the Translate widget, the inline runtime) | the translator: `create({workerUrl, core})` → manager with `status(code, to)`, `download(code, onProgress, to)`, `translate(text, code, onProgress, to)` (`to` defaults to `'en'`; X → Y goes through English), `downloaded()`, `usage()`, `remove(code, 'from'\|'to'\|'both')`, `detect(text)`, `dispose()`; helpers `route`, `pairFromInfo`, `langFromName`, `LANGS` |
+| `window.CipherLab` | `widgets/cipherlab/cl-core.js` (lazy: Cipher Lab) | the cipher registry: `list()`, `get(id)`, `CATS`, `glyphs(id)`; each cipher has `encode(text, opts)` → text, `{tokens}` (drawn glyphs) or `{svg, w, h}` (barcodes, Gallifreyan circles) and, unless `oneWay`, `decode(input)`. Families add themselves with `add(def)` / `addGlyphs(id, set)`; the contract is in the file's header. A cipher may declare `options` (e.g. the hidden-emoji carrier); `opts(def, saved)` gives their current values. `lib` holds shared primitives (`sha256`, `md5`, `crc32`…) once `cl-hash.js` has loaded |
+| `window.__cadeKeepers` | `widgets/keepers/keepers.js` (lazy: the palette entry, or core when the page opens with `#keepers=…` — core strips the hash, then calls `openLink`) | the two-player story game: `open()` shows the lobby, `openLink(payloadOrUrl)` joins an invite, `close()`. Game lists ride `Cade.syncedBlob('keepers')`; play goes through the user's Firebase (`rooms/__cade_keepers_<id>`, every value sealed with the key in the link) or, with `Cade.store` `cade-keepers-local` = `'1'`, a same-device test transport. The engine (`keepers-engine.js`) is story-agnostic. A story is a `keepers-story-<id>.js` data file (registering `window.__KeepersStories[<id>]`, with its own wording in `S.ui`), optionally a `keepers-art-<id>.js` that adds its portraits and items via `__KeepersArt.add(<id>, …)`, an entry in `STORIES` in `keepers.js` (lobby card: title, kicker, blurb, art, `length`, `level` 1–5), a walkthrough test built on `keepers-testkit.js`, and its files in the manifest's `keepers` precache list. Stories: `ambry` (`keepers-story.js`), `linden`, `aurelia`. The practice case (`keepers-story-practice.js`, `openLink('practice')`) runs on a local in-memory session with a scripted partner from `S.bot` (`keepers-bot.js`); its events live in `Cade.store` `cade-keepers-practice`. The case board is `keepers-board.js` (`__KeepersBoard.mount(el, host)`) and the Tools tab is `keepers-tools.js` (`__KeepersTools.mount(el, host)`); both are plain modules the game mounts into a pane, and the tools' per-game state is `Cade.store` `cade-keepers-tools-<game>-<role>`. On a touch phone the story and the chat type through `keepers-keys.js` (`__KeepersKeys.mount(el, {onHide})`, then `target(input, {enter, label, autoCap})`): a built-in keyboard that stays open under them, with the inputs set to `inputmode="none"`; the `keys` pref (`built`/`phone`) switches back to the phone's keyboard, which then stays up between commands. The story's corner holds a compass of the room's exits (`compass` pref `on`/`off`); a tap sends `go <direction>`. |
 
 ## Internal (loader-only — don't call from modules)
 `Cade._setCurrent(ctx)`, `Cade._ctx()`, `Cade._configs`. The loader sets the
@@ -419,3 +514,11 @@ Registered by the AI widget (`txt/widgets/ai/`) once it has loaded; `Cade.ai.ver
 - `Cade.ai.chat(messages, { model, temperature, maxTokens, signal, onToken(delta, full) })` → Promise of the full answer. `model` is `"service:model"` (e.g. `"ollama:llama3.2"`, `"anthropic:claude-opus-5-5"`); left out, the note's pick or the default is used. `messages` may be a string; the AI preferences' system prompt is added when none is given. Rejects with an Error carrying `.code`, `.info { title, steps }` and `.partial` (text received so far).
 - `Cade.ai.models()` → Promise of `[{ id: "service:model", provider, model, name, via, host, where, price, ctx, score }]` — every model that can answer here, with its badge data (`price` per million tokens, `ctx` context window, `score` LMArena rating; `null`/`0` when no source has the model).
 - `Cade.ai.open()` opens the AI panel.
+- Effort: `Cade.ai.chat` also takes `effort` (`'none' | 'minimal' | 'low' | 'medium' | 'high' | 'xhigh' | 'max'`) and `think` (`'show'` streams a readable thinking summary where the model offers one, `'off'` turns thinking off where it can be). They are checked per model against `window.__cadeAiCore.effortSpec(provider, model)` — Anthropic `output_config.effort` / `thinking`, OpenAI-style `reasoning_effort`, OpenRouter `reasoning.effort`, Ollama `think` — and a level the model doesn't take is dropped, never sent. They travel to another device through the relay too.
+
+### Cade.aiHub — the AI Hub widget
+
+Registered by `txt/widgets/aihub/` once loaded (it uses the AI widget's service, so the same services and keys).
+
+- `Cade.aiHub.addTask({ title, prompt, agent, ctx: 'none' | 'note', links: [urls], run })` → Promise of the new task's id. `agent` is an agent id (`'assistant'`, `'thinker'`, `'quick'`, `'planner'` or the user's own); `run: true` queues it at once.
+- `Cade.aiHub.open()` opens the hub.

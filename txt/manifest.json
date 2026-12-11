@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "2026.11.26-3",
+  "version": "2026.12.10-4",
   "modules": [
     {
       "id": "crawler",
@@ -741,6 +741,33 @@
       ]
     },
     {
+      "id": "pack-spark",
+      "type": "script-pack",
+      "name": "Sparkcharts Pack",
+      "description": "Text charts from a series of numbers — sparklines, bars, line, braille, heatmaps, box plots",
+      "entry": "scripts/pack-spark/pack-spark.js",
+      "scripts": [
+        {
+          "name": "Sparkcharts…",
+          "description": "Turn a series of numbers into a text chart — sparklines, bars, line, braille, heatmaps, box plots and more (pick from a gallery)",
+          "icon": "▁▃▆",
+          "tags": "sparkline,spark,chart,graph,plot,ascii,bars,histogram,braille,visualize,numbers,trend"
+        },
+        {
+          "name": "Sparkline (quick)",
+          "description": "Append a ▁▂▅█ sparkline after the selected numbers",
+          "icon": "▂▅",
+          "tags": "sparkline,spark,chart,inline,trend,numbers"
+        },
+        {
+          "name": "Sparkchart (repeat last style)",
+          "description": "Chart the selected numbers with the style and options you used last",
+          "icon": "↻▃",
+          "tags": "sparkline,chart,repeat,again,last"
+        }
+      ]
+    },
+    {
       "id": "pack-tools",
       "type": "script-pack",
       "name": "Tools Pack",
@@ -966,12 +993,19 @@
       "id": "reminders",
       "type": "widget",
       "name": "Reminders",
-      "description": "Fire alerts from @remind!datetime!message tokens in your docs",
+      "description": "Alerts you can’t miss from @remind! tokens and a synced reminder manager: chime, repeat, snooze, recurring",
       "icon": "⏰",
-      "tags": "remind,reminder,alarm,alert,notification,time,schedule",
+      "tags": "remind,reminder,alarm,alert,notification,time,schedule,recurring,snooze",
       "entry": "widgets/reminders/reminders.js",
       "css": "widgets/reminders/reminders.css",
-      "eager": true
+      "eager": true,
+      "offline": "always",
+      "precache": [
+        "widgets/reminders/reminders-alert.js",
+        "widgets/reminders/reminders-alert.css",
+        "widgets/reminders/reminders-ui.js",
+        "widgets/reminders/reminders-ui.css"
+      ]
     },
     {
       "id": "stats",
@@ -2107,12 +2141,14 @@
       "name": "Beam",
       "description": "Send files straight to your other devices — direct over Wi-Fi, nothing stored in the cloud, no size limit — or as a QR stream with no network at all",
       "icon": "📡",
-      "tags": "beam,send,share,transfer,airdrop,nearby,files,file,photo,devices,phone,laptop,ipad,wifi,p2p,peer,qr,qr stream,inbox,multi-device",
+      "tags": "beam,send,share,transfer,airdrop,nearby,files,file,photo,devices,phone,laptop,ipad,wifi,p2p,peer,qr,qr stream,inbox,multi-device,folder,watch folder,drop folder,hot folder,auto send",
       "entry": "widgets/beam/beam.js",
       "css": "widgets/beam/beam.css",
       "precache": [
         "widgets/beam/beam-link.js",
         "widgets/beam/beam-core.js",
+        "widgets/beam/beam-drop-core.js",
+        "widgets/beam/beam-drop.js",
         "widgets/beam/beam-qr.js",
         "widgets/beam/beam-qr-core.js",
         "widgets/beam/beam-qr.css",
@@ -2127,6 +2163,23 @@
           "label": "▦ Send as a QR stream",
           "kind": "beam-qr"
         }
+      ]
+    },
+    {
+      "id": "drive",
+      "type": "widget",
+      "name": "Drive",
+      "description": "Browse the folders your computers share as drives — fetch files to this device (several at once, or as one .zip), have a drive download links from the web by itself, insert text files into the note, upload, make folders — and share a folder of this computer (desktop Chrome / Edge)",
+      "icon": "💽",
+      "tags": "drive,virtual drive,shared folder,network drive,remote files,files,folder,folders,upload,download,browse,file browser,explorer,finder,devices,multi-device,beam,sync,zip,multi-select,select all,driveignore,gitignore,insert,import,download link,url,hotlink,remote download,recent,recently changed,hide,hidden,copy",
+      "entry": "widgets/drive/drive.js",
+      "css": "widgets/drive/drive.css",
+      "precache": [
+        "widgets/beam/beam-core.js",
+        "widgets/beam/beam-link.js",
+        "widgets/beam/beam-drop-core.js",
+        "widgets/beam/beam-drop.js",
+        "widgets/beam/beam-drive.js"
       ]
     },
     {
@@ -2388,14 +2441,32 @@
       }
     },
     {
+      "id": "aihub",
+      "type": "widget",
+      "name": "AI Hub",
+      "description": "A workspace for your AI models: many chats, agents with their own model and effort level, a task queue with dependencies and links, and a live monitor of every run, its tokens and cost. Uses the AI widget’s services and keys",
+      "icon": "🧭",
+      "tags": "ai hub,ai,hub,agents,agent,tasks,task queue,monitor,effort,reasoning effort,thinking,extended thinking,chat,llm,claude,anthropic,openai,gemini,ollama,openrouter,links,bookmarks,cost,usage,tokens,dashboard,prompt,workflow",
+      "entry": "widgets/aihub/aihub.js",
+      "css": "widgets/aihub/aihub.css",
+      "precache": [
+        "widgets/ai/ai-core.js",
+        "widgets/ai/ai-service.js",
+        "widgets/ai/ai-scores.js"
+      ]
+    },
+    {
       "id": "beam-recv",
       "type": "plugin",
       "name": "Receive files from my other devices",
-      "description": "While this screen is open, Beam on your other devices (same Sync) can send files straight to it — accepted automatically and kept in Beam’s Inbox for 7 days. Uses nothing while the page is hidden",
+      "description": "While this screen is open, Beam on your other devices (same Sync) can send files straight to it — accepted automatically and kept in Beam’s Inbox for 7 days — and files offered by a Beam folder on your computers show up to Accept. Keeps this computer’s Beam folder watched and its Drive folder shared. Uses next to nothing while the page is hidden",
       "entry": "widgets/beam/beam-recv.js",
       "precache": [
         "widgets/beam/beam-core.js",
         "widgets/beam/beam-link.js",
+        "widgets/beam/beam-drop-core.js",
+        "widgets/beam/beam-drop.js",
+        "widgets/beam/beam-drive.js",
         "widgets/beam/beam.css"
       ],
       "settingKey": "plugins.beam-recv",
@@ -2692,6 +2763,45 @@
       ]
     },
     {
+      "id": "keepers",
+      "type": "widget",
+      "name": "The Keepers of Forgotten Things",
+      "description": "Mysteries for one or two. For two, by invite link — live or over days: a village that keeps what the world forgets, a frozen river, the last night train. For one: a radio poisoning and a lighthouse with a CPU partner, or alone with a drowned fen parish and a numbers station",
+      "icon": "🧤",
+      "tags": "game,two player,2 player,one player,1 player,single player,solo,cpu,multiplayer,co-op,coop,together,mystery,detective,text adventure,interactive fiction,zork,story,puzzle,invite,keepers,spy,espionage,train,night train,occult,horror,radio,lighthouse,numbers station",
+      "entry": "widgets/keepers/keepers.js",
+      "css": "widgets/keepers/keepers.css",
+      "precache": [
+        "widgets/keepers/keepers-engine.js",
+        "widgets/keepers/keepers-story.js",
+        "widgets/keepers/keepers-net.js",
+        "widgets/keepers/keepers-mini.js",
+        "widgets/keepers/keepers-mini.css",
+        "widgets/keepers/keepers-audio.js",
+        "widgets/keepers/keepers-art.js",
+        "widgets/keepers/keepers-story-linden.js",
+        "widgets/keepers/keepers-art-linden.js",
+        "widgets/keepers/keepers-story-aurelia.js",
+        "widgets/keepers/keepers-art-aurelia.js",
+        "widgets/keepers/keepers-bot.js",
+        "widgets/keepers/keepers-story-practice.js",
+        "widgets/keepers/keepers-art-practice.js",
+        "widgets/keepers/keepers-board.js",
+        "widgets/keepers/keepers-board.css",
+        "widgets/keepers/keepers-tools.js",
+        "widgets/keepers/keepers-tools.css",
+        "widgets/keepers/keepers-keys.js",
+        "widgets/keepers/keepers-story-vigil.js",
+        "widgets/keepers/keepers-art-vigil.js",
+        "widgets/keepers/keepers-story-deadair.js",
+        "widgets/keepers/keepers-art-deadair.js",
+        "widgets/keepers/keepers-story-numbers.js",
+        "widgets/keepers/keepers-art-numbers.js",
+        "widgets/keepers/keepers-story-beacon.js",
+        "widgets/keepers/keepers-art-beacon.js"
+      ]
+    },
+    {
       "id": "pong",
       "type": "widget",
       "name": "Pong",
@@ -2956,9 +3066,9 @@
       "id": "convert",
       "type": "widget",
       "name": "File Converter",
-      "description": "Convert video, audio, photos (HEIC), PDF, Word, spreadsheets & documents (pandoc: ODT, EPUB, LaTeX, Jupyter…) on this device — files never leave it",
+      "description": "Convert video, audio, photos (HEIC), PDF, Word, spreadsheets & documents (pandoc: ODT, EPUB, LaTeX, Jupyter…), Base64 / data URI ↔ file, on this device — files never leave it",
       "icon": "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M4 8h13l-3.5-3.5'/><path d='M20 16H7l3.5 3.5'/></svg>",
-      "tags": "convert,converter,file converter,transcode,compress,video,audio,image,photo,heic,heif,jpeg,jpg,png,webp,gif,ico,favicon,svg,mp4,mov,webm,mkv,avi,mp3,m4a,aac,wav,flac,ogg,opus,extract audio,pdf,pdf to text,pdf to png,images to pdf,docx,word,markdown,html,xlsx,excel,csv,tsv,json,ods,ffmpeg,offline,private,pandoc,document converter,odt,opendocument,epub,ebook,rtf,latex,tex,rst,restructuredtext,org,org mode,mediawiki,wiki,textile,asciidoc,typst,ipynb,jupyter,notebook,pptx,powerpoint,docbook,export note,note to word,import document",
+      "tags": "convert,converter,file converter,transcode,compress,video,audio,image,photo,heic,heif,jpeg,jpg,png,webp,gif,ico,favicon,svg,mp4,mov,webm,mkv,avi,mp3,m4a,aac,wav,flac,ogg,opus,extract audio,pdf,pdf to text,pdf to png,images to pdf,docx,word,markdown,html,xlsx,excel,csv,tsv,json,ods,ffmpeg,offline,private,pandoc,document converter,odt,opendocument,epub,ebook,rtf,latex,tex,rst,restructuredtext,org,org mode,mediawiki,wiki,textile,asciidoc,typst,ipynb,jupyter,notebook,pptx,powerpoint,docbook,export note,note to word,import document,base64,data uri,datauri,hex,pem,encode,decode,base64 to file,file to base64",
       "entry": "widgets/convert/convert.js",
       "css": "widgets/convert/convert.css",
       "precache": [
@@ -2966,6 +3076,19 @@
         "widgets/convert/convert-docs.js",
         "widgets/convert/convert-pandoc.js",
         "widgets/convert/convert-pandoc-worker.js"
+      ]
+    },
+    {
+      "id": "decpuzzle",
+      "type": "widget",
+      "name": "December Puzzle Decoder",
+      "description": "Decode the symbol-wheel strips: tap symbols in or read them from a photo, set the key letter or let it find the English",
+      "icon": "❄",
+      "tags": "december,puzzle,decoder,cipher,wheel,decode,symbols,secret,message,caesar,rotation,brute force,code,clue,christmas,advent,photo,ocr,scan,camera",
+      "entry": "widgets/decpuzzle/decpuzzle.js",
+      "css": "widgets/decpuzzle/decpuzzle.css",
+      "precache": [
+        "widgets/decpuzzle/decpuzzle-scan.js"
       ]
     },
     {
@@ -2983,6 +3106,29 @@
         "widgets/decodelab/decodelab-translate.js",
         "widgets/decodelab/decodelab-translate-worker.js?v=3",
         "widgets/decodelab/decodelab-inline.js"
+      ]
+    },
+    {
+      "id": "cipherlab",
+      "type": "widget",
+      "name": "Cipher Lab",
+      "description": "Type a message and see it in 131 ciphers at once — classical, codes, pictorial (pigpen, semaphore, flags), scripts, encodings, hashes, barcodes — or translate both ways",
+      "icon": "🔏",
+      "tags": "cipher,ciphers,encode,decode,encoder,decoder,code,secret message,cryptography,translate,translator,atbash,rot13,caesar,morse,nato,braille,pigpen,semaphore,dancing men,base64,hex,binary,hash,sha256,md5,qr,barcode,runes,hieroglyphs,aurebesh,klingon,tengwar,wingdings,zero width,steganography,puzzle",
+      "entry": "widgets/cipherlab/cipherlab.js",
+      "css": "widgets/cipherlab/cipherlab.css",
+      "precache": [
+        "widgets/cipherlab/cl-core.js",
+        "widgets/cipherlab/cl-classic.js",
+        "widgets/cipherlab/cl-words.js",
+        "widgets/cipherlab/cl-bytes.js",
+        "widgets/cipherlab/cl-pack.js",
+        "widgets/cipherlab/cl-hash.js",
+        "widgets/cipherlab/cl-barcode.js",
+        "widgets/cipherlab/cl-picture.js",
+        "widgets/cipherlab/cl-scripts-a.js",
+        "widgets/cipherlab/cl-scripts-b.js",
+        "widgets/qr/qr-core.js"
       ]
     },
     {
@@ -3080,7 +3226,8 @@
       "icon": "💾",
       "tags": "storage,space,quota,disk,cache,cleanup,clean,free space,snapshots,images,offline,persist,usage,manage storage",
       "entry": "widgets/storage/storage.js",
-      "css": "widgets/storage/storage.css"
+      "css": "widgets/storage/storage.css",
+      "offline": "always"
     },
     {
       "id": "trivia",
@@ -3720,6 +3867,25 @@
       "css": "widgets/checkers/checkers.css"
     },
     {
+      "id": "flankfire",
+      "type": "widget",
+      "name": "Flank & Fire",
+      "description": "WWII wargame: flank with infantry, shell with artillery, take the HQ — vs CPU or pass-and-play",
+      "icon": "⚑",
+      "tags": "game,board,wargame,war,strategy,military,artillery,infantry,headquarters,tactics,2 player,cpu,pass and play",
+      "entry": "widgets/flankfire/flankfire.js",
+      "css": "widgets/flankfire/flankfire.css",
+      "prefs": {
+        "title": "Flank & Fire",
+        "fields": [
+          { "key": "warn", "type": "toggle", "label": "Warn when a piece is under fire", "default": true, "hint": "Marks your pieces with ! when they would be lost if you ended the turn now, and says so in the status line" },
+          { "key": "prey", "type": "toggle", "label": "Mark pieces you are set to capture", "default": true, "hint": "A ◎ on enemy pieces your guns or infantry will take at the start of your next turn" },
+          { "key": "fire", "type": "toggle", "label": "Shade squares under fire", "default": true, "hint": "Blue and red hatching on every square each side's artillery covers" },
+          { "key": "fast", "type": "toggle", "label": "Quicker moves", "default": false, "hint": "Shorter animations, and the CPU plays its moves faster" }
+        ]
+      }
+    },
+    {
       "id": "seabattle",
       "type": "widget",
       "name": "Sea Battle",
@@ -4178,6 +4344,552 @@
       "precache": [
         "widgets/redline/vendor/three.module.min.js",
         "widgets/redline/vendor/LICENSE"
+      ]
+    },
+    {
+      "id": "rhyme",
+      "type": "widget",
+      "name": "Rhyme & Meter",
+      "description": "Scan a stanza’s meter and rhyme scheme as you write; find perfect, near and multi-syllable rhymes offline",
+      "icon": "🪶",
+      "tags": "rhyme,rhymes,rhyming,meter,metre,scansion,syllables,stress,poem,poetry,poet,lyrics,lyricist,songwriting,iambic,pentameter,sonnet,haiku,verse,slant rhyme,assonance",
+      "entry": "widgets/rhyme/rhyme.js",
+      "css": "widgets/rhyme/rhyme.css",
+      "precache": [
+        "widgets/rhyme/rhyme-data.txt"
+      ]
+    },
+    {
+      "id": "reqlab",
+      "type": "widget",
+      "name": "Request Lab",
+      "description": "A small API client: send HTTP requests, read JSON responses, save collections, import and copy cURL",
+      "icon": "🔌",
+      "tags": "api,http,rest,request,requests,curl,fetch,json,client,headers,endpoint,webhook,graphql,cors,developer,dev,test api,environment,variables",
+      "entry": "widgets/reqlab/reqlab.js",
+      "css": "widgets/reqlab/reqlab.css"
+    },
+    {
+      "id": "ledger",
+      "type": "widget",
+      "name": "Ledger",
+      "description": "Plain-text budgeting in a note: balances, budgets, recurring bills, charts and bank CSV import",
+      "icon": "📒",
+      "tags": "ledger,budget,budgeting,money,finance,expenses,spending,income,accounts,balance,transactions,bank,csv,import,envelope,recurring,bills,plain text accounting",
+      "entry": "widgets/ledger/ledger.js",
+      "css": "widgets/ledger/ledger.css"
+    },
+    {
+      "id": "photoedit",
+      "type": "widget",
+      "name": "Photo Edit",
+      "description": "Crop, straighten, adjust, mark up and redact photos before they go in a note — exports strip location data",
+      "icon": "📸",
+      "tags": "photo,photo editor,edit photo,image,image editor,picture,crop,rotate,straighten,flip,resize,scale,adjust,exposure,brightness,contrast,saturation,warmth,sharpen,annotate,markup,mark up,arrow,box,circle,highlight,highlighter,text,label,steps,numbered,redact,blur,pixelate,hide faces,faces,privacy,exif,metadata,location,gps,compress,file size,jpeg,png,webp,camera,screenshot,paste,share",
+      "entry": "widgets/photoedit/photoedit.js",
+      "css": "widgets/photoedit/photoedit.css"
+    },
+    {
+      "id": "pixel",
+      "type": "widget",
+      "name": "Pixel Studio",
+      "description": "Pixel art and sprites — layers, frames, onion skin, palettes; export PNG, sprite sheets and GIFs",
+      "icon": "🖌️",
+      "tags": "pixel,pixel art,sprite,sprites,sprite sheet,8-bit,16-bit,retro,art,draw,drawing,paint,editor,animation,animate,frames,gif,png,palette,dither,tiles,game art,icon",
+      "entry": "widgets/pixel/pixel.js",
+      "css": "widgets/pixel/pixel.css",
+      "precache": [
+        "widgets/pixel/pixel-gif.js"
+      ]
+    },
+    {
+      "id": "piano",
+      "type": "widget",
+      "name": "Piano & Synth",
+      "description": "Synth keyboard — piano, organ, pads, bells & more; scales, chords, metronome; record melodies into the note",
+      "icon": "🎹",
+      "tags": "piano,keyboard,synth,synthesizer,music,instrument,play,notes,chords,scales,learn,organ,electric piano,strings,pad,bells,midi,record,melody,metronome,wav,karplus",
+      "entry": "widgets/piano/piano.js",
+      "css": "widgets/piano/piano.css"
+    },
+    {
+      "id": "nightsky",
+      "type": "widget",
+      "name": "Night Sky",
+      "description": "Sky chart for any place and time: stars, constellations, planets & the Moon — what’s up tonight, offline",
+      "icon": "🌌",
+      "tags": "night sky,stars,constellations,planets,moon,astronomy,stargazing,sky chart,planisphere,tonight,twilight,milky way,red light",
+      "entry": "widgets/nightsky/nightsky.js",
+      "css": "widgets/nightsky/nightsky.css",
+      "precache": [
+        "widgets/nightsky/nightsky-data.js"
+      ]
+    },
+    {
+      "id": "ambience",
+      "type": "widget",
+      "name": "Ambience Mixer",
+      "description": "Mix rain, thunder, waves, wind, birds, a fire, a café, a train and noise — presets, sleep timer, saved mixes",
+      "icon": "🎚️",
+      "tags": "ambience,ambient,ambient sound,background noise,sounds,soundscape,mixer,rain,thunder,storm,wind,ocean,waves,stream,river,birds,forest,crickets,night,fireplace,fire,cafe,coffee shop,train,fan,white noise,pink noise,brown noise,clock,sleep,focus,study,relax,timer,audio",
+      "entry": "widgets/ambience/ambience.js",
+      "css": "widgets/ambience/ambience.css",
+      "precache": [
+        "widgets/ambience/ambience-synth.js"
+      ]
+    },
+    {
+      "id": "intervals",
+      "type": "widget",
+      "name": "Interval Trainer",
+      "description": "Workout intervals — build routines, run them with a big timer, beeps and spoken cues; log, streak, calendar",
+      "icon": "🏋️",
+      "tags": "interval,intervals,interval timer,workout,exercise,fitness,hiit,tabata,emom,circuit,training,gym,timer,rounds,sets,stretching,running,plank,routine,streak,boxing,round timer",
+      "entry": "widgets/intervals/intervals.js",
+      "css": "widgets/intervals/intervals.css"
+    },
+    {
+      "id": "people",
+      "type": "widget",
+      "name": "People",
+      "description": "Keep in touch — who’s due for a call, birthdays coming up, notes, gift ideas and a timeline; vCard import",
+      "icon": "👥",
+      "tags": "people,contacts,crm,personal crm,keep in touch,friends,family,birthday,birthdays,anniversary,reminder,call,catch up,relationships,network,vcard,vcf,address book,gift ideas,notes",
+      "entry": "widgets/people/people.js",
+      "css": "widgets/people/people.css"
+    },
+    {
+      "id": "countdowns",
+      "type": "widget",
+      "name": "Countdowns",
+      "description": "Big cards counting down to (or up from) dates that matter — trips, birthdays, paydays; synced",
+      "icon": "⌛",
+      "tags": "countdown,countdowns,count down,days until,days since,count up,birthday,anniversary,vacation,trip,event,deadline,payday,weekend,new year,timer,date,until,since,age",
+      "entry": "widgets/countdowns/countdowns.js",
+      "css": "widgets/countdowns/countdowns.css",
+      "precache": [
+        "widgets/countdowns/countdowns-ui.js"
+      ],
+      "eager": true
+    },
+    {
+      "id": "packing",
+      "type": "widget",
+      "name": "Packing Lists",
+      "description": "Smart packing checklists from trip, travelers & forecast — check off together, templates, insert into the note",
+      "icon": "🧳",
+      "tags": "packing,packing list,pack,trip,travel,vacation,holiday,luggage,suitcase,carry-on,checklist,travel checklist,weather,forecast,beach,camping,ski,business trip,road trip,family,kids,baby,template",
+      "entry": "widgets/packing/packing.js",
+      "css": "widgets/packing/packing.css",
+      "precache": [
+        "widgets/packing/packing-rules.js"
+      ]
+    },
+    {
+      "id": "crates",
+      "type": "widget",
+      "name": "Crate Pusher",
+      "description": "Push crates onto the docks — 60 ASCII warehouse puzzles, hints, and a level editor",
+      "icon": "📦",
+      "tags": "game,puzzle,crates,boxes,push,warehouse,box pushing,logic,brain,editor,levels",
+      "entry": "widgets/crates/crates.js",
+      "css": "widgets/crates/crates.css",
+      "precache": [
+        "widgets/crates/crates-levels.js"
+      ]
+    },
+    {
+      "id": "cardtable",
+      "type": "widget",
+      "name": "Card Table",
+      "description": "Cribbage, Gin Rummy, Spades and Euchre vs CPUs (easy/normal/hard) — hints, undo on Easy, records, resume",
+      "icon": "♣️",
+      "tags": "game,cards,card games,cribbage,gin,gin rummy,rummy,spades,euchre,tricks,cpu,partners,board,classic",
+      "entry": "widgets/cardtable/cardtable.js",
+      "css": "widgets/cardtable/cardtable.css",
+      "precache": [
+        "widgets/cardtable/ct-cribbage.js",
+        "widgets/cardtable/ct-gin.js",
+        "widgets/cardtable/ct-spades.js",
+        "widgets/cardtable/ct-euchre.js"
+      ]
+    },
+    {
+      "id": "colony",
+      "type": "widget",
+      "name": "Colony",
+      "description": "Run an ASCII settlement that lives on while you’re away — seasons, jobs, caravans, bandit raids and research",
+      "icon": "🏕️",
+      "tags": "game,sim,idle,colony,settlement,village,city builder,strategy,survival,seasons,farming,trade,caravan,raid,research,ascii",
+      "entry": "widgets/colony/colony.js",
+      "css": "widgets/colony/colony.css"
+    },
+    {
+      "id": "dailyhub",
+      "type": "widget",
+      "name": "Daily Hub",
+      "description": "Every daily puzzle in one place — today’s status, streaks, a calendar of completions; tap to play",
+      "icon": "📆",
+      "tags": "daily,dailies,daily puzzle,puzzles,streak,streaks,today,calendar,heatmap,tracker,word of the day,crossword,sudoku,word guess,games,hub",
+      "entry": "widgets/dailyhub/dailyhub.js",
+      "css": "widgets/dailyhub/dailyhub.css"
+    },
+    {
+      "id": "wordwheel",
+      "type": "widget",
+      "name": "Word Wheel",
+      "description": "Make words from nine letters around a center letter — a new wheel daily, archive, endless",
+      "icon": "🌼",
+      "tags": "game,word,word game,puzzle,daily,letters,anagram,wheel,spelling,vocabulary,nine letters,target",
+      "entry": "widgets/wordwheel/wordwheel.js",
+      "css": "widgets/wordwheel/wordwheel.css",
+      "precache": [
+        "widgets/wordwheel/wordwheel-words.txt",
+        "widgets/lettertiles/lettertiles-words.js"
+      ]
+    },
+    {
+      "id": "timetracker",
+      "type": "widget",
+      "name": "Time Tracker",
+      "description": "Timers per client and project, a weekly timesheet, reports with charts, rounding, earnings and CSV; synced",
+      "icon": "⌚",
+      "tags": "time tracker,time tracking,timesheet,timer,hours,billable,billing,invoice,clients,projects,tasks,freelance,work log,report,rounding,csv,earnings,stopwatch",
+      "entry": "widgets/timetracker/timetracker.js",
+      "precache": [
+        "widgets/timetracker/timetracker.css",
+        "widgets/timetracker/timetracker-core.js",
+        "widgets/timetracker/timetracker-ui.js"
+      ],
+      "eager": true
+    },
+    {
+      "id": "level",
+      "type": "widget",
+      "name": "Level & Protractor",
+      "description": "Bubble & edge level, inclinometer and protractor (tilt, camera, on screen) — zero, hold, ° % or rise:run",
+      "icon": "📏",
+      "tags": "level,spirit level,bubble level,bubble,edge level,inclinometer,clinometer,angle,slope,tilt,grade,pitch,protractor,camera protractor,measure angle,plumb,carpentry,diy,shelf,picture frame,tools,sensor",
+      "entry": "widgets/level/level.js",
+      "css": "widgets/level/level.css"
+    },
+    {
+      "id": "soundmeter",
+      "type": "widget",
+      "name": "Sound Meter",
+      "description": "Estimated dB level from the mic — A/C/Z, fast or slow, min / max / Leq / peak, history, spectrum, exposure",
+      "icon": "🔉",
+      "tags": "sound,sound meter,sound level,decibel,decibels,db,spl,noise,noise meter,loudness,volume,mic,microphone,leq,a-weighting,spectrum,hearing,exposure,niosh,osha,concert,tools",
+      "entry": "widgets/soundmeter/soundmeter.js",
+      "css": "widgets/soundmeter/soundmeter.css"
+    },
+    {
+      "id": "itinerary",
+      "type": "widget",
+      "name": "Itinerary",
+      "description": "Day-by-day trip plans with local times, bookings & map links — Plan A vs B, votes, budget, today mode; synced",
+      "icon": "✈️",
+      "tags": "itinerary,trip,travel,vacation,holiday,plan,plans,proposal,vote,flight,hotel,lodging,booking,reservation,schedule,time zone,map,budget,split,ics,calendar,today,countdown",
+      "entry": "widgets/itinerary/itinerary.js",
+      "css": "widgets/itinerary/itinerary.css"
+    },
+    {
+      "id": "periodic",
+      "type": "widget",
+      "name": "Periodic Table",
+      "description": "All 118 elements — facts, trend heatmaps, phase by temperature, compare, insert as a table & quizzes",
+      "icon": "⚛️",
+      "tags": "game,learn,learning,quiz,periodic table,elements,element,chemistry,science,atom,atomic,atomic number,atomic weight,heatmap,electronegativity,ionization energy,atomic radius,density,melting point,boiling point,phase,electron configuration,flash cards,study,school,fun",
+      "entry": "widgets/periodic/periodic.js",
+      "css": "widgets/periodic/periodic.css",
+      "precache": [
+        "widgets/periodic/periodic-data.js"
+      ]
+    },
+    {
+      "id": "eartrainer",
+      "type": "widget",
+      "name": "Ear Trainer",
+      "description": "Learn intervals, chords, scales, progressions & melodies by ear — adaptive drills, levels, stats, pitch match",
+      "icon": "👂",
+      "tags": "game,learning,ear training,music,intervals,chords,scales,modes,progressions,roman numerals,melodic dictation,solfege,scale degrees,pitch,tuner,sing,theory,piano,training",
+      "entry": "widgets/eartrainer/eartrainer.js",
+      "css": "widgets/eartrainer/eartrainer.css",
+      "precache": [
+        "widgets/eartrainer/eartrainer-hints.js"
+      ]
+    },
+    {
+      "id": "mediadiary",
+      "type": "widget",
+      "name": "Media Diary",
+      "description": "Log films, TV and books with half-star ratings — diary, watchlist, top and worst lists, stats and goals",
+      "icon": "🎞️",
+      "tags": "media,diary,films,film,movies,movie,cinema,tv,television,shows,series,episodes,books,reading,reading log,watchlist,want to read,to read,watched,ratings,stars,reviews,top 10,worst,rankings,lists,stats,year in review,goal,reading goal,streak,isbn,imdb,poster,letterboxd,goodreads,bookshelf,backlog",
+      "entry": "widgets/mediadiary/mediadiary.js",
+      "css": "widgets/mediadiary/mediadiary.css",
+      "precache": [
+        "widgets/mediadiary/mediadiary-net.js"
+      ]
+    },
+    {
+      "id": "notecharts",
+      "type": "widget",
+      "name": "Note Charts",
+      "description": "Live text charts from the numbers in your notes — rules like “<date>: <number>”, inserted as ```chart blocks",
+      "icon": "📈",
+      "tags": "chart,charts,graph,plot,ascii,sparkline,heatmap,histogram,bar,line,track,tracker,log,data,stats,extract,weight,spending,habits,mood,note charts",
+      "entry": "widgets/notecharts/notecharts.js",
+      "css": "widgets/notecharts/notecharts.css",
+      "precache": [
+        "widgets/notecharts/notecharts-engine.js"
+      ]
+    },
+    {
+      "id": "chart-blocks",
+      "type": "plugin",
+      "name": "Chart blocks (```chart → live text chart)",
+      "description": "A ```chart block becomes a live text chart of numbers pulled from your notes — redraws as they change; ✎ edits it, Bake turns it into plain text",
+      "entry": "plugins/chart-blocks/chart-blocks.js",
+      "css": "plugins/chart-blocks/chart-blocks.css",
+      "precache": [
+        "widgets/notecharts/notecharts-engine.js"
+      ],
+      "settingKey": "plugins.chart-blocks",
+      "section": "Editor",
+      "default": true
+    },
+    {
+      "id": "hexview",
+      "type": "widget",
+      "name": "Hex Viewer",
+      "description": "Open any file as hex and text: find bytes, see its type and headers, inspect values, compare two files",
+      "icon": "🔬",
+      "tags": "hex,hex viewer,hex editor,hexdump,binary,bytes,file,inspect,inspector,magic,file type,header,structure,png,jpeg,zip,pdf,elf,exe,pe,sqlite,mp4,wav,search bytes,hash,sha256,md5,crc32,entropy,compare,diff,read-only",
+      "entry": "widgets/hexview/hexview.js",
+      "css": "widgets/hexview/hexview.css",
+      "precache": [
+        "widgets/hexview/hexview-core.js"
+      ],
+      "fileMenu": [
+        {
+          "label": "🔬 Open in Hex Viewer",
+          "kind": "hexview"
+        }
+      ]
+    },
+    {
+      "id": "meds",
+      "type": "widget",
+      "name": "Meds & Doses",
+      "description": "Medication schedule, one-tap dose check-off, refill countdown, charts and a printable report for your doctor",
+      "icon": "💊",
+      "tags": "meds,medication,medications,medicine,pills,pill,dose,doses,drug,prescription,rx,supplement,vitamins,refill,pharmacy,reminder,schedule,adherence,as needed,prn,taper,inhaler,health,doctor,report",
+      "entry": "widgets/meds/meds.js",
+      "precache": [
+        "widgets/meds/meds.css",
+        "widgets/meds/meds-core.js",
+        "widgets/meds/meds-ui.js"
+      ],
+      "eager": true
+    },
+    {
+      "id": "statslab",
+      "type": "widget",
+      "name": "Stats Lab",
+      "description": "Paste numbers or a table for summary stats, histograms, box plots, regression, t-tests, ANOVA and χ²",
+      "icon": "📉",
+      "tags": "stats,statistics,data,csv,table,mean,median,standard deviation,quartiles,histogram,box plot,scatter,regression,correlation,t-test,anova,chi-square,normality,shapiro,q-q,analysis",
+      "entry": "widgets/statslab/statslab.js",
+      "css": "widgets/statslab/statslab.css",
+      "precache": [
+        "widgets/statslab/statslab-engine.js",
+        "widgets/statslab/statslab-charts.js"
+      ]
+    },
+    {
+      "id": "garden",
+      "type": "widget",
+      "name": "Plants & Garden",
+      "description": "Plant care schedules, a “water today” list, life cycles, a sowing calendar, beds and harvests; synced",
+      "icon": "🪴",
+      "tags": "plants,plant,garden,gardening,houseplant,houseplants,water,watering,fertilize,care,schedule,seeds,sowing,frost,calendar,harvest,vegetables,herbs,flowers,beds,grow,growth log",
+      "entry": "widgets/garden/garden.js",
+      "precache": [
+        "widgets/garden/garden.css",
+        "widgets/garden/garden-core.js",
+        "widgets/garden/garden-ui.js",
+        "widgets/garden/garden-lib.js"
+      ],
+      "eager": true
+    },
+    {
+      "id": "excorpse",
+      "type": "widget",
+      "name": "Exquisite Corpse",
+      "description": "The folding party game: write a line or draw a part seeing only the edge of the last, then unfold it together",
+      "icon": "📜",
+      "tags": "game,party,party game,exquisite corpse,story,drawing,folding,multiplayer,friends,link,invite,surrealist,consequences,creative",
+      "entry": "widgets/excorpse/excorpse.js",
+      "css": "widgets/excorpse/excorpse.css",
+      "precache": [
+        "widgets/partynet/partynet.js"
+      ]
+    },
+    {
+      "id": "namegen",
+      "type": "widget",
+      "name": "Name Generator",
+      "description": "Names for people, fantasy folk, places, taverns, ships, bands and more — star favorites, insert lists",
+      "icon": "📛",
+      "tags": "name,names,name generator,generator,random name,baby names,character names,fantasy names,elvish,dwarvish,town names,place names,planet names,tavern,inn,ship names,starship,band names,company names,startup names,pet names,guild names,spell names,code names,usernames,handles,worldbuilding,writing,dnd,rpg",
+      "entry": "widgets/namegen/namegen.js",
+      "css": "widgets/namegen/namegen.css",
+      "precache": [
+        "widgets/namegen/namegen-data.txt"
+      ]
+    },
+    {
+      "id": "beattap",
+      "type": "widget",
+      "name": "Beat Tap",
+      "description": "Tap the lanes in time to ten synthesized songs — four difficulties, holds, calibration and practice loops",
+      "icon": "🎶",
+      "tags": "game,rhythm,music,beat,tap,lanes,arcade,songs,timing,practice",
+      "entry": "widgets/beattap/beattap.js",
+      "css": "widgets/beattap/beattap.css",
+      "precache": [
+        "widgets/beattap/beattap-engine.js",
+        "widgets/beattap/beattap-audio.js"
+      ]
+    },
+    {
+      "id": "arena",
+      "type": "widget",
+      "name": "Ringward",
+      "description": "Arena survival shooter — escalating waves, Wardens, upgrades between waves, a daily challenge",
+      "icon": "💠",
+      "tags": "game,action,arcade,shooter,twin stick,arena,survival,waves,roguelite,upgrades,bullet,daily,gamepad,fun",
+      "entry": "widgets/arena/arena.js",
+      "css": "widgets/arena/arena.css"
+    },
+    {
+      "id": "chiptune",
+      "type": "widget",
+      "name": "Chiptune Tracker",
+      "description": "4-channel chiptune tracker — pulse, wave and noise, drawn instrument macros, effects, demos and WAV export",
+      "icon": "🎛️",
+      "tags": "music,chiptune,tracker,chip,8-bit,8bit,retro,synth,sequencer,pattern,compose,song,pulse,square,triangle,noise,arpeggio,wav,export,demo,game music",
+      "entry": "widgets/chiptune/chiptune.js",
+      "css": "widgets/chiptune/chiptune.css",
+      "precache": [
+        "widgets/chiptune/chiptune-core.js",
+        "widgets/chiptune/chiptune-demos.js"
+      ]
+    },
+    {
+      "id": "bliplab",
+      "type": "widget",
+      "name": "Blip Lab",
+      "description": "Retro sound-effect maker — one-tap coins, lasers & booms, 30 sliders, mutate, share codes, WAV & ZIP export",
+      "icon": "💥",
+      "tags": "sound,sfx,audio,sound effects,blip,chiptune,8-bit,retro,game audio,synth,synthesizer,generator,laser,pickup,pickup sound,game sounds,explosion,jump,power-up,wav,zip,toy",
+      "entry": "widgets/bliplab/bliplab.js",
+      "css": "widgets/bliplab/bliplab.css"
+    },
+    {
+      "id": "hexrealms",
+      "type": "widget",
+      "name": "Mossmarch",
+      "description": "Hex conquest: found cities, grow them and take every rival capital — vs up to 3 CPU realms or hot-seat",
+      "icon": "🗺️",
+      "tags": "game,strategy,4x,hex,conquest,turn-based,civilization,empire,war,map,cpu,hot-seat,board,fun",
+      "entry": "widgets/hexrealms/hexrealms.js",
+      "css": "widgets/hexrealms/hexrealms.css",
+      "precache": [
+        "widgets/hexrealms/hexrealms-engine.js"
+      ]
+    },
+    {
+      "id": "platformer",
+      "type": "widget",
+      "name": "Tildewood",
+      "description": "An ASCII platformer: guide Tibb through four worlds to light the lanterns — gems, best times and a level editor",
+      "icon": "🏮",
+      "tags": "game,arcade,platformer,jump,run,levels,editor,ascii,action,retro",
+      "entry": "widgets/platformer/platformer.js",
+      "css": "widgets/platformer/platformer.css",
+      "precache": [
+        "widgets/platformer/platformer-levels.js"
+      ]
+    },
+    {
+      "id": "unjam",
+      "type": "widget",
+      "name": "Unjam",
+      "description": "Slide cars and trucks to clear a lane for yours — 200 solver-checked lots, a daily, endless and an editor",
+      "icon": "🚙",
+      "tags": "game,puzzle,sliding block,slide,cars,traffic,parking,jam,unjam,logic,brain,daily,editor,levels",
+      "entry": "widgets/unjam/unjam.js",
+      "css": "widgets/unjam/unjam.css",
+      "precache": [
+        "widgets/unjam/unjam-levels.js"
+      ]
+    },
+    {
+      "id": "railyard",
+      "type": "widget",
+      "name": "Rail Yard",
+      "description": "Lay track so every train reaches its station: points, paint sheds, signals, 49 levels and a workshop",
+      "icon": "🚂",
+      "tags": "game,puzzle,train,railway,track,logic,levels,sandbox,editor",
+      "entry": "widgets/railyard/railyard.js",
+      "css": "widgets/railyard/railyard.css",
+      "precache": [
+        "widgets/railyard/railyard-levels.js"
+      ]
+    },
+    {
+      "id": "quiznight",
+      "type": "widget",
+      "name": "Quiz Night",
+      "description": "Host a trivia night on the big screen — players join by link or QR and answer on their phones",
+      "icon": "🛎️",
+      "tags": "game,party,trivia,quiz,party game,multiplayer,quiz night,pub quiz,buzzer,scoreboard,friends,link,invite,qr,questions,pass and play",
+      "entry": "widgets/quiznight/quiznight.js",
+      "css": "widgets/quiznight/quiznight.css",
+      "precache": [
+        "widgets/partynet/partynet.js",
+        "widgets/quiznight/quiznight-packs.js",
+        "widgets/quiznight/quiznight-editor.js"
+      ]
+    },
+    {
+      "id": "sketchguess",
+      "type": "widget",
+      "name": "Sketch & Guess",
+      "description": "Draw a secret word while friends race to guess it in the chat: live strokes, letter hints, a gallery",
+      "icon": "🖍️",
+      "tags": "game,party,drawing,guess,party game,draw and guess,sketch,doodle,multiplayer,friends,link,invite,pass and play,words",
+      "entry": "widgets/sketchguess/sketchguess.js",
+      "css": "widgets/sketchguess/sketchguess.css",
+      "precache": [
+        "widgets/partynet/partynet.js",
+        "widgets/sketchguess/sketchguess-words.js"
+      ]
+    },
+    {
+      "id": "brackets",
+      "type": "widget",
+      "name": "Brackets",
+      "description": "Run tournaments: single and double elimination, round robin and Swiss, with a live link to follow on phones",
+      "icon": "🏅",
+      "tags": "tournament,bracket,round robin,swiss,elimination,double elimination,knockout,league,seeding,standings,schedule,buchholz,competition,ladder,live,share",
+      "entry": "widgets/brackets/brackets.js",
+      "css": "widgets/brackets/brackets.css",
+      "precache": [
+        "widgets/brackets/brackets-engine.js",
+        "widgets/partynet/partynet.js"
       ]
     }
   ]
