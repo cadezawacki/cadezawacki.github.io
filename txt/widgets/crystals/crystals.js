@@ -2476,14 +2476,26 @@
       '<input type="search" class="cy-cq" placeholder="Highlight… e.g. “protection”, “rose”" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Highlight stones on the chart"></div></div>' +
       '<div class="cy-cbyrow"><span class="cy-ml">Color by</span><div class="cy-cby">' + CBY.map(function (b) { return '<button type="button" class="cy-chip sm" data-cby="' + b.id + '">' + esc(b.label) + '</button>'; }).join('') + '</div></div>' +
       '<div class="cy-cchips"></div>' +
-      '<div class="cy-chartw"><svg class="cy-chartsvg" viewBox="0 0 ' + CH_SIZE + ' ' + CH_SIZE + '" role="img" aria-label="Energy chart of every stone"></svg><div class="cy-ctip" hidden></div></div>' +
+      '<div class="cy-chartw"><svg class="cy-chartsvg" viewBox="0 0 ' + CH_SIZE + ' ' + CH_SIZE + '" role="img" aria-label="Energy chart of every stone"></svg><div class="cy-ctip" hidden></div>' +
+      '<div class="cy-zbtns"><button type="button" class="cy-ib" data-act="czin" aria-label="Zoom in">＋</button><button type="button" class="cy-ib" data-act="czout" aria-label="Zoom out">−</button><button type="button" class="cy-ib" data-act="czreset" aria-label="Reset zoom" hidden>⟲</button></div></div>' +
       '<div class="cy-clegend"></div><div class="cy-cnote cy-faint"></div>' +
       '<div class="cy-cmatch"></div>' +
+      '<section class="cy-csec cy-isec"><h3 class="cy-sh">Find stones by intention</h3>' +
+      '<p class="cy-faint cy-ihint">Slide up what you want more of — the best-matching stones update as you go' + '.</p>' +
+      '<div class="cy-ipre">' + IPRESETS.map(function (p, i) { return '<button type="button" class="cy-chip sm" data-ip="' + i + '">' + p.icon + ' ' + esc(p.label) + '</button>'; }).join('') +
+      '<button type="button" class="cy-link" data-act="ireset">Reset</button></div>' +
+      '<div class="cy-isl">' + INTENTS.map(function (d) {
+        var v = iwState()[d.id] || 0;
+        return '<label class="cy-iw" style="--h:' + d.hex + '"><span class="cy-iwl">' + d.icon + ' ' + esc(d.label) + '<b class="cy-iwv cy-num">' + (v ? v : '–') + '</b></span>' +
+          '<input type="range" min="0" max="100" step="5" value="' + v + '" data-iw="' + d.id + '" aria-label="' + esc(d.label) + '" style="--p:' + v + '%"></label>';
+      }).join('') + '</div><div class="cy-ires"></div></section>' +
       '<section class="cy-csec"><h3 class="cy-sh">Chakras</h3><div class="cy-cchak"></div></section>' +
       '<section class="cy-csec"><h3 class="cy-sh">Elements</h3><div class="cy-celem"></div></section>' +
       '<section class="cy-csec"><h3 class="cy-sh">Zodiac</h3><div class="cy-czod"></div></section>' +
       '<section class="cy-csec"><h3 class="cy-sh">Most common associations</h3><div class="cy-cassoc"></div></section>';
     P.vchart.querySelector('.cy-cq').value = P.cq || '';
+    P.cview = { x: 0, y: 0, w: CH_SIZE };
+    bindZoom(P.vchart.querySelector('.cy-chartsvg'));
     renderChart();
   }
   function renderChart() {
@@ -2507,7 +2519,7 @@
     var dimmed = '', lit = '';
     CP.pts.forEach(function (p, i) {
       var on = !!match[p.e.id], col = dotHex(p.e, by);
-      var circ = '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="' + (on && act ? 3.6 : 3.1) + '" data-i="' + i + '" class="' + (on ? 'q-p' : 'q-p off') + (col ? '' : ' q-none') + '"' + (col ? ' style="fill:' + col + '"' : '') + '/>';
+      var circ = '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="' + (on && act ? 3.6 : 3.1) + '" data-i="' + i + '" class="' + (on ? (act ? 'q-p hi' : 'q-p') : 'q-p off') + (col ? '' : ' q-none') + '"' + (col ? ' style="fill:' + col + '"' : '') + '/>';
       if (on) lit += circ; else dimmed += circ;
     });
     g += '<g>' + dimmed + '</g><g>' + lit + '</g><g class="q-selg"></g>';
@@ -2530,7 +2542,7 @@
     P.vchart.querySelector('.cy-clegend').innerHTML = legendHtml(by);
     var plotted = CP.pts.filter(function (p) { return match[p.e.id]; }).length;
     P.vchart.querySelector('.cy-cnote').textContent = (act ? nMatch + ' of ' + D.list.length + ' stones match · ' + plotted + ' on the chart. ' : CP.pts.length + ' stones plotted. ') +
-      'Tap a dot to see what it is.' + (CP.none ? ' ' + CP.none + ' have no traditional meaning and aren’t plotted.' : '');
+      'Tap a dot to see what it is · pinch or ＋ to zoom.' + (CP.none ? ' ' + CP.none + ' have no traditional meaning and aren’t plotted.' : '');
     // ---- matching stones (only when narrowed) ----
     var mbox = P.vchart.querySelector('.cy-cmatch');
     if (act && nMatch) {
@@ -2545,6 +2557,7 @@
     P.vchart.querySelector('.cy-celem').innerHTML = elementDonut(pool, c);
     P.vchart.querySelector('.cy-czod').innerHTML = zodiacWheel(pool, c);
     P.vchart.querySelector('.cy-cassoc').innerHTML = assocCloud(pool, c);
+    renderIntent();
     if (P.ctip != null) showTip(P.ctip, true); else hideTip();
   }
   function legendHtml(by) {
@@ -2629,7 +2642,7 @@
   // ---- tooltip ---------------------------------------------------------------------------------
   function chartPick(ev) {
     var svg = P.vchart.querySelector('.cy-chartsvg'), r = svg.getBoundingClientRect(); if (!r.width) return;
-    var k = CH_SIZE / r.width, x = (ev.clientX - r.left) * k, y = (ev.clientY - r.top) * k;
+    var V = P.cview, k = V.w / r.width, x = V.x + (ev.clientX - r.left) * k, y = V.y + (ev.clientY - r.top) * k;
     var pts = chartPoints().pts, best = -1, bd = (k * 22) * (k * 22), bestOn = -1, bdOn = bd;
     pts.forEach(function (p, i) {
       var d = (p.x - x) * (p.x - x) + (p.y - y) * (p.y - y);
@@ -2654,8 +2667,9 @@
       '<button type="button" class="cy-btn primary cy-cgo" data-open="' + e.id + '">View details ›</button>';
     tip.hidden = false;
     paintArt(tip);
-    var wr = w.getBoundingClientRect(), sr = svg.getBoundingClientRect(), k = sr.width / CH_SIZE;
-    var px = sr.left - wr.left + p.x * k, py = sr.top - wr.top + p.y * k;
+    var V = P.cview, wr = w.getBoundingClientRect(), sr = svg.getBoundingClientRect(), k = sr.width / V.w;
+    var px = sr.left - wr.left + (p.x - V.x) * k, py = sr.top - wr.top + (p.y - V.y) * k;
+    if (px < 0 || py < 0 || px > sr.width + (sr.left - wr.left) || py > sr.height + (sr.top - wr.top)) { hideTip(); return; }
     var tw = tip.offsetWidth, th = tip.offsetHeight;
     var left = Math.max(4, Math.min(wr.width - tw - 4, px - tw / 2));
     var top = py - th - 16; if (top < 4) top = py + 16;
@@ -2677,9 +2691,11 @@
   function chartClick(ev) {
     if (!P || P.tab !== 'chart' || !P.vchart || !P.vchart.contains(ev.target)) return false;
     var c = cfState(), t = ev.target;
-    if (t.closest('.cy-chartsvg')) { chartPick(ev); return true; }
+    if (t.closest('.cy-chartsvg')) { if (P.cdrag) { P.cdrag = false; return true; } chartPick(ev); return true; }
+    if (P.ctip != null && !t.closest('.cy-ctip')) hideTip();
     var z = t.closest('[data-zo]'); if (z) { toggleCf('zo', z.getAttribute('data-zo')); return true; }
     var b = t.closest('button'); if (!b) return false;
+    if (b.hasAttribute('data-ip')) { intentPreset(+b.getAttribute('data-ip')); return true; }
     if (b.hasAttribute('data-cby')) { c.by = b.getAttribute('data-cby'); savePrefs(); renderChart(); return true; }
     if (b.hasAttribute('data-cf')) { toggleCf(b.getAttribute('data-cf'), b.getAttribute('data-cv')); return true; }
     if (b.hasAttribute('data-crk')) {
@@ -2693,8 +2709,193 @@
       case 'cclear': c.ch = []; c.el = []; c.zo = []; c.as = []; c.owned = false; c.cat = false; P.cq = ''; var qi = P.vchart.querySelector('.cy-cq'); if (qi) qi.value = ''; savePrefs(); renderChart(); return true;
       case 'cmore': P.cmore = true; renderChart(); return true;
       case 'ctipx': hideTip(); return true;
+      case 'ireset': cfState().iw = {}; savePrefs(); renderIntent(); return true;
+      case 'czin': zoomBy(1 / 1.6); return true;
+      case 'czout': zoomBy(1.6); return true;
+      case 'czreset': setView(0, 0, CH_SIZE); return true;
     }
     return false;
+  }
+
+  // ---- zoom & pan (pinch, ctrl/⌘ + wheel or trackpad pinch, double-tap, ＋ / − buttons) -------------
+  var CZ_MIN = CH_SIZE / 6;
+  function setView(x, y, w) {
+    if (!P || !P.cview) return;
+    w = Math.max(CZ_MIN, Math.min(CH_SIZE, w));
+    x = Math.max(0, Math.min(CH_SIZE - w, x)); y = Math.max(0, Math.min(CH_SIZE - w, y));
+    P.cview = { x: x, y: y, w: w };
+    var svg = P.vchart && P.vchart.querySelector('.cy-chartsvg'); if (!svg) return;
+    svg.setAttribute('viewBox', x.toFixed(2) + ' ' + y.toFixed(2) + ' ' + w.toFixed(2) + ' ' + w.toFixed(2));
+    var zoomed = w < CH_SIZE - 0.5;
+    svg.style.touchAction = zoomed ? 'none' : 'pan-x pan-y';
+    svg.classList.toggle('zoomed', zoomed);
+    svg.style.setProperty('--cz', (CH_SIZE / w).toFixed(3));
+    var rb = P.vchart.querySelector('[data-act="czreset"]'); if (rb) rb.hidden = !zoomed;
+    if (P.ctip != null) showTip(P.ctip, true);
+  }
+  // Zoom by factor f (<1 zooms in) around a client point (default: the center).
+  function zoomBy(f, cx, cy) {
+    var svg = P.vchart.querySelector('.cy-chartsvg'), r = svg.getBoundingClientRect(), V = P.cview; if (!r.width) return;
+    var fx = cx == null ? 0.5 : (cx - r.left) / r.width, fy = cy == null ? 0.5 : (cy - r.top) / r.height;
+    var ax = V.x + fx * V.w, ay = V.y + fy * V.w, w = Math.max(CZ_MIN, Math.min(CH_SIZE, V.w * f));
+    setView(ax - fx * w, ay - fy * w, w);
+  }
+  function bindZoom(svg) {
+    var pts = {}, start = null, lastTap = 0;
+    function list() { return Object.keys(pts).map(function (k) { return pts[k]; }); }
+    function snap() {
+      var a = list(), r = svg.getBoundingClientRect(), V = P.cview;
+      if (!a.length || !r.width) return null;
+      var mx = 0, my = 0; a.forEach(function (p) { mx += p.x; my += p.y; }); mx /= a.length; my /= a.length;
+      var d = a.length > 1 ? Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) : 0;
+      return { mx: mx, my: my, d: d, n: a.length, V: { x: V.x, y: V.y, w: V.w }, r: r, moved: false };
+    }
+    svg.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      pts[e.pointerId] = { x: e.clientX, y: e.clientY };
+      start = snap();
+      if (start && start.n > 1) { P.cdrag = true; hideTip(); }
+    });
+    svg.addEventListener('pointermove', function (e) {
+      if (!pts[e.pointerId] || !start) return;
+      pts[e.pointerId] = { x: e.clientX, y: e.clientY };
+      var a = list(), r = start.r, k = start.V.w / r.width;
+      var mx = 0, my = 0; a.forEach(function (p) { mx += p.x; my += p.y; }); mx /= a.length; my /= a.length;
+      if (a.length > 1 && start.n > 1 && start.d > 10) {
+        var d = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y), w = Math.max(CZ_MIN, Math.min(CH_SIZE, start.V.w * start.d / Math.max(10, d)));
+        var ax = start.V.x + (start.mx - r.left) * k, ay = start.V.y + (start.my - r.top) * k;   // anchor under the original midpoint
+        setView(ax - (mx - r.left) / r.width * w, ay - (my - r.top) / r.height * w, w);
+        e.preventDefault();
+      } else if (a.length === 1 && start.V.w < CH_SIZE - 0.5) {
+        var dx = mx - start.mx, dy = my - start.my;
+        if (!start.moved && Math.hypot(dx, dy) > 6) { start.moved = true; P.cdrag = true; hideTip(); }
+        if (start.moved) { setView(start.V.x - dx * k, start.V.y - dy * k, start.V.w); e.preventDefault(); }
+      }
+    });
+    function up(e) {
+      if (!pts[e.pointerId]) return;
+      delete pts[e.pointerId];
+      start = snap();   // re-anchor the remaining finger so the view doesn't jump
+      if (!start && e.type === 'pointerup' && !P.cdrag) {
+        var now = Date.now();
+        if (now - lastTap < 300) { P.cdrag = true; if (P.cview.w < CH_SIZE - 0.5) setView(0, 0, CH_SIZE); else zoomBy(1 / 2.5, e.clientX, e.clientY); lastTap = 0; }
+        else lastTap = now;
+      }
+      if (!start && P.cdrag) setTimeout(function () { if (P) P.cdrag = false; }, 350);
+    }
+    svg.addEventListener('pointerup', up);
+    svg.addEventListener('pointercancel', up);
+    svg.addEventListener('wheel', function (e) {
+      if (!e.ctrlKey && !e.metaKey) return;   // trackpad pinch arrives as ctrl + wheel
+      e.preventDefault();
+      zoomBy(Math.exp(e.deltaY * 0.01), e.clientX, e.clientY);
+    }, { passive: false });
+    ['gesturestart', 'gesturechange'].forEach(function (n) { svg.addEventListener(n, function (e) { e.preventDefault(); }); });
+    setView(0, 0, CH_SIZE);
+  }
+
+  // ---- intentions: sliders → best-matching stones ----------------------------------------------------
+  var INTENTS = [
+    { id: 'luck', label: 'Luck', icon: '🍀', hex: '#16a34a', re: /luck|fortune|prosper|abundan|wealth|money|success|opportunit|wish|manifest|merchant|good fortune/ },
+    { id: 'mot', label: 'Motivation', icon: '🔥', hex: '#ea580c', re: /motivat|vitality|^energy|energy renewal|drive|ambition|willpower|^will$|stamina|endurance|persever|persist|determin|resolve|discipline|empower|personal power|inner power|inner fire|purpose|courage|^power/, en: 1 },
+    { id: 'conf', label: 'Confidence', icon: '🦁', hex: '#d97706', re: /confiden|self-worth|self-esteem|self-assur|leadership|courage|personal power|authority|independence|dignity|self-respect|public speaking/ },
+    { id: 'calm', label: 'Calm', icon: '🌊', hex: '#0ea5e9', re: /calm|peace|stress|anxiety|sooth|tranquil|seren|relax|panic|worry|comfort|gentle|patience|^rest$|steadiness/, en: -1 },
+    { id: 'love', label: 'Love', icon: '💗', hex: '#db2777', re: /love|heart|compassion|romance|relationship|marriage|fidelity|kindness|forgiv|friendship|attraction|sensual|seduct|nurtur|family|reconcil|self-compassion/, ch: 'H' },
+    { id: 'prot', label: 'Protection', icon: '🛡️', hex: '#475569', re: /protect|shield|ward|grounding|stabil|boundar|negativ|envy|jealous|ill will|ill-wish|survival|safe travel|dispelling fear/, ch: 'R' },
+    { id: 'focus', label: 'Focus', icon: '🎯', hex: '#2563eb', re: /focus|clarity|clear thinking|study|learning|memory|mental|concentrat|logic|intellect|decision|order|organiz|problem|rational|discipline/ },
+    { id: 'intu', label: 'Intuition', icon: '🔮', hex: '#7c3aed', re: /intuition|psychic|spiritual|meditat|cosmic|insight|vision|angelic|awaken|higher|divine|prayer|channel|telepath|scry|prophe|magic|mystery|astral|journey|guidance/, ch: 'E' },
+    { id: 'crea', label: 'Creativity', icon: '🎨', hex: '#f59e0b', re: /creativ|inspiration|imagination|expression|playful|joy|spontane|laughter|humor|happiness|optimism|positivity|adventure|blossoming/, ch: 'S' },
+    { id: 'heal', label: 'Healing', icon: '🌱', hex: '#059669', re: /heal|renew|cleans|purif|detox|transformation|rebirth|regenerat|recovery|letting go|releas|new beginnings|change|transition|grief|emotional first aid/ },
+    { id: 'sleep', label: 'Sleep', icon: '🌙', hex: '#4f46e5', re: /sleep|dream|nightmare|relaxation|^rest$|calming children/ },
+    { id: 'bal', label: 'Balance', icon: '⚖️', hex: '#0d9488', re: /balance|harmony|alignment|centering|wholeness|unity|integration|neutrality|union of opposites|seeing both sides/ }
+  ];
+  var IPRESETS = [
+    { label: 'Job interview', icon: '💼', v: { conf: 90, mot: 60, focus: 60, calm: 50 } },
+    { label: 'Better sleep', icon: '😴', v: { sleep: 100, calm: 80 } },
+    { label: 'Money & luck', icon: '💰', v: { luck: 100, mot: 40 } },
+    { label: 'Heartbreak', icon: '💔', v: { love: 70, heal: 100, calm: 50 } },
+    { label: 'Study session', icon: '📚', v: { focus: 100, calm: 40, mot: 40 } },
+    { label: 'New chapter', icon: '🌅', v: { heal: 80, conf: 60, luck: 50 } },
+    { label: 'Safe travels', icon: '🧳', v: { prot: 100, calm: 40 } },
+    { label: 'Creative block', icon: '✏️', v: { crea: 100, mot: 60, intu: 30 } }
+  ];
+  function iwState() { var c = cfState(); if (!c.iw || typeof c.iw !== 'object') c.iw = {}; return c.iw; }
+  // Per stone, per intention: 0–1 strength and the association words that earned it (cached).
+  function intentVec(e) {
+    if (e._iv && e._iv.D === D) return e._iv;
+    var v = { D: D, s: {}, w: {} }, en = Model.energy(e);
+    INTENTS.forEach(function (d) {
+      var sc = 0, words = [];
+      // A major association is a strong signal; each extra matching word adds a little (diminishing).
+      var nM = 0, nm = 0;
+      e.maj.forEach(function (m) { if (d.re.test(m.toLowerCase())) { nM++; words.push(m); } });
+      e.min.forEach(function (m) { if (d.re.test(m.toLowerCase())) { nm++; words.push(m); } });
+      if (nM) sc = Math.min(1, 0.8 + 0.1 * Math.min(2, nM - 1) + 0.05 * Math.min(2, nm));
+      else if (nm) sc = 0.45 + 0.1 * Math.min(2, nm - 1);
+      if (d.en && en && !en.est && en.x * d.en > 0) sc = Math.min(1, sc + 0.12 * Math.abs(en.x));
+      if (d.ch && e.ch.indexOf(d.ch) >= 0) sc = Math.min(1, sc + (sc ? 0.08 : 0.15));
+      v.s[d.id] = sc; v.w[d.id] = words;
+    });
+    v.raw = 0; INTENTS.forEach(function (d) { v.raw += v.s[d.id]; });
+    e._iv = v;
+    return v;
+  }
+  function intentRank(pool) {
+    var iw = iwState(), dims = INTENTS.filter(function (d) { return (iw[d.id] || 0) > 0; }), tot = 0;
+    dims.forEach(function (d) { tot += iw[d.id]; });
+    if (!tot) return null;
+    var out = [];
+    pool.forEach(function (e) {
+      if (!e.maj.length && !e.min.length) return;
+      var v = intentVec(e), s = 0, hits = 0;
+      dims.forEach(function (d) { var x = v.s[d.id]; s += iw[d.id] * x; if (x >= 0.5) hits++; });
+      s /= tot;
+      if (e.t === 'syn') s *= 0.85;   // man-made / treated stones rank below natural ones
+      if (s <= 0.05) return;
+      out.push({ e: e, s: s, hits: hits, v: v });
+    });
+    out.sort(function (a, b) { return b.s - a.s || b.hits - a.hits || (b.v.raw - a.v.raw) || a.e.rsc - b.e.rsc || a.e.n.localeCompare(b.e.n); });
+    return { list: out, dims: dims };
+  }
+  function renderIntent() {
+    if (!P || !P.vchart) return;
+    var box = P.vchart.querySelector('.cy-ires'); if (!box) return;
+    var iw = iwState();
+    [].forEach.call(P.vchart.querySelectorAll('[data-iw]'), function (r) {
+      var v = iw[r.getAttribute('data-iw')] || 0;
+      if (+r.value !== v) r.value = v;
+      r.style.setProperty('--p', v + '%');
+      var b = r.parentNode.querySelector('.cy-iwv'); if (b) b.textContent = v ? v : '–';
+    });
+    var pool = D.list.filter(function (e) { return !P.chMatch || P.chMatch[e.id]; });
+    var R = intentRank(pool);
+    if (!R) { box.innerHTML = '<div class="cy-empty">Move a slider (or pick a preset) to see your best stones.</div>'; return; }
+    if (!R.list.length) { box.innerHTML = '<div class="cy-empty">No stones carry those meanings' + (chartActive(cfState()) ? ' within the current filters' : '') + '.</div>'; return; }
+    var top = R.list.slice(0, 10), best = top[0].s;
+    box.innerHTML = (chartActive(cfState()) ? '<p class="cy-faint cy-inote">Within the chart filters above.</p>' : '') + '<ol class="cy-ilist">' + top.map(function (r, i) {
+      var pctv = Math.round(r.s * 100), dimsHit = R.dims.filter(function (d) { return r.v.s[d.id] > 0; }).sort(function (a, b) { return iw[b.id] * r.v.s[b.id] - iw[a.id] * r.v.s[a.id]; });
+      return '<li><button type="button" class="cy-irow" data-open="' + r.e.id + '">' +
+        '<span class="cy-irk cy-num">' + (i + 1) + '</span>' + artBox(r.e, 'pol', 44) +
+        '<span class="cy-irm"><b>' + esc(r.e.n) + '</b><span class="cy-irw">' + dimsHit.slice(0, 3).map(function (d) {
+          var w = r.v.w[d.id].slice(0, 2).join(', ');
+          return '<span class="cy-irt" style="--h:' + d.hex + '">' + d.icon + ' ' + esc(w || d.label.toLowerCase()) + '</span>';
+        }).join('') + '</span></span>' +
+        '<span class="cy-irs"><b class="cy-num">' + pctv + '%</b><i><em style="width:' + Math.round(r.s / best * 100) + '%"></em></i></span></button></li>';
+    }).join('') + '</ol>' + (R.list.length > 10 ? '<p class="cy-faint cy-inote">' + (R.list.length - 10) + ' more stones match partly.</p>' : '');
+    paintArt(box);
+  }
+  var iwT = 0;
+  function intentInput(t) {
+    var iw = iwState(), k = t.getAttribute('data-iw'), v = Number(t.value);
+    if (v > 0) iw[k] = v; else delete iw[k];
+    t.style.setProperty('--p', v + '%');
+    var b = t.parentNode.querySelector('.cy-iwv'); if (b) b.textContent = v ? v : '–';
+    clearTimeout(iwT); iwT = setTimeout(function () { if (!P) return; savePrefs(); renderIntent(); }, 60);
+  }
+  function intentPreset(i) {
+    var p = IPRESETS[i]; if (!p) return;
+    var c = cfState(); c.iw = {}; Object.keys(p.v).forEach(function (k) { c.iw[k] = p.v[k]; });
+    savePrefs(); haptic(8); renderIntent();
   }
   // =========================================================================
   // Collection
@@ -2907,6 +3108,7 @@
   var searchT = 0;
   function onInput(ev) {
     var t = ev.target;
+    if (t.hasAttribute('data-iw')) { intentInput(t); return; }
     if (t.classList.contains('cy-cq')) { clearTimeout(searchT); searchT = setTimeout(function () { if (!P) return; P.cq = t.value.trim(); P.cmore = false; renderChart(); }, 120); return; }
     if (t.classList.contains('cy-sin')) { clearTimeout(searchT); searchT = setTimeout(function () { if (!P) return; P.q = t.value; renderList(); }, 90); return; }
     if (t.classList.contains('cy-wrange')) {
