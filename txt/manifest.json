@@ -4625,13 +4625,14 @@
       "id": "crystals",
       "type": "widget",
       "name": "Crystals",
-      "description": "Field guide to 400+ rocks, minerals & gems — fuzzy search, raw/polished looks, an identification wizard & your collection",
+      "description": "Field guide to hundreds of rocks, minerals & gems — studio photos, rarity & value, fuzzy search, Quick and Lab identification wizards & your collection",
       "icon": "💎",
       "tags": "crystals,crystal,rocks,rock,minerals,mineral,gems,gemstone,gemstones,stones,geology,identify,identification,rockhounding,collection,healing crystals,chakra,birthstone,quartz,amethyst,agate,jasper,field guide,catalog",
       "entry": "widgets/crystals/crystals.js",
       "css": "widgets/crystals/crystals.css",
       "precache": [
-        "widgets/crystals/crystals-data.js"
+        "widgets/crystals/crystals-data.js",
+        "widgets/crystals/crystals-art.js"
       ]
     },
     {
