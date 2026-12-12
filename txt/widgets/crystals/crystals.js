@@ -8,7 +8,8 @@
  *
  * ART & PHOTOS: crystals-art.js (window.__cadeCrystalArt, precached) paints the raw / polished
  * illustrations; until it loads (or if it fails) the small built-in SVG swatches stand in.
- * crystals-photos.js lists the credited raw / tumbled photos in img/ (lazy-loaded, not precached).
+ * img/<id>-raw.webp and img/<id>-pol.webp are studio photos of every entry (lazy-loaded, not
+ * precached); the generated art is the fallback when a photo is missing or offline.
  *
  * DETAIL: also-called names (trade / fake names flagged), rarity score and value badges, photos,
  * Identify · Meaning (major / minor associations, chakra, element, zodiac, planet badges and an
@@ -1586,7 +1587,7 @@
   // =========================================================================
   var Cade = window.Cade;
   Cade.loadCSS('crystals.css');
-  var DATA_URL = Cade.asset('crystals-data.js'), ART_URL = Cade.asset('crystals-art.js'), PHOTOS_URL = Cade.asset('crystals-photos.js'), IMG_BASE = Cade.asset('img/');
+  var DATA_URL = Cade.asset('crystals-data.js'), ART_URL = Cade.asset('crystals-art.js'), IMG_BASE = Cade.asset('img/');
   var PANEL_ID = 'crystals-panel';
   var TITLE = '💎 Crystals';
   var PREFS_KEY = 'cade-crystals-prefs', SHADOW_KEY = 'cade-crystals-shadow', WIZ_KEY = 'cade-crystals-wizard2';
@@ -1629,7 +1630,6 @@
   function loadExtras() {
     if (extrasAsked) return; extrasAsked = true;
     if (!window.__cadeCrystalArt) loadScript(ART_URL, function () { try { if (art() && art().clearCache) art().clearCache(); } catch (e) {} repaintArt(); });
-    if (!window.__cadeCrystalsPhotos) loadScript(PHOTOS_URL, function () { if (P && P.detail) openDetail(P.detail, false, true); });
   }
   function loadData() {
     loadExtras();
@@ -1684,6 +1684,17 @@
   function paintOne(el) {
     var e = D && D.byId[el.getAttribute('data-art')]; if (!e) return;
     var mode = el.getAttribute('data-am'), size = +el.getAttribute('data-as') || 48, A = art();
+    // Studio photo first (img/<id>-raw|pol.webp); the generated art is the fallback.
+    if (!el.hasAttribute('data-nophoto')) {
+      el.setAttribute('data-painted', 'photo');
+      var im = new Image();
+      im.className = 'cy-img'; im.alt = ''; im.decoding = 'async'; im.draggable = false;
+      im.width = size; im.height = size; im.setAttribute('aria-hidden', 'true');
+      im.onerror = function () { if (!el.isConnected) return; el.setAttribute('data-nophoto', '1'); paintOne(el); };
+      im.src = IMG_BASE + e.id + '-' + (mode === 'raw' ? 'raw' : 'pol') + '.webp';
+      el.innerHTML = ''; el.appendChild(im);
+      return;
+    }
     el.setAttribute('data-painted', A ? 'art' : 'svg');
     if (A) {
       try {
@@ -1898,15 +1909,8 @@
   function factRow(k, v) { return v ? '<div class="cy-fact"><dt>' + esc(k) + '</dt><dd>' + v + '</dd></div>' : ''; }
   function section(title, body, id, icon) { return body ? '<section class="cy-sec"' + (id ? ' data-sec="' + id + '"' : '') + '><h3 class="cy-sh">' + (icon ? '<span aria-hidden="true">' + icon + '</span>' : '') + esc(title) + '</h3>' + body + '</section>' : ''; }
   function p(text) { return text ? '<p>' + esc(text) + '</p>' : ''; }
-  function photosOf(e) {
-    var P0 = window.__cadeCrystalsPhotos, x = P0 && P0[e.id], out = [];
-    if (!x) return out;
-    [['raw', 'Raw'], ['tum', 'Tumbled']].forEach(function (k) {
-      var c = x[k[0]]; if (!c) return;
-      out.push({ kind: k[0], label: k[1], src: IMG_BASE + e.id + '-' + k[0] + '.webp', file: c[0] || '', author: c[1] || '', lic: c[2] || '' });
-    });
-    return out;
-  }
+  // The studio photos now paint the hero itself (paintOne), so there is no separate photo strip.
+  function photosOf() { return []; }
   function creditHtml(ph) {
     var url = 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(String(ph.file).replace(/ /g, '_'));
     return '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + esc(ph.author || 'Wikimedia Commons') + (ph.lic ? ' · ' + esc(ph.lic) : '') + '</a>';
@@ -1915,7 +1919,7 @@
     var photos = photosOf(e);
     var h = '<div class="cy-hero' + (photos.length ? '' : ' solo') + '"><div class="cy-dart"><div class="cy-big" data-raw="' + (view === 'raw') + '">' + artBox(e, view, 200, 'cy-bigart') + '</div>' +
       '<div class="cy-seg"><button type="button" data-dview="raw" class="' + (view === 'raw' ? 'on' : '') + '">Raw</button><button type="button" data-dview="pol" class="' + (view !== 'raw' ? 'on' : '') + '">Polished</button></div>' +
-      '<div class="cy-cap">Illustration · ' + esc(view === 'raw' ? (e.raw || '') : (e.pol || '')) + '</div></div>';
+      '<div class="cy-cap">' + esc(view === 'raw' ? (e.raw || '') : (e.pol || '')) + '</div></div>';
     if (photos.length) {
       h += '<div class="cy-photos">' + photos.map(function (ph, i) {
         return '<figure class="cy-ph"><button type="button" class="cy-phb" data-photo="' + i + '" aria-label="Enlarge ' + esc(ph.label.toLowerCase()) + ' photo"><img loading="lazy" decoding="async" alt="' + esc(e.n + ' — ' + ph.label.toLowerCase()) + '" src="' + esc(ph.src) + '"></button>' +

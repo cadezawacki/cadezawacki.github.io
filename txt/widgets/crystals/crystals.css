@@ -148,6 +148,8 @@
 
 /* stone art boxes */
 .cy-sw canvas, .cy-sw svg { display: block; }
+.cy-sw img.cy-img { display: block; width: 100%; height: 100%; object-fit: contain; -webkit-user-drag: none; user-select: none; }
+.cy-big .cy-sw img.cy-img { filter: drop-shadow(0 6px 10px rgba(0,0,0,.18)); }
 .cy-row .cy-sw { overflow: hidden; }
 /* rarity pill: a tiny 0–100 meter with the score */
 .cy-rpill { position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: 34px; height: 18px; padding: 0 6px; border-radius: 999px; overflow: hidden; font-size: 10.5px; color: var(--cy-rc, var(--text-muted)); background: color-mix(in srgb, var(--cy-rc, var(--text-faint)) 10%, var(--surface)); border: 1px solid color-mix(in srgb, var(--cy-rc, var(--text-faint)) 32%, var(--border)); box-sizing: border-box; white-space: nowrap; }
