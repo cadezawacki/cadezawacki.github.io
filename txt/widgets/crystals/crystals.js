@@ -16,6 +16,11 @@
  * energy quadrant chart) · Formation (depth cross-section and timeline) · Where found (flags) ·
  * History bullets · Care · Fakes · Family.
  *
+ * CHART: every stone on the energy quadrant (sunflower-packed per cell, colored by stone, chakra,
+ * element, rarity or value), with chakra bars, an element donut, a zodiac wheel and an association
+ * cloud. Tapping a bar, segment, sign or word filters the chart; tapping a dot opens a tooltip that
+ * links to the stone's detail sheet.
+ *
  * IDENTIFY: two adaptive wizards. Quick ID uses only what you can see and feel (no scratching,
  * streaks, acid or tools beyond a fridge magnet; UV only if you happen to have one). Lab ID adds a
  * scratch kit, streak plate, vinegar, kitchen-scale specific gravity, a strong magnet, doubling and
@@ -1610,11 +1615,12 @@
     try {
       var p = JSON.parse(sget(PREFS_KEY) || 'null');
       if (!p) return;
-      if (/^(cat|wiz|col)$/.test(p.tab)) prefs.tab = p.tab;
+      if (/^(cat|wiz|col|chart)$/.test(p.tab)) prefs.tab = p.tab;
       if (Model.SORTS.some(function (s) { return s.id === p.sort; })) prefs.sort = p.sort;
       if (p.view === 'raw' || p.view === 'pol') prefs.view = p.view;
       if (p.f && typeof p.f === 'object') prefs.f = p.f;
       if (typeof p.col === 'string') prefs.col = p.col;
+      if (p.cf && typeof p.cf === 'object') prefs.cf = p.cf;
     } catch (e) {}
   }
   function savePrefs() { sset(PREFS_KEY, JSON.stringify(prefs)); }
@@ -1755,9 +1761,10 @@
       '<div class="cy-top"><div class="cy-tabs" role="tablist">' +
       '<button type="button" class="cy-tab" data-tab="cat" role="tab">Catalog</button>' +
       '<button type="button" class="cy-tab" data-tab="wiz" role="tab">Identify</button>' +
+      '<button type="button" class="cy-tab" data-tab="chart" role="tab">Chart</button>' +
       '<button type="button" class="cy-tab" data-tab="col" role="tab">Collection</button>' +
       '</div></div>' +
-      '<div class="cy-view cy-vcat"></div><div class="cy-view cy-vwiz"></div><div class="cy-view cy-vcol"></div>' +
+      '<div class="cy-view cy-vcat"></div><div class="cy-view cy-vwiz"></div><div class="cy-view cy-vchart"></div><div class="cy-view cy-vcol"></div>' +
       '<div class="cy-sheet" tabindex="-1" hidden></div>' +
       '<div class="cy-lb" hidden></div>' +
       '<input type="file" class="cy-file" accept="application/json,.json" hidden>' +
@@ -1766,9 +1773,10 @@
   function renderTab() {
     P.root.setAttribute('data-tab', P.tab);
     [].forEach.call(P.root.querySelectorAll('.cy-tab'), function (b) { b.classList.toggle('on', b.getAttribute('data-tab') === P.tab); b.setAttribute('aria-selected', b.getAttribute('data-tab') === P.tab); });
-    P.vcat.hidden = P.tab !== 'cat'; P.vwiz.hidden = P.tab !== 'wiz'; P.vcol.hidden = P.tab !== 'col';
+    P.vcat.hidden = P.tab !== 'cat'; P.vwiz.hidden = P.tab !== 'wiz'; P.vcol.hidden = P.tab !== 'col'; P.vchart.hidden = P.tab !== 'chart';
     if (P.tab === 'cat') { if (!P.catBuilt) buildCat(); else renderList(); }
     else if (P.tab === 'wiz') renderWiz();
+    else if (P.tab === 'chart') { if (!P.chartBuilt) buildChart(); else renderChart(); }
     else renderCol();
   }
 
@@ -1903,7 +1911,7 @@
     if (!P) return;
     closeLightbox();
     P.sheet.hidden = true; P.sheet.innerHTML = ''; P.detail = null; P.root.classList.remove('cy-sheet-open');
-    if (P.tab === 'cat') renderList(true); else if (P.tab === 'col') renderCol(); else if (P.tab === 'wiz') renderWiz();
+    if (P.tab === 'cat') renderList(true); else if (P.tab === 'col') renderCol(); else if (P.tab === 'wiz') renderWiz(); else if (P.tab === 'chart') renderChart();
     try { P.root.focus({ preventScroll: true }); } catch (e) {}
   }
   function factRow(k, v) { return v ? '<div class="cy-fact"><dt>' + esc(k) + '</dt><dd>' + v + '</dd></div>' : ''; }
@@ -2392,6 +2400,302 @@
     P.vwiz.innerHTML = h;
   }
 
+
+  // =========================================================================
+  // Chart tab: every stone on the energy quadrant, plus chakra / element / zodiac / association
+  // charts. Chart filters (chakra, element, zodiac, association, search, collection) dim the stones
+  // that don't match; tapping a dot shows a tooltip that opens the detail sheet.
+  // =========================================================================
+  var CH_SIZE = 400, CH_PAD = 46, CH_SC = (CH_SIZE / 2 - CH_PAD) / 2;
+  var CBY = [{ id: 'stone', label: 'Stone color' }, { id: 'chakra', label: 'Chakra' }, { id: 'element', label: 'Element' }, { id: 'rarity', label: 'Rarity' }, { id: 'value', label: 'Value' }];
+  var RAR_HEX = [null, '#94a3b8', '#22c55e', '#0ea5e9', '#8b5cf6', '#ec4899'];
+  var VAL_HEX = [null, '#d9f99d', '#86efac', '#34d399', '#059669', '#065f46'];
+  var ZOD_ORDER = ['ari', 'tau', 'gem', 'can', 'leo', 'vir', 'lib', 'sco', 'sag', 'cap', 'aqu', 'pis'];
+  var ZOD_HEX = { ari: '#ef4444', tau: '#16a34a', gem: '#eab308', can: '#94a3b8', leo: '#f97316', vir: '#84cc16', lib: '#ec4899', sco: '#7f1d1d', sag: '#8b5cf6', cap: '#57534e', aqu: '#0ea5e9', pis: '#14b8a6' };
+
+  function cfState() {
+    var c = prefs.cf;
+    if (!c || typeof c !== 'object') c = prefs.cf = {};
+    ['ch', 'el', 'zo', 'as'].forEach(function (k) { if (!Array.isArray(c[k])) c[k] = []; });
+    if (!CBY.some(function (b) { return b.id === c.by; })) c.by = 'stone';
+    return c;
+  }
+  function hexHue(hex) {
+    var m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '')); if (!m) return 400;
+    var n = parseInt(m[1], 16), r = (n >> 16) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255;
+    var mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+    if (d < 0.08) return 360 + (1 - mx) * 40;            // greys / whites / blacks last, light to dark
+    var h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return (h * 60 + 360) % 360;
+  }
+  function stoneHex(e) { var s = e.rec.sw && e.rec.sw[0]; if (s) return s; var c = Model.MAP.color[e.c[0]]; return c && c.id !== 'mul' ? c.hex : '#a3a3a3'; }
+  // Sunflower-pack the stones that share an energy cell, sorted by hue so each cluster reads as a gradient.
+  function chartPoints() {
+    if (P.chPts && P.chPts.D === D) return P.chPts;
+    var cells = {}, none = 0;
+    D.list.forEach(function (e) {
+      var en = Model.energy(e); if (!en) { none++; return; }
+      var k = en.x + ',' + en.y; (cells[k] = cells[k] || { x: en.x, y: en.y, m: [] }).m.push(e);
+    });
+    var pts = [], GOLD = Math.PI * (3 - Math.sqrt(5)), step = 4.4;
+    Object.keys(cells).forEach(function (k) {
+      var cl = cells[k], cx = CH_SIZE / 2 + cl.x * CH_SC, cy = CH_SIZE / 2 - cl.y * CH_SC;
+      cl.m.sort(function (a, b) { return hexHue(stoneHex(a)) - hexHue(stoneHex(b)) || a.n.localeCompare(b.n); });
+      cl.m.forEach(function (e, i) {
+        var r = step * Math.sqrt(i + (cl.m.length > 1 ? 0.5 : 0)), a = i * GOLD;
+        pts.push({ e: e, x: cx + r * Math.cos(a), y: cy + r * Math.sin(a), cell: k });
+      });
+    });
+    P.chPts = { D: D, pts: pts, none: none };
+    return P.chPts;
+  }
+  function chartMatch(e, c, owned) {
+    if (c.ch.length && !c.ch.some(function (x) { return e.ch.indexOf(x) >= 0; })) return false;
+    if (c.el.length && !c.el.some(function (x) { return e.el.indexOf(x) >= 0; })) return false;
+    if (c.zo.length && !c.zo.some(function (x) { return e.zo.indexOf(x) >= 0; })) return false;
+    if (c.as.length && !c.as.every(function (x) { return e.maj.indexOf(x) >= 0 || e.min.indexOf(x) >= 0; })) return false;
+    if (c.owned && !owned[e.id]) return false;
+    if (c.cat && !Model.matchesFilters(e, currentFilters())) return false;
+    if (P.cq && Model.searchScore(e, P.cq) < 30) return false;
+    return true;
+  }
+  function dotHex(e, by) {
+    if (by === 'chakra') { var ck = e.ch[0] && Model.MAP.chakra[e.ch[0]]; return ck ? ck.hex : null; }
+    if (by === 'element') { var el = e.el[0] && Model.MAP.element[e.el[0]]; return el ? el.hex : null; }
+    if (by === 'rarity') return RAR_HEX[e.r] || null;
+    if (by === 'value') return VAL_HEX[e.v] || null;
+    return stoneHex(e);
+  }
+  function chartActive(c) { return c.ch.length + c.el.length + c.zo.length + c.as.length + (c.owned ? 1 : 0) + (c.cat ? 1 : 0) + (P.cq ? 1 : 0); }
+
+  function buildChart() {
+    P.chartBuilt = true;
+    var c = cfState();
+    P.vchart.innerHTML =
+      '<div class="cy-sbar"><div class="cy-search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>' +
+      '<input type="search" class="cy-cq" placeholder="Highlight… e.g. “protection”, “rose”" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Highlight stones on the chart"></div></div>' +
+      '<div class="cy-cbyrow"><span class="cy-ml">Color by</span><div class="cy-cby">' + CBY.map(function (b) { return '<button type="button" class="cy-chip sm" data-cby="' + b.id + '">' + esc(b.label) + '</button>'; }).join('') + '</div></div>' +
+      '<div class="cy-cchips"></div>' +
+      '<div class="cy-chartw"><svg class="cy-chartsvg" viewBox="0 0 ' + CH_SIZE + ' ' + CH_SIZE + '" role="img" aria-label="Energy chart of every stone"></svg><div class="cy-ctip" hidden></div></div>' +
+      '<div class="cy-clegend"></div><div class="cy-cnote cy-faint"></div>' +
+      '<div class="cy-cmatch"></div>' +
+      '<section class="cy-csec"><h3 class="cy-sh">Chakras</h3><div class="cy-cchak"></div></section>' +
+      '<section class="cy-csec"><h3 class="cy-sh">Elements</h3><div class="cy-celem"></div></section>' +
+      '<section class="cy-csec"><h3 class="cy-sh">Zodiac</h3><div class="cy-czod"></div></section>' +
+      '<section class="cy-csec"><h3 class="cy-sh">Most common associations</h3><div class="cy-cassoc"></div></section>';
+    P.vchart.querySelector('.cy-cq').value = P.cq || '';
+    renderChart();
+  }
+  function renderChart() {
+    if (!P || !P.chartBuilt) return;
+    var c = cfState(), owned = Model.ownedMap(coll, 'own'), CP = chartPoints(), by = c.by, act = chartActive(c);
+    var match = {}, nMatch = 0, pool = [];
+    D.list.forEach(function (e) { if (chartMatch(e, c, owned)) { match[e.id] = 1; nMatch++; pool.push(e); } });
+    P.chMatch = match;
+    // ---- quadrant scatter ----
+    var S = CH_SIZE, m = S / 2, lo = CH_PAD - 34, hi = S - lo;
+    function X(x) { return m + x * CH_SC; } function Y(y) { return m - y * CH_SC; }
+    var g = '<defs><radialGradient id="cy-cglow"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>' +
+      '<rect x="' + m + '" y="' + lo + '" width="' + (hi - m) + '" height="' + (m - lo) + '" class="q1"/><rect x="' + lo + '" y="' + lo + '" width="' + (m - lo) + '" height="' + (m - lo) + '" class="q2"/>' +
+      '<rect x="' + lo + '" y="' + m + '" width="' + (m - lo) + '" height="' + (hi - m) + '" class="q3"/><rect x="' + m + '" y="' + m + '" width="' + (hi - m) + '" height="' + (hi - m) + '" class="q4"/>' +
+      [-2, -1, 1, 2].map(function (t) { return '<line x1="' + X(t) + '" y1="' + lo + '" x2="' + X(t) + '" y2="' + hi + '" class="q-g"/><line x1="' + lo + '" y1="' + Y(t) + '" x2="' + hi + '" y2="' + Y(t) + '" class="q-g"/>'; }).join('') +
+      '<line x1="' + lo + '" y1="' + m + '" x2="' + hi + '" y2="' + m + '" class="q-a"/><line x1="' + m + '" y1="' + lo + '" x2="' + m + '" y2="' + hi + '" class="q-a"/>' +
+      '<text x="' + m + '" y="' + (lo - 3) + '" class="q-t">▲ uplifting</text><text x="' + m + '" y="' + (hi + 11) + '" class="q-t">grounding ▼</text>' +
+      '<text x="' + (lo - 3) + '" y="' + m + '" class="q-t" transform="rotate(-90 ' + (lo - 3) + ' ' + m + ')">◀ calming</text><text x="' + (hi + 3) + '" y="' + m + '" class="q-t" transform="rotate(90 ' + (hi + 3) + ' ' + m + ')">energizing ▶</text>' +
+      '<text x="' + (lo + 6) + '" y="' + (lo + 13) + '" class="q-c q-cl">Serene</text><text x="' + (hi - 6) + '" y="' + (lo + 13) + '" class="q-c q-cr">Inspiring</text>' +
+      '<text x="' + (lo + 6) + '" y="' + (hi - 6) + '" class="q-c q-cl">Soothing</text><text x="' + (hi - 6) + '" y="' + (hi - 6) + '" class="q-c q-cr">Empowering</text>';
+    var dimmed = '', lit = '';
+    CP.pts.forEach(function (p, i) {
+      var on = !!match[p.e.id], col = dotHex(p.e, by);
+      var circ = '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="' + (on && act ? 3.6 : 3.1) + '" data-i="' + i + '" class="' + (on ? 'q-p' : 'q-p off') + (col ? '' : ' q-none') + '"' + (col ? ' style="fill:' + col + '"' : '') + '/>';
+      if (on) lit += circ; else dimmed += circ;
+    });
+    g += '<g>' + dimmed + '</g><g>' + lit + '</g><g class="q-selg"></g>';
+    var svg = P.vchart.querySelector('.cy-chartsvg'); svg.innerHTML = g;
+    // ---- controls / chips / legend ----
+    [].forEach.call(P.vchart.querySelectorAll('[data-cby]'), function (b) { var on = b.getAttribute('data-cby') === by; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    var chips = '';
+    function chip(label, k, v) { chips += '<button type="button" class="cy-achip" data-crk="' + k + '" data-crv="' + esc(v == null ? '' : v) + '">' + esc(label) + ' <span aria-hidden="true">×</span></button>'; }
+    c.ch.forEach(function (x) { chip(Model.label('chakra', x) + ' chakra', 'ch', x); });
+    c.el.forEach(function (x) { chip(Model.label('element', x), 'el', x); });
+    c.zo.forEach(function (x) { chip(Model.ZODIAC_SYM[x] + '\uFE0E ' + Model.ZODIAC[x], 'zo', x); });
+    c.as.forEach(function (x) { chip(x, 'as', x); });
+    if (c.owned) chip('My collection', 'owned');
+    if (c.cat) chip('Catalog filters', 'cat');
+    var catOn = filterCount() > 0;
+    P.vchart.querySelector('.cy-cchips').innerHTML = chips +
+      '<button type="button" class="cy-chip' + (c.owned ? ' on' : '') + '" data-act="cowned">In my collection</button>' +
+      (catOn ? '<button type="button" class="cy-chip' + (c.cat ? ' on' : '') + '" data-act="ccat">Use catalog filters (' + filterCount() + ')</button>' : '') +
+      (act ? '<button type="button" class="cy-link" data-act="cclear">Clear</button>' : '');
+    P.vchart.querySelector('.cy-clegend').innerHTML = legendHtml(by);
+    var plotted = CP.pts.filter(function (p) { return match[p.e.id]; }).length;
+    P.vchart.querySelector('.cy-cnote').textContent = (act ? nMatch + ' of ' + D.list.length + ' stones match · ' + plotted + ' on the chart. ' : CP.pts.length + ' stones plotted. ') +
+      'Tap a dot to see what it is.' + (CP.none ? ' ' + CP.none + ' have no traditional meaning and aren’t plotted.' : '');
+    // ---- matching stones (only when narrowed) ----
+    var mbox = P.vchart.querySelector('.cy-cmatch');
+    if (act && nMatch) {
+      pool.sort(function (a, b) { return a.rsc - b.rsc || a.n.localeCompare(b.n); });
+      var shown = pool.slice(0, P.cmore ? 400 : 36);
+      mbox.innerHTML = '<div class="cy-ml">Matching stones</div><div class="cy-cml">' + shown.map(function (e) { return '<button type="button" class="cy-kid" data-open="' + e.id + '">' + artBox(e, 'pol', 28) + '<span>' + esc(e.n) + '</span></button>'; }).join('') +
+        (pool.length > shown.length ? '<button type="button" class="cy-link" data-act="cmore">+' + (pool.length - shown.length) + ' more</button>' : '') + '</div>';
+      paintArt(mbox);
+    } else mbox.innerHTML = act ? '<div class="cy-empty">No stones match these filters.</div>' : '';
+    // ---- side charts (counts over the matching pool; bars show the share of all stones) ----
+    P.vchart.querySelector('.cy-cchak').innerHTML = chakraBars(pool, c);
+    P.vchart.querySelector('.cy-celem').innerHTML = elementDonut(pool, c);
+    P.vchart.querySelector('.cy-czod').innerHTML = zodiacWheel(pool, c);
+    P.vchart.querySelector('.cy-cassoc').innerHTML = assocCloud(pool, c);
+    if (P.ctip != null) showTip(P.ctip, true); else hideTip();
+  }
+  function legendHtml(by) {
+    var items = [];
+    if (by === 'stone') return '<span class="cy-faint">Each dot is painted in its stone’s own color; clusters run through the rainbow.</span>';
+    if (by === 'chakra') items = Model.CHAKRAS.map(function (c) { return [c.hex, c.label]; });
+    if (by === 'element') items = Model.ELEMENTS.map(function (c) { return [c.hex, c.icon + ' ' + c.label]; });
+    if (by === 'rarity') items = [1, 2, 3, 4, 5].map(function (r) { return [RAR_HEX[r], Model.RARITY[r]]; });
+    if (by === 'value') items = [1, 2, 3, 4, 5].map(function (v) { return [VAL_HEX[v], Model.valueText(v) + ' ' + Model.VALUE[v]]; });
+    return items.map(function (x) { return '<span class="cy-lg"><i style="background:' + x[0] + '"></i>' + esc(x[1]) + '</span>'; }).join('') + '<span class="cy-lg"><i class="none"></i>none</span>';
+  }
+  function chakraBars(pool, c) {
+    var cnt = {}, max = 1;
+    Model.CHAKRAS.forEach(function (k) { cnt[k.id] = 0; });
+    pool.forEach(function (e) { e.ch.forEach(function (x) { if (cnt[x] != null) cnt[x]++; }); });
+    Model.CHAKRAS.forEach(function (k) { max = Math.max(max, cnt[k.id]); });
+    return '<div class="cy-cbars">' + Model.CHAKRAS.slice().reverse().map(function (k) {
+      var on = c.ch.indexOf(k.id) >= 0, n = cnt[k.id];
+      var top = pool.filter(function (e) { return e.ch.indexOf(k.id) >= 0; }).sort(function (a, b) { return a.rsc - b.rsc; }).slice(0, 8);
+      return '<button type="button" class="cy-cbr' + (on ? ' on' : '') + '" data-cf="ch" data-cv="' + k.id + '" aria-pressed="' + on + '" style="--h:' + k.hex + '">' +
+        '<span class="cy-cbl"><i></i>' + esc(k.label) + '</span><span class="cy-cbt"><b style="width:' + (n ? Math.max(2, n / max * 100) : 0).toFixed(1) + '%"></b></span><span class="cy-cbn cy-num">' + n + '</span>' +
+        '<span class="cy-cbd">' + top.map(function (e) { return '<i style="background:' + stoneHex(e) + '" title="' + esc(e.n) + '"></i>'; }).join('') + '</span></button>';
+    }).join('') + '</div>';
+  }
+  function arcPath(cx, cy, r0, r1, a0, a1) {
+    function pt(r, a) { return (cx + r * Math.cos(a)).toFixed(2) + ' ' + (cy + r * Math.sin(a)).toFixed(2); }
+    var big = a1 - a0 > Math.PI ? 1 : 0;
+    return 'M' + pt(r1, a0) + 'A' + r1 + ' ' + r1 + ' 0 ' + big + ' 1 ' + pt(r1, a1) + 'L' + pt(r0, a1) + 'A' + r0 + ' ' + r0 + ' 0 ' + big + ' 0 ' + pt(r0, a0) + 'Z';
+  }
+  function elementDonut(pool, c) {
+    var cnt = {}, tot = 0;
+    Model.ELEMENTS.forEach(function (k) { cnt[k.id] = 0; });
+    pool.forEach(function (e) { e.el.forEach(function (x) { if (cnt[x] != null) { cnt[x]++; tot++; } }); });
+    var a = -Math.PI / 2, svg = '<svg class="cy-donut" viewBox="0 0 160 160" role="img" aria-label="Elements">';
+    if (!tot) svg += '<circle cx="80" cy="80" r="56" class="cy-dempty"/>';
+    Model.ELEMENTS.forEach(function (k) {
+      var n = cnt[k.id]; if (!n) return;
+      var span = n / tot * Math.PI * 2, on = c.el.indexOf(k.id) >= 0, gap = Math.min(0.03, span / 4);
+      svg += '<path d="' + arcPath(80, 80, on ? 40 : 44, on ? 76 : 72, a + gap, a + span - gap) + '" style="fill:' + k.hex + '" class="cy-dseg' + (on ? ' on' : '') + '"><title>' + esc(k.label + ': ' + n) + '</title></path>';
+      a += span;
+    });
+    svg += '<text x="80" y="78" class="cy-dn">' + pool.filter(function (e) { return e.el.length; }).length + '</text><text x="80" y="94" class="cy-dl">stones</text></svg>';
+    return '<div class="cy-donutw">' + svg + '<div class="cy-dleg">' + Model.ELEMENTS.map(function (k) {
+      var on = c.el.indexOf(k.id) >= 0;
+      return '<button type="button" class="cy-dlb' + (on ? ' on' : '') + '" data-cf="el" data-cv="' + k.id + '" aria-pressed="' + on + '" style="--h:' + k.hex + '"><i></i>' + k.icon + ' ' + esc(k.label) + '<b class="cy-num">' + cnt[k.id] + '</b></button>';
+    }).join('') + '</div></div>';
+  }
+  function zodiacWheel(pool, c) {
+    var cnt = {}, max = 1;
+    ZOD_ORDER.forEach(function (z) { cnt[z] = 0; });
+    pool.forEach(function (e) { e.zo.forEach(function (z) { if (cnt[z] != null) cnt[z]++; }); });
+    ZOD_ORDER.forEach(function (z) { max = Math.max(max, cnt[z]); });
+    var svg = '<svg class="cy-zod" viewBox="0 0 240 240" role="img" aria-label="Zodiac wheel"><circle cx="120" cy="120" r="34" class="cy-zc"/>';
+    ZOD_ORDER.forEach(function (z, i) {
+      var a0 = -Math.PI / 2 + i * Math.PI / 6, a1 = a0 + Math.PI / 6, n = cnt[z], on = c.zo.indexOf(z) >= 0;
+      var r1 = 48 + (n / max) * 62, mid = (a0 + a1) / 2;
+      svg += '<path d="' + arcPath(120, 120, 38, 112, a0 + 0.02, a1 - 0.02) + '" class="cy-zbg"/>';
+      svg += '<path d="' + arcPath(120, 120, 38, n ? r1 : 40, a0 + 0.02, a1 - 0.02) + '" style="fill:' + ZOD_HEX[z] + '" class="cy-zseg' + (on ? ' on' : '') + '"/>';
+      svg += '<g class="cy-zhit' + (on ? ' on' : '') + '" data-zo="' + z + '"><path d="' + arcPath(120, 120, 34, 118, a0, a1) + '" fill="transparent"/>' +
+        '<text x="' + (120 + 100 * Math.cos(mid)).toFixed(1) + '" y="' + (120 + 100 * Math.sin(mid) + 4).toFixed(1) + '" class="cy-zs">' + Model.ZODIAC_SYM[z] + '\uFE0E</text>' +
+        '<title>' + esc(Model.ZODIAC[z] + ': ' + n + ' stones') + '</title></g>';
+    });
+    svg += '<text x="120" y="118" class="cy-dn">' + pool.filter(function (e) { return e.zo.length; }).length + '</text><text x="120" y="133" class="cy-dl">with signs</text></svg>';
+    var sel = c.zo.length ? '' : '<p class="cy-faint cy-zhint">Tap a sign to see its stones.</p>';
+    return '<div class="cy-zodw">' + svg + sel + '<div class="cy-zleg">' + ZOD_ORDER.map(function (z) {
+      var on = c.zo.indexOf(z) >= 0;
+      return '<button type="button" class="cy-chip sm' + (on ? ' on' : '') + '" data-cf="zo" data-cv="' + z + '" aria-pressed="' + on + '">' + Model.ZODIAC_SYM[z] + '\uFE0E ' + esc(Model.ZODIAC[z]) + ' <b class="cy-num">' + cnt[z] + '</b></button>';
+    }).join('') + '</div></div>';
+  }
+  function assocCloud(pool, c) {
+    var cnt = {};
+    pool.forEach(function (e) { e.maj.forEach(function (m) { cnt[m] = (cnt[m] || 0) + 2; }); e.min.forEach(function (m) { cnt[m] = (cnt[m] || 0) + 1; }); });
+    c.as.forEach(function (a) { if (!cnt[a]) cnt[a] = 0; });
+    var top = Object.keys(cnt).sort(function (a, b) { return cnt[b] - cnt[a] || a.localeCompare(b); }).slice(0, 36);
+    if (!top.length) return '<p class="cy-faint">No associations among these stones.</p>';
+    var mx = cnt[top[0]] || 1;
+    return '<div class="cy-cloud">' + top.map(function (a, i) {
+      var on = c.as.indexOf(a) >= 0, w = 0.78 + 0.62 * Math.sqrt(cnt[a] / mx);
+      return '<button type="button" class="cy-cw' + (on ? ' on' : '') + '" data-cf="as" data-cv="' + esc(a) + '" aria-pressed="' + on + '" style="--h:' + MAJ_HUES[i % MAJ_HUES.length] + ';font-size:' + (w * 13).toFixed(1) + 'px">' + esc(a) + '</button>';
+    }).join('') + '</div><p class="cy-faint">Tap to show stones with that meaning (major counts double).</p>';
+  }
+  // ---- tooltip ---------------------------------------------------------------------------------
+  function chartPick(ev) {
+    var svg = P.vchart.querySelector('.cy-chartsvg'), r = svg.getBoundingClientRect(); if (!r.width) return;
+    var k = CH_SIZE / r.width, x = (ev.clientX - r.left) * k, y = (ev.clientY - r.top) * k;
+    var pts = chartPoints().pts, best = -1, bd = (k * 22) * (k * 22), bestOn = -1, bdOn = bd;
+    pts.forEach(function (p, i) {
+      var d = (p.x - x) * (p.x - x) + (p.y - y) * (p.y - y);
+      if (d < bd) { bd = d; best = i; }
+      if (P.chMatch[p.e.id] && d < bdOn) { bdOn = d; bestOn = i; }
+    });
+    var pick = bestOn >= 0 ? bestOn : best;     // prefer highlighted stones near the tap
+    if (pick < 0) { hideTip(); return; }
+    haptic(5); showTip(pick);
+  }
+  function showTip(i, quiet) {
+    var p = chartPoints().pts[i]; if (!p) { hideTip(); return; }
+    P.ctip = i;
+    var e = p.e, en = Model.energy(e), w = P.vchart.querySelector('.cy-chartw'), tip = w.querySelector('.cy-ctip'), svg = w.querySelector('.cy-chartsvg');
+    var col = stoneHex(e);
+    w.querySelector('.q-selg').innerHTML = '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="11" class="q-ring" style="stroke:' + col + '"/><circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="5" class="q-sel" style="fill:' + col + '"/>';
+    tip.innerHTML = '<div class="cy-ctop">' + artBox(e, prefs.view === 'raw' ? 'raw' : 'pol', 52) + '<div class="cy-ctx"><b>' + esc(e.n) + '</b><span>' + esc(Model.quadrantLabel(en)) + '</span>' +
+      '<span class="cy-ctm">' + rarityPill(e) + ' ' + valueTag(e) + '</span></div>' +
+      '<button type="button" class="cy-ib cy-ctx-x" data-act="ctipx" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
+      (e.maj.length ? '<div class="cy-tags">' + e.maj.slice(0, 4).map(function (m, j) { return '<span class="cy-maj" style="--h:' + MAJ_HUES[j % MAJ_HUES.length] + '">' + esc(m) + '</span>'; }).join('') + '</div>' : '') +
+      (e.ch.length ? '<div class="cy-cchk">' + e.ch.map(function (x) { var ck = Model.MAP.chakra[x]; return '<span style="--h:' + ck.hex + '"><i></i>' + esc(ck.label) + '</span>'; }).join('') + '</div>' : '') +
+      '<button type="button" class="cy-btn primary cy-cgo" data-open="' + e.id + '">View details ›</button>';
+    tip.hidden = false;
+    paintArt(tip);
+    var wr = w.getBoundingClientRect(), sr = svg.getBoundingClientRect(), k = sr.width / CH_SIZE;
+    var px = sr.left - wr.left + p.x * k, py = sr.top - wr.top + p.y * k;
+    var tw = tip.offsetWidth, th = tip.offsetHeight;
+    var left = Math.max(4, Math.min(wr.width - tw - 4, px - tw / 2));
+    var top = py - th - 16; if (top < 4) top = py + 16;
+    tip.style.left = left + 'px'; tip.style.top = Math.max(4, Math.min(top, wr.height - th - 4)) + 'px';
+    if (!quiet) { try { tip.querySelector('.cy-cgo').focus({ preventScroll: true }); } catch (x) {} }
+  }
+  function hideTip() {
+    if (!P || !P.vchart) return;
+    P.ctip = null;
+    var tip = P.vchart.querySelector('.cy-ctip'); if (tip) { tip.hidden = true; tip.innerHTML = ''; }
+    var sg = P.vchart.querySelector('.q-selg'); if (sg) sg.innerHTML = '';
+  }
+  function toggleCf(k, v) {
+    var c = cfState(), a = c[k], i = a.indexOf(v);
+    if (i >= 0) a.splice(i, 1); else a.push(v);
+    P.cmore = false; savePrefs(); haptic(5); renderChart();
+  }
+  // Returns true when the click was handled by the chart.
+  function chartClick(ev) {
+    if (!P || P.tab !== 'chart' || !P.vchart || !P.vchart.contains(ev.target)) return false;
+    var c = cfState(), t = ev.target;
+    if (t.closest('.cy-chartsvg')) { chartPick(ev); return true; }
+    var z = t.closest('[data-zo]'); if (z) { toggleCf('zo', z.getAttribute('data-zo')); return true; }
+    var b = t.closest('button'); if (!b) return false;
+    if (b.hasAttribute('data-cby')) { c.by = b.getAttribute('data-cby'); savePrefs(); renderChart(); return true; }
+    if (b.hasAttribute('data-cf')) { toggleCf(b.getAttribute('data-cf'), b.getAttribute('data-cv')); return true; }
+    if (b.hasAttribute('data-crk')) {
+      var k = b.getAttribute('data-crk');
+      if (k === 'owned' || k === 'cat') c[k] = false; else toggleCf(k, b.getAttribute('data-crv'));
+      savePrefs(); renderChart(); return true;
+    }
+    switch (b.getAttribute('data-act')) {
+      case 'cowned': c.owned = !c.owned; savePrefs(); renderChart(); return true;
+      case 'ccat': c.cat = !c.cat; savePrefs(); renderChart(); return true;
+      case 'cclear': c.ch = []; c.el = []; c.zo = []; c.as = []; c.owned = false; c.cat = false; P.cq = ''; var qi = P.vchart.querySelector('.cy-cq'); if (qi) qi.value = ''; savePrefs(); renderChart(); return true;
+      case 'cmore': P.cmore = true; renderChart(); return true;
+      case 'ctipx': hideTip(); return true;
+    }
+    return false;
+  }
   // =========================================================================
   // Collection
   // =========================================================================
@@ -2512,6 +2816,7 @@
     if (!P) return;
     var lb = ev.target.closest('.cy-lb');
     if (lb) { if (!ev.target.closest('a')) { ev.preventDefault(); closeLightbox(); } return; }
+    if (chartClick(ev)) return;
     var t = ev.target.closest('button, summary, [data-open]');
     if (!t || !P.root.contains(t)) return;
     var a = t.getAttribute('data-act');
@@ -2602,6 +2907,7 @@
   var searchT = 0;
   function onInput(ev) {
     var t = ev.target;
+    if (t.classList.contains('cy-cq')) { clearTimeout(searchT); searchT = setTimeout(function () { if (!P) return; P.cq = t.value.trim(); P.cmore = false; renderChart(); }, 120); return; }
     if (t.classList.contains('cy-sin')) { clearTimeout(searchT); searchT = setTimeout(function () { if (!P) return; P.q = t.value; renderList(); }, 90); return; }
     if (t.classList.contains('cy-wrange')) {
       var q = Model.Q[t.getAttribute('data-wr')], v = Number(t.value), out = P.vwiz.querySelector('.cy-wval');
@@ -2683,7 +2989,7 @@
     var body = panel.querySelector('.cade-panel-body');
     body.innerHTML = shellHtml();
     var root = body.querySelector('.cy-root');
-    P = { el: panel, root: root, tab: prefs.tab, vcat: root.querySelector('.cy-vcat'), vwiz: root.querySelector('.cy-vwiz'), vcol: root.querySelector('.cy-vcol'), sheet: root.querySelector('.cy-sheet'), q: '', shown: 60, catBuilt: false, detail: null, hist: [], io: null };
+    P = { el: panel, root: root, tab: prefs.tab, vcat: root.querySelector('.cy-vcat'), vwiz: root.querySelector('.cy-vwiz'), vcol: root.querySelector('.cy-vcol'), vchart: root.querySelector('.cy-vchart'), chartBuilt: false, cq: '', sheet: root.querySelector('.cy-sheet'), q: '', shown: 60, catBuilt: false, detail: null, hist: [], io: null };
     wizState();
     panel.addEventListener('click', onClick);
     panel.addEventListener('input', onInput);
@@ -2697,7 +3003,7 @@
 
   Cade.registerWidget({
     name: 'Crystals',
-    description: 'Field guide to hundreds of rocks, minerals & gems — photos, rarity & value, fuzzy search, Quick and Lab identification wizards & your collection',
+    description: 'Field guide to hundreds of rocks, minerals & gems — photos, rarity & value, fuzzy search, Quick and Lab identification wizards, spiritual charts & your collection',
     icon: '💎',
     tags: 'crystals,crystal,rocks,rock,minerals,mineral,gems,gemstone,gemstones,stones,geology,identify,identification,rockhounding,collection,healing crystals,chakra,birthstone,quartz,amethyst,agate,jasper,field guide,catalog',
     open: open,
