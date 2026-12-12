@@ -579,6 +579,7 @@
 .cy-chartsvg .q-p.off { opacity: 0.13; stroke: none; }
 .cy-chartsvg .q-ring { fill: none; stroke-width: 2.2; filter: drop-shadow(0 0 3px rgba(0, 0, 0, 0.3)); }
 .cy-chartsvg .q-sel { stroke: var(--surface); stroke-width: 1.8; }
+.cy-ctip[hidden] { display: none !important; }
 .cy-ctip { position: absolute; z-index: 3; width: min(270px, calc(100% - 8px)); box-sizing: border-box; padding: 10px; border-radius: 14px; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22); display: flex; flex-direction: column; gap: 7px; animation: cy-pop 0.14s ease-out; }
 @keyframes cy-pop { from { transform: scale(0.94); opacity: 0; } to { transform: none; opacity: 1; } }
 .cy-ctop { display: flex; gap: 9px; align-items: center; }
@@ -638,3 +639,14 @@
 .cy-cw { padding: 2px 9px !important; border-radius: 999px !important; font-weight: 600; color: color-mix(in srgb, var(--h) 82%, var(--text)) !important; background: color-mix(in srgb, var(--h) 9%, var(--surface)) !important; border: 1px solid color-mix(in srgb, var(--h) 26%, var(--border)) !important; line-height: 1.4; }
 .cy-cw.on { color: #fff !important; background: var(--h) !important; border-color: var(--h) !important; }
 .cy-csec .cy-faint { text-align: center; font-size: 12px; }
+
+.cy-zbtns { position: absolute; right: 18px; bottom: 6px; display: flex; flex-direction: column; gap: 4px; z-index: 2; }
+.cy-zbtns .cy-ib { width: 32px; height: 32px; border-radius: 9px !important; background: color-mix(in srgb, var(--surface) 88%, transparent) !important; border: 1px solid var(--border) !important; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12); font-size: 16px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; color: var(--text); backdrop-filter: blur(4px); }
+.cy-zbtns .cy-ib[hidden] { display: none; }
+.cy-chartsvg.zoomed { cursor: grab; }
+.cy-chartsvg .q-p { r: calc(3.1px * (0.5 + 0.5 / var(--cz, 1))); }
+.cy-chartsvg .q-p.hi { r: calc(3.6px * (0.5 + 0.5 / var(--cz, 1))); }
+.cy-chartsvg .q-p { stroke-width: calc(0.6px / var(--cz, 1)); }
+.cy-chartsvg .q-ring { r: calc(11px / var(--cz, 1)); stroke-width: calc(2.2px / var(--cz, 1)); }
+.cy-chartsvg .q-sel { r: calc(5px / var(--cz, 1)); stroke-width: calc(1.8px / var(--cz, 1)); }
+.cy-chartsvg .q-g, .cy-chartsvg .q-a { vector-effect: non-scaling-stroke; }

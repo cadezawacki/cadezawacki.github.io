@@ -2476,7 +2476,8 @@
       '<input type="search" class="cy-cq" placeholder="Highlight… e.g. “protection”, “rose”" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Highlight stones on the chart"></div></div>' +
       '<div class="cy-cbyrow"><span class="cy-ml">Color by</span><div class="cy-cby">' + CBY.map(function (b) { return '<button type="button" class="cy-chip sm" data-cby="' + b.id + '">' + esc(b.label) + '</button>'; }).join('') + '</div></div>' +
       '<div class="cy-cchips"></div>' +
-      '<div class="cy-chartw"><svg class="cy-chartsvg" viewBox="0 0 ' + CH_SIZE + ' ' + CH_SIZE + '" role="img" aria-label="Energy chart of every stone"></svg><div class="cy-ctip" hidden></div></div>' +
+      '<div class="cy-chartw"><svg class="cy-chartsvg" viewBox="0 0 ' + CH_SIZE + ' ' + CH_SIZE + '" role="img" aria-label="Energy chart of every stone"></svg><div class="cy-ctip" hidden></div>' +
+      '<div class="cy-zbtns"><button type="button" class="cy-ib" data-act="czin" aria-label="Zoom in">＋</button><button type="button" class="cy-ib" data-act="czout" aria-label="Zoom out">−</button><button type="button" class="cy-ib" data-act="czreset" aria-label="Reset zoom" hidden>⟲</button></div></div>' +
       '<div class="cy-clegend"></div><div class="cy-cnote cy-faint"></div>' +
       '<div class="cy-cmatch"></div>' +
       '<section class="cy-csec"><h3 class="cy-sh">Chakras</h3><div class="cy-cchak"></div></section>' +
@@ -2484,6 +2485,8 @@
       '<section class="cy-csec"><h3 class="cy-sh">Zodiac</h3><div class="cy-czod"></div></section>' +
       '<section class="cy-csec"><h3 class="cy-sh">Most common associations</h3><div class="cy-cassoc"></div></section>';
     P.vchart.querySelector('.cy-cq').value = P.cq || '';
+    P.cview = { x: 0, y: 0, w: CH_SIZE };
+    bindZoom(P.vchart.querySelector('.cy-chartsvg'));
     renderChart();
   }
   function renderChart() {
@@ -2507,7 +2510,7 @@
     var dimmed = '', lit = '';
     CP.pts.forEach(function (p, i) {
       var on = !!match[p.e.id], col = dotHex(p.e, by);
-      var circ = '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="' + (on && act ? 3.6 : 3.1) + '" data-i="' + i + '" class="' + (on ? 'q-p' : 'q-p off') + (col ? '' : ' q-none') + '"' + (col ? ' style="fill:' + col + '"' : '') + '/>';
+      var circ = '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="' + (on && act ? 3.6 : 3.1) + '" data-i="' + i + '" class="' + (on ? (act ? 'q-p hi' : 'q-p') : 'q-p off') + (col ? '' : ' q-none') + '"' + (col ? ' style="fill:' + col + '"' : '') + '/>';
       if (on) lit += circ; else dimmed += circ;
     });
     g += '<g>' + dimmed + '</g><g>' + lit + '</g><g class="q-selg"></g>';
@@ -2530,7 +2533,7 @@
     P.vchart.querySelector('.cy-clegend').innerHTML = legendHtml(by);
     var plotted = CP.pts.filter(function (p) { return match[p.e.id]; }).length;
     P.vchart.querySelector('.cy-cnote').textContent = (act ? nMatch + ' of ' + D.list.length + ' stones match · ' + plotted + ' on the chart. ' : CP.pts.length + ' stones plotted. ') +
-      'Tap a dot to see what it is.' + (CP.none ? ' ' + CP.none + ' have no traditional meaning and aren’t plotted.' : '');
+      'Tap a dot to see what it is · pinch or ＋ to zoom.' + (CP.none ? ' ' + CP.none + ' have no traditional meaning and aren’t plotted.' : '');
     // ---- matching stones (only when narrowed) ----
     var mbox = P.vchart.querySelector('.cy-cmatch');
     if (act && nMatch) {
@@ -2629,7 +2632,7 @@
   // ---- tooltip ---------------------------------------------------------------------------------
   function chartPick(ev) {
     var svg = P.vchart.querySelector('.cy-chartsvg'), r = svg.getBoundingClientRect(); if (!r.width) return;
-    var k = CH_SIZE / r.width, x = (ev.clientX - r.left) * k, y = (ev.clientY - r.top) * k;
+    var V = P.cview, k = V.w / r.width, x = V.x + (ev.clientX - r.left) * k, y = V.y + (ev.clientY - r.top) * k;
     var pts = chartPoints().pts, best = -1, bd = (k * 22) * (k * 22), bestOn = -1, bdOn = bd;
     pts.forEach(function (p, i) {
       var d = (p.x - x) * (p.x - x) + (p.y - y) * (p.y - y);
@@ -2654,8 +2657,9 @@
       '<button type="button" class="cy-btn primary cy-cgo" data-open="' + e.id + '">View details ›</button>';
     tip.hidden = false;
     paintArt(tip);
-    var wr = w.getBoundingClientRect(), sr = svg.getBoundingClientRect(), k = sr.width / CH_SIZE;
-    var px = sr.left - wr.left + p.x * k, py = sr.top - wr.top + p.y * k;
+    var V = P.cview, wr = w.getBoundingClientRect(), sr = svg.getBoundingClientRect(), k = sr.width / V.w;
+    var px = sr.left - wr.left + (p.x - V.x) * k, py = sr.top - wr.top + (p.y - V.y) * k;
+    if (px < 0 || py < 0 || px > sr.width + (sr.left - wr.left) || py > sr.height + (sr.top - wr.top)) { hideTip(); return; }
     var tw = tip.offsetWidth, th = tip.offsetHeight;
     var left = Math.max(4, Math.min(wr.width - tw - 4, px - tw / 2));
     var top = py - th - 16; if (top < 4) top = py + 16;
@@ -2677,7 +2681,8 @@
   function chartClick(ev) {
     if (!P || P.tab !== 'chart' || !P.vchart || !P.vchart.contains(ev.target)) return false;
     var c = cfState(), t = ev.target;
-    if (t.closest('.cy-chartsvg')) { chartPick(ev); return true; }
+    if (t.closest('.cy-chartsvg')) { if (P.cdrag) { P.cdrag = false; return true; } chartPick(ev); return true; }
+    if (P.ctip != null && !t.closest('.cy-ctip')) hideTip();
     var z = t.closest('[data-zo]'); if (z) { toggleCf('zo', z.getAttribute('data-zo')); return true; }
     var b = t.closest('button'); if (!b) return false;
     if (b.hasAttribute('data-cby')) { c.by = b.getAttribute('data-cby'); savePrefs(); renderChart(); return true; }
@@ -2693,8 +2698,88 @@
       case 'cclear': c.ch = []; c.el = []; c.zo = []; c.as = []; c.owned = false; c.cat = false; P.cq = ''; var qi = P.vchart.querySelector('.cy-cq'); if (qi) qi.value = ''; savePrefs(); renderChart(); return true;
       case 'cmore': P.cmore = true; renderChart(); return true;
       case 'ctipx': hideTip(); return true;
+      case 'czin': zoomBy(1 / 1.6); return true;
+      case 'czout': zoomBy(1.6); return true;
+      case 'czreset': setView(0, 0, CH_SIZE); return true;
     }
     return false;
+  }
+
+  // ---- zoom & pan (pinch, ctrl/⌘ + wheel or trackpad pinch, double-tap, ＋ / − buttons) -------------
+  var CZ_MIN = CH_SIZE / 6;
+  function setView(x, y, w) {
+    if (!P || !P.cview) return;
+    w = Math.max(CZ_MIN, Math.min(CH_SIZE, w));
+    x = Math.max(0, Math.min(CH_SIZE - w, x)); y = Math.max(0, Math.min(CH_SIZE - w, y));
+    P.cview = { x: x, y: y, w: w };
+    var svg = P.vchart && P.vchart.querySelector('.cy-chartsvg'); if (!svg) return;
+    svg.setAttribute('viewBox', x.toFixed(2) + ' ' + y.toFixed(2) + ' ' + w.toFixed(2) + ' ' + w.toFixed(2));
+    var zoomed = w < CH_SIZE - 0.5;
+    svg.style.touchAction = zoomed ? 'none' : 'pan-x pan-y';
+    svg.classList.toggle('zoomed', zoomed);
+    svg.style.setProperty('--cz', (CH_SIZE / w).toFixed(3));
+    var rb = P.vchart.querySelector('[data-act="czreset"]'); if (rb) rb.hidden = !zoomed;
+    if (P.ctip != null) showTip(P.ctip, true);
+  }
+  // Zoom by factor f (<1 zooms in) around a client point (default: the center).
+  function zoomBy(f, cx, cy) {
+    var svg = P.vchart.querySelector('.cy-chartsvg'), r = svg.getBoundingClientRect(), V = P.cview; if (!r.width) return;
+    var fx = cx == null ? 0.5 : (cx - r.left) / r.width, fy = cy == null ? 0.5 : (cy - r.top) / r.height;
+    var ax = V.x + fx * V.w, ay = V.y + fy * V.w, w = Math.max(CZ_MIN, Math.min(CH_SIZE, V.w * f));
+    setView(ax - fx * w, ay - fy * w, w);
+  }
+  function bindZoom(svg) {
+    var pts = {}, start = null, lastTap = 0;
+    function list() { return Object.keys(pts).map(function (k) { return pts[k]; }); }
+    function snap() {
+      var a = list(), r = svg.getBoundingClientRect(), V = P.cview;
+      if (!a.length || !r.width) return null;
+      var mx = 0, my = 0; a.forEach(function (p) { mx += p.x; my += p.y; }); mx /= a.length; my /= a.length;
+      var d = a.length > 1 ? Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) : 0;
+      return { mx: mx, my: my, d: d, n: a.length, V: { x: V.x, y: V.y, w: V.w }, r: r, moved: false };
+    }
+    svg.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      pts[e.pointerId] = { x: e.clientX, y: e.clientY };
+      start = snap();
+      if (start && start.n > 1) { P.cdrag = true; hideTip(); }
+    });
+    svg.addEventListener('pointermove', function (e) {
+      if (!pts[e.pointerId] || !start) return;
+      pts[e.pointerId] = { x: e.clientX, y: e.clientY };
+      var a = list(), r = start.r, k = start.V.w / r.width;
+      var mx = 0, my = 0; a.forEach(function (p) { mx += p.x; my += p.y; }); mx /= a.length; my /= a.length;
+      if (a.length > 1 && start.n > 1 && start.d > 10) {
+        var d = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y), w = Math.max(CZ_MIN, Math.min(CH_SIZE, start.V.w * start.d / Math.max(10, d)));
+        var ax = start.V.x + (start.mx - r.left) * k, ay = start.V.y + (start.my - r.top) * k;   // anchor under the original midpoint
+        setView(ax - (mx - r.left) / r.width * w, ay - (my - r.top) / r.height * w, w);
+        e.preventDefault();
+      } else if (a.length === 1 && start.V.w < CH_SIZE - 0.5) {
+        var dx = mx - start.mx, dy = my - start.my;
+        if (!start.moved && Math.hypot(dx, dy) > 6) { start.moved = true; P.cdrag = true; hideTip(); }
+        if (start.moved) { setView(start.V.x - dx * k, start.V.y - dy * k, start.V.w); e.preventDefault(); }
+      }
+    });
+    function up(e) {
+      if (!pts[e.pointerId]) return;
+      delete pts[e.pointerId];
+      start = snap();   // re-anchor the remaining finger so the view doesn't jump
+      if (!start && e.type === 'pointerup' && !P.cdrag) {
+        var now = Date.now();
+        if (now - lastTap < 300) { P.cdrag = true; if (P.cview.w < CH_SIZE - 0.5) setView(0, 0, CH_SIZE); else zoomBy(1 / 2.5, e.clientX, e.clientY); lastTap = 0; }
+        else lastTap = now;
+      }
+      if (!start && P.cdrag) setTimeout(function () { if (P) P.cdrag = false; }, 350);
+    }
+    svg.addEventListener('pointerup', up);
+    svg.addEventListener('pointercancel', up);
+    svg.addEventListener('wheel', function (e) {
+      if (!e.ctrlKey && !e.metaKey) return;   // trackpad pinch arrives as ctrl + wheel
+      e.preventDefault();
+      zoomBy(Math.exp(e.deltaY * 0.01), e.clientX, e.clientY);
+    }, { passive: false });
+    ['gesturestart', 'gesturechange'].forEach(function (n) { svg.addEventListener(n, function (e) { e.preventDefault(); }); });
+    setView(0, 0, CH_SIZE);
   }
   // =========================================================================
   // Collection
