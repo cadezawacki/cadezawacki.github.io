@@ -2480,6 +2480,15 @@
       '<div class="cy-zbtns"><button type="button" class="cy-ib" data-act="czin" aria-label="Zoom in">＋</button><button type="button" class="cy-ib" data-act="czout" aria-label="Zoom out">−</button><button type="button" class="cy-ib" data-act="czreset" aria-label="Reset zoom" hidden>⟲</button></div></div>' +
       '<div class="cy-clegend"></div><div class="cy-cnote cy-faint"></div>' +
       '<div class="cy-cmatch"></div>' +
+      '<section class="cy-csec cy-isec"><h3 class="cy-sh">Find stones by intention</h3>' +
+      '<p class="cy-faint cy-ihint">Slide up what you want more of — the best-matching stones update as you go' + '.</p>' +
+      '<div class="cy-ipre">' + IPRESETS.map(function (p, i) { return '<button type="button" class="cy-chip sm" data-ip="' + i + '">' + p.icon + ' ' + esc(p.label) + '</button>'; }).join('') +
+      '<button type="button" class="cy-link" data-act="ireset">Reset</button></div>' +
+      '<div class="cy-isl">' + INTENTS.map(function (d) {
+        var v = iwState()[d.id] || 0;
+        return '<label class="cy-iw" style="--h:' + d.hex + '"><span class="cy-iwl">' + d.icon + ' ' + esc(d.label) + '<b class="cy-iwv cy-num">' + (v ? v : '–') + '</b></span>' +
+          '<input type="range" min="0" max="100" step="5" value="' + v + '" data-iw="' + d.id + '" aria-label="' + esc(d.label) + '" style="--p:' + v + '%"></label>';
+      }).join('') + '</div><div class="cy-ires"></div></section>' +
       '<section class="cy-csec"><h3 class="cy-sh">Chakras</h3><div class="cy-cchak"></div></section>' +
       '<section class="cy-csec"><h3 class="cy-sh">Elements</h3><div class="cy-celem"></div></section>' +
       '<section class="cy-csec"><h3 class="cy-sh">Zodiac</h3><div class="cy-czod"></div></section>' +
@@ -2548,6 +2557,7 @@
     P.vchart.querySelector('.cy-celem').innerHTML = elementDonut(pool, c);
     P.vchart.querySelector('.cy-czod').innerHTML = zodiacWheel(pool, c);
     P.vchart.querySelector('.cy-cassoc').innerHTML = assocCloud(pool, c);
+    renderIntent();
     if (P.ctip != null) showTip(P.ctip, true); else hideTip();
   }
   function legendHtml(by) {
@@ -2685,6 +2695,7 @@
     if (P.ctip != null && !t.closest('.cy-ctip')) hideTip();
     var z = t.closest('[data-zo]'); if (z) { toggleCf('zo', z.getAttribute('data-zo')); return true; }
     var b = t.closest('button'); if (!b) return false;
+    if (b.hasAttribute('data-ip')) { intentPreset(+b.getAttribute('data-ip')); return true; }
     if (b.hasAttribute('data-cby')) { c.by = b.getAttribute('data-cby'); savePrefs(); renderChart(); return true; }
     if (b.hasAttribute('data-cf')) { toggleCf(b.getAttribute('data-cf'), b.getAttribute('data-cv')); return true; }
     if (b.hasAttribute('data-crk')) {
@@ -2698,6 +2709,7 @@
       case 'cclear': c.ch = []; c.el = []; c.zo = []; c.as = []; c.owned = false; c.cat = false; P.cq = ''; var qi = P.vchart.querySelector('.cy-cq'); if (qi) qi.value = ''; savePrefs(); renderChart(); return true;
       case 'cmore': P.cmore = true; renderChart(); return true;
       case 'ctipx': hideTip(); return true;
+      case 'ireset': cfState().iw = {}; savePrefs(); renderIntent(); return true;
       case 'czin': zoomBy(1 / 1.6); return true;
       case 'czout': zoomBy(1.6); return true;
       case 'czreset': setView(0, 0, CH_SIZE); return true;
@@ -2780,6 +2792,110 @@
     }, { passive: false });
     ['gesturestart', 'gesturechange'].forEach(function (n) { svg.addEventListener(n, function (e) { e.preventDefault(); }); });
     setView(0, 0, CH_SIZE);
+  }
+
+  // ---- intentions: sliders → best-matching stones ----------------------------------------------------
+  var INTENTS = [
+    { id: 'luck', label: 'Luck', icon: '🍀', hex: '#16a34a', re: /luck|fortune|prosper|abundan|wealth|money|success|opportunit|wish|manifest|merchant|good fortune/ },
+    { id: 'mot', label: 'Motivation', icon: '🔥', hex: '#ea580c', re: /motivat|vitality|^energy|energy renewal|drive|ambition|willpower|^will$|stamina|endurance|persever|persist|determin|resolve|discipline|empower|personal power|inner power|inner fire|purpose|courage|^power/, en: 1 },
+    { id: 'conf', label: 'Confidence', icon: '🦁', hex: '#d97706', re: /confiden|self-worth|self-esteem|self-assur|leadership|courage|personal power|authority|independence|dignity|self-respect|public speaking/ },
+    { id: 'calm', label: 'Calm', icon: '🌊', hex: '#0ea5e9', re: /calm|peace|stress|anxiety|sooth|tranquil|seren|relax|panic|worry|comfort|gentle|patience|^rest$|steadiness/, en: -1 },
+    { id: 'love', label: 'Love', icon: '💗', hex: '#db2777', re: /love|heart|compassion|romance|relationship|marriage|fidelity|kindness|forgiv|friendship|attraction|sensual|seduct|nurtur|family|reconcil|self-compassion/, ch: 'H' },
+    { id: 'prot', label: 'Protection', icon: '🛡️', hex: '#475569', re: /protect|shield|ward|grounding|stabil|boundar|negativ|envy|jealous|ill will|ill-wish|survival|safe travel|dispelling fear/, ch: 'R' },
+    { id: 'focus', label: 'Focus', icon: '🎯', hex: '#2563eb', re: /focus|clarity|clear thinking|study|learning|memory|mental|concentrat|logic|intellect|decision|order|organiz|problem|rational|discipline/ },
+    { id: 'intu', label: 'Intuition', icon: '🔮', hex: '#7c3aed', re: /intuition|psychic|spiritual|meditat|cosmic|insight|vision|angelic|awaken|higher|divine|prayer|channel|telepath|scry|prophe|magic|mystery|astral|journey|guidance/, ch: 'E' },
+    { id: 'crea', label: 'Creativity', icon: '🎨', hex: '#f59e0b', re: /creativ|inspiration|imagination|expression|playful|joy|spontane|laughter|humor|happiness|optimism|positivity|adventure|blossoming/, ch: 'S' },
+    { id: 'heal', label: 'Healing', icon: '🌱', hex: '#059669', re: /heal|renew|cleans|purif|detox|transformation|rebirth|regenerat|recovery|letting go|releas|new beginnings|change|transition|grief|emotional first aid/ },
+    { id: 'sleep', label: 'Sleep', icon: '🌙', hex: '#4f46e5', re: /sleep|dream|nightmare|relaxation|^rest$|calming children/ },
+    { id: 'bal', label: 'Balance', icon: '⚖️', hex: '#0d9488', re: /balance|harmony|alignment|centering|wholeness|unity|integration|neutrality|union of opposites|seeing both sides/ }
+  ];
+  var IPRESETS = [
+    { label: 'Job interview', icon: '💼', v: { conf: 90, mot: 60, focus: 60, calm: 50 } },
+    { label: 'Better sleep', icon: '😴', v: { sleep: 100, calm: 80 } },
+    { label: 'Money & luck', icon: '💰', v: { luck: 100, mot: 40 } },
+    { label: 'Heartbreak', icon: '💔', v: { love: 70, heal: 100, calm: 50 } },
+    { label: 'Study session', icon: '📚', v: { focus: 100, calm: 40, mot: 40 } },
+    { label: 'New chapter', icon: '🌅', v: { heal: 80, conf: 60, luck: 50 } },
+    { label: 'Safe travels', icon: '🧳', v: { prot: 100, calm: 40 } },
+    { label: 'Creative block', icon: '✏️', v: { crea: 100, mot: 60, intu: 30 } }
+  ];
+  function iwState() { var c = cfState(); if (!c.iw || typeof c.iw !== 'object') c.iw = {}; return c.iw; }
+  // Per stone, per intention: 0–1 strength and the association words that earned it (cached).
+  function intentVec(e) {
+    if (e._iv && e._iv.D === D) return e._iv;
+    var v = { D: D, s: {}, w: {} }, en = Model.energy(e);
+    INTENTS.forEach(function (d) {
+      var sc = 0, words = [];
+      // A major association is a strong signal; each extra matching word adds a little (diminishing).
+      var nM = 0, nm = 0;
+      e.maj.forEach(function (m) { if (d.re.test(m.toLowerCase())) { nM++; words.push(m); } });
+      e.min.forEach(function (m) { if (d.re.test(m.toLowerCase())) { nm++; words.push(m); } });
+      if (nM) sc = Math.min(1, 0.8 + 0.1 * Math.min(2, nM - 1) + 0.05 * Math.min(2, nm));
+      else if (nm) sc = 0.45 + 0.1 * Math.min(2, nm - 1);
+      if (d.en && en && !en.est && en.x * d.en > 0) sc = Math.min(1, sc + 0.12 * Math.abs(en.x));
+      if (d.ch && e.ch.indexOf(d.ch) >= 0) sc = Math.min(1, sc + (sc ? 0.08 : 0.15));
+      v.s[d.id] = sc; v.w[d.id] = words;
+    });
+    v.raw = 0; INTENTS.forEach(function (d) { v.raw += v.s[d.id]; });
+    e._iv = v;
+    return v;
+  }
+  function intentRank(pool) {
+    var iw = iwState(), dims = INTENTS.filter(function (d) { return (iw[d.id] || 0) > 0; }), tot = 0;
+    dims.forEach(function (d) { tot += iw[d.id]; });
+    if (!tot) return null;
+    var out = [];
+    pool.forEach(function (e) {
+      if (!e.maj.length && !e.min.length) return;
+      var v = intentVec(e), s = 0, hits = 0;
+      dims.forEach(function (d) { var x = v.s[d.id]; s += iw[d.id] * x; if (x >= 0.5) hits++; });
+      s /= tot;
+      if (e.t === 'syn') s *= 0.85;   // man-made / treated stones rank below natural ones
+      if (s <= 0.05) return;
+      out.push({ e: e, s: s, hits: hits, v: v });
+    });
+    out.sort(function (a, b) { return b.s - a.s || b.hits - a.hits || (b.v.raw - a.v.raw) || a.e.rsc - b.e.rsc || a.e.n.localeCompare(b.e.n); });
+    return { list: out, dims: dims };
+  }
+  function renderIntent() {
+    if (!P || !P.vchart) return;
+    var box = P.vchart.querySelector('.cy-ires'); if (!box) return;
+    var iw = iwState();
+    [].forEach.call(P.vchart.querySelectorAll('[data-iw]'), function (r) {
+      var v = iw[r.getAttribute('data-iw')] || 0;
+      if (+r.value !== v) r.value = v;
+      r.style.setProperty('--p', v + '%');
+      var b = r.parentNode.querySelector('.cy-iwv'); if (b) b.textContent = v ? v : '–';
+    });
+    var pool = D.list.filter(function (e) { return !P.chMatch || P.chMatch[e.id]; });
+    var R = intentRank(pool);
+    if (!R) { box.innerHTML = '<div class="cy-empty">Move a slider (or pick a preset) to see your best stones.</div>'; return; }
+    if (!R.list.length) { box.innerHTML = '<div class="cy-empty">No stones carry those meanings' + (chartActive(cfState()) ? ' within the current filters' : '') + '.</div>'; return; }
+    var top = R.list.slice(0, 10), best = top[0].s;
+    box.innerHTML = (chartActive(cfState()) ? '<p class="cy-faint cy-inote">Within the chart filters above.</p>' : '') + '<ol class="cy-ilist">' + top.map(function (r, i) {
+      var pctv = Math.round(r.s * 100), dimsHit = R.dims.filter(function (d) { return r.v.s[d.id] > 0; }).sort(function (a, b) { return iw[b.id] * r.v.s[b.id] - iw[a.id] * r.v.s[a.id]; });
+      return '<li><button type="button" class="cy-irow" data-open="' + r.e.id + '">' +
+        '<span class="cy-irk cy-num">' + (i + 1) + '</span>' + artBox(r.e, 'pol', 44) +
+        '<span class="cy-irm"><b>' + esc(r.e.n) + '</b><span class="cy-irw">' + dimsHit.slice(0, 3).map(function (d) {
+          var w = r.v.w[d.id].slice(0, 2).join(', ');
+          return '<span class="cy-irt" style="--h:' + d.hex + '">' + d.icon + ' ' + esc(w || d.label.toLowerCase()) + '</span>';
+        }).join('') + '</span></span>' +
+        '<span class="cy-irs"><b class="cy-num">' + pctv + '%</b><i><em style="width:' + Math.round(r.s / best * 100) + '%"></em></i></span></button></li>';
+    }).join('') + '</ol>' + (R.list.length > 10 ? '<p class="cy-faint cy-inote">' + (R.list.length - 10) + ' more stones match partly.</p>' : '');
+    paintArt(box);
+  }
+  var iwT = 0;
+  function intentInput(t) {
+    var iw = iwState(), k = t.getAttribute('data-iw'), v = Number(t.value);
+    if (v > 0) iw[k] = v; else delete iw[k];
+    t.style.setProperty('--p', v + '%');
+    var b = t.parentNode.querySelector('.cy-iwv'); if (b) b.textContent = v ? v : '–';
+    clearTimeout(iwT); iwT = setTimeout(function () { if (!P) return; savePrefs(); renderIntent(); }, 60);
+  }
+  function intentPreset(i) {
+    var p = IPRESETS[i]; if (!p) return;
+    var c = cfState(); c.iw = {}; Object.keys(p.v).forEach(function (k) { c.iw[k] = p.v[k]; });
+    savePrefs(); haptic(8); renderIntent();
   }
   // =========================================================================
   // Collection
@@ -2992,6 +3108,7 @@
   var searchT = 0;
   function onInput(ev) {
     var t = ev.target;
+    if (t.hasAttribute('data-iw')) { intentInput(t); return; }
     if (t.classList.contains('cy-cq')) { clearTimeout(searchT); searchT = setTimeout(function () { if (!P) return; P.cq = t.value.trim(); P.cmore = false; renderChart(); }, 120); return; }
     if (t.classList.contains('cy-sin')) { clearTimeout(searchT); searchT = setTimeout(function () { if (!P) return; P.q = t.value; renderList(); }, 90); return; }
     if (t.classList.contains('cy-wrange')) {

@@ -650,3 +650,34 @@
 .cy-chartsvg .q-ring { r: calc(11px / var(--cz, 1)); stroke-width: calc(2.2px / var(--cz, 1)); }
 .cy-chartsvg .q-sel { r: calc(5px / var(--cz, 1)); stroke-width: calc(1.8px / var(--cz, 1)); }
 .cy-chartsvg .q-g, .cy-chartsvg .q-a { vector-effect: non-scaling-stroke; }
+
+/* ---- Chart: find stones by intention ---- */
+.cy-isec .cy-ihint { text-align: left; margin: -2px 0 8px; }
+.cy-ipre { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 10px; }
+.cy-ipre .cy-link { margin-left: auto; }
+.cy-isl { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; }
+@media (min-width: 640px) { .cy-isl { grid-template-columns: 1fr 1fr 1fr; } }
+.cy-iw { display: flex; flex-direction: column; gap: 6px; padding: 4px 0 8px; min-width: 0; }
+.cy-iwl { display: flex; align-items: baseline; gap: 4px; font-size: 13px; white-space: nowrap; }
+.cy-iwv { margin-left: auto; font-size: 12px; color: var(--text-muted); font-weight: 600; }
+.cy-iw input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 6px; margin: 0; border-radius: 99px; outline: none; touch-action: pan-y;
+  background: linear-gradient(90deg, var(--h) 0 var(--p, 0%), var(--surface-2) var(--p, 0%) 100%); }
+.cy-iw input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%; background: var(--surface); border: 2px solid var(--h); box-shadow: 0 1px 3px rgba(0,0,0,.25); cursor: pointer; }
+.cy-iw input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: var(--surface); border: 2px solid var(--h); box-shadow: 0 1px 3px rgba(0,0,0,.25); cursor: pointer; }
+.cy-iw input[type=range]:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cy-ires { margin-top: 10px; }
+.cy-ires .cy-empty { padding: 14px 8px; }
+.cy-inote { text-align: left !important; margin: 4px 0; }
+.cy-ilist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.cy-irow { width: 100%; display: flex; align-items: center; gap: 10px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); text-align: left; font: inherit; cursor: pointer; }
+.cy-irow:hover { background: var(--surface-hover); }
+.cy-irk { width: 1.4em; text-align: center; font-size: 12px; color: var(--text-faint); font-weight: 700; flex: none; }
+.cy-irow > :nth-child(2) { flex: none; width: 44px; height: 44px; border-radius: 8px; overflow: hidden; }
+.cy-irm { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.cy-irm > b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cy-irw { display: flex; flex-wrap: wrap; gap: 4px; }
+.cy-irt { font-size: 11px; line-height: 1.3; padding: 1px 6px; border-radius: 99px; color: var(--text-muted); background: color-mix(in srgb, var(--h) 14%, transparent); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cy-irs { flex: none; width: 52px; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.cy-irs b { font-size: 13px; }
+.cy-irs i { display: block; width: 100%; height: 4px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
+.cy-irs em { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
