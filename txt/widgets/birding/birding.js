@@ -7,6 +7,11 @@
  * DATA: birding-data.js (~200 KB, precached) is loaded on first open; its header
  * documents every column and code.
  *
+ * PICTURES: img/<id>-m.webp and img/<id>-f.webp are studio illustrations of the male and
+ * female of every species (256 px, lazy-loaded, not precached). List rows show the male;
+ * the detail sheet toggles Male / Female / Photo (a Wikipedia photo fetched on demand).
+ * When an image can't load, the plumage-color swatches show instead.
+ *
  * SIGHTINGS live in Cade.syncedBlob('birding') (whole-blob last-write-wins, so the
  * model merges: newest edit per sighting/trip by `u`, deletions as tombstones) plus a
  * local shadow copy that restores edits a remote copy overwrote. Compact shape:
@@ -827,6 +832,7 @@
   Cade.loadCSS('../weather/geo.css');
   var DATA_URL = Cade.asset('birding-data.js'); // resolve now, while the loader context is ours
   var GEO_URL = Cade.asset('../weather/geo.js');
+  var IMG_BASE = Cade.asset('img/');
 
   var PANEL_ID = 'birding-panel';
   var TITLE = '🐦 Birding';
@@ -875,6 +881,11 @@
       return '<i style="background:' + Model.COLOR[c].hex + '"></i>';
     }).join('') + '</span>';
   }
+  // Studio picture over the color swatches; the swatches show through if the image fails.
+  function thumb(sp, cls) {
+    return '<span class="bd-thumb' + (cls ? ' ' + cls : '') + '" aria-hidden="true">' +
+      '<img alt="" loading="lazy" decoding="async" draggable="false" src="' + IMG_BASE + sp.id + '-m.webp">' + swatches(sp) + '</span>';
+  }
   function pips(q) { var s = ''; for (var i = 1; i <= 5; i++) s += '<i' + (i <= q ? ' class="on"' : '') + '></i>'; return '<span class="bd-pips" title="' + Model.RARITY[q] + '">' + s + '</span>'; }
   function iucnBadge(k) { return '<span class="bd-iucn bd-iucn-' + k + '" title="' + esc(Model.IUCN[k] || k) + '">' + k + '</span>'; }
 
@@ -888,6 +899,7 @@
     if (Array.isArray(p.colors)) prefs.colors = p.colors.filter(function (c) { return Model.COLOR[c]; });
     if (p.size >= 0 && p.size <= 6) prefs.size = p.size | 0;
     if (Model.HABITAT[p.hab]) prefs.hab = p.hab;
+    if (/^[mfw]$/.test(p.sex)) prefs.sex = p.sex;
     if (['all', 'seen', 'unseen'].indexOf(p.seen) >= 0) prefs.seen = p.seen;
     prefs.season = !!p.season;
     if (['life', 'year', 'trips', 'log'].indexOf(p.lmode) >= 0) prefs.lmode = p.lmode;
@@ -1107,7 +1119,7 @@
   }
   function rowHtml(sp, seenDate, extra) {
     var g = Model.GROUP[sp.g];
-    return '<button type="button" class="bd-row" role="listitem" data-sp="' + sp.id + '">' + swatches(sp) +
+    return '<button type="button" class="bd-row" role="listitem" data-sp="' + sp.id + '">' + thumb(sp) +
       '<span class="bd-rt"><span class="bd-rn">' + esc(sp.n) + (seenDate ? ' <span class="bd-seen" title="Seen ' + esc(fmtDate(seenDate)) + '">✓</span>' : '') + '</span>' +
       '<span class="bd-rs"><i>' + esc(sp.s) + '</i> · ' + esc(g ? g.label : '') + '</span>' + (extra ? '<span class="bd-rx">' + extra + '</span>' : '') + '</span>' +
       '<span class="bd-rm"><span class="bd-sz">' + Model.SIZES[sp.z - 1].label + '</span>' + pips(sp.q) + '</span></button>';
@@ -1176,7 +1188,7 @@
     var look = sp.l.map(function (lid) {
       var o = D.byId[lid];
       var diffs = Model.diffTraits(sp, o).slice(0, 3);
-      return '<div class="bd-look"><button type="button" class="bd-row bd-row-s" data-sp="' + o.id + '" data-push="1">' + swatches(o) +
+      return '<div class="bd-look"><button type="button" class="bd-row bd-row-s" data-sp="' + o.id + '" data-push="1">' + thumb(o) +
         '<span class="bd-rt"><span class="bd-rn">' + esc(o.n) + '</span><span class="bd-rs">' + esc(o.t) + '</span></span></button>' +
         (diffs.length ? '<ul class="bd-diff">' + diffs.map(function (d) { return '<li>' + esc(d) + '</li>'; }).join('') + '</ul>' : '') + '</div>';
     }).join('');
@@ -1187,7 +1199,10 @@
     var wikiTitle = encodeURIComponent(sp.n.replace(/ /g, '_'));
     var html = sheetHead('', '<button type="button" class="bd-btn primary" data-act="log" data-sp="' + sp.id + '">＋ Log sighting</button>') +
       '<div class="bd-dt">' +
-      '<div class="bd-dhead"><div class="bd-photo" data-photo="' + sp.id + '" aria-hidden="true">' + swatches(sp, 6) + '</div>' +
+      '<div class="bd-dhead"><div class="bd-pcol"><div class="bd-photo" data-photo="' + sp.id + '" aria-hidden="true">' + heroInner(sp) + '</div>' +
+      '<div class="bd-seg bd-sexseg" role="group" aria-label="Picture">' + [['m', '♂ Male'], ['f', '♀ Female'], ['w', 'Photo']].map(function (x) {
+        return '<button type="button" data-act="sex" data-sx="' + x[0] + '" class="' + (P.sex === x[0] ? 'on' : '') + '" aria-pressed="' + (P.sex === x[0]) + '">' + x[1] + '</button>';
+      }).join('') + '</div></div>' +
       '<div class="bd-dname"><h3>' + esc(sp.n) + (mine.length ? ' <span class="bd-seen">✓</span>' : '') + '</h3><div class="bd-sci"><i>' + esc(sp.s) + '</i></div>' +
       '<div class="bd-tags"><span class="bd-tag">' + esc(g ? g.label : '') + '</span><span class="bd-tag">' + esc(Model.RARITY[sp.q]) + ' ' + pips(sp.q) + '</span>' + iucnBadge(sp.k) + '</div></div></div>' +
       '<div class="bd-credit" data-credit="' + sp.id + '"></div>' +
@@ -1211,7 +1226,21 @@
       '<a href="https://www.inaturalist.org/taxa/search?q=' + encodeURIComponent(sp.s) + '" target="_blank" rel="noopener">iNaturalist ↗</a></div>' +
       '</div>';
     openSheet(html, push);
-    loadPhoto(sp);
+    if (P.sex === 'w') loadPhoto(sp);
+  }
+  function heroInner(sp) {
+    if (P.sex === 'w') return swatches(sp, 6);
+    return '<img class="bd-studio" alt="' + esc(sp.n + (P.sex === 'f' ? ' (female)' : ' (male)')) + '" decoding="async" draggable="false" src="' + IMG_BASE + sp.id + '-' + (P.sex === 'f' ? 'f' : 'm') + '.webp">' + swatches(sp, 6);
+  }
+  function setSex(sx, el) {
+    P.sex = sx; prefs.sex = sx; savePrefs();
+    var sh = P.root.querySelector('.bd-sheet'), box = sh && sh.querySelector('.bd-photo[data-photo]');
+    if (!box) return;
+    var sp = D.byId[box.getAttribute('data-photo')]; if (!sp) return;
+    [].forEach.call(sh.querySelectorAll('[data-sx]'), function (b) { var on = b.getAttribute('data-sx') === sx; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    box.classList.remove('has'); box.innerHTML = heroInner(sp);
+    var cr = sh.querySelector('[data-credit="' + sp.id + '"]'); if (cr) cr.innerHTML = '';
+    if (sx === 'w') loadPhoto(sp);
   }
   function sec(title, body) { return '<section class="bd-sec"><h4 class="bd-ml">' + esc(title) + '</h4><div>' + body + '</div></section>'; }
   function kv(k, v) { return '<div class="bd-kr"><span class="bd-k">' + esc(k) + '</span><span class="bd-v">' + v + '</span></div>'; }
@@ -1220,7 +1249,7 @@
   var wikiMem = {};
   function wikiCache() { var m = readJSON(WIKI_KEY, {}); return m && typeof m === 'object' ? m : {}; }
   function showPhoto(sp, info) {
-    if (!P || !info || !info.img) return;
+    if (!P || !info || !info.img || P.sex !== 'w') return;
     var box = P.root.querySelector('.bd-photo[data-photo="' + sp.id + '"]');
     if (!box) return;
     var img = new Image();
@@ -1405,7 +1434,7 @@
         return '<li><button type="button" class="bd-link" data-sp="' + o.id + '">' + esc(o.n) + '</button>' + (d.length ? ': ' + esc(d.join('; ')) : '') + '</li>';
       }).join('');
       return '<div class="bd-res' + (open ? ' open' : '') + '">' +
-        '<button type="button" class="bd-resh" data-res="' + sp.id + '" aria-expanded="' + open + '"><span class="bd-rank">' + (i + 1) + '</span>' + swatches(sp) +
+        '<button type="button" class="bd-resh" data-res="' + sp.id + '" aria-expanded="' + open + '"><span class="bd-rank">' + (i + 1) + '</span>' + thumb(sp) +
         '<span class="bd-rt"><span class="bd-rn">' + esc(sp.n) + (seen()[sp.id] ? ' <span class="bd-seen">✓</span>' : '') + '</span>' +
         '<span class="bd-bar"><i style="width:' + Math.max(1, Math.round(r.p * 100)) + '%"></i></span></span>' +
         '<span class="bd-pct"><b>' + pct(r.p) + '</b><span>' + confLabel(r.p) + '</span></span></button>' +
@@ -1513,7 +1542,7 @@
     arr.slice(0, P.logLimit || 200).forEach(function (s) {
       if (s.d !== day) { day = s.d; h += '<div class="bd-day">' + esc(fmtDate(s.d)) + '</div>'; }
       var sp = D.byId[s.sp], t = s.tr && tripById(s.tr);
-      h += '<button type="button" class="bd-row bd-row-s" data-edit="' + s.id + '">' + swatches(sp) + '<span class="bd-rt"><span class="bd-rn">' + esc(sp.n) + (firsts[s.id] ? ' <span class="bd-badge">Lifer</span>' : '') + '</span>' +
+      h += '<button type="button" class="bd-row bd-row-s" data-edit="' + s.id + '">' + thumb(sp) + '<span class="bd-rt"><span class="bd-rn">' + esc(sp.n) + (firsts[s.id] ? ' <span class="bd-badge">Lifer</span>' : '') + '</span>' +
         '<span class="bd-rs">' + s.n + (s.pl ? ' · ' + esc(s.pl) : '') + (t ? ' · ' + esc(t.nm) : '') + (s.no ? ' · ' + esc(s.no) : '') + '</span></span><span class="bd-chev">✎</span></button>';
     });
     if (arr.length > (P.logLimit || 200)) h += '<button type="button" class="bd-btn bd-more" data-act="more-log">Show more</button>';
@@ -1813,6 +1842,7 @@
   }
   function onAct(a, el) {
     switch (a) {
+      case 'sex': setSex(el.getAttribute('data-sx'), el); break;
       case 'gps': gpsRegion(); break;
       case 'filters':
         var f = view('catalog').querySelector('.bd-filters');
@@ -1966,11 +1996,12 @@
     var body = panel.querySelector('.cade-panel-body');
     body.innerHTML = shellHtml();
     var root = body.querySelector('.bd-root');
-    P = { el: panel, root: root, tab: prefs.tab, q: '', limit: PAGE, stack: [], stackFns: [], sheetOpen: false, catBuilt: false, nbBusy: false, nbErr: '' };
+    P = { el: panel, root: root, tab: prefs.tab, sex: prefs.sex || 'm', q: '', limit: PAGE, stack: [], stackFns: [], sheetOpen: false, catBuilt: false, nbBusy: false, nbErr: '' };
     root.addEventListener('click', onClick);
     root.addEventListener('change', onChange);
     root.addEventListener('input', onInput);
     root.addEventListener('keydown', onKey);
+    root.addEventListener('error', function (e) { var t = e.target; if (t && t.tagName === 'IMG' && t.parentNode && /bd-thumb|bd-photo/.test(t.parentNode.className)) t.classList.add('bd-noimg'); }, true);
     if (Cade.net && Cade.net.on) P.offNet = Cade.net.on(function () { if (P && P.tab === 'nearby' && !P.sheetOpen) renderNearby(); });
     renderRegionBar();
     setTab(prefs.tab);
@@ -1979,7 +2010,7 @@
 
   Cade.registerWidget({
     name: 'Birding',
-    description: 'Field guide to 900+ birds, life / year / trip lists, an ID wizard with confidence scores, and live sightings nearby (eBird / iNaturalist)',
+    description: 'Field guide to 900+ birds with male & female pictures, life / year / trip lists, an ID wizard with confidence scores, and live sightings nearby (eBird / iNaturalist)',
     icon: '🐦',
     tags: 'birding,birds,bird,birdwatching,field guide,ornithology,ebird,inaturalist,life list,year list,checklist,identify,identification,wildlife,nature,species,sightings,hotspots,rare birds,audubon,outdoors',
     open: open,

@@ -331,3 +331,21 @@ a.bd-row-x { cursor: pointer; }
 .bd-srcseg button { padding: 3px 12px; font-size: 12px; border-radius: 999px; }
 .bd-srcseg button.on, [data-theme="dark"] .bd-srcseg button.on { background: var(--accent); color: var(--accent-contrast, #fff); }
 .bd-srcseg button.on::before { content: '✓ '; }
+
+/* ---- studio pictures ----------------------------------------------------------------------- */
+.bd-thumb { position: relative; flex: 0 0 40px; width: 40px; height: 40px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--surface-2) 70%, var(--surface)); overflow: hidden; }
+.bd-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.bd-thumb img.bd-noimg, .bd-photo img.bd-noimg { display: none; }
+.bd-thumb img:not(.bd-noimg) + .bd-sws, .bd-photo img:not(.bd-noimg) + .bd-sws { display: none; }
+.bd-row-s .bd-thumb { flex-basis: 34px; width: 34px; height: 34px; }
+.bd-pcol { display: flex; flex-direction: column; align-items: center; gap: 6px; flex: 0 0 auto; }
+.bd-dhead .bd-photo { position: relative; width: 132px; height: 132px; flex: 0 0 132px; border-radius: 14px; background: radial-gradient(circle at 50% 40%, var(--surface) 0%, color-mix(in srgb, var(--surface-2) 80%, var(--surface)) 80%); }
+.bd-photo img.bd-studio { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.16)); }
+.bd-sexseg { display: inline-flex; border: 1px solid var(--border); border-radius: 999px; padding: 2px; gap: 2px; background: var(--surface-2); }
+.bd-sexseg button { border: none; background: transparent; border-radius: 999px; padding: 3px 8px; font-size: 11px; color: var(--text-muted); cursor: pointer; white-space: nowrap; }
+.bd-sexseg button.on { background: var(--surface); color: var(--text); font-weight: 600; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12); }
+@media (max-width: 480px) {
+  .bd-dhead { flex-direction: column; align-items: center; text-align: center; }
+  .bd-dhead .bd-photo { width: 180px; height: 180px; flex-basis: 180px; }
+  .bd-dhead .bd-tags { justify-content: center; }
+}
