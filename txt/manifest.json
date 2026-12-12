@@ -4429,7 +4429,7 @@
       "id": "birding",
       "type": "widget",
       "name": "Birding",
-      "description": "Field guide to 900+ birds, life / year / trip lists, an ID wizard with confidence scores, and live sightings nearby (eBird / iNaturalist)",
+      "description": "Field guide to 900+ birds with male & female pictures, life / year / trip lists, an ID wizard with confidence scores, and live sightings nearby (eBird / iNaturalist)",
       "icon": "🐦",
       "tags": "birding,birds,bird,birdwatching,field guide,ornithology,ebird,inaturalist,life list,year list,checklist,identify,identification,wildlife,nature,species,sightings,hotspots,rare birds,audubon,outdoors",
       "entry": "widgets/birding/birding.js",
