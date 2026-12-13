@@ -31,7 +31,7 @@
   var ICON = '🧤';
   var OPEN_KEY = 'cade-keepers-open';
   var PREF_KEY = 'cade-keepers-prefs';
-  var DEF = { music: 0.45, sfx: 0.7, speed: 'normal', size: 'm', cA: '#2a9d8f', cB: '#e05d5d', name: '', practice: '', keys: 'built', compass: 'on' };
+  var DEF = { music: 0.45, sfx: 0.7, speed: 'normal', size: 'm', cA: '#2a9d8f', cB: '#e05d5d', name: '', practice: '', keys: 'built', compass: 'on', full: 'on' };
   var SPEEDS = { slow: 1.1, normal: 2.6, fast: 7, instant: 0 };   // characters per frame
   var SIZES = { s: 15, m: 16.5, l: 18.5, xl: 21 };
   var esc = function (s) { return Cade.escapeHtml(String(s == null ? '' : s)); };
@@ -250,6 +250,7 @@
     if (!/^#[0-9a-f]{6}$/i.test(o.cB)) o.cB = DEF.cB;
     if (o.keys !== 'phone') o.keys = 'built';
     if (o.compass !== 'off') o.compass = 'on';
+    if (o.full !== 'off') o.full = 'on';
     o.music = Math.max(0, Math.min(1, +o.music || 0));
     o.sfx = Math.max(0, Math.min(1, +o.sfx || 0));
     return o;
@@ -367,12 +368,80 @@
     });
     el.addEventListener('pointerdown', unlockAudio, true);
     el.addEventListener('keydown', unlockAudio, true);
+    // The browser's Back steps back inside the game instead of leaving the page.
+    histPush();
+    window.addEventListener('popstate', onPop);
+    L.offs.push(function () { window.removeEventListener('popstate', onPop); });
+    // On a phone the page goes full screen at the first tap (where the browser can).
+    FS.declined = false;
+    el.addEventListener('click', fsAuto, true);
+    document.addEventListener('fullscreenchange', onFs);
+    L.offs.push(function () { document.removeEventListener('fullscreenchange', onFs); });
     return L;
   }
-  function closeAll() {
+
+  // ---------------------------------------------------------------- the browser's Back, and full screen
+  var HS = { skip: false, warnAt: 0 };
+  function histPush() {
+    try { if (!(window.history.state && window.history.state.kp)) window.history.pushState({ kp: 1 }, ''); } catch (e) { /* ignore */ }
+  }
+  // One step back: a sheet, a list, a panel; then, asked twice, out of the story; then out of the game.
+  function backStep() {
+    if (G && G.escape()) return true;
+    if (closeSheet()) return true;
+    if (!L) return false;
+    if (L.screen === 'game') {
+      var now = Date.now();
+      if (now - HS.warnAt < 2600) { HS.warnAt = 0; openLobby(); }
+      else { HS.warnAt = now; toast('Press back again to leave the story'); }
+      return true;
+    }
+    if (L.screen !== 'lobby') { openLobby(); return true; }
+    return false;
+  }
+  function onPop() {
+    if (HS.skip) { HS.skip = false; return; }
+    if (!L) return;
+    if (backStep()) histPush(); else closeAll(true);
+  }
+  var FS = { declined: false, mine: false };
+  function fsCan() { var d = document.documentElement; return !!(d.requestFullscreen && document.fullscreenEnabled !== false); }
+  function fsIs() { return !!document.fullscreenElement; }
+  function fsEnter() {
+    if (!fsCan() || fsIs()) return;
+    try {
+      var r = document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+      FS.mine = true;
+      if (r && r.catch) r.catch(function () { FS.mine = false; });
+    } catch (e) { FS.mine = false; }
+  }
+  function fsExit() {
+    var mine = FS.mine; FS.mine = false;
+    if (mine && fsIs() && document.exitFullscreen) { try { var r = document.exitFullscreen(); if (r && r.catch) r.catch(function () {}); } catch (e) { /* ignore */ } }
+  }
+  function fsToggle() {
+    if (fsIs()) { FS.declined = true; FS.mine = true; fsExit(); }
+    else { FS.declined = false; fsEnter(); }
+  }
+  function fsAuto() {
+    if (FS.declined || fsIs() || prefs().full === 'off') return;
+    if (!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches)) return;
+    fsEnter();
+  }
+  // Leaving full screen by the browser's own way is respected until the game is opened again.
+  function onFs() {
+    if (!fsIs() && FS.mine) { FS.mine = false; FS.declined = true; }
+    if (L && L.el) L.el.classList.toggle('is-fs', fsIs());
+  }
+  var FS_IC = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
+
+  function closeAll(fromBack) {
     leaveGame();
     closeSheet();
+    fsExit();
     if (L) { L.offs.forEach(function (f) { try { f(); } catch (e) { /* ignore */ } }); if (L.el) L.el.remove(); }
+    // the game's own step in the browser's history goes with it
+    if (L && fromBack !== true) { try { if (window.history.state && window.history.state.kp) { HS.skip = true; window.history.back(); } } catch (e) { /* ignore */ } }
     L = null;
     document.documentElement.classList.remove('kp-open');
     try { sessionStorage.removeItem(OPEN_KEY); } catch (e) { /* ignore */ }
@@ -451,15 +520,16 @@
       '<div class="kp-field"><span class="kp-micro">Text speed</span>' + seg('speed', [['slow', 'Slow'], ['normal', 'Normal'], ['fast', 'Fast'], ['instant', 'Instant']]) + '</div>' +
       '<div class="kp-field"><span class="kp-micro">Text size</span>' + seg('size', [['s', 'S'], ['m', 'M'], ['l', 'L'], ['xl', 'XL']]) + '</div>' +
       '<div class="kp-field"><span class="kp-micro">Typing on a phone</span>' + seg('keys', [['built', 'Built-in keys'], ['phone', 'Phone’s keyboard']]) +
-      '<span class="kp-small kp-muted">The built-in keys stay open under the story and the chat and take less room. The phone’s own keyboard brings its suggestions, emoji and microphone with it; a web page can’t turn those off.</span></div>' +
+      '</div>' +
+      (fsCan() ? '<div class="kp-field"><span class="kp-micro">Full screen on a phone</span>' + seg('full', [['on', 'On'], ['off', 'Off']]) + '</div>' : '') +
       '<div class="kp-field"><span class="kp-micro">Compass</span>' + seg('compass', [['on', 'Show'], ['off', 'Hide']]) +
-      '<span class="kp-small kp-muted">The ways out of where you stand, in the story’s corner. Tap one to go.</span></div>' +
+      '</div>' +
       '<div class="kp-field"><span class="kp-micro">String colors on the case board</span><div class="kp-colors">' +
       '<label><input type="color" data-k="cA" value="' + p.cA + '"> Player one</label>' +
       '<label><input type="color" data-k="cB" value="' + p.cB + '"> Player two</label>' +
       '<button type="button" class="kp-btn is-ghost" data-a="reset-colors">Reset</button></div></div>' +
       (G ? '<label class="kp-field"><span class="kp-micro">Your name in this story</span><div class="kp-inline"><input class="kp-text-in" maxlength="24" data-a="name" value="' + esc(G.myName()) + '"><button type="button" class="kp-btn" data-a="save-name">Save</button></div></label>' : '') +
-      '<p class="kp-muted kp-small">These settings are kept on this device.</p>';
+      '';
     body.addEventListener('input', function (e) {
       var k = e.target.getAttribute('data-k');
       if (k === 'music' || k === 'sfx') { setPref(k, +e.target.value); if (k === 'sfx') sfx('click'); }
@@ -470,6 +540,7 @@
       var sg = b.closest('.kp-seg');
       if (sg) {
         setPref(sg.getAttribute('data-k'), b.getAttribute('data-v'));
+        if (sg.getAttribute('data-k') === 'full') { if (b.getAttribute('data-v') === 'off') { FS.mine = true; fsExit(); } else { FS.declined = false; fsAuto(); } }
         sg.querySelectorAll('button').forEach(function (x) { x.classList.toggle('is-on', x === b); });
         return;
       }
@@ -794,13 +865,13 @@
     st.wide = !!(mq && mq.matches);
     if (st.wide) st.pane = 'map';
 
-    el.className = 'kp kp-game' + (solo ? ' is-solo' : '') + (e.local ? ' is-local' : '');
+    el.className = 'kp kp-game' + (solo ? ' is-solo' : '') + (e.local ? ' is-local' : '') + (fsIs() ? ' is-fs' : '');
     el.onclick = null;
     el.innerHTML =
       '<div class="kp-top">' + ib('lobby', 'back', 'Your stories') +
       '<div class="kp-where"><span class="kp-ch"></span><span class="kp-rn"></span></div>' +
       '<button type="button" class="kp-mate" data-a="mate" title="Your partner"><span class="kp-mate-dot"></span><span class="kp-mate-txt"><span class="kp-mate-l"><span class="kp-mate-k">Partner</span><span class="kp-mate-n"></span></span><span class="kp-mate-s"></span></span></button>' +
-      '<span class="kp-net" title=""></span>' + ib('menu', 'menu', 'Menu: search, commands, settings') + '</div>' +
+      '<span class="kp-net" title=""></span>' + (fsCan() ? '<button type="button" class="kp-ib kp-fs-btn" data-a="fs" aria-label="Full screen" title="Full screen">' + FS_IC + '</button>' : '') + ib('menu', 'menu', 'Menu') + '</div>' +
       '<div class="kp-canvas"><div class="kp-banners"></div><div class="kp-body">' +
       '<section class="kp-story"><div class="kp-logwrap"><div class="kp-log" role="log"></div>' +
       '<button type="button" class="kp-below" hidden>' + icon('down', 14) + 'More below</button></div><div class="kp-compass" hidden></div>' +
@@ -1091,11 +1162,7 @@
         case 'sys': d = h('div', 'kp-m kp-sys'); return { el: d, text: m.text };
         case 'act': d = h('div', 'kp-m kp-act'); d.style.borderColor = colorVar(m.by); return { el: d, text: m.text };
         case 'move': return { el: h('div', 'kp-m kp-move', esc(m.text)) };
-        case 'chat': {
-          var minec = m.by === pl;
-          d = h('div', 'kp-m kp-chat' + (minec ? ' is-mine' : ''), '<span class="kp-micro" style="color:' + colorVar(m.by) + '">' + esc(nameOf(m.by)) + '</span><div class="kp-bubble">' + esc(m.text) + '</div>');
-          return { el: d };
-        }
+        case 'chat': return null;   // what's said lives in the Chat panel; the story shows signals only
         case 'ping': return { el: pingEl(m) };
         case 'pingout': return { el: h('div', 'kp-m kp-move', esc(signalText(m))) };
         case 'xfer': return null;
@@ -1163,7 +1230,13 @@
     function effects(m) {
       switch (m.k) {
         case 'fx': if (m.sfx) sfx(m.sfx, { surface: m.surface }); break;
-        case 'chat': if (m.by !== pl) { sfx('chat'); if (!paneVisible('chat')) { st.unread++; renderNav(); } } break;
+        case 'chat':
+          if (m.by !== pl) sfx('chat');
+          if (!paneVisible('chat')) {
+            if (m.by !== pl) { st.unread++; renderNav(); }
+            popToast(chatToast(m), 3200 + Math.min(9000, String(m.text || '').length * 55));
+          }
+          break;
         case 'xfer': if (m.by !== pl && !paneVisible('chat')) { st.unread++; renderNav(); } break;
         case 'ping': sfx('ping'); vibrate(30); popToast(pingEl(m)); break;
         case 'clue': sfx('pin'); pulse('board'); break;
@@ -1177,7 +1250,13 @@
         case 'end': setTimeout(function () { if (!SH && !st.closed) openEnd(); }, 4000); break;
       }
     }
-    function popToast(node) {
+    function chatToast(m) {
+      var d = h('div', 'kp-m kp-saidmsg', '<span class="kp-pin" style="background:' + colorVar(m.by) + '"></span><span><b>' + esc(m.by === pl ? 'You' : nameOf(m.by)) + '</b> ' + esc(m.text) + '</span>');
+      d.setAttribute('data-do', 'pane'); d.setAttribute('data-v', 'chat');
+      return d;
+    }
+    function popToast(node, ms) {
+      while (ui.toasts.children.length > 1) ui.toasts.firstChild.remove();
       var t = h('div', 'kp-toast');
       t.appendChild(node);
       ui.toasts.appendChild(t);
@@ -1186,7 +1265,7 @@
         if (b) { var a = b.getAttribute('data-do'), v = b.getAttribute('data-v'); if (a === 'goto') send({ type: 'go', to: v, text: 'go to ' + story.rooms[v].name.toLowerCase() }); if (a === 'pane') showPane(v); if (a === 'cmd') submit(v); }
         t.remove();
       });
-      setTimeout(function () { t.classList.add('is-out'); setTimeout(function () { t.remove(); }, 300); }, 4200);
+      setTimeout(function () { t.classList.add('is-out'); setTimeout(function () { t.remove(); }, 300); }, ms || 4200);
     }
     function localLine(text, options) {
       var d = h('div', 'kp-m kp-sys kp-err', esc(text));
@@ -1220,15 +1299,15 @@
     function setInput(v, focus) {
       ui.input.value = v;
       showStory();
-      if (focus !== false) focusIn();
+      if (focus !== false) { if (kb.tucked && builtIn()) { kb.tucked = false; syncKeys(); } focusIn(); }
       renderSugg();
     }
     // With the built-in keys the box isn't focused (they type into it all the
     // same); with the phone's keyboard, focusing it is what brings the keys up.
     function focusIn() {
-      if (keysOn(ui.input)) { ui.input.scrollLeft = ui.input.scrollWidth; return; }
-      ui.input.focus();
+      try { ui.input.focus({ preventScroll: true }); } catch (x) { ui.input.focus(); }
       var n = ui.input.value.length;
+      ui.input.scrollLeft = ui.input.scrollWidth;
       try { ui.input.setSelectionRange(n, n); } catch (x) { /* ignore */ }
     }
     ui.form.addEventListener('submit', function (ev) {
@@ -1240,7 +1319,14 @@
       submit(v);
       renderChips();
     });
-    ui.input.addEventListener('input', function () { st.sa = -1; renderSugg(); });
+    // Typing comes first: the story stops writing itself out, and the suggestions follow a moment later.
+    var suggT = 0;
+    ui.input.addEventListener('input', function () {
+      st.sa = -1;
+      if (st.typer.length) finishTyping();
+      clearTimeout(suggT);
+      suggT = setTimeout(renderSugg, 70);
+    });
     ui.input.addEventListener('focus', function () { renderSugg(); });
     ui.input.addEventListener('blur', function () { setTimeout(function () { if (!keysOn(ui.input)) hideSugg(); }, 160); });
     ui.input.addEventListener('keydown', function (ev) {
@@ -1280,7 +1366,7 @@
     }
     function kindName(k) { return { verb: 'verb', dir: 'way', place: 'place', npc: 'person', item: 'thing', feat: 'here', topic: 'topic', prep: '', partner: 'partner', clue: 'clue', room: 'place' }[k] || ''; }
     function paintSugg() { ui.sugg.querySelectorAll('.kp-sg').forEach(function (b, i) { b.classList.toggle('is-on', i === st.sa); }); }
-    function hideSugg() { ui.sugg.hidden = true; st.sa = -1; }
+    function hideSugg() { clearTimeout(suggT); ui.sugg.hidden = true; st.sa = -1; }
     ui.sugg.addEventListener('pointerdown', function (ev) { ev.preventDefault(); });
     ui.sugg.addEventListener('click', function (ev) {
       var b = ev.target.closest('.kp-sg'); if (!b) return;
@@ -1327,7 +1413,7 @@
     // bar, no emoji or microphone, and it never shoves the page), or the
     // phone's own, which then stays up between commands.
     var coarse = window.matchMedia ? window.matchMedia('(pointer: coarse)') : null;
-    var kb = { k: null, tucked: false, pref: prefs().keys };
+    var kb = { k: null, tucked: true, pref: prefs().keys };
     function builtIn() { return kb.pref !== 'phone' && !!window.__KeepersKeys && !!(coarse && coarse.matches) && !st.wide; }
     function keysOn(inp) { return !!(kb.k && kb.k.isTarget(inp)); }
     function chatIn() { return ui.pane._for === 'chat' && ui.pane._cur ? ui.pane._cur.querySelector('.kp-chat-form input') : null; }
@@ -1361,12 +1447,20 @@
       if (a && el.contains(a) && /^(INPUT|TEXTAREA)$/.test(a.tagName)) a.blur();
       hideSugg();
       syncKeys();
+      if (!st.free) follow(true);
     }
-    // Tapping a box brings the tucked-away keys back.
+    // The keys come up when a box is tapped, and go away when the story is: reading gets the whole page.
     el.addEventListener('pointerdown', function (ev) {
-      if (!kb.tucked || !builtIn()) return;
+      if (!builtIn()) return;
       var t = ev.target;
-      if (t === ui.input || (t.closest && t.closest('.kp-chat-form input'))) { kb.tucked = false; syncKeys(); }
+      if (kb.tucked) {
+        var box = t === ui.input ? t : (t.closest && t.closest('.kp-chat-form input'));
+        if (box) {
+          kb.tucked = false; syncKeys(); if (!st.free) follow(true);
+          // the page has just moved under the finger: the tap's own focus would miss the box
+          setTimeout(function () { try { box.focus({ preventScroll: true }); } catch (x) { box.focus(); } }, 0);
+        }
+      } else if (t.closest && t.closest('.kp-log, .kp-chat-list')) tuckKeys();
     });
     if (coarse) {
       var onCoarse = function () { syncKeys(); };
@@ -1432,12 +1526,21 @@
         (pills ? '<div class="kp-cp-xs">' + pills + '</div>' : '');
       ui.compass.hidden = false;
     }
+    // Small in its corner. With a finger, the first tap opens it up; then a tap on a way goes there.
+    function compassOpen(on) { ui.compass.classList.toggle('is-open', !!on); }
     ui.compass.addEventListener('click', function (ev) {
-      var b = ev.target.closest('button'); if (!b) return;
+      var touch = !!(coarse && coarse.matches);
+      if (touch && !ui.compass.classList.contains('is-open')) { compassOpen(true); return; }
+      var b = ev.target.closest('button');
+      compassOpen(false);
+      if (!b) return;
       if (b.getAttribute('data-look')) { submit('look'); return; }
       var d = b.getAttribute('data-dir');
       if (d && CDIR[d]) submit('go ' + CDIR[d]);
     });
+    el.addEventListener('pointerdown', function (ev) {
+      if (ui.compass.classList.contains('is-open') && !(ev.target.closest && ev.target.closest('.kp-compass'))) compassOpen(false);
+    }, true);
 
     // ---------------------------------------------------------- header, banners, nav
     function renderTop() {
@@ -1453,6 +1556,7 @@
       ui.mate.classList.toggle('is-here', !!v.partner.same && Q.joined);
       var nt = st.status === 'online' ? 'Connected' : st.status === 'offline' ? U('offlineDot', 'No connection. Your moves are kept and sent later.') : 'Connecting…';
       ui.net.className = 'kp-net is-' + st.status + (sess.pendingCount() ? ' is-pending' : '');
+      ui.net.hidden = st.status === 'online' && !sess.pendingCount();
       ui.net.title = nt + (sess.pendingCount() ? ' (' + sess.pendingCount() + ' waiting to send)' : '');
     }
     function renderBanners() {
@@ -2159,6 +2263,7 @@
         '<button type="button" class="kp-act-btn" data-m="ref">' + icon('help', 16) + ' What can I type?</button>' +
         (pl === 'A' && !e.local && !S().p[them].joined ? '<button type="button" class="kp-act-btn" data-m="invite">' + icon('link', 16) + ' Copy the invite link</button>' : '') +
         (e.local ? '<button type="button" class="kp-act-btn" data-m="redo">' + icon('refresh', 16) + (story.id === PRACTICE.id ? ' Start the practice over' : ' Start this story over') + '</button>' : '') +
+        (fsCan() ? '<button type="button" class="kp-act-btn" data-m="fs">' + FS_IC + (fsIs() ? ' Leave full screen' : ' Full screen') + '</button>' : '') +
         '<button type="button" class="kp-act-btn" data-m="settings">' + icon('gear', 16) + ' Settings</button>' +
         '<button type="button" class="kp-act-btn" data-m="lobby">' + icon('back', 16) + ' Back to your stories</button>');
       var sh = openSheet({ title: story.title || 'Menu', kicker: 'Menu', body: body });
@@ -2166,6 +2271,7 @@
         var b = ev.target.closest('[data-m]'); if (!b) return;
         var m = b.getAttribute('data-m');
         sh.close();
+        if (m === 'fs') { fsToggle(); return; }   // inside the tap: the browser asks for that
         setTimeout(function () {
           if (m === 'search') searchSheet();
           if (m === 'ref') { showStory(); toggleRef(true); }
@@ -2309,6 +2415,7 @@
       if (a === 'lobby') openLobby();
       if (a === 'settings') openSettings();
       if (a === 'menu') gameMenu();
+      if (a === 'fs') fsToggle();
       if (a === 'mate') mateMenu();
     });
 
@@ -2336,18 +2443,20 @@
       },
       escape: function () {
         if (!ui.sugg.hidden) { hideSugg(); return true; }
+        if (ui.compass.classList.contains('is-open')) { compassOpen(false); return true; }
         if (!ui.ref.hidden) { toggleRef(false); return true; }
         if (SH) return false;
         var pm = ui.pane && ui.pane._cur && ui.pane._cur._mod;
         if (pm && paneVisible(st.pane) && pm.escape && pm.escape()) return true;
         if (!st.wide && !st.story) { showStory(); return true; }
+        if (kb.k && !kb.tucked && builtIn()) { tuckKeys(); return true; }
         return false;
       },
       myName: function () { return nameOf(pl); },
       rename: function (v) { v = String(v || '').replace(/\s+/g, ' ').trim().slice(0, 24); if (v) send({ type: 'name', name: v }); },
       prefsChanged: function () {
         if (ui.pane && ui.pane._cur) { ui.pane._cur._sig = ''; renderPane(); }
-        kb.pref = prefs().keys; kb.tucked = false; syncKeys();
+        kb.pref = prefs().keys; kb.tucked = true; syncKeys();
         ui.compass._sig = null; renderCompass();
       },
       _game: game, _sess: sess, _submit: submit

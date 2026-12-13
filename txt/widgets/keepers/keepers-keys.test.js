@@ -61,6 +61,16 @@ test('the layouts: every letter once, the keys a command needs', function () {
   assert.ok([].concat.apply([], K.LETTERS).indexOf('\'') >= 0);
 });
 
+test('a tap between keys goes to the nearest one', function () {
+  var rects = [{ k: 'q', l: 0, t: 0, r: 30, b: 40 }, { k: 'w', l: 36, t: 0, r: 66, b: 40 }, { k: 'a', l: 10, t: 46, r: 40, b: 86 }];
+  assert.strictEqual(K.nearest(rects, 15, 20).k, 'q');
+  assert.strictEqual(K.nearest(rects, 32, 20).k, 'q');
+  assert.strictEqual(K.nearest(rects, 34.5, 20).k, 'w');
+  assert.strictEqual(K.nearest(rects, 20, 44).k, 'a');
+  assert.strictEqual(K.nearest(rects, 500, 500).k, 'a');
+  assert.strictEqual(K.nearest([], 1, 1), null);
+});
+
 test('mount needs a DOM', function () {
   assert.throws(function () { K.mount({}, {}); });
 });

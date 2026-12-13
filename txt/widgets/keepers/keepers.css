@@ -247,18 +247,22 @@ html.kp-open, html.kp-open body { overflow: hidden; overscroll-behavior: none; }
 .kp-kbd { flex: 0 0 auto; position: relative; background: var(--kp-chrome); padding: 6px calc(3px + env(safe-area-inset-right, 0px)) 4px calc(3px + env(safe-area-inset-left, 0px)); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .kp-kbd[hidden] { display: none; }
 .kp.has-kbd .kp-canvas { border-radius: 14px; }
-.kp.has-kbd .kp-nav { border-top: 1px solid rgba(255, 255, 255, .07); }
-.kp.has-kbd .kp-nav button { padding: 7px 2px 6px; }
-.kp.has-kbd .kp-nav button > span:not(.kp-badge):not(.kp-dotb) { display: none; }
-.kpk { display: flex; flex-direction: column; gap: 6px; max-width: 560px; margin: 0 auto; touch-action: none; }
+.kp.has-kbd .kp-nav { display: none; }
+.kp-kbd { touch-action: none; padding: 8px calc(3px + env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) calc(3px + env(safe-area-inset-left, 0px)); }
+.kpk { max-width: 560px; margin: 0 auto; touch-action: none; }
+.kpk-layer { display: flex; flex-direction: column; gap: 7px; }
 .kpk-row { display: flex; gap: 5px; }
 .kpk-row.is-inset { padding: 0 4.6%; }
 .kp-kbd .kpk-k {
-  flex: 1 1 0; min-width: 0; height: 40px; padding: 0; border: 0; border-radius: 6px; cursor: pointer; touch-action: none;
+  flex: 1 1 0; min-width: 0; height: 44px; padding: 0; border: 0; border-radius: 7px; cursor: pointer; touch-action: none;
   display: inline-flex; align-items: center; justify-content: center;
-  background: rgba(255, 255, 255, .15); color: var(--kp-chrome-ink); font: 500 18px/1 var(--kp-font);
-  -webkit-tap-highlight-color: transparent; transition: background-color .08s;
+  background: rgba(255, 255, 255, .15); color: var(--kp-chrome-ink); font: 500 19px/1 var(--kp-font);
+  -webkit-tap-highlight-color: transparent;
 }
+.kpk.is-shift [data-layer="abc"] .kpk-k.is-char { text-transform: uppercase; }
+.kpk-i-shift, .kpk-i-caps { display: inline-flex; }
+.kpk:not(.is-caps) .kpk-i-caps, .kpk.is-caps .kpk-i-shift { display: none; }
+.kp-kbd .kpk.is-shift .kpk-k.is-shiftkey { background: var(--kp-chrome-ink); color: var(--kp-chrome); }
 .kp-kbd .kpk-k.is-fn { background: rgba(0, 0, 0, .16); }
 .kp-kbd .kpk-k.is-word { font-size: 13px; font-weight: 600; letter-spacing: .01em; }
 .kp-kbd .kpk-k.is-space { color: var(--kp-chrome-muted); font-weight: 500; }
@@ -272,12 +276,21 @@ html.kp-open, html.kp-open body { overflow: hidden; overscroll-behavior: none; }
   background: var(--kp-surface); color: var(--kp-ink); box-shadow: var(--kp-shadow); font: 600 26px/1 var(--kp-font); text-align: center;
 }
 .kpk-pop[hidden] { display: none; }
-@media (max-height: 640px) { .kp-kbd .kpk-k { height: 36px; } .kpk { gap: 5px; } }
+@media (max-height: 640px) { .kp-kbd .kpk-k { height: 38px; } .kpk-layer { gap: 5px; } }
 
 /* ---------------------------------------------------------------- the compass */
-.kp-compass { position: absolute; top: 8px; right: 12px; z-index: 3; display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: none; }
+.kp-compass { position: absolute; top: 8px; right: 10px; z-index: 3; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; pointer-events: none; }
 .kp-compass[hidden] { display: none; }
-.kp-cp-face { position: relative; width: 66px; height: 66px; border-radius: 50%; pointer-events: auto; }
+.kp-cp-face { position: relative; width: 48px; height: 48px; border-radius: 50%; pointer-events: auto; transition: width .16s ease, height .16s ease; }
+@media (pointer: coarse) {
+  .kp-cp-face { width: 38px; height: 38px; cursor: pointer; }
+  .kp-compass:not(.is-open) .kp-cp-xs { display: none; }
+  .kp-compass:not(.is-open) .kp-cp-hit, .kp-compass:not(.is-open) .kp-cp-look { pointer-events: none; }
+  .kp-compass.is-open .kp-cp-face { width: 136px; height: 136px; box-shadow: var(--kp-shadow); }
+  .kp-compass.is-open .kp-cp-disc { fill-opacity: 1; }
+  .kp-compass.is-open .kp-cp-xs { flex-direction: row; }
+  .kp-compass.is-open .kp-cp-x { height: 30px; min-width: 56px; font-size: 11px; box-shadow: var(--kp-lift); }
+}
 .kp-cp-rose { display: block; width: 100%; height: 100%; overflow: visible; }
 .kp-cp-disc { fill: var(--kp-surface); fill-opacity: .92; stroke: var(--kp-line-strong); stroke-width: 1; }
 .kp-cp-p { fill: var(--kp-line); }
@@ -653,3 +666,31 @@ html.kp-open, html.kp-open body { overflow: hidden; overscroll-behavior: none; }
 
 /* ---------- tools pane: each tool scrolls itself ---------- */
 .kp-pane.is-tools .kp-pane-in { overflow: hidden; }
+
+/* ---------- a phone: one calm column — a slim bar, the story, one line of actions, the box ---------- */
+.kp-game:not(.is-wide) .kp-top { min-height: 44px; gap: 2px; padding-top: calc(2px + env(safe-area-inset-top, 0px)); padding-bottom: 2px; }
+.kp-game:not(.is-wide) .kp-rn { font-size: 14.5px; }
+.kp-game:not(.is-wide) .kp-mate { height: 30px; max-width: 34%; gap: 6px; padding: 0 10px 0 8px; }
+.kp-game:not(.is-wide) .kp-mate-k, .kp-game:not(.is-wide) .kp-mate-s { display: none; }
+.kp-game:not(.is-wide) .kp-mate-dot { width: 8px; height: 8px; }
+.kp-game:not(.is-wide) .kp-fs-btn, .kp-game:not(.is-wide) .kp-ref-btn { display: none; }
+.kp-game:not(.is-wide) .kp-chipbar .kp-chips { padding-left: 12px; }
+.kp-game:not(.is-wide) .kp-cmd { padding-bottom: 8px; }
+/* what you might mean, on the line where the actions were */
+.kp-game:not(.is-wide) .kp-sugg {
+  left: 0; right: 0; margin: 0; max-height: none; display: flex; gap: 6px; overflow-x: auto; overflow-y: hidden; padding: 8px 12px 2px;
+  border: 0; border-radius: 0; box-shadow: none; background: var(--kp-bg); scrollbar-width: none;
+}
+.kp-game:not(.is-wide) .kp-sugg::-webkit-scrollbar { display: none; }
+.kp-game:not(.is-wide) .kp-sg {
+  flex: 0 0 auto; width: auto; min-height: 0; height: 32px; padding: 0 12px; border: 1px solid var(--kp-accent-line); border-radius: 999px;
+  background: var(--kp-accent-50); color: var(--kp-ink); font-size: 13px; font-weight: 500; white-space: nowrap; box-shadow: none;
+}
+.kp-game:not(.is-wide) .kp-sg span:first-child { overflow: visible; }
+.kp-game:not(.is-wide) .kp-sg-k { display: none; }
+
+/* something said: a passing note over the story (the words themselves are kept in Chat) */
+.kp-saidmsg { display: flex; align-items: baseline; gap: 8px; padding: 9px 12px; border-radius: 10px; background: var(--kp-surface); border: 1px solid var(--kp-line); color: var(--kp-text); font-size: 13.5px; line-height: 1.4; cursor: pointer; }
+.kp-saidmsg > span:last-child { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.kp-saidmsg b { color: var(--kp-ink); margin-right: 2px; }
+.kp-saidmsg .kp-pin { transform: translateY(-1px); }
