@@ -62,6 +62,20 @@
     return { value: nv, caret: a + t.length };
   }
 
+  // The key under a point: the one touched, or else the nearest in the layer
+  // showing, so a tap in the gap between two keys still types (pure: tested in node).
+  // rects: [{ k, l, t, r, b }]
+  function nearest(rects, x, y) {
+    var best = null, bd = Infinity;
+    for (var i = 0; i < rects.length; i++) {
+      var q = rects[i];
+      var dx = x < q.l ? q.l - x : x > q.r ? x - q.r : 0, dy = y < q.t ? q.t - y : y > q.b ? y - q.b : 0;
+      var d = dx * dx + dy * dy;
+      if (d < bd) { bd = d; best = q; }
+    }
+    return best;
+  }
+
   function mount(box, opts) {
     opts = opts || {};
     var doc = box.ownerDocument, layer = 'abc', shift = 0, T = { el: null, enter: null, label: 'Go', cap: false }, rep = null, held = {};
@@ -78,23 +92,48 @@
 
     function keyHtml(k) {
       var lab, cls = 'kpk-k', flex = WIDE[k] || 1;
-      if (k === 'shift') { lab = svg(shift === 2 ? 'caps' : 'shift'); cls += ' is-fn' + (shift ? ' is-on' : ''); }
+      if (k === 'shift') { lab = '<span class="kpk-i-shift">' + svg('shift') + '</span><span class="kpk-i-caps">' + svg('caps') + '</span>'; cls += ' is-fn is-shiftkey'; }
       else if (k === 'bksp') { lab = svg('bksp'); cls += ' is-fn'; }
       else if (k === 'hide') { lab = svg('hide'); cls += ' is-fn'; }
       else if (k === 'num') { lab = '123'; cls += ' is-fn is-word'; }
       else if (k === 'abc') { lab = 'ABC'; cls += ' is-fn is-word'; }
       else if (k === 'space') { lab = 'space'; cls += ' is-space is-word'; }
       else if (k === 'enter') { lab = T.label || 'Go'; cls += ' is-enter is-word'; }
-      else { lab = shift && layer === 'abc' ? k.toUpperCase() : k; cls += ' is-char'; }
-      var aria = LABEL[k] || (shift && layer === 'abc' ? k.toUpperCase() : k);
-      return '<button type="button" tabindex="-1" class="' + cls + '" data-k="' + (k === '"' ? '&quot;' : k) + '" style="flex:' + flex + '" aria-label="' + aria.replace(/"/g, '&quot;') + '">' + lab + '</button>';
+      else { lab = k; cls += ' is-char'; }
+      return '<button type="button" tabindex="-1" class="' + cls + '" data-k="' + (k === '"' ? '&quot;' : k) + '" style="flex:' + flex + '" aria-label="' + (LABEL[k] || k).replace(/"/g, '&quot;') + '">' + lab + '</button>';
     }
+    function layerHtml(name, rows) {
+      return '<div class="kpk-layer" data-layer="' + name + '">' + rows.map(function (r, i) {
+        return '<div class="kpk-row' + (name === 'abc' && i === 1 ? ' is-inset' : '') + '">' + r.map(keyHtml).join('') + '</div>';
+      }).join('') + '</div>';
+    }
+    // Both layers are built once; shift, the layer and the Enter label only flip classes and text.
+    wrap.innerHTML = layerHtml('abc', LETTERS) + layerHtml('num', NUMBERS);
+    var layers = { abc: wrap.children[0], num: wrap.children[1] };
+    var enters = wrap.querySelectorAll('.is-enter');
+    var rects = null;
     function draw() {
-      var rows = layer === 'abc' ? LETTERS : NUMBERS;
-      wrap.innerHTML = rows.map(function (r, i) {
-        return '<div class="kpk-row' + (layer === 'abc' && i === 1 ? ' is-inset' : '') + '">' + r.map(keyHtml).join('') + '</div>';
-      }).join('');
+      layers.abc.hidden = layer !== 'abc';
+      layers.num.hidden = layer !== 'num';
+      wrap.classList.toggle('is-shift', shift > 0);
+      wrap.classList.toggle('is-caps', shift === 2);
+      rects = null;
     }
+    function setLabel() { for (var i = 0; i < enters.length; i++) enters[i].textContent = T.label || 'Go'; }
+    function measure() {
+      rects = [];
+      var ks = layers[layer].querySelectorAll('[data-k]');
+      for (var i = 0; i < ks.length; i++) { var r = ks[i].getBoundingClientRect(); rects.push({ k: ks[i], l: r.left, t: r.top, r: r.right, b: r.bottom }); }
+    }
+    function keyAt(e) {
+      var btn = e.target.closest && e.target.closest('[data-k]');
+      if (btn && wrap.contains(btn)) return btn;
+      if (!rects) measure();
+      var q = nearest(rects, e.clientX, e.clientY);
+      return q ? q.k : null;
+    }
+    function onResize() { rects = null; }
+    if (root && root.addEventListener) root.addEventListener('resize', onResize);
 
     function insert(t) {
       var el = T.el; if (!el) return;
@@ -128,10 +167,11 @@
       // after a space or a closing mark the marks go back to letters, like a phone's
       if (layer === 'num' && (k === 'space' || k === '\'')) { layer = 'abc'; draw(); autoShift(); }
     }
-    function showPop(btn, k) {
+    function showPop(btn) {
       if (!/is-char/.test(btn.className)) return;
       var r = btn.getBoundingClientRect(), br = box.getBoundingClientRect();
-      pop.textContent = btn.textContent;
+      var t = btn.textContent;
+      pop.textContent = shift && layer === 'abc' ? t.toUpperCase() : t;
       pop.hidden = false;
       pop.style.left = (r.left - br.left + r.width / 2) + 'px';
       pop.style.top = (r.top - br.top) + 'px';
@@ -140,14 +180,14 @@
     function stopRep() { if (rep) { clearTimeout(rep.t); clearInterval(rep.i); rep = null; } }
 
     function down(e) {
-      var btn = e.target.closest && e.target.closest('[data-k]');
       e.preventDefault();   // keep the input's focus and caret; no text selection, no zoom
-      if (!btn || !wrap.contains(btn)) return;
+      var btn = keyAt(e);
+      if (!btn) return;
       var k = btn.getAttribute('data-k');
       held[e.pointerId] = btn;
       btn.classList.add('is-down');
       if (opts.haptics !== false && navigator.vibrate) { try { navigator.vibrate(4); } catch (x) { /* ignore */ } }
-      showPop(btn, k);
+      showPop(btn);   // before the key types: the page is still laid out, so this costs nothing
       press(k);
       if (k === 'bksp') {
         stopRep();
@@ -161,15 +201,16 @@
       stopRep();
       if (!Object.keys(held).length) pop.hidden = true;
     }
-    wrap.addEventListener('pointerdown', down);
-    wrap.addEventListener('pointerup', up);
-    wrap.addEventListener('pointercancel', up);
-    wrap.addEventListener('pointerleave', function (e) { if (held[e.pointerId]) up(e); });
-    wrap.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    // On the whole strip, edges and gaps included: every touch lands on a key.
+    box.addEventListener('pointerdown', down);
+    box.addEventListener('pointerup', up);
+    box.addEventListener('pointercancel', up);
+    box.addEventListener('pointerleave', function (e) { if (held[e.pointerId]) up(e); });
+    box.addEventListener('contextmenu', function (e) { e.preventDefault(); });
     // A key must never take the focus from the input (that would bring up the
     // phone's own keyboard, or drop the caret): no mouse default, no touch default.
-    wrap.addEventListener('mousedown', function (e) { e.preventDefault(); });
-    wrap.addEventListener('touchstart', function (e) { if (e.cancelable) e.preventDefault(); }, { passive: false });
+    box.addEventListener('mousedown', function (e) { e.preventDefault(); });
+    box.addEventListener('touchstart', function (e) { if (e.cancelable) e.preventDefault(); }, { passive: false });
     // a stray click (keyboard users, assistive tech) still types
     wrap.addEventListener('click', function (e) {
       if (e.detail !== 0) return;   // pointer clicks were handled on pointerdown
@@ -187,15 +228,15 @@
         if (T.el && T.el !== el) T.el.classList.remove('is-kbd');
         T.el = el || null; T.enter = o.enter || null; T.label = label; T.cap = !!o.autoCap;
         if (T.el) T.el.classList.add('is-kbd');
-        if (changed) { if (shift === 1) shift = 0; draw(); autoShift(); }
+        if (changed) { if (shift === 1) shift = 0; setLabel(); draw(); autoShift(); }
       },
       isTarget: function (el) { return !!el && T.el === el && !box.hidden; },
-      show: function (on) { box.hidden = !on; if (!on) { pop.hidden = true; stopRep(); } },
-      destroy: function () { stopRep(); if (T.el) T.el.classList.remove('is-kbd'); box.innerHTML = ''; }
+      show: function (on) { box.hidden = !on; rects = null; if (!on) { pop.hidden = true; stopRep(); } },
+      destroy: function () { stopRep(); if (root && root.removeEventListener) root.removeEventListener('resize', onResize); if (T.el) T.el.classList.remove('is-kbd'); box.innerHTML = ''; }
     };
   }
 
-  var api = { mount: mount, edit: edit, LETTERS: LETTERS, NUMBERS: NUMBERS };
+  var api = { mount: mount, edit: edit, nearest: nearest, LETTERS: LETTERS, NUMBERS: NUMBERS };
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (root) root.__KeepersKeys = api;
 })(typeof window !== 'undefined' ? window : null);
