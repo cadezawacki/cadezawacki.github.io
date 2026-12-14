@@ -957,8 +957,10 @@
         if (again) return;
       }
       var l = window.__KeepersVoice.lineOf(m, story.npcs);
-      if (l) VO.say(l.who, l.text);
+      if (l) VO.say(l.who, l.text, voNames());
     }
+    // the players' names, for a recorded line that has one in it
+    function voNames() { return { me: nameOf(pl), them: nameOf(them) }; }
     // A narrated passage carries a small speaker (while the narrator is on):
     // it reads the passage again, or, tapped while that is being read, stops.
     function aloud(t) { var KV = window.__KeepersVoice; return KV ? KV.clean(t) : ''; }
@@ -974,7 +976,7 @@
       var stop = st.saying === b && VO_ON;
       VO.stop();
       if (stop) return;
-      VO.unlock(); VO.preview(m.text);
+      VO.unlock(); VO.preview(m.text, voNames());
       if (VO_ON) saying(b);
     }
 

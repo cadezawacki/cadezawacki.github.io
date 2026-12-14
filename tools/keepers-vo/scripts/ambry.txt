@@ -1,0 +1,1293 @@
+# The Keepers of Forgotten Things: the recording script.
+#
+# One block for every line the game reads aloud, under its key and its speaker.
+#   [square brackets]  a direction for the voice: tone, pace, a pause, a breath.
+#                      A direction holds until the next one. Never shown in the game.
+#   {shown|spoken}     the game shows the left; the voice is given the right.
+#   say Name = /IPA/   how a name is given to the voice, wherever it comes up.
+#   CAPITALS, … and line breaks are emphasis and pauses.
+# The words themselves must stay the game’s:  node tools/keepers-vo/script.js ambry
+#
+# The narrator: quiet, unhurried, a storybook told at dusk; grave where the story is.
+# Beatrix, the Mayor: old, grand, warm, certain. Ansel: elderly, bookish, kindly, precise.
+# Ida: soft, tired, careful, worn thin by what she hides. Margit, her sister: sharper, guarded.
+# Odile: precise, dry. Wren, twelve: quick, bright, direct. Jonas, the Lamplighter: steady, low.
+# Bram: jovial, unhurried. Maud: very old, vague, sweet. Pell: quick, fidgety. Clementine: chatty.
+# Otto: dreamy. Hester: brisk. Silas: slow, gravelly. Nell: quiet, exact. Fitz: young, eager.
+# Lark: soft, thoughtful. Tamsin: light, teasing.
+#
+# A line that names the players is recorded with “you” and “your partner” (keepers-voice.js: unname).
+#
+# Names every voice must say the same way (IPA between slashes):
+say Ambry’s = /ˈæmbriz/
+say Ambry = /ˈæmbri/
+say Odile = /oʊˈdiːl/
+say Margit = /ˈmɑːrɡɪt/
+
+=== 1jwhc0708kjs4r narrator
+[low, formal announcement] Chapter {1|One}. [short pause] Ambry. [short pause] The first day
+
+=== 1cfdw0h08z3mez narrator
+[warm, unhurried narration] Morning. Sunlight through a round window, the smell of bread from somewhere below, and a note pushed under the door in big, confident handwriting: [quoting, grand] “Welcome to Ambry! Come down to my office the moment you are dressed. — B.”
+
+=== 02lt39o1t6bmn8 narrator
+[low, formal announcement] Chapter {2|Two}. [short pause] The Morning After. [short pause] The second day
+
+=== 0d9b10f0x2fv83 narrator
+[quiet narration, growing urgent] Someone is knocking on the door — hard, then harder. [short pause] The key turns. [lower, grave] It’s Beatrix, still in her coat, her face gray.
+
+=== 13v94e11gg8xr7 beatrix
+[grand, gently grave] I’m sorry. I’m so sorry to wake you like this. [short pause] It’s Ansel. Jonas found him at first light — at the foot of the clock tower stairs. [pause] He’s dead.
+
+=== 1jp0ibq0gakb58 narrator
+[quiet, grave narration] She leaves the door open behind her. [pause] Out over the square, the clock tower has stopped at five past twelve.
+
+=== 1h973nm1ak8b2w narrator
+[low, formal announcement] Chapter {3|Three}. [short pause] The Keeping House. [short pause] The second afternoon
+
+=== 0wvm4ew1ri4oi6 narrator
+[slow, somber narration] They carry Ansel to the Bookbarn and lay him among his books. Noon comes and goes; [lower] he was meant to tell you everything at noon.
+[measured narration] Beatrix sends word with Wren: Ansel’s ledger is missing, and the other half of everything he knew is in the Book of Arrivals, locked in the Keeping House. [quoting, grand] “By the Law of Two Witnesses,” her note says, “I am opening it to you — if the two of you can find both keys.”
+
+=== 1olujd00qt2kdk narrator
+[low, formal announcement] Chapter {4|Four}. [short pause] The Hour Behind. [short pause] Dusk
+
+=== 1658bpc0lpn5ss narrator
+[hushed, wondering narration] Somewhere inside the clock tower, something huge and patient has started again. Across Ambry, people stop in the street and look up: the clock is running — [short pause] one day behind.
+[lower, firm] One of you in the pendulum case. One of you at the lever. [pause] Yesterday is waiting.
+
+=== 0ewbgbs0fa40xm narrator
+[low, formal announcement] Chapter {5|Five}. [short pause] The Story. [short pause] The second night
+
+=== 04snukh1jum195 narrator
+[quiet, measured narration] Night falls on Ambry for the second time since you came. Lanterns go on in the windows one by one. [lower, thoughtful] You have a slip of paper in Ansel’s handwriting, and the feeling that the story is nearly finished telling itself.
+
+=== 1q1r8ri0v3nwgu narrator
+[low, formal announcement] Chapter {6|Six}. [short pause] Epilogue.
+
+=== 11t8ml21wwhkv2 narrator
+[warm, unhurried narration] Three days ago, a letter came for you on paper so thick it could stand up by itself. It invited you to a village called Ambry — which is not on any map — to write its first story, together with another reporter you have never met.
+[quiet, measured narration] The bus left you here at dusk. Read your letter — the road letter, addressed {THE ROAD|“The Road”}. The other reporter has the river letter, and the other half of the directions.
+
+=== 1r7sm4i0my3h0s narrator
+[warm, unhurried narration] Three days ago, a letter came for you on paper so thick it could stand up by itself. It invited you to a village called Ambry — which is not on any map — to write its first story, together with another reporter you have never met.
+[quiet, measured narration] The last ferry of the day put you ashore here at dusk. Read your letter — the river letter, addressed {THE RIVER|“The River”}. The other reporter has the road letter, and the other half of the directions.
+
+=== 0ffgwmf0juxsc9 narrator
+[warm, quiet narration] The light over Ambry is turning gold and long. Lanterns are coming on in windows. [short pause] Ansel said: come back to the Bookbarn at dusk.
+
+=== 0lx5ntq0hwso9i narrator
+[quiet, thoughtful narration] Two halves of one page, in two different places. [short pause] Torn things, in Ambry, want to be put back together.
+
+=== 1a04h6u1m0tq2c narrator
+[quiet, measured narration] Every keeper in Ambry is in the square: Clementine with her apron full of coins, Otto with his goggles up, Wren in her yellow coat at the front, Ida a little behind her. [lower, expectant] Beatrix raises a hand, and the murmuring stops.
+
+=== 167oo020qvrw1e beatrix
+[grand, solemn, steel underneath] The bells have rung. By the Law of Two Witnesses — the reporters will tell us what happened to Ansel.
+
+=== 0g0aywf013pi35 narrator
+[quiet narration] The Old Road.
+
+=== 1mmika21eep92s narrator
+[quiet narration, a little eerie] A road nobody has resurfaced in living memory runs north into a white fog that doesn’t move with the wind. The fog has an edge, like a held breath. Behind you, the bus that dropped you off has already gone, and the turn it took is somehow hard to remember.
+
+=== 1tsmwr3161y8lj narrator
+[quiet, measured narration] Your half of the Mayor’s letter is in your coat. The directions start here.
+
+=== 1gk1zm41pwjtvu narrator
+[quiet narration] The Blank Milestone.
+
+=== 11dcn0v1xr9gp5 narrator
+[hushed, wondering narration] The milestone’s four stone rings sit still, and a carving has risen out of its face: {AMBRY ↑|Ambry}. A path you are fairly sure wasn’t there a minute ago leads north into the birches.
+
+=== 1ay7eho069xnbu narrator
+[quiet, measured narration] A waist-high milestone stands where the road gives up. Its face is smooth — no miles, no names. Around its top are four stone rings, each carved with small symbols, which turn with a gritty sound. To the north, a wall of fog and the pale trunks of birches.
+
+=== 0zwnatm113pm2e narrator
+[quiet narration] Birch Wood.
+
+=== 1d0cfdx1xpy06d narrator
+[quiet, amused narration] The birches have stepped politely aside. A narrow path, pale with fallen bark, runs north toward a dark shape in the fog — two standing stones and a gate between them.
+
+=== 1t7x96h0wuawo1 narrator
+[quiet, measured narration] Birches crowd close, white as chalk. They all look alike until you look properly: one has a knot like an open eye, one is split by an old lightning strike, one wears a faded blue ribbon, a young one is barely thicker than your wrist, and one leans in as if it has something to tell you. The fog swallows any path that isn’t the right one.
+
+=== 13gsjn01gi8ciy narrator
+[quiet narration] Ferry Landing.
+
+=== 09vzs0z0pcl6p5 narrator
+[quiet, measured narration] The flat ferry nudges the landing, waiting, its rope humming over the water. The river beyond is wide and slow and full of fog.
+
+=== 1w01y9m19m4f9m narrator
+[quiet, measured narration] A wooden landing juts into a broad, slow river that disappears into fog after ten yards. A flat ferry waits on the far side — you can just see its shape — tied to a rope that runs across the water. There is no ferryman. On a post hangs a small brass bell with a frayed pull.
+
+=== 1j4bx8c07rb5e4 narrator
+[quiet narration] Reed Path.
+
+=== 0525kfz10kwqph narrator
+[quiet, measured narration] The stepping stones you trusted lead safely through the reeds. North, the path rises to a gate between two standing stones.
+
+=== 0a8aedu086e23m narrator
+[quiet, measured narration] The ferry has left you on a bank of tall reeds. Through them runs a scatter of flat stepping stones over black water — twelve stones, each carved with something small: a glove, a key, a coin, a bell, a fish, a leaf, a crown, a cup, a hat, a balloon, a button, a bottle. [wry] Some of them, you suspect, would rather you didn’t step on them.
+
+=== 1eg4c8w1r9h8oc narrator
+[quiet narration] The Gate of Two Stones.
+
+=== 0ja2ax30z4c7w5 narrator
+[quiet, wondering narration] The two stones stand quiet. The gate between them is open, and through it the fog has thinned to a silver haze over the roofs of a village.
+
+=== 146zkhs0yahfpe narrator
+[quiet, measured narration] Two standing stones, each taller than a door, lean slightly toward each other like old friends. Between them hangs an iron gate with no lock and no handle. Each stone has a hollow worn into it at hand height — one on the west stone, one on the east — smooth as if a great many hands have rested there. Words are cut across the lintel: {NOTHING IS TRUE UNTIL TWO HAVE SEEN IT|Nothing is true until two have seen it}.
+
+=== 1oqkt5c09sh09y narrator
+[quiet narration] Gate Lane.
+
+=== 1hz4izh0zqacfp narrator
+[quiet, measured narration] A cobbled lane runs from the gate up to the square. The gate behind you has closed so completely it looks painted on the fog. Southwest, Thimble Lane ducks between crooked houses.
+
+=== 179b5vl09fr211 narrator
+[warm, measured narration] A cobbled lane with a lamp at each end runs north from the gate to a square. The houses lean in to look at you, and their windows are lit. Southwest, a narrower lane ducks between crooked houses: Thimble Lane, says a sign shaped like a thimble.
+
+=== 1jcouu80zffp2q narrator
+[quiet narration] Market Square.
+
+=== 1ti2wxr1h2ph77 narrator
+[hushed, somber narration] The whole village is in the square, keepers in their coats and aprons, and nobody is talking. Lanterns hang from every window. The bells have stopped echoing.
+
+=== 0a5iqpa0pkaamw narrator
+[hushed, uneasy narration] The square is too quiet. Small knots of keepers stand together and stop talking when you pass. North, the clock tower shows twelve minutes past twelve, and isn’t moving.
+
+=== 14o6mj41i8llhy narrator
+[warm, measured narration] Ambry’s square is cobbled in rings around a stone wishing well. North stands the clock tower, its face a little behind the times. East is the Town Hall with its round windows; west, a narrow house with two front doors. Lanes lead off on every diagonal.
+
+=== 198e6620f7fszi narrator
+[quiet narration] The Wish Cellar.
+
+=== 1a78woq0rfrcd0 narrator
+[quiet, measured narration] A dry, round room under the well, lined with jars of coins sorted by the year they were wished. Each jar has a tiny paper label in round handwriting. [gently amused] A curved pipe in the wall carries the sound of the well down here — every coin that drops lands, eventually, in Clementine’s ear.
+
+=== 0s2wrdh14xxhx7 narrator
+[quiet narration] Hall of Promises.
+
+=== 08nf7np16uvkct narrator
+[quiet, measured narration] The Town Hall’s great room has round windows and a ceiling painted with knots — every kind of knot, tied in gold. Along one wall, little brass plaques record promises the village has kept, the oldest worn smooth. A staircase climbs to the guest rooms; a door east leads to the Mayor’s office, and another north to the council chamber.
+
+=== 0eth0c618rm3hw narrator
+[quiet narration] Council Chamber.
+
+=== 1k9xk1i12ojwpg narrator
+[quiet, measured narration] Eighteen chairs around a horseshoe table, each carved with its keeper’s sign: a glove, a key, a lamp, a balloon, a button… [softer] One chair, small and newer, has a raindrop on it. On a slate by the door, the result of the vote is still written up in chalk.
+
+=== 1nz2un41fq4fqk narrator
+[quiet narration] The Mayor’s Office.
+
+=== 1u7pkac0pl323q narrator
+[quiet, measured narration] Shelves of ledgers bound in faded green, a desk with an inkwell shaped like a knot, and a window over the square. [lower] Everything is tidy except a teacup ring on the blotter — someone set a cup down here in a hurry and never came back for it.
+
+=== 1qhpnst12dzbgr narrator
+[quiet narration] Guest Rooms.
+
+=== 0ntgqvv1c63de9 narrator
+[quiet narration, a little uneasy] Two small rooms under the eaves, with one door between them standing open, and one door to the stairs — locked. Each room has a narrow bed, a jug of water and a round window. The fog outside is so thick the window looks painted white. [lower] A folded note has been pushed under the stairs door.
+
+=== 0fpqyy31ac3rxp narrator
+[warm, quiet narration] Two small rooms under the eaves of the Town Hall, side by side, with a door between them that you’ve propped open. Narrow beds, patchwork quilts, round windows looking out over the square and the clock tower.
+
+=== 0s472mn1853a4d narrator
+[quiet narration] The Two-Door House.
+
+=== 0cndguw0np74tc narrator
+[quiet, measured narration] A tall, narrow house split exactly down the middle. The left half is painted gray; its door has a glove-shaped knocker and a sign: {IDA — SINGLE GLOVES|Ida — single gloves}. The right half is painted the same gray, but its door has a knocker shaped like a drop earring: {MARGIT — SINGLE EARRINGS|Margit — single earrings}. The two halves are so alike they look like a house and its reflection. [slower, wistful] Neither door opens toward the other.
+
+=== 0y9hi0e0ijkiaq narrator
+[quiet narration] Ida’s Glove Shop.
+
+=== 1felbfr1f1evk7 narrator
+[quiet, measured narration] The glove shop: a wall of single gloves pinned like butterflies, a counter with a heavy ledger, a coat stand. A square hatch in the ceiling now hangs open, a ladder folded down from it.
+
+=== 1srr9t905j4wr3 narrator
+[warm, measured narration] A long, warm room whose whole back wall is gloves — single gloves, every one, pinned in rows like butterflies: wool, leather, lace, a child’s mitten, a gardening glove still with soil in its fingers. A heavy ledger sits on the counter. A coat stand by the door holds one long gray coat. A cord with a wooden bead hangs from a square hatch in the ceiling.
+
+=== 0rmyw7f05agqjd narrator
+[quiet narration] Margit’s Earring Shop.
+
+=== 1iflrv60qgzwky narrator
+[quiet, measured narration] The earring shop: velvet boards of single earrings glinting, a counter, a coat stand — the glove shop’s mirror image. The ceiling hatch hangs open, a ladder folded down.
+
+=== 0njlrfj07xvyy7 narrator
+[quiet, measured narration] This room is the glove shop’s reflection — the same counter, the same coat stand, the same square hatch in the ceiling with a cord and a wooden bead — except everything is the other way round, and instead of gloves the back wall is velvet boards of single earrings: pearls, hoops, a tiny silver moon, a clip-on daisy. [quieter] It’s very tidy and very quiet.
+
+=== 0j9rola0fgllyk narrator
+[quiet narration] The Shared Attic.
+
+=== 0hub1xo1v0imuo narrator
+[quiet, measured narration] One long attic runs over both halves of the house — the only room the sisters share. [lower] Dust lies thick everywhere except a path to an old trunk in the middle, under the ridge beam. Two hatches open in the floor: one down to gloves, one down to earrings.
+
+=== 0c92ujd121jvmn narrator
+[quiet narration] Booksellers’ Row.
+
+=== 0ngscfx1vw1dnl narrator
+[warm, measured narration] A crooked lane of bay windows. Most of the windows are dark, but the big barn at the north end has its doors open and spills light and the smell of old paper. West, a tea room with mismatched cups in the window.
+
+=== 0kty3h81hwp2uw narrator
+[quiet narration] The Bookbarn.
+
+=== 0b6dy860096vis narrator
+[hushed, somber narration] The Bookbarn is very still. Ansel has been laid on a bench among his books, under a quilt, his hat placed at his feet by someone who knew he would want it. [softer] Keepers have left small things beside him: a button, a coin, a single glove, a key.
+
+=== 0x95hmm06jzw7k narrator
+[warm, measured narration] A barn full of secondhand books, stacked to the rafters in towers that lean on each other for support. Every table is covered with the things Ansel has found inside them: pressed flowers, bus tickets, a lock of hair in wax paper, recipes, love letters, a dried four-leaf clover, all labeled in tiny writing. A ladder climbs to a loft. A blackboard by the door reads: {FOUND IN BOOKS — ASK|Found in books — ask}.
+
+=== 1vfinbo1koozv4 narrator
+[quiet narration] Bookbarn Loft.
+
+=== 0sfw6ny14q63es narrator
+[quiet narration, tightening] Ansel’s loft: a cot, a desk, a lamp. The desk has been cleared in a hurry by someone who knew what they were looking for — drawers half open, papers squared too neatly. [lower, hushed] A long, empty space on the shelf above the desk is the shape of one thick book.
+
+=== 0mtv73q04reit8 narrator
+[quiet, measured narration] Ansel’s loft is where he lives: a cot, a lamp, a desk, and one shelf of books he has kept for himself. [lower] A thick ledger with tabbed edges usually sits on that shelf — today the space is empty.
+
+=== 0547rml12k7yrz narrator
+[quiet narration] Maud’s Tea Room.
+
+=== 03v4d0i0gjlhfa narrator
+[warm, unhurried narration] A low room with no two chairs alike. On the counter, a brown teapot under a knitted cosy is always warm. A sign in looping writing reads: {TEA FOR THE TIP OF YOUR TONGUE|Tea for the tip of your tongue}. It smells of bergamot and something like a word you almost know. West, a doorway opens onto a room full of maps.
+
+=== 1mva6od0zzmxjp narrator
+[quiet narration] Odile’s Map Room.
+
+=== 0ak8joc1qe8caw narrator
+[quiet, measured narration] Maps cover every wall, all of the same countryside — [slower, wondering] and every one has a blank space in the middle exactly where you are standing. In the center of the room is a slanted light table, glowing from beneath, wide enough for two sheets laid side by side or one on top of the other.
+
+=== 0fdrony1mj6b36 narrator
+[quiet narration] Thimble Lane.
+
+=== 0esqhw51hhu3vd narrator
+[quiet, measured narration] A narrow lane where the houses are so close you could shake hands across it. West, a shopfront with a window full of buttons in jars. South, a stone hall whose door is studded with keyholes — dozens of them, in no pattern at all.
+
+=== 0e010tf1mfe5lh narrator
+[quiet narration] Nell’s Button Box.
+
+=== 0jnk4qn09mys47 narrator
+[warm, amused narration] Jars and jars of spare buttons, sorted by color, then size, then the number of holes, then something only Nell understands. A row of coats hangs on a rail, each missing a button or two. A brass sign: {EVERY BUTTON BELONGS TO SOMETHING|Every button belongs to something}.
+
+=== 0cihbgo104hoqe narrator
+[quiet narration] Pell’s Key Hall.
+
+=== 1bt7a991prgmhl narrator
+[quiet, measured narration] A cold stone hall hung with keys: big iron church keys, tiny diary keys, car keys from cars no one has heard of, hotel keys on wooden fobs. Every one is labeled {WITHOUT A LOCK|without a lock}. [softer] Over the fireplace, in a little glass case, a single key sits on red velvet, labeled differently: {FOUND ITS LOCK|found its lock}.
+
+=== 10ldq7n1sqkch7 narrator
+[quiet narration] The Bandstand.
+
+=== 1rolzeo0dwo8bq narrator
+[quiet, measured narration] A round bandstand with a peaked roof, painted green a long time ago. Instead of a band, a ring of tuned brass chimes hangs from the roof, each with a little hammer. A path leads east down to the river steps, and south to a parlor with a window full of half-finished jigsaw puzzles.
+
+=== 1cz5i720uyhw8i narrator
+[quiet narration] Hester’s Parlor.
+
+=== 14v8dc91uj77ap narrator
+[quiet, wistful narration] Every flat surface in the parlor holds a jigsaw puzzle, and every jigsaw puzzle is finished except for one piece. Sky with a hole in it. A cat with no left ear. A harbor missing its lighthouse. On the biggest table, an old picture of a village waits under a lamp.
+
+=== 0o11nu11bmjr93 narrator
+[quiet narration] The Weather Steps.
+
+=== 1veqc9a0ht9um8 narrator
+[quiet, measured narration] Wide stone steps run down to the river. On the top step, in chalk, Wren’s weather marks march in neat rows — little drops and lines and arcs, the newest ones at the bottom. The river goes by, brown and quick after last night’s rain.
+
+=== 1mzfvwq0cvgxdi narrator
+[quiet, measured narration] Wide stone steps run down to the river, worn into dips by a hundred years of people sitting on them. On the top step, in chalk, someone has drawn rows of tiny marks — drops, lines, arcs, little clouds. A path follows the river north toward the sound of rushing water.
+
+=== 1uncddh0tk2i9r narrator
+[quiet narration] The Millrace.
+
+=== 1uw81830i6czun narrator
+[quiet, still narration] The millrace channel lies almost still; the sluice gate is down, and the water stands patient behind it. North, the weir has gone quiet.
+
+=== 0nas6jr04n66cp narrator
+[quiet, measured narration] A stone channel carries the river fast and narrow past an old mill wheel that hasn’t turned in years. A rusted iron wheel controls the sluice gate. The race runs north into a weir, where Ambry’s river is combed through iron bars. A little footbridge crosses east into fog.
+
+=== 1dh7twv07rzhz7 narrator
+[quiet narration] The Footbridge.
+
+=== 127jmth0zbioqr narrator
+[quiet narration, a little eerie] A narrow wooden footbridge crosses the river and ends, on the far bank, at a wall of fog so close and so white you could lean on it. [softer] Tied to the rail are a dozen faded ribbons, the kind people leave for luck. A small balloon, long deflated, is snagged in the ribbons.
+
+=== 04hvdj11v7lns3 narrator
+[quiet narration] The Bottle Weir.
+
+=== 18tfhym1qeh2y6 narrator
+[quiet, measured narration] The weir: iron bars combing the river, racks of salvaged bottles along the bank, Silas’s little hut. The gap in the bars where a bottle was jammed is empty now. Beside the hut stands a flat stone with an iron clamp, worn smooth.
+
+=== 03ev51l0eoxqdn narrator
+[quiet, measured narration] The weir combs the river through iron bars, and everything the water carries stops here. Racks of bottles line the bank — hundreds, some green, some brown, all corked, each with a scroll of paper inside. [lower, intent] Down in the bars, below the rushing surface, something glints — a bottle jammed sideways, too deep and too fast to reach. Beside Silas’s hut stands a flat stone with an iron clamp.
+
+=== 1ulz5je0sy1n7i narrator
+[calm narration] The weir combs the river through iron bars, and everything the water carries stops here. Racks of bottles line the bank — hundreds, some green, some brown, all corked, each with a scroll of paper inside. A little hut is built entirely of driftwood. Beside it, a flat stone with an iron clamp.
+
+=== 0djykr9083xkwx narrator
+[calm narration] Lamp Lane.
+
+=== 0macpxi0lmdzoe narrator
+[calm narration] A long lane of iron lampposts — eleven of them, each with a glass lantern on top and a little ladder-rest for the lamplighter. The lamps are oil, lit by hand every evening and put out every morning. East, a shed smells of lamp oil. North, the lane climbs to a windy hill.
+
+=== 19ajgmv1ugpy9z narrator
+[calm narration] The Lamplighter’s Shed.
+
+=== 1ccrt9c171jzx0 narrator
+[calm narration] A shed of tins and wicks and glass chimneys, with a workbench and a peg for a pole. Everything smells of lamp oil. A ledger hangs on a nail: the lamplighter’s rounds, in pencil, every night for years. A back door opens onto the river path by the weir.
+
+=== 1gs0f4e1yvqnqe narrator
+[calm narration] Foot of the Clock Tower.
+
+=== 0n8fe0f1x02cxv narrator
+[slow, grave] The little door at the foot of the clock tower stands open. [hushed] Inside, at the bottom of the stone stairs, Ansel lies on his side as if he sat down to rest and tipped over. Someone has laid a coat over him. His face is peaceful. [pause] [quiet, measured] The stairs spiral up into shadow; a lamp hangs dark on a hook by the door.
+
+=== 1kre8u61bhklp2 narrator
+[calm narration] A small arched door at the foot of the clock tower opens on a round stone room. Narrow stairs spiral up into the dark. A lamp hangs on a hook by the door. North, behind the tower, a path leads to a squat building with a heavy double door.
+
+=== 07kmank1tvm0xu narrator
+[calm narration] Tower Stairs.
+
+=== 028zz5h19ppvlr narrator
+[calm narration] The stairs spiral up, narrow and steep, with a rope rail on the inside. The dust on the steps is a diary of footprints.
+
+=== 0zxphtg1pkws1m narrator
+[calm narration] The stairs spiral up, narrow and steep, with a rope rail on the inside. Dust lies thick on every step.
+
+=== 1ix3nrf11yqlsp narrator
+[calm narration] The Clock Room.
+
+=== 0gs25ap1xou2ix narrator
+[slow, solemn narration] The great clock ticks — slowly, solemnly, exactly one day behind. [calm narration] Its glass face fills one wall; you can see the square through the numbers, backwards. Below it, the tall pendulum case stands with its narrow door ajar, just wide enough for one person.
+
+=== 0yprioz09dtc93 narrator
+[calm narration] The great clock fills the room: wheels as big as cartwheels, a glass face that takes up one whole wall (you can see the square through the numbers, backwards), and a tall pendulum case with a narrow door, just wide enough for one person. A cot and a kettle in the corner say someone lives up here.
+
+=== 10573ko0g71eku narrator
+[calm narration] Inside the Clock Case.
+
+=== 11y0gjt13vj8ad narrator
+[hushed narration] You stand inside the pendulum case, in the dark, with the great brass pendulum swinging an inch from your nose. Through a slot of glass at eye level you can see out into the clock room — [slowly, wondering] except it isn’t quite the clock room. It’s the clock room one day behind, at whatever time the hands say. [calm narration] You can’t reach the hands from in here. Someone outside will have to set them.
+
+=== 0oc2psu0wgzmfc narrator
+[calm narration] The Belfry.
+
+=== 12we427033kzqf narrator
+[calm narration] Two bells hang in the belfry: a great dark one and a smaller bright one, each with its own rope dropping through a hole in the floor. Arches open on all four sides to the wind and the whole of Ambry. A wooden rail guards the open stairwell. Above, a thick oak beam holds the bells.
+
+=== 0jb6n4x0yriqbt narrator
+[calm narration] Keeping House Steps.
+
+=== 04dqasv1su3nut narrator
+[calm narration] The Keeping House’s double door stands open just wide enough for one person. Beside it, a brass plate is engraved with the catalog.
+
+=== 01nvvop1f4kfzd narrator
+[calm narration] A squat stone building with no windows at all. Its double door has two keyholes, one on each leaf, a full arm’s span apart. Over the door: [short pause] [reading, formal] {ONE AT A TIME, AND TWO TO WITNESS|One at a time, and two to witness.} [calm narration] A brass plate by the door is engraved with a catalog. Paths lead west to an orchard and east to a windy hill.
+
+=== 0d63kpd0ax1nf5 narrator
+[calm narration] The Keeping House.
+
+=== 0l4bory16a885w narrator
+[quiet, hushed narration] Inside, the Keeping House is one round room of shelves, each holding a single object under a glass bell — the first glove, the first key, the first coin, the first lost balloon, all the firsts of Ambry. [calm narration] In the middle stands a tall lectern with a locked lid. On the lid are four brass dials, each engraved with words.
+
+=== 07m6kjt1g8edzd narrator
+[calm narration] The Carving Orchard.
+
+=== 1lf0p9t0j0uosz narrator
+[warm, quiet] Old apple trees grow in crooked rows, and almost every one has names carved into its bark — initials, hearts, whole sentences, dates. In the middle stands an oak so old it has its own weather: the Old Oak. The ground is soft and the air smells of apples.
+
+=== 17qz8ua0hh98as narrator
+[calm narration] The Old Oak, Sunny Side.
+
+=== 1625tmq0iv1jqc narrator
+[warm, quiet] The south face of the Old Oak is warm and gold where the sun reaches it, and covered in carved names. High above, out of reach, a dark hollow opens in the trunk where a branch fell long ago. A path circles around the trunk to the shady side.
+
+=== 1akhxgc0pedjy4 narrator
+[calm narration] The Old Oak, Shady Side.
+
+=== 17e0o801tarl2c narrator
+[calm narration] The north side of the Old Oak is cool and mossy. Fewer names grow here, and the moss has tried to swallow some of them.
+
+=== 0mm2djf163p0gr narrator
+[calm narration] Windy Hill.
+
+=== 0cfk84z0p0otgz narrator
+[bright, amused] A bare green hill where the wind never stops. A long washing line runs between two posts, and pegged along it are hats — bowlers, sunhats, a wedding veil, a knitted bobble hat, a policeman’s helmet — all flapping like a row of happy birds. Up a wooden stair, a loft perches on stilts with a striped roof.
+
+=== 0j9ez7d0cdgx0h narrator
+[calm narration] Otto’s Balloon Loft.
+
+=== 1rka45601nuddo narrator
+[calm narration] A round wooden loft on stilts, open on all sides, its ceiling a crowd of balloons that have come down from somewhere: red ones, silver ones, one shaped like a fish, all softening slowly and tied to labeled strings. A brass telescope on a tripod points out over the village. You can see everything from here.
+
+=== 08nxx861rst7go narrator
+[calm narration] Far up on the hill, the glint of Otto’s telescope swings toward you and stops. [lightly amused] You’re being watched — kindly.
+
+=== 05uwyza1pk2dzk beatrix
+[grand, firm] Everyone is here. Tell them what you found. Tell it straight — that’s the only promise I ask of you.
+
+=== 12t3f4e0061it4 beatrix
+[grand, delighted] There you are! Both of you, at last — and on time, which in Ambry is practically a miracle. Here: press passes, one each — green for you, red for your partner. I wrote your names myself.
+
+=== 0c8f2ak1pn0xy0 beatrix
+[grand, delighted] There you are! Both of you, at last — and on time, which in Ambry is practically a miracle. Here: press passes, one each — green for your partner, red for you. I wrote your names myself.
+
+=== 0fomwro1k0xm6a beatrix
+[grand, certain] Now. Our story. Every keeper in this village looks after one thing the world has forgotten — gloves, keys, coins, balloons, the moment before rain. I want the world to meet them. Talk to them. Help them, if they’ll let you. Five keepers at least, and the story will write itself.
+
+=== 1xndbkr1w30n0x beatrix
+[grand, a little wry] And start with Ansel, at the Bookbarn. He knows everyone’s history better than they do. Sometimes better than they’d like.
+
+=== 0kz6gtf1erscgt beatrix
+[grand, wryly yielding] Well. You have made a council of me. Here — my key, for the left-hand lock. Pell keeps the other. I’ll stand back; this isn’t a door a Mayor should be seen to open.
+
+=== 0scee8u03hfwc8 beatrix
+[grand, subdued] Reporters. I’m so sorry you had to wake to this. Ansel — he must have slipped in the dark. Those stairs have been a disgrace for a hundred years.
+
+=== 0cdiz790fnldzr beatrix
+[grand, bright] Reporters! How is our story coming along?
+
+=== 0odfh6w1l1isws beatrix
+[grand, unhurried] Ambry is where forgotten things come to be looked after. Every one of us arrived here once, through the Gate of Two Stones, carrying something small, remembering very little. We were given something to keep. We kept it. That’s all a village is, in the end — people keeping things for each other.
+
+=== 0pdr9hv0mmca2b beatrix
+[grand, certain, like weather] Nothing is true in Ambry until two have seen it. It’s our oldest law. It’s why the gate has two stones and the Keeping House has two locks — and why I wrote to two reporters, not one. One person can be mistaken, or lie. Two people who don’t agree have to talk. And talking is how anything true gets found.
+
+=== 1er6kul0oftzw9 beatrix
+[grand, matter of fact] Nine to eight. A close thing. At the new moon, Odile will draw us onto the map. Some keepers are afraid — of being found, of being asked questions they don’t know the answers to. I promised them the world would meet us properly first. Hence: you.
+
+=== 0kg2mhe0fyz5li beatrix
+[grand, lightly mocking] “I’ll call you.” “Let’s have lunch.” “I’ll be right back.” The world makes a thousand promises a day and means none of them. I keep them. Every one. It’s more work than you’d think.
+
+=== 1i645js04d5ae0 beatrix
+[grand, warm, fond] Ansel keeps the things people leave in secondhand books. He reads everything twice. Lately he’s been reading things I wish he’d leave alone — but that’s Ansel. Go and see him.
+
+=== 16en69t1bli9xd beatrix
+[grand, low, insistent] Jonas found him at first light, at the foot of the stairs. Those stairs are steep and dark, and he was seventy-nine and stubborn. It was an accident. It must have been. [unsettled] I can’t think what else it could have been, and I’d rather not try.
+
+=== 0jvsxm614tc7ku beatrix
+[grand, composed] Asleep, in my rooms over the office, with my door shut. I’m afraid that isn’t very interesting.
+
+=== 08jt1sr00lhiql beatrix
+[grand, regretful] I’ve told you. I promised Ansel. I didn’t ask who he was meeting. I should have.
+
+=== 0ykmt3q0s501po beatrix
+[grand, reluctant, low] …No. Not for the Hush. Ansel asked me — in passing, over tea — to keep you in for the night, so that he could talk to someone before he talked to you. “It’s only fair she hears it first,” he said. I promised. I didn’t ask who. I’ve been asking myself ever since.
+
+=== 09hoqbx1r7h1b9 beatrix
+[grand, warm, certain] The Hush comes in thick at night, and the stairs are dangerous. I always lock the guest rooms for visitors. An old Ambry custom.
+
+=== 1gyafgl1dh4zhf narrator
+[quiet, observant] As she says it, Beatrix’s thumb finds the knot medallion on her chain and rubs it — [lower] the way people touch something they’re about to break.
+
+=== 13i5ehe0cdckvm beatrix
+[grand, solemn] You have it now. Keep it safe. I never read it — I promised him I’d never read his Index, and I haven’t.
+
+=== 14uwfv20rx5c30 beatrix
+[grand, caught out, quiet] …I took it. When I got there, before anyone, his hand was holding half a page. I didn’t want the whole village reading his secrets over his body. I didn’t read it. I promised him once I never would.
+
+=== 0kppy8906wwrfv narrator
+[calm narration] She takes a folded half-page from her coat pocket and gives it to you.
+
+=== 09ld9xs0wgpbn8 beatrix
+[grand, quiet, certain] Nothing. His hand was empty.
+
+=== 1r9jw5r0vrrv19 narrator
+[quiet, observant] Beatrix’s hand goes, just for a moment, to her coat pocket, and stays there.
+
+=== 0xxmt1u0hucz3e beatrix
+[grand, explaining] The Keeping House holds the firsts of Ambry, and the Book of Arrivals — everyone who ever came through the gate. It opens with two keys at once, and admits one person at a time, with another outside to witness. Don’t ask me who designed that. Someone with a very particular sense of humor.
+
+=== 0gpjd0c10pzyhk beatrix
+[grand, stricken, soft] Oh. Oh, Ansel. [pause] So that’s what it was. Not the map at all.
+
+=== 14aq7ju0bxqfqw beatrix
+[grand, politely puzzled] I’m not sure what to tell you about that.
+
+=== 0n9xfbg0zsy6lc beatrix
+[grand, quiet, resigned] Yes. That’s where it was torn from.
+
+=== 0c04e470hcfedv beatrix
+[grand, yielding, low] …All right. Yes. I took it from his hand. Half a page. I didn’t read it — I promised him I never would.
+
+=== 00vgg691iw3sun narrator
+[calm narration] She gives you the folded half-page from her pocket.
+
+=== 04lp4qn0wk8if3 beatrix
+[grand, airily dismissive] Paper tears, dear.
+
+=== 1r8n6hp1v9pj2h beatrix
+[grand, rueful, honest] You read my ledger. Of course you did; you’re reporters. Yes — I promised Ansel I’d keep you in, so he could talk to someone before he talked to you. I didn’t ask who. I wish to heaven I had.
+
+=== 1rx0kta1ht55xa beatrix
+[grand, firm, certain] I never read it. Not a word.
+
+=== 099c2z11r4vmqj beatrix
+[grand, quiet, sorrowful] Wren. Of course. [pause] Oh, Ida.
+
+=== 1lh1pje1hnbnpk beatrix
+[grand, mildly puzzled] I’m not sure what that tells me, dear.
+
+=== 173kc1s1bh2kic beatrix
+[grand, gracious] Go on. I’ll be here, keeping things.
+
+=== 06fo9eb0bunyrf ansel
+[thin, elderly, kindly, breathless] There you are — and the light’s going. Good. Listen: I have something for each of you. Read them tonight. Not before.
+
+=== 0qzfdwc1x4qdq2 narrator
+[calm narration] He gives one book to each of you — [quietly pointed] they are not the same book.
+
+=== 01vzoui0lytf3u ansel
+[elderly, kindly, breathless] Tomorrow at noon I’ll show you both everything. EVERYTHING. It will change your story. It may change Ambry. But I owe someone a conversation first.
+
+=== 0734zhy05pqkj0 narrator
+[calm narration] The Bookbarn door opens, and Beatrix sweeps in with a lantern. [quoting, grand, brisk] “Reporters! The Hush is coming in. Bed, both of you.” [calm narration] She walks you back across the square — the fog is thick and white and cold — and up to the guest rooms, and wishes you goodnight. [pause] [lower] You hear the key turn in the lock.
+
+=== 0zz1ldp1f8jual ansel
+[thin, elderly, welcoming] Ah — the reporters. Come in, come in; mind the stacks, they’re older than you.
+
+=== 0wmhzd614nzbim narrator
+[calm narration] He glances at the door, then leans close to you and lowers his voice.
+
+=== 1vzje5v0pmjvzt ansel
+[elderly, kindly, eager] I’m glad you came. I’ve found something — about all of us. [hushed] Not a word to Beatrix yet. Not yet.
+
+=== 1wt19xg0wf1uti ansel
+[thin, elderly, welcoming] Ah — the reporters. Come in, come in; mind the stacks, they’re older than you. Everything here was found in a book that someone gave away. Ask me about any of it.
+
+=== 1udbwpq0dtnor0 ansel
+[elderly, kindly, pleased] Back again? Good. Ask away.
+
+=== 12oum2s13xwf5e ansel
+[elderly, precise, wistful] People hide things in books — letters, flowers, tickets, money, hair. Then they give the book away and forget. I keep what they forgot. Every one of them was somebody’s moment once.
+
+=== 0p9uhfw1s3ghs6 ansel
+[elderly, precise, excited] Every keeper came through the gate with one small thing and no memory to speak of. Ida with a glove, Margit with an earring, Jonas with a lamp still lit. I’ve been… cross-referencing. You’d be amazed what turns up in secondhand books.
+
+=== 06hdfhp1jr787z ansel
+[elderly, kindly, discreet] An index. Of a kind. I’d rather not say until it’s finished — and until a certain person has heard it from me first. Come back at dusk, after you’ve met a few of us. Five, say.
+
+=== 17kd9zr1fvv3jz ansel
+[elderly, precise, firm] I voted for. Ambry shouldn’t be a secret. Though I begin to think the map is the least of what’s about to change.
+
+=== 1dmlx2v066vzed ansel
+[elderly, kindly, amused] Hester’s piece? Ha — I found a jigsaw piece in a history of county roads last spring. It shows a signpost. I meant to give it to her and forgot. Here.
+
+=== 0hjtka402oep98 ansel
+[elderly, kindly] I’m not sure what to tell you about that.
+
+=== 0hl5dje1xjvx6i ansel
+[elderly, kindly, amused] Interesting. Everything is, if you look twice.
+
+=== 0wzutt3100mia9 ansel
+[elderly, kindly, secretive] Come back at dusk.
+
+=== 0v1ua4h17a1fxv ida
+[soft, tired, emptied out] You don’t have to be gentle with me. [short pause] I wasn’t gentle with him.
+
+=== 0lgw48g1wn83km ida
+[soft, tired, careful] Reporters. It’s a sad morning. Ansel was kind to Wren. Was there something you needed?
+
+=== 1odyqvm0810opg ida
+[soft, tired, kind] Come in out of the cold. Every glove here is a stranger — none of them has a pair. Look as long as you like.
+
+=== 1gx283k1mhwk0w ida
+[soft, tired, gentle] Every glove that’s dropped on a bus, left on a fence post, kicked under a café table — eventually, one morning, it arrives here. Always at first light, always alone. I pin it up and write it in the ledger: the date, the hour, what it is. Nobody comes back for them. Somebody should at least write them down.
+
+=== 1h01t6j1075nav ida
+[soft, tired, tender] Wren came the way gloves come — in the rain, by herself, with one red mitten. She was three. I found her asleep on the Weather Steps. I keep her mitten in my apron pocket. I keep… I look after her. Until she’s remembered. That’s the rule.
+
+=== 0imjbww1555uyk ida
+[soft, tired, guarded] My sister. We came through the gate together, holding hands. We haven’t spoken in a year. She wants to know where we came from. I don’t. Some things are better unfound.
+
+=== 19ap4780ixlwvu ida
+[soft, tired, quietly firm] I voted against. Ambry is safe because no one can find it. Once you’re on a map, people come looking.
+
+=== 0gs0qij0s9b91n ida
+[soft, careful, caught out] …I went out. For a little while. I couldn’t sleep, and I walk when I can’t sleep. It rained. I came home. That’s all.
+
+=== 06711ri08h0ogu ida
+[soft, tired, too careful] Here, at home. I went to bed early. I always do.
+
+=== 0dodvle04prdmm narrator
+[quiet, observant] Ida tugs at the cuff of her left glove — black leather, new, nothing like the gray wool of the right one, or the gray wool of her coat.
+
+=== 13y82ez0cxnu3l ida
+[soft, tired, sad] He brought Wren books about weather. Every week, a new one. He was the only person in Ambry who read to her besides me.
+
+=== 1v9l4vo18agc5c ida
+[soft, frightened, urgent whisper] Please. Not here. Not where she might come in.
+
+=== 18gaoqj0vsxn3j ida
+[soft, tired, deflecting] Gloves come with the morning. You must have misread my writing. It’s gone very untidy lately.
+
+=== 1xczcao1pgmmk8 narrator
+[quiet, observant] Ida’s eyes go to the glove wall — to one spot on it — and come back much too quickly.
+
+=== 1wwt7xq1jntrls ida
+[soft, tired, wistful] I was nine. Margit was seven. I don’t remember anything before the gate, and I decided, long ago, that I didn’t want to. Margit never forgave me for that.
+
+=== 1wwivc512k4p75 narrator
+[hushed narration] Ida goes very still. When she speaks, it’s barely a whisper.
+
+=== 0cii1111oindf7 ida
+[soft, barely a whisper, shaken] Where did you get that? [pause] …No. Don’t tell me. I know where.
+
+=== 1yzbvsh1k8o3xh ida
+[soft, tired, careful] I’m not sure what to tell you about that.
+
+=== 0ng14o21yux4y0 ida
+[soft, tired, a little too light] Wool is wool, dear. Half the village wears gray.
+
+=== 1qpwj8q0wwehqo ida
+[soft, tired, guarded] That’s from my wall. Every glove on that wall arrived on its own.
+
+=== 0jegmc21fj647k narrator
+[calm narration] Ida looks at the lantern and doesn’t answer at all.
+
+=== 0sdedgh119oba7 narrator
+[quiet, gentle] Ida takes the page in both gloved hands and reads it twice, and her face crumples and smooths and crumples again.
+
+=== 16lwk0p1lpp6cd ida
+[soft, tired, barely holding together] They’re still looking. [pause] Nine years. [voice breaking] I thought — I thought only the forgotten came here.
+
+=== 0opdv3809lym28 ida
+[soft, tired, uneasy] Wren gave you her code? She must trust you. Be careful with that.
+
+=== 1b4kux00nrfey2 ida
+[soft, tired, careful] I’m sorry, I don’t know what that is.
+
+=== 0uoxhfe0ho5nha ida
+[soft, tired, kind] Mind the step.
+
+=== 1efcb3n02f6ynl margit
+[sharp, clipped] You came back.
+
+=== 1eyol8t0729x87 margit
+[clipped, hurt underneath] We haven’t spoken in a year. Since the vote. I wanted to know where we came from. She said we came from the gate and that was enough. I said it wasn’t. [bitter] And here we are — two shops, one house, two doors.
+
+=== 079h4qb06ued2n margit
+[clipped, low] She went out before the rain — I heard her door. She came back at twenty past twelve. Soaked. [hurt underneath] I looked out of my door, which I never do, and she was standing in the hall with one glove on, whistling that song she whistles to Wren — the way you whistle when you’re trying not to cry. [short pause] [flat, quiet] I didn’t say anything. We don’t, anymore.
+
+=== 1ux1jb70jiztyz margit
+[clipped, wistful] The attic is the only room we share. When we were girls we tied the two hatch cords together, so neither of us could go up without the other. [lower, uneasy] This morning, at dawn, I heard her pulling hers — alone, for a long time, until something gave. If you want to see what she put up there, you’ll need someone on each cord — one in her shop, one in mine. I won’t stop you.
+
+=== 0rf98nn1bh3gd7 margit
+[clipped, dry, guarded] Every earring that slips off on a dance floor, or down a drain. They arrive at first light, like everything else. I don’t write them down. I just remember them.
+
+=== 1khide71clhckt margit
+[clipped, curt] I’m not sure what to tell you about that.
+
+=== 145ysu10pp48b9 narrator
+[quiet, observant] Margit reads it twice. Her hand goes to her single earring.
+
+=== 0znjo621parqe8 margit
+[sharp voice, softening, stunned] “Holding hands.” [pause] I didn’t know that. I didn’t know she held my hand. [voice catching] She never told me that.
+
+=== 0lnrpf20bu98ik narrator
+[quiet, gentle] She looks up at you, properly, for the first time.
+
+=== 0wm5h5l1oblueb margit
+[sharp, clipped] Ask me what you came to ask.
+
+=== 0v8br1g0jdseei margit
+[clipped, low, reluctant] She took that out with her last night. It came back wet.
+
+=== 08jzl9h0rc8sej margit
+[clipped, curt] I don’t know about that.
+
+=== 0lr8kxn179yfbj narrator
+[calm narration] Margit doesn’t look up.
+
+=== 1slfx6f028bthh narrator
+[calm narration] Margit glances up from her velvet boards, then back down. She doesn’t speak to reporters. [softer, wistful] She barely speaks to anyone, these days.
+
+=== 0bcs3h51wnywnt odile
+[precise, dry] Reporters. Mind the light table; it’s the only one I have.
+
+=== 0ybm9v904zjwml odile
+[precise, dry] Every map of this county has a hole in it, and the hole is us. I keep the map that leaves Ambry out — I have a copy of every one. At the new moon I draw us in. Then I suppose I’ll keep something else.
+
+=== 116rn9l1ics6uf odile
+[precise, businesslike] My survey. Two sheets, drawn from two hilltops — the left half and the right. Each alone is nonsense. Here: one each. Lay them on the light table together — one of you to hold each, mind; they slip — and tell me if Ambry is where I think it is.
+
+=== 1b9ep3p0nlpvjb odile
+[precise, dry, reciting] Nine for, eight against. For: Beatrix, me, Ansel, Margit, Otto, Hester, Fitz, Lark, Tamsin. Against: Ida, Jonas, Maud, Pell, Clementine, Silas, Nell — and Bram, a day late. It’s on the slate in the council chamber, if you want to check my arithmetic.
+
+=== 0j8uygb0tx46cv odile
+[precise, quietly intent] The Hush is thinnest around the clock tower. That’s where the world almost remembers us. That’s where I’ll start the new map.
+
+=== 0btpbhf0a03jv1 odile
+[precise, crisp] Here, drawing, until two. I heard the bells at midnight. I put a pin in the tower on my map — I always mark where the Hush is thinnest — and went to bed. If you’re asking whether I went out: no. I don’t walk in the Hush. I can’t map it.
+
+=== 0s0rm7s1i19f4y odile
+[precise, dry, curt] I’m not sure what to tell you about that.
+
+=== 0xmhj230po2tvb odile
+[precise, dry, unimpressed] Hm. It doesn’t appear on any map I own.
+
+=== 1a04jyd162g92j wren
+[small, direct, worried] Is Ida going to be all right?
+
+=== 1ln2fgm0qusyne wren
+[direct, plain, solemn] Hello. Ansel’s dead. Everyone keeps saying it like I don’t know what it means. I know what it means.
+
+=== 1yota701xluplw wren
+[quick, bright, hushed] Shh. Don’t move. [short pause] — No. False alarm. It’s not going to rain for hours. Hello. I keep the moment before rain. Nobody else bothers.
+
+=== 00p8iiv1ux3t87 wren
+[bright, earnest] Right before it rains there’s a moment when everything goes quiet and waits. It’s the best moment there is and nobody notices it. I notice it. I write down every one, in my code, on the steps.
+
+=== 1mf3ees0lyu572 wren
+[quick, bright, businesslike] Signs. There’s an order to them. First the birds, then the trees, then your nose, then your ears — then the moment. If you can put them in order, I’ll teach you my code.
+
+=== 17eemeq120okuy wren
+[quick, conspiratorial] I gave the card to whoever got the signs right. Don’t lose it. Don’t show Ida, she’ll say I’m being dramatic.
+
+=== 1q31k8j0hr53nj wren
+[direct, warm] Ida looks after me. She found me. She sings me the going-to-sleep song, even though I’m twelve, because I asked her to never stop.
+
+=== 0vqn4uc1xtg8fy wren
+[direct, plain, flat] Same as everyone. Through the rain. I had one red mitten. Ida keeps it. I don’t remember before. Ida says I’ll go home when I’m remembered, and nobody ever is, so.
+
+=== 0885vm60zqn4rm wren
+[quick, defensive] …I wasn’t asleep. It was going to rain, and you can’t catch the moment from bed. I was here on the steps. [lower, uneasy] I saw a lantern go up the lane to the tower, just before the moment. I don’t know whose. I didn’t look. [upset] I don’t KNOW whose.
+
+=== 0g3qfk50ba8znb wren
+[quick, matter-of-fact] Asleep. In bed. I’m twelve.
+
+=== 0cflrx506nl0ax narrator
+[quiet, observant] Wren’s eyes go to the Two-Door House across the roofs, and then very quickly away. [short pause] The chalk in her hand snaps.
+
+=== 02g52f50ef88c1 wren
+[bright, pleased] It’s on the steps. You’d need the code. The moment last night was a good one. One of the best.
+
+=== 05ygptu1ys1ziq wren
+[a child, stunned, quiet] That’s — me? Somebody’s looking for me? Ida said I’d go home when I was remembered. Does this mean I — was I? Was I always?
+
+=== 0jjdamd1n59ht3 wren
+[quick, direct] I’m not sure what to tell you about that.
+
+=== 09o3pkp09vd17j narrator
+[calm narration] You whistle the tune Tamsin taught you. [short pause] Wren stares at you.
+
+=== 1lb593z0ht0d6t wren
+[a child, startled, sharp] That’s my going-to-sleep song. That’s Ida’s song. Nobody else knows it. Where did you hear that?
+
+=== 0guwnu00srxuqc wren
+[quick, urgent whisper] Put it away! Somebody’ll see.
+
+=== 1f1wtj80uarrcw narrator
+[calm narration] Wren reads it, lips moving. [short pause] Then she reads it again.
+
+=== 100f6x61b06bbg wren
+[a child, quiet, wondering] Our Wren. [voice catching] They wrote OUR Wren.
+
+=== 0j5p9vt1l4r15h wren
+[a child, caught, evasive] That’s… lots of people have lanterns.
+
+=== 1bgoc5l1fdfcmv wren
+[quick, dismissive] That’s not weather.
+
+=== 0k0zzy30cvyme1 narrator
+[quiet, somber narration] Jonas stands by the tower door with his cap in his hands.
+
+=== 1azoxu61ovuff8 jonas
+[steady, low, shaken] I found him. At first light. Putting out the tower lamp. Door was open, and him at the bottom.
+
+=== 1d4hhio0zrvsxw jonas
+[steady, low, courteous] Reporters.
+
+=== 0h5sdhs0qne3y6 jonas
+[steady, low, courteous] Mind the ladder. Every lamp on this lane, lit by hand, every night. Electric light is for people who don’t want to see the dark properly.
+
+=== 0q2ni8p1gi02yl jonas
+[steady, low, patient] There’s an order to it. Old wicking on this lane — light one, and its neighbors flicker on or off. You light them in a dance, or you’re here till dawn. Go on, try. Everyone thinks they can.
+
+=== 1n18fa800b9k36 jonas
+[steady, low, firm] I voted against. Put us on a map and the world comes in — with its questions, and its electric lights, and its people who want everything explained. Some things in Ambry should stay lit by hand.
+
+=== 1q8selb1w00n4d jonas
+[steady, low, somber] First light. I go round putting the lamps out, tower last. The little door was open. [short pause] He was lying at the bottom of the stairs. I laid my coat over him and ran for the Mayor.
+
+=== 0ei45c512cjq7t jonas
+[steady, low, weary] I’ve told you. Twenty past eleven, words with Ansel, out before the rain. Ten to twelve, lamp out, relit from the street — a lantern on the stairs. I should have gone in.
+
+=== 0i9p9vk1my8cv6 jonas
+[low, steady, giving way] …All right. I went in. Twenty past eleven. Ansel was up in the clock room already. We had words — about the map; I said things I’d give a lot to unsay. My coat caught on the latch going out; I heard something go. I was home before the rain — my coat was dry, ask Bram, he was snoring. Then at ten to twelve I came back past and the tower lamp was out. I relit it from the street with my pole. [hushed] There was a light on the stairs. A lantern, going up. [pause] I didn’t go in. [heavy, quiet] I should have gone in.
+
+=== 0oybrul0dgqct9 jonas
+[steady, low, guarded] Lit the tower lamp at eleven, same as always, with the pole, from the street. Never went in. Went home.
+
+=== 0gnj2vz0jhu4yp narrator
+[quiet, observant] Jonas’s hand goes to the front of his coat, to the gap where a brass button should be, and covers it.
+
+=== 15hni0s16zby0w jonas
+[steady, low, sheepish] Bram’s key? I borrowed it for the bridge lamp — same square shank, and mine’s worn round. Meant to take it back yesterday. Here. Tell him I’m sorry. Tell him… tell him I’m sorry about a lot of things.
+
+=== 140psqc0eedw4o jonas
+[steady, low, courteous] Oil can’s on the bench in the shed. Help yourself. Nothing in Ambry rusts that a lamplighter can’t loosen.
+
+=== 0eqchye1h3nlps jonas
+[steady, low, guarded] I’m not sure what to tell you about that.
+
+=== 1hwybyr034zwl3 jonas
+[steady, low, curt] Yes. Mine. I told you.
+
+=== 19u42r412jlw80 narrator
+[quiet, slow narration] Jonas looks at the button for a long moment.
+
+=== 1pm4y2o1hk8lea jonas
+[low, steady, cornered] …That’s mine. All right. I went in. Twenty past eleven. Ansel was up in the clock room. We had words, about the map. My coat caught on the latch going out. I was home before the rain — dry as a bone. But at ten to twelve I came back past, and the tower lamp was out. I relit it from the street. [hushed] There was a light on the stairs — a lantern, going up. [pause] I didn’t go in. [heavy, quiet] I should have gone in.
+
+=== 1lr52xi1rpvnva jonas
+[steady, low, guarded] Can’t help you with that.
+
+=== 1ourrei1fbsj5a bram
+[jovial, unhurried, muddled] Ah! The reporters. You arrived yesterday — or tomorrow — no, yesterday. Today. Something’s happened, hasn’t it. I’ll know all about it tomorrow.
+
+=== 0zlfmmj0yin85z bram
+[jovial, warm, unhurried] Ah! The reporters. Welcome, welcome. You arrived yesterday — well, today, for you. For me, you’ll arrive tomorrow. Tea?
+
+=== 0pbyp1j0jnaik1 bram
+[jovial, unhurried] Exactly one day behind, to the second. I keep it that way. Somebody has to keep yesterday — everybody leaves it behind so quickly. I live by it, mostly. It saves a great deal of worry. By the time anything happens to me, it’s already happened.
+
+=== 1w1y8b10dm2kxn bram
+[jovial, unhurried, fond] Ah. Step into the case while the clock runs, and you see this room as it was one day ago — at whatever time the hands say. One person in the case; it only fits one. Someone else on the lever outside to set the hands. You can’t reach them from inside. Very badly designed. I love it.
+
+=== 0322gow0qah0py bram
+[unhurried, subdued, rueful] Five past twelve. Clocks stop when they see something they’d rather not. And somebody has walked off with my winding key — the square one with the rag on the handle. Jonas borrows it for his lamps. Ask Jonas.
+
+=== 1l849ho1uexb28 bram
+[comfortable, unhurried, puzzled] Last night? You mean the night I haven’t had yet. I was asleep on my cot. I heard voices, I’ll grant you — but voices in my tower at night are always tomorrow’s voices, so I didn’t listen. Arguing at twenty past eleven: that was Jonas, he always argues at me in my sleep. Later, softer ones. A woman’s. Then the bells, and the clock stopped, and I slept like a stone.
+
+=== 0t2w7kw1tnrxyg bram
+[jovial, encouraging] It’s running. Go on, then. One in the case, one on the lever. Set the hands to the minutes that matter — you’ll have to work out which. Yesterday is very long if you try to watch all of it.
+
+=== 16jwn6p00mwjkl bram
+[jovial, puzzled] I’m not sure what to tell you about that.
+
+=== 0cy6bte00grt10 bram
+[jovial, delighted] My key! Use it, use it. The socket by the face.
+
+=== 0z8heqj0urb031 bram
+[jovial, unhurried] I’ll understand that tomorrow, I expect.
+
+=== 05lleq918jkeun maud
+[tiny, very old, sweet] Sit, sit. You have the look of someone with something on the tip of their tongue. Tea?
+
+=== 1nqdfh207xknwy maud
+[very old, vague, trailing] I keep the feeling of almost remembering. That moment when the name is right there — [short pause] and gone. Everyone has a hundred a day, and throws them away. I make tea from them. Drink a cup; it won’t give you the word, but it lets you stand next to it for a while.
+
+=== 1ntpt4v0z9e79p maud
+[very old, sweet, sad] Poor man. He always forgot something here.
+
+=== 1wtm6mq1m1x48m maud
+[very old, vague, remembering] He was here yesterday afternoon, with a ledger, writing and writing. Kept muttering “sixty-one, sixty-one.” He left his spectacles. He always forgot something. Take them — he’d want them with his books.
+
+=== 1tmwmqu13h6je4 maud
+[very old, content] Here, asleep in my chair, dear. I dreamed I almost remembered my mother’s name. That’s a good night, for me.
+
+=== 1yzfjk0005ptg0 maud
+[very old, dreamy, almost remembering] Oh — a kitchen. A yellow clock. Someone calling a name that was almost mine. [short pause] It’s always almost. I’ve made my peace with almost.
+
+=== 1k1yzi01ee91f8 maud
+[very old, vague] I’m not sure what to tell you about that.
+
+=== 19flrtm1ib8i76 maud
+[very old, sweet, fond] His. He’d read the label on a teabag if you let him.
+
+=== 1niii5d03jcanx maud
+[very old, vague, reaching] It’s on the tip of my tongue… [pause] [letting go] no. Gone.
+
+=== 0czvacw1931sre pell
+[quick, wiry, fidgety] Mind your feet; I drop keys. Everyone does. That’s rather the point.
+
+=== 0fo4kbi1ahkncs pell
+[quick, restless, tender] Every key whose lock is gone: the house sold, the car scrapped, the diary burned. The keys don’t know. They still think they open something. I keep them so they’re not alone.
+
+=== 1xz7i7d0tceb2x pell
+[quick, fidgety, proud] One day, forty years ago, a key in my collection turned out to fit something after all — the right-hand door of the Keeping House. The only key in Ambry that ever found its lock. I keep it under glass. It’s very proud.
+
+=== 1cqo2gp05s2lzx pell
+[quick, fidgety, challenging] My visitors’ box. Slide the blocks till the brass key gets out, and it opens. Most people give up. Most people are wrong to.
+
+=== 1d4ertc0bfsgsk pell
+[quick, restless, uneasy] “Lent — A.” Ansel borrowed the little key to the tower door the day before yesterday, to see the stars from the belfry, he said. Swore he’d bring it back. When I went past at dawn, that little door was standing open.
+
+=== 0twfqus0zuigu4 pell
+[quick, fidgety] I’m not sure what to tell you about that.
+
+=== 1g11i5u0z8yr9y pell
+[quick, fidgety, subdued] My tower key — he had it with him, then. I’ll take that back, thank you.
+
+=== 0ekogwf1hjqko7 narrator
+[calm narration] He hangs it on its hook, then opens the glass case and takes out the old key from its velvet.
+
+=== 0vf76tj03y3djd pell
+[quick, wiry, brightening] And you’ll want this. The Keeping House — right-hand door. Bring it back proud.
+
+=== 083k6lt1qk5xqf pell
+[quick, fidgety, brisk] Does it open anything? No? Then it’s not mine.
+
+=== 0vhb5w0046bs4u pell
+[quick, fidgety, sad] My tower key. So he had it with him. Thank you.
+
+=== 18czjgn1qipmnn narrator
+[calm narration] He hangs it on its hook. Then he goes to the glass case over the fireplace, opens it, and takes out the old key on its velvet.
+
+=== 1fum2is1jzvi1m pell
+[quick, wiry, brightening] You’ll want this, then. The Keeping House. The right-hand door. Bring it back proud.
+
+=== 1gn52yo0mssnsu clementine
+[cheerful, rosy, chatty] Hello, my loves. Don’t throw anything in — I’ve enough to count already.
+
+=== 149hfai060fzmw clementine
+[cheerful, warm] Every coin that’s ever been thrown into a wishing well, anywhere, for anything — eventually it comes here. I hear the wish as it lands. Never who. Only what. I write the wishes on the jars. I think somebody should know what everyone was hoping for.
+
+=== 0xvu8dy08c0qqq clementine
+[cheerful, encouraging] Bless you. The winch is a two-person job: one to turn the crank, one to catch the bucket on the other side before it swings. Go on — both of you at once.
+
+=== 0ix7fjq0d26jl6 clementine
+[chatty voice, lowered, serious] One. At ten past twelve, just after the bells. A coin came down hard — I heard it hit — and the wish was: [hushed, intense] {LET HER STAY|Let her stay}. [short pause] Just that. I don’t know who. I never know who. It’s on the jar downstairs; go and look, the cellar’s open.
+
+=== 1sny9kn0y3zfdf clementine
+[cheerful, apologetic] I’m not sure what to tell you about that.
+
+=== 1xhv1em1rzbca8 clementine
+[cheerful, shrugging] Not a coin, love. Can’t help.
+
+=== 0iems2k117e6my otto
+[dreamy, eager, calling] Visitors! Up here! Mind your heads — the balloons bruise.
+
+=== 1awjcfl00dbptd otto
+[dreamy, enthusiastic] Every balloon ever let go — on purpose, by accident, at a birthday, at a funeral — comes down here eventually. I keep them until they’re all the way soft. Then I let them go again, properly. Somebody should see them off.
+
+=== 1fjwh7d0wihnk9 otto
+[dreamy, eager] From here I can find anyone in Ambry who’s out of doors. Want proof? Send your friend outside somewhere — anywhere — and have them wave. Then use the telescope and find them.
+
+=== 0r0v9pi0r0cl0s otto
+[dreamy, distracted, recalling] I always watch before rain; that’s when balloons come down. About twenty to twelve, a lantern came out of the west side of the square — from the Two-Door House, I’d say — and went up the lane to the tower. Then the rain came and I lost it. At a quarter past twelve, a lantern was going along the millrace, toward the weir, and then back toward the square, fast. Same lantern? I couldn’t swear. Lanterns all look alike from up here.
+
+=== 1c8qw5d1c76cy1 otto
+[dreamy, vague] I’m not sure what to tell you about that.
+
+=== 1wck38h1hi29e5 otto
+[dreamy, warm, touched] Ellie, age eight. Oh, I remember that one — it came down on the bridge in a gale. Would you write back to her? When you’re home? Someone ought to. Tell her it came down safe.
+
+=== 1p7flfn1454ua7 otto
+[dreamy, distracted] Doesn’t float, does it? Not my department.
+
+=== 1o5z3zr0alvqbr hester
+[brisk, no nonsense] Come in. Don’t lean on anything. Every table in here is a puzzle with one piece missing, and I know which piece, and where it went, and I am patient.
+
+=== 1v0kfyw0h23buy hester
+[brisk, matter of fact] Every jigsaw piece that ever went under a sofa or into a vacuum cleaner — it comes here. I keep the puzzles they’re missing from, so they have somewhere to come home to.
+
+=== 01mpk3p0o5z86t hester
+[brisk, explaining] That one’s the oldest — Ambry, two hundred years ago, before the Hush. One piece is missing: the signpost on the road outside the gate. I’ve always wanted to know what it said. Ansel swore he’d seen it in a book once. Ask him. And try the puzzle if you like.
+
+=== 0lnp6bc18nj9f8 hester
+[brisk, curt] I’m not sure what to tell you about that.
+
+=== 0k0lwvk1b7lbq0 hester
+[brisk, suddenly delighted] Oh! Oh, that’s it — the signpost. Go on, put it in. You found it, you finish it.
+
+=== 0y6z5aa0pjvz4w hester
+[brisk, flat] That isn’t a jigsaw piece.
+
+=== 0yticn91janpwz silas
+[slow, gravelly, plain] Afternoon. Watch the bottles — some of them are older than the village.
+
+=== 0unx9xz0ysed6n silas
+[slow, gravelly, plain] Every message ever put in a bottle comes down this river, sooner or later. The weir catches them all. I read them. Somebody has to, or what was the point of writing?
+
+=== 0j5346e0jguoii silas
+[slow, gravelly, earnest] A bottle is opened by two hands that didn’t send it. Never alone. Somebody threw that message out hoping for SOMEONE, not someone in particular — so it ought to be heard by more than one. Want to try? There’s a fresh one in the clamp.
+
+=== 08oozdd1hkjrxd silas
+[slow, gravelly, serious] Something came down the millrace after midnight and jammed sideways in the bars. Green bottle — I saw the glint at dawn. Too deep and too fast to reach until the race is shut, and the sluice wheel’s rusted solid. Jonas has oil, if he’s speaking to anyone.
+
+=== 1f0fzel0b3w209 silas
+[slow, gravelly, grave] A page from a ledger, sent off down the river at midnight. Somebody wanted that gone from Ambry. Things that leave Ambry on the water are forgotten for good — that’s what they say. Somebody was counting on it.
+
+=== 1h9jze90h8mmi5 silas
+[slow, gravelly, plain] I’m not sure what to tell you about that.
+
+=== 00gb8991kz2gc1 silas
+[slow, gravelly, plain] That’s the one from the bars. Into the clamp with it, and two hands on the cork.
+
+=== 1skf0qo05fb8ve silas
+[slow, gravelly, flat] That’s never been in a river.
+
+=== 0ixuzor1as6vg1 nell
+[quiet, exact] Let me look at you. Coat: fine. Cuffs: fine. Second button down: loose. Sit; I’ll fix it while you talk.
+
+=== 0ay8y6y08q7rry nell
+[quiet, shy but exact] Every spare button that comes on a little card with a new coat — the ones everyone puts in a drawer and never uses. They come to me. And the ones that fall off and roll away. Every button belongs to something. My test: give each spare button back to its coat. Try the rail.
+
+=== 0upwjxs0ljetw8 nell
+[quiet, encouraging] Six coats, six buttons. Go on.
+
+=== 13ni2iv10ya57v nell
+[quiet, exact, confident] Thread tells you more than the button does. Waxed black thread — that’s a lamplighter, or someone who works with oil. Gray wool thread — that’s Ida, she sews her own coat with it. Horn toggles on fishing line — Silas. Don’t ever let anyone tell you a button is just a button.
+
+=== 0cxe3fu0sbins2 nell
+[quiet, shy, exact] I’m not sure what to tell you about that.
+
+=== 0of8x780xbhl6u nell
+[quiet, exact, examining] Brass, a stamped flame, waxed black thread through the shank. That’s Jonas — third button down on his lamplighter’s coat. [lower, careful] Torn off, not cut. He’ll want it back; he’s particular.
+
+=== 1sbblwe0cv368u nell
+[quiet, exact, examining] Gray wool, fine knit, good quality. Glove wool, not coat wool — look how tight the stitch is. [lower, careful] Ida has a wall full of it.
+
+=== 1mvs9f80kg3hj2 nell
+[quiet, shy, exact] Not a button.
+
+=== 1p9xacv01bf3mh fitz
+[young, fast, laughing] Hold onto your — oh, you aren’t wearing one. Sensible.
+
+=== 13ptnfy02l1ytm fitz
+[young, fast, breezy] Every hat the wind ever took — off a bridge, off a ferry, off a bride — the wind brings here eventually. I peg them out and air them. [laughs softly] No, I don’t wear one. It would feel like taking sides.
+
+=== 1v90jhs0simbom fitz
+[young, fast, urgent] The wind’s up and the posts are walking. If you each hold a post — east and west, both at once — I can re-peg the line before it all blows to the next county.
+
+=== 0q39fi41eib3cy fitz
+[young, eager, serious] You have it. Look after it.
+
+=== 0xrwlrw0zt8934 fitz
+[young, quick, subdued] One. On my line at dawn. A brown felt, wide band — Ansel’s. The wind was from the tower after midnight; I’d say it blew off the belfry. I don’t keep hats that belong to someone. You take it. Put it with him.
+
+=== 06prczk0nox694 fitz
+[young, quick, cheerful] I’m not sure what to tell you about that.
+
+=== 0imxhck0x6jvd8 fitz
+[young, quick, certain] Blew in from the tower side. I’d swear to it.
+
+=== 0rnui391237z0p fitz
+[young, quick, laughing] Can’t wear it, can’t peg it.
+
+=== 15ec6rl0yy1kzz lark
+[soft, gentle, wry] Hello. Careful where you lean — that tree has “{TOM 4 ANNA|Tom, four, Anna}” on it and Tom has never been seen again.
+
+=== 029hcbm1ixwzra lark
+[soft, thoughtful, kind] Every name anyone ever carved in a tree — “I was here,” “J + R,” a child measuring how tall — I keep them. The trees here grow the names in. I read them all every morning so none of them feels skipped.
+
+=== 1ld44gs1uuo7xu lark
+[soft, gently teasing] The oldest carving in the orchard is on the first apple tree. Two hundred years of bark has stretched the letters out of order. I know what it says. Do you?
+
+=== 0fo5cqa0ji4jl2 lark
+[soft, thoughtful, wistful] He came to the Old Oak last week with a ladder from the Bookbarn. I asked what he was carving. He said he wasn’t carving anything — he was keeping a promise to himself, high up, where the names grow.
+
+=== 08lc0aj12kchsb lark
+[soft, thoughtful, careful] Ida carved hers and Wren’s together on the sunny side of the Old Oak, the summer Wren turned nine — and the number nine beside it. Wren carved her own on the shady side the same day, by herself, with a kitchen knife. Ida was furious. It’s the only name carved twice on the whole tree.
+
+=== 0976xuj1xolvy5 lark
+[soft, gentle] I’m not sure what to tell you about that.
+
+=== 1v01vv80rpju4y lark
+[soft, thoughtful, helpful] “Where the names grow.” That’s the Old Oak — it’s what everyone calls it. Sunny side, south; shady side, north.
+
+=== 1a3brwr1xykojt lark
+[soft, gentle, plain] There’s no name on that.
+
+=== 0m4bv3r0tk7ihr tamsin
+[light, hushed] Shh — oh, it’s gone. Never mind. [bright, teasing] Hello! That was a tune someone whistled once in {1932|nineteen thirty-two}, waiting for a bus.
+
+=== 1o0z0tw0oxrr28 tamsin
+[light, teasing] Everyone whistles a tune now and then that they made up on the spot and never whistle again. They float off. I catch them. Listen — I’ll whistle one, and you play it back on the chimes. Go on.
+
+=== 15r67yx0v691vh tamsin
+[light, quieter] One. Just before the bells — someone near the tower whistled a little rocking tune, very softly, the way you whistle to keep your nerve. I caught it. I can whistle it for you — play it back on the chimes and you’ll have it too.
+
+=== 09j28nz1sqi2cl tamsin
+[light, teasing] I’m not sure what to tell you about that.
+
+=== 0f5vneo1fn74ju tamsin
+[light, playful] Hum it to me, maybe?
+
+=== 0rz8ebv0m8ydr3 tamsin
+[light, pleased] Lovely. Never whistle it again — that’s the rule.
+
+=== 1fid17o01s2suq narrator
+[calm narration] The last ring grinds into place. For a moment nothing happens — [hushed, wondering] then letters rise out of the blank stone face as if they had always been there: {AMBRY ↑|Ambry}. [calm narration] North, the fog draws back from a path between birches.
+
+=== 0s7a9211qkx13p narrator
+[calm narration] You walk the birches in order — eye, split, ribbon, youngest — and pass the whispering tree without listening. [lightly amused] Behind you, the trees step politely aside. A pale path runs north to two standing stones.
+
+=== 1l3gtif1ot6al7 narrator
+[hushed narration] Far across the black water, a lantern swings. The rope across the river creaks, and the flat ferry comes nosing out of the fog toward you — no ferryman, only the rope, pulling itself. You can board it now: go north.
+
+=== 09q813x1a8gxr3 narrator
+[calm narration] Glove, key, coin — each stone holds firm under your foot, and the others tip and splash behind you. You reach the far side of the reeds dry. North, the path climbs to a gate between two standing stones.
+
+=== 1on06yr1ymmd79 wren
+[quick, bright, delighted] Yes! That’s it exactly. Nobody ever gets the ears.
+
+=== 0dfrplw1rpz7x6 narrator
+[warm, quiet] She digs in her raincoat pocket and gives you a postcard covered in tiny drawings.
+
+=== 0g57wse1hudvoe wren
+[bright, proud] My rain code. Every letter is a kind of weather. Now you can read my log — but don’t show Ida.
+
+=== 12dobd81ipzojg narrator
+[warm, quiet] One by one, the lamps of Lamp Lane catch and hold.
+
+=== 05tlit51a4ewet jonas
+[steady, low, dry, impressed] Well. Most people end up with every other lamp lit and a face like a wet Sunday. Put that in your paper: the lamplighter was impressed. [short pause] Once.
+
+=== 11ytiyv1gl3y4z narrator
+[calm narration] The last chime rings out over the bandstand.
+
+=== 15wlchh1kys0jf tamsin
+[light, delighted] Oh — you caught it! That one won’t ever be whistled again, you know. Except by you, now. Keep it.
+
+=== 10pu5bk1ukecdg narrator
+[soft, gentle narration] The tune rocks out over the bandstand and settles, low and soft.
+
+=== 1uung2806iktd8 tamsin
+[light voice, gone serious] That’s it. That’s the one. Somebody whistled that to keep their nerve. [gentle] It’s a going-to-sleep song — you can hear it. Somebody sings it to a child.
+
+=== 03ydent176bsz9 narrator
+[calm narration] You read Wren’s row for last night: {STILL AT ELEVEN FORTY|Still at eleven forty.} [slower, tightening] Under it, more marks you can read now: {RAIN AT ELEVEN FORTY ONE|Rain at eleven forty-one.} And a last little row, squeezed in: [hushed] {A SONG ON THE WIND AT TWELVE|A song on the wind at twelve.}
+
+=== 1mbf6jg04nh202 narrator
+[quiet, observant] You unpin it: a woman’s left glove of fine gray wool, the forefinger torn open at the tip. [lower, hushed] A little piece of it is missing.
+
+=== 1nh1md10ezth3d nell
+[quiet, shyly pleased] Six for six. Thread tells you more than the button does, mind. Waxed black thread is a lamplighter. Gray wool thread is Ida, she sews her own coat. If you ever find a button where it shouldn’t be — bring it to me.
+
+=== 16riwic1u81y3c narrator
+[calm narration] The brass block slides free, and the lid of the box springs up an inch.
+
+=== 0q5xe4x0x94zmf pell
+[quick, fidgety, delighted] Out it comes! Most people give up. Inside? Oh — nothing. It’s a box of keys without a lock, for a key without a lock. [laughs softly] I just like the getting-out.
+
+=== 052uhff0ay8d2r narrator
+[calm narration] The last piece clicks home: a painted signpost on the road outside the gate. [short pause] {AMBRY 1 MILE|Ambry, one mile.}
+
+=== 12rtusw1hj266y hester
+[brisk voice, softened, moved] There. Two hundred years I’ve wondered what it said. We were on the map once. Somebody pointed the way.
+
+=== 0ofl01s12uq8as lark
+[soft, hushed, reverent] “Remember us.” Carved just before the Hush came down. Somebody knew it was coming. I read it every morning first, so it’s never skipped.
+
+=== 0ddiyhu0joic1e narrator
+[calm narration] The dial clicks, and the lid lifts. Inside, wrapped in oilcloth: a thick ledger with tabbed edges, every page written in a scramble of letters. [short pause] [hushed] Ansel’s Index.
+
+=== 0f059li0p2wzgi narrator
+[calm narration] With the fold in mind, the Index reads as easily as a letter. Sixty entries, one for each keeper, each with a clipping or a note found in some old secondhand book: a schoolteacher in a town by the sea, whose pupils moved away and forgot her; a ferryman whose river was bridged; two little sisters from a mill that closed. [softer, wistful] People the world simply stopped thinking about, one by one, until they walked through the fog and found Ambry.
+[pause] [hushed, tightening] Every keeper was forgotten. [short pause] All but one. {Entry No. 61|Entry number sixty-one} has been torn out. Only the stub is left.
+
+=== 12sghtq1715xuy narrator
+[calm narration] The last dial clicks and the lectern lid lifts on a long sigh of old air. [hushed] Beneath it lies the Book of Arrivals.
+
+=== 0tki26p12lug11 narrator
+[calm narration] Two hands, two stones. The stones grow warm, then hot — [hushed, wondering] and with a sound like a long-held breath let out, the iron gate swings open by itself.
+[slow, dreamy narration] You walk through it side by side, into fog so thick you can only see each other. Somewhere ahead, a lantern; a tall woman’s voice saying [quoting, grand, warm] “At last! At last — come in out of the Hush”; [slow, drowsy narration] stairs; two narrow beds. You are asleep before you can be surprised by any of it.
+
+=== 0qbxye702d56rp narrator
+[drowsy narration] You lie in the dark listening to the fog press against the window. [hushed] Some time before midnight — you couldn’t say exactly when — a light moves in the white: a single lantern, going up the lane toward the clock tower. [calm narration] Then rain, sudden and loud on the roof. Then the bells, twelve strokes, so close the window hums. [drowsy, fading] You fall asleep somewhere around the ninth.
+
+=== 0fozp381b6k6gm narrator
+[drowsy narration] You lie in the dark listening to the rain arrive all at once on the roof. [hushed, tender] Under it, from somewhere below, someone is whistling — very softly, a slow rocking tune, the kind you’d sing to a child. [calm narration] Then the bells drown it out: twelve strokes, close enough to feel. [drowsy, fading] You fall asleep before the last one fades.
+
+=== 18colbe196qn22 narrator
+[bright, amused] Crank and catch: the bucket comes up brimming with coins and streaming water, and Clementine claps.
+
+=== 077rgf60fkhi3m clementine
+[cheerful, bubbling, eager] Every one a wish! Listen —
+
+=== 1ajflfb07uozxp narrator
+[quiet, amused] She holds a coin to her ear.
+
+=== 0fistj602r83jk clementine
+[cheerful, tender, reading] “That he calls.” Nineteen eighty-one. I hope he did. Somebody should know what everyone was hoping for. Put that in your story.
+
+=== 1hy2kdz0sn3xpn narrator
+[calm narration] Two cords, pulled at once on either side of the Two-Door House. Overhead, two hatches unlatch together with a double clack, and two folding ladders swing down — one into the glove shop, one into the earring shop.
+
+=== 0nw31qz1l33wy5 narrator
+[calm narration] Two sheets on the glowing table, held flat by two pairs of hands — [hushed, wondering] and the lines join. A river. Roads that end in nothing. A cluster of little crosses that is a village. A clock tower. [slower, tightening] And around the tower, a dotted ring.
+
+=== 1ewtmsw1or344m odile
+[precise, quietly moved] There. Ambry — exactly where I thought, and where nobody has drawn it for two hundred years. That ring is where the Hush is thinnest. That’s where the world almost remembers us.
+
+=== 13h0cm30egwmhz narrator
+[brisker narration] The sluice gate sinks; the race goes still and silver. Down among the bars, with the water stopped, the green bottle is right there. A wet arm, a grab — and it’s out. [lightly amused] The wheel is let go, and the river comes back roaring as if nothing happened.
+
+=== 0suk3820jni31q narrator
+[calm narration] Two hands on the cork, neither of them the sender’s. It comes free with a soft pop and a breath of river air. [hushed] Inside: a page torn across the middle — the bottom half — damp, the ink feathered but readable.
+
+=== 1lomngo1xyekrs narrator
+[quiet, amused] You each take hold of the cork of Silas’s practice bottle and pull together. Pop. [calm narration] Silas unrolls the note inside and reads it aloud:
+[quoting, slow and plain] “To whoever finds this — I was happy today. That’s all. Nobody needs to write back. — R., {1952|nineteen fifty-two}.”
+
+=== 01ignnv0cdhs8j silas
+[slow, gravelly, quietly moved] Seventy years on the water, to tell someone that. [short pause] Worth every mile.
+
+=== 07pwccd1jxlonf narrator
+[calm narration] You pull together. [fuller, rising] The great bell and the small one speak at once — a deep note and a bright one, braided — and the sound rolls out over Ambry, over the roofs and the river and the hill: [slower, grave] the call that comes about once in a lifetime.
+[pause] [quiet narration] By the time you’re down the stairs, the square is filling with lanterns.
+
+=== 0cj8cap06suejd narrator
+[tense, careful narration] One of you braces against the rail and holds on; the other leans out over the drop, fingers stretching — [short pause] and pinches the scrap of gray wool free of its splinter.
+
+=== 1nt3hnm0mtzy7o narrator
+[calm narration] Two keys turn at once. Something heavy inside the doors gives way, and the Keeping House opens — just wide enough for one person at a time.
+
+=== 0d35xiq1k1ns8w narrator
+[quiet, careful narration] One of you laces their fingers into a step; the other climbs — a knee on a shoulder, a hand on the bark — and reaches into the hollow. [hushed] Fingers close on something cold and flat: a tin box.
+
+=== 1x9z5gx0qv4z5r narrator
+[bright, amused] You each brace a post against the wind while Fitz darts along the line re-pegging hats — bowlers, berets, a straw boater, a bishop’s mitre.
+
+=== 0wpqf0i1biezpe fitz
+[young, fast, laughing] Don’t ask about the mitre. Thank you! Nobody ever helps with the hats.
+
+=== 1ms4v9g0hltl2g narrator
+[slow, grave] Ida steps out of the crowd. She takes off her one black glove, folds it, and puts it in her pocket, [quieter] as if she has finished with it.
+
+=== 0op9yfl005kiqf ida
+[soft, tired, finally steady] It was me. [pause] Ansel asked me to meet him in the tower at midnight. He said he owed it to me to hear it first. He showed me the page — Wren’s page. [voice tightening] Her mother and father have been looking for her for nine years. Every autumn, the same notice.
+
+=== 0y9mc371avbmlb ida
+[soft, tired, low] I thought only forgotten things came to Ambry. I thought she was mine to keep because nobody wanted her back. [short pause] I was wrong. [anguished] And he was going to tell the world, and the world would come and take her.
+
+=== 15axh0z0ohycz7 ida
+[soft, shaking, reliving it] I grabbed for the page. He held on. We were at the top of the stairs and the bells were going and I couldn’t hear myself think. [breaking] It tore — and he stepped back — [pause] [barely a whisper] and there wasn’t any floor where he stepped.
+
+=== 1kkl91m0jewcqe ida
+[soft, tired, raw but steady] I didn’t push him. I want you to know that, and I want you to know I understand it doesn’t make it better. [pause] [exhausted] I ran with my half. I wished on a coin that she could stay. I sent the page down the river so the world would never read it. I hid my lantern in the attic and wrote my own glove into the ledger, [quieter, broken] because I couldn’t think where else to put it.
+
+=== 0pgjt7c0y36v5g narrator
+[slow, grave] Wren has come to the front of the crowd in her yellow coat. [softer, tender] Ida looks at her, and for a moment can’t speak at all.
+
+=== 07045r91pzulut ida
+[soft, tender, tearful] You were never forgotten, love. You were lost. [short pause] That’s different. [voice breaking] That’s so much better.
+
+=== 1sx7tnx15430g5 wren
+[a child, small, hopeful, fragile] Will you come too?
+
+=== 14jqfh61qk0tl2 narrator
+[hushed, slow narration] Nobody in the square says anything for a long time. [pause] Then Beatrix clears her throat, gently.
+
+=== 07zucvn17jlqkj beatrix
+[grand, gentle, steadying] That’s for tomorrow. [short pause] Tonight, two reporters have a story to decide. Nothing is printed in Ambry unless both of them sign.
+
+=== 0m5vrml19it81t narrator
+[warm, unhurried] You print Ambry’s story — and you leave the last pages blank, one for each keeper, to fill in their own words.
+They write slowly and carefully, the way keepers do. [quieter, grave] Ida writes hers in one sitting and doesn’t spare herself. [warm narration] The issue sells out twice. At the new moon, Odile draws Ambry onto the map, and the first people up the Old Road are a man and a woman from Hollin Moor, holding hands, [slower, tender] carrying one small red mitten.
+
+=== 0rv55og1sziwbm narrator
+[warm, unhurried] Wren goes home. [gently amused] She is twelve and she has a great deal to say about it, and in the end she chooses both: [warm, wistful] Hollin Moor in the winter, and the Weather Steps every summer, waiting for the moment before rain.
+[measured, grave narration] The Council of Keepers meets for a long night, and decides that Ida will keep Ansel’s found things now, in the Bookbarn — every letter, ticket and pressed flower a book was ever trusted with — [softer, gentle] and that keeping them carefully is how she will say sorry, every day, for as long as it takes.
+
+=== 0yvsij30ufu22z narrator
+[warm, gentle narration] Margit and Ida speak again. It starts with one sentence, said up through the attic hatch, and it goes on from there.
+
+=== 04xxkx9078qk7p narrator
+[warm, unhurried] And on the slate in the council chamber, under the vote, Beatrix chalks one more line: [reading, warm] {THE REPORTERS CAME, AND STAYED UNTIL IT WAS TRUE|The reporters came, and stayed until it was true.}
+[pause] [quiet, warm, final] Nothing is true in Ambry until two have seen it. [short pause] You both did.

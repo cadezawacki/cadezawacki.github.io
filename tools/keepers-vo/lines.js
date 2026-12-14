@@ -15,14 +15,19 @@
  *          catches text a story builds in code: a confession, an ending)
  *   probe  at every step of those playthroughs: greeting, asking (watched and
  *          not) and showing things to whoever is in the room
- * A line with a player's name in it can't be recorded ahead of time; those are
- * counted and left to the game's own voices. */
+ * A line with a player's name in it is recorded with "you" and "your partner"
+ * where the names go (keepers-voice.js: unname()), which is how the game looks
+ * for it; and where the partner is the story's own (a practice partner), with
+ * that name too. A line built around anything else that changes ("{it}") can't
+ * be recorded ahead of time: those are counted and left to the game's own voices. */
 'use strict';
 var path = require('path');
 var DIR = path.join(__dirname, '..', '..', 'txt', 'widgets', 'keepers') + path.sep;
 var KV = require(DIR + 'keepers-voice.js');
 
 function storyFile(id) { return DIR + (id === 'ambry' ? 'keepers-story.js' : 'keepers-story-' + id + '.js'); }
+// the tests that play a story through (the first story's are the engine's own)
+function testFile(id) { return DIR + (id === 'ambry' ? 'keepers-engine.test.js' : 'keepers-story-' + id + '.test.js'); }
 function arr(x) { return x == null ? [] : Array.isArray(x) ? x : [x]; }
 
 function linesOf(id, opts) {
@@ -32,17 +37,46 @@ function linesOf(id, opts) {
   var npcs = STORY.npcs || {};
   var out = new Map(), named = new Map();
 
-  function add(who, text, from) {
-    text = String(text == null ? '' : text);
+  var bot = STORY.bot || null, OTHER = { A: 'B', B: 'A' };
+  var STAND = { A: 'Aqxa', B: 'Bqxb' };   // stand-in names, to see where a line names a player
+
+  function put(who, text, from) {
     var said = KV.clean(text);
     if (!said || !/[A-Za-z0-9]/.test(said)) return;
-    if (/\{(me|them|A|B|Me|Them|npc|it|It)\}/.test(text)) { named.set((who || '') + '|' + said, { who: who, said: said, from: from }); return; }
     var key = KV.key(who, text), e = out.get(key);
     if (e && (e.who !== who || e.said !== said)) throw new Error('two lines share the key ' + key + ': ' + JSON.stringify([e.said, said]));
     if (e) { if (e.from.indexOf(from) < 0) e.from.push(from); }
     else out.set(key, { key: key, who: who, text: text, said: said, from: [from] });
   }
-  function msg(m, from) { var l = KV.lineOf(m, npcs); if (l) add(l.who, l.text, from); }
+  // `to`: who the line is shown to ('A' or 'B'), where the story says; otherwise either may see it
+  function add(who, text, from, to) {
+    text = String(text == null ? '' : text);
+    if (/\{(npc|it|It|item)\}/.test(text)) { var said = KV.clean(text); if (said) named.set((who || '') + '|' + said, { who: who, said: said, from: from }); return; }
+    if (!/\{(me|them|A|B|Me|Them)\}/.test(text)) { put(who, text, from); return; }
+    (to ? [to] : ['A', 'B']).forEach(function (X) {
+      var O = OTHER[X];
+      var t = text.replace(/\{(me|them|A|B|Me|Them)\}/g, function (_, k) { k = k.toLowerCase(); return STAND[k === 'me' ? X : k === 'them' ? O : k.toUpperCase()]; });
+      put(who, KV.unname(t, STAND[X], STAND[O]), from);
+      if (bot && bot.player === O && t.indexOf(STAND[X]) < 0) put(who, t.split(STAND[O]).join(bot.name), from);
+    });
+  }
+  // `g`: the game a message came out of, whose players have names
+  function msg(m, from, g, to) {
+    var l = KV.lineOf(m, npcs);
+    if (!l) return;
+    if (g && (m.to === 'A' || m.to === 'B')) {
+      var X = m.to, O = OTHER[X], P = g.state.p, pf = g.state.pf || {};
+      var isBot = function (pl) { return !!(bot && bot.player === pl && pf[pl] && pf[pl].bot); };
+      if (isBot(X)) return;   // the practice partner's own side of things: nobody hears it
+      var u = KV.unname(l.text, P[X].name, P[O].name);
+      if (u !== l.text) {
+        put(l.who, u, from);
+        if (isBot(O) && KV.unname(l.text, null, P[X].name) === l.text) put(l.who, l.text, from);
+        return;
+      }
+    }
+    add(l.who, l.text, from, to);
+  }
 
   // ---- 1. the story's own text
   // a text as the engine's emit() cuts it; `scene`: its narration is read aloud
@@ -52,14 +86,19 @@ function linesOf(id, opts) {
     if (typeof t === 'object') return Object.keys(t).map(function (k) { return t[k]; }).filter(function (x) { return typeof x === 'string'; });
     return [String(t)];
   }
-  function emit(text, scene, vo) {
+  function emit(text, scene, vo, to) {
+    // a text keyed by player ({ A: …, B: … }) says who each wording is for
+    if (text && typeof text === 'object' && !Array.isArray(text)) {
+      Object.keys(text).forEach(function (k) { if (typeof text[k] === 'string') emit(text[k], scene, vo, k === 'A' || k === 'B' ? k : to); });
+      return;
+    }
     variants(text).forEach(function (t) {
       var lines = t.split('\n'), buf = [];
       var spoken = lines.some(function (l) { var m = l.match(/^@([a-z0-9_]+):/); return !!m && !!npcs[m[1]]; });
-      var narr = function () { var s = buf.join('\n').trim(); buf = []; if (s && (scene || spoken)) msg({ k: 'narr', vo: vo || 'scene', text: s }, 'story'); };
+      var narr = function () { var s = buf.join('\n').trim(); buf = []; if (s && (scene || spoken)) msg({ k: 'narr', vo: vo || 'scene', text: s }, 'story', null, to); };
       lines.forEach(function (l) {
         var m = l.match(/^@([a-z0-9_]+):\s*(.*)$/);
-        if (m && npcs[m[1]]) { narr(); msg({ k: 'npc', npc: m[1], text: m[2] }, 'story'); } else buf.push(l);
+        if (m && npcs[m[1]]) { narr(); msg({ k: 'npc', npc: m[1], text: m[2] }, 'story', null, to); } else buf.push(l);
       });
       narr();
     });
@@ -71,6 +110,7 @@ function linesOf(id, opts) {
     arr(r).forEach(function (x) {
       if (typeof x === 'string') { emit(x, scene); return; }
       if (!x || typeof x !== 'object') return;
+      if (bot && x.if === bot.player + '.bot') return;   // only ever shown to the practice partner
       emit(x.say, scene); emit(x.them, true); emit(x.all, true);
       if (x.lie) { if (x.tell) variants(x.tell).forEach(function (t) { msg({ k: 'tell', text: t }, 'story'); }); else anyLie = true; }
       if (x.then) rules(x.then, scene);
@@ -98,7 +138,7 @@ function linesOf(id, opts) {
   each(STORY.features, function (f) { rules(f.desc, false); each(f.verbs, function (v) { rules(v, false); }); });
   each(npcs, function (n, nid) {
     if (!n.greet && !n.topics && !n.shows) return;   // someone who is only spoken of
-    if (n.greet) rules(n.greet, true); else msg({ k: 'npc', npc: nid, text: 'Hello.' }, 'story');
+    if (n.greet) rules(n.greet, true); else if (!(n.talk && n.talk.no)) msg({ k: 'npc', npc: nid, text: 'Hello.' }, 'story');
     each(n.topics, function (tp) { rules(tp.say != null || tp.do || tp.lie ? tp : tp.rules, true); });
     if (n.topics || n.unknown) { if (n.unknown) rules(n.unknown, true); else msg({ k: 'npc', npc: nid, text: 'I’m not sure what to tell you about that.' }, 'story'); }
     each(n.shows, function (v) { rules(v, true); });
@@ -111,6 +151,8 @@ function linesOf(id, opts) {
   each(STORY.puzzles, function (p) { rules(p.solve, true); });
   each(STORY.verbs, function (v) { rules(v, false); });
   each(STORY.scripts, function (s) { rules(s, false); });
+  // text a story puts together in code, listed for this: { A: [...], B: [...], any: [...] }, by who it is shown to
+  each(STORY.spoken, function (list, k) { arr(list).forEach(function (t) { emit(t, true, null, k === 'A' || k === 'B' ? k : null); }); });
   each(STORY.holds, function (g) { rules([{ all: g.all, say: g.say, them: g.them }], false); rules(g.no, false); if (g.wait) emit(g.wait, false); });
   if (STORY.accuse) rules(STORY.accuse.reveal, false);
   if (STORY.choices) rules(STORY.choices.done, true);
@@ -122,10 +164,10 @@ function linesOf(id, opts) {
   E.Game.prototype.add = function () { if (games.indexOf(this) < 0) games.push(this); return Add.apply(this, arguments); };
   var exit = process.exit, log = console.log, err = console.error;
   process.exit = function () {}; console.log = function () {}; console.error = function () {};
-  try { require(storyFile(id).replace(/\.js$/, '.test.js')); }
+  try { require(testFile(id)); }
   finally { process.exit = exit; console.log = log; console.error = err; E.Game.prototype.add = Add; }
   games = games.filter(function (g) { return g.story === STORY; });
-  games.forEach(function (g) { g.log.forEach(function (m) { msg(m, 'play'); }); });
+  games.forEach(function (g) { g.log.forEach(function (m) { msg(m, 'play', g); }); });
 
   // ---- 3. at every step of them: everything that can be said to whoever is there
   function fork(g) {
@@ -139,7 +181,7 @@ function linesOf(id, opts) {
     body.by = 'A'; body.n = ++n; body.t = (f.state.t || 0) + 10;
     var from = f.log.length;
     try { f.add([body]); } catch (e) { /* a probe the story refuses */ }
-    f.log.slice(from).forEach(function (m) { msg(m, 'probe'); });
+    f.log.slice(from).forEach(function (m) { msg(m, 'probe', f); });
   }
   var seen = {};
   function probe(g) {
@@ -200,6 +242,6 @@ if (require.main === module) {
     var src = {};
     list.forEach(function (l) { var k = l.from.join('+'); src[k] = (src[k] || 0) + 1; });
     console.log('  found by: ' + Object.keys(src).map(function (k) { return k + ' ' + src[k]; }).join(', '));
-    if (list.named.length) console.log('  with a player’s name (not recorded): ' + list.named.length);
+    if (list.named.length) console.log('  built around something that changes (not recorded): ' + list.named.length);
   }
 }
