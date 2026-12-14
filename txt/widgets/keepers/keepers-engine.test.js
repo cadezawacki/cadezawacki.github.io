@@ -394,7 +394,7 @@ ok(tm.cmd('A', 'n', true) === false, 'A must wait for their turn');
 // ------------------------------------------------------------------ 5. parser and suggestions
 var p = new Session();
 p.ev('B', { type: 'join', name: 'Pip' });
-ok(p.g.parse('A', 'xyzzy').unknownVerb, 'unknown verbs are reported');
+ok(p.g.parse('A', 'frobnicate').unknownVerb, 'unknown verbs are reported');
 ok(p.g.parse('A', '"hello there"').ev.type === 'chat', 'quotes chat');
 ok(p.g.parse('A', 'map').ui === 'map', 'map opens the map');
 ok(p.g.suggest('A', 'ta').some(function (x) { return x.insert === 'take ' || x.insert === 'talk to '; }), 'verb completion');

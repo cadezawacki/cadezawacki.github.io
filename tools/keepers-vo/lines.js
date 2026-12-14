@@ -168,13 +168,13 @@ function linesOf(id, opts) {
   process.exit = function () {}; console.log = function () {}; console.error = function () {};
   try { require(testFile(id)); }
   finally { process.exit = exit; console.log = log; console.error = err; E.Game.prototype.add = Add; }
-  games = games.filter(function (g) { return g.story === STORY; });
+  games = games.filter(function (g) { return (g.raw || g.story) === STORY; });   // the game plays a copy with the open world added
   games.forEach(function (g) { g.log.forEach(function (m) { msg(m, 'play', g); }); });
 
   // ---- 3. at every step of them: everything that can be said to whoever is there
   function fork(g) {
     var f = Object.create(E.Game.prototype);
-    f.story = g.story; f.opts = {}; f.events = []; f.ids = {}; f.results = {}; f.log = [];
+    f.story = g.story; f.raw = g.raw; f.world = g.world; f.it = {}; f.opts = {}; f.events = []; f.ids = {}; f.results = {}; f.log = [];
     f.state = JSON.parse(JSON.stringify(g.state));
     return f;
   }

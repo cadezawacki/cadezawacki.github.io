@@ -1,0 +1,420 @@
+/* Tests for the open world under every story (keepers-world.js, keepers-catalog.js)
+ * and the engine's hooks into it. Run: node keepers-world.test.js [-v] */
+'use strict';
+var K = require('./keepers-testkit.js');
+var E = require('./keepers-engine.js');
+var WL = require('./keepers-world.js');
+var CAT = require('./keepers-catalog.js');
+var t = K.tester(), ok = t.ok;
+
+// ------------------------------------------------------------------ a small story, and its world
+var STORY = {
+  id: 'toyworld', title: 'Toy World', players: 2,
+  start: { A: 'study', B: 'study' },
+  startItems: { A: ['letter'] },
+  chapters: [{ title: 'One', clock: '09:00', date: '1934-03-05' }],
+  rooms: {
+    study: {
+      name: 'The Study', amb: 'room', surface: 'wood',
+      desc: 'A narrow study. A desk under the window, a blotter on it, and a lamp. Moonlight lies on the floor like spilled milk.',
+      exits: { n: 'garden', d: { to: 'cellar', if: 'cellar_open' } },
+      listen: [{ if: 'ticking', say: 'A clock you cannot see is ticking.' }]
+    },
+    garden: { name: 'The Garden', amb: 'wind', surface: 'grass', desc: 'A walled garden gone to seed, with one apple tree.', exits: { s: 'study' } },
+    cellar: { name: 'The Cellar', amb: 'room', surface: 'stone', desc: 'A cellar.', exits: { u: 'study' } }
+  },
+  items: {
+    letter: { name: 'letter', nouns: 'paper, note', desc: 'A letter in a hurried hand.' },
+    locket: { name: 'silver locket', nouns: 'locket', at: 'room:study', desc: 'A locket.', take: [{ say: 'You take the locket.' }] }
+  },
+  features: {
+    desk: { name: 'desk', room: 'study', desc: 'An old desk.', verbs: { push: 'The desk rolls back an inch on its casters.', turn: 'You turn the desk lamp’s switch. Click.' } },
+    window: { name: 'window', room: 'study', desc: 'A sash window.' },
+    hatch: { name: 'hatch', room: 'study', if: 'cellar_open', desc: 'An open hatch.' }
+  },
+  npcs: {
+    edda: {
+      name: 'Edda', nouns: 'woman, librarian', loc: 'study',
+      greet: '@edda: Good morning.',
+      topics: { letter: { label: 'The letter', say: '@edda: I never saw it.' } },
+      unknown: '@edda: I couldn’t say.'
+    },
+    bram: { name: 'Bram', nouns: 'gardener, man', loc: 'garden', greet: '@bram: Mind the beds.', gives: { '*': '@bram: Not for me.' } }
+  },
+  verbs: { feel: 'You feel the cold of the house.' },
+  clues: {}, puzzles: {}
+};
+var DATA = {
+  implicit: false,
+  weather: [{ if: 'storming', is: 'storm' }, 'drizzle'],
+  rooms: {
+    study: {
+      terrain: 'study', owner: 'edda',
+      things: {
+        blotter: { is: 'blotter', owner: 'edda' },
+        lamp: { is: 'lamp', name: 'brass lamp', of: 'brass' },
+        drawer: { cls: 'Cabinet', name: 'desk drawer', also: 'drawer', of: 'oak', size: [40, 35, 10], kg: 2, holds: 6, take: false },
+        pencil: { is: 'pencil', in: 'drawer' },
+        ruler: { is: 'ruler', in: 'drawer' },
+        satchel: { is: 'satchel' },
+        scales: { is: 'scales' },
+        lens: { is: 'magnifying glass', name: 'magnifying glass', also: 'lens, glass' },
+        anvil: { name: 'anvil', cls: 'Prop', of: 'iron', size: [60, 25, 30], kg: 40, desc: 'An anvil, for reasons nobody has explained.' },
+        ladder: { name: 'stepladder', also: 'ladder', cls: 'Prop', of: 'pine', size: [45, 12, 180], kg: 5 },
+        coat: { is: 'coat', owner: 'edda' },
+        rug: { name: 'rug', cls: 'Fixture', of: 'wool', size: [200, 120, 1], kg: 9, under: { text: 'You turn back a corner of the rug. A small brass key lies in the dust.', reveals: 'key', again: 'Only the paler boards where the key lay.' } },
+        key: { name: 'brass key', also: 'key', cls: 'Prop', of: 'brass', size: [5, 2, 0.5], kg: 0.02, hidden: true },
+        books: { name: 'books', many: true, cls: 'Readable', of: 'paper', size: [20, 14, 3], kg: 0.6, tags: 'book' }
+      }
+    },
+    garden: {
+      terrain: 'garden',
+      dig: { text: 'Three spadefuls down, the blade rings on a tin.', gives: 'tin', bare: 'You scrape at the soil with your hands. A spade would do it.' },
+      things: {
+        spade: { is: 'spade' },
+        apple: { is: 'apple' },
+        tree: { name: 'apple tree', also: 'tree', cls: 'Plant', of: 'wood', size: [300, 300, 500], kg: 400 },
+        tin: { is: 'tin', name: 'buried tin', also: 'tin', hidden: true },
+        hills: { name: 'hills', many: true, cls: 'View', of: 'stone', size: [9000, 9000, 900], kg: 9e9 }
+      }
+    }
+  },
+  people: {
+    edda: {
+      likes: 'book flower', dislikes: 'food', attitude: 0, role: 'the librarian', smell: 'ink and lavender',
+      knows: { bram: 'Edda’s mouth goes thin. Bram, she says, digs where he has no business digging.' },
+      self: 'Edda has kept this library for thirty years, and tells you so.',
+      topics: {
+        cellar: { label: 'The cellar', nouns: 'cellar, hatch, downstairs', say: 'Edda glances at the rug before she can stop herself. There is a cellar, she allows, and nothing in it.' },
+        fire: { label: 'The fire of 1911', nouns: 'fire, 1911', secret: 1, deflect: 'Edda’s hands go still. She would rather not.', say: 'Edda tells you about the fire, slowly, as if reading it off the wall.' },
+        garden: { label: 'The garden', badge: true, say: 'Edda says the garden was her mother’s.' }
+      }
+    },
+    bram: { likes: 'food tool', attitude: -1, role: 'the gardener', gift: { apple: { say: 'Bram bites the apple in half and nods at you.', att: 20, eat: true } } }
+  },
+  items: { letter: { of: 'paper', size: [21, 13, 0.1], kg: 0.01 }, locket: { of: 'silver', size: [3, 3, 0.6], kg: 0.03 } },
+  features: { desk: { is: 'desk' }, window: { is: 'window' } },
+  eggs: [{ say: ['open the pod bay doors'], text: 'There are no pod bay doors in the study.' }]
+};
+
+function Sess(opts) { return new K.Session(STORY, t, Object.assign({ world: DATA }, opts || {})); }
+function out(s, pl, fn) {
+  var n = s.g.log.length; fn();
+  return s.g.log.slice(n).filter(function (m) { return m.to === pl && m.k !== 'cmd' && m.k !== 'fx'; });
+}
+function say(s, text, pl) {
+  pl = pl || 'A';
+  var r = [], todo = [text];
+  while (todo.length) {
+    var c = todo.shift(), p = s.g.parse(pl, c);
+    if (!p.ev) { r.push({ k: 'error', text: p.error || '' }); break; }
+    r = r.concat(out(s, pl, function () { s.ev(pl, p.ev); }));
+    todo = (p.then || []).concat(todo);
+  }
+  return r;
+}
+function txt(ms) { return ms.map(function (m) { return m.text; }).join(' | '); }
+
+// ------------------------------------------------------------------ 1. the catalog holds together
+(function () {
+  var mats = CAT.materials, kinds = CAT.kinds;
+  ok(Object.keys(mats).length >= 80 && Object.keys(kinds).length >= 140, 'a catalog of materials and kinds');
+  Object.keys(mats).forEach(function (m) { if (mats[m].like) ok(!!mats[mats[m].like], 'material ' + m + ' is like a known material'); });
+  Object.keys(kinds).forEach(function (k) {
+    var e = kinds[k];
+    ok(!!WL.classes[e[0]], 'kind ' + k + ' has a known class (' + e[0] + ')');
+    ok(!!mats[e[1]], 'kind ' + k + ' is made of a known material (' + e[1] + ')');
+    ok(Array.isArray(e[2]) && e[2].length === 3 && e[2].every(function (n) { return n > 0; }), 'kind ' + k + ' has three dimensions');
+    ok(typeof e[3] === 'number' && e[3] >= 0, 'kind ' + k + ' has a weight');
+  });
+  Object.keys(CAT.terrains).forEach(function (k) { var x = CAT.terrains[k]; ok(/^(Indoor|Outdoor|Under|Afloat|Aboard)$/.test(x.is), 'terrain ' + k + ' is a known sort of place'); });
+  Object.keys(CAT.weathers).forEach(function (k) { var x = CAT.weathers[k]; ok(x.label && x.sky && x.air && x.sound && x.smell, 'weather ' + k + ' can be seen, felt, heard and smelled'); });
+  ok(WL.lint(STORY, DATA).length === 0, 'the toy world file is clean: ' + WL.lint(STORY, DATA).join('; '));
+  ok(WL.lint(STORY, { rooms: { nowhere: {} }, people: { nobody: {} }, weather: ['custard'] }).length === 3, 'a world file’s mistakes are found');
+})();
+
+// ------------------------------------------------------------------ 2. the story is left as it was
+(function () {
+  var before = JSON.stringify(Object.keys(STORY.items)) + JSON.stringify(Object.keys(STORY.features)) + JSON.stringify(Object.keys(STORY.npcs.edda.topics));
+  var s = Sess();
+  ok(JSON.stringify(Object.keys(STORY.items)) + JSON.stringify(Object.keys(STORY.features)) + JSON.stringify(Object.keys(STORY.npcs.edda.topics)) === before, 'the story module is not touched');
+  ok(s.g.raw === STORY && s.g.story !== STORY && !!s.g.story.items.w_study_blotter, 'the game plays a copy with the world added');
+  ok(E.lint(STORY).length === 0, 'the story still lints: ' + E.lint(STORY).join('; '));
+  var plain = new K.Session(STORY, t, { world: false });
+  ok(plain.g.world === null && plain.g.story === STORY, 'a game can do without the world');
+  ok(plain.g.parse('A', 'examine blotter').error != null, 'and then a blotter is only a word');
+})();
+
+// ------------------------------------------------------------------ 3. looking, and the senses
+var s = Sess();
+s.ev('B', { type: 'join', name: 'Pip' });
+(function () {
+  var look = say(s, 'look');
+  ok(/You see a silver locket\./.test(txt(look)) && !/blotter/.test(look[look.length - 1].text), 'what nobody has moved is part of the room, not a list: ' + look[look.length - 1].text);
+  ok(/blotting pad/i.test(txt(say(s, 'examine blotter'))), 'a thing the description names can be looked at');
+  ok(/belongs to Edda/.test(txt(say(s, 'x blotter'))), 'and you are told whose it is');
+  ok(/paper/.test(txt(say(s, 'feel the blotter'))), 'touched, by what it is made of (not the story’s general "feel")');
+  ok(/smell/.test(txt(say(s, 'smell blotter'))), 'smelled');
+  ok(/tongue/.test(txt(say(s, 'taste blotter'))), 'tasted');
+  ok(/lick|tongue/.test(txt(say(s, 'lick the blotter'))), 'lick is taste');
+  ok(/knuckles|rap/.test(txt(say(s, 'knock on lamp'))), 'knocked on');
+  ok(/listen/.test(txt(say(s, 'listen to the lamp'))), 'listened to');
+  ok(/paper/.test(txt(say(s, 'what is the blotter made of'))), 'asked what it is made of');
+  ok(/brass/.test(txt(say(s, 'what’s the lamp made of?'))), 'with or without the apostrophe');
+  ok(/floor/i.test(txt(say(s, 'examine floor'))) && /wall/i.test(txt(say(s, 'x walls'))) && /ceiling/i.test(txt(say(s, 'look at the ceiling'))), 'every room has a floor, walls and a ceiling');
+  ok(/You:/.test(txt(say(s, 'examine me'))), 'and you are in it');
+  ok(/An old desk\./.test(txt(say(s, 'examine desk'))), 'the story’s own things speak for themselves');
+  ok(/rolls back an inch/.test(txt(say(s, 'push desk'))), 'and do what the story says');
+  ok(/Click/.test(txt(say(s, 'turn on the desk'))), '"turn on" finds a story’s "turn"');
+  ok(/oak|wood/.test(txt(say(s, 'knock on desk'))), 'but the world lends them the senses');
+  ok(!/an inch/.test(txt(say(s, 'pull desk'))), 'and leaves the working of them to the story');
+  var r = say(s, 'examine moonlight');
+  ok(r.length === 1 && /moonlight/.test(r[0].text), 'a word of the description with nothing behind it still answers: ' + txt(r));
+  ok(/can’t very well take/.test(txt(say(s, 'take the moonlight'))), 'and can’t be taken');
+  ok(s.g.parse('A', 'examine hatch').error != null, 'a word of a description not yet to be read is not');
+  ok(/don’t see any/.test(s.g.parse('A', 'examine zeppelin').error), 'and a thing that is nowhere is nowhere');
+  ok(s.g.log.every(function (m) { return !(m.k === 'narr' && m.vo && /blotter|lamp|moonlight|floor|walls/.test(m.text) && m.vo !== 'look'); }), 'none of it is marked to be read aloud');
+})();
+
+// ------------------------------------------------------------------ 4. weight, size and carrying
+(function () {
+  ok(/light as a letter|light in the hand|weight/.test(txt(say(s, 'weigh blotter'))), 'weighed in the hand');
+  ok(/By eye/.test(txt(say(s, 'measure the blotter'))), 'measured by eye');
+  ok(/how heavy/.test('how heavy') && /heft|weigh/i.test(txt(say(s, 'how heavy is the lamp'))), '"how heavy is" is weigh');
+  say(s, 'open drawer');
+  ok(/In the desk drawer: .*pencil.*ruler|ruler.*pencil/.test(txt(say(s, 'look in drawer'))), 'a drawer opens and shows what is in it');
+  say(s, 'take ruler');
+  ok(s.has('A', 'w_study_ruler'), 'and gives it up');
+  ok(/centimeters/.test(txt(say(s, 'measure blotter'))), 'a ruler in hand measures exactly');
+  ok(/centimeters/.test(txt(say(s, 'how big is the lamp'))), '"how big is" is measure');
+  say(s, 'take scales');
+  ok(/grams|kilograms/.test(txt(say(s, 'weigh blotter'))), 'scales in hand weigh exactly');
+  var v = s.g.view('A').world;
+  ok(v.kit.some(function (k) { return k.cap === 'measure' && k.have; }) && v.kit.some(function (k) { return k.cap === 'weigh'; }), 'the page is told what your tools unlock');
+  say(s, 'take lens');
+  ok(/Through the magnifying glass/.test(txt(say(s, 'examine blotter'))), 'a magnifying glass shows more');
+  ok(/far too heavy/.test(txt(say(s, 'take anvil'))) && !s.has('A', 'w_study_anvil'), 'an anvil stays where it is');
+  ok(/both arms/.test(txt(say(s, 'take stepladder'))) && !s.has('A', 'w_study_ladder'), 'a ladder wants both arms, and one hand holds the scales');
+  say(s, 'drop scales');
+  say(s, 'take stepladder');
+  ok(s.has('A', 'w_study_ladder'), 'with both free, it comes');
+  ok(/hands are full/.test(txt(say(s, 'take lamp'))) && !s.has('A', 'w_study_lamp'), 'and then nothing else does');
+  ok(/fixed|stays|heavy/.test(txt(say(s, 'take rug'))), 'a rug is not for taking');
+  say(s, 'drop stepladder');
+  say(s, 'take scales');
+  var L0 = s.g.view('A').world.load;
+  ok(L0.max === 10 && L0.kg > 0 && L0.hands === 1 && L0.maxHands === 2, 'what you carry of the world’s has a weight, and you have two hands: ' + JSON.stringify(L0));
+  say(s, 'take satchel');
+  ok(s.g.view('A').world.load.hands === 2, 'a bag in the hand is a hand used');
+  ok(/sling/.test(txt(say(s, 'wear satchel'))), 'a satchel goes over the shoulder');
+  var L1 = s.g.view('A').world.load;
+  ok(L1.max > L0.max && L1.hands === 1, 'and then you can carry more, with a hand free: ' + JSON.stringify(L1));
+  say(s, 'take lamp');
+  ok(s.has('A', 'w_study_lamp'), 'pick up the lamp');
+  var put = txt(say(s, 'put scales in satchel'));
+  ok(/You put the .*scales in the satchel/.test(put), 'things go into it: ' + put);
+  ok(s.g.state.items.w_study_scales === 'in:w_study_satchel', 'and are in it');
+  ok(/holding .*scales/.test(txt(say(s, 'inventory'))), 'the inventory says what the bag holds');
+  ok(/grams|kilograms/.test(txt(say(s, 'weigh blotter'))), 'a tool in the bag is still to hand');
+  ok(/Better to keep the letter on you/.test(txt(say(s, 'put letter in satchel'))), 'what the story gave you stays on you');
+  ok(/Taken/.test(txt(say(s, 'take scales'))) && s.has('A', 'w_study_scales'), 'and things come out again');
+  var fresh = Sess().g.view('A');
+  ok(fresh.items.indexOf('letter') >= 0 && fresh.world.load.kg === 0 && fresh.world.load.hands === 0, 'the story’s own things weigh nothing on you');
+  say(s, 'put scales in satchel');
+})();
+
+// ------------------------------------------------------------------ 5. taking, leaving, and whose it is
+(function () {
+  var r = txt(say(s, 'take blotter'));
+  ok(/looks at your hand/.test(r) && !s.has('A', 'w_study_blotter'), 'what is someone’s, they watch: ' + r);
+  say(s, 'take books');
+  ok(s.has('A', 'w_study_books'), 'what is nobody’s you may take');
+  var look = txt(say(s, 'look'));
+  ok(/Gone from here: .*books/.test(look), 'the room says what has been carried off: ' + look);
+  say(s, 'drop books');
+  ok(/You see .*books/.test(txt(say(s, 'look'))) && !/Gone from here: [^.]*books/.test(txt(say(s, 'look'))), 'and what has been put down again');
+  ok(/turn back a corner/.test(txt(say(s, 'look under the rug'))), 'looking under a thing can turn something up');
+  ok(s.g.state.items.w_study_key === 'room:study' && /brass key/.test(txt(say(s, 'look'))), 'and then it is there to see');
+  ok(/paler boards/.test(txt(say(s, 'look under rug'))), 'once');
+  say(s, 'take key');
+  ok(s.has('A', 'w_study_key'), 'and to take');
+  ok(/You take the locket\./.test(txt(say(s, 'grab the locket'))), '"grab" is take, and the story’s own take still runs');
+  ok(/You put on .*coat|looks at your hand/.test(txt(say(s, 'take coat'))), 'the coat is Edda’s too');
+})();
+
+// ------------------------------------------------------------------ 6. synonyms, pronouns, slips, several at once
+(function () {
+  var s2 = Sess();
+  ok(s2.g.parse('A', 'grab books').ev.v === 'take' && s2.g.parse('A', 'snatch books').ev.v === 'take' && s2.g.parse('A', 'pick up books').ev.v === 'take', 'grab, snatch, pick up: take');
+  ok(s2.g.parse('A', 'pick the books up').ev.v === 'take' && s2.g.parse('A', 'put books down').ev.v === 'drop', 'a particle may wander');
+  ok(s2.g.parse('A', 'sniff lamp').ev.v === 'smell' && s2.g.parse('A', 'inspect lamp').ev.v === 'examine' && s2.g.parse('A', 'peer at lamp').ev.v === 'examine', 'sniff, inspect, peer at');
+  ok(s2.g.parse('A', 'put on coat').ev.v === 'wear' && s2.g.parse('A', 'take off coat').ev.v === 'remove' && s2.g.parse('A', 'take coat off').ev.v === 'remove', 'put on, take off');
+  ok(s2.g.parse('A', 'please could you carefully examine the lamp').ev.v === 'examine', 'politeness is no obstacle');
+  ok(s2.g.parse('A', 'i want to look at the lamp now please').ev.o.id === 'w_study_lamp', 'nor is saying what you want');
+  ok(s2.g.parse('A', 'what is the lamp').ev.v === 'examine' && s2.g.parse('A', 'who is edda').ev.o.id === 'edda', 'what is, who is');
+  ok(s2.g.parse('A', 'where is bram').ev.v === 'find' && s2.g.parse('A', 'where am i').ev.v === 'look', 'where is, where am I');
+  ok(s2.g.parse('A', 'what time is it').ev.v === 'time' && s2.g.parse('A', 'how is the weather').ev.v === 'weather', 'the time, the weather');
+  ok(s2.g.parse('A', 'what am i carrying').ev.v === 'inventory' && s2.g.parse('A', 'pockets').ev.v === 'inventory', 'what am I carrying');
+  ok(s2.g.parse('A', 'what should i do').ui === 'hint', 'what should I do is a hint');
+  var p = s2.g.parse('A', 'examnie lamp');
+  ok(p.ev && p.ev.v === 'examine' && p.fixed === 'examine lamp', 'a slip in a verb is put right');
+  p = s2.g.parse('A', 'examine blottre');
+  ok(p.ev && p.ev.o.id === 'w_study_blotter' && !!p.fixed, 'and in a name');
+  ok(s2.g.parse('A', 'frobnicate').unknownVerb, 'but nonsense stays nonsense');
+  ok(s2.g.parse('A', 'brass lamp').ev.v === 'examine' && s2.g.parse('A', 'blotter').ev.o.id === 'w_study_blotter', 'a thing’s name alone is a closer look');
+  say(s2, 'examine lamp');
+  ok(s2.g.parse('A', 'smell it').ev.o.id === 'w_study_lamp', '"it" is the last thing named');
+  say(s2, 'talk to edda');
+  ok(s2.g.parse('A', 'thank her').ev.o.id === 'edda', '"her" is the last person named');
+  ok(/say what you mean/.test(Sess().g.parse('A', 'take it').error), 'and "it" with nothing before it is asked about');
+  p = s2.g.parse('A', 'take books and satchel');
+  ok(p.ev.o.id === 'w_study_books' && p.then.length === 1 && /satchel/.test(p.then[0]), 'two things at once are two commands');
+  p = s2.g.parse('A', 'examine lamp; smell it then taste it');
+  ok(p.ev.v === 'examine' && p.then.length === 2, 'and so are commands in a row');
+  say(s2, 'take books and satchel');
+  ok(s2.has('A', 'w_study_books') && s2.has('A', 'w_study_satchel'), 'both are done');
+  p = s2.g.parse('A', 'drop all');
+  ok(p.ev.v === 'drop' && p.then.length === 1, 'drop all puts down what is the world’s');
+  say(s2, 'drop everything');
+  ok(!s2.has('A', 'w_study_books') && s2.has('A', 'letter'), 'and keeps what is the story’s');
+  p = s2.g.parse('A', 'take all');
+  ok(p.ev && p.ev.v === 'take', 'take all picks up what is lying about');
+  ok(s2.g.parse('A', '"hello there').ev.type === 'chat' && s2.g.parse('A', 'say hello then go').ev.type === 'chat', 'talk to your partner is left alone');
+  ok(s2.g.parse('A', 'n').ev.dir === 'n' && s2.g.parse('A', 'go north').ev.dir === 'n', 'directions are directions');
+  var sg = s2.g.suggest('A', 'take b');
+  ok(sg.some(function (x) { return /books/.test(x.insert); }), 'the world is completed once you start to name it');
+  ok(!s2.g.suggest('A', 'examine ').some(function (x) { return /walls|ceiling/.test(x.insert); }), 'and not before');
+})();
+
+// ------------------------------------------------------------------ 7. people: gifts, opinions, what they know
+(function () {
+  var s3 = Sess();
+  s3.ev('B', { type: 'join', name: 'Pip' });
+  var w = function () { return s3.g.view('A').world.people.edda; };
+  ok(w() && w().known === false && w().lvl === null, 'what someone thinks of you is unknown at first');
+  var r = say(s3, 'talk to edda');
+  ok(r.some(function (m) { return m.k === 'npc' && /Good morning/.test(m.text); }), 'the story’s greeting');
+  ok(s3.g.view('A').topics.map(function (x) { return x.key; }).join() === 'letter,garden', 'some topics are offered, some are not: ' + s3.g.view('A').topics.map(function (x) { return x.key; }).join());
+  ok(s3.g.suggest('A', 'ask about ce').some(function (x) { return /cellar/.test(x.insert); }), 'but what is not offered is completed as you type it');
+  ok(!s3.g.suggest('A', 'ask about ').some(function (x) { return /cellar|fire/.test(x.insert); }), 'and not before');
+  r = say(s3, 'ask about the cellar');
+  ok(/glances at the rug/.test(txt(r)) && r.every(function (m) { return !m.vo; }), 'asked outright, it has an answer (told, not read aloud): ' + txt(r));
+  ok(s3.g.view('A').topics.some(function (x) { return x.key === 'cellar'; }), 'and is a topic from then on');
+  r = say(s3, 'ask about the fire');
+  ok(/would rather not/.test(txt(r)), 'what is kept close is turned aside: ' + txt(r));
+  ok(s3.g.view('A').topics.some(function (x) { return x.key === 'fire'; }), 'though now you know to ask');
+  ok(/Bram, she says, digs/.test(txt(say(s3, 'ask edda about bram'))), 'people know each other');
+  ok(/thirty years/.test(txt(say(s3, 'ask about herself'))), 'and themselves');
+  ok(/stranger doing a job|put up with|approved/.test(txt(say(s3, 'ask about me'))), 'and have a view of you');
+  ok(w().known === true && w().lvl === 0 && w().word === 'neutral', 'which the page may now show');
+  ok(/couldn’t say/.test(txt(say(s3, 'ask about zeppelins'))), 'the story’s own shrug still stands for the rest');
+  // gifts
+  say(s3, 'take books');
+  r = say(s3, 'give books to edda');
+  ok(/plainly pleased/.test(txt(r)) && s3.g.state.items.w_study_books === 'npc:edda', 'a gift to her taste is kept: ' + txt(r));
+  ok(r.some(function (m) { return m.k === 'att' && m.npc === 'edda' && m.delta > 0; }), 'and moves her opinion');
+  ok(/would rather keep/.test(txt(say(s3, 'ask edda for the books'))) || /hands the books back/.test(s3.g.msgsFor('A').slice(-1)[0].text), 'asked for back, a liked thing is not lightly given');
+  say(s3, 'take satchel');
+  r = say(s3, 'give satchel to edda');
+  ok(/accepts the satchel|hands it back|hands .* back/.test(txt(r)), 'an ordinary thing is accepted or handed back: ' + txt(r));
+  if (s3.g.state.items.w_study_satchel === 'npc:edda') {
+    ok(/hands the satchel back/.test(txt(say(s3, 'take satchel from edda'))) && s3.has('A', 'w_study_satchel'), 'and given back when asked');
+  }
+  ok(/thanks|waves it away/.test(txt(say(s3, 'thank edda'))), 'thanks are noticed');
+  say(s3, 'compliment edda');
+  var pts = s3.g.world.person('edda').points(s3.g.state, 'A');
+  ok(pts >= 15, 'kindness adds up: ' + pts);
+  ok(w().lvl >= 1 && s3.g.cond('A', 'att:edda>=1') && !s3.g.cond('B', 'att:edda>=1'), 'into a warmer opinion — of you, not your partner');
+  ok(/tells you about the fire/.test(txt(say(s3, 'ask about the fire'))), 'and then what was kept close is told');
+  r = say(s3, 'insult edda');
+  ok(r.some(function (m) { return m.k === 'att' && m.delta < 0; }) && s3.g.world.person('edda').points(s3.g.state, 'A') < pts, 'rudeness costs');
+  ok(/Absolutely not/.test(txt(say(s3, 'hit edda'))), 'and worse costs more');
+  ok(s3.g.world.person('edda').level(s3.g.state, 'A') < 1, 'a good opinion is lost faster than won');
+  ok(/nods|cannot think/.test(txt(say(s3, 'apologize to edda'))), 'an apology helps');
+  // a story's own rules still come first
+  r = say(s3, 'give letter to edda');
+  ok(/hands it back/.test(txt(r)), 'the story’s own things go by the story’s rules');
+  // Bram: unfriendly, fond of apples; his catch-all is for the story's things
+  say(s3, 'n');
+  ok(s3.room('A') === 'garden', 'out to the garden');
+  ok(s3.g.world.person('bram').level(s3.g.state, 'A') === -1, 'Bram starts wary');
+  say(s3, 'take apple');
+  r = say(s3, 'give apple to bram');
+  ok(/bites the apple in half/.test(txt(r)) && s3.g.state.items.w_garden_apple == null, 'his own way with an apple: ' + txt(r));
+  ok(s3.g.world.person('bram').level(s3.g.state, 'A') === 0, 'wins him round a step');
+  ok(/Not for me/.test(txt(say(s3, 'give letter to bram'))), 'while the letter gets the story’s answer');
+  ok(/soap|smells of/.test(txt(say(s3, 'smell bram'))), 'people can be smelled, at some risk');
+  ok(/librarian|Edda/.test(txt(say(s3, 'ask bram about edda'))), 'and asked about each other');
+  ok(/is at The Study|right here|As far as you know/.test(txt(say(s3, 'where is edda'))), 'and found');
+})();
+
+// ------------------------------------------------------------------ 8. a hint brings up what is not offered
+(function () {
+  var s4 = Sess();
+  say(s4, 'talk to edda');
+  var r = out(s4, 'A', function () { s4.ev('A', { type: 'hint' }); });
+  var h = r.filter(function (m) { return m.k === 'hint' && m.topic; })[0];
+  ok(!!h && h.topic === 'cellar' && /could say something about the cellar/.test(h.text), 'a hint mid-conversation names a topic: ' + txt(r));
+  ok(s4.g.view('A').topics.some(function (x) { return x.key === 'cellar'; }), 'which is then on offer');
+})();
+
+// ------------------------------------------------------------------ 9. terrain, weather, time
+(function () {
+  var s5 = Sess();
+  var v = s5.g.view('A').world;
+  ok(v.terrain === 'study' && v.weather.id === 'drizzle' && v.weather.open === false, 'indoors, with drizzle outside: ' + JSON.stringify(v.weather));
+  ok(/window|glass|pane/i.test(txt(say(s5, 'weather'))), 'the weather, seen from indoors');
+  ok(/morning|09:/.test(txt(say(s5, 'what time is it'))), 'the time, roughly');
+  ok(/No\.|boards/.test(txt(say(s5, 'dig'))), 'no digging indoors');
+  say(s5, 'n');
+  v = s5.g.view('A').world;
+  ok(v.terrain === 'garden' && v.weather.open === true, 'outdoors');
+  ok(/wet|rain|drizzle/i.test(txt(say(s5, 'examine sky'))), 'the sky is there to look at');
+  ok(/scrape at the soil/.test(txt(say(s5, 'dig'))), 'digging wants a spade');
+  say(s5, 'take spade');
+  ok(/rings on a tin/.test(txt(say(s5, 'dig'))) && s5.g.state.items.w_garden_tin === 'room:garden', 'and with one, the garden gives something up');
+  ok(/dug here already/.test(txt(say(s5, 'dig in the ground'))), 'once');
+  ok(/too far off/.test(txt(say(s5, 'touch the hills'))), 'far things are far');
+  ok(/rooted/.test(txt(say(s5, 'take tree'))), 'a tree stays');
+  ok(/first branch|climb/.test(txt(say(s5, 'climb tree'))), 'though it can be climbed, a little');
+  s5.g.state.flags.storming = 1;
+  ok(s5.g.view('A').world.weather.id === 'storm', 'the weather follows the story');
+  ok(/wet/.test(txt(say(s5, 'weather'))), 'and you stand in it');
+  ok(/Monday|March|morning|09/.test(txt(say(s5, 'time'))), 'the date is the chapter’s');
+})();
+
+// ------------------------------------------------------------------ 10. oddities
+(function () {
+  var s6 = Sess();
+  ok(/Wrong story/.test(txt(say(s6, 'xyzzy'))), 'xyzzy');
+  ok(/sudoers/.test(txt(say(s6, 'sudo make me a sandwich'))), 'sudo');
+  ok(/pod bay/.test(txt(say(s6, 'Open the pod bay doors.'))), 'a story’s own oddities');
+  ok(/pockets|carrying/.test(txt(say(s6, 'turn out pockets'))), 'turning out pockets is the inventory');
+  var sc = txt(say(s6, 'score'));
+  ok(/stumbled on 4 of/.test(sc), 'oddities found are counted: ' + sc);
+  ok(s6.g.view('A').world.cur.eggs === 4, 'and the page is told');
+  ok(s6.g.parse('A', 'exit').ev.dir === 'out', 'a direction is never an oddity');
+  ok(/hollow voice/.test(txt(say(Sess({ mode: 'turns' }), 'xyzzy'))), 'an oddity costs no turn');
+})();
+
+// ------------------------------------------------------------------ 11. two players see the same world
+(function () {
+  var a = Sess(), b = Sess();
+  var evs = [];
+  ['take satchel', 'wear satchel', 'open drawer', 'take pencil', 'put pencil in satchel', 'talk to edda', 'thank edda', 'take books', 'give books to edda', 'look under rug', 'n', 'take apple', 'eat apple'].forEach(function (c) {
+    var p = a.g.parse('A', c); if (p.ev) { a.ev('A', p.ev); evs.push(a.lanes.A[a.lanes.A.length - 1]); }
+  });
+  b.g.add(evs.map(function (e) { return JSON.parse(JSON.stringify(e)); }));
+  ok(JSON.stringify(a.g.state.items) === JSON.stringify(b.g.state.items) && JSON.stringify(a.g.state.w) === JSON.stringify(b.g.state.w), 'the same events make the same world on another device');
+  ok(a.g.state.items.w_garden_apple == null, 'an eaten apple is gone');
+})();
+
+// ------------------------------------------------------------------ 12. with no world file, a story still gets the furniture
+(function () {
+  var g = new E.Game(STORY, { debug: true, world: {} });
+  ok(!!g.story.items.w_study_i_blotter || !!g.story.features.w_study_i_blotter, 'a blotter is found in the description');
+  ok(!g.story.items.w_study_i_desk && !g.story.features.w_study_i_desk, 'what the story already has is not made twice');
+  ok(g.world.place('garden').open && !g.world.place('study').open && g.world.place('garden').terrain !== g.world.place('study').terrain, 'and the terrain is guessed');
+})();
+
+t.done('keepers-world');
