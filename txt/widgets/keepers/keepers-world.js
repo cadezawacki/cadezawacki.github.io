@@ -36,6 +36,7 @@
   const slug = (s) => words(s).join('_').replace(/-/g, '_');
   const round = (n, d) => { const f = Math.pow(10, d || 0); return Math.round(n * f) / f; };
   // A text that may depend on how the story stands: 'text', or [ 'text' | { if, say } … ] (the first that holds).
+  const COUNTED = /^(half an? |a |an |some |several |a few |a pair of |pair of |a dozen |two |three |four |five |six |seven |eight |nine |ten |a handful of |a heap of |a pile of |a stack of )/i;
   function pick(c, x) {
     if (x == null || x === false) return null;
     if (typeof x === 'string') return x;
@@ -106,7 +107,8 @@
     }
     // --- grammar
     get the() { return this.proper ? this.name : 'the ' + this.name; }
-    get a() { return this.proper ? this.name : (this.o.article || (this.many ? 'some' : /^[aeiou]/i.test(this.name) ? 'an' : 'a')) + ' ' + this.name; }
+    get bare() { return !this.o.article && COUNTED.test(this.name); }      // "half a loaf", "three pens": the name counts itself
+    get a() { return this.proper || this.bare ? this.name : (this.o.article || (this.many ? 'some' : /^[aeiou]/i.test(this.name) ? 'an' : 'a')) + ' ' + this.name; }
     get The() { return cap(this.the); }
     get it() { return this.many ? 'them' : 'it'; }
     get It() { return this.many ? 'They' : 'It'; }
@@ -206,11 +208,13 @@
       const sc = c.tool('weigh');
       if (this.kg > 25 || !this.liftable) return 'You are not going to get ' + this.the + ' off the ground to find out. Heavy, is the short answer.';
       if (sc && sc !== this) return 'You try ' + this.the + ' on ' + sc.the + ': ' + this.exactKg() + '.';
+      if (sc === this) return cap(this.the) + ' cannot very well weigh ' + (this.many ? 'themselves' : 'itself') + '. You heft ' + this.it + ' instead: ' + this.weightPhrase() + '.';
       return 'You heft ' + this.the + '. ' + this.It + ' ' + this.weightPhrase() + '.' + (c.S.w.hintW ? '' : (c.S.w.hintW = 1, ' (A pair of scales would say exactly.)'));
     }
     v_measure(c) {
       const t = c.tool('measure');
       if (t && t !== this) return 'By ' + t.the + ': ' + this.exactSize() + '.';
+      if (t === this) return 'You hold ' + this.the + ' up against ' + (this.many ? 'themselves' : 'itself') + '. Exactly one of ' + this.the + ' long, to nobody’s surprise.';
       return 'By eye, ' + this.the + ' ' + this.is + ' ' + this.sizePhrase() + '.' + (c.S.w.hintM ? '' : (c.S.w.hintM = 1, ' (Something to measure with would say exactly.)'));
     }
     v_material(c) { const m = this.material.name; return m ? cap(this.the) + ' ' + this.is + ' ' + m + ', by the look and the feel.' : 'Hard to say what ' + this.the + ' ' + this.is + ' made of without taking ' + this.it + ' apart.'; }
@@ -597,12 +601,24 @@
   const CLASSES = { Thing, Fixture, Prop, Furniture, Seat, Bed, Table, Container, Cabinet, Bag, Wearable, Tool, Readable, Picture, Food, Drink, Light, Fire, Machine, Instrument, Clock, Mirror, Window, Door, Plant, Creature, Substance, View, Part, Sky, Body };
 
   // The picture a carried thing gets in the bag (from the art every story shares).
-  const ART = 'envelope card button scrap key book hat bottle page ledger earring mitten lantern spectacles coin tin teacup sheet balloon box whistle token compass candle matches magnifier glove map bell clock feather thread ribbon flower ticket stone'.split(' ');
-  const ART_KIND = { 'magnifying glass': 'magnifier', 'pocket watch': 'clock', lamp: 'lantern', flashlight: 'lantern', notebook: 'book', paper: 'sheet', newspaper: 'page', calendar: 'page', photograph: 'card', painting: 'card', cards: 'card', cup: 'teacup', mug: 'teacup', teapot: 'teacup', tea: 'teacup', coffee: 'teacup', glass: 'bottle', jar: 'bottle', gloves: 'glove', scarf: 'ribbon', string: 'thread', rope: 'thread', flowers: 'flower', pencil: 'feather', pen: 'feather', crate: 'box', stamp: 'ticket' };
-  const ART_CLS = { Readable: 'page', Picture: 'card', Drink: 'teacup', Food: 'tin', Light: 'lantern', Clock: 'clock', Wearable: 'glove', Container: 'box', Bag: 'box', Instrument: 'whistle' };
+  const ART = 'envelope card button scrap key book hat bottle page ledger earring mitten lantern spectacles coin tin teacup sheet balloon box whistle token compass candle matches magnifier glove map bell clock feather thread ribbon flower ticket stone satchel loaf apple scissors ruler scales coat spade hammer pencil rope knife bowl ball boot fish bone'.split(' ');
+  const ART_KIND = { 'magnifying glass': 'magnifier', 'pocket watch': 'clock', lamp: 'lantern', flashlight: 'lantern', notebook: 'book', paper: 'sheet', newspaper: 'page', calendar: 'page',
+    photograph: 'card', painting: 'card', cards: 'card', cup: 'teacup', mug: 'teacup', teapot: 'teacup', tea: 'teacup', coffee: 'teacup', kettle: 'teacup', glass: 'bottle', jar: 'bottle', inkwell: 'bottle',
+    gloves: 'glove', scarf: 'ribbon', string: 'thread', bag: 'satchel', rucksack: 'satchel', suitcase: 'satchel', basket: 'bowl', bread: 'loaf', cake: 'loaf', biscuit: 'loaf', cheese: 'loaf',
+    'tape measure': 'ruler', pen: 'pencil', oilskins: 'coat', boots: 'boot', plate: 'bowl', pan: 'bowl', bucket: 'bowl', ashtray: 'bowl', spoon: 'knife', fork: 'knife', stamp: 'ticket',
+    binoculars: 'spectacles', telescope: 'spectacles', pipe: 'whistle', 'pipe cleaner': 'thread', paperweight: 'stone', blotter: 'sheet', net: 'rope', thermometer: 'ruler', crate: 'box', flowers: 'flower' };
+  const ART_WORD = { mac: 'coat', mackintosh: 'coat', jacket: 'coat', apron: 'coat', cardigan: 'coat', jersey: 'coat', sweater: 'coat', shirt: 'coat', overalls: 'coat', shoe: 'boot', shoes: 'boot', slipper: 'boot',
+    sandwich: 'loaf', toast: 'loaf', bun: 'loaf', pie: 'loaf', scone: 'loaf', crust: 'loaf', pear: 'apple', plum: 'apple', orange: 'apple', fruit: 'apple', herring: 'fish', cod: 'fish', mackerel: 'fish', sardines: 'fish',
+    twine: 'thread', cord: 'rope', cable: 'rope', line: 'rope', wire: 'rope', trowel: 'spade', shovel: 'spade', mallet: 'hammer', wrench: 'hammer', spanner: 'hammer', screwdriver: 'knife', chisel: 'knife', razor: 'knife', grater: 'knife',
+    postbag: 'satchel', sack: 'satchel', pouch: 'satchel', purse: 'satchel', wallet: 'satchel', case: 'satchel', toffees: 'tin', mints: 'tin', sweets: 'tin', humbugs: 'tin', tobacco: 'tin',
+    crayon: 'pencil', chalk: 'pencil', brush: 'pencil', quill: 'feather', torch: 'lantern', bulb: 'lantern', watch: 'clock', letter: 'envelope', postcard: 'card', photo: 'card', snapshot: 'card',
+    magazine: 'page', leaflet: 'page', pamphlet: 'page', receipt: 'ticket', label: 'ticket', tag: 'ticket', cap: 'hat', bonnet: 'hat', helmet: 'hat', marble: 'ball', saucer: 'bowl', dish: 'bowl',
+    leash: 'rope', lead: 'rope', stamp: 'ticket', towel: 'ribbon', cloth: 'ribbon', rag: 'ribbon', handkerchief: 'ribbon', duster: 'ribbon', rack: 'box', jug: 'bottle', lemon: 'apple', lemons: 'apple', halves: 'apple',
+    glasses: 'spectacles', goggles: 'spectacles', pebble: 'stone', shell: 'stone', flask: 'bottle', vial: 'bottle', thermos: 'bottle' };
+  const ART_CLS = { Readable: 'page', Picture: 'card', Drink: 'teacup', Food: 'loaf', Light: 'lantern', Clock: 'clock', Wearable: 'coat', Container: 'box', Bag: 'satchel', Instrument: 'whistle', Tool: 'hammer' };
   function artOf(th) {
     const ws = words(th.name);
-    for (let i = ws.length - 1; i >= 0; i--) { if (ART.indexOf(ws[i]) >= 0) return ws[i]; if (ART.indexOf(singular(ws[i])) >= 0) return singular(ws[i]); }
+    for (let i = ws.length - 1; i >= 0; i--) { const w = ws[i], w1 = singular(w); if (ART.indexOf(w) >= 0) return w; if (ART.indexOf(w1) >= 0) return w1; if (ART_WORD[w] || ART_WORD[w1]) return ART_WORD[w] || ART_WORD[w1]; }
     if (th.kind && ART_KIND[th.kind]) return ART_KIND[th.kind];
     if (th.kind && ART.indexOf(th.kind) >= 0) return th.kind;
     return ART_CLS[th.cls] || 'box';
@@ -950,6 +966,7 @@
       if (th instanceof Part) entry.low = 1;                 // the room itself gives way to anything in it
       if (th.many && !o.article) entry.article = 'some';
       if (o.article) entry.article = o.article;
+      if (th.bare) entry.bare = true;
       if (o.t === 'item') {
         // `hidden: true` is nowhere until something reveals it; a condition hides it while it holds
         entry.at = o.hidden === true ? null : o.in ? 'in:' + this._ref(o.room, o.in) : 'room:' + o.room;
@@ -1416,7 +1433,7 @@
     inventoryText(c) {
       const S = c.S, st = c.st, mine = Object.keys(S.items).filter((id) => S.items[id] === c.me);
       if (!mine.length) return 'Your pockets are empty.';
-      const nm = (id) => { const it = st.items[id], t = this.thing(id), base = it.proper ? it.name : (it.article || (/^[aeiou]/i.test(it.name) ? 'an' : 'a')) + ' ' + it.name; const inn = t && t.holds && t.isOpen(S) ? this.inside(S, id) : []; return base + (t && t.state(S, 'worn') === c.me ? ' (worn)' : '') + (inn.length ? ' (holding ' + listText(inn.map((x) => this.thing(x).a)) + ')' : ''); };
+      const nm = (id) => { const it = st.items[id], t = this.thing(id), base = it.proper || it.bare ? it.name : (it.article || (/^[aeiou]/i.test(it.name) ? 'an' : 'a')) + ' ' + it.name; const inn = t && t.holds && t.isOpen(S) ? this.inside(S, id) : []; return base + (t && t.state(S, 'worn') === c.me ? ' (worn)' : '') + (inn.length ? ' (holding ' + listText(inn.map((x) => this.thing(x).a)) + ')' : ''); };
       const L = this.load(S, c.me);
       return 'You’re carrying ' + listText(mine.map(nm)) + '.' + (L.kg > 0.05 ? ' About ' + this.kgText(L.kg) + ' of it is extra weight; you could manage ' + this.kgText(L.max) + '.' + (L.hands >= L.maxHands ? ' Your hands are full.' : '') : '');
     }

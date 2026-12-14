@@ -172,7 +172,7 @@
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   function cap(s) { s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); }
   function listText(xs) { return xs.length < 2 ? (xs[0] || '') : xs.slice(0, -1).join(', ') + (xs.length > 2 ? ',' : '') + ' and ' + xs[xs.length - 1]; }
-  function aName(it) { var n = it.name; return it.proper ? n : ((it.article || (/^[aeiou]/i.test(n) ? 'an' : 'a')) + ' ' + n); }
+  function aName(it) { var n = it.name; return it.proper || it.bare ? n : ((it.article || (/^[aeiou]/i.test(n) ? 'an' : 'a')) + ' ' + n); }
   function theName(it) { return it.proper ? it.name : 'the ' + it.name; }
 
   // Event order: time, then lane, then the lane's sequence number.
