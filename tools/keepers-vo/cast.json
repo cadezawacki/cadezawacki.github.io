@@ -1,0 +1,14 @@
+{
+  "numbers": {
+    "model": "eleven_v4",
+    "language": "en",
+    "voices": {
+      "narrator": { "id": "pFQStpMdprGFILRDrWR2", "name": "Nathaniel - Deep, Meditative and Mellow" },
+      "halvard": { "id": "csXxiUN2BUFflsCaDxPM", "name": "Chris - Scottish Casual" },
+      "eskil": { "id": "nTMUXLFSfbWmdKKy7nDC", "name": "Grandpa Alder" },
+      "dagny": { "id": "aAsWcN5jdLdiYG7Hq0YL", "name": "Harriet - Mature British Actress" },
+      "edda": { "id": "jv41DhCf464zw0TI7I1w", "name": "Imogen - Warm, Natural, and Expressive" },
+      "tova": { "id": "nDJIICjR9zfJExIFeSCN", "name": "Emmaline - young British girl" }
+    }
+  }
+}

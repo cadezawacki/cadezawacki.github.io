@@ -65,7 +65,7 @@ html.kp-open, html.kp-open body { overflow: hidden; overscroll-behavior: none; }
   font-weight: 500; font-size: 13.5px; cursor: pointer; white-space: nowrap; touch-action: manipulation;
 }
 .kp-btn:hover { border-color: var(--kp-muted); color: var(--kp-ink); }
-.kp-btn:focus-visible, .kp-ib:focus-visible, .kp-chip:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--kp-surface), 0 0 0 4px var(--kp-accent-2); }
+.kp-btn:focus-visible, .kp-ib:focus-visible, .kp-chip:focus-visible, .kp-say:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--kp-surface), 0 0 0 4px var(--kp-accent-2); }
 .kp-btn.is-primary { background: var(--kp-accent); border-color: var(--kp-accent); color: var(--kp-on-accent); font-weight: 600; }
 .kp-btn.is-primary:hover { background: var(--kp-accent-2); border-color: var(--kp-accent-2); }
 .kp-btn.is-commit { background: var(--kp-commit); border-color: var(--kp-commit); color: var(--kp-commit-ink); font-weight: 700; text-transform: uppercase; font-size: 11.5px; letter-spacing: .04em; }
@@ -330,6 +330,16 @@ html.kp-open, html.kp-open body { overflow: hidden; overscroll-behavior: none; }
 .kp-pass { margin-top: 4px; font-size: 13px; color: var(--kp-faint); display: flex; align-items: center; gap: 4px; }
 .kp-narr, .kp-meta, .kp-npc-q, .kp-sys, .kp-act, .kp-tell div, .kp-hint div { white-space: pre-line; }
 .kp-narr.is-clue { padding: 10px 12px; background: var(--kp-surface); border: 1px solid var(--kp-line); border-radius: 8px; }
+/* By a narrated passage, while the narrator is on: hear it again. */
+.kp-say {
+  display: none; align-items: center; justify-content: center; vertical-align: middle; width: 26px; height: 26px; margin: -6px 0 -4px 4px; padding: 0;
+  border: 0; border-radius: 6px; background: transparent; color: var(--kp-faint); cursor: pointer; touch-action: manipulation;
+}
+.kp-game.is-narr .kp-say { display: inline-flex; }
+.kp-say:hover { color: var(--kp-accent); background: var(--kp-accent-50); }
+.kp-say.is-on { color: var(--kp-accent); background: var(--kp-accent-tint); }
+.kp-tell .kp-say { flex: 0 0 auto; margin: -3px -6px 0 auto; color: inherit; opacity: .75; }
+.kp-tell .kp-say:hover, .kp-tell .kp-say.is-on { color: inherit; opacity: 1; }
 .kp-meta { font-size: .84em; color: var(--kp-muted); line-height: 1.5; }
 .kp-npc { display: flex; gap: 10px; align-items: flex-start; }
 .kp-face { flex: 0 0 auto; display: inline-flex; color: var(--kp-ink); background: var(--kp-surface-2); border-radius: 50%; overflow: hidden; }

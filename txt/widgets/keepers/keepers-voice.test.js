@@ -1,5 +1,5 @@
-/* Headless checks for the Keepers voices (the casting and the text; the
- * engines themselves are checked in a browser).
+/* Headless checks for the Keepers voices (the casting, the text and the
+ * recorded lines; the engines themselves are checked in a browser).
  * Not loaded by the app. Run: node txt/widgets/keepers/keepers-voice.test.js */
 'use strict';
 var assert = require('assert');
@@ -74,6 +74,24 @@ test('text is said as written, without its marks', function () {
   assert.strictEqual(V.clean('The Front Office\nA small room'), 'The Front Office. A small room');
 });
 
+test('asides to the player, whole sentences in brackets, are not said', function () {
+  assert.strictEqual(V.clean('The island comes up out of the gray like something surfacing.\n(Type *read orders*. Type *help* for what else you can do.)'), 'The island comes up out of the gray like something surfacing.');
+  assert.strictEqual(V.clean('It’s in your bag now. (The Bag tab shows the same.) Now put it down.'), 'It’s in your bag now. Now put it down.');
+  assert.strictEqual(V.clean('“Go on.” (Or *l*.) (Try: set dial to …)'), '“Go on.”');
+  assert.deepStrictEqual(V.split('(The ways out are listed at the end of a *look*.)'), []);
+  // a few words in brackets inside a sentence are part of it
+  assert.strictEqual(V.clean('Marge (your partner) waves. It says CAKE! (Mabel)'), 'Marge (your partner) waves. It says CAKE! (Mabel)');
+  // every such aside in every story goes, and nothing else does
+  var K = global.__KeepersStories, n = 0;
+  (function walk(o) {
+    if (typeof o === 'string') {
+      var m = o.match(/\((?:Type|type) [^()]*\)/g);
+      (m || []).forEach(function (a) { n++; assert.ok(V.clean(o).indexOf(a.replace(/\*/g, '').slice(1, 12)) < 0, a); });
+    } else if (o && typeof o === 'object') Object.keys(o).forEach(function (k) { walk(o[k]); });
+  })(K);
+  assert.ok(n >= 6);
+});
+
 test('split gives sentences, never longer than the limit, and nothing empty', function () {
   assert.deepStrictEqual(V.split('Ding! The bell is louder than it has any right to be.'), ['Ding!', 'The bell is louder than it has any right to be.']);
   var long = new Array(30).join('the lamp was turning, and the sea was loud; ') + 'and that was all.';
@@ -132,4 +150,132 @@ test('narration says what it is: a look, a scene, or only the answer to a comman
   assert.strictEqual(t.failures, 0);
 });
 
-console.log((failed ? 'FAILED ' : 'ok ') + passed + ' passed' + (failed ? ', ' + failed + ' failed' : ''));
+test('a recorded line is found by who says it and what is said, whatever its marks', function () {
+  var k = V.key(null, 'The Jetty.');
+  assert.ok(/^[0-9a-z]{14}$/.test(k));
+  assert.strictEqual(V.key(null, 'The Jetty.'), k);
+  assert.notStrictEqual(V.key('halvard', 'The Jetty.'), k);
+  assert.notStrictEqual(V.key(null, 'The jetty.'), k);
+  // emphasis marks and asides to the player are not part of what is said
+  assert.strictEqual(V.key(null, 'The *Jetty*.\n(Type *look*.)'), k);
+  var npcs = { halvard: {} };
+  assert.deepStrictEqual(V.lineOf({ k: 'narr', vo: 'look', text: 'Spray.' }, npcs), { who: null, text: 'Spray.' });
+  assert.deepStrictEqual(V.lineOf({ k: 'narr', vo: 'scene', text: 'He goes.' }, npcs), { who: null, text: 'He goes.' });
+  assert.strictEqual(V.lineOf({ k: 'narr', text: 'Taken.' }, npcs), null);
+  assert.deepStrictEqual(V.lineOf({ k: 'room', text: 'The Jetty' }, npcs), { who: null, text: 'The Jetty.' });
+  assert.strictEqual(V.lineOf({ k: 'room', why: 'pass', text: 'The Jetty' }, npcs), null);
+  assert.deepStrictEqual(V.lineOf({ k: 'chapter', ch: 2, text: 'Groups of Five', sub: 'Friday, by daylight' }, npcs), { who: null, text: 'Chapter 2. Groups of Five. Friday, by daylight' });
+  assert.deepStrictEqual(V.lineOf({ k: 'npc', npc: 'halvard', text: 'Aye.' }, npcs), { who: 'halvard', text: 'Aye.' });
+  assert.strictEqual(V.lineOf({ k: 'npc', npc: 'nobody', text: 'Aye.' }, npcs), null);
+  assert.strictEqual(V.lineOf({ k: 'you', text: 'look' }, npcs), null);
+});
+
+test('a story listed as recorded has its list, and every clip the list names', function () {
+  var fs = require('fs'), path = require('path');
+  Object.keys(V.REC).forEach(function (id) {
+    assert.ok(global.__KeepersStories[id], id + ' is not a story');
+    var dir = path.join(__dirname, 'vo', id), list = JSON.parse(fs.readFileSync(path.join(dir, 'index.json'), 'utf8')).clips;
+    var names = Object.keys(list).map(function (k) { return list[k]; });
+    assert.ok(names.length > 0, id + ': nothing recorded');
+    Object.keys(list).forEach(function (k) { assert.ok(/^[0-9a-z]{14}$/.test(k), id + ': ' + k); });
+    names.forEach(function (n) {
+      assert.ok(/^[0-9a-f]{10}$/.test(n), id + ': ' + n);
+      assert.ok(fs.statSync(path.join(dir, n + '.mp3')).size > 800, id + ': ' + n + '.mp3');
+    });
+    fs.readdirSync(dir).forEach(function (f) { assert.ok(f === 'index.json' || names.indexOf(f.replace(/\.mp3$/, '')) >= 0, id + ': ' + f + ' is not in the list'); });
+  });
+});
+
+// ---- recorded lines, played in a pretend browser
+function later(ms) { return new Promise(function (ok) { setTimeout(ok, ms || 0); }); }
+function pretend(files) {
+  var w = { fetched: [], started: [], spoken: [] };
+  w.fetch = function (url) {
+    w.fetched.push(url);
+    var hit = files[url.replace(/\?.*$/, '')];
+    var res = { ok: hit !== undefined, status: hit !== undefined ? 200 : 404, clone: function () { return res; },
+      json: function () { return Promise.resolve(JSON.parse(hit)); }, arrayBuffer: function () { return Promise.resolve(new ArrayBuffer(8)); } };
+    return later().then(function () { return res; });
+  };
+  w.AudioContext = function () {
+    this.currentTime = 0; this.state = 'running'; this.destination = {};
+    this.createGain = function () { return { gain: { value: 1 }, connect: function () {} }; };
+    this.decodeAudioData = function (ab, ok) { ok({ duration: 0.01 }); };
+    this.createBufferSource = function () {
+      var src = { connect: function () {}, start: function () { w.started.push(src); setTimeout(function () { if (src.onended) src.onended(); }, 1); }, stop: function () {} };
+      return src;
+    };
+    this.close = function () {};
+  };
+  w.SpeechSynthesisUtterance = function (t) { this.text = t; };
+  w.speechSynthesis = { getVoices: function () { return []; }, cancel: function () {}, speak: function (x) { w.spoken.push(x.text); setTimeout(function () { if (x.onend) x.onend(); }, 1); } };
+  return w;
+}
+function voiceIn(win) {   // the module again, as a page with this window would have it
+  var f = require.resolve('./keepers-voice.js'), was = global.window;
+  delete require.cache[f];
+  global.window = win;
+  try { return require(f); } finally { global.window = was; delete require.cache[f]; }
+}
+var waiting = [];
+function testLater(name, fn) {
+  waiting.push(Promise.resolve().then(fn).then(function () { passed++; }, function (e) { failed++; console.error('FAIL ' + name + '\n' + (e.stack || e)); process.exitCode = 1; }));
+}
+
+testLater('a recorded line is played from its clip, and anything else is spoken', function () {
+  var files = {};
+  var win = pretend(files), W = voiceIn(win);
+  files['vo/numbers/index.json'] = JSON.stringify({ clips: (function () { var c = {}; c[W.key(null, 'The Jetty.')] = 'aaaaaaaaaa'; c[W.key('halvard', 'Aye.')] = 'bbbbbbbbbb'; c[W.key(null, 'Gone.')] = 'cccccccccc'; return c; })() });
+  files['vo/numbers/aaaaaaaaaa.mp3'] = ''; files['vo/numbers/bbbbbbbbbb.mp3'] = '';   // cccccccccc.mp3 is missing
+  W.REC.numbers = 3;
+  var speaking = [], v = W.create({ recUrl: 'vo/', onSpeaking: function (on) { speaking.push(on); } });
+  v.set({ narr: true, chars: true, engine: 'device' });
+  v.story('numbers', ['halvard']);
+  assert.strictEqual(v.rec().state, 'loading');
+  v.say(null, 'The Jetty.');            // said before the list has come: it waits for it
+  assert.deepStrictEqual(win.spoken, []);
+  return later(20).then(function () {
+    assert.deepStrictEqual(v.rec(), { state: 'ready', n: 3 });
+    assert.deepStrictEqual(win.fetched, ['vo/numbers/index.json?v=3', 'vo/numbers/aaaaaaaaaa.mp3']);
+    assert.strictEqual(win.started.length, 1);
+    assert.deepStrictEqual(win.spoken, []);
+    v.say('halvard', 'Aye.');
+    v.say(null, 'Gone.');               // listed, but its clip can't be had: spoken instead
+    v.say(null, 'Nothing was recorded for this.');
+    return later(40);
+  }).then(function () {
+    assert.strictEqual(win.started.length, 2);
+    assert.deepStrictEqual(win.spoken, ['Gone.', 'Nothing was recorded for this.']);
+    assert.strictEqual(speaking[0], true);
+    assert.strictEqual(speaking[speaking.length - 1], false);
+    // a story with nothing recorded asks for no list
+    var n = win.fetched.length;
+    v.story('practice', []);
+    assert.strictEqual(v.rec().state, 'none');
+    v.say(null, 'Hello.');
+    return later(10).then(function () {
+      assert.strictEqual(win.fetched.length, n);
+      assert.strictEqual(win.spoken[win.spoken.length - 1], 'Hello.');
+      v.destroy();
+    });
+  });
+});
+
+testLater('with no list to be had, a recorded story is spoken as before', function () {
+  var win = pretend({}), W = voiceIn(win);
+  W.REC.numbers = 1;
+  var v = W.create({ recUrl: 'vo/' });
+  v.set({ narr: true, chars: true, engine: 'device' });
+  v.story('numbers', []);
+  v.say(null, 'The Jetty.');
+  return later(20).then(function () {
+    assert.strictEqual(v.rec().state, 'none');
+    assert.deepStrictEqual(win.spoken, ['The Jetty.']);
+    assert.strictEqual(win.started.length, 0);
+    v.destroy();
+  });
+});
+
+Promise.all(waiting).then(function () {
+  console.log((failed ? 'FAILED ' : 'ok ') + passed + ' passed' + (failed ? ', ' + failed + ' failed' : ''));
+});

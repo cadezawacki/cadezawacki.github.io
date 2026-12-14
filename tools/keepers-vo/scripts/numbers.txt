@@ -1,0 +1,832 @@
+# The Three O’Clock Voice: the recording script.
+#
+# One block for every line the game reads aloud, under its key and its speaker.
+#   [square brackets]  a direction for the voice: tone, pace, a pause, a breath.
+#                      A direction holds until the next one. Never shown in the game.
+#   {shown|spoken}     the game shows the left; the voice is given the right.
+#   say Name = /IPA/   how a name is given to the voice, wherever it comes up.
+#   CAPITALS, … and line breaks are emphasis and pauses.
+# The words themselves must stay the game’s:  node tools/keepers-vo/script.js numbers
+#
+# Halvard, 45: a big fisherman, gruff and short with words. Tova, 8: solemn, plain-spoken, eerie.
+# Dagny, 68: upright, exact, dry. Father Eskil: old, gentle, grieving. Edda: controlled and cool,
+# until she isn’t. The narrator: quiet and measured, a cold island at night.
+#
+# Names every voice must say the same way (IPA between slashes):
+say Rune’s = /ˈruːnəz/
+say Rune = /ˈruːnə/
+say Aske = /ˈɑːskə/
+say Leif = /leɪf/
+
+=== 1ssflqd192w1s7 narrator
+[quiet, measured narration, slow and grave] Skarth. Thursday the nineteenth of December, {1974|nineteen seventy-four}. The light is already going at three in the afternoon.
+You have been in Halvard Rask’s boat since dawn, and the island comes up out of the gray like something surfacing: a long hump of rock and brown bog, a lighthouse at its south end, a scatter of turf-roofed houses, and on the high ground a mast — a lattice of steel three hundred feet tall, guyed with wires that hum in the wind — and beside it a white dome, like an egg left in a field.
+The station keys are in your hand. Your orders are in your coat. [lower, uneasy] You are the relief, and the man you are relieving has not been seen since Saturday.
+
+=== 139lc9t0d4zjvn halvard
+[gruff, low voice, terse] That’s Skarth. Station’s up the hill, past the village: keeper’s cottage, then the mast. Read your orders before dark, I would. [lower] Dark comes early here, and stays.
+
+=== 0pmynws046ydxi narrator
+[low, formal announcement] Chapter {1|One}. [short pause] Zero Three Hundred. [short pause] The first night.
+
+=== 0816dxg145kzcq narrator
+[quiet, measured narration] Night comes down on Skarth at four in the afternoon, like a lid. You light Rune’s stove, eat something out of a tin, and sit with his log open on your knees until the words stop meaning anything.
+Four other grown people live on this island: a fisherman, a widow, a priest and a weather woman. Rune Aske went missing among them on Saturday night, in a gale, and the voice that answers in his log is a woman’s, [lower] and near.
+[measured narration] Before three o’clock you mean to look each of them in the face and ask where they were on Saturday night. They taught you this once, in a classroom that smelled of floor polish: don’t just listen to people. WATCH them first, and then ask. Faces lie worse than mouths.
+[pause] [lower, firm] The broadcast is at three. Be in the bunker.
+
+=== 1oy13yb1lvwnpb narrator
+[low, formal announcement] Chapter {2|Two}. [short pause] Groups of Five. [short pause] Friday, by daylight.
+
+=== 038yuou04r0k9a narrator
+[quiet, measured narration, dazed] You don’t remember walking back to the cottage. You remember sitting on Rune’s bunk with your coat still on and the night log in your hands, [slowly, hushed] and your name on it in pairs of numbers, in a dead woman’s voice, on a dead man’s tape.
+[measured narration] Morning comes late and gray. Rune Aske held the twin of your emergency pad: whatever he spliced onto reel {13|thirteen}, he meant for his relief, and that is you. Your orders say the pad may be opened on loss of the operator.
+[pause] [lower, uneasy] On the chessboard by the window, something has moved in the night.
+
+=== 087y46209m4hnk narrator
+[low, formal announcement] Chapter {3|Three}. [short pause] The Storm. [short pause] Friday afternoon, and dark early.
+
+=== 0h89f2s17wem0c narrator
+[measured narration, tension building] The glass falls all morning, and by two o’clock it is dark. The storm comes in from the southwest like something that has been looking for Skarth in particular. You are halfway up the station track with the weather-form sheets buttoned inside your coat when the lightning finds the mast.
+[sudden, sharp] The whole world goes white, then black. The thunder isn’t a sound; it’s a blow. [quieter, shaken] When you can see again, every red lamp on the mast is out, every window on the island is dark, and the guy wires are screaming.
+[flat, grim] No power, no transmitter. No voice at three — unless you can get the station’s generator going again.
+
+=== 0ljp0yw1d8y9qu narrator
+[low, formal announcement] Chapter {4|Four}. [short pause] The Voice. [short pause] The longest night.
+
+=== 09nkcz31u40kqb narrator
+[quiet, measured narration] Halvard has put Tova to bed with a hot stone wrapped in a sock. Eskil sits with the dead man in the chapel, the candle in its jam jar burning at his head. [lower, cold] Somebody on Skarth stood at the edge of that cutting and watched Rune Aske go down, and he tore this toggle off them as he went.
+[measured narration] The storm has blown itself out. The sky is clear and enormous and full of stars, and the cold has teeth. It is the longest night of the year, and the last night on reel {13|thirteen}. Edda Varn is up at the dome, putting her radar to rights after the storm; her hut on the high ground stands empty.
+[pause] [lower, firm] You have until three.
+
+=== 1ymnxeu0xcs23s narrator
+[low, formal announcement] Chapter {5|Five}. [short pause] Epilogue. [short pause] The shortest day.
+
+=== 0bc5iaa0ri5ihq narrator
+[quiet, measured narration, spent] Saturday, the twenty-first of December: the solstice. On Skarth the sun, if there is one, will be up for five hours and forty minutes.
+
+=== 02ab6yh07nx7r5 narrator
+[hushed, tense narration] The engine room is empty. The generator thuds. In the corner the little iron door of the cable tunnel stands open, and from far down the crawlway, going away: a scrape, a gasp, the bob of a lantern. [pause] Toward the mast.
+
+=== 1x1nxe1047okxf narrator
+[hushed, tense narration] Your flashlight finds her at the edge of the old cutting: a small figure in a yellow coat, kneeling in the rain, looking down into the black water as if it were a window.
+
+=== 03mdo6n1x9wpx5 tova
+[calm, eerie, quiet] He’s here. Mr. Aske. The lady told me.
+
+=== 0t00txj12o5w4z narrator
+[hushed, tense narration] You get your arms round her. She’s ice cold and quite calm. And then the lightning comes again, close, and in the white flash, for one instant, you see what she is looking at.
+[long pause] A hand. [slowly, hushed horror] Just under the surface of the black water: open, pale, very still, as if it were reaching up for something it never got.
+[urgent, louder] You shout. You go on shouting until there are lamps coming across the bog: Halvard first, running, who snatches Tova up and holds her and can’t speak; then the priest with his lantern; then Edda Varn in oilskins, with a storm lamp, [slowing, quiet] who looks down into the cutting for a long time.
+
+=== 1kp3jmw07mhmuu edda
+[stunned, hollow, barely above a whisper] The cliffs. I said the cliffs. I said he’d gone off the west cliffs.
+
+=== 05c632l0e95m97 narrator
+[slow, somber narration] It takes the three of you and a boat hook to bring Rune Aske up out of the peat. The bog lets him go with a long sound, like a breath let out. [exhales slowly] Halvard carries Tova home. You and Eskil carry Rune between you to the chapel ruin, because Eskil asks you to.
+
+=== 1wt779b0tvb539 narrator
+[quiet, measured narration, grave and certain] You know. [short pause] It sits in you like cold water: who, and how, and why.
+It is twenty to three. You go round the island in the dark one last time, door to door — the lighthouse, the blue door, the chapel, the dome — and you ask each of them to come to the bunker before three. Nobody asks why.
+They come up the hill one by one with their lamps, and stand about the transmitter hall in their coats among the humming cabinets: Dagny with her hands folded; Halvard with his cap in his fists; Father Eskil, who has left the candle burning in the chapel; and last, Edda Varn, in a sweater too thin for the night, her duffel coat left on its peg.
+The timer on the tape deck stands at eighteen minutes to three. [pause] [lower, direct] Say it: who, how and why.
+
+=== 09www1w12gb49k narrator
+[quiet, measured narration] The Jetty.
+
+=== 0nuhvjv08bhqtj narrator
+[tense, brisk narration] Spray comes clean over the end of the jetty in sheets. Halvard’s boat is doubled up on her lines below the ladder, bucking at them like a tethered animal. You can’t stand here long. The village is north.
+
+=== 0c6eito0rie3v0 narrator
+[hushed, measured narration] The jetty in the dark: black water slapping at the stones, the boat a darker shape below the iron ladder, and the cold coming off the sea like a draft from a door left open. Up the track to the north, a few lit windows in the village.
+
+=== 04s2dd518bhza5 narrator
+[quiet, measured narration] A stone jetty crusted white with salt, running out into water the color of pewter. Halvard’s boat, the Sula, knocks her fenders against the stone below an iron ladder. Behind you the sea goes on to the edge of the world. Ahead, a track climbs north into the village, and above it, on the hill, the mast stands against the low sky with its red lamps already lit.
+
+=== 18xg40016ro8z6 narrator
+[quiet, measured narration] The Village.
+
+=== 02j89m119yusct narrator
+[tense, brisk narration] Rain going sideways down the one street. A shutter somewhere banging and banging. The houses have shut their eyes. Halvard’s blue door is east; the station track goes northwest; the bog path north; the chapel northeast; the lighthouse cottage southwest; the jetty south.
+
+=== 1tlfuis0xk9hdm narrator
+[hushed, measured narration] The village in the dark: three lit windows out of seven, and the rest black as missing teeth. Every kitchen here has a wireless on the shelf, and every one of them will be on at three. Halvard’s blue door is east; the station track goes northwest; the bog path north; the chapel northeast; the lighthouse cottage southwest; the jetty south.
+
+=== 0n8akj80swh2g4 narrator
+[quiet, measured narration] Seven stone houses with turf roofs hunched along a single street of mud and crushed shell, three of them still lived in. Nets hang drying on poles. Halvard Rask’s house is the one with the blue door, east. The station track climbs northwest; a path runs north onto the bog, another northeast to the chapel ruin; the lighthouse cottage is down to the southwest, and the jetty south.
+
+=== 1t5v2w70mpl1z1 narrator
+[quiet, measured narration] Halvard’s House.
+
+=== 06m7ng61dxvua2 narrator
+[quiet, measured narration] A low kitchen that is most of the house: a peat stove, a table scrubbed white, nets heaped in the corner waiting to be mended, a wireless on the shelf, and on every wall, pinned up edge to edge, a child’s drawings — [slowly, uneasy] every one of them the mast. [measured narration] A tide table is pinned by the door. The village is back west.
+
+=== 1gmspj40alwy46 narrator
+[hushed, uneasy narration] Tova’s chair is pushed back from the table. Her crayons are all over the floor. Her coat is gone from its peg.
+
+=== 0e1t0e30tpm7uj narrator
+[quiet, measured narration] The Lighthouse Cottage.
+
+=== 03fosmq1klccua narrator
+[warm, quiet narration] A whitewashed kitchen at the foot of the light tower, warm as a held breath. A rocking chair; a kitchen wireless; photographs of a broad, laughing man in a fisherman’s sweater; a barometer tapped so often its glass has gone cloudy. On the windowsill stands a carved wooden weather house with two little doors. A spiral stair goes up to the lantern. The village is northeast.
+
+=== 0j5sxwc0zh311c narrator
+[quiet, measured narration] The Lantern.
+
+=== 1ivb2is0m22c3e narrator
+[hushed, measured narration] The top of the light: a cage of glass around the great lamp and its lens, turning on clockwork, throwing its beam out over the sea and back over the island and out again. From up here you can see every light on Skarth: the red lamps on the mast, the dome glowing like a skull lit from inside, the weather station, three windows in the village. [quietly pointed] Dagny’s chair faces inland, not out to sea. [measured narration] The stair goes down.
+
+=== 0d2v36x0dwq5ej narrator
+[quiet, measured narration] The top of the light: a cage of glass around the great lamp and its lens, slowly turning on its clockwork. From up here the whole of Skarth lies spread out like a map: the village, the brown bog, the mast and the white dome on the high ground, the drowned harbor at the north end. [quietly pointed] A chair faces inland, not out to sea. [measured narration] The stair goes down.
+
+=== 1voy8zh1sodofb narrator
+[quiet, measured narration] The Keeper’s Cottage.
+
+=== 0t24h8h1unxn3x narrator
+[quiet, measured narration] Rune Aske’s cottage, and now yours: one room and a bunk, a black iron stove, a table with one chair pushed in neatly, and a desk under a window that looks up the hill at the mast. On the desk, a chessboard with a game half played. [slowly, somber] Everything is very tidy, the way a room is tidy when its owner meant to come back. [measured narration] The mast field is north; the track runs down southeast to the village.
+
+=== 1o6yzop0pou67v narrator
+[quiet, measured narration] On the table, squared up with its edge, an envelope: [short pause] {TO MY RELIEF|“To my relief”}.
+
+=== 1xf4rcf0106rvr narrator
+[quiet, measured narration] The Mast Field.
+
+=== 02b0qpt1xfrfp9 narrator
+[tense narration, awed] The storm has its hands on the mast. Every red lamp on it is out. A black scorch runs down one leg to the concrete where the lightning came to ground, and the air smells struck, like a match. The steel door into the bunker has blown open and bangs against its stop. The cottage is south; the bog east.
+
+=== 1nofu4410b2qvw narrator
+[quiet, measured narration] A field of wet grass on the hilltop, and planted in the middle of it, the mast: a lattice of gray steel three hundred feet tall, red lamps at its joints, held up by guy wires that fan out to concrete anchors and hum in the wind. At its foot, a concrete hump with a steel door in it: the bunker. By the east anchor, a square iron hatch in the grass. The cottage is south; the bog east.
+
+=== 0yrl10p0b21ett narrator
+[quiet, measured narration] The bunker door stands open on a stair going down.
+
+=== 0w73at715f8cl9 narrator
+[quiet, measured narration] The bunker door is shut.
+
+=== 0ahzenm1dzjtu6 narrator
+[quiet, measured narration] The Transmitter Hall.
+
+=== 179zorw1tpx238 narrator
+[hushed, tense narration] Dark. Your flashlight finds the gray transmitter cabinets, dead and ticking as they cool; the tape deck, stopped; the desk; the clock with its red hand stopped at nineteen minutes past two. [slowly, very quiet] Without the hum, the silence down here has weight. [hushed narration] Steps go down to the engine room. The stair to the mast field is behind you.
+
+=== 0e3y9k40esjyc6 narrator
+[quiet, measured narration] A long concrete room under the hill, painted the green of old hospitals and warm from the valves. Gray transmitter cabinets the height of a man run down one wall, humming. A tape deck with reels the size of dinner plates sits under a clock with a red second hand. On the steel desk, a gray monitor receiver with a pair of headphones. A grille in the floor breathes up diesel warmth from the engine room below. Steps go down; the stair goes up to the mast field.
+
+=== 0tdsb9k0oosb8o narrator
+[low, tense narration] The desk is bare where the logbook was. Black peat footprints, drying gray at the edges, go from the door to the desk and back.
+
+=== 1hr3szb08pns4f narrator
+[quiet, measured narration] The Engine Room.
+
+=== 158bqu01b075c6 narrator
+[hushed, tense narration] Pitch dark but for your flashlight. The station’s big diesel generator squats on its concrete bed, silent, smelling hot. The control panel on the wall is a row of dead needles and switches. In the far corner, the little iron door of the cable tunnel. The steps go up to the hall.
+
+=== 19vxkze089m3kc narrator
+[quiet, measured narration] A low room full of noise: the station’s diesel generator, green and enormous, thudding on its concrete bed. A control panel of dials and switches; fuel tanks along one wall; a workbench; and in the far corner, at knee height, a small iron door: the cable tunnel, which runs out under the field to the foot of the mast. The steps go up to the hall.
+
+=== 0ebafqy1iqnauc narrator
+[quiet, measured narration] The Peat Bog.
+
+=== 1faj3hg101k0p6 narrator
+[slow, somber narration] The bog, after. The flooded cutting lies black and flat again, as if nothing had ever come up out of it. Boot prints all round its edge, and the drag mark where you brought him out. The mast is west; the dome north; the chapel east; the village south.
+
+=== 0yh6l520xwx55e narrator
+[tense, brisk narration] The bog in the storm: every cutting brimming, the path of flat stones awash, rain hissing on black water. Your flashlight beam stops a yard in front of you like a hand against a wall. The mast is west; the dome north; the chapel east; the village south.
+
+=== 1bvvy1z19wox9v narrator
+[hushed, measured narration] Black ground and blacker water. The flat stones of the path show pale in your flashlight, and either side of them the old peat cuttings lie flooded and perfectly still, holding the stars. The mast’s red lamps hang in the west; the dome glows to the north; the chapel is east; the village south.
+
+=== 00zkk921o8gyfc narrator
+[quiet, measured narration] Brown bog in every direction, cut into steps and trenches where peat has been dug for three hundred years: stacks of drying turves, tufts of bog cotton, and the old cuttings, flooded, with water black as ink lying perfectly still in them. A path of flat stones wanders across. The mast is west; the dome north; the chapel east; the village south.
+
+=== 0069341141qpux narrator
+[quiet, measured narration] The Radar Dome.
+
+=== 1gprkvz0c1rmo1 narrator
+[quiet, measured narration] Inside the white dome, a hollow of ribs and humming: the radar scanner turning overhead in the dark of the crown, and below it a console with a round green screen where a bright line sweeps and sweeps. Beside the console stands a big plotting board of frosted glass, ruled with range rings, where contacts are marked in grease pencil and wiped away. The radar log hangs on a hook; the main switch is on the wall. The weather station is east; the bog south.
+
+=== 01ko5f80f1apt8 narrator
+[quiet, measured narration] The Weather Station.
+
+=== 1mlelbz0ajbynr narrator
+[quiet, measured narration] A wooden hut on stilts at the island’s highest, barest point, roped down against the wind. Inside: a barograph inking its slow line on a drum, a desk stacked with gray pads of {WEATHER FORM 3|Weather Form Three}, a transmitter for sending the observations to the mainland, a pot-bellied stove, and by the door a row of pegs with a duffel coat and oilskins, and a pair of boots. Outside, a white louvered box on legs, and a mast on the roof with spinning anemometer cups. The dome is west; a path goes down east to the Drowned Harbor.
+
+=== 1m0k76t0o0nvd7 narrator
+[quiet, measured narration] The Drowned Harbor.
+
+=== 0v9b9wd1gxwotf narrator
+[quiet, measured narration] A U-shaped bay with a sand bar across its mouth, where the old village of Skarth stood until the surge of {1881|eighteen eighty-one} took it in one night. At low water you can see it under the surface: roof beams, a doorstep, the line of a street, all furred green and very still. A roofless harbor master’s hut on the shingle. Out at the mouth, the bar, white with breaking water. The path climbs west to the weather station; the chapel is south.
+
+=== 1xbctnl0zkssm1 narrator
+[slow, pensive narration] You stand on the shingle a long time, looking down at a doorstep under the water, with a step worn hollow in the middle by people who went in and out for two hundred years.
+
+=== 0pb21sp18330wt narrator
+[quiet, measured narration] The Chapel Ruin.
+
+=== 1alcinu01zo8oc narrator
+[slow, somber, hushed narration] Four walls and no roof, and the sky over it. On the altar stone, under an old brown sail, lies Rune Aske, with a candle burning at his head in a jam jar against the wind. The kitchen chair stands beside him. The bog is west; the village southwest; a path runs north to the Drowned Harbor.
+
+=== 0cnfs9c1aiuv42 narrator
+[quiet, measured narration] Four walls and no roof: a chapel left to the weather a hundred years ago. Grass grows in the aisle. The altar is a single slab of stone with a candle stub on it, and before it stands a kitchen chair where someone has sat, often, for a long time. Through the empty east window, the sea. The bog is west; the village southwest; a path runs north to the Drowned Harbor.
+
+=== 10u6xkh0gvib2b narrator
+[quiet, measured narration] You unpin the tide table.
+
+=== 05ey9q81wdexmy halvard
+[gruff, offhand] Take it. I know them by heart.
+
+=== 1w30nqa1hs12o6 halvard
+[gruff, quiet] Mind how you go.
+
+=== 0yx0xl919ylq1x halvard
+[gruff, impatient, low] Get on with it. The child’s alone.
+
+=== 08v5l221bq1ipe halvard
+[frantic, breathless, frightened] Have you seen her? Have you seen her? She said Mr. Aske was cold. In the black water, she said. [trembling voice] I don’t know what it means — I don’t know what she means —
+
+=== 11efr3v16u4lij halvard
+[exhausted, hushed, shaken] She’s asleep. She hasn’t cried. Not once. [pause] [voice breaking] I wish to God she would.
+
+=== 0z26fz11xw9rcl halvard
+[gruff, dry] Morning. If you can call it that.
+
+=== 0zdovep0kabx73 narrator
+[quiet, measured narration] Halvard opens the blue door in his socks, with the wireless muttering behind him.
+
+=== 098w7bw1s3a1za halvard
+[gruff, grudging] You. Come in, then, and shut it.
+
+=== 0hokn5k17t0g5o halvard
+[gruff, curt] Station’s up the hill. Cottage first, then the mast.
+
+=== 0lqz55k0csv1mw halvard
+[gruff, low voice, guarded] Rune Aske. Twelve years on the rock. Kept himself to himself. Played chess with the priest, took tea with Dagny, drew pictures with my girl. [pause] [flat] Not seen since Saturday. Edda says he’d been drinking. Edda says the west cliffs, in that wind.
+
+=== 0fx2atq1ozn408 halvard
+[heavy sigh] [grudging, low] …All right. Hell. I was out. There’s a trawler lies off the skerries some nights, out of the Federation, and she sells gin at a price the Directorate’s customs men would sooner I didn’t pay. Twelve crates, in that sea, at two in the morning. Near lost the Sula and me with her. That’s where I was. Hauling crates. [hard, emphatic] Not killing anybody.
+
+=== 0lnev2x1v3m48p halvard
+[gruff, defensive, too quick] In my bed. Where else, in a gale? The Sula never left the slip.
+
+=== 0te3n3m0bug7bs narrator
+[quiet, observant narration] He scratches his jaw as he says it, and you see his palms: both scored across with half-healed rope burns, raw red lines. [pause] [dry] Nobody gets hands like that lying in bed.
+
+=== 0yjdlod1x9bsgp halvard
+[low, troubled, working it out] I didn’t put it together. Not till they brought him up. Coming home that night, round about ten past three, I saw a boat cross the bar into the Drowned Harbor. Gray. No lights. Shallow in the water, fast — a launch. Not from round here.
+
+=== 1s6gbuj1do3np5 halvard
+[low, troubled] And on the shingle a storm lamp waiting for her, and somebody with it calling out across the water. [lower, hushed] Not in our tongue. In theirs. A woman’s voice. [gruff, weary] I thought: other people’s business, and God knows I had my own. I put my head down and came home. On the set I heard Dagny calling the coastguard at three about lamps on the bog. [bitter, tired] Nobody came. Nobody ever comes.
+
+=== 03477cu010vba0 halvard
+[gruff, softening] My girl. Eight. Her mother went to the mainland two years back and isn’t coming home. Tova draws the mast. Every day of her life, the mast. Rune said she’d be an engineer. Dagny says she’s fey. [firm, protective] I say she’s eight.
+
+=== 1ygcm821q2qh16 halvard
+[gruff, matter of fact] Everyone hears her. Three in the morning, on the kitchen set. You get used to it. [lower, grim] My mother said it was a drowned woman counting the drowned, so she’d know when we were all down there with her.
+
+=== 0cig05s1d2mmo4 halvard
+[gruff, curt] Weather woman. Came four years back. Clever, cold, sends the weather to the mainland every three hours, night and day. Brings Dagny the forecast. Never comes in for a drink.
+
+=== 1laer2u0gerbz4 halvard
+[gruff, respectful] Keeps the light. Leif Holm’s widow. Sharp as a gaff. She sees everything from up there, and writes the half of it down.
+
+=== 0ircxik0x87ers halvard
+[gruff, low voice] Priest. Doesn’t pray anymore, they say, but he still sits in that chapel with no roof on it. Rune’s friend. About his only one.
+
+=== 0g6p27b1fckaex halvard
+[gruff, flat] Skarth. Seven houses and three of them lived in. The light, the station, the dome, the weather. The Drowned Harbor at the top end, where the old village went down in eighteen eighty-one. [lower, warning] Don’t go down there at night. Not for any reason. [pause] [muttering] I’m only saying.
+
+=== 029sb9c142dxky halvard
+[gruff, curt] Don’t know about that.
+
+=== 1kpks7w0c303vg halvard
+[gruff, considering] Horn toggle. Off a duffel coat. Edda wears one — the Directorate hands them out to its weather people. Rune had one. I wear oilskins. The priest wears his black.
+
+=== 0qdcegm1nh8bkk halvard
+[gruff, dry, caught out] You’ve been under my nets. Well. Put it back, or drink it. Just don’t write it in your sked.
+
+=== 0q19613114eysp halvard
+[gruff, softening] That’s Tova’s. Those little pictures along the bottom — that was a game of hers and Rune’s. I never learned it.
+
+=== 1cupcus0vy31uk halvard
+[gruff, dismissive] Numbers. I don’t read numbers. I hear them every night, and that’s plenty.
+
+=== 0aqmmqq1rzo2tm halvard
+[gruff, suspicious] Weather forms. That’s Edda’s paper. What are you doing with Edda’s paper?
+
+=== 0xkmrlh04068kf narrator
+[quiet, measured narration] Halvard looks at the photograph a long while.
+
+=== 0n2ohhm1nrto2u halvard
+[low, pitying] Her brother. Poor devil.
+
+=== 00t1ap21tuykpa halvard
+[gruff, curt] Can’t help you there.
+
+=== 1pxbo3y1nbm3ri halvard
+[gruff, low voice] Aye.
+
+=== 04tvo4e0wn0sxs narrator
+[quiet, measured narration] Tova is wrapped in a blanket by the stove, drawing. She doesn’t look up.
+
+=== 1iy7lzl0n4946t tova
+[quiet, calm, certain] You found him. I told you.
+
+=== 09t9bhi1n8u7vg narrator
+[quiet, measured narration] The girl on the doorstep looks up from her chalk mast.
+
+=== 0jwuab81jxgx8q tova
+[solemn, curious] You’re the new one. For the radio.
+
+=== 14u7qgl0kgbb8t tova
+[solemn, plain] Hello, new one.
+
+=== 1mz5q3m1kmh57o tova
+[solemn, matter of fact] I draw it every day so it doesn’t fall down.
+
+=== 1o1bjzl1bgex1p tova
+[calm, eerie, matter of fact] The lady told me where he was. She tells me who’s going in the water. She told me about him on the Friday. I drew it so I’d remember.
+
+=== 1aplp030hjx34j tova
+[pleased, hushed] You’ve got it. Now you know our letters too. [whispers] Don’t tell.
+
+=== 1en3bb30slv0mb narrator
+[quiet, measured narration] Tova looks at you very carefully, as if you were a sum.
+
+=== 1bm8e1t11cumlp tova
+[careful, hushed] Did he tell you? In the numbers?
+
+=== 0v9ozjw09gwwxm narrator
+[quiet, measured narration] You say yes. She nods, gets down from her chair, and takes a folded drawing out from under the corner of the rug, where it has been kept flat.
+
+=== 0krs99w02fjrxk tova
+[solemn, careful, reciting] He said, if the new one comes and asks, give them this. It’s in our letters. Nobody else knows our letters. He made me a card, but he kept it.
+
+=== 1qiw8oq0hezo3w tova
+[firm, hushed] It’s a secret. He said only for the new one, when they know.
+
+=== 1vlt8hm1mf3vqw tova
+[solemn, matter of fact] Mr. Aske is hiding. He said if he ever had to hide, I should wait for the new one.
+
+=== 0cmyvol0kdsndn tova
+[calm, eerie, quiet] The lady counts. She counts the people. [slowly] When she says your number, you have to go in the water.
+
+=== 0xu0j9h1po22y9 tova
+[earnest, hushed, a little guilty] I found more numbers. In a secret place. Only one, I took, because it’s stealing. I gave it to Mr. Aske, because he likes numbers. He said I was very clever and not to tell anybody where. So I won’t. I put it in our letters.
+
+=== 1fymoeg1jrdzi0 tova
+[matter of fact, explaining] A drop is A. Two drops is B. You can do the rest. Mr. Aske kept the card in his desk, in case he forgot. [quieter] He never forgot.
+
+=== 000cvhp0uyuc6l tova
+[matter of fact, confiding] He goes out at night in the Sula and comes back with clinky boxes. I’m not supposed to know.
+
+=== 0y87qbg1jw1f4o narrator
+[quiet, measured narration] Tova looks at you as if you have asked a very silly question, and goes back to drawing.
+
+=== 1sxw5uu0avhih4 tova
+[calm, eerie, certain] Those are the lady’s. She said them for you.
+
+=== 1nrdcut14o6sdl narrator
+[quiet, measured narration] Tova looks at the toggle and then at you, and puts her hands behind her back.
+
+=== 17l0wgk0djr2tw tova
+[solemn, plain] That’s mine. That’s for you now.
+
+=== 03hjhhl1hg3525 tova
+[surprised, pleased] That’s the secret place’s. You found it! [worried] Did you put the house back?
+
+=== 1izwru40qeij4m narrator
+[quiet, measured narration] Tova considers it gravely and says nothing at all.
+
+=== 09ddw910ida0fl tova
+[solemn, plain] Bye, new one.
+
+=== 1sncq01011de8l dagny
+[dry, firm, tired] Say it. [short pause] Then we can all go home.
+
+=== 11jzkyb1qfz2on dagny
+[dry, brisk, precise] You’ll be the relief. Mind the top step; it’s older than both of us. Sit, if you can find somewhere. I watch the island from up here. I don’t sleep. [quieter, flat] Not since fifty-six.
+
+=== 0c3b85y1vykr2u dagny
+[dry, brisk] The relief. Come in out of it. Tea’s stewed, but it’s hot.
+
+=== 1och8lo1d5lm38 dagny
+[quiet, steady, remembering] Leif went out after a lost boat in November of fifty-six and didn’t come back. That night the voice read her numbers, the way she always does. Only I heard something else in them. [slowly, hushed] I heard his name, in among the numbers, as plain as I hear you.
+
+=== 1me3b421ne12vk dagny
+[dry, firm, level] I’m not a foolish woman. I know what a numbers station is. I’m telling you what I heard.
+
+=== 1o0e2510fqw9bp dagny
+[quiet, reflective] I listen every night. Three o’clock, on the kitchen set. I couldn’t tell you why. To be sure she’s still there, I suppose. [pause] [softly] Somebody should be.
+
+=== 0794e940dp6hui dagny
+[low, grave, steady] You have it. All of it. I can’t make it say anything kinder.
+
+=== 1suinna0hhzztc narrator
+[quiet, measured narration] Dagny is quiet for a long time. Then she takes the ledger from beside her chair and puts on her spectacles.
+
+=== 04qg6bz1l45avh dagny
+[grave, precise] I keep a log of every light I see on this island. Thirty years of it. Since they found him, I’ve read Saturday night forty times. [pause] Here.
+
+=== 1rvsno70b3jw3h narrator
+[flat, clipped, reading log entries aloud] “Saturday {14th|the fourteenth} to Sunday {15th|the fifteenth}. Gale {SW|southwest}, rain.
+{23.40|Twenty-three forty.} Station cottage lamp out.
+{02.31|Zero two thirty-one.} Dome dark. Not the power — the village still lit.
+{02.44|Zero two forty-four.} A lamp from the mast to the chapel, at a run.
+{02.50|Zero two fifty.} Two lamps on the bog, one behind the other, toward the old cutting.
+{02.58|Zero two fifty-eight.} One lamp only. [short pause] Standing still.
+{03.00|Zero three hundred.} [short pause] The voice. I called the coastguard about the lamps. Nobody coming.
+{03.05|Zero three oh five.} The lamp goes on, east, toward the Drowned Harbor.
+{03.10|Zero three ten.} A light at the bar. A boat, no lights of her own.
+{03.28|Zero three twenty-eight.} Dome lit again.”
+
+=== 14007zi00a6b74 dagny
+[low, grave, deliberate] Two lamps went out onto the bog. [pause] One came off it.
+
+=== 11im5v50ple36z dagny
+[dry, guarded, firm] I keep a log of every light I see on this island. It’s a habit. It’s mine. I don’t read it out to strangers.
+
+=== 16x53gr1amwc1p dagny
+[dry, thoughtful] Clever girl. Lonely girl. She brings me the weather every morning, so I’ll know before the wireless does. [cooler] She looks at me as if she’s working out what I’m worth.
+
+=== 0jthk0u0oobnjm dagny
+[fond, quiet, holding back grief] He came up for tea on Thursdays. Twelve years of Thursdays. He played the same three records and never once asked me about Leif, and I loved him for it. [lower, worried] He hasn’t come up since the storm, and he wasn’t a man to miss a Thursday.
+
+=== 05oy1j10oizxbn dagny
+[low, uneasy] That child sees too much. She’s been drawing the mast since she could hold a crayon. Last spring she drew me a boat going down, and on Thursday it was in the mainland paper.
+
+=== 0vrhxil1fmyufb dagny
+[quiet, plain, sympathetic] Eskil Lunde. He married us, Leif and me. He buried his own wife three years after. He stopped believing that winter, and he’s been sitting in that chapel ever since, waiting to see if he starts again.
+
+=== 03w5itb0tuazsf dagny
+[dry, knowing] Halvard goes out at night when he shouldn’t and comes back lower in the water than he went. Everybody knows. Nobody says.
+
+=== 147bdyq10u8onm dagny
+[dry, curt] I couldn’t say.
+
+=== 1aymv2y1vc9vp2 dagny
+[dry, precise, considering] Horn, off a duffel coat. The Directorate gives them to their people. Rune had one. Edda has one. I’ve a cardigan, and the priest has his cassock, and Halvard lives in oilskins.
+
+=== 08okc6o03t9hbo dagny
+[shocked, sharp] Those were in my weather house? In MY house?
+
+=== 0qqltyu1gtg5mg narrator
+[quiet, measured narration] She takes off her spectacles.
+
+=== 0xrf7hf0ghrzzz dagny
+[cold, quiet, hard] Ask me where it came from.
+
+=== 1c6rinh0p3lbmt dagny
+[dry, curious] Tova’s. She’s drawn the mast for me forty times. What are those pictures along the bottom?
+
+=== 0j2omkj07rouw1 narrator
+[quiet, measured narration] Dagny reads the pairs under the groups, and you see her lips move.
+
+=== 11inh0d1h6tg9b dagny
+[hushed, shaken] That’s your name. That’s your name. [softly, pitying] Oh, my dear.
+
+=== 1u5ghut0qb5v39 dagny
+[low, wary] Kolm. That’s a camp. That’s one of theirs.
+
+=== 1gta0ky05mrkpq dagny
+[dry, curt] No. That means nothing to me.
+
+=== 11w1j7x1rpjmtj dagny
+[dry, brisk] Mind the step.
+
+=== 0arpaba0mmmyd0 eskil
+[gentle, tired voice, quiet] I’ve left the candle burning for him. Go on.
+
+=== 1rq66lu0i7ljrw narrator
+[quiet, measured narration] Father Eskil is sitting in the wet grass beside the open hatch, with a storm lantern at his feet, and his face in his hands. When he looks up, it’s like a man caught in a doorway.
+
+=== 0xs189d0npgxit eskil
+[startled, ashamed, flustered] I’m sorry. I’m sorry. I didn’t think anyone — Rune always knew I came. He never minded.
+
+=== 0eb21t20nq0aj0 eskil
+[hushed, shaken, wondering] Did you hear her? Her voice saying your name. I’ve listened every night for twenty-three years, and I’ve never heard her say a name.
+
+=== 01uv9j60xjzb82 eskil
+[gentle, slow, old grief] Her name was Marit. Marit Lunde. My wife. In forty-nine the Directorate needed a voice for the digits — zero to nine, a thousand times over, in every tone — and she had the loveliest voice on the island. She sat in that bunker for a month with a microphone. [pause] [quieter] She died in the spring of fifty-one. [softly, wondering] And every night at three, she comes back and counts.
+
+=== 084n7yj1pw4a8h eskil
+[quiet, plain, tender] I stopped believing in God that spring. [pause] I didn’t stop believing in her.
+
+=== 07rwk0o171cakq eskil
+[low, tired, gentle] I sit with him. Somebody should. I’ve no prayers to say. I find I say them anyway.
+
+=== 0twq6ay01hqc14 eskil
+[gentle, wry, tired] There’s no service. There hasn’t been for years. But come in out of the wind, such as it is in here.
+
+=== 121agi809rn9xc eskil
+[gentle, courteous, tired] The relief. You’re welcome to what shelter there is. There isn’t much.
+
+=== 0obxo7i1dj33s4 eskil
+[exhales shakily] [ashamed, low, confessing] …No. You’re right. I wasn’t here. I was in the cable tunnel, under the bunker, at twenty to three. I go to hear her; the tunnel door in the engine room is never locked. I was early. [hushed] And above me in the hall, through the grille, I heard a woman’s voice say, “Rune. Give it back.”
+
+=== 035er0r0eksi0j eskil
+[shaken, ashamed, trembling voice] I thought — God help me, I thought it was Marit. Come for him, or for me. I went back down that tunnel on my elbows faster than I’ve moved in twenty years, and I ran to this chapel and I sat in that chair until it was light. [pause] [hollow] I never heard the end of it. I never saw him again.
+
+=== 1eh5e771q76sj7 eskil
+[gentle, even, evasive] Here. In the chapel, all night. I keep a vigil on the bad nights. It’s what I have instead of prayer.
+
+=== 15qm9hb0wme2el narrator
+[quiet, observant narration] He says it to the floor. And as he turns, you catch it on the hem of his cassock, faint under the old incense: [pause] diesel. [quietly pointed] There is no engine at the chapel.
+
+=== 0prer4012u04dk eskil
+[gentle, tired voice, plain] Marit. She recorded the digits in forty-nine, for the Directorate, a month of evenings in that bunker. She died in fifty-one. She counts every night at three. [softly] That is all the numbers ever were to me: her, still counting.
+
+=== 02wptn901yxj4n eskil
+[gentle, quiet, unashamed] Her name was Marit. My wife. She recorded the digits in forty-nine, and died in fifty-one, and every night at three she comes back and counts. I come to hear her. I always have.
+
+=== 0yyxe3v0xjtkuj eskil
+[softly, intent] Listen to her tonight. Listen to her for a week, and you’ll stop hearing numbers.
+
+=== 0tunmrb0sz4yqn eskil
+[wry, tired, gentle] I stopped believing in fifty-one. I kept the collar. It saves people asking, and I don’t know what else I’d wear.
+
+=== 1jb18g51cpefel eskil
+[fond, grieving, quiet] We played chess for twelve years, he and I. A kind man, and a careful one. [lower, troubled] He was afraid, these last weeks. He wouldn’t say of what. On the Friday he asked me if I thought the dead could hear us. [pause] [softly, sad] I told him I’d been hoping so for twenty-three years.
+
+=== 0zvapf904kmw6v eskil
+[low, bitter, grief rising] He told me in November. New machines in the spring: a voice made by a machine, out of nothing. The old library of digits to be burned. [voice breaking] Marit’s voice. Burned.
+
+=== 08cw7vl1prm3g7 narrator
+[quiet, measured narration] His hands are shaking. He folds them.
+
+=== 0h66c161kln2dq eskil
+[ashamed, low, unsteady] I begged him. I am ashamed of how I begged him. He said it wasn’t his to decide.
+
+=== 0oytugk006d20m eskil
+[quiet, grieving] Our game is still on his desk. It was my move. It’s still my move. [pause] [near tears] I haven’t had the heart.
+
+=== 0h7vpeh046q85v eskil
+[gentle, careful, thoughtful] Miss Varn. She is very kind to Dagny, and very clever, and I have never once seen her look at the sea as if it were beautiful.
+
+=== 0clafvt0bkgcht eskil
+[gentle, tired voice] I don’t know. There’s a great deal I don’t know, these days.
+
+=== 0mqna9q1s6wj1q eskil
+[hushed, aching] Your name. In her voice. I’d have given anything to hear her say mine. [pause] [gentle, grave] And I wouldn’t wish it on you for the world.
+
+=== 03unwu916gfvu1 eskil
+[gentle, considering] A toggle. I wear a cassock with forty buttons and no toggles. Rune wore a duffel coat. [pause] [quieter] So does Miss Varn.
+
+=== 1hfes7s0su2o5u eskil
+[gentle, musing] The child draws the mast the way the old painters drew the cross. Over and over, until it means something.
+
+=== 1st7ooq0hyeviq eskil
+[sighs] [tired, gentle] More numbers. This island is drowning in numbers.
+
+=== 19ahdde0w97olg eskil
+[hushed, sorrowful] Kolm. Poor child. Poor, poor child.
+
+=== 0r1phry0szudvs eskil
+[gentle, apologetic] I’m sorry. I can’t help you with that.
+
+=== 02rt8k60ogc0wo eskil
+[gentle, quiet] Go carefully.
+
+=== 0m89acb12zteel narrator
+[quiet, measured narration] Edda doesn’t say anything. She looks at the tape deck.
+
+=== 1vtt94n0wraacd edda
+[cool, flat, tightly controlled] So he didn’t go off the cliffs. I was wrong. I’m not often wrong about the weather.
+
+=== 0np7vwi0pujums narrator
+[quiet, measured narration] Edda is filling in a form under the lamp, and finishes the line before she looks up.
+
+=== 06t4z1u11dwd3e edda
+[brisk, cool, efficient] The relief. You’ll forgive me — midnight observation. I’ve another at three, and at six. The weather doesn’t sleep and nor do I. Sit. [sharp] Don’t touch the barograph.
+
+=== 1b4pk4w0r8bftk edda
+[brisk, cool] The relief. Coffee’s on the stove. Don’t touch the barograph.
+
+=== 1mlwq9n04d8z5f edda
+[clipped, cool, conceding] Very well. I went out once. The anemometer cups were fouled with weed, out on the edge of the bog, and I went out to free them at two or so. It took ten minutes. I didn’t see anyone. [dry] I’m not proud of my boots.
+
+=== 1ffrpx90ftxvsj edda
+[cool, smooth, practiced] In the dome, all night, nursing the radar. It went off line at half past two — storm fault — and I had it back by half past three. Then my three o’clock observation, late. Then bed.
+
+=== 1itoujn1luae6h narrator
+[quiet, observant narration] As she says it, her eyes go, just once and very fast, to the rubber boots drying by the stove. They are caked black with peat to the ankle. [pause] [quietly pointed] Between the dome and this hut there is nothing but bare rock.
+
+=== 0xk88va1pf3rey edda
+[cool, even, plausible] A careful man. He drank more than he let on, at the end. I told Halvard: the west cliffs, in that wind. A man goes out for air at night on this island and the wind takes the decision away from him.
+
+=== 0qkx7z00jqk2z0 edda
+[cool, tired, matter of fact] Every three hours, day and night: midnight, three, six. Wind, pressure, cloud, sea. I send them to the mainland on my set. I haven’t slept a whole night in four years. [dry] You get used to it, or you don’t.
+
+=== 1wlkl380zdfhqy edda
+[cool, clipped, guarded] The dome is a storm radar. I track squall lines. The Directorate is fond of it for other reasons; that’s their business, not mine.
+
+=== 0h2popr04tv4mh edda
+[cool, dismissive, a shade too quick] An answer? To your broadcast? Then it’s a ship. Sound carries strangely over water on a still night. You’d be amazed what a cold layer of air will do.
+
+=== 1q6j6yr1ivcnh9 edda
+[cool, pointed] Ask him what he brings back from beyond the skerries. Ask him where he was on Saturday.
+
+=== 0ouxh8m0j7zr9k edda
+[cool, low, insinuating] He goes up to the mast at night. Did you know? I’ve seen his lantern from the dome. A priest who creeps about a radio station at three in the morning. Ask him why.
+
+=== 178tpw912mlkmn edda
+[quieter, a little warmer] She keeps a log of everything. I think it keeps her alive. I bring her the forecast every morning. [softly, guarded] She’s the nearest thing to a friend I have here.
+
+=== 1hu493o0zrna30 narrator
+[hushed, tense narration] Edda goes white, and then very still.
+
+=== 1m12gne0ah263g edda
+[very quiet, cold, shaken] You’ve been in my desk.
+
+=== 11muw8e1u5eic8 edda
+[tight, low, fierce, holding back tears] He’s twenty-nine. He takes photographs. That’s all he ever did. [hard, final] That’s all I’m going to say to you about my brother.
+
+=== 0iw930i16jet5m edda
+[cool, flat] I couldn’t tell you.
+
+=== 09puo1t1a363cp narrator
+[dry, observant narration] Edda looks at the toggle for exactly as long as it takes to look at a toggle.
+
+=== 1gs4k3c01jf8gk edda
+[cool, flat, too even] Half the island wears duffel coats.
+
+=== 196e7aj0imyo79 edda
+[cool, scornful, brittle] Forms. Mine, I expect, or the Directorate’s. Anybody could take them from my bin. Is that what you think it is? Typewritten numbers? On an island with a numbers station on it?
+
+=== 0915v7004xqb78 narrator
+[quiet, measured narration] She looks at the photograph for a long time.
+
+=== 0nrmnyg06cihdk edda
+[barely above a whisper, pleading, strained] Put it back. Please. Put it back where you found it.
+
+=== 0dkzrix107nz8b narrator
+[hushed, tense narration] Edda doesn’t look at the buckle at all. She looks at you, and you see her decide not to say anything.
+
+=== 0aastju12qwv52 edda
+[cool, dismissive] Groups. They mean nothing without the pad. Everybody on this island knows that much.
+
+=== 01vg4061hwpxlu edda
+[cool, flat] I can’t help you with that.
+
+=== 0rinu2l1q11o57 edda
+[cool, brisk] Close the door. The wind gets into the barograph.
+
+=== 0iuylcs01t2wxi narrator
+[hushed, absorbed narration] The needle swings and settles. In the headphones the static changes color, the way it does when you’ve found a frequency: a deep, empty hush, like a shell held to your ear. Nothing on her yet. She reads at three.
+You sit for a while in the warm green hall with the headphones round your neck. Twelve years Rune Aske sat here. The log says somebody answered him. [pause] [lower] The log says: near.
+
+=== 1wivb7a1nwayng narrator
+[quiet, absorbed narration] Pencil on paper, digit by digit, the way the Directorate taught you in a classroom that smelled of floor polish. Pairs. Letters. Words.
+[pause] [slowly, distinct] {A WOMAN ANSWERS. ASK TOVA.|A woman answers… Ask Tova.}
+[hushed, unsettled] Rune Aske, a week dead, speaking to you in his own code, in his dead friend’s wife’s voice, from a reel of tape. [measured narration] A woman answers. On an island with three women on it, [pause] [dry] and one of them is eight.
+
+=== 18y8mm204gpvu2 narrator
+[quiet, measured narration] {WEATHER HOUSE.|“Weather house.”}
+[pause] You know exactly one weather house on Skarth. It stands on the windowsill of the lighthouse cottage, with two little doors: a woman who comes out for rain, and a man who comes out for fair.
+
+=== 1qpvzmc1dlxz0s narrator
+[tense narration, relief breaking through] On the third swing the old lady catches, coughs black smoke, stumbles — and finds her feet, and settles into her thud. The needles lift. The field comes up. You throw the changeover, and somewhere above you every light on Skarth comes back at once.
+You go up the steps into the transmitter hall with the cabinets waking around you.
+
+=== 1xhe7810s1y4o5 narrator
+[sudden hush, tense narration] And stop.
+The desk is bare. The station logbook is gone.
+Across the concrete from the open door to the desk, and back again: footprints, black, half dried. [pause] Peat. While you were down in the dark with the flashlight in your teeth, a few yards below, somebody came down out of the storm, took it, and went.
+[sudden, sharp] The outer door bangs. Halvard, streaming wet, no cap, his face gray.
+
+=== 1isp06s0dfc1ra halvard
+[panicked, breathless, urgent] Is she here? Tova — have you seen Tova? She’s not in the house. Her coat’s gone. She was drawing, and then she said — [trembling voice] she said Mr. Aske was cold, in the black water — and she went out in this —
+
+=== 0sr4ih71iml5gp narrator
+[tense, brisk narration] He’s gone again before you can answer, shouting her name into the rain.
+
+=== 1b14qw01k4n286 narrator
+[low, intent narration, piecing it together] Ten past three.
+At three o’clock the gray boat was lying off the bar with her engine idling, waiting for water. At ten past, she crossed. Somebody on this island knew she was coming, put the radar out at half past two so she’d never be on the plot, and walked down to the old harbor in a gale to meet her.
+
+=== 1tqhafj1p6gwt7 dagny
+[dry, steady, unhurried] Up here, as every night. The light has to turn, and I have to wind it, every four hours. I was in that chair all night with the storm going round the glass like a dog trying to get in.
+
+=== 1734ezi00n0hdy narrator
+[quiet, observant narration] You watch her as she answers. Her hands stay folded in her lap; her eyes stay on yours. Nothing in her face disagrees with her.
+
+=== 1pe15jo0yati1c dagny
+[dry, a little puzzled] That? Edda gave me that last Easter. For my birthday, she said, though my birthday’s in June. She said I’d know the weather before the wireless did.
+
+=== 0vqttbq07mvoks narrator
+[quiet, observant narration] She looks at the sheets in your hand, and then at the weather house on the sill, and her mouth goes thin.
+
+=== 0mod1b60xfav72 dagny
+[slowly, cold, realizing] She comes every morning with the forecast. Every morning for a year she’s stood at that window and looked at that little house.
+
+=== 1uem4ds1n8jb7m narrator
+[hushed, tense narration] Nobody moves. Halvard’s cap goes still in his hands. Then Edda Varn lets out a breath she seems to have been holding since Saturday.
+
+=== 0znrzoq08npqzq edda
+[long exhale] [quiet, spent, almost relieved] Yes. All of it. Yes.
+
+=== 0jsi0fz1ekgga7 narrator
+[hushed, tense narration] The timer clicks. Two minutes to three. The deck wakes, the capstan turns, and the voice begins from the speaker over the door: [flat, even, mechanical calm] “Attention. Attention…” [hushed narration] Nobody moves to turn her down. Edda Varn talks over her, quietly, looking at the turning reel and not at any of you.
+
+=== 0rgomhg061je50 edda
+[quiet, level, tired] Aron is my brother. He’s twenty-nine. In seventy-one he crossed the border with a camera to photograph a harbor he had no business photographing, and they put him in Kolm Camp. In the spring a man came to my lodgings on the mainland and said my brother could come home by summer, if I took the post on Skarth and watched the sea for them. [pause] [flat] So I watched. Ships on my radar. Four groups at five past three, on your frequency, while the station’s own carrier was still warm and nobody would think twice about a second voice.
+
+=== 14w7sx917njkr5 edda
+[quiet, level, tired] Then Tova found my hiding place. [softly, bitter] A child. I never thought of a child. [quiet, level] She took one sheet and gave it to Rune, and he was cleverer than I was: he read my answers with it. On Saturday he came up to the dome and told me, very gently, that it would all go in the eight o’clock sked. He gave me till morning. [pause] [hollow] He thought that was a kindness.
+
+=== 1flquiv11tuphp edda
+[quiet, strained, quickening] There was a boat coming that night, for my film. I put the radar out at half past two so she wouldn’t be on the plot. Then I went down to the bunker and said, Rune, give it back. He wouldn’t. He took his lamp and his satchel and went out into the storm, across the bog, for the village — and I went after him. I only wanted the sheet. [pleading, trembling voice] I swear to you I only wanted the sheet.
+
+=== 19zwbbt0gz4lup edda
+[very quiet, slowly, haunted] At the old cutting the ground went out from under him. He was in to the chest before I reached him. He held up his hand to me. [pause] And I thought of Aron. I thought: if he lives, Aron dies. [flat, hollow] I stood there with my lamp. He got hold of my coat, and the toggle came away in his hand, [slowly, barely audible] and he went down holding it.
+
+=== 0528kwa15glb0a edda
+[flat, exhausted, reciting] I took the satchel off the bank. His keys were in it, and his notes of my answers. Not the sheet. I went on to the old harbor and gave the boat my tin at ten past three. I came home and put the radar on at twenty-eight minutes past and wrote storm fault in the log. I searched his cottage twice — the second time while you sat in this bunker, waiting for three — and the sheet wasn’t there. Yesterday, in the storm, while you were under the floor with the generator, I took the station log. I burned everything. [pause] [softly, bitter] I never once thought of the child. [pause] [spent] That’s all. That is all of it.
+
+=== 0a5ffph1pfjsbx narrator
+[hushed, tense narration] The reel runs on. Thirty-one groups. The end tone. Then the reel stops — you see it stop, the capstan still — and from the speaker over the door, and in the headphones on the desk, and, Dagny will tell you later, in every kitchen wireless on Skarth, [slowly, awed] there is a woman’s breath. And then her voice, not reading numbers, though she never recorded anything but numbers, says: [pause] “Thank you.”
+[pause] [hushed narration] Father Eskil says, “Marit,” as if answering a question. Dagny crosses herself, which you would not have thought she did. Edda Varn stares at the stopped reel.
+
+=== 18ke0zm1k4irsg edda
+[shaken, hushed, disbelieving] That isn’t on the tape. There’s nothing after the tone. I know that tape. I’ve heard it every night for four years.
+
+=== 0ypgdgs096rnqk narrator
+[quiet, grave narration] Nobody says anything. In the end it is Halvard who goes and switches off the speaker. [pause] [lower, direct] The station is yours now, and what becomes of it. Whatever you decide, decide it before the eight o’clock sked.
+
+=== 0kzdavr0xf037p narrator
+[quiet, measured narration, wintry and resigned] At eight o’clock you sit down at the sked and send it all, in five-figure groups, to men who will read it in a warm room on the mainland. Two days before Christmas a gray flying boat lands in the lee of Skarth, and three men in good coats take Edda Varn away in it. Nobody on the island ever learns where. Nobody learns what became of Aron, either. You ask twice, in the sked, and the second time you are told not to ask again.
+The station stays on the air. So do you. When the Directorate offers you a relief in the spring, you hear yourself turn it down.
+Every night at two minutes to three the timer wakes the deck, and Marit Lunde counts into the dark, and Father Eskil sits at the mouth of the cable tunnel with his lantern, listening, and you let him. Tova draws the mast with a small figure at the foot of it now. [pause] You.
+After the end tone, some nights, you leave the headphones on and wait. Nothing answers. [pause] [softly] Most nights, nothing answers.
+
+=== 0wvc9sc0yf8esc narrator
+[slow, quiet closing narration] The longest night ends at last, a little after nine, in a long gray dawn without a sun. On the hill the guy wires hum their one note. In a kitchen in the village a child is drawing. And at three o’clock tomorrow morning, whatever you have decided, everyone on Skarth will be awake… listening.
+
+=== 1i21fcp02z6el9 narrator
+[hushed, intent narration] You sit down at the desk, put the headphones on, and wait.
+At two minutes to three the tape deck wakes by itself: a relay clacks in the timer, the capstan turns, the big reel begins to feed. A tone, held. Then a woman’s voice.
+She is young, and calm, and very close, as if her mouth were an inch from your ear. [calm, flat, evenly spaced] “Attention… Attention… Four… Two… Seven… Seven.” [hushed narration] And then the groups, five figures at a time, unhurried, every digit given its full weight. Thirty-one groups. You write them down, because it is the job. Your hand is not quite steady.
+The end tone. The reel should stop. [pause] [lower] It doesn’t.
+A splice ticks through the heads — you hear it, a tiny dry click — and she goes on, the same voice, the same calm: eight groups more. Then a pause, longer than any pause there should be on a tape. Then, slowly, in pairs:
+[slowly, flat, evenly spaced] “two, five … one, five … two, one.”
+[hushed, working it out] Pairs. One is A; two is B; the oldest code there is, a child’s code. You have the letters before you know you’ve worked them out: Y… O… U. [pause] [stunned, barely above a whisper] It spells YOU.
+[long pause] [quiet narration] The reel runs on into silence, and stops.
+
+=== 1h8dint1fdqnsh narrator
+[hushed, tense narration] At eight minutes past three a carrier comes up on the frequency, close and strong — so close the headphones buzz with it. A woman’s voice, and not the same woman: flat, quick, nearer than the sea. Four groups. Then nothing.
+[pause] [lower, certain] Someone on this island has just answered you.
+[hushed narration] You write it all down on a night-log sheet. You find you have written the time against every line, like evidence.
+And under your feet, through the grille in the floor, from the engine room below: [pause] [whispers] someone is crying.
+
+=== 0akdsch028xpk7 narrator
+[quiet, measured narration] Halvard stares at you.
+
+=== 0ch5eo20ifvg9w halvard
+[indignant, gruff, louder] Me? I was beyond the skerries with twelve crates of the Federation’s gin and the sea coming green over the bow. Ask the trawler. Ask the Sula.
+
+=== 1i36yxh0ktzs31 narrator
+[hushed narration] And Edda Varn, by the receiver, says quietly:
+
+=== 02g02v61vcdgju edda
+[quiet, firm, resigned] No. Leave them be. It was me.
+
+=== 0k5klgi0lvi35y narrator
+[hushed narration] Father Eskil only bows his head, like a man who has been accused of worse, by better.
+And Edda Varn, by the receiver, says quietly:
+
+=== 0qt7lpg15twlne narrator
+[hushed narration] Edda Varn looks at you for a long moment.
+
+=== 0oltrx81gdplsy edda
+[quiet, tired, level] You have the who. You haven’t got the rest — not the how. Listen, then, and I’ll give it you.
+
+=== 0kq5v2j0thjbwv edda
+[quiet, tired, level] You have the who. You haven’t got the rest — not the how, and not the why. Listen, then, and I’ll give it you.
+
+=== 137oap90y7jb4b narrator
+[quiet, measured narration, somber and plain] You don’t send the sked. In the morning Halvard comes up the hill with a hacksaw and a coil of rope, and Eskil comes without being asked, and between you, by ten o’clock, you have the guy wires off the east anchors. The mast stands a moment longer, considering. [slowly] Then it leans, and comes down across the bog with a sound the whole island hears, and lies there in the peat like the bones of something.
+[measured narration] On Monday Halvard takes Edda Varn to the mainland in the Sula, and she walks into the police station at Ostra and tells a sergeant who has never heard of the Directorate that she let a man drown. [dry, quiet] It is the only true thing anyone tells him all winter.
+[measured narration] That night at three every light on Skarth comes on. Nobody can sleep through the silence. Eskil says a Mass for Rune Aske in the chapel with no roof, the first in twenty-three years, and finds he remembers all of it. In her lantern Dagny writes: {03.00|Zero three hundred} — nothing. And under it, after a long time: [long pause] [softly, tender] Leif.
+[quiet narration] Tova stops drawing the mast. She draws the sea instead, [pause] and leaves it empty.
+
+=== 1fpq7a910xv23d narrator
+[quiet, measured narration, intimate] You send Edda Varn to the mainland police in the Sula with Halvard, and you tell the Directorate only that their operator is found, drowned, and the station is in order.
+The next night, at two minutes to three, you sit down at the desk alone and put on the headphones and wait for her. Thirty-one groups. The end tone. And before the reel can stop, you key the transmitter yourself, and lean to the microphone, and speak into four thousand six hundred and twenty-five kilohertz of dark.
+[gentle, clear, deliberate] “This is Skarth. Rune Aske is found. We have him. You can stop counting.”
+[hushed narration] You let go of the key. The carrier hisses. And then — no splice, no reel, the deck already stopped — a woman’s voice, very close and calm, as if her mouth were an inch from your ear, reads one more group, in pairs: [slowly, flat, evenly spaced] eighteen… Twenty-one… Fourteen… Five.
+[pause] [hushed, stunned] R… U… N… E.
+[long pause] [softly] And then nothing, ever again. [quiet narration] The next night the reel plays as it always has, digits and nothing else, and goes on doing so for as long as you keep the station. You never tell anyone. That week Tova makes you a drawing and won’t say what it is: the mast, and at its foot two people holding hands, and above them, very small, [pause] [hushed] the shape of a mouth.
+
+=== 086fzpz1ygl9xr dagny
+[dry, wry] Edda gave me that last Easter. The woman comes out for rain. She is nearly always out.
+
+=== 0pf3iwn1tb3r4p narrator
+[quiet, observant narration] You watch her as she says it. She isn’t hiding anything. She’s working something out, and she doesn’t like the answer.
+
+=== 01y0dt00ehjk2c edda
+[quiet, tired, level] You have the who. You haven’t got the rest — not the why. Listen, then, and I’ll give it you.
+
+=== 0kw0w6w1ayeuu0 narrator
+[quiet, measured narration] Dagny looks at you over her spectacles.
+
+=== 0vipuoi0c0s3m4 dagny
+[dry, steady, rueful] I was in my lantern, writing down what I saw. I wrote down who did it. [pause] [quieter] I just didn’t know it.

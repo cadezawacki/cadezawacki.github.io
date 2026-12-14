@@ -334,7 +334,8 @@
   // Narration also says what it is, for whoever reads the story aloud: `vo` is
   // 'look' (what a place is like: arriving, or looking around; with `why` and
   // `room`) or 'scene' (the story moving: an event, a chapter's opening, what
-  // happens around someone speaking). What merely answers a command has none.
+  // happens around someone speaking, what solving a puzzle sets off, how it
+  // all ends). What merely answers a command has none.
   function pushMsg(ctx, to, k, text, extra) {
     var m = { to: to, k: k, text: text == null ? '' : String(text), by: ctx.me };
     if (k === 'narr' && ctx.vo) for (var v in ctx.vo) m[v] = ctx.vo[v];
@@ -865,9 +866,11 @@
         var ch = st.choices || {};
         if (ch.if && !cond(ctx, ch.if)) { ctx.ok = false; sys(ctx, 'Not yet.'); return; }
         S.choice[me] = String(ev.choice || '');
-        if (S.solo) { S.flags['chose:' + S.choice[me]] = 1; if (ch.done) runRules(ctx, ch.done); return; }
+        // how it ends is the story's, not an answer to a command: it is read aloud
+        var ending = function () { if (ch.done) marked(ctx, SCENE, function () { runRules(ctx, ch.done); }); };
+        if (S.solo) { S.flags['chose:' + S.choice[me]] = 1; ending(); return; }
         var o = S.choice[OTHER[me]];
-        if (o && o === S.choice[me]) { S.flags['chose:' + o] = 1; if (ch.done) runRules(ctx, ch.done); }
+        if (o && o === S.choice[me]) { S.flags['chose:' + o] = 1; ending(); }
         else if (o) msgTo(ctx, 'both', 'sys', 'You haven’t agreed. ' + S.p.A.name + ' ' + uiText(st, 'chooseWould', 'would choose') + ' “' + label(ch, S.choice.A) + '”; ' + S.p.B.name + ' ' + uiText(st, 'chooseWould', 'would choose') + ' “' + label(ch, S.choice.B) + '”. ' + uiText(st, 'chooseDisagree', 'Nothing is settled until you both choose the same.'));
         else { msgTo(ctx, OTHER[me], 'sys', P.name + ' ' + uiText(st, 'choseThey', 'has chosen') + ' “' + label(ch, S.choice[me]) + '”.'); sys(ctx, uiText(st, 'choseMe', 'You choose') + ' “' + label(ch, S.choice[me]) + '”. ' + uiText(st, 'chooseNeeds', 'It needs {them}’s choice too.').replace('{them}', S.p[OTHER[me]].name)); }
         return;
@@ -1143,7 +1146,7 @@
     S.solved[pid] = { by: ctx.me, t: S.t };
     S.p[ctx.me].st.solved++;
     if (!silent) msgTo(ctx, 'both', 'solved', pz.title, { pid: pid, by: ctx.me });
-    if (pz.solve) runRules(ctx, pz.solve);
+    if (pz.solve) marked(ctx, SCENE, function () { runRules(ctx, pz.solve); });   // what solving it sets off is the story moving
   }
 
   function giveItem(ctx, id, to) {
