@@ -112,6 +112,7 @@
     get The() { return cap(this.the); }
     get it() { return this.many ? 'them' : 'it'; }
     get It() { return this.many ? 'They' : 'It'; }
+    get they() { return this.many ? 'they' : 'it'; }
     get is() { return this.many ? 'are' : 'is'; }
     get s() { return this.many ? '' : 's'; }
     // --- measure
@@ -153,6 +154,7 @@
     state(S, k) { return S.w[k] ? S.w[k][this.id] : undefined; }
     set(S, k, v) { S.w[k] = S.w[k] || {}; if (v == null) delete S.w[k][this.id]; else S.w[k][this.id] = v; }
     txt(c, k) { return pick(c, this.o[k]); }
+    frag(c, k) { const t = pick(c, this.o[k]); return t ? String(t).replace(/[.\s]+$/, '') : t; }      // a phrase the sentence finishes
     // --- looking
     plain() {
       const m = this.material.name;
@@ -163,7 +165,7 @@
       const out = [];
       if (this.owner && c.st.npcs[this.owner] && !this.plot) out.push(this.It + ' belong' + this.s + ' to ' + c.st.npcs[this.owner].name + '.');
       const lens = c.tool('magnify');
-      if (lens && this.material.id !== 'air') out.push('Through ' + lens.the + ': ' + (this.txt(c, 'fine') || this.material.fine) + '.');
+      if (lens && this.material.id !== 'air') out.push('Through ' + lens.the + ': ' + (this.frag(c, 'fine') || this.material.fine) + '.');
       return out;
     }
     v_examine(c) {
@@ -196,11 +198,11 @@
       return String(text != null ? text : 'Something was tucked away there.') + tail;
     }
     // --- the senses
-    v_feel(c) { return 'You run your fingers over ' + this.the + ': ' + (this.txt(c, 'feel') || this.material.feel) + '.'; }
-    v_smell(c) { return cap(this.the) + ' smell' + this.s + ' of ' + (this.txt(c, 'smell') || this.material.smell) + '.'; }
+    v_feel(c) { return 'You run your fingers over ' + this.the + ': ' + (this.frag(c, 'feel') || this.material.feel) + '.'; }
+    v_smell(c) { return cap(this.the) + ' smell' + this.s + ' of ' + (this.frag(c, 'smell') || this.material.smell) + '.'; }
     v_taste(c) {
-      if (this.material.air) return 'You open your mouth to it. ' + cap(this.txt(c, 'taste') || this.material.taste) + '.';
-      return 'You touch your tongue to ' + this.the + ', quickly, in case anyone is looking. ' + cap(this.txt(c, 'taste') || this.material.taste) + '.';
+      if (this.material.air) return 'You open your mouth to it. ' + cap(this.frag(c, 'taste') || this.material.taste) + '.';
+      return 'You touch your tongue to ' + this.the + ', quickly, in case anyone is looking. ' + cap(this.frag(c, 'taste') || this.material.taste) + '.';
     }
     v_listen(c) { return this.txt(c, 'sound') ? String(this.txt(c, 'sound')) : 'You hold still and listen to ' + this.the + '. ' + this.It + ' keep' + this.s + ' ' + (this.many ? 'their' : 'its') + ' own counsel.'; }
     v_knock(c) { return 'You rap ' + this.the + ' with your knuckles: ' + this.material.knock + '.'; }
@@ -316,16 +318,16 @@
     v_push(c) { return this.kg > 60 ? super.v_push(c) : 'You shove ' + this.the + ' a hand’s width across the floor. ' + this.It + ' complain' + this.s + '. Underneath: a paler patch, and dust.'; }
   }
   class Seat extends Furniture {
-    v_sit(c) { c.see('{me} sits down on ' + this.the + '.'); return 'You sit on ' + this.the + '. ' + (this.material.soft ? 'It takes you in like an old friend.' : 'It is exactly as comfortable as it looks.') + ' After a moment you get up again; there is work to do.'; }
+    v_sit(c) { c.see('{me} sits down on ' + this.the + '.'); return 'You sit on ' + this.the + '. ' + (this.material.soft ? this.It + ' take' + this.s + ' you in like an old friend.' : this.It + ' ' + this.is + ' exactly as comfortable as ' + this.they + ' look' + this.s + '.') + ' After a moment you get up again; there is work to do.'; }
     v_standon(c) { return 'You stand on ' + this.the + '. Taller, briefly. Nothing up here but cobwebs.'; }
   }
   class Bed extends Furniture {
     v_sit(c) { return 'You sit on the edge of ' + this.the + '. The springs say something short.'; }
     v_sleep(c) { return 'You lie down on ' + this.the + ' and shut your eyes. The case goes on turning behind them. No good. You get up.'; }
-    under(c) { return 'Under ' + this.the + ': dust, a single sock’s worth of darkness, and nothing else.'; }
+    under(c) { return this.secret(c, 'under') || 'Under ' + this.the + ': dust, a single sock’s worth of darkness, and nothing else.'; }
   }
   class Table extends Furniture {
-    under(c) { return 'You look under ' + this.the + ': the rough side of the wood, and somebody’s old chewing gum.'; }
+    under(c) { return this.secret(c, 'under') || 'You look under ' + this.the + ': the rough side of the wood, and a cobweb nobody has troubled.'; }
     v_knock(c) { return 'You knock on ' + this.the + ': ' + this.material.knock + '. No hollow places.'; }
   }
 
@@ -405,18 +407,18 @@
   }
   class Picture extends Prop {
     v_read(c) { return this.v_examine(c); }
-    behind(c) { return 'You turn ' + this.the + ' over. ' + (this.txt(c, 'back') || 'Nothing written on the back.'); }
+    behind(c) { return this.secret(c, 'behind') || 'You turn ' + this.the + ' over. ' + (this.txt(c, 'back') || 'Nothing written on the back.'); }
     v_turn(c) { return this.behind(c); }
   }
   class Food extends Prop {
     v_eat(c) {
-      if (this.owner && c.W.present(c, this.owner) && c.W.person(this.owner).level(c.S, c.me) < 1) return c.st.npcs[this.owner].name + ' is watching ' + this.the + ' in a way that suggests ' + this.it + ' ' + this.is + ' spoken for.';
+      if (this.owner && c.W.present(c, this.owner) && c.W.person(this.owner).level(c.S, c.me) < 1) return c.st.npcs[this.owner].name + ' is watching ' + this.the + ' in a way that suggests ' + this.they + ' ' + this.is + ' spoken for.';
       if (this.o.endless) return this.txt(c, 'eat') || 'You help yourself from ' + this.the + '. ' + cap(this.material.taste) + '. There ' + (this.many ? 'are' : 'is') + ' plenty left.';
       if (this.o.t === 'item' && c.W.reach(c.S, c.me, this.id)) { c.S.items[this.id] = null; return (this.txt(c, 'eat') || 'You eat ' + this.the + '. ' + cap(this.material.taste) + '.') + ' Gone now.'; }
       return 'You break off a corner of ' + this.the + ' and eat it. ' + cap(this.material.taste) + '.';
     }
-    v_taste(c) { return 'You try a crumb of ' + this.the + '. ' + cap(this.txt(c, 'taste') || this.material.taste) + '.'; }
-    v_smell(c) { return cap(this.the) + ' smell' + this.s + ' of ' + (this.txt(c, 'smell') || this.material.smell) + '. Your stomach takes note.'; }
+    v_taste(c) { return 'You try a crumb of ' + this.the + '. ' + cap(this.frag(c, 'taste') || this.material.taste) + '.'; }
+    v_smell(c) { return cap(this.the) + ' smell' + this.s + ' of ' + (this.frag(c, 'smell') || this.material.smell) + '. Your stomach takes note.'; }
   }
   class Drink extends Prop {
     v_drink(c) {
@@ -424,7 +426,7 @@
       return 'You take a mouthful of ' + this.the + '. ' + cap(this.material.taste) + '.';
     }
     v_eat(c) { return this.v_drink(c); }
-    v_taste(c) { return 'You take a sip of ' + this.the + '. ' + cap(this.txt(c, 'taste') || this.material.taste) + '.'; }
+    v_taste(c) { return 'You take a sip of ' + this.the + '. ' + cap(this.frag(c, 'taste') || this.material.taste) + '.'; }
     v_empty(c) { return 'A waste of ' + this.the + '. You don’t.'; }
   }
   class Light extends Prop {
@@ -453,7 +455,7 @@
     v_light(c) { return this.o.cold ? (c.tool('light') ? 'You lay a match to what is left in ' + this.the + '. It considers, and goes out. It wants proper kindling.' : 'You have nothing to light it with.') : cap(this.the) + ' ' + this.is + ' going already.'; }
     v_burn(c) { return this.v_light(c); }
     v_sit(c) { return 'Not on ' + this.the + '. You sit near it instead, for exactly as long as conscience allows.'; }
-    v_smell(c) { return cap(this.the) + ' smells of ' + (this.txt(c, 'smell') || 'smoke, hot iron and old soot') + '.'; }
+    v_smell(c) { return cap(this.the) + ' smells of ' + (this.frag(c, 'smell') || 'smoke, hot iron and old soot') + '.'; }
     v_listen(c) { return this.o.cold ? cap(this.the) + ' ticks once, cooling, and is quiet.' : cap(this.the) + ' mutters and ticks to itself.'; }
   }
   class Machine extends Fixture {
@@ -498,7 +500,7 @@
     v_listen(c) { return 'You put an ear to ' + this.the + '. Wood, and your own pulse.'; }
   }
   class Plant extends Fixture {
-    v_smell(c) { return cap(this.the) + ' smell' + this.s + ' of ' + (this.txt(c, 'smell') || this.material.smell) + '.'; }
+    v_smell(c) { return cap(this.the) + ' smell' + this.s + ' of ' + (this.frag(c, 'smell') || this.material.smell) + '.'; }
     v_take(c) { return null; }
     fixedWhy(c) { return this.txt(c, 'fixedText') || (this.kg > 5 ? cap(this.the) + ' ' + this.is + ' rooted, and means to stay.' : 'You pick a little of ' + this.the + ', and it wilts in your hand before you have decided what it was for. You let it fall.'); }
     v_climb(c) { return this.size[2] > 250 ? 'You get as far as the first branch, remember your age, and come down.' : super.v_climb(c); }
@@ -543,7 +545,7 @@
     v_kick(c) { return this.far(c, 'kick') || super.v_kick(c); }
     v_hit(c) { return this.far(c, 'hit') || super.v_hit(c); }
     v_hug(c) { return this.far(c, 'hug') || super.v_hug(c); }
-    v_smell(c) { return 'What reaches you of ' + this.the + ' from here: ' + (this.txt(c, 'smell') || this.material.smell) + '.'; }
+    v_smell(c) { return 'What reaches you of ' + this.the + ' from here: ' + (this.frag(c, 'smell') || this.material.smell) + '.'; }
     v_listen(c) { return this.txt(c, 'sound') || 'You listen toward ' + this.the + '. Distance, mostly.'; }
     v_wave(c) { return 'You wave at ' + this.the + '. Somewhere, possibly, something waves back.'; }
     v_shake(c) { return this.far(c, 'shake') || super.v_shake(c); }
@@ -669,8 +671,8 @@
       return out ? (rm.surface === 'grass' ? 'field' : rm.surface === 'snow' ? 'snowfield' : rm.surface === 'wood' ? 'jetty' : 'road') : 'room';
     }
     // what the place sounds and smells of: the world file's word for it (text, or rules), or the terrain's
-    snd(c) { return (this.d.listen != null && pick(c, this.d.listen)) || this.sound0; }
-    sml(c) { return (this.d.smell != null && pick(c, this.d.smell)) || this.smell0; }
+    snd(c) { return String((this.d.listen != null && pick(c, this.d.listen)) || this.sound0).replace(/[.\s]+$/, ''); }
+    sml(c) { return String((this.d.smell != null && pick(c, this.d.smell)) || this.smell0).replace(/[.\s]+$/, ''); }
     get groundWord() { return GROUND[this.ground.id] || GROUND[this.ground.root] || this.ground.id; }
     // the parts every room has, as thing specs
     parts() {
@@ -772,7 +774,7 @@
       const spec = this.giftSpec(th);
       if (spec) {
         if (spec.eat) S.items[th.id] = null; else if (spec.keep !== false) keep();
-        return String(spec.say || n + ' takes ' + th.the + '.') + this.shift(c, this.once(c, 'gift:' + (th.kind || th.id), spec.att == null ? 6 : +spec.att));
+        return String(pick(c, spec.say) || n + ' takes ' + th.the + '.') + this.shift(c, this.once(c, 'gift:' + (th.kind || th.id), spec.att == null ? 6 : +spec.att));
       }
       const like = this.taste(th);
       if (like < 0) return n + ' looks at ' + th.the + ', and then at you, and does not take ' + th.it + '.' + this.shift(c, -4);
@@ -828,11 +830,11 @@
         case 'wave': t = n + (lvl >= 0 ? ' lifts a hand in return.' : ' looks through you.'); break;
         case 'point': t = n + ' looks where you are pointing, and then back at you.'; break;
         case 'feel': case 'hold': case 'pet': t = n + ' gives you a puzzled look.'; break;
-        case 'smell': t = n + ' smells of ' + (this.d.smell || 'soap, weather and wool') + '. You hope it was not obvious that you checked.'; break;
+        case 'smell': t = n + ' smells of ' + String(this.d.smell || 'soap, weather and wool').replace(/[.\s]+$/, '') + '. You hope it was not obvious that you checked.'; break;
         case 'taste': t = 'No.'; break;
         case 'listen': t = n + ' is breathing. Beyond that you would have to ask.'; break;
         case 'weigh': case 'boost': t = 'You are not going to pick ' + n + ' up. ' + n + ' is in full agreement.'; break;
-        case 'measure': t = n + ' is ' + (this.d.height || 'about your own height') + ', and does not care to be measured.'; break;
+        case 'measure': t = n + ' is ' + String(this.d.height || 'about your own height').replace(/[.\s]+$/, '') + ', and does not care to be measured.'; break;
         case 'search': t = n + ' would notice.'; break;
         case 'push': case 'pull': case 'shake': t = n + ' does not care to be moved, and makes this clear without a word.'; d = -2; quiet = true; break;
         case 'feed': t = n + ' can manage, thank you.'; break;
@@ -907,6 +909,11 @@
       const st = this.story = Object.assign({}, story);
       st.items = Object.assign({}, story.items); st.features = Object.assign({}, story.features || {}); st.npcs = Object.assign({}, story.npcs || {});
       st.world = this;
+      // more words for one of the story's own things: a copy, the story itself is left alone
+      [['items', st.items], ['features', st.features]].forEach((pair) => {
+        const more = data[pair[0]] || {};
+        Object.keys(more).forEach((id) => { if (more[id] && more[id].also && pair[1][id]) pair[1][id] = Object.assign({}, pair[1][id], { nouns: [pair[1][id].nouns, more[id].also].filter(Boolean).join(', ') }); });
+      });
       const rd = data.rooms || {};
       Object.keys(story.rooms || {}).forEach((rid) => { this._places[rid] = new Place(this, rid, story.rooms[rid], rd[rid]); });
       Object.keys(story.rooms || {}).forEach((rid) => {
@@ -951,6 +958,7 @@
       if (base.also && !spec.also && spec.name == null && !part) o.nouns = [o.nouns, k].filter(Boolean).join(', ');
       if (spec.also) o.nouns = [o.nouns, spec.also].filter(Boolean).join(', ');
       if (!CLASSES[o.cls]) o.cls = 'Prop';
+      if (o.cls === 'View') { o.size = o.size || [9000, 9000, 900]; if (o.kg == null) o.kg = 9e9; o.of = o.of || 'stone'; }      // far off: nobody will be measuring it
       o.room = rid; o.key = part ? null : slug(key);
       const id = 'w_' + rid + '_' + slug(key);
       const proto = CLASSES[o.cls].prototype;
@@ -1148,6 +1156,11 @@
       if (v === 'time') { c.say(this.timeText(c, null)); return true; }
       if (v === 'score') { c.say(this.scoreText(c)); return true; }
       if (v === 'find') { c.say(this.find(c, ev.x)); return true; }
+      if (v === 'go' && o && (o.t === 'item' || o.t === 'feat') && this.thing(o.id) && !this.thing(o.id).plot) {
+        const g = this.thing(o.id);
+        c.say(g instanceof View && !g.o.near ? cap(g.the) + ' ' + g.is + ' a good way off. *Look* lists the ways you can go from here.' : 'You step over to ' + g.the + '. Here ' + g.they + ' ' + g.is + '; *look* lists the ways on.');
+        c.ctx.ok = false; return true;
+      }
       if (v === 'inventory') { c.say(this.inventoryText(c)); return true; }
       const th = o && (o.t === 'item' || o.t === 'feat') ? this.thing(o.id) : null;
       const th2 = o2 && (o2.t === 'item' || o2.t === 'feat') ? this.thing(o2.id) : null;
@@ -1213,6 +1226,8 @@
       const v = ev.v, c = this.moment(ctx);
       if (o && o.t === 'npc') {
         const p = this.person(o.id); if (!p) return false;
+        const gone = /^(thank|apologize|insult|compliment|wave|smile|nod|laugh|clap|feed|play|buy|point|call|dance|give|show)$/.test(v) ? this.outText(ctx, o.id) : null;
+        if (gone) { c.say(gone); c.ctx.ok = false; return true; }
         const t = p.react(c, v === 'hold' && /^(touch|feel|pat|stroke)/.test(c.raw) ? 'feel' : v);
         if (t == null) return false;
         c.say(t); return true;
@@ -1305,6 +1320,15 @@
       if (!/^(examine|read|search|look|feel|hold|smell|listen|taste|weigh|boost|measure|material|count|knock|point|think)$/.test(v)) c.ctx.ok = false;
       c.say(t);
     }
+    // Somebody who is out of it for now (`out: 'ch>=1 ch<=3'` in the world file): what is said instead of
+    // any answer of theirs, or null. `outText`, or the story's own line for not being able to talk to them.
+    outText(ctx, npcId) {
+      const p = this.person(npcId), d = p && p.d; if (!d || !d.out) return null;
+      const c = this.moment(ctx); if (!c.cond(d.out)) return null;
+      const no = c.st.npcs[npcId].talk && c.st.npcs[npcId].talk.no;
+      return pick(c, d.outText) || (typeof no === 'string' && no.indexOf('@') < 0 ? no : p.name + ' is in no state to notice.');
+    }
+    digsHere(room) { const d = this.data.rooms && this.data.rooms[room]; return !!(d && d.dig); }
     // handing a thing of the world's to someone. true = done.
     give(ctx, id, npcId) {
       const th = this.thing(id), p = this.person(npcId);
@@ -1317,7 +1341,8 @@
     show(ctx, id, npcId) {
       const th = this.thing(id), p = this.person(npcId);
       if (!th || !p || th.plot) return false;
-      const c = this.moment(ctx), k = p.taste(th);
+      const c = this.moment(ctx), k = p.taste(th), gone = this.outText(ctx, npcId);
+      if (gone) { c.say(gone); c.ctx.ok = false; return true; }
       p.met(c);
       c.say(k > 0 ? p.name + ' looks at ' + th.the + ' with open interest, and leaves ' + th.it + ' in your hands with some reluctance.'
         : k < 0 ? p.name + ' looks at ' + th.the + ' and then, pointedly, at something else.'
@@ -1430,6 +1455,12 @@
       for (let i = 0; i < ids.length; i++) { const t = this._things[ids[i]]; if (t instanceof Clock && !t.o.stopped && (t.o.t === 'item' ? c.S.items[t.id] === 'room:' + c.P.room : t.o.room === c.P.room && (!t.o.if || c.cond(t.o.if)))) return t; }
       return null;
     }
+    // what the open world adds to a story's own help
+    helpText() {
+      return 'Whatever you can see, you can handle. Try *touch*, *smell*, *taste*, *listen to*, *weigh*, *measure*, *shake* or *knock on* a thing, and *look under* or *behind* it; *wear*, *eat*, *light* or *open* what allows it, and *put* one thing *in* another. ' +
+        'You can only carry so much (*i* says how much; a bag helps), and some things you carry let you do more: the Kit, under Tools, keeps the list. ' +
+        'People make up their minds about you: *give* them things, *thank* them, *ask about* anything at all (more than the buttons offer) and *ask about me* to learn where you stand. *weather* and *time* answer too.';
+    }
     inventoryText(c) {
       const S = c.S, st = c.st, mine = Object.keys(S.items).filter((id) => S.items[id] === c.me);
       if (!mine.length) return 'Your pockets are empty.';
@@ -1471,7 +1502,16 @@
       return String(d.text || 'You dig. Something comes up with the earth.');
     }
     // oddities
-    eggFor(text) { const t = words(String(text).replace(/[.!?]+$/, '')).join(' '), raw = String(text || '').toLowerCase().replace(/[.!?]+$/, '').trim(); for (let i = 0; i < this.eggs.length; i++) if (this.eggs[i][1].test(t) || this.eggs[i][1].test(raw)) return this.eggs[i][0]; return null; }
+    eggFor(text, S, pl) {
+      const t = words(String(text).replace(/[.!?]+$/, '')).join(' '), raw = String(text || '').toLowerCase().replace(/[.!?]+$/, '').trim();
+      let first = null;
+      for (let i = 0; i < this.eggs.length; i++) {
+        const e = this.eggs[i]; if (!e[1].test(t) && !e[1].test(raw)) continue;
+        if (first == null) first = e[0];
+        if (!S || !e[3] || !e[3].if || this.E.cond(S, this.story, { S: S, story: this.story, W: this, me: pl, them: pl === 'A' ? 'B' : 'A' }, e[3].if)) return e[0];
+      }
+      return first;
+    }
     egg(c, id) {
       const e = this.eggs.filter((x) => x[0] === id)[0]; if (!e) { c.say('Nothing happens.'); return; }
       c.S.w.eggs[c.me][id] = 1;
@@ -1518,7 +1558,7 @@
           if (s.owner && !N[s.owner]) errs.push('rooms.' + rid + '.' + k + ': unknown owner ' + s.owner);
           if (s.size && (!Array.isArray(s.size) || s.size.length !== 3)) errs.push('rooms.' + rid + '.' + k + ': size is [w, d, h]');
           if (s.is && W && !W.kindOf(s.is)) errs.push('rooms.' + rid + '.' + k + ': the catalog has no kind “' + s.is + '” (give cls, of, size and kg instead, or add it under kinds)');
-          if (!s.is && W && !W.kindOf(s.name || k.replace(/_/g, ' ')) && (!s.of || !s.size || s.kg == null)) errs.push('rooms.' + rid + '.' + k + ': not a catalog kind, so it needs of, size and kg');
+          if (!s.is && W && !W.kindOf(s.name || k.replace(/_/g, ' ')) && s.cls !== 'View' && (!s.of || !s.size || s.kg == null)) errs.push('rooms.' + rid + '.' + k + ': not a catalog kind, so it needs of, size and kg');
           if (s.in && !(r.things[s.in] || (story.features || {})[s.in])) errs.push('rooms.' + rid + '.' + k + ': in “' + s.in + '” is not a thing in this room');
           if (s.in && r.things[s.in] && W && !W.thing(W._ref(rid, s.in)).holds) errs.push('rooms.' + rid + '.' + k + ': “' + s.in + '” cannot hold things (make it a Container, Cabinet or Bag)');
           const tells = ['under', 'behind', 'found'].map((x) => s[x]).concat(Object.keys(s.verbs || {}).map((v) => s.verbs[v]));

@@ -495,4 +495,59 @@ s.ev('B', { type: 'join', name: 'Pip' });
   ok(am.filter(function (m) { return m.k === 'att'; }).length === 1, 'an opinion learned is told once: ' + am.map(function (m) { return m.k; }).join(','));
 })();
 
+// ------------------------------------------------------------------ 15. typing finds what the buttons don't offer
+(function () {
+  var s = Sess(), g = s.g, lab = function (text) { return g.suggest('A', text).map(function (x) { return x.label; }); };
+  ok(lab('gr').indexOf('grab') >= 0, 'another word for a verb is completed: ' + lab('gr').join(', '));
+  ok(lab('sm')[0] === 'smell', 'after the plain ones: ' + lab('sm').join(', '));
+  ok(lab('ce').indexOf('The cellar') < 0, 'a subject nobody is being asked about is not offered');
+  say(s, 'talk to edda');
+  ok(lab('').indexOf('The cellar') < 0 && lab('').indexOf('The garden') >= 0, 'in conversation the buttons offer only what is volunteered: ' + lab('').join(', '));
+  ok(lab('ce').indexOf('The cellar') >= 0, 'but two letters find the rest: ' + lab('ce').join(', '));
+  ok(lab('c').indexOf('The cellar') < 0, 'and one letter does not');
+  var pick = g.suggest('A', 'ce').filter(function (x) { return x.label === 'The cellar'; })[0];
+  ok(pick && /glances at the rug/.test(txt(say(s, pick.insert))), 'and what is offered can be asked: ' + (pick && pick.insert));
+})();
+
+// ------------------------------------------------------------------ 16. edges the story writers found
+(function () {
+  var story3 = Object.assign({}, STORY, { verbs: Object.assign({}, STORY.verbs, { dig: 'Dig what? You’ve no reason to.' }) });
+  var d3 = JSON.parse(JSON.stringify(DATA));
+  d3.people.edda.out = 'storming'; d3.people.edda.outText = 'Edda has fainted clean away, and hears nothing.';
+  d3.people.bram.out = 'storming';
+  Object.assign(d3.rooms.study.things, {
+    table: { is: 'table', under: { text: 'Under the table, chalked on the wood: a small cross.', again: 'The chalk cross, as before.' } },
+    cordial: { name: 'cordial', cls: 'Drink', of: 'water', size: [6, 6, 15], kg: 0.4, taste: 'Cherries, and something medicinal.', endless: true },
+    spire: { name: 'distant spire', also: 'spire', cls: 'View' }
+  });
+  d3.eggs = [{ say: ['knock knock'], if: 'storming', text: 'Thunder answers.' }, { say: ['knock knock'], text: 'Nobody is there.' }];
+  d3.features.window = { is: 'window', also: 'sash, cord, panes' };
+  d3.items.letter = Object.assign({}, d3.items.letter, { also: 'correspondence' });
+  ok(!WL.lint(story3, d3).length, 'something far off needs no measurements: ' + WL.lint(story3, d3).join(' | '));
+  var s = new K.Session(story3, t, { world: d3 });
+  ok(/chalked on the wood/.test(txt(say(s, 'look under table'))), 'a table with something under it says so');
+  var ts = txt(say(s, 'taste cordial'));
+  ok(/medicinal\.$/.test(ts) && !/\.\./.test(ts), 'a phrase that brings its own period keeps only one: ' + ts);
+  ok(/Nobody is there/.test(txt(say(s, 'knock knock'))), 'an oddity waits for its condition');
+  ok(/sash window/.test(txt(say(s, 'examine panes'))) && !/panes/.test(STORY.features.window.nouns || ''), 'a world file can lend the story’s own things more words, and leaves the story alone');
+  ok(s.g.story.items.letter.nouns.indexOf('correspondence') >= 0 && s.g.story.items.letter !== STORY.items.letter, 'its own items too');
+  var gt = say(s, 'go to spire');
+  ok(/a good way off/.test(txt(gt)), 'going to a far-off thing says why not: ' + txt(gt));
+  ok(/step over to the brass lamp/.test(txt(say(s, 'go to lamp'))), 'and to a near one, that you are there');
+  say(s, 'take books');
+  s.g.state.flags.storming = 1;
+  ok(/Thunder answers/.test(txt(say(s, 'knock knock'))), 'and then answers');
+  var g1 = say(s, 'give books to edda');
+  ok(/fainted clean away/.test(txt(g1)) && s.has('A', 'w_study_books') && !g1.some(function (m) { return m.k === 'att'; }), 'somebody out cold takes no gift and forms no opinion: ' + txt(g1));
+  ok(/fainted clean away/.test(txt(say(s, 'thank edda'))), 'nor thanks');
+  s.g.state.flags.storming = 0;
+  ok(/pleased|puts them carefully away/.test(txt(say(s, 'give books to edda'))), 'awake again, she takes it');
+  // the story's catch-all answers for a person who is out, where it has one
+  s.g.state.p.A.room = 'garden'; say(s, 'take spade');
+  ok(/rings on a tin/.test(txt(say(s, 'dig'))), 'what the world file buried is nearer than the story’s word on digging: ' + txt(say(s, 'dig')));
+  s.g.state.flags.storming = 1; say(s, 'take apple');
+  var g2 = say(s, 'give apple to bram');
+  ok(/Not for me/.test(txt(g2)) && s.has('A', 'w_garden_apple'), 'and the story’s own refusal is used for someone out of it: ' + txt(g2));
+})();
+
 t.done('keepers-world');

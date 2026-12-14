@@ -1244,8 +1244,11 @@
     if (npc && npcRoom(S, st, to) === P.room) {
       ctx.with = id;
       // An ordinary thing of the world's is theirs to like, refuse, keep or drop; the story's catch-all is for its own.
-      var r = (npc.gives && (npc.gives[id] || (it.w ? null : npc.gives['*']))) || (npc.shows && npc.shows[id]);
+      // Somebody who is out of it takes nothing: the story's own answer for that, or the world file's.
+      var gone = it.w && ctx.W ? ctx.W.outText(ctx, to) : null;
+      var r = (npc.gives && (npc.gives[id] || (it.w && !gone ? null : npc.gives['*']))) || (npc.shows && npc.shows[id]);
       if (r && runRules(ctx, r)) return;
+      if (gone) { say(ctx, gone); ctx.ok = false; return; }
       if (ctx.W && ctx.W.give(ctx, id, to)) return;
       say(ctx, npc.name + ' looks at ' + theName(it) + ' and hands it back.');
       return;
@@ -1311,7 +1314,7 @@
         say(ctx, inv.length ? 'You’re carrying ' + listText(inv) + '.' : 'Your pockets are empty.');
         return;
       }
-      case 'help': say(ctx, st.help || 'Try: look, examine (x) something, take, go north (n), talk to someone, ask about a topic, show an item, give, use … on …'); return;
+      case 'help': say(ctx, st.help || 'Try: look, examine (x) something, take, go north (n), talk to someone, ask about a topic, show an item, give, use … on …'); if (ctx.W && ctx.W.helpText) say(ctx, ctx.W.helpText(ctx)); return;
       case 'wait': say(ctx, (st.waitText && pick(st.waitText, me)) || 'You wait a moment.'); return;
       case 'listen': case 'smell': {
         var rr = st.rooms[P.room];
@@ -1417,6 +1420,8 @@
     // Room-level verbs ("ring" with no object, "sit", "call"…).
     var rmv = st.rooms[P.room].verbs;
     if (!o && rmv && rmv[v] && runRules(ctx, rmv[v])) return;
+    // Where the world file says what digging here turns up, that is nearer than a story's general word on digging.
+    if (!o && v === 'dig' && W && W.digsHere(P.room) && W.act(ctx, ev, o, o2)) return;
     if (st.verbs && st.verbs[v] && runRules(ctx, st.verbs[v])) return;
     // Nothing in the story answers: the world does, by what the thing is made of and who the person is.
     if (W && W.act(ctx, ev, o, o2)) return;
@@ -1828,7 +1833,7 @@
     if (!t) return { error: '' };
     // Things people type to see what happens (never a word this story has a use for).
     if (W && !DIRW[bare]) {
-      var eg = W.eggFor(bare) || (t !== bare ? W.eggFor(t) : null);
+      var eg = W.eggFor(bare, game.state, pl) || (t !== bare ? W.eggFor(t, game.state, pl) : null);
       if (eg && rawVerbs(game)[bare.split(' ')[0]]) {
         // a word this story uses: its own reading wins whenever it finds a thing of its own
         var own = bare.indexOf(' ') < 0 ? { ev: 1 } : parse1(game, pl, t === bare ? raw : t, 1), oe = own.ev && own.ev.o ? entity(game.story, own.ev.o) : null;
@@ -2085,6 +2090,22 @@
       var part = low.trim();
       SUGGEST_VERBS.forEach(function (v) { if (v.indexOf(part) === 0 && v !== part) add(v, v + ' ', 'verb'); });
       Object.keys(DIRW).forEach(function (d) { if (d.length > 2 && d.indexOf(part) === 0 && d !== part) add(d, d, 'dir'); });
+      // Mid-conversation, a couple of letters are enough to find a subject, even one they don't volunteer.
+      var who = S.p[pl].talking;
+      if (who && part.length >= 2) topicsOf(ctx, who, true).forEach(function (tp) {
+        var l = tp.label.toLowerCase();
+        if (l.indexOf(part) === 0 || l.split(/\s+/).some(function (w) { return w.indexOf(part) === 0; })) add(tp.label, 'ask about ' + l, 'topic');
+      });
+      // Any other word for a verb is completed too ("gr" finds "grab"), after the plain ones.
+      if (part.length >= 2 && out.length < 6) {
+        var seenV = {};
+        out.forEach(function (x) { if (x.kind === 'verb') seenV[x.label] = 1; });
+        VERB_LIST.forEach(function (vl) {
+          if (out.length >= 8 || vl.p.indexOf(part) !== 0 || vl.p === part || seenV[vl.p] || vl.p.length < 3) return;
+          if (/^(inventory|help|hint|map|board|journal|score|exits|weather|time|egg|ping|accuse|say)$/.test(vl.v) && vl.p !== vl.v) return;
+          seenV[vl.p] = 1; add(vl.p, vl.p + ' ', 'verb');
+        });
+      }
       return out;
     }
     var v = verbMatch.v;

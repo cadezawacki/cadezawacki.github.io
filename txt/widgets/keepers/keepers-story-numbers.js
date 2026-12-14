@@ -599,7 +599,7 @@
     altar: { room: 'chapel', name: 'altar stone', nouns: 'altar, altar stone, slab', chip: false, if: '!body_found', desc: 'A single slab of gray stone, worn smooth. A candle stub, and drops of old wax.' },
     chair: { room: 'chapel', name: 'kitchen chair', nouns: 'chair, kitchen chair', chip: false, desc: 'A plain kitchen chair, its seat polished by years of one man sitting. Eskil’s.', verbs: { sit: stay('You sit in Eskil’s chair for a moment, facing the altar and the empty window and the sea. It’s very quiet. You get up.') } },
     ewindow: { room: 'chapel', name: 'east window', nouns: 'window, east window, arch', chip: false, desc: 'An empty stone arch where glass was. Through it, nothing but sea.' },
-    body: { room: 'chapel', name: 'Rune Aske', nouns: 'rune, rune aske, aske, body, corpse, dead man, sail, the dead', if: 'body_found', chipLabel: 'Look at Rune', chipCmd: 'examine rune', desc: BODY, verbs: { search: BODY, take: stay('Not yet. He stays with Eskil, and the candle.'), hold: stay('You lay your hand for a moment on the sail over his shoulder. It’s cold, and damp, and only a sail.') } }
+    body: { room: 'chapel', name: 'Rune Aske', proper: true, nouns: 'rune, rune aske, aske, body, corpse, dead man, sail, the dead', if: 'body_found', chipLabel: 'Look at Rune', chipCmd: 'examine rune', desc: BODY, verbs: { search: BODY, take: stay('Not yet. He stays with Eskil, and the candle.'), hold: stay('You lay your hand for a moment on the sail over his shoulder. It’s cold, and damp, and only a sail.') } }
   };
 
   // ================================================================ PEOPLE

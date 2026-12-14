@@ -204,6 +204,10 @@ people: {
   - `secret: 1` (or `2`): kept back until the person is warm (or fond) toward the player;
     until then `deflect` is said, and the topic becomes visible so the player knows to earn it.
   - `if`: a condition for the topic to exist at all.
+- `out: 'ch>=1 ch<=3'`: while this holds the person is out of it (unconscious, trapped, not
+  really there). They take no gifts and answer no thanks; `outText` is said instead (by
+  default the story's own line for not being able to talk to them). A gift's `say` may be
+  a list of rules like any other text.
 - `gift`: a gift named by its own key is answered as written even when the thing is the
   person's own (otherwise they simply take their property back and thank you).
 - `knows`: write one for every other person in the story. This is how the cast feels like
@@ -246,6 +250,11 @@ items: { toggle: { of: 'bone', size: [5, 1.5, 1.5], kg: 0.01 }, orders: { is: 'p
 features: { stove: { is: 'stove', cold: true }, chessboard: { is: 'chessboard' } }
 ```
 
+`also` lends one of them more words, for the parts its own description mentions:
+`features: { body: { of: 'flesh', also: 'watch, beard, belt' } }` makes *examine watch*
+answer with the body's own text.
+
+
 ## Oddities
 
 ```js
@@ -254,6 +263,9 @@ eggs: [
   { say: ['read the numbers', 'count in german'], text: '…', if: 'ch>=2' }
 ]
 ```
+
+An egg with an `if` only answers while it holds; put a plainer one of the same words
+after it for the rest of the time.
 
 Whole-line phrases a curious player might try in *this* story: its jokes, its period, its
 setting. Fifteen to thirty of them. The engine already answers the classics (xyzzy, sudo,
