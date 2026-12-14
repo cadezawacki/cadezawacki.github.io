@@ -48,7 +48,7 @@
   // Resolved now, while currentScript is us. The ?v= tag changes whenever the
   // worker's protocol does, so a stale cached worker can never pair with a
   // newer panel (the service worker serves module files cache-first).
-  var WORKER_URL = Cade.asset('tts-worker.js') + '?v=4';
+  var WORKER_URL = Cade.asset('tts-worker.js') + '?v=5';
   var esc = Cade.escapeHtml;
 
   var PANEL_ID = 'tts-panel';
@@ -76,6 +76,10 @@
     { id: 'en_US-joe-medium', label: 'Joe \u2014 US English, male', path: 'en/en_US/joe/medium/', size: 63201294 },
     { id: 'en_GB-alba-medium', label: 'Alba \u2014 British English, female', path: 'en/en_GB/alba/medium/', size: 63201294 },
     { id: 'en_GB-northern_english_male-medium', label: 'Northern \u2014 British English, male', path: 'en/en_GB/northern_english_male/medium/', size: 63201294 },
+    { id: 'en_US-hfc_female-medium', label: 'HFC \u2014 US English, female', path: 'en/en_US/hfc_female/medium/', size: 63201294 },
+    { id: 'en_US-hfc_male-medium', label: 'HFC \u2014 US English, male', path: 'en/en_US/hfc_male/medium/', size: 63201294 },
+    { id: 'en_GB-jenny_dioco-medium', label: 'Jenny \u2014 British English, female', path: 'en/en_GB/jenny_dioco/medium/', size: 63201294 },
+    { id: 'en_GB-alan-medium', label: 'Alan \u2014 British English, male', path: 'en/en_GB/alan/medium/', size: 63201294 },
   ];
   function hdVoice(id) {
     for (var i = 0; i < HD_VOICES.length; i++) if (HD_VOICES[i].id === id) return HD_VOICES[i];
