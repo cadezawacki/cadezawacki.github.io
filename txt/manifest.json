@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "2026.12.14-2",
+  "version": "2026.12.14-3",
   "modules": [
     {
       "id": "crawler",
@@ -1830,8 +1830,7 @@
       "entry": "widgets/tts/tts.js",
       "css": "widgets/tts/tts.css",
       "precache": [
-        "widgets/tts/tts-worker.js?v=5",
-        "widgets/tts/tts-st-worker.js?v=1"
+        "widgets/tts/tts-worker.js?v=5"
       ]
     },
     {
@@ -2793,7 +2792,7 @@
         "widgets/keepers/keepers-tools.css",
         "widgets/keepers/keepers-keys.js",
         "widgets/keepers/keepers-voice.js",
-        "widgets/tts/tts-st-worker.js?v=1",
+        "widgets/tts/tts-worker.js?v=5",
         "widgets/keepers/keepers-story-vigil.js",
         "widgets/keepers/keepers-art-vigil.js",
         "widgets/keepers/keepers-story-deadair.js",

@@ -4,11 +4,15 @@
  * voice of their own for each person in the story. Your partner is never
  * voiced. Two engines:
  *
- *   HD      Supertonic, a neural engine that runs on this device (in a worker:
- *           ../tts/tts-st-worker.js). Ten voices, five men and five women,
- *           from one download (~254 MB, once; kept in Read Aloud's own cache
- *           bucket, then it works offline). Played through Web Audio. A big
- *           cast shares the ten, told apart by pitch.
+ *   HD      Read Aloud's neural engine (Piper in a worker: ../tts/tts-worker.js)
+ *           with ONE voice file that holds 904 speakers, so a whole cast comes
+ *           from a single download (~78 MB, once; kept in Read Aloud's own
+ *           cache bucket, then it works offline). Played through Web Audio.
+ *           The speakers used were auditioned by machine, twice: a quarter
+ *           of the 904 read the same lines, and only those whose every word
+ *           came out (checked with a speech recognizer) and who scored well
+ *           on a naturalness estimate went on to read more, at the pace used
+ *           here. Those who passed both are the table below.
  *   device  the browser's speechSynthesis: no download; the cast is told apart
  *           by the voices the device has, and by pitch.
  *
@@ -27,27 +31,29 @@
 (function (root) {
   'use strict';
 
-  // ---------------------------------------------------------------- the HD voices (pinned)
-  var HD_CACHE = 'cade-tts-hd-v1';   // Read Aloud's bucket (tts-st-worker.js)
+  // ---------------------------------------------------------------- the HD voice (pinned)
+  var HD_CACHE = 'cade-tts-hd-v1';   // Read Aloud's bucket (tts-worker.js)
   var ORT = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/';
-  var MODEL = 'https://huggingface.co/onnx-community/Supertonic-TTS-ONNX/resolve/cff123c84b0655d9d647641f1b532c3cbb8f7faa/';
-  // The voices: [name, pitch in Hz], measured from the voices themselves.
-  var SPEAKERS = [['M2', 98], ['M3', 105], ['M5', 112], ['M4', 125], ['M1', 140], ['F5', 166], ['F1', 182], ['F3', 184], ['F4', 212], ['F2', 223]];
+  var MODEL = 'https://huggingface.co/rhasspy/piper-voices/resolve/c10ece1aade47bb51c153c893d14e5bf8e5b7117/en/en_US/libritts_r/medium/en_US-libritts_r-medium';
   var FILES = {
     ort: ORT + 'ort.wasm.min.mjs', glue: ORT + 'ort-wasm-simd-threaded.mjs', wasm: ORT + 'ort-wasm-simd-threaded.wasm',
-    enc: MODEL + 'onnx/text_encoder.onnx', encData: MODEL + 'onnx/text_encoder.onnx_data',
-    den: MODEL + 'onnx/latent_denoiser.onnx', denData: MODEL + 'onnx/latent_denoiser.onnx_data',
-    dec: MODEL + 'onnx/voice_decoder.onnx', decData: MODEL + 'onnx/voice_decoder.onnx_data',
-    voices: {}
+    phon: 'https://cdn.jsdelivr.net/npm/phonemizer@1.2.1/dist/phonemizer.js',
+    model: MODEL + '.onnx', config: MODEL + '.onnx.json'
   };
-  SPEAKERS.forEach(function (s) { FILES.voices[s[0]] = MODEL + 'voices/' + s[0] + '.bin'; });
-  var SIZES = { ort: 48259, glue: 20856, wasm: 11210254, enc: 433169, encData: 28426752, den: 398102, denData: 132098880, dec: 59921, decData: 101353472 };
-  var DOWNLOAD_MB = 254;  // what it costs on the wire
-  var STEPS = 3, SPEED = 1.05;   // the engine's own settings: clear, and quick to make
+  var SIZES = { ort: 48259, glue: 20856, wasm: 11210254, phon: 1322380, model: 78580914, config: 20123 };
+  var DOWNLOAD_MB = 78;   // what it costs on the wire (the runtime travels compressed)
+  var OLD = /Supertonic-TTS-ONNX|en_GB-vctk-medium/;   // the files of engines this one replaced
 
+  // The speakers used, best first: [id, pitch in Hz, pace]. Under 150 Hz is a man's voice.
+  // Pace is how much to slow a speaker down: left alone they rattle along, and
+  // not all at the same rate; with it everyone speaks at about the same brisk,
+  // clear speed. The narrators are four more speakers, kept for that alone.
+  var SPEAKERS = [[516, 175, 1.26], [604, 127, 1.37], [860, 174, 1.13], [224, 184, 1.09], [816, 135, 1.38], [240, 171, 1.22], [772, 114, 1.27], [352, 188, 1.12], [396, 218, 1.24], [280, 195, 1.37], [20, 218, 1.2], [712, 181, 1.38], [212, 118, 1.2], [732, 175, 1.24], [764, 187, 1.2], [820, 208, 1.07], [392, 124, 1.38], [688, 122, 1.33], [872, 176, 1.12], [312, 178, 1.21], [716, 122, 1.14], [588, 212, 1.31], [68, 212, 1.21], [404, 127, 1.17], [864, 188, 1.37]];
   var NARRATORS = [
-    { id: 'm1', voice: 'M1', label: 'Man', g: 'm' }, { id: 'm2', voice: 'M2', label: 'Man, deeper', g: 'm' },
-    { id: 'f1', voice: 'F1', label: 'Woman', g: 'f' }, { id: 'f2', voice: 'F5', label: 'Woman, lower', g: 'f' }
+    { id: 'm1', sid: 272, ls: 1.38, label: 'Man', g: 'm' },
+    { id: 'm2', sid: 608, ls: 1.32, label: 'Man, higher', g: 'm' },
+    { id: 'f1', sid: 196, ls: 1.31, label: 'Woman', g: 'f' },
+    { id: 'f2', sid: 60, ls: 1.27, label: 'Woman, higher', g: 'f' }
   ];
   function narrator(id) { for (var i = 0; i < NARRATORS.length; i++) if (NARRATORS[i].id === id) return NARRATORS[i]; return NARRATORS[0]; }
 
@@ -62,42 +68,38 @@
     numbers: { halvard: 'ma', tova: 'fc', dagny: 'fo', eskil: 'mo', edda: 'fa', rune: 'ma' },
     practice: { mabel: 'fo', gus: 'ma', biscuit: 'x' }
   };
-  // What each kind sounds like: the pitch to look for, and the device voice's pitch.
+  // What each kind sounds like: the pitch to look for among the speakers, and
+  // the device voice's pitch. (A child is the highest voice there is: raising
+  // a recording to make one cost more in naturalness than it gave.)
   var KIND = {
-    mo: { hz: 96, dp: 0.7 }, ma: { hz: 112, dp: 0.85 }, my: { hz: 136, dp: 1.05 },
-    fo: { hz: 168, dp: 0.85 }, fa: { hz: 190, dp: 1.05 }, fy: { hz: 218, dp: 1.2 }, fc: { hz: 246, dp: 1.5 }
+    mo: { hz: 114, dp: 0.82 }, ma: { hz: 122, dp: 0.92 }, my: { hz: 133, dp: 1.04 },
+    fo: { hz: 168, dp: 0.9 }, fa: { hz: 186, dp: 1 }, fy: { hz: 215, dp: 1.1 }, fc: { hz: 250, dp: 1.3 }
   };
-  // A voice played a little slower or faster is lower or higher: that is how
-  // ten voices make a village. (The engine is asked to speak faster or slower
-  // to match, so the pace stays the same.)
-  var SHIFTS = [1, 0.94, 1.06, 0.89, 1.11];
   function hash(s) { var h = 2166136261; s = String(s); for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 
-  // A voice for everyone in the story: the nearest in pitch to what they are,
-  // a voice of their own while there are enough to go round, and after that
-  // one shared at a different pitch. Never the narrator's as the narrator
-  // sounds. Pure and steady: the same story always gets the same voices.
-  // → { npcId: { voice, up, kind, dp } | null }
-  function cast(storyId, npcIds, narrVoice) {
-    var table = CAST[storyId] || {}, used = {}, count = {}, out = {};
-    if (narrVoice) { used[narrVoice + '@1'] = 1; count[narrVoice] = 2; }
+  // A speaker for everyone in the story: one whose pitch suits what they are
+  // (within three quarters of a semitone is no difference anyone hears, so
+  // among those the best speaker wins: the table is in that order), nobody
+  // twice while there is anyone left. Pure and
+  // steady: the same story always gets the same voices, and someone turning
+  // up later takes nobody's away. → { npcId: { sid, ls, kind, dp } | null }
+  function cast(storyId, npcIds) {
+    var table = CAST[storyId] || {}, used = {}, out = {};
     (npcIds || []).forEach(function (id) {
       var k = table[id];
       if (k === 'x') { out[id] = null; return; }
       if (!KIND[k]) k = ['ma', 'fa', 'mo', 'fo', 'my', 'fy'][hash(storyId + ':' + id) % 6];
-      var want = KIND[k], best = null, bc = Infinity, sex = k.charAt(0).toUpperCase();
-      SPEAKERS.forEach(function (s) {
-        if (s[0].charAt(0) !== sex) return;
-        SHIFTS.forEach(function (r, ri) {
-          if (used[s[0] + '@' + r]) return;
-          var c = Math.abs(s[1] * r - want.hz) + ri * 5 + (count[s[0]] || 0) * 60;
-          if (c < bc) { bc = c; best = [s[0], r]; }
-        });
-      });
-      if (!best) best = [SPEAKERS[sex === 'M' ? 2 : 7][0], 1];
-      used[best[0] + '@' + best[1]] = 1;
-      count[best[0]] = (count[best[0]] || 0) + 1;
-      out[id] = { voice: best[0], up: best[1], kind: k, dp: want.dp };
+      var want = KIND[k], best = null, bd = Infinity, man = k.charAt(0) === 'm';
+      for (var pass = 0; pass < 2 && !best; pass++) {
+        for (var i = 0; i < SPEAKERS.length; i++) {
+          var s = SPEAKERS[i];
+          if ((s[1] < 150) !== man || (!pass && used[s[0]])) continue;
+          var d = Math.floor(Math.abs(s[1] - want.hz) / (want.hz * 0.045));
+          if (d < bd) { bd = d; best = s; }
+        }
+      }
+      used[best[0]] = 1;
+      out[id] = { sid: best[0], ls: best[2], kind: k, dp: want.dp };
     });
     return out;
   }
@@ -110,17 +112,31 @@
       .replace(/\s*\n+\s*/g, '. ').replace(/([.!?…:;,]["”’']?)\s*\.\s/g, '$1 ')
       .replace(/\s+/g, ' ').trim();
   }
-  // Sentences, and long ones at a clause: short pieces start sooner.
+  // Sentences. A full stop inside a number ("10.00"), after a list number, an
+  // initial or a title ("1.", "M.", "Mr."), or with no space after it, ends nothing.
+  var NOT_END = /(?:^|[\s(“"'‘])(?:\d+|[A-Z]|Mr|Mrs|Ms|Dr|St|Mt|No|vs|etc)$/;
+  function sentences(t) {
+    var out = [], start = 0, re = /[.!?…]+["”’')\]]*(?=\s|$)/g, m;
+    while ((m = re.exec(t))) {
+      if (m[0].charAt(0) === '.' && m[0].charAt(1) !== '.' && NOT_END.test(t.slice(start, m.index)) && m.index + m[0].length < t.length) continue;
+      out.push(t.slice(start, m.index + m[0].length)); start = m.index + m[0].length;
+    }
+    if (start < t.length) out.push(t.slice(start));
+    return out;
+  }
+  // Pieces to say: sentences, and a long one cut at a clause, never leaving a
+  // scrap of a few words on its own.
   function split(t, max) {
     max = max || 220;
-    var out = [], parts = clean(t).match(/[^.!?…]+(?:[.!?…]+["”’')\]]*|$)/g) || [];
-    parts.forEach(function (p) {
+    var out = [];
+    sentences(clean(t)).forEach(function (p) {
       p = p.trim();
       if (!/[A-Za-z0-9À-ɏ]/.test(p)) return;
       while (p.length > max) {
-        var cut = -1, re = /[,;:—–]\s/g, m;
-        while ((m = re.exec(p)) && m.index < max) cut = m.index + 1;
-        if (cut < 40) cut = p.lastIndexOf(' ', max);
+        var cuts = [], re = /[,;:—–]\s/g, m;
+        while ((m = re.exec(p))) cuts.push(m.index + 1);
+        var good = cuts.filter(function (c) { return c >= 40 && c <= max && p.length - c >= 40; }), cut = good.length ? good[good.length - 1] : -1;
+        if (cut < 0) cut = p.lastIndexOf(' ', Math.min(max, p.length - 40));
         if (cut < 1) cut = max;
         out.push(p.slice(0, cut).trim());
         p = p.slice(cut).trim();
@@ -165,18 +181,27 @@
       return !!win && typeof win.WebAssembly === 'object' && typeof win.Worker === 'function' && typeof win.BigInt64Array === 'function' &&
         !!(win.AudioContext || win.webkitAudioContext) && !!win.caches && win.isSecureContext !== false;
     }
-    function recast() { people = cast(storyId, npcIds, narrator(P.narrator).voice); }
+    function recast() { people = cast(storyId, npcIds); }
 
     // ---- HD: the worker
     function checkCached() {
       if (!win || !win.caches) return;
       win.caches.has(HD_CACHE).then(function (has) {
-        if (!has) return false;
-        return win.caches.open(HD_CACHE).then(function (c) { return c.match(FILES.decData); }).then(function (r) { return !!r; });
-      }).then(function (ok) {
+        if (!has) return [false, false];
+        return win.caches.open(HD_CACHE).then(function (c) {
+          return Promise.all([c.match(FILES.model), c.keys()]).then(function (r) {
+            // what an engine this one replaced left behind (254 MB of it) is no use to anyone
+            var old = r[1].filter(function (q) { return OLD.test(q.url); });
+            old.forEach(function (q) { c['delete'](q); });
+            return [!!r[0], old.length > 0];
+          });
+        });
+      }).then(function (r) {
         if (dead) return;
-        hd.cached = !!ok; changed();
-        if (ok && on() && P.engine === 'hd') load();   // it's here already: just start it
+        hd.cached = r[0]; changed();
+        // It's here already: just start it. And whoever had downloaded the
+        // voices these replace gets these without being asked again.
+        if (on() && P.engine === 'hd' && (r[0] || r[1])) load();
       }, function () { /* ignore */ });
     }
     function watch() {
@@ -229,13 +254,13 @@
     }
 
     // ---- the line of things to say
-    // u: { id, gen, who, text, hd, voice, up, dp, g, buf, sent, done }
+    // u: { id, gen, who, text, hd, sid, ls, dp, g, buf, sent, done }
     function got(id, pcm, rate) {
       for (var i = 0; i < queue.length; i++) {
         var u = queue[i];
         if (u.id !== id) continue;
         if (!pcm || !pcm.length) { queue.splice(i, 1); break; }
-        u.buf = level(pcm); u.rate = rate || 44100;
+        u.buf = level(pcm); u.rate = rate || 22050;
         break;
       }
       pump();
@@ -247,7 +272,7 @@
         queue.forEach(function (u) {
           if (!u.hd || u.sent) return;
           u.sent = true;
-          hd.worker.postMessage({ type: 'synth', id: u.id, text: u.text, voice: u.voice, steps: STEPS, speed: SPEED / (u.up || 1) });
+          hd.worker.postMessage({ type: 'synth', id: u.id, text: u.text, lengthScale: u.ls || 1, sid: u.sid });
         });
       }
       // play what's at the front
@@ -277,12 +302,12 @@
         buf = a.createBuffer(1, u.buf.length, u.rate);
         buf.getChannelData(0).set(u.buf);
         src = a.createBufferSource();
-        src.buffer = buf; src.playbackRate.value = u.up || 1; src.connect(gainNode);
+        src.buffer = buf; src.connect(gainNode);
       } catch (e) { return false; }
       // a breath between sentences, a longer one when the speaker changes
       var t = Math.max(a.currentTime + 0.03, nextT + (lastWho === u.who ? 0.14 : 0.34));
       lastWho = u.who;
-      nextT = t + buf.duration / (u.up || 1);
+      nextT = t + buf.duration;
       u.playing = true; u.buf = null;
       src.onended = function () { var i = live.indexOf(src); if (i >= 0) live.splice(i, 1); done(u); };
       live.push(src);
@@ -332,14 +357,14 @@
       if (dead) return;
       var isNarr = who == null;
       if (isNarr ? !P.narr : !P.chars) return;
-      var n = narrator(P.narrator), p = isNarr ? { voice: n.voice, up: 1, dp: 1, kind: n.g + 'a' } : people[who];
+      var n = narrator(P.narrator), p = isNarr ? { sid: n.sid, ls: n.ls, dp: 1, kind: n.g + 'a' } : people[who];
       if (!isNarr && p === undefined) { npcIds.push(who); recast(); p = people[who]; }
       if (!p) return;
       // HD when it's running, or about to be (starting from this device's copy takes a moment;
-      // a first download takes a good while, and the device's voices fill in meanwhile)
+      // a first download takes a minute or more, and the device's voices fill in meanwhile)
       var useHd = P.engine === 'hd' && supported() && (hd.state === 'ready' || (hd.state === 'loading' && hd.cached));
       split(text).forEach(function (s) {
-        queue.push({ id: 'k' + (++seq), gen: gen, who: isNarr ? null : who, text: s, hd: useHd, voice: p.voice, up: p.up || 1, dp: p.dp || 1, g: p.kind.charAt(0) });
+        queue.push({ id: 'k' + (++seq), gen: gen, who: isNarr ? null : who, text: s, hd: useHd, sid: p.sid, ls: p.ls || 1, dp: p.dp || 1, g: p.kind.charAt(0) });
       });
       pump();
     }
@@ -356,11 +381,10 @@
     checkCached();
     return {
       set: function (o) {
-        var was = on(), eng = P.engine, nar = P.narrator;
+        var was = on(), eng = P.engine;
         ['narr', 'chars'].forEach(function (k) { if (o[k] != null) P[k] = !!o[k]; });
         if (o.engine) P.engine = o.engine === 'device' ? 'device' : 'hd';
         if (o.narrator) P.narrator = narrator(o.narrator).id;
-        if (nar !== P.narrator) recast();
         if (!on() || eng !== P.engine || (!P.narr && queue.some(function (u) { return u.who == null; })) || (!P.chars && queue.some(function (u) { return u.who != null; }))) stop();
         if (on() && P.engine === 'hd' && hd.cached && hd.state === 'idle') load();
         if (was !== on()) changed();
