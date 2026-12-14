@@ -171,7 +171,7 @@
   function words(s) { return String(s || '').toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9:\- ]+/g, ' ').split(/\s+/).filter(Boolean); }
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   function cap(s) { s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); }
-  function listText(xs) { return xs.length < 2 ? (xs[0] || '') : xs.slice(0, -1).join(', ') + (xs.length > 2 ? ',' : '') + ' and ' + xs[xs.length - 1]; }
+  function listText(xs, or) { return xs.length < 2 ? (xs[0] || '') : xs.slice(0, -1).join(', ') + (xs.length > 2 ? ',' : '') + (or ? ' or ' : ' and ') + xs[xs.length - 1]; }
   function aName(it) { var n = it.name; return it.proper || it.bare ? n : ((it.article || (/^[aeiou]/i.test(n) ? 'an' : 'a')) + ' ' + n); }
   function theName(it) { return it.proper ? it.name : 'the ' + it.name; }
 
@@ -1536,6 +1536,13 @@
   }
   // The topics on offer. Some are not offered until they come up (a hint, a deflection, or asking outright);
   // with `all`, those too (for completing what someone has started to type).
+  // Has the player started to type this subject? Its label, or any word it answers to.
+  function topicTyped(tp, part) {
+    var l = tp.label.toLowerCase();
+    if (l.indexOf(part) === 0) return true;
+    var ps = part.split(/\s+/), last = ps.pop();
+    return ps.every(function (w) { return tp.words.indexOf(w) >= 0; }) && tp.words.some(function (w) { return w.indexOf(last) === 0 && !ARTICLES[w]; });
+  }
   function topicsOf(ctx, npcId, all) {
     var st = ctx.story, npc = st.npcs[npcId], out = [], W = ctx.W;
     if (!npc || !npc.topics) return out;
@@ -1543,7 +1550,7 @@
       var tp = npc.topics[k];
       if (tp.if && !cond(ctx, tp.if)) return;
       if (tp.hidden && !all && !(W && W.topicShown(ctx.S, ctx.me, npcId, k, tp))) return;
-      out.push({ hidden: !!tp.hidden, key: k, label: tp.label || k, asked: !!ctx.S.pf[ctx.me]['asked:' + npcId + ':' + k] || !!ctx.S.pf[ctx.them]['asked:' + npcId + ':' + k], fresh: !ctx.S.pf[ctx.me]['asked:' + npcId + ':' + k] });
+      out.push({ hidden: !!tp.hidden, key: k, label: tp.label || k, words: words([k.replace(/_/g, ' '), tp.label || '', tp.nouns || ''].join(' ')), asked: !!ctx.S.pf[ctx.me]['asked:' + npcId + ':' + k] || !!ctx.S.pf[ctx.them]['asked:' + npcId + ':' + k], fresh: !ctx.S.pf[ctx.me]['asked:' + npcId + ':' + k] });
     });
     return out;
   }
@@ -1674,6 +1681,8 @@
   }
   // verbs done with what is in your hand
   var HANDY = { drop: 1, give: 1, send: 1, show: 1, eat: 1, drink: 1, wear: 1, 'throw': 1, put: 1 };
+  // verbs of attention, as likely meant for the place as for a pocket
+  var ATTEND = { examine: 1, search: 1, smell: 1, feel: 1, listen: 1, taste: 1 };
   function resolve(S, st, pl, phrase, ctx, prefer, withClues) {
     var ws = words(phrase).filter(function (w) { return !ARTICLES[w]; });
     while (ws.length > 1 && PREPS.indexOf(ws[0]) >= 0) ws.shift();
@@ -1681,9 +1690,10 @@
     var cands = scope(S, st, pl, ctx, withClues), best = [], bestScore = 0;
     cands.forEach(function (c) {
       var score = 0;
-      c.names.forEach(function (nm) {
+      c.exact = false;
+      c.names.forEach(function (nm, ni) {
         var s = 0;
-        if (nm.join(' ') === ws.join(' ')) s = 100;
+        if (nm.join(' ') === ws.join(' ')) { s = 100; if (!ni) c.exact = true; }
         else {
           var all = ws.every(function (w) { return nm.indexOf(w) >= 0 || nm.some(function (x) { return x.length > 3 && (x.indexOf(w) === 0 && w.length >= 3); }); });
           if (all) s = 50 + ws.length * 5 - Math.abs(nm.length - ws.length);
@@ -1694,6 +1704,7 @@
         }
         if (s > score) score = s;
       });
+      c.raw = score;
       if (score && prefer && prefer(c)) score += 3;
       if (score && c.t === 'clue') score -= 4;
       if (score && c.far) score -= 5;
@@ -1702,6 +1713,15 @@
       if (score > bestScore) { bestScore = score; best = [c]; } else if (score && score === bestScore) best.push(c);
     });
     if (!best.length) return { none: true };
+    // Looking, smelling, touching: something in your pocket that merely answers to a word does not hide a thing of
+    // this place called exactly that (the pocketed one still has its own name).
+    if (best.length === 1 && bestScore >= 100 && !best[0].w && !best[0].exact && best[0].t === 'item' && S.items[best[0].id] === pl && prefer && prefer.place) {
+      var named = cands.filter(function (c) { return c.w === 1 && c.exact; });
+      if (named.length === 1) return { o: named[0], sc: bestScore };
+      // and where both merely answer to it, ask
+      var also = named.length ? named : cands.filter(function (c) { return c.w === 1 && c.raw >= 100; });
+      if (also.length) return { amb: [best[0]].concat(also), sc: bestScore };
+    }
     if (best.length > 1) {
       // Prefer something carried, then items over scenery.
       var held = best.filter(function (c) { return c.t === 'item' && S.items[c.id] === pl; });
@@ -1842,6 +1862,11 @@
         var own = bare.indexOf(' ') < 0 ? { ev: 1 } : parse1(game, pl, t === bare ? raw : t, 1), oe = own.ev && own.ev.o ? entity(game.story, own.ev.o) : null;
         if (own.ev && (own.ev === 1 || !own.ev.o || own.ev.o.t === 'npc' || (oe && !oe.w))) eg = null;
       }
+      // and any plain command wins when the thing it names is right here, by name
+      if (eg && bare.indexOf(' ') > 0) {
+        var real = parse1(game, pl, t === bare ? raw : t, 1), re2 = real.ev && real.ev.type === 'act' && real.ev.o ? entity(game.story, real.ev.o) : null;
+        if (re2 && !re2.low && real.sure >= 50 && !real.ev.x) eg = null;
+      }
       if (eg) return { ev: { type: 'act', v: 'egg', x: eg, text: raw } };
     }
     var res = parse1(game, pl, t === bare ? raw : t, depth);
@@ -1880,7 +1905,7 @@
     if (!verb && (depth || 0) < 2 && !rawVerbs(game)[ws[0]] && !/^(say|ping|map|board|journal|hint|accuse)$/.test(ws[0])) {
       var whole = resolve(S, st, pl, t, ctx, null, false);
       if (whole.sc >= 40 && whole.o) return { ev: { type: 'act', v: 'examine', o: strip(whole.o), text: raw } };
-      if (whole.sc >= 40 && whole.amb) return { error: 'Which do you mean: ' + listText(whole.amb.map(function (c) { return c.label; })) + '?', options: whole.amb.map(function (c) { return { label: c.label, insert: 'examine ' + c.label.toLowerCase() }; }) };
+      if (whole.sc >= 40 && whole.amb) return { error: 'Which do you mean: ' + listText(whole.amb.map(function (c) { return c.label; }), true) + '?', options: whole.amb.map(function (c) { return { label: c.label, insert: 'examine ' + c.label.toLowerCase() }; }) };
       var fx = nearest(ws[0], VERB_WORDS);
       if (fx) {
         var fixedText = [fx].concat(ws.slice(1)).join(' ');
@@ -1922,6 +1947,10 @@
       }
       var r = resolve(S, st, pl, p, ctx, prefer, withClues);
       if (!r.none) return r;
+      // "sheets" for a sheet, "matches" for a match
+      var sing = p.replace(/(?:ies|([sxz]|[cs]h)es|([^s])s)$/, function (m, a, b) { return a ? a : b ? b : 'y'; });
+      var tries = [sing, /[^s]s$/.test(p) ? p.slice(0, -1) : p].filter(function (x, i, a) { return x !== p && x.length > 2 && a.indexOf(x) === i; });
+      for (var ti = 0; ti < tries.length; ti++) { r = resolve(S, st, pl, tries[ti], ctx, prefer, withClues); if (!r.none) return r; }
       var changed = false;
       var ws2 = p.split(/\s+/).map(function (w) {
         if (w.length < 5 || ARTICLES[w] || PREPS.indexOf(w) >= 0 || (W && W.knows(w))) return w;
@@ -1996,10 +2025,12 @@
       if (v === 'look' && !o2p && DIRW[o1p]) return { ev: { type: 'act', v: 'look', text: raw } };
       var clueOk = v === 'examine' || v === 'read' || v === 'show' || v === 'play';
       var pref = HANDY[v] ? function (c) { return c.t === 'item' && S.items[c.id] === pl; }
-        : v === 'take' ? function (c) { return c.t === 'item' && S.items[c.id] !== pl; } : null;
+        : v === 'take' ? function (c) { return c.t === 'item' && S.items[c.id] !== pl; }
+        : ATTEND[v] ? function () { return false; } : null;
       if (pref && HANDY[v]) pref.held = true;
+      if (ATTEND[v]) pref.place = true;
       var res = resolveP(o1p, pref, clueOk, !!verb && v !== 'talk' && v !== 'give' && v !== 'show' && v !== 'send' && v !== 'go');
-      if (res.amb) return { error: 'Which do you mean: ' + listText(res.amb.map(function (c) { return c.label; })) + '?', options: res.amb.map(function (c) { return { label: c.label, insert: raw.replace(new RegExp(o1p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$'), c.label.toLowerCase()) }; }) };
+      if (res.amb) return { error: 'Which do you mean: ' + listText(res.amb.map(function (c) { return c.label; }), true) + '?', options: res.amb.map(function (c) { return { label: c.label, insert: raw.replace(new RegExp(o1p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$'), c.label.toLowerCase()) }; }) };
       if (res.none) {
         if (res.pron) return { error: 'You’ll have to say what you mean by “' + res.pron + '”.' };
         if (v === 'examine' || v === 'look') {
@@ -2011,10 +2042,11 @@
       }
       if (res.fixed) fixed = res.fixed;
       ev.o = strip(res.o);
+      var sure = res.sc || 0;
     }
     if (o2p) {
       var res2 = resolveP(o2p);
-      if (res2.amb) return { error: 'Which do you mean: ' + listText(res2.amb.map(function (c) { return c.label; })) + '?' };
+      if (res2.amb) return { error: 'Which do you mean: ' + listText(res2.amb.map(function (c) { return c.label; }), true) + '?' };
       if (res2.none) {
         if (res2.pron) return { error: 'You’ll have to say what you mean by “' + res2.pron + '”.' };
         if (v === 'put' || v === 'use' || v === 'give' || v === 'show' || v === 'combine' || v === 'unlock') return { error: 'You don’t see any “' + o2p + '” here.' };
@@ -2025,7 +2057,7 @@
     if (!verb && !ev.o) return { error: 'I don’t know how to “' + raw + '”.', unknownVerb: true };
     if (v === 'give' && ev.o && ev.o2 && (ev.o.t === 'npc' || ev.o.t === 'partner') && ev.o2.t === 'item') { var tmp = ev.o; ev.o = ev.o2; ev.o2 = tmp; }
     if (v === 'talk' && ev.o && ev.o.t !== 'npc' && ev.o.t !== 'partner') return { error: 'You can’t talk to that.' };
-    return fixed ? { ev: ev, fixed: fixed } : { ev: ev };
+    return fixed ? { ev: ev, fixed: fixed } : { ev: ev, sure: sure };
   }
   function strip(c) { return { t: c.t, id: c.id }; }
   function matchRoom(game, pl, phrase) {
@@ -2092,14 +2124,13 @@
     }
     if (!verbMatch) {
       var part = low.trim();
-      SUGGEST_VERBS.forEach(function (v) { if (v.indexOf(part) === 0 && v !== part) add(v, v + ' ', 'verb'); });
-      Object.keys(DIRW).forEach(function (d) { if (d.length > 2 && d.indexOf(part) === 0 && d !== part) add(d, d, 'dir'); });
       // Mid-conversation, a couple of letters are enough to find a subject, even one they don't volunteer.
       var who = S.p[pl].talking;
       if (who && part.length >= 2) topicsOf(ctx, who, true).forEach(function (tp) {
-        var l = tp.label.toLowerCase();
-        if (l.indexOf(part) === 0 || l.split(/\s+/).some(function (w) { return w.indexOf(part) === 0; })) add(tp.label, 'ask about ' + l, 'topic');
+        if (out.length < 4 && topicTyped(tp, part)) add(tp.label, 'ask about ' + tp.label.toLowerCase(), 'topic');
       });
+      SUGGEST_VERBS.forEach(function (v) { if (v.indexOf(part) === 0 && v !== part) add(v, v + ' ', 'verb'); });
+      Object.keys(DIRW).forEach(function (d) { if (d.length > 2 && d.indexOf(part) === 0 && d !== part) add(d, d, 'dir'); });
       // Any other word for a verb is completed too ("gr" finds "grab"), after the plain ones.
       if (part.length >= 2 && out.length < 6) {
         var seenV = {};
@@ -2122,7 +2153,15 @@
     if (v === 'ask' && (lastPrep === 'about' || P.talking)) {
       var nid = P.talking || (npcsIn(S, st, P.room)[0]);
       // What they don't volunteer is still completed, once you have started to type it.
-      if (nid) topicsOf(ctx, nid, partial.length >= 2).forEach(function (tp) { var l = tp.label.toLowerCase(); if (tp.hidden && !l.split(/\s+/).some(function (w) { return w.indexOf(partial) === 0; }) && l.indexOf(partial) !== 0) return; if (!partial || l.indexOf(partial) >= 0) add(tp.label, (lastPrep === 'about' ? prefix : 'ask about ') + l, 'topic'); });
+      if (nid) {
+        var ai = restWords.lastIndexOf('about'), typed = (ai >= 0 ? restWords.slice(ai + 1) : []).concat(partial ? [partial] : []).filter(function (w) { return !ARTICLES[w]; }).join(' ');
+        var head = lastPrep === 'about' ? verbMatch.w.concat(restWords.slice(0, ai + 1)).join(' ') + ' ' : 'ask about ';
+        topicsOf(ctx, nid, typed.length >= 2).forEach(function (tp) {
+          var l = tp.label.toLowerCase();
+          if (tp.hidden && !topicTyped(tp, typed)) return;
+          if (!typed || l.indexOf(typed) >= 0 || topicTyped(tp, typed)) add(tp.label, head + l, 'topic');
+        });
+      }
       return out;
     }
     if (v === 'go') {

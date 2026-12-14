@@ -804,7 +804,8 @@
     // what they have to say about someone else in the story
     about(c, other) {
       const k = this.d.knows || {}, o = c.W.person(other);
-      if (k[other]) return String(k[other]);
+      const told = k[other] ? pick(c, k[other]) : null;
+      if (told) return String(told);
       const role = o && o.d.role ? ', ' + o.d.role : '';
       return choose(this.id + other, [
         this.name + ' knows ' + o.name + role + ', as everyone here knows everyone. Nothing in the answer is news.',

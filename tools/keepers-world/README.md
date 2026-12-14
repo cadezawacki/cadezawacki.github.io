@@ -180,7 +180,7 @@ people: {
     height: 'a head taller than you',
     self: 'Halvard says he has run the boat since his father could not, and that is all there is to say about Halvard.',
     weather: 'Halvard looks at the sky the way other men read a newspaper. “Backing northerly,” he says. “It will hold till dark.”',
-    knows: {                                    // what he says when asked about each other person
+    knows: {                                    // what he says when asked about each other person (a line, or rules)
       tova: 'His whole face changes. Tova is his girl, he says; nine in the spring; sees more than is good for her.',
       eskil: '…'
     },
