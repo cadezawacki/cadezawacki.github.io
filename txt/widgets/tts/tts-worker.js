@@ -19,8 +19,8 @@
  *   -> {type:'init', files:{ort,glue,wasm,phon,model,config}, sizes:{same keys}}
  *   <- {type:'progress', loaded, total}   (bytes; only while downloading)
  *   <- {type:'stage', stage:'store'|'engine'|'voice'}  (setup after the bytes are in)
- *   <- {type:'ready', sampleRate} | {type:'error', message}
- *   -> {type:'synth', id, text, lengthScale}
+ *   <- {type:'ready', sampleRate, speakers} | {type:'error', message}
+ *   -> {type:'synth', id, text, lengthScale, sid?}   sid: the speaker, for a voice with several
  *   <- {type:'audio', id, pcm:Float32Array (transferred), sampleRate} | {type:'synth-error', id, message}
  *   -> {type:'cancel'}  drop queued (not yet started) synth requests
  */
@@ -302,7 +302,10 @@
         inf.noise_scale != null ? inf.noise_scale : 0.667, ls, inf.noise_w != null ? inf.noise_w : 0.8,
       ]), [3]),
     };
-    if ((cfg.num_speakers || 1) > 1) feeds.sid = new ort.Tensor('int64', BigInt64Array.from([0n]), [1]);
+    if ((cfg.num_speakers || 1) > 1) {
+      var sid = m.sid >= 0 && m.sid < cfg.num_speakers ? Math.floor(m.sid) : 0;
+      feeds.sid = new ort.Tensor('int64', BigInt64Array.from([BigInt(sid)]), [1]);
+    }
     var res = await session.run(feeds);
     var outName = session.outputNames ? session.outputNames[0] : 'output';
     var t = res[outName] || res.output;
@@ -345,7 +348,7 @@
     if (m.type === 'init') {
       if (!initP) {
         initP = init(m).then(function (info) {
-          post({ type: 'ready', sampleRate: info.sampleRate });
+          post({ type: 'ready', sampleRate: info.sampleRate, speakers: (cfg && cfg.num_speakers) || 1 });
         }, function (err) {
           initP = null;
           post({ type: 'error', message: errMsg(err) });

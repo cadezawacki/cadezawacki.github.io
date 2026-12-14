@@ -7,6 +7,7 @@
  *   keepers-mini.js    the puzzles (mini-games); keepers-mini.css
  *   keepers-audio.js   procedural music and sound effects
  *   keepers-art.js     the line drawings (people, things, icons)
+ *   keepers-voice.js   the narrator and the characters' voices (Read Aloud's Supertonic engine)
  *
  * One person starts a story from the lobby (it needs Sync: the game lives
  * encrypted in their own database) and sends the invite link; whoever opens
@@ -31,7 +32,7 @@
   var ICON = '🧤';
   var OPEN_KEY = 'cade-keepers-open';
   var PREF_KEY = 'cade-keepers-prefs';
-  var DEF = { music: 0.45, sfx: 0.7, speed: 'normal', size: 'm', cA: '#2a9d8f', cB: '#e05d5d', name: '', practice: '', keys: 'built', compass: 'on', full: 'on' };
+  var DEF = { music: 0.45, sfx: 0.7, speed: 'normal', size: 'm', cA: '#2a9d8f', cB: '#e05d5d', name: '', practice: '', keys: 'built', compass: 'on', full: 'on', narr: 'off', chars: 'off', voice: 'hd', narrator: 'm1' };
   var SPEEDS = { slow: 1.1, normal: 2.6, fast: 7, instant: 0 };   // characters per frame
   var SIZES = { s: 15, m: 16.5, l: 18.5, xl: 21 };
   var esc = function (s) { return Cade.escapeHtml(String(s == null ? '' : s)); };
@@ -40,7 +41,7 @@
   var FILES = [
     ['keepers-engine.js', '__KeepersEngine'], ['keepers-net.js', '__KeepersNet'],
     ['keepers-mini.js', '__KeepersMini'], ['keepers-audio.js', '__KeepersAudio'], ['keepers-art.js', '__KeepersArt'], ['keepers-bot.js', '__KeepersBot'], ['keepers-tools.js', '__KeepersTools'], ['keepers-board.js', '__KeepersBoard'],
-    ['keepers-keys.js', '__KeepersKeys']
+    ['keepers-keys.js', '__KeepersKeys'], ['keepers-voice.js', '__KeepersVoice']
   ];
 
   // ---------------------------------------------------------------- the stories
@@ -251,6 +252,10 @@
     if (o.keys !== 'phone') o.keys = 'built';
     if (o.compass !== 'off') o.compass = 'on';
     if (o.full !== 'off') o.full = 'on';
+    if (o.narr !== 'on') o.narr = 'off';
+    if (o.chars !== 'on') o.chars = 'off';
+    if (o.voice !== 'device') o.voice = 'hd';
+    if (!/^[mf][12]$/.test(o.narrator)) o.narrator = DEF.narrator;
     o.music = Math.max(0, Math.min(1, +o.music || 0));
     o.sfx = Math.max(0, Math.min(1, +o.sfx || 0));
     return o;
@@ -269,8 +274,42 @@
       L.el.style.setProperty('--kp-cA', p.cA);
       L.el.style.setProperty('--kp-cB', p.cB);
     }
-    if (AU) { AU.setVolume('music', p.music); AU.setVolume('sfx', p.sfx); }
+    if (AU) { AU.setVolume('music', p.music * (VO_ON ? 0.4 : 1)); AU.setVolume('sfx', p.sfx); }
+    if (VO) VO.set({ narr: p.narr === 'on', chars: p.chars === 'on', engine: p.voice, narrator: p.narrator });
     if (G && G.prefsChanged) G.prefsChanged();
+  }
+
+  // ---------------------------------------------------------------- voices (keepers-voice.js)
+  // A narrator and a voice for each person in the story; never one for your partner.
+  var VO = null, VO_ON = false;
+  function voice() {
+    if (!VO && window.__KeepersVoice) {
+      var p = prefs();
+      VO = window.__KeepersVoice.create({
+        workerUrl: BASE + '../tts/tts-st-worker.js?v=1',
+        onChange: voPaint,
+        // the music steps back while somebody is speaking
+        onSpeaking: function (on) { VO_ON = on; if (AU) AU.setVolume('music', prefs().music * (on ? 0.4 : 1)); },
+        onError: function (msg) { toast('HD voices unavailable — ' + (navigator.onLine === false ? 'they need one download while online' : msg), 'error'); }
+      });
+      VO.set({ narr: p.narr === 'on', chars: p.chars === 'on', engine: p.voice, narrator: p.narrator });
+    }
+    return VO;
+  }
+  function voHtml() {
+    var v = voice(), p = prefs();
+    if (!v || p.voice !== 'hd' || !(p.narr === 'on' || p.chars === 'on')) return '';
+    var s = v.hd();
+    if (!s.supported || s.state === 'ready' || (s.cached && s.state !== 'error')) return '';
+    if (s.state === 'loading') {
+      var pc = s.total ? Math.min(100, Math.round(100 * s.loaded / s.total)) : 0;
+      return '<div class="kp-vo-bar"><i style="width:' + pc + '%"></i></div><span class="kp-small kp-muted">' + (pc >= 100 ? 'Starting…' : 'Downloading · ' + pc + '%') + '</span>';
+    }
+    return '<button type="button" class="kp-btn" data-a="vo-get">' + icon('down', 14) + (s.state === 'error' ? ' Try again' : ' Download HD voices · ' + s.mb + ' MB') + '</button>';
+  }
+  function voPaint() {
+    var n = L && L.el && L.el.querySelector('.kp-vo-hd');
+    if (n) { var html = voHtml(); if (n._html !== html) { n._html = html; n.innerHTML = html; n.hidden = !html; } }
   }
 
   // ---------------------------------------------------------------- audio
@@ -368,6 +407,9 @@
     });
     el.addEventListener('pointerdown', unlockAudio, true);
     el.addEventListener('keydown', unlockAudio, true);
+    var voUnlock = function () { if (VO) VO.unlock(); };
+    el.addEventListener('pointerdown', voUnlock, true);
+    el.addEventListener('keydown', voUnlock, true);
     // The browser's Back steps back inside the game instead of leaving the page.
     histPush();
     window.addEventListener('popstate', onPop);
@@ -439,6 +481,7 @@
     leaveGame();
     closeSheet();
     fsExit();
+    if (VO) { VO.destroy(); VO = null; VO_ON = false; }
     if (L) { L.offs.forEach(function (f) { try { f(); } catch (e) { /* ignore */ } }); if (L.el) L.el.remove(); }
     // the game's own step in the browser's history goes with it
     if (L && fromBack !== true) { try { if (window.history.state && window.history.state.kp) { HS.skip = true; window.history.back(); } } catch (e) { /* ignore */ } }
@@ -447,7 +490,7 @@
     try { sessionStorage.removeItem(OPEN_KEY); } catch (e) { /* ignore */ }
     if (AU) { AU.music(null); AU.ambience(null); }
   }
-  function leaveGame() { if (G) { var g = G; G = null; g.close(); } }
+  function leaveGame() { if (VO) VO.stop(); if (G) { var g = G; G = null; g.close(); } }
   function topBar(left, title, right) {
     return '<div class="kp-top">' + left + '<div class="kp-where">' + title + '</div>' + right + '</div>';
   }
@@ -509,7 +552,7 @@
 
   // ---------------------------------------------------------------- settings
   function openSettings() {
-    var p = prefs();
+    var p = prefs(), vo = voice(), NV = window.__KeepersVoice ? window.__KeepersVoice.NARRATORS : [];
     var body = h('div', 'kp-settings');
     var seg = function (key, opts) {
       return '<div class="kp-seg" data-k="' + key + '">' + opts.map(function (o) { return '<button type="button" data-v="' + o[0] + '"' + (p[key] === o[0] ? ' class="is-on"' : '') + '>' + esc(o[1]) + '</button>'; }).join('') + '</div>';
@@ -517,6 +560,10 @@
     body.innerHTML =
       '<label class="kp-field"><span class="kp-micro">Music</span><input type="range" min="0" max="1" step="0.05" data-k="music" value="' + p.music + '"></label>' +
       '<label class="kp-field"><span class="kp-micro">Sound effects</span><input type="range" min="0" max="1" step="0.05" data-k="sfx" value="' + p.sfx + '"></label>' +
+      (vo ? '<div class="kp-field"><span class="kp-micro">Narrator</span>' + seg('narr', [['off', 'Off'], ['on', 'On']]) + '</div>' +
+        '<div class="kp-field"><span class="kp-micro">Character voices</span>' + seg('chars', [['off', 'Off'], ['on', 'On']]) + '</div>' +
+        '<div class="kp-field"><span class="kp-micro">Narrator’s voice</span>' + seg('narrator', NV.map(function (n) { return [n.id, n.label]; })) + '</div>' +
+        (vo.hd().supported ? '<div class="kp-field"><span class="kp-micro">Voices</span>' + seg('voice', [['hd', 'HD'], ['device', 'This device’s']]) + '<div class="kp-vo-hd" hidden></div></div>' : '') : '') +
       '<div class="kp-field"><span class="kp-micro">Text speed</span>' + seg('speed', [['slow', 'Slow'], ['normal', 'Normal'], ['fast', 'Fast'], ['instant', 'Instant']]) + '</div>' +
       '<div class="kp-field"><span class="kp-micro">Text size</span>' + seg('size', [['s', 'S'], ['m', 'M'], ['l', 'L'], ['xl', 'XL']]) + '</div>' +
       '<div class="kp-field"><span class="kp-micro">Typing on a phone</span>' + seg('keys', [['built', 'Built-in keys'], ['phone', 'Phone’s keyboard']]) +
@@ -540,11 +587,14 @@
       var sg = b.closest('.kp-seg');
       if (sg) {
         setPref(sg.getAttribute('data-k'), b.getAttribute('data-v'));
+        if (sg.getAttribute('data-k') === 'narrator' && VO && prefs().narr === 'on') VO.preview('The rain had only just begun, and the lamp in the window was still lit.');
+        voPaint();
         if (sg.getAttribute('data-k') === 'full') { if (b.getAttribute('data-v') === 'off') { FS.mine = true; fsExit(); } else { FS.declined = false; fsAuto(); } }
         sg.querySelectorAll('button').forEach(function (x) { x.classList.toggle('is-on', x === b); });
         return;
       }
       var a = b.getAttribute('data-a');
+      if (a === 'vo-get' && VO) VO.download();
       if (a === 'reset-colors') {
         setPref('cA', DEF.cA); setPref('cB', DEF.cB);
         body.querySelector('[data-k="cA"]').value = DEF.cA; body.querySelector('[data-k="cB"]').value = DEF.cB;
@@ -552,6 +602,7 @@
       if (a === 'save-name' && G) { var v = body.querySelector('[data-a="name"]').value; G.rename(v); setPref('name', v.trim().slice(0, 24)); closeSheet(); }
     });
     openSheet({ title: 'Settings', body: body });
+    voPaint();
   }
 
   // ---------------------------------------------------------------- lobby
@@ -891,6 +942,17 @@
     };
     ui.log.innerHTML = '<div class="kp-m kp-sys kp-wait-msg">' + esc(U('finding', 'Opening the story…')) + '</div>';
     L.onFit = function () { if (!st.free) follow(true); };
+    // Read aloud as it arrives: the narration, and what the story's people say. Never the partner.
+    if (voice()) VO.story(story.id, Object.keys(story.npcs || {}));
+    function voiceMsg(m) {
+      if (!VO || !VO.on()) return;
+      switch (m.k) {
+        case 'narr': case 'tell': VO.say(null, m.text); break;
+        case 'room': if (m.why !== 'pass') VO.say(null, m.text + '.'); break;
+        case 'chapter': VO.say(null, (m.ch ? 'Chapter ' + m.ch + '. ' : '') + m.text + '.' + (m.sub ? ' ' + m.sub : '')); break;
+        case 'npc': if (story.npcs[m.npc]) VO.say(m.npc, m.text); break;
+      }
+    }
 
     // ---------------------------------------------------------- names, colors
     function S() { return game.state; }
@@ -1044,6 +1106,7 @@
       var caughtUp = logMax() - ui.log.scrollTop < 90, first = -1;
       msgs.forEach(function (m, mi) {
         if (animate && !quiet) effects(m);
+        if (animate) voiceMsg(m);
         var x = msgEl(m);
         if (!x) return;
         x.el.setAttribute('data-mi', base + mi);
@@ -1294,7 +1357,7 @@
         return;
       }
       if (r.error != null) { if (r.error) { ui.log.appendChild(h('div', 'kp-m kp-echo', '<span>›</span> ' + esc(text))); localLine(r.error, r.options); sfx('fail'); } return; }
-      if (r.ev) { st.anchorNext = true; st.free = false; send(r.ev); showStory(); }
+      if (r.ev) { if (VO) VO.stop(); st.anchorNext = true; st.free = false; send(r.ev); showStory(); }
     }
     function setInput(v, focus) {
       ui.input.value = v;

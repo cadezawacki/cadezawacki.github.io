@@ -21,8 +21,9 @@
  *    (marked with a cloud). Pause is implemented as cancel + resume-from-word,
  *    because native pause()/resume() is broken on Android and with Chrome's
  *    network voices.
- *  - HD (opt-in, one-time ~66 MB download, then offline): Piper neural TTS in
- *    a Web Worker (see tts-worker.js), played gaplessly through Web Audio with
+ *  - HD (opt-in, one-time download, then offline): neural TTS in a Web Worker.
+ *    Two engines: Piper (~66 MB a voice, see tts-worker.js) and Supertonic
+ *    (clearer; ~254 MB for all its voices, see tts-st-worker.js), played gaplessly through Web Audio with
  *    the next sentences synthesized ahead. Falls back to Standard with a toast
  *    when it can't load (no WebAssembly / module workers, offline before the
  *    first download, …).
@@ -48,7 +49,8 @@
   // Resolved now, while currentScript is us. The ?v= tag changes whenever the
   // worker's protocol does, so a stale cached worker can never pair with a
   // newer panel (the service worker serves module files cache-first).
-  var WORKER_URL = Cade.asset('tts-worker.js') + '?v=4';
+  var WORKER_URL = Cade.asset('tts-worker.js') + '?v=5';
+  var ST_WORKER_URL = Cade.asset('tts-st-worker.js') + '?v=1';   // the Supertonic voices' own worker, same protocol
   var esc = Cade.escapeHtml;
 
   var PANEL_ID = 'tts-panel';
@@ -69,6 +71,13 @@
   var HD_RUNTIME_SIZES = { ort: 48259, glue: 20856, wasm: 11210254, phon: 1322380 };
   var HD_RUNTIME_WIRE = 3100000; // what the brotli'd runtime actually costs to download
   var HF = 'https://huggingface.co/rhasspy/piper-voices/resolve/c10ece1aade47bb51c153c893d14e5bf8e5b7117/';
+  // Supertonic: a second, clearer engine. One download holds all ten voices.
+  var ST = 'https://huggingface.co/onnx-community/Supertonic-TTS-ONNX/resolve/cff123c84b0655d9d647641f1b532c3cbb8f7faa/';
+  var ST_NAMES = ['F1', 'F2', 'F3', 'F4', 'F5', 'M1', 'M2', 'M3', 'M4', 'M5'];
+  var ST_SIZES = { enc: 433169, encData: 28426752, den: 398102, denData: 132098880, dec: 59921, decData: 101353472 };
+  var ST_SIZE = 263287416;   // the six model files and the ten voices
+  var ST_SPEED = 1.05, ST_STEPS = 3;
+  function stVoice(name, label) { return { id: 'supertonic-' + name, label: 'Supertonic \u2014 ' + label, st: name, size: ST_SIZE }; }
   var HD_VOICES = [
     { id: 'en_US-lessac-medium', label: 'Lessac \u2014 US English, female', path: 'en/en_US/lessac/medium/', size: 63201294 },
     { id: 'en_US-amy-medium', label: 'Amy \u2014 US English, female', path: 'en/en_US/amy/medium/', size: 63201294 },
@@ -76,12 +85,28 @@
     { id: 'en_US-joe-medium', label: 'Joe \u2014 US English, male', path: 'en/en_US/joe/medium/', size: 63201294 },
     { id: 'en_GB-alba-medium', label: 'Alba \u2014 British English, female', path: 'en/en_GB/alba/medium/', size: 63201294 },
     { id: 'en_GB-northern_english_male-medium', label: 'Northern \u2014 British English, male', path: 'en/en_GB/northern_english_male/medium/', size: 63201294 },
+    { id: 'en_US-hfc_female-medium', label: 'HFC \u2014 US English, female', path: 'en/en_US/hfc_female/medium/', size: 63201294 },
+    { id: 'en_US-hfc_male-medium', label: 'HFC \u2014 US English, male', path: 'en/en_US/hfc_male/medium/', size: 63201294 },
+    { id: 'en_GB-jenny_dioco-medium', label: 'Jenny \u2014 British English, female', path: 'en/en_GB/jenny_dioco/medium/', size: 63201294 },
+    { id: 'en_GB-alan-medium', label: 'Alan \u2014 British English, male', path: 'en/en_GB/alan/medium/', size: 63201294 },
+    stVoice('F1', 'female'), stVoice('F2', 'female, higher'), stVoice('F5', 'female, lower'),
+    stVoice('M1', 'male'), stVoice('M2', 'male, deeper'),
   ];
   function hdVoice(id) {
     for (var i = 0; i < HD_VOICES.length; i++) if (HD_VOICES[i].id === id) return HD_VOICES[i];
     return HD_VOICES[0];
   }
   function hdUrls(v) {
+    if (v.st) {
+      var u = {
+        ort: HD_RUNTIME.ort, glue: HD_RUNTIME.glue, wasm: HD_RUNTIME.wasm,
+        enc: ST + 'onnx/text_encoder.onnx', encData: ST + 'onnx/text_encoder.onnx_data',
+        den: ST + 'onnx/latent_denoiser.onnx', denData: ST + 'onnx/latent_denoiser.onnx_data',
+        dec: ST + 'onnx/voice_decoder.onnx', decData: ST + 'onnx/voice_decoder.onnx_data', voices: {},
+      };
+      ST_NAMES.forEach(function (n) { u.voices[n] = ST + 'voices/' + n + '.bin'; });
+      return u;
+    }
     return {
       ort: HD_RUNTIME.ort, glue: HD_RUNTIME.glue, wasm: HD_RUNTIME.wasm, phon: HD_RUNTIME.phon,
       model: HF + v.path + v.id + '.onnx', config: HF + v.path + v.id + '.onnx.json',
@@ -612,7 +637,7 @@
   }
 
   // ======================================================================
-  // ENGINE 2: HD voice (Piper in a worker, played through an <audio> element)
+  // ENGINE 2: HD voice (Piper or Supertonic in a worker, played through an <audio> element)
   // ======================================================================
   var HD = {
     active: false,          // engine in use for the current session
@@ -635,8 +660,12 @@
     return window.caches.has(HD_CACHE).then(function (has) {
       if (!has) return false;
       return window.caches.open(HD_CACHE).then(function (c) {
-        var u = hdUrls(hdVoice(id)), keys = Object.keys(u);
-        return Promise.all(keys.map(function (k) { return c.match(u[k]); })).then(function (rs) {
+        var u = hdUrls(hdVoice(id)), list = [];
+        Object.keys(u).forEach(function (k) {
+          if (typeof u[k] === 'string') list.push(u[k]);
+          else Object.keys(u[k]).forEach(function (n) { list.push(u[k][n]); });
+        });
+        return Promise.all(list.map(function (x) { return c.match(x); })).then(function (rs) {
           return rs.every(Boolean);
         });
       });
@@ -666,10 +695,16 @@
       HD.onReady = onReady || HD.onReady;
       return;
     }
+    // every Supertonic voice lives in the one engine: no reload to change between them
+    if (HD.worker && HD.ready && hdVoice(HD.workerVoice).st && hdVoice(id).st) {
+      HD.workerVoice = id;
+      if (onReady) onReady();
+      return;
+    }
     hdTerminate();
     if (!hdSupported()) { hdFail('this browser can\u2019t run it (needs WebAssembly + Web Audio)'); return; }
     var w;
-    try { w = new window.Worker(WORKER_URL, { type: 'module' }); } catch (e) { hdFail('module workers are not supported'); return; }
+    try { w = new window.Worker(hdVoice(id).st ? ST_WORKER_URL : WORKER_URL, { type: 'module' }); } catch (e) { hdFail('module workers are not supported'); return; }
     HD.worker = w; HD.workerVoice = id; HD.loading = true; HD.ready = false; HD.failed = '';
     HD.onReady = onReady || null;
     var v = hdVoice(id), u = hdUrls(v);
@@ -681,6 +716,7 @@
       hdFail((e && e.message) || 'worker failed to start');
     };
     var sizes = { ort: HD_RUNTIME_SIZES.ort, glue: HD_RUNTIME_SIZES.glue, wasm: HD_RUNTIME_SIZES.wasm, phon: HD_RUNTIME_SIZES.phon, model: v.size, config: 5000 };
+    if (v.st) { sizes = { ort: sizes.ort, glue: sizes.glue, wasm: sizes.wasm }; Object.keys(ST_SIZES).forEach(function (k) { sizes[k] = ST_SIZES[k]; }); }
     w.postMessage({ type: 'init', files: u, sizes: sizes });
     hdWatch();
     renderHd();
@@ -697,6 +733,7 @@
     } else if (m.type === 'ready') {
       HD.ready = true; HD.loading = false; HD.sampleRate = m.sampleRate || 22050;
       HD.cached[HD.workerVoice] = true;
+      if (hdVoice(HD.workerVoice).st) HD_VOICES.forEach(function (x) { if (x.st) HD.cached[x.id] = true; });
       renderHd();
       var cb = HD.onReady; HD.onReady = null;
       if (cb) cb();
@@ -824,11 +861,11 @@
   // hidden (locked phone), so playback never has to wait on the worker there.
   function hdFill() {
     if (!HD.worker) return;
-    var ls = hdPitchFactor() / prefs.rate;
+    var ls = hdPitchFactor() / prefs.rate, st = hdVoice(HD.workerVoice).st;
     var ahead = document.hidden ? AHEAD_HIDDEN : AHEAD;
     while (HD.reqIdx < R.list.length && HD.reqIdx < R.idx + ahead + 1) {
       var i = HD.reqIdx++;
-      HD.worker.postMessage({ type: 'synth', id: HD.gen + ':' + i, text: R.list[i].text, lengthScale: ls });
+      HD.worker.postMessage({ type: 'synth', id: HD.gen + ':' + i, text: R.list[i].text, lengthScale: ls, voice: st, steps: ST_STEPS, speed: ST_SPEED / ls });
     }
   }
   function hdAudio(m) {
@@ -988,7 +1025,7 @@
           hdCheckCached(id).then(function (ok) {
             if (R.state !== 'loading') return;
             if (ok) { hdLoad(id, go); return; }
-            // Never start a ~66 MB download from Play: read with the standard voice.
+            // Never start a big download from Play: read with the standard voice.
             HD.active = false; renderHd();
             toast('HD voice isn\u2019t downloaded yet \u2014 using the standard voice (\u2699 \u2192 Download)', 'info', 3800);
             if (!WS.ok) { stop(); return; }
@@ -1341,7 +1378,8 @@
         if (HD.workerVoice && HD.workerVoice !== prefs.hdVoice) {
           var playing = R.state !== 'idle';
           if (playing) stop();
-          hdTerminate();
+          if (HD.ready && hdVoice(HD.workerVoice).st && hdVoice(prefs.hdVoice).st) HD.workerVoice = prefs.hdVoice;
+          else hdTerminate();
           if (playing) setStatus('Voice changed \u2014 press \u25b6');
         }
         renderHd();
