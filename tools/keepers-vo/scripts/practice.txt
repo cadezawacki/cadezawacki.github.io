@@ -1,0 +1,640 @@
+# Practice Night: the recording script.
+#
+# One block for every line the game reads aloud, under its key and its speaker.
+#   [square brackets]  a direction for the voice: tone, pace, a pause, a breath.
+#                      A direction holds until the next one. Never shown in the game.
+#   {shown|spoken}     the game shows the left; the voice is given the right.
+#   CAPITALS, … and line breaks are emphasis and pauses.
+# The words themselves must stay the game’s:  node tools/keepers-vo/script.js practice
+#
+# The narrator: warm, friendly, a little dry; a storybook told to somebody new.
+# Mabel: elderly, kind, patient, a teacher forty years at it. Gus, the night porter: gruff, slow, soft underneath.
+#
+# A line that names the players is recorded with “you” and “your partner”, and with “Sam” for the
+# practice partner (keepers-voice.js: unname).
+
+=== 0o9vfkd08bp5z9 narrator
+[low, formal announcement] Chapter {1|One}. [short pause] Two of You. [short pause] Talking, signaling, passing things
+
+=== 1jszne414b8xwy narrator
+[warm, friendly] North of the front office, in the sorting room, a radio is playing dance music to nobody in particular. Time the two of you met.
+
+=== 0qcuina1mhpopu narrator
+[low, formal announcement] Chapter {2|Two}. [short pause] Asking Questions. [short pause] People, topics and tells
+
+=== 0v4y5fy00crjiy narrator
+[warm, dry twinkle] Mabel goes off to the kitchenette to put the kettle on, humming. The humming stops. [pause] There is a long and terrible silence, and then her voice comes ringing down the passage: [quoting, comic outrage] “My CAKE!” [lower, mock-grave] And then, lower, and a good deal worse: [quoting, comic outrage] “Gus! If that dog has had it, he sleeps in the YARD!”
+
+=== 1f40sa5167u3ob narrator
+[low, formal announcement] Chapter {3|Three}. [short pause] Putting It Together. [short pause] The board, a puzzle, two pairs of hands
+
+=== 02y8d1a0asypi0 narrator
+[warm, dry narration] Somewhere safe, Gus says. Safe from what, he won’t say, and he won’t say where. [brighter] But somewhere in this little office is a whole lemon cake, and the two of you are going to find it.
+
+=== 1yuvv8r0ctd955 narrator
+[low, formal announcement] Chapter {4|Four}. [short pause] Closing the Case. [short pause] An accusation, and a decision
+
+=== 16ioo1r0dzgtc3 narrator
+[warm narration, gently comic] Gus comes in from the lodge with his cap in his hands, and stands by the door looking at his boots. Biscuit, who has been sitting in front of the dresser all this while, gets up, crosses the kitchenette, and sits down heavily on Gus’s boots.
+
+=== 1f606ec1mw07a4 mabel
+[elderly, expectant] Well, partners? Who, how and why?
+
+=== 1v8u8y10o7nxq5 narrator
+[low, formal announcement] Chapter {5|Five}. [short pause] Epilogue.
+
+=== 06o18v00mjmieu narrator
+[warm, unhurried narration] Practice night at the Lamplight Office: a handful of rooms at the top of a tall, narrow building, with a kitchenette, an archive under the roof, and a porter’s lodge by the stairs. For forty years Mabel has trained partners up here — reporters, couriers, inspectors, whoever comes up the stairs — before their first real case.
+
+=== 0e78ol116vg0gj mabel
+[elderly, warm, brisk] Welcome, dear! I’m Mabel. Tonight you’ll learn how a case works, one small thing at a time. Your practice partner is about the place somewhere — you’ll meet properly in a minute.
+
+=== 0j2bzji0f18tb8 mabel
+[elderly, kind, teaching] You play by typing what you want to do, in plain words. Let’s start with the most useful word there is: type look, and press Enter.
+
+=== 0r5wwrl0bliifh narrator
+[warm, unhurried narration] Practice night at the Lamplight Office: a handful of rooms at the top of a tall, narrow building, with a kitchenette, an archive under the roof, and a porter’s lodge by the stairs. For forty years Mabel has trained partners up here — reporters, couriers, inspectors, whoever comes up the stairs — before their first real case.
+[fond, amused] Mabel puts her head round the door: a small, square woman in a cardigan, with reading glasses pushed up into a cloud of white hair.
+
+=== 0cq0h4w1ul328e mabel
+[elderly, warm, brisk] Welcome, dear! I’m Mabel. Tonight the two of you will learn how a case works, one small thing at a time. Your partner is out in the front office, with a lesson of their own — you’ll meet properly in a minute.
+
+=== 0xhlner1x07k81 mabel
+[elderly, pleased, kind] That’s it. look tells you where you are, who’s here, what you can see, and the ways out. Use it whenever you lose your bearings — or just type {l|el}.
+
+=== 0b885lr0l2pzdr mabel
+[elderly, kind, teaching] Somebody’s left a parcel on the table for the new partners. Have a closer look at it: type examine parcel — or {x|ex} parcel for short.
+
+=== 01hlf521rf4a9m mabel
+[elderly, kind, teaching] examine — or {x|ex} — works on almost anything: things, furniture, people, even your partner.
+
+=== 19vr0nm0ecwj2a mabel
+[elderly, kind, calm] The buttons under the story are shortcuts for the likeliest things to do. Tap one any time instead of typing.
+
+=== 1b118ni0cne0ei mabel
+[elderly, brisk, kind] Now pick the parcel up: take parcel.
+
+=== 07zqwrt0zf5elb mabel
+[elderly, kind, teaching] It’s in your bag now. To see what you’re carrying, type inventory — or just {i|eye}.
+
+=== 055j1jw0axzd4c mabel
+[elderly, brisk, kind] Now put it down again: drop parcel. Things you drop stay where you leave them, for anyone to find.
+
+=== 1hkzfb30ngs7vf mabel
+[elderly, warm, fond] Lovely. And it’s for you, dear — open it: open parcel.
+
+=== 0rik7p00fxonog mabel
+[elderly, warm] That’s my note. Read it out: read note.
+
+=== 15pwgwb1xltu0d mabel
+[elderly, confiding] Rule four is the important one. I baked a lemon cake for you both, and it’s waiting in the kitchenette.
+
+=== 1aj6p350s4ah87 mabel
+[elderly, playful] Now — this is practice, so try anything you like. jump. sing. touch the table. listen. smell the air. wait. Not everything does something, but you can’t break anything, and you might be surprised.
+
+=== 1kj4j800iq4ifo mabel
+[elderly, amused, warm] Ha! That’s the spirit. When you can’t think of a word, type help for a list.
+
+=== 1tgpi3f084sv57 mabel
+[elderly, warm, brisk] Right. Time you met your partner.
+
+=== 177nywz1viqk71 mabel
+[elderly, kind, teaching] Everything the two of you say is kept in the Chat tab, so you can scroll back to it.
+
+=== 1g366hd1imlqrl mabel
+[elderly, kind, teaching] The Chat tab has signals, too: a wave, a heart, a question mark, an exclamation mark, a bright idea — and Call here, which shows your partner where you are. Send your partner a signal now — or just type signal.
+
+=== 185pqb5173z79j mabel
+[elderly, kind, brisk] Signals are handy when you’re busy, or far apart.
+
+=== 129cutk0961t76 mabel
+[elderly, kind, teaching] Your partner is coming up from the front office to find you. Directions take you from room to room — north, south, east, west, up, down, or just {n|en}, {s|ess}, {e|ee}, {w|double-you}, {u|you}, {d|dee} — but this time, stay where you are and let your partner do the walking.
+
+=== 0vqe3m20850ikg narrator
+[warm, friendly] Your partner is here.
+[clear, kindly] When you’re in the same room as your partner, you can hand each other things. There’s a postcard on the table with your name on it — your partner is going to hand it to you.
+
+=== 0xgkbdy061zvpg narrator
+[warm, dry amusement] It’s in your bag: a postcard of a mountain with a goat on it.
+
+=== 062by8z0vak36d mabel
+[elderly, warm, brisk] Now, dear — would you run up to the archive and fetch me the night rota? The stair is right there: type up (or {u|you}).
+
+=== 06t1nme1f81g5u narrator
+[warm, dry amusement] Dry at last.
+[clear, kindly] Now the night rota, pinned to the notice board by the stair: [short pause] take rota.
+
+=== 11v1hl71j6v591 narrator
+[clear, kindly] When you show your partner something, they can read it from wherever they are — as long as they don’t move or do anything else first. Hold the rota up for your partner: [short pause] type show rota to your partner.
+
+=== 0ym73791i9dybh narrator
+[warm, friendly] Your partner can read it now.
+
+=== 0na8t5707mjwjb mabel
+[elderly, comic outrage] Gone! Every crumb! Your partner will see to my plate. You — come and talk to me: talk to Mabel. You can talk to anyone you meet.
+
+=== 1lfmk5013z7030 narrator
+[clear, kindly] While you’re talking to someone, the buttons under the story turn into topics. Ask Mabel about Gus: tap Gus — or type ask Mabel about Gus.
+
+=== 1cv0t4s0ceq41w narrator
+[clear, kindly] There’s always more to ask: the topic buttons show what’s left. When you’re done talking with someone, say bye.
+
+=== 05g2arj0hbpait mabel
+[elderly, warm, brisk] Gus is our night porter, in his lodge, west of the front office.
+
+=== 1x7ajow1qlqoio narrator
+[friendly, a little conspiratorial] Here’s a trick worth knowing. When one of you asks the questions, the other can watch the person: their face, their hands. A watcher catches a lie.
+[clear, kindly] This time your partner will watch Gus, and you’ll ask him about the cake. Type go to porter’s lodge — and once your partner is watching him, ask Gus about the cake.
+
+=== 02bj4ze10vhtv0 narrator
+[clear, kindly] Hints come in steps: ask again and they get plainer, right up to the answer. Your goals are always in the Notes tab, too, if you lose the thread.
+In the kitchenette: [short pause] examine dresser.
+
+=== 1kw7gn502tqk85 narrator
+[clear, kindly] Some things take two pairs of hands at once. One of you starts and waits; the other joins in.
+[lightly intrigued] Behind the dresser, the cold cupboard has a lock with three number wheels — and you’ve seen those numbers somewhere. [short pause] open cupboard to try them.
+
+=== 08al5ap1b8xth1 mabel
+[elderly, kind, teaching] Now, somebody’s left an umbrella dripping on my counter. Have a closer look at it: type examine umbrella — or {x|ex} umbrella for short.
+
+=== 1s483xu130vncq mabel
+[elderly, brisk, kind] Now pick that umbrella up: take umbrella.
+
+=== 06lw3id1nwj03t mabel
+[elderly, brisk, kind] Now put it down again: drop umbrella. Things you drop stay where you leave them, for anyone to find.
+
+=== 1ti6ofe1oaxt86 mabel
+[elderly, dry, amused] On my floor. Lovely.
+
+=== 0ivsyoe1lzezpo mabel
+[elderly, kind, teaching] Next: the top drawer of my desk sticks. See if you can get it open — open drawer.
+
+=== 12js1wl11fu5mv mabel
+[elderly, warm] There’s my card. Read it out: read card.
+
+=== 1c7cwii1kfjj7a mabel
+[elderly, playful] Now — this is practice, so try anything you like. jump. shout. touch the desk. listen. smell the air. wait. Not everything does something, but you can’t break anything, and you might be surprised.
+
+=== 0687jrj11dbd0h mabel
+[elderly, kind, teaching] The Chat tab has signals, too: a wave, a heart, a question mark, an exclamation mark, a bright idea — and Call here, which shows your partner where you are. Send Sam a signal now — or just type signal.
+
+=== 0bt413v0r1l3v1 mabel
+[elderly, kind, teaching] Now go and find your partner. Directions take you from room to room: north, south, east, west, up, down — or just {n|en}, {s|ess}, {e|ee}, {w|double-you}, {u|you}, {d|dee}. The ways out of a room are listed at the end of a look. Your partner is north of here: type north.
+
+=== 1dnsbd91ajyl8t mabel
+[elderly, kind, teaching] Now go and find Sam. Directions take you from room to room: north, south, east, west, up, down — or just {n|en}, {s|ess}, {e|ee}, {w|double-you}, {u|you}, {d|dee}. The ways out of a room are listed at the end of a look. Sam is north of here: type north.
+
+=== 191rug81ntu7w8 narrator
+[dry, amused] Nine forty — kitchenette — urgent cake business? Whatever can Gus have meant?
+[clear, kindly] The rota has pinned itself to your case board. Everything you find goes up there by itself; open the Board tab whenever you like to look it over.
+
+=== 1i0dpfp0u7j2ad mabel
+[elderly, comic alarm] Partners! Come quick, both of you!
+
+=== 0k02lpg0oxk2ui narrator
+[clear, kindly] The kitchenette is east of the sorting room. You haven’t been in yet, but go to takes you straight to any place you know the name of: [short pause] type go to kitchenette.
+
+=== 0zidafo0edme94 narrator
+[dry, amused] Nine forty — kitchenette — urgent cake business? [clear, kindly] The rota has pinned itself to your case board: everything either of you finds goes up there by itself.
+
+=== 00wapf01gxziik narrator
+[clear, kindly] The kitchenette is east of the sorting room. go to takes you straight to any place you know the name of: [short pause] type go to kitchenette.
+
+=== 183q55d1j4wjnl mabel
+[elderly, comic outrage] Look at it! My good blue plate, and not a slice left on it. Pick it up, would you? take plate — mind the crumbs.
+
+=== 0v1lh9e0svochy narrator
+[warm, friendly] The plate goes up on your case board, next to the rota.
+
+=== 0un3ukv0d3s7fr mabel
+[elderly, kind, teaching] Now — you can talk to anyone you meet. Talk to me: talk to Mabel.
+
+=== 0olmkbq166fn62 narrator
+[clear, kindly] There’s always more to ask: the topic buttons show what’s left.
+
+=== 16gytfo0osh0wy mabel
+[elderly, kind, teaching] Now — you’re holding my plate. Show it to me: show plate to Mabel.
+
+=== 08k03gj1nzslhz narrator
+[clear, kindly] When you’re done talking with someone, say bye.
+
+=== 0iqjjfn1qag6sp mabel
+[elderly, brisk, pointed] Now. Gus. Our night porter, in his lodge, west of the front office.
+
+=== 00p2t4n1cs0a97 narrator
+[friendly, a little conspiratorial] Here’s a trick worth knowing. When one of you asks the questions, the other can watch the person: their face, their hands. A watcher catches a lie.
+[clear, kindly] This time your partner will ask Gus about the cake, and you’ll watch. Type go to porter’s lodge, then watch Gus.
+
+=== 1hko6sv197lch7 narrator
+[friendly, a little conspiratorial] Here’s a trick worth knowing. When one of you asks the questions, the other can watch the person: their face, their hands. A watcher catches a lie.
+[clear, kindly] This time Sam will ask Gus about the cake, and you’ll watch. Type go to porter’s lodge, then watch Gus.
+
+=== 1tkyw7k1bvyk7g narrator
+[warm, friendly] Mabel calls from the kitchenette:
+
+=== 0sz6ag118zdpdj mabel
+[elderly, brisk, keen] Well, partners? Where would a porter hide a cake? Come back here and think.
+
+=== 1ohnhhv0la2g0t narrator
+[clear, friendly, reassuring] When you’re stuck, there’s no shame in a hint. Type hint — or tap the hint button. Try it now.
+
+=== 05yqrzt0d3ibkf mabel
+[elderly, delighted] My cake! Not a crumb out of place! [pause] [fond, exasperated] …The yard? Oh, Gus.
+
+=== 0yf7ida0ay18xo narrator
+[clear, kindly] A case closes with an accusation. Each of you names who did it, how, and why. Type accuse — or use the Accuse button on the Board. You don’t have to agree with your partner, but you each have to say it.
+Before you do, look over your case board: you can tie two cards together with string, and pin up questions of your own. It helps you see the whole story.
+
+=== 1tm5oi104cv20f mabel
+[elderly, kind, patient] Your partner hasn’t come up the stairs yet, dear. If you haven’t sent them the invite link, open the menu (top right) and choose Copy the invite link. Until they come, try anything you like.
+
+=== 1qqf55l1o4z1r5 mabel
+[elderly, warm, patient] Well done, dear. Your partner is still finding their feet in the sorting room — give them a minute. Try anything you like while you wait.
+
+=== 0odjxe70ih4vq9 mabel
+[elderly, warm, patient] Well done, dear. Sam is still finding their feet in the sorting room — give them a minute. Try anything you like while you wait.
+
+=== 1lgj2k30cln2x5 mabel
+[elderly, warm, patient] Well done, dear. Your partner is still busy with their own first lesson in the front office — give them a minute. Try anything you like while you wait.
+
+=== 0tzjdsf1c06j1r narrator
+[warm narration] The Front Office.
+
+=== 0q0hf160wgdgf0 narrator
+[cozy, observant] A small, warm office at the top of a tall, narrow building, smelling of ink and toast. A long wooden counter with a brass bell on it, an umbrella stand shaped like an elephant’s foot, and Mabel’s enormous desk, buried in paper, with a green lamp and a top drawer that sticks. North, a door to the sorting room; west, the porter’s lodge.
+
+=== 0unx4cn1xb78tp narrator
+[dry, amused] Ding! The bell is louder than it has any right to be.
+
+=== 065jpct1mk6661 mabel
+[elderly, warm] Yes, dear? I’m right here.
+
+=== 0jjehl90grpxor narrator
+[warm narration] The Sorting Room.
+
+=== 0kf6lxh0dt2p0x narrator
+[cozy, observant] A long table under a bright lamp, walls of pigeonholes with names on them, sacks of the evening post slumped in a corner, and a little radio playing dance music to nobody. A narrow stair goes up to the archive. The kitchenette is east; the front office, back south.
+
+=== 18bit3e0zjgjnc narrator
+[warm narration] The Kitchenette.
+
+=== 1f166q91dlj10l narrator
+[cozy, observant] A kitchenette the size of a cupboard: a kettle, a sink, a tea caddy, and a window running with rain. The tall old dresser is back in its own pale patch on the wallpaper, and beside it, in the wall, is the little door of the cold cupboard.
+
+=== 1wxwigd0ahtu3d narrator
+[cozy, observant] A kitchenette the size of a cupboard: a kettle, a sink, a tea caddy, a window running with rain, and a tall old dresser crowded with cups — [lightly curious] standing, now you look at it, a little crooked. [cozy narration] The sorting room is back west.
+
+=== 0vzxgp61d5ef58 narrator
+[warm narration] The Archive.
+
+=== 11mxflg078vcj4 narrator
+[cozy, observant] A low attic room under a skylight, lined with shelves of box files going back forty years. Rain drums on the glass — [dry] and drips through it, into a bucket that was full some time ago. [cozy narration] By the top of the stair, the night rota is pinned to a notice board. The stair goes back down.
+
+=== 18cn8ml0b0z8mn narrator
+[warm narration] The Porter’s Lodge.
+
+=== 1celnph1fl8e8f narrator
+[cozy, observant] A snug little box of a room by the stairs, with a hatch onto the landing, a wall of keys on hooks, a kettle of its own, and a dog basket the size of a rowboat. The porter’s desk faces the door. The front office is back east.
+
+=== 0rc8jl71tyxrad mabel
+[elderly, firm, teasing] Not until the case is closed!
+
+=== 17rrcgm0yn0occ narrator
+[dry, amused] Ding!
+
+=== 1fvq71y14ilsog mabel
+[elderly, warm] Yes, dear?
+
+=== 1kdlzew0a2sxw4 mabel
+[elderly, fond] Off you go, then. Come back and tell me about your first real case.
+
+=== 1eype9n1q91u3v mabel
+[elderly, brisk, teasing] Well? Who, how and why? Type accuse when you’re ready. Don’t mind me.
+
+=== 0y6pg7i1u5p202 mabel
+[elderly, comic outrage] Somewhere safe, he says. In my own office! Find it, partners.
+
+=== 0zi43b51fw9kt3 mabel
+[elderly, kind, teaching] Ask away, dear. While you’re talking to someone, the buttons under the story turn into topics — tap one, or type ask Mabel about the cake.
+
+=== 1l47ybx0eezycb mabel
+[elderly, kind, firm] Hello, dear. We can chat — while you’re talking to someone, the buttons under the story turn into topics, and bye ends the conversation. But do what I said first. If you forget what that was, type hint.
+
+=== 175tuuo0e5hn2y mabel
+[elderly, kind, teaching] Hello, dear. While you’re talking to someone, the buttons under the story turn into topics. Say bye when you’re done.
+
+=== 0xfwu8s1p1yf0i mabel
+[elderly, proud, wistful] Lemon drizzle, three layers, my mother’s recipe. I iced it at six and set it on my good blue plate under a cloth at half past nine. [comic outrage] At ten o’clock: gone. Nobody comes back here but me, Gus — and that dog. And that dog is on his last warning.
+
+=== 17bd9uk06sj7no mabel
+[elderly, proud, teasing] Lemon drizzle, three layers. It’s in the kitchenette, under a cloth, and nobody touches it until ten o’clock. Rule four.
+
+=== 06kejnc15qx3hu mabel
+[elderly, fond, gossipy] Gus has been our night porter for twenty-two years. Heart of gold, appetite like a horse, and soft as butter about that dog. He writes everything he does on the rota in the archive. Everything.
+
+=== 0ty456g1awxndw mabel
+[elderly, fond, exasperated] Biscuit is Gus’s dog, officially. In practice he is everybody’s dog, and everybody’s supper is his supper. At Christmas it was the ham — the WHOLE ham — and I told Gus: once more, and that dog sleeps in the yard.
+
+=== 1sx91gt1834hfh mabel
+[elderly, warm] You’ll look after each other — that’s what partners are for. Two people working together always see more than one.
+
+=== 0eyvlf90whuaj5 mabel
+[elderly, warm, proud] Forty years I’ve trained partners up here. Reporters, couriers, inspectors — whoever comes up the stairs. Every case works the same way: look closely, ask, share what you find, and do the heavy things together.
+
+=== 0li0n280vf06su mabel
+[elderly, kind, puzzled] I’m not sure what to tell you about that.
+
+=== 05hsii50jkhge7 mabel
+[elderly, keen, pleased] Look at that — lemon sugar, all round the rim. Whoever took my cake got it all over themselves. [dry, amused] That sugar sticks to everything: cuffs, whiskers, consciences.
+
+=== 0ofj8660hza6lq mabel
+[elderly, fond, scolding] My good blue plate! Put it back, dear — there’s a cake going on it at ten.
+
+=== 1sz6d990cs18jp mabel
+[elderly, warm, brisk] Number {9|nine} tram, Tuesday. Somebody will come for it. They always do.
+
+=== 1xc00qu1lp5lgy mabel
+[elderly, proud, brisk] My rules. Every word true.
+
+=== 0knvf5o1a14k0a mabel
+[elderly, amused, fond] Aunt Peg and her goats! Keep that safe, dear.
+
+=== 13banro134eg06 mabel
+[elderly, brisk, firm] That’s your partner’s. Hand it over, dear.
+
+=== 0bg6cmg1o7nh6u mabel
+[elderly, brisk, firm] That’s Sam’s. Hand it over, dear.
+
+=== 1w1t0ys1bj7e9e mabel
+[elderly, amused, patient] Very nice, dear. What about it?
+
+=== 04bjcyf0gpd0un mabel
+[elderly, brisk, teasing] Oh no you don’t. Lost property goes in the stand, or on the floor. Just drop it.
+
+=== 1m9gpnj1gxg90x mabel
+[elderly, warm, serious] You keep hold of it, dear. It’s evidence now.
+
+=== 1jx5lwp12irkp3 narrator
+[warm, fond] Mabel pats your hand and gives it back.
+
+=== 00lkl8w0v83s5c mabel
+[elderly, warm, brisk] You hang on to that.
+
+=== 0yrg4h70djhon1 mabel
+[elderly, dry, amused] I am not lost property, dear.
+
+=== 1e60jyt1b2qnc9 narrator
+[warm, fond] You give Mabel a hug. She pats your back.
+
+=== 0y49n8o0xx1vis mabel
+[elderly, brisk, teasing] Steady on. There’s work to do.
+
+=== 0gvkmsk0uf1yt0 mabel
+[elderly, warm, brisk] Off you go.
+
+=== 0t247oa0z6i8s8 gus
+[gruff, slow, sheepish] I know. I know.
+
+=== 0wl5gd508kzdrx gus
+[gruff, stubborn] I’ve said all I’m saying.
+
+=== 1bcfgrf046itb5 gus
+[gruff, slow, flustered] Evening. Terrible business. Terrible. [too innocent] …What business? No business. Mind the dog.
+
+=== 08rjqu11rok4cb gus
+[gruff, slow, gentle] Evening. Mind the dog.
+
+=== 074kh3f1sfsj7x gus
+[gruff, stubborn] Somewhere safe. That’s all you’re getting. I’ll not get anybody into trouble.
+
+=== 0exldki13yee2a narrator
+[dry, gently comic] Gus looks at his cuff. He looks at you. [short pause] He sighs, all the way down to his boots.
+
+=== 12222hh1q812hj gus
+[gruff, giving in] …All right. All right! [sheepish] I was in the kitchenette. Twenty to ten. And I — moved it. Somewhere safe. Safe from what, I’m not saying, and I’m not saying where. I’ll not get anybody into trouble.
+
+=== 15jt0tr1jbjcw5 narrator
+[quiet, dry amusement] Under the desk, a tail thumps, twice.
+
+=== 12lcv7k0xb0bgs gus
+[gruff, slow, wistful] Ten o’clock, Mabel says. Can’t come soon enough.
+
+=== 0diqcsm0w3mbt2 gus
+[gruff, too innocent] Cake? What cake? I’ve not set foot in that kitchenette all night. Been right here at my desk since eight o’clock. Ask the dog.
+
+=== 0p0cmvl04pz3p9 narrator
+[quiet, pointed] As he says it, Gus brushes at his cuff — and a little glitter of yellow sugar falls off it onto the desk.
+
+=== 0lpyntp13oed3x gus
+[gruff, slow, plain] Quiet one. Locked the street door at eight, walked the dog at nine, been at this desk ever since. It’s all on the rota upstairs, if you don’t believe me.
+
+=== 11kulrs1dfl5mm gus
+[gruff, slow, fond] Best dog in the city. Bit of a thief — not his fault, he’s a dog. [softer] One more, Mabel says, and it’s the yard for him. He’d not last a night out there. He has a bad hip, and he’s afraid of the tram.
+
+=== 0gkvch31o2ua05 gus
+[gruff, slow, fond] Best dog in the city. Bit of a thief. Not his fault — he’s a dog. He’s had his eye on that kitchenette since half past six.
+
+=== 00k2ovg0x1l0ze gus
+[gruff, plain] I write everything down. Porter’s habit. Twenty-two years of it, up in the archive.
+
+=== 0p2fdtg0vcxxag gus
+[gruff, puzzled] I’m not sure what to tell you about that.
+
+=== 0oivpfs12jz1vc gus
+[gruff, too innocent] That’s a plate, that is. Empty one.
+
+=== 0dyo2sq0z2lk3m narrator
+[dry, gently comic] Gus reads his own capitals for a long moment.
+
+=== 1lek49x1sc7jth gus
+[gruff, caught out] …That’ll be a different kitchenette.
+
+=== 0dp4vp917pzxcp gus
+[gruff, plain] Number {9|nine} tram. Been in lost property since Tuesday.
+
+=== 0l6gkqt1vrsetn gus
+[gruff, evasive] Can’t help you there.
+
+=== 1bhxlj812acr78 gus
+[gruff, dryly] I’m not lost property neither.
+
+=== 0lukp2b1j15wq5 gus
+[gruff, slow, gentle] Mind the dog.
+
+=== 0gusdae1eipnjs narrator
+[dry, amused] Biscuit gives the plate a long, sorrowful sniff, and then looks at you as if you had personally let him down.
+
+=== 1dpwnxo0fypfb4 narrator
+[dry, amused] Biscuit sniffs it politely.
+
+=== 1guyfyx025gd4v narrator
+[dry, amused] Biscuit thumps his tail against the floor twice, which is as much as he says to anybody. [short pause] He’s a dog.
+
+=== 13ziwd61x1v3vw narrator
+[warm narration, delighted] Click. The little door swings open in a breath of cold air — and there on the shelf, under a clean cloth, sits a three-layer lemon cake: entire, perfect, untouched. [dry, amused] Propped against it, a note in Gus’s capitals: [short pause] {SAFE FROM BISCUIT|Safe from Biscuit}. {AND BISCUIT SAFE FROM THE YARD|And Biscuit safe from the yard}. — {G|Gee}.
+
+=== 03399t904vcsox mabel
+[elderly, kind, teaching] Partners can’t always stand side by side, so you need ways to talk. Anything you type that starts with a quote mark goes straight to your partner. Say hello to your partner: type {"hello|hello} — just the one quote mark at the front.
+
+=== 1gcse7h0w9npmp mabel
+[elderly, kind, teaching] Partners can’t always stand side by side, so you need ways to talk. Anything you type that starts with a quote mark goes straight to your partner. Say hello to Sam: type {"hello|hello} — just the one quote mark at the front.
+
+=== 0819uyw10epa4m narrator
+[warm, friendly] Your partner looks up from behind a heap of parcels.
+[clear, kindly] When you’re in the same room as your partner, you can hand each other things. There’s a postcard on the table with your partner’s name on it: [short pause] take postcard, then give postcard to your partner.
+
+=== 1p2bszo1suumue narrator
+[warm, friendly] Sam looks up from behind a heap of parcels.
+[clear, kindly] When you’re in the same room as your partner, you can hand each other things. There’s a postcard on the table with Sam’s name on it: [short pause] take postcard, then give postcard to Sam.
+
+=== 0ru5x0d0yfhh8x narrator
+[warm, friendly] No sign of your partner just now — but this is where they work.
+[clear, kindly] When you’re in the same room as your partner, you can hand each other things. There’s a postcard on the table with your partner’s name on it: [short pause] take postcard, then give postcard to your partner.
+
+=== 0lireyn0k18do1 narrator
+[warm, friendly] No sign of Sam just now — but this is where they work.
+[clear, kindly] When you’re in the same room as your partner, you can hand each other things. There’s a postcard on the table with Sam’s name on it: [short pause] take postcard, then give postcard to Sam.
+
+=== 04m6f3e06ikig6 narrator
+[clear, kindly] You give things when you’re side by side. When you’re apart, you send them instead — they find your partner wherever they are.
+[warm, dry] Your partner is needed up in the archive under the roof, where the skylight leaks, and it’s raining hard.
+
+=== 0u7mi6w14i2go6 narrator
+[clear, kindly] You give things when you’re side by side. When you’re apart, you send them instead — they find your partner wherever they are.
+[warm, dry] Sam is needed up in the archive under the roof, where the skylight leaks, and it’s raining hard.
+
+=== 1wv9bsf144u28v narrator
+[warm, dry amusement] Your partner has the umbrella already. Very wise.
+
+=== 142e3671s66wxr narrator
+[warm, dry amusement] Sam has the umbrella already. Very wise.
+
+=== 0rmvcva0emd6hq narrator
+[clear, kindly] Your partner could use that umbrella you’re carrying. Hold on to it a moment.
+
+=== 0n3qgjq02arb5q narrator
+[clear, kindly] Sam could use that umbrella you’re carrying. Hold on to it a moment.
+
+=== 044wohf03s0kb5 narrator
+[clear, kindly] Your partner could use that umbrella. It’s right here: take umbrella.
+
+=== 108d23713t0k8h narrator
+[clear, kindly] Sam could use that umbrella. It’s right here: take umbrella.
+
+=== 1vvebdz0jtjumb narrator
+[clear, kindly] Now send umbrella. It will find your partner, wherever your partner is.
+
+=== 00flbwd1m2h9ur narrator
+[clear, kindly] Now send umbrella. It will find Sam, wherever Sam is.
+
+=== 1bvtprf128887x narrator
+[clear, kindly] Your partner has the umbrella, and the rota is right here. Type read rota.
+
+=== 1rly6dn02kzb99 narrator
+[clear, kindly] Sam has the umbrella, and the rota is right here. Type read rota.
+
+=== 17jtbie08sere6 narrator
+[clear, kindly] Your partner is holding something up for you to see: the night rota. When your partner shows you a thing, you can read it from wherever you are — as long as you don’t move or do anything else first. Type read rota.
+
+=== 0if62ue1rdtki6 narrator
+[clear, kindly] Sam is holding something up for you to see: the night rota. When your partner shows you a thing, you can read it from wherever you are — as long as you don’t move or do anything else first. Type read rota.
+
+=== 0fret881szad38 narrator
+[quietly pleased] You saw it: Gus said one thing, and his cuff said another. When your partner is watching, a lie gives itself away — and it goes up on your case board.
+Now you ask him: ask Gus about the cake. [dry, amused] He knows he’s been caught.
+
+=== 15gqqv31d33t49 narrator
+[quietly pleased] Your partner saw it: Gus said one thing, and his cuff said another. When one of you is watching, a lie gives itself away — and it goes up on your case board.
+Now you ask him: ask Gus about the cake. [dry, amused] He knows he’s been caught.
+
+=== 0t7xfrz1q9vzex narrator
+[quietly pleased] Sam saw it: Gus said one thing, and his cuff said another. When one of you is watching, a lie gives itself away — and it goes up on your case board.
+Now you ask him: ask Gus about the cake. [dry, amused] He knows he’s been caught.
+
+=== 1ex6oio1i24rv0 narrator
+[clear, kindly] Your partner could use that umbrella. It’s where you left it, in the Front Office. Get there in one step: type go to front office — or open the Map tab, tap the room, and choose Go here. Then take umbrella.
+
+=== 1hzdccg0djrtbg narrator
+[clear, kindly] Sam could use that umbrella. It’s where you left it, in the Front Office. Get there in one step: type go to front office — or open the Map tab, tap the room, and choose Go here. Then take umbrella.
+
+=== 01jc9180gau5jg narrator
+[clear, kindly] Your partner could use that umbrella. It’s where you left it, in the Sorting Room. Get there in one step: type go to sorting room — or open the Map tab, tap the room, and choose Go here. Then take umbrella.
+
+=== 00otu5813j0nu4 narrator
+[clear, kindly] Sam could use that umbrella. It’s where you left it, in the Sorting Room. Get there in one step: type go to sorting room — or open the Map tab, tap the room, and choose Go here. Then take umbrella.
+
+=== 17k1vgc0ugghm4 narrator
+[clear, kindly] Your partner could use that umbrella. It’s where you left it, in the Kitchenette. Get there in one step: type go to kitchenette — or open the Map tab, tap the room, and choose Go here. Then take umbrella.
+
+=== 1wft5cs0blyq30 narrator
+[clear, kindly] Sam could use that umbrella. It’s where you left it, in the Kitchenette. Get there in one step: type go to kitchenette — or open the Map tab, tap the room, and choose Go here. Then take umbrella.
+
+=== 1aqz68k1eze5gs narrator
+[clear, kindly] Your partner could use that umbrella. It’s where you left it, in the Archive. Get there in one step: type go to archive — or open the Map tab, tap the room, and choose Go here. Then take umbrella.
+
+=== 1qrxgok0i1vtsc narrator
+[clear, kindly] Sam could use that umbrella. It’s where you left it, in the Archive. Get there in one step: type go to archive — or open the Map tab, tap the room, and choose Go here. Then take umbrella.
+
+=== 0etww041nhpd70 narrator
+[clear, kindly] Your partner could use that umbrella. It’s where you left it, in the Porter’s Lodge. Get there in one step: type go to porter’s lodge — or open the Map tab, tap the room, and choose Go here. Then take umbrella.
+
+=== 0yclllw0d8u23w narrator
+[clear, kindly] Sam could use that umbrella. It’s where you left it, in the Porter’s Lodge. Get there in one step: type go to porter’s lodge — or open the Map tab, tap the room, and choose Go here. Then take umbrella.
+
+=== 0yt6fgd0t9g9m5 narrator
+[cozy, dry twinkle] Rain drums on the skylight and drips through it — but you have the umbrella. Very wise.
+
+=== 0e5zcmc02a82l8 narrator
+[cozy, dry twinkle] Rain drums on the skylight — and drips through it, steadily, onto you. You could do with that green umbrella from the front office.
+[clear, kindly] When you’re apart, your partner can send you things: they find you wherever you are. Ask your partner for it: [short pause] type {"Could|Could} you send me the umbrella?
+
+=== 1kjcfhc1a18nyi narrator
+[clear, kindly] Gus says he hasn’t set foot in the kitchenette all night. Did anyone see his hands as he said it? Only someone watching catches a lie. Wait until your partner is watching Gus — then ask him again.
+
+=== 0xqysle0uxrx3i narrator
+[quietly pleased] You saw it: Gus said one thing, and his cuff said another. A lie caught by a watcher goes up on your case board.
+Now your partner asks him again. [dry, amused] He knows he’s been caught.
+
+=== 0uexkr619ycs2o narrator
+[quietly pleased] Your partner saw it: Gus said one thing, and his cuff said another — a little glitter of lemon sugar. A lie caught by a watcher goes up on your case board.
+Now your partner asks him again. [dry, amused] He knows he’s been caught.
+
+=== 1mh9cau1gkh11g narrator
+[warm narration, gently comic] You both lean on the dresser — one, two, three — and it scrapes back across the floor into its own pale patch on the wallpaper, every cup chattering. [lightly intrigued] Behind it, in the wall: the little door of the cold cupboard, with a brass lock of three number wheels.
+
+=== 11aqh8f0k7rpfp mabel
+[elderly, mock stern] Hands off! It’s evidence until the case is closed.
+
+=== 0ji0cg61nonclq gus
+[gruff, slow, sheepish] It was the dog. I mean — it was me, because of the dog. He had his front paws on the counter at twenty to ten, eyeing it up, and I thought: that’s his last warning gone, and it’s the yard for him. So I put the cake in the cold cupboard, and pushed the dresser across, and changed the code, and wrote it on the rota so I’d not forget. [shamefaced] Then you two started asking questions, and I panicked.
+
+=== 0l5dv6w0o1nb4s mabel
+[elderly, fond, exasperated] The yard? Gus, I have said that about that dog every Christmas for nine years. [tender] He sleeps on my feet, under my own desk. [warm, amused] You great soft lump — you could have just told me.
+
+=== 0k5psda0nmx9ya gus
+[gruff, shamefaced] I know. Sorry, Mabel.
+
+=== 19vhb7f1r334bp narrator
+[warm, dry amusement] Biscuit, who has listened to all of this with his head on one side, thumps his tail on the floor.
+[clear, kindly] One last thing, and then you’re done: decide together what happens to the cake. You both have to choose the same.
+
+=== 19czik81qwm4ye narrator
+[warm, tender narration] Mabel cuts a slice for everyone, and a small one without the icing for Biscuit, who takes it from her fingers so gently you would think it was made of glass. [quoting, fond] “Last warning,” [warm narration] Mabel tells him, and scratches his ears. [contented, dry twinkle] Nobody says anything for a while, because the cake is extremely good.
+
+=== 1wafpwf03404nn mabel
+[elderly, warm, proud] That’s practice done, partners. Every case works like this one: look closely, ask, share what you find, do the heavy things together — and when you can tell the whole story, say it out loud.
+
+=== 1u3n4ie15pxffw mabel
+[elderly, quiet, wise] And one thing I never put on the card: when somebody lies to you, ask who they’re looking after. [pause] Nine times in ten, that’s your whole story.
+
+=== 1k2sonj0u2ipln mabel
+[elderly, fond] Go on, then. Your first real case is waiting. Come back and tell me about it.
+
+=== 09iez4i1393j7u narrator
+[warm, contented narration] Mabel cuts the cake into six enormous slices on the blue plate — one each for the two of you, one for her, one for Gus, one for Biscuit (no icing), and one for whoever comes in for that green umbrella. [contented, dry twinkle] Nobody says anything for a while, because the cake is extremely good.
+
+=== 122wuo20jokud4 narrator
+[clear, friendly] You hold it up for your partner to see. They can read it until they move on.
+
+=== 0pg4f7h1lded8r narrator
+[warm narration, gently comic] Mabel cuts the first slice, thick as a doorstep, and presents it to Gus with great ceremony. [quoting, grand] “For services to cake,” [warm narration] she says, [quoting, grand] “and to dogs.” [warm, fond] Gus goes pink to the ears and eats it in four bites. [contented, dry twinkle] Then everybody has some, and nobody says anything for a while, because the cake is extremely good.
