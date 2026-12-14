@@ -35,13 +35,13 @@
   S.chapters = [
     { title: 'Eyes and Hands', sub: 'Looking, taking, opening', music: 'village', time: 'dusk' },
     { title: 'Two of You', sub: 'Talking, signaling, passing things', music: 'evening', time: 'dusk',
-      intro: 'Somewhere north of the front office, the radio is playing dance music to nobody in particular. That’s where {B} is.' },
+      intro: 'North of the front office, in the sorting room, a radio is playing dance music to nobody in particular. Time the two of you met.' },
     { title: 'Asking Questions', sub: 'People, topics and tells', music: 'mystery', time: 'night',
-      intro: 'Mabel goes off to the kitchenette to put the kettle on, humming. The humming stops. There is a long and terrible silence, and then her voice comes ringing down the passage: “My CAKE!”' },
+      intro: 'Mabel goes off to the kitchenette to put the kettle on, humming. The humming stops. There is a long and terrible silence, and then her voice comes ringing down the passage: “My CAKE!” And then, lower, and a good deal worse: “Gus! If that dog has had it, he sleeps in the YARD!”' },
     { title: 'Putting It Together', sub: 'The board, a puzzle, two pairs of hands', music: 'intrigue', time: 'night',
-      intro: 'Somewhere safe, Gus says — and he isn’t saying where. Somewhere in this little office is a whole lemon cake, and the two of you are going to find it.' },
+      intro: 'Somewhere safe, Gus says. Safe from what, he won’t say, and he won’t say where. But somewhere in this little office is a whole lemon cake, and the two of you are going to find it.' },
     { title: 'Closing the Case', sub: 'An accusation, and a decision', music: 'evening', time: 'night',
-      intro: 'Gus comes in from the lodge with his cap in his hands, and stands by the door looking at his boots. Biscuit, who has been sitting in front of the dresser all this while, gives him a long look.\n@mabel: Well, partners? Who, how and why?' },
+      intro: 'Gus comes in from the lodge with his cap in his hands, and stands by the door looking at his boots. Biscuit, who has been sitting in front of the dresser all this while, gets up, crosses the kitchenette, and sits down heavily on Gus’s boots.\n@mabel: Well, partners? Who, how and why?' },
     { title: 'Epilogue', sub: '', music: 'epilogue', time: 'night' }
   ];
 
@@ -148,7 +148,7 @@
       name: 'lemon cake', nouns: 'cake, lemon cake, lemon drizzle, note', art: 'cake', take: false,
       hidden: '!cupboard_open',
       fixedText: '@mabel: Hands off! It’s evidence until the case is closed.',
-      desc: 'Three layers of lemon drizzle — perfect, entire, untouched — crusted with yellow sugar. Propped against it, a note in Gus’s capitals: SAFE FROM BISCUIT. — G.',
+      desc: 'Three layers of lemon drizzle — perfect, entire, untouched — crusted with yellow sugar. Propped against it, a note in Gus’s capitals: SAFE FROM BISCUIT. AND BISCUIT SAFE FROM THE YARD. — G.',
       verbs: { eat: { say: '@mabel: Not until the case is closed!' } }
     }
   };
@@ -257,12 +257,12 @@
         cake: {
           label: 'The cake', nouns: 'cake, lemon cake, lemon, drizzle, missing, gone',
           rules: [
-            { if: 'ch>=2', do: 'clue:mabel_cake', say: '@mabel: Lemon drizzle, three layers, my mother’s recipe. I iced it at six and set it on my good blue plate under a cloth at half past nine. At ten o’clock: gone. Nobody comes back here but me, Gus — and that dog.' },
+            { if: 'ch>=2', do: 'clue:mabel_cake clue:warning', say: '@mabel: Lemon drizzle, three layers, my mother’s recipe. I iced it at six and set it on my good blue plate under a cloth at half past nine. At ten o’clock: gone. Nobody comes back here but me, Gus — and that dog. And that dog is on his last warning.' },
             { say: '@mabel: Lemon drizzle, three layers. It’s in the kitchenette, under a cloth, and nobody touches it until ten o’clock. Rule four.' }
           ]
         },
-        gus: { label: 'Gus', nouns: 'gus, porter, night porter', do: 'pset:asked_gus', say: '@mabel: Gus has been our night porter for twenty-two years. Heart of gold, appetite like a horse, and he writes everything he does on the rota in the archive. Everything.' },
-        biscuit: { label: 'Biscuit', nouns: 'biscuit, dog', say: '@mabel: Biscuit is Gus’s dog, officially. In practice he is everybody’s dog, and everybody’s supper is his supper.' },
+        gus: { label: 'Gus', nouns: 'gus, porter, night porter', do: 'pset:asked_gus', say: '@mabel: Gus has been our night porter for twenty-two years. Heart of gold, appetite like a horse, and soft as butter about that dog. He writes everything he does on the rota in the archive. Everything.' },
+        biscuit: { label: 'Biscuit', nouns: 'biscuit, dog, warning, last warning, ham, yard', do: 'clue:warning', say: '@mabel: Biscuit is Gus’s dog, officially. In practice he is everybody’s dog, and everybody’s supper is his supper. At Christmas it was the ham — the whole ham — and I told Gus: once more, and that dog sleeps in the yard.' },
         sam: { label: 'Your partner', nouns: 'sam, partner, trainee, other trainee', say: '@mabel: You’ll look after each other — that’s what partners are for. Two people working together always see more than one.' },
         office: { label: 'The Lamplight Office', nouns: 'office, lamplight, practice, training, partners, case', say: '@mabel: Forty years I’ve trained partners up here. Reporters, couriers, inspectors — whoever comes up the stairs. Every case works the same way: look closely, ask, share what you find, and do the heavy things together.' }
       },
@@ -273,7 +273,7 @@
         ],
         umbrella: { say: '@mabel: Number 9 tram, Tuesday. Somebody will come for it. They always do.' },
         card: { say: '@mabel: My rules. Every word true.' },
-        postcard: { say: '@mabel: That’s {B}’s. Hand it over, dear.' },
+        postcard: [{ if: 'isB', say: '@mabel: Aunt Peg and her goats! Keep that safe, dear.' }, { if: 'isA', say: '@mabel: That’s {B}’s. Hand it over, dear.' }],
         '*': { say: '@mabel: Very nice, dear. What about it?' }
       },
       gives: {
@@ -299,24 +299,32 @@
       greet: [
         { if: 'ch>=4', say: '@gus: I know. I know.' },
         { if: 'clue:gus_admits', say: '@gus: I’ve said all I’m saying.' },
+        { if: 'ch=2', say: '@gus: Evening. Terrible business. Terrible. …What business? No business. Mind the dog.' },
         { say: '@gus: Evening. Mind the dog.' }
       ],
       topics: {
         cake: {
           label: 'The cake', nouns: 'cake, lemon, kitchenette, kitchen, sugar',
           rules: [
-            { if: 'clue:gus_admits', say: '@gus: Somewhere safe. That’s all. A porter has his pride.' },
-            { if: 'caught:gus_cake', do: 'clue:gus_admits', say: 'Gus looks at his cuff. He looks at you. He sighs, all the way down to his boots.\n@gus: …All right. All right! I was in the kitchenette. Twenty to ten. That dog had his front paws on the counter and his eyes on that cake, so I — moved it. Somewhere safe. And I’m not saying where. A porter has his pride.' },
+            { if: 'clue:gus_admits', say: '@gus: Somewhere safe. That’s all you’re getting. I’ll not get anybody into trouble.' },
+            { if: 'caught:gus_cake', do: 'clue:gus_admits', say: 'Gus looks at his cuff. He looks at you. He sighs, all the way down to his boots.\n@gus: …All right. All right! I was in the kitchenette. Twenty to ten. And I — moved it. Somewhere safe. Safe from what, I’m not saying, and I’m not saying where. I’ll not get anybody into trouble.\nUnder the desk, a tail thumps, twice.' },
             { if: 'ch<2', say: '@gus: Ten o’clock, Mabel says. Can’t come soon enough.' },
             { lie: 'gus_cake', do: 'set:gus_lied', tell: 'As he says it, Gus brushes at his cuff — and a little glitter of yellow sugar falls off it onto the desk.', say: '@gus: Cake? What cake? I’ve not set foot in that kitchenette all night. Been right here at my desk since eight o’clock. Ask the dog.' }
           ]
         },
         evening: { label: 'Your evening', nouns: 'evening, night, alibi, desk, where were you, been doing', say: '@gus: Quiet one. Locked the street door at eight, walked the dog at nine, been at this desk ever since. It’s all on the rota upstairs, if you don’t believe me.' },
-        biscuit: { label: 'Biscuit', nouns: 'biscuit, dog', say: '@gus: Best dog in the city. Bit of a thief. Not his fault — he’s a dog. He’s had his eye on that kitchenette since half past six.' },
-        rota: { label: 'The rota', nouns: 'rota, night rota, list, archive, code, write', say: '@gus: I write everything down. Porter’s habit. Thirty years of it, up in the archive.' }
+        biscuit: {
+          label: 'Biscuit', nouns: 'biscuit, dog, warning, last warning, ham, yard',
+          rules: [
+            { if: 'ch>=2', do: 'clue:warning', say: '@gus: Best dog in the city. Bit of a thief — not his fault, he’s a dog. One more, Mabel says, and it’s the yard for him. He’d not last a night out there. He has a bad hip, and he’s afraid of the tram.' },
+            { say: '@gus: Best dog in the city. Bit of a thief. Not his fault — he’s a dog. He’s had his eye on that kitchenette since half past six.' }
+          ]
+        },
+        rota: { label: 'The rota', nouns: 'rota, night rota, list, archive, code, write', say: '@gus: I write everything down. Porter’s habit. Twenty-two years of it, up in the archive.' }
       },
       shows: {
         plate: { say: '@gus: That’s a plate, that is. Empty one.' },
+        rota: { say: 'Gus reads his own capitals for a long moment.\n@gus: …That’ll be a different kitchenette.' },
         umbrella: { say: '@gus: Number 9 tram. Been in lost property since Tuesday.' },
         '*': { say: '@gus: Can’t help you there.' }
       },
@@ -355,7 +363,7 @@
       spec: { kind: 'dials', title: 'The cold cupboard', prompt: 'A brass lock with three number wheels. Gus changed the code tonight — and Gus writes everything down. Turn the wheels until the lock gives.', wheels: [DIGITS, DIGITS, DIGITS], answer: ['3', '1', '4'] },
       can: 'dresser_moved',
       hints: ['Gus writes everything down on the night rota, up in the archive. It’s pinned to your case board, too.', 'The rota says: “Cold cupboard: new code 3-1-4.”', 'Turn the wheels to 3, 1, 4.'],
-      solve: { do: 'set:cupboard_open clue:cake_found sfx:unlock', all: 'Click. The little door swings open in a breath of cold air — and there on the shelf, under a clean cloth, sits a three-layer lemon cake: entire, perfect, untouched. Propped against it, a note in Gus’s capitals: SAFE FROM BISCUIT. — G.' }
+      solve: { do: 'set:cupboard_open clue:cake_found sfx:unlock', all: 'Click. The little door swings open in a breath of cold air — and there on the shelf, under a clean cloth, sits a three-layer lemon cake: entire, perfect, untouched. Propped against it, a note in Gus’s capitals: SAFE FROM BISCUIT. AND BISCUIT SAFE FROM THE YARD. — G.' }
     }
   };
 
@@ -370,9 +378,10 @@
     crumbs: { title: 'The empty plate', kind: 'thing', icon: 'plate', text: 'Mabel’s blue plate: crumbs, and yellow lemon sugar round the rim.' },
     sugar: { title: 'Lemon sugar', kind: 'word', text: 'Mabel: “Whoever took my cake got sugar all over themselves. It sticks to everything.”' },
     lie_gus_cake: { title: 'Gus’s tell', kind: 'lie', npc: 'gus', text: 'Said he hasn’t set foot in the kitchenette all night — and brushed lemon sugar off his cuff.' },
-    gus_admits: { title: '“Somewhere safe”', kind: 'word', text: 'Gus: “That dog had his eyes on that cake, so I moved it. Somewhere safe.”' },
+    warning: { title: 'The last warning', kind: 'word', text: 'Biscuit is on his last warning with Mabel, since the Christmas ham. Once more, and he sleeps in the yard.' },
+    gus_admits: { title: '“Somewhere safe”', kind: 'word', text: 'Gus: “I moved it. Somewhere safe. I’ll not get anybody into trouble.”' },
     dresser: { title: 'The dresser', kind: 'thing', text: 'The kitchenette dresser had been shoved across the door of the cold cupboard.' },
-    cake_found: { title: 'The cake', kind: 'thing', icon: 'cake', text: 'In the cold cupboard: the cake, whole and untouched. A note: SAFE FROM BISCUIT. — G.' }
+    cake_found: { title: 'The cake', kind: 'thing', icon: 'cake', text: 'In the cold cupboard: the cake, whole and untouched. A note: SAFE FROM BISCUIT. AND BISCUIT SAFE FROM THE YARD. — G.' }
   };
 
   // ================================================================ TOGETHER (two pairs of hands)
@@ -429,18 +438,38 @@
   ('call play listen smell wait sit sleep eat drink wave knock climb ring hold jump dance clap laugh kick hit hug kiss swim pray ' +
     'think smile nod touch feel shout yell scream sing whistle hum cry pet').split(' ').forEach(function (v) { TRY[v] = 1; });
 
-  function roomName(St, loc) { var r = String(loc || '').replace(/^room:/, ''); return S.rooms[r] ? S.rooms[r].name : null; }
-  function umbrellaLine(St) {
-    var u = St.items.umbrella, here = 'room:' + St.p.A.room;
-    var lead = 'You *give* things when you’re side by side. When you’re apart, you *send* them instead — they find your partner wherever they are.\n{B} is needed up in the archive under the roof, where the skylight leaks, and it’s raining hard.';
-    if (u === 'B') return lead + ' {B} has the umbrella already. Very wise.';
-    if (u === 'A') return lead + ' {B} could use that umbrella you’re carrying. Hold on to it a moment.';
-    if (u === here) return lead + ' {B} could use that umbrella. It’s right here: *take umbrella*.';
-    var nm = roomName(St, u) || 'the front office';
-    return lead + ' {B} could use that umbrella. It’s where you left it, in ' + nm.replace(/^The /, 'the ') + '. Get there in one step: type *go to ' + nm.replace(/^The /, '').toLowerCase() + '* — or open the Map tab, tap the room, and choose *Go here*. Then *take umbrella*.';
+  // What the lessons say when it depends on how things stand. Each wording is a text of its own
+  // (SPOKEN, below, lists them all: the recorded voices are made from that list).
+  var UMBRELLA = 'You *give* things when you’re side by side. When you’re apart, you *send* them instead — they find your partner wherever they are.\n{B} is needed up in the archive under the roof, where the skylight leaks, and it’s raining hard.';
+  var UMBRELLA_B = '{B} has the umbrella already. Very wise.';
+  var UMBRELLA_A = '{B} could use that umbrella you’re carrying. Hold on to it a moment.';
+  var UMBRELLA_HERE = '{B} could use that umbrella. It’s right here: *take umbrella*.';
+  function umbrellaIn(room) {
+    var nm = S.rooms[room].name;
+    return '{B} could use that umbrella. It’s where you left it, in ' + nm.replace(/^The /, 'the ') + '. Get there in one step: type *go to ' + nm.replace(/^The /, '').toLowerCase() + '* — or open the Map tab, tap the room, and choose *Go here*. Then *take umbrella*.';
   }
+  function umbrellaLine(St) {
+    var u = St.items.umbrella, here = 'room:' + St.p.A.room, room = String(u || '').replace(/^room:/, '');
+    return [UMBRELLA, u === 'B' ? UMBRELLA_B : u === 'A' ? UMBRELLA_A : u === here ? UMBRELLA_HERE : umbrellaIn(S.rooms[room] ? room : 'front')];
+  }
+  var NORTH = '\nWhen you’re in the same room as your partner, you can hand each other things. There’s a postcard on the table with {B}’s name on it: *take postcard*, then *give postcard to {B}*.';
+  var NORTH_HERE = '{B} looks up from behind a heap of parcels.' + NORTH, NORTH_AWAY = 'No sign of {B} just now — but this is where they work.' + NORTH;
+  var SEND_NOW = 'Now *send umbrella*. It will find {B}, wherever {B} is.';
+  var ROTA_HERE = '{B} has the umbrella, and the rota is right here. Type *read rota*.';
+  var ROTA_SHOWN = '{B} is holding something up for you to see: the night rota. When your partner shows you a thing, you can read it from wherever you are — as long as you don’t move or do anything else first. Type *read rota*.\n(You can do the same for {B}: *show* a thing *to {B}*.)';
+  var TELL = '\nNow you ask him: *ask Gus about the cake*. He knows he’s been caught.';
+  var TELL_SAW = 'You saw it: Gus said one thing, and his cuff said another. When your partner is watching, a lie gives itself away — and it goes up on your case board.' + TELL;
+  var TELL_THEY = '{B} saw it: Gus said one thing, and his cuff said another. When one of you is watching, a lie gives itself away — and it goes up on your case board.' + TELL;
+  // …and the second trainee's
+  var UP_DRY = 'Rain drums on the skylight and drips through it — but you have the umbrella. Very wise.';
+  var UP_WET = 'Rain drums on the skylight — and drips through it, steadily, onto you. You could do with that green umbrella from the front office.\nWhen you’re apart, your partner can *send* you things: they find you wherever you are. Ask {A} for it: type *"Could you send me the umbrella?*';
+  var UNWATCHED = 'Gus says he hasn’t set foot in the kitchenette all night. Did anyone see his hands as he said it? Only someone *watching* catches a lie. Wait until {A} is watching Gus — then ask him again.';
+  var CAUGHT = ' A lie caught by a watcher goes up on your case board.\nNow {A} asks him again. He knows he’s been caught.';
+  var CAUGHT_SAW = 'You saw it: Gus said one thing, and his cuff said another.' + CAUGHT;
+  var CAUGHT_THEY = '{A} saw it: Gus said one thing, and his cuff said another — a little glitter of lemon sugar.' + CAUGHT;
 
   var ACCUSE_NEXT = 'A case closes with an accusation. Each of you names *who* did it, *how*, and *why*. Type *accuse* — or use the Accuse button on the Board. You don’t have to agree with your partner, but you each have to say it.\nBefore you do, look over your case board: you can tie two cards together with string, and pin up questions of your own. It helps you see the whole story.';
+  var FOUND = '@mabel: My cake! Not a crumb out of place! …The yard? Oh, Gus.';
   var STEPS = [
     // ---------------------------------------------------------------- chapter 0: eyes and hands
     { id: 'look', ch: 0, goal: 'Look around: type *look*.', when: didA({ look: 1, exits: 1 }),
@@ -476,22 +505,16 @@
       say: '@mabel: Signals are handy when you’re busy, or far apart.\n@mabel: Now go and find {B}. Directions take you from room to room: *north*, *south*, *east*, *west*, *up*, *down* — or just *n*, *s*, *e*, *w*, *u*, *d*. The ways out of a room are listed at the end of a *look*. {B} is north of here: type *north*.',
       hints: ['Open the Chat tab and tap a signal — the wave, say.', 'Or just type *signal*.'] },
     { id: 'north', ch: 1, goal: 'Walk north to the sorting room: *north* (or *n*).', when: aIn('sorting'),
-      say: function (St) {
-        return (St.p.B.room === 'sorting' ? '{B} looks up from behind a heap of parcels.' : 'No sign of {B} just now — but this is where they work.') +
-          '\nWhen you’re in the same room as your partner, you can hand each other things. There’s a postcard on the table with {B}’s name on it: *take postcard*, then *give postcard to {B}*.';
-      },
+      say: function (St) { return St.p.B.room === 'sorting' ? NORTH_HERE : NORTH_AWAY; },
       hints: ['{B} is in the sorting room, north of the front office.', 'From the front office, type *north* — or from anywhere, *go to sorting room*.'] },
     { id: 'give', ch: 1, goal: 'Give {B} the postcard: *give postcard to {B}*.', when: function (St) { return St.items.postcard === 'B'; },
       say: umbrellaLine,
       hints: ['Pick up the postcard on the table, then give it to {B} — when you’re in the same room.', 'Type *take postcard*, then *give postcard to {B}*.'] },
     { id: 'fetch', ch: 1, goal: 'Fetch the umbrella. (*go to* takes you straight to a place — or tap it on the Map.)', when: function (St) { return St.items.umbrella === 'A' || St.items.umbrella === 'B'; },
-      say: function (St) { return St.items.umbrella === 'B' ? '' : 'Now *send umbrella*. It will find {B}, wherever {B} is.'; },
+      say: function (St) { return St.items.umbrella === 'B' ? '' : SEND_NOW; },
       hints: ['The umbrella is wherever you put it down — the front office, most likely. *go to* a place takes you straight there.', 'Type *go to front office*, then *take umbrella*.'] },
     { id: 'send', ch: 1, goal: 'Send the umbrella up to {B}: *send umbrella*.', when: function (St) { return St.items.umbrella === 'B' && (!!St.flags.rota_shown || (St.p.A.room === 'archive' && St.p.B.room === 'archive')); },
-      say: function (St) {
-        if (!St.flags.rota_shown) return '{B} has the umbrella, and the rota is right here. Type *read rota*.';
-        return '{B} is holding something up for you to see: the night rota. When your partner shows you a thing, you can read it from wherever you are — as long as you don’t move or do anything else first. Type *read rota*.\n(You can do the same for {B}: *show* a thing *to {B}*.)';
-      },
+      say: function (St) { return St.flags.rota_shown ? ROTA_SHOWN : ROTA_HERE; },
       hints: ['{B} is up in the archive and needs that umbrella. You don’t have to climb up there.', 'Type *send umbrella*. (If you’ve sent it already, give {B} a moment.)', 'Or climb up and see: *go to archive*, then *read rota*.'] },
     { id: 'rota', ch: 1, goal: 'Read what {B} is showing you: *read rota*.', when: pf('A', 'read_rota'),
       say: 'Nine forty — kitchenette — urgent cake business? Whatever can Gus have meant?\nThe rota has pinned itself to your case board. Everything you find goes up there by itself; open the Board tab whenever you like to look it over.',
@@ -519,11 +542,7 @@
       say: '@mabel: Now. Gus. Our night porter, in his lodge, west of the front office.\nHere’s a trick worth knowing. When one of you asks the questions, the other can *watch* the person: their face, their hands. A watcher catches a lie. This time {B} will ask Gus about the cake, and you’ll watch. Type *go to porter’s lodge*, then *watch Gus*.',
       hints: ['End the conversation.', 'Type *bye*.'] },
     { id: 'tell', ch: 2, goal: 'In Gus’s lodge, *watch Gus* while {B} asks the questions.', when: flag('caught:gus_cake'),
-      say: function (St) {
-        return (St.p.A.watching === 'gus' ? 'You saw it: Gus said one thing, and his cuff said another. When your partner is watching, a lie gives itself away — and it goes up on your case board.'
-          : '{B} saw it: Gus said one thing, and his cuff said another. When one of you is watching, a lie gives itself away — and it goes up on your case board.') +
-          '\nNow you ask him: *ask Gus about the cake*. He knows he’s been caught.';
-      },
+      say: function (St) { return St.p.A.watching === 'gus' ? TELL_SAW : TELL_THEY; },
       hints: ['Go to Gus’s lodge, west of the front office. {B} asks the questions; your job is to watch Gus’s face and hands.', 'Type *go to porter’s lodge*, then *watch Gus* — and let {B} ask.'] },
     { id: 'admit', ch: 2, goal: 'Ask Gus about the cake yourself.', when: clue('gus_admits'),
       do: 'ch:3',
@@ -534,19 +553,19 @@
     // ---------------------------------------------------------------- chapter 3: putting it together
     { id: 'hint', ch: 3, goal: 'Ask for a hint: type *hint*.', when: any(evType('hint'), flag('dresser_moved')),
       say: 'Hints come in steps: ask again and they get plainer, right up to the answer. Your goals are always in the Notes tab, too, if you lose the thread.\nIn the kitchenette: *examine dresser*.',
-      hints: ['Gus moved the cake “somewhere safe” — safe from Biscuit. Something in the kitchenette has been moved, too: the big dresser stands a foot to the left of where it has stood for years.', 'Go to the kitchenette and *examine dresser*.'] },
+      hints: ['Gus moved the cake “somewhere safe”. Biscuit seems to know where: he hasn’t taken his eyes off the big dresser in the kitchenette — which stands a foot to the left of where it has stood for years.', 'Go to the kitchenette and *examine dresser*.'] },
     { id: 'push', ch: 3, goal: 'Push the dresser back, together: *push dresser*.', when: flag('dresser_moved'),
       say: 'Some things take two pairs of hands at once. One of you starts and waits; the other joins in. (Walking away, or doing something else, lets go.)\nBehind the dresser, the cold cupboard has a lock with three number wheels — and you’ve seen those numbers somewhere. *open cupboard* to try them.',
       hints: ['The dresser is far too heavy for one. Both of you push at the same time.', 'In the kitchenette, type *push dresser* — {B} has to push at the same time.'] },
     { id: 'puzzle', ch: 3, goal: 'Open the cold cupboard: *open cupboard*, and turn the wheels.', when: function (St) { return !!St.solved.cupboard; },
-      say: '@mabel: My cake! Oh, Gus, you great soft lump.',
+      say: FOUND,
       do: 'ch:4',
-      next: ACCUSE_NEXT, nextB: '@mabel: My cake! Oh, Gus, you great soft lump.\n' + ACCUSE_NEXT,
+      next: ACCUSE_NEXT, nextB: FOUND + '\n' + ACCUSE_NEXT,
       hints: ['The lock wants three numbers. Gus wrote the new code down — on the night rota. It’s on your case board.', 'Type *open cupboard*, and turn the wheels to 3, 1, 4.'] },
 
     // ---------------------------------------------------------------- chapter 4: closing the case
     { id: 'accuse', ch: 4, goal: 'Make your accusation: type *accuse*.', when: function (St) { return !!St.pf.A.accused; },
-      hints: ['Type *accuse*, and name who took the cake, how, and why.', 'Gus hid it in the cold cupboard, to keep it safe from Biscuit.'] },
+      hints: ['Type *accuse*, and name who took the cake, how, and why.', 'Gus hid it in the cold cupboard — to keep it from Biscuit, and Biscuit out of the yard.'] },
     { id: 'choose', ch: 4, till: 5, goal: 'Decide with {B} what happens to the cake.', when: function (St) { return !!St.ended; },
       hints: ['Choose what happens to the cake. You and {B} have to choose the same thing.', 'Any of them is a good ending. Pick the one you like.'] }
   ];
@@ -590,13 +609,10 @@
       say: '{A} is here.\nWhen you’re in the same room as your partner, you can hand each other things. There’s a postcard on the table with your name on it — {A} is going to hand it to you.',
       hints: ['{A} is on the way, from the front office, south of you. Stay where you are.', 'Wait in the sorting room — type *wait*, if you like.'] },
     { id: 'postcard', ch: 1, goal: 'Get your postcard from {A}.', when: bHas('postcard'),
-      say: 'It’s in your bag: a postcard of a mountain with a goat on it. (*read postcard* — it’s yours.)\n@mabel: {B}, dear — would you run up to the archive and fetch me the night rota? The stair is right there: type *up* (or *u*).',
+      say: 'It’s in your bag: a postcard of a mountain with a goat on it. (*read postcard* — it’s yours.)\n@mabel: Now, dear — would you run up to the archive and fetch me the night rota? The stair is right there: type *up* (or *u*).',
       hints: ['{A} has a postcard for you — it’s on the table, with your name on it. Wait for them to hand it over.', 'Or *take postcard* yourself.'] },
     { id: 'up', ch: 1, goal: 'Climb up to the archive: *up* (or *u*).', when: bIn('archive'),
-      say: function (St) {
-        return St.items.umbrella === 'B' ? 'Rain drums on the skylight and drips through it — but you have the umbrella. Very wise.'
-          : 'Rain drums on the skylight — and drips through it, steadily, onto you. You could do with that green umbrella from the front office.\nWhen you’re apart, your partner can *send* you things: they find you wherever you are. Ask {A} for it: type *"Could you send me the umbrella?*';
-      },
+      say: function (St) { return St.items.umbrella === 'B' ? UP_DRY : UP_WET; },
       hints: ['The archive is up the narrow stair from the sorting room.', 'From the sorting room, type *up* — or from anywhere, *go to archive*.'] },
     { id: 'dry', ch: 1, goal: 'Ask {A} to *send* you the umbrella.', when: bHas('umbrella'),
       say: 'Dry at last.\nNow the night rota, pinned to the notice board by the stair: *take rota*.',
@@ -622,19 +638,16 @@
       say: '@mabel: Gus is our night porter, in his lodge, west of the front office.\nHere’s a trick worth knowing. When one of you asks the questions, the other can *watch* the person: their face, their hands. A watcher catches a lie. This time {A} will watch Gus, and you’ll ask him about the cake. Type *go to porter’s lodge* — and once {A} is watching him, *ask Gus about the cake*.',
       hints: ['End the conversation.', 'Type *bye*.'] },
     { id: 'gus', ch: 2, goal: 'In Gus’s lodge, *ask Gus about the cake* while {A} watches him.', when: any(flag('caught:gus_cake'), flag('gus_lied')),
-      say: function (St) { return St.flags['caught:gus_cake'] ? '' : 'Gus says he hasn’t set foot in the kitchenette all night. Did anyone see his hands as he said it? Only someone *watching* catches a lie. Wait until {A} is watching Gus — then ask him again.'; },
+      say: function (St) { return St.flags['caught:gus_cake'] ? '' : UNWATCHED; },
       hints: ['Go to Gus’s lodge, west of the front office. {A} watches; you ask.', 'Type *go to porter’s lodge*, then — when {A} is watching Gus — *ask Gus about the cake*.'] },
     { id: 'caught', ch: 2, goal: 'Ask again while {A} watches Gus’s hands.', when: flag('caught:gus_cake'),
-      say: function (St) {
-        return (St.p.B.watching === 'gus' ? 'You saw it: Gus said one thing, and his cuff said another.' : '{A} saw it: Gus said one thing, and his cuff said another — a little glitter of lemon sugar.') +
-          ' A lie caught by a watcher goes up on your case board.\nNow {A} asks him again. He knows he’s been caught.';
-      },
+      say: function (St) { return St.p.B.watching === 'gus' ? CAUGHT_SAW : CAUGHT_THEY; },
       hints: ['Gus lied — but only a watcher sees it. {A} has to be watching him while you ask.', 'When {A} is watching Gus, type *ask Gus about the cake*.'] },
 
     // ---------------------------------------------------------------- chapter 3: putting it together
     { id: 'hint', ch: 3, goal: 'Ask for a hint: type *hint*.', when: any(evType('hint', 'B'), flag('dresser_moved')),
       say: 'Hints come in steps: ask again and they get plainer, right up to the answer. Your goals are always in the Notes tab, too, if you lose the thread.\nIn the kitchenette: *examine dresser*.',
-      hints: ['Gus moved the cake “somewhere safe” — safe from Biscuit. Something in the kitchenette has been moved, too: the big dresser stands a foot to the left of where it has stood for years.', 'Go to the kitchenette and *examine dresser*.'] },
+      hints: ['Gus moved the cake “somewhere safe”. Biscuit seems to know where: he hasn’t taken his eyes off the big dresser in the kitchenette — which stands a foot to the left of where it has stood for years.', 'Go to the kitchenette and *examine dresser*.'] },
     { id: 'push', ch: 3, goal: 'Push the dresser back, together: *push dresser*.', when: flag('dresser_moved'),
       say: 'Some things take two pairs of hands at once. One of you starts and waits; the other joins in. (Walking away, or doing something else, lets go.)\nBehind the dresser, the cold cupboard has a lock with three number wheels — and you’ve seen those numbers somewhere. *open cupboard* to try them.',
       hints: ['The dresser is far too heavy for one. Both of you push at the same time.', 'In the kitchenette, type *push dresser* — {A} has to push at the same time.'] },
@@ -643,14 +656,15 @@
 
     // ---------------------------------------------------------------- chapter 4: closing the case
     { id: 'accuse', ch: 4, goal: 'Make your accusation: type *accuse*.', when: function (St) { return !!St.pf.B.accused; },
-      hints: ['Type *accuse*, and name who took the cake, how, and why.', 'Gus hid it in the cold cupboard, to keep it safe from Biscuit.'] },
+      hints: ['Type *accuse*, and name who took the cake, how, and why.', 'Gus hid it in the cold cupboard — to keep it from Biscuit, and Biscuit out of the yard.'] },
     { id: 'choose', ch: 4, till: 5, goal: 'Decide with {A} what happens to the cake.', when: function (St) { return !!St.ended; },
       hints: ['Choose what happens to the cake. You and {A} have to choose the same thing.', 'Any of them is a good ending. Pick the one you like.'] }
   ];
   S.steps = STEPS.map(function (s) { return s.id; });
   S.stepsB = STEPS_B.map(function (s) { return s.id; });
 
-  function toPl(pl, text) { return function (ctx) { var t = typeof text === 'function' ? text(ctx.S) : text; if (t) ctx.to(pl, t); }; }
+  // (a function may give several texts: each is said on its own)
+  function toPl(pl, text) { return function (ctx) { var t = typeof text === 'function' ? text(ctx.S) : text; [].concat(t || []).forEach(function (x) { if (x) ctx.to(pl, x); }); }; }
   // One track's steps, as triggers: each fires once, in order, inside its own chapter. A's track
   // chains across chapters (A's steps move them); B's restarts at each chapter, and runs only with
   // a person as B.
@@ -673,6 +687,11 @@
   }
   var OPEN_A = '@mabel: Partners can’t always stand side by side, so you need ways to talk. Anything you type that starts with a quote mark goes straight to your partner. Say hello to {B}: type *"hello* — just the one quote mark at the front.';
   var OPEN_B = '@mabel: Partners can’t always stand side by side, so you need ways to talk. Anything you type that starts with a quote mark goes straight to your partner. Say hello to {A}: type *"hello* — just the one quote mark at the front.';
+  // Every wording the lessons build in code, by who it is said to: what the recorded voices are made from.
+  S.spoken = {
+    A: [OPEN_A, NORTH_HERE, NORTH_AWAY, UMBRELLA, UMBRELLA_B, UMBRELLA_A, UMBRELLA_HERE, SEND_NOW, ROTA_HERE, ROTA_SHOWN, TELL_SAW, TELL_THEY].concat(Object.keys(S.rooms).map(umbrellaIn)),
+    B: [OPEN_B, UP_DRY, UP_WET, UNWATCHED, CAUGHT_SAW, CAUGHT_THEY]
+  };
   S.triggers = [
     // B holds the rota up for A (a look signal, or "show rota to partner"): A can read it from anywhere.
     { id: 'rota_shown', if: function (St) { return St.p.A.peek === 'rota'; }, do: 'set:rota_shown' },
@@ -792,11 +811,11 @@
 
   // ================================================================ THE ACCUSATION
   var HOWS = [{ id: 'ate', label: 'Ate it, every crumb' }, { id: 'hid', label: 'Hid it in the cold cupboard' }, { id: 'home', label: 'Took it home in a hatbox' }];
-  var WHYS = [{ id: 'hungry', label: 'Because they were hungry' }, { id: 'safe', label: 'To keep it safe from Biscuit' }, { id: 'joke', label: 'As a joke on the new partners' }];
+  var WHYS = [{ id: 'hungry', label: 'Because they were hungry' }, { id: 'safe', label: 'To keep it from Biscuit, and Biscuit out of the yard' }, { id: 'joke', label: 'As a joke on the new partners' }];
   function labelOf(list, id) { for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i].label; return id || '—'; }
   function lc(s) { return s.charAt(0).toLowerCase() + s.slice(1); }
-  var CONFESSION = '@gus: It was the dog. I mean — it was me, because of the dog. He had his front paws on the counter at twenty to ten, eyeing it up, and I thought: that cake won’t last till ten. So I put it in the cold cupboard, and pushed the dresser across, and changed the code, and wrote it on the rota so I’d not forget. Then you two started asking questions, and I panicked.\n' +
-    '@mabel: You great soft lump. You could have just told me.\n' +
+  var CONFESSION = '@gus: It was the dog. I mean — it was me, because of the dog. He had his front paws on the counter at twenty to ten, eyeing it up, and I thought: that’s his last warning gone, and it’s the yard for him. So I put the cake in the cold cupboard, and pushed the dresser across, and changed the code, and wrote it on the rota so I’d not forget. Then you two started asking questions, and I panicked.\n' +
+    '@mabel: The yard? Gus, I have said that about that dog every Christmas for nine years. He sleeps on my feet, under my own desk. You great soft lump — you could have just told me.\n' +
     '@gus: I know. Sorry, Mabel.\n' +
     'Biscuit, who has listened to all of this with his head on one side, thumps his tail on the floor.\n' +
     'One last thing, and then you’re done: decide together what happens to the cake. You both have to choose the same.';
@@ -827,8 +846,8 @@
   // ================================================================ THE CHOICE & EPILOGUE
   var EPILOGUE = {
     share: 'Mabel cuts the cake into six enormous slices on the blue plate — one each for the two of you, one for her, one for Gus, one for Biscuit (no icing), and one for whoever comes in for that green umbrella. Nobody says anything for a while, because the cake is extremely good.',
-    gus: 'Mabel cuts the first slice, thick as a doorstep, and presents it to Gus with great ceremony. “For services to cake,” she says. Gus goes pink to the ears and eats it in four bites. Then everybody has some, and nobody says anything for a while, because the cake is extremely good.',
-    biscuit: 'Mabel cuts a slice for everyone, and a small one without the icing for Biscuit, who takes it from her fingers so gently you would think it was made of glass. Nobody says anything for a while, because the cake is extremely good.'
+    gus: 'Mabel cuts the first slice, thick as a doorstep, and presents it to Gus with great ceremony. “For services to cake,” she says, “and to dogs.” Gus goes pink to the ears and eats it in four bites. Then everybody has some, and nobody says anything for a while, because the cake is extremely good.',
+    biscuit: 'Mabel cuts a slice for everyone, and a small one without the icing for Biscuit, who takes it from her fingers so gently you would think it was made of glass. “Last warning,” Mabel tells him, and scratches his ears. Nobody says anything for a while, because the cake is extremely good.'
   };
   S.choices = {
     if: 'confessed',
@@ -841,7 +860,7 @@
     done: function (ctx) {
       var c = ctx.S.choice.A;
       ctx.all(EPILOGUE[c] || EPILOGUE.share);
-      ctx.all('@mabel: That’s practice done, partners. Every case works like this one: look closely, ask, share what you find, do the heavy things together — and when you can tell the whole story, say it out loud.\n@mabel: Go on, then. Your first real case is waiting. Come back and tell me about it.');
+      ctx.all('@mabel: That’s practice done, partners. Every case works like this one: look closely, ask, share what you find, do the heavy things together — and when you can tell the whole story, say it out loud.\n@mabel: And one thing I never put on the card: when somebody lies to you, ask who they’re looking after. Nine times in ten, that’s your whole story.\n@mabel: Go on, then. Your first real case is waiting. Come back and tell me about it.');
       ctx.act('ch:5 end');
     }
   };
@@ -888,7 +907,8 @@
       { id: 'push', if: 'ch=3 thold:dresser:a in:kitchen !dresser_moved', repeat: true, after: 900, cmd: 'push dresser' },
       { id: 'code', if: 'dresser_moved !solved:cupboard', after: 1600, chat: 'A lock with three numbers… didn’t the rota say something about a code?' },
       // chapter 4: closing the case
-      { id: 'accuse_chat', if: 'them.accused !me.accused', chat: 'My turn. I say Gus hid it in the cold cupboard, to keep it safe from Biscuit.' },
+      { id: 'note_chat', if: 'solved:cupboard !them.accused', after: 1500, chat: '“Biscuit safe from the yard.” So that’s who Gus was looking after!' },
+      { id: 'accuse_chat', if: 'them.accused !me.accused', chat: 'My turn. I say Gus hid it in the cold cupboard — to keep it from Biscuit, and Biscuit out of the yard.' },
       { id: 'accuse', if: 'them.accused !me.accused', ev: { type: 'accuse', who: 'gus', how: 'hid', why: 'safe' } },
       { id: 'choose_chat', if: aChose, chat: 'Good choice. Same for me.' },
       { id: 'choose', if: aChose, repeat: true, ev: function (game) { return { type: 'choose', choice: game.state.choice.A }; } }

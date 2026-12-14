@@ -104,14 +104,16 @@ function linesOf(id, opts) {
     });
   }
   var anyLie = false;
-  function rules(r, scene) {
+  // `to`: who the rules' text is for, where that is known ("isA" in a rule's condition says so too)
+  function rules(r, scene, to) {
     if (r == null || typeof r === 'function') return;
-    if (typeof r === 'string') { emit(r, scene); return; }
+    if (typeof r === 'string') { emit(r, scene, null, to); return; }
     arr(r).forEach(function (x) {
-      if (typeof x === 'string') { emit(x, scene); return; }
+      if (typeof x === 'string') { emit(x, scene, null, to); return; }
       if (!x || typeof x !== 'object') return;
       if (bot && x.if === bot.player + '.bot') return;   // only ever shown to the practice partner
-      emit(x.say, scene); emit(x.them, true); emit(x.all, true);
+      var is = typeof x.if === 'string' && x.if.match(/(?:^|\s)is([AB])(?:\s|$)/), t = is ? is[1] : to;
+      emit(x.say, scene, null, t); emit(x.them, true, null, t ? OTHER[t] : null); emit(x.all, true);
       if (x.lie) { if (x.tell) variants(x.tell).forEach(function (t) { msg({ k: 'tell', text: t }, 'story'); }); else anyLie = true; }
       if (x.then) rules(x.then, scene);
     });
@@ -122,7 +124,7 @@ function linesOf(id, opts) {
     if (n) msg({ k: 'chapter', text: c.title, sub: c.sub || '', ch: n }, 'story');
     emit(c.intro, true);
   });
-  rules(STORY.onStart, true); rules(STORY.onJoin, true);
+  rules(STORY.onStart, true, 'A'); rules(STORY.onJoin, true, 'B');
   (STORY.triggers || []).forEach(function (t) { rules([t], true); });
   each(STORY.rooms, function (r) {
     msg({ k: 'room', text: r.name }, 'story');
