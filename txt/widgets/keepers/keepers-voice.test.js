@@ -323,6 +323,85 @@ testLater('with no list to be had, a recorded story is spoken as before', functi
   });
 });
 
+// ---- whole stories kept on the device
+function shelf(win) {   // a pretend Cache Storage, keyed as a browser keys it: by whole address
+  var kept = {}, abs = function (u) { return new URL(typeof u === 'string' ? u : u.url, win.location.href).href; };
+  win.URL = URL; win.location = { href: 'https://example.test/txt.html' }; win.kept = kept;
+  win.caches = { has: function () { return Promise.resolve(false); }, open: function () {
+    return Promise.resolve({
+      put: function (u, r) { if (win.full) return Promise.reject(new Error('quota')); kept[abs(u)] = r; return Promise.resolve(); },
+      match: function (u) { return Promise.resolve(kept[abs(u)]); },
+      keys: function () { return Promise.resolve(Object.keys(kept).map(function (u) { return { url: u }; })); },
+      'delete': function (q) { var had = abs(q) in kept; delete kept[abs(q)]; return Promise.resolve(had); }
+    });
+  } };
+  return win;
+}
+testLater('a recorded story can be fetched whole, kept on the device, and dropped again', function () {
+  var files = {}, win = shelf(pretend(files)), W = voiceIn(win), seen = [];
+  files['vo/numbers/index.json'] = JSON.stringify({ clips: { k1: 'aaaaaaaaaa', k2: 'bbbbbbbbbb', k3: 'cccccccccc', k4: 'aaaaaaaaaa' } });   // two lines share a clip
+  files['vo/numbers/aaaaaaaaaa.mp3'] = ''; files['vo/numbers/bbbbbbbbbb.mp3'] = '';   // cccccccccc.mp3 can't be had yet
+  W.REC.numbers = 2;
+  var v = W.create({ recUrl: 'vo/' }), off = v.offline;
+  assert.ok(off.stories().indexOf('numbers') >= 0 && off.stories().indexOf('linden') < 0);
+  return off.status('linden').then(function (s) {
+    assert.deepStrictEqual(s, { story: 'linden', recorded: false, total: 0, have: 0, mb: 0, busy: false });
+    return off.status('numbers');
+  }).then(function (s) {
+    assert.deepStrictEqual(s, { story: 'numbers', recorded: true, total: 3, have: 0, mb: 14, busy: false });
+    var going = off.get('numbers', function (have, total) { seen.push(have + '/' + total); });
+    assert.strictEqual(off.get('numbers'), going, 'asked twice, it is one download');
+    return going;
+  }).then(function (r) {
+    assert.deepStrictEqual(r, { total: 3, have: 2, failed: 1, stopped: false });
+    assert.strictEqual(seen[0], '0/3'); assert.strictEqual(seen[seen.length - 1], '2/3');
+    return off.status('numbers');
+  }).then(function (s) {
+    assert.strictEqual(s.have, 2); assert.strictEqual(s.busy, false);
+    files['vo/numbers/cccccccccc.mp3'] = '';
+    win.fetched.length = 0;
+    return off.get('numbers');
+  }).then(function (r) {
+    assert.deepStrictEqual(r, { total: 3, have: 3, failed: 0, stopped: false });
+    assert.deepStrictEqual(win.fetched, ['vo/numbers/index.json?v=2', 'vo/numbers/cccccccccc.mp3'], 'only what was missing is fetched');
+    // with the network gone, the story is still all there
+    var net = win.fetch; win.fetch = function () { return Promise.reject(new Error('offline')); };
+    return off.status('numbers').then(function (s) {
+      assert.strictEqual(s.have, 3); assert.strictEqual(s.total, 3); assert.ok(!s.offline);
+      v.set({ narr: true, chars: true, engine: 'device' });
+      win.fetch = net;
+    });
+  }).then(function () {
+    return off.remove('numbers');
+  }).then(function (n) {
+    assert.strictEqual(n, 4, 'three clips and their list');
+    assert.deepStrictEqual(Object.keys(win.kept), []);
+    return off.status('numbers');
+  }).then(function (s) {
+    assert.strictEqual(s.have, 0);
+    // stopped before it starts, nothing is fetched; a full disk counts as a failure, not as kept
+    var going = off.get('numbers'); off.stop('numbers');
+    return going;
+  }).then(function (r) {
+    assert.deepStrictEqual(r, { total: 3, have: 0, failed: 0, stopped: true });
+    win.full = true;
+    return off.get('numbers');
+  }).then(function (r) {
+    assert.deepStrictEqual(r, { total: 3, have: 0, failed: 3, stopped: false });
+    v.destroy();
+  });
+});
+
+testLater('where nothing can be kept, a recorded story says so rather than failing', function () {
+  var win = pretend({}), W = voiceIn(win);
+  W.REC.numbers = 1;
+  var v = W.create({ recUrl: 'vo/' });
+  return v.offline.status('numbers').then(function (s) {
+    assert.strictEqual(s.recorded, true); assert.strictEqual(s.total, 0); assert.strictEqual(s.offline, true);
+    return v.offline.get('numbers').then(function () { assert.fail('should not resolve'); }, function () { return v.offline.status('numbers'); });
+  }).then(function (s) { assert.strictEqual(s.busy, false); v.destroy(); });
+});
+
 Promise.all(waiting).then(function () {
   console.log((failed ? 'FAILED ' : 'ok ') + passed + ' passed' + (failed ? ', ' + failed + ' failed' : ''));
 });

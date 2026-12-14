@@ -115,8 +115,9 @@
     // --- measure
     get liters() { return this.size[0] * this.size[1] * this.size[2] / 1000; }
     get longest() { return Math.max(this.size[0], this.size[1], this.size[2]); }
-    get bulky() { return this.longest > 70 || this.liters > 40; }
-    get pocket() { return this.longest <= 32 && this.liters <= 1; }      // goes in a coat pocket; the rest needs a hand
+    // what folds (cloth, rope, leather) is as awkward as its bulk, not its length: a scarf is no armful
+    get bulky() { return (this.longest > 70 && !this.material.soft) || this.liters > 40; }
+    get pocket() { return (this.longest <= 32 || !!this.material.soft) && this.liters <= 1; }      // goes in a coat pocket; the rest needs a hand
     get portable() { return false; }
     get counts() { return !this.plot; }                  // a story's own things never weigh you down
     get holds() { return 0; }
@@ -328,7 +329,8 @@
   const Holding = (Base) => class extends Base {
     get holds() { return +this.o.holds || 5; }
     get lidded() { return this.o.lid != null ? !!this.o.lid : false; }
-    isOpen(S) { if (!this.lidded) return true; const st = this.state(S, 'open'); return st == null ? !!this.o.open : !!st; }
+    // `openIf`: the story opens and shuts it (a flag of its own); otherwise the world keeps the state
+    isOpen(S) { if (this.o.openIf) return !!this.W.E.cond(S, this.W.story, { S: S, story: this.W.story, W: this.W, me: 'A', them: 'B' }, this.o.openIf); if (!this.lidded) return true; const st = this.state(S, 'open'); return st == null ? !!this.o.open : !!st; }
     contents(c) { return c.W.inside(c.S, this.id); }
     rattle(c) { const n = this.isOpen(c.S) ? 0 : this.contents(c).length; return n ? 'Something shifts inside.' : 'Nothing rattles.'; }
     inside(c) {
@@ -405,6 +407,7 @@
   class Food extends Prop {
     v_eat(c) {
       if (this.owner && c.W.present(c, this.owner) && c.W.person(this.owner).level(c.S, c.me) < 1) return c.st.npcs[this.owner].name + ' is watching ' + this.the + ' in a way that suggests ' + this.it + ' ' + this.is + ' spoken for.';
+      if (this.o.endless) return this.txt(c, 'eat') || 'You help yourself from ' + this.the + '. ' + cap(this.material.taste) + '. There ' + (this.many ? 'are' : 'is') + ' plenty left.';
       if (this.o.t === 'item' && c.W.reach(c.S, c.me, this.id)) { c.S.items[this.id] = null; return (this.txt(c, 'eat') || 'You eat ' + this.the + '. ' + cap(this.material.taste) + '.') + ' Gone now.'; }
       return 'You break off a corner of ' + this.the + ' and eat it. ' + cap(this.material.taste) + '.';
     }
@@ -593,6 +596,18 @@
   }
   const CLASSES = { Thing, Fixture, Prop, Furniture, Seat, Bed, Table, Container, Cabinet, Bag, Wearable, Tool, Readable, Picture, Food, Drink, Light, Fire, Machine, Instrument, Clock, Mirror, Window, Door, Plant, Creature, Substance, View, Part, Sky, Body };
 
+  // The picture a carried thing gets in the bag (from the art every story shares).
+  const ART = 'envelope card button scrap key book hat bottle page ledger earring mitten lantern spectacles coin tin teacup sheet balloon box whistle token compass candle matches magnifier glove map bell clock feather thread ribbon flower ticket stone'.split(' ');
+  const ART_KIND = { 'magnifying glass': 'magnifier', 'pocket watch': 'clock', lamp: 'lantern', flashlight: 'lantern', notebook: 'book', paper: 'sheet', newspaper: 'page', calendar: 'page', photograph: 'card', painting: 'card', cards: 'card', cup: 'teacup', mug: 'teacup', teapot: 'teacup', tea: 'teacup', coffee: 'teacup', glass: 'bottle', jar: 'bottle', gloves: 'glove', scarf: 'ribbon', string: 'thread', rope: 'thread', flowers: 'flower', pencil: 'feather', pen: 'feather', crate: 'box', stamp: 'ticket' };
+  const ART_CLS = { Readable: 'page', Picture: 'card', Drink: 'teacup', Food: 'tin', Light: 'lantern', Clock: 'clock', Wearable: 'glove', Container: 'box', Bag: 'box', Instrument: 'whistle' };
+  function artOf(th) {
+    const ws = words(th.name);
+    for (let i = ws.length - 1; i >= 0; i--) { if (ART.indexOf(ws[i]) >= 0) return ws[i]; if (ART.indexOf(singular(ws[i])) >= 0) return singular(ws[i]); }
+    if (th.kind && ART_KIND[th.kind]) return ART_KIND[th.kind];
+    if (th.kind && ART.indexOf(th.kind) >= 0) return th.kind;
+    return ART_CLS[th.cls] || 'box';
+  }
+
   // ------------------------------------------------------------------ places
   const GROUND = { wood: 'boards', stone: 'flagstones', grass: 'grass', gravel: 'gravel', snow: 'snow', sand: 'sand', ice: 'ice', steel: 'steel plate', concrete: 'concrete', tile: 'tiles', soil: 'earth', peat: 'peat', leaf: 'leaf mold', slate: 'slates', mud: 'mud', brick: 'brick' };
   const SURFACE = { wood: 'wood', stone: 'stone', grass: 'grass', gravel: 'gravel', snow: 'snow', metal: 'steel', sand: 'sand', ice: 'ice', carpet: 'wool', water: 'water', mud: 'mud', concrete: 'concrete', tile: 'tile' };
@@ -626,7 +641,7 @@
       this.ground = W.material(spec.floor || spec.ground || (sf && (!this.open || base.ground === undefined || room.surface) ? sf : null) || m.floor || m.ground || 'stone');
       this.walls = this.open ? null : W.material(m.walls || 'plaster');
       this.over = this.open ? null : W.material(m.over || 'plaster');
-      this.sound = d.listen || m.sound || 'nothing in particular'; this.smell = d.smell || m.smell || 'nothing in particular';
+      this.sound0 = m.sound || 'nothing in particular'; this.smell0 = m.smell || 'nothing in particular';
       this.owner = d.owner || null;
     }
     guess(T) {
@@ -637,6 +652,9 @@
       if (rm.amb === 'tower') return 'tower';
       return out ? (rm.surface === 'grass' ? 'field' : rm.surface === 'snow' ? 'snowfield' : rm.surface === 'wood' ? 'jetty' : 'road') : 'room';
     }
+    // what the place sounds and smells of: the world file's word for it (text, or rules), or the terrain's
+    snd(c) { return (this.d.listen != null && pick(c, this.d.listen)) || this.sound0; }
+    sml(c) { return (this.d.smell != null && pick(c, this.d.smell)) || this.smell0; }
     get groundWord() { return GROUND[this.ground.id] || GROUND[this.ground.root] || this.ground.id; }
     // the parts every room has, as thing specs
     parts() {
@@ -655,13 +673,13 @@
       if (role === 'floor') return this.open ? cap(this.groundWord) + ' underfoot' + (w.wet ? ', dark with wet.' : w.temp === 'freezing' ? ', hard with frost.' : '.') + ' It has been walked on by a great many people who are not here now.' : 'The floor: ' + this.groundWord + ', worn in a path from the door, the way every floor is.';
       if (role === 'wall') return 'The walls: ' + this.walls.name + ', and whatever the years have hung on it or knocked off it.';
       if (role === 'over') return this.under ? 'The roof is close overhead: ' + this.over.name + ', and the weight of whatever is above it.' : 'The ceiling: ' + this.over.name + ', with one long crack you find yourself following to the corner.';
-      return this.open ? 'The air out here is ' + w.air + '. It smells of ' + w.smell + '.' : 'The air in here is still. It smells of ' + this.smell + '.';
+      return this.open ? 'The air out here is ' + w.air + '. It smells of ' + w.smell + '.' : 'The air in here is still. It smells of ' + this.sml(c) + '.';
     }
     ambient(c, sense) {
       const w = this.W.weather(c.S);
-      if (sense === 'smell') return this.open ? 'You breathe in: ' + this.smell + ', and under that, ' + w.smell + '.' : 'You breathe in: ' + this.smell + '.';
-      if (this.open) return 'You stand still and listen: ' + this.sound + '. Over it all, ' + w.sound + '.';
-      return 'You stand still and listen: ' + this.sound + '.' + (this.windows && (w.wet > 1 || w.wind > 1) ? ' From outside, ' + w.sound + '.' : '');
+      if (sense === 'smell') return this.open ? 'You breathe in: ' + this.sml(c) + ', and under that, ' + w.smell + '.' : 'You breathe in: ' + this.sml(c) + '.';
+      if (this.open) return 'You stand still and listen: ' + this.snd(c) + '. Over it all, ' + w.sound + '.';
+      return 'You stand still and listen: ' + this.snd(c) + '.' + (this.windows && (w.wet > 1 || w.wind > 1) ? ' From outside, ' + w.sound + '.' : '');
     }
     dig(c) {
       const sp = c.tool('dig'), g = this.ground;
@@ -710,7 +728,7 @@
     learn(S, pl) { S.w.attK[this.id] = S.w.attK[this.id] || {}; S.w.attK[this.id][pl] = 1; }
     // an exchange happened: after a few, you have their measure
     met(c) { const S = c.S, k = this.id + ':' + c.me; S.w.attN[k] = (S.w.attN[k] || 0) + 1; if (S.w.attN[k] >= 3 && !this.known(S, c.me)) { this.learn(S, c.me); this.tell(c, 0); } }
-    tell(c, delta) { c.ctx.msg(c.me, 'att', '', { npc: this.id, lvl: this.level(c.S, c.me), delta: delta, known: this.known(c.S, c.me), word: LEVELS[this.level(c.S, c.me) + 2] }); }
+    tell(c, delta) { if (!delta) { if (c.ctx.toldAtt === this.id) return; c.ctx.toldAtt = this.id; } c.ctx.msg(c.me, 'att', '', { npc: this.id, lvl: this.level(c.S, c.me), delta: delta, known: this.known(c.S, c.me), word: LEVELS[this.level(c.S, c.me) + 2] }); }
     // their opinion moves; says so only when it crosses a line
     shift(c, delta, quiet) {
       const S = c.S, before = this.level(S, c.me);
@@ -726,13 +744,15 @@
     // a deed done once counts; done again, less; a third time, not at all
     once(c, deed, delta) { const k = this.id + ':' + c.me + ':' + deed, n = c.S.w.deed[k] || 0; c.S.w.deed[k] = n + 1; return delta > 0 ? (n === 0 ? delta : n === 1 ? Math.round(delta / 2) : 0) : delta; }
     taste(th) { let v = 0; th.tags.forEach((t) => { if (this.dislikes.has(t)) v = -1; }); if (!v) th.tags.forEach((t) => { if (this.likes.has(t)) v = 1; }); return v; }
-    giftSpec(th) { const g = this.d.gift || {}; if (g[th.id]) return g[th.id]; if (th.kind && g[th.kind]) return g[th.kind]; let s = null; th.tags.forEach((t) => { if (!s && g[t]) s = g[t]; }); return s || g['*'] || null; }
+    // a gift is looked up by the thing itself (its key in the world file, its id, its name), then its kind, its tags, then '*'
+    giftOwn(th) { const g = this.d.gift || {}, o = th.o || {}; return g[th.id] || (o.key && g[o.key]) || g[slug(th.name)] || g[th.name] || null; }
+    giftSpec(th) { const g = this.d.gift || {}, own = this.giftOwn(th); if (own) return own; if (th.kind && g[th.kind]) return g[th.kind]; let s = null; th.tags.forEach((t) => { if (!s && g[t]) s = g[t]; }); return s || g['*'] || null; }
     // being handed something that is not part of the story
     offer(c, th) {
       const S = c.S, n = this.name, lvl = this.level(S, c.me), keep = () => { S.items[th.id] = 'npc:' + this.id; th.set(S, 'worn', null); };
       this.met(c);
       c.see('{me} offers ' + th.the + ' to ' + n + '.');
-      if (th.owner === this.id) { keep(); const was = S.w.stolen[th.id]; delete S.w.stolen[th.id]; return n + ' takes ' + th.the + ' back' + (was ? ' with a look that says ' + th.it + ' had been missed.' : ', and thanks you for bringing ' + th.it + '.') + this.shift(c, was ? 2 : 5); }
+      if (th.owner === this.id && !this.giftOwn(th)) { keep(); const was = S.w.stolen[th.id]; delete S.w.stolen[th.id]; return n + ' takes ' + th.the + ' back' + (was ? ' with a look that says ' + th.it + ' had been missed.' : ', and thanks you for bringing ' + th.it + '.') + this.shift(c, was ? 2 : 5); }
       const spec = this.giftSpec(th);
       if (spec) {
         if (spec.eat) S.items[th.id] = null; else if (spec.keep !== false) keep();
@@ -915,7 +935,7 @@
       if (base.also && !spec.also && spec.name == null && !part) o.nouns = [o.nouns, k].filter(Boolean).join(', ');
       if (spec.also) o.nouns = [o.nouns, spec.also].filter(Boolean).join(', ');
       if (!CLASSES[o.cls]) o.cls = 'Prop';
-      o.room = rid;
+      o.room = rid; o.key = part ? null : slug(key);
       const id = 'w_' + rid + '_' + slug(key);
       const proto = CLASSES[o.cls].prototype;
       const probe = new CLASSES[o.cls](this, id, o);
@@ -933,6 +953,7 @@
       if (o.t === 'item') {
         // `hidden: true` is nowhere until something reveals it; a condition hides it while it holds
         entry.at = o.hidden === true ? null : o.in ? 'in:' + this._ref(o.room, o.in) : 'room:' + o.room;
+        entry.art = o.art || artOf(th);
         if (o.hidden && o.hidden !== true) entry.hidden = o.hidden;
         if (o.if) { const E = this.E, src = this.story, was = entry.hidden, need = o.if; entry.hidden = (S, ctx) => !E.cond(S, src, ctx, need) || (!!was && E.cond(S, src, ctx, was)); }
         st.items[id] = entry;
@@ -1368,11 +1389,29 @@
       return t;
     }
     timeText(c, clock) {
-      const k = this.E.clock ? this.E.clock(c.S, this.story) : {}, watch = clock || c.tool('time'), part = this.daypart(c.S);
+      const k = this.clock(c.S), part = this.daypart(c.S);
       if (clock && clock.o.stopped) return cap(clock.the) + ' has stopped at ' + clock.o.stopped + '.';
+      const watch = clock || c.tool('time') || this.clockHere(c);
       if (k.time && watch) return 'By ' + watch.the + ' it is ' + k.time + (k.dateText ? ', ' + k.dateText : '') + '.';
       if (k.time) { const h = +k.time.slice(0, 2); return 'It is ' + (h < 5 ? 'the small hours' : h < 8 ? 'early morning' : h < 12 ? 'morning' : h < 14 ? 'about the middle of the day' : h < 17 ? 'afternoon' : h < 20 ? 'evening' : 'night') + (k.dateText ? ', ' + k.dateText : '') + '. A watch would say exactly.'; }
       return 'It is ' + (part === 'day' ? 'daytime' : part) + '. Without a clock you can’t say closer than that.';
+    }
+    // the hour: the story's own clock, or the world file's (`clock: '21:40'`, '21:40-21:58' to stop there, or one a chapter: { 1: '21:40' }), a minute a move
+    clock(S) {
+      const k = this.E.clock ? this.E.clock(S, this.story) : {};
+      if (k.time || !this.data.clock) return k;
+      const d = this.data.clock, at = typeof d === 'string' ? d : d[S.ch] || d['*'], m = /^(\d{1,2}):(\d{2})(?:\s*-\s*(\d{1,2}):(\d{2}))?$/.exec(at || '');
+      if (!m) return k;
+      const start = +m[1] * 60 + +m[2]; let gone = Math.max(0, (S.tick || 0) - (typeof d === 'string' ? 0 : S.chTick || 0));
+      if (m[3]) gone = Math.min(gone, (+m[3] * 60 + +m[4] - start + 1440) % 1440);      // '21:25-21:58': it never gets later than that
+      const t = start + gone;
+      return Object.assign({}, k, { time: ('0' + Math.floor(t / 60) % 24).slice(-2) + ':' + ('0' + t % 60).slice(-2) });
+    }
+    // a going clock in the room tells the time as well as a watch does
+    clockHere(c) {
+      const ids = Object.keys(this._things);
+      for (let i = 0; i < ids.length; i++) { const t = this._things[ids[i]]; if (t instanceof Clock && !t.o.stopped && (t.o.t === 'item' ? c.S.items[t.id] === 'room:' + c.P.room : t.o.room === c.P.room && (!t.o.if || c.cond(t.o.if)))) return t; }
+      return null;
     }
     inventoryText(c) {
       const S = c.S, st = c.st, mine = Object.keys(S.items).filter((id) => S.items[id] === c.me);

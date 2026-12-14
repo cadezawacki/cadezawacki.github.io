@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "2026.12.14-6",
+  "version": "2026.12.14-7",
   "modules": [
     {
       "id": "crawler",
@@ -2800,7 +2800,17 @@
         "widgets/keepers/keepers-story-numbers.js",
         "widgets/keepers/keepers-art-numbers.js",
         "widgets/keepers/keepers-story-beacon.js",
-        "widgets/keepers/keepers-art-beacon.js"
+        "widgets/keepers/keepers-art-beacon.js",
+        "widgets/keepers/keepers-catalog.js",
+        "widgets/keepers/keepers-world.js",
+        "widgets/keepers/keepers-world-ambry.js",
+        "widgets/keepers/keepers-world-practice.js",
+        "widgets/keepers/keepers-world-numbers.js",
+        "widgets/keepers/keepers-world-aurelia.js",
+        "widgets/keepers/keepers-world-beacon.js",
+        "widgets/keepers/keepers-world-deadair.js",
+        "widgets/keepers/keepers-world-linden.js",
+        "widgets/keepers/keepers-world-vigil.js"
       ]
     },
     {

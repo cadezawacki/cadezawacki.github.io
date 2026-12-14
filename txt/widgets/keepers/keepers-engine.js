@@ -2191,6 +2191,11 @@
   Game.prototype.suggest = function (pl, text) { return suggest(this, pl, text); };
   Game.prototype.chips = function (pl) { return chips(this, pl); };
   Game.prototype.view = function (pl) { return view(this, pl); };
+  // Everything a player could handle right now: [{ t: 'item' | 'feat', id, label, w }] (w: the world's own; 2 = the room itself).
+  Game.prototype.things = function (pl) {
+    var ctx = { g: this, W: this.world, S: this.state, story: this.story, me: pl, them: OTHER[pl] };
+    return scope(this.state, this.story, pl, ctx).filter(function (x) { return (x.t === 'item' || x.t === 'feat') && !x.far; }).map(function (x) { return { t: x.t, id: x.id, label: x.label, w: x.w || 0 }; });
+  };
   Game.prototype.map = function (pl) { return mapData(this, pl); };
   // The in-game time: the chapter's starting clock plus a few minutes per world-changing action.
   Game.prototype.clock = function () { return clockOf(this.state, this.story); };

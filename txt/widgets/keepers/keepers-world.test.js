@@ -442,4 +442,57 @@ s.ev('B', { type: 'join', name: 'Pip' });
   ok(g.world.place('garden').open && !g.world.place('study').open && g.world.place('garden').terrain !== g.world.place('study').terrain, 'and the terrain is guessed');
 })();
 
+// ------------------------------------------------------------------ 13. what is in reach, for the page's pickers
+(function () {
+  var g = new E.Game(STORY, { debug: true, world: DATA }), th = g.things('A');
+  ok(th.length > 3 && th.every(function (x) { return (x.t === 'item' || x.t === 'feat') && x.id && x.label; }), 'things in reach have a kind, an id and a name');
+  ok(th.some(function (x) { return x.w; }) && th.some(function (x) { return !x.w; }), 'both the story\'s things and the world\'s');
+  ok(!th.some(function (x) { return x.t === 'npc' || x.t === 'dir'; }), 'and no people or ways out');
+  var v = g.view('A');
+  ok(v.world && v.world.weather && typeof v.world.weather.label === 'string' && v.world.load && v.world.load.max > 0 && v.world.people, 'the view carries the sky, the load and what people think');
+})();
+
+// ------------------------------------------------------------------ 14. a story with no clock, and a world file that fills the gaps
+(function () {
+  var story2 = Object.assign({}, STORY, { chapters: [{ title: 'One' }] });
+  var data2 = JSON.parse(JSON.stringify(DATA));
+  data2.daypart = 'night'; data2.clock = '21:40-21:43';
+  data2.rooms.study.listen = [{ if: 'rung', say: 'the gong, still humming' }, 'a pen scratching'];
+  data2.rooms.study.smell = [{ if: 'rung', say: 'hot brass' }, 'ink and floor polish'];
+  Object.assign(data2.rooms.study.things, {
+    humbugs: { name: 'jar of humbugs', also: 'humbugs, sweets', cls: 'Food', of: 'sugar', size: [10, 10, 14], kg: 0.8, endless: true },
+    mantel_clock: { is: 'clock', name: 'mantel clock', take: false },
+    scarf: { is: 'scarf' },
+    strongbox: { name: 'strongbox', also: 'box', cls: 'Cabinet', of: 'iron', size: [30, 20, 15], kg: 8, holds: 4, lid: true, take: false, openIf: 'cellar_open' },
+    coin: { name: 'silver coin', also: 'coin', cls: 'Prop', of: 'silver', size: [2, 2, 0.2], kg: 0.01, in: 'strongbox' }
+  });
+  data2.people.edda.gift = { blotter: { say: 'Edda takes her blotter back as if it were a stray child.', att: 2 } };
+  var s = new K.Session(story2, t, { world: data2 });
+  ok(/listen: a pen scratching\./.test(txt(say(s, 'listen'))), 'a room’s sound may be rules: ' + txt(say(s, 'listen')));
+  ok(/ink and floor polish/.test(txt(say(s, 'smell'))), 'and its smell');
+  s.g.state.flags.rung = 1;
+  ok(/the gong, still humming/.test(txt(say(s, 'listen'))) && /hot brass/.test(txt(say(s, 'smell the air'))), 'and they follow the story');
+  ok(/plenty left/.test(txt(say(s, 'eat humbugs'))) && /plenty left/.test(txt(say(s, 'eat humbugs'))) && s.g.state.items.w_study_humbugs != null, 'a jar of sweets does not run out');
+  var tm = txt(say(s, 'what time is it'));
+  ok(/By the mantel clock it is 21:4[0-3]\./.test(tm), 'a going clock in the room tells the hour the world file gives: ' + tm);
+  for (var i = 0; i < 6; i++) say(s, 'take scarf'), say(s, 'drop scarf');
+  ok(/it is 21:43\./.test(txt(say(s, 'read mantel clock'))), 'which stops where it is told to: ' + txt(say(s, 'read mantel clock')));
+  var sc = txt(say(s, 'take scarf'));
+  ok(/Taken/.test(sc) && !/armful/.test(sc), 'what folds is no armful: ' + sc);
+  ok(!s.has('A', 'w_study_coin') && /shut|don’t see|can’t see/i.test(txt(say(s, 'take coin'))), 'a box the story keeps shut is shut');
+  s.g.state.flags.cellar_open = 1;
+  ok(/Taken/.test(txt(say(s, 'take coin'))) && s.has('A', 'w_study_coin'), 'and open once the story opens it');
+  s.g.state.p.A.room = 'garden';
+  ok(/can’t say closer|night/.test(txt(say(s, 'time'))) && !/By the/.test(txt(say(s, 'time'))), 'with no clock in sight, only the time of day: ' + txt(say(s, 'time')));
+  // a gift named by its own key comes before "takes it back"
+  s.g.state.p.A.room = 'study'; s.g.state.items.w_study_blotter = 'A';
+  var gv = say(s, 'give blotter to edda');
+  ok(/stray child/.test(txt(gv)), 'a gift by key is answered as written, even the person’s own: ' + txt(gv));
+  // asked what they make of you, a person says so once
+  var s2 = new K.Session(story2, t, { world: data2 });
+  say(s2, 'talk to edda'); say(s2, 'ask edda about cellar');
+  var am = say(s2, 'ask edda about me');
+  ok(am.filter(function (m) { return m.k === 'att'; }).length === 1, 'an opinion learned is told once: ' + am.map(function (m) { return m.k; }).join(','));
+})();
+
 t.done('keepers-world');

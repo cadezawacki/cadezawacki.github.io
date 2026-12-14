@@ -98,6 +98,7 @@ The key is the thing's id within the room; by default it is also its name (`pipe
 | `take: false` | stays where it is; `fixedText` says why in a sentence |
 | `in` | the key of a container in this room that it starts inside |
 | `holds`, `lid`, `open`, `locked`, `lockedText` | containers: liters it holds; has a lid; starts open; a condition that must hold to open it, and what is said otherwise |
+| `openIf` | a container the story itself opens and shuts (a drawer with a flag of its own): it is open exactly while this condition holds |
 | `carry: [kg, liters]` | bags and coats: how much more you can carry while wearing it |
 | `gives` | what carrying it lets you do: `measure weigh magnify light north cut write dig tie time far dry warmth` |
 | `under`, `behind`, `found` | what *look under*, *look behind*, *search* turn up (see Secrets) |
@@ -182,7 +183,7 @@ people: {
       tova: 'His whole face changes. Tova is his girl, he says; nine in the spring; sees more than is good for her.',
       eskil: '…'
     },
-    gift: {                                     // particular gifts, by thing key, kind or tag; '*' is anything else
+    gift: {                                     // particular gifts, by thing key or name, then kind, then tag; '*' is anything else
       tobacco: { say: 'Halvard turns the tin over twice and puts it inside his coat without a word. It is the most pleased you have seen him.', att: 20 },
       book: { say: 'Halvard holds the book at arm’s length, like a fish he means to throw back.', att: -2, keep: false }
     },
@@ -203,6 +204,8 @@ people: {
   - `secret: 1` (or `2`): kept back until the person is warm (or fond) toward the player;
     until then `deflect` is said, and the topic becomes visible so the player knows to earn it.
   - `if`: a condition for the topic to exist at all.
+- `gift`: a gift named by its own key is answered as written even when the thing is the
+  person's own (otherwise they simply take their property back and thank you).
 - `knows`: write one for every other person in the story. This is how the cast feels like
   a place where people know each other.
 - Opinions move: gifts they like (+12), thanks, compliments, bringing back what is theirs;
@@ -224,8 +227,12 @@ weather: [
   { is: 'gale', if: 'ch=1' },
   'overcast'                                    // the first rule that holds wins; end with a plain default
 ],
-daypart: 'night'                                // only for a story with no clock: day, dusk, night, dawn
+daypart: 'night',                               // only for a story with no clock: day, dusk, night, dawn
+clock: '21:40'                                  // likewise: the hour it starts at ('21:40-21:58' never gets later than
+                                                // that), or one a chapter: { 1: '21:40', 2: '23:05' }
 ```
+
+With a `clock`, a watch or any going Clock in the room tells the time, a minute passing a move.
 
 Match what the story's text says the sky is doing in each chapter.
 

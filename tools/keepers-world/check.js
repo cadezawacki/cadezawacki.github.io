@@ -181,6 +181,9 @@ rooms.forEach(function (rid) {
     var s = new K.Session(STORY, t0, { world: DATA });
     s.g.state.p.A.room = rid;
     if (st.items[tid] && s.g.state.items[tid] == null) s.g.state.items[tid] = 'room:' + rid;          // a hidden thing, found
+    // a thing that is only there on a condition is handled as if the condition held
+    var own = s.g.story.items[tid] || s.g.story.features[tid];
+    if (own && (th.o.if || (th.o.hidden && th.o.hidden !== true))) { var free = Object.assign({}, own); free.hidden = null; free.if = null; if (s.g.story.items[tid]) s.g.story.items[tid] = free; else s.g.story.features[tid] = free; }
     if (st.items[tid] && String(s.g.state.items[tid]).indexOf('in:') === 0) { var c = s.g.state.items[tid].slice(3); s.g.state.w.open[c] = 1; }
     VERBS.forEach(function (v) {
       var line = v + ' ' + th.name, before = s.g.log.length;
