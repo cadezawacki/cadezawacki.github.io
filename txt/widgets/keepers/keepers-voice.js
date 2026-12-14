@@ -4,10 +4,11 @@
  * voice of their own for each person in the story. Your partner is never
  * voiced. Two engines:
  *
- *   HD      Read Aloud's neural engine (Piper in a worker: ../tts/tts-worker.js)
- *           with ONE voice file that holds 109 speakers, so a whole cast comes
- *           from a single download (~80 MB, once; kept in Read Aloud's own
- *           cache bucket, then it works offline). Played through Web Audio.
+ *   HD      Supertonic, a neural engine that runs on this device (in a worker:
+ *           ../tts/tts-st-worker.js). Ten voices, five men and five women,
+ *           from one download (~254 MB, once; kept in Read Aloud's own cache
+ *           bucket, then it works offline). Played through Web Audio. A big
+ *           cast shares the ten, told apart by pitch.
  *   device  the browser's speechSynthesis: no download; the cast is told apart
  *           by the voices the device has, and by pitch.
  *
@@ -26,24 +27,27 @@
 (function (root) {
   'use strict';
 
-  // ---------------------------------------------------------------- the HD voice (pinned)
-  var HD_CACHE = 'cade-tts-hd-v1';   // Read Aloud's bucket (tts-worker.js)
+  // ---------------------------------------------------------------- the HD voices (pinned)
+  var HD_CACHE = 'cade-tts-hd-v1';   // Read Aloud's bucket (tts-st-worker.js)
   var ORT = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/';
-  var MODEL = 'https://huggingface.co/rhasspy/piper-voices/resolve/c10ece1aade47bb51c153c893d14e5bf8e5b7117/en/en_GB/vctk/medium/en_GB-vctk-medium';
+  var MODEL = 'https://huggingface.co/onnx-community/Supertonic-TTS-ONNX/resolve/cff123c84b0655d9d647641f1b532c3cbb8f7faa/';
+  // The voices: [name, pitch in Hz], measured from the voices themselves.
+  var SPEAKERS = [['M2', 98], ['M3', 105], ['M5', 112], ['M4', 125], ['M1', 140], ['F5', 166], ['F1', 182], ['F3', 184], ['F4', 212], ['F2', 223]];
   var FILES = {
     ort: ORT + 'ort.wasm.min.mjs', glue: ORT + 'ort-wasm-simd-threaded.mjs', wasm: ORT + 'ort-wasm-simd-threaded.wasm',
-    phon: 'https://cdn.jsdelivr.net/npm/phonemizer@1.2.1/dist/phonemizer.js',
-    model: MODEL + '.onnx', config: MODEL + '.onnx.json'
+    enc: MODEL + 'onnx/text_encoder.onnx', encData: MODEL + 'onnx/text_encoder.onnx_data',
+    den: MODEL + 'onnx/latent_denoiser.onnx', denData: MODEL + 'onnx/latent_denoiser.onnx_data',
+    dec: MODEL + 'onnx/voice_decoder.onnx', decData: MODEL + 'onnx/voice_decoder.onnx_data',
+    voices: {}
   };
-  var SIZES = { ort: 48259, glue: 20856, wasm: 11210254, phon: 1322380, model: 76952753, config: 6637 };
-  var DOWNLOAD_MB = 80;   // what it costs on the wire (the runtime travels compressed)
+  SPEAKERS.forEach(function (s) { FILES.voices[s[0]] = MODEL + 'voices/' + s[0] + '.bin'; });
+  var SIZES = { ort: 48259, glue: 20856, wasm: 11210254, enc: 433169, encData: 28426752, den: 398102, denData: 132098880, dec: 59921, decData: 101353472 };
+  var DOWNLOAD_MB = 254;  // what it costs on the wire
+  var STEPS = 3, SPEED = 1.05;   // the engine's own settings: clear, and quick to make
 
-  // The voice file's speakers: [id, pitch in Hz, loudness], measured from the
-  // voice itself. Under ~150 Hz is a man's voice, over ~160 a woman's.
-  var SPEAKERS = [[0,179,0.06],[1,235,0.054],[2,197,0.056],[3,195,0.058],[4,113,0.076],[5,131,0.078],[6,245,0.059],[7,104,0.088],[8,202,0.068],[9,134,0.073],[10,97,0.077],[11,221,0.052],[12,101,0.082],[13,89,0.056],[14,199,0.057],[15,172,0.053],[16,115,0.067],[17,195,0.064],[18,208,0.06],[19,145,0.065],[20,91,0.05],[21,200,0.042],[22,182,0.062],[23,95,0.067],[24,97,0.049],[25,139,0.025],[26,131,0.022],[27,245,0.045],[28,103,0.055],[29,98,0.033],[30,200,0.052],[31,214,0.091],[32,95,0.028],[33,206,0.028],[34,193,0.028],[35,178,0.045],[36,253,0.031],[37,199,0.056],[38,98,0.077],[39,167,0.056],[40,225,0.047],[41,179,0.056],[42,206,0.053],[43,185,0.067],[44,216,0.045],[45,175,0.08],[46,172,0.04],[47,95,0.03],[48,204,0.074],[49,242,0.058],[50,104,0.037],[51,218,0.033],[52,182,0.051],[53,206,0.081],[54,179,0.053],[55,106,0.065],[56,182,0.059],[57,115,0.067],[58,182,0.062],[59,171,0.07],[60,107,0.086],[61,103,0.046],[62,120,0.071],[63,176,0.058],[64,108,0.079],[65,178,0.044],[66,202,0.07],[67,118,0.043],[68,172,0.071],[69,124,0.051],[70,114,0.067],[71,84,0.037],[72,192,0.059],[73,210,0.058],[74,193,0.047],[75,95,0.057],[76,81,0.075],[77,179,0.074],[78,175,0.04],[79,119,0.071],[80,161,0.065],[81,119,0.067],[82,116,0.043],[83,165,0.036],[84,140,0.067],[85,176,0.06],[86,227,0.057],[87,237,0.06],[88,223,0.077],[89,202,0.075],[90,193,0.067],[91,182,0.063],[92,121,0.073],[93,103,0.067],[94,174,0.045],[95,109,0.073],[96,105,0.078],[97,87,0.072],[98,112,0.067],[99,214,0.04],[100,188,0.063],[101,184,0.041],[102,83,0.076],[103,171,0.053],[104,88,0.075],[105,117,0.059],[106,105,0.03],[107,174,0.079],[108,227,0.027]];
   var NARRATORS = [
-    { id: 'm1', sid: 4, label: 'Man', g: 'm' }, { id: 'm2', sid: 10, label: 'Man, deeper', g: 'm' },
-    { id: 'f1', sid: 3, label: 'Woman', g: 'f' }, { id: 'f2', sid: 107, label: 'Woman, lower', g: 'f' }
+    { id: 'm1', voice: 'M1', label: 'Man', g: 'm' }, { id: 'm2', voice: 'M2', label: 'Man, deeper', g: 'm' },
+    { id: 'f1', voice: 'F1', label: 'Woman', g: 'f' }, { id: 'f2', voice: 'F5', label: 'Woman, lower', g: 'f' }
   ];
   function narrator(id) { for (var i = 0; i < NARRATORS.length; i++) if (NARRATORS[i].id === id) return NARRATORS[i]; return NARRATORS[0]; }
 
@@ -58,37 +62,42 @@
     numbers: { halvard: 'ma', tova: 'fc', dagny: 'fo', eskil: 'mo', edda: 'fa', rune: 'ma' },
     practice: { mabel: 'fo', gus: 'ma', biscuit: 'x' }
   };
-  // What each kind sounds like: the pitch to look for among the speakers, how
-  // much to raise the recording (a child), and the device voice's pitch.
+  // What each kind sounds like: the pitch to look for, and the device voice's pitch.
   var KIND = {
-    mo: { hz: 92, up: 1, dp: 0.7 }, ma: { hz: 108, up: 1, dp: 0.85 }, my: { hz: 128, up: 1, dp: 1.05 },
-    fo: { hz: 172, up: 1, dp: 0.85 }, fa: { hz: 195, up: 1, dp: 1.05 }, fy: { hz: 216, up: 1, dp: 1.2 }, fc: { hz: 240, up: 1.09, dp: 1.5 }
+    mo: { hz: 96, dp: 0.7 }, ma: { hz: 112, dp: 0.85 }, my: { hz: 136, dp: 1.05 },
+    fo: { hz: 168, dp: 0.85 }, fa: { hz: 190, dp: 1.05 }, fy: { hz: 218, dp: 1.2 }, fc: { hz: 246, dp: 1.5 }
   };
+  // A voice played a little slower or faster is lower or higher: that is how
+  // ten voices make a village. (The engine is asked to speak faster or slower
+  // to match, so the pace stays the same.)
+  var SHIFTS = [1, 0.94, 1.06, 0.89, 1.11];
   function hash(s) { var h = 2166136261; s = String(s); for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 
-  // A speaker for everyone in the story: the nearest in pitch to what they
-  // are, nobody twice, never the narrator's. Pure and steady: the same story
-  // always gets the same voices. → { npcId: { sid, kind, up, dp } | null }
-  function cast(storyId, npcIds, narrSid) {
-    var table = CAST[storyId] || {}, used = {}, out = {};
-    if (narrSid != null) used[narrSid] = 1;
-    NARRATORS.forEach(function (n) { used[n.sid] = 1; });
+  // A voice for everyone in the story: the nearest in pitch to what they are,
+  // a voice of their own while there are enough to go round, and after that
+  // one shared at a different pitch. Never the narrator's as the narrator
+  // sounds. Pure and steady: the same story always gets the same voices.
+  // → { npcId: { voice, up, kind, dp } | null }
+  function cast(storyId, npcIds, narrVoice) {
+    var table = CAST[storyId] || {}, used = {}, count = {}, out = {};
+    if (narrVoice) { used[narrVoice + '@1'] = 1; count[narrVoice] = 2; }
     (npcIds || []).forEach(function (id) {
       var k = table[id];
       if (k === 'x') { out[id] = null; return; }
       if (!KIND[k]) k = ['ma', 'fa', 'mo', 'fo', 'my', 'fy'][hash(storyId + ':' + id) % 6];
-      var want = KIND[k], best = null, bd = Infinity, man = k.charAt(0) === 'm';
-      for (var pass = 0; pass < 2 && !best; pass++) {
-        for (var i = 0; i < SPEAKERS.length; i++) {
-          var s = SPEAKERS[i];
-          if (s[2] < 0.04 || (s[1] < 150) !== man) continue;   // too faint to trust; the other kind of voice
-          if (!pass && used[s[0]]) continue;
-          var d = Math.abs(s[1] - want.hz);
-          if (d < bd) { bd = d; best = s; }
-        }
-      }
-      used[best[0]] = 1;
-      out[id] = { sid: best[0], kind: k, up: want.up, dp: want.dp };
+      var want = KIND[k], best = null, bc = Infinity, sex = k.charAt(0).toUpperCase();
+      SPEAKERS.forEach(function (s) {
+        if (s[0].charAt(0) !== sex) return;
+        SHIFTS.forEach(function (r, ri) {
+          if (used[s[0] + '@' + r]) return;
+          var c = Math.abs(s[1] * r - want.hz) + ri * 5 + (count[s[0]] || 0) * 60;
+          if (c < bc) { bc = c; best = [s[0], r]; }
+        });
+      });
+      if (!best) best = [SPEAKERS[sex === 'M' ? 2 : 7][0], 1];
+      used[best[0] + '@' + best[1]] = 1;
+      count[best[0]] = (count[best[0]] || 0) + 1;
+      out[id] = { voice: best[0], up: best[1], kind: k, dp: want.dp };
     });
     return out;
   }
@@ -124,7 +133,7 @@
     }
     return out;
   }
-  // One level for every speaker (the file's speakers differ a great deal).
+  // One level for every voice.
   function level(pcm) {
     var n = pcm.length, sum = 0, peak = 0, i, v;
     if (!n) return pcm;
@@ -156,14 +165,14 @@
       return !!win && typeof win.WebAssembly === 'object' && typeof win.Worker === 'function' && typeof win.BigInt64Array === 'function' &&
         !!(win.AudioContext || win.webkitAudioContext) && !!win.caches && win.isSecureContext !== false;
     }
-    function recast() { people = cast(storyId, npcIds, narrator(P.narrator).sid); }
+    function recast() { people = cast(storyId, npcIds, narrator(P.narrator).voice); }
 
     // ---- HD: the worker
     function checkCached() {
       if (!win || !win.caches) return;
       win.caches.has(HD_CACHE).then(function (has) {
         if (!has) return false;
-        return win.caches.open(HD_CACHE).then(function (c) { return c.match(FILES.model); }).then(function (r) { return !!r; });
+        return win.caches.open(HD_CACHE).then(function (c) { return c.match(FILES.decData); }).then(function (r) { return !!r; });
       }).then(function (ok) {
         if (dead) return;
         hd.cached = !!ok; changed();
@@ -220,13 +229,13 @@
     }
 
     // ---- the line of things to say
-    // u: { id, gen, who, text, hd, sid, up, dp, g, buf, sent, done }
+    // u: { id, gen, who, text, hd, voice, up, dp, g, buf, sent, done }
     function got(id, pcm, rate) {
       for (var i = 0; i < queue.length; i++) {
         var u = queue[i];
         if (u.id !== id) continue;
         if (!pcm || !pcm.length) { queue.splice(i, 1); break; }
-        u.buf = level(pcm); u.rate = rate || 22050;
+        u.buf = level(pcm); u.rate = rate || 44100;
         break;
       }
       pump();
@@ -238,7 +247,7 @@
         queue.forEach(function (u) {
           if (!u.hd || u.sent) return;
           u.sent = true;
-          hd.worker.postMessage({ type: 'synth', id: u.id, text: u.text, lengthScale: u.up, sid: u.sid });
+          hd.worker.postMessage({ type: 'synth', id: u.id, text: u.text, voice: u.voice, steps: STEPS, speed: SPEED / (u.up || 1) });
         });
       }
       // play what's at the front
@@ -323,14 +332,14 @@
       if (dead) return;
       var isNarr = who == null;
       if (isNarr ? !P.narr : !P.chars) return;
-      var n = narrator(P.narrator), p = isNarr ? { sid: n.sid, up: 1, dp: 1, kind: n.g + 'a' } : people[who];
+      var n = narrator(P.narrator), p = isNarr ? { voice: n.voice, up: 1, dp: 1, kind: n.g + 'a' } : people[who];
       if (!isNarr && p === undefined) { npcIds.push(who); recast(); p = people[who]; }
       if (!p) return;
       // HD when it's running, or about to be (starting from this device's copy takes a moment;
-      // a first download takes minutes, and the device's voices fill in meanwhile)
+      // a first download takes a good while, and the device's voices fill in meanwhile)
       var useHd = P.engine === 'hd' && supported() && (hd.state === 'ready' || (hd.state === 'loading' && hd.cached));
       split(text).forEach(function (s) {
-        queue.push({ id: 'k' + (++seq), gen: gen, who: isNarr ? null : who, text: s, hd: useHd, sid: p.sid, up: p.up || 1, dp: p.dp || 1, g: p.kind.charAt(0) });
+        queue.push({ id: 'k' + (++seq), gen: gen, who: isNarr ? null : who, text: s, hd: useHd, voice: p.voice, up: p.up || 1, dp: p.dp || 1, g: p.kind.charAt(0) });
       });
       pump();
     }
@@ -371,7 +380,7 @@
     };
   }
 
-  var api = { create: create, cast: cast, clean: clean, split: split, level: level, NARRATORS: NARRATORS, CAST: CAST, SPEAKERS: SPEAKERS, KIND: KIND };
+  var api = { create: create, cast: cast, FILES: FILES, clean: clean, split: split, level: level, NARRATORS: NARRATORS, CAST: CAST, SPEAKERS: SPEAKERS, KIND: KIND };
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (root) root.__KeepersVoice = api;
 })(typeof window !== 'undefined' ? window : null);
