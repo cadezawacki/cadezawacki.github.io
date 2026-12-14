@@ -105,9 +105,14 @@
   }
 
   // ---------------------------------------------------------------- the words
-  // What's written, as it should be said: no emphasis marks, no layout.
+  // An aside to the player, a whole sentence or more in brackets ("(Type *read
+  // orders*. Type *help* for what else you can do.)"), is for the eye, not the
+  // ear. A few words in brackets inside a sentence are part of it, and stay.
+  var ASIDE = /(^|[.!?…:;—–]["”’'*]*\s+|\n\s*)(?:\([^()]*[.!?…]["”’'*]*\)(?=\s|$)\s*)+/g;
+  // What's written, as it should be said: no asides, no emphasis marks, no layout.
   function clean(t) {
     return String(t == null ? '' : t)
+      .replace(ASIDE, '$1')
       .replace(/\*([^*\n]+)\*/g, '$1').replace(/[*_#]+/g, ' ')
       .replace(/\s*\n+\s*/g, '. ').replace(/([.!?…:;,]["”’']?)\s*\.\s/g, '$1 ')
       .replace(/\s+/g, ' ').trim();
@@ -167,7 +172,7 @@
     var win = root, P = { narr: false, chars: false, engine: 'hd', narrator: 'm1' };
     var storyId = '', people = {}, npcIds = [];
     var gen = 0, seq = 0, queue = [], speaking = false, dead = false;
-    var hd = { worker: null, state: 'idle', loaded: 0, total: 0, error: '', cached: false, stall: 0 };
+    var hd = { worker: null, state: 'idle', loaded: 0, total: 0, error: '', cached: false, checked: false, stall: 0 };
     var ac = null, gainNode = null, nextT = 0, live = [], lastWho;
 
     function changed() { if (opts.onChange) { try { opts.onChange(); } catch (e) { /* ignore */ } } }
@@ -185,7 +190,7 @@
 
     // ---- HD: the worker
     function checkCached() {
-      if (!win || !win.caches) return;
+      if (!win || !win.caches) { hd.checked = true; return; }
       win.caches.has(HD_CACHE).then(function (has) {
         if (!has) return [false, false];
         return win.caches.open(HD_CACHE).then(function (c) {
@@ -196,13 +201,19 @@
             return [!!r[0], old.length > 0];
           });
         });
-      }).then(function (r) {
+      }).then(function (r) { return r; }, function () { return [false, false]; }).then(function (r) {
         if (dead) return;
-        hd.cached = r[0]; changed();
+        hd.cached = r[0]; hd.checked = true; changed();
         // It's here already: just start it. And whoever had downloaded the
         // voices these replace gets these without being asked again.
         if (on() && P.engine === 'hd' && (r[0] || r[1])) load();
-      }, function () { /* ignore */ });
+        // Not here: what was waiting to find out is said by the device instead.
+        if (!hd.cached) toDevice();
+      });
+    }
+    function toDevice() {
+      queue.forEach(function (u) { if (u.hd && !u.buf && !u.playing) u.hd = false; });
+      pump();
     }
     function watch() {
       clearTimeout(hd.stall);
@@ -215,8 +226,7 @@
       if (hd.worker) { try { hd.worker.terminate(); } catch (e) { /* ignore */ } }
       hd.worker = null; hd.state = 'error'; hd.error = msg || 'failed to load';
       // whatever was waiting on it is said by the device instead
-      queue.forEach(function (u) { if (u.hd && !u.buf) u.hd = false; });
-      changed(); pump();
+      changed(); toDevice();
       if (opts.onError) { try { opts.onError(hd.error); } catch (e) { /* ignore */ } }
     }
     function load() {
@@ -229,7 +239,7 @@
         var m = e.data || {};
         watch();
         if (m.type === 'progress') { hd.loaded = m.loaded; hd.total = m.total; changed(); }
-        else if (m.type === 'ready') { hd.state = 'ready'; hd.cached = true; clearTimeout(hd.stall); changed(); }
+        else if (m.type === 'ready') { hd.state = 'ready'; hd.cached = true; clearTimeout(hd.stall); changed(); pump(); }   // and say what was waiting for it
         else if (m.type === 'error') fail(m.message);
         else if (m.type === 'audio') got(m.id, m.pcm, m.sampleRate);
         else if (m.type === 'synth-error') got(m.id, null, 0);
@@ -361,8 +371,9 @@
       if (!isNarr && p === undefined) { npcIds.push(who); recast(); p = people[who]; }
       if (!p) return;
       // HD when it's running, or about to be (starting from this device's copy takes a moment;
-      // a first download takes a minute or more, and the device's voices fill in meanwhile)
-      var useHd = P.engine === 'hd' && supported() && (hd.state === 'ready' || (hd.state === 'loading' && hd.cached));
+      // a first download takes a minute or more, and the device's voices fill in meanwhile),
+      // or when it isn't known yet whether this device has it: a story's first lines wait for that
+      var useHd = P.engine === 'hd' && supported() && (hd.state === 'ready' || (hd.state === 'loading' && hd.cached) || (hd.state === 'idle' && !hd.checked));
       split(text).forEach(function (s) {
         queue.push({ id: 'k' + (++seq), gen: gen, who: isNarr ? null : who, text: s, hd: useHd, sid: p.sid, ls: p.ls || 1, dp: p.dp || 1, g: p.kind.charAt(0) });
       });

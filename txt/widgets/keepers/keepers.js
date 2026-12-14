@@ -289,7 +289,7 @@
         workerUrl: BASE + '../tts/tts-worker.js?v=5',
         onChange: voPaint,
         // the music steps back while somebody is speaking
-        onSpeaking: function (on) { VO_ON = on; if (AU) AU.setVolume('music', prefs().music * (on ? 0.4 : 1)); },
+        onSpeaking: function (on) { VO_ON = on; if (AU) AU.setVolume('music', prefs().music * (on ? 0.4 : 1)); if (!on && G && G.voQuiet) G.voQuiet(); },
         onError: function (msg) { toast('HD voices unavailable — ' + (navigator.onLine === false ? 'they need one download while online' : msg), 'error'); }
       });
       VO.set({ narr: p.narr === 'on', chars: p.chars === 'on', engine: p.voice, narrator: p.narrator });
@@ -916,7 +916,7 @@
     st.wide = !!(mq && mq.matches);
     if (st.wide) st.pane = 'map';
 
-    el.className = 'kp kp-game' + (solo ? ' is-solo' : '') + (e.local ? ' is-local' : '') + (fsIs() ? ' is-fs' : '');
+    el.className = 'kp kp-game' + (solo ? ' is-solo' : '') + (e.local ? ' is-local' : '') + (fsIs() ? ' is-fs' : '') + (prefs().narr === 'on' ? ' is-narr' : '');
     el.onclick = null;
     el.innerHTML =
       '<div class="kp-top">' + ib('lobby', 'back', 'Your stories') +
@@ -963,6 +963,24 @@
         case 'chapter': VO.say(null, (m.ch ? 'Chapter ' + m.ch + '. ' : '') + m.text + '.' + (m.sub ? ' ' + m.sub : '')); break;
         case 'npc': if (story.npcs[m.npc]) VO.say(m.npc, m.text); break;
       }
+    }
+    // A narrated passage carries a small speaker (while the narrator is on):
+    // it reads the passage again, or, tapped while that is being read, stops.
+    function aloud(t) { var KV = window.__KeepersVoice; return KV ? KV.clean(t) : ''; }
+    function sayBtn() { return '<button type="button" class="kp-say" data-do="say" aria-label="Hear this again" title="Hear this again">' + icon('sound', 15) + '</button>'; }
+    function saying(b) {
+      if (st.saying) st.saying.classList.remove('is-on');
+      st.saying = b || null;
+      if (b) b.classList.add('is-on');
+    }
+    function replay(b) {
+      var row = b.closest('[data-mi]'), m = row && game.msgsFor(pl)[+row.getAttribute('data-mi')];
+      if (!m || !VO || !VO.on()) return;
+      var stop = st.saying === b && VO_ON;
+      VO.stop();
+      if (stop) return;
+      VO.unlock(); VO.preview(m.text);
+      if (VO_ON) saying(b);
     }
 
     // ---------------------------------------------------------- names, colors
@@ -1187,6 +1205,7 @@
       else if (a === 'pane') showPane(v);
       else if (a === 'insert') { setInput(v); }
       else if (a === 'end') openEnd();
+      else if (a === 'say') replay(b);
     });
     // Scrolling: a long reply stops with its first line (usually your command)
     // at the top instead of running past it to the end; "More below" shows
@@ -1225,7 +1244,10 @@
         case 'room':
           if (m.why === 'pass') return { el: h('div', 'kp-m kp-pass', '<span>' + icon('right', 12) + '</span> ' + esc(m.text)) };
           return { el: h('div', 'kp-m kp-room', esc(m.text)) };
-        case 'narr': d = h('div', 'kp-m kp-narr' + (m.clue ? ' is-clue' : '')); return { el: d, text: m.text };
+        case 'narr':
+          d = h('div', 'kp-m kp-narr' + (m.clue ? ' is-clue' : ''));
+          if (m.vo && aloud(m.text)) { d.innerHTML = '<span></span>' + sayBtn(); return { el: d, node: d.firstChild, text: m.text }; }
+          return { el: d, text: m.text };
         case 'meta': d = h('div', 'kp-m kp-meta'); return { el: d, text: m.text };
         case 'npc': {
           var npc = story.npcs[m.npc] || { name: m.npc };
@@ -1250,7 +1272,7 @@
           return { el: h('div', 'kp-m kp-chapter', '<span class="kp-micro">' + (chn ? 'Chapter ' + chn : 'Prologue') + '</span><b>' + esc(m.text) + '</b>' + (m.sub ? '<span class="kp-muted">' + esc(m.sub) + '</span>' : '')) };
         }
         case 'hint': d = h('div', 'kp-m kp-hint', '<span class="kp-micro">Hint ' + m.tier + ' of ' + m.of + '</span><div></div>'); return { el: d, node: d.lastChild, text: m.text };
-        case 'tell': d = h('div', 'kp-m kp-tell', '<span class="kp-tell-i">' + icon('eye', 16) + '</span><div></div>'); return { el: d, node: d.lastChild, text: m.text };
+        case 'tell': d = h('div', 'kp-m kp-tell', '<span class="kp-tell-i">' + icon('eye', 16) + '</span><div></div>' + (aloud(m.text) ? sayBtn() : '')); return { el: d, node: d.querySelector('div'), text: m.text };
         case 'puzzle': return { el: h('div', 'kp-m kp-pzmsg', '<button type="button" data-do="puzzle" data-v="' + esc(m.pid) + '">' + icon('grid', 16) + '<span><span class="kp-micro">' + (S().solved[m.pid] ? 'Solved' : 'Puzzle') + '</span><b>' + esc(m.text) + '</b></span></button>') };
         case 'solved': return { el: h('div', 'kp-m kp-solvedmsg', icon('check', 14) + ' <span>Solved — <b>' + esc(m.text) + '</b>' + (m.by !== pl ? ' (by ' + esc(nameOf(m.by)) + ')' : '') + '</span>') };
         case 'turn': return { el: h('div', 'kp-m kp-turnmsg', esc(m.text)) };
@@ -2528,7 +2550,9 @@
       },
       myName: function () { return nameOf(pl); },
       rename: function (v) { v = String(v || '').replace(/\s+/g, ' ').trim().slice(0, 24); if (v) send({ type: 'name', name: v }); },
+      voQuiet: function () { saying(null); },
       prefsChanged: function () {
+        el.classList.toggle('is-narr', prefs().narr === 'on');
         if (ui.pane && ui.pane._cur) { ui.pane._cur._sig = ''; renderPane(); }
         kb.pref = prefs().keys; kb.tucked = true; syncKeys();
         ui.compass._sig = null; renderCompass();

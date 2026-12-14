@@ -74,6 +74,24 @@ test('text is said as written, without its marks', function () {
   assert.strictEqual(V.clean('The Front Office\nA small room'), 'The Front Office. A small room');
 });
 
+test('asides to the player, whole sentences in brackets, are not said', function () {
+  assert.strictEqual(V.clean('The island comes up out of the gray like something surfacing.\n(Type *read orders*. Type *help* for what else you can do.)'), 'The island comes up out of the gray like something surfacing.');
+  assert.strictEqual(V.clean('It’s in your bag now. (The Bag tab shows the same.) Now put it down.'), 'It’s in your bag now. Now put it down.');
+  assert.strictEqual(V.clean('“Go on.” (Or *l*.) (Try: set dial to …)'), '“Go on.”');
+  assert.deepStrictEqual(V.split('(The ways out are listed at the end of a *look*.)'), []);
+  // a few words in brackets inside a sentence are part of it
+  assert.strictEqual(V.clean('Marge (your partner) waves. It says CAKE! (Mabel)'), 'Marge (your partner) waves. It says CAKE! (Mabel)');
+  // every such aside in every story goes, and nothing else does
+  var K = global.__KeepersStories, n = 0;
+  (function walk(o) {
+    if (typeof o === 'string') {
+      var m = o.match(/\((?:Type|type) [^()]*\)/g);
+      (m || []).forEach(function (a) { n++; assert.ok(V.clean(o).indexOf(a.replace(/\*/g, '').slice(1, 12)) < 0, a); });
+    } else if (o && typeof o === 'object') Object.keys(o).forEach(function (k) { walk(o[k]); });
+  })(K);
+  assert.ok(n >= 6);
+});
+
 test('split gives sentences, never longer than the limit, and nothing empty', function () {
   assert.deepStrictEqual(V.split('Ding! The bell is louder than it has any right to be.'), ['Ding!', 'The bell is louder than it has any right to be.']);
   var long = new Array(30).join('the lamp was turning, and the sea was loud; ') + 'and that was all.';
