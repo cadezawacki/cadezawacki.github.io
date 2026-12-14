@@ -25,9 +25,11 @@
  *   var V = __KeepersVoice.create({ workerUrl, recUrl, onChange(), onSpeaking(bool), onError(msg) });
  *   V.set({ narr: bool, chars: bool, engine: 'hd'|'device', narrator: 'm1' })
  *   V.story(storyId, [npcId, …])      who is in this story (casts the voices)
- *   V.say(who, text)                  who: null for the narrator, or an npc id
+ *   V.say(who, text, names)           who: null for the narrator, or an npc id; names: { me, them },
+ *                                     the players' names, for a line that has one in it
  *   __KeepersVoice.lineOf(msg, npcs)  what a message of the story says aloud: { who, text } or null
  *   __KeepersVoice.key(who, text)     the name a line's recording goes by
+ *   __KeepersVoice.unname(text, me, them)  a line that names a player, as it is recorded ("you", "your partner")
  *   V.stop()                          drop everything being said or waiting
  *   V.unlock()                        call inside a tap (browsers ask for one)
  *   V.download() · V.hd() → { supported, cached, state: 'idle'|'loading'|'ready'|'error', loaded, total, error }
@@ -86,12 +88,34 @@
   // ---------------------------------------------------------------- recorded lines
   // The stories whose lines are recorded, and the version of each one's list
   // (vo/<story>/index.json: { clips: { <key>: <file> } }, each file an mp3).
-  var REC = { numbers: 1 };
+  var REC = { numbers: 1, ambry: 1, practice: 1 };
   var REC_CACHE = 'cade-keepers-vo-v1';   // kept apart, so an update of the app doesn't fetch them again
   function hash2(s) { var h = 5381; s = String(s); for (var i = 0; i < s.length; i++) h = (Math.imul(h, 33) ^ s.charCodeAt(i)) | 0; return h >>> 0; }
   function b36(n) { return ('000000' + n.toString(36)).slice(-7); }
   // The name a line's recording goes by: who says it, and the words as spoken.
   function key(who, text) { var s = (who || '') + '|' + clean(text); return b36(hash(s)) + b36(hash2(s)); }
+  // A line with a player's name in it is recorded once for everybody: with
+  // "you" where it names whoever it is shown to, and "your partner" where it
+  // names the other ("Kit’s postcard" → "your partner’s postcard"). This is
+  // that wording, for a line shown to `me` whose partner is `them`; the game
+  // and the recording tools both go by it.
+  function unname(text, me, them) {
+    var s = String(text == null ? '' : text), M = '\u0001';
+    function put(name, word, own, alone) {
+      name = String(name == null ? '' : name).trim();
+      if (name.length < 2 || name.indexOf(M) >= 0) return;
+      var n = '(^|[^A-Za-z0-9\u0001])' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      s = s.replace(new RegExp(n + '[’\']s(?![A-Za-z0-9])(?=\\s+[A-Za-z])', 'g'), '$1' + M + own)
+        .replace(new RegExp(n + '[’\']s(?![A-Za-z0-9])', 'g'), '$1' + M + alone)
+        .replace(new RegExp(n + '(?![A-Za-z0-9])', 'g'), '$1' + M + word);
+    }
+    put(them, 'your partner', 'your partner’s', 'your partner’s');
+    if (me !== them) put(me, 'you', 'your', 'yours');
+    if (s.indexOf(M) < 0) return s;
+    // a capital where a sentence starts
+    return s.replace(/(^|[.!?…]["”’'*)]*\s+|\n\s*)(["“‘'*(]*)\u0001y/g, '$1$2Y').replace(/\u0001/g, '');
+  }
+
   // What a message of the story says aloud, and who says it (null: the
   // narrator); null for one that isn't read. The game and the recording tools
   // both go by this, so what is recorded is what is said.
@@ -323,7 +347,7 @@
         rec.clips = j && j.clips && typeof j.clips === 'object' ? j.clips : null;
         rec.state = rec.clips ? 'ready' : 'none';
         var held = rec.held; rec.held = [];
-        held.forEach(function (h) { if (h[2] === gen) say(h[0], h[1]); });
+        held.forEach(function (h) { if (h[2] === gen) say(h[0], h[1], h[3]); });
         pump();
         if (rec.clips) recSweep(base, rec.clips);
       };
@@ -473,13 +497,15 @@
       return true;
     }
 
-    function say(who, text) {
+    // `names` ({ me, them }: the players' names, as this line's reader knows them)
+    // lets a line that names a player be found under its recorded wording
+    function say(who, text, names) {
       if (dead) return;
       var isNarr = who == null;
       if (isNarr ? !P.narr : !P.chars) return;
       // not known yet whether the story has this line recorded: it waits to find out
-      if (rec.state === 'loading') { rec.held.push([who, text, gen]); setSpeaking(true); return; }
-      var file = rec.clips && rec.clips[key(who, text)];
+      if (rec.state === 'loading') { rec.held.push([who, text, gen, names]); setSpeaking(true); return; }
+      var file = rec.clips && (rec.clips[key(who, text)] || (names && rec.clips[key(who, unname(text, names.me, names.them))]));
       if (file) {
         var u = { id: 'k' + (++seq), gen: gen, who: isNarr ? null : who, text: text, rec: file };
         queue.push(u); recFetch(u);
@@ -528,7 +554,7 @@
       on: on,
       download: function () { if (hd.state === 'idle' || hd.state === 'error') load(); },
       hd: function () { return { supported: supported(), cached: hd.cached, state: hd.state, loaded: hd.loaded, total: hd.total, error: hd.error, mb: DOWNLOAD_MB }; },
-      preview: function (text) { stop(); say(null, text); },
+      preview: function (text, names) { stop(); say(null, text, names); },
       rec: function () { return { state: rec.state, n: rec.clips ? Object.keys(rec.clips).length : 0 }; },
       destroy: function () {
         stop(); dead = true;
@@ -539,7 +565,7 @@
     };
   }
 
-  var api = { create: create, cast: cast, FILES: FILES, clean: clean, split: split, level: level, NARRATORS: NARRATORS, CAST: CAST, SPEAKERS: SPEAKERS, KIND: KIND, REC: REC, key: key, lineOf: lineOf };
+  var api = { create: create, cast: cast, FILES: FILES, clean: clean, split: split, level: level, NARRATORS: NARRATORS, CAST: CAST, SPEAKERS: SPEAKERS, KIND: KIND, REC: REC, key: key, lineOf: lineOf, unname: unname };
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (root) root.__KeepersVoice = api;
 })(typeof window !== 'undefined' ? window : null);

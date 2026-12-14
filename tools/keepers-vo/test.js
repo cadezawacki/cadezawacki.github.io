@@ -40,6 +40,25 @@ test('every script says the game’s own words, line for line', function () {
   });
 });
 
+test('a line that names the players is listed as “you” and “your partner”, and by name where the partner is the story’s own', function () {
+  var linesOf = require('./lines.js').linesOf;
+  var has = function (list, re) { return list.filter(function (l) { return re.test(l.said); }).length; };
+  var a = linesOf('ambry'), p = linesOf('practice');
+  assert.strictEqual(has(a, /green for you, red for your partner\./), 1);
+  assert.strictEqual(has(a, /green for your partner, red for you\./), 1);
+  assert.strictEqual(has(p, /^Now go and find Sam\./), 1);            // played alone, the partner is Sam
+  assert.strictEqual(has(p, /^Now go and find your partner\./), 1);
+  assert.strictEqual(has(p, /^Your partner is here\./), 1);           // said to the second trainee: never Sam
+  assert.strictEqual(has(p, /^Sam is here\./), 0);
+  assert.strictEqual(has(p, /You’re Sam/), 0);                        // the practice partner's own side is nobody's to hear
+  // every wording of a lesson built in code is there, for whoever hears it
+  assert.strictEqual(has(p, /It’s where you left it, in the /), 10);
+  [a, p].forEach(function (list) {
+    assert.strictEqual(list.named.length, 0);
+    list.forEach(function (l) { assert.ok(!/[{}]|Aqxa|Bqxb|Robin|\bKit\b|Reporter (One|Two)|\bBea\b/.test(l.said), l.said); });
+  });
+});
+
 test('everyone who speaks in a script has a voice', function () {
   stories.forEach(function (id) {
     var c = CAST[id];

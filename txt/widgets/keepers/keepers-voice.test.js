@@ -170,6 +170,23 @@ test('a recorded line is found by who says it and what is said, whatever its mar
   assert.strictEqual(V.lineOf({ k: 'you', text: 'look' }, npcs), null);
 });
 
+test('a line that names a player is recorded with “you” and “your partner” in the names’ place', function () {
+  assert.strictEqual(V.unname('Kit looks up from behind a heap of parcels.', 'Robin', 'Kit'), 'Your partner looks up from behind a heap of parcels.');
+  assert.strictEqual(V.unname('Say hello to Kit: type *"hello*. (Kit is north.)', 'Robin', 'Kit'), 'Say hello to your partner: type *"hello*. (Your partner is north.)');
+  assert.strictEqual(V.unname('That’s Kit’s. Kit’s name is on it.', 'Robin', 'Kit'), 'That’s your partner’s. Your partner’s name is on it.');
+  assert.strictEqual(V.unname('That’s Kit’s. Kit’s name is on it.', 'Kit', 'Robin'), 'That’s yours. Your name is on it.');
+  assert.strictEqual(V.unname('green for Reporter One, red for Bea.', 'Bea', 'Reporter One'), 'green for your partner, red for you.');
+  assert.strictEqual(V.unname('First line.\nKit is here.', 'Robin', 'Kit'), 'First line.\nYour partner is here.');
+  // whole names only, as written; a line that names nobody is left as it is
+  assert.strictEqual(V.unname('Beatrix kits out the Kitchenette.', 'Bea', 'Kit'), 'Beatrix kits out the Kitchenette.');
+  assert.strictEqual(V.unname('A watcher catches a lie.', 'A', 'B'), 'A watcher catches a lie.');
+  assert.strictEqual(V.unname('Nothing.', '', null), 'Nothing.');
+  // two players of one name: the partner
+  assert.strictEqual(V.unname('Trainee is here.', 'Trainee', 'Trainee'), 'Your partner is here.');
+  // a name with marks of its own
+  assert.strictEqual(V.unname('J.R. (the 2nd) has it.', 'x', 'J.R. (the 2nd)'), 'Your partner has it.');
+});
+
 test('a story listed as recorded has its list, and every clip the list names', function () {
   var fs = require('fs'), path = require('path');
   Object.keys(V.REC).forEach(function (id) {
@@ -250,7 +267,7 @@ testLater('a recorded line is played from its clip, and anything else is spoken'
     assert.strictEqual(speaking[speaking.length - 1], false);
     // a story with nothing recorded asks for no list
     var n = win.fetched.length;
-    v.story('practice', []);
+    v.story('linden', []);
     assert.strictEqual(v.rec().state, 'none');
     v.say(null, 'Hello.');
     return later(10).then(function () {
@@ -258,6 +275,36 @@ testLater('a recorded line is played from its clip, and anything else is spoken'
       assert.strictEqual(win.spoken[win.spoken.length - 1], 'Hello.');
       v.destroy();
     });
+  });
+});
+
+testLater('a line with a player’s name in it is played from its recording, by name or not', function () {
+  var files = {};
+  var win = pretend(files), W = voiceIn(win);
+  files['vo/practice/index.json'] = JSON.stringify({ clips: (function () {
+    var c = {};
+    c[W.key('mabel', 'Now go and find Sam.')] = 'aaaaaaaaaa';
+    c[W.key('mabel', 'Now go and find your partner.')] = 'bbbbbbbbbb';
+    c[W.key(null, 'Your partner is here.')] = 'cccccccccc';
+    return c;
+  })() });
+  files['vo/practice/aaaaaaaaaa.mp3'] = ''; files['vo/practice/bbbbbbbbbb.mp3'] = ''; files['vo/practice/cccccccccc.mp3'] = '';
+  W.REC.practice = 1;
+  var v = W.create({ recUrl: 'vo/' });
+  v.set({ narr: true, chars: true, engine: 'device' });
+  v.story('practice', ['mabel']);
+  v.say('mabel', 'Now go and find Sam.', { me: 'Robin', them: 'Sam' });      // recorded by name
+  return later(20).then(function () {
+    v.say('mabel', 'Now go and find Kit.', { me: 'Robin', them: 'Kit' });    // recorded as "your partner"
+    v.say(null, 'Kit is here.', { me: 'Robin', them: 'Kit' });
+    v.say(null, 'Robin is here.', { me: 'Robin', them: 'Kit' });             // "You is here." was never recorded
+    v.say('mabel', 'Now go and find Kit.');                                  // nobody's names given
+    return later(40);
+  }).then(function () {
+    assert.deepStrictEqual(win.fetched.slice(1), ['vo/practice/aaaaaaaaaa.mp3', 'vo/practice/bbbbbbbbbb.mp3', 'vo/practice/cccccccccc.mp3']);
+    assert.strictEqual(win.started.length, 3);
+    assert.deepStrictEqual(win.spoken, ['Robin is here.', 'Now go and find Kit.']);
+    v.destroy();
   });
 });
 

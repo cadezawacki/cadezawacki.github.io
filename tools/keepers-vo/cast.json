@@ -10,5 +10,39 @@
       "edda": { "id": "jv41DhCf464zw0TI7I1w", "name": "Imogen - Warm, Natural, and Expressive" },
       "tova": { "id": "nDJIICjR9zfJExIFeSCN", "name": "Emmaline - young British girl" }
     }
+  },
+  "ambry": {
+    "model": "eleven_v4",
+    "language": "en",
+    "voices": {
+      "narrator": { "id": "pFQStpMdprGFILRDrWR2", "name": "Nathaniel - Deep, Meditative and Mellow" },
+      "beatrix": { "id": "kkPJzQOWz2Oz9cUaEaQd", "name": "Beatrice - Mature, Gentle and Engaging" },
+      "ansel": { "id": "UzI1NsMEV3ni5JRkRSls", "name": "Alistair – Cultured and Articulate" },
+      "ida": { "id": "RU8huomG1ebFQW6nNko3", "name": "Maria – Manchester Literary Narrator" },
+      "margit": { "id": "pbVD3LqiqlzGqszOvKuT", "name": "Lydia" },
+      "odile": { "id": "wXZKk4EhEzHawTjXbicB", "name": "Andrea - gravitas and authority" },
+      "wren": { "id": "gyeuMTz1KvJp8hqXmFe9", "name": "Michelle Queen" },
+      "jonas": { "id": "jhBzyKbsdeM6F66SZCaK", "name": "Sterling - Steady and Resonant" },
+      "bram": { "id": "yZ3w1DL4ZAxIdOscv2t8", "name": "Wilf – Cheerful, Quirky and Northern" },
+      "maud": { "id": "xIzR6egd3S3LJZbVW0c1", "name": "Nana Margaret - Little Old Lady, Clear" },
+      "pell": { "id": "MjEQaRiSe6jP1b0vagRU", "name": "Fin - energetic, fun Irish character" },
+      "clementine": { "id": "lYz97gZSO1IVncLkczs4", "name": "Canny - Geordie lass character" },
+      "otto": { "id": "L1aJrPa7pLJEyYlh3Ilq", "name": "Oliver Haddington" },
+      "hester": { "id": "r3jX8PdCqoCV8ddsyMEg", "name": "Iona - Warm, Natural Scottish Female" },
+      "silas": { "id": "ZvSvMrn8PUoT10rsf371", "name": "Jack Smith - Pirate Storyteller" },
+      "nell": { "id": "rdEILoSxdT6xKDZ56abJ", "name": "Isla Wilde" },
+      "fitz": { "id": "bTrXJpbeuC5KgriLhQeC", "name": "Peter" },
+      "lark": { "id": "Dv0imA9dz7hAhjUC6mwS", "name": "Katie - Yorkshire Natural androgynous" },
+      "tamsin": { "id": "3bMMFnv44fDwVPsFtKwZ", "name": "Elowen - Sassy, Playful Elf" }
+    }
+  },
+  "practice": {
+    "model": "eleven_v4",
+    "language": "en",
+    "voices": {
+      "narrator": { "id": "pFQStpMdprGFILRDrWR2", "name": "Nathaniel - Deep, Meditative and Mellow" },
+      "mabel": { "id": "8N2ng9i2uiUWqstgmWlH", "name": "Beth - gentle and nurturing" },
+      "gus": { "id": "GrVxA7Ub86nJH91Viyiv", "name": "James - English Story Teller" }
+    }
   }
 }
