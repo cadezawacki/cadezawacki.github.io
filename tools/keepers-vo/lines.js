@@ -1,0 +1,205 @@
+/* Every line a Keepers story can say aloud: the list its recordings are made from.
+ *
+ *   node tools/keepers-vo/lines.js <story>            a summary
+ *   node tools/keepers-vo/lines.js <story> --json     the lines, as JSON
+ *   require('./lines.js').linesOf('<story>')          → [{ key, who, text, said, from }]
+ *
+ * `who` is null for the narrator, or a character's id. `text` is the line as
+ * the game holds it, `said` what is spoken of it (no asides, no emphasis
+ * marks), and `key` the name its recording goes by (keepers-voice.js: key()).
+ *
+ * The list is put together three ways, and each line is kept once:
+ *   story  the story's own text, cut into narration and speech as the engine
+ *          cuts it, and kept where the engine would have it read aloud
+ *   play   whatever the story's test playthroughs make the game say (this
+ *          catches text a story builds in code: a confession, an ending)
+ *   probe  at every step of those playthroughs: greeting, asking (watched and
+ *          not) and showing things to whoever is in the room
+ * A line with a player's name in it can't be recorded ahead of time; those are
+ * counted and left to the game's own voices. */
+'use strict';
+var path = require('path');
+var DIR = path.join(__dirname, '..', '..', 'txt', 'widgets', 'keepers') + path.sep;
+var KV = require(DIR + 'keepers-voice.js');
+
+function storyFile(id) { return DIR + (id === 'ambry' ? 'keepers-story.js' : 'keepers-story-' + id + '.js'); }
+function arr(x) { return x == null ? [] : Array.isArray(x) ? x : [x]; }
+
+function linesOf(id, opts) {
+  opts = opts || {};
+  var E = require(DIR + 'keepers-engine.js');
+  var STORY = require(storyFile(id));
+  var npcs = STORY.npcs || {};
+  var out = new Map(), named = new Map();
+
+  function add(who, text, from) {
+    text = String(text == null ? '' : text);
+    var said = KV.clean(text);
+    if (!said || !/[A-Za-z0-9]/.test(said)) return;
+    if (/\{(me|them|A|B|Me|Them|npc|it|It)\}/.test(text)) { named.set((who || '') + '|' + said, { who: who, said: said, from: from }); return; }
+    var key = KV.key(who, text), e = out.get(key);
+    if (e && (e.who !== who || e.said !== said)) throw new Error('two lines share the key ' + key + ': ' + JSON.stringify([e.said, said]));
+    if (e) { if (e.from.indexOf(from) < 0) e.from.push(from); }
+    else out.set(key, { key: key, who: who, text: text, said: said, from: [from] });
+  }
+  function msg(m, from) { var l = KV.lineOf(m, npcs); if (l) add(l.who, l.text, from); }
+
+  // ---- 1. the story's own text
+  // a text as the engine's emit() cuts it; `scene`: its narration is read aloud
+  function variants(t) {
+    if (t == null || typeof t === 'function') return [];
+    if (Array.isArray(t)) return [t.join('\n\n')];
+    if (typeof t === 'object') return Object.keys(t).map(function (k) { return t[k]; }).filter(function (x) { return typeof x === 'string'; });
+    return [String(t)];
+  }
+  function emit(text, scene, vo) {
+    variants(text).forEach(function (t) {
+      var lines = t.split('\n'), buf = [];
+      var spoken = lines.some(function (l) { var m = l.match(/^@([a-z0-9_]+):/); return !!m && !!npcs[m[1]]; });
+      var narr = function () { var s = buf.join('\n').trim(); buf = []; if (s && (scene || spoken)) msg({ k: 'narr', vo: vo || 'scene', text: s }, 'story'); };
+      lines.forEach(function (l) {
+        var m = l.match(/^@([a-z0-9_]+):\s*(.*)$/);
+        if (m && npcs[m[1]]) { narr(); msg({ k: 'npc', npc: m[1], text: m[2] }, 'story'); } else buf.push(l);
+      });
+      narr();
+    });
+  }
+  var anyLie = false;
+  function rules(r, scene) {
+    if (r == null || typeof r === 'function') return;
+    if (typeof r === 'string') { emit(r, scene); return; }
+    arr(r).forEach(function (x) {
+      if (typeof x === 'string') { emit(x, scene); return; }
+      if (!x || typeof x !== 'object') return;
+      emit(x.say, scene); emit(x.them, true); emit(x.all, true);
+      if (x.lie) { if (x.tell) variants(x.tell).forEach(function (t) { msg({ k: 'tell', text: t }, 'story'); }); else anyLie = true; }
+      if (x.then) rules(x.then, scene);
+    });
+  }
+  function each(o, fn) { Object.keys(o || {}).forEach(function (k) { fn(o[k], k); }); }
+
+  (STORY.chapters || []).forEach(function (c, n) {
+    if (n) msg({ k: 'chapter', text: c.title, sub: c.sub || '', ch: n }, 'story');
+    emit(c.intro, true);
+  });
+  rules(STORY.onStart, true); rules(STORY.onJoin, true);
+  (STORY.triggers || []).forEach(function (t) { rules([t], true); });
+  each(STORY.rooms, function (r) {
+    msg({ k: 'room', text: r.name }, 'story');
+    if (Array.isArray(r.desc)) r.desc.forEach(function (d) { emit(typeof d === 'string' ? d : d.say != null ? d.say : d.text, true, 'look'); });
+    else emit(r.desc, true, 'look');
+    arr(r.extra).forEach(function (d) { if (d) emit(typeof d === 'string' ? d : d.say != null ? d.say : d.text, true, 'look'); });
+    rules(r.enter, true); rules(r.first, true);
+    ['search', 'listen', 'smell', 'noexit'].forEach(function (k) { rules(r[k], false); });
+    each(r.exits, function (x) { if (x && typeof x === 'object') rules(x.fail, false); });
+    each(r.verbs, function (v) { rules(v, false); });
+  });
+  each(STORY.items, function (it) { rules(it.desc, false); rules(it.take, false); rules(it.keep, false); each(it.verbs, function (v) { rules(v, false); }); each(it.combine, function (v) { rules(v, false); }); });
+  each(STORY.features, function (f) { rules(f.desc, false); each(f.verbs, function (v) { rules(v, false); }); });
+  each(npcs, function (n, nid) {
+    if (!n.greet && !n.topics && !n.shows) return;   // someone who is only spoken of
+    if (n.greet) rules(n.greet, true); else msg({ k: 'npc', npc: nid, text: 'Hello.' }, 'story');
+    each(n.topics, function (tp) { rules(tp.say != null || tp.do || tp.lie ? tp : tp.rules, true); });
+    if (n.topics || n.unknown) { if (n.unknown) rules(n.unknown, true); else msg({ k: 'npc', npc: nid, text: 'I’m not sure what to tell you about that.' }, 'story'); }
+    each(n.shows, function (v) { rules(v, true); });
+    if (n.shows && !n.shows['*']) msg({ k: 'npc', npc: nid, text: n.shrug || 'I’m afraid that doesn’t mean anything to me.' }, 'story');
+    each(n.gives, function (v) { rules(v, false); });
+    each(n.verbs, function (v) { rules(v, false); });
+    rules(n.bye, false);
+    if (n.talk) rules(n.talk.no, true);
+  });
+  each(STORY.puzzles, function (p) { rules(p.solve, true); });
+  each(STORY.verbs, function (v) { rules(v, false); });
+  each(STORY.scripts, function (s) { rules(s, false); });
+  each(STORY.holds, function (g) { rules([{ all: g.all, say: g.say, them: g.them }], false); rules(g.no, false); if (g.wait) emit(g.wait, false); });
+  if (STORY.accuse) rules(STORY.accuse.reveal, false);
+  if (STORY.choices) rules(STORY.choices.done, true);
+  if (anyLie) msg({ k: 'tell', text: 'Something in their face doesn’t match their words.' }, 'story');
+  if (opts.staticOnly) return finish();
+
+  // ---- 2. what the test playthroughs say
+  var games = [], Add = E.Game.prototype.add;
+  E.Game.prototype.add = function () { if (games.indexOf(this) < 0) games.push(this); return Add.apply(this, arguments); };
+  var exit = process.exit, log = console.log, err = console.error;
+  process.exit = function () {}; console.log = function () {}; console.error = function () {};
+  try { require(storyFile(id).replace(/\.js$/, '.test.js')); }
+  finally { process.exit = exit; console.log = log; console.error = err; E.Game.prototype.add = Add; }
+  games = games.filter(function (g) { return g.story === STORY; });
+  games.forEach(function (g) { g.log.forEach(function (m) { msg(m, 'play'); }); });
+
+  // ---- 3. at every step of them: everything that can be said to whoever is there
+  function fork(g) {
+    var f = Object.create(E.Game.prototype);
+    f.story = g.story; f.opts = {}; f.events = []; f.ids = {}; f.results = {}; f.log = [];
+    f.state = JSON.parse(JSON.stringify(g.state));
+    return f;
+  }
+  var n = 9000000;
+  function act(f, body) {
+    body.by = 'A'; body.n = ++n; body.t = (f.state.t || 0) + 10;
+    var from = f.log.length;
+    try { f.add([body]); } catch (e) { /* a probe the story refuses */ }
+    f.log.slice(from).forEach(function (m) { msg(m, 'probe'); });
+  }
+  var seen = {};
+  function probe(g) {
+    var S = g.state, P = S.p.A;
+    if (!P || S.ended) return;
+    var held = Object.keys(S.items).filter(function (i) { return S.items[i] === 'A'; });
+    var sig = P.room + '|' + S.ch + '|' + Object.keys(S.flags).sort().join(',') + '|' + held.join(',') + '|' + Object.keys(S.clues).length + '|' + Object.keys(S.pf.A).length;
+    if (seen[sig]) return;
+    seen[sig] = 1;
+    Object.keys(npcs).forEach(function (nid) {
+      if (g.npcRoom(nid) !== P.room) return;
+      var who = { t: 'npc', id: nid }, np = npcs[nid];
+      act(fork(g), { type: 'act', v: 'talk', o: who });
+      [false, true].forEach(function (watch) {
+        Object.keys(np.topics || {}).concat(['zzz']).forEach(function (tk) {
+          var f = fork(g);
+          if (watch) act(f, { type: 'act', v: 'watch', o: who });
+          act(f, tk === 'zzz' ? { type: 'act', v: 'ask', o: who, x: 'qqqq' } : { type: 'act', v: 'ask', o: who, topic: tk });
+        });
+      });
+      held.forEach(function (it) { act(fork(g), { type: 'act', v: 'show', o: { t: 'item', id: it }, o2: who }); });
+      Object.keys(S.clues).forEach(function (c) { if (np.shows && np.shows[c]) act(fork(g), { type: 'act', v: 'show', o: { t: 'clue', id: c }, o2: who }); });
+    });
+    act(fork(g), { type: 'act', v: 'look' });
+    if (STORY.accuse) {
+      var ac = STORY.accuse;
+      arr(ac.suspects).forEach(function (who) { arr(ac.hows).forEach(function (h) { arr(ac.whys).forEach(function (w) { act(fork(g), { type: 'accuse', who: who, how: h.id, why: w.id }); }); }); });
+    }
+    if (STORY.choices) arr(STORY.choices.options).forEach(function (o) { act(fork(g), { type: 'choose', choice: o.id }); });
+  }
+  if (!opts.noProbe) games.forEach(function (g) {
+    if (g.events.some(function (e) { return e.by !== 'A'; }) && !E.isSolo(STORY)) return;   // two-player runs: their own lines are enough
+    var r = new E.Game(STORY, g.opts);
+    probe(r);
+    g.events.forEach(function (e) { try { r.add([e]); } catch (x) { return; } probe(r); });
+  });
+  return finish();
+
+  function finish() {
+    var list = Array.from(out.values());
+    list.named = Array.from(named.values());
+    return list;
+  }
+}
+
+module.exports = { linesOf: linesOf, DIR: DIR, KV: KV, storyFile: storyFile };
+
+if (require.main === module) {
+  var id = process.argv[2];
+  if (!id) { console.error('usage: node tools/keepers-vo/lines.js <story> [--json]'); process.exit(2); }
+  var list = linesOf(id);
+  if (process.argv.indexOf('--json') >= 0) { process.stdout.write(JSON.stringify(list, null, 1) + '\n'); }
+  else {
+    var by = {}, chars = 0;
+    list.forEach(function (l) { var k = l.who || '(narrator)'; by[k] = by[k] || { n: 0, c: 0 }; by[k].n++; by[k].c += l.said.length; chars += l.said.length; });
+    console.log(id + ': ' + list.length + ' lines, ' + chars + ' characters');
+    Object.keys(by).sort(function (a, b) { return by[b].c - by[a].c; }).forEach(function (k) { console.log('  ' + (k + '            ').slice(0, 12) + String(by[k].n).padStart(4) + ' lines ' + String(by[k].c).padStart(7) + ' characters'); });
+    var src = {};
+    list.forEach(function (l) { var k = l.from.join('+'); src[k] = (src[k] || 0) + 1; });
+    console.log('  found by: ' + Object.keys(src).map(function (k) { return k + ' ' + src[k]; }).join(', '));
+    if (list.named.length) console.log('  with a player’s name (not recorded): ' + list.named.length);
+  }
+}

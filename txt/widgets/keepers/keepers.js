@@ -287,6 +287,7 @@
       var p = prefs();
       VO = window.__KeepersVoice.create({
         workerUrl: BASE + '../tts/tts-worker.js?v=5',
+        recUrl: BASE + 'vo/',
         onChange: voPaint,
         // the music steps back while somebody is speaking
         onSpeaking: function (on) { VO_ON = on; if (AU) AU.setVolume('music', prefs().music * (on ? 0.4 : 1)); if (!on && G && G.voQuiet) G.voQuiet(); },
@@ -950,19 +951,13 @@
     var heard = {};
     function voiceMsg(m) {
       if (!VO || !VO.on()) return;
-      switch (m.k) {
-        case 'narr':
-          if (m.vo === 'look') {
-            var hk = m.room + '\n' + m.text, again = m.why === 'enter' && heard[hk];
-            heard[hk] = 1;
-            if (!again) VO.say(null, m.text);
-          } else if (m.vo === 'scene') VO.say(null, m.text);
-          break;
-        case 'tell': VO.say(null, m.text); break;
-        case 'room': if (m.why !== 'pass') VO.say(null, m.text + '.'); break;
-        case 'chapter': VO.say(null, (m.ch ? 'Chapter ' + m.ch + '. ' : '') + m.text + '.' + (m.sub ? ' ' + m.sub : '')); break;
-        case 'npc': if (story.npcs[m.npc]) VO.say(m.npc, m.text); break;
+      if (m.k === 'narr' && m.vo === 'look') {
+        var hk = m.room + '\n' + m.text, again = m.why === 'enter' && heard[hk];
+        heard[hk] = 1;
+        if (again) return;
       }
+      var l = window.__KeepersVoice.lineOf(m, story.npcs);
+      if (l) VO.say(l.who, l.text);
     }
     // A narrated passage carries a small speaker (while the narrator is on):
     // it reads the passage again, or, tapped while that is being read, stops.

@@ -18,10 +18,16 @@
  *
  * HD is used when it's chosen and loaded; until then, the device's voices.
  *
- *   var V = __KeepersVoice.create({ workerUrl, onChange(), onSpeaking(bool), onError(msg) });
+ * A story may also have its lines recorded (vo/<story>/, made by
+ * tools/keepers-vo): a line that has a recording is played from it, whichever
+ * engine is chosen, and any other line is spoken as above.
+ *
+ *   var V = __KeepersVoice.create({ workerUrl, recUrl, onChange(), onSpeaking(bool), onError(msg) });
  *   V.set({ narr: bool, chars: bool, engine: 'hd'|'device', narrator: 'm1' })
  *   V.story(storyId, [npcId, …])      who is in this story (casts the voices)
  *   V.say(who, text)                  who: null for the narrator, or an npc id
+ *   __KeepersVoice.lineOf(msg, npcs)  what a message of the story says aloud: { who, text } or null
+ *   __KeepersVoice.key(who, text)     the name a line's recording goes by
  *   V.stop()                          drop everything being said or waiting
  *   V.unlock()                        call inside a tap (browsers ask for one)
  *   V.download() · V.hd() → { supported, cached, state: 'idle'|'loading'|'ready'|'error', loaded, total, error }
@@ -76,6 +82,29 @@
     fo: { hz: 168, dp: 0.9 }, fa: { hz: 186, dp: 1 }, fy: { hz: 215, dp: 1.1 }, fc: { hz: 250, dp: 1.3 }
   };
   function hash(s) { var h = 2166136261; s = String(s); for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+
+  // ---------------------------------------------------------------- recorded lines
+  // The stories whose lines are recorded, and the version of each one's list
+  // (vo/<story>/index.json: { clips: { <key>: <file> } }, each file an mp3).
+  var REC = { numbers: 1 };
+  var REC_CACHE = 'cade-keepers-vo-v1';   // kept apart, so an update of the app doesn't fetch them again
+  function hash2(s) { var h = 5381; s = String(s); for (var i = 0; i < s.length; i++) h = (Math.imul(h, 33) ^ s.charCodeAt(i)) | 0; return h >>> 0; }
+  function b36(n) { return ('000000' + n.toString(36)).slice(-7); }
+  // The name a line's recording goes by: who says it, and the words as spoken.
+  function key(who, text) { var s = (who || '') + '|' + clean(text); return b36(hash(s)) + b36(hash2(s)); }
+  // What a message of the story says aloud, and who says it (null: the
+  // narrator); null for one that isn't read. The game and the recording tools
+  // both go by this, so what is recorded is what is said.
+  function lineOf(m, npcs) {
+    switch (m && m.k) {
+      case 'narr': return m.vo === 'look' || m.vo === 'scene' ? { who: null, text: m.text } : null;
+      case 'tell': return { who: null, text: m.text };
+      case 'room': return m.why !== 'pass' ? { who: null, text: m.text + '.' } : null;
+      case 'chapter': return { who: null, text: (m.ch ? 'Chapter ' + m.ch + '. ' : '') + m.text + '.' + (m.sub ? ' ' + m.sub : '') };
+      case 'npc': return npcs && npcs[m.npc] ? { who: m.npc, text: m.text } : null;
+    }
+    return null;
+  }
 
   // A speaker for everyone in the story: one whose pitch suits what they are
   // (within three quarters of a semitone is no difference anyone hears, so
@@ -174,6 +203,8 @@
     var gen = 0, seq = 0, queue = [], speaking = false, dead = false;
     var hd = { worker: null, state: 'idle', loaded: 0, total: 0, error: '', cached: false, checked: false, stall: 0 };
     var ac = null, gainNode = null, nextT = 0, live = [], lastWho;
+    // the story's recorded lines: 'none', 'loading' (what is said meanwhile waits in `held`), 'ready'
+    var rec = { state: 'none', clips: null, base: '', held: [], tok: 0, timer: 0 };
 
     function changed() { if (opts.onChange) { try { opts.onChange(); } catch (e) { /* ignore */ } } }
     function setSpeaking(on) {
@@ -259,8 +290,69 @@
     }
     function unlock() {
       if (!on()) return;
-      var a = P.engine === 'hd' && supported() ? audio() : null;
+      var a = (P.engine === 'hd' && supported()) || rec.state !== 'none' ? audio() : null;
       if (a && a.state === 'suspended') { try { a.resume(); } catch (e) { /* ignore */ } }
+    }
+
+    // ---- recorded lines
+    function recGet(url, fresh) {   // → Promise<Response>, from this device's copy or the network
+      var net = function (c) {
+        return win.fetch(url, { cache: 'no-store' }).then(function (r) {
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          if (c) { try { c.put(url, r.clone()); } catch (e) { /* ignore */ } }
+          return r;
+        });
+      };
+      if (!win.caches) return net(null);
+      return win.caches.open(REC_CACHE).then(function (c) {
+        var kept = function () { return c.match(url).then(function (hit) { if (!hit) throw new Error('offline'); return hit; }); };
+        // the list is asked for anew each time (the copy is for when there is no network); a clip never changes
+        return fresh ? net(c).then(null, kept) : c.match(url).then(function (hit) { return hit || net(c); });
+      }, function () { return net(null); });
+    }
+    function recLoad() {
+      clearTimeout(rec.timer);
+      rec.tok++; rec.state = 'none'; rec.clips = null; rec.held = [];
+      var v = REC[storyId];
+      if (!v || !opts.recUrl || !win || typeof win.fetch !== 'function' || !(win.AudioContext || win.webkitAudioContext)) return;
+      var tok = rec.tok, base = opts.recUrl + storyId + '/';
+      rec.state = 'loading'; rec.base = base;
+      var settle = function (j) {
+        if (tok !== rec.tok || rec.state !== 'loading') return;
+        clearTimeout(rec.timer);
+        rec.clips = j && j.clips && typeof j.clips === 'object' ? j.clips : null;
+        rec.state = rec.clips ? 'ready' : 'none';
+        var held = rec.held; rec.held = [];
+        held.forEach(function (h) { if (h[2] === gen) say(h[0], h[1]); });
+        pump();
+        if (rec.clips) recSweep(base, rec.clips);
+      };
+      rec.timer = setTimeout(function () { settle(null); }, 6000);   // never keep a story waiting on it
+      recGet(base + 'index.json?v=' + v, true).then(function (r) { return r.json(); }).then(settle, function () { settle(null); });
+    }
+    // Clips of this story that its list no longer names (a line re-recorded) are dropped.
+    function recSweep(base, clips) {
+      if (!win.caches) return;
+      var keep = {};
+      Object.keys(clips).forEach(function (k) { keep[base + clips[k] + '.mp3'] = 1; });
+      win.caches.open(REC_CACHE).then(function (c) {
+        return c.keys().then(function (ks) {
+          ks.forEach(function (q) { if (q.url.indexOf(base) === 0 && /\.mp3$/.test(q.url) && !keep[q.url]) c['delete'](q); });
+        });
+      }).then(null, function () { /* ignore */ });
+    }
+    function recFetch(u) {
+      var a = audio();
+      if (!a) { u.bad = true; return; }
+      recGet(rec.base + u.rec + '.mp3').then(function (r) { return r.arrayBuffer(); }).then(function (ab) {
+        return new Promise(function (ok, no) { var p = a.decodeAudioData(ab, ok, no); if (p && p.then) p.then(ok, no); });
+      }).then(function (buf) { if (u.gen === gen) { u.abuf = buf; pump(); } }, function () { if (u.gen === gen) { u.bad = true; pump(); } });
+    }
+    // A recording that can't be had (no network, a file that won't decode) is spoken instead.
+    function unrec(u) {
+      clearTimeout(u.wait);
+      var i = queue.indexOf(u);
+      if (i >= 0) queue.splice.apply(queue, [i, 1].concat(pieces(u.who, u.text)));
     }
 
     // ---- the line of things to say
@@ -289,14 +381,22 @@
       while (queue.length) {
         var u = queue[0];
         if (u.playing) break;
+        if (u.rec) {
+          if (u.abuf && play(u, u.abuf, 0.3, 0.42)) { u.abuf = null; break; }
+          if (u.abuf || u.bad) { unrec(u); continue; }
+          if (!u.wait) u.wait = waitFor(u);
+          break;
+        }
         if (u.hd) {
           if (!u.buf) break;
           if (!playHd(u)) { u.hd = false; continue; }
         } else if (!playDevice(u)) { queue.shift(); continue; }
         break;
       }
-      setSpeaking(queue.length > 0);
+      setSpeaking(queue.length > 0 || rec.held.length > 0);
     }
+    // a recording that is slow to come doesn't hold the story up for long
+    function waitFor(u) { return setTimeout(function () { if (u.gen === gen && !u.playing && !u.abuf) { u.bad = true; pump(); } }, 8000); }
     function done(u) {
       if (u.gen !== gen) return;
       var i = queue.indexOf(u);
@@ -304,24 +404,34 @@
       pump();
     }
     function playHd(u) {
-      var a = audio();
+      var a = audio(), buf;
       if (!a) return false;
-      if (a.state === 'suspended') { try { a.resume(); } catch (e) { /* ignore */ } }
-      var buf, src;
       try {
         buf = a.createBuffer(1, u.buf.length, u.rate);
         buf.getChannelData(0).set(u.buf);
+      } catch (e) { return false; }
+      // a breath between sentences, a longer one when the speaker changes
+      if (!play(u, buf, 0.14, 0.34)) return false;
+      u.buf = null;
+      return true;
+    }
+    // Play a buffer after what is playing, `same` seconds on (or `other`, when the speaker changes).
+    function play(u, buf, same, other) {
+      var a = audio(), src;
+      if (!a) return false;
+      if (a.state === 'suspended') { try { a.resume(); } catch (e) { /* ignore */ } }
+      try {
         src = a.createBufferSource();
         src.buffer = buf; src.connect(gainNode);
       } catch (e) { return false; }
-      // a breath between sentences, a longer one when the speaker changes
-      var t = Math.max(a.currentTime + 0.03, nextT + (lastWho === u.who ? 0.14 : 0.34));
+      var t = Math.max(a.currentTime + 0.03, nextT + (lastWho === u.who ? same : other));
+      try { src.start(t); } catch (e) { return false; }
+      clearTimeout(u.wait);
       lastWho = u.who;
       nextT = t + buf.duration;
-      u.playing = true; u.buf = null;
+      u.playing = true;
       src.onended = function () { var i = live.indexOf(src); if (i >= 0) live.splice(i, 1); done(u); };
       live.push(src);
-      try { src.start(t); } catch (e) { return false; }
       return true;
     }
     // The device's own voices: the best English one for the narrator, and for
@@ -367,21 +477,34 @@
       if (dead) return;
       var isNarr = who == null;
       if (isNarr ? !P.narr : !P.chars) return;
+      // not known yet whether the story has this line recorded: it waits to find out
+      if (rec.state === 'loading') { rec.held.push([who, text, gen]); setSpeaking(true); return; }
+      var file = rec.clips && rec.clips[key(who, text)];
+      if (file) {
+        var u = { id: 'k' + (++seq), gen: gen, who: isNarr ? null : who, text: text, rec: file };
+        queue.push(u); recFetch(u);
+      } else queue.push.apply(queue, pieces(who, text));
+      pump();
+    }
+    // A line as the pieces a voice engine says.
+    function pieces(who, text) {
+      var isNarr = who == null, out = [];
       var n = narrator(P.narrator), p = isNarr ? { sid: n.sid, ls: n.ls, dp: 1, kind: n.g + 'a' } : people[who];
       if (!isNarr && p === undefined) { npcIds.push(who); recast(); p = people[who]; }
-      if (!p) return;
+      if (!p) return out;
       // HD when it's running, or about to be (starting from this device's copy takes a moment;
       // a first download takes a minute or more, and the device's voices fill in meanwhile),
       // or when it isn't known yet whether this device has it: a story's first lines wait for that
       var useHd = P.engine === 'hd' && supported() && (hd.state === 'ready' || (hd.state === 'loading' && hd.cached) || (hd.state === 'idle' && !hd.checked));
       split(text).forEach(function (s) {
-        queue.push({ id: 'k' + (++seq), gen: gen, who: isNarr ? null : who, text: s, hd: useHd, sid: p.sid, ls: p.ls || 1, dp: p.dp || 1, g: p.kind.charAt(0) });
+        out.push({ id: 'k' + (++seq), gen: gen, who: isNarr ? null : who, text: s, hd: useHd, sid: p.sid, ls: p.ls || 1, dp: p.dp || 1, g: p.kind.charAt(0) });
       });
-      pump();
+      return out;
     }
     function stop() {
       gen++;
-      queue = [];
+      queue.forEach(function (u) { clearTimeout(u.wait); });
+      queue = []; rec.held = [];
       if (hd.worker && hd.state === 'ready') { try { hd.worker.postMessage({ type: 'cancel' }); } catch (e) { /* ignore */ } }
       live.forEach(function (s) { s.onended = null; try { s.stop(); } catch (e) { /* ignore */ } });
       live = []; nextT = 0; lastWho = undefined;
@@ -400,22 +523,23 @@
         if (on() && P.engine === 'hd' && hd.cached && hd.state === 'idle') load();
         if (was !== on()) changed();
       },
-      story: function (id, ids) { stop(); storyId = String(id || ''); npcIds = (ids || []).slice(); recast(); },
+      story: function (id, ids) { stop(); storyId = String(id || ''); npcIds = (ids || []).slice(); recast(); recLoad(); },
       say: say, stop: stop, unlock: unlock,
       on: on,
       download: function () { if (hd.state === 'idle' || hd.state === 'error') load(); },
       hd: function () { return { supported: supported(), cached: hd.cached, state: hd.state, loaded: hd.loaded, total: hd.total, error: hd.error, mb: DOWNLOAD_MB }; },
       preview: function (text) { stop(); say(null, text); },
+      rec: function () { return { state: rec.state, n: rec.clips ? Object.keys(rec.clips).length : 0 }; },
       destroy: function () {
         stop(); dead = true;
-        clearTimeout(hd.stall);
+        clearTimeout(hd.stall); clearTimeout(rec.timer); rec.tok++;
         if (hd.worker) { try { hd.worker.terminate(); } catch (e) { /* ignore */ } hd.worker = null; }
         if (ac) { try { ac.close(); } catch (e) { /* ignore */ } ac = null; }
       }
     };
   }
 
-  var api = { create: create, cast: cast, FILES: FILES, clean: clean, split: split, level: level, NARRATORS: NARRATORS, CAST: CAST, SPEAKERS: SPEAKERS, KIND: KIND };
+  var api = { create: create, cast: cast, FILES: FILES, clean: clean, split: split, level: level, NARRATORS: NARRATORS, CAST: CAST, SPEAKERS: SPEAKERS, KIND: KIND, REC: REC, key: key, lineOf: lineOf };
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (root) root.__KeepersVoice = api;
 })(typeof window !== 'undefined' ? window : null);
