@@ -186,7 +186,7 @@
     this.log = [];
     this.results = {};
     var st = this.story;
-    this._withCtx('A', null, function (ctx) { if (st.onStart) runRules(ctx, st.onStart); describe(ctx, 'A', 'first'); });
+    this._withCtx('A', null, function (ctx) { if (st.onStart) marked(ctx, SCENE, function () { runRules(ctx, st.onStart); }); describe(ctx, 'A', 'first'); });
   };
   // Add events (any order, duplicates ignored). Returns { msgs, full }:
   // msgs are the transcript lines the new events produced (on a full replay,
@@ -331,8 +331,13 @@
 
   // ---------------------------------------------------------------- messages
   // kinds: narr, npc, sys, act (partner action), move, chat, ping, clue, chapter, hint, tell, cmd, puzzle, fx, turn, note, end
+  // Narration also says what it is, for whoever reads the story aloud: `vo` is
+  // 'look' (what a place is like: arriving, or looking around; with `why` and
+  // `room`) or 'scene' (the story moving: an event, a chapter's opening, what
+  // happens around someone speaking). What merely answers a command has none.
   function pushMsg(ctx, to, k, text, extra) {
     var m = { to: to, k: k, text: text == null ? '' : String(text), by: ctx.me };
+    if (k === 'narr' && ctx.vo) for (var v in ctx.vo) m[v] = ctx.vo[v];
     if (extra) for (var x in extra) m[x] = extra[x];
     ctx.out.push(m);
     return m;
@@ -359,17 +364,29 @@
     text = pick(text, to);
     if (text == null || text === '') return;
     text = fmt(ctx, text, to);
-    var buf = [];
-    String(text).split('\n').forEach(function (line) {
+    var buf = [], lines = String(text).split('\n');
+    var spoken = lines.some(function (line) { var m = line.match(/^@([a-z0-9_]+):/); return !!m && !!ctx.story.npcs[m[1]]; });
+    var narr = function () {
+      var t = buf.join('\n').trim(); buf = [];
+      if (!t) return;
+      if (spoken) marked(ctx, SCENE, function () { msgTo(ctx, to, kind || 'narr', t); });
+      else msgTo(ctx, to, kind || 'narr', t);
+    };
+    lines.forEach(function (line) {
       var m = line.match(/^@([a-z0-9_]+):\s*(.*)$/);
-      if (m && ctx.story.npcs[m[1]]) {
-        if (buf.length) { msgTo(ctx, to, kind || 'narr', buf.join('\n').trim()); buf = []; }
-        msgTo(ctx, to, 'npc', m[2], { npc: m[1] });
-      } else buf.push(line);
+      if (m && ctx.story.npcs[m[1]]) { narr(); msgTo(ctx, to, 'npc', m[2], { npc: m[1] }); }
+      else buf.push(line);
     });
-    if (buf.length && buf.join('').trim()) msgTo(ctx, to, kind || 'narr', buf.join('\n').trim());
+    narr();
   }
   function say(ctx, text) { emit(ctx, ctx.me, text); }
+  var SCENE = { vo: 'scene' };
+  // Run `fn` with its narration marked (an outer mark wins: a look stays a look).
+  function marked(ctx, vo, fn) {
+    if (ctx.vo) return fn();
+    ctx.vo = vo;
+    try { return fn(); } finally { ctx.vo = null; }
+  }
   function sys(ctx, text) { msgTo(ctx, ctx.me, 'sys', fmt(ctx, text)); }
   function seePartner(ctx, text) {
     var S = ctx.S, them = S.p[ctx.them];
@@ -553,7 +570,7 @@
     var c = chs[n];
     if (c) {
       msgTo(ctx, 'both', 'chapter', c.title, { sub: c.sub || '', ch: n });
-      if (c.intro) { emit(ctx, 'A', c.intro); if (S.p.B.joined) emit(ctx, 'B', c.intro); }
+      if (c.intro) marked(ctx, SCENE, function () { emit(ctx, 'A', c.intro); if (S.p.B.joined) emit(ctx, 'B', c.intro); });
     }
   }
   function setHold(ctx, g, part) {
@@ -598,8 +615,8 @@
     if (r.once) S.fired[r.once] = 1;
     if (r.say != null) say(ctx, r.say);
     if (r.see != null) seePartner(ctx, r.see);
-    if (r.them != null && S.p[ctx.them].joined) emit(ctx, ctx.them, r.them);
-    if (r.all != null) { emit(ctx, 'A', r.all); if (S.p.B.joined) emit(ctx, 'B', r.all); }
+    if (r.them != null && S.p[ctx.them].joined) marked(ctx, SCENE, function () { emit(ctx, ctx.them, r.them); });
+    if (r.all != null) marked(ctx, SCENE, function () { emit(ctx, 'A', r.all); if (S.p.B.joined) emit(ctx, 'B', r.all); });
     if (r.lie) caughtLie(ctx, r);
     if (r.do) act(ctx, r.do);
     if (r.then) runRules(ctx, r.then);
@@ -628,7 +645,7 @@
         if (tr.who && tr.who !== ctx.me) continue;
         if (!cond(ctx, tr.if)) continue;
         S.fired[key] = 1; any = true;
-        runRule(ctx, tr);
+        marked(ctx, SCENE, function () { runRule(ctx, tr); });
       }
       if (!any) break;
     }
@@ -658,8 +675,10 @@
     // Quick travel: rooms on the way are only named.
     if (pass && !first) msgTo(ctx, pl, 'room', rm.name, { room: room, why: 'pass' });
     else describe(ctx, pl, first ? 'first' : 'enter');
-    if (rm.enter) runRules(ctx, rm.enter);
-    if (first && rm.first) runRules(ctx, rm.first);
+    marked(ctx, SCENE, function () {
+      if (rm.enter) runRules(ctx, rm.enter);
+      if (first && rm.first) runRules(ctx, rm.first);
+    });
     ctx.me = c0; ctx.them = OTHER[c0];
   }
   function dirWord(d) { return d === 'u' ? 'up' : d === 'd' ? 'down' : d === 'in' ? 'inside' : d === 'out' ? 'out' : DIRN[d] || d; }
@@ -762,8 +781,10 @@
     if (Array.isArray(d)) { for (var i = 0; i < d.length; i++) { var r = d[i]; if (typeof r === 'string') { txt = r; break; } if (!r.if || cond(ctx, r.if)) { txt = pick(r.say != null ? r.say : r.text, pl); break; } } }
     else txt = pick(d, pl);
     msgTo(ctx, pl, 'room', rm.name, { room: P.room, why: why });
+    var v0 = ctx.vo; ctx.vo = { vo: 'look', why: why, room: P.room };
     if (txt) emit(ctx, pl, txt);
     if (rm.extra) arr(rm.extra).forEach(function (r) { if (!r.if || cond(ctx, r.if)) emit(ctx, pl, pick(r.say != null ? r.say : r.text, pl)); });
+    ctx.vo = v0;
     var ppl = npcsIn(S, st, P.room).map(function (id) { var n = st.npcs[id]; return n.name + (n.here ? ' ' + n.here : ''); });
     var Q = S.p[OTHER[pl]];
     if (Q.joined && Q.room === P.room) ppl.unshift(Q.name + ' (your partner)');
@@ -786,7 +807,7 @@
           if (ev.name) P.name = cleanName(ev.name) || P.name;
           // The scripted partner says so when it joins: stories can tell it apart (B.bot / !B.bot).
           if (ev.bot) S.pf.B.bot = 1;
-          if (st.onJoin) runRules(ctx, st.onJoin);
+          if (st.onJoin) marked(ctx, SCENE, function () { runRules(ctx, st.onJoin); });
           describe(ctx, 'B', 'first');
           msgTo(ctx, 'A', 'sys', P.name + ' has joined the story.');
         } else ctx.ok = false;
@@ -1210,14 +1231,14 @@
         return;
       }
       case 'go': if (ev.dir) { tryGo(ctx, ev.dir); return; } break;
-      case 'talk': talkTo(ctx, o); return;
+      case 'talk': marked(ctx, SCENE, function () { talkTo(ctx, o); }); return;
       case 'bye': {
         if (P.talking) { var nn = st.npcs[P.talking]; var byeR = nn && nn.bye; P.talking = null; if (!byeR || !runRules(ctx, byeR)) say(ctx, 'You thank ' + (nn ? nn.name : 'them') + '.'); }
         else sys(ctx, 'You aren’t talking to anyone.');
         return;
       }
-      case 'ask': askAbout(ctx, o, ev.topic, ev.x); return;
-      case 'show': showTo(ctx, o, o2); return;
+      case 'ask': marked(ctx, SCENE, function () { askAbout(ctx, o, ev.topic, ev.x); }); return;
+      case 'show': marked(ctx, SCENE, function () { showTo(ctx, o, o2); }); return;
       case 'watch': {
         if (!o || o.t !== 'npc') { sys(ctx, 'Watch whom?'); ctx.ok = false; return; }
         P.watching = o.id;

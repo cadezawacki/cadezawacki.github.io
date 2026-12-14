@@ -7,7 +7,7 @@
  *   keepers-mini.js    the puzzles (mini-games); keepers-mini.css
  *   keepers-audio.js   procedural music and sound effects
  *   keepers-art.js     the line drawings (people, things, icons)
- *   keepers-voice.js   the narrator and the characters' voices (Read Aloud's Supertonic engine)
+ *   keepers-voice.js   the narrator and the characters' voices (Read Aloud's HD engine)
  *
  * One person starts a story from the lobby (it needs Sync: the game lives
  * encrypted in their own database) and sends the invite link; whoever opens
@@ -286,7 +286,7 @@
     if (!VO && window.__KeepersVoice) {
       var p = prefs();
       VO = window.__KeepersVoice.create({
-        workerUrl: BASE + '../tts/tts-st-worker.js?v=1',
+        workerUrl: BASE + '../tts/tts-worker.js?v=5',
         onChange: voPaint,
         // the music steps back while somebody is speaking
         onSpeaking: function (on) { VO_ON = on; if (AU) AU.setVolume('music', prefs().music * (on ? 0.4 : 1)); },
@@ -944,10 +944,21 @@
     L.onFit = function () { if (!st.free) follow(true); };
     // Read aloud as it arrives: the narration, and what the story's people say. Never the partner.
     if (voice()) VO.story(story.id, Object.keys(story.npcs || {}));
+    // The narrator reads what a place is like (arriving, or on a look: coming
+    // back to a place, only what has changed) and what happens in the story,
+    // never the answer to an ordinary command ("Taken: umbrella.").
+    var heard = {};
     function voiceMsg(m) {
       if (!VO || !VO.on()) return;
       switch (m.k) {
-        case 'narr': case 'tell': VO.say(null, m.text); break;
+        case 'narr':
+          if (m.vo === 'look') {
+            var hk = m.room + '\n' + m.text, again = m.why === 'enter' && heard[hk];
+            heard[hk] = 1;
+            if (!again) VO.say(null, m.text);
+          } else if (m.vo === 'scene') VO.say(null, m.text);
+          break;
+        case 'tell': VO.say(null, m.text); break;
         case 'room': if (m.why !== 'pass') VO.say(null, m.text + '.'); break;
         case 'chapter': VO.say(null, (m.ch ? 'Chapter ' + m.ch + '. ' : '') + m.text + '.' + (m.sub ? ' ' + m.sub : '')); break;
         case 'npc': if (story.npcs[m.npc]) VO.say(m.npc, m.text); break;
