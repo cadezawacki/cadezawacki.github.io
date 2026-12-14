@@ -35,6 +35,14 @@
   const choose = (seed, xs) => xs[hash(seed) % xs.length];
   const slug = (s) => words(s).join('_').replace(/-/g, '_');
   const round = (n, d) => { const f = Math.pow(10, d || 0); return Math.round(n * f) / f; };
+  // A text that may depend on how the story stands: 'text', or [ 'text' | { if, say } … ] (the first that holds).
+  function pick(c, x) {
+    if (x == null || x === false) return null;
+    if (typeof x === 'string') return x;
+    if (Array.isArray(x)) { for (let i = 0; i < x.length; i++) { const r = x[i]; if (typeof r === 'string') return r; if (r && (!r.if || c.cond(r.if))) return String(r.say != null ? r.say : r.text); } return null; }
+    if (typeof x === 'object') return !x.if || c.cond(x.if) ? String(x.say != null ? x.say : x.text) : null;
+    return String(x);
+  }
   function singular(w) {
     if (/ies$/.test(w) && w.length > 4) return w.slice(0, -3) + 'y';
     if (/(ches|shes|sses|xes)$/.test(w)) return w.slice(0, -2);
@@ -141,17 +149,18 @@
     heldBy(c) { return this.o.t === 'item' && c.S.items[this.id] === c.me; }
     state(S, k) { return S.w[k] ? S.w[k][this.id] : undefined; }
     set(S, k, v) { S.w[k] = S.w[k] || {}; if (v == null) delete S.w[k][this.id]; else S.w[k][this.id] = v; }
+    txt(c, k) { return pick(c, this.o[k]); }
     // --- looking
     plain() {
       const m = this.material.name;
       return cap(this.a) + ': ' + (m ? m + ', ' : '') + this.sizePhrase() + '.';
     }
-    describe(c) { return this.o.desc ? String(this.o.desc) : this.plain(); }
+    describe(c) { return this.txt(c, 'desc') ? String(this.txt(c, 'desc')) : this.plain(); }
     notes(c) {
       const out = [];
       if (this.owner && c.st.npcs[this.owner] && !this.plot) out.push(this.It + ' belong' + this.s + ' to ' + c.st.npcs[this.owner].name + '.');
       const lens = c.tool('magnify');
-      if (lens && this.material.id !== 'air') out.push('Through ' + lens.the + ': ' + (this.o.fine || this.material.fine) + '.');
+      if (lens && this.material.id !== 'air') out.push('Through ' + lens.the + ': ' + (this.txt(c, 'fine') || this.material.fine) + '.');
       return out;
     }
     v_examine(c) {
@@ -163,28 +172,34 @@
     }
     under(c) { return this.secret(c, 'under') || (this.portable ? 'You lift ' + this.the + '. Nothing under ' + this.it + ' but where ' + (this.many ? 'they were' : 'it was') + '.' : 'You get down and look under ' + this.the + ': dust, and a darkness that has been left alone a long time.'); }
     behind(c) { return this.secret(c, 'behind') || 'You look behind ' + this.the + '. Nothing has been hidden there; you check twice.'; }
-    v_read(c) { return this.o.text ? String(this.o.text) : this.v_examine(c) + ' There is nothing on ' + this.it + ' to read.'; }
+    v_read(c) { return this.txt(c, 'text') ? String(this.txt(c, 'text')) : this.v_examine(c) + ' There is nothing on ' + this.it + ' to read.'; }
     v_search(c) { return this.secret(c, 'found') || (this.inside ? this.inside(c) : 'You go over ' + this.the + ' carefully. Nothing is hidden in ' + this.it + '.'); }
     // what looking under, behind or through it turns up: text, or { text, reveals: <thing>, again }
-    secret(c, where) {
-      const x = this.o[where]; if (x == null) return null;
+    secret(c, where) { return this.custom(c, where, this.o[where]); }
+    // An authored answer: 'text', rules, or { text, if, reveals: <thing key>, again, att: 'npc:+5' }.
+    // What it reveals or changes happens once; after that it says `again` (or, with nothing to add, nothing).
+    custom(c, key, x) {
+      if (x == null) return null;
       if (typeof x === 'string') return x;
-      const k = this.id + ':' + where, S = c.S;
+      if (Array.isArray(x)) { for (let i = 0; i < x.length; i++) { const r = x[i]; if (typeof r === 'string') return r; if (r && (!r.if || c.cond(r.if))) return this.custom(c, key + i, Object.assign({}, r, { if: null })); } return null; }
       if (x.if && !c.cond(x.if)) return null;
-      if (S.w.rev[k]) return x.again ? String(x.again) : null;
+      const k = this.id + ':' + key, S = c.S, text = x.text != null ? x.text : x.say;
+      if (!x.reveals && !x.att && x.again == null) return text == null ? null : String(text);
+      if (S.w.rev[k]) return x.again != null ? String(x.again) : x.reveals ? null : String(text);
       S.w.rev[k] = 1;
-      arr(x.reveals).forEach((key) => { const id = c.W._ref(this.home || c.P.room, key); if (c.st.items[id] && S.items[id] == null) { S.items[id] = 'room:' + c.P.room; S.w.moved[id] = 1; } });
-      c.S.w.curN[c.me] = (c.S.w.curN[c.me] || 0);
-      return String(x.text || 'Something was tucked away there.');
+      arr(x.reveals).forEach((key2) => { const id = c.W._ref(this.home || c.P.room, key2); if (c.st.items[id] && S.items[id] == null) { S.items[id] = 'room:' + c.P.room; S.w.moved[id] = 1; } });
+      let tail = '';
+      String(x.att || '').split(/\s+/).filter(Boolean).forEach((a) => { const m = a.match(/^([\w-]+):([+-]?\d+)$/), p = m && c.W.person(m[1]); if (p && c.W.present(c, m[1])) tail += p.shift(c, +m[2]); });
+      return String(text != null ? text : 'Something was tucked away there.') + tail;
     }
     // --- the senses
-    v_feel(c) { return 'You run your fingers over ' + this.the + ': ' + (this.o.feel || this.material.feel) + '.'; }
-    v_smell(c) { return cap(this.the) + ' smell' + this.s + ' of ' + (this.o.smell || this.material.smell) + '.'; }
+    v_feel(c) { return 'You run your fingers over ' + this.the + ': ' + (this.txt(c, 'feel') || this.material.feel) + '.'; }
+    v_smell(c) { return cap(this.the) + ' smell' + this.s + ' of ' + (this.txt(c, 'smell') || this.material.smell) + '.'; }
     v_taste(c) {
-      if (this.material.air) return 'You open your mouth to it. ' + cap(this.o.taste || this.material.taste) + '.';
-      return 'You touch your tongue to ' + this.the + ', quickly, in case anyone is looking. ' + cap(this.o.taste || this.material.taste) + '.';
+      if (this.material.air) return 'You open your mouth to it. ' + cap(this.txt(c, 'taste') || this.material.taste) + '.';
+      return 'You touch your tongue to ' + this.the + ', quickly, in case anyone is looking. ' + cap(this.txt(c, 'taste') || this.material.taste) + '.';
     }
-    v_listen(c) { return this.o.sound ? String(this.o.sound) : 'You hold still and listen to ' + this.the + '. ' + this.It + ' keep' + this.s + ' ' + (this.many ? 'their' : 'its') + ' own counsel.'; }
+    v_listen(c) { return this.txt(c, 'sound') ? String(this.txt(c, 'sound')) : 'You hold still and listen to ' + this.the + '. ' + this.It + ' keep' + this.s + ' ' + (this.many ? 'their' : 'its') + ' own counsel.'; }
     v_knock(c) { return 'You rap ' + this.the + ' with your knuckles: ' + this.material.knock + '.'; }
     v_weigh(c) {
       const sc = c.tool('weigh');
@@ -272,11 +287,16 @@
     v_dig(c) { return null; }
     // why it cannot be picked up
     fixedWhy(c) {
-      if (this.o.fixedText) return String(this.o.fixedText);
+      if (this.txt(c, 'fixedText')) return String(this.txt(c, 'fixedText'));
       if (this.kg > 25) return cap(this.the) + ' ' + this.is + ' far too heavy to carry off.';
       return cap(this.the) + ' ' + this.is + ' fixed where ' + (this.many ? 'they are' : 'it is') + '.';
     }
-    do(c, v) { const f = this['v_' + v]; return typeof f === 'function' ? f.call(this, c) : null; }
+    // what the world file says this thing does for a verb comes before what its class would do
+    do(c, v) {
+      const own = this.o.verbs && this.o.verbs[v];
+      if (own != null) { const r = this.custom(c, 'v.' + v, own); if (r != null) return r; }
+      const f = this['v_' + v]; return typeof f === 'function' ? f.call(this, c) : null;
+    }
   }
   const USES = { measure: 'measuring things', weigh: 'weighing things', magnify: 'looking closely', light: 'making a light', north: 'finding north', cut: 'cutting', write: 'writing', dig: 'digging', tie: 'tying things', time: 'telling the time', far: 'seeing far-off things', dry: 'keeping the rain off', warmth: 'telling how cold it is' };
 
@@ -320,7 +340,7 @@
     v_open(c) {
       if (!this.lidded) return cap(this.the) + ' ' + this.is + ' open to the air already.';
       if (this.isOpen(c.S)) return cap(this.the) + ' ' + this.is + ' already open.';
-      if (this.o.locked && !c.cond(this.o.locked)) return this.o.lockedText || cap(this.the) + ' ' + this.is + ' locked.';
+      if (this.o.locked && !c.cond(this.o.locked)) return this.txt(c, 'lockedText') || cap(this.the) + ' ' + this.is + ' locked.';
       this.set(c.S, 'open', 1); c.see('{me} opens ' + this.the + '.');
       return 'You open ' + this.the + '. ' + this.inside(c);
     }
@@ -374,30 +394,30 @@
     notes(c) { const out = super.notes(c); if (this.gives.length) out.push('Good for ' + this.gives.map((g) => USES[g] || g).join(', ') + '.'); return out; }
   }
   class Readable extends Prop {
-    v_read(c) { return this.o.text ? String(this.o.text) : choose(this.id, ['You read a little of ' + this.the + '. Nothing in ' + this.it + ' bears on the case, though it passes a minute.', cap(this.the) + ': close-set words about somebody else’s business. You skim, and learn nothing you need.', 'You read ' + this.the + ' through. It is exactly what it appears to be.']); }
-    v_examine(c) { const t = super.v_examine(c); return this.o.text && !/\b(under|behind)\b/.test(c.raw) ? t + ' ' + String(this.o.text) : t; }
+    v_read(c) { return this.txt(c, 'text') ? String(this.txt(c, 'text')) : choose(this.id, ['You read a little of ' + this.the + '. Nothing in ' + this.it + ' bears on the case, though it passes a minute.', cap(this.the) + ': close-set words about somebody else’s business. You skim, and learn nothing you need.', 'You read ' + this.the + ' through. It is exactly what it appears to be.']); }
+    v_examine(c) { const t = super.v_examine(c); return this.txt(c, 'text') && !/\b(under|behind)\b/.test(c.raw) ? t + ' ' + String(this.txt(c, 'text')) : t; }
   }
   class Picture extends Prop {
     v_read(c) { return this.v_examine(c); }
-    behind(c) { return 'You turn ' + this.the + ' over. ' + (this.o.back || 'Nothing written on the back.'); }
+    behind(c) { return 'You turn ' + this.the + ' over. ' + (this.txt(c, 'back') || 'Nothing written on the back.'); }
     v_turn(c) { return this.behind(c); }
   }
   class Food extends Prop {
     v_eat(c) {
       if (this.owner && c.W.present(c, this.owner) && c.W.person(this.owner).level(c.S, c.me) < 1) return c.st.npcs[this.owner].name + ' is watching ' + this.the + ' in a way that suggests ' + this.it + ' ' + this.is + ' spoken for.';
-      if (this.o.t === 'item' && c.W.reach(c.S, c.me, this.id)) { c.S.items[this.id] = null; return (this.o.eat || 'You eat ' + this.the + '. ' + cap(this.material.taste) + '.') + ' Gone now.'; }
+      if (this.o.t === 'item' && c.W.reach(c.S, c.me, this.id)) { c.S.items[this.id] = null; return (this.txt(c, 'eat') || 'You eat ' + this.the + '. ' + cap(this.material.taste) + '.') + ' Gone now.'; }
       return 'You break off a corner of ' + this.the + ' and eat it. ' + cap(this.material.taste) + '.';
     }
-    v_taste(c) { return 'You try a crumb of ' + this.the + '. ' + cap(this.o.taste || this.material.taste) + '.'; }
-    v_smell(c) { return cap(this.the) + ' smell' + this.s + ' of ' + (this.o.smell || this.material.smell) + '. Your stomach takes note.'; }
+    v_taste(c) { return 'You try a crumb of ' + this.the + '. ' + cap(this.txt(c, 'taste') || this.material.taste) + '.'; }
+    v_smell(c) { return cap(this.the) + ' smell' + this.s + ' of ' + (this.txt(c, 'smell') || this.material.smell) + '. Your stomach takes note.'; }
   }
   class Drink extends Prop {
     v_drink(c) {
-      if (this.o.t === 'item' && c.W.reach(c.S, c.me, this.id) && !this.o.endless) { c.S.items[this.id] = null; return (this.o.drink || 'You drink ' + this.the + '. ' + cap(this.material.taste) + '.') + ' That is the last of it.'; }
+      if (this.o.t === 'item' && c.W.reach(c.S, c.me, this.id) && !this.o.endless) { c.S.items[this.id] = null; return (this.txt(c, 'drink') || 'You drink ' + this.the + '. ' + cap(this.material.taste) + '.') + ' That is the last of it.'; }
       return 'You take a mouthful of ' + this.the + '. ' + cap(this.material.taste) + '.';
     }
     v_eat(c) { return this.v_drink(c); }
-    v_taste(c) { return 'You take a sip of ' + this.the + '. ' + cap(this.o.taste || this.material.taste) + '.'; }
+    v_taste(c) { return 'You take a sip of ' + this.the + '. ' + cap(this.txt(c, 'taste') || this.material.taste) + '.'; }
     v_empty(c) { return 'A waste of ' + this.the + '. You don’t.'; }
   }
   class Light extends Prop {
@@ -426,20 +446,20 @@
     v_light(c) { return this.o.cold ? (c.tool('light') ? 'You lay a match to what is left in ' + this.the + '. It considers, and goes out. It wants proper kindling.' : 'You have nothing to light it with.') : cap(this.the) + ' ' + this.is + ' going already.'; }
     v_burn(c) { return this.v_light(c); }
     v_sit(c) { return 'Not on ' + this.the + '. You sit near it instead, for exactly as long as conscience allows.'; }
-    v_smell(c) { return cap(this.the) + ' smells of ' + (this.o.smell || 'smoke, hot iron and old soot') + '.'; }
+    v_smell(c) { return cap(this.the) + ' smells of ' + (this.txt(c, 'smell') || 'smoke, hot iron and old soot') + '.'; }
     v_listen(c) { return this.o.cold ? cap(this.the) + ' ticks once, cooling, and is quiet.' : cap(this.the) + ' mutters and ticks to itself.'; }
   }
   class Machine extends Fixture {
     get portable() { return this.kg <= 6 && this.o.take === true; }
-    v_switchon(c) { return this.o.on || 'You try the switch on ' + this.the + '. A click, and nothing you can use.'; }
-    v_switchoff(c) { return this.o.off || 'You leave ' + this.the + ' as you found ' + this.it + '.'; }
+    v_switchon(c) { return this.txt(c, 'on') || 'You try the switch on ' + this.the + '. A click, and nothing you can use.'; }
+    v_switchoff(c) { return this.txt(c, 'off') || 'You leave ' + this.the + ' as you found ' + this.it + '.'; }
     v_use(c) { return this.v_switchon(c); }
-    v_listen(c) { return this.o.sound || 'You put your ear to ' + this.the + '. A faint hum, or the memory of one.'; }
+    v_listen(c) { return this.txt(c, 'sound') || 'You put your ear to ' + this.the + '. A faint hum, or the memory of one.'; }
     v_fix(c) { return 'You look into ' + this.the + ' with the confidence of someone who has never mended one. You close it up again.'; }
   }
   class Instrument extends Prop {
     get portable() { return this.kg <= 8 && this.o.take !== false; }
-    v_play(c) { c.see('{me} gets a note or two out of ' + this.the + '.'); return this.o.play || 'You try ' + this.the + '. ' + cap(this.material.knock) + ', and then a note, more or less. It hangs in the air and looks at you.'; }
+    v_play(c) { c.see('{me} gets a note or two out of ' + this.the + '.'); return this.txt(c, 'play') || 'You try ' + this.the + '. ' + cap(this.material.knock) + ', and then a note, more or less. It hangs in the air and looks at you.'; }
     v_ring(c) { return this.v_play(c); }
     v_use(c) { return this.v_play(c); }
     v_knock(c) { return this.v_play(c); }
@@ -457,9 +477,9 @@
     v_wave(c) { return 'You wave. Your reflection waves back, a fraction late, you would swear.'; }
   }
   class Window extends Fixture {
-    inside(c) { if (this.o.view) return String(this.o.view); const t = c.W.weather(c.S).outside(c.W.daypart(c.S)); return 'Through ' + this.the + ': ' + t.charAt(0).toLowerCase() + t.slice(1); }
+    inside(c) { if (this.txt(c, 'view')) return String(this.txt(c, 'view')); const t = c.W.weather(c.S).outside(c.W.daypart(c.S)); return 'Through ' + this.the + ': ' + t.charAt(0).toLowerCase() + t.slice(1); }
     v_examine(c) { return /\b(under|behind)\b/.test(c.raw) ? super.v_examine(c) : this.describe(c) + ' ' + this.inside(c); }
-    v_open(c) { return this.o.opens ? String(this.o.opens) : 'You try ' + this.the + '. Painted shut, a long time ago, by someone thorough.'; }
+    v_open(c) { return this.txt(c, 'opens') ? String(this.txt(c, 'opens')) : 'You try ' + this.the + '. Painted shut, a long time ago, by someone thorough.'; }
     v_close(c) { return cap(this.the) + ' ' + this.is + ' shut already.'; }
     v_knock(c) { return 'You tap on ' + this.the + ': ' + this.material.knock + '. Nobody outside looks round.'; }
     v_clean(c) { return 'You rub a clear patch on ' + this.the + ' with your sleeve. ' + this.inside(c); }
@@ -471,29 +491,29 @@
     v_listen(c) { return 'You put an ear to ' + this.the + '. Wood, and your own pulse.'; }
   }
   class Plant extends Fixture {
-    v_smell(c) { return cap(this.the) + ' smell' + this.s + ' of ' + (this.o.smell || this.material.smell) + '.'; }
+    v_smell(c) { return cap(this.the) + ' smell' + this.s + ' of ' + (this.txt(c, 'smell') || this.material.smell) + '.'; }
     v_take(c) { return null; }
-    fixedWhy(c) { return this.o.fixedText || (this.kg > 5 ? cap(this.the) + ' ' + this.is + ' rooted, and means to stay.' : 'You pick a little of ' + this.the + ', and it wilts in your hand before you have decided what it was for. You let it fall.'); }
+    fixedWhy(c) { return this.txt(c, 'fixedText') || (this.kg > 5 ? cap(this.the) + ' ' + this.is + ' rooted, and means to stay.' : 'You pick a little of ' + this.the + ', and it wilts in your hand before you have decided what it was for. You let it fall.'); }
     v_climb(c) { return this.size[2] > 250 ? 'You get as far as the first branch, remember your age, and come down.' : super.v_climb(c); }
     v_shake(c) { return 'You shake ' + this.the + '. A few drops, a leaf or two. Something small leaves in a hurry.'; }
     v_feed(c) { return 'You have nothing ' + this.the + ' would want. Rain is on its way, anyhow.'; }
   }
   class Creature extends Fixture {
     get liftable() { return false; }
-    v_pet(c) { return this.o.pet || choose(this.id + c.S.tick, ['You hold out a hand. ' + this.The + ' consider' + this.s + ' it, and you, and allow' + this.s + ' exactly one stroke.', cap(this.the) + ' lean' + this.s + ' into your hand for a moment, then remember' + this.s + ' ' + (this.many ? 'themselves' : 'itself') + '.']); }
+    v_pet(c) { return this.txt(c, 'pet') || choose(this.id + c.S.tick, ['You hold out a hand. ' + this.The + ' consider' + this.s + ' it, and you, and allow' + this.s + ' exactly one stroke.', cap(this.the) + ' lean' + this.s + ' into your hand for a moment, then remember' + this.s + ' ' + (this.many ? 'themselves' : 'itself') + '.']); }
     v_feel(c) { return this.v_pet(c); }
     v_feed(c) { const f = c.carried().map((id) => c.W.thing(id)).filter((t) => t instanceof Food && !t.plot)[0]; if (!f) return 'You have nothing ' + this.the + ' would thank you for.'; c.S.items[f.id] = null; return 'You offer ' + f.the + '. ' + this.The + ' take' + this.s + ' ' + f.it + ' with great seriousness, and a little of your fingers, and ' + (this.many ? 'are' : 'is') + ' your friend for nearly a minute.'; }
-    v_listen(c) { return this.o.sound || cap(this.the) + ' breathe' + this.s + ', and watch' + (this.many ? '' : 'es') + ' you listening.'; }
+    v_listen(c) { return this.txt(c, 'sound') || cap(this.the) + ' breathe' + this.s + ', and watch' + (this.many ? '' : 'es') + ' you listening.'; }
     v_kick(c) { return 'No.'; }
     v_hit(c) { return 'No.'; }
     v_hug(c) { return cap(this.the) + ' put' + this.s + ' up with it. Barely.'; }
-    fixedWhy(c) { return this.o.fixedText || cap(this.the) + ' ' + (this.many ? 'have' : 'has') + ' other plans, and make' + this.s + ' this clear.'; }
+    fixedWhy(c) { return this.txt(c, 'fixedText') || cap(this.the) + ' ' + (this.many ? 'have' : 'has') + ' other plans, and make' + this.s + ' this clear.'; }
     v_weigh(c) { return cap(this.the) + ' decline' + this.s + ' to be weighed.'; }
   }
   // Stuff with no edges: water, dust, smoke.
   class Substance extends Fixture {
     get liftable() { return false; }
-    fixedWhy(c) { return this.o.fixedText || (this.material.air ? 'Your hand closes on nothing.' : this.material.wet ? 'It runs out between your fingers.' : 'You get a little of it on your fingers, and that is all.'); }
+    fixedWhy(c) { return this.txt(c, 'fixedText') || (this.material.air ? 'Your hand closes on nothing.' : this.material.wet ? 'It runs out between your fingers.' : 'You get a little of it on your fingers, and that is all.'); }
     v_feel(c) { return 'You put your hand ' + (this.material.air ? 'into ' : 'to ') + this.the + ': ' + this.material.feel + '.'; }
     v_weigh(c) { return 'There is no picking up ' + this.the + ' to weigh ' + this.it + '.'; }
     v_drink(c) { return this.material.drink ? 'You cup a little of ' + this.the + ' in your hand. ' + cap(this.material.taste) + '.' : this.material.wet ? 'You wet your lips with ' + this.it + '. ' + cap(this.material.taste) + '. No more of that.' : super.v_drink(c); }
@@ -505,8 +525,8 @@
   class View extends Fixture {
     get liftable() { return false; }
     far(c, what) { return this.o.near ? null : cap(this.the) + ' ' + this.is + ' too far off to ' + what + '.'; }
-    notes(c) { const out = []; const g = c.tool('far'); if (g) out.push('Through ' + g.the + ': ' + (this.o.far || 'nearer, and no different; only more of the same, in finer print') + '.'); return out; }
-    fixedWhy(c) { return this.o.fixedText || 'You could no more take ' + this.the + ' than the horizon.'; }
+    notes(c) { const out = []; const g = c.tool('far'); if (g) out.push('Through ' + g.the + ': ' + (this.txt(c, 'far') || 'nearer, and no different; only more of the same, in finer print') + '.'); return out; }
+    fixedWhy(c) { return this.txt(c, 'fixedText') || 'You could no more take ' + this.the + ' than the horizon.'; }
     v_feel(c) { return this.far(c, 'touch') || super.v_feel(c); }
     v_taste(c) { return this.far(c, 'taste') || super.v_taste(c); }
     v_knock(c) { return this.far(c, 'knock on') || super.v_knock(c); }
@@ -516,8 +536,8 @@
     v_kick(c) { return this.far(c, 'kick') || super.v_kick(c); }
     v_hit(c) { return this.far(c, 'hit') || super.v_hit(c); }
     v_hug(c) { return this.far(c, 'hug') || super.v_hug(c); }
-    v_smell(c) { return 'What reaches you of ' + this.the + ' from here: ' + (this.o.smell || this.material.smell) + '.'; }
-    v_listen(c) { return this.o.sound || 'You listen toward ' + this.the + '. Distance, mostly.'; }
+    v_smell(c) { return 'What reaches you of ' + this.the + ' from here: ' + (this.txt(c, 'smell') || this.material.smell) + '.'; }
+    v_listen(c) { return this.txt(c, 'sound') || 'You listen toward ' + this.the + '. Distance, mostly.'; }
     v_wave(c) { return 'You wave at ' + this.the + '. Somewhere, possibly, something waves back.'; }
     v_shake(c) { return this.far(c, 'shake') || super.v_shake(c); }
   }
@@ -757,36 +777,41 @@
     react(c, v) {
       const n = this.name, lvl = this.level(c.S, c.me);
       this.met(c);
+      let t = null, d = 0, quiet = false;
       switch (v) {
-        case 'thank': return n + ' waves it away, but looks pleased.' + this.shift(c, this.once(c, 'thank', 2));
-        case 'compliment': return n + ' is not used to that, and does not quite know where to look.' + this.shift(c, this.once(c, 'compliment', 3));
-        case 'apologize': return this.points(c.S, c.me) < this.base ? n + ' considers you for a long moment, and then nods. Some of the frost goes out of the air.' + this.shift(c, 10) : n + ' cannot think what you are apologizing for, and says so.';
-        case 'insult': return n + ' hears you out, and then says nothing at all, which is worse.' + this.shift(c, -15);
-        case 'hit': case 'kick': return 'Absolutely not.' + this.shift(c, -25);
-        case 'hug': return (lvl >= 1 ? n + ' laughs, and allows it.' : n + ' looks startled, then pats your arm.') + this.shift(c, lvl >= 1 ? this.once(c, 'hug', 2) : -2, true);
-        case 'kiss': return n + ' takes a careful step back.' + this.shift(c, -3, true);
-        case 'smile': return (lvl >= 0 ? n + ' smiles back' + (lvl > 0 ? '.' : ', a little warily.') : n + ' does not smile back.') + this.shift(c, this.once(c, 'smile', 1), true);
-        case 'nod': return n + ' nods back.';
-        case 'laugh': return n + ' doesn’t see the joke.';
-        case 'wave': return n + (lvl >= 0 ? ' lifts a hand in return.' : ' looks through you.');
-        case 'point': return n + ' looks where you are pointing, and then back at you.';
-        case 'feel': case 'hold': case 'pet': return n + ' gives you a puzzled look.';
-        case 'smell': return n + ' smells of ' + (this.d.smell || 'soap, weather and wool') + '. You hope it was not obvious that you checked.';
-        case 'taste': return 'No.';
-        case 'listen': return n + ' is breathing. Beyond that you would have to ask.';
-        case 'weigh': case 'boost': return 'You are not going to pick ' + n + ' up. ' + n + ' is in full agreement.';
-        case 'measure': return n + ' is ' + (this.d.height || 'about your own height') + ', and does not care to be measured.';
-        case 'search': return n + ' would notice.';
-        case 'push': case 'pull': case 'shake': return n + ' does not care to be moved, and makes this clear without a word.' + this.shift(c, -2, true);
-        case 'feed': return n + ' can manage, thank you.';
-        case 'count': return 'One ' + n + '. One is plenty.';
-        case 'tickle': case 'squeeze': return n + ' steps out of reach with great dignity.' + this.shift(c, -2, true);
-        case 'follow': return n + ' isn’t going anywhere just now.';
-        case 'throw': return 'You are not going to throw things at ' + n + '.';
-        case 'buy': return n + ' is not for sale.';
-        case 'clean': return n + ' is clean enough, and would say so.';
+        case 'thank': t = n + ' waves it away, but looks pleased.'; d = this.once(c, 'thank', 2); break;
+        case 'compliment': t = n + ' is not used to that, and does not quite know where to look.'; d = this.once(c, 'compliment', 3); break;
+        case 'apologize': if (this.points(c.S, c.me) < this.base) { t = n + ' considers you for a long moment, and then nods. Some of the frost goes out of the air.'; d = 10; } else t = n + ' cannot think what you are apologizing for, and says so.'; break;
+        case 'insult': t = n + ' hears you out, and then says nothing at all, which is worse.'; d = -15; break;
+        case 'hit': case 'kick': t = 'Absolutely not.'; d = -25; break;
+        case 'hug': t = lvl >= 1 ? n + ' laughs, and allows it.' : n + ' looks startled, then pats your arm.'; d = lvl >= 1 ? this.once(c, 'hug', 2) : -2; quiet = true; break;
+        case 'kiss': t = n + ' takes a careful step back.'; d = -3; quiet = true; break;
+        case 'smile': t = lvl >= 0 ? n + ' smiles back' + (lvl > 0 ? '.' : ', a little warily.') : n + ' does not smile back.'; d = this.once(c, 'smile', 1); quiet = true; break;
+        case 'nod': t = n + ' nods back.'; break;
+        case 'laugh': t = n + ' doesn’t see the joke.'; break;
+        case 'wave': t = n + (lvl >= 0 ? ' lifts a hand in return.' : ' looks through you.'); break;
+        case 'point': t = n + ' looks where you are pointing, and then back at you.'; break;
+        case 'feel': case 'hold': case 'pet': t = n + ' gives you a puzzled look.'; break;
+        case 'smell': t = n + ' smells of ' + (this.d.smell || 'soap, weather and wool') + '. You hope it was not obvious that you checked.'; break;
+        case 'taste': t = 'No.'; break;
+        case 'listen': t = n + ' is breathing. Beyond that you would have to ask.'; break;
+        case 'weigh': case 'boost': t = 'You are not going to pick ' + n + ' up. ' + n + ' is in full agreement.'; break;
+        case 'measure': t = n + ' is ' + (this.d.height || 'about your own height') + ', and does not care to be measured.'; break;
+        case 'search': t = n + ' would notice.'; break;
+        case 'push': case 'pull': case 'shake': t = n + ' does not care to be moved, and makes this clear without a word.'; d = -2; quiet = true; break;
+        case 'feed': t = n + ' can manage, thank you.'; break;
+        case 'count': t = 'One ' + n + '. One is plenty.'; break;
+        case 'tickle': case 'squeeze': t = n + ' steps out of reach with great dignity.'; d = -2; quiet = true; break;
+        case 'follow': t = n + ' isn’t going anywhere just now.'; break;
+        case 'throw': t = 'You are not going to throw things at ' + n + '.'; break;
+        case 'buy': t = n + ' is not for sale.'; break;
+        case 'clean': t = n + ' is clean enough, and would say so.'; break;
       }
-      return null;
+      // a world file may put any of these in the person's own manner (the opinion moves all the same)
+      const own = this.d.react && pick(c, this.d.react[v]);
+      if (own) t = own;
+      if (t == null) return null;
+      return t + (d ? this.shift(c, d, quiet) : '');
     }
   }
 
@@ -909,6 +934,7 @@
         // `hidden: true` is nowhere until something reveals it; a condition hides it while it holds
         entry.at = o.hidden === true ? null : o.in ? 'in:' + this._ref(o.room, o.in) : 'room:' + o.room;
         if (o.hidden && o.hidden !== true) entry.hidden = o.hidden;
+        if (o.if) { const E = this.E, src = this.story, was = entry.hidden, need = o.if; entry.hidden = (S, ctx) => !E.cond(S, src, ctx, need) || (!!was && E.cond(S, src, ctx, was)); }
         st.items[id] = entry;
       } else {
         entry.room = o.room; entry.chip = false;
@@ -1069,7 +1095,7 @@
     // a closer look (the desc of everything the world made)
     examine(ctx, id) {
       const c = this.moment(ctx), th = this.thing(id), v = c.ev.v;
-      const t = (v === 'read' && th.v_read(c)) || (v === 'search' && th.v_search(c)) || th.v_examine(c);
+      const t = (v === 'read' && th.do(c, 'read')) || (v === 'search' && th.do(c, 'search')) || th.do(c, 'examine');
       c.say(t); this.mark(c, th);
     }
     // a story's own thing with nothing to say for itself
@@ -1418,7 +1444,12 @@
     }
     // a world file, checked (for tests)
     static lint(story, data, cat) {
-      const errs = [], C = cat || catalog(), R = story.rooms || {}, N = story.npcs || {};
+      const errs = [], C0 = cat || catalog(), R = story.rooms || {}, N = story.npcs || {};
+      const C = { materials: Object.assign({}, C0.materials, data.materials), kinds: Object.assign({}, C0.kinds, data.kinds), terrains: Object.assign({}, C0.terrains, data.terrains), weathers: Object.assign({}, C0.weathers, data.weathers) };
+      let W = null;
+      try { W = new World(story, data, { npcRoom: () => null, cond: () => true }); } catch (e) { errs.push('the world does not build: ' + (e && e.message)); }
+      Object.keys(data.kinds || {}).forEach((k) => { const e = data.kinds[k]; if (!Array.isArray(e) || !CLASSES[e[0]] || !C.materials[e[1]] || !Array.isArray(e[2]) || e[2].length !== 3 || typeof e[3] !== 'number') errs.push('kinds.' + k + ': [class, material, [w, d, h], kg, tags, { … }]'); });
+      Object.keys(data.materials || {}).forEach((m) => { const e = data.materials[m]; if (e.like && !C.materials[e.like]) errs.push('materials.' + m + ': like an unknown material ' + e.like); });
       Object.keys(data.rooms || {}).forEach((rid) => {
         const r = data.rooms[rid];
         if (!R[rid]) { errs.push('rooms.' + rid + ': no such room'); return; }
@@ -1430,12 +1461,21 @@
           if (s.of && !C.materials[s.of]) errs.push('rooms.' + rid + '.' + k + ': unknown material ' + s.of);
           if (s.owner && !N[s.owner]) errs.push('rooms.' + rid + '.' + k + ': unknown owner ' + s.owner);
           if (s.size && (!Array.isArray(s.size) || s.size.length !== 3)) errs.push('rooms.' + rid + '.' + k + ': size is [w, d, h]');
+          if (s.is && W && !W.kindOf(s.is)) errs.push('rooms.' + rid + '.' + k + ': the catalog has no kind “' + s.is + '” (give cls, of, size and kg instead, or add it under kinds)');
+          if (!s.is && W && !W.kindOf(s.name || k.replace(/_/g, ' ')) && (!s.of || !s.size || s.kg == null)) errs.push('rooms.' + rid + '.' + k + ': not a catalog kind, so it needs of, size and kg');
+          if (s.in && !(r.things[s.in] || (story.features || {})[s.in])) errs.push('rooms.' + rid + '.' + k + ': in “' + s.in + '” is not a thing in this room');
+          if (s.in && r.things[s.in] && W && !W.thing(W._ref(rid, s.in)).holds) errs.push('rooms.' + rid + '.' + k + ': “' + s.in + '” cannot hold things (make it a Container, Cabinet or Bag)');
+          const tells = ['under', 'behind', 'found'].map((x) => s[x]).concat(Object.keys(s.verbs || {}).map((v) => s.verbs[v]));
+          tells.forEach((x) => arr(x).forEach((y) => { if (y && typeof y === 'object') arr(y.reveals).forEach((key) => { if (!r.things[key] && !(story.items || {})[key]) errs.push('rooms.' + rid + '.' + k + ': reveals “' + key + '”, which is not a thing in this room'); else if (r.things[key] && r.things[key].hidden !== true) errs.push('rooms.' + rid + '.' + k + ': reveals “' + key + '”, which is not hidden: true'); }); }));
+          JSON.stringify(s, (kk, v) => { if (typeof v === 'string' && /(^|\n)@[a-z0-9_]+:/.test(v)) errs.push('rooms.' + rid + '.' + k + ': a spoken line (@who:) — the world speaks as narration only'); return v; });
         });
+        if (r.dig && r.dig.gives && !(r.things || {})[r.dig.gives]) errs.push('rooms.' + rid + '.dig: gives “' + r.dig.gives + '”, which is not a thing in this room');
       });
       Object.keys(data.people || {}).forEach((nid) => {
         const p = data.people[nid];
         if (!N[nid]) { errs.push('people.' + nid + ': no such person'); return; }
         Object.keys(p.knows || {}).forEach((o) => { if (!N[o]) errs.push('people.' + nid + '.knows.' + o + ': no such person'); });
+        if (p.attitude != null && !(+p.attitude >= -2 && +p.attitude <= 2)) errs.push('people.' + nid + '.attitude: -2 to 2');
         Object.keys(p.topics || {}).forEach((k) => { const tp = p.topics[k]; if (!tp.say) errs.push('people.' + nid + '.topics.' + k + ': nothing to say'); if (N[nid].topics && N[nid].topics[k]) errs.push('people.' + nid + '.topics.' + k + ': the story already has this topic'); if (/^@|\n@/.test(String(typeof tp.say === 'string' ? tp.say : ''))) errs.push('people.' + nid + '.topics.' + k + ': write it as narration, not as a spoken line'); });
       });
       arr(data.weather).forEach((w, i) => { const id = typeof w === 'string' ? w : w.is; if (!C.weathers[id]) errs.push('weather[' + i + ']: unknown weather ' + id); });

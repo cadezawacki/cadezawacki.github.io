@@ -1211,7 +1211,7 @@
     var P = ctx.S.p[ctx.me];
     if (!ctx.W || !P.talking || npcRoom(ctx.S, ctx.story, P.talking) !== P.room) return;
     var ht = ctx.W.hintTopic(ctx, P.talking);
-    if (ht) msgTo(ctx, ctx.me, 'hint', ht.text, { topic: ht.key, npc: P.talking, key: 'w:' + P.talking });
+    if (ht) msgTo(ctx, ctx.me, 'sys', ht.text, { topic: ht.key, npc: P.talking, tip: 1 });
   }
 
   function solvePuzzle(ctx, pid, silent) {

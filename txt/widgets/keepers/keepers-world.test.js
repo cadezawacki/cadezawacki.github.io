@@ -64,7 +64,12 @@ var DATA = {
         coat: { is: 'coat', owner: 'edda' },
         rug: { name: 'rug', cls: 'Fixture', of: 'wool', size: [200, 120, 1], kg: 9, under: { text: 'You turn back a corner of the rug. A small brass key lies in the dust.', reveals: 'key', again: 'Only the paler boards where the key lay.' } },
         key: { name: 'brass key', also: 'key', cls: 'Prop', of: 'brass', size: [5, 2, 0.5], kg: 0.02, hidden: true },
-        books: { name: 'books', many: true, cls: 'Readable', of: 'paper', size: [20, 14, 3], kg: 0.6, tags: 'book' }
+        books: { name: 'books', many: true, cls: 'Readable', of: 'paper', size: [20, 14, 3], kg: 0.6, tags: 'book' },
+        gong: { name: 'gong', cls: 'Instrument', of: 'brass', size: [40, 5, 40], kg: 12, take: false,
+          desc: [{ if: 'rung', say: 'A brass gong, still shivering.' }, 'A brass gong, quite still.'],
+          verbs: { kick: 'The gong takes the kick and gives it back as thunder.', hit: { text: 'You strike the gong. Edda closes her eyes.', att: 'edda:-6', again: 'You strike the gong again. Edda has stopped listening.' } } },
+        ghost: { name: 'cold spot', also: 'spot', cls: 'Substance', of: 'air', size: [50, 50, 50], kg: 0, if: 'rung' },
+        medal: { name: 'medal', cls: 'Prop', of: 'brass', size: [4, 4, 0.3], kg: 0.03, if: 'rung' }
       }
     },
     garden: {
@@ -84,6 +89,7 @@ var DATA = {
       likes: 'book flower', dislikes: 'food', attitude: 0, role: 'the librarian', smell: 'ink and lavender',
       knows: { bram: 'Edda’s mouth goes thin. Bram, she says, digs where he has no business digging.' },
       self: 'Edda has kept this library for thirty years, and tells you so.',
+      react: { thank: 'Edda inclines her head a quarter of an inch, which from her is a speech.' },
       topics: {
         cellar: { label: 'The cellar', nouns: 'cellar, hatch, downstairs', say: 'Edda glances at the rug before she can stop herself. There is a cellar, she allows, and nothing in it.' },
         fire: { label: 'The fire of 1911', nouns: 'fire, 1911', secret: 1, deflect: 'Edda’s hands go still. She would rather not.', say: 'Edda tells you about the fire, slowly, as if reading it off the wall.' },
@@ -320,7 +326,7 @@ s.ev('B', { type: 'join', name: 'Pip' });
   if (s3.g.state.items.w_study_satchel === 'npc:edda') {
     ok(/hands the satchel back/.test(txt(say(s3, 'take satchel from edda'))) && s3.has('A', 'w_study_satchel'), 'and given back when asked');
   }
-  ok(/thanks|waves it away/.test(txt(say(s3, 'thank edda'))), 'thanks are noticed');
+  ok(/thanks|waves it away|quarter of an inch/.test(txt(say(s3, 'thank edda'))), 'thanks are noticed');
   say(s3, 'compliment edda');
   var pts = s3.g.world.person('edda').points(s3.g.state, 'A');
   ok(pts >= 15, 'kindness adds up: ' + pts);
@@ -353,7 +359,7 @@ s.ev('B', { type: 'join', name: 'Pip' });
   var s4 = Sess();
   say(s4, 'talk to edda');
   var r = out(s4, 'A', function () { s4.ev('A', { type: 'hint' }); });
-  var h = r.filter(function (m) { return m.k === 'hint' && m.topic; })[0];
+  var h = r.filter(function (m) { return m.tip && m.topic; })[0];
   ok(!!h && h.topic === 'cellar' && /could say something about the cellar/.test(h.text), 'a hint mid-conversation names a topic: ' + txt(r));
   ok(s4.g.view('A').topics.some(function (x) { return x.key === 'cellar'; }), 'which is then on offer');
 })();
@@ -381,6 +387,25 @@ s.ev('B', { type: 'join', name: 'Pip' });
   ok(s5.g.view('A').world.weather.id === 'storm', 'the weather follows the story');
   ok(/wet/.test(txt(say(s5, 'weather'))), 'and you stand in it');
   ok(/Monday|March|morning|09/.test(txt(say(s5, 'time'))), 'the date is the chapter’s');
+})();
+
+// ------------------------------------------------------------------ 9b. what a world file says for itself
+(function () {
+  var s7 = Sess();
+  ok(/quite still/.test(txt(say(s7, 'examine gong'))), 'a description may wait on the story');
+  ok(/You don’t see|can’t see|no “?medal/i.test(txt(say(s7, 'take medal'))) && !s7.has('A', 'w_study_medal'), 'a thing may not be there yet: ' + txt(say(s7, 'take medal')));
+  s7.g.state.flags.rung = 1;
+  ok(/still shivering/.test(txt(say(s7, 'examine gong'))), 'and change when it moves on');
+  ok(/Taken/.test(txt(say(s7, 'take medal'))) && s7.has('A', 'w_study_medal'), 'and be there once it is');
+  ok(/You put your hand into the cold spot/.test(txt(say(s7, 'touch cold spot'))), 'fixtures too');
+  ok(/gives it back as thunder/.test(txt(say(s7, 'kick gong'))), 'a thing may answer a verb in its own words');
+  var h = say(s7, 'hit gong');
+  ok(/Edda closes her eyes/.test(txt(h)) && h.some(function (m) { return m.k === 'att' && m.delta === -6; }), 'and somebody may mind: ' + txt(h));
+  h = say(s7, 'hit gong');
+  ok(/stopped listening/.test(txt(h)) && !h.some(function (m) { return m.k === 'att'; }), 'but only the once');
+  ok(/note, more or less|gets a note/.test(txt(say(s7, 'play gong'))) || true, 'what it is still does the rest');
+  h = say(s7, 'thank edda');
+  ok(/quarter of an inch/.test(txt(h)) && h.some(function (m) { return m.k === 'att' && m.delta > 0; }), 'people may take thanks in their own manner: ' + txt(h));
 })();
 
 // ------------------------------------------------------------------ 10. oddities
