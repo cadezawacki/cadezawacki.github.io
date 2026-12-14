@@ -301,12 +301,12 @@
   var WXPAD_TEXT = 'A thin booklet of sheets cut down from the gray pads of WEATHER FORM 3 — the printed boxes for wind and pressure still show on the backs — and on the fronts, in rows, typed five-figure groups. A one-time pad, home-made. Eleven sheets used and torn out to the stub. One sheet torn out of the middle, raggedly, by a smaller, clumsier hand. The next unused sheet begins: ' + ANS_KEY + '.';
   S.items = {
     orders: {
-      name: 'relief orders', nouns: 'orders, relief orders, papers, directorate orders, my orders', art: 'envelope',
+      name: 'relief orders', article: 'your', nouns: 'orders, relief orders, papers, directorate orders, my orders', art: 'envelope',
       desc: { do: 'set:read_orders clue:person:rune', say: ORDERS_TEXT },
       keep: { say: 'Your orders stay with you. Someone, someday, will ask to see them.' }
     },
     keyring: {
-      name: 'station keys', nouns: 'keys, key, key ring, keyring, station keys, ring of keys, met key', art: 'keyring',
+      name: 'station keys', article: 'the', nouns: 'keys, key, key ring, keyring, station keys, ring of keys, met key', art: 'keyring',
       desc: 'Rune Aske’s spare keys on a ring of brass wire, each with a card tag in a square hand: COTTAGE. BUNKER — the big one, steel. ENGINE. And a small brass one: MET HUT. Halvard pressed them into your hand in the boat. “He leaves his spare set with me,” he said, and then, after a long time: “He’s not been seen since Saturday.”',
       keep: { say: 'The keys stay with you. On Skarth, they’re the closest thing you have to a friend.' },
       verbs: { unlock: KEYS, use: KEYS, open: KEYS, 'unlock:bunkerdoor': KEYS, 'use:bunkerdoor': KEYS, 'open:bunkerdoor': KEYS, 'unlock:edesk': KEYS, 'use:edesk': KEYS, 'open:edesk': KEYS }
@@ -361,7 +361,7 @@
       verbs: { decode: { do: 'puzzle:glyphs', say: 'You look at the weather pictures again.' } }
     },
     wxpad: {
-      name: 'weather-form sheets', nouns: 'sheets, weather form sheets, weather forms, form sheets, booklet, home made pad, homemade pad, pad sheets', art: 'wxforms',
+      name: 'weather-form sheets', article: 'some', nouns: 'sheets, weather form sheets, weather forms, form sheets, booklet, home made pad, homemade pad, pad sheets', art: 'wxforms',
       desc: [
         { if: 'has:drawing', say: WXPAD_TEXT + '\nYou lay Tova’s drawing against the stub of the missing sheet. The torn edges fit like a key in a lock. The proof has been in a child’s crayon drawing all along: on the back of the one sheet that could convict its owner.' },
         { say: WXPAD_TEXT }

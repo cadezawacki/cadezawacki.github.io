@@ -390,8 +390,8 @@
     'And in the margin: “Four of them awake in this house at two. Four places. Four lights.”';
 
   S.items = {
-    orders_a: { name: 'Bureau orders', proper: false, nouns: 'orders, my orders, bureau orders, papers', desc: ORDERS_A },
-    orders_b: { name: 'Signals orders', nouns: 'orders, my orders, signals orders, flimsy, papers', desc: ORDERS_B },
+    orders_a: { name: 'Bureau orders', article: 'your', proper: false, nouns: 'orders, my orders, bureau orders, papers', desc: ORDERS_A },
+    orders_b: { name: 'Signals orders', article: 'your', nouns: 'orders, my orders, signals orders, flimsy, papers', desc: ORDERS_B },
     card_left: { name: 'left half of a postcard', nouns: 'postcard, card, half card, left half, torn card, my half', desc: 'A hand-painted postcard, torn in a zigzag: your half shows the West end of the Linden Bridge in summer — lindens in flower along the railings, people strolling. The tear runs right through the middle of the bridge. On the back, half a line of small square handwriting that stops at the tear.' },
     card_right: { name: 'right half of a postcard', nouns: 'postcard, card, half card, right half, torn card, my half', desc: 'A hand-painted postcard, torn in a zigzag: your half shows the East end of the Linden Bridge in summer — lindens in flower, a girl with a parasol. The tear runs right through the middle of the bridge. On the back, half a line of small square handwriting that starts at the tear.' },
     postcard: { name: 'postcard of the bridge', nouns: 'postcard, card, whole card, bridge card', clue: 'card', desc: 'The two halves fit like teeth. The whole Linden Bridge in summer: both banks, lindens in flower, and in the middle of the bridge — where the gate is now — the tear, mended with your thumbs. On the back, in small square handwriting:\n“Hotel Aurora, on the embankment. Ask the night porter about the spring tour. — K.”' },
@@ -412,7 +412,7 @@
     reader: { name: 'microfilm reader', nouns: 'reader, microfilm reader, viewer, lens', desc: 'The Signals viewer with the Bureau’s lens screwed into its ring: two halves of a reader, made whole. It needs a strong light behind the film.', verbs: { use: [{ if: 'in:darkroom light_on !film_read', do: 'hold:film:lens', say: 'You bend over the light table with the reader to your eye, ready.', see: '{me} bends over the light table with the reader to their eye.' }, { say: 'You need the film, and a strong light from below it.' }] } },
     master_key: { name: 'master key', nouns: 'key, master key, heavy key', desc: 'A heavy old key from Feliks’s watch chain. It opens every door in the Aurora, Feliks says, and he has never once used it on Madam’s.' },
     rope: { name: 'coil of rope', nouns: 'rope, coil, coil of rope', desc: 'Thirty yards of tarred rope from under Kasia’s stall. “Nobody goes on the Aul alone,” she said. “One ties on, one walks.”' },
-    flash_note: { name: 'scribbled flashes', nouns: 'flashes, scribble, dots, dashes, morse', desc: [{ if: 'solved:answer', say: 'Your scribble from the boathouse, and under it, read out: HERE ALWAYS — T.' }, { say: 'What the far bank’s lamp said, scribbled on your cuff and then on a scrap of paper: long and short flashes.', do: 'puzzle:answer' }] }
+    flash_note: { name: 'scribbled flashes', article: 'some', nouns: 'flashes, scribble, dots, dashes, morse', desc: [{ if: 'solved:answer', say: 'Your scribble from the boathouse, and under it, read out: HERE ALWAYS — T.' }, { say: 'What the far bank’s lamp said, scribbled on your cuff and then on a scrap of paper: long and short flashes.', do: 'puzzle:answer' }] }
   };
 
   // ================================================================ FEATURES
