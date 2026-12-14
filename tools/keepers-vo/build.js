@@ -21,8 +21,8 @@ var crypto = require('crypto');
 var cp = require('child_process');
 var script = require('./script.js');
 
-var LEVEL = -21.5;   // mean level, dBFS: where the game's built-in voices sit
-var PEAK = -1.5;     // and no louder than this at the top
+var LEVEL = -21;     // level of the speech, dBFS: where the game's built-in voices sit
+var PEAK = -3;       // and no louder than this at the top (the encoding overshoots a little)
 var QUIET = '-50dB'; // below this, at either end of a take, is silence
 
 function ff(args) {
@@ -32,14 +32,19 @@ function ff(args) {
 }
 var TRIM = 'silenceremove=start_periods=1:start_threshold=' + QUIET + ':start_silence=0.04,areverse,' +
            'silenceremove=start_periods=1:start_threshold=' + QUIET + ':start_silence=0.12,areverse';
+// How loud the speech itself is: the pauses inside a take are left out, so a
+// line with long silences is not turned up further than one without.
+var SPEECH = 'silenceremove=stop_periods=-1:stop_threshold=' + QUIET + ':stop_duration=0.15';
 function measure(src) {
-  var r = ff(['-i', src, '-af', TRIM + ',volumedetect', '-f', 'null', '-']);
+  var r = ff(['-i', src, '-af', TRIM + ',' + SPEECH + ',volumedetect', '-f', 'null', '-']);
   var mean = /mean_volume:\s*(-?[\d.]+) dB/.exec(r.stderr), max = /max_volume:\s*(-?[\d.]+) dB/.exec(r.stderr);
   if (r.status !== 0 || !mean || !max) throw new Error('cannot read ' + src + '\n' + r.stderr.slice(-400));
   return { mean: +mean[1], max: +max[1] };
 }
+// Every line is brought to the same level; a stray peak is held down rather
+// than left to keep the whole line quiet.
 function encode(src, gain, dst) {
-  var r = ff(['-y', '-i', src, '-af', TRIM + ',volume=' + gain.toFixed(2) + 'dB,afade=t=in:d=0.008',
+  var r = ff(['-y', '-i', src, '-af', TRIM + ',volume=' + gain.toFixed(2) + 'dB,alimiter=limit=' + Math.pow(10, PEAK / 20).toFixed(3) + ':attack=3:release=60:level=disabled,afade=t=in:d=0.008',
     '-ac', '1', '-ar', '24000', '-c:a', 'libmp3lame', '-q:a', '7', '-map_metadata', '-1', '-fflags', '+bitexact', '-flags:a', '+bitexact', dst]);
   if (r.status !== 0) throw new Error('cannot encode ' + src + '\n' + r.stderr.slice(-400));
 }
@@ -57,7 +62,7 @@ function build(story, takes, outDir) {
   s.lines.forEach(function (l) {
     var src = ['.mp3', '.wav', '.flac'].map(function (e) { return path.join(takes, l.key + e); }).filter(fs.existsSync)[0];
     if (!src) { missing.push(l.key); return; }
-    var m = measure(src), gain = Math.min(LEVEL - m.mean, PEAK - m.max);
+    var m = measure(src), gain = Math.max(-12, Math.min(18, LEVEL - m.mean));
     encode(src, gain, tmp);
     var buf = fs.readFileSync(tmp), name = crypto.createHash('sha1').update(buf).digest('hex').slice(0, 10);
     fs.writeFileSync(path.join(outDir, name + '.mp3'), buf);

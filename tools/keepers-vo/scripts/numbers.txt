@@ -16,6 +16,7 @@
 say Rune’s = /ˈruːnəz/
 say Rune = /ˈruːnə/
 say Aske = /ˈɑːskə/
+say Leif = /leɪf/
 
 === 1ssflqd192w1s7 narrator
 [quiet, measured narration, slow and grave] Skarth. Thursday the nineteenth of December, {1974|nineteen seventy-four}. The light is already going at three in the afternoon.
@@ -400,7 +401,7 @@ The timer on the tape deck stands at eighteen minutes to three. [pause] [lower, 
 [solemn, plain] Bye, new one.
 
 === 1sncq01011de8l dagny
-[dry, firm, tired] Say it. Then we can all go home.
+[dry, firm, tired] Say it. [short pause] Then we can all go home.
 
 === 11jzkyb1qfz2on dagny
 [dry, brisk, precise] You’ll be the relief. Mind the top step; it’s older than both of us. Sit, if you can find somewhere. I watch the island from up here. I don’t sleep. [quieter, flat] Not since fifty-six.
