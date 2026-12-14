@@ -356,7 +356,7 @@
     box_key_d: { name: 'the director’s strongbox key', proper: true, nouns: 'key, strongbox key, directors key, director key, black key, ribbon key', desc: 'A long black key on a black ribbon, stamped DIRECTOR. Linnea’s wrist has kept it warm.' },
     box_key_g: { name: 'the guard’s strongbox key', proper: true, nouns: 'key, strongbox key, guards key, guard key, brass key', desc: 'A long brass key on a leather thong, stamped GUARD.' },
     ticket_scraps: {
-      name: 'torn paper scraps', nouns: 'scraps, paper, torn paper, pieces, torn ticket, scraps of paper, stove paper', at: 'room:baggage', hidden: 'ch<3',
+      name: 'torn paper scraps', article: 'some', nouns: 'scraps, paper, torn paper, pieces, torn ticket, scraps of paper, stove paper', at: 'room:baggage', hidden: 'ch<3',
       desc: 'Six pieces of a stiff printed ticket, torn up and dropped in the cold stove. Some printing, a stamp, a number in pencil. They would go back together.',
       verbs: { combine: { do: 'puzzle:weigh' }, use: { do: 'puzzle:weigh' }, read: { do: 'puzzle:weigh', say: 'You lay the scraps out on a trunk lid.' } }
     },

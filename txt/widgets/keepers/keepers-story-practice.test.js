@@ -142,7 +142,7 @@ pump();
 // ------------------------------------------------------------------ 1. eyes and hands
 at('look');
 (function () {
-  var p = s.g.parse(A, 'xyzzy');
+  var p = s.g.parse(A, 'frobnicate');
   ok(!p.ev && /don’t know/.test(p.error || ''), 'nonsense gets a friendly parse error');
 })();
 cmd('up');
@@ -196,8 +196,6 @@ mark('ch1');
 ['shout', 'yell', 'scream', 'touch desk', 'listen', 'smell', 'wait', 'dance', 'clap', 'laugh', 'sing', 'whistle', 'kick', 'hit counter', 'hug', 'hug mabel',
   'kiss', 'swim', 'pray', 'think', 'smile', 'nod', 'cry', 'sit', 'sleep', 'eat card', 'wave', 'knock', 'climb', 'ring bell', 'pet', 'hum'].forEach(function (c) {
   var n = s.g.log.length;
-  var p = s.g.parse(A, c);
-  if (c === 'pet') { ok(!p.ev && !!p.error, '"pet" alone asks for more'); return; }
   ok(cmd(c), 'try "' + c + '" is not refused');
   var out = s.g.log.slice(n).filter(function (m) { return m.to === A && m.k !== 'fx' && m.k !== 'cmd'; });
   ok(out.length > 0 && !out.some(function (m) { return /^Nothing happens\.$/.test(m.text); }), 'try "' + c + '" gets a real reply: ' + out.map(function (m) { return m.text; }).join(' | '));

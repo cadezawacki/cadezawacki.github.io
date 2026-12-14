@@ -288,7 +288,7 @@ w.saw(/note on your typewriter from Hollis/, 'the opening says what to read');
 w.chat(/I’m sending you the cue sheet/, 'Midge says hello');
 ok(w.has('cue_sheet'), 'Midge tubes up her cue sheet');
 w.saw(/drops out of the script tube in a brass carrier/, 'the tube delivers');
-(function () { var p = w.s.g.parse(A, 'xyzzy'); ok(!p.ev && /know/.test(p.error || ''), 'nonsense gets a friendly parse error'); })();
+(function () { var p = w.s.g.parse(A, 'frobnicate'); ok(!p.ev && /know/.test(p.error || ''), 'nonsense gets a friendly parse error'); })();
 
 // chapter 0: stand by
 w.cmd('read note'); w.saw(/WE ARE 40 SECONDS LONG/);

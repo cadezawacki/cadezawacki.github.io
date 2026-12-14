@@ -90,6 +90,7 @@
   // (vo/<story>/index.json: { clips: { <key>: <file> } }, each file an mp3).
   var REC = { numbers: 1, ambry: 1, practice: 1 };
   var REC_CACHE = 'cade-keepers-vo-v1';   // kept apart, so an update of the app doesn't fetch them again
+  var REC_MB = { numbers: 14, ambry: 19, practice: 8 };   // what a whole story's recordings weigh, for the download button
   function hash2(s) { var h = 5381; s = String(s); for (var i = 0; i < s.length; i++) h = (Math.imul(h, 33) ^ s.charCodeAt(i)) | 0; return h >>> 0; }
   function b36(n) { return ('000000' + n.toString(36)).slice(-7); }
   // The name a line's recording goes by: who says it, and the words as spoken.
@@ -319,11 +320,14 @@
     }
 
     // ---- recorded lines
-    function recGet(url, fresh) {   // → Promise<Response>, from this device's copy or the network
-      var net = function (c) {
+    function recGet(url, fresh, sure) {   // → Promise<Response>, from this device's copy or the network
+      var net = function (c) {            // sure: only once the copy is really kept (a full disk is a failure)
         return win.fetch(url, { cache: 'no-store' }).then(function (r) {
           if (!r.ok) throw new Error('HTTP ' + r.status);
-          if (c) { try { c.put(url, r.clone()); } catch (e) { /* ignore */ } }
+          if (!c) return r;
+          var put; try { put = Promise.resolve(c.put(url, r.clone())); } catch (e) { put = Promise.reject(e); }
+          if (sure) return put.then(function () { return r; });
+          put.then(null, function () { /* ignore */ });
           return r;
         });
       };
@@ -372,6 +376,65 @@
         return new Promise(function (ok, no) { var p = a.decodeAudioData(ab, ok, no); if (p && p.then) p.then(ok, no); });
       }).then(function (buf) { if (u.gen === gen) { u.abuf = buf; pump(); } }, function () { if (u.gen === gen) { u.bad = true; pump(); } });
     }
+    // ---- whole stories kept on this device, to play with no network
+    // The clips are the same ones played on demand, in the same cache: keeping a story is fetching the
+    // rest of them now. keep.jobs[story] = { stop, have, total } while one is under way.
+    var keep = { jobs: {} };
+    function keepList(story) {   // → Promise<{ base, urls }> (each clip once)
+      var v = REC[story];
+      if (!v || !opts.recUrl || !win || !win.caches || typeof win.fetch !== 'function') return Promise.reject(new Error('unavailable'));
+      var base = opts.recUrl + story + '/';
+      return recGet(base + 'index.json?v=' + v, true).then(function (r) { return r.json(); }).then(function (j) {
+        var seen = {}, urls = [];
+        Object.keys((j && j.clips) || {}).forEach(function (k) { var u = base + j.clips[k] + '.mp3'; if (!seen[u]) { seen[u] = 1; urls.push(u); } });
+        return { base: base, urls: urls };
+      });
+    }
+    function keepHave(list) {    // → Promise<{ total, have, missing }>
+      return win.caches.open(REC_CACHE).then(function (c) { return c.keys(); }).then(function (ks) {
+        var got = {}; ks.forEach(function (q) { got[q.url] = 1; });
+        var abs = function (u) { try { return new win.URL(u, win.location.href).href; } catch (e) { return u; } };
+        var missing = list.urls.filter(function (u) { return !got[abs(u)]; });
+        return { total: list.urls.length, have: list.urls.length - missing.length, missing: missing };
+      });
+    }
+    function keepStatus(story) {
+      if (!REC[story]) return Promise.resolve({ story: story, recorded: false, total: 0, have: 0, mb: 0, busy: false });
+      return keepList(story).then(keepHave).then(function (h) {
+        return { story: story, recorded: true, total: h.total, have: h.have, mb: REC_MB[story] || 0, busy: !!keep.jobs[story] };
+      }, function () { return { story: story, recorded: true, total: 0, have: 0, mb: REC_MB[story] || 0, busy: !!keep.jobs[story], offline: true }; });
+    }
+    // Fetch what is missing, four at a time. onProgress(have, total). Resolves { total, have, failed, stopped }.
+    function keepGet(story, onProgress) {
+      if (keep.jobs[story]) return keep.jobs[story].done;
+      var job = keep.jobs[story] = { stop: false, have: 0, total: 0, done: null };
+      job.done = keepList(story).then(keepHave).then(function (h) {
+        job.have = h.have; job.total = h.total;
+        var todo = h.missing.slice(), failed = 0;
+        var tell = function () { if (onProgress) { try { onProgress(job.have, job.total); } catch (e) { /* ignore */ } } };
+        tell();
+        var worker = function () {
+          if (job.stop || dead || !todo.length) return Promise.resolve();
+          var u = todo.shift();
+          return recGet(u, false, true).then(function () { job.have++; tell(); }, function () { failed++; }).then(worker);
+        };
+        return Promise.all([worker(), worker(), worker(), worker()]).then(function () { return { total: job.total, have: job.have, failed: failed, stopped: job.stop }; });
+      }).then(function (r) { delete keep.jobs[story]; return r; }, function (e) { delete keep.jobs[story]; throw e; });
+      return job.done;
+    }
+    function keepStop(story) { if (keep.jobs[story]) keep.jobs[story].stop = true; }
+    function keepDrop(story) {
+      keepStop(story);
+      if (!win || !win.caches || !opts.recUrl) return Promise.resolve(0);
+      var base; try { base = new win.URL(opts.recUrl + story + '/', win.location.href).href; } catch (e) { base = opts.recUrl + story + '/'; }
+      return win.caches.open(REC_CACHE).then(function (c) {
+        return c.keys().then(function (ks) {
+          var mine = ks.filter(function (q) { return q.url.indexOf(base) === 0; });
+          return Promise.all(mine.map(function (q) { return c['delete'](q); })).then(function () { return mine.length; });
+        });
+      });
+    }
+
     // A recording that can't be had (no network, a file that won't decode) is spoken instead.
     function unrec(u) {
       clearTimeout(u.wait);
@@ -556,6 +619,8 @@
       hd: function () { return { supported: supported(), cached: hd.cached, state: hd.state, loaded: hd.loaded, total: hd.total, error: hd.error, mb: DOWNLOAD_MB }; },
       preview: function (text, names) { stop(); say(null, text, names); },
       rec: function () { return { state: rec.state, n: rec.clips ? Object.keys(rec.clips).length : 0 }; },
+      // a story's recordings kept whole on this device: status(story), get(story, onProgress), stop(story), remove(story)
+      offline: { stories: function () { return Object.keys(REC); }, status: keepStatus, get: keepGet, stop: keepStop, remove: keepDrop },
       destroy: function () {
         stop(); dead = true;
         clearTimeout(hd.stall); clearTimeout(rec.timer); rec.tok++;

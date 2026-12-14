@@ -710,3 +710,50 @@ html.kp-open, html.kp-open body { overflow: hidden; overscroll-behavior: none; }
 .kp-vo-bar { flex: 1 1 auto; height: 6px; border-radius: 999px; background: var(--kp-surface-3); overflow: hidden; }
 .kp-vo-bar i { display: block; height: 100%; border-radius: 999px; background: var(--kp-accent); transition: width .2s linear; }
 .kp-settings .kp-seg[data-k="narrator"] button { padding: 6px 4px; font-size: 12.5px; }
+
+/* ---------- the open world: the sky, what people make of you, what you can carry ---------- */
+.kp-wx {
+  flex: 0 0 auto; width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center;
+  border: 0; border-radius: 8px; background: transparent; color: var(--kp-chrome-muted); cursor: pointer; touch-action: manipulation;
+}
+.kp-wx[hidden] { display: none; }
+.kp-wx:hover { background: rgba(127, 140, 135, .14); color: var(--kp-chrome-ink); }
+.kp-wx.is-out { color: var(--kp-chrome-ink); }
+.kp-wx.is-night { opacity: .85; }
+
+.kp-gauge { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 3px; height: 10px; vertical-align: middle; }
+.kp-gauge i { display: block; width: 6px; height: 6px; border-radius: 999px; background: var(--kp-line-strong); transition: background .25s ease, transform .25s ease; }
+.kp-gauge i.is-on { width: 8px; height: 8px; }
+.kp-gauge.is-l0 i.is-on { background: var(--kp-neg); }
+.kp-gauge.is-l1 i.is-on { background: var(--kp-warn); }
+.kp-gauge.is-l2 i.is-on { background: var(--kp-muted); }
+.kp-gauge.is-l3 i.is-on { background: var(--kp-pos); }
+.kp-gauge.is-l4 i.is-on { background: var(--kp-pos); box-shadow: 0 0 0 2px var(--kp-pos-tint); }
+.kp-gauge.is-unknown i { background: transparent; border: 1px dashed var(--kp-line-strong); width: 6px; height: 6px; box-sizing: border-box; }
+
+.kp-att { display: flex; align-items: center; gap: 9px; font-size: .86em; color: var(--kp-muted); }
+.kp-att b { color: var(--kp-text); font-weight: 600; }
+.kp-att.is-up > span { color: var(--kp-pos-ink); }
+.kp-att.is-down > span { color: var(--kp-neg-ink); }
+.kp-att.is-up b, .kp-att.is-down b { color: inherit; }
+
+.kp-chip.kp-att-chip { display: inline-flex; align-items: center; gap: 7px; padding: 0 11px 0 10px; background: var(--kp-surface-2); border-color: var(--kp-line); color: var(--kp-muted); font-size: 12.5px; }
+.kp-chip.kp-att-chip > span:last-child { font-weight: 600; }
+
+.kp-sys.is-tip { font-style: normal; padding: 8px 11px; border-radius: 8px; background: var(--kp-info-tint); border: 1px solid var(--kp-info-line); color: var(--kp-info-ink); }
+
+.kp-load { display: flex; align-items: center; gap: 10px; padding: 0 12px 10px; }
+.kp-load-bar { flex: 0 0 84px; height: 6px; border-radius: 999px; background: var(--kp-surface-3); overflow: hidden; }
+.kp-load-bar i { display: block; height: 100%; border-radius: 999px; background: var(--kp-accent); transition: width .25s ease; }
+.kp-load.is-full .kp-load-bar i { background: var(--kp-warn); }
+.kp-tile .kp-tile-tag { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--kp-muted); line-height: 1; }
+
+/* recorded voices kept on the device, a story at a time */
+.kp-off { display: flex; flex-direction: column; border: 1px solid var(--kp-line); border-radius: 10px; background: var(--kp-surface); overflow: hidden; }
+.kp-off:empty { display: none; }
+.kp-off-row { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 7px 10px 7px 12px; }
+.kp-off-row + .kp-off-row { border-top: 1px solid var(--kp-line); }
+.kp-off-t { flex: 1 1 auto; min-width: 0; font-size: 13.5px; font-weight: 500; color: var(--kp-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kp-off-ok { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; color: var(--kp-pos-ink); white-space: nowrap; }
+.kp-off-row .kp-vo-bar { flex: 0 1 110px; }
+.kp-off-row .kp-btn { flex: 0 0 auto; white-space: nowrap; }
