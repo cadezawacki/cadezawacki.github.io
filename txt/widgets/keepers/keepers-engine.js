@@ -1672,6 +1672,8 @@
     if (withClues) Object.keys(S.clues).forEach(function (cid) { var c = st.clues[cid]; if (c && c.kind !== 'person') { addE('clue', cid, { name: c.title.replace(/^The\s+/i, ''), nouns: c.nouns || '' }); out[out.length - 1].label = c.title; } });
     return out;
   }
+  // verbs done with what is in your hand
+  var HANDY = { drop: 1, give: 1, send: 1, show: 1, eat: 1, drink: 1, wear: 1, 'throw': 1, put: 1 };
   function resolve(S, st, pl, phrase, ctx, prefer, withClues) {
     var ws = words(phrase).filter(function (w) { return !ARTICLES[w]; });
     while (ws.length > 1 && PREPS.indexOf(ws[0]) >= 0) ws.shift();
@@ -1695,7 +1697,8 @@
       if (score && prefer && prefer(c)) score += 3;
       if (score && c.t === 'clue') score -= 4;
       if (score && c.far) score -= 5;
-      if (score && c.w) score -= c.w > 1 ? 9 : 6;        // the story's own things come first; the room itself last
+      // the story's own things come first and the room itself last; but what is in your hand is what you eat, wear or hand over
+      if (score && c.w && !(prefer && prefer.held && prefer(c))) score -= c.w > 1 ? 9 : 6;
       if (score > bestScore) { bestScore = score; best = [c]; } else if (score && score === bestScore) best.push(c);
     });
     if (!best.length) return { none: true };
@@ -1992,8 +1995,9 @@
     if (o1p) {
       if (v === 'look' && !o2p && DIRW[o1p]) return { ev: { type: 'act', v: 'look', text: raw } };
       var clueOk = v === 'examine' || v === 'read' || v === 'show' || v === 'play';
-      var pref = v === 'drop' || v === 'give' || v === 'send' || v === 'show' ? function (c) { return c.t === 'item' && S.items[c.id] === pl; }
+      var pref = HANDY[v] ? function (c) { return c.t === 'item' && S.items[c.id] === pl; }
         : v === 'take' ? function (c) { return c.t === 'item' && S.items[c.id] !== pl; } : null;
+      if (pref && HANDY[v]) pref.held = true;
       var res = resolveP(o1p, pref, clueOk, !!verb && v !== 'talk' && v !== 'give' && v !== 'show' && v !== 'send' && v !== 'go');
       if (res.amb) return { error: 'Which do you mean: ' + listText(res.amb.map(function (c) { return c.label; })) + '?', options: res.amb.map(function (c) { return { label: c.label, insert: raw.replace(new RegExp(o1p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$'), c.label.toLowerCase()) }; }) };
       if (res.none) {

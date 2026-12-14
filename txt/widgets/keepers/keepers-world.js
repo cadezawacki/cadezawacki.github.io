@@ -208,6 +208,7 @@
     v_knock(c) { return 'You rap ' + this.the + ' with your knuckles: ' + this.material.knock + '.'; }
     v_weigh(c) {
       const sc = c.tool('weigh');
+      if (this.o.bolted) return this.txt(c, 'fixedText') || cap(this.the) + ' ' + this.is + ' fastened down. There is no lifting ' + this.it + ' to find out.';
       if (this.kg > 25 || !this.liftable) return 'You are not going to get ' + this.the + ' off the ground to find out. Heavy, is the short answer.';
       if (sc && sc !== this) return 'You try ' + this.the + ' on ' + sc.the + ': ' + this.exactKg() + '.';
       if (sc === this) return cap(this.the) + ' cannot very well weigh ' + (this.many ? 'themselves' : 'itself') + '. You heft ' + this.it + ' instead: ' + this.weightPhrase() + '.';
@@ -221,10 +222,10 @@
     }
     v_material(c) { const m = this.material.name; return m ? cap(this.the) + ' ' + this.is + ' ' + m + ', by the look and the feel.' : 'Hard to say what ' + this.the + ' ' + this.is + ' made of without taking ' + this.it + ' apart.'; }
     v_count(c) { return this.many ? 'You count ' + this.the + '. Enough; none missing that you can tell.' : 'One. You count again to be sure. One.'; }
-    get liftable() { return true; }
+    get liftable() { return !this.o.bolted; }
     // --- handling
-    v_shake(c) { return 'You give ' + this.the + ' a shake. ' + (this.holds ? this.rattle(c) : 'Nothing rattles, nothing falls out.'); }
-    v_push(c) { return this.kg > 60 ? 'You lean on ' + this.the + '. You might as well lean on the hill.' : 'You push ' + this.the + ' an inch. ' + this.It + ' scrape' + this.s + '. Nothing else happens.'; }
+    v_shake(c) { return this.o.bolted ? 'You try. ' + this.The + ' ' + this.is + ' fastened down; the only thing shaken is you.' : 'You give ' + this.the + ' a shake. ' + (this.holds ? this.rattle(c) : 'Nothing rattles, nothing falls out.'); }
+    v_push(c) { return this.o.bolted ? 'You lean on ' + this.the + '. ' + this.It + ' ' + this.is + ' fastened down, and stay' + this.s + ' so.' : this.kg > 60 ? 'You lean on ' + this.the + '. You might as well lean on the hill.' : 'You push ' + this.the + ' an inch. ' + this.It + ' scrape' + this.s + '. Nothing else happens.'; }
     v_pull(c) { return this.v_push(c).replace('You push', 'You pull').replace('You lean on', 'You haul at'); }
     v_turn(c) { return this.portable ? 'You turn ' + this.the + ' over in your hands. The other side is much like the first.' : cap(this.the) + ' will not turn.'; }
     v_boost(c) { return this.v_weigh(c); }
@@ -1518,7 +1519,7 @@
       if (e[3] && e[3].if && !c.cond(e[3].if)) { c.say('Nothing happens. Not here, anyway; not yet.'); return; }
       if (id === 'pockets') { c.say(this.inventoryText(c)); return; }
       if (id === 'north') { const t = c.tool('north'); c.say(t ? cap(t.the) + ' swings, settles, and points. North is north; the exits are where *look* says they are.' : 'Without a compass, north is wherever the story says it is. *Look* lists the ways out.'); return; }
-      c.say(e[2]);
+      c.say(pick(c, e[2]) || 'Nothing happens.');
     }
     // a line for the room's description: what has been carried off
     goneFrom(S, rid) {

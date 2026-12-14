@@ -511,7 +511,7 @@ s.ev('B', { type: 'join', name: 'Pip' });
 
 // ------------------------------------------------------------------ 16. edges the story writers found
 (function () {
-  var story3 = Object.assign({}, STORY, { verbs: Object.assign({}, STORY.verbs, { dig: 'Dig what? You’ve no reason to.' }) });
+  var story3 = Object.assign({}, STORY, { verbs: Object.assign({}, STORY.verbs, { dig: 'Dig what? You’ve no reason to.' }), features: Object.assign({}, STORY.features, { brazier: { name: 'chestnut brazier', nouns: 'brazier, chestnuts', room: 'study', desc: 'A brazier of chestnuts, going gently.' } }) });
   var d3 = JSON.parse(JSON.stringify(DATA));
   d3.people.edda.out = 'storming'; d3.people.edda.outText = 'Edda has fainted clean away, and hears nothing.';
   d3.people.bram.out = 'storming';
@@ -522,6 +522,10 @@ s.ev('B', { type: 'join', name: 'Pip' });
   });
   d3.eggs = [{ say: ['knock knock'], if: 'storming', text: 'Thunder answers.' }, { say: ['knock knock'], text: 'Nobody is there.' }];
   d3.features.window = { is: 'window', also: 'sash, cord, panes' };
+  d3.rooms.study.things.safe = { name: 'iron safe', also: 'safe', cls: 'Fixture', of: 'iron', size: [40, 40, 50], kg: 20, bolted: true };
+  d3.rooms.study.things.twist = { name: 'twist of chestnuts', also: 'twist, chestnuts', cls: 'Food', of: 'paper', size: [8, 5, 3], kg: 0.1, endless: true };
+  d3.features.brazier = { cls: 'Fixture', of: 'iron', size: [40, 40, 60], kg: 30 };
+  d3.eggs.push({ say: ['ring the bell'], text: [{ if: 'storming', say: 'Nobody could hear it over the storm.' }, 'It rings.'] });
   d3.items.letter = Object.assign({}, d3.items.letter, { also: 'correspondence' });
   ok(!WL.lint(story3, d3).length, 'something far off needs no measurements: ' + WL.lint(story3, d3).join(' | '));
   var s = new K.Session(story3, t, { world: d3 });
@@ -529,6 +533,15 @@ s.ev('B', { type: 'join', name: 'Pip' });
   var ts = txt(say(s, 'taste cordial'));
   ok(/medicinal\.$/.test(ts) && !/\.\./.test(ts), 'a phrase that brings its own period keeps only one: ' + ts);
   ok(/Nobody is there/.test(txt(say(s, 'knock knock'))), 'an oddity waits for its condition');
+  ok(/^It rings\.$/.test(txt(say(s, 'ring the bell'))), 'an oddity’s words can be rules: ' + txt(say(s, 'ring the bell')));
+  var bw = txt(say(s, 'weigh safe'));
+  ok(/fastened down/.test(bw) && !/kg|kilo|pound/.test(bw), 'what is bolted down will not go on the scales: ' + bw);
+  ok(/fastened down/.test(txt(say(s, 'push safe'))) && /fastened down/.test(txt(say(s, 'shake safe'))), 'nor be shoved or shaken');
+  ok(/brazier/.test(txt(say(s, 'eat chestnuts'))), 'on the floor, the story’s own thing answers first: ' + txt(say(s, 'eat chestnuts')));
+  say(s, 'take twist');
+  var ew = txt(say(s, 'eat chestnuts'));
+  ok(/twist of chestnuts/.test(ew) && !/brazier/.test(ew), 'what is in your hand is what you eat, whatever the scenery is called: ' + ew);
+  ok(/going gently/.test(txt(say(s, 'examine chestnuts'))), 'but looking still finds the story’s own first');
   ok(/sash window/.test(txt(say(s, 'examine panes'))) && !/panes/.test(STORY.features.window.nouns || ''), 'a world file can lend the story’s own things more words, and leaves the story alone');
   ok(s.g.story.items.letter.nouns.indexOf('correspondence') >= 0 && s.g.story.items.letter !== STORY.items.letter, 'its own items too');
   var gt = say(s, 'go to spire');

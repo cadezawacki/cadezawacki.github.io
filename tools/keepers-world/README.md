@@ -96,6 +96,7 @@ The key is the thing's id within the room; by default it is also its name (`pipe
 | `tags` | words people may like or dislike: `'book flower food tool drink toy keepsake'` |
 | `owner` | an npc id: plainly theirs. They stop you taking it while they watch (unless they like you), and notice later if you took it while they were out |
 | `take: false` | stays where it is; `fixedText` says why in a sentence |
+| `bolted: true` | fastened down: it will not be lifted, weighed, shoved or shaken (`fixedText` says why) |
 | `in` | the key of a container in this room that it starts inside |
 | `holds`, `lid`, `open`, `locked`, `lockedText` | containers: liters it holds; has a lid; starts open; a condition that must hold to open it, and what is said otherwise |
 | `openIf` | a container the story itself opens and shuts (a drawer with a flag of its own): it is open exactly while this condition holds |
@@ -266,6 +267,7 @@ eggs: [
 
 An egg with an `if` only answers while it holds; put a plainer one of the same words
 after it for the rest of the time.
+`text` may be a list of rules, like any other text.
 
 Whole-line phrases a curious player might try in *this* story: its jokes, its period, its
 setting. Fifteen to thirty of them. The engine already answers the classics (xyzzy, sudo,
