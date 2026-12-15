@@ -70,6 +70,12 @@ var SAY = {
   'numbers/orders': 'Typed official orders on thin paper under a government letterhead.',
   'numbers/tidetable': 'A chandler’s calendar card of high-water times for December 1974.',
   // only ever heard over the wireless: still a face for the board
+  'ambry/page61': 'The two torn halves of a ledger page fitted together along the tear, in Ansel’s spidery ink, headed INDEX — No. 61. WREN.',
+  'aurelia/orders_a': 'A typed sheet of railway company orders torn down the middle, the front half: AURELIA LINE COMPANY — NIGHT INSPECTORS — THE LAST RUN, and a numbered list with gaps.',
+  'aurelia/orders_b': 'A typed sheet of railway company orders torn down the middle, the rear half: AURELIA LINE COMPANY — NIGHT INSPECTORS — THE LAST RUN, and a numbered list with gaps.',
+  'aurelia/weigh_ticket': 'A torn, smudged goods-scale ticket: CORVANE GOODS SCALES, strongbox, 34 lb, a porter’s initials and a thumbprint of coal dust.',
+  'deadair/score': 'A sheet of music manuscript, soft with handling, in faded ink: THE NIGHT CLERK — THEME. Music by W. T., 1939.',
+  'linden/teodor': 'A tall, tired man in a soft brimmed hat and a long scarf, with lines around his eyes like the rings of a tree.',
   'beacon/beck': 'A big slow man of sixty in oilskins and a sou’wester, white stubble, calm as a pier.',
   'beacon/dilys': 'A woman of fifty with her hair pinned up, a shawl over a dark dress, steady because she has decided to be.',
   'beacon/amos': 'A short, square man of fifty-eight in a keeper’s smock, with a gray beard cut like a hedge and a bruise on his forehead.',
@@ -77,7 +83,7 @@ var SAY = {
   'deadair/teddy': 'Twenty-six, all elbows and wavy hair, a long maroon-and-gold scarf flung over one shoulder, a silver hip flask in his hand.',
   'deadair/winnie': 'Sixty-one, small and straight-backed, in a gray cardigan with a cameo at the collar, white hair set in waves, half-moon spectacles on a chain.',
   'deadair/vivian': 'Fifty, handsome and tired, in a fur hat and a good black coat with snow melting on its shoulders, a charm bracelet at her wrist.',
-  'numbers/rune': 'The missing operator of Station 4: a lean man of sixty in a duffel coat with horn toggles, close-cropped gray hair, square spectacles, a careful face.'
+  'numbers/rune': 'A lean man of sixty in a duffel coat with horn toggles, close-cropped gray hair, square spectacles, a careful face.',
 };
 
 function plain(v) {

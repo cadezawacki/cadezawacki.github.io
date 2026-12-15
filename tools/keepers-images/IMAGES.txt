@@ -65,7 +65,7 @@ ambry/things/hat_note.png — note from the hatband: A small folded scrap of pap
 ambry/things/spectacles.png — half-moon spectacles: Ansel’s reading glasses, half-moon lenses on a thin gold frame. There’s a smudge of ink on one arm.
 ambry/things/page_top.png — top half of a page: The top half of a page torn from a ledger, in Ansel’s writing. Across the top: INDEX — No. 61. Below that, only the start of a line: “W—” and then the tear.
 ambry/things/page_bottom.png — bottom half of a page: The bottom half of a ledger page, river-damp, the ink feathered but readable.
-ambry/things/page61.png — page sixty-one: The two halves fit along the tear like a key in a lock: “INDEX — No. 61. WREN. Arrived in rain, aged about three, one red mitten. Kept by Ida. Wearing red mittens. She is lost, not forgotten. She could go home.” first.
+ambry/things/page61.png — page sixty-one: The two torn halves of a ledger page fitted together along the tear, in Ansel’s spidery ink, headed INDEX — No. 61. WREN.
 ambry/things/windkey.png — winding key: A heavy brass winding key with a square socket, the kind for a big clock. Someone has wrapped a strip of rag around its handle.
 ambry/things/oilcan.png — oil can: A small oil can with a long thin spout, half full of lamp oil.
 ambry/things/mayor_key.png — the Mayor’s key: A large ornate key, heavy as a horseshoe, with a knot worked into its bow. The Keeping House’s left-hand lock.
@@ -90,7 +90,7 @@ linden/people/kasia.png — Kasia, the chestnut seller: A small, fierce old woma
 linden/people/emil.png — Emil, the bookseller: A bald bookseller with a fringe of white hair, round spectacles, and a bow tie. He holds a black chess knight in one hand the way other men hold a pipe.
 linden/people/pavel.png — Pavel, driver of Tram No. 4: A solid man with a short gray beard and a cap with a brass 4 on the front. He calls the stops without turning around, and has, he says, never once been early.
 linden/people/mila.png — Mila, the cryptographer: A young woman in a headscarf and round glasses, with ink on her fingers and a stillness about her that looks like calm until you see her hands. Two nights ago she crossed the frozen Aul alone.
-linden/people/teodor.png — Teodor, the Directorate’s negotiator: A tall, tired man in a soft brimmed hat and a long scarf, with lines around his eyes like the rings of a tree. The Directorate’s negotiator.
+linden/people/teodor.png — Teodor, the Directorate’s negotiator: A tall, tired man in a soft brimmed hat and a long scarf, with lines around his eyes like the rings of a tree.
 linden/things/orders_a.png — Bureau orders: Typed on thin paper, folded small, stamped with the Bureau’s little gray seal.
 linden/things/orders_b.png — Signals orders: Printed on a flimsy, signed with a squiggle, smelling faintly of aviation fuel.
 linden/things/card_left.png — left half of a postcard: The left half of the painted postcard of the bridge, torn in a zigzag (can be cut from linden/pictures/postcard).
@@ -128,8 +128,8 @@ aurelia/people/greta.png — Greta, the sleeping-car attendant: A small, gray-ha
 aurelia/people/ruth.png — Ruth, a passenger: A small upright woman of eighty in a plum-colored traveling coat, a hat with one gray feather, a fur collar, pearls, and a notebook in which she has written down every train she has ever ridden.
 aurelia/people/lotte.png — Lotte, a schoolteacher: A young schoolteacher with her hair pinned up in a knot with a pencil through it, a hand-knitted cardigan under a thin coat, and a paper gull — folded by a child — pinned to her lapel.
 aurelia/people/hugo.png — Hugo, a gentleman from the city: A smooth man in a camel-colored coat with the collar up, a gray fedora tipped just so, a pencil mustache, a pearl tie pin, and the air of a man who is always about to leave.
-aurelia/things/orders_a.png — the front orders: AURELIA LINE COMPANY — NIGHT INSPECTORS — THE LAST RUN. FRONT HALF. By the Company’s rule, no one inspector carries every key and every number. 1. Agree a number. 2. 3. The van is sealed for the strongbox. 4. 5.
-aurelia/things/orders_b.png — the rear orders: AURELIA LINE COMPANY — NIGHT INSPECTORS — THE LAST RUN. REAR HALF. By the Company’s rule, no one inspector carries every key and every number. 1. Agree a number. 2. The guard’s van gangway is closed with a night lock. 3. 25.
+aurelia/things/orders_a.png — the front orders: A typed sheet of railway company orders torn down the middle, the front half: AURELIA LINE COMPANY — NIGHT INSPECTORS — THE LAST RUN, and a numbered list with gaps.
+aurelia/things/orders_b.png — the rear orders: A typed sheet of railway company orders torn down the middle, the rear half: AURELIA LINE COMPANY — NIGHT INSPECTORS — THE LAST RUN, and a numbered list with gaps.
 aurelia/things/key_front.png — front gangway key: A heavy carriage key with a square socket, on a tag stamped MAIL VAN — FRONT.
 aurelia/things/key_rear.png — rear gangway key: A heavy carriage key with a square socket, on a tag stamped MAIL VAN — REAR.
 aurelia/things/lamp_a.png — front hand lamp: A railwayman’s hand lamp: a brass body warm to the touch, a wire handle, a turning collar that shows white, green or red, and FRONT stamped into its base.
@@ -137,7 +137,7 @@ aurelia/things/lamp_b.png — rear hand lamp: A railwayman’s hand lamp: a bras
 aurelia/things/box_key_d.png — the director’s strongbox key: A long black key on a black ribbon, stamped DIRECTOR. Linnea’s wrist has kept it warm.
 aurelia/things/box_key_g.png — the guard’s strongbox key: A long brass key on a leather thong, stamped GUARD.
 aurelia/things/ticket_scraps.png — torn paper scraps: Six pieces of a stiff printed ticket, torn up and dropped in the cold stove. Some printing, a stamp, a number in pencil. They would go back together.
-aurelia/things/weigh_ticket.png — weigh ticket: CORVANE GOODS SCALES. Item: strongbox, iron, sealed (Aurelia Line Co. ). Weight: 34 lb. For the dusk sleeper. A porter’s initials, and a thumbprint of coal dust. Somebody tore it up and threw it in a stove nobody lit.
+aurelia/things/weigh_ticket.png — weigh ticket: A torn, smudged goods-scale ticket: CORVANE GOODS SCALES, strongbox, 34 lb, a porter’s initials and a thumbprint of coal dust.
 aurelia/things/ilse_copy.png — folded copy: A sheet of counting-house paper, folded in four, from behind the upper berth in C7. Across the top, one line of neat capitals that make no sense — a cipher.
 aurelia/things/tea_chit.png — tea chit: One of Greta’s tea chits, in her round hand.
 aurelia/things/hugo_card.png — Hugo’s card: A stiff white card: THE UNDERWRITERS’ OFFICE, CORVANE. HUGO — ASSESSOR OF SPECIAL RISKS.
@@ -197,7 +197,7 @@ deadair/things/acetate.png — air-check disc: Sixteen inches of black lacquer o
 deadair/things/contract_letter.png — sponsor’s letter: A letter on heavy cream paper with a small honeybee emblem in the corner.
 deadair/things/switch_slip.png — switchboard ticket: A small hotel switchboard message ticket, filled in by hand.
 deadair/things/chloral_bottle.png — brown bottle: A little brown pharmacy bottle, empty, the label half soaked away by the snow.
-deadair/things/score.png — theme score: A sheet of music manuscript, soft with handling, in faded ink: THE NIGHT CLERK — THEME. Music by W. T. , 1939.
+deadair/things/score.png — theme score: A sheet of music manuscript, soft with handling, in faded ink: THE NIGHT CLERK — THEME. Music by W. T., 1939.
 deadair/things/first_script.png — old typescript: An old typescript, the carbon gone brown at the edges.
 
 == The Lamp Still Turning — a lighthouse rock in an October gale, 1936; slate sea, oilskins, brass and paraffin light
@@ -233,7 +233,7 @@ numbers/people/tova.png — Tova, Halvard’s daughter: A thin girl of eight in 
 numbers/people/dagny.png — Dagny, the lighthouse widow: A small, straight-backed woman of sixty-eight in a cardigan buttoned to the throat, with white hair in a knot and spectacles on a chain.
 numbers/people/eskil.png — Father Eskil, the priest: A tall, stooped man of fifty-five in a shabby black cassock and a collar, gray stubble, gentle ruined eyes. He moves like a man in a house where someone is asleep.
 numbers/people/edda.png — Edda, the meteorologist: A woman of thirty-five in a gray roll-neck sweater, dark hair cut short and straight as a ruler, ink on her fingers.
-numbers/people/rune.png — Rune Aske, the missing operator: The missing operator of Station 4: a lean man of sixty in a duffel coat with horn toggles, close-cropped gray hair, square spectacles, a careful face.
+numbers/people/rune.png — Rune Aske, the missing operator: A lean man of sixty in a duffel coat with horn toggles, close-cropped gray hair, square spectacles, a careful face.
 numbers/things/orders.png — relief orders: Typed official orders on thin paper under a government letterhead.
 numbers/things/keyring.png — station keys: Rune Aske’s spare keys on a ring of brass wire, each with a card tag in a square hand: COTTAGE. BUNKER — the big one, steel. ENGINE. And a small brass one: MET HUT.
 numbers/things/pad.png — emergency pad: A one-time cipher pad: a small booklet of printed five-figure groups, EMERGENCY PAD 4-R on its cover.
