@@ -2530,3 +2530,129 @@ then, in pairs: {13 01 18 01|one, three … zero, one … one, eight … zero, o
 
 === 1o23jiu1b1k3x4 narrator
 [quiet] The air in here is still. It smells of coffee, coal and wet wool.
+
+=== 0icse3g1gcpwoc halvard
+[gruff, curt] The Directorate owns the hill and all that’s on it. Sends the supply boat when it remembers. I keep out of its way, and it keeps out of mine.
+
+=== 1835ew81rdnkws tova
+[solemn, plain] The Directorate is who Mr. Aske sends his numbers to. They send him tins of fish back. I think that’s a bad swap.
+
+=== 0oatc8l1iqtbb1 dagny
+[dry, brisk] The Directorate put the mast up in forty-nine and the dome in seventy, and asked the island about neither. It pays its people well and tells them nothing. I was never one of its people.
+
+=== 0vel5b01of4szc eskil
+[gentle, wry] The Directorate borrowed Marit’s voice for a month in forty-nine. In the spring it means to burn it. I don’t suppose anyone there knows her name.
+
+=== 05wsjw511821dv eskil
+[gentle, wry] The Directorate built the mast, and pays for the station and the dome and Miss Varn. It has never paid for the chapel. Nobody has, since the roof went.
+
+=== 1he85a700kuiqz edda
+[cool, pointed] The Directorate pays me to send it the weather every three hours, and I send it. What else it listens for is its own affair. It doesn’t encourage questions, and I don’t ask them.
+
+=== 0a2m5nd1bq0ctr tova
+[solemn, plain] Skarth is the whole world. Papa says the mainland is bigger, but I’ve only got his word for it.
+
+=== 11gidxy0nv9jek dagny
+[dry, brisk] I came to Skarth for a man and stayed for a light. Twenty-six years, and it still hasn’t made up its mind about me.
+
+=== 0mscycc0n7r2ne eskil
+[gentle, wry] Skarth has more people under its water than on its land. I came here young, to be its priest, and stayed on after I stopped being one. The island hasn’t noticed the difference.
+
+=== 1fcpezv0usgydh edda
+[cool, pointed] The windiest station on the Directorate’s list. Nothing grows, nothing happens, and nobody visits. It suits the work.
+
+=== 1jo74af0qa8qf7 halvard
+[gruff, curt] Mainland. Where the supply boat comes from and the fish go to. Too many people, and not enough sea.
+
+=== 1cysq2u029v8cw tova
+[solemn, plain] Ostra’s where the boat goes, on the mainland. It has trams. I’m not going there.
+
+=== 0deylih1pdxcpl narrator
+[calm] She says it very firmly, to her drawing.
+
+=== 0vij58b15vdbnx dagny
+[dry, brisk] I lived forty years in Ostra and never once saw the sea do anything worth watching. Now it’s a voice on the set, a hundred and forty miles off, that writes down what I tell it.
+
+=== 12d3ej91g9uvub eskil
+[gentle, wry] Ostra is where Marit is. I took her over in the spring of fifty-one, and came home alone.
+
+=== 0i9zxxg0ersip8 eskil
+[gentle, wry] A gray town with a bishop in it, who stopped writing to me a long time ago. I’ve no business there now.
+
+=== 09wax2o0it6d06 tova
+[solemn, plain] The Sula is Papa’s boat. She’s older than him and smells worse. Her name is the best bit, because I did it.
+
+=== 090lf6p0g6e6kf dagny
+[dry, brisk] Halvard’s boat, and his father’s before him. I know her engine from the lantern the way I know my own kettle.
+
+=== 1ldozcg1wj8pwi eskil
+[gentle, wry] Halvard’s boat. Tova painted the name on her bow, and he won’t hear a word against the lettering.
+
+=== 02879d115406y3 edda
+[cool, pointed] Halvard’s boat. Between supply boats, she’s the only way off Skarth. He knows it.
+
+=== 0lzicxv0gp14it halvard
+[gruff, curt] That’s one of Rune’s records. He took the same three up to the light every Thursday. Dagny knows every scratch on them.
+
+=== 01mu0h70mhmzvx tova
+[solemn, plain] That’s Mr. Aske’s music. He hums it when he’s losing at chess. He hums a lot.
+
+=== 1v1dprx1s082ef dagny
+[dry, brisk] Solveig’s Song is a woman waiting all her life for a man to come home. Abide with Me, they sang over Leif’s empty coffin. Rune played them both, every Thursday, and somehow it helped.
+
+=== 1box3590l78061 eskil
+[gentle, wry] That’s one of Rune’s records. He took the same three up to the light every Thursday. Dagny knows every scratch on them.
+
+=== 108il9h0kh5crp edda
+[cool, pointed] That’s one of Rune’s records. He took the same three up to the light every Thursday. Dagny knows every scratch on them.
+
+=== 1gf8x3809pnuee halvard
+[gruff, curt] Leif Holm kept the light before Dagny did. He went out after a lost boat in fifty-six, and the sea kept him. Best man on the island, my father said.
+
+=== 0q0zzzz1akww95 tova
+[solemn, plain] Mrs. Holm’s husband. He’s in the photographs, laughing. He went in the water before I was born.
+
+=== 05d3zpt0s367fp eskil
+[gentle, wry] Leif Holm was the biggest man on Skarth, and the gentlest. When the sea kept him I said the words over an empty coffin. I didn’t believe one of them, and I said them anyway.
+
+=== 0a8qskf0u4obt7 edda
+[cool, pointed] Mrs. Holm’s husband. He drowned long before my time. She keeps his pipe in a saucer, as if he might want it.
+
+=== 1algozs1gj37os eskil
+[gentle, wry] Lunde is my name. It was my wife’s, too. The island calls me Father, and I let it.
+
+=== 0u34ugk156ng2e halvard
+[gruff, curt] Kolm is a camp, across the water. One of theirs. People go in, and now and then a letter comes out.
+
+=== 1tl7uf218gnyvu tova
+[solemn, plain] I don’t know that word. It sounds like somebody coughing.
+
+=== 0zl678j0wotv2f dagny
+[dry, brisk] Kolm is a camp, across the water. One of theirs. People go in, and now and then a letter comes out.
+
+=== 0eon5j60xh22wa eskil
+[gentle, wry] Kolm is a camp, across the water. One of theirs. People go in, and now and then a letter comes out.
+
+=== 1idrww305hfdhv edda
+[cool, pointed] A camp, across the water. One of theirs. Everybody up here knows the name, and nobody says it twice.
+
+=== 1b4cbnh0fgfs49 narrator
+[calm] She goes back to her work.
+
+=== 0semjrd0omy77d halvard
+[gruff, curt] Aron? There’s no Aron on Skarth. Not that I’ve ever heard of.
+
+=== 1p8br1f1hdvh5r tova
+[solemn, plain] There isn’t any Aron. I know everybody.
+
+=== 1ku2xm60fsea5k dagny
+[dry, brisk] Aron? There’s no Aron on Skarth. Not that I’ve ever heard of.
+
+=== 032v49f03yz7ph eskil
+[gentle, wry] Aron? There’s no Aron on Skarth. Not that I’ve ever heard of.
+
+=== 1gfi0sd0hzu47v narrator
+[calm] Edda’s pencil stops, and starts again.
+
+=== 1t7jkld117fsuz edda
+[cool, pointed] I don’t know who you mean.

@@ -5374,3 +5374,714 @@ They write slowly and carefully, the way keepers do. [quieter, grave] Ida writes
 
 === 0jea3f60rgfmfg narrator
 [wistful] The air in here is still. It smells of old air, cold stone and something sweet, like a drawer that has kept lavender for three hundred years.
+
+=== 0jgtl031mc7um3 beatrix
+[grand, wry] Ambry looks after what the world forgets. It always has, and while I’m Mayor it always will.
+
+=== 1ah5hxi146dxbs ansel
+[kindly] Ambry is a library of everything the world stopped reading. I’ve been checking the catalog. I think there may be a misfiling.
+
+=== 16hc6xa10solhe ida
+[soft, tired, careful] I used to think Ambry was only for the forgotten. It’s for the lost, too. That’s a different thing.
+
+=== 0gekysi1c8gnk6 ida
+[soft, tired, careful] Ambry is where things come when nobody’s looking for them. It’s quiet. It’s safe. I’d like it to stay that way.
+
+=== 1030pqc00mpgwa margit
+[dry] Ambry is where forgotten things come to be kept. Every one of us came through the gate with something small, and stayed to look after it.
+
+=== 0ru56dm1tawfk6 odile
+[precise, dry] One river, one tower, sixty-odd keepers, and no coordinates whatsoever. At the new moon, I give it some.
+
+=== 000xvg50ic3vlv wren
+[bright, earnest] It’s home. I don’t remember anywhere before it, so it must be.
+
+=== 0d1c57b0tk4xq7 jonas
+[steady, low] Ambry’s a round of lamps, to me. Same lamps, same order, every night. I’d keep it that way, map or no map.
+
+=== 1bhilsp0k0w43z bram
+[jovial] A splendid village. Ask me again tomorrow, and I’ll tell you how it was today.
+
+=== 0qy0gej1sseiz7 maud
+[old, fond] Ambry is where forgotten things come to be kept. Every one of us came through the gate with something small, and stayed to look after it.
+
+=== 0xqnapu1mljocq pell
+[quick, fidgety] Ambry’s where lost things end up. So you can’t lose anything here, not properly. Fitz keeps trying.
+
+=== 0zc9anr0tjp1dd clementine
+[chatty] Ambry, love, is where the world’s wishes come to rest. Not granted, mind. Just listened to.
+
+=== 0elgu9v1c67p9v otto
+[dreamy, eager] From up here, Ambry fits in your palm, with the fog cupped round it. Best view in the world. The only one, really.
+
+=== 0k3qtf210uqmvk hester
+[brisk] Ambry is a picture with one piece missing: anybody outside who knows it’s here. You two might be that piece.
+
+=== 1ltateb0anc6yv silas
+[slow] Ambry’s where the river slows down. Everything that floats stops here a while. People too.
+
+=== 0ea0qs81ixqnx2 nell
+[quiet] Ambry is a drawer of spare buttons, dear. Every one of us belongs to something. We’re just not sewn on.
+
+=== 0b92c6r0v3c5xr fitz
+[quick] Ambry is where forgotten things come to be kept. Every one of us came through the gate with something small, and stayed to look after it.
+
+=== 0d3m37z1xv5snz lark
+[soft] A village of names nobody outside says anymore. So I carve them, and the trees keep saying them.
+
+=== 1st3oc30q8i5d1 tamsin
+[light] Ambry’s a tune the world forgot halfway through. I like to think we’re the second half.
+
+=== 0ho5wwi0o60sse beatrix
+[grand, wry] The Hush has kept the world from finding us for two hundred years, dear. On a thick night it gets into the lanes, and visitors have no feel for it.
+
+=== 1pidvxg0sxyojw ansel
+[kindly] The Hush is the fog that keeps the world from remembering us. Some nights it comes right into the lanes, and Ambry forgets itself till morning.
+
+=== 0qyulgx0vpwrqt ida
+[soft, tired, careful] The Hush is the fog that keeps the world from remembering us. Some nights it comes right into the lanes, and Ambry forgets itself till morning.
+
+=== 16bkew700yohh9 margit
+[dry] The Hush is the fog that keeps the world from remembering us. Some nights it comes right into the lanes, and Ambry forgets itself till morning.
+
+=== 0c6uu541ge1r5s odile
+[precise, dry] The Hush is why every map of this county has a hole in it. It moves, and you can’t survey a thing that moves. So I don’t walk in it.
+
+=== 02qxzbr1594fpz wren
+[bright, earnest] The Hush is the thick fog. It isn’t weather. I checked. It never rains, and it doesn’t come from anywhere.
+
+=== 1vqd3zq1djhd40 jonas
+[steady, low] The Hush is the fog that keeps the world from remembering us. Some nights it comes right into the lanes, and Ambry forgets itself till morning.
+
+=== 0u1gqf51wn9nr9 bram
+[jovial] The Hush is the fog that keeps the world from remembering us. Some nights it comes right into the lanes, and Ambry forgets itself till morning.
+
+=== 15r3e001h3dbac maud
+[old, fond] The Hush is the fog that keeps the world from remembering us. Some nights it comes right into the lanes, and Ambry forgets itself till morning.
+
+=== 0iqg8x817m7uek pell
+[quick, fidgety] The Hush is the fog that keeps the world from remembering us. Some nights it comes right into the lanes, and Ambry forgets itself till morning.
+
+=== 0qb3hf31ed6fer clementine
+[chatty] The Hush is the fog that keeps the world from remembering us. Some nights it comes right into the lanes, and Ambry forgets itself till morning.
+
+=== 0oh2xwh17fknmh otto
+[dreamy, eager] The Hush is the fog that keeps the world from remembering us. Some nights it comes right into the lanes, and Ambry forgets itself till morning.
+
+=== 1ksi2ip15bcm6n hester
+[brisk] Two hundred years ago the Hush came down, and Ambry went missing from the world’s picture. We’re the piece that went under the sofa.
+
+=== 0bi7e5t1lftfy5 silas
+[slow] The Hush is the fog that keeps the world from remembering us. Some nights it comes right into the lanes, and Ambry forgets itself till morning.
+
+=== 0zu13p60l60ghe nell
+[quiet] The Hush is the fog that keeps the world from remembering us. Some nights it comes right into the lanes, and Ambry forgets itself till morning.
+
+=== 0tos8js0abzoc8 fitz
+[quick] The Hush is the fog that keeps the world from remembering us. Some nights it comes right into the lanes, and Ambry forgets itself till morning.
+
+=== 1tk52p81uxbkj4 lark
+[soft] The Hush is the fog that made the world forget us. Bark doesn’t forget, though. The oldest names in the orchard are from before it came.
+
+=== 0grbl3r0hqmqk5 tamsin
+[light] The Hush is the fog that keeps the world from remembering us. Some nights it comes right into the lanes, and Ambry forgets itself till morning.
+
+=== 0pvamuh1wawwaz beatrix
+[grand, wry] The tall gray house on the west side of the square. Ida keeps gloves behind one door, Margit keeps earrings behind the other, and they share nothing but the roof.
+
+=== 07ka19v1u3n0vj ansel
+[kindly] The tall gray house on the west side of the square. Ida keeps gloves behind one door, Margit keeps earrings behind the other, and they share nothing but the roof.
+
+=== 1sviti20rxcpr0 ida
+[soft, tired, careful] Half of it is mine. The other half is my sister’s. We each keep to our own door.
+
+=== 1p1pakq08lc4vy margit
+[dry] The tall gray house on the west side of the square. Ida keeps gloves behind one door, Margit keeps earrings behind the other, and they share nothing but the roof.
+
+=== 0lw20h31oa1onl odile
+[precise, dry] The tall gray house on the west side of the square. Ida keeps gloves behind one door, Margit keeps earrings behind the other, and they share nothing but the roof.
+
+=== 08awbc00uvk0sc wren
+[bright, earnest] That’s home. I live on Ida’s side. Aunt Margit’s side smells of metal polish.
+
+=== 08ja2jh1hpdb0j jonas
+[steady, low] The tall gray house on the west side of the square. Ida keeps gloves behind one door, Margit keeps earrings behind the other, and they share nothing but the roof.
+
+=== 1hgxudw0jeull2 bram
+[jovial] The tall gray house on the west side of the square. Ida keeps gloves behind one door, Margit keeps earrings behind the other, and they share nothing but the roof.
+
+=== 1paidif10t22pz maud
+[old, fond] The tall gray house on the west side of the square. Ida keeps gloves behind one door, Margit keeps earrings behind the other, and they share nothing but the roof.
+
+=== 0479vxn0m3sdcf pell
+[quick, fidgety] The tall gray house on the west side of the square. Ida keeps gloves behind one door, Margit keeps earrings behind the other, and they share nothing but the roof.
+
+=== 05ed2021d13m9s clementine
+[chatty] The tall gray house on the west side of the square. Ida keeps gloves behind one door, Margit keeps earrings behind the other, and they share nothing but the roof.
+
+=== 1871z2807z4sd2 otto
+[dreamy, eager] Ida’s half and Margit’s half, under one roof. The lantern came from that side of the square. Which door, I couldn’t say from up here.
+
+=== 0dkfq3c123c2bu otto
+[dreamy, eager] The narrow gray house on the west side of the square. From up here it looks like a book left open, face down.
+
+=== 1km6j8n1vvj8zr hester
+[brisk] The tall gray house on the west side of the square. Ida keeps gloves behind one door, Margit keeps earrings behind the other, and they share nothing but the roof.
+
+=== 1i7jq1w1wyy5a6 silas
+[slow] The tall gray house on the west side of the square. Ida keeps gloves behind one door, Margit keeps earrings behind the other, and they share nothing but the roof.
+
+=== 0a1u2u10bjw5jl nell
+[quiet] The tall gray house on the west side of the square. Ida keeps gloves behind one door, Margit keeps earrings behind the other, and they share nothing but the roof.
+
+=== 1ujkapr110i2xn fitz
+[quick] The tall gray house on the west side of the square. Ida keeps gloves behind one door, Margit keeps earrings behind the other, and they share nothing but the roof.
+
+=== 1meutce1anbdm6 lark
+[soft] The tall gray house on the west side of the square. Ida keeps gloves behind one door, Margit keeps earrings behind the other, and they share nothing but the roof.
+
+=== 133txy20793zg6 tamsin
+[light] The tall gray house on the west side of the square. Ida keeps gloves behind one door, Margit keeps earrings behind the other, and they share nothing but the roof.
+
+=== 0jlyztj148swcz beatrix
+[grand, wry] The Keeping House holds our firsts, and the Book of Arrivals. It takes two keys, mine and one other, and it is not opened lightly.
+
+=== 1xzy4pc1f6gd7a ansel
+[kindly] The Keeping House, behind the clock tower. It holds the firsts of Ambry, and the Book of Arrivals, and it takes two keys to open.
+
+=== 0ioicmt0pjtiwf ida
+[soft, tired, careful] The Keeping House, behind the clock tower. It holds the firsts of Ambry, and the Book of Arrivals, and it takes two keys to open.
+
+=== 12x263j0xcma5j margit
+[dry] The Keeping House, behind the clock tower. It holds the firsts of Ambry, and the Book of Arrivals, and it takes two keys to open.
+
+=== 167n9fg0sf1zxk odile
+[precise, dry] The Keeping House, behind the clock tower. It holds the firsts of Ambry, and the Book of Arrivals, and it takes two keys to open.
+
+=== 0jtifg91kkzkrx wren
+[bright, earnest] The Keeping House, behind the clock tower. It holds the firsts of Ambry, and the Book of Arrivals, and it takes two keys to open.
+
+=== 1bxzpmm0ntdqt6 jonas
+[steady, low] The Keeping House, behind the clock tower. It holds the firsts of Ambry, and the Book of Arrivals, and it takes two keys to open.
+
+=== 1ymu6zp0iipplr bram
+[jovial] The Keeping House, behind the clock tower. It holds the firsts of Ambry, and the Book of Arrivals, and it takes two keys to open.
+
+=== 1d507ek01on96m maud
+[old, fond] The Keeping House, behind the clock tower. It holds the firsts of Ambry, and the Book of Arrivals, and it takes two keys to open.
+
+=== 1a7woly1t7q2mi pell
+[quick, fidgety] Two locks, an arm’s span apart. The Mayor keeps the left key. The right one’s mine, under glass, and very proud of itself.
+
+=== 0s53kyf0t7a5ll clementine
+[chatty] The Keeping House, behind the clock tower. It holds the firsts of Ambry, and the Book of Arrivals, and it takes two keys to open.
+
+=== 128k7450pb4r0j otto
+[dreamy, eager] The Keeping House, behind the clock tower. It holds the firsts of Ambry, and the Book of Arrivals, and it takes two keys to open.
+
+=== 0wyg4fw0lbwoce hester
+[brisk] The Keeping House, behind the clock tower. It holds the firsts of Ambry, and the Book of Arrivals, and it takes two keys to open.
+
+=== 0bwyvxx1o2qsmf silas
+[slow] The Keeping House, behind the clock tower. It holds the firsts of Ambry, and the Book of Arrivals, and it takes two keys to open.
+
+=== 03g8cwy0jykap4 nell
+[quiet] The Keeping House, behind the clock tower. It holds the firsts of Ambry, and the Book of Arrivals, and it takes two keys to open.
+
+=== 1dg76c4017uroi fitz
+[quick] The Keeping House, behind the clock tower. It holds the firsts of Ambry, and the Book of Arrivals, and it takes two keys to open.
+
+=== 0jle2wr07vsy5z lark
+[soft] The Keeping House, behind the clock tower. It holds the firsts of Ambry, and the Book of Arrivals, and it takes two keys to open.
+
+=== 01fgb5b0fdnnn3 tamsin
+[light] The Keeping House, behind the clock tower. It holds the firsts of Ambry, and the Book of Arrivals, and it takes two keys to open.
+
+=== 1verk2j0676ha3 beatrix
+[grand, wry] Ansel’s Index. Years of work, and I promised him once I would never read a word of it. I never have.
+
+=== 09810s10k8b0tz ansel
+[kindly] My Index. It isn’t finished, and it isn’t mine to show. Not yet.
+
+=== 0dfo6jq00wpoqk ida
+[soft, tired, careful] Ansel’s Index? A fat ledger with tabs down the side. He wrote in it everywhere, and showed it to nobody.
+
+=== 0fac3880r78hh0 margit
+[dry] Ansel’s Index? A fat ledger with tabs down the side. He wrote in it everywhere, and showed it to nobody.
+
+=== 090tiwh1l1ch0b odile
+[precise, dry] Ansel’s Index? A fat ledger with tabs down the side. He wrote in it everywhere, and showed it to nobody.
+
+=== 1p02lv6197oh1a wren
+[bright, earnest] Ansel’s Index? A fat ledger with tabs down the side. He wrote in it everywhere, and showed it to nobody.
+
+=== 1w7xzzv1lij5l5 jonas
+[steady, low] Ansel’s Index? A fat ledger with tabs down the side. He wrote in it everywhere, and showed it to nobody.
+
+=== 1ygglzq19zcq6k bram
+[jovial] Ansel’s Index? A fat ledger with tabs down the side. He wrote in it everywhere, and showed it to nobody.
+
+=== 1itphbl0znsrm5 maud
+[old, fond] Ansel’s Index? A fat ledger with tabs down the side. He wrote in it everywhere, and showed it to nobody.
+
+=== 0dpcaut1i5iav9 pell
+[quick, fidgety] Ansel’s Index? A fat ledger with tabs down the side. He wrote in it everywhere, and showed it to nobody.
+
+=== 1v6stwg0ur4fd6 clementine
+[chatty] Ansel’s Index? A fat ledger with tabs down the side. He wrote in it everywhere, and showed it to nobody.
+
+=== 09ojjhy0p6gphs otto
+[dreamy, eager] Ansel’s Index? A fat ledger with tabs down the side. He wrote in it everywhere, and showed it to nobody.
+
+=== 1e8renl1d8g7gt hester
+[brisk] Ansel’s Index? A fat ledger with tabs down the side. He wrote in it everywhere, and showed it to nobody.
+
+=== 1xldb3a1o8cjjo silas
+[slow] Ansel’s Index? A fat ledger with tabs down the side. He wrote in it everywhere, and showed it to nobody.
+
+=== 0l50kd31w0nrq3 nell
+[quiet] Ansel’s Index? A fat ledger with tabs down the side. He wrote in it everywhere, and showed it to nobody.
+
+=== 024l7sp1frgxqp fitz
+[quick] Ansel’s Index? A fat ledger with tabs down the side. He wrote in it everywhere, and showed it to nobody.
+
+=== 038d0mk1ba2s84 lark
+[soft] Ansel’s Index? A fat ledger with tabs down the side. He wrote in it everywhere, and showed it to nobody.
+
+=== 1ci4yso0rfvmd8 tamsin
+[light] Ansel’s Index? A fat ledger with tabs down the side. He wrote in it everywhere, and showed it to nobody.
+
+=== 0ihy98h0t9oi4h beatrix
+[grand, wry] The Weather Steps go down to the river, past the bandstand. Wren sits there every day, waiting for the rain.
+
+=== 0yddj8714r9dwl ansel
+[kindly] The Weather Steps go down to the river, past the bandstand. Wren sits there every day, waiting for the rain.
+
+=== 1kkjob01pd4u1g ida
+[soft, tired, careful] The steps down to the river. That’s where I found her, asleep in the rain. She still goes there every day, to wait for it.
+
+=== 1ojsopu1ynm438 margit
+[dry] The Weather Steps go down to the river, past the bandstand. Wren sits there every day, waiting for the rain.
+
+=== 0m4a3ij1f8lqhn odile
+[precise, dry] The Weather Steps go down to the river, past the bandstand. Wren sits there every day, waiting for the rain.
+
+=== 0rd6kzz14jv9c1 wren
+[bright, earnest] My steps. The top one’s my log, so don’t sit on it. The ones by the river are for thinking.
+
+=== 1wx0ih119gsqix jonas
+[steady, low] The Weather Steps go down to the river, past the bandstand. Wren sits there every day, waiting for the rain.
+
+=== 1q5ao080jxa0wc bram
+[jovial] The Weather Steps go down to the river, past the bandstand. Wren sits there every day, waiting for the rain.
+
+=== 0fv3ozv0hfuqh9 maud
+[old, fond] The Weather Steps go down to the river, past the bandstand. Wren sits there every day, waiting for the rain.
+
+=== 0ybkten1h4iuh1 pell
+[quick, fidgety] The Weather Steps go down to the river, past the bandstand. Wren sits there every day, waiting for the rain.
+
+=== 108ua3u10b180a clementine
+[chatty] The Weather Steps go down to the river, past the bandstand. Wren sits there every day, waiting for the rain.
+
+=== 0c6ojxk0ofzq8g otto
+[dreamy, eager] The Weather Steps go down to the river, past the bandstand. Wren sits there every day, waiting for the rain.
+
+=== 0ieq5vv02o8o7h hester
+[brisk] The Weather Steps go down to the river, past the bandstand. Wren sits there every day, waiting for the rain.
+
+=== 0okc1nc1tkjaus silas
+[slow] The Weather Steps go down to the river, past the bandstand. Wren sits there every day, waiting for the rain.
+
+=== 06ea7zl1js3xaz nell
+[quiet] The Weather Steps go down to the river, past the bandstand. Wren sits there every day, waiting for the rain.
+
+=== 183op6b0ld7tld fitz
+[quick] The Weather Steps go down to the river, past the bandstand. Wren sits there every day, waiting for the rain.
+
+=== 1c7m3di0gib2uc lark
+[soft] The Weather Steps go down to the river, past the bandstand. Wren sits there every day, waiting for the rain.
+
+=== 0l05xwy0go1ews tamsin
+[light] The Weather Steps go down to the river, past the bandstand. Wren sits there every day, waiting for the rain.
+
+=== 05zoylp1b7m93n beatrix
+[grand, wry] “Our Wren”? Nobody here talks about her like that. Ida found her, and Ida keeps her.
+
+=== 08a3jfj1ut3yd3 ansel
+[kindly] “Our Wren”? Nobody here talks about her like that. Ida found her, and Ida keeps her.
+
+=== 0xoqlxc0dt91gu ida
+[soft, tired, careful] “Our Wren”? Nobody here talks about her like that. Ida found her, and Ida keeps her.
+
+=== 0dvvg0e0adx12e margit
+[dry] “Our Wren”? Nobody here talks about her like that. Ida found her, and Ida keeps her.
+
+=== 0p7nn9f1cf1b7t odile
+[precise, dry] “Our Wren”? Nobody here talks about her like that. Ida found her, and Ida keeps her.
+
+=== 0dr6j8v0ictns3 wren
+[bright, earnest] Our Wren. They put it in the paper every autumn, for nine years. I keep saying it over, to see if it fits.
+
+=== 0akuq930tnye1x wren
+[bright, earnest] Our Wren? Nobody calls me that. Ida says “love,” and everyone else just says Wren.
+
+=== 1g3kt2p1rjv40r jonas
+[steady, low] “Our Wren”? Nobody here talks about her like that. Ida found her, and Ida keeps her.
+
+=== 0581lqo0jbt7q6 bram
+[jovial] “Our Wren”? Nobody here talks about her like that. Ida found her, and Ida keeps her.
+
+=== 1ezsarn1q99gf3 maud
+[old, fond] “Our Wren”? Nobody here talks about her like that. Ida found her, and Ida keeps her.
+
+=== 10p0yh31yih11z pell
+[quick, fidgety] “Our Wren”? Nobody here talks about her like that. Ida found her, and Ida keeps her.
+
+=== 064mody1iyjbq0 clementine
+[chatty] “Our Wren”? Nobody here talks about her like that. Ida found her, and Ida keeps her.
+
+=== 0yth7xs0qxqzeq otto
+[dreamy, eager] “Our Wren”? Nobody here talks about her like that. Ida found her, and Ida keeps her.
+
+=== 1nbsdj70lzbknz hester
+[brisk] “Our Wren”? Nobody here talks about her like that. Ida found her, and Ida keeps her.
+
+=== 1mm8qps06muazq silas
+[slow] “Our Wren”? Nobody here talks about her like that. Ida found her, and Ida keeps her.
+
+=== 15ubvul15plwcp nell
+[quiet] “Our Wren”? Nobody here talks about her like that. Ida found her, and Ida keeps her.
+
+=== 09ccl7v0b59s1v fitz
+[quick] “Our Wren”? Nobody here talks about her like that. Ida found her, and Ida keeps her.
+
+=== 0vu8rsy0tzj8hi lark
+[soft] “Our Wren”? Nobody here talks about her like that. Ida found her, and Ida keeps her.
+
+=== 1rq68qm01aitri tamsin
+[light] “Our Wren”? Nobody here talks about her like that. Ida found her, and Ida keeps her.
+
+=== 0i9qw991go3h77 beatrix
+[grand, wry] The Admiral? That’s Wren’s wagtail, down on the Weather Steps. She says it has never once been wrong about rain.
+
+=== 0u8gox31w990jb ansel
+[kindly] The Admiral? That’s Wren’s wagtail, down on the Weather Steps. She says it has never once been wrong about rain.
+
+=== 0l2txwo0341wdq ida
+[soft, tired, careful] The Admiral? That’s Wren’s wagtail, down on the Weather Steps. She says it has never once been wrong about rain.
+
+=== 0bb2kdi0htqlgm margit
+[dry] The Admiral? That’s Wren’s wagtail, down on the Weather Steps. She says it has never once been wrong about rain.
+
+=== 0rrwii31r5j39l odile
+[precise, dry] The Admiral? That’s Wren’s wagtail, down on the Weather Steps. She says it has never once been wrong about rain.
+
+=== 04qt7ms0wt2r7o wren
+[bright, earnest] He walks the bottom step like he’s inspecting a ship. When he hides under the bandstand, rain’s coming. He’s never been wrong.
+
+=== 0qll1w102h2kpn jonas
+[steady, low] The Admiral? That’s Wren’s wagtail, down on the Weather Steps. She says it has never once been wrong about rain.
+
+=== 1p82tmg0sotq3i bram
+[jovial] The Admiral? That’s Wren’s wagtail, down on the Weather Steps. She says it has never once been wrong about rain.
+
+=== 1p3l9yj07b0fbz maud
+[old, fond] The Admiral? That’s Wren’s wagtail, down on the Weather Steps. She says it has never once been wrong about rain.
+
+=== 16r67n30mw0us7 pell
+[quick, fidgety] The Admiral? That’s Wren’s wagtail, down on the Weather Steps. She says it has never once been wrong about rain.
+
+=== 0a2599q0wnggm0 clementine
+[chatty] The Admiral? That’s Wren’s wagtail, down on the Weather Steps. She says it has never once been wrong about rain.
+
+=== 1o7nouw1y05y2q otto
+[dreamy, eager] The Admiral? That’s Wren’s wagtail, down on the Weather Steps. She says it has never once been wrong about rain.
+
+=== 0luh22314qgyhr hester
+[brisk] The Admiral? That’s Wren’s wagtail, down on the Weather Steps. She says it has never once been wrong about rain.
+
+=== 1lg6r3c0y1ayzq silas
+[slow] The Admiral? That’s Wren’s wagtail, down on the Weather Steps. She says it has never once been wrong about rain.
+
+=== 04ercbh0klvnm1 nell
+[quiet] The Admiral? That’s Wren’s wagtail, down on the Weather Steps. She says it has never once been wrong about rain.
+
+=== 1g2ltbn1rvqr2b fitz
+[quick] The Admiral? That’s Wren’s wagtail, down on the Weather Steps. She says it has never once been wrong about rain.
+
+=== 1yvotju0bz1cfq lark
+[soft] The Admiral? That’s Wren’s wagtail, down on the Weather Steps. She says it has never once been wrong about rain.
+
+=== 1o61h7a0aa201a tamsin
+[light] The Admiral? That’s Wren’s wagtail, down on the Weather Steps. She says it has never once been wrong about rain.
+
+=== 1pshfb216vegwy beatrix
+[grand, wry] Midwinter is the longest night. Jonas keeps every lamp in Ambry lit till morning, and the whole village comes out to see the light come back.
+
+=== 0cn56l800cg8ee ansel
+[kindly] Midwinter is the longest night. Jonas keeps every lamp in Ambry lit till morning, and the whole village comes out to see the light come back.
+
+=== 1gh5uj91fp97cv ida
+[soft, tired, careful] Midwinter is the longest night. Jonas keeps every lamp in Ambry lit till morning, and the whole village comes out to see the light come back.
+
+=== 0chfq9j11vydfb margit
+[dry] Midwinter is the longest night. Jonas keeps every lamp in Ambry lit till morning, and the whole village comes out to see the light come back.
+
+=== 11af57s1pzjapk odile
+[precise, dry] Midwinter is the longest night. Jonas keeps every lamp in Ambry lit till morning, and the whole village comes out to see the light come back.
+
+=== 0j2lud5033xs71 wren
+[bright, earnest] Midwinter is the longest night. Jonas keeps every lamp in Ambry lit till morning, and the whole village comes out to see the light come back.
+
+=== 1ievagi13gfrie jonas
+[steady, low] Longest night of the year. Every lamp burns till dawn. Margit gives me a coin to wish on, and I give it back in spring, unwished.
+
+=== 0g0ibhh0zyno3z bram
+[jovial] Midwinter is the longest night. Jonas keeps every lamp in Ambry lit till morning, and the whole village comes out to see the light come back.
+
+=== 02e94q00cf2v72 maud
+[old, fond] Midwinter is the longest night. Jonas keeps every lamp in Ambry lit till morning, and the whole village comes out to see the light come back.
+
+=== 0gl7zdg11ucwbq pell
+[quick, fidgety] Midwinter is the longest night. Jonas keeps every lamp in Ambry lit till morning, and the whole village comes out to see the light come back.
+
+=== 1erdeen1nilpvt clementine
+[chatty] Midwinter is the longest night. Jonas keeps every lamp in Ambry lit till morning, and the whole village comes out to see the light come back.
+
+=== 143t29x0e4hz9v otto
+[dreamy, eager] Midwinter is the longest night. Jonas keeps every lamp in Ambry lit till morning, and the whole village comes out to see the light come back.
+
+=== 00u017s1ic3bla hester
+[brisk] Midwinter is the longest night. Jonas keeps every lamp in Ambry lit till morning, and the whole village comes out to see the light come back.
+
+=== 0iwzy1h0udfson silas
+[slow] Midwinter is the longest night. Jonas keeps every lamp in Ambry lit till morning, and the whole village comes out to see the light come back.
+
+=== 1kjegsu0e4onp4 nell
+[quiet] Midwinter is the longest night. Jonas keeps every lamp in Ambry lit till morning, and the whole village comes out to see the light come back.
+
+=== 19yh79c0apwvsi fitz
+[quick] Midwinter is the longest night. Jonas keeps every lamp in Ambry lit till morning, and the whole village comes out to see the light come back.
+
+=== 0r77ter1ifmu7b lark
+[soft] Midwinter is the longest night. Jonas keeps every lamp in Ambry lit till morning, and the whole village comes out to see the light come back.
+
+=== 12r6up31qna1vj tamsin
+[light] Midwinter is the longest night. Jonas keeps every lamp in Ambry lit till morning, and the whole village comes out to see the light come back.
+
+=== 047lmy5142cpqj beatrix
+[grand, wry] Tom of “TOM 4 ANNA”? Nobody here ever met him. His name grew in on one of Lark’s apple trees, the way names do.
+
+=== 1oynxx706ikv1l ansel
+[kindly] Tom? There’s a letter on my tables: “Dear Tom, I should have said yes.” Found in a road atlas. I’ve always wondered if it’s the same Tom.
+
+=== 1nu6s7m0q4vy1i ida
+[soft, tired, careful] Tom of “TOM 4 ANNA”? Nobody here ever met him. His name grew in on one of Lark’s apple trees, the way names do.
+
+=== 16m5g4k1azxkim margit
+[dry] Tom of “TOM 4 ANNA”? Nobody here ever met him. His name grew in on one of Lark’s apple trees, the way names do.
+
+=== 0zjrokf13ql79t odile
+[precise, dry] Tom of “TOM 4 ANNA”? Nobody here ever met him. His name grew in on one of Lark’s apple trees, the way names do.
+
+=== 1l1veo608mb5lg wren
+[bright, earnest] Tom of “TOM 4 ANNA”? Nobody here ever met him. His name grew in on one of Lark’s apple trees, the way names do.
+
+=== 1x3xi7d0idh29v jonas
+[steady, low] Tom of “TOM 4 ANNA”? Nobody here ever met him. His name grew in on one of Lark’s apple trees, the way names do.
+
+=== 18wtfmq1yg8ko6 bram
+[jovial] Tom of “TOM 4 ANNA”? Nobody here ever met him. His name grew in on one of Lark’s apple trees, the way names do.
+
+=== 0g9mg4f0pfnjev maud
+[old, fond] Tom of “TOM 4 ANNA”? Nobody here ever met him. His name grew in on one of Lark’s apple trees, the way names do.
+
+=== 0whsnxn1xojo3z pell
+[quick, fidgety] Tom of “TOM 4 ANNA”? Nobody here ever met him. His name grew in on one of Lark’s apple trees, the way names do.
+
+=== 04jj3bg1dcu6xs clementine
+[chatty] Tom of “TOM 4 ANNA”? Nobody here ever met him. His name grew in on one of Lark’s apple trees, the way names do.
+
+=== 0pix3gi0wrudve otto
+[dreamy, eager] Tom of “TOM 4 ANNA”? Nobody here ever met him. His name grew in on one of Lark’s apple trees, the way names do.
+
+=== 0a87aqn0m3sjk7 hester
+[brisk] Tom of “TOM 4 ANNA”? Nobody here ever met him. His name grew in on one of Lark’s apple trees, the way names do.
+
+=== 0cww1le161qye6 silas
+[slow] Tom of “TOM 4 ANNA”? Nobody here ever met him. His name grew in on one of Lark’s apple trees, the way names do.
+
+=== 1mrdwcd0poefwx nell
+[quiet] Tom of “TOM 4 ANNA”? Nobody here ever met him. His name grew in on one of Lark’s apple trees, the way names do.
+
+=== 1h93qmf1wumh7f fitz
+[quick] Tom of “TOM 4 ANNA”? Nobody here ever met him. His name grew in on one of Lark’s apple trees, the way names do.
+
+=== 07plifc1su91ba lark
+[soft] Somebody, somewhere, carved TOM 4 ANNA, and the bark here grew it in. Whether Anna said yes, nobody knows. I check every morning.
+
+=== 0547cgk1kck13q tamsin
+[light] Tom of “TOM 4 ANNA”? Nobody here ever met him. His name grew in on one of Lark’s apple trees, the way names do.
+
+=== 1x4g1xm12ku6h8 beatrix
+[grand, wry] The Old Oak, past the orchard. “Where the names grow,” we call it. Most of us are carved on it somewhere.
+
+=== 1lkjh841aa7go8 ansel
+[kindly] The Old Oak, past the orchard. “Where the names grow,” we call it. Most of us are carved on it somewhere.
+
+=== 14e3a7p0tdsglt ida
+[soft, tired, careful] The Old Oak, past the orchard. “Where the names grow,” we call it. Most of us are carved on it somewhere.
+
+=== 1hkm7s311prjmh margit
+[dry] The Old Oak, past the orchard. “Where the names grow,” we call it. Most of us are carved on it somewhere.
+
+=== 10gy2zc1it1mae odile
+[precise, dry] The Old Oak, past the orchard. “Where the names grow,” we call it. Most of us are carved on it somewhere.
+
+=== 19v0ibl1v1y9sj wren
+[bright, earnest] The Old Oak, past the orchard. “Where the names grow,” we call it. Most of us are carved on it somewhere.
+
+=== 16ijyge1apg3b8 jonas
+[steady, low] The Old Oak, past the orchard. “Where the names grow,” we call it. Most of us are carved on it somewhere.
+
+=== 1y20q2t1d1tqzl bram
+[jovial] The Old Oak, past the orchard. “Where the names grow,” we call it. Most of us are carved on it somewhere.
+
+=== 0jd40bc0prh0xs maud
+[old, fond] The Old Oak, past the orchard. “Where the names grow,” we call it. Most of us are carved on it somewhere.
+
+=== 00wgews19caymg pell
+[quick, fidgety] The Old Oak, past the orchard. “Where the names grow,” we call it. Most of us are carved on it somewhere.
+
+=== 15ys3uz1ye8hd3 clementine
+[chatty] The Old Oak, past the orchard. “Where the names grow,” we call it. Most of us are carved on it somewhere.
+
+=== 1l2p3c51870u0t otto
+[dreamy, eager] The Old Oak, past the orchard. “Where the names grow,” we call it. Most of us are carved on it somewhere.
+
+=== 1uf8ntk1le4268 hester
+[brisk] The Old Oak, past the orchard. “Where the names grow,” we call it. Most of us are carved on it somewhere.
+
+=== 1gsxcmt1q9smft silas
+[slow] The Old Oak, past the orchard. “Where the names grow,” we call it. Most of us are carved on it somewhere.
+
+=== 19frrfe1q0u61i nell
+[quiet] The Old Oak, past the orchard. “Where the names grow,” we call it. Most of us are carved on it somewhere.
+
+=== 1atbh6o0itl6l8 fitz
+[quick] The Old Oak, past the orchard. “Where the names grow,” we call it. Most of us are carved on it somewhere.
+
+=== 1inuc8s10xcpds lark
+[soft] The Old Oak is where the names grow. It’s older than Ambry, and it has its own weather. I read both sides every morning, sunny and shady.
+
+=== 1n0ntg31qgpgnl tamsin
+[light] The Old Oak, past the orchard. “Where the names grow,” we call it. Most of us are carved on it somewhere.
+
+=== 1tuo3sv0w8ticj beatrix
+[grand, wry] Ansel’s barn, at the top of Booksellers’ Row. Books to the rafters, and everything ever found in them laid out on the tables.
+
+=== 1c7wi7b1iry78b ansel
+[kindly] Home. Every book in it was given away by somebody, and nearly every one had something left inside.
+
+=== 0oionek1yzm7lq ida
+[soft, tired, careful] Ansel’s barn, at the top of Booksellers’ Row. Books to the rafters, and everything ever found in them laid out on the tables.
+
+=== 0p2xi2e08kn01i margit
+[dry] Ansel’s barn, at the top of Booksellers’ Row. Books to the rafters, and everything ever found in them laid out on the tables.
+
+=== 0jfjsb500hcfll odile
+[precise, dry] Ansel’s barn, at the top of Booksellers’ Row. Books to the rafters, and everything ever found in them laid out on the tables.
+
+=== 14556u80u1egl8 wren
+[bright, earnest] Ansel’s barn, at the top of Booksellers’ Row. Books to the rafters, and everything ever found in them laid out on the tables.
+
+=== 1svr2ob15n8nfv jonas
+[steady, low] Ansel’s barn, at the top of Booksellers’ Row. Books to the rafters, and everything ever found in them laid out on the tables.
+
+=== 17acwek0lmtpji bram
+[jovial] Ansel’s barn, at the top of Booksellers’ Row. Books to the rafters, and everything ever found in them laid out on the tables.
+
+=== 1hvj1g117z2tf3 maud
+[old, fond] Ansel’s barn, at the top of Booksellers’ Row. Books to the rafters, and everything ever found in them laid out on the tables.
+
+=== 0xl2mrh06l131j pell
+[quick, fidgety] Ansel’s barn, at the top of Booksellers’ Row. Books to the rafters, and everything ever found in them laid out on the tables.
+
+=== 0pa7e9a0mkq70o clementine
+[chatty] Ansel’s barn, at the top of Booksellers’ Row. Books to the rafters, and everything ever found in them laid out on the tables.
+
+=== 0ttbbos061xswi otto
+[dreamy, eager] Ansel’s barn, at the top of Booksellers’ Row. Books to the rafters, and everything ever found in them laid out on the tables.
+
+=== 1bveolt17g4zfz hester
+[brisk] Ansel’s barn, at the top of Booksellers’ Row. Books to the rafters, and everything ever found in them laid out on the tables.
+
+=== 19ytxa40pvr3au silas
+[slow] Ansel’s barn, at the top of Booksellers’ Row. Books to the rafters, and everything ever found in them laid out on the tables.
+
+=== 0zezc5r16fjw8p nell
+[quiet] Ansel’s barn, at the top of Booksellers’ Row. Books to the rafters, and everything ever found in them laid out on the tables.
+
+=== 0y8ldex1svbtgz fitz
+[quick] Ansel’s barn, at the top of Booksellers’ Row. Books to the rafters, and everything ever found in them laid out on the tables.
+
+=== 1cop4nj148es69 lark
+[soft] Ansel’s barn. Every book in there gave something up, and he labeled all of it. Same work as mine, really, only indoors.
+
+=== 1jh2bae07zm7pa tamsin
+[light] Ansel’s barn, at the top of Booksellers’ Row. Books to the rafters, and everything ever found in them laid out on the tables.
+
+=== 0ndxfsg0f22hxk beatrix
+[grand, wry] Gate Lane runs from the gate up to the square. Everyone in Ambry walked up it once, for the first time.
+
+=== 0rwb14a1djah64 ansel
+[kindly] Gate Lane runs from the gate up to the square. Everyone in Ambry walked up it once, for the first time.
+
+=== 1wjqfiz0o7zjv9 ida
+[soft, tired, careful] Gate Lane runs from the gate up to the square. Everyone in Ambry walked up it once, for the first time.
+
+=== 1t687zl0z9ff4t margit
+[dry] Gate Lane runs from the gate up to the square. Everyone in Ambry walked up it once, for the first time.
+
+=== 0rnc4860786ej6 odile
+[precise, dry] Gate Lane runs from the gate up to the square. Everyone in Ambry walked up it once, for the first time.
+
+=== 0so8vdb1jc98wn wren
+[bright, earnest] Gate Lane runs from the gate up to the square. Everyone in Ambry walked up it once, for the first time.
+
+=== 1gorlwc099tby8 jonas
+[steady, low] Gate Lane runs from the gate up to the square. Everyone in Ambry walked up it once, for the first time.
+
+=== 0r79esr0796f39 bram
+[jovial] Gate Lane runs from the gate up to the square. Everyone in Ambry walked up it once, for the first time.
+
+=== 03brwbq00x3wuc maud
+[old, fond] Gate Lane runs from the gate up to the square. Everyone in Ambry walked up it once, for the first time.
+
+=== 1q3sb2q011eqj0 pell
+[quick, fidgety] Gate Lane runs from the gate up to the square. Everyone in Ambry walked up it once, for the first time.
+
+=== 0mrylqu0krvltk clementine
+[chatty] Gate Lane runs from the gate up to my square, love. Every one of us walked up it once, with something small in our hands.
+
+=== 1oqdlor0eheneh otto
+[dreamy, eager] Gate Lane runs from the gate up to the square. Everyone in Ambry walked up it once, for the first time.
+
+=== 1yajecm0jghrlw hester
+[brisk] Gate Lane runs from the gate up to the square. Everyone in Ambry walked up it once, for the first time.
+
+=== 0qcf74r1wjsan1 silas
+[slow] Gate Lane runs from the gate up to the square. Everyone in Ambry walked up it once, for the first time.
+
+=== 0fx9ds00ibljiq nell
+[quiet] Gate Lane runs from the gate up to the square. Everyone in Ambry walked up it once, for the first time.
+
+=== 0fdvsr21mfoiag fitz
+[quick] Gate Lane runs from the gate up to the square. Everyone in Ambry walked up it once, for the first time.
+
+=== 1j16qsd0p0msel lark
+[soft] Gate Lane runs from the gate up to the square. Everyone in Ambry walked up it once, for the first time.
+
+=== 0matlcx0u8kv6d tamsin
+[light] Gate Lane runs from the gate up to the square. Everyone in Ambry walked up it once, for the first time.

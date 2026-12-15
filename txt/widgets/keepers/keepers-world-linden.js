@@ -1318,6 +1318,237 @@
       spyglass: { of: 'brass', size: [90, 10, 150], kg: 7 },
       mill_wheel: { of: 'wood', size: [500, 150, 500], kg: 4000 }
     },
+    // the places, services and doings of Velde that anyone here can be asked about (keepers-world.js: loreOf)
+    lore: {
+      velde: {
+        nouns: 'velde, the city, city, old velde, old town, the old town',
+        say: '@{who}: Velde is an old city with the Aul frozen down the middle, one bridge across it, and a gate in the bridge. Most people here have somebody on the other side.',
+        by: {
+          feliks: '@feliks: Velde was one city when I was a bellboy. It’s two now, but the trams still stop at the same corners and the hotel still faces the river. One keeps to what stays.',
+          dorota: '@dorota: In Velde, dear, everyone is very patient. We have had a great deal of practice.',
+          ines: '@ines: From the top floor I can hear both halves of Velde at once: church bells through the window, and the far bank through the headphones. Some nights they’re playing the same tune.',
+          rosa: '@rosa: Velde used to be one city with one set of songs, darling. Now it’s two cities, and they both still want the old ones.',
+          sasha: '@sasha: Velde is the most photographed city nobody ever visits. Every service on both banks has an album of it, and none of them got the light right.',
+          kasia: '@kasia: Seventy winters in Velde, every one of them on this bank. I never wanted to leave it. I only wanted the other half back.',
+          pavel: '@pavel: Velde is thirty-one years of rails to me. I know it by its points: which stick, which squeal, and which are a disgrace.',
+          teodor: '@teodor: Velde is one city. It only has two governments, one bridge, and a gate in the bridge.'
+        }
+      },
+      velde_west: {
+        nouns: 'velde west, west, west bank, the west bank, this bank, this side, west velde',
+        say: '@{who}: Velde West is this bank: the station, the old town, Castle Hill and the Aurora, all of it looking across the ice at the other half.',
+        by: {
+          mila: '@mila: In the cipher bureau, Velde West was two words at the top of a file. Now it’s snow and trams and people who look at the far bank when they think nobody is watching.',
+          kasia: '@kasia: The West bank is mine, every cobble of it. I’ve sat on it for thirty winters, and I’ll be buried in it, facing the river.',
+          teodor: '@teodor: I used to come over to the West bank on Sundays, when it was only the other end of the bridge. It’s just there, past these bars. It might as well be the moon.'
+        }
+      },
+      far_bank: {
+        nouns: 'far bank, the far bank, east bank, the east bank, east velde, far side, the far side, other side, the other side, east, over there',
+        say: '@{who}: The far bank? A mile of white away: warehouses along the water, the old customs house, and the Directorate’s sentries at their end of the bridge. Close enough to see, and no closer.',
+        by: {
+          ines: [{ if: 'ines_truth', say: '@ines: My mother is over there. She cleans the broadcasting house at night, and some nights the tune at the end is hers.' }, '@ines: The far bank comes in clearest after midnight, when the snow is down. I know its voices better than I know my neighbors’.'],
+          dorota: '@dorota: Everyone in Velde has someone on the other side, dear. One learns not to say who.'
+        }
+      },
+      aul: {
+        nouns: 'aul, the aul, river aul, the river aul, river, the river, frozen river, ice, the ice',
+        say: '@{who}: The Aul freezes from bank to bank by the new year, a foot thick, and groans all night like an old house. Nobody in Velde goes out on it alone, and nobody goes out on it unroped.',
+        by: {
+          konrad: [{ if: 'konrad_briefed', say: '@konrad: A mile of ice, in the dark, alone, without a rope. The Aul has drowned better-equipped people than her. She is either very lucky or very good, and I hope it’s the second.' }, '@konrad: The Aul is a wall that thinks it’s a river. Every January it thinks it’s a road, and somebody always believes it.'],
+          kasia: '@kasia: The Aul and I have sat facing each other for thirty winters. It groans and I don’t. Every one it ever took went out on it alone.',
+          mila: '@mila: A mile of it, in the dark. It talks the whole way, under your feet, like a door in an empty house. I counted my steps so I wouldn’t listen.',
+          teodor: '@teodor: When I was young the Aul was only a river. We swam in it in summer from both banks, and nobody asked which.'
+        }
+      },
+      mill_island: {
+        nouns: 'mill island, the island, island, boathouse, the boathouse, old boathouse, mill wheel, the mill',
+        say: '@{who}: Mill Island is a spit of land in the middle of the Aul: a ruined mill wheel frozen into the ice, and an old boathouse. In winter you can walk to it along the marker poles, roped.',
+        by: {
+          kasia: '@kasia: Mill Island belongs to nobody, halfway across. The boatmen used to sit in that boathouse and watch the ice. You walk the poles to get there, and you walk them roped.',
+          mila: [{ if: 'plan', say: '@mila: From the boathouse on Mill Island you can see both banks at once. My father kept a telescope there, trained on the river. If anyone answers our lamps, that’s where you’ll see it.' }, '@mila: I passed it in the dark: a black hump in the ice and a broken wheel. I didn’t stop. You don’t, out there.']
+        }
+      },
+      linden_bridge: {
+        nouns: 'linden bridge, the linden bridge, bridge, the bridge, gate, the gate, bridge gate, gate on the bridge',
+        say: '@{who}: The Linden Bridge had lindens all along its railings once. Now it has a gate in the middle and sentries at both ends, and the gate opens for a few minutes at first light, a few times a year.',
+        by: {
+          konrad: '@konrad: You can see it from my window: a gate in the middle, sentries at each end, and nothing crossing it most of the year. Then on exchange mornings, a few minutes of everything at once.',
+          rosa: '@rosa: There’s the bridge, darling, and there’s the song about the bridge. The song is sadder. Ask me for it some night when the bar is quiet.',
+          dorota: [{ if: 'confessed', say: '@dorota: We were to be married in the middle of it, at noon. I have looked at it from my window every day since.' }, 'Dorota glances toward the window.\n@dorota: One sees it from every room on the river side, dear. After a while one stops seeing it at all.'],
+          teodor: [{ if: 'confessed', say: '@teodor: We were to be married in the middle of it, at noon. I had the ring in my pocket. I have it still.' }, '@teodor: I have stood in the middle of this bridge on every exchange morning for fifteen years, and never once crossed it.'],
+          mila: '@mila: Nobody uses it. I walked the ice instead, with the gate lit up off to my left the whole way, like a shop window nobody is allowed into.'
+        }
+      },
+      linden: {
+        nouns: 'linden, lindens, linden tree, linden trees, the linden, great linden, the great linden',
+        say: '@{who}: The lindens? They stood all along the bridge once, and the biggest in Velde stood in the square. It was cut down the winter the bridge closed. There’s only the one left now, in a little yard on the way up from the station.',
+        by: {
+          dorota: [{ if: 'confessed', say: '@dorota: They named me for the bridge, I suppose. Somebody over there has a long memory.' }, '@dorota: The lindens on the bridge flowered every June, dear, and the whole river smelled of honey. Nobody under fifty remembers it.'],
+          mila: '@mila: LINDEN. Fifteen years of reports in a file, a call sign in five windows, and a name only the Negotiator knows. Not for much longer.'
+        }
+      },
+      linden_square: {
+        nouns: 'linden square, the square, square, linden stump, the stump, stump',
+        say: '@{who}: Linden Square is the heart of old Velde: the café with the hunter on its clock, the bookshop, the cathedral, the tram stop, and the stump of the great linden in its iron fence.',
+        by: {
+          feliks: '@feliks: Linden Square was named for its tree, and the tree was cut down the winter the bridge closed. They fenced the stump anyway, as if it might change its mind.',
+          pavel: '@pavel: Linden Square, second stop. I ring the bell at the stump, for luck. Nobody ever told me whose.',
+          mila: [{ if: 'ch>=4', say: '@mila: I’ve seen it now, at seven in the morning with my hair wet and my heart going. It’s smaller than on my father’s postcards, and the tree is gone.' }, '@mila: I’ve only seen it on my father’s old postcards: a square with a great tree in the middle.'],
+          teodor: '@teodor: There was a linden in that square as wide as a cart. I’m told it’s a stump now. I didn’t ask who cut it.'
+        }
+      },
+      market_hall: {
+        nouns: 'market hall, the market hall, market, the market',
+        say: '@{who}: Market Hall is iron and glass and onions, with stalls out in the snow and a tram stop on the corner. Half of Velde West goes through it before nine.',
+        by: {
+          pavel: '@pavel: Market Hall corner: the worst points on the line and the best passengers. That’s where the goat got on.',
+          kasia: '@kasia: On market days I take my brazier up to the market and charge more. Don’t ask why. I set the price.',
+          mila: '@mila: I don’t know this side’s markets. On ours you queue for an hour to be told there are no onions.',
+          teodor: '@teodor: Is Market Hall still standing? I bought hot chestnuts on its corner as a boy, from a girl with a very sharp tongue.'
+        }
+      },
+      terminus: {
+        nouns: 'field terminus, terminus, the terminus, end of the line, tessel field, the field, field, airfield, the airfield, field gate, mail plane, the mail plane, plane',
+        say: '@{who}: Field Terminus is the end of the tram line, out at Tessel Field where the mail plane comes down. There is nothing else out there but snow and a fence.',
+        by: {
+          pavel: '@pavel: Field Terminus, end of the line: a loop of rail, a tin roof and the airfield fence. I turn her round, eat my onion, and back we go.',
+          mila: [{ if: 'ch>=4', say: '@mila: I rode the tram out to it at five in the morning and back again, and never got off. The plane goes from there at eight.' }, '@mila: The plane goes from out there, Konrad says. I haven’t seen it. I haven’t seen anything on this side but ice and this room.']
+        }
+      },
+      number_four: {
+        nouns: 'number four, the number four, number 4, tram four, tram no 4, tram 4, no 4, tram, the tram, night tram, the night tram, trams',
+        say: '@{who}: The Number Four runs all night and all day: out to the field, Linden Square, Market Hall, and round again. The same driver has had it for thirty years, and he has never once been early.',
+        by: {
+          dorota: '@dorota: The Number Four used to run right across the bridge and back, dear. Now it goes round and round on this side, like the rest of us.',
+          rosa: '@rosa: The Number Four is my carriage home, darling: wooden benches, a stove the size of a hatbox, and a driver who knows all my songs.',
+          sasha: '@sasha: The Number Four is the only thing in Velde that comes when it says it will. I’ve photographed it in every weather. It never blinks.',
+          mila: [{ if: 'ch>=4', say: '@mila: I rode the whole loop at five in the morning, standing, with my eyes on the back window. The driver never asked me a thing. I could have kissed him.' }, '@mila: I’ve never ridden a tram on this side of the river.'],
+          teodor: '@teodor: The Number Four used to come all the way across and ring its bell in the middle of the bridge. On a still morning I can hear it at the bridge road, and I still listen for the bell.'
+        }
+      },
+      tram_lines: {
+        nouns: 'snow on the tram lines, tram lines, the tram lines',
+        say: '@{who}: An old waltz, from before the bridge closed. Rosa sings it at the Blue Bar most nights, sooner or later.',
+        by: {
+          rosa: [{ if: 'clue:rosa_songs', say: '@rosa: Second in the order, the drop in the cathedral is clear. Fourth, it isn’t. The rest of the time it’s only a waltz, and a very pretty one.' }, '@rosa: Ah, that one. A waltz about a girl who misses the last tram on purpose. Everybody in Velde knows the tune, and nobody knows the second verse.'],
+          mila: '@mila: I don’t know the words. But I think it’s the one my father used to whistle; I’ve heard it through the floor.'
+        }
+      },
+      morse: {
+        nouns: 'morse, morse code, telegraph code, dots and dashes, dots, dashes',
+        say: '@{who}: Dots and dashes? Every post-office clerk in Velde can read it in their sleep. The rest of us know three letters of it, and hope we never need them.',
+        by: {
+          ines: '@ines: I could take down Morse in my sleep, and at the post office I sometimes did. It’s the one language both banks still speak exactly the same.',
+          dorota: [{ if: 'confessed', say: '@dorota: I learned it from a lamp, one letter a night, that first winter.' }, '@dorota: Dots and dashes? I’m afraid I never learned, dear. My husband sent the telegrams.'],
+          mila: '@mila: I read it the way you read print. In the cipher bureau they teach it to you before they show you where the canteen is.'
+        }
+      },
+      aurora: {
+        nouns: 'aurora, the aurora, hotel aurora, the hotel aurora, hotel, the hotel',
+        say: '@{who}: The Aurora is the grand old hotel on the embankment: five stories of cream stone, iron balconies, and the best view in Velde of a gate nobody can use.',
+        by: {
+          ines: '@ines: I practically live on its top floor. It creaks all night. I’ve learned which creaks are the radiators and which are Feliks.',
+          pavel: '@pavel: The Aurora sends me its late guests at the Market Hall corner, and never once a drunk. That’s the porter’s doing, and the lady’s.',
+          teodor: [{ if: 'confessed', say: '@teodor: I have looked across at its windows every night for forty years. Some nights they looked back.' }, '@teodor: I haven’t set foot in the Aurora since I was a young man. From the far bank it looks just the same. Hotels don’t age the way people do.'],
+          mila: '@mila: Fifty-one rooms and one porter, and I’ve seen exactly one of them. It’s warm. After the ice, that is all I ask of a building.'
+        }
+      },
+      aurora_travel: {
+        nouns: 'aurora travel, travel, travel agency, the travel agency, travel office',
+        say: '@{who}: Aurora Travel has the top floor of the hotel: a counter, a poster of a blue sea, and brochures for places nobody in Velde can go. Nobody has bought a ticket there in years.',
+        by: {
+          feliks: '@feliks: Aurora Travel has the top floor. Mr. Konrad’s visitors mostly use the back stairs, and I don’t ask where they’re traveling.',
+          ines: '@ines: I’m next door to it. Nobody has ever come up those stairs to buy a holiday. If anyone did, I think Konrad would sell them one, just to see what happened.',
+          emil: '@emil: A travel agency in a city nobody may leave. I have always admired the nerve of it.',
+          mila: '@mila: A travel agency that sells no travel. We have one exactly like it on our side. I expect they read each other’s brochures.'
+        }
+      },
+      blue_bar: {
+        nouns: 'blue bar, the blue bar, bar, the bar',
+        say: '@{who}: The Blue Bar is off the Aurora’s lobby: a zinc counter, a piano with burns on the lid, and Rosa singing the old songs.',
+        by: {
+          emil: '@emil: I go once a year, on my birthday, and ask for one song. I have never once managed to stay to the end of it.',
+          dorota: '@dorota: The bar was my husband’s favorite room. I don’t go in, dear. I listen from the door.',
+          sasha: '@sasha: The Blue Bar is where I sleep when I can’t face the walk home. The end stool is mine. Rosa charges rent in prints.',
+          mila: '@mila: I’ve only heard it, through the floor of room nine. Someone down there sings the old songs very well.',
+          teodor: [{ if: 'confessed', say: '@teodor: I took her dancing there, the summer before, and trod on her feet all evening. She said it didn’t matter.' }, '@teodor: I knew the Blue Bar when I was young. It was blue then too, and somebody was always singing.']
+        }
+      },
+      winter_salon: {
+        nouns: 'winter salon, the winter salon, salon, the salon, salon windows, five windows',
+        say: '@{who}: The Winter Salon is the long room off the Aurora’s lobby, with five tall windows on the river. It’s shut from the first frost to the thaw; it can’t be heated.',
+        by: {
+          dorota: [{ if: 'confessed', say: 'Dorota looks down at her hands.\n@dorota: Five windows, five lamps, and one lamp answering. It was the only room in the house where I was still nineteen.' }, '@dorota: The Winter Salon? We shut it from the first frost until the thaw, dear; it can’t be heated. My husband gave dances in it, in the spring.'],
+          feliks: '@feliks: The Winter Salon is shut for the season. Madam keeps that key herself, on her own ring. She always has.',
+          mila: [{ if: 'ch>=4', say: '@mila: The room with LINDEN’s lamps. I watched its light on the snow from my window, the night I ran.' }, '@mila: I don’t know the room. I’ve been in this house two nights, and most of that behind a bolted door.']
+        }
+      },
+      castle_hill: {
+        nouns: 'castle hill, the hill, hill, castle park, the park, park, castle, the castle, observatory, the observatory, the old observatory',
+        say: '@{who}: Castle Hill is behind the cathedral: a grassy mound where the castle was, a frozen pond, and the old observatory on top, shut since the bridge closed.',
+        by: {
+          feliks: '@feliks: There’s nothing up Castle Hill now but snow and the old observatory, shut these forty years. I used to go up there as a boy. Boys go everywhere.',
+          emil: '@emil: A mound where the castle was, a pond, and the old observatory, shut since the bridge closed. The man who kept it is my opponent in the window. He writes that he misses the view.',
+          mila: [{ if: 'ch>=4', say: '@mila: My father’s hill. I grew up looking at his dome through a telescope from the wrong bank, and this week I finally sat under it.' }, '@mila: My father’s hill. I grew up looking at his old dome through a telescope from the wrong bank.']
+        }
+      },
+      directorate: {
+        nouns: 'directorate, the directorate, cipher bureau, the cipher bureau, directorate man',
+        say: '@{who}: The Directorate runs the far bank: its sentries at the other end of the bridge, its radio, and the man who talks through the bars. Over here one doesn’t say its name very loudly.',
+        by: {
+          konrad: [{ if: 'konrad_briefed', say: '@konrad: The Directorate is everything on the far side of the bars: the sentries, the radio, the cipher bureau she walked out of. It wants her back, and it is very patient.' }, '@konrad: The Directorate is everything on the far side of the bars. It is very patient. So am I.'],
+          dorota: [{ if: 'confessed', say: '@dorota: The Directorate let one letter a year come across, and asked for nothing but gossip in return. Only gossip, I told myself. For fifteen years.' }, '@dorota: The Directorate is the other side’s business, dear, and I have quite enough of my own.'],
+          mila: '@mila: Six years in its cipher bureau. It isn’t cruel, mostly. It’s thorough, which is worse. It will be looking for me in every street on this bank.',
+          teodor: [{ if: 'confessed', say: '@teodor: The Directorate found out what I had on this side of the river, and asked me to use it. I told myself it was the price of a letter a year.' }, '@teodor: The Directorate employs me to stand at this gate and be reasonable. It is not, itself, a reasonable employer.']
+        }
+      },
+      bureau: {
+        nouns: 'bureau, the bureau, bureau man, bureau’s man, the bureau’s man',
+        say: '@{who}: The Bureau is this side’s service: the people who listen to radios and open letters and never say so. Nobody here admits to working for it, and everybody knows somebody who does.',
+        by: {
+          konrad: [{ if: 'konrad_briefed', say: '@konrad: The Bureau sent one of you and pays for this floor. It listens to every radio in Velde West and searches every courier, and for fifteen years that has not been enough.' }, '@konrad: The Bureau pays for this floor and asks me what I see, and I tell it. That is the whole arrangement.'],
+          ines: '@ines: The Bureau pays me to log the far bank, and someone there checks my spelling. I’ve never met anyone from it but Konrad, and I’m not sure he counts.',
+          sasha: '@sasha: The Bureau keeps an album of everybody in Velde West. I’ve never seen it, but I’d bet my best lens the lighting is terrible.',
+          mila: '@mila: The Bureau listens to radios and searches couriers, and LINDEN has walked past both for fifteen years. That’s why I asked for the Signals Office too. One service is a door. Two make a lock.',
+          teodor: '@teodor: The Bureau sends its man to the other side of these bars, and my side sends me. We have never been introduced, and we know each other’s coughs.'
+        }
+      },
+      signals_office: {
+        nouns: 'signals office, the signals office, signals, the signals, signals service',
+        say: '@{who}: The Signals Office? Wires and codes and chalk marks, they say. Nobody here knows much more than that, and nobody asks.',
+        by: {
+          konrad: [{ if: 'konrad_briefed', say: '@konrad: The Signals Office reads wires and the Bureau reads people, and each of us thinks the other is a hobby. She asked for both of us. She was right to.' }, '@konrad: The Signals Office reads wires and the Bureau reads people. Each of us thinks the other is a hobby. Tonight we are going to be very polite.'],
+          mila: '@mila: The Signals Office reads codes, so I thought it would understand me. Then I thought that’s exactly what LINDEN would expect. So: both.'
+        }
+      },
+      miss_mila: {
+        nouns: 'miss mila',
+        say: '@{who}: If you mean the young woman in room nine, she’s Konrad’s guest. Konrad’s guests are Konrad’s business.',
+        by: {
+          feliks: [{ if: 'ch>=2', say: 'Feliks looks at his hands.\n@feliks: Wherever Miss Mila is, I hope she’s warm. That’s all I’ll say, and all I can.' }, '@feliks: Miss Mila is a guest of the house, and the house looks after its guests. She takes her tea without sugar, and she doesn’t eat enough.'],
+          mila: '@mila: Nobody has called me miss since school. Feliks does it so I’ll feel safe. It works, a little.',
+          konrad: '@konrad: Feliks calls her that. To me she is the most valuable person in this city, and the least safe.',
+          teodor: '@teodor: I was told to find her.\nHe leaves it there.'
+        }
+      },
+      bronislawa: {
+        nouns: 'bronis, bronisława, bronislawa, bronislava',
+        say: '@{who}: Bronisława? I don’t know anyone by that name.',
+        by: {
+          rosa: 'Rosa narrows her eyes.\n@rosa: Nobody has called me that since my christening, darling, and the priest only got away with it because he was holding me over water.'
+        }
+      },
+      apollo: {
+        nouns: 'apollo theater, the apollo theater, apollo theatre, apollo, the apollo, the old apollo',
+        say: '@{who}: The old Apollo? A music hall, before the bridge closed: feathers, a chorus line, and stars painted on the ceiling. It sells furniture now.',
+        by: {
+          kasia: 'Kasia points her tongs at you.\n@kasia: Never heard of it. And if I had, I wouldn’t tell you twice.',
+          teodor: '@teodor: The Apollo! I saw a revue there the summer before. The chorus had the best legs on either bank, and knew it.',
+          mila: '@mila: I don’t know it. My father never wrote about theaters. Only stars.'
+        }
+      }
+    },
     eggs: [
       { say: ['look for bugs', 'search for bugs', 'check for bugs', 'look for microphones', 'search for microphones', 'sweep the room'], text: 'You look for a microphone in all the obvious places, under things and behind things. If there is one, it is better hidden than you are. In Velde you assume it is there anyway, and lower your voice.' },
       { say: ['trust no one', 'trust nobody'], text: 'You resolve to trust no one. It lasts until you remember that the other courier is carrying half of everything you need, and that a lock with one key is only a door.' },
