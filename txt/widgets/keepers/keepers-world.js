@@ -1159,10 +1159,25 @@
     examine(ctx, id) {
       const c = this.moment(ctx), th = this.thing(id), v = c.ev.v;
       const t = (v === 'read' && th.do(c, 'read')) || (v === 'search' && th.do(c, 'search')) || th.do(c, 'examine');
-      c.say(t); this.mark(c, th);
+      if (v === 'examine') this.look(ctx, c, th, t); else c.say(t);
+      this.mark(c, th);
     }
     // a story's own thing with nothing to say for itself
-    plainLook(ctx, o) { const th = this.thing(o.id); if (!th) return false; const c = this.moment(ctx); c.say([th.plain()].concat(th.notes(c)).join(' ')); return true; }
+    plainLook(ctx, o) { const th = this.thing(o.id); if (!th) return false; const c = this.moment(ctx); this.look(ctx, c, th, [th.plain()].concat(th.notes(c)).join(' '), th.plain()); return true; }
+    // A closer look, read aloud like any other: the thing as it always is (the same words every
+    // time, so they can be recorded), then each note on how it is just now, read on its own.
+    look(ctx, c, th, t, d) {
+      if (!t) return;
+      t = String(t);
+      if (!ctx.exam || t.indexOf(TAIL) >= 0) { c.say(t); return; }
+      d = d == null ? th.describe(c) : d;
+      const notes = th.notes(c).filter(Boolean), cut = [];
+      let parts = null;
+      if (d && t === [d].concat(notes).join(' ')) parts = [d].concat(notes);
+      else if (d && t.indexOf(d) === 0 && t.length > d.length && /\s/.test(t.charAt(d.length))) parts = [d, t.slice(d.length).trim()];
+      if (parts && !/\n@/.test(t)) { let n = 0; parts.forEach((x, i) => { n += (i ? 1 : 0) + x.length; cut.push(n); }); }
+      ctx.exam(t, cut.length > 1 ? cut : null);
+    }
 
     // before the engine's own handling: things only the world knows how to do. true = done.
     pre(ctx, ev, o, o2) {
@@ -1396,8 +1411,8 @@
       p.met(c);
       if (other) { c.tell(p.about(c, other)); return true; }
       if (/^(me|myself|us|you think of me|what you think of me)$/.test(q) || q === words(c.P.name).join(' ')) { p.learn(c.S, c.me); p.tell(c, 0); c.tell(p.name + ' looks you over. ' + LOOKED[p.level(c.S, c.me) + 2]); return true; }
-      if (/^(you|yourself|him|himself|her|herself|them|themselves|your life|your work|your job)$/.test(q) && p.d.self) { c.tell(String(p.d.self)); return true; }
-      if (/^(weather|rain|wind|snow|storm|fog|sky|cold|heat)$/.test(q)) { const w = this.weather(c.S); c.tell(then(p.name + ' glances ' + (this.place(c.P.room).open ? 'up' : 'toward the outside') + '.', String(p.d.weather || choose(p.id + w.id, ['@' + p.id + ': ' + w.label + '. It will do what it does.', 'On the subject of the weather ' + p.name + ' has the opinions everyone has, and gives them in full.', '@' + p.id + ': There’s a lot of it about. There always is, here.'])))); return true; }
+      if (/^(you|yourself|him|himself|her|herself|them|themselves|your life|your work|your job)$/.test(q) && pick(c, p.d.self)) { c.tell(pick(c, p.d.self)); return true; }
+      if (/^(weather|rain|wind|snow|storm|fog|sky|cold|heat)$/.test(q)) { const w = this.weather(c.S); c.tell(then(p.name + ' glances ' + (this.place(c.P.room).open ? 'up' : 'toward the outside') + '.', (pick(c, p.d.weather) || choose(p.id + w.id, ['@' + p.id + ': ' + w.label + '. It will do what it does.', 'On the subject of the weather ' + p.name + ' has the opinions everyone has, and gives them in full.', '@' + p.id + ': There’s a lot of it about. There always is, here.'])))); return true; }
       if (/^(time|hour|clock)$/.test(q)) { c.tell(p.name + ' tells you the time, near enough. ' + this.timeText(c, null)); return true; }
       return false;
     }

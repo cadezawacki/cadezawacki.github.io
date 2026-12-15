@@ -134,6 +134,17 @@
     return null;
   }
 
+  // The lines a message is read in: most are one; a close look at a thing is the thing as it
+  // always is, then each note on how it is just now (m.cut: where each piece ends), read one by one.
+  function piecesOf(m, npcs) {
+    var l = lineOf(m, npcs);
+    if (!l) return [];
+    if (!(m.k === 'narr' && m.cut && m.cut.length > 1)) return [l];
+    var out = [], at = 0;
+    m.cut.concat([l.text.length]).forEach(function (e) { var t = l.text.slice(at, e).trim(); at = e; if (t) out.push({ who: null, text: t }); });
+    return out;
+  }
+
   // A speaker for everyone in the story: one whose pitch suits what they are
   // (within three quarters of a semitone is no difference anyone hears, so
   // among those the best speaker wins: the table is in that order), nobody
@@ -683,7 +694,7 @@
     };
   }
 
-  var api = { create: create, cast: cast, ownSpeaker: ownSpeaker, FILES: FILES, clean: clean, split: split, level: level, NARRATORS: NARRATORS, CAST: CAST, SPEAKERS: SPEAKERS, KIND: KIND, REC: REC, key: key, lineOf: lineOf, unname: unname, docParts: docParts };
+  var api = { create: create, cast: cast, ownSpeaker: ownSpeaker, FILES: FILES, clean: clean, split: split, level: level, NARRATORS: NARRATORS, CAST: CAST, SPEAKERS: SPEAKERS, KIND: KIND, REC: REC, key: key, lineOf: lineOf, piecesOf: piecesOf, unname: unname, docParts: docParts };
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (root) root.__KeepersVoice = api;
 })(typeof window !== 'undefined' ? window : null);

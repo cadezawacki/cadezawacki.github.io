@@ -373,6 +373,9 @@
     ctx.plain = function (text) { var v0 = ctx.vo; ctx.vo = null; try { emit(ctx, ctx.me, text); } finally { ctx.vo = v0; } };
     // someone's answer to you, read aloud: their words in their voice, what they do by the narrator
     ctx.scene = function (text) { var v0 = ctx.vo; ctx.vo = SCENE; try { emit(ctx, ctx.me, text); } finally { ctx.vo = v0; } };
+    // a closer look at something, read aloud; `cut`: where each piece of it ends (the thing as it
+    // always is, then each note on how it is just now), so the pieces are read one by one
+    ctx.exam = function (text, cut) { var v0 = ctx.vo, c0 = ctx.cut; ctx.vo = EXAM; ctx.cut = cut && cut.length > 1 ? cut : null; try { emit(ctx, ctx.me, text); } finally { ctx.vo = v0; ctx.cut = c0; } };
     return ctx;
   }
 
@@ -490,6 +493,7 @@
   function pushMsg(ctx, to, k, text, extra) {
     var m = { to: to, k: k, text: text == null ? '' : String(text), by: ctx.me };
     if (k === 'narr' && ctx.vo) for (var v in ctx.vo) m[v] = ctx.vo[v];
+    if (k === 'narr' && ctx.cut) { m.cut = ctx.cut; ctx.cut = null; }
     if (k === 'narr' && ctx.doc) {
       var dc = docOf(ctx.story, ctx.doc.e, m.text); if (dc) { dc.id = ctx.doc.id; m.doc = dc; }
       // the first words about a thing looked at say which thing (the game shows its picture, if it has one)

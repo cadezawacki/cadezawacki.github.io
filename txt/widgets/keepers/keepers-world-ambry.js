@@ -1359,41 +1359,41 @@
         dislikes: 'food',
         smell: 'lint, starch and lavender',
         height: 'only up to your shoulder',
-        self: 'Nell says she keeps the buttons, the ones that pop off and roll under radiators. She sorts them by color and size and holes, and by who they miss.',
-        weather: 'Nell says a cold snap pulls buttons off coats faster than anything, and she can feel one coming in her thimble finger.',
+        self: '@nell: I keep the buttons — the ones that pop off and roll under radiators. I sort them by color, and size, and holes. And by who they miss.',
+        weather: '@nell: A cold snap pulls buttons off coats faster than anything. I can feel one coming in my thimble finger.',
         knows: {
-          beatrix: 'Nell says the Mayor once sat through a whole council meeting while Nell sewed a button back on her, and never lost her place.',
-          ansel: 'Nell says Ansel’s cardigan is held together by her, mostly.',
-          ida: 'Nell says Ida’s gray coat has had the same buttons for years, and she polishes them.',
-          margit: 'Nell says Margit could have been a button keeper. She has the eye.',
-          odile: 'Nell says Odile asked her to sew a compass rose on her coat, and it came out pointing north, which pleased her.',
-          wren: 'Nell says she sewed a cloud-shaped toggle on Wren’s raincoat, and Wren thanked her with a weather forecast.',
-          jonas: 'Nell says Jonas’s brass buttons are the best in Ambry and she takes care of them like family.',
-          bram: 'Nell says Bram’s waistcoat is under more strain than any garment in Ambry.',
-          maud: 'Nell says Maud’s shawl is a mystery and she means to find out how it is put together.',
-          pell: 'Nell says she sewed Pell’s key cord, and he jingles a little less since.',
-          clementine: 'Nell says Clementine sends up any buttons the well swallows.',
-          otto: 'Nell says she patched Otto’s oldest balloon and it is her proudest work.',
-          hester: 'Nell says Hester and she once found a button that was a jigsaw piece, or the other way round.',
-          silas: 'Nell says she carved Silas’s buttons out of driftwood herself, with Lark’s knife.',
-          fitz: 'Nell says Fitz has buttons missing from everything, and won’t stand still to have them done.',
-          lark: 'Nell says Lark has sap on every sleeve and she gave up trying.',
-          tamsin: 'Nell says Tamsin whistles while Nell sews, and the stitches come out in time.'
+          beatrix: '@nell: The Mayor once sat through a whole council meeting while I sewed a button back on her, and never lost her place.',
+          ansel: '@nell: Ansel’s cardigan is held together by me, mostly.',
+          ida: '@nell: Ida’s gray coat has had the same buttons for years, and she polishes them.',
+          margit: '@nell: Margit could have been a button keeper. She has the eye.',
+          odile: '@nell: Odile asked me to sew a compass rose on her coat. It came out pointing north, which pleased her.',
+          wren: '@nell: I sewed a cloud-shaped toggle on Wren’s raincoat, and she thanked me with a weather forecast.',
+          jonas: '@nell: Jonas’s brass buttons are the best in Ambry. I take care of them like family.',
+          bram: '@nell: Bram’s waistcoat is under more strain than any garment in Ambry.',
+          maud: '@nell: Maud’s shawl is a mystery. I mean to find out how it’s put together.',
+          pell: '@nell: I sewed Pell’s key cord. He jingles a little less since.',
+          clementine: '@nell: Clementine sends up any buttons the well swallows.',
+          otto: '@nell: I patched Otto’s oldest balloon. It’s my proudest work.',
+          hester: '@nell: Hester and I once found a button that was a jigsaw piece. Or the other way round.',
+          silas: '@nell: I carved Silas’s buttons out of driftwood myself, with Lark’s knife.',
+          fitz: '@nell: Fitz has buttons missing from everything, and he won’t stand still to have them done.',
+          lark: '@nell: Lark has sap on every sleeve. I gave up trying.',
+          tamsin: '@nell: Tamsin whistles while I sew, and the stitches come out in time.'
         },
         gift: {
-          glass_bead: { say: 'Nell takes the bead and holds it up to the window. She says it is not a button, strictly, but it would like to be, and she will see what she can do.', att: 12 },
-          thimble: { say: 'Nell slips the thimble onto her finger. She says it is the twin of her own, and that a keeper can never have too many thimbles.', att: 12 },
+          glass_bead: { say: 'Nell takes the bead and holds it up to the window.\n@nell: It’s not a button, strictly. But it would like to be. I’ll see what I can do.', att: 12 },
+          thimble: { say: 'Nell slips the thimble onto her finger.\n@nell: The twin of my own. A keeper can never have too many thimbles.', att: 12 },
           tape_measure: { say: 'Nell takes her tape measure back and loops it round her neck where it belongs.', att: 4 },
-          food: { say: 'Nell says not near the cloth, dear, and gives it back.', att: -1, keep: false }
+          food: { say: '@nell: Not near the cloth, dear.\nShe gives it back.', att: -1, keep: false }
         },
         react: {
           thank: 'Nell nods and goes on sewing.'
         },
         topics: {
-          collar: { label: 'The buttons on her collar', nouns: 'collar, buttons on her collar, no two alike', badge: true, say: 'Nell says every button on her collar was one nobody came for. She wears them so they get out.' },
-          pincushion_talk: { label: 'Her wrist pincushion', nouns: 'wrist, pincushion, pins', say: 'Nell says a pincushion on the wrist means you never have to look for a pin. Looking for pins is how you lose a morning.' },
-          radiators: { label: 'Where buttons go', nouns: 'radiators, where buttons go, under', say: 'Nell says radiators, mainly, and the cracks between floorboards, and the bottoms of washing machines. A button wants to be found, she says, but it wants to be looked for first.' },
-          own_button: { label: 'A button of her own', nouns: 'own button, her button, first button', secret: 1, deflect: 'Nell says she has thousands of buttons, dear, which one?', say: 'Nell says she came with a single button in her fist, off a man’s coat. She has never sewn it on anything. She keeps it in her pocket and thumbs it when she is thinking.' }
+          collar: { label: 'The buttons on her collar', nouns: 'collar, buttons on her collar, no two alike', badge: true, say: '@nell: Every button on my collar was one nobody came for. I wear them so they get out.' },
+          pincushion_talk: { label: 'Her wrist pincushion', nouns: 'wrist, pincushion, pins', say: '@nell: A pincushion on the wrist means you never have to look for a pin. Looking for pins is how you lose a morning.' },
+          radiators: { label: 'Where buttons go', nouns: 'radiators, where buttons go, under', say: '@nell: Radiators, mainly. The cracks between floorboards, and the bottoms of washing machines. A button wants to be found, mind — but it wants to be looked for first.' },
+          own_button: { label: 'A button of her own', nouns: 'own button, her button, first button', secret: 1, deflect: '@nell: I have thousands of buttons, dear. Which one?', say: '@nell: I came with a single button in my fist, off a man’s coat. I’ve never sewn it on anything. I keep it in my pocket and thumb it when I’m thinking.' }
         }
       },
       fitz: {
@@ -1403,41 +1403,41 @@
         dislikes: 'paper',
         smell: 'wind, gorse and clean washing',
         height: 'a little taller than you, more with the hair',
-        self: 'Fitz says he keeps the hats the wind takes. They blow in over the hill, and he pegs them on the line so their owners could find them, if they ever came looking. He has never worn one himself.',
-        weather: 'Fitz licks a finger and holds it up. He says westerly, gusting, three hats an hour.',
+        self: '@fitz: I keep the hats the wind takes. They blow in over the hill, and I peg them on the line so their owners could find them, if they ever came looking. Never worn one myself.',
+        weather: 'Fitz licks a finger and holds it up.\n@fitz: Westerly. Gusting. Three hats an hour.',
         knows: {
-          beatrix: 'Fitz says the Mayor has a hat for every occasion and none of them has ever blown off, which he takes personally.',
-          ansel: 'Fitz says Ansel loses his hat about once a week and always knows where to find it.',
-          ida: 'Fitz says Ida never wears a hat either, but then she wears gloves for both of them.',
-          margit: 'Fitz says Margit tells him to wear a hat every time she sees him.',
-          odile: 'Fitz says Odile asked him to map where the hats land. They land wherever they like.',
-          wren: 'Fitz says Wren chooses which hat goes on the line next and is never wrong.',
-          jonas: 'Fitz says he once nearly knocked Jonas off his ladder chasing a boater across the square.',
-          bram: 'Fitz says Bram wore a stovepipe for a week and looked happier than he had a right to.',
-          maud: 'Fitz says Maud saves him the end of the ginger loaf.',
-          pell: 'Fitz says Pell keeps the key to his shed, so that he can’t lose it.',
-          clementine: 'Fitz says Clementine knows what he wished for, his first week, and has never told.',
-          otto: 'Fitz says Otto is his neighbor and the only one who understands about wind.',
-          hester: 'Fitz says Hester keeps telling him to do a jigsaw. He would rather chase a hat.',
-          silas: 'Fitz says Silas brings him the hats that come down the river, very wet and very grateful.',
-          nell: 'Fitz says Nell is after his buttons and he is too quick for her.',
-          lark: 'Fitz says Lark carved a hat beside his name, which he thinks is a bit much.',
-          tamsin: 'Fitz says Tamsin whistles the wind, and the wind whistles back.'
+          beatrix: '@fitz: The Mayor has a hat for every occasion, and not one of them has ever blown off. I take that personally.',
+          ansel: '@fitz: Ansel loses his hat about once a week, and always knows where to find it.',
+          ida: '@fitz: Ida never wears a hat either. But then, she wears gloves for both of us.',
+          margit: '@fitz: Margit tells me to wear a hat every time she sees me.',
+          odile: '@fitz: Odile asked me to map where the hats land. They land wherever they like.',
+          wren: '@fitz: Wren chooses which hat goes on the line next. Never wrong.',
+          jonas: '@fitz: I once nearly knocked Jonas off his ladder, chasing a boater across the square.',
+          bram: '@fitz: Bram wore a stovepipe for a week and looked happier than he had a right to.',
+          maud: '@fitz: Maud saves me the end of the ginger loaf.',
+          pell: '@fitz: Pell keeps the key to my shed, so I can’t lose it.',
+          clementine: '@fitz: Clementine knows what I wished for, my first week. She’s never told.',
+          otto: '@fitz: Otto’s my neighbor. The only one who understands about wind.',
+          hester: '@fitz: Hester keeps telling me to do a jigsaw. I’d rather chase a hat.',
+          silas: '@fitz: Silas brings me the hats that come down the river. Very wet, and very grateful.',
+          nell: '@fitz: Nell’s after my buttons. I’m too quick for her.',
+          lark: '@fitz: Lark carved a hat beside my name. Bit much, I think.',
+          tamsin: '@fitz: Tamsin whistles the wind, and the wind whistles back.'
         },
         gift: {
           bowler: { say: 'Fitz takes the bowler back, dusts it on his sleeve and pegs it on the line, exactly where it was.', att: 4 },
           hat: { say: 'Fitz takes the hat and looks inside it, as he always does, for a name. Then he pegs it on the line with the others. He looks very pleased.', att: 12 },
-          toy: { say: 'Fitz laughs and pockets it. He says the wind brings toys too, sometimes, but nobody pegs them.', att: 6 }
+          toy: { say: 'Fitz laughs and pockets it.\n@fitz: The wind brings toys too, sometimes. But nobody pegs them.', att: 6 }
         },
         react: {
           thank: 'Fitz grins into the wind.',
           wave: 'Fitz waves back, and his scarf waves too.'
         },
         topics: {
-          no_hat: { label: 'Why he wears no hat', nouns: 'no hat, bare head, why no hat', badge: true, say: 'Fitz says a hat keeper who wears a hat is just a man in a hat. He would rather be a keeper.' },
-          windiest: { label: 'The windiest day', nouns: 'windiest, gale, storm', say: 'Fitz says the windiest day he remembers brought in forty hats and a wedding veil, and he still doesn’t know whose wedding.' },
-          pegs_talk: { label: 'His pegs', nouns: 'pegs, peg, clothes pegs', say: 'Fitz says you peg a hat by the brim, never the crown. The crown is where the owner’s head was.' },
-          first_hat: { label: 'The hat he came with', nouns: 'his hat, came with, own hat, lost hat', secret: 1, deflect: 'Fitz says he came with no hat at all, which is true, and looks away up the hill.', say: 'Fitz says he came chasing his own cap over the hill, and the wind dropped it here, and he stayed. It is the first hat on the line, faded to nothing. He will not wear it. He says it got where it was going.' }
+          no_hat: { label: 'Why he wears no hat', nouns: 'no hat, bare head, why no hat', badge: true, say: '@fitz: A hat keeper who wears a hat is just a man in a hat. I’d rather be a keeper.' },
+          windiest: { label: 'The windiest day', nouns: 'windiest, gale, storm', say: '@fitz: The windiest day I remember brought in forty hats and a wedding veil. I still don’t know whose wedding.' },
+          pegs_talk: { label: 'His pegs', nouns: 'pegs, peg, clothes pegs', say: '@fitz: You peg a hat by the brim, never the crown. The crown is where the owner’s head was.' },
+          first_hat: { label: 'The hat he came with', nouns: 'his hat, came with, own hat, lost hat', secret: 1, deflect: '@fitz: I came with no hat at all.\nWhich is true. He looks away up the hill.', say: '@fitz: I came chasing my own cap over the hill. The wind dropped it here, and I stayed.\nIt is the first hat on the line, faded to nothing.\n@fitz: I won’t wear it. It got where it was going.' }
         }
       },
       lark: {
@@ -1447,30 +1447,30 @@
         dislikes: 'metal',
         smell: 'fresh-cut wood and sap',
         height: 'a little shorter than you, taller on a ladder',
-        self: 'Lark says they keep the names that are about to be forgotten, by carving them into trees. Bark remembers, they say. It grows round a name and keeps it.',
-        weather: 'Lark looks at the leaves rather than the sky. They say the leaves turn their backs before rain, and right now they are facing you.',
+        self: '@lark: I keep the names that are about to be forgotten, by carving them into trees. Bark remembers. It grows round a name and keeps it.',
+        weather: 'Lark looks at the leaves rather than the sky.\n@lark: The leaves turn their backs before rain. Right now they’re facing you.',
         knows: {
-          beatrix: 'Lark says the Mayor’s name is on the oldest pear, carved by somebody long before them.',
-          ansel: 'Lark says Ansel stops to read the names on the trees, every one, as if they were a book.',
-          ida: 'Lark says Ida’s name is on the pear by the orchard wall, small and very neat, the way she asked.',
-          margit: 'Lark says Margit checks her own carving every spring for spelling.',
-          odile: 'Lark says Odile measured the letters on her name, and they were all a fraction off.',
-          wren: 'Lark smiles. Wren is their friend, they say, and is going to learn to carve when her hands are steady.',
-          jonas: 'Lark says they carved a little lamp beside Jonas’s name, and he walks past it every night.',
-          bram: 'Lark says Bram asked for a clock face beside his name, set to the wrong time.',
-          maud: 'Lark says Maud can never remember which tree her name is on, and it doesn’t matter, because Lark always does.',
-          pell: 'Lark says Pell’s name has a key carved beside it, very small, and he checks it is still there.',
-          clementine: 'Lark says they carved Clementine a coin out of applewood once, and she wished with it.',
-          otto: 'Lark says Otto’s balloon carving runs off the edge of the bark, which is the point.',
-          hester: 'Lark says Hester asked for a puzzle piece beside her name, and came back the next day to check the fit.',
-          silas: 'Lark says Silas got a fish beside his name, which seemed fair.',
-          nell: 'Lark says Nell borrowed their knife to carve buttons and gave it back sharper.',
-          fitz: 'Lark says Fitz complained about his hat carving, and then came back twice to look at it.',
-          tamsin: 'Lark says Tamsin whistles while they carve, and the bark comes away cleaner.'
+          beatrix: '@lark: The Mayor’s name is on the oldest pear. Carved by somebody long before me.',
+          ansel: '@lark: Ansel stops to read the names on the trees — every one — as if they were a book.',
+          ida: '@lark: Ida’s name is on the pear by the orchard wall. Small and very neat, the way she asked.',
+          margit: '@lark: Margit checks her own carving every spring. For spelling.',
+          odile: '@lark: Odile measured the letters on her name. They were all a fraction off.',
+          wren: 'Lark smiles.\n@lark: Wren’s my friend. She’s going to learn to carve, when her hands are steady.',
+          jonas: '@lark: I carved a little lamp beside Jonas’s name. He walks past it every night.',
+          bram: '@lark: Bram asked for a clock face beside his name. Set to the wrong time.',
+          maud: '@lark: Maud can never remember which tree her name is on. It doesn’t matter. I always do.',
+          pell: '@lark: Pell’s name has a key carved beside it, very small. He checks it’s still there.',
+          clementine: '@lark: I carved Clementine a coin out of applewood once, and she wished with it.',
+          otto: '@lark: Otto’s balloon runs off the edge of the bark. That’s the point.',
+          hester: '@lark: Hester asked for a puzzle piece beside her name, and came back the next day to check the fit.',
+          silas: '@lark: Silas got a fish beside his name. It seemed fair.',
+          nell: '@lark: Nell borrowed my knife to carve buttons, and gave it back sharper.',
+          fitz: '@lark: Fitz complained about his hat. Then he came back twice to look at it.',
+          tamsin: '@lark: Tamsin whistles while I carve, and the bark comes away cleaner.'
         },
         gift: {
-          penknife: { say: 'Lark opens the rusty penknife, tests the edge on a thumbnail, and laughs. They say it is the one they lost under the old tree years ago, and that they will have it sharp again by tonight.', att: 15 },
-          acorn: { say: 'Lark turns the acorn over and says it will be a tree long after both of you are names. They put it in their pocket to plant.', att: 8 },
+          penknife: { say: 'Lark opens the rusty penknife, tests the edge on a thumbnail, and laughs.\n@lark: It’s the one I lost under the old tree, years ago! I’ll have it sharp again by tonight.', att: 15 },
+          acorn: { say: 'Lark turns the acorn over.\n@lark: This’ll be a tree long after all of us are names.\nThey put it in their pocket to plant.', att: 8 },
           oak_leaf: { say: 'Lark holds the pressed leaf to the light and traces its veins with a fingertip.', att: 6 },
           tool: { say: 'Lark tests the tool against a scrap of bark and nods.', att: 6 }
         },
@@ -1478,10 +1478,10 @@
           thank: 'Lark ducks their head, and a leaf falls out of their hair.'
         },
         topics: {
-          chisel: { label: 'The chisel in their collar', nouns: 'chisel, carving chisel, collar', badge: true, say: 'Lark taps the chisel tucked into their collar. They say it was somebody else’s first, and the handle is worn to somebody else’s grip, and they have never wanted another.' },
-          bark_dust: { label: 'The bark dust', nouns: 'bark dust, sleeves, dust', say: 'Lark brushes at their sleeves without effect. They say bark dust gets everywhere, and that at least it smells nice.' },
-          leaf_hair: { label: 'The leaf in their hair', nouns: 'leaf in hair, leaf, hair', say: 'Lark feels for it, finds it, looks at it, and puts it back. They say it seems happy there.' },
-          own_name: { label: 'Where their own name is', nouns: 'own name, lark’s name, their name', secret: 1, deflect: 'Lark says a carver doesn’t carve their own name. Somebody else has to.', say: 'Lark says nobody has ever carved their name. They have carved every name in Ambry, and theirs is nowhere. They say they are waiting for somebody to think of it.' }
+          chisel: { label: 'The chisel in their collar', nouns: 'chisel, carving chisel, collar', badge: true, say: 'Lark taps the chisel tucked into their collar.\n@lark: It was somebody else’s first. The handle’s worn to somebody else’s grip. I’ve never wanted another.' },
+          bark_dust: { label: 'The bark dust', nouns: 'bark dust, sleeves, dust', say: 'Lark brushes at their sleeves without effect.\n@lark: Bark dust gets everywhere. At least it smells nice.' },
+          leaf_hair: { label: 'The leaf in their hair', nouns: 'leaf in hair, leaf, hair', say: 'Lark feels for it, finds it, looks at it, and puts it back.\n@lark: It seems happy there.' },
+          own_name: { label: 'Where their own name is', nouns: 'own name, lark’s name, their name', secret: 1, deflect: '@lark: A carver doesn’t carve their own name. Somebody else has to.', say: '@lark: Nobody has ever carved my name. I’ve carved every name in Ambry, and mine is nowhere. I’m waiting for somebody to think of it.' }
         }
       },
       tamsin: {
@@ -1491,42 +1491,42 @@
         dislikes: 'tool',
         smell: 'brass polish and peppermint',
         height: 'about your height, a little taller on the bandstand',
-        self: 'Tamsin says she keeps the tunes people forget halfway through. Hummed in kitchens, whistled at bus stops, and then gone. She whistles them under her breath so they don’t get lonely.',
-        weather: 'Tamsin whistles a falling phrase and says that is what the sky sounds like at the moment. She seems quite sure.',
+        self: '@tamsin: I keep the tunes people forget halfway through. Hummed in kitchens, whistled at bus stops — and then gone. I whistle them under my breath so they don’t get lonely.',
+        weather: 'Tamsin whistles a falling phrase.\n@tamsin: That’s what the sky sounds like at the moment.\nShe seems quite sure.',
         knows: {
-          beatrix: 'Tamsin says the Mayor hums in council when she thinks nobody can hear, always the same four bars.',
-          ansel: 'Tamsin whistles a phrase that doesn’t finish. That was Ansel’s favorite, she says, or is. She is not sure he knew he had one.',
-          ida: 'Tamsin says Ida never hums, which is strange for a person.',
-          margit: 'Tamsin says Margit hums sharp, on purpose.',
-          odile: 'Tamsin says Odile walks in perfect time, and never knows it.',
-          wren: 'Tamsin says Wren has perfect pitch for rain and none at all for anything else.',
-          jonas: 'Tamsin says Jonas whistles on his rounds, and does it wrong, and she loves it.',
-          bram: 'Tamsin says Bram’s clock ticks a little slow on Tuesdays and she can hear it from the bandstand.',
-          maud: 'Tamsin says Maud almost knows every tune she whistles, which makes her the best audience in Ambry.',
-          pell: 'Tamsin says Pell is a whole percussion section by himself.',
-          clementine: 'Tamsin says Clementine’s well whistles back, if you whistle down it right.',
-          otto: 'Tamsin says Otto hears her up on the hill when the wind is right.',
-          hester: 'Tamsin says Hester likes her to whistle while she sorts, and the pieces find their places quicker.',
-          silas: 'Tamsin says Silas once found a tune in one of his bottles, written out, and brought it to her.',
-          nell: 'Tamsin says Nell sews in time to her whistling, without noticing.',
-          fitz: 'Tamsin says Fitz whistles the wind, badly.',
-          lark: 'Tamsin says Lark carved a little note beside her name, a crotchet.'
+          beatrix: '@tamsin: The Mayor hums in council when she thinks nobody can hear. Always the same four bars.',
+          ansel: 'Tamsin whistles a phrase that doesn’t finish.\n@tamsin: That was Ansel’s favorite. Or is. I’m not sure he knew he had one.',
+          ida: '@tamsin: Ida never hums. Which is strange, for a person.',
+          margit: '@tamsin: Margit hums sharp. On purpose.',
+          odile: '@tamsin: Odile walks in perfect time, and never knows it.',
+          wren: '@tamsin: Wren has perfect pitch for rain, and none at all for anything else.',
+          jonas: '@tamsin: Jonas whistles on his rounds, and does it wrong, and I love it.',
+          bram: '@tamsin: Bram’s clock ticks a little slow on Tuesdays. I can hear it from the bandstand.',
+          maud: '@tamsin: Maud almost knows every tune I whistle. That makes her the best audience in Ambry.',
+          pell: '@tamsin: Pell is a whole percussion section by himself.',
+          clementine: '@tamsin: Clementine’s well whistles back, if you whistle down it right.',
+          otto: '@tamsin: Otto hears me up on the hill, when the wind is right.',
+          hester: '@tamsin: Hester likes me to whistle while she sorts. The pieces find their places quicker.',
+          silas: '@tamsin: Silas once found a tune in one of his bottles, written out, and brought it to me.',
+          nell: '@tamsin: Nell sews in time to my whistling. Without noticing!',
+          fitz: '@tamsin: Fitz whistles the wind. Badly.',
+          lark: '@tamsin: Lark carved a little note beside my name. A crotchet.'
         },
         gift: {
-          penny_whistle: { say: 'Tamsin takes the penny whistle as if it were made of glass, plays three notes, and stops. She says she knows exactly whose this was. She will look after it.', att: 15 },
+          penny_whistle: { say: 'Tamsin takes the penny whistle as if it were made of glass, plays three notes, and stops.\n@tamsin: I know exactly whose this was. I’ll look after it.', att: 15 },
           sheet_music: { say: 'Tamsin reads the march with her lips moving, and her fingers pressing invisible keys, and she keeps it.', att: 10 },
           music: { say: 'Tamsin takes it gladly and whistles a bar of it back to you.', att: 8 },
-          tool: { say: 'Tamsin says she wouldn’t know what tune it plays, and gives it back.', att: 0, keep: false }
+          tool: { say: '@tamsin: I wouldn’t know what tune it plays.\nShe gives it back.', att: 0, keep: false }
         },
         react: {
           thank: 'Tamsin whistles two bright notes that mean you are welcome.',
           wave: 'Tamsin waves back in time.'
         },
         topics: {
-          ribbon: { label: 'Her hair ribbon', nouns: 'ribbon, hair ribbon, hair', say: 'Tamsin says the ribbon came off a music box. It still smells of the tune.' },
-          never_twice: { label: 'Never the same tune twice', nouns: 'same tune, never twice, different tunes', badge: true, say: 'Tamsin says she keeps so many half tunes she can whistle a new one every hour for a year and never repeat. Mostly she whistles the second halves, because the first halves are what people remember.' },
-          chimes_talk: { label: 'The bandstand chimes', nouns: 'chime, bandstand chimes, tuning', say: 'Tamsin says the chimes are tuned to the one tune everybody in Ambry knows the start of. She will not say which.' },
-          own_tune: { label: 'A tune of her own', nouns: 'own tune, her tune, your tune', secret: 1, deflect: 'Tamsin whistles three notes and stops, and smiles, and says some other time.', say: 'Tamsin says she has never written a tune of her own. She is afraid she would forget the end, like everyone else.' }
+          ribbon: { label: 'Her hair ribbon', nouns: 'ribbon, hair ribbon, hair', say: '@tamsin: The ribbon came off a music box. It still smells of the tune.' },
+          never_twice: { label: 'Never the same tune twice', nouns: 'same tune, never twice, different tunes', badge: true, say: '@tamsin: I keep so many half tunes I could whistle a new one every hour for a year and never repeat. Mostly I whistle the second halves, because the first halves are what people remember.' },
+          chimes_talk: { label: 'The bandstand chimes', nouns: 'chime, bandstand chimes, tuning', say: '@tamsin: The chimes are tuned to the one tune everybody in Ambry knows the start of. I won’t say which.' },
+          own_tune: { label: 'A tune of her own', nouns: 'own tune, her tune, your tune', secret: 1, deflect: 'Tamsin whistles three notes and stops, and smiles.\n@tamsin: Some other time.', say: '@tamsin: I’ve never written a tune of my own. I’m afraid I’d forget the end, like everyone else.' }
         }
       }
     },

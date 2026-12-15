@@ -1196,8 +1196,7 @@
         return;
       }
       if (m.k === 'narr' && m.vo === 'look' && !heardOnce('look\n' + m.room + '\n' + m.text)) return;
-      var l = window.__KeepersVoice.lineOf(m, story.npcs);
-      if (l) VO.say(l.who, l.text, voNames());
+      window.__KeepersVoice.piecesOf(m, story.npcs).forEach(function (l) { VO.say(l.who, l.text, voNames()); });
     }
     // A piece of writing, as its three parts: the lead-in, the words written, what follows.
     function docParts(m) { var KV = window.__KeepersVoice; return KV && KV.docParts && m.doc ? KV.docParts(m.text, m.doc) : { lead: m.text, body: '', after: '' }; }
@@ -1241,6 +1240,7 @@
         if (m.k === 'npc') { if (story.npcs[m.npc]) out.push({ who: m.npc, text: m.text }); continue; }
         var l = (m.k === 'room' || m.k === 'chapter') && KV ? KV.lineOf(m, story.npcs) : null;
         if (m.k === 'room' || m.k === 'chapter') { if (l) out.push(l); continue; }
+        if (m.cut && KV) { out.push.apply(out, KV.piecesOf(m, story.npcs)); continue; }
         out.push({ who: null, text: m.text });
       }
       return out;
@@ -1254,6 +1254,7 @@
       VO.unlock();
       if (m.k === 'cmd') VO.own(m.text, replyLines(+row.getAttribute('data-mi')), voNames());
       else if (m.doc) VO.lines(docLines(m, +row.getAttribute('data-mi')), voNames());
+      else if (m.cut && window.__KeepersVoice) VO.lines(window.__KeepersVoice.piecesOf(m, story.npcs), voNames());
       else VO.replay(m.k === 'npc' ? m.npc : null, m.text, voNames());
       if (VO_ON) saying(b);
     }
@@ -2136,9 +2137,19 @@
     }
 
     // ---- the photographs and postcards (keepers-pics.js): under the words that describe them, and in the image editor
+    // A photograph of the open world's (keepers-world-<id>.js) has no drawing: it is shown once its
+    // painted file (img/<story>/pictures/<id>) is there, as it is
+    var worldPics = {};
     function picOf(id) {
       var P = window.__KeepersPics;
-      try { return P && id ? P.get(story.id, id, I && P.fileOf(story.id, id) ? I.data(I.picture(story.id, P.fileOf(story.id, id))) : null) : null; } catch (x) { return null; }
+      try {
+        var pc = P && id ? P.get(story.id, id, I && P.fileOf(story.id, id) ? I.data(I.picture(story.id, P.fileOf(story.id, id))) : null) : null;
+        if (pc || !id || !I) return pc;
+        var it = story.items[id] || (story.features || {})[id], k = it && it.w && I.picture(story.id, id), d = k && I.has(k) ? I.data(k) : null;
+        if (!d) { if (k && I.has(k)) I.warm(k); return null; }
+        return worldPics[id] || (worldPics[id] = { title: it.name.charAt(0).toUpperCase() + it.name.slice(1), w: 480, h: 360,
+          svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 360" width="480" height="360"><image href="' + d + '" width="480" height="360" preserveAspectRatio="xMidYMid slice"/></svg>' });
+      } catch (x) { return null; }
     }
     function picUri(pc) { return pc.uri || (pc.uri = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(pc.svg)); }
     function picBtn(id) {

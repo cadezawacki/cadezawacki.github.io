@@ -179,7 +179,12 @@ s.ev('B', { type: 'join', name: 'Pip' });
   ok(/can’t very well take/.test(txt(say(s, 'take the moonlight'))), 'and can’t be taken');
   ok(s.g.parse('A', 'examine hatch').error != null, 'a word of a description not yet to be read is not');
   ok(/don’t see any/.test(s.g.parse('A', 'examine zeppelin').error), 'and a thing that is nowhere is nowhere');
-  ok(s.g.log.every(function (m) { return !(m.k === 'narr' && m.vo && /blotter|lamp|moonlight|floor|walls/.test(m.text) && m.vo !== 'look'); }), 'none of it is marked to be read aloud');
+  ok(['examine blotter', 'examine floor', 'x walls'].every(function (q) { var r = say(s, q).filter(function (m) { return m.k === 'narr'; }); return r.length && r.every(function (m) { return m.vo === 'exam'; }); }), 'a close look at any of it is read aloud, like any other');
+  ok(say(s, 'smell the blotter').every(function (m) { return !m.vo; }), 'what the other senses make of it only answers you');
+  (function () {
+    var KV = require('./keepers-voice.js'), lamp = say(s, 'examine lamp').filter(function (m) { return m.k === 'narr'; })[0], ps = lamp ? KV.piecesOf(lamp, s.g.story.npcs) : [];
+    ok(lamp && lamp.vo === 'exam' && ps.length >= 2 && /lit\.$/.test(ps[ps.length - 1].text) && ps.map(function (p) { return p.text; }).join(' ') === lamp.text, 'the thing as it always is, then how it is just now, each read on its own: ' + JSON.stringify(ps));
+  })();
 })();
 
 // ------------------------------------------------------------------ 4. weight, size and carrying

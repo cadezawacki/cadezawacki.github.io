@@ -88,8 +88,10 @@ function linesOf(id, opts) {
   function msg(m, from, g, to) {
     if (m.k === 'narr' && m.doc) doc(m.text, m.doc, from);
     if (m.k === 'narr' && m.doc && m.vo === 'exam') { examDoc(m.text, m.doc, from, to); return; }
-    var l = KV.lineOf(m, npcs);
-    if (!l) return;
+    // a close look in pieces (the thing as it always is, then how it is just now) is read piece by piece
+    KV.piecesOf(m, npcs).forEach(function (l) { said(m, l, from, g, to); });
+  }
+  function said(m, l, from, g, to) {
     if (g && (m.to === 'A' || m.to === 'B')) {
       var X = m.to, O = OTHER[X], P = g.state.p, pf = g.state.pf || {};
       var isBot = function (pl) { return !!(bot && bot.player === pl && pf[pl] && pf[pl].bot); };
@@ -210,8 +212,10 @@ function linesOf(id, opts) {
     if (!name) return;
     each(p.topics, function (tp) { rules(tp, true); if (tp.deflect != null) rules(tp.deflect, true); });
     each(p.knows, function (v) { rules(v, true); });
-    if (p.self != null) emit(String(p.self), true);
-    if (p.weather != null) ['up', 'toward the outside'].forEach(function (d) { emit(WL.then(name + ' glances ' + d + '.', String(p.weather)), true); });
+    // what they say may hang on how the story stands: 'text', or [ 'text' | { if, say } … ]
+    var says = function (x) { return arr(x).map(function (r) { return typeof r === 'string' ? r : r && (r.say != null ? r.say : r.text); }).filter(function (t) { return t != null; }).map(String); };
+    says(p.self).forEach(function (t) { emit(t, true); });
+    says(p.weather).forEach(function (t) { ['up', 'toward the outside'].forEach(function (d) { emit(WL.then(name + ' glances ' + d + '.', t), true); }); });
     each(p.gift, function (g) { if (g && g.say != null) rules(g.say, true); });
     each(p.react, function (v) { rules(v, true); });
   });
@@ -286,6 +290,38 @@ function linesOf(id, opts) {
     probe(r);
     g.events.forEach(function (e) { try { r.add([e]); } catch (x) { return; } probe(r); });
   });
+
+  // ---- 4. a close look at everything the open world put in each place, as the story opens
+  // (and, for a light, lit as well as not): wherever the playthroughs went or did not. Only what
+  // is the same hours later is kept: the time on a clock and the weather through a window change.
+  if (WD && !opts.noProbe) {
+    var g0 = new E.Game(STORY, {});
+    try { g0.add([{ type: 'join', by: 'A', name: 'Aqxa', n: ++n, t: 1 }]); } catch (x) { /* a story that starts otherwise */ }
+    var W0 = g0.world, all = W0 ? Object.keys(W0._things) : [];
+    var look = function (th, id, rid, o, lit, later) {
+      var f = fork(g0), from;
+      f.state.p.A.room = rid;
+      if (later) f.state.tick = (f.state.tick || 0) + 333;
+      if (o.t === 'item' && String(f.state.items[id] || '').indexOf('room:') !== 0) f.state.items[id] = 'room:' + rid;
+      if (lit) { f.state.w.lit = f.state.w.lit || {}; f.state.w.lit[id] = 1; }
+      from = f.log.length;
+      try { f.add([{ type: 'act', v: 'examine', o: o, by: 'A', n: ++n, t: (f.state.t || 0) + 10 }]); } catch (x) { return { f: f, ms: [] }; }
+      return { f: f, ms: f.log.slice(from) };
+    };
+    all.forEach(function (id) {
+      var th = W0._things[id], rid = [].concat(th.o.room)[0], o = { t: g0.story.items[id] ? 'item' : 'feat', id: id };
+      if (!rid || !g0.story.rooms[rid] || !g0.state.p.A || /^(Sky|Body|Mirror)$/.test(th.constructor.name)) return;
+      [false, true].forEach(function (lit) {
+        if (lit && typeof th.lit !== 'function') return;
+        var now = look(th, id, rid, o, lit, false), later = look(th, id, rid, o, lit, true), same = {};
+        later.ms.forEach(function (m) { KV.piecesOf(m, npcs).forEach(function (l) { same[l.text] = 1; }); });
+        now.ms.forEach(function (m) {
+          if (m.doc) { msg(m, 'world', now.f); return; }
+          KV.piecesOf(m, npcs).forEach(function (l) { if (same[l.text]) said(m, l, 'world', now.f); });
+        });
+      });
+    });
+  }
   return finish();
 
   function finish() {
