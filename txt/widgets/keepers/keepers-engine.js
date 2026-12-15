@@ -164,6 +164,33 @@
   var VERB_LIST = [];
   Object.keys(VERB_SRC).forEach(function (v) { VERB_SRC[v].forEach(function (p) { VERB_LIST.push({ p: p, w: p.split(' '), v: v }); }); });
   VERB_LIST.sort(function (a, b) { return b.w.length - a.w.length || b.p.length - a.p.length; });
+  // A verb of several words typed as one ("goto", "lookat", "pickup", "pick-up"), unless that is a verb itself.
+  var JOINED = {};
+  (function () {
+    var one = {};
+    VERB_LIST.forEach(function (vl) { if (vl.w.length === 1) one[vl.p] = 1; });
+    VERB_LIST.forEach(function (vl) { var j = vl.w.join(''); if (vl.w.length > 1 && !one[j] && !JOINED[j]) JOINED[j] = vl.p; });
+  })();
+  // The text with its first word spread out again, or null when it isn't one of those.
+  function unjoin(t) {
+    var m = /^([a-z]+(?:-[a-z]+)*)(?=\s|$)/.exec(t);
+    if (!m) return null;
+    var k = m[1].replace(/-/g, '');
+    return JOINED[k] ? JOINED[k] + t.slice(m[1].length) : null;
+  }
+  // "pocketwatch" for a pocket watch, "porterslodge" for the Porter's Lodge: a typed word that is two
+  // words of the name run together counts as both.
+  function spread(ws, nm) {
+    if (nm.length < 2) return ws;
+    var out = null;
+    for (var i = 0; i < ws.length; i++) {
+      var w = ws[i], hit = null;
+      if (w.length >= 5 && nm.indexOf(w) < 0) for (var k = 0; k + 1 < nm.length; k++) if (nm[k] + nm[k + 1] === w) { hit = [nm[k], nm[k + 1]]; break; }
+      if (hit && !out) out = ws.slice(0, i);
+      if (out) { if (hit) out.push(hit[0], hit[1]); else out.push(w); }
+    }
+    return out || ws;
+  }
 
   // ---------------------------------------------------------------- helpers
   function has(o, k) { return !!o && Object.prototype.hasOwnProperty.call(o, k); }
@@ -1684,15 +1711,15 @@
   // verbs of attention, as likely meant for the place as for a pocket
   var ATTEND = { examine: 1, search: 1, smell: 1, feel: 1, listen: 1, taste: 1 };
   function resolve(S, st, pl, phrase, ctx, prefer, withClues) {
-    var ws = words(phrase).filter(function (w) { return !ARTICLES[w]; });
-    while (ws.length > 1 && PREPS.indexOf(ws[0]) >= 0) ws.shift();
-    if (!ws.length) return { none: true };
+    var ws0 = words(phrase).filter(function (w) { return !ARTICLES[w]; });
+    while (ws0.length > 1 && PREPS.indexOf(ws0[0]) >= 0) ws0.shift();
+    if (!ws0.length) return { none: true };
     var cands = scope(S, st, pl, ctx, withClues), best = [], bestScore = 0;
     cands.forEach(function (c) {
       var score = 0;
       c.exact = false;
       c.names.forEach(function (nm, ni) {
-        var s = 0;
+        var s = 0, ws = spread(ws0, nm);
         if (nm.join(' ') === ws.join(' ')) { s = 100; if (!ni) c.exact = true; }
         else {
           var all = ws.every(function (w) { return nm.indexOf(w) >= 0 || nm.some(function (x) { return x.length > 3 && (x.indexOf(w) === 0 && w.length >= 3); }); });
@@ -1903,6 +1930,11 @@
     // No verb we know, and no word this story steers by: a thing's name on its own is a closer look
     // at it, and a verb with a slip in it is put right.
     if (!verb && (depth || 0) < 2 && !rawVerbs(game)[ws[0]] && !/^(say|ping|map|board|journal|hint|accuse)$/.test(ws[0])) {
+      var spaced = unjoin(t), sp = null;
+      if (spaced) {
+        sp = parse1(game, pl, spaced, 2);
+        if (sp.ev || sp.ui) return sp;
+      }
       var whole = resolve(S, st, pl, t, ctx, null, false);
       if (whole.sc >= 40 && whole.o) return { ev: { type: 'act', v: 'examine', o: strip(whole.o), text: raw } };
       if (whole.sc >= 40 && whole.amb) return { error: 'Which do you mean: ' + listText(whole.amb.map(function (c) { return c.label; }), true) + '?', options: whole.amb.map(function (c) { return { label: c.label, insert: 'examine ' + c.label.toLowerCase() }; }) };
@@ -1912,6 +1944,7 @@
         var again = parse1(game, pl, fixedText, 2);
         if (again.ev || again.ui) { again.fixed = fixedText; return again; }
       }
+      if (sp) return sp;   // "pickup the lamp" when there's no lamp here says so, as "pick up" would
     }
     if (v === 'say') return { ev: { type: 'chat', text: raw.split(/\s+/).slice(verb.w.length).join(' ') } };
     if (v === 'ping') return { ev: { type: 'ping', what: 'here' } };
@@ -2061,17 +2094,23 @@
   }
   function strip(c) { return { t: c.t, id: c.id }; }
   function matchRoom(game, pl, phrase) {
-    var S = game.state, st = game.story, ws = words(phrase).filter(function (w) { return !ARTICLES[w]; });
-    if (!ws.length) return null;
+    var S = game.state, st = game.story, ws0 = words(phrase).filter(function (w) { return !ARTICLES[w]; });
+    if (!ws0.length) return null;
     var best = null, bs = 0;
+    // the places you can see the way to from here count as known, though you haven't been in
+    var next = {};
+    exitsOf(S, st, S.p[pl].room, { g: game, W: game.world, S: S, story: st, me: pl, them: OTHER[pl] }).forEach(function (x) { next[x.to] = 1; });
     for (var rid in st.rooms) {
       var rm = st.rooms[rid], seenRm = S.p.A.seen[rid] || S.p.B.seen[rid];
+      var full = words(rm.name).filter(function (w) { return !ARTICLES[w]; });
       var nm = words(rm.name + ' ' + (rm.nouns || '')).filter(function (w) { return !ARTICLES[w]; });
+      var ws = spread(spread(ws0, full), nm);
       var s = 0;
-      if (words(rm.name).filter(function (w) { return !ARTICLES[w]; }).join(' ') === ws.join(' ')) s = 100;
+      if (full.join(' ') === ws.join(' ') || full.join('') === ws0.join('')) s = 100;
       else if (ws.every(function (w) { return nm.indexOf(w) >= 0; })) s = 40 + ws.length;
       if (s && seenRm) s += 20;
-      else if (s && s < 100) s = 0;   // an unseen place only by its full name
+      else if (s && next[rid]) s += 10;
+      else if (s && s < 100) s = 0;   // an unseen place farther off only by its full name
       if (s > bs) { bs = s; best = rid; }
     }
     return best;
@@ -2111,6 +2150,7 @@
   function suggest(game, pl, text) {
     var S = game.state, st = game.story, ctx = { g: game, W: game.world, S: S, story: st, me: pl, them: OTHER[pl] };
     var raw = String(text || ''), low = raw.toLowerCase().replace(/^\s+/, '');
+    if (/\s/.test(low)) low = unjoin(low) || low;   // "goto " reads as "go to "
     var endsSpace = /\s$/.test(low);
     var ws = low.trim().split(/\s+/).filter(Boolean);
     var out = [];
@@ -2130,6 +2170,11 @@
         if (out.length < 4 && topicTyped(tp, part)) add(tp.label, 'ask about ' + tp.label.toLowerCase(), 'topic');
       });
       SUGGEST_VERBS.forEach(function (v) { if (v.indexOf(part) === 0 && v !== part) add(v, v + ' ', 'verb'); });
+      if (part.length >= 4) {
+        var pj = part.replace(/-/g, '');
+        if (JOINED[pj]) add(JOINED[pj], JOINED[pj] + ' ', 'verb');
+        for (var jk in JOINED) if (jk.indexOf(pj) === 0 && out.length < 6) add(JOINED[jk], JOINED[jk] + ' ', 'verb');
+      }
       Object.keys(DIRW).forEach(function (d) { if (d.length > 2 && d.indexOf(part) === 0 && d !== part) add(d, d, 'dir'); });
       // Any other word for a verb is completed too ("gr" finds "grab"), after the plain ones.
       if (part.length >= 2 && out.length < 6) {

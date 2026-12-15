@@ -111,39 +111,86 @@
     wrap.innerHTML = layerHtml('abc', LETTERS) + layerHtml('num', NUMBERS);
     var layers = { abc: wrap.children[0], num: wrap.children[1] };
     var enters = wrap.querySelectorAll('.is-enter');
-    var rects = null;
+    // Where each key sits, relative to the strip: measured once per layer and
+    // size, so a key press never has to ask the page for its layout (which,
+    // between two quick taps, would make it lay the whole page out again).
+    var rects = null, rectsOf = '', measureRaf = 0;
     function draw() {
       layers.abc.hidden = layer !== 'abc';
       layers.num.hidden = layer !== 'num';
       wrap.classList.toggle('is-shift', shift > 0);
       wrap.classList.toggle('is-caps', shift === 2);
-      rects = null;
+      if (rectsOf !== layer) invalidate();
     }
     function setLabel() { for (var i = 0; i < enters.length; i++) enters[i].textContent = T.label || 'Go'; }
     function measure() {
-      rects = [];
+      measureRaf = 0;
+      if (box.hidden) return;
+      var br = box.getBoundingClientRect();
+      if (!br.width) return;
+      rects = []; rectsOf = layer;
       var ks = layers[layer].querySelectorAll('[data-k]');
-      for (var i = 0; i < ks.length; i++) { var r = ks[i].getBoundingClientRect(); rects.push({ k: ks[i], l: r.left, t: r.top, r: r.right, b: r.bottom }); }
+      for (var i = 0; i < ks.length; i++) {
+        var r = ks[i].getBoundingClientRect();
+        rects.push({ k: ks[i], l: r.left - br.left, t: r.top - br.top, r: r.right - br.left, b: r.bottom - br.top });
+      }
+    }
+    // measured again on the next frame, when the page is being laid out anyway
+    function invalidate() {
+      rects = null; rectsOf = '';
+      if (!measureRaf && !box.hidden && root && root.requestAnimationFrame) measureRaf = root.requestAnimationFrame(measure);
+    }
+    function rectOf(btn) {
+      if (!rects) measure();
+      if (rects) for (var i = 0; i < rects.length; i++) if (rects[i].k === btn) return rects[i];
+      return null;
     }
     function keyAt(e) {
       var btn = e.target.closest && e.target.closest('[data-k]');
       if (btn && wrap.contains(btn)) return btn;
       if (!rects) measure();
-      var q = nearest(rects, e.clientX, e.clientY);
+      if (!rects) return null;
+      var br = box.getBoundingClientRect();   // only for a tap in a gap between keys
+      var q = nearest(rects, e.clientX - br.left, e.clientY - br.top);
       return q ? q.k : null;
     }
-    function onResize() { rects = null; }
+    function onResize() { invalidate(); }
     if (root && root.addEventListener) root.addEventListener('resize', onResize);
+    var ro = root && root.ResizeObserver ? new root.ResizeObserver(onResize) : null;
+    if (ro) ro.observe(wrap);
 
+    // Where the caret is. Asking a focused box makes the browser lay the page
+    // out first, so the keys remember where their own last edit left it, and
+    // ask only once the box has been touched some other way.
+    var mark = null, scrollRaf = 0;
+    function caretOf(el) {
+      if (mark && mark.el === el && mark.value === el.value) return mark.caret;
+      try { return el.selectionStart; } catch (e) { return null; }
+    }
+    function forget(e) { if (!T.el || e.target === T.el) mark = null; }
+    doc.addEventListener('pointerdown', forget, true);
+    doc.addEventListener('keydown', forget, true);
+    doc.addEventListener('select', forget, true);
+    // unfocused, the box would show its start: scroll it to the end, once a frame
+    function showEnd() {
+      scrollRaf = 0;
+      var el = T.el;
+      if (el && doc.activeElement !== el) el.scrollLeft = el.scrollWidth;
+    }
     function insert(t) {
       var el = T.el; if (!el) return;
       var focused = doc.activeElement === el, a = null, b = null;
-      if (focused) { try { a = el.selectionStart; b = el.selectionEnd; } catch (e) { a = b = null; } }
+      if (focused) {
+        a = caretOf(el);
+        if (!(mark && mark.el === el && mark.value === el.value)) { try { b = el.selectionEnd; } catch (e) { b = a; } }
+        else b = a;
+      }
       var r = edit(el.value, a, b, t, el.maxLength);
       if (r.value === el.value && t !== null) return;
-      el.value = r.value;
-      if (focused) { try { el.setSelectionRange(r.caret, r.caret); } catch (e) { /* ignore */ } }
-      else el.scrollLeft = el.scrollWidth;   // unfocused, the box would show its start
+      el.value = r.value;   // which leaves the caret at the end
+      if (focused && r.caret !== r.value.length) { try { el.setSelectionRange(r.caret, r.caret); } catch (e) { /* ignore */ } }
+      mark = { el: el, value: el.value, caret: r.caret };
+      if (!focused && !scrollRaf) scrollRaf = root && root.requestAnimationFrame ? root.requestAnimationFrame(showEnd) : (showEnd(), 0);
       el.dispatchEvent(new Event('input', { bubbles: true }));
       autoShift();
     }
@@ -169,13 +216,13 @@
     }
     function showPop(btn) {
       if (!/is-char/.test(btn.className)) return;
-      var r = btn.getBoundingClientRect(), br = box.getBoundingClientRect();
+      var r = rectOf(btn); if (!r) return;
       var t = btn.textContent;
       pop.textContent = shift && layer === 'abc' ? t.toUpperCase() : t;
       pop.hidden = false;
-      pop.style.left = (r.left - br.left + r.width / 2) + 'px';
-      pop.style.top = (r.top - br.top) + 'px';
-      pop.style.minWidth = Math.round(r.width + 12) + 'px';
+      pop.style.left = (r.l + (r.r - r.l) / 2) + 'px';
+      pop.style.top = r.t + 'px';
+      pop.style.minWidth = Math.round(r.r - r.l + 12) + 'px';
     }
     function stopRep() { if (rep) { clearTimeout(rep.t); clearInterval(rep.i); rep = null; } }
 
@@ -187,7 +234,7 @@
       held[e.pointerId] = btn;
       btn.classList.add('is-down');
       if (opts.haptics !== false && navigator.vibrate) { try { navigator.vibrate(4); } catch (x) { /* ignore */ } }
-      showPop(btn);   // before the key types: the page is still laid out, so this costs nothing
+      showPop(btn);
       press(k);
       if (k === 'bksp') {
         stopRep();
@@ -231,8 +278,12 @@
         if (changed) { if (shift === 1) shift = 0; setLabel(); draw(); autoShift(); }
       },
       isTarget: function (el) { return !!el && T.el === el && !box.hidden; },
-      show: function (on) { box.hidden = !on; rects = null; if (!on) { pop.hidden = true; stopRep(); } },
-      destroy: function () { stopRep(); if (root && root.removeEventListener) root.removeEventListener('resize', onResize); if (T.el) T.el.classList.remove('is-kbd'); box.innerHTML = ''; }
+      show: function (on) { var was = !box.hidden; box.hidden = !on; if (on && !was) invalidate(); if (!on) { pop.hidden = true; stopRep(); } },
+      destroy: function () {
+        stopRep(); if (root && root.removeEventListener) root.removeEventListener('resize', onResize);
+        if (ro) ro.disconnect();
+        doc.removeEventListener('pointerdown', forget, true); doc.removeEventListener('keydown', forget, true); doc.removeEventListener('select', forget, true);
+        if (T.el) T.el.classList.remove('is-kbd'); box.innerHTML = ''; }
     };
   }
 
