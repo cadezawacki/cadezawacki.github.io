@@ -1105,13 +1105,14 @@
       if (own) return drawn();
       return (I && I.tag(faceKey('shared', 'stranger'), size, 'kp-img-face', drawn)) || drawn();
     }
-    // a thing of the story: painted, else its drawing
+    // a thing of the story: painted as it is just now (open, lit, eaten down …), else its drawing
     function thingArt(id, size) {
       var it = story.items[id], drawn = function () { return A ? A.item((it && it.art) || 'box', { size: size, set: SET }) : ''; };
-      var k = I && I.thing(SET, id), t = k && I.tag(k, size, 'kp-img-thing', drawn);
+      var k = I && (I.thingNow ? I.thingNow(SET, id, looksOf(id)) : I.thing(SET, id)), t = k && I.tag(k, size, 'kp-img-thing', drawn);
       if (t) { I.warm(k); return t; }
       return drawn();
     }
+    function looksOf(id) { var W = game.world; try { return W && W.looks && story.items[id] && story.items[id].w ? W.looks(game.state, id) : []; } catch (x) { return []; } }
     // the end: the story's own choice of face (an npc, or the art of one)
     function endFace(who, size) {
       var id = story.npcs[who] ? who : Object.keys(story.npcs).filter(function (k) { return story.npcs[k].art === who; })[0];
@@ -1489,6 +1490,7 @@
       else if (a === 'end') openEnd();
       else if (a === 'say') replay(b);
       else if (a === 'pic') openViewer(v, b);
+      else if (a === 'tview') viewThing(v, b.getAttribute('data-t'), b);
     });
     // Scrolling: a long reply stops with its first line (usually your command)
     // at the top instead of running past it to the end; "More below" shows
@@ -1539,14 +1541,14 @@
           if (dp && dp.body) {
             // what is written on a thing, on its own slip of paper (or board, or brass)
             d.classList.add('is-doc');
-            d.innerHTML = (dp.lead ? '<span class="kp-doc-lead"></span>' : '') + '<div class="kp-doc is-' + esc(m.doc.look || 'hand') + '"><div class="kp-doc-t"></div>' + sayBtn('doc') + '</div>' + (dp.after ? '<span class="kp-doc-after"></span>' : '') + picBtn(m.of);
+            d.innerHTML = (dp.lead ? '<span class="kp-doc-lead"></span>' : '') + '<div class="kp-doc is-' + esc(m.doc.look || 'hand') + '"><div class="kp-doc-t"></div>' + sayBtn('doc') + '</div>' + (dp.after ? '<span class="kp-doc-after"></span>' : '') + (picBtn(m.of) || momentBtn(m.pic));
             var parts = [];
             if (dp.lead) parts.push({ node: d.querySelector('.kp-doc-lead'), text: dp.lead });
             parts.push({ node: d.querySelector('.kp-doc-t'), text: dp.body });
             if (dp.after) parts.push({ node: d.querySelector('.kp-doc-after'), text: dp.after });
             return { el: d, node: parts[0].node, text: parts[0].text, more: parts.slice(1) };
           }
-          var pb = picBtn(m.of), sb = m.vo && aloud(m.text) ? sayBtn() : '';
+          var pb = picBtn(m.of) || momentBtn(m.pic), sb = m.vo && aloud(m.text) ? sayBtn() : '';
           if (pb || sb) { d.innerHTML = '<span></span>' + sb + pb; return { el: d, node: d.firstChild, text: m.text }; }
           return { el: d, text: m.text };
         case 'meta': d = h('div', 'kp-m kp-meta'); return { el: d, text: m.text };
@@ -2191,6 +2193,37 @@
       var pc = picOf(id);
       return pc ? '<button type="button" class="kp-pic" data-do="pic" data-v="' + esc(id) + '" aria-label="Look at ' + esc(pc.title) + '" title="Look at it"><img alt="" draggable="false" src="' + esc(picUri(pc)) + '"></button>' : '';
     }
+    // the picture of a moment (the inside of the tin, the last of the tea), small at the end of its line
+    function momentBtn(keys) {
+      var k = I && I.moment && keys ? I.moment(SET, keys) : null;
+      if (!k) return '';
+      var p = k.split('/'), id = p[2], base = Object.keys(story.items).filter(function (x) { return id === x || (id.indexOf(x) === 0 && id.charAt(x.length) === '_'); }).sort(function (a, b) { return b.length - a.length; })[0];
+      var t = viewTitle(base, base ? id.slice(base.length + 1) : '', p[1]);
+      return '<button type="button" class="kp-pic' + (p[1] === 'things' ? ' is-thing' : '') + '" data-do="tview" data-v="' + esc(k) + '" data-t="' + esc(t) + '" aria-label="Look at ' + esc(t) + '" title="Look at it"><img alt="" draggable="false" src="' + esc(I.url(k)) + '"></button>';
+    }
+    // what a closer look is called: one of them, a part of it, the inside …
+    function viewTitle(id, v, kind) {
+      var it = id && story.items[id], name = it ? String(it.name).replace(/^(a|an|some|the|one|two|three|four|five|six) /i, '') : '';
+      var nm = cap(name), group = it && (it.many || / of /.test(name)), each = name.replace(/^.* of /, '');
+      if (!it) return 'A closer look';
+      if (kind === 'pictures' && v === 'back') return nm + ', the back';
+      if (v === 'single') return group ? 'One of the ' + each : 'From the ' + name;
+      if (v === 'unwrapped') return group ? 'One of the ' + each + ', unwrapped' : nm + ', unwrapped';
+      if (/^single_[a-z]+$/.test(v)) return cap(v.slice(7)) + ', from the ' + name;
+      if (v === 'inside') return 'Inside the ' + name;
+      return nm;
+    }
+    // a closer look, large: a thing's other view
+    function viewThing(k, title, from) {
+      if (!I || !I.has(k)) return;
+      var body = h('div', 'kp-view');
+      body.innerHTML = '<img class="kp-view-img' + (k.split('/')[1] === 'things' ? ' is-thing' : '') + '" alt="' + esc(title || '') + '" draggable="false" src="' + esc(I.url(k)) + '">';
+      var sh = openSheet({ cls: 'is-viewer', title: title || 'A closer look', body: body, onClose: function () { if (from && from.isConnected) { try { from.focus({ preventScroll: true }); } catch (x) { /* ignore */ } } } });
+      if (!sh) return;
+      var dlg = sh.wrap.querySelector('.kp-sheet');
+      dlg.setAttribute('aria-label', title || 'A closer look'); dlg.setAttribute('aria-modal', 'true');
+      setTimeout(function () { var x = sh.wrap.querySelector('.kp-sheet-head [data-a="x"]'); if (SH === sh && x) x.focus({ preventScroll: true }); }, 30);
+    }
     function editPic(id) {
       if (!picOf(id)) return;
       showPane('tools');
@@ -2773,6 +2806,9 @@
         if (C === 'Food') acts.push(['eat', 'Eat it', 'eat ' + nm]);
         if (C === 'Drink') acts.push(['drink', 'Drink it', 'drink ' + nm]);
         if (C === 'Light') acts.push(['light', th.lit(s) ? 'Put it out' : 'Light it', (th.lit(s) ? 'put out ' : 'light ') + nm]);
+        // a thing that takes another shape (see `forms` in keepers-world.js): put it in it, or back
+        var fm = th.o && th.o.forms ? String(th.o.forms).split(/\s+/)[0] : '', fa = FORM_ACTS[fm];
+        if (fa) { var fon = th.state(s, 'form') === fm; if (fon ? fa[0] : fa[2]) acts.push(['form', fon ? fa[0] : fa[2], (fon ? fa[1] : fa[3]) + nm]); }
         if (C === 'Readable') acts.push(['read', 'Read it', 'read ' + nm]);
         acts.push(['feel', 'Touch it', 'touch ' + nm], ['smell', 'Smell it', 'smell ' + nm], ['weigh', 'Weigh it', 'weigh ' + nm]);
         acts.push(['use', 'Use it on…', null]);
@@ -2795,6 +2831,7 @@
         (pc ? '<button type="button" class="kp-pic kp-item-pic" data-view="1" aria-label="Look at ' + esc(pc.title) + '" title="Look at it"><img alt="" draggable="false" src="' + esc(picUri(pc)) + '"></button>' : thingArt(id, 56)) +
         (facts.length ? '<dl class="kp-facts">' + facts.map(function (f) { return '<dt>' + esc(f[0]) + '</dt><dd>' + esc(f[1]) + '</dd>'; }).join('') + '</dl>' : '<p class="kp-muted">' + (with_ || 'What do you want to do with it?') + '</p>') + '</div>' +
         (facts.length && with_ ? '<p class="kp-muted kp-small kp-item-with">' + with_ + '</p>' : '') +
+        viewsOf(id) +
         '<div class="kp-actions">' + acts.map(function (a, i) { return '<button type="button" class="kp-act-btn' + (a[0] === 'cap' ? ' is-tool' : '') + '" data-i="' + i + '">' + esc(a[1]) + '</button>'; }).join('') + '</div>';
       var sh = openSheet({ title: it.name.charAt(0).toUpperCase() + it.name.slice(1), kicker: (WHERE_LONG[at] || (at ? cap(at) : 'In your bag')) + (kind ? ' · ' + kindLabel(kind) : ''), body: body });
       // what is written on it: shown once it has been read (reading it now, if it hasn't)
@@ -2805,6 +2842,8 @@
       };
       body.addEventListener('click', function (ev) {
         if (ev.target.closest('[data-view]')) { openViewer(id, tileEl); return; }
+        var tv = ev.target.closest('[data-tv]');
+        if (tv) { viewThing(tv.getAttribute('data-tv'), tv.getAttribute('data-t'), tileEl); return; }
         var b = ev.target.closest('[data-i]'); if (!b) return;
         var a = acts[+b.getAttribute('data-i')];
         sh.close();
@@ -2818,6 +2857,22 @@
       });
     }
 
+    // a shape and the way back: [undo it, its command, do it, its command]
+    var FORM_ACTS = {
+      open: ['Close it', 'close ', 'Open it', 'open '], closed: ['Open it', 'open ', 'Close it', 'close '],
+      folded: ['Unfold it', 'unfold ', 'Fold it up', 'fold '], unfolded: ['Fold it up', 'fold ', 'Unfold it', 'unfold '],
+      extended: ['Wind it in', 'close ', 'Draw it out', 'extend '], collapsed: ['Draw it out', 'extend ', 'Close it up', 'collapse '],
+      capped: ['Take the cap off', 'uncap ', 'Put the cap on', 'cap '], unwrapped: [null, null, 'Unwrap it', 'unwrap ']
+    };
+    // a thing's closer looks, in its sheet: one of them, a part of it, its inside, the back of it
+    function viewsOf(id) {
+      var vw = I && I.views && story.items[id] && story.items[id].w ? I.views(SET, id) : [];
+      if (!vw.length) return '';
+      return '<div class="kp-views" role="group" aria-label="Closer looks">' + vw.map(function (x) {
+        var t = viewTitle(id, x.v, x.v === 'back' ? 'pictures' : 'things');
+        return '<button type="button" class="kp-view-btn' + (x.v === 'back' ? ' is-pic' : '') + '" data-tv="' + esc(x.key) + '" data-t="' + esc(t) + '" aria-label="' + esc(t) + '" title="' + esc(t) + '"><img alt="" draggable="false" src="' + esc(I.url(x.key)) + '"></button>';
+      }).join('') + '</div>';
+    }
     // ---- case board
     // ---- the case board (keepers-board.js)
     function renderBoard(p) {

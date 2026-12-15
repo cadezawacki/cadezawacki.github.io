@@ -357,6 +357,9 @@ html.kp-open, html.kp-open body { overflow: hidden; overscroll-behavior: none; }
 .kp-pic img { display: block; width: min(280px, 100%); height: auto; border-radius: 4px; box-shadow: 0 1px 2px rgba(0, 0, 0, .18), 0 8px 20px -12px rgba(0, 0, 0, .55); transition: transform .15s ease; }
 .kp-pic:hover img { transform: translateY(-1px); }
 .kp-pic:focus-visible { outline: 2px solid var(--kp-accent, #6a8f7c); outline-offset: 3px; }
+/* a thing at a moment (the inside of the tin, the last of the tea): small, on its own shadow */
+.kp-pic.is-thing { margin: 6px 0 2px; }
+.kp-pic.is-thing img { width: 88px; height: 88px; object-fit: contain; border-radius: 0; box-shadow: none; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .22)); }
 .kp-npc-h { display: flex; align-items: center; min-height: 18px; }
 .kp-npc-h .kp-say { margin: -5px 0 -5px 2px; width: 24px; height: 24px; }
 .kp-echo .kp-say { margin: -6px 0 -5px 2px; width: 24px; height: 24px; opacity: 1; color: var(--kp-faint); }
@@ -858,6 +861,15 @@ html.kp-open, html.kp-open body { overflow: hidden; overscroll-behavior: none; }
   box-shadow: 0 1px 2px rgba(0, 0, 0, .18), 0 10px 26px -14px rgba(0, 0, 0, .6); -webkit-user-select: none; user-select: none;
 }
 .kp-view.has-both .kp-view-img { width: min(100%, calc(46vh * 4 / 3)); }
+.kp-view-img.is-thing { width: min(100%, 60vh, 480px); aspect-ratio: 1 / 1; object-fit: contain; background: none; box-shadow: none; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .3)); }
+/* a thing's closer looks, in its sheet */
+.kp-views { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 2px; }
+.kp-view-btn { flex: 0 0 auto; width: 52px; height: 52px; padding: 4px; border: 1px solid var(--kp-line); border-radius: 8px; background: var(--kp-surface); cursor: zoom-in; -webkit-tap-highlight-color: transparent; }
+.kp-view-btn img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.kp-view-btn.is-pic { width: 64px; padding: 3px; }
+.kp-view-btn.is-pic img { object-fit: cover; border-radius: 3px; }
+.kp-view-btn:hover { border-color: var(--kp-muted); }
+.kp-view-btn:focus-visible { outline: 2px solid var(--kp-accent, #6a8f7c); outline-offset: 2px; }
 .kp-sheet-wrap.is-viewer.is-doc .kp-sheet { max-width: 600px; }
 .kp-view-doc { width: 100%; max-width: 36em; }
 .kp-view-doc .kp-doc { margin: 0; max-width: none; padding-right: 16px; }

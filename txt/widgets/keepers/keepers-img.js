@@ -18,6 +18,14 @@
  *   warm(key)      → Promise of data(key) (null when it can't be had)
  *   warmAll(prefix, ms) → Promise, settled within ms: warms every key that starts with prefix
  *   cover(s), person(s, id), avatar(s, id), thing(s, id), picture(s, id) → keys
+ *   thingNow(s, id, looks) → the key of a thing's picture as it is now: the first of its looks
+ *                    (the world's states, best first: 'open', 'lit', 'empty' …) with a picture
+ *                    (<story>/things/<id>_<look>), else its own; null when it has neither
+ *   moment(s, keys) → the picture of a moment in the story, the first of keys ('things/<id>_inside' …,
+ *                    without the story) that has a file, or null
+ *   views(s, id)   → a thing's other views that have files, to look at closely: one of them
+ *                    (_single), a part of it (_single_<part>), its inside, unwrapped, the back of a
+ *                    picture: [{ key, v }]
  *   scene(s, room, test) → the key of a room's picture as things stand now (test: the game's
  *                    conditions; a variant's is in the list's when), or null
  *   offline.status(story) → Promise<{ story, total, have, mb, busy }>: its own pictures on this device
@@ -92,6 +100,28 @@
     return loadP;
   }
   function has(k) { return own(files, k) && !bad[k]; }
+  var LOOK = /^[a-z]+(_[a-z]+)?$/, MOMENT = /^(things|pictures)\/[a-z0-9_]+$/;
+  function thingNow(s, id, looks) {
+    var head = s + '/things/' + id, ls = Array.isArray(looks) ? looks : [];
+    for (var i = 0; i < ls.length; i++) if (typeof ls[i] === 'string' && LOOK.test(ls[i]) && has(head + '_' + ls[i])) return head + '_' + ls[i];
+    return has(head) ? head : null;
+  }
+  function moment(s, keys) {
+    var ks = Array.isArray(keys) ? keys : [];
+    for (var i = 0; i < ks.length && i < 32; i++) if (typeof ks[i] === 'string' && MOMENT.test(ks[i]) && has(s + '/' + ks[i])) return s + '/' + ks[i];
+    return null;
+  }
+  // the closer looks, in this order; a part (_single_<part>) after one of them
+  var VIEWS = ['single', 'inside', 'unwrapped'];
+  function views(s, id) {
+    var out = [], head = s + '/things/' + id + '_', parts = [];
+    VIEWS.forEach(function (v) { if (has(head + v)) out.push({ key: head + v, v: v }); });
+    Object.keys(files).forEach(function (k) { if (k.indexOf(head + 'single_') === 0 && /^[a-z]+$/.test(k.slice(head.length + 7)) && has(k)) parts.push({ key: k, v: k.slice(head.length) }); });
+    parts.sort(function (a, b) { return a.v < b.v ? -1 : a.v > b.v ? 1 : 0; });
+    out.splice.apply(out, [out.length && out[0].v === 'single' ? 1 : 0, 0].concat(parts));
+    if (has(s + '/pictures/' + id + '_back')) out.push({ key: s + '/pictures/' + id + '_back', v: 'back' });
+    return out;
+  }
   function pick(keys) { for (var i = 0; i < keys.length; i++) if (keys[i] && has(keys[i])) return keys[i]; return null; }
   function url(k) { return has(k) ? base + 'img/' + files[k] : null; }
   // alt: the drawing (html, or a function that makes it) to put in its place if the picture won't load
@@ -228,6 +258,7 @@
     avatar: function (s, id) { return s + '/avatars/' + id + '-graphic'; },
     thing: function (s, id) { return s + '/things/' + id; },
     picture: function (s, id) { return s + '/pictures/' + id; },
+    thingNow: thingNow, moment: moment, views: views,
     scene: scene,
     offline: { status: status, get: get, stop: stop, remove: remove, soon: soon, CACHE: CACHE },
     // for tests: start over with this index

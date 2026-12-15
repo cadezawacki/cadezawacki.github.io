@@ -204,13 +204,31 @@
       const raw = c.raw;
       if (/\b(under|beneath|below|underneath)\b/.test(raw)) return this.under(c);
       if (/\bbehind\b/.test(raw)) return this.behind(c);
+      if (/\b(in|inside|into)\b/.test(raw) && (!this.isOpen || this.isOpen(c.S))) this.show(c, ['inside', 'open']);
       if (/\b(in|inside|into|through)\b/.test(raw) && this.inside) return this.inside(c);
+      if (this.oneOf(c)) this.show(c, ['single']);
       return [this.describe(c)].concat(this.notes(c)).join(' ');
+    }
+    // --- its picture: how it looks just now, best first ('open', 'lit', 'empty' …). The game shows
+    // the first of these it has a picture of (<story>/things/<id>_<look>), else the thing as it always is.
+    looks(S) { const f = this.state(S, 'form'); return f ? [f] : []; }
+    // the picture of the moment: one of its other views, best first ('' is the thing itself); the
+    // story line this moment says carries them (see World.pics), and the game shows the first it has
+    show(c, vs, kind) { if (c.show) c.show(vs.map((v) => (kind || 'things') + '/' + this.id + (v ? '_' + v : ''))); }
+    // the command names one of them ("examine the pen", of three pens): its picture is of one
+    oneOf(c) {
+      const mine = words(this.name + ' ' + (this.o.also || ''));
+      return words(c.raw).some((w) => singular(w) === w && mine.some((n) => n !== w && singular(n) === w));
     }
     under(c) { return this.secret(c, 'under') || (this.portable ? 'You lift ' + this.the + '. Nothing under ' + this.it + ' but where ' + (this.many ? 'they were' : 'it was') + '.' : 'You get down and look under ' + this.the + ': dust, and a darkness that has been left alone a long time.'); }
     behind(c) { return this.secret(c, 'behind') || 'You look behind ' + this.the + '. Nothing has been hidden there; you check twice.'; }
     v_read(c) { return this.txt(c, 'text') ? String(this.txt(c, 'text')) : this.v_examine(c) + ' There is nothing on ' + this.it + ' to read.'; }
-    v_search(c) { return this.secret(c, 'found') || (this.inside ? this.inside(c) : 'You go over ' + this.the + ' carefully. Nothing is hidden in ' + this.it + '.'); }
+    v_search(c) {
+      const t = this.secret(c, 'found') || (this.inside ? this.inside(c) : 'You go over ' + this.the + ' carefully. Nothing is hidden in ' + this.it + '.');
+      // what a search turns up: the inside of it, or one of the things it names (a bus ticket from a pocket)
+      if (!this.isOpen || this.isOpen(c.S)) this.show(c, ['inside'].concat(Array.from(new Set(words(t).filter((w) => w.length > 2 && !SMALL[w]).map((w) => 'single_' + singular(w)))).slice(0, 20), ['open']));
+      return t;
+    }
     // what looking under, behind or through it turns up: text, or { text, reveals: <thing>, again }
     secret(c, where) { return this.custom(c, where, this.o[where]); }
     // An authored answer: 'text', rules, or { text, if, reveals: <thing key>, again, att: 'npc:+5' }.
@@ -312,6 +330,28 @@
     v_hide(c) { return this.bulky ? 'You crouch behind ' + this.the + ' for a moment. Nobody comes looking. You stand up again.' : 'You could not hide a cat behind ' + this.the + '.'; }
     v_open(c) { return 'You can’t open ' + this.the + '.'; }
     v_close(c) { return 'You can’t close ' + this.the + '.'; }
+    // A thing that takes other shapes (`forms: 'open closed'`, 'folded', 'capped', 'collapsed' …):
+    // opening, closing, folding and the like put it in one, or back as it always is. Its picture follows.
+    reform(c, v, own) {
+      const fs = words(this.o.forms), raw = c.raw, opening = v === 'open' || (v === 'fold' && /^unfold\b/.test(raw));
+      const want = v === 'open' ? (/^unwrap\b/.test(raw) ? ['unwrapped', 'open'] : /^uncap\b/.test(raw) ? [] : /^extend\b/.test(raw) ? ['extended', 'open', 'unfolded'] : ['open', 'unfolded', 'extended', 'unwrapped'])
+        : v === 'fold' ? (opening ? ['unfolded', 'open', 'extended'] : ['folded', 'closed', 'collapsed'])
+        : /^(re)?cap\b/.test(raw) ? ['capped'] : /^collapse\b/.test(raw) ? ['collapsed', 'closed', 'folded'] : ['closed', 'folded', 'collapsed', 'capped'];
+      const now = this.state(c.S, 'form') || null, other = opening ? SHUT : OPENED;
+      let to = want.filter((f) => fs.indexOf(f) >= 0)[0];
+      // with no shape of its own that way, the other way round is undone (an open telescope was shut)
+      // already so: said as it was asked ("extend" → drawn out, "fold" → folded)
+      const already = (f) => cap(this.the) + ' ' + this.is + ' already ' + (v === 'fold' ? (opening ? 'unfolded' : 'folded') : /^extend\b/.test(raw) ? 'drawn out' : /^collapse\b/.test(raw) ? 'closed up'
+        : /^(re)?cap\b/.test(raw) ? 'capped' : /^uncap\b/.test(raw) ? 'uncapped' : /^unwrap\b/.test(raw) ? 'unwrapped' : f ? FORM_SAID[f] : opening ? 'open' : 'shut') + '.';
+      if (!to) { if (other.indexOf(now) < 0) return already(null); to = null; }
+      if (to === now) return already(to);
+      this.set(c.S, 'form', to);
+      this.show(c, [to || '']);
+      if (own != null) { const r = this.custom(c, 'v.' + v, own); if (r != null) return r; }
+      const d = to ? FORM_DO[to] : FORM_UNDO[now];
+      c.see('{me} ' + d[1] + ' ' + this.the + '.');
+      return 'You ' + d[0] + ' ' + this.the + '.';
+    }
     v_eat(c) { return this.material.food ? this.v_taste(c) : 'You are not hungry enough to eat ' + this.a + '.'; }
     v_drink(c) { return this.material.drink ? this.v_taste(c) : 'You can’t drink ' + this.a + '.'; }
     v_wear(c) { return 'You can’t wear ' + this.a + '.'; }
@@ -334,10 +374,24 @@
     // what the world file says this thing does for a verb comes before what its class would do
     do(c, v) {
       const own = this.o.verbs && this.o.verbs[v];
-      if (own != null) { const r = this.custom(c, 'v.' + v, own); if (r != null) return r; }
+      if (this.o.forms && (v === 'open' || v === 'close' || v === 'fold')) { const r = this.reform(c, v, own); if (r != null) return r; }
+      if (v === 'pull' && /^stretch\b/.test(c.raw)) this.show(c, ['stretched']);
+      if (own != null) {
+        const r = this.custom(c, 'v.' + v, own);
+        // eating or drinking in its own words still eats or drinks it (see Portions)
+        if (r != null) return (v === 'eat' || v === 'drink') && 'portions' in this ? this['v_' + v](c, r) : r;
+      }
       const f = this['v_' + v]; return typeof f === 'function' ? f.call(this, c) : null;
     }
   }
+  // the shapes a thing can be put in (`forms`), opened and shut, what it is then, and what doing it
+  // (and undoing it) is called: to you, and to whoever watches
+  // words too small to be a thing found (see v_search)
+  const SMALL = { the: 1, and: 1, but: 1, for: 1, with: 1, from: 1, that: 1, this: 1, there: 1, they: 1, them: 1, then: 1, than: 1, his: 1, her: 1, hers: 1, its: 1, their: 1, says: 1, said: 1, only: 1, one: 1, two: 1, three: 1, four: 1, some: 1, all: 1, nothing: 1, else: 1, inside: 1, into: 1, under: 1, over: 1, out: 1, not: 1, has: 1, have: 1, was: 1, were: 1, are: 1, you: 1, your: 1, who: 1, what: 1, which: 1, very: 1, more: 1, much: 1, been: 1, later: 1 };
+  const OPENED = ['open', 'unfolded', 'extended', 'unwrapped'], SHUT = ['closed', 'folded', 'collapsed', 'capped'];
+  const FORM_SAID = { open: 'open', unfolded: 'unfolded', extended: 'drawn out', unwrapped: 'unwrapped', closed: 'shut', folded: 'folded up', collapsed: 'closed up', capped: 'capped' };
+  const FORM_DO = { open: ['open', 'opens'], unfolded: ['unfold', 'unfolds'], extended: ['draw out', 'draws out'], unwrapped: ['unwrap', 'unwraps'], closed: ['close', 'closes'], folded: ['fold up', 'folds up'], collapsed: ['close up', 'closes up'], capped: ['put the cap on', 'puts the cap on'] };
+  const FORM_UNDO = { open: ['close', 'closes'], unfolded: ['fold up', 'folds up'], extended: ['wind in', 'winds in'], unwrapped: ['wrap up', 'wraps up'], closed: ['open', 'opens'], folded: ['unfold', 'unfolds'], collapsed: ['draw out', 'draws out'], capped: ['take the cap off', 'takes the cap off'] };
   const USES = { measure: 'measuring things', weigh: 'weighing things', magnify: 'looking closely', light: 'making a light', north: 'finding north', cut: 'cutting', write: 'writing', dig: 'digging', tie: 'tying things', time: 'telling the time', far: 'seeing far-off things', dry: 'keeping the rain off', warmth: 'telling how cold it is' };
 
   class Fixture extends Thing {}
@@ -378,17 +432,20 @@
       return xs.length ? 'In ' + this.the + ': ' + listText(xs) + '.' : cap(this.the) + ' ' + this.is + ' empty.';
     }
     notes(c) { const out = super.notes(c); out.unshift(this.lidded && !this.isOpen(c.S) ? this.It + ' ' + this.is + ' shut.' : this.inside(c)); return out; }
+    looks(S) { return super.looks(S).concat(this.lidded ? [this.isOpen(S) ? 'open' : 'closed'] : []); }
     v_open(c) {
       if (!this.lidded) return cap(this.the) + ' ' + this.is + ' open to the air already.';
       if (this.isOpen(c.S)) return cap(this.the) + ' ' + this.is + ' already open.';
       if (this.o.locked && !c.cond(this.o.locked)) return this.txt(c, 'lockedText') || cap(this.the) + ' ' + this.is + ' locked.';
       this.set(c.S, 'open', 1); c.see('{me} opens ' + this.the + '.');
+      this.show(c, ['inside', 'open']);
       return 'You open ' + this.the + '. ' + this.inside(c);
     }
     v_close(c) {
       if (!this.lidded) return cap(this.the) + ' ' + (this.many ? 'have' : 'has') + ' nothing to close.';
       if (!this.isOpen(c.S)) return cap(this.the) + ' ' + this.is + ' already shut.';
       this.set(c.S, 'open', 0); c.see('{me} closes ' + this.the + '.');
+      this.show(c, ['closed']);
       return 'You close ' + this.the + '.';
     }
     v_empty(c) {
@@ -432,6 +489,13 @@
     notes(c) { const out = super.notes(c); if (this.state(c.S, 'worn') === c.me) out.unshift('You are wearing ' + this.it + '.'); return out; }
   }
   class Tool extends Prop {
+    // matches and the like, struck for the sake of it
+    v_light(c) {
+      if (this.gives.indexOf('light') < 0) return super.v_light(c);
+      c.see('{me} strikes a light.');
+      this.show(c, ['lit', 'single']);
+      return 'You strike ' + (this.many ? 'one of ' + this.the : this.the) + '. It flares, and burns a moment in your fingers, and you shake it out before it bites.';
+    }
     notes(c) { const out = super.notes(c); if (this.gives.length) out.push('Good for ' + this.gives.map((g) => USES[g] || g).join(', ') + '.'); return out; }
   }
   class Readable extends Prop {
@@ -440,12 +504,37 @@
   }
   class Picture extends Prop {
     v_read(c) { return this.v_examine(c); }
-    behind(c) { return this.secret(c, 'behind') || 'You turn ' + this.the + ' over. ' + (this.txt(c, 'back') || 'Nothing written on the back.'); }
+    behind(c) { this.show(c, ['back'], 'pictures'); return this.secret(c, 'behind') || 'You turn ' + this.the + ' over. ' + (this.txt(c, 'back') || 'Nothing written on the back.'); }
     v_turn(c) { return this.behind(c); }
   }
-  class Food extends Prop {
-    v_eat(c) {
-      if (this.owner && c.W.present(c, this.owner) && c.W.person(this.owner).level(c.S, c.me) < 1) return c.st.npcs[this.owner].name + ' is watching ' + this.the + ' in a way that suggests ' + this.they + ' ' + this.is + ' spoken for.';
+  // Food or drink that comes in so many goes (`portions`: a tin of mints, a cup of tea): each eats
+  // one, and the last leaves it empty, where it was; without, what is eaten is gone
+  const Portions = (Base) => class extends Base {
+    get portions() { return Math.max(0, +this.o.portions || 0); }
+    left(S) { return this.portions - (+this.state(S, 'ate') || 0); }
+    looks(S) { const n = this.portions, l = n ? this.left(S) : 1; return (l <= 0 ? ['empty'] : l < n ? ['partial'] : []).concat(super.looks(S)); }
+    // `emptyDesc`: what it looks like once it is all gone
+    describe(c) { return this.portions && this.left(c.S) <= 0 && this.o.emptyDesc ? String(this.txt(c, 'emptyDesc')) : super.describe(c); }
+    notes(c) { const out = super.notes(c); if (this.portions && this.left(c.S) <= 0 && !this.o.emptyDesc) out.unshift(this.many ? 'There are none left.' : 'It is empty now.'); return out; }
+    // eat (or drink) a go of it: what is said, the custom words first; the picture of the moment is
+    // the one eaten (unwrapped), then what is left
+    go(c, v, said, last) {
+      if (this.left(c.S) <= 0) return this.txt(c, 'emptyText') || cap(this.the) + ' ' + this.is + ' empty. ' + (this.many ? 'They are' : 'It is') + ' all gone.';
+      if (SHUT.indexOf(this.state(c.S, 'form')) >= 0 || this.state(c.S, 'form') === 'unwrapped') this.set(c.S, 'form', null);
+      this.set(c.S, 'ate', (+this.state(c.S, 'ate') || 0) + 1);
+      const l = this.left(c.S);
+      this.show(c, (v === 'eat' ? ['unwrapped', 'single'] : []).concat(l <= 0 ? ['empty'] : ['partial']));
+      return said + (l <= 0 ? ' ' + last : '');
+    }
+  };
+  class Food extends Portions(Prop) {
+    v_eat(c, own) {
+      if (!own && this.owner && c.W.present(c, this.owner) && c.W.person(this.owner).level(c.S, c.me) < 1) return c.st.npcs[this.owner].name + ' is watching ' + this.the + ' in a way that suggests ' + this.they + ' ' + this.is + ' spoken for.';
+      // what is eaten, in the picture of the moment: one of them (unwrapped), or what is left of it
+      if (this.portions && this.o.t === 'item' && c.W.reach(c.S, c.me, this.id)) return this.go(c, 'eat', own || this.txt(c, 'eat') || 'You eat one of ' + this.the + '. ' + cap(this.frag(c, 'taste') || this.material.taste) + '.', this.many ? 'That was the last of them.' : 'That was the last of it.');
+      this.show(c, ['unwrapped', 'single', 'empty']);
+      if (this.state(c.S, 'form') === 'unwrapped') this.set(c.S, 'form', null);   // what is left goes back in its paper
+      if (own) return own;
       if (this.o.endless) return this.txt(c, 'eat') || 'You help yourself from ' + this.the + '. ' + cap(this.frag(c, 'taste') || this.material.taste) + '. There ' + (this.many ? 'are' : 'is') + ' plenty left.';
       if (this.o.t === 'item' && c.W.reach(c.S, c.me, this.id)) { c.S.items[this.id] = null; return (this.txt(c, 'eat') || 'You eat ' + this.the + '. ' + cap(this.frag(c, 'taste') || this.material.taste) + '.') + ' Gone now.'; }
       return 'You break off a corner of ' + this.the + ' and eat it. ' + cap(this.frag(c, 'taste') || this.material.taste) + '.';
@@ -453,30 +542,36 @@
     v_taste(c) { return 'You try a crumb of ' + this.the + '. ' + cap(this.frag(c, 'taste') || this.material.taste) + '.'; }
     v_smell(c) { return cap(this.the) + ' smell' + this.s + ' of ' + (this.frag(c, 'smell') || this.material.smell) + '. Your stomach takes note.'; }
   }
-  class Drink extends Prop {
-    v_drink(c) {
-      if (this.owner && c.W.present(c, this.owner) && c.W.person(this.owner).level(c.S, c.me) < 1) return c.st.npcs[this.owner].name + ' is watching ' + this.the + ' in a way that suggests ' + this.they + ' ' + this.is + ' spoken for.';
-      if (this.o.t === 'item' && c.W.reach(c.S, c.me, this.id) && !this.o.endless) { c.S.items[this.id] = null; return (this.txt(c, 'drink') || 'You drink ' + this.the + '. ' + cap(this.frag(c, 'taste') || this.material.taste) + '.') + ' That is the last of it.'; }
+  class Drink extends Portions(Prop) {
+    v_drink(c, own) {
+      if (!own && this.owner && c.W.present(c, this.owner) && c.W.person(this.owner).level(c.S, c.me) < 1) return c.st.npcs[this.owner].name + ' is watching ' + this.the + ' in a way that suggests ' + this.they + ' ' + this.is + ' spoken for.';
+      if (this.portions && this.o.t === 'item' && c.W.reach(c.S, c.me, this.id)) return this.go(c, 'drink', own || this.txt(c, 'drink') || 'You take a mouthful of ' + this.the + '. ' + cap(this.frag(c, 'taste') || this.material.taste) + '.', 'That is the last of it.');
+      if (own) return own;
+      if (this.o.t === 'item' && c.W.reach(c.S, c.me, this.id) && !this.o.endless) { this.show(c, ['empty']); c.S.items[this.id] = null; return (this.txt(c, 'drink') || 'You drink ' + this.the + '. ' + cap(this.frag(c, 'taste') || this.material.taste) + '.') + ' That is the last of it.'; }
       return 'You take a mouthful of ' + this.the + '. ' + cap(this.frag(c, 'taste') || this.material.taste) + '.';
     }
-    v_eat(c) { return this.v_drink(c); }
+    v_eat(c, own) { return this.v_drink(c, own); }
     v_taste(c) { return 'You take a sip of ' + this.the + '. ' + cap(this.frag(c, 'taste') || this.material.taste) + '.'; }
     v_empty(c) { return 'A waste of ' + this.the + '. You don’t.'; }
   }
   class Light extends Prop {
     lit(S) { const s = this.state(S, 'lit'); return s == null ? !!this.o.lit : !!s; }
+    looks(S) { return (this.lit(S) ? ['lit'] : this.state(S, 'spent') ? ['spent'] : []).concat(super.looks(S)); }
     notes(c) { const out = super.notes(c); out.unshift(this.lit(c.S) ? this.It + ' ' + this.is + ' lit.' : this.It + ' ' + this.is + ' not lit.'); return out; }
     v_light(c) {
       if (this.lit(c.S)) return cap(this.the) + ' ' + this.is + ' already lit.';
       if (this.material.root !== 'iron' && !this.is_('electric') && !c.tool('light') && !this.gives.includes('light')) return 'You have nothing to light ' + this.it + ' with.';
       this.set(c.S, 'lit', 1); c.see('{me} lights ' + this.the + '.');
+      // lit, in the picture of the moment; or else the match that lit it
+      this.show(c, ['lit']); c.carried().forEach((id) => { const m = c.W.thing(id); if (m && m !== this && m.gives.indexOf('light') >= 0) m.show(c, ['lit']); });
       return 'You light ' + this.the + '. The shadows step back a pace and wait.';
     }
     v_switchon(c) { return this.v_light(c); }
     v_burn(c) { return this.v_light(c); }
     v_extinguish(c) {
       if (!this.lit(c.S)) return cap(this.the) + ' ' + this.is + ' not lit.';
-      this.set(c.S, 'lit', 0); c.see('{me} puts out ' + this.the + '.');
+      this.set(c.S, 'lit', 0); this.set(c.S, 'spent', 1); c.see('{me} puts out ' + this.the + '.');
+      this.show(c, ['spent']);
       return 'You put out ' + this.the + '. The dark comes back to where it was sitting.';
     }
     v_switchoff(c) { return this.v_extinguish(c); }
@@ -1250,6 +1345,7 @@
         ctx: ctx, W: W, S: S, st: ctx.story, me: me, them: ctx.them, P: S.p[me], ev: ev, raw: raw,
         say: (t) => W.out(ctx, t, false), tell: (t) => W.out(ctx, t, true), see: (t) => ctx.see(t), sys: (t) => ctx.sys(t), cond: (x) => ctx.cond(x),
         carried: () => W.carried(S, me),
+        show: (keys) => { c.pics = (c.pics || []).concat(keys); },
         tool: (g) => { const ids = W.carried(S, me); for (let i = 0; i < ids.length; i++) { const t = W.thing(ids[i]); if (t && t.gives.indexOf(g) >= 0) return t; } return null; }
       };
       return c;
@@ -1272,8 +1368,21 @@
     examine(ctx, id) {
       const c = this.moment(ctx), th = this.thing(id), v = c.ev.v;
       const t = (v === 'read' && th.do(c, 'read')) || (v === 'search' && th.do(c, 'search')) || th.do(c, 'examine');
+      this.pics(ctx, c);
       if (v === 'examine') this.look(ctx, c, th, t); else c.say(t);
+      ctx.pic = null;
       this.mark(c, th);
+    }
+    // the picture of the moment, for the next thing said to whoever did it (the engine puts it on
+    // that line): the keys it could be, without the story's name, best first
+    pics(ctx, c) { ctx.pic = c.pics && c.pics.length ? Array.from(new Set(c.pics)).slice(0, 24) : null; }
+    // How a thing looks just now, for its picture: its states, best first; and a thing taken from
+    // where it lived (off its hook, out of its stand) stands free.
+    looks(S, id) {
+      const th = this.thing(id); if (!th) return [];
+      const out = th.looks(S);
+      if (!th.plot && th.portable && S.w.moved[id]) out.push('free', 'upright');
+      return out;
     }
     // a story's own thing with nothing to say for itself
     plainLook(ctx, o) { const th = this.thing(o.id); if (!th) return false; const c = this.moment(ctx); this.look(ctx, c, th, [th.plain()].concat(th.notes(c)).join(' '), th.plain()); return true; }
@@ -1395,7 +1504,9 @@
         let t = th.do(c, v === 'taste' && !th['v_taste'] ? 'eat' : v);
         if (t == null && (v === 'use' || v === 'apply') && c.other) t = c.other.do(c, 'use');
         if (t == null) return false;
+        this.pics(ctx, c);
         if (t !== true) c.say(t);
+        ctx.pic = null;
         this.mark(c, th);
         return true;
       }
