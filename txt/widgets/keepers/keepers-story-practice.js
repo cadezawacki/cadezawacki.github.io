@@ -85,7 +85,7 @@
     archive: {
       name: 'The Archive', short: 'Archive', area: 'office', pos: [1.2, 0],
       amb: 'rain', surface: 'wood', nouns: 'archive, attic, roof, files',
-      desc: 'A low attic room under a skylight, lined with shelves of box files going back forty years. Rain drums on the glass — and drips through it, into a bucket that was full some time ago. By the top of the stair, the night rota is pinned to a notice board. The stair goes back down.',
+      desc: 'A low attic room under a skylight, lined with shelves of box files going back forty years. Rain drums on the glass — and drips through it, into a bucket that was full some time ago. By the top of the stair, [[rota|the night rota is pinned to a notice board|there is a notice board with nothing on it but pins]]. The stair goes back down.',
       exits: { d: 'sorting' },
       items: ['rota'],
       noexit: NOEXIT,
@@ -95,7 +95,7 @@
     lodge: {
       name: 'The Porter’s Lodge', short: 'Lodge', area: 'office', pos: [0.6, 2.3],
       amb: 'room', surface: 'wood', nouns: 'lodge, porters lodge, porter',
-      desc: 'A snug little box of a room by the stairs, with a hatch onto the landing, a wall of keys on hooks, a kettle of its own, and a dog basket the size of a rowboat. The porter’s desk faces the door. The front office is back east.',
+      desc: 'A snug little box of a room by the stairs, with a hatch onto the landing, a wall of keys on hooks, [[kettle|a kettle of its own, ]]and a dog basket the size of a rowboat. The porter’s desk faces the door. The front office is back east.',
       exits: { e: 'front' },
       noexit: NOEXIT,
       listen: 'Somebody’s stomach, rumbling. It might be the dog’s.',
@@ -179,12 +179,12 @@
     counter: { room: 'front', name: 'counter', nouns: 'counter, long counter', chip: false, desc: 'A long wooden counter, worn pale where forty years of elbows have leaned on it.', verbs: { take: stay('The counter is staying put. (You can *take* small things — like the umbrella.)') } },
     desk: {
       room: 'front', name: 'desk', nouns: 'desk, mabels desk, big desk, lamp, green lamp', chip: false,
-      desc: 'Mabel’s desk: a landslide of paper, three pens, a cold cup of tea and a green lamp. The top drawer sticks.',
+      desc: 'Mabel’s desk: a landslide of paper[[pens|, three pens]][[teacup|, a cold cup of tea]] and a green lamp. The top drawer sticks.',
       verbs: { take: stay('Mabel’s desk has been here since before Mabel. It isn’t going anywhere.'), open: [{ do: 'run:drawer' }], search: [{ do: 'run:drawer' }] }
     },
     drawer: {
       room: 'front', name: 'drawer', nouns: 'drawer, top drawer, desk drawer', chipLabel: 'Open the drawer', chipCmd: 'open drawer',
-      desc: [{ if: 'drawer_open', say: 'The drawer hangs open: pencil stubs, rubber bands, a tin of mints.' }, { say: 'The top drawer of Mabel’s desk. It sticks.' }],
+      desc: [{ if: 'drawer_open', say: 'The drawer hangs open: [[stubs|pencil stubs, ]][[bands|rubber bands, ]][[mints|a tin of mints|a faint smell of peppermint]].' }, { say: 'The top drawer of Mabel’s desk. It sticks.' }],
       verbs: { open: [{ do: 'run:drawer' }], pull: [{ do: 'run:drawer' }], unlock: [{ do: 'run:drawer' }], close: 'You shove it shut. It will stick again now. You’ve made an enemy.', any: 'The drawer sticks. Try *open drawer*.' }
     },
     stand: {
@@ -198,9 +198,9 @@
       verbs: { ring: { do: 'pset:tried', say: 'Ding! The bell is louder than it has any right to be.\n@mabel: Yes, dear? I’m right here.' }, push: { do: 'pset:tried', say: 'Ding!\n@mabel: Yes, dear?' }, take: stay('The bell is screwed to the counter. Somebody tried that before you.') }
     },
     // sorting room
-    table: { room: 'sorting', name: 'table', nouns: 'table, long table', chip: false, desc: 'A long table scarred with forty years of string-cutting. Parcels, labels, a ball of twine.' },
-    pigeonholes: { room: 'sorting', name: 'pigeonholes', nouns: 'pigeonholes, pigeon holes, holes, names, slots', chip: false, desc: 'A wall of little wooden boxes with names on them: MABEL, GUS, BISCUIT (empty but for a rubber ball), and two new ones, freshly lettered: {A} and {B}.' },
-    sacks: { room: 'sorting', name: 'sacks', nouns: 'sacks, post, mail, evening post, parcels', chip: false, desc: 'The evening post, waiting to be sorted. Not tonight’s job.', verbs: { take: stay('Not tonight’s job. Leave the post for the morning.'), search: 'Nothing in there for you — the postcard on the table is {B}’s, though.' } },
+    table: { room: 'sorting', name: 'table', nouns: 'table, long table', chip: false, desc: 'A long table scarred with forty years of string-cutting. Parcels[[labels|, labels]][[twine|, a ball of twine]].' },
+    pigeonholes: { room: 'sorting', name: 'pigeonholes', nouns: 'pigeonholes, pigeon holes, holes, names, slots', chip: false, desc: 'A wall of little wooden boxes with names on them: MABEL, GUS, BISCUIT ([[ball|empty but for a rubber ball|empty]]), and two new ones, freshly lettered: {A} and {B}.' },
+    sacks: { room: 'sorting', name: 'sacks', nouns: 'sacks, post, mail, evening post, parcels', chip: false, desc: 'The evening post, waiting to be sorted. Not tonight’s job.', verbs: { take: stay('Not tonight’s job. Leave the post for the morning.'), search: 'Nothing in there for you[[postcard| — the postcard on the table is {B}’s, though]].' } },
     radio: {
       room: 'sorting', name: 'radio', nouns: 'radio, wireless, music', chip: false,
       desc: 'A brown radio the size of a loaf, playing dance music very quietly.',
@@ -230,13 +230,13 @@
     kettle: { room: 'kitchen', name: 'kettle', nouns: 'kettle, sink, tea, tea caddy, caddy', chip: false, desc: 'A dented kettle on a gas ring, muttering to itself. Mabel will make the tea; Mabel always makes the tea.', verbs: { use: 'Mabel will make the tea. Mabel always makes the tea.', turn: 'Mabel will make the tea. Mabel always makes the tea.' } },
     window: { room: 'kitchen', name: 'window', nouns: 'window, rain, glass', chip: false, desc: 'Rain, running down the glass. Below, the wet roofs of the city and a tram going home.', verbs: { open: 'You open it an inch. Rain comes in. You close it again.' } },
     // archive
-    noticeboard: { room: 'archive', name: 'notice board', nouns: 'notice board, board, pinboard, corkboard', chipLabel: 'Read the rota', chipCmd: 'read rota', desc: 'A cork board by the stair. Pinned to it: the night rota.' },
+    noticeboard: { room: 'archive', name: 'notice board', nouns: 'notice board, board, pinboard, corkboard', chipLabel: 'Read the rota', chipCmd: 'read rota', desc: 'A cork board by the stair. [[rota|Pinned to it: the night rota.|Nothing on it now but pins.]]' },
     shelves: { room: 'archive', name: 'shelves', nouns: 'shelves, files, box files, boxes', chip: false, desc: 'Forty years of box files, labeled in Mabel’s green ink: CASES, 1985–1986. CASES, 1987. LOST PROPERTY (UMBRELLAS), 1987–2004.', verbs: { search: 'You could spend a week up here. Not tonight.', take: stay('Leave the files. Mabel knows exactly where every one of them is.') } },
     skylight: { room: 'archive', name: 'skylight', nouns: 'skylight, glass, leak, drip, bucket', chip: false, desc: 'The skylight leaks, steadily, into a bucket that was full some time ago.', verbs: { take: stay('Even the bucket is staying where it is. It has a job to do.') } },
     // lodge
     keys: { room: 'lodge', name: 'keys', nouns: 'keys, hooks, wall of keys', chip: false, desc: 'Forty keys on forty hooks, each with a paper label in Gus’s capitals. None of them says CAKE.', verbs: { take: stay('Those are Gus’s keys. A porter’s keys are a porter’s pride.') } },
-    basket: { room: 'lodge', name: 'dog basket', nouns: 'basket, dog basket, bed', chip: false, desc: 'A dog basket the size of a rowboat, lined with an old coat. Dog hair. No crumbs.' },
-    gusdesk: { room: 'lodge', name: 'porter’s desk', nouns: 'porters desk, porter desk', chip: false, desc: [{ if: 'caught:gus_cake', say: 'Gus’s desk: a ledger, a pencil behind nothing, a mug that says WORLD’S OKAYEST PORTER — and on the blotter, a little glitter of yellow sugar.' }, { say: 'Gus’s desk: a ledger, a pencil, and a mug that says WORLD’S OKAYEST PORTER.' }] }
+    basket: { room: 'lodge', name: 'dog basket', nouns: 'basket, dog basket, bed', chip: false, desc: 'A dog basket the size of a rowboat[[coat|, lined with an old coat]]. Dog hair. No crumbs.' },
+    gusdesk: { room: 'lodge', name: 'porter’s desk', nouns: 'porters desk, porter desk', chip: false, desc: [{ if: 'caught:gus_cake', say: 'Gus’s desk: [[ledger|a ledger, ]][[pencil|a pencil behind nothing, ]][[mug|a mug that says WORLD’S OKAYEST PORTER|a ring where the mug stood]][[blotter| — and on the blotter, a little glitter of yellow sugar]].' }, { say: 'Gus’s desk: [[ledger=a ledger; pencil=a pencil; mug=a mug that says WORLD’S OKAYEST PORTER|a ring where the mug stood]].' }] }
   };
 
   // ================================================================ PEOPLE (and a dog)
@@ -400,7 +400,7 @@
       { do: 'set:parcel_open place:note', say: 'You pick at the knot until the string gives up entirely. Inside the brown paper, in a nest of tissue: a welcome note, in Mabel’s green ink.' }
     ],
     drawer: [
-      { if: 'drawer_open', say: 'The drawer is already open. Inside, among the pencil stubs: Mabel’s card.' },
+      { if: 'drawer_open', say: 'The drawer is already open.[[card| Inside, among the pencil stubs: Mabel’s card.]]' },
       { do: 'set:drawer_open sfx:slide', say: 'You tug, and wiggle, and tug — and the drawer shoots open. Inside, among the pencil stubs and the rubber bands, is a little white card in Mabel’s handwriting.' }
     ]
   };

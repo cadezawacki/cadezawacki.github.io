@@ -240,22 +240,24 @@
     }
     function short(t, n) { t = String(t).replace(/\s+/g, ' '); return t.length > n ? t.slice(0, n - 1) + '…' : t; }
     function npcOf(id) { var c = story.clues[id]; return c && c.npc && story.npcs[c.npc] ? c.npc : null; }
-    // a person: painted when large (a photograph pinned up), graphic when small, else the drawing
+    // a person: painted when large (a photograph pinned up); when small, graphic or photo as the
+    // player chose for faces; else the drawing
     function portrait(npcId, size, mood) {
-      var big = size >= 96, k = I && npcId && story.npcs[npcId] && (big ? I.pick([I.person(set, npcId), I.avatar(set, npcId)]) : I.avatar(set, npcId));
-      var t = k && I.tag(k, size, big && k === I.person(set, npcId) ? 'kp-img-photo' : 'kp-img-face');
-      if (t) return t;
-      if (!A) return '';
-      var n = story.npcs[npcId], pid = (n && n.art) || npcId;
-      if (!pid || (A.hasPortrait && !A.hasPortrait(pid, set))) pid = 'stranger';
-      return A.portrait(pid, { size: size, set: set, mood: mood });
+      var photo = size >= 96 || (host.faces && host.faces() === 'photo');
+      var k = I && npcId && story.npcs[npcId] && I.pick(photo ? [I.person(set, npcId), I.avatar(set, npcId)] : [I.avatar(set, npcId), I.person(set, npcId)]), big = size >= 96;
+      var drawn = function () {
+        if (!A) return '';
+        var n = story.npcs[npcId], pid = (n && n.art) || npcId;
+        if (!pid || (A.hasPortrait && !A.hasPortrait(pid, set))) pid = 'stranger';
+        return A.portrait(pid, { size: size, set: set, mood: mood });
+      };
+      return (k && I.tag(k, size, big && k === I.person(set, npcId) ? 'kp-img-photo' : 'kp-img-face', drawn)) || drawn();
     }
     // a clue's icon: the painted thing it is the art of, else the drawing
     function itemArt(key, size) {
       var tf = I && key && (story.items[key] ? key : Object.keys(story.items).filter(function (k) { return story.items[k].art === key; })[0]);
-      var t = tf && I.tag(I.thing(set, tf), size, 'kp-img-thing');
-      if (t) return t;
-      return key && A && (!A.hasItem || A.hasItem(key, set)) ? A.item(key, { size: size, set: set }) : '';
+      var drawn = function () { return key && A && (!A.hasItem || A.hasItem(key, set)) ? A.item(key, { size: size, set: set }) : ''; };
+      return (tf && I.tag(I.thing(set, tf), size, 'kp-img-thing', drawn)) || drawn();
     }
     function posOf(s, id) { var p = s.board.pos[id]; return p ? [clamp(p[0], 0, 4000), clamp(p[1], 0, 4000)] : [24, 24]; }
 
@@ -879,7 +881,7 @@
       var id = V.drawer, B = s.board, kind = kindOf(s, id);
       if (!kind) { closeDrawer(); return; }
       var tk = call(host.talkingTo), links = (B.strings || []).filter(function (x) { return x.a === id || x.b === id; });
-      var sig = [id, B.x && B.x[id], tk, links.map(function (x) { return x.id; }).join(','), s.p && s.p[them] && s.p[them].joined, names()[me], names()[them], Object.keys(s.clues).length].join('\u0001');
+      var sig = [id, host.faces ? host.faces() : '', B.x && B.x[id], tk, links.map(function (x) { return x.id; }).join(','), s.p && s.p[them] && s.p[them].joined, names()[me], names()[them], Object.keys(s.clues).length].join('\u0001');
       if (!force && sig === V.dsig) return;
       V.dsig = sig;
       var body = ui.drawer.querySelector('.kpb-dr-body'), keep = body ? body.scrollTop : 0;

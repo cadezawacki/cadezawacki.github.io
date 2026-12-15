@@ -27,6 +27,9 @@
  *   V.story(storyId, [npcId, …])      who is in this story (casts the voices)
  *   V.say(who, text, names)           who: null for the narrator, or an npc id; names: { me, them },
  *                                     the players' names, for a line that has one in it
+ *   V.replay(who, text, names)        a line again, on request (whatever is switched on)
+ *   V.own(text, [{ who, text }], names)  what the player typed, in a voice of their own, then what
+ *                                     came of it
  *   __KeepersVoice.lineOf(msg, npcs)  what a message of the story says aloud: { who, text } or null
  *   __KeepersVoice.key(who, text)     the name a line's recording goes by
  *   __KeepersVoice.unname(text, me, them)  a line that names a player, as it is recorded ("you", "your partner")
@@ -88,9 +91,9 @@
   // ---------------------------------------------------------------- recorded lines
   // The stories whose lines are recorded, and the version of each one's list
   // (vo/<story>/index.json: { clips: { <key>: <file> } }, each file an mp3).
-  var REC = { numbers: 1, ambry: 1, practice: 1 };
+  var REC = { numbers: 2, ambry: 2, practice: 2 };
   var REC_CACHE = 'cade-keepers-vo-v1';   // kept apart, so an update of the app doesn't fetch them again
-  var REC_MB = { numbers: 14, ambry: 20, practice: 8 };   // what a whole story's recordings weigh, for the download button
+  var REC_MB = { numbers: 32, ambry: 36, practice: 15 };   // what a whole story's recordings weigh, for the download button
   function hash2(s) { var h = 5381; s = String(s); for (var i = 0; i < s.length; i++) h = (Math.imul(h, 33) ^ s.charCodeAt(i)) | 0; return h >>> 0; }
   function b36(n) { return ('000000' + n.toString(36)).slice(-7); }
   // The name a line's recording goes by: who says it, and the words as spoken.
@@ -122,13 +125,24 @@
   // both go by this, so what is recorded is what is said.
   function lineOf(m, npcs) {
     switch (m && m.k) {
-      case 'narr': return m.vo === 'look' || m.vo === 'scene' ? { who: null, text: m.text } : null;
+      case 'narr': return m.vo === 'look' || m.vo === 'scene' || m.vo === 'exam' ? { who: null, text: m.text } : null;
       case 'tell': return { who: null, text: m.text };
       case 'room': return m.why !== 'pass' ? { who: null, text: m.text + '.' } : null;
       case 'chapter': return { who: null, text: (m.ch ? 'Chapter ' + m.ch + '. ' : '') + m.text + '.' + (m.sub ? ' ' + m.sub : '') };
       case 'npc': return npcs && npcs[m.npc] ? { who: m.npc, text: m.text } : null;
     }
     return null;
+  }
+
+  // The lines a message is read in: most are one; a close look at a thing is the thing as it
+  // always is, then each note on how it is just now (m.cut: where each piece ends), read one by one.
+  function piecesOf(m, npcs) {
+    var l = lineOf(m, npcs);
+    if (!l) return [];
+    if (!(m.k === 'narr' && m.cut && m.cut.length > 1)) return [l];
+    var out = [], at = 0;
+    m.cut.concat([l.text.length]).forEach(function (e) { var t = l.text.slice(at, e).trim(); at = e; if (t) out.push({ who: null, text: t }); });
+    return out;
   }
 
   // A speaker for everyone in the story: one whose pitch suits what they are
@@ -156,6 +170,21 @@
       out[id] = { sid: best[0], ls: best[2], kind: k, dp: want.dp };
     });
     return out;
+  }
+
+  // The player's own HD voice: the best speaker the cast doesn't use, a man's when the narrator
+  // is a woman and a woman's when the narrator is a man. → [sid, hz, pace] or null
+  function ownSpeaker(narrG, people) {
+    var used = {}, man = narrG !== 'm';
+    Object.keys(people || {}).forEach(function (k) { if (people[k]) used[people[k].sid] = 1; });
+    for (var pass = 0; pass < 2; pass++) {
+      for (var i = 0; i < SPEAKERS.length; i++) {
+        var s = SPEAKERS[i];
+        if (used[s[0]] || (!pass && (s[1] < 150) !== man)) continue;
+        return s;
+      }
+    }
+    return null;
   }
 
   // ---------------------------------------------------------------- the words
@@ -595,14 +624,23 @@
       var n = narrator(P.narrator), p = isNarr ? { sid: n.sid, ls: n.ls, dp: 1, kind: n.g + 'a' } : people[who];
       if (!isNarr && p === undefined) { npcIds.push(who); recast(); p = people[who]; }
       if (!p) return out;
-      // HD when it's running, or about to be (starting from this device's copy takes a moment;
-      // a first download takes a minute or more, and the device's voices fill in meanwhile),
-      // or when it isn't known yet whether this device has it: a story's first lines wait for that
-      var useHd = P.engine === 'hd' && supported() && (hd.state === 'ready' || (hd.state === 'loading' && hd.cached) || (hd.state === 'idle' && !hd.checked));
+      var useHd = hdNow();
       split(text).forEach(function (s) {
         out.push({ id: 'k' + (++seq), gen: gen, who: isNarr ? null : who, text: s, hd: useHd, sid: p.sid, ls: p.ls || 1, dp: p.dp || 1, g: p.kind.charAt(0) });
       });
       return out;
+    }
+    // HD when it's running, or about to be (starting from this device's copy takes a moment;
+    // a first download takes a minute or more, and the device's voices fill in meanwhile),
+    // or when it isn't known yet whether this device has it: a story's first lines wait for that
+    function hdNow() { return P.engine === 'hd' && supported() && (hd.state === 'ready' || (hd.state === 'loading' && hd.cached) || (hd.state === 'idle' && !hd.checked)); }
+    // The player's own words: in HD, a speaker nobody in the story has, of the other sex from the
+    // narrator's (it is heard right before the narration); with the device, a voice of its own.
+    function ownPieces(text) {
+      var sp = ownSpeaker(narrator(P.narrator).g, people), useHd = hdNow() && !!sp;
+      return split(text).map(function (t) {
+        return { id: 'k' + (++seq), gen: gen, who: '@me', self: true, text: t, hd: useHd, sid: sp ? sp[0] : 0, ls: sp ? sp[2] : 1, dp: 1, g: '' };
+      });
     }
     function stop() {
       gen++;
@@ -636,11 +674,13 @@
       replay: function (who, text, names) { stop(); say(who == null ? null : who, text, names, true); },
       // several lines, one after another, on request: [{ who, text }]
       lines: function (ls, names) { stop(); (ls || []).forEach(function (l) { say(l.who == null ? null : l.who, l.text, names, true); }); },
-      // what the player typed, read back by the device's own voice (never HD, never a recording)
-      own: function (text) {
+      // what the player typed, read back in a voice of their own (never a recording), and then,
+      // where given, what came of it: [{ who, text }], as replay() says each
+      own: function (text, after, names) {
         stop();
-        split(text).forEach(function (t) { queue.push({ id: 'k' + (++seq), gen: gen, who: '@me', self: true, text: t, hd: false, g: '', dp: 1 }); });
+        queue.push.apply(queue, ownPieces(text));
         pump();
+        (after || []).forEach(function (l) { say(l.who == null ? null : l.who, l.text, names, true); });
       },
       rec: function () { return { state: rec.state, n: rec.clips ? Object.keys(rec.clips).length : 0 }; },
       // a story's recordings kept whole on this device: status(story), get(story, onProgress), stop(story), remove(story)
@@ -654,7 +694,7 @@
     };
   }
 
-  var api = { create: create, cast: cast, FILES: FILES, clean: clean, split: split, level: level, NARRATORS: NARRATORS, CAST: CAST, SPEAKERS: SPEAKERS, KIND: KIND, REC: REC, key: key, lineOf: lineOf, unname: unname, docParts: docParts };
+  var api = { create: create, cast: cast, ownSpeaker: ownSpeaker, FILES: FILES, clean: clean, split: split, level: level, NARRATORS: NARRATORS, CAST: CAST, SPEAKERS: SPEAKERS, KIND: KIND, REC: REC, key: key, lineOf: lineOf, piecesOf: piecesOf, unname: unname, docParts: docParts };
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (root) root.__KeepersVoice = api;
 })(typeof window !== 'undefined' ? window : null);

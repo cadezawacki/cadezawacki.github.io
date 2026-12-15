@@ -47,7 +47,7 @@
           chocolate: { name: 'bar of chocolate', also: 'chocolate, chocolate bar', cls: 'Food', of: 'sugar', size: [15, 7, 1], kg: 0.1, hidden: true, tags: 'food sweet chocolate', desc: 'A bar of dark chocolate in a red paper wrapper printed with a squirrel. The wrapper is from the far bank, and the chocolate is as hard as a roof slate.', taste: 'dark and bitter, then sweet, and cold as the station', verbs: { eat: 'You break off a square and let it soften on your tongue. Dark and bitter, then sweet. You fold the wrapper back over the rest, with some effort of will.' } },
           waiting_bench: { name: 'long bench', also: 'bench, seat', is: 'bench', size: [400, 50, 45], kg: 80, desc: 'A long oak bench polished by forty years of waiting. Initials are carved into the arm: two pairs, inside a heart that has been very carefully not finished.' },
           posters: { name: 'circus posters', also: 'posters, poster, circus', cls: 'Readable', of: 'paper', size: [60, 1, 90], kg: 0.1, many: true, take: false, fixedText: 'They are pasted on, and the paste has frozen.', desc: 'Posters for a circus that wintered here last year: a lion, a girl on a horse, a man balancing a tram on his chin. The lion has been given a mustache by a later hand.', text: 'CIRCUS ARIEL — TWELVE NIGHTS ONLY — THE STRONGEST MAN IN THE EAST — CHILDREN HALF PRICE.' },
-          lost_property: { name: 'lost property shelf', also: 'shelf, lost property', cls: 'Container', of: 'wood', size: [120, 30, 40], kg: 15, holds: 60, take: false, fixedText: 'It is screwed to the wall behind its little rail.', desc: 'A shelf behind a little wooden rail marked LOST PROPERTY: one umbrella, one galosh, a birdcage with no bird.', found: 'You look through the lost property: the umbrella, the galosh, the empty birdcage. Nobody’s name on any of them.' },
+          lost_property: { name: 'lost property shelf', also: 'shelf, lost property', cls: 'Container', of: 'wood', size: [120, 30, 40], kg: 15, holds: 60, take: false, fixedText: 'It is screwed to the wall behind its little rail.', desc: 'A shelf behind a little wooden rail marked LOST PROPERTY: [[umbrella|one umbrella, ]]one galosh, a birdcage with no bird.', found: 'You look through the lost property: [[umbrella|the umbrella, ]]the galosh, the empty birdcage. Nobody’s name on any of them.' },
           painted_line: { name: 'painted line', also: 'line, white line', cls: 'Fixture', of: 'paint', size: [2000, 10, 1], kg: 0, desc: 'A white line painted across the stone at the head of the platforms, with WAIT HERE stenciled along it every few yards. Nobody is waiting; the line goes on saying so.' },
           umbrella: { name: 'black umbrella', also: 'umbrella', is: 'umbrella', desc: 'A man’s black umbrella with a horn handle, from the lost property shelf. One rib is broken, so that it would keep the snow off exactly half of you.', in: 'lost_property' }
         }
@@ -114,7 +114,7 @@
         listen: 'the stove ticking, the duty man breathing, and the wind feeling along the planks',
         smell: 'hot iron, coal and a damp greatcoat',
         things: {
-          stove: { is: 'stove', desc: 'A black iron stove, red at the seams, with a kettle on top that gave up boiling some time ago. It is the warmest thing for a mile in any direction.', smell: 'coal, hot iron and singed wool' },
+          stove: { is: 'stove', desc: 'A black iron stove, red at the seams[[kettle|, with a kettle on top that gave up boiling some time ago]]. It is the warmest thing for a mile in any direction.', smell: 'coal, hot iron and singed wool' },
           kettle: { is: 'kettle', desc: 'A dented copper kettle on the stove, half full of water that is nearly hot. A tin mug hangs on a nail beside it.' },
           telephone: { is: 'telephone', size: [22, 16, 14], kg: 1.8, take: false, fixedText: 'It is screwed to the wall, wire and all.', desc: 'A black wall telephone with a crank on the side. Its wire runs up the wall and out through a hole stuffed with newspaper, and after that, by all appearances, nowhere.', on: 'You lift the earpiece and turn the crank. A long way off, a bell rings in an empty room, and keeps ringing.', verbs: { use: 'You lift the earpiece and turn the crank. A long way off, a bell rings in an empty room, and keeps ringing.' } },
           duty_log: { name: 'duty log', also: 'log, logbook, ledger', is: 'ledger', desc: 'A canvas-bound ledger on the shelf by the door: dates, times, aircraft, a signature for every one. The last line is the six o’clock mail, signed. Nothing since, though the night mail has plainly landed.', text: 'Jan. 19. 06.00 — mail outbound — all in order — signed. Then a long white page.', under: { text: 'You lift the log. Underneath, a stub of pencil, sharpened with a knife.', reveals: 'pencil_stub', again: 'Only the shelf, and the ring a mug has left on it.' } },
@@ -161,8 +161,8 @@
           tram_stove: { name: 'little stove', also: 'stove, hatbox stove', is: 'stove', size: [30, 25, 30], kg: 25, desc: 'A stove the size of a hatbox under the driver’s seat, ticking and glowing, with a guard round it to keep passengers’ coats from catching. Every passenger who gets on goes and stands near it first.', smell: 'hot iron and burnt dust' },
           driving_seat: { name: 'motorman’s seat', also: 'seat, high seat', cls: 'Seat', of: 'leather', size: [45, 45, 80], kg: 15, owner: 'pavel', take: false, fixedText: 'It is bolted down, and Pavel is in it.', desc: 'A high leather seat at the front, shaped by thirty-one years of one man. Pavel sits in it as if it had grown there.', verbs: { sit: 'Pavel is in it. Pavel is, you suspect, always in it.' } },
           controller: { name: 'controller', also: 'controls, lever, controller handle', cls: 'Fixture', of: 'brass', size: [30, 30, 100], kg: 40, owner: 'pavel', desc: 'A brass controller like a coffee grinder, with a handle Pavel turns notch by notch to make the tram go. The notches are worn into a smile.', verbs: { turn: 'Pavel’s hand arrives on top of yours before you have got it one notch round. He lifts yours off, without a word, and puts it back on your own side of the tram.', push: 'Pavel’s hand arrives on top of yours before you have got it one notch round. He lifts yours off, without a word, and puts it back on your own side of the tram.' } },
-          foot_bell: { name: 'foot gong', also: 'gong, bell, tram bell', cls: 'Instrument', of: 'brass', size: [15, 15, 5], kg: 2, take: false, fixedText: 'It is set in the floor under Pavel’s boot.', desc: 'A brass gong set in the floor under the driver’s boot. Pavel rings it at corners and at people he does not approve of.', play: 'You lean past Pavel and stamp on the gong. It goes ding, loud and clear, and Pavel gives you a look that has stopped trams.', verbs: { ring: 'You lean past Pavel and stamp on the gong. It goes ding, loud and clear, and Pavel gives you a look that has stopped trams.' } },
-          lunch_tin: { name: 'lunch tin', also: 'tin, lunch box, lunch', is: 'tin', owner: 'pavel', desc: 'A dented lunch tin on the shelf by the driver’s elbow, with PAVEL scratched on the lid. Something inside it smells of sausage and caraway.', smell: 'sausage, caraway and rye' },
+          foot_bell: { name: 'foot gong', also: 'gong, bell, tram bell', cls: 'Instrument', of: 'brass', size: [15, 15, 5], kg: 2, take: false, fixedText: 'It is set in the floor under Pavel’s boot.', desc: 'A brass gong set in the floor under the driver’s boot. Pavel rings it at corners and at people he does not approve of.', play: '[[pavel|You lean past Pavel and stamp on the gong. It goes ding, loud and clear, and Pavel gives you a look that has stopped trams.|You stamp on the gong. It goes ding, loud and clear, down an empty street.]]', verbs: { ring: '[[pavel|You lean past Pavel and stamp on the gong. It goes ding, loud and clear, and Pavel gives you a look that has stopped trams.|You stamp on the gong. It goes ding, loud and clear, down an empty street.]]' } },
+          lunch_tin: { name: 'lunch tin', also: 'tin, lunch box, lunch', is: 'tin', owner: 'pavel', desc: 'A dented lunch tin on the shelf by the driver’s elbow, with PAVEL scratched on the lid. [[rye_roll|Something inside it smells|It still smells]] of sausage and caraway.', smell: 'sausage, caraway and rye' },
           rye_roll: { name: 'rye roll', also: 'roll, bread, sausage roll', is: 'bread', size: [12, 8, 6], kg: 0.15, owner: 'pavel', in: 'lunch_tin', desc: 'A rye roll split and filled with a thick slice of sausage, wrapped in greaseproof paper. Pavel’s supper, or his breakfast.', taste: 'rye, caraway and good sausage', verbs: { eat: 'You take one bite, guiltily. It is very good. You wrap the rest up again before anybody notices.' } }
         }
       },
@@ -193,10 +193,10 @@
         listen: 'spoons in glasses, a newspaper turning, and the clock with the hunter on it ticking a little behind',
         smell: 'burned sugar, strong tea, wet coats and cigarette smoke',
         things: {
-          glass_of_tea: { name: 'glass of tea', also: 'tea, glasses of tea, glass', is: 'tea', of: 'tea', size: [7, 7, 11], kg: 0.3, endless: true, tags: 'drink tea', desc: 'Tea in a glass in a little tin holder with a handle, the way Velde drinks it, with a lump of sugar melting at the bottom and a slice of lemon going pale on top.', taste: 'strong, sweet, and lemon, and very hot', drink: 'You drink some of the tea. It is strong and sweet and much too hot, and it goes down into you like a lamp being lit.', verbs: { eat: 'You fish out the slice of lemon and eat it. Nobody looks; in Café Orion they have seen worse.' } },
+          glass_of_tea: { name: 'glass of tea', also: 'tea, glasses of tea, glass', is: 'tea', of: 'tea', size: [7, 7, 11], kg: 0.3, tags: 'drink tea', desc: 'Tea in a glass in a little tin holder with a handle, the way Velde drinks it, with a lump of sugar melting at the bottom and a slice of lemon going pale on top.', taste: 'strong, sweet, and lemon, and very hot', drink: 'You drink some of the tea. It is strong and sweet and much too hot, and it goes down into you like a lamp being lit.', verbs: { eat: 'You fish out the slice of lemon and eat it. Nobody looks; in Café Orion they have seen worse.' } },
           zinc_counter: { name: 'zinc counter', also: 'counter, bar, zinc', is: 'counter', of: 'tin', desc: 'A zinc counter at the back, dented and shining, with a samovar at one end and a glass dome of cakes at the other. Behind it a waiter in a long apron dries the same glass for minutes at a time.' },
           samovar: { name: 'samovar', also: 'urn, tea urn', cls: 'Container', of: 'copper', size: [35, 35, 60], kg: 12, holds: 8, take: false, fixedText: 'It is full and very hot, and the waiter is watching.', desc: 'A big copper samovar with a teapot sitting on its crown like a hat, ticking and steaming. Everyone in the café takes their tea from it, and it has an air of having been there before any of them.', sound: 'It ticks and sings, very softly, like a kettle thinking about something.', smell: 'strong black tea and hot copper' },
-          cake_dome: { name: 'cake dome', also: 'dome, glass dome, cakes, cake stand', cls: 'Container', of: 'glass', size: [30, 30, 30], kg: 2, holds: 6, lid: true, take: false, fixedText: 'It belongs to the café, and the waiter has eyes in the back of his head.', desc: 'A glass dome on a stand, misted inside, over three kinds of cake. Only one slice of the poppy-seed is left.' },
+          cake_dome: { name: 'cake dome', also: 'dome, glass dome, cakes, cake stand', cls: 'Container', of: 'glass', size: [30, 30, 30], kg: 2, holds: 6, lid: true, take: false, fixedText: 'It belongs to the café, and the waiter has eyes in the back of his head.', desc: 'A glass dome on a stand, misted inside, over three kinds of cake. [[poppy_cake|Only one slice of the poppy-seed is left.|The poppy-seed is all gone.]]' },
           poppy_cake: { name: 'slice of poppy-seed cake', also: 'cake, poppy seed cake, poppy-seed cake, slice', is: 'cake', size: [12, 6, 5], kg: 0.15, in: 'cake_dome', tags: 'food sweet', desc: 'A slice of poppy-seed cake, black and gold in layers, rolled up like a carpet and dusted with sugar.', taste: 'poppy seed, honey and lemon peel', verbs: { eat: 'You eat a corner of the cake. Poppy seed and honey and lemon peel. The waiter, drying his glass, nods as though you have passed a test.' } },
           sugar_bowl: { name: 'sugar bowl', also: 'sugar, bowl, lumps', is: 'bowl', desc: 'A chipped bowl of lump sugar on the nearest table, with tongs. Somebody has built a small tower of lumps beside it and left.', smell: 'sugar', verbs: { eat: 'You take a lump of sugar and suck it. Velde winter on the tongue: sweet, hard and slow.' } },
           regulars: { name: 'regulars', also: 'customers, drinkers, dozen people', cls: 'Fixture', of: 'flesh', size: [500, 500, 170], kg: 800, many: true, desc: [{ if: 'ch>=3', say: 'Whoever is in at this hour: a postman, two old women in hats like teapot cozies, a student asleep on his books.' }, { say: 'A dozen people with nowhere better to be at midnight, each alone at a little table over a glass of tea, each pretending not to look at the door. Velde’s night people.' }], fixedText: 'They are people, and they are minding their own business. You might try minding yours.', sound: 'Low voices, a laugh, a spoon. Nobody says anything you could take down.', verbs: { wave: 'One or two look up, decide you are nobody they know, and look down again.' } },
@@ -311,7 +311,7 @@
         things: {
           nave: { name: 'nave', also: 'vault, roof, aisle, arches', cls: 'View', of: 'stone', size: [2000, 6000, 3000], kg: 1e9, near: true, desc: 'The nave goes up into a darkness the lamps do not reach, pillar after pillar, as if the cathedral had been built to hold a great deal more cold than one city could ever need.' },
           hanging_lamps: { name: 'hanging lamps', also: 'lamps, lamp, chains', cls: 'Light', of: 'brass', size: [40, 40, 60], kg: 10, many: true, lit: true, take: false, fixedText: 'They hang on chains thirty feet long.', desc: 'Brass lamps hanging on long chains down the nave, each burning in a little room of its own light. Above them, nothing you can see.' },
-          pews: { name: 'pews', also: 'pew, benches', is: 'bench', many: true, size: [400, 60, 90], kg: 120, take: false, fixedText: 'They are long, heavy and screwed to the floor.', desc: 'Rows of black oak pews, empty, each with a shelf of hymnbooks and a hassock worn into the shape of two hundred years of knees.', under: { text: 'Under a pew near the back, kicked there by some restless child: a string of wooden prayer beads.', reveals: 'prayer_beads', again: 'Dust, and a lost hairpin. Nothing else.' } },
+          pews: { name: 'pews', also: 'pew, benches', is: 'bench', many: true, size: [400, 60, 90], kg: 120, take: false, fixedText: 'They are long, heavy and screwed to the floor.', desc: 'Rows of black oak pews, empty, each with a shelf[[hymnbooks| of hymnbooks]] and a hassock worn into the shape of two hundred years of knees.', under: { text: 'Under a pew near the back, kicked there by some restless child: a string of wooden prayer beads.', reveals: 'prayer_beads', again: 'Dust, and a lost hairpin. Nothing else.' } },
           prayer_beads: { name: 'prayer beads', also: 'beads, rosary', cls: 'Prop', of: 'wood', size: [3, 3, 40], kg: 0.05, many: true, hidden: true, tags: 'keepsake', desc: 'A string of small wooden beads, dark with handling, with a tiny tin cross on the end.', verbs: { count: 'You count the beads. Fifty-nine, by your count, which may be one short.' } },
           hymnbooks: { name: 'hymnbooks', also: 'hymnbook, hymnals, hymnal', is: 'book', many: true, desc: 'Black hymnbooks with red edges, swollen with damp. The numbers of last Sunday’s hymns are still slotted into the board by the pulpit.', text: 'You open one. Hymn 212, for those at sea and those who wait for them. Someone has written VELDE in the margin, and underlined it.' },
           poor_box: { name: 'poor box', also: 'alms box, offering box, box, slot', cls: 'Container', of: 'iron', size: [20, 20, 30], kg: 15, holds: 3, lid: true, locked: 'ch>=9', lockedText: 'It is padlocked. The padlock is newer than the box.', take: false, fixedText: 'It is bolted to a pillar.', desc: 'An iron box bolted to a pillar, with a slot in the lid worn smooth, and FOR THE POOR on the front in letters that were gilt once.', sound: 'You give it a shake. Coins. Not many.' },
@@ -333,7 +333,7 @@
         things: {
           backdrop: { name: 'painted backdrop', also: 'backdrop, summer garden, garden, canvas', cls: 'Fixture', of: 'canvas', size: [400, 2, 300], kg: 15, desc: 'A painted backdrop of a summer garden on a roller: a stone urn, roses, a fountain, and a sky of a blue that Velde has not seen since August. Half the passports in the city have this garden behind them.', behind: { text: 'You look behind the backdrop, among the rolled-up winters and seasides. A print has slipped down back there: a wedding party crowded onto a tram, and in the middle of them, garlanded, a goat.', reveals: 'goat_print', again: 'Rolled backdrops and dust. The goat was the best of it.' } },
           goat_print: { name: 'wedding print', also: 'goat, print, wedding party', cls: 'Picture', of: 'card', size: [18, 13, 0.1], kg: 0.01, hidden: true, tags: 'picture keepsake', desc: 'A print of a wedding party on Tram No. 4: the bride, the groom, forty guests in their best, and in the middle of the aisle, wearing a garland of paper flowers, a goat. At the front, unmistakably, the back of the driver’s cap with its brass 4.', back: 'On the back, in pencil: PAVEL’S GOAT. JUNE. HE INSISTED ON A TICKET.' },
-          big_camera: { name: 'big camera', also: 'camera, bellows, studio camera', cls: 'Fixture', of: 'wood', size: [40, 60, 50], kg: 14, desc: 'A big wooden studio camera with brass fittings and a black cloth hood, its leather bellows creased like an accordion. It points at the garden and waits for a face.', fixedText: 'It is screwed to the tripod, and the tripod is Sasha’s pride.', verbs: { use: 'You duck under the black cloth. The studio appears on the ground glass upside down and very beautiful: the garden, the chair, the door, all standing on their heads.', push: 'The camera turns on its head with a soft greased sigh and looks at the wall instead.' } },
+          big_camera: { name: 'big camera', also: 'camera, bellows, studio camera', cls: 'Fixture', of: 'wood', size: [40, 60, 50], kg: 14, desc: 'A big wooden studio camera with brass fittings and a black cloth hood, its leather bellows creased like an accordion. It points at the garden and waits for a face.', fixedText: 'It is screwed to the tripod, and the tripod is Sasha’s pride.', verbs: { use: 'You duck under the black cloth. The studio appears on the ground glass upside down and very beautiful: the garden, [[posing_chair|the chair, ]]the door, all standing on their heads.', push: 'The camera turns on its head with a soft greased sigh and looks at the wall instead.' } },
           tripod: { name: 'tripod', also: 'stand, legs', cls: 'Fixture', of: 'oak', size: [80, 80, 150], kg: 9, desc: 'A heavy oak tripod with brass feet, its legs marked with chalk at the heights Sasha likes for passports, weddings and children.' },
           passport_portraits: { name: 'passport portraits', also: 'portraits, portrait, passport, rows, prints drying', cls: 'Fixture', of: 'card', size: [200, 1, 80], kg: 0.5, many: true, desc: 'Rows of little passport portraits pinned up to dry: grim, grim, startled, grim, a child trying not to laugh, grim. Each face has been told to look at nothing, and does.', fixedText: 'They are drying, and somebody is paying for them.' },
           bridge_views: { name: 'bridge views', also: 'views, bridge view, prints for sale, gate, river, railing', cls: 'Readable', of: 'card', size: [15, 10, 2], kg: 0.3, many: true, take: false, fixedText: 'They are for sale, a coin apiece, and Sasha is not giving them away.', desc: 'A stack of postcard-sized prints for sale on the counter, all the same view: the Linden Bridge from the embankment, the railing, the gate in the middle, the white river. They are very good and nobody buys them.', text: 'Stamped on the back of each: SASHA · BRIDGE VIEWS · LINDEN SQUARE.' },
@@ -346,7 +346,7 @@
           flashbulbs: { name: 'box of flashbulbs', also: 'box, flashbulbs, bulbs', cls: 'Container', of: 'card', size: [20, 15, 10], kg: 0.4, holds: 2, lid: true, desc: 'A cardboard box of flashbulbs, each in its own little paper nest, for weddings in dim churches. Three are left.', sound: 'They shift in their nests with a dry, glassy whisper.' },
           trimmings: { name: 'trimmings', also: 'pieces, offcuts, cuttings', cls: 'Substance', of: 'card', size: [30, 30, 5], kg: 0.05, many: true, desc: 'Pieces of white print border trimmed off and left in a drift under the counter, like snow that came in and stayed.' },
           studio_ladder: { name: 'ladder', also: 'hatch, darkroom ladder', is: 'ladder', size: [40, 8, 250], desc: 'A wooden ladder going straight up through a square hatch in the ceiling. A card nailed to it says KNOCK — and under it, in another hand, AND WAIT.' },
-          photofloods: { name: 'photoflood lamps', also: 'lamps, floods, studio lamps, reflectors', cls: 'Light', of: 'steel', size: [40, 40, 180], kg: 6, many: true, take: false, fixedText: 'They are on tall stands with their cables taped down.', desc: 'Two photoflood lamps in big round reflectors on stands, aimed at the posing chair like the eyes of a patient animal.' }
+          photofloods: { name: 'photoflood lamps', also: 'lamps, floods, studio lamps, reflectors', cls: 'Light', of: 'steel', size: [40, 40, 180], kg: 6, many: true, take: false, fixedText: 'They are on tall stands with their cables taped down.', desc: 'Two photoflood lamps in big round reflectors on stands, aimed at [[posing_chair|the posing chair|the bare boards where the posing chair stood,]] like the eyes of a patient animal.' }
         }
       },
 
@@ -449,7 +449,7 @@
           palms: { name: 'potted palms', also: 'palms, palm, pots, brass pots', is: 'bush', of: 'leaf', size: [100, 100, 220], kg: 40, many: true, desc: [{ if: 'ch=2', say: 'Palms in brass pots, throwing huge feathery shadows up the walls in the candlelight like something out of a fever.' }, { say: 'Palms in brass pots, dusted leaf by leaf, the only green in Velde in January. They lean toward the revolving door as if they would like to leave.' }], smell: 'damp soil and dust', under: { text: 'You tip a pot and peer under the rim. A brass cufflink, rolled out of sight some night when a gentleman was in a hurry.', reveals: 'cufflink', again: 'Only a ring of damp on the carpet.' } },
           cufflink: { name: 'brass cufflink', also: 'cufflink', cls: 'Prop', of: 'brass', size: [2, 2, 1], kg: 0.01, hidden: true, tags: 'keepsake', desc: 'One brass cufflink with a little anchor on it. Its partner is somewhere else in the world, possibly on the far bank.' },
           red_carpet: { name: 'red carpet', also: 'carpet, rug, runner', is: 'rug', size: [800, 300, 1], kg: 60, desc: 'A worn red carpet from the door to the desk and the desk to the stairs, worn pink in a path by the feet of every guest the Aurora has had since before the bridge closed.' },
-          long_desk: { name: 'long desk', also: 'desk, front desk, reception, counter', is: 'counter', of: 'oak', size: [500, 70, 110], kg: 300, owner: 'feliks', desc: 'A long oak desk with a brass rail and a marble top, an inkwell, a bell, the register, and behind it the board of keys. Feliks stands at it as if he had been planted there as a boy and allowed to grow.' },
+          long_desk: { name: 'long desk', also: 'desk, front desk, reception, counter', is: 'counter', of: 'oak', size: [500, 70, 110], kg: 300, owner: 'feliks', desc: 'A long oak desk with a brass rail and a marble top, [[inkwell|an inkwell, ]]a bell, the register, and behind it the board of keys. Feliks stands at it as if he had been planted there as a boy and allowed to grow.' },
           desk_bell: { name: 'desk bell', also: 'bell, service bell', is: 'bell', of: 'brass', size: [8, 8, 6], kg: 0.3, take: false, fixedText: 'It is screwed to the marble.', desc: 'A brass service bell on the desk, the kind you strike with your palm. The top is dented from fifty years of impatience.', play: 'Ding. Feliks looks at you, and at the bell, and at you, with a patience that has outlasted three governments.' },
           register: { name: 'guest register', also: 'register, guest book', cls: 'Readable', of: 'paper', size: [30, 40, 6], kg: 2.5, owner: 'feliks', take: false, fixedText: 'It stays on the desk, open, and Feliks keeps a hand near it.', desc: 'A leather-bound register open on the desk, ruled in red, written in a dozen hands and one very neat one: Feliks’s.', text: 'The last week, in Feliks’s copperplate: three commercial travelers, departed; a Mr. and Mrs. somebody from the north, departed; Room 9, a guest of Aurora Travel, no name given; Rooms 7 and 8, the spring tour, by arrangement.' },
           staircase: { name: 'staircase', also: 'stairs, stair, banister', is: 'stairs', desc: 'A broad staircase with a brass-capped banister, carpeted in the same worn red, turning up into the dark of the second floor.' },
@@ -491,7 +491,7 @@
           deep_chairs: { name: 'deep chairs', also: 'chairs, chair, armchairs, armchair', is: 'armchair', many: true, desc: 'Two deep armchairs covered in faded rose chintz, facing the fire and each other like an old married couple who have run out of things to say and do not mind.', under: { text: 'You slip a hand down under the cushion of the nearer chair. A small black jet bead, come loose from somebody’s mourning silk.', reveals: 'jet_bead', again: 'Only the chair springs, and a crumb.' } },
           jet_bead: { name: 'jet bead', also: 'bead', cls: 'Prop', of: 'stone', size: [1, 1, 1], kg: 0.002, hidden: true, desc: 'A small faceted bead of black jet, the kind sewn onto widows’ silk. It catches the firelight on every face.' },
           parlor_window: { name: 'parlor window', also: 'window', is: 'window', desc: 'A tall window with lace curtains, looking out across the road and the embankment to the river.', view: [{ if: 'ch>=4', say: 'Through the lace: the embankment lamps, the glow of Kasia’s brazier, and the river going away white into the dark toward the far bank’s few lights.' }, { say: 'Through the lace: the embankment, Kasia’s brazier glowing like a coal dropped in the snow, and beyond it the white river and the dark far bank.' }] },
-          mantel: { name: 'mantel', also: 'mantelpiece, mantelshelf, shelf', cls: 'Fixture', of: 'marble', size: [150, 25, 120], kg: 200, desc: 'A white marble mantel over the fire, with a carriage clock, a dish of hairpins and the framed photograph set on it exactly so, the way things are set out by somebody who has always lived alone with them.' },
+          mantel: { name: 'mantel', also: 'mantelpiece, mantelshelf, shelf', cls: 'Fixture', of: 'marble', size: [150, 25, 120], kg: 200, desc: 'A white marble mantel over the fire, with [[carriage_clock=a carriage clock; hairpin_dish=a dish of hairpins; =the framed photograph]] set on it exactly so, the way things are set out by somebody who has always lived alone with them.' },
           carriage_clock: { name: 'carriage clock', also: 'clock', is: 'clock', of: 'brass', size: [9, 7, 14], kg: 0.9, owner: 'dorota', desc: 'A brass carriage clock with glass sides, so that you can see its little works going round like a mind thinking very clearly about nothing in particular.', sound: 'It ticks fast and light, like a small dog trotting.' },
           hairpin_dish: { name: 'dish of hairpins', also: 'dish, hairpins, hairpin', cls: 'Container', of: 'porcelain', size: [10, 10, 3], kg: 0.15, holds: 0.1, owner: 'dorota', desc: 'A little porcelain dish full of tortoiseshell hairpins, the long kind for pinning up a great deal of silver hair.', verbs: { count: 'Thirty-one hairpins, by your count. You feel, obscurely, that she would know if there were thirty.' } },
           dust: { name: 'dust', also: 'speck', is: 'dust', desc: 'You look for dust and find, after some effort, a very little along the top of the window frame, where a short maid could not reach. Everywhere else in this room, dust has been forbidden.' },
@@ -584,7 +584,7 @@
           wardrobe: { is: 'wardrobe', desc: 'A walnut wardrobe with a mirror in its door and a smell of mothballs. Wooden hangers jangle when you open it.', found: { text: 'At the back of the wardrobe, on a hook, a silk necktie left by some guest: dark red, with a pattern of tiny swallows.', reveals: 'necktie', again: 'Hangers, and mothballs.' } },
           necktie: { name: 'silk necktie', also: 'necktie, tie', cls: 'Wearable', of: 'silk', size: [8, 1, 140], kg: 0.05, hidden: true, desc: 'A dark red silk necktie patterned with tiny swallows, from a good shop somewhere warmer.' },
           notepaper: { name: 'hotel notepaper', also: 'notepaper, writing paper, letterhead', cls: 'Readable', of: 'paper', size: [15, 21, 1], kg: 0.1, desc: 'A little stack of the Aurora’s notepaper in a leather folder, cream, with a gilt sunrise at the top.', text: 'HOTEL AURORA · ON THE RIVER · VELDE. And nothing else; the rest is for you to write.' },
-          fountain_pen: { name: 'fountain pen', also: 'pen', is: 'pen', desc: 'A hotel fountain pen in the notepaper folder, black, with a nib that has written a great many postcards home.' },
+          fountain_pen: { name: 'fountain pen', also: 'pen', is: 'pen', desc: 'A hotel fountain pen[[notepaper| in the notepaper folder]], black, with a nib that has written a great many postcards home.' },
           water_carafe: { name: 'carafe of water', also: 'carafe, water', cls: 'Drink', of: 'water', size: [10, 10, 25], kg: 1.2, endless: true, desc: 'A glass carafe of water on the night table, with a tumbler upside down over its neck like a hat.', drink: 'You pour and drink. Cold, with the faint iron taste of old pipes.' }
         }
       },
@@ -594,7 +594,7 @@
         listen: [{ if: 'ch>=2', say: 'snow hissing on the open sill, and the broken door creaking when the draft moves it' }, 'the radiator ticking as hot as it will go, and the river ice, faintly, through the glass'],
         smell: [{ if: 'ch>=2', say: 'cold tea, snow and splintered wood' }, 'onion soup, hot radiator and someone else’s fear'],
         things: {
-          bed: { is: 'bed', desc: [{ if: 'ch>=2', say: 'The bed has been slept on, not in: the cover is still tucked, with a dent in it where somebody lay on top in her clothes and did not close her eyes.' }, { say: 'A narrow bed with the cover tucked tight, not slept in. Somebody here does not mean to sleep.' }], under: 'Under the bed, nothing but a chamber pot and the dust it keeps.' },
+          bed: { is: 'bed', desc: [{ if: 'ch>=2', say: 'The bed has been slept on, not in: the cover is still tucked, with a dent in it where somebody lay on top in her clothes and did not close her eyes.' }, { say: 'A narrow bed with the cover tucked tight, not slept in. Somebody here does not mean to sleep.' }], under: 'Under the bed, nothing but [[chamber_pot|a chamber pot and the dust it keeps|dust]].' },
           wardrobe9: { name: 'wardrobe', is: 'wardrobe', desc: 'A wardrobe with its door ajar and nothing in it but hangers. Whoever stays in room nine came with nothing to hang.', found: 'You go through the wardrobe. Hangers, a sheet of lining paper, a mothball. Nothing of hers at all.' },
           radiator9: { name: 'radiator', is: 'radiator', desc: 'The radiator is turned up as far as it goes, so hot it ticks. Somebody who walked a mile across the ice is still cold.', feel: 'hot iron, too hot to keep a hand on' },
           armchair: { is: 'armchair', desc: 'An armchair pushed into the corner where two walls meet, facing the door, at an angle that has nothing to do with comfort and everything to do with seeing who comes in.' },
@@ -774,7 +774,7 @@
         smell: 'tar, old fish, frozen rope and wood that has been wet for a hundred years',
         things: {
           boats: { name: 'upturned boats', also: 'boats, boat, rowboats, hulls, trestles', cls: 'Fixture', of: 'wood', size: [150, 500, 80], kg: 120, many: true, desc: 'Rowing boats upturned on trestles, their bottoms tarred black and their names painted on the bows in letters you have to crouch to read.', under: { text: 'Under the nearest boat, in the dry dark under its thwarts: a fishing float, red and white, cracked.', reveals: 'fishing_float', again: 'Only tar drips and dry leaves.' } },
-          boat_names: { name: 'boat names', also: 'names, bows, lettering', cls: 'Readable', of: 'wood', size: [100, 1, 20], kg: 0, many: true, desc: 'The names on the bows, flaking.', text: 'SWALLOW. ANNA-MARIA. GOOD HOPE. And one with no name at all, only a painted star.' },
+          boat_names: { name: 'boat names', also: 'names, bows, lettering', cls: 'Readable', of: 'wood', size: [100, 1, 20], kg: 0, many: true, take: false, fixedText: 'They are painted on the bows.', desc: 'The names on the bows, flaking.', text: 'SWALLOW. ANNA-MARIA. GOOD HOPE. And one with no name at all, only a painted star.' },
           fishing_float: { name: 'fishing float', also: 'float, bobber', cls: 'Prop', of: 'cork', size: [3, 3, 12], kg: 0.02, hidden: true, tags: 'keepsake', desc: 'A cork fishing float painted red and white, cracked down one side, from the summers when people fished from this island off both banks.' },
           oars: { name: 'oars', also: 'oar, paddles', cls: 'Prop', of: 'wood', size: [15, 5, 280], kg: 4, many: true, take: false, fixedText: 'They are racked and frozen to the rack.', desc: 'A rack of oars against the wall, their blades split and their leathers stiff as boot soles.' },
           nets: { name: 'nets', also: 'net, fishing nets', is: 'net', many: true, take: false, fixedText: 'They are frozen together into one great stiff wad.', desc: 'Fishing nets hung from the rafters, stiff with frost, so that they hold their shapes like gray lace.' },
@@ -796,22 +796,22 @@
         dislikes: 'toy sweet',
         smell: 'cheap tobacco, carbon paper and cold coffee',
         height: 'about your height, and twice as broad',
-        self: 'Konrad says he sells holidays nobody can take to people who are not allowed to go, and that he is very good at it. Then he looks at the door, as he always does.',
-        weather: 'Konrad glances at the window without interest. He says weather is something that happens to other people’s plans.',
+        self: '@konrad: I sell holidays nobody can take to people who aren’t allowed to go. I’m very good at it.\nThen he looks at the door, as he always does.',
+        weather: 'He does it without interest.\n@konrad: Weather is something that happens to other people’s plans.',
         knows: {
-          feliks: 'Konrad says Feliks was carrying suitcases in this building before Konrad could walk, and that he trusts him the way you trust a wall: until the day it falls on you.',
-          dorota: 'Konrad says Madam Dorota rents him the top floor, asks no questions, and charges him for the coal. He calls it the best arrangement in Velde.',
-          ines: 'Konrad says Ines has the best ears in the city and the neatest hand, and that she hums when she thinks, which he has asked her not to do.',
-          rosa: 'Konrad says Rosa sings in the bar, and leaves it at that, very deliberately.',
-          sasha: 'Konrad says Sasha photographs things he should not and drinks more than he can, and that both will get him into trouble one day.',
-          kasia: 'Konrad says Kasia sees more of the river than his whole office, and that he has never once managed to pay her for it.',
-          emil: 'Konrad says the bookseller plays chess by post with the far bank and that every move is read by three services before it arrives. Emil does not seem to mind.',
-          pavel: 'Konrad says the tram driver keeps better time than the Bureau and asks fewer questions.',
-          mila: 'Konrad’s jaw sets. He says she is his responsibility until she is on that plane, and after that she is nobody’s.',
-          teodor: 'Konrad says the Directorate’s man has stood at the gate for fifteen years, that he is polite, and that politeness is a weapon like any other.'
+          feliks: '@konrad: Feliks was carrying suitcases in this building before I could walk. I trust him the way you trust a wall: until the day it falls on you.',
+          dorota: '@konrad: Madam Dorota rents me the top floor, asks no questions, and charges me for the coal. Best arrangement in Velde.',
+          ines: '@konrad: Ines has the best ears in the city and the neatest hand. She hums when she thinks. I’ve asked her not to.',
+          rosa: '@konrad: Rosa sings in the bar.\nHe leaves it at that, very deliberately.',
+          sasha: '@konrad: Sasha photographs things he shouldn’t and drinks more than he can. Both will get him into trouble one day.',
+          kasia: '@konrad: Kasia sees more of the river than my whole office. I have never once managed to pay her for it.',
+          emil: '@konrad: The bookseller plays chess by post with the far bank. Every move is read by three services before it arrives. Emil doesn’t seem to mind.',
+          pavel: '@konrad: The tram driver keeps better time than the Bureau. And asks fewer questions.',
+          mila: 'Konrad’s jaw sets.\n@konrad: She is my responsibility until she is on that plane. After that she is nobody’s.',
+          teodor: '@konrad: The Directorate’s man has stood at the gate for fifteen years. He is polite. Politeness is a weapon like any other.'
         },
         gift: {
-          coffee_flask: { say: 'Konrad unscrews the cup, sniffs, and hands the flask back. He says that is Ines’s, and that he would not dare.', att: 2, keep: false },
+          coffee_flask: { say: 'Konrad unscrews the cup, sniffs, and hands the flask back.\n@konrad: That’s Ines’s. I wouldn’t dare.', att: 2, keep: false },
           tobacco_tin: { say: 'Konrad turns the tin over and looks at the sailor on the lid for a while. He puts it in his pocket and says nothing at all, which from Konrad is gratitude.', att: 12 },
           sweet: { say: 'Konrad looks at the sweet as though it might be a listening device, and gives it back.', att: -1, keep: false },
           '*': { say: 'Konrad weighs it in his palm, as he weighs everything, and nods once.', att: 3 }
@@ -821,11 +821,11 @@
           wave: 'Konrad lifts two fingers from the desk. That is all the wave you are getting.'
         },
         topics: {
-          scar: { label: 'The scar', nouns: 'scar, cheek, cheekbone, scarred', secret: 1, deflect: 'Konrad touches the pale line on his cheekbone without seeming to notice, and asks you a question about something else.', say: 'Konrad says it was a boxing match at cadet school, a long time ago, and that he lost it, and that losing it taught him more than any fight he ever won.' },
-          travel: { label: 'Aurora Travel', nouns: 'aurora travel, travel agency, agency, brochures, holidays, holiday', say: 'Konrad says Aurora Travel sells a great many brochures and no tickets, and that the brochures are very good. The man who prints them thinks he is in the tourist business and is happier for it.' },
-          velde: { label: 'Velde', nouns: 'velde, city, town, west bank', say: 'Konrad says Velde is a city with its back to a wall and its face to a river, and that everybody in it is watching somebody. He says it without any particular bitterness.' },
-          cigarettes: { label: 'His cigarettes', nouns: 'cigarettes, cigarette, smoking, smoke, tobacco', say: 'Konrad says he smokes them right down because his first sergeant told him a man who wastes tobacco wastes everything, and the habit stuck.' },
-          cabinet: { label: 'The filing cabinet', nouns: 'cabinet, filing cabinet, three locks, locks, files', say: 'Konrad says the cabinet has three locks because two was not enough, and that if you ever see it open you should leave the room.' }
+          scar: { label: 'The scar', nouns: 'scar, cheek, cheekbone, scarred', secret: 1, deflect: 'Konrad touches the pale line on his cheekbone without seeming to notice, and asks you a question about something else.', say: '@konrad: A boxing match at cadet school. A long time ago. I lost it, and losing it taught me more than any fight I ever won.' },
+          travel: { label: 'Aurora Travel', nouns: 'aurora travel, travel agency, agency, brochures, holidays, holiday', say: '@konrad: Aurora Travel sells a great many brochures and no tickets. The brochures are very good. The man who prints them thinks he’s in the tourist business, and he’s happier for it.' },
+          velde: { label: 'Velde', nouns: 'velde, city, town, west bank', say: '@konrad: Velde is a city with its back to a wall and its face to a river. Everybody in it is watching somebody.\nThere is no particular bitterness in it.' },
+          cigarettes: { label: 'His cigarettes', nouns: 'cigarettes, cigarette, smoking, smoke, tobacco', say: '@konrad: I smoke them right down. My first sergeant told me a man who wastes tobacco wastes everything. The habit stuck.' },
+          cabinet: { label: 'The filing cabinet', nouns: 'cabinet, filing cabinet, three locks, locks, files', say: '@konrad: Three locks, because two wasn’t enough. If you ever see it open, leave the room.' }
         }
       },
 
@@ -836,25 +836,25 @@
         dislikes: 'dust',
         smell: 'brass polish, pipe tobacco and starch',
         height: 'a little shorter than you, and very straight',
-        self: 'Feliks says there is not much to tell about a night porter. He came, he stayed, the hotel kept him. He says it as if it were the best thing that ever happened to anyone.',
-        weather: 'Feliks says snow is good for a hotel. People stay in and order tea.',
+        self: '@feliks: There’s not much to tell about a night porter, I’m afraid. I came, I stayed, the hotel kept me.\nHe makes it sound like the best thing that ever happened to anyone.',
+        weather: '@feliks: Snow is good for a hotel. People stay in and order tea.',
         knows: {
-          konrad: 'Feliks says Mr. Konrad pays the top floor’s rent on the first of every month, in cash, and is always civil to the maids, which is more than can be said for some.',
-          dorota: 'Feliks straightens a little. He says Madam keeps the house exactly as the master liked it, and that it is an honor to keep it with her.',
-          ines: 'Feliks says Miss Ines takes her coffee sweet enough to stand a spoon in and has never once been rude to a porter.',
-          rosa: 'Feliks says Miss Rosa sings the old songs better than anyone since before the bridge, and he stops at the bar door to listen when the desk allows.',
-          sasha: 'Feliks says he knew Sasha’s father, who photographed every wedding in this hotel for thirty years, and that the boy has his father’s eye and none of his tidiness.',
-          kasia: 'Feliks says Kasia across the road has watched this door for longer than he has kept it. They nod to each other every morning. It has been thirty winters of nods.',
-          emil: 'Feliks says the bookseller on Linden Square once sold him a book of knots, and that he still uses three of them.',
-          pavel: 'Feliks says the night tram driver is a sound man who brings the late guests to the corner and never lets one off in the wrong place.',
-          mila: 'Feliks’s face goes careful. He says the guest in nine is a guest of the house, and that the house looks after its guests.',
-          teodor: 'Feliks says he has seen the gentleman at the gate from the embankment on exchange mornings, the way everybody has, and that he looks like a man who does not sleep.'
+          konrad: '@feliks: Mr. Konrad pays the top floor’s rent on the first of every month, in cash, and he is always civil to the maids. Which is more than can be said for some.',
+          dorota: 'Feliks straightens a little.\n@feliks: Madam keeps the house exactly as the master liked it. It’s an honor to keep it with her.',
+          ines: '@feliks: Miss Ines takes her coffee sweet enough to stand a spoon in, and she has never once been rude to a porter.',
+          rosa: '@feliks: Miss Rosa sings the old songs better than anyone since before the bridge. I stop at the bar door to listen, when the desk allows.',
+          sasha: '@feliks: I knew Sasha’s father. He photographed every wedding in this hotel for thirty years. The boy has his father’s eye, and none of his tidiness.',
+          kasia: '@feliks: Kasia, across the road, has watched this door for longer than I’ve kept it. We nod to each other every morning. Thirty winters of nods, it’s been.',
+          emil: '@feliks: The bookseller on Linden Square once sold me a book of knots. I still use three of them.',
+          pavel: '@feliks: The night tram driver is a sound man. He brings the late guests to the corner and never lets one off in the wrong place.',
+          mila: 'Feliks’s face goes careful.\n@feliks: The guest in nine is a guest of the house. The house looks after its guests.',
+          teodor: '@feliks: I’ve seen the gentleman at the gate from the embankment on exchange mornings, the way everybody has. He looks like a man who doesn’t sleep.'
         },
         gift: {
-          pocket_watch: { say: 'Feliks opens the watch, holds it to his ear, and listens with his eyes closed. He sets it by the lobby clock and gives it back, wound. He says a watch like that deserves to know the time.', att: 8, keep: false },
-          aurora_spoon: { say: 'Feliks takes the spoon, straightens it between two fingers, and tucks it into his breast pocket. He says he had it down as broken. The house is grateful.', att: 15 },
-          handkerchief: { say: 'Feliks looks at the A in the corner and smiles under the mustache. He says it is one of the house’s, and he will see it gets home.', att: 10 },
-          sweet: { say: 'Feliks accepts it with a little bow and slips it into his jacket for the small hours, when, he says, an old man needs encouragement.', att: 12 },
+          pocket_watch: { say: 'Feliks opens the watch, holds it to his ear, and listens with his eyes closed. He sets it by the lobby clock and gives it back, wound.\n@feliks: A watch like that deserves to know the time.', att: 8, keep: false },
+          aurora_spoon: { say: 'Feliks takes the spoon, straightens it between two fingers, and tucks it into his breast pocket.\n@feliks: I had it down as broken. The house is grateful.', att: 15 },
+          handkerchief: { say: 'Feliks looks at the A in the corner and smiles under the mustache.\n@feliks: One of the house’s. I’ll see it gets home.', att: 10 },
+          sweet: { say: 'Feliks accepts it with a little bow and slips it into his jacket.\n@feliks: For the small hours. An old man needs encouragement.', att: 12 },
           '*': { say: 'Feliks thanks you very correctly and puts it behind the desk, where it will be kept safe until you ask for it.', att: 4 }
         },
         react: {
@@ -862,11 +862,11 @@
           wave: 'Feliks touches the braid on his cap.'
         },
         topics: {
-          bellboy: { label: 'When he was a bellboy', nouns: 'bellboy, boy, fourteen, first day, first job', say: 'Feliks says that on his first day he dropped a countess’s hatbox down the stairwell and the head porter made him carry it up and down all afternoon until he stopped dropping things. He has not dropped anything since.' },
-          mustache: { label: 'The mustache', nouns: 'mustache, moustache, whiskers', say: 'Feliks says the mustache came with the job, like the cap. The head porter before him had one, and the one before that, and a porter without a mustache is only a man standing near a door.' },
-          elevator: { label: 'The elevator', nouns: 'elevator, lift, cage, driving the lift', say: 'Feliks says the elevator is older than he is and must be driven like a tram, with feeling. It sulks in cold weather. It sulks in warm weather too, but differently.' },
-          guests: { label: 'Famous guests', nouns: 'guests, famous guests, visitors, celebrities', say: 'Feliks will not name names. He says only that a great tenor once sang in the bath in room twelve so loudly the guests in eleven paid extra, and a general once left without his trousers, and that the house was discreet on both occasions.' },
-          piano_nights: { label: 'What he does at four in the morning', nouns: 'four in the morning, small hours, nights, after hours, empty bar', secret: 2, deflect: 'Feliks says a night porter does a great many things at four in the morning, most of them polishing.', say: 'Feliks admits, looking at the carpet, that when the bar is empty at four he sometimes picks out a tune on the piano with one finger. He cannot read music. He has been learning the same waltz for eleven years.' }
+          bellboy: { label: 'When he was a bellboy', nouns: 'bellboy, boy, fourteen, first day, first job', say: '@feliks: On my first day I dropped a countess’s hatbox down the stairwell. The head porter made me carry it up and down all afternoon, until I stopped dropping things. I haven’t dropped anything since.' },
+          mustache: { label: 'The mustache', nouns: 'mustache, moustache, whiskers', say: '@feliks: The mustache came with the job, like the cap. The head porter before me had one, and the one before him. A porter without a mustache is only a man standing near a door.' },
+          elevator: { label: 'The elevator', nouns: 'elevator, lift, cage, driving the lift', say: '@feliks: The elevator is older than I am, and it must be driven like a tram, with feeling. It sulks in cold weather. It sulks in warm weather too, but differently.' },
+          guests: { label: 'Famous guests', nouns: 'guests, famous guests, visitors, celebrities', say: 'Feliks will not name names.\n@feliks: I’ll say only that a great tenor once sang in the bath in room twelve so loudly the guests in eleven paid extra. And a general once left without his trousers. The house was discreet on both occasions.' },
+          piano_nights: { label: 'What he does at four in the morning', nouns: 'four in the morning, small hours, nights, after hours, empty bar', secret: 2, deflect: '@feliks: A night porter does a great many things at four in the morning. Most of them polishing.', say: 'Feliks looks at the carpet.\n@feliks: When the bar is empty at four, I sometimes pick out a tune on the piano. With one finger. I can’t read music. I’ve been learning the same waltz for eleven years.' }
         }
       },
 
@@ -877,26 +877,26 @@
         dislikes: 'dust tobacco',
         smell: 'lily of the valley',
         height: 'a little taller than you, in her heels',
-        self: 'Dorota says she is an old woman who keeps a hotel, and that there is nothing more to her than that, dear, though she says it with a smile that suggests otherwise.',
-        weather: 'Dorota says that in Velde one does not complain of winter. It is the only thing that comes every year without fail.',
+        self: '@dorota: I’m an old woman who keeps a hotel, dear. There’s nothing more to me than that.\nHer smile suggests otherwise.',
+        weather: '@dorota: In Velde one does not complain of winter. It’s the only thing that comes every year without fail.',
         knows: {
-          konrad: 'Dorota says Mr. Konrad is a most reliable tenant who pays on time and does not let his visitors use the front stairs. She does not ask what he does. In this city, she says, one learns not to.',
-          feliks: 'Dorota softens. She says Feliks has been the soul of this house since before she came to it, and that the house would forget its own name without him.',
-          ines: 'Dorota says Ines is a sweet, serious girl who works too late and eats too little, and that she sends a tray up on broadcast nights whether it is wanted or not.',
-          rosa: 'Dorota says Rosa sings very well and should not smoke, and that she has told her so, and that Rosa does not listen, which is as it should be at forty.',
-          sasha: 'Dorota says Sasha’s father photographed her husband for that picture on the mantel, and that the son is a good boy who should go home earlier.',
-          kasia: 'Dorota says Kasia and her brazier were on the embankment before Dorota came to the Aurora and will be there after. One sends her out a bowl of soup on the coldest nights.',
-          emil: 'Dorota says Emil keeps her in novels, and that he always knows, before she does, which one she will want next.',
-          pavel: 'Dorota says she has not ridden a tram in years, but the driver of the Number Four touches his cap to her when he passes, and she finds that she likes it.',
-          mila: 'Dorota says that Konrad’s guests are Konrad’s business, dear, and she would not presume.',
-          teodor: 'Dorota says everybody on this bank knows the gentleman at the gate by sight, dear, and that is all anybody knows.'
+          konrad: '@dorota: Mr. Konrad is a most reliable tenant. He pays on time, and he doesn’t let his visitors use the front stairs. I don’t ask what he does. In this city, one learns not to.',
+          feliks: 'Dorota softens.\n@dorota: Feliks has been the soul of this house since before I came to it. The house would forget its own name without him.',
+          ines: '@dorota: Ines is a sweet, serious girl who works too late and eats too little. I send a tray up on broadcast nights, whether it’s wanted or not.',
+          rosa: '@dorota: Rosa sings very well and should not smoke. I’ve told her so. She doesn’t listen, which is as it should be at forty.',
+          sasha: '@dorota: Sasha’s father photographed my husband for that picture on the mantel. The son is a good boy who should go home earlier.',
+          kasia: '@dorota: Kasia and her brazier were on the embankment before I came to the Aurora, and they’ll be there after. One sends her out a bowl of soup on the coldest nights.',
+          emil: '@dorota: Emil keeps me in novels. He always knows, before I do, which one I shall want next.',
+          pavel: '@dorota: I haven’t ridden a tram in years. But the driver of the Number Four touches his cap to me when he passes, and I find that I like it.',
+          mila: '@dorota: Konrad’s guests are Konrad’s business, dear. I wouldn’t presume.',
+          teodor: '@dorota: Everybody on this bank knows the gentleman at the gate by sight, dear. That’s all anybody knows.'
         },
         gift: {
-          pressed_flower: { say: 'Dorota holds the pressed flower up to the light and turns it a little. She says it is a pretty thing, and lays it between the pages of her novel, very carefully.', att: 10 },
-          jet_bead: { say: 'Dorota looks at the bead and touches her collar. She says it is from a dress of hers, from a sad year, and thanks you for finding it, and puts it in the dish with the hairpins.', att: 8 },
-          dance_card: { say: 'Dorota opens the little card and reads the names down the side, and closes it again. She says those were very good parties, and that she was a very good dancer, once.', att: 12 },
+          pressed_flower: { say: 'Dorota holds the pressed flower up to the light and turns it a little.\n@dorota: What a pretty thing.\nShe lays it between the pages of her novel, very carefully.', att: 10 },
+          jet_bead: { say: 'Dorota looks at the bead and touches her collar.\n@dorota: That’s from a dress of mine. From a sad year. Thank you for finding it.\nShe puts it in the dish with the hairpins.', att: 8 },
+          dance_card: { say: 'Dorota opens the little card and reads the names down the side, and closes it again.\n@dorota: Those were very good parties. I was a very good dancer, once.', att: 12 },
           tobacco: { say: 'Dorota looks at it as if it had said something rude, and hands it back.', att: -2, keep: false },
-          book: { say: 'Dorota looks at the spine, reads the first line, and says she will give it a chapter. In her mouth it sounds like a great honor.', att: 10 },
+          book: { say: 'Dorota looks at the spine and reads the first line.\n@dorota: I shall give it a chapter.\nIn her mouth it sounds like a great honor.', att: 10 },
           '*': { say: 'Dorota thanks you graciously and sets it on the mantel, exactly so.', att: 4 }
         },
         react: {
@@ -904,11 +904,11 @@
           wave: 'Dorota lifts one hand, rings flashing.'
         },
         topics: {
-          pearls: { label: 'Her pearls', nouns: 'pearls, earrings, pearl', say: 'Dorota touches one earring. She says they were her mother’s, and her grandmother’s, and that they have been sold twice in hard winters and bought back twice in better ones.' },
-          staff: { label: 'Her staff', nouns: 'staff, maids, maid, cook, waiters, servants', say: 'Dorota says she has eleven maids, two cooks, a barman, a boy and Feliks, and that she knows every one of their birthdays, and their mothers’ names, and which of them is courting whom.' },
-          novel: { label: 'Her novel', nouns: 'novel, book, reading, johannes, sea captains, saga', say: 'Dorota says it is about four generations of sea captains, all called Johannes, and that it is very bad, and that she will finish it. She has never in her life left a book unfinished.' },
-          teaspoons: { label: 'The teaspoons', nouns: 'teaspoons, teaspoon, spoons, silver, inventory', say: 'Dorota says the Aurora had a hundred and forty-four teaspoons when her husband bought it and has a hundred and forty-four now, and that Feliks counts them on Sundays.' },
-          patience: { label: 'Patience', nouns: 'patience, cards, solitaire, card game', secret: 1, deflect: 'Dorota smiles and says an old woman must have some secrets.', say: 'Dorota confesses, lowering her voice, that she plays patience in the evenings and cheats outrageously, and has done for forty years, and has never once felt sorry.' }
+          pearls: { label: 'Her pearls', nouns: 'pearls, earrings, pearl', say: 'Dorota touches one earring.\n@dorota: They were my mother’s, and my grandmother’s. They’ve been sold twice in hard winters, and bought back twice in better ones.' },
+          staff: { label: 'Her staff', nouns: 'staff, maids, maid, cook, waiters, servants', say: '@dorota: Eleven maids, two cooks, a barman, a boy, and Feliks. I know every one of their birthdays, dear, and their mothers’ names, and which of them is courting whom.' },
+          novel: { label: 'Her novel', nouns: 'novel, book, reading, johannes, sea captains, saga', say: '@dorota: It’s about four generations of sea captains, all called Johannes. It’s very bad, and I shall finish it. I have never in my life left a book unfinished.' },
+          teaspoons: { label: 'The teaspoons', nouns: 'teaspoons, teaspoon, spoons, silver, inventory', say: '@dorota: The Aurora had a hundred and forty-four teaspoons when my husband bought it, and it has a hundred and forty-four now. Feliks counts them on Sundays.' },
+          patience: { label: 'Patience', nouns: 'patience, cards, solitaire, card game', secret: 1, deflect: 'Dorota smiles.\n@dorota: An old woman must have some secrets, dear.', say: 'Dorota lowers her voice.\n@dorota: I play patience in the evenings, and I cheat outrageously. I have done for forty years, and I’ve never once felt sorry.' }
         }
       },
 
@@ -919,23 +919,23 @@
         dislikes: 'noise',
         smell: 'hot valves and coffee',
         height: 'shorter than you, and slight',
-        self: 'Ines says she is a post-office girl with good ears who got lucky, and that she listens to the far bank all night so that nobody else has to.',
-        weather: 'Ines says snow is good for listening. It quiets everything down, and the far bank comes in clearer.',
+        self: '@ines: I’m a post-office girl with good ears who got lucky. I listen to the far bank all night so that nobody else has to.',
+        weather: '@ines: Snow’s good for listening. It quiets everything down, and the far bank comes in clearer.',
         knows: {
-          konrad: 'Ines says Konrad hired her because she was fast, and keeps her because she is careful, and that she is not sure which of those he values more.',
-          feliks: 'Ines smiles. She says Feliks brings her a biscuit at midnight on broadcast nights and pretends he was passing.',
-          dorota: 'Ines says Madam sends trays up on broadcast nights and is always kind, and that she has never once asked what Ines does up here.',
-          rosa: 'Ines says she can hear Rosa through two floors when the heating pipes are quiet, and that Rosa is better than anything on the air.',
-          sasha: 'Ines says Sasha once tried to photograph her at the set and she unplugged his flash. They are friends now, more or less.',
-          kasia: 'Ines says Kasia sells her chestnuts at half price because she is too thin, and that she does not argue.',
-          emil: 'Ines says the bookseller lends her old radio manuals from before, and that she reads them like other people read novels.',
-          pavel: 'Ines says the night tram goes under her window at a quarter past every hour and she sets her clock by its bell.',
-          mila: 'Ines says she has never met the guest in nine, and that she does not ask about Konrad’s guests.',
-          teodor: 'Ines says she has only ever seen the man at the gate through Sasha’s pictures. He looks, she says, like he is listening for something too.'
+          konrad: '@ines: Konrad hired me because I was fast, and keeps me because I’m careful. I’m not sure which of those he values more.',
+          feliks: 'Ines smiles.\n@ines: Feliks brings me a biscuit at midnight on broadcast nights and pretends he was passing.',
+          dorota: '@ines: Madam sends trays up on broadcast nights, and she’s always kind. She has never once asked what I do up here.',
+          rosa: '@ines: I can hear Rosa through two floors when the heating pipes are quiet. She’s better than anything on the air.',
+          sasha: '@ines: Sasha tried to photograph me at the set once, so I unplugged his flash. We’re friends now. More or less.',
+          kasia: '@ines: Kasia sells me chestnuts at half price because I’m too thin. I don’t argue.',
+          emil: '@ines: The bookseller lends me old radio manuals from before. I read them the way other people read novels.',
+          pavel: '@ines: The night tram goes under my window at a quarter past every hour. I set my clock by its bell.',
+          mila: '@ines: I’ve never met the guest in nine. I don’t ask about Konrad’s guests.',
+          teodor: '@ines: I’ve only ever seen the man at the gate in Sasha’s pictures. He looks like he’s listening for something too.'
         },
         gift: {
-          spare_valve: { say: 'Ines holds the valve up to the lamp, checks the pins, and fits it into the rack with a little click. She says you have no idea how hard those are to get on this side.', att: 15 },
-          pencil: { say: 'Ines tests the point on her thumb and adds it to the jar. She says a radio operator can never have too many pencils.', att: 10 },
+          spare_valve: { say: 'Ines holds the valve up to the lamp, checks the pins, and fits it into the rack with a little click.\n@ines: You have no idea how hard those are to get on this side.', att: 15 },
+          pencil: { say: 'Ines tests the point on her thumb and adds it to the jar.\n@ines: A radio operator can never have too many pencils.', att: 10 },
           sweet: { say: 'Ines eats it at once, guiltily, like a schoolgirl.', att: 12 },
           '*': { say: 'Ines thanks you, puzzled but pleased, and finds it a place on the shelf among the manuals.', att: 4 }
         },
@@ -944,11 +944,11 @@
           wave: 'Ines waves back with her pencil.'
         },
         topics: {
-          braid: { label: 'Her braid', nouns: 'braid, hair, plait', say: 'Ines says she has not cut it since she was twelve, because the one time she did, she cried for a week. She wears it over her shoulder so the headphones do not catch it.' },
-          post_office: { label: 'The post office', nouns: 'post office, telegraph, telegrams, counter work', say: 'Ines says she sat behind the telegraph counter at the central post office for four years, taking down weddings and funerals and the price of pigs, and that it was very good practice for listening to the far bank.' },
-          coffee: { label: 'Her coffee', nouns: 'coffee, flask, sugar', say: 'Ines says she takes four sugars on broadcast nights and two the rest of the time, and that anybody who thinks that is too many has never sat up till dawn with a hissing speaker.' },
-          cold: { label: 'The cold up here', nouns: 'cold, cardigan, warm, heating, draft', say: 'Ines says the radio room is the coldest room in the Aurora because of the aerial gap in the window, and that she has stuffed it with newspaper, a sock and once, in desperation, a sandwich.' },
-          motorcycle: { label: 'What she is saving for', nouns: 'saving, savings, money, motorcycle, plans, future', secret: 2, deflect: 'Ines says something about rent and goes back to her log.', say: 'Ines admits, blushing, that she is saving for a motorcycle with a sidecar, and that she has already picked it out, and that she goes to look at it in the shop window every Sunday.' }
+          braid: { label: 'Her braid', nouns: 'braid, hair, plait', say: '@ines: I haven’t cut it since I was twelve. The one time I did, I cried for a week. I wear it over my shoulder so the headphones don’t catch it.' },
+          post_office: { label: 'The post office', nouns: 'post office, telegraph, telegrams, counter work', say: '@ines: I sat behind the telegraph counter at the central post office for four years, taking down weddings and funerals and the price of pigs. It was very good practice for listening to the far bank.' },
+          coffee: { label: 'Her coffee', nouns: 'coffee, flask, sugar', say: '@ines: Four sugars on broadcast nights, two the rest of the time. Anybody who thinks that’s too many has never sat up till dawn with a hissing speaker.' },
+          cold: { label: 'The cold up here', nouns: 'cold, cardigan, warm, heating, draft', say: '@ines: This is the coldest room in the Aurora, because of the aerial gap in the window. I’ve stuffed it with newspaper, a sock, and once, in desperation, a sandwich.' },
+          motorcycle: { label: 'What she is saving for', nouns: 'saving, savings, money, motorcycle, plans, future', secret: 2, deflect: '@ines: Oh — rent. Mostly rent.\nShe goes back to her log.', say: 'Ines goes pink.\n@ines: I’m saving for a motorcycle. With a sidecar. I’ve already picked it out, and I go and look at it in the shop window every Sunday.' }
         }
       },
 
@@ -959,25 +959,25 @@
         dislikes: 'book paper',
         smell: 'face powder, cigarette smoke and plum brandy',
         height: 'your height in her heels',
-        self: 'Rosa says she sings for her supper and the supper is not very good. She says it lightly and taps the unlit cigarette against her palm.',
-        weather: 'Rosa says cold weather is good for business. People come in from it to be sad somewhere warm.',
+        self: '@rosa: I sing for my supper, darling, and the supper isn’t very good.\nShe taps the unlit cigarette against her palm.',
+        weather: '@rosa: Cold weather’s good for business. People come in from it to be sad somewhere warm.',
         knows: {
-          konrad: 'Rosa says Konrad tips badly and listens well, and that she has known worse combinations.',
-          feliks: 'Rosa says the old porter stands in the doorway when she sings the waltzes and pretends he is checking the lamps.',
-          dorota: 'Rosa says Madam comes to the door of the bar sometimes when she plays the old ones, and never stays to the end.',
-          ines: 'Rosa says the little radio girl upstairs is the only person in the hotel who keeps worse hours than she does.',
-          sasha: 'Rosa rolls her eyes. She says Sasha sleeps on her bar three nights a week and she charges him for it in photographs.',
-          kasia: 'Rosa says Kasia brings her hot chestnuts in a twist of newspaper between sets and will not take money from a singer.',
-          emil: 'Rosa says the bookseller comes in once a year, on his birthday, and asks for one song, and leaves before it is finished.',
-          pavel: 'Rosa says she takes the last Number Four home and the driver hums along with whatever she sang last.',
-          mila: 'Rosa shrugs. She says she does not know any guest in nine, and that in her line of work it pays not to.',
-          teodor: 'Rosa says she has seen him at the gate on exchange mornings, a tall man in a hat, and that he looks like he has heard all her songs.'
+          konrad: '@rosa: Konrad tips badly and listens well. I’ve known worse combinations.',
+          feliks: '@rosa: The old porter stands in the doorway when I sing the waltzes and pretends he’s checking the lamps.',
+          dorota: '@rosa: Madam comes to the door of the bar sometimes, when I play the old ones. She never stays to the end.',
+          ines: '@rosa: The little radio girl upstairs is the only person in this hotel who keeps worse hours than I do.',
+          sasha: 'Rosa rolls her eyes.\n@rosa: Sasha sleeps on my bar three nights a week. I charge him for it in photographs.',
+          kasia: '@rosa: Kasia brings me hot chestnuts in a twist of newspaper between sets, and she won’t take money from a singer.',
+          emil: '@rosa: The bookseller comes in once a year, on his birthday, and asks for one song. He leaves before it’s finished.',
+          pavel: '@rosa: I take the last Number Four home. The driver hums along with whatever I sang last.',
+          mila: 'Rosa shrugs.\n@rosa: I don’t know any guest in nine, darling. In my line of work it pays not to.',
+          teodor: '@rosa: I’ve seen him at the gate on exchange mornings. A tall man in a hat. He looks like he’s heard all my songs.'
         },
         gift: {
-          lipstick: { say: 'Rosa uncaps the lipstick, looks at the color, and laughs. She says it is not hers, but it is exactly her shade, and the girl who lost it has excellent taste.', att: 12 },
-          rosas_matches: { say: 'Rosa takes back her matches with a nod. She says she lights her own.', att: 4 },
+          lipstick: { say: 'Rosa uncaps the lipstick, looks at the color, and laughs.\n@rosa: It isn’t mine. But it’s exactly my shade, and the girl who lost it has excellent taste.', att: 12 },
+          rosas_matches: { say: 'Rosa takes back her matches with a nod.\n@rosa: I light my own.', att: 4 },
           flower: { say: 'Rosa tucks it in beside the silk one in her hair and looks at herself in the gray mirror. She approves.', att: 12 },
-          book: { say: 'Rosa turns it over and hands it back. She says she reads music, darling, not books.', att: -1, keep: false },
+          book: { say: 'Rosa turns it over and hands it back.\n@rosa: I read music, darling. Not books.', att: -1, keep: false },
           '*': { say: 'Rosa takes it with a little theatrical curtsey and puts it on top of the piano.', att: 4 }
         },
         react: {
@@ -985,11 +985,11 @@
           wave: 'Rosa waves the unlit cigarette like a conductor’s baton.'
         },
         topics: {
-          gown: { label: 'The green gown', nouns: 'gown, dress, green gown, green dress', say: 'Rosa says the gown was made in the summer before the bridge closed for a girl who never came to collect it, and that she bought it from the dressmaker for nearly nothing, and has had it taken in and let out ever since.' },
-          silk_flower: { label: 'The flower in her hair', nouns: 'flower in her hair, silk flower, hair, her hair', say: 'Rosa says a singer must have one thing people remember, and hers is the flower. She has seven of them, and wears a different one each night, and nobody has ever noticed.' },
-          unlit: { label: 'The unlit cigarette', nouns: 'cigarette, unlit cigarette, smoking, smoke', say: 'Rosa says she gave up smoking four years ago for her voice and has held the same brand of cigarette every night since, unlit, because her hands do not know what else to do.' },
-          blue_bar: { label: 'The Blue Bar', nouns: 'blue bar, bar, barman, customers, drinkers', say: 'Rosa says the Blue Bar is the only room in Velde where nobody asks what you do, and that she has sung here eleven years and been asked twice, both times by men who were not asking.' },
-          real_name: { label: 'Her real name', nouns: 'real name, name, stage name, rosa', secret: 1, deflect: 'Rosa says Rosa is the only name that matters after dark.', say: 'Rosa laughs and admits she was christened Bronisława, which is a fine name for an aunt and no name at all for a singer.' }
+          gown: { label: 'The green gown', nouns: 'gown, dress, green gown, green dress', say: '@rosa: This gown was made the summer before the bridge closed, for a girl who never came to collect it. I bought it from the dressmaker for nearly nothing, and I’ve had it taken in and let out ever since.' },
+          silk_flower: { label: 'The flower in her hair', nouns: 'flower in her hair, silk flower, hair, her hair', say: '@rosa: A singer must have one thing people remember. Mine’s the flower. I have seven of them, and I wear a different one each night, and nobody has ever noticed.' },
+          unlit: { label: 'The unlit cigarette', nouns: 'cigarette, unlit cigarette, smoking, smoke', say: '@rosa: I gave up smoking four years ago, for my voice. I’ve held the same brand of cigarette every night since, unlit, because my hands don’t know what else to do.' },
+          blue_bar: { label: 'The Blue Bar', nouns: 'blue bar, bar, barman, customers, drinkers', say: '@rosa: The Blue Bar is the only room in Velde where nobody asks what you do. I’ve sung here eleven years and been asked twice. Both times by men who weren’t asking.' },
+          real_name: { label: 'Her real name', nouns: 'real name, name, stage name, rosa', secret: 1, deflect: '@rosa: Rosa is the only name that matters after dark.', say: 'Rosa laughs.\n@rosa: I was christened Bronisława. Which is a fine name for an aunt, and no name at all for a singer.' }
         }
       },
 
@@ -1000,36 +1000,36 @@
         dislikes: 'dust',
         smell: 'developer, cigarettes and plum brandy',
         height: 'a head taller than you, and all elbows',
-        self: 'Sasha says he is a photographer, which is a man who stands where other people are looking and looks somewhere else.',
-        weather: 'Sasha squints at the sky like a light meter and says it is no good for pictures, which is what he says about every sky.',
+        self: '@sasha: I’m a photographer. That’s a man who stands where other people are looking, and looks somewhere else.',
+        weather: 'He squints at the sky like a light meter.\n@sasha: No good for pictures.\nWhich is what he says about every sky.',
         knows: {
-          konrad: 'Sasha says Konrad once paid him for passport pictures of six men who did not exist, and paid very promptly.',
-          feliks: 'Sasha says Feliks carried his father’s camera cases up those stairs for thirty years, and still asks after the camera as if it were a person.',
-          dorota: 'Sasha says his father photographed Madam’s husband for the picture on her mantel, and that she paid twice the price and sent a cake.',
-          ines: 'Sasha grins and says Ines once unplugged his flash in the middle of a shot, and that he has respected her ever since.',
-          rosa: 'Sasha says Rosa lets him sleep on the end of her bar and charges him in photographs, and that she has more pictures of herself than the Bureau.',
-          kasia: 'Sasha says Kasia is the best-informed woman in Velde and the worst subject, because she will not stop moving.',
-          emil: 'Sasha says Emil sells him old photography books from the far bank, and that he cannot afford them and buys them anyway.',
-          pavel: 'Sasha says he once photographed the Number Four going over the square in the snow, and Pavel asked for a copy and keeps it in his lunch tin.',
-          mila: 'Sasha says he has no idea who you mean, in the tone of a man who knows exactly.',
-          teodor: 'Sasha says he has photographed the man at the gate on every exchange morning for years, and that the man always looks straight at the lens, which hardly anybody does.'
+          konrad: '@sasha: Konrad once paid me for passport pictures of six men who didn’t exist. Paid very promptly, too.',
+          feliks: '@sasha: Feliks carried my father’s camera cases up those stairs for thirty years. He still asks after the camera as if it were a person.',
+          dorota: '@sasha: My father photographed Madam’s husband for the picture on her mantel. She paid twice the price and sent a cake.',
+          ines: 'Sasha grins.\n@sasha: Ines once unplugged my flash in the middle of a shot. I’ve respected her ever since.',
+          rosa: '@sasha: Rosa lets me sleep on the end of her bar and charges me in photographs. She has more pictures of herself than the Bureau has.',
+          kasia: '@sasha: Kasia is the best-informed woman in Velde and the worst subject. She won’t stop moving.',
+          emil: '@sasha: Emil sells me old photography books from the far bank. I can’t afford them. I buy them anyway.',
+          pavel: '@sasha: I photographed the Number Four going over the square in the snow once. Pavel asked for a copy. He keeps it in his lunch tin.',
+          mila: '@sasha: No idea who you mean.\nIt is the tone of a man who knows exactly.',
+          teodor: '@sasha: I’ve photographed the man at the gate on every exchange morning for years. He always looks straight at the lens. Hardly anybody does.'
         },
         gift: {
-          goat_print: { say: 'Sasha laughs out loud. He says that goat was the best customer he ever had, and puts the print in his breast pocket.', att: 12 },
-          dog_print: { say: 'Sasha looks at the dog for a long while and says it was his father’s dog, and puts the print away carefully.', att: 10 },
+          goat_print: { say: 'Sasha laughs out loud.\n@sasha: That goat was the best customer I ever had.\nHe puts the print in his breast pocket.', att: 12 },
+          dog_print: { say: 'Sasha looks at the dog for a long while.\n@sasha: That was my father’s dog.\nHe puts the print away carefully.', att: 10 },
           drink: { say: 'Sasha accepts it with the gratitude of a man who has been cold since November.', att: 12 },
-          '*': { say: 'Sasha turns it over, looking at the way the light falls on it, and says thank you as though he means to photograph it later.', att: 4 }
+          '*': { say: 'Sasha turns it over, looking at the way the light falls on it.\n@sasha: Thank you.\nIt sounds as though he means to photograph it later.', att: 4 }
         },
         react: {
           thank: 'Sasha tips his flat cap back with one finger.',
           wave: 'Sasha raises his camera and pretends to take your picture.'
         },
         topics: {
-          stubble: { label: 'The stubble', nouns: 'stubble, beard, shave, shaving', say: 'Sasha rubs his jaw and says he has been meaning to shave since Tuesday, but the light has been good in the mornings.' },
-          goat: { label: 'The goat', nouns: 'goat, goat picture, goat print, passport goat', say: 'Sasha says a farmer once brought a goat to the studio for a passport photograph, perfectly seriously, and that it sat better than most brides, and that the farmer paid in cheese.' },
-          brandy: { label: 'His drinking', nouns: 'drinking, brandy, drink, plum brandy', say: 'Sasha says he drinks exactly as much as his father did, which was a great deal, and that he is trying to do it less well.' },
-          light: { label: 'Light', nouns: 'light, good light, the light, morning light', say: 'Sasha says the light in Velde in January is the color of dishwater, and that once a winter, on a clear morning, it turns gold for half an hour, and that he has lived his whole life for those half hours.' },
-          dark: { label: 'The dark', nouns: 'dark, afraid, fear, scared, darkness', secret: 2, deflect: 'Sasha says nothing scares a photographer except an empty wallet.', say: 'Sasha admits, very quietly, that he is afraid of the dark, which is a terrible thing in a man who works in a darkroom. He keeps the red lamp on even when he does not need it.' }
+          stubble: { label: 'The stubble', nouns: 'stubble, beard, shave, shaving', say: 'Sasha rubs his jaw.\n@sasha: I’ve been meaning to shave since Tuesday. But the light’s been good in the mornings.' },
+          goat: { label: 'The goat', nouns: 'goat, goat picture, goat print, passport goat', say: '@sasha: A farmer once brought a goat to the studio for a passport photograph. Perfectly seriously. It sat better than most brides, and the farmer paid in cheese.' },
+          brandy: { label: 'His drinking', nouns: 'drinking, brandy, drink, plum brandy', say: '@sasha: I drink exactly as much as my father did, which was a great deal. I’m trying to do it less well.' },
+          light: { label: 'Light', nouns: 'light, good light, the light, morning light', say: '@sasha: The light in Velde in January is the color of dishwater. Once a winter, on a clear morning, it turns gold for half an hour. I’ve lived my whole life for those half hours.' },
+          dark: { label: 'The dark', nouns: 'dark, afraid, fear, scared, darkness', secret: 2, deflect: '@sasha: Nothing scares a photographer except an empty wallet.', say: 'Sasha’s voice goes very quiet.\n@sasha: I’m afraid of the dark. Which is a terrible thing in a man who works in a darkroom. I keep the red lamp on even when I don’t need it.' }
         }
       },
 
@@ -1040,25 +1040,25 @@
         dislikes: 'pretty',
         smell: 'charcoal smoke and roast chestnuts',
         height: 'barely up to your shoulder',
-        self: 'Kasia says she is an old woman with a brazier and two good eyes, and that is all the city needs to know.',
-        weather: 'Kasia sniffs the air like a dog and says more snow before morning, and that her knees have never been wrong.',
+        self: '@kasia: I’m an old woman with a brazier and two good eyes. That’s all the city needs to know.',
+        weather: 'Kasia sniffs the air like a dog.\n@kasia: More snow before morning. My knees have never been wrong.',
         knows: {
-          konrad: 'Kasia says the big man from the top floor buys a bag every night and never eats them. She suspects he gives them to his men. She charges him double.',
-          feliks: 'Kasia says she and the porter have nodded to each other across that road every morning for thirty winters and have never once spoken. It is, she says, a very good friendship.',
-          dorota: 'Kasia says the lady of the hotel sends out soup on the worst nights, and that good soup is good soup no matter who sends it.',
-          ines: 'Kasia says the radio girl is too thin and she gives her chestnuts at half price, and that the girl lets her, which shows sense.',
-          rosa: 'Kasia says the singer is a good girl with a bad cough and a worse taste in men.',
-          sasha: 'Kasia says the photographer pointed his camera at her once and she pointed her tongs at him, and they have understood each other ever since.',
-          emil: 'Kasia says the bookseller is an old fool who reads, and that she is fond of him.',
-          pavel: 'Kasia says the tram driver rings his bell twice when he passes the embankment, and that he has done it since they were both young.',
-          mila: 'Kasia shrugs. She says she sees a great many people go by, and keeps most of them to herself.',
-          teodor: 'Kasia says she sells chestnuts to the sentries on this side, and the sentries on that side would buy them too if they could, and that the tall man in the hat once lifted it to her across a mile of ice.'
+          konrad: '@kasia: The big man from the top floor buys a bag every night and never eats them. Gives them to his men, I suspect. I charge him double.',
+          feliks: '@kasia: The porter and I have nodded to each other across that road every morning for thirty winters, and never once spoken. It’s a very good friendship.',
+          dorota: '@kasia: The lady of the hotel sends out soup on the worst nights. Good soup is good soup, no matter who sends it.',
+          ines: '@kasia: The radio girl’s too thin. I give her chestnuts at half price, and she lets me, which shows sense.',
+          rosa: '@kasia: The singer’s a good girl with a bad cough and a worse taste in men.',
+          sasha: '@kasia: The photographer pointed his camera at me once, and I pointed my tongs at him. We’ve understood each other ever since.',
+          emil: '@kasia: The bookseller is an old fool who reads. I’m fond of him.',
+          pavel: '@kasia: The tram driver rings his bell twice when he passes the embankment. He’s done it since we were both young.',
+          mila: 'Kasia shrugs.\n@kasia: I see a great many people go by. I keep most of them to myself.',
+          teodor: '@kasia: I sell chestnuts to the sentries on this side. The sentries on that side would buy them too, if they could. And the tall man in the hat lifted it to me once, across a mile of ice.'
         },
         gift: {
           tobacco_tin: { say: 'Kasia snatches the tin, sniffs it, finds it empty, and keeps it anyway for her coins.', att: 10 },
-          coin: { say: 'Kasia bites the coin, out of habit, and drops it in her apron pocket. She says that is the price of one chestnut, and gives you one.', att: 6 },
+          coin: { say: 'Kasia bites the coin, out of habit, and drops it in her apron pocket.\n@kasia: That’s the price of one chestnut.\nShe gives you one.', att: 6 },
           chestnut_cone: { say: 'Kasia looks at her own chestnuts, offered back to her, and laughs until she coughs.', att: 3, keep: false },
-          pretty: { say: 'Kasia looks at it with deep suspicion and gives it back. She says what would she do with that.', att: -1, keep: false },
+          pretty: { say: 'Kasia looks at it with deep suspicion and gives it back.\n@kasia: What would I do with that?', att: -1, keep: false },
           '*': { say: 'Kasia looks it over, decides it might be useful one day, and stows it under the stall.', att: 4 }
         },
         react: {
@@ -1066,11 +1066,11 @@
           wave: 'Kasia lifts her tongs.'
         },
         topics: {
-          sentries: { label: 'The sentries', nouns: 'sentries, sentry, soldiers, guards, boys on the bridge', say: 'Kasia says the boys on the bridge are farm boys from the south who have never seen a river freeze, and that she feeds them like a grandmother and learns everything.' },
-          gloves: { label: 'Her gloves', nouns: 'gloves, fingerless gloves, hands, ash, fingers', say: 'Kasia holds up her hands in their black fingerless gloves. She says she knitted them herself thirty winters ago and has darned them so often there is no wool left in them, only darning.' },
-          gulls: { label: 'The gulls', nouns: 'gulls, gull, seagulls, birds', say: 'Kasia says the gulls are the only creatures in Velde who cross the river whenever they like, and that she does not hold it against them, but she does not feed them either.' },
-          tongs: { label: 'Her tongs', nouns: 'tongs, iron tongs', say: 'Kasia says the tongs were her mother’s, and that she has used them to turn chestnuts, mend fences and see off two burglars and a tax inspector.' },
-          dancing: { label: 'When she was young', nouns: 'young, youth, dancing, dancer, girl, past', secret: 1, deflect: 'Kasia says she was never young; she was born old and sells chestnuts.', say: 'Kasia admits, with enormous reluctance, that she danced in the chorus at the old Apollo Theater before the bridge, and that she had the best legs on the West bank, and that if you tell anyone she will deny it with her tongs.' }
+          sentries: { label: 'The sentries', nouns: 'sentries, sentry, soldiers, guards, boys on the bridge', say: '@kasia: The boys on the bridge are farm boys from the south who’ve never seen a river freeze. I feed them like a grandmother, and I learn everything.' },
+          gloves: { label: 'Her gloves', nouns: 'gloves, fingerless gloves, hands, ash, fingers', say: 'Kasia holds up her hands in their black fingerless gloves.\n@kasia: Knitted them myself, thirty winters ago. I’ve darned them so often there’s no wool left in them. Only darning.' },
+          gulls: { label: 'The gulls', nouns: 'gulls, gull, seagulls, birds', say: '@kasia: The gulls are the only creatures in Velde who cross the river whenever they like. I don’t hold it against them. But I don’t feed them either.' },
+          tongs: { label: 'Her tongs', nouns: 'tongs, iron tongs', say: '@kasia: These tongs were my mother’s. I’ve used them to turn chestnuts, mend fences, and see off two burglars and a tax inspector.' },
+          dancing: { label: 'When she was young', nouns: 'young, youth, dancing, dancer, girl, past', secret: 1, deflect: '@kasia: I was never young. I was born old, and I sell chestnuts.', say: 'Kasia gives it up with enormous reluctance.\n@kasia: I danced in the chorus at the old Apollo Theater, before the bridge. Best legs on the West bank. You tell anyone, and I’ll deny it with my tongs.' }
         }
       },
 
@@ -1081,24 +1081,24 @@
         dislikes: 'food drink',
         smell: 'old paper, glue and pipe tobacco',
         height: 'about your height, and round',
-        self: 'Emil says he is a bookseller, which is a man who keeps other people’s memories on shelves and charges rent for them.',
-        weather: 'Emil says weather is a fine thing to read about in a warm shop.',
+        self: '@emil: I’m a bookseller. That’s a man who keeps other people’s memories on shelves and charges rent for them.',
+        weather: '@emil: Weather is a fine thing to read about in a warm shop.',
         knows: {
-          konrad: 'Emil says the man from Aurora Travel buys detective novels and reads the last chapter first. Emil considers this a moral failing.',
-          feliks: 'Emil says Feliks bought a book of knots from him thirty years ago and comes in once a year to tell him which ones still work.',
-          dorota: 'Emil says Madam Dorota is his best customer and his most severe critic, and that she has never left a book unfinished, which he finds alarming.',
-          ines: 'Emil says the radio girl borrows his old radio manuals and brings them back with the corners still sharp, and that he would trust her with anything.',
-          rosa: 'Emil says the singer at the Blue Bar knows more old songs than all his songbooks put together.',
-          sasha: 'Emil says Sasha buys photography books he cannot afford, and that he lets him pay in installments that never quite arrive.',
-          kasia: 'Emil says Kasia thinks reading is a disease, and that in fifty years he has never once managed to infect her.',
-          pavel: 'Emil says the tram driver reads one book a winter, always a sea story, and always the same one.',
-          mila: 'Emil says people come into his shop and people go out, and he tries not to notice which.',
-          teodor: 'Emil polishes his spectacles. He says he has seen the man at the gate from a distance, like everyone, and that he has a good face for a man in his line of work.'
+          konrad: '@emil: The man from Aurora Travel buys detective novels and reads the last chapter first. I consider that a moral failing.',
+          feliks: '@emil: Feliks bought a book of knots from me thirty years ago. He comes in once a year to tell me which ones still work.',
+          dorota: '@emil: Madam Dorota is my best customer and my most severe critic. She has never left a book unfinished, which I find alarming.',
+          ines: '@emil: The radio girl borrows my old radio manuals and brings them back with the corners still sharp. I would trust her with anything.',
+          rosa: '@emil: The singer at the Blue Bar knows more old songs than all my songbooks put together.',
+          sasha: '@emil: Sasha buys photography books he can’t afford. I let him pay in installments that never quite arrive.',
+          kasia: '@emil: Kasia thinks reading is a disease. In fifty years I have never once managed to infect her.',
+          pavel: '@emil: The tram driver reads one book a winter. Always a sea story, and always the same one.',
+          mila: '@emil: People come into my shop and people go out. I try not to notice which.',
+          teodor: 'Emil polishes his spectacles.\n@emil: I’ve seen the man at the gate from a distance, like everyone. He has a good face, for a man in his line of work.'
         },
         gift: {
-          poetry_book: { say: 'Emil opens it, sniffs the pages, and closes it again with satisfaction. He says it is from his own shelves, and he is glad to have it back where it can be properly neglected.', att: 6 },
-          book: { say: 'Emil reads the title page, the colophon and the first line before he says anything. Then he thanks you very gravely, as one does for a book.', att: 12 },
-          food: { say: 'Emil shakes his head. He says not near the books, please, and gives it back.', att: -1, keep: false },
+          poetry_book: { say: 'Emil opens it, sniffs the pages, and closes it again with satisfaction.\n@emil: That’s from my own shelves. I’m glad to have it back, where it can be properly neglected.', att: 6 },
+          book: { say: 'Emil reads the title page, the colophon and the first line before anything else. Then, very gravely, as one does for a book:\n@emil: Thank you.', att: 12 },
+          food: { say: 'Emil shakes his head.\n@emil: Not near the books, please.\nHe gives it back.', att: -1, keep: false },
           '*': { say: 'Emil looks at it over his spectacles and puts it on the counter beside the black knight.', att: 4 }
         },
         react: {
@@ -1106,11 +1106,11 @@
           wave: 'Emil lifts the chess knight in salute.'
         },
         topics: {
-          bow_tie: { label: 'The bow tie', nouns: 'bow tie, tie, bowtie', say: 'Emil says he ties it every morning in the dark without a mirror, and that the day he cannot do that any longer he will sell the shop.' },
-          poetry: { label: 'Poetry', nouns: 'poetry, poems, poets, verse', say: 'Emil says poetry sells worst and is stolen most, which tells you all you need to know about poetry.' },
-          spectacles: { label: 'His spectacles', nouns: 'spectacles, glasses, eyes, eyesight', say: 'Emil says his spectacles are older than the bridge closing, and the lenses came from the far bank, and that when they finally break he will have to learn to read with his fingers.' },
-          grandmothers: { label: 'His customers', nouns: 'customers, grandmothers, buyers, readers', say: 'Emil says half his customers are buying back the books their grandmothers read, and that he has learned not to ask which grandmother, and on which side.' },
-          unread: { label: 'Books he has not read', nouns: 'unread, read them all, read everything, his reading', secret: 2, deflect: 'Emil says a bookseller has read everything, or at least the first and last pages of everything.', say: 'Emil admits, peering at you over his spectacles, that he has read perhaps a third of his stock, and that the other two thirds he knows only by smell, which is the more reliable method.' }
+          bow_tie: { label: 'The bow tie', nouns: 'bow tie, tie, bowtie', say: '@emil: I tie it every morning in the dark, without a mirror. The day I can’t do that any longer, I shall sell the shop.' },
+          poetry: { label: 'Poetry', nouns: 'poetry, poems, poets, verse', say: '@emil: Poetry sells worst and is stolen most. Which tells you all you need to know about poetry.' },
+          spectacles: { label: 'His spectacles', nouns: 'spectacles, glasses, eyes, eyesight', say: '@emil: My spectacles are older than the bridge closing, and the lenses came from the far bank. When they finally break, I shall have to learn to read with my fingers.' },
+          grandmothers: { label: 'His customers', nouns: 'customers, grandmothers, buyers, readers', say: '@emil: Half my customers are buying back the books their grandmothers read. I’ve learned not to ask which grandmother, or on which side.' },
+          unread: { label: 'Books he has not read', nouns: 'unread, read them all, read everything, his reading', secret: 2, deflect: '@emil: A bookseller has read everything. Or at least the first and last pages of everything.', say: 'Emil peers at you over his spectacles.\n@emil: I’ve read perhaps a third of my stock. The other two thirds I know only by smell, which is the more reliable method.' }
         }
       },
 
@@ -1121,23 +1121,23 @@
         dislikes: 'pretty',
         smell: 'machine oil, wet wool and onions',
         height: 'a little shorter than you, and solid as a post',
-        self: 'Pavel says he drives the Number Four, and that is all there is to know about him, and that it is enough.',
-        weather: 'Pavel says the rails do not care what the weather is doing, and neither does he.',
+        self: '@pavel: I drive the Number Four. That’s all there is to know about me. It’s enough.',
+        weather: '@pavel: The rails don’t care what the weather’s doing. Neither do I.',
         knows: {
-          konrad: 'Pavel says the big man from the hotel rides once a week to the field and back and always buys a full ticket, which Pavel respects.',
-          feliks: 'Pavel says the porter at the Aurora has sent him the late guests for thirty years, and has never once sent him a drunk.',
-          dorota: 'Pavel touches his cap. He says the lady at the Aurora is a lady, and that there are not many of those left in Velde.',
-          ines: 'Pavel says the radio girl waves to him from the top window when the tram passes at night, and he rings the bell for her.',
-          rosa: 'Pavel says the singer takes his last tram home and he likes it when she hums.',
-          sasha: 'Pavel says the photographer took a fine picture of the tram once and he keeps it in his lunch tin.',
-          kasia: 'Pavel rings the bell twice when he passes Kasia, and says she knows why, and that is between them.',
-          emil: 'Pavel says the bookseller sold him a sea story once, and that he reads it every winter, and that the ship always sinks, and that he is always surprised.',
-          mila: 'Pavel says a great many people ride the Number Four, and that he looks at the rails, not the passengers.',
-          teodor: 'Pavel says the man at the gate rode his tram once, long ago, when the line went across. He tipped.'
+          konrad: '@pavel: The big man from the hotel rides once a week to the field and back. Always buys a full ticket. I respect that.',
+          feliks: '@pavel: The porter at the Aurora has sent me the late guests for thirty years. Never once sent me a drunk.',
+          dorota: 'Pavel touches his cap.\n@pavel: The lady at the Aurora is a lady. There aren’t many of those left in Velde.',
+          ines: '@pavel: The radio girl waves to me from the top window when the tram passes at night. I ring the bell for her.',
+          rosa: '@pavel: The singer takes my last tram home. I like it when she hums.',
+          sasha: '@pavel: The photographer took a fine picture of the tram once. I keep it in my lunch tin.',
+          kasia: '@pavel: I ring the bell twice when I pass Kasia. She knows why. That’s between us.',
+          emil: '@pavel: The bookseller sold me a sea story once. I read it every winter. The ship always sinks, and I’m always surprised.',
+          mila: '@pavel: A great many people ride the Number Four. I look at the rails, not the passengers.',
+          teodor: '@pavel: The man at the gate rode my tram once, long ago, when the line went across. He tipped.'
         },
         gift: {
-          rye_roll: { say: 'Pavel takes his roll back and looks at you sternly. He says a man’s lunch is a man’s lunch.', att: 2 },
-          tram_coin: { say: 'Pavel drops the coin in his fare box with a nod. He says that will cover it.', att: 4 },
+          rye_roll: { say: 'Pavel takes his roll back and looks at you sternly.\n@pavel: A man’s lunch is a man’s lunch.', att: 2 },
+          tram_coin: { say: 'Pavel drops the coin in his fare box with a nod.\n@pavel: That’ll cover it.', att: 4 },
           food: { say: 'Pavel accepts it gravely and puts it in his lunch tin for the end of the line.', att: 12 },
           '*': { say: 'Pavel takes it without taking his eyes off the rails, and stows it behind the controller.', att: 4 }
         },
@@ -1146,11 +1146,11 @@
           wave: 'Pavel lifts one gloved hand from the controller.'
         },
         topics: {
-          goat: { label: 'The goat', nouns: 'goat, goats, animal', say: 'Pavel says the goat got on at Market Hall with a farmer and a ticket, rode the whole loop looking out of the window, and got off at the field without a word. Best passenger he ever had.' },
-          beard: { label: 'His beard', nouns: 'beard, gray beard, whiskers', say: 'Pavel says he grew the beard the winter the heater broke and never saw a reason to stop.' },
-          time: { label: 'Never early', nouns: 'early, late, time, timetable, punctual, never early', say: 'Pavel says he has never once been early, because early is as bad as late, and that he has been late only twice: once for snow and once for a funeral, and both times he apologized to every passenger.' },
-          brides: { label: 'Brides and burglars', nouns: 'brides, bride, burglars, burglar, passengers', say: 'Pavel says brides sit at the front and burglars at the back, and that after thirty-one years he can tell which is which before they reach the step.' },
-          free_ride: { label: 'The one he let ride free', nouns: 'free ride, free, fare dodger, rule broken', secret: 2, deflect: 'Pavel says every passenger on the Number Four has a ticket, and looks hard at the rails.', say: 'Pavel admits, after a long silence, that once, years ago, he let an old man ride the whole night without a ticket because he had nowhere else to sleep, and that he has never told the depot and never will.' }
+          goat: { label: 'The goat', nouns: 'goat, goats, animal', say: '@pavel: The goat got on at Market Hall with a farmer and a ticket. Rode the whole loop looking out of the window, and got off at the field without a word. Best passenger I ever had.' },
+          beard: { label: 'His beard', nouns: 'beard, gray beard, whiskers', say: '@pavel: Grew it the winter the heater broke. Never saw a reason to stop.' },
+          time: { label: 'Never early', nouns: 'early, late, time, timetable, punctual, never early', say: '@pavel: Never once been early. Early is as bad as late. I’ve been late twice: once for snow and once for a funeral. Both times I apologized to every passenger.' },
+          brides: { label: 'Brides and burglars', nouns: 'brides, bride, burglars, burglar, passengers', say: '@pavel: Brides sit at the front and burglars at the back. After thirty-one years I can tell which is which before they reach the step.' },
+          free_ride: { label: 'The one he let ride free', nouns: 'free ride, free, fare dodger, rule broken', secret: 2, deflect: '@pavel: Every passenger on the Number Four has a ticket.\nHe looks hard at the rails.', say: 'Pavel is silent a long time.\n@pavel: Once, years ago, I let an old man ride the whole night without a ticket. He had nowhere else to sleep. I’ve never told the depot, and I never will.' }
         }
       },
 
@@ -1161,22 +1161,22 @@
         dislikes: 'tobacco',
         smell: 'carbolic soap and ink',
         height: 'a little shorter than you',
-        self: 'Mila says she is a person who counts things, and that she has been counting since she was four. Steps, stars, the seconds between the lights.',
-        weather: 'Mila says she has walked through enough weather this week for a lifetime, and would like the next lot to be indoors.',
+        self: '@mila: I’m a person who counts things. I’ve been counting since I was four. Steps, stars, the seconds between the lights.',
+        weather: '@mila: I’ve walked through enough weather this week for a lifetime. I’d like the next lot to be indoors.',
         knows: {
-          konrad: 'Mila says the Bureau man is careful, and that she has not decided yet whether careful is good.',
-          feliks: 'Mila’s face softens. She says the porter brings her soup and calls her miss and asks no questions, and that she would trust him with her life.',
-          dorota: 'Mila says she has not met the owner of the hotel. She has only heard Feliks say Madam, the way other men say Sir.',
-          ines: 'Mila says she has never met the radio operator, but she would like to. She says anyone who listens for a living is worth knowing.',
-          rosa: 'Mila says she has heard the singer through the floor, and that one of the songs is one her father used to whistle.',
-          sasha: 'Mila says she does not know any photographer.',
-          kasia: 'Mila says she does not know anybody on this bank, not really, and that she is learning quickly.',
-          emil: 'Mila says she does not know the bookseller, though she likes the idea of a bookshop on Linden Square.',
-          pavel: 'Mila says she has never ridden a tram on this side of the river.',
-          teodor: 'Mila looks away. She says everybody on the far bank knows the Negotiator, and nobody knows him at all.'
+          konrad: '@mila: The Bureau man is careful. I haven’t decided yet whether careful is good.',
+          feliks: 'Mila’s face softens.\n@mila: The porter brings me soup, and calls me miss, and asks no questions. I would trust him with my life.',
+          dorota: '@mila: I haven’t met the owner of the hotel. I’ve only heard Feliks say Madam, the way other men say Sir.',
+          ines: '@mila: I’ve never met the radio operator, but I’d like to. Anyone who listens for a living is worth knowing.',
+          rosa: '@mila: I’ve heard the singer through the floor. One of the songs is one my father used to whistle.',
+          sasha: '@mila: I don’t know any photographer.',
+          kasia: '@mila: I don’t know anybody on this bank. Not really. I’m learning quickly.',
+          emil: '@mila: I don’t know the bookseller. Though I like the idea of a bookshop on Linden Square.',
+          pavel: '@mila: I’ve never ridden a tram on this side of the river.',
+          teodor: 'Mila looks away.\n@mila: Everybody on the far bank knows the Negotiator. And nobody knows him at all.'
         },
         gift: {
-          eyepiece: { say: 'Mila turns the brass eyepiece in her fingers and holds it to her eye, looking at nothing, and is quiet for a while. She gives it back and thanks you, rather too carefully.', att: 12, keep: false },
+          eyepiece: { say: 'Mila turns the brass eyepiece in her fingers and holds it to her eye, looking at nothing, and is quiet for a while. She gives it back.\n@mila: Thank you.\nIt comes out rather too carefully.', att: 12, keep: false },
           tea: { say: 'Mila wraps both hands round it and drinks as if she had forgotten what warm was.', att: 12 },
           food: { say: 'Mila eats it in small neat bites, counting them, you suspect.', att: 10 },
           '*': { say: 'Mila thanks you and sets it neatly on the nearest flat surface, square to the edge.', att: 4 }
@@ -1186,11 +1186,11 @@
           wave: 'Mila lifts a hand, ink on the fingers.'
         },
         topics: {
-          spectacles: { label: 'Her glasses', nouns: 'glasses, spectacles, round glasses', say: 'Mila pushes them up her nose. She says they are her second pair; the first went through the ice a mile out, and she walked the rest of the way by the shape of the lamplight.' },
-          ink: { label: 'The ink on her fingers', nouns: 'ink, fingers, ink stains, hands', say: 'Mila looks at her fingers. She says the ink never quite comes off, and that on her side they can tell a cipher clerk by her hands across a room.' },
-          counting: { label: 'Counting', nouns: 'counting, count, numbers, sums, arithmetic', say: 'Mila says she counts things when she is frightened, and that she has been counting a great deal this week. Forty-one steps from the door to the window. Eleven lamps along the embankment. One radiator, very hot.' },
-          home: { label: 'Home', nouns: 'home, family, mother, far side, east bank, your side', secret: 1, deflect: 'Mila says she does not talk about home yet, and that when she does she would like it to be somewhere warmer.', say: 'Mila says her apartment on the far side had a window over a bakery, and that she misses the smell of bread at five in the morning more than she expected to miss anything.' },
-          skating: { label: 'Skating', nouns: 'skating, skates, skate, ice skating', secret: 1, deflect: 'Mila smiles, very slightly, and says that is a long story.', say: 'Mila admits, almost laughing, that she has never been able to skate. All her childhood the river froze every winter, and she sat on the bank and watched. She walked a mile of ice in the dark instead, which she says is not the same thing at all.' }
+          spectacles: { label: 'Her glasses', nouns: 'glasses, spectacles, round glasses', say: 'Mila pushes them up her nose.\n@mila: These are my second pair. The first went through the ice a mile out. I walked the rest of the way by the shape of the lamplight.' },
+          ink: { label: 'The ink on her fingers', nouns: 'ink, fingers, ink stains, hands', say: 'Mila looks at her fingers.\n@mila: The ink never quite comes off. On my side they can tell a cipher clerk by her hands, across a room.' },
+          counting: { label: 'Counting', nouns: 'counting, count, numbers, sums, arithmetic', say: '@mila: I count things when I’m frightened. I’ve been counting a great deal this week. Forty-one steps from the door to the window. Eleven lamps along the embankment. One radiator, very hot.' },
+          home: { label: 'Home', nouns: 'home, family, mother, far side, east bank, your side', secret: 1, deflect: '@mila: I don’t talk about home yet. When I do, I’d like it to be somewhere warmer.', say: '@mila: My apartment on the far side had a window over a bakery. I miss the smell of bread at five in the morning more than I expected to miss anything.' },
+          skating: { label: 'Skating', nouns: 'skating, skates, skate, ice skating', secret: 1, deflect: 'Mila smiles, very slightly.\n@mila: That’s a long story.', say: 'Mila is almost laughing.\n@mila: I’ve never been able to skate. All my childhood the river froze every winter, and I sat on the bank and watched. I walked a mile of ice in the dark instead. It isn’t the same thing at all.' }
         }
       },
 
@@ -1201,34 +1201,34 @@
         dislikes: 'tobacco',
         smell: 'cold wool and a faint, old-fashioned shaving soap',
         height: 'a head taller than you, stooping a little',
-        self: 'Teodor says he is the man who talks through the bars, and has been for longer than he likes to count, and that he is good at it because he never forgets that the people on both sides are cold.',
-        weather: 'Teodor says it is always cold at the gate, whatever the season. He says it is something about the iron.',
+        self: '@teodor: I’m the man who talks through the bars. I have been for longer than I like to count. I’m good at it because I never forget that the people on both sides are cold.',
+        weather: '@teodor: It’s always cold at the gate, whatever the season. Something about the iron.',
         knows: {
-          konrad: 'Teodor says he knows the Bureau’s man by sight, as one does, and that they have never been introduced, which is the custom.',
-          feliks: 'Teodor says he remembers a porter at the Aurora with a white mustache, from long ago, and asks whether he is still there.',
-          dorota: 'Teodor says the Aurora was the best hotel in Velde when he was a young man, and he supposes it still is.',
-          ines: 'Teodor says he does not know the name.',
-          rosa: 'Teodor says he has heard there is still singing at the Blue Bar, and that he is glad.',
-          sasha: 'Teodor says there is a young man who photographs every exchange from the barrier, and that he always looks into the lens, because someone should.',
-          kasia: 'Teodor smiles. He says there is an old woman with a brazier on the embankment who has never once failed to be there, and that he lifts his hat to her across the ice.',
-          emil: 'Teodor says a bookseller on the West bank keeps up a correspondence across the river that is older than most of the sentries, and that he has always let it through.',
-          pavel: 'Teodor says he rode the Number Four once, long ago, when it went across, and that the driver was a young man then.',
-          mila: 'Teodor says he was told to find her, and leaves it there.'
+          konrad: '@teodor: I know the Bureau’s man by sight, as one does. We have never been introduced. That is the custom.',
+          feliks: '@teodor: I remember a porter at the Aurora with a white mustache, from long ago. Is he still there?',
+          dorota: '@teodor: The Aurora was the best hotel in Velde when I was a young man. I suppose it still is.',
+          ines: '@teodor: I don’t know the name.',
+          rosa: '@teodor: I’ve heard there is still singing at the Blue Bar. I’m glad.',
+          sasha: '@teodor: There’s a young man who photographs every exchange from the barrier. I always look into the lens. Someone should.',
+          kasia: 'Teodor smiles.\n@teodor: There’s an old woman with a brazier on the embankment who has never once failed to be there. I lift my hat to her across the ice.',
+          emil: '@teodor: A bookseller on the West bank keeps up a correspondence across the river that is older than most of the sentries. I have always let it through.',
+          pavel: '@teodor: I rode the Number Four once, long ago, when it went across. The driver was a young man then.',
+          mila: '@teodor: I was told to find her.\nHe leaves it there.'
         },
         gift: {
-          book: { say: 'Teodor looks at the book through the bars with real longing, and says that books go across on the exchange list or not at all, and that this one is not on the list. He says it kindly, as if it were his fault.', att: 4, keep: false },
-          tea: { say: 'Teodor smiles and says it is a kind thought, and that tea through iron bars goes cold before it arrives. He warms his hands on the idea instead.', att: 4, keep: false },
-          '*': { say: 'Teodor shakes his head gently and says the sentries are very particular about anything passing through the bars, and that he would not want you to get into trouble on his account.', att: 2, keep: false }
+          book: { say: 'Teodor looks at the book through the bars with real longing.\n@teodor: Books go across on the exchange list or not at all, and this one isn’t on the list.\nHe says it kindly, as if it were his fault.', att: 4, keep: false },
+          tea: { say: 'Teodor smiles.\n@teodor: It’s a kind thought. But tea through iron bars goes cold before it arrives.\nHe warms his hands on the idea instead.', att: 4, keep: false },
+          '*': { say: 'Teodor shakes his head gently.\n@teodor: The sentries are very particular about anything passing through the bars. I wouldn’t want you to get into trouble on my account.', att: 2, keep: false }
         },
         react: {
           thank: 'Teodor touches the brim of his hat.',
           wave: 'Teodor lifts his hand through the bars, very slightly, the way a man waves who has been told not to.'
         },
         topics: {
-          hat: { label: 'His hat', nouns: 'hat, brimmed hat, brim, soft hat', say: 'Teodor touches the brim. He says the hat has stood at the gate for most of the exchanges, and that he takes it off for the old people when they cross.' },
-          scarf: { label: 'His scarf', nouns: 'scarf, long scarf, muffler', say: 'Teodor says the scarf is gray because everything issued on his side is gray, and that he has worn it so long it has stopped being issued and become his.' },
-          iron: { label: 'The cold at the gate', nouns: 'cold, iron, standing, waiting, mornings', say: 'Teodor says one learns to stand at the gate the way a heron stands in a river: still, and on one foot at a time, and thinking about something else.' },
-          his_side: { label: 'His side', nouns: 'his side, east bank, far side, other side, over there', secret: 1, deflect: 'Teodor smiles and says the far side is very like this side, only facing the other way.', say: 'Teodor says his side has the same river and the same snow and the same old women selling chestnuts, and that the only difference he has ever found, in all these years, is which way the people look when they stand on the bank.' }
+          hat: { label: 'His hat', nouns: 'hat, brimmed hat, brim, soft hat', say: 'Teodor touches the brim.\n@teodor: This hat has stood at the gate for most of the exchanges. I take it off for the old people when they cross.' },
+          scarf: { label: 'His scarf', nouns: 'scarf, long scarf, muffler', say: '@teodor: It’s gray because everything issued on my side is gray. I’ve worn it so long it has stopped being issued and become mine.' },
+          iron: { label: 'The cold at the gate', nouns: 'cold, iron, standing, waiting, mornings', say: '@teodor: One learns to stand at the gate the way a heron stands in a river. Still, and on one foot at a time, and thinking about something else.' },
+          his_side: { label: 'His side', nouns: 'his side, east bank, far side, other side, over there', secret: 1, deflect: 'Teodor smiles.\n@teodor: The far side is very like this side. Only facing the other way.', say: '@teodor: My side has the same river, and the same snow, and the same old women selling chestnuts. The only difference I have ever found, in all these years, is which way the people look when they stand on the bank.' }
         }
       }
     },
@@ -1317,6 +1317,237 @@
       the_gate: { of: 'iron', size: [1200, 20, 400], kg: 8000 },
       spyglass: { of: 'brass', size: [90, 10, 150], kg: 7 },
       mill_wheel: { of: 'wood', size: [500, 150, 500], kg: 4000 }
+    },
+    // the places, services and doings of Velde that anyone here can be asked about (keepers-world.js: loreOf)
+    lore: {
+      velde: {
+        nouns: 'velde, the city, city, old velde, old town, the old town',
+        say: '@{who}: Velde is an old city with the Aul frozen down the middle, one bridge across it, and a gate in the bridge. Most people here have somebody on the other side.',
+        by: {
+          feliks: '@feliks: Velde was one city when I was a bellboy. It’s two now, but the trams still stop at the same corners and the hotel still faces the river. One keeps to what stays.',
+          dorota: '@dorota: In Velde, dear, everyone is very patient. We have had a great deal of practice.',
+          ines: '@ines: From the top floor I can hear both halves of Velde at once: church bells through the window, and the far bank through the headphones. Some nights they’re playing the same tune.',
+          rosa: '@rosa: Velde used to be one city with one set of songs, darling. Now it’s two cities, and they both still want the old ones.',
+          sasha: '@sasha: Velde is the most photographed city nobody ever visits. Every service on both banks has an album of it, and none of them got the light right.',
+          kasia: '@kasia: Seventy winters in Velde, every one of them on this bank. I never wanted to leave it. I only wanted the other half back.',
+          pavel: '@pavel: Velde is thirty-one years of rails to me. I know it by its points: which stick, which squeal, and which are a disgrace.',
+          teodor: '@teodor: Velde is one city. It only has two governments, one bridge, and a gate in the bridge.'
+        }
+      },
+      velde_west: {
+        nouns: 'velde west, west, west bank, the west bank, this bank, this side, west velde',
+        say: '@{who}: Velde West is this bank: the station, the old town, Castle Hill and the Aurora, all of it looking across the ice at the other half.',
+        by: {
+          mila: '@mila: In the cipher bureau, Velde West was two words at the top of a file. Now it’s snow and trams and people who look at the far bank when they think nobody is watching.',
+          kasia: '@kasia: The West bank is mine, every cobble of it. I’ve sat on it for thirty winters, and I’ll be buried in it, facing the river.',
+          teodor: '@teodor: I used to come over to the West bank on Sundays, when it was only the other end of the bridge. It’s just there, past these bars. It might as well be the moon.'
+        }
+      },
+      far_bank: {
+        nouns: 'far bank, the far bank, east bank, the east bank, east velde, far side, the far side, other side, the other side, east, over there',
+        say: '@{who}: The far bank? A mile of white away: warehouses along the water, the old customs house, and the Directorate’s sentries at their end of the bridge. Close enough to see, and no closer.',
+        by: {
+          ines: [{ if: 'ines_truth', say: '@ines: My mother is over there. She cleans the broadcasting house at night, and some nights the tune at the end is hers.' }, '@ines: The far bank comes in clearest after midnight, when the snow is down. I know its voices better than I know my neighbors’.'],
+          dorota: '@dorota: Everyone in Velde has someone on the other side, dear. One learns not to say who.'
+        }
+      },
+      aul: {
+        nouns: 'aul, the aul, river aul, the river aul, river, the river, frozen river, ice, the ice',
+        say: '@{who}: The Aul freezes from bank to bank by the new year, a foot thick, and groans all night like an old house. Nobody in Velde goes out on it alone, and nobody goes out on it unroped.',
+        by: {
+          konrad: [{ if: 'konrad_briefed', say: '@konrad: A mile of ice, in the dark, alone, without a rope. The Aul has drowned better-equipped people than her. She is either very lucky or very good, and I hope it’s the second.' }, '@konrad: The Aul is a wall that thinks it’s a river. Every January it thinks it’s a road, and somebody always believes it.'],
+          kasia: '@kasia: The Aul and I have sat facing each other for thirty winters. It groans and I don’t. Every one it ever took went out on it alone.',
+          mila: '@mila: A mile of it, in the dark. It talks the whole way, under your feet, like a door in an empty house. I counted my steps so I wouldn’t listen.',
+          teodor: '@teodor: When I was young the Aul was only a river. We swam in it in summer from both banks, and nobody asked which.'
+        }
+      },
+      mill_island: {
+        nouns: 'mill island, the island, island, boathouse, the boathouse, old boathouse, mill wheel, the mill',
+        say: '@{who}: Mill Island is a spit of land in the middle of the Aul: a ruined mill wheel frozen into the ice, and an old boathouse. In winter you can walk to it along the marker poles, roped.',
+        by: {
+          kasia: '@kasia: Mill Island belongs to nobody, halfway across. The boatmen used to sit in that boathouse and watch the ice. You walk the poles to get there, and you walk them roped.',
+          mila: [{ if: 'plan', say: '@mila: From the boathouse on Mill Island you can see both banks at once. My father kept a telescope there, trained on the river. If anyone answers our lamps, that’s where you’ll see it.' }, '@mila: I passed it in the dark: a black hump in the ice and a broken wheel. I didn’t stop. You don’t, out there.']
+        }
+      },
+      linden_bridge: {
+        nouns: 'linden bridge, the linden bridge, bridge, the bridge, gate, the gate, bridge gate, gate on the bridge',
+        say: '@{who}: The Linden Bridge had lindens all along its railings once. Now it has a gate in the middle and sentries at both ends, and the gate opens for a few minutes at first light, a few times a year.',
+        by: {
+          konrad: '@konrad: You can see it from my window: a gate in the middle, sentries at each end, and nothing crossing it most of the year. Then on exchange mornings, a few minutes of everything at once.',
+          rosa: '@rosa: There’s the bridge, darling, and there’s the song about the bridge. The song is sadder. Ask me for it some night when the bar is quiet.',
+          dorota: [{ if: 'confessed', say: '@dorota: We were to be married in the middle of it, at noon. I have looked at it from my window every day since.' }, 'Dorota glances toward the window.\n@dorota: One sees it from every room on the river side, dear. After a while one stops seeing it at all.'],
+          teodor: [{ if: 'confessed', say: '@teodor: We were to be married in the middle of it, at noon. I had the ring in my pocket. I have it still.' }, '@teodor: I have stood in the middle of this bridge on every exchange morning for fifteen years, and never once crossed it.'],
+          mila: '@mila: Nobody uses it. I walked the ice instead, with the gate lit up off to my left the whole way, like a shop window nobody is allowed into.'
+        }
+      },
+      linden: {
+        nouns: 'linden, lindens, linden tree, linden trees, the linden, great linden, the great linden',
+        say: '@{who}: The lindens? They stood all along the bridge once, and the biggest in Velde stood in the square. It was cut down the winter the bridge closed. There’s only the one left now, in a little yard on the way up from the station.',
+        by: {
+          dorota: [{ if: 'confessed', say: '@dorota: They named me for the bridge, I suppose. Somebody over there has a long memory.' }, '@dorota: The lindens on the bridge flowered every June, dear, and the whole river smelled of honey. Nobody under fifty remembers it.'],
+          mila: '@mila: LINDEN. Fifteen years of reports in a file, a call sign in five windows, and a name only the Negotiator knows. Not for much longer.'
+        }
+      },
+      linden_square: {
+        nouns: 'linden square, the square, square, linden stump, the stump, stump',
+        say: '@{who}: Linden Square is the heart of old Velde: the café with the hunter on its clock, the bookshop, the cathedral, the tram stop, and the stump of the great linden in its iron fence.',
+        by: {
+          feliks: '@feliks: Linden Square was named for its tree, and the tree was cut down the winter the bridge closed. They fenced the stump anyway, as if it might change its mind.',
+          pavel: '@pavel: Linden Square, second stop. I ring the bell at the stump, for luck. Nobody ever told me whose.',
+          mila: [{ if: 'ch>=4', say: '@mila: I’ve seen it now, at seven in the morning with my hair wet and my heart going. It’s smaller than on my father’s postcards, and the tree is gone.' }, '@mila: I’ve only seen it on my father’s old postcards: a square with a great tree in the middle.'],
+          teodor: '@teodor: There was a linden in that square as wide as a cart. I’m told it’s a stump now. I didn’t ask who cut it.'
+        }
+      },
+      market_hall: {
+        nouns: 'market hall, the market hall, market, the market',
+        say: '@{who}: Market Hall is iron and glass and onions, with stalls out in the snow and a tram stop on the corner. Half of Velde West goes through it before nine.',
+        by: {
+          pavel: '@pavel: Market Hall corner: the worst points on the line and the best passengers. That’s where the goat got on.',
+          kasia: '@kasia: On market days I take my brazier up to the market and charge more. Don’t ask why. I set the price.',
+          mila: '@mila: I don’t know this side’s markets. On ours you queue for an hour to be told there are no onions.',
+          teodor: '@teodor: Is Market Hall still standing? I bought hot chestnuts on its corner as a boy, from a girl with a very sharp tongue.'
+        }
+      },
+      terminus: {
+        nouns: 'field terminus, terminus, the terminus, end of the line, tessel field, the field, field, airfield, the airfield, field gate, mail plane, the mail plane, plane',
+        say: '@{who}: Field Terminus is the end of the tram line, out at Tessel Field where the mail plane comes down. There is nothing else out there but snow and a fence.',
+        by: {
+          pavel: '@pavel: Field Terminus, end of the line: a loop of rail, a tin roof and the airfield fence. I turn her round, eat my onion, and back we go.',
+          mila: [{ if: 'ch>=4', say: '@mila: I rode the tram out to it at five in the morning and back again, and never got off. The plane goes from there at eight.' }, '@mila: The plane goes from out there, Konrad says. I haven’t seen it. I haven’t seen anything on this side but ice and this room.']
+        }
+      },
+      number_four: {
+        nouns: 'number four, the number four, number 4, tram four, tram no 4, tram 4, no 4, tram, the tram, night tram, the night tram, trams',
+        say: '@{who}: The Number Four runs all night and all day: out to the field, Linden Square, Market Hall, and round again. The same driver has had it for thirty years, and he has never once been early.',
+        by: {
+          dorota: '@dorota: The Number Four used to run right across the bridge and back, dear. Now it goes round and round on this side, like the rest of us.',
+          rosa: '@rosa: The Number Four is my carriage home, darling: wooden benches, a stove the size of a hatbox, and a driver who knows all my songs.',
+          sasha: '@sasha: The Number Four is the only thing in Velde that comes when it says it will. I’ve photographed it in every weather. It never blinks.',
+          mila: [{ if: 'ch>=4', say: '@mila: I rode the whole loop at five in the morning, standing, with my eyes on the back window. The driver never asked me a thing. I could have kissed him.' }, '@mila: I’ve never ridden a tram on this side of the river.'],
+          teodor: '@teodor: The Number Four used to come all the way across and ring its bell in the middle of the bridge. On a still morning I can hear it at the bridge road, and I still listen for the bell.'
+        }
+      },
+      tram_lines: {
+        nouns: 'snow on the tram lines, tram lines, the tram lines',
+        say: '@{who}: An old waltz, from before the bridge closed. Rosa sings it at the Blue Bar most nights, sooner or later.',
+        by: {
+          rosa: [{ if: 'clue:rosa_songs', say: '@rosa: Second in the order, the drop in the cathedral is clear. Fourth, it isn’t. The rest of the time it’s only a waltz, and a very pretty one.' }, '@rosa: Ah, that one. A waltz about a girl who misses the last tram on purpose. Everybody in Velde knows the tune, and nobody knows the second verse.'],
+          mila: '@mila: I don’t know the words. But I think it’s the one my father used to whistle; I’ve heard it through the floor.'
+        }
+      },
+      morse: {
+        nouns: 'morse, morse code, telegraph code, dots and dashes, dots, dashes',
+        say: '@{who}: Dots and dashes? Every post-office clerk in Velde can read it in their sleep. The rest of us know three letters of it, and hope we never need them.',
+        by: {
+          ines: '@ines: I could take down Morse in my sleep, and at the post office I sometimes did. It’s the one language both banks still speak exactly the same.',
+          dorota: [{ if: 'confessed', say: '@dorota: I learned it from a lamp, one letter a night, that first winter.' }, '@dorota: Dots and dashes? I’m afraid I never learned, dear. My husband sent the telegrams.'],
+          mila: '@mila: I read it the way you read print. In the cipher bureau they teach it to you before they show you where the canteen is.'
+        }
+      },
+      aurora: {
+        nouns: 'aurora, the aurora, hotel aurora, the hotel aurora, hotel, the hotel',
+        say: '@{who}: The Aurora is the grand old hotel on the embankment: five stories of cream stone, iron balconies, and the best view in Velde of a gate nobody can use.',
+        by: {
+          ines: '@ines: I practically live on its top floor. It creaks all night. I’ve learned which creaks are the radiators and which are Feliks.',
+          pavel: '@pavel: The Aurora sends me its late guests at the Market Hall corner, and never once a drunk. That’s the porter’s doing, and the lady’s.',
+          teodor: [{ if: 'confessed', say: '@teodor: I have looked across at its windows every night for forty years. Some nights they looked back.' }, '@teodor: I haven’t set foot in the Aurora since I was a young man. From the far bank it looks just the same. Hotels don’t age the way people do.'],
+          mila: '@mila: Fifty-one rooms and one porter, and I’ve seen exactly one of them. It’s warm. After the ice, that is all I ask of a building.'
+        }
+      },
+      aurora_travel: {
+        nouns: 'aurora travel, travel, travel agency, the travel agency, travel office',
+        say: '@{who}: Aurora Travel has the top floor of the hotel: a counter, a poster of a blue sea, and brochures for places nobody in Velde can go. Nobody has bought a ticket there in years.',
+        by: {
+          feliks: '@feliks: Aurora Travel has the top floor. Mr. Konrad’s visitors mostly use the back stairs, and I don’t ask where they’re traveling.',
+          ines: '@ines: I’m next door to it. Nobody has ever come up those stairs to buy a holiday. If anyone did, I think Konrad would sell them one, just to see what happened.',
+          emil: '@emil: A travel agency in a city nobody may leave. I have always admired the nerve of it.',
+          mila: '@mila: A travel agency that sells no travel. We have one exactly like it on our side. I expect they read each other’s brochures.'
+        }
+      },
+      blue_bar: {
+        nouns: 'blue bar, the blue bar, bar, the bar',
+        say: '@{who}: The Blue Bar is off the Aurora’s lobby: a zinc counter, a piano with burns on the lid, and Rosa singing the old songs.',
+        by: {
+          emil: '@emil: I go once a year, on my birthday, and ask for one song. I have never once managed to stay to the end of it.',
+          dorota: '@dorota: The bar was my husband’s favorite room. I don’t go in, dear. I listen from the door.',
+          sasha: '@sasha: The Blue Bar is where I sleep when I can’t face the walk home. The end stool is mine. Rosa charges rent in prints.',
+          mila: '@mila: I’ve only heard it, through the floor of room nine. Someone down there sings the old songs very well.',
+          teodor: [{ if: 'confessed', say: '@teodor: I took her dancing there, the summer before, and trod on her feet all evening. She said it didn’t matter.' }, '@teodor: I knew the Blue Bar when I was young. It was blue then too, and somebody was always singing.']
+        }
+      },
+      winter_salon: {
+        nouns: 'winter salon, the winter salon, salon, the salon, salon windows, five windows',
+        say: '@{who}: The Winter Salon is the long room off the Aurora’s lobby, with five tall windows on the river. It’s shut from the first frost to the thaw; it can’t be heated.',
+        by: {
+          dorota: [{ if: 'confessed', say: 'Dorota looks down at her hands.\n@dorota: Five windows, five lamps, and one lamp answering. It was the only room in the house where I was still nineteen.' }, '@dorota: The Winter Salon? We shut it from the first frost until the thaw, dear; it can’t be heated. My husband gave dances in it, in the spring.'],
+          feliks: '@feliks: The Winter Salon is shut for the season. Madam keeps that key herself, on her own ring. She always has.',
+          mila: [{ if: 'ch>=4', say: '@mila: The room with LINDEN’s lamps. I watched its light on the snow from my window, the night I ran.' }, '@mila: I don’t know the room. I’ve been in this house two nights, and most of that behind a bolted door.']
+        }
+      },
+      castle_hill: {
+        nouns: 'castle hill, the hill, hill, castle park, the park, park, castle, the castle, observatory, the observatory, the old observatory',
+        say: '@{who}: Castle Hill is behind the cathedral: a grassy mound where the castle was, a frozen pond, and the old observatory on top, shut since the bridge closed.',
+        by: {
+          feliks: '@feliks: There’s nothing up Castle Hill now but snow and the old observatory, shut these forty years. I used to go up there as a boy. Boys go everywhere.',
+          emil: '@emil: A mound where the castle was, a pond, and the old observatory, shut since the bridge closed. The man who kept it is my opponent in the window. He writes that he misses the view.',
+          mila: [{ if: 'ch>=4', say: '@mila: My father’s hill. I grew up looking at his dome through a telescope from the wrong bank, and this week I finally sat under it.' }, '@mila: My father’s hill. I grew up looking at his old dome through a telescope from the wrong bank.']
+        }
+      },
+      directorate: {
+        nouns: 'directorate, the directorate, cipher bureau, the cipher bureau, directorate man',
+        say: '@{who}: The Directorate runs the far bank: its sentries at the other end of the bridge, its radio, and the man who talks through the bars. Over here one doesn’t say its name very loudly.',
+        by: {
+          konrad: [{ if: 'konrad_briefed', say: '@konrad: The Directorate is everything on the far side of the bars: the sentries, the radio, the cipher bureau she walked out of. It wants her back, and it is very patient.' }, '@konrad: The Directorate is everything on the far side of the bars. It is very patient. So am I.'],
+          dorota: [{ if: 'confessed', say: '@dorota: The Directorate let one letter a year come across, and asked for nothing but gossip in return. Only gossip, I told myself. For fifteen years.' }, '@dorota: The Directorate is the other side’s business, dear, and I have quite enough of my own.'],
+          mila: '@mila: Six years in its cipher bureau. It isn’t cruel, mostly. It’s thorough, which is worse. It will be looking for me in every street on this bank.',
+          teodor: [{ if: 'confessed', say: '@teodor: The Directorate found out what I had on this side of the river, and asked me to use it. I told myself it was the price of a letter a year.' }, '@teodor: The Directorate employs me to stand at this gate and be reasonable. It is not, itself, a reasonable employer.']
+        }
+      },
+      bureau: {
+        nouns: 'bureau, the bureau, bureau man, bureau’s man, the bureau’s man',
+        say: '@{who}: The Bureau is this side’s service: the people who listen to radios and open letters and never say so. Nobody here admits to working for it, and everybody knows somebody who does.',
+        by: {
+          konrad: [{ if: 'konrad_briefed', say: '@konrad: The Bureau sent one of you and pays for this floor. It listens to every radio in Velde West and searches every courier, and for fifteen years that has not been enough.' }, '@konrad: The Bureau pays for this floor and asks me what I see, and I tell it. That is the whole arrangement.'],
+          ines: '@ines: The Bureau pays me to log the far bank, and someone there checks my spelling. I’ve never met anyone from it but Konrad, and I’m not sure he counts.',
+          sasha: '@sasha: The Bureau keeps an album of everybody in Velde West. I’ve never seen it, but I’d bet my best lens the lighting is terrible.',
+          mila: '@mila: The Bureau listens to radios and searches couriers, and LINDEN has walked past both for fifteen years. That’s why I asked for the Signals Office too. One service is a door. Two make a lock.',
+          teodor: '@teodor: The Bureau sends its man to the other side of these bars, and my side sends me. We have never been introduced, and we know each other’s coughs.'
+        }
+      },
+      signals_office: {
+        nouns: 'signals office, the signals office, signals, the signals, signals service',
+        say: '@{who}: The Signals Office? Wires and codes and chalk marks, they say. Nobody here knows much more than that, and nobody asks.',
+        by: {
+          konrad: [{ if: 'konrad_briefed', say: '@konrad: The Signals Office reads wires and the Bureau reads people, and each of us thinks the other is a hobby. She asked for both of us. She was right to.' }, '@konrad: The Signals Office reads wires and the Bureau reads people. Each of us thinks the other is a hobby. Tonight we are going to be very polite.'],
+          mila: '@mila: The Signals Office reads codes, so I thought it would understand me. Then I thought that’s exactly what LINDEN would expect. So: both.'
+        }
+      },
+      miss_mila: {
+        nouns: 'miss mila',
+        say: '@{who}: If you mean the young woman in room nine, she’s Konrad’s guest. Konrad’s guests are Konrad’s business.',
+        by: {
+          feliks: [{ if: 'ch>=2', say: 'Feliks looks at his hands.\n@feliks: Wherever Miss Mila is, I hope she’s warm. That’s all I’ll say, and all I can.' }, '@feliks: Miss Mila is a guest of the house, and the house looks after its guests. She takes her tea without sugar, and she doesn’t eat enough.'],
+          mila: '@mila: Nobody has called me miss since school. Feliks does it so I’ll feel safe. It works, a little.',
+          konrad: '@konrad: Feliks calls her that. To me she is the most valuable person in this city, and the least safe.',
+          teodor: '@teodor: I was told to find her.\nHe leaves it there.'
+        }
+      },
+      bronislawa: {
+        nouns: 'bronis, bronisława, bronislawa, bronislava',
+        say: '@{who}: Bronisława? I don’t know anyone by that name.',
+        by: {
+          rosa: 'Rosa narrows her eyes.\n@rosa: Nobody has called me that since my christening, darling, and the priest only got away with it because he was holding me over water.'
+        }
+      },
+      apollo: {
+        nouns: 'apollo theater, the apollo theater, apollo theatre, apollo, the apollo, the old apollo',
+        say: '@{who}: The old Apollo? A music hall, before the bridge closed: feathers, a chorus line, and stars painted on the ceiling. It sells furniture now.',
+        by: {
+          kasia: 'Kasia points her tongs at you.\n@kasia: Never heard of it. And if I had, I wouldn’t tell you twice.',
+          teodor: '@teodor: The Apollo! I saw a revue there the summer before. The chorus had the best legs on either bank, and knew it.',
+          mila: '@mila: I don’t know it. My father never wrote about theaters. Only stars.'
+        }
+      }
     },
     eggs: [
       { say: ['look for bugs', 'search for bugs', 'check for bugs', 'look for microphones', 'search for microphones', 'sweep the room'], text: 'You look for a microphone in all the obvious places, under things and behind things. If there is one, it is better hidden than you are. In Velde you assume it is there anyway, and lower your voice.' },

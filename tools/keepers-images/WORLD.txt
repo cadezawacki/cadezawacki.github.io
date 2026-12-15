@@ -1,0 +1,746 @@
+THE KEEPERS OF FORGOTTEN THINGS — THE OPEN WORLD’S THINGS
+718 images: 691 things, 27 pictures (practice 57, ambry 129, linden 122, aurelia 95, vigil 62, deadair 90, beacon 65, numbers 98)
+
+Style for all of them: a hand-painted storybook illustration, ink line and soft watercolor or gouache, muted period colors,
+gentle light from one side; grounded and a little melancholy, never cartoonish or glossy. No words or lettering in a
+picture unless its line asks for them, no borders, no signatures. Every story keeps its own era and palette (under its heading).
+
+  Things    <story>/things/<id>.png         1024×1024, the object alone, seen a little from above, transparent background
+  Pictures  <story>/pictures/<id>.png       1440×1080, the photograph or painting itself, seen flat and filling the frame
+
+A prompt for any line: the style above, then the story’s palette (its heading), then the line’s description.
+Keep each file in its story’s folder, as named. tools/keepers-images/build.py puts them into the game.
+
+== Practice Night — cozy detective office on a rainy evening, mid-century; warm lamplight, green and cream
+practice/things/w_archive_casebook.png — casebook: A green clothbound index to the box files, in Mabel’s green ink, one line to every case since the beginning.
+practice/things/w_archive_hat.png — bowler hat: A lost bowler hat on a box file, with a tag that says NUMBER 4 TRAM — 1994. It has waited thirty years and is in no hurry.
+practice/things/w_archive_ink.png — bottle of green ink: A square bottle of green ink on the end of a shelf, for labeling box files. About a third left.
+practice/things/w_archive_magnifier.png — magnifier: A big brass-rimmed magnifier on a hook by the shelves, for Mabel’s old cases and other people’s handwriting.
+practice/things/w_archive_mop.png — mop: A mop leaning against the wall by the bucket, its head gone gray and stiff. Somebody meant to mop up, once.
+practice/things/w_archive_steps.png — library steps: A little set of wooden library steps, for the top shelves.
+practice/things/w_front_bands.png — rubber bands: A tangle of rubber bands, brown and red, some of them older than you.
+practice/things/w_front_chair.png — swivel chair: Mabel’s swivel chair, with a cushion she embroidered herself: a lamp, and the word PATIENCE.
+practice/things/w_front_inkwell.png — inkwell: A squat glass inkwell of green ink, with a crust of forty years round the neck.
+practice/things/w_front_mac.png — mackintosh: Mabel’s fawn mackintosh, very small, with a bus ticket in every pocket.
+practice/things/w_front_mints.png — tin of mints: A small tin of strong peppermints, half full. The lid says EXTRA STRONG, and means it.
+practice/things/w_front_pens.png — three pens: Three fountain pens, all of them filled with green ink. Mabel says black ink is for undertakers.
+practice/things/w_front_scarf.png — knitted scarf: A long knitted scarf in green and cream, with one row in the middle where whoever knitted it changed their mind about the color.
+practice/things/w_front_stubs.png — pencil stubs: A fistful of pencil stubs, each sharpened down to the last inch. Mabel throws nothing away.
+practice/things/w_front_teacup.png — cold cup of tea: A cup of tea that Mabel poured at five, forgot at five past, and will find at midnight with genuine surprise. There is a skin on it.
+practice/things/w_front_toast.png — toast rack: A silver toast rack on the end of the counter, with one cold triangle of toast still standing in it, guarding nothing.
+practice/things/w_front_toffees.png — bag of toffees: A paper bag of butter toffees, each in its own twist of wax paper, with GUS on the bag in green ink.
+practice/things/w_kitchen_apron.png — apron: A flowered apron on a hook behind the door, dusted with flour down the front in the exact shape of Mabel.
+practice/things/w_kitchen_coin.png — old coin: An old coin worn almost smooth, older than the dresser. The face on it might be anybody’s.
+practice/things/w_kitchen_cozy.png — knitted cozy: A knitted teapot cozy in the shape of a hen, with a red wool comb. It has seen things.
+practice/things/w_kitchen_grater.png — grater: A tin box grater with a fine side still yellow with lemon zest.
+practice/things/w_kitchen_jug.png — milk jug: A little white milk jug with a blue band, one of a whole family of jugs on the dresser, and the only one that pours without dribbling.
+practice/things/w_kitchen_recipes.png — recipe book: A fat recipe book with a split spine, stuffed with cuttings, held shut with a rubber band. The handwriting inside changes halfway through, from a mother’s to a daughter’s.
+practice/things/w_kitchen_rinds.png — squeezed lemon halves: Four squeezed lemon halves on a saucer by the sink, zested down to the white. Somebody has been baking, and has not tidied up yet.
+practice/things/w_kitchen_spoon.png — wooden spoon: A wooden spoon worn flat on one side from forty years of stirring clockwise. Mabel says anticlockwise ruins a sponge.
+practice/things/w_kitchen_teapot.png — brown teapot: A fat brown teapot with a chip on the spout, warmed and waiting. Mabel will make the tea. Mabel always makes the tea.
+practice/things/w_kitchen_towel.png — dish towel: A linen dish towel with a map of the seaside printed on it, faded almost to nothing.
+practice/things/w_lodge_blotter.png — blotter: A green blotter crossed with the ghosts of a thousand signatures, every one of them GUS.
+practice/things/w_lodge_bowl.png — water bowl: A dented tin water bowl with BISCUIT painted on the side, mostly licked off.
+practice/things/w_lodge_box.png — lost property box: A cardboard box under the desk marked LOST PROPERTY — SMALL, full of the things people leave behind: a rattle, one earring, a book of stamps with none left.
+practice/things/w_lodge_chair.png — porter’s chair: A wooden chair with arms, shaped by twenty-two years of Gus into a chair that fits only Gus.
+practice/things/w_lodge_coat.png — old coat: An old porter’s overcoat lining the dog basket, its brass buttons long since cut off. It belongs, in every way that matters, to Biscuit now.
+practice/things/w_lodge_flashlight.png — flashlight: A heavy rubber flashlight, for the rounds. It has been dropped down the stairwell twice and works better for it.
+practice/things/w_lodge_glove.png — gray glove: A single knitted glove, gray, with a hole in the thumb. Its partner is out there somewhere, on a tram.
+practice/things/w_lodge_kettle.png — little kettle: Gus’s own little kettle, on a gas ring of his own. He says Mabel’s tea is too strong for a working man, and makes his own, which is stronger.
+practice/things/w_lodge_leash.png — leash: A leather dog leash, coiled on the corner of the desk, still a bit wet from the nine o’clock walk.
+practice/things/w_lodge_ledger.png — ledger: The porter’s ledger, where every visitor and delivery is written in Gus’s careful capitals.
+practice/things/w_lodge_mug.png — mug: A big mug with WORLD’S OKAYEST PORTER on it, a present from Mabel, which Gus pretends to find insulting and has used every night for eleven years.
+practice/things/w_lodge_newspaper.png — evening paper: The evening paper, folded open at the crossword, with eleven of the clues done in careful capitals and one answer crossed out angrily.
+practice/things/w_lodge_pencil.png — pencil: A carpenter’s pencil, flat so it will not roll, sharpened with a penknife to a point you could sew with.
+practice/things/w_lodge_sandwich.png — cheese sandwich: A cheese sandwich in a tin, cut into four, with one quarter gone already. Gus’s midnight supper, started early.
+practice/things/w_lodge_ticket.png — tram ticket: An old tram ticket, pressed flat and kept, for the number 9, punched at the first stop and never at the last.
+practice/things/w_sorting_ball.png — rubber ball: A red rubber ball, chewed nearly square, from the pigeonhole marked BISCUIT. It is the only post Biscuit has ever had.
+practice/things/w_sorting_bin.png — wastepaper basket: A wicker wastepaper basket under the table, full of string ends and torn brown paper.
+practice/things/w_sorting_calendar.png — calendar: A calendar from a firm of piano movers, a month behind, with a picture of a lighthouse.
+practice/things/w_sorting_cartons.png — cardboard boxes: A stack of flattened cardboard boxes against the wall, waiting to be folded into parcels. Every one of them once held something else: soap, tinned peaches, a typewriter.
+practice/things/w_sorting_inkpad.png — ink pad: A tin ink pad, purple, very nearly dry.
+practice/things/w_sorting_labels.png — gummed labels: A sheet of gummed labels, half of them gone. The rest are printed THE LAMPLIGHT OFFICE and nothing else.
+practice/things/w_sorting_loaf.png — half a loaf: Half a loaf of brown bread in a paper bag, at the far end of the table. Somebody’s supper, or somebody’s breakfast, set down and forgotten.
+practice/things/w_sorting_oldstamp.png — foreign stamp: A small foreign stamp with a blue bird flying over a green sea. Somebody soaked it off an envelope once, meaning to keep it, and then did not.
+practice/things/w_sorting_postbag.png — postbag: An old canvas postbag with a leather strap, hanging on a peg by the stair. THE LAMPLIGHT OFFICE is stenciled on the flap, nearly worn away.
+practice/things/w_sorting_ruler.png — wooden ruler: A wooden ruler marked in centimeters, with a notch near thirty where somebody used it to lever open a tin.
+practice/things/w_sorting_scales.png — letter scales: A pair of brass letter scales with a little pan and a dial that goes up to two kilos. Every parcel that leaves the office is weighed on them, and argued over.
+practice/things/w_sorting_scissors.png — scissors: A heavy pair of scissors, tied to the table leg with a length of twine, so they cannot wander off. They have wandered off before.
+practice/things/w_sorting_stamp.png — rubber stamp: A rubber date stamp with a wooden handle. It is set to tomorrow, which is how the sorting room likes it.
+practice/things/w_sorting_twine.png — ball of twine: A fat ball of hairy brown twine on the table, with its loose end tucked in like a sleeping animal.
+practice/pictures/w_archive_photo.png — old photograph: A photograph of a young woman with a cloud of dark hair and a cardigan with every pocket full, laughing at something outside the picture, in the doorway of this very office.
+
+== The Keepers of Forgotten Things — a storybook village that is on no map, early 1900s; misty, mossy stone, warm windows
+ambry/things/w_attic_dummy.png — dressmaker’s dummy: A dressmaker’s dummy in faded canvas, standing in a corner like somebody waiting to be asked to dance.
+ambry/things/w_attic_jacks.png — jacks: Five little six-pointed jacks, tin, painted once in five colors. The ball they went with has long since rolled off to wherever balls go.
+ambry/things/w_balloon_loft_balloon_log.png — balloon log: A logbook with a balloon drawn on the cover, kept in pencil.
+ambry/things/w_balloon_loft_binoculars.png — binoculars: A pair of field glasses in a battered case, for when the telescope is too slow to find a balloon going over.
+ambry/things/w_balloon_loft_deck_chair.png — deck chair: A striped deck chair facing the view, sagging into the shape of a tall man who looks up a great deal.
+ambry/things/w_balloon_loft_goggles.png — spare goggles: A spare pair of aviator goggles on a nail, the leather cracked, the lenses scratched by a lot of looking up.
+ambry/things/w_balloon_loft_party_blower.png — party blower: A paper party blower with a feather on the end, from a birthday where a balloon got away.
+ambry/things/w_bandstand_folding_chair.png — folding chair: A wooden folding chair, unfolded, set at the edge of the bandstand facing out, as if someone sits here to listen to the chimes.
+ambry/things/w_bandstand_music_stand.png — music stand: A folding iron music stand, the only sign that there was ever a band. It holds no music.
+ambry/things/w_bandstand_sheet_music.png — sheet music: A single sheet of music for a brass band, folded in four, the cornet part, much rubbed out.
+ambry/things/w_birch_wood_bark_curls.png — curls of bark: Curls of fallen birch bark, pale as writing paper.
+ambry/things/w_birch_wood_marble.png — glass marble: A blue glass marble with a white twist frozen in the middle of it. Somebody lost this in a playground, once, and cried about it.
+ambry/things/w_book_row_handbill.png — handbill: A handbill pasted to a lamppost, curling at one corner.
+ambry/things/w_book_row_paperbacks.png — battered paperbacks: Paperbacks with cracked spines: a western, a romance with a nurse on the cover, a book of crosswords with every one done in pencil and then rubbed out again.
+ambry/things/w_bookbarn_bookmark.png — leather bookmark: A leather bookmark tooled with a pattern of oak leaves, worn soft. Somebody marked their place with this and never came back to it.
+ambry/things/w_bookbarn_clover.png — four-leaf clover: A dried four-leaf clover under a slip of paper: “Found in a book of hymns? No — a bus timetable, 1964. Somebody was very lucky, or very late.”
+ambry/things/w_bookbarn_hymnbook.png — hymnbook: A small black hymnbook with a label in Ansel’s tiny writing: “Pressed violet found at p. 211.” The violet is on the table; the hymnbook stays with it.
+ambry/things/w_bookbarn_loft_blotter.png — blotter: A blotter gone soft with years of elbows, covered in pencil doodles: owls, mostly, and arrows pointing at nothing in particular.
+ambry/things/w_bookbarn_loft_cardigan.png — spare cardigan: A brown cardigan on a hook, gone at the elbows, with a pencil in every pocket.
+ambry/things/w_bookbarn_loft_pencil.png — pencil: One of Ansel’s pencils, sharpened with a knife to a long point. It has teeth marks on the end.
+ambry/things/w_bookbarn_loft_pencil_jar.png — jar of pencils: A jam jar full of pencils, every one sharpened with a knife to a long, careful point.
+ambry/things/w_bookbarn_loft_reading_lamp.png — reading lamp: A brass reading lamp with a green shade, bent low over the desk like someone reading over your shoulder.
+ambry/things/w_bookbarn_loft_slippers.png — carpet slippers: Tartan carpet slippers, the left one worn through at the big toe. They have walked a great many miles round a very small loft.
+ambry/things/w_bookbarn_loft_wash_basin.png — tin basin: An enamel basin on a crate, with a sliver of soap and a folded towel. Ansel lived plainly.
+ambry/things/w_bookbarn_magnifier.png — magnifying glass: A big reading glass with a horn handle, for the small print at the bottom of things. Ansel uses it on the labels he writes.
+ambry/things/w_bookbarn_recipe.png — recipe: A recipe written on the back of a gas bill, found (says the label) in a cookery book by somebody who clearly didn’t trust the cookery book.
+ambry/things/w_bookbarn_road_atlas.png — road atlas: A road atlas of the county, its cover held on with tape. One page has a blank space in the middle of it, a little white island among the roads.
+ambry/things/w_button_shop_glass_bead.png — red glass bead: A red glass bead with a hole through it, from a necklace that is somewhere else now.
+ambry/things/w_button_shop_pincushion.png — pincushion: A red velvet pincushion shaped like a tomato, bristling with pins in a pattern that might be deliberate.
+ambry/things/w_button_shop_shears.png — pinking shears: Heavy pinking shears with zigzag blades, for cutting cloth that will not fray.
+ambry/things/w_button_shop_tape_measure.png — tape measure: A cloth tape measure, rolled, its numbers worn pale where thumbs have held it. Nell wears another round her neck.
+ambry/things/w_clock_room_bram_shelf.png — shelf: A shelf over the cot with a calendar, a tea caddy, two enamel mugs and a tin of mustache wax.
+ambry/things/w_clock_room_bram_stool.png — Bram’s stool: A tall wooden stool, the kind for reaching up into machinery, with a cushion tied on and a ring of tea stains on the seat.
+ambry/things/w_clock_room_calendar.png — calendar: A calendar on the shelf with every day crossed off neatly, a day late. Today is not crossed off. Neither is yesterday.
+ambry/things/w_clock_room_eyeglass.png — clockmaker’s eyeglass: A clockmaker’s eyeglass in a brass rim, made to be screwed into one eye while you squint with the other.
+ambry/things/w_clock_room_ginger_biscuit.png — ginger biscuits: A little stack of ginger biscuits wrapped in paper, put by for tomorrow.
+ambry/things/w_clock_room_mugs.png — enamel mugs: Two white enamel mugs with blue rims, one chipped, one very chipped. Bram always has a second mug ready. For tomorrow’s visitor, he says.
+ambry/things/w_clock_room_tea_caddy.png — tea caddy: A tea caddy with a picture of a clock tower on it that is not this one.
+ambry/things/w_clock_room_wax_tin.png — mustache wax: A little round tin of mustache wax, scented with something that wants to be violets.
+ambry/things/w_council_room_felt_duster.png — felt duster: A felt duster for the slate, white with old chalk. Nobody has used it on the vote.
+ambry/things/w_council_room_gavel.png — gavel: The Mayor’s gavel, its head carved into a knot. The block it goes with is dented in one place, deeply, from some long-ago vote.
+ambry/things/w_council_room_minute_book.png — minute book: A long, thin book of council minutes in a dozen different hands.
+ambry/things/w_council_room_water_jug.png — water jug: A glass jug at the head of the table, empty, with a ring of dried water inside at the level of the last long meeting.
+ambry/things/w_earring_shop_loose_pearl.png — loose pearl: A small pearl, drilled through, that has come loose from whatever it hung on. Margit will want it for her boards.
+ambry/things/w_earring_shop_loupe.png — jeweler’s glass: A jeweler’s eyeglass in black horn, for reading the tiny marks stamped inside a hoop.
+ambry/things/w_earring_shop_tick_clock.png — little clock: A little brass carriage clock on the shelf, ticking fast and light, as if it were afraid of missing something.
+ambry/things/w_earring_shop_tweezers.png — tweezers: Fine steel tweezers, for picking up earrings too small and too precious for fingers.
+ambry/things/w_ferry_landing_clay_pipe.png — clay pipe: A white clay pipe with its stem snapped short. The bowl is black inside and stamped with a tiny anchor.
+ambry/things/w_ferry_landing_stool.png — ferryman’s stool: A three-legged stool at the landward end, worn to the shape of somebody who is not here. There is no ferryman. There is still his stool.
+ambry/things/w_footbridge_conker.png — conker: A conker, polished like a piece of good furniture. Every child who ever found one knew exactly what it was for.
+ambry/things/w_gate_hairpin.png — hairpin: A hairpin bent into a zigzag, the way people fidget with them when they are waiting for someone.
+ambry/things/w_gate_lane_milk_bottle.png — milk bottle: An empty milk bottle on a doorstep, rinsed and waiting for a milkman who, in Ambry, may well never come.
+ambry/things/w_glove_shop_darning_egg.png — darning egg: A wooden darning mushroom, worn smooth, with a needle still stuck in the head of it and a strand of gray wool trailing.
+ambry/things/w_glove_shop_oak_leaf.png — pressed oak leaf: An oak leaf pressed flat and kept in a fold of tissue paper, gold and brown. On the tissue, in a child’s capitals: FOR IDA.
+ambry/things/w_glove_shop_stretchers.png — glove stretchers: A pair of wooden glove stretchers, like long tongs, for easing a shrunken finger back to its proper shape.
+ambry/things/w_guest_rooms_chamber_candle.png — chamber candle: A candle in an enamel holder with a ring for your finger, the kind for going up to bed by.
+ambry/things/w_guest_rooms_odd_sock.png — odd sock: A single gray sock, darned at the heel. It has no pair. In Ambry that is probably the point.
+ambry/things/w_guest_rooms_satchel.png — canvas satchel: A canvas satchel hanging on the back of the door, with a luggage label tied to the strap: FOR THE REPORTERS. It smells new.
+ambry/things/w_keeping_steps_acorn.png — acorn: A fat acorn in its cup, hidden here by a squirrel who will be very surprised in January.
+ambry/things/w_key_hall_church_key.png — great church key: An iron church key as long as your hand and forearm together, its tag reading WITHOUT A LOCK — ST. MICHAEL’S, BURNED 1911.
+ambry/things/w_key_hall_hotel_fob.png — hotel fob: A hotel room key on a wooden fob stamped 14. The hotel, says Pell’s tag, was pulled down for a car park in 1972. Room 14 still thinks it has a door.
+ambry/things/w_key_hall_padlock.png — padlock: A brass padlock, locked on nothing, with no key anywhere. Pell keeps keys without locks; this is a lock without a key, and nobody here quite knows what to do with it.
+ambry/things/w_key_hall_scuttle.png — coal scuttle: A coal scuttle by the cold fireplace with a few lumps of coal in the bottom, for show, or for a winter that has not come.
+ambry/things/w_lamp_lane_horseshoe.png — horseshoe: An old horseshoe, worn thin at the toe, with three of its nails still in. Ambry has not had a horse in living memory. This one is keeping it in case.
+ambry/things/w_lamp_shed_apron.png — oilcloth apron: A stiff oilcloth apron on a hook, black with years of drips.
+ambry/things/w_lamp_shed_cracked_chimney.png — cracked chimney: A lamp chimney with a crack running round it like a hairline, set aside for mending or for never.
+ambry/things/w_lamp_shed_funnel.png — tin funnel: A dented tin funnel with a spout gone black, for filling lamps without filling the lane.
+ambry/things/w_lamp_shed_pencil_stub.png — pencil stub: A pencil stub tied to the ledger nail with string, worn down to almost nothing by years of nights.
+ambry/things/w_lamp_shed_rags.png — oily rags: A heap of oily rags for wiping glass, most of them once somebody’s shirt.
+ambry/things/w_lamp_shed_shed_matches.png — tin of spills: A tin of paper spills and a striker, for carrying a flame from one wick to the next.
+ambry/things/w_lamp_shed_wick_scissors.png — wick scissors: Small sharp scissors with a little box on one blade, for trimming a wick so it burns without smoking.
+ambry/things/w_lamp_shed_wicking.png — reel of wicking: A reel of flat cotton wick, enough to light the lane for a year.
+ambry/things/w_map_room_dividers.png — brass dividers: A pair of brass dividers, the points needle-sharp, for walking distances across a map a mile at a time.
+ambry/things/w_map_room_drawing_pens.png — drawing pens: A row of mapping pens laid out by nib width, finest on the left, each with its steel tip wiped clean.
+ambry/things/w_map_room_map_pins.png — map pins: A little box of map pins with colored glass heads: red for towns, blue for wells, black for places that are not there anymore.
+ambry/things/w_map_room_pocket_compass.png — pocket compass: A brass pocket compass in a leather case. The needle settles, a little reluctantly, on north.
+ambry/things/w_map_room_steel_rule.png — steel rule: A long steel rule engraved in inches on one edge and, on the other, in a scale that turns out to be miles.
+ambry/things/w_map_room_tracing_roll.png — roll of tracing paper: A fat roll of tracing paper, cloudy as a window in winter.
+ambry/things/w_mayor_office_blotter.png — blotter: A green blotter crossed with the ghosts of a thousand signatures — and, near the edge, a brown teacup ring, sharp on one side and smeared on the other, as if the cup were set down in a hurry and snatched up again.
+ambry/things/w_mayor_office_desk_drawer.png — desk drawer: The desk’s one drawer, with a brass knob shaped like a knot.
+ambry/things/w_mayor_office_dip_pen.png — dip pen: A wooden dip pen with a steel nib, the end of the handle chewed, which you would not have expected of the Mayor.
+ambry/things/w_mayor_office_knot_inkwell.png — knot inkwell: An inkwell of green glass shaped like a knot, so that the ink seems to go in at one end and never come out.
+ambry/things/w_mayor_office_pocket_watch.png — pocket watch: A silver pocket watch, engraved inside the lid in a hand that is not the Mayor’s: I’LL BE RIGHT BACK. It keeps excellent time.
+ambry/things/w_mayor_office_sealing_wax.png — sealing wax: A stick of red sealing wax, one end melted to a blunt nose. Every invitation that ever left this office went out sealed with it.
+ambry/things/w_milestone_snail_shell.png — snail shell: An empty snail shell, banded brown and yellow, light as a breath. Its owner moved out long ago.
+ambry/things/w_millrace_float.png — fishing float: A cork fishing float, painted red at the top and white below, lost by somebody upstream on a day when the fish were winning.
+ambry/things/w_oak_north_feather.png — magpie feather: A long tail feather, black that turns green and purple in the light, with a white tip. A magpie lost this, and will not be pleased.
+ambry/things/w_oak_south_acorns.png — acorns: A handful of acorns from the grass, glossy and fat, each in its own little cup.
+ambry/things/w_oak_south_penny_whistle.png — penny whistle: A little penny whistle, its paint mostly gone, with teeth marks on the mouthpiece.
+ambry/things/w_old_road_bus_ticket.png — bus ticket: A little paper bus ticket, punched once.
+ambry/things/w_old_road_loose_stone.png — loose stone: A fist-sized stone kicked loose from the road, gray, with a white quartz vein round its middle like a belt.
+ambry/things/w_orchard_penknife.png — rusty penknife: A small folding knife, rusted, with a horn handle.
+ambry/things/w_orchard_spade.png — spade: A garden spade leaning against an apple tree, its handle carved all over with small names in a careful hand.
+ambry/things/w_orchard_windfalls.png — windfall apples: Windfall apples in the grass under every tree, red and russet, some bruised, all smelling of autumn.
+ambry/things/w_parlor_toffee.png — toffees: A little paper bag of toffees in gold wrappers, every one hard as a pebble.
+ambry/things/w_reed_path_paper_boat.png — paper boat: A boat folded from a page of a child’s exercise book, wet through. It sailed a long way to get stuck here. There are sums on the sail, all correct.
+ambry/things/w_square_old_penny.png — old penny: A big old penny, worn nearly smooth. It was meant for the well and lost its nerve.
+ambry/things/w_tea_room_crossword.png — crossword: A crossword torn from a newspaper, half filled in in two different pencils.
+ambry/things/w_tea_room_kettle.png — kettle: A black kettle on the back of the range, never quite boiling and never quite cold.
+ambry/things/w_thimble_lane_tin_soldier.png — toy soldier: A little lead soldier in a red coat gone mostly gray, rifle at the slope. He has lost his regiment, but not his posture.
+ambry/things/w_town_hall_doormat.png — doormat: A coir doormat with WELCOME woven into it, the W worn almost away.
+ambry/things/w_town_hall_peppermint.png — peppermints: A twist of waxed paper full of white peppermints, flattened a little but perfectly good, and more of them than seems likely.
+ambry/things/w_town_hall_umbrella.png — black umbrella: A big black umbrella with a crook handle, left in the stand by whoever is keeping it for whoever lost it.
+ambry/things/w_two_door_thimble.png — silver thimble: A small silver thimble, dented in the crown by years of pushing needles. Somebody has missed it.
+ambry/things/w_weather_steps_hag_stone.png — holed pebble: A gray pebble with a hole worn clean through it by water.
+ambry/things/w_weir_fishing_line.png — fishing line: A long rod leaning on the hut, its line wound neatly on the reel. Silas doesn’t fish for fish.
+ambry/things/w_weir_flask.png — flask of tea: A dented tartan flask of tea, very strong, very sweet.
+ambry/things/w_weir_glass_float.png — glass float: A hollow ball of green glass in a jacket of old net, the kind fishermen once used to keep their nets afloat. It came a very long way down a very long river.
+ambry/things/w_weir_net.png — landing net: A long-handled landing net leaning on the hut, for fishing bottles out of the shallows when they come gently.
+ambry/things/w_weir_oilskins.png — oilskin coat: A yellow oilskin coat on a nail, stiff and cracked at the folds and smelling of the sea, which is odd, this far inland.
+ambry/things/w_weir_spare_corks.png — spare corks: A bag of spare corks for bottles that have been opened and read and are going back on the rack.
+ambry/things/w_weir_stool.png — Silas’s stool: An upturned fish crate with a folded sack on it, set where the light falls best for reading.
+ambry/things/w_windy_hill_bobble_hat.png — bobble hat: A knitted bobble hat in red and green stripes, too small for anyone over nine.
+ambry/things/w_windy_hill_bowler.png — bowler: A black bowler hat, pegged by its brim, a carnation still in the band. It came from a wedding.
+ambry/things/w_windy_hill_helmet.png — policeman’s helmet: A tall blue policeman’s helmet with a silver badge, which must have been a remarkable gust.
+ambry/things/w_windy_hill_peg_bag.png — peg bag: A cloth peg bag with a wooden hanger in it, hooked over the end of the line, half full of spare pegs.
+ambry/things/w_windy_hill_pegs.png — clothes pegs: Wooden clothes pegs, dozens, every one holding on to a hat for dear life.
+ambry/things/w_windy_hill_sunhat.png — sunhat: A wide straw sunhat with a faded ribbon, blown off a ferry in 1950, Fitz says, by a wind that has never apologized.
+ambry/things/w_windy_hill_veil.png — wedding veil: A long wedding veil, pegged at one end, flying out sideways in the wind like a flag for a very small, very happy country.
+ambry/things/w_wish_cellar_coin_scales.png — coin scales: Little brass scales with a pan on each side and a box of weights, for telling a real coin from a hopeful one.
+ambry/things/w_wish_cellar_holed_coin.png — holed coin: A brass coin with a square hole in the middle, from somewhere far away. Somebody threw it in a well a great distance from here and it came the whole way.
+ambry/things/w_wish_cellar_label_packet.png — packet of blank labels: A paper packet of tiny blank labels, waiting for the next year of wishes.
+ambry/things/w_wish_cellar_matches.png — box of matches: A box of household matches beside the candle, the striking strip worn shiny.
+ambry/things/w_wish_cellar_sorting_stool.png — sorting stool: A low stool by the table, with a cushion Clementine has sat flat.
+ambry/things/w_wish_cellar_tea_candle.png — cellar candle: A fat candle on a saucer, burned halfway down, so Clementine can read her labels.
+ambry/pictures/w_keeping_house_frieze.png — painted frieze: A painted frieze runs round the top of the wall in old faded inks: a gate of two stones, steps going down to a river, a bird, a map unrolling, a book with its pages lifting. A town telling itself where it came from.
+ambry/pictures/w_map_room_tower_sketch.png — pencil sketch: A pencil sketch of the clock tower pinned to the wall, drawn from three sides and finished on none of them.
+ambry/pictures/w_parlor_county_map.png — framed county map: An old county map in a frame, foxed with age: moors, a river, a market town. Where the river bends there is only blank paper, as on every map in Ambry.
+ambry/pictures/w_town_hall_knot_ceiling.png — painted knots: The whole ceiling is knots in gold leaf: reef knots, bowlines, true-lovers’ knots, a hangman’s knot painted very small in a corner, and one in the middle that you can’t follow with your eye however hard you try.
+
+== The Linden Bridge — an old Central European city in deep winter, 1950s Cold War; snow, gaslight, frost blue and amber
+linden/things/w_airfield_hip_flask.png — hip flask: A dented pewter hip flask with somebody’s initials worn off it. It sloshes: plum brandy, by the smell, about a third full.
+linden/things/w_airfield_spanners.png — set of spanners: A canvas roll of spanners, open on an upturned crate, left there by the ground crew while they argue about knots. Every spanner is a different size and every one has a nickname scratched on it.
+linden/things/w_back_alley_ball_of_string.png — ball of string: A ball of brown string, the end tucked in, with plenty left on it. Thrown out by someone with more string than patience.
+linden/things/w_back_alley_lump_of_coal.png — lump of coal: A lump of coal fallen from a delivery and kicked against the wall: black, glassy, and lighter than it looks.
+linden/things/w_bar_ashtray.png — ashtray: A heavy glass ashtray full of cigarette ends, half of them with lipstick on and half of them chewed.
+linden/things/w_bar_bar_stools.png — bar stools: Tall stools along the bar, their leather seats split and mended with tape. The one at the far end has a dip worn in it the shape of one particular man.
+linden/things/w_bar_lipstick.png — lipstick: A lipstick in a little brass case, nearly finished, the color of a pillar box.
+linden/things/w_bar_rosas_matches.png — book of matches: A book of matches from the Blue Bar, BLUE BAR · HOTEL AURORA on the cover in silver. Rosa’s, by the lipstick on the end of the one she tore off.
+linden/things/w_bath_hall_bone_comb.png — bone comb: A small comb of yellowed bone with one tooth missing, warm from the room.
+linden/things/w_bath_hall_galoshes.png — galoshes: A pair of black rubber galoshes under the bench, red-lined, a size too big for anybody.
+linden/things/w_bath_hall_gray_scarf.png — gray scarf: A long gray wool scarf on the end peg, which nobody has claimed for long enough that it has become the bathhouse’s own. A little moth-eaten at one end.
+linden/things/w_bath_steam_birch_whisk.png — birch whisk: A bundle of dried birch twigs tied at the stem, softened in hot water, for beating yourself with in the steam.
+linden/things/w_bath_steam_pocket_watch.png — pocket watch: A steel pocket watch on a short chain, its glass misted on the inside. Somebody took it off to come into the steam and forgot it. It is still going, and very nearly right.
+linden/things/w_bath_steam_stove_matches.png — stove matches: A box of matches on a dry shelf above the stones, for relighting the stove. The box is limp with steam and only half the matches will strike.
+linden/things/w_bath_steam_towels.png — towels: A pile of thin, much-washed white towels on a shelf, each stamped CITY BATHS in faded blue.
+linden/things/w_bath_steam_water_bucket.png — wooden bucket: A wooden bucket of water with a long-handled ladle in it, for throwing on the stones.
+linden/things/w_boathouse_fishing_float.png — fishing float: A cork fishing float painted red and white, cracked down one side, from the summers when people fished from this island off both banks.
+linden/things/w_boathouse_lantern_hook.png — boatman’s lantern: A storm lantern on a nail by the door, its glass sooty, its wick dry. The boatmen used it to come and go across the ice at night.
+linden/things/w_boathouse_tar_pot.png — tar pot: An iron pot of boat tar gone hard as stone, with a brush frozen upright in it.
+linden/things/w_bookshop_cookbook.png — Velde cookbook: A fat Velde cookbook with a dumpling on the cover, its spine mended with Emil’s glue.
+linden/things/w_bookshop_glue_pot.png — glue pot: An iron glue pot sitting in a pan of water at the back of the stove, with a brush in it. This is where the smell of the shop comes from: bone glue, for mending spines.
+linden/things/w_bookshop_poetry_book.png — book of poems: A thin green book of poems from the far bank, printed before the bridge closed, its corners soft with handling. The price inside the cover has been changed four times, always downward.
+linden/things/w_bookshop_pressed_flower.png — pressed linden flower: A linden flower pressed flat in a book a long time ago, with its pale papery wing still attached.
+linden/things/w_bookshop_reading_glass.png — reading glass: A big reading glass with a horn handle, kept in a dish by the till for customers who want to look at small print. Somebody has polished the glass very carefully.
+linden/things/w_bridge_gate_tobacco_tin.png — tobacco tin: A flat tobacco tin, empty, with a picture of a sailor on the lid rubbed almost away by a thumb. Dropped here on some other exchange morning and never claimed.
+linden/things/w_bridge_west_sentry_cigarette.png — cigarette end: A cigarette end smoked right down to the fingers and flicked into the snow, the kind a sentry smokes behind his hand.
+linden/things/w_cafe_orion_glass_of_tea.png — glass of tea: Tea in a glass in a little tin holder with a handle, the way Velde drinks it, with a lump of sugar melting at the bottom and a slice of lemon going pale on top.
+linden/things/w_cafe_orion_poppy_cake.png — slice of poppy-seed cake: A slice of poppy-seed cake, black and gold in layers, rolled up like a carpet and dusted with sugar.
+linden/things/w_cafe_orion_sugar_bowl.png — sugar bowl: A chipped bowl of lump sugar on the nearest table, with tongs. Somebody has built a small tower of lumps beside it and left.
+linden/things/w_cafe_orion_ticket_stub.png — theater ticket stub: Half a theater ticket, torn neatly along its perforation.
+linden/things/w_castle_park_clay_pipe.png — clay pipe: A white clay pipe with half its stem snapped off and a little crowned head molded on the bowl, from a century when soldiers smoked on this hill.
+linden/things/w_castle_park_spade.png — groundsman’s spade: A groundsman’s spade stuck upright in a drift by the warning board, its handle worn pale. Somebody meant to clear the path and thought better of it.
+linden/things/w_cathedral_hymnbooks.png — hymnbooks: Black hymnbooks with red edges, swollen with damp. The numbers of last Sunday’s hymns are still slotted into the board by the pulpit.
+linden/things/w_cathedral_matchbox.png — box of matches: A box of long wax matches left on the ledge by the candle stand, for lighting candles for the dead and the far away. There is an honesty box for them, which is empty.
+linden/things/w_cathedral_prayer_beads.png — prayer beads: A string of small wooden beads, dark with handling, with a tiny tin cross on the end.
+linden/things/w_concourse_chocolate.png — bar of chocolate: A bar of dark chocolate in a red paper wrapper printed with a squirrel. The wrapper is from the far bank, and the chocolate is as hard as a roof slate.
+linden/things/w_concourse_umbrella.png — black umbrella: A man’s black umbrella with a horn handle, from the lost property shelf.
+linden/things/w_corridor_candle_stub.png — candle stub: A stub of white candle, two inches long, with a bit of wick left. A chambermaid’s insurance.
+linden/things/w_corridor_fire_bucket.png — fire bucket: A red fire bucket of sand on a hook by the stairs, with FIRE painted on it and a cigarette end planted in the sand like a little flag.
+linden/things/w_darkroom_brown_bottles.png — brown bottles: Brown glass bottles on a shelf with labels in Sasha’s capitals: DEV, FIX, STOP, and one that says NOT FOR DRINKING, SASHA, underlined twice.
+linden/things/w_darkroom_timer.png — darkroom timer: A darkroom timer with luminous hands that glow faintly green, and a bell on top that rings when the print is done.
+linden/things/w_dome_atlas_pencil.png — pencil: A pencil sharpened to a long point with a penknife, lying in the fold of the blankets where somebody was ticking off stars.
+linden/things/w_dome_eyepiece.png — brass eyepiece: A small brass eyepiece from a telescope, its glass still clear.
+linden/things/w_embankment_dropped_chestnut.png — dropped chestnut: A burst chestnut shell, black on the outside and pale gold inside, dropped in the snow and frozen there.
+linden/things/w_field_hut_binoculars.png — field glasses: A pair of field glasses in a scuffed leather case, hanging on a nail by the window for watching the sky. The strap has been mended with string.
+linden/things/w_field_hut_coal_scuttle.png — coal scuttle: A coal scuttle by the stove, nearly empty. Whoever fills it has not been by tonight.
+linden/things/w_field_hut_duty_log.png — duty log: A canvas-bound ledger on the shelf by the door: dates, times, aircraft, a signature for every one. The last line is the six o’clock mail, signed. Nothing since, though the night mail has plainly landed.
+linden/things/w_field_hut_kettle.png — kettle: A dented copper kettle on the stove, half full of water that is nearly hot. A tin mug hangs on a nail beside it.
+linden/things/w_field_hut_pencil_stub.png — stub of pencil: A pencil worn down to the length of a thumb, sharpened with a knife by someone with time on their hands.
+linden/things/w_field_hut_satchel.png — canvas satchel: A canvas satchel on a hook behind the door, with a strap long enough to wear across the body. It smells faintly of the duty man’s sandwiches, though the sandwiches are long gone.
+linden/things/w_field_stop_red_mitten.png — red mitten: A child’s red knitted mitten, frozen stiff, with a white star worked on the back. Somebody small is missing it.
+linden/things/w_hotel_steps_tin_soldier.png — tin soldier: A flat tin soldier, a drummer in a red coat with most of his paint still on, beating a drum that has gone silver at the edges.
+linden/things/w_ice_frozen_leaf.png — frozen leaf: A heart-shaped leaf frozen into the top of the ice, then chipped free: a linden leaf, by its shape, blown out over the river last autumn from some tree that is still standing.
+linden/things/w_konrad_office_ashtray.png — ashtray: A tin ashtray from a shipping line, heaped with the ends of very short cigarettes smoked right down to the fingers.
+linden/things/w_konrad_office_cough_sweet.png — cough sweet: A brown cough sweet in a twist of waxed paper, smelling powerfully of eucalyptus.
+linden/things/w_konrad_office_letter_scales.png — letter scales: Brass letter scales with a little pan and a pointer, for weighing what goes into envelopes.
+linden/things/w_laundry_flatirons.png — flatirons: A row of black flatirons warming on a shelf over the boilers, each heavier than it has any reason to be.
+linden/things/w_laundry_handkerchief.png — handkerchief: A man’s linen handkerchief, washed and pressed, with an A worked in white in one corner — A for Aurora, the house’s own. Every porter and waiter in the hotel carries one.
+linden/things/w_laundry_starch_tin.png — starch tin: A tin of laundry starch with a picture of a swan on it, as stiff and white as the collars it makes.
+linden/things/w_laundry_twine_knife.png — twine knife: A short hooked knife on a nail by the door, for cutting the twine on bundles of linen.
+linden/things/w_laundry_yellow_soap.png — bar of yellow soap: A long bar of hard yellow laundry soap with a wire cutter beside it, cut into slabs as needed.
+linden/things/w_linden_square_blank_ticket.png — blank tram ticket: A little buff tram ticket, damp at one corner, with LINE 4 printed on it and twelve empty circles waiting to be punched. Nobody has punched any of them.
+linden/things/w_lobby_candlesticks.png — candlesticks: A pair of brass candlesticks at the end of the desk, kept ready with new candles for the nights the power fails, which in Velde is a good many nights.
+linden/things/w_lobby_cufflink.png — brass cufflink: One brass cufflink with a little anchor on it. Its partner is somewhere else in the world, possibly on the far bank.
+linden/things/w_lobby_inkwell.png — inkwell: A heavy glass inkwell on the desk, with a steel pen laid across it. Feliks fills it every morning whether anybody has written anything or not.
+linden/things/w_market_chestnut_cone.png — cone of chestnuts: A cone of newspaper full of hot chestnuts, split and blackened, burning your fingers through the paper.
+linden/things/w_market_horseshoe.png — horseshoe: An old horseshoe, rusted brown, with three nails still in it.
+linden/things/w_market_spring_balance.png — spring balance: A brass spring balance with a hook at the bottom and a ring at the top, the kind market women weigh onions on. It has been left hanging from a stall post, and nobody seems to want it back.
+linden/things/w_market_string_bag.png — string bag: A string shopping bag, the kind every woman in Velde carries in her pocket in case something turns up in the shops. This one was dropped and frozen to the snow, and has thawed out none the worse.
+linden/things/w_mill_island_millstone_chip.png — millstone chip: A chip of millstone, gray and grainy, with one face polished glassy by a century of grinding the river’s flour.
+linden/things/w_mill_street_linden_seeds.png — linden seeds: A few of last summer’s linden seeds, each a little hard ball hung from a pale papery wing, lying on the snow where the wind has shaken them loose.
+linden/things/w_mill_street_marble.png — clay marble: A clay marble, painted blue once, lost by some child in some summer under the linden. The paint is nearly gone.
+linden/things/w_mill_street_milk_bottle.png — milk bottle: An empty milk bottle on a doorstep, a twist of paper in its neck: an order for tomorrow. The milk has frozen in a white ring at the bottom.
+linden/things/w_observatory_chip_of_stone.png — chip of stone: A flat chip of stone, fallen from the curve of the wall where the frost has been working at it for forty winters.
+linden/things/w_observatory_observing_log.png — observing log: A big clothbound observing log on a shelf by the pier, its pages ruled in columns: date, hour, object, seeing. The handwriting is quick and slanting.
+linden/things/w_observatory_pigeon_feathers.png — pigeon feathers: Gray pigeon feathers scattered under the slit, where pigeons have got in and argued.
+linden/things/w_our_rooms_fountain_pen.png — fountain pen: A hotel fountain pen in the notepaper folder, black, with a nib that has written a great many postcards home.
+linden/things/w_our_rooms_necktie.png — silk necktie: A dark red silk necktie patterned with tiny swallows, from a good shop somewhere warmer.
+linden/things/w_our_rooms_notepaper.png — hotel notepaper: A little stack of the Aurora’s notepaper in a leather folder, cream, with a gilt sunrise at the top.
+linden/things/w_our_rooms_water_carafe.png — carafe of water: A glass carafe of water on the night table, with a tumbler upside down over its neck like a hat.
+linden/things/w_parlor_candlestick.png — silver candlestick: A silver candlestick on the little table by the chair, its candle burned halfway down, the wax run in a long frozen tear down one side.
+linden/things/w_parlor_carriage_clock.png — carriage clock: A brass carriage clock with glass sides, so that you can see its little works going round like a mind thinking very clearly about nothing in particular.
+linden/things/w_parlor_hairpin_dish.png — dish of hairpins: A little porcelain dish full of tortoiseshell hairpins, the long kind for pinning up a great deal of silver hair.
+linden/things/w_parlor_jet_bead.png — jet bead: A small faceted bead of black jet, the kind sewn onto widows’ silk. It catches the firelight on every face.
+linden/things/w_parlor_novel.png — novel: A fat novel lying face down on the arm of a chair, its spine cracked at the same place in several places: a family saga of sea captains, four generations, all of them called Johannes.
+linden/things/w_parlor_tea_things.png — tea things: A porcelain tea set on a lacquered tray: a teapot under a knitted cozy, two cups, a jar of cherry jam with a spoon standing up in it.
+linden/things/w_platform_hand_lantern.png — railway lantern: A railwayman’s hand lantern, red glass on one side and clear on the other, hung on a hook at the end of the platform and burning low. Somebody will want it back in the morning.
+linden/things/w_platform_lost_coin.png — lost coin: A small copper coin of Velde West, with a linden leaf on one side and a number on the other.
+linden/things/w_platform_milk_churns.png — milk churns: Three empty milk churns waiting to go north again, their lids chained on. Somebody has written CARE in chalk on one of them, which seems excessive for an empty churn.
+linden/things/w_radio_room_battery_lamp.png — battery lamp: A square battery lamp with a wire handle, kept by the set in case the power goes, which in this house, Ines says, is a matter of when.
+linden/things/w_radio_room_cardigan.png — spare cardigan: A thick cardigan the color of porridge, hung on the back of the chair, darned at both elbows in a different color.
+linden/things/w_radio_room_coffee_flask.png — coffee flask: A battered flask of coffee, the cup unscrewed and standing beside it with a ring of brown at the bottom. Ines’s supply for a broadcast night.
+linden/things/w_radio_room_saucer.png — saucer: A saucer with no cup, full of pencil shavings.
+linden/things/w_radio_room_spare_headphones.png — spare headphones: A spare pair of headphones on a hook, their leather pads cracked, their cord wound neatly round them the way Ines winds everything.
+linden/things/w_radio_room_spare_valve.png — spare valve: A radio valve in a cardboard sleeve: a little glass bottle with a city of wires inside it and a silvered top like a frosted window.
+linden/things/w_radio_room_staff_paper.png — manuscript paper: A few loose pages of music paper, five-line staffs ruled across them, all blank. Ines keeps them under the log pad and has not written on them.
+linden/things/w_roof_coping_stone.png — loose coping stone: A coping stone that has come loose from the parapet and been set to one side by somebody careful, in case it should fall on a guest.
+linden/things/w_roof_tennis_ball.png — tennis ball: An old tennis ball, gray and bald, frozen hard. It has been up here since some summer when somebody on the embankment hit it a great deal too hard.
+linden/things/w_room9_boot_jack.png — boot jack: A wooden boot jack by the door, shaped like a beetle on its back, for pulling off wet boots. Its jaws are damp.
+linden/things/w_room9_bowl.png — china bowl: A white china bowl on the tray, with a gold rim and a skin on what is left in it.
+linden/things/w_room9_chamber_pot.png — chamber pot: A porcelain chamber pot with a pattern of forget-me-nots round the rim, empty, clean, and on the whole better not discussed.
+linden/things/w_room9_saucer.png — saucer: A saucer with a gold rim, set a little apart from the cup it belongs to, as if somebody had moved it without thinking.
+linden/things/w_salon_dance_card.png — dance card: A little dance card in a stiff cover with a silk cord and a pencil the size of a matchstick, from some New Year’s ball in the salon.
+linden/things/w_service_yard_aurora_spoon.png — teaspoon: A silver-plated teaspoon with AURORA engraved on the handle, a little bent. Feliks would count it.
+linden/things/w_service_yard_coal_shovel.png — coal shovel: A broad coal shovel standing in the heap, its blade worn thin and bright at the edge.
+linden/things/w_station_square_brass_button.png — brass button: A brass coat button stamped with a little winged wheel: the railway’s.
+linden/things/w_studio_flashbulbs.png — box of flashbulbs: A cardboard box of flashbulbs, each in its own little paper nest, for weddings in dim churches. Three are left.
+linden/things/w_studio_newspapers.png — old newspapers: A pile of old newspapers by the door, for wrapping prints. None of them has a photograph of Sasha’s in it, though one or two have the exchange on page four in a few lines.
+linden/things/w_studio_posing_chair.png — posing chair: A tall chair upholstered in red velvet worn to the weave on the arms, where fifty years of sitters have gripped it and been told to relax.
+linden/things/w_studio_rubber_stamp.png — rubber stamp: A rubber stamp on a wooden handle, and a tin ink pad gone dry. Sasha stamps the backs of his prints with his name, but never the photographs on the wall.
+linden/things/w_studio_scissors.png — trimming scissors: Long, thin scissors for trimming prints, kept sharp, lying open on the counter like a bird’s beak.
+linden/things/w_studio_tape_measure.png — tape measure: A cloth tape measure in a little leather case, for measuring the distance from lens to nose for passport photographs, which have rules.
+linden/things/w_top_floor_brochure.png — brochure: A brochure with a lemon tree on the front, the colors faded to the color of tea.
+linden/things/w_top_floor_date_stamp.png — date stamp: A rubber date stamp on the counter, set to a day in the summer of 1954, when, presumably, somebody last bought a ticket.
+linden/things/w_top_floor_globe.png — globe: A globe on a brass stand, its oceans yellowed to the color of weak tea. Somebody has spun it so often that the equator is rubbed bare.
+linden/things/w_top_floor_luggage_label.png — luggage label: A paper luggage label with a red ship printed on it and a hole for the string, never used.
+linden/things/w_tram_lunch_tin.png — lunch tin: A dented lunch tin on the shelf by the driver’s elbow, with PAVEL scratched on the lid. Something inside it smells of sausage and caraway.
+linden/things/w_tram_rye_roll.png — rye roll: A rye roll split and filled with a thick slice of sausage, wrapped in greaseproof paper. Pavel’s supper, or his breakfast.
+linden/things/w_tram_tram_coin.png — small coin: A small coin, warm from lying near the stove. Exactly one tram fare, as it happens.
+linden/pictures/w_darkroom_dog_print.png — print of a dog: A small print of a solemn dog in a pair of steel spectacles, sitting in the posing chair downstairs as if for a passport.
+linden/pictures/w_studio_goat_print.png — wedding print: A print of a wedding party on Tram No. 4: the bride, the groom, forty guests in their best, and in the middle of the aisle, wearing a garland of paper flowers, a goat. At the front, unmistakably, the back of the driver’s cap with its brass 4.
+linden/pictures/w_top_floor_sea_poster.png — poster of a blue sea: A poster of a sea so blue it makes your eyes ache, a white boat, a woman in a hat looking at it. In Velde in January it reads like a rumor.
+
+== Eleven Carriages to Morning — a 1930s night sleeper train in the mountains; brass, lacquered wood, steam, night blue
+aurelia/things/w_a_berth_chocolate.png — chocolate: A square of plain chocolate wrapped in gold paper, stamped with the Aurelia’s little sun. The Company’s last.
+aurelia/things/w_a_berth_pillow.png — pillow: A pillow in a starched case, plumped hard and dented in the middle by the thank-you card.
+aurelia/things/w_a_berth_thank_card.png — pillow card: A small printed card left on the pillow.
+aurelia/things/w_a_berth_water_carafe.png — water carafe: A water carafe in a brass holder on the wall, with a tumbler upside down on its neck.
+aurelia/things/w_a_director_feather_duster.png — feather duster: A feather duster on a nail by the door. Linnea dusts the office every morning before the director comes in: shelves, lamp, picture frame, all of it.
+aurelia/things/w_a_director_fountain_pen.png — fountain pen: A heavy fountain pen with a gold nib, lying in the groove of the inkstand. Its cap is engraved with the Company sun.
+aurelia/things/w_a_director_inkstand.png — inkstand: A brass inkstand with two wells, blue-black and red, and a groove for a pen. The red well is nearly dry.
+aurelia/things/w_a_director_paperweight.png — paperweight: A glass paperweight with a brass sun sunk in it, holding down a short pile of letters of thanks from the line’s oldest passengers.
+aurelia/things/w_a_director_ribbon_spool.png — ribbon spool: A tin spool with a few inches of worn-out black and red ribbon on it, typed gray. Linnea goes through one a week.
+aurelia/things/w_baggage_coal_scuttle.png — coal scuttle: A tin scuttle beside the stove with a handful of kindling and no coal in it at all. Somebody meant to light the stove and was called away.
+aurelia/things/w_baggage_folding_rule.png — folding rule: A boxwood folding rule, two feet of it, with brass joints. A porter’s, left on a crate after he measured something to argue with.
+aurelia/things/w_baggage_red_mitten.png — red mitten: A small red mitten on a long string, the kind that goes through a child’s coat sleeves so it cannot be lost. It has been lost.
+aurelia/things/w_baggage_spring_balance.png — spring balance: A brass spring balance hanging from a hook in the roof, for weighing parcels by their string. The pointer rests at nothing.
+aurelia/things/w_c2_chocolate.png — chocolate: A square of plain chocolate wrapped in gold paper, stamped with the Aurelia’s little sun.
+aurelia/things/w_c2_pillow.png — pillow: A starched pillow with the thank-you card propped against it.
+aurelia/things/w_c2_thank_card.png — pillow card: A small printed card left on the pillow.
+aurelia/things/w_c2_water_carafe.png — water carafe: A water carafe in a brass holder, a tumbler upside down on its neck.
+aurelia/things/w_corvane_front_platform_ticket.png — platform ticket: A penny platform ticket, soft with wet.
+aurelia/things/w_corvane_rear_letter_balance.png — letter balance: A brass letter balance on the parcels office ledge, for weighing packets before they go into the van. The pan is worn into a shallow dish.
+aurelia/things/w_corvane_rear_lost_umbrella.png — black umbrella: A black umbrella leaning in the corner by the parcels office, its label torn off. Lost property, or simply given up on.
+aurelia/things/w_day_coach_apple_basket.png — basket of apples: A wicker basket on the floor by the farmer’s feet, piled with small red apples and smelling of a loft in October.
+aurelia/things/w_day_coach_apples.png — red apples: Small hard red apples, a little wrinkled from the winter, still sweet.
+aurelia/things/w_dining_brandy.png — brandy: A bottle of the Company’s brandy, three stars, for the pudding and for emergencies, which on the last run are the same thing.
+aurelia/things/w_dining_marble.png — glass marble: A glass marble with a twist of blue in it, lost by some child on some other night and found by nobody until now.
+aurelia/things/w_dining_menu.png — menu: A printed menu with a black border, the Company sun at the top.
+aurelia/things/w_dining_napkin.png — folded napkin: A white napkin folded into a bishop’s miter, crisp enough to cut yourself on.
+aurelia/things/w_fellgate_box_lever_cloth.png — lever cloth: A rag folded square on the frame: a signalman never touches a lever with his bare hand, so the handles keep their shine.
+aurelia/things/w_fellgate_box_mug_of_tea.png — mug of tea: A big mug of strong tea someone has poured from the signalman’s kettle and forgotten in the excitement.
+aurelia/things/w_fellgate_box_seed_catalog.png — seed catalog: A seed catalog, thumbed to pieces, its pages ringed in pencil.
+aurelia/things/w_fellgate_lamp_haversack.png — haversack: A canvas haversack hanging on a nail, empty but for crumbs: what the signalman carries his dinner in.
+aurelia/things/w_fellgate_lamp_snow_shovel.png — snow shovel: A broad tin snow shovel for clearing the platform, its blade bent from use. It would dig, at a pinch.
+aurelia/things/w_fellgate_lamp_trimming_scissors.png — trimming scissors: Small sharp scissors for trimming wicks, blackened at the points.
+aurelia/things/w_fellgate_locking_grease_pot.png — grease pot: A tin pot of yellow grease with a brush stuck in it, for the rods.
+aurelia/things/w_fellgate_locking_wool_socks.png — wool socks: Thick gray wool socks, warm from the stove, darned at both heels in a different gray.
+aurelia/things/w_fellgate_platform_pinecone.png — pinecone: A fat brown pinecone, dry and open, smelling of resin.
+aurelia/things/w_footplate_anton_scarf.png — gray scarf: A gray woolen scarf hung over the reversing wheel to keep it out of the coal: Anton’s, knitted by someone who loves him and did not quite finish the fringe.
+aurelia/things/w_footplate_clay_pipe.png — clay pipe: A short clay pipe, its stem bitten down to a stub. Nobody smokes on the footplate. Nobody, it seems, except possibly the driver, at Gull Halt, while the tank fills.
+aurelia/things/w_footplate_oil_feeder.png — oil feeder: A long-spouted oilcan for the motion, warm from lying in the cab.
+aurelia/things/w_footplate_polishing_rag.png — polishing rag: A wad of cotton waste, black on one side and shiny with metal polish on the other. The same rag, by the look of it, has been at that brass for years.
+aurelia/things/w_footplate_spanners.png — set of wrenches: A roll of wrenches, each one with A. L. Co. stamped on the handle. The biggest is Arvid’s own, and he would like it back where he left it.
+aurelia/things/w_footplate_spare_cap.png — spare cap: A spare soft cap hung on a peg by the gauges, greasier than the one on Arvid’s head, if that were possible. The peak has taken the exact shape of his thumb and finger.
+aurelia/things/w_footplate_tea_can.png — tea can: A blackened tea can keeping warm on the little shelf over the firehole, its lid on a wire. The tea in it has been stewing since Corvane and will outlast the line.
+aurelia/things/w_guard_van_chess_set.png — pocket chess set: A folding pocket chess set with peg-in pieces, a game halfway through. Moritz plays against himself on the long grades and has been losing for an hour.
+aurelia/things/w_guard_van_flags.png — red and green flags: A red flag and a green flag rolled on their sticks in a rack by the door, for by day. At night it is lamps.
+aurelia/things/w_guard_van_mouth_organ.png — mouth organ: A little mouth organ with GLORIA on its cover plate, polished at the mouth end.
+aurelia/things/w_guard_van_rule_book.png — rule book: A fat little Company rule book, its corners rounded with handling, a pencil tucked in its spine.
+aurelia/things/w_guard_van_thermometer.png — van thermometer: A thermometer on a little brass plate by the door, so the guard can write the van’s temperature in his journal every hour, as the rule says.
+aurelia/things/w_guard_van_ticket_punch.png — ticket punch: A steel ticket punch with the Company sun cut in its jaws, so every hole it makes is a little sun.
+aurelia/things/w_gull_platform_gull_feather.png — gull feather: A long gray gull feather with a white tip, perfect.
+aurelia/things/w_gull_road_blanket.png — folded blanket: A thick plaid blanket, folded on the truck seat. Whoever came down from the hills was wrapped in it.
+aurelia/things/w_gull_sea_sea_glass.png — sea glass: A piece of green sea glass, frosted and rounded by years in the surf, the kind of thing you put in a pocket and keep for fifty years.
+aurelia/things/w_gull_sea_shell.png — ribbed shell: A ribbed cockle shell, cream outside and pink inside, whole.
+aurelia/things/w_kitchen_bread_knife.png — bread knife: A long bread knife with a wavy edge and a handle worn pale. Casimir’s; he keeps it where his hand falls on it without looking.
+aurelia/things/w_kitchen_bread_loaf.png — loaf of bread: A long loaf on the board, for the dinner rolls that ran out.
+aurelia/things/w_kitchen_kitchen_scales.png — kitchen scales: Brass kitchen scales with a stack of iron weights beside them, from two pounds down to a quarter ounce.
+aurelia/things/w_kitchen_recipe_card.png — recipe card: A grease-spotted card in three generations of handwriting.
+aurelia/things/w_lounge_ashtray.png — ashtray: A heavy brass ashtray on a weighted leather strap over the chair arm, so it rides the curves without spilling. It is clean.
+aurelia/things/w_lounge_kid_glove.png — gray kid glove: A small gray kid glove with three pearl buttons at the wrist, a lady’s, and an old one, beautifully mended.
+aurelia/things/w_lounge_newspapers.png — newspapers: Today’s papers, all of them reporting the end of the line, and most of them with the same photograph of the Aurelia steaming over the Tallow viaduct in 1911.
+aurelia/things/w_lounge_notepaper.png — company notepaper: Cream notepaper headed THE AURELIA — ON BOARD, with the little sun.
+aurelia/things/w_lounge_reading_glass.png — reading glass: A big round reading glass with a horn handle, left on the writing table for passengers who cannot read the small print in timetables. Which is everyone.
+aurelia/things/w_mail_van_postcard.png — picture postcard: A colored postcard of Seaholm harbor, all blue water and red sails, never written on and never posted.
+aurelia/things/w_mail_van_postmark.png — postmark stamper: A wooden-handled hand stamp for postmarking, and its ink pad in a tin. The date wheels are set to nobody’s date; they have not been used tonight.
+aurelia/things/w_mail_van_twine.png — ball of twine: A ball of hairy brown twine for tying bundles of letters, with an end hanging down from the table like a tail.
+aurelia/things/w_pantry_cup_of_tea.png — cup of tea: A cup of tea Greta has poured and forgotten, still hot, very strong.
+aurelia/things/w_pantry_folded_sheets.png — folded sheets: A pile of folded sheets, starched, ironed, and squared off like a stack of letters.
+aurelia/things/w_pantry_matches.png — box of matches: A box of matches for the spirit stove, with a picture of a ship on it.
+aurelia/things/w_pantry_sugar_bowl.png — sugar bowl: A sugar bowl of lump sugar with a pair of tongs hung on the side.
+aurelia/things/w_pantry_tea_caddy.png — tea caddy: A black tin caddy with a dragon on the lid, half full of strong black tea.
+aurelia/things/w_saloon_cigar.png — cigar: A fat brown cigar with a gold band. Hugo offers them to everyone and is visibly relieved when they say no.
+aurelia/things/w_saloon_cigar_box.png — cigar box: A cedar cigar box with a gaudy label of palm trees and a lady in a hammock. It smells better than most rooms.
+aurelia/things/w_saloon_collar_stud.png — collar stud: A small gold collar stud, the sort a man loses once a week and spends ten minutes looking for.
+aurelia/things/w_saloon_decanter.png — decanter: A cut-glass decanter of something brown and expensive, with a silver label round its neck that says, unhelpfully, WHISKY.
+aurelia/things/w_saloon_patience_cards.png — patience cards: A game of patience laid out on the little table, half finished. The red queen is on a black king, which is right, and the ace of clubs is under the knave, which is not.
+aurelia/things/w_sleeper_a_hairpin.png — hairpin: A tortoiseshell hairpin, bent from being trodden on. Somebody went to dinner with one curl less than she intended.
+aurelia/things/w_sleeper_b_novel.png — yellowback novel: A cheap yellow-backed novel, THE SIGNALMAN’S DAUGHTER, with a railway ticket for a bookmark two-thirds of the way through.
+aurelia/things/w_sleeper_c_crossword.png — crossword: Half a folded newspaper, the crossword begun in a confident pencil and given up at nine across.
+aurelia/things/w_tallow_hut_enamel_mug.png — enamel mug: A chipped white enamel mug with a brown ring inside that will never come out.
+aurelia/things/w_tallow_hut_storm_lantern.png — storm lantern: A storm lantern hanging from a nail, turned low, for the walk to the privy.
+aurelia/things/w_tallow_hut_tape_measure.png — tape measure: A linen tape measure in a leather case, fifty feet, for gauging loads. The shunter’s, by the oily thumbprint on the case.
+aurelia/things/w_tallow_hut_tobacco_tin.png — tobacco tin: A flat tobacco tin of strong shag, half full, its lid printed with a sailor and rubbed nearly bare.
+aurelia/things/w_tallow_platform_chestnut_twist.png — twist of chestnuts: A twist of newspaper full of hot chestnuts, split and smoking. The paper is tonight’s.
+aurelia/things/w_tallow_rooms_buns.png — currant buns: Sticky currant buns heaped on plates under glass domes along the counter, glazed so shiny they look varnished.
+aurelia/things/w_tallow_rooms_chairs.png — bentwood chairs: Bentwood chairs, all taken, coats hung on their backs and dripping.
+aurelia/things/w_tallow_rooms_peppermints.png — peppermints: White peppermints in a little twist of paper, slightly fluffy from a coat pocket.
+aurelia/things/w_tallow_siding_oil_can.png — long-spouted oil can: A battered tin oil can with a long spout, a cork in the spout, an inch of oil sloshing in the bottom. Every yard in the world has one of these behind something.
+aurelia/things/w_tender_boiled_sweet.png — boiled sweets: Two striped humbugs in a twist of greaseproof paper, put by for a long grade by somebody who then forgot it.
+aurelia/pictures/w_day_coach_drawing.png — crayon drawing: A drawing in wax crayon of a sea so blue it is nearly black, with a large yellow sun and a train going along the top of it.
+aurelia/pictures/w_fellgate_box_line_diagram.png — line diagram: A track diagram above the frame: the line, the loop and the siding drawn in black, each signal numbered to its lever.
+aurelia/pictures/w_fellgate_locking_old_diagram.png — old line diagram: A faded track diagram on the wall, from before the box was enlarged: the line drawn as two black threads, the points as little ticks, FELLGATE in copperplate.
+aurelia/pictures/w_guard_van_pinned_postcard.png — pinned postcard: A postcard of Ashby Road station in summer, all hanging baskets, pinned over the guard’s desk.
+aurelia/pictures/w_pantry_greta_photo.png — small photograph: A small brown photograph of a young man in a ganger’s jacket, leaning on a shovel beside a length of new track, very pleased with it.
+aurelia/pictures/w_saloon_line_engraving.png — engraving of the line: A framed steel engraving of the mountain line climbing out of Tallow: a viaduct on spider legs, a tunnel mouth like a black O, little firs with snow on them, and a tiny engine with a plume of smoke as tall as a church.
+aurelia/pictures/w_tallow_hut_calendar.png — calendar of engines: A Company calendar with a picture of an engine for every month. December is a big green express engine crossing a viaduct in a cloud of its own steam. Nobody has turned it to the new year, because there will not be one.
+aurelia/pictures/w_tallow_hut_family_photo.png — beach photograph: A photograph of a woman and three small children on a beach, squinting at the sun, the youngest holding a bucket upside down over the next youngest.
+
+== The Salt Vigil — an English fen parish in winter, 1893; flood water, reeds, candlelight, gray-green and umber
+vigil/things/w_causeway_brushwood.png — brushwood: A faggot of brushwood, tied with withy, lying loose on the verge: the stuff the causeway is made of, laid down a bundle at a time for two hundred years. This one never got laid.
+vigil/things/w_causeway_clay_pipe.png — clay pipe: A white clay pipe with the stem snapped off a finger’s length from the bowl, the way carters break them to smoke under a hat brim. The bowl is black, and somebody has scratched a little star on it.
+vigil/things/w_chapel_coal_scuttle.png — coal scuttle: A black iron scuttle by the stove, a quarter full of coal: good sea-coal, dear in the fen, where everybody else burns peat. The chapel has rich friends.
+vigil/things/w_chapel_cottage_loaf.png — cottage loaf: Half a cottage loaf in a checked napkin on the window ledge, the minister’s supper, with a knife beside it and not much taken. Plain baker’s bread, bought, unstamped. He has been too busy writing against bread to eat any.
+vigil/things/w_chapel_hymn_books.png — hymn books: A stack of little hymn books on the end of a bench, in limp black covers gone gray at the corners: Sacred Songs and Solos, the hymns the revivalists brought over from America.
+vigil/things/w_chapel_inkwell.png — inkwell: A square glass inkwell on the window ledge by the desk, nearly empty, the ink in the bottom gone to a crust at the edges. There are ink fingerprints all round the neck.
+vigil/things/w_chapel_reading_glass.png — reading glass: A round reading glass with a horn handle, lying on the window ledge by the inkwell: the minister’s eyes are going, from twenty years of fen winters and small print, and he will not admit it.
+vigil/things/w_chapel_steel_pen.png — steel pen: A wooden penholder with a steel nib, the wood bitten all along its length. The nib is spread from pressing hard.
+vigil/things/w_chapel_umbrella.png — black umbrella: A long black umbrella hooked over the end of a bench by the door, its silk mended in two places with black thread and a great deal of patience.
+vigil/things/w_chapel_violet.png — pressed violet: A violet pressed flat and long dried, gone the color of weak tea, with the ghost of its purple at the heart. Somebody kept it on purpose.
+vigil/things/w_crypt_rosemary.png — sprig of rosemary: A sprig of rosemary, gray and dry as paper, the kind mourners carry and drop in after the coffin. For remembrance. Somebody laid it here in August 1868, and nobody has moved it since.
+vigil/things/w_hall_handkerchief.png — black-bordered handkerchief: A lady’s handkerchief of fine lawn, bordered in black, with H. A. worked in the corner in white on white. It has been crumpled small in a fist for a long time, and it is not dry.
+vigil/things/w_hall_mourning_cards.png — mourning cards: A little stack of mourning cards on a silver salver, edged in black a finger deep, every one addressed in the same strong, upright, impatient hand.
+vigil/things/w_hut_bakers_peel.png — baker’s peel: A long wooden peel for sliding loaves in and out of an oven, its blade scorched black at the tip and worn thin as a playing card at the edge.
+vigil/things/w_hut_blanket.png — gray blanket: A gray army blanket, folded square, darned with brown wool in a dozen places by a big hand that wasn’t used to a needle and did it anyway.
+vigil/things/w_hut_flour_sack.png — flour sack: A sack of flour in the corner, half used, the neck rolled down. FINE WHITE. WENDMOUTH MILLS, stenciled on the side.
+vigil/things/w_hut_hobnailed_boots.png — hobnailed boots: A big man’s hobnailed boots, set side by side by the door, blacked and laced, as if he meant to go out in them in the morning.
+vigil/things/w_hut_matches.png — box of matches: A little cardboard box of Bryant and May’s matches on the shelf by the hearth, half full, with a striker gone smooth from use.
+vigil/things/w_hut_old_lantern.png — old lantern: A battered horn lantern hanging from a nail by the door, the horn panes gone brown as toffee. The candle inside has burned all the way down to a puddle of tallow and a black stub of wick.
+vigil/things/w_hut_school_slate.png — school slate: A school slate in a wooden frame, propped on the shelf, with a slate pencil tied to it by a string worn through and knotted twice.
+vigil/things/w_hut_spinning_top.png — spinning top: A wooden peg top, whittled by hand, painted red and blue in stripes that have mostly worn to bare wood. The point is a horseshoe nail driven in and filed. Somebody made it for somebody.
+vigil/things/w_hut_stale_crusts.png — stale heel: The heel of a plain brown loaf and a few crusts beside it, gone hard as wood: the sin-eater’s own bread, unstamped, the last he baked for himself.
+vigil/things/w_hut_sunday_coat.png — black Sunday coat: A black wool coat, folded small, smelling of camphor: the coat he wore to sit with the dead, brushed and kept for it. Too big for anyone in Hask but him.
+vigil/things/w_inn_cheese.png — heel of cheese: The heel of a hard cheese under a wire cover on the bar, waxy and pale, with the knife still beside it. Supper is at six.
+vigil/things/w_inn_marble.png — glass marble: A glass marble with a twist of red through the middle, chipped once.
+vigil/things/w_inn_scales.png — brass scales: A pair of brass shop scales at the end of the bar, the pans worn bright, with a row of iron weights from four pounds down to a quarter-ounce. Salt is sold by the pound in Hask, and Dorcas gives just weight.
+vigil/things/w_inn_tally_slate.png — tally slate: A school slate hung on a nail behind the bar, covered in Dorcas’s signs and strokes: a fish, a wheel, an eel, and rows of little upright lines with a stroke through every fifth.
+vigil/things/w_inn_tankard.png — tankard of mild: A dented pewter tankard of the Bittern’s mild, drawn and left on the bar, still with a little head on it. Dorcas tops it up from the cask without being asked, as if it were a lamp to be kept burning.
+vigil/things/w_island_red_mitten.png — red mitten: A child’s mitten of red wool, frozen stiff, with a darn in the thumb in a slightly different red. Dropped at a burial, perhaps, and hung up on the cross for whoever came looking. Nobody did.
+vigil/things/w_mere_pocket_watch.png — pocket watch: A cheap silver pocket watch, its glass fogged with water, its chain snapped two links from the bow. It stopped at twenty minutes to four, some afternoon, some year, and has been in the bottom of Tobit’s punt ever since.
+vigil/things/w_nave_fallen_slates.png — fallen slates: Roof slates fallen through into the nave, sticking up out of the silt like gravestones for something small. Above, through the holes they left, a little gray sky.
+vigil/things/w_nave_prayer_book.png — prayer book: A child’s Book of Common Prayer, swollen with water to twice its size, the brass clasp gone green. The name on the flyleaf has washed away past reading. Only the year is left: 1866.
+vigil/things/w_reeds_decoy.png — decoy duck: A wooden decoy duck, a mallard drake, carved from one block of willow and painted by somebody who had looked at a great many ducks. The green on his head is nearly gone. There is a lead weight on his keel so he sits up proud.
+vigil/things/w_reeds_green_bottle.png — green bottle: An empty bottle of green glass caught among the reed stems at the channel mouth, its label long since soaked away. A snail has moved into the neck.
+vigil/things/w_reeds_old_penny.png — old penny: A great heavy copper penny of King George’s day, as broad as a crown, with a thick raised rim: a cartwheel, the old people called them. The king’s face has worn to a thumbprint. 1797.
+vigil/things/w_reeds_reed_sheaf.png — reed sheaf: A sheaf of cut reed, tied with withy and stood on end against the post to dry: thatch for somebody’s roof, come spring.
+vigil/things/w_room_basin.png — basin: A wide white basin, empty and dry. A ring of old soap scum round the inside, and a chip out of the rim in the shape of a bitten biscuit.
+vigil/things/w_room_chair.png — rush chair: A rush-seated chair with one leg shorter than the others, put there for your coat more than for you.
+vigil/things/w_room_farthing.png — farthing: A bronze farthing, worn smooth: the Queen as a young woman, with her hair up in a bun, and the date half gone. 1860-something.
+vigil/things/w_room_jug.png — water jug: A white ironstone jug with a hair-fine crack running across it from lip to foot, mended with nothing but hope. There is an inch of water in it, with a skin of ice.
+vigil/things/w_room_muffler.png — gray muffler: A long gray muffler, hand-knitted, a little moth-eaten at one end, folded in the chest on top of the spare blankets. Left for whoever has this room, and the fen in December.
+vigil/things/w_room_towel.png — huckaback towel: A rough huckaback towel, folded over the rail of the washstand. Clean, stiff with cold, and smelling of the line.
+vigil/things/w_study_blotter.png — blotter: A green leather blotter, its paper white and new, with nothing on it at all. A desk where the accounts are read, not written.
+vigil/things/w_study_cigar_box.png — cigar box: A cedar cigar box on the corner of the desk, with a Havana label and a little brass clasp.
+vigil/things/w_study_cigars.png — cigars: Half a dozen fat Havana cigars, dry and brown, each in its band. Not one has been smoked since Monday, by the look of the box.
+vigil/things/w_study_folding_rule.png — folding rule: A two-foot boxwood rule, folded in four, its brass hinges worn bright: the kind every member of a drainage commission carries in his waistcoat. The inches are marked in black, the eighths in red.
+vigil/things/w_study_lead_soldier.png — lead soldier: A painted lead grenadier, his red coat mostly worn to gray, his musket bent. A boy played on this floor once, while his father worked, and lost a man under the rug, and never found him.
+vigil/things/w_study_paperweight.png — glass paperweight: A glass dome holding down a pile of rent books: inside the glass, a sprig of fen heather and a dragonfly with its wings spread, caught forever in the summer of some other year.
+vigil/things/w_study_telescope.png — brass telescope: A brass draw telescope lying on the window ledge, extended, its lens cap off. It has been put down pointing at the window, and it is easy to guess at what.
+vigil/things/w_tower_ale_jug.png — ringers’ jug: A great brown earthenware jug on a ledge in the wall, the kind the old ringers kept for their beer, with letters scratched into the glaze before it was fired.
+vigil/things/w_tower_tin_whistle.png — tin whistle: A child’s penny whistle of rolled tin, green and spotted with age, the mouthpiece flattened from being bitten. It has been up here a long time. Longer than the birds.
+vigil/things/w_weir_bait_bucket.png — bait bucket: A wooden bucket by the winches with a lid of sacking over it. Under the sacking, something moves.
+vigil/things/w_weir_clasp_knife.png — clasp knife: A horn-handled clasp knife, rusted almost shut, with T. L. cut deep into the horn with its own blade. It has been under the walkway for years.
+vigil/things/w_weir_eel_glaive.png — eel glaive: An eel glaive leaning on the shed: ten feet of ash handle and a flat iron head like a comb, with blunt tines to trap an eel in the mud without cutting it. Older than Tobit.
+vigil/things/w_weir_peat_spade.png — peat spade: A long, narrow fen spade with a wing on one side of the blade, for cutting peat in neat wet bricks. The handle is polished pale where the hands go.
+vigil/things/w_weir_rush_frail.png — rush frail: A frail of plaited rushes with two loop handles, hung on a nail on the shed: what the fenmen carry eels to market in, and everything else besides. It smells powerfully of its last cargo.
+vigil/things/w_weir_stone_bottle.png — stone bottle: A brown stoneware bottle with a cork in it, standing in the lee of the shed: Tobit’s cold tea, stewed black and sugared, for the long nights at the weir.
+vigil/things/w_weir_tally_stick.png — tally stick: A length of hazel notched along both sides with a knife: long notches and short ones, in groups, with a deeper cut every so often. Tobit’s count of eels for the year, kept the way his father kept it.
+vigil/things/w_weir_tarred_line.png — tarred line: A coil of tarred line hung on a nail on the shed wall, stiff and black and good for another ten years.
+vigil/pictures/w_hall_family_portrait.png — family portrait: An oil painting in a heavy gilt frame: a younger squire, already heavy, with his hand on a chair; Mrs.
+vigil/pictures/w_room_sampler.png — sampler: A needlework sampler in a black frame: the alphabet in red cross-stitch, a little house with a tree beside it, and under them, in green, THOU GOD SEEST ME. The stitching gets more careful as it goes on.
+vigil/pictures/w_study_engraving.png — engraving: A steel engraving in a black frame: ASHDOWN HALL, THE SEAT OF R. ASHDOWN ESQ. , 1790. A coach in the drive, a great deal of improbable sky, and the fen in the background drawn as a sheet of shining water with a church tower standing up out of it.
+
+== Dead Air — a big-city radio station at midnight, late 1940s; chrome, walnut, red ON AIR light, snow outside
+deadair/things/w_booth_grease_pencil.png — grease pencil: A stub of red grease pencil, for marking discs and tape. Midge has pencils behind both ears; this is the third, the reserve.
+deadair/things/w_booth_high_stool.png — high stool: Midge’s high stool at the console, with a cushion tied on and the paint worn off the rungs by her heels.
+deadair/things/w_booth_ice_bowl.png — bowl of ice water: A glass bowl on the effects table: the ice cubes for the ice-in-a-glass, gone mostly to water in the heat of the tubes.
+deadair/things/w_booth_matches.png — box of matches: A box of kitchen matches on the effects table. Struck near the microphone, one match is a man lighting a cigarette in a dark hotel corridor.
+deadair/things/w_booth_peppermints.png — peppermints: A flat tin of peppermints on the console shelf, half gone. The booth runs on them.
+deadair/things/w_booth_roll_of_tape.png — roll of tape: A roll of white adhesive tape, for labeling knobs. Every knob on the console wears a strip of it, lettered in Midge’s square capitals.
+deadair/things/w_booth_spare_headphones.png — spare headphones: A spare pair of headphones on a hook, heavy black Bakelite cups on a steel band, the cord wrapped round and round. They pinch, Midge says, the way all good things pinch.
+deadair/things/w_booth_water_glass.png — water glass: A plain tumbler on the effects table, for the sound of ice settling. Midge can make one glass sound like a cocktail party.
+deadair/things/w_corridor_club_sandwich.png — club sandwich: Three triangles of a club sandwich on toast, with a toothpick through each, left by a guest who lost interest. The Wexley’s night cook went home at ten.
+deadair/things/w_corridor_coffeepot.png — silver coffeepot: A little silver coffeepot on the tray, still faintly warm.
+deadair/things/w_corridor_lilies.png — hothouse lilies: White hothouse lilies in a tall vase, flown in from somewhere warm before the snow shut the airport. Their pollen has made a little yellow dust on the table.
+deadair/things/w_corridor_little_shelf.png — little shelf: A little walnut shelf by the elevator, just big enough for the house phone and a pad of message forms.
+deadair/things/w_corridor_room_key.png — room key: A hotel room key on a heavy brass tag: 1709. If found, drop in any mailbox. The Wexley Hotel will pay postage.
+deadair/things/w_corridor_room_service_tray.png — room-service tray: A room-service tray left on the carpet outside 1711, under a white napkin: a club sandwich nobody finished and a silver pot of coffee.
+deadair/things/w_corridor_shoes.png — pair of shoes: A pair of brown brogues put out for polishing outside 1714, with the boot-boy snowed in at home and no polish coming.
+deadair/things/w_green_caddy.png — caddy: A square tin caddy of orange pekoe with a picture of Ceylon on the lid, the paint rubbed off where a thumb opens it every night.
+deadair/things/w_green_fan_letter.png — fan letter: A fan letter on lined paper, written slowly in pencil.
+deadair/things/w_green_gingersnaps.png — gingersnaps: A paper doily with a dozen gingersnaps on it, homemade, brought up in a tin for anyone who needs one. Several people have needed one.
+deadair/things/w_green_greasepaint_box.png — cigar box: A cigar box under the mirror full of greasepaint sticks, powder and a puff gone gray, from the days when the station did shows before an audience.
+deadair/things/w_green_saucer.png — saucer: A white saucer with a gold rim, the odd one out of a set long broken, sticky in the middle with honey.
+deadair/things/w_green_spoon.png — teaspoon: A teaspoon in a saucer by the hot plate, worn thin on one side from thirty years of stirring.
+deadair/things/w_green_sugar_bowl.png — sugar bowl: A sugar bowl with a chipped lid and a spoon-shaped dent in the sugar.
+deadair/things/w_green_telegram.png — telegram: A yellow telegram tucked into the mirror frame, gone soft at the folds from being read.
+deadair/things/w_hall_blotter.png — green blotter: A green blotter on the reception desk, crossed with the backward ghosts of ten thousand visitor signatures, and one doodle of a horse.
+deadair/things/w_hall_carnation.png — carnation: One red carnation, a little tired at the edges, the way everything is at this hour.
+deadair/things/w_hall_cigarettes.png — pack of cigarettes: A fresh pack of cigarettes on the end of the desk, left for anybody who wants one: a station custom, like the coffee.
+deadair/things/w_hall_inkwell.png — inkwell: A cut-glass inkwell in a brass pen tray on the reception desk, for visitors who sign the book, with a steel pen laid across it. The ink has a skin of dust.
+deadair/things/w_hall_letter_scale.png — letter scale: A little brass letter scale on the end of the reception desk, its pan polished by thirty years of fan mail going out signed.
+deadair/things/w_hall_stamp.png — two-cent stamp: A two-cent stamp, red, with Jefferson on it looking as if he too had been up all night.
+deadair/things/w_hall_umbrella.png — black umbrella: A big black umbrella with a bamboo handle. Nobody has claimed it since the hurricane of ’44.
+deadair/things/w_hall_vase.png — bud vase: A thin glass bud vase on the reception desk, with an inch of water in it and one carnation.
+deadair/things/w_hall_visitors_book.png — visitors’ book: The station visitors’ book, bound in red, open on the reception desk at today’s date.
+deadair/things/w_library_cotton_gloves.png — white cotton gloves: A pair of white cotton gloves for handling records, gone gray at the fingertips. Nobody wears them except visitors, who are made to.
+deadair/things/w_library_dime.png — dime: A Mercury dime, 1942, the winged head worn smooth. Enough for a cup of coffee and a doughnut, in a city with its coffee shops open.
+deadair/things/w_library_paste_pot.png — paste pot: A squat pot of library paste with a brush stuck in it, for mending sleeves. It smells of school.
+deadair/things/w_library_reading_lamp.png — green-shaded lamp: A brass lamp with a green glass shade on the long table, the kind that makes a pool of light and leaves the rest of the room to the dark.
+deadair/things/w_library_request_spike.png — request spike: A spike on a lead base, stacked with listeners’ request cards from the week.
+deadair/things/w_library_rubber_stamp.png — rubber stamp: A wooden-handled rubber stamp: PROPERTY OF RADIO WEXLEY — NOT TO LEAVE THE LIBRARY. It has been on everything in here, including, once, a cat.
+deadair/things/w_roof_spent_bulb.png — spent bulb: A big red warning-lamp bulb, burnt out, changed by some rigger last autumn and dropped where he stood.
+deadair/things/w_script_ashtray.png — tin ashtray: A tin ashtray stamped THE WEXLEY HOTEL, full of nothing but pencil shavings.
+deadair/things/w_script_brass_carrier.png — brass carrier: A spare brass carrier for the script tube, with a felt collar and a screw cap: the shape of a small artillery shell, and nearly as loud when it lands.
+deadair/things/w_script_calendar.png — sponsor’s calendar: A calendar for 1953 with a cartoon bee in a bow tie on it, compliments of Merriweather’s. The sixteenth of January is ringed in red: No. 612, LIVE.
+deadair/things/w_script_cold_coffee.png — cold coffee: A mug of coffee you poured at nine and forgot at nine-oh-five. It has a skin on it now.
+deadair/things/w_script_crumpled_draft.png — crumpled draft: A first page, smoothed out but still creased like an old map.
+deadair/things/w_script_dictionary.png — dictionary: A fat Webster’s, its spine broken at the D’s. Someone has underlined “dastardly” and written beside it, in the margin, “overused.”
+deadair/things/w_script_fedora.png — gray fedora: Your gray fedora on its hook, the brim still beaded with melted snow.
+deadair/things/w_script_galoshes.png — galoshes: Your galoshes, by the radiator, standing in a little puddle of their own.
+deadair/things/w_script_ruler.png — steel-edged ruler: A wooden ruler with a steel edge, for timing scripts by the inch: one inch of typescript, you were told your first day, is six seconds of air.
+deadair/things/w_script_satchel.png — your satchel: Your own satchel, scuffed brown leather with a broken buckle you keep meaning to have fixed. It has carried scripts all over town and can carry a good deal more.
+deadair/things/w_script_spare_ribbon.png — spare ribbon: A spare ribbon on its spool, half black and half red, still in its waxed paper. The one in the machine has been going pale since Christmas.
+deadair/things/w_script_typing_paper.png — typing paper: A ream of cheap white typing paper with its wrapper torn open, and under it a box of second sheets, yellow and thin as onionskin, for copies.
+deadair/things/w_script_wastebasket.png — wastebasket: A wicker wastebasket, full to the brim with balled-up paper: a week of somebody trying to write episode 613.
+deadair/things/w_shed_coveralls.png — coveralls: A pair of blue engineer’s coveralls, rolled at the cuffs, smelling of oil and starch.
+deadair/things/w_shed_flashlight.png — flashlight: A long steel flashlight, dented, with fresh batteries in it and KAMINSKI scratched on the barrel.
+deadair/things/w_shed_old_calendar.png — old calendar: A calendar for 1949 from a radio-parts supplier, the pages curled with heat, stopped at February. A girl in a ski sweater smiles at a mountain.
+deadair/things/w_shed_pliers.png — pliers: A pair of insulated side-cutting pliers, the handles wrapped in black tape.
+deadair/things/w_shed_readings_book.png — readings book: A cloth-bound book hanging on a nail by the meters, for the readings the station has to take every half hour by law.
+deadair/things/w_shed_thermometer.png — wall thermometer: A tin thermometer off the wall of the transmitter shed, its red thread sinking as fast as it decently can.
+deadair/things/w_shed_wooden_stool.png — wooden stool: A three-legged wooden stool, for sitting on while you write down the readings and sweat.
+deadair/things/w_stair_nickel.png — buffalo nickel: A buffalo nickel, the date worn off, the buffalo still standing his ground.
+deadair/things/w_stair_snow_shovel.png — snow shovel: A broad snow shovel leaning by the roof door, for digging the transmitter shed out in weather like this. Its blade is crusted with old snow.
+deadair/things/w_studio_folding_chairs.png — folding chairs: A row of wooden folding chairs along the back wall, for actors waiting for their cues.
+deadair/things/w_studio_hairpins.png — paper of hairpins: A little paper of black hairpins from a five-and-dime, six of them gone. The organist keeps her waves in order between numbers.
+deadair/things/w_studio_water_carafe.png — water carafe: A glass carafe of water on a tray by mic two, for the announcer’s throat. Teddy has drunk none of it. He prefers other remedies.
+deadair/things/w_suite_bar_towel.png — bar towel: A white linen towel under the ice bucket, dark and cold where the bucket has been sweating on it all night.
+deadair/things/w_suite_briefcase.png — pigskin briefcase: A pigskin briefcase with brass locks, standing by the armchair with its handle squared to the wall.
+deadair/things/w_suite_cardboard_bee.png — cardboard bee: A cardboard display propped in the corner: a cartoon bee in a bow tie, the size of a child, holding up a yellow tin.
+deadair/things/w_suite_collar_stay.png — collar stay: A little silver collar stay, the kind a tidy man puts in his shirt points so they never curl. It has an L engraved at the top.
+deadair/things/w_suite_crystal_ashtray.png — crystal ashtray: A heavy crystal ashtray on the side table, polished, spotless, and empty. Nobody in this suite has used it all night.
+deadair/things/w_suite_fountain_pen.png — fountain pen: A black fountain pen with a gold band, laid exactly parallel to the papers on the desk. It writes, presumably, in a straight line.
+deadair/things/w_suite_letterhead.png — letterhead: A leather folder of hotel notepaper on the desk, cream laid paper with a little engraving of the Wexley at the top.
+deadair/things/w_suite_magazine.png — magazine: This week’s Variety, folded back at the radio pages, with one paragraph boxed in fountain pen.
+deadair/things/w_taperoom_camel_brush.png — camel-hair brush: A soft camel-hair brush for sweeping the swarf off a disc as it cuts. Midge holds it like a painter.
+deadair/things/w_taperoom_ham_sandwich.png — ham sandwich: Half a ham sandwich on brown bread, with mustard, a little curled at the corners. Midge’s supper, abandoned at eleven.
+deadair/things/w_taperoom_loupe.png — loupe: A jeweler’s loupe in a black barrel, for reading the grooves on a disc.
+deadair/things/w_taperoom_oilcan.png — oilcan: A long-spouted oilcan for the turntable bearings, with a thumb-dented bottom that goes tock when you squeeze it.
+deadair/things/w_taperoom_razor_blade.png — razor blade: A single-edged razor blade, for cutting tape on the splicing block. The new machines want everything cut on the diagonal.
+deadair/things/w_taperoom_splicing_block.png — splicing block: A little brass splicing block with a groove for the tape and two slanted slots for the blade. It looks like a tool for something surgical.
+deadair/things/w_taperoom_step_stool.png — step stool: A wooden step stool for the top shelves, painted gray, with a rubber mat on each step worn through to the wood.
+deadair/things/w_taperoom_stylus_box.png — stylus box: A little red box of spare cutting styli, sapphire-tipped, each in its own felt slot.
+deadair/things/w_taperoom_supper_plate.png — supper plate: A hotel dinner plate balanced on the shelf by the door, with crusts on it and half of a ham sandwich somebody meant to come back to.
+deadair/things/w_taperoom_swarf.png — swarf: A tangle of fine black curls, light as hair, each one the groove of a broadcast nobody will ever hear again.
+deadair/things/w_taperoom_swarf_jar.png — swarf jar: A big pickle jar half full of black curls: the swarf the cutter shaves out of a disc as it cuts, kept because it burns like fury and Midge doesn’t trust the wastebasket.
+deadair/things/w_taperoom_test_cut.png — test cut: A ten-inch test cut in a paper sleeve, labeled in square capitals.
+deadair/pictures/w_booth_tower_photo.png — tower photograph: A framed photograph on the booth wall: the aerial tower going up on the hotel roof, men in caps hanging off it like washing, the city spread out behind them in summer haze.
+deadair/pictures/w_hall_bow_tie_portrait.png — bow-tie portrait: Desmond, twenty years ago, in a bow tie and a profile, looking off toward a future that was going to be very good to him. It is signed to himself.
+deadair/pictures/w_hall_boy_soprano.png — boy soprano: A boy soprano in a white surplice, hands folded, eyes raised to heaven. Underneath, in a later hand: “now a bass, and selling insurance in Dayton.”
+deadair/pictures/w_hall_cowboy_singer.png — cowboy singer: A signed photograph of a cowboy singer with a guitar and a smile you could read by: “To Radio Wexley, Happy Trails, Tex.” He hasn’t been heard of since 1938.
+deadair/pictures/w_hall_lady_pianist.png — lady pianist: A lady pianist in long gloves at a white piano, signed with a flourish that takes up half the picture: “Mlle. Odette, The Keys of Paris.” She was from Newark, Hollis says.
+deadair/pictures/w_hall_staff_picnic.png — staff picnic: A staff picnic in 1939, forty people squinting on a lawn in their shirtsleeves. At the end of the row a thin man in spectacles has his arm round a young woman with a music case. Under them, in ink: W. & W.
+
+== The Lamp Still Turning — a lighthouse rock in an October gale, 1936; slate sea, oilskins, brass and paraffin light
+beacon/things/w_boathouse_clasp_knife.png — clasp knife: A seaman’s clasp knife with a bone handle and a marlinspike folded into the back, the blade worn thin with sharpening. A J is cut into the bone.
+beacon/things/w_boathouse_fish_box.png — fish box: An empty herring box, stenciled SALTBY in black, upside down by the wall. Waiting for November, like the nets.
+beacon/things/w_boathouse_green_rope.png — green rope: A coil of old rope gone green with lying, slung on a peg under the rafters. Past trusting with anybody’s weight; good enough for lashing.
+beacon/things/w_boathouse_sinkers.png — lead sinkers: A handful of lead sinkers that have come off the nets and rolled under the slip rail: gray, soft, and heavier than they look.
+beacon/things/w_boathouse_whetstone.png — whetstone: A long gray whetstone worn hollow in the middle, on the sill by the door, where a man can give his knife a lick on his way out to the boat.
+beacon/things/w_bunkroom_army_blanket.png — army blanket: A brown army blanket on Miss Rook’s camp bed, tucked in with hospital corners so tight you could bounce a coin off it.
+beacon/things/w_bunkroom_bible.png — Bible: A fat black Bible with a cracked spine, the Board’s stamp inside the cover, read by a great many keepers on a great many long nights.
+beacon/things/w_bunkroom_bunk_shelf.png — shelf: A narrow shelf fixed round the curve of the wall above the bunks, with a candle, a box of matches, and a Bible on it, and a lip so nothing rolls off in a blow.
+beacon/things/w_bunkroom_candle.png — candle: A stub of candle in an enamel candlestick, for reading in the bunk after the lamp is out.
+beacon/things/w_bunkroom_keepers_cap.png — keeper’s cap: A keeper’s peaked cap with the Board’s badge on it, a little crushed, folded in tissue in a drawer for the day the Superintendent comes. He has come, and it is still in the drawer.
+beacon/things/w_bunkroom_matches.png — box of matches: A box of Swan Vestas, half full, with the striking strip worn shiny.
+beacon/things/w_bunkroom_pressed_flower.png — pressed sea pink: A sprig of thrift, pressed flat years ago: papery, pale, the pink nearly gone to brown. Somebody wanted to keep a summer.
+beacon/things/w_bunkroom_sheets.png — sheets: Board sheets and pillowcases, folded square and stamped B. L. in one corner, smelling of the cupboard.
+beacon/things/w_bunkroom_smock.png — keeper’s smock: A spare keeper’s smock on a peg between the bunks: short, black, and stiff, buttoned to the neck with brass buttons, the Board’s crest on every one.
+beacon/things/w_cave_driftwood.png — driftwood: A plank of driftwood, bleached gray and worn round at the edges, jammed up among the rocks above the weed. The sea brought it in and forgot it.
+beacon/things/w_engine_blowlamp.png — blowlamp: A brass paraffin blowlamp for heating the hot bulbs on the engine heads. Oil engines like these will not fire till their bulbs are near red hot; Merryn had them warm hours ago.
+beacon/things/w_engine_copper_wire.png — copper wire: A little coil of copper wire from the toolbox, for whatever needs binding up. There is always something.
+beacon/things/w_engine_cotton_waste.png — cotton waste: A wad of cotton waste for wiping hands and engines, the clean end and the other end.
+beacon/things/w_engine_grease_tin.png — grease tin: A tin of thick yellow grease, out of Merryn’s toolbox, with a thumbprint in it.
+beacon/things/w_engine_insulating_tape.png — insulating tape: A roll of black insulating tape, tacky on both sides, with Merryn’s thumbnail ridge where the end is.
+beacon/things/w_engine_oil_can.png — oil can: A tin oil can with a long spout, half full, sticky all over.
+beacon/things/w_engine_tin_whistle.png — tin whistle: A tin penny whistle with a red mouthpiece, dusty and a little oily. Someone on Fennick plays it, or did, before they were told what whistling on a rock does to the weather.
+beacon/things/w_gallery_redwing_feather.png — redwing feather: A small flank feather, brown with a rust-red edge, from one of the redwings that come to the light. Light as nothing at all.
+beacon/things/w_kitchen_blankets.png — blankets: Gray Board blankets, folded in a pile on the end of the settle, warming. There are more blankets on this station than anyone would think, and tonight Merryn knows where every one of them is.
+beacon/things/w_kitchen_brown_teapot.png — brown teapot: A fat brown teapot in a knitted jacket, on the hob at the side of the range. It is never empty and never quite hot enough.
+beacon/things/w_kitchen_cat_dish.png — cat’s dish: A chipped saucer by the range, licked so clean it shines. The cat has been fed.
+beacon/things/w_kitchen_china_dog.png — china dog: A Staffordshire spaniel on the end of the dresser, white with a gold chain and a look of great disappointment. Soot ignores it on principle.
+beacon/things/w_kitchen_cocoa.png — mug of cocoa: A thick white mug with the Board’s blue line round the rim, full of cocoa made with tinned milk, a skin already forming on it. Merryn made two; this one is going spare.
+beacon/things/w_kitchen_fried_bread.png — fried bread: Three slices of bread fried golden in dripping, on a plate on the warming shelf, for whoever comes in off watch. Soot has his eye on them.
+beacon/things/w_kitchen_kitchen_scales.png — kitchen scales: A pair of iron kitchen scales with a brass pan and a stack of weights, for the flour and the rations. The Board likes to know where every ounce went.
+beacon/things/w_kitchen_postcard.png — postcard: A picture postcard of Saltby harbor, hand-tinted: blue sky, red roofs, the lifeboat house with its doors open. Addressed to Mr. A. Tregar, Fennick Rock Lighthouse, by Saltby.
+beacon/things/w_kitchen_reefer_jacket.png — reefer jacket: A double-breasted reefer jacket of thick blue cloth on a peg by the door, Board issue, with brass buttons and the crest on every one. It belongs to whichever keeper is coldest.
+beacon/things/w_kitchen_rock_cakes.png — rock cakes: A cake tin of rock cakes on the dresser, true to their name. Merryn baked them on one leg, and they show it.
+beacon/things/w_kitchen_sugar_tin.png — sugar tin: A red tin labeled SUGAR, nearly empty.
+beacon/things/w_landing_kit_bag.png — kit bag: Your own kit bag, Board issue, with your number stenciled on it in white: a month of clean shirts and dry socks, and the weight of both.
+beacon/things/w_landing_muffler.png — wool muffler: A gray wool muffler, knitted long enough to go twice round a keeper’s neck and still tuck into a smock. The best thing in the bag tonight.
+beacon/things/w_landing_sea_box.png — box: Your box: a deal crate with rope beckets at the ends and your name chalked on the lid, swung up off the launch by Jory.
+beacon/things/w_landing_sixpence.png — sixpence: A silver sixpence, King George the Fifth, green with salt. Somebody waiting for a boat dropped it a long time ago, and never found it again.
+beacon/things/w_landing_souwester.png — sou’wester: A sou’wester, new and stiff and yellow, with a flap at the back to keep the rain out of your collar.
+beacon/things/w_landing_tobacco_tin.png — tobacco tin: A flat tin of ship’s tobacco, two ounces, the lid printed with a sailor in a lifebuoy.
+beacon/things/w_lantern_brass_polish.png — brass polish: A tin of metal polish with a ship on the label, two-thirds used. The brass in this room shines like money because somebody uses a tin a month.
+beacon/things/w_lantern_chamois.png — chamois leather: A soft chamois leather, gray with rouge, for polishing the lens. Nothing else is allowed to touch it.
+beacon/things/w_lantern_mantle_box.png — mantle box: A cardboard box of spare incandescent mantles, each one a little silk sock that turns to ash and light the first time it is lit. Handle like eggs, it says on the lid.
+beacon/things/w_ledges_limpet_shells.png — limpet shells: A litter of limpet shells on a flat rock, dropped and smashed by gulls who know their business. Two or three are whole: little gray hats, pearly inside.
+beacon/things/w_ledges_old_penny.png — old penny: A big copper penny, the old Queen on it, worn nearly smooth and stained green and brown by the turf. Somebody building the tower lost it, maybe, and swore.
+beacon/things/w_stair_brass_funnel.png — brass funnel: A brass funnel and a gallon measure hung together on a nail by the oil tanks, for carrying the lamp its paraffin a gallon at a time, a hundred and twelve steps up.
+beacon/things/w_stair_bus_ticket.png — bus ticket: A green bus ticket, punched, pressed flat under the mat for heaven knows how long. Somebody came out to Fennick with it in a turnup and never knew.
+beacon/things/w_stair_sea_boots.png — sea boots: A pair of thigh sea boots in the corner under the hooks, folded down at the knee, with a keeper’s socks still in them. Station gear, for whoever goes out on the rock.
+beacon/things/w_watchroom_beach_stone.png — beach stone: A smooth gray pebble with a white band round it, sitting on the papers on the desk to keep them where they are when the door opens. The luckiest stone on the rock, somebody has decided.
+beacon/things/w_watchroom_board_pen.png — dip pen: A plain wooden penholder with a steel nib, Board issue, crossed on the inkwell. The nib is crossed, too, from leaning on it.
+beacon/things/w_watchroom_boxwood_rule.png — boxwood rule: A two-foot boxwood folding rule with brass joints, for the barometer and the log, and for drawing lines under things.
+beacon/things/w_watchroom_cigar_box.png — cigar box: A cedar box of good cigars on the corner of the desk, with a colored label of a lady and a palm tree. Not Board issue. Not Board pay, either, a keeper might say.
+beacon/things/w_watchroom_cigarette_card.png — cigarette card: A cigarette card, colored, of a lighthouse on a rock in a very blue sea, the light shooting out in bright yellow rays. It is a good deal tidier than the real thing.
+beacon/things/w_watchroom_order_book.png — night order book: The night order book, where the principal keeper writes what the night watch is to do, and the night watch signs that it has read it.
+beacon/things/w_watchroom_reading_glass.png — reading glass: A round reading glass with a horn handle, for reading the vernier on the barometer by lamplight. Everything through it is huge and a little sorry for itself.
+beacon/things/w_watchroom_spare_chimneys.png — spare chimneys: Spare glass chimneys for every lamp on the station, each wrapped in newspaper, like a row of very thin ghosts.
+beacon/things/w_wireless_calendar.png — Board calendar: A Board of Lights calendar for 1936 on a nail, with a steel engraving of a lighthouse that is not this one at the top. The days are crossed off in pencil.
+beacon/things/w_wireless_humbug.png — humbug: A striped peppermint humbug in a twist of paper, slightly flattened. Somebody’s emergency ration.
+beacon/things/w_wireless_message_pad.png — message pad: A pad of Board message forms, the top sheet blank, the carbon of the last one sent still showing through.
+beacon/things/w_wireless_pencil.png — pencil: A stub of indelible pencil tied to the message pad with string, chewed at the end. Lick it and it writes purple.
+beacon/things/w_wireless_spare_valves.png — spare valves: Spare valves in little cardboard cartons, each wrapped in tissue like an egg, with the date it came out from the Board penciled on the lid.
+beacon/things/w_wireless_worn_chair.png — worn chair: A wooden chair worn to the shape of whoever sits in it, with a cushion tied on with tape: Merryn, mostly, and before her, Amos.
+beacon/things/w_yard_coal_shovel.png — coal shovel: A short-handled coal shovel leaned by the coal house door, its blade worn bright and ragged at the lip. It would dig, at a pinch.
+beacon/things/w_yard_signal_flags.png — signal flags: The station’s code flags, wool bunting folded in squares: red, yellow, blue, checks and crosses. Enough to say a great many things to anyone near enough to read them.
+beacon/things/w_yard_twine_ball.png — ball of twine: A ball of tarred twine, chewed at one end and gone fuzzy all over. Soot’s, by the teeth marks, and by the hair.
+
+== The Three O’Clock Voice — a gray North Sea island and its numbers station, winter 1974; peat, sleet, radio valves, red warning lights
+numbers/things/w_bog_clay_pipe.png — clay pipe: The bowl of a white clay pipe, the stem snapped off short, stained brown by peat. Some turf-cutter dropped it two hundred years ago and swore, probably.
+numbers/things/w_bog_spade.png — peat spade: A peat spade with a long narrow blade and a wing on one side, for cutting turves square. Somebody has left it standing in a bank, ready for spring.
+numbers/things/w_bog_turf.png — turf: One brick of cut peat, dark and fibrous and heavier than it looks, with roots in it that were alive when the old village was.
+numbers/things/w_bunker_flat_tins.png — flat tins: A stack of flat round tins on a shelf, empty, the kind the reels come out in. Stenciled on their lids, a date for every week back to 1962.
+numbers/things/w_bunker_kettle.png — electric kettle: An electric kettle on a tin tray in the corner, with a packet of tea and a mug beside it. A man can wait a long time for three o’clock.
+numbers/things/w_bunker_peppermints.png — peppermints: A paper twist of white peppermints, a little soft from the warmth of the valves. Three o’clock comes slowly, some nights.
+numbers/things/w_bunker_plate.png — tin plate: A tin plate on top of a cabinet, with the crumbs of a ship’s biscuit on it and a knife laid across. Supper, a week ago.
+numbers/things/w_bunker_spares.png — box of spares: A wooden box of spare valves, each in its own cardboard sleeve, nested in straw. Glass bottles of vacuum with the little cities of wire inside them.
+numbers/things/w_chapel_coin.png — old coin: An old copper coin, green and smooth, the king on it worn to a ghost. Somebody wished on this font, a long time ago, when there was still a roof to wish under.
+numbers/things/w_chapel_flask.png — tin flask: A dented tin flask of tea by the leg of the chair. Lukewarm, and much sugared.
+numbers/things/w_chapel_font.png — stone font: A stone font by the gap where the door was, brimming with rainwater, green at the bottom.
+numbers/things/w_chapel_prayer_book.png — breviary: A small black breviary on the seat of the chair, its pages swollen with damp, a ribbon marking the place.
+numbers/things/w_chapel_shards.png — old glass: A few shards of old window glass in the grass under the east window, green and full of bubbles, worn smooth at the edges by a century of weather. Hold one up and the sea goes green through it.
+numbers/things/w_cottage_blotter.png — green blotter: A desk blotter of green blotting paper held at the corners in leather. Twelve years of signatures have ghosted onto it backward, one over another, until it is mostly a gray weather of reversed ink.
+numbers/things/w_cottage_chair.png — chair: A plain wooden chair, pushed in neatly under the table, square to its edge.
+numbers/things/w_cottage_clipping.png — newspaper clipping: A chess problem cut neatly out of a mainland paper, the edges trimmed square with scissors: a diagram with eight pieces on it, and a caption.
+numbers/things/w_cottage_creel.png — peat creel: A deep wicker creel for carrying peat, with a canvas strap to go over the shoulder. Empty but for brown crumbs. Rune’s, for the stove.
+numbers/things/w_cottage_heather.png — pressed heather: A sprig of bell heather pressed flat and brown, with a few bells still faintly purple if you hold it to the window. A child’s picking: torn off, not cut.
+numbers/things/w_cottage_inkwell.png — inkwell: A square glass inkwell with a hinged brass lid. The ink has dried to a blue-black crust at the bottom. He wrote everything in pencil, by the look of the place, and kept the ink for signing.
+numbers/things/w_cottage_manuals.png — station manuals: Three gray Directorate manuals with their spines broken.
+numbers/things/w_cottage_matches.png — matches: A box of ship’s matches on the shelf by the stove, BEACON brand, with a lighthouse on the label. Rune’s matches.
+numbers/things/w_cottage_mug.png — tin mug: A white enamel mug chipped black at the rim, kept upside down on the shelf. On the side, worn almost away, a Directorate crest.
+numbers/things/w_cottage_oil_lamp.png — oil lamp: A brass kerosene lamp with a glass chimney, trimmed and filled, at the corner of the desk where its light would fall on the chessboard.
+numbers/things/w_cottage_pencils.png — pencils: Half a dozen pencils, every one sharpened with a knife to the same long point and every one worn to the same length, as if he wore them down together on purpose.
+numbers/things/w_cottage_pillow.png — pillow: A flat pillow in a gray Directorate case, plumped once and then left alone.
+numbers/things/w_cottage_pipe_cleaners.png — pipe cleaners: A bundle of white pipe cleaners in a paper band, and one loose one, browned at the tip, that somebody has bent into the shape of a small, determined dog.
+numbers/things/w_cottage_pipe_rack.png — pipe rack: A rack of dark oak for six pipes, with five in it. The sixth notch is empty, and polished pale by use: the pipe that lives there went out with its owner.
+numbers/things/w_cottage_pipes.png — pipes: Five briar pipes, each with its bowl smoked black and its stem bitten to the same depth. By the look of them Rune smoked them in turn, one a day, like a man keeping a watch.
+numbers/things/w_cottage_reading_glass.png — reading glass: A reading glass with a horn handle, for the small print of chess problems and Directorate circulars, which Rune seems to have thought of as much the same thing.
+numbers/things/w_cottage_rule.png — boxwood rule: A twelve-inch boxwood rule stamped DIRECTORATE STORES, its numbers worn pale where a thumb has held it flat to draw a great many very straight lines.
+numbers/things/w_cottage_shelf.png — shelf: A shelf of rough pine over the table: a row of tins, a row of manuals, a tin mug upside down to keep the dust out.
+numbers/things/w_cottage_string.png — ball of string: A ball of hairy brown string wound tight and round, with the loose end tucked neatly under. A careful man’s string.
+numbers/things/w_cottage_tins.png — tin of pilchards: One of a row of tins on the shelf, Directorate stores, stenciled PILCHARDS IN TOMATO. Twelve years of them, by the look of the shelf, one after another.
+numbers/things/w_cottage_tobacco_jar.png — tobacco jar: A brown stoneware jar with a cork-lined lid, half full of dark shag tobacco gone a little dry on top. A paper label in the square hand says ONE PIPE A DAY, and somebody, probably the same somebody, has added underneath in pencil: AT MOST.
+numbers/things/w_dome_chamois.png — chamois: A chamois leather for wiping the plotting board, gray with grease pencil.
+numbers/things/w_dome_crossword.png — crossword: A crossword torn from a three-week-old mainland paper, finished in ink, in a small neat hand, without a single crossing-out.
+numbers/things/w_dome_stool.png — stool: A tall stool at the console, its seat polished by four years of one person sitting very straight.
+numbers/things/w_dome_thermos.png — thermos flask: A tartan thermos flask of coffee, the cup screwed on top.
+numbers/things/w_engine_calendar.png — old calendar: A Directorate wall calendar for 1962, rolled and tied with string.
+numbers/things/w_engine_hurricane_lamp.png — hurricane lamp: A hurricane lamp on a hook by the steps, filled and trimmed, for when the station lights fail. Rune planned for the dark.
+numbers/things/w_engine_oil_can.png — oil can: A long-spouted oil can, the kind you squeeze. The old lady, the manual says, likes a drop on her linkages every Sunday.
+numbers/things/w_engine_rags.png — rags: A heap of oily rags and cotton waste in a bin by the bench, for wiping hands and the old lady.
+numbers/things/w_engine_spanner.png — spanner: A big adjustable spanner, its jaws polished by use, and RUNE scratched on the handle too.
+numbers/things/w_engine_tape_measure.png — tape measure: A steel tape measure in a leather case, marked in feet and inches on one side and in meters on the other, for a man who had to talk to the mainland in both.
+numbers/things/w_engine_toolbox.png — toolbox: A steel toolbox, painted green, with RUNE stenciled on the lid in case anybody had ideas.
+numbers/things/w_halvard_blank_paper.png — blank paper: A stack of blank paper on the end of the table, the backs of old forms and the insides of sugar bags, flattened and squared up, waiting for the mast.
+numbers/things/w_halvard_crayons.png — crayons: A flat tin of wax crayons, every one worn to a stub. The black is shortest. The red is gone altogether; there is an empty groove where it should be.
+numbers/things/w_halvard_kettle.png — kettle: A black kettle pushed to the cool end of the stove, simmering under its breath.
+numbers/things/w_halvard_loaf.png — loaf: A round flat loaf of barley bread on a board, with a heel cut off it.
+numbers/things/w_halvard_shelf.png — shelf: A shelf over the stove, with the wireless on it, a tea caddy, a jar of buttons and a photograph turned to face the wall.
+numbers/things/w_halvard_small_chair.png — small chair: A small chair with a cushion on the seat to bring a child up to the table, and every rung of it colored in with crayon, one color to a rung.
+numbers/things/w_halvard_souwester.png — sou’wester: A sou’wester of yellow oilskin gone brown at the brim, with a strap to go under the chin. It has been rained on more than most roofs.
+numbers/things/w_halvard_tar_pot.png — tar pot: A tin of Stockholm tar with a stick in it, for the nets, standing in a saucer by the door so it will not get on anything. It has got on everything.
+numbers/things/w_harbor_driftwood.png — driftwood: A length of driftwood, silver-gray and soft at the edges, with old nail holes in it. It might be from anywhere. It might be from here.
+numbers/things/w_harbor_marble.png — clay marble: A marble of unglazed clay, a little lopsided, with a blue stripe painted round it. Somebody played in the street of the old village with this, once.
+numbers/things/w_harbor_pebble.png — flat pebble: A flat gray pebble, worn as smooth as soap. A skimmer, if ever there was one.
+numbers/things/w_harbor_shells.png — cockle shells: A few cockle shells along the tide line, ribbed and white, one with a hole worn through it, for a string.
+numbers/things/w_harbor_slates.png — fallen slates: Slates fallen from the harbor master’s roof, lying where they slid, furred with yellow lichen.
+numbers/things/w_jetty_crayon.png — red crayon: A stub of red wax crayon, worn down almost to nothing on one side, the way you would wear it coloring in small round things, one after another. Lamps, perhaps.
+numbers/things/w_jetty_creel.png — lobster creel: A creel of tarred netting over bent hazel, with a broken door. Somebody means to mend it, and has meant to for some time.
+numbers/things/w_jetty_fish_box.png — fish box: A wooden fish box, empty, stenciled RASK in black, scaled and silvered inside with a lifetime of herring.
+numbers/things/w_lantern_blanket.png — tartan blanket: A tartan blanket over the back of the hard chair, for the hours after midnight when the stove downstairs does not reach.
+numbers/things/w_lantern_candle.png — spare candle: A thick candle in a tin holder, with a box of matches beside it, for if the mantle ever fails. It never has.
+numbers/things/w_lantern_cushion.png — cushion: A knitted cushion on the hard chair, worn so thin you can see the cane of the seat through it. Thirty years of nights have sat on it.
+numbers/things/w_lantern_field_glasses.png — field glasses: A pair of naval field glasses in a scuffed leather case, on the floor by Dagny’s chair, where her hand can find them without looking.
+numbers/things/w_lantern_kerosene.png — kerosene can: A square five-gallon can of kerosene with a brass spout, for the lamp. Dagny carries one of these up the stair every other day, which is worth thinking about.
+numbers/things/w_lantern_pencil.png — pencil: A pencil sharpened down to three inches, lying on the ledger by Dagny’s chair. It has done a great deal of writing for its size.
+numbers/things/w_lantern_thrift.png — sea pink: A sprig of sea pink, pressed flat behind the chart so long ago it has gone the color of tea. The kind that grows on the cliffs in June, if anywhere.
+numbers/things/w_light_biscuits.png — ginger biscuits: Ginger biscuits in a tin with the old king on the lid. They are hard enough to drive nails and taste wonderful dunked.
+numbers/things/w_light_kettle.png — kettle: A big aluminum kettle on the stove, never quite off the boil.
+numbers/things/w_light_knitting.png — knitting basket: A round basket of knitting by the rocking chair: gray wool, and a sweater half made on four needles, much too big for Dagny. She is probably not sure herself.
+numbers/things/w_light_lantern.png — hurricane lantern: A red hurricane lantern hanging by the door, filled and trimmed, for the walk down to the jetty in the dark.
+numbers/things/w_light_pipe.png — old pipe: An old pipe on the shelf over the stove, its bowl still dark, laid in a saucer as if somebody might come in at any moment and want it. Nobody has smoked it since 1956.
+numbers/things/w_light_records.png — records: Three heavy shellac records in brown paper sleeves, labels faded: a soprano singing Solveig’s Song; a brass band playing Abide with Me; and a dance tune from 1938 called After the Dance, much played. Somebody brought them up the hill every Thursday.
+numbers/things/w_light_scales.png — kitchen scales: Kitchen scales with a brass pan and a set of iron weights in a row, from four pounds down to a quarter ounce. Dagny bakes by weight.
+numbers/things/w_light_slip.png — slip of paper: A slip torn from a chandler’s order book, written in thick carpenter’s pencil, in capitals.
+numbers/things/w_light_soap.png — coal-tar soap: A cake of dark orange coal-tar soap, worn to a curve by a great many hands, one of them for a great many years.
+numbers/things/w_light_tea.png — stewed tea: A cup of Dagny’s tea, poured without asking. It is stewed, as promised, and hot, as promised, and strong enough to stand a spoon in.
+numbers/things/w_light_teapot.png — brown teapot: A big brown teapot in a knitted cozy the color of a pillar box. It has been on since six.
+numbers/things/w_light_umbrella.png — black umbrella: A big black umbrella in a stand by the door, with a whalebone handle and three broken ribs. On Skarth it is less an umbrella than a statement of faith.
+numbers/things/w_mast_badge.png — cap badge: A brass cap badge, green with verdigris: a winged mast and a scroll, and on the scroll, DIRECTORATE — SIGNALS. Somebody lost it here long ago, putting the mast up perhaps.
+numbers/things/w_mast_insulator.png — insulator: A brown porcelain egg insulator, the kind that breaks up the guy wires so the mast does not sing on every frequency at once. This one is cracked, and has been dropped by an anchor and left.
+numbers/things/w_mast_match.png — spent match: A spent ship’s match in the grass by the bunker door, its head black. Somebody stood here in the wind and lit a pipe, and made a good job of it the first time.
+numbers/things/w_village_float.png — glass float: A ball of green glass with one bubble trapped in it, caged in knotted cord. It held a net up once, a long way out. Hold it to the light and the whole street goes green and swimming.
+numbers/things/w_village_net_needle.png — netting needle: A flat wooden netting needle, loaded with twine, worn dark and silky by somebody’s fingers. It has been left in the nets halfway through a knot.
+numbers/things/w_village_twine.png — hank of twine: A hank of tarred netting twine hung on a nail by one of the net poles, for mending. Every color of twine on the nets came off a hank like this one in the end.
+numbers/things/w_weather_charts.png — old charts: A drawer-full of old barograph charts, rolled and labeled by the week.
+numbers/things/w_weather_coffee_pot.png — coffee pot: An enamel coffee pot on the stove top, keeping hot. There is always coffee at the weather station; there has to be.
+numbers/things/w_weather_lamp.png — anglepoise lamp: An anglepoise lamp clamped to the edge of the desk, bent low over the forms like somebody reading over your shoulder.
+numbers/things/w_weather_mug.png — mug: A mug of coffee on the desk, gone cold with a skin on it. Edda forgets it every time the hour comes round.
+numbers/things/w_weather_pencils.png — three pencils: Three pencils laid side by side on the desk, sharpened to identical points and lined up by length like organ pipes.
+numbers/things/w_weather_scuttle.png — coal scuttle: A coal scuttle by the stove, half full of shiny lumps of mainland coal. On Skarth, coal is a luxury; Edda burns it day and night.
+numbers/things/w_weather_shoes.png — dancing shoes: Black leather dancing shoes with a strap and a little heel, the soles hardly scuffed. They were bought for a city, and a floor, and a band.
+numbers/things/w_weather_spine.png — charred spine: The spine of a ledger, burned black, with the last of its gold lettering: …MBER 1974. The rest of the book is ash in the stove.
+numbers/things/w_weather_strap.png — satchel strap: A curl of satchel strap, burned stiff and black, still holding the stitch holes where the buckle was.
+numbers/things/w_weather_thermometer.png — spare thermometer: A spare mercury thermometer in a wooden case lined with green felt, for when the one in the louvered box breaks.
+numbers/pictures/w_cottage_photograph.png — photograph: A small photograph in a frame of black card, propped at the back of the desk: a woman in a headscarf and a boy of nine or ten in a cap too big for him, on a quay with a steamer behind them, both squinting into wind.
+numbers/pictures/w_halvard_portrait.png — wedding portrait: A wedding portrait in a heavy frame: Halvard, ten years younger and clean-shaven, in a suit that does not fit him, beside a fair woman in a mainland hat who is laughing at something out of the picture. Halvard is looking at her, not at the camera.

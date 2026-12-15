@@ -77,11 +77,11 @@
     footplate: {
       name: 'The Footplate', area: 'front', pos: [2, 6.2], amb: 'engine', short: 'Footplate',
       desc: [
-        { if: 'at_gull', say: 'Gray light comes in at the cab windows now, and with it the smell of salt. Arvid leans out on his side, watching the water column; Anton has the fire banked low. Down the iron steps is the water column at Gull Halt.' },
-        { if: 'at_fellgate', say: 'The Aurelia stands on the long curve through Fellgate, simmering. Sleet ticks on the cab roof. Arvid has his arms folded on the window ledge; Anton sits on the toolbox with his cap over his eyes. The steps go down to the curve, north of the train.' },
+        { if: 'at_gull', say: 'Gray light comes in at the cab windows now, and with it the smell of salt. [[arvid|Arvid leans out on his side, watching the water column. ]][[anton|Anton has the fire banked low.|The fire is banked low.]] Down the iron steps is the water column at Gull Halt.' },
+        { if: 'at_fellgate', say: 'The Aurelia stands on the long curve through Fellgate, simmering. Sleet ticks on the cab roof. [[arvid|Arvid has his arms folded on the window ledge. ]][[anton|Anton sits on the toolbox with his cap over his eyes.]] The steps go down to the curve, north of the train.' },
         { if: 'at_tallow', say: 'The engine stands at Tallow with her safety valves sighing. Down the steps on the south side, the water column swings out over the tender, and the junction’s lamps run off into the sleet.' },
-        { if: 'at_corvane', say: 'The cab of the Aurelia: a wall of brass and gauges, a firebox door glowing at its edges, a regulator handle as long as your arm. Arvid stands at the regulator; Anton feeds the fire. On the cab side, under the window, a brass number plate catches the firelight. Behind you, a narrow door leads into the corridor tender. The platform is out and down the steps.' },
-        { say: 'The cab of the Aurelia, roaring: a wall of brass and gauges, a firebox door glowing at its edges, a regulator handle as long as your arm. Arvid stands at the regulator; Anton swings coal into the fire. On the cab side, under the window, a brass number plate catches the firelight. Behind you, a narrow door leads into the corridor tender — the Aurelia’s tender has a passage along its side, so crews can change on the run.' }
+        { if: 'at_corvane', say: 'The cab of the Aurelia: a wall of brass and gauges, a firebox door glowing at its edges, a regulator handle as long as your arm. [[arvid|Arvid stands at the regulator. ]][[anton|Anton feeds the fire.]] On the cab side, under the window, a brass number plate catches the firelight. Behind you, a narrow door leads into the corridor tender. The platform is out and down the steps.' },
+        { say: 'The cab of the Aurelia, roaring: a wall of brass and gauges, a firebox door glowing at its edges, a regulator handle as long as your arm. [[arvid|Arvid stands at the regulator. ]][[anton|Anton swings coal into the fire.]] On the cab side, under the window, a brass number plate catches the firelight. Behind you, a narrow door leads into the corridor tender — the Aurelia’s tender has a passage along its side, so crews can change on the run.' }
       ],
       exits: {
         e: 'tender',
@@ -132,7 +132,7 @@
     },
     a_berth: {
       name: 'Compartment A1', area: 'front', pos: [6.2, 7.4], surface: 'wood', amb: 'room', short: 'A1',
-      desc: 'Your berth: a narrow bed made up as tight as a drum, a washbasin that folds into the wall, a hook for your coat, and a window with the blind half down. On the pillow, a card: THE AURELIA LINE THANKS YOU FOR FORTY-ONE YEARS OF CUSTOM.',
+      desc: 'Your berth: a narrow bed made up as tight as a drum, a washbasin that folds into the wall, a hook for your coat, and a window with the blind half down. [[thank_card|On the pillow, a card: THE AURELIA LINE THANKS YOU FOR FORTY-ONE YEARS OF CUSTOM.]]',
       exits: { n: 'sleeper_a' },
       verbs: { sleep: [{ if: 'slept', say: 'Not now. The Aurelia doesn’t sleep tonight, and neither do her inspectors.' }, { if: 'isB departed_tallow', say: 'This is {them}’s berth. Yours is C2, in Sleeping Car C.' }, { if: 'departed_tallow', do: 'hold:sleep:front', say: 'You hang up your coat, turn down the lamp and lie down in A1, listening to the wheels.' }, { say: 'Not yet. There’s the whole evening to see to first.' }] }
     },
@@ -206,32 +206,32 @@
     },
     c2: {
       name: 'Compartment C2', area: 'rear', pos: [12.6, 7.4], surface: 'wood', amb: 'room', short: 'C2',
-      desc: 'Your berth: a narrow bed made up as tight as a drum, a washbasin that folds into the wall, a hook for your coat, and a window with the blind half down. On the pillow, a card: THE AURELIA LINE THANKS YOU FOR FORTY-ONE YEARS OF CUSTOM.',
+      desc: 'Your berth: a narrow bed made up as tight as a drum, a washbasin that folds into the wall, a hook for your coat, and a window with the blind half down. [[thank_card|On the pillow, a card: THE AURELIA LINE THANKS YOU FOR FORTY-ONE YEARS OF CUSTOM.]]',
       exits: { n: 'sleeper_c' },
       verbs: { sleep: [{ if: 'slept', say: 'Not now. The Aurelia doesn’t sleep tonight, and neither do her inspectors.' }, { if: 'isA departed_tallow', say: 'This is {them}’s berth. Yours is A1, in Sleeping Car A.' }, { if: 'departed_tallow', do: 'hold:sleep:rear', say: 'You hang up your coat, turn down the lamp and lie down in C2, listening to the sleet.' }, { say: 'Not yet. There’s the whole evening to see to first.' }] }
     },
     pantry: {
       name: 'The Attendant’s Pantry', area: 'rear', pos: [13.8, 7.4], surface: 'wood', amb: 'room', short: 'Pantry',
-      desc: 'A cupboard of a room that smells of tea and starch: a spirit stove, a shelf of cups, a pile of folded sheets, a brass bell indicator on the wall with a little flag for every compartment in cars C and D, and a wooden tea tray with a peg for every door, ready for the morning.',
+      desc: 'A cupboard of a room that smells of tea and starch: a spirit stove, a shelf of cups, [[folded_sheets|a pile of folded sheets, ]]a brass bell indicator on the wall with a little flag for every compartment in cars C and D, and a wooden tea tray with a peg for every door, ready for the morning.',
       exits: { nw: 'sleeper_c' }
     },
     day_coach: {
       name: 'The Day Coach', area: 'rear', pos: [14.6, 6.2], surface: 'wood', amb: 'train', short: 'Day coach',
-      desc: 'An open coach of plush seats in pairs, for passengers who sit up all night: a few coats over seat backs, a sleeping farmer, a basket of apples, and a hand-lettered sign over the door — AURELIA, 1894 TO THE LAST FRIDAY.',
+      desc: 'An open coach of plush seats in pairs, for passengers who sit up all night: a few coats over seat backs, a sleeping farmer, [[apple_basket|a basket of apples, ]]and a hand-lettered sign over the door — AURELIA, 1894 TO THE LAST FRIDAY.',
       exits: { w: 'sleeper_c', e: 'lounge' },
       noexit: NOEXIT
     },
     lounge: {
       name: 'The Lounge Car', area: 'rear', pos: [16, 6.2], surface: 'wood', amb: 'train', short: 'Lounge',
-      desc: 'Armchairs in faded rose velvet, a writing table, a rack of newspapers all reporting the end of the line, and big windows that show nothing tonight but your own reflection and the sleet. At the rear end, the gangway door to the guard’s van.',
+      desc: 'Armchairs in faded rose velvet, a writing table, [[newspapers|a rack of newspapers all reporting the end of the line|an empty newspaper rack]], and big windows that show nothing tonight but your own reflection and the sleet. At the rear end, the gangway door to the guard’s van.',
       exits: { w: 'day_coach', e: { to: 'guard_van', if: 'solved:nightlock', fail: 'The gangway door into the guard’s van is padlocked from the far side.' } },
       noexit: NOEXIT
     },
     guard_van: {
       name: 'The Guard’s Van', area: 'rear', pos: [17.4, 6.2], surface: 'wood', amb: 'train', short: 'Guard’s van',
       desc: [
-        { if: 'slipped', say: 'The guard’s van: a high stool by the side lookout, a brake wheel as big as a cartwheel, a desk with the guard’s journal and the slip log, a rack of flags, a stores locker with a brass dial — and at the rear end, the red slip lever, thrown over to SLIPPED. Through the glass of the rear door there is no slip coach any more: only the rails, running away into the dark.' },
-        { say: 'The guard’s van: a high stool by the side lookout, a brake wheel as big as a cartwheel, a desk with the guard’s journal and the slip log, a rack of flags, a stores locker with a brass dial — and at the rear end, a lever painted red on a quadrant marked COUPLED and SLIPPED. Through the rear door, the slip coach rides behind, dark and quiet.' }
+        { if: 'slipped', say: 'The guard’s van: a high stool by the side lookout, a brake wheel as big as a cartwheel, a desk with the guard’s journal and the slip log, [[flags|a rack of flags, ]]a stores locker with a brass dial — and at the rear end, the red slip lever, thrown over to SLIPPED. Through the glass of the rear door there is no slip coach any more: only the rails, running away into the dark.' },
+        { say: 'The guard’s van: a high stool by the side lookout, a brake wheel as big as a cartwheel, a desk with the guard’s journal and the slip log, [[flags|a rack of flags, ]]a stores locker with a brass dial — and at the rear end, a lever painted red on a quadrant marked COUPLED and SLIPPED. Through the rear door, the slip coach rides behind, dark and quiet.' }
       ],
       exits: {
         w: { to: 'lounge', if: 'solved:nightlock', fail: 'The gangway door into the lounge car is closed with a night lock: a brass padlock with four number wheels. Your orders say what it’s set to.' },
@@ -270,7 +270,7 @@
     },
     tallow_rooms: {
       name: 'The Refreshment Room', area: 'tallow', pos: [10.4, 10.4], surface: 'wood', amb: 'crowd', short: 'Refreshments',
-      desc: 'A steamy room with a long counter, an urn the size of a boiler, plates of buns under glass domes, and in the corner, a little brass-barred window marked TELEGRAPH, where a clerk sits with an eyeshade and a key.',
+      desc: 'A steamy room with a long counter, an urn the size of a boiler, [[buns|plates of buns under glass domes, ]]and in the corner, a little brass-barred window marked TELEGRAPH, where a clerk sits with an eyeshade and a key.',
       exits: { n: 'tallow_platform' }
     },
     tallow_yard: {
@@ -435,7 +435,7 @@
     },
     stove: {
       room: 'baggage', name: 'cold stove', nouns: 'stove, cold stove, iron stove, grate', chip: false,
-      desc: [{ if: 'ch>=3 !seen_scraps', do: 'set:seen_scraps', say: 'Nobody has lit it all night. In the cold grate, on the old ash, lie some torn pieces of stiff printed paper.' }, { say: 'A cold iron stove. Nobody has lit it all night.' }]
+      desc: [{ if: 'ch>=3 !seen_scraps', do: 'set:seen_scraps', say: 'Nobody has lit it all night. [[ticket_scraps|In the cold grate, on the old ash, lie some torn pieces of stiff printed paper.]]' }, { say: 'A cold iron stove. Nobody has lit it all night.' }]
     },
     saloon_door: {
       room: 'baggage', name: 'saloon door', nouns: 'door, saloon door, saloon, private saloon', if: 'saloon_on', chipLabel: 'Knock at the saloon', chipCmd: 'knock on saloon door',
@@ -685,7 +685,7 @@
       desc: 'The sea, coming in under the dawn. Cold, gray-silver, very large, and not at all interested in railways.',
       verbs: { fill: [{ if: 'has:sea_jar', do: 'take:sea_jar give:sea_jar_full sfx:splash', say: 'You go down the steps to the shingle and hold the jar in the edge of a wave until it’s full and cold. Screw the lid on: there. The sea, for Class 3.' }, { say: 'You’d need something to carry it in.' }], 'put:sea_jar': { do: 'take:sea_jar give:sea_jar_full sfx:splash', say: 'You go down the steps to the shingle and hold the jar in the edge of a wave until it’s full and cold. The sea, for Class 3.' }, 'use:sea_jar': { do: 'take:sea_jar give:sea_jar_full sfx:splash', say: 'You go down the steps to the shingle and hold the jar in the edge of a wave until it’s full and cold. The sea, for Class 3.' } }
     },
-    truck: { room: 'gull_road', name: 'truck', nouns: 'truck, green truck, marrow truck', chip: false, desc: 'A small green truck, MARROW HALT on its door, mud to the axles. On the seat, a folded blanket and a thermos.' }
+    truck: { room: 'gull_road', name: 'truck', nouns: 'truck, green truck, marrow truck', chip: false, desc: 'A small green truck, MARROW HALT on its door, mud to the axles. On the seat, [[blanket|a folded blanket and ]]a thermos.' }
   };
 
   // ================================================================ PEOPLE

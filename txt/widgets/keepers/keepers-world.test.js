@@ -87,7 +87,7 @@ var DATA = {
   people: {
     edda: {
       likes: 'book flower', dislikes: 'food', attitude: 0, role: 'the librarian', smell: 'ink and lavender',
-      knows: { bram: 'Edda’s mouth goes thin. Bram, she says, digs where he has no business digging.' },
+      knows: { bram: 'Edda’s mouth goes thin.\n@edda: Bram digs where he has no business digging.' },
       self: 'Edda has kept this library for thirty years, and tells you so.',
       react: { thank: 'Edda inclines her head a quarter of an inch, which from her is a speech.' },
       topics: {
@@ -179,7 +179,12 @@ s.ev('B', { type: 'join', name: 'Pip' });
   ok(/can’t very well take/.test(txt(say(s, 'take the moonlight'))), 'and can’t be taken');
   ok(s.g.parse('A', 'examine hatch').error != null, 'a word of a description not yet to be read is not');
   ok(/don’t see any/.test(s.g.parse('A', 'examine zeppelin').error), 'and a thing that is nowhere is nowhere');
-  ok(s.g.log.every(function (m) { return !(m.k === 'narr' && m.vo && /blotter|lamp|moonlight|floor|walls/.test(m.text) && m.vo !== 'look'); }), 'none of it is marked to be read aloud');
+  ok(['examine blotter', 'examine floor', 'x walls'].every(function (q) { var r = say(s, q).filter(function (m) { return m.k === 'narr'; }); return r.length && r.every(function (m) { return m.vo === 'exam'; }); }), 'a close look at any of it is read aloud, like any other');
+  ok(say(s, 'smell the blotter').every(function (m) { return !m.vo; }), 'what the other senses make of it only answers you');
+  (function () {
+    var KV = require('./keepers-voice.js'), lamp = say(s, 'examine lamp').filter(function (m) { return m.k === 'narr'; })[0], ps = lamp ? KV.piecesOf(lamp, s.g.story.npcs) : [];
+    ok(lamp && lamp.vo === 'exam' && ps.length >= 2 && /lit\.$/.test(ps[ps.length - 1].text) && ps.map(function (p) { return p.text; }).join(' ') === lamp.text, 'the thing as it always is, then how it is just now, each read on its own: ' + JSON.stringify(ps));
+  })();
 })();
 
 // ------------------------------------------------------------------ 4. weight, size and carrying
@@ -191,10 +196,10 @@ s.ev('B', { type: 'join', name: 'Pip' });
   ok(/In the desk drawer: .*pencil.*ruler|ruler.*pencil/.test(txt(say(s, 'look in drawer'))), 'a drawer opens and shows what is in it');
   say(s, 'take ruler');
   ok(s.has('A', 'w_study_ruler'), 'and gives it up');
-  ok(/centimeters/.test(txt(say(s, 'measure blotter'))), 'a ruler in hand measures exactly');
-  ok(/centimeters/.test(txt(say(s, 'how big is the lamp'))), '"how big is" is measure');
+  ok(/inches|feet/.test(txt(say(s, 'measure blotter'))), 'a ruler in hand measures exactly');
+  ok(/inches|feet/.test(txt(say(s, 'how big is the lamp'))), '"how big is" is measure');
   say(s, 'take scales');
-  ok(/grams|kilograms/.test(txt(say(s, 'weigh blotter'))), 'scales in hand weigh exactly');
+  ok(/ounces?|pounds?/.test(txt(say(s, 'weigh blotter'))), 'scales in hand weigh exactly');
   var v = s.g.view('A').world;
   ok(v.kit.some(function (k) { return k.cap === 'measure' && k.have; }) && v.kit.some(function (k) { return k.cap === 'weigh'; }), 'the page is told what your tools unlock');
   say(s, 'take lens');
@@ -221,7 +226,7 @@ s.ev('B', { type: 'join', name: 'Pip' });
   ok(/You put the .*scales in the satchel/.test(put), 'things go into it: ' + put);
   ok(s.g.state.items.w_study_scales === 'in:w_study_satchel', 'and are in it');
   ok(/holding .*scales/.test(txt(say(s, 'inventory'))), 'the inventory says what the bag holds');
-  ok(/grams|kilograms/.test(txt(say(s, 'weigh blotter'))), 'a tool in the bag is still to hand');
+  ok(/ounces?|pounds?/.test(txt(say(s, 'weigh blotter'))), 'a tool in the bag is still to hand');
   ok(/Better to keep the letter on you/.test(txt(say(s, 'put letter in satchel'))), 'what the story gave you stays on you');
   ok(/Taken/.test(txt(say(s, 'take scales'))) && s.has('A', 'w_study_scales'), 'and things come out again');
   var fresh = Sess().g.view('A');
@@ -304,12 +309,13 @@ s.ev('B', { type: 'join', name: 'Pip' });
   ok(s3.g.suggest('A', 'ask about ce').some(function (x) { return /cellar/.test(x.insert); }), 'but what is not offered is completed as you type it');
   ok(!s3.g.suggest('A', 'ask about ').some(function (x) { return /cellar|fire/.test(x.insert); }), 'and not before');
   r = say(s3, 'ask about the cellar');
-  ok(/glances at the rug/.test(txt(r)) && r.every(function (m) { return !m.vo; }), 'asked outright, it has an answer (told, not read aloud): ' + txt(r));
+  ok(/glances at the rug/.test(txt(r)) && r.some(function (m) { return m.k === 'narr' && m.vo === 'scene'; }), 'asked outright, it has an answer, read aloud like any answer: ' + txt(r));
   ok(s3.g.view('A').topics.some(function (x) { return x.key === 'cellar'; }), 'and is a topic from then on');
   r = say(s3, 'ask about the fire');
   ok(/would rather not/.test(txt(r)), 'what is kept close is turned aside: ' + txt(r));
   ok(s3.g.view('A').topics.some(function (x) { return x.key === 'fire'; }), 'though now you know to ask');
-  ok(/Bram, she says, digs/.test(txt(say(s3, 'ask edda about bram'))), 'people know each other');
+  r = say(s3, 'ask edda about bram');
+  ok(r.some(function (m) { return m.k === 'npc' && m.npc === 'edda' && /^Bram digs where/.test(m.text); }) && r.some(function (m) { return m.k === 'narr' && m.vo === 'scene' && /mouth goes thin/.test(m.text); }), 'people know each other, and say so in their own words: ' + txt(r));
   ok(/thirty years/.test(txt(say(s3, 'ask about herself'))), 'and themselves');
   ok(/stranger doing a job|put up with|approved/.test(txt(say(s3, 'ask about me'))), 'and have a view of you');
   ok(w().known === true && w().lvl === 0 && w().word === 'neutral', 'which the page may now show');
@@ -348,6 +354,10 @@ s.ev('B', { type: 'join', name: 'Pip' });
   r = say(s3, 'give apple to bram');
   ok(/bites the apple in half/.test(txt(r)) && s3.g.state.items.w_garden_apple == null, 'his own way with an apple: ' + txt(r));
   ok(s3.g.world.person('bram').level(s3.g.state, 'A') === 0, 'wins him round a step');
+  var note = r.filter(function (m) { return m.k === 'narr' && /unbends/.test(m.text); })[0];
+  ok(note && !note.vo && !/apple/.test(note.text) && r.some(function (m) { return m.k === 'narr' && m.vo === 'scene' && /bites the apple in half/.test(m.text) && !/unbends/.test(m.text); }), 'his answer is read aloud; the change in him is a quiet line of its own: ' + JSON.stringify(r.map(function (m) { return [m.k, m.vo || '', m.text]; })));
+  r = say(s3, 'ask bram about the weather');
+  ok(r.some(function (m) { return m.k === 'narr' && m.vo === 'scene' && /^Bram glances/.test(m.text); }), 'asked about the weather, he looks, and it is read aloud: ' + txt(r));
   ok(/Not for me/.test(txt(say(s3, 'give letter to bram'))), 'while the letter gets the story’s answer');
   ok(/soap|smells of/.test(txt(say(s3, 'smell bram'))), 'people can be smelled, at some risk');
   ok(/librarian|Edda/.test(txt(say(s3, 'ask bram about edda'))), 'and asked about each other');

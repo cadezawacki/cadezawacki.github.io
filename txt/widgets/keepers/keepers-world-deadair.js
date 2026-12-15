@@ -96,7 +96,7 @@
           stamp: { is: 'stamp', name: 'two-cent stamp', also: 'stamp, postage stamp', hidden: true,
             desc: 'A two-cent stamp, red, with Jefferson on it looking as if he too had been up all night.' },
           vase: { name: 'bud vase', also: 'vase', cls: 'Container', of: 'glass', size: [6, 6, 22], kg: 0.25, holds: 0.2,
-            desc: 'A thin glass bud vase on the reception desk, with an inch of water in it and one carnation.' },
+            desc: 'A thin glass bud vase on the reception desk, with an inch of water in it[[carnation| and one carnation]].' },
           carnation: { name: 'carnation', also: 'flower, buttonhole', cls: 'Prop', of: 'flower', size: [5, 5, 30], kg: 0.02, tags: 'flower pretty', in: 'vase',
             desc: 'One red carnation, a little tired at the edges, the way everything is at this hour.', smell: 'cloves, faintly, and cold water' },
           letter_scale: { is: 'scales', name: 'letter scale', also: 'scale, scales, postal scale', kg: 0.9, size: [14, 10, 16],
@@ -105,7 +105,7 @@
             desc: 'An electric clock over the hall door, with a face as plain as a dinner plate. Every clock in the station is wired to this one, and this one to the network in New York.',
             verbs: { wind: 'There is nothing to wind. It is electric, and it takes its time from New York.' } },
           umbrella_stand: { name: 'umbrella stand', also: 'stand', cls: 'Container', of: 'brass', size: [25, 25, 60], kg: 4, holds: 30, take: false, fixedText: 'It’s screwed to the floor, against umbrella thieves.',
-            desc: 'A brass umbrella stand by the door, holding one black umbrella and a great deal of melted snow.' },
+            desc: 'A brass umbrella stand by the door, holding [[umbrella|one black umbrella and ]]a great deal of melted snow.' },
           umbrella: { is: 'umbrella', name: 'black umbrella', also: 'umbrella, brolly', in: 'umbrella_stand',
             desc: 'A big black umbrella with a bamboo handle. Nobody has claimed it since the hurricane of ’44.' },
           coat_rack: { name: 'coat rack', also: 'hat rack, hatstand, rack', cls: 'Fixture', of: 'oak', size: [50, 50, 180], kg: 12,
@@ -232,7 +232,7 @@
         smell: 'lacquer shavings, sweet as nail polish, and light machine oil',
         things: {
           supper_plate: { is: 'plate', name: 'supper plate', also: 'plate, plates, dinner plate',
-            desc: 'A hotel dinner plate balanced on the shelf by the door, with crusts on it and half of a ham sandwich somebody meant to come back to.' },
+            desc: 'A hotel dinner plate balanced on the shelf by the door, with crusts on it[[ham_sandwich| and half of a ham sandwich somebody meant to come back to]].' },
           ham_sandwich: { name: 'ham sandwich', also: 'sandwich, half sandwich', cls: 'Prop', of: 'bread', size: [12, 6, 4], kg: 0.12, tags: 'food',
             desc: 'Half a ham sandwich on brown bread, with mustard, a little curled at the corners. Midge’s supper, abandoned at eleven.',
             verbs: { eat: 'You eat a corner of the sandwich. Ham, mustard and brown bread, and it is the best thing you have ever tasted, because it is nearly one in the morning.' } },
@@ -248,7 +248,7 @@
             smell: 'thin sewing-machine oil',
             verbs: { squeeze: 'Tock. A bead of oil comes out of the spout and hangs there, thinking about it.' } },
           swarf_jar: { name: 'swarf jar', also: 'jar, shavings jar', cls: 'Container', of: 'glass', size: [12, 12, 20], kg: 0.6, holds: 2, lid: true,
-            desc: 'A big pickle jar half full of black curls: the swarf the cutter shaves out of a disc as it cuts, kept because it burns like fury and Midge doesn’t trust the wastebasket.' },
+            desc: 'A big pickle jar [[swarf|half full of black curls: the swarf|for the swarf]] the cutter shaves out of a disc as it cuts, kept because it burns like fury and Midge doesn’t trust the wastebasket.' },
           swarf: { name: 'swarf', also: 'shavings, curls, black curls', cls: 'Prop', of: 'lacquer', size: [10, 10, 6], kg: 0.02, in: 'swarf_jar', article: 'some',
             desc: 'A tangle of fine black curls, light as hair, each one the groove of a broadcast nobody will ever hear again.', smell: 'nail polish, sharp and sweet' },
           step_stool: { is: 'stool', name: 'step stool', also: 'steps, kick stool',
@@ -276,7 +276,7 @@
             desc: 'A hand-lettered card pinned over the hot plate, in a neat, old-fashioned hand.',
             text: 'WINNIE’S KETTLE. And underneath, smaller: Please rinse the pot. Thank you. W.' },
           spoon: { is: 'spoon', name: 'teaspoon', also: 'spoon', owner: 'winnie',
-            desc: 'A teaspoon in a saucer by the hot plate, worn thin on one side from thirty years of stirring.' },
+            desc: 'A teaspoon[[saucer| in a saucer]] by the hot plate, worn thin on one side from thirty years of stirring.' },
           saucer: { name: 'saucer', also: 'dish', cls: 'Prop', of: 'porcelain', size: [14, 14, 2], kg: 0.15,
             desc: 'A white saucer with a gold rim, the odd one out of a set long broken, sticky in the middle with honey.' },
           caddy: { name: 'caddy', also: 'tin, pekoe, orange pekoe', cls: 'Container', of: 'tin', size: [10, 10, 14], kg: 0.3, holds: 1, lid: true, owner: 'winnie',
@@ -320,7 +320,7 @@
             desc: 'The library door, with a brass kick plate and a card in a holder: QUIET PLEASE — RECORDS SLEEPING. The hall is through it, east.',
             verbs: { close: 'You close it. The records go on sleeping.', open: 'It’s open. The hall is east.' } },
           long_table: { is: 'table', name: 'long table', also: 'table, library table', of: 'oak',
-            desc: 'A long oak table scarred with forty years of record sleeves slid across it, under a green-shaded lamp.',
+            desc: 'A long oak table scarred with forty years of record sleeves slid across it[[reading_lamp|, under a green-shaded lamp]].',
             under: { text: 'You crouch and look under the long table. Among the dust and one lost sleeve, something winks: a dime.', reveals: 'dime', again: 'Only dust, and the lost sleeve, which is empty.' } },
           dime: { is: 'coin', name: 'dime', also: 'coin, ten-cent piece', hidden: true, of: 'silver',
             desc: 'A Mercury dime, 1942, the winged head worn smooth. Enough for a cup of coffee and a doughnut, in a city with its coffee shops open.' },
@@ -471,17 +471,17 @@
             desc: 'A brass mail chute running down the wall beside the elevator, with a glass front so you can watch the letters fall past from the floors above. None are falling tonight.',
             verbs: { use: 'You have nothing to mail, and nothing would go anywhere tonight anyway: the post office is under four feet of snow.', open: 'The slot flaps open on a draft of cold air from eighteen floors of chute.' } },
           half_moon_table: { is: 'table', name: 'half-moon table', also: 'console table, hall table', size: [90, 40, 80], kg: 15,
-            desc: 'A half-moon table against the wall, with a vase of hothouse lilies on it, polished to a shine the color of strong tea.' },
+            desc: 'A half-moon table against the wall[[lilies|, with a vase of hothouse lilies on it]], polished to a shine the color of strong tea.' },
           lilies: { name: 'hothouse lilies', also: 'lilies, lily, flowers', cls: 'Prop', of: 'flower', size: [20, 20, 60], kg: 0.4, many: true, tags: 'flower pretty',
             desc: 'White hothouse lilies in a tall vase, flown in from somewhere warm before the snow shut the airport. Their pollen has made a little yellow dust on the table.',
             smell: 'lilies, heavy and sweet, like a wedding or a funeral' },
           room_service_tray: { name: 'room-service tray', also: 'tray, silver tray', cls: 'Prop', of: 'silver', size: [45, 30, 4], kg: 1.5,
-            desc: 'A room-service tray left on the carpet outside 1711, under a white napkin: a club sandwich nobody finished and a silver pot of coffee.' },
+            desc: 'A room-service tray left on the carpet outside 1711[[club_sandwich|, under a white napkin]]: [[club_sandwich=a club sandwich nobody finished; coffeepot=a silver pot of coffee|nothing on it but crumbs]].' },
           club_sandwich: { name: 'club sandwich', also: 'sandwich, napkin', cls: 'Prop', of: 'bread', size: [12, 12, 8], kg: 0.25, tags: 'food',
             desc: 'Three triangles of a club sandwich on toast, with a toothpick through each, left by a guest who lost interest. The Wexley’s night cook went home at ten.',
             verbs: { eat: 'You eat one triangle of the club sandwich, standing up in a hotel corridor at one in the morning. Turkey, bacon, cold toast. Glorious.' } },
           coffeepot: { name: 'silver coffeepot', also: 'coffeepot, coffee pot, coffee', cls: 'Drink', of: 'coffee', size: [12, 12, 20], kg: 0.9, endless: true,
-            desc: 'A little silver coffeepot on the tray, still faintly warm.', feel: 'silver, still faintly warm',
+            desc: 'A little silver coffeepot[[room_service_tray| on the tray]], still faintly warm.', feel: 'silver, still faintly warm',
             drink: 'You drink from the spout like a sailor. Hotel coffee, strong and lukewarm, and a mercy.' },
           shoes: { name: 'pair of shoes', also: 'shoes, brogues', cls: 'Wearable', of: 'leather', size: [12, 30, 12], kg: 1, many: true,
             desc: 'A pair of brown brogues put out for polishing outside 1714, with the boot-boy snowed in at home and no polish coming.' },
@@ -539,18 +539,18 @@
         dislikes: 'book reading',
         smell: 'bay rum, hair oil and a good Turkish cigarette',
         height: 'a shade taller than you, and he stands as if it were more',
-        self: 'Desmond says he was born in a theatrical trunk in Cincinnati, played juveniles until his voice dropped into its proper place, and has been the Night Clerk for twelve years, which is the only part of the story anyone needs.',
-        weather: 'Desmond glances at the window as at a rival. Snow, he says, is very bad for the voice and very good for the listeners: nobody goes out, and everybody tunes in.',
+        self: '@desmond: Born in a theatrical trunk in Cincinnati, darling. Played juveniles until the voice dropped into its proper place. And I have been the Night Clerk for twelve years, which is the only part of the story anyone needs.',
+        weather: 'He regards the window as a rival.\n@desmond: Snow is very bad for the voice, darling, and very good for the listeners. Nobody goes out, and everybody tunes in.',
         knows: {
-          hollis: 'Desmond says Hollis is a dear man with an ulcer for a heart and a stopwatch for a soul, and that every show needs one.',
-          teddy: 'Desmond calls Teddy “the boy,” fondly, the way one speaks of a promising dog. He has a voice, Desmond allows. In ten years he may learn what to do with it.',
-          winnie: 'Desmond says Winnie is the only person in the building who has never once asked him for anything, which he finds restful, and very slightly unnerving.',
-          vivian: 'Desmond waves a hand. Vivian, he says, is his wife in the legal sense and a nurse in every other, and was always better at taking a pulse than a joke.',
-          pruitt: 'Desmond says Mr. Pruitt is a very smooth young man who sells cough drops and thinks he sells Desmond. Desmond lets him think it.'
+          hollis: '@desmond: Hollis is a dear man with an ulcer for a heart and a stopwatch for a soul. Every show needs one.',
+          teddy: '@desmond: The boy. He has a voice, I’ll allow. In ten years he may learn what to do with it.\nHe says the boy fondly, the way one speaks of a promising dog.',
+          winnie: '@desmond: Winnie is the only person in the building who has never once asked me for anything. I find it restful. And very slightly unnerving.',
+          vivian: 'Desmond waves a hand.\n@desmond: Vivian is my wife in the legal sense, darling, and a nurse in every other. She was always better at taking a pulse than a joke.',
+          pruitt: '@desmond: Mr. Pruitt is a very smooth young man who sells cough drops, and thinks he sells me. I let him think it.'
         },
         gift: {
           cigarettes: { say: 'Desmond shakes one out of the pack and tucks it behind his ear for later, and looks at you as if you might, after all, have a future in radio.', att: 18 },
-          flower: { say: 'Desmond tucks the flower into his cravat and admires the effect in the nearest glass. The listeners can’t see it, he says, which is exactly why it matters.', att: 12 }
+          flower: { say: 'Desmond tucks the flower into his cravat and admires the effect in the nearest glass.\n@desmond: The listeners can’t see it, darling. Which is exactly why it matters.', att: 12 }
         },
         react: {
           compliment: 'Desmond accepts the compliment as his due, and waits a moment in case there is more.',
@@ -559,19 +559,19 @@
         },
         topics: {
           voice: { label: 'His voice', nouns: 'voice, gargle, throat, cello, low notes', badge: true,
-            say: 'Desmond says the voice is the whole of the instrument and must be kept like a Stradivarius: a salt-water gargle at noon, not one word spoken before one in the afternoon, and never, ever a cold drink. He demonstrates the low notes for you, unasked.' },
+            say: '@desmond: The voice is the whole of the instrument, darling, and it must be kept like a Stradivarius. A salt-water gargle at noon. Not one word spoken before one in the afternoon. And never, ever a cold drink.\nHe demonstrates the low notes for you, unasked.' },
           cravat: { label: 'His cravat', nouns: 'cravat, silk, tie, clothes, shirtsleeves, dressing',
-            say: 'Desmond touches the silk at his throat. A cravat, he says, from a little shop in London in 1937. The listeners can’t see it, and that is exactly why it matters: one dresses for the part, even on the radio. Especially on the radio.' },
+            say: 'Desmond touches the silk at his throat.\n@desmond: A cravat. From a little shop in London, in 1937. The listeners can’t see it, and that is exactly why it matters: one dresses for the part, even on the radio. Especially on the radio.' },
           fans: { label: 'His listeners', nouns: 'fans, fan mail, fan letters, listeners, toledo, honey jars',
-            say: 'Desmond says he answers every letter personally; that is, Hollis’s secretary answers them and he signs. Forty states send honey. A widow in Toledo has sent a jar every month for six years, and his flat has enough honey in it to sweeten the river.' },
+            say: '@desmond: I answer every letter personally. That is, Hollis’s secretary answers them and I sign. Forty states send honey. A widow in Toledo has sent a jar every month for six years, and my flat has enough honey in it to sweeten the river.' },
           mustache: { label: 'His mustache', nouns: 'mustache, moustache, pencil mustache',
-            say: 'Desmond strokes the pencil mustache with one finger. It has been insured, he says, though only informally, with a man who owed him money.' },
+            say: 'Desmond strokes the pencil mustache with one finger.\n@desmond: Insured, darling. Though only informally, with a man who owed me money.' },
           hollywood: { label: 'Hollywood', nouns: 'hollywood, pictures, movies, films, screen test, camera', secret: 1,
-            deflect: 'Desmond says the pictures are a vulgar medium for people who need to see things, and turns the conversation to his profile.',
-            say: 'Desmond tells you, at last, about the screen test in 1937: three days in Burbank, a makeup man who sighed, and a camera that did not care for his chin. The voice was perfect, they told him, very kindly. He took the train home and has not been to a picture since.' },
+            deflect: '@desmond: The pictures are a vulgar medium, darling, for people who need to see things.\nHe turns the conversation to his profile.',
+            say: 'At last Desmond comes to the screen test.\n@desmond: In 1937, darling. Three days in Burbank, a makeup man who sighed, and a camera that did not care for my chin. The voice was perfect, they told me. Very kindly. I took the train home, and I have not been to a picture since.' },
           nerves: { label: 'His nerves', nouns: 'nerves, stage fright, nervous, fright, scared, sick', secret: 2,
-            deflect: 'Desmond laughs, a little too beautifully. Nerves, he says, are for understudies.',
-            say: 'Desmond looks at his hands. He tells you, very quietly, that he is sick before every broadcast, every one, six hundred and eleven of them; that the cigarette at the commercial is to stop his hands shaking; and that if you ever tell a soul he will deny it in his very best voice.' }
+            deflect: 'Desmond laughs, a little too beautifully.\n@desmond: Nerves, darling, are for understudies.',
+            say: 'Desmond looks at his hands. When he speaks, it is very quietly.\n@desmond: I am sick before every broadcast. Every one, six hundred and eleven of them. The cigarette at the commercial is to stop my hands shaking. And if you ever tell a soul, darling, I shall deny it in my very best voice.' }
         }
       },
 
@@ -582,37 +582,37 @@
         dislikes: 'smoking',
         smell: 'pencil shavings, cold coffee and the chalky mint of stomach tablets',
         height: 'about your height, stooped over a stopwatch',
-        self: 'Hollis says he has been in radio since it was crystal sets and cat’s whiskers, twenty-two years, which in radio is about a hundred and ten, and that he has produced the Night Clerk since 1946 and aged accordingly.',
-        weather: 'Hollis doesn’t look at the window. He says the snow is the network’s fault, like everything else, and that he will be sending them a memo.',
+        self: '@hollis: I’ve been in radio since it was crystal sets and cat’s whiskers. Twenty-two years, which in radio is about a hundred and ten. I’ve produced the Night Clerk since 1946, and aged accordingly.',
+        weather: 'That is all the attention he gives it.\n@hollis: The snow’s the network’s fault, like everything else. I’ll be sending them a memo.',
         knows: {
-          desmond: 'Hollis rubs his eyes. Desmond, he says, is the best voice in the city and the worst behaved, and the show wouldn’t last a week without either.',
-          teddy: 'Hollis says Teddy is a good kid with a good voice and a bad habit of wanting things out loud.',
-          winnie: 'Hollis says Winnie has never missed a cue in all the years he has known her, never once complained, and that some nights he thinks she is the only professional in the building.',
-          vivian: 'Hollis says he met Mrs. Vail at the station Christmas party in ’49, the last one she came to, and liked her a good deal better than the party.',
-          pruitt: 'Hollis lowers his voice. Pruitt, he says, is the man who signs the checks for the man who signs the checks, and he smiles like a dentist.'
+          desmond: 'Hollis rubs his eyes.\n@hollis: Desmond is the best voice in the city and the worst behaved. The show wouldn’t last a week without either.',
+          teddy: '@hollis: Teddy’s a good kid with a good voice, and a bad habit of wanting things out loud.',
+          winnie: '@hollis: Winnie has never missed a cue in all the years I’ve known her. Never once complained. Some nights I think she’s the only professional in the building.',
+          vivian: '@hollis: I met Mrs. Vail at the station Christmas party in ’49, the last one she came to. Liked her a good deal better than the party.',
+          pruitt: 'Hollis lowers his voice.\n@hollis: Pruitt is the man who signs the checks for the man who signs the checks. And he smiles like a dentist.'
         },
         gift: {
           club_sandwich: { say: 'Hollis looks at the sandwich as if it were a telegram from home. He eats it in four bites, standing up, and for one whole minute the stopwatch doesn’t matter.', att: 18, eat: true },
           ham_sandwich: { say: 'Hollis eats Midge’s sandwich without asking whose it is, which is the most relaxed you have ever seen him.', att: 14, eat: true },
-          cigarettes: { say: 'Hollis pushes the pack back at you. He gave them up in ’47, he says, and took up ulcers instead.', att: -2, keep: false },
-          food: { say: 'Hollis eats it absently, the way he does everything that isn’t timed, and says thanks to the stopwatch.', att: 10, eat: true }
+          cigarettes: { say: 'Hollis pushes the pack back at you.\n@hollis: Gave them up in ’47. Took up ulcers instead.', att: -2, keep: false },
+          food: { say: 'Hollis eats it absently, the way he does everything that isn’t timed.\n@hollis: Thanks.\nHe says it to the stopwatch.', att: 10, eat: true }
         },
         react: {
-          compliment: 'Hollis says thank you to the stopwatch, which is where he keeps his feelings.',
-          thank: 'Hollis waves it off. Thank him when the network renews.'
+          compliment: '@hollis: Thank you.\nHe says it to the stopwatch, which is where he keeps his feelings.',
+          thank: 'Hollis waves it off.\n@hollis: Thank me when the network renews.'
         },
         topics: {
           stopwatch: { label: 'His stopwatch', nouns: 'stopwatch, stop watch, timing, seconds', badge: true,
-            say: 'Hollis holds up the stopwatch on its cord, a heavy chrome thing with a crack across the glass. It has timed every Night Clerk since 1946, he says. Radio is not an art, whatever Desmond thinks; it is a matter of seconds, and anybody who says different has never run long into the network news.' },
+            say: 'Hollis holds up the stopwatch on its cord, a heavy chrome thing with a crack across the glass.\n@hollis: This has timed every Night Clerk since 1946. Radio is not an art, whatever Desmond thinks. It’s a matter of seconds, and anybody who says different has never run long into the network news.' },
           stomach: { label: 'His stomach tablets', nouns: 'tablets, stomach, ulcer, stomach tablets, bismuth',
-            say: 'Hollis rattles the tin in his shirt pocket. Bismuth and chalk, he says, for an ulcer the size of Ohio. The doctor says no coffee, no cigars and no radio. He has given up the cigars.' },
+            say: 'Hollis rattles the tin in his shirt pocket.\n@hollis: Bismuth and chalk, for an ulcer the size of Ohio. The doctor says no coffee, no cigars and no radio. I’ve given up the cigars.' },
           ruby: { label: 'Ruby', nouns: 'ruby, switchboard, operator, hotel switchboard',
-            say: 'Hollis almost smiles. Ruby runs the Wexley switchboard nights, he says. She calls everybody honey, including the mayor, and knows more about this hotel than the management does.' },
+            say: 'Hollis almost smiles.\n@hollis: Ruby runs the Wexley switchboard nights. Calls everybody honey, including the mayor. Knows more about this hotel than the management does.' },
           television: { label: 'Television', nouns: 'television, tv, video, the furniture',
-            say: 'Hollis calls it the furniture. Give it five years, he says, and every living room in America will have a piece of furniture staring at it, and radio will be something people listen to in the car. He says it like news of a death in the family, which perhaps it is.' },
-          cleveland: { label: 'Before Wexley', nouns: 'cleveland, first station, before wexley, career, past, own station', secret: 1,
-            deflect: 'Hollis says his past is a matter for the network’s lawyers, and goes back to his stopwatch.',
-            say: 'Hollis tells you he ran his own station once, in Cleveland, in 1932: two hundred and fifty watts, a dance band, and a bank that failed on a Tuesday. He was on the air nine months. He still has the microphone, in a closet at home, and can’t say why he keeps it.' }
+            say: '@hollis: The furniture, you mean. Give it five years and every living room in America will have a piece of furniture staring at it, and radio will be something people listen to in the car.\nHe says it like news of a death in the family, which perhaps it is.' },
+          cleveland: { label: 'His own station', nouns: 'cleveland, first station, own station, career, past', secret: 1,
+            deflect: '@hollis: My past is a matter for the network’s lawyers.\nHe goes back to his stopwatch.',
+            say: '@hollis: I ran my own station once. Cleveland, 1932. Two hundred and fifty watts, a dance band, and a bank that failed on a Tuesday. I was on the air nine months. I still have the microphone, in a closet at home. Can’t tell you why I keep it.' }
         }
       },
 
@@ -623,39 +623,39 @@
         dislikes: 'desk office',
         smell: 'brilliantine, wet wool and cheap rye',
         height: 'a head taller than you, most of it elbows',
-        self: 'Teddy says he grew up in Dayton listening to the Night Clerk under the covers on a crystal set he built himself, did a hitch in the Army, finished college on the GI Bill, and has been the voice between the programs at Radio Wexley ever since. He does a station break for you, to prove it.',
-        weather: 'Teddy looks at the snow and does the voice: Radio Wexley, at the top of the Wexley Hotel, where it is snowing, and snowing, and snowing. Then he looks embarrassed.',
+        self: '@teddy: I grew up in Dayton listening to the Night Clerk under the covers, on a crystal set I built myself. Did a hitch in the Army, finished college on the GI Bill, and I’ve been the voice between the programs at Radio Wexley ever since.\nHe does a station break for you, to prove it.',
+        weather: 'Teddy looks at the snow and does the voice.\n@teddy: Radio Wexley, at the top of the Wexley Hotel, where it is snowing, and snowing, and snowing.\nThen he looks embarrassed.',
         knows: {
-          desmond: 'Teddy says Desmond is the best there is, and impossible, and calls him “the boy,” and that he has stopped minding, mostly.',
-          hollis: 'Teddy says Hollis hired him off a college station on the strength of a single station break, and has been timing him ever since.',
-          winnie: 'Teddy says Mrs. Tullow knits him socks every winter whether he needs them or not, and once brought him soup when he had the grippe. She’s everybody’s grandmother.',
-          vivian: 'Teddy says he’s only seen Mrs. Vail once, at a Christmas party, when she told Desmond his tie was crooked in front of everybody. Teddy thought it was the bravest thing he ever saw.',
-          pruitt: 'Teddy says Mr. Pruitt once told him he had a voice like warm honey, and then sent a memo saying it was too warm.'
+          desmond: '@teddy: Desmond’s the best there is. And impossible. He calls me ‘the boy.’ I’ve stopped minding. Mostly.',
+          hollis: '@teddy: Hollis hired me off a college station on the strength of a single station break. He’s been timing me ever since.',
+          winnie: '@teddy: Mrs. Tullow knits me socks every winter, whether I need them or not. She brought me soup once, when I had the grippe. She’s everybody’s grandmother.',
+          vivian: '@teddy: I’ve only seen Mrs. Vail once, at a Christmas party. She told Desmond his tie was crooked, in front of everybody. Bravest thing I ever saw.',
+          pruitt: '@teddy: Mr. Pruitt told me once I had a voice like warm honey. Then he sent a memo saying it was too warm.'
         },
         gift: {
-          gingersnaps: { say: 'Teddy eats a gingersnap in two bites, and then another. Mrs. Tullow makes these, he says; he’d know them anywhere.', att: 12, eat: true },
-          fedora: { say: 'Teddy puts the fedora on, tilts it, and looks at his reflection in anything shiny. He gives it back with a sigh. It makes him look, he says, like a man who owes money.', att: 4, keep: false },
+          gingersnaps: { say: 'Teddy eats a gingersnap in two bites, and then another.\n@teddy: Mrs. Tullow makes these. I’d know them anywhere.', att: 12, eat: true },
+          fedora: { say: 'Teddy puts the fedora on, tilts it, and looks at his reflection in anything shiny. He gives it back with a sigh.\n@teddy: Makes me look like a man who owes money.', att: 4, keep: false },
           food: { say: 'Teddy eats it at once, like a boy home from school, and thanks you with his mouth full.', att: 10, eat: true }
         },
         react: {
           hug: 'Teddy hugs you back like a man who has been waiting all night for somebody to.',
-          compliment: 'Teddy goes red to the ears and says thanks in his announcer’s voice, which only makes it worse.'
+          compliment: 'Teddy goes red to the ears.\n@teddy: Thanks.\nHe says it in his announcer’s voice, which only makes it worse.'
         },
         topics: {
           announcing: { label: 'Announcing', nouns: 'announcing, station break, station breaks, how to announce, call letters, voice', badge: true,
-            say: 'Teddy says the secret of a station break is to sound as if you have just come in from somewhere lovely and are about to go back. Smile with your back teeth. Never breathe on a p. He shows you, and it is very good.' },
+            say: '@teddy: The secret of a station break is to sound like you’ve just come in from somewhere lovely and you’re about to go back. Smile with your back teeth. Never breathe on a p.\nHe shows you, and it is very good.' },
           dayton: { label: 'Dayton', nouns: 'dayton, home, family, mother, growing up',
-            say: 'Teddy says his mother still listens every night in Dayton and sends him a postcard every Monday rating his station breaks out of ten. His best was a nine. She is saving the ten.' },
+            say: '@teddy: My mother still listens every night, back in Dayton. She sends me a postcard every Monday rating my station breaks out of ten. My best was a nine. She’s saving the ten.' },
           college: { label: 'College', nouns: 'college, class of 48, campus, university, college station, gi bill',
-            say: 'Teddy went to college at seventeen, was drafted out of it, and came back on the GI Bill to spend every spare hour at the campus station, which had one microphone, one turntable and a faculty adviser who believed in him. Class of ’48.' },
+            say: '@teddy: I went to college at seventeen and got drafted out of it. Came back on the GI Bill and spent every spare hour at the campus station. One microphone, one turntable, and a faculty adviser who believed in me. Class of ’48.' },
           army: { label: 'The Army', nouns: 'army, service, signal corps, japan, yokohama',
-            say: 'Teddy says he was in the Signal Corps in Japan after the surrender, reading the news to bored GIs over an Army transmitter in Yokohama. He had a fan club of three. One of them still sends a card at Christmas.' },
+            say: '@teddy: Signal Corps, in Japan, after the surrender. I read the news to bored GIs over an Army transmitter in Yokohama. Had a fan club of three. One of them still sends a card at Christmas.' },
           lessons: { label: 'His voice lessons', nouns: 'lessons, voice lessons, elocution, accent, teacher, mrs albright', secret: 1,
-            deflect: 'Teddy says his voice is all natural, every bit of it, and goes pink.',
-            say: 'Teddy admits it: Tuesdays and Thursdays, a Mrs. Albright above a piano shop on Fourth Street, a dollar a lesson, to iron the Ohio out of his vowels. She makes him read Shakespeare with a pencil between his teeth. If you tell Midge, he will never hear the end of it.' },
+            deflect: '@teddy: It’s all natural. Every bit of it.\nHe goes pink.',
+            say: 'Teddy gives in.\n@teddy: All right. Tuesdays and Thursdays, a Mrs. Albright, above a piano shop on Fourth Street. A dollar a lesson, to iron the Ohio out of my vowels. She makes me read Shakespeare with a pencil between my teeth. If you tell Midge, I’ll never hear the end of it.' },
           ruby: { label: 'Ruby', nouns: 'ruby, switchboard, sweetheart, girlfriend, girl', secret: 2,
-            deflect: 'Teddy says he doesn’t know any Ruby. He says it much too fast.',
-            say: 'Teddy goes red from the collar up. Ruby, on the hotel switchboard. He has never actually met her. He rings her every night for the time check, and she calls him honey, and for eight months he has been trying to work up the nerve to go down to the lobby and look.' }
+            deflect: '@teddy: I don’t know any Ruby.\nHe says it much too fast.',
+            say: 'Teddy goes red from the collar up.\n@teddy: Ruby. On the hotel switchboard. I’ve never actually met her. I ring her every night for the time check, and she calls me honey, and for eight months I’ve been trying to work up the nerve to go down to the lobby and look.' }
         }
       },
 
@@ -666,36 +666,36 @@
         dislikes: 'smoking',
         smell: 'violet water, and tea',
         height: 'a head shorter than you, and a good deal straighter',
-        self: 'Winnie says there isn’t much to tell, dear. She played for the silent pictures at the Bijou in the afternoons and for Radio Wexley at night until the talkies came, and since then it has been only Wexley: thirty-one years. She knits. She makes the tea. She goes home on the first streetcar.',
-        weather: 'Winnie looks at the window over her spectacles. She has seen worse, she says: the winter of ’99, when she was a little girl and her father dug a tunnel to the henhouse.',
+        self: '@winnie: There isn’t much to tell, dear. I played for the silent pictures at the Bijou in the afternoons, and for Radio Wexley at night, until the talkies came. Since then it’s been only Wexley: thirty-one years. I knit. I make the tea. I go home on the first streetcar.',
+        weather: 'She peers at it over her spectacles.\n@winnie: I’ve seen worse, dear. The winter of ’99, when I was a little girl. My father dug a tunnel to the henhouse.',
         knows: {
-          desmond: 'Winnie says Desmond is the Night Clerk, dear, as he will tell you himself. He takes his tea with honey and lemon, and his applause with everything.',
-          hollis: 'Winnie says Mr. Ware works too hard and eats too little, and she has told him so, and he says yes, Winnie, and goes on doing both.',
-          teddy: 'Winnie says Teddy is a dear boy who ought to wear a hat in this weather and ought not to carry that flask, and that he will learn, the way they all do.',
-          vivian: 'Winnie says Mrs. Vail always sent a card at Christmas, even after she stopped coming to the party, addressed to the lady at the organ.',
-          pruitt: 'Winnie says Mr. Pruitt calls her the little lady at the organ and always holds the door, and that she has never once seen him eat one of his own Honey Drops.'
+          desmond: '@winnie: Desmond is the Night Clerk, dear. He’ll tell you so himself. He takes his tea with honey and lemon, and his applause with everything.',
+          hollis: '@winnie: Mr. Ware works too hard and eats too little. I’ve told him so, and he says, ‘Yes, Winnie,’ and goes on doing both.',
+          teddy: '@winnie: Teddy is a dear boy who ought to wear a hat in this weather, and ought not to carry that flask. He’ll learn, dear. They all do.',
+          vivian: '@winnie: Mrs. Vail always sent a card at Christmas, even after she stopped coming to the party. Addressed to the lady at the organ.',
+          pruitt: '@winnie: Mr. Pruitt calls me the little lady at the organ, and always holds the door. I’ve never once seen him eat one of his own Honey Drops.'
         },
         gift: {
           carnation: { say: 'Winnie holds the carnation under her nose a long moment, and then pins it to her cardigan beside the cameo, and pats your hand.', att: 15 },
-          lilies: { say: 'Winnie says hothouse lilies are much too grand for an old organist, and takes them anyway, and smells them with her eyes shut.', att: 12 },
-          flower: { say: 'Winnie says how lovely, dear, and finds it a place.', att: 10 }
+          lilies: { say: '@winnie: Hothouse lilies! Much too grand for an old organist, dear.\nShe takes them anyway, and smells them with her eyes shut.', att: 12 },
+          flower: { say: '@winnie: How lovely, dear.\nShe finds it a place.', att: 10 }
         },
         react: {
-          compliment: 'Winnie says go on with you, dear, and looks pleased all the same.',
+          compliment: '@winnie: Go on with you, dear.\nShe looks pleased all the same.',
           hug: 'Winnie pats your back twice, briskly, the way you would burp a baby, and lets you go.'
         },
         topics: {
           bijou: { label: 'The silent pictures', nouns: 'bijou, silent pictures, silents, pictures, movies, picture palace, talkies', badge: true,
-            say: 'Winnie’s eyes go bright. She played the Bijou on Market Street, three shows a day, for Valentino and Lillian Gish and a dog called Rin Tin Tin, making it all up as the picture went: storms, chases, kisses. When the talkies came, the manager gave her a box of chocolates and a week’s notice.' },
+            say: 'Winnie’s eyes go bright.\n@winnie: I played the Bijou on Market Street, dear, three shows a day. Valentino, and Lillian Gish, and a dog called Rin Tin Tin. I made it all up as the picture went: storms, chases, kisses. When the talkies came, the manager gave me a box of chocolates and a week’s notice.' },
           knitting: { label: 'Her knitting', nouns: 'knitting, socks, wool, needles, knit',
-            say: 'Winnie says she knits because her hands won’t sit still, dear; they never have. Socks, mostly. Socks for everybody. There are men in this building who haven’t bought a sock since the war.' },
+            say: '@winnie: I knit because my hands won’t sit still, dear. They never have. Socks, mostly. Socks for everybody. There are men in this building who haven’t bought a sock since the war.' },
           church: { label: 'Church', nouns: 'church, hymns, hymn, sunday, hymn book, choir, st marks',
-            say: 'Winnie plays at St. Mark’s on Sunday mornings for the nine o’clock, she says, and comes straight from the Night Clerk without sleeping, and nobody at St. Mark’s has ever noticed that the processional is a little slow.' },
+            say: '@winnie: I play at St. Mark’s on Sunday mornings, dear, for the nine o’clock. I come straight from the Night Clerk without sleeping, and nobody at St. Mark’s has ever noticed that the processional is a little slow.' },
           shoes: { label: 'Her organ shoes', nouns: 'shoes, organ shoes, soft shoes, pedals',
-            say: 'Winnie lifts one foot to show you: soft-soled organ shoes, made specially by a cobbler on Elm Street. You can’t play the pedals in street shoes, dear. You’d sound like a carthorse.' },
+            say: 'Winnie lifts one foot to show you.\n@winnie: Organ shoes, dear. Soft soles, made specially by a cobbler on Elm Street. You can’t play the pedals in street shoes. You’d sound like a carthorse.' },
           surprise: { label: 'The gray sock', nouns: 'gray sock, half-made sock, whose sock, birthday, surprise', secret: 2,
-            deflect: 'Winnie lays a hand over her knitting and says some things are a surprise, dear.',
-            say: 'Winnie lowers her voice. The gray socks are for Teddy, for his birthday in February: his are all holes and he’s too proud to say. He mustn’t know. She has knitted him a pair every winter for four years, and every year he is astonished.' }
+            deflect: 'Winnie lays a hand over her knitting.\n@winnie: Some things are a surprise, dear.',
+            say: 'Winnie lowers her voice.\n@winnie: The gray socks are for Teddy, dear. For his birthday, in February. His are all holes, and he’s too proud to say. He mustn’t know. I’ve knitted him a pair every winter for four years, and every year he’s astonished.' }
         }
       },
 
@@ -706,14 +706,14 @@
         dislikes: 'smoking',
         smell: 'snow, wet fur and a good French scent',
         height: 'about your height, and a good deal more with the hat',
-        self: 'Mrs. Vail says she was an Army nurse for two years in a hospital outside Bristol, full of boys from Ohio, and has nursed private cases since. She is not, she says, the kind of woman who fusses. She has simply seen what happens when nobody does.',
-        weather: 'Mrs. Vail says she has never seen anything like it, and then corrects herself: once, in England, in the winter of ’44, when the ambulances couldn’t get through. She doesn’t say what happened then.',
+        self: '@vivian: I was an Army nurse for two years, in a hospital outside Bristol full of boys from Ohio. I’ve nursed private cases since. I’m not the kind of woman who fusses. I’ve simply seen what happens when nobody does.',
+        weather: '@vivian: I’ve never seen anything like it.\nShe corrects herself.\n@vivian: Once. In England, the winter of ’44, when the ambulances couldn’t get through.\nShe doesn’t say what happened then.',
         knows: {
-          desmond: 'Mrs. Vail looks at the couch for a while. She married the voice, she says, in 1931, and it took her twenty years to notice there was a man attached to it, and by then he had noticed too.',
-          hollis: 'Mrs. Vail says Hollis Ware is the only man at this station who ever telephoned to ask how she was, and that she has never quite forgiven him for being kind about it.',
-          teddy: 'Mrs. Vail says the announcer boy looks as if he needs feeding and a good night’s sleep, in that order.',
-          winnie: 'Mrs. Vail says the organist sent her a card every Christmas, even after; she always thought it a kindness, and never knew what to do with a kindness from that building.',
-          pruitt: 'Mrs. Vail’s mouth goes thin. Mr. Pruitt, she says, once sent her a box of Honey Drops for her birthday, with the agency’s compliments and his secretary’s signature.'
+          desmond: 'Mrs. Vail looks at the couch for a while.\n@vivian: I married the voice, in 1931. It took me twenty years to notice there was a man attached to it. And by then he’d noticed too.',
+          hollis: '@vivian: Hollis Ware is the only man at this station who ever telephoned to ask how I was. I’ve never quite forgiven him for being kind about it.',
+          teddy: '@vivian: The announcer boy looks as if he needs feeding and a good night’s sleep. In that order.',
+          winnie: '@vivian: The organist sent me a card every Christmas. Even after. I always thought it a kindness, and I never knew what to do with a kindness from that building.',
+          pruitt: 'Mrs. Vail’s mouth goes thin.\n@vivian: Mr. Pruitt once sent me a box of Honey Drops for my birthday. With the agency’s compliments, and his secretary’s signature.'
         },
         gift: {
           lilies: { say: 'Mrs. Vail holds the lilies at arm’s length, the way nurses hold everything, and then, when she thinks you aren’t looking, smells them.', att: 14 },
@@ -721,22 +721,22 @@
           gloves: { say: 'Mrs. Vail pulls the gloves on over her cold fingers without a word, and the look she gives you is a good deal warmer than her hands.', att: 10 }
         },
         react: {
-          compliment: 'Mrs. Vail says flattery is wasted on a woman of fifty in a wet hat, but she sits up a little straighter.',
-          insult: 'Mrs. Vail says she has been spoken to worse by better, and turns back to the couch.'
+          compliment: '@vivian: Flattery is wasted on a woman of fifty in a wet hat.\nBut she sits up a little straighter.',
+          insult: '@vivian: I’ve been spoken to worse by better.\nShe turns back to the couch.'
         },
         topics: {
           war: { label: 'The war', nouns: 'war, england, army, nursing, army nurse, bristol', badge: true,
-            say: 'Mrs. Vail says two years in a hospital outside Bristol taught her three things: that men are braver than they look and sillier than they think, that tea fixes nothing and helps everything, and how to sleep standing up. She has not needed the last one since, until tonight.' },
+            say: '@vivian: Two years in a hospital outside Bristol taught me three things. That men are braver than they look and sillier than they think. That tea fixes nothing and helps everything. And how to sleep standing up. I haven’t needed the last one since. Until tonight.' },
           bracelet: { label: 'Her charm bracelet', nouns: 'bracelet, charm bracelet, charms, charm',
-            say: 'Mrs. Vail turns her wrist so the charms chime: a little Eiffel Tower, a cable car, a slipper, a tiny microphone. One for every city Desmond played in the old days, she says. He bought the first, and she bought the rest, and after a while it was only her buying.' },
+            say: 'Mrs. Vail turns her wrist so the charms chime: a little Eiffel Tower, a cable car, a slipper, a tiny microphone.\n@vivian: One for every city Desmond played in the old days. He bought the first, and I bought the rest. After a while it was only me buying.' },
           hat: { label: 'Her fur hat', nouns: 'fur hat, hat, fur, persian lamb',
-            say: 'Mrs. Vail touches the fur hat as if she had forgotten it was there. Persian lamb, she says, a present from a better year. It has had more snow on it tonight than in the rest of its life.' },
+            say: 'Mrs. Vail touches the fur hat as if she had forgotten it was there.\n@vivian: Persian lamb. A present from a better year. It’s had more snow on it tonight than in the rest of its life.' },
           meeting: { label: 'How they met', nouns: 'how they met, wedding, married, marriage, pittsburgh, met', secret: 1,
-            deflect: 'Mrs. Vail says that is a long story and an old one, and she is too tired for both.',
-            say: 'Mrs. Vail tells you: a road company in Pittsburgh in 1931, Desmond playing a ghost and she an usherette, and he proposed in the alley behind the theater, in the rain, in costume. She said yes to the voice. She has been finding out about the rest of him ever since.' },
+            deflect: '@vivian: That’s a long story, and an old one, and I’m too tired for both.',
+            say: '@vivian: A road company in Pittsburgh, in 1931. Desmond was playing a ghost, and I was an usherette. He proposed in the alley behind the theater, in the rain, in costume. I said yes to the voice. I’ve been finding out about the rest of him ever since.' },
           letters: { label: 'His old letters', nouns: 'letters, love letters, keepsake, hatbox, road letters', secret: 2,
             deflect: 'Mrs. Vail looks at you as if you had asked to see her bank book, and says nothing at all.',
-            say: 'Mrs. Vail says, very quietly, that she has kept every letter he wrote her from the road in ’33 and ’34, in a hatbox on the top shelf, sixty-one of them. They are very good letters, she says. He always could write a letter. It was afterward he couldn’t manage.' }
+            say: 'Mrs. Vail’s voice goes very quiet.\n@vivian: I’ve kept every letter he wrote me from the road in ’33 and ’34. Sixty-one of them, in a hatbox on the top shelf. They’re very good letters. He always could write a letter. It was afterward he couldn’t manage.' }
         }
       },
 
@@ -747,36 +747,36 @@
         dislikes: 'food sweet',
         smell: 'expensive shaving soap, starch, and not a breath of tobacco',
         height: 'exactly your height, and somehow tidier about it',
-        self: 'Mr. Pruitt says he is an account executive with Dunning, Dunning and Sloane, which means he is paid to worry on Merriweather’s behalf, and is very well paid, and worries beautifully.',
-        weather: 'Mr. Pruitt glances at the window and says the snow will do wonders for cough-drop sales by Tuesday. He seems to mean it kindly.',
+        self: '@pruitt: I’m an account executive with Dunning, Dunning and Sloane. Which means I’m paid to worry on Merriweather’s behalf, and very well paid, and I worry beautifully.',
+        weather: '@pruitt: The snow will do wonders for cough-drop sales by Tuesday.\nHe seems to mean it kindly.',
         knows: {
-          desmond: 'Mr. Pruitt says Mr. Vail is a great artist and a considerable expense, and that Merriweather’s has been proud to sponsor both for eleven years.',
-          hollis: 'Mr. Pruitt says Mr. Ware is a first-rate producer who would be better still if he trusted the agency more and his stomach less.',
-          teddy: 'Mr. Pruitt says the boy reads copy beautifully, if a little warm. There has been a memo.',
-          winnie: 'Mr. Pruitt says the little lady at the organ is a treasure: the listeners write in that the theme is the best thirty seconds on the dial, after the commercial.',
-          vivian: 'Mr. Pruitt says he has had the pleasure of meeting Mrs. Vail on two occasions, and smooths his tie, and says no more.'
+          desmond: '@pruitt: Mr. Vail is a great artist and a considerable expense. Merriweather’s has been proud to sponsor both for eleven years.',
+          hollis: '@pruitt: Mr. Ware is a first-rate producer. He would be better still if he trusted the agency more and his stomach less.',
+          teddy: '@pruitt: The boy reads copy beautifully. If a little warm. There has been a memo.',
+          winnie: '@pruitt: The little lady at the organ is a treasure. The listeners write in that the theme is the best thirty seconds on the dial. After the commercial.',
+          vivian: '@pruitt: I’ve had the pleasure of meeting Mrs. Vail on two occasions.\nHe smooths his tie, and leaves it there.'
         },
         gift: {
           magazine: { say: 'Mr. Pruitt takes the Variety, glances at the boxed paragraph, and folds it in half so that it doesn’t show.', att: 3 },
-          food: { say: 'Mr. Pruitt looks at it with polite horror and says he never eats between broadcasts.', att: -1, keep: false }
+          food: { say: 'Mr. Pruitt looks at it with polite horror.\n@pruitt: I never eat between broadcasts.', att: -1, keep: false }
         },
         react: {
           compliment: 'Mr. Pruitt thanks you, and makes a small note of it, as if it might come in useful later.',
-          thank: 'Mr. Pruitt says it is Merriweather’s you should thank, and seems to mean it.'
+          thank: '@pruitt: It’s Merriweather’s you should thank.\nHe seems to mean it.'
         },
         topics: {
           advertising: { label: 'Advertising', nouns: 'advertising, agency, slogans, slogan, jingles, jingle, madison avenue, dunning', badge: true,
-            say: 'Mr. Pruitt explains, with real pleasure, that a slogan is a poem with a job. Smooth as a Merriweather’s: five words, three of them soft and one of them the client. He wrote it on a napkin at the Biltmore in 1946, and it has sold eleven million tins.' },
+            say: 'Mr. Pruitt warms to it, with real pleasure.\n@pruitt: A slogan is a poem with a job. Smooth as a Merriweather’s: five words, three of them soft and one of them the client. I wrote it on a napkin at the Biltmore in 1946, and it has sold eleven million tins.' },
           television: { label: 'Television', nouns: 'television, tv, video, the future',
-            say: 'Mr. Pruitt says the future is television and the clients know it; inside five years Merriweather’s will want to be seen as well as heard. He says it to you as if he were breaking it gently to the radio.' },
+            say: '@pruitt: The future is television, and the clients know it. Inside five years Merriweather’s will want to be seen as well as heard.\nHe says it to you as if he were breaking it gently to the radio.' },
           hotel: { label: 'The Wexley', nouns: 'hotel, wexley hotel, room service, the wexley, suite 1701',
-            say: 'Mr. Pruitt says the agency keeps 1701 by the year, so that someone is always one floor from the broadcast. The Wexley does a very good room service, he says, when its kitchen is not snowed in.' },
+            say: '@pruitt: The agency keeps 1701 by the year, so that someone is always one floor from the broadcast. The Wexley does a very good room service, when its kitchen is not snowed in.' },
           smoking: { label: 'Smoking', nouns: 'smoking, cigarettes, cigarette, quit, gave up', secret: 1,
-            deflect: 'Mr. Pruitt turns his lighter over once and says he is a moderate man in all things.',
-            say: 'Mr. Pruitt confesses that he gave up cigarettes two years ago on his doctor’s orders, and has turned the lighter over every evening since instead. It was his father’s. He has not lit it once; it would be like breaking a promise to two people.' },
+            deflect: 'Mr. Pruitt turns his lighter over once.\n@pruitt: I’m a moderate man in all things.',
+            say: 'Mr. Pruitt makes a small confession.\n@pruitt: I gave up cigarettes two years ago, on my doctor’s orders. I’ve turned the lighter over every evening since, instead. It was my father’s. I haven’t lit it once. It would be like breaking a promise to two people.' },
           poetry: { label: 'Poetry', nouns: 'poetry, poem, poems, poet, verse, lighthouse', secret: 2,
-            deflect: 'Mr. Pruitt says poetry is a young man’s mistake, and smiles a little too smoothly.',
-            say: 'Mr. Pruitt tells you that in 1931 a magazine in Chicago printed a poem of his, fourteen lines about a lighthouse, and paid him three dollars, and that he has never been prouder of any check, including the large ones. He can still recite it. He doesn’t.' }
+            deflect: '@pruitt: Poetry is a young man’s mistake.\nHe smiles a little too smoothly.',
+            say: '@pruitt: In 1931 a magazine in Chicago printed a poem of mine. Fourteen lines about a lighthouse. They paid me three dollars, and I have never been prouder of any check, including the large ones. I can still recite it.\nHe doesn’t.' }
         }
       }
     },
@@ -849,6 +849,170 @@
       walnut: { of: 'wood', size: [70, 40, 100], kg: 35 },
       barcart: { of: 'brass', size: [80, 45, 80], kg: 18 },
       pruittdesk: { of: 'wood', size: [140, 70, 76], kg: 60 }
+    },
+
+    // ================================================================ WHAT EVERYONE HERE KNOWS OF
+    // places, people and things the station’s people name in passing (keepers-world.js: loreOf)
+    lore: {
+      radio_wexley: { nouns: 'radio wexley, wexley, the station, station, wexley radio',
+        say: '@{who}: Radio Wexley: a studio, a booth, a record library and a transmitter on the roof, all eighteen floors up. The best view in the city, and nobody here ever has time to look at it.',
+        by: {
+          hollis: '@hollis: Five thousand watts, eighteen floors up, and every one of them mine to worry about. It’s a good station. At one o’clock it was going to be a great one.',
+          teddy: '@teddy: Forty times a night I say “This is Radio Wexley.” Some nights I dream it. Tonight I think I’ll dream something else.',
+          winnie: '@winnie: Thirty-one years, dear. When I started it was one room and a piano, and the aerial was a wire on the roof that the pigeons sat on.',
+          desmond: '@desmond: My stage, darling. Eighteen floors up, which is the proper height for a stage.',
+          vivian: '@vivian: Desmond’s other wife. She had him every night, and I had him at breakfast, hoarse.',
+          pruitt: '@pruitt: Merriweather’s has bought the midnight hour here for eleven years. We think of it as ours. The station thinks otherwise, on alternate Tuesdays.'
+        } },
+      wexley_hotel: { nouns: 'wexley hotel, the wexley hotel, hotel wexley, the hotel, hotel',
+        say: '@{who}: The Wexley Hotel: seventeen floors of brass and carpet, a ballroom nobody dances in anymore, and the station on top like a hat.',
+        by: {
+          teddy: '@teddy: The hotel gives the station its top floor, and we say its name forty times a night. I’ve never once been able to afford a room in it.',
+          vivian: [{ if: 'clue:divorce', say: '@vivian: I know its lobby rather well now. The bench by the elevators is very hard.' },
+            '@vivian: Desmond’s hotel. I’ve been inside it a dozen times in twenty years, and never once for anything pleasant.'],
+          winnie: '@winnie: A grand old place, dear, when it was new. Now the carpets are tired and so are the waiters. I go up in the service elevator, with the laundry.'
+        } },
+      new_york: { nouns: 'new york, new york city, manhattan',
+        say: '@{who}: New York? That’s where the network is. They take our line at half past for the news, and they never once ring to say we were good.',
+        by: {
+          hollis: '@hollis: New York is where the network keeps its money and its opinions. They hear every second we put out, and they only ever ring when it’s bad.\nHe looks at the telephone.',
+          desmond: [{ if: 'ch>=4', say: '@desmond: I was going to have an apartment on the park. I suppose the park will manage without me.' },
+            '@desmond: New York, darling, is where I shall be living by the spring. They have a better class of microphone.'],
+          teddy: '@teddy: I’ve never been. Someday. Every announcer in the country wants to say “from New York” just once before he dies.',
+          pruitt: '@pruitt: The agency’s head office. I go in once a month to be told how well I’m doing, and come back on the sleeper.'
+        } },
+      meridian: { nouns: 'meridian, meridian network, the network, network, garvey, mr garvey',
+        say: '@{who}: The Meridian Network. Coast to coast, out of New York. Desmond was to sign with them at one o’clock.',
+        by: {
+          winnie: [{ if: 'confessed', say: '@winnie: At one o’clock Desmond was going to sign Walter’s show away as his own, dear, coast to coast, forever. I couldn’t let it go out of the building. Not that.' },
+            '@winnie: The network, dear? Mr. Ware says it will make us all rich. I’ve never been rich. I shouldn’t know what to do with it.'],
+          vivian: '@vivian: Desmond’s big chance. He’s had a big chance every year since 1931. This one was going to make him rich enough not to need anybody.'
+        } },
+      america: { nouns: 'america, united states, the country',
+        say: '@{who}: America? Forty-eight states, and every one of them with a radio. That’s what the network is selling.',
+        by: {
+          hollis: '@hollis: America’s what Meridian was going to give us. Tonight we’ve got one city and a snowstorm.',
+          desmond: '@desmond: America, darling, sends me honey. Forty states. I am working on the other eight.'
+        } },
+      ohio: { nouns: 'ohio',
+        say: '@{who}: Ohio? We get a good many letters from Ohio. They like a mystery there, and they like it at midnight.',
+        by: {
+          hollis: '@hollis: It’s a big state, and my ulcer’s bigger. That’s all the geography I’ve got tonight.',
+          teddy: '@teddy: Dayton, Ohio. Home. Flat as a griddle, and a radio in every kitchen. My mother’s sitting by one right now, I bet, waiting to hear I’m all right.',
+          vivian: '@vivian: I’ve never set foot in it. But I could name you every town in it, from the boys on my ward. Every one of them was going home to marry the girl next door.',
+          pruitt: '@pruitt: Merriweather’s second-best market. Long winters, and long winters are very good for cough drops.'
+        } },
+      midge: { nouns: 'midge, sound effects, sound-effects engineer, effects engineer, engineer, booth girl, girl in the booth',
+        say: '@{who}: Midge runs the booth: the board, the effects, the log. If it makes a sound on this station, Midge made it, or she knows who did.',
+        by: {
+          hollis: '@hollis: Midge is the best sound engineer in this city, and the only one who can keep a log to the second while she does a horse with two coconut shells. Don’t tell her I said so. She’ll want a raise.',
+          teddy: [{ if: 'scarf_back', say: '@teddy: She’s going to kill me. I tore her line out with my own scarf. She’ll do the thunder at my funeral.' },
+            '@teddy: Midge can do a whole thunderstorm with a sheet of tin and a box of gravel. She thinks I’m a dope. She’s mostly right.'],
+          desmond: '@desmond: Midge, darling, is the only woman alive who has ever told me I was flat. She was right, which is unforgivable.',
+          winnie: '@winnie: Midge is a clever girl, dear. Black tea, no sugar, and a bag of peppermints a night. I knit her mittens every Christmas, and she wears them at the console.',
+          vivian: '@vivian: The girl in the booth? She told me he was on the air in a voice like a train timetable. I liked her for it.',
+          pruitt: '@pruitt: The young woman in the booth. Never misses a cue, never touches a sponsor line. Merriweather’s has noticed, which is more than most people can say.'
+        } },
+      walter: { nouns: 'walter, walters, walter tullow, mr tullow',
+        say: '@{who}: Walter Tullow? Winnie’s husband. He wrote for the station before the war, I think. He died in ’41.',
+        by: {
+          desmond: [{ if: 'desmond_told', say: '@desmond: Only the one, darling. I’ve told you about him. I would rather not do it twice.' },
+            '@desmond: Darling, I have known a great many Walters. I could not tell you one of their surnames.'],
+          hollis: '@hollis: Walter Tullow, Winnie’s husband. He wrote for us before the war: continuity, little plays, whatever we needed. Fast, clean, never once ran long. I miss that in a writer.',
+          winnie: '@winnie: There was only ever the one Walter, dear. Mine.',
+          teddy: '@teddy: Mrs. Tullow’s husband? Before my time. She never talks about him, and you don’t ask. You just don’t.',
+          vivian: '@vivian: The organist’s husband. I met him once, at a party before the war: a thin, polite man with a cough, who stood by the piano all evening. He died not long after.',
+          pruitt: '@pruitt: Merriweather’s came to the show in ’42, I’m afraid. Whoever Walter was, he’d gone by then.'
+        } },
+      stradivarius: { nouns: 'stradivarius, violin, fiddle',
+        say: '@{who}: A Stradivarius? The finest violin there is, and worth more than this hotel. I’ve never seen one.',
+        by: {
+          desmond: '@desmond: The finest instrument ever made, darling, and nobody takes it out in the snow. I have never seen one. I have been told I am one.',
+          winnie: '@winnie: I heard one once, dear, at the symphony, before the war. I cried all through the slow movement, and Walter lent me his handkerchief.'
+        } },
+      london: { nouns: 'london',
+        say: '@{who}: London? Only on the shortwave, in the war: a lot of brave men who all talked the way Desmond does on purpose.',
+        by: {
+          desmond: '@desmond: One spring, darling, before anybody had heard of me. I walked about in the rain, bought a cravat I couldn’t afford, and came home to be famous in it.',
+          vivian: '@vivian: I had two days there on a pass in ’44. Sandbags and queues, and a dance where nobody could hear the band for the noise. I loved every minute.'
+        } },
+      burbank: { nouns: 'burbank',
+        say: '@{who}: Burbank? Out west, where they make the pictures. Radio people go out there and come back with a tan and no job.',
+        by: {
+          desmond: '@desmond: Burbank, darling, is where they make airplanes and pictures, and I have no use for either. I take the train.'
+        } },
+      cincinnati: { nouns: 'cincinnati',
+        say: '@{who}: Cincinnati? That’s where Desmond says he was born, in a theatrical trunk. I’ve never had cause to check.',
+        by: {
+          desmond: '@desmond: Hills, a river, and a stage door I was carried through at three days old, in the second act. I have been making entrances ever since.',
+          vivian: '@vivian: So he says. His mother told me it was a boardinghouse and a perfectly ordinary bed. Desmond has never let a fact spoil an entrance.'
+        } },
+      gis: { nouns: 'gis, gi, soldiers, servicemen',
+        say: '@{who}: The boys in uniform. Every man under forty in this building was one, or says he was.',
+        by: {
+          teddy: '@teddy: Bored kids a long way from home. They didn’t want news; they wanted the ball scores and a girl singer. I gave them the news anyway, and they wrote in to complain.',
+          vivian: '@vivian: I nursed two years of them. Boys, mostly. They called me ma’am and asked for their mothers in their sleep.'
+        } },
+      fourth_street: { nouns: 'fourth street, piano shop',
+        say: '@{who}: Fourth Street? Downtown. Music shops and lunch counters, and the streetcar runs along it.',
+        by: {
+          teddy: '@teddy: Fourth Street? There’s a piano shop, a delicatessen and a shoe repair. Why? Who told you about Fourth Street?\nHe goes pink.',
+          winnie: '@winnie: I buy my sheet music on Fourth Street, dear, at the piano shop. They keep the hymn books for me under the counter.'
+        } },
+      shakespeare: { nouns: 'shakespeare, the bard',
+        say: '@{who}: Shakespeare? Lovely to listen to, when you’ve got the time. Nobody at a radio station has got the time.',
+        by: {
+          teddy: '@teddy: I like Shakespeare fine. Who says I read Shakespeare? I don’t read Shakespeare.\nHe goes pink to the ears.',
+          desmond: '@desmond: I played all the kings, darling, in my road-company years. The voice was made for kings. The road was made for something else.'
+        } },
+      market_street: { nouns: 'market street, bijou, the bijou',
+        say: '@{who}: Market Street? Downtown. The old picture houses were all along there, the Bijou and the rest, before the talkies finished them off.',
+        by: {
+          winnie: '@winnie: Market Street was the place, dear, when I was young: three picture houses, a department store with a moving staircase, and the streetcars running all night. It’s all shoe shops now.'
+        } },
+      gish: { nouns: 'lillian gish, gish, lillian',
+        say: '@{who}: Lillian Gish? From the silent pictures. Big eyes, and the whole house in tears.',
+        by: {
+          winnie: '@winnie: Such a face, dear. You could play anything under that face and it came out true. I gave her a waltz in a minor key, and the front rows wept.'
+        } },
+      valentino: { nouns: 'valentino, rudolph valentino, rudolph',
+        say: '@{who}: Valentino? The sheik of the silent pictures. My mother kept his picture in her prayer book.',
+        by: {
+          winnie: '@winnie: For him I played tangos, dear, slow ones, and the ladies in the balcony sighed so loud you could hear it over the organ.',
+          desmond: '@desmond: A great profile, darling, and no voice at all. The talkies would have finished him. They finished better men than he.'
+        } },
+      rin_tin_tin: { nouns: 'rin tin tin, rin-tin-tin, rintintin, rin tin',
+        say: '@{who}: That dog in the pictures, Rin Tin Tin? Cleverer than most of the actors, they used to say.',
+        by: {
+          winnie: '@winnie: A shepherd dog, dear, and cleverer than most of the actors. For him I played a march, and he always got the biggest hand of the afternoon.',
+          desmond: '@desmond: A dog, darling, who earned more than I did, and never once had to learn his lines.'
+        } },
+      elm_street: { nouns: 'elm street, cobbler',
+        say: '@{who}: Elm Street? Across town. Little shops, and two-family houses with porches.',
+        by: {
+          winnie: '@winnie: There’s a little cobbler on Elm Street, dear, an old man who used to make shoes for dancers. He measures my feet every five years and tells me they haven’t grown.'
+        } },
+      biltmore: { nouns: 'biltmore, the biltmore, biltmore hotel',
+        say: '@{who}: The Biltmore? A big hotel in New York. Grander than this one, and it knows it.',
+        by: {
+          pruitt: '@pruitt: The Biltmore, in New York, where everybody meets under the clock. The best ideas in advertising are written on its napkins, and the worst on its bar bills.'
+        } },
+      chicago: { nouns: 'chicago',
+        say: '@{who}: Chicago? Big and windy, and full of radio stations that want to be the network.',
+        by: {
+          pruitt: '@pruitt: I lived there once, when I was young enough to think I might be something other than an account executive. I got over it.\nHe turns the lighter over.'
+        } },
+      sloane: { nouns: 'sloane, dunning, dunnings, dunning dunning and sloane, mr sloane',
+        say: '@{who}: Dunning, Dunning and Sloane? Mr. Pruitt’s agency. They write the commercials, and the sponsor pays for them.',
+        by: {
+          pruitt: '@pruitt: Mr. Sloane is the third name on the door and the first in the boardroom. Both Mr. Dunnings are dead. It’s a very good arrangement, for Mr. Sloane.'
+        } },
+      honey_drops: { nouns: 'honey drops, honey drop, merriweather, merriweathers, merriweather’s, cough drops',
+        say: '@{who}: Merriweather’s Honey Drops. They pay for the show, so we’re all very fond of them, on the air.',
+        by: {
+          vivian: '@vivian: Honey and menthol, and a box of them on my birthday from a man I’d met twice. I gave them to the elevator boy.',
+          winnie: '@winnie: Desmond takes one at every commercial, dear, it’s in his contract. I keep a tin in my bag for the choir at St. Mark’s.'
+        } }
     },
 
     eggs: [

@@ -157,7 +157,7 @@
     wireless: {
       name: 'The Wireless Room', short: 'Wireless', area: 'service', pos: [1.6, 3.4], amb: 'static', surface: 'wood',
       nouns: 'wireless room, radio room, wireless, office',
-      desc: 'A cupboard of a room, all valves and dials: the station’s wireless set on a deal table, a Morse key, headphones, a chair worn to the shape of whoever sits in it, and on the wall the Board’s notices in their frames. A narrow passage runs east to the foot of the tower; the kitchen is south.',
+      desc: 'A cupboard of a room, all valves and dials: the station’s wireless set on a deal table, a Morse key, headphones, [[worn_chair|a chair worn to the shape of whoever sits in it, ]]and on the wall the Board’s notices in their frames. A narrow passage runs east to the foot of the tower; the kitchen is south.',
       exits: { s: 'kitchen', e: { to: 'stair', if: 'isA', fail: [{ say: 'The passage ends at the stair foot, and the stair goes straight up. Not on this ankle.' }] } },
       noexit: NOEXIT,
       listen: [{ if: 'radio_on', say: 'Static, and under it the far-off voices of the Saltby lifeboat house.' }, { say: 'The set hissing to itself. Without its aerial it hears nothing but its own valves.' }],
@@ -178,7 +178,7 @@
     stair: {
       name: 'The Stair Foot', short: 'Stair Foot', area: 'tower', pos: [3, 3.4], amb: 'tower', surface: 'stone',
       nouns: 'stair foot, stair, oil store, tower, tower door, foot',
-      desc: 'The base of the tower: a round stone room cold as a well, with oil tanks along the curve of the wall and the iron stair corkscrewing up into the dark. Hooks by the door hold the station’s hand gear. The yard door is south; a passage runs west to the wireless room; the stair goes up.',
+      desc: 'The base of the tower: a round stone room cold as a well, with oil tanks along the curve of the wall and the iron stair corkscrewing up into the dark. [[hand_lamp|Hooks by the door hold the station’s hand gear.|Hooks by the door are for the station’s hand gear.]] The yard door is south; a passage runs west to the wireless room; the stair goes up.',
       exits: { s: 'yard', w: 'wireless', u: 'bunkroom' },
       items: ['hand_lamp', 'lifeline'],
       noexit: NOEXIT,
@@ -322,7 +322,7 @@
   // ================================================================ FEATURES
   function stay(text) { return [{ say: text }]; }
   var NETS = [
-    { if: 'ladder_found', say: 'Nothing else in there but corks, weed and the smell.' },
+    { if: 'clue:ladder_found', say: 'Nothing else in there but corks, weed and the smell.' },
     { if: 'ch<4 here:jory', say: '@jory: Leave my gear be, Keeper. It’s nets. Nothing but nets.' },
     { if: 'ch<4', say: 'You poke at the heap: wet twine, cork floats, lead weights, and a smell that will be on your hands till Christmas. Nothing a keeper needs.' },
     { do: 'give:rope_ladder clue:ladder_found sfx:pickup', say: 'You drag the nets aside, armful by stinking armful — and there, coiled tight under the bottom of the heap where nobody would look till the herring came in, is the gully ladder: thirty feet of tarred rope and oak rungs, still wet from yesterday. You sling it over your shoulder.' }
@@ -406,10 +406,10 @@
     launch: { room: 'landing', name: 'launch', nouns: 'launch, gannet, boat, motor launch', chip: false, if: 'ch=0|ch>=4', desc: [{ if: 'ch>=4', say: 'The Gannet, back in the water, her engine ticking over. Jory means to be away the minute the tide serves.' }, { say: 'The Gannet: a broad-beamed motor launch, black hull, red boot-topping, half her deck under tarpaulin. Stores for the rock, and room for a crate or two besides.' }], verbs: { take: stay('Jory’s boat, and Jory’s business.'), board: 'You’re a keeper now, not a passenger. The rock is your post.', enter: 'You’re a keeper now, not a passenger. The rock is your post.' } },
     // the boathouse
     nets: { room: 'boathouse', name: 'Jory’s nets', nouns: 'nets, net, heap, jory nets, fishing nets, corks, floats', chipLabel: 'Search the nets', chipCmd: 'search nets',
-      desc: [{ if: 'ladder_found', say: 'Jory’s nets, dragged apart and strewn across the floor where you found the ladder.' }, { if: 'ch>=4', say: 'A heap of nets in the corner — taller than nets ought to be, and lumpy in the middle.' }, { say: 'A heap of sodden nets, cork floats and lead weights in the corner, stinking of fish. Jory’s.' }],
+      desc: [{ if: 'clue:ladder_found', say: 'Jory’s nets, dragged apart and strewn across the floor where you found the ladder.' }, { if: 'ch>=4', say: 'A heap of nets in the corner — taller than nets ought to be, and lumpy in the middle.' }, { say: 'A heap of sodden nets, cork floats and lead weights in the corner, stinking of fish. Jory’s.' }],
       verbs: { search: NETS, pull: NETS, open: NETS, go: NETS, boost: NETS, take: NETS, lift: NETS, move: NETS } },
     shedboat: { room: 'boathouse', name: 'launch', nouns: 'launch, gannet, boat, motor launch', chip: false, if: 'ch>=1 ch<=3', desc: 'The Gannet, chocked up on the slip out of the sea’s reach, water still running out of her scuppers. Under her tarpaulin: potatoes, coal, paraffin, the post.', verbs: { search: 'Potatoes, coal, paraffin, the post. Nothing that isn’t on the manifest — tonight.', take: stay('Jory’s boat, and Jory’s business.') } },
-    oars: { room: 'boathouse', name: 'oars', nouns: 'oars, rafters, boathook, fenders', chip: false, desc: 'Oars on the rafters, a boathook, fenders, a coil of old rope gone green. Boat things.', verbs: { take: stay('You won’t need an oar on a rock.') } },
+    oars: { room: 'boathouse', name: 'oars', nouns: 'oars, rafters, boathook, fenders', chip: false, desc: 'Oars on the rafters, a boathook, fenders[[green_rope|, a coil of old rope gone green]]. Boat things.', verbs: { take: stay('You won’t need an oar on a rock.') } },
     // the yard
     tank: { room: 'yard', name: 'rain tank', nouns: 'tank, rain tank, water', chip: false, desc: 'A slate rain tank, brimming. The station’s drinking water, with a little coal dust for flavor.', verbs: { drink: 'Rainwater, and a little coal dust.' } },
     coalhouse: { room: 'yard', name: 'coal house', nouns: 'coal house, coal, coalhouse, scuttle', chip: false, desc: 'The coal house, half full. Somebody has kept the scuttles filled — on one leg, by the scrape marks.' },
@@ -473,18 +473,18 @@
       desc: [{ if: 'scraps_out', say: 'The little hatch of the weight pit, open. Nothing in there now but grease.' }, { say: 'A little iron hatch low in the wall, opening on the bottom of the weight tube that runs down the middle of the tower. Inside, in the dark, the clockwork’s great iron weight hangs on its wire. Anything dropped down the tube would end up in here.' }],
       verbs: { open: HATCH, reach: HATCH, search: HATCH, use: HATCH } },
     receivers: { room: 'engine', name: 'air receivers', nouns: 'receivers, air receivers, tanks, air tanks', chip: false, desc: 'Two tall riveted air tanks, gauges on their shoulders. When the engines run they fill; when the fog signal blows, they empty with a groan you can feel in the floor.' },
-    toolbox: { room: 'engine', name: 'toolbox', nouns: 'toolbox, tools, bench, spanners', chip: false, desc: 'Merryn’s toolbox, open on the bench: spanners in order of size, wire, tape, a tin of grease, and a space where the pliers live.', verbs: { take: stay('It’s Merryn’s. She knows where every spanner is, and she’ll know if one walks.') } },
+    toolbox: { room: 'engine', name: 'toolbox', nouns: 'toolbox, tools, bench, spanners', chip: false, desc: 'Merryn’s toolbox, open on the bench: [[=spanners in order of size; copper_wire=wire; insulating_tape=tape; grease_tin=a tin of grease; =a space where the pliers live]].', verbs: { take: stay('It’s Merryn’s. She knows where every spanner is, and she’ll know if one walks.') } },
     // the stair foot
     tanks: { room: 'stair', name: 'oil tanks', nouns: 'oil tanks, tanks, paraffin, oil', chip: false, desc: 'Riveted tanks of paraffin for the lamp: enough for a month, if nobody spills any.' },
     stairs: { room: ['stair', 'bunkroom', 'watchroom'], name: 'stair', nouns: 'stair, stairs, iron stair, spiral stair', chip: false, desc: 'The iron stair corkscrews up the inside of the tower: a hundred and twelve steps from the yard door to the lamp room. Merryn slipped on the forty-first on Thursday.', verbs: { climb: 'Go *up*, or *down*.' } },
-    hooks: { room: 'stair', name: 'hooks', nouns: 'hooks, pegs', chip: false, desc: 'Iron hooks by the door, for the station’s hand gear: a hurricane lamp and a safety line, if nobody has taken them.' },
+    hooks: { room: 'stair', name: 'hooks', nouns: 'hooks, pegs', chip: false, desc: 'Iron hooks by the door, for the station’s hand gear: [[hand_lamp=a hurricane lamp; lifeline=a safety line|nothing on them now]].' },
     // the bunk room
     chest: { room: 'bunkroom', name: 'sea chest', nouns: 'chest, sea chest, amos chest, lock, padlock, wheels, combination',
       chipLabel: 'Open the sea chest', chipCmd: 'open chest',
       desc: [{ if: 'solved:chest', say: 'Amos’s sea chest, standing open: his good shore suit, folded, and a smell of camphor.' }, { say: 'Amos’s sea chest, painted blue, with rope handles and A.T. on the lid. It has a brass combination lock: four number wheels.' }],
       verbs: { open: CHEST_OPEN, unlock: chestCode, use: CHEST_OPEN, turn: chestCode, set: chestCode, search: CHEST_OPEN } },
     bunks: { room: 'bunkroom', name: 'bunks', nouns: 'bunks, bunk, curtains, beds, amos bunk', chip: false, desc: 'Amos’s bunk is the lowest, made up tight as a drum. Nobody has slept in it.', verbs: { sleep: 'Not tonight. Not on Amos’s bunk.' } },
-    rookbag: { room: 'bunkroom', name: 'Miss Rook’s things', proper: true, nouns: 'camp bed, canvas bag, bag, rook bag, rook things', chip: false, desc: 'A camp bed made up with an army blanket, and a canvas bag with leather straps and a smell of camphor and something else. Miss Rook’s things.', verbs: { search: 'Not yours to go through. Not without a reason, anyway.', open: 'Not yours to go through. Not without a reason, anyway.' } },
+    rookbag: { room: 'bunkroom', name: 'Miss Rook’s things', proper: true, nouns: 'camp bed, canvas bag, bag, rook bag, rook things', chip: false, desc: 'A camp bed[[army_blanket| made up with an army blanket| stripped of its blanket]], and a canvas bag with leather straps and a smell of camphor and something else. Miss Rook’s things.', verbs: { search: 'Not yours to go through. Not without a reason, anyway.', open: 'Not yours to go through. Not without a reason, anyway.' } },
     // the watch room
     clockwork: { room: 'watchroom', name: 'clockwork', nouns: 'clockwork, clock, brake, brake lever, weight wire, mechanism, governor, handle',
       chipLabel: 'Wind the clockwork', chipCmd: 'wind clockwork',
@@ -495,7 +495,7 @@
       ],
       verbs: { wind: WIND, turn: WIND, use: WIND, push: 'You leave the brake well alone. The light doesn’t stop on your watch.', pull: 'You leave the brake well alone. The light doesn’t stop on your watch.' } },
     tube: { room: 'watchroom', name: 'weight tube', nouns: 'tube, weight tube, hole', chip: false, desc: 'An iron tube as wide as a stovepipe, down through the middle of the floor, where the weight-wire runs into the dark. Anything dropped down it would end up at the bottom of the tower, in the weight pit — behind the little hatch in the engine room.', verbs: { reach: 'Your arm goes in to the shoulder and finds nothing but wire. Whatever went down this went all the way.', search: 'Your arm goes in to the shoulder and finds nothing but wire. Whatever went down this went all the way.' } },
-    desk: { room: 'watchroom', name: 'watch desk', nouns: 'desk, watch desk, stool, cigar, saucer', chip: false, desc: 'The watch desk: a lamp, a pen, the night order book, and the stub of a cigar in a saucer. The log used to lie open here; it goes down to the kitchen at nine every morning — Amos’s rule.' },
+    desk: { room: 'watchroom', name: 'watch desk', nouns: 'desk, watch desk, stool, cigar, saucer', chip: false, desc: 'The watch desk: [[=a lamp; board_pen=a pen; order_book=the night order book; =the stub of a cigar in a saucer]]. The log used to lie open here; it goes down to the kitchen at nine every morning — Amos’s rule.' },
     barometer: { room: 'watchroom', name: 'barometer', nouns: 'barometer, glass', chip: false, desc: [{ if: 'ch>=4', say: 'Rising fast. The worst is over.' }, { say: 'Falling like a stone. 29.41, and the needle still trembling down.' }] },
     visitors: { room: 'watchroom', name: 'visitors’ book', nouns: 'visitors book, visitor book, book, register, signatures',
       desc: { do: 'set:visits', say: 'The station visitors’ book, signed by every official who has ever come out to Fennick. The Board’s superintendent visits four times a year. This month: “Oct. 2nd–3rd, R. Hallam, Supt. — Oct. 8th–9th, R. Hallam, Supt. — Oct. 14th, R. Hallam, Supt., quarterly inspection.” Three visits in a fortnight — and on the 3rd and the 9th, he stayed the night.' } },
