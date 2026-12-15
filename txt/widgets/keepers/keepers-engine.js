@@ -1884,6 +1884,8 @@
   }
   // verbs done with what is in your hand
   var HANDY = { drop: 1, give: 1, send: 1, show: 1, eat: 1, drink: 1, wear: 1, 'throw': 1, put: 1 };
+  // verbs done with a thing you hold, though it is not given up: offered from your hands first
+  var IN_HAND = { use: 1, combine: 1, unlock: 1, light: 1, wind: 1, write: 1, play: 1, wear: 1, ring: 1, set: 1, weigh: 1, measure: 1 };
   // verbs of attention, as likely meant for the place as for a pocket
   var ATTEND = { examine: 1, search: 1, smell: 1, feel: 1, listen: 1, taste: 1 };
   function resolve(S, st, pl, phrase, ctx, prefer, withClues) {
@@ -2413,6 +2415,11 @@
       if ((v === 'give' || v === 'show') && lastPrep) return c.t === 'npc' || c.t === 'partner';
       return c.t !== 'partner';
     };
+    // What you look at, open or push is more often in front of you than in your pocket: the room's
+    // things first, then your own, then what your partner holds. What is done with a thing in hand
+    // (drop, give, use, eat …) keeps the order it has.
+    var mine = function (c) { return c.far ? 2 : c.t === 'item' && S.items[c.id] === pl ? 1 : 0; };
+    if (!HANDY[v] && !IN_HAND[v]) sc = sc.map(function (c, i) { return { c: c, i: i }; }).sort(function (a, b) { return mine(a.c) - mine(b.c) || a.i - b.i; }).map(function (x) { return x.c; });
     sc.filter(want).forEach(function (c) {
       var lab = c.label.toLowerCase();
       // The furniture of the world is offered once you start to name it, not before.
@@ -2430,7 +2437,9 @@
     var out = [];
     var add = function (label, insert, kind, send) { if (out.length < 14) out.push({ label: label, insert: insert, kind: kind, send: !!send }); };
     if (P.talking && npcRoom(S, st, P.talking) === P.room) {
-      topicsOf(ctx, P.talking).forEach(function (tp) { add(tp.label, 'ask about ' + tp.label.toLowerCase(), tp.fresh ? 'topic' : 'topic-old', true); });
+      // what you have not asked yet comes first; what you have, after it, in the order it had
+      var tps = topicsOf(ctx, P.talking);
+      tps.filter(function (tp) { return tp.fresh; }).concat(tps.filter(function (tp) { return !tp.fresh; })).forEach(function (tp) { add(tp.label, 'ask about ' + tp.label.toLowerCase(), tp.fresh ? 'topic' : 'topic-old', true); });
       add('Show…', 'show ', 'verb');
       add('Goodbye', 'bye', 'verb', true);
       return out;

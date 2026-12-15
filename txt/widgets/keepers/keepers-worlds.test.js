@@ -135,6 +135,12 @@ IDS.forEach(function (id) {
       say('drop kettle');
       ok(/^In your hand: the kitchen scales\. The other is free/.test(say('hands')), id + ': one hand free: ' + say('hands'));
       ok(/^Taken: kettle, in your other hand\./.test(say('take kettle')), id + ': taking says where it went');
+      // examine: what is in front of you is offered before what you carry
+      var mineN = {}; g.view('A').items.forEach(function (i) { mineN[g.story.items[i].name] = 1; });
+      var xs = g.suggest('A', 'x '), held = xs.map(function (c) { return !!mineN[c.label]; });
+      ok(held.indexOf(true) > 0 && held.lastIndexOf(false) < held.indexOf(true), id + ': x offers the room before the bag: ' + xs.map(function (c) { return c.label; }).join(', '));
+      var us = g.suggest('A', 'use ');
+      ok(us.length && mineN[us[0].label], id + ': and use, what is in hand first: ' + us.map(function (c) { return c.label; }).join(', '));
       // Dagny is only in what is said while she is in the room (chapter 1: she is up at the lantern)
       ok(/Dagny raises an eyebrow/.test(say('sit in rocking chair')), id + ': Dagny, at home, minds her chair');
       g.state.ch = 1;
@@ -152,6 +158,13 @@ IDS.forEach(function (id) {
       var gp = say('ask gus about peg');
       ok(/^Gus: Aunt Peg\? Only from the postcards|Aunt Peg\? Only from the postcards/.test(gp) && !/\{who\}/.test(gp), id + ': Gus has the common one: ' + gp);
       ok(/He’s a dog/.test(say('ask biscuit about aunt peg')), id + ': Biscuit is not to be asked');
+      // talking: a topic once asked goes behind the ones not asked yet
+      say('talk to mabel');
+      var t0 = g.chips('A').filter(function (c) { return /^topic/.test(c.kind); });
+      say(t0[0].insert);
+      var t1 = g.chips('A').filter(function (c) { return /^topic/.test(c.kind); });
+      ok(t1.length === t0.length && t1[t1.length - 1].insert === t0[0].insert && t1[0].insert === t0[1].insert && t1.slice(0, -1).every(function (c) { return c.kind === 'topic'; }), id + ': asked topics go to the back: ' + t1.map(function (c) { return c.label; }).join(', '));
+      say('bye');
       g.state.flags.dog_talks = 1;   // and if he ever were, he would answer as a dog
       var bp = say('ask biscuit about aunt peg');
       ok(/ears go up/.test(bp) && !/postcards/.test(bp), id + ': and Biscuit answers as a dog: ' + bp);

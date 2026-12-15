@@ -1848,11 +1848,33 @@
         pill = '<button type="button" class="kp-chip kp-hands-chip' + (full ? ' is-full' : '') + '" data-hands="1" title="' + esc('In your hands: ' + hn.join(', ')) + '" aria-label="' + esc('In your hands: ' + hn.join(', ') + '. Open the bag.') + '">' + icon('hand', 15) +
           '<span>' + esc(hn.map(function (n) { return n.length > 16 ? n.slice(0, 15) + '…' : n; }).join(' · ')) + '</span></button>' + pill;
       }
-      ui.chips.innerHTML = pill + list.map(function (c, i) {
-        return '<button type="button" class="kp-chip is-' + esc(c.kind || 'verb') + '" data-i="' + i + '" title="' + esc(c.send ? 'Do it: ' + c.insert : 'Start typing: ' + c.insert) + '">' + esc(c.label) + '</button>';
+      var html = pill + list.map(function (c, i) {
+        return '<button type="button" class="kp-chip is-' + esc(c.kind || 'verb') + '" data-i="' + i + '" data-k="' + esc(c.insert) + '" title="' + esc(c.send ? 'Do it: ' + c.insert : 'Start typing: ' + c.insert) + '">' + esc(c.label) + '</button>';
       }).join('');
       ui.chips._list = list;
+      if (html === ui.chips._html) return;   // nothing changed: the row stays where it was scrolled
+      // A row that only reorders (a topic asked goes to the back) slides into its new order.
+      var was = {}, kept = 0;
+      Array.prototype.forEach.call(ui.chips.querySelectorAll('.kp-chip[data-k]'), function (b) { was[b.getAttribute('data-k')] = b.getBoundingClientRect().left; });
+      ui.chips._html = html;
+      ui.chips.innerHTML = html;
       ui.chips.scrollLeft = 0;
+      var now = ui.chips.querySelectorAll('.kp-chip[data-k]');
+      Array.prototype.forEach.call(now, function (b) { if (was[b.getAttribute('data-k')] != null) kept++; });
+      if (!now.length || kept < now.length / 2 || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+      Array.prototype.forEach.call(now, function (b) {
+        var x = was[b.getAttribute('data-k')];
+        if (x == null) { b.classList.add('is-new'); return; }
+        var dx = x - b.getBoundingClientRect().left;
+        if (Math.abs(dx) < 1) return;
+        b.style.transition = 'none'; b.style.transform = 'translateX(' + Math.round(dx) + 'px)';
+      });
+      void ui.chips.offsetWidth;
+      Array.prototype.forEach.call(now, function (b) {
+        if (!b.style.transform) return;
+        b.style.transition = 'transform .26s cubic-bezier(.2,.7,.2,1)'; b.style.transform = '';
+        b.addEventListener('transitionend', function () { b.style.transition = ''; }, { once: true });
+      });
     }
     ui.chips.addEventListener('click', function (ev) {
       var b = ev.target.closest('.kp-chip'); if (!b) return;

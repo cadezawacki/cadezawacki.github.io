@@ -450,6 +450,8 @@ html.kp-open, html.kp-open body { overflow: hidden; overscroll-behavior: none; }
   color: var(--kp-text); font-size: 13px; font-weight: 500; cursor: pointer; white-space: nowrap; touch-action: manipulation;
 }
 .kp-chip:active { transform: scale(.97); }
+.kp-chip.is-new { animation: kp-chip-in .22s ease-out both; }
+@keyframes kp-chip-in { from { opacity: 0; } to { opacity: 1; } }
 .kp-chip.is-npc, .kp-chip.is-watch { background: var(--kp-vio-tint); border-color: var(--kp-vio-line); color: var(--kp-vio-ink); }
 .kp-chip.is-item { background: var(--kp-caut-tint); border-color: var(--kp-caut-line); color: var(--kp-caut-ink); }
 .kp-chip.is-feat { background: var(--kp-surface-2); }
