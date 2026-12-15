@@ -415,6 +415,56 @@
     return null;
   }
 
+  // ---------------------------------------------------------------- writing
+  // Looking at a note, a letter, a label or a board shows what is written on
+  // it: the lines after "…in Mabel’s handwriting:", or the words in quotes
+  // after "On the back:". Such a passage is marked on its message, as
+  // { pre, at, end, post, hand, look }: the lead-in is text.slice(0, pre),
+  // the writing text.slice(at, end), and what follows text.slice(post);
+  // `hand` is whoever of the story's people wrote it (or null), and `look`
+  // 'hand' (written), 'type' (typed or printed) or 'plate' (painted, carved,
+  // engraved). A thing says otherwise with doc: false, or hand: 'id' / false.
+  var WRIT = /\b(hand|handwriting|writing|written|ink|pencil|chalk|capitals|printed|typed|typescript|typewriter|engraved|painted|carved|label\w*|card|chit|slip|note|letter|page|pages|sheet|paper|form|log|ledger|register|board|plate|stone|book|flyleaf|margin|back|inside|reads?|scrawled|signed|postmarked|addressed|entry|stamp\w*|seal|telegra\w*|script|cue|rota|list|table|tag|plaques?)\b/i;
+  var HANDW = /^[’']s\s+(?:[a-z-]+\s+){0,3}?(hand|handwriting|writing|pencil|ink|capitals|scrawl|notes?|notebook|letter|log|logbook|sheet|chits?|pages?|card|diary|journal|list|rota|cue sheet|program log|copy)\b/i;
+  function docOf(st, e, text) {
+    if (!e || e.doc === false) return null;
+    var t = String(text), d = null, m = /:[ \t]*\n+/.exec(t);
+    if (m && /\S/.test(t.slice(m.index + m[0].length))) d = { pre: m.index + 1, at: m.index + m[0].length, end: t.length, post: t.length };
+    else {
+      var q = /(:\s*|\b(?:reads?|written|scrawled|printed|typed|inscribed)\b[^“\n]{0,30}?)“([^”]{12,})”/.exec(t);
+      if (!q) return null;
+      var o = q.index + q[1].length;
+      d = { pre: o, at: o + 1, end: o + 1 + q[2].length, post: o + 2 + q[2].length };
+    }
+    // the sentence that leads into it says what it is written on, or in whose hand
+    // (the last sentence, and the one before it, unless the last is somebody talking)
+    var all = t.slice(0, d.pre), cuts = [0], sm, SENT = /(?:[.!?…]["”’']?\s+(?=["“‘']?[A-Z])|\n)/g;
+    while ((sm = SENT.exec(all))) if (!/\b(?:No|St|Mr|Mrs|Ms|Dr|Supt|Capt|Sgt|Fr|Mt|Rev|Col|Lt|p|pp|vol)\.["”’']?\s+$/.test(all.slice(0, sm.index + sm[0].length))) cuts.push(sm.index + sm[0].length);
+    var lead = all.slice(cuts[cuts.length - 1]), lead2 = all.slice(cuts[Math.max(0, cuts.length - 2)]);
+    if (!WRIT.test(lead) && (/\b(said|says|asks?|asked|calls?|called|whispers?|whispered|shouts?|tells?|told|replies|replied|answers?|answered|adds?|added)\b/i.test(lead) || !WRIT.test(lead2))) return null;
+    d.hand = e.hand !== undefined ? (e.hand && st.npcs && st.npcs[e.hand] ? e.hand : null) : handOf(st, lead);
+    lead = lead2;
+    d.look = /\b(typed|typescript|typewriter|telegra\w*|printed|stencil\w*)\b/i.test(lead) ? 'type'
+      : /\b(engraved|painted|carved|brass|plaques?|stone|plate)\b/i.test(lead) && !/\b(hand|handwriting|pencil|ink|chalk)\b/i.test(lead) ? 'plate' : 'hand';
+    return d;
+  }
+  // "in Mabel’s handwriting", "in the Mayor’s big hand", "Midge’s cue sheet": the last of the story's people named so.
+  function handOf(st, lead) {
+    var best = null, bi = -1;
+    Object.keys(st.npcs || {}).forEach(function (id) {
+      var n = st.npcs[id], nw = String(n.name || '').split(/\s+/).length;
+      // a name, or what everyone calls them ("the Mayor’s big hand"); a name before a title
+      (String(n.name || '') + ' ' + String(n.nouns || '').replace(/,/g, ' ')).split(/\s+/).forEach(function (w, wi) {
+        var rank = wi < nw ? 1 : 0;
+        w = w.replace(/[^A-Za-z-]/g, '');
+        if (w.length < 3 || /^(the|mr|mrs|ms|miss|dr|sir|old|young|aunt|uncle|man|woman|girl|boy|lady|gentleman|person|child|kid|her|him)$/i.test(w)) return;
+        var re = new RegExp('\\b' + w + '(?=[’\']s\\b)', 'gi'), mm;
+        while ((mm = re.exec(lead))) if (mm.index * 2 + rank > bi && HANDW.test(lead.slice(mm.index + w.length))) { bi = mm.index * 2 + rank; best = id; }
+      });
+    });
+    return best;
+  }
+
   // ---------------------------------------------------------------- messages
   // kinds: narr, npc, sys, act (partner action), move, chat, ping, clue, chapter, hint, tell, cmd, puzzle, fx, turn, note, end
   // Narration also says what it is, for whoever reads the story aloud: `vo` is
@@ -425,6 +475,7 @@
   function pushMsg(ctx, to, k, text, extra) {
     var m = { to: to, k: k, text: text == null ? '' : String(text), by: ctx.me };
     if (k === 'narr' && ctx.vo) for (var v in ctx.vo) m[v] = ctx.vo[v];
+    if (k === 'narr' && ctx.doc) { var dc = docOf(ctx.story, ctx.doc.e, m.text); if (dc) { dc.id = ctx.doc.id; m.doc = dc; } }
     if (extra) for (var x in extra) m[x] = extra[x];
     ctx.out.push(m);
     return m;
@@ -1415,19 +1466,23 @@
       }
       case 'send': { if (o && o.t === 'item') { sendItem(ctx, o.id); return; } sys(ctx, 'Send what?'); ctx.ok = false; return; }
       case 'examine': case 'read': case 'search': {
-        if (!o) {
-          var rr2 = st.rooms[P.room];
-          if (v === 'search' && rr2.search && runRules(ctx, rr2.search)) return;
-          describe(ctx, me, 'look'); return;
-        }
-        if (o.t === 'partner') { var Q = S.p[ctx.them]; say(ctx, Q.name + ' is ' + (Q.room === P.room ? 'right here' : 'in ' + st.rooms[Q.room].name) + (Q.talking ? ', talking with ' + st.npcs[Q.talking].name : '') + '.'); return; }
-        if (o.t === 'room') { describe(ctx, me, 'look'); return; }
-        if (o.t === 'clue') { var cl = st.clues[o.id]; msgTo(ctx, me, 'narr', '“' + cl.title + '” — ' + (cl.text || ''), { clue: o.id }); return; }
-        var r = verbRules(e1, v) || (v !== 'examine' ? verbRules(e1, 'examine') : null);
-        if (r && runRules(ctx, r)) { if (o.t === 'item' && e1.clue && S.items[o.id] === me) addClue(ctx, e1.clue); return; }
-        if (e1.desc != null && runRules(ctx, e1.desc)) { if (e1.clue && (o.t !== 'item' || S.items[o.id] === me || e1.clueOnLook)) addClue(ctx, e1.clue); return; }
-        if (!(W && W.plainLook(ctx, o))) say(ctx, 'Nothing special about ' + theName(e1) + '.');
-        return;
+        // what is written on a thing comes out marked as writing (see docOf)
+        var dc0 = ctx.doc; ctx.doc = o && (o.t === 'item' || o.t === 'feat') && e1 ? { id: o.id, e: e1 } : null;
+        try {
+          if (!o) {
+            var rr2 = st.rooms[P.room];
+            if (v === 'search' && rr2.search && runRules(ctx, rr2.search)) return;
+            describe(ctx, me, 'look'); return;
+          }
+          if (o.t === 'partner') { var Q = S.p[ctx.them]; say(ctx, Q.name + ' is ' + (Q.room === P.room ? 'right here' : 'in ' + st.rooms[Q.room].name) + (Q.talking ? ', talking with ' + st.npcs[Q.talking].name : '') + '.'); return; }
+          if (o.t === 'room') { describe(ctx, me, 'look'); return; }
+          if (o.t === 'clue') { var cl = st.clues[o.id]; msgTo(ctx, me, 'narr', '“' + cl.title + '” — ' + (cl.text || ''), { clue: o.id }); return; }
+          var r = verbRules(e1, v) || (v !== 'examine' ? verbRules(e1, 'examine') : null);
+          if (r && runRules(ctx, r)) { if (o.t === 'item' && e1.clue && S.items[o.id] === me) addClue(ctx, e1.clue); return; }
+          if (e1.desc != null && runRules(ctx, e1.desc)) { if (e1.clue && (o.t !== 'item' || S.items[o.id] === me || e1.clueOnLook)) addClue(ctx, e1.clue); return; }
+          if (!(W && W.plainLook(ctx, o))) say(ctx, 'Nothing special about ' + theName(e1) + '.');
+          return;
+        } finally { ctx.doc = dc0; }
       }
       case 'combine': {
         if (!o || !o2) { sys(ctx, 'Combine what with what?'); ctx.ok = false; return; }
@@ -2439,7 +2494,7 @@
 
   var api = {
     Game: Game, order: order, lint: lint, DIRN: DIRN, DIRW: DIRW, words: words, OTHER: OTHER,
-    players: playersOf, isSolo: isSolo, verbs: VERB_SRC, free: FREE,
+    players: playersOf, isSolo: isSolo, verbs: VERB_SRC, free: FREE, docOf: docOf,
     _cond: condS, _npcRoom: npcRoom, _clock: clockOf
   };
   // The case board's geometry and sanitizers, for keepers-board.js and the tools.

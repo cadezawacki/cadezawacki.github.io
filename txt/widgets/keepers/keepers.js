@@ -32,7 +32,7 @@
   var ICON = '🧤';
   var OPEN_KEY = 'cade-keepers-open';
   var PREF_KEY = 'cade-keepers-prefs';
-  var DEF = { music: 0.45, sfx: 0.7, speed: 'normal', size: 'm', cA: '#2a9d8f', cB: '#e05d5d', name: '', practice: '', keys: 'built', compass: 'on', full: 'on', narr: 'off', chars: 'off', voice: 'hd', narrator: 'm1' };
+  var DEF = { music: 0.45, sfx: 0.7, speed: 'normal', size: 'm', cA: '#2a9d8f', cB: '#e05d5d', name: '', practice: '', keys: 'built', compass: 'on', full: 'on', narr: 'off', chars: 'off', own: 'off', voice: 'hd', narrator: 'm1' };
   var SPEEDS = { slow: 1.1, normal: 2.6, fast: 7, instant: 0 };   // characters per frame
   var SIZES = { s: 15, m: 16.5, l: 18.5, xl: 21 };
   var esc = function (s) { return Cade.escapeHtml(String(s == null ? '' : s)); };
@@ -566,6 +566,7 @@
       '<label class="kp-field"><span class="kp-micro">Sound effects</span><input type="range" min="0" max="1" step="0.05" data-k="sfx" value="' + p.sfx + '"></label>' +
       (vo ? '<div class="kp-field"><span class="kp-micro">Narrator</span>' + seg('narr', [['off', 'Off'], ['on', 'On']]) + '</div>' +
         '<div class="kp-field"><span class="kp-micro">Character voices</span>' + seg('chars', [['off', 'Off'], ['on', 'On']]) + '</div>' +
+        '<div class="kp-field"><span class="kp-micro">Your own lines, read on request</span>' + seg('own', [['off', 'Off'], ['on', 'On']]) + '</div>' +
         '<div class="kp-field"><span class="kp-micro">Narrator’s voice</span>' + seg('narrator', NV.map(function (n) { return [n.id, n.label]; })) + '</div>' +
         (vo.hd().supported ? '<div class="kp-field"><span class="kp-micro">Voices</span>' + seg('voice', [['hd', 'HD'], ['device', 'This device’s']]) + '<div class="kp-vo-hd" hidden></div></div>' : '') +
         (vo.offline && window.caches ? '<div class="kp-field"><span class="kp-micro">Recorded voices offline</span><div class="kp-off"></div></div>' : '') : '') +
@@ -960,7 +961,7 @@
     st.wide = !!(mq && mq.matches);
     if (st.wide) st.pane = 'map';
 
-    el.className = 'kp kp-game' + (solo ? ' is-solo' : '') + (e.local ? ' is-local' : '') + (fsIs() ? ' is-fs' : '') + (prefs().narr === 'on' ? ' is-narr' : '');
+    el.className = 'kp kp-game' + (solo ? ' is-solo' : '') + (e.local ? ' is-local' : '') + (fsIs() ? ' is-fs' : '') + (prefs().narr === 'on' ? ' is-narr' : '') + (prefs().chars === 'on' ? ' is-chars' : '') + (prefs().own === 'on' ? ' is-own' : '');
     el.onclick = null;
     el.innerHTML =
       '<div class="kp-top">' + ib('lobby', 'back', 'Your stories') +
@@ -992,23 +993,58 @@
     // The narrator reads what a place is like (arriving, or on a look: coming
     // back to a place, only what has changed) and what happens in the story,
     // never the answer to an ordinary command ("Taken: umbrella.").
-    var heard = {};
-    function voiceMsg(m) {
+    // What a place is like is read the first time you find it so, and a note
+    // the first time you read it; never again on its own (the speaker by it
+    // reads it again). Kept on this device, for this game.
+    var heardKey = 'cade-keepers-heard-' + e.id + '-' + pl, heard = null;
+    function heardOnce(k) {
+      if (!heard) { try { heard = JSON.parse(Cade.store.get(heardKey) || '{}') || {}; } catch (x) { heard = {}; } }
+      var hk = hash36(k);
+      if (heard[hk]) return false;
+      heard[hk] = 1;
+      try { Cade.store.set(heardKey, JSON.stringify(heard)); } catch (x) { /* full: it is only said again */ }
+      return true;
+    }
+    function hash36(t) { var x = 5381; for (var i = 0; i < t.length; i++) x = ((x * 33) ^ t.charCodeAt(i)) >>> 0; return x.toString(36); }
+    function voiceMsg(m, mi) {
       if (!VO || !VO.on()) return;
-      if (m.k === 'narr' && m.vo === 'look') {
-        var hk = m.room + '\n' + m.text, again = m.why === 'enter' && heard[hk];
-        heard[hk] = 1;
-        if (again) return;
+      if (m.k === 'narr' && m.doc) {
+        if (!heardOnce('doc\n' + m.doc.id + '\n' + m.text)) return;
+        docLines(m, mi).forEach(function (l) { VO.say(l.who, l.text, voNames()); });
+        return;
       }
+      if (m.k === 'narr' && m.vo === 'look' && !heardOnce('look\n' + m.room + '\n' + m.text)) return;
       var l = window.__KeepersVoice.lineOf(m, story.npcs);
       if (l) VO.say(l.who, l.text, voNames());
+    }
+    // A piece of writing, as its three parts: the lead-in, the words written, what follows.
+    function docParts(m) {
+      var t = m.text, d = m.doc;
+      var body = t.slice(d.at, d.end).replace(/^\s+|\s+$/g, '');
+      var q = /^“([^“”]*(?:“[^“”]*”[^“”]*)*)”$/.exec(body);   // in quotes from end to end: the quotes go
+      return { lead: t.slice(0, d.pre).replace(/\s+$/, ''), body: q ? q[1] : body, after: t.slice(d.post).replace(/^[\s”]+/, '') };
+    }
+    // Who reads it: the narrator, but the words written in the writer's own voice when you have
+    // heard that voice before this (somebody you've never heard keeps the narrator's).
+    function docLines(m, mi) {
+      var p = docParts(m), who = m.doc.hand && story.npcs[m.doc.hand] ? m.doc.hand : null;
+      if (who) {
+        var msgs = game.msgsFor(pl), met = false;
+        for (var i = 0; i < Math.min(mi, msgs.length); i++) if (msgs[i].k === 'npc' && msgs[i].npc === who) { met = true; break; }
+        if (!met) who = null;
+      }
+      return [{ who: null, text: p.lead }, { who: who, text: p.body }, { who: null, text: p.after }].filter(function (l) { return aloud(l.text); });
     }
     // the players' names, for a recorded line that has one in it
     function voNames() { return { me: nameOf(pl), them: nameOf(them) }; }
     // A narrated passage carries a small speaker (while the narrator is on):
     // it reads the passage again, or, tapped while that is being read, stops.
     function aloud(t) { var KV = window.__KeepersVoice; return KV ? KV.clean(t) : ''; }
-    function sayBtn() { return '<button type="button" class="kp-say" data-do="say" aria-label="Hear this again" title="Hear this again">' + icon('sound', 15) + '</button>'; }
+    // kind: '' the narrator's, 'chr' a person's (shown while their voices are on), 'own' what you typed
+    function sayBtn(kind) {
+      var lab = kind === 'own' ? 'Hear what you typed' : 'Hear this again';
+      return '<button type="button" class="kp-say' + (kind ? ' is-' + kind : '') + '" data-do="say" aria-label="' + lab + '" title="' + lab + '">' + icon('sound', 15) + '</button>';
+    }
     function saying(b) {
       if (st.saying) st.saying.classList.remove('is-on');
       st.saying = b || null;
@@ -1016,11 +1052,14 @@
     }
     function replay(b) {
       var row = b.closest('[data-mi]'), m = row && game.msgsFor(pl)[+row.getAttribute('data-mi')];
-      if (!m || !VO || !VO.on()) return;
+      if (!m || !voice()) return;
       var stop = st.saying === b && VO_ON;
       VO.stop();
       if (stop) return;
-      VO.unlock(); VO.preview(m.text, voNames());
+      VO.unlock();
+      if (m.k === 'cmd') VO.own(m.text);
+      else if (m.doc) VO.lines(docLines(m, +row.getAttribute('data-mi')), voNames());
+      else VO.replay(m.k === 'npc' ? m.npc : null, m.text, voNames());
       if (VO_ON) saying(b);
     }
 
@@ -1176,7 +1215,7 @@
       var caughtUp = logMax() - ui.log.scrollTop < 90, first = -1;
       msgs.forEach(function (m, mi) {
         if (animate && !quiet) effects(m);
-        if (animate) voiceMsg(m);
+        if (animate) voiceMsg(m, base + mi);
         var x = msgEl(m);
         if (!x) return;
         x.el.setAttribute('data-mi', base + mi);
@@ -1186,10 +1225,12 @@
           if (x.text != null) { x.node = x.node || x.el; x.node.textContent = ''; }
           ui.log.appendChild(x.el);
           st.typer.push(x);
+          (x.more || []).forEach(function (y) { y.el = x.el; y.node.textContent = ''; st.typer.push(y); });
           if (!st.raf) st.raf = requestAnimationFrame(typeStep);
         } else {
           ui.log.appendChild(x.el);
           if (x.text != null) (x.node || x.el).innerHTML = rich(x.text);
+          (x.more || []).forEach(function (y) { y.node.innerHTML = rich(y.text); });
         }
       });
       // What just happened starts here: after your own command, or when you'd
@@ -1287,15 +1328,26 @@
           return { el: h('div', 'kp-m kp-room', esc(m.text)) };
         case 'narr':
           d = h('div', 'kp-m kp-narr' + (m.clue ? ' is-clue' : ''));
+          if (m.doc) {
+            // what is written on a thing, on its own slip of paper (or board, or brass)
+            var dp = docParts(m);
+            d.classList.add('is-doc');
+            d.innerHTML = (dp.lead ? '<span class="kp-doc-lead"></span>' : '') + '<div class="kp-doc is-' + esc(m.doc.look || 'hand') + '"><div class="kp-doc-t"></div>' + sayBtn('doc') + '</div>' + (dp.after ? '<span class="kp-doc-after"></span>' : '');
+            var parts = [];
+            if (dp.lead) parts.push({ node: d.querySelector('.kp-doc-lead'), text: dp.lead });
+            parts.push({ node: d.querySelector('.kp-doc-t'), text: dp.body });
+            if (dp.after) parts.push({ node: d.querySelector('.kp-doc-after'), text: dp.after });
+            return { el: d, node: parts[0].node, text: parts[0].text, more: parts.slice(1) };
+          }
           if (m.vo && aloud(m.text)) { d.innerHTML = '<span></span>' + sayBtn(); return { el: d, node: d.firstChild, text: m.text }; }
           return { el: d, text: m.text };
         case 'meta': d = h('div', 'kp-m kp-meta'); return { el: d, text: m.text };
         case 'npc': {
           var npc = story.npcs[m.npc] || { name: m.npc };
-          d = h('div', 'kp-m kp-npc', face(npc.art || m.npc, 40) + '<div class="kp-npc-b"><span class="kp-micro">' + esc(npc.name) + '</span><div class="kp-npc-q"></div></div>');
+          d = h('div', 'kp-m kp-npc', face(npc.art || m.npc, 40) + '<div class="kp-npc-b"><div class="kp-npc-h"><span class="kp-micro">' + esc(npc.name) + '</span>' + (aloud(m.text) ? sayBtn('chr') : '') + '</div><div class="kp-npc-q"></div></div>');
           return { el: d, node: d.querySelector('.kp-npc-q'), text: m.text };
         }
-        case 'cmd': return { el: h('div', 'kp-m kp-echo', '<span>›</span> ' + esc(m.text)) };
+        case 'cmd': return { el: h('div', 'kp-m kp-echo', '<span>›</span> ' + esc(m.text) + (aloud(m.text) ? sayBtn('own') : '')) };
         case 'sys': d = h('div', 'kp-m kp-sys' + (m.tip ? ' is-tip' : '')); return { el: d, text: m.text };
         case 'att': return attEl(m);
         case 'act': d = h('div', 'kp-m kp-act'); d.style.borderColor = colorVar(m.by); return { el: d, text: m.text };
@@ -2676,6 +2728,8 @@
       voQuiet: function () { saying(null); },
       prefsChanged: function () {
         el.classList.toggle('is-narr', prefs().narr === 'on');
+        el.classList.toggle('is-chars', prefs().chars === 'on');
+        el.classList.toggle('is-own', prefs().own === 'on');
         if (ui.pane && ui.pane._cur) { ui.pane._cur._sig = ''; renderPane(); }
         kb.pref = prefs().keys; kb.tucked = true; syncKeys();
         ui.compass._sig = null; renderCompass();
