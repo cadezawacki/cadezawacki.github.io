@@ -13,12 +13,14 @@
 //   - Firebase realtime DB: bypass (live data, needs network)
 //   - Modules with their own cache buckets (Read Aloud HD, Archive Utility,
 //     Code Runner's Python 'cade-py-<version>'): bypass, so nothing is stored twice
+//   - The Keepers' pictures (txt/widgets/keepers/img/*?<hash>): cache-first in
+//     their own 'cade-keepers-img-v1' bucket, which updates don't purge
 //   - Feature modules (txt/manifest.json): only what is kept offline is
 //     downloaded ahead of time (see keepClass); any other widget is cached the
 //     first time it's opened
 // ============================================
 
-const CACHE_VERSION = 296;
+const CACHE_VERSION = 301;
 const CACHE_NAME = `cade-v${CACHE_VERSION}`;
 // Cade.project's folder, resolved against this worker's own URL so it is right
 // whether the site is served at a domain root or under a sub-path (e.g. a
@@ -313,6 +315,13 @@ self.addEventListener('fetch', (e) => {
   // own cache bucket (File Converter's 'cade-convert-v1'). Never stored here.
   if (request.cache === 'no-store') return;
 
+  // The Keepers' pictures (txt/widgets/keepers/img/<key>.webp?<hash>) are kept in their own
+  // cache, which updates don't purge: each address names one version of a picture.
+  if (url.origin === self.location.origin && url.search && KEEPERS_IMG_PATH.test(url.pathname)) {
+    e.respondWith(keepersImage(request));
+    return;
+  }
+
   // Navigation (the HTML page itself): stale-while-revalidate with offline fallback.
   if (request.mode === 'navigate') {
     e.respondWith(navigationHandler(request));
@@ -481,6 +490,23 @@ async function navigationHandler(request) {
     '<h1>Offline</h1><p>Open the app once while online so it can cache itself.</p>',
     { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } }
   );
+}
+
+// ---- Strategy: kept for good (the Keepers' pictures) ----
+// The page (keepers-img.js) also fills this cache a story at a time, to play with no
+// connection; its name must match KEEPERS_IMG there.
+const KEEPERS_IMG = 'cade-keepers-img-v1';
+const KEEPERS_IMG_PATH = /\/txt\/widgets\/keepers\/img\/[a-z0-9_\/-]+\.(webp|png|jpg)$/;
+async function keepersImage(request) {
+  let cache = null;
+  try { cache = await caches.open(KEEPERS_IMG); const hit = await cache.match(request); if (hit) return hit; } catch {}
+  try {
+    const r = await fetch(request);
+    if (cache && r && r.ok) cache.put(request, r.clone()).catch(() => {});
+    return r;
+  } catch {
+    return new Response('', { status: 504 });
+  }
 }
 
 // ---- Strategy: stale-while-revalidate ----

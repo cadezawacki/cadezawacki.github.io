@@ -1,5 +1,6 @@
-/* Checks for the pictures made for the stories (keepers-img.js): the list, the tags, and
- * the drawings in their place when the list is missing, empty or wrong.
+/* Checks for the pictures made for the stories (keepers-img.js): the list, the tags, the
+ * drawings in their place when the list is missing, empty or wrong, and the pictures kept
+ * on this device to play with no connection.
  * Run: node keepers-img.test.js */
 'use strict';
 var fs = require('fs'), path = require('path');
@@ -37,6 +38,45 @@ ok(tg === '<img class="kp-img kp-img-face" src="B/img/practice/avatars/mabel-gra
 ok(I.tag('practice/cover', 43.6, 'a" onload="x').indexOf('onload="x"') < 0, 'class can’t break out of the tag');
 ok(I.pick(['practice/people/gus', 'practice/people/mabel', 'practice/avatars/mabel-graphic']) === 'practice/people/mabel', 'pick: the first that has a file');
 ok(I.data('practice/people/mabel') === null, 'no data: address before it is fetched');
+
+// a picture that won't load: its drawing in its place, and drawn from then on
+function fakeImg(html) {
+  var at = {};
+  html.replace(/(\w[\w-]*)="([^"]*)"/g, function (m, k, v) { at[k] = v.replace(/&quot;/g, '"').replace(/&amp;/g, '&'); });
+  return { getAttribute: function (k) { return own_(at, k) ? at[k] : null; } };
+}
+function own_(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
+var drawnN = 0;
+var ft = I.tag('practice/avatars/mabel-graphic', 40, 'kp-img-face', function () { drawnN++; return '<svg>mabel</svg>'; });
+ok(drawnN === 0, 'the drawing is only made if it is needed');
+ok(I.failed(fakeImg(ft)) === '<svg>mabel</svg>' && drawnN === 1, 'failed: the drawing');
+ok(!I.has('practice/avatars/mabel-graphic') && I.tag('practice/avatars/mabel-graphic', 40) === '' && I.pick(['practice/avatars/mabel-graphic', 'practice/people/mabel']) === 'practice/people/mabel', 'failed: drawn from then on (the other picture is tried next)');
+ok(I.failed(fakeImg(I.tag('practice/cover', 30, 'kp-img-cover'))) === '', 'failed with no drawing: nothing');
+ok(I.failed(fakeImg('<img class="kp-img" src="elsewhere.webp?123456" width="4">')) === null && I.failed(null) === null, 'failed: not one of ours');
+ok(I.failed(fakeImg(I.tag('practice/people/mabel', 40, 'kp-img-face', function () { throw new Error('x'); }))) === '', 'a drawing that fails: nothing');
+if (typeof globalThis.dispatchEvent === 'function' && typeof Event === 'function' && typeof globalThis.addEventListener === 'function') {
+  globalThis.dispatchEvent(new Event('online'));
+  ok(I.has('practice/avatars/mabel-graphic') && I.has('practice/cover'), 'online again: every picture is tried again');
+}
+I._reset({ files: { 'practice/cover': 'practice/cover.webp?5fd47db73d' } }, 'B/');
+ok(I.has('practice/cover'), 'a new list: nothing counted as failed');
+
+// a room's picture: its own, or the variant whose condition holds (the more specific first)
+I._reset({ files: {
+  'numbers/scenes/light': 'numbers/scenes/light.webp?aaaaaa', 'numbers/scenes/light-night': 'numbers/scenes/light-night.webp?bbbbbb',
+  'numbers/scenes/light-lamp': 'numbers/scenes/light-lamp.webp?cccccc', 'numbers/scenes/light-odd': 'numbers/scenes/light-odd.webp?dddddd',
+  'numbers/scenes/light_2': 'numbers/scenes/light_2.webp?eeeeee', 'numbers/scenes/bog-night': 'numbers/scenes/bog-night.webp?ffffff',
+  'numbers/scenes/mast-low': 'numbers/scenes/mast-low.webp?111111', 'numbers/scenes/mast-night': 'numbers/scenes/mast-night.webp?222222'
+}, when: { 'numbers/scenes/light-night': 'time:night', 'numbers/scenes/light-lamp': 'time:night lamp:lit', 'numbers/scenes/bog-night': 'time:night', 'numbers/scenes/light': 'never',
+  'numbers/scenes/mast-night': 'time:night', 'numbers/scenes/mast-low': 'low_water' } }, 'B/');
+var holds = function (set) { return function (c) { return c.split(/\s+/).every(function (x) { return set.indexOf(x) >= 0; }); }; };
+ok(I.scene('numbers', 'light', holds([])) === 'numbers/scenes/light', 'scene: by day, the room’s own picture (its own when is not asked)');
+ok(I.scene('numbers', 'light', holds(['time:night'])) === 'numbers/scenes/light-night', 'scene: at night, the night picture');
+ok(I.scene('numbers', 'light', holds(['time:night', 'lamp:lit'])) === 'numbers/scenes/light-lamp', 'scene: by your lamp at night, the lamp picture over the night one');
+ok(I.scene('numbers', 'light', null) === 'numbers/scenes/light' && I.scene('numbers', 'light_2', holds(['time:night'])) === 'numbers/scenes/light_2', 'scene: a variant with no when never shows; another room is not a variant');
+ok(I.scene('numbers', 'bog', holds([])) === null && I.scene('numbers', 'bog', holds(['time:night'])) === 'numbers/scenes/bog-night' && I.scene('numbers', 'nowhere', holds([])) === null, 'scene: a room with no picture of its own has only what its variants give');
+ok(I.scene('numbers', 'mast', holds(['time:night', 'low_water'])) === 'numbers/scenes/mast-night' && I.scene('numbers', 'mast', holds(['low_water'])) === 'numbers/scenes/mast-low', 'scene: when two hold and are as specific, the one listed first (SCENES.txt’s order, kept in index.json)');
+ok(I.failed(fakeImg(I.tag('numbers/scenes/light-night', 960, 'kp-scene-img'))) === '' && I.scene('numbers', 'light', holds(['time:night'])) === 'numbers/scenes/light', 'scene: a picture that won’t load gives way to the room’s own');
 
 // loading: fresh first, this device's copy if the network fails, nothing if neither
 function res(ok_, body) { return Promise.resolve({ ok: ok_, status: ok_ ? 200 : 404, json: function () { return Promise.resolve(body); } }); }
@@ -82,5 +122,111 @@ chain.then(function () {
     ok(I.has(k), 'img/index.json ' + k + ' is a good entry');
     ok(fs.existsSync(file) && require('crypto').createHash('sha1').update(fs.readFileSync(file)).digest('hex').slice(0, 10) === f.split('?')[1], 'img/' + f + ' is there, as listed');
   });
+}).then(function () {
+  // kept on this device: a story's pictures fetched into their own cache, counted, removed
+  var G = globalThis, saved = { caches: G.caches, fetch: G.fetch, location: G.location };
+  function Res(body, ok_) {
+    return { ok: ok_ !== false, status: ok_ === false ? 404 : 200, body: body,
+      json: function () { return Promise.resolve(JSON.parse(body)); }, clone: function () { return Res(body, ok_); } };
+  }
+  var box = new Map();
+  var cache = {
+    put: function (u, r) { box.set(String(u.url || u), r); return Promise.resolve(); },
+    match: function (u) { return Promise.resolve(box.get(String(u.url || u))); },
+    keys: function () { return Promise.resolve(Array.from(box.keys()).map(function (u) { return { url: u }; })); },
+    'delete': function (u) { return Promise.resolve(box['delete'](String(u.url || u))); }
+  };
+  var opened = [];
+  G.caches = { open: function (n) { opened.push(n); return Promise.resolve(cache); } };
+  G.location = { href: 'https://h/txt.html' };
+  var list = { files: {
+    'ambry/cover': 'ambry/cover.webp?aaaaaa01', 'ambry/people/ida': 'ambry/people/ida.webp?aaaaaa02', 'ambry/things/key': 'ambry/things/key.webp?aaaaaa03',
+    'practice/cover': 'practice/cover.webp?bbbbbb01', 'practice/people/mabel': 'practice/people/mabel.webp?bbbbbb02',
+    'shared/people/stranger': 'shared/people/stranger.webp?cccccc01'
+  }, bytes: { 'ambry/cover': 250000, 'ambry/people/ida': 250000, 'ambry/things/key': 250000, 'practice/cover': 250000, 'practice/people/mabel': 250000, 'shared/people/stranger': 250000 } };
+  var asked = [], failOnce = { 'https://h/X/img/ambry/things/key.webp?aaaaaa03': 1 };
+  G.fetch = function (u, o) {
+    var a = 'https://h/' + u; asked.push(a + (o && o.cache ? ' ' + o.cache : ''));
+    if (failOnce[a]) { delete failOnce[a]; return Promise.reject(new Error('offline')); }
+    return Promise.resolve(Res('img'));
+  };
+  var tick = function () { return new Promise(function (ok) { setTimeout(ok, 5); }); };
+  var I2 = I.offline, prog = [];
+  I._reset(null, '');
+  box.set('https://h/other.js', Res('x'));
+  box.set('https://h/X/img/ambry/cover.webp?000000aa', Res('old'));
+  return I.load('X/', function (u, o) { return o && o.cache === 'no-store' ? Promise.resolve(Res(JSON.stringify(list))) : Promise.reject(new Error('no')); }).then(tick).then(function () {
+    ok(opened.every(function (n) { return n === 'cade-keepers-img-v1'; }) && I2.CACHE === 'cade-keepers-img-v1', 'one cache, the one sw.js names');
+    ok(box.has('https://h/X/img/index.json'), 'the list is kept for when there is no connection');
+    ok(!box.has('https://h/X/img/ambry/cover.webp?000000aa') && box.has('https://h/other.js'), 'a picture the list no longer names goes; nothing else is touched');
+    return I2.status('ambry');
+  }).then(function (st) {
+    ok(st.story === 'ambry' && st.total === 2 && st.have === 0 && st.mb === 0.5 && !st.busy && !st.unavailable, 'status before (its own pictures, not its cover): ' + JSON.stringify(st));
+    return I2.status('shared');
+  }).then(function (st) {
+    ok(st.total === 0, 'the shared pictures aren’t a story of their own');
+    var p1 = I2.get('ambry', function (h, n) { prog.push(h + '/' + n); }), p2 = I2.get('ambry');
+    ok(p1 === p2, 'asking twice: one download');
+    return I2.status('ambry').then(function (s2) { ok(s2.busy, 'busy while it runs'); return p1; });
+  }).then(function (r) {
+    ok(r.total === 2 && r.have === 1 && r.failed === 1 && !r.stopped, 'a failed picture is counted: ' + JSON.stringify(r));
+    ok(prog[0] === '0/2' && prog[prog.length - 1] === '1/2', 'progress told: ' + prog.join(' '));
+    ok(asked.every(function (a) { return / no-store$/.test(a); }) && asked.length === 5, 'fetched past the browser’s cache: ' + asked.length);
+    ok(/shared|cover/.test(asked[0]) && /shared|cover/.test(asked[1]) && /shared|cover/.test(asked[2]), 'the shared ones and the covers first: ' + asked.slice(0, 3).join(' '));
+    ok(!box.has('https://h/X/img/practice/people/mabel.webp?bbbbbb02') && box.has('https://h/X/img/practice/cover.webp?bbbbbb01') && box.has('https://h/X/img/shared/people/stranger.webp?cccccc01'), 'another story: only its cover, for the library');
+    return I2.status('practice').then(function (s3) {
+      ok(s3.have === 0 && s3.total === 1, 'another story isn’t counted as begun: ' + JSON.stringify(s3));
+      asked = [];
+      return I2.get('ambry');
+    });
+  }).then(function (r) {
+    ok(r.have === 2 && r.total === 2 && r.failed === 0 && asked.length === 1, 'again: only what was missing (' + asked.length + ')');
+    return I2.status('ambry');
+  }).then(function (st) {
+    ok(st.have === 2 && !st.busy, 'status after: ' + JSON.stringify(st));
+    return I2.remove('ambry').then(function () { return I2.status('ambry'); });
+  }).then(function (st) {
+    ok(st.have === 0 && box.has('https://h/X/img/ambry/cover.webp?aaaaaa01') && box.has('https://h/X/img/shared/people/stranger.webp?cccccc01') && !box.has('https://h/X/img/ambry/people/ida.webp?aaaaaa02'),
+      'removed: its own pictures go, the cover and the shared ones stay (' + st.have + ')');
+    // stopping part way
+    var n = 0;
+    G.fetch = function () { n++; return new Promise(function (ok_) { setTimeout(function () { ok_(Res('img')); }, 5); }); };
+    var p = I2.get('practice');
+    I2.stop('practice');
+    return p.then(function (r) { ok(r.stopped && r.have < r.total && n <= 4, 'stopped part way: ' + JSON.stringify(r) + ' after ' + n); });
+  }).then(function () {
+    // a story with nothing of its own left to fetch still brings the shared ones
+    var listCopy = box.get('https://h/X/img/index.json');
+    box.clear();
+    box.set('https://h/X/img/index.json', listCopy);
+    G.fetch = function () { return Promise.resolve(Res('img')); };
+    return I2.get('ambry').then(function (r) { return I2.get('practice'); }).then(function (r) {
+      ok(r.total === 1 && r.have === 1 && box.has('https://h/X/img/practice/people/mabel.webp?bbbbbb02'), 'each story counts its own: ' + JSON.stringify(r));
+    });
+  }).then(function () {
+    // no connection: the list kept on this device
+    I._reset(null, '');
+    return I.load('X/', function () { return Promise.reject(new Error('offline')); }).then(function () {
+      ok(I.has('ambry/people/ida') && I.url('ambry/cover') === 'X/img/ambry/cover.webp?aaaaaa01', 'offline: the kept list');
+      return I2.status('ambry');
+    });
+  }).then(function (st) {
+    ok(st.mb === 0.5, 'the sizes come with the kept list');
+    // no cache storage at all
+    G.caches = undefined;
+    return I2.status('ambry').then(function (s2) {
+      ok(s2.unavailable && s2.have === 0 && s2.total === 2, 'no cache storage: said so');
+      return I2.get('ambry').then(function () { ok(false, 'get with no cache storage'); }, function () { ok(true, 'get with no cache storage fails'); });
+    });
+  }).then(function () {
+    // bad sizes are left out
+    I._reset({ files: { 'ambry/cover': 'ambry/cover.webp?aaaaaa01', 'ambry/people/ida': 'ambry/people/ida.webp?aaaaaa02' }, bytes: { 'ambry/cover': 'big', 'ambry/people/ida': -4 } }, '');
+    G.caches = { open: function () { return Promise.resolve(cache); } };
+    return I2.status('ambry').then(function (st) { ok(st.mb === 0, 'sizes that aren’t numbers count for nothing'); });
+  }).then(function () {
+    G.caches = saved.caches; G.fetch = saved.fetch;
+    if (saved.location === undefined) delete G.location; else G.location = saved.location;
+  });
+}).then(function () {
   t.done('keepers-img');
 }).catch(function (e) { console.error(e); process.exit(1); });

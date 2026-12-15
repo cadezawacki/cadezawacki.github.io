@@ -296,14 +296,148 @@ Before you do, look over your case board: you can tie two cards together with st
 === 1celnph1fl8e8f narrator
 [cozy, observant] A snug little box of a room by the stairs, with a hatch onto the landing, a wall of keys on hooks, a kettle of its own, and a dog basket the size of a rowboat. The porter’s desk faces the door. The front office is back east.
 
+=== 0qsjufp1r3yibb mabel
+[reading her own sign aloud, warm, brisk schoolteacher] THE LAMPLIGHT RULES. [short pause]
+{1.|One.} Two heads are better than one.
+{2.|Two.} Say what you see.
+{3.|Three.} Stuck? Ask for a hint. [kindly] There’s no shame in it.
+{4.|Four.} [a twinkle] Cake at ten o’clock sharp.
+
+=== 0p3y1xi19v4j5e mabel
+[reading her own sign aloud, warm, welcoming] WELCOME, PARTNERS. [short pause] [brisk schoolteacher] THE LAMPLIGHT RULES. [short pause]
+{1.|One.} Two heads are better than one.
+{2.|Two.} Say what you see.
+{3.|Three.} Stuck? Ask for a hint. [kindly] There’s no shame in it.
+{4.|Four.} [a twinkle] Cake at ten o’clock sharp.
+
+=== 1eb09sl0rzlvg3 gus
+[gruff, slow, reading his own rota aloud, deadpan] {8.00|Eight o’clock} — LOCK STREET DOOR.
+{9.00|Nine o’clock} — WALK BISCUIT.
+{9.40|Nine forty} — KITCHENETTE. [lowered, very serious] URGENT CAKE BUSINESS.
+{10.00|Ten o’clock} — [a reluctant, fond grumble] CAKE!!! [dry] {(Mabel)|Signed, Mabel.}
+
+=== 0y0weo105ut219 narrator
+[warm, observant, a dry twinkle] A big green umbrella with a duck’s-head handle, dripping steadily onto everything. [short pause] A paper tag on the strap: [reading] {FOUND ON THE NUMBER 9 TRAM — TUESDAY|Found on the number nine tram — Tuesday}.
+
+=== 17s7e020a1ctna narrator
+[reading, fond] Thinking of you on your big night. Mind the cake. Love, Aunt Peg.
+
+=== 1u4puvu0uojzy0 narrator
+[warm, dry] There is a small goat drawn under the name.
+
+=== 17klfwv0z3sblf narrator
+[warm, dry] A brown-paper parcel the size of a loaf, tied with string that has mostly given up. The label, in green ink: [reading] {FOR THE NEW PARTNERS — WITH LOVE, M.|For the new partners — with love, M.}
+
+=== 1q60r4c0ntwekc narrator
+[dry, rueful] Mabel’s good blue plate, with a willow pattern round the rim. Not a slice of cake left on it — just a scatter of crumbs, and a glitter of yellow lemon sugar.
+
+=== 0futs1l03xffs7 narrator
+[reading, deadpan] And at the bottom, underlined TWICE: “Cold cupboard: new code {3-1-4|three, one, four}. {DON’T TELL BISCUIT|Don’t tell Biscuit}.”
+
+=== 0u8pbid1769dad narrator
+[warm, admiring] Three layers of lemon drizzle — perfect, entire, untouched — crusted with yellow sugar. Propped against it, a note in Gus’s capitals: [reading] {SAFE FROM BISCUIT|Safe from Biscuit}. {AND BISCUIT SAFE FROM THE YARD|And Biscuit safe from the yard}. — G.
+
 === 0rc8jl71tyxrad mabel
 [elderly, firm, teasing] Not until the case is closed!
+
+=== 0fd1bw31qsh0bz narrator
+[cozy, calm] A long wooden counter, worn pale where forty years of elbows have leaned on it.
+
+=== 013yq9u0rmujmc narrator
+[warm, dry] Mabel’s desk: a landslide of paper, three pens, a cold cup of tea and a green lamp. The top drawer sticks.
+
+=== 1vhf8d0176gow6 narrator
+[cozy, calm] The drawer hangs open: pencil stubs, rubber bands, a tin of mints.
+
+=== 0fbckix19um1ex narrator
+[warm, dry] The top drawer of Mabel’s desk. It sticks.
+
+=== 1c50k7g0bdbyp4 narrator
+[dry, amused] A brass umbrella stand shaped like an elephant’s foot. Empty, and slightly alarming.
+
+=== 1sn2dtr0ha3cl1 narrator
+[warm, dry] A brass bell for service. {PLEASE RING|Please ring}, says a card. So you could.
 
 === 17rrcgm0yn0occ narrator
 [dry, amused] Ding!
 
 === 1fvq71y14ilsog mabel
 [elderly, warm] Yes, dear?
+
+=== 1p34a6205h3b9y narrator
+[cozy, calm] A long table scarred with forty years of string-cutting. Parcels, labels, a ball of twine.
+
+=== 1cm0b1v1sn94el narrator
+[warm, amused] A wall of little wooden boxes with names on them: {MABEL, GUS, BISCUIT|Mabel, Gus, Biscuit} — empty but for a rubber ball — and two new ones, freshly lettered: you and your partner.
+
+=== 1q2m0l318y7fbh narrator
+[warm, amused] A wall of little wooden boxes with names on them: {MABEL, GUS, BISCUIT|Mabel, Gus, Biscuit} — empty but for a rubber ball — and two new ones, freshly lettered: your partner and you.
+
+=== 0trnngz1sp99lr narrator
+[warm, dry] The evening post, waiting to be sorted. Not tonight’s job.
+
+=== 1jaexm00e8bhac narrator
+[cozy, soft] A brown radio the size of a loaf, playing dance music very quietly.
+
+=== 0803apg1ymb4s4 narrator
+[dry, amused] The old dresser, back in its own pale patch on the wallpaper, every cup still rattling faintly with the indignity of it.
+
+=== 0e31s191dl65o5 narrator
+[calm, curious] A tall old dresser crowded with cups and jugs. It stands a good foot to the left of a pale patch on the wallpaper, where it has plainly stood for thirty years — and behind its edge you can see the corner of a little door, with a brass lock. It’s far too heavy for one person.
+
+=== 0hsgthf16yza7x narrator
+[calm, curious] A tall old dresser crowded with cups and jugs. It stands a little crooked — a good foot to the left of a pale patch on the wallpaper, where it has plainly stood for thirty years.
+
+=== 0s2bre613qoj52 narrator
+[curious, dry] Only the corner of a little door shows behind the dresser. The dresser’s in the way.
+
+=== 0dn5cvj1acxwkp narrator
+[calm, quiet] The cold cupboard stands open, breathing out cold air.
+
+=== 1fnhyeu1jdoorq narrator
+[lightly intrigued] A little door in the wall, with a brass lock: three number wheels.
+
+=== 0pogcei07wk0ws narrator
+[cozy, wry] A dented kettle on a gas ring, muttering to itself. Mabel will make the tea; Mabel ALWAYS makes the tea.
+
+=== 127bn3e1dr8l00 narrator
+[quiet, cozy] Rain, running down the glass. Below, the wet roofs of the city and a tram going home.
+
+=== 141pk3d1nf8ue9 narrator
+[cozy, calm] A cork board by the stair. Pinned to it: the night rota.
+
+=== 0i40gok1gh76a4 narrator
+[cozy, calm] Forty years of box files, labeled in Mabel’s green ink: [reading] {CASES|Cases}, {1985–1986|nineteen eighty-five to eighty-six}. {CASES|Cases}, {1987|nineteen eighty-seven}. {LOST PROPERTY|Lost property} — {UMBRELLAS|umbrellas} — {1987–2004|nineteen eighty-seven to two thousand and four}.
+
+=== 1lvbk4a0s3s872 narrator
+[dry, amused] The skylight leaks, steadily, into a bucket that was full some time ago.
+
+=== 0h4tszg199tima narrator
+[warm, dry] Forty keys on forty hooks, each with a paper label in Gus’s capitals. None of them says CAKE.
+
+=== 18qv4t21h1bw04 narrator
+[warm, dry] A dog basket the size of a rowboat, lined with an old coat. Dog hair. No crumbs.
+
+=== 0xvhkgz1pmaf6r narrator
+[warm, dry] Gus’s desk: a ledger, a pencil behind nothing, a mug that says {WORLD’S OKAYEST PORTER|World’s OKAYEST porter} — [pointed] and on the blotter, a little glitter of yellow sugar.
+
+=== 09nwqsd1m4yv37 narrator
+[warm, dry] Gus’s desk: a ledger, a pencil, and a mug that says {WORLD’S OKAYEST PORTER|World’s OKAYEST porter}.
+
+=== 0zwtjdy1jit1n8 narrator
+[warm, fond] A small, square woman of seventy in a cardigan with every pocket full, her reading glasses pushed up into a cloud of white hair. She has trained more partners than she can count, and still remembers all their names.
+
+=== 0subwgc0l5hdd6 narrator
+[warm, fond] A big, slow, gentle man in a porter’s gray coat with brass buttons, his cap pushed back, and a mustache like a scrubbing brush. [knowing] There’s a glitter of yellow sugar on his right cuff, and he knows you’ve seen it.
+
+=== 1jnj9kp0gm8g4t narrator
+[warm, fond] A big, slow, gentle man in a porter’s gray coat with brass buttons, his cap pushed back, and a mustache like a scrubbing brush. [knowing] He keeps his hands folded in his lap, cuffs out of sight.
+
+=== 11oqkvi0k38tt6 narrator
+[fond, amused] A large, patient, sand-colored dog with a gray muzzle and eyebrows that do a great deal of work. Not a speck of sugar on his whiskers. He is sitting in front of the dresser, staring at it very hard, nose going.
+
+=== 0niv05h096l0rh narrator
+[fond, amused] A large, patient, sand-colored dog of no particular kind, with a gray muzzle and eyebrows that do a great deal of work. You check his whiskers: not a speck of sugar. [deadpan] You check twice.
 
 === 1kdlzew0a2sxw4 mabel
 [elderly, fond] Off you go, then. Come back and tell me about your first real case.
@@ -602,6 +736,282 @@ Now your partner asks him again. [dry, amused] He knows he’s been caught.
 === 1mh9cau1gkh11g narrator
 [warm narration, gently comic] You both lean on the dresser — one, two, three — and it scrapes back across the floor into its own pale patch on the wallpaper, every cup chattering. [lightly intrigued] Behind it, in the wall: the little door of the cold cupboard, with a brass lock of three number wheels.
 
+=== 1nfbr931913zdh mabel
+[elderly, proud] Black ink is for undertakers and blue is for banks. Green is for people who want their notes found in a hurry. Forty years, and nobody has ever lost a green note.
+
+=== 0db3mdl0pvhbrb narrator
+[warm, dry] Mabel counts them off on her fingers.
+
+=== 1ai3eum1nhlfqw mabel
+[elderly, brisk] Two heads. Say what you see. Ask for a hint. Cake at ten. The first three are for the work and the fourth is for the soul — and the fourth is the only one anybody remembers.
+
+=== 1o9ogps1q8vysk mabel
+[elderly, teasing] Strong, with milk, and no sugar. And you’re not to believe anything Gus tells you about the sugar.
+
+=== 13f0ufi1g5jjwy mabel
+[elderly, warm] Every umbrella in the archive is somebody’s, dear, and somebody always comes.
+
+=== 0ku2l401gkxcce narrator
+[dry, amused] You point out that some of them have been waiting since {1987|nineteen eighty-seven}.
+
+=== 1r20asy1a7vuye mabel
+[elderly, dry] Some people are slow.
+
+=== 1vfkwb80unq5k0 mabel
+[elderly, fond] My mother could make a lemon drizzle in a thunderstorm with one hand and a gas ring — and did, once, during the war. Three layers. Never two. ‘Two,’ my mother said, ‘is just a cake that gave up.’
+
+=== 1dzsuso1nz7zd0 mabel
+[elderly, amused] I’ve trained reporters and couriers, two inspectors, a bishop’s secretary and one very determined grocer. I still get a card from all of them at Christmas… Except the grocer, who sends a ham.
+
+=== 1sadrbj0883ps9 narrator
+[quiet, warm] Mabel lowers her voice.
+
+=== 1e4qr0i0gsmgnc mabel
+[elderly, quiet, rueful] My own first case was a missing brooch. I named the wrong person, loudly, in front of everyone, because I was so sure. That’s why there’s a rule about two heads. I’ve never been that sure since, and it’s done me nothing but good.
+
+=== 12d8tw30my82t7 mabel
+[elderly, gently firm] That’s a story for partners who’ve closed a case or two.
+
+=== 0cfdlm519l92bx narrator
+[warm, fond] She gives you a look over her glasses, meant kindly.
+
+=== 1cg1pjm0gq1hd0 narrator
+[dry, amused] Mabel puts her chin up.
+
+=== 126lg2l1ikdf65 mabel
+[elderly, proud] I won a foxtrot cup in {1979|nineteen seventy-nine}. I’ve still got it, and I still could. That trombone on the radio is playing it too fast.
+
+=== 1tw0n410s6clzb mabel
+[elderly, teasing] There’s a time for dancing, dear, and it’s after ten o’clock and a slice of cake.
+
+=== 0tcsqax1p124oz narrator
+[warm, tender] Mabel’s face softens before she can stop it.
+
+=== 15t14za1bnktm0 mabel
+[elderly, fond] Gus is the kindest man who ever pretended not to be. And the only porter in the city who writes down the weather.
+
+=== 0i4krc50nu3as7 narrator
+[dry, amused] Mabel sniffs.
+
+=== 0qs5d0009wgza2 mabel
+[elderly, tender] Biscuit is a thief, a glutton and a disgrace.
+
+=== 1syc2dw10mnqu4 narrator
+[warm, dry] It comes out the way other people say good night to their children.
+
+=== 09c8yqr1r3y67x mabel
+[elderly, wry] I came up those stairs at thirty with a cardboard suitcase and a great deal of opinion, and I’ve been coming up them ever since. The suitcase went. The opinion stayed.
+
+=== 1t3aejj1v513rn narrator
+[cozy, calm] Mabel glances up. The glass is black and streaming.
+
+=== 0ogppxv0wh2gwf mabel
+[elderly, content] It’s a good night for being indoors with a pot of tea and a case, dear. Which is the best kind of night there is.
+
+=== 1xbg2f10sbegld narrator
+[cozy, calm] Mabel glances toward the outside. The glass is black and streaming.
+
+=== 1c4kxrg1ujwfug narrator
+[quiet, tender] Mabel takes the photograph and goes very still. [pause] Then she laughs, the same laugh as the girl in the picture, and tucks it into her cardigan, into the one pocket that is not full.
+
+=== 0qmey7l0cm8xpl narrator
+[fond, amused] Mabel turns it over, and smiles, and puts it in a cardigan pocket with great care, as if it might be needed for a case.
+
+=== 1e4srha1m836fw narrator
+[dry, amused] Mabel takes one.
+
+=== 0xy91b71yaifir mabel
+[elderly, mock guilty] I shouldn’t.
+
+=== 1cyth321wdnpqo narrator
+[dry, amused] She puts the rest where she can reach them. Then she takes another.
+
+=== 07j3ihl05e27qn narrator
+[warm, dry] Mabel holds the book at reading distance, pulls her glasses down out of her hair, and is lost to the world for a full minute before she remembers you are there.
+
+=== 06u6cu21e8isng narrator
+[warm, fond] Mabel pats your hand, and the thing in it.
+
+=== 0k9busy095b1z8 mabel
+[elderly, kind] You hang on to that, dear. You never know.
+
+=== 13kl9rb1cpupbp narrator
+[warm, amused] Mabel waves it away.
+
+=== 0b5gaww1tssam6 mabel
+[elderly, approving] Thanking people is how you know a partner was brought up properly.
+
+=== 1g3qdm00d1w0b6 narrator
+[fond, amused] Mabel goes pink.
+
+=== 06he36200t6i84 mabel
+[elderly, teasing] Flattery will get you a second slice, dear, and nothing else.
+
+=== 156cfme0wu5ixk narrator
+[warm, dry] Mabel waves back, with the hand that is holding a pen — and gets ink on her nose.
+
+=== 0cpvez6148i1no narrator
+[warm, fond] Mabel smiles back, the smile of somebody who has seen a great many first nights and still likes them.
+
+=== 1spzlbx10g2dnz gus
+[gruff, proud] Worked the depot eleven years before I came here. I can tell you which tram’s going past that window with my eyes shut, by the sound of the bell. The {9’s|nine’s} got a cracked one.
+
+=== 1yr4saq0yty184 gus
+[gruff, proud] Forty keys and forty hooks, and I know every one of them by the weight. A porter who has to read the label is no porter.
+
+=== 1mejjp11czgwdv gus
+[gruff, deadpan] A night porter’s job is mostly sitting. The rest is knowing when to stop sitting. Twenty-two years, and I’ve stopped sitting about nine times.
+
+=== 0vgigip1hjm2yd gus
+[gruff, dryly] Mabel gave me that mug as a joke, and I was very offended. I’ve used it every night for eleven years, so she’ll know exactly how offended.
+
+=== 0c2jw891slc603 gus
+[gruff, stubborn] Fourteen down’s been bothering me since eight o’clock. And I’ll not be told the answer, thank you. I’ll get there.
+
+=== 1jygy7j1il3aff gus
+[gruff, content] A cheese sandwich at midnight and a toffee at three. That’s the whole secret of night work.
+
+=== 0gy80tw1qujvx6 narrator
+[dry, amused] He does not say which of the two he enjoys more, and does not need to.
+
+=== 03wy88k0ifl31q narrator
+[quiet, gentle] Gus is quiet a while.
+
+=== 18zk4510of9ul9 gus
+[gruff, slow, wistful] I wanted to drive the trams. More than anything. Passed every test but the one with the colored lights, because I can’t tell red from green. So I swept the depot instead, eleven years, and I was happy… Near enough. [softer] Mabel’s the only other one who knows that. And now you.
+
+=== 1xa0kg81ponc7m gus
+[gruff, evasive] That’s ancient history, that is.
+
+=== 1rj5hcn01gccxl narrator
+[dry, amused] He finds something very interesting in the ledger.
+
+=== 1kmd8ac0wra840 gus
+[gruff, fond] Mabel’s the finest woman in the city, and the hardest to work for. I’d not work for anybody else if they paid me in gold.
+
+=== 12lg0jw0gkmx7i narrator
+[fond, amused] Gus lights up.
+
+=== 15qxer018gqhra gus
+[gruff, eager] Biscuit’s the best dog in the city. And the cleverest. If he’s got a fault it’s only that he loves his food, and that’s no fault in my book.
+
+=== 0tsai031rf571t gus
+[gruff, plain] Night porter here twenty-two years. Before that, the same at the tram depot. And before that I was a boy. That’s about all there is to me.
+
+=== 1p4504c01qmh0i narrator
+[cozy, calm] Gus glances up.
+
+=== 10ret5s1nxll8m gus
+[gruff, plain] Raining since four. It’ll rain till six tomorrow. I’ve written that down. I write everything down.
+
+=== 0a26tbi1azslps narrator
+[cozy, calm] Gus glances toward the outside.
+
+=== 15hs2ab139u6hn narrator
+[warm, dry] Gus looks at the bag, and at you, and his mustache does something complicated. He tucks it inside his coat.
+
+=== 068l21d0zzlquj gus
+[gruff, touched] Toffees. Only thing that gets a man through to six o’clock.
+
+=== 11yjc7k0xv5dmy narrator
+[quiet, warm] Gus turns the bowler round in his big hands and reads the tag.
+
+=== 1thawzh09k4i8b gus
+[gruff, very quiet] Number {4|four} tram.
+
+=== 04mjc5d1r9nba7 narrator
+[quiet, tender] It comes out very quietly, as if it were a person he used to know. He sets it on the desk where he can see it.
+
+=== 1e14g3008o83fy gus
+[gruff, pleased] Thank you very much. I’ll put that by for later.
+
+=== 0l30tbl05h0mt9 narrator
+[dry, amused] His stomach rumbles its thanks as well.
+
+=== 1urfetd1y1rx5r narrator
+[warm, fond] Gus turns it over in his fingers, slowly, and nods, and puts it in his breast pocket behind the pencil, where the good things go.
+
+=== 019teb30eqwj0n narrator
+[dry, amused] Gus holds the book at arm’s length.
+
+=== 0cnudtf1mdwxhl gus
+[gruff, polite] I’m more of a ledger man.
+
+=== 0le67go16pik7w narrator
+[warm, dry] He hands it back.
+
+=== 0ap8f9p18ajpq3 gus
+[gruff, bashful] It’s nothing. Nothing at all.
+
+=== 1baz3rd0wstiyn narrator
+[fond, amused] He goes a little pink around the mustache.
+
+=== 0bqtwbf00zfdnd narrator
+[warm, dry] Gus does not know where to put himself. He straightens the ledger, which was already straight.
+
+=== 16ubigk0np9him narrator
+[fond, dry] Gus lifts one big hand off his knee, and puts it back, quickly.
+
+=== 044t4mv14acjw7 narrator
+[warm, gently comic] Gus stands there like a wardrobe being hugged, and then pats your back twice, very gently, as if you might break.
+
+=== 0q70a9q0gkceby narrator
+[dry, amused] At the word walk Biscuit sits bolt upright, then looks at the window, at the rain, and back at you, and lies down again with a sigh that says he is willing, in principle.
+
+=== 14u4c771f3xyxh narrator
+[dry, amused] At the word ball Biscuit’s head comes round, and he looks hard toward the sorting room, where his pigeonhole is, as if he had heard you perfectly well.
+
+=== 1iahew51s6x6yv narrator
+[dry, deadpan] Biscuit does not say anything, but his stomach does, at length.
+
+=== 12g0j2j1f1l3mt narrator
+[fond, amused] At the word tram Biscuit flattens his ears and gets himself a little further under the nearest furniture, and stays there until you change the subject.
+
+=== 0jvus9b160p47b narrator
+[warm, fond] Biscuit is a good boy. He has known it all along, and is very glad somebody has finally said it out loud.
+
+=== 1mk67zi1l7czdw narrator
+[fond, amused] At Mabel’s name Biscuit’s ears go up and his tail goes, slowly at first and then all at once, like somebody who has tried very hard to stay cross and cannot manage it.
+
+=== 1ui3ogd1q1sawb narrator
+[warm, tender] At Gus’s name Biscuit gets up, turns round once, and lies down again with his chin pointing at wherever Gus is, which is his answer.
+
+=== 1jdilc10o1hpkj narrator
+[dry, amused] Biscuit, asked about himself, thumps his tail on the floor twice and looks at you with great frankness, which is the whole of his autobiography.
+
+=== 10w33aa1mbp0kq narrator
+[dry, amused] Biscuit glances up. His eyebrows go from the rain to you and back, and say, clearly, that nobody is walking anybody anywhere in this.
+
+=== 13ogufg0w337nc narrator
+[dry, amused] Biscuit glances toward the outside. His eyebrows go from the rain to you and back, and say, clearly, that nobody is walking anybody anywhere in this.
+
+=== 0b6olgc09fiava narrator
+[warm, tender] Biscuit takes the rubber ball out of your hand with enormous care, lies down, and holds it between his front paws, as if it were an egg. You have made a friend for life.
+
+=== 01y31i00ftnwjo narrator
+[warm, fond] Biscuit takes it gently, and carries it to his basket, and comes back for praise.
+
+=== 13moo490qm9sf1 narrator
+[dry, amused] It is gone before you have finished offering it. Biscuit licks your fingers, very thoroughly, in case any of it is still on them.
+
+=== 0vaob1d0la0nm5 narrator
+[dry, amused] Biscuit sniffs it, and decides it isn’t food, and looks at you as if you might like to try again.
+
+=== 0fiewuj1bopfbz narrator
+[dry, amused] Biscuit watches your hand go back and forth, in case there is something in it.
+
+=== 12p8bkc03ons0u narrator
+[warm, dry] Biscuit accepts your thanks as no more than his due.
+
+=== 04i98ub08dp747 narrator
+[warm, amused] Biscuit agrees with every word, and leans on you to show it.
+
+=== 0fnh56y0kcnggs narrator
+[warm, fond] Biscuit smiles back, the way dogs do, with all of his face and most of his tail.
+
+=== 0mqsrvt1kjukfn narrator
+[dry, amused] Biscuit kisses you back, much more thoroughly.
+
 === 11aqh8f0k7rpfp mabel
 [elderly, mock stern] Hands off! It’s evidence until the case is closed.
 
@@ -639,24 +1049,377 @@ Now your partner asks him again. [dry, amused] He knows he’s been caught.
 === 0pg4f7h1lded8r narrator
 [warm narration, gently comic] Mabel cuts the first slice, thick as a doorstep, and presents it to Gus with great ceremony. [quoting, grand] “For services to cake,” [warm narration] she says, [quoting, grand] “and to dogs.” [warm, fond] Gus goes pink to the ears and eats it in four bites. [contented, dry twinkle] Then everybody has some, and nobody says anything for a while, because the cake is extremely good.
 
-# What is written on things, read in the writer’s own voice once you have heard them speak.
+=== 0y7hd431rsqhmv narrator
+[warm, dry] A landslide of letters, reports and carbon copies, every one of which Mabel can find in under a minute.
 
-=== 0qsjufp1r3yibb mabel
-[reading her own sign aloud, warm, brisk schoolteacher] THE LAMPLIGHT RULES. [short pause]
-{1.|One.} Two heads are better than one.
-{2.|Two.} Say what you see.
-{3.|Three.} Stuck? Ask for a hint. [kindly] There’s no shame in it.
-{4.|Four.} [a twinkle] Cake at ten o’clock sharp.
+=== 0ttsdns05iyuk2 narrator
+[wry] They belong to Mabel. The top sheet is a gas bill, paid, with “{PAID — AND ABOUT TIME TOO|Paid — and about time too}” across it in green ink.
 
-=== 0p3y1xi19v4j5e mabel
-[reading her own sign aloud, warm, welcoming] WELCOME, PARTNERS. [short pause] [brisk schoolteacher] THE LAMPLIGHT RULES. [short pause]
-{1.|One.} Two heads are better than one.
-{2.|Two.} Say what you see.
-{3.|Three.} Stuck? Ask for a hint. [kindly] There’s no shame in it.
-{4.|Four.} [a twinkle] Cake at ten o’clock sharp.
+=== 1fd28dp1dzpc9f narrator
+[wry] Three fountain pens, all of them filled with green ink. Mabel says black ink is for undertakers.
 
-=== 1eb09sl0rzlvg3 gus
-[gruff, slow, reading his own rota aloud, deadpan] {8.00|Eight o’clock} — LOCK STREET DOOR.
-{9.00|Nine o’clock} — WALK BISCUIT.
-{9.40|Nine forty} — KITCHENETTE. [lowered, very serious] URGENT CAKE BUSINESS.
-{10.00|Ten o’clock} — [a reluctant, fond grumble] CAKE!!! [dry] {(Mabel)|Signed, Mabel.}
+=== 1pb9lje1pxc0iu narrator
+[calm] They belong to Mabel.
+
+=== 0t5z95t1iilwnr narrator
+[calm] Good for writing.
+
+=== 0ulmo6h1mfzj8p narrator
+[dry] A squat glass inkwell of green ink, with a crust of forty years round the neck.
+
+=== 1j7qecy1npzkui narrator
+[calm] It is shut.
+
+=== 1icc0zg042brew narrator
+[calm] It belongs to Mabel.
+
+=== 1qia2jk0q2j0gu narrator
+[amused] A cup of tea that Mabel poured at five, forgot at five past, and will find at midnight with genuine surprise. [short pause] There is a skin on it.
+
+=== 1i6uhr11bbd9nn narrator
+[cozy] A big iron radiator under the window, painted cream a great many times. It ticks like something thinking.
+
+=== 0qeagpl1ckvk6p narrator
+[wry] A round clock with a wooden case, over the counter. Its minute hand moves in little reluctant jumps, as if each minute had to be argued for.
+
+=== 1djuhua0ml2pf8 narrator
+[calm] A brass message tube by the door, with a hinged mouth and a little lever. It runs through the walls to every room in the office.
+
+=== 0vnuima0sw3meg narrator
+[quiet] Two tall windows over the street, black with the night and running with rain. You can see the office in them, and yourself, looking.
+
+=== 078x9el0slm67t narrator
+[quiet] Through the windows: rain, coming down out of the dark.
+
+=== 0fxj06u193iwxm narrator
+[dry, amused] A small tin of strong peppermints, half full. The lid says {EXTRA STRONG|Extra Strong}, and means it.
+
+=== 0b8s4t01aqigem narrator
+[warm, dry] A fistful of pencil stubs, each sharpened down to the last inch. Mabel throws nothing away.
+
+=== 0j39ik31xls1br narrator
+[wry] A tangle of rubber bands, brown and red, some of them older than you.
+
+=== 1u0x95q1gsjwoo narrator
+[amused] Mabel’s swivel chair, with a cushion she embroidered herself: a lamp, and the word {PATIENCE|Patience}.
+
+=== 0rjcvlm0i26yh8 narrator
+[calm] A bentwood coat stand by the door, with Mabel’s mackintosh on one peg and a long knitted scarf on another.
+
+=== 0c9cuxg0h5bekm narrator
+[amused] A long knitted scarf in green and cream, with one row in the middle where whoever knitted it changed their mind about the color.
+
+=== 0ewmp9z0p8vbhb narrator
+[fond] Mabel’s fawn mackintosh, very small, with a bus ticket in every pocket.
+
+=== 19dk2kp0q7xd0l narrator
+[wry] A paper bag of butter toffees, each in its own twist of wax paper, with {GUS|Gus} on the bag in green ink. The kind that pulls your fillings out.
+
+=== 0hfas821let9zg narrator
+[dry] A silver toast rack on the end of the counter, with one cold triangle of toast still standing in it, guarding nothing.
+
+=== 04v04s91nq5p6t narrator
+[warm] The office door, with {LAMPLIGHT OFFICE|Lamplight Office} on its frosted glass in gold letters, backward from in here. It is propped open, so Mabel can hear the stairs.
+
+=== 1poibiw1far62m narrator
+[calm] A little folded notice beside the bell, in green ink.
+
+=== 06plnwd1di5ax7 narrator
+[reading] {PLEASE RING.|Please ring.}
+
+=== 0dzi06j0hw1ipb narrator
+[cozy] A bright lamp on a chain over the long table, with a green shade that throws all the light down and keeps the corners dark.
+
+=== 01ewu7v1jmfqzl narrator
+[calm] It is lit.
+
+=== 0eqth9w1pol37g narrator
+[amused] A fat ball of hairy brown twine on the table, with its loose end tucked in like a sleeping animal.
+
+=== 1srk4kp1tph5u5 narrator
+[calm] Good for tying things.
+
+=== 1667o9h0u36qa9 narrator
+[dry] A heavy pair of scissors, tied to the table leg with a length of twine, so they cannot wander off. They have wandered off before.
+
+=== 1uvh7f50qql6ih narrator
+[calm] Good for cutting.
+
+=== 12bj2hl0ze8e5p narrator
+[wry] A pair of brass letter scales with a little pan and a dial that goes up to two kilos. Every parcel that leaves the office is weighed on them, and argued over.
+
+=== 1wuipoq130zmwk narrator
+[calm] Good for weighing things.
+
+=== 0e79dvt0p9bzih narrator
+[dry] A wooden ruler marked in centimeters, with a notch near thirty where somebody used it to lever open a tin.
+
+=== 0te60br0jrrfy5 narrator
+[calm] Good for measuring things.
+
+=== 1s3edm50jl0ssr narrator
+[dry] A rubber date stamp with a wooden handle. It is set to tomorrow, which is how the sorting room likes it.
+
+=== 1ncq9k40pg54co narrator
+[dry] A tin ink pad, purple, very nearly dry.
+
+=== 1p0r3lw064yfiw narrator
+[dry] A sheet of gummed labels, half of them gone. The rest are printed {THE LAMPLIGHT OFFICE|The Lamplight Office} and nothing else.
+
+=== 0azvyow15l97fg narrator
+[dry] {THE LAMPLIGHT OFFICE|The Lamplight Office}, over and over, in small blue capitals.
+
+=== 023rqf00nrarxs narrator
+[wistful] Half a loaf of brown bread in a paper bag, at the far end of the table. Somebody’s supper, or somebody’s breakfast, set down and forgotten.
+
+=== 1sp2kss0wqfe02 narrator
+[fond] A red rubber ball, chewed nearly square, from the pigeonhole marked {BISCUIT|Biscuit}. It is the only post Biscuit has ever had.
+
+=== 1l5kcje0bps4y6 narrator
+[calm] An old canvas postbag with a leather strap, hanging on a peg by the stair. {THE LAMPLIGHT OFFICE|The Lamplight Office} is stenciled on the flap, nearly worn away.
+
+=== 04tx1d30sril7h narrator
+[calm] The postbag is empty.
+
+=== 1d7av1h1yhi7v7 narrator
+[calm] A wicker wastepaper basket under the table, full of string ends and torn brown paper.
+
+=== 0yrppu90cacx7t narrator
+[calm] The wastepaper basket is empty.
+
+=== 1srnw6v188wl7z narrator
+[wistful] A small foreign stamp with a blue bird flying over a green sea. Somebody soaked it off an envelope once, meaning to keep it, and then did not.
+
+=== 02wem8v1ktjllv narrator
+[dry] A calendar from a firm of piano movers, a month behind, with a picture of a lighthouse.
+
+=== 03t7x5x1vhr8d9 narrator
+[reading] {BRAITHWAITE & DAUGHTERS, PIANO REMOVALS. NO STAIR TOO NARROW.|Braithwaite & Daughters, Piano Removals. No stair too narrow.} The last Friday has a ring round it in green ink, and the word {PAYDAY|Payday}, underlined.
+
+=== 1jxq7z50sceaen narrator
+[amused] A stair so narrow you go up it sideways in a coat. Every third step creaks, and the twelfth one creaks twice.
+
+=== 1fieumt1obmt5v narrator
+[warm] A stack of flattened cardboard boxes against the wall, waiting to be folded into parcels. Every one of them once held something else: soap, tinned peaches, a typewriter.
+
+=== 0iiy0gu16msu04 narrator
+[warm, dry] A single gas ring with a blue flame under the kettle, the only flame Mabel allows in the building.
+
+=== 0i41n1s0bb8eak narrator
+[cozy] A little gas oven under the ring, hardly bigger than a hatbox. It is still faintly warm, and smells of everything it has ever baked.
+
+=== 0xm6jtm1hb4alg narrator
+[cozy, wry] A fat brown teapot with a chip on the spout, warmed and waiting. Mabel will make the tea. Mabel ALWAYS makes the tea.
+
+=== 0pum8d6064m0p6 narrator
+[amused] A knitted teapot cozy in the shape of a hen, with a red wool comb. It has seen things.
+
+=== 1u9moa40i1aw4w narrator
+[warm, dry] A little white milk jug with a blue band, one of a whole family of jugs on the dresser, and the only one that pours without dribbling.
+
+=== 0p5ldvi0xufwqi narrator
+[calm] The milk jug is empty.
+
+=== 1hrj66n0kw9lp5 narrator
+[curious] Four squeezed lemon halves on a saucer by the sink, zested down to the white. Somebody has been baking, and has not tidied up yet.
+
+=== 0so1xts02d27ou narrator
+[curious] A tin box grater with a fine side still yellow with lemon zest.
+
+=== 0fjtn6m0dtmwss narrator
+[wry] A wooden spoon worn flat on one side from forty years of stirring clockwise. Mabel says anticlockwise ruins a sponge.
+
+=== 0rn1wc30iewjjp narrator
+[fond] A flowered apron on a hook behind the door, dusted with flour down the front in the exact shape of Mabel.
+
+=== 1izv8k51irbesh narrator
+[reading] Three layers. NEVER two.
+
+=== 01akdh2197oooa narrator
+[wistful] A linen dish towel with a map of the seaside printed on it, faded almost to nothing.
+
+=== 0euasxy0vi6s7i narrator
+[wistful] A small rag rug in front of the sink, braided out of somebody’s old dresses.
+
+=== 1hgefuq1594q2e narrator
+[wistful] An old coin worn almost smooth, older than the dresser. The face on it might be anybody’s.
+
+=== 09i6bhk1o98g7a narrator
+[quiet, warm] The wet roofs of the city, slate and tile and chimney pots, shining under the street lamps all the way to the river.
+
+=== 1cymkvs1xo9m2g narrator
+[wistful] Far below, a lit tram slides along its rails and round the corner, going home, its windows full of tired hats.
+
+=== 03tjb5y0qshshs narrator
+[calm] The top of the narrow stair, with a rope rail worn smooth by forty years of hands.
+
+=== 04ode0g1pzj9x4 narrator
+[calm] A green clothbound index to the box files, in Mabel’s green ink, one line to every case since the beginning.
+
+=== 0xyillb0p2a9pv narrator
+[calm] It belongs to Mabel. A page at random: [reading] {THE TWICE-DELIVERED PIANO|The Twice-Delivered Piano} (solved). {THE BISHOP’S BICYCLE|The Bishop’s Bicycle} (solved). {THE MISSING TUESDAY|The Missing Tuesday} (solved, eventually). {THE CAT WHO WAS NOT A CAT|The Cat Who Was Not a Cat} (not our business).
+
+=== 08ofvez0le04a5 narrator
+[calm] A square bottle of green ink on the end of a shelf, for labeling box files. About a third left.
+
+=== 0fi6oza0x2uahs narrator
+[wry] A crate of lost umbrellas under the eaves, black and striped and spotted, every one with a tag. Nobody ever comes for an umbrella. Mabel says they always do.
+
+=== 06tp69z0vgy5wb narrator
+[wry] A lost bowler hat on a box file, with a tag that says {NUMBER 4 TRAM — 1994|Number four tram — nineteen ninety-four}. It has waited thirty years and is in no hurry.
+
+=== 1n7dum21mllkqk narrator
+[calm] A big brass-rimmed magnifier on a hook by the shelves, for Mabel’s old cases and other people’s handwriting.
+
+=== 1rd61ff0pckg8b narrator
+[calm] Good for looking closely.
+
+=== 0igd9w10tb9y8d narrator
+[quiet] A bare bulb on a flex from the rafters, with a pull cord and a little wooden acorn on the end. It sways when the rain gets heavy.
+
+=== 1brdrwx11mx6hl narrator
+[dry] A mop leaning against the wall by the bucket, its head gone gray and stiff. Somebody meant to mop up, once.
+
+=== 08kd4p40iilmi4 narrator
+[quiet] A puddle on the boards round the bucket, from all the drips that missed. It shivers every time another one lands.
+
+=== 11q6j5h09g8bgr narrator
+[wry] A little set of wooden library steps, for the top shelves. The top step has a cushion, which tells you how much reading gets done up here.
+
+=== 1ktg99e0nbqod4 narrator
+[calm] An old plywood tea chest stenciled {CEYLON|Ceylon}, full of string-tied bundles of letters.
+
+=== 0la3if40fcg02c narrator
+[warm, tender] A photograph of a young woman with a cloud of dark hair and a cardigan with every pocket full, laughing at something outside the picture, in the doorway of this very office.
+
+=== 0bmw8bw0cvt3ho narrator
+[amused] Forty years of dust on the top shelves, gray and soft as felt. Somebody has written {CLEAN ME|Clean me} in it with a finger, in careful capitals.
+
+=== 0xsyj3507t9kit narrator
+[dry] A sliding wooden hatch onto the landing, so the porter can see who comes up the stairs before they see him.
+
+=== 1so6u781t7hal8 narrator
+[warm] Through the hatch, the stairs go round and round and down and down, six floors of them, with a brass rail polished by Gus every Monday.
+
+=== 0zaiizz006jqyd narrator
+[calm] The lodge door, propped open with a brick so Gus can hear the bell in the front office.
+
+=== 0loedha1u98uk8 narrator
+[wry] Gus’s own little kettle, on a gas ring of his own. He says Mabel’s tea is too strong for a working man, and makes his own, which is stronger.
+
+=== 0r160pk1fq5uy6 narrator
+[calm] It belongs to Gus.
+
+=== 0a5nsrv0cqk2el narrator
+[warm, dry] A big mug with {WORLD’S OKAYEST PORTER|World’s OKAYEST porter} on it, a present from Mabel, which Gus pretends to find insulting and has used every night for eleven years.
+
+=== 0lg8tis0joe1mm narrator
+[calm] The mug is empty.
+
+=== 1mfcpuo044ronu narrator
+[calm] The porter’s ledger, where every visitor and delivery is written in Gus’s careful capitals.
+
+=== 097svpb02lmj2v narrator
+[calm] It belongs to Gus. Today: [reading] {4.10|four ten}, {GAS MAN|gas man}. {5.30|Five thirty}, {BAKER|baker} ({FLOUR, LEMONS, ICING SUGAR — FOR MABEL|flour, lemons, icing sugar — for Mabel}). {6.15|Six fifteen}, {PARCEL FOR NEW PARTNERS — SORTING|parcel for new partners — sorting}. {8.00|Eight o’clock}, {STREET DOOR LOCKED|street door locked}.
+
+=== 0e6equ71h6n09v narrator
+[dry] A carpenter’s pencil, flat so it will not roll, sharpened with a penknife to a point you could sew with.
+
+=== 11dym9b1vngj1f narrator
+[dry] A green blotter crossed with the ghosts of a thousand signatures, every one of them {GUS|Gus}.
+
+=== 0cbbvvk1w6pveu narrator
+[warm, dry] Forty paper labels on forty keys, each in Gus’s capitals. You read every one of them, in case. None of them says {CAKE|Cake}.
+
+=== 01rfq9e1fk5zee narrator
+[reading] {STREET DOOR. YARD. ROOF. BOILER. ARCHIVE|Street door. Yard. Roof. Boiler. Archive} ({SPARE|spare}). {MABEL’S DESK|Mabel’s desk} ({DON’T|don’t}). {COAL.|Coal.} And so on, round the wall.
+
+=== 1b11pdw07ub2u4 narrator
+[fond] An old porter’s overcoat lining the dog basket, its brass buttons long since cut off. It belongs, in every way that matters, to Biscuit now.
+
+=== 0t8njwi00wb6rg narrator
+[calm] It belongs to Biscuit.
+
+=== 0ytyxsi1l7cldw narrator
+[warm, dry] A wooden chair with arms, shaped by twenty-two years of Gus into a chair that fits only Gus.
+
+=== 1q00qxm03adlzi narrator
+[dry] A heavy rubber flashlight, for the rounds. It has been dropped down the stairwell twice and works better for it.
+
+=== 10kyl6o16cl2es narrator
+[calm] It is not lit.
+
+=== 0eivqag0zfyvzm narrator
+[fond] A dented tin water bowl with {BISCUIT|Biscuit} painted on the side, mostly licked off.
+
+=== 0iehcqa11ltc82 narrator
+[calm] The water bowl is empty.
+
+=== 10fpeey18tzbm6 narrator
+[calm] A leather dog leash, coiled on the corner of the desk, still a bit wet from the nine o’clock walk.
+
+=== 1n2xxq21stux02 narrator
+[amused] A cheese sandwich in a tin, cut into four, with one quarter gone already. Gus’s midnight supper, started early.
+
+=== 0tpo8lh1xfxge7 narrator
+[dry] The evening paper, folded open at the crossword, with eleven of the clues done in careful capitals and one answer crossed out angrily.
+
+=== 1tvqi900ptlehq narrator
+[calm] It belongs to Gus. Seven across: [reading] “Faithful companion, roughly ({3|three})” — {DOG|dog}. [dry] Fourteen down, crossed out three times. {TRAMS ON TIME|Trams on time}, says a headline, with some surprise.
+
+=== 1xpc17n1vfrfh1 narrator
+[wistful] An old tram ticket, pressed flat and kept, for the number {9|nine}, punched at the first stop and never at the last.
+
+=== 1fe8jqu1x07wu4 narrator
+[calm] It belongs to Gus. [reading] {CITY TRAMWAYS. ROUTE 9. ANY ONE JOURNEY.|City Tramways. Route nine. Any one journey.} [tender] On the back, in pencil capitals: {FIRST NIGHT.|First night.} G.
+
+=== 1g4wame0d8i5rq narrator
+[wistful] A cardboard box under the desk marked {LOST PROPERTY — SMALL|Lost Property — Small}, full of the things people leave behind: a rattle, one earring, a book of stamps with none left.
+
+=== 15yan890odcn87 narrator
+[calm] The lost property box is empty.
+
+=== 0bkqfuf18okd1h narrator
+[wistful] A single knitted glove, gray, with a hole in the thumb. Its partner is out there somewhere, on a tram.
+
+=== 13uxand0ct077r narrator
+[amused] Sand-colored dog hair, on the floor, on the chair, on the coat, faintly on the ceiling. It is not clear how.
+
+=== 1dzd5z61nn1oqi narrator
+[calm] The floor: boards, worn in a path from the door, the way every floor is.
+
+=== 1m4k9iw1x95x7y narrator
+[calm] The walls: plaster, and whatever the years have hung on it or knocked off it.
+
+=== 0wj1apl13q0k4d narrator
+[calm] The ceiling: plaster, with one long crack you find yourself following to the corner.
+
+=== 0ari8kg0qw6qly narrator
+[cozy] The air in here is still. It smells of ink, toast, warm radiator and, very faintly, lemon.
+
+=== 01watxx1vj86y1 narrator
+[cozy] The air in here is still. It smells of brown paper, string, gum and other people’s parcels.
+
+=== 0mv1iib163hfi7 narrator
+[cozy] The air in here is still. It smells of lemon, warm sugar, gas and tea.
+
+=== 0tglkb01oloucw narrator
+[calm] The walls: wood, and whatever the years have hung on it or knocked off it.
+
+=== 18bv5qf0iqw3kv narrator
+[calm] The ceiling: slate, with one long crack you find yourself following to the corner.
+
+=== 0jng6v30ysbx69 narrator
+[cozy] The air in here is still. It smells of old paper, wet wood and, up under the rafters, a little mouse.
+
+=== 11gyh0m0tjtvba narrator
+[cozy] The air in here is still. It smells of dog, mostly; tea and brass polish; and under the dog, faintly, lemon.
+
+=== 1925em10tth3f5 mabel
+[elderly, warm, amused] Aunt Peg writes to the office twice a year, in purple ink, always with a goat on it. I’ve never met the woman and I’d know her handwriting anywhere.
+
+=== 0c1pebt01byg85 gus
+[gruff, plain] Aunt Peg? Only from the postcards. Purple ink, a goat on everything, and firm views about cake.
+
+=== 0tlzquw0xp94ci narrator
+[warm narration, gently comic] Biscuit’s ears go up at the name, in case it is a kind of food, and down again when it turns out not to be.

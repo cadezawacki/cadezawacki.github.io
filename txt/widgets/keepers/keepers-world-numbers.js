@@ -90,11 +90,11 @@
           table: { is: 'table', name: 'scrubbed table', also: 'table, kitchen table', of: 'pine', desc: 'A heavy table scrubbed so often it has gone white and soft as driftwood, with a knife scar down the middle where fish have been gutted on it for forty years.' },
           small_chair: { is: 'chair', name: 'small chair', also: 'chair, small chair, chairs', of: 'pine', size: [35, 35, 70], kg: 3, desc: [{ if: 'tova_missing !tova_found', say: 'A small chair, pushed back from the table as if someone had got up from it very fast. A cushion on the seat to bring a child up to the table, fallen to the floor.' }, 'A small chair with a cushion on the seat to bring a child up to the table, and every rung of it colored in with crayon, one color to a rung.'] },
           crayons: { cls: 'Prop', name: 'crayons', also: 'crayons, crayon, tin of crayons', many: true, of: 'wax', size: [15, 9, 2], kg: 0.15, owner: 'tova', tags: 'toy', desc: [{ if: 'tova_missing !tova_found', say: 'Tova’s crayons, all over the floor, as if the tin had been swept off the table by an arm going past. Only the black one is missing.' }, 'A flat tin of wax crayons, every one worn to a stub. The black is shortest. The red is gone altogether; there is an empty groove where it should be.'], smell: 'wax, sweet and dusty' },
-          pegs: { is: 'peg', name: 'coat pegs', also: 'pegs, peg, coat pegs, hook', many: true, of: 'wood', desc: [{ if: 'tova_missing !tova_found', say: 'Two pegs by the door. The high one holds Halvard’s sou’wester. The low one is empty: Tova’s coat is gone from it.' }, 'Two pegs by the door: a high one with Halvard’s sou’wester on it, and a low one with a small yellow coat.'] },
+          pegs: { is: 'peg', name: 'coat pegs', also: 'pegs, peg, coat pegs, hook', many: true, of: 'wood', desc: [{ if: 'tova_missing !tova_found', say: 'Two pegs by the door. The high one [[souwester|holds Halvard’s sou’wester|is bare]]. The low one is empty: Tova’s coat is gone from it.' }, 'Two pegs by the door: a high one[[souwester| with Halvard’s sou’wester on it|, empty]], and a low one with a small yellow coat.'] },
           souwester: { is: 'hat', name: 'sou’wester', also: 'souwester, sou wester, hat, oilskin hat', of: 'oilskin', owner: 'halvard', desc: 'A sou’wester of yellow oilskin gone brown at the brim, with a strap to go under the chin. It has been rained on more than most roofs.', smell: 'linseed and the sea' },
           shelf: { is: 'shelf', name: 'shelf', also: 'shelf, kitchen shelf', of: 'pine', desc: 'A shelf over the stove, with the wireless on it, a tea caddy, a jar of buttons and a photograph turned to face the wall.', verbs: { turn: 'You leave the photograph facing the wall. Somebody turned it that way on purpose.' } },
           kettle: { is: 'kettle', also: 'kettle', desc: 'A black kettle pushed to the cool end of the stove, simmering under its breath.', sound: 'It ticks and sighs, and thinks about boiling.' },
-          loaf: { is: 'bread', name: 'loaf', also: 'loaf, bread, bannock', owner: 'halvard', desc: 'A round flat loaf of barley bread on a board, with a heel cut off it.', smell: 'warm barley and the stove', verbs: { eat: [{ if: 'here:halvard', say: 'You break a corner off the heel. Halvard watches you eat it, says nothing, and cuts you a proper slice.' }, 'You break a corner off the heel and eat it. Barley, and salt, and the stove. There is plenty left.'] } },
+          loaf: { is: 'bread', name: 'loaf', also: 'loaf, bread, bannock', owner: 'halvard', desc: 'A round flat loaf of barley bread on a board, with a heel cut off it.', smell: 'warm barley and the stove', verbs: { eat: [{ if: 'here:halvard', say: 'You break a corner off the heel.[[halvard| Halvard watches you eat it, says nothing, and cuts you a proper slice.| It is good bread, a day old and none the worse for it.]]' }, 'You break a corner off the heel and eat it. Barley, and salt, and the stove. There is plenty left.'] } },
           tar_pot: { cls: 'Container', name: 'tar pot', also: 'tar pot, tar, pot', of: 'tin', size: [15, 15, 18], kg: 1.5, holds: 2, desc: 'A tin of Stockholm tar with a stick in it, for the nets, standing in a saucer by the door so it will not get on anything. It has got on everything.', smell: 'pine tar, black and sweet and strong enough to lean on' },
           door: { is: 'door', name: 'blue door', also: 'door, front door', of: 'wood', desc: 'The blue door, from the inside: bolted top and bottom, with a curtain over it against the draft, and a horseshoe nailed above it upside down, so the luck runs out onto whoever comes in.' },
           window: { is: 'window', also: 'window', desc: 'A small window over the table, the glass salted at the corners. Through it, up the hill, the mast.' },
@@ -112,7 +112,7 @@
         listen: 'the kitchen clock, the kettle, and above it all the slow grind of the lamp’s clockwork going round',
         smell: 'kerosene, strong tea and coal-tar soap',
         things: {
-          rocking_chair: { is: 'chair', name: 'rocking chair', also: 'rocking chair, rocker, chair', of: 'oak', size: [60, 80, 100], kg: 9, owner: 'dagny', desc: 'A rocking chair with a patchwork cushion, set where it gets the stove and a view of the door. Its runners have worn two pale grooves in the flagstones.', verbs: { sit: 'You sit in the rocking chair and it rocks, once, by itself, as if somebody had just got up. Dagny raises an eyebrow, and you get up.', push: 'You set the empty rocking chair going. It rocks a while, slower and slower, and stops facing the door.' } },
+          rocking_chair: { is: 'chair', name: 'rocking chair', also: 'rocking chair, rocker, chair', of: 'oak', size: [60, 80, 100], kg: 9, owner: 'dagny', desc: 'A rocking chair with a patchwork cushion, set where it gets the stove and a view of the door. Its runners have worn two pale grooves in the flagstones.', verbs: { sit: 'You sit in the rocking chair and it rocks, once, by itself, as if somebody had just got up.[[dagny| Dagny raises an eyebrow, and you get up.| It is Dagny’s chair, and you get up again before she can find you in it.]]', push: 'You set the empty rocking chair going. It rocks a while, slower and slower, and stops facing the door.' } },
           barometer: { is: 'barometer', also: 'barometer, glass, needle', take: false, fixedText: 'It is screwed to the wall, and it is Dagny’s, and it has been tapped by one or other of the Holms every morning since 1948.', desc: [{ if: 'ch=3', say: 'A banjo barometer in a mahogany case, its glass gone cloudy from tapping. The needle is down past STORMY, further than you knew it went.' }, { if: 'ch=2', say: 'A banjo barometer in a mahogany case, its glass gone cloudy from tapping. The needle has fallen through CHANGE and is still going.' }, { if: 'ch>=4', say: 'A banjo barometer in a mahogany case, its glass gone cloudy from tapping. The needle is climbing back toward FAIR, as if embarrassed.' }, 'A banjo barometer in a mahogany case, its glass gone cloudy from so much tapping. The needle sits at CHANGE, which on Skarth is the same as saying nothing at all.'], verbs: { knock: 'You tap the glass. The needle trembles and moves a hair. Dagny, without looking, tells you which way.' }, behind: { text: 'You tip the barometer away from the wall on its nail. Tucked behind it, where it must have been for years, a slip of paper gone brown at the edges.', reveals: 'slip', again: 'Only whitewash, and a cleaner square where the case has hung.' } },
           slip: { cls: 'Readable', name: 'slip of paper', also: 'slip, slip of paper, scrap', of: 'paper', size: [10, 6, 0.01], kg: 0.001, hidden: true, owner: 'dagny', tags: 'keepsake paper', desc: 'A slip torn from a chandler’s order book, written in thick carpenter’s pencil, in capitals.', text: 'GONE AFTER THE BREKKE BOAT. KEEP THE KETTLE ON. L.' },
           window: { is: 'window', also: 'window, windowsill, sill', desc: 'A deep-set window over the sink, its sill wide enough to sit on, with the weather house standing on it. Through the glass, the jetty, and the sea.' },
@@ -121,12 +121,12 @@
           kitchen_clock: { is: 'clock', name: 'kitchen clock', also: 'clock, kitchen clock', take: false, fixedText: 'It is Dagny’s, and it is on the wall, and it is the only thing in the room that talks more than she does.', desc: 'A round kitchen clock with a loud tick, ten minutes fast. Dagny keeps it fast on purpose, she will tell you, so the lamp is never late.' },
           kettle: { is: 'kettle', also: 'kettle', desc: 'A big aluminum kettle on the stove, never quite off the boil.', sound: 'It mutters and rocks on the hot plate, thinking about it.' },
           teapot: { is: 'teapot', name: 'brown teapot', also: 'teapot, pot, brown teapot', desc: 'A big brown teapot in a knitted cozy the color of a pillar box. It has been on since six.', smell: 'tea, stewed dark as peat' },
-          tea: { is: 'tea', name: 'stewed tea', also: 'tea, cup of tea, cup, stewed tea', endless: true, tags: 'drink', desc: 'A cup of Dagny’s tea, poured without asking. It is stewed, as promised, and hot, as promised, and strong enough to stand a spoon in.', drink: 'You drink Dagny’s tea. It tastes of tannin and kindness, about equally.' },
+          tea: { is: 'tea', name: 'stewed tea', also: 'tea, cup of tea, cup, stewed tea', tags: 'drink', desc: 'A cup of Dagny’s tea, poured without asking. It is stewed, as promised, and hot, as promised, and strong enough to stand a spoon in.', drink: 'You drink Dagny’s tea. It tastes of tannin and kindness, about equally.' },
           biscuits: { is: 'biscuit', name: 'ginger biscuits', also: 'biscuits, biscuit, ginger biscuits, biscuit tin, tin', many: true, tags: 'food', desc: 'Ginger biscuits in a tin with the old king on the lid. They are hard enough to drive nails and taste wonderful dunked.', verbs: { eat: 'You dunk a ginger biscuit in your tea and eat it. Hot, sweet, and gone. The tin is still nearly full.' } },
-          sink: { is: 'sink', also: 'sink, basin', desc: 'A shallow stone sink with one brass tap, and a cake of coal-tar soap in a dish on its edge.' },
+          sink: { is: 'sink', also: 'sink, basin', desc: 'A shallow stone sink with one brass tap[[soap|, and a cake of coal-tar soap in a dish on its edge|, and an empty soap dish on its edge]].' },
           soap: { cls: 'Prop', name: 'coal-tar soap', also: 'soap, coal tar soap, bar of soap', of: 'wax', size: [9, 5, 3], kg: 0.1, desc: 'A cake of dark orange coal-tar soap, worn to a curve by a great many hands, one of them for a great many years.', smell: 'coal tar, sharp and clean, like a hospital corridor or a schoolroom', taste: 'soap, which you regret at once, and for some time' },
           scales: { is: 'scales', name: 'kitchen scales', also: 'scales, kitchen scales, weighing scales', desc: 'Kitchen scales with a brass pan and a set of iron weights in a row, from four pounds down to a quarter ounce. Dagny bakes by weight. Leif, she would tell you, baked by guess, and it showed.' },
-          gramophone: { is: 'gramophone', also: 'gramophone, record player, horn', owner: 'dagny', desc: 'A wind-up gramophone in a walnut case, with a small brass horn. On top of it, in their brown paper sleeves, a stack of three records.', verbs: { wind: 'You give the handle a few turns. The spring takes them up, ready. Dagny watches you, and says nothing, and you do not play anything.', play: 'You lift the arm, and Dagny says, quietly, that she would rather not, if it is all the same to you. It is all the same to you.', switchon: 'You lift the arm, and Dagny says, quietly, that she would rather not, if it is all the same to you. It is all the same to you.' } },
+          gramophone: { is: 'gramophone', also: 'gramophone, record player, horn', owner: 'dagny', desc: 'A wind-up gramophone in a walnut case, with a small brass horn.[[records| On top of it, in their brown paper sleeves, a stack of three records.]]', verbs: { wind: 'You give the handle a few turns. The spring takes them up, ready.[[dagny| Dagny watches you, and says nothing, and you do not play anything.| But it is Dagny’s, and you do not play anything.]]', play: '[[dagny|You lift the arm, and Dagny says, quietly, that she would rather not, if it is all the same to you. It is all the same to you.|You lift the arm, and put it down again. Dagny keeps the records the way she keeps the photographs: dusted, and left alone. It does not seem right to play one without her.]]', switchon: '[[dagny|You lift the arm, and Dagny says, quietly, that she would rather not, if it is all the same to you. It is all the same to you.|You lift the arm, and put it down again. Dagny keeps the records the way she keeps the photographs: dusted, and left alone. It does not seem right to play one without her.]]' } },
           records: { cls: 'Prop', name: 'records', also: 'records, record, three records, sleeves', many: true, of: 'bakelite', size: [26, 26, 1], kg: 0.6, owner: 'dagny', desc: 'Three heavy shellac records in brown paper sleeves, labels faded: a soprano singing Solveig’s Song; a brass band playing Abide with Me; and a dance tune from 1938 called After the Dance, much played. Not Dagny’s, you would guess. Somebody brought them up the hill every Thursday.', text: 'Solveig’s Song. Abide with Me. After the Dance (fox-trot), 1938.' },
           umbrella: { is: 'umbrella', name: 'black umbrella', also: 'umbrella, brolly', desc: 'A big black umbrella in a stand by the door, with a whalebone handle and three broken ribs. On Skarth it is less an umbrella than a statement of faith.' },
           knitting: { is: 'basket', name: 'knitting basket', also: 'knitting, knitting basket, basket, wool, needles', size: [35, 25, 25], kg: 0.9, holds: 15, owner: 'dagny', desc: 'A round basket of knitting by the rocking chair: gray wool, and a sweater half made on four needles, much too big for Dagny. You do not ask who it is for. She is probably not sure herself.', smell: 'lanolin and lavender' },
@@ -148,7 +148,7 @@
           chart: { cls: 'Readable', name: 'chart of Skarth', also: 'chart, map, island chart, chart of skarth', of: 'paper', size: [60, 45, 0.1], kg: 0.05, take: false, fixedText: 'It is pinned to the frame, and Dagny would want to know why.', desc: 'An old hydrographic chart of Skarth and its skerries, pinned to the lantern frame and brown with lamp smoke. Somebody has added the station mast and the dome in pencil, neatly, with dates.', text: 'SKARTH AND APPROACHES. Soundings in fathoms. The island like a bone, the skerries scattered southwest of it like teeth. At the north end: OLD HARBOR — BAR DRIES — DANGEROUS. In pencil, in a careful hand: MAST 1949. DOME 1970.', behind: { text: 'You lift a corner of the chart from the frame. Pinned behind it, flat and faded, a sprig of sea pink.', reveals: 'thrift', again: 'Only brass, and old pinholes.' } },
           thrift: { cls: 'Prop', name: 'sea pink', also: 'sea pink, thrift, flower', of: 'flower', size: [10, 3, 0.3], kg: 0.001, hidden: true, owner: 'dagny', tags: 'flower keepsake', desc: 'A sprig of sea pink, pressed flat behind the chart so long ago it has gone the color of tea. The kind that grows on the cliffs in June, if anywhere.' },
           pocket_watch: { is: 'pocket watch', also: 'watch, pocket watch, watches', owner: 'dagny', take: false, fixedText: 'It hangs on its nail. Dagny would sooner you took the lamp.', desc: 'A man’s silver pocket watch hanging from a nail on the lantern frame, where it can be seen from the chair. It is wound, and right to the minute, and it was not bought for Dagny.' },
-          winding_handle: { cls: 'Fixture', name: 'winding handle', also: 'handle, winding handle, crank, weights', of: 'brass', size: [30, 5, 5], kg: 2, desc: 'A brass crank in the clockwork housing under the lamp, and below it, in a shaft down the middle of the tower, the weights on their chain that drive it all round.', verbs: { wind: 'You put your hand on the crank. Dagny says, without turning her head, that it is not time yet, and you take your hand away.', turn: 'You put your hand on the crank. Dagny says, without turning her head, that it is not time yet, and you take your hand away.' } },
+          winding_handle: { cls: 'Fixture', name: 'winding handle', also: 'handle, winding handle, crank, weights', of: 'brass', size: [30, 5, 5], kg: 2, desc: 'A brass crank in the clockwork housing under the lamp, and below it, in a shaft down the middle of the tower, the weights on their chain that drive it all round.', verbs: { wind: 'You put your hand on the crank.[[dagny| Dagny says, without turning her head, that it is not time yet, and you take your hand away.| The light is Dagny’s to wind, and it is not time yet. You take your hand away.]]', turn: 'You put your hand on the crank.[[dagny| Dagny says, without turning her head, that it is not time yet, and you take your hand away.| The light is Dagny’s to wind, and it is not time yet. You take your hand away.]]' } },
           kerosene: { cls: 'Container', name: 'kerosene can', also: 'can, kerosene, paraffin, kerosene can, fuel can', of: 'tin', size: [25, 18, 35], kg: 16, holds: 18, desc: 'A square five-gallon can of kerosene with a brass spout, for the lamp. Dagny carries one of these up the stair every other day, which is worth thinking about.', smell: 'kerosene, sharp enough to sting' },
           candle: { is: 'candle', name: 'spare candle', also: 'candle, spare candle, candle stub', desc: 'A thick candle in a tin holder, with a box of matches beside it, for if the mantle ever fails. It never has.' },
           stair: { is: 'stairs', name: 'spiral stair', also: 'stair, stairs, spiral stair, top step', of: 'iron', desc: 'The head of the spiral stair, and its top step, which is older than both of you and cracked across.', verbs: { climb: 'Down is the way to the kitchen. (*down*.)' } },
@@ -174,7 +174,7 @@
             verbs: { tear: 'It is Rune’s. You leave it whole.', fold: 'It is Rune’s. You leave it whole.', burn: 'It is Rune’s. You leave it whole.' }
           },
           heather: { cls: 'Prop', name: 'pressed heather', also: 'heather, sprig, bell heather, sprig of heather', of: 'flower', size: [8, 3, 0.3], kg: 0.001, hidden: true, tags: 'flower keepsake', desc: 'A sprig of bell heather pressed flat and brown, with a few bells still faintly purple if you hold it to the window. A child’s picking: torn off, not cut.', smell: 'dust, and very faintly, a hillside in August', feel: 'dry and brittle as a moth’s wing' },
-          pipe_rack: { is: 'pipe rack', also: 'rack, pipe rack', of: 'oak', desc: 'A rack of dark oak for six pipes, with five in it. The sixth notch is empty, and polished pale by use: the pipe that lives there went out with its owner.', smell: 'cold pipe smoke, sweet and old', fine: 'the empty notch, worn smooth and pale by twelve years of a pipe going in and out of it' },
+          pipe_rack: { is: 'pipe rack', also: 'rack, pipe rack', of: 'oak', desc: 'A rack of dark oak for six pipes, [[pipes|with five in it|empty now]]. The sixth notch is empty, and polished pale by use: the pipe that lives there went out with its owner.', smell: 'cold pipe smoke, sweet and old', fine: 'the empty notch, worn smooth and pale by twelve years of a pipe going in and out of it' },
           pipes: { is: 'pipe', name: 'pipes', also: 'pipes, pipe, briar, briars, briar pipes', many: true, size: [14, 4, 5], kg: 0.25, tags: 'tobacco keepsake', desc: 'Five briar pipes, each with its bowl smoked black and its stem bitten to the same depth. By the look of them Rune smoked them in turn, one a day, like a man keeping a watch.', smell: 'cold tobacco and something like burnt sugar', taste: 'bitter ash and old tobacco, a very private taste' },
           tobacco_jar: { is: 'jar', name: 'tobacco jar', also: 'jar, tobacco, shag, tobacco jar', of: 'ceramic', holds: 0.5, tags: 'tobacco', desc: 'A brown stoneware jar with a cork-lined lid, half full of dark shag tobacco gone a little dry on top. A paper label in the square hand says ONE PIPE A DAY, and somebody, probably the same somebody, has added underneath in pencil: AT MOST.', smell: 'dark sweet tobacco, like raisins and leather' },
           photograph: {
@@ -195,14 +195,14 @@
           // the rest of the room
           scrap: { cls: 'Readable', name: 'scrap of paper', also: 'scrap, scrap of paper', of: 'paper', size: [8, 4, 0.01], kg: 0.001, take: false, fixedText: 'It belongs under the board, with the game. You leave it there.', desc: 'A scrap of paper tucked under the edge of the chessboard, so that only its end shows.', text: 'In Rune’s square hand: E.L. to move. Take your time, Father.' },
           pillow: { cls: 'Prop', name: 'pillow', also: 'pillow, pillowcase', of: 'cloth', size: [60, 40, 12], kg: 0.6, desc: 'A flat pillow in a gray Directorate case, plumped once and then left alone.', smell: 'soap, and somebody else’s hair', under: 'Nothing. You checked the first time. You check again anyway.' },
-          table: { is: 'table', name: 'table', also: 'table, kitchen table', of: 'pine', desc: 'A plain pine table scrubbed pale, with one chair pushed in square to it. One chair is all a man on his own needs, and all Rune kept.' },
+          table: { is: 'table', name: 'table', also: 'table, kitchen table', of: 'pine', desc: 'A plain pine table scrubbed pale[[chair|, with one chair pushed in square to it|, with no chair at it now]]. One chair is all a man on his own needs, and all Rune kept.' },
           chair: { is: 'chair', name: 'chair', also: 'chair, kitchen chair', of: 'pine', desc: 'A plain wooden chair, pushed in neatly under the table, square to its edge.', verbs: { sit: 'You pull out Rune’s chair and sit. From here you would see the door, and the window, and the mast. He chose the place well.' } },
           window: { is: 'window', also: 'window, glass, windowpane', desc: 'A small deep window over the desk, set in two feet of stone, looking up the hill at the mast. The glass shivers in its putty at every gust.' },
           wall_clock: { is: 'clock', name: 'wall clock', also: 'clock, wall clock', take: false, fixedText: 'It is screwed to the wall, and it is the only company the house has had all week.', desc: 'A plain wall clock in a wooden case, ticking loudly in the quiet. It is an eight-day clock, and it has not run down yet.', verbs: { wind: 'You find the key on top of the case and give the clock a few turns. It is the least you can do for the house.' } },
-          matches: { is: 'matches', name: 'matches', also: 'matches, matchbox, box of matches', desc: 'A box of ship’s matches on the shelf by the stove, BEACON brand, with a lighthouse on the label. Rune’s matches.' },
-          shelf: { is: 'shelf', name: 'shelf', also: 'shelf, shelves', of: 'pine', desc: 'A shelf of rough pine over the table: a row of tins, a row of manuals, a tin mug upside down to keep the dust out.' },
-          tins: { cls: 'Food', name: 'tin of pilchards', also: 'tin, tins, pilchards, tinned fish', of: 'fish', size: [11, 7, 3], kg: 0.2, tags: 'food', desc: 'One of a row of tins on the shelf, Directorate stores, stenciled PILCHARDS IN TOMATO. Twelve years of them, by the look of the shelf, one after another.', verbs: { eat: 'You open it with the key on its side and eat the pilchards cold, standing up, the way Rune must have done a thousand times. Another tin takes its place on the shelf; there are plenty.' } },
-          mug: { is: 'mug', name: 'tin mug', also: 'mug, tin mug, cup', of: 'tin', desc: 'A white enamel mug chipped black at the rim, kept upside down on the shelf. On the side, worn almost away, a Directorate crest.' },
+          matches: { is: 'matches', name: 'matches', also: 'matches, matchbox, box of matches', desc: 'A box of ship’s matches[[shelf| on the shelf]] by the stove, BEACON brand, with a lighthouse on the label. Rune’s matches.' },
+          shelf: { is: 'shelf', name: 'shelf', also: 'shelf, shelves', of: 'pine', desc: 'A shelf of rough pine over the table: a row of tins[[manuals|, a row of manuals]][[mug|, a tin mug upside down to keep the dust out]].' },
+          tins: { cls: 'Food', name: 'tin of pilchards', also: 'tin, tins, pilchards, tinned fish', of: 'fish', size: [11, 7, 3], kg: 0.2, tags: 'food', desc: 'One of a row of tins[[shelf| on the shelf]], Directorate stores, stenciled PILCHARDS IN TOMATO. Twelve years of them, by the look of [[shelf|the shelf|the row]], one after another.', verbs: { eat: 'You open it with the key on its side and eat the pilchards cold, standing up, the way Rune must have done a thousand times. Another tin takes its place on the shelf; there are plenty.' } },
+          mug: { is: 'mug', name: 'tin mug', also: 'mug, tin mug, cup', of: 'tin', desc: 'A white enamel mug chipped black at the rim, kept upside down[[shelf| on the shelf]]. On the side, worn almost away, a Directorate crest.' },
           manuals: { is: 'book', name: 'station manuals', also: 'manuals, manual, books, procedures', many: true, desc: 'Three gray Directorate manuals with their spines broken.', text: 'STATION PROCEDURES (REVISED 1968). The book falls open at the chapter on fire drill, which someone has read very often, and at a page on the care of diesel engines in cold weather, beside which someone has written in the margin: She prefers to be asked.' },
           creel: { is: 'basket', name: 'peat creel', also: 'creel, basket, peat basket, wicker basket', of: 'wicker', size: [35, 25, 40], kg: 1.2, holds: 25, carry: [6, 25], desc: 'A deep wicker creel for carrying peat, with a canvas strap to go over the shoulder. Empty but for brown crumbs. Rune’s, for the stove.', smell: 'peat and wicker' },
           mast: { is: 'mast', also: 'mast, aerial, red lamps', desc: 'Through the window, up the hill: the mast, its red lamps one above another into the cloud.' },
@@ -247,7 +247,7 @@
           peppermints: { cls: 'Food', name: 'peppermints', also: 'peppermints, mints, sweets, twist', many: true, of: 'sugar', size: [6, 3, 3], kg: 0.05, hidden: true, tags: 'food', desc: 'A paper twist of white peppermints, a little soft from the warmth of the valves. Three o’clock comes slowly, some nights.', verbs: { eat: 'You eat a peppermint. It is sharp and cold and goes straight up behind your eyes, and you feel, for a minute, much more awake than you want to be.' } },
           extinguisher: { cls: 'Fixture', name: 'fire extinguisher', also: 'extinguisher, fire extinguisher', of: 'steel', size: [18, 18, 60], kg: 14, desc: 'A red fire extinguisher on a bracket by the stair, its tag inspected and initialed every quarter for twelve years in the same square hand. The last date is September.' },
           kettle: { is: 'kettle', name: 'electric kettle', also: 'kettle, electric kettle', desc: 'An electric kettle on a tin tray in the corner, with a packet of tea and a mug beside it. A man can wait a long time for three o’clock.' },
-          dust: { is: 'dust', also: 'dust', desc: 'A fine gray dust on everything the hand does not touch daily: the tops of the cabinets, the shelf of tins, the cloth over the microphone.' },
+          dust: { is: 'dust', also: 'dust', desc: 'A fine gray dust on everything the hand does not touch daily: the tops of the cabinets, [[flat_tins|the shelf of tins|the empty shelf]], the cloth over the microphone.' },
           hill: { cls: 'Fixture', name: 'hill', also: 'hill, rock', of: 'stone', size: [9999, 9999, 9999], kg: 999999, desc: 'All round you and over your head, beyond the concrete, the hill: forty feet of rock and turf between you and the weather. Down here you would not know there was any weather at all.' },
           feeder: { cls: 'Fixture', name: 'feeder', also: 'feeder, mast feed, mast, copper feeder', of: 'copper', size: [10, 10, 400], kg: 60, desc: 'A copper feeder as thick as your wrist going up out of the last cabinet and through the concrete toward the mast, wrapped in tarred cloth. Whatever she says goes up that.' }
         }
@@ -308,7 +308,7 @@
           stool: { is: 'stool', name: 'stool', also: 'stool, high stool', owner: 'edda', desc: 'A tall stool at the console, its seat polished by four years of one person sitting very straight.', under: { text: 'You tip the stool. Folded under the rung, where somebody tucked it at the end of a long night: a crossword torn from a mainland paper.', reveals: 'crossword', again: 'Only the rung, and the concrete.' } },
           crossword: { cls: 'Readable', name: 'crossword', also: 'crossword, puzzle, newspaper', of: 'paper', size: [15, 15, 0.01], kg: 0.002, hidden: true, owner: 'edda', desc: 'A crossword torn from a three-week-old mainland paper, finished in ink, in a small neat hand, without a single crossing-out.', text: 'Every square filled. In the margin, a time: 11 min. Under it, smaller: Too easy.' },
           chamois: { cls: 'Prop', name: 'chamois', also: 'chamois, wiping cloth, leather', of: 'leather', size: [30, 30, 0.5], kg: 0.05, owner: 'edda', desc: 'A chamois leather for wiping the plotting board, gray with grease pencil.', smell: 'wax and old leather', verbs: { clean: 'You give the chamois a shake. A gray dust of old grease pencil comes off it, and the ghost of a great many wiped-out ships.' } },
-          heater: { cls: 'Fixture', name: 'electric fire', also: 'heater, electric fire, fire, bars', of: 'steel', size: [40, 20, 50], kg: 5, desc: 'An electric fire with two bars glowing orange, aimed at the stool. It warms one side of you at a time.', feel: 'heat on your palm, too much of it, too close' },
+          heater: { cls: 'Fixture', name: 'electric fire', also: 'heater, electric fire, fire, bars', of: 'steel', size: [40, 20, 50], kg: 5, desc: 'An electric fire with two bars glowing orange, aimed at [[stool|the stool|the console]]. It warms one side of you at a time.', feel: 'heat on your palm, too much of it, too close' },
           thermos: { cls: 'Drink', name: 'thermos flask', also: 'thermos, flask, thermos flask, coffee', of: 'coffee', size: [8, 8, 30], kg: 1, owner: 'edda', tags: 'drink coffee', desc: 'A tartan thermos flask of coffee, the cup screwed on top.', endless: true, drink: 'You pour a capful of Edda’s coffee and drink it. Black, no sugar, strong enough to put the radar back on line by itself.' },
           storm_charts: { cls: 'Readable', name: 'storm charts', also: 'charts, storm charts, synoptic charts', many: true, of: 'paper', size: [60, 40, 0.1], kg: 0.1, take: false, fixedText: 'They are pinned up, in order, and Edda would know.', desc: 'Synoptic charts pinned in a row along the curve of the wall, the isobars drawn in a fine hand: depressions coming in off the sea one after another like waves.', text: 'Fronts, isobars and little flags of wind, day after day. Last Saturday’s chart has the isobars crowded so close round Skarth they are almost one black line.' },
           cable: { cls: 'Fixture', name: 'power cable', also: 'cable, power cable, line, power line', of: 'rubber', size: [5, 800, 5], kg: 40, desc: 'A black power cable as thick as your thumb, snaking across the concrete from the main switch to the console, taped down where people walk.' },
@@ -395,18 +395,18 @@
         dislikes: 'book flower',
         smell: 'tar, diesel, wet wool and fish',
         height: 'a head taller than you, and half as wide again',
-        self: 'Halvard says he was born on Skarth and means to die on it, and in between he fishes, and that is the whole of Halvard, if you wanted it.',
-        weather: 'Halvard looks at the sky the way other men read a newspaper, and says it will do what it likes, as it always has, and you had better be indoors when it does.',
+        self: '@halvard: Born on Skarth. Mean to die on it. In between, I fish. That’s the whole of Halvard, if you wanted it.',
+        weather: 'Halvard looks at the sky the way other men read a newspaper.\n@halvard: It’ll do what it likes. It always has. And you’d better be indoors when it does.',
         knows: {
-          tova: 'His whole face changes. Tova is his girl, he says, eight in October, and cleverer than him by a long way, which is not hard.',
-          dagny: 'Halvard says Dagny Holm pulled him out of the harbor by his collar when he was six, and has never once let him forget it.',
-          eskil: 'Halvard says the priest is a good man who sits in the rain, and that he has stopped asking why.',
-          edda: 'Halvard says the weather woman knows what the sky will do and nothing at all about people, and he says it without heat.',
-          rune: 'Halvard says Rune Aske was a quiet man who paid for his fish on the nail, and that there are not many of those.'
+          tova: 'His whole face changes.\n@halvard: Tova’s my girl. Eight in October. Cleverer than me by a long way, which isn’t hard.',
+          dagny: '@halvard: Dagny Holm pulled me out of the harbor by my collar when I was six. Never once let me forget it.',
+          eskil: '@halvard: The priest’s a good man who sits in the rain. I’ve stopped asking why.',
+          edda: '@halvard: The weather woman knows what the sky’ll do. Nothing at all about people.\nHe says it without heat.',
+          rune: '@halvard: Rune Aske was a quiet man. Paid for his fish on the nail. There aren’t many of those.'
         },
         gift: {
           tobacco: { say: 'Halvard turns it over, smells it, and puts it inside his oilskins without a word. It is the most pleased you have seen him.', att: 12 },
-          crayon: { say: 'Halvard looks at the red crayon and something in his face eases. Tova’s, he says; she has had the house upside down for it. He sets it on the table where she will find it.', att: 15 },
+          crayon: { say: 'Halvard looks at the red crayon and something in his face eases.\n@halvard: Tova’s. She’s had the house upside down for it.\nHe sets it on the table where she will find it.', att: 15 },
           bread: { say: 'Halvard takes it, and nods, and says nothing, which from Halvard is thanks.', att: 6 },
           book: { say: 'Halvard holds the book at arm’s length, like a fish he means to throw back.', att: -2, keep: false }
         },
@@ -415,11 +415,11 @@
           compliment: 'Halvard looks at the horizon until the compliment has gone past.'
         },
         topics: {
-          sula: { label: 'The Sula', nouns: 'sula, the sula, fishing, herring, fishing grounds', badge: true, say: 'Halvard says the Sula was his father’s, and his father’s brother’s before that, and there is more tar in her than wood by now. Tova painted the name on her bow when she was six. He had not the heart to tell her it was crooked, and now he would not change it for money.' },
-          wife: { label: 'Tova’s mother', nouns: 'wife, tovas mother, marriage, married, ingrid', secret: 1, deflect: 'Halvard looks at the horizon, though there is a wall in the way.', say: 'Halvard says her name was Ingrid, and she came out from the mainland to teach a school that had four children in it, and then three, and then one. She stood Skarth for seven winters. That was more than anybody had a right to ask, he says, and he did not ask for the eighth. She writes to Tova at Christmas.' },
-          harbor: { label: 'The Drowned Harbor', nouns: 'drowned harbor, old harbor, old village, 1881, surge, eighteen eighty one', say: 'Halvard says his great-grandmother was a girl of nine in the old village in 1881, and was alive in the morning only because she had been sent to the light with a basket of eggs and kept there by the weather. Everybody else in her house went down. The family has been careful about weather ever since.' },
-          skerries: { label: 'The skerries', nouns: 'skerries, rocks, reef, reefs, federation, border', say: 'Halvard says the skerries are a line of black rocks to the southwest, and the border runs somewhere past them, in the water, where nobody can see it. On clear nights you can see the Federation’s lights. A man with any sense, he says, does not go out there at night. He says it with a perfectly straight face.' },
-          supply: { label: 'The supply boat', nouns: 'supply boat, supplies, post, mail, second of january', say: 'Halvard says the supply boat comes every three weeks, weather allowing, and the weather mostly does not allow. She brings coal, coffee, the post and the Directorate’s tins, and takes away whoever has had enough. Nobody has, this year.' }
+          sula: { label: 'The Sula', nouns: 'sula, the sula, fishing, herring, fishing grounds', badge: true, say: '@halvard: The Sula was my father’s, and his brother’s before that. There’s more tar in her than wood by now. Tova painted the name on her bow when she was six. I hadn’t the heart to tell her it was crooked. Now I wouldn’t change it for money.' },
+          wife: { label: 'Tova’s mother', nouns: 'wife, tovas mother, marriage, married, ingrid', secret: 1, deflect: 'Halvard looks at the horizon, though there is a wall in the way.', say: '@halvard: Ingrid, her name was. Came out from the mainland to teach a school that had four children in it. Then three. Then one. She stood Skarth for seven winters. That was more than anybody had a right to ask, and I didn’t ask for the eighth. She writes to Tova at Christmas.' },
+          harbor: { label: 'The Drowned Harbor', nouns: 'drowned harbor, old harbor, old village, 1881, surge, eighteen eighty one', say: '@halvard: My great-grandmother was a girl of nine in the old village, in eighteen eighty-one. She was alive in the morning only because she’d been sent to the light with a basket of eggs, and the weather kept her there. Everybody else in her house went down. We’ve been careful about weather ever since.' },
+          skerries: { label: 'The skerries', nouns: 'skerries, rocks, reef, reefs, federation, border', say: '@halvard: Line of black rocks to the southwest, the skerries. The border runs somewhere past them, in the water, where nobody can see it. Clear nights, you can see the Federation’s lights. A man with any sense doesn’t go out there at night.\nHe says it with a perfectly straight face.' },
+          supply: { label: 'The supply boat', nouns: 'supply boat, supplies, post, mail, second of january', say: '@halvard: Supply boat comes every three weeks, weather allowing. Mostly the weather doesn’t allow. She brings coal, coffee, the post and the Directorate’s tins, and takes away whoever’s had enough. Nobody has, this year.' }
         }
       },
 
@@ -430,19 +430,19 @@
         dislikes: 'fish',
         smell: 'wax crayons, wool and peat smoke',
         height: 'eight years old, and up to your chest',
-        self: 'Tova considers the question. She says she is eight, and she draws, and she is going to be an engineer, because Mr. Aske said so, and that is enough about her.',
-        weather: 'Tova licks a finger and holds it up, the way her father does, and tells you gravely that it is coming from the sea. It always is.',
+        self: 'Tova considers the question.\n@tova: I’m eight. I draw. And I’m going to be an engineer, because Mr. Aske said so. That’s enough about me.',
+        weather: 'Tova licks a finger and holds it up, the way her father does, and looks grave.\n@tova: It’s coming from the sea.\nIt always is.',
         knows: {
-          halvard: 'Tova says her papa is the strongest man on Skarth and the worst at drawing.',
-          dagny: 'Tova says Mrs. Holm gives her ginger biscuits and lets her look through the big glasses at the top of the light, if she holds them with both hands.',
-          eskil: 'Tova says Father Eskil is sad the way a dog is sad when it waits at a door. She drew him once with a hat on, to cheer him up. It did not work.',
-          edda: 'Tova says Miss Varn knows when it will rain before the rain does, and gave her a proper pencil once, and told her not to waste it.',
-          rune: 'Tova says Mr. Aske is her friend, and that is all she will say about Mr. Aske to anybody.'
+          halvard: '@tova: Papa’s the strongest man on Skarth. And the worst at drawing.',
+          dagny: '@tova: Mrs. Holm gives me ginger biscuits. And she lets me look through the big glasses at the top of the light, if I hold them with both hands.',
+          eskil: '@tova: Father Eskil is sad the way a dog is sad when it waits at a door. I drew him once with a hat on, to cheer him up. It didn’t work.',
+          edda: '@tova: Miss Varn knows when it’s going to rain before the rain does. She gave me a proper pencil once, and told me not to waste it.',
+          rune: '@tova: Mr. Aske is my friend.\nAnd that is all she will say about Mr. Aske, to anybody.'
         },
         gift: {
-          crayon: { say: 'Tova takes the red crayon in both hands and looks at it as if it were a jewel. It is her red, she says, the one for the lamps; she had it on the doorstep the day you came and then it was just gone, and she has been doing the lamps in orange since, and it was wrong. She puts it behind her other ear.', att: 20 },
+          crayon: { say: 'Tova takes the red crayon in both hands and looks at it as if it were a jewel.\n@tova: It’s my red. The one for the lamps. I had it on the doorstep the day you came and then it was just gone, and I’ve been doing the lamps in orange since, and it was wrong.\nShe puts it behind her other ear.', att: 20 },
           marble: { say: 'Tova holds the clay marble up to one eye and looks at you through it, which does not work, and is very satisfactory anyway.', att: 12 },
-          float: { say: 'Tova takes the glass float in both arms and looks into it a long time. She says there is a whole room in there, green, with a window.', att: 12 },
+          float: { say: 'Tova takes the glass float in both arms and looks into it a long time.\n@tova: There’s a whole room in there. Green. With a window.', att: 12 },
           fish: { say: 'Tova looks at it with the deep weariness of a fisherman’s daughter, and gives it back.', att: -1, keep: false }
         },
         react: {
@@ -450,12 +450,12 @@
           wave: 'Tova waves back, once, with her whole arm.'
         },
         topics: {
-          crayons: { label: 'Her crayons', nouns: 'crayons, crayon, colors, red, red crayon', badge: true, say: 'Tova tells you about her crayons one at a time, in order: black for the mast, red for the lamps, brown for the bog. Blue she hardly uses, because the sea here is not blue, whatever the mainland thinks. She has lost her red. She had it on the doorstep the day you came, for the lamps, and then she didn’t. She has looked everywhere she has been, and some places she has not.' },
-          gulls: { label: 'The gulls', nouns: 'gulls, gull, birds, seagulls', say: 'Tova says the gulls on the jetty all have names, and tells you three of them. The fattest is called Father Eskil, and you are not to tell him.' },
-          school: { label: 'School', nouns: 'school, lessons, reading, sums, teacher', say: 'There is no school on Skarth, Tova says. Mrs. Holm does reading with her, and Miss Varn did her sums once and was cross about it, and Mr. Aske played chess with her on Sundays and let her win, and then stopped letting her, and she still won.' },
-          mother: { label: 'Her mother', nouns: 'mother, mum, mummy, mom, mama, ingrid', secret: 1, deflect: 'Tova bends over her drawing and presses so hard the crayon squeaks.', say: 'Tova says her mother lives in Ostra in a house with a bathroom, and writes at Christmas. She keeps the letters in a tin and does not open them, because if she opens them they will be finished.' },
-          christmas: { label: 'The longest night', nouns: 'christmas, presents, solstice, shortest day, longest night', say: 'Tova says that on the longest night you put a candle in the window so the drowned people can see their way home, and in the morning you are not to look at the doorstep. She tells you this the way other children tell you about reindeer.' },
-          painting: { label: 'Painting the boat', nouns: 'boat name, painting, paint, the bow', say: 'Tova says she painted the name on the Sula herself. The S is a little bit backward. Papa says that is how boats like it.' }
+          crayons: { label: 'Her crayons', nouns: 'crayons, crayon, colors, red, red crayon', badge: true, say: 'Tova tells you about her crayons one at a time, in order.\n@tova: Black for the mast. Red for the lamps. Brown for the bog. Blue I hardly use, because the sea here isn’t blue, whatever the mainland thinks.\nHer face falls.\n@tova: I’ve lost my red. I had it on the doorstep the day you came, for the lamps, and then I didn’t. I’ve looked everywhere I’ve been. And some places I haven’t.' },
+          gulls: { label: 'The gulls', nouns: 'gulls, gull, birds, seagulls', say: '@tova: The gulls on the jetty all have names.\nShe tells you three of them.\n@tova: The fattest one is called Father Eskil. You’re not to tell him.' },
+          school: { label: 'School', nouns: 'school, lessons, reading, sums, teacher', say: '@tova: There isn’t any school on Skarth. Mrs. Holm does reading with me. Miss Varn did my sums once and was cross about it. And Mr. Aske played chess with me on Sundays and let me win, and then he stopped letting me, and I still won.' },
+          mother: { label: 'Her mother', nouns: 'mother, mum, mummy, mom, mama, ingrid', secret: 1, deflect: 'Tova bends over her drawing and presses so hard the crayon squeaks.', say: '@tova: My mother lives in Ostra in a house with a bathroom. She writes at Christmas. I keep the letters in a tin and I don’t open them, because if I open them they’ll be finished.' },
+          christmas: { label: 'The longest night', nouns: 'christmas, presents, solstice, shortest day, longest night', say: '@tova: On the longest night you put a candle in the window, so the drowned people can see their way home. And in the morning you’re not to look at the doorstep.\nShe tells you this the way other children tell you about reindeer.' },
+          painting: { label: 'Painting the boat', nouns: 'boat name, painting, paint, the bow', say: '@tova: I painted the name on the Sula myself. The S is a little bit backward. Papa says, ‘That’s how boats like it.’' }
         }
       },
 
@@ -466,31 +466,31 @@
         dislikes: 'spirits',
         smell: 'coal-tar soap, kerosene and lavender',
         height: 'a head shorter than you, and a good deal straighter',
-        self: 'Dagny says she came out to Skarth in 1948 to marry a lighthouse keeper, which surprised everybody, herself most; and when he drowned she kept his light, which surprised nobody. The rest, she says, is in the log.',
-        weather: 'Dagny taps the barometer without looking at it and tells you what it will say, and then it says it.',
+        self: '@dagny: I came out to Skarth in forty-eight to marry a lighthouse keeper, which surprised everybody, me most of all. And when he drowned I kept his light, which surprised nobody. The rest is in the log.',
+        weather: 'Dagny taps the barometer without looking at it, and names where the needle will go.\n@dagny: Now watch it.\nIt goes there.',
         knows: {
-          halvard: 'Dagny says Halvard Rask is a good father and a bad liar, and that on Skarth one of those is enough.',
-          tova: 'Dagny says the child sees too much, and draws it, and that she would sooner the child drew kittens.',
-          eskil: 'Dagny says Eskil Lunde married her and Leif in her own kitchen, in the rain, and has been coming to tea on bad days ever since.',
-          edda: 'Dagny says Edda Varn is the cleverest person ever to set foot on Skarth, and the loneliest, and that the two often go together.',
-          rune: 'Dagny says Rune Aske came up for tea every Thursday for twelve years, and that she has set out two cups this Thursday, from habit.'
+          halvard: '@dagny: Halvard Rask is a good father and a bad liar. On Skarth, one of those is enough.',
+          tova: '@dagny: That child sees too much, and draws it. I’d sooner she drew kittens.',
+          eskil: '@dagny: Eskil Lunde married Leif and me in my own kitchen, in the rain. He’s been coming to tea on bad days ever since.',
+          edda: '@dagny: Edda Varn is the cleverest person ever to set foot on Skarth. And the loneliest. The two often go together.',
+          rune: '@dagny: Rune Aske came up for tea every Thursday for twelve years. I set out two cups this Thursday. From habit.'
         },
         gift: {
           flower: { say: 'Dagny puts it in an egg cup of water on the sill, though it is far past saving, and you see her decide to like you.', att: 12 },
-          biscuit: { say: 'Dagny says those are her own biscuits, and you are a cheek, and she puts them back in the tin looking pleased.', att: 2 },
-          spirits: { say: 'Dagny looks at it, and then at you, over her spectacles. She does not keep spirits in the house, she says. Leif did, and see where it got him, which was nowhere, which is where it gets everybody.', att: -3, keep: false }
+          biscuit: { say: '@dagny: Those are my own biscuits. You’re a cheek.\nShe puts them back in the tin, looking pleased.', att: 2 },
+          spirits: { say: 'Dagny looks at it, and then at you, over her spectacles.\n@dagny: I don’t keep spirits in the house. Leif did, and see where it got him. Nowhere. Which is where it gets everybody.', att: -3, keep: false }
         },
         react: {
-          compliment: 'Dagny says flattery is wasted on a woman of sixty-eight, and looks pleased anyway.',
-          thank: 'Dagny says there is nothing to thank her for, and pours you more tea to prove it.'
+          compliment: '@dagny: Flattery’s wasted on a woman of sixty-eight.\nShe looks pleased anyway.',
+          thank: '@dagny: There’s nothing to thank me for.\nShe pours you more tea to prove it.'
         },
         topics: {
-          records: { label: 'Rune’s records', nouns: 'records, gramophone, three records, music', badge: true, say: 'Dagny says Rune played the same three records every Thursday for twelve years: Solveig’s Song, a brass band doing Abide with Me, and a fox-trot from 1938 that he never once explained. She knows every scratch on them. She has not played them since the storm, and she does not mean to until he comes up the hill and puts them on himself.' },
-          barometer: { label: 'The barometer', nouns: 'barometer, the glass, pressure, tapping', say: 'Dagny says the barometer was a wedding present, and that between them the Holms have tapped it so often the glass has gone cloudy. She does not need to see the needle anymore. She knows what it says by the sound the tap makes.' },
-          coastguard: { label: 'The coastguard', nouns: 'coastguard, coast guard, rescue, lifeboat', say: 'Dagny says the coastguard is a voice at Ostra, a hundred and forty miles off, that writes down what you tell it and thanks you. In thirty years they have come to Skarth once, for a whale. She calls them anyway. Somebody ought to be told things.' },
-          tea: { label: 'Tea', nouns: 'tea, stewed tea, teapot', say: 'Dagny says tea should be strong enough to trot a mouse on, that hers is stewed because the pot has been on since six, and that if you want it fresh you are welcome to come at six.' },
-          nights: { label: 'Not sleeping', nouns: 'sleep, sleeping, insomnia, awake, nights', say: 'Dagny says she sleeps in the afternoons, in the rocking chair, an hour at a time, like a cat. At night somebody has to watch. She does not say what for.' },
-          courting: { label: 'How she met Leif', nouns: 'courting, courtship, how they met, wedding, bride, how you met', secret: 1, deflect: 'Dagny says that is a long story, and you are a short acquaintance.', say: 'Dagny takes off her spectacles. She kept the books at a chandler’s in Ostra, she says, and he came in for a lamp glass and stayed an hour arguing about the price. He came in every week for a year after for things the light did not need. In the end she said she would marry him if he would stop buying lamp glasses, because the light could not afford him.' }
+          records: { label: 'Rune’s records', nouns: 'records, gramophone, three records, music', badge: true, say: '@dagny: Rune played the same three records every Thursday for twelve years. Solveig’s Song. A brass band doing Abide with Me. And a fox-trot from nineteen thirty-eight that he never once explained. I know every scratch on them. I haven’t played them since the storm, and I don’t mean to, not until he comes up the hill and puts them on himself.' },
+          barometer: { label: 'The barometer', nouns: 'barometer, the glass, pressure, tapping', say: '@dagny: It was a wedding present. Between us, Leif and I have tapped it so often the glass has gone cloudy. I don’t need to see the needle anymore. I know what it says by the sound the tap makes.' },
+          coastguard: { label: 'The coastguard', nouns: 'coastguard, coast guard, rescue, lifeboat', say: '@dagny: The coastguard is a voice at Ostra, a hundred and forty miles off, that writes down what you tell it and thanks you. In thirty years they’ve come to Skarth once. For a whale. I call them anyway. Somebody ought to be told things.' },
+          tea: { label: 'Tea', nouns: 'tea, stewed tea, teapot', say: '@dagny: Tea should be strong enough to trot a mouse on. Mine’s stewed because the pot’s been on since six. If you want it fresh, you’re welcome to come at six.' },
+          nights: { label: 'Not sleeping', nouns: 'sleep, sleeping, insomnia, awake, nights', say: '@dagny: I sleep in the afternoons, in the rocking chair, an hour at a time, like a cat. At night somebody has to watch.\nShe does not say what for.' },
+          courting: { label: 'How she met Leif', nouns: 'courting, courtship, how they met, wedding, bride, how you met', secret: 1, deflect: '@dagny: That’s a long story, and you’re a short acquaintance.', say: 'Dagny takes off her spectacles.\n@dagny: I kept the books at a chandler’s in Ostra. He came in for a lamp glass and stayed an hour arguing about the price. He came in every week for a year after, for things the light didn’t need. In the end I said I’d marry him if he’d stop buying lamp glasses, because the light couldn’t afford him.' }
         }
       },
 
@@ -501,31 +501,31 @@
         dislikes: 'spirits',
         smell: 'old incense, wet wool and candle smoke',
         height: 'a head taller than you, though he stoops to make it less',
-        self: 'Father Eskil says he is a priest without a parish and a believer without a belief, and that the island puts up with him the way it puts up with the chapel: because nobody can think what else to do with either.',
-        weather: 'Father Eskil looks up at the sky with the expression of a man reading a letter from somebody he has quarreled with.',
+        self: '@eskil: I’m a priest without a parish and a believer without a belief. The island puts up with me the way it puts up with the chapel: because nobody can think what else to do with either.',
+        weather: 'Father Eskil looks up at the sky with the expression of a man reading a letter from somebody he has quarreled with.\n@eskil: We aren’t on speaking terms, the sky and I.',
         knows: {
-          halvard: 'Father Eskil says Halvard Rask is a better man than he lets anybody see, and a worse liar than he thinks.',
-          tova: 'Father Eskil says Tova is the only person on Skarth who is not afraid of anything, and that it frightens him.',
-          dagny: 'Father Eskil says he married Dagny and Leif in her own kitchen, in the rain, and buried an empty coffin for Leif eight years later, and that she has never once asked him to pray for her, for which he is grateful.',
-          edda: 'Father Eskil says Miss Varn is very kind to Dagny, and that he has never seen her look at the sea as if it were beautiful.',
-          rune: 'Father Eskil says Rune Aske was his friend, and is careful, you notice, to say is.'
+          halvard: '@eskil: Halvard Rask is a better man than he lets anybody see. And a worse liar than he thinks.',
+          tova: '@eskil: Tova is the only person on Skarth who isn’t afraid of anything. It frightens me.',
+          dagny: '@eskil: I married Dagny and Leif in her own kitchen, in the rain. Eight years later I buried an empty coffin for Leif. She has never once asked me to pray for her, for which I’m grateful.',
+          edda: '@eskil: Miss Varn is very kind to Dagny. And I have never seen her look at the sea as if it were beautiful.',
+          rune: '@eskil: Rune Aske is my friend.\nHe is careful, you notice, to say is.'
         },
         gift: {
           clipping: { say: 'Father Eskil reads the problem, and something like a smile happens to his face. He has the answer before you have finished handing it to him, and then, you can see, he remembers who cut it out. He folds it very small and puts it in his breast pocket.', att: 20 },
-          candle: { say: 'Father Eskil turns the candle over in his long hands, and thanks you, and says he knows exactly where it is wanted.', att: 12 },
+          candle: { say: 'Father Eskil turns the candle over in his long hands.\n@eskil: Thank you. I know exactly where this is wanted.', att: 12 },
           book: { say: 'Father Eskil takes the book and reads the first line, and the last, the way some people taste wine.', att: 8 },
-          spirits: { say: 'Father Eskil looks at it a long moment and gives it back. Not anymore, he says. Not since fifty-one.', att: -1, keep: false }
+          spirits: { say: 'Father Eskil looks at it a long moment and gives it back.\n@eskil: Not anymore. Not since fifty-one.', att: -1, keep: false }
         },
         react: {
           thank: 'Father Eskil inclines his head, as though thanks were a blessing and he were not sure he was allowed to keep it.',
-          apologize: 'Father Eskil says there is nothing to forgive, in the voice of a man who has had a great deal of practice.'
+          apologize: '@eskil: There’s nothing to forgive.\nIt is the voice of a man who has had a great deal of practice.'
         },
         topics: {
-          roof: { label: 'The chapel', nouns: 'the chapel, roof, no roof, ruin, church', badge: true, say: 'Father Eskil says the chapel lost its roof in a gale the winter before the surge, and the island was too busy burying people to mend it, and then there were not enough people left to need it. He likes it better this way. A church with no roof has nothing between you and whatever is up there, if anything is.' },
-          books: { label: 'His breviary', nouns: 'breviary, books, reading, psalms, latin', say: 'Father Eskil says he still reads the office every morning and evening, from habit, the way a sailor still looks at the sky. The psalms do not need him to believe them, he says. They have managed without belief before.' },
-          drowned: { label: 'The drowned village', nouns: 'drowned village, souls, eighty one souls, names, stone', say: 'Father Eskil says there were eighty-one names on the stone at the old harbor once. The salt has had them. He knows twelve still, by heart, from the old parish book, and says them over when he walks that way, so that somebody does.' },
-          stars: { label: 'The stars', nouns: 'stars, the stars, constellations, astronomy', say: 'Father Eskil says he knew all their names once, the way he knew the saints’ days. He has kept the stars. The saints he lets go, one at a time.' },
-          grave: { label: 'Marit’s grave', if: 'clue:marit', nouns: 'grave, her grave, buried, burial, cemetery', secret: 1, deflect: 'Father Eskil looks at his hands and says that is not a thing he speaks of, yet.', say: 'Father Eskil says he buried Marit at Ostra, because the ground on Skarth is rock or bog and he would not put her in either. He has not been back to the grave in twenty years. He does not need to, he says. He knows where she is at three o’clock.' }
+          roof: { label: 'The chapel', nouns: 'the chapel, roof, no roof, ruin, church', badge: true, say: '@eskil: The chapel lost its roof in a gale the winter before the surge. The island was too busy burying people to mend it, and then there weren’t enough people left to need it. I like it better this way. A church with no roof has nothing between you and whatever is up there. If anything is.' },
+          books: { label: 'His breviary', nouns: 'breviary, books, reading, psalms, latin', say: '@eskil: I still read the office every morning and evening. From habit, the way a sailor still looks at the sky. The psalms don’t need me to believe them. They’ve managed without belief before.' },
+          drowned: { label: 'The drowned village', nouns: 'drowned village, souls, eighty one souls, names, stone', say: '@eskil: There were eighty-one names on the stone at the old harbor once. The salt has had them. I know twelve still, by heart, from the old parish book, and I say them over when I walk that way. So that somebody does.' },
+          stars: { label: 'The stars', nouns: 'stars, the stars, constellations, astronomy', say: '@eskil: I knew all their names once, the way I knew the saints’ days. I’ve kept the stars. The saints I let go, one at a time.' },
+          grave: { label: 'Marit’s grave', if: 'clue:marit', nouns: 'grave, her grave, buried, burial, cemetery', secret: 1, deflect: 'Father Eskil looks at his hands.\n@eskil: That isn’t a thing I speak of. Not yet.', say: '@eskil: I buried Marit at Ostra. The ground on Skarth is rock or bog, and I wouldn’t put her in either. I haven’t been back to the grave in twenty years. I don’t need to. I know where she is at three o’clock.' }
         }
       },
 
@@ -536,29 +536,29 @@
         dislikes: 'flower toy',
         smell: 'coffee, coal smoke and cold air',
         height: 'about your own height, and holding it very straight',
-        self: 'Edda says she is a meteorologist, trained at the institute in Ostra, that she has been on Skarth four years and expects to be here four more, and that none of it is very interesting. She says it as if she has decided so.',
-        weather: 'Edda does not look at the sky. She tells you the pressure, the wind speed and its direction to the nearest point of the compass, and what it will be doing by midnight, and she is right.',
+        self: '@edda: I’m a meteorologist. Trained at the institute in Ostra. I’ve been on Skarth four years, and I expect to be here four more. None of it is very interesting.\nIt sounds like something she has decided.',
+        weather: 'Edda does not look twice. She gives you the pressure, the wind speed and its direction to the nearest point of the compass, and what it will be doing by midnight.\n@edda: Hold me to it.\nShe is right.',
         knows: {
-          halvard: 'Edda says Halvard Rask is a fisherman, and what else he is, is between him and the customs men.',
-          tova: 'Edda says the child is clever, and spends too much time with adults, and draws the same thing over and over, which on the mainland they would send her to somebody about.',
-          dagny: 'Edda says Mrs. Holm is the only person on Skarth who writes things down properly, and that she likes her for it.',
-          eskil: 'Edda says the priest is harmless, which on her lips does not sound like a compliment.',
-          rune: 'Edda says Mr. Aske was a careful man, and pauses, and says it again: careful.'
+          halvard: '@edda: Halvard Rask is a fisherman. What else he is, is between him and the customs men.',
+          tova: '@edda: The child is clever. She spends too much time with adults, and draws the same thing over and over. On the mainland they’d send her to somebody about it.',
+          dagny: '@edda: Mrs. Holm is the only person on Skarth who writes things down properly. I like her for it.',
+          eskil: '@edda: The priest is harmless.\nOn her lips it does not sound like a compliment.',
+          rune: '@edda: Mr. Aske was a careful man.\nShe pauses.\n@edda: Careful.'
         },
         gift: {
-          coffee: { say: 'Edda takes it with something that is very nearly a smile, and says that you have been paying attention, which is rarer than coffee.', att: 12 },
-          tool: { say: 'Edda turns it over and gives it a technical look, and says it is a good one, and keeps it.', att: 6 },
-          flower: { say: 'Edda looks at it, and says thank you in a voice that puts it carefully to one side.', att: -1, keep: false }
+          coffee: { say: 'Edda takes it with something that is very nearly a smile.\n@edda: You’ve been paying attention. That’s rarer than coffee.', att: 12 },
+          tool: { say: 'Edda turns it over and gives it a technical look.\n@edda: It’s a good one.\nShe keeps it.', att: 6 },
+          flower: { say: 'Edda looks at it.\n@edda: Thank you.\nHer voice puts it carefully to one side.', att: -1, keep: false }
         },
         react: {
-          compliment: 'Edda says thank you precisely, as if signing for a parcel.',
+          compliment: '@edda: Thank you.\nPrecisely, as if she were signing for a parcel.',
           insult: 'Edda notes it. You can see her note it.'
         },
         topics: {
-          clouds: { label: 'Clouds', nouns: 'clouds, cloud, cumulonimbus, cloud types, noctilucent', badge: true, say: 'For once Edda talks without choosing her words. She tells you the names of the clouds as if they were people she grew up with: the high ones, the heaped ones, the anvils. In four years on Skarth she has seen every kind of cloud there is, she says, except the one she wanted, the kind that shines at midnight in summer, very far north.' },
-          coffee: { label: 'Coffee', nouns: 'coffee, coffee pot', say: 'Edda says she drinks eleven cups a day; she has counted. The supply boat brings it in tins. When the boat is late she rations it, and the island learns to keep out of her way.' },
-          mainland: { label: 'The mainland', nouns: 'mainland, institute, ostra, training, university', say: 'Edda says she trained at the institute in Ostra and came out top of her year, and took the Skarth post because nobody else would, and because there is nothing on Skarth to get in the way of the work.' },
-          music: { label: 'Music', nouns: 'music, piano, playing, songs, conservatory, dancing', secret: 1, deflect: 'Edda says she has no time for music, which is not quite the same as saying she does not care for it.', say: 'Edda says she played the piano, once, well enough to be told she might do it for a living. Then she counted how many pianists the mainland needs, and how many meteorologists, and chose. There is no piano on Skarth. Sometimes, she says, she plays on the edge of the desk. Then she looks at her hands as if they had told you something.' }
+          clouds: { label: 'Clouds', nouns: 'clouds, cloud, cumulonimbus, cloud types, noctilucent', badge: true, say: 'For once Edda talks without choosing her words. She names the clouds for you as if they were people she grew up with: the high ones, the heaped ones, the anvils.\n@edda: In four years on Skarth I’ve seen every kind of cloud there is. Except the one I wanted. The kind that shines at midnight in summer, very far north.' },
+          coffee: { label: 'Coffee', nouns: 'coffee, coffee pot', say: '@edda: Eleven cups a day. I’ve counted. The supply boat brings it in tins. When the boat is late I ration it, and the island learns to keep out of my way.' },
+          mainland: { label: 'The mainland', nouns: 'mainland, institute, ostra, training, university', say: '@edda: I trained at the institute in Ostra and came out top of my year. I took the Skarth post because nobody else would, and because there’s nothing on Skarth to get in the way of the work.' },
+          music: { label: 'Music', nouns: 'music, piano, playing, songs, conservatory, dancing', secret: 1, deflect: '@edda: I have no time for music.\nWhich is not quite the same as not caring for it.', say: '@edda: I played the piano, once. Well enough to be told I might do it for a living. Then I counted how many pianists the mainland needs, and how many meteorologists, and chose. There is no piano on Skarth. Sometimes I play on the edge of the desk.\nThen she looks at her hands as if they had told you something.' }
         }
       },
 
@@ -568,6 +568,7 @@
         likes: 'tobacco book paper',
         smell: 'pipe tobacco and peat',
         self: 'Rune Aske, operator of Station 4, says nothing at all.',
+        lore: 'Rune Aske, operator of Station 4, says nothing at all.',
         knows: {
           halvard: 'Halvard Rask, who rowed his fish up the hill on Fridays.',
           tova: 'Tova, who drew the mast, and whom he taught chess.',
@@ -576,6 +577,75 @@
           edda: 'Miss Varn, at the weather station.'
         }
       }
+    },
+
+    // ------------------------------------------------------------------ what everyone here knows of
+    // Places, bodies and people named in passing (keepers-world.js: loreOf). An entry has no common
+    // `say` where everyone who could reach it has a line of their own, or a story topic that answers
+    // first (Halvard on Skarth and the Sula, Edda on Ostra, Dagny on Leif).
+    lore: {
+      directorate: { nouns: 'directorate, the directorate, head office, the ministry, the government',
+        say: '@{who}: The Directorate owns the hill: the mast, the dome, the weather hut, and whoever is paid to sit in them. It lives on the mainland, and talks to Skarth by sked and by letter.',
+        by: {
+          halvard: '@halvard: The Directorate owns the hill and all that’s on it. Sends the supply boat when it remembers. I keep out of its way, and it keeps out of mine.',
+          tova: '@tova: The Directorate is who Mr. Aske sends his numbers to. They send him tins of fish back. I think that’s a bad swap.',
+          dagny: '@dagny: The Directorate put the mast up in forty-nine and the dome in seventy, and asked the island about neither. It pays its people well and tells them nothing. I was never one of its people.',
+          eskil: [{ if: 'clue:marit', say: '@eskil: The Directorate borrowed Marit’s voice for a month in forty-nine. In the spring it means to burn it. I don’t suppose anyone there knows her name.' },
+            '@eskil: The Directorate built the mast, and pays for the station and the dome and Miss Varn. It has never paid for the chapel. Nobody has, since the roof went.'],
+          edda: '@edda: The Directorate pays me to send it the weather every three hours, and I send it. What else it listens for is its own affair. It doesn’t encourage questions, and I don’t ask them.'
+        } },
+      skarth: { nouns: 'skarth, the island, island, skarth island, this island',
+        by: {
+          tova: '@tova: Skarth is the whole world. Papa says the mainland is bigger, but I’ve only got his word for it.',
+          dagny: '@dagny: I came to Skarth for a man and stayed for a light. Twenty-six years, and it still hasn’t made up its mind about me.',
+          eskil: '@eskil: Skarth has more people under its water than on its land. I came here young, to be its priest, and stayed on after I stopped being one. The island hasn’t noticed the difference.',
+          edda: '@edda: The windiest station on the Directorate’s list. Nothing grows, nothing happens, and nobody visits. It suits the work.'
+        } },
+      ostra: { nouns: 'ostra, ostra quay, ostra harbor',
+        by: {
+          halvard: '@halvard: Mainland. Where the supply boat comes from and the fish go to. Too many people, and not enough sea.',
+          tova: '@tova: Ostra’s where the boat goes, on the mainland. It has trams. I’m not going there.\nShe says it very firmly, to her drawing.',
+          dagny: '@dagny: I lived forty years in Ostra and never once saw the sea do anything worth watching. Now it’s a voice on the set, a hundred and forty miles off, that writes down what I tell it.',
+          eskil: [{ if: 'clue:marit', say: '@eskil: Ostra is where Marit is. I took her over in the spring of fifty-one, and came home alone.' },
+            '@eskil: A gray town with a bishop in it, who stopped writing to me a long time ago. I’ve no business there now.']
+        } },
+      sula: { nouns: 'sula, the sula, halvards boat, rask boat',
+        by: {
+          tova: '@tova: The Sula is Papa’s boat. She’s older than him and smells worse. Her name is the best bit, because I did it.',
+          dagny: '@dagny: Halvard’s boat, and his father’s before him. I know her engine from the lantern the way I know my own kettle.',
+          eskil: '@eskil: Halvard’s boat. Tova painted the name on her bow, and he won’t hear a word against the lettering.',
+          edda: '@edda: Halvard’s boat. Between supply boats, she’s the only way off Skarth. He knows it.'
+        } },
+      // the three records Rune took up to the light (Dagny cut short: “Solveig’s Song”, “Abide with Me”)
+      songs: { nouns: 'song, songs, solveig, solveigs song, abide, abide with me, hymn, after the dance, foxtrot, fox trot',
+        say: '@{who}: That’s one of Rune’s records. He took the same three up to the light every Thursday. Dagny knows every scratch on them.',
+        by: {
+          dagny: '@dagny: Solveig’s Song is a woman waiting all her life for a man to come home. Abide with Me, they sang over Leif’s empty coffin. Rune played them both, every Thursday, and somehow it helped.',
+          tova: '@tova: That’s Mr. Aske’s music. He hums it when he’s losing at chess. He hums a lot.'
+        } },
+      leif: { nouns: 'leif, leif holm, dagnys husband, the old keeper',
+        by: {
+          halvard: '@halvard: Leif Holm kept the light before Dagny did. He went out after a lost boat in fifty-six, and the sea kept him. Best man on the island, my father said.',
+          tova: '@tova: Mrs. Holm’s husband. He’s in the photographs, laughing. He went in the water before I was born.',
+          eskil: '@eskil: Leif Holm was the biggest man on Skarth, and the gentlest. When the sea kept him I said the words over an empty coffin. I didn’t believe one of them, and I said them anyway.',
+          edda: '@edda: Mrs. Holm’s husband. He drowned long before my time. She keeps his pipe in a saucer, as if he might want it.'
+        } },
+      // Eskil’s own surname: everyone else hears the priest in it (his nouns), and answers about him
+      lunde: { nouns: 'lunde, eskil lunde',
+        by: { eskil: '@eskil: Lunde is my name. It was my wife’s, too. The island calls me Father, and I let it.' } },
+      kolm: { nouns: 'kolm, kolm camp, prison camp',
+        say: '@{who}: Kolm is a camp, across the water. One of theirs. People go in, and now and then a letter comes out.',
+        by: {
+          tova: '@tova: I don’t know that word. It sounds like somebody coughing.',
+          // once the letter is found, her own topic (aron) answers instead
+          edda: '@edda: A camp, across the water. One of theirs. Everybody up here knows the name, and nobody says it twice.\nShe goes back to her work.'
+        } },
+      aron: { nouns: 'aron, aron varn, eddas brother',
+        say: '@{who}: Aron? There’s no Aron on Skarth. Not that I’ve ever heard of.',
+        by: {
+          tova: '@tova: There isn’t any Aron. I know everybody.',
+          edda: 'Edda’s pencil stops, and starts again.\n@edda: I don’t know who you mean.'
+        } }
     },
 
     // ------------------------------------------------------------------ the story’s own things

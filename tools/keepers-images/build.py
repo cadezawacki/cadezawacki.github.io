@@ -4,7 +4,7 @@
     python3 tools/keepers-images/build.py <folder or file> [...]
     python3 tools/keepers-images/build.py --index      (only rewrite the list)
 
-Each file is matched to a name in IMAGES.txt or AVATARS.txt, by its path
+Each file is matched to a name in IMAGES.txt, AVATARS.txt, WORLD.txt or SCENES.txt, by its path
 (ambry/people/ida.png) or, when that is the only name it can be, by its file
 name alone (ida-graphic.png). It is cropped to its shape, scaled to the size
 the game shows it at, and saved as WebP under txt/widgets/keepers/img/, and
@@ -25,8 +25,10 @@ from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 OUT = os.path.join(ROOT, 'txt', 'widgets', 'keepers', 'img')
-LISTS = [os.path.join(HERE, 'IMAGES.txt'), os.path.join(HERE, 'AVATARS.txt')]
+LISTS = [os.path.join(HERE, 'IMAGES.txt'), os.path.join(HERE, 'AVATARS.txt'), os.path.join(HERE, 'WORLD.txt'), os.path.join(HERE, 'SCENES.txt')]
 NAME = re.compile(r'^([a-z]+/(?:[a-z]+/)?[a-z0-9_-]+)\.png — ', re.M)
+# a room picture's variant, and when the game shows it: scenes/<room>-night.png — when: time:night — …
+WHEN = re.compile(r'^([a-z]+/scenes/[a-z0-9_-]+)\.png — when: ([^—\n]+?) — ', re.M)
 INPUT = ('.png', '.jpg', '.jpeg', '.webp')
 
 # the size each kind is kept at: about twice the largest the game shows it
@@ -36,6 +38,7 @@ SIZE = {
     'avatars': (320, 320),      # the chat and the suspects, 22 to 72 px (and in place of a missing painted one)
     'things': (480, 480),       # the bag at 40 to 56 px, the image editor at 240 px
     'pictures': (960, 720),     # the photographs and postcards, the width of the chat
+    'scenes': (960, 640),       # the rooms, in the map's room card, up to 480 px wide
 }
 QUALITY = 82
 
@@ -47,6 +50,15 @@ def names():
             out += NAME.findall(f.read())
     if len(out) != len(set(out)):
         sys.exit('a name is listed twice in the lists')
+    return out
+
+
+def whens():
+    out = {}
+    for p in LISTS:
+        with open(p, encoding='utf-8') as f:
+            for k, c in WHEN.findall(f.read()):
+                out[k] = c.strip()
     return out
 
 
@@ -122,7 +134,7 @@ def convert(src, key):
 
 
 def index(keys):
-    files, stray = {}, []
+    files, sizes, stray = {}, {}, []
     for d, _, fs in os.walk(OUT):
         for fn in fs:
             if fn == 'index.json' or not fn.endswith('.webp'):
@@ -133,10 +145,20 @@ def index(keys):
                 stray.append(rel)
                 continue
             with open(os.path.join(d, fn), 'rb') as f:
-                files[key] = rel + '?' + hashlib.sha1(f.read()).hexdigest()[:10]
+                body = f.read()
+            files[key] = rel + '?' + hashlib.sha1(body).hexdigest()[:10]
+            sizes[key] = len(body)
     os.makedirs(OUT, exist_ok=True)
+    # bytes: what each file weighs, for the download sizes in the game's settings;
+    # when: the condition under which a room's variant picture is shown
+    out = {'files': dict(sorted(files.items())), 'bytes': dict(sorted(sizes.items()))}
+    w = {k: c for k, c in whens().items() if k in files}
+    if w:
+        # in the lists' order: when two variants' conditions both hold and have as many words,
+        # the game shows the one listed first
+        out['when'] = w
     with open(os.path.join(OUT, 'index.json'), 'w', encoding='utf-8') as f:
-        json.dump({'files': dict(sorted(files.items()))}, f, indent=1)
+        json.dump(out, f, indent=1)
         f.write('\n')
     return files, stray
 

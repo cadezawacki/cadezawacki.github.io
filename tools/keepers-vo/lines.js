@@ -13,8 +13,15 @@
  *          cuts it, and kept where the engine would have it read aloud
  *   play   whatever the story's test playthroughs make the game say (this
  *          catches text a story builds in code: a confession, an ending)
+ *   world  what the story's people say in its open world (keepers-world-<id>.js):
+ *          answers to its topics, about each other, themselves and the weather,
+ *          what they do when given things or thanked, read aloud like any answer
+ *          (what someone makes of you, asked, is left to the game's own voices)
  *   probe  at every step of those playthroughs: greeting, asking (watched and
- *          not) and showing things to whoever is in the room
+ *          not) about every topic, the story's and the world's, about each
+ *          other, themselves and the weather, and showing things to whoever
+ *          is in the room, and examining everything there is to look at: what you
+ *          carry, the room's things and features, and the people in it
  * A line with a player's name in it is recorded with "you" and "your partner"
  * where the names go (keepers-voice.js: unname()), which is how the game looks
  * for it; and where the partner is the story's own (a practice partner), with
@@ -29,6 +36,8 @@ function storyFile(id) { return DIR + (id === 'ambry' ? 'keepers-story.js' : 'ke
 // the tests that play a story through (the first story's are the engine's own)
 function testFile(id) { return DIR + (id === 'ambry' ? 'keepers-engine.test.js' : 'keepers-story-' + id + '.test.js'); }
 function arr(x) { return x == null ? [] : Array.isArray(x) ? x : [x]; }
+// the story's open world, if it has one
+function worldOf(id) { var f = DIR + 'keepers-world-' + id + '.js'; return require('fs').existsSync(f) ? require(f) : null; }
 
 function linesOf(id, opts) {
   opts = opts || {};
@@ -67,11 +76,22 @@ function linesOf(id, opts) {
     var body = KV.docParts(text, d).body;
     if (KV.clean(body)) add(d.hand, body, from + '-doc');
   }
+  // Looking closely at a thing with writing on it, the game reads the writing and what follows it
+  // (keepers.js: docLines), never the whole: the writing in the narrator's voice where it is in
+  // nobody's hand, and what follows in the narrator's
+  function examDoc(text, d, from, to) {
+    var p = KV.docParts(text, d);
+    if (!(d.hand && npcs[d.hand]) && KV.clean(p.body)) add(null, p.body, from, to);
+    if (KV.clean(p.after)) add(null, p.after, from, to);
+  }
   // `g`: the game a message came out of, whose players have names
   function msg(m, from, g, to) {
     if (m.k === 'narr' && m.doc) doc(m.text, m.doc, from);
-    var l = KV.lineOf(m, npcs);
-    if (!l) return;
+    if (m.k === 'narr' && m.doc && m.vo === 'exam') { examDoc(m.text, m.doc, from, to); return; }
+    // a close look in pieces (the thing as it always is, then how it is just now) is read piece by piece
+    KV.piecesOf(m, npcs).forEach(function (l) { said(m, l, from, g, to); });
+  }
+  function said(m, l, from, g, to) {
     if (g && (m.to === 'A' || m.to === 'B')) {
       var X = m.to, O = OTHER[X], P = g.state.p, pf = g.state.pf || {};
       var isBot = function (pl) { return !!(bot && bot.player === pl && pf[pl] && pf[pl].bot); };
@@ -88,11 +108,12 @@ function linesOf(id, opts) {
 
   // ---- 1. the story's own text
   // a text as the engine's emit() cuts it; `scene`: its narration is read aloud
+  // (a place's text as written: everything in it where it was put; see the engine's here())
   function variants(t) {
     if (t == null || typeof t === 'function') return [];
-    if (Array.isArray(t)) return [t.join('\n\n')];
-    if (typeof t === 'object') return Object.keys(t).map(function (k) { return t[k]; }).filter(function (x) { return typeof x === 'string'; });
-    return [String(t)];
+    if (Array.isArray(t)) return [E.unmark(t.join('\n\n'))];
+    if (typeof t === 'object') return Object.keys(t).map(function (k) { return t[k]; }).filter(function (x) { return typeof x === 'string'; }).map(E.unmark);
+    return [E.unmark(String(t))];
   }
   function emit(text, scene, vo, to) {
     // a text keyed by player ({ A: …, B: … }) says who each wording is for
@@ -103,7 +124,12 @@ function linesOf(id, opts) {
     variants(text).forEach(function (t) {
       var lines = t.split('\n'), buf = [];
       var spoken = lines.some(function (l) { var m = l.match(/^@([a-z0-9_]+):/); return !!m && !!npcs[m[1]]; });
-      var narr = function () { var s = buf.join('\n').trim(); buf = []; if (s && (scene || spoken)) msg({ k: 'narr', vo: vo || 'scene', text: s }, 'story', null, to); };
+      var narr = function () {
+        var s = buf.join('\n').trim(); buf = [];
+        if (!s || !(scene || spoken)) return;
+        var d = scene && examE ? E.docOf(STORY, examE, s) : null;
+        msg(d ? { k: 'narr', vo: 'exam', text: s, doc: d } : { k: 'narr', vo: vo || (scene && examE ? 'exam' : 'scene'), text: s }, 'story', null, to);
+      };
       lines.forEach(function (l) {
         var m = l.match(/^@([a-z0-9_]+):\s*(.*)$/);
         if (m && npcs[m[1]]) { narr(); msg({ k: 'npc', npc: m[1], text: m[2] }, 'story', null, to); } else buf.push(l);
@@ -111,7 +137,9 @@ function linesOf(id, opts) {
       narr();
     });
   }
-  var anyLie = false;
+  var anyLie = false, examE = null;
+  // rules whose text is what looking closely at `e` says
+  function exam(e, r) { var e0 = examE; examE = e; try { rules(r, true); } finally { examE = e0; } }
   // `to`: who the rules' text is for, where that is known ("isA" in a rule's condition says so too)
   function rules(r, scene, to) {
     if (r == null || typeof r === 'function') return;
@@ -151,8 +179,11 @@ function linesOf(id, opts) {
   }
   each(STORY.items, function (it) { writing(it, it); });
   each(STORY.features, function (f) { writing(f, f); });
-  each(STORY.items, function (it) { rules(it.desc, false); rules(it.take, false); rules(it.keep, false); each(it.verbs, function (v) { rules(v, false); }); each(it.combine, function (v) { rules(v, false); }); });
-  each(STORY.features, function (f) { rules(f.desc, false); each(f.verbs, function (v) { rules(v, false); }); });
+  // what examining a thing, a feature or a person says is read aloud (vo 'exam')
+  var EXAMV = { examine: 1, x: 1 };
+  each(STORY.items, function (it) { exam(it, it.desc); rules(it.take, false); rules(it.keep, false); each(it.verbs, function (v, k) { if (EXAMV[k]) exam(it, v); else rules(v, false); }); each(it.combine, function (v) { rules(v, false); }); });
+  each(STORY.features, function (f) { exam(f, f.desc); each(f.verbs, function (v, k) { if (EXAMV[k]) exam(f, v); else rules(v, false); }); });
+  each(npcs, function (n) { exam(n, n.desc); if (n.verbs && n.verbs.examine) exam(n, n.verbs.examine); });
   each(npcs, function (n, nid) {
     if (!n.greet && !n.topics && !n.shows) return;   // someone who is only spoken of
     if (n.greet) rules(n.greet, true); else if (!(n.talk && n.talk.no)) msg({ k: 'npc', npc: nid, text: 'Hello.' }, 'story');
@@ -174,6 +205,28 @@ function linesOf(id, opts) {
   if (STORY.accuse) rules(STORY.accuse.reveal, false);
   if (STORY.choices) rules(STORY.choices.done, true);
   if (anyLie) msg({ k: 'tell', text: 'Something in their face doesn’t match their words.' }, 'story');
+
+  // ---- 1b. what its people say in the open world, read aloud like any answer (keepers-world.js: out())
+  var WL = require(DIR + 'keepers-world.js'), WD = worldOf(id);
+  each(WD && WD.people, function (p, pid) {
+    var name = npcs[pid] && npcs[pid].name;
+    if (!name) return;
+    each(p.topics, function (tp) { rules(tp, true); if (tp.deflect != null) rules(tp.deflect, true); });
+    each(p.knows, function (v) { rules(v, true); });
+    // what they say may hang on how the story stands: 'text', or [ 'text' | { if, say } … ]
+    var says = function (x) { return arr(x).map(function (r) { return typeof r === 'string' ? r : r && (r.say != null ? r.say : r.text); }).filter(function (t) { return t != null; }).map(String); };
+    says(p.self).forEach(function (t) { emit(t, true); });
+    says(p.weather).forEach(function (t) { ['up', 'toward the outside'].forEach(function (d) { emit(WL.then(name + ' glances ' + d + '.', t), true); }); });
+    each(p.gift, function (g) { if (g && g.say != null) rules(g.say, true); });
+    each(p.react, function (v) { rules(v, true); });
+  });
+  // what anyone can be asked about (the world file's lore): each person's own answer, or the common one in their voice
+  each(WD && WD.lore, function (lo) {
+    Object.keys(npcs).forEach(function (pid) {
+      var t = (lo.by && lo.by[pid]) || (WD.people && WD.people[pid] && WD.people[pid].lore) || lo.say;
+      arr(t).forEach(function (r) { var x = typeof r === 'string' ? r : r && (r.say != null ? r.say : r.text); if (x != null) emit(String(x).replace(/\{who\}/g, pid), true); });
+    });
+  });
   if (opts.staticOnly) return finish();
 
   // ---- 2. what the test playthroughs say
@@ -210,19 +263,29 @@ function linesOf(id, opts) {
     seen[sig] = 1;
     Object.keys(npcs).forEach(function (nid) {
       if (g.npcRoom(nid) !== P.room) return;
-      var who = { t: 'npc', id: nid }, np = npcs[nid];
+      var who = { t: 'npc', id: nid }, np = npcs[nid], tps = (g.story.npcs[nid] || np).topics || {};
       act(fork(g), { type: 'act', v: 'talk', o: who });
       [false, true].forEach(function (watch) {
-        Object.keys(np.topics || {}).concat(['zzz']).forEach(function (tk) {
+        Object.keys(tps).concat(['zzz']).forEach(function (tk) {
           var f = fork(g);
           if (watch) act(f, { type: 'act', v: 'watch', o: who });
           act(f, tk === 'zzz' ? { type: 'act', v: 'ask', o: who, x: 'qqqq' } : { type: 'act', v: 'ask', o: who, topic: tk });
         });
       });
+      // in the open world: about each other, themselves, the weather and you
+      if (g.world) Object.keys(npcs).filter(function (o) { return o !== nid; }).map(function (o) { return npcs[o].name; }).concat(['yourself', 'weather']).forEach(function (q) {
+        act(fork(g), { type: 'act', v: 'ask', o: who, x: String(q).toLowerCase() });
+      });
       held.forEach(function (it) { act(fork(g), { type: 'act', v: 'show', o: { t: 'item', id: it }, o2: who }); });
       Object.keys(S.clues).forEach(function (c) { if (np.shows && np.shows[c]) act(fork(g), { type: 'act', v: 'show', o: { t: 'clue', id: c }, o2: who }); });
     });
     act(fork(g), { type: 'act', v: 'look' });
+    // everything there is to look at closely
+    var vw = g.view('A'), things = [];
+    vw.items.concat(vw.roomItems).forEach(function (id) { things.push({ t: 'item', id: id }); });
+    vw.features.forEach(function (id) { things.push({ t: 'feat', id: id }); });
+    vw.npcs.forEach(function (id) { things.push({ t: 'npc', id: id }); });
+    things.forEach(function (o) { act(fork(g), { type: 'act', v: 'examine', o: o }); });
     if (STORY.accuse) {
       var ac = STORY.accuse;
       arr(ac.suspects).forEach(function (who) { arr(ac.hows).forEach(function (h) { arr(ac.whys).forEach(function (w) { act(fork(g), { type: 'accuse', who: who, how: h.id, why: w.id }); }); }); });
@@ -235,6 +298,39 @@ function linesOf(id, opts) {
     probe(r);
     g.events.forEach(function (e) { try { r.add([e]); } catch (x) { return; } probe(r); });
   });
+
+  // ---- 4. a close look at everything the open world put in each place, as the story opens
+  // (and, for a light, lit as well as not): wherever the playthroughs went or did not. Only what
+  // is the same hours later is kept: the time on a clock and the weather through a window change.
+  if (WD && !opts.noProbe) {
+    var g0 = new E.Game(STORY, {});
+    try { g0.add([{ type: 'join', by: 'A', name: 'Aqxa', n: ++n, t: 1 }]); } catch (x) { /* a story that starts otherwise */ }
+    var W0 = g0.world, all = W0 ? Object.keys(W0._things) : [];
+    var look = function (th, id, rid, o, lit, later) {
+      var f = fork(g0), from;
+      f.state.p.A.room = rid;
+      if (later) f.state.tick = (f.state.tick || 0) + 333;
+      if (o.t === 'item' && String(f.state.items[id] || '').indexOf('room:') !== 0) f.state.items[id] = 'room:' + rid;
+      if (lit) { f.state.w.lit = f.state.w.lit || {}; f.state.w.lit[id] = 1; }
+      from = f.log.length;
+      try { f.add([{ type: 'act', v: 'examine', o: o, by: 'A', n: ++n, t: (f.state.t || 0) + 10 }]); } catch (x) { return { f: f, ms: [] }; }
+      return { f: f, ms: f.log.slice(from) };
+    };
+    all.forEach(function (id) {
+      var th = W0._things[id], rid = [].concat(th.o.room)[0], o = { t: g0.story.items[id] ? 'item' : 'feat', id: id };
+      if (!rid || !g0.story.rooms[rid] || !g0.state.p.A || /^(Sky|Body|Mirror)$/.test(th.constructor.name)) return;
+      [false, true].forEach(function (lit) {
+        if (lit && typeof th.lit !== 'function') return;
+        var now = look(th, id, rid, o, lit, false), later = look(th, id, rid, o, lit, true), same = {};
+        later.ms.forEach(function (m) { KV.piecesOf(m, npcs).forEach(function (l) { same[l.text] = 1; }); });
+        now.ms.forEach(function (m) {
+          if (m.doc) { msg(m, 'world', now.f); return; }
+          // (what is on a room's walls is a list of whatever is still there: only the walls themselves)
+          KV.piecesOf(m, npcs).forEach(function (l, i) { if (same[l.text] && !(i > 0 && th.constructor.name === 'Part')) said(m, l, 'world', now.f); });
+        });
+      });
+    });
+  }
   return finish();
 
   function finish() {

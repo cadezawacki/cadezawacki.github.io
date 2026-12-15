@@ -93,7 +93,8 @@ def main():
     ap.add_argument("story"); ap.add_argument("takes")
     ap.add_argument("--out"); ap.add_argument("--only"); ap.add_argument("--jobs", type=int, default=max(1, (os.cpu_count() or 2) // 2))
     a = ap.parse_args()
-    lines = json.loads(subprocess.run(["node", os.path.join(HERE, "script.js"), a.story, "--json"], capture_output=True, text=True, check=True).stdout)
+    # the scripted lines (a script still missing some lines lists those it has)
+    lines = json.loads(subprocess.run(["node", os.path.join(HERE, "script.js"), a.story, "--json"], capture_output=True, text=True).stdout)
     names = names_of(lines)
     only = set(a.only.split(",")) if a.only else None
     take = lambda k: next((p for p in (os.path.join(a.takes, k + e) for e in (".mp3", ".wav", ".flac")) if os.path.exists(p)), os.path.join(a.takes, k + ".mp3"))

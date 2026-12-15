@@ -125,7 +125,7 @@
           tally_slate: { name: 'tally slate', also: 'slate, chalk, tally, slate board, slate of debts', cls: 'Readable', of: 'slate', size: [30, 1, 22], kg: 0.6, owner: 'dorcas',
             desc: 'A school slate hung on a nail behind the bar, covered in Dorcas’s signs and strokes: a fish, a wheel, an eel, and rows of little upright lines with a stroke through every fifth.',
             text: 'Not names: signs. A fish with nine strokes. A hat with four. A pair of scissors with eleven and a cross. Somebody owes Dorcas for eleven pints and has been told so.' },
-          tankard: { name: 'tankard of mild', also: 'tankard, pewter tankard, mild, ale, pint', cls: 'Drink', of: 'beer', size: [10, 10, 14], kg: 0.8, owner: 'dorcas', tags: 'drink', endless: true,
+          tankard: { name: 'tankard of mild', also: 'tankard, pewter tankard, mild, ale, pint', cls: 'Drink', of: 'beer', size: [10, 10, 14], kg: 0.8, owner: 'dorcas', tags: 'drink',
             desc: 'A dented pewter tankard of the Bittern’s mild, drawn and left on the bar, still with a little head on it. Dorcas tops it up from the cask without being asked, as if it were a lamp to be kept burning.',
             taste: 'brown, thin and bitter, with the peat smoke in it like everything else here' },
           doors: { name: 'doors', also: 'door, back door, front door, street door, latch', is: 'door', many: true,
@@ -151,7 +151,7 @@
           chair: { name: 'rush chair', also: 'chair, rush-seated chair', is: 'chair', of: 'wood', size: [42, 40, 85], kg: 4,
             desc: 'A rush-seated chair with one leg shorter than the others, put there for your coat more than for you.' },
           washstand: { name: 'washstand', also: 'wash stand, stand', cls: 'Furniture', of: 'pine', size: [70, 40, 80], kg: 14,
-            desc: 'A painted pine washstand with a marble top gone yellow. On it, a jug with a crack across it and a basin to match. A towel hangs from the rail.' },
+            desc: 'A painted pine washstand with a marble top gone yellow. On it, [[jug=a jug with a crack across it; basin=a basin to match|nothing now]]. [[towel|A towel hangs from the rail.]]' },
           jug: { name: 'water jug', also: 'jug, ewer, cracked jug, crack', cls: 'Container', of: 'ceramic', size: [16, 16, 26], kg: 1.4, holds: 2,
             desc: 'A white ironstone jug with a hair-fine crack running across it from lip to foot, mended with nothing but hope. There is an inch of water in it, with a skin of ice.',
             feel: 'glazed ironstone, and the crack catching your nail',
@@ -232,7 +232,7 @@
             desc: 'Half a cottage loaf in a checked napkin on the window ledge, the minister’s supper, with a knife beside it and not much taken. Plain baker’s bread, bought, unstamped. He has been too busy writing against bread to eat any.',
             eat: 'You tear off a piece of the minister’s bread. It is yesterday’s, and dry, and perfectly ordinary, and you feel watched while you eat it.' },
           reading_glass: { name: 'reading glass', also: 'magnifying glass, lens, magnifier, glass', is: 'magnifying glass', owner: 'mallory',
-            desc: 'A round reading glass with a horn handle, lying on the window ledge by the inkwell: the minister’s eyes are going, from twenty years of fen winters and small print, and he will not admit it.' },
+            desc: 'A round reading glass with a horn handle, lying on the window ledge[[inkwell| by the inkwell]]: the minister’s eyes are going, from twenty years of fen winters and small print, and he will not admit it.' },
           chapel_notice: { name: 'chapel notice', also: 'notice, card of services, services, times', cls: 'Readable', of: 'card', size: [30, 0.3, 40], kg: 0.05, take: false,
             fixedText: 'It is tacked up firmly, four tacks to a corner, by someone who expected opposition.',
             desc: 'A printed card tacked inside the door, the corners curling from the damp.',
@@ -253,7 +253,7 @@
           mantelpiece: { name: 'mantelpiece', also: 'mantel, mantelshelf, chimneypiece, fireplace, grate', cls: 'Fixture', of: 'marble', size: [180, 30, 120], kg: 400,
             desc: 'A white marble chimneypiece with a cold, swept grate under it: no fire in a room where the dead are laid. On the shelf, the stopped gilt clock between two black-draped candlesticks with no candles in them.' },
           side_table: { name: 'side table', also: 'little table, table, pier table', cls: 'Furniture', of: 'wood', size: [90, 45, 75], kg: 14,
-            desc: 'A little mahogany side table against the wall, with the stopped traveling clock on it, a silver salver of mourning cards, and a ring on the polish where somebody once put down a wet glass and was told about it.' },
+            desc: 'A little mahogany side table against the wall, with [[=the stopped traveling clock on it; mourning_cards=a silver salver of mourning cards; =a ring on the polish where somebody once put down a wet glass and was told about it]].' },
           mourning_cards: { name: 'mourning cards', also: 'cards, card, memorial cards, black-edged cards, salver', cls: 'Readable', of: 'card', size: [11, 7, 1], kg: 0.05, many: true, owner: 'ashdown',
             desc: 'A little stack of mourning cards on a silver salver, edged in black a finger deep, every one addressed in the same strong, upright, impatient hand.',
             text: 'In Affectionate Remembrance of AUBREY ASHDOWN, only son of Roland and Honora Ashdown, of Ashdown Hall in the parish of Hask, who departed this life December 18th, 1893, in the twenty-first year of his age. “In the midst of life we are in death.”' },
@@ -298,8 +298,8 @@
         smell: 'gun oil, ink, cold ashes and brandy nobody has drunk',
         things: {
           rent_books: { name: 'rent books', also: 'books, rent book, rent rolls', cls: 'Readable', of: 'paper', size: [22, 4, 32], kg: 1.4, many: true, owner: 'ashdown', take: false,
-            fixedText: 'They are held down by the paperweight, and the squire knows to the inch where he left them.',
-            desc: 'A pile of long narrow rent books under the glass paperweight, their spines lettered in faded gold: HASK LEVEL, 1880 to 1893.',
+            fixedText: '[[paperweight|They are held down by the paperweight, and the squire knows|The squire knows]] to the inch where he left them.',
+            desc: 'A pile of long narrow rent books[[paperweight| under the glass paperweight]], their spines lettered in faded gold: HASK LEVEL, 1880 to 1893.',
             text: 'Farms, tenants and half-years in a clerk’s copperplate, and every column ruled off and paid. Low Farm. Fowl Holme. Starve Acre. Ashdown is a careful landlord, and his tenants are careful to pay him.' },
           study_door: { name: 'study door', also: 'door, doorway', is: 'door', of: 'oak',
             desc: 'A heavy oak door with a good brass lock, the kind that is meant to be used. The stand with the coat stands just inside it.' },
@@ -682,37 +682,37 @@
         dislikes: 'tobacco spirits',
         smell: 'peat smoke, yeast and salt',
         height: 'about your own height, and a good deal broader',
-        self: 'Dorcas says she was born in this house, under that very beam, and has never slept a night anywhere else, and doesn’t mean to start. Her father kept the Bittern, and his before him. That is all there is to know about Dorcas Hobb, she says, and more than most people ask.',
-        weather: 'Dorcas doesn’t look at the window. She says it’ll freeze tonight, and the dyke will hold, and she’s known worse, and that is her opinion of the weather.',
+        self: '@dorcas: Born in this house, under that very beam, and never slept a night anywhere else, and I don’t mean to start. My father kept the Bittern, and his before him. That’s all there is to know about Dorcas Hobb, and more than most people ask.',
+        weather: '@dorcas: It’ll freeze tonight. The dyke will hold. I’ve known worse.\nThat is her opinion of the weather.',
         knows: {
-          mallory: 'Dorcas says the minister is a good man, as far as it goes, which is to the edge of his own pulpit. He wants her to stop selling beer and start selling lemonade. She has told him where she will sell lemonade.',
-          ashdown: 'Dorcas says the squire owns every field you can see from her roof and most you can’t, and the Bittern pays him rent at Lady Day and Michaelmas, and that is all she has to say about the squire, thank you.',
-          honora: 'Something in Dorcas’s face goes gentler. Mrs. Ashdown came to Hask a bride, she says, from Wendmouth, and never once got the fen into her bones, and has been cold ever since. She was good to the boy. She’d sit up with him when he had the croup.',
-          tobit: 'Dorcas says Tobit Loam has drunk his pint by that fire every Saturday night for forty years and said perhaps a hundred words in all of them, and she wouldn’t have a word of it different.',
-          tansy: 'Dorcas says the child is worth ten of anybody in Hask, and twelve years old, and has nobody now, and if you want to know what Dorcas thinks of the parish, ask her what the parish means to do about Tansy.'
+          mallory: '@dorcas: The minister’s a good man, as far as it goes, and it goes to the edge of his own pulpit. He wants me to stop selling beer and start selling lemonade. I’ve told him where I’ll sell lemonade.',
+          ashdown: '@dorcas: The squire owns every field you can see from my roof, and most you can’t. The Bittern pays him rent at Lady Day and Michaelmas. And that’s all I have to say about the squire, thank you.',
+          honora: 'Something in Dorcas’s face goes gentler.\n@dorcas: Mrs. Ashdown came to Hask a bride, from Wendmouth, and never once got the fen into her bones. She’s been cold ever since. She was good to the boy. She’d sit up with him when he had the croup.',
+          tobit: '@dorcas: Tobit Loam’s drunk his pint by that fire every Saturday night for forty years, and said maybe a hundred words in all of them. I wouldn’t have a word of it different.',
+          tansy: '@dorcas: That child’s worth ten of anybody in Hask. Twelve years old, and nobody now. If you want to know what I think of the parish, ask me what the parish means to do about Tansy.'
         },
         gift: {
-          w_chapel_violet: { say: 'Dorcas looks at the pressed flower in her palm a long while. She says she hasn’t had a flower given her since she was a girl, and that was a turnip-flower, and a joke. She puts it carefully between the pages of the almanac on the shelf behind the bar.', att: 15 },
-          w_inn_marble: { say: 'Dorcas turns the marble to the firelight. She says it’s the child’s, the one with the red twist, that she won off the Purkiss boy, and has been looking for all week. She’ll keep it for her. She seems glad to have something to keep for her.', att: 12 },
+          w_chapel_violet: { say: 'Dorcas looks at the pressed flower in her palm a long while.\n@dorcas: I haven’t had a flower given me since I was a girl. And that was a turnip-flower, and a joke.\nShe puts it carefully between the pages of the almanac on the shelf behind the bar.', att: 15 },
+          w_inn_marble: { say: 'Dorcas turns the marble to the firelight.\n@dorcas: That’s the child’s. The one with the red twist, that she won off the Purkiss boy. She’s been looking for it all week. I’ll keep it for her.\nShe seems glad to have something to keep for her.', att: 12 },
           w_room_farthing: { say: 'Dorcas bites the farthing, out of habit, and drops it in the till without a word. Then she pushes a heel of cheese across the bar at you, which is a better return than a farthing has any right to.', att: 6 },
-          tobacco: { say: 'Dorcas looks at it as if it might bite. Not in her house, she says. Her father smoked a clay till his lungs went, and she had the nursing of him. She gives it back.', att: -3, keep: false },
+          tobacco: { say: 'Dorcas looks at it as if it might bite.\n@dorcas: Not in my house. My father smoked a clay till his lungs went, and I had the nursing of him.\nShe gives it back.', att: -3, keep: false },
           '*': { say: 'Dorcas takes it, looks at it, and puts it on the shelf behind the bar between a jar of pickled eggs and the almanac, where it will stay till Doomsday.', att: 2 }
         },
         react: {
-          thank: 'Dorcas says it’s nothing, and means it, and goes on wiping the bar.',
+          thank: '@dorcas: It’s nothing.\nShe means it, and goes on wiping the bar.',
           compliment: 'Dorcas looks at you over the bar as if you had tried to pass a bad shilling. But she tops up your tankard.',
           insult: 'Dorcas puts both hands flat on the bar and looks at you until you wish you hadn’t.'
         },
         topics: {
-          bittern: { label: 'The Bittern', nouns: 'bittern, inn, tavern, alehouse, taproom, beer, mild, ale, sign', say: 'Dorcas says the Bittern is named for the bird in the reeds, that booms all spring like a cow in a well, and that her grandfather painted the sign himself, which is why the bird on it looks like a goose with a grievance. Three hundred years there’s been a drink to be had on this spot. The squire’s family has been here two hundred.' },
-          cat: { label: 'The cat', nouns: 'cat, tabby, puss, mouser, kitten', say: 'Dorcas says the cat is called Jezebel, on account of her morals, and is the best mouser in the fen, and sleeps on the hearth in the day and goes about her business at night, and has never once let Dorcas pick her up. They understand one another.' },
-          supper: { label: 'Supper', nouns: 'supper, food, dinner, hungry, eat, eel pie, pie, cheese', say: 'Dorcas says supper is at six and it is eel pie, because it is always eel pie, because Tobit Loam pays his slate in eels. There’s cheese on the bar if you can’t wait, and bread if you ask, and she’ll thank you not to ask what is in the pie.' },
-          causeway: { label: 'The causeway', nouns: 'causeway, carrier, cart, road, wendmouth, way out, leaving', say: 'Dorcas says the carrier comes out from Wendmouth on Tuesdays and Fridays, and not at all between Christmas Eve and St. Stephen’s Day, so you are here till then whatever you find. When the water comes over the causeway you go by the posts, and if you can’t see the posts you don’t go.' },
-          temperance: { label: 'The temperance pledge', nouns: 'temperance, pledge, teetotal, lemonade, sobriety', say: 'Dorcas says the minister has had half the chapel sign the pledge, and the half that signed it drink in her back kitchen instead of her front room, and the minister knows it, and she knows he knows it, and they are both of them too stubborn to say so.' },
+          bittern: { label: 'The Bittern', nouns: 'bittern, inn, tavern, alehouse, taproom, beer, mild, ale, sign', say: '@dorcas: The Bittern’s named for the bird in the reeds, that booms all spring like a cow in a well. My grandfather painted the sign himself, which is why the bird on it looks like a goose with a grievance. Three hundred years there’s been a drink to be had on this spot. The squire’s family’s been here two hundred.' },
+          cat: { label: 'The cat', nouns: 'cat, tabby, puss, mouser, kitten, jezebel', say: '@dorcas: She’s called Jezebel, on account of her morals. Best mouser in the fen. Sleeps on the hearth in the day and goes about her business at night, and she’s never once let me pick her up. We understand one another.' },
+          supper: { label: 'Supper', nouns: 'supper, food, dinner, hungry, eat, eel pie, pie, cheese', say: '@dorcas: Supper’s at six, and it’s eel pie, because it’s always eel pie, because Tobit Loam pays his slate in eels. There’s cheese on the bar if you can’t wait, and bread if you ask. And I’ll thank you not to ask what’s in the pie.' },
+          causeway: { label: 'The causeway', nouns: 'causeway, carrier, cart, road, wendmouth, way out, leaving', say: '@dorcas: The carrier comes out from Wendmouth on Tuesdays and Fridays, and not at all between Christmas Eve and St. Stephen’s Day. So you’re here till then, whatever you find. When the water comes over the causeway you go by the posts. And if you can’t see the posts, you don’t go.' },
+          temperance: { label: 'The temperance pledge', nouns: 'temperance, pledge, teetotal, lemonade, sobriety', say: '@dorcas: The minister’s had half the chapel sign the pledge. And the half that signed it drink in my back kitchen instead of my front room. He knows it, and I know he knows it, and we’re both of us too stubborn to say so.' },
           husband: { label: 'Mr. Hobb', nouns: 'husband, mr hobb, will hobb, married, widow, wedding', secret: 1,
-            deflect: 'Dorcas says that’s nobody’s business, and finds a glass that needs drying very thoroughly.',
-            say: 'Dorcas is quiet for a while. Then she says there was a Will Hobb, once, and he was a fool for skating, and the winter of seventy-nine he went out on the wash to race the Wendmouth men, and the ice was rotten under the bridge. They had him out by noon. She laid him out herself, on that table, and Absalom ate for him, and she has never been on the ice since nor let anyone tell her it will hold.' },
-          sampler: { label: 'The sampler upstairs', nouns: 'sampler, needlework, cross-stitch, thou god seest me, embroidery', say: 'Dorcas snorts. She says she stitched that when she was ten, and was made to unpick the G three times, and has never held a needle since except to sew a man into his shroud. Thou God seest me. She says she put it up there so the lodgers would mind themselves. It doesn’t work.' }
+            deflect: '@dorcas: That’s nobody’s business.\nShe finds a glass that needs drying very thoroughly.',
+            say: 'Dorcas is quiet for a while.\n@dorcas: There was a Will Hobb, once. He was a fool for skating. The winter of seventy-nine he went out on the wash to race the Wendmouth men, and the ice was rotten under the bridge. They had him out by noon. I laid him out myself, on that table, and Absalom ate for him. I’ve never been on the ice since, nor let anyone tell me it’ll hold.' },
+          sampler: { label: 'The sampler upstairs', nouns: 'sampler, needlework, cross-stitch, thou god seest me, embroidery', say: 'Dorcas snorts.\n@dorcas: I stitched that when I was ten, and was made to unpick the G three times, and I’ve never held a needle since except to sew a man into his shroud. Thou God seest me. I put it up there so the lodgers would mind themselves. It doesn’t work.' }
         }
       },
 
@@ -723,39 +723,39 @@
         dislikes: 'beer spirits tobacco cards',
         smell: 'coal smoke, ink and carbolic soap',
         height: 'a little taller than you, if he stood up straight, which he doesn’t',
-        self: 'Mr. Mallory says he was born in Leeds, the son of a wool-sorter, and saved at a revival at fifteen, and sent to Hask at twenty by the Connexion as a punishment, he suspects, for being too zealous. He has been here twenty years. He has not stopped being zealous.',
-        weather: 'Mr. Mallory says he has stopped noticing the weather. The fen has only the one sort, he says, and it is the sort that gets into a man’s chest.',
+        self: '@mallory: I was born in Leeds, the son of a wool-sorter. I was saved at a revival at fifteen, and sent to Hask at twenty by the Connexion — as a punishment, I suspect, for being too zealous. I have been here twenty years.\nHe has not stopped being zealous.',
+        weather: '@mallory: I have stopped noticing the weather. The fen has only the one sort, and it is the sort that gets into a man’s chest.',
         knows: {
-          dorcas: 'Mr. Mallory says Mrs. Hobb sells drink and salt to the parish, and he could forgive her the one if she would stop selling the other for superstitious uses. She is, he adds with some difficulty, a kind woman. It makes her harder to argue with.',
-          ashdown: 'Mr. Mallory says the squire is a patron of the chapel, and a generous one, and a man of very few words, and most of those are about drainage.',
-          honora: 'Mr. Mallory says Mrs. Ashdown is church, not chapel, and there has been no church in Hask since sixty-eight, so she has gone without; she would not come to him, and he does not blame her. She sends the chapel blankets every Christmas, unsigned. He knows the hand.',
-          tobit: 'Mr. Mallory says Tobit Loam has never set foot in the chapel and never will, and once told him so in words he will not repeat, and is in his own way the most honest man in the parish.',
-          tansy: 'Mr. Mallory says the child should be in a school, or in service, or anywhere on God’s earth but where she is. He offered to take her into the Sunday school. She bit him.'
+          dorcas: '@mallory: Mrs. Hobb sells drink and salt to the parish. I could forgive her the one, if she would stop selling the other for superstitious uses.\nHe finds the next words with some difficulty.\n@mallory: She is a kind woman. It makes her harder to argue with.',
+          ashdown: '@mallory: The squire is a patron of the chapel, and a generous one. A man of very few words, and most of those are about drainage.',
+          honora: '@mallory: Mrs. Ashdown is church, not chapel, and there has been no church in Hask since sixty-eight, so she has gone without. She would not come to me, and I do not blame her. She sends the chapel blankets every Christmas, unsigned. I know the hand.',
+          tobit: '@mallory: Tobit Loam has never set foot in the chapel, and never will. He once told me so, in words I will not repeat. He is, in his own way, the most honest man in the parish.',
+          tansy: '@mallory: That child should be in a school, or in service, or anywhere on God’s earth but where she is. I offered to take her into the Sunday school. She bit me.'
         },
         gift: {
-          w_chapel_violet: { say: 'Mr. Mallory takes the pressed violet from you and goes quite white, and then quite still. He says, after a while, that he had wondered where it went. He puts it inside his coat, against his chest, and thanks you, and does not explain, and you find you do not need him to.', att: 25 },
-          hymn: { say: 'Mr. Mallory thanks you, a little dryly, for returning the chapel’s property to the chapel.', att: 2 },
-          beer: { say: 'Mr. Mallory looks at the tankard as if you had offered him a snake, and says, quite gently, that he has signed the pledge, and that you might consider it yourself.', att: -4, keep: false },
+          w_chapel_violet: { say: 'Mr. Mallory takes the pressed violet from you and goes quite white, and then quite still. It is a while before he speaks.\n@mallory: I had wondered where it went. Thank you.\nHe puts it inside his coat, against his chest, and does not explain, and you find you do not need him to.', att: 25 },
+          hymn: { say: 'Mr. Mallory’s thanks are a little dry.\n@mallory: Thank you for returning the chapel’s property to the chapel.', att: 2 },
+          beer: { say: 'Mr. Mallory looks at the tankard as if you had offered him a snake. When he speaks, it is quite gently.\n@mallory: I have signed the pledge. You might consider it yourself.', att: -4, keep: false },
           spirits: { say: 'Mr. Mallory declines, with a look that will be in next Sunday’s sermon.', att: -4, keep: false },
-          tobacco: { say: 'Mr. Mallory says he does not, thank you, and that you oughtn’t either.', att: -2, keep: false },
+          tobacco: { say: '@mallory: I do not, thank you. And you oughtn’t either.', att: -2, keep: false },
           bread: { say: 'Mr. Mallory looks at the bread in your hands a long moment before he takes it, and when he does, he holds it like something that might go off.', att: 1 },
           '*': { say: 'Mr. Mallory accepts it with the air of a man who receives a great many small gifts from his congregation and finds a use for all of them, usually at the Christmas bazaar.', att: 2 }
         },
         react: {
-          thank: 'Mr. Mallory says thanks are due to God, not to him, and looks pleased all the same.',
-          compliment: 'Mr. Mallory says vanity is a snare, and colors to the ears.',
-          insult: 'Mr. Mallory says he will pray for you, and plainly means to, at length, and aloud.',
+          thank: '@mallory: Thanks are due to God, not to me.\nHe looks pleased all the same.',
+          compliment: '@mallory: Vanity is a snare.\nHe colors to the ears.',
+          insult: '@mallory: I shall pray for you.\nHe plainly means to, at length, and aloud.',
           hug: 'Mr. Mallory goes rigid as a lamppost and pats you twice between the shoulder blades, like a man putting out a small fire.'
         },
         topics: {
-          sermon: { label: 'His sermon', nouns: 'sermon, sermons, preaching, devils loaf, sunday, writing', say: 'Mr. Mallory says Sunday’s sermon is on the Devil’s Loaf, and has been for three Sundays, and he cannot get it right. He reads you a paragraph. It is very angry and very well made, and it is mostly about bread.' },
-          temperance: { label: 'Temperance', nouns: 'temperance, pledge, teetotal, drink, beer, ale, public house, gin', say: 'Mr. Mallory says he has a hundred and four names on the pledge, which is every grown soul in the chapel but two. The Bittern, he says, is the other church of Hask, and better attended.' },
-          revival: { label: 'Hymns and revivals', nouns: 'hymns, hymn books, sankey, moody, revival, harmonium, sacred songs, singing', say: 'Mr. Mallory says he heard Mr. Moody preach in Leeds in seventy-five and Mr. Sankey sing, and has never been the same man since, and that the harmonium is the only luxury he allows the chapel. It wheezes in the cold. So does he.' },
-          building: { label: 'The chapel', nouns: 'chapel, building, brick, high ground, bricks, 1870, foundation', say: 'Mr. Mallory says the chapel was built in seventy, two years after the water, of brick brought from Wendmouth by barge, on the only ground in Hask that never flooded. When they laid the foundation they found nothing under it but clay, all the way down. He took it, he says, as a sign.' },
-          school: { label: 'The Sunday school', nouns: 'sunday school, school, scholars, children, lessons', say: 'Mr. Mallory says there are eleven children in his Sunday school and they can all read the Gospel of Mark, which is more than their parents can. He is not sure the parents have forgiven him.' },
+          sermon: { label: 'His sermon', nouns: 'sermon, sermons, preaching, devils loaf, sunday, writing', say: '@mallory: Sunday’s sermon is on the Devil’s Loaf. It has been for three Sundays, and I cannot get it right.\nHe reads you a paragraph. It is very angry and very well made, and it is mostly about bread.' },
+          temperance: { label: 'Temperance', nouns: 'temperance, pledge, teetotal, drink, beer, ale, public house, gin', say: '@mallory: I have a hundred and four names on the pledge. That is every grown soul in the chapel but two. The Bittern is the other church of Hask, and better attended.' },
+          revival: { label: 'Hymns and revivals', nouns: 'hymns, hymn books, sankey, moody, revival, harmonium, sacred songs, singing', say: '@mallory: I heard Mr. Moody preach in Leeds in seventy-five, and Mr. Sankey sing, and I have never been the same man since. The harmonium is the only luxury I allow the chapel.\nIt wheezes in the cold. So does he.' },
+          building: { label: 'The chapel', nouns: 'chapel, building, brick, high ground, bricks, 1870, foundation', say: '@mallory: The chapel was built in seventy, two years after the water, of brick brought from Wendmouth by barge, on the only ground in Hask that never flooded. When they laid the foundation they found nothing under it but clay, all the way down. I took it as a sign.' },
+          school: { label: 'The Sunday school', nouns: 'sunday school, school, scholars, children, lessons', say: '@mallory: There are eleven children in my Sunday school, and they can all read the Gospel of Mark, which is more than their parents can. I am not sure the parents have forgiven me.' },
           wife: { label: 'His wife', nouns: 'wife, ruth, married, widower, mrs mallory', secret: 1,
-            deflect: 'Mr. Mallory says that is a private matter, and looks down at his desk, and stays looking at it.',
-            say: 'Mr. Mallory says her name was Ruth, and she came with him to Hask, and the fen ague took her the first winter. She is buried at Wendmouth, in her father’s churchyard; he would not put her on the island. He picked violets for her in the spring of seventy-four, he says, on the bank by the chapel, the only violets he has ever seen in Hask. Then he stops talking about it altogether.' }
+            deflect: '@mallory: That is a private matter.\nHe looks down at his desk, and stays looking at it.',
+            say: '@mallory: Her name was Ruth. She came with me to Hask, and the fen ague took her the first winter. She is buried at Wendmouth, in her father’s churchyard; I would not put her on the island. I picked violets for her in the spring of seventy-four, on the bank by the chapel. The only violets I have ever seen in Hask.\nThen he stops talking about it altogether.' }
         }
       },
 
@@ -766,20 +766,20 @@
         dislikes: 'book toy flower',
         smell: 'cigar smoke, bay rum and black broadcloth',
         height: 'half a head taller than you, and broad with it',
-        self: 'The squire says he is Roland Ashdown, of Ashdown Hall, a justice of the peace, a member of the Hask Level drainage commission, and a bereaved father, and that any one of those ought to be enough to spare him the questions of a clerk.',
-        weather: 'The squire glances at the curtains. He says the glass is falling, and the frost will hold through Christmas, and the ground on the island will be hard to dig. Then he says nothing more.',
+        self: '@ashdown: I am Roland Ashdown, of Ashdown Hall. A justice of the peace, a member of the Hask Level drainage commission, and a bereaved father. Any one of those ought to be enough to spare me the questions of a clerk.',
+        weather: '@ashdown: The glass is falling. The frost will hold through Christmas. The ground on the island will be hard to dig.\nThen he is silent.',
         knows: {
-          dorcas: 'The squire says Mrs. Hobb keeps a decent house and pays her rent and sells salt to the parish, and is, he understands, a source of a great deal of talk. He does not listen to talk.',
-          mallory: 'The squire says Mr. Mallory keeps the laborers sober and in chapel on Sundays, and is worth every brick the Hall gave him for it.',
-          honora: 'The squire looks toward his wife, at the head of the trestle, and away. He says Mrs. Ashdown is not well, and is not to be troubled, and he will thank you to remember it.',
-          tobit: 'The squire says Loam is a good man with eels and a weir, and found his son, and has been seen right for it. That is all there is to say about Loam.',
-          tansy: 'The squire says the child is a pauper on the parish, and that the custom of Hask will be followed at his son’s wake whatever the minister preaches, and that she will be paid.'
+          dorcas: '@ashdown: Mrs. Hobb keeps a decent house, and pays her rent, and sells salt to the parish. She is, I understand, a source of a great deal of talk. I do not listen to talk.',
+          mallory: '@ashdown: Mr. Mallory keeps the laborers sober, and in chapel on Sundays. He is worth every brick the Hall gave him for it.',
+          honora: 'The squire looks toward his wife, at the head of the trestle, and away.\n@ashdown: Mrs. Ashdown is not well, and is not to be troubled. I will thank you to remember it.',
+          tobit: '@ashdown: Loam is a good man with eels and a weir. He found my son, and he has been seen right for it. That is all there is to say about Loam.',
+          tansy: '@ashdown: The child is a pauper on the parish. The custom of Hask will be followed at my son’s wake, whatever the minister preaches. She will be paid.'
         },
         gift: {
           w_study_lead_soldier: { say: 'The squire takes the little lead soldier from your palm and looks at it for a long time, turning it over with one thick finger. Then he puts it in his waistcoat pocket, very carefully, and turns his back on you, and stands like that until you go away.', att: 4 },
           tobacco: { say: 'The squire takes it with a short nod, the way he would take a hat from a servant.', att: 3 },
           beer: { say: 'The squire looks at the tankard and then at you, and does not take it. He does not drink at the Bittern. He does not drink at all, this week.', att: -2, keep: false },
-          book: { say: 'The squire does not take it. He says he has no time for reading this week.', att: -1, keep: false },
+          book: { say: 'The squire does not take it.\n@ashdown: I have no time for reading this week.', att: -1, keep: false },
           '*': { say: 'The squire does not put out his hand. You find you have put it away again.', att: 0, keep: false }
         },
         react: {
@@ -790,14 +790,14 @@
           smile: 'The squire does not smile back. You doubt he has, this year.'
         },
         topics: {
-          level: { label: 'Hask Level', nouns: 'level, hask level, land, fields, acres, estate, farms, rents, drainage', say: 'The squire says his grandfather drained the Level, a thousand acres of the best black land in the county, and his father held it, and he has held it, against the water and the price of corn and the Wendmouth banks. He says it as if he were reading it off a stone.' },
-          court: { label: 'The Consistory Court', nouns: 'court, consistory, consistory court, bishop, apparitor, wendmouth court, clerk', say: 'The squire says the Court at Wendmouth has not troubled itself with Hask for twenty-five years, not when the church went under, not when the parish buried its dead in a field, and he cannot think why it has found the time now. He waits, as if you might tell him.' },
-          shooting: { label: 'Shooting', nouns: 'shooting, guns, wildfowl, duck, ducks, punt gun, gun', say: 'The squire says there is no better duck shooting in England than on the wash in a hard January, and he has shot it every winter of his life. He took his son out once, when the boy was ten. The boy did not care for it. He does not say anything more about that.' },
-          portrait: { label: 'The family portrait', nouns: 'portrait, painting, picture, sailor suit, hoop', say: 'The squire looks at the portrait on the wall and says it was painted in eighty-three, by a man from Wendmouth who charged forty guineas and made his wife look sad and his son look sly. He has never liked it. He has never taken it down.' },
-          hall: { label: 'Ashdown Hall', nouns: 'ashdown hall, house, family, ancestors, built, 1790', say: 'The squire says the Hall was built in 1790 by his great-grandfather on the only rise in the parish save the one the chapel stands on, and has never had water in its cellars, and never will.' },
+          level: { label: 'Hask Level', nouns: 'level, hask level, land, fields, acres, estate, farms, rents, drainage', say: '@ashdown: My grandfather drained the Level. A thousand acres of the best black land in the county. My father held it, and I have held it, against the water and the price of corn and the Wendmouth banks.\nHe says it as if he were reading it off a stone.' },
+          court: { label: 'The Consistory Court', nouns: 'court, consistory, consistory court, bishop, apparitor, wendmouth court, clerk', say: '@ashdown: The Court at Wendmouth has not troubled itself with Hask for twenty-five years. Not when the church went under. Not when the parish buried its dead in a field. I cannot think why it has found the time now.\nHe waits, as if you might tell him.' },
+          shooting: { label: 'Shooting', nouns: 'shooting, guns, wildfowl, duck, ducks, punt gun, gun', say: '@ashdown: There is no better duck shooting in England than on the wash in a hard January. I have shot it every winter of my life. I took my son out once, when the boy was ten. The boy did not care for it.\nHe does not say anything more about that.' },
+          portrait: { label: 'The family portrait', nouns: 'portrait, painting, picture, sailor suit, hoop', say: 'The squire looks at the portrait on the wall.\n@ashdown: Painted in eighty-three, by a man from Wendmouth who charged forty guineas and made my wife look sad and my son look sly. I have never liked it.\nHe has never taken it down.' },
+          hall: { label: 'Ashdown Hall', nouns: 'ashdown hall, house, family, ancestors, built, 1790', say: '@ashdown: The Hall was built in 1790 by my great-grandfather, on the only rise in the parish save the one the chapel stands on. It has never had water in its cellars, and it never will.' },
           boyhood: { label: 'Aubrey as a boy', nouns: 'boyhood, childhood, little boy, toy soldiers, soldiers, toys, when he was small', secret: 1,
-            deflect: 'The squire’s face closes like a door. He says that is not a subject for a clerk.',
-            say: 'For a moment the squire says nothing. Then he says the boy used to play on the floor of the study while he did the accounts, with a box of lead soldiers, quite silently, for hours. He says he used to like the sound of it. He does not say anything else, and you do not ask.' }
+            deflect: 'The squire’s face closes like a door.\n@ashdown: That is not a subject for a clerk.',
+            say: 'For a moment the squire says nothing.\n@ashdown: The boy used to play on the floor of the study while I did the accounts. With a box of lead soldiers. Quite silently, for hours. I used to like the sound of it.\nHe does not say anything else, and you do not ask.' }
         }
       },
 
@@ -808,36 +808,36 @@
         dislikes: 'tobacco spirits',
         smell: 'violet scent, black silk and sleeplessness',
         height: 'a head shorter than you, and very straight',
-        self: 'Mrs. Ashdown says she was Honora Gale, a canon’s daughter from the Close at Wendmouth, and came to Hask a bride, and has been cold ever since. She says it without complaint, the way she might tell you the time.',
-        weather: 'Mrs. Ashdown looks at the drawn curtains as if she could see through them. She says it is the same as always. It is always the same here.',
+        self: '@honora: I was Honora Gale, a canon’s daughter, from the Close at Wendmouth. I came to Hask a bride, and I have been cold ever since.\nShe says it without complaint, the way she might tell you the time.',
+        weather: 'Her eyes stay on the drawn curtains, as if she could see through them.\n@honora: It’s the same as always. It is always the same here.',
         knows: {
-          dorcas: 'Mrs. Ashdown says Mrs. Hobb sent up soup on Tuesday, with her own hands, and did not come in, and did not need to. She says that is the kindest thing anyone in Hask has done.',
-          mallory: 'Mrs. Ashdown says Mr. Mallory means well, and is very loud about it. Aubrey used to go and talk to him. She does not know what about.',
-          ashdown: 'Mrs. Ashdown looks at her husband’s back for a long moment. She says Roland has not wept, not once, and she thinks he has forgotten how. She says it as if it frightened her.',
-          tobit: 'Mrs. Ashdown says Tobit Loam pulled Aubrey out of the river at the weir when he was fourteen, and she gave him five pounds, and he gave it back. She has never understood that, and has always been grateful for it.',
-          tansy: 'Mrs. Ashdown says she sent the child a warm cloak, and it came back. She says she does not blame her. She says she should like, very much, to be forgiven by somebody.'
+          dorcas: '@honora: Mrs. Hobb sent up soup on Tuesday, with her own hands, and didn’t come in, and didn’t need to. That is the kindest thing anyone in Hask has done.',
+          mallory: '@honora: Mr. Mallory means well, and is very loud about it. Aubrey used to go and talk to him. I don’t know what about.',
+          ashdown: 'Mrs. Ashdown looks at her husband’s back for a long moment.\n@honora: Roland has not wept. Not once. I think he has forgotten how.\nShe says it as if it frightened her.',
+          tobit: '@honora: Tobit Loam pulled Aubrey out of the river at the weir when he was fourteen. I gave him five pounds, and he gave it back. I have never understood that, and I have always been grateful for it.',
+          tansy: '@honora: I sent the child a warm cloak, and it came back. I don’t blame her. I should like, very much, to be forgiven by somebody.'
         },
         gift: {
-          w_study_lead_soldier: { say: 'Mrs. Ashdown takes the little lead soldier in both hands, and closes them over it, and holds them to her mouth. She says she knows where you found it. She says he cried for a week when it went. She does not let go of it while you are there.', att: 30 },
-          flower: { say: 'Mrs. Ashdown takes the flower and lays it, very carefully, on the black silk of her lap. She thanks you.', att: 12 },
-          w_island_red_mitten: { say: 'Mrs. Ashdown holds the little red mitten a long while. She says she will see it goes to a child who needs it. Her voice nearly holds.', att: 8 },
-          '*': { say: 'Mrs. Ashdown thanks you, absently, and sets it down by her chair, and turns back to her son.', att: 2 }
+          w_study_lead_soldier: { say: 'Mrs. Ashdown takes the little lead soldier in both hands, and closes them over it, and holds them to her mouth.\n@honora: I know where you found it. He cried for a week when it went.\nShe does not let go of it while you are there.', att: 30 },
+          flower: { say: 'Mrs. Ashdown takes the flower and lays it, very carefully, on the black silk of her lap.\n@honora: Thank you.', att: 12 },
+          w_island_red_mitten: { say: 'Mrs. Ashdown holds the little red mitten a long while.\n@honora: I’ll see it goes to a child who needs it.\nHer voice nearly holds.', att: 8 },
+          '*': { say: '@honora: Thank you.\nShe sets it down by her chair, absently, and turns back to her son.', att: 2 }
         },
         react: {
-          thank: 'Mrs. Ashdown says it is she who should be thanking you, for sitting with him.',
-          compliment: 'Mrs. Ashdown looks at you as if from a long way off, and says that is kind.',
+          thank: '@honora: It is I who should be thanking you. For sitting with him.',
+          compliment: 'Mrs. Ashdown looks at you as if from a long way off.\n@honora: That is kind.',
           insult: 'Mrs. Ashdown says nothing at all. She has had worse said to her in this room, and recently.',
           hug: 'Mrs. Ashdown is very still in your arms, like a bird held in the hand, and then she puts her own hand up and touches your sleeve, once.'
         },
         topics: {
-          locket: { label: 'Her locket', nouns: 'locket, necklace, hair, curl', say: 'Mrs. Ashdown opens the locket at her throat for you. Inside, under glass, a curl of very fair hair, tied with white silk. Aubrey’s, she says, cut when he was three. It has not changed color at all.' },
-          cold: { label: 'Aubrey and the cold', nouns: 'cold, warm, garden, blue, winters', say: 'Mrs. Ashdown says Aubrey was always cold, from a baby. He would come in from the garden blue to the lips and swear he was warm as toast. She used to warm his hands between hers. She looks at his hands on his breast, and does not say anything else.' },
-          mourning: { label: 'Her mourning', nouns: 'mourning, crape, widow’s cap, widows cap, cap, black silk, black', say: 'Mrs. Ashdown touches the widow’s cap on her head. She says she put it on on Tuesday without thinking, and when she saw herself in the glass she knew it was wrong, and she found she could not take it off. Then they covered the glass.' },
-          wendmouth: { label: 'Wendmouth', nouns: 'wendmouth, the close, cathedral, canon, girlhood, father, home', say: 'Mrs. Ashdown says she grew up in the Close at Wendmouth, with a cathedral at the bottom of the garden and bells eight times a day, and came to a parish where there were no bells at all, and has not slept properly since. She says that was a joke. She does not smile.' },
-          lilies: { label: 'The lilies', nouns: 'lilies, lily, flowers, hothouse', say: 'Mrs. Ashdown says Roland sent to Wendmouth for the lilies, two guineas’ worth, in December. She says Aubrey would have laughed at them. He liked the little flowers on the dyke banks in May, that nobody has a name for.' },
-          marriage: { label: 'Her marriage', nouns: 'marriage, married, wedding, courtship, bride', secret: 1,
-            deflect: 'Mrs. Ashdown says she would rather not speak of that, here, now, and folds her hands.',
-            say: 'Mrs. Ashdown says she married Roland because he was the handsomest man in the county and the most certain, and she had never met anyone so certain. She says he used to laugh, when she first knew him, at almost anything. She says she cannot remember now when he stopped. She has been trying, all week.' }
+          locket: { label: 'Her locket', nouns: 'locket, necklace, hair, curl', say: 'Mrs. Ashdown opens the locket at her throat for you. Inside, under glass, a curl of very fair hair, tied with white silk.\n@honora: Aubrey’s. Cut when he was three. It hasn’t changed color at all.' },
+          cold: { label: 'Aubrey and the cold', nouns: 'cold, warm, garden, blue, winters', say: '@honora: Aubrey was always cold, from a baby. He would come in from the garden blue to the lips and swear he was warm as toast. I used to warm his hands between mine.\nShe looks at his hands on his breast, and does not say anything else.' },
+          mourning: { label: 'Her mourning', nouns: 'mourning, crape, widow’s cap, widows cap, cap, black silk, black', say: 'Mrs. Ashdown touches the widow’s cap on her head.\n@honora: I put it on on Tuesday without thinking. When I saw myself in the glass I knew it was wrong, and I found I couldn’t take it off. Then they covered the glass.' },
+          wendmouth: { label: 'Wendmouth', nouns: 'wendmouth, the close, cathedral, canon, girlhood, father, home', say: '@honora: I grew up in the Close at Wendmouth, with a cathedral at the bottom of the garden and bells eight times a day. And I came to a parish where there were no bells at all, and I haven’t slept properly since. That was a joke.\nShe does not smile.' },
+          lilies: { label: 'The lilies', nouns: 'lilies, lily, flowers, hothouse', say: '@honora: Roland sent to Wendmouth for the lilies. Two guineas’ worth, in December. Aubrey would have laughed at them. He liked the little flowers on the dyke banks in May, that nobody has a name for.' },
+          marriage: { label: 'Her marriage', nouns: 'marriage, married, wedding, engagement, bride', secret: 1,
+            deflect: '@honora: I would rather not speak of that. Not here. Not now.\nShe folds her hands.',
+            say: '@honora: I married Roland because he was the handsomest man in the county, and the most certain. I had never met anyone so certain. He used to laugh, when I first knew him, at almost anything. I can’t remember now when he stopped. I have been trying, all week.' }
         }
       },
 
@@ -848,22 +848,22 @@
         dislikes: 'book paper flower',
         smell: 'eels, tar and wet wool',
         height: 'a head shorter than you and as broad as a door',
-        self: 'Tobit says he was born at the weir, and his father before him, and he has caught eels in that river sixty years, and that is a life, and there is no more to say about it than there is to say about the river.',
-        weather: 'Tobit looks at the sky without lifting his head, the way a man looks at a dog he knows. He says frost tonight, and a thaw by Twelfth Night, and the water up over the causeway by Candlemas, same as always.',
+        self: '@tobit: Born at the weir, and my father before me. Caught eels in that river sixty years. That’s a life. There’s no more to say about it than there is to say about the river.',
+        weather: 'It is the look a man gives a dog he knows.\n@tobit: Frost tonight. A thaw by Twelfth Night. Water up over the causeway by Candlemas. Same as always.',
         knows: {
-          dorcas: 'Tobit says Dorcas Hobb draws a fair pint and keeps her mouth shut, and there’s not many you can say both of.',
-          mallory: 'Tobit says the minister came down to the weir once to save him. Tobit says he told him he was saved already, by his own two hands, out of that river, twice. The minister didn’t come again.',
-          ashdown: 'Tobit says the Hall pays for the weir, and the weir is his, and that’s the whole of what there is between him and the Hall. He says it to the river.',
-          honora: 'Tobit says the lady is a lady, and always civil, and once give him five pound he never asked for. He give it back. He says some things you don’t take money for.',
-          tansy: 'Tobit is quiet a moment. He says the girl’s got the sharpest eyes in Hask, and a tongue to match, and she’s alone now, and somebody ought to see to her. He doesn’t say who.'
+          dorcas: '@tobit: Dorcas Hobb draws a fair pint and keeps her mouth shut. There’s not many you can say both of.',
+          mallory: '@tobit: Minister come down to the weir once, to save me. I told him I was saved already. By my own two hands, out of that river, twice. He didn’t come again.',
+          ashdown: '@tobit: Hall pays for the weir. The weir’s mine. That’s the whole of what there is between me and the Hall.\nHe says it to the river.',
+          honora: '@tobit: The lady’s a lady. Always civil. Once give me five pound I never asked for. I give it back. Some things you don’t take money for.',
+          tansy: 'Tobit is quiet a moment.\n@tobit: That girl’s got the sharpest eyes in Hask, and a tongue to match. She’s alone now. Somebody ought to see to her.\nHe doesn’t say who.'
         },
         gift: {
-          w_study_cigars: { say: 'Tobit turns the fat cigar over in his root of a hand, smells it, and says he never had a Havana in his life. He puts it behind his ear, for Christmas, and looks at you differently after.', att: 20 },
-          w_tower_tin_whistle: { say: 'Tobit takes the little tin whistle and doesn’t say anything for a long time. Then he says his Annis had one like it. Like it, he says again. He puts it inside his smock, against his chest, and goes and stands at the end of the weir with his back to you.', att: 30 },
-          w_causeway_clay_pipe: { say: 'Tobit looks at the broken clay pipe and says that’s a carter’s cutty, that is, and you won’t get a draw out of it. He puts it in his pocket anyway.', att: 8 },
+          w_study_cigars: { say: 'Tobit turns the fat cigar over in his root of a hand, and smells it.\n@tobit: Never had a Havana in my life.\nHe puts it behind his ear, for Christmas, and looks at you differently after.', att: 20 },
+          w_tower_tin_whistle: { say: 'Tobit takes the little tin whistle and doesn’t say anything for a long time.\n@tobit: My Annis had one like it. …Like it.\nHe puts it inside his smock, against his chest, and goes and stands at the end of the weir with his back to you.', att: 30 },
+          w_causeway_clay_pipe: { say: 'Tobit looks at the broken clay pipe.\n@tobit: That’s a carter’s cutty, that is. You won’t get a draw out of it.\nHe puts it in his pocket anyway.', att: 8 },
           tobacco: { say: 'Tobit takes it with a grunt that you have learned to understand as gratitude.', att: 12 },
-          w_reeds_decoy: { say: 'Tobit looks at the wooden duck and his face does something unusual. He says that’s his father’s, that is, carved the winter of the great frost, and he lost it in the reeds twenty years gone. He sets it on the rail of the weir and looks at it.', att: 25 },
-          book: { say: 'Tobit holds the book at arm’s length, upside down, and gives it back. He says he never had the reading and never missed it.', att: -1, keep: false },
+          w_reeds_decoy: { say: 'Tobit looks at the wooden duck and his face does something unusual.\n@tobit: That’s my father’s, that is. Carved the winter of the great frost. I lost it in the reeds twenty years gone.\nHe sets it on the rail of the weir and looks at it.', att: 25 },
+          book: { say: 'Tobit holds the book at arm’s length, upside down, and gives it back.\n@tobit: Never had the reading. Never missed it.', att: -1, keep: false },
           '*': { say: 'Tobit looks at it, and at you, and puts it on the shed roof with the other things people give him.', att: 2 }
         },
         react: {
@@ -873,14 +873,14 @@
           hug: 'Tobit stands it like a post stands rain.'
         },
         topics: {
-          eels: { label: 'Eels', nouns: 'eels, eel, catching eels, traps, hives, glaive, fyke, net, sniggling', say: 'Tobit talks about eels for longer than you have heard him talk about anything. Silver eels going down to the sea in the dark of the moon in autumn, and nobody knows where they go or why. Yellow eels in the mud all summer. He says an eel will live in a well for fifty years. He says an eel is a mystery and he has eaten one every day of his life.' },
-          tea: { label: 'His cold tea', nouns: 'tea, cold tea, bottle, stone bottle, drink', say: 'Tobit says cold tea is the only drink for a weir, being it won’t make you fall in, and he’ll not drink beer on the boards since his father went in drunk in fifty-one and come up at the sluice in March.' },
-          fen: { label: 'The fen', nouns: 'fen, fens, fen country, fenmen, old days, ague, wash', say: 'Tobit says when he was a boy the fen went all the way to Wendmouth and a man could live off it: eels, fowl, reed, peat, and a bit of ague every spring to keep him humble. Then they drained it for the corn. Now there’s corn, and the Hall, and him, and the eels. The eels don’t care.' },
-          father: { label: 'His father', nouns: 'father, dad, old loam, decoy, carving', say: 'Tobit says his father carved decoys in the winter evenings, the best in the fen, and gentlemen came out from Wendmouth to buy them. Tobit never had the hands for it. He has hands for eels.' },
-          knife: { label: 'His knife', nouns: 'knife, clasp knife, pocketknife, lost knife', say: 'Tobit says he lost a good clasp knife off the walkway nine winters back, his father’s, with his own letters cut in the horn, and went in after it, and nearly didn’t come out. He’s used a bad one since. He says a man doesn’t replace a knife like that. He waits for it.' },
+          eels: { label: 'Eels', nouns: 'eels, eel, catching eels, traps, hives, glaive, fyke, net, sniggling', say: 'Tobit talks about eels for longer than you have heard him talk about anything.\n@tobit: Silver eels going down to the sea in the dark of the moon in autumn, and nobody knows where they go, nor why. Yellow eels in the mud all summer. An eel’ll live in a well fifty years. An eel’s a mystery. And I’ve ate one every day of my life.' },
+          tea: { label: 'His cold tea', nouns: 'tea, cold tea, bottle, stone bottle, drink', say: '@tobit: Cold tea’s the only drink for a weir, being it won’t make you fall in. I’ll not drink beer on the boards. Not since my father went in drunk in fifty-one and come up at the sluice in March.' },
+          fen: { label: 'The fen', nouns: 'fen, fens, fen country, fenmen, old days, ague, wash', say: '@tobit: When I was a boy the fen went all the way to Wendmouth, and a man could live off it. Eels, fowl, reed, peat, and a bit of ague every spring to keep him humble. Then they drained it for the corn. Now there’s corn, and the Hall, and me, and the eels. The eels don’t care.' },
+          father: { label: 'His father', nouns: 'father, dad, decoy, decoys, carving', say: '@tobit: My father carved decoys in the winter evenings. Best in the fen. Gentlemen come out from Wendmouth to buy them. I never had the hands for it. I’ve hands for eels.' },
+          knife: { label: 'His knife', nouns: 'knife, clasp knife, pocketknife, lost knife', say: '@tobit: Lost a good clasp knife off the walkway, nine winters back. My father’s, with my own letters cut in the horn. Went in after it, and nearly didn’t come out. I’ve used a bad one since. A man don’t replace a knife like that.\nHe waits for it.' },
           nights: { label: 'What he hears at night', nouns: 'hear, hears, nights, dreams, voices, sleep, awake', secret: 1,
-            deflect: 'Tobit says he sleeps like the dead, and turns away to his traps.',
-            say: 'Tobit says he doesn’t sleep much. He says on still nights, when the water’s right, you can hear the old parish down there: a gate knocking, a dog, a door. He says it’s only the water. He says he has said that to himself every night for twenty-five years and it is a great comfort, mostly.' }
+            deflect: '@tobit: I sleep like the dead.\nHe turns away to his traps.',
+            say: '@tobit: I don’t sleep much. Still nights, when the water’s right, you can hear the old parish down there. A gate knocking. A dog. A door. It’s only the water. I’ve said that to myself every night for twenty-five years, and it’s a great comfort. Mostly.' }
         }
       },
 
@@ -891,43 +891,188 @@
         dislikes: 'coin tobacco spirits',
         smell: 'tallow, thyme and cold',
         height: 'up to your shoulder, and holding herself as tall as she can',
-        self: 'Tansy says she’s twelve, or near enough, nobody knows the day. She says she’s the sin-eater’s girl, and that’s all anybody in Hask needs to know, and all most of them want to.',
-        weather: 'Tansy says it’ll freeze, and she doesn’t care, she’s not cold, and pulls the man’s jacket tighter round her.',
+        self: '@tansy: I’m twelve, or near enough. Nobody knows the day. I’m the sin-eater’s girl, and that’s all anybody in Hask needs to know. And all most of them want to.',
+        weather: '@tansy: It’ll freeze. Don’t care. I’m not cold.\nShe pulls the man’s jacket tighter round her.',
         knows: {
-          dorcas: 'Tansy says Dorcas is all right. Dorcas gives her bread with dripping on and doesn’t look at her like she’s catching. Dorcas is the only one.',
-          mallory: 'Tansy says the minister tried to get her into his Sunday school, and she bit him, and she’d do it again. She says he’s not bad, only loud, and frightened of bread.',
-          ashdown: 'Tansy says the squire’s going to pay her a shilling to eat his son’s sins at the wake, and she looks at the floor when she says it.',
-          honora: 'Tansy says the lady sent her a cloak. Green, with a hood. She sent it back. She says she’s sorry about that now, a bit, because it was a nice cloak, but you can’t take things off them.',
-          tobit: 'Tansy says Tobit Loam showed her how to bait a hive for eels, once, without saying a word the whole time. She says he’s all right too. She says Absalom said Tobit was the saddest man in Hask, and the best.'
+          dorcas: '@tansy: Dorcas is all right. Dorcas gives me bread with dripping on, and doesn’t look at me like I’m catching. Dorcas is the only one.',
+          mallory: '@tansy: The minister tried to get me into his Sunday school, and I bit him, and I’d do it again. He’s not bad. Only loud, and frightened of bread.',
+          ashdown: 'Tansy looks at the floor to say it.\n@tansy: The squire’s going to pay me a shilling to eat his son’s sins at the wake.',
+          honora: '@tansy: The lady sent me a cloak. Green, with a hood. I sent it back. I’m sorry about that now, a bit, because it was a nice cloak. But you can’t take things off them.',
+          tobit: '@tansy: Tobit Loam showed me how to bait a hive for eels, once, without saying a word the whole time. He’s all right too. Absalom said Tobit was the saddest man in Hask. And the best.'
         },
         gift: {
-          w_inn_marble: { say: 'Tansy’s whole face changes. That’s hers, she says, her alley, the one with the red twist, she lost it at Dorcas’s and looked everywhere. She puts it in her mouth for a moment to warm it, which is disgusting, and then in her pocket, and grins at you, and stops grinning quickly, remembering where she is.', att: 25 },
-          w_island_red_mitten: { say: 'Tansy turns the red mitten over and says it’s too small for her, and it’s only one. Then she puts it on anyway, and keeps her hand in her lap.', att: 10 },
+          w_inn_marble: { say: 'Tansy’s whole face changes.\n@tansy: That’s mine! My alley, the one with the red twist. I lost it at Dorcas’s and looked everywhere.\nShe puts it in her mouth for a moment to warm it, which is disgusting, and then in her pocket, and grins at you, and stops grinning quickly, remembering where she is.', att: 25 },
+          w_island_red_mitten: { say: 'Tansy turns the red mitten over.\n@tansy: It’s too small for me. And it’s only one.\nThen she puts it on anyway, and keeps her hand in her lap.', att: 10 },
           toy: { say: 'Tansy turns it over in her hands, suspicious, and then less so, and then it’s in her pocket and she is pretending it never happened.', att: 12 },
           flower: { say: 'Tansy takes the flower and lays it on the sheet over Absalom’s chest, very carefully, and straightens it, and says nothing at all.', att: 15 },
-          coin: { say: 'Tansy looks at the money in your hand, and then at you, and her face goes hard. She says she’s not taking money for nothing. Not off you. She’s had enough of money.', att: -6, keep: false },
+          coin: { say: 'Tansy looks at the money in your hand, and then at you, and her face goes hard.\n@tansy: I’m not taking money for nothing. Not off you. I’ve had enough of money.', att: -6, keep: false },
           '*': { say: 'Tansy takes it, looks at it, and puts it on the shelf beside the bowl, as if it were something for him.', att: 3 }
         },
         react: {
-          thank: 'Tansy shrugs, and says it wasn’t anything, and looks pleased in spite of herself.',
+          thank: 'Tansy shrugs.\n@tansy: Wasn’t anything.\nShe looks pleased in spite of herself.',
           compliment: 'Tansy narrows her eyes at you, looking for the trick in it.',
           insult: 'Tansy says a word Absalom certainly never taught her.',
           smile: 'Tansy doesn’t smile back. But she looks at you a moment longer than she did.'
         },
         topics: {
-          name: { label: 'Her name', nouns: 'name, tansy name, called, why tansy, herb', say: 'Tansy says Absalom named her. Tansy is the herb they put in the shroud, she says, to keep the worms off. He said she was a thing that kept the worse things off. She says that’s the nicest thing anybody ever said to her, and if you laugh she’ll bite you.' },
-          slate: { label: 'Her letters', nouns: 'letters, slate, reading, alphabet, lessons, school slate, spell', say: 'Tansy says Absalom learned her letters on the slate every night, a row of his and a row of hers, till hers were as good as his. She can read anything. She read the minister’s tract, she says, and it was rubbish.' },
-          top: { label: 'Her top', nouns: 'top, spinning top, toys, toy, games, play', say: 'Tansy says Absalom made her a top out of a bit of apple wood, with a nail for a point, and painted it. She says she lost it. Then she says she didn’t lose it, she put it somewhere safe, and can’t remember where, which is worse.' },
+          name: { label: 'Her name', nouns: 'name, tansy name, called, why tansy, herb', say: '@tansy: Absalom named me. Tansy’s the herb they put in the shroud, to keep the worms off. He said I was a thing that kept the worse things off. That’s the nicest thing anybody ever said to me. And if you laugh I’ll bite you.' },
+          slate: { label: 'Her letters', nouns: 'letters, slate, reading, alphabet, lessons, school slate, spell', say: '@tansy: Absalom learned me my letters on the slate, every night. A row of his and a row of mine, till mine was as good as his. I can read anything. I read the minister’s tract, and it was rubbish.' },
+          top: { label: 'Her top', nouns: 'top, spinning top, toys, toy, games, play', say: '@tansy: Absalom made me a top out of a bit of apple wood, with a nail for a point, and painted it. I lost it.\nShe corrects herself.\n@tansy: I didn’t lose it. I put it somewhere safe, and I can’t remember where. That’s worse.' },
           ditch: { label: 'Before Absalom', nouns: 'ditch, snow, before, parents, mother, mum, where from, family', secret: 1,
-            deflect: 'Tansy says she doesn’t remember, and it’s none of your business, and turns back to the candle.',
-            say: 'Tansy says she remembers a cart, and a woman, and a lot of shouting, and then the ditch and the snow. She remembers being carried. She remembers thinking the man carrying her was a bear, because he was so big and so warm. She says she doesn’t want to remember anything before that. She says she was born in a ditch at six years old, and that’s her birthday.' },
+            deflect: '@tansy: I don’t remember. And it’s none of your business.\nShe turns back to the candle.',
+            say: '@tansy: I remember a cart, and a woman, and a lot of shouting, and then the ditch and the snow. I remember being carried. I remember thinking the man carrying me was a bear, because he was so big and so warm. I don’t want to remember anything before that. I was born in a ditch at six years old, and that’s my birthday.' },
           after: { label: 'What she will do', nouns: 'future, afterwards, after, grow up, what will you do, where will you go', secret: 2,
-            deflect: 'Tansy says she doesn’t know, and her mouth goes thin, and she looks at the sheet.',
-            say: 'Tansy says, very low, that she wants to keep books. Accounts, like Dorcas, only spelled right. She says she’s good at sums, better than Absalom was. She says nobody will have a sin-eater’s girl to keep their books. She says she wants it anyway.' },
-          thyme: { label: 'The thyme', nouns: 'thyme, herbs, strewing, smell, floor', say: 'Tansy says she strewed the thyme herself, out of Dorcas’s garden. You have to, with a body in the house, she says, everybody knows that. She says Absalom liked the smell of thyme. She says it as if he could still smell it.' }
+            deflect: '@tansy: Don’t know.\nHer mouth goes thin, and she looks at the sheet.',
+            say: 'Tansy’s voice goes very low.\n@tansy: I want to keep books. Accounts, like Dorcas, only spelled right. I’m good at sums. Better than Absalom was. Nobody’ll have a sin-eater’s girl to keep their books. I want it anyway.' },
+          thyme: { label: 'The thyme', nouns: 'thyme, herbs, strewing, smell, floor', say: '@tansy: I strewed the thyme myself, out of Dorcas’s garden. You have to, with a body in the house. Everybody knows that. Absalom liked the smell of thyme.\nShe says it as if he could still smell it.' }
         }
       }
     },
+
+    // ================================================================ LORE
+    // The places, days and absent people that Hask talks of, which anyone here can be asked about.
+    lore: {
+      gospel: {
+        nouns: 'gospel of mark, gospel, st mark, saint mark, the gospels',
+        say: '@{who}: The Gospel is for Sundays, and for the minister to read out. I know the shape of it.',
+        by: { mallory: '@mallory: The shortest of the four, and the plainest, which is why I start them on it. Mark never wastes a word. A fen child respects that.' }
+      },
+      // ------------------------------------------------------------ places
+      hask: { nouns: 'hask, the parish, parish, parish of hask, hask parish, the village, village',
+        say: '@{who}: Hask is what the water left: the Bittern, the chapel, the Hall, a few farms on the drained land, and the old parish a fathom under the mere.',
+        by: {
+          dorcas: '@dorcas: Hask is this house, the chapel, the Hall, a few farms on the drained land, the weir, and the hut past the last lamp. And the old parish, under the water. You’ll have seen all of it by Sunday, and it’ll have seen all of you.',
+          mallory: '@mallory: Hask is a parish that has lost its church and kept its superstitions. I have given it twenty years, and it has given me the ague every spring. I would not leave it for a bishopric.',
+          honora: '@honora: A church under the water, a chapel with no bells, and a parish that puts its faith in salt. I was told I should grow used to it. I have grown used to being cold.',
+          tobit: '@tobit: Hask’s what the water left. There was more of it, once. Ask the mere.',
+          tansy: '@tansy: Hask’s everybody inside the wall. I’m not. Absalom wasn’t. We belonged to Hask, but we weren’t Hask, if you see.'
+        } },
+      haskcut: { nouns: 'hask cut, the cut, cut, the breach',
+        say: '@{who}: Hask Cut’s a place on the river bank, above the old parish. The bank went there in the night, in March of sixty-eight, and the water came over everything below it.',
+        by: {
+          // her own topic on the flood takes over from the second day; before that, it is dark
+          dorcas: '@dorcas: Where the bank went, in sixty-eight. I don’t talk about sixty-eight after dark. Ask me in daylight.',
+          mallory: '@mallory: Where the river bank broke, five years before I came. The parish speaks of it as an act of God, which is a great convenience to everyone but God.',
+          honora: '@honora: A place on the river bank, where it broke the night the old parish drowned. In this house it is spoken of as a drainage matter, and only by men.',
+          tansy: '@tansy: Where the water got in, in sixty-eight. Absalom wouldn’t walk that bit of the bank. He went round by the dyke, even in the dark.'
+        } },
+      hall: { nouns: 'hall, the hall, ashdown hall, long room, the long room',
+        say: '@{who}: Ashdown Hall, east of the inn, up on the rise: the squire’s house, and the only one in Hask that’s never had the water in it.',
+        by: {
+          dorcas: '@dorcas: Up the rise, east of here. Two hundred years the squire’s people have looked down on this house from up there, and this house has looked back.',
+          honora: '@honora: My home. Roland’s great-grandfather built it on the rise to look out over the fen, and I have spent my married life drawing the curtains on it.',
+          tobit: '@tobit: Big house on the rise. Never had water in its cellars, they say. I take eels up to the back door Fridays, and come away again.'
+        } },
+      wendmouth: { nouns: 'wendmouth, the town, town, the cathedral, cathedral',
+        say: '@{who}: Wendmouth’s the town, eleven miles back along the causeway: the cathedral, the market, the bank, the assizes. Everything Hask hasn’t got.',
+        by: {
+          mallory: '@mallory: Wendmouth has a cathedral, a bishop, and a great many people who think the fen is a foreign country. I go in twice a year, on business of my own, and come back quieter.',
+          ashdown: '@ashdown: My bankers are there, and my lawyers, and the bishop. Wendmouth would like a finger in every pie in the county, and has never yet had one in mine.',
+          tobit: '@tobit: Been twice. Once to see the sea, and once to sell my father’s decoys when he died. Didn’t care for it either time.',
+          tansy: '@tansy: Never been. Absalom said there’s a church there so big it has its own weather, and nobody in it knows your name. He said it like that was a good thing.'
+        } },
+      bittern: { nouns: 'bittern, the bittern, inn, the inn, tavern, alehouse, taproom',
+        say: '@{who}: The Bittern’s the inn, Dorcas Hobb’s, at the end of the causeway: beer, salt, eel pie, and a peat fire that’s never been let go out.',
+        by: {
+          mallory: '@mallory: The Bittern is where Hask goes on Saturday night to undo what I tell it on Sunday morning. Mrs. Hobb and I understand each other perfectly, which is to say not at all.',
+          ashdown: '@ashdown: Mrs. Hobb’s house. It pays its rent at Lady Day and Michaelmas, and keeps the laborers in beer. I do not drink there.',
+          honora: '@honora: I have never been inside it. A lady doesn’t. I have often wished I could sit by that fire for an hour and say nothing to anyone.',
+          tobit: '@tobit: A pint by the fire, Saturday nights, and home. Forty years. Dorcas don’t talk and I don’t, and it suits.',
+          tansy: '@tansy: Dorcas’s. It’s warm, and nobody spits at me there. Not with her behind the bar.'
+        } },
+      sallow: { nouns: 'sallow, sallow jet, jet from sallow',
+        say: '@{who}: Sallow’s up the coast, where the jet comes from. They pick it off the beach under the cliffs and carve it for mourning. Dear stuff.',
+        by: { honora: '@honora: A little town on the coast, under black cliffs. The jet comes from there, and they carve it for mourning. One learns where jet comes from, in a family like ours.' } },
+      leeds: { nouns: 'leeds, yorkshire',
+        say: '@{who}: Leeds? That’s where the minister’s from, a long way north. You can hear it in him when he gets going.',
+        by: { mallory: '@mallory: Smoke, and mills, and a chapel on every corner, and people who sing as if they meant it. I have not been back in twenty years. I dream of it, now and then, and wake in the fen.' } },
+      england: { nouns: 'england, english, old england',
+        say: '@{who}: England? It’s out there, past Wendmouth, I’m told. Hask doesn’t see a great deal of it.',
+        by: {
+          ashdown: '@ashdown: I have seen as much of England as a man needs. None of it is worth the Level in a hard frost.',
+          mallory: '@mallory: Mr. Wesley said the world was his parish. He had never been to Hask.'
+        } },
+
+      // ------------------------------------------------------------ bodies
+      court: { nouns: 'court, the court, consistory, consistory court, the consistory court, bishops court, church court',
+        say: '@{who}: The Consistory Court, at Wendmouth: the bishop’s court, that says who may lie in holy ground. It hasn’t troubled itself with Hask since the church went under.',
+        by: {
+          dorcas: '@dorcas: Your Court’s the bishop’s, at Wendmouth: churchyards and parsons, and who may lie in holy ground. It’s not troubled itself with Hask since the church went under. Somebody must have written to it.',
+          mallory: '@mallory: The bishop’s court, not mine: we chapel folk have no court but conscience. But it has a writ, and I have only a pulpit. If it can stop the sin-eating, I shall thank God for the bishop, and that will be a novelty.',
+          honora: '@honora: The Consistory Court. My father dined with its chancellor every Thursday of my girlhood. I never thought to see it come to Hask.',
+          tobit: '@tobit: Bishop’s lawyers. Never come out to Hask in my lifetime. Now there’s you.',
+          tansy: '@tansy: The bishop’s court, in Wendmouth. Absalom said it’s where they send the dead when the living can’t agree about them. You don’t look like much.'
+        } },
+      connexion: { nouns: 'connexion, the connexion, conference, methodist, methodists, methodism, wesleyan',
+        say: '@{who}: The Connexion? That’s the chapel people’s own church, that sends them their ministers from outside. It’s the minister’s business, not mine.',
+        by: { mallory: '@mallory: Our chapels are bound together in the Connexion, and its Conference sends each minister where it will. As a rule it moves us every three years. It has forgotten me in Hask for twenty, and I have stopped reminding it.' } },
+
+      // ------------------------------------------------------------ people not here
+      loams: { nouns: 'loams, the loams, loam family, mary loam, annis loam, mary, annis',
+        say: '@{who}: Tobit’s people. His wife Mary and his girl Annis went up the tower with the rest in sixty-eight, and didn’t come down. There’s only Tobit now.',
+        by: {
+          dorcas: '@dorcas: Tobit’s Mary, and their little Annis. They went up the tower with the rest. There’s only Tobit left of the Loams now, and he doesn’t want asking.',
+          tobit: '@tobit: There’s only me, now. Mary and Annis is in the crypt with the others, waiting. Twenty-five years waiting.',
+          tansy: '@tansy: Tobit’s wife and his girl. They’re in the crypt with the rest. Absalom ate for them.'
+        } },
+      fenns: { nouns: 'fenns, the fenns, fenn, caleb fenn, lettice fenn, caleb, lettice',
+        say: '@{who}: Caleb Fenn and his wife, young married, and a baby not yet christened. They went up the tower with the rest in sixty-eight. There’ve been no Fenns in Hask since.',
+        by: { dorcas: '@dorcas: Lettice Fenn was twenty-five, same as me. We were girls together. She had a baby three weeks old, not yet baptized, and that’s a thing Hask still doesn’t like to think about.' } },
+      purkiss: { nouns: 'purkiss, purkisses, the purkisses, purkiss boy, the purkiss boy, joby, joby purkiss',
+        say: '@{who}: The Purkisses farm off the squire, down on the drained land: more children than acres, and a Purkiss boy up to something wherever you look.',
+        by: {
+          dorcas: '@dorcas: Joby Purkiss. Nine years old and a born gambler: he’ll lose the shirt off his back at marbles and win it back by teatime. The child took his best alley off him fair and square, and he’s not forgiven her.',
+          tansy: '@tansy: Joby Purkiss. He said a sin-eater’s girl couldn’t play marbles. So I won his alley off him, and he cried, and I didn’t give it back.'
+        } },
+      gale: { nouns: 'honora gale, gale, the gales, canon gale, maiden name',
+        say: '@{who}: Gale was Mrs. Ashdown’s name, before she married. A canon’s daughter, from Wendmouth.',
+        by: {
+          honora: '@honora: My father was a canon of the cathedral at Wendmouth. He had a fine voice, no money and three daughters, and I was the one who married well. That is how it was put to me.',
+          tansy: '@tansy: Who? …Oh. The lady. I didn’t know she had a name of her own.'
+        } },
+      havana: { nouns: 'havana, havanas, havana cigar, havana cigars',
+        say: '@{who}: A Havana? A gentleman’s cigar, from over the sea. There’s only the one house in Hask can afford them.',
+        by: {
+          tobit: '@tobit: Squire’s cigars. Come all the way over the sea to be smoked in Hask. I’ll keep to my pipe.',
+          ashdown: '@ashdown: I have them from a man in Wendmouth. I have not had one since Monday.'
+        } },
+
+      // ------------------------------------------------------------ the year: feast days, rent days, hiring
+      christmaseve: { nouns: 'christmas eve, christmas, christmas day, christmastide',
+        say: '@{who}: Christmas Eve is the wake, at the Hall, at dusk. Nobody in Hask will keep Christmas this year. Not with a wake on it.',
+        by: {
+          mallory: '@mallory: On Christmas Eve, of all the nights in the year, they mean to set a loaf on a dead boy’s breast and pay a child to eat it. I shall be in the Long Room, and I shall pray aloud.',
+          honora: '@honora: When he was little, Aubrey sat up every Christmas Eve to listen for the Wendmouth bells, though you can’t hear them from here. On Christmas Eve we bury him.',
+          tobit: '@tobit: Wake’s Christmas Eve. I’ll go up in my Sunday smock and stand at the back. Don’t ask me more than that.'
+        } },
+      stephens: { nouns: 'st stephens day, saint stephens day, stephens day, st stephen, boxing day',
+        say: '@{who}: The day after Christmas. The carrier comes out from Wendmouth again, if the causeway’s above water, and Hask goes back to being forgotten.',
+        by: { dorcas: '@dorcas: The twenty-sixth. The carrier comes back, and them as can give their Christmas boxes. You’ll be on that cart, I expect, one way or another.' } },
+      candlemas: { nouns: 'candlemas, candlemas day',
+        say: '@{who}: Candlemas, the second of February: candles blessed, when there was a church to bless them, and winter half gone. The water’s at its highest about then.',
+        by: {
+          tobit: '@tobit: Second of February. Half your firing and half your hay gone by Candlemas, or you’ll go short. Water’s highest about then. Causeway’s under it a fortnight, most years.',
+          tansy: '@tansy: Second of February. Absalom’s birthday. He said a man born at Candlemas comes with a light in his hand, and then he’d laugh, being the sin-eater. I haven’t got a day, so he gave me half of his.'
+        } },
+      ladyday: { nouns: 'lady day, ladyday, rent day, rent days, quarter day, quarter days, annunciation',
+        say: '@{who}: Lady Day, the twenty-fifth of March: a quarter day, and a rent day. Half a year’s rent goes up to the Hall, and the farming year turns over.',
+        by: {
+          dorcas: '@dorcas: Twenty-fifth of March. I carry the half-year’s rent up to the Hall myself, and the squire counts it out on his desk in front of me, every coin. Every time.',
+          ashdown: '@ashdown: Lady Day and Michaelmas. Every farm on the Level pays at the Hall, across my desk, and I have never once had to send for a man’s rent. They know better.',
+          tansy: '@tansy: That’s when everybody pays the squire. Dorcas goes up with the rent and comes back cross.'
+        } },
+      michaelmas: { nouns: 'michaelmas, michaelmas day, michaelmas goose',
+        say: '@{who}: Michaelmas, the twenty-ninth of September: the other rent day, and a goose for dinner if you’ve a goose, and the harvest reckoned up and paid for.',
+        by: { dorcas: '@dorcas: Twenty-ninth of September, the other rent day. The squire has his rent off me, and I have a goose off Tobit, and we all feel the better for it except the goose.' } },
+      martinmas: { nouns: 'martinmas, martinmas day, st martin, saint martin, hiring fair, hiring, pig-killing, pig killing',
+        say: '@{who}: Martinmas, the eleventh of November: pig-killing, and the hiring fair at Wendmouth, where the farm lads stand in the market with a bit of whipcord in their hats, waiting to be taken on for the year.',
+        by: {
+          dorcas: '@dorcas: Eleventh of November. Every house in Hask kills its pig, and every house in Hask comes to me for ham-salt. It’s my best week of the year, and the pig’s worst.',
+          tansy: '@tansy: Pig-killing. You can hear it all over Hask. I put my fingers in my ears.'
+        } }
+    },
+    // capitalized, but not a name: the tail of “St. Stephen’s Day”, cut short by the test
+    notNames: 'Day',
 
     // ================================================================ THE STORY'S OWN THINGS
     items: {

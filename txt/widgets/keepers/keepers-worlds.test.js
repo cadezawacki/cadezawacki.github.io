@@ -1,8 +1,9 @@
 /* Every story's world file (keepers-world-<id>.js), held to the same bar.
  *   node keepers-worlds.test.js
  * The file is well formed, every thing in it can be looked at, touched and picked up without
- * a wrong word, every person the story has is filled in, and nothing in it is a spoken line
- * (recorded voices exist only for the stories' own lines: tools/keepers-vo/test.js). */
+ * a wrong word, every person the story has is filled in, and its people answer in their own
+ * words: a spoken line ("@who: …") stands at the start of a line and is one of the story's people
+ * (a recorded story has a clip for each of them: tools/keepers-vo/test.js). */
 'use strict';
 var fs = require('fs'), path = require('path');
 var E = require('./keepers-engine.js');
@@ -24,6 +25,31 @@ IDS.forEach(function (id) {
   ok(DATA && DATA.implicit === false, id + ': the world is written out, not guessed (implicit: false)');
   var errs = WL.lint(STORY, DATA);
   ok(!errs.length, id + ': lint: ' + errs.slice(0, 4).join(' | '));
+  // a clue is read as clue:id and a puzzle as solved:id. Bare, the word is a flag, and if nothing
+  // sets that flag the line can never show (Beacon's nets once gave the ladder over and over).
+  (function () {
+    var src = [require.resolve(storyFile), worldFile].map(function (f) { return fs.readFileSync(f, 'utf8'); }).join('\n');
+    var re = /\b(?:if|when|unless|hidden|can)\s*:\s*'([^']*)'/g, m, bare = {};
+    while ((m = re.exec(src))) m[1].trim().split(/\s+/).forEach(function (t) {
+      t.split('|').forEach(function (a) {
+        a = a.replace(/^!/, '');
+        if ((STORY.clues[a] || STORY.puzzles[a]) && !new RegExp('(^|[\\s\'"])set:' + a + '\\b').test(src)) bare[a] = 1;
+      });
+    });
+    ok(!Object.keys(bare).length, id + ': a clue or puzzle read as a flag nothing sets: ' + Object.keys(bare).join(', '));
+  })();
+  if (id === 'beacon') (function () {
+    var g = new E.Game(STORY, { world: DATA }), n = 0;
+    var go = function (b) { b.by = 'A'; b.n = ++n; b.t = n * 10; var f = g.log.length; g.add([b]); return g.log.slice(f); };
+    var say = function (line) { var p = g.parse('A', line); return p.ev ? go(p.ev).filter(function (m) { return m.to === 'A' && m.k !== 'fx' && m.k !== 'att' && m.k !== 'cmd'; }).map(function (m) { return m.text; }).join(' ') : 'not understood: ' + p.error; };
+    go({ type: 'join', name: 'Ann' });
+    g.state.ch = 4; g.state.p.A.room = 'boathouse';
+    ok(/coiled tight/.test(say('search nets')) && g.state.items.rope_ladder === 'A', id + ': the ladder is under the nets');
+    g.state.items.rope_ladder = 'room:boathouse';
+    var again = say('search nets');
+    ok(/Nothing else in there/.test(again) && g.state.items.rope_ladder === 'room:boathouse', id + ': and is found once: ' + again.slice(0, 80));
+    ok(/strewn across the floor/.test(say('examine nets')), id + ': the nets lie strewn after');
+  })();
   // its own verbs are ones the game knows
   Object.keys(DATA.rooms || {}).forEach(function (rid) {
     ok(!!STORY.rooms[rid], id + ': rooms.' + rid + ' is a room of the story');
@@ -34,6 +60,183 @@ IDS.forEach(function (id) {
     ok(!!STORY.npcs[nid], id + ': people.' + nid + ' is somebody in the story');
     Object.keys(DATA.people[nid].react || {}).forEach(function (v) { ok(!!E.verbs[v], id + ': people.' + nid + '.react.' + v + ' is a verb'); });
   });
+  // a place names what is in it only while it is there ("[[key|words]]", keepers-engine.js: here):
+  // every key is a thing of that place, every mark is well formed, and taking it leaves good prose
+  (function () {
+    var g = new E.Game(STORY, {}), st = g.story, W = g.world, marks = 0;
+    var texts = function (x, out) {
+      out = out || [];
+      if (x == null || typeof x === 'function') return out;
+      if (typeof x === 'string') out.push(x);
+      else if (Array.isArray(x)) x.forEach(function (y) { texts(y, out); });
+      else if (typeof x === 'object') ['say', 'text', 'A', 'B', 'any', 'again'].forEach(function (k) { if (x[k] != null) texts(x[k], out); });
+      return out;
+    };
+    var check = function (where, rooms, x) {
+      texts(x).forEach(function (t) {
+        if (t.indexOf('[[') < 0 && t.indexOf(']]') < 0) return;
+        var left = t.replace(E.LIST, '').replace(E.MARK, '');
+        ok(left.indexOf('[[') < 0 && left.indexOf(']]') < 0, id + ': ' + where + ': a mark is written "[[key|words]]" or "[[key|words|otherwise]]": ' + t.slice(0, 120));
+        var keysOf = function (t) {
+          var ks = [];
+          (t.match(E.LIST) || []).forEach(function (m) { m.slice(2, -2).split('|')[0].split(';').forEach(function (p) { var k = p.split('=')[0].trim(); if (k) ks.push(k); }); });
+          (t.replace(E.LIST, '').match(E.MARK) || []).forEach(function (m) { ks.push(/^\[\[!?([a-z0-9_]+)/.exec(m)[1]); });
+          return ks;
+        };
+        keysOf(t).forEach(function (key) {
+          marks++;
+          rooms.forEach(function (rid) {
+            var iid = st.items['w_' + rid + '_' + key] ? 'w_' + rid + '_' + key : st.items[key] ? key : st.npcs[key] ? key : null;
+            ok(!!iid, id + ': ' + where + ': [[' + key + '|…]] is a thing in ' + rid + ' or a person (a story item, a key in the world file\'s rooms.' + rid + '.things, or one of the people)');
+          });
+        });
+        // every way it can read: the prose stays whole
+        var S2 = JSON.parse(JSON.stringify(g.state));
+        rooms.forEach(function (rid) {
+          [true, false].forEach(function (here) {
+            keysOf(t).forEach(function (key) {
+              var iid = st.items['w_' + rid + '_' + key] ? 'w_' + rid + '_' + key : key;
+              S2.items[iid] = here ? 'room:' + rid : 'A';
+            });
+            var out = E.here(S2, st, rid, t);
+            ok(!/  |\s[.,;:]|,\s*[.,;]|^\s*[,.;]|\.\s*\./.test(out.replace(/\.\.\./g, '…')), id + ': ' + where + ': reads well with ' + (here ? 'everything there' : 'everything taken') + ': ' + out.slice(0, 160));
+          });
+        });
+      });
+    };
+    Object.keys(st.rooms).forEach(function (rid) { check('rooms.' + rid, [rid], [st.rooms[rid].desc, st.rooms[rid].extra]); });
+    Object.keys(st.features).forEach(function (f) { var fe = st.features[f]; if (!fe.w) check('features.' + f, [].concat(fe.room || []), fe.desc); });
+    // a world thing's every text, fixed ones too: what it says, what is under or behind it, why it stays
+    var allTexts = function (o, d) { var out = []; if (typeof o === 'string') { if (o.indexOf('[[') >= 0) out.push(o); } else if (o && typeof o === 'object' && d < 4) Object.keys(o).forEach(function (k) { out = out.concat(allTexts(o[k], d + 1)); }); return out; };
+    Object.keys(st.items).concat(Object.keys(st.features)).forEach(function (i) {
+      var e = st.items[i] || st.features[i], th = e.w && W.thing(i);
+      if (th && typeof th.o.room === 'string') check('things.' + i, [th.o.room], allTexts(th.o, 0));
+    });
+    if (marks) ok(true, id + ': ' + marks + ' marks');
+  })();
+  // looking around names what the place's own words don't (the scene itself is left as written);
+  // walking in doesn't. In the Numbers lantern: the chart on the frame, which nothing else mentions.
+  (function () {
+    var g = new E.Game(STORY, {}), n = 0;
+    var go = function (b) { b.by = 'A'; b.n = ++n; b.t = n * 10; var f = g.log.length; try { g.add([b]); } catch (x) { return []; } return g.log.slice(f); };
+    var meta = function (ms) { return ms.filter(function (m) { return m.k === 'meta'; }).map(function (m) { return m.text; }).join('\n'); };
+    var came = meta(go({ type: 'join', name: 'Ann' }));
+    if (!g.state.p.A) return;
+    ok(!/Also here/.test(came), id + ': coming into a place lists nothing more than it did');
+    if (id === 'numbers') {
+      g.state.p.A.room = 'lantern';
+      var look = meta(go(g.parse('A', 'look around').ev)), room = meta(go(g.parse('A', 'examine room').ev));
+      ok(/Also here:[^\n]*chart of Skarth/.test(look) && /chart of Skarth/.test(room), id + ': looking around the lantern, you see the chart: ' + look);
+      var walls = go(g.parse('A', 'examine walls').ev).map(function (m) { return m.text; }).join(' ');
+      ok(/On them:[^.]*chart of Skarth/.test(walls), id + ': and on its walls: ' + walls);
+    }
+  })();
+  // a thing's own words follow it: what is with it, carried or not. A cup drunk is gone; full
+  // hands say what they hold. (Linden's lunch tin and its roll; the Numbers kitchen.)
+  (function () {
+    var g = new E.Game(STORY, { world: DATA }), n = 0;
+    var go = function (b) { b.by = 'A'; b.n = ++n; b.t = n * 10; var f = g.log.length; try { g.add([b]); } catch (x) { return []; } return g.log.slice(f); };
+    var say = function (line) { var p = g.parse('A', line); return p.ev ? go(p.ev).filter(function (m) { return m.to === 'A' && m.k !== 'fx' && m.k !== 'att' && m.k !== 'cmd'; }).map(function (m) { return m.text; }).join(' ') : 'not understood: ' + p.error; };
+    go({ type: 'join', name: 'Ann' });
+    if (!g.state.p.A) return;
+    if (id === 'linden') {
+      var tin = 'w_tram_lunch_tin', roll = 'w_tram_rye_roll';
+      g.state.items[tin] = 'A'; g.state.p.A.room = 'square';
+      ok(g.state.items[roll] === 'in:' + tin && /Something inside it smells/.test(say('examine lunch tin')), id + ': a carried tin still has its roll: ' + say('examine lunch tin'));
+      g.state.items[roll] = 'room:square';
+      ok(/It still smells/.test(say('examine lunch tin')), id + ': and not once the roll is out: ' + say('examine lunch tin'));
+    }
+    if (id === 'numbers') {
+      g.state.p.A.room = 'light';
+      ok(/last of it/.test(say('drink tea')) && g.state.items.w_light_tea == null, id + ': a cup of tea drunk is gone');
+      ok(/^Taken/.test(say('take scales')) && /^Taken/.test(say('take kettle')), id + ': two things to hand');
+      ok(/hands are full: you are holding the kettle and the kitchen scales/.test(say('take teapot')), id + ': full hands say what they hold');
+      ok(/In your hands: the kettle and the kitchen scales, so they are full/.test(say('i')) && /pounds/.test(say('i')), id + ': and so does the inventory, in pounds');
+      ok(/In your hands: the kettle and the kitchen scales, so they are full/.test(say('hands')) && /full/.test(say('are my hands full')), id + ': asked, hands say what they hold');
+      ok(/won’t go in a pocket/.test(say('put kettle in my pocket')) && g.state.items.w_light_kettle === 'A', id + ': a kettle stays in hand, not dropped, when pocketed');
+      ok(/won’t go in a pocket/.test(say('pocket kettle')), id + ': and is not pocketed by another name');
+      var pb = g.parse('A', 'put kettle in bag');
+      ok(!pb.ev && /no bag/.test(pb.error), id + ': with no bag, putting into one says so: ' + (pb.error || 'parsed'));
+      say('drop kettle');
+      ok(/^In your hand: the kitchen scales\. The other is free/.test(say('hands')), id + ': one hand free: ' + say('hands'));
+      ok(/^Taken: kettle, in your other hand\./.test(say('take kettle')), id + ': taking says where it went');
+      // the time of day by the chapter's clock, and a lamp in hand: what a room's picture goes by
+      ok(g.cond('A', 'time:day') && !g.cond('A', 'time:night') && g.cond('A', 'lamp:lit'), id + ': chapter 0 is afternoon, and the flashlight in hand counts as a lamp');
+      // examine: what is in front of you is offered before what you carry
+      var mineN = {}; g.view('A').items.forEach(function (i) { mineN[g.story.items[i].name] = 1; });
+      var xs = g.suggest('A', 'x '), held = xs.map(function (c) { return !!mineN[c.label]; });
+      ok(held.indexOf(true) > 0 && held.lastIndexOf(false) < held.indexOf(true), id + ': x offers the room before the bag: ' + xs.map(function (c) { return c.label; }).join(', '));
+      var us = g.suggest('A', 'use ');
+      ok(us.length && mineN[us[0].label], id + ': and use, what is in hand first: ' + us.map(function (c) { return c.label; }).join(', '));
+      // Dagny is only in what is said while she is in the room (chapter 1: she is up at the lantern)
+      ok(/Dagny raises an eyebrow/.test(say('sit in rocking chair')), id + ': Dagny, at home, minds her chair');
+      g.state.ch = 1;
+      ok(g.cond('A', 'time:night') && !g.cond('A', 'time:day'), id + ': chapter 1 is night');
+      var sat = say('sit in rocking chair');
+      ok(!/raises an eyebrow/.test(sat) && /Dagny’s chair/.test(sat), id + ': and not while she is up the tower: ' + sat);
+      g.state.items.w_light_teapot = 'A';
+      var p2 = g.parse('A', 'give teapot to dagny');
+      ok(!p2.ev && p2.error === 'Dagny isn’t here.', id + ': someone elsewhere is not here: ' + (p2.error || 'parsed'));
+      g.state.items.w_light_teapot = 'room:light'; g.state.ch = 0;
+    }
+    // a little joining word is no match: "book of arrivals" is not Maud's "Tea for the tip of your tongue"
+    if (id === 'ambry') {
+      g.state.npcAt = { maud: g.state.p.A.room };
+      var tea = say('ask maud about tea'), boa = say('ask maud about the book of arrivals');
+      ok(tea && boa && tea !== boa && boa.indexOf(tea.slice(-40)) < 0 && /Book of Arrivals/.test(boa), id + ': “of” alone does not choose a topic: ' + boa.slice(0, 120));
+    }
+    // a name anyone here might say (the world's lore): a person's own answer, the common one, a dog's
+    if (id === 'practice') {
+      g.state.npcAt = { mabel: g.state.p.A.room, gus: g.state.p.A.room, biscuit: g.state.p.A.room };
+      ok(/purple ink, always with a goat/.test(say('ask mabel about aunt peg')), id + ': Mabel has her own word on Aunt Peg');
+      var gp = say('ask gus about peg');
+      ok(/^Gus: Aunt Peg\? Only from the postcards|Aunt Peg\? Only from the postcards/.test(gp) && !/\{who\}/.test(gp), id + ': Gus has the common one: ' + gp);
+      ok(/He’s a dog/.test(say('ask biscuit about aunt peg')), id + ': Biscuit is not to be asked');
+      // talking: a topic once asked goes behind the ones not asked yet
+      say('talk to mabel');
+      var t0 = g.chips('A').filter(function (c) { return /^topic/.test(c.kind); });
+      say(t0[0].insert);
+      var t1 = g.chips('A').filter(function (c) { return /^topic/.test(c.kind); });
+      ok(t1.length === t0.length && t1[t1.length - 1].insert === t0[0].insert && t1[0].insert === t0[1].insert && t1.slice(0, -1).every(function (c) { return c.kind === 'topic'; }), id + ': asked topics go to the back: ' + t1.map(function (c) { return c.label; }).join(', '));
+      say('bye');
+      g.state.flags.dog_talks = 1;   // and if he ever were, he would answer as a dog
+      var bp = say('ask biscuit about aunt peg');
+      ok(/ears go up/.test(bp) && !/postcards/.test(bp), id + ': and Biscuit answers as a dog: ' + bp);
+    }
+  })();
+  // a floorplan, sketched: only with a pencil or a pen, and then of every room, drawn sensibly
+  (function () {
+    var PL = require('./keepers-plan.js');
+    var g = new E.Game(STORY, { world: DATA }), n = 0;
+    var go = function (b) { b.by = 'A'; b.n = ++n; b.t = n * 10; try { g.add([b]); } catch (x) { /* a refused move */ } };
+    go({ type: 'join', name: 'Ann' });
+    if (!g.state.p.A) return;
+    var P = g.state.p.A, start = P.room;
+    var noPen = !g.world.kit(g.state, 'A').some(function (k) { return k.cap === 'write' && k.have; });
+    if (noPen) ok((g.plan('A') || {}).need === 'write', id + ': no floorplan without a pencil or a pen');
+    var pen = Object.keys(g.state.items).filter(function (k) { var th = g.world.thing(k); return th && th.gives && th.gives.indexOf('write') >= 0; })[0];
+    if (!pen) { ok(!noPen, id + ': something to write with, somewhere'); return; }
+    g.state.items[pen] = 'A';
+    var drawn = 0;
+    Object.keys(STORY.rooms).forEach(function (rid) {
+      P.room = rid; P.seen[rid] = 1;
+      var pd = g.plan('A'), svg = '';
+      try { svg = PL.svg(pd); } catch (e) { ok(false, id + '/' + rid + ': the plan threw ' + e.message); return; }
+      ok(pd && !pd.need && pd.now && Array.isArray(pd.things), id + '/' + rid + ': a plan of the room you are in');
+      ok(/^<svg/.test(svg) && !/NaN|undefined/.test(svg), id + '/' + rid + ': drawn cleanly');
+      var ids = (svg.match(/data-thing="[^"]+"/g) || []).map(function (a) { return a.slice(12, -1); });
+      ok(ids.every(function (x) { return g.story.items[x] || g.story.features[x] || g.world.thing(x); }), id + '/' + rid + ': every drawn thing is a thing');
+      ok(ids.length === new Set(ids).size, id + '/' + rid + ': each drawn once');
+      pd.things.forEach(function (th) { ok(th.id !== pen, id + '/' + rid + ': not the pencil in your pocket'); });
+      drawn++;
+    });
+    ok(drawn === Object.keys(STORY.rooms).length, id + ': every room can be drawn');
+    // a room you have left is drawn as you saw it
+    P.room = start;
+    var other = Object.keys(STORY.rooms).filter(function (r) { return r !== start; })[0];
+    if (other) { var pd2 = g.plan('A', other); ok(pd2 && pd2.now === false && !pd2.people.length, id + ': a room you are not in is drawn from memory'); }
+    t.checks += drawn;
+  })();
   // every room is placed, and everybody is somebody
   Object.keys(STORY.rooms).forEach(function (rid) { ok(!!(DATA.rooms && DATA.rooms[rid] && DATA.rooms[rid].terrain), id + ': ' + rid + ' has a terrain'); });
   Object.keys(STORY.npcs).forEach(function (nid) {
@@ -46,9 +249,12 @@ IDS.forEach(function (id) {
     var known = others.filter(function (o) { return p.knows && p.knows[o]; });
     ok(!others.length || known.length >= Math.min(others.length, 2), id + ': ' + nid + ' knows the others (' + known.length + ' of ' + others.length + ')');
   });
-  // nothing in it is a line of speech: those would play in silence beside the recorded ones
-  var src = fs.readFileSync(worldFile, 'utf8');
-  ok(!/['"`\n]\s*@[a-z_]+:\s/.test(src), id + ': no spoken (@who:) lines');
+  // its spoken lines are its people's, each on a line of its own, unquoted
+  var src = fs.readFileSync(worldFile, 'utf8'), bad = [];
+  (src.match(/@[a-z0-9_]+:[^\n'\\]*/g) || []).forEach(function (m) { var w = m.match(/^@([a-z0-9_]+):/)[1]; if (!STORY.npcs[w]) bad.push(m.slice(0, 40)); });
+  (src.match(/[^'n]\s*@[a-z0-9_]+:/g) || []).forEach(function (m) { bad.push('mid-line ' + m.trim().slice(0, 40)); });
+  (src.match(/@[a-z0-9_]+:\s*[“"]/g) || []).forEach(function (m) { bad.push('quoted ' + m); });
+  ok(!bad.length, id + ': spoken lines name the story’s people, open a line, and are not in quotes: ' + bad.slice(0, 3).join(' | '));
   // every thing can be looked at, touched, smelled and picked up
   var G = new E.Game(STORY, { debug: true, world: DATA }), W = G.world, st = G.story, n = 0, hidden = 0;
   Object.keys(STORY.rooms).forEach(function (rid) {

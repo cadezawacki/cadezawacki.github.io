@@ -100,6 +100,7 @@ function plain(v) {
 // what the thing looks like: the lead-in before any writing on it, without the asides,
 // and without the sentences that talk to the player
 function looks(S, e, t) {
+  t = E.unmark(String(t || ''));
   t = String(t || '');
   var d = E.docOf(S, e || {}, t); if (d) t = t.slice(0, d.pre);
   t = t.split('\n').filter(function (l) { return !/^@[a-z0-9_]+:/.test(l); }).join(' ');

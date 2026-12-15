@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "2026.12.14-8",
+  "version": "2026.12.15-5",
   "modules": [
     {
       "id": "crawler",
@@ -2805,6 +2805,7 @@
         "widgets/keepers/keepers-art-beacon.js",
         "widgets/keepers/keepers-catalog.js",
         "widgets/keepers/keepers-world.js",
+        "widgets/keepers/keepers-plan.js",
         "widgets/keepers/keepers-world-ambry.js",
         "widgets/keepers/keepers-world-practice.js",
         "widgets/keepers/keepers-world-numbers.js",
