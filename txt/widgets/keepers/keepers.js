@@ -1841,6 +1841,13 @@
       list.push({ label: 'Hint', insert: 'hint', kind: 'hint', send: true });
       var wv = game.view(pl), wp = wv.talking && wv.world ? wv.world.people[wv.talking] : null;
       var pill = wp ? '<button type="button" class="kp-chip kp-att-chip" data-att="1" title="' + esc(wp.known ? story.npcs[wv.talking].name + ' is ' + wp.word + ' toward you' : 'What does ' + story.npcs[wv.talking].name + ' make of you? Ask.') + '">' + gauge(wp.lvl, wp.known) + '<span>' + (wp.known ? esc(cap(wp.word)) : '?') + '</span></button>' : '';
+      // what is in your hands, always in sight while there is anything: a tap opens the bag
+      var held = wv.world && wv.world.load ? (wv.world.load.held || []).filter(function (id) { return story.items[id]; }) : [];
+      if (held.length) {
+        var hn = held.map(function (id) { return story.items[id].name; }), full = wv.world.load.hands >= wv.world.load.maxHands;
+        pill = '<button type="button" class="kp-chip kp-hands-chip' + (full ? ' is-full' : '') + '" data-hands="1" title="' + esc('In your hands: ' + hn.join(', ')) + '" aria-label="' + esc('In your hands: ' + hn.join(', ') + '. Open the bag.') + '">' + icon('hand', 15) +
+          '<span>' + esc(hn.map(function (n) { return n.length > 16 ? n.slice(0, 15) + '…' : n; }).join(' · ')) + '</span></button>' + pill;
+      }
       ui.chips.innerHTML = pill + list.map(function (c, i) {
         return '<button type="button" class="kp-chip is-' + esc(c.kind || 'verb') + '" data-i="' + i + '" title="' + esc(c.send ? 'Do it: ' + c.insert : 'Start typing: ' + c.insert) + '">' + esc(c.label) + '</button>';
       }).join('');
@@ -1850,6 +1857,7 @@
     ui.chips.addEventListener('click', function (ev) {
       var b = ev.target.closest('.kp-chip'); if (!b) return;
       if (b.hasAttribute('data-att')) { submit('ask about me'); renderChips(); return; }
+      if (b.hasAttribute('data-hands')) { showPane('bag'); return; }
       var c = (ui.chips._list || [])[+b.getAttribute('data-i')]; if (!c) return;
       if (c.send) { submit(c.insert); renderChips(); }
       else setInput(c.insert);

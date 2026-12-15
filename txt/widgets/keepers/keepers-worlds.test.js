@@ -127,6 +127,14 @@ IDS.forEach(function (id) {
       ok(/^Taken/.test(say('take scales')) && /^Taken/.test(say('take kettle')), id + ': two things to hand');
       ok(/hands are full: you are holding the kettle and the kitchen scales/.test(say('take teapot')), id + ': full hands say what they hold');
       ok(/In your hands: the kettle and the kitchen scales, so they are full/.test(say('i')) && /pounds/.test(say('i')), id + ': and so does the inventory, in pounds');
+      ok(/In your hands: the kettle and the kitchen scales, so they are full/.test(say('hands')) && /full/.test(say('are my hands full')), id + ': asked, hands say what they hold');
+      ok(/won’t go in a pocket/.test(say('put kettle in my pocket')) && g.state.items.w_light_kettle === 'A', id + ': a kettle stays in hand, not dropped, when pocketed');
+      ok(/won’t go in a pocket/.test(say('pocket kettle')), id + ': and is not pocketed by another name');
+      var pb = g.parse('A', 'put kettle in bag');
+      ok(!pb.ev && /no bag/.test(pb.error), id + ': with no bag, putting into one says so: ' + (pb.error || 'parsed'));
+      say('drop kettle');
+      ok(/^In your hand: the kitchen scales\. The other is free/.test(say('hands')), id + ': one hand free: ' + say('hands'));
+      ok(/^Taken: kettle, in your other hand\./.test(say('take kettle')), id + ': taking says where it went');
       // Dagny is only in what is said while she is in the room (chapter 1: she is up at the lantern)
       ok(/Dagny raises an eyebrow/.test(say('sit in rocking chair')), id + ': Dagny, at home, minds her chair');
       g.state.ch = 1;

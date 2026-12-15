@@ -105,6 +105,7 @@
     help: ['help', 'commands', '?'],
     hint: ['hint', 'hints', 'clue me'],
     map: ['map', 'draw map', 'draw a map', 'sketch a map', 'sketch map', 'make a map'],
+    hands: ['hands', 'my hands', 'check hands', 'check my hands', 'look at hands', 'look at my hands', 'examine hands', 'examine my hands', 'x hands', 'x my hands', 'what am i holding', 'whats in my hands', 'what is in my hands', 'what is in my hand', 'whats in my hand', 'held'],
     plan: ['floorplan', 'floor plan', 'floorplans', 'plan', 'room plan', 'plan of the room', 'sketch room', 'sketch the room', 'sketch this room', 'draw room', 'draw the room', 'draw this room', 'draw a floorplan', 'draw floorplan', 'draw a plan', 'sketch a plan', 'sketch a floorplan'],
     board: ['board', 'case', 'cork board', 'case board'],
     journal: ['journal', 'notes', 'notebook', 'goals'],
@@ -156,7 +157,7 @@
   // A verb with no rule of its own falls back on these (so "turn on the set" still finds a story's turn).
   var VALIAS = { taste: ['eat'], switchon: ['turn', 'use', 'start', 'light', 'push', 'play'], switchoff: ['turn', 'use', 'push'], wear: ['put', 'use'], remove: ['take'], burn: ['light'], standon: ['climb', 'step'], pet: ['scratch'] };
   // Verbs that never touch the world (free in turn mode; not shown to the partner).
-  var FREE = { look: 1, examine: 1, read: 1, inventory: 1, help: 1, hint: 1, map: 1, plan: 1, board: 1, journal: 1, exits: 1, listen: 1, smell: 1, watch: 1, ask: 1, talk: 1, bye: 1, wait: 1,
+  var FREE = { look: 1, examine: 1, read: 1, inventory: 1, hands: 1, help: 1, hint: 1, map: 1, plan: 1, board: 1, journal: 1, exits: 1, listen: 1, smell: 1, watch: 1, ask: 1, talk: 1, bye: 1, wait: 1,
     jump: 1, dance: 1, clap: 1, laugh: 1, cry: 1, swim: 1, pray: 1, think: 1, smile: 1, nod: 1,
     weigh: 1, measure: 1, material: 1, find: 1, weather: 1, time: 1, score: 1, egg: 1, point: 1 };
   var PREPS = ['to', 'with', 'on', 'onto', 'in', 'into', 'about', 'at', 'from', 'under', 'using', 'through', 'against', 'behind', 'for', 'over'];
@@ -1505,7 +1506,7 @@
     switch (v) {
       case 'look': describe(ctx, me, 'look'); return;
       case 'exits': describe(ctx, me, 'look'); return;
-      case 'inventory': {
+      case 'inventory': case 'hands': {
         var inv = Object.keys(S.items).filter(function (id) { return S.items[id] === me; }).map(function (id) { return aName(st.items[id]); });
         say(ctx, inv.length ? 'You’re carrying ' + listText(inv) + '.' : 'Your pockets are empty.');
         return;
@@ -1556,7 +1557,7 @@
           if (tk === false) { say(ctx, e1.fixedText || 'That stays where it is.'); ctx.ok = false; return; }
           if (tk && typeof tk !== 'boolean') { if (runRules(ctx, tk)) { if (S.items[o.id] !== me) return; } }
           if (S.items[o.id] !== me) S.items[o.id] = me;
-          if (!tk || typeof tk === 'boolean') say(ctx, 'Taken: ' + e1.name + '.');
+          if (!tk || typeof tk === 'boolean') say(ctx, 'Taken: ' + e1.name + (W && W.takenWhere ? W.takenWhere(S, me, o.id) : '') + '.');
           seePartner(ctx, '{me} picks up ' + theName(e1) + '.');
           msgTo(ctx, me, 'fx', '', { sfx: 'pickup' });
           if (e1.clue) addClue(ctx, e1.clue);
@@ -1953,7 +1954,8 @@
     [/^is\s+it\s+(?:raining|snowing|cold|windy|foggy|dark|light|night|day|warm|hot|wet)(?:\s+out(?:side)?)?$/, 'weather'],
     [/^where\s+am\s+i$/, 'look'],
     [/^(?:who|what)\s+am\s+i$/, 'examine me'],
-    [/^(?:what am i (?:carrying|holding|wearing)|what do i have|what have i got|(?:whats|what's|what is) in my (?:pockets|pocket|bag|hands))$/, 'inventory'],
+    [/^(?:what am i holding|(?:whats|what's|what is|what have i got|what do i have) in my hands?|(?:are|is) my hands? (?:full|free|empty)|do i have (?:a|any) (?:free|spare) hands?)$/, 'hands'],
+    [/^(?:what am i (?:carrying|wearing)|what do i have|what have i got|(?:whats|what's|what is) in my (?:pockets|pocket|bag))$/, 'inventory'],
     [/^(?:what should i do|what do i do|what next|what now)(?:\s+(?:here|now|next))?$/, 'hint'],
     [/^what can i do(?:\s+(?:here|now|next))?$/, 'help'],
     [/^where can i go$/, 'exits'],
@@ -2231,7 +2233,9 @@
     var ev = { type: 'act', v: v, text: raw }, fixed = null;
     // nothing here by that name: a person you know of is somewhere else
     function notHere(w) {
-      var q = String(w).toLowerCase().replace(/^(the|a|an|old|young|mr|mrs|miss|ms|dr)\s+/, '').trim();
+      var q = String(w).toLowerCase().replace(/^(the|a|an|my|your|old|young|mr|mrs|miss|ms|dr)\s+/, '').trim();
+      // the bag on the screen is what you carry, not a bag you have
+      if (/^(bag|backpack|rucksack|satchel|knapsack|haversack|kitbag|holdall|sack)$/.test(q)) return 'You have no ' + q + ' to put things in. Small things go in your pockets; anything bigger takes a hand, and you have two.';
       for (var nid in st.npcs) {
         var n = st.npcs[nid], names = (String(n.name || '') + ',' + String(n.nouns || '')).toLowerCase().split(',').map(function (x) { return x.trim(); });
         String(n.name || '').toLowerCase().split(/\s+/).forEach(function (x) { if (x.length > 2) names.push(x); });

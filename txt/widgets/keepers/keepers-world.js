@@ -1159,6 +1159,41 @@
       return { kg: round(kg, 2), max: maxKg, lb: round(kg * LB, 1), maxLb: Math.round(maxKg * LB), liters: round(L, 2), maxL: maxL, hands: hands, maxHands: HANDS, held: held, pocketed: pocketed, pct: round(Math.min(1, kg / maxKg), 2) };
     }
     weightText(kg) { return weightText(kg); }
+    // where a thing you have just taken went: ', in a pocket', ', in your hand', ', in both arms', or ''
+    takenWhere(S, pl, id) {
+      const t = this.thing(id); if (!t || !t.counts || S.items[id] !== pl) return '';
+      const L = this.load(S, pl);
+      if (L.pocketed.indexOf(id) >= 0) return ', in a pocket';
+      if (L.held.indexOf(id) < 0) return '';
+      return t.bulky ? ', in both arms' : L.held.length > 1 ? ', in your other hand' : ', in your hand';
+    }
+    // what is in your hands, and in your pockets
+    handsText(c) {
+      const L = this.load(c.S, c.me), the = (id) => this.thing(id).the;
+      const pk = L.pocketed.length ? ' In your pockets: ' + listText(L.pocketed.map(the)) + '.' : '';
+      if (!L.held.length) return 'Your hands are free.' + pk;
+      const big = L.held.filter((id) => this.thing(id).bulky);
+      if (big.length) return 'You have ' + the(big[0]) + ' in both arms, so your hands are full.' + pk;
+      if (L.held.length === 1) return 'In your hand: ' + the(L.held[0]) + '. The other is free.' + pk;
+      const bag = this.bagHint(c);
+      return 'In your hands: ' + listText(L.held.map(the)) + ', so they are full. Put something down' + (bag ? ', or ' + bag + ',' : '') + ' to free one.' + pk;
+    }
+    // a bag or a box you carry that something could go in: 'into the satchel', or ''
+    bagHint(c) {
+      const b = this.carried(c.S, c.me).map((id) => this.thing(id)).filter((t) => t && t.holds && !t.plot && (t instanceof Bag || t instanceof Container) && (!t.isOpen || t.isOpen(c.S)))[0];
+      return b ? 'into ' + b.the : '';
+    }
+    // "pocket the kettle", "put the biscuits in your pocket": only what fits
+    pocket(c, th, o) {
+      const S = c.S, at = S.items[o.id];
+      if (th.plot) return false;
+      if (!th.pocket) {
+        c.say(cap(th.the) + ' won’t go in a pocket' + (at === c.me ? '; ' + (th.many ? 'they stay' : 'it stays') + ' in your ' + (th.bulky ? 'arms' : 'hand') + '.' : '. You could carry ' + th.it + ' in your ' + (th.bulky ? 'arms' : 'hands') + '.'));
+        c.ctx.ok = false; return true;
+      }
+      if (at === c.me) { c.say(cap(th.the) + ' ' + th.is + ' in your pocket already.'); return true; }
+      return null;                                   // not yet yours: taken as usual, into a pocket
+    }
     // A room's floorplan, for keepers-plan.js to draw: each thing seen there, whether it stands
     // against a wall or on the floor or is small enough to lie about, its footprint in centimeters
     // and a shape to draw. ids: the things lying there (or on something there); feats: the room's
@@ -1272,12 +1307,20 @@
         c.ctx.ok = false; return true;
       }
       if (v === 'inventory') { c.say(this.inventoryText(c)); return true; }
+      if (v === 'hands') { c.say(this.handsText(c)); return true; }
       const th = o && (o.t === 'item' || o.t === 'feat') ? this.thing(o.id) : null;
       const th2 = o2 && (o2.t === 'item' || o2.t === 'feat') ? this.thing(o2.id) : null;
       if (!th) return false;
       const at = o.t === 'item' ? S.items[o.id] : null;
       // something a person is holding
       if (at && String(at).indexOf('npc:') === 0 && (v === 'take' || v === 'ask' || v === 'remove')) { c.tell(this.person(at.slice(4)).askFor(c, th)); return true; }
+      // into a pocket, said so: only what fits ("pocket the kettle", "put the biscuits in your pocket")
+      const POCKET = /^pocket\b|\b(?:in|into)\s+(?:my\s+|your\s+|a\s+|the\s+|one\s+of\s+my\s+)?(?:coat\s+)?pockets?\s*$/i;
+      if ((v === 'take' || v === 'put') && o.t === 'item' && POCKET.test(String(ev.text || ''))) {
+        const r = this.pocket(c, th, o);
+        if (r) return true;
+        if (r === null) { ev.v = 'take'; delete ev.o2; return this.pre(ctx, { type: ev.type, v: 'take', text: 'take', o: ev.o }, o, null); }
+      }
       if (v === 'take' && o.t === 'item' && at !== c.me) {
         const no = this.canTake(c, th);
         if (no) { c.say(no); ctx.ok = false; return true; }
@@ -1314,8 +1357,9 @@
       if (L.kg + th.kg > L.max) return 'You could not carry ' + th.the + ' as well: you are loaded down as it is. Put something down, or find a bag to take the weight.';
       if (th.pocket) return L.liters + th.liters > L.maxL ? 'Your pockets are full. Put something down, or find a bag.' : null;
       const inHand = () => listText(L.held.map((id) => this.thing(id).the));
-      if (th.bulky && L.hands) return cap(th.the) + ' would take both arms, and you are holding ' + inHand() + '. Put ' + (L.held.length > 1 ? 'them' : 'it') + ' down first, or into a bag.';
-      if (L.hands + 1 > L.maxHands) return 'Your hands are full: you are holding ' + inHand() + '. Small things go in your pockets, but ' + th.the + ' ' + (th.many ? 'need' : 'needs') + ' a hand. Put something down first, or into a bag.';
+      const bag = this.bagHint(c);
+      if (th.bulky && L.hands) return cap(th.the) + ' would take both arms, and you are holding ' + inHand() + '. Put ' + (L.held.length > 1 ? 'them' : 'it') + ' down first' + (bag ? ', or ' + bag : '') + '.';
+      if (L.hands + 1 > L.maxHands) return 'Your hands are full: you are holding ' + inHand() + '. Small things go in your pockets, but ' + th.the + ' ' + (th.many ? 'need' : 'needs') + ' a hand. Put something down first' + (bag ? ', or ' + bag : '') + '.';
       return null;
     }
     // after the engine has put a world thing in the player's hands

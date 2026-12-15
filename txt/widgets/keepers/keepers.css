@@ -457,6 +457,10 @@ html.kp-open, html.kp-open body { overflow: hidden; overscroll-behavior: none; }
 .kp-chip.is-topic { background: var(--kp-info-tint); border-color: var(--kp-info-line); color: var(--kp-info-ink); }
 .kp-chip.is-topic-old { color: var(--kp-muted); }
 .kp-chip.is-hint { color: var(--kp-muted); border-style: dashed; }
+.kp-hands-chip { display: inline-flex; align-items: center; gap: 6px; max-width: 260px; background: var(--kp-surface-2); color: var(--kp-ink); padding: 0 12px 0 10px; }
+.kp-hands-chip span { overflow: hidden; text-overflow: ellipsis; }
+.kp-hands-chip svg { flex: 0 0 auto; opacity: .75; }
+.kp-hands-chip.is-full { border-color: var(--kp-caut-line); background: var(--kp-caut-tint); color: var(--kp-caut-ink); }
 
 .kp-cmd { flex: 0 0 auto; position: relative; display: flex; gap: 8px; align-items: center; padding: 8px 12px 10px; }
 .kp-in {
