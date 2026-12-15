@@ -352,6 +352,11 @@ html.kp-open, html.kp-open body { overflow: hidden; overscroll-behavior: none; }
 [data-theme="dark"] .kp-doc.is-type { background: #e4e0d6; }
 [data-theme="dark"] .kp-doc.is-plate { background: #c9c6bd; color: #1f2321; }
 .kp-narr.is-doc.is-clue .kp-doc { margin-bottom: 2px; }
+/* a photograph or a postcard, under the words about it: tap to open it in the image editor */
+.kp-pic { display: block; margin: 10px 0 4px; padding: 0; border: 0; background: none; cursor: zoom-in; border-radius: 6px; -webkit-tap-highlight-color: transparent; }
+.kp-pic img { display: block; width: min(280px, 100%); height: auto; border-radius: 4px; box-shadow: 0 1px 2px rgba(0, 0, 0, .18), 0 8px 20px -12px rgba(0, 0, 0, .55); transition: transform .15s ease; }
+.kp-pic:hover img { transform: translateY(-1px); }
+.kp-pic:focus-visible { outline: 2px solid var(--kp-accent, #6a8f7c); outline-offset: 3px; }
 .kp-npc-h { display: flex; align-items: center; min-height: 18px; }
 .kp-npc-h .kp-say { margin: -5px 0 -5px 2px; width: 24px; height: 24px; }
 .kp-echo .kp-say { margin: -6px 0 -5px 2px; width: 24px; height: 24px; opacity: 1; color: var(--kp-faint); }

@@ -323,7 +323,7 @@ var ITEM = Object.keys(st.items)[0], NPC = Object.keys(st.npcs)[0], PZ = Object.
 function sk(o) { return Object.assign({ v: 1, w: 400, h: 300, title: 'Plan', base: null, tf: { rot: 0, fx: false, fy: false, inv: false, gray: false }, strokes: [], texts: [], bg: null }, o); }
 var clean = BD.sketch(sk({
   w: 400.6, h: 300, title: ' The \u0000tea\ntray‮ ' + 'w'.repeat(80), base: { t: 'item', id: ITEM, extra: 1 }, bg: '#FFFFFF',
-  tf: { rot: '90', fx: true, fy: 'yes', inv: 1, gray: true, evil: '<b>' },
+  tf: { rot: '90', fx: true, fy: 'yes', inv: 1, gray: true, hi: 'yes', lift: true, evil: '<b>' },
   strokes: [stroke, { c: '#00ff00', w: 0, o: 5, d: 'M0 0L9 9', onload: 'x' }, { c: 'blue', d: 'M0 0L1 1' }, { c: '#000000', d: 'M0 0 H 5' }, null, 'M0 0'],
   texts: [{ x: -5, y: 9999, s: 200, c: 'nope', t: ' Gate\nC ' }, { x: 10, y: 10, t: '' }, { x: 1, y: 2, s: 3, c: '#123ABC', t: 'q'.repeat(300) }, 7],
   html: '<img onerror=alert(1)>'
@@ -332,7 +332,7 @@ ok(clean && clean.v === 1 && clean.w === 401 && clean.h === 300, 'sketch: kept, 
 ok(J(Object.keys(clean).sort()) === J(['base', 'bg', 'h', 'strokes', 'texts', 'tf', 'title', 'v', 'w']), 'sketch: only the known fields');
 ok(clean.title.length === 60 && clean.title.indexOf('The tea tray') === 0, 'sketch: title cleaned, single line, at most 60');
 ok(J(clean.base) === J({ t: 'item', id: ITEM }), 'sketch: base item kept (just t and id)');
-ok(J(clean.tf) === J({ rot: 90, fx: true, fy: false, inv: false, gray: true }), 'sketch: tf normalized (rot 0/90/180/270, flags true only if true)');
+ok(J(clean.tf) === J({ rot: 90, fx: true, fy: false, inv: false, gray: true, hi: false, lift: true }), 'sketch: tf normalized (rot 0/90/180/270, flags true only if true)');
 ok(clean.bg === '#ffffff', 'sketch: bg color');
 ok(clean.strokes.length === 2 && J(clean.strokes[1]) === J({ c: '#00ff00', w: 1, o: 1, d: 'M0 0L9 9' }), 'sketch: bad strokes dropped, good ones clamped: ' + J(clean.strokes));
 ok(clean.texts.length === 2 && J(clean.texts[0]) === J({ x: 0, y: 300, s: 96, c: '#1b2522', t: 'Gate C' }), 'sketch: texts clamped to the canvas, default color: ' + J(clean.texts[0]));
@@ -341,6 +341,8 @@ ok(BD.sketch(sk({ v: 2 }), st) === null && BD.sketch(sk({ v: '1' }), st) === nul
 ok(BD.sketch(sk({ w: 'wide' }), st) === null && BD.sketch(sk({ h: null }), st) === null, 'sketch: w and h are required');
 ok(BD.sketch(sk({ w: 5, h: 99999 }), st).w === 64 && BD.sketch(sk({ w: 5, h: 99999 }), st).h === 1200, 'sketch: w, h clamped to 64..1200');
 ok(J(BD.sketch(sk({ base: { t: 'npc', id: NPC } }), st).base) === J({ t: 'npc', id: NPC }) && J(BD.sketch(sk({ base: { t: 'pz', id: PZ } }), st).base) === J({ t: 'pz', id: PZ }) && J(BD.sketch(sk({ base: { t: 'clue', id: THING } }), st).base) === J({ t: 'clue', id: THING }), 'sketch: base may be an npc, puzzle or clue');
+var FEAT = Object.keys(st.features || {})[0];
+ok(J(BD.sketch(sk({ base: { t: 'pic', id: ITEM } }), st).base) === J({ t: 'pic', id: ITEM }) && (!FEAT || J(BD.sketch(sk({ base: { t: 'pic', id: FEAT } }), st).base) === J({ t: 'pic', id: FEAT })) && BD.sketch(sk({ base: { t: 'pic', id: 'nope' } }), st).base === null, 'sketch: a picture of an item or a feature');
 ok([{ t: 'item', id: 'nope' }, { t: 'npc', id: ITEM }, { t: 'room', id: ITEM }, { t: 'item', id: '__proto__' }, { t: 'item' }, { id: ITEM }, 'item'].every(function (b) { return BD.sketch(sk({ base: b }), st).base === null; }), 'sketch: a base that is not in the story is dropped');
 ok([0, 45, 360, -90, 'x'].every(function (r) { return BD.sketch(sk({ tf: { rot: r } }), st).tf.rot === 0; }) && BD.sketch(sk({ tf: 'x' }), st).tf.rot === 0, 'sketch: other rotations are 0');
 ok(BD.sketch(sk({ bg: 'red' }), st).bg === null && BD.sketch(sk({ bg: '#abc' }), st).bg === null, 'sketch: bg must be #rrggbb');

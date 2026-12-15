@@ -467,6 +467,8 @@
 
   // ---------------------------------------------------------------- messages
   // kinds: narr, npc, sys, act (partner action), move, chat, ping, clue, chapter, hint, tell, cmd, puzzle, fx, turn, note, end
+  // A narr that answers looking at an item or a feature carries `of` (its id) on the first one, and
+  // `doc` on any that quote what is written on it (see docOf).
   // Narration also says what it is, for whoever reads the story aloud: `vo` is
   // 'look' (what a place is like: arriving, or looking around; with `why` and
   // `room`) or 'scene' (the story moving: an event, a chapter's opening, what
@@ -475,7 +477,11 @@
   function pushMsg(ctx, to, k, text, extra) {
     var m = { to: to, k: k, text: text == null ? '' : String(text), by: ctx.me };
     if (k === 'narr' && ctx.vo) for (var v in ctx.vo) m[v] = ctx.vo[v];
-    if (k === 'narr' && ctx.doc) { var dc = docOf(ctx.story, ctx.doc.e, m.text); if (dc) { dc.id = ctx.doc.id; m.doc = dc; } }
+    if (k === 'narr' && ctx.doc) {
+      var dc = docOf(ctx.story, ctx.doc.e, m.text); if (dc) { dc.id = ctx.doc.id; m.doc = dc; }
+      // the first words about a thing looked at say which thing (the game shows its picture, if it has one)
+      if (to === ctx.me && !ctx.doc.of) { ctx.doc.of = 1; m.of = ctx.doc.id; }
+    }
     if (extra) for (var x in extra) m[x] = extra[x];
     ctx.out.push(m);
     return m;
@@ -1145,13 +1151,13 @@
     w = Math.round(w); h = Math.round(h);
     var base = null, b = o.base;
     if (b && typeof b === 'object' && typeof b.id === 'string' && b.id.length <= 80) {
-      var tab = { item: story.items, clue: story.clues, npc: story.npcs, pz: story.puzzles }[b.t];
-      if (typeof b.t === 'string' && tab && has(tab, b.id)) base = { t: b.t, id: b.id };
+      var tab = { item: story.items, clue: story.clues, npc: story.npcs, pz: story.puzzles, pic: story.items }[b.t];
+      if (typeof b.t === 'string' && tab && (has(tab, b.id) || (b.t === 'pic' && has(story.features || {}, b.id)))) base = { t: b.t, id: b.id };
     }
     var tf = o.tf && typeof o.tf === 'object' ? o.tf : {}, rot = +tf.rot;
     var out = {
       v: 1, w: w, h: h, title: cleanText(o.title, 60), base: base,
-      tf: { rot: rot === 90 || rot === 180 || rot === 270 ? rot : 0, fx: tf.fx === true, fy: tf.fy === true, inv: tf.inv === true, gray: tf.gray === true },
+      tf: { rot: rot === 90 || rot === 180 || rot === 270 ? rot : 0, fx: tf.fx === true, fy: tf.fy === true, inv: tf.inv === true, gray: tf.gray === true, hi: tf.hi === true, lift: tf.lift === true },
       strokes: [], texts: [], bg: cleanColor(o.bg)
     };
     arr(o.strokes).slice(0, 600).forEach(function (s) { s = cleanStroke(s); if (s) out.strokes.push(s); });

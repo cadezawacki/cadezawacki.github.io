@@ -41,7 +41,7 @@
   var FILES = [
     ['keepers-engine.js', '__KeepersEngine'], ['keepers-net.js', '__KeepersNet'],
     ['keepers-mini.js', '__KeepersMini'], ['keepers-audio.js', '__KeepersAudio'], ['keepers-art.js', '__KeepersArt'], ['keepers-bot.js', '__KeepersBot'], ['keepers-tools.js', '__KeepersTools'], ['keepers-board.js', '__KeepersBoard'],
-    ['keepers-keys.js', '__KeepersKeys'], ['keepers-voice.js', '__KeepersVoice'],
+    ['keepers-keys.js', '__KeepersKeys'], ['keepers-voice.js', '__KeepersVoice'], ['keepers-pics.js', '__KeepersPics'],
     // the open world under every story: what things are made of, and how they behave
     ['keepers-catalog.js', '__KeepersCatalog'], ['keepers-world.js', '__KeepersWorld']
   ];
@@ -1288,6 +1288,7 @@
       else if (a === 'insert') { setInput(v); }
       else if (a === 'end') openEnd();
       else if (a === 'say') replay(b);
+      else if (a === 'pic') openPic(v);
     });
     // Scrolling: a long reply stops with its first line (usually your command)
     // at the top instead of running past it to the end; "More below" shows
@@ -1332,14 +1333,15 @@
             // what is written on a thing, on its own slip of paper (or board, or brass)
             var dp = docParts(m);
             d.classList.add('is-doc');
-            d.innerHTML = (dp.lead ? '<span class="kp-doc-lead"></span>' : '') + '<div class="kp-doc is-' + esc(m.doc.look || 'hand') + '"><div class="kp-doc-t"></div>' + sayBtn('doc') + '</div>' + (dp.after ? '<span class="kp-doc-after"></span>' : '');
+            d.innerHTML = (dp.lead ? '<span class="kp-doc-lead"></span>' : '') + '<div class="kp-doc is-' + esc(m.doc.look || 'hand') + '"><div class="kp-doc-t"></div>' + sayBtn('doc') + '</div>' + (dp.after ? '<span class="kp-doc-after"></span>' : '') + picBtn(m.of);
             var parts = [];
             if (dp.lead) parts.push({ node: d.querySelector('.kp-doc-lead'), text: dp.lead });
             parts.push({ node: d.querySelector('.kp-doc-t'), text: dp.body });
             if (dp.after) parts.push({ node: d.querySelector('.kp-doc-after'), text: dp.after });
             return { el: d, node: parts[0].node, text: parts[0].text, more: parts.slice(1) };
           }
-          if (m.vo && aloud(m.text)) { d.innerHTML = '<span></span>' + sayBtn(); return { el: d, node: d.firstChild, text: m.text }; }
+          var pb = picBtn(m.of), sb = m.vo && aloud(m.text) ? sayBtn() : '';
+          if (pb || sb) { d.innerHTML = '<span></span>' + sb + pb; return { el: d, node: d.firstChild, text: m.text }; }
           return { el: d, text: m.text };
         case 'meta': d = h('div', 'kp-m kp-meta'); return { el: d, text: m.text };
         case 'npc': {
@@ -1932,10 +1934,25 @@
       if (st.pane === 'chat') syncKeys();
     }
 
+    // ---- the photographs and postcards (keepers-pics.js): under the words that describe them, and in the image editor
+    function picOf(id) { var P = window.__KeepersPics; try { return P && id ? P.get(story.id, id) : null; } catch (x) { return null; } }
+    function picUri(pc) { return pc.uri || (pc.uri = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(pc.svg)); }
+    function picBtn(id) {
+      var pc = picOf(id);
+      return pc ? '<button type="button" class="kp-pic" data-do="pic" data-v="' + esc(id) + '" aria-label="' + esc(pc.title) + ': open it in the image editor" title="Open it in the image editor"><img alt="" draggable="false" src="' + esc(picUri(pc)) + '"></button>' : '';
+    }
+    function openPic(id) {
+      if (!picOf(id)) return;
+      showPane('tools');
+      var mod = ui.pane._cur && ui.pane._cur._mod;
+      if (mod && mod.open) mod.open('image', 'pic:' + id);
+    }
     // ---- art for a picture someone works on: the image editor's photos, and sketches on the board
     function baseSvg(base, by) {
-      if (!base || !A) return null;
+      if (!base) return null;
       var id = base.id;
+      if (base.t === 'pic') { var pc = picOf(id); return pc && (story.items[id] || (story.features || {})[id]) ? pc.svg : null; }
+      if (!A) return null;
       if (base.t === 'item' && story.items[id]) { var ia = story.items[id].art; return ia && (!A.hasItem || A.hasItem(ia, SET)) ? A.item(ia, { size: 240, set: SET }) : null; }
       if (base.t === 'npc' && story.npcs[id]) { var art = story.npcs[id].art || id; return A.portrait(A.hasPortrait && A.hasPortrait(art, SET) ? art : 'stranger', { size: 240, set: SET }); }
       if (base.t === 'clue' && story.clues[id]) {
@@ -1968,7 +1985,10 @@
         var sp = game.puzzleSpec(pl, m.pid);
         if (sp && sp.svg) add('Puzzles', { t: 'pz', id: m.pid }, sp.title || story.puzzles[m.pid].title || 'A puzzle');
       });
-      mine().forEach(function (id) { add('Your things', { t: 'item', id: id }, story.items[id].name); });
+      // photographs and postcards: what you've looked at, and what you carry
+      game.msgsFor(pl).forEach(function (m) { if (m.of && picOf(m.of)) add('Pictures', { t: 'pic', id: m.of }, picOf(m.of).title); });
+      mine().forEach(function (id) { if (picOf(id)) add('Pictures', { t: 'pic', id: id }, picOf(id).title); });
+      mine().forEach(function (id) { if (!picOf(id)) add('Your things', { t: 'item', id: id }, story.items[id].name); });
       Object.keys(s.items).forEach(function (id) { if (s.items[id] === them && story.items[id]) add(cap(themName()) + '’s things', { t: 'item', id: id }, story.items[id].name); });
       Object.keys(story.npcs || {}).forEach(function (id) { if (s.flags['met:' + id]) add('People', { t: 'npc', id: id }, story.npcs[id].name); });
       return out;
@@ -2262,6 +2282,7 @@
       }
       // what it lets you do comes first, after a look at it
       var gv = givesOf(id), ci = 1;
+      if (picOf(id)) acts.splice(ci++, 0, ['pic', 'Look closely', null]);
       gv.forEach(function (g) { var c = CAPS[g]; if (c[1]) acts.splice(ci++, 0, ['cap', c[1], /\s$/.test(c[2]) ? null : c[2], c[2]]); });
       acts.push(['drop', 'Put it down here', 'drop ' + nm]);
       body.innerHTML = '<div class="kp-item-head">' + (A ? A.item(it.art || 'box', { size: 56, set: SET }) : '') + '<p class="kp-muted">' + (v.partner.same && s.p[them].joined ? esc(themName()) + ' is here with you.' : 'What do you want to do with it?') + '</p></div>' +
@@ -2273,6 +2294,7 @@
         sh.close();
         if (a[2]) { submit(a[2]); showStory(); }
         else if (a[0] === 'cap') setInput(a[3]);
+        else if (a[0] === 'pic') openPic(id);
         else if (a[0] === 'use') setInput('use ' + nm + ' on ');
         else if (a[0] === 'combine') setInput('combine ' + nm + ' with ');
         else if (a[0] === 'pass') passItem(id);

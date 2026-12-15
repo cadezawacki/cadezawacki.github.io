@@ -181,7 +181,7 @@
 .kpt .kpt-ed { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
 .kpt .kpt-ed .kpt-head { padding-left: 4px; gap: 4px; }
 .kpt .kpt-ed .kpt-ttl { flex: 1 1 auto; }
-.kpt .kpt-xf { min-height: 44px; padding: 2px 8px; gap: 2px; border-bottom: 1px solid var(--kp-line); }
+.kpt .kpt-xf { min-height: 44px; padding: 2px 8px; gap: 2px; border-bottom: 1px solid var(--kp-line); flex-wrap: wrap; row-gap: 0; }
 
 /* ---------------------------------------------------------------- clock */
 .kpt .kpt-clockv { display: flex; }

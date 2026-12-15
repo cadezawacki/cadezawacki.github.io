@@ -25,14 +25,16 @@
  * Store keys used: tool, pad, calc, wb, img, codes.
  *
  * The sketch that pin() receives (also what the board renders):
- *   { v: 1, w, h, title, base: null | { t, id }, tf: { rot, fx, fy, inv, gray },
+ *   { v: 1, w, h, title, base: null | { t, id }, tf: { rot, fx, fy, inv, gray, hi?, lift? },
  *     strokes: [{ c, w, o, d }], texts: [{ x, y, s, c, t }], bg: '#rrggbb' | null }
  * Rendering contract (sketchSvg does exactly this):
  *   1. bg: a w×h rect filled with bg, if any.
  *   2. base: <g transform="rotate(rot cx cy) translate(cx cy) scale(fx?-1:1 fy?-1:1) translate(-cx -cy)" filter="…">
  *              <rect width=w height=h fill="#fff"/><image width=w height=h preserveAspectRatio="xMidYMid meet" href="data:…"/></g>
  *      (cx, cy = w/2, h/2): the base is a white photo filling the viewBox, flipped and then turned clockwise
- *      about the center; inv and gray filter the photo, paper included (inverted = light lines on black).
+ *      about the center; lift, hi, gray and inv filter the photo, paper included, in that order (sRGB):
+ *      lift multiplies by LIFT, hi stretches about the middle by HI (CSS brightness() and contrast()),
+ *      gray desaturates, inv inverts (inverted = light lines on black). hi and lift may be absent (false).
  *      Image sketches also carry bg = '#000000' when inverted (else '#ffffff'), so a renderer that
  *      skips the white card still shows the same picture.
  *   3. strokes: fill none, round caps and joins, stroke c, stroke-width w, stroke-opacity o
@@ -160,12 +162,18 @@
     return n === 1 ? d + 'L' + flat[0] + ' ' + flat[1] : d;
   }
 
-  var TF0 = { rot: 0, fx: false, fy: false, inv: false, gray: false };
+  var TF0 = { rot: 0, fx: false, fy: false, inv: false, gray: false, hi: false, lift: false };
+  // the color toggles, and how hard they push: enough to bring up a line written a shade off its ground
+  var TONES = ['lift', 'hi', 'gray', 'inv'], LIFT = 14, HI = 16;
   function normTf(tf) {
     tf = tf || {};
     var r = Math.round((+tf.rot || 0) / 90) * 90;
     r = ((r % 360) + 360) % 360;
-    return { rot: r, fx: !!tf.fx, fy: !!tf.fy, inv: !!tf.inv, gray: !!tf.gray };
+    return { rot: r, fx: !!tf.fx, fy: !!tf.fy, inv: !!tf.inv, gray: !!tf.gray, hi: !!tf.hi, lift: !!tf.lift };
+  }
+  function tfPlain(tf) { return !tf.rot && !tf.fx && !tf.fy && !tf.inv && !tf.gray && !tf.hi && !tf.lift; }
+  function tfFilter(tf) {
+    return ((tf.lift ? 'brightness(' + LIFT + ') ' : '') + (tf.hi ? 'contrast(' + HI + ') ' : '') + (tf.gray ? 'grayscale(1) ' : '') + (tf.inv ? 'invert(1)' : '')).trim() || 'none';
   }
   // the dihedral group of the square, as integer 2×2 matrices [a, b, c, d]: x' = a x + b y, y' = c x + d y (y down)
   var ROT_M = { 0: [1, 0, 0, 1], 90: [0, -1, 1, 0], 180: [-1, 0, 0, -1], 270: [0, 1, -1, 0] };
@@ -174,12 +182,12 @@
   function tfFromMat(m, keep) {
     var fx = m[0] * m[3] - m[1] * m[2] < 0, r = fx ? mmul(m, [-1, 0, 0, 1]) : m, rot = 0;
     [0, 90, 180, 270].forEach(function (k) { var q = ROT_M[k]; if (q[0] === r[0] && q[1] === r[1] && q[2] === r[2] && q[3] === r[3]) rot = k; });
-    return { rot: rot, fx: fx, fy: false, inv: !!(keep && keep.inv), gray: !!(keep && keep.gray) };
+    return { rot: rot, fx: fx, fy: false, inv: !!(keep && keep.inv), gray: !!(keep && keep.gray), hi: !!(keep && keep.hi), lift: !!(keep && keep.lift) };
   }
   // ops act on what the player sees: 'rot' turns 90° clockwise, 'fx' mirrors left-right, 'fy' upside-down
   function tfApply(tf, op) {
     tf = normTf(tf);
-    if (op === 'inv' || op === 'gray') { var o = normTf(tf); o[op] = !o[op]; return o; }
+    if (TONES.indexOf(op) >= 0) { var o = normTf(tf); o[op] = !o[op]; return o; }
     if (op === 'reset') return normTf(TF0);
     var pre = op === 'rot' ? ROT_M[90] : op === 'fx' ? [-1, 0, 0, 1] : op === 'fy' ? [1, 0, 0, -1] : [1, 0, 0, 1];
     return tfFromMat(mmul(pre, tfMat(tf)), tf);
@@ -229,7 +237,7 @@
     }
     return { ok: false, why: 'bytes', sketch: null, bytes: bytes, level: -1 };
   }
-  var BASE_T = { item: 1, clue: 1, npc: 1, pz: 1 };
+  var BASE_T = { item: 1, clue: 1, npc: 1, pz: 1, pic: 1 };
   function checkSketch(sk) {
     var bad = [];
     function no(m) { bad.push(m); }
@@ -239,7 +247,8 @@
     if (typeof sk.title !== 'string' || sk.title.length > 60) no('title');
     if (sk.base !== null && !(sk.base && BASE_T[sk.base.t] && typeof sk.base.id === 'string' && sk.base.id)) no('base');
     var tf = sk.tf;
-    if (!tf || [0, 90, 180, 270].indexOf(tf.rot) < 0 || typeof tf.fx !== 'boolean' || typeof tf.fy !== 'boolean' || typeof tf.inv !== 'boolean' || typeof tf.gray !== 'boolean') no('tf');
+    if (!tf || [0, 90, 180, 270].indexOf(tf.rot) < 0 || typeof tf.fx !== 'boolean' || typeof tf.fy !== 'boolean' || typeof tf.inv !== 'boolean' || typeof tf.gray !== 'boolean' ||
+      (tf.hi !== undefined && typeof tf.hi !== 'boolean') || (tf.lift !== undefined && typeof tf.lift !== 'boolean')) no('tf');
     if (!Array.isArray(sk.strokes)) no('strokes');
     else sk.strokes.forEach(function (s, i) {
       if (!/^#[0-9a-f]{6}$/.test(s.c)) no('stroke ' + i + ' color');
@@ -275,8 +284,10 @@
     if (sk.bg && /^#[0-9a-f]{6}$/.test(sk.bg)) out += '<rect width="' + w + '" height="' + h + '" fill="' + sk.bg + '"/>';
     if (sk.base && baseSvg) {
       var f = '';
-      if (tf.inv || tf.gray) {
+      if (tf.inv || tf.gray || tf.hi || tf.lift) {
+        var lin = function (k, b) { return '<feComponentTransfer>' + ['R', 'G', 'B'].map(function (c) { return '<feFunc' + c + ' type="linear" slope="' + k + '" intercept="' + b + '"/>'; }).join('') + '</feComponentTransfer>'; };
         out += '<defs><filter id="' + id + '-f" color-interpolation-filters="sRGB">' +
+          (tf.lift ? lin(LIFT, 0) : '') + (tf.hi ? lin(HI, 0.5 - HI / 2) : '') +
           (tf.gray ? '<feColorMatrix type="saturate" values="0"/>' : '') +
           (tf.inv ? '<feComponentTransfer><feFuncR type="table" tableValues="1 0"/><feFuncG type="table" tableValues="1 0"/><feFuncB type="table" tableValues="1 0"/></feComponentTransfer>' : '') +
           '</filter></defs>';
@@ -563,6 +574,8 @@
     flipH: P('M12 3.5v17', ' stroke-dasharray="2 2.2"') + P('M9 7.5L4 16.5h5z') + P('M15 7.5l5 9h-5z', ' fill="currentColor" fill-opacity=".25"'),
     flipV: P('M3.5 12h17', ' stroke-dasharray="2 2.2"') + P('M7.5 9L16.5 4v5z') + P('M7.5 15l9 5v-5z', ' fill="currentColor" fill-opacity=".25"'),
     invert: '<circle cx="12" cy="12" r="8.5"/>' + P('M12 3.5a8.5 8.5 0 0 1 0 17z', ' fill="currentColor" stroke="none"'),
+    contrast: '<rect x="4" y="4.5" width="16" height="15" rx="2"/>' + P('M4.6 5.1h5.1v13.8H4.6z', ' fill="currentColor" stroke="none"') + P('M9.7 5.1h4.9v13.8H9.7z', ' fill="currentColor" fill-opacity=".4" stroke="none"'),
+    bright: '<circle cx="12" cy="12" r="3.6"/>' + P('M12 3.2v2.3M12 18.5v2.3M3.2 12h2.3M18.5 12h2.3M5.8 5.8l1.6 1.6M16.6 16.6l1.6 1.6M5.8 18.2l1.6-1.6M16.6 7.4l1.6-1.6'),
     gray: P('M12 3.6c3.4 4.1 5.6 7.2 5.6 10.1a5.6 5.6 0 0 1-11.2 0c0-2.9 2.2-6 5.6-10.1z') + P('M12 3.6c-3.4 4.1-5.6 7.2-5.6 10.1A5.6 5.6 0 0 0 12 19.3z', ' fill="currentColor" fill-opacity=".35" stroke="none"'),
     zoomIn: '<circle cx="10.5" cy="10.5" r="6.2"/>' + P('M15 15l5 5M8 10.5h5M10.5 8v5'),
     zoomOut: '<circle cx="10.5" cy="10.5" r="6.2"/>' + P('M15 15l5 5M8 10.5h5'),
@@ -854,9 +867,8 @@
       }
       function applyTf() {
         if (!photo) return;
-        var tf = doc.tf, f = (tf.inv ? 'invert(1) ' : '') + (tf.gray ? 'grayscale(1)' : '');
-        photo.style.transform = tfCss(tf);
-        photo.style.filter = f || 'none';
+        photo.style.transform = tfCss(doc.tf);
+        photo.style.filter = tfFilter(doc.tf);
       }
       function snap() { return { strokes: doc.strokes, texts: doc.texts, tf: doc.tf }; }
       function pushUndo() { undo.push(snap()); if (undo.length > 150) undo.shift(); redo = []; }
@@ -1155,7 +1167,7 @@
         tf: function (op) {
           closeText();
           if (op === 'reset') {
-            var same = !doc.tf.rot && !doc.tf.fx && !doc.tf.fy && !doc.tf.inv && !doc.tf.gray;
+            var same = tfPlain(doc.tf);
             fit();
             if (same) return;
           }
@@ -1235,7 +1247,7 @@
         '<div class="kpt-ed" hidden><div class="kpt-bar kpt-head">' + ib('back', 'back', 'All images') +
         '<div class="kpt-ttl"><span class="kpt-micro kpt-ed-g"></span><b class="kpt-ed-t"></b></div><span class="kpt-sp"></span>' + btn('pin', 'pin', 'Pin to board', 'is-primary is-sm') + '</div>' +
         '<div class="kpt-bar kpt-xf"><div class="kpt-grp">' + ib('rot', 'rotate', 'Rotate 90° clockwise') + ib('fx', 'flipH', 'Flip left to right') + ib('fy', 'flipV', 'Flip upside down') + '</div><span class="kpt-sep"></span>' +
-        '<div class="kpt-grp">' + ib('inv', 'invert', 'Invert colors') + ib('gray', 'gray', 'Grayscale') + '</div><span class="kpt-sep"></span>' +
+        '<div class="kpt-grp">' + ib('lift', 'bright', 'Brighten the shadows') + ib('hi', 'contrast', 'Raise the contrast') + ib('inv', 'invert', 'Invert colors') + ib('gray', 'gray', 'Grayscale') + '</div><span class="kpt-sep"></span>' +
         '<div class="kpt-grp">' + ib('zout', 'zoomOut', 'Zoom out') + ib('zin', 'zoomIn', 'Zoom in') + ib('zfit', 'fit', 'Fit to view') + '</div><span class="kpt-sp"></span>' +
         ib('reset', 'reset', 'Reset turns, flips and colors') + '</div></div>';
       var pick = v.querySelector('.kpt-pick'), ed = v.querySelector('.kpt-ed');
@@ -1254,11 +1266,12 @@
       }
       function paintXf() {
         var tf = pad.doc().tf;
-        v.querySelector('[data-a="inv"]').classList.toggle('is-on', tf.inv);
-        v.querySelector('[data-a="gray"]').classList.toggle('is-on', tf.gray);
-        v.querySelector('[data-a="inv"]').setAttribute('aria-pressed', tf.inv ? 'true' : 'false');
-        v.querySelector('[data-a="gray"]').setAttribute('aria-pressed', tf.gray ? 'true' : 'false');
-        v.querySelector('[data-a="reset"]').disabled = !(tf.rot || tf.fx || tf.fy || tf.inv || tf.gray);
+        TONES.forEach(function (k) {
+          var b = v.querySelector('[data-a="' + k + '"]');
+          b.classList.toggle('is-on', !!tf[k]);
+          b.setAttribute('aria-pressed', tf[k] ? 'true' : 'false');
+        });
+        v.querySelector('[data-a="reset"]').disabled = tfPlain(tf);
       }
       function paintPick(force) {
         list = images();
@@ -1266,7 +1279,7 @@
         if (!force && s === sig) return;
         sig = s;
         if (!list.length) {
-          pick.innerHTML = '<div class="kpt-empty">' + icon('image', 28) + '<b>Nothing to look at yet</b><span>Things you carry, clues on the case board and puzzle pictures show up here, ready to turn, flip, invert and mark up.</span></div>';
+          pick.innerHTML = '<div class="kpt-empty">' + icon('image', 28) + '<b>Nothing to look at yet</b><span>Things you carry, clues on the case board and puzzle pictures show up here, ready to turn, flip, brighten and mark up.</span></div>';
           return;
         }
         var groups = [], by = {};
@@ -1275,7 +1288,7 @@
           if (!by[g]) { by[g] = []; groups.push(g); }
           by[g].push(i);
         });
-        pick.innerHTML = '<div class="kpt-bar"><div class="kpt-ttl"><span class="kpt-micro">Image editor</span><span class="kpt-hint">Pick a picture to turn, flip, invert or mark up</span></div></div>' +
+        pick.innerHTML = '<div class="kpt-bar"><div class="kpt-ttl"><span class="kpt-micro">Image editor</span><span class="kpt-hint">Pick a picture to turn, flip, brighten or mark up</span></div></div>' +
           groups.map(function (g) {
             return '<section class="kpt-pg"><span class="kpt-micro">' + esc(g) + '</span><div class="kpt-tiles">' + by[g].map(function (i) {
               var x = list[i], marked = docs[x.id] && (docs[x.id].strokes.length || docs[x.id].texts.length);
@@ -1344,8 +1357,18 @@
           else paintPick(true);
         }
       }
+      // open one picture by its id (the host's image id), if it is in the list
+      function select(id) {
+        paintPick(false);
+        var found = null;
+        list.forEach(function (x) { if (String(x.id) === String(id)) found = x; });
+        if (!found) return false;
+        if (!curImg || curImg.id !== found.id || ed.hidden) { sfx('page'); openImg(found); }
+        return true;
+      }
       return {
         el: v,
+        select: select,
         show: function () { if (ed.hidden) paintPick(false); else pad.layout(); },
         update: function () { if (ed.hidden) paintPick(false); },
         key: function (e) { return ed.hidden ? false : pad.key(e); },
@@ -1544,7 +1567,13 @@
         var v = views[cur];
         if (v && v.update) v.update();
       },
-      open: function (id) { if (alive) show(id, true); },
+      // open a tool; for the image editor, arg is an image id to open in it (false if it isn't there)
+      open: function (id, arg) {
+        if (!alive) return false;
+        show(id, true);
+        var v = views[cur];
+        return arg != null && v && v.select ? v.select(arg) : true;
+      },
       escape: function () {
         if (!alive) return false;
         var v = views[cur];
@@ -1578,7 +1607,7 @@
     _pure: {
       utf8Len: utf8Len, rnd: rnd, cleanText: cleanText, cut: cut,
       pathD: pathD, lineD: lineD, pairs: pairs, sketchFrom: sketchFrom, fitSketch: fitSketch, normDoc: normDoc, packDoc: packDoc, LEVELS: LEVELS,
-      normTf: normTf, tfApply: tfApply, tfMat: tfMat, tfCss: tfCss, tfTransform: tfTransform, svgUri: svgUri, withNs: withNs,
+      normTf: normTf, tfApply: tfApply, tfFilter: tfFilter, tfPlain: tfPlain, LIFT: LIFT, HI: HI, tfMat: tfMat, tfCss: tfCss, tfTransform: tfTransform, svgUri: svgUri, withNs: withNs,
       calcNew: calcNew, calcKey: calcKey, calcShow: calcShow, calcUse: calcUse, calcEval: calcEval, calcFmt: calcFmt, group: group,
       isLeap: isLeap, daysIn: daysIn, weekday: weekday, parseYMD: parseYMD, addMonths: addMonths, monthGrid: monthGrid, fmtDate: fmtDate,
       parseHM: parseHM, fmt12: fmt12, partOfDay: partOfDay,
