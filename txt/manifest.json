@@ -2790,6 +2790,7 @@
         "widgets/keepers/keepers-board.css",
         "widgets/keepers/keepers-tools.js",
         "widgets/keepers/keepers-tools.css",
+        "widgets/keepers/keepers-pics.js",
         "widgets/keepers/keepers-keys.js",
         "widgets/keepers/keepers-voice.js",
         "widgets/tts/tts-worker.js?v=5",

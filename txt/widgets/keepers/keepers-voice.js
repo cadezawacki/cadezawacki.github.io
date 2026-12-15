@@ -164,6 +164,15 @@
   // ear. A few words in brackets inside a sentence are part of it, and stay.
   var ASIDE = /(^|[.!?…:;—–]["”’'*]*\s+|\n\s*)(?:\([^()]*[.!?…]["”’'*]*\)(?=\s|$)\s*)+/g;
   // What's written, as it should be said: no asides, no emphasis marks, no layout.
+  // A piece of writing in a message (the engine's doc: { pre, at, end, post }), as its three
+  // parts: the lead-in, the words written (without quotes that wrap the whole), what follows.
+  function docParts(text, d) {
+    var t = String(text == null ? '' : text);
+    if (!d) return { lead: t, body: '', after: '' };
+    var body = t.slice(d.at, d.end).replace(/^\s+|\s+$/g, '');
+    var q = /^“([^“”]*(?:“[^“”]*”[^“”]*)*)”$/.exec(body);   // in quotes from end to end: the quotes go
+    return { lead: t.slice(0, d.pre).replace(/\s+$/, ''), body: q ? q[1] : body, after: t.slice(d.post).replace(/^[\s”]+/, '') };
+  }
   function clean(t) {
     return String(t == null ? '' : t)
       .replace(ASIDE, '$1')
@@ -351,7 +360,7 @@
         rec.clips = j && j.clips && typeof j.clips === 'object' ? j.clips : null;
         rec.state = rec.clips ? 'ready' : 'none';
         var held = rec.held; rec.held = [];
-        held.forEach(function (h) { if (h[2] === gen) say(h[0], h[1], h[3]); });
+        held.forEach(function (h) { if (h[2] === gen) say(h[0], h[1], h[3], h[4]); });
         pump();
         if (rec.clips) recSweep(base, rec.clips);
       };
@@ -543,7 +552,11 @@
       var ss = win && win.speechSynthesis;
       if (!ss || typeof win.SpeechSynthesisUtterance !== 'function') return false;
       var x = new win.SpeechSynthesisUtterance(u.text), V = voices(), v = null, pitch = u.dp || 1;
-      if (V) {
+      if (V && u.self) {
+        // the player's own words: a plain voice of the device, other than the narrator's
+        var nv = narrator(P.narrator), np = V[nv.g] && V[nv.g].length ? V[nv.g][0] : V.all[0];
+        v = V.all.filter(function (x) { return x !== np; })[0] || V.all[0];
+      } else if (V) {
         var pool = V[u.g] && V[u.g].length ? V[u.g] : null;
         if (u.who == null) v = pool ? pool[0] : V.all[0];
         else if (pool) v = pool[(pool.length > 1 ? 1 : 0) + hash(storyId + ':' + u.who) % Math.max(1, pool.length - 1)] || pool[0];
@@ -561,13 +574,14 @@
     }
 
     // `names` ({ me, them }: the players' names, as this line's reader knows them)
-    // lets a line that names a player be found under its recorded wording
-    function say(who, text, names) {
+    // lets a line that names a player be found under its recorded wording;
+    // `asked`: somebody pressed for it, so it is said whatever is switched on
+    function say(who, text, names, asked) {
       if (dead) return;
       var isNarr = who == null;
-      if (isNarr ? !P.narr : !P.chars) return;
+      if (!asked && (isNarr ? !P.narr : !P.chars)) return;
       // not known yet whether the story has this line recorded: it waits to find out
-      if (rec.state === 'loading') { rec.held.push([who, text, gen, names]); setSpeaking(true); return; }
+      if (rec.state === 'loading') { rec.held.push([who, text, gen, names, asked]); setSpeaking(true); return; }
       var file = rec.clips && (rec.clips[key(who, text)] || (names && rec.clips[key(who, unname(text, names.me, names.them))]));
       if (file) {
         var u = { id: 'k' + (++seq), gen: gen, who: isNarr ? null : who, text: text, rec: file };
@@ -618,6 +632,16 @@
       download: function () { if (hd.state === 'idle' || hd.state === 'error') load(); },
       hd: function () { return { supported: supported(), cached: hd.cached, state: hd.state, loaded: hd.loaded, total: hd.total, error: hd.error, mb: DOWNLOAD_MB }; },
       preview: function (text, names) { stop(); say(null, text, names); },
+      // a line said again on request: the narrator's (who null) or a person's, whatever is switched on
+      replay: function (who, text, names) { stop(); say(who == null ? null : who, text, names, true); },
+      // several lines, one after another, on request: [{ who, text }]
+      lines: function (ls, names) { stop(); (ls || []).forEach(function (l) { say(l.who == null ? null : l.who, l.text, names, true); }); },
+      // what the player typed, read back by the device's own voice (never HD, never a recording)
+      own: function (text) {
+        stop();
+        split(text).forEach(function (t) { queue.push({ id: 'k' + (++seq), gen: gen, who: '@me', self: true, text: t, hd: false, g: '', dp: 1 }); });
+        pump();
+      },
       rec: function () { return { state: rec.state, n: rec.clips ? Object.keys(rec.clips).length : 0 }; },
       // a story's recordings kept whole on this device: status(story), get(story, onProgress), stop(story), remove(story)
       offline: { stories: function () { return Object.keys(REC); }, status: keepStatus, get: keepGet, stop: keepStop, remove: keepDrop },
@@ -630,7 +654,7 @@
     };
   }
 
-  var api = { create: create, cast: cast, FILES: FILES, clean: clean, split: split, level: level, NARRATORS: NARRATORS, CAST: CAST, SPEAKERS: SPEAKERS, KIND: KIND, REC: REC, key: key, lineOf: lineOf, unname: unname };
+  var api = { create: create, cast: cast, FILES: FILES, clean: clean, split: split, level: level, NARRATORS: NARRATORS, CAST: CAST, SPEAKERS: SPEAKERS, KIND: KIND, REC: REC, key: key, lineOf: lineOf, unname: unname, docParts: docParts };
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (root) root.__KeepersVoice = api;
 })(typeof window !== 'undefined' ? window : null);

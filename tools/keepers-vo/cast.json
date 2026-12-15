@@ -2,6 +2,7 @@
   "numbers": {
     "model": "eleven_v4",
     "language": "en",
+    "awaiting": ["1hd2wlq0gvyxt4"],
     "voices": {
       "narrator": { "id": "pFQStpMdprGFILRDrWR2", "name": "Nathaniel - Deep, Meditative and Mellow" },
       "halvard": { "id": "csXxiUN2BUFflsCaDxPM", "name": "Chris - Scottish Casual" },
@@ -14,6 +15,7 @@
   "ambry": {
     "model": "eleven_v4",
     "language": "en",
+    "awaiting": ["19hghsf1ggfjjd", "0lba6gm069zdua", "1t2v57l03q4yuj", "01w9n3r0mkni3b", "0g3x0ui1rjumtw", "0rvg6sa1y46uos", "0kn6kbh1s4w3at", "000onhi1opftac"],
     "voices": {
       "narrator": { "id": "pFQStpMdprGFILRDrWR2", "name": "Nathaniel - Deep, Meditative and Mellow" },
       "beatrix": { "id": "kkPJzQOWz2Oz9cUaEaQd", "name": "Beatrice - Mature, Gentle and Engaging" },
@@ -39,6 +41,7 @@
   "practice": {
     "model": "eleven_v4",
     "language": "en",
+    "awaiting": ["0qsjufp1r3yibb", "0p3y1xi19v4j5e", "1eb09sl0rzlvg3"],
     "voices": {
       "narrator": { "id": "pFQStpMdprGFILRDrWR2", "name": "Nathaniel - Deep, Meditative and Mellow" },
       "mabel": { "id": "8N2ng9i2uiUWqstgmWlH", "name": "Beth - gentle and nurturing" },

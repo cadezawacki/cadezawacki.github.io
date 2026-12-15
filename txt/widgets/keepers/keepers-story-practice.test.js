@@ -751,4 +751,20 @@ ok(JSON.stringify(g3.state) === JSON.stringify(s.g.state), 'A’s lane then B’
   ok(Art.hasPortrait(STORY.ui.endPortrait, 'practice'), 'end portrait exists');
 })();
 
+// ------------------------------------------------------------------ joined verbs, places next door
+(function () {
+  var s = new K.Session(STORY, t), g = s.g;
+  s.ev(A, { type: 'name', name: 'Mara' });
+  var go = function (text) { var p = g.parse(A, text); if (p.ev) s.ev(A, p.ev); return p; };
+  ok(go('goto lodge').ev && g.state.p.A.room === 'lodge', '"goto lodge": a place next door, by part of its name, before it has been seen');
+  ok(go('lookaround').ev && go('goto front').ev && g.state.p.A.room === 'front', '"lookaround", "goto front"');
+  ok(go('n').ev && go('go to kitchen').ev && g.state.p.A.room === 'kitchen', 'the kitchen next door, unvisited, by its short name');
+  var far = g.parse(A, 'go to attic');
+  ok(!far.ev && /know the way/.test(far.error), 'a place farther off and never seen still needs its full name');
+  ok(go('goto porterslodge').ev && g.state.p.A.room === 'lodge', 'a name run together ("porterslodge")');
+  var pu = g.parse(A, 'pick-up umbrella');
+  ok(!pu.ev && /umbrella/.test(pu.error), '"pick-up" reads as "pick up" (and says the umbrella isn’t here)');
+  ok(g.suggest(A, 'goto ').length > 0 && g.suggest(A, 'goto')[0].insert === 'go to ', 'suggestions read "goto" as "go to"');
+})();
+
 t.done('practice story');

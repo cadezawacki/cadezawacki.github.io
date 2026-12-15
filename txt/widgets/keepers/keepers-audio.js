@@ -7,6 +7,7 @@
  *   button.onclick = function () { A.unlock(); };   // first user gesture (iOS!)
  *   A.music('village'); A.ambience('wind'); A.sfx('step', { surface: 'wood' });
  *   A.playTune(['E5', 'D5', { n: 'G5', d: .6 }], { voice: 'whistle' }).then(...);
+ *   A.lookahead(5);   // plan further ahead while the page plays in the background; null = default
  *
  * Signal graph (one AudioContext per engine, created lazily in unlock()):
  *   music voices -> theme gain (crossfade) -> musicDry ---------------> master
@@ -1436,7 +1437,8 @@
     var S = {
       vol: { music: clamp(num(opts.music, 0.5), 0, 1), sfx: clamp(num(opts.sfx, 0.7), 0, 1), amb: null, master: 1 },
       E: null, given: opts.context || null, failed: false,
-      wantTheme: null, theme: null, wantAmb: null, amb: null, timer: null, hostSusp: false, last: {}
+      wantTheme: null, theme: null, wantAmb: null, amb: null, timer: null, hostSusp: false, last: {},
+      look: LOOKAHEAD
     };
     if (typeof opts.ambience === 'number') S.vol.amb = clamp(opts.ambience, 0, 1);
 
@@ -1498,7 +1500,7 @@
       var E = S.E; if (!E) return;
       if (until == null) {
         if (E.offline || S.hostSusp || E.ctx.state !== 'running') return;
-        until = E.ctx.currentTime + LOOKAHEAD;
+        until = E.ctx.currentTime + S.look;
       }
       if (S.theme) S.theme.tick(until);
       if (S.amb) S.amb.tick(until);
@@ -1625,6 +1627,12 @@
           }
           timerSync(); pump();
         } catch (e) { /* never throw */ }
+      },
+      // how far ahead the scheduler plans; a hidden page's timers fire about once a second,
+      // so a host that keeps playing in the background asks for a few seconds (null = default)
+      lookahead: function (sec) {
+        try { S.look = sec == null ? LOOKAHEAD : clamp(num(sec, LOOKAHEAD), 0.05, 10); pump(); } catch (e) { /* never throw */ }
+        return S.look;
       },
       get available() {
         try { return !S.failed && !!(S.given || Ctor()); } catch (e) { return false; }

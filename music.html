@@ -579,7 +579,9 @@
             .top-section { flex-direction: column; }
             .playlist-panel { width: 100%; }
             .playlist-buttons { flex-direction: row; flex-wrap: wrap; }
-            .playlist-btn { flex: 1; min-width: 100px; }
+            .playlist-btn { flex: 1 0 auto; min-width: 100px; }
+            /* no room beside the transport; the phone's own volume buttons do this */
+            .vol-slider-wrap { display: none; }
             .track-list { max-height: 150px; }
         }
 
@@ -685,10 +687,18 @@ const playlists = {
     ],
     "Phoenix": [
         "phoenix_1.mp3","phoenix_2.mp3","phoenix_3.mp3",
+    ],
+    // the Keepers of Forgotten Things' themes (tools/keepers-music/render.js)
+    "Keepers": [
+        "keepers/Forgotten_Things.mp3","keepers/Market_Day.mp3","keepers/The_Long_Road.mp3","keepers/Lamplight.mp3",
+        "keepers/Footprints.mp3","keepers/Old_Photographs.mp3","keepers/After_Hours.mp3","keepers/Cold_City.mp3",
+        "keepers/Dead_Drop.mp3","keepers/Night_Train.mp3","keepers/Sleeper_Car.mp3","keepers/Something_Is_Wrong.mp3",
+        "keepers/Every_Piece_in_Place.mp3","keepers/Goodnight.mp3",
     ]
 };
 
-const playlistIcons = { "Coding": "⌨", "Phoenix": "🔥" };
+const playlistIcons = { "Coding": "⌨", "Phoenix": "🔥", "Keepers": "🗝" };
+const playlistAlbums = { "Keepers": "The Keepers of Forgotten Things" };
 
 // ─── State ───
 let currentPlaylist = null;
@@ -739,6 +749,9 @@ const ICON_REPEAT_ALL = '<path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4
 const ICON_REPEAT_ONE = '<path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/><text x="12" y="15.5" text-anchor="middle" font-size="7" font-weight="bold" fill="currentColor" font-family="sans-serif">1</text>';
 
 // ─── Utilities ───
+// "keepers/Market_Day.mp3" → "Market Day"
+function trackName(f) { return String(f).split('/').pop().replace(/\.mp3$/, '').replace(/_/g, ' '); }
+
 function fmt(s) {
     if (!s || !isFinite(s)) return '0:00';
     const m = Math.floor(s / 60);
@@ -795,7 +808,7 @@ function renderTrackList() {
         el.innerHTML = `
             <span class="t-num">${String(displayIdx + 1).padStart(2, '0')}</span>
             <span class="t-eq"><span class="eq-bar"></span><span class="eq-bar"></span><span class="eq-bar"></span></span>
-            <span class="t-name">${tracks[realIdx].replace('.mp3','').replace(/_/g,' ')}</span>`;
+            <span class="t-name">${trackName(tracks[realIdx])}</span>`;
         el.addEventListener('click', () => {
             trackIndex = realIdx;
             loadTrack(realIdx);
@@ -841,13 +854,51 @@ function getCurrentPosition() {
 function loadTrack(idx) {
     trackIndex = idx;
     audio.src = `./playlists/${tracks[idx]}`;
-    const name = tracks[idx].replace('.mp3', '').replace(/_/g, ' ');
+    const name = trackName(tracks[idx]);
     npName.textContent = name;
     updateActiveTrack();
     updateStatus();
+    mediaMeta(name);
+}
+
+// ─── Lock screen and headset controls ───
+// The track on the lock screen, with play / pause / next / previous / seek; on
+// iOS the page's audio is "playback", so it keeps going with the screen locked.
+function mediaMeta(name) {
+    const ms = navigator.mediaSession;
+    if (!ms || typeof window.MediaMetadata !== 'function') return;
+    try { ms.metadata = new MediaMetadata({ title: name, artist: currentPlaylist || '', album: playlistAlbums[currentPlaylist] || currentPlaylist || '' }); } catch (e) {}
+}
+function mediaState() {
+    const ms = navigator.mediaSession;
+    if (!ms) return;
+    try { ms.playbackState = !currentPlaylist ? 'none' : isPlaying ? 'playing' : 'paused'; } catch (e) {}
+    try {
+        if (ms.setPositionState && audio.duration && isFinite(audio.duration))
+            ms.setPositionState({ duration: audio.duration, position: Math.min(audio.currentTime, audio.duration), playbackRate: audio.playbackRate || 1 });
+    } catch (e) {}
+}
+(function mediaHandlers() {
+    const ms = navigator.mediaSession;
+    if (!ms) return;
+    const h = {
+        play: () => { if (currentPlaylist && !isPlaying) playAudio(); },
+        pause: () => { if (isPlaying) pauseAudio(); },
+        stop: () => { if (isPlaying) pauseAudio(); },
+        nexttrack: () => nextTrack(),
+        previoustrack: () => prevTrack(),
+        seekto: (d) => { if (audio.duration && d && isFinite(d.seekTime)) { audio.currentTime = Math.max(0, Math.min(audio.duration, d.seekTime)); mediaState(); } },
+        seekforward: (d) => { if (audio.duration) { audio.currentTime = Math.min(audio.duration, audio.currentTime + ((d && d.seekOffset) || 10)); mediaState(); } },
+        seekbackward: (d) => { if (audio.duration) { audio.currentTime = Math.max(0, audio.currentTime - ((d && d.seekOffset) || 10)); mediaState(); } }
+    };
+    for (const a in h) { try { ms.setActionHandler(a, h[a]); } catch (e) {} }
+})();
+function playbackSession() {
+    try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (e) {}
 }
 
 function playAudio() {
+    playbackSession();
     initAudioContext();
     if (audioCtx.state === 'suspended') audioCtx.resume();
     audio.play().then(() => {
@@ -944,6 +995,7 @@ function updateUI() {
     playIcon.innerHTML = isPlaying ? ICON_PAUSE : ICON_PLAY;
     updateStatus();
     updateActiveTrack();
+    mediaState();
 }
 
 function updateStatus() {
@@ -971,7 +1023,15 @@ audio.addEventListener('timeupdate', () => {
 
 audio.addEventListener('loadedmetadata', () => {
     timeTotal.textContent = fmt(audio.duration);
+    mediaState();
 });
+// back from the lock screen or another app: iOS may have stopped the visualizer's audio context
+document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && isPlaying && audioCtx && audioCtx.state !== 'running') { try { audioCtx.resume(); } catch (e) {} }
+});
+// paused or played from outside the page (the lock screen, a headset, another app taking over)
+audio.addEventListener('pause', () => { if (isPlaying && !audio.ended) { isPlaying = false; updateUI(); } });
+audio.addEventListener('play', () => { if (!isPlaying) { isPlaying = true; updateUI(); } });
 
 audio.addEventListener('ended', () => {
     if (repeatMode === 2) {

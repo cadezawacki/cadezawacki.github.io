@@ -17,7 +17,7 @@ test('loads without a DOM and exposes the public API', function () {
   assert.strictEqual(typeof T.simplify, 'function');
   assert.strictEqual(typeof T.sketchSvg, 'function');
   assert.strictEqual(T.MAX_BYTES, 14000);
-  assert.deepStrictEqual(T.tools.map(function (t) { return t.id; }), ['scratchpad', 'calculator', 'whiteboard', 'image', 'clock', 'calendar', 'codes', 'kit']);
+  assert.deepStrictEqual(T.tools.map(function (t) { return t.id; }), ['scratchpad', 'calculator', 'whiteboard', 'image', 'clock', 'calendar', 'codes']);
   assert.throws(function () { T.mount({}, {}); }, /DOM/);
 });
 
@@ -140,7 +140,7 @@ test('a sketch is valid, compact and faithful to its layout', function () {
   assert.deepStrictEqual(T.checkSketch(sk), []);
   assert.strictEqual(sk.v, 1);
   assert.deepStrictEqual([sk.w, sk.h, sk.title, sk.base, sk.bg], [600, 800, 'Whiteboard', null, '#fffdf8']);
-  assert.deepStrictEqual(sk.tf, { rot: 0, fx: false, fy: false, inv: false, gray: false });
+  assert.deepStrictEqual(sk.tf, { rot: 0, fx: false, fy: false, inv: false, gray: false, hi: false, lift: false });
   assert.strictEqual(sk.strokes.length, 3);
   assert.strictEqual(sk.strokes[1].c, '#ffd83d', 'colors are lowercased');
   assert.deepStrictEqual([sk.strokes[2].c, sk.strokes[2].w, sk.strokes[2].o], ['#1f2a27', 40, 1], 'bad values are clamped');
@@ -283,6 +283,27 @@ test('clock helpers', function () {
   assert.strictEqual(P.fmt12({ h: 12, m: 0 }), '12:00 PM');
   assert.strictEqual(P.fmt12({ h: 23, m: 40 }), '11:40 PM');
   assert.deepStrictEqual([2, 9, 13, 19, 22].map(P.partOfDay), ['Night', 'Morning', 'Afternoon', 'Evening', 'Night']);
+});
+
+/* ---------- the color toggles: brighten, contrast, gray, invert ---------- */
+test('image editor: brighten and contrast toggle, filter, validate and render', function () {
+  var tf = P.tfApply(P.normTf({}), 'lift');
+  assert.deepStrictEqual([tf.lift, tf.hi], [true, false]);
+  tf = P.tfApply(P.tfApply(tf, 'hi'), 'rot');
+  assert.deepStrictEqual([tf.rot, tf.lift, tf.hi], [90, true, true], 'turning keeps the colors');
+  assert.strictEqual(P.tfFilter(tf), 'brightness(' + P.LIFT + ') contrast(' + P.HI + ')');
+  assert.strictEqual(P.tfFilter(P.normTf({ inv: true, gray: true })), 'grayscale(1) invert(1)');
+  assert.strictEqual(P.tfFilter(P.normTf({})), 'none');
+  assert.ok(!P.tfPlain(P.normTf({ hi: true })) && P.tfPlain(P.normTf({})));
+  assert.deepStrictEqual(P.tfApply(tf, 'reset'), P.normTf({}));
+  var base = { v: 1, w: 480, h: 480, title: 'Photo', base: { t: 'pic', id: 'photo' }, strokes: [], texts: [], bg: '#ffffff' };
+  var old = Object.assign({}, base, { tf: { rot: 0, fx: false, fy: false, inv: false, gray: false } });
+  assert.deepStrictEqual(T.checkSketch(old), [], 'a sketch from before the new toggles is still valid');
+  assert.deepStrictEqual(T.checkSketch(Object.assign({}, base, { tf: P.normTf({ hi: true }) })), []);
+  assert.deepStrictEqual(T.checkSketch(Object.assign({}, base, { tf: Object.assign(P.normTf({}), { lift: 'yes' }) })), ['tf']);
+  var svg = T.sketchSvg(Object.assign({}, base, { tf: P.normTf({ lift: true, hi: true }) }), '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"></svg>', { id: 't' });
+  assert.ok(/color-interpolation-filters="sRGB"/.test(svg));
+  assert.ok(svg.indexOf('slope="' + P.LIFT + '" intercept="0"') > 0 && svg.indexOf('slope="' + P.HI + '" intercept="' + (0.5 - P.HI / 2) + '"') > svg.indexOf('slope="' + P.LIFT + '" intercept="0"'), 'brighten, then contrast');
 });
 
 /* ---------- codes ---------- */

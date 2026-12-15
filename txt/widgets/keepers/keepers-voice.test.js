@@ -402,6 +402,16 @@ testLater('where nothing can be kept, a recorded story says so rather than faili
   }).then(function (s) { assert.strictEqual(s.busy, false); v.destroy(); });
 });
 
+test('only the writing of a note is read, without its quote marks', function () {
+  var t = 'The night rota, in Gus’s careful capitals:\n“MON — GUS”\nAnd at the bottom: nothing.';
+  var p = V.docParts(t, { pre: 42, at: 43, end: 54, post: 55 });
+  assert.strictEqual(p.lead, 'The night rota, in Gus’s careful capitals:');
+  assert.strictEqual(p.body, 'MON — GUS');
+  assert.strictEqual(p.after, 'And at the bottom: nothing.');
+  assert.strictEqual(V.docParts('He said “one” and “two”.', null).body, '');
+  assert.strictEqual(V.docParts('“A “quoted” word.”', { pre: 0, at: 0, end: 18, post: 18 }).body, 'A “quoted” word.');
+});
+
 Promise.all(waiting).then(function () {
   console.log((failed ? 'FAILED ' : 'ok ') + passed + ' passed' + (failed ? ', ' + failed + ' failed' : ''));
 });

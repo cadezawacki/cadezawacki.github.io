@@ -181,7 +181,7 @@
 .kpt .kpt-ed { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
 .kpt .kpt-ed .kpt-head { padding-left: 4px; gap: 4px; }
 .kpt .kpt-ed .kpt-ttl { flex: 1 1 auto; }
-.kpt .kpt-xf { min-height: 44px; padding: 2px 8px; gap: 2px; border-bottom: 1px solid var(--kp-line); }
+.kpt .kpt-xf { min-height: 44px; padding: 2px 8px; gap: 2px; border-bottom: 1px solid var(--kp-line); flex-wrap: wrap; row-gap: 0; }
 
 /* ---------------------------------------------------------------- clock */
 .kpt .kpt-clockv { display: flex; }
@@ -299,24 +299,3 @@
   .kpt .kpt-shifts button:not(.is-on):hover { background: var(--kp-surface-2); }
 }
 
-/* ---------- kit: what the things you carry let you do ---------- */
-.kpt .kpt-kitv { padding: 12px; }
-.kpt .kpt-kitp { display: flex; flex-direction: column; gap: 6px; width: 100%; max-width: 560px; align-self: center; box-sizing: border-box; }
-.kpt .kpt-kitp > .kpt-micro { margin: 2px 2px 4px; }
-.kpt .kpt-kit {
-  display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 10px 8px 12px;
-  border: 1px solid var(--kp-line); border-radius: 10px; background: var(--kp-surface); color: var(--kp-accent);
-}
-.kpt .kpt-kit > svg { flex: 0 0 auto; }
-.kpt .kpt-kit-t { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; color: var(--kp-text); }
-.kpt .kpt-kit-t b { font-size: 13.5px; font-weight: 600; color: var(--kp-ink); }
-.kpt .kpt-kit-t .kpt-hint { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.kpt .kpt-kit-do { flex: 0 1 52%; min-width: 0; display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
-.kpt .kpt-kit-sel {
-  flex: 1 1 90px; min-width: 0; max-width: 170px; height: 36px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--kp-line-strong);
-  background: var(--kp-surface); color: var(--kp-text); font: inherit; font-size: 13px;
-}
-.kpt .kpt-kit.is-locked { border-style: dashed; background: transparent; color: var(--kp-muted); }
-.kpt .kpt-kit.is-locked .kpt-kit-t b { font-weight: 500; color: var(--kp-muted); }
-.kpt .kpt-kit.is-away { color: var(--kp-muted); }
-.kpt .kpt-kit.is-away .kpt-kit-t b { color: var(--kp-text); }

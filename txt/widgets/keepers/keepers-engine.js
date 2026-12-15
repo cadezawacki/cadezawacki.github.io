@@ -164,6 +164,33 @@
   var VERB_LIST = [];
   Object.keys(VERB_SRC).forEach(function (v) { VERB_SRC[v].forEach(function (p) { VERB_LIST.push({ p: p, w: p.split(' '), v: v }); }); });
   VERB_LIST.sort(function (a, b) { return b.w.length - a.w.length || b.p.length - a.p.length; });
+  // A verb of several words typed as one ("goto", "lookat", "pickup", "pick-up"), unless that is a verb itself.
+  var JOINED = {};
+  (function () {
+    var one = {};
+    VERB_LIST.forEach(function (vl) { if (vl.w.length === 1) one[vl.p] = 1; });
+    VERB_LIST.forEach(function (vl) { var j = vl.w.join(''); if (vl.w.length > 1 && !one[j] && !JOINED[j]) JOINED[j] = vl.p; });
+  })();
+  // The text with its first word spread out again, or null when it isn't one of those.
+  function unjoin(t) {
+    var m = /^([a-z]+(?:-[a-z]+)*)(?=\s|$)/.exec(t);
+    if (!m) return null;
+    var k = m[1].replace(/-/g, '');
+    return JOINED[k] ? JOINED[k] + t.slice(m[1].length) : null;
+  }
+  // "pocketwatch" for a pocket watch, "porterslodge" for the Porter's Lodge: a typed word that is two
+  // words of the name run together counts as both.
+  function spread(ws, nm) {
+    if (nm.length < 2) return ws;
+    var out = null;
+    for (var i = 0; i < ws.length; i++) {
+      var w = ws[i], hit = null;
+      if (w.length >= 5 && nm.indexOf(w) < 0) for (var k = 0; k + 1 < nm.length; k++) if (nm[k] + nm[k + 1] === w) { hit = [nm[k], nm[k + 1]]; break; }
+      if (hit && !out) out = ws.slice(0, i);
+      if (out) { if (hit) out.push(hit[0], hit[1]); else out.push(w); }
+    }
+    return out || ws;
+  }
 
   // ---------------------------------------------------------------- helpers
   function has(o, k) { return !!o && Object.prototype.hasOwnProperty.call(o, k); }
@@ -388,8 +415,70 @@
     return null;
   }
 
+  // ---------------------------------------------------------------- writing
+  // Looking at a note, a letter, a label or a board shows what is written on
+  // it: the lines after "…in Mabel’s handwriting:", or the words in quotes
+  // after "On the back:". Such a passage is marked on its message, as
+  // { pre, at, end, post, hand, look }: the lead-in is text.slice(0, pre),
+  // the writing text.slice(at, end), and what follows text.slice(post);
+  // `hand` is whoever of the story's people wrote it (or null), and `look`
+  // 'hand' (written), 'type' (typed or printed) or 'plate' (painted, carved,
+  // engraved). A thing says otherwise with doc: false, or hand: 'id' / false.
+  var WRIT = /\b(hand|handwriting|writing|written|ink|pencil|chalk|capitals|printed|typed|typescript|typewriter|engraved|painted|carved|label\w*|card|chit|slip|note|letter|page|pages|sheet|paper|form|log|ledger|register|board|plate|stone|book|flyleaf|margin|back|inside|reads?|scrawled|signed|postmarked|addressed|entry|stamp\w*|seal|telegra\w*|script|cue|rota|list|table|tag|plaques?)\b/i;
+  var HANDW = /^[’']s\s+(?:[a-z-]+\s+){0,3}?(hand|handwriting|writing|pencil|ink|capitals|scrawl|notes?|notebook|letter|log|logbook|sheet|chits?|pages?|card|diary|journal|list|rota|cue sheet|program log|copy)\b/i;
+  function docOf(st, e, text) {
+    if (!e || e.doc === false) return null;
+    var t = String(text), d = null, m = /:[ \t]*\n+/.exec(t);
+    if (m && /\S/.test(t.slice(m.index + m[0].length))) {
+      d = { pre: m.index + 1, at: m.index + m[0].length, end: t.length, post: t.length };
+      // it ends sooner where the telling takes up again: after its closing quote, if it is
+      // quoted, or before a line of prose that leads into something else ("And at the bottom,
+      // underlined twice: …")
+      var rest = t.slice(d.at), cq = /^“[^“”]*(?:“[^“”]*”[^“”]*)*”(?=[ \t]*\n+\s*\S)/.exec(rest);
+      if (cq) { d.end = d.at + cq[0].length; d.post = d.end; }
+      else {
+        var lm, LINE = /\n[ \t]*([A-Z][^\n:“”]*):[ \t]*(?:“|\n|$)/g;
+        while ((lm = LINE.exec(rest))) if ((lm[1].match(/\b[a-z]{2,}\b/g) || []).length >= 3) { d.end = d.at + lm.index; d.post = d.end + 1; break; }
+      }
+    } else {
+      var q = /(:\s*|\b(?:reads?|written|scrawled|printed|typed|inscribed)\b[^“\n]{0,30}?)“([^”]{12,})”/.exec(t);
+      if (!q) return null;
+      var o = q.index + q[1].length;
+      d = { pre: o, at: o + 1, end: o + 1 + q[2].length, post: o + 2 + q[2].length };
+    }
+    // the sentence that leads into it says what it is written on, or in whose hand
+    // (the last sentence, and the one before it, unless the last is somebody talking)
+    var all = t.slice(0, d.pre), cuts = [0], sm, SENT = /(?:[.!?…]["”’']?\s+(?=["“‘']?[A-Z])|\n)/g;
+    while ((sm = SENT.exec(all))) if (!/\b(?:No|St|Mr|Mrs|Ms|Dr|Supt|Capt|Sgt|Fr|Mt|Rev|Col|Lt|p|pp|vol)\.["”’']?\s+$/.test(all.slice(0, sm.index + sm[0].length))) cuts.push(sm.index + sm[0].length);
+    var lead = all.slice(cuts[cuts.length - 1]), lead2 = all.slice(cuts[Math.max(0, cuts.length - 2)]);
+    if (!WRIT.test(lead) && (/\b(said|says|asks?|asked|calls?|called|whispers?|whispered|shouts?|tells?|told|replies|replied|answers?|answered|adds?|added)\b/i.test(lead) || !WRIT.test(lead2))) return null;
+    d.hand = e.hand !== undefined ? (e.hand && st.npcs && st.npcs[e.hand] ? e.hand : null) : handOf(st, lead);
+    lead = lead2;
+    d.look = /\b(typed|typescript|typewriter|telegra\w*|printed|stencil\w*)\b/i.test(lead) ? 'type'
+      : /\b(engraved|painted|carved|brass|plaques?|stone|plate)\b/i.test(lead) && !/\b(hand|handwriting|pencil|ink|chalk)\b/i.test(lead) ? 'plate' : 'hand';
+    return d;
+  }
+  // "in Mabel’s handwriting", "in the Mayor’s big hand", "Midge’s cue sheet": the last of the story's people named so.
+  function handOf(st, lead) {
+    var best = null, bi = -1;
+    Object.keys(st.npcs || {}).forEach(function (id) {
+      var n = st.npcs[id], nw = String(n.name || '').split(/\s+/).length;
+      // a name, or what everyone calls them ("the Mayor’s big hand"); a name before a title
+      (String(n.name || '') + ' ' + String(n.nouns || '').replace(/,/g, ' ')).split(/\s+/).forEach(function (w, wi) {
+        var rank = wi < nw ? 1 : 0;
+        w = w.replace(/[^A-Za-z-]/g, '');
+        if (w.length < 3 || /^(the|mr|mrs|ms|miss|dr|sir|old|young|aunt|uncle|man|woman|girl|boy|lady|gentleman|person|child|kid|her|him)$/i.test(w)) return;
+        var re = new RegExp('\\b' + w + '(?=[’\']s\\b)', 'gi'), mm;
+        while ((mm = re.exec(lead))) if (mm.index * 2 + rank > bi && HANDW.test(lead.slice(mm.index + w.length))) { bi = mm.index * 2 + rank; best = id; }
+      });
+    });
+    return best;
+  }
+
   // ---------------------------------------------------------------- messages
   // kinds: narr, npc, sys, act (partner action), move, chat, ping, clue, chapter, hint, tell, cmd, puzzle, fx, turn, note, end
+  // A narr that answers looking at an item or a feature carries `of` (its id) on the first one, and
+  // `doc` on any that quote what is written on it (see docOf).
   // Narration also says what it is, for whoever reads the story aloud: `vo` is
   // 'look' (what a place is like: arriving, or looking around; with `why` and
   // `room`) or 'scene' (the story moving: an event, a chapter's opening, what
@@ -398,6 +487,11 @@
   function pushMsg(ctx, to, k, text, extra) {
     var m = { to: to, k: k, text: text == null ? '' : String(text), by: ctx.me };
     if (k === 'narr' && ctx.vo) for (var v in ctx.vo) m[v] = ctx.vo[v];
+    if (k === 'narr' && ctx.doc) {
+      var dc = docOf(ctx.story, ctx.doc.e, m.text); if (dc) { dc.id = ctx.doc.id; m.doc = dc; }
+      // the first words about a thing looked at say which thing (the game shows its picture, if it has one)
+      if (to === ctx.me && !ctx.doc.of) { ctx.doc.of = 1; m.of = ctx.doc.id; }
+    }
     if (extra) for (var x in extra) m[x] = extra[x];
     ctx.out.push(m);
     return m;
@@ -1067,13 +1161,13 @@
     w = Math.round(w); h = Math.round(h);
     var base = null, b = o.base;
     if (b && typeof b === 'object' && typeof b.id === 'string' && b.id.length <= 80) {
-      var tab = { item: story.items, clue: story.clues, npc: story.npcs, pz: story.puzzles }[b.t];
-      if (typeof b.t === 'string' && tab && has(tab, b.id)) base = { t: b.t, id: b.id };
+      var tab = { item: story.items, clue: story.clues, npc: story.npcs, pz: story.puzzles, pic: story.items }[b.t];
+      if (typeof b.t === 'string' && tab && (has(tab, b.id) || (b.t === 'pic' && has(story.features || {}, b.id)))) base = { t: b.t, id: b.id };
     }
     var tf = o.tf && typeof o.tf === 'object' ? o.tf : {}, rot = +tf.rot;
     var out = {
       v: 1, w: w, h: h, title: cleanText(o.title, 60), base: base,
-      tf: { rot: rot === 90 || rot === 180 || rot === 270 ? rot : 0, fx: tf.fx === true, fy: tf.fy === true, inv: tf.inv === true, gray: tf.gray === true },
+      tf: { rot: rot === 90 || rot === 180 || rot === 270 ? rot : 0, fx: tf.fx === true, fy: tf.fy === true, inv: tf.inv === true, gray: tf.gray === true, hi: tf.hi === true, lift: tf.lift === true },
       strokes: [], texts: [], bg: cleanColor(o.bg)
     };
     arr(o.strokes).slice(0, 600).forEach(function (s) { s = cleanStroke(s); if (s) out.strokes.push(s); });
@@ -1388,19 +1482,23 @@
       }
       case 'send': { if (o && o.t === 'item') { sendItem(ctx, o.id); return; } sys(ctx, 'Send what?'); ctx.ok = false; return; }
       case 'examine': case 'read': case 'search': {
-        if (!o) {
-          var rr2 = st.rooms[P.room];
-          if (v === 'search' && rr2.search && runRules(ctx, rr2.search)) return;
-          describe(ctx, me, 'look'); return;
-        }
-        if (o.t === 'partner') { var Q = S.p[ctx.them]; say(ctx, Q.name + ' is ' + (Q.room === P.room ? 'right here' : 'in ' + st.rooms[Q.room].name) + (Q.talking ? ', talking with ' + st.npcs[Q.talking].name : '') + '.'); return; }
-        if (o.t === 'room') { describe(ctx, me, 'look'); return; }
-        if (o.t === 'clue') { var cl = st.clues[o.id]; msgTo(ctx, me, 'narr', '“' + cl.title + '” — ' + (cl.text || ''), { clue: o.id }); return; }
-        var r = verbRules(e1, v) || (v !== 'examine' ? verbRules(e1, 'examine') : null);
-        if (r && runRules(ctx, r)) { if (o.t === 'item' && e1.clue && S.items[o.id] === me) addClue(ctx, e1.clue); return; }
-        if (e1.desc != null && runRules(ctx, e1.desc)) { if (e1.clue && (o.t !== 'item' || S.items[o.id] === me || e1.clueOnLook)) addClue(ctx, e1.clue); return; }
-        if (!(W && W.plainLook(ctx, o))) say(ctx, 'Nothing special about ' + theName(e1) + '.');
-        return;
+        // what is written on a thing comes out marked as writing (see docOf)
+        var dc0 = ctx.doc; ctx.doc = o && (o.t === 'item' || o.t === 'feat') && e1 ? { id: o.id, e: e1 } : null;
+        try {
+          if (!o) {
+            var rr2 = st.rooms[P.room];
+            if (v === 'search' && rr2.search && runRules(ctx, rr2.search)) return;
+            describe(ctx, me, 'look'); return;
+          }
+          if (o.t === 'partner') { var Q = S.p[ctx.them]; say(ctx, Q.name + ' is ' + (Q.room === P.room ? 'right here' : 'in ' + st.rooms[Q.room].name) + (Q.talking ? ', talking with ' + st.npcs[Q.talking].name : '') + '.'); return; }
+          if (o.t === 'room') { describe(ctx, me, 'look'); return; }
+          if (o.t === 'clue') { var cl = st.clues[o.id]; msgTo(ctx, me, 'narr', '“' + cl.title + '” — ' + (cl.text || ''), { clue: o.id }); return; }
+          var r = verbRules(e1, v) || (v !== 'examine' ? verbRules(e1, 'examine') : null);
+          if (r && runRules(ctx, r)) { if (o.t === 'item' && e1.clue && S.items[o.id] === me) addClue(ctx, e1.clue); return; }
+          if (e1.desc != null && runRules(ctx, e1.desc)) { if (e1.clue && (o.t !== 'item' || S.items[o.id] === me || e1.clueOnLook)) addClue(ctx, e1.clue); return; }
+          if (!(W && W.plainLook(ctx, o))) say(ctx, 'Nothing special about ' + theName(e1) + '.');
+          return;
+        } finally { ctx.doc = dc0; }
       }
       case 'combine': {
         if (!o || !o2) { sys(ctx, 'Combine what with what?'); ctx.ok = false; return; }
@@ -1684,15 +1782,15 @@
   // verbs of attention, as likely meant for the place as for a pocket
   var ATTEND = { examine: 1, search: 1, smell: 1, feel: 1, listen: 1, taste: 1 };
   function resolve(S, st, pl, phrase, ctx, prefer, withClues) {
-    var ws = words(phrase).filter(function (w) { return !ARTICLES[w]; });
-    while (ws.length > 1 && PREPS.indexOf(ws[0]) >= 0) ws.shift();
-    if (!ws.length) return { none: true };
+    var ws0 = words(phrase).filter(function (w) { return !ARTICLES[w]; });
+    while (ws0.length > 1 && PREPS.indexOf(ws0[0]) >= 0) ws0.shift();
+    if (!ws0.length) return { none: true };
     var cands = scope(S, st, pl, ctx, withClues), best = [], bestScore = 0;
     cands.forEach(function (c) {
       var score = 0;
       c.exact = false;
       c.names.forEach(function (nm, ni) {
-        var s = 0;
+        var s = 0, ws = spread(ws0, nm);
         if (nm.join(' ') === ws.join(' ')) { s = 100; if (!ni) c.exact = true; }
         else {
           var all = ws.every(function (w) { return nm.indexOf(w) >= 0 || nm.some(function (x) { return x.length > 3 && (x.indexOf(w) === 0 && w.length >= 3); }); });
@@ -1903,6 +2001,11 @@
     // No verb we know, and no word this story steers by: a thing's name on its own is a closer look
     // at it, and a verb with a slip in it is put right.
     if (!verb && (depth || 0) < 2 && !rawVerbs(game)[ws[0]] && !/^(say|ping|map|board|journal|hint|accuse)$/.test(ws[0])) {
+      var spaced = unjoin(t), sp = null;
+      if (spaced) {
+        sp = parse1(game, pl, spaced, 2);
+        if (sp.ev || sp.ui) return sp;
+      }
       var whole = resolve(S, st, pl, t, ctx, null, false);
       if (whole.sc >= 40 && whole.o) return { ev: { type: 'act', v: 'examine', o: strip(whole.o), text: raw } };
       if (whole.sc >= 40 && whole.amb) return { error: 'Which do you mean: ' + listText(whole.amb.map(function (c) { return c.label; }), true) + '?', options: whole.amb.map(function (c) { return { label: c.label, insert: 'examine ' + c.label.toLowerCase() }; }) };
@@ -1912,6 +2015,7 @@
         var again = parse1(game, pl, fixedText, 2);
         if (again.ev || again.ui) { again.fixed = fixedText; return again; }
       }
+      if (sp) return sp;   // "pickup the lamp" when there's no lamp here says so, as "pick up" would
     }
     if (v === 'say') return { ev: { type: 'chat', text: raw.split(/\s+/).slice(verb.w.length).join(' ') } };
     if (v === 'ping') return { ev: { type: 'ping', what: 'here' } };
@@ -2061,17 +2165,23 @@
   }
   function strip(c) { return { t: c.t, id: c.id }; }
   function matchRoom(game, pl, phrase) {
-    var S = game.state, st = game.story, ws = words(phrase).filter(function (w) { return !ARTICLES[w]; });
-    if (!ws.length) return null;
+    var S = game.state, st = game.story, ws0 = words(phrase).filter(function (w) { return !ARTICLES[w]; });
+    if (!ws0.length) return null;
     var best = null, bs = 0;
+    // the places you can see the way to from here count as known, though you haven't been in
+    var next = {};
+    exitsOf(S, st, S.p[pl].room, { g: game, W: game.world, S: S, story: st, me: pl, them: OTHER[pl] }).forEach(function (x) { next[x.to] = 1; });
     for (var rid in st.rooms) {
       var rm = st.rooms[rid], seenRm = S.p.A.seen[rid] || S.p.B.seen[rid];
+      var full = words(rm.name).filter(function (w) { return !ARTICLES[w]; });
       var nm = words(rm.name + ' ' + (rm.nouns || '')).filter(function (w) { return !ARTICLES[w]; });
+      var ws = spread(spread(ws0, full), nm);
       var s = 0;
-      if (words(rm.name).filter(function (w) { return !ARTICLES[w]; }).join(' ') === ws.join(' ')) s = 100;
+      if (full.join(' ') === ws.join(' ') || full.join('') === ws0.join('')) s = 100;
       else if (ws.every(function (w) { return nm.indexOf(w) >= 0; })) s = 40 + ws.length;
       if (s && seenRm) s += 20;
-      else if (s && s < 100) s = 0;   // an unseen place only by its full name
+      else if (s && next[rid]) s += 10;
+      else if (s && s < 100) s = 0;   // an unseen place farther off only by its full name
       if (s > bs) { bs = s; best = rid; }
     }
     return best;
@@ -2111,6 +2221,7 @@
   function suggest(game, pl, text) {
     var S = game.state, st = game.story, ctx = { g: game, W: game.world, S: S, story: st, me: pl, them: OTHER[pl] };
     var raw = String(text || ''), low = raw.toLowerCase().replace(/^\s+/, '');
+    if (/\s/.test(low)) low = unjoin(low) || low;   // "goto " reads as "go to "
     var endsSpace = /\s$/.test(low);
     var ws = low.trim().split(/\s+/).filter(Boolean);
     var out = [];
@@ -2130,6 +2241,11 @@
         if (out.length < 4 && topicTyped(tp, part)) add(tp.label, 'ask about ' + tp.label.toLowerCase(), 'topic');
       });
       SUGGEST_VERBS.forEach(function (v) { if (v.indexOf(part) === 0 && v !== part) add(v, v + ' ', 'verb'); });
+      if (part.length >= 4) {
+        var pj = part.replace(/-/g, '');
+        if (JOINED[pj]) add(JOINED[pj], JOINED[pj] + ' ', 'verb');
+        for (var jk in JOINED) if (jk.indexOf(pj) === 0 && out.length < 6) add(JOINED[jk], JOINED[jk] + ' ', 'verb');
+      }
       Object.keys(DIRW).forEach(function (d) { if (d.length > 2 && d.indexOf(part) === 0 && d !== part) add(d, d, 'dir'); });
       // Any other word for a verb is completed too ("gr" finds "grab"), after the plain ones.
       if (part.length >= 2 && out.length < 6) {
@@ -2394,7 +2510,7 @@
 
   var api = {
     Game: Game, order: order, lint: lint, DIRN: DIRN, DIRW: DIRW, words: words, OTHER: OTHER,
-    players: playersOf, isSolo: isSolo, verbs: VERB_SRC, free: FREE,
+    players: playersOf, isSolo: isSolo, verbs: VERB_SRC, free: FREE, docOf: docOf,
     _cond: condS, _npcRoom: npcRoom, _clock: clockOf
   };
   // The case board's geometry and sanitizers, for keepers-board.js and the tools.

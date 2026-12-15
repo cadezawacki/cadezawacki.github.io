@@ -1,0 +1,161 @@
+/* Every picture the Keepers stories show, as a list to have painted.
+ *
+ *   node tools/keepers-images/list.js > images.txt
+ *
+ * The game draws its people and things as small line drawings (keepers-art*.js) and
+ * its photographs and postcards in keepers-pics.js. This lists each of them with a
+ * file name and a description taken from the story itself (the plain description,
+ * not one that changes as the story goes on), so that painted PNGs can take their
+ * place one by one under the same names. */
+'use strict';
+var path = require('path');
+var D = path.join(__dirname, '..', '..', 'txt', 'widgets', 'keepers') + path.sep;
+var E = require(D + 'keepers-engine.js'), PICS = require(D + 'keepers-pics.js');
+
+var STORIES = [
+  ['practice', 'cozy detective office on a rainy evening, mid-century; warm lamplight, green and cream',
+    'The Lamplight Office on a rainy evening: a small shopfront office with warm-lit windows, a green umbrella dripping by the door, an old brass lantern glowing on the step.'],
+  ['ambry', 'a storybook village that is on no map, early 1900s; misty, mossy stone, warm windows',
+    'A misty village of crooked roofs around a tall clock tower at dawn; in the foreground, a single lost gray glove on a wet cobbled step.'],
+  ['linden', 'an old Central European city in deep winter, 1950s Cold War; snow, gaslight, frost blue and amber',
+    'A three-arched stone bridge over a frozen river at first light in a snowbound old city, an iron gate across the middle of the bridge, lindens bare along the railings.'],
+  ['aurelia', 'a 1930s night sleeper train in the mountains; brass, lacquered wood, steam, night blue',
+    'A night sleeper train with a row of lit windows crossing a high stone viaduct in the mountains under stars, steam trailing back; one window shows a young woman in a green beret.'],
+  ['vigil', 'an English fen parish in winter, 1893; flood water, reeds, candlelight, gray-green and umber',
+    'A drowned church tower standing out of flooded winter fen at dusk, reeds and ice around it, a causeway leading toward it with a single lantern.'],
+  ['deadair', 'a big-city radio station at midnight, late 1940s; chrome, walnut, red ON AIR light, snow outside',
+    'A 1940s radio studio at midnight: a chrome ribbon microphone in the foreground, a red ON AIR sign lit above a studio window, snow falling past a tall window over the city.'],
+  ['beacon', 'a lighthouse rock in an October gale, 1936; slate sea, oilskins, brass and paraffin light',
+    'A lighthouse on a black rock at dusk as a gale comes in, its beam turning through flying spray, a small rowing boat pulling toward the landing.'],
+  ['numbers', 'a gray North Sea island and its numbers station, winter 1974; peat, sleet, radio valves, red warning lights',
+    'A low gray island at night at the edge of the sea, a tall radio mast with a red light above a small whitewashed cottage, sleet in the air.']
+];
+
+// where the story's own description doesn't paint the thing well enough on its own
+var SAY = {
+  'practice/card': 'A small card of rules, handwritten in green ink.',
+  'practice/postcard': 'A holiday postcard of a mountain with a goat on it, addressed in purple ink to the Lamplight Office.',
+  'ambry/press_a': 'A green press card stamped with a knot and PRESS — AMBRY, a name handwritten under it.',
+  'ambry/press_b': 'A red press card stamped with a knot and PRESS — AMBRY, a name handwritten under it.',
+  'ambry/hat_note': 'A small folded scrap of paper with spidery handwriting, tucked into a hatband.',
+  'ambry/balloon_note': 'A little card tag on a string, tied to a long-deflated balloon.',
+  'linden/overcoat': 'A long, dark wool overcoat with deep pockets: plain, well cut, utterly forgettable.',
+  'linden/groups_sheet': 'A sheet of paper covered in hurried pencil figures in groups of five.',
+  'linden/flash_note': 'A scrap of paper with a pencil scribble of dots and dashes.',
+  'linden/mila_note': 'A note folded very small, written in a quick slanting hand.',
+  'linden/card_left': 'The left half of the painted postcard of the bridge, torn in a zigzag (can be cut from linden/pictures/postcard).',
+  'linden/card_right': 'The right half of the painted postcard of the bridge, torn in a zigzag (can be cut from linden/pictures/postcard).',
+  'linden/postcard': 'The painted postcard of the Linden Bridge, its two torn halves fitted together (can be the same as linden/pictures/postcard).',
+  'vigil/sinbook': 'A bundle of old handwritten pages, folded and refolded in an odd pattern, tied with string.',
+  'vigil/register': 'A heavy old parish burial register bound in cracked leather.',
+  'vigil/wakeloaf': 'A round loaf burned black at the rim, broken in pieces and fitted back together, with the square print of a bread stamp in the middle.',
+  'vigil/ledger': 'A small, greasy shopkeeper’s account book of salt sales, a pencil tucked in it.',
+  'deadair/script': 'The last page of a 1940s radio script, typed, with pencil marks in the margin.',
+  'deadair/cue_sheet': 'A radio cue sheet: a ruled form of typed and penciled sound cues on a clipboard.',
+  'deadair/thermos': 'A dented green thermos flask, its cup screwed on top.',
+  'deadair/cup': 'A white china cup with a gold rim, an inch of cold tea in the bottom.',
+  'deadair/program_log': 'A radio program log on a clipboard, ruled in columns, every entry timed to the second.',
+  'deadair/audition_disc': 'A ten-inch record in a brown paper sleeve, addressed in careful ink.',
+  'deadair/contract_letter': 'A letter on heavy cream paper with a small honeybee emblem in the corner.',
+  'deadair/switch_slip': 'A small hotel switchboard message ticket, filled in by hand.',
+  'beacon/amos_notebook': 'A lighthouse keeper’s small, worn leather pocketbook with a pencil in its spine.',
+  'beacon/page_scraps': 'A few torn, crumpled scraps of a ruled logbook page.',
+  'beacon/flash_notes': 'A page torn from a field notebook: a tally of birds down one side, pencil dots and dashes across it.',
+  'numbers/pad': 'A one-time cipher pad: a small booklet of printed five-figure groups, EMERGENCY PAD 4-R on its cover.',
+  'numbers/logbook': 'A hardbound station logbook, STATION 4 — LOG — DECEMBER 1974 on the cover.',
+  'numbers/nightlog': 'A folded log sheet of pencil figures in groups of five, kept in a pocket.',
+  'numbers/alphabet': 'A file card with little handwritten weather symbols, each beside a letter.',
+  'numbers/drawing': 'A child’s crayon drawing of a tall black-and-red radio mast over a brown bog, a row of tiny weather pictures along the bottom.',
+  'numbers/wxpad': 'A thin booklet of gray weather-form sheets, cut down and stapled, printed boxes for wind and pressure.',
+  'numbers/orders': 'Typed official orders on thin paper under a government letterhead.',
+  'numbers/tidetable': 'A chandler’s calendar card of high-water times for December 1974.',
+  // only ever heard over the wireless: still a face for the board
+  'beacon/beck': 'A big slow man of sixty in oilskins and a sou’wester, white stubble, calm as a pier.',
+  'beacon/dilys': 'A woman of fifty with her hair pinned up, a shawl over a dark dress, steady because she has decided to be.',
+  'beacon/amos': 'A short, square man of fifty-eight in a keeper’s smock, with a gray beard cut like a hedge and a bruise on his forehead.',
+  'deadair/desmond': 'Fifty-four, silver at the temples, with a pencil mustache, in shirtsleeves and a silk cravat: a radio star admiring himself faintly in the booth glass.',
+  'deadair/teddy': 'Twenty-six, all elbows and wavy hair, a long maroon-and-gold scarf flung over one shoulder, a silver hip flask in his hand.',
+  'deadair/winnie': 'Sixty-one, small and straight-backed, in a gray cardigan with a cameo at the collar, white hair set in waves, half-moon spectacles on a chain.',
+  'deadair/vivian': 'Fifty, handsome and tired, in a fur hat and a good black coat with snow melting on its shoulders, a charm bracelet at her wrist.',
+  'numbers/rune': 'The missing operator of Station 4: a lean man of sixty in a duffel coat with horn toggles, close-cropped gray hair, square spectacles, a careful face.'
+};
+
+function plain(v) {
+  if (typeof v === 'string') return v;
+  if (Array.isArray(v)) {
+    var base = v.filter(function (x) { return !(x && typeof x === 'object' && x.if); });
+    var list = base.length ? base : v;
+    for (var i = 0; i < list.length; i++) { var f = plain(list[i]); if (f) return f; }
+    return '';
+  }
+  if (v && typeof v === 'object') return plain(v.say != null ? v.say : v.text != null ? v.text : v.all);
+  return '';
+}
+// what the thing looks like: the lead-in before any writing on it, without the asides,
+// and without the sentences that talk to the player
+function looks(S, e, t) {
+  t = String(t || '');
+  var d = E.docOf(S, e || {}, t); if (d) t = t.slice(0, d.pre);
+  t = t.split('\n').filter(function (l) { return !/^@[a-z0-9_]+:/.test(l); }).join(' ');
+  t = t.replace(/\*([^*]+)\*/g, '$1').replace(/\{[a-zA-Z]+\}/g, 'someone').replace(/\s+/g, ' ').trim();
+  var s = t.match(/[^.!?]+[.!?]+["”’]?/g) || [t], out = '';
+  s.forEach(function (x, i) { x = x.trim(); if ((i === 0 || !/\byou(r|’re|'re|’ve)?\b/i.test(x)) && (out + ' ' + x).length < 230) out += (out ? ' ' : '') + x; });
+  return (out || t.slice(0, 220)).replace(/[:,;—-]\s*$/, '.').trim();
+}
+
+// "Hollis Ware, the producer: forty-seven, in rolled shirtsleeves" says who before it says what; the line already says who.
+function person(t) {
+  var m = /^([^.:!?]{3,70}):\s+(.{40,})$/.exec(t);
+  return m ? m[2].charAt(0).toUpperCase() + m[2].slice(1) : t;
+}
+
+var lines = [], n = { covers: 0, people: 0, things: 0, pictures: 0 };
+lines.push('THE KEEPERS OF FORGOTTEN THINGS — IMAGES');
+lines.push('');
+lines.push('Style for all of them: a hand-painted storybook illustration, ink line and soft watercolor or gouache, muted period colors,');
+lines.push('gentle light from one side; grounded and a little melancholy, never cartoonish or glossy. No words or lettering in a');
+lines.push('picture unless its line asks for them, no borders, no signatures. Every story keeps its own era and palette (under its heading).');
+lines.push('');
+lines.push('  Covers    <story>/cover.png               1024×1024, a scene for the story’s card in the library');
+lines.push('  People    <story>/people/<id>.png         1024×1024, head and shoulders, three-quarter view, plain soft background');
+lines.push('  Things    <story>/things/<id>.png         1024×1024, the object alone, seen a little from above, transparent background');
+lines.push('  Pictures  <story>/pictures/<id>.png       1440×1080, an old photograph or painted postcard seen flat; the game paints');
+lines.push('                                            the hidden line onto the plain area named in its line, so keep that area');
+lines.push('                                            even in tone and free of detail');
+lines.push('  shared/people/stranger.png                1024×1024, somebody you haven’t met yet: a figure in shadow, face unseen');
+
+STORIES.forEach(function (st) {
+  var id = st[0], S = require(D + (id === 'ambry' ? 'keepers-story.js' : 'keepers-story-' + id + '.js'));
+  lines.push('');
+  lines.push('== ' + S.title + ' — ' + st[1]);
+  lines.push(id + '/cover.png — ' + st[2]); n.covers++;
+  Object.keys(S.npcs || {}).forEach(function (k) {
+    var p = S.npcs[k]; n.people++;
+    lines.push(id + '/people/' + k + '.png — ' + p.name + (p.title ? ', ' + p.title : '') + ': ' + (SAY[id + '/' + k] || person(looks(S, null, plain(p.desc)))));
+  });
+  Object.keys(S.items || {}).forEach(function (k) {
+    var it = S.items[k]; n.things++;
+    lines.push(id + '/things/' + k + '.png — ' + it.name + ': ' + (SAY[id + '/' + k] || looks(S, it, plain(it.desc))));
+  });
+});
+
+var PIC = {
+  'practice/postcard': 'A painted holiday postcard: a broad gray-violet mountain over a green high meadow with a rock and a white goat, blue sky, a white border, the printed caption “Greetings from the high pastures!” along the bottom. Plain area: the middle of the mountain’s face.',
+  'beacon/wedphoto': 'A sepia wedding photograph, 1911, on a white card mount: a young man in a borrowed collar, scowling, and a young woman in a hat with a feather, laughing at him, on the steps of a small stone chapel whose pointed doorway stands open on the dark. Plain area: the dark inside of the doorway.',
+  'numbers/photos': 'A sepia snapshot, 1955: a broad, laughing man in a fisherman’s sweater and a squinting girl on a wooden jetty, a black-tarred rowboat tied up below them; written in white ink along the bottom “L. & D., 1955”. Plain area: the black side of the rowboat.',
+  'aurelia/photo': 'A sepia photograph of a steam locomotive side on outside an engine shed, smoke rolling back, a bearded man in a bowler hat grinning on the footplate with a hand on the regulator; white ink along the bottom: “The first run. My son will drive her one day.” Plain area: the dark side of the boiler.',
+  'deadair/photos': 'A black-and-white group photograph of a radio station’s staff picnic, 1939: about forty people in two rows on grass, two trees with a cloth banner strung between them, and at the end of the row a thin man in spectacles with his arm round a young woman holding a music case; white ink along the bottom “W. & W.”. Leave the banner blank: the game letters it, back to front.',
+  'linden/postcard': 'A hand-painted postcard of a three-arched stone bridge over a blue-gray river in summer, linden trees in flower along its railings, people strolling, a girl with a parasol at the east end; the printed caption “The Linden Bridge in summer” along the bottom. Plain area: the broad stretch of river under the arches. (The game tears it in two for the two halves.)',
+  'linden/husband_photo': 'An oval sepia portrait in a frame: a kind older man in a dark coat, wing collar and tie, smiling at someone just out of the picture. Plain area: the dark of his coat across the bottom.'
+};
+lines.push('');
+lines.push('== Pictures (photographs and postcards inside the stories)');
+Object.keys(PIC).forEach(function (k) { n.pictures++; var p = k.split('/'); lines.push(p[0] + '/pictures/' + p[1] + '.png — ' + PICS.get(p[0], p[1]).title + ': ' + PIC[k]); });
+lines.push('');
+lines.push('== Shared');
+lines.push('shared/people/stranger.png — Somebody you haven’t met yet: a figure in a coat in shadow, the face unseen, a little light on one shoulder.');
+n.people++;
+
+var total = n.covers + n.people + n.things + n.pictures;
+lines.splice(1, 0, total + ' images: ' + n.covers + ' covers, ' + n.people + ' people, ' + n.things + ' things, ' + n.pictures + ' pictures');
+process.stdout.write(lines.join('\n') + '\n');

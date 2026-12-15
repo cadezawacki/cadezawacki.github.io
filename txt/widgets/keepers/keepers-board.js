@@ -300,7 +300,7 @@
           img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(src);
           img.style.left = '0'; img.style.top = '0'; img.style.width = cw + 'px'; img.style.height = ch + 'px';
           img.style.transform = 'rotate(' + (+tf.rot || 0) + 'deg) scale(' + (tf.fx ? -1 : 1) + ',' + (tf.fy ? -1 : 1) + ')';
-          var f = (tf.inv ? 'invert(1) ' : '') + (tf.gray ? 'grayscale(1)' : '');
+          var f = (tf.lift ? 'brightness(14) ' : '') + (tf.hi ? 'contrast(16) ' : '') + (tf.gray ? 'grayscale(1) ' : '') + (tf.inv ? 'invert(1)' : '');
           if (f) img.style.filter = f;
           cv.appendChild(img);
         }

@@ -60,6 +60,16 @@ test('every method is a safe no-op without an AudioContext', function () {
   assert.strictEqual(e.available, false);
 });
 
+test('lookahead() clamps, resets to the default and never throws', function () {
+  var e = KA.create();
+  assert.strictEqual(e.lookahead(5), 5);
+  assert.strictEqual(e.lookahead(99), 10);
+  assert.strictEqual(e.lookahead(0), 0.05);
+  var d = e.lookahead(null);
+  assert.ok(d > 0 && d < 1, 'default is a fraction of a second');
+  assert.strictEqual(e.lookahead('junk'), d);
+});
+
 test('unlock() returns a promise without Web Audio', function () {
   var p = KA.create().unlock();
   assert.ok(p && typeof p.then === 'function');
