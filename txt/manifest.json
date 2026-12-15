@@ -4469,6 +4469,16 @@
       ]
     },
     {
+      "id": "music",
+      "type": "widget",
+      "name": "Music Player",
+      "description": "Play the Coding, Phoenix and Keepers playlists — shuffle, repeat, a live visualizer, lock-screen controls, saved for offline",
+      "icon": "🎵",
+      "tags": "music,music player,player,audio,songs,tracks,playlist,playlists,mp3,shuffle,repeat,visualizer,spectrum,listen,coding,phoenix,keepers,focus,offline,term player",
+      "entry": "widgets/music/music.js",
+      "css": "widgets/music/music.css"
+    },
+    {
       "id": "intervals",
       "type": "widget",
       "name": "Interval Trainer",
