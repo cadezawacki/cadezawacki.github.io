@@ -5,7 +5,7 @@
     "voices": {
       "narrator": { "id": "pFQStpMdprGFILRDrWR2", "name": "Nathaniel - Deep, Meditative and Mellow" },
       "halvard": { "id": "csXxiUN2BUFflsCaDxPM", "name": "Chris - Scottish Casual" },
-      "eskil": { "id": "nTMUXLFSfbWmdKKy7nDC", "name": "Grandpa Alder" },
+      "eskil": { "id": "A9evEp8yGjv4c3WsIKuY", "name": "Ralf Eisend" },
       "dagny": { "id": "aAsWcN5jdLdiYG7Hq0YL", "name": "Harriet - Mature British Actress" },
       "edda": { "id": "jv41DhCf464zw0TI7I1w", "name": "Imogen - Warm, Natural, and Expressive" },
       "tova": { "id": "nDJIICjR9zfJExIFeSCN", "name": "Emmaline - young British girl" }
@@ -38,8 +38,8 @@
     "language": "en",
     "voices": {
       "narrator": { "id": "pFQStpMdprGFILRDrWR2", "name": "Nathaniel - Deep, Meditative and Mellow" },
-      "beatrix": { "id": "kkPJzQOWz2Oz9cUaEaQd", "name": "Beatrice - Mature, Gentle and Engaging" },
-      "ansel": { "id": "UzI1NsMEV3ni5JRkRSls", "name": "Alistair – Cultured and Articulate" },
+      "beatrix": { "id": "VJdRlYTWPUiAoeXkTn7H", "name": "Nanny" },
+      "ansel": { "id": "0lp4RIz96WD1RUtvEu3Q", "name": "Grandfather Joe - Gentle, warm & wise" },
       "ida": { "id": "RU8huomG1ebFQW6nNko3", "name": "Maria – Manchester Literary Narrator" },
       "margit": { "id": "pbVD3LqiqlzGqszOvKuT", "name": "Lydia" },
       "odile": { "id": "wXZKk4EhEzHawTjXbicB", "name": "Andrea - gravitas and authority" },
@@ -51,7 +51,7 @@
       "clementine": { "id": "lYz97gZSO1IVncLkczs4", "name": "Canny - Geordie lass character" },
       "otto": { "id": "L1aJrPa7pLJEyYlh3Ilq", "name": "Oliver Haddington" },
       "hester": { "id": "r3jX8PdCqoCV8ddsyMEg", "name": "Iona - Warm, Natural Scottish Female" },
-      "silas": { "id": "ZvSvMrn8PUoT10rsf371", "name": "Jack Smith - Pirate Storyteller" },
+      "silas": { "id": "4Vl3K2x290GidNvuaLm7", "name": "Matthew Schmitz - Old Pirate Captain" },
       "nell": { "id": "rdEILoSxdT6xKDZ56abJ", "name": "Isla Wilde" },
       "fitz": { "id": "bTrXJpbeuC5KgriLhQeC", "name": "Peter" },
       "lark": { "id": "Dv0imA9dz7hAhjUC6mwS", "name": "Katie - Yorkshire Natural androgynous" },
@@ -181,7 +181,7 @@
     "voices": {
       "narrator": { "id": "pFQStpMdprGFILRDrWR2", "name": "Nathaniel - Deep, Meditative and Mellow" },
       "mabel": { "id": "8N2ng9i2uiUWqstgmWlH", "name": "Beth - gentle and nurturing" },
-      "gus": { "id": "GrVxA7Ub86nJH91Viyiv", "name": "James - English Story Teller" }
+      "gus": { "id": "1wg2wOjdEWKA7yQD8Kca", "name": "Father Christmas/Santa Claus Joe - magical Grandfather" }
     },
     "awaiting": [
       "01rfq9e1fk5zee", "01watxx1vj86y1", "03tjb5y0qshshs", "04ode0g1pzj9x4", "06tp69z0vgy5wb", "08kd4p40iilmi4", "08ofvez0le04a5", "097svpb02lmj2v", "09i6bhk1o98g7a", "0a5nsrv0cqk2el",

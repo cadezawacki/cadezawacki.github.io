@@ -1582,6 +1582,14 @@
       return { key: ks[0], label: npc.topics[ks[0]].label || ks[0], text: 'You have a feeling ' + npc.name + ' could say something about ' + String(npc.topics[ks[0]].label || ks[0]).toLowerCase().replace(/[?.]$/, '') + ', if asked.' };
     }
 
+    // a light you carry, and lit: a lantern, a flashlight, a candle (the condition lamp:lit). A story's
+    // own lamp keeps no state of its own (it is used wherever it is dark), so it counts as lit until put out.
+    lampLit(S, pl) {
+      return Object.keys(S.items).some((id) => {
+        const th = this.thing(id), it = this.story.items[id];
+        return th instanceof Light && this.reach(S, pl, id) === 'me' && (th.lit(S) || (!!it && !it.w && th.state(S, 'lit') == null));
+      });
+    }
     // --- sky and clock
     daypart(S) {
       const t = this.E.clock ? this.E.clock(S, this.story).time : null;

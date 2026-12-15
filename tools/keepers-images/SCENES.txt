@@ -1,0 +1,25 @@
+THE KEEPERS OF FORGOTTEN THINGS — THE ROOMS
+
+Style for all of them: a hand-painted storybook illustration, ink line and soft watercolor or gouache, muted period colors,
+gentle light from one side; grounded and a little melancholy, never cartoonish or glossy. No words or lettering in a
+picture unless its line asks for them, no borders, no signatures. Every story keeps its own era and palette (under its heading).
+
+  Rooms     <story>/scenes/<room>.png          1536×1024, the place, seen at eye level, wide
+
+Every picture looks north: the viewer stands at the south side of the place, so the far wall is north, east is on the
+right and west on the left, the way the floorplan in the same card has north at the top. A way out to the south is
+behind the viewer. Nobody is in a picture (people and animals move), and neither is anything that can be picked up or
+that the story moves: only the place, its fittings and its light.
+
+A variant is the same picture in another light, or after the story has changed the place, and the game shows it while
+its condition holds:
+  <story>/scenes/<room>-<variant>.png — when: <condition> — Same view as <room>.png, …
+    time:night (20:00–05:00)  time:dusk (17:00–20:00)  time:dawn (05:00–08:00)  time:day   by the chapter's clock
+    lamp:lit                    the player carries a lit lamp, lantern, flashlight or candle
+    ch>=2, clue:…, a flag …     the story's own conditions; a space means and, | means or, ! means not
+  Of the variants that hold, the one with more to its condition is shown (time:night lamp:lit over time:night).
+  Paint a variant from its room's picture (image to image), so that nothing but the light moves.
+
+A prompt for any line: the style above, then the story's palette (its heading), then the line's description.
+Keep each file in its story's folder, as named. tools/keepers-images/build.py puts them into the game; a room without
+a picture yet shows its floorplan.

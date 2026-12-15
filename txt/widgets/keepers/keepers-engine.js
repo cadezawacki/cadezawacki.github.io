@@ -593,6 +593,7 @@
   //   ch>=N (any of = != < <= > >=)  count:name>=N
   //   solved:p  clue:id  isA  isB  with:item (the item a two-object verb uses)
   //   hold:group:part (actor holds) thold:group:part  ended
+  //   time:night|dusk|dawn|day (by the chapter's clock)  lamp:lit (a lit light in hand)
   function tok(S, st, ctx, t) {
     if (!t) return true;
     if (t.charAt(0) === '!') return !tok(S, st, ctx, t.slice(1));
@@ -602,6 +603,9 @@
     if ((m = t.match(/^count:([\w-]+)(>=|<=|!=|=|<|>)(\d+)$/))) return cmpNum(S.counts[m[1]] || 0, m[2], +m[3]);
     // att:npc>=1 — what a person thinks of the actor: -2 hostile … 0 neutral … 2 fond
     if ((m = t.match(/^att:([\w-]+)(>=|<=|!=|=|<|>)(-?\d+)$/))) { var wp = st.world && st.world.person(m[1]); return cmpNum(wp && S.w ? wp.level(S, me) : 0, m[2], +m[3]); }
+    // the time of day by the chapter's clock (keepers-world.js daypart), and a lit light in hand
+    if ((m = t.match(/^time:(night|dusk|dawn|day)$/))) return !!(st.world && st.world.daypart && st.world.daypart(S) === m[1]);
+    if (t === 'lamp:lit') return !!(st.world && st.world.lampLit && st.world.lampLit(S, me));
     var ci = t.indexOf(':'), dot = t.indexOf('.');
     if (dot > 0 && (ci < 0 || dot < ci)) {
       var who = t.slice(0, dot), f = t.slice(dot + 1);

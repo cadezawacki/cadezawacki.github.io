@@ -32,7 +32,7 @@
   var ICON = '🧤';
   var OPEN_KEY = 'cade-keepers-open';
   var PREF_KEY = 'cade-keepers-prefs';
-  var DEF = { music: 0.45, sfx: 0.7, speed: 'normal', size: 'm', cA: '#2a9d8f', cB: '#e05d5d', name: '', practice: '', keys: 'built', compass: 'on', full: 'on', narr: 'off', chars: 'off', own: 'off', voice: 'hd', narrator: 'm1', bg: 'off', faces: 'graphic', bag: 'cat' };
+  var DEF = { music: 0.45, sfx: 0.7, speed: 'normal', size: 'm', cA: '#2a9d8f', cB: '#e05d5d', name: '', practice: '', keys: 'built', compass: 'on', full: 'on', narr: 'off', chars: 'off', own: 'off', voice: 'hd', narrator: 'm1', bg: 'off', faces: 'graphic', bag: 'cat', room: 'pic' };
   var SPEEDS = { slow: 1.1, normal: 2.6, fast: 7, instant: 0 };   // characters per frame
   var SIZES = { s: 15, m: 16.5, l: 18.5, xl: 21 };
   var esc = function (s) { return Cade.escapeHtml(String(s == null ? '' : s)); };
@@ -275,6 +275,7 @@
     if (o.bg !== 'on') o.bg = 'off';
     if (o.faces !== 'photo') o.faces = 'graphic';
     if (o.bag !== 'az') o.bag = 'cat';   // the bag: by kind, or A–Z
+    if (o.room !== 'plan') o.room = 'pic';   // the map's room card: its picture, or its floorplan
     if (o.voice !== 'device') o.voice = 'hd';
     if (!/^[mf][12]$/.test(o.narrator)) o.narrator = DEF.narrator;
     o.music = Math.max(0, Math.min(1, +o.music || 0));
@@ -2426,6 +2427,7 @@
           }
           if (b && b.getAttribute('data-a') === 'go') { var rid = b.getAttribute('data-v'); send({ type: 'go', to: rid, text: 'go to ' + story.rooms[rid].name.toLowerCase() }); st.selRoom = null; showStory(); return; }
           if (b && b.getAttribute('data-a') === 'call') { send({ type: 'ping', what: 'look', target: { t: 'room', id: b.getAttribute('data-v') } }); return; }
+          if (b && b.getAttribute('data-a') === 'rview') { if (b.getAttribute('data-v') !== prefs().room) { setPref('room', b.getAttribute('data-v')); p._sig = ''; renderMap(p); sfx('click'); } return; }
           // a thing on the floorplan of the room you are in: a closer look
           var th = ev.target.closest('[data-thing]');
           if (th && st.selRoom === S().p[pl].room) { var nm = th.querySelector('text'); if (nm) { submit('examine ' + nm.textContent.replace(/…$/, '')); showStory(); } return; }
@@ -2435,7 +2437,9 @@
         mapGestures(p.querySelector('.kp-map-scroll'));
       }
       var pd = st.selRoom && game.plan ? game.plan(pl, st.selRoom) : null;
-      var sig = JSON.stringify([md.me, md.them, md.rooms.length, md.links.length, st.selRoom, md.rooms.map(function (r) { return r.npcs.length; }), pd]);
+      // the room's painted picture, as it looks now (night, a lamp in hand, the flood …), if there is one
+      var I = Img(), sk = st.selRoom && I && I.scene ? I.scene(story.id, st.selRoom, function (c) { return game.cond(pl, c); }) : null;
+      var sig = JSON.stringify([md.me, md.them, md.rooms.length, md.links.length, st.selRoom, md.rooms.map(function (r) { return r.npcs.length; }), pd, sk, prefs().room]);
       if (p._sig === sig) return;
       var first = !p._sig;
       p._sig = sig;
@@ -2495,9 +2499,24 @@
           '<span class="kp-muted kp-small">' + (here.length ? 'Here: ' + esc(here.join(', ')) : 'Nobody here that you know of') + '</span></div>' +
           '<div class="kp-row-btns">' + (s.p[them].joined ? '<button type="button" class="kp-btn is-sm" data-a="call" data-v="' + sel.id + '">' + icon('ping', 14) + ' Call ' + esc(themName()) + ' here</button>' : '') +
           (sel.id === md.me ? '<span class="kp-muted kp-small">You are here</span>' : path ? '<button type="button" class="kp-btn is-sm is-primary" data-a="go" data-v="' + sel.id + '">Go here</button>' : '<span class="kp-muted kp-small">No way there yet</span>') + '</div>' +
-          // the floorplan: sketched in pencil, so only with a pencil or a pen to hand
-          (pd && pd.need ? '<div class="kp-muted kp-small kp-plan-need">With a pencil or a pen, you could sketch this room.</div>' : pd && window.__KeepersPlan ? '<div class="kp-plan">' + window.__KeepersPlan.svg(pd) + '</div>' : '');
+          roomView(sel, pd, sk);
+        var im = card.querySelector('.kp-scene img');
+        if (im) im.addEventListener('error', function () { if (I.failed(im) != null) { p._sig = ''; renderMap(p); } }, { once: true });
       }
+    }
+
+    // The room card's look at the place: its painted picture, or its floorplan (sketched in pencil, so
+    // only with a pencil or a pen to hand), with a switch between them when there are both.
+    function roomView(sel, pd, sk) {
+      var I = Img();
+      var plan = pd && pd.need ? '<div class="kp-muted kp-small kp-plan-need">With a pencil or a pen, you could sketch this room.</div>' : pd && window.__KeepersPlan ? '<div class="kp-plan">' + window.__KeepersPlan.svg(pd) + '</div>' : '';
+      var pic = sk && I ? '<div class="kp-scene" role="img" aria-label="' + esc(sel.name) + '">' + I.tag(sk, 960, 'kp-scene-img') + '</div>' : '';
+      if (!pic || !plan) return pic || plan;
+      var v = prefs().room === 'plan' ? 'plan' : 'pic';
+      return '<div class="kp-seg kp-room-view" role="group" aria-label="Show">' +
+        '<button type="button" data-a="rview" data-v="pic" class="' + (v === 'pic' ? 'is-on' : '') + '" aria-pressed="' + (v === 'pic') + '">Picture</button>' +
+        '<button type="button" data-a="rview" data-v="plan" class="' + (v === 'plan' ? 'is-on' : '') + '" aria-pressed="' + (v === 'plan') + '">Floorplan</button></div>' +
+        (v === 'pic' ? pic : plan);
     }
 
     // ---- bag

@@ -18,6 +18,8 @@
  *   warm(key)      → Promise of data(key) (null when it can't be had)
  *   warmAll(prefix, ms) → Promise, settled within ms: warms every key that starts with prefix
  *   cover(s), person(s, id), avatar(s, id), thing(s, id), picture(s, id) → keys
+ *   scene(s, room, test) → the key of a room's picture as things stand now (test: the game's
+ *                    conditions; a variant's is in the list's when), or null
  *   offline.status(story) → Promise<{ story, total, have, mb, busy }>: its own pictures on this device
  *   offline.get(story, onProgress(have, total)) → Promise<{ total, have, failed, stopped }>
  *   offline.stop(story), offline.remove(story) → Promise
@@ -32,24 +34,39 @@
   'use strict';
 
   var KEY = /^[a-z0-9_-]+(\/[a-z0-9_-]+){0,2}$/, FILE = /^[a-z0-9_\/-]+\.(webp|png|jpg)\?[0-9a-f]{6,16}$/;
-  var files = {}, bytes = {}, base = '', loadP = null, datas = {}, warming = {};
+  var files = {}, bytes = {}, when = {}, base = '', loadP = null, datas = {}, warming = {};
   var rev = {}, bad = {}, alts = {};   // address → key; pictures that would not load; the drawings in their place
   var CACHE = 'cade-keepers-img-v1';   // must match sw.js
 
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
   function own(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
 
-  // { files: { key: 'key.webp?hash' }, bytes: { key: n } } → the entries that look right; anything else is left out
+  // { files: { key: 'key.webp?hash' }, bytes: { key: n }, when: { key: 'condition' } } → the entries
+  // that look right; anything else is left out
   function use(j) {
-    var f = {}, n = {}, ok = j && typeof j === 'object', src = ok && j.files && typeof j.files === 'object' ? j.files : {};
-    var sz = ok && j.bytes && typeof j.bytes === 'object' ? j.bytes : {};
+    var f = {}, n = {}, w = {}, ok = j && typeof j === 'object', src = ok && j.files && typeof j.files === 'object' ? j.files : {};
+    var sz = ok && j.bytes && typeof j.bytes === 'object' ? j.bytes : {}, wh = ok && j.when && typeof j.when === 'object' ? j.when : {};
     Object.keys(src).forEach(function (k) {
       if (!KEY.test(k) || typeof src[k] !== 'string' || !FILE.test(src[k])) return;
       f[k] = src[k];
       if (typeof sz[k] === 'number' && sz[k] >= 0 && sz[k] < 5e7) n[k] = sz[k];
+      if (typeof wh[k] === 'string' && wh[k].length < 200) w[k] = wh[k].trim();
     });
-    files = f; bytes = n; rev = {}; bad = {};
+    files = f; bytes = n; when = w; rev = {}; bad = {};
     return f;
+  }
+  // A room's picture: '<story>/scenes/<room>', or one of its variants ('<room>-night', '<room>-lamp' …),
+  // each shown while its condition holds (test(condition) → true or false: the game's own
+  // conditions). Of the variants that hold, the one with more to its condition wins, then the
+  // first listed; with none, the room's own picture. → a key, or null when the room has none.
+  function scene(s, room, test) {
+    var head = s + '/scenes/' + room, best = has(head) ? head : null, score = -1;
+    Object.keys(files).forEach(function (k) {
+      if (k.indexOf(head + '-') !== 0 || !/^[a-z]+$/.test(k.slice(head.length + 1)) || !has(k) || !when[k]) return;
+      var n = when[k].split(/\s+/).length;
+      if (n > score && test && test(when[k])) { best = k; score = n; }
+    });
+    return best;
   }
   function load(b, fetchFn) {
     if (loadP) return loadP;
@@ -209,6 +226,7 @@
     avatar: function (s, id) { return s + '/avatars/' + id + '-graphic'; },
     thing: function (s, id) { return s + '/things/' + id; },
     picture: function (s, id) { return s + '/pictures/' + id; },
+    scene: scene,
     offline: { status: status, get: get, stop: stop, remove: remove, soon: soon, CACHE: CACHE },
     // for tests: start over with this index
     _reset: function (j, b) { loadP = null; datas = {}; warming = {}; jobs = {}; soonDone = {}; alts = {}; base = b == null ? '' : b; use(j); }

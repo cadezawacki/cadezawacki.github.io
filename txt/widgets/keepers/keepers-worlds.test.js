@@ -135,6 +135,8 @@ IDS.forEach(function (id) {
       say('drop kettle');
       ok(/^In your hand: the kitchen scales\. The other is free/.test(say('hands')), id + ': one hand free: ' + say('hands'));
       ok(/^Taken: kettle, in your other hand\./.test(say('take kettle')), id + ': taking says where it went');
+      // the time of day by the chapter's clock, and a lamp in hand: what a room's picture goes by
+      ok(g.cond('A', 'time:day') && !g.cond('A', 'time:night') && g.cond('A', 'lamp:lit'), id + ': chapter 0 is afternoon, and the flashlight in hand counts as a lamp');
       // examine: what is in front of you is offered before what you carry
       var mineN = {}; g.view('A').items.forEach(function (i) { mineN[g.story.items[i].name] = 1; });
       var xs = g.suggest('A', 'x '), held = xs.map(function (c) { return !!mineN[c.label]; });
@@ -144,6 +146,7 @@ IDS.forEach(function (id) {
       // Dagny is only in what is said while she is in the room (chapter 1: she is up at the lantern)
       ok(/Dagny raises an eyebrow/.test(say('sit in rocking chair')), id + ': Dagny, at home, minds her chair');
       g.state.ch = 1;
+      ok(g.cond('A', 'time:night') && !g.cond('A', 'time:day'), id + ': chapter 1 is night');
       var sat = say('sit in rocking chair');
       ok(!/raises an eyebrow/.test(sat) && /Dagny’s chair/.test(sat), id + ': and not while she is up the tower: ' + sat);
       g.state.items.w_light_teapot = 'A';

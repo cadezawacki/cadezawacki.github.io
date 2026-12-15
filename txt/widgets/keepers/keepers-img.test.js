@@ -61,6 +61,20 @@ if (typeof globalThis.dispatchEvent === 'function' && typeof Event === 'function
 I._reset({ files: { 'practice/cover': 'practice/cover.webp?5fd47db73d' } }, 'B/');
 ok(I.has('practice/cover'), 'a new list: nothing counted as failed');
 
+// a room's picture: its own, or the variant whose condition holds (the more specific first)
+I._reset({ files: {
+  'numbers/scenes/light': 'numbers/scenes/light.webp?aaaaaa', 'numbers/scenes/light-night': 'numbers/scenes/light-night.webp?bbbbbb',
+  'numbers/scenes/light-lamp': 'numbers/scenes/light-lamp.webp?cccccc', 'numbers/scenes/light-odd': 'numbers/scenes/light-odd.webp?dddddd',
+  'numbers/scenes/light_2': 'numbers/scenes/light_2.webp?eeeeee', 'numbers/scenes/bog-night': 'numbers/scenes/bog-night.webp?ffffff'
+}, when: { 'numbers/scenes/light-night': 'time:night', 'numbers/scenes/light-lamp': 'time:night lamp:lit', 'numbers/scenes/bog-night': 'time:night', 'numbers/scenes/light': 'never' } }, 'B/');
+var holds = function (set) { return function (c) { return c.split(/\s+/).every(function (x) { return set.indexOf(x) >= 0; }); }; };
+ok(I.scene('numbers', 'light', holds([])) === 'numbers/scenes/light', 'scene: by day, the room’s own picture (its own when is not asked)');
+ok(I.scene('numbers', 'light', holds(['time:night'])) === 'numbers/scenes/light-night', 'scene: at night, the night picture');
+ok(I.scene('numbers', 'light', holds(['time:night', 'lamp:lit'])) === 'numbers/scenes/light-lamp', 'scene: by your lamp at night, the lamp picture over the night one');
+ok(I.scene('numbers', 'light', null) === 'numbers/scenes/light' && I.scene('numbers', 'light_2', holds(['time:night'])) === 'numbers/scenes/light_2', 'scene: a variant with no when never shows; another room is not a variant');
+ok(I.scene('numbers', 'bog', holds([])) === null && I.scene('numbers', 'bog', holds(['time:night'])) === 'numbers/scenes/bog-night' && I.scene('numbers', 'nowhere', holds([])) === null, 'scene: a room with no picture of its own has only what its variants give');
+ok(I.failed(fakeImg(I.tag('numbers/scenes/light-night', 960, 'kp-scene-img'))) === '' && I.scene('numbers', 'light', holds(['time:night'])) === 'numbers/scenes/light', 'scene: a picture that won’t load gives way to the room’s own');
+
 // loading: fresh first, this device's copy if the network fails, nothing if neither
 function res(ok_, body) { return Promise.resolve({ ok: ok_, status: ok_ ? 200 : 404, json: function () { return Promise.resolve(body); } }); }
 var chain = Promise.resolve();   // one at a time: they share the module
