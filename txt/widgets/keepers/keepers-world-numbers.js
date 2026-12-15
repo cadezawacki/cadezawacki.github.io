@@ -568,6 +568,7 @@
         likes: 'tobacco book paper',
         smell: 'pipe tobacco and peat',
         self: 'Rune Aske, operator of Station 4, says nothing at all.',
+        lore: 'Rune Aske, operator of Station 4, says nothing at all.',
         knows: {
           halvard: 'Halvard Rask, who rowed his fish up the hill on Fridays.',
           tova: 'Tova, who drew the mast, and whom he taught chess.',
@@ -576,6 +577,75 @@
           edda: 'Miss Varn, at the weather station.'
         }
       }
+    },
+
+    // ------------------------------------------------------------------ what everyone here knows of
+    // Places, bodies and people named in passing (keepers-world.js: loreOf). An entry has no common
+    // `say` where everyone who could reach it has a line of their own, or a story topic that answers
+    // first (Halvard on Skarth and the Sula, Edda on Ostra, Dagny on Leif).
+    lore: {
+      directorate: { nouns: 'directorate, the directorate, head office, the ministry, the government',
+        say: '@{who}: The Directorate owns the hill: the mast, the dome, the weather hut, and whoever is paid to sit in them. It lives on the mainland, and talks to Skarth by sked and by letter.',
+        by: {
+          halvard: '@halvard: The Directorate owns the hill and all that’s on it. Sends the supply boat when it remembers. I keep out of its way, and it keeps out of mine.',
+          tova: '@tova: The Directorate is who Mr. Aske sends his numbers to. They send him tins of fish back. I think that’s a bad swap.',
+          dagny: '@dagny: The Directorate put the mast up in forty-nine and the dome in seventy, and asked the island about neither. It pays its people well and tells them nothing. I was never one of its people.',
+          eskil: [{ if: 'clue:marit', say: '@eskil: The Directorate borrowed Marit’s voice for a month in forty-nine. In the spring it means to burn it. I don’t suppose anyone there knows her name.' },
+            '@eskil: The Directorate built the mast, and pays for the station and the dome and Miss Varn. It has never paid for the chapel. Nobody has, since the roof went.'],
+          edda: '@edda: The Directorate pays me to send it the weather every three hours, and I send it. What else it listens for is its own affair. It doesn’t encourage questions, and I don’t ask them.'
+        } },
+      skarth: { nouns: 'skarth, the island, island, skarth island, this island',
+        by: {
+          tova: '@tova: Skarth is the whole world. Papa says the mainland is bigger, but I’ve only got his word for it.',
+          dagny: '@dagny: I came to Skarth for a man and stayed for a light. Twenty-six years, and it still hasn’t made up its mind about me.',
+          eskil: '@eskil: Skarth has more people under its water than on its land. I came here young, to be its priest, and stayed on after I stopped being one. The island hasn’t noticed the difference.',
+          edda: '@edda: The windiest station on the Directorate’s list. Nothing grows, nothing happens, and nobody visits. It suits the work.'
+        } },
+      ostra: { nouns: 'ostra, ostra quay, ostra harbor',
+        by: {
+          halvard: '@halvard: Mainland. Where the supply boat comes from and the fish go to. Too many people, and not enough sea.',
+          tova: '@tova: Ostra’s where the boat goes, on the mainland. It has trams. I’m not going there.\nShe says it very firmly, to her drawing.',
+          dagny: '@dagny: I lived forty years in Ostra and never once saw the sea do anything worth watching. Now it’s a voice on the set, a hundred and forty miles off, that writes down what I tell it.',
+          eskil: [{ if: 'clue:marit', say: '@eskil: Ostra is where Marit is. I took her over in the spring of fifty-one, and came home alone.' },
+            '@eskil: A gray town with a bishop in it, who stopped writing to me a long time ago. I’ve no business there now.']
+        } },
+      sula: { nouns: 'sula, the sula, halvards boat, rask boat',
+        by: {
+          tova: '@tova: The Sula is Papa’s boat. She’s older than him and smells worse. Her name is the best bit, because I did it.',
+          dagny: '@dagny: Halvard’s boat, and his father’s before him. I know her engine from the lantern the way I know my own kettle.',
+          eskil: '@eskil: Halvard’s boat. Tova painted the name on her bow, and he won’t hear a word against the lettering.',
+          edda: '@edda: Halvard’s boat. Between supply boats, she’s the only way off Skarth. He knows it.'
+        } },
+      // the three records Rune took up to the light (Dagny cut short: “Solveig’s Song”, “Abide with Me”)
+      songs: { nouns: 'song, songs, solveig, solveigs song, abide, abide with me, hymn, after the dance, foxtrot, fox trot',
+        say: '@{who}: That’s one of Rune’s records. He took the same three up to the light every Thursday. Dagny knows every scratch on them.',
+        by: {
+          dagny: '@dagny: Solveig’s Song is a woman waiting all her life for a man to come home. Abide with Me, they sang over Leif’s empty coffin. Rune played them both, every Thursday, and somehow it helped.',
+          tova: '@tova: That’s Mr. Aske’s music. He hums it when he’s losing at chess. He hums a lot.'
+        } },
+      leif: { nouns: 'leif, leif holm, dagnys husband, the old keeper',
+        by: {
+          halvard: '@halvard: Leif Holm kept the light before Dagny did. He went out after a lost boat in fifty-six, and the sea kept him. Best man on the island, my father said.',
+          tova: '@tova: Mrs. Holm’s husband. He’s in the photographs, laughing. He went in the water before I was born.',
+          eskil: '@eskil: Leif Holm was the biggest man on Skarth, and the gentlest. When the sea kept him I said the words over an empty coffin. I didn’t believe one of them, and I said them anyway.',
+          edda: '@edda: Mrs. Holm’s husband. He drowned long before my time. She keeps his pipe in a saucer, as if he might want it.'
+        } },
+      // Eskil’s own surname: everyone else hears the priest in it (his nouns), and answers about him
+      lunde: { nouns: 'lunde, eskil lunde',
+        by: { eskil: '@eskil: Lunde is my name. It was my wife’s, too. The island calls me Father, and I let it.' } },
+      kolm: { nouns: 'kolm, kolm camp, prison camp',
+        say: '@{who}: Kolm is a camp, across the water. One of theirs. People go in, and now and then a letter comes out.',
+        by: {
+          tova: '@tova: I don’t know that word. It sounds like somebody coughing.',
+          // once the letter is found, her own topic (aron) answers instead
+          edda: '@edda: A camp, across the water. One of theirs. Everybody up here knows the name, and nobody says it twice.\nShe goes back to her work.'
+        } },
+      aron: { nouns: 'aron, aron varn, eddas brother',
+        say: '@{who}: Aron? There’s no Aron on Skarth. Not that I’ve ever heard of.',
+        by: {
+          tova: '@tova: There isn’t any Aron. I know everybody.',
+          edda: 'Edda’s pencil stops, and starts again.\n@edda: I don’t know who you mean.'
+        } }
     },
 
     // ------------------------------------------------------------------ the story’s own things
