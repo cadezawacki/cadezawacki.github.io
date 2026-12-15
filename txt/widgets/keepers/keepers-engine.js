@@ -1815,8 +1815,11 @@
       if (m.to === ctx.me && (m.k === 'npc' || m.k === 'narr')) { var c = {}; for (var x in m) c[x] = m[x]; c.to = ctx.them; c.overheard = 1; ctx.out.push(c); }
     });
   }
+  // the little words that join a name together ("book of arrivals", "salt and pepper") are no reason
+  // to think two topics the same
+  var JOINERS = { of: 1, and: 1, or: 1, 'in': 1, on: 1, at: 1, to: 1, 'for': 1, 'with': 1, from: 1, by: 1, about: 1, is: 1, it: 1, as: 1, into: 1 };
   function matchTopic(ctx, npcId, raw) {
-    var npc = ctx.story.npcs[npcId], ws = words(raw).filter(function (w) { return !ARTICLES[w]; });
+    var npc = ctx.story.npcs[npcId], ws = words(raw).filter(function (w) { return !ARTICLES[w] && !JOINERS[w]; });
     if (!ws.length) return null;
     var best = null, bestScore = 0;
     Object.keys(npc.topics || {}).forEach(function (k) {

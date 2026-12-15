@@ -932,6 +932,11 @@
     // ================================================================ LORE
     // The places, days and absent people that Hask talks of, which anyone here can be asked about.
     lore: {
+      gospel: {
+        nouns: 'gospel of mark, gospel, st mark, saint mark, the gospels',
+        say: '@{who}: The Gospel is for Sundays, and for the minister to read out. I know the shape of it.',
+        by: { mallory: '@mallory: The shortest of the four, and the plainest, which is why I start them on it. Mark never wastes a word. A fen child respects that.' }
+      },
       // ------------------------------------------------------------ places
       hask: { nouns: 'hask, the parish, parish, parish of hask, hask parish, the village, village',
         say: '@{who}: Hask is what the water left: the Bittern, the chapel, the Hall, a few farms on the drained land, and the old parish a fathom under the mere.',

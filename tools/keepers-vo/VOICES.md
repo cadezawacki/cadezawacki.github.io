@@ -13,47 +13,47 @@ elevenlabs.io). A row with no id has not been looked up yet.
 |---|---|---|
 | Grandfather Joe - Gentle, warm & wise | older man | `0lp4RIz96WD1RUtvEu3Q` |
 | Ralf Eisend | Father Eskil | `A9evEp8yGjv4c3WsIKuY` |
-| Antonio - Grumpy Grandpa | Italian, middle-aged | |
-| Ezekiel - raspy narrator | slow by default, creepy, a foreboding older man | |
-| Gravel Midnight - Deep Grit Character | older man with a slight lisp | |
-| Older Joe - Calm Authoritative | friendly middle-aged man | |
-| Lawrence | middle-aged, slightly Scottish, not very deep | |
-| Marv | middle-aged to older, sounds like a business professional | |
-| Danish Khan | older, Indian accent, talks in a whisper | |
-| Cole - Gritty-Rough-Strong | raspy older man | |
+| Antonio - Grumpy Grandpa | Italian, middle-aged (not found) | |
+| Ezekiel - raspy narrator | slow by default, creepy, a foreboding older man | `2tTjAGX0n5ajDmazDcWk` |
+| Gravel Midnight - Deep Grit Character | older man with a slight lisp | `M5E055lOUxMi0kJpGyE9` |
+| Older Joe - Calm Authoritative Narrator | friendly middle-aged man | `qxePw1S1QmBgjlU3GIy5` |
+| Lawrence | middle-aged, slightly Scottish, not very deep (the library calls this one deep and American: hear it first) | `8wePOEVMsHVU2qfSJbtC` |
+| Marv | middle-aged to older, sounds like a business professional | `3HVqMrtg7gWyWkIQWUAC` |
+| Danish Khan | older, Indian accent, talks in a whisper (two candidates: `ybsn8GUgoNB8oDLyFqwG`, `r3CPEby3BZ6hrPxHG8h2`) | |
+| Cole - Gritty-Rough-Strong | raspy older man | `Tw2LVqLUUWkxqrCfFOpw` |
 | Matthew Schmitz - Old Pirate Captain | older man, a broad West Country (the owner hears Scottish) | `4Vl3K2x290GidNvuaLm7` |
 | Daniel - The Gruff Old British Wizard | gruff old British | `htZQqY7WtacRNV7s62Iy` |
-| Desmond - Distinguished person | middle-aged, friendly, strong Scottish | |
+| Desmond - Distinguished Persuasion | middle-aged, friendly, strong Scottish (the only Desmond named “Distinguished”; the library calls it 75+ and British: hear it first) | `jAW0IMxOTz75sgLAYWp6` |
 | Arkadius - Old Storyteller | older, raspy, close to a whisper; old Scottish | `O4uxPTtvgxrA0QCLHI1J` |
 | Grandpa Spuds Oxley | classic old friendly grandpa (an American Southern voice) | `NOpBlnGInO9m6vDvFkFC` |
-| Ares Vox | soft and suspicious-sounding, middle-aged | |
+| Ares Vox | soft and suspicious-sounding, middle-aged | `GIQOXwtmB5xYHzYKgUYc` |
 | Justin Time - Warm eLearning Explainer | can voice the practice partner, Sam | `uFIXVu9mmnDZ7dTKCBTX` |
-| John Doe - Gravelly, Deep and Engaging | middle-aged, slower and raspy, a little creepy | |
-| Wyatt - Wise Rustic Cowboy | middle-aged | |
-| Ranbir - intense and cinematic | middle-aged, sounds angry | |
+| John Doe - Gravelly, Deep and Engaging | middle-aged, slower and raspy, a little creepy | `7fbQ7yJuEo56rYjrYaEh` |
+| Wyatt - Wise Rustic Cowboy | middle-aged | `YXpFCvM1S3JbWEJhoskW` |
+| Ranbir - intense and cinematic | middle-aged, sounds angry (not found) | |
 | Father Christmas/Santa Claus Joe - magical Grandfather | Gus, but not too happy all the time | `1wg2wOjdEWKA7yQD8Kca` |
 
 ## Women
 
 | Voice | The owner's note | Id |
 |---|---|---|
-| Grandma Rachel | Southern, slow | |
-| Autumn Veil - Warm and reflective | middle-aged | |
-| Juliet - modulated & expressive | middle-aged, kind | |
-| Grace - articulate and natural | middle-aged | |
-| Nella - Clear, Professional | middle-aged | |
-| Moriana - dark, seductive, dangerous | middle-aged | |
-| Apple - Quirky | middle-aged to teen, fun | |
-| Grizzy - expressive dark fantasy | only a whisper, middle-aged | |
-| Emma - Wry, Gritty Hero | a little annoyed, middle-aged | |
-| Vivien - Mysterious Witch | middle-aged, slower | |
+| Grandma Rachel - Old Lazy Storyteller & Narrator | Southern, slow | `0rEo3eAjssGDUCXHYENf` |
+| Autumn Veil: Warm. Reflective. Immersive. A voice of quiet power. | middle-aged | `KoVIHoyLDrQyd4pGalbs` |
+| Juliet - Modulated & Expressive Late Night Storyteller | middle-aged, kind | `EdRF4OLfMKecDfuWuBXY` |
+| Grace - articulate and natural | middle-aged | `V4HZYYm3TxpSbK1XAFZk` |
+| Nella - Clear, Professional Female | middle-aged | `6JK7dLVV6tUIM3doLPKT` |
+| Moriana - dark, seductive, dangerous | middle-aged | `ahuwlnygfGOZ2gufNQh7` |
+| Apple - Quirky, Unique and Relatable | middle-aged to teen, fun | `rhKGiHCLeAC5KPBEZiUq` |
+| Grizzy - expressive dark fantasy | only a whisper, middle-aged | `fhNley3gMN1oXT2fQZjN` |
+| Emma - Wry, Gritty Hero | a little annoyed, middle-aged | `dmWfLQZJq7wNPv9WmtiM` |
+| Vivien - Mysterious Witch | middle-aged, slower | `sssn4wp3AspuK2kvy3Ym` |
 | Nanny | older woman, slightly British (the library lists it as Australian) | `VJdRlYTWPUiAoeXkTn7H` |
 
 ## Other
 
 | Voice | The owner's note | Id |
 |---|---|---|
-| Smoke - the dragon | some otherworldly being, a deep male-sounding voice | |
+| Smoke - the dragon | some otherworldly being, a deep male-sounding voice | `xsiB5fGhEtknnqzudCO6` |
 
 ## Who plays whom
 

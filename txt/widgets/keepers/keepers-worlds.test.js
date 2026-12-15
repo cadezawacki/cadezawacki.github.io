@@ -154,6 +154,12 @@ IDS.forEach(function (id) {
       ok(!p2.ev && p2.error === 'Dagny isn’t here.', id + ': someone elsewhere is not here: ' + (p2.error || 'parsed'));
       g.state.items.w_light_teapot = 'room:light'; g.state.ch = 0;
     }
+    // a little joining word is no match: "book of arrivals" is not Maud's "Tea for the tip of your tongue"
+    if (id === 'ambry') {
+      g.state.npcAt = { maud: g.state.p.A.room };
+      var tea = say('ask maud about tea'), boa = say('ask maud about the book of arrivals');
+      ok(tea && boa && tea !== boa && boa.indexOf(tea.slice(-40)) < 0 && /Book of Arrivals/.test(boa), id + ': “of” alone does not choose a topic: ' + boa.slice(0, 120));
+    }
     // a name anyone here might say (the world's lore): a person's own answer, the common one, a dog's
     if (id === 'practice') {
       g.state.npcAt = { mabel: g.state.p.A.room, gus: g.state.p.A.room, biscuit: g.state.p.A.room };
