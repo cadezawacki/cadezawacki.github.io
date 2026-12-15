@@ -4,7 +4,7 @@
  * Every person in every story must be here (it stops if one is missing or unknown).
  * The accent of each is the one the game already gives them (keepers-art*.js). */
 'use strict';
-var path = require('path');
+var path = require('path'), fs = require('fs');
 global.window = global;
 var D = path.join(__dirname, '..', '..', 'txt', 'widgets', 'keepers') + '/';
 
@@ -95,15 +95,17 @@ var PEOPLE = [
   }]
 ];
 
-var out = [], n = 0;
+var SUFFIX = '-graphic', out = [], n = 0, names = [];
+function file(dir, k) { names.push(k + SUFFIX + '.png'); return dir + '/avatars/' + k + SUFFIX + '.png'; }
 out.push('THE KEEPERS OF FORGOTTEN THINGS — CHAT PORTRAITS, GRAPHIC STYLE');
 out.push('');
 out.push('An alternative to the painted <story>/people/<id>.png portraits: these match the drawings the chat uses now.');
-out.push('File names: <story>/avatars/<id>.png (and shared/avatars/stranger.png).');
+out.push('File names: <story>/avatars/<id>-graphic.png (and shared/avatars/stranger-graphic.png). Every name ends in');
+out.push('-graphic, so no file here has the same name as a painted one, even when they are all saved in one folder.');
 out.push('');
 out.push('Every portrait, exactly:');
-out.push('- 512×512 PNG, square. The game crops it to a circle and shows it at 40 px in the chat and 240 px on a person’s page,');
-out.push('  so it must read at thumbnail size.');
+out.push('- 512×512 PNG, square. The game crops it to a circle and shows it at 22 to 72 px (the chat, the suspects, the board),');
+out.push('  and larger only where a person has no painted portrait, so it must read at thumbnail size.');
 out.push('- Background: flat cream #F4EFE6 filling the whole square. No gradient, vignette, frame, or drawn circle.');
 out.push('- Framing: head and shoulders, facing the viewer or turned slightly. Top of the head (or hat) about 12% from the top,');
 out.push('  chin at about 58%, shoulders running off the bottom edge. Keep everything that matters inside the center circle,');
@@ -129,11 +131,16 @@ PEOPLE.forEach(function (st) {
   out.push('== ' + S.title);
   want.forEach(function (k) {
     var p = S.npcs[k], a = st[1][k]; n++;
-    out.push(id + '/avatars/' + k + '.png — ' + p.name + ' · accent ' + a[0] + ' on ' + a[1] + ' — ' + a[2]);
+    out.push(file(id, k) + ' — ' + p.name + ' · accent ' + a[0] + ' on ' + a[1] + ' — ' + a[2]);
   });
 });
 out.push('');
 out.push('== Shared');
-out.push('shared/avatars/stranger.png — Somebody you haven’t met yet · no accent — A head-and-shoulders figure in a coat with the collar turned up, the face left blank (no eyes, nose, or mouth), drawn in the same line as everyone else.');
+out.push(file('shared', 'stranger') + ' — Somebody you haven’t met yet · no accent — A head-and-shoulders figure in a coat with the collar turned up, the face left blank (no eyes, nose, or mouth), drawn in the same line as everyone else.');
 out.splice(1, 0, n + ' people and 1 stranger');
+
+// no two files may share a name, here or with the painted list (IMAGES.txt), even in different folders
+var painted = (fs.readFileSync(path.join(__dirname, 'IMAGES.txt'), 'utf8').match(/^[a-z]+\/[^ ]+\.png/gm) || []).map(function (f) { return f.split('/').pop(); });
+var clash = names.filter(function (f, i) { return names.indexOf(f) !== i || painted.indexOf(f) >= 0; });
+if (!painted.length || clash.length) { console.error(painted.length ? 'file names used twice: ' + clash.join(', ') : 'IMAGES.txt has no file names'); process.exit(1); }
 console.log(out.join('\n'));

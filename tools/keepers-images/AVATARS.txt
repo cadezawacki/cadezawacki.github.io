@@ -2,11 +2,12 @@ THE KEEPERS OF FORGOTTEN THINGS — CHAT PORTRAITS, GRAPHIC STYLE
 67 people and 1 stranger
 
 An alternative to the painted <story>/people/<id>.png portraits: these match the drawings the chat uses now.
-File names: <story>/avatars/<id>.png (and shared/avatars/stranger.png).
+File names: <story>/avatars/<id>-graphic.png (and shared/avatars/stranger-graphic.png). Every name ends in
+-graphic, so no file here has the same name as a painted one, even when they are all saved in one folder.
 
 Every portrait, exactly:
-- 512×512 PNG, square. The game crops it to a circle and shows it at 40 px in the chat and 240 px on a person’s page,
-  so it must read at thumbnail size.
+- 512×512 PNG, square. The game crops it to a circle and shows it at 22 to 72 px (the chat, the suspects, the board),
+  and larger only where a person has no painted portrait, so it must read at thumbnail size.
 - Background: flat cream #F4EFE6 filling the whole square. No gradient, vignette, frame, or drawn circle.
 - Framing: head and shoulders, facing the viewer or turned slightly. Top of the head (or hat) about 12% from the top,
   chin at about 58%, shoulders running off the bottom edge. Keep everything that matters inside the center circle,
@@ -24,87 +25,87 @@ Every portrait, exactly:
 - Draw the whole set at the same scale and line weight, so the portraits sit together.
 
 == Practice Night
-practice/avatars/mabel.png — Mabel · accent #F2B8C6 on her cardigan — A small, square woman of seventy. A cloud of white curls drawn as one scalloped outline, reading glasses pushed up into it. A cardigan with stuffed pockets, a pencil sticking out of one.
-practice/avatars/gus.png — Gus · accent #ECC879 on his porter’s cap — A big, slow, gentle man with round shoulders. A porter’s cap pushed back on his head, a broad bristly mustache like a scrubbing brush, a coat with two rows of buttons.
-practice/avatars/biscuit.png — Biscuit · accent #EF8F8F on his collar — A large, patient, shaggy dog, head and shoulders, facing the viewer. Floppy ears, a gray muzzle shown as a few short lines, thick expressive eyebrows raised in the middle.
+practice/avatars/mabel-graphic.png — Mabel · accent #F2B8C6 on her cardigan — A small, square woman of seventy. A cloud of white curls drawn as one scalloped outline, reading glasses pushed up into it. A cardigan with stuffed pockets, a pencil sticking out of one.
+practice/avatars/gus-graphic.png — Gus · accent #ECC879 on his porter’s cap — A big, slow, gentle man with round shoulders. A porter’s cap pushed back on his head, a broad bristly mustache like a scrubbing brush, a coat with two rows of buttons.
+practice/avatars/biscuit-graphic.png — Biscuit · accent #EF8F8F on his collar — A large, patient, shaggy dog, head and shoulders, facing the viewer. Floppy ears, a gray muzzle shown as a few short lines, thick expressive eyebrows raised in the middle.
 
 == The Keepers of Forgotten Things
-ambry/avatars/beatrix.png — Beatrix · accent #ECC879 on the knot-shaped medallion on her chain of office — A tall old woman. Hair swept up into a round bun on top, round spectacles with a chain looping down, a high collar, a heavy chain of office across the shoulders.
-ambry/avatars/ansel.png — Ansel · accent #A9D1A0 on his cardigan — A thin, elderly man. A bald crown with white tufts over the ears, half-moon spectacles low on the nose, a cardigan with three pencils standing in the breast pocket.
-ambry/avatars/ida.png — Ida · accent #D3A8D6 on the glove on her raised right hand — A neat woman with a dark bob (solid ink) and a long coat buttoned to the chin. One gloved hand raised beside her chin. Soft, tired, careful eyes, slightly downcast.
-ambry/avatars/margit.png — Margit · accent #8FD3D0 on the single drop earring in her left ear — Ida’s younger sister: the same face, sharper. A long single braid over one shoulder, one drop earring drawn large enough to read, the other ear bare.
-ambry/avatars/odile.png — Odile · accent #A8C6F0 on the lens of the jeweler’s loupe on her forehead — An angular woman with cropped hair. A jeweler’s loupe on a band around her forehead, a compass-rose pendant at her throat, a straight, level gaze.
-ambry/avatars/wren.png — Wren · accent #F5D565 on her raincoat — A girl of about twelve in an enormous raincoat with the hood up, framing her face. One palm turned up at the bottom of the frame, as if to catch the first drop.
-ambry/avatars/jonas.png — Jonas · accent #F7A866 on the small flame at the tip of his pole — A tall man with a trim beard and a flat cap. A long coat with the collar up, a lamplighter’s hooked pole over one shoulder, its tip just inside the frame.
-ambry/avatars/bram.png — Bram · accent #E3C49F on his waistcoat — A round man with an enormous handlebar mustache that is wider than his face. A waistcoat with a watch chain, shirtsleeves rolled. Contented, a little faraway.
-ambry/avatars/maud.png — Maud · accent #C7B7EA on her shawl — A tiny old woman with a cloud of white curls and a knitted shawl around her shoulders. She looks just past the viewer’s shoulder, eyes off to one side.
-ambry/avatars/pell.png — Pell · accent #B8C7D6 on the ring of keys at his chest — A wiry man in a flat cap. A ring of keys on a cord around his neck, hanging at his chest, three or four keys of different shapes. Quick, restless eyes.
-ambry/avatars/clementine.png — Clementine · accent #F5A48F on her headscarf — A round, rosy woman in a headscarf tied at the nape and an apron bib. A coin on a chain at her throat. A broad, chatty smile.
-ambry/avatars/otto.png — Otto · accent #F2919F on his long scarf — A tall man with aviator goggles pushed up on his forehead and a long scarf wound twice round his neck. His eyes turned upward, to the sky.
-ambry/avatars/hester.png — Hester · accent #A6DCC0 on the jigsaw-piece brooch on her cardigan — A brisk woman, hair in a bun skewered with a pencil. A cardigan with one jigsaw piece pinned on it like a brooch, drawn large enough to read.
-ambry/avatars/silas.png — Silas · accent #9FCFE6 on his knit cap — A weathered man with a big curling beard like sea foam, a rolled knit cap and a cable-knit sweater (a few cable lines at the collar).
-ambry/avatars/nell.png — Nell · accent #F6C7A0 on the tape measure round her neck — A small woman with a tape measure hanging round her neck and a row of mismatched buttons along her collar, each a simple circle with two holes.
-ambry/avatars/fitz.png — Fitz · accent #D9C08A on his scarf — A young man with no hat, his hair blown hard to one side, a scarf streaming sideways out of the frame in the same wind.
-ambry/avatars/lark.png — Lark · accent #A8D48A on the leaf caught in their hair — A young person with tousled hair and one leaf caught in it, a carving chisel tucked into their collar, a few dots of bark dust on the shoulder.
-ambry/avatars/tamsin.png — Tamsin · accent #F0A0B4 on the ribbon in her hair — A young woman with her hair tied back in a ribbon, lips pursed in a whistle, two small musical notes floating beside her mouth.
+ambry/avatars/beatrix-graphic.png — Beatrix · accent #ECC879 on the knot-shaped medallion on her chain of office — A tall old woman. Hair swept up into a round bun on top, round spectacles with a chain looping down, a high collar, a heavy chain of office across the shoulders.
+ambry/avatars/ansel-graphic.png — Ansel · accent #A9D1A0 on his cardigan — A thin, elderly man. A bald crown with white tufts over the ears, half-moon spectacles low on the nose, a cardigan with three pencils standing in the breast pocket.
+ambry/avatars/ida-graphic.png — Ida · accent #D3A8D6 on the glove on her raised right hand — A neat woman with a dark bob (solid ink) and a long coat buttoned to the chin. One gloved hand raised beside her chin. Soft, tired, careful eyes, slightly downcast.
+ambry/avatars/margit-graphic.png — Margit · accent #8FD3D0 on the single drop earring in her left ear — Ida’s younger sister: the same face, sharper. A long single braid over one shoulder, one drop earring drawn large enough to read, the other ear bare.
+ambry/avatars/odile-graphic.png — Odile · accent #A8C6F0 on the lens of the jeweler’s loupe on her forehead — An angular woman with cropped hair. A jeweler’s loupe on a band around her forehead, a compass-rose pendant at her throat, a straight, level gaze.
+ambry/avatars/wren-graphic.png — Wren · accent #F5D565 on her raincoat — A girl of about twelve in an enormous raincoat with the hood up, framing her face. One palm turned up at the bottom of the frame, as if to catch the first drop.
+ambry/avatars/jonas-graphic.png — Jonas · accent #F7A866 on the small flame at the tip of his pole — A tall man with a trim beard and a flat cap. A long coat with the collar up, a lamplighter’s hooked pole over one shoulder, its tip just inside the frame.
+ambry/avatars/bram-graphic.png — Bram · accent #E3C49F on his waistcoat — A round man with an enormous handlebar mustache that is wider than his face. A waistcoat with a watch chain, shirtsleeves rolled. Contented, a little faraway.
+ambry/avatars/maud-graphic.png — Maud · accent #C7B7EA on her shawl — A tiny old woman with a cloud of white curls and a knitted shawl around her shoulders. She looks just past the viewer’s shoulder, eyes off to one side.
+ambry/avatars/pell-graphic.png — Pell · accent #B8C7D6 on the ring of keys at his chest — A wiry man in a flat cap. A ring of keys on a cord around his neck, hanging at his chest, three or four keys of different shapes. Quick, restless eyes.
+ambry/avatars/clementine-graphic.png — Clementine · accent #F5A48F on her headscarf — A round, rosy woman in a headscarf tied at the nape and an apron bib. A coin on a chain at her throat. A broad, chatty smile.
+ambry/avatars/otto-graphic.png — Otto · accent #F2919F on his long scarf — A tall man with aviator goggles pushed up on his forehead and a long scarf wound twice round his neck. His eyes turned upward, to the sky.
+ambry/avatars/hester-graphic.png — Hester · accent #A6DCC0 on the jigsaw-piece brooch on her cardigan — A brisk woman, hair in a bun skewered with a pencil. A cardigan with one jigsaw piece pinned on it like a brooch, drawn large enough to read.
+ambry/avatars/silas-graphic.png — Silas · accent #9FCFE6 on his knit cap — A weathered man with a big curling beard like sea foam, a rolled knit cap and a cable-knit sweater (a few cable lines at the collar).
+ambry/avatars/nell-graphic.png — Nell · accent #F6C7A0 on the tape measure round her neck — A small woman with a tape measure hanging round her neck and a row of mismatched buttons along her collar, each a simple circle with two holes.
+ambry/avatars/fitz-graphic.png — Fitz · accent #D9C08A on his scarf — A young man with no hat, his hair blown hard to one side, a scarf streaming sideways out of the frame in the same wind.
+ambry/avatars/lark-graphic.png — Lark · accent #A8D48A on the leaf caught in their hair — A young person with tousled hair and one leaf caught in it, a carving chisel tucked into their collar, a few dots of bark dust on the shoulder.
+ambry/avatars/tamsin-graphic.png — Tamsin · accent #F0A0B4 on the ribbon in her hair — A young woman with her hair tied back in a ribbon, lips pursed in a whistle, two small musical notes floating beside her mouth.
 
 == The Linden Bridge
-linden/avatars/konrad.png — Konrad · accent #D9C08A on his turtleneck — A broad man with a white crew cut, heavy brows and one pale scar across a cheekbone, in a turtleneck sweater. Watchful.
-linden/avatars/feliks.png — Feliks · accent #ECC879 on the badge on his chest — An old man with a magnificent white mustache, a porter’s cap with a band of braid, and a jacket buttoned to the throat with a small round badge on the chest (no lettering).
-linden/avatars/dorota.png — Dorota · accent #C7B7EA on her fur collar — A handsome woman of sixty, silver hair swept up and held with a comb, pearl earrings, a fur collar drawn as a soft scalloped band. Chin up.
-linden/avatars/ines.png — Ines · accent #F5D565 on the headphones round her neck — A young woman with a long braid over one shoulder, big radio headphones around her neck, a thick cardigan.
-linden/avatars/rosa.png — Rosa · accent #F5A48F on the silk flower in her hair — A singer with dark waves of hair (solid ink) and a silk flower pinned above one ear, long drop earrings, the neckline of a gown. Half-closed eyes, a slight smile.
-linden/avatars/sasha.png — Sasha · accent #8FD3D0 on his camera — A lanky young man in a flat cap with three days of stubble (a few dots), a box camera on a strap hanging at his chest.
-linden/avatars/kasia.png — Kasia · accent #F7A866 on her headscarf — A small, fierce old woman in a headscarf knotted under her chin and a shawl over her coat. A hard, sharp look.
-linden/avatars/emil.png — Emil · accent #A9D1A0 on his bow tie — A bald bookseller with a fringe of white hair, round spectacles and a bow tie, holding a chess knight up beside his face.
-linden/avatars/pavel.png — Pavel · accent #EF9A9A on his driver’s cap — A solid man with a short gray beard and a tram driver’s cap with a small 4 on the front (the only lettering). Steady, patient.
-linden/avatars/mila.png — Mila · accent #A8C6F0 on her headscarf — A young woman in a headscarf and round glasses, her inked fingertips held together under her chin. Very still.
-linden/avatars/teodor.png — Teodor · accent #A6DCC0 on his scarf — A tall, tired man in a soft brimmed hat and a long scarf, lines at the corners of his eyes.
+linden/avatars/konrad-graphic.png — Konrad · accent #D9C08A on his turtleneck — A broad man with a white crew cut, heavy brows and one pale scar across a cheekbone, in a turtleneck sweater. Watchful.
+linden/avatars/feliks-graphic.png — Feliks · accent #ECC879 on the badge on his chest — An old man with a magnificent white mustache, a porter’s cap with a band of braid, and a jacket buttoned to the throat with a small round badge on the chest (no lettering).
+linden/avatars/dorota-graphic.png — Dorota · accent #C7B7EA on her fur collar — A handsome woman of sixty, silver hair swept up and held with a comb, pearl earrings, a fur collar drawn as a soft scalloped band. Chin up.
+linden/avatars/ines-graphic.png — Ines · accent #F5D565 on the headphones round her neck — A young woman with a long braid over one shoulder, big radio headphones around her neck, a thick cardigan.
+linden/avatars/rosa-graphic.png — Rosa · accent #F5A48F on the silk flower in her hair — A singer with dark waves of hair (solid ink) and a silk flower pinned above one ear, long drop earrings, the neckline of a gown. Half-closed eyes, a slight smile.
+linden/avatars/sasha-graphic.png — Sasha · accent #8FD3D0 on his camera — A lanky young man in a flat cap with three days of stubble (a few dots), a box camera on a strap hanging at his chest.
+linden/avatars/kasia-graphic.png — Kasia · accent #F7A866 on her headscarf — A small, fierce old woman in a headscarf knotted under her chin and a shawl over her coat. A hard, sharp look.
+linden/avatars/emil-graphic.png — Emil · accent #A9D1A0 on his bow tie — A bald bookseller with a fringe of white hair, round spectacles and a bow tie, holding a chess knight up beside his face.
+linden/avatars/pavel-graphic.png — Pavel · accent #EF9A9A on his driver’s cap — A solid man with a short gray beard and a tram driver’s cap with a small 4 on the front (the only lettering). Steady, patient.
+linden/avatars/mila-graphic.png — Mila · accent #A8C6F0 on her headscarf — A young woman in a headscarf and round glasses, her inked fingertips held together under her chin. Very still.
+linden/avatars/teodor-graphic.png — Teodor · accent #A6DCC0 on his scarf — A tall, tired man in a soft brimmed hat and a long scarf, lines at the corners of his eyes.
 
 == Eleven Carriages to Morning
-aurelia/avatars/viktor.png — Viktor · accent #ECC879 on the small sun badge on his lapel — A tall man of sixty, silver hair brushed straight back, a neat mustache, an overcoat with wide lapels, a warm practiced smile.
-aurelia/avatars/ilse.png — Ilse · accent #A9D1A0 on her beret — A young woman in a beret worn at an angle and a plain coat, a satchel strap across her chest. Quick, careful eyes.
-aurelia/avatars/arvid.png — Arvid · accent #EF8F8F on his neckerchief — A broad old man in a soft cap and overalls, a huge white mustache like a yard broom, a neckerchief knotted at his throat.
-aurelia/avatars/anton.png — Anton · accent #A8C6F0 on his shirt — A lean young man with his cap pushed back, sleeves rolled, a coal smudge on one cheekbone (a small solid ink shape).
-aurelia/avatars/linnea.png — Linnea · accent #C7B7EA on the bow at her blouse — A composed woman of thirty, hair neatly pinned, round spectacles, a pencil behind one ear, a blouse with a bow under a dark suit collar.
-aurelia/avatars/casimir.png — Casimir · accent #9FCFE6 on his bow tie — A slight, quick man with slicked black hair (solid ink), a white jacket with brass buttons, a bow tie, a napkin over one shoulder. A smile that stops at the eyes.
-aurelia/avatars/moritz.png — Moritz · accent #F5D565 on his whistle — A young guard in a peaked cap and a tunic buttoned to the throat, a whistle on a chain at his chest. Earnest, wide-eyed.
-aurelia/avatars/greta.png — Greta · accent #F6C7A0 on her little cap — A small gray-haired woman with a little attendant’s cap, reading glasses on a cord, an apron bib over a dark dress.
-aurelia/avatars/ruth.png — Ruth · accent #D3A8D6 on her hat — A small, upright woman of eighty in a hat with one feather, a fur collar and a string of pearls. Bright, alert eyes.
-aurelia/avatars/lotte.png — Lotte · accent #8FD3D0 on the paper gull on her lapel — A young schoolteacher, hair in a knot with a pencil through it, a hand-knitted cardigan, a folded paper gull pinned on her lapel.
-aurelia/avatars/hugo.png — Hugo · accent #E3C49F on his coat — A smooth man in a fedora tipped low on one side and a coat with the collar turned up, a pencil mustache, a pearl tie pin.
+aurelia/avatars/viktor-graphic.png — Viktor · accent #ECC879 on the small sun badge on his lapel — A tall man of sixty, silver hair brushed straight back, a neat mustache, an overcoat with wide lapels, a warm practiced smile.
+aurelia/avatars/ilse-graphic.png — Ilse · accent #A9D1A0 on her beret — A young woman in a beret worn at an angle and a plain coat, a satchel strap across her chest. Quick, careful eyes.
+aurelia/avatars/arvid-graphic.png — Arvid · accent #EF8F8F on his neckerchief — A broad old man in a soft cap and overalls, a huge white mustache like a yard broom, a neckerchief knotted at his throat.
+aurelia/avatars/anton-graphic.png — Anton · accent #A8C6F0 on his shirt — A lean young man with his cap pushed back, sleeves rolled, a coal smudge on one cheekbone (a small solid ink shape).
+aurelia/avatars/linnea-graphic.png — Linnea · accent #C7B7EA on the bow at her blouse — A composed woman of thirty, hair neatly pinned, round spectacles, a pencil behind one ear, a blouse with a bow under a dark suit collar.
+aurelia/avatars/casimir-graphic.png — Casimir · accent #9FCFE6 on his bow tie — A slight, quick man with slicked black hair (solid ink), a white jacket with brass buttons, a bow tie, a napkin over one shoulder. A smile that stops at the eyes.
+aurelia/avatars/moritz-graphic.png — Moritz · accent #F5D565 on his whistle — A young guard in a peaked cap and a tunic buttoned to the throat, a whistle on a chain at his chest. Earnest, wide-eyed.
+aurelia/avatars/greta-graphic.png — Greta · accent #F6C7A0 on her little cap — A small gray-haired woman with a little attendant’s cap, reading glasses on a cord, an apron bib over a dark dress.
+aurelia/avatars/ruth-graphic.png — Ruth · accent #D3A8D6 on her hat — A small, upright woman of eighty in a hat with one feather, a fur collar and a string of pearls. Bright, alert eyes.
+aurelia/avatars/lotte-graphic.png — Lotte · accent #8FD3D0 on the paper gull on her lapel — A young schoolteacher, hair in a knot with a pencil through it, a hand-knitted cardigan, a folded paper gull pinned on her lapel.
+aurelia/avatars/hugo-graphic.png — Hugo · accent #E3C49F on his coat — A smooth man in a fedora tipped low on one side and a coat with the collar turned up, a pencil mustache, a pearl tie pin.
 
 == The Salt Vigil
-vigil/avatars/dorcas.png — Dorcas Hobb · accent #DCC29C on her waistcoat — A broad, weathered woman of fifty in a man’s waistcoat over rolled sleeves, a horn spoon sticking out of her apron pocket. A face that gives nothing away.
-vigil/avatars/mallory.png — Ezra Mallory · accent #DDE4EE on his clerical collar — A thin, fervent man of forty in black (solid ink coat), a white clerical collar, a scholar’s stoop, shadowed, sleepless eyes.
-vigil/avatars/ashdown.png — Roland Ashdown · accent #B9C0CC on his cravat — A tall, heavy man of fifty with gray side-whiskers and a face like a shut door, a mourning coat buttoned to the throat (solid ink).
-vigil/avatars/honora.png — Honora Ashdown · accent #E9CF8A on the locket at her throat — A small, upright woman in black silk (solid ink) and a widow’s cap, a locket at her throat, eyes lowered.
-vigil/avatars/tobit.png — Tobit Loam · accent #E3B07C on his smock — A short, broad old man in a flat cap and a tarred smock, a deeply lined face, hands like roots raised at the bottom of the frame.
-vigil/avatars/tansy.png — Tansy · accent #F3CF6B on the candle flame — A thin, fierce girl of twelve with chopped-off hair and a man’s jacket too big for her, holding a lit candle up at the bottom of the frame.
+vigil/avatars/dorcas-graphic.png — Dorcas Hobb · accent #DCC29C on her waistcoat — A broad, weathered woman of fifty in a man’s waistcoat over rolled sleeves, a horn spoon sticking out of her apron pocket. A face that gives nothing away.
+vigil/avatars/mallory-graphic.png — Ezra Mallory · accent #DDE4EE on his clerical collar — A thin, fervent man of forty in black (solid ink coat), a white clerical collar, a scholar’s stoop, shadowed, sleepless eyes.
+vigil/avatars/ashdown-graphic.png — Roland Ashdown · accent #B9C0CC on his cravat — A tall, heavy man of fifty with gray side-whiskers and a face like a shut door, a mourning coat buttoned to the throat (solid ink).
+vigil/avatars/honora-graphic.png — Honora Ashdown · accent #E9CF8A on the locket at her throat — A small, upright woman in black silk (solid ink) and a widow’s cap, a locket at her throat, eyes lowered.
+vigil/avatars/tobit-graphic.png — Tobit Loam · accent #E3B07C on his smock — A short, broad old man in a flat cap and a tarred smock, a deeply lined face, hands like roots raised at the bottom of the frame.
+vigil/avatars/tansy-graphic.png — Tansy · accent #F3CF6B on the candle flame — A thin, fierce girl of twelve with chopped-off hair and a man’s jacket too big for her, holding a lit candle up at the bottom of the frame.
 
 == Dead Air
-deadair/avatars/desmond.png — Desmond · accent #C7B7EA on his silk cravat — A radio star of fifty-four, silver at the temples, a pencil mustache, shirtsleeves and a silk cravat. Pleased with himself.
-deadair/avatars/hollis.png — Hollis · accent #ECC879 on the stopwatch on its cord — A producer of forty-seven in rolled shirtsleeves and suspenders, spectacles pushed up on his forehead, a stopwatch on a cord round his neck.
-deadair/avatars/teddy.png — Teddy · accent #F2919F on his long scarf — An announcer of twenty-six, all elbows and wavy hair, a long striped college scarf flung over one shoulder.
-deadair/avatars/winnie.png — Winnie · accent #A6DCC0 on her cardigan — An organist of sixty-one, small and straight-backed, white hair set in waves, half-moon spectacles on a chain, a cardigan with a cameo at the collar.
-deadair/avatars/vivian.png — Vivian · accent #D9C08A on her fur hat — A woman of fifty, handsome and tired, in a round fur hat and a good black coat (solid ink), a charm bracelet at her raised wrist.
-deadair/avatars/pruitt.png — Pruitt · accent #A8C6F0 on his tie — An agency man of forty-five, hair combed flat and shining (solid ink), a sharp suit, a tie, a smooth smile.
+deadair/avatars/desmond-graphic.png — Desmond · accent #C7B7EA on his silk cravat — A radio star of fifty-four, silver at the temples, a pencil mustache, shirtsleeves and a silk cravat. Pleased with himself.
+deadair/avatars/hollis-graphic.png — Hollis · accent #ECC879 on the stopwatch on its cord — A producer of forty-seven in rolled shirtsleeves and suspenders, spectacles pushed up on his forehead, a stopwatch on a cord round his neck.
+deadair/avatars/teddy-graphic.png — Teddy · accent #F2919F on his long scarf — An announcer of twenty-six, all elbows and wavy hair, a long striped college scarf flung over one shoulder.
+deadair/avatars/winnie-graphic.png — Winnie · accent #A6DCC0 on her cardigan — An organist of sixty-one, small and straight-backed, white hair set in waves, half-moon spectacles on a chain, a cardigan with a cameo at the collar.
+deadair/avatars/vivian-graphic.png — Vivian · accent #D9C08A on her fur hat — A woman of fifty, handsome and tired, in a round fur hat and a good black coat (solid ink), a charm bracelet at her raised wrist.
+deadair/avatars/pruitt-graphic.png — Pruitt · accent #A8C6F0 on his tie — An agency man of forty-five, hair combed flat and shining (solid ink), a sharp suit, a tie, a smooth smile.
 
 == The Lamp Still Turning
-beacon/avatars/hallam.png — Superintendent Hallam · accent #9FB8E0 on his uniform jacket — A tall, spare superintendent of fifty-five in a uniform buttoned to the throat with brass buttons, a clipped gray mustache, a watch chain.
-beacon/avatars/jory.png — Jory · accent #EF9A7A on his guernsey — A square, weathered boatman of forty in a guernsey sweater under a short oilskin jacket.
-beacon/avatars/rook.png — Miss Rook · accent #F2D16B on her sou’wester — A lean ornithologist of thirty-five in a sou’wester tied under her chin and a tweed coat, a field-glasses strap across her chest, a pencil behind her ear.
-beacon/avatars/beck.png — Coxswain Beck · accent #F7B37A on his oilskin coat — A big, slow lifeboat coxswain of sixty in oilskins and a sou’wester, white stubble (a few dots), calm as a pier.
-beacon/avatars/dilys.png — Dilys Tregar · accent #C9B4E6 on her shawl — A woman of fifty with her hair pinned up and a shawl over a dark dress. Steady.
-beacon/avatars/amos.png — Amos Tregar · accent #E7A9A2 on the blanket round his shoulders — A short, square lighthouse keeper of fifty-eight, a gray beard cut like a hedge, a small bruise on his forehead, a blanket round his shoulders.
+beacon/avatars/hallam-graphic.png — Superintendent Hallam · accent #9FB8E0 on his uniform jacket — A tall, spare superintendent of fifty-five in a uniform buttoned to the throat with brass buttons, a clipped gray mustache, a watch chain.
+beacon/avatars/jory-graphic.png — Jory · accent #EF9A7A on his guernsey — A square, weathered boatman of forty in a guernsey sweater under a short oilskin jacket.
+beacon/avatars/rook-graphic.png — Miss Rook · accent #F2D16B on her sou’wester — A lean ornithologist of thirty-five in a sou’wester tied under her chin and a tweed coat, a field-glasses strap across her chest, a pencil behind her ear.
+beacon/avatars/beck-graphic.png — Coxswain Beck · accent #F7B37A on his oilskin coat — A big, slow lifeboat coxswain of sixty in oilskins and a sou’wester, white stubble (a few dots), calm as a pier.
+beacon/avatars/dilys-graphic.png — Dilys Tregar · accent #C9B4E6 on her shawl — A woman of fifty with her hair pinned up and a shawl over a dark dress. Steady.
+beacon/avatars/amos-graphic.png — Amos Tregar · accent #E7A9A2 on the blanket round his shoulders — A short, square lighthouse keeper of fifty-eight, a gray beard cut like a hedge, a small bruise on his forehead, a blanket round his shoulders.
 
 == The Three O’Clock Voice
-numbers/avatars/halvard.png — Halvard · accent #9FB8D6 on his knitted cap — A big fisherman of forty-five with a salt-gray beard and a knitted cap pulled down to his eyebrows, oilskins at the collar.
-numbers/avatars/tova.png — Tova · accent #F3D77A on her sweater — A thin girl of eight in a sweater too big for her, two tight braids, a stub of crayon behind one ear.
-numbers/avatars/dagny.png — Dagny · accent #CDB8E0 on her cardigan — A small, straight-backed woman of sixty-eight, white hair in a knot, spectacles on a chain, a cardigan buttoned to the throat.
-numbers/avatars/eskil.png — Father Eskil · accent #DFE6EE on his collar — A tall, stooped priest of fifty-five in a cassock (solid ink) and a white collar, gray stubble, gentle, tired eyes.
-numbers/avatars/edda.png — Edda · accent #B9C6D3 on her roll-neck sweater — A meteorologist of thirty-five, dark hair (solid ink) cut short and straight as a ruler, a roll-neck sweater.
-numbers/avatars/rune.png — Rune Aske · accent #E8A87C on his duffel coat — A lean man of sixty, close-cropped gray hair, square spectacles, a duffel coat with horn toggles. A careful face.
+numbers/avatars/halvard-graphic.png — Halvard · accent #9FB8D6 on his knitted cap — A big fisherman of forty-five with a salt-gray beard and a knitted cap pulled down to his eyebrows, oilskins at the collar.
+numbers/avatars/tova-graphic.png — Tova · accent #F3D77A on her sweater — A thin girl of eight in a sweater too big for her, two tight braids, a stub of crayon behind one ear.
+numbers/avatars/dagny-graphic.png — Dagny · accent #CDB8E0 on her cardigan — A small, straight-backed woman of sixty-eight, white hair in a knot, spectacles on a chain, a cardigan buttoned to the throat.
+numbers/avatars/eskil-graphic.png — Father Eskil · accent #DFE6EE on his collar — A tall, stooped priest of fifty-five in a cassock (solid ink) and a white collar, gray stubble, gentle, tired eyes.
+numbers/avatars/edda-graphic.png — Edda · accent #B9C6D3 on her roll-neck sweater — A meteorologist of thirty-five, dark hair (solid ink) cut short and straight as a ruler, a roll-neck sweater.
+numbers/avatars/rune-graphic.png — Rune Aske · accent #E8A87C on his duffel coat — A lean man of sixty, close-cropped gray hair, square spectacles, a duffel coat with horn toggles. A careful face.
 
 == Shared
-shared/avatars/stranger.png — Somebody you haven’t met yet · no accent — A head-and-shoulders figure in a coat with the collar turned up, the face left blank (no eyes, nose, or mouth), drawn in the same line as everyone else.
+shared/avatars/stranger-graphic.png — Somebody you haven’t met yet · no accent — A head-and-shoulders figure in a coat with the collar turned up, the face left blank (no eyes, nose, or mouth), drawn in the same line as everyone else.

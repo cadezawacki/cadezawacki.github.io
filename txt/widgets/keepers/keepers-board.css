@@ -133,6 +133,7 @@
 .kpb-card.is-person { display: flex; flex-direction: column; padding: .5em .5em 0; border-radius: 3px; }
 .kpb-photo { flex: 0 0 auto; width: 100%; aspect-ratio: 1 / 1; display: flex; align-items: flex-end; justify-content: center; border-radius: 2px; overflow: hidden; background: var(--kp-vio-tint); color: var(--kp-ink); }
 .kpb-photo svg { display: block; width: 100%; height: 100%; }
+.kpb-photo .kp-img, .kpb-dr-face .kp-img { width: 100%; height: 100%; border-radius: 0; }
 .kpb-cap { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 .15em; text-align: center; }
 .kpb-cap b { max-width: 100%; font-size: 1.1em; font-weight: 650; letter-spacing: -.005em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .kpb-cap span { max-width: 100%; font-size: .78em; color: var(--kp-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

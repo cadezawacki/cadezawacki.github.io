@@ -368,6 +368,11 @@ html.kp-open, html.kp-open body { overflow: hidden; overscroll-behavior: none; }
 .kp-npc { display: flex; gap: 10px; align-items: flex-start; }
 .kp-face { flex: 0 0 auto; display: inline-flex; color: var(--kp-ink); background: var(--kp-surface-2); border-radius: 50%; overflow: hidden; }
 .kp-face.is-thing { border-radius: 8px; padding: 2px; }
+/* the pictures made for the stories (keepers-img.js), where the drawings would go */
+.kp-img { display: block; flex: 0 0 auto; object-fit: cover; }
+.kp-img-face { border-radius: 50%; }
+.kp-img-thing { object-fit: contain; }
+.kp-img-cover { width: 100%; height: 100%; border-radius: inherit; }
 .kp-npc-b { min-width: 0; flex: 1 1 auto; }
 .kp-npc-b .kp-micro { color: var(--kp-accent); margin: 2px 0 1px; }
 .kp-npc-q { color: var(--kp-ink); }

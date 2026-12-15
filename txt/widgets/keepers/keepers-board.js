@@ -6,6 +6,7 @@
  *   story, set,                 the story and its art set id
  *   me: 'A'|'B', them,          roles
  *   art,                        window.__KeepersArt
+ *   img,                        window.__KeepersImg (the pictures made for the stories; optional)
  *   state(),                    the engine state S (read only)
  *   names(), colors(),          { A, B } names and string colors
  *   send(ev),                   send a board event body: { type: 'board', op: … }
@@ -150,7 +151,7 @@
   // ------------------------------------------------------------------ mount
   function mount(container, host) {
     var story = host.story, set = host.set || story.id, me = host.me, them = host.them || (me === 'A' ? 'B' : 'A');
-    var A = host.art || root.__KeepersArt;
+    var A = host.art || root.__KeepersArt, I = host.img || (root && root.__KeepersImg) || null;
     var vkey = story.id + ':' + me;
     var view = VIEWS[vkey] || (VIEWS[vkey] = { z: 0, sx: 0, sy: 0, seen: null, sseen: null });
     var V = {
@@ -239,13 +240,23 @@
     }
     function short(t, n) { t = String(t).replace(/\s+/g, ' '); return t.length > n ? t.slice(0, n - 1) + '…' : t; }
     function npcOf(id) { var c = story.clues[id]; return c && c.npc && story.npcs[c.npc] ? c.npc : null; }
+    // a person: painted when large (a photograph pinned up), graphic when small, else the drawing
     function portrait(npcId, size, mood) {
+      var big = size >= 96, k = I && npcId && story.npcs[npcId] && (big ? I.pick([I.person(set, npcId), I.avatar(set, npcId)]) : I.avatar(set, npcId));
+      var t = k && I.tag(k, size, big && k === I.person(set, npcId) ? 'kp-img-photo' : 'kp-img-face');
+      if (t) return t;
       if (!A) return '';
       var n = story.npcs[npcId], pid = (n && n.art) || npcId;
       if (!pid || (A.hasPortrait && !A.hasPortrait(pid, set))) pid = 'stranger';
       return A.portrait(pid, { size: size, set: set, mood: mood });
     }
-    function itemArt(key, size) { return key && A && (!A.hasItem || A.hasItem(key, set)) ? A.item(key, { size: size, set: set }) : ''; }
+    // a clue's icon: the painted thing it is the art of, else the drawing
+    function itemArt(key, size) {
+      var tf = I && key && (story.items[key] ? key : Object.keys(story.items).filter(function (k) { return story.items[k].art === key; })[0]);
+      var t = tf && I.tag(I.thing(set, tf), size, 'kp-img-thing');
+      if (t) return t;
+      return key && A && (!A.hasItem || A.hasItem(key, set)) ? A.item(key, { size: size, set: set }) : '';
+    }
     function posOf(s, id) { var p = s.board.pos[id]; return p ? [clamp(p[0], 0, 4000), clamp(p[1], 0, 4000)] : [24, 24]; }
 
     var XMARK = '<svg class="kpb-xmark" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M7 7L93 93M93 7L7 93"/></svg>';

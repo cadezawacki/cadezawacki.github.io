@@ -1,0 +1,173 @@
+#!/usr/bin/env python3
+"""Put pictures made for the Keepers stories into the game.
+
+    python3 tools/keepers-images/build.py <folder or file> [...]
+    python3 tools/keepers-images/build.py --index      (only rewrite the list)
+
+Each file is matched to a name in IMAGES.txt or AVATARS.txt, by its path
+(ambry/people/ida.png) or, when that is the only name it can be, by its file
+name alone (ida-graphic.png). It is cropped to its shape, scaled to the size
+the game shows it at, and saved as WebP under txt/widgets/keepers/img/, and
+img/index.json is rewritten to list every picture there. The game uses a
+picture wherever the list has one and draws the rest as before.
+
+Needs Pillow (with WebP).
+"""
+import hashlib
+import io
+import json
+import os
+import re
+import sys
+
+from PIL import Image
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
+OUT = os.path.join(ROOT, 'txt', 'widgets', 'keepers', 'img')
+LISTS = [os.path.join(HERE, 'IMAGES.txt'), os.path.join(HERE, 'AVATARS.txt')]
+NAME = re.compile(r'^([a-z]+/(?:[a-z]+/)?[a-z0-9_-]+)\.png — ', re.M)
+INPUT = ('.png', '.jpg', '.jpeg', '.webp')
+
+# the size each kind is kept at: about twice the largest the game shows it
+SIZE = {
+    'cover': (384, 384),        # the library's round cards, up to 60 px
+    'people': (480, 480),       # the board's pinned photographs and the image editor, up to 240 px
+    'avatars': (320, 320),      # the chat and the suspects, 22 to 72 px (and in place of a missing painted one)
+    'things': (480, 480),       # the bag at 40 to 56 px, the image editor at 240 px
+    'pictures': (960, 720),     # the photographs and postcards, the width of the chat
+}
+QUALITY = 82
+
+
+def names():
+    out = []
+    for p in LISTS:
+        with open(p, encoding='utf-8') as f:
+            out += NAME.findall(f.read())
+    if len(out) != len(set(out)):
+        sys.exit('a name is listed twice in the lists')
+    return out
+
+
+def kind(key):
+    parts = key.split('/')
+    return 'cover' if len(parts) == 2 and parts[1] == 'cover' else parts[1]
+
+
+def match(rel, keys):
+    """rel: the file's path under the folder given, lower case, without its extension"""
+    rel = rel.replace(os.sep, '/').lower()
+    by_path = [k for k in keys if rel == k or rel.endswith('/' + k)]
+    if by_path:
+        return by_path[0], None
+    base = rel.rsplit('/', 1)[-1]
+    by_name = [k for k in keys if k.rsplit('/', 1)[-1] == base]
+    if len(by_name) == 1:
+        return by_name[0], None
+    if len(by_name) > 1:
+        return None, 'could be any of ' + ', '.join(by_name) + ' (keep it in its folder, e.g. ' + by_name[0] + '.png)'
+    return None, 'is not a name in the lists'
+
+
+def fit(im, w, h):
+    """crop to w:h around the middle, then scale to w × h"""
+    sw, sh = im.size
+    if sw * h > sh * w:
+        nw = round(sh * w / h)
+        im = im.crop(((sw - nw) // 2, 0, (sw - nw) // 2 + nw, sh))
+    elif sw * h < sh * w:
+        nh = round(sw * h / w)
+        im = im.crop((0, (sh - nh) // 2, sw, (sh - nh) // 2 + nh))
+    return im.resize((w, h), Image.LANCZOS) if im.size != (w, h) else im
+
+
+def convert(src, key):
+    im = Image.open(src)
+    im.load()
+    k = kind(key)
+    w, h = SIZE[k]
+    if k == 'things':
+        im = im.convert('RGBA')         # things keep their see-through background
+    else:
+        if im.mode in ('RGBA', 'LA', 'P'):
+            im = im.convert('RGBA')
+            flat = Image.new('RGBA', im.size, (244, 239, 230, 255))
+            flat.alpha_composite(im)
+            im = flat
+        im = im.convert('RGB')
+    im = fit(im, w, h)
+    buf = io.BytesIO()
+    im.save(buf, 'WEBP', quality=QUALITY, method=6)
+    dst = os.path.join(OUT, key + '.webp')
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    with open(dst, 'wb') as f:
+        f.write(buf.getvalue())
+    return dst, len(buf.getvalue())
+
+
+def index(keys):
+    files, stray = {}, []
+    for d, _, fs in os.walk(OUT):
+        for fn in fs:
+            if fn == 'index.json' or not fn.endswith('.webp'):
+                continue
+            rel = os.path.relpath(os.path.join(d, fn), OUT).replace(os.sep, '/')
+            key = rel[:-5]
+            if key not in keys:
+                stray.append(rel)
+                continue
+            with open(os.path.join(d, fn), 'rb') as f:
+                files[key] = rel + '?' + hashlib.sha1(f.read()).hexdigest()[:10]
+    os.makedirs(OUT, exist_ok=True)
+    with open(os.path.join(OUT, 'index.json'), 'w', encoding='utf-8') as f:
+        json.dump({'files': dict(sorted(files.items()))}, f, indent=1)
+        f.write('\n')
+    return files, stray
+
+
+def main(args):
+    keys = names()
+    todo = []
+    for a in args:
+        if a == '--index':
+            continue
+        if os.path.isdir(a):
+            for d, _, fs in os.walk(a):
+                for fn in sorted(fs):
+                    if fn.lower().endswith(INPUT):
+                        p = os.path.join(d, fn)
+                        todo.append((p, os.path.splitext(os.path.relpath(p, a))[0]))
+        elif os.path.isfile(a):
+            todo.append((a, os.path.splitext(os.path.basename(a))[0]))
+        else:
+            sys.exit(a + ': no such file or folder')
+    done, skipped, seen = 0, [], {}
+    for p, rel in sorted(todo):
+        key, why = match(rel, keys)
+        if not key:
+            skipped.append(p + ' ' + why)
+            continue
+        if key in seen:
+            skipped.append(p + ' is ' + key + ' again (already have ' + seen[key] + ')')
+            continue
+        seen[key] = p
+        try:
+            dst, n = convert(p, key)
+        except Exception as e:  # a file Pillow can't read
+            skipped.append(p + ' could not be read: ' + str(e))
+            continue
+        done += 1
+        print('%-48s %6.1f KB  %s' % (key, n / 1024, os.path.relpath(p)))
+    files, stray = index(set(keys))
+    print('%d added; the game now has %d of the %d pictures' % (done, len(files), len(keys)))
+    for s in skipped:
+        print('skipped: ' + s)
+    for s in stray:
+        print('not listed (left alone, not used): img/' + s)
+
+
+if __name__ == '__main__':
+    if len(sys.argv) < 2:
+        sys.exit(__doc__)
+    main(sys.argv[1:])
