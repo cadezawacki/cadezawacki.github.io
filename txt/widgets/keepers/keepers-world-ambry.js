@@ -735,43 +735,43 @@
         dislikes: 'toy',
         smell: 'lavender water and sealing wax',
         height: 'a good head taller than you, and taller still in spirit',
-        self: 'Beatrix says she was elected Mayor so long ago that the vote was taken by a show of hats. She has kept every promise anyone made in passing since, and she would like it noted that this is harder than it sounds.',
-        weather: 'Beatrix glances at the sky as if it had promised her something. She says it will do what it said it would, and she will hold it to that.',
+        self: '@beatrix: I was elected Mayor so long ago that the vote was taken by a show of hats. I’ve kept every promise anyone made in passing ever since — and I would like it noted that this is harder than it sounds.',
+        weather: 'Beatrix eyes the sky as if it had promised her something.\n@beatrix: It will do what it said it would. And I shall hold it to that.',
         knows: {
-          ansel: 'Beatrix takes off her spectacles to speak of Ansel. Books and pencils, she says, and a conscience like a good clock.',
-          ida: 'Beatrix says Ida keeps the single gloves, and keeps them beautifully, and keeps herself rather too much to herself.',
-          margit: 'Beatrix says Margit keeps the single earrings and says exactly what she thinks, which is useful on a council.',
-          odile: 'Beatrix says Odile keeps the maps of everywhere except here, and can argue a line until it gives up.',
-          wren: 'Beatrix says Wren keeps the rain, and is the only person in Ambry who has ever made her carry an umbrella.',
-          jonas: 'Beatrix says Jonas lights the lamps at dusk and puts them out at dawn, and in all these years has never once been late.',
-          bram: 'Beatrix says Bram keeps the clock a day behind, and that everybody has stopped minding except visitors.',
-          maud: 'Beatrix says Maud keeps the words on the tip of the tongue, and makes the best pot of tea within the Hush.',
-          pell: 'Beatrix says Pell keeps the keys without locks, and that he once spent a whole winter matching two.',
-          clementine: 'Beatrix says Clementine keeps the wishes in the well, and that the well is the best-tempered thing in Ambry thanks to her.',
-          otto: 'Beatrix says Otto keeps the balloons that children let go, and spends more time looking up than any man ought to.',
-          hester: 'Beatrix says Hester keeps the missing jigsaw pieces and has the tidiest mind on the council.',
-          silas: 'Beatrix says Silas keeps the bottles at the weir, and that his rule about opening them is older than hers about curfew.',
-          nell: 'Beatrix says Nell keeps the buttons, and once sewed one back on the Mayor’s coat during a council meeting without stopping the meeting.',
-          fitz: 'Beatrix says Fitz keeps the hats the wind takes, and has not worn one since he came. She finds this frankly suspicious.',
-          lark: 'Beatrix says Lark carves everybody’s name on the trees, and that if you live here long enough you will find yours.',
-          tamsin: 'Beatrix says Tamsin keeps the tunes people forget halfway through, and that the bandstand has never been happier.'
+          ansel: 'Beatrix takes off her spectacles to speak of Ansel.\n@beatrix: Books and pencils. And a conscience like a good clock.',
+          ida: '@beatrix: Ida keeps the single gloves, and keeps them beautifully. And keeps herself rather too much to herself.',
+          margit: '@beatrix: Margit keeps the single earrings, and says exactly what she thinks — which is useful on a council.',
+          odile: '@beatrix: Odile keeps the maps of everywhere except here. She can argue a line until it gives up.',
+          wren: '@beatrix: Wren keeps the rain. She’s the only person in Ambry who has ever made me carry an umbrella.',
+          jonas: '@beatrix: Jonas lights the lamps at dusk and puts them out at dawn, and in all these years he has never once been late.',
+          bram: '@beatrix: Bram keeps the clock a day behind. Everybody has stopped minding, except visitors.',
+          maud: '@beatrix: Maud keeps the words on the tip of the tongue, and makes the best pot of tea within the Hush.',
+          pell: '@beatrix: Pell keeps the keys without locks. He once spent a whole winter matching two.',
+          clementine: '@beatrix: Clementine keeps the wishes in the well — and the well is the best-tempered thing in Ambry, thanks to her.',
+          otto: '@beatrix: Otto keeps the balloons that children let go, and spends more time looking up than any man ought to.',
+          hester: '@beatrix: Hester keeps the missing jigsaw pieces. The tidiest mind on the council.',
+          silas: '@beatrix: Silas keeps the bottles at the weir. His rule about opening them is older than mine about curfew.',
+          nell: '@beatrix: Nell keeps the buttons. She once sewed one back on my coat during a council meeting, without stopping the meeting.',
+          fitz: '@beatrix: Fitz keeps the hats the wind takes, and hasn’t worn one since he came. I find that frankly suspicious.',
+          lark: '@beatrix: Lark carves everybody’s name on the trees. Live here long enough, dear, and you’ll find yours.',
+          tamsin: '@beatrix: Tamsin keeps the tunes people forget halfway through. The bandstand has never been happier.'
         },
         gift: {
-          pocket_watch: { say: 'Beatrix takes her watch back, winds it once, and tucks it away with a nod. She says it is the one promise she keeps to herself: to know what time it is.', att: 8 },
-          sealing_wax: { say: 'Beatrix puts the wax back on her desk. She says a promise sealed is a promise half kept.', att: 4 },
+          pocket_watch: { say: 'Beatrix takes her watch back, winds it once, and tucks it away with a nod.\n@beatrix: The one promise I keep to myself: to know what time it is.', att: 8 },
+          sealing_wax: { say: 'Beatrix puts the wax back on her desk.\n@beatrix: A promise sealed is a promise half kept.', att: 4 },
           crossword: { say: 'Beatrix glances at the crossword, fills in nine across with her pen in a single stroke, and hands it back to you.', att: 6, keep: false },
-          toy: { say: 'Beatrix regards the toy over her spectacles and says she has been Mayor too long to be bribed with anything under a pound in weight.', att: -1, keep: false }
+          toy: { say: 'Beatrix regards the toy over her spectacles.\n@beatrix: I have been Mayor too long to be bribed with anything under a pound in weight.', att: -1, keep: false }
         },
         react: {
           thank: 'Beatrix inclines her head, which from the Mayor is very nearly a medal.',
-          compliment: 'Beatrix says that is very kind, and writes it down, in case it was a promise.'
+          compliment: '@beatrix: That’s very kind.\nShe writes it down, in case it was a promise.'
         },
         topics: {
-          knot: { label: 'The knot medallion', nouns: 'knot, medallion, chain of office, chain', badge: true, say: 'Beatrix lifts the medallion. A knot, she says, because a knot is a promise you can hold in your hand. It was the first thing the first Mayor ever kept, and nobody has ever untied it.' },
-          election: { label: 'How she became Mayor', nouns: 'election, mayor, elected, office', say: 'Beatrix says nobody else wanted the job, and she wanted it very much, which in Ambry amounts to a landslide.' },
-          ticks: { label: 'The ticks in the ledger', nouns: 'tick, ticks, kept promises', say: 'Beatrix says a tick goes in the ledger when a promise is kept. Some promises wait years. She likes those best, when they finally come home.' },
-          curfew_rule: { label: 'Why there is a curfew', nouns: 'curfew rule, why curfew', say: 'Beatrix says the Hush comes in at night and visitors have no feel for it yet. Better a locked door than a lost guest.' },
-          own_promise: { label: 'A promise of her own', nouns: 'own promise, her promise, broken promise', secret: 1, deflect: 'Beatrix says that is a long story, and the ledger is a short book.', say: 'Beatrix admits, quietly, that the first page of the ledger holds a promise of her own, made to her mother: to come home for tea. She never did. That, she says, is why she keeps everybody else’s.' }
+          knot: { label: 'The knot medallion', nouns: 'knot, medallion, chain of office, chain', badge: true, say: 'Beatrix lifts the medallion.\n@beatrix: A knot, because a knot is a promise you can hold in your hand. It was the first thing the first Mayor ever kept, and nobody has ever untied it.' },
+          election: { label: 'How she became Mayor', nouns: 'election, mayor, elected, office', say: '@beatrix: Nobody else wanted the job, and I wanted it very much — which in Ambry amounts to a landslide.' },
+          ticks: { label: 'The ticks in the ledger', nouns: 'tick, ticks, kept promises', say: '@beatrix: A tick goes in the ledger when a promise is kept. Some promises wait years. I like those best, when they finally come home.' },
+          curfew_rule: { label: 'Why there is a curfew', nouns: 'curfew rule, why curfew', say: '@beatrix: The Hush comes in at night, and visitors have no feel for it yet. Better a locked door than a lost guest.' },
+          own_promise: { label: 'A promise of her own', nouns: 'own promise, her promise, broken promise', secret: 1, deflect: '@beatrix: That’s a long story, dear, and the ledger is a short book.', say: 'Beatrix’s voice drops.\n@beatrix: The first page of the ledger holds a promise of my own, made to my mother: to come home for tea. I never did. That is why I keep everybody else’s.' }
         }
       },
       ansel: {
@@ -781,41 +781,41 @@
         dislikes: 'food',
         smell: 'old paper, pencil shavings and peppermint',
         height: 'about your height, if he would stand up straight',
-        self: 'Ansel says he keeps what is left in books: the tickets, the pressed flowers, the letters never sent. He has been reading since before he came, and he did not look up for a week when he arrived.',
-        weather: 'Ansel peers at the sky over his spectacles and says it looks like a good day to read indoors, which is what he says about every day.',
+        self: '@ansel: I keep what’s left in books: the tickets, the pressed flowers, the letters never sent. I was reading before I came here, and when I arrived I didn’t look up for a week.',
+        weather: 'Ansel peers at the sky over his spectacles.\n@ansel: Looks like a good day to read indoors.\nIt is his verdict on every day.',
         knows: {
-          beatrix: 'Ansel says the Mayor keeps promises the way he keeps bookmarks: every one, in order, in case they are wanted.',
-          ida: 'Ansel says Ida keeps the single gloves, and has the neatest handwriting in Ambry.',
-          margit: 'Ansel says Margit reads more than she lets on, and always returns his books with a sharper opinion than she borrowed them with.',
-          odile: 'Ansel says Odile and he have argued about the map for years, happily, and will go on doing it.',
-          wren: 'Ansel brightens. Wren, he says, is the best reader of skies he has ever met, and nearly the best reader of books.',
-          jonas: 'Ansel says Jonas lights the lamp in the tower stairs, and has saved him from a good many dark steps.',
-          bram: 'Ansel says Bram’s clock is the only thing in Ambry more set in its ways than he is.',
-          maud: 'Ansel says Maud’s tea room is where he goes to think, and that he leaves something behind there nearly every time.',
-          pell: 'Ansel says Pell has been trying to find a lock for one particular key for as long as he has known him.',
-          clementine: 'Ansel says Clementine knows more about the people of Ambry than anyone, and never tells.',
-          otto: 'Ansel says Otto knows where everyone in Ambry is, as long as they are standing outside.',
-          hester: 'Ansel says Hester has the tidiest mind in Ambry and the untidiest parlor, and that both are a pleasure.',
-          silas: 'Ansel says Silas has never once read a message that wasn’t meant for him, which is more than he can say for himself.',
-          nell: 'Ansel says Nell can tell who a button belongs to by the thread, and he has never caught her wrong.',
-          fitz: 'Ansel says Fitz is welcome to every hat in the world, and that he himself keeps losing his.',
-          lark: 'Ansel says Lark carved his name on the oak, very high up, which he finds rather flattering.',
-          tamsin: 'Ansel hums something that does not quite finish. That is Tamsin’s fault, he says.'
+          beatrix: '@ansel: The Mayor keeps promises the way I keep bookmarks: every one, in order, in case they’re wanted.',
+          ida: '@ansel: Ida keeps the single gloves. She has the neatest handwriting in Ambry.',
+          margit: '@ansel: Margit reads more than she lets on. She always returns my books with a sharper opinion than she borrowed them with.',
+          odile: '@ansel: Odile and I have argued about the map for years — happily. We’ll go on doing it.',
+          wren: 'Ansel brightens.\n@ansel: Wren! The best reader of skies I’ve ever met. And nearly the best reader of books.',
+          jonas: '@ansel: Jonas lights the lamp in the tower stairs. He’s saved me from a good many dark steps.',
+          bram: '@ansel: Bram’s clock is the only thing in Ambry more set in its ways than I am.',
+          maud: '@ansel: Maud’s tea room is where I go to think. I leave something behind there nearly every time.',
+          pell: '@ansel: Pell has been trying to find a lock for one particular key for as long as I’ve known him.',
+          clementine: '@ansel: Clementine knows more about the people of Ambry than anyone. And never tells.',
+          otto: '@ansel: Otto knows where everyone in Ambry is — as long as they’re standing outside.',
+          hester: '@ansel: Hester has the tidiest mind in Ambry and the untidiest parlor. Both are a pleasure.',
+          silas: '@ansel: Silas has never once read a message that wasn’t meant for him. Which is more than I can say for myself.',
+          nell: '@ansel: Nell can tell who a button belongs to by the thread. I’ve never caught her wrong.',
+          fitz: '@ansel: Fitz is welcome to every hat in the world. I keep losing mine.',
+          lark: '@ansel: Lark carved my name on the oak, very high up. I find that rather flattering.',
+          tamsin: 'Ansel hums something that does not quite finish.\n@ansel: That’s Tamsin’s fault.'
         },
         gift: {
-          bookmark: { say: 'Ansel takes the bookmark and turns it over gently. He says somebody will want this one day, and puts it on the offerings table where they will find it.', att: 8 },
+          bookmark: { say: 'Ansel takes the bookmark and turns it over gently.\n@ansel: Somebody will want this one day.\nHe puts it on the offerings table, where they will find it.', att: 8 },
           hymnbook: { say: 'Ansel opens the hymnbook to the place it falls open to, and smiles at whatever he finds there.', att: 4, keep: false },
           book: { say: 'Ansel takes the book in both hands, as he takes every book, and opens it to see what has been left inside.', att: 10 },
-          food: { say: 'Ansel thanks you and pockets it absently. You suspect it will turn up in a book years from now.', att: 1 }
+          food: { say: '@ansel: Oh — thank you.\nHe pockets it absently. You suspect it will turn up in a book years from now.', att: 1 }
         },
         react: {
           thank: 'Ansel waves a pencil, which seems to mean you are welcome.'
         },
         topics: {
-          left_behind: { label: 'What people leave in books', nouns: 'left behind, left in books, tickets, pressed flowers, letters', badge: true, say: 'Ansel says people leave the best of themselves between pages: a lock of hair, a ticket to somewhere, a letter they lost their nerve about. He keeps them on the tables in case the owner ever comes in.' },
-          pencils: { label: 'All those pencils', nouns: 'pencils, pencil, pockets, cardigan', say: 'Ansel pats his pockets and finds four pencils, then a fifth. He says a man who reads must also write in the margins, and a man who writes in margins must never be caught without.' },
-          reading: { label: 'What he is reading', nouns: 'reading, current book, what are you reading', say: 'Ansel says he is reading everything, a little at a time, and that he will finish when the books do.' },
-          spectacles_talk: { label: 'His spectacles', nouns: 'spectacles talk, half-moon spectacles, eyes', say: 'Ansel says he leaves his spectacles everywhere, and that Ambry always gives them back. That is the kind of place it is.' }
+          left_behind: { label: 'What people leave in books', nouns: 'left behind, left in books, tickets, pressed flowers, letters', badge: true, say: '@ansel: People leave the best of themselves between pages: a lock of hair, a ticket to somewhere, a letter they lost their nerve about. I keep them on the tables, in case the owner ever comes in.' },
+          pencils: { label: 'All those pencils', nouns: 'pencils, pencil, pockets, cardigan', say: 'Ansel pats his pockets and finds four pencils, then a fifth.\n@ansel: A man who reads must also write in the margins. And a man who writes in margins must never be caught without.' },
+          reading: { label: 'What he is reading', nouns: 'reading, current book, what are you reading', say: '@ansel: Everything, a little at a time. I’ll finish when the books do.' },
+          spectacles_talk: { label: 'His spectacles', nouns: 'spectacles talk, half-moon spectacles, eyes', say: '@ansel: I leave my spectacles everywhere, and Ambry always gives them back. That’s the kind of place it is.' }
         }
       },
       ida: {
@@ -825,42 +825,42 @@
         dislikes: 'toy food',
         smell: 'leather, cedar and cold air',
         height: 'a little taller than you, and very straight',
-        self: 'Ida says she keeps the single gloves. She writes each one in the ledger as it comes, at first light, and that is all there is to say about her.',
-        weather: 'Ida looks at the sky and says Wren would know. She does not look as if she is guessing.',
+        self: '@ida: I keep the single gloves. I write each one in the ledger as it comes, at first light. That’s all there is to say about me.',
+        weather: '@ida: Wren would know.\nShe does not look as if she is guessing.',
         knows: {
-          beatrix: 'Ida says the Mayor named her, a long time ago, and she has never had cause to want another name.',
-          ansel: 'Ida says Ansel finds things in books that other people walk past. She says it evenly, like an entry in a ledger.',
-          margit: 'Ida says Margit is her sister, and that the house is split down the middle, and that both halves are home.',
-          odile: 'Ida says Odile draws a very straight line, and believes in it.',
-          wren: 'Ida’s face changes, all of it at once. Wren is hers to look after, she says. That is all, and it is everything.',
-          jonas: 'Ida says Jonas is kind and punctual and has never once asked a question he didn’t need the answer to.',
-          bram: 'Ida says Bram lives a day behind and seems happier for it.',
-          maud: 'Ida says Maud pours tea for her every morning and never asks why she is up so early.',
-          pell: 'Ida says Pell understands about things that come without their other half.',
-          clementine: 'Ida says Clementine has the warmest hands in Ambry, and the coldest well.',
-          otto: 'Ida says Otto watches the sky for balloons and sometimes forgets to watch the ground.',
-          hester: 'Ida says Hester can find where any piece goes. It is a gift, she says, and not always a comfortable one.',
-          silas: 'Ida says Silas’s rule is a good rule.',
-          nell: 'Ida says Nell sews the buttons on her coat every winter, and they never come off.',
-          fitz: 'Ida says Fitz is young, and the wind likes him.',
-          lark: 'Ida says Lark carves very carefully, and has never yet spelled a name wrong.',
-          tamsin: 'Ida says Tamsin is cheerful, and that it carries.'
+          beatrix: '@ida: The Mayor named me, a long time ago. I’ve never had cause to want another name.',
+          ansel: '@ida: Ansel finds things in books that other people walk past.\nHer voice is even, like an entry in a ledger.',
+          margit: '@ida: Margit is my sister. The house is split down the middle, and both halves are home.',
+          odile: '@ida: Odile draws a very straight line. And believes in it.',
+          wren: 'Ida’s face changes, all of it at once.\n@ida: Wren is mine to look after.\nThat is all, and it is everything.',
+          jonas: '@ida: Jonas is kind, and punctual, and he has never once asked a question he didn’t need the answer to.',
+          bram: '@ida: Bram lives a day behind. He seems happier for it.',
+          maud: '@ida: Maud pours tea for me every morning, and never asks why I’m up so early.',
+          pell: '@ida: Pell understands about things that come without their other half.',
+          clementine: '@ida: Clementine has the warmest hands in Ambry. And the coldest well.',
+          otto: '@ida: Otto watches the sky for balloons, and sometimes forgets to watch the ground.',
+          hester: '@ida: Hester can find where any piece goes. It’s a gift. Not always a comfortable one.',
+          silas: '@ida: Silas’s rule is a good rule.',
+          nell: '@ida: Nell sews the buttons on my coat every winter, and they never come off.',
+          fitz: '@ida: Fitz is young. The wind likes him.',
+          lark: '@ida: Lark carves very carefully, and has never yet spelled a name wrong.',
+          tamsin: '@ida: Tamsin is cheerful. It carries.'
         },
         gift: {
-          flower: { say: 'Ida holds the flower a moment, then tucks it into the buttonhole of her coat. She says Wren will ask where it came from.', att: 6 },
-          tea: { say: 'Ida drinks, carefully, and hands it back. She says that was kind.', att: 4, keep: false },
-          odd_sock: { say: 'Ida takes the sock and almost smiles. Not her department, she says, but she knows how it feels.', att: 4, keep: false },
-          toy: { say: 'Ida says Wren is past toys, and gives it back to you gently.', att: 0, keep: false }
+          flower: { say: 'Ida holds the flower a moment, then tucks it into the buttonhole of her coat.\n@ida: Wren will ask where it came from.', att: 6 },
+          tea: { say: 'Ida drinks, carefully, and hands it back.\n@ida: That was kind.', att: 4, keep: false },
+          odd_sock: { say: 'Ida takes the sock and almost smiles.\n@ida: Not my department. But I know how it feels.', att: 4, keep: false },
+          toy: { say: '@ida: Wren is past toys.\nShe gives it back to you gently.', att: 0, keep: false }
         },
         react: {
           thank: 'Ida nods once, gloved hands folded.',
           hug: [{ if: 'att:ida>=1', say: 'Ida stiffens, and then, briefly, doesn’t.' }, 'Ida steps back, not unkindly, and smooths her coat.']
         },
         topics: {
-          two_gloves: { label: 'Her odd pair of gloves', nouns: 'odd pair, black glove, leather glove, her gloves, mismatched', say: 'Ida looks at her hands, one black leather, one gray wool. She says a glove keeper should never wear a matched pair. It would be showing off.' },
-          first_light: { label: 'Why gloves arrive at first light', nouns: 'first light, dawn, morning, arrive', say: 'Ida says the gloves come at first light because that is when people notice they have lost one, and the noticing is what sends it.' },
-          names: { label: 'Being named by the Mayor', nouns: 'named, name, her name, real name', secret: 1, deflect: 'Ida says Ida is a perfectly good name and she has grown into it.', say: 'Ida says she doesn’t remember the name she came with. Neither does Margit. They decided, a long time ago, that that was a kindness.' },
-          seasons: { label: 'The busy season', nouns: 'busy season, winter, autumn, season', say: 'Ida says autumn is the busy season: the first cold morning, and every bus stop in the country loses a glove.' }
+          two_gloves: { label: 'Her odd pair of gloves', nouns: 'odd pair, black glove, leather glove, her gloves, mismatched', say: 'Ida looks at her hands, one black leather, one gray wool.\n@ida: A glove keeper should never wear a matched pair. It would be showing off.' },
+          first_light: { label: 'Why gloves arrive at first light', nouns: 'first light, dawn, morning, arrive', say: '@ida: The gloves come at first light because that’s when people notice they’ve lost one. The noticing is what sends it.' },
+          names: { label: 'Being named by the Mayor', nouns: 'named, name, her name, real name', secret: 1, deflect: '@ida: Ida is a perfectly good name. I’ve grown into it.', say: '@ida: I don’t remember the name I came with. Neither does Margit. We decided, a long time ago, that that was a kindness.' },
+          seasons: { label: 'The busy season', nouns: 'busy season, winter, autumn, season', say: '@ida: Autumn is the busy season. The first cold morning, and every bus stop in the country loses a glove.' }
         }
       },
       margit: {
@@ -870,41 +870,41 @@
         dislikes: 'food',
         smell: 'rosewater and metal polish',
         height: 'a little shorter than Ida, and holding it against her',
-        self: 'Margit says she keeps the single earrings, the ones that slip off in cinemas and down drains, and that she is better at it than her sister is at gloves, though she would never say so to Ida.',
-        weather: 'Margit says the weather is Wren’s business and she has enough of her own.',
+        self: '@margit: I keep the single earrings — the ones that slip off in cinemas and down drains. I’m better at it than my sister is at gloves. Not that I’d ever say so to Ida.',
+        weather: '@margit: The weather is Wren’s business. I have enough of my own.',
         knows: {
-          beatrix: 'Margit says the Mayor is fair, which is not the same as kind, and better.',
-          ansel: 'Margit says Ansel lends her books he thinks she won’t like, to see what she says.',
-          ida: 'Margit says Ida is her sister, the older one, and has never once let her forget it.',
-          odile: 'Margit says Odile is the only person in Ambry who can out-argue her, and she resents it.',
-          wren: 'Margit says Wren is a good girl and a stubborn one, and gets the stubbornness from the house.',
-          jonas: 'Margit says Jonas is as regular as a lamp, and about as talkative.',
-          bram: 'Margit says Bram is a dear man who has never been on time for anything today.',
-          maud: 'Margit says Maud forgets words and never forgets faces.',
-          pell: 'Margit says Pell once tried to give her a key to keep, and she told him earrings were quite enough.',
-          clementine: 'Margit says Clementine knows everybody’s wishes and keeps them better than most people keep secrets.',
-          otto: 'Margit says Otto proposed to the sky years ago and it accepted.',
-          hester: 'Margit says Hester and she agree about almost everything and argue about the rest with pleasure.',
-          silas: 'Margit says Silas has beautiful hands for a fisherman.',
-          nell: 'Margit says Nell is the only other person in Ambry who understands the importance of small round things.',
-          fitz: 'Margit says Fitz should wear a hat. It is unnatural, she says, all that hair.',
-          lark: 'Margit says Lark carved her name on the orchard pear, spelled correctly, which she noticed.',
-          tamsin: 'Margit says Tamsin is very talented and she wishes she would finish a tune.'
+          beatrix: '@margit: The Mayor is fair. Which is not the same as kind. It’s better.',
+          ansel: '@margit: Ansel lends me books he thinks I won’t like, to see what I’ll say.',
+          ida: '@margit: Ida is my sister. The older one. She has never once let me forget it.',
+          odile: '@margit: Odile is the only person in Ambry who can out-argue me. I resent it.',
+          wren: '@margit: Wren is a good girl, and a stubborn one. She gets the stubbornness from the house.',
+          jonas: '@margit: Jonas is as regular as a lamp, and about as talkative.',
+          bram: '@margit: Bram is a dear man who has never been on time for anything today.',
+          maud: '@margit: Maud forgets words. She never forgets faces.',
+          pell: '@margit: Pell once tried to give me a key to keep. I told him earrings were quite enough.',
+          clementine: '@margit: Clementine knows everybody’s wishes, and keeps them better than most people keep secrets.',
+          otto: '@margit: Otto proposed to the sky years ago, and it accepted.',
+          hester: '@margit: Hester and I agree about almost everything, and argue about the rest with pleasure.',
+          silas: '@margit: Silas has beautiful hands for a fisherman.',
+          nell: '@margit: Nell is the only other person in Ambry who understands the importance of small round things.',
+          fitz: '@margit: Fitz should wear a hat. It’s unnatural, all that hair.',
+          lark: '@margit: Lark carved my name on the orchard pear. Spelled correctly. I noticed.',
+          tamsin: '@margit: Tamsin is very talented. I wish she’d finish a tune.'
         },
         gift: {
-          loose_pearl: { say: 'Margit takes the pearl between finger and thumb and holds it to the light. She says it is the other half of a pair that came in two winters ago, and she has been waiting for it. She is very nearly delighted.', att: 15 },
-          hairpin: { say: 'Margit slides the hairpin into her braid without looking. She says thank you as if it costs her nothing, which it doesn’t.', att: 6 },
-          food: { say: 'Margit says she doesn’t eat between meals, and hands it back.', att: 0, keep: false }
+          loose_pearl: { say: 'Margit takes the pearl between finger and thumb and holds it to the light.\n@margit: The other half of a pair that came in two winters ago. I’ve been waiting for it.\nShe is very nearly delighted.', att: 15 },
+          hairpin: { say: 'Margit slides the hairpin into her braid without looking.\n@margit: Thank you.\nIt comes out as if it costs her nothing, which it doesn’t.', att: 6 },
+          food: { say: '@margit: I don’t eat between meals.\nShe hands it back.', att: 0, keep: false }
         },
         react: {
-          thank: 'Margit says you are welcome, and appears to mean it.',
-          compliment: 'Margit says flattery is wasted on her, and touches her earring.'
+          thank: '@margit: You’re welcome.\nShe appears to mean it.',
+          compliment: '@margit: Flattery is wasted on me.\nShe touches her earring.'
         },
         topics: {
-          her_earring: { label: 'The earring she wears', nouns: 'silver drop, her earring, left ear, drop earring', badge: true, say: 'Margit touches the silver drop in her left ear. She says it is the only one she has ever worn, and that she has never once wanted to find its pair.' },
-          house_halves: { label: 'The two-door house', nouns: 'two-door house, house, halves, doors', say: 'Margit says the house was split down the middle when they were girls, so each could have her own shop. They share the attic, she says, and the argument.' },
-          cinemas: { label: 'Where earrings get lost', nouns: 'cinemas, drains, where lost, lost earrings', say: 'Margit says cinemas, mostly, and dance halls, and the backs of sofas. Earrings are lost in the dark, she says. Gloves are lost in the cold.' },
-          smaller: { label: 'Being the younger sister', nouns: 'younger, younger sister, little sister', secret: 1, deflect: 'Margit says she is not the younger sister, Ida is the older one, which is different.', say: 'Margit says she was seven when they came, and held Ida’s hand all the way, and has been trying to let go of it ever since without either of them noticing.' }
+          her_earring: { label: 'The earring she wears', nouns: 'silver drop, her earring, left ear, drop earring', badge: true, say: 'Margit touches the silver drop in her left ear.\n@margit: It’s the only one I’ve ever worn. And I have never once wanted to find its pair.' },
+          house_halves: { label: 'The two-door house', nouns: 'two-door house, house, halves, doors', say: '@margit: The house was split down the middle when we were girls, so each of us could have her own shop. We share the attic. And the argument.' },
+          cinemas: { label: 'Where earrings get lost', nouns: 'cinemas, drains, where lost, lost earrings', say: '@margit: Cinemas, mostly. Dance halls, and the backs of sofas. Earrings are lost in the dark. Gloves are lost in the cold.' },
+          smaller: { label: 'Being the younger sister', nouns: 'younger, younger sister, little sister', secret: 1, deflect: '@margit: I’m not the younger sister. Ida is the older one. That’s different.', say: '@margit: I was seven when we came. I held Ida’s hand all the way, and I’ve been trying to let go of it ever since without either of us noticing.' }
         }
       },
       odile: {
@@ -914,26 +914,26 @@
         dislikes: 'toy sweet',
         smell: 'India ink and lamp warmth',
         height: 'exactly your height, which she has measured',
-        self: 'Odile says she keeps the maps of places that have forgotten themselves. She came with a map of her own that showed nothing useful, and has been correcting the world ever since.',
-        weather: 'Odile says visibility is poor to the north and fair within the village, which is the most precise weather report you have ever had.',
+        self: '@odile: I keep the maps of places that have forgotten themselves. I came with a map of my own that showed nothing useful, and I have been correcting the world ever since.',
+        weather: '@odile: Visibility poor to the north. Fair within the village.\nIt is the most precise weather report you have ever had.',
         knows: {
-          beatrix: 'Odile says the Mayor runs a good council and a tidy ledger, and is wrong about the map.',
-          ansel: 'Odile says Ansel is the only person who reads her margins.',
-          ida: 'Odile says Ida keeps everything exactly where it should be, and that she respects that.',
-          margit: 'Odile says Margit argues well, and badly, in about equal measure.',
-          wren: 'Odile says Wren’s rain log is better kept than half the surveys she has seen.',
-          jonas: 'Odile says Jonas walks the same route every night to within a yard. She has checked.',
-          bram: 'Odile says Bram’s clock is a day behind and consistent, which is all you can ask of an instrument.',
-          maud: 'Odile says Maud brings her tea and forgets to bring the cup, quite often.',
-          pell: 'Odile says Pell would make a fine surveyor if he could stop rattling.',
-          clementine: 'Odile says Clementine’s well is exactly in the middle of the square, which pleases her more than it should.',
-          otto: 'Odile says Otto has the only view of Ambry from above, and won’t let her up to draw it.',
-          hester: 'Odile says Hester and she understand each other: both of them are trying to make a picture whole.',
-          silas: 'Odile says Silas knows the river better than any map ever will.',
-          nell: 'Odile says Nell once sewed the binding on her atlas, and it is the best binding in the room.',
-          fitz: 'Odile says Fitz could do with a sense of direction.',
-          lark: 'Odile says Lark’s carvings are good, if a little uneven in the baseline.',
-          tamsin: 'Odile says Tamsin whistles in the key of the room, which is unsettling.'
+          beatrix: '@odile: The Mayor runs a good council and a tidy ledger. And she is wrong about the map.',
+          ansel: '@odile: Ansel is the only person who reads my margins.',
+          ida: '@odile: Ida keeps everything exactly where it should be. I respect that.',
+          margit: '@odile: Margit argues well, and badly, in about equal measure.',
+          wren: '@odile: Wren’s rain log is better kept than half the surveys I’ve seen.',
+          jonas: '@odile: Jonas walks the same route every night, to within a yard. I’ve checked.',
+          bram: '@odile: Bram’s clock is a day behind, and consistent. Which is all you can ask of an instrument.',
+          maud: '@odile: Maud brings me tea. Quite often she forgets to bring the cup.',
+          pell: '@odile: Pell would make a fine surveyor, if he could stop rattling.',
+          clementine: '@odile: Clementine’s well is exactly in the middle of the square. That pleases me more than it should.',
+          otto: '@odile: Otto has the only view of Ambry from above, and he won’t let me up to draw it.',
+          hester: '@odile: Hester and I understand each other. We are both trying to make a picture whole.',
+          silas: '@odile: Silas knows the river better than any map ever will.',
+          nell: '@odile: Nell once sewed the binding on my atlas. It’s the best binding in the room.',
+          fitz: '@odile: Fitz could do with a sense of direction.',
+          lark: '@odile: Lark’s carvings are good. If a little uneven in the baseline.',
+          tamsin: '@odile: Tamsin whistles in the key of the room. It’s unsettling.'
         },
         gift: {
           pocket_compass: { say: 'Odile takes her compass back and checks it against the one on her chain. They agree. She looks satisfied.', att: 4 },
@@ -945,10 +945,10 @@
           thank: 'Odile nods, as if your thanks had been the right length.'
         },
         topics: {
-          loupe: { label: 'The loupe on her forehead', nouns: 'loupe, band, forehead, lens', say: 'Odile says the loupe is for small print and smaller lies. Mapmakers lie in the details, she says, and she likes to catch them.' },
-          compass_rose: { label: 'The compass rose', nouns: 'compass rose, chain, necklace, rose', badge: true, say: 'Odile lifts the compass rose on its chain. It points north, she says, which is more than most things in Ambry can be relied upon to do.' },
-          north: { label: 'What lies north', nouns: 'north, moors, beyond', say: 'Odile says to the north are the moors, and beyond them the world goes on being itself. She draws it every year, and every year it has moved a little.' },
-          her_map: { label: 'The map she came with', nouns: 'her map, came with, first map', secret: 1, deflect: 'Odile says it is in a drawer, and that drawers are for things one doesn’t need to look at.', say: 'Odile says the map she came with showed every road but the one she had been on. She knows exactly where she was before. She has simply chosen not to draw it.' }
+          loupe: { label: 'The loupe on her forehead', nouns: 'loupe, band, forehead, lens', say: '@odile: The loupe is for small print, and smaller lies. Mapmakers lie in the details. I like to catch them.' },
+          compass_rose: { label: 'The compass rose', nouns: 'compass rose, chain, necklace, rose', badge: true, say: 'Odile lifts the compass rose on its chain.\n@odile: It points north. Which is more than most things in Ambry can be relied upon to do.' },
+          north: { label: 'What lies north', nouns: 'north, moors, beyond', say: '@odile: To the north are the moors, and beyond them the world goes on being itself. I draw it every year, and every year it has moved a little.' },
+          her_map: { label: 'The map she came with', nouns: 'her map, came with, first map', secret: 1, deflect: '@odile: It’s in a drawer. Drawers are for things one doesn’t need to look at.', say: '@odile: The map I came with showed every road but the one I had been on. I know exactly where I was before. I have simply chosen not to draw it.' }
         }
       },
       wren: {
@@ -958,42 +958,42 @@
         dislikes: 'umbrella',
         smell: 'chalk dust and rain that hasn’t fallen yet',
         height: 'up to your shoulder, raincoat hood and all',
-        self: 'Wren says she keeps the rain: when it starts and when it stops, in chalk on the steps. Somebody has to, she says, or nobody would know it had happened.',
-        weather: [{ if: 'ch>=2', say: 'Wren looks up, palm out. She says it stopped before dawn, and that the river will be brown till tomorrow.' }, 'Wren holds her palm up, tastes the air and says not yet. When you ask how she knows, she shrugs inside her raincoat.'],
+        self: '@wren: I keep the rain. When it starts and when it stops, in chalk on the steps. Somebody has to, or nobody would know it had happened.',
+        weather: [{ if: 'ch>=2', say: 'Wren holds her palm out.\n@wren: It stopped before dawn. The river’ll be brown till tomorrow.' }, 'Wren holds her palm up and tastes the air.\n@wren: Not yet.\nWhen you ask how she knows, she shrugs inside her raincoat.'],
         knows: {
-          beatrix: 'Wren says the Mayor gave her the steps to keep, and a box of chalk every birthday.',
-          ansel: 'Wren says Ansel lends her books about weather and never asks for them back.',
-          ida: 'Wren says Ida is Ida. She looks after her. Wren says it the way you would say the sky is up.',
-          margit: 'Wren says Aunt Margit pretends to be strict and gives her sugared almonds when Ida isn’t looking.',
-          odile: 'Wren says Odile is the only person who asks to see her rain log, and checks her sums.',
-          jonas: 'Wren says Jonas used to let her ride on his shoulders to light the lamp on the bridge. She is too big now, she says, with some regret.',
-          bram: 'Wren says Bram lives in yesterday, and so he always knows whether it rained.',
-          maud: 'Wren says Maud gives her a ginger slice and a word she almost knows.',
-          pell: 'Wren says Pell gave her a key when she was small, and it didn’t open anything, and she still has it.',
-          clementine: 'Wren says she has wished in Clementine’s well loads of times, but you mustn’t say what for.',
-          otto: 'Wren says Otto lets her look through the telescope, as long as she promises not to look at anyone in particular.',
-          hester: 'Wren says Hester lets her do the edges, which are the best bit.',
-          silas: 'Wren says Silas knows rain too, but only after it reaches the river.',
-          nell: 'Wren says Nell sewed a new toggle on her raincoat, a wooden one shaped like a cloud.',
-          fitz: 'Wren says Fitz is all right. He lets her pick which hat goes on the line next.',
-          lark: 'Wren says Lark is her friend, and is going to teach her to carve when her hands are steady enough.',
-          tamsin: 'Wren says Tamsin lets her bang the bandstand chimes on her birthday, all of them at once.'
+          beatrix: '@wren: The Mayor gave me the steps to keep. And a box of chalk every birthday.',
+          ansel: '@wren: Ansel lends me books about weather and never asks for them back.',
+          ida: '@wren: Ida’s Ida. She looks after me.\nIt is the way you would say the sky is up.',
+          margit: '@wren: Aunt Margit pretends to be strict. She gives me sugared almonds when Ida isn’t looking.',
+          odile: '@wren: Odile’s the only person who asks to see my rain log. And she checks my sums.',
+          jonas: '@wren: Jonas used to let me ride on his shoulders to light the lamp on the bridge. I’m too big now.\nThere is some regret in it.',
+          bram: '@wren: Bram lives in yesterday, so he always knows whether it rained.',
+          maud: '@wren: Maud gives me a ginger slice and a word I almost know.',
+          pell: '@wren: Pell gave me a key when I was small. It didn’t open anything. I’ve still got it.',
+          clementine: '@wren: I’ve wished in Clementine’s well loads of times. But you mustn’t say what for.',
+          otto: '@wren: Otto lets me look through the telescope, as long as I promise not to look at anyone in particular.',
+          hester: '@wren: Hester lets me do the edges. They’re the best bit.',
+          silas: '@wren: Silas knows rain too. But only after it gets to the river.',
+          nell: '@wren: Nell sewed a new toggle on my raincoat. A wooden one, shaped like a cloud.',
+          fitz: '@wren: Fitz is all right. He lets me pick which hat goes on the line next.',
+          lark: '@wren: Lark’s my friend. Lark’s going to teach me to carve when my hands are steady enough.',
+          tamsin: '@wren: Tamsin lets me bang the bandstand chimes on my birthday. All of them at once.'
         },
         gift: {
-          hag_stone: { say: 'Wren holds the pebble up to her eye and looks at you through the hole. She says you can see rain coming through one of these, a day early. She keeps it.', att: 15 },
+          hag_stone: { say: 'Wren holds the pebble up to her eye and looks at you through the hole.\n@wren: You can see rain coming through one of these. A day early.\nShe keeps it.', att: 15 },
           toffee: { say: 'Wren takes a toffee and saves it in her raincoat pocket for later, the way children who are careful with things do.', att: 8 },
           umbrella: { say: 'Wren looks at the umbrella with deep professional scorn and gives it back.', att: -2, keep: false },
-          sweet: { say: 'Wren says thank you and eats it at once.', att: 6 }
+          sweet: { say: '@wren: Thank you!\nShe eats it at once.', att: 6 }
         },
         react: {
           thank: 'Wren grins, quick and gone.',
           wave: 'Wren waves back with the chalk hand, leaving a little white smear on the air.'
         },
         topics: {
-          raincoat: { label: 'Her raincoat', nouns: 'raincoat, yellow raincoat, hood, coat', badge: true, say: 'Wren says the raincoat is for when it rains, and the hood is for in case. She is going to grow into it. Nell says another year.' },
-          chalk_stub: { label: 'Her chalk', nouns: 'stub of chalk, her chalk, chalk stick', say: 'Wren says chalk is better than ink for rain, because the next rain washes the old one away and you have to remember it properly.' },
-          birds: { label: 'Talking to birds', nouns: 'birds, bird, wagtail', say: 'Wren says the wagtail on the steps knows when rain is coming because it lives at the bottom of the sky. She calls it the Admiral, for its walk.' },
-          wish: { label: 'What she wishes for', nouns: 'wish, wishes, what wish', secret: 2, deflect: 'Wren says you aren’t supposed to tell, or it doesn’t come true.', say: 'Wren looks at her chalk for a long time. She says she wishes for a raincoat that fits, and that you are not to tell Nell, who is doing her best.' }
+          raincoat: { label: 'Her raincoat', nouns: 'raincoat, yellow raincoat, hood, coat', badge: true, say: '@wren: The raincoat’s for when it rains. The hood’s for in case. I’m going to grow into it. Nell says another year.' },
+          chalk_stub: { label: 'Her chalk', nouns: 'stub of chalk, her chalk, chalk stick', say: '@wren: Chalk’s better than ink for rain, because the next rain washes the old one away, and you have to remember it properly.' },
+          birds: { label: 'Talking to birds', nouns: 'birds, bird, wagtail', say: '@wren: The wagtail on the steps knows when rain’s coming, because it lives at the bottom of the sky. I call it the Admiral. For its walk.' },
+          wish: { label: 'What she wishes for', nouns: 'wish, wishes, what wish', secret: 2, deflect: '@wren: You aren’t supposed to tell, or it doesn’t come true.', say: 'Wren looks at her chalk for a long time.\n@wren: I wish for a raincoat that fits. You’re not to tell Nell. She’s doing her best.' }
         }
       },
       jonas: {
@@ -1003,30 +1003,30 @@
         dislikes: 'toy',
         smell: 'lamp oil and night air',
         height: 'a head taller than you, more with the cap',
-        self: 'Jonas says he lights the lamps of Ambry at dusk and puts them out at dawn. He came with a lamp still lit and has kept it that way.',
-        weather: 'Jonas glances up out of habit. He says a lamp burns blue before rain, and steady before frost, and tonight it will burn just as it ought.',
+        self: '@jonas: I light the lamps of Ambry at dusk and put them out at dawn. Came here with a lamp still lit. Kept it that way.',
+        weather: '@jonas: A lamp burns blue before rain, and steady before frost. Tonight it’ll burn just as it ought.',
         knows: {
-          beatrix: 'Jonas says the Mayor is the first lamp lit in the morning and the last put out at night.',
-          ansel: 'Jonas says Ansel reads while he walks, and has walked into his ladder twice.',
-          ida: 'Jonas says Ida keeps early hours, and so does he, and they nod to each other most mornings.',
-          margit: 'Jonas says Margit gives him the same coin every Midwinter, polished, and the same look with it.',
-          odile: 'Jonas says Odile asked him once to walk his rounds with a measuring wheel. He said no.',
-          wren: 'Jonas says Wren could tell you to the minute when his lamps will gutter in the rain.',
-          bram: 'Jonas says Bram is the only man in Ambry who is late on purpose.',
-          maud: 'Jonas says Maud keeps a cup warm for him at dawn.',
-          pell: 'Jonas says Pell rattles so you can hear him a lane away, which is useful in the dark.',
-          clementine: 'Jonas says Clementine’s lantern is always the last one in the square to go out.',
-          otto: 'Jonas says Otto hangs a lantern in his loft, and it is the highest light in Ambry.',
-          hester: 'Jonas says Hester keeps her parlor lamp burning low, as if waiting for somebody to walk in with a piece.',
-          silas: 'Jonas says Silas and he know the river path better than anybody, him by night and Silas by day.',
-          nell: 'Jonas says Nell has replaced every button on his coat at least once.',
-          fitz: 'Jonas says Fitz chases hats across the square at dusk and nearly knocks his ladder over.',
-          lark: 'Jonas says Lark carved a little lamp beside his name on the oak.',
-          tamsin: 'Jonas says he whistles on his rounds, and Tamsin says he does it wrong.'
+          beatrix: '@jonas: The Mayor’s the first lamp lit in the morning and the last put out at night.',
+          ansel: '@jonas: Ansel reads while he walks. Walked into my ladder twice.',
+          ida: '@jonas: Ida keeps early hours. So do I. We nod to each other, most mornings.',
+          margit: '@jonas: Margit gives me the same coin every Midwinter, polished. And the same look with it.',
+          odile: '@jonas: Odile asked me once to walk my rounds with a measuring wheel. I said no.',
+          wren: '@jonas: Wren could tell you to the minute when my lamps’ll gutter in the rain.',
+          bram: '@jonas: Bram’s the only man in Ambry who’s late on purpose.',
+          maud: '@jonas: Maud keeps a cup warm for me at dawn.',
+          pell: '@jonas: Pell rattles so you can hear him a lane away. Useful, in the dark.',
+          clementine: '@jonas: Clementine’s lantern is always the last one in the square to go out.',
+          otto: '@jonas: Otto hangs a lantern in his loft. Highest light in Ambry.',
+          hester: '@jonas: Hester keeps her parlor lamp burning low. As if she’s waiting for somebody to walk in with a piece.',
+          silas: '@jonas: Silas and I know the river path better than anybody. Me by night, him by day.',
+          nell: '@jonas: Nell’s replaced every button on this coat at least once.',
+          fitz: '@jonas: Fitz chases hats across the square at dusk. Nearly knocks my ladder over.',
+          lark: '@jonas: Lark carved a little lamp beside my name on the oak.',
+          tamsin: '@jonas: I whistle on my rounds. Tamsin says I do it wrong.'
         },
         gift: {
-          horseshoe: { say: 'Jonas weighs the horseshoe in his hand, then hangs it on the peg in his head where lucky things go. He says thank you, very simply.', att: 10 },
-          matches: { say: 'Jonas takes the matches and tucks them into his coat. A lamplighter, he says, is never short of a thank-you for matches.', att: 6 },
+          horseshoe: { say: 'Jonas weighs the horseshoe in his hand, then hangs it on the peg in his head where lucky things go.\n@jonas: Thank you.\nJust that, very simply.', att: 10 },
+          matches: { say: 'Jonas takes the matches and tucks them into his coat.\n@jonas: A lamplighter’s never short of a thank-you for matches.', att: 6 },
           tea: { say: 'Jonas drinks, nods, and gives the flask back to its owner.', att: 4, keep: false },
           tool: { say: 'Jonas turns the tool over, approves, and finds a place for it.', att: 4 }
         },
@@ -1034,10 +1034,10 @@
           thank: 'Jonas touches his cap.'
         },
         topics: {
-          pole: { label: 'His lamplighter’s pole', nouns: 'pole, hook, lamplighter’s pole, hooked pole', badge: true, say: 'Jonas lifts the pole. A hook for the little door, he says, and a flame for the wick, and a long reach for the high ones. He has had it since before he came.' },
-          buttons_coat: { label: 'His brass buttons', nouns: 'brass buttons, coat buttons, his coat', say: 'Jonas says the coat came with him, buttons and all. Nell keeps it in buttons.' },
-          dawn: { label: 'Putting out the lamps', nouns: 'dawn, putting out, morning round', say: 'Jonas says the morning round is the better one. You see the town wake up, one lamp less at a time.' },
-          first_lamp: { label: 'The lamp he came with', nouns: 'first lamp, lamp he came with, came with', secret: 1, deflect: 'Jonas says it is in the shed, and it is still lit, and that is all he cares to say.', say: 'Jonas says he came over the moor in the dark carrying a lamp for somebody who never caught up with him. He has kept it lit ever since, in case they come.' }
+          pole: { label: 'His lamplighter’s pole', nouns: 'pole, hook, lamplighter’s pole, hooked pole', badge: true, say: 'Jonas lifts the pole.\n@jonas: A hook for the little door. A flame for the wick. And a long reach for the high ones. Had it since before I came.' },
+          buttons_coat: { label: 'His brass buttons', nouns: 'brass buttons, coat buttons, his coat', say: '@jonas: The coat came with me, buttons and all. Nell keeps it in buttons.' },
+          dawn: { label: 'Putting out the lamps', nouns: 'dawn, putting out, morning round', say: '@jonas: The morning round’s the better one. You see the town wake up, one lamp less at a time.' },
+          first_lamp: { label: 'The lamp he came with', nouns: 'first lamp, lamp he came with, came with', secret: 1, deflect: '@jonas: It’s in the shed. It’s still lit.\nAnd that is all he cares to say.', say: '@jonas: I came over the moor in the dark, carrying a lamp for somebody who never caught up with me. I’ve kept it lit ever since. In case they come.' }
         }
       },
       bram: {
@@ -1047,42 +1047,42 @@
         dislikes: 'paper',
         smell: 'clock oil, brass polish and ginger',
         height: 'a little shorter than you and a good deal wider',
-        self: 'Bram says he keeps the clock exactly one day behind, so that Ambry always has yesterday to look back on. He finds this very restful.',
-        weather: 'Bram says he can tell you exactly what the weather did yesterday, and that today is somebody else’s department.',
+        self: '@bram: I keep the clock exactly one day behind, so that Ambry always has yesterday to look back on. I find it very restful.',
+        weather: '@bram: I can tell you exactly what the weather did yesterday. Today is somebody else’s department.',
         knows: {
-          beatrix: 'Bram says the Mayor once asked him to set the clock right. He said yes, tomorrow. That was eleven years ago.',
-          ansel: 'Bram strokes his mustache. Ansel, he says, once brought him a book about clocks, and they disagreed about all of it, very pleasantly.',
-          ida: 'Bram says Ida is as regular as his pendulum, which is a high compliment.',
-          margit: 'Bram says Margit once told him his mustache was out of fashion, and he said so was the hour.',
-          odile: 'Bram says Odile and he agree that a measure must be kept, even if they disagree about which.',
-          wren: 'Bram says Wren comes up to ask what the weather did yesterday, to check her chalk.',
-          jonas: 'Bram says Jonas has never been late for anything, which Bram finds faintly showy.',
-          maud: 'Bram says Maud’s ginger loaf is the second-best thing in Ambry, after his clock.',
-          pell: 'Bram says Pell is welcome in the tower any time, so long as he does not jingle near the escapement.',
-          clementine: 'Bram says Clementine wished on his clock once, and it did no good, because the clock was busy.',
-          otto: 'Bram says Otto can see the clock face from his loft through the telescope, and complains about it.',
-          hester: 'Bram says Hester once did a jigsaw of a clock and found he had got one of the numbers wrong.',
-          silas: 'Bram says Silas brings him a bottle now and again that turns out to be full of clock springs.',
-          nell: 'Bram says Nell keeps his waistcoat buttoned, which is no small thing.',
-          fitz: 'Bram says Fitz brought him a stovepipe hat once and he wore it for a week.',
-          lark: 'Bram says Lark carved a tiny clock face beside his name. It says five to four.',
-          tamsin: 'Bram says Tamsin keeps time beautifully, for a whistler.'
+          beatrix: '@bram: The Mayor once asked me to set the clock right. I said yes — tomorrow. That was eleven years ago.',
+          ansel: 'Bram strokes his mustache.\n@bram: Ansel once brought me a book about clocks, and we disagreed about all of it. Very pleasantly.',
+          ida: '@bram: Ida is as regular as my pendulum. Which is a high compliment.',
+          margit: '@bram: Margit once told me my mustache was out of fashion. I said so was the hour.',
+          odile: '@bram: Odile and I agree that a measure must be kept — even if we disagree about which.',
+          wren: '@bram: Wren comes up to ask me what the weather did yesterday, to check her chalk.',
+          jonas: '@bram: Jonas has never been late for anything. I find that faintly showy.',
+          maud: '@bram: Maud’s ginger loaf is the second-best thing in Ambry. After my clock.',
+          pell: '@bram: Pell is welcome in the tower any time, so long as he doesn’t jingle near the escapement.',
+          clementine: '@bram: Clementine wished on my clock once. It did no good. The clock was busy.',
+          otto: '@bram: Otto can see the clock face from his loft, through the telescope. He complains about it.',
+          hester: '@bram: Hester once did a jigsaw of a clock, and found I’d got one of the numbers wrong.',
+          silas: '@bram: Silas brings me a bottle now and again that turns out to be full of clock springs.',
+          nell: '@bram: Nell keeps my waistcoat buttoned. Which is no small thing.',
+          fitz: '@bram: Fitz brought me a stovepipe hat once. I wore it for a week.',
+          lark: '@bram: Lark carved a tiny clock face beside my name. It says five to four.',
+          tamsin: '@bram: Tamsin keeps time beautifully. For a whistler.'
         },
         gift: {
-          ginger_biscuit: { say: 'Bram takes a biscuit with enormous dignity and dunks it in nothing at all. He says you have excellent judgment.', att: 6 },
+          ginger_biscuit: { say: 'Bram takes a biscuit with enormous dignity and dunks it in nothing at all.\n@bram: You have excellent judgment.', att: 6 },
           pocket_watch: { say: 'Bram flips the watch open, listens to it, sets it right by his own sense of things, and hands it back, ticking smugly.', att: 4, keep: false },
-          wax_tin: { say: 'Bram takes his mustache wax back and twirls the ends at once. He says he feels himself again.', att: 6 },
-          food: { say: 'Bram says he never refuses anything offered by someone who climbed all those stairs, and eats it.', att: 6 }
+          wax_tin: { say: 'Bram takes his mustache wax back and twirls the ends at once.\n@bram: Ah! I feel myself again.', att: 6 },
+          food: { say: '@bram: I never refuse anything offered by someone who climbed all those stairs.\nHe eats it.', att: 6 }
         },
         react: {
           thank: 'Bram bows from the waist, as far as the waistcoat allows.',
-          compliment: 'Bram twirls his mustache and says you are very kind, and very nearly right.'
+          compliment: 'Bram twirls his mustache.\n@bram: You’re very kind. And very nearly right.'
         },
         topics: {
-          mustache: { label: 'His mustache', nouns: 'mustache, moustache, whiskers', badge: true, say: 'Bram twirls one end. He says a clockmaker needs something to do with his hands while he waits for the hour, and this is it.' },
-          watch_chain: { label: 'His watch chain', nouns: 'watch chain, his watch, chain', say: 'Bram shows you his watch. It is a day behind, of course. He says two clocks that agree are company.' },
-          yesterday: { label: 'Living in yesterday', nouns: 'living in yesterday, why behind, restful', say: 'Bram says yesterday is the only day you can be sure of. Today is still making up its mind.' },
-          right_time: { label: 'Whether he knows the real time', nouns: 'real time, right time, true time', secret: 1, deflect: 'Bram says the real time is a matter of opinion, and his is the clock’s.', say: 'Bram lowers his voice. He says of course he knows the real time; he just doesn’t think it needs to be told so often.' }
+          mustache: { label: 'His mustache', nouns: 'mustache, moustache, whiskers', badge: true, say: 'Bram twirls one end.\n@bram: A clockmaker needs something to do with his hands while he waits for the hour. This is it.' },
+          watch_chain: { label: 'His watch chain', nouns: 'watch chain, his watch, chain', say: 'Bram shows you his watch. It is a day behind, of course.\n@bram: Two clocks that agree are company.' },
+          yesterday: { label: 'Living in yesterday', nouns: 'living in yesterday, why behind, restful', say: '@bram: Yesterday is the only day you can be sure of. Today is still making up its mind.' },
+          right_time: { label: 'Whether he knows the real time', nouns: 'real time, right time, true time', secret: 1, deflect: '@bram: The real time is a matter of opinion. And mine is the clock’s.', say: 'Bram lowers his voice.\n@bram: Of course I know the real time. I just don’t think it needs to be told so often.' }
         }
       },
       maud: {
@@ -1092,41 +1092,41 @@
         dislikes: 'tool',
         smell: 'bergamot and warm sugar',
         height: 'barely up to your chin',
-        self: 'Maud says she keeps the words on the tip of the tongue. The ones people almost say. She serves them with the tea, she says, and some days that is all the room smells of.',
-        weather: 'Maud says it is, oh, what’s the word, and smiles at you until you find it for her.',
+        self: '@maud: I keep the words on the tip of the tongue. The ones people almost say. I serve them with the tea, dear, and some days that’s all the room smells of.',
+        weather: '@maud: It’s… oh, what’s the word…\nShe smiles at you until you find it for her.',
         knows: {
-          beatrix: 'Maud says the Mayor takes her tea black and her promises seriously.',
-          ansel: 'Maud says Ansel sits by the window and leaves something behind every time, as regular as rain.',
-          ida: 'Maud says Ida is her first customer every morning and always says the same three words.',
-          margit: 'Maud says Margit takes lemon, and an opinion with it.',
-          odile: 'Maud says Odile drinks her tea standing up, as if the chair might move.',
-          wren: 'Maud says Wren likes the ginger slice, and the word for the smell of rain, which Maud can never quite remember.',
-          jonas: 'Maud says Jonas comes in at dawn for a cup and leaves the cup clean.',
-          bram: 'Maud says Bram buys a whole ginger loaf on Mondays and claims it is for the clock.',
-          pell: 'Maud says Pell rattles the spoons when he sits down.',
-          clementine: 'Maud says Clementine is a dear, and a gossip, and never once wrong.',
-          otto: 'Maud says Otto always orders whatever is highest on the shelf.',
-          hester: 'Maud says Hester does the crossword in her parlor and pretends not to look at Maud’s.',
-          silas: 'Maud says Silas brings her a bottle of river water every spring for the kettle, and it makes the best tea of the year.',
-          nell: 'Maud says Nell mended her shawl so you can’t find the place.',
-          fitz: 'Maud says Fitz’s hair would be improved by a hat, and his manners don’t need it.',
-          lark: 'Maud says Lark comes in covered in bark dust and she doesn’t mind a bit.',
-          tamsin: 'Maud says Tamsin whistles something that is right on the tip of Maud’s tongue, and never finishes it.'
+          beatrix: '@maud: The Mayor takes her tea black and her promises seriously.',
+          ansel: '@maud: Ansel sits by the window and leaves something behind every time. Regular as rain.',
+          ida: '@maud: Ida’s my first customer every morning. Always says the same three words.',
+          margit: '@maud: Margit takes lemon. And an opinion with it.',
+          odile: '@maud: Odile drinks her tea standing up, as if the chair might move.',
+          wren: '@maud: Wren likes the ginger slice. And the word for the smell of rain — which I can never quite remember.',
+          jonas: '@maud: Jonas comes in at dawn for a cup, and leaves the cup clean.',
+          bram: '@maud: Bram buys a whole ginger loaf on Mondays and claims it’s for the clock.',
+          pell: '@maud: Pell rattles the spoons when he sits down.',
+          clementine: '@maud: Clementine’s a dear, and a gossip, and never once wrong.',
+          otto: '@maud: Otto always orders whatever’s highest on the shelf.',
+          hester: '@maud: Hester does the crossword in her parlor and pretends not to look at mine.',
+          silas: '@maud: Silas brings me a bottle of river water every spring, for the kettle. It makes the best tea of the year.',
+          nell: '@maud: Nell mended my shawl so you can’t find the place.',
+          fitz: '@maud: Fitz’s hair would be improved by a hat. His manners don’t need it.',
+          lark: '@maud: Lark comes in covered in bark dust, and I don’t mind a bit.',
+          tamsin: '@maud: Tamsin whistles something that’s right on the tip of my tongue… and never finishes it.'
         },
         gift: {
-          rock_bun: { say: 'Maud laughs and says you can’t give her her own buns, dear, but it was a lovely thought.', att: 4, keep: false },
-          clover: { say: 'Maud presses the clover into her apron pocket and says she will put it in a book, the way Ansel likes.', att: 8 },
+          rock_bun: { say: 'Maud laughs.\n@maud: You can’t give me my own buns, dear! But it was a lovely thought.', att: 4, keep: false },
+          clover: { say: 'Maud presses the clover into her apron pocket.\n@maud: I’ll put it in a book, the way Ansel likes.', att: 8 },
           flower: { say: 'Maud puts the flower in a teacup on the counter, where it looks very pleased with itself.', att: 8 },
-          tool: { say: 'Maud says she wouldn’t know which end to hold, dear, and gives it back.', att: 0, keep: false }
+          tool: { say: '@maud: I wouldn’t know which end to hold, dear.\nShe gives it back.', att: 0, keep: false }
         },
         react: {
-          thank: 'Maud pats your hand and says it’s nothing, nothing at all, oh, what’s the word.'
+          thank: 'Maud pats your hand.\n@maud: It’s nothing, nothing at all. Oh, what’s the word…'
         },
         topics: {
-          shawl: { label: 'Her knitted shawl', nouns: 'shawl, knitted shawl, knitting', say: 'Maud says she knitted the shawl from wool that came in on the wind, one strand a year. It is very warm and nobody knows what color it is.' },
-          bergamot: { label: 'The smell of the room', nouns: 'bergamot, smell, scent', badge: true, say: 'Maud says it is bergamot, and underneath that, the words. People say it smells of something they nearly remember. She says that is just the tea.' },
-          kettle_talk: { label: 'Her kettle', nouns: 'her kettle, kettle', say: 'Maud says the kettle has been singing the same note since before she came, and she has never had the heart to correct it.' },
-          her_word: { label: 'A word she lost', nouns: 'her word, lost word, own word', secret: 1, deflect: 'Maud says it will come to her, dear, it always does, and pours you more tea.', say: 'Maud says there is one word she has been trying to remember for forty years. She thinks it was someone’s name. She is in no hurry. She says it is nice to have something to look forward to.' }
+          shawl: { label: 'Her knitted shawl', nouns: 'shawl, knitted shawl, knitting', say: '@maud: I knitted this shawl from wool that came in on the wind, one strand a year. It’s very warm, and nobody knows what color it is.' },
+          bergamot: { label: 'The smell of the room', nouns: 'bergamot, smell, scent', badge: true, say: '@maud: Bergamot, dear. And underneath that, the words. People say it smells of something they nearly remember. That’s just the tea.' },
+          kettle_talk: { label: 'Her kettle', nouns: 'her kettle, kettle', say: '@maud: The kettle has been singing the same note since before I came. I’ve never had the heart to correct it.' },
+          her_word: { label: 'A word she lost', nouns: 'her word, lost word, own word', secret: 1, deflect: '@maud: It’ll come to me, dear. It always does.\nShe pours you more tea.', say: '@maud: There’s one word I’ve been trying to remember for forty years. I think it was someone’s name. I’m in no hurry. It’s nice to have something to look forward to.' }
         }
       },
       pell: {
@@ -1136,42 +1136,42 @@
         dislikes: 'paper',
         smell: 'iron filings and coal smoke',
         height: 'about your height, though he never stands still long enough to measure',
-        self: 'Pell says he keeps the keys that have lost their locks. Each one opens something, somewhere. His job is to keep them till it turns up.',
-        weather: 'Pell says cold weather tightens the wards, and he can hear it in the keys before he feels it in his knees.',
+        self: '@pell: I keep the keys that have lost their locks. Each one opens something, somewhere. My job is to keep them till it turns up.',
+        weather: '@pell: Cold weather tightens the wards. I can hear it in the keys before I feel it in my knees.',
         knows: {
-          beatrix: 'Pell says the Mayor keeps one key herself and won’t say what it opens. He respects that.',
-          ansel: 'Pell says Ansel brought him a key once he had found in a book. It turned out to open the book.',
-          ida: 'Pell says Ida understands about halves of things.',
-          margit: 'Pell says Margit refused a key from him once, very politely.',
-          odile: 'Pell says Odile would like to put a key on a map, and he has told her keys don’t work like that.',
-          wren: 'Pell says he gave Wren a key when she was small. It opens nothing yet.',
-          jonas: 'Pell says Jonas carries a ring of lamp keys nearly as heavy as his own.',
-          bram: 'Pell says Bram once asked him for a key to yesterday, and he is still looking.',
-          maud: 'Pell says Maud’s tea caddies have little locks and she has never once used them.',
-          clementine: 'Pell says Clementine’s well has swallowed a few keys in its time, and she gives them to him when they come up.',
-          otto: 'Pell says Otto has no locks at all in his loft, and says the sky has no doors.',
-          hester: 'Pell says Hester and he are in the same trade: finding what fits.',
-          silas: 'Pell says Silas brought a key up in a bottle once, and it was the key to the bottle.',
-          nell: 'Pell says Nell sewed his cord so it won’t fray, and it hasn’t in ten years.',
-          fitz: 'Pell says Fitz is always losing the key to his shed, which in Ambry is a kind of joke.',
-          lark: 'Pell says Lark carved a key beside his name, very small and very true.',
-          tamsin: 'Pell says Tamsin can whistle in the key of any key. He has tested this.'
+          beatrix: '@pell: The Mayor keeps one key herself and won’t say what it opens. I respect that.',
+          ansel: '@pell: Ansel brought me a key once that he’d found in a book. It turned out to open the book.',
+          ida: '@pell: Ida understands about halves of things.',
+          margit: '@pell: Margit refused a key from me once. Very politely.',
+          odile: '@pell: Odile would like to put a key on a map. I’ve told her keys don’t work like that.',
+          wren: '@pell: I gave Wren a key when she was small. It opens nothing yet.',
+          jonas: '@pell: Jonas carries a ring of lamp keys nearly as heavy as mine.',
+          bram: '@pell: Bram once asked me for a key to yesterday. I’m still looking.',
+          maud: '@pell: Maud’s tea caddies have little locks, and she has never once used them.',
+          clementine: '@pell: Clementine’s well has swallowed a few keys in its time. She gives them to me when they come up.',
+          otto: '@pell: Otto has no locks at all in his loft. Says the sky has no doors.',
+          hester: '@pell: Hester and I are in the same trade: finding what fits.',
+          silas: '@pell: Silas brought a key up in a bottle once. It was the key to the bottle.',
+          nell: '@pell: Nell sewed my cord so it won’t fray. And it hasn’t, in ten years.',
+          fitz: '@pell: Fitz is always losing the key to his shed. Which, in Ambry, is a kind of joke.',
+          lark: '@pell: Lark carved a key beside my name. Very small, and very true.',
+          tamsin: '@pell: Tamsin can whistle in the key of any key. I’ve tested this.'
         },
         gift: {
-          padlock: { say: 'Pell turns the padlock over as if it were a long-lost relative, and his keys go quiet for the first time since you met him. He says he will try every key he has on it tonight.', att: 15 },
+          padlock: { say: 'Pell turns the padlock over as if it were a long-lost relative, and his keys go quiet for the first time since you met him.\n@pell: I’ll try every key I have on it tonight.', att: 15 },
           hotel_fob: { say: 'Pell takes the fob and hangs it back on its hook with the others.', att: 4 },
-          metal: { say: 'Pell weighs it in his palm and says it would make a decent key, if it wanted to be one.', att: 6 },
-          paper: { say: 'Pell says he has enough labels, and gives it back.', att: 0, keep: false }
+          metal: { say: 'Pell weighs it in his palm.\n@pell: It would make a decent key, if it wanted to be one.', att: 6 },
+          paper: { say: '@pell: I’ve enough labels, thank you.\nHe gives it back.', att: 0, keep: false }
         },
         react: {
           thank: 'Pell nods, and his keys nod with him.',
-          shake: 'Pell jangles like a drawer of cutlery and says that will do, thank you.'
+          shake: 'Pell jangles like a drawer of cutlery.\n@pell: That will do, thank you.'
         },
         topics: {
-          keyring: { label: 'The keys round his neck', nouns: 'keyring, ring of keys, cord, neck', badge: true, say: 'Pell holds up the ring on its cord. These are the ones nearly found, he says: the keys that have a lead. He carries them so he can try them on anything he passes.' },
-          church_key_talk: { label: 'The great church key', nouns: 'church key, great key, iron key', say: 'Pell says the great church key has been here longest of all. He has tried it on every door in Ambry. There is no church.' },
-          rattling: { label: 'Why he never keeps still', nouns: 'rattling, fidget, never still, jingle', say: 'Pell says a key that keeps still forgets what it is for.' },
-          own_key: { label: 'A key of his own', nouns: 'own key, his key, his own', secret: 1, deflect: 'Pell says all the keys are his, in a manner of speaking, and changes the subject to locks.', say: 'Pell shows you a little brass key on its own string, under his shirt. He says it is the key to the house he grew up in. He does not want to find that lock. He only wants to know it is still there.' }
+          keyring: { label: 'The keys round his neck', nouns: 'keyring, ring of keys, cord, neck', badge: true, say: 'Pell holds up the ring on its cord.\n@pell: These are the ones nearly found — the keys that have a lead. I carry them so I can try them on anything I pass.' },
+          church_key_talk: { label: 'The great church key', nouns: 'church key, great key, iron key', say: '@pell: The great church key has been here longest of all. I’ve tried it on every door in Ambry. There is no church.' },
+          rattling: { label: 'Why he never keeps still', nouns: 'rattling, fidget, never still, jingle', say: '@pell: A key that keeps still forgets what it’s for.' },
+          own_key: { label: 'A key of his own', nouns: 'own key, his key, his own', secret: 1, deflect: '@pell: All the keys are mine, in a manner of speaking.\nHe changes the subject to locks.', say: 'Pell shows you a little brass key on its own string, under his shirt.\n@pell: The key to the house I grew up in. I don’t want to find that lock. I only want to know it’s still there.' }
         }
       },
       clementine: {
@@ -1181,42 +1181,42 @@
         dislikes: 'tool',
         smell: 'damp stone, brass and baking',
         height: 'a little shorter than you, and twice as round',
-        self: 'Clementine says she keeps the wishes, which is to say the coins. Every coin dropped down every well comes here in the end, and she sorts them by the year they were wished.',
-        weather: 'Clementine says the well always knows rain is coming. It gets cheerful.',
+        self: '@clementine: I keep the wishes — which is to say, the coins. Every coin dropped down every well comes here in the end, and I sort them by the year they were wished.',
+        weather: '@clementine: The well always knows when rain’s coming. It gets cheerful.',
         knows: {
-          beatrix: 'Clementine says the Mayor wished for one thing, years ago, and never asked if it came true.',
-          ansel: 'Clementine’s face softens at Ansel’s name. All books and pencils, she says, and the kindest spectacles in Ambry.',
-          ida: 'Clementine says Ida is a good neighbor and a quiet one, and keeps the tidiest doorstep on Gate Lane.',
-          margit: 'Clementine says Margit wished once, as a girl, and came straight back to ask for her coin.',
-          odile: 'Clementine says Odile drew her well very precisely and then rubbed out the wishes.',
-          wren: 'Clementine beams. Wren, she says, is her best customer, and the most private.',
-          jonas: 'Clementine says Jonas never wishes. He says he has nothing to wish for, and she does not believe him.',
-          bram: 'Clementine says Bram wishes a day late, always.',
-          maud: 'Clementine says Maud wishes for a word, every year, and every year almost gets it.',
-          pell: 'Clementine says Pell wishes on keys, which is not how it works, but she lets him.',
-          otto: 'Clementine says Otto throws his coins up first, to see if the sky will take them.',
-          hester: 'Clementine says Hester wishes for a piece, every spring.',
-          silas: 'Clementine says Silas and she are in the same line of work: things that come down to the water.',
-          nell: 'Clementine says Nell once wished for a button and it came up in the bucket.',
-          fitz: 'Clementine says Fitz wished his hat back, the first week, and then thought better of it.',
-          lark: 'Clementine says Lark carved her a coin out of applewood, and it is the only wooden wish in the well.',
-          tamsin: 'Clementine says Tamsin whistles down the well to hear it whistle back.'
+          beatrix: '@clementine: The Mayor wished for one thing, years ago, and never asked if it came true.',
+          ansel: 'Clementine’s face softens at Ansel’s name.\n@clementine: All books and pencils, that man. And the kindest spectacles in Ambry.',
+          ida: '@clementine: Ida’s a good neighbor, and a quiet one. Keeps the tidiest doorstep on Gate Lane.',
+          margit: '@clementine: Margit wished once, as a girl, and came straight back to ask for her coin.',
+          odile: '@clementine: Odile drew my well very precisely, and then rubbed out the wishes.',
+          wren: 'Clementine beams.\n@clementine: Wren? My best customer, love. And the most private.',
+          jonas: '@clementine: Jonas never wishes. Says he’s nothing to wish for. I don’t believe him.',
+          bram: '@clementine: Bram wishes a day late. Always.',
+          maud: '@clementine: Maud wishes for a word, every year, and every year she almost gets it.',
+          pell: '@clementine: Pell wishes on keys. That’s not how it works, but I let him.',
+          otto: '@clementine: Otto throws his coins up first, to see if the sky will take them.',
+          hester: '@clementine: Hester wishes for a piece. Every spring.',
+          silas: '@clementine: Silas and I are in the same line of work, love: things that come down to the water.',
+          nell: '@clementine: Nell once wished for a button, and it came up in the bucket.',
+          fitz: '@clementine: Fitz wished his hat back, the first week. Then he thought better of it.',
+          lark: '@clementine: Lark carved me a coin out of applewood. It’s the only wooden wish in the well.',
+          tamsin: '@clementine: Tamsin whistles down the well to hear it whistle back.'
         },
         gift: {
-          old_penny: { say: 'Clementine holds the penny up to the light, reads the year and claps her hands. She says that one is late, and she knows exactly which jar it goes in.', att: 12 },
-          holed_coin: { say: 'Clementine threads the holed coin onto her chain beside the other and says a coin with a hole in it is a wish that went right through.', att: 12 },
+          old_penny: { say: 'Clementine holds the penny up to the light, reads the year and claps her hands.\n@clementine: That one’s late! I know exactly which jar it goes in.', att: 12 },
+          holed_coin: { say: 'Clementine threads the holed coin onto her chain beside the other.\n@clementine: A coin with a hole in it is a wish that went right through.', att: 12 },
           coin: { say: 'Clementine takes the coin, reads its year and drops it in the right jar without looking.', att: 10 },
-          food: { say: 'Clementine says you are a dear and eats it at once, standing up, like a busy woman.', att: 6 }
+          food: { say: '@clementine: You’re a dear.\nShe eats it at once, standing up, like a busy woman.', att: 6 }
         },
         react: {
-          thank: 'Clementine says bless you, and means it.',
+          thank: '@clementine: Bless you.\nShe does mean it.',
           hug: 'Clementine hugs you back before you have quite finished, like an aunt at a station.'
         },
         topics: {
-          coin_chain: { label: 'The coin at her throat', nouns: 'coin on a chain, her coin, throat', badge: true, say: 'Clementine touches the coin at her throat. It is the first wish she ever kept, she says, and it came true, and she isn’t telling.' },
-          sorting: { label: 'Sorting by year', nouns: 'sorting, by year, jars, years', say: 'Clementine says a wish belongs to the year it was made in. You can’t put a wish from a hard winter in with the summer ones. They don’t get on.' },
-          well_talk: { label: 'Talking to the well', nouns: 'talking to the well, old friend, deaf', say: 'Clementine says the well is a little deaf in its old age, so she speaks up. It answers by bucket.' },
-          own_wish: { label: 'Her own wish', nouns: 'own wish, her wish, came true', secret: 1, deflect: 'Clementine taps her nose and says a keeper never tells, least of all about herself.', say: 'Clementine says she once wished to be useful, and here she is, up to her elbows in other people’s hopes. She says it came true better than she deserved.' }
+          coin_chain: { label: 'The coin at her throat', nouns: 'coin on a chain, her coin, throat', badge: true, say: 'Clementine touches the coin at her throat.\n@clementine: The first wish I ever kept. It came true. And I’m not telling.' },
+          sorting: { label: 'Sorting by year', nouns: 'sorting, by year, jars, years', say: '@clementine: A wish belongs to the year it was made in. You can’t put a wish from a hard winter in with the summer ones. They don’t get on.' },
+          well_talk: { label: 'Talking to the well', nouns: 'talking to the well, old friend, deaf', say: '@clementine: The well’s a little deaf in its old age, so I speak up. It answers by bucket.' },
+          own_wish: { label: 'Her own wish', nouns: 'own wish, her wish, came true', secret: 1, deflect: 'Clementine taps her nose.\n@clementine: A keeper never tells, love. Least of all about herself.', say: '@clementine: I once wished to be useful, and here I am, up to my elbows in other people’s hopes. It came true better than I deserved.' }
         }
       },
       otto: {
@@ -1226,42 +1226,42 @@
         dislikes: 'metal',
         smell: 'rubber, rope and high wind',
         height: 'a head taller than you, plus goggles',
-        self: 'Otto says he keeps the balloons children let go. They all come here eventually, and he ties them up and labels them, and some days, he says, he lets one go again just to watch it.',
-        weather: 'Otto looks straight up, as he does whenever anyone pauses. He says the wind is backing west and anything let go now will come in over the orchard.',
+        self: '@otto: I keep the balloons children let go. They all come here eventually, and I tie them up and label them. And some days I let one go again, just to watch it.',
+        weather: 'His eyes stay up there, as they do whenever anyone pauses.\n@otto: The wind’s backing west. Anything let go now will come in over the orchard.',
         knows: {
-          beatrix: 'Otto says the Mayor is the only person who has ever brought a balloon back up the stairs herself.',
-          ansel: 'Otto says Ansel came up once to read in the wind, and lost four pages to it.',
-          ida: 'Otto says Ida never looks up. He has noticed that, he says, because he always does.',
-          margit: 'Otto says Margit says the loft is drafty, which is the point.',
-          odile: 'Otto says Odile wants to come up and draw Ambry from above. He says the view is the balloons’ business.',
-          wren: 'Otto says Wren is allowed the telescope as long as she promises to look at the sky.',
-          jonas: 'Otto says he can watch the lamps of Ambry go on one by one from up here, and it is the best thing in the day.',
-          bram: 'Otto says Bram’s clock is a day behind and he can see it through the telescope, being wrong.',
-          maud: 'Otto says Maud sends up tea in a basket on a string.',
-          pell: 'Otto says Pell wanted to put a lock on the loft door. There is no loft door, just sky.',
-          clementine: 'Otto says Clementine is the only person in Ambry rounder and happier than a balloon.',
-          hester: 'Otto says Hester once asked him to look for a jigsaw piece from up here. He found two.',
-          silas: 'Otto says Silas keeps what comes down the river, and he keeps what goes up. Between them they have most things covered.',
-          nell: 'Otto says Nell sewed patches on his oldest balloon and it flew better than new.',
-          fitz: 'Otto says Fitz is his neighbor and the only one who understands about wind.',
-          lark: 'Otto says Lark carved a balloon beside his name, with a string going right off the edge of the bark.',
-          tamsin: 'Otto says sometimes he hears Tamsin whistling all the way up here, carried on the wind.'
+          beatrix: '@otto: The Mayor’s the only person who has ever brought a balloon back up the stairs herself.',
+          ansel: '@otto: Ansel came up once to read in the wind. Lost four pages to it.',
+          ida: '@otto: Ida never looks up. I’ve noticed, because I always do.',
+          margit: '@otto: Margit says the loft is drafty. Which is the point!',
+          odile: '@otto: Odile wants to come up and draw Ambry from above. I tell her the view is the balloons’ business.',
+          wren: '@otto: Wren’s allowed the telescope, as long as she promises to look at the sky.',
+          jonas: '@otto: From up here I can watch the lamps of Ambry go on, one by one. It’s the best thing in the day.',
+          bram: '@otto: Bram’s clock is a day behind, and I can see it through the telescope, being wrong.',
+          maud: '@otto: Maud sends up tea in a basket on a string.',
+          pell: '@otto: Pell wanted to put a lock on the loft door. There is no loft door! Just sky.',
+          clementine: '@otto: Clementine is the only person in Ambry rounder and happier than a balloon.',
+          hester: '@otto: Hester once asked me to look for a jigsaw piece from up here. I found two.',
+          silas: '@otto: Silas keeps what comes down the river, and I keep what goes up. Between us we have most things covered.',
+          nell: '@otto: Nell sewed patches on my oldest balloon, and it flew better than new.',
+          fitz: '@otto: Fitz is my neighbor. The only one who understands about wind.',
+          lark: '@otto: Lark carved a balloon beside my name, with a string going right off the edge of the bark.',
+          tamsin: '@otto: Sometimes I hear Tamsin whistling all the way up here, carried on the wind.'
         },
         gift: {
           party_blower: { say: 'Otto takes the party blower, blows it once, solemnly, so it unrolls at you with a squawk, and then laughs harder than you have heard anyone laugh in Ambry.', att: 15 },
-          feather: { say: 'Otto holds the feather up and lets the wind tug at it. He says he keeps those as well, unofficially.', att: 8 },
-          toy: { say: 'Otto says a toy is a balloon that didn’t get away, and keeps it.', att: 8 },
-          metal: { say: 'Otto says metal is the opposite of a balloon, and gives it back.', att: -1, keep: false }
+          feather: { say: 'Otto holds the feather up and lets the wind tug at it.\n@otto: I keep those as well. Unofficially.', att: 8 },
+          toy: { say: '@otto: A toy is a balloon that didn’t get away.\nHe keeps it.', att: 8 },
+          metal: { say: '@otto: Metal is the opposite of a balloon.\nHe gives it back.', att: -1, keep: false }
         },
         react: {
           thank: 'Otto looks up, then down at you, and smiles.',
           wave: 'Otto waves back, then up at the sky, in case.'
         },
         topics: {
-          goggles_talk: { label: 'His goggles', nouns: 'his goggles, aviator, forehead', badge: true, say: 'Otto pushes his goggles higher. He says he has never flown, not once. He wears them in case.' },
-          scarf: { label: 'His scarf', nouns: 'scarf, long scarf', say: 'Otto says the scarf tells him which way the wind is going before he has to look, which saves his neck.' },
-          labels_talk: { label: 'Labeling balloons', nouns: 'labeling, labels, string labels', say: 'Otto says he labels each balloon with the day it arrived and, if he can tell, the name of the child. He can tell more often than you would think.' },
-          heights: { label: 'Whether he is afraid of heights', nouns: 'heights, afraid, fear, flying', secret: 1, deflect: 'Otto says he is very fond of heights, from a respectful distance.', say: 'Otto admits he has never gone up in a balloon because he is afraid of coming down. He says the balloons don’t have that problem, and he envies them.' }
+          goggles_talk: { label: 'His goggles', nouns: 'his goggles, aviator, forehead', badge: true, say: 'Otto pushes his goggles higher.\n@otto: I’ve never flown. Not once. I wear them in case.' },
+          scarf: { label: 'His scarf', nouns: 'scarf, long scarf', say: '@otto: The scarf tells me which way the wind is going before I have to look. Saves my neck.' },
+          labels_talk: { label: 'Labeling balloons', nouns: 'labeling, labels, string labels', say: '@otto: I label each balloon with the day it arrived and, if I can tell, the name of the child. I can tell more often than you’d think.' },
+          heights: { label: 'Whether he is afraid of heights', nouns: 'heights, afraid, fear, flying', secret: 1, deflect: '@otto: I’m very fond of heights. From a respectful distance.', say: '@otto: I’ve never gone up in a balloon, because I’m afraid of coming down. The balloons don’t have that problem. I envy them.' }
         }
       },
       hester: {
@@ -1271,30 +1271,30 @@
         dislikes: 'food',
         smell: 'cardboard, coal smoke and toffee',
         height: 'about your height, taller with the pencil',
-        self: 'Hester says she keeps the missing pieces. Every puzzle that ever went back in the box one short, the short one comes here, and she finds where it goes.',
-        weather: 'Hester says weather is just sky pieces, and the hard part is always the plain blue.',
+        self: '@hester: I keep the missing pieces. Every puzzle that ever went back in the box one short — the short one comes here, and I find where it goes.',
+        weather: '@hester: Weather is just sky pieces. The hard part is always the plain blue.',
         knows: {
-          beatrix: 'Hester says the Mayor is good at edges: rules, borders, where things stop.',
-          ansel: 'Hester says Ansel reads the picture on the box before he starts a puzzle, which she considers very nearly cheating.',
-          ida: 'Hester says Ida likes the corners. Some people do.',
-          margit: 'Hester says Margit and she argue about which way up the sky goes, every winter.',
-          odile: 'Hester says Odile and she are both trying to finish one picture, and neither of them has the right box.',
-          wren: 'Hester says Wren does the edges, and has a better eye for them than anyone.',
-          jonas: 'Hester says Jonas walks past her window at dusk and she sets her clock by him, not Bram’s.',
-          bram: 'Hester says Bram once sent her a jigsaw of yesterday. She is still working on it.',
-          maud: 'Hester says Maud’s crossword is always half done and she would love to finish it, but that would be rude.',
-          pell: 'Hester says Pell and she are in the same line of work.',
-          clementine: 'Hester says Clementine keeps a jar of wishes that are just jigsaw pieces people threw in by mistake.',
-          otto: 'Hester says Otto found two of her pieces from the air once, and she has never been more impressed.',
-          silas: 'Hester says Silas brought her a piece in a bottle, and it was blue, and it fitted.',
-          nell: 'Hester says Nell keeps buttons and she keeps pieces and they once swapped a button that turned out to be a piece.',
-          fitz: 'Hester says Fitz should do a jigsaw, it would calm him down.',
-          lark: 'Hester says Lark carved a little puzzle piece beside her name, and it fits the one beside Ansel’s.',
-          tamsin: 'Hester says Tamsin whistles while she sorts and it helps, oddly.'
+          beatrix: '@hester: The Mayor is good at edges. Rules, borders, where things stop.',
+          ansel: '@hester: Ansel reads the picture on the box before he starts a puzzle. I consider that very nearly cheating.',
+          ida: '@hester: Ida likes the corners. Some people do.',
+          margit: '@hester: Margit and I argue about which way up the sky goes. Every winter.',
+          odile: '@hester: Odile and I are both trying to finish one picture, and neither of us has the right box.',
+          wren: '@hester: Wren does the edges. She has a better eye for them than anyone.',
+          jonas: '@hester: Jonas walks past my window at dusk. I set my clock by him, not by Bram’s.',
+          bram: '@hester: Bram once sent me a jigsaw of yesterday. I am still working on it.',
+          maud: '@hester: Maud’s crossword is always half done. I would love to finish it, but that would be rude.',
+          pell: '@hester: Pell and I are in the same line of work.',
+          clementine: '@hester: Clementine keeps a jar of wishes that are just jigsaw pieces people threw in by mistake.',
+          otto: '@hester: Otto found two of my pieces from the air once. I have never been more impressed.',
+          silas: '@hester: Silas brought me a piece in a bottle. It was blue, and it fitted.',
+          nell: '@hester: Nell keeps buttons and I keep pieces, and once we swapped a button that turned out to be a piece.',
+          fitz: '@hester: Fitz should do a jigsaw. It would calm him down.',
+          lark: '@hester: Lark carved a little puzzle piece beside my name. It fits the one beside Ansel’s.',
+          tamsin: '@hester: Tamsin whistles while I sort. It helps, oddly.'
         },
         gift: {
-          toffee: { say: 'Hester says those are hers, and then takes one anyway, and gives you one back.', att: 4, keep: false },
-          jacks: { say: 'Hester tips the jacks into her palm and says she has the ball for these somewhere, from a puzzle box in 1952.', att: 8 },
+          toffee: { say: '@hester: Those are mine.\nShe takes one anyway, and gives you one back.', att: 4, keep: false },
+          jacks: { say: 'Hester tips the jacks into her palm.\n@hester: I have the ball for these somewhere. From a puzzle box, in 1952.', att: 8 },
           crossword: { say: 'Hester takes the crossword with ill-concealed delight and puts it in her apron for later.', att: 10 },
           toy: { say: 'Hester turns it over, looking for where it fits. She keeps it.', att: 6 }
         },
@@ -1302,10 +1302,10 @@
           thank: 'Hester nods briskly and goes back to her table.'
         },
         topics: {
-          pencil_bun: { label: 'The pencil in her bun', nouns: 'pencil, bun, hair', say: 'Hester says the pencil is for marking the backs of pieces, and the bun is for keeping the pencil.' },
-          brooch: { label: 'The piece on her cardigan', nouns: 'brooch, cardigan, pinned piece, her piece', badge: true, say: 'Hester touches the piece pinned to her cardigan. She says it is a piece that belongs to nobody’s puzzle, and she wears it to remind herself that some things just don’t fit, and that is all right.' },
-          sky_pieces: { label: 'Doing the sky', nouns: 'sky, blue pieces, plain blue', say: 'Hester says you do the sky last, when you’re brave, or first, when you’re foolish. She has done it both ways.' },
-          own_puzzle: { label: 'A puzzle of her own', nouns: 'own puzzle, her puzzle, unfinished', secret: 1, deflect: 'Hester says every keeper has one unfinished, and leaves it there.', say: 'Hester says she came with a puzzle of her own, a seaside with a pier, one piece short. She has never found it. She thinks that is why she keeps the others.' }
+          pencil_bun: { label: 'The pencil in her bun', nouns: 'pencil, bun, hair', say: '@hester: The pencil is for marking the backs of pieces. The bun is for keeping the pencil.' },
+          brooch: { label: 'The piece on her cardigan', nouns: 'brooch, cardigan, pinned piece, her piece', badge: true, say: 'Hester touches the piece pinned to her cardigan.\n@hester: This one belongs to nobody’s puzzle. I wear it to remind myself that some things just don’t fit — and that is all right.' },
+          sky_pieces: { label: 'Doing the sky', nouns: 'sky, blue pieces, plain blue', say: '@hester: You do the sky last, when you’re brave, or first, when you’re foolish. I have done it both ways.' },
+          own_puzzle: { label: 'A puzzle of her own', nouns: 'own puzzle, her puzzle, unfinished', secret: 1, deflect: '@hester: Every keeper has one unfinished.\nShe leaves it there.', say: '@hester: I came with a puzzle of my own. A seaside, with a pier, one piece short. I have never found it. I think that’s why I keep the others.' }
         }
       },
       silas: {
@@ -1315,41 +1315,41 @@
         dislikes: 'paper',
         smell: 'river water, tar and tobacco',
         height: 'about your height, a little stooped from looking at water',
-        self: 'Silas says he keeps the bottles, the messages people send off down the water to nobody in particular. Everything the river carries stops at his weir, and he keeps it till two people open it together.',
-        weather: [{ if: 'ch>=2', say: 'Silas looks at the river, which is brown and fast. He says it rained hard in the night up the valley, and the river is telling everybody.' }, 'Silas looks at the river rather than the sky. He says the river will tell him in an hour what the sky is thinking now.'],
+        self: '@silas: I keep the bottles. The messages people send off down the water to nobody in particular. Everything the river carries stops at my weir, and I keep it till two people open it together.',
+        weather: [{ if: 'ch>=2', say: 'Silas looks at the river, which is brown and fast.\n@silas: Rained hard in the night, up the valley. The river’s telling everybody.' }, 'Silas looks at the river rather than the sky.\n@silas: The river’ll tell me in an hour what the sky’s thinking now.'],
         knows: {
-          beatrix: 'Silas says the Mayor sent a bottle once, long ago, and he has it still, unopened, because she won’t come down to open it.',
-          ansel: 'Silas says Ansel reads labels on his bottles the way other men read papers.',
-          ida: 'Silas says Ida buys nothing and asks nothing, and he likes her for it.',
-          margit: 'Silas says Margit came down once to help open a bottle and stayed the afternoon.',
-          odile: 'Silas says Odile has drawn his weir eleven times and got the bars wrong every time.',
-          wren: 'Silas says Wren knows rain from the sky and he knows it from the river, and they are usually an hour apart.',
-          jonas: 'Silas says Jonas lights the lamp on the bridge, so he can see the bottles coming at night.',
-          bram: 'Silas says Bram sends him springs that won’t do, and he sends them back down the river.',
-          maud: 'Silas says Maud gets a bottle of spring water for her kettle every year and is grateful each time as if it were the first.',
-          pell: 'Silas says Pell asks after every key that comes down the river, and there are more than you would think.',
-          clementine: 'Silas says Clementine and he are in the same line of work.',
-          otto: 'Silas says what goes up comes down, as a rule, and Otto doesn’t like the rule.',
-          hester: 'Silas says he once found a jigsaw piece in a bottle and Hester nearly kissed him.',
-          nell: 'Silas says Nell sewed new buttons on his sweater that are carved out of driftwood.',
-          fitz: 'Silas says a hat comes down the river now and then, and he takes it up the hill to Fitz.',
-          lark: 'Silas says Lark carved a fish beside his name, which he says was a fair guess.',
-          tamsin: 'Silas says Tamsin found a tune in one of his bottles once, written out on a scrap.'
+          beatrix: '@silas: The Mayor sent a bottle once, long ago. I have it still. Unopened, because she won’t come down to open it.',
+          ansel: '@silas: Ansel reads the labels on my bottles the way other men read papers.',
+          ida: '@silas: Ida buys nothing and asks nothing. I like her for it.',
+          margit: '@silas: Margit came down once to help open a bottle, and stayed the afternoon.',
+          odile: '@silas: Odile has drawn my weir eleven times, and got the bars wrong every time.',
+          wren: '@silas: Wren knows rain from the sky, and I know it from the river. We’re usually an hour apart.',
+          jonas: '@silas: Jonas lights the lamp on the bridge, so I can see the bottles coming at night.',
+          bram: '@silas: Bram sends me springs that won’t do, and I send them back down the river.',
+          maud: '@silas: Maud gets a bottle of spring water for her kettle every year, and she’s grateful each time as if it were the first.',
+          pell: '@silas: Pell asks after every key that comes down the river. There are more than you’d think.',
+          clementine: '@silas: Clementine and I are in the same line of work.',
+          otto: '@silas: What goes up comes down, as a rule. Otto doesn’t like the rule.',
+          hester: '@silas: I found a jigsaw piece in a bottle once. Hester nearly kissed me.',
+          nell: '@silas: Nell sewed new buttons on my sweater. Carved out of driftwood.',
+          fitz: '@silas: A hat comes down the river now and then. I take it up the hill to Fitz.',
+          lark: '@silas: Lark carved a fish beside my name. Fair guess.',
+          tamsin: '@silas: Tamsin found a tune in one of my bottles once. Written out on a scrap.'
         },
         gift: {
-          glass_float: { say: 'Silas takes the float and holds it up to the water light, smiling into his beard. He says that one came all the way from the sea, and he is glad to have it home.', att: 15 },
-          float: { say: 'Silas takes the cork float and says it is a good one, and that it was a long time ago he last fished for fish.', att: 8 },
-          tea: { say: 'Silas takes back his flask and has a swallow. He says you are welcome to the next.', att: 4 },
+          glass_float: { say: 'Silas takes the float and holds it up to the water light, smiling into his beard.\n@silas: That one came all the way from the sea. Glad to have it home.', att: 15 },
+          float: { say: 'Silas takes the cork float.\n@silas: A good one. It’s a long time since I last fished for fish.', att: 8 },
+          tea: { say: 'Silas takes back his flask and has a swallow.\n@silas: You’re welcome to the next.', att: 4 },
           glass: { say: 'Silas holds the glass to the light, checking for cracks out of habit, and keeps it.', att: 6 }
         },
         react: {
           thank: 'Silas nods into his beard.'
         },
         topics: {
-          sweater: { label: 'His sweater', nouns: 'sweater, cable-knit, knit cap, cap', say: 'Silas says his sweater was knitted by somebody who knew a fisherman would need it. He has never met her. It came down the river in a bottle, rolled very tight.' },
-          driftwood_hut: { label: 'His driftwood hut', nouns: 'hut, driftwood, shack', badge: true, say: 'Silas says every plank of the hut came down the river. Some of them had names on them. He put those on the inside.' },
-          hands: { label: 'His careful hands', nouns: 'hands, careful hands, glass', say: 'Silas looks at his hands. He says glass teaches you to hold things like you mean to let them go.' },
-          own_bottle: { label: 'Whether he ever sent one', nouns: 'sent one, own bottle, his bottle', secret: 1, deflect: 'Silas says that would be telling, and keeps his eyes on the water.', say: 'Silas says he sent one bottle, once, before he came. He has been watching for it ever since. He supposes it went the other way.' }
+          sweater: { label: 'His sweater', nouns: 'sweater, cable-knit, knit cap, cap', say: '@silas: This sweater was knitted by somebody who knew a fisherman would need it. Never met her. It came down the river in a bottle, rolled very tight.' },
+          driftwood_hut: { label: 'His driftwood hut', nouns: 'hut, driftwood, shack', badge: true, say: '@silas: Every plank of the hut came down the river. Some of them had names on. I put those on the inside.' },
+          hands: { label: 'His careful hands', nouns: 'hands, careful hands, glass', say: 'Silas looks at his hands.\n@silas: Glass teaches you to hold things like you mean to let them go.' },
+          own_bottle: { label: 'Whether he ever sent one', nouns: 'sent one, own bottle, his bottle', secret: 1, deflect: '@silas: That would be telling.\nHe keeps his eyes on the water.', say: '@silas: I sent one bottle, once, before I came. Been watching for it ever since. I suppose it went the other way.' }
         }
       },
       nell: {

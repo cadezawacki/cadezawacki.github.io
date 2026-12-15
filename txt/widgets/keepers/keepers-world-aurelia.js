@@ -661,32 +661,32 @@
         dislikes: 'toy food',
         smell: 'bay rum, good wool and cigar smoke',
         height: 'half a head taller than you',
-        self: 'Viktor says he started with the Company at fourteen, filling inkwells in the Corvane office, and has never worked anywhere else, and never wanted to.',
-        weather: 'Viktor glances at the window and says the sleet will turn to snow over the summit and clear by the coast. He has been right about it, he says, for forty years.',
+        self: '@viktor: I started with the Company at fourteen, filling inkwells in the Corvane office. I’ve never worked anywhere else, and never wanted to.',
+        weather: '@viktor: The sleet will turn to snow over the summit and clear by the coast. I’ve been right about that for forty years.',
         knows: {
-          ilse: 'Viktor says Emmerich’s girl has her father’s eyes and her father’s stubbornness, and that the counting house is lucky to have her.',
-          arvid: 'Viktor says Arvid is the best driver the Company ever had, and the rudest, and that the two go together on a mountain.',
-          anton: 'Viktor says young Anton fires like Arvid drives: as if the engine could hear him. He supposes the boy will find something after Seaholm. They all will.',
-          linnea: 'Viktor says Linnea runs his office, his diary and, on bad days, him. He would be lost without her, and says so as if he has said it many times.',
-          casimir: 'Viktor says Casimir is the finest steward on any line in the country, and that the Company has never once had to apologize for a dinner.',
-          moritz: 'Viktor says Moritz is a good boy, keen, a guard’s son and a guard’s grandson, and that keenness is the main thing in a guard.',
-          greta: 'Viktor says Greta has made the beds on the Aurelia since before he had an office of his own. He would not dare to tell her how to fold a sheet.',
-          ruth: 'Viktor says the lady with the feather has ridden every last Friday for forty years, and that the Company once tried to give her a free pass, and she sent it back.',
-          lotte: 'Viktor says he does not believe he has met the young schoolteacher, but that he is glad the day coach is full tonight.',
-          hugo: 'Viktor says the gentleman in the private saloon was a late arrangement at Tallow. He gathers the man is in wine, or says he is.'
+          ilse: '@viktor: Emmerich’s girl. She has her father’s eyes, and her father’s stubbornness. The counting house is lucky to have her.',
+          arvid: '@viktor: Arvid is the best driver the Company ever had, and the rudest. On a mountain the two go together.',
+          anton: '@viktor: Young Anton fires the way Arvid drives — as if the engine could hear him. I suppose the boy will find something after Seaholm. They all will.',
+          linnea: '@viktor: Linnea runs my office, my diary and, on bad days, me. I’d be lost without her.\nHe says it as if he has said it many times.',
+          casimir: '@viktor: Casimir is the finest steward on any line in the country. The Company has never once had to apologize for a dinner.',
+          moritz: '@viktor: Moritz is a good boy. Keen. A guard’s son and a guard’s grandson, and keenness is the main thing in a guard.',
+          greta: '@viktor: Greta has made the beds on the Aurelia since before I had an office of my own. I wouldn’t dare tell her how to fold a sheet.',
+          ruth: '@viktor: The lady with the feather has ridden every last Friday for forty years. The Company once tried to give her a free pass, and she sent it back.',
+          lotte: '@viktor: I don’t believe I’ve met the young schoolteacher. But I’m glad the day coach is full tonight.',
+          hugo: '@viktor: The gentleman in the saloon was a late arrangement at Tallow. In wine, I gather. Or so he says.'
         },
         gift: {
-          cigar: { say: 'Viktor rolls the cigar under his nose, smiles, and slips it into his breast pocket for later. He thanks you very handsomely.', att: 12 },
-          spirits: { say: 'Viktor raises an eyebrow at the bottle, and then his glass. He says a last run calls for it.', att: 12 },
+          cigar: { say: 'Viktor rolls the cigar under his nose, smiles, and slips it into his breast pocket for later.\n@viktor: That’s very handsome of you. Thank you.', att: 12 },
+          spirits: { say: 'Viktor raises an eyebrow at the bottle, and then his glass.\n@viktor: A last run calls for it.', att: 12 },
           '*': { say: 'Viktor thanks you with the smile he keeps for shareholders, and hands it back.', att: 0, keep: false }
         },
         react: { thank: 'Viktor inclines his head, as if thanks were something he heard every day and still valued.', hug: 'Viktor stiffens, then pats your shoulder twice, the way a director pats a shoulder.' },
         topics: {
-          road: { label: 'The new road', nouns: 'road, motor road, passes, buses, lorries', say: 'Viktor says there will be a motor road over the passes by spring, with buses twice a day, and that it will take four hours longer than the train and nobody will mind, because it is new.' },
-          badge: { label: 'His badge', nouns: 'badge, sun, enamel badge, lapel, pin', say: 'Viktor touches the little golden sun on his lapel. Every man who has served twenty-five years has one, he says. His father’s is in a drawer at home; he has never been able to wear both.' },
-          bowler: { label: 'The bowler hat', nouns: 'bowler, hat, bowler hat', say: 'Viktor says his father wore a bowler on the footplate, which every driver on the line thought was the funniest thing they had ever seen, and he wore it anyway. Viktor wears one because his father did.' },
-          start: { label: 'How he started', nouns: 'start, started, office boy, inkwells, career, fourteen', say: 'Viktor says he filled inkwells and ran messages in the Corvane office at fourteen, at four shillings a week, and that he still cannot pass an empty inkwell without wanting to fill it.' },
-          fear: { label: 'What frightened him', nouns: 'fear, afraid, frightened, firebox, boy', secret: 2, deflect: 'Viktor laughs and says a director is never frightened, it is in the articles of association.', say: 'Viktor says, quietly, that he was meant to be a driver like everyone else, and that at fifteen the firebox frightened him so badly he could not hold the shovel. His father put him in the office instead and never mentioned it again.' }
+          road: { label: 'The new road', nouns: 'road, motor road, passes, buses, lorries', say: '@viktor: There’ll be a motor road over the passes by spring, with buses twice a day. It’ll take four hours longer than the train, and nobody will mind, because it’s new.' },
+          badge: { label: 'His badge', nouns: 'badge, sun, enamel badge, lapel, pin', say: 'Viktor touches the little golden sun on his lapel.\n@viktor: Every man who’s served twenty-five years has one. My father’s is in a drawer at home. I’ve never been able to wear both.' },
+          bowler: { label: 'The bowler hat', nouns: 'bowler, hat, bowler hat', say: '@viktor: My father wore a bowler on the footplate. Every driver on the line thought it was the funniest thing they’d ever seen, and he wore it anyway. I wear one because he did.' },
+          start: { label: 'How he started', nouns: 'start, started, office boy, inkwells, career, fourteen', say: '@viktor: I filled inkwells and ran messages in the Corvane office at fourteen, at four shillings a week. I still can’t pass an empty inkwell without wanting to fill it.' },
+          fear: { label: 'What frightened him', nouns: 'fear, afraid, frightened, firebox, boy', secret: 2, deflect: 'Viktor laughs.\n@viktor: A director is never frightened, inspector. It’s in the articles of association.', say: 'Viktor’s voice drops.\n@viktor: I was meant to be a driver, like everyone else. At fifteen the firebox frightened me so badly I couldn’t hold the shovel. My father put me in the office instead, and never mentioned it again.' }
         }
       },
       ilse: {
@@ -696,32 +696,32 @@
         dislikes: 'spirits tobacco',
         smell: 'wet wool, ink and a little sleet',
         height: 'about your height',
-        self: 'Ilse says she is a clerk at the Corvane counting house, that she likes columns of figures because they cannot lie for long, and that she would rather you asked her something else.',
-        weather: 'Ilse looks out at the weather and says her father could tell you the temperature by the sound of the rails. She never learned the trick.',
+        self: '@ilse: I’m a clerk at the Corvane counting house. I like columns of figures, because they can’t lie for long. I’d rather you asked me something else.',
+        weather: '@ilse: My father could tell you the temperature by the sound of the rails. I never learned the trick.',
         knows: {
-          viktor: 'Ilse says the director was her father’s friend, and that she has known him all her life, and stops there.',
-          arvid: 'Ilse says Arvid used to give her rides on the footplate when she was small, against every rule, and pretend he hadn’t.',
-          anton: 'Ilse says she does not know the fireman, but he waved at her from the cab at Corvane, so she waved back.',
-          linnea: 'Ilse says the director’s secretary is very correct and very kind and keeps everything locked, which Ilse respects.',
-          casimir: 'Ilse says the steward brought her a second helping of the pudding without being asked, and she has never been so frightened of a dessert.',
-          moritz: 'Ilse says the young guard punched her ticket so carefully he went pink.',
-          greta: 'Ilse says the attendant showed her into her compartment at Corvane and asked how she took her tea, and wrote it down as if it mattered.',
-          ruth: 'Ilse says the old lady with the feather knew her father, and squeezed her hand at Corvane without saying why.',
-          lotte: 'Ilse says she shared chestnuts with the schoolteacher at Tallow, and that Lotte talked about the sea as if it were a person she was going to meet.',
-          hugo: 'Ilse says she has seen the man in the fedora, and that he looked at her satchel once too often.'
+          viktor: '@ilse: The director was my father’s friend. I’ve known him all my life.\nShe stops there.',
+          arvid: '@ilse: Arvid used to give me rides on the footplate when I was small, against every rule, and pretend he hadn’t.',
+          anton: '@ilse: I don’t know the fireman. But he waved at me from the cab at Corvane, so I waved back.',
+          linnea: '@ilse: The director’s secretary is very correct, and very kind, and keeps everything locked. I respect that.',
+          casimir: '@ilse: The steward brought me a second helping of the pudding without being asked. I’ve never been so frightened of a dessert.',
+          moritz: '@ilse: The young guard punched my ticket so carefully he went pink.',
+          greta: '@ilse: The attendant showed me into my compartment at Corvane and asked how I took my tea. She wrote it down as if it mattered.',
+          ruth: '@ilse: The old lady with the feather knew my father. She squeezed my hand at Corvane without saying why.',
+          lotte: '@ilse: I shared chestnuts with the schoolteacher at Tallow. Lotte talked about the sea as if it were a person she was going to meet.',
+          hugo: '@ilse: I’ve seen the man in the fedora. He looked at my satchel once too often.'
         },
         gift: {
           chocolate: { say: 'Ilse unwraps the gold paper and eats the chocolate in one go, like a child, and laughs at herself.', att: 12 },
-          keepsake: { say: 'Ilse turns it over in her fingers and puts it carefully in her coat pocket. She says she will keep it.', att: 12 },
+          keepsake: { say: 'Ilse turns it over in her fingers and puts it carefully in her coat pocket.\n@ilse: I’ll keep it.', att: 12 },
           '*': { say: 'Ilse thanks you, puzzled, and gives it back.', att: 0, keep: false }
         },
-        react: { thank: 'Ilse says there is nothing to thank her for, and means it.' },
+        react: { thank: '@ilse: There’s nothing to thank me for.\nShe means it.' },
         topics: {
-          beret: { label: 'Her beret', nouns: 'beret, green beret, hat', say: 'Ilse says she bought the beret in Corvane with her first wages, because her father said she looked like a pine tree in it, and she liked pine trees.' },
-          sums: { label: 'Adding up', nouns: 'sums, adding, columns, arithmetic, figures in general, numbers', say: 'Ilse says columns of figures are like railway lines: they go where they are laid, and if one of them goes somewhere it shouldn’t, somebody laid it that way.' },
-          work: { label: 'The counting house', nouns: 'work, clerk, office, job, counting-house work', say: 'Ilse says the counting house is fourteen clerks at high desks in a room with one window, and that she loves it, and that nobody believes her.' },
-          joachim: { label: 'The stationmaster', nouns: 'joachim, stationmaster, old stationmaster', if: 'ch>=5', say: 'Ilse says the stationmaster at Marrow gave her coffee from his thermos and his own blanket for the truck, and drove down out of the hills as if the road owed him money.' },
-          brave: { label: 'Whether she was afraid', nouns: 'afraid, fear, frightened, scared, brave', secret: 1, deflect: 'Ilse says she is never afraid of anything that adds up, and changes the subject.', say: 'Ilse says she nearly did not bring it. She sat on her bed in Corvane for an hour with her coat on, and then thought of her father, and went.' }
+          beret: { label: 'Her beret', nouns: 'beret, green beret, hat', say: '@ilse: I bought this beret in Corvane with my first wages, because Papa said I looked like a pine tree in it. And I liked pine trees.' },
+          sums: { label: 'Adding up', nouns: 'sums, adding, columns, arithmetic, figures in general, numbers', say: '@ilse: Columns of figures are like railway lines. They go where they’re laid. And if one of them goes somewhere it shouldn’t, somebody laid it that way.' },
+          work: { label: 'The counting house', nouns: 'work, clerk, office, job, counting-house work', say: '@ilse: The counting house is fourteen clerks at high desks in a room with one window. I love it. Nobody believes me.' },
+          joachim: { label: 'The stationmaster', nouns: 'joachim, stationmaster, old stationmaster', if: 'ch>=5', say: '@ilse: The stationmaster at Marrow gave me coffee from his thermos, and his own blanket for the truck, and drove down out of the hills as if the road owed him money.' },
+          brave: { label: 'Whether she was afraid', nouns: 'afraid, fear, frightened, scared, brave', secret: 1, deflect: '@ilse: I’m never afraid of anything that adds up.\nShe changes the subject.', say: '@ilse: I nearly didn’t bring it. I sat on my bed in Corvane for an hour with my coat on. And then I thought of my father, and went.' }
         }
       },
       arvid: {
@@ -731,33 +731,33 @@
         dislikes: 'paper book',
         smell: 'hot oil, coal smoke and shag tobacco',
         height: 'shorter than you and twice as wide',
-        self: 'Arvid says he has driven the Aurelia over the mountain more times than he has eaten breakfast, and that both will be over tomorrow.',
-        weather: 'Arvid looks at the sleet over the top of his mustache and says the rail will be greasy on the summit, and he will need sand, and he has sand.',
+        self: '@arvid: I’ve driven the Aurelia over the mountain more times than I’ve eaten breakfast. Both’ll be over tomorrow.',
+        weather: 'He eyes the sleet over the top of his mustache.\n@arvid: Rail’ll be greasy on the summit. I’ll need sand. I’ve got sand.',
         knows: {
-          viktor: 'Arvid says the director’s father was a real railwayman, and the son wears his father’s hat very well.',
-          ilse: 'Arvid says Emmerich’s girl was riding his footplate before she could walk, and she still talks like a column of figures, bless her.',
-          anton: 'Arvid says the boy is the best fireman he ever trained, and that he has told the boy so exactly once, and will not be doing it again.',
-          linnea: 'Arvid says the secretary is the only person in the head office who ever answered one of his letters.',
-          casimir: 'Arvid says the steward sends a can of soup up to the footplate on cold nights, and Arvid forgives him the bow tie.',
-          moritz: 'Arvid says young Moritz is a good lad who will make a guard once he stops blushing, which may be never.',
-          greta: 'Arvid says Greta has been on this train nearly as long as he has, and is a deal better at it.',
-          ruth: 'Arvid says the old lady with the feather has waved at the engine at Corvane every last Friday for forty years. He waves back. It is the rule.',
-          lotte: 'Arvid says he has not met the schoolteacher, but if she has a class at Ashby, they wave at the engine too, and he waves back.',
-          hugo: 'Arvid says the man in the saloon came on at Tallow with his collar up, and that Arvid does not trust a man who will not get his collar wet.'
+          viktor: '@arvid: The director’s father was a real railwayman. The son wears his father’s hat very well.',
+          ilse: '@arvid: Emmerich’s girl was riding my footplate before she could walk. Still talks like a column of figures, bless her.',
+          anton: '@arvid: The boy’s the best fireman I ever trained. I’ve told him so exactly once, and I won’t be doing it again.',
+          linnea: '@arvid: The secretary’s the only one in the head office who ever answered one of my letters.',
+          casimir: '@arvid: The steward sends a can of soup up to the footplate on cold nights. I forgive him the bow tie.',
+          moritz: '@arvid: Young Moritz is a good lad. He’ll make a guard once he stops blushing. Which may be never.',
+          greta: '@arvid: Greta’s been on this train near as long as I have. And she’s a deal better at it.',
+          ruth: '@arvid: The old lady with the feather’s waved at the engine at Corvane every last Friday for forty years. I wave back. It’s the rule.',
+          lotte: '@arvid: Haven’t met the schoolteacher. But if she’s got a class at Ashby, they wave at the engine too, and I wave back.',
+          hugo: '@arvid: The man in the saloon came on at Tallow with his collar up. I don’t trust a man who won’t get his collar wet.'
         },
         gift: {
           tobacco: { say: 'Arvid sniffs the tin, nods slowly, and puts it in his overalls without a word. From Arvid, that is a speech.', att: 20 },
-          pipe: { say: 'Arvid looks at the pipe, then at you, and laughs out loud. He says he has been looking for that since Corvane.', att: 12 },
+          pipe: { say: 'Arvid looks at the pipe, then at you, and laughs out loud.\n@arvid: Been looking for that since Corvane.', att: 12 },
           food: { say: 'Arvid eats it standing at the regulator, eyes on the line, and nods his thanks.', att: 12, eat: true },
-          '*': { say: 'Arvid says he has no pockets for that, and hands it back.', att: 0, keep: false }
+          '*': { say: '@arvid: No pockets for that.\nHe hands it back.', att: 0, keep: false }
         },
         react: { thank: 'Arvid grunts and keeps his eyes on the line.', hug: 'Arvid suffers it, and pats your back with a hand like a coal shovel.' },
         topics: {
-          grade: { label: 'The grade', nouns: 'grade, gradient, climb, bank, summit, the mountain', say: 'Arvid says the climb out of Tallow is one in forty for eleven miles, and that he has never lost his feet on it, and that tonight would be a poor night to start.' },
-          sand: { label: 'Sanding the rail', nouns: 'sand, sanders, sandbox, slipping, wheelslip', say: 'Arvid says when the rail is greasy you give her sand, and when it is very greasy you give her sand and a prayer, and that he has never needed the prayer.' },
-          quarry: { label: 'The quarry line', nouns: 'quarry, quarry line, next job, after', say: 'Arvid says there is a little quarry line down the valley that wants a driver and a fireman, and he has the boy’s name down already. He says it the way other men talk about retiring to the sea.' },
-          neckerchief: { label: 'His red neckerchief', nouns: 'neckerchief, red neckerchief, scarf, kerchief', say: 'Arvid says the red neckerchief is for stopping trains in an emergency and wiping his face the rest of the time, and that it has done more of the second.' },
-          eyes: { label: 'His eyes', nouns: 'eyes, eyesight, sight, spectacles, distant signals', secret: 1, deflect: 'Arvid says his eyes are as good as yours, and better, and looks hard at the line.', say: 'Arvid says, low, that he cannot read a distant signal at night the way he used to. The boy calls them for him, and has done for two winters, and has never said a word about it to anyone.' }
+          grade: { label: 'The grade', nouns: 'grade, gradient, climb, bank, summit, the mountain', say: '@arvid: The climb out of Tallow’s one in forty for eleven miles. I’ve never lost my feet on it. Tonight’d be a poor night to start.' },
+          sand: { label: 'Sanding the rail', nouns: 'sand, sanders, sandbox, slipping, wheelslip', say: '@arvid: When the rail’s greasy you give her sand. When it’s very greasy you give her sand and a prayer. I’ve never needed the prayer.' },
+          quarry: { label: 'The quarry line', nouns: 'quarry, quarry line, next job, after', say: '@arvid: There’s a little quarry line down the valley wants a driver and a fireman. I’ve got the boy’s name down already.\nHe says it the way other men talk about retiring to the sea.' },
+          neckerchief: { label: 'His red neckerchief', nouns: 'neckerchief, red neckerchief, scarf, kerchief', say: '@arvid: The red neckerchief’s for stopping trains in an emergency, and wiping my face the rest of the time. It’s done more of the second.' },
+          eyes: { label: 'His eyes', nouns: 'eyes, eyesight, sight, spectacles, distant signals', secret: 1, deflect: '@arvid: My eyes are as good as yours. Better.\nHe looks hard at the line.', say: 'Arvid’s voice goes low.\n@arvid: I can’t read a distant signal at night the way I used to. The boy calls them for me. Has done for two winters, and never said a word about it to anyone.' }
         }
       },
       anton: {
@@ -767,32 +767,32 @@
         dislikes: 'book paper',
         smell: 'coal smoke, sweat and carbolic soap',
         height: 'a little taller than you, all of it elbows',
-        self: 'Anton says he started as an engine cleaner at fifteen and has been black to the elbows ever since, and that he likes it.',
-        weather: 'Anton squints out at the sleet and says it is good firing weather: she draws better in the cold.',
+        self: '@anton: I started as an engine cleaner at fifteen, and I’ve been black to the elbows ever since. I like it.',
+        weather: '@anton: Good firing weather, this. She draws better in the cold.',
         knows: {
-          viktor: 'Anton says the director is a proper gentleman who knows every man’s name on the line, and Anton’s mother’s.',
-          ilse: 'Anton says the young lady used to ride up front with Arvid when she was small. He has heard the story eleven times.',
-          arvid: 'Anton says Arvid taught him everything, and still tells him off for half of it.',
-          linnea: 'Anton says the director’s secretary once sent him a letter thanking him for the clean footplate. He keeps it.',
-          casimir: 'Anton says the steward sends up soup and pretends he hasn’t, and Anton pretends to believe him.',
-          moritz: 'Anton says Moritz is all right. They were at school together, and Moritz was the one who never got caught.',
-          greta: 'Anton says Greta told him off for coal on the carpet once, when he was sixteen, and he has never set foot in car C since.',
-          ruth: 'Anton says the old lady with the feather gives him a peppermint at Seaholm every last Friday, and calls him young man.',
-          lotte: 'Anton says he saw the schoolteacher with the paper gull on her coat at Tallow, and that she looked like someone going somewhere for the first time.',
-          hugo: 'Anton says the man in the saloon wanted his own steam heat and his own stove and his own everything. Anton gave him the steam heat.'
+          viktor: '@anton: The director’s a proper gentleman. Knows every man’s name on the line. And my mother’s.',
+          ilse: '@anton: The young lady used to ride up front with Arvid when she was small. I’ve heard the story eleven times.',
+          arvid: '@anton: Arvid taught me everything. He still tells me off for half of it.',
+          linnea: '@anton: The director’s secretary once sent me a letter thanking me for the clean footplate. I keep it.',
+          casimir: '@anton: The steward sends up soup and pretends he hasn’t. I pretend to believe him.',
+          moritz: '@anton: Moritz is all right. We were at school together. He was the one who never got caught.',
+          greta: '@anton: Greta told me off for coal on the carpet once, when I was sixteen. I’ve never set foot in car C since.',
+          ruth: '@anton: The old lady with the feather gives me a peppermint at Seaholm every last Friday. Calls me young man.',
+          lotte: '@anton: I saw the schoolteacher at Tallow, the one with the paper gull on her coat. She looked like someone going somewhere for the first time.',
+          hugo: '@anton: The man in the saloon wanted his own steam heat and his own stove and his own everything. I gave him the steam heat.'
         },
         gift: {
           food: { say: 'Anton eats it in two bites with a black hand and grins at you with white teeth.', att: 12, eat: true },
-          peppermints: { say: 'Anton laughs and says the old lady with the feather has been at you, and pockets them.', att: 12 },
-          '*': { say: 'Anton says he would only get coal on it, and gives it back.', att: 0, keep: false }
+          peppermints: { say: 'Anton laughs.\n@anton: The old lady with the feather’s been at you.\nHe pockets them.', att: 12 },
+          '*': { say: '@anton: I’d only get coal on it.\nHe gives it back.', att: 0, keep: false }
         },
-        react: { thank: 'Anton goes red under the coal dust.', hug: 'Anton laughs and says you will be black for a week now.' },
+        react: { thank: 'Anton goes red under the coal dust.', hug: 'Anton laughs.\n@anton: You’ll be black for a week now.' },
         topics: {
-          football: { label: 'Football', nouns: 'football, team, match, goals', say: 'Anton says he keeps goal for the Corvane shed on Sundays, and that a fireman makes a good keeper, because he is used to things coming at him hot.' },
-          injector: { label: 'The injector', nouns: 'injector, water, boiler water, gauge glass, tank', say: 'Anton says the injector puts water in the boiler against the steam, which is a sort of magic, and that if it ever fails on the mountain you will hear him pray.' },
-          cleaner: { label: 'Cleaning engines', nouns: 'cleaner, cleaning, engine cleaner, shed, started', say: 'Anton says he cleaned engines for three years before they let him fire one, and that he still cannot pass a dirty dome without wanting to polish it.' },
-          smudge: { label: 'The smudge on his face', nouns: 'smudge, face, cheek, cheekbone', say: 'Anton rubs his cheek and makes it much worse. He says it is a fireman’s smudge, and he wears it with pride.' },
-          sweetheart: { label: 'His sweetheart', nouns: 'sweetheart, girl, girlfriend, courting', secret: 2, deflect: 'Anton says he hasn’t got one, and goes red to the ears.', say: 'Anton says there is a girl at the Seaholm ticket office who sells him a platform ticket every last Friday so he can stand and talk to her for nine minutes. He has never once used the ticket.' }
+          football: { label: 'Football', nouns: 'football, team, match, goals', say: '@anton: I keep goal for the Corvane shed on Sundays. A fireman makes a good keeper. He’s used to things coming at him hot.' },
+          injector: { label: 'The injector', nouns: 'injector, water, boiler water, gauge glass, tank', say: '@anton: The injector puts water in the boiler against the steam, which is a sort of magic. If it ever fails on the mountain, you’ll hear me pray.' },
+          cleaner: { label: 'Cleaning engines', nouns: 'cleaner, cleaning, engine cleaner, shed, started', say: '@anton: I cleaned engines for three years before they let me fire one. I still can’t pass a dirty dome without wanting to polish it.' },
+          smudge: { label: 'The smudge on his face', nouns: 'smudge, face, cheek, cheekbone', say: 'Anton rubs his cheek and makes it much worse.\n@anton: That’s a fireman’s smudge. I wear it with pride.' },
+          sweetheart: { label: 'His sweetheart', nouns: 'sweetheart, girl, girlfriend, courting', secret: 2, deflect: '@anton: Haven’t got one.\nHe goes red to the ears.', say: '@anton: There’s a girl at the Seaholm ticket office who sells me a platform ticket every last Friday, so I can stand and talk to her for nine minutes. I’ve never once used the ticket.' }
         }
       },
       linnea: {
@@ -802,33 +802,33 @@
         dislikes: 'food spirits',
         smell: 'carbon paper, lavender water and typewriter oil',
         height: 'just about your height',
-        self: 'Linnea says she has been the director’s secretary for eleven years, that she types a hundred words a minute, and that she prefers not to talk about herself.',
-        weather: 'Linnea says she has not looked out of a window since Corvane, and that the weather is the driver’s business.',
+        self: '@linnea: I have been the director’s secretary for eleven years. I type a hundred words a minute. I prefer not to talk about myself.',
+        weather: '@linnea: I haven’t looked out of a window since Corvane. The weather is the driver’s business.',
         knows: {
-          viktor: 'Linnea says the director is a good employer, punctual with wages and hopeless with keys, and says nothing more.',
-          ilse: 'Linnea says the young clerk from the counting house is very able. The counting house sends the best figures in the Company, and Ilse adds most of them.',
-          arvid: 'Linnea says Arvid writes the head office a letter of complaint every month, in pencil, and that she answers every one.',
-          anton: 'Linnea says the fireman once had the cleanest footplate on the Company’s books, and that she wrote to tell him so.',
-          casimir: 'Linnea says the steward runs the dining car like a ship, and that she has never seen him sit down.',
-          moritz: 'Linnea says the young guard writes up his journal in the most beautiful hand on the line and spells nothing correctly.',
-          greta: 'Linnea says Greta is the only member of staff the director is afraid of.',
-          ruth: 'Linnea says the old lady with the feather writes to the Company every year to say the train was on time, or wasn’t, and that Linnea files every letter.',
-          lotte: 'Linnea says she has not met the schoolteacher.',
-          hugo: 'Linnea says the gentleman in the saloon was a late arrangement, and that she has his particulars on file, and that is all she will say.'
+          viktor: '@linnea: The director is a good employer. Punctual with wages, hopeless with keys.\nShe leaves it there.',
+          ilse: '@linnea: The young clerk from the counting house is very able. The counting house sends the best figures in the Company, and Ilse adds most of them.',
+          arvid: '@linnea: Arvid writes the head office a letter of complaint every month, in pencil. I answer every one.',
+          anton: '@linnea: The fireman once had the cleanest footplate on the Company’s books. I wrote to tell him so.',
+          casimir: '@linnea: The steward runs the dining car like a ship. I have never seen him sit down.',
+          moritz: '@linnea: The young guard writes up his journal in the most beautiful hand on the line, and spells nothing correctly.',
+          greta: '@linnea: Greta is the only member of staff the director is afraid of.',
+          ruth: '@linnea: The old lady with the feather writes to the Company every year to say the train was on time, or wasn’t. I file every letter.',
+          lotte: '@linnea: I haven’t met the schoolteacher.',
+          hugo: '@linnea: The gentleman in the saloon was a late arrangement. I have his particulars on file. That is all I will say.'
         },
         gift: {
           novel: { say: 'Linnea reads the title, raises her eyebrows over her spectacles, and puts the novel in her bag rather quickly.', att: 12 },
-          paper: { say: 'Linnea squares it up, neatly, and puts it away with her own papers. She thanks you in shorthand, she says, which is the quickest way.', att: 12 },
+          paper: { say: 'Linnea squares it up, neatly, and puts it away with her own papers.\n@linnea: I’ll thank you in shorthand. It’s the quickest way.', att: 12 },
           flower: { say: 'Linnea holds the flowers a moment and then puts them in a glass of water on the desk, very straight.', att: 12 },
           '*': { say: 'Linnea thanks you correctly and hands it back.', att: 0, keep: false }
         },
-        react: { thank: 'Linnea says it is quite all right, and makes a note of it.' },
+        react: { thank: '@linnea: Quite all right.\nShe makes a note of it.' },
         topics: {
-          typewriter: { label: 'The typewriter', nouns: 'typewriter, typing, machine, imperial', say: 'Linnea says the typewriter is an Imperial, older than the line’s last engine, and that she could type on it in the dark, and once did, for a bet.' },
-          shorthand: { label: 'Shorthand', nouns: 'shorthand, notes, dictation, squiggles', say: 'Linnea says she takes the director’s letters in shorthand faster than he can think them, which he finds restful.' },
-          spectacles: { label: 'Her spectacles', nouns: 'spectacles, glasses, round spectacles', say: 'Linnea takes her spectacles off and polishes them, and says without them the world is an impressionist painting, very pretty and no use at all.' },
-          tube: { label: 'The message tube', nouns: 'tube, message tube, cartridge, messages', say: 'Linnea says the message tube runs the whole length of the train, and that in eleven years nobody has sent anything down it except requests for more coffee.' },
-          poems: { label: 'What she writes', nouns: 'poems, poetry, writing, verses', secret: 1, deflect: 'Linnea says she writes letters, all day, and that is quite enough writing for anyone.', say: 'Linnea says, after a pause, that she writes poems on the backs of spoiled carbons. One about the Aurelia. It is not very good. She does not offer to show you.' }
+          typewriter: { label: 'The typewriter', nouns: 'typewriter, typing, machine, imperial', say: '@linnea: It’s an Imperial, older than the line’s last engine. I could type on it in the dark. I did, once, for a bet.' },
+          shorthand: { label: 'Shorthand', nouns: 'shorthand, notes, dictation, squiggles', say: '@linnea: I take the director’s letters in shorthand faster than he can think them. He finds it restful.' },
+          spectacles: { label: 'Her spectacles', nouns: 'spectacles, glasses, round spectacles', say: 'Linnea takes her spectacles off and polishes them.\n@linnea: Without them the world is an impressionist painting. Very pretty, and no use at all.' },
+          tube: { label: 'The message tube', nouns: 'tube, message tube, cartridge, messages', say: '@linnea: The message tube runs the whole length of the train. In eleven years nobody has sent anything down it except requests for more coffee.' },
+          poems: { label: 'What she writes', nouns: 'poems, poetry, writing, verses', secret: 1, deflect: '@linnea: I write letters, inspector. All day. That is quite enough writing for anyone.', say: 'Linnea pauses.\n@linnea: I write poems on the backs of spoiled carbons. One about the Aurelia. It isn’t very good.\nShe does not offer to show you.' }
         }
       },
       casimir: {
@@ -838,32 +838,32 @@
         dislikes: 'dust tool',
         smell: 'brilliantine, starch and the kitchen',
         height: 'a little shorter than you',
-        self: 'Casimir says he has been steward on the Aurelia for nineteen years and has never once served a cold plate, and he does not intend to start on the last night.',
-        weather: 'Casimir says weather is for passengers. In the dining car it is always seven o’clock in the evening and the lamps are lit.',
+        self: '@casimir: Nineteen years I have been steward on the Aurelia, and I have never once served a cold plate. I do not intend to start on the last night.',
+        weather: '@casimir: Weather is for passengers. In the dining car it is always seven o’clock in the evening, and the lamps are lit.',
         knows: {
-          viktor: 'Casimir says the director dines at table one, takes his coffee black, and tips at Christmas like a prince.',
-          ilse: 'Casimir says the young lady ate the whole of the pudding’s first slice, which nobody has done since 1911.',
-          arvid: 'Casimir says Arvid is a savage who drinks soup from the can, and that Casimir sends it up every night anyway.',
-          anton: 'Casimir says the fireman is a growing boy and fed accordingly.',
-          linnea: 'Casimir says the director’s secretary takes her tea without sugar and her compliments without comment.',
-          moritz: 'Casimir says the young guard eats like a bird and blushes like a cherry.',
-          greta: 'Casimir says Greta is the only person allowed in his kitchen without asking, because she never asks.',
-          ruth: 'Casimir says the lady with the feather has had table one every last Friday for forty years, and he would sooner give up his own right arm than her table.',
-          lotte: 'Casimir says the schoolteacher bought a cup of coffee in the day coach and nothing else, and that he sent her a slice of pudding anyway.',
-          hugo: 'Casimir says the gentleman in the saloon ordered a dozen oysters, on a mountain railway, in winter, and was disappointed.'
+          viktor: '@casimir: The director dines at table one, takes his coffee black, and tips at Christmas like a prince.',
+          ilse: '@casimir: The young lady ate the whole of the pudding’s first slice! Nobody has done that since 1911.',
+          arvid: '@casimir: Arvid is a savage who drinks soup from the can. I send it up every night anyway.',
+          anton: '@casimir: The fireman is a growing boy, and fed accordingly.',
+          linnea: '@casimir: The director’s secretary takes her tea without sugar and her compliments without comment.',
+          moritz: '@casimir: The young guard eats like a bird and blushes like a cherry.',
+          greta: '@casimir: Greta is the only person allowed in my kitchen without asking. Because she never asks.',
+          ruth: '@casimir: The lady with the feather has had table one every last Friday for forty years. I would sooner give up my own right arm than her table.',
+          lotte: '@casimir: The schoolteacher bought a cup of coffee in the day coach and nothing else. I sent her a slice of pudding anyway.',
+          hugo: '@casimir: The gentleman in the saloon ordered a dozen oysters. On a mountain railway! In winter! And he was disappointed.'
         },
         gift: {
           flower: { say: 'Casimir takes the flowers as if they were a rare wine, and puts them in a vase on table one.', att: 12 },
-          spirits: { say: 'Casimir sniffs, considers, and says it will go in the pudding. Everything good goes in the pudding.', att: 12 },
-          '*': { say: 'Casimir says he could not possibly, and hands it back with a little bow.', att: 0, keep: false }
+          spirits: { say: 'Casimir sniffs, and considers.\n@casimir: This will go in the pudding. Everything good goes in the pudding.', att: 12 },
+          '*': { say: '@casimir: I couldn’t possibly.\nHe hands it back with a little bow.', att: 0, keep: false }
         },
         react: { thank: 'Casimir bows from the waist, napkin and all.', hug: 'Casimir is startled, and then pleased, and then straightens his bow tie.' },
         topics: {
-          pudding: { label: 'The Aurelia pudding', nouns: 'pudding, aurelia pudding, recipe, custard, dessert', say: 'Casimir says the pudding takes four hours to steam and three generations to perfect, and that the recipe is kept somewhere he will not tell you, because it is the last secret the Company has.' },
-          galley: { label: 'His galley', nouns: 'galley, range, oven, kitchen range', say: 'Casimir says the range is older than he is, burns a ton of coal a week, and has never once let him down, which is more than he can say for the wiring.' },
-          feet: { label: 'His feet', nouns: 'feet, shoes, standing, walking', say: 'Casimir says a steward walks forty miles a night between the kitchen and table four, and that his feet have been to Seaholm and back more times than his head.' },
-          waiters: { label: 'The waiters', nouns: 'waiters, staff, boys, waiter', say: 'Casimir says he has three waiters, all nephews of somebody, and that he has trained them to walk on a moving train with a full tureen, which is the only thing that matters.' },
-          grand: { label: 'Where he trained', nouns: 'trained, training, grand hotel, hotel, before the railway', secret: 2, deflect: 'Casimir says he was born in a dining car, and leaves it there.', say: 'Casimir says he trained at the Grand at Seaholm, and was dismissed at nineteen for dropping a roast duck in the lap of a duchess, and that the Company hired him the same afternoon, on the strength of the story.' }
+          pudding: { label: 'The Aurelia pudding', nouns: 'pudding, aurelia pudding, recipe, custard, dessert', say: '@casimir: The pudding takes four hours to steam and three generations to perfect. The recipe is kept somewhere I will not tell you, because it is the last secret the Company has.' },
+          galley: { label: 'His galley', nouns: 'galley, range, oven, kitchen range', say: '@casimir: The range is older than I am. It burns a ton of coal a week and has never once let me down — which is more than I can say for the wiring.' },
+          feet: { label: 'His feet', nouns: 'feet, shoes, standing, walking', say: '@casimir: A steward walks forty miles a night between the kitchen and table four. My feet have been to Seaholm and back more times than my head.' },
+          waiters: { label: 'The waiters', nouns: 'waiters, staff, boys, waiter', say: '@casimir: I have three waiters, all nephews of somebody. I have trained them to walk on a moving train with a full tureen, which is the only thing that matters.' },
+          grand: { label: 'Where he trained', nouns: 'trained, training, grand hotel, hotel, before the railway', secret: 2, deflect: '@casimir: I was born in a dining car.\nHe leaves it there.', say: '@casimir: I trained at the Grand at Seaholm. I was dismissed at nineteen for dropping a roast duck in the lap of a duchess, and the Company hired me the same afternoon, on the strength of the story.' }
         }
       },
       moritz: {
@@ -873,32 +873,32 @@
         dislikes: 'spirits tobacco',
         smell: 'paraffin, brass polish and peppermint',
         height: 'a head taller than you, and stooping about it',
-        self: 'Moritz says he is the third guard in his family, that his grandfather slipped the first slip coach on the line, and that he has the whistle to prove it.',
-        weather: 'Moritz says he writes the weather in his journal every hour, by the rules, and that tonight it has been sleet nine times running.',
+        self: '@moritz: I’m the third guard in my family. My grandfather slipped the first slip coach on the line, and I’ve got the whistle to prove it.',
+        weather: '@moritz: I write the weather in my journal every hour, by the rules. Tonight it’s been sleet nine times running.',
         knows: {
-          viktor: 'Moritz says the director knew his grandfather, and calls him by his first name, which no other director ever has.',
-          ilse: 'Moritz goes pink and says the young lady was very polite when he punched her ticket.',
-          arvid: 'Moritz says Arvid frightens him, a bit, the way a big dog does.',
-          anton: 'Moritz says he and Anton were at school together, and Anton was always the one who got caught.',
-          linnea: 'Moritz says the director’s secretary corrects his spelling in the journal, in pencil, very kindly.',
-          casimir: 'Moritz says the steward gives him the end of the pudding on Fridays, wrapped in a napkin.',
-          greta: 'Moritz says Greta knitted him a muffler when he started on the line and he still wears it on the mountain.',
-          ruth: 'Moritz says the old lady with the feather knows more about the timetable than he does, and tells him so.',
-          lotte: 'Moritz says the schoolteacher asked him which side the sea would be on. He told her the left. He hopes that’s right.',
-          hugo: 'Moritz says the gentleman in the saloon tipped him a whole crown at Tallow for nothing at all, and he does not know what to do with it.'
+          viktor: '@moritz: The director knew my grandfather. He calls me by my first name — no other director ever has.',
+          ilse: 'Moritz goes pink.\n@moritz: The young lady was very polite when I punched her ticket.',
+          arvid: '@moritz: Arvid frightens me. A bit. The way a big dog does.',
+          anton: '@moritz: Anton and I were at school together. He was always the one who got caught.',
+          linnea: '@moritz: The director’s secretary corrects my spelling in the journal. In pencil. Very kindly.',
+          casimir: '@moritz: The steward gives me the end of the pudding on Fridays, wrapped in a napkin.',
+          greta: '@moritz: Greta knitted me a muffler when I started on the line. I still wear it on the mountain.',
+          ruth: '@moritz: The old lady with the feather knows more about the timetable than I do. And tells me so.',
+          lotte: '@moritz: The schoolteacher asked me which side the sea would be on. I told her the left. I hope that’s right.',
+          hugo: '@moritz: The gentleman in the saloon tipped me a whole crown at Tallow, for nothing at all. I don’t know what to do with it.'
         },
         gift: {
           peppermints: { say: 'Moritz brightens, takes one, and then, after a struggle, another.', att: 12 },
           food: { say: 'Moritz eats it in tiny bites, very politely, and thanks you three times.', att: 12, eat: true },
-          '*': { say: 'Moritz says he is not allowed to accept gratuities, and gives it back, blushing.', att: 0, keep: false }
+          '*': { say: '@moritz: I’m not allowed to accept gratuities.\nHe gives it back, blushing.', att: 0, keep: false }
         },
         react: { thank: 'Moritz goes pink to the ears.', push: 'Moritz staggers, and looks at you as if you have broken one of the rules.' },
         topics: {
-          brake: { label: 'The hand brake', nouns: 'brake, brake wheel, hand brake, wheel', say: 'Moritz says the hand brake will hold the whole train on the grade if the vacuum fails, if you have arms like Arvid’s. He has been practicing.' },
-          rulebook: { label: 'The rule book', nouns: 'rule book, rules, rule, rulebook', say: 'Moritz says he knows all four hundred rules by heart and has only ever needed six of them. He recites one for you. It is about lamps.' },
-          chess: { label: 'His chess', nouns: 'chess, chess set, game, knight', say: 'Moritz says he plays chess against himself on the long grades and has been losing for three years.' },
-          uniform: { label: 'His uniform', nouns: 'uniform, tunic, cap, buttons, brass sun', say: 'Moritz says the tunic was his father’s, let out twice and taken in once, and that the brass sun on the cap is new, because the old one went in the river at Ashby.' },
-          sweetheart: { label: 'The postcard', nouns: 'postcard, ashby road, see you tuesday, sweetheart', secret: 2, deflect: 'Moritz goes scarlet and says it is just a postcard from a friend.', say: 'Moritz says, scarlet, that the postcard is from Annelie at the Ashby Road booking office, and that he is going to ask her something on Tuesday, if he still has a job on Tuesday.' }
+          brake: { label: 'The hand brake', nouns: 'brake, brake wheel, hand brake, wheel', say: '@moritz: The hand brake will hold the whole train on the grade if the vacuum fails — if you’ve got arms like Arvid’s. I’ve been practicing.' },
+          rulebook: { label: 'The rule book', nouns: 'rule book, rules, rule, rulebook', say: '@moritz: I know all four hundred rules by heart, and I’ve only ever needed six of them.\nHe recites one for you. It is about lamps.' },
+          chess: { label: 'His chess', nouns: 'chess, chess set, game, knight', say: '@moritz: I play chess against myself on the long grades. I’ve been losing for three years.' },
+          uniform: { label: 'His uniform', nouns: 'uniform, tunic, cap, buttons, brass sun', say: '@moritz: The tunic was my father’s — let out twice and taken in once. The brass sun on the cap’s new, because the old one went in the river at Ashby.' },
+          sweetheart: { label: 'The postcard', nouns: 'postcard, ashby road, see you tuesday, sweetheart', secret: 2, deflect: 'Moritz goes scarlet.\n@moritz: It’s just a postcard. From a friend.', say: 'Moritz goes scarlet.\n@moritz: It’s from Annelie, at the Ashby Road booking office. I’m going to ask her something on Tuesday. If I still have a job on Tuesday.' }
         }
       },
       greta: {
@@ -908,32 +908,32 @@
         dislikes: 'dust smoke',
         smell: 'starch, lavender and strong tea',
         height: 'a head shorter than you',
-        self: 'Greta says she has looked after cars C and D for thirty years, and that in thirty years she has never once lost a passenger’s shoe.',
-        weather: 'Greta says sleet means wet coats on her carpet, and that is all she has to say about the weather.',
+        self: '@greta: I’ve looked after cars C and D for thirty years. And in thirty years I have never once lost a passenger’s shoe.',
+        weather: '@greta: Sleet means wet coats on my carpet. That’s all I have to say about the weather.',
         knows: {
-          viktor: 'Greta says the director was an office boy with ink on his cuffs when she started, and she still thinks of him that way, now and then.',
-          ilse: 'Greta says the young lady is a nice quiet girl, tea at six, with lemon.',
-          arvid: 'Greta says Arvid has never once wiped his boots, and she has given up.',
-          anton: 'Greta says the fireman tracked coal on her carpet when he was sixteen and has been frightened of her ever since, which is how she likes it.',
-          linnea: 'Greta says the director’s secretary is the only person on the train who folds a newspaper properly.',
-          casimir: 'Greta says the steward is a good soul who works too hard and cries at weddings.',
-          moritz: 'Greta says she knitted the guard a muffler when he started, and he still wears it, and that is the kind of boy he is.',
-          ruth: 'Greta says Ruth has had the same berth on the last Friday of every month since before the war, and Greta makes it up herself.',
-          lotte: 'Greta says the schoolteacher is in the day coach, which is not Greta’s concern, but she sent her a blanket.',
-          hugo: 'Greta says the gentleman in the saloon is not in her cars, thank goodness.'
+          viktor: '@greta: The director was an office boy with ink on his cuffs when I started. I still think of him that way, now and then.',
+          ilse: '@greta: A nice quiet girl. Tea at six, with lemon.',
+          arvid: '@greta: Arvid has never once wiped his boots. I’ve given up.',
+          anton: '@greta: The fireman tracked coal on my carpet when he was sixteen, and he’s been frightened of me ever since. Which is how I like it.',
+          linnea: '@greta: The director’s secretary is the only person on this train who folds a newspaper properly.',
+          casimir: '@greta: The steward’s a good soul. Works too hard, and cries at weddings.',
+          moritz: '@greta: I knitted the guard a muffler when he started, and he still wears it. That’s the kind of boy he is.',
+          ruth: '@greta: Ruth has had the same berth on the last Friday of every month since before the war. I make it up myself.',
+          lotte: '@greta: The schoolteacher’s in the day coach, which is no concern of mine. But I sent her a blanket.',
+          hugo: '@greta: The gentleman in the saloon isn’t in my cars, thank goodness.'
         },
         gift: {
           socks: { say: 'Greta inspects the darning at the heels, nods at it as one professional to another, and puts the socks in her apron pocket.', att: 12 },
           w_pantry_greta_photo: { say: 'Greta takes the photograph from you with both hands. She looks at it a long while, and puts it in her apron pocket, and touches your arm.', att: 20 },
-          '*': { say: 'Greta says she has no room for that in her pantry, and gives it back.', att: 0, keep: false }
+          '*': { say: '@greta: No room for that in my pantry, dear.\nShe gives it back.', att: 0, keep: false }
         },
-        react: { thank: 'Greta says it is her job, and looks pleased about it anyway.', hug: 'Greta allows it, briefly, and then straightens her cap.' },
+        react: { thank: '@greta: It’s my job.\nShe looks pleased about it anyway.', hug: 'Greta allows it, briefly, and then straightens her cap.' },
         topics: {
-          starch: { label: 'Starching sheets', nouns: 'starch, sheets, linen, laundry, ironing', say: 'Greta says a sheet should be stiff enough to stand up on its own and soft enough to sleep in, and that it takes thirty years to learn both at once.' },
-          stove: { label: 'Her spirit stove', nouns: 'stove, spirit stove, kettle, methylated spirit', say: 'Greta says the spirit stove came with the car in 1894 and has boiled, by her count, a hundred and eighty thousand kettles. She does not let anyone else light it.' },
-          years: { label: 'Thirty years', nouns: 'thirty years, years, service, how long, career', say: 'Greta says thirty years is sixteen beds a night, both ways, three nights a week, and that she has never been to Seaholm in daylight.' },
-          cups: { label: 'Her cups', nouns: 'cups, teacups, sixteen cups, saucers', say: 'Greta says there is one cup for every door in C and D, and that she knows each one by its chips.' },
-          josef: { label: 'The photograph', nouns: 'josef, husband, ganger, photograph, young man', secret: 1, deflect: 'Greta says that is nobody’s business, and pours more tea than anyone needs.', say: 'Greta says Josef laid the track through the Fellgate cutting the year before they married, and that every time the train goes through it she puts her hand flat on the pantry wall.' }
+          starch: { label: 'Starching sheets', nouns: 'starch, sheets, linen, laundry, ironing', say: '@greta: A sheet should be stiff enough to stand up on its own and soft enough to sleep in. It takes thirty years to learn both at once.' },
+          stove: { label: 'Her spirit stove', nouns: 'stove, spirit stove, kettle, methylated spirit', say: '@greta: That stove came with the car in 1894. It’s boiled, by my count, a hundred and eighty thousand kettles. Nobody lights it but me.' },
+          years: { label: 'Thirty years', nouns: 'thirty years, years, service, how long, career', say: '@greta: Thirty years is sixteen beds a night, both ways, three nights a week. And I’ve never been to Seaholm in daylight.' },
+          cups: { label: 'Her cups', nouns: 'cups, teacups, sixteen cups, saucers', say: '@greta: One cup for every door in C and D. I know each one by its chips.' },
+          josef: { label: 'The photograph', nouns: 'josef, husband, ganger, photograph, young man', secret: 1, deflect: '@greta: That’s nobody’s business.\nShe pours more tea than anyone needs.', say: '@greta: Josef laid the track through the Fellgate cutting the year before we married. Every time the train goes through it, I put my hand flat on the pantry wall.' }
         }
       },
       ruth: {
@@ -943,32 +943,32 @@
         dislikes: 'tobacco smoke',
         smell: 'violet cachous, face powder and good wool',
         height: 'a head shorter than you, and upright as a pin',
-        self: 'Ruth says she is eighty, that she has ridden every last Friday for forty years, and that she has never yet been late for a train, or early.',
-        weather: 'Ruth says it sleeted like this in 1903, and the train was nine minutes late, and she wrote to the Company about it.',
+        self: '@ruth: I’m eighty. I’ve ridden every last Friday for forty years, and I have never yet been late for a train. Or early.',
+        weather: '@ruth: It sleeted like this in 1903, and the train was nine minutes late, and I wrote to the Company about it.',
         knows: {
-          viktor: 'Ruth says she remembers the director in short trousers, on his father’s footplate, frightened out of his wits and loving it.',
-          ilse: 'Ruth says she knew Ilse’s father, and that the girl has his chin, and his way of not letting go of things.',
-          arvid: 'Ruth says the driver waves to her at Corvane every last Friday, and that it is the high point of her month, and possibly his.',
-          anton: 'Ruth says the fireman is a nice boy who needs a peppermint and a wash.',
-          linnea: 'Ruth says the director’s secretary answers all her letters, beautifully typed, and never once agrees with her.',
-          casimir: 'Ruth says Casimir is the only steward who has ever kept her table for her without being told.',
-          moritz: 'Ruth says the young guard’s grandfather was a guard on this line, and a terrible flirt.',
-          greta: 'Ruth says Greta makes up her bed herself every last Friday and pretends she doesn’t.',
-          lotte: 'Ruth says the young schoolteacher has never seen the sea, which Ruth finds the most exciting thing she has heard all year.',
-          hugo: 'Ruth says the man in the fedora has very good manners and very watchful eyes, and that she has met his sort before, at race meetings.'
+          viktor: '@ruth: I remember the director in short trousers, on his father’s footplate, frightened out of his wits and loving it.',
+          ilse: '@ruth: I knew Ilse’s father. The girl has his chin, and his way of not letting go of things.',
+          arvid: '@ruth: The driver waves to me at Corvane every last Friday. It’s the high point of my month. And possibly of his.',
+          anton: '@ruth: The fireman is a nice boy who needs a peppermint and a wash.',
+          linnea: '@ruth: The director’s secretary answers all my letters, beautifully typed, and never once agrees with me.',
+          casimir: '@ruth: Casimir is the only steward who has ever kept my table for me without being told.',
+          moritz: '@ruth: The young guard’s grandfather was a guard on this line. And a terrible flirt.',
+          greta: '@ruth: Greta makes up my bed herself every last Friday, and pretends she doesn’t.',
+          lotte: '@ruth: The young schoolteacher has never seen the sea! It’s the most exciting thing I’ve heard all year.',
+          hugo: '@ruth: The man in the fedora has very good manners and very watchful eyes. I’ve met his sort before, my dear. At race meetings.'
         },
         gift: {
-          flower: { say: 'Ruth takes the flowers in both hands and holds them to her face a moment. She says nobody has given her flowers on this train in forty years.', att: 20 },
-          w_lounge_kid_glove: { say: 'Ruth gives a little cry and takes the glove. She says she had given it up for lost somewhere in the mountains.', att: 20 },
-          '*': { say: 'Ruth thanks you prettily and says you must keep it. She has too many things already.', att: 0, keep: false }
+          flower: { say: 'Ruth takes the flowers in both hands and holds them to her face a moment.\n@ruth: Nobody has given me flowers on this train in forty years.', att: 20 },
+          w_lounge_kid_glove: { say: 'Ruth gives a little cry and takes the glove.\n@ruth: I’d given it up for lost, somewhere in the mountains.', att: 20 },
+          '*': { say: 'Ruth thanks you prettily.\n@ruth: But you must keep it, my dear. I have too many things already.', att: 0, keep: false }
         },
-        react: { thank: 'Ruth inclines her head, feather and all.', hug: 'Ruth pats your cheek and says you are a dear, and much too familiar.' },
+        react: { thank: 'Ruth inclines her head, feather and all.', hug: 'Ruth pats your cheek.\n@ruth: You’re a dear. And much too familiar.' },
         topics: {
-          pearls: { label: 'Her pearls', nouns: 'pearls, necklace, string of pearls', say: 'Ruth touches her pearls and says they were a present, a long time ago, and have been on every one of her last Fridays.' },
-          collar: { label: 'Her fur collar', nouns: 'fur collar, collar, fur, coat, plum coat', say: 'Ruth says the coat is older than the director and the collar is older than the coat, and that both are perfectly good.' },
-          cachous: { label: 'Violet cachous', nouns: 'cachous, violets, sweets, violet', say: 'Ruth offers you a violet cachou from a little silver box. They taste like a flower would taste, if it had been to finishing school.' },
-          seaholm: { label: 'Seaholm on a Saturday', nouns: 'saturday, promenade, seaholm saturday, hotel', say: 'Ruth says she spends every last Saturday on the promenade at Seaholm, with a cup of chocolate and a bench and the sea, and then takes the train home. She has done it so long the bench has her shape.' },
-          age: { label: 'Her real age', nouns: 'age, how old, eighty, birthday', secret: 2, deflect: 'Ruth says a lady is the age she says she is, and that is eighty.', say: 'Ruth leans in and says she is eighty-three, and has been eighty for three years, and that if you tell anyone she will write to the Company about you.' }
+          pearls: { label: 'Her pearls', nouns: 'pearls, necklace, string of pearls', say: 'Ruth touches her pearls.\n@ruth: They were a present, a long time ago. They’ve been on every one of my last Fridays.' },
+          collar: { label: 'Her fur collar', nouns: 'fur collar, collar, fur, coat, plum coat', say: '@ruth: The coat is older than the director, and the collar is older than the coat, and both are perfectly good.' },
+          cachous: { label: 'Violet cachous', nouns: 'cachous, violets, sweets, violet', say: '@ruth: Have a violet cachou, my dear.\nShe offers you one from a little silver box. It tastes like a flower would taste, if it had been to finishing school.' },
+          seaholm: { label: 'Seaholm on a Saturday', nouns: 'saturday, promenade, seaholm saturday, hotel', say: '@ruth: I spend every last Saturday on the promenade at Seaholm, with a cup of chocolate and a bench and the sea, and then I take the train home. I’ve done it so long the bench has my shape.' },
+          age: { label: 'Her real age', nouns: 'age, how old, eighty, birthday', secret: 2, deflect: '@ruth: A lady is the age she says she is. And that is eighty.', say: 'Ruth leans in.\n@ruth: I’m eighty-three. I’ve been eighty for three years. And if you tell anyone, I shall write to the Company about you.' }
         }
       },
       lotte: {
@@ -978,32 +978,32 @@
         dislikes: 'spirits tobacco',
         smell: 'chalk dust, wet wool and pencil shavings',
         height: 'about your height, with a pencil in her hair that adds an inch',
-        self: 'Lotte says she teaches Class 3 at Ashby, twenty-two children, and that she has never been further from home than Tallow.',
-        weather: 'Lotte says the children asked her what weather the sea has. She told them she would find out.',
+        self: '@lotte: I teach Class 3 at Ashby. Twenty-two children. And I’ve never been further from home than Tallow!',
+        weather: '@lotte: The children asked me what weather the sea has. I told them I’d find out.',
         knows: {
-          viktor: 'Lotte says she does not know the director, but the children’s fathers mostly work for him, one way or another.',
-          ilse: 'Lotte says Ilse is the first person she has met tonight who did not ask her why a schoolteacher would travel alone.',
-          arvid: 'Lotte says the children wave to the engine every afternoon when it passes the school, and the driver always waves back.',
-          anton: 'Lotte says she saw the fireman at Tallow, and he had a smudge on his face that nobody had told him about, and she did not tell him either.',
-          linnea: 'Lotte says the director’s secretary has the most beautiful handwriting; she saw it on a luggage label and wanted to show it to the class.',
-          casimir: 'Lotte says the steward sent her a slice of pudding in the day coach and would not take any money for it.',
-          moritz: 'Lotte says the guard told her the sea would be on the left. She has been sitting on the left ever since.',
-          greta: 'Lotte says an attendant she has never met sent her a blanket, and she does not know how to thank her.',
-          ruth: 'Lotte says the old lady with the feather has told her everything there is to know about the sea, and none of it was helpful.',
-          hugo: 'Lotte says the man in the fedora looked at her paper gull as if it might be worth something.'
+          viktor: '@lotte: I don’t know the director. But the children’s fathers mostly work for him, one way or another.',
+          ilse: '@lotte: Ilse is the first person I’ve met tonight who didn’t ask me why a schoolteacher would travel alone.',
+          arvid: '@lotte: The children wave to the engine every afternoon when it passes the school, and the driver always waves back.',
+          anton: '@lotte: I saw the fireman at Tallow. He had a smudge on his face that nobody had told him about. I didn’t tell him either.',
+          linnea: '@lotte: The director’s secretary has the most beautiful handwriting! I saw it on a luggage label and wanted to show it to the class.',
+          casimir: '@lotte: The steward sent me a slice of pudding in the day coach and wouldn’t take any money for it.',
+          moritz: '@lotte: The guard told me the sea would be on the left. I’ve been sitting on the left ever since.',
+          greta: '@lotte: An attendant I’ve never met sent me a blanket. I don’t know how to thank her.',
+          ruth: '@lotte: The old lady with the feather has told me everything there is to know about the sea. None of it was helpful.',
+          hugo: '@lotte: The man in the fedora looked at my paper gull as if it might be worth something.'
         },
         gift: {
-          drawing: { say: 'Lotte takes the drawing and laughs out loud. She says it is Bertil’s, he must have tucked it in her bag, and she holds it to her chest a moment.', att: 20 },
-          keepsake: { say: 'Lotte holds it up to the light and says it is going in the class museum, on the windowsill, with the bird’s egg and the Roman coin that isn’t.', att: 20 },
-          '*': { say: 'Lotte thanks you, and says she will find a place for it, and finds one, which is back in your hand.', att: 0, keep: false }
+          drawing: { say: 'Lotte takes the drawing and laughs out loud.\n@lotte: It’s Bertil’s! He must have tucked it in my bag.\nShe holds it to her chest a moment.', att: 20 },
+          keepsake: { say: 'Lotte holds it up to the light.\n@lotte: This is going in the class museum, on the windowsill, with the bird’s egg and the Roman coin that isn’t.', att: 20 },
+          '*': { say: '@lotte: Thank you! I’ll find a place for it.\nShe finds one, which is back in your hand.', att: 0, keep: false }
         },
-        react: { thank: 'Lotte says you are very welcome, in her teacher’s voice, and then laughs at herself.', hug: 'Lotte hugs you back, hard, the way children hug.' },
+        react: { thank: '@lotte: You’re very welcome.\nIt comes out in her teacher’s voice, and she laughs at herself.', hug: 'Lotte hugs you back, hard, the way children hug.' },
         topics: {
-          gull: { label: 'Her paper gull', nouns: 'paper gull, gull, lapel, folded gull', say: 'Lotte says a boy called Bertil folded the paper gull for her and made her promise to show it the real ones.' },
-          ashby: { label: 'Ashby', nouns: 'ashby, village, schoolhouse, home', say: 'Lotte says Ashby is a mill, a chapel, a school and a railway halt, and the train is the most exciting thing that happens in it, twice a day.' },
-          pencil: { label: 'The pencil in her hair', nouns: 'pencil, hair, knot, bun', say: 'Lotte pats the pencil in her hair and says she has lost four pencils this week and found them all there.' },
-          cardigan: { label: 'Her cardigan', nouns: 'cardigan, knitting, wool, hand-knitted', say: 'Lotte says the cardigan was knitted by the whole of Class 3, a row each, which is why one sleeve is longer and the buttons are all different.' },
-          swim: { label: 'Swimming', nouns: 'swim, swimming, drown, deep water', secret: 2, deflect: 'Lotte says she will be quite all right, thank you, and looks out of the window.', say: 'Lotte says, very quietly, that she cannot swim, and that she is a little afraid of the sea, and that she has not told the children, and never will.' }
+          gull: { label: 'Her paper gull', nouns: 'paper gull, gull, lapel, folded gull', say: '@lotte: A boy called Bertil folded the paper gull for me, and made me promise to show it the real ones.' },
+          ashby: { label: 'Ashby', nouns: 'ashby, village, schoolhouse, home', say: '@lotte: Ashby is a mill, a chapel, a school and a railway halt. The train’s the most exciting thing that happens in it, twice a day.' },
+          pencil: { label: 'The pencil in her hair', nouns: 'pencil, hair, knot, bun', say: 'Lotte pats the pencil in her hair.\n@lotte: I’ve lost four pencils this week, and found them all there.' },
+          cardigan: { label: 'Her cardigan', nouns: 'cardigan, knitting, wool, hand-knitted', say: '@lotte: The whole of Class 3 knitted it, a row each. That’s why one sleeve is longer and the buttons are all different.' },
+          swim: { label: 'Swimming', nouns: 'swim, swimming, drown, deep water', secret: 2, deflect: '@lotte: I’ll be quite all right, thank you.\nShe looks out of the window.', say: 'Lotte’s voice goes very quiet.\n@lotte: I can’t swim. I’m a little afraid of the sea. I haven’t told the children, and I never will.' }
         }
       },
       hugo: {
@@ -1013,32 +1013,32 @@
         dislikes: 'food toy',
         smell: 'cigar smoke, bay rum and a camel-hair coat',
         height: 'a little taller than you',
-        self: 'Hugo says he is a man who travels, and that there is very little more to say about him than that, and that he would rather hear about you.',
-        weather: 'Hugo says he has seen worse weather in better places, and lights a cigar about it.',
+        self: '@hugo: I’m a man who travels. There is very little more to say about me than that. I would much rather hear about you.',
+        weather: '@hugo: I’ve seen worse weather in better places.\nHe lights a cigar about it.',
         knows: {
-          viktor: 'Hugo says the director is a charming man who remembers everyone’s name, and that in Hugo’s experience such men are worth remembering too.',
-          ilse: 'Hugo says the young lady with the satchel holds it like a winning hand.',
-          arvid: 'Hugo says the driver looked at him at Tallow as if he were a cow on the line.',
-          anton: 'Hugo says the fireman joined up his steam heat without a word, and that he gave the boy a cigar, which the boy seemed to find funny.',
-          linnea: 'Hugo says the director’s secretary is the most dangerous person on the train, because she reads everything.',
-          casimir: 'Hugo says the steward could not find him an oyster, but found him an excellent brandy, so he forgives the man.',
-          moritz: 'Hugo says the young guard is an honest boy, which is a rarer thing than you would think.',
-          greta: 'Hugo says he has not had the pleasure, and suspects he never will.',
-          ruth: 'Hugo says the old lady with the feather looks at him as if she has his number, and that she may well have.',
-          lotte: 'Hugo says the schoolteacher is the only person on the train who is actually enjoying herself, and he envies her.'
+          viktor: '@hugo: The director is a charming man who remembers everyone’s name. In my experience, such men are worth remembering too.',
+          ilse: '@hugo: The young lady with the satchel holds it like a winning hand.',
+          arvid: '@hugo: The driver looked at me at Tallow as if I were a cow on the line.',
+          anton: '@hugo: The fireman joined up my steam heat without a word. I gave the boy a cigar, which he seemed to find funny.',
+          linnea: '@hugo: The director’s secretary is the most dangerous person on this train. She reads everything.',
+          casimir: '@hugo: The steward couldn’t find me an oyster, but he found me an excellent brandy, so I forgive the man.',
+          moritz: '@hugo: The young guard is an honest boy. A rarer thing than you would think.',
+          greta: '@hugo: I haven’t had the pleasure. I suspect I never will.',
+          ruth: '@hugo: The old lady with the feather looks at me as if she has my number. She may well have.',
+          lotte: '@hugo: The schoolteacher is the only person on this train who is actually enjoying herself. I envy her.'
         },
         gift: {
-          cigar: { say: 'Hugo clips the cigar, lights it, and blows a perfect ring. He says you have more taste than he gave you credit for.', att: 12 },
-          spirits: { say: 'Hugo pours two fingers and lifts his glass to you. He says to the last train.', att: 12 },
+          cigar: { say: 'Hugo clips the cigar, lights it, and blows a perfect ring.\n@hugo: You have more taste than I gave you credit for.', att: 12 },
+          spirits: { say: 'Hugo pours two fingers and lifts his glass to you.\n@hugo: To the last train.', att: 12 },
           '*': { say: 'Hugo looks at it, then at you, and hands it back with an amused little bow.', att: 0, keep: false }
         },
         react: { thank: 'Hugo waves a hand, as if thanks were small change.', hug: 'Hugo steps neatly aside, the way a man does who has been hugged by the wrong people before.' },
         topics: {
-          cigars: { label: 'His cigars', nouns: 'cigars, cigar, havana, smoking', say: 'Hugo says he smokes one cigar a day and that it is usually this one, and offers you the box with the air of a man who knows you will say no.' },
-          patience: { label: 'Patience', nouns: 'patience, solitaire, game of patience', say: 'Hugo says patience is the only card game where you cannot lose to anyone but yourself, which is why he prefers it.' },
-          tiepin: { label: 'His tie pin', nouns: 'tie pin, pearl, tiepin', say: 'Hugo says the pearl is real, and so is the pin, and that one should always wear one real thing, so that people believe the rest.' },
-          travel: { label: 'Traveling', nouns: 'travel, traveling, trains, journeys, hotels', say: 'Hugo says he has been on every great train in the country and some of the small ones, and that the Aurelia has the best pudding and the worst heating of any of them.' },
-          cheat: { label: 'How he plays patience', nouns: 'cheat, cheating, cheats', secret: 1, deflect: 'Hugo says a gentleman never cheats at cards, and smiles in a way that settles nothing.', say: 'Hugo admits, with real pleasure, that he cheats at patience every single time, and that he has never once caught himself at it.' }
+          cigars: { label: 'His cigars', nouns: 'cigars, cigar, havana, smoking', say: '@hugo: I smoke one cigar a day, and it is usually this one.\nHe offers you the box with the air of a man who knows you will say no.' },
+          patience: { label: 'Patience', nouns: 'patience, solitaire, game of patience', say: '@hugo: Patience is the only card game where you cannot lose to anyone but yourself. Which is why I prefer it.' },
+          tiepin: { label: 'His tie pin', nouns: 'tie pin, pearl, tiepin', say: '@hugo: The pearl is real. So is the pin. One should always wear one real thing, so that people believe the rest.' },
+          travel: { label: 'Traveling', nouns: 'travel, traveling, trains, journeys, hotels', say: '@hugo: I’ve been on every great train in the country, and some of the small ones. The Aurelia has the best pudding and the worst heating of any of them.' },
+          cheat: { label: 'How he plays patience', nouns: 'cheat, cheating, cheats', secret: 1, deflect: '@hugo: A gentleman never cheats at cards.\nHe smiles in a way that settles nothing.', say: 'Hugo owns up with real pleasure.\n@hugo: I cheat at patience every single time. And I have never once caught myself at it.' }
         }
       }
     },

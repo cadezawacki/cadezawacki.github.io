@@ -1,8 +1,9 @@
 /* Every story's world file (keepers-world-<id>.js), held to the same bar.
  *   node keepers-worlds.test.js
  * The file is well formed, every thing in it can be looked at, touched and picked up without
- * a wrong word, every person the story has is filled in, and nothing in it is a spoken line
- * (recorded voices exist only for the stories' own lines: tools/keepers-vo/test.js). */
+ * a wrong word, every person the story has is filled in, and its people answer in their own
+ * words: a spoken line ("@who: …") stands at the start of a line and is one of the story's people
+ * (a recorded story has a clip for each of them: tools/keepers-vo/test.js). */
 'use strict';
 var fs = require('fs'), path = require('path');
 var E = require('./keepers-engine.js');
@@ -46,9 +47,12 @@ IDS.forEach(function (id) {
     var known = others.filter(function (o) { return p.knows && p.knows[o]; });
     ok(!others.length || known.length >= Math.min(others.length, 2), id + ': ' + nid + ' knows the others (' + known.length + ' of ' + others.length + ')');
   });
-  // nothing in it is a line of speech: those would play in silence beside the recorded ones
-  var src = fs.readFileSync(worldFile, 'utf8');
-  ok(!/['"`\n]\s*@[a-z_]+:\s/.test(src), id + ': no spoken (@who:) lines');
+  // its spoken lines are its people's, each on a line of its own, unquoted
+  var src = fs.readFileSync(worldFile, 'utf8'), bad = [];
+  (src.match(/@[a-z0-9_]+:[^\n'\\]*/g) || []).forEach(function (m) { var w = m.match(/^@([a-z0-9_]+):/)[1]; if (!STORY.npcs[w]) bad.push(m.slice(0, 40)); });
+  (src.match(/[^'n]\s*@[a-z0-9_]+:/g) || []).forEach(function (m) { bad.push('mid-line ' + m.trim().slice(0, 40)); });
+  (src.match(/@[a-z0-9_]+:\s*[“"]/g) || []).forEach(function (m) { bad.push('quoted ' + m); });
+  ok(!bad.length, id + ': spoken lines name the story’s people, open a line, and are not in quotes: ' + bad.slice(0, 3).join(' | '));
   // every thing can be looked at, touched, smelled and picked up
   var G = new E.Game(STORY, { debug: true, world: DATA }), W = G.world, st = G.story, n = 0, hidden = 0;
   Object.keys(STORY.rooms).forEach(function (rid) {

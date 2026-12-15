@@ -296,14 +296,148 @@ Before you do, look over your case board: you can tie two cards together with st
 === 1celnph1fl8e8f narrator
 [cozy, observant] A snug little box of a room by the stairs, with a hatch onto the landing, a wall of keys on hooks, a kettle of its own, and a dog basket the size of a rowboat. The porter’s desk faces the door. The front office is back east.
 
+=== 0qsjufp1r3yibb mabel
+[reading her own sign aloud, warm, brisk schoolteacher] THE LAMPLIGHT RULES. [short pause]
+{1.|One.} Two heads are better than one.
+{2.|Two.} Say what you see.
+{3.|Three.} Stuck? Ask for a hint. [kindly] There’s no shame in it.
+{4.|Four.} [a twinkle] Cake at ten o’clock sharp.
+
+=== 0p3y1xi19v4j5e mabel
+[reading her own sign aloud, warm, welcoming] WELCOME, PARTNERS. [short pause] [brisk schoolteacher] THE LAMPLIGHT RULES. [short pause]
+{1.|One.} Two heads are better than one.
+{2.|Two.} Say what you see.
+{3.|Three.} Stuck? Ask for a hint. [kindly] There’s no shame in it.
+{4.|Four.} [a twinkle] Cake at ten o’clock sharp.
+
+=== 1eb09sl0rzlvg3 gus
+[gruff, slow, reading his own rota aloud, deadpan] {8.00|Eight o’clock} — LOCK STREET DOOR.
+{9.00|Nine o’clock} — WALK BISCUIT.
+{9.40|Nine forty} — KITCHENETTE. [lowered, very serious] URGENT CAKE BUSINESS.
+{10.00|Ten o’clock} — [a reluctant, fond grumble] CAKE!!! [dry] {(Mabel)|Signed, Mabel.}
+
+=== 0y0weo105ut219 narrator
+[warm, observant, a dry twinkle] A big green umbrella with a duck’s-head handle, dripping steadily onto everything. [short pause] A paper tag on the strap: [reading] {FOUND ON THE NUMBER 9 TRAM — TUESDAY|Found on the number nine tram — Tuesday}.
+
+=== 17s7e020a1ctna narrator
+[reading, fond] Thinking of you on your big night. Mind the cake. Love, Aunt Peg.
+
+=== 1u4puvu0uojzy0 narrator
+[warm, dry] There is a small goat drawn under the name.
+
+=== 17klfwv0z3sblf narrator
+[warm, dry] A brown-paper parcel the size of a loaf, tied with string that has mostly given up. The label, in green ink: [reading] {FOR THE NEW PARTNERS — WITH LOVE, M.|For the new partners — with love, M.}
+
+=== 1q60r4c0ntwekc narrator
+[dry, rueful] Mabel’s good blue plate, with a willow pattern round the rim. Not a slice of cake left on it — just a scatter of crumbs, and a glitter of yellow lemon sugar.
+
+=== 0futs1l03xffs7 narrator
+[reading, deadpan] And at the bottom, underlined TWICE: “Cold cupboard: new code {3-1-4|three, one, four}. {DON’T TELL BISCUIT|Don’t tell Biscuit}.”
+
+=== 0u8pbid1769dad narrator
+[warm, admiring] Three layers of lemon drizzle — perfect, entire, untouched — crusted with yellow sugar. Propped against it, a note in Gus’s capitals: [reading] {SAFE FROM BISCUIT|Safe from Biscuit}. {AND BISCUIT SAFE FROM THE YARD|And Biscuit safe from the yard}. — G.
+
 === 0rc8jl71tyxrad mabel
 [elderly, firm, teasing] Not until the case is closed!
+
+=== 0fd1bw31qsh0bz narrator
+[cozy, calm] A long wooden counter, worn pale where forty years of elbows have leaned on it.
+
+=== 013yq9u0rmujmc narrator
+[warm, dry] Mabel’s desk: a landslide of paper, three pens, a cold cup of tea and a green lamp. The top drawer sticks.
+
+=== 1vhf8d0176gow6 narrator
+[cozy, calm] The drawer hangs open: pencil stubs, rubber bands, a tin of mints.
+
+=== 0fbckix19um1ex narrator
+[warm, dry] The top drawer of Mabel’s desk. It sticks.
+
+=== 1c50k7g0bdbyp4 narrator
+[dry, amused] A brass umbrella stand shaped like an elephant’s foot. Empty, and slightly alarming.
+
+=== 1sn2dtr0ha3cl1 narrator
+[warm, dry] A brass bell for service. {PLEASE RING|Please ring}, says a card. So you could.
 
 === 17rrcgm0yn0occ narrator
 [dry, amused] Ding!
 
 === 1fvq71y14ilsog mabel
 [elderly, warm] Yes, dear?
+
+=== 1p34a6205h3b9y narrator
+[cozy, calm] A long table scarred with forty years of string-cutting. Parcels, labels, a ball of twine.
+
+=== 1cm0b1v1sn94el narrator
+[warm, amused] A wall of little wooden boxes with names on them: {MABEL, GUS, BISCUIT|Mabel, Gus, Biscuit} — empty but for a rubber ball — and two new ones, freshly lettered: you and your partner.
+
+=== 1q2m0l318y7fbh narrator
+[warm, amused] A wall of little wooden boxes with names on them: {MABEL, GUS, BISCUIT|Mabel, Gus, Biscuit} — empty but for a rubber ball — and two new ones, freshly lettered: your partner and you.
+
+=== 0trnngz1sp99lr narrator
+[warm, dry] The evening post, waiting to be sorted. Not tonight’s job.
+
+=== 1jaexm00e8bhac narrator
+[cozy, soft] A brown radio the size of a loaf, playing dance music very quietly.
+
+=== 0803apg1ymb4s4 narrator
+[dry, amused] The old dresser, back in its own pale patch on the wallpaper, every cup still rattling faintly with the indignity of it.
+
+=== 0e31s191dl65o5 narrator
+[calm, curious] A tall old dresser crowded with cups and jugs. It stands a good foot to the left of a pale patch on the wallpaper, where it has plainly stood for thirty years — and behind its edge you can see the corner of a little door, with a brass lock. It’s far too heavy for one person.
+
+=== 0hsgthf16yza7x narrator
+[calm, curious] A tall old dresser crowded with cups and jugs. It stands a little crooked — a good foot to the left of a pale patch on the wallpaper, where it has plainly stood for thirty years.
+
+=== 0s2bre613qoj52 narrator
+[curious, dry] Only the corner of a little door shows behind the dresser. The dresser’s in the way.
+
+=== 0dn5cvj1acxwkp narrator
+[calm, quiet] The cold cupboard stands open, breathing out cold air.
+
+=== 1fnhyeu1jdoorq narrator
+[lightly intrigued] A little door in the wall, with a brass lock: three number wheels.
+
+=== 0pogcei07wk0ws narrator
+[cozy, wry] A dented kettle on a gas ring, muttering to itself. Mabel will make the tea; Mabel ALWAYS makes the tea.
+
+=== 127bn3e1dr8l00 narrator
+[quiet, cozy] Rain, running down the glass. Below, the wet roofs of the city and a tram going home.
+
+=== 141pk3d1nf8ue9 narrator
+[cozy, calm] A cork board by the stair. Pinned to it: the night rota.
+
+=== 0i40gok1gh76a4 narrator
+[cozy, calm] Forty years of box files, labeled in Mabel’s green ink: [reading] {CASES|Cases}, {1985–1986|nineteen eighty-five to eighty-six}. {CASES|Cases}, {1987|nineteen eighty-seven}. {LOST PROPERTY|Lost property} — {UMBRELLAS|umbrellas} — {1987–2004|nineteen eighty-seven to two thousand and four}.
+
+=== 1lvbk4a0s3s872 narrator
+[dry, amused] The skylight leaks, steadily, into a bucket that was full some time ago.
+
+=== 0h4tszg199tima narrator
+[warm, dry] Forty keys on forty hooks, each with a paper label in Gus’s capitals. None of them says CAKE.
+
+=== 18qv4t21h1bw04 narrator
+[warm, dry] A dog basket the size of a rowboat, lined with an old coat. Dog hair. No crumbs.
+
+=== 0xvhkgz1pmaf6r narrator
+[warm, dry] Gus’s desk: a ledger, a pencil behind nothing, a mug that says {WORLD’S OKAYEST PORTER|World’s OKAYEST porter} — [pointed] and on the blotter, a little glitter of yellow sugar.
+
+=== 09nwqsd1m4yv37 narrator
+[warm, dry] Gus’s desk: a ledger, a pencil, and a mug that says {WORLD’S OKAYEST PORTER|World’s OKAYEST porter}.
+
+=== 0zwtjdy1jit1n8 narrator
+[warm, fond] A small, square woman of seventy in a cardigan with every pocket full, her reading glasses pushed up into a cloud of white hair. She has trained more partners than she can count, and still remembers all their names.
+
+=== 0subwgc0l5hdd6 narrator
+[warm, fond] A big, slow, gentle man in a porter’s gray coat with brass buttons, his cap pushed back, and a mustache like a scrubbing brush. [knowing] There’s a glitter of yellow sugar on his right cuff, and he knows you’ve seen it.
+
+=== 1jnj9kp0gm8g4t narrator
+[warm, fond] A big, slow, gentle man in a porter’s gray coat with brass buttons, his cap pushed back, and a mustache like a scrubbing brush. [knowing] He keeps his hands folded in his lap, cuffs out of sight.
+
+=== 11oqkvi0k38tt6 narrator
+[fond, amused] A large, patient, sand-colored dog with a gray muzzle and eyebrows that do a great deal of work. Not a speck of sugar on his whiskers. He is sitting in front of the dresser, staring at it very hard, nose going.
+
+=== 0niv05h096l0rh narrator
+[fond, amused] A large, patient, sand-colored dog of no particular kind, with a gray muzzle and eyebrows that do a great deal of work. You check his whiskers: not a speck of sugar. [deadpan] You check twice.
 
 === 1kdlzew0a2sxw4 mabel
 [elderly, fond] Off you go, then. Come back and tell me about your first real case.
@@ -638,25 +772,3 @@ Now your partner asks him again. [dry, amused] He knows he’s been caught.
 
 === 0pg4f7h1lded8r narrator
 [warm narration, gently comic] Mabel cuts the first slice, thick as a doorstep, and presents it to Gus with great ceremony. [quoting, grand] “For services to cake,” [warm narration] she says, [quoting, grand] “and to dogs.” [warm, fond] Gus goes pink to the ears and eats it in four bites. [contented, dry twinkle] Then everybody has some, and nobody says anything for a while, because the cake is extremely good.
-
-# What is written on things, read in the writer’s own voice once you have heard them speak.
-
-=== 0qsjufp1r3yibb mabel
-[reading her own sign aloud, warm, brisk schoolteacher] THE LAMPLIGHT RULES. [short pause]
-{1.|One.} Two heads are better than one.
-{2.|Two.} Say what you see.
-{3.|Three.} Stuck? Ask for a hint. [kindly] There’s no shame in it.
-{4.|Four.} [a twinkle] Cake at ten o’clock sharp.
-
-=== 0p3y1xi19v4j5e mabel
-[reading her own sign aloud, warm, welcoming] WELCOME, PARTNERS. [short pause] [brisk schoolteacher] THE LAMPLIGHT RULES. [short pause]
-{1.|One.} Two heads are better than one.
-{2.|Two.} Say what you see.
-{3.|Three.} Stuck? Ask for a hint. [kindly] There’s no shame in it.
-{4.|Four.} [a twinkle] Cake at ten o’clock sharp.
-
-=== 1eb09sl0rzlvg3 gus
-[gruff, slow, reading his own rota aloud, deadpan] {8.00|Eight o’clock} — LOCK STREET DOOR.
-{9.00|Nine o’clock} — WALK BISCUIT.
-{9.40|Nine forty} — KITCHENETTE. [lowered, very serious] URGENT CAKE BUSINESS.
-{10.00|Ten o’clock} — [a reluctant, fond grumble] CAKE!!! [dry] {(Mabel)|Signed, Mabel.}

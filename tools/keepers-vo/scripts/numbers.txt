@@ -229,11 +229,369 @@ The timer on the tape deck stands at eighteen minutes to three. [pause] [lower, 
 === 0cnfs9c1aiuv42 narrator
 [quiet, measured narration] Four walls and no roof: a chapel left to the weather a hundred years ago. Grass grows in the aisle. The altar is a single slab of stone with a candle stub on it, and before it stands a kitchen chair where someone has sat, often, for a long time. Through the empty east window, the sea. The bog is west; the village southwest; a path runs north to the Drowned Harbor.
 
+=== 1hd2wlq0gvyxt4 halvard
+[gruff, flat, a warning he painted himself] OLD HARBOR BAR — SHOAL BOATS ONLY — FROM {20 MIN|twenty minutes} BEFORE HIGH WATER TO {40|forty} AFTER. [hard pause] NOT OTHERWISE. [heavy, final] NOT EVER.
+
+=== 0ku5m5i0vrg24s narrator
+[reading, official] {THE DIRECTORATE — RELIEF ORDERS.|The Directorate — Relief Orders.}
+“Proceed to Hydrographic Relay Station {4|Four}, Skarth, and relieve the operator, R. Aske, whose tour ends {19 December|the nineteenth of December}. R. Aske has missed every sked since {0800|zero eight hundred} on {15 December|the fifteenth of December}. Ascertain his whereabouts.
+Maintain the {0300|zero three hundred} schedule on {4625 kHz|forty-six twenty-five kilohertz} without fail. Read the station log. Report at the {0800|zero eight hundred} sked.
+An emergency pad, {4-R|four R}, is issued herewith under seal, the twin of the operator’s. Open on instruction, or on loss of the operator.
+Do not discuss the station with the islanders. The supply boat returns on {2 January|the second of January}.”
+
+=== 1vilobe1k6c0re narrator
+[quiet, observant] Rune Aske’s spare keys on a ring of brass wire, each with a card tag in a square hand: {COTTAGE.|Cottage.} {BUNKER|Bunker} — the big one, steel. {ENGINE.|Engine.} And a small brass one: {MET HUT.|Met Hut.} [lower] Halvard pressed them into your hand in the boat. “He leaves his spare set with me,” he said, and then, after a long time: “He’s not been seen since Saturday.”
+
+=== 1lshiwg02trs8s narrator
+[reading, slow, even] {26415|two six four one five}. {87592|eight seven five nine two}. {60950|six zero nine five zero}. {20288|two zero two eight eight}. {37975|three seven nine seven five}. {24942|two four nine four two}. {54513|five four five one three}. {86307|eight six three zero seven}.
+
+=== 181xqky1yt3nlk narrator
+[quiet, observant] And under them, the method, in the Directorate’s flat capitals: [reading, flat] “{TO READ: TAKE THE KEY FROM THE MESSAGE, DIGIT BY DIGIT, WITHOUT BORROWING|To read: take the key from the message, digit by digit, without borrowing} ({3 − 7 = 6|three minus seven is six}). {READ THE RESULT IN PAIRS: 01 = A, 02 = B … 26 = Z. BURN AFTER USE.|Read the result in pairs: zero one is ay, zero two is B … two six is Z. Burn after use.}”
+
+=== 0835syv1i4iwfb narrator
+[quiet, observant] A flat envelope of gray card, sealed with the Directorate’s gray wafer and stamped: {EMERGENCY PAD 4-R. TWIN HELD BY THE OPERATOR. OPEN ON INSTRUCTION OR ON LOSS OF THE OPERATOR.|Emergency pad four R. Twin held by the operator. Open on instruction, or on loss of the operator.}
+
+=== 0qigpja015zcyk narrator
+[quiet, observant] A heavy rubber flashlight, Directorate issue, with a fresh battery and a beam like a white stick.
+
+=== 1qpuu251ji07np narrator
+[reading the note, plain] Welcome to Skarth. Three things.
+{1.|One.} The monitor receiver reads fifteen high. Whatever frequency you want, set it fifteen above. I have been meaning to have it seen to for six years.
+{2.|Two.} The generator is an old lady and likes to be asked properly: feed her, prime her, ease her, swing her, drop her, wake her, give her the house. In that order, or she sulks.
+{3.|Three.} Be kind to Tova Rask. She is eight, and she draws the mast, and she is cleverer than the rest of us put together.
+The log is on the desk in the hall. Read it. — R. A.
+
+=== 1iyimm00bratng narrator
+[quiet, observant] Under the initials, in other ink, as if added later and in a hurry: [reading, low] “Don’t trust what answers.”
+
+=== 0t801ko0321kuc narrator
+[quiet, observant] A file card in Rune’s hand, headed {T.’S WEATHER LETTERS — OUR SECRET.|T.’s Weather Letters — our secret.} Twenty-six little pictures in four rows, a letter under each: a raindrop for {A|/ˈeɪ/}, two drops for B, three for C, a cloud for D, a cloud with a drop for E, and so on — a sun for J, a crescent moon for L, a star for N, a rainbow for O, a snowflake for R, a lightning bolt for S, an umbrella for T, hail for U, waves for W, a sunset for Z.
+
+=== 0cqv3ha1ok51jm narrator
+[quiet, uneasy] After that, nothing. [short pause] Flicking back, the ANSWERS begin in October, every few nights. Before October there are none in twelve years.
+
+=== 0xcyp0h175t0w7 narrator
+[quiet, observant] Tova’s drawing: the mast in black and red, very tall, and the bog in brown, and along the bottom her row of little weather pictures. You can read them now. They say: [reading, slow] {WEATHER HOUSE.|Weather house.} [measured] On the other side of the sheet, typed, rows of five-figure groups.
+
+=== 1rk0d581w6kz4i narrator
+[quiet, observant] A crayon drawing on the back of a {WEATHER FORM 3|Weather Form Three}: the mast in black and red, enormously tall, and the bog in brown at its foot. Along the bottom, carefully, in a row, a line of little weather pictures — waves, clouds, a raindrop, an umbrella, a snowflake, a rainbow, a lightning bolt — with a gap in the middle, like two words.
+You turn it over. The front of the sheet is typed, edge to edge, in rows of five-figure groups. One edge is torn, raggedly.
+
+=== 1djm3a70i19sxf narrator
+[quiet, observant] A thin booklet of sheets cut down from the gray pads of {WEATHER FORM 3|Weather Form Three} — the printed boxes for wind and pressure still show on the backs — and on the fronts, in rows, typed five-figure groups. A one-time pad, home-made. Eleven sheets used and torn out to the stub. One sheet torn out of the middle, raggedly, by a smaller, clumsier hand. The next unused sheet begins: [reading, even] {73190|seven three one nine zero}. {46285|four six two eight five}. {17360|one seven three six zero}. {94257|nine four two five seven}.
+[pause] [low, certain] You lay Tova’s drawing against the stub of the missing sheet. The torn edges fit like a key in a lock. The proof has been in a child’s crayon drawing all along: on the back of the one sheet that could convict its owner.
+
+=== 0ayscqe1ve5ukc narrator
+[quiet, observant] A thin booklet of sheets cut down from the gray pads of {WEATHER FORM 3|Weather Form Three} — the printed boxes for wind and pressure still show on the backs — and on the fronts, in rows, typed five-figure groups. A one-time pad, home-made. Eleven sheets used and torn out to the stub. One sheet torn out of the middle, raggedly, by a smaller, clumsier hand. The next unused sheet begins: [reading, even] {73190|seven three one nine zero}. {46285|four six two eight five}. {17360|one seven three six zero}. {94257|nine four two five seven}.
+
+=== 1huggt31otz2vf narrator
+[quiet, observant] A toggle of brown horn the length of your finger, on a loop of hemp cord snapped off short. Off a duffel coat. [lower, pointed] Rune’s own toggles are all on his coat. He tore this one off someone else’s.
+
+=== 1srmlmj0zj76ml narrator
+[slow, thoughtful] You think of the three marks on the plotting board.
+
 === 10u6xkh0gvib2b narrator
 [quiet, measured narration] You unpin the tide table.
 
 === 05ey9q81wdexmy halvard
 [gruff, offhand] Take it. I know them by heart.
+
+=== 0ixdg760pwnovc narrator
+[quiet, dry] A square bottle of clear spirit, with a label in the Federation tongue: a black ship and a running wolf. Unstamped, untaxed and unlawful. There are eleven more just like it under Halvard’s nets.
+
+=== 09rn6mw1m9f054 narrator
+[reading the letter, plain] Dear Eddi, I am well. They let us write once a month now. Do what they ask and I will be home by summer. They promise it. Your brother, {A|/ˈeɪ/}.
+
+=== 0ou1cx60nllduk narrator
+[quiet, observant] Folded inside, a photograph: a young man with Edda’s eyes, squinting into sun, a camera round his neck. On the back, in her hand: [softly] {ARON. 1970.|Aron. Nineteen seventy.} [short pause] {BEFORE.|Before.}
+
+=== 0xuv4ae1bnb7xs narrator
+[low, observant] A brass buckle from a satchel strap, blackened by fire. Stamped into the tongue: R. A.
+
+=== 0s9jic007qgfrm narrator
+[quiet, observant] The Sula: thirty feet of tarred planking and a diesel that coughs, painted blue a long time ago. Her name is lettered on the bow in a child’s hand: {SULA.|Sula.} Tova did that, you’d guess.
+
+=== 1wxflwp0r2d6a1 narrator
+[quiet, uneasy] The sea, gray to the edge of the world. Somewhere out there, past the curve of it, is the Federation. On clear nights, Halvard said in the boat, you can see their lights.
+
+=== 0mn5r780trl4r4 narrator
+[quiet, observant] Nets hung to dry on poles, stiff with salt, mended with every color of twine.
+
+=== 180gacg1sm3bak narrator
+[quiet, observant] On the doorstep of the blue door, in white chalk, a drawing of the mast: very tall, every red lamp marked with a red stub of crayon, and at the foot of it, small, a stick figure with its arms out. [lower, uneasy] Not waving. Reaching.
+
+=== 1t45qpu1tsuceg narrator
+[quiet, observant] Dozens of drawings, every one of them the mast: in sun, in snow, at night with its red lamps, with gulls, with the dome beside it like an egg. [slower, uneasy] The newest, at the end of the row, is different. Black crayon pressed so hard it shines: the mast, and below it a sheet of black water, and under the water a man lying on his back with one hand up. In the corner, in Halvard’s careful capitals: {TOVA — FRI 13 DEC.|Tova — Friday the thirteenth of December.}
+[pause] [low] The day before the storm.
+
+=== 1wh99v20sgilve narrator
+[quiet, observant] Dozens of drawings, every one of them the mast: in sun, in snow, at night with its red lamps, with gulls, with the dome beside it like an egg. Some are dated in Halvard’s careful capitals. They go back years. She has drawn it every single day.
+
+=== 142fvk31tftiqt narrator
+[quiet, warm] A peat stove, burning low and sweet.
+
+=== 0u355b40d8r4kg narrator
+[observant, dry] A battered marine set that can listen on the fishing bands and the coastguard and, if you know where, on {4625|forty-six twenty-five}. Halvard knows where.
+
+=== 193lv8o15k8v88 narrator
+[quiet, curious] A heap of nets in the corner, waiting for mending. They sit oddly, humped over something square.
+
+=== 0mq8guj1cca45z narrator
+[quiet, observant] A little carved house with two doors and a painted roof: a woman with an umbrella comes out for rain, a man with a pipe for fair, swung on a twist of gut that tightens in the damp. [lower, intent] You look at its base. Now that you know what you’re looking for, it’s a separate piece, a fraction proud of the rest.
+
+=== 1ceihpg0clbt9q narrator
+[quiet, observant] A little carved house with two doors and a painted roof: a woman with an umbrella comes out for rain, a man with a pipe for fair, swung on a twist of gut that tightens in the damp. [dry] The woman is out. She is nearly always out on Skarth.
+
+=== 0uh5qjc0veby8u narrator
+[quiet, gentle] A broad man in a fisherman’s sweater, laughing at whoever held the camera. In one he holds up a fish as long as his arm. In the last, he stands on the jetty with a young Dagny, both squinting into wind. Written under it: L. & D., {1955|nineteen fifty-five}.
+
+=== 06u1rdj0y7vtcd narrator
+[quiet, observant] A kitchen wireless with a cracked dial, the pointer parked at {4625|forty-six twenty-five}.
+
+=== 0ifped41otcwic narrator
+[quiet, measured] A kerosene mantle inside a lens of stepped glass rings as tall as you, turning on clockwork that Dagny winds every four hours. When the station goes dark, this doesn’t.
+
+=== 11zf40o0g5wnss narrator
+[hushed, observant] Every light on the island, laid out on the dark: the mast’s red lamps; the dome, lit from within; the weather station on the high ground; three windows in the village; the candle in the chapel ruin, if there is one tonight. [quietly pointed] Anybody walking about with a lamp, from up here, would be as plain as a moving star.
+
+=== 1mou6071xc2amz narrator
+[quiet, observant] The whole of Skarth, laid out: the village, the bog, the mast and the dome, the weather station on the high ground, and at the north end the bay of the Drowned Harbor with its bar of white water. From up here, nothing on the island could move without your seeing it.
+
+=== 1gr8szm1nzvfty narrator
+[quiet, observant] A hard chair facing inland, with a cushion worn thin. Beside it on the floor, a ledger, a pencil and a pair of field glasses. [quietly pointed] Dagny watches the island, not the sea.
+
+=== 13dlnv21tgc5dk narrator
+[quiet, observant] Rune’s desk under the window: blotter, pipe rack, a photograph of nobody you know, and a drawer.
+
+=== 0sxw9jw03669a6 narrator
+[quiet, observant] The drawer stands open: pencils, pipe cleaners, string.
+
+=== 0sf32261bnvo4c narrator
+[observant, dry] A shallow desk drawer. It sticks.
+
+=== 1fzinqa10hetus narrator
+[quiet, observant] The game half played. [slower, uneasy] Something is different from last night, and it takes you a long moment to see it: [short pause] the black knight has moved. You are sure of it. You have Rune’s spare keys. Nobody else has a key to this cottage — nobody but whoever has Rune’s own.
+
+=== 0io1b2z1fwawy3 narrator
+[observant, dry] A narrow bunk with the blankets tucked in tight, military fashion. Under the pillow, nothing. You checked.
+
+=== 0pe2q6a1ua71te narrator
+[quiet, warm] The stove, lit now, ticking as it warms.
+
+=== 13de89y17ugvv0 narrator
+[quiet, somber] A black iron stove, cold for days.
+
+=== 00z46qr168glu1 narrator
+[low, tense] The mast in the storm, dead and dark, every red lamp out, the scorch of the strike black down one leg. It still hums. The wind plays it whether the station lives or not.
+
+=== 1pzg87i1to9mm6 narrator
+[quiet, a little awed] Three hundred feet of gray steel lattice, red lamps at every joint, fading up into the low cloud. Every night at three it throws a woman’s voice out over a thousand miles of sea.
+
+=== 050b26715p01rb narrator
+[quiet, uneasy] Steel cables as thick as your thumb, running down from the mast to concrete anchors in the grass. The wind plays them. One long note, never changing, that you will hear in your sleep.
+
+=== 0c4xytq1h22r26 narrator
+[quiet, observant] A steel door in the concrete at the mast’s foot, standing open on a stair going down.
+
+=== 0lqlp6l1g9wmkd narrator
+[quiet, observant] A steel door in the concrete hump at the mast’s foot, painted gray, with a big lock and a stenciled warning: {HIGH VOLTAGE. NO ADMITTANCE.|High voltage. No admittance.}
+
+=== 0qks8nz1t1b5t7 narrator
+[quiet, uneasy] The square iron hatch by the east anchor stands open, and a smell of diesel and old incense comes up out of it.
+
+=== 1j4021t0zrmm1f narrator
+[quiet, observant] A square iron hatch in the grass by the east anchor, with a ring handle: the far end of the cable tunnel from the engine room. [quietly pointed] The grass round it is trodden flat.
+
+=== 0patkqv1o7re9n narrator
+[low, flat, uneasy] Dead cabinets, cooling. Without them there is no voice at three.
+
+=== 1q9e6l61qirx6w narrator
+[quiet, measured] Gray steel cabinets, warm to the touch, glowing orange through their vents: twenty kilowatts, waiting all day for three minutes at three in the morning.
+
+=== 1ad9ux60jay08a narrator
+[quiet, observant] {Reel 13|Reel thirteen}, wound on a little further: {STATION 4 — SCHED — 15–21 DEC|Station Four — sked — fifteenth to twenty-first December}, on a typed strip. Near the end of last night’s portion you can see it plainly now: a splice, the tape cut and joined on the diagonal, neat as surgery, with a hair of white leader. [low, certain] Rune’s work. Tonight’s is the last night on the reel.
+
+=== 00ekjwj1qezuo7 narrator
+[quiet, observant] A tape deck with reels as big as dinner plates, slaved to a clock timer. {Reel 13|Reel thirteen} is laced: {STATION 4 — SCHED — 15–21 DEC|Station Four — sked — fifteenth to twenty-first December}, on a typed strip. Every night at two minutes to three the timer wakes it; it plays its night’s portion into the transmitter, and stops.
+
+=== 198ae6h1enkyux narrator
+[observant, dry] The gray monitor receiver, its four drum dials set at {4640|forty-six forty} — which, thanks to six years of Rune meaning to have it seen to, is really {4625|forty-six twenty-five}.
+
+=== 16wb0iy1axgx8y narrator
+[quiet, observant] A gray monitor receiver with four drum dials for the frequency, in kilohertz, and a needle that jumps when something is there. It lets the station hear itself, and anything else on its frequency. The dials are wherever Rune left them.
+
+=== 0l9enni1vhk4rs narrator
+[quiet, somber] Heavy headphones with cracked leather pads, worn into the shape of Rune’s head.
+
+=== 1d9qnwm1i3dbxi narrator
+[quiet, observant] The steel desk: the receiver, the headphones, a pencil. [lower] Where the logbook lay, a clean rectangle in the dust.
+
+=== 17q0bdo07b9ggi narrator
+[quiet, observant] The operator’s steel desk: the receiver, the headphones, a pencil on a string, and the station logbook.
+
+=== 0tjdytq033526y narrator
+[low, hushed] Stopped at nineteen minutes past two.
+
+=== 0l5gvmv095smq1 narrator
+[observant, dry] A station clock with a red second hand that sweeps without ticking. It is the only clock on Skarth that’s right.
+
+=== 0j73kk70rb7f9r narrator
+[hushed, tense] Warm air coming up through the steel grille — and with it, from the engine room below, the sound of someone weeping. Then a scrape, and a gasp, [slowly] and quiet.
+
+=== 0o48amr0c0kof5 narrator
+[quiet, observant] A steel grille in the floor, breathing up warm air and the thud of the generator from the engine room below.
+
+=== 162dcfs1b60x4e narrator
+[quiet, practical] The big green diesel, silent. It needs starting by hand: there’s a crank, a decompression lever, a priming pump, a fuel cock. And a panel.
+
+=== 0mu8hbe0zhqnxg narrator
+[quiet, observant] A big green diesel on a concrete bed, thudding steadily. A brass plate: {1951|nineteen fifty-one}, [softer] the year the voice died. She has run every night since.
+
+=== 03742qr0xfdnuz narrator
+[quiet, observant] A wall of dead needles and switches: {FUEL, PRIME, DECOMP., FIELD, CHANGEOVER — STATION/ISLAND.|Fuel, prime, decomp, field, changeover — station, island.} Somebody has chalked along the top of it, a long time ago: [reading, slow] {FEED · PRIME · EASE · SWING · DROP · WAKE · HOUSE.|Feed. Prime. Ease. Swing. Drop. Wake. House.}
+
+=== 04nn9gd1fsqsrb narrator
+[quiet, observant] Needles steady in their dials. Chalked along the top, a long time ago: [reading, slow] {FEED · PRIME · EASE · SWING · DROP · WAKE · HOUSE.|Feed. Prime. Ease. Swing. Drop. Wake. House.}
+
+=== 0v5jqqr1t4qj6r narrator
+[hushed, tense] The little iron door of the cable tunnel stands open. Down the crawlway, going away, a scrape and a gasp and the bob of a lantern, far off, toward the mast.
+
+=== 0ew3e250wlztnr narrator
+[quiet, observant] A small iron door at knee height. Beyond it, a concrete crawlway with the feeder cables on brackets, running out under the field eighty yards to the foot of the mast. [lower, uneasy] The dust on its floor is scuffed smooth, as if something crawls along it often.
+
+=== 0m7fm9t1rh4qjf narrator
+[quiet, wistful] Two fuel tanks with sight glasses, both half full. Enough until spring, Rune would have said.
+
+=== 037pias1tmtzd6 narrator
+[low, somber] The old cutting, black and still again. You don’t look at it for long.
+
+=== 1d75h3b11627mp narrator
+[quiet, uneasy] An old peat cutting, a trench as deep as a man and full to the brim with black water so still it holds the sky. The edges are soft and overhung. You step back from it without meaning to.
+
+=== 0w3vs690uy2im5 narrator
+[quiet, absorbed] A round green screen. The sweep goes round, and the island lights up under it in a smear of green, and the skerries, and far out, a ship or two, and fades, and lights up again.
+
+=== 184l0c30n9w5xj narrator
+[hushed, intent] In the flashlight’s glancing beam, the ghosts are still there under the clean marks: on the bearing of the Drowned Harbor, {02.10 — 7½ mi|zero two ten — seven and a half miles}; {02.20 — 6 mi|zero two twenty — six miles}; {02.30 — 4½ mi|zero two thirty — four and a half miles}. [low] Then nothing, until the morning.
+
+=== 18zs3n91v73epz narrator
+[reading, even] {02.10 — 7½ mi.|Zero two ten — seven and a half miles.} {02.20 — 6 mi.|Zero two twenty — six miles.} {02.30 — 4½ mi.|Zero two thirty — four and a half miles.}
+[low, intent] After that, nothing on that bearing until {09.00|zero nine hundred} on the fifteenth. Something was coming in toward the old harbor on the storm night, steady as a clock, [slower] and at half past two the radar went blind.
+
+=== 00zktky08enl0o narrator
+[hushed, uneasy] Behind you, the scanner thrums round. When you turn, Edda Varn is bent over her log at the console, writing very neatly, and does not look up.
+
+=== 1xknxdc15x12nm narrator
+[quiet, observant] A big board of frosted glass, ruled with range rings and bearings, wiped clean. A grease pencil hangs on a string. In daylight it shows nothing at all.
+
+=== 0nxnjst1lkc86z narrator
+[quiet, observant] A clipboard of log sheets in Edda’s small, neat hand. The night of the {14th|fourteenth}: {0231–0328 — OFF LINE. STORM FAULT.|Zero two thirty-one to zero three twenty-eight — off line. Storm fault.} E.V.
+
+=== 0h46jjg1epwgjy narrator
+[quiet, observant] A big rotary switch on the wall, {MAIN: ON — OFF.|Main: on — off.} It takes a strong wrist to turn it. [quietly pointed] Storms trip breakers. Storms don’t turn switches.
+
+=== 1ad64fm1ugwxy2 narrator
+[quiet, observant] Edda Varn’s gray duffel coat on its peg: three horn toggles on their cords, and the fourth loop with a broken stub, [lower] where the toggle in your pocket used to be.
+
+=== 1t8mq8j0oho6b9 narrator
+[quiet, observant] A gray duffel coat, Directorate issue, on the peg by the door, with oilskins over it. Three horn toggles on hemp cord loops — and a fourth loop with nothing on it but a frayed stub.
+[pause] You hold the toggle from Rune’s hand against the empty loop. The same brown horn. The same hemp cord, with the same twist where it was knotted, snapped off short. [low, certain] It came off this coat.
+
+=== 1nju9d304uygef narrator
+[quiet, observant] A gray duffel coat, Directorate issue, on the peg by the door, with oilskins over it. Three horn toggles on hemp cord loops — and a fourth loop with nothing on it but a frayed stub of cord.
+
+=== 0e2s71f0ec7bcj narrator
+[quiet, observant] Rubber boots by the stove, drying. They are caked black with peat to the ankle. [quietly pointed] Between the dome and this hut there is nothing but bare rock.
+
+=== 1706l0c10upvii narrator
+[quiet, observant] A pot-bellied stove, glowing red at the seams. Edda keeps it hot day and night.
+
+=== 0aa9rwi0qmp8po narrator
+[quiet, flat] The stove has gone cold. You have raked out everything there was to find.
+
+=== 1xngzzr17hj97t narrator
+[quiet, observant] The stove has burned down to gray ash and a few embers. You rake through it with the poker. Most of what burned here is paper, and paper leaves nothing. But not all. [slower, intent] Out of the ash comes the spine of a ledger, charred black, with the last of its gold lettering: …{MBER 1974|ember, nineteen seventy-four}. And a brass buckle from a satchel strap, blackened, stamped R. A.
+
+=== 19ui30k0yvhs9k narrator
+[quiet, observant] Edda’s desk: forms in their stacks, three sharpened pencils in a row, a mug of cold coffee. A drawer with a small brass lock.
+
+=== 0vwt2hm02uolqa narrator
+[quiet, observant] Pads of {WEATHER FORM 3|Weather Form Three}, gray, with the printed boxes for wind and pressure. [quietly pointed] Exactly the paper of the sheets in your pocket.
+
+=== 0qcghci0iauoj0 narrator
+[quiet, observant] Pads of {WEATHER FORM 3|Weather Form Three}, gray, with printed boxes for wind, pressure, cloud and sea. Edda fills one in every three hours, day and night.
+
+=== 04aq5p41pq9gqu narrator
+[quiet, observant] A compact transmitter with a microphone and a Morse key, for sending the observations to the mainland. Its dial goes from the weather bands all the way up through {4625|forty-six twenty-five} and beyond. [quietly pointed] There’s no need for a weather set to reach {4625|forty-six twenty-five}.
+
+=== 1izyp60093av18 narrator
+[quiet, observant] A barograph’s pen, drawing the pressure on a turning drum. On the chart for last week, the line falls off a cliff on Saturday the {14th|fourteenth}, and climbs out again on Sunday.
+
+=== 1i0qszo08p3ff0 narrator
+[quiet, observant] On a short mast on the hut’s own roof, three cups whirring in the wind. [short pause] Nowhere near the bog. In the louvered white box on legs outside, the thermometers.
+
+=== 1v0alv40nr45ce narrator
+[quiet, observant] The bar, white with breaking water. [low, intent] Ten past three, on the night of the storm, a gray boat crossed it with no lights.
+
+=== 1dmj6u00g8sw7a narrator
+[quiet, thoughtful] You stand on the shingle with the tide table in one hand, looking out at the bar, and work it out.
+
+=== 18laaig1qlp6lc narrator
+[quiet, observant] A sand bar across the bay’s mouth, white with breaking water. No boat crosses that except near high water. You’d need a tide table to know when.
+
+=== 01vt6lc1gxmmkq narrator
+[quiet, observant] A sand bar across the bay’s mouth, white with breaking water. At low tide you could nearly walk out on it. At high water, a shoal boat could slip across.
+
+=== 03kvamb00bi7p7 narrator
+[hushed, wistful] Under the clear cold water: roof beams, a doorstep, a hearthstone, the line of a street going down into the green. Eighty-one people, the stone on the shingle says, in one night in {1881|eighteen eighty-one}. Some nights, Halvard said in the boat, you can hear the old chapel bell down there. [lower] The chapel never had a bell.
+
+=== 0mvsis10rcoj9t narrator
+[quiet, observant] Four walls of a hut with a slate roof half fallen in. On a stone beside it, cut deep: [reading, solemn] {SKARTH — 3 JAN 1881 — 81 SOULS.|Skarth — the third of January, eighteen eighty-one — eighty-one souls.} [quiet] The names have weathered away.
+
+=== 0cats021636wm6 narrator
+[quiet, somber] A single slab of gray stone, worn smooth. A candle stub, and drops of old wax.
+
+=== 0anpfhc1t750dg narrator
+[quiet, gentle] A plain kitchen chair, its seat polished by years of one man sitting. Eskil’s.
+
+=== 05yrwv30jmde49 narrator
+[quiet, wistful] An empty stone arch where glass was. Through it, nothing but sea.
+
+=== 0g23h31141ify5 narrator
+[slow, somber, hushed] Rune Aske, under the sail. The peat has stained his skin and his gray beard the color of tea. His watch says two minutes to three, and always will. His right hand lies open now where you opened it.
+
+=== 1deud1b032mgsr narrator
+[slow, somber, hushed] Eskil draws back the sail.
+[pause] Rune Aske was a big, gray-bearded man of fifty-two, and the peat has kept him. The cold brown water has stained his skin and his beard the color of tea, but he is whole. There is no wound on him that you can find, no mark on his head: only peat in his mouth. [short pause] He went into that cutting alive.
+He is wearing his duffel coat, all four horn toggles fastened. His satchel is gone; only the strap’s broken ring is still on his belt. His wristwatch has stopped at two minutes to three.
+His right hand is closed tight. It takes both of yours to open it. In it lies a horn toggle on a broken loop of cord — off a duffel coat. Not his. His are all there. You take it.
+
+=== 0vwc2f70tf1v5d narrator
+[quiet, observant] A big man of forty-five with a salt-gray beard and a knitted cap pulled down to his eyebrows. [dry] He keeps his hands in his pockets now, since you saw his palms.
+
+=== 08dy5vd10bpy8z narrator
+[quiet, observant] A big man of forty-five with a salt-gray beard and a knitted cap pulled down to his eyebrows, in oilskins that creak. He doesn’t say much. When he does, he looks at the horizon, not at you.
+
+=== 1xlkrj617ikg5y narrator
+[quiet, faintly eerie] A thin girl of eight in a yellow sweater too big for her, with two tight braids and a stub of black crayon behind one ear. She looks at you for a long time before she decides whether to blink.
+
+=== 1adxkzd0dd322p narrator
+[observant, dry] A small, straight-backed woman of sixty-eight in a cardigan buttoned to the throat, with white hair in a knot and spectacles on a chain. Her eyes go over you once, like a beam, and she has seen all of you there is to see.
+
+=== 0t4rm3g1r0hqos narrator
+[quiet, observant] A tall, stooped man of fifty-five in a shabby black cassock and a collar, gray stubble, gentle ruined eyes. [quietly pointed] The hem of his cassock is dark with diesel, and he knows you know.
+
+=== 0ti56j10ewmpq3 narrator
+[quiet, observant] A tall, stooped man of fifty-five in a shabby black cassock and a collar, gray stubble, gentle ruined eyes. He moves like a man in a house where someone is asleep.
+
+=== 14arn6408u2wcu narrator
+[quiet, observant] A woman of thirty-five in a gray roll-neck sweater, dark hair cut short and straight as a ruler, ink on her fingers. [low, steady] She has stopped looking at her boots. She looks at you instead, steadily, the way you watch weather coming.
+
+=== 1gdgpp70x3qy8r narrator
+[quiet, observant] A woman of thirty-five in a gray roll-neck sweater, dark hair cut short and straight as a ruler, ink on her fingers. She speaks precisely, with a faint mainland accent, and listens to everything with her head a little on one side, like a bird.
+
+=== 08sfiww0ohxb7w narrator
+[quiet, measured] Rune Aske, operator of Station {4|Four}.
 
 === 1w30nqa1hs12o6 halvard
 [gruff, quiet] Mind how you go.
@@ -819,8 +1177,38 @@ The next night, at two minutes to three, you sit down at the desk alone and put 
 === 086fzpz1ygl9xr dagny
 [dry, wry] Edda gave me that last Easter. The woman comes out for rain. She is nearly always out.
 
+=== 12vns7u1ql6bqm narrator
+[reading, measured] {STATION 4 — NIGHT LOG, 20 DEC 1974.|Station Four — night log, the twentieth of December, nineteen seventy-four.} Your own hand, a little shaky.
+“{0300.|Zero three hundred.} Schedule sent, reel {13|thirteen}: {31|thirty-one} groups, as usual. End tone {0304|zero three oh four}.
+{0304.|Zero three oh four.} After the tone, a splice, and the same voice: {8|eight} groups more —
+[slow, even] {27646|two seven six four six}. {38893|three eight eight nine three}. {74961|seven four nine six one}. {61101|six one one zero one}. {32056|three two zero five six}. {14051|one four zero five one}. {65714|six five seven one four}. {38508|three eight five zero eight}.
+then, in pairs: {13 01 18 01|one, three … zero, one … one, eight … zero, one}.
+{0308.|Zero three oh eight.} ANSWER. A woman, not the same woman. Strong, near. {4|Four} groups —
+{81141|eight one one four one}. {66180|six six one eight zero}. {13340|one three three four zero}. {45052|four five zero five two}.”
+
+=== 0wre83r1fwgo7b narrator
+[reading, measured] {STATION 4 — NIGHT LOG, 20 DEC 1974.|Station Four — night log, the twentieth of December, nineteen seventy-four.} Your own hand, a little shaky.
+“{0300.|Zero three hundred.} Schedule sent, reel {13|thirteen}: {31|thirty-one} groups, as usual. End tone {0304|zero three oh four}.
+{0304.|Zero three oh four.} After the tone, a splice, and the same voice: {8|eight} groups more —
+[slow, even] {27646|two seven six four six}. {38893|three eight eight nine three}. {74961|seven four nine six one}. {61101|six one one zero one}. {32056|three two zero five six}. {14051|one four zero five one}. {65714|six five seven one four}. {38508|three eight five zero eight}.
+then, in pairs: {13 01 18 01|one, three … zero, one … one, eight … zero, one}.
+{0308.|Zero three oh eight.} ANSWER. A woman, not the same woman. Strong, near. {4|Four} groups —
+{81141|eight one one four one}. {66180|six six one eight zero}. {13340|one three three four zero}. {45052|four five zero five two}.”
+[pause] Under the eight groups, in pencil: [slowly, distinct] {A WOMAN ANSWERS. ASK TOVA.|A woman answers… Ask Tova.}
+
 === 0pf3iwn1tb3r4p narrator
 [quiet, observant narration] You watch her as she says it. She isn’t hiding anything. She’s working something out, and she doesn’t like the answer.
+
+=== 0a0dcer0wvt5sz narrator
+[reading, measured] {STATION 4 — NIGHT LOG, 20 DEC 1974.|Station Four — night log, the twentieth of December, nineteen seventy-four.} Your own hand, a little shaky.
+“{0300.|Zero three hundred.} Schedule sent, reel {13|thirteen}: {31|thirty-one} groups, as usual. End tone {0304|zero three oh four}.
+{0304.|Zero three oh four.} After the tone, a splice, and the same voice: {8|eight} groups more —
+[slow, even] {27646|two seven six four six}. {38893|three eight eight nine three}. {74961|seven four nine six one}. {61101|six one one zero one}. {32056|three two zero five six}. {14051|one four zero five one}. {65714|six five seven one four}. {38508|three eight five zero eight}.
+then, in pairs: {13 01 18 01|one, three … zero, one … one, eight … zero, one}.
+{0308.|Zero three oh eight.} ANSWER. A woman, not the same woman. Strong, near. {4|Four} groups —
+{81141|eight one one four one}. {66180|six six one eight zero}. {13340|one three three four zero}. {45052|four five zero five two}.”
+[pause] Under the eight groups, in pencil: [slowly, distinct] {A WOMAN ANSWERS. ASK TOVA.|A woman answers… Ask Tova.}
+[pause] Under the answer, in pencil: {RELIEF HERE.|Relief here.}
 
 === 01y0dt00ehjk2c edda
 [quiet, tired, level] You have the who. You haven’t got the rest — not the why. Listen, then, and I’ll give it you.
@@ -830,8 +1218,3 @@ The next night, at two minutes to three, you sit down at the desk alone and put 
 
 === 0vipuoi0c0s3m4 dagny
 [dry, steady, rueful] I was in my lantern, writing down what I saw. I wrote down who did it. [pause] [quieter] I just didn’t know it.
-
-# What is written on things, read in the writer’s own voice once you have heard them speak.
-
-=== 1hd2wlq0gvyxt4 halvard
-[gruff, flat, a warning he painted himself] OLD HARBOR BAR — SHOAL BOATS ONLY — FROM {20 MIN|twenty minutes} BEFORE HIGH WATER TO {40|forty} AFTER. [hard pause] NOT OTHERWISE. [heavy, final] NOT EVER.

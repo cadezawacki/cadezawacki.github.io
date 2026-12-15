@@ -33,6 +33,11 @@
   const csv = (s) => String(s || '').split(/\s*,\s*/).map((x) => x.trim()).filter(Boolean);
   function hash(s) { let h = 2166136261; s = String(s); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
   const choose = (seed, xs) => xs[hash(seed) % xs.length];
+  // a change of someone's opinion (Person.shift()) follows what was said after this mark, and is
+  // shown on its own, unread: it is the game's note, not anyone's words (World.out())
+  const TAIL = '\u0001';
+  // one text after another: a spoken line ("@who: …") starts a line of its own
+  const then = (a, b) => a + (/^@/.test(b) ? '\n' : ' ') + b;
   const slug = (s) => words(s).join('_').replace(/-/g, '_');
   const round = (n, d) => { const f = Math.pow(10, d || 0); return Math.round(n * f) / f; };
   // A text that may depend on how the story stands: 'text', or [ 'text' | { if, say } … ] (the first that holds).
@@ -732,6 +737,8 @@
 
   // ------------------------------------------------------------------ people
   const LEVELS = ['hostile', 'wary', 'neutral', 'warm', 'fond'];
+  // asked what they make of you, a person looks you over: one of these, by how they feel about you
+  const LOOKED = ['You are not welcome, and are meant to know it.', 'You are being put up with.', 'You are a stranger doing a job; no more, no less.', 'You are, on the whole, approved of.', 'You have a friend here.'];
   const lvlOf = (p) => (p <= -45 ? -2 : p <= -15 ? -1 : p < 15 ? 0 : p < 45 ? 1 : 2);
 
   class Person {
@@ -757,8 +764,8 @@
       if (after === before || quiet) { if (delta) this.tell(c, delta); return ''; }
       this.learn(S, c.me); this.tell(c, delta);
       const n = this.name;
-      if (after > before) return ' ' + (after >= 2 ? n + ' has decided you are all right.' : after === 1 ? n + ' seems to warm to you a little.' : n + ' unbends, a very little.');
-      return ' ' + (after <= -2 ? n + ' will not forget that in a hurry.' : after === -1 ? n + '’s manner cools.' : n + ' is a shade less friendly than before.');
+      if (after > before) return TAIL + (after >= 2 ? n + ' has decided you are all right.' : after === 1 ? n + ' seems to warm to you a little.' : n + ' unbends, a very little.');
+      return TAIL + (after <= -2 ? n + ' will not forget that in a hurry.' : after === -1 ? n + '’s manner cools.' : n + ' is a shade less friendly than before.');
     }
     // a deed done once counts; done again, less; a third time, not at all
     once(c, deed, delta) { const k = this.id + ':' + c.me + ':' + deed, n = c.S.w.deed[k] || 0; c.S.w.deed[k] = n + 1; return delta > 0 ? (n === 0 ? delta : n === 1 ? Math.round(delta / 2) : 0) : delta; }
@@ -808,9 +815,9 @@
       if (told) return String(told);
       const role = o && o.d.role ? ', ' + o.d.role : '';
       return choose(this.id + other, [
-        this.name + ' knows ' + o.name + role + ', as everyone here knows everyone. Nothing in the answer is news.',
-        this.name + ' knows ' + o.name + role + ' well enough to nod to, and says so, and says no more.',
-        '“' + o.name + '?” ' + this.name + ' thinks about it honestly, and comes up with nothing you could not have guessed' + (role ? ': ' + o.name + role + '.' : '.')
+        '@' + this.id + ': ' + o.name + role + '? Everyone knows everyone here. There’s nothing I could tell you that you won’t hear twice by supper.',
+        this.name + ' thinks about it.\n@' + this.id + ': I know ' + o.name + ' well enough to nod to. That’s all.',
+        '@' + this.id + ': ' + o.name + '?' + (role ? ' ' + cap(o.d.role) + '.' : '') + ' I couldn’t tell you anything you haven’t guessed.'
       ]);
     }
     // small things done to or at them
@@ -1128,11 +1135,19 @@
       const raw = String(ev.text || '').toLowerCase().replace(/[’]/g, "'").trim();
       const c = {
         ctx: ctx, W: W, S: S, st: ctx.story, me: me, them: ctx.them, P: S.p[me], ev: ev, raw: raw,
-        say: (t) => { if (t) ctx.plain(t); }, see: (t) => ctx.see(t), sys: (t) => ctx.sys(t), cond: (x) => ctx.cond(x),
+        say: (t) => W.out(ctx, t, false), tell: (t) => W.out(ctx, t, true), see: (t) => ctx.see(t), sys: (t) => ctx.sys(t), cond: (x) => ctx.cond(x),
         carried: () => W.carried(S, me),
         tool: (g) => { const ids = W.carried(S, me); for (let i = 0; i < ids.length; i++) { const t = W.thing(ids[i]); if (t && t.gives.indexOf(g) >= 0) return t; } return null; }
       };
       return c;
+    }
+    // `t` shown; `told`: it is someone's answer to you, read aloud (their words in their voice, what
+    // they do by the narrator); a change of opinion after it is shown on its own, and not read
+    out(ctx, t, told) {
+      if (!t) return;
+      const parts = String(t).split(TAIL), main = parts[0].replace(/\s+$/, '');
+      if (main) (told && ctx.scene ? ctx.scene : ctx.plain)(main);
+      parts.slice(1).forEach((x) => { if (x.trim()) ctx.plain(x.trim()); });
     }
     mark(c, th) { const S = c.S; if (!th || th.plot) return; S.w.cur[c.me] = S.w.cur[c.me] || {}; if (!S.w.cur[c.me][th.id]) { S.w.cur[c.me][th.id] = 1; S.w.curN[c.me] = (S.w.curN[c.me] || 0) + 1; } }
     init(S) {
@@ -1169,7 +1184,7 @@
       if (!th) return false;
       const at = o.t === 'item' ? S.items[o.id] : null;
       // something a person is holding
-      if (at && String(at).indexOf('npc:') === 0 && (v === 'take' || v === 'ask' || v === 'remove')) { c.say(this.person(at.slice(4)).askFor(c, th)); return true; }
+      if (at && String(at).indexOf('npc:') === 0 && (v === 'take' || v === 'ask' || v === 'remove')) { c.tell(this.person(at.slice(4)).askFor(c, th)); return true; }
       if (v === 'take' && o.t === 'item' && at !== c.me) {
         const no = this.canTake(c, th);
         if (no) { c.say(no); ctx.ok = false; return true; }
@@ -1229,10 +1244,10 @@
       if (o && o.t === 'npc') {
         const p = this.person(o.id); if (!p) return false;
         const gone = /^(thank|apologize|insult|compliment|wave|smile|nod|laugh|clap|feed|play|buy|point|call|dance|give|show)$/.test(v) ? this.outText(ctx, o.id) : null;
-        if (gone) { c.say(gone); c.ctx.ok = false; return true; }
+        if (gone) { c.tell(gone); c.ctx.ok = false; return true; }
         const t = p.react(c, v === 'hold' && /^(touch|feel|pat|stroke)/.test(c.raw) ? 'feel' : v);
         if (t == null) return false;
-        c.say(t); return true;
+        c.tell(t); return true;
       }
       if (o && (o.t === 'item' || o.t === 'feat')) {
         const th = this.thing(o.id); if (!th) return false;
@@ -1336,7 +1351,7 @@
       const th = this.thing(id), p = this.person(npcId);
       if (!th || !p || th.plot) return false;
       const c = this.moment(ctx);
-      c.say(p.offer(c, th)); this.mark(c, th);
+      c.tell(p.offer(c, th)); this.mark(c, th);
       return true;
     }
     // holding a thing of the world's up for someone to see. true = done.
@@ -1344,9 +1359,9 @@
       const th = this.thing(id), p = this.person(npcId);
       if (!th || !p || th.plot) return false;
       const c = this.moment(ctx), k = p.taste(th), gone = this.outText(ctx, npcId);
-      if (gone) { c.say(gone); c.ctx.ok = false; return true; }
+      if (gone) { c.tell(gone); c.ctx.ok = false; return true; }
       p.met(c);
-      c.say(k > 0 ? p.name + ' looks at ' + th.the + ' with open interest, and leaves ' + th.it + ' in your hands with some reluctance.'
+      c.tell(k > 0 ? p.name + ' looks at ' + th.the + ' with open interest, and leaves ' + th.it + ' in your hands with some reluctance.'
         : k < 0 ? p.name + ' looks at ' + th.the + ' and then, pointedly, at something else.'
         : p.name + ' glances at ' + th.the + '. ' + cap(th.it) + ' mean' + th.s + ' nothing here.');
       this.mark(c, th);
@@ -1367,7 +1382,7 @@
       if (!mine.length) return;
       mine.forEach((id) => { delete S.w.stolen[id]; });
       const t = this.thing(mine[0]);
-      c.say(p.name + '’s eyes go to ' + t.the + ', and stay there a moment longer than is comfortable. ' + cap(t.it) + ' ' + t.is + ' not yours, the look says.' + p.shift(c, -8));
+      c.tell(p.name + '’s eyes go to ' + t.the + ', and stay there a moment longer than is comfortable. ' + cap(t.it) + ' ' + t.is + ' not yours, the look says.' + p.shift(c, -8));
     }
     // a topic the story did not write: other people, yourself, the weather. true = answered.
     askOpen(ctx, npcId, raw) {
@@ -1379,11 +1394,11 @@
         return names.some((nm) => nm === q || (ws.length === 1 && ws[0].length > 2 && words(nm).indexOf(ws[0]) >= 0));
       })[0];
       p.met(c);
-      if (other) { c.say(p.about(c, other)); return true; }
-      if (/^(me|myself|us|you think of me|what you think of me)$/.test(q) || q === words(c.P.name).join(' ')) { p.learn(c.S, c.me); p.tell(c, 0); c.say(p.name + ' looks you over. ' + ['You are not welcome, and are meant to know it.', 'You are being put up with.', 'You are a stranger doing a job; no more, no less.', 'You are, on the whole, approved of.', 'You have a friend here.'][p.level(c.S, c.me) + 2]); return true; }
-      if (/^(you|yourself|him|himself|her|herself|them|themselves|your life|your work|your job)$/.test(q) && p.d.self) { c.say(String(p.d.self)); return true; }
-      if (/^(weather|rain|wind|snow|storm|fog|sky|cold|heat)$/.test(q)) { const w = this.weather(c.S); c.say(p.name + ' glances ' + (this.place(c.P.room).open ? 'up' : 'toward the outside') + '. ' + (p.d.weather || choose(p.id + w.id, ['“' + w.label + '. It will do what it does.”', 'On the subject of the weather ' + p.name + ' has the opinions everyone has, and gives them in full.', p.name + ' says what people here always say about the weather, which is that there is a lot of it.']))); return true; }
-      if (/^(time|hour|clock)$/.test(q)) { c.say(p.name + ' tells you the time, near enough. ' + this.timeText(c, null)); return true; }
+      if (other) { c.tell(p.about(c, other)); return true; }
+      if (/^(me|myself|us|you think of me|what you think of me)$/.test(q) || q === words(c.P.name).join(' ')) { p.learn(c.S, c.me); p.tell(c, 0); c.tell(p.name + ' looks you over. ' + LOOKED[p.level(c.S, c.me) + 2]); return true; }
+      if (/^(you|yourself|him|himself|her|herself|them|themselves|your life|your work|your job)$/.test(q) && p.d.self) { c.tell(String(p.d.self)); return true; }
+      if (/^(weather|rain|wind|snow|storm|fog|sky|cold|heat)$/.test(q)) { const w = this.weather(c.S); c.tell(then(p.name + ' glances ' + (this.place(c.P.room).open ? 'up' : 'toward the outside') + '.', String(p.d.weather || choose(p.id + w.id, ['@' + p.id + ': ' + w.label + '. It will do what it does.', 'On the subject of the weather ' + p.name + ' has the opinions everyone has, and gives them in full.', '@' + p.id + ': There’s a lot of it about. There always is, here.'])))); return true; }
+      if (/^(time|hour|clock)$/.test(q)) { c.tell(p.name + ' tells you the time, near enough. ' + this.timeText(c, null)); return true; }
       return false;
     }
     // a secret topic, asked too soon: a deflection. true = deflected.
@@ -1392,7 +1407,7 @@
       const c = this.moment(ctx), p = this.person(npcId); if (!p) return false;
       p.met(c);
       if (p.level(c.S, c.me) >= +tp.secret) return false;
-      c.say(tp.deflect ? String(tp.deflect) : p.name + ' hears the question, and finds something that needs straightening. Not yet; not to you.');
+      c.tell(tp.deflect ? String(tp.deflect) : p.name + ' hears the question, and finds something that needs straightening. Not yet; not to you.');
       c.S.w.rev[npcId + ':' + key] = 1;
       return true;
     }
@@ -1574,14 +1589,14 @@
         if (!N[nid]) { errs.push('people.' + nid + ': no such person'); return; }
         Object.keys(p.knows || {}).forEach((o) => { if (!N[o]) errs.push('people.' + nid + '.knows.' + o + ': no such person'); });
         if (p.attitude != null && !(+p.attitude >= -2 && +p.attitude <= 2)) errs.push('people.' + nid + '.attitude: -2 to 2');
-        Object.keys(p.topics || {}).forEach((k) => { const tp = p.topics[k]; if (!tp.say) errs.push('people.' + nid + '.topics.' + k + ': nothing to say'); if (N[nid].topics && N[nid].topics[k]) errs.push('people.' + nid + '.topics.' + k + ': the story already has this topic'); if (/^@|\n@/.test(String(typeof tp.say === 'string' ? tp.say : ''))) errs.push('people.' + nid + '.topics.' + k + ': write it as narration, not as a spoken line'); });
+        Object.keys(p.topics || {}).forEach((k) => { const tp = p.topics[k]; if (!tp.say) errs.push('people.' + nid + '.topics.' + k + ': nothing to say'); if (N[nid].topics && N[nid].topics[k]) errs.push('people.' + nid + '.topics.' + k + ': the story already has this topic'); (String(typeof tp.say === 'string' ? tp.say : '').match(/(^|\n)@[a-z0-9_]+:/g) || []).forEach((m) => { const who = m.replace(/^\n?@|:$/g, ''); if (!N[who]) errs.push('people.' + nid + '.topics.' + k + ': @' + who + ' is nobody in this story'); }); });
       });
       arr(data.weather).forEach((w, i) => { const id = typeof w === 'string' ? w : w.is; if (!C.weathers[id]) errs.push('weather[' + i + ']: unknown weather ' + id); });
       return errs;
     }
   }
 
-  const api = { World: World, compile: World.compile, lint: World.lint, Material: Material, Thing: Thing, Place: Place, Weather: Weather, Person: Person, classes: CLASSES, LEVELS: LEVELS, USES: USES, EGGS: EGGS, catalog: catalog };
+  const api = { World: World, compile: World.compile, lint: World.lint, Material: Material, Thing: Thing, Place: Place, Weather: Weather, Person: Person, classes: CLASSES, LEVELS: LEVELS, LOOKED: LOOKED, TAIL: TAIL, then: then, USES: USES, EGGS: EGGS, catalog: catalog };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (root) root.__KeepersWorld = api;
 })(typeof window !== 'undefined' ? window : null);

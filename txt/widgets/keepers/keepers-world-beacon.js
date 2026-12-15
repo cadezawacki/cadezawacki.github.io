@@ -668,41 +668,41 @@
         dislikes: 'feather bird flower toy',
         smell: 'cigars, bay rum and wet serge',
         height: 'a head taller than you, and holding himself taller still',
-        self: 'Hallam says he joined the Board as a boy of sixteen and kept lights for twenty years before they gave him a district. He says it as a man reads out his own testimonial.',
-        weather: 'Hallam glances at the barometer rather than the sky. He says the glass has been falling since Thursday, and that keepers who watch the weather instead of the light end up in the log for the wrong reasons.',
+        self: '@hallam: I joined the Board as a boy of sixteen, Keeper, and kept lights for twenty years before they gave me a district.\nHe says it as a man reads out his own testimonial.',
+        weather: 'It is the barometer he looks at, rather than the sky.\n@hallam: The glass has been falling since Thursday. And keepers who watch the weather instead of the light end up in the log for the wrong reasons.',
         knows: {
-          jory: 'Hallam says the boatman holds the Board’s contract for the stores and is paid by the trip, and that a man paid by the trip will carry anything that pays. He leaves that where it lies.',
-          rook: 'Hallam says Miss Rook is here by the Board’s indulgence and the Society’s letter, and that he has never in thirty years seen a woman so determined to be on a gallery in a gale.',
-          beck: 'Hallam says Coxswain Beck is a good seaman and a talker, and that the lifeboat house is the worst place on the coast to keep anything quiet.',
-          dilys: 'Hallam says Mrs. Tregar is a sensible woman who has been a keeper’s wife for twenty-five years and knows what that means. He says it gently, as if he had already written to her.',
-          amos: 'Hallam says Tregar was a fine keeper of the old school: the brass bright, the log neat, and very set in his ways. He says was, and does not correct himself.'
+          jory: '@hallam: The boatman holds the Board’s contract for the stores, and he’s paid by the trip. A man paid by the trip will carry anything that pays.\nHe leaves that where it lies.',
+          rook: '@hallam: Miss Rook is here by the Board’s indulgence and the Society’s letter. I have never in thirty years seen a woman so determined to be on a gallery in a gale.',
+          beck: '@hallam: Coxswain Beck is a good seaman. And a talker. The lifeboat house is the worst place on the coast to keep anything quiet.',
+          dilys: '@hallam: Mrs. Tregar is a sensible woman. She has been a keeper’s wife for twenty-five years, and she knows what that means.\nHe says it gently, as if he had already written to her.',
+          amos: '@hallam: Tregar was a fine keeper of the old school. The brass bright, the log neat. Very set in his ways.\nHe says was, and does not correct himself.'
         },
         gift: {
-          polish: { say: 'Hallam turns the tin of polish over and says it is the first sensible thing anybody has handed him on this rock. He sets it squarely on the nearest flat surface, label to the front.', att: 10 },
-          tobacco: { say: 'Hallam turns the tin over and allows that it is a decent shag, for a keeper’s pipe. He puts it in his pocket all the same.', att: 15 },
-          feather: { say: 'Hallam looks at the feather, and at you, and does not take it. He suggests that you give it to the bird woman, who collects such things.', att: -3, keep: false },
-          '*': { say: 'Hallam looks at it without interest and hands it back. He says the Board does not encourage gifts between its officers.', att: 0, keep: false }
+          polish: { say: 'Hallam turns the tin of polish over.\n@hallam: The first sensible thing anybody has handed me on this rock.\nHe sets it squarely on the nearest flat surface, label to the front.', att: 10 },
+          tobacco: { say: 'Hallam turns the tin over.\n@hallam: A decent enough shag. For a keeper’s pipe.\nHe puts it in his pocket all the same.', att: 15 },
+          feather: { say: 'Hallam looks at the feather, and at you, and does not take it.\n@hallam: Give it to the bird woman, Keeper. She collects such things.', att: -3, keep: false },
+          '*': { say: 'Hallam looks at it without interest and hands it back.\n@hallam: The Board does not encourage gifts between its officers.', att: 0, keep: false }
         },
         react: {
           thank: 'Hallam inclines his head a quarter of an inch. A superintendent is thanked; it is part of the service.',
-          compliment: 'Hallam says that flattery is wasted on a superintendent, and seems, for a moment, not to find it wasted at all.',
-          insult: 'Hallam goes very still. He says he will remember that when he writes up the relief keeper’s first night, and you believe him.',
+          compliment: '@hallam: Flattery is wasted on a superintendent, Keeper.\nFor a moment he seems not to find it wasted at all.',
+          insult: 'Hallam goes very still.\n@hallam: I shall remember that when I write up the relief keeper’s first night.\nYou believe him.',
           wave: 'Hallam does not wave. He nods, as to a junior officer.'
         },
         topics: {
           inspection: { label: 'The quarterly inspection', nouns: 'inspection, quarterly, quarterly inspection, report, inspected', badge: true,
-            say: 'Hallam says the station passed: brass bright, stores correct to the pint, the log in order. He says it as if the credit were partly his. Fennick has always been a good station, he says. Tregar saw to that.' },
+            say: '@hallam: The station passed. Brass bright, stores correct to the pint, the log in order.\nHe says it as if the credit were partly his.\n@hallam: Fennick has always been a good station. Tregar saw to that.' },
           service: { label: 'His years in the service', nouns: 'service, career, promotion, young, keeper once',
-            say: 'Hallam says he was an assistant keeper at sixteen on a light further up the coast, and principal at thirty, and nobody gave him anything. He says the service has gone soft since the wireless came, and that keepers now want a superintendent to hold their hands.' },
+            say: '@hallam: Assistant keeper at sixteen, on a light further up the coast. Principal at thirty. Nobody gave me anything, Keeper. The service has gone soft since the wireless came. Keepers now want a superintendent to hold their hands.' },
           board_rules: { label: 'The Board of Lights', nouns: 'board of lights, rules, regulations, standing orders, orders',
-            say: 'Hallam says the Board’s rules are written in the blood of better keepers than you, and that he enforces them to the letter. He quotes two from memory, word for word, without being asked.' },
+            say: '@hallam: The Board’s rules are written in the blood of better keepers than you, Keeper, and I enforce them to the letter.\nHe quotes two from memory, word for word, without being asked.' },
           merryn: { label: 'Merryn', nouns: 'merryn, assistant, assistant keeper, girl, ankle',
-            say: 'Hallam calls her the girl. He says she is capable enough with an engine, and young, and that a fall like that shakes the judgment. He says it twice.' },
+            say: '@hallam: The girl is capable enough with an engine. And young. A fall like that shakes the judgment.\nHe says it twice.' },
           cigars: { label: 'His cigars', nouns: 'cigar, cigars, havana, smoke, smoking',
-            say: 'Hallam says a man is entitled to one indulgence on a night watch, and his is a decent cigar. He does not offer you one.' },
+            say: '@hallam: A man is entitled to one indulgence on a night watch, and mine is a decent cigar.\nHe does not offer you one.' },
           means: { label: 'How he lives', nouns: 'money, pay, salary, motorcar, car, house, esplanade', secret: 1,
-            deflect: 'Hallam says a superintendent’s pay is the Board’s business and his own, and that it is a strange question from a relief keeper on his first night.',
-            say: 'Hallam allows, after a while, that he has done well enough: a house on the Esplanade, a motorcar, a boy at a good school. Prudence, he says, and a careful wife. He does not look at you while he says it.' }
+            deflect: '@hallam: A superintendent’s pay is the Board’s business and my own, Keeper. It is a strange question from a relief keeper on his first night.',
+            say: 'Hallam is a while answering.\n@hallam: I have done well enough. A house on the Esplanade, a motorcar, a boy at a good school. Prudence, Keeper. And a careful wife.\nHe does not look at you while he says it.' }
         }
       },
 
@@ -713,20 +713,20 @@
         dislikes: 'paper book',
         smell: 'tar, petrol and herring',
         height: 'about your height, and twice as broad',
-        self: 'Jory says he has run the Fennick boat twenty years, and his father before him, and there is nothing to say about a boatman except whether he gets you there.',
-        weather: 'Jory sniffs the wind like a dog at a door. He says it will blow till the small hours and go round northwest by morning, and he will be away on the first of the ebb if it kills him.',
+        self: '@jory: Run the Fennick boat twenty years. My father before me. Nothing to say about a boatman, except whether he gets you there.',
+        weather: 'Jory sniffs the wind like a dog at a door.\n@jory: It’ll blow till the small hours and go round northwest by morning. And I’ll be away on the first of the ebb if it kills me.',
         knows: {
-          hallam: 'Jory says the Super comes out on his boat and goes back on his boat and pays the Board’s fare to the penny, and never says a word to him that isn’t an order.',
-          rook: 'Jory says the bird woman came out on his boat a fortnight back with a bag of camphor and a telescope and no notion of the sea. He admits she has not been sick once.',
-          beck: 'Jory says Beck is the best coxswain on the coast and knows it, and if there is a mooring in Saltby harbor Beck cannot see from his window, Jory has not found it.',
-          dilys: 'Jory says Mrs. Tregar sends out a cake with every boat, and he has never yet arrived with all of it.',
-          amos: 'Jory says Amos is the most stubborn man in the service and the best, and that he has been met at those steps by Amos with a rope for twenty years, and never once not.'
+          hallam: '@jory: The Super comes out on my boat and goes back on my boat, and pays the Board’s fare to the penny. Never says a word to me that isn’t an order.',
+          rook: '@jory: Bird woman came out on my boat a fortnight back. Bag of camphor, a telescope, and no notion of the sea.\nHe gives her her due.\n@jory: Not been sick once, mind.',
+          beck: '@jory: Beck’s the best coxswain on the coast, and knows it. If there’s a mooring in Saltby harbor Beck can’t see from his window, I’ve not found it.',
+          dilys: '@jory: Mrs. Tregar sends out a cake with every boat. I’ve never yet arrived with all of it.',
+          amos: '@jory: Amos is the most stubborn man in the service. And the best. Twenty years he’s met me at them steps with a rope, and never once not.'
         },
         gift: {
-          knife: { say: 'Jory takes the knife and turns it over and laughs, a short bark. He says he lost that in August and blamed his boy. He puts it in his pocket and looks at you differently.', att: 25 },
-          tobacco: { say: 'Jory has the lid off the tin and a pinch under his nose before you have finished holding it out. He says you are a gentleman, and puts the tin away very fast.', att: 15 },
+          knife: { say: 'Jory takes the knife and turns it over and laughs, a short bark.\n@jory: Lost that in August. Blamed my boy.\nHe puts it in his pocket and looks at you differently.', att: 25 },
+          tobacco: { say: 'Jory has the lid off the tin and a pinch under his nose before you have finished holding it out.\n@jory: You’re a gentleman, Keeper.\nHe puts the tin away very fast.', att: 15 },
           cake: { say: 'Jory takes a rock cake, looks at it, and puts it in his pocket for later, like a man with good teeth.', att: 6 },
-          '*': { say: 'Jory shakes his head. He says he has no room in the boat for keepsakes, and you had better keep it.', att: 0, keep: false }
+          '*': { say: 'Jory shakes his head.\n@jory: No room in the boat for keepsakes. You’d better keep it.', att: 0, keep: false }
         },
         react: {
           thank: 'Jory grunts. From Jory, that is a speech.',
@@ -736,16 +736,16 @@
         },
         topics: {
           wife: { label: 'His wife', nouns: 'wife, missus, kerra, home, family',
-            say: 'Jory says his wife Kerra will have been down the harbor three times by now to look at the weather, and will be giving him what for when he gets in. He sounds as if he is looking forward to it.' },
+            say: '@jory: Kerra, my wife. She’ll have been down the harbor three times by now to look at the weather, and she’ll be giving me what for when I get in.\nHe sounds as if he is looking forward to it.' },
           herring: { label: 'The herring', nouns: 'herring, fishing, fish, pilchards, november',
-            say: 'Jory says the herring come in November, and till then the nets lie in the boathouse drying, or rotting, depending on who you ask. He says the boat is the Board’s money and the herring are his own.' },
+            say: '@jory: Herring come in November. Till then the nets lie in the boathouse drying, or rotting, depends who you ask. The boat’s the Board’s money. The herring are my own.' },
           engine: { label: 'The Gannet’s engine', nouns: 'engine, motor, kelvin, petrol, paraffin engine',
-            say: 'Jory says she has a Kelvin that starts on petrol and runs on paraffin and has never once let him down, except the times it did. He touches the wood of the doorframe as he says it.' },
+            say: '@jory: She’s got a Kelvin. Starts on petrol, runs on paraffin, and never once let me down. Except the times it did.\nHe touches the wood of the doorframe as he says it.' },
           merryn: { label: 'Merryn', nouns: 'merryn, assistant, girl, ankle',
-            say: 'Jory says the girl could take that fog engine apart in the dark and put it back with a piece left over that it never needed. He says it as the highest praise he has.' },
+            say: '@jory: That girl could take the fog engine apart in the dark and put it back with a piece left over it never needed.\nIt is the highest praise he has.' },
           debts: { label: 'What the boat costs', nouns: 'money, debt, debts, owe, payments, bank', secret: 1, if: 'clue:jory_cases',
-            deflect: 'Jory says what a man owes is between him and the bank, and looks at the door.',
-            say: 'Jory says, low, that the Gannet is not paid for and the Board’s contract barely covers her fuel, and when a man came to him last autumn with an easier way, he took it. He says he is not proud of it. He says he would do it again, and then that he would not.' }
+            deflect: '@jory: What a man owes is between him and the bank.\nHe looks at the door.',
+            say: 'Jory keeps his voice low.\n@jory: The Gannet’s not paid for. The Board’s contract barely covers her fuel. When a man came to me last autumn with an easier way, I took it. I’m not proud of it. I’d do it again.\nA pause.\n@jory: No. I wouldn’t.' }
         }
       },
 
@@ -756,39 +756,39 @@
         dislikes: 'tobacco cigar',
         smell: 'camphor, wet tweed and peppermint',
         height: 'nearly your height, and all of it upright',
-        self: 'Miss Rook says she has counted migrants from lighthouses on three coasts for the Society, and that a light on a night like this is the finest observatory in the world, if one does not mind the cold. She does not appear to mind the cold.',
-        weather: 'Miss Rook says a southwesterly gale in October is the best weather a counter can ask for: it holds the birds against the coast, and they come to the light in thousands. She says it with real happiness.',
+        self: '@rook: I’ve counted migrants from lighthouses on three coasts for the Society. A light on a night like this is the finest observatory in the world, if one doesn’t mind the cold.\nShe does not appear to mind the cold.',
+        weather: '@rook: A southwesterly gale in October is the best weather a counter can ask for. It holds the birds against the coast, and they come to the light in thousands.\nShe says it with real happiness.',
         knows: {
-          hallam: 'Miss Rook says the Superintendent believes the gallery rail is for keepers and the gully is for nobody, and that she is a regrettable exception to both. She says she has been an exception for thirty-five years.',
-          jory: 'Miss Rook says the boatman held her bag on the way out as if it might bite him, and was perfectly kind about it. She says he watches doors.',
-          beck: 'Miss Rook says she has not met the coxswain, but has heard him on the wireless through the wall, and that he has a voice like a cello in a barn.',
-          dilys: 'Miss Rook says Mrs. Tregar sent out a pot of bramble jelly for the visitor, unasked, and that this told her a good deal about Mrs. Tregar.',
-          amos: 'Miss Rook says Mr. Tregar was the only man on the rock who asked to look through her telescope, and the only one who knew a redwing from a song thrush without being told.'
+          hallam: '@rook: The Superintendent believes the gallery rail is for keepers and the gully is for nobody, and that I am a regrettable exception to both. I have been an exception for thirty-five years.',
+          jory: '@rook: The boatman held my bag on the way out as if it might bite him, and was perfectly kind about it. He watches doors.',
+          beck: '@rook: I haven’t met the coxswain. But I’ve heard him on the wireless through the wall. He has a voice like a cello in a barn.',
+          dilys: '@rook: Mrs. Tregar sent out a pot of bramble jelly for the visitor, unasked. That told me a good deal about Mrs. Tregar.',
+          amos: '@rook: Mr. Tregar was the only man on the rock who asked to look through my telescope. And the only one who knew a redwing from a song thrush without being told.'
         },
         gift: {
-          feather: { say: 'Miss Rook takes the feather between finger and thumb and turns it to the light. A redwing, she says, a flank feather, and she slips it into her notebook between two pages, very carefully, as if it were money.', att: 20 },
-          flower: { say: 'Miss Rook looks at the pressed sea pink for a long moment. She says thrift was the first flower she ever learned the Latin for, and tucks it into her notebook beside the feathers.', att: 14 },
+          feather: { say: 'Miss Rook takes the feather between finger and thumb and turns it to the light.\n@rook: A redwing. A flank feather.\nShe slips it into her notebook between two pages, very carefully, as if it were money.', att: 20 },
+          flower: { say: 'Miss Rook looks at the pressed sea pink for a long moment.\n@rook: Thrift. The first flower I ever learned the Latin for.\nShe tucks it into her notebook beside the feathers.', att: 14 },
           tobacco: { say: 'Miss Rook holds the tin away from her like something dead, and gives it back.', att: -3, keep: false },
-          '*': { say: 'Miss Rook looks at it with polite interest and says it is not a bird, and gives it back.', att: 0, keep: false }
+          '*': { say: 'Miss Rook looks at it with polite interest.\n@rook: I’m afraid it isn’t a bird.\nShe gives it back.', att: 0, keep: false }
         },
         react: {
-          thank: 'Miss Rook says not at all, and makes a tally mark, as if thanks were a species.',
-          compliment: 'Miss Rook says that is very civil of you, and goes a faint pink above the sou’wester strings.',
+          thank: '@rook: Not at all.\nShe makes a tally mark, as if thanks were a species.',
+          compliment: '@rook: That’s very civil of you.\nShe goes a faint pink above the sou’wester strings.',
           insult: 'Miss Rook looks at you as at a bird she cannot identify and does not much care to.',
           wave: 'Miss Rook lifts her pencil in salute without taking her eyes off the beam.'
         },
         topics: {
           telescope: { label: 'Her telescope', nouns: 'telescope, scope, tripod, spyglass, lens',
-            say: 'Miss Rook says the telescope was her father’s, a three-draw brass glass by a good maker, and that it has been to the Faroes and back. She says you may look through it if you do not touch the focus.' },
+            say: '@rook: It was my father’s. A three-draw brass glass, by a good maker. It has been to the Faroes and back. You may look through it, if you don’t touch the focus.' },
           woodcock: { label: 'Woodcock', nouns: 'woodcock, thrush, thrushes, song thrush, wheatear',
-            say: 'Miss Rook says the woodcock come over at the full moon in November, and the old keepers call it the woodcock moon. One came to the glass tonight already, she says, early and alone, and she wrote down the minute.' },
+            say: '@rook: The woodcock come over at the full moon in November. The old keepers call it the woodcock moon. One came to the glass tonight already, early and alone. I wrote down the minute.' },
           father: { label: 'Her father', nouns: 'father, family, canon, clergyman, eggs',
-            say: 'Miss Rook says her father was a canon of the cathedral and an egg collector of the worst kind, with a cabinet of eight hundred clutches. She says she has spent her life trying to do the opposite, with mixed success.' },
+            say: '@rook: My father was a canon of the cathedral and an egg collector of the worst kind, with a cabinet of eight hundred clutches. I have spent my life trying to do the opposite. With mixed success.' },
           merryn: { label: 'Merryn', nouns: 'merryn, assistant, girl, ankle',
-            say: 'Miss Rook says Miss Merryn is the most competent person on this rock and the least listened to, which is the usual arrangement.' },
+            say: '@rook: Miss Merryn is the most competent person on this rock and the least listened to. Which is the usual arrangement.' },
           war: { label: 'The war', nouns: 'war, ambulance, france, drove, nineteen eighteen', secret: 1,
-            deflect: 'Miss Rook says it was a long time ago, and turns back to the beam.',
-            say: 'Miss Rook says she drove an ambulance in France the last year of the war, at seventeen, having lied about it. She says she learned there to write down the time of everything, because afterward nobody remembers, and somebody always asks.' }
+            deflect: '@rook: It was a long time ago.\nShe turns back to the beam.',
+            say: '@rook: I drove an ambulance in France the last year of the war. At seventeen, having lied about it. I learned there to write down the time of everything, because afterward nobody remembers, and somebody always asks.' }
         }
       },
 
@@ -799,34 +799,34 @@
         dislikes: '',
         smell: 'nothing you can smell down a wireless',
         height: 'big, by the sound of him',
-        self: 'Beck says he has been coxswain of the Saltby boat nineteen years and crew for twenty before that, and the sea has not finished with him yet, nor he with it. Over.',
-        weather: 'Beck says the forecast like a man reading a hymn: full gale southwest by midnight, backing northwest before dawn and moderating. He says his knees said the same thing on Tuesday. Over.',
+        self: '@beck: Coxswain of the Saltby boat nineteen years, Fennick, and crew for twenty before that. The sea hasn’t finished with me yet, nor I with it. Over.',
+        weather: 'Beck gives you the forecast like a man reading a hymn.\n@beck: Full gale southwest by midnight, backing northwest before dawn and moderating. My knees said the same thing on Tuesday. Over.',
         knows: {
-          hallam: 'Beck says Hallam came through the harbor on Wednesday in the Board’s tender with his hat on straight, and that he has never yet seen the man without his hat on straight. Over.',
-          jory: 'Beck says Jory is a fair boatman and a close one, and that the Gannet keeps odder hours than a launch carrying potatoes has any need to. He laughs, and says over.',
-          rook: 'Beck says he has heard of a bird lady on the rock, and that the harbor has a bet on whether she will come back with all her fingers. Over.',
-          dilys: 'Beck’s voice drops. He says Dilys has been sitting in his lifeboat house since the set came on, with her coat on, and she is not to be got to go home. Over.',
-          amos: 'Beck says he has known Amos Tregar forty years, since they were boys on the same quay, and that Amos would not go off a rock without telling a soul. Not Amos. Over.'
+          hallam: '@beck: Hallam came through the harbor on Wednesday in the Board’s tender with his hat on straight. I’ve never yet seen the man without his hat on straight. Over.',
+          jory: '@beck: Jory’s a fair boatman, and a close one. The Gannet keeps odder hours than a launch carrying potatoes has any need to.\nHe laughs.\n@beck: Over.',
+          rook: '@beck: I’ve heard there’s a bird lady on the rock. The harbor has a bet on whether she’ll come back with all her fingers. Over.',
+          dilys: 'Beck’s voice drops.\n@beck: Dilys has been sitting in my lifeboat house since the set came on, with her coat on. She’s not to be got to go home. Over.',
+          amos: '@beck: I’ve known Amos Tregar forty years, since we were boys on the same quay. Amos wouldn’t go off a rock without telling a soul. Not Amos. Over.'
         },
         gift: {
-          tobacco: { say: 'You hold the tin up to the microphone and rattle it. Beck says he heard that, and he will hold you to it when you are ashore. Over.', att: 6, keep: false },
-          '*': { say: 'You hold it up to the microphone, feeling foolish. Beck says that is very kind, and could you describe it, because the wireless is not a window. Over.', att: 0, keep: false }
+          tobacco: { say: 'You hold the tin up to the microphone and rattle it.\n@beck: I heard that, Fennick. I’ll hold you to it when you’re ashore. Over.', att: 6, keep: false },
+          '*': { say: 'You hold it up to the microphone, feeling foolish.\n@beck: That’s very kind. Could you describe it? The wireless isn’t a window, Fennick. Over.', att: 0, keep: false }
         },
         react: {
-          thank: 'Beck says no thanks needed on this frequency. Over.',
-          compliment: 'Beck laughs down the wire till the static crackles. Over.',
-          insult: 'Beck says he has been called worse by better, and in a full gale. Over.'
+          thank: '@beck: No thanks needed on this frequency. Over.',
+          compliment: 'Beck laughs down the wire till the static crackles.\n@beck: Over.',
+          insult: '@beck: I’ve been called worse by better, Fennick, and in a full gale. Over.'
         },
         topics: {
           lifeboat: { label: 'The lifeboat', nouns: 'lifeboat, crew, rnli, maroons, slipway, self-righter',
-            say: 'Beck says the Saltby boat is a forty-foot self-righter with two engines and fourteen of the best men on the coast, and she is on her carriage now with the crew asleep in their boots in the house. She will go the minute the sea lets her off the slip. Over.' },
+            say: '@beck: The Saltby boat’s a forty-foot self-righter with two engines and fourteen of the best men on the coast. She’s on her carriage now, with the crew asleep in their boots in the house. She’ll go the minute the sea lets her off the slip. Over.' },
           rescues: { label: 'His rescues', nouns: 'rescue, rescues, wreck, wrecks, medal, medals', secret: 1,
-            deflect: 'Beck says it is a poor coxswain who talks about his medals over the air, and changes the subject. Over.',
-            say: 'Beck says, if you must have it, the worst was the coaster on the Saltby bar in twenty-nine: nine hours alongside in the dark, and every man of her brought home. He says he still dreams about the ninth hour. Over.' },
+            deflect: '@beck: It’s a poor coxswain talks about his medals over the air, Fennick. Over.\nAnd he changes the subject.',
+            say: '@beck: If you must have it: the worst was the coaster on the Saltby bar in twenty-nine. Nine hours alongside in the dark, and every man of her brought home. I still dream about the ninth hour. Over.' },
           procedure: { label: 'Wireless manners', nouns: 'over, out, procedure, call sign, signal strength, strength three',
-            say: 'Beck explains, patiently, that you say over when you want him to talk and out when you are done, and never both, and that strength three means he can hear you well enough to know you are not saying over. Over.' },
+            say: 'Beck is patient with you.\n@beck: You say over when you want me to talk, and out when you’re done, and never both. And strength three means I can hear you well enough to know you’re not saying over. Over.' },
           merryn: { label: 'Merryn', nouns: 'merryn, assistant, girl, ankle',
-            say: 'Beck says young Merryn is the best operator on the coast and talks faster than any man alive, and if her ankle is broken she will be keeping the light with it. Over.' }
+            say: '@beck: Young Merryn’s the best operator on the coast, and talks faster than any man alive. If her ankle’s broken, she’ll be keeping the light with it. Over.' }
         }
       },
 
@@ -837,32 +837,32 @@
         dislikes: '',
         smell: 'nothing you can smell down a wireless',
         height: 'small, Amos always says, and not to be argued with',
-        self: 'Dilys says she has been a keeper’s wife twenty-five years, which means twenty-five years of watching the weather and pretending not to. Over.',
-        weather: 'Dilys says she has watched the sea from the lifeboat house window all day and does not need telling what it is doing. Over.',
+        self: '@dilys: Twenty-five years a keeper’s wife, love. That’s twenty-five years of watching the weather and pretending not to. Over.',
+        weather: '@dilys: I’ve watched the sea from the lifeboat house window all day. I don’t need telling what it’s doing. Over.',
         knows: {
-          hallam: 'Dilys says Mr. Hallam has always been perfectly civil to her at chapel, and that Amos says civil is the worst thing about him. Over.',
-          jory: 'Dilys says Jory is a good enough sort who brings her cake tins back empty, and that his wife is a friend of hers, and will be in a state. Over.',
-          rook: 'Dilys says she sent the bird lady a pot of bramble jelly, because nobody should be on that rock without something sweet. Over.',
-          beck: 'Dilys says Tom Beck has made her three cups of tea she has not drunk and will not let her out of his sight, and she is grateful, and he is not to know it. Over.',
-          amos: 'Dilys says Amos is a stubborn old fool and the best man on this coast, and both of those are the same thing. Then she says nothing for a while, and the static fills it. Over.'
+          hallam: '@dilys: Mr. Hallam has always been perfectly civil to me at chapel. Amos says civil is the worst thing about him. Over.',
+          jory: '@dilys: Jory’s a good enough sort. Brings my cake tins back empty. His wife’s a friend of mine, and she’ll be in a state. Over.',
+          rook: '@dilys: I sent the bird lady a pot of bramble jelly. Nobody should be on that rock without something sweet. Over.',
+          beck: '@dilys: Tom Beck has made me three cups of tea I haven’t drunk, and he won’t let me out of his sight. I’m grateful. He’s not to know it. Over.',
+          amos: '@dilys: Amos is a stubborn old fool and the best man on this coast, and both of those are the same thing.\nThen she says nothing for a while, and the static fills it.\n@dilys: Over.'
         },
         gift: {
-          '*': { say: 'You tell her what you are holding. Dilys says she will have it off you when you come ashore, and to put it somewhere dry. Over.', att: 3, keep: false }
+          '*': { say: 'You tell her what you are holding.\n@dilys: I’ll have it off you when you come ashore, love. Put it somewhere dry. Over.', att: 3, keep: false }
         },
         react: {
-          thank: 'Dilys says never mind thanking her, find him. Over.',
-          compliment: 'Dilys says that is kind, and she has no time for it just now, love. Over.'
+          thank: '@dilys: Never mind thanking me. Find him. Over.',
+          compliment: '@dilys: That’s kind. I’ve no time for it just now, love. Over.'
         },
         topics: {
           cottage: { label: 'Their cottage', nouns: 'cottage, home, house, garden, saltby house',
-            say: 'Dilys says they have the end cottage on Chapel Row, with a garden that grows nothing but onions and wind, and Amos home one month in three. She says she has the onions very well trained. Over.' },
+            say: '@dilys: We have the end cottage on Chapel Row, with a garden that grows nothing but onions and wind, and Amos home one month in three. I have the onions very well trained. Over.' },
           children: { label: 'Their children', nouns: 'children, son, daughter, boy, family',
-            say: 'Dilys says their boy is a second mate in the merchant service, somewhere off Montevideo by now, and writes twice a year whether he needs money or not. Over.' },
+            say: '@dilys: Our boy’s a second mate in the merchant service, somewhere off Montevideo by now. Writes twice a year, whether he needs money or not. Over.' },
           health: { label: 'His health', nouns: 'health, rheumatism, knees, doctor, cold',
-            say: 'Dilys says Amos has had rheumatism in his left knee since the winter of twenty-eight and will not admit it, and if he is out in this, it will be in both of them. Over.' },
+            say: '@dilys: Amos has had rheumatism in his left knee since the winter of twenty-eight, and he won’t admit it. If he’s out in this, it’ll be in both of them. Over.' },
           worry: { label: 'His last letter', nouns: 'letter, last letter, letters, worried, worry, on his mind', secret: 1,
-            deflect: 'Dilys says that is between her and Amos, love. Over.',
-            say: 'Dilys says his last letter, Tuesday’s, was short, which is not like him, and said he had something on his mind he would not put on paper. She says he told her to burn it, and she did not. Over.' }
+            deflect: '@dilys: That’s between me and Amos, love. Over.',
+            say: '@dilys: His last letter, Tuesday’s, was short. That’s not like him. He said he had something on his mind he wouldn’t put on paper. He told me to burn it. I didn’t. Over.' }
         }
       },
 
@@ -874,39 +874,39 @@
         dislikes: 'cigar',
         smell: 'cold weed, wet wool and very old pipe smoke',
         height: 'a head shorter than you, and square as a bollard',
-        self: 'Amos says he has kept Fennick twenty-five years and the North Stack ten before that, and never once let the light go out on his watch. He says it as a plain fact, the way he would enter it in the log.',
-        weather: 'Amos looks at the window and says it is going round northwest, and the glass will be up by noon. He has not been near a barometer for a day and he is right.',
+        self: '@amos: Kept Fennick twenty-five years. The North Stack ten before that. Never once let the light go out on my watch.\nHe says it as a plain fact, the way he would enter it in the log.',
+        weather: '@amos: Going round northwest. The glass will be up by noon.\nHe has not been near a barometer for a day, and he is right.',
         knows: {
-          hallam: 'Amos’s face closes like a door. He says the Superintendent and he will have a conversation, presently, and leaves it at that.',
-          jory: 'Amos says Jory is a better boatman than he is a man, and a better man than he lets on.',
-          rook: 'Amos says Miss Rook knows more about birds than the Board knows about lights, and climbs the stair faster than Merryn.',
-          beck: 'Amos says he and Tom Beck went to school together and fell in the harbor together, and Tom has been pulling him out of things ever since.',
-          dilys: 'Amos says she will have his hide, and rightly, and something in his face goes soft as he says it.'
+          hallam: 'Amos’s face closes like a door.\n@amos: The Superintendent and I will have a conversation. Presently.\nHe leaves it at that.',
+          jory: '@amos: Jory’s a better boatman than he is a man. And a better man than he lets on.',
+          rook: '@amos: Miss Rook knows more about birds than the Board knows about lights. Climbs the stair faster than Merryn, too.',
+          beck: '@amos: Tom Beck and I went to school together and fell in the harbor together. Tom’s been pulling me out of things ever since.',
+          dilys: '@amos: She’ll have my hide. Rightly.\nSomething in his face goes soft as he says it.'
         },
         gift: {
-          tobacco: { say: 'Amos takes the tin in both hands and holds it under his nose and shuts his eyes. He says that is the kindest thing anyone has done for him in a day and a half, and he includes the rescue.', att: 20 },
+          tobacco: { say: 'Amos takes the tin in both hands and holds it under his nose and shuts his eyes.\n@amos: Kindest thing anyone’s done for me in a day and a half. And I’m counting the rescue.', att: 20 },
           blankets: { say: 'Amos lets you put them round his shoulders over the others without a word of complaint, which tells you more about how cold he is than anything he could say.', att: 8 },
           blanket: { say: 'Amos lets you put it round his shoulders over the others without a word of complaint, which tells you more about how cold he is than anything he could say.', att: 8 },
           cigar: { say: 'Amos looks at the cigar box, and at whose it is, and pushes it back across the table to you without a word.', att: -2, keep: false },
-          '*': { say: 'Amos says you are very kind and to keep it, he has all he needs now that he is warm.', att: 1, keep: false }
+          '*': { say: '@amos: You’re very kind. Keep it. I’ve all I need, now I’m warm.', att: 1, keep: false }
         },
         react: {
-          thank: 'Amos says you are thanking the wrong man, and nods at you as he says it.',
+          thank: '@amos: You’re thanking the wrong man.\nHe nods at you as he says it.',
           compliment: 'Amos grunts, and his beard moves.',
           hug: 'Amos bears it, just.'
         },
         topics: {
           years: { label: 'His years on Fennick', nouns: 'years, twenty-five years, service, career, fennick, north stack',
-            say: 'Amos says twenty-five years on Fennick, and the North Stack before that, and in all that time the light never stopped on his watch. He looks at his cup when he says it.' },
+            say: '@amos: Twenty-five years on Fennick. The North Stack before that. And in all that time the light never stopped on my watch.\nHe looks at his cup when he says it.' },
           cat: { label: 'The cat', nouns: 'cat, soot, station cat',
-            say: 'Amos says Soot came out as a kitten in a herring box eleven years ago and has been superintendent of this station ever since, and a better one than some.' },
+            say: '@amos: Soot came out as a kitten in a herring box, eleven years ago. Been superintendent of this station ever since. And a better one than some.' },
           waiting: { label: 'The long wait', nouns: 'shelf, wait, waiting, hours, hungry, counting, flashes',
-            say: 'Amos says he counted the light going over the gully mouth: four a minute, two hundred and forty an hour. He lost count somewhere in the five thousands, he says, and started again, because a keeper keeps count.' },
+            say: '@amos: I counted the light going over the gully mouth. Four a minute, two hundred and forty an hour. Lost count somewhere in the five thousands, and started again. A keeper keeps count.' },
           baccy: { label: 'Tobacco', nouns: 'tobacco, baccy, smoke, smoking, shag',
-            say: 'Amos says Merryn hides his tobacco for his own good and he finds it for his own good, and it has been going on four years.' },
+            say: '@amos: Merryn hides my tobacco for my own good, and I find it for my own good. Been going on four years.' },
           fear: { label: 'Was he afraid?', nouns: 'afraid, fear, scared, frightened, feel', secret: 1,
             deflect: 'Amos looks into his cup and says nothing at all.',
-            say: 'Amos says, after a while, that he was afraid when the light stopped. Not for himself. For whatever was out there in the dark depending on it. He says that is the job, and he would not want another.' }
+            say: 'Amos is quiet a while.\n@amos: I was afraid when the light stopped. Not for myself. For whatever was out there in the dark, depending on it. That’s the job. I wouldn’t want another.' }
         }
       }
     },

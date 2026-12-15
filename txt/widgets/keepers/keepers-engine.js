@@ -371,6 +371,8 @@
     ctx.msg = function (pl, k, text, extra) { msgTo(ctx, pl, k, text, extra); };
     // Narration that only answers a command: never marked for reading aloud, whatever is going on around it.
     ctx.plain = function (text) { var v0 = ctx.vo; ctx.vo = null; try { emit(ctx, ctx.me, text); } finally { ctx.vo = v0; } };
+    // someone's answer to you, read aloud: their words in their voice, what they do by the narrator
+    ctx.scene = function (text) { var v0 = ctx.vo; ctx.vo = SCENE; try { emit(ctx, ctx.me, text); } finally { ctx.vo = v0; } };
     return ctx;
   }
 
@@ -689,7 +691,7 @@
         case 'fire': S.fired[v] = 1; break;
         case 'run': { var r = st.scripts && st.scripts[v]; if (r) runRules(ctx, r); break; }
         // att:npc:+10 — move a person's opinion of the actor; reveal:npc:topic — a hidden topic becomes a badge
-        case 'att': { var ap = ctx.W && ctx.W.person(parts[0]); if (ap) { var at = ap.shift(ctx.W.moment(ctx), +parts[1] || 0); if (at) ctx.plain(at.trim()); } break; }
+        case 'att': { var ap = ctx.W && ctx.W.person(parts[0]); if (ap) { var at = ap.shift(ctx.W.moment(ctx), +parts[1] || 0); if (at) ctx.plain(at.replace(/\u0001/g, '').trim()); } break; }
         case 'reveal': if (S.w) S.w.rev[parts[0] + ':' + parts[1]] = 1; break;
         default: if (ctx.g.opts.debug) throw new Error('unknown action ' + a);
       }
@@ -1695,8 +1697,8 @@
     var them = S.p[ctx.them];
     var shared = them.joined && them.room === P.room;
     var before = ctx.out.length;
-    // A topic the world added is told, not spoken: it is never read aloud.
-    var v0 = ctx.vo; if (tp.w) ctx.vo = null;
+    // A topic the world added is read aloud whole: its people's words, and what they do as they say them.
+    var v0 = ctx.vo; if (tp.w) ctx.vo = SCENE;
     try { runRules(ctx, tp.say != null || tp.do || tp.lie ? tp : tp.rules); } finally { ctx.vo = v0; }
     if (shared) overhear(ctx, before);
   }

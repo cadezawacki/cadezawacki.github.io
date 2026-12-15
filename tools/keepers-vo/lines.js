@@ -13,10 +13,15 @@
  *          cuts it, and kept where the engine would have it read aloud
  *   play   whatever the story's test playthroughs make the game say (this
  *          catches text a story builds in code: a confession, an ending)
+ *   world  what the story's people say in its open world (keepers-world-<id>.js):
+ *          answers to its topics, about each other, themselves and the weather,
+ *          what they do when given things or thanked, read aloud like any answer
+ *          (what someone makes of you, asked, is left to the game's own voices)
  *   probe  at every step of those playthroughs: greeting, asking (watched and
- *          not) and showing things to whoever is in the room, and examining
- *          everything there is to look at: what you carry, the room's things and
- *          features, and the people in it
+ *          not) about every topic, the story's and the world's, about each
+ *          other, themselves and the weather, and showing things to whoever
+ *          is in the room, and examining everything there is to look at: what you
+ *          carry, the room's things and features, and the people in it
  * A line with a player's name in it is recorded with "you" and "your partner"
  * where the names go (keepers-voice.js: unname()), which is how the game looks
  * for it; and where the partner is the story's own (a practice partner), with
@@ -31,6 +36,8 @@ function storyFile(id) { return DIR + (id === 'ambry' ? 'keepers-story.js' : 'ke
 // the tests that play a story through (the first story's are the engine's own)
 function testFile(id) { return DIR + (id === 'ambry' ? 'keepers-engine.test.js' : 'keepers-story-' + id + '.test.js'); }
 function arr(x) { return x == null ? [] : Array.isArray(x) ? x : [x]; }
+// the story's open world, if it has one
+function worldOf(id) { var f = DIR + 'keepers-world-' + id + '.js'; return require('fs').existsSync(f) ? require(f) : null; }
 
 function linesOf(id, opts) {
   opts = opts || {};
@@ -195,6 +202,19 @@ function linesOf(id, opts) {
   if (STORY.accuse) rules(STORY.accuse.reveal, false);
   if (STORY.choices) rules(STORY.choices.done, true);
   if (anyLie) msg({ k: 'tell', text: 'Something in their face doesn’t match their words.' }, 'story');
+
+  // ---- 1b. what its people say in the open world, read aloud like any answer (keepers-world.js: out())
+  var WL = require(DIR + 'keepers-world.js'), WD = worldOf(id);
+  each(WD && WD.people, function (p, pid) {
+    var name = npcs[pid] && npcs[pid].name;
+    if (!name) return;
+    each(p.topics, function (tp) { rules(tp, true); if (tp.deflect != null) rules(tp.deflect, true); });
+    each(p.knows, function (v) { rules(v, true); });
+    if (p.self != null) emit(String(p.self), true);
+    if (p.weather != null) ['up', 'toward the outside'].forEach(function (d) { emit(WL.then(name + ' glances ' + d + '.', String(p.weather)), true); });
+    each(p.gift, function (g) { if (g && g.say != null) rules(g.say, true); });
+    each(p.react, function (v) { rules(v, true); });
+  });
   if (opts.staticOnly) return finish();
 
   // ---- 2. what the test playthroughs say
@@ -231,14 +251,18 @@ function linesOf(id, opts) {
     seen[sig] = 1;
     Object.keys(npcs).forEach(function (nid) {
       if (g.npcRoom(nid) !== P.room) return;
-      var who = { t: 'npc', id: nid }, np = npcs[nid];
+      var who = { t: 'npc', id: nid }, np = npcs[nid], tps = (g.story.npcs[nid] || np).topics || {};
       act(fork(g), { type: 'act', v: 'talk', o: who });
       [false, true].forEach(function (watch) {
-        Object.keys(np.topics || {}).concat(['zzz']).forEach(function (tk) {
+        Object.keys(tps).concat(['zzz']).forEach(function (tk) {
           var f = fork(g);
           if (watch) act(f, { type: 'act', v: 'watch', o: who });
           act(f, tk === 'zzz' ? { type: 'act', v: 'ask', o: who, x: 'qqqq' } : { type: 'act', v: 'ask', o: who, topic: tk });
         });
+      });
+      // in the open world: about each other, themselves, the weather and you
+      if (g.world) Object.keys(npcs).filter(function (o) { return o !== nid; }).map(function (o) { return npcs[o].name; }).concat(['yourself', 'weather']).forEach(function (q) {
+        act(fork(g), { type: 'act', v: 'ask', o: who, x: String(q).toLowerCase() });
       });
       held.forEach(function (it) { act(fork(g), { type: 'act', v: 'show', o: { t: 'item', id: it }, o2: who }); });
       Object.keys(S.clues).forEach(function (c) { if (np.shows && np.shows[c]) act(fork(g), { type: 'act', v: 'show', o: { t: 'clue', id: c }, o2: who }); });

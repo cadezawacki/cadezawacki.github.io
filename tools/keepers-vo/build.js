@@ -2,7 +2,8 @@
  *
  *   node tools/keepers-vo/build.js <story> <takes-dir>
  *   node tools/keepers-vo/build.js <story> <takes-dir> --add   only the lines with a take there; every
- *                                                            other line keeps the clip it has
+ *                                                            other line keeps the clip it has, and
+ *                                                            lines not yet scripted wait their turn
  *
  * <takes-dir> holds one recording per scripted line, named <key>.mp3 (or .wav, .flac),
  * as it came from the voice: see script.js for the lines and their keys.
@@ -57,7 +58,9 @@ function seconds(f) {
 
 function build(story, takes, outDir, add) {
   var s = script.load(story);
-  if (s.problems.length) throw new Error('the script has problems; run: node tools/keepers-vo/script.js ' + story);
+  // adding takes, the lines still to be scripted wait their turn; any other problem stops it
+  var probs = add ? s.problems.filter(function (p) { return !/^no block for /.test(p); }) : s.problems;
+  if (probs.length) throw new Error('the script has problems; run: node tools/keepers-vo/script.js ' + story);
   outDir = outDir || path.join(__dirname, '..', '..', 'txt', 'widgets', 'keepers', 'vo', story);
   fs.mkdirSync(outDir, { recursive: true });
   var tmp = path.join(outDir, '.tmp.mp3'), clips = {}, missing = [], secs = 0, bytes = 0, kept = 0;

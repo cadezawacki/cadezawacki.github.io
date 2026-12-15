@@ -308,34 +308,34 @@
         dislikes: 'dust',
         smell: 'lavender, toast and green ink',
         height: 'a head shorter than you, and square with it',
-        self: 'Mabel says she came up those stairs at thirty with a cardboard suitcase and a great deal of opinion, and has been coming up them ever since. The suitcase went, she says. The opinion stayed.',
-        weather: 'It is a good night, she says, with a nod at the black and streaming glass, for being indoors with a pot of tea and a case, which is the best kind of night there is.',
+        self: '@mabel: I came up those stairs at thirty with a cardboard suitcase and a great deal of opinion, and I’ve been coming up them ever since. The suitcase went. The opinion stayed.',
+        weather: 'The glass is black and streaming.\n@mabel: It’s a good night for being indoors with a pot of tea and a case, dear. Which is the best kind of night there is.',
         knows: {
-          gus: 'Mabel’s face softens before she can stop it. Gus, she says, is the kindest man who ever pretended not to be, and the only porter in the city who writes down the weather.',
-          biscuit: 'Mabel sniffs. Biscuit, she says, is a thief, a glutton and a disgrace, and she says it the way other people say good night to their children.'
+          gus: 'Mabel’s face softens before she can stop it.\n@mabel: Gus is the kindest man who ever pretended not to be. And the only porter in the city who writes down the weather.',
+          biscuit: 'Mabel sniffs.\n@mabel: Biscuit is a thief, a glutton and a disgrace.\nIt comes out the way other people say good night to their children.'
         },
         gift: {
           photograph: { say: 'Mabel takes the photograph and goes very still. Then she laughs, the same laugh as the girl in the picture, and tucks it into her cardigan, into the one pocket that is not full.', att: 20 },
           keepsake: { say: 'Mabel turns it over, and smiles, and puts it in a cardigan pocket with great care, as if it might be needed for a case.', att: 12 },
-          candy: { say: 'Mabel takes one, says she shouldn’t, and puts the rest where she can reach them. Then she takes another.', att: 8 },
+          candy: { say: 'Mabel takes one.\n@mabel: I shouldn’t.\nShe puts the rest where she can reach them. Then she takes another.', att: 8 },
           book: { say: 'Mabel holds the book at reading distance, pulls her glasses down out of her hair, and is lost to the world for a full minute before she remembers you are there.', att: 10 },
-          '*': { say: 'Mabel pats your hand, and the thing in it, and tells you to hang on to that, dear; you never know.', att: 1, keep: false }
+          '*': { say: 'Mabel pats your hand, and the thing in it.\n@mabel: You hang on to that, dear. You never know.', att: 1, keep: false }
         },
         react: {
-          thank: 'Mabel waves it away. Thanking people, she says, is how you know a partner was brought up properly.',
-          compliment: 'Mabel goes pink, and says flattery will get you a second slice, and nothing else.',
+          thank: 'Mabel waves it away.\n@mabel: Thanking people is how you know a partner was brought up properly.',
+          compliment: 'Mabel goes pink.\n@mabel: Flattery will get you a second slice, dear, and nothing else.',
           wave: 'Mabel waves back, with the hand that is holding a pen, and gets ink on her nose.',
           smile: 'Mabel smiles back, the smile of somebody who has seen a great many first nights and still likes them.'
         },
         topics: {
-          ink: { label: 'The green ink', nouns: 'green ink, ink, pens, pen', say: 'Mabel says black ink is for undertakers and blue is for banks, and green is for people who want their notes found in a hurry. Forty years, she says, and nobody has ever lost a green note.' },
-          rules: { label: 'The Lamplight rules', nouns: 'lamplight rules, the rules, rule four, rule one', badge: true, say: 'Mabel counts them off on her fingers. Two heads, say what you see, ask for a hint, cake at ten. She says the first three are for the work and the fourth is for the soul, and the fourth is the only one anybody remembers.' },
-          tea: { label: 'Tea', nouns: 'tea, teapot, sugar, sugars', say: 'Mabel says she takes it strong, with milk, and no sugar, and you are not to believe anything Gus tells you about the sugar.' },
-          umbrellas: { label: 'Lost umbrellas', nouns: 'lost property, lost umbrellas, umbrellas', say: 'Mabel says every umbrella in the archive is somebody’s, and somebody always comes. You point out that some of them have been waiting since 1987. She says some people are slow.' },
-          mother: { label: 'Her mother', nouns: 'mother, recipe, recipe book, her mother', say: 'Mabel says her mother could make a lemon drizzle in a thunderstorm with one hand and a gas ring, and did, once, during the war. Three layers. Never two. Two, her mother said, is just a cake that gave up.' },
-          trainees: { label: 'Partners she has trained', nouns: 'trainees, partners she trained, old partners, students, former partners', say: 'Mabel says she has trained reporters and couriers, two inspectors, a bishop’s secretary and one very determined grocer, and she still gets a card from all of them at Christmas, except the grocer, who sends a ham.' },
-          first: { label: 'Her own first case', nouns: 'first case, your first case, her first case, mistake, wrong', secret: 1, deflect: 'Mabel says that is a story for partners who have closed a case or two, and gives you a look over her glasses that says she means it kindly.', say: 'Mabel lowers her voice. Her own first case, she says, was a missing brooch, and she named the wrong person, loudly, in front of everyone, because she was so sure. That is why there is a rule about two heads, she says. She has never been that sure since, and it has done her nothing but good.' },
-          dancing: { label: 'Dancing', nouns: 'dancing, dance, the radio, dance band, music', secret: 1, deflect: 'Mabel says there is a time for dancing, and it is after ten o’clock and a slice of cake.', say: 'Mabel admits, with her chin up, that she won a foxtrot cup in 1979, and still has it, and still could. The trombone on the radio, she says, is playing it too fast.' }
+          ink: { label: 'The green ink', nouns: 'green ink, ink, pens, pen', say: '@mabel: Black ink is for undertakers and blue is for banks. Green is for people who want their notes found in a hurry. Forty years, and nobody has ever lost a green note.' },
+          rules: { label: 'The Lamplight rules', nouns: 'lamplight rules, the rules, rule four, rule one', badge: true, say: 'Mabel counts them off on her fingers.\n@mabel: Two heads. Say what you see. Ask for a hint. Cake at ten. The first three are for the work and the fourth is for the soul — and the fourth is the only one anybody remembers.' },
+          tea: { label: 'Tea', nouns: 'tea, teapot, sugar, sugars', say: '@mabel: Strong, with milk, and no sugar. And you’re not to believe anything Gus tells you about the sugar.' },
+          umbrellas: { label: 'Lost umbrellas', nouns: 'lost property, lost umbrellas, umbrellas', say: '@mabel: Every umbrella in the archive is somebody’s, dear, and somebody always comes.\nYou point out that some of them have been waiting since 1987.\n@mabel: Some people are slow.' },
+          mother: { label: 'Her mother', nouns: 'mother, recipe, recipe book, her mother', say: '@mabel: My mother could make a lemon drizzle in a thunderstorm with one hand and a gas ring — and did, once, during the war. Three layers. Never two. ‘Two,’ my mother said, ‘is just a cake that gave up.’' },
+          trainees: { label: 'Partners she has trained', nouns: 'trainees, partners she trained, old partners, students, former partners', say: '@mabel: I’ve trained reporters and couriers, two inspectors, a bishop’s secretary and one very determined grocer. I still get a card from all of them at Christmas. Except the grocer, who sends a ham.' },
+          first: { label: 'Her own first case', nouns: 'first case, your first case, her first case, mistake, wrong', secret: 1, deflect: '@mabel: That’s a story for partners who’ve closed a case or two.\nShe gives you a look over her glasses, meant kindly.', say: 'Mabel lowers her voice.\n@mabel: My own first case was a missing brooch. I named the wrong person, loudly, in front of everyone, because I was so sure. That’s why there’s a rule about two heads. I’ve never been that sure since, and it’s done me nothing but good.' },
+          dancing: { label: 'Dancing', nouns: 'dancing, dance, the radio, dance band, music', secret: 1, deflect: '@mabel: There’s a time for dancing, dear, and it’s after ten o’clock and a slice of cake.', say: 'Mabel puts her chin up.\n@mabel: I won a foxtrot cup in 1979. I’ve still got it, and I still could. That trombone on the radio is playing it too fast.' }
         }
       },
       gus: {
@@ -345,33 +345,33 @@
         dislikes: 'book',
         smell: 'brass polish, strong tea and dog',
         height: 'a head taller than you, and a good deal wider',
-        self: 'Gus says he has been night porter here twenty-two years, and before that he did the same at the tram depot, and before that he was a boy, and that is about all there is to Gus.',
-        weather: 'It has rained since four, he says, and will rain till six tomorrow, and he has written that down, because he writes everything down.',
+        self: '@gus: Night porter here twenty-two years. Before that, the same at the tram depot. And before that I was a boy. That’s about all there is to me.',
+        weather: '@gus: Raining since four. It’ll rain till six tomorrow. I’ve written that down. I write everything down.',
         knows: {
-          mabel: 'Gus says Mabel is the finest woman in the city and the hardest to work for, and he would not work for anybody else if they paid him in gold.',
-          biscuit: 'Gus lights up. Biscuit, he says, is the best dog in the city, and the cleverest, and if he has a fault it is only that he loves his food, which is not a fault in Gus’s book.'
+          mabel: '@gus: Mabel’s the finest woman in the city, and the hardest to work for. I’d not work for anybody else if they paid me in gold.',
+          biscuit: 'Gus lights up.\n@gus: Biscuit’s the best dog in the city. And the cleverest. If he’s got a fault it’s only that he loves his food, and that’s no fault in my book.'
         },
         gift: {
-          candy: { say: 'Gus looks at the bag, and at you, and his mustache does something complicated. He tucks it inside his coat. Toffees, he says, are the only thing that gets a man through to six o’clock.', att: 20 },
-          hat: { say: 'Gus turns the bowler round in his big hands and reads the tag. Number 4 tram, he says, very quietly, as if it were a person he used to know. He sets it on the desk where he can see it.', att: 15 },
-          food: { say: 'Gus thanks you very much and puts it by for later, and his stomach rumbles its thanks as well.', att: 10 },
+          candy: { say: 'Gus looks at the bag, and at you, and his mustache does something complicated. He tucks it inside his coat.\n@gus: Toffees. Only thing that gets a man through to six o’clock.', att: 20 },
+          hat: { say: 'Gus turns the bowler round in his big hands and reads the tag.\n@gus: Number 4 tram.\nIt comes out very quietly, as if it were a person he used to know. He sets it on the desk where he can see it.', att: 15 },
+          food: { say: '@gus: Thank you very much. I’ll put that by for later.\nHis stomach rumbles its thanks as well.', att: 10 },
           keepsake: { say: 'Gus turns it over in his fingers, slowly, and nods, and puts it in his breast pocket behind the pencil, where the good things go.', att: 10 },
-          book: { say: 'Gus holds the book at arm’s length. He is more of a ledger man, he says, and hands it back.', att: -2, keep: false }
+          book: { say: 'Gus holds the book at arm’s length.\n@gus: I’m more of a ledger man.\nHe hands it back.', att: -2, keep: false }
         },
         react: {
-          thank: 'Gus says it is nothing, nothing at all, and goes a little pink around the mustache.',
+          thank: '@gus: It’s nothing. Nothing at all.\nHe goes a little pink around the mustache.',
           compliment: 'Gus does not know where to put himself. He straightens the ledger, which was already straight.',
           wave: 'Gus lifts one big hand off his knee, and puts it back, quickly.',
           hug: 'Gus stands there like a wardrobe being hugged, and then pats your back twice, very gently, as if you might break.'
         },
         topics: {
-          trams: { label: 'Trams', nouns: 'trams, tram, number 9, tram depot, depot', say: 'Gus says he worked the depot eleven years before he came here, and he can tell you which tram is going past the window with his eyes shut, by the sound of the bell. The 9 has a cracked one.' },
-          keys: { label: 'The keys', nouns: 'keys, wall of keys, key, hooks, labels', say: 'Gus says there are forty keys and forty hooks and he knows every one of them by the weight. A porter who has to read the label, he says, is not a porter.' },
-          years: { label: 'Twenty-two years', nouns: 'twenty-two years, years, job, porter, portering', say: 'Gus says a night porter’s job is mostly sitting, and the rest is knowing when to stop sitting. Twenty-two years, he says, and he has stopped sitting about nine times.' },
-          mug: { label: 'His mug', nouns: 'mug, okayest, worlds okayest porter', say: 'Gus says Mabel gave him that mug as a joke, and he was very offended, and he has used it every night for eleven years so she will know exactly how offended.' },
-          crossword: { label: 'The crossword', nouns: 'crossword, newspaper, paper, clue', say: 'Gus says fourteen down has been bothering him since eight o’clock, and he will not be told the answer, thank you, he will get there.' },
-          supper: { label: 'His supper', nouns: 'supper, sandwich, cheese, toffees, toffee', say: 'Gus says a cheese sandwich at midnight and a toffee at three is the whole secret of night work. He does not say which of the two he enjoys more, and does not need to.' },
-          driver: { label: 'What he wanted to be', nouns: 'tram driver, driver, wanted to be, dream, colors', secret: 1, deflect: 'Gus says that is ancient history, that is, and finds something very interesting in the ledger.', say: 'Gus says, at last, that he wanted to drive the trams, more than anything, and passed every test but the one with the colored lights, because he cannot tell red from green. So he swept the depot instead, eleven years, and was happy, near enough. He says Mabel is the only other person who knows that, and now you.' }
+          trams: { label: 'Trams', nouns: 'trams, tram, number 9, tram depot, depot', say: '@gus: Worked the depot eleven years before I came here. I can tell you which tram’s going past that window with my eyes shut, by the sound of the bell. The 9’s got a cracked one.' },
+          keys: { label: 'The keys', nouns: 'keys, wall of keys, key, hooks, labels', say: '@gus: Forty keys and forty hooks, and I know every one of them by the weight. A porter who has to read the label is no porter.' },
+          years: { label: 'Twenty-two years', nouns: 'twenty-two years, years, job, porter, portering', say: '@gus: A night porter’s job is mostly sitting. The rest is knowing when to stop sitting. Twenty-two years, and I’ve stopped sitting about nine times.' },
+          mug: { label: 'His mug', nouns: 'mug, okayest, worlds okayest porter', say: '@gus: Mabel gave me that mug as a joke, and I was very offended. I’ve used it every night for eleven years, so she’ll know exactly how offended.' },
+          crossword: { label: 'The crossword', nouns: 'crossword, newspaper, paper, clue', say: '@gus: Fourteen down’s been bothering me since eight o’clock. And I’ll not be told the answer, thank you. I’ll get there.' },
+          supper: { label: 'His supper', nouns: 'supper, sandwich, cheese, toffees, toffee', say: '@gus: A cheese sandwich at midnight and a toffee at three. That’s the whole secret of night work.\nHe does not say which of the two he enjoys more, and does not need to.' },
+          driver: { label: 'What he wanted to be', nouns: 'tram driver, driver, wanted to be, dream, colors', secret: 1, deflect: '@gus: That’s ancient history, that is.\nHe finds something very interesting in the ledger.', say: 'Gus is quiet a while.\n@gus: I wanted to drive the trams. More than anything. Passed every test but the one with the colored lights, because I can’t tell red from green. So I swept the depot instead, eleven years, and I was happy. Near enough. Mabel’s the only other one who knows that. And now you.' }
         }
       },
       biscuit: {
