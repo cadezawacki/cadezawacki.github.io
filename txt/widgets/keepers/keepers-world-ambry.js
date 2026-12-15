@@ -1644,6 +1644,136 @@
       telescope: { of: 'brass', size: [10, 100, 10], kg: 9999 },
       balloons: { of: 'rubber', size: [300, 300, 200], kg: 9999 }
     },
+    // what anyone here can be asked about (keepers-world.js: loreOf)
+    lore: {
+      ambry: {
+        nouns: 'ambry, the village, village, this village, this place, ambry village',
+        say: '@{who}: Ambry is where forgotten things come to be kept. Every one of us came through the gate with something small, and stayed to look after it.',
+        by: {
+          beatrix: '@beatrix: Ambry looks after what the world forgets. It always has, and while I’m Mayor it always will.',
+          ansel: '@ansel: Ambry is a library of everything the world stopped reading. I’ve been checking the catalog. I think there may be a misfiling.',
+          ida: [
+            { if: 'confessed', say: '@ida: I used to think Ambry was only for the forgotten. It’s for the lost, too. That’s a different thing.' },
+            '@ida: Ambry is where things come when nobody’s looking for them. It’s quiet. It’s safe. I’d like it to stay that way.'
+          ],
+          odile: '@odile: One river, one tower, sixty-odd keepers, and no coordinates whatsoever. At the new moon, I give it some.',
+          wren: '@wren: It’s home. I don’t remember anywhere before it, so it must be.',
+          jonas: '@jonas: Ambry’s a round of lamps, to me. Same lamps, same order, every night. I’d keep it that way, map or no map.',
+          bram: '@bram: A splendid village. Ask me again tomorrow, and I’ll tell you how it was today.',
+          pell: '@pell: Ambry’s where lost things end up. So you can’t lose anything here, not properly. Fitz keeps trying.',
+          otto: '@otto: From up here, Ambry fits in your palm, with the fog cupped round it. Best view in the world. The only one, really.',
+          hester: '@hester: Ambry is a picture with one piece missing: anybody outside who knows it’s here. You two might be that piece.',
+          silas: '@silas: Ambry’s where the river slows down. Everything that floats stops here a while. People too.',
+          nell: '@nell: Ambry is a drawer of spare buttons, dear. Every one of us belongs to something. We’re just not sewn on.',
+          lark: '@lark: A village of names nobody outside says anymore. So I carve them, and the trees keep saying them.',
+          clementine: '@clementine: Ambry, love, is where the world’s wishes come to rest. Not granted, mind. Just listened to.',
+          tamsin: '@tamsin: Ambry’s a tune the world forgot halfway through. I like to think we’re the second half.'
+        }
+      },
+      hush: {
+        nouns: 'hush, the hush',
+        say: '@{who}: The Hush is the fog that keeps the world from remembering us. Some nights it comes right into the lanes, and Ambry forgets itself till morning.',
+        by: {
+          beatrix: '@beatrix: The Hush has kept the world from finding us for two hundred years, dear. On a thick night it gets into the lanes, and visitors have no feel for it.',
+          odile: '@odile: The Hush is why every map of this county has a hole in it. It moves, and you can’t survey a thing that moves. So I don’t walk in it.',
+          hester: '@hester: Two hundred years ago the Hush came down, and Ambry went missing from the world’s picture. We’re the piece that went under the sofa.',
+          lark: '@lark: The Hush is the fog that made the world forget us. Bark doesn’t forget, though. The oldest names in the orchard are from before it came.',
+          wren: '@wren: The Hush is the thick fog. It isn’t weather. I checked. It never rains, and it doesn’t come from anywhere.'
+        }
+      },
+      two_door: {
+        nouns: 'two-door house, two door house, two-door, two doors, idas house, margits house, sisters house',
+        say: '@{who}: The tall gray house on the west side of the square. Ida keeps gloves behind one door, Margit keeps earrings behind the other, and they share nothing but the roof.',
+        by: {
+          ida: '@ida: Half of it is mine. The other half is my sister’s. We each keep to our own door.',
+          wren: '@wren: That’s home. I live on Ida’s side. Aunt Margit’s side smells of metal polish.',
+          otto: [
+            { if: 'clue:otto_lanterns', say: '@otto: Ida’s half and Margit’s half, under one roof. The lantern came from that side of the square. Which door, I couldn’t say from up here.' },
+            '@otto: The narrow gray house on the west side of the square. From up here it looks like a book left open, face down.'
+          ]
+        }
+      },
+      keeping_house: {
+        nouns: 'keeping house, the keeping house, keeping house steps, firsts, the firsts, arrivals',
+        say: '@{who}: The Keeping House, behind the clock tower. It holds the firsts of Ambry, and the Book of Arrivals, and it takes two keys to open.',
+        by: {
+          beatrix: '@beatrix: The Keeping House holds our firsts, and the Book of Arrivals. It takes two keys, mine and one other, and it is not opened lightly.',
+          pell: '@pell: Two locks, an arm’s span apart. The Mayor keeps the left key. The right one’s mine, under glass, and very proud of itself.'
+        }
+      },
+      index: {
+        nouns: 'index, the index, ansels index',
+        say: '@{who}: Ansel’s Index? A fat ledger with tabs down the side. He wrote in it everywhere, and showed it to nobody.',
+        by: {
+          beatrix: '@beatrix: Ansel’s Index. Years of work, and I promised him once I would never read a word of it. I never have.',
+          ansel: '@ansel: My Index. It isn’t finished, and it isn’t mine to show. Not yet.'
+        }
+      },
+      weather_steps: {
+        nouns: 'weather steps, the weather steps, steps, river steps',
+        say: '@{who}: The Weather Steps go down to the river, past the bandstand. Wren sits there every day, waiting for the rain.',
+        by: {
+          ida: '@ida: The steps down to the river. That’s where I found her, asleep in the rain. She still goes there every day, to wait for it.',
+          wren: '@wren: My steps. The top one’s my log, so don’t sit on it. The ones by the river are for thinking.'
+        }
+      },
+      our_wren: {
+        nouns: 'our wren, still looking, we are still looking',
+        say: '@{who}: “Our Wren”? Nobody here talks about her like that. Ida found her, and Ida keeps her.',
+        by: {
+          wren: [
+            { if: 'showed:wren:page61|confessed', say: '@wren: Our Wren. They put it in the paper every autumn, for nine years. I keep saying it over, to see if it fits.' },
+            '@wren: Our Wren? Nobody calls me that. Ida says “love,” and everyone else just says Wren.'
+          ]
+        }
+      },
+      admiral: {
+        nouns: 'admiral, the admiral, wagtail, the wagtail',
+        say: '@{who}: The Admiral? That’s Wren’s wagtail, down on the Weather Steps. She says it has never once been wrong about rain.',
+        by: {
+          wren: '@wren: He walks the bottom step like he’s inspecting a ship. When he hides under the bandstand, rain’s coming. He’s never been wrong.'
+        }
+      },
+      midwinter: {
+        nouns: 'midwinter, midwinter day, midwinter night, solstice, longest night',
+        say: '@{who}: Midwinter is the longest night. Jonas keeps every lamp in Ambry lit till morning, and the whole village comes out to see the light come back.',
+        by: {
+          jonas: '@jonas: Longest night of the year. Every lamp burns till dawn. Margit gives me a coin to wish on, and I give it back in spring, unwished.'
+        }
+      },
+      tom: {
+        nouns: 'tom, tom 4 anna, tom four anna, tom and anna, anna',
+        say: '@{who}: Tom of “TOM 4 ANNA”? Nobody here ever met him. His name grew in on one of Lark’s apple trees, the way names do.',
+        by: {
+          lark: '@lark: Somebody, somewhere, carved TOM 4 ANNA, and the bark here grew it in. Whether Anna said yes, nobody knows. I check every morning.',
+          ansel: '@ansel: Tom? There’s a letter on my tables: “Dear Tom, I should have said yes.” Found in a road atlas. I’ve always wondered if it’s the same Tom.'
+        }
+      },
+      old_oak: {
+        nouns: 'old oak, the old oak, oak, oak tree, where the names grow',
+        say: '@{who}: The Old Oak, past the orchard. “Where the names grow,” we call it. Most of us are carved on it somewhere.',
+        by: {
+          lark: '@lark: The Old Oak is where the names grow. It’s older than Ambry, and it has its own weather. I read both sides every morning, sunny and shady.'
+        }
+      },
+      bookbarn: {
+        nouns: 'bookbarn, the bookbarn, book barn, barn, booksellers row',
+        say: '@{who}: Ansel’s barn, at the top of Booksellers’ Row. Books to the rafters, and everything ever found in them laid out on the tables.',
+        by: {
+          ansel: '@ansel: Home. Every book in it was given away by somebody, and nearly every one had something left inside.',
+          lark: '@lark: Ansel’s barn. Every book in there gave something up, and he labeled all of it. Same work as mine, really, only indoors.'
+        }
+      },
+      gate_lane: {
+        nouns: 'gate lane',
+        say: '@{who}: Gate Lane runs from the gate up to the square. Everyone in Ambry walked up it once, for the first time.',
+        by: {
+          clementine: '@clementine: Gate Lane runs from the gate up to my square, love. Every one of us walked up it once, with something small in our hands.'
+        }
+      }
+    },
+    // capitalized, but not names: the first word of a year said aloud
+    notNames: 'Nineteen',
     eggs: [
       { say: ['check my phone', 'check phone', 'use my phone', 'call my editor', 'phone the paper', 'phone the office', 'call the office'], text: 'You reach for a telephone out of habit. Whoever you meant to ring, there is no line from Ambry to them, and never has been. Whatever this story turns out to be, you will have to carry it out of here by hand.' },
       { say: ['file the story', 'file my story', 'send the story', 'meet the deadline'], text: 'You start a first line in your head. It comes out as “Village does not exist; locals friendly.” Not yet. Nothing goes out of Ambry until two of you sign for it.' },

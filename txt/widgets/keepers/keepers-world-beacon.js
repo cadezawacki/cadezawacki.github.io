@@ -993,7 +993,7 @@
           dilys: '@dilys: Home, love. On a clear night I can see your light from the lifeboat house window. Not tonight. Over.',
           amos: '@amos: Saltby’s where Dilys is. That’s all it’s ever been to me.'
         } },
-      fennick: { nouns: 'fennick, fennick rock, fennick light, fennick station, the rock, rock',
+      fennick: { nouns: 'fennick, fennick rock, fennick station, the rock, rock',
         say: '@{who}: Fennick Rock: a lump of granite six miles out from Saltby, a tower on top, a gully down the middle, and a light that is never meant to stop.',
         by: {
           hallam: '@hallam: Fennick is the best-kept station in my district, Keeper. I intend that it shall remain so, whatever becomes of its keepers.',

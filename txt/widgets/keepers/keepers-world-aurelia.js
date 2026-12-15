@@ -931,7 +931,7 @@
         topics: {
           starch: { label: 'Starching sheets', nouns: 'starch, sheets, linen, laundry, ironing', say: '@greta: A sheet should be stiff enough to stand up on its own and soft enough to sleep in. It takes thirty years to learn both at once.' },
           stove: { label: 'Her spirit stove', nouns: 'stove, spirit stove, kettle, methylated spirit', say: '@greta: That stove came with the car in 1894. It’s boiled, by my count, a hundred and eighty thousand kettles. Nobody lights it but me.' },
-          years: { label: 'Thirty years', nouns: 'thirty years, years, service, how long, career', say: '@greta: Thirty years is sixteen beds a night, both ways, three nights a week. And I’ve never been to Seaholm in daylight.' },
+          years: { label: 'Thirty years', nouns: 'thirty years, years, service, how many years, career', say: '@greta: Thirty years is sixteen beds a night, both ways, three nights a week. And I’ve never been to Seaholm in daylight.' },
           cups: { label: 'Her cups', nouns: 'cups, teacups, sixteen cups, saucers', say: '@greta: One cup for every door in C and D. I know each one by its chips.' },
           josef: { label: 'The photograph', nouns: 'josef, husband, ganger, photograph, young man', secret: 1, deflect: '@greta: That’s nobody’s business.\nShe pours more tea than anyone needs.', say: '@greta: Josef laid the track through the Fellgate cutting the year before we married. Every time the train goes through it, I put my hand flat on the pantry wall.' }
         }
@@ -1042,6 +1042,207 @@
         }
       }
     },
+    // what anyone aboard can be asked about (keepers-world.js: loreOf): the stations on the line, the
+    // Company, the Aurelia herself, and the people who are not on the train
+    lore: {
+      aurelia: {
+        nouns: 'aurelia, the aurelia, the train, train, the sleeper, night sleeper, the night sleeper, 3105, number 3105',
+        say: '@{who}: The Aurelia’s the night sleeper over the Gray Mountains to the sea, and has been for forty-one years. Number 3105 on the cab side, eleven carriages behind her, and this is her last run.',
+        by: {
+          viktor: [{ if: 'confessed', say: '@viktor: My father’s train. She did everything right tonight. It was only her director who didn’t.' }, { if: 'ch>=3', say: '@viktor: Forty-one years without losing a passenger. And on her last night…\nHe doesn’t finish.' }, '@viktor: My father’s train, every mile of her. Forty-one years over the mountain, and I mean to see her into Seaholm in style.'],
+          ilse: '@ilse: Papa drove her for twenty-six years. When I was small I thought she was a person, and a little bit my sister.',
+          arvid: '@arvid: Three-one-oh-five. Built for this mountain and no other, and she’s got more sense than the men who sold her.',
+          linnea: '@linnea: The Aurelia is the only thing the Company owns that anybody loves. I have typed her name some thousands of times. I find I shall miss typing it.',
+          ruth: '@ruth: I’ve ridden her on the last Friday of every month for forty years. She has kept every appointment I ever made with her, which is more than most men manage.',
+          lotte: '@lotte: The Aurelia goes past our school, and twenty-two children run to the window. And tonight I’m inside her! I keep forgetting to sit down.',
+          hugo: '@hugo: A grand old lady with drafts in her petticoats. I’m glad to have ridden her before they put her down.'
+        }
+      },
+      mountains: {
+        nouns: 'gray mountains, the gray mountains, mountains, the mountains, mountain, the mountain, summit, the summit',
+        say: '@{who}: The Gray Mountains: forty miles of climbing and cutting and tunnel between the valley and the sea, and snow on the tops till May. The Aurelia was built to cross them.',
+        by: {
+          viktor: '@viktor: My father went over the Gray Mountains on a mule with a surveyor’s level, and came back with a railway. That’s how the family tells it, anyway.',
+          lotte: '@lotte: I’ve looked at the Gray Mountains from the schoolroom window every day of my life, and never once been over them. Tonight I’m going right through them!'
+        }
+      },
+      waltz: {
+        nouns: 'aurelia waltz, the aurelia waltz, waltz, the waltz',
+        say: '@{who}: The old dining-car tune. There used to be a pianist who played it every night after the pudding. Nobody’s played it on this train in years.',
+        by: {
+          ruth: '@ruth: The Aurelia Waltz? Oh, my dear. Not yet. Ask me after dinner, when there’s a piano in the room.',
+          casimir: '@casimir: The Aurelia Waltz was played in this car every night after the pudding, before my time. Ruth hums it at table one. I pretend not to hear, and then I hum it in the kitchen all night.'
+        }
+      },
+      company: {
+        nouns: 'company, the company, aurelia line company, the aurelia line company, aurelia line, the aurelia line, head office, the trustees, trustees',
+        say: '@{who}: The Aurelia Line Company: the line, the trains, the head office at Corvane, and everybody who works them, until the sale goes through at Seaholm. The director’s father built it.',
+        by: {
+          viktor: [{ if: 'confessed', say: '@viktor: I’ve been the Company since I was fourteen. In the end I treated it as if it were mine. It never was. It was the men’s.' }, '@viktor: I’ve been the Company since I was fourteen, filling its inkwells. After tomorrow there won’t be one to be. I find I can’t imagine it.'],
+          linnea: '@linnea: The Company is a board of trustees, a counting house, four hundred men and one train. After tomorrow it will be a file in a cabinet. I intend it to be a tidy one.',
+          casimir: '@casimir: The Company has fed me for nineteen years, and I have fed the Company. On the whole I think I had the better of the bargain.',
+          moritz: '@moritz: My grandfather, my father and me: three guards, all Company. You don’t think about it, any more than you think about the rails. And then it’s the last night.',
+          ruth: '@ruth: I write to the Company once a year, and they write back, beautifully typed, and nothing whatever changes. It’s a most satisfactory arrangement.',
+          hugo: [{ if: 'clue:hugo_papers', say: '@hugo: The Company declared two hundredweight in that box, and my underwriters believed it. Fine old firms are always believed. That is what makes them so expensive.' }, '@hugo: The Aurelia Line Company? A fine old firm, I’m told. One hears all sorts of things about fine old firms.']
+        }
+      },
+      corvane: {
+        nouns: 'corvane, corvane station, platform one, corvane office, corvane shed',
+        say: '@{who}: Corvane’s the top of the line: Platform One under the big glass roof, the Company offices, the counting house and the engine sheds. Everything on the Aurelia starts there.',
+        by: {
+          viktor: '@viktor: I filled my first inkwell at Corvane. My office there has looked out at the same engine shed for forty-six years. I shall miss the view more than the office.',
+          ilse: '@ilse: Corvane is home: a room over a baker’s, fourteen high desks, and the station at the end of the street. I can hear the Aurelia leave from my bed.',
+          arvid: '@arvid: Corvane’s the shed, the coal stage, and the office that sends me letters. Forty-one years I’ve been pulling out of it at dusk.',
+          anton: '@anton: Corvane shed’s where I cleaned engines three years, and where I keep goal on Sundays. The whole place smells of hot oil. Best smell there is.',
+          linnea: '@linnea: Corvane is the head office: three floors, one lift that doesn’t, and the director’s door at the top of the stairs. I know where every paper in it is.',
+          casimir: [{ if: 'clue:casimir_alibi', say: '@casimir: Corvane is where the man I owe keeps his office. I have walked the long way round it for a year.' }, '@casimir: Corvane sends the Aurelia her bread, her ice and her steward. I keep a room there, over a tailor’s, and I am hardly ever in it.'],
+          moritz: '@moritz: Corvane’s where the guards sign on, at the little window by the parcels office. I’ve signed on there every night for five years. Tonight was the last time.',
+          greta: '@greta: Corvane’s where I take the linen on clean and hand it in dirty. Thirty years, and the laundry still miscounts the pillowcases.',
+          ruth: '@ruth: I live four streets from Corvane station, and I walk to it on the last Friday of every month, rain or shine. Cabs are for people who are late.',
+          hugo: [{ if: 'clue:hugo_papers', say: '@hugo: The letter that brought me came from Corvane, from the counting house. I should have gone there and weighed that box myself, instead of waiting for it at Tallow.' }, '@hugo: Corvane? A fine old railway town, I’m told. I came up the valley myself, and joined at Tallow.']
+        }
+      },
+      counting_house: {
+        nouns: 'counting house, the counting house, corvane counting house, the corvane counting house, counting-house',
+        say: '@{who}: The counting house is the Company’s money office at Corvane: fourteen clerks at high desks, the books, the wages, and the strongbox sealed there before it comes aboard.',
+        by: {
+          viktor: [{ if: 'confessed', say: '@viktor: I sealed the box there on the 8th, alone, after hours, with what was left in it. Fourteen clerks, and only one of them ever added it up.' }, '@viktor: Fourteen clerks at high desks, and not one of them has ever let a penny go astray. Emmerich’s girl is one of them, and the cleverest.'],
+          linnea: [{ if: 'clue:linnea_letter', say: '@linnea: The director sealed the box there himself, on the 8th, after hours. I wrote it in the day book because he told me to. I have been thinking about that ever since.' }, '@linnea: The counting house keeps the books; I keep the letters. We are very polite to one another.'],
+          hugo: [{ if: 'clue:hugo_papers', say: '@hugo: A clerk at the counting house wrote to my underwriters and signed with one initial. Brave of her. Braver than the rest of us.' }, '@hugo: Counting houses are not my line, inspector. Wine is my line.']
+        }
+      },
+      tallow: {
+        nouns: 'tallow, tallow junction, the junction, junction, tallow platform',
+        say: '@{who}: Tallow Junction is where the mountain line leaves the valley: water, coal, a refreshment room, a man selling chestnuts, and thirty-five minutes in the sleet before the climb.',
+        by: {
+          viktor: '@viktor: Tallow always wants something. Water, coal, and tonight a private saloon for a gentleman from the city. Thirty-five minutes, if everyone’s quick.',
+          ilse: [{ if: 'departed_tallow', say: '@ilse: I sat on a bench at Tallow with the schoolteacher and a bag of chestnuts, and watched the sleet come down through the lamps. Then the whistle went, and I walked back along the platform to find my carriage.' }, '@ilse: Papa used to buy me chestnuts on the platform at Tallow, from a man with a brazier. I wonder if he’s still there.'],
+          arvid: '@arvid: Water, twelve ton of coal, and then one in forty for eleven miles. I like Tallow for what comes after it.',
+          anton: [{ if: 'departed_tallow', say: '@anton: We coaled at Tallow, twelve tons, smooth as you like. I was up to my knees in the tender the whole stop.' }, '@anton: We coal at Tallow, twelve tons, and take water. Thirty-five minutes, and I spend thirty of them up to my knees in the tender.'],
+          casimir: [{ if: 'clue:casimir_alibi', say: '@casimir: Tallow is where a man in a wet hat reminded me what I owe. I gave him my word, which he did not want, and went back to my soup.' }, '@casimir: Tallow sends us the trout for the second course, and takes in exchange the steward’s good temper. Thirty-five minutes of doors banging and passengers wanting cocoa.'],
+          moritz: [{ if: 'clue:moritz_swap', say: '@moritz: Tallow is where I changed the plates. I keep going back over it, every screw.' }, '@moritz: Tallow’s a junction, so there’s shunting and lamps and the yard foreman shouting. It’s the one stop where I feel like a proper guard.'],
+          ruth: '@ruth: Tallow Junction. Twelve minutes late in 1911, eight in 1922, and never once early. I get down and walk the platform, for my circulation.',
+          lotte: [{ if: 'departed_tallow', say: '@lotte: Tallow was the furthest I’d ever been, until tonight. Everything since has been new. Even the sleet looks different.' }, '@lotte: Tallow’s the furthest I’ve ever been! We came on the school outing once, to see the engine works. Tonight I’m going right past it.'],
+          hugo: '@hugo: Tallow is where I joined, by arrangement. A junction is a fine place to join a train: everybody is busy with somebody else.'
+        }
+      },
+      tunnel: {
+        nouns: 'long tunnel, the long tunnel, tunnel, the tunnel',
+        say: [{ if: 'clue:ilse_story', say: '@{who}: The Long Tunnel. Nine minutes of dark and smoke under the summit, and nobody went out of any window in it after all.' }, { if: 'ch>=3', say: '@{who}: The Long Tunnel: nine minutes of dark under the summit, at a crawl while they mend the lining. They’re saying that’s where she went out of the window.' }, '@{who}: The Long Tunnel goes under the summit about midnight: nine minutes of dark and smoke. They’re mending the lining, so we crawl through it at ten miles an hour.'],
+        by: {
+          viktor: [{ if: 'confessed', say: '@viktor: I stood at the coal door in the dark, where my father used to stand and listen to the mountain, and I put the last of the money in the coal. I didn’t hear the mountain at all.' }, '@viktor: Nine minutes under the summit. My father rode the footplate through it on every run he took, so he could hear the mountain. I was eight the first time he took me.'],
+          arvid: '@arvid: Nine minutes of dark and smoke at a walking pace, while they mend the lining. You can hear the mountain thinking about you.'
+        }
+      },
+      seaholm: {
+        nouns: 'seaholm, seaholm station, seaholm harbor, end of the line, the end of the line',
+        say: '@{who}: Seaholm’s the end of the line: the harbor, the promenade and the big hotels, with the sea in front of all of it. Twenty-five past six, if the mountain lets us.',
+        by: {
+          viktor: [{ if: 'confessed', say: '@viktor: I meant to stand on the platform at Seaholm and shake the auditors’ hands. I shall still meet them. It will be a shorter conversation than I planned.' }, '@viktor: Seaholm at dawn: the trustees and the auditors on the platform, and everything settled in daylight. Then the Aurelia goes into the shed, and I go home.'],
+          ilse: '@ilse: The auditors are waiting at Seaholm. I’d still like to get there. I’d like to put it into their hands myself.',
+          arvid: [{ if: 'whistle_back', say: '@arvid: Seaholm. She’ll sing at Seaholm, in her own voice. Then they can do what they like.' }, '@arvid: Seaholm’s where they’ll cut her up and sell the brass by the pound. Twenty-five past six, on time, for the photographers.'],
+          anton: [{ if: 'clue:anton_ship', say: '@anton: There’s a ship out of Seaholm at noon. I’ve got the ticket. I just haven’t got the words for Arvid yet.' }, '@anton: Seaholm’s the end of the line. I’ve never seen much of it but the coal stage and the ticket office.\nHe goes a little red, for no reason you can see.'],
+          linnea: '@linnea: Seaholm is where the trustees and the auditors meet us at dawn. I have their names typed in triplicate, and their wives’ names, in case.',
+          casimir: '@casimir: Seaholm is a town full of grand hotels where the soup is always cold and the waiters are always sorry. I have known it a long time.',
+          moritz: '@moritz: Seaholm’s where the guard hands in his journal and his lamps. I’ve been practicing what I’ll say. It’s only “Aurelia, in,” but I want to say it right.',
+          greta: '@greta: Seaholm’s where I strip sixteen beds and make them up again for the run home. Thirty years, and I’ve never once seen it in daylight. This time I suppose I shall.',
+          lotte: '@lotte: Seaholm! I’ve only ever seen it on a postcard. The children want to know if the houses are made of shells. I’ve promised to look.',
+          hugo: [{ if: 'clue:hugo_papers', say: '@hugo: At Seaholm the underwriters will want my report. I had rather hoped it would be a dull one.' }, '@hugo: Seaholm has a thirst, inspector, and I have the wines for it. And the sea, of course, if one cares for that sort of thing.']
+        }
+      },
+      marrow: {
+        nouns: 'marrow, marrow halt, the marrow board, marrow board',
+        say: [{ if: 'clue:ilse_story', say: '@{who}: Marrow Halt, where the slip coach went with the young lady asleep in it. Thank God for old Joachim and his truck.' }, '@{who}: Marrow Halt is up past the tunnel: a platform, a lamp and a stationmaster. The slip coach comes off for it at half past one. Nobody’s booked there tonight.'],
+        by: {
+          viktor: [{ if: 'confessed', say: '@viktor: A quiet coach and a quiet halt. I told myself it was a kindness. It was only quiet.' }, { if: 'clue:ilse_story', say: '@viktor: Marrow. Thank God. Thank God she’s safe.\nHe says it twice, as if once might not hold.' }, '@viktor: Marrow Halt: a platform, a lamp and old Joachim, who has caught every slip coach for thirty years. We slip one there every night, whether anybody wants it or not. Tradition.'],
+          ilse: '@ilse: Marrow Halt is a lamp in the dark, from the train. Papa used to say it was the loneliest platform on the line.'
+        }
+      },
+      joachim: {
+        nouns: 'joachim, old joachim, marrow stationmaster, the stationmaster at marrow',
+        say: [{ if: 'clue:ilse_story', say: '@{who}: Old Joachim at Marrow found the young lady asleep in the slip coach and drove her down to Gull Halt himself. Thirty years at that halt, and that’s what he’ll be remembered for.' }, '@{who}: Old Joachim keeps Marrow Halt: a lamp, a platform and thirty years of catching slip coaches. I don’t believe he’s ever missed one.'],
+        by: {
+          moritz: [{ if: 'clue:ilse_story', say: '@moritz: Old Joachim found her. Asleep, safe, in D7. I could kiss him. I might.' }, '@moritz: Old Joachim’s caught every slip coach I ever slipped, and my father’s before me. He chocks the wheels and rings his bell, and he’s never once told me a slip was a good one.'],
+          lotte: [{ if: 'clue:ilse_story', say: '@lotte: The old man with the truck, who brought Ilse down to the sea? I’d like to shake his hand. I’d like to tell the children about him.' }, '@lotte: I don’t think I’ve met him. Is he on the train? I’ve only met about half of it.'],
+          hugo: [{ if: 'clue:ilse_story', say: '@hugo: The stationmaster who drove the young lady down out of the hills? I should like to buy that man a drink.' }, '@hugo: I don’t know the gentleman, inspector. I only joined this railway at Tallow.']
+        }
+      },
+      fellgate: {
+        nouns: 'fellgate, fellgate box, fellgate station, fellgate cutting, fellgate signal box',
+        say: [{ if: 'ch>=3 ch<=4', say: '@{who}: Fellgate: a signal box on a long curve high in the mountains, one lamp, and us held at it till five. There are worse places to be stuck. Not many.' }, '@{who}: Fellgate is the signal box on the long curve past the summit, with a telegraph up and down the line. It’s always sleeting at Fellgate. It was sleeting the day they opened it.'],
+        by: {
+          ruth: [{ if: 'ruth_coin', say: '@ruth: Tobias’s box. I wave at it every time, coming and going, and I shall wave at it this morning, though there’s a stranger in it now.' }, '@ruth: Fellgate. A signal box on a curve, and a great deal of weather. I always wave at the box as we pass. Don’t ask me why, my dear. Not yet.'],
+          greta: '@greta: Fellgate’s a cutting and a curve and a signal box, and it’s always sleeting. I know every yard of it.\nShe puts her hand flat on the pantry wall a moment, and doesn’t explain.',
+          moritz: '@moritz: Fellgate box is past the summit, on the curve. Every train on the line is wired through it, and the signalman there has never once been asleep. He says.'
+        }
+      },
+      gull_halt: {
+        nouns: 'gull halt, gull halt station, the last halt, the water stop, last water stop',
+        say: [{ if: 'ch>=5', say: '@{who}: Gull Halt, the last water stop before the sea. Smell that? Salt. We’re nearly there.' }, '@{who}: Gull Halt is the last water stop before the sea, at twenty to six. One platform, one lamp, and the first smell of salt.'],
+        by: {
+          ruth: '@ruth: Gull Halt is where you first smell the sea. Emmerich used to let his little girl ring the station bell there, both hands on the rope. I don’t suppose she remembers.',
+          ilse: '@ilse: Papa used to let me ring the bell at Gull Halt. Both hands on the rope, and the gulls going up like paper.'
+        }
+      },
+      ashby: {
+        nouns: 'ashby, ashby road, ashby curve, ashby halt, ashby road station',
+        say: '@{who}: Ashby’s a mill, a chapel, a school and a halt, down in the valley before the climb. Half the men on this line were born within a whistle of it.',
+        by: {
+          arvid: [{ if: 'arvid_whistle', say: '@arvid: My wife stood at our gate at Ashby every night we passed, with a lamp, listening for the chime. That’s all Ashby is to me now. A gate.' }, '@arvid: Ashby’s home. A mill, a chapel, and a gate by the line I still look at when we pass.\nHe doesn’t say anything more about it.'],
+          anton: '@anton: My mother’s at Ashby, three doors from the chapel. Half the crews on this line come from Ashby. You can hear the engine go by in every kitchen.',
+          casimir: '@casimir: The Ashby curve is the worst on the line for soup. In nineteen years I have lost eleven tureens and a bishop’s hat to it.'
+        }
+      },
+      emmerich: {
+        nouns: 'emmerich, papa',
+        say: '@{who}: Emmerich? Ilse’s father. He drove the Aurelia twenty-six years, and he’s been gone ten. Arvid fired for him; Arvid’s the one to ask.',
+        by: {
+          viktor: '@viktor: Emmerich drove for my father, and then for me, twenty-six years on the Aurelia. The best driver this line ever had, and the most honest man I ever knew.',
+          ilse: '@ilse: Papa drove the Aurelia twenty-six years, and paid into the fund with every mile. I keep thinking he’d have known what to do tonight.',
+          arvid: '@arvid: Emmerich. Papa, the lass called him, riding up here on his knee. Best driver I ever fired for.',
+          ruth: '@ruth: Emmerich was Ilse’s father, and her papa, and a lovely man. He drove the Kestrel before the Aurelia, and let his little girl ring the bell at Gull Halt.',
+          lotte: [{ if: 'departed_tallow', say: '@lotte: Ilse’s father. She told me about him at Tallow, over the chestnuts: he drove the Aurelia, and let her ride up front.' }, '@lotte: I don’t know the name, I’m afraid. One of the drivers? Everybody on this train seems to belong to the railway except me.'],
+          hugo: '@hugo: Before my time and off my line, inspector. Though I gather the young lady’s father was a driver here, and well thought of.'
+        }
+      },
+      kestrel: {
+        nouns: 'kestrel, the kestrel, number nine, the number nine, old number nine',
+        say: '@{who}: The Kestrel was Emmerich’s old engine, the Number Nine, before he had the Aurelia. Arvid fired her; he’s the one to ask.',
+        by: {
+          arvid: '@arvid: The Number Nine. Green, with a brass bird on her dome, and Emmerich at her regulator. I fired her eleven years.',
+          ruth: '@ruth: The Kestrel! The old Number Nine, green as a beetle, with a brass bird on her dome. Emmerich drove her before the Aurelia, and polished that bird on Sundays.',
+          ilse: '@ilse: Papa’s first engine. Green, with a brass bird on her dome. He loved her more than was sensible, and he’d say so.',
+          lotte: '@lotte: A kestrel’s a little hawk that hangs over the hedges at Ashby. Was there an engine called that? The children would love it.',
+          hugo: '@hugo: An engine, I take it. I know wines, inspector, not engines.'
+        }
+      },
+      tobias: {
+        nouns: 'tobias',
+        say: '@{who}: Tobias? Ask Ruth, the lady with the feather. She remembers everybody who ever worked this line.',
+        by: {
+          ruth: [{ if: 'ruth_coin', say: '@ruth: Tobias was the signalman at Fellgate, and the best dancer on the mountain. He’s been gone twenty years, and I still wave at his box.' }, '@ruth: Tobias? …Ask me again when somebody plays the Aurelia Waltz, my dear.']
+        }
+      },
+      annelie: {
+        nouns: 'annelie',
+        say: '@{who}: Annelie? There’s a girl of that name in the booking office at Ashby Road, I believe. I couldn’t tell you more than that.',
+        by: {
+          moritz: 'Moritz goes scarlet.\n@moritz: Annelie sells tickets at Ashby Road, and she’s the only person who ever laughs at my jokes on purpose. Please don’t tell anybody. Not till Tuesday.',
+          anton: '@anton: Annelie at Ashby Road? Moritz has been buying tickets he doesn’t need off her for a year. He thinks nobody’s noticed.',
+          lotte: '@lotte: Annelie at the Ashby Road booking office? She sold me my ticket, and wished me a happy sea. She’s lovely.',
+          hugo: '@hugo: The name means nothing to me. Though I should guess, from the way you ask, that it means a great deal to somebody.'
+        }
+      },
+      bertil: {
+        nouns: 'bertil',
+        say: '@{who}: Bertil? Not a name I know. One of the schoolteacher’s class, perhaps; she talks about them all.',
+        by: {
+          lotte: '@lotte: Bertil is seven, and folds paper better than I do. He made my gull, and made me promise to show it the real ones. He draws trains on everything, mostly this one.'
+        }
+      }
+    },
+    // capitalized, but not a name: “the Roman coin that isn’t”
+    notNames: 'Roman',
     items: {
       orders_a: { of: 'paper', size: [21, 30, 0.1], kg: 0.01 },
       orders_b: { of: 'paper', size: [21, 30, 0.1], kg: 0.01 },

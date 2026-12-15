@@ -610,7 +610,7 @@
             say: 'Hollis almost smiles.\n@hollis: Ruby runs the Wexley switchboard nights. Calls everybody honey, including the mayor. Knows more about this hotel than the management does.' },
           television: { label: 'Television', nouns: 'television, tv, video, the furniture',
             say: '@hollis: The furniture, you mean. Give it five years and every living room in America will have a piece of furniture staring at it, and radio will be something people listen to in the car.\nHe says it like news of a death in the family, which perhaps it is.' },
-          cleveland: { label: 'Before Wexley', nouns: 'cleveland, first station, before wexley, career, past, own station', secret: 1,
+          cleveland: { label: 'His own station', nouns: 'cleveland, first station, own station, career, past', secret: 1,
             deflect: '@hollis: My past is a matter for the network’s lawyers.\nHe goes back to his stopwatch.',
             say: '@hollis: I ran my own station once. Cleveland, 1932. Two hundred and fifty watts, a dance band, and a bank that failed on a Tuesday. I was on the air nine months. I still have the microphone, in a closet at home. Can’t tell you why I keep it.' }
         }
@@ -849,6 +849,170 @@
       walnut: { of: 'wood', size: [70, 40, 100], kg: 35 },
       barcart: { of: 'brass', size: [80, 45, 80], kg: 18 },
       pruittdesk: { of: 'wood', size: [140, 70, 76], kg: 60 }
+    },
+
+    // ================================================================ WHAT EVERYONE HERE KNOWS OF
+    // places, people and things the station’s people name in passing (keepers-world.js: loreOf)
+    lore: {
+      radio_wexley: { nouns: 'radio wexley, wexley, the station, station, wexley radio',
+        say: '@{who}: Radio Wexley: a studio, a booth, a record library and a transmitter on the roof, all eighteen floors up. The best view in the city, and nobody here ever has time to look at it.',
+        by: {
+          hollis: '@hollis: Five thousand watts, eighteen floors up, and every one of them mine to worry about. It’s a good station. At one o’clock it was going to be a great one.',
+          teddy: '@teddy: Forty times a night I say “This is Radio Wexley.” Some nights I dream it. Tonight I think I’ll dream something else.',
+          winnie: '@winnie: Thirty-one years, dear. When I started it was one room and a piano, and the aerial was a wire on the roof that the pigeons sat on.',
+          desmond: '@desmond: My stage, darling. Eighteen floors up, which is the proper height for a stage.',
+          vivian: '@vivian: Desmond’s other wife. She had him every night, and I had him at breakfast, hoarse.',
+          pruitt: '@pruitt: Merriweather’s has bought the midnight hour here for eleven years. We think of it as ours. The station thinks otherwise, on alternate Tuesdays.'
+        } },
+      wexley_hotel: { nouns: 'wexley hotel, the wexley hotel, hotel wexley, the hotel, hotel',
+        say: '@{who}: The Wexley Hotel: seventeen floors of brass and carpet, a ballroom nobody dances in anymore, and the station on top like a hat.',
+        by: {
+          teddy: '@teddy: The hotel gives the station its top floor, and we say its name forty times a night. I’ve never once been able to afford a room in it.',
+          vivian: [{ if: 'clue:divorce', say: '@vivian: I know its lobby rather well now. The bench by the elevators is very hard.' },
+            '@vivian: Desmond’s hotel. I’ve been inside it a dozen times in twenty years, and never once for anything pleasant.'],
+          winnie: '@winnie: A grand old place, dear, when it was new. Now the carpets are tired and so are the waiters. I go up in the service elevator, with the laundry.'
+        } },
+      new_york: { nouns: 'new york, new york city, manhattan',
+        say: '@{who}: New York? That’s where the network is. They take our line at half past for the news, and they never once ring to say we were good.',
+        by: {
+          hollis: '@hollis: New York is where the network keeps its money and its opinions. They hear every second we put out, and they only ever ring when it’s bad.\nHe looks at the telephone.',
+          desmond: [{ if: 'ch>=4', say: '@desmond: I was going to have an apartment on the park. I suppose the park will manage without me.' },
+            '@desmond: New York, darling, is where I shall be living by the spring. They have a better class of microphone.'],
+          teddy: '@teddy: I’ve never been. Someday. Every announcer in the country wants to say “from New York” just once before he dies.',
+          pruitt: '@pruitt: The agency’s head office. I go in once a month to be told how well I’m doing, and come back on the sleeper.'
+        } },
+      meridian: { nouns: 'meridian, meridian network, the network, network, garvey, mr garvey',
+        say: '@{who}: The Meridian Network. Coast to coast, out of New York. Desmond was to sign with them at one o’clock.',
+        by: {
+          winnie: [{ if: 'confessed', say: '@winnie: At one o’clock Desmond was going to sign Walter’s show away as his own, dear, coast to coast, forever. I couldn’t let it go out of the building. Not that.' },
+            '@winnie: The network, dear? Mr. Ware says it will make us all rich. I’ve never been rich. I shouldn’t know what to do with it.'],
+          vivian: '@vivian: Desmond’s big chance. He’s had a big chance every year since 1931. This one was going to make him rich enough not to need anybody.'
+        } },
+      america: { nouns: 'america, united states, the country',
+        say: '@{who}: America? Forty-eight states, and every one of them with a radio. That’s what the network is selling.',
+        by: {
+          hollis: '@hollis: America’s what Meridian was going to give us. Tonight we’ve got one city and a snowstorm.',
+          desmond: '@desmond: America, darling, sends me honey. Forty states. I am working on the other eight.'
+        } },
+      ohio: { nouns: 'ohio',
+        say: '@{who}: Ohio? We get a good many letters from Ohio. They like a mystery there, and they like it at midnight.',
+        by: {
+          hollis: '@hollis: It’s a big state, and my ulcer’s bigger. That’s all the geography I’ve got tonight.',
+          teddy: '@teddy: Dayton, Ohio. Home. Flat as a griddle, and a radio in every kitchen. My mother’s sitting by one right now, I bet, waiting to hear I’m all right.',
+          vivian: '@vivian: I’ve never set foot in it. But I could name you every town in it, from the boys on my ward. Every one of them was going home to marry the girl next door.',
+          pruitt: '@pruitt: Merriweather’s second-best market. Long winters, and long winters are very good for cough drops.'
+        } },
+      midge: { nouns: 'midge, sound effects, sound-effects engineer, effects engineer, engineer, booth girl, girl in the booth',
+        say: '@{who}: Midge runs the booth: the board, the effects, the log. If it makes a sound on this station, Midge made it, or she knows who did.',
+        by: {
+          hollis: '@hollis: Midge is the best sound engineer in this city, and the only one who can keep a log to the second while she does a horse with two coconut shells. Don’t tell her I said so. She’ll want a raise.',
+          teddy: [{ if: 'scarf_back', say: '@teddy: She’s going to kill me. I tore her line out with my own scarf. She’ll do the thunder at my funeral.' },
+            '@teddy: Midge can do a whole thunderstorm with a sheet of tin and a box of gravel. She thinks I’m a dope. She’s mostly right.'],
+          desmond: '@desmond: Midge, darling, is the only woman alive who has ever told me I was flat. She was right, which is unforgivable.',
+          winnie: '@winnie: Midge is a clever girl, dear. Black tea, no sugar, and a bag of peppermints a night. I knit her mittens every Christmas, and she wears them at the console.',
+          vivian: '@vivian: The girl in the booth? She told me he was on the air in a voice like a train timetable. I liked her for it.',
+          pruitt: '@pruitt: The young woman in the booth. Never misses a cue, never touches a sponsor line. Merriweather’s has noticed, which is more than most people can say.'
+        } },
+      walter: { nouns: 'walter, walters, walter tullow, mr tullow',
+        say: '@{who}: Walter Tullow? Winnie’s husband. He wrote for the station before the war, I think. He died in ’41.',
+        by: {
+          desmond: [{ if: 'desmond_told', say: '@desmond: Only the one, darling. I’ve told you about him. I would rather not do it twice.' },
+            '@desmond: Darling, I have known a great many Walters. I could not tell you one of their surnames.'],
+          hollis: '@hollis: Walter Tullow, Winnie’s husband. He wrote for us before the war: continuity, little plays, whatever we needed. Fast, clean, never once ran long. I miss that in a writer.',
+          winnie: '@winnie: There was only ever the one Walter, dear. Mine.',
+          teddy: '@teddy: Mrs. Tullow’s husband? Before my time. She never talks about him, and you don’t ask. You just don’t.',
+          vivian: '@vivian: The organist’s husband. I met him once, at a party before the war: a thin, polite man with a cough, who stood by the piano all evening. He died not long after.',
+          pruitt: '@pruitt: Merriweather’s came to the show in ’42, I’m afraid. Whoever Walter was, he’d gone by then.'
+        } },
+      stradivarius: { nouns: 'stradivarius, violin, fiddle',
+        say: '@{who}: A Stradivarius? The finest violin there is, and worth more than this hotel. I’ve never seen one.',
+        by: {
+          desmond: '@desmond: The finest instrument ever made, darling, and nobody takes it out in the snow. I have never seen one. I have been told I am one.',
+          winnie: '@winnie: I heard one once, dear, at the symphony, before the war. I cried all through the slow movement, and Walter lent me his handkerchief.'
+        } },
+      london: { nouns: 'london',
+        say: '@{who}: London? Only on the shortwave, in the war: a lot of brave men who all talked the way Desmond does on purpose.',
+        by: {
+          desmond: '@desmond: One spring, darling, before anybody had heard of me. I walked about in the rain, bought a cravat I couldn’t afford, and came home to be famous in it.',
+          vivian: '@vivian: I had two days there on a pass in ’44. Sandbags and queues, and a dance where nobody could hear the band for the noise. I loved every minute.'
+        } },
+      burbank: { nouns: 'burbank',
+        say: '@{who}: Burbank? Out west, where they make the pictures. Radio people go out there and come back with a tan and no job.',
+        by: {
+          desmond: '@desmond: Burbank, darling, is where they make airplanes and pictures, and I have no use for either. I take the train.'
+        } },
+      cincinnati: { nouns: 'cincinnati',
+        say: '@{who}: Cincinnati? That’s where Desmond says he was born, in a theatrical trunk. I’ve never had cause to check.',
+        by: {
+          desmond: '@desmond: Hills, a river, and a stage door I was carried through at three days old, in the second act. I have been making entrances ever since.',
+          vivian: '@vivian: So he says. His mother told me it was a boardinghouse and a perfectly ordinary bed. Desmond has never let a fact spoil an entrance.'
+        } },
+      gis: { nouns: 'gis, gi, soldiers, servicemen',
+        say: '@{who}: The boys in uniform. Every man under forty in this building was one, or says he was.',
+        by: {
+          teddy: '@teddy: Bored kids a long way from home. They didn’t want news; they wanted the ball scores and a girl singer. I gave them the news anyway, and they wrote in to complain.',
+          vivian: '@vivian: I nursed two years of them. Boys, mostly. They called me ma’am and asked for their mothers in their sleep.'
+        } },
+      fourth_street: { nouns: 'fourth street, piano shop',
+        say: '@{who}: Fourth Street? Downtown. Music shops and lunch counters, and the streetcar runs along it.',
+        by: {
+          teddy: '@teddy: Fourth Street? There’s a piano shop, a delicatessen and a shoe repair. Why? Who told you about Fourth Street?\nHe goes pink.',
+          winnie: '@winnie: I buy my sheet music on Fourth Street, dear, at the piano shop. They keep the hymn books for me under the counter.'
+        } },
+      shakespeare: { nouns: 'shakespeare, the bard',
+        say: '@{who}: Shakespeare? Lovely to listen to, when you’ve got the time. Nobody at a radio station has got the time.',
+        by: {
+          teddy: '@teddy: I like Shakespeare fine. Who says I read Shakespeare? I don’t read Shakespeare.\nHe goes pink to the ears.',
+          desmond: '@desmond: I played all the kings, darling, in my road-company years. The voice was made for kings. The road was made for something else.'
+        } },
+      market_street: { nouns: 'market street, bijou, the bijou',
+        say: '@{who}: Market Street? Downtown. The old picture houses were all along there, the Bijou and the rest, before the talkies finished them off.',
+        by: {
+          winnie: '@winnie: Market Street was the place, dear, when I was young: three picture houses, a department store with a moving staircase, and the streetcars running all night. It’s all shoe shops now.'
+        } },
+      gish: { nouns: 'lillian gish, gish, lillian',
+        say: '@{who}: Lillian Gish? From the silent pictures. Big eyes, and the whole house in tears.',
+        by: {
+          winnie: '@winnie: Such a face, dear. You could play anything under that face and it came out true. I gave her a waltz in a minor key, and the front rows wept.'
+        } },
+      valentino: { nouns: 'valentino, rudolph valentino, rudolph',
+        say: '@{who}: Valentino? The sheik of the silent pictures. My mother kept his picture in her prayer book.',
+        by: {
+          winnie: '@winnie: For him I played tangos, dear, slow ones, and the ladies in the balcony sighed so loud you could hear it over the organ.',
+          desmond: '@desmond: A great profile, darling, and no voice at all. The talkies would have finished him. They finished better men than he.'
+        } },
+      rin_tin_tin: { nouns: 'rin tin tin, rin-tin-tin, rintintin, rin tin',
+        say: '@{who}: That dog in the pictures, Rin Tin Tin? Cleverer than most of the actors, they used to say.',
+        by: {
+          winnie: '@winnie: A shepherd dog, dear, and cleverer than most of the actors. For him I played a march, and he always got the biggest hand of the afternoon.',
+          desmond: '@desmond: A dog, darling, who earned more than I did, and never once had to learn his lines.'
+        } },
+      elm_street: { nouns: 'elm street, cobbler',
+        say: '@{who}: Elm Street? Across town. Little shops, and two-family houses with porches.',
+        by: {
+          winnie: '@winnie: There’s a little cobbler on Elm Street, dear, an old man who used to make shoes for dancers. He measures my feet every five years and tells me they haven’t grown.'
+        } },
+      biltmore: { nouns: 'biltmore, the biltmore, biltmore hotel',
+        say: '@{who}: The Biltmore? A big hotel in New York. Grander than this one, and it knows it.',
+        by: {
+          pruitt: '@pruitt: The Biltmore, in New York, where everybody meets under the clock. The best ideas in advertising are written on its napkins, and the worst on its bar bills.'
+        } },
+      chicago: { nouns: 'chicago',
+        say: '@{who}: Chicago? Big and windy, and full of radio stations that want to be the network.',
+        by: {
+          pruitt: '@pruitt: I lived there once, when I was young enough to think I might be something other than an account executive. I got over it.\nHe turns the lighter over.'
+        } },
+      sloane: { nouns: 'sloane, dunning, dunnings, dunning dunning and sloane, mr sloane',
+        say: '@{who}: Dunning, Dunning and Sloane? Mr. Pruitt’s agency. They write the commercials, and the sponsor pays for them.',
+        by: {
+          pruitt: '@pruitt: Mr. Sloane is the third name on the door and the first in the boardroom. Both Mr. Dunnings are dead. It’s a very good arrangement, for Mr. Sloane.'
+        } },
+      honey_drops: { nouns: 'honey drops, honey drop, merriweather, merriweathers, merriweather’s, cough drops',
+        say: '@{who}: Merriweather’s Honey Drops. They pay for the show, so we’re all very fond of them, on the air.',
+        by: {
+          vivian: '@vivian: Honey and menthol, and a box of them on my birthday from a man I’d met twice. I gave them to the elevator boy.',
+          winnie: '@winnie: Desmond takes one at every commercial, dear, it’s in his contract. I keep a tin in my bag for the choir at St. Mark’s.'
+        } }
     },
 
     eggs: [
