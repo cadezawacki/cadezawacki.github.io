@@ -53,14 +53,7 @@
     { id: 'image', label: 'Image', title: 'Image editor' },
     { id: 'clock', label: 'Clock', title: 'Clock' },
     { id: 'calendar', label: 'Dates', title: 'Calendar' },
-    { id: 'codes', label: 'Codes', title: 'Codes' },
-    { id: 'kit', label: 'Kit', title: 'What you carry lets you do' }
-  ];
-  // What a carried thing lets you do, and how it is done: a verb that wants a thing to do it to, or a plain command.
-  var KIT = [
-    ['measure', 'Measure', 'measure', 1], ['weigh', 'Weigh', 'weigh', 1], ['magnify', 'Look closely', 'examine', 1], ['far', 'Look far off', 'examine', 1],
-    ['light', 'Strike a light', 'light', 1], ['cut', 'Cut', 'cut', 1], ['tie', 'Tie', 'tie', 1], ['dig', 'Dig', 'dig', 0],
-    ['north', 'Find north', 'find north', 0], ['time', 'Tell the time', 'time', 0], ['warmth', 'Read the cold', 'weather', 0], ['dry', 'Keep dry', 'weather', 0]
+    { id: 'codes', label: 'Codes', title: 'Codes' }
   ];
   var ALIAS = { notes: 'scratchpad', pad: 'scratchpad', scratch: 'scratchpad', calc: 'calculator', board: 'whiteboard', draw: 'whiteboard',
     images: 'image', photo: 'image', editor: 'image', time: 'clock', cal: 'calendar', cipher: 'codes', morse: 'codes', caesar: 'codes' };
@@ -556,7 +549,6 @@
     clock: '<circle cx="12" cy="12" r="8.5"/>' + P('M12 7.4V12l3.2 2'),
     calendar: '<rect x="4" y="5.5" width="16" height="15" rx="2"/>' + P('M4 10h16M8.5 3.5v4M15.5 3.5v4') + dots([[8.5, 13.8], [12, 13.8], [15.5, 13.8], [8.5, 17.2], [12, 17.2]]),
     codes: '<circle cx="8" cy="12" r="3.8"/>' + P('M11.8 12h8.7M17.6 12v3M20.5 12v2.4'),
-    kit: P('M4 9.5h16v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5z') + P('M9 9.5V7a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 7v2.5M4 13.5h16M10.5 13.5v2h3v-2'),
     lock: '<rect x="6" y="10.5" width="12" height="9" rx="1.8"/>' + P('M8.8 10.5V8a3.2 3.2 0 0 1 6.4 0v2.5'),
     pen: P('M4.5 19.5l.9-3.9L15.8 5.2a2.1 2.1 0 0 1 3 3L8.4 18.6z') + P('M13.8 7.2l3 3'),
     marker: P('M15 3.8l5.2 5.2-7.4 7.4-5.2-5.2z') + P('M7.6 11.2L5 16.8l2.2 2.2 5.6-2.6') + P('M3.6 20.4h6.4', ' stroke-width="2.2"'),
@@ -666,7 +658,7 @@
     function visible() { return alive && root.isConnected && root.offsetParent !== null; }
 
     // ---- switching
-    var MAKERS = { scratchpad: viewPad, calculator: viewCalc, whiteboard: viewBoard, image: viewImage, clock: viewClock, calendar: viewCal, codes: viewCodes, kit: viewKit };
+    var MAKERS = { scratchpad: viewPad, calculator: viewCalc, whiteboard: viewBoard, image: viewImage, clock: viewClock, calendar: viewCal, codes: viewCodes };
     function show(id, quiet) {
       id = ALIAS[id] || id;
       if (!MAKERS[id]) id = 'scratchpad';
@@ -1401,43 +1393,6 @@
           (dateLine ? '<div class="kpt-when">' + esc(dateLine) + '</div>' : '') +
           (label ? '<div class="kpt-placebox"><span class="kpt-micro">Where and when</span><span>' + esc(label) + '</span></div>' : '') + '</div>';
       }
-      paint();
-      return { el: v, show: paint, update: paint };
-    }
-
-    /* -------------------------------------------------------------- kit */
-    // What the things you carry let you do. host.kit() → { kit: [{ cap, name, have }], uses: { cap: 'measuring things' },
-    // things: [{ name, mine }] } (what is in reach); host.run(text) does it. A use you have not found a thing for is shown locked.
-    function viewKit() {
-      var v = h('div', 'kpt-view kpt-kitv kpt-scroll'), sig = null, sel = {};
-      function paint() {
-        var k = call('kit');
-        if (!k) { v.innerHTML = '<div class="kpt-empty">' + icon('kit', 30) + '<b>Nothing to work with yet</b></div>'; sig = null; return; }
-        var by = {}; (k.kit || []).forEach(function (x) { by[x.cap] = x; });
-        var things = (k.things || []).map(function (t) { return cleanText(t.name, 60); }).filter(Boolean);
-        var s = JSON.stringify([k.kit, things]);
-        if (s === sig) return;
-        sig = s;
-        var found = KIT.filter(function (r) { return by[r[0]]; }).length;
-        var rows = KIT.map(function (r) {
-          var x = by[r[0]], use = (k.uses && k.uses[r[0]]) || r[1].toLowerCase();
-          if (!x) return '<div class="kpt-kit is-locked">' + icon('lock', 18) + '<div class="kpt-kit-t"><b>Something for ' + esc(use) + '</b></div></div>';
-          if (!x.have) return '<div class="kpt-kit is-away">' + icon('kit', 18) + '<div class="kpt-kit-t"><b>' + esc(r[1]) + '</b><span class="kpt-hint">You put the ' + esc(cleanText(x.name, 60)) + ' down somewhere.</span></div></div>';
-          var pick = r[3] ? '<select class="kpt-kit-sel" data-cap="' + r[0] + '" aria-label="What to ' + esc(r[1].toLowerCase()) + '">' + (things.length ? things.map(function (t) { return '<option' + (sel[r[0]] === t ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') : '<option value="">Nothing in reach</option>') + '</select>' : '';
-          return '<div class="kpt-kit">' + icon('check', 18) + '<div class="kpt-kit-t"><b>' + esc(r[1]) + '</b><span class="kpt-hint">With the ' + esc(cleanText(x.name, 60)) + '</span></div>' +
-            '<div class="kpt-kit-do">' + pick + '<button type="button" class="kpt-btn" data-kit="' + r[0] + '"' + (r[3] && !things.length ? ' disabled' : '') + '>' + esc(r[3] ? 'Go' : r[1]) + '</button></div></div>';
-        }).join('');
-        v.innerHTML = '<div class="kpt-kitp"><span class="kpt-micro">Your kit · ' + found + ' of ' + KIT.length + '</span>' + rows + '</div>';
-      }
-      v.addEventListener('change', function (e) { var c = e.target.getAttribute && e.target.getAttribute('data-cap'); if (c) sel[c] = e.target.value; });
-      v.addEventListener('click', function (e) {
-        var b = e.target.closest('[data-kit]'); if (!b || b.disabled) return;
-        var r = KIT.filter(function (x) { return x[0] === b.getAttribute('data-kit'); })[0]; if (!r) return;
-        var box = r[3] ? v.querySelector('select[data-cap="' + r[0] + '"]') : null;
-        if (r[3] && (!box || !box.value)) return;
-        sfx('click');
-        call('run', r[3] ? r[2] + ' ' + box.value.toLowerCase() : r[2]);
-      });
       paint();
       return { el: v, show: paint, update: paint };
     }

@@ -1988,13 +1988,6 @@
         store: toolsStore,
         sfx: function (n) { sfx(n); },
         toast: function (m) { toast(m); },
-        // what the things you carry let you do, what is in reach to do it to, and a way to do it
-        kit: function () {
-          var v = game.view(pl), w = v.world, WL = window.__KeepersWorld;
-          if (!w || !WL) return null;
-          var things = game.things(pl).filter(function (x) { return x.w !== 2 && x.id !== 'w__me' && x.id !== 'w__sky'; }).map(function (x) { return { name: x.label, mine: S().items[x.id] === pl }; });
-          return { kit: w.kit, uses: WL.USES, things: things, load: w.load, open: w.weather.open };
-        },
         run: function (text) { submit(text); showStory(); }
       };
     }
@@ -2144,6 +2137,19 @@
 
     // ---- bag
     var drag = null;
+    // What a thing you carry lets you do (a tape measure: measuring), and how: a command to start
+    // (ending in a space: you say what to do it to) or to run. Such things are tinted in the bag.
+    var CAPS = {
+      measure: ['measures', 'Measure something', 'measure '], weigh: ['weighs', 'Weigh something', 'weigh '], magnify: ['magnifies', 'Look closely at something', 'examine '],
+      far: ['sees far', 'Look at something far off', 'examine '], light: ['makes light', 'Light something', 'light '], cut: ['cuts', 'Cut something', 'cut '],
+      tie: ['ties', 'Tie something', 'tie '], write: ['writes', 'Write something', 'write '], dig: ['digs', 'Dig here', 'dig'], north: ['finds north', 'Find north', 'find north'],
+      time: ['tells time', 'Tell the time', 'time'], warmth: ['reads the cold', 'How cold is it?', 'weather'], dry: ['keeps dry', null, null]
+    };
+    function givesOf(id) {
+      var W = game.world, th = null;
+      try { th = W && W.thing ? W.thing(id) : null; } catch (x) { th = null; }
+      return th && th.gives ? th.gives.filter(function (g) { return CAPS[g]; }) : [];
+    }
     function renderBag(p) {
       var v = game.view(pl), s = S();
       var W = game.world, wl = v.world ? v.world.load : null, worn = v.world ? v.world.worn : [];
@@ -2152,9 +2158,9 @@
       if (p._sig === sig) return;
       p._sig = sig;
       var tile = function (id, mineT) {
-        var it = story.items[id], n = inside(id).length;
-        var tag = worn.indexOf(id) >= 0 ? 'worn' : n ? n + ' inside' : '';
-        return '<button type="button" class="kp-tile' + (mineT ? '' : ' is-theirs') + (st.pulse['item:' + id] ? ' is-new' : '') + '" data-item="' + id + '">' + (A ? A.item(it.art || 'box', { size: 40, set: SET }) : '') + '<span>' + esc(it.name) + '</span>' + (tag ? '<span class="kp-tile-tag">' + tag + '</span>' : '') + '</button>';
+        var it = story.items[id], n = inside(id).length, gv = givesOf(id);
+        var tag = worn.indexOf(id) >= 0 ? 'worn' : n ? n + ' inside' : gv.length ? CAPS[gv[0]][0] : '';
+        return '<button type="button" class="kp-tile' + (mineT ? '' : ' is-theirs') + (gv.length ? ' is-tool' : '') + (st.pulse['item:' + id] ? ' is-new' : '') + '" data-item="' + id + '">' + (A ? A.item(it.art || 'box', { size: 40, set: SET }) : '') + '<span>' + esc(it.name) + '</span>' + (tag ? '<span class="kp-tile-tag">' + tag + '</span>' : '') + '</button>';
       };
       var kgT = function (k) { return k < 1 ? Math.round(k * 100) * 10 + ' g' : (Math.round(k * 10) / 10) + ' kg'; };
       var load = wl && (wl.kg > 0.05 || wl.hands) ? '<div class="kp-load' + (wl.pct >= 0.85 ? ' is-full' : '') + '"><div class="kp-load-bar"><i style="width:' + Math.round(wl.pct * 100) + '%"></i></div><span class="kp-small kp-muted">' + kgT(wl.kg) + ' of ' + wl.max + ' kg · ' + (wl.hands >= wl.maxHands ? 'hands full' : wl.hands ? 'one hand free' : 'hands free') + '</span></div>' : '';
@@ -2254,15 +2260,19 @@
         v.items.forEach(function (bid) { var b = bid !== id && story.items[bid].w ? game.world.thing(bid) : null; if (b && b.holds && b.isOpen(s)) acts.push(['put', 'Put it in the ' + b.name, 'put ' + nm + ' in ' + b.name.toLowerCase()]); });
         if (s.p[them].joined) acts.push(['pass', v.partner.same ? 'Hand it to ' + themName() : 'Send it to ' + themName(), null]);
       }
+      // what it lets you do comes first, after a look at it
+      var gv = givesOf(id), ci = 1;
+      gv.forEach(function (g) { var c = CAPS[g]; if (c[1]) acts.splice(ci++, 0, ['cap', c[1], /\s$/.test(c[2]) ? null : c[2], c[2]]); });
       acts.push(['drop', 'Put it down here', 'drop ' + nm]);
       body.innerHTML = '<div class="kp-item-head">' + (A ? A.item(it.art || 'box', { size: 56, set: SET }) : '') + '<p class="kp-muted">' + (v.partner.same && s.p[them].joined ? esc(themName()) + ' is here with you.' : 'What do you want to do with it?') + '</p></div>' +
-        '<div class="kp-actions">' + acts.map(function (a, i) { return '<button type="button" class="kp-act-btn" data-i="' + i + '">' + esc(a[1]) + '</button>'; }).join('') + '</div>';
+        '<div class="kp-actions">' + acts.map(function (a, i) { return '<button type="button" class="kp-act-btn' + (a[0] === 'cap' ? ' is-tool' : '') + '" data-i="' + i + '">' + esc(a[1]) + '</button>'; }).join('') + '</div>';
       var sh = openSheet({ title: it.name.charAt(0).toUpperCase() + it.name.slice(1), kicker: 'In your bag', body: body });
       body.addEventListener('click', function (ev) {
         var b = ev.target.closest('[data-i]'); if (!b) return;
         var a = acts[+b.getAttribute('data-i')];
         sh.close();
         if (a[2]) { submit(a[2]); showStory(); }
+        else if (a[0] === 'cap') setInput(a[3]);
         else if (a[0] === 'use') setInput('use ' + nm + ' on ');
         else if (a[0] === 'combine') setInput('combine ' + nm + ' with ');
         else if (a[0] === 'pass') passItem(id);

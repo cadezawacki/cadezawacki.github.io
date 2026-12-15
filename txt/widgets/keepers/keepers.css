@@ -510,6 +510,10 @@ html.kp-open, html.kp-open body { overflow: hidden; overscroll-behavior: none; }
 .kp-tile span { font-size: 12px; font-weight: 500; text-align: center; line-height: 1.25; color: var(--kp-text); }
 .kp-tile:hover { border-color: var(--kp-line-strong); box-shadow: var(--kp-lift); }
 .kp-tile.is-theirs { opacity: .55; background: var(--kp-surface-2); }
+/* things that let you do something (measure, light, cut…) */
+.kp-tile.is-tool { background: var(--kp-info-tint); border-color: var(--kp-info-line); }
+.kp-tile.is-tool .kp-tile-tag { color: var(--kp-info-ink); }
+.kp-act-btn.is-tool { background: var(--kp-info-tint); border-color: var(--kp-info-line); color: var(--kp-info-ink); }
 .kp-tile.is-new { animation: kp-pulse 1.1s ease-in-out 2; }
 .kp-give-zone { margin: 0 12px 12px; padding: 12px; border: 1.5px dashed var(--kp-line-strong); border-radius: 10px; color: var(--kp-muted); font-size: 12.5px; display: flex; gap: 8px; align-items: center; }
 .kp.is-dragging .kp-give-zone { border-color: var(--kp-them); color: var(--kp-ink); }

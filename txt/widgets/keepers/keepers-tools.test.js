@@ -17,7 +17,7 @@ test('loads without a DOM and exposes the public API', function () {
   assert.strictEqual(typeof T.simplify, 'function');
   assert.strictEqual(typeof T.sketchSvg, 'function');
   assert.strictEqual(T.MAX_BYTES, 14000);
-  assert.deepStrictEqual(T.tools.map(function (t) { return t.id; }), ['scratchpad', 'calculator', 'whiteboard', 'image', 'clock', 'calendar', 'codes', 'kit']);
+  assert.deepStrictEqual(T.tools.map(function (t) { return t.id; }), ['scratchpad', 'calculator', 'whiteboard', 'image', 'clock', 'calendar', 'codes']);
   assert.throws(function () { T.mount({}, {}); }, /DOM/);
 });
 
