@@ -1538,7 +1538,29 @@
       if (/^(you|yourself|him|himself|her|herself|them|themselves|your life|your work|your job)$/.test(q) && pick(c, p.d.self)) { c.tell(pick(c, p.d.self)); return true; }
       if (/^(weather|rain|wind|snow|storm|fog|sky|cold|heat)$/.test(q)) { const w = this.weather(c.S); c.tell(then(p.name + ' glances ' + (this.place(c.P.room).open ? 'up' : 'toward the outside') + '.', (pick(c, p.d.weather) || choose(p.id + w.id, ['@' + p.id + ': ' + w.label + '. It will do what it does.', 'On the subject of the weather ' + p.name + ' has the opinions everyone has, and gives them in full.', '@' + p.id + ': There’s a lot of it about. There always is, here.'])))); return true; }
       if (/^(time|hour|clock)$/.test(q)) { c.tell(p.name + ' tells you the time, near enough. ' + this.timeText(c, null)); return true; }
+      // the places, people and doings of the story that everybody here knows of (the world file's lore)
+      const lo = this.loreOf(ws);
+      if (lo) { const t = pick(c, (lo.by && lo.by[npcId]) || p.d.lore || lo.say); if (t) { c.tell(String(t).replace(/\{who\}/g, npcId)); return true; } }
       return false;
+    }
+    // What the story's people can all be asked about though it is nobody's topic: the island, the
+    // Directorate, a town up the line, a man who drowned. The world file's lore:
+    //   { <key>: { nouns: 'directorate, the directorate', say: '@{who}: …', by: { <npc>: '@<npc>: …' } } }
+    // say is anyone's answer ({who}: whoever is asked); by, a person's own. Either may hang on how
+    // the story stands ([ { if, say } … ]). A person's own lore (people.<id>.lore) answers every
+    // entry with no line of theirs in by: a dog, a stranger to the place.
+    loreOf(ws) {
+      const L = this.data.lore; if (!L || !ws.length) return null;
+      const q = ws.join(' ');
+      let best = null, score = 0;
+      Object.keys(L).forEach((k) => {
+        csv(L[k].nouns || k.replace(/_/g, ' ')).forEach((n) => {
+          const nw = words(n).filter((w) => !{ the: 1, a: 1, an: 1 }[w]); if (!nw.length) return;
+          const sc = nw.join(' ') === q ? 3 : nw.every((w) => ws.indexOf(w) >= 0) ? 2 : ws.length === 1 && ws[0].length > 3 && nw.indexOf(ws[0]) >= 0 ? 1 : 0;
+          if (sc > score) { score = sc; best = L[k]; }
+        });
+      });
+      return best;
     }
     // a secret topic, asked too soon: a deflection. true = deflected.
     gate(ctx, npcId, key, tp) {

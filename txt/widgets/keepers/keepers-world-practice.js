@@ -383,6 +383,7 @@
         height: 'about as high as your hip, and about as heavy as you are',
         self: 'Biscuit, asked about himself, thumps his tail on the floor twice and looks at you with great frankness, which is the whole of his autobiography.',
         weather: 'His eyebrows go from the rain to you and back, and say, clearly, that nobody is walking anybody anywhere in this.',
+        lore: 'Biscuit’s ears go up at the name, in case it is a kind of food, and down again when it turns out not to be.',
         knows: {
           mabel: 'At Mabel’s name Biscuit’s ears go up and his tail goes, slowly at first and then all at once, like somebody who has tried very hard to stay cross and cannot manage it.',
           gus: 'At Gus’s name Biscuit gets up, turns round once, and lies down again with his chin pointing at wherever Gus is, which is his answer.'
@@ -441,6 +442,13 @@
       basket: { cls: 'Bed', of: 'wicker', size: [130, 90, 40], kg: 9 },
       gusdesk: { is: 'desk', of: 'pine', size: [120, 60, 76], kg: 40 }
     },
+    // what anyone here can be asked about (keepers-world.js: loreOf)
+    lore: {
+      peg: { nouns: 'aunt peg, peg, goats, goat', say: '@{who}: Aunt Peg? Only from the postcards. Purple ink, a goat on everything, and firm views about cake.',
+        by: { mabel: '@mabel: Aunt Peg writes to the office twice a year, in purple ink, always with a goat on it. I’ve never met the woman and I’d know her handwriting anywhere.' } }
+    },
+    // capitalized, but not names: the buttons Mabel points out
+    notNames: 'Enter, Chat, Call, Copy',
     eggs: [
       { say: ['good boy', 'whos a good boy', 'who is a good boy', 'good dog'], text: 'Somewhere in the building a tail thumps on a floor, twice, in complete agreement.' },
       { say: ['walkies', 'walk time'], text: 'Every floorboard in the building goes quiet. Then, from somewhere below, the click of claws coming at a run; and then, slower, the click of claws going back, as somebody remembers the rain.' },

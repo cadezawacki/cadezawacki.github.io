@@ -220,6 +220,13 @@ function linesOf(id, opts) {
     each(p.gift, function (g) { if (g && g.say != null) rules(g.say, true); });
     each(p.react, function (v) { rules(v, true); });
   });
+  // what anyone can be asked about (the world file's lore): each person's own answer, or the common one in their voice
+  each(WD && WD.lore, function (lo) {
+    Object.keys(npcs).forEach(function (pid) {
+      var t = (lo.by && lo.by[pid]) || (WD.people && WD.people[pid] && WD.people[pid].lore) || lo.say;
+      arr(t).forEach(function (r) { var x = typeof r === 'string' ? r : r && (r.say != null ? r.say : r.text); if (x != null) emit(String(x).replace(/\{who\}/g, pid), true); });
+    });
+  });
   if (opts.staticOnly) return finish();
 
   // ---- 2. what the test playthroughs say

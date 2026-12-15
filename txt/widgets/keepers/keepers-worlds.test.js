@@ -145,6 +145,17 @@ IDS.forEach(function (id) {
       ok(!p2.ev && p2.error === 'Dagny isn’t here.', id + ': someone elsewhere is not here: ' + (p2.error || 'parsed'));
       g.state.items.w_light_teapot = 'room:light'; g.state.ch = 0;
     }
+    // a name anyone here might say (the world's lore): a person's own answer, the common one, a dog's
+    if (id === 'practice') {
+      g.state.npcAt = { mabel: g.state.p.A.room, gus: g.state.p.A.room, biscuit: g.state.p.A.room };
+      ok(/purple ink, always with a goat/.test(say('ask mabel about aunt peg')), id + ': Mabel has her own word on Aunt Peg');
+      var gp = say('ask gus about peg');
+      ok(/^Gus: Aunt Peg\? Only from the postcards|Aunt Peg\? Only from the postcards/.test(gp) && !/\{who\}/.test(gp), id + ': Gus has the common one: ' + gp);
+      ok(/He’s a dog/.test(say('ask biscuit about aunt peg')), id + ': Biscuit is not to be asked');
+      g.state.flags.dog_talks = 1;   // and if he ever were, he would answer as a dog
+      var bp = say('ask biscuit about aunt peg');
+      ok(/ears go up/.test(bp) && !/postcards/.test(bp), id + ': and Biscuit answers as a dog: ' + bp);
+    }
   })();
   // a floorplan, sketched: only with a pencil or a pen, and then of every room, drawn sensibly
   (function () {
