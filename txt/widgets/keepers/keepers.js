@@ -1108,7 +1108,9 @@
         for (var i = 0; i < Math.min(mi, msgs.length); i++) if (msgs[i].k === 'npc' && msgs[i].npc === who) { met = true; break; }
         if (!met) who = null;
       }
-      return [{ who: who, text: p.body }].filter(function (l) { return aloud(l.text); });
+      // what is written (the slip says where it came from), then what follows it, which can matter
+      // ("And at the bottom, underlined twice: …")
+      return [{ who: who, text: p.body }, { who: null, text: p.after }].filter(function (x) { return aloud(x.text); });
     }
     // the players' names, for a recorded line that has one in it
     function voNames() { return { me: nameOf(pl), them: nameOf(them) }; }
