@@ -397,16 +397,17 @@
     BG.on = on;
     playbackSession(on);
     bgMedia(on);
-    if (!on) { BG.paused = false; if (AU) AU.lookahead(null); }
+    if (!on) { BG.paused = false; ahead(null); }
   }
+  function ahead(sec) { if (AU && AU.lookahead) AU.lookahead(sec); } // an older cached engine has none
   function bgTitle(t) { BG.title = t || ''; if (BG.on) bgMedia(true); }
   document.addEventListener('visibilitychange', function () {
     if (!AU) return;
     if (document.hidden) {
-      if (BG.on && !BG.paused) AU.lookahead(5);
+      if (BG.on && !BG.paused) ahead(5);
       else AU.suspend();
     } else {
-      AU.lookahead(null);
+      ahead(null);
       BG.paused = false;
       if (L) { AU.resume(); if (BG.on) { playbackSession(true); bgMedia(true); } }
     }
