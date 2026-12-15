@@ -226,6 +226,7 @@
   .hidden {
    display: none;
    }
+  .card.found{ border-style:dashed; }
 </style>
 </head>
 <body>
@@ -370,6 +371,30 @@ const TOOLS = [
   { title: "Mines", href: "mine.html", desc: "Premium minesweeper — no-guess boards, hex/tri/torus/shaped grids, daily challenges, countdown & continuous modes, leaderboards, offline play.", badges:['game', 'cade.mines', 'mobile']},
 ];
 
+/* Pages without a card: they show up only when a search names them */
+const HIDDEN = [
+  { title: "Term Player", href: "music.html", desc: "Terminal-style music player for the Coding, Phoenix and Keepers playlists — shuffle, repeat and a live visualizer.", badges:['music', 'audio'], keys: "music player songs tracks playlist mp3 listen stream" },
+  { title: "Term Player Lite", href: "music_b.html", desc: "The earlier, lighter Term Player with the Coding playlist.", badges:['music', 'audio'], keys: "music player songs tracks playlist mp3 listen" },
+  { title: "Minimal Spotify Player", href: "sptfy.html", desc: "Control Spotify playback from a small player.", badges:['music', 'spotify'], keys: "music player songs audio stream" },
+  { title: "Stun", href: "stun.html", desc: "A sync utility — peer-to-peer text and clipboard link with an optional passphrase.", badges:['???'], keys: "webrtc p2p peer sync transfer clipboard turn" },
+  { title: "Transfer", href: "text.html", desc: "Create or join a room to pass text between devices.", badges:['transfer'], keys: "text room share sync clipboard" },
+  { title: "shadowCade", href: "shadow.html", desc: "Pulse files over QR codes.", badges:['files', 'transfer'], keys: "qr code camera offline send receive" },
+  { title: "DET", href: "det.html", desc: "Time, without the jump — Eastern time with no daylight saving shift, a DST timeline and a date calculator.", badges:['time'], keys: "clock timezone time zone eastern daylight saving dst date calculator" },
+  { title: "Heirloom", href: "heirloom.html", desc: "A chronicle in four hands — a story game passed down the generations.", badges:['game', 'story'], keys: "generations family chronicle narrative" },
+  { title: "Heirloom (v2)", href: "heirloom2.html", desc: "The newer Heirloom, with sound.", badges:['game', 'story'], keys: "generations family chronicle narrative audio" },
+  { title: "Lineup", href: "line.html", desc: "Compare two pieces of code side by side.", badges:['code', 'diff'], keys: "compare text difference changes" },
+  { title: "Longhand", href: "longhand.html", desc: "Handwriting synthesizer.", badges:['handwriting', 'text'], keys: "writing font script pen cursive" },
+  { title: "GridMatch", href: "numba.html", desc: "Multiplayer 10×10 pick-and-match game with world stats.", badges:['game', 'multiplayer'], keys: "numbers grid match" },
+  { title: "Number Sync", href: "numz.html", desc: "Multiplayer number guessing game.", badges:['game', 'multiplayer'], keys: "numbers guess guessing" },
+  { title: "Workspaces", href: "room-manager-prototype.html", desc: "Room manager prototype.", badges:['prototype'], keys: "rooms room manager workspace" },
+  { title: "Palette Showcase", href: "showcase.html", desc: "See a color palette applied to a sample interface.", badges:['color'], keys: "palette theme colors preview" },
+  { title: "Voss Prop Studio", href: "voss.html", desc: "Period print props — herbarium, chronicle and register.", badges:['print', 'props'], keys: "herbarium chronicle register prop paper vintage" },
+  { title: "Vote Admin", href: "voteleader.html", desc: "Run a live vote.", badges:['vote'], keys: "poll voting admin leader" },
+  { title: "Vote", href: "voteuser.html", desc: "Join a live vote.", badges:['vote'], keys: "poll voting ballot" },
+  { title: "Hydrate", href: "water.html", desc: "Water intake tracker with a daily goal and reminders.", badges:['health', 'tracker'], keys: "water drink hydration habit reminder" },
+];
+const FIND_MIN = 2;
+
 const qs = (s, el=document)=>el.querySelector(s);
 const grid = qs('#grid');
 const input = qs('#q');
@@ -408,11 +433,20 @@ function card(t, i){
   
   return el;
 }
-const nodes = TOOLS.map(card);
+HIDDEN.sort((a,b)=>a.title.localeCompare(b.title, undefined, {sensitivity:'base'}));
+const listed = TOOLS.map(card);
+const found = HIDDEN.map((t, i)=>{
+  const el = card(t, TOOLS.length + i);
+  el.classList.add('found');
+  el.style.display = 'none';
+  el._find = [t.title, t.desc, ...(t.badges || []), t.href, t.keys || ''].join(' ');
+  return el;
+});
+const nodes = listed.concat(found);
 nodes.forEach(n=>grid.appendChild(n));
-function updateCount(visible = TOOLS.length){
-  if (visible !== TOOLS.length) {
-	const total = TOOLS.length;
+function updateCount(visible = TOOLS.length, searching = false){
+  if (searching || visible !== TOOLS.length) {
+	const total = searching ? nodes.length : TOOLS.length;
 	countEl.textContent = `${visible} out of ${total} tool${total===1?'':'s'}`;
   } else {
 	countEl.textContent = `${visible} tool${visible===1?'':'s'}`;
@@ -431,13 +465,15 @@ function filter(termRaw){
   nodes.forEach(n=>{
     const t = n.querySelector('.title').textContent;
     const d = n.querySelector('.desc').textContent;
-    const match = !term || re.test(t) || re.test(d);
+    const match = n._find
+      ? term.length >= FIND_MIN && re.test(n._find)
+      : !term || re.test(t) || re.test(d);
     n.style.display = match ? '' : 'none';
     if(match) visible++;
     n.querySelector('.title').innerHTML = re ? t.replace(re, m=>`<mark>${m}</mark>`) : t;
     n.querySelector('.desc').innerHTML = re ? d.replace(re, m=>`<mark>${m}</mark>`) : d;
   });
-  updateCount(visible);
+  updateCount(visible, !!term);
   const url = new URL(location);
   if(term) url.searchParams.set('q', term); else url.searchParams.delete('q');
   history.replaceState({}, '', url);

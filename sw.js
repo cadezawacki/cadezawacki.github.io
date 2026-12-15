@@ -15,12 +15,15 @@
 //     Code Runner's Python 'cade-py-<version>'): bypass, so nothing is stored twice
 //   - The Keepers' pictures (txt/widgets/keepers/img/*?<hash>): cache-first in
 //     their own 'cade-keepers-img-v1' bucket, which updates don't purge
+//   - ./playlists/ (music): answered from the Music Player's own bucket
+//     'cade-music-v1' when the track is saved there (byte ranges included,
+//     which media elements ask for), else the network; never stored here
 //   - Feature modules (txt/manifest.json): only what is kept offline is
 //     downloaded ahead of time (see keepClass); any other widget is cached the
 //     first time it's opened
 // ============================================
 
-const CACHE_VERSION = 301;
+const CACHE_VERSION = 302;
 const CACHE_NAME = `cade-v${CACHE_VERSION}`;
 // Cade.project's folder, resolved against this worker's own URL so it is right
 // whether the site is served at a domain root or under a sub-path (e.g. a
@@ -28,6 +31,10 @@ const CACHE_NAME = `cade-v${CACHE_VERSION}`;
 const PROJECT_PATH = new URL('./project/', self.location).pathname;
 // Bugaboo (a standalone puzzle) is always fetched live; nothing of it is cached here.
 const BUGABOO_PATH = new URL('./bugaboo/', self.location).pathname;
+// Music (music.html and txt.html's Music Player). The player saves tracks in
+// its own bucket, which this worker only reads; app updates never purge it.
+const PLAYLISTS_PATH = new URL('./playlists/', self.location).pathname;
+const MUSIC_CACHE = 'cade-music-v1';
 
 // Same-origin pages to precache on install.
 // Note: we use absolute paths so the cache keys match navigation requests.
@@ -315,6 +322,12 @@ self.addEventListener('fetch', (e) => {
   // own cache bucket (File Converter's 'cade-convert-v1'). Never stored here.
   if (request.cache === 'no-store') return;
 
+  // Music tracks: the saved copy when there is one, else straight to the network.
+  if (url.origin === self.location.origin && url.pathname.startsWith(PLAYLISTS_PATH)) {
+    e.respondWith(playlistHandler(request));
+    return;
+  }
+
   // The Keepers' pictures (txt/widgets/keepers/img/<key>.webp?<hash>) are kept in their own
   // cache, which updates don't purge: each address names one version of a picture.
   if (url.origin === self.location.origin && url.search && KEEPERS_IMG_PATH.test(url.pathname)) {
@@ -490,6 +503,42 @@ async function navigationHandler(request) {
     '<h1>Offline</h1><p>Open the app once while online so it can cache itself.</p>',
     { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } }
   );
+}
+
+// ---- Strategy: saved music tracks ----
+// <audio> asks for byte ranges ("bytes=0-", "bytes=123-456"); a saved track is
+// a whole file, so a range is cut from it and sent as 206 Partial Content.
+function parseRange(h, size) {
+  const m = /^bytes=(\d*)-(\d*)$/.exec(String(h || '').trim());
+  if (!m || (m[1] === '' && m[2] === '')) return null;
+  let start, end;
+  if (m[1] === '') { start = Math.max(0, size - (+m[2])); end = size - 1; }
+  else { start = +m[1]; end = m[2] === '' ? size - 1 : Math.min(+m[2], size - 1); }
+  if (start >= size || start > end) return false;
+  return { start, end };
+}
+async function playlistHandler(request) {
+  let hit = null;
+  try { hit = await (await caches.open(MUSIC_CACHE)).match(request.url, { ignoreSearch: true }); } catch {}
+  if (!hit) {
+    try { return await fetch(request); } catch { return new Response('', { status: 504 }); }
+  }
+  const range = request.headers.get('range');
+  if (!range) return hit;
+  const blob = await hit.blob();
+  const size = blob.size;
+  const r = parseRange(range, size);
+  if (r === null) return new Response(blob, { status: 200, headers: { 'Content-Type': hit.headers.get('Content-Type') || 'audio/mpeg', 'Content-Length': String(size), 'Accept-Ranges': 'bytes' } });
+  if (r === false) return new Response('', { status: 416, headers: { 'Content-Range': `bytes */${size}` } });
+  return new Response(blob.slice(r.start, r.end + 1), {
+    status: 206,
+    headers: {
+      'Content-Type': hit.headers.get('Content-Type') || 'audio/mpeg',
+      'Content-Range': `bytes ${r.start}-${r.end}/${size}`,
+      'Content-Length': String(r.end - r.start + 1),
+      'Accept-Ranges': 'bytes',
+    },
+  });
 }
 
 // ---- Strategy: kept for good (the Keepers' pictures) ----

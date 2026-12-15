@@ -1,0 +1,143 @@
+/* Music Player. Colors come from the app's theme variables only. */
+#music-panel {
+  top: 56px; right: 12px; width: 420px; max-width: calc(100vw - 16px);
+  max-height: calc(100vh - 64px); max-height: calc(100dvh - 64px);
+}
+[data-theme="dark"] #music-panel { color-scheme: dark; }
+@media (max-width: 600px) { #music-panel { left: 8px; right: 8px; width: auto; } }
+#music-panel .cade-panel-body { padding: 0; display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; }
+#music-panel .cade-panel-title { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#music-panel button { font-family: inherit; touch-action: manipulation; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+#music-panel button:focus-visible, #music-panel input:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 1px;
+}
+
+.mus { display: flex; flex-direction: column; flex: 1; min-height: 0; font-size: 13px; color: var(--text); }
+
+/* micro-label */
+.mus-ml { font-size: 10px; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; color: var(--text-muted); white-space: nowrap; }
+
+/* ---- now playing, seek, transport ---- */
+.mus-top { padding: 12px 12px 8px; border-bottom: 1px solid var(--border); }
+.mus-now { min-width: 0; }
+.mus-name { font-size: 15px; font-weight: 600; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mus-sub { display: flex; align-items: center; gap: 8px; margin-top: 3px; min-width: 0; font-size: 12px; color: var(--text-muted); }
+.mus-pl { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mus-pl:empty { display: none; }
+.mus-st {
+  flex: none; padding: 1px 7px; border-radius: 8px; border: 1px solid var(--border);
+  font-size: 10px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+  background: var(--surface-2); color: var(--text-muted); white-space: nowrap;
+}
+.mus-st[data-k="play"] { color: var(--accent); background: var(--accent-bg); border-color: var(--accent); }
+.mus-st[data-k="err"] { color: var(--error); background: var(--error-bg); border-color: var(--error); }
+
+.mus-seek { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+.mus-t0, .mus-t1 {
+  flex: none; min-width: 2.8em; font-family: var(--font-mono); font-size: 11px;
+  color: var(--text-muted); font-variant-numeric: tabular-nums;
+}
+.mus-t1 { text-align: right; }
+
+/* the two sliders: a thin track filled up to --p */
+.mus input[type="range"] {
+  -webkit-appearance: none; appearance: none; flex: 1; min-width: 0; height: 24px; margin: 0;
+  background: transparent; cursor: pointer; --p: 0%;
+}
+.mus input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px; border-radius: 2px;
+  background: linear-gradient(to right, var(--accent) var(--p), var(--surface-2) var(--p));
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+.mus input[type="range"]::-moz-range-track { height: 4px; border-radius: 2px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--border); }
+.mus input[type="range"]::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--accent); }
+.mus input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none; width: 12px; height: 12px; margin-top: -4px;
+  border-radius: 50%; background: var(--accent); border: 0;
+}
+.mus input[type="range"]::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: var(--accent); border: 0; }
+
+.mus-ctl { display: flex; align-items: center; gap: 4px; margin-top: 6px; }
+.mus-b {
+  flex: none; width: 38px; height: 38px; padding: 0; border-radius: var(--radius-md);
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid transparent; background: transparent; color: var(--text-muted);
+  transition: color 0.15s, background-color 0.15s, transform 0.12s;
+}
+.mus-b svg { width: 20px; height: 20px; }
+@media (hover: hover) { .mus-b:hover { color: var(--text); background: var(--surface-2); } }
+.mus-b:active { transform: scale(0.94); }
+.mus-b.on { color: var(--accent); background: var(--accent-bg); }
+.mus-play {
+  width: 46px; height: 46px; border-radius: 50%; margin: 0 4px;
+  background: var(--accent); color: #fff;
+}
+.mus-play svg { width: 22px; height: 22px; }
+@media (hover: hover) { .mus-play:hover { background: var(--accent); color: #fff; opacity: 0.9; } }
+.mus-sp { flex: 1; }
+.mus-vol { flex: 0 1 96px !important; }
+@media (max-width: 380px) { .mus-vol { display: none; } }
+
+/* ---- visualizer ---- */
+.mus-viz { display: block; width: 100%; height: 56px; flex: none; border-bottom: 1px solid var(--border); background: var(--surface-2); }
+
+/* ---- playlists ---- */
+.mus-pls { display: flex; gap: 6px; padding: 10px 12px 0; flex-wrap: wrap; }
+.mus-plb {
+  flex: 1 1 0; min-width: 96px; display: flex; align-items: center; gap: 6px; padding: 7px 10px;
+  border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface);
+  color: var(--text-muted); font-size: 12.5px; text-align: left;
+}
+@media (hover: hover) { .mus-plb:not(.on):hover { color: var(--text); background: var(--surface-2); } }
+.mus-plb.on { color: var(--accent); background: var(--accent-bg); border-color: var(--accent); font-weight: 600; }
+.mus-pli { flex: none; width: 1.2em; text-align: center; }
+.mus-pln { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mus-cnt {
+  flex: none; padding: 0 6px; border-radius: 8px; font-family: var(--font-mono); font-size: 10.5px;
+  background: var(--surface-2); color: var(--text-faint); font-variant-numeric: tabular-nums; font-weight: 400;
+}
+.mus-plb.on .mus-cnt { color: var(--accent); background: transparent; }
+
+.mus-bar { display: flex; align-items: center; gap: 8px; padding: 10px 12px 6px; }
+.mus-save {
+  margin-left: auto; display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; min-height: 26px;
+  border: 1px solid var(--border); border-radius: 13px; background: transparent;
+  color: var(--text-muted); font-size: 11.5px; white-space: nowrap;
+}
+.mus-save svg { width: 14px; height: 14px; }
+.mus-save[hidden] { display: none; }
+.mus-save.on { color: var(--accent); border-color: var(--accent); background: var(--accent-bg); }
+.mus-save:disabled { cursor: default; opacity: 0.8; }
+@media (hover: hover) { .mus-save:not(:disabled):not(.on):hover { color: var(--text); background: var(--surface-2); } }
+
+/* ---- tracks ---- */
+.mus-list {
+  flex: 1 1 auto; min-height: 120px; max-height: 300px; overflow-y: auto; overscroll-behavior: contain;
+  margin: 0 12px 12px; border: 1px solid var(--border); border-radius: var(--radius-md); position: relative;
+}
+.mus-empty { padding: 20px; text-align: center; color: var(--text-muted); font-size: 12.5px; }
+.mus-tr {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 12px; min-height: 38px;
+  border: 0; border-bottom: 1px solid var(--border); background: transparent; color: var(--text); text-align: left; font-size: 12.5px;
+}
+.mus-tr:last-child { border-bottom: 0; }
+@media (hover: hover) { .mus-tr:hover { background: var(--surface-2); } }
+.mus-tr.on { background: var(--accent-bg); }
+.mus-tr.on .mus-tn { color: var(--accent); font-weight: 600; }
+.mus-tr.mus-unav { opacity: 0.45; }
+.mus-num { flex: none; width: 22px; text-align: right; font-family: var(--font-mono); font-size: 11px; color: var(--text-faint); font-variant-numeric: tabular-nums; }
+.mus-tr.on .mus-num { color: var(--accent); }
+.mus-tn { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mus-sv { flex: none; width: 14px; height: 14px; color: var(--text-faint); }
+.mus-sv svg { width: 14px; height: 14px; display: block; }
+
+/* the bouncing bars in place of the number while a track plays */
+.mus-eq { display: none; flex: none; width: 22px; height: 13px; align-items: flex-end; justify-content: flex-end; gap: 2px; }
+.mus-eq i { display: block; width: 3px; border-radius: 1px; background: var(--accent); transform-origin: bottom; animation: mus-eq 0.8s ease-in-out infinite alternate; }
+.mus-eq i:nth-child(1) { height: 45%; }
+.mus-eq i:nth-child(2) { height: 85%; animation-delay: 0.2s; }
+.mus-eq i:nth-child(3) { height: 60%; animation-delay: 0.4s; }
+.mus-tr.playing .mus-num { display: none; }
+.mus-tr.playing .mus-eq { display: flex; }
+@keyframes mus-eq { from { transform: scaleY(0.3); } to { transform: scaleY(1); } }
+@media (prefers-reduced-motion: reduce) { .mus-eq i { animation: none; } }
