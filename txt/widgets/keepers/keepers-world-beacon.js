@@ -980,6 +980,70 @@
       sea: { is: 'sea' }
     },
 
+    // ================================================================ WHAT EVERYONE HERE KNOWS OF
+    // places and bodies the people name in passing (keepers-world.js: loreOf)
+    lore: {
+      saltby: { nouns: 'saltby, saltby harbor, the harbor, harbor, the town, mainland, the mainland',
+        say: '@{who}: Saltby’s the harbor town on the mainland, six miles off: the Board’s depot, the lifeboat house, and everybody’s wife and mother.',
+        by: {
+          hallam: '@hallam: Saltby is my district office, Keeper: the Board’s depot, the lifeboat, and a harbor full of men with nothing to do but talk.\nHe says the last word as if it tasted of something.',
+          jory: '@jory: Home. Kerra, my mooring, and a harbor wall full of folk who know your business before you do.',
+          rook: '@rook: I came through it a fortnight ago with my bag. A gray little harbor, very fond of staring at strangers. The lodging-house gave me herring three times a day.',
+          beck: '@beck: A harbor, a slip, a chapel and four public houses, Fennick, and every one of them thinking about your light tonight. Over.',
+          dilys: '@dilys: Home, love. On a clear night I can see your light from the lifeboat house window. Not tonight. Over.',
+          amos: '@amos: Saltby’s where Dilys is. That’s all it’s ever been to me.'
+        } },
+      fennick: { nouns: 'fennick, fennick rock, fennick light, fennick station, the rock, rock',
+        say: '@{who}: Fennick Rock: a lump of granite six miles out from Saltby, a tower on top, a gully down the middle, and a light that is never meant to stop.',
+        by: {
+          hallam: '@hallam: Fennick is the best-kept station in my district, Keeper. I intend that it shall remain so, whatever becomes of its keepers.',
+          jory: '@jory: My father ran stores out here before me. Worst landing on the coast in a swell, and the best keepers. I’d not swap it.',
+          rook: '@rook: The best rock on this coast for the autumn passage. It sits right across the line the birds take south, with a light on top to call them in.',
+          beck: '@beck: Fennick’s what we call you on this set, Fennick, and the rock, and the light. Six miles of bad water between us, and I’ve crossed it in every kind. Over.',
+          dilys: '@dilys: Twenty-five years I’ve counted that light from my bedroom window before I sleep. One flash every fifteen seconds. Over.'
+        } },
+      society: { nouns: 'society, the society, ornithological society, bird society',
+        say: '@{who}: The Society? Miss Rook’s people. Bird folk, who write letters and send her out to count.',
+        by: {
+          hallam: '@hallam: A learned society that writes to the Board on very good paper, Keeper. The Board, which is fond of good paper, said yes. I was not consulted.',
+          rook: '@rook: The Society keeps the records: every bird at every light, year on year. Without them nobody would know when the redwings come, or how many. They pay my fare and not much else.',
+          jory: '@jory: The bird woman’s lot. Paid her fare out, and they’ll pay it back. That’s all I know of them.',
+          beck: '@beck: A society for birds, is it? The harbor would join, if it paid in beer. Over.',
+          dilys: '@dilys: The bird lady’s society? I couldn’t tell you, love. Amos wrote that she was no trouble, which from Amos is a medal. Over.'
+        } },
+      faroes: { nouns: 'faroes, faroe, faroe islands, the faroes',
+        say: '@{who}: The Faroes? Islands a long way north, all sheep and cliff and weather. I’ve never been.',
+        by: {
+          rook: '@rook: A handful of islands a long way north, with more seabirds than people. My father went there for the eggs. I went back with his glass, years later, to count the birds instead.',
+          jory: '@jory: Herring boats go up that way. Not mine.',
+          beck: '@beck: A long way north. A trawler of ours was blown up there in twenty-two, and came home a week late with a sheep aboard. Over.',
+          dilys: '@dilys: Somewhere north and cold, love, which is where everybody I know seems to go. Over.'
+        } },
+      latin: { nouns: 'latin, latin name, latin names, armeria',
+        say: '@{who}: Latin? That’s for parsons and Miss Rook. Thrift is thrift, or sea pinks, if you’re from round here.',
+        by: {
+          rook: '@rook: Armeria maritima. My father had me learn the Latin names first, so that I could label his cabinet. The flowers I learned for myself.',
+          beck: '@beck: The only Latin on this coast is on the chapel wall, Fennick, and nobody’s read it in years. Over.',
+          dilys: '@dilys: Latin? I left that to the chapel, love. Over.'
+        } },
+      chapel_row: { nouns: 'chapel row, end cottage, the end cottage',
+        say: '@{who}: It’s a row of cottages up behind the harbor in Saltby. The Tregars have the end one.',
+        by: {
+          dilys: '@dilys: Six cottages up behind the chapel, and ours is the end one, so it gets all the wind. Amos says that’s why he took a lighthouse: for the quiet. Over.',
+          amos: '@amos: The end cottage. Dilys, the onions, and a bed that doesn’t sway in a gale. I mean to be in it by Tuesday.',
+          beck: '@beck: Up behind the harbor. Dilys’s is the window still lit at the end of it, most nights Amos is out there. Over.',
+          rook: '@rook: I don’t know Saltby beyond the lodging-house window, I’m afraid.'
+        } },
+      montevideo: { nouns: 'montevideo, uruguay, river plate, south america',
+        say: '@{who}: Montevideo? Down in South America, at the mouth of the River Plate. A long way from here.',
+        by: {
+          dilys: '@dilys: The River Plate. I’ve a map on the kitchen wall with pins in it, and that’s where the last pin went. Six weeks for a letter to come home. Over.',
+          amos: '@amos: The boy’s out that way. Second mate. Gone further at sea than his father ever did, and I never got past the North Stack.',
+          beck: '@beck: Amos’s boy is down that way, second mate. I taught him to row. Over.',
+          jory: '@jory: The Tregars’ boy is out there somewhere. Further than I’ve been, or want to go.'
+        } }
+    },
+
     // ================================================================ ODDITIES
     eggs: [
       { say: ['trim the wick', 'trim wick', 'trim the lamp', 'trim lamp'], text: 'There is no wick to trim: the burner vaporizes its paraffin and burns it in a mantle, and has done since before the war. Keepers still talk about trimming the wick, all the same, and the whole coast still calls them wickies.' },
