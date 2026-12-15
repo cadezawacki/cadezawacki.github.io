@@ -28,8 +28,8 @@
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
   // the hidden line: lines of text, centered on (x, y), a faint wash over what is beneath
   // ('#fff' lifts the dark a little; '#000' sinks a middling tone a little)
-  function words(lines, x, y, size, fill, extra) {
-    var op = fill === '#fff' ? 0.012 : 0.018;
+  function words(lines, x, y, size, fill, extra, op) {
+    op = op || (fill === '#fff' ? 0.012 : 0.018);
     return '<g font-family="Georgia, \'Times New Roman\', serif" font-style="italic" font-size="' + size + '" text-anchor="middle" fill="' + fill + '" opacity="' + op + '"' + (extra || '') + '>' +
       lines.map(function (t, i) { return '<text x="' + n(x) + '" y="' + n(y + i * size * 1.25) + '">' + esc(t) + '</text>'; }).join('') + '</g>';
   }
@@ -105,11 +105,18 @@
   }
 
   // ---------------------------------------------------------------- the pictures
-  // paint: how it goes over a painted picture: { over: the hidden line, clip, edge (a torn card), file }
+  // paint: how it goes over a painted picture: { over: the hidden line, bed, clip, edge (a torn card), file }
   var PICS = {};
   function add(story, ids, title, make, paint) { (PICS[story] = PICS[story] || {}); ids.forEach(function (id) { PICS[story][id] = { title: title, make: make, paint: paint || {} }; }); }
   // the hidden lines, shared by the drawing and the painted picture: [lines, x, y, size, fill]
   function hide(w) { return words(w[0], w[1], w[2], w[3], w[4]); }
+  // On a painting the same words sit somewhere else, a little less faint, on a bed: flat color
+  // laid over something already in the painting (a doorway, a tarred hull, the dark side of a
+  // boiler), dark enough (shadow) or middling enough (tone) for the editor to bring up the words
+  // and not the brushwork. bed: [shape: a path, or [x, y, w, h] for a soft patch; color;
+  // opacity; softness; fade: [y0, y1], when it darkens downward from y0 and is whole by y1]
+  function laid(w, x, y, bed, more) { return { over: words(w[0], x, y, w[3], w[4], '', w[4] === '#fff' ? 0.012 : 0.016) + (more || ''), bed: bed }; }
+  function also(o, more) { for (var k in more) o[k] = more[k]; return o; }
 
   // Practice Night: Aunt Peg's postcard. tone: the mountain face.
   var PP_W = [['P.S. The goat is called Mabel.', 'Don’t tell her.'], 232, 205, 15, '#000'];
@@ -134,7 +141,7 @@
       ell(60, 20, 9, 7, '#f4efe6', ' transform="rotate(-20 60 20)"') + path('M56 12C54 4 58 0 62 2M62 12C62 4 66 1 69 4', 'none', ' stroke="#8a7a62" stroke-width="2.4" stroke-linecap="round"') +
       path('M64 26L66 34L62 30Z', '#cfc6b6') + ell(63, 19, 1.4, 1.4, '#3a3026') + '</g>';
     return card('pp', b, 'Greetings from the high pastures!', { quiet: [232, 214, 135, 30] });
-  }, { over: hide(PP_W) });
+  }, laid(PP_W, 240, 121, [[96, 80, 288, 94], '#92828c', 0.8, 15]));
 
   // The Lighthouse (beacon): Amos and Dilys outside the chapel. shadow: the open door.
   var BW_W = [['Whatever', 'the weather.', '— D.'], 240, 214, 13, '#fff'];
@@ -157,7 +164,7 @@
     b += figure(300, 340, 160, { coat: '#7d6b54', skirt: '#8a775e', hat: 'feather', hatc: '#4b3c2c', featherc: '#efe6d2', head: '#cbb492' });
     b += line('M294 205q6 6 12 0', '#4a3a2a', 1.5);
     return photo('bw', b, { seed: 11, quiet: DOOR[1] });
-  }, { over: hide(BW_W) });
+  }, laid(BW_W, 313, 140, ['M246 280V76C246 42 276 22 313 17C350 22 380 42 380 76V280Z', '#1e0d08', 1, 3]));
 
   // Numbers (numbers): Leif and Dagny on the jetty, 1955. shadow: the boat.
   var NU_W = [['Skarth, ’55. The big one', 'got away. — L.'], 146, 232, 13, '#fff'];
@@ -181,7 +188,7 @@
     for (var k = 0; k < 5; k++) b += line('M' + (334 + k * 0) + ' ' + (190 + k * 9) + 'h32', '#5a4b3b', 1.2);
     b += figure(400, 290, 98, { coat: '#9a8668', skirt: '#86735a', hair: '#5a4735', head: '#cdb593' });
     return photo('nu', b, { seed: 5, quiet: HULL, ink: 'L. & D., 1955' });
-  }, { over: hide(NU_W) });
+  }, laid(NU_W, 272, 274, ['M72 238C160 238 240 246 300 248L480 252V313L104 316C86 309 76 290 72 238Z', '#160a06', 0.92, 2.5]));
 
   // The Aurelia Line (aurelia): first steam. shadow: the side of the boiler.
   var AU_W = [['First steam.', 'Every rivet set by hand.'], 220, 215, 14, '#fff'];
@@ -205,7 +212,7 @@
     b += figure(372, 256, 96, { coat: '#2b231b', hat: 'bowler', beard: '#3b3025', head: '#c7b08d', arm: 'up' });
     b += line('M367 179q5 4 10 0', '#efe6d2', 1.4);
     return photo('au', b, { seed: 9, quiet: BOILER, ink: 'The first run. My son will drive her one day.' });
-  }, { over: hide(AU_W) });
+  }, laid(AU_W, 272, 188, ['M112 136H424C430 158 432 190 428 212H112Z', '#140905', 0.92, 2.5, [136, 177]]));
 
   // Dead Air (deadair): the staff picnic, 1939. mirror: the banner was printed back to front.
   var BANNER = '<g transform="translate(480 0) scale(-1 1)"><text x="240" y="122" font-family="Georgia, serif" font-weight="bold" font-size="22" letter-spacing="2" text-anchor="middle" fill="#3a2f24">MERIDIAN PICNIC · 1939</text></g>';
@@ -225,7 +232,7 @@
     b += figure(420, 330, 96, { coat: '#2f261e', specs: true, head: '#cbb493', arm: 'round' });
     b += figure(450, 330, 86, { coat: '#8a7760', skirt: '#7a684f', hair: '#4a3b2c', head: '#cfb896', case: '#3a2f24' });
     return photo('da', b, { seed: 13, ink: 'W. & W.' });
-  }, { over: BANNER });
+  }, { over: '<g transform="translate(480 0) scale(-1 1)"><text x="240" y="88" font-family="Georgia, serif" font-weight="bold" font-size="24" letter-spacing="2" text-anchor="middle" fill="#3a2f24" opacity=".82">MERIDIAN PICNIC · 1939</text></g>' });
 
   // The Linden Bridge (linden): the painted postcard, whole and in halves. tone: the river.
   var LB_W = [['The last summer the bridge was open.'], 240, 312, 16, '#000'];
@@ -251,17 +258,17 @@
     b += figure(410, 192, 42, { coat: '#e9e4f2', skirt: '#efe9f4', hair: '#6b4a2a' }) + path('M392 150Q410 132 428 150Z', '#d77b8a') + line('M410 150V172', '#6b5a48', 1.4);
     return b;
   }
-  var RIVER = [240, 308, 160, 24];
+  var RIVER = [240, 308, 160, 24], RIVER_BED = [[30, 212, 420, 44], '#747b7b', 0.75, 8];
   var TEAR = 'M240 0L252 30L230 62L256 96L228 132L254 168L226 206L252 244L230 282L250 318L236 360';
   add('linden', ['postcard'], 'Postcard of the Linden Bridge', function () {
     return card('lp', bridge() + line(TEAR, '#efe9dc', 2.2, ' opacity=".9"'), 'The Linden Bridge in summer', { seed: 3, quiet: RIVER });
-  }, { over: hide(LB_W) + line(TEAR, '#efe9dc', 2.2, ' opacity=".9"') });
+  }, laid(LB_W, 240, 238, RIVER_BED, line(TEAR, '#efe9dc', 2.2, ' opacity=".9"')));
   add('linden', ['card_left'], 'Postcard, left half', function () {
     return card('ll', bridge(), 'The Linden Bridge in summer', { seed: 3, clip: TEAR + 'L0 360L0 0Z', edge: TEAR, quiet: RIVER });
-  }, { over: hide(LB_W), clip: TEAR + 'L0 360L0 0Z', edge: TEAR, file: 'postcard' });
+  }, also(laid(LB_W, 240, 238, RIVER_BED), { clip: TEAR + 'L0 360L0 0Z', edge: TEAR, file: 'postcard' }));
   add('linden', ['card_right'], 'Postcard, right half', function () {
     return card('lr', bridge(), 'The Linden Bridge in summer', { seed: 3, clip: TEAR + 'L480 360L480 0Z', edge: TEAR, quiet: RIVER });
-  }, { over: hide(LB_W), clip: TEAR + 'L480 360L480 0Z', edge: TEAR, file: 'postcard' });
+  }, also(laid(LB_W, 240, 238, RIVER_BED), { clip: TEAR + 'L480 360L480 0Z', edge: TEAR, file: 'postcard' }));
 
   // The Linden Bridge (linden): Dorota's husband, in an oval. shadow: his coat.
   var LH_W = [['For D. — always.'], 240, 318, 18, '#fff'];
@@ -282,16 +289,26 @@
     b += path('M220 196C228 210 252 210 260 196C250 202 230 202 220 196Z', '#6a5642');
     b += path('M216 190C226 184 254 184 264 190C254 188 226 188 216 190Z', '#e2d8c6');
     return photo('lh', b, { seed: 21, oval: true, quiet: COAT });
-  }, { over: hide(LH_W) });
+  }, laid(LH_W, 240, 307, ['M54 250C150 244 330 244 426 250L422 262L404 284L382 302L350 320L300 331H180L130 320L98 302L76 284L58 262Z', '#160a06', 0.92, 2.5, [244, 293]]));
 
   // A painted picture (src, a data: address of a webp, png or jpeg) filling the frame, with the
   // picture's hidden line over it, and its torn edge when it is half of a card.
+  function bedOf(cid, b) {
+    if (!b) return '';
+    var s = b[0], fill = b[1], defs = '<filter id="' + cid + '-b" x="-25%" y="-25%" width="150%" height="150%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="' + b[3] + '"/></filter>';
+    if (b[4]) {
+      defs += '<linearGradient id="' + cid + '-f" gradientUnits="userSpaceOnUse" x1="0" y1="' + b[4][0] + '" x2="0" y2="' + b[4][1] + '"><stop offset="0" stop-color="' + fill + '" stop-opacity="0"/><stop offset="1" stop-color="' + fill + '"/></linearGradient>';
+      fill = 'url(#' + cid + '-f)';
+    }
+    var extra = (b[2] < 1 ? ' opacity="' + b[2] + '"' : '') + ' filter="url(#' + cid + '-b)"';
+    return '<defs>' + defs + '</defs>' + (typeof s === 'string' ? path(s, fill, extra) : rect(s[0], s[1], s[2], s[3], fill, ' rx="' + n(Math.min(s[2], s[3]) / 2) + '"' + extra));
+  }
   var SRC = /^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+\/=]+$/;
   function painted(sid, id, p, src) {
     var o = p.paint, cid = 'pt-' + sid + '-' + id;
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '">' +
       (o.clip ? '<defs><clipPath id="' + cid + '"><path d="' + o.clip + '"/></clipPath></defs><g clip-path="url(#' + cid + ')">' : '') +
-      '<image href="' + src + '" x="0" y="0" width="' + W + '" height="' + H + '" preserveAspectRatio="xMidYMid slice"/>' + (o.over || '') +
+      '<image href="' + src + '" x="0" y="0" width="' + W + '" height="' + H + '" preserveAspectRatio="xMidYMid slice"/>' + bedOf(cid, o.bed) + (o.over || '') +
       (o.clip ? '</g>' + line(o.edge, '#cfc6b2', 1.4) : '') + '</svg>';
   }
 

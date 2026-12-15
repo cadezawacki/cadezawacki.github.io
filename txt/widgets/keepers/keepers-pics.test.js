@@ -41,6 +41,26 @@ Object.keys(STORIES).forEach(function (sid) {
 });
 ok(Pics.get('practice', 'nope') === null && Pics.get('nope', 'postcard') === null && Pics.list('nope').length === 0, 'unknown stories and things have no picture');
 
+// over a painting: the painting itself, the hidden line on its bed, and nothing else from outside
+(function () {
+  var src = 'data:image/webp;base64,UklGRg==';
+  Object.keys(STORIES).forEach(function (sid) {
+    Pics.list(sid).forEach(function (id) {
+      var where = sid + ' ' + id + ' (painted)', p = Pics.get(sid, id, src), svg = p.svg;
+      ok(p.painted === true && p.w === 480 && p.h === 360 && p !== Pics.get(sid, id) && Pics.get(sid, id, src) === p, where + ': its own, cached');
+      ok(svg.indexOf('<image href="' + src + '"') > 0 && svg.split('href="data:').length === 2, where + ': the painting, once');
+      ok(!/<script|on\w+=|url\((?!#)/i.test(svg.replace(src, '')), where + ': nothing else from outside');
+      var defs = (svg.match(/ id="[^"]+"/g) || []);
+      ok(defs.length === new Set(defs).size, where + ': ids unique');
+      (svg.match(/url\(#([^)]+)\)/g) || []).forEach(function (u) { ok(svg.indexOf(' id="' + u.slice(5, -1) + '"') >= 0, where + ': ' + u + ' is defined'); });
+      ok(/fill="#(fff|000)" opacity="0\.0\d+"/.test(svg) || /scale\(-1 1\)/.test(svg), where + ': has its hidden line');
+      ok(/scale\(-1 1\)/.test(svg) || /-b\)"/.test(svg), where + ': the words lie on a bed');
+      ok(Pics.fileOf(sid, id) === (/^card_/.test(id) ? 'postcard' : id), where + ': painted file');
+    });
+  });
+  ok(Pics.get('practice', 'postcard', 'https://example.com/x.webp').painted !== true, 'only a data: picture is painted in');
+})();
+
 // looking at a thing marks the first words about it with the thing's id
 (function () {
   var story = require('./keepers-story-practice.js');
