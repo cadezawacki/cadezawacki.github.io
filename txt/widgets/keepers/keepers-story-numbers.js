@@ -124,8 +124,8 @@
     halvard: {
       name: 'Halvard’s House', short: 'Halvard’s', area: 'shore', pos: [4.5, 3.3], amb: 'room', surface: 'wood',
       nouns: 'halvards house, halvards, blue door, rask house, kitchen',
-      desc: 'A low kitchen that is most of the house: a peat stove, a table scrubbed white, nets heaped in the corner waiting to be mended, a wireless on the shelf, and on every wall, pinned up edge to edge, a child’s drawings — every one of them the mast. A tide table is pinned by the door. The village is back west.',
-      extra: [{ if: 'tova_missing !tova_found', say: 'Tova’s chair is pushed back from the table. Her crayons are all over the floor. Her coat is gone from its peg.' }],
+      desc: 'A low kitchen that is most of the house: a peat stove, a table scrubbed white, nets heaped in the corner waiting to be mended, a wireless[[shelf| on the shelf]], and on every wall, pinned up edge to edge, a child’s drawings — every one of them the mast. [[tidetable|A tide table is pinned by the door. ]]The village is back west.',
+      extra: [{ if: 'tova_missing !tova_found', say: '[[small_chair|Tova’s chair is pushed back from the table. Her|Tova’s]] [[crayons|crayons are all over the floor. Her]] coat is gone from its peg.' }],
       exits: { w: 'village', out: 'village' },
       items: ['tidetable'],
       noexit: NOEXIT,
@@ -157,7 +157,7 @@
     cottage: {
       name: 'The Keeper’s Cottage', short: 'Cottage', area: 'station', pos: [1.8, 2.4], amb: 'room', surface: 'wood',
       nouns: 'keepers cottage, station cottage, runes cottage, operators cottage, cottage',
-      desc: 'Rune Aske’s cottage, and now yours: one room and a bunk, a black iron stove, a table with one chair pushed in neatly, and a desk under a window that looks up the hill at the mast. On the desk, a chessboard with a game half played. Everything is very tidy, the way a room is tidy when its owner meant to come back. The mast field is north; the track runs down southeast to the village.',
+      desc: 'Rune Aske’s cottage, and now yours: one room and a bunk, a black iron stove, a table[[chair| with one chair pushed in neatly]], and a desk under a window that looks up the hill at the mast. On the desk, a chessboard with a game half played. Everything is very tidy, the way a room is tidy when its owner meant to come back. The mast field is north; the track runs down southeast to the village.',
       extra: [{ if: 'at:note:cottage', say: 'On the table, squared up with its edge, an envelope: TO MY RELIEF.' }],
       exits: { n: 'mast', se: 'village' },
       items: ['note', 'alphabet'],
@@ -480,10 +480,10 @@
         { say: 'The whole of Skarth, laid out: the village, the bog, the mast and the dome, the weather station on the high ground, and at the north end the bay of the Drowned Harbor with its bar of white water. From up here, nothing on the island could move without your seeing it.' }
       ]
     },
-    dchair: { room: 'lantern', name: 'Dagny’s chair', nouns: 'chair, dagnys chair, ledger, light log, log of lights', chip: false, desc: 'A hard chair facing inland, with a cushion worn thin. Beside it on the floor, a ledger, a pencil and a pair of field glasses. Dagny watches the island, not the sea.', verbs: { take: stay('That ledger is Dagny’s. If she wants you to see it, she’ll read it to you.'), read: stay('That ledger is Dagny’s. If she wants you to see it, she’ll read it to you.'), open: stay('That ledger is Dagny’s. If she wants you to see it, she’ll read it to you.') } },
+    dchair: { room: 'lantern', name: 'Dagny’s chair', nouns: 'chair, dagnys chair, ledger, light log, log of lights', chip: false, desc: 'A hard chair facing inland[[cushion|, with a cushion worn thin]]. Beside it on the floor, a ledger[[pencil|, a pencil]][[field_glasses| and a pair of field glasses| and nothing else]]. Dagny watches the island, not the sea.', verbs: { take: stay('That ledger is Dagny’s. If she wants you to see it, she’ll read it to you.'), read: stay('That ledger is Dagny’s. If she wants you to see it, she’ll read it to you.'), open: stay('That ledger is Dagny’s. If she wants you to see it, she’ll read it to you.') } },
     // the cottage
-    desk: { room: 'cottage', name: 'desk', nouns: 'desk, runes desk, writing desk', desc: 'Rune’s desk under the window: blotter, pipe rack, a photograph of nobody you know, and a drawer.', verbs: { open: DRAWER, search: DRAWER } },
-    drawer: { room: 'cottage', name: 'desk drawer', nouns: 'drawer, desk drawer', chipLabel: 'Open the desk drawer', chipCmd: 'open drawer', desc: [{ if: 'drawer_open', say: 'The drawer stands open: pencils, pipe cleaners, string.' }, { say: 'A shallow desk drawer. It sticks.' }], verbs: { open: DRAWER, pull: DRAWER, search: DRAWER } },
+    desk: { room: 'cottage', name: 'desk', nouns: 'desk, runes desk, writing desk', desc: 'Rune’s desk under the window: [[blotter=blotter; pipe_rack=pipe rack; photograph=a photograph of nobody you know; =a drawer]].', verbs: { open: DRAWER, search: DRAWER } },
+    drawer: { room: 'cottage', name: 'desk drawer', nouns: 'drawer, desk drawer', chipLabel: 'Open the desk drawer', chipCmd: 'open drawer', desc: [{ if: 'drawer_open', say: 'The drawer stands open: [[pencils|pencils, ]][[pipe_cleaners|pipe cleaners, ]][[string|string|a smell of old tobacco]].' }, { say: 'A shallow desk drawer. It sticks.' }], verbs: { open: DRAWER, pull: DRAWER, search: DRAWER } },
     chess: {
       room: 'cottage', name: 'chessboard', nouns: 'chessboard, chess, board, pieces, game, chess game, knight', chip: false,
       desc: [
@@ -492,7 +492,7 @@
       ],
       verbs: { push: stay('You don’t touch it. It isn’t your game.'), play: stay('You don’t touch it. It isn’t your game.'), take: stay('You don’t touch it. It isn’t your game.') }
     },
-    bunk: { room: 'cottage', name: 'bunk', nouns: 'bunk, bed, blankets', chip: false, desc: 'A narrow bunk with the blankets tucked in tight, military fashion. Under the pillow, nothing. You checked.', verbs: { sit: stay('You sit on the edge of Rune’s bunk for a moment. Then you get up again.') } },
+    bunk: { room: 'cottage', name: 'bunk', nouns: 'bunk, bed, blankets', chip: false, desc: 'A narrow bunk with the blankets tucked in tight, military fashion.[[pillow| Under the pillow, nothing. You checked.]]', verbs: { sit: stay('You sit on the edge of Rune’s bunk for a moment. Then you get up again.') } },
     cstove: { room: 'cottage', name: 'iron stove', nouns: 'stove, iron stove, fire', chip: false, desc: [{ if: 'ch>=1|stove_lit', say: 'The stove, lit now, ticking as it warms.' }, { say: 'A black iron stove, cold for days.' }], verbs: { light: [{ if: 'ch>=1|stove_lit', say: 'It’s lit.' }, { do: 'set:stove_lit', say: 'You light it with Rune’s matches. It takes, slowly.' }] } },
     // the mast field
     themast: {
@@ -578,7 +578,7 @@
     },
     boots: { room: 'weather', name: 'boots', nouns: 'boots, rubber boots, wellingtons, peat', chip: false, desc: 'Rubber boots by the stove, drying. They are caked black with peat to the ankle. Between the dome and this hut there is nothing but bare rock.' },
     estove: { room: 'weather', name: 'pot-bellied stove', nouns: 'stove, pot bellied stove, ash, ashes, embers, poker', chipLabel: 'Look in the stove', chipCmd: 'search stove', desc: STOVE_ASH, verbs: { search: STOVE_ASH, open: STOVE_ASH } },
-    edesk: { room: 'weather', name: 'Edda’s desk', nouns: 'desk, eddas desk, drawer, desk drawer', chipLabel: 'Open the desk drawer', chipCmd: 'unlock drawer', desc: 'Edda’s desk: forms in their stacks, three sharpened pencils in a row, a mug of cold coffee. A drawer with a small brass lock.', verbs: { open: EDDA_DRAWER, unlock: EDDA_DRAWER, 'unlock:keyring': EDDA_DRAWER, 'use:keyring': EDDA_DRAWER, search: EDDA_DRAWER } },
+    edesk: { room: 'weather', name: 'Edda’s desk', nouns: 'desk, eddas desk, drawer, desk drawer', chipLabel: 'Open the desk drawer', chipCmd: 'unlock drawer', desc: 'Edda’s desk: forms in their stacks[[pencils|, three sharpened pencils in a row]][[mug|, a mug of cold coffee]]. A drawer with a small brass lock.', verbs: { open: EDDA_DRAWER, unlock: EDDA_DRAWER, 'unlock:keyring': EDDA_DRAWER, 'use:keyring': EDDA_DRAWER, search: EDDA_DRAWER } },
     forms: { room: 'weather', name: 'weather forms', nouns: 'forms, weather forms, form 3, pads, stack, weather form', chip: false, desc: [{ if: 'has:wxpad', say: 'Pads of WEATHER FORM 3, gray, with the printed boxes for wind and pressure. Exactly the paper of the sheets in your pocket.' }, { say: 'Pads of WEATHER FORM 3, gray, with printed boxes for wind, pressure, cloud and sea. Edda fills one in every three hours, day and night.' }] },
     etransmitter: { room: 'weather', name: 'weather transmitter', nouns: 'transmitter, weather transmitter, set, radio, key, microphone', chip: false, desc: 'A compact transmitter with a microphone and a Morse key, for sending the observations to the mainland. Its dial goes from the weather bands all the way up through 4625 and beyond. There’s no need for a weather set to reach 4625.' },
     barograph: { room: 'weather', name: 'barograph', nouns: 'barograph, drum, pen, pressure', chip: false, desc: 'A barograph’s pen, drawing the pressure on a turning drum. On the chart for last week, the line falls off a cliff on Saturday the 14th, and climbs out again on Sunday.' },

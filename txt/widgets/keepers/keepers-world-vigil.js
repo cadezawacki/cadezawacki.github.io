@@ -125,7 +125,7 @@
           tally_slate: { name: 'tally slate', also: 'slate, chalk, tally, slate board, slate of debts', cls: 'Readable', of: 'slate', size: [30, 1, 22], kg: 0.6, owner: 'dorcas',
             desc: 'A school slate hung on a nail behind the bar, covered in Dorcas’s signs and strokes: a fish, a wheel, an eel, and rows of little upright lines with a stroke through every fifth.',
             text: 'Not names: signs. A fish with nine strokes. A hat with four. A pair of scissors with eleven and a cross. Somebody owes Dorcas for eleven pints and has been told so.' },
-          tankard: { name: 'tankard of mild', also: 'tankard, pewter tankard, mild, ale, pint', cls: 'Drink', of: 'beer', size: [10, 10, 14], kg: 0.8, owner: 'dorcas', tags: 'drink', endless: true,
+          tankard: { name: 'tankard of mild', also: 'tankard, pewter tankard, mild, ale, pint', cls: 'Drink', of: 'beer', size: [10, 10, 14], kg: 0.8, owner: 'dorcas', tags: 'drink',
             desc: 'A dented pewter tankard of the Bittern’s mild, drawn and left on the bar, still with a little head on it. Dorcas tops it up from the cask without being asked, as if it were a lamp to be kept burning.',
             taste: 'brown, thin and bitter, with the peat smoke in it like everything else here' },
           doors: { name: 'doors', also: 'door, back door, front door, street door, latch', is: 'door', many: true,

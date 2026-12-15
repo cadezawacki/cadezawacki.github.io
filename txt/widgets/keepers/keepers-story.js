@@ -143,7 +143,7 @@
     },
     mayor_office: {
       name: 'The Mayor’s Office', area: 'village', pos: [9.4, 9.4], surface: 'wood', amb: 'room', short: 'Mayor',
-      desc: 'Shelves of ledgers bound in faded green, a desk with an inkwell shaped like a knot, and a window over the square. Everything is tidy except a teacup ring on the blotter — someone set a cup down here in a hurry and never came back for it.',
+      desc: 'Shelves of ledgers bound in faded green, a desk[[knot_inkwell| with an inkwell shaped like a knot]], and a window over the square. Everything is tidy[[blotter| except a teacup ring on the blotter — someone set a cup down here in a hurry and never came back for it]].',
       exits: { w: 'town_hall' }
     },
     guest_rooms: {
@@ -197,15 +197,15 @@
       name: 'The Bookbarn', area: 'village', pos: [4, 5.8], surface: 'wood', amb: 'room',
       desc: [
         { if: 'ch>=3', say: 'The Bookbarn is very still. Ansel has been laid on a bench among his books, under a quilt, his hat placed at his feet by someone who knew he would want it. Keepers have left small things beside him: a button, a coin, a single glove, a key.' },
-        { say: 'A barn full of secondhand books, stacked to the rafters in towers that lean on each other for support. Every table is covered with the things Ansel has found inside them: pressed flowers, bus tickets, a lock of hair in wax paper, recipes, love letters, a dried four-leaf clover, all labeled in tiny writing. A ladder climbs to a loft. A blackboard by the door reads: FOUND IN BOOKS — ASK.' }
+        { say: 'A barn full of secondhand books, stacked to the rafters in towers that lean on each other for support. Every table is covered with the things Ansel has found inside them: pressed flowers, bus tickets, a lock of hair in wax paper, recipes, love letters, [[clover|a dried four-leaf clover, ]]all labeled in tiny writing. A ladder climbs to a loft. A blackboard by the door reads: FOUND IN BOOKS — ASK.' }
       ],
       exits: { s: 'book_row', u: 'bookbarn_loft' }
     },
     bookbarn_loft: {
       name: 'Bookbarn Loft', area: 'village', pos: [3.0, 5.4], surface: 'wood', amb: 'room', short: 'Loft',
       desc: [
-        { if: 'ch>=2', say: 'Ansel’s loft: a cot, a desk, a lamp. The desk has been cleared in a hurry by someone who knew what they were looking for — drawers half open, papers squared too neatly. A long, empty space on the shelf above the desk is the shape of one thick book.' },
-        { say: 'Ansel’s loft is where he lives: a cot, a lamp, a desk, and one shelf of books he has kept for himself. A thick ledger with tabbed edges usually sits on that shelf — today the space is empty.' }
+        { if: 'ch>=2', say: 'Ansel’s loft: a cot, a desk[[reading_lamp|, a lamp]]. The desk has been cleared in a hurry by someone who knew what they were looking for — drawers half open, papers squared too neatly. A long, empty space on the shelf above the desk is the shape of one thick book.' },
+        { say: 'Ansel’s loft is where he lives: a cot, [[reading_lamp|a lamp, ]]a desk, and one shelf of books he has kept for himself. A thick ledger with tabbed edges usually sits on that shelf — today the space is empty.' }
       ],
       exits: { d: 'bookbarn' }
     },
@@ -355,7 +355,7 @@
     },
     windy_hill: {
       name: 'Windy Hill', area: 'north', pos: [8.6, 4.4], surface: 'grass', amb: 'wind', short: 'Windy Hill',
-      desc: 'A bare green hill where the wind never stops. A long washing line runs between two posts, and pegged along it are hats — bowlers, sunhats, a wedding veil, a knitted bobble hat, a policeman’s helmet — all flapping like a row of happy birds. Up a wooden stair, a loft perches on stilts with a striped roof.',
+      desc: 'A bare green hill where the wind never stops. A long washing line runs between two posts, and pegged along it are hats — bowlers, sunhats[[veil|, a wedding veil]][[bobble_hat|, a knitted bobble hat]][[helmet|, a policeman’s helmet]] — all flapping like a row of happy birds. Up a wooden stair, a loft perches on stilts with a striped roof.',
       exits: { w: 'keeping_steps', s: 'lamp_lane', u: 'balloon_loft' }
     },
     balloon_loft: {
@@ -551,7 +551,7 @@
     found_things: { room: 'bookbarn', name: 'found things', nouns: 'found things, tables, flowers, tickets, letters, labels', desc: 'Each thing has a label: “Pressed violet — found in a hymnbook, p. 211.” “Bus ticket, 1971 — a cookery book.” “Letter: ‘Dear Tom, I should have said yes.’ — a road atlas.” Ansel kept everything a book had been trusted with.' },
     blackboard: { room: 'bookbarn', name: 'blackboard', nouns: 'blackboard, board, chalk', desc: [{ if: 'ch>=2', say: 'FOUND IN BOOKS — ASK. Under it, in chalk, in Ansel’s hand, still: “Back at noon.”' }, { say: 'FOUND IN BOOKS — ASK.' }] },
     ansel_bench: { room: 'bookbarn', name: 'Ansel', nouns: 'ansel, bench, quilt, body', if: 'ch>=3', desc: 'Ansel lies on a bench among his books under a quilt, peaceful as a reader who has fallen asleep at a good part. You stand with him a moment.' },
-    loft_desk: { room: 'bookbarn_loft', name: 'desk', nouns: 'desk, drawers, papers, shelf, empty shelf', desc: [{ if: 'ch>=2', do: 'clue:loft_searched', say: 'Someone has been through the desk — and was careful to put things back neatly, which Ansel never did. The space on the shelf for the thick tabbed ledger is empty. A pencil note on the blotter, in Ansel’s hand: “61 — tell I. first. Then the reporters. Then the world.”' }, { say: 'Letters, labels, a jar of pencils. A thick space on the shelf, empty.' }] },
+    loft_desk: { room: 'bookbarn_loft', name: 'desk', nouns: 'desk, drawers, papers, shelf, empty shelf', desc: [{ if: 'ch>=2', do: 'clue:loft_searched', say: 'Someone has been through the desk — and was careful to put things back neatly, which Ansel never did. The space on the shelf for the thick tabbed ledger is empty. A pencil note [[blotter|on the blotter|on the desk]], in Ansel’s hand: “61 — tell I. first. Then the reporters. Then the world.”' }, { say: 'Letters, labels[[pencil_jar|, a jar of pencils]]. A thick space on the shelf, empty.' }] },
     teapot: {
       room: 'tea_room', name: 'teapot', nouns: 'teapot, tea, pot, cosy, cup', chipLabel: 'Drink a cup of tea', chipCmd: 'drink tea',
       desc: 'A brown teapot under a knitted cosy, always warm. Maud says it’s the tea for the tip of your tongue.',
@@ -692,7 +692,7 @@
       desc: [{ if: 'any.past:slip held:slip', say: 'The beam above the clock face. The crack where Ansel hid his slip is empty now.' }, { if: 'any.past:slip', say: 'The beam above the clock face — and there, the crack you saw Ansel slide something into, one day ago.' }, { say: 'A thick oak beam runs above the clock face, cracked along its length.' }],
       verbs: { search: [{ if: 'held:slip|gone:slip', say: 'Empty.' }, { if: 'any.past:slip', do: 'give:slip', say: 'You reach up into the crack in the beam, where you watched Ansel’s hand go one day ago. Your fingers find a folded slip of paper.' }, { say: 'Dust and splinters. If something were hidden up here, you’d have to know exactly where.' }] }
     },
-    cot: { room: 'clock_room', name: 'cot', nouns: 'cot, kettle, bunk, bed', desc: 'Bram’s cot, neatly made, and a kettle on a little stove. On a shelf, a calendar with every day crossed off a day late.' },
+    cot: { room: 'clock_room', name: 'cot', nouns: 'cot, kettle, bunk, bed', desc: 'Bram’s cot, neatly made, and a kettle on a little stove.[[calendar| On a shelf, a calendar with every day crossed off a day late.]]' },
     great_rope: {
       room: 'belfry', name: 'great bell rope', nouns: 'great rope, rope, great bell, big bell, dark bell, big rope', chipLabel: 'Pull the great bell rope', chipCmd: 'pull great rope',
       desc: 'The rope of the great dark bell, thick as your wrist.',
@@ -773,7 +773,7 @@
       desc: 'The other hat-line post, leaning dangerously.',
       verbs: { hold: { do: 'hold:line:west', see: '{me} braces the west post.' }, push: { do: 'hold:line:west' } }
     },
-    hat_line: { room: 'windy_hill', name: 'hat line', nouns: 'hats, line, hat line, washing line', desc: 'Hats of every kind, pegged by their brims, flapping. Fitz names them as you look: “That bowler came from a wedding. That sunhat from a ferry in 1950. That one — that one I don’t talk about.”' },
+    hat_line: { room: 'windy_hill', name: 'hat line', nouns: 'hats, line, hat line, washing line', desc: 'Hats of every kind, pegged by their brims, flapping. Fitz names them as you look: “[[bowler|That bowler came from a wedding. ]][[sunhat|That sunhat from a ferry in 1950. ]]That one — that one I don’t talk about.”' },
     telescope: {
       room: 'balloon_loft', name: 'telescope', nouns: 'telescope, scope, brass telescope, lens', chipLabel: 'Look through the telescope', chipCmd: 'use telescope',
       desc: 'A long brass telescope on a tripod. From here it can find anyone in Ambry who is out of doors.',

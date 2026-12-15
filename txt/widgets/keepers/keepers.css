@@ -509,6 +509,11 @@ html.kp-open, html.kp-open body { overflow: hidden; overscroll-behavior: none; }
 .kp-map-card { flex: 0 0 auto; display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 10px 14px; border-top: 1px solid var(--kp-line); background: var(--kp-surface); }
 .kp-map-card > div:first-child { display: flex; flex-direction: column; min-width: 0; }
 .kp-map-card b { color: var(--kp-ink); font-size: 15px; }
+.kp-map-card { max-height: 62%; overflow-y: auto; }
+.kp-plan-need { flex: 1 1 100%; }
+.kp-plan { flex: 1 1 100%; max-width: 480px; margin: 2px auto 0; }
+.kp-plan svg { display: block; width: 100%; height: auto; border-radius: 8px; }
+.kp-plan .kpp-thing { cursor: pointer; }
 
 /* bag */
 .kp-bag { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; padding: 0 12px 12px; }
@@ -775,11 +780,33 @@ html.kp-open, html.kp-open body { overflow: hidden; overscroll-behavior: none; }
 
 .kp-sys.is-tip { font-style: normal; padding: 8px 11px; border-radius: 8px; background: var(--kp-info-tint); border: 1px solid var(--kp-info-line); color: var(--kp-info-ink); }
 
-.kp-load { display: flex; align-items: center; gap: 10px; padding: 0 12px 10px; }
+/* what you can carry: two hands (a limit of their own), pockets, and the weight */
+.kp-load {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 7px 12px;
+  margin: 0 12px 12px; padding: 10px 12px; border: 1px solid var(--kp-line); border-radius: 10px; background: var(--kp-surface);
+}
+.kp-load-k { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--kp-muted); }
+.kp-load-v { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 12.5px; color: var(--kp-text); font-variant-numeric: tabular-nums; }
 .kp-load-bar { flex: 0 0 84px; height: 6px; border-radius: 999px; background: var(--kp-surface-3); overflow: hidden; }
 .kp-load-bar i { display: block; height: 100%; border-radius: 999px; background: var(--kp-accent); transition: width .25s ease; }
-.kp-load.is-full .kp-load-bar i { background: var(--kp-warn); }
+.kp-load-bar.is-hot i { background: var(--kp-warn); }
+.kp-hands { flex-wrap: wrap; gap: 6px; }
+.kp-hand {
+  display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; min-height: 26px; padding: 3px 10px;
+  border: 1px solid var(--kp-line-strong); border-radius: 999px; background: var(--kp-surface-2); color: var(--kp-ink);
+  font: inherit; font-size: 12.5px; line-height: 1.2; cursor: pointer;
+}
+.kp-hand span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kp-hand i { flex: none; font-style: normal; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--kp-muted); }
+.kp-hand:hover { border-color: var(--kp-accent-line); }
+.kp-hand:focus-visible { outline: 2px solid var(--kp-accent); outline-offset: 1px; }
+.kp-hand.is-free { border-style: dashed; background: none; color: var(--kp-faint); cursor: default; }
+.kp-load.is-full .kp-hand:not(.is-free) { border-color: var(--kp-caut-line); background: var(--kp-caut-tint); color: var(--kp-caut-ink); }
+.kp-load.is-full .kp-hand i { color: inherit; opacity: .75; }
+.kp-load-note { grid-column: 1 / -1; margin: 1px 0 0; font-size: 12.5px; line-height: 1.4; color: var(--kp-caut-ink); }
 .kp-tile .kp-tile-tag { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--kp-muted); line-height: 1; }
+/* where it is: in hand, pocket, worn, in the postbag */
+.kp-tile .kp-tile-at { margin-top: -3px; font-size: 11px; font-weight: 400; line-height: 1.2; color: var(--kp-muted); }
 
 /* the bag: a search and an order (by kind, or A–Z) by its name, and a small header for each kind */
 .kp-bag-tools { flex-wrap: nowrap; gap: 8px; }
@@ -820,6 +847,8 @@ html.kp-open, html.kp-open body { overflow: hidden; overscroll-behavior: none; }
   display: block; width: min(100%, calc(66vh * 4 / 3)); height: auto; border-radius: 4px; background: var(--kp-surface-2);
   box-shadow: 0 1px 2px rgba(0, 0, 0, .18), 0 10px 26px -14px rgba(0, 0, 0, .6); -webkit-user-select: none; user-select: none;
 }
+.kp-view.has-both .kp-view-img { width: min(100%, calc(46vh * 4 / 3)); }
+.kp-sheet-wrap.is-viewer.is-doc .kp-sheet { max-width: 600px; }
 .kp-view-doc { width: 100%; max-width: 36em; }
 .kp-view-doc .kp-doc { margin: 0; max-width: none; padding-right: 16px; }
 .kp-sheet-body .kp-view-note { margin: 12px 0; font-size: 13px; color: var(--kp-muted); white-space: pre-line; }

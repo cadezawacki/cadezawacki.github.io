@@ -217,7 +217,7 @@
     },
     day_coach: {
       name: 'The Day Coach', area: 'rear', pos: [14.6, 6.2], surface: 'wood', amb: 'train', short: 'Day coach',
-      desc: 'An open coach of plush seats in pairs, for passengers who sit up all night: a few coats over seat backs, a sleeping farmer, [[apple_basket|a basket]][[apples| of apples]][[apple_basket|, ]]and a hand-lettered sign over the door — AURELIA, 1894 TO THE LAST FRIDAY.',
+      desc: 'An open coach of plush seats in pairs, for passengers who sit up all night: a few coats over seat backs, a sleeping farmer, [[apple_basket|a basket of apples, ]]and a hand-lettered sign over the door — AURELIA, 1894 TO THE LAST FRIDAY.',
       exits: { w: 'sleeper_c', e: 'lounge' },
       noexit: NOEXIT
     },

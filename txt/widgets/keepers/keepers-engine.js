@@ -104,7 +104,8 @@
     inventory: ['inventory', 'inv', 'i', 'bag', 'items', 'pockets', 'belongings', 'possessions', 'what am i carrying', 'what do i have', 'what have i got'],
     help: ['help', 'commands', '?'],
     hint: ['hint', 'hints', 'clue me'],
-    map: ['map'],
+    map: ['map', 'draw map', 'draw a map', 'sketch a map', 'sketch map', 'make a map'],
+    plan: ['floorplan', 'floor plan', 'floorplans', 'plan', 'room plan', 'plan of the room', 'sketch room', 'sketch the room', 'sketch this room', 'draw room', 'draw the room', 'draw this room', 'draw a floorplan', 'draw floorplan', 'draw a plan', 'sketch a plan', 'sketch a floorplan'],
     board: ['board', 'case', 'cork board', 'case board'],
     journal: ['journal', 'notes', 'notebook', 'goals'],
     say: ['say', 'chat', 'tell partner'],
@@ -155,7 +156,7 @@
   // A verb with no rule of its own falls back on these (so "turn on the set" still finds a story's turn).
   var VALIAS = { taste: ['eat'], switchon: ['turn', 'use', 'start', 'light', 'push', 'play'], switchoff: ['turn', 'use', 'push'], wear: ['put', 'use'], remove: ['take'], burn: ['light'], standon: ['climb', 'step'], pet: ['scratch'] };
   // Verbs that never touch the world (free in turn mode; not shown to the partner).
-  var FREE = { look: 1, examine: 1, read: 1, inventory: 1, help: 1, hint: 1, map: 1, board: 1, journal: 1, exits: 1, listen: 1, smell: 1, watch: 1, ask: 1, talk: 1, bye: 1, wait: 1,
+  var FREE = { look: 1, examine: 1, read: 1, inventory: 1, help: 1, hint: 1, map: 1, plan: 1, board: 1, journal: 1, exits: 1, listen: 1, smell: 1, watch: 1, ask: 1, talk: 1, bye: 1, wait: 1,
     jump: 1, dance: 1, clap: 1, laugh: 1, cry: 1, swim: 1, pray: 1, think: 1, smile: 1, nod: 1,
     weigh: 1, measure: 1, material: 1, find: 1, weather: 1, time: 1, score: 1, egg: 1, point: 1 };
   var PREPS = ['to', 'with', 'on', 'onto', 'in', 'into', 'about', 'at', 'from', 'under', 'using', 'through', 'against', 'behind', 'for', 'over'];
@@ -831,6 +832,7 @@
     if (Q.joined && Q.room === from && !quiet) msgTo(ctx, ctx.them, 'act', P.name + ' heads ' + (dir ? dirWord(dir) : 'off') + '.');
     if (P.hold) P.hold = null;
     P.talking = null; P.watching = null;
+    if (ctx.W) (P.saw || (P.saw = {}))[from] = itemsSeen(ctx, from);     // the room as you leave it, for its floorplan
     P.room = room; P.st.steps++;
     var first = !P.seen[room];
     P.seen[room] = 1;
@@ -932,9 +934,27 @@
     }
     return at === 'room:' + room;
   }
-  function here(S, st, room, text) {
+  // where a thing is in the end, through whatever holds it: 'room:<id>', a player, or nothing
+  function whereIs(S, st, id, room) {
+    var at = S.items[id];
+    for (var n = 0; typeof at === 'string' && at.indexOf('in:') === 0 && n < 9; n++) {
+      var cid = at.slice(3);
+      at = st.items[cid] ? S.items[cid] : st.features[cid] ? 'room:' + (st.features[cid].room || room) : null;
+    }
+    return at;
+  }
+  // A text names a thing only while it is there. room: the place whose things its keys name.
+  // near: the thing the text describes, when it can be carried off; then what counts is what is
+  // still with it (the roll in the lunch tin, the pad its pencil is tied to), wherever it has gone.
+  function here(S, st, room, text, near) {
     if (typeof text !== 'string' || text.indexOf('[[') < 0) return text;
-    return marks(text, function (key, not) { var h = stillHere(S, st, room, key); return not ? !h : h; });
+    var with_ = near && st.items[near] ? whereIs(S, st, near, room) : null;
+    return marks(text, function (key, not) {
+      var h;
+      if (with_ != null) { var id = markId(st, room, key); h = !id || id === near || whereIs(S, st, id, room) === with_; }
+      else h = stillHere(S, st, room, key);
+      return not ? !h : h;
+    });
   }
   // the words as written, with everything in its place (what is recorded, and what lists show)
   function unmark(text) {
@@ -965,6 +985,33 @@
     var out = [];
     for (var id in st.npcs) if (npcRoom(S, st, id) === room) out.push(id);
     return out;
+  }
+  // what lies about in a room where you can see it: on the floor, or in or on something there that is open
+  function itemsSeen(ctx, room) {
+    var S = ctx.S, st = ctx.story, W = ctx.W, out = visibleItems(S, st, room, ctx), inRoom = {};
+    out.forEach(function (id) { inRoom[id] = 1; });
+    roomFeatures(S, st, room, ctx).forEach(function (id) { inRoom[id] = 1; });
+    for (var id in S.items) {
+      var at = S.items[id]; if (typeof at !== 'string' || at.indexOf('in:') !== 0) continue;
+      var cid = at.slice(3), it = st.items[id], box = W && W.thing(cid);
+      if (!it || !inRoom[cid] || (it.hidden && condS(S, st, ctx, it.hidden)) || (box && box.isOpen && !box.isOpen(S))) continue;
+      out.push(id);
+    }
+    return out;
+  }
+  // A room's floorplan (keepers-plan.js draws it): the room you are in as it is, any other as you
+  // left it. It is sketched, so it needs a pencil or a pen; without one: { need: 'write' }.
+  function planData(g, pl, room) {
+    var S = g.state, st = g.story, P = S.p[pl], W = g.world;
+    room = room || P.room;
+    if (!W || !st.rooms[room] || !(P.seen[room] || P.room === room)) return null;
+    if (!W.kit(S, pl).some(function (k) { return k.cap === 'write' && k.have; })) return { room: room, need: 'write' };
+    var ctx = { g: g, W: W, S: S, story: st, me: pl, them: OTHER[pl] }, now = room === P.room, Q = S.p[OTHER[pl]];
+    var ids = now ? itemsSeen(ctx, room) : ((P.saw || {})[room] || []).filter(function (id) { return st.items[id]; });
+    var people = now ? npcsIn(S, st, room).map(function (n) { return st.npcs[n].name; }) : [];
+    if (now && Q.joined && Q.room === room) people.unshift(Q.name);
+    var doors = exitsOf(S, st, room, ctx).map(function (x) { return { d: x.dir, name: x.name, known: !!P.seen[x.to] }; });
+    return W.plan(S, room, ids, roomFeatures(S, st, room, ctx), { name: st.rooms[room].name, now: now, doors: doors, people: people });
   }
   function exitsOf(S, st, room, ctx) {
     var rm = st.rooms[room], out = [];
@@ -2072,7 +2119,7 @@
     }
     if (v === 'say') return { ev: { type: 'chat', text: raw.split(/\s+/).slice(verb.w.length).join(' ') } };
     if (v === 'ping') return { ev: { type: 'ping', what: 'here' } };
-    if (v === 'map' || v === 'board' || v === 'journal' || v === 'hint' || v === 'accuse') return { ui: v };
+    if (v === 'map' || v === 'plan' || v === 'board' || v === 'journal' || v === 'hint' || v === 'accuse') return { ui: v };
     if (v === 'inventory' && !rest) return { ev: { type: 'act', v: 'inventory', text: raw } };
     if (v === 'help') return { ev: { type: 'act', v: 'help', text: raw } };
     if (W && (v === 'weather' || v === 'time' || v === 'score') && verb) return { ev: { type: 'act', v: v, text: raw } };
@@ -2430,6 +2477,7 @@
     return scope(this.state, this.story, pl, ctx).filter(function (x) { return (x.t === 'item' || x.t === 'feat') && !x.far; }).map(function (x) { return { t: x.t, id: x.id, label: x.label, w: x.w || 0 }; });
   };
   Game.prototype.map = function (pl) { return mapData(this, pl); };
+  Game.prototype.plan = function (pl, room) { return planData(this, pl, room); };
   // The in-game time: the chapter's starting clock plus a few minutes per world-changing action.
   Game.prototype.clock = function () { return clockOf(this.state, this.story); };
   Game.prototype.stats = function () { return stats(this); };

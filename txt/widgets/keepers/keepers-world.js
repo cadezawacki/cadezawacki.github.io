@@ -40,14 +40,33 @@
   const then = (a, b) => a + (/^@/.test(b) ? '\n' : ' ') + b;
   const slug = (s) => words(s).join('_').replace(/-/g, '_');
   const round = (n, d) => { const f = Math.pow(10, d || 0); return Math.round(n * f) / f; };
+  // Weights and sizes are kept in kilograms and centimeters, and told in pounds and ounces, feet
+  // and inches. `exact` is a pair of scales talking: ounces down to a tenth, pounds and ounces.
+  const LB = 2.20462262, INCH = 2.54;
+  const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+  function weightText(kg, exact) {
+    const oz = kg * LB * 16;
+    if (oz < 16) return oz < 1 ? (exact ? Math.max(0.1, round(oz, 1)) + ' of an ounce' : 'under an ounce') : plural(Math.round(oz), 'ounce');
+    const lb = oz / 16;
+    if (exact && lb < 10) { const w = Math.floor(lb), r = Math.round((lb - w) * 16); return r === 16 ? plural(w + 1, 'pound') : plural(w, 'pound') + (r ? ' ' + plural(r, 'ounce') : ''); }
+    return plural(lb < 10 ? round(lb, 1) : Math.round(lb), 'pound');
+  }
+  function sizeText(cm) {
+    const units = cm.map((c) => { const n = c / INCH; return n < 24 ? [n < 10 ? Math.max(0.1, round(n, 1)) : Math.round(n), 'inch'] : [n / 12 < 10 ? round(n / 12, 1) : Math.round(n / 12), 'foot']; });
+    const name = (u, n) => (u === 'inch' ? (n === 1 ? 'inch' : 'inches') : (n === 1 ? 'foot' : 'feet'));
+    if (units.every((u) => u[1] === units[0][1])) return units.map((u) => u[0]).join(' by ') + ' ' + name(units[0][1], 2);
+    return units.map((u) => u[0] + ' ' + name(u[1], u[0])).join(' by ');
+  }
   // A text that may depend on how the story stands: 'text', or [ 'text' | { if, say } … ] (the first that holds).
   const COUNTED = /^(half an? |a |an |some |several |a few |a pair of |pair of |a dozen |two |three |four |five |six |seven |eight |nine |ten |a handful of |a heap of |a pile of |a stack of )/i;
   // a text as written, everything in it where it was put (keepers-engine.js: unmark)
   const unmarked = (t) => (root && root.__KeepersEngine ? root.__KeepersEngine : typeof require === 'function' ? require('./keepers-engine.js') : null).unmark(String(t));
   // …and naming what is in a place only while it is there (keepers-engine.js: here)
-  function pick(c, x) {
+  // A thing's own words (near: the thing) name what is with it: in its room, or carried with it.
+  function pick(c, x, near) {
     const t = pick0(c, x);
-    return t != null && t.indexOf('[[') >= 0 && c && c.S && c.P && c.W && c.W.E.here ? c.W.E.here(c.S, c.st, c.P.room, t) : t;
+    if (t == null || t.indexOf('[[') < 0 || !(c && c.S && c.P && c.W && c.W.E.here)) return t;
+    return c.W.E.here(c.S, c.st, near && near.o.room ? near.o.room : c.P.room, t, near ? near.id : null);
   }
   function pick0(c, x) {
     if (x == null || x === false) return null;
@@ -157,16 +176,17 @@
       if (k < 25) return this.is + ' a two-handed weight; you would not carry ' + this.it + ' far';
       return this.is + ' far too heavy to shift';
     }
-    exactKg() { const k = this.kg; return k < 1 ? Math.max(1, Math.round(k * 1000 / 5) * 5) + ' grams' : (k >= 100 ? Math.round(k) : round(k, 1)) + ' kilograms'; }
-    exactSize() { const f = (n) => (n < 10 ? round(n, 1) : Math.round(n)); return f(this.size[0]) + ' by ' + f(this.size[1]) + ' by ' + f(this.size[2]) + ' centimeters'; }
+    exactWeight() { return weightText(this.kg, true); }
+    exactKg() { return this.exactWeight(); }      // the old name, kept for callers
+    exactSize() { return sizeText(this.size); }
     is_(tag) { return this.tags.has(tag); }
     // --- where it is, and what state it is in
     at(S) { return S.items[this.id]; }
     heldBy(c) { return this.o.t === 'item' && c.S.items[this.id] === c.me; }
     state(S, k) { return S.w[k] ? S.w[k][this.id] : undefined; }
     set(S, k, v) { S.w[k] = S.w[k] || {}; if (v == null) delete S.w[k][this.id]; else S.w[k][this.id] = v; }
-    txt(c, k) { return pick(c, this.o[k]); }
-    frag(c, k) { const t = pick(c, this.o[k]); return t ? String(t).replace(/[.\s]+$/, '') : t; }      // a phrase the sentence finishes
+    txt(c, k) { return pick(c, this.o[k], this); }
+    frag(c, k) { const t = pick(c, this.o[k], this); return t ? String(t).replace(/[.\s]+$/, '') : t; }      // a phrase the sentence finishes
     // --- looking
     plain() {
       const m = this.material.name;
@@ -222,7 +242,7 @@
       const sc = c.tool('weigh');
       if (this.o.bolted) return this.txt(c, 'fixedText') || cap(this.the) + ' ' + this.is + ' fastened down. There is no lifting ' + this.it + ' to find out.';
       if (this.kg > 25 || !this.liftable) return 'You are not going to get ' + this.the + ' off the ground to find out. Heavy, is the short answer.';
-      if (sc && sc !== this) return 'You try ' + this.the + ' on ' + sc.the + ': ' + this.exactKg() + '.';
+      if (sc && sc !== this) return 'You try ' + this.the + ' on ' + sc.the + ': ' + this.exactWeight() + '.';
       if (sc === this) return cap(this.the) + ' cannot very well weigh ' + (this.many ? 'themselves' : 'itself') + '. You heft ' + this.it + ' instead: ' + this.weightPhrase() + '.';
       return 'You heft ' + this.the + '. ' + this.It + ' ' + this.weightPhrase() + '.' + (c.S.w.hintW ? '' : (c.S.w.hintW = 1, ' (A pair of scales would say exactly.)'));
     }
@@ -426,17 +446,18 @@
   class Food extends Prop {
     v_eat(c) {
       if (this.owner && c.W.present(c, this.owner) && c.W.person(this.owner).level(c.S, c.me) < 1) return c.st.npcs[this.owner].name + ' is watching ' + this.the + ' in a way that suggests ' + this.they + ' ' + this.is + ' spoken for.';
-      if (this.o.endless) return this.txt(c, 'eat') || 'You help yourself from ' + this.the + '. ' + cap(this.material.taste) + '. There ' + (this.many ? 'are' : 'is') + ' plenty left.';
-      if (this.o.t === 'item' && c.W.reach(c.S, c.me, this.id)) { c.S.items[this.id] = null; return (this.txt(c, 'eat') || 'You eat ' + this.the + '. ' + cap(this.material.taste) + '.') + ' Gone now.'; }
-      return 'You break off a corner of ' + this.the + ' and eat it. ' + cap(this.material.taste) + '.';
+      if (this.o.endless) return this.txt(c, 'eat') || 'You help yourself from ' + this.the + '. ' + cap(this.frag(c, 'taste') || this.material.taste) + '. There ' + (this.many ? 'are' : 'is') + ' plenty left.';
+      if (this.o.t === 'item' && c.W.reach(c.S, c.me, this.id)) { c.S.items[this.id] = null; return (this.txt(c, 'eat') || 'You eat ' + this.the + '. ' + cap(this.frag(c, 'taste') || this.material.taste) + '.') + ' Gone now.'; }
+      return 'You break off a corner of ' + this.the + ' and eat it. ' + cap(this.frag(c, 'taste') || this.material.taste) + '.';
     }
     v_taste(c) { return 'You try a crumb of ' + this.the + '. ' + cap(this.frag(c, 'taste') || this.material.taste) + '.'; }
     v_smell(c) { return cap(this.the) + ' smell' + this.s + ' of ' + (this.frag(c, 'smell') || this.material.smell) + '. Your stomach takes note.'; }
   }
   class Drink extends Prop {
     v_drink(c) {
-      if (this.o.t === 'item' && c.W.reach(c.S, c.me, this.id) && !this.o.endless) { c.S.items[this.id] = null; return (this.txt(c, 'drink') || 'You drink ' + this.the + '. ' + cap(this.material.taste) + '.') + ' That is the last of it.'; }
-      return 'You take a mouthful of ' + this.the + '. ' + cap(this.material.taste) + '.';
+      if (this.owner && c.W.present(c, this.owner) && c.W.person(this.owner).level(c.S, c.me) < 1) return c.st.npcs[this.owner].name + ' is watching ' + this.the + ' in a way that suggests ' + this.they + ' ' + this.is + ' spoken for.';
+      if (this.o.t === 'item' && c.W.reach(c.S, c.me, this.id) && !this.o.endless) { c.S.items[this.id] = null; return (this.txt(c, 'drink') || 'You drink ' + this.the + '. ' + cap(this.frag(c, 'taste') || this.material.taste) + '.') + ' That is the last of it.'; }
+      return 'You take a mouthful of ' + this.the + '. ' + cap(this.frag(c, 'taste') || this.material.taste) + '.';
     }
     v_eat(c) { return this.v_drink(c); }
     v_taste(c) { return 'You take a sip of ' + this.the + '. ' + cap(this.frag(c, 'taste') || this.material.taste) + '.'; }
@@ -602,7 +623,7 @@
   class Body extends Part {
     describe(c) {
       const W = c.W, L = W.load(c.S, c.me), worn = c.carried().map((id) => W.thing(id)).filter((t) => t.state(c.S, 'worn'));
-      return 'You: ' + c.P.name + '. Two hands, a coat with deep pockets, and a head full of questions.' + (worn.length ? ' You are wearing ' + listText(worn.map((t) => t.the)) + '.' : '') + (L.kg > 0.05 ? ' You are carrying ' + W.kgText(L.kg) + ' of other people’s belongings.' : '');
+      return 'You: ' + c.P.name + '. Two hands, a coat with deep pockets, and a head full of questions.' + (worn.length ? ' You are wearing ' + listText(worn.map((t) => t.the)) + '.' : '') + (L.kg > 0.05 ? ' You are carrying ' + W.weightText(L.kg) + ' of other people’s belongings.' : '');
     }
     fixedWhy(c) { return 'You already have yourself.'; }
     v_feel(c) { return 'You pat your pockets. Still you.'; }
@@ -1126,17 +1147,58 @@
     // takes no hand and no pocket. A story's own things never count.
     load(S, pl) {
       let kg = 0, L = 0, maxKg = BASE_KG, maxL = POCKET_L, hands = 0;
+      const held = [], pocketed = [];
       this.carried(S, pl).forEach((id) => {
         const t = this.thing(id); if (!t) return;
         const worn = t.state(S, 'worn') === pl, direct = S.items[id] === pl;
         if (t.carry && worn && direct) { maxKg += t.carry[0]; if (!(t instanceof Bag)) maxL += t.carry[1]; }
         if (!t.counts) return;
         kg += t.kg;
-        if (direct && !worn) { if (t.pocket) L += t.liters; else hands += t.bulky ? 2 : 1; }
+        if (direct && !worn) { if (t.pocket) { L += t.liters; pocketed.push(id); } else { hands += t.bulky ? 2 : 1; held.push(id); } }
       });
-      return { kg: round(kg, 2), max: maxKg, liters: round(L, 2), maxL: maxL, hands: hands, maxHands: HANDS, pct: round(Math.min(1, kg / maxKg), 2) };
+      return { kg: round(kg, 2), max: maxKg, lb: round(kg * LB, 1), maxLb: Math.round(maxKg * LB), liters: round(L, 2), maxL: maxL, hands: hands, maxHands: HANDS, held: held, pocketed: pocketed, pct: round(Math.min(1, kg / maxKg), 2) };
     }
-    kgText(kg) { return kg < 1 ? Math.round(kg * 1000 / 10) * 10 + ' grams' : round(kg, 1) + ' kilograms'; }
+    weightText(kg) { return weightText(kg); }
+    // A room's floorplan, for keepers-plan.js to draw: each thing seen there, whether it stands
+    // against a wall or on the floor or is small enough to lie about, its footprint in centimeters
+    // and a shape to draw. ids: the things lying there (or on something there); feats: the room's
+    // fixtures. The walls, floor, air and far views are the room itself, and are not drawn.
+    plan(S, rid, ids, feats, o) {
+      const place = this.place(rid), st = this.story, out = [], seen = {};
+      const WALLY = /\b(wall|walls|pinned|nailed|nail|hung|hangs|hanging|frame|framed|shelf|shelves|hook|hooks|peg|pegs|mantel|mantelpiece|beam|noticeboard|notice board|chart|map|calendar|rack|cupboard|dresser|sink|stove|range|fireplace|hearth|grate|radiator|window|curtain|curtains|bookcase|bookshelf|pigeonholes|board|poster|mirror|clock|barometer|switchboard|panel|gauge|gauges)\b/;
+      const shapeOf = (th, name) => {
+        if (th instanceof Bed || /\b(bed|bunk|cot|hammock|berth)\b/.test(name)) return 'bed';
+        if (th instanceof Seat || /\b(chair|stool|seat|bench|settle|armchair|sofa|couch|pew)\b/.test(name)) return 'seat';
+        if (th instanceof Fire || /\b(stove|range|fire|fireplace|hearth|grate|brazier)\b/.test(name)) return 'fire';
+        if (/\b(stair|stairs|staircase|ladder|steps|stairway)\b/.test(name)) return 'stair';
+        if (th instanceof Window || /\bwindows?\b/.test(name)) return 'window';
+        if (th instanceof Door || /\b(door|doors|gate|hatch)\b/.test(name)) return 'door';
+        if (th instanceof Light) return 'light';
+        if (th instanceof Plant || th instanceof Creature || /\b(barrel|churn|tub|bucket|basket|urn|jar|pot|drum|well|tree|bush)\b/.test(name)) return 'round';
+        if (th instanceof Table || /\b(table|desk|counter|bench|workbench|altar)\b/.test(name)) return 'table';
+        return 'box';
+      };
+      ids.concat(feats).forEach((id) => {
+        if (seen[id] || /^w__/.test(id)) return; seen[id] = 1;
+        const th = this.thing(id), e = st.items[id] || st.features[id] || {};
+        if (th && (th instanceof Part || th instanceof View || th instanceof Substance)) return;
+        const name = String((th && th.name) || e.name || id).toLowerCase();
+        const words = name + ' ' + String(e.nouns || (th && th.o.also) || '').toLowerCase();
+        const at = S.items[id], on = typeof at === 'string' && at.indexOf('in:') === 0 ? at.slice(3) : null;
+        const size = th && th.size ? th.size.slice(0, 3) : null;
+        const portable = !!(th ? th.portable && !th.plot && th.o.take !== false : st.items[id]);
+        const shape = shapeOf(th, name);
+        let k;
+        if (on) k = 'small';
+        else if ((portable && (!size || Math.max(size[0], size[1]) < 60)) || (size && Math.max(size[0], size[1]) < 35 && shape === 'box')) k = 'small';
+        else if (shape === 'window' || shape === 'door' || th instanceof Picture || th instanceof Mirror || th instanceof Cabinet || (!portable && WALLY.test(words) && shape !== 'table' && shape !== 'seat' && shape !== 'bed') || shape === 'fire') k = 'wall';
+        else k = 'floor';
+        // the tower behind the kitchen, the engine at the platform: not in the room
+        if (k === 'floor' && size && (Math.max(size[0], size[1]) > 900 || (!(place && place.open) && size[2] > 400))) return;
+        out.push({ id: id, name: (th && th.name) || e.name || id, k: k, shape: shape, size: size || (k === 'small' ? [15, 15, 10] : [80, 60, 80]), on: on, lit: th instanceof Light ? th.lit(S) : null });
+      });
+      return Object.assign({ room: rid, open: !!(place && place.open), things: out }, o || {});
+    }
     kit(S, pl) {
       const have = {}, out = [];
       this.carried(S, pl).forEach((id) => { const t = this.thing(id); if (t) t.gives.forEach((g) => { if (!have[g]) have[g] = t; }); });
@@ -1251,8 +1313,9 @@
       if (th.kg > 25) return cap(th.the) + ' ' + th.is + ' far too heavy to carry off.';
       if (L.kg + th.kg > L.max) return 'You could not carry ' + th.the + ' as well: you are loaded down as it is. Put something down, or find a bag to take the weight.';
       if (th.pocket) return L.liters + th.liters > L.maxL ? 'Your pockets are full. Put something down, or find a bag.' : null;
-      if (th.bulky && L.hands) return cap(th.the) + ' would take both arms, and they are not free. Put something down first.';
-      if (L.hands + 1 > L.maxHands) return 'Your hands are full. Put something down first, or into a bag.';
+      const inHand = () => listText(L.held.map((id) => this.thing(id).the));
+      if (th.bulky && L.hands) return cap(th.the) + ' would take both arms, and you are holding ' + inHand() + '. Put ' + (L.held.length > 1 ? 'them' : 'it') + ' down first, or into a bag.';
+      if (L.hands + 1 > L.maxHands) return 'Your hands are full: you are holding ' + inHand() + '. Small things go in your pockets, but ' + th.the + ' ' + (th.many ? 'need' : 'needs') + ' a hand. Put something down first, or into a bag.';
       return null;
     }
     // after the engine has put a world thing in the player's hands
@@ -1515,7 +1578,8 @@
       if (!mine.length) return 'Your pockets are empty.';
       const nm = (id) => { const it = st.items[id], t = this.thing(id), base = it.proper || it.bare ? it.name : (it.article || (/^[aeiou]/i.test(it.name) ? 'an' : 'a')) + ' ' + it.name; const inn = t && t.holds && t.isOpen(S) ? this.inside(S, id) : []; return base + (t && t.state(S, 'worn') === c.me ? ' (worn)' : '') + (inn.length ? ' (holding ' + listText(inn.map((x) => this.thing(x).a)) + ')' : ''); };
       const L = this.load(S, c.me);
-      return 'You’re carrying ' + listText(mine.map(nm)) + '.' + (L.kg > 0.05 ? ' About ' + this.kgText(L.kg) + ' of it is extra weight; you could manage ' + this.kgText(L.max) + '.' + (L.hands >= L.maxHands ? ' Your hands are full.' : '') : '');
+      const hands = L.held.length ? ' In your hands: ' + listText(L.held.map((id) => this.thing(id).the)) + (L.hands >= L.maxHands ? ', so they are full' : '') + '.' : '';
+      return 'You’re carrying ' + listText(mine.map(nm)) + '.' + (L.kg > 0.05 ? ' About ' + this.weightText(L.kg) + ' of it is extra weight; you could manage ' + this.weightText(L.max) + '.' : '') + hands;
     }
     scoreText(c) {
       const S = c.S, n = S.w.curN[c.me] || 0, e = Object.keys(S.w.eggs[c.me] || {}).length, total = Object.keys(this._things).filter((id) => !this._things[id].plot).length;

@@ -81,7 +81,12 @@ IDS.forEach(function (id) {
     };
     Object.keys(st.rooms).forEach(function (rid) { check('rooms.' + rid, [rid], [st.rooms[rid].desc, st.rooms[rid].extra]); });
     Object.keys(st.features).forEach(function (f) { var fe = st.features[f]; if (!fe.w) check('features.' + f, [].concat(fe.room || []), fe.desc); });
-    Object.keys(st.items).forEach(function (i) { var th = st.items[i].w && W.thing(i); if (th && typeof th.o.room === 'string') check('things.' + i, [th.o.room], th.o.desc); });
+    // a world thing's every text, fixed ones too: what it says, what is under or behind it, why it stays
+    var allTexts = function (o, d) { var out = []; if (typeof o === 'string') { if (o.indexOf('[[') >= 0) out.push(o); } else if (o && typeof o === 'object' && d < 4) Object.keys(o).forEach(function (k) { out = out.concat(allTexts(o[k], d + 1)); }); return out; };
+    Object.keys(st.items).concat(Object.keys(st.features)).forEach(function (i) {
+      var e = st.items[i] || st.features[i], th = e.w && W.thing(i);
+      if (th && typeof th.o.room === 'string') check('things.' + i, [th.o.room], allTexts(th.o, 0));
+    });
     if (marks) ok(true, id + ': ' + marks + ' marks');
   })();
   // looking around names what the place's own words don't (the scene itself is left as written);
@@ -100,6 +105,62 @@ IDS.forEach(function (id) {
       var walls = go(g.parse('A', 'examine walls').ev).map(function (m) { return m.text; }).join(' ');
       ok(/On them:[^.]*chart of Skarth/.test(walls), id + ': and on its walls: ' + walls);
     }
+  })();
+  // a thing's own words follow it: what is with it, carried or not. A cup drunk is gone; full
+  // hands say what they hold. (Linden's lunch tin and its roll; the Numbers kitchen.)
+  (function () {
+    var g = new E.Game(STORY, { world: DATA }), n = 0;
+    var go = function (b) { b.by = 'A'; b.n = ++n; b.t = n * 10; var f = g.log.length; try { g.add([b]); } catch (x) { return []; } return g.log.slice(f); };
+    var say = function (line) { var p = g.parse('A', line); return p.ev ? go(p.ev).filter(function (m) { return m.to === 'A' && m.k !== 'fx' && m.k !== 'att' && m.k !== 'cmd'; }).map(function (m) { return m.text; }).join(' ') : 'not understood: ' + p.error; };
+    go({ type: 'join', name: 'Ann' });
+    if (!g.state.p.A) return;
+    if (id === 'linden') {
+      var tin = 'w_tram_lunch_tin', roll = 'w_tram_rye_roll';
+      g.state.items[tin] = 'A'; g.state.p.A.room = 'square';
+      ok(g.state.items[roll] === 'in:' + tin && /Something inside it smells/.test(say('examine lunch tin')), id + ': a carried tin still has its roll: ' + say('examine lunch tin'));
+      g.state.items[roll] = 'room:square';
+      ok(/It still smells/.test(say('examine lunch tin')), id + ': and not once the roll is out: ' + say('examine lunch tin'));
+    }
+    if (id === 'numbers') {
+      g.state.p.A.room = 'light';
+      ok(/last of it/.test(say('drink tea')) && g.state.items.w_light_tea == null, id + ': a cup of tea drunk is gone');
+      ok(/^Taken/.test(say('take scales')) && /^Taken/.test(say('take kettle')), id + ': two things to hand');
+      ok(/hands are full: you are holding the kettle and the kitchen scales/.test(say('take teapot')), id + ': full hands say what they hold');
+      ok(/In your hands: the kettle and the kitchen scales, so they are full/.test(say('i')) && /pounds/.test(say('i')), id + ': and so does the inventory, in pounds');
+    }
+  })();
+  // a floorplan, sketched: only with a pencil or a pen, and then of every room, drawn sensibly
+  (function () {
+    var PL = require('./keepers-plan.js');
+    var g = new E.Game(STORY, { world: DATA }), n = 0;
+    var go = function (b) { b.by = 'A'; b.n = ++n; b.t = n * 10; try { g.add([b]); } catch (x) { /* a refused move */ } };
+    go({ type: 'join', name: 'Ann' });
+    if (!g.state.p.A) return;
+    var P = g.state.p.A, start = P.room;
+    var noPen = !g.world.kit(g.state, 'A').some(function (k) { return k.cap === 'write' && k.have; });
+    if (noPen) ok((g.plan('A') || {}).need === 'write', id + ': no floorplan without a pencil or a pen');
+    var pen = Object.keys(g.state.items).filter(function (k) { var th = g.world.thing(k); return th && th.gives && th.gives.indexOf('write') >= 0; })[0];
+    if (!pen) { ok(!noPen, id + ': something to write with, somewhere'); return; }
+    g.state.items[pen] = 'A';
+    var drawn = 0;
+    Object.keys(STORY.rooms).forEach(function (rid) {
+      P.room = rid; P.seen[rid] = 1;
+      var pd = g.plan('A'), svg = '';
+      try { svg = PL.svg(pd); } catch (e) { ok(false, id + '/' + rid + ': the plan threw ' + e.message); return; }
+      ok(pd && !pd.need && pd.now && Array.isArray(pd.things), id + '/' + rid + ': a plan of the room you are in');
+      ok(/^<svg/.test(svg) && !/NaN|undefined/.test(svg), id + '/' + rid + ': drawn cleanly');
+      var ids = (svg.match(/data-thing="[^"]+"/g) || []).map(function (a) { return a.slice(12, -1); });
+      ok(ids.every(function (x) { return g.story.items[x] || g.story.features[x] || g.world.thing(x); }), id + '/' + rid + ': every drawn thing is a thing');
+      ok(ids.length === new Set(ids).size, id + '/' + rid + ': each drawn once');
+      pd.things.forEach(function (th) { ok(th.id !== pen, id + '/' + rid + ': not the pencil in your pocket'); });
+      drawn++;
+    });
+    ok(drawn === Object.keys(STORY.rooms).length, id + ': every room can be drawn');
+    // a room you have left is drawn as you saw it
+    P.room = start;
+    var other = Object.keys(STORY.rooms).filter(function (r) { return r !== start; })[0];
+    if (other) { var pd2 = g.plan('A', other); ok(pd2 && pd2.now === false && !pd2.people.length, id + ': a room you are not in is drawn from memory'); }
+    t.checks += drawn;
   })();
   // every room is placed, and everybody is somebody
   Object.keys(STORY.rooms).forEach(function (rid) { ok(!!(DATA.rooms && DATA.rooms[rid] && DATA.rooms[rid].terrain), id + ': ' + rid + ' has a terrain'); });
