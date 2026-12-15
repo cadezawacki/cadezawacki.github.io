@@ -43,12 +43,12 @@
     drop: ['drop', 'put down', 'discard', 'leave behind', 'dump', 'throw away', 'get rid of', 'ditch'],
     go: ['go', 'walk', 'run', 'head', 'move', 'travel', 'go to', 'walk to', 'head to', 'travel to', 'return to', 'visit', 'go back to', 'run to', 'head for', 'make for', 'wander', 'wander to', 'stroll', 'stroll to', 'hurry', 'hurry to', 'proceed', 'proceed to'],
     climb: ['climb', 'climb up', 'climb down', 'scale'],
-    open: ['open', 'unseal', 'pry open', 'prise open', 'force open', 'uncork', 'unfasten', 'undo', 'open up'],
-    close: ['close', 'shut', 'fasten', 'seal', 'close up'],
+    open: ['open', 'unseal', 'pry open', 'prise open', 'force open', 'uncork', 'unfasten', 'undo', 'open up', 'unwrap', 'uncap', 'unroll', 'extend'],
+    close: ['close', 'shut', 'fasten', 'seal', 'close up', 'cap', 'recap', 'collapse'],
     unlock: ['unlock'],
     lock: ['lock'],
     push: ['push', 'shove', 'nudge', 'budge'],
-    pull: ['pull', 'tug', 'yank', 'drag', 'heave'],
+    pull: ['pull', 'tug', 'yank', 'drag', 'heave', 'stretch'],
     turn: ['turn', 'twist', 'rotate', 'spin', 'crank', 'flip', 'turn over', 'flip over'],
     use: ['use', 'apply', 'try', 'operate', 'employ', 'utilize', 'utilise'],
     put: ['put', 'place', 'insert', 'set down', 'slide', 'hang', 'lay', 'stow', 'stash', 'tuck', 'stuff', 'slip'],
@@ -501,6 +501,9 @@
       // the first words about a thing looked at say which thing (the game shows its picture, if it has one)
       if (to === ctx.me && !ctx.doc.of) { ctx.doc.of = 1; m.of = ctx.doc.id; }
     }
+    // the picture of the moment, when the world has one in mind (the inside of a tin, the back of a
+    // photograph, the last of the tea): the keys it could be, best first; the game shows the first it has
+    if (k === 'narr' && ctx.pic && to === ctx.me) { m.pic = ctx.pic; ctx.pic = null; }
     if (extra) for (var x in extra) m[x] = extra[x];
     ctx.out.push(m);
     return m;

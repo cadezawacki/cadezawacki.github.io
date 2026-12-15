@@ -1908,7 +1908,7 @@ The first glove, the first key, the first coin, the first balloon, the first hat
 [grand, warm] That’s very kind.
 
 === 08zj9kv0bal6vl narrator
-[warm] She writes it down, in case it was a promise.
+[warm] {She|… She} writes it down, in case it was a promise.
 
 === 1idr0940sqw27m ansel
 [elderly, wistful] People leave the best of themselves between pages: a lock of hair, a ticket to somewhere, a letter they lost their nerve about. I keep them on the tables, in case the owner ever comes in.
@@ -2469,7 +2469,7 @@ The first glove, the first key, the first coin, the first balloon, the first hat
 [earnest] You can see rain coming through one of these. A day early.
 
 === 15gntw808hj1wc narrator
-[warm] She keeps it.
+[warm] {She|… She} keeps it.
 
 === 0p97zf0077ctnu narrator
 [soft, warm] Wren takes a toffee and saves it in her raincoat pocket for later, the way children who are careful with things do.
@@ -2481,7 +2481,7 @@ The first glove, the first key, the first coin, the first balloon, the first hat
 [bright, quick] Thank you!
 
 === 0djoxgh03xy96t narrator
-[amused] She eats it at once.
+[amused] {She|… She} eats it at once.
 
 === 01l180v1a9kfdl narrator
 [warm] Wren grins, quick and gone.
@@ -2733,7 +2733,7 @@ The first glove, the first key, the first coin, the first balloon, the first hat
 [old, serene] It’ll come to me, dear. It always does.
 
 === 0288xuw0tjzkxw narrator
-[warm] She pours you more tea.
+[warm] {She|… She} pours you more tea.
 
 === 14p169612sylf6 maud
 [old, sweet] The Mayor takes her tea black and her promises seriously.
@@ -3054,7 +3054,7 @@ The first glove, the first key, the first coin, the first balloon, the first hat
 [chatty] You’re a dear.
 
 === 1je4kjt0zyk6ip narrator
-[amused] She eats it at once, standing up, like a busy woman.
+[amused] {She|… She} eats it at once, standing up, like a busy woman.
 
 === 0egqw3p0wkz611 clementine
 [chatty] Bless you.
@@ -3258,7 +3258,7 @@ The first glove, the first key, the first coin, the first balloon, the first hat
 [brisk, dry] Those are mine.
 
 === 0xat94b1s4iuc9 narrator
-[amused] She takes one anyway, and gives you one back.
+[amused] {She|… She} takes one anyway, and gives you one back.
 
 === 0ab56sw01dmc26 narrator
 [calm] Hester tips the jacks into her palm.

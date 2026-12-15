@@ -3,7 +3,8 @@
  *   - IMAGES.txt, AVATARS.txt and WORLD.txt are what list.js, avatars.js and world.js write today
  *   - no two pictures share a file name, even in different folders
  *   - SCENES.txt: a picture for every room of every story, and every variant’s condition is real
- *   - every picture in txt/widgets/keepers/img/index.json is one of the lists’ names */
+ *   - every picture in txt/widgets/keepers/img/index.json is one of the lists’ names, or another
+ *     view of one (<name>_single, _inside, _empty …), and every view the world asks for is one build.py takes */
 'use strict';
 var fs = require('fs'), path = require('path'), cp = require('child_process');
 var HERE = __dirname, IMG = path.join(HERE, '..', '..', 'txt', 'widgets', 'keepers', 'img');
@@ -75,8 +76,28 @@ ok(avatarBase.every(function (b) { return /-graphic$/.test(b) && others.indexOf(
 })();
 ok(names.length === new Set(names).size, 'no room picture shares a name with another picture');
 
-var idx = JSON.parse(fs.readFileSync(path.join(IMG, 'index.json'), 'utf8'));
-Object.keys(idx.files || {}).forEach(function (k) { ok(names.indexOf(k) >= 0, 'img/index.json: ' + k + ' is a name in the lists'); });
+// another view of a thing, or the thing in another state, is named for it: <name>_<variant> (build.py's VARIANT)
+var py = fs.readFileSync(path.join(HERE, 'build.py'), 'utf8'), vm = /^VARIANT = re\.compile\(r'(.+)'\)$/m.exec(py);
+var VARIANT = vm ? new RegExp(vm[1].replace(/\(\?:/g, '(')) : null;
+ok(!!VARIANT && VARIANT.test('single') && VARIANT.test('single_ticket') && VARIANT.test('inside') && !VARIANT.test('single_') && !VARIANT.test('night') && !VARIANT.test('x'), 'build.py names the views and states a thing can come in');
+function viewOf(k) {
+  for (var i = k.lastIndexOf('_'); i > 0; i = k.lastIndexOf('_', i - 1)) {
+    var head = k.slice(0, i);
+    if (names.indexOf(head) >= 0 && /\/(things|pictures)\//.test(head) && VARIANT && VARIANT.test(k.slice(i + 1))) return head;
+  }
+  return null;
+}
+ok(viewOf('practice/things/w_front_mints_single') === 'practice/things/w_front_mints' && viewOf('practice/things/w_front_teacup_single_saucer') === 'practice/things/w_front_teacup' && viewOf('practice/things/w_front_mints_night') === null && viewOf('practice/scenes/front_inside') === null, 'a view is told from a name');
+var idx = JSON.parse(fs.readFileSync(path.join(IMG, 'index.json'), 'utf8')), views = 0;
+Object.keys(idx.files || {}).forEach(function (k) { var v = names.indexOf(k) < 0 && viewOf(k); if (v) views++; ok(names.indexOf(k) >= 0 || !!v, 'img/index.json: ' + k + ' is a name in the lists, or another view of one'); });
+// the world gives a picture its states by these words (keepers-world.js looks and show, Light, Portions, forms)
+(function () {
+  var src = fs.readFileSync(path.join(HERE, '..', '..', 'txt', 'widgets', 'keepers', 'keepers-world.js'), 'utf8'), used = {};
+  (src.match(/\b(?:show\(c, |looks\(S\) \{[^\n]*?)\[[^\]]*\]/g) || []).forEach(function (x) { (x.slice(x.lastIndexOf('[')).match(/'([a-z_]+)'/g) || []).forEach(function (w) { used[w.slice(1, -1)] = 1; }); });
+  ['free', 'upright'].forEach(function (w) { used[w] = 1; });
+  var miss = Object.keys(used).filter(function (w) { return w !== 'back' ? !(VARIANT && VARIANT.test(w)) : false; });
+  ok(Object.keys(used).length > 10 && !miss.length, 'every look and view the world asks for is a variant build.py takes: ' + miss.join(', '));
+})();
 
 console.log('keepers-images: ' + (bad ? bad + ' of ' + n + ' checks FAILED' : 'ok — ' + n + ' checks'));
 process.exit(bad ? 1 : 0);

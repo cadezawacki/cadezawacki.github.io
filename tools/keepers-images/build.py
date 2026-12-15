@@ -6,7 +6,11 @@
 
 Each file is matched to a name in IMAGES.txt, AVATARS.txt, WORLD.txt or SCENES.txt, by its path
 (ambry/people/ida.png) or, when that is the only name it can be, by its file
-name alone (ida-graphic.png). It is cropped to its shape, scaled to the size
+name alone (ida-graphic.png). A thing may also come in other views or states, named
+for the thing and what it shows: <name>_single (one of a group), _single_<part> (one part of
+it: _single_ticket), _inside, _back, _free or _upright (off its hook or out of its stand),
+_open, _closed, _empty, _partial, _full, _lit, _spent, _folded, _unfolded, _collapsed,
+_extended, _capped, _stretched, _unwrapped, _inked; the game shows each when it fits. It is cropped to its shape, scaled to the size
 the game shows it at, and saved as WebP under txt/widgets/keepers/img/, and
 img/index.json is rewritten to list every picture there. The game uses a
 picture wherever the list has one and draws the rest as before.
@@ -30,6 +34,8 @@ NAME = re.compile(r'^([a-z]+/(?:[a-z]+/)?[a-z0-9_-]+)\.png — ', re.M)
 # a room picture's variant, and when the game shows it: scenes/<room>-night.png — when: time:night — …
 WHEN = re.compile(r'^([a-z]+/scenes/[a-z0-9_-]+)\.png — when: ([^—\n]+?) — ', re.M)
 INPUT = ('.png', '.jpg', '.jpeg', '.webp')
+# another view of a listed thing, or the thing in another state: <name>_<variant>
+VARIANT = re.compile(r'^(?:single(?:_[a-z]+)?|inside|back|free|upright|open|closed|empty|partial|full|lit|spent|folded|unfolded|collapsed|extended|capped|stretched|unwrapped|inked)$')
 
 # the size each kind is kept at: about twice the largest the game shows it
 SIZE = {
@@ -62,12 +68,24 @@ def whens():
     return out
 
 
+def listed(key, keys):
+    """the listed name key is, or is a variant of; else None"""
+    if key in keys:
+        return key
+    head = key
+    while '_' in head.rsplit('/', 1)[-1]:
+        head, _ = head.rsplit('_', 1)
+        if head in keys and VARIANT.match(key[len(head) + 1:]) and kind(head) in ('things', 'pictures'):
+            return head
+    return None
+
+
 def kind(key):
     parts = key.split('/')
     return 'cover' if len(parts) == 2 and parts[1] == 'cover' else parts[1]
 
 
-def match(rel, keys):
+def match(rel, keys, views=True):
     """rel: the file's path under the folder given, lower case, without its extension"""
     rel = rel.replace(os.sep, '/').lower()
     by_path = [k for k in keys if rel == k or rel.endswith('/' + k)]
@@ -79,6 +97,16 @@ def match(rel, keys):
         return by_name[0], None
     if len(by_name) > 1:
         return None, 'could be any of ' + ', '.join(by_name) + ' (keep it in its folder, e.g. ' + by_name[0] + '.png)'
+    # another view of a listed thing: the same, with _<variant> after its name
+    head = rel
+    while views and '_' in head.rsplit('/', 1)[-1]:
+        head, _ = head.rsplit('_', 1)
+        v = rel[len(head) + 1:]
+        if not VARIANT.match(v):
+            continue
+        k, why = match(head, keys, False)
+        if k and kind(k) in ('things', 'pictures'):
+            return k + '_' + v, None
     return None, 'is not a name in the lists'
 
 
@@ -141,7 +169,7 @@ def index(keys):
                 continue
             rel = os.path.relpath(os.path.join(d, fn), OUT).replace(os.sep, '/')
             key = rel[:-5]
-            if key not in keys:
+            if not listed(key, keys):
                 stray.append(rel)
                 continue
             with open(os.path.join(d, fn), 'rb') as f:
@@ -197,7 +225,8 @@ def main(args):
         done += 1
         print('%-48s %6.1f KB  %s' % (key, n / 1024, os.path.relpath(p)))
     files, stray = index(set(keys))
-    print('%d added; the game now has %d of the %d pictures' % (done, len(files), len(keys)))
+    views = sum(1 for k in files if k not in keys)
+    print('%d added; the game now has %d of the %d pictures' % (done, len(files) - views, len(keys)) + (', and %d other views of them' % views if views else ''))
     for s in skipped:
         print('skipped: ' + s)
     for s in stray:

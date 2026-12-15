@@ -78,6 +78,30 @@ ok(I.scene('numbers', 'bog', holds([])) === null && I.scene('numbers', 'bog', ho
 ok(I.scene('numbers', 'mast', holds(['time:night', 'low_water'])) === 'numbers/scenes/mast-night' && I.scene('numbers', 'mast', holds(['low_water'])) === 'numbers/scenes/mast-low', 'scene: when two hold and are as specific, the one listed first (SCENES.txt’s order, kept in index.json)');
 ok(I.failed(fakeImg(I.tag('numbers/scenes/light-night', 960, 'kp-scene-img'))) === '' && I.scene('numbers', 'light', holds(['time:night'])) === 'numbers/scenes/light', 'scene: a picture that won’t load gives way to the room’s own');
 
+// a thing's other views and states (the storybook pictures)
+(function () {
+  var f = function (k) { return k + '.webp?abcdef12'; }, files = {};
+  ['practice/things/w_front_mints', 'practice/things/w_front_mints_empty', 'practice/things/w_front_mints_partial', 'practice/things/w_front_mints_single',
+    'practice/things/w_front_mints_inside', 'practice/things/w_front_mints_closed', 'practice/things/w_front_mac', 'practice/things/w_front_mac_single_ticket',
+    'practice/things/w_front_teacup_single_saucer', 'practice/things/w_front_teacup_single_cup', 'practice/things/w_archive_magnifier_free',
+    'practice/pictures/w_archive_photo_back', 'practice/things/w_front_pens_capped'].forEach(function (k) { files[k] = f(k); });
+  I._reset({ files: files }, 'B/');
+  ok(I.thingNow('practice', 'w_front_mints', []) === 'practice/things/w_front_mints' && I.thingNow('practice', 'w_front_mints', ['partial', 'free']) === 'practice/things/w_front_mints_partial' &&
+    I.thingNow('practice', 'w_front_mints', ['lit', 'empty']) === 'practice/things/w_front_mints_empty', 'thingNow: the first of its looks with a picture, else its own');
+  ok(I.thingNow('practice', 'w_archive_magnifier', []) === null && I.thingNow('practice', 'w_archive_magnifier', ['free', 'upright']) === 'practice/things/w_archive_magnifier_free', 'thingNow: a thing with only another view shows it when that is how it is, and nothing (its drawing) otherwise');
+  ok(I.thingNow('practice', 'w_front_mints', ['../x', 'single_ticket_x', 7, null]) === 'practice/things/w_front_mints', 'thingNow: looks that are not looks are passed over');
+  ok(I.moment('practice', ['things/w_front_teacup_unwrapped', 'things/w_front_teacup_single', 'things/w_front_teacup_single_saucer']) === 'practice/things/w_front_teacup_single_saucer' &&
+    I.moment('practice', ['things/w_front_teacup_partial']) === null && I.moment('practice', null) === null && I.moment('practice', ['pictures/w_archive_photo_back']) === 'practice/pictures/w_archive_photo_back', 'moment: the first of its keys there is a picture of, or none');
+  ok(I.moment('practice', ['../../secret', 'things/w_front_mints_inside/../x', 'people/mabel']) === null, 'moment: only things and pictures, by name');
+  var v = I.views('practice', 'w_front_mints').map(function (x) { return x.v; }).join();
+  ok(v === 'single,inside', 'views: one of them, then the inside (states are not closer looks): ' + v);
+  v = I.views('practice', 'w_front_teacup').map(function (x) { return x.v; }).join();
+  ok(v === 'single_cup,single_saucer', 'views: its parts, in order: ' + v);
+  ok(I.views('practice', 'w_archive_photo').map(function (x) { return x.key; }).join() === 'practice/pictures/w_archive_photo_back' && !I.views('practice', 'w_front_pens').length, 'views: the back of a photograph; a state alone is no closer look');
+  I.failed(fakeImg(I.tag('practice/things/w_front_mints_partial', 40)));
+  ok(I.thingNow('practice', 'w_front_mints', ['partial']) === 'practice/things/w_front_mints', 'thingNow: a picture that won’t load gives way to its own');
+})();
+
 // loading: fresh first, this device's copy if the network fails, nothing if neither
 function res(ok_, body) { return Promise.resolve({ ok: ok_, status: ok_ ? 200 : 404, json: function () { return Promise.resolve(body); } }); }
 var chain = Promise.resolve();   // one at a time: they share the module

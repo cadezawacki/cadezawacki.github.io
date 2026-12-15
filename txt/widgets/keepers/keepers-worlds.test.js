@@ -50,6 +50,59 @@ IDS.forEach(function (id) {
     ok(/Nothing else in there/.test(again) && g.state.items.rope_ladder === 'room:boathouse', id + ': and is found once: ' + again.slice(0, 80));
     ok(/strewn across the floor/.test(say('examine nets')), id + ': the nets lie strewn after');
   })();
+  // shapes and portions: only the shapes the game knows, and portions only of what is eaten or drunk
+  (function () {
+    var g = new E.Game(STORY, { world: DATA }), W = g.world, SHAPES = /^(open|closed|folded|unfolded|extended|collapsed|capped|unwrapped)$/;
+    Object.keys(g.story.items).forEach(function (iid) {
+      var th = W.thing(iid); if (!th || !th.o) return;
+      if (th.o.forms != null) ok(String(th.o.forms).split(/\s+/).every(function (f) { return SHAPES.test(f); }), id + ': ' + iid + ' takes only shapes the game knows: ' + th.o.forms);
+      if (th.o.portions != null) ok('portions' in th && +th.o.portions >= 1, id + ': ' + iid + ' has portions and is eaten or drunk');
+    });
+  })();
+  if (id === 'practice') (function () {
+    var g = new E.Game(STORY, { world: DATA }), n = 0, W = g.world;
+    var go = function (b) { b.by = 'A'; b.n = ++n; b.t = n * 10; var f = g.log.length; g.add([b]); return g.log.slice(f); };
+    var said = function (line) { var p = g.parse('A', line); return p.ev ? go(p.ev).filter(function (m) { return m.to === 'A' && m.k === 'narr'; }) : []; };
+    var say = function (line) { return said(line).map(function (m) { return m.text; }).join(' '); };
+    var pic = function (line) { var m = said(line).filter(function (x) { return x.pic; })[0]; return m ? m.pic.join(' ') : ''; };
+    go({ type: 'join', name: 'Ann' });
+    ok(/things\/w_front_mints_single/.test(pic('examine mint')), id + ': looking at one mint shows one mint');
+    ok(/things\/w_front_mints_inside/.test(pic('look in mints')), id + ': looking in the tin shows the inside of it');
+    say('open drawer'); say('take mints');
+    var eat = said('eat mint');
+    ok(/extra strong/i.test(eat[0].text) && /w_front_mints_single/.test(eat[0].pic.join(' ')) && /w_front_mints_partial/.test(eat[0].pic.join(' ')), id + ': eating a mint shows the mint, and what is left');
+    ok(W.looks(g.state, 'w_front_mints')[0] === 'partial' && W.looks(g.state, 'w_front_mints').indexOf('free') > 0, id + ': the tin in the bag is partly eaten, and taken from where it was: ' + W.looks(g.state, 'w_front_mints'));
+    ok(/You close the tin/.test(say('close mints')) && W.looks(g.state, 'w_front_mints').indexOf('closed') >= 0, id + ': the tin shuts, and looks it');
+    for (var i = 0; i < 4; i++) say('eat mint');
+    var last = say('eat mint');
+    ok(/last of it/.test(last) && W.looks(g.state, 'w_front_mints')[0] === 'empty' && W.looks(g.state, 'w_front_mints').indexOf('closed') < 0, id + ': the sixth is the last, from an opened tin: ' + last);
+    ok(/empty/.test(say('eat mint')) && g.state.items.w_front_mints === 'A', id + ': then there are none, and the tin is still yours');
+    ok(/not a single peppermint/.test(say('examine mints')), id + ': and it is described as empty');
+    ok(/mouthful/.test(say('drink tea')) && /w_front_teacup_partial/.test(pic('drink tea')), id + ': tea goes a mouthful at a time');
+    ok(/last of it/.test(say('drink tea')) && g.state.items.w_front_teacup && W.looks(g.state, 'w_front_teacup')[0] === 'empty', id + ': and the cup is left, empty');
+    ok(/triangle of toast/.test(say('eat toast')) && /stands empty/.test(say('eat toast')), id + ': the toast is eaten, and the rack stays');
+    ok(/bus tickets/.test(say('search mac')), id + ': the pockets of the mac');
+    ok(/w_front_mac_single_ticket/.test((g.log.filter(function (m) { return m.pic && /mac/.test(m.pic.join(' ')); }).pop() || { pic: [] }).pic.join(' ')), id + ': and a ticket from one of them, in the picture of the moment');
+    ok(/You unfold the knitted scarf/.test(say('unfold scarf')) && W.looks(g.state, 'w_front_scarf')[0] === 'unfolded', id + ': a scarf unfolds');
+    ok(/already unfolded/.test(say('unfold scarf')) && /fold up/.test(say('fold scarf')) && !W.looks(g.state, 'w_front_scarf').length && /already folded/.test(say('fold scarf')), id + ': and folds back up');
+    ok(/put the cap on/.test(say('cap pens')) && W.looks(g.state, 'w_front_pens')[0] === 'capped' && /take the cap off/.test(say('uncap pens')), id + ': pens are capped and uncapped');
+    ok(/stretch a rubber band/.test(say('stretch bands')), id + ': a rubber band stretches');
+    ok(!W.looks(g.state, 'w_front_pens').length && !g.state.w.moved.w_front_pens, id + ': a thing left where it is has only its own looks');
+  })();
+  if (id === 'numbers') (function () {
+    var g = new E.Game(STORY, { world: DATA }), n = 0, W = g.world;
+    var go = function (b) { b.by = 'A'; b.n = ++n; b.t = n * 10; var f = g.log.length; g.add([b]); return g.log.slice(f); };
+    var said = function (line) { var p = g.parse('A', line); return p.ev ? go(p.ev).filter(function (m) { return m.to === 'A' && m.k === 'narr'; }) : []; };
+    go({ type: 'join', name: 'Ann' });
+    g.state.p.A.room = 'lantern'; g.state.items.w_cottage_matches = 'A';
+    var m = said('light candle')[0] || {};
+    ok(/You light the spare candle/.test(m.text) && m.pic && m.pic.indexOf('things/w_lantern_candle_lit') === 0 && m.pic.indexOf('things/w_cottage_matches_lit') > 0, id + ': a candle lit shows lit, or else the match that lit it: ' + (m.pic || []).join(' '));
+    ok(W.looks(g.state, 'w_lantern_candle')[0] === 'lit', id + ': and looks lit');
+    m = said('put out candle')[0] || {};
+    ok(/put out/.test(m.text) && W.looks(g.state, 'w_lantern_candle')[0] === 'spent' && /w_lantern_candle_spent/.test((m.pic || []).join(' ')), id + ': put out, it is burned down a little');
+    m = said('light match')[0] || {};
+    ok(/You strike one of the matches/.test(m.text) && /w_cottage_matches_lit/.test((m.pic || []).join(' ')), id + ': a match struck for its own sake: ' + m.text);
+  })();
   // its own verbs are ones the game knows
   Object.keys(DATA.rooms || {}).forEach(function (rid) {
     ok(!!STORY.rooms[rid], id + ': rooms.' + rid + ' is a room of the story');
