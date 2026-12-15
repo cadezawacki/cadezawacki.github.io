@@ -862,6 +862,24 @@ html.kp-open, html.kp-open body { overflow: hidden; overscroll-behavior: none; }
 }
 .kp-view.has-both .kp-view-img { width: min(100%, calc(46vh * 4 / 3)); }
 .kp-view-img.is-thing { width: min(100%, 60vh, 480px); aspect-ratio: 1 / 1; object-fit: contain; background: none; box-shadow: none; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .3)); }
+/* a thing that takes a shape: tap its picture to change it */
+.kp-item-shape { flex: 0 0 auto; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 10px; -webkit-tap-highlight-color: transparent; transition: transform .18s ease, opacity .18s ease; }
+.kp-item-shape:active { transform: scale(.94); }
+.kp-item-shape.is-changing { opacity: .25; transform: rotateY(70deg) scale(.96); }
+.kp-item-shape:focus-visible { outline: 2px solid var(--kp-accent, #2a9d8f); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .kp-item-shape, .kp-item-shape.is-changing { transition: none; transform: none; } }
+/* a photograph turned over: a card in the hand */
+.kp-flip { perspective: 1400px; width: min(100%, calc(66vh * 4 / 3)); touch-action: pan-y; cursor: grab; -webkit-tap-highlight-color: transparent; outline: none; border-radius: 4px; }
+.kp-flip:focus-visible { box-shadow: 0 0 0 3px var(--kp-accent, #2a9d8f); }
+.kp-view.has-both .kp-flip { width: min(100%, calc(46vh * 4 / 3)); }
+.kp-flip-in { position: relative; transform-style: preserve-3d; transition: transform .55s cubic-bezier(.2, .75, .25, 1); }
+.kp-flip-face { -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+.kp-flip-face .kp-view-img { width: 100%; }
+.kp-flip-face.is-back { position: absolute; inset: 0; transform: rotateY(180deg); display: flex; align-items: center; justify-content: center; border-radius: 4px; overflow: hidden; }
+.kp-flip-face.is-back > .kp-view-img { position: absolute; inset: 0; height: 100%; object-fit: cover; }
+.kp-flip-face.is-plain { background: #efe6d2; box-shadow: 0 1px 2px rgba(0, 0, 0, .18), 0 10px 26px -14px rgba(0, 0, 0, .6); }
+.kp-flip-ink { position: relative; margin: 0 12%; font: italic 400 clamp(17px, 3.4vw, 26px) / 1.35 "Segoe Script", "Bradley Hand", "Snell Roundhand", "Apple Chancery", cursive; text-align: center; transform: rotate(-3deg); opacity: .9; }
+@media (prefers-reduced-motion: reduce) { .kp-flip-in { transition: none; } }
 /* a thing's closer looks, in its sheet */
 .kp-views { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 2px; }
 .kp-view-btn { flex: 0 0 auto; width: 52px; height: 52px; padding: 4px; border: 1px solid var(--kp-line); border-radius: 8px; background: var(--kp-surface); cursor: zoom-in; -webkit-tap-highlight-color: transparent; }

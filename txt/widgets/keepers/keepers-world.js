@@ -44,6 +44,8 @@
   // and inches. `exact` is a pair of scales talking: ounces down to a tenth, pounds and ounces.
   const LB = 2.20462262, INCH = 2.54;
   const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+  // the uses a thing gives only from the hand (World.toolFor)
+  const IN_HAND = { dry: 1, magnify: 1, far: 1, north: 1, warmth: 1, time: 1 };
   function weightText(kg, exact) {
     const oz = kg * LB * 16;
     if (oz < 16) return oz < 1 ? (exact ? Math.max(0.1, round(oz, 1)) + ' of an ounce' : 'under an ounce') : plural(Math.round(oz), 'ounce');
@@ -218,7 +220,8 @@
     // story line this moment says carries them (see World.pics), and the game shows the first it has
     show(c, vs, kind) { if (c.show) c.show(vs.map((v) => (kind || 'things') + '/' + this.id + (v ? '_' + v : ''))); }
     // the world file's own picture for a verb (`pics: { turn: 'spinning', under: 'bare' }`)
-    pic(c, v) { const p = this.o.pics && this.o.pics[v]; if (p) this.show(c, String(p).split(/\s+/).filter(Boolean)); }
+    // and its own sound for a verb (`fx: { wave: 'flag' }`)
+    pic(c, v) { const p = this.o.pics && this.o.pics[v]; if (p) this.show(c, String(p).split(/\s+/).filter(Boolean)); if (this.o.fx && this.o.fx[v] && c.sound) c.sound(this.o.fx[v]); }
     // the command names one of them ("examine the pen", of three pens): its picture is of one
     oneOf(c) {
       const mine = words(this.name + ' ' + (this.o.also || ''));
@@ -264,7 +267,7 @@
       const sc = c.tool('weigh');
       if (this.o.bolted) return this.txt(c, 'fixedText') || cap(this.the) + ' ' + this.is + ' fastened down. There is no lifting ' + this.it + ' to find out.';
       if (this.kg > 25 || !this.liftable) return 'You are not going to get ' + this.the + ' off the ground to find out. Heavy, is the short answer.';
-      if (sc && sc !== this) { sc.show(c, ['tilted']); return 'You try ' + this.the + ' on ' + sc.the + ': ' + this.exactWeight() + '.'; }
+      if (sc && sc !== this) { sc.show(c, ['tilted']); c.sound('weight'); return 'You try ' + this.the + ' on ' + sc.the + ': ' + this.exactWeight() + '.'; }
       if (sc === this) return cap(this.the) + ' cannot very well weigh ' + (this.many ? 'themselves' : 'itself') + '. You heft ' + this.it + ' instead: ' + this.weightPhrase() + '.';
       return 'You heft ' + this.the + '. ' + this.It + ' ' + this.weightPhrase() + '.' + (c.S.w.hintW ? '' : (c.S.w.hintW = 1, ' (A pair of scales would say exactly.)'));
     }
@@ -353,6 +356,7 @@
       if (to === now) return already(to);
       this.set(c.S, 'form', to);
       this.show(c, [to || '']);
+      if (c.sound) c.sound(formSound(to || now, this.material.root));
       if (own != null) { const r = this.custom(c, 'v.' + v, own); if (r != null) return r; }
       const d = asked ? asked[1] : to ? FORM_DO[to] : FORM_UNDO[now];
       c.see('{me} ' + d[1] + ' ' + this.the + '.');
@@ -384,7 +388,7 @@
       // tying up what was untied is closing it again
       const shape = v === 'tie' && this.state(c.S, 'form') === 'untied' ? 'close' : v;
       if (this.o.forms && (shape === 'open' || shape === 'close' || shape === 'fold')) { const r = this.reform(c, shape, own); if (r != null) return r; }
-      if (v === 'pull' && /^stretch\b/.test(c.raw)) this.show(c, ['stretched']);
+      if (v === 'pull' && /^stretch\b/.test(c.raw)) { this.show(c, ['stretched']); c.sound('pluck'); }
       if (own != null) {
         const r = this.custom(c, 'v.' + v, own);
         // eating or drinking in its own words still eats or drinks it (see Portions)
@@ -406,6 +410,9 @@
     [/^uncoil\b/, ['uncoil', 'uncoils'], 'uncoiled'], [/^coil\b/, ['coil up', 'coils up'], 'coiled up'],
     [/^untie\b/, ['untie', 'unties'], 'untied'], [/^(tie|bind|lash|knot)\b/, ['tie up', 'ties up'], 'tied up'],
     [/^uncover\b/, ['uncover', 'uncovers'], 'uncovered'], [/^cover\b/, ['cover', 'covers'], 'covered']];
+  // what a change of shape sounds like, by the shape and what the thing is made of
+  const formSound = (f, root) => f === 'capped' ? 'cap' : f === 'extended' || f === 'collapsed' ? 'telescope' : f === 'uncoiled' || f === 'untied' ? 'rope'
+    : f === 'unwrapped' ? 'unwrap' : f === 'uncovered' || root === 'cloth' || root === 'leather' ? 'cloth' : root === 'paper' ? 'unfold' : root === 'iron' ? 'tin' : 'click';
   const USES = { measure: 'measuring things', weigh: 'weighing things', magnify: 'looking closely', light: 'making a light', north: 'finding north', cut: 'cutting', write: 'writing', dig: 'digging', tie: 'tying things', time: 'telling the time', far: 'seeing far-off things', dry: 'keeping the rain off', warmth: 'telling how cold it is' };
 
   class Fixture extends Thing {}
@@ -508,6 +515,7 @@
       if (this.gives.indexOf('light') < 0) return super.v_light(c);
       c.see('{me} strikes a light.');
       this.show(c, ['lit', 'single']);
+      c.sound('match');
       return 'You strike ' + (this.many ? 'one of ' + this.the : this.the) + '. It flares, and burns a moment in your fingers, and you shake it out before it bites.';
     }
     notes(c) { const out = super.notes(c); if (this.gives.length) out.push('Good for ' + this.gives.map((g) => USES[g] || g).join(', ') + '.'); return out; }
@@ -518,7 +526,7 @@
   }
   class Picture extends Prop {
     v_read(c) { return this.v_examine(c); }
-    behind(c) { this.show(c, ['back'], 'pictures'); return this.secret(c, 'behind') || 'You turn ' + this.the + ' over. ' + (this.txt(c, 'back') || 'Nothing written on the back.'); }
+    behind(c) { this.show(c, ['back'], 'pictures'); c.sound('flip'); return this.secret(c, 'behind') || 'You turn ' + this.the + ' over. ' + (this.txt(c, 'back') || 'Nothing written on the back.'); }
     v_turn(c) { return this.behind(c); }
   }
   // Food or drink that comes in so many goes (`portions`: a tin of mints, a cup of tea): each eats
@@ -536,6 +544,7 @@
       if (this.left(c.S) <= 0) return this.txt(c, 'emptyText') || cap(this.the) + ' ' + this.is + ' empty. ' + (this.many ? 'They are' : 'It is') + ' all gone.';
       if (SHUT.indexOf(this.state(c.S, 'form')) >= 0 || this.state(c.S, 'form') === 'unwrapped') this.set(c.S, 'form', null);
       this.set(c.S, 'ate', (+this.state(c.S, 'ate') || 0) + 1);
+      c.sound(v === 'eat' ? 'bite' : 'sip');
       const l = this.left(c.S);
       this.show(c, (v === 'eat' ? ['unwrapped', 'single'] : []).concat(l <= 0 ? ['empty'] : ['partial']));
       return said + (l <= 0 ? ' ' + last : '');
@@ -549,6 +558,7 @@
       // eaten in its own words, or from a dish that never runs out: one of it, and it stays;
       // eaten up: the empty wrapper too
       const gone = !own && !this.o.endless && this.o.t === 'item' && c.W.reach(c.S, c.me, this.id);
+      c.sound('bite');
       this.show(c, ['unwrapped', 'single'].concat(gone ? ['empty'] : []));
       if (this.state(c.S, 'form') === 'unwrapped') this.set(c.S, 'form', null);   // what is left goes back in its paper
       if (own) return own;
@@ -563,6 +573,7 @@
     v_drink(c, own) {
       if (!own && this.owner && c.W.present(c, this.owner) && c.W.person(this.owner).level(c.S, c.me) < 1) return c.st.npcs[this.owner].name + ' is watching ' + this.the + ' in a way that suggests ' + this.they + ' ' + this.is + ' spoken for.';
       if (this.portions && this.o.t === 'item' && c.W.reach(c.S, c.me, this.id)) return this.go(c, 'drink', own || this.txt(c, 'drink') || 'You take a mouthful of ' + this.the + '. ' + cap(this.frag(c, 'taste') || this.material.taste) + '.', 'That is the last of it.');
+      c.sound('sip');
       if (own) return own;
       if (this.o.t === 'item' && c.W.reach(c.S, c.me, this.id) && !this.o.endless) { this.show(c, ['empty']); c.S.items[this.id] = null; return (this.txt(c, 'drink') || 'You drink ' + this.the + '. ' + cap(this.frag(c, 'taste') || this.material.taste) + '.') + ' That is the last of it.'; }
       return 'You take a mouthful of ' + this.the + '. ' + cap(this.frag(c, 'taste') || this.material.taste) + '.';
@@ -573,12 +584,13 @@
   }
   class Light extends Prop {
     lit(S) { const s = this.state(S, 'lit'); return s == null ? !!this.o.lit : !!s; }
-    looks(S) { return (this.lit(S) ? ['lit'] : this.state(S, 'spent') ? ['spent', 'unlit', 'off'] : ['unlit', 'off']).concat(super.looks(S)); }
+    looks(S) { return (this.lit(S) ? ['lit', 'on'] : this.state(S, 'spent') ? ['spent', 'unlit', 'off'] : ['unlit', 'off']).concat(super.looks(S)); }
     notes(c) { const out = super.notes(c); out.unshift(this.lit(c.S) ? this.It + ' ' + this.is + ' lit.' : this.It + ' ' + this.is + ' not lit.'); return out; }
     v_light(c) {
       if (this.lit(c.S)) return cap(this.the) + ' ' + this.is + ' already lit.';
       if (this.material.root !== 'iron' && !this.is_('electric') && !c.tool('light') && !this.gives.includes('light')) return 'You have nothing to light ' + this.it + ' with.';
       this.set(c.S, 'lit', 1); c.see('{me} lights ' + this.the + '.');
+      c.sound(this.is_('electric') ? 'switch' : 'match');
       // lit, in the picture of the moment; or else the match that lit it
       this.show(c, ['lit']); c.carried().forEach((id) => { const m = c.W.thing(id); if (m && m !== this && m.gives.indexOf('light') >= 0) m.show(c, ['lit']); });
       return 'You light ' + this.the + '. The shadows step back a pace and wait.';
@@ -589,6 +601,7 @@
       if (!this.lit(c.S)) return cap(this.the) + ' ' + this.is + ' not lit.';
       this.set(c.S, 'lit', 0); this.set(c.S, 'spent', 1); c.see('{me} puts out ' + this.the + '.');
       this.show(c, ['spent', 'unlit', 'off']);
+      c.sound(this.is_('electric') ? 'switch' : 'blow');
       return 'You put out ' + this.the + '. The dark comes back to where it was sitting.';
     }
     v_switchoff(c) { return this.v_extinguish(c); }
@@ -1363,9 +1376,22 @@
         say: (t) => W.out(ctx, t, false), tell: (t) => W.out(ctx, t, true), see: (t) => ctx.see(t), sys: (t) => ctx.sys(t), cond: (x) => ctx.cond(x),
         carried: () => W.carried(S, me),
         show: (keys) => { c.pics = (c.pics || []).concat(keys); },
-        tool: (g) => { const ids = W.carried(S, me); for (let i = 0; i < ids.length; i++) { const t = W.thing(ids[i]); if (t && t.gives.indexOf(g) >= 0) return t; } return null; }
+        // the sound of it (tools/keepers-sfx: flip, bite, sip, match …), to you and anyone in the room
+        sound: (n) => { if (n && ctx.sound) ctx.sound(n); },
+        // something that does it (toolFor, below)
+        tool: (g) => W.toolFor(S, me, g)
       };
       return c;
+    }
+    // something that does `g` for pl: carried first, else to hand where they are (scales on the
+    // counter weigh as well as scales in the bag). What works only in the hand stays so: an
+    // umbrella keeps the rain off, and a lens, a compass, a thermometer or a watch colors every
+    // look, only when carried.
+    toolFor(S, pl, g) {
+      const ids = this.carried(S, pl), room = IN_HAND[g] ? [] : Object.keys(S.items).filter((id) => ids.indexOf(id) < 0 && this.reach(S, pl, id) === 'room');
+      const all = ids.concat(room);
+      for (let i = 0; i < all.length; i++) { const t = this.thing(all[i]); if (t && t.gives.indexOf(g) >= 0) return t; }
+      return null;
     }
     // `t` shown; `told`: it is someone's answer to you, read aloud (their words in their voice, what
     // they do by the narrator); a change of opinion after it is shown on its own, and not read

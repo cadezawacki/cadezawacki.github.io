@@ -407,6 +407,10 @@
     { if: 'power_out', do: 'puzzle:generator', say: 'You stand at the dead panel with the flashlight in your teeth. Feed her, prime her, ease her, swing her, drop her, wake her, give her the house.' },
     { say: 'The generator thuds away steadily. You don’t touch what works.' }
   ];
+  var ROPE_HEAP = [
+    { if: 'solved:lines', say: 'The spare lines are flaked down along the stones, clear and ready. You leave them that way.' },
+    { do: 'puzzle:lines', say: 'You crouch at the head of the ladder and take hold of the first line.' }
+  ];
   var WEATHER_HOUSE = [
     { if: 'has:wxpad', say: 'The hollow in the base of the weather house is empty now. The little woman with her umbrella stays inside; the little man with his pipe stays out.' },
     { if: 'solved:glyphs', do: 'give:wxpad clue:wxpad sfx:slide', say: 'You turn the weather house over. Now you know to look, the base is a separate piece of wood, a fraction proud of the rest; it slides, stiffly, and comes away. Inside is a hollow the size of a cigarette case, and in it, folded small, a booklet of thin sheets cut from WEATHER FORM 3, typed in rows of five-figure groups.\nDagny watches you do it from her chair, and says nothing at all, which from Dagny is a great deal.' },
@@ -440,6 +444,14 @@
 
   S.features = {
     // the jetty
+    ropeheap: {
+      room: 'jetty', name: 'heap of spare rope', nouns: 'heap of spare rope, heap of rope, spare rope, spare lines, rope heap, heap, tangle, coils', chipLabel: 'Look at the spare rope', chipCmd: 'examine spare rope',
+      desc: [
+        { if: 'solved:lines', say: 'The Sula’s spare lines, flaked down along the stones in clean runs, the way a seaman leaves them.' },
+        { do: 'puzzle:lines', say: 'A heap of rope at the head of the ladder: the Sula’s spare lines, red, blue, yellow, green and tarred black, every one through every other, the way rope gets when it’s thrown down in a hurry, in the dark.' }
+      ],
+      verbs: { untangle: ROPE_HEAP, search: ROPE_HEAP, take: ROPE_HEAP, pull: ROPE_HEAP, use: ROPE_HEAP, tie: ROPE_HEAP, open: ROPE_HEAP }
+    },
     sula: { room: 'jetty', name: 'Halvard’s boat', nouns: 'boat, sula, halvards boat, fishing boat, fenders', chip: false, desc: 'The Sula: thirty feet of tarred planking and a diesel that coughs, painted blue a long time ago. Her name is lettered on the bow in a child’s hand: SULA. Tova did that, you’d guess.', verbs: { take: stay('You came in her. She isn’t going anywhere until Halvard says so.'), go: stay('The supply boat is due on the second of January. Until then, the Sula goes where Halvard goes, and Halvard isn’t going.') } },
     sea: { room: ['jetty', 'harbor', 'chapel'], name: 'the sea', nouns: 'sea, water, waves, ocean', chip: false, desc: 'The sea, gray to the edge of the world. Somewhere out there, past the curve of it, is the Federation. On clear nights, Halvard said in the boat, you can see their lights.' },
     // the village
@@ -887,6 +899,17 @@
   // ================================================================ PUZZLES
   var DIGITS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
   S.puzzles = {
+    // the spare rope on the jetty: not needed, but it has something to say about Halvard's hands
+    lines: {
+      title: 'The Sula’s lines',
+      spec: {
+        kind: 'tangle', title: 'The Sula’s lines', doneText: 'Clear', prompt: 'Halvard’s spare lines, every one through every other. Drag the pins about until no line crosses another.',
+        pins: [[14, 14], [86, 14], [86, 86], [14, 86], [38, 36], [62, 36], [62, 64], [38, 64]],
+        strings: [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]]
+      },
+      hints: ['Every place where two lines cross is a knot. Move one pin at a time, and watch the knots go.', 'Every pin takes three lines. Look for four pins that make a ring between them, and spread them out wide.', 'A box in a box: four pins in a big square, four in a small square inside it, and each corner tied to the corner nearest it.'],
+      solve: { do: 'clue:sula_lines', say: 'One line at a time, you work them free and flake them down along the stones. They are good lines, looked after. Except one: the new red one is still stiff with salt, and in two places its lay is burned glassy smooth, where it ran hard and fast through somebody’s bare hands.' }
+    },
     tune: {
       title: 'The monitor receiver',
       spec: { kind: 'dials', title: 'The monitor receiver', prompt: 'Four drum dials for the frequency, in kilohertz. Your orders give the station’s frequency. Rune’s note says this dial reads high. Set it so you will hear the station.', wheels: [DIGITS, DIGITS, DIGITS, DIGITS], answer: ['4', '6', '4', '0'] },
@@ -961,6 +984,7 @@
     marit: { title: 'The voice', kind: 'word', nouns: 'voice, marit, lady', text: 'Eskil: the voice is Marit Lunde, his wife. She recorded the digits for the Directorate in 1949 and died in 1951. He comes to the mast every night to hear her.' },
     rune_msg: { title: 'A dead man’s message', kind: 'word', nouns: 'message, dead mans message, eight groups', text: 'The eight extra groups, read with your emergency pad: A WOMAN ANSWERS. ASK TOVA.' },
     wxpad: { title: 'A home-made pad', kind: 'thing', icon: 'wxforms', nouns: 'home made pad, homemade pad, pad sheets', text: 'Hidden in the base of Dagny’s weather house: a one-time pad typed on sheets cut from WEATHER FORM 3. One sheet torn out by a child.' },
+    sula_lines: { title: 'The red line', kind: 'thing', nouns: 'red line, spare lines, rope', text: 'One of the Sula’s spare lines, new and red, burned glassy smooth in two places where it ran fast through somebody’s bare hands.' },
     weather_gift: { title: 'A present', kind: 'word', nouns: 'present, gift', text: 'Dagny: Edda Varn gave her the weather house last Easter, and has looked at it every morning since.' },
     log_gone: { title: 'Peat on the floor', kind: 'thing', icon: 'logbook', nouns: 'peat, footprints, prints', text: 'While you restarted the generator in the dark, someone took the December logbook from the bunker desk, and left black peat footprints.' },
     body: { title: 'What the bog kept', kind: 'thing', nouns: 'bog, cutting, body', text: 'Rune Aske, in the flooded cutting on the bog. No wound: he went in alive. His watch stopped at 2.58. His satchel is gone.' },

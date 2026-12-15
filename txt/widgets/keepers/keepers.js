@@ -344,9 +344,16 @@
   }
   function unlockAudio() {
     var a = audio();
-    if (a && !unlocked) { unlocked = true; a.unlock(); bgSync(); }
+    if (a && !unlocked) { unlocked = true; a.unlock(); bgSync(); if (a.preload) a.preload(Object.keys(SFX_REC).map(function (n) { return BASE + 'sfx/' + n + '.mp3'; })); }
   }
-  function sfx(name, o) { var a = audio(); if (a && unlocked) a.sfx(name, o); }
+  // the recorded sounds of things done (sfx/<name>.mp3, tools/keepers-sfx), each with the built-in
+  // sound to play in its place where the file can't be had
+  var SFX_REC = { flip: 'page', unfold: 'paper', cloth: 'paper', bite: 'paper', sip: 'water', unwrap: 'paper', match: 'whoosh', blow: 'hush', switch: 'click', weight: 'coin', balance: 'creak', rope: 'slide', cap: 'click', tin: 'cork', pluck: 'string', untangle: 'string', flag: 'whoosh', spin: 'whoosh', wipe: 'hush', telescope: 'slide' };
+  function sfx(name, o) {
+    var a = audio(); if (!a || !unlocked) return;
+    if (Object.prototype.hasOwnProperty.call(SFX_REC, name)) { if (a.sample) a.sample(BASE + 'sfx/' + name + '.mp3', Object.assign({ like: SFX_REC[name] }, o)); else a.sfx(SFX_REC[name], o); return; }
+    a.sfx(name, o);
+  }
   function music(name, amb) {
     var a = audio(); if (!a) return;
     a.music(name || null);
@@ -2270,17 +2277,67 @@
     }
     // ---- the viewer: a picture, or what is written on a thing, large over the game (the image editor is a step further)
     function canView(id) { return !!(picOf(id) || picKey(id) || paperFor(id)); }
+    // a picture with a back to it: an open-world photograph or postcard (or any with a painted back).
+    // The back as painted, if it is, and what is written there, in its ink, from the world's own words
+    var INKS = { green: '#2f6b3a', blue: '#2c4a8a', black: '#26231f', red: '#8f2a22', brown: '#6b4425', violet: '#5b3a7a', purple: '#5b3a7a', pencil: '#6d6a66' };
+    function flipOf(id) {
+      var th = worldThing(id), bk = I && story.id ? story.id + '/pictures/' + id + '_back' : null;
+      bk = bk && I.has(bk) ? bk : null;
+      if (!bk && !(th && th.cls === 'Picture')) return null;
+      var said = th && typeof th.o.back === 'string' ? th.o.back : '', q = /[“"]([^”"]{2,160})[”"]/.exec(said);
+      var ink = /\b(green|blue|black|red|brown|violet|purple)\s+ink\b/i.exec(said) || (/\bpencil\b/i.test(said) ? [0, 'pencil'] : null);
+      return { back: bk, ink: q ? q[1] : '', color: INKS[ink ? ink[1].toLowerCase() : 'black'] };
+    }
+    // turning a card over in the hand: a swipe turns it with your finger (and on over, past a quarter
+    // of the way), a double tap or Enter turns it at once; done(back) after each turn
+    function flipper(card, done) {
+      var inner = card.querySelector('.kp-flip-in'), deg = 0, drag = null, lastTap = 0;
+      var face = function () { var back = Math.round(deg / 180) % 2 !== 0; card.classList.toggle('is-flipped', back); card.setAttribute('aria-pressed', back ? 'true' : 'false'); return back; };
+      var turn = function (by) { inner.style.transition = ''; deg += by; inner.style.transform = 'rotateY(' + deg + 'deg)'; done(face()); };
+      card._flip = function () { turn(180); };
+      card.addEventListener('pointerdown', function (e) { if (e.pointerType === 'mouse' && e.button) return; drag = { id: e.pointerId, x: e.clientX, y: e.clientY, w: card.clientWidth || 300, moved: false }; });
+      card.addEventListener('pointermove', function (e) {
+        if (!drag || e.pointerId !== drag.id) return;
+        var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+        if (!drag.moved && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.2) { drag.moved = true; try { card.setPointerCapture(e.pointerId); } catch (x) { /* ignore */ } inner.style.transition = 'none'; }
+        if (drag.moved) { e.preventDefault(); inner.style.transform = 'rotateY(' + (deg + Math.max(-180, Math.min(180, dx / drag.w * 180))) + 'deg)'; }
+      });
+      var up = function (e, cancel) {
+        if (!drag || e.pointerId !== drag.id) return;
+        var d = drag; drag = null;
+        if (d.moved) { var dx = e.clientX - d.x; if (!cancel && Math.abs(dx) > d.w * 0.25) turn(dx < 0 ? -180 : 180); else { inner.style.transition = ''; inner.style.transform = 'rotateY(' + deg + 'deg)'; } lastTap = 0; return; }
+        if (cancel) return;
+        var now = Date.now();
+        if (now - lastTap < 340) { lastTap = 0; turn(180); } else lastTap = now;
+      };
+      card.addEventListener('pointerup', function (e) { up(e, false); });
+      card.addEventListener('pointercancel', function (e) { up(e, true); });
+      card.addEventListener('dblclick', function (e) { e.preventDefault(); });
+      card.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); turn(180); } });
+    }
     function openViewer(id, from) {
       var it = story.items[id] || (story.features || {})[id];
       if (!it || !canView(id)) return false;
       var k = picKey(id), body = h('div', 'kp-view'), foot = null, editing = false;
-      if (picOf(id) || k) foot = h('div', 'kp-row-btns', '<button type="button" class="kp-btn is-sm" data-a="edit" aria-label="Edit it in the image editor">Edit</button>');
+      // a photograph or a postcard of the open world turns over: a swipe, a double tap, or the button
+      var fl = flipOf(id), turned = false;
+      if (picOf(id) || k || fl) foot = h('div', 'kp-row-btns', (fl ? '<button type="button" class="kp-btn is-sm" data-a="flip">Turn it over</button>' : '') + (picOf(id) || k ? '<button type="button" class="kp-btn is-sm" data-a="edit" aria-label="Edit it in the image editor">Edit</button>' : ''));
       function paint() {
         var pc = picOf(id), d = paperFor(id), src = pc ? picUri(pc) : k ? I.url(k) : '';
-        body.innerHTML = (src ? '<img class="kp-view-img" alt="' + esc(pc ? pc.title : cap(it.name)) + '" draggable="false" style="aspect-ratio: ' + ((pc && pc.w) || 480) + ' / ' + ((pc && pc.h) || 360) + '" src="' + esc(src) + '">' : '') +
+        var img = src ? '<img class="kp-view-img" alt="' + esc(pc ? pc.title : cap(it.name)) + '" draggable="false" style="aspect-ratio: ' + ((pc && pc.w) || 480) + ' / ' + ((pc && pc.h) || 360) + '" src="' + esc(src) + '">' : '';
+        if (img && fl) img = '<div class="kp-flip" tabindex="0" role="button" aria-pressed="false" aria-label="' + esc(cap(it.name)) + ': swipe, double tap or press Enter to turn it over"><div class="kp-flip-in">' +
+          '<div class="kp-flip-face is-front">' + img + '</div><div class="kp-flip-face is-back' + (fl.back ? '' : ' is-plain') + '" style="aspect-ratio: ' + ((pc && pc.w) || 480) + ' / ' + ((pc && pc.h) || 360) + '">' +
+          (fl.back ? '<img class="kp-view-img" alt="" draggable="false" src="' + esc(I.url(fl.back)) + '">' : '') + (fl.ink ? '<p class="kp-flip-ink" style="color:' + esc(fl.color) + '">' + esc(fl.ink) + '</p>' : '') + '</div></div></div>';
+        body.innerHTML = img +
           (d ? '<div class="kp-view-doc">' + (d.lead ? '<p class="kp-view-note">' + rich(d.lead) + '</p>' : '') + '<div class="kp-doc is-' + esc(d.look) + '"><div class="kp-doc-t">' + rich(d.body) + '</div></div>' + (d.after ? '<p class="kp-view-note">' + rich(d.after) + '</p>' : '') + '</div>' : '');
         body.classList.toggle('has-both', !!(src && d));   // a picture with writing on it: a smaller picture, so both are in sight
-        if (foot) foot.querySelector('[data-a="edit"]').disabled = !pc;
+        var eb = foot && foot.querySelector('[data-a="edit"]'); if (eb) eb.disabled = !pc;
+        var card = body.querySelector('.kp-flip');
+        if (card) flipper(card, function (back) {
+          // the first time over, the story hears of it (what is on the back is said there, and its sound
+          // comes with it); after that it is only turned in the hand
+          if (back && !turned) { turned = true; submit('turn over ' + it.name.toLowerCase()); } else sfx('flip');
+        });
       }
       paint();
       var pc0 = picOf(id), nm = cap(it.name), title = pc0 ? pc0.title : nm;
@@ -2296,7 +2353,10 @@
       if (!sh) return false;
       var dlg = sh.wrap.querySelector('.kp-sheet');
       dlg.setAttribute('aria-label', title); dlg.setAttribute('aria-modal', 'true');
-      if (foot) foot.addEventListener('click', function (ev) { if (ev.target.closest('[data-a="edit"]')) { editing = true; sh.close(); editPic(id); } });
+      if (foot) foot.addEventListener('click', function (ev) {
+        if (ev.target.closest('[data-a="edit"]')) { editing = true; sh.close(); editPic(id); }
+        var c = ev.target.closest('[data-a="flip"]') && body.querySelector('.kp-flip'); if (c && c._flip) c._flip();
+      });
       // the painted file, once it's here (the drawing, or the plain file, until then)
       if (k && !I.data(k)) I.warm(k).then(function () { if (SH === sh) paint(); });
       setTimeout(function () { var x = sh.wrap.querySelector('.kp-sheet-head [data-a="x"]'); if (SH === sh && x) x.focus({ preventScroll: true }); }, 30);
@@ -2828,9 +2888,17 @@
       gv.forEach(function (g) { var c = CAPS[g]; if (c[1]) acts.splice(ci++, 0, ['cap', c[1], /\s$/.test(c[2]) ? null : c[2], c[2]]); });
       acts.push(inBox ? ['out', 'Take it out of ' + inBox.the, 'take ' + nm] : ['drop', 'Put it down here', 'drop ' + nm]);
       var at = whereOf(id, v.world ? v.world.load : null, v.world ? v.world.worn : []), facts = factsOf(id), tileEl = ui.pane.querySelector('.kp-tile[data-item="' + id + '"]');
+      // a thing that takes a shape changes it at a tap on its picture: [what the tap does, its command]
+      function shape() {
+        var t = worldThing(id), fm = t && t.o && t.o.forms ? String(t.o.forms).split(/\s+/)[0] : '', fa = FORM_ACTS[fm];
+        if (!fa) return null;
+        var on = t.state(S(), 'form') === fm;
+        return (on ? fa[0] : fa[2]) ? [on ? fa[0] : fa[2], (on ? fa[1] : fa[3]) + nm] : null;
+      }
       var with_ = v.partner.same && s.p[them].joined ? esc(themName()) + ' is here with you.' : '';
       body.innerHTML = '<div class="kp-item-head">' +
-        (pc ? '<button type="button" class="kp-pic kp-item-pic" data-view="1" aria-label="Look at ' + esc(pc.title) + '" title="Look at it"><img alt="" draggable="false" src="' + esc(picUri(pc)) + '"></button>' : thingArt(id, 56)) +
+        (pc ? '<button type="button" class="kp-pic kp-item-pic" data-view="1" aria-label="Look at ' + esc(pc.title) + '" title="Look at it"><img alt="" draggable="false" src="' + esc(picUri(pc)) + '"></button>'
+          : shape() ? '<button type="button" class="kp-item-shape" data-shape="1" aria-label="' + esc(shape()[0]) + '" title="' + esc(shape()[0]) + '">' + thingArt(id, 56) + '</button>' : thingArt(id, 56)) +
         (facts.length ? '<dl class="kp-facts">' + facts.map(function (f) { return '<dt>' + esc(f[0]) + '</dt><dd>' + esc(f[1]) + '</dd>'; }).join('') + '</dl>' : '<p class="kp-muted">' + (with_ || 'What do you want to do with it?') + '</p>') + '</div>' +
         (facts.length && with_ ? '<p class="kp-muted kp-small kp-item-with">' + with_ + '</p>' : '') +
         viewsOf(id) +
@@ -2844,10 +2912,20 @@
       };
       body.addEventListener('click', function (ev) {
         if (ev.target.closest('[data-view]')) { openViewer(id, tileEl); return; }
+        var sb = ev.target.closest('[data-shape]');
+        if (sb) {
+          var sp = shape(); if (!sp) return;
+          // the sheet stays: the picture turns to its new shape where it is
+          sb.classList.add('is-changing'); submit(sp[1]);
+          setTimeout(function () { var n = shape(); sb.innerHTML = thingArt(id, 56); sb.classList.remove('is-changing'); if (n) { sb.setAttribute('aria-label', n[0]); sb.title = n[0]; } }, 180);
+          return;
+        }
         var tv = ev.target.closest('[data-tv]');
         if (tv) { viewThing(tv.getAttribute('data-tv'), tv.getAttribute('data-t'), tileEl); return; }
         var b = ev.target.closest('[data-i]'); if (!b) return;
         var a = acts[+b.getAttribute('data-i')];
+        // weighing, with scales to hand: the thing goes in one pan, and you put weights in the other
+        if (a[0] === 'weigh' && openScales(id, nm)) return;
         sh.close();
         if (a[2]) { submit(a[2]); showStory(); }
         else if (a[0] === 'cap') setInput(a[3]);
@@ -2857,6 +2935,45 @@
         else if (a[0] === 'pass') passItem(id);
         else if (a[0] === 'look') { send({ type: 'ping', what: 'look', target: { t: 'item', id: id } }); toast('Sent to ' + themName()); }
       });
+    }
+
+    // Weighing at the scales (carried, or to hand where you are): the thing in one pan, and the
+    // weights dragged into the other until the beam rides level; then the world says what it weighs.
+    var OZ_KG = 35.27396195;
+    function scalesFor(id) {
+      var W = game.world, th = worldThing(id);
+      if (!W || !W.toolFor || !th || !Mini || !Mini.kinds || Mini.kinds.indexOf('scales') < 0) return null;
+      var sc = null; try { sc = W.toolFor(S(), pl, 'weigh'); } catch (x) { return null; }
+      // a spring balance has a hook and a dial, not pans and weights: it answers in words
+      if (!sc || sc === th || /spring/.test(sc.name) || th.o.bolted || !th.liftable || !(th.kg > 0)) return null;
+      var oz = th.kg * OZ_KG;
+      if (oz > 63) return null;      // more than the box of weights can balance: the plain answer will do
+      return { sc: sc, th: th, load: oz < 1 ? Math.max(0.25, Math.round(oz * 4) / 4) : Math.round(oz) };
+    }
+    function openScales(id, nm) {
+      var w = scalesFor(id); if (!w) return false;
+      var body = h('div', 'kp-pz kp-weigh');
+      var hostEl = body.appendChild(h('div', 'kp-pz-host'));
+      var out = body.appendChild(h('div', 'kp-pz-out')); out.hidden = true;
+      var spec = { kind: 'scales', load: w.load, loadThe: w.th.the, loadArt: thingArt(id, 64), doneText: 'Level', coolKey: 'scales:' + id, startText: 'Drag weights into the empty pan.' };
+      var api = {
+        solved: function () {
+          var r = game.parse(pl, 'weigh ' + nm); if (!r.ev) return;
+          var from = game.log.length;
+          send(r.ev);
+          game.log.slice(from).forEach(function (m) {
+            if (m.to !== pl || (m.k !== 'narr' && m.k !== 'sys')) return;
+            out.hidden = false;
+            var d = h('p', m.k === 'sys' ? 'kp-muted' : ''); d.innerHTML = rich(m.text); out.appendChild(d);
+          });
+        },
+        sfx: function (n) { sfx(n); },
+        haptic: function (ms) { vibrate(ms); }
+      };
+      var ctl;
+      try { ctl = Mini.open(hostEl, spec, api); } catch (x) { console.error('[keepers]', x); return false; }
+      openSheet({ title: cap(w.sc.name), kicker: 'Weighing ' + w.th.the, body: body, cls: 'is-puzzle', onClose: function () { try { ctl.destroy(); } catch (x) { /* ignore */ } } });
+      return true;
     }
 
     // a shape and the way back: [undo it, its command, do it, its command]

@@ -127,6 +127,7 @@
     switchon: ['turn on', 'switch on', 'activate'],
     switchoff: ['turn off', 'switch off', 'deactivate'],
     tie: ['tie', 'knot', 'bind', 'lash', 'tie up'],
+    untangle: ['untangle', 'disentangle', 'unknot', 'unravel', 'unsnarl', 'sort out', 'straighten out'],
     dig: ['dig', 'dig in', 'dig up', 'excavate', 'burrow'],
     clean: ['clean', 'wipe', 'polish', 'dust', 'scrub', 'wash', 'rub', 'brush'],
     tear: ['tear', 'rip', 'shred', 'tear up', 'rip up'],
@@ -369,6 +370,8 @@
     ctx.flagFor = function (pl, f) { ctx.S.pf[pl][f] = 1; };
     ctx.clue = function (id, who) { swap(who || ctx.me, function () { addClue(ctx, id); }); };
     ctx.fx = function (pl, name) { msgTo(ctx, pl, 'fx', '', { sfx: name }); };
+    // a sound of something done: to the one who did it, and to the other if they are in the room
+    ctx.sound = function (name) { msgTo(ctx, ctx.me, 'fx', '', { sfx: name }); seeFx(ctx, name); };
     ctx.see = function (text) { seePartner(ctx, text); };
     ctx.msg = function (pl, k, text, extra) { msgTo(ctx, pl, k, text, extra); };
     // Narration that only answers a command: never marked for reading aloud, whatever is going on around it.
@@ -1984,6 +1987,10 @@
     [/^(?:turn|switch|flick|click)\s+(.+?)\s+on$/, 'switch on $1'],
     [/^(?:turn|switch|flick|click)\s+(.+?)\s+off$/, 'switch off $1'],
     [/^pick\s+(.+?)\s+up$/, 'take $1'],
+    [/^(?:turn|flip)\s+(.+?)\s+(?:over|round|around)$/, 'turn over $1'],
+    [/^(?:roll)\s+(.+?)\s+up$/, 'roll up $1'],
+    [/^(?:coil)\s+(.+?)\s+up$/, 'coil up $1'],
+    [/^(?:tie)\s+(.+?)\s+up$/, 'tie up $1'],
     [/^(?:put|set|lay)\s+(.+?)\s+down$/, 'drop $1'],
     [/^(?:blow|put|snuff|stamp)\s+(.+?)\s+out$/, 'extinguish $1'],
     [/^(?:take|get|pull|fetch|lift)\s+(.+?)\s+(?:out of|from inside|out from)\s+(.+)$/, 'take $1 from $2'],

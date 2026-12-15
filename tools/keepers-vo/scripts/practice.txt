@@ -1145,8 +1145,8 @@ Now your partner asks him again. [dry, amused] He knows he’s been caught.
 === 1uvh7f50qql6ih narrator
 [calm] Good for cutting.
 
-=== 12bj2hl0ze8e5p narrator
-[wry] A pair of brass letter scales with a little pan and a dial that goes up to two kilos. Every parcel that leaves the office is weighed on them, and argued over.
+=== 0ryqrbn0plsv4p narrator
+[calm, observant] A pair of brass letter scales, a pan on each end of the beam, and a box of brass weights beside them from two pounds down to a quarter of an ounce. [dry, amused] Every parcel that leaves the office is weighed on them, and argued over.
 
 === 1wuipoq130zmwk narrator
 [calm] Good for weighing things.
@@ -1423,3 +1423,12 @@ Now your partner asks him again. [dry, amused] He knows he’s been caught.
 
 === 0tlzquw0xp94ci narrator
 [warm narration, gently comic] Biscuit’s ears go up at the name, in case it is a kind of food, and down again when it turns out not to be.
+
+=== 1v5rrfm0a41xx4 narrator
+[warm, gently comic] Mabel’s knitting basket lies on its side by the radiator. Somebody with four legs has been through it: [amused, building] wool in every color runs every which way between the pins on her corkboard, crossed and recrossed in a cat’s cradle that would make a cat weep.
+
+=== 00ekd8d0ek67jd narrator
+[cozy, content] Mabel’s knitting basket, back by the radiator where it belongs: five balls of wool wound tidy, and a half-made scarf in green stripes with the needles through it.
+
+=== 108vaf9170uezh narrator
+[warm, pleased] The last strand comes free, and the knitting is knitting again: five balls of wool wound back on themselves, and a half-made scarf in green stripes. [lightly intrigued] There’s sand-colored dog hair all through it, [short pause] and not one grain of lemon sugar.

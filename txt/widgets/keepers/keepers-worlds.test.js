@@ -173,9 +173,9 @@ IDS.forEach(function (id) {
       at('kitchen'); r = both('uncover teapot');
       ok(/You uncover the brown teapot/.test(r.text) && /w_kitchen_brown_teapot_uncovered/.test(r.pic), id + ': the teapot out of its jacket: ' + r.text);
       ok(/You cover the brown teapot/.test(both('cover teapot').text) && /already covered/.test(both('cover teapot').text), id + ': and back in it');
-      g.state.items.w_boathouse_sinkers = 'A'; g.state.items.w_kitchen_kitchen_scales = 'A';
+      g.state.items.w_boathouse_sinkers = 'A';
       r = both('weigh sinkers');
-      ok(/You try the lead sinkers on the kitchen scales/.test(r.text) && /w_kitchen_kitchen_scales_tilted/.test(r.pic), id + ': weighed on the scales, the scales tip: ' + r.text);
+      ok(/You try the lead sinkers on the kitchen scales/.test(r.text) && /w_kitchen_kitchen_scales_tilted/.test(r.pic), id + ': weighed on the scales where they stand (not carried), the scales tip: ' + r.text);
     }
     if (id === 'numbers') {
       at('halvard'); r = both('look in caddy');

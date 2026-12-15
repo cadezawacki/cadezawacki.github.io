@@ -8,6 +8,8 @@
  *   A.music('village'); A.ambience('wind'); A.sfx('step', { surface: 'wood' });
  *   A.playTune(['E5', 'D5', { n: 'G5', d: .6 }], { voice: 'whistle' }).then(...);
  *   A.lookahead(5);   // plan further ahead while the page plays in the background; null = default
+ *   A.sample('sfx/flip.mp3', { like: 'page' });   // a recorded sound on the sfx bus (fetched and decoded once); like: the built-in one if it can't be had
+ *   A.preload(['sfx/flip.mp3']);   // fetch and decode ahead, so the first play is not late
  *
  * Signal graph (one AudioContext per engine, created lazily in unlock()):
  *   music voices -> theme gain (crossfade) -> musicDry ---------------> master
@@ -1437,7 +1439,7 @@
     var S = {
       vol: { music: clamp(num(opts.music, 0.5), 0, 1), sfx: clamp(num(opts.sfx, 0.7), 0, 1), amb: null, master: 1 },
       E: null, given: opts.context || null, failed: false,
-      wantTheme: null, theme: null, wantAmb: null, amb: null, timer: null, hostSusp: false, last: {},
+      wantTheme: null, theme: null, wantAmb: null, amb: null, timer: null, hostSusp: false, last: {}, bufs: {},
       look: LOOKAHEAD
     };
     if (typeof opts.ambience === 'number') S.vol.amb = clamp(opts.ambience, 0, 1);
@@ -1527,7 +1529,42 @@
       return !!(E && S.vol.sfx > 0 && !S.hostSusp && E.ctx.state !== 'closed');
     }
 
+    // a recorded sound, fetched and decoded once: a promise of its AudioBuffer (or of null)
+    function buffer(url) {
+      var E = S.E;
+      if (!E || typeof fetch !== 'function') return Promise.resolve(null);
+      if (!S.bufs[url]) {
+        S.bufs[url] = fetch(url).then(function (r) { return r.ok ? r.arrayBuffer() : null; }).then(function (ab) {
+          if (!ab) return null;
+          // the callback form too, for older Safari
+          return new Promise(function (res) { try { var p = E.ctx.decodeAudioData(ab, res, function () { res(null); }); if (p && p.then) p.then(res, function () { res(null); }); } catch (e) { res(null); } });
+        }).catch(function () { return null; });
+        S.bufs[url].then(function (b) { if (!b) delete S.bufs[url]; });
+      }
+      return S.bufs[url];
+    }
+
     var engine = {
+      sample: function (url, o) {
+        try {
+          if (typeof url !== 'string' || !canPlay()) return;
+          o = (o && typeof o === 'object') ? o : {};
+          var E = S.E, t0 = E.ctx.currentTime;
+          if (S.last[url] != null && t0 >= S.last[url] && t0 - S.last[url] < 0.06) return; // de-duplicate bursts
+          S.last[url] = t0;
+          buffer(url).then(function (b) {
+            // the file can't be had (offline, not kept): the built-in sound like it, if one was named
+            if (!b) { if (typeof o.like === 'string') engine.sfx(o.like, o); return; }
+            if (!canPlay()) return;
+            var ctx = E.ctx, src = ctx.createBufferSource(), g = ctx.createGain();
+            src.buffer = b; g.gain.value = clamp(num(o.gain, 1), 0, 4);
+            src.connect(g); g.connect(E.sfxDry);
+            src.onended = function () { try { src.disconnect(); g.disconnect(); } catch (e) { /* ignore */ } };
+            src.start(Math.max(ctx.currentTime, t0) + 0.005 + clamp(num(o.delay, 0), 0, 30));
+          });
+        } catch (e) { /* never throw */ }
+      },
+      preload: function (urls) { try { if (S.E && Array.isArray(urls)) urls.forEach(function (u) { if (typeof u === 'string') buffer(u); }); } catch (e) { /* never throw */ } },
       unlock: function () {
         try {
           var E = ensure();

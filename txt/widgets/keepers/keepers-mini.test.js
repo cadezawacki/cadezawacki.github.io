@@ -15,7 +15,7 @@ test('loads without a DOM and exposes the public API', function () {
   assert.strictEqual(typeof M.open, 'function');
   assert.strictEqual(typeof M.glyphKey, 'function');
   assert.strictEqual(typeof M.glyphText, 'function');
-  assert.deepStrictEqual(M.kinds, ['slider', 'dials', 'cipher', 'sequence', 'toggles', 'order', 'jigsaw', 'match', 'clock', 'safe', 'word', 'rotate', 'pick', 'grid', 'anagram']);
+  assert.deepStrictEqual(M.kinds, ['slider', 'dials', 'cipher', 'sequence', 'toggles', 'order', 'jigsaw', 'match', 'clock', 'safe', 'word', 'rotate', 'pick', 'grid', 'anagram', 'tangle', 'scales']);
   assert.ok(M.layouts.pellbox && M.layouts.tin);
   assert.throws(function () { M.open({}, { kind: 'dials' }, {}); }, /DOM/);
 });
@@ -323,6 +323,52 @@ test('seeded rng is deterministic', function () {
   var a = P.rng('x'), b = P.rng('x');
   for (var i = 0; i < 5; i++) assert.strictEqual(a(), b());
   assert.notStrictEqual(P.rng('x')(), P.rng('y')());
+});
+
+test('tangle: strings that cross, touch, or only share a pin', function () {
+  assert.ok(P.segCross([0, 0], [10, 10], [0, 10], [10, 0]));
+  assert.ok(!P.segCross([0, 0], [10, 0], [0, 5], [10, 5]));
+  assert.ok(P.segCross([0, 0], [10, 0], [5, 0], [5, 8]), 'a pin lying on a string is a knot');
+  assert.ok(P.segCross([0, 0], [10, 0], [4, 0], [14, 0]), 'strings lying along each other are a knot');
+  var strings = [[0, 1], [1, 2], [2, 3], [3, 0], [0, 2]];
+  assert.strictEqual(P.tangleCrossings([[0, 0], [10, 0], [10, 10], [0, 10]], strings).length, 0, 'a square and a diagonal: none (they share pins)');
+  var x = P.tangleCrossings([[0, 0], [10, 10], [10, 0], [0, 10]], [[0, 1], [2, 3]]);
+  assert.strictEqual(x.length, 1);
+  assert.ok(Math.abs(x[0][2] - 5) < 1e-6 && Math.abs(x[0][3] - 5) < 1e-6, 'the knot is where they cross');
+});
+test('tangle: the pins start in knots, the same every time', function () {
+  var spec = { kind: 'tangle', title: 'T', pins: [[20, 20], [80, 20], [80, 80], [20, 80], [50, 50], [50, 8]], strings: [[0, 1], [1, 2], [2, 3], [3, 0], [0, 4], [1, 4], [2, 4], [3, 4], [5, 0], [5, 1]] };
+  assert.strictEqual(P.tangleCrossings(spec.pins, spec.strings).length, 0, 'the given layout is untangled');
+  var a = P.tangleStart(spec), b = P.tangleStart(spec);
+  assert.deepStrictEqual(a, b);
+  assert.ok(P.tangleCrossings(a, spec.strings).length >= 2, 'the start has knots to undo');
+  a.forEach(function (p) { assert.ok(p[0] > 5 && p[0] < 95 && p[1] > 5 && p[1] < 95); });
+});
+test('tangle: a pin set down on another is eased off it, and kept on the board', function () {
+  var pos = [[50, 50], [50, 50], [120, -4]];
+  P.tangleSettle(pos, 1);
+  var d = Math.hypot(pos[1][0] - pos[0][0], pos[1][1] - pos[0][1]);
+  assert.ok(d >= 8.9, 'apart: ' + d);
+  P.tangleSettle(pos, 2);
+  assert.deepStrictEqual(pos[2], [95, 5]);
+});
+test('scales: labels, words, the lean of the beam and the weights for a load', function () {
+  assert.strictEqual(P.ozLabel(32), '2 lb');
+  assert.strictEqual(P.ozLabel(0.25), '¼ oz');
+  assert.strictEqual(P.ozLabel(8), '8 oz');
+  assert.strictEqual(P.ozWords(22), '1 pound 6 ounces');
+  assert.strictEqual(P.ozWords(1), '1 ounce');
+  assert.strictEqual(P.ozWords(0.5), '½ ounces');
+  assert.strictEqual(P.ozWords(48), '3 pounds');
+  assert.ok(P.scaleLean(22, 22).level);
+  assert.ok(P.scaleLean(22, 22.1).level, 'within half the least weight');
+  assert.ok(P.scaleLean(22, 16).deg > 0, 'the load side goes down');
+  assert.ok(P.scaleLean(22, 32).deg < 0, 'the weights side goes down');
+  assert.ok(Math.abs(P.scaleLean(1000, 0).deg) <= 16);
+  [0.25, 1, 7, 22, 22.3, 37, 63.75].forEach(function (load) {
+    var sum = P.scaleMake(load, P.SCALE_WEIGHTS).reduce(function (s, i) { return s + P.SCALE_WEIGHTS[i]; }, 0);
+    assert.ok(P.scaleLean(load, sum).level, load + ' balances with ' + sum);
+  });
 });
 
 console.log((failed ? 'FAILED ' + failed + ', ' : '') + passed + ' passed');

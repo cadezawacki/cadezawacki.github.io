@@ -23,7 +23,7 @@
 
   var HAS_DOM = typeof document !== 'undefined' && typeof window !== 'undefined';
   var ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-  var KINDS = ['slider', 'dials', 'cipher', 'sequence', 'toggles', 'order', 'jigsaw', 'match', 'clock', 'safe', 'word', 'rotate', 'pick', 'grid', 'anagram'];
+  var KINDS = ['slider', 'dials', 'cipher', 'sequence', 'toggles', 'order', 'jigsaw', 'match', 'clock', 'safe', 'word', 'rotate', 'pick', 'grid', 'anagram', 'tangle', 'scales'];
 
   /* ------------------------------------------------------------------ */
   /* Small pure utilities                                                 */
@@ -689,7 +689,7 @@
     ctx.statusEl.setAttribute('aria-live', 'polite');
     ctx.footR = ctx.foot.appendChild(h('div', 'kpm-foot-r'));
     ctx.done = root.appendChild(h('div', 'kpm-solved'));
-    ctx.done.innerHTML = '<span class="kpm-solved-mark" aria-hidden="true">&#10003;</span><span>Solved</span>';
+    ctx.done.innerHTML = '<span class="kpm-solved-mark" aria-hidden="true">&#10003;</span><span>' + esc(spec.doneText || 'Solved') + '</span>';
     ctx.done.hidden = true;
     ctx.done.setAttribute('role', 'status');
 
@@ -2397,6 +2397,289 @@
   };
 
   /* ------------------------------------------------------------------ */
+  /* 16. tangle: colored strings between pins. Drag the pins about until  */
+  /*     no two strings cross. spec.pins is a layout where none do (0-100 */
+  /*     each way); spec.strings the pairs of pins each string ties.      */
+  /* ------------------------------------------------------------------ */
+  var STRING_COLORS = [['#c8463c', 'red'], ['#2f6db5', 'blue'], ['#d9a21b', 'yellow'], ['#3f9a52', 'green'], ['#8a4fb0', 'purple'], ['#e07a2e', 'orange'], ['#1f9e9a', 'teal'], ['#c2477f', 'pink'], ['#7a5a3a', 'brown'], ['#55606b', 'gray']];
+  function orient(a, b, c) { var v = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]); return Math.abs(v) < 1e-9 ? 0 : v > 0 ? 1 : -1; }
+  function onSeg(a, b, p) { return Math.min(a[0], b[0]) - 1e-9 <= p[0] && p[0] <= Math.max(a[0], b[0]) + 1e-9 && Math.min(a[1], b[1]) - 1e-9 <= p[1] && p[1] <= Math.max(a[1], b[1]) + 1e-9; }
+  // Do the strings a-b and c-d cross or touch? (A pin lying on another string counts.)
+  function segCross(a, b, c, d) {
+    var o1 = orient(a, b, c), o2 = orient(a, b, d), o3 = orient(c, d, a), o4 = orient(c, d, b);
+    if (o1 !== o2 && o3 !== o4) return true;
+    return (o1 === 0 && onSeg(a, b, c)) || (o2 === 0 && onSeg(a, b, d)) || (o3 === 0 && onSeg(c, d, a)) || (o4 === 0 && onSeg(c, d, b));
+  }
+  // The pairs of strings that cross: [[i, j, x, y]] (strings that share a pin don't count against each other).
+  function tangleCrossings(pos, strings) {
+    var out = [];
+    for (var i = 0; i < strings.length; i++) {
+      for (var j = i + 1; j < strings.length; j++) {
+        var s = strings[i], t = strings[j];
+        if (s[0] === t[0] || s[0] === t[1] || s[1] === t[0] || s[1] === t[1]) continue;
+        var a = pos[s[0]], b = pos[s[1]], c = pos[t[0]], d = pos[t[1]];
+        if (!segCross(a, b, c, d)) continue;
+        // where they meet (for the knot drawn there)
+        var den = (a[0] - b[0]) * (c[1] - d[1]) - (a[1] - b[1]) * (c[0] - d[0]), x = (a[0] + b[0] + c[0] + d[0]) / 4, y = (a[1] + b[1] + c[1] + d[1]) / 4;
+        if (Math.abs(den) > 1e-9) {
+          var u = ((a[0] - c[0]) * (c[1] - d[1]) - (a[1] - c[1]) * (c[0] - d[0])) / den;
+          x = a[0] + u * (b[0] - a[0]); y = a[1] + u * (b[1] - a[1]);
+        }
+        out.push([i, j, x, y]);
+      }
+    }
+    return out;
+  }
+  // Where the pins start: round a circle, in an order that ties the strings in about as many
+  // knots as spec.knots (by default half as many as there are strings), never none.
+  function tangleStart(spec) {
+    var n = (spec.pins || []).length, strings = spec.strings || [], rand = rng(seedFor(spec, 'tangle:' + JSON.stringify(strings)));
+    var want = Math.max(2, spec.knots || Math.ceil(strings.length / 2)), best = null, bestD = Infinity;
+    var ring = []; for (var i = 0; i < n; i++) { var an = -Math.PI / 2 + i * 2 * Math.PI / n; ring.push([+(50 + 37 * Math.cos(an)).toFixed(2), +(50 + 37 * Math.sin(an)).toFixed(2)]); }
+    var idx = []; for (var k = 0; k < n; k++) idx.push(k);
+    for (var tries = 0; tries < 200; tries++) {
+      var order = shuffled(idx, rand), pos = [];
+      order.forEach(function (pin, slot) { pos[pin] = ring[slot].slice(); });
+      var kn = tangleCrossings(pos, strings).length, d = kn ? Math.abs(kn - want) : Infinity;
+      if (d < bestD) { best = pos; bestD = d; }
+      if (d === 0) break;
+    }
+    return best || ring;
+  }
+  // a pin set down too close to another is eased away from it, and kept on the board
+  function tangleSettle(pos, i) {
+    var p = pos[i], MIN = 9;
+    p[0] = clamp(p[0], 5, 95); p[1] = clamp(p[1], 5, 95);
+    for (var j = 0; j < pos.length; j++) {
+      if (j === i) continue;
+      var dx = p[0] - pos[j][0], dy = p[1] - pos[j][1], d = Math.sqrt(dx * dx + dy * dy);
+      if (d >= MIN) continue;
+      if (d < 0.01) { dx = 1; dy = 0; d = 1; }
+      p[0] = clamp(pos[j][0] + dx / d * MIN, 5, 95); p[1] = clamp(pos[j][1] + dy / d * MIN, 5, 95);
+    }
+    p[0] = +p[0].toFixed(2); p[1] = +p[1].toFixed(2);
+    return p;
+  }
+  B.tangle = function (ctx, spec) {
+    var strings = (spec.strings || []).map(function (s) { return [s[0] | 0, s[1] | 0]; });
+    var start = tangleStart(spec), pos = start.map(function (p) { return p.slice(); });
+    var colors = strings.map(function (s, i) { var c = (spec.colors && spec.colors[i]) || STRING_COLORS[i % STRING_COLORS.length][0]; return c; });
+    var names = strings.map(function (s, i) { return (spec.names && spec.names[i]) || STRING_COLORS[i % STRING_COLORS.length][1]; });
+    var board = ctx.body.appendChild(h('div', 'kpm-tboard'));
+    board.setAttribute('role', 'group');
+    board.setAttribute('aria-label', 'Pins and strings');
+    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', 'kpm-tsvg'); svg.setAttribute('viewBox', '0 0 100 100'); svg.setAttribute('aria-hidden', 'true');
+    board.appendChild(svg);
+    var pins = (spec.pins || []).map(function (p, i) {
+      var b = board.appendChild(h('button', 'kpm-tpin'));
+      b.type = 'button'; b.setAttribute('data-i', i);
+      var ties = []; strings.forEach(function (s, k) { if (s[0] === i || s[1] === i) ties.push(names[k]); });
+      b.setAttribute('aria-label', 'Pin ' + (i + 1) + (ties.length ? ', tying the ' + ties.join(', ') + ' string' + (ties.length > 1 ? 's' : '') : ''));
+      return b;
+    });
+    var sel = -1, lastKnots = null, moves = 0;
+    function draw() {
+      var kn = tangleCrossings(pos, strings), crossed = {};
+      kn.forEach(function (k) { crossed[k[0]] = crossed[k[1]] = 1; });
+      var s = '';
+      strings.forEach(function (st, i) {
+        var a = pos[st[0]], b = pos[st[1]];
+        if (!a || !b) return;
+        var d = 'M' + a[0] + ',' + a[1] + 'L' + b[0] + ',' + b[1];
+        s += '<g class="kpm-tstr' + (crossed[i] ? ' is-x' : '') + '" style="color:' + colors[i] + '"><path class="kpm-tstr-sh" d="' + d + '"/><path class="kpm-tstr-in" d="' + d + '"/></g>';
+      });
+      kn.forEach(function (k) { s += '<circle class="kpm-tknot" cx="' + k[2].toFixed(2) + '" cy="' + k[3].toFixed(2) + '" r="2.1"/>'; });
+      svg.innerHTML = s;
+      pins.forEach(function (b, i) {
+        b.style.left = pos[i][0] + '%'; b.style.top = pos[i][1] + '%';
+        b.classList.toggle('is-sel', i === sel);
+      });
+      return kn.length;
+    }
+    function say(kn) {
+      ctx.status(kn ? kn + (kn === 1 ? ' knot' : ' knots') + ' left' : '', kn ? '' : 'pos');
+    }
+    function settled(i) {
+      tangleSettle(pos, i);
+      moves++;
+      var kn = draw();
+      if (lastKnots != null && kn < lastKnots) { ctx.sfx('string'); ctx.haptic(6); } else ctx.sfx('tick');
+      lastKnots = kn;
+      say(kn);
+      if (!kn) { ctx.locked = true; sel = -1; draw(); ctx.later(function () { ctx.locked = false; ctx.win({ moves: moves }, spec.winSfx || 'untangle'); }, 280); }
+    }
+    function toBoard(e) {
+      var r = board.getBoundingClientRect();
+      return [(e.clientX - r.left) / Math.max(1, r.width) * 100, (e.clientY - r.top) / Math.max(1, r.height) * 100];
+    }
+    var dragI = -1, from = null;
+    dragger(ctx, board, {
+      down: function (e) {
+        var b = e.target.closest ? e.target.closest('.kpm-tpin') : null;
+        if (!b) {
+          // a pin picked by a tap goes where the board is tapped
+          if (sel >= 0) { var p = toBoard(e); pos[sel] = [p[0], p[1]]; var i0 = sel; sel = -1; settled(i0); }
+          return false;
+        }
+        dragI = +b.getAttribute('data-i'); from = pos[dragI].slice();
+        b.classList.add('is-drag');
+        try { b.focus({ preventScroll: true }); } catch (x) { /* ignore */ }
+      },
+      move: function (e, dx, dy, moved) {
+        if (dragI < 0 || !moved) return;
+        var p = toBoard(e);
+        pos[dragI] = [clamp(p[0], 3, 97), clamp(p[1], 3, 97)];
+        draw();
+      },
+      up: function (e, dx, dy, moved, cancelled) {
+        var i = dragI; dragI = -1;
+        if (i < 0) return;
+        pins[i].classList.remove('is-drag');
+        if (cancelled) { pos[i] = from; draw(); return; }
+        if (!moved) { sel = sel === i ? -1 : i; ctx.sfx('click'); draw(); return; }
+        sel = -1;
+        settled(i);
+      }
+    });
+    ctx.on(board, 'keydown', function (e) {
+      var b = e.target.closest ? e.target.closest('.kpm-tpin') : null, k = arrowKey(e);
+      if (!b || !k || ctx.locked) return;
+      e.preventDefault();
+      var i = +b.getAttribute('data-i'), step = e.shiftKey ? 10 : 3;
+      pos[i] = [pos[i][0] + (k === 'left' ? -step : k === 'right' ? step : 0), pos[i][1] + (k === 'up' ? -step : k === 'down' ? step : 0)];
+      settled(i);
+    });
+    ctx.btn('Start again', function () { pos = start.map(function (p) { return p.slice(); }); sel = -1; lastKnots = null; ctx.sfx('click'); say(draw()); }, '', ctx.footL);
+    lastKnots = draw();
+    say(lastKnots);
+    return {
+      reset: function () { pos = start.map(function (p) { return p.slice(); }); sel = -1; lastKnots = draw(); say(lastKnots); },
+      reveal: function () { pos = (spec.pins || []).map(function (p) { return [p[0], p[1]]; }); sel = -1; draw(); ctx.status(''); },
+      _moveTo: function (i, x, y) { pos[i] = [x, y]; settled(i); return tangleCrossings(pos, strings).length; }
+    };
+  };
+
+  /* ------------------------------------------------------------------ */
+  /* 17. scales: a thing in one pan; drag weights into the other until the */
+  /*     beam rides level. spec.load in ounces, spec.weights in ounces.    */
+  /* ------------------------------------------------------------------ */
+  var SCALE_WEIGHTS = [32, 16, 8, 4, 2, 1, 0.5, 0.25];
+  function cap1(t) { t = String(t); return t.charAt(0).toUpperCase() + t.slice(1); }
+  function ozLabel(oz) {
+    if (oz >= 16 && oz % 16 === 0) return (oz / 16) + ' lb';
+    var f = { 0.25: '¼', 0.5: '½', 0.75: '¾' }, w = Math.floor(oz), r = oz - w;
+    return (w ? String(w) : '') + (r ? f[r] || ('.' + String(r).split('.')[1]) : '') + ' oz';
+  }
+  function ozWords(oz) {
+    var lb = Math.floor(oz / 16), r = oz - lb * 16, parts = [];
+    if (lb) parts.push(lb + (lb === 1 ? ' pound' : ' pounds'));
+    if (r) { var f = { 0.25: '¼', 0.5: '½', 0.75: '¾' }, w = Math.floor(r), q = r - w; parts.push((w ? String(w) : '') + (q ? f[q] || '' : '') + (r === 1 ? ' ounce' : ' ounces')); }
+    return parts.join(' ') || 'nothing';
+  }
+  // The beam: how far it leans (degrees, + = the load side down), and whether it rides level.
+  function scaleLean(load, onPan, weights) {
+    var least = Math.min.apply(null, weights && weights.length ? weights : SCALE_WEIGHTS), d = load - onPan;
+    if (Math.abs(d) <= least / 2 + 1e-9) return { level: true, deg: 0 };
+    var span = Math.max(load, onPan, 1);
+    return { level: false, deg: clamp(d / span * 14, -14, 14) + (d > 0 ? 2 : -2) };
+  }
+  // the weights that make up a load (the biggest first), for the partner's solved view
+  function scaleMake(load, weights) {
+    var ws = weights.slice().sort(function (a, b) { return b - a; }), half = ws[ws.length - 1] / 2, out = [], left = load;
+    ws.forEach(function (w) { if (w <= left + half + 1e-9) { out.push(weights.indexOf(w)); left -= w; } });
+    return out;
+  }
+  B.scales = function (ctx, spec) {
+    var weights = (spec.weights || SCALE_WEIGHTS).slice().sort(function (a, b) { return b - a; });
+    var load = +spec.load || 0, on = []; // indexes of the weights in the pan
+    var wrap = ctx.body.appendChild(h('div', 'kpm-scale'));
+    var STR = '<svg class="kpm-sstr" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path d="M50 1L5 40M50 1L95 40"/></svg>';
+    wrap.innerHTML =
+      '<div class="kpm-sbeam-wrap"><div class="kpm-smark" aria-hidden="true"></div><div class="kpm-spost" aria-hidden="true"></div>' +
+        '<div class="kpm-sbeam">' +
+          '<div class="kpm-span kpm-span-l">' + STR + '<div class="kpm-sdish"><div class="kpm-sload">' + (spec.loadArt || '') + '<span class="kpm-sload-name">' + esc(spec.loadName || '') + '</span></div></div></div>' +
+          '<div class="kpm-span kpm-span-r">' + STR + '<div class="kpm-sdish kpm-sdish-w" role="list" aria-label="The pan for the weights"></div></div>' +
+        '</div></div>' +
+      '<div class="kpm-stray" role="list" aria-label="The box of weights"></div>';
+    var beam = wrap.querySelector('.kpm-sbeam'), panR = wrap.querySelector('.kpm-sdish-w'), tray = wrap.querySelector('.kpm-stray');
+    var els = weights.map(function (w, i) {
+      var b = h('button', 'kpm-sw');
+      b.type = 'button'; b.setAttribute('data-i', i); b.setAttribute('role', 'listitem');
+      var size = 22 + Math.round(Math.log(w / weights[weights.length - 1] + 1) / Math.LN2 * 3.2);
+      b.style.setProperty('--sw', size + 'px');
+      b.innerHTML = '<span class="kpm-sw-knob"></span><span class="kpm-sw-body">' + esc(ozLabel(w)) + '</span>';
+      b.setAttribute('aria-label', ozLabel(w) + ' weight');
+      return b;
+    });
+    var total = function () { return on.reduce(function (s, i) { return s + weights[i]; }, 0); };
+    function render() {
+      els.forEach(function (b, i) { var inPan = on.indexOf(i) >= 0, home = inPan ? panR : tray; if (b.parentNode !== home) home.appendChild(b); b.setAttribute('aria-pressed', inPan ? 'true' : 'false'); });
+      // the tray keeps its order, biggest first
+      els.forEach(function (b, i) { if (on.indexOf(i) < 0) tray.appendChild(b); });
+      var ln = scaleLean(load, total(), weights);
+      beam.style.setProperty('--tilt', (-ln.deg).toFixed(2) + 'deg');
+      wrap.classList.toggle('is-level', ln.level);
+      return ln;
+    }
+    function moved() {
+      var ln = render();
+      ctx.sfx(on.length ? 'weight' : 'click'); ctx.haptic(5);
+      if (ln.level && on.length) {
+        ctx.locked = true;
+        ctx.status('Level: ' + ozWords(total()) + '.', 'pos');
+        ctx.later(function () { ctx.locked = false; ctx.win({ oz: total() }, spec.winSfx || 'balance'); }, 650);
+      } else ctx.status(on.length ? (total() < load ? cap1(spec.loadThe || 'the load') + ' is heavier.' : 'The weights are heavier.') : '');
+    }
+    function toggle(i) {
+      if (ctx.locked) return;
+      var k = on.indexOf(i);
+      if (k >= 0) on.splice(k, 1); else on.push(i);
+      moved();
+    }
+    // a weight dragged onto the pan goes in it; dragged off the pan, back in the box; tapped, the other way
+    var dragEl = null;
+    dragger(ctx, wrap, {
+      down: function (e) {
+        var b = e.target.closest ? e.target.closest('.kpm-sw') : null;
+        if (!b) return false;
+        dragEl = b;
+      },
+      move: function (e, dx, dy, mv) {
+        if (!dragEl || !mv) return;
+        dragEl.classList.add('is-drag');
+        dragEl.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+        var r = panR.getBoundingClientRect();
+        panR.classList.toggle('is-over', e.clientX > r.left - 20 && e.clientX < r.right + 20 && e.clientY > r.top - 50 && e.clientY < r.bottom + 30);
+      },
+      up: function (e, dx, dy, mv, cancelled) {
+        var b = dragEl; dragEl = null;
+        if (!b) return;
+        b.classList.remove('is-drag'); b.style.transform = '';
+        var over = panR.classList.contains('is-over'); panR.classList.remove('is-over');
+        if (cancelled) return;
+        var i = +b.getAttribute('data-i'), inPan = on.indexOf(i) >= 0;
+        if (!mv) { toggle(i); return; }
+        if (over && !inPan) toggle(i);
+        else if (!over && inPan) toggle(i);
+      }
+    });
+    ctx.on(wrap, 'keydown', function (e) {
+      var b = e.target.closest ? e.target.closest('.kpm-sw') : null;
+      if (!b || (e.key !== 'Enter' && e.key !== ' ')) return;
+      e.preventDefault(); toggle(+b.getAttribute('data-i'));
+    });
+    ctx.btn('Empty the pan', function () { on = []; render(); ctx.status(''); ctx.sfx('click'); }, '', ctx.footL);
+    render();
+    ctx.status(spec.startText || 'Drag weights into the empty pan until the beam rides level.');
+    return {
+      reset: function () { on = []; render(); ctx.status(''); },
+      reveal: function () { on = scaleMake(load, weights); render(); },
+      _set: function (list) { on = list.map(function (w) { return weights.indexOf(w); }).filter(function (i) { return i >= 0; }); moved(); return scaleLean(load, total(), weights); }
+    };
+  };
+
+  /* ------------------------------------------------------------------ */
   /* open()                                                               */
   /* ------------------------------------------------------------------ */
   function open(el, spec, api) {
@@ -2480,7 +2763,9 @@
       gridLayout: gridLayout, gridKey: gridKey, gridCheck: gridCheck, gridSolution: gridSolution,
       orderScore: orderScore, orderShuffle: orderShuffle, matchScore: matchScore, anagramFits: anagramFits,
       glyphSvg: glyphSvg, MORSE: MORSE, NOTE_PITCHES: NOTE_PITCHES, notesForText: notesForText, staffStep: staffStep,
-      GLYPH_SETS: GLYPH_SETS
+      GLYPH_SETS: GLYPH_SETS,
+      segCross: segCross, tangleCrossings: tangleCrossings, tangleStart: tangleStart, tangleSettle: tangleSettle, STRING_COLORS: STRING_COLORS,
+      ozLabel: ozLabel, ozWords: ozWords, scaleLean: scaleLean, scaleMake: scaleMake, SCALE_WEIGHTS: SCALE_WEIGHTS
     }
   };
   if (typeof window !== 'undefined') window.__KeepersMini = M;
