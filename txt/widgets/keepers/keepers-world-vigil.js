@@ -705,7 +705,7 @@
         },
         topics: {
           bittern: { label: 'The Bittern', nouns: 'bittern, inn, tavern, alehouse, taproom, beer, mild, ale, sign', say: '@dorcas: The Bittern’s named for the bird in the reeds, that booms all spring like a cow in a well. My grandfather painted the sign himself, which is why the bird on it looks like a goose with a grievance. Three hundred years there’s been a drink to be had on this spot. The squire’s family’s been here two hundred.' },
-          cat: { label: 'The cat', nouns: 'cat, tabby, puss, mouser, kitten', say: '@dorcas: She’s called Jezebel, on account of her morals. Best mouser in the fen. Sleeps on the hearth in the day and goes about her business at night, and she’s never once let me pick her up. We understand one another.' },
+          cat: { label: 'The cat', nouns: 'cat, tabby, puss, mouser, kitten, jezebel', say: '@dorcas: She’s called Jezebel, on account of her morals. Best mouser in the fen. Sleeps on the hearth in the day and goes about her business at night, and she’s never once let me pick her up. We understand one another.' },
           supper: { label: 'Supper', nouns: 'supper, food, dinner, hungry, eat, eel pie, pie, cheese', say: '@dorcas: Supper’s at six, and it’s eel pie, because it’s always eel pie, because Tobit Loam pays his slate in eels. There’s cheese on the bar if you can’t wait, and bread if you ask. And I’ll thank you not to ask what’s in the pie.' },
           causeway: { label: 'The causeway', nouns: 'causeway, carrier, cart, road, wendmouth, way out, leaving', say: '@dorcas: The carrier comes out from Wendmouth on Tuesdays and Fridays, and not at all between Christmas Eve and St. Stephen’s Day. So you’re here till then, whatever you find. When the water comes over the causeway you go by the posts. And if you can’t see the posts, you don’t go.' },
           temperance: { label: 'The temperance pledge', nouns: 'temperance, pledge, teetotal, lemonade, sobriety', say: '@dorcas: The minister’s had half the chapel sign the pledge. And the half that signed it drink in my back kitchen instead of my front room. He knows it, and I know he knows it, and we’re both of us too stubborn to say so.' },
@@ -835,7 +835,7 @@
           mourning: { label: 'Her mourning', nouns: 'mourning, crape, widow’s cap, widows cap, cap, black silk, black', say: 'Mrs. Ashdown touches the widow’s cap on her head.\n@honora: I put it on on Tuesday without thinking. When I saw myself in the glass I knew it was wrong, and I found I couldn’t take it off. Then they covered the glass.' },
           wendmouth: { label: 'Wendmouth', nouns: 'wendmouth, the close, cathedral, canon, girlhood, father, home', say: '@honora: I grew up in the Close at Wendmouth, with a cathedral at the bottom of the garden and bells eight times a day. And I came to a parish where there were no bells at all, and I haven’t slept properly since. That was a joke.\nShe does not smile.' },
           lilies: { label: 'The lilies', nouns: 'lilies, lily, flowers, hothouse', say: '@honora: Roland sent to Wendmouth for the lilies. Two guineas’ worth, in December. Aubrey would have laughed at them. He liked the little flowers on the dyke banks in May, that nobody has a name for.' },
-          marriage: { label: 'Her marriage', nouns: 'marriage, married, wedding, courtship, bride', secret: 1,
+          marriage: { label: 'Her marriage', nouns: 'marriage, married, wedding, engagement, bride', secret: 1,
             deflect: '@honora: I would rather not speak of that. Not here. Not now.\nShe folds her hands.',
             say: '@honora: I married Roland because he was the handsomest man in the county, and the most certain. I had never met anyone so certain. He used to laugh, when I first knew him, at almost anything. I can’t remember now when he stopped. I have been trying, all week.' }
         }
@@ -876,7 +876,7 @@
           eels: { label: 'Eels', nouns: 'eels, eel, catching eels, traps, hives, glaive, fyke, net, sniggling', say: 'Tobit talks about eels for longer than you have heard him talk about anything.\n@tobit: Silver eels going down to the sea in the dark of the moon in autumn, and nobody knows where they go, nor why. Yellow eels in the mud all summer. An eel’ll live in a well fifty years. An eel’s a mystery. And I’ve ate one every day of my life.' },
           tea: { label: 'His cold tea', nouns: 'tea, cold tea, bottle, stone bottle, drink', say: '@tobit: Cold tea’s the only drink for a weir, being it won’t make you fall in. I’ll not drink beer on the boards. Not since my father went in drunk in fifty-one and come up at the sluice in March.' },
           fen: { label: 'The fen', nouns: 'fen, fens, fen country, fenmen, old days, ague, wash', say: '@tobit: When I was a boy the fen went all the way to Wendmouth, and a man could live off it. Eels, fowl, reed, peat, and a bit of ague every spring to keep him humble. Then they drained it for the corn. Now there’s corn, and the Hall, and me, and the eels. The eels don’t care.' },
-          father: { label: 'His father', nouns: 'father, dad, old loam, decoy, carving', say: '@tobit: My father carved decoys in the winter evenings. Best in the fen. Gentlemen come out from Wendmouth to buy them. I never had the hands for it. I’ve hands for eels.' },
+          father: { label: 'His father', nouns: 'father, dad, decoy, decoys, carving', say: '@tobit: My father carved decoys in the winter evenings. Best in the fen. Gentlemen come out from Wendmouth to buy them. I never had the hands for it. I’ve hands for eels.' },
           knife: { label: 'His knife', nouns: 'knife, clasp knife, pocketknife, lost knife', say: '@tobit: Lost a good clasp knife off the walkway, nine winters back. My father’s, with my own letters cut in the horn. Went in after it, and nearly didn’t come out. I’ve used a bad one since. A man don’t replace a knife like that.\nHe waits for it.' },
           nights: { label: 'What he hears at night', nouns: 'hear, hears, nights, dreams, voices, sleep, awake', secret: 1,
             deflect: '@tobit: I sleep like the dead.\nHe turns away to his traps.',
@@ -928,6 +928,146 @@
         }
       }
     },
+
+    // ================================================================ LORE
+    // The places, days and absent people that Hask talks of, which anyone here can be asked about.
+    lore: {
+      // ------------------------------------------------------------ places
+      hask: { nouns: 'hask, the parish, parish, parish of hask, hask parish, the village, village',
+        say: '@{who}: Hask is what the water left: the Bittern, the chapel, the Hall, a few farms on the drained land, and the old parish a fathom under the mere.',
+        by: {
+          dorcas: '@dorcas: Hask is this house, the chapel, the Hall, a few farms on the drained land, the weir, and the hut past the last lamp. And the old parish, under the water. You’ll have seen all of it by Sunday, and it’ll have seen all of you.',
+          mallory: '@mallory: Hask is a parish that has lost its church and kept its superstitions. I have given it twenty years, and it has given me the ague every spring. I would not leave it for a bishopric.',
+          honora: '@honora: A church under the water, a chapel with no bells, and a parish that puts its faith in salt. I was told I should grow used to it. I have grown used to being cold.',
+          tobit: '@tobit: Hask’s what the water left. There was more of it, once. Ask the mere.',
+          tansy: '@tansy: Hask’s everybody inside the wall. I’m not. Absalom wasn’t. We belonged to Hask, but we weren’t Hask, if you see.'
+        } },
+      haskcut: { nouns: 'hask cut, the cut, cut, the breach',
+        say: '@{who}: Hask Cut’s a place on the river bank, above the old parish. The bank went there in the night, in March of sixty-eight, and the water came over everything below it.',
+        by: {
+          // her own topic on the flood takes over from the second day; before that, it is dark
+          dorcas: '@dorcas: Where the bank went, in sixty-eight. I don’t talk about sixty-eight after dark. Ask me in daylight.',
+          mallory: '@mallory: Where the river bank broke, five years before I came. The parish speaks of it as an act of God, which is a great convenience to everyone but God.',
+          honora: '@honora: A place on the river bank, where it broke the night the old parish drowned. In this house it is spoken of as a drainage matter, and only by men.',
+          tansy: '@tansy: Where the water got in, in sixty-eight. Absalom wouldn’t walk that bit of the bank. He went round by the dyke, even in the dark.'
+        } },
+      hall: { nouns: 'hall, the hall, ashdown hall, long room, the long room',
+        say: '@{who}: Ashdown Hall, east of the inn, up on the rise: the squire’s house, and the only one in Hask that’s never had the water in it.',
+        by: {
+          dorcas: '@dorcas: Up the rise, east of here. Two hundred years the squire’s people have looked down on this house from up there, and this house has looked back.',
+          honora: '@honora: My home. Roland’s great-grandfather built it on the rise to look out over the fen, and I have spent my married life drawing the curtains on it.',
+          tobit: '@tobit: Big house on the rise. Never had water in its cellars, they say. I take eels up to the back door Fridays, and come away again.'
+        } },
+      wendmouth: { nouns: 'wendmouth, the town, town, the cathedral, cathedral',
+        say: '@{who}: Wendmouth’s the town, eleven miles back along the causeway: the cathedral, the market, the bank, the assizes. Everything Hask hasn’t got.',
+        by: {
+          mallory: '@mallory: Wendmouth has a cathedral, a bishop, and a great many people who think the fen is a foreign country. I go in twice a year, on business of my own, and come back quieter.',
+          ashdown: '@ashdown: My bankers are there, and my lawyers, and the bishop. Wendmouth would like a finger in every pie in the county, and has never yet had one in mine.',
+          tobit: '@tobit: Been twice. Once to see the sea, and once to sell my father’s decoys when he died. Didn’t care for it either time.',
+          tansy: '@tansy: Never been. Absalom said there’s a church there so big it has its own weather, and nobody in it knows your name. He said it like that was a good thing.'
+        } },
+      bittern: { nouns: 'bittern, the bittern, inn, the inn, tavern, alehouse, taproom',
+        say: '@{who}: The Bittern’s the inn, Dorcas Hobb’s, at the end of the causeway: beer, salt, eel pie, and a peat fire that’s never been let go out.',
+        by: {
+          mallory: '@mallory: The Bittern is where Hask goes on Saturday night to undo what I tell it on Sunday morning. Mrs. Hobb and I understand each other perfectly, which is to say not at all.',
+          ashdown: '@ashdown: Mrs. Hobb’s house. It pays its rent at Lady Day and Michaelmas, and keeps the laborers in beer. I do not drink there.',
+          honora: '@honora: I have never been inside it. A lady doesn’t. I have often wished I could sit by that fire for an hour and say nothing to anyone.',
+          tobit: '@tobit: A pint by the fire, Saturday nights, and home. Forty years. Dorcas don’t talk and I don’t, and it suits.',
+          tansy: '@tansy: Dorcas’s. It’s warm, and nobody spits at me there. Not with her behind the bar.'
+        } },
+      sallow: { nouns: 'sallow, sallow jet, jet from sallow',
+        say: '@{who}: Sallow’s up the coast, where the jet comes from. They pick it off the beach under the cliffs and carve it for mourning. Dear stuff.',
+        by: { honora: '@honora: A little town on the coast, under black cliffs. The jet comes from there, and they carve it for mourning. One learns where jet comes from, in a family like ours.' } },
+      leeds: { nouns: 'leeds, yorkshire',
+        say: '@{who}: Leeds? That’s where the minister’s from, a long way north. You can hear it in him when he gets going.',
+        by: { mallory: '@mallory: Smoke, and mills, and a chapel on every corner, and people who sing as if they meant it. I have not been back in twenty years. I dream of it, now and then, and wake in the fen.' } },
+      england: { nouns: 'england, english, old england',
+        say: '@{who}: England? It’s out there, past Wendmouth, I’m told. Hask doesn’t see a great deal of it.',
+        by: {
+          ashdown: '@ashdown: I have seen as much of England as a man needs. None of it is worth the Level in a hard frost.',
+          mallory: '@mallory: Mr. Wesley said the world was his parish. He had never been to Hask.'
+        } },
+
+      // ------------------------------------------------------------ bodies
+      court: { nouns: 'court, the court, consistory, consistory court, the consistory court, bishops court, church court',
+        say: '@{who}: The Consistory Court, at Wendmouth: the bishop’s court, that says who may lie in holy ground. It hasn’t troubled itself with Hask since the church went under.',
+        by: {
+          dorcas: '@dorcas: Your Court’s the bishop’s, at Wendmouth: churchyards and parsons, and who may lie in holy ground. It’s not troubled itself with Hask since the church went under. Somebody must have written to it.',
+          mallory: '@mallory: The bishop’s court, not mine: we chapel folk have no court but conscience. But it has a writ, and I have only a pulpit. If it can stop the sin-eating, I shall thank God for the bishop, and that will be a novelty.',
+          honora: '@honora: The Consistory Court. My father dined with its chancellor every Thursday of my girlhood. I never thought to see it come to Hask.',
+          tobit: '@tobit: Bishop’s lawyers. Never come out to Hask in my lifetime. Now there’s you.',
+          tansy: '@tansy: The bishop’s court, in Wendmouth. Absalom said it’s where they send the dead when the living can’t agree about them. You don’t look like much.'
+        } },
+      connexion: { nouns: 'connexion, the connexion, conference, methodist, methodists, methodism, wesleyan',
+        say: '@{who}: The Connexion? That’s the chapel people’s own church, that sends them their ministers from outside. It’s the minister’s business, not mine.',
+        by: { mallory: '@mallory: Our chapels are bound together in the Connexion, and its Conference sends each minister where it will. As a rule it moves us every three years. It has forgotten me in Hask for twenty, and I have stopped reminding it.' } },
+
+      // ------------------------------------------------------------ people not here
+      loams: { nouns: 'loams, the loams, loam family, mary loam, annis loam, mary, annis',
+        say: '@{who}: Tobit’s people. His wife Mary and his girl Annis went up the tower with the rest in sixty-eight, and didn’t come down. There’s only Tobit now.',
+        by: {
+          dorcas: '@dorcas: Tobit’s Mary, and their little Annis. They went up the tower with the rest. There’s only Tobit left of the Loams now, and he doesn’t want asking.',
+          tobit: '@tobit: There’s only me, now. Mary and Annis is in the crypt with the others, waiting. Twenty-five years waiting.',
+          tansy: '@tansy: Tobit’s wife and his girl. They’re in the crypt with the rest. Absalom ate for them.'
+        } },
+      fenns: { nouns: 'fenns, the fenns, fenn, caleb fenn, lettice fenn, caleb, lettice',
+        say: '@{who}: Caleb Fenn and his wife, young married, and a baby not yet christened. They went up the tower with the rest in sixty-eight. There’ve been no Fenns in Hask since.',
+        by: { dorcas: '@dorcas: Lettice Fenn was twenty-five, same as me. We were girls together. She had a baby three weeks old, not yet baptized, and that’s a thing Hask still doesn’t like to think about.' } },
+      purkiss: { nouns: 'purkiss, purkisses, the purkisses, purkiss boy, the purkiss boy, joby, joby purkiss',
+        say: '@{who}: The Purkisses farm off the squire, down on the drained land: more children than acres, and a Purkiss boy up to something wherever you look.',
+        by: {
+          dorcas: '@dorcas: Joby Purkiss. Nine years old and a born gambler: he’ll lose the shirt off his back at marbles and win it back by teatime. The child took his best alley off him fair and square, and he’s not forgiven her.',
+          tansy: '@tansy: Joby Purkiss. He said a sin-eater’s girl couldn’t play marbles. So I won his alley off him, and he cried, and I didn’t give it back.'
+        } },
+      gale: { nouns: 'honora gale, gale, the gales, canon gale, maiden name',
+        say: '@{who}: Gale was Mrs. Ashdown’s name, before she married. A canon’s daughter, from Wendmouth.',
+        by: {
+          honora: '@honora: My father was a canon of the cathedral at Wendmouth. He had a fine voice, no money and three daughters, and I was the one who married well. That is how it was put to me.',
+          tansy: '@tansy: Who? …Oh. The lady. I didn’t know she had a name of her own.'
+        } },
+      havana: { nouns: 'havana, havanas, havana cigar, havana cigars',
+        say: '@{who}: A Havana? A gentleman’s cigar, from over the sea. There’s only the one house in Hask can afford them.',
+        by: {
+          tobit: '@tobit: Squire’s cigars. Come all the way over the sea to be smoked in Hask. I’ll keep to my pipe.',
+          ashdown: '@ashdown: I have them from a man in Wendmouth. I have not had one since Monday.'
+        } },
+
+      // ------------------------------------------------------------ the year: feast days, rent days, hiring
+      christmaseve: { nouns: 'christmas eve, christmas, christmas day, christmastide',
+        say: '@{who}: Christmas Eve is the wake, at the Hall, at dusk. Nobody in Hask will keep Christmas this year. Not with a wake on it.',
+        by: {
+          mallory: '@mallory: On Christmas Eve, of all the nights in the year, they mean to set a loaf on a dead boy’s breast and pay a child to eat it. I shall be in the Long Room, and I shall pray aloud.',
+          honora: '@honora: When he was little, Aubrey sat up every Christmas Eve to listen for the Wendmouth bells, though you can’t hear them from here. On Christmas Eve we bury him.',
+          tobit: '@tobit: Wake’s Christmas Eve. I’ll go up in my Sunday smock and stand at the back. Don’t ask me more than that.'
+        } },
+      stephens: { nouns: 'st stephens day, saint stephens day, stephens day, st stephen, boxing day',
+        say: '@{who}: The day after Christmas. The carrier comes out from Wendmouth again, if the causeway’s above water, and Hask goes back to being forgotten.',
+        by: { dorcas: '@dorcas: The twenty-sixth. The carrier comes back, and them as can give their Christmas boxes. You’ll be on that cart, I expect, one way or another.' } },
+      candlemas: { nouns: 'candlemas, candlemas day',
+        say: '@{who}: Candlemas, the second of February: candles blessed, when there was a church to bless them, and winter half gone. The water’s at its highest about then.',
+        by: {
+          tobit: '@tobit: Second of February. Half your firing and half your hay gone by Candlemas, or you’ll go short. Water’s highest about then. Causeway’s under it a fortnight, most years.',
+          tansy: '@tansy: Second of February. Absalom’s birthday. He said a man born at Candlemas comes with a light in his hand, and then he’d laugh, being the sin-eater. I haven’t got a day, so he gave me half of his.'
+        } },
+      ladyday: { nouns: 'lady day, ladyday, rent day, rent days, quarter day, quarter days, annunciation',
+        say: '@{who}: Lady Day, the twenty-fifth of March: a quarter day, and a rent day. Half a year’s rent goes up to the Hall, and the farming year turns over.',
+        by: {
+          dorcas: '@dorcas: Twenty-fifth of March. I carry the half-year’s rent up to the Hall myself, and the squire counts it out on his desk in front of me, every coin. Every time.',
+          ashdown: '@ashdown: Lady Day and Michaelmas. Every farm on the Level pays at the Hall, across my desk, and I have never once had to send for a man’s rent. They know better.',
+          tansy: '@tansy: That’s when everybody pays the squire. Dorcas goes up with the rent and comes back cross.'
+        } },
+      michaelmas: { nouns: 'michaelmas, michaelmas day, michaelmas goose',
+        say: '@{who}: Michaelmas, the twenty-ninth of September: the other rent day, and a goose for dinner if you’ve a goose, and the harvest reckoned up and paid for.',
+        by: { dorcas: '@dorcas: Twenty-ninth of September, the other rent day. The squire has his rent off me, and I have a goose off Tobit, and we all feel the better for it except the goose.' } },
+      martinmas: { nouns: 'martinmas, martinmas day, st martin, saint martin, hiring fair, hiring, pig-killing, pig killing',
+        say: '@{who}: Martinmas, the eleventh of November: pig-killing, and the hiring fair at Wendmouth, where the farm lads stand in the market with a bit of whipcord in their hats, waiting to be taken on for the year.',
+        by: {
+          dorcas: '@dorcas: Eleventh of November. Every house in Hask kills its pig, and every house in Hask comes to me for ham-salt. It’s my best week of the year, and the pig’s worst.',
+          tansy: '@tansy: Pig-killing. You can hear it all over Hask. I put my fingers in my ears.'
+        } }
+    },
+    // capitalized, but not a name: the tail of “St. Stephen’s Day”, cut short by the test
+    notNames: 'Day',
 
     // ================================================================ THE STORY'S OWN THINGS
     items: {
