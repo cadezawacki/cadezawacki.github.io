@@ -10,27 +10,45 @@
  *                    'ambry/pictures/photo', 'shared/avatars/stranger-graphic'
  *   pick(keys)     → the first of keys that has a file, or null
  *   url(key)       → its address, or null
- *   tag(key, size, cls) → an <img> filling a size × size square, or '' when key has no file
+ *   tag(key, size, cls, alt) → an <img> filling a size × size square, or '' when key has no file;
+ *                    alt is the drawing (html, or a function making it) for if the picture won't load
+ *   failed(img)    → when one of these <img> won't load: the drawing to put in its place ('' for
+ *                    none; null when it isn't ours); the key counts as having no file until online
  *   data(key)      → the file as a data: address, once warm(key) has fetched it; else null
  *   warm(key)      → Promise of data(key) (null when it can't be had)
  *   warmAll(prefix, ms) → Promise, settled within ms: warms every key that starts with prefix
  *   cover(s), person(s, id), avatar(s, id), thing(s, id), picture(s, id) → keys
+ *   offline.status(story) → Promise<{ story, total, have, mb, busy }>: its own pictures on this device
+ *   offline.get(story, onProgress(have, total)) → Promise<{ total, have, failed, stopped }>
+ *   offline.stop(story), offline.remove(story) → Promise
+ *   offline.soon(story)  fetches the rest of a story's pictures in the background, once
  * The data: addresses are for drawings that embed a picture (an svg shown as an image
- * can't fetch anything itself): the photographs, and what the image editor opens. */
+ * can't fetch anything itself): the photographs, and what the image editor opens.
+ * Kept on this device: every picture shown is kept by the service worker (sw.js) in a cache
+ * of its own, which an update of the app leaves alone (an address names one version of a
+ * picture, so a copy never goes stale); the list is kept there too, so that with no
+ * connection the pictures still show. A story's whole set can be fetched at once. */
 (function (root) {
   'use strict';
 
   var KEY = /^[a-z0-9_-]+(\/[a-z0-9_-]+){0,2}$/, FILE = /^[a-z0-9_\/-]+\.(webp|png|jpg)\?[0-9a-f]{6,16}$/;
-  var files = {}, base = '', loadP = null, datas = {}, warming = {};
+  var files = {}, bytes = {}, base = '', loadP = null, datas = {}, warming = {};
+  var rev = {}, bad = {}, alts = {};   // address → key; pictures that would not load; the drawings in their place
+  var CACHE = 'cade-keepers-img-v1';   // must match sw.js
 
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
   function own(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
 
-  // { files: { key: 'key.webp?hash' } } → the entries that look right; anything else is left out
+  // { files: { key: 'key.webp?hash' }, bytes: { key: n } } → the entries that look right; anything else is left out
   function use(j) {
-    var f = {}, src = j && typeof j === 'object' && j.files && typeof j.files === 'object' ? j.files : {};
-    Object.keys(src).forEach(function (k) { if (KEY.test(k) && typeof src[k] === 'string' && FILE.test(src[k])) f[k] = src[k]; });
-    files = f;
+    var f = {}, n = {}, ok = j && typeof j === 'object', src = ok && j.files && typeof j.files === 'object' ? j.files : {};
+    var sz = ok && j.bytes && typeof j.bytes === 'object' ? j.bytes : {};
+    Object.keys(src).forEach(function (k) {
+      if (!KEY.test(k) || typeof src[k] !== 'string' || !FILE.test(src[k])) return;
+      f[k] = src[k];
+      if (typeof sz[k] === 'number' && sz[k] >= 0 && sz[k] < 5e7) n[k] = sz[k];
+    });
+    files = f; bytes = n; rev = {}; bad = {};
     return f;
   }
   function load(b, fetchFn) {
@@ -38,21 +56,42 @@
     base = String(b || '');
     var F = fetchFn || (root && root.fetch && root.fetch.bind(root));
     if (!F) { use(null); return (loadP = Promise.resolve(files)); }
-    var url = base + 'img/index.json';
+    var url = base + 'img/index.json', fresh = false;
     var json = function (r) { if (!r || !r.ok) throw new Error('HTTP ' + (r && r.status)); return r.json(); };
-    // fresh from the network when there is one (a new picture shows on the next visit), else this device's copy
-    loadP = F(url, { cache: 'no-store' }).then(json).then(null, function () { return F(url).then(json); })
-      .then(use, function () { return use(null); });
+    // fresh from the network when there is one (a new picture shows on the next visit), kept for
+    // when there is none; else the copy kept on this device, else whatever the browser has
+    loadP = F(url, { cache: 'no-store' }).then(function (r) {
+      var copy = r && r.ok && r.clone ? r.clone() : null;
+      return json(r).then(function (j) {
+        fresh = true;
+        if (copy) store().then(function (c) { return c.put(abs(url), copy); }).then(null, function () { /* not kept */ });
+        return j;
+      });
+    }).then(null, function () { return kept(url).then(json); }).then(null, function () { return F(url).then(json); })
+      .then(use, function () { return use(null); })
+      .then(function (f) { if (fresh) sweep(); return f; });
     return loadP;
   }
-  function has(k) { return own(files, k); }
+  function has(k) { return own(files, k) && !bad[k]; }
   function pick(keys) { for (var i = 0; i < keys.length; i++) if (keys[i] && has(keys[i])) return keys[i]; return null; }
   function url(k) { return has(k) ? base + 'img/' + files[k] : null; }
-  function tag(k, size, cls) {
+  // alt: the drawing (html, or a function that makes it) to put in its place if the picture won't load
+  function tag(k, size, cls, alt) {
     var u = url(k);
     if (!u) return '';
-    var s = Math.max(1, Math.round(+size || 40));
-    return '<img class="kp-img' + (cls ? ' ' + esc(cls) : '') + '" src="' + esc(u) + '" width="' + s + '" height="' + s + '" alt="" decoding="async" draggable="false">';
+    var s = Math.max(1, Math.round(+size || 40)), c = 'kp-img' + (cls ? ' ' + esc(cls) : '');
+    rev[u] = k;
+    if (alt != null) alts[k + '|' + s + '|' + c] = alt;
+    return '<img class="' + c + '" src="' + esc(u) + '" width="' + s + '" height="' + s + '" alt="" decoding="async" draggable="false">';
+  }
+  // a picture that would not load (no connection, and not on this device): drawn from now on,
+  // and → the drawing to put in its place ('' when there is none), or null if it isn't one of ours
+  function failed(el) {
+    var src = el && el.getAttribute && el.getAttribute('src'), k = src && own(rev, src) ? rev[src] : null;
+    if (!k) return null;
+    bad[k] = 1;
+    var a = alts[k + '|' + el.getAttribute('width') + '|' + el.getAttribute('class')];
+    try { return String((typeof a === 'function' ? a() : a) || ''); } catch (e) { return ''; }
   }
   function data(k) { return has(k) && own(datas, k) ? datas[k] : null; }
   function warm(k) {
@@ -78,15 +117,101 @@
     return Promise.race([all, new Promise(function (ok) { setTimeout(ok, ms || 4000); })]).then(function () { /* settled */ });
   }
 
+  // ---------------------------------------------------------------- kept on this device
+  function abs(u) { try { return new root.URL(u, root.location.href).href; } catch (e) { return u; } }
+  function store() {
+    try { if (root && root.caches) return Promise.resolve(root.caches.open(CACHE)); } catch (e) { /* fall through */ }
+    return Promise.reject(new Error('no cache storage'));
+  }
+  function kept(u) { return store().then(function (c) { return c.match(abs(u)); }).then(function (r) { if (!r) throw new Error('not kept'); return r; }); }
+  // copies of pictures the list no longer names (a picture made again) go
+  function sweep() {
+    var want = {}, dir = abs(base + 'img/');
+    want[abs(base + 'img/index.json')] = 1;
+    Object.keys(files).forEach(function (k) { want[abs(url(k))] = 1; });
+    store().then(function (c) {
+      return c.keys().then(function (rs) { rs.forEach(function (q) { if (q.url.indexOf(dir) === 0 && !want[q.url]) c['delete'](q); }); });
+    }).then(null, function () { /* ignore */ });
+  }
+  // what a story needs: its own pictures, the shared ones, and every cover (the library).
+  // Only its own are counted: the rest come along with whichever story is fetched first.
+  function setOf(story) {
+    if (!KEY.test(story) || story === 'shared') return [];
+    return Object.keys(files).filter(function (k) { return k.indexOf(story + '/') === 0 || k.indexOf('shared/') === 0 || /^[a-z0-9_-]+\/cover$/.test(k); });
+  }
+  function ownOf(story) { return setOf(story).filter(function (k) { return k.indexOf(story + '/') === 0 && k !== story + '/cover'; }); }
+  function haveOf(keys) {   // → Promise<{ total, have, missing }>
+    return store().then(function (c) { return c.keys(); }).then(function (rs) {
+      var got = {}; rs.forEach(function (q) { got[q.url] = 1; });
+      var missing = keys.filter(function (k) { return !got[abs(url(k))]; });
+      return { total: keys.length, have: keys.length - missing.length, missing: missing };
+    });
+  }
+  function mbOf(keys) { var n = 0; keys.forEach(function (k) { n += bytes[k] || 0; }); return Math.max(n ? 0.1 : 0, Math.round(n / 1e5) / 10); }
+  var jobs = {};
+  function status(story) {
+    var keys = ownOf(story), out = function (h) { return { story: story, total: keys.length, have: h ? h.have : 0, mb: mbOf(keys), busy: !!jobs[story] }; };
+    if (!keys.length) return Promise.resolve(out(null));
+    return haveOf(keys).then(out, function () { var o = out(null); o.unavailable = true; return o; });
+  }
+  // fetch what is missing, four at a time, straight into the cache (past the service worker)
+  function get(story, onProgress) {
+    if (jobs[story]) return jobs[story].done;
+    var job = jobs[story] = { stop: false, done: null }, F = root && root.fetch;
+    var tell = function (a, b) { try { if (onProgress) onProgress(a, b); } catch (e) { /* ignore */ } };
+    var mine = {};
+    ownOf(story).forEach(function (k) { mine[k] = 1; });
+    job.done = (F ? haveOf(setOf(story)) : Promise.reject(new Error('no fetch'))).then(function (h) {
+      var total = 0, have = 0, failed = 0, q = [];
+      Object.keys(mine).forEach(function (k) { total++; if (h.missing.indexOf(k) < 0) have++; });
+      h.missing.forEach(function (k) { if (mine[k]) q.push(k); else q.unshift(k); });   // the few shared ones first
+      tell(have, total);
+      return store().then(function (c) {
+        function next() {
+          if (job.stop || !q.length) return Promise.resolve();
+          var k = q.shift(), u = url(k);
+          return F.call(root, u, { cache: 'no-store' }).then(function (r) {
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            return c.put(abs(u), r);
+          }).then(function () { if (mine[k]) have++; }, function () { failed++; }).then(function () { tell(have, total); return next(); });
+        }
+        return Promise.all([next(), next(), next(), next()]).then(function () { return { total: total, have: have, failed: failed, stopped: job.stop }; });
+      });
+    });
+    var fin = function () { if (jobs[story] === job) delete jobs[story]; };
+    job.done.then(fin, fin);
+    return job.done;
+  }
+  function stop(story) { if (jobs[story]) jobs[story].stop = true; }
+  // its own pictures go (not the covers, nor what the stories share)
+  function remove(story) {
+    stop(story);
+    var keys = ownOf(story);
+    return store().then(function (c) { return Promise.all(keys.map(function (k) { return c['delete'](abs(url(k))); })); }).then(function () { /* done */ });
+  }
+  // the rest of a story's pictures, quietly, when it is opened with a connection to spare
+  var soonDone = {};
+  function soon(story) {
+    if (soonDone[story] || !setOf(story).length) return;
+    var nav = root && root.navigator, cn = nav && nav.connection;
+    if ((nav && nav.onLine === false) || (cn && cn.saveData)) return;
+    soonDone[story] = true;
+    setTimeout(function () { get(story).then(null, function () { soonDone[story] = false; }); }, 4000);
+  }
+
+  // with a connection again, every picture is worth another try
+  if (root && typeof root.addEventListener === 'function') root.addEventListener('online', function () { bad = {}; });
+
   var api = {
-    load: load, has: has, pick: pick, url: url, tag: tag, data: data, warm: warm, warmAll: warmAll,
+    load: load, has: has, pick: pick, url: url, tag: tag, failed: failed, data: data, warm: warm, warmAll: warmAll,
     cover: function (s) { return s + '/cover'; },
     person: function (s, id) { return s + '/people/' + id; },
     avatar: function (s, id) { return s + '/avatars/' + id + '-graphic'; },
     thing: function (s, id) { return s + '/things/' + id; },
     picture: function (s, id) { return s + '/pictures/' + id; },
+    offline: { status: status, get: get, stop: stop, remove: remove, soon: soon, CACHE: CACHE },
     // for tests: start over with this index
-    _reset: function (j, b) { loadP = null; datas = {}; warming = {}; base = b == null ? '' : b; use(j); }
+    _reset: function (j, b) { loadP = null; datas = {}; warming = {}; jobs = {}; soonDone = {}; alts = {}; base = b == null ? '' : b; use(j); }
   };
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (root) root.__KeepersImg = api;

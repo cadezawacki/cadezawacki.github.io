@@ -122,7 +122,7 @@ def convert(src, key):
 
 
 def index(keys):
-    files, stray = {}, []
+    files, sizes, stray = {}, {}, []
     for d, _, fs in os.walk(OUT):
         for fn in fs:
             if fn == 'index.json' or not fn.endswith('.webp'):
@@ -133,10 +133,13 @@ def index(keys):
                 stray.append(rel)
                 continue
             with open(os.path.join(d, fn), 'rb') as f:
-                files[key] = rel + '?' + hashlib.sha1(f.read()).hexdigest()[:10]
+                body = f.read()
+            files[key] = rel + '?' + hashlib.sha1(body).hexdigest()[:10]
+            sizes[key] = len(body)
     os.makedirs(OUT, exist_ok=True)
+    # bytes: what each file weighs, for the download sizes in the game's settings
     with open(os.path.join(OUT, 'index.json'), 'w', encoding='utf-8') as f:
-        json.dump({'files': dict(sorted(files.items()))}, f, indent=1)
+        json.dump({'files': dict(sorted(files.items())), 'bytes': dict(sorted(sizes.items()))}, f, indent=1)
         f.write('\n')
     return files, stray
 

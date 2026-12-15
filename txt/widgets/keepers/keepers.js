@@ -32,7 +32,7 @@
   var ICON = '🧤';
   var OPEN_KEY = 'cade-keepers-open';
   var PREF_KEY = 'cade-keepers-prefs';
-  var DEF = { music: 0.45, sfx: 0.7, speed: 'normal', size: 'm', cA: '#2a9d8f', cB: '#e05d5d', name: '', practice: '', keys: 'built', compass: 'on', full: 'on', narr: 'off', chars: 'off', own: 'off', voice: 'hd', narrator: 'm1', bg: 'off' };
+  var DEF = { music: 0.45, sfx: 0.7, speed: 'normal', size: 'm', cA: '#2a9d8f', cB: '#e05d5d', name: '', practice: '', keys: 'built', compass: 'on', full: 'on', narr: 'off', chars: 'off', own: 'off', voice: 'hd', narrator: 'm1', bg: 'off', faces: 'graphic' };
   var SPEEDS = { slow: 1.1, normal: 2.6, fast: 7, instant: 0 };   // characters per frame
   var SIZES = { s: 15, m: 16.5, l: 18.5, xl: 21 };
   var esc = function (s) { return Cade.escapeHtml(String(s == null ? '' : s)); };
@@ -114,7 +114,11 @@
       storyP[id] = libs().then(function () {
         var world = window.__KeepersWorlds && window.__KeepersWorlds[id] ? null : addScript(BASE + 'keepers-world-' + id + '.js').then(null, function () { return null; });
         // the photographs and postcards that have been painted come with the story (the rest come as they're shown)
-        var pics = imgs().then(function () { var I = Img(); return I && I.warmAll(id + '/pictures/', 3000); });
+        var pics = imgs().then(function () {
+          var I = Img();
+          if (I && I.offline) I.offline.soon(id);   // and the rest of its pictures, quietly, for playing offline later
+          return I && I.warmAll(id + '/pictures/', 3000);
+        });
         return Promise.all([have ? null : addScript(BASE + info.file), loadArt(id), world, pics]);
       }).then(function () {
         var S = window.__KeepersStories && window.__KeepersStories[id];
@@ -134,10 +138,9 @@
     return '<span class="kp-pick-meta">' + (x.players ? playersChip(x) : '') + icon('clock', 12) + ' ' + esc(x.length) + '<span class="kp-dot-sep"></span><span class="kp-level" title="Difficulty ' + lv + ' of 5">' + dots + '</span> ' + esc(LEVELS[lv]) + '</span>';
   }
   function storyArt(info, size) {
-    var A = Art(), a = info && info.art, I = Img(), cover = info && I && I.tag(I.cover(info.id), size, 'kp-img-cover');
-    if (cover) return cover;
-    if (!A || !a) return '';
-    return a.portrait ? A.portrait(a.portrait, { size: size, set: info.id }) : A.item(a.item, { size: size, set: info.id });
+    var A = Art(), a = info && info.art, I = Img();
+    var drawn = function () { return !A || !a ? '' : a.portrait ? A.portrait(a.portrait, { size: size, set: info.id }) : A.item(a.item, { size: size, set: info.id }); };
+    return (info && I && I.tag(I.cover(info.id), size, 'kp-img-cover', drawn)) || drawn();
   }
   var libP = null;
   function addScript(src) {
@@ -268,6 +271,7 @@
     if (o.narr !== 'on') o.narr = 'off';
     if (o.chars !== 'on') o.chars = 'off';
     if (o.bg !== 'on') o.bg = 'off';
+    if (o.faces !== 'photo') o.faces = 'graphic';
     if (o.voice !== 'device') o.voice = 'hd';
     if (!/^[mf][12]$/.test(o.narrator)) o.narrator = DEF.narrator;
     o.music = Math.max(0, Math.min(1, +o.music || 0));
@@ -458,6 +462,13 @@
   // ---------------------------------------------------------------- the full-page shell
   var L = null;   // { el, screen, offs }
   var G = null;   // the open game (Play)
+  // A picture that won't load (no connection, and not on this device): its drawing instead.
+  function onImgError(ev) {
+    var t = ev.target, I = Img();
+    if (!I || !I.failed || !t || t.tagName !== 'IMG' || !t.classList.contains('kp-img') || !t.parentNode) return;
+    var alt = I.failed(t);
+    if (alt != null) t.outerHTML = alt;
+  }
   function shell() {
     if (L && L.el && L.el.isConnected) return L;
     var el = h('div', 'kp');
@@ -465,6 +476,7 @@
     el.setAttribute('aria-label', NAME);
     document.body.appendChild(el);
     L = { el: el, screen: null, offs: [] };
+    el.addEventListener('error', onImgError, true);
     document.documentElement.classList.add('kp-open');
     applyPrefs();
     // iOS: keep the page above the keyboard.
@@ -656,8 +668,8 @@
         '<div class="kp-field"><span class="kp-micro">Character voices</span>' + seg('chars', [['off', 'Off'], ['on', 'On']]) + '</div>' +
         '<div class="kp-field"><span class="kp-micro">Your own lines, read on request</span>' + seg('own', [['off', 'Off'], ['on', 'On']]) + '</div>' +
         '<div class="kp-field"><span class="kp-micro">Narrator’s voice</span>' + seg('narrator', NV.map(function (n) { return [n.id, n.label]; })) + '</div>' +
-        (vo.hd().supported ? '<div class="kp-field"><span class="kp-micro">Voices</span>' + seg('voice', [['hd', 'HD'], ['device', 'This device’s']]) + '<div class="kp-vo-hd" hidden></div></div>' : '') +
-        (vo.offline && window.caches ? '<div class="kp-field"><span class="kp-micro">Recorded voices offline</span><div class="kp-off"></div></div>' : '') : '') +
+        (vo.hd().supported ? '<div class="kp-field"><span class="kp-micro">Voices</span>' + seg('voice', [['hd', 'HD'], ['device', 'This device’s']]) + '<div class="kp-vo-hd" hidden></div></div>' : '') : '') +
+      (window.caches && ((Img() && Img().offline) || (vo && vo.offline)) ? '<div class="kp-field"><span class="kp-micro">Pictures and voices offline</span><div class="kp-off"></div></div>' : '') +
       '<div class="kp-field"><span class="kp-micro">Text speed</span>' + seg('speed', [['slow', 'Slow'], ['normal', 'Normal'], ['fast', 'Fast'], ['instant', 'Instant']]) + '</div>' +
       '<div class="kp-field"><span class="kp-micro">Text size</span>' + seg('size', [['s', 'S'], ['m', 'M'], ['l', 'L'], ['xl', 'XL']]) + '</div>' +
       '<div class="kp-field"><span class="kp-micro">Typing on a phone</span>' + seg('keys', [['built', 'Built-in keys'], ['phone', 'Phone’s keyboard']]) +
@@ -665,6 +677,7 @@
       (fsCan() ? '<div class="kp-field"><span class="kp-micro">Full screen on a phone</span>' + seg('full', [['on', 'On'], ['off', 'Off']]) + '</div>' : '') +
       '<div class="kp-field"><span class="kp-micro">Compass</span>' + seg('compass', [['on', 'Show'], ['off', 'Hide']]) +
       '</div>' +
+      '<div class="kp-field"><span class="kp-micro">Faces in the chat</span>' + seg('faces', [['graphic', 'Graphic'], ['photo', 'Photo']]) + '</div>' +
       '<div class="kp-field"><span class="kp-micro">String colors on the case board</span><div class="kp-colors">' +
       '<label><input type="color" data-k="cA" value="' + p.cA + '"> Player one</label>' +
       '<label><input type="color" data-k="cB" value="' + p.cB + '"> Player two</label>' +
@@ -696,41 +709,69 @@
       }
       if (a === 'save-name' && G) { var v = body.querySelector('[data-a="name"]').value; G.rename(v); setPref('name', v.trim().slice(0, 24)); closeSheet(); }
     });
-    // Recorded voices, a story at a time: fetched whole so the story can be played with no connection.
+    // A story's pictures and its recorded voices, fetched whole so it can be played with no connection.
     var offBox = body.querySelector('.kp-off'), offNow = {};
+    var IMO = Img() && Img().offline, VOO = VO && VO.offline;
+    function offParts(id) {   // where a story's things are kept: its pictures; its voices, when it has them
+      var ps = [];
+      if (IMO) ps.push(IMO);
+      if (VOO && VOO.stories().indexOf(id) >= 0) ps.push(VOO);
+      return ps;
+    }
+    function offStatus(id) {
+      return Promise.all(offParts(id).map(function (p) { return p.status(id); })).then(function (rs) {
+        var x = { story: id, have: 0, total: 0, mb: 0, offline: false };
+        rs.forEach(function (r) { x.have += r.have || 0; x.total += r.total || 0; x.mb += r.mb || 0; if (r.offline || r.unavailable) x.offline = true; });
+        x.mb = Math.round(x.mb * 10) / 10;
+        return x;
+      });
+    }
     function offRow(x) {
       var info = storyInfo(x.story) || { title: x.story }, run = offNow[x.story], have = run ? run.have : x.have, total = run ? run.total : x.total;
-      var all = total > 0 && have >= total, pc = total ? Math.round(100 * have / total) : 0;
+      var all = total > 0 && have >= total && !x.offline, pc = total ? Math.round(100 * have / total) : 0;
       var right = run ? '<div class="kp-vo-bar"><i style="width:' + pc + '%"></i></div><button type="button" class="kp-btn is-sm is-ghost" data-a="off-stop" data-v="' + esc(x.story) + '">Stop</button>'
         : all ? '<span class="kp-off-ok">' + icon('check', 14) + ' On this device</span><button type="button" class="kp-btn is-sm is-ghost" data-a="off-del" data-v="' + esc(x.story) + '">Remove</button>'
         : '<button type="button" class="kp-btn is-sm" data-a="off-get" data-v="' + esc(x.story) + '"' + (x.offline && !total ? ' disabled' : '') + '>' + icon('down', 14) + ' ' + (have ? 'Finish' : 'Download') + ' · ' + x.mb + ' MB</button>';
       return '<div class="kp-off-row" data-s="' + esc(x.story) + '"><span class="kp-off-t">' + esc(info.title) + (run || (have && !all) ? '<span class="kp-muted kp-small"> ' + have + ' of ' + total + '</span>' : '') + '</span>' + right + '</div>';
     }
     function offPaint() {
-      if (!offBox || !VO || !VO.offline) return;
-      Promise.all(VO.offline.stories().map(function (id) { return VO.offline.status(id); })).then(function (rows) {
+      if (!offBox || (!IMO && !VOO)) return;
+      var ids = LIBRARY.map(function (x) { return x.id; }).filter(function (id) { return offParts(id).length; });
+      imgs().then(function () { return Promise.all(ids.map(offStatus)); }).then(function (rows) {
         if (!offBox.isConnected) return;
         offBox._rows = rows;
         offBox.innerHTML = rows.map(offRow).join('');
       });
     }
+    // a story's own scripts, through the service worker, which keeps them: playable offline unopened
+    function offCode(id) {
+      var info = storyInfo(id);
+      if (!info || !window.fetch) return;
+      [info.file, info.artFile, 'keepers-world-' + id + '.js'].forEach(function (f) { if (f) window.fetch(BASE + f).then(null, function () { /* the pictures and voices say so */ }); });
+    }
     function offAct(a, id) {
-      if (!VO || !VO.offline || !id) return;
-      if (a === 'off-stop') { VO.offline.stop(id); return; }
-      if (a === 'off-del') { VO.offline.remove(id).then(offPaint, offPaint); return; }
-      offNow[id] = { have: 0, total: 0 };
-      var tick = function (have, total) {
+      var ps = id ? offParts(id) : [];
+      if (!ps.length) return;
+      if (a === 'off-stop') { ps.forEach(function (p) { p.stop(id); }); return; }
+      if (a === 'off-del') { Promise.all(ps.map(function (p) { return p.remove(id); })).then(offPaint, offPaint); return; }
+      offCode(id);
+      var prog = ps.map(function () { return [0, 0]; });
+      var tick = function () {
+        var have = 0, total = 0;
+        prog.forEach(function (q) { have += q[0]; total += q[1]; });
         offNow[id] = { have: have, total: total };
         var row = offBox && offBox.isConnected ? offBox.querySelector('[data-s="' + id + '"]') : null, x = (offBox._rows || []).filter(function (r) { return r.story === id; })[0];
         if (row && x) row.outerHTML = offRow(x);
       };
-      tick(0, 0);
-      VO.offline.get(id, tick).then(function (r) {
+      tick();
+      Promise.all(ps.map(function (p, i) { return p.get(id, function (have, total) { prog[i] = [have, total]; tick(); }); })).then(function (rs) {
         delete offNow[id];
-        if (r && r.failed) toast(r.failed + ' recordings could not be fetched. Try again when the connection is better.', 'error');
-        else if (r && !r.stopped) toast('Ready to play offline.');
+        var failed = 0, stopped = false;
+        rs.forEach(function (r) { failed += (r && r.failed) || 0; stopped = stopped || !!(r && r.stopped); });
+        if (failed) toast(failed + ' files could not be fetched. Try again when the connection is better.', 'error');
+        else if (!stopped) toast('Ready to play offline.');
         offPaint();
-      }, function () { delete offNow[id]; toast('The recordings could not be fetched.', 'error'); offPaint(); });
+      }, function () { delete offNow[id]; toast('The story could not be fetched.', 'error'); offPaint(); });
     }
     openSheet({ title: 'Settings', body: body });
     voPaint();
@@ -1040,30 +1081,38 @@
     var SET = story.id;
     // ---- the pictures made for this story (keepers-img.js), else the drawings
     var I = Img();
-    // a person in the chat: their graphic portrait, else their drawing; the stranger for anyone without one
+    // a person's face, small (the chat, the suspects, the end): graphic or photo as the player
+    // chose in Settings, the other one if it is missing, else the drawing
+    function faceKey(set, npcId) {
+      var g = I.avatar(set, npcId), ph = I.person(set, npcId);
+      return I.pick(prefs().faces === 'photo' ? [ph, g] : [g, ph]);
+    }
     function faceArt(npcId, size) {
       var n = story.npcs[npcId], art = (n && n.art) || npcId;
+      var own = A && (A.hasPortrait ? A.hasPortrait(art, SET) : A.portraits.indexOf(art) >= 0);
+      var drawn = function () { return !A ? '' : A.portrait(own ? art : 'stranger', { size: size, set: SET }); };
       if (I) {
         var big = I.pick([I.person(SET, npcId), I.avatar(SET, npcId)]);
         if (big) I.warm(big);   // for the image editor
-        var t = I.tag(I.avatar(SET, npcId), size, 'kp-img-face');
+        var t = I.tag(faceKey(SET, npcId), size, 'kp-img-face', drawn);
         if (t) return t;
       }
       if (!A) return '';
-      if (A.hasPortrait ? A.hasPortrait(art, SET) : A.portraits.indexOf(art) >= 0) return A.portrait(art, { size: size, set: SET });
-      return (I && I.tag(I.avatar('shared', 'stranger'), size, 'kp-img-face')) || A.portrait('stranger', { size: size, set: SET });
+      if (own) return drawn();
+      return (I && I.tag(faceKey('shared', 'stranger'), size, 'kp-img-face', drawn)) || drawn();
     }
     // a thing of the story: painted, else its drawing
     function thingArt(id, size) {
-      var it = story.items[id], k = I && I.thing(SET, id), t = k && I.tag(k, size, 'kp-img-thing');
+      var it = story.items[id], drawn = function () { return A ? A.item((it && it.art) || 'box', { size: size, set: SET }) : ''; };
+      var k = I && I.thing(SET, id), t = k && I.tag(k, size, 'kp-img-thing', drawn);
       if (t) { I.warm(k); return t; }
-      return A ? A.item((it && it.art) || 'box', { size: size, set: SET }) : '';
+      return drawn();
     }
     // the end: the story's own choice of face (an npc, or the art of one)
     function endFace(who, size) {
       var id = story.npcs[who] ? who : Object.keys(story.npcs).filter(function (k) { return story.npcs[k].art === who; })[0];
-      var t = I && id && I.tag(I.avatar(SET, id), size, 'kp-img-face');
-      return t || (A ? A.portrait(who, { size: size, set: SET }) : '');
+      var drawn = function () { return A ? A.portrait(who, { size: size, set: SET }) : ''; };
+      return (I && id && I.tag(faceKey(SET, id), size, 'kp-img-face', drawn)) || drawn();
     }
     // the thing a drawing is of (a clue's icon is the art of a thing), for its painted picture
     function thingFor(art) {
@@ -1117,7 +1166,7 @@
       log: $('.kp-log'), chips: $('.kp-chips'), ref: $('.kp-ref'), refBtn: $('.kp-ref-btn'), form: $('.kp-cmd'), input: $('.kp-in'), sugg: $('.kp-sugg'),
       side: $('.kp-side'), pane: $('.kp-pane'), tabs: $('.kp-tabs'), nav: $('.kp-nav'), banners: $('.kp-banners'),
       ch: $('.kp-ch'), rn: $('.kp-rn'), wx: $('.kp-wx'), mate: $('.kp-mate'), net: $('.kp-net'), toasts: $('.kp-toasts'),
-      kbd: $('.kp-kbd'), compass: $('.kp-compass'), below: $('.kp-below')
+      kbd: $('.kp-kbd'), compass: $('.kp-compass'), below: $('.kp-below'), faces: prefs().faces
     };
     ui.log.innerHTML = '<div class="kp-m kp-sys kp-wait-msg">' + esc(U('finding', 'Opening the story…')) + '</div>';
     L.onFit = function () { if (!st.free) follow(true); };
@@ -1449,7 +1498,14 @@
     }
     function face(npcId, size) {
       var f = faceArt(npcId, size || 40);
-      return f ? '<span class="kp-face">' + f + '</span>' : '';
+      return f ? '<span class="kp-face" data-npc="' + esc(npcId) + '" data-size="' + (size || 40) + '">' + f + '</span>' : '';
+    }
+    // the faces already shown, after the player switches between graphic and photo
+    function refaces() {
+      el.querySelectorAll('.kp-face[data-npc]').forEach(function (f) {
+        var id = f.getAttribute('data-npc');
+        if (story.npcs[id]) f.innerHTML = faceArt(id, +f.getAttribute('data-size') || 40);
+      });
     }
     function msgEl(m) {
       var d, k = m.k;
@@ -2469,6 +2525,7 @@
         state: function () { return S(); },
         names: function () { return { A: nameOf('A'), B: nameOf('B') }; },
         colors: function () { var pr = prefs(); return { A: pr.cA, B: pr.cB }; },
+        faces: function () { return prefs().faces; },
         send: send,
         sfx: function (n) { sfx(n); },
         canAccuse: function () { var s = S(), acc = story.accuse; return !!(acc && !s.ended && !s.accuse[pl] && (!acc.if || game.cond(pl, acc.if))); },
@@ -2912,6 +2969,7 @@
       rename: function (v) { v = String(v || '').replace(/\s+/g, ' ').trim().slice(0, 24); if (v) send({ type: 'name', name: v }); },
       voQuiet: function () { saying(null); },
       prefsChanged: function () {
+        if (ui.faces !== prefs().faces) { ui.faces = prefs().faces; refaces(); }
         el.classList.toggle('is-narr', prefs().narr === 'on');
         el.classList.toggle('is-chars', prefs().chars === 'on');
         el.classList.toggle('is-own', prefs().own === 'on');
