@@ -60,8 +60,16 @@ function linesOf(id, opts) {
       if (bot && bot.player === O && t.indexOf(STAND[X]) < 0) put(who, t.split(STAND[O]).join(bot.name), from);
     });
   }
+  // What is written on a thing, in a hand the story knows, is read in that writer's voice
+  // (once you have heard them speak): the words written, as the game reads them.
+  function doc(text, d, from) {
+    if (!d || !d.hand || !npcs[d.hand]) return;
+    var body = KV.docParts(text, d).body;
+    if (KV.clean(body)) add(d.hand, body, from + '-doc');
+  }
   // `g`: the game a message came out of, whose players have names
   function msg(m, from, g, to) {
+    if (m.k === 'narr' && m.doc) doc(m.text, m.doc, from);
     var l = KV.lineOf(m, npcs);
     if (!l) return;
     if (g && (m.to === 'A' || m.to === 'B')) {
@@ -136,6 +144,13 @@ function linesOf(id, opts) {
     each(r.exits, function (x) { if (x && typeof x === 'object') rules(x.fail, false); });
     each(r.verbs, function (v) { rules(v, false); });
   });
+  // the writing on things, wherever their text has some
+  function writing(e, v) {
+    if (typeof v === 'string') doc(v, E.docOf(STORY, e, v), 'story');
+    else if (v && typeof v === 'object') Object.keys(v).forEach(function (k) { writing(e, v[k]); });
+  }
+  each(STORY.items, function (it) { writing(it, it); });
+  each(STORY.features, function (f) { writing(f, f); });
   each(STORY.items, function (it) { rules(it.desc, false); rules(it.take, false); rules(it.keep, false); each(it.verbs, function (v) { rules(v, false); }); each(it.combine, function (v) { rules(v, false); }); });
   each(STORY.features, function (f) { rules(f.desc, false); each(f.verbs, function (v) { rules(v, false); }); });
   each(npcs, function (n, nid) {
@@ -223,6 +238,10 @@ function linesOf(id, opts) {
   return finish();
 
   function finish() {
+    // writing in the hand of somebody you never hear is only ever read by the narrator
+    var talks = {};
+    out.forEach(function (l) { if (l.who && l.from.some(function (f) { return !/-doc$/.test(f); })) talks[l.who] = 1; });
+    out.forEach(function (l, k) { if (l.who && !talks[l.who]) out.delete(k); });
     var list = Array.from(out.values());
     list.named = Array.from(named.values());
     return list;

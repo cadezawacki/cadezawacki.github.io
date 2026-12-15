@@ -429,8 +429,18 @@
   function docOf(st, e, text) {
     if (!e || e.doc === false) return null;
     var t = String(text), d = null, m = /:[ \t]*\n+/.exec(t);
-    if (m && /\S/.test(t.slice(m.index + m[0].length))) d = { pre: m.index + 1, at: m.index + m[0].length, end: t.length, post: t.length };
-    else {
+    if (m && /\S/.test(t.slice(m.index + m[0].length))) {
+      d = { pre: m.index + 1, at: m.index + m[0].length, end: t.length, post: t.length };
+      // it ends sooner where the telling takes up again: after its closing quote, if it is
+      // quoted, or before a line of prose that leads into something else ("And at the bottom,
+      // underlined twice: …")
+      var rest = t.slice(d.at), cq = /^“[^“”]*(?:“[^“”]*”[^“”]*)*”(?=[ \t]*\n+\s*\S)/.exec(rest);
+      if (cq) { d.end = d.at + cq[0].length; d.post = d.end; }
+      else {
+        var lm, LINE = /\n[ \t]*([A-Z][^\n:“”]*):[ \t]*(?:“|\n|$)/g;
+        while ((lm = LINE.exec(rest))) if ((lm[1].match(/\b[a-z]{2,}\b/g) || []).length >= 3) { d.end = d.at + lm.index; d.post = d.end + 1; break; }
+      }
+    } else {
       var q = /(:\s*|\b(?:reads?|written|scrawled|printed|typed|inscribed)\b[^“\n]{0,30}?)“([^”]{12,})”/.exec(t);
       if (!q) return null;
       var o = q.index + q[1].length;

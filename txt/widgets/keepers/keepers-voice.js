@@ -164,6 +164,15 @@
   // ear. A few words in brackets inside a sentence are part of it, and stay.
   var ASIDE = /(^|[.!?…:;—–]["”’'*]*\s+|\n\s*)(?:\([^()]*[.!?…]["”’'*]*\)(?=\s|$)\s*)+/g;
   // What's written, as it should be said: no asides, no emphasis marks, no layout.
+  // A piece of writing in a message (the engine's doc: { pre, at, end, post }), as its three
+  // parts: the lead-in, the words written (without quotes that wrap the whole), what follows.
+  function docParts(text, d) {
+    var t = String(text == null ? '' : text);
+    if (!d) return { lead: t, body: '', after: '' };
+    var body = t.slice(d.at, d.end).replace(/^\s+|\s+$/g, '');
+    var q = /^“([^“”]*(?:“[^“”]*”[^“”]*)*)”$/.exec(body);   // in quotes from end to end: the quotes go
+    return { lead: t.slice(0, d.pre).replace(/\s+$/, ''), body: q ? q[1] : body, after: t.slice(d.post).replace(/^[\s”]+/, '') };
+  }
   function clean(t) {
     return String(t == null ? '' : t)
       .replace(ASIDE, '$1')
@@ -645,7 +654,7 @@
     };
   }
 
-  var api = { create: create, cast: cast, FILES: FILES, clean: clean, split: split, level: level, NARRATORS: NARRATORS, CAST: CAST, SPEAKERS: SPEAKERS, KIND: KIND, REC: REC, key: key, lineOf: lineOf, unname: unname };
+  var api = { create: create, cast: cast, FILES: FILES, clean: clean, split: split, level: level, NARRATORS: NARRATORS, CAST: CAST, SPEAKERS: SPEAKERS, KIND: KIND, REC: REC, key: key, lineOf: lineOf, unname: unname, docParts: docParts };
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (root) root.__KeepersVoice = api;
 })(typeof window !== 'undefined' ? window : null);

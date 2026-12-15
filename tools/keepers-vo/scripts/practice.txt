@@ -638,3 +638,25 @@ Now your partner asks him again. [dry, amused] He knows he’s been caught.
 
 === 0pg4f7h1lded8r narrator
 [warm narration, gently comic] Mabel cuts the first slice, thick as a doorstep, and presents it to Gus with great ceremony. [quoting, grand] “For services to cake,” [warm narration] she says, [quoting, grand] “and to dogs.” [warm, fond] Gus goes pink to the ears and eats it in four bites. [contented, dry twinkle] Then everybody has some, and nobody says anything for a while, because the cake is extremely good.
+
+# What is written on things, read in the writer’s own voice once you have heard them speak.
+
+=== 0qsjufp1r3yibb mabel
+[reading her own sign aloud, warm, brisk schoolteacher] THE LAMPLIGHT RULES. [short pause]
+{1.|One.} Two heads are better than one.
+{2.|Two.} Say what you see.
+{3.|Three.} Stuck? Ask for a hint. [kindly] There’s no shame in it.
+{4.|Four.} [a twinkle] Cake at ten o’clock sharp.
+
+=== 0p3y1xi19v4j5e mabel
+[reading her own sign aloud, warm, welcoming] WELCOME, PARTNERS. [short pause] [brisk schoolteacher] THE LAMPLIGHT RULES. [short pause]
+{1.|One.} Two heads are better than one.
+{2.|Two.} Say what you see.
+{3.|Three.} Stuck? Ask for a hint. [kindly] There’s no shame in it.
+{4.|Four.} [a twinkle] Cake at ten o’clock sharp.
+
+=== 1eb09sl0rzlvg3 gus
+[gruff, slow, reading his own rota aloud, deadpan] {8.00|Eight o’clock} — LOCK STREET DOOR.
+{9.00|Nine o’clock} — WALK BISCUIT.
+{9.40|Nine forty} — KITCHENETTE. [lowered, very serious] URGENT CAKE BUSINESS.
+{10.00|Ten o’clock} — [a reluctant, fond grumble] CAKE!!! [dry] {(Mabel)|Signed, Mabel.}

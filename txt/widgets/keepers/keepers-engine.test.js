@@ -433,5 +433,20 @@ ok(so.ev({ type: 'accuse', who: 'x', how: 'y', why: 'z' }) === true && so.saw(/Y
 ok(so.ev({ type: 'choose', choice: 'burn' }) === true && so.g.state.flags['chose:burn'] && so.g.state.ended, 'one choice closes the case');
 ok(!so.g.state.p.B.joined, 'nobody else ever joined');
 
+// ------------------------------------------------------------------ writing on things
+// what is written on a thing is marked as writing, and ends where the telling takes up again
+var DS = { npcs: { gus: { name: 'Gus' } } }, it = { name: 'rota' };
+function writing(t) { var d = E.docOf(DS, it, t); return d && t.slice(d.at, d.end); }
+var rota = 'The night rota, in Gus’s careful capitals:\nMON — GUS\nTUE — GUS\nAnd at the bottom, underlined twice:\n“NOBODY TOUCHES THE CAKE.”';
+ok(writing(rota) === 'MON — GUS\nTUE — GUS', 'a line of prose that leads into more ends the writing: ' + JSON.stringify(writing(rota)));
+ok(E.docOf(DS, it, rota).hand === 'gus', 'the hand is the writer’s');
+var log = 'Rune’s log, in his square hand:\n“0300 — sent. 0310 — a boat.”\nAfter that, nothing.';
+ok(writing(log) === '“0300 — sent. 0310 — a boat.”', 'a quoted writing ends at its closing quote: ' + JSON.stringify(writing(log)));
+var plain = 'A card in green ink:\nRULE ONE: be kind.\nRULE TWO: be quick.';
+ok(writing(plain) === 'RULE ONE: be kind.\nRULE TWO: be quick.', 'short labels inside the writing are part of it: ' + JSON.stringify(writing(plain)));
+ok(writing('The label reads “FOR THE NEW PARTNERS — WITH LOVE”.') === 'FOR THE NEW PARTNERS — WITH LOVE', 'a quoted label is writing');
+ok(E.docOf(DS, it, 'Gus says: “Hello there, both of you.”') === null, 'somebody talking is not writing');
+ok(E.docOf(DS, { doc: false }, rota) === null, 'a thing can say it has no writing');
+
 console.log((failures ? 'FAILED ' + failures + ' of ' : 'keepers-engine: ok — ') + checks + ' checks');
 process.exit(failures ? 1 : 0);

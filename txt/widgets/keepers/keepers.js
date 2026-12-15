@@ -1097,22 +1097,18 @@
       if (l) VO.say(l.who, l.text, voNames());
     }
     // A piece of writing, as its three parts: the lead-in, the words written, what follows.
-    function docParts(m) {
-      var t = m.text, d = m.doc;
-      var body = t.slice(d.at, d.end).replace(/^\s+|\s+$/g, '');
-      var q = /^“([^“”]*(?:“[^“”]*”[^“”]*)*)”$/.exec(body);   // in quotes from end to end: the quotes go
-      return { lead: t.slice(0, d.pre).replace(/\s+$/, ''), body: q ? q[1] : body, after: t.slice(d.post).replace(/^[\s”]+/, '') };
-    }
-    // Who reads it: the narrator, but the words written in the writer's own voice when you have
-    // heard that voice before this (somebody you've never heard keeps the narrator's).
+    function docParts(m) { var KV = window.__KeepersVoice; return KV && KV.docParts && m.doc ? KV.docParts(m.text, m.doc) : { lead: m.text, body: '', after: '' }; }
+    // What is read aloud of it is the writing itself (the thing it is on is there to read on the
+    // page): in the writer's own voice when you have heard that voice before this and people's
+    // voices are on, otherwise the narrator's.
     function docLines(m, mi) {
-      var p = docParts(m), who = m.doc.hand && story.npcs[m.doc.hand] ? m.doc.hand : null;
+      var p = docParts(m), who = m.doc.hand && story.npcs[m.doc.hand] && prefs().chars === 'on' ? m.doc.hand : null;
       if (who) {
         var msgs = game.msgsFor(pl), met = false;
         for (var i = 0; i < Math.min(mi, msgs.length); i++) if (msgs[i].k === 'npc' && msgs[i].npc === who) { met = true; break; }
         if (!met) who = null;
       }
-      return [{ who: null, text: p.lead }, { who: who, text: p.body }, { who: null, text: p.after }].filter(function (l) { return aloud(l.text); });
+      return [{ who: who, text: p.body }].filter(function (l) { return aloud(l.text); });
     }
     // the players' names, for a recorded line that has one in it
     function voNames() { return { me: nameOf(pl), them: nameOf(them) }; }
@@ -1408,9 +1404,9 @@
           return { el: h('div', 'kp-m kp-room', esc(m.text)) };
         case 'narr':
           d = h('div', 'kp-m kp-narr' + (m.clue ? ' is-clue' : ''));
-          if (m.doc) {
+          var dp = m.doc ? docParts(m) : null;
+          if (dp && dp.body) {
             // what is written on a thing, on its own slip of paper (or board, or brass)
-            var dp = docParts(m);
             d.classList.add('is-doc');
             d.innerHTML = (dp.lead ? '<span class="kp-doc-lead"></span>' : '') + '<div class="kp-doc is-' + esc(m.doc.look || 'hand') + '"><div class="kp-doc-t"></div>' + sayBtn('doc') + '</div>' + (dp.after ? '<span class="kp-doc-after"></span>' : '') + picBtn(m.of);
             var parts = [];

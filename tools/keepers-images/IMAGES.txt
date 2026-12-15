@@ -1,0 +1,263 @@
+THE KEEPERS OF FORGOTTEN THINGS — IMAGES
+229 images: 8 covers, 68 people, 146 things, 7 pictures
+
+Style for all of them: a hand-painted storybook illustration, ink line and soft watercolor or gouache, muted period colors,
+gentle light from one side; grounded and a little melancholy, never cartoonish or glossy. No words or lettering in a
+picture unless its line asks for them, no borders, no signatures. Every story keeps its own era and palette (under its heading).
+
+  Covers    <story>/cover.png               1024×1024, a scene for the story’s card in the library
+  People    <story>/people/<id>.png         1024×1024, head and shoulders, three-quarter view, plain soft background
+  Things    <story>/things/<id>.png         1024×1024, the object alone, seen a little from above, transparent background
+  Pictures  <story>/pictures/<id>.png       1440×1080, an old photograph or painted postcard seen flat; the game paints
+                                            the hidden line onto the plain area named in its line, so keep that area
+                                            even in tone and free of detail
+  shared/people/stranger.png                1024×1024, somebody you haven’t met yet: a figure in shadow, face unseen
+
+== Practice Night — cozy detective office on a rainy evening, mid-century; warm lamplight, green and cream
+practice/cover.png — The Lamplight Office on a rainy evening: a small shopfront office with warm-lit windows, a green umbrella dripping by the door, an old brass lantern glowing on the step.
+practice/people/mabel.png — Mabel, who runs the Lamplight Office: A small, square woman of seventy in a cardigan with every pocket full, her reading glasses pushed up into a cloud of white hair. She has trained more partners than she can count, and still remembers all their names.
+practice/people/gus.png — Gus, the night porter: A big, slow, gentle man in a porter’s gray coat with brass buttons, his cap pushed back, and a mustache like a scrubbing brush. He keeps his hands folded in his lap, cuffs out of sight.
+practice/people/biscuit.png — Biscuit, the office dog: A large, patient, sand-colored dog of no particular kind, with a gray muzzle and eyebrows that do a great deal of work.
+practice/things/umbrella.png — green umbrella: A big green umbrella with a duck’s-head handle, dripping steadily onto everything. A paper tag on the strap: FOUND ON THE NUMBER 9 TRAM — TUESDAY.
+practice/things/card.png — rules card: A small card of rules, handwritten in green ink.
+practice/things/postcard.png — postcard: A holiday postcard of a mountain with a goat on it, addressed in purple ink to the Lamplight Office.
+practice/things/parcel.png — brown parcel: A brown-paper parcel the size of a loaf, tied with string that has mostly given up. The label, in green ink: FOR THE NEW PARTNERS — WITH LOVE, M.
+practice/things/note.png — welcome note: Mabel’s handwriting again, in green ink, on paper that smells of lemons.
+practice/things/plate.png — blue plate: Mabel’s good blue plate, with a willow pattern round the rim. Not a slice of cake left on it — just a scatter of crumbs, and a glitter of yellow lemon sugar.
+practice/things/rota.png — night rota: The night rota, in Gus’s careful capitals.
+practice/things/cake.png — lemon cake: Three layers of lemon drizzle — perfect, entire, untouched — crusted with yellow sugar. Propped against it, a note in Gus’s capitals: SAFE FROM BISCUIT. AND BISCUIT SAFE FROM THE YARD. — G.
+
+== The Keepers of Forgotten Things — a storybook village that is on no map, early 1900s; misty, mossy stone, warm windows
+ambry/cover.png — A misty village of crooked roofs around a tall clock tower at dawn; in the foreground, a single lost gray glove on a wet cobbled step.
+ambry/people/beatrix.png — Beatrix, the Mayor · Keeper of Promises Made in Passing: A tall old woman with silver hair swept up into a bun, round spectacles on a chain, and a chain of office with a medallion shaped like a knot.
+ambry/people/ansel.png — Ansel, Keeper of Things Found in Secondhand Books: A thin, elderly man with white tufts of hair, half-moon spectacles and a cardigan with a pencil in every pocket. He holds every book as if it might still have something to tell him.
+ambry/people/ida.png — Ida, Keeper of Single Gloves: A neat woman with a dark bob and a long gray wool coat buttoned to the chin. She has a soft, tired, careful face, and she never stops wearing gloves — today a black leather left glove and a gray wool right one.
+ambry/people/margit.png — Margit, Keeper of Single Earrings: Ida’s younger sister — the same face, sharper — with a long braid over one shoulder and a single silver drop earring in her left ear.
+ambry/people/odile.png — Odile, Keeper of the Map that Leaves Ambry Out: An angular woman with cropped hair, a jeweler’s loupe on a band around her forehead, and a compass rose on a chain. She speaks in precise, measured sentences, like someone used to drawing lines.
+ambry/people/wren.png — Wren, Keeper of the Moment Before Rain: A girl of about twelve in an enormous yellow raincoat with the hood up, though it isn’t raining. She has a stub of chalk in one hand and keeps the other palm up, as if to catch the first drop of anything.
+ambry/people/jonas.png — Jonas, the Lamplighter: A tall man with a trim beard, a flat cap and a long dark lamplighter’s coat with a row of brass buttons. His hooked lamplighter’s pole is never far from his hand.
+ambry/people/bram.png — Bram, Keeper of the Clock that Runs One Day Behind: A round man with an enormous mustache, a waistcoat with a watch chain, and his sleeves rolled up. He seems to be living slightly in a different day from everybody else, and to find this perfectly comfortable.
+ambry/people/maud.png — Maud, Keeper of Almost-Remembering: A tiny old woman with a cloud of white curls and a knitted shawl, who often looks just past your shoulder, as if the word she wants is standing there.
+ambry/people/pell.png — Pell, Keeper of Keys Without Locks: A wiry man in a flat cap with a ring of keys on a cord around his neck that clinks softly whenever he moves, which is constantly.
+ambry/people/clementine.png — Clementine, Keeper of Coins from Wishing Wells: A round, rosy woman in a headscarf and apron, with a coin on a chain at her throat. She talks to the well as if it were a slightly deaf old friend.
+ambry/people/otto.png — Otto, Keeper of Balloons That Were Let Go: A tall man with aviator goggles pushed up on his forehead and a long scarf, who looks up whenever there’s a pause in conversation, out of habit.
+ambry/people/hester.png — Hester, Keeper of Missing Jigsaw Pieces: A brisk woman with her hair in a bun skewered by a pencil, and a jigsaw piece pinned to her cardigan like a brooch.
+ambry/people/silas.png — Silas, Keeper of Messages in Bottles: A weathered man in a cable-knit sweater and a knit cap, with a beard like sea foam and hands that are very careful with glass.
+ambry/people/nell.png — Nell, Keeper of Spare Buttons: A small woman with a tape measure round her neck, a pincushion on her wrist and buttons sewn all along her collar — no two alike.
+ambry/people/fitz.png — Fitz, Keeper of Hats Lost to the Wind: A young man with wind-wild hair, a scarf streaming sideways, and — the only person in Ambry, as far as you can tell — no hat at all.
+ambry/people/lark.png — Lark, Keeper of Names Carved into Trees: A young person with tousled hair and a leaf caught in it, a carving chisel tucked into their collar, and soft bark-dust on their sleeves.
+ambry/people/tamsin.png — Tamsin, Keeper of Tunes Whistled Once and Forgotten: A young woman with her hair tied back in a ribbon, who whistles under her breath between sentences — never the same tune twice.
+ambry/things/letter_a.png — road letter: The envelope is addressed in the Mayor’s big hand: THE ROAD. The paper is so thick it could stand up by itself.
+ambry/things/letter_b.png — river letter: The envelope is addressed in the Mayor’s big hand: THE RIVER. The paper is so thick it could stand up by itself.
+ambry/things/press_a.png — green press pass: A green press card stamped with a knot and PRESS — AMBRY, a name handwritten under it.
+ambry/things/press_b.png — red press pass: A red press card stamped with a knot and PRESS — AMBRY, a name handwritten under it.
+ambry/things/rain_card.png — rain-code card: A postcard Wren has covered in tiny drawings: twenty-six little weather marks, each with a letter beside it in careful capitals. Across the top: WRENS RAIN CODE.
+ambry/things/jigsaw_piece.png — jigsaw piece: A single jigsaw piece, old and soft at the edges. On it: a scrap of a painted road sign, with part of a word — “…BRY 1 MI…”.
+ambry/things/sheet_a.png — map sheet (left): A sheet of clear film with ink lines on it: half a river, the ghosts of some roads, a few little crosses. On its own it makes no sense at all. Odile wrote LEFT in the corner.
+ambry/things/sheet_b.png — map sheet (right): A sheet of clear film with ink lines on it: the other half of something — curves, a dotted ring, a few more little crosses. Odile wrote RIGHT in the corner.
+ambry/things/almanac.png — almanac: The Almanac of Small Weathers — a slim, foxed book about the weather inside rooms. Tucked inside the cover is a note in Ansel’s spidery handwriting.
+ambry/things/weather_book.png — weather book: A Child’s Book of Weather — secondhand, with a faded blue ribbon for a bookmark. The ribbon marks page 61, where something rectangular was tucked for years and left a paler ghost of itself on the paper.
+ambry/things/jonas_button.png — brass button: A brass coat button with a tiny flame stamped on it, a twist of black waxed thread still caught in its shank. It was torn off, not cut.
+ambry/things/tower_key.png — small iron key: A small iron key on a loop of red string. It fits the little door at the foot of the clock tower — or so it looks. Its tag reads, in Pell’s square hand: LENT — A.
+ambry/things/wool_scrap.png — scrap of gray wool: A torn scrap of fine gray wool knit, about the size of a fingertip.
+ambry/things/ansel_hat.png — Ansel’s hat: A soft brown felt hat with a wide band, Ansel’s by the initials stitched inside. Something stiff is tucked under the band.
+ambry/things/hat_note.png — note from the hatband: A small folded scrap of paper with spidery handwriting, tucked into a hatband.
+ambry/things/spectacles.png — half-moon spectacles: Ansel’s reading glasses, half-moon lenses on a thin gold frame. There’s a smudge of ink on one arm.
+ambry/things/page_top.png — top half of a page: The top half of a page torn from a ledger, in Ansel’s writing. Across the top: INDEX — No. 61. Below that, only the start of a line: “W—” and then the tear.
+ambry/things/page_bottom.png — bottom half of a page: The bottom half of a ledger page, river-damp, the ink feathered but readable.
+ambry/things/page61.png — page sixty-one: The two halves fit along the tear like a key in a lock: “INDEX — No. 61. WREN. Arrived in rain, aged about three, one red mitten. Kept by Ida. Wearing red mittens. She is lost, not forgotten. She could go home.” first.
+ambry/things/windkey.png — winding key: A heavy brass winding key with a square socket, the kind for a big clock. Someone has wrapped a strip of rag around its handle.
+ambry/things/oilcan.png — oil can: A small oil can with a long thin spout, half full of lamp oil.
+ambry/things/mayor_key.png — the Mayor’s key: A large ornate key, heavy as a horseshoe, with a knot worked into its bow. The Keeping House’s left-hand lock.
+ambry/things/pell_key.png — the key that found its lock: An old key with a plain round bow, still warm from its velvet. For years it had no lock; then, one day, it turned out to fit the Keeping House’s right-hand door.
+ambry/things/grey_glove.png — gray wool glove: A left glove of fine gray wool, a woman’s size. The forefinger is torn open at the tip — a little scrap of it is missing.
+ambry/things/lantern_ida.png — damp lantern: A small hand lantern, the kind for walking at night. Its base is still damp, and a few green strands of river weed are caught in the hinge. Somebody carried it down to the water, and not long ago.
+ambry/things/slip.png — slip of paper: A narrow slip of paper, folded in four, in Ansel’s hand.
+ambry/things/tin.png — locked tin: A flat tin box, heavy for its size, with a little brass dial on the lid like a safe’s. It rattles softly — something thick inside.
+ambry/things/index.png — the Index: Ansel’s Index: a thick ledger with tabbed edges, every page in a scramble of letters that makes no sense.
+ambry/things/bottle.png — corked bottle: A green bottle, corked and sealed with candle wax, with a rolled page inside. Water has got into it a little; the paper is curled and damp.
+ambry/things/balloon_note.png — balloon tag: A little card tag on a string, tied to a long-deflated balloon.
+
+== The Linden Bridge — an old Central European city in deep winter, 1950s Cold War; snow, gaslight, frost blue and amber
+linden/cover.png — A three-arched stone bridge over a frozen river at first light in a snowbound old city, an iron gate across the middle of the bridge, lindens bare along the railings.
+linden/people/konrad.png — Konrad, head of Aurora Travel: A broad man in a gray turtleneck, his crew cut gone white at the temples, heavy brows, an old pale scar across one cheekbone.
+linden/people/feliks.png — Feliks, the night porter: An old man with a magnificent white mustache, a porter’s cap with gold braid, and a jacket buttoned to the throat. A brass badge on his chest reads AURORA.
+linden/people/dorota.png — Dorota, owner of the Aurora: A handsome woman of sixty in black silk, with a fur collar at her throat, silver hair swept up and pinned with a tortoiseshell comb, and pearls at her ears. A scent of lily of the valley arrives a moment before she does.
+linden/people/ines.png — Ines, the radio operator: A young woman in a thick cardigan, with a long braid over one shoulder and headphones around her neck.
+linden/people/rosa.png — Rosa, the singer at the Blue Bar: Dark waves of hair with a silk flower pinned in them, long earrings, an old green gown worn as if it were new. She holds an unlit cigarette like a pencil and sings without being asked.
+linden/people/sasha.png — Sasha, the photographer: A lanky young man in a flat cap with a camera on a strap around his neck and three days of stubble. He photographs passports, weddings and the bridge, he says, in that order.
+linden/people/kasia.png — Kasia, the chestnut seller: A small, fierce old woman in a headscarf knotted under her chin, a shawl over her coat, and fingerless gloves black with chestnut ash.
+linden/people/emil.png — Emil, the bookseller: A bald bookseller with a fringe of white hair, round spectacles, and a bow tie. He holds a black chess knight in one hand the way other men hold a pipe.
+linden/people/pavel.png — Pavel, driver of Tram No. 4: A solid man with a short gray beard and a cap with a brass 4 on the front. He calls the stops without turning around, and has, he says, never once been early.
+linden/people/mila.png — Mila, the cryptographer: A young woman in a headscarf and round glasses, with ink on her fingers and a stillness about her that looks like calm until you see her hands. Two nights ago she crossed the frozen Aul alone.
+linden/people/teodor.png — Teodor, the Directorate’s negotiator: A tall, tired man in a soft brimmed hat and a long scarf, with lines around his eyes like the rings of a tree. The Directorate’s negotiator.
+linden/things/orders_a.png — Bureau orders: Typed on thin paper, folded small, stamped with the Bureau’s little gray seal.
+linden/things/orders_b.png — Signals orders: Printed on a flimsy, signed with a squiggle, smelling faintly of aviation fuel.
+linden/things/card_left.png — left half of a postcard: The left half of the painted postcard of the bridge, torn in a zigzag (can be cut from linden/pictures/postcard).
+linden/things/card_right.png — right half of a postcard: The right half of the painted postcard of the bridge, torn in a zigzag (can be cut from linden/pictures/postcard).
+linden/things/postcard.png — postcard of the bridge: The painted postcard of the Linden Bridge, its two torn halves fitted together (can be the same as linden/pictures/postcard).
+linden/things/overcoat.png — dark overcoat: A long, dark wool overcoat with deep pockets: plain, well cut, utterly forgettable.
+linden/things/fur_hat.png — fur hat: A big gray fur hat with flaps, Signals Office issue for winter postings. It hides a face better than any disguise.
+linden/things/viewer.png — pocket viewer: A Signals Office microfilm viewer the size of a cigarette case: a slot for the film, a little mirror to catch the light — and an empty ring where the lens should be.
+linden/things/chalk_card.png — chalk alphabet: A Signals Office field card, worn soft: the chalk alphabet. Letters as little angles and boxes — A to I in the cells of a tic-tac-toe grid, J to R the same with a dot, S to V in the arms of an X, W to Z the same with a dot.
+linden/things/lens.png — jeweler’s lens: A small, very good lens in a brass ring, wrapped in a velvet roll — the Bureau’s half of a microfilm reader.
+linden/things/velde_map.png — map of Velde: A folded street plan of Velde West. The river Aul runs down the right-hand edge, and everything past it is printed in gray with no names at all.
+linden/things/pad_left.png — left half of Mila’s pad: A page torn down the middle from one of the Directorate’s codebooks, good for a single week. Along the top margin, in Mila’s pencil: 6. 8 · 00:00 · 04:00.
+linden/things/pad_right.png — right half of Mila’s pad: A page torn down the middle from one of the Directorate’s codebooks, good for a single week. Along the top margin, in Mila’s pencil: 6. 8 · 00:00 · 04:00.
+linden/things/notes_a.png — top of Konrad’s page: The top half of a page torn from Konrad’s notebook, in square capitals: WHERE WAS EVERYONE AT TWO — THE LIGHTS. • The battery lamp was lit on the top floor. • Whoever had the flashlight was down below stairs.
+linden/things/notes_b.png — bottom of Konrad’s page: The bottom half of a page torn from Konrad’s notebook, in square capitals: WHERE WAS EVERYONE AT TWO — THE PEOPLE. • Rosa struck matches for herself. • Feliks was neither on the top floor nor in the parlor.
+linden/things/groups_sheet.png — sheet of figures: A sheet of paper covered in hurried pencil figures in groups of five.
+linden/things/crank.png — winding handle: An iron crank handle, worn bright where a hand holds it, with a square socket on the end. It fits a dumbwaiter hatch.
+linden/things/canister.png — film canister: A tiny aluminum canister. It wants a lens, and a light from below.
+linden/things/mila_note.png — Mila’s note: A note folded very small, written in a quick slanting hand.
+linden/things/reader.png — microfilm reader: The Signals viewer with the Bureau’s lens screwed into its ring: two halves of a reader, made whole. It needs a strong light behind the film.
+linden/things/master_key.png — master key: A heavy old key from Feliks’s watch chain. It opens every door in the Aurora, Feliks says, and he has never once used it on Madam’s.
+linden/things/rope.png — coil of rope: Thirty yards of tarred rope from under Kasia’s stall. “Nobody goes on the Aul alone,” she said. “One ties on, one walks.”
+linden/things/flash_note.png — scribbled flashes: A scrap of paper with a pencil scribble of dots and dashes.
+
+== Eleven Carriages to Morning — a 1930s night sleeper train in the mountains; brass, lacquered wood, steam, night blue
+aurelia/cover.png — A night sleeper train with a row of lit windows crossing a high stone viaduct in the mountains under stars, steam trailing back; one window shows a young woman in a green beret.
+aurelia/people/viktor.png — Viktor, the Director: A tall man of sixty in a beautifully kept gray overcoat, silver hair brushed straight back, a neat mustache, and the kind of smile that remembers your name. On his lapel, a small enamel badge: the Aurelia Line’s golden sun.
+aurelia/people/ilse.png — Ilse, the passenger in C7: A young woman in a plain gray coat and a dark green beret, with a leather satchel she never quite lets go of. She has a counting-house way of looking at things: quick, careful, adding them up.
+aurelia/people/arvid.png — Arvid, the driver: A broad old man in a greasy soft cap and blue overalls gone gray at the knees, with a white mustache like a yard broom and a red neckerchief knotted at his throat.
+aurelia/people/anton.png — Anton, the fireman: A lean young man with his cap pushed back, sleeves rolled to the elbow, coal dust in every line of his hands and a smudge on one cheekbone he doesn’t know about. He handles a shovel the way some people handle a pen.
+aurelia/people/linnea.png — Linnea, the director’s secretary: A composed woman of thirty in a dark suit and a white blouse with a bow, round spectacles, a pencil behind one ear, and a long black key on a ribbon around her wrist.
+aurelia/people/casimir.png — Casimir, the dining-car steward: A slight, quick man with slicked black hair, a white jacket with brass buttons, a black bow tie and a napkin over one arm. He smiles with everything except his eyes, which are tired.
+aurelia/people/moritz.png — Moritz, the guard: A young man in a navy tunic buttoned to the throat, a peaked cap with the Company’s brass sun on it, a whistle on a chain, and the kind of earnest face that turns pink when it lies.
+aurelia/people/greta.png — Greta, the sleeping-car attendant: A small, gray-haired woman in a dark dress, a white apron and a little white cap, with reading glasses on a cord and a pencil sharpened down to a stub.
+aurelia/people/ruth.png — Ruth, a passenger: A small upright woman of eighty in a plum-colored traveling coat, a hat with one gray feather, a fur collar, pearls, and a notebook in which she has written down every train she has ever ridden.
+aurelia/people/lotte.png — Lotte, a schoolteacher: A young schoolteacher with her hair pinned up in a knot with a pencil through it, a hand-knitted cardigan under a thin coat, and a paper gull — folded by a child — pinned to her lapel.
+aurelia/people/hugo.png — Hugo, a gentleman from the city: A smooth man in a camel-colored coat with the collar up, a gray fedora tipped just so, a pencil mustache, a pearl tie pin, and the air of a man who is always about to leave.
+aurelia/things/orders_a.png — the front orders: AURELIA LINE COMPANY — NIGHT INSPECTORS — THE LAST RUN. FRONT HALF. By the Company’s rule, no one inspector carries every key and every number. 1. Agree a number. 2. 3. The van is sealed for the strongbox. 4. 5.
+aurelia/things/orders_b.png — the rear orders: AURELIA LINE COMPANY — NIGHT INSPECTORS — THE LAST RUN. REAR HALF. By the Company’s rule, no one inspector carries every key and every number. 1. Agree a number. 2. The guard’s van gangway is closed with a night lock. 3. 25.
+aurelia/things/key_front.png — front gangway key: A heavy carriage key with a square socket, on a tag stamped MAIL VAN — FRONT.
+aurelia/things/key_rear.png — rear gangway key: A heavy carriage key with a square socket, on a tag stamped MAIL VAN — REAR.
+aurelia/things/lamp_a.png — front hand lamp: A railwayman’s hand lamp: a brass body warm to the touch, a wire handle, a turning collar that shows white, green or red, and FRONT stamped into its base.
+aurelia/things/lamp_b.png — rear hand lamp: A railwayman’s hand lamp: a brass body warm to the touch, a wire handle, a turning collar that shows white, green or red, and REAR stamped into its base.
+aurelia/things/box_key_d.png — the director’s strongbox key: A long black key on a black ribbon, stamped DIRECTOR. Linnea’s wrist has kept it warm.
+aurelia/things/box_key_g.png — the guard’s strongbox key: A long brass key on a leather thong, stamped GUARD.
+aurelia/things/ticket_scraps.png — torn paper scraps: Six pieces of a stiff printed ticket, torn up and dropped in the cold stove. Some printing, a stamp, a number in pencil. They would go back together.
+aurelia/things/weigh_ticket.png — weigh ticket: CORVANE GOODS SCALES. Item: strongbox, iron, sealed (Aurelia Line Co. ). Weight: 34 lb. For the dusk sleeper. A porter’s initials, and a thumbprint of coal dust. Somebody tore it up and threw it in a stove nobody lit.
+aurelia/things/ilse_copy.png — folded copy: A sheet of counting-house paper, folded in four, from behind the upper berth in C7. Across the top, one line of neat capitals that make no sense — a cipher.
+aurelia/things/tea_chit.png — tea chit: One of Greta’s tea chits, in her round hand.
+aurelia/things/hugo_card.png — Hugo’s card: A stiff white card: THE UNDERWRITERS’ OFFICE, CORVANE. HUGO — ASSESSOR OF SPECIAL RISKS.
+aurelia/things/reply_tape.png — telegraph tape: A strip of paper tape from the Fellgate sounder, with your reading written under the dots and dashes: SAFE ASLEEP IN D7.
+aurelia/things/money_bag.png — canvas cash bag: A Company canvas cash bag, black with coal, tied at the neck. Inside: three bundles of notes in bank bands stamped CORVANE COUNTING HOUSE — 8th — the same band, the same date, as the one thin bundle left in the strongbox.
+aurelia/things/ledger_page.png — ledger page: A page from the counting-house ledger of the railwaymen’s pension fund, ten years of it in columns: every month a sum drawn out, every withdrawal authorized by the same initial, V.
+aurelia/things/old_coin.png — old coin: A coin worn smooth with a hole punched through it, dated forty years ago. Scratched very small on one side: R + T.
+aurelia/things/class_letter.png — Lotte’s envelope: A school envelope, decorated in crayon with a great many waves. Inside, cut-out paper letters, jumbled, and a note in a child’s capitals: TO BE OPENED AT THE SEA.
+aurelia/things/sea_jar.png — empty jar: A clean jam jar with a screw lid, and a label in Lotte’s writing: THE SEA, FOR CLASS 3.
+aurelia/things/sea_jar_full.png — jar of the sea: A jam jar of cold seawater with a little sand settling in the bottom. THE SEA, FOR CLASS 3.
+
+== The Salt Vigil — an English fen parish in winter, 1893; flood water, reeds, candlelight, gray-green and umber
+vigil/cover.png — A drowned church tower standing out of flooded winter fen at dusk, reeds and ice around it, a causeway leading toward it with a single lantern.
+vigil/people/dorcas.png — Dorcas Hobb, who keeps the Bittern: A broad, weathered woman of fifty in a man’s waistcoat, with forearms like a baker’s and a face that gives nothing away. A horn spoon sticks out of her apron pocket, white with salt.
+vigil/people/mallory.png — Ezra Mallory, the minister of the new chapel: A thin, fervent man of forty in black, with a clerical collar, a scholar’s stoop, and the eyes of somebody who hasn’t slept properly in a week. Ink on his fingers. He keeps his feet under his desk.
+vigil/people/ashdown.png — Roland Ashdown, the squire of Hask: A tall, heavy man of fifty with gray side-whiskers and a face like a shut door, in a black mourning coat buttoned to the throat with jet. He stands at his son’s feet as if on guard.
+vigil/people/honora.png — Honora Ashdown, Aubrey’s mother: A small, upright woman in black silk, with a widow’s cap though she is not a widow, and a locket at her throat. She sits at her son’s head and does not take her eyes off him.
+vigil/people/tobit.png — Tobit Loam, the eel-man at the weir: A short, broad, bow-legged old man in a tarred smock and a flat cap, with hands like roots and a face weathered dark as a walnut. There are raw red stripes across both his palms.
+vigil/people/tansy.png — Tansy, the sin-eater’s girl: A thin, fierce girl of twelve with chopped-off hair and a man’s jacket over her apron, sitting very straight on a stool with a candle in her lap.
+vigil/things/writ.png — writ: The Court’s writ, on stiff paper under a red wafer seal.
+vigil/things/lantern.png — lantern: One of Dorcas’s horn lanterns, with a fat tallow candle in it. It throws a round, yellow, wavering room of light about four paces wide. Outside that room, the fen.
+vigil/things/tract.png — chapel tract: A cheap printed tract, damp at the corners, with a woodcut of a loaf with a serpent coiled through it: THE BREAD OF THE DEAD — A WORD TO THE PARISH OF HASK. On the back, a stamp: THE NEW CHAPEL, HASK. E. MALLORY, MINISTER.
+vigil/things/salt_twist.png — twist of salt: A twist of brown paper, and in it a few spoonfuls of the salt from Absalom Crane’s mouth. Juniper.
+vigil/things/wakeloaf.png — burned loaf: A round loaf burned black at the rim, broken in pieces and fitted back together, with the square print of a bread stamp in the middle.
+vigil/things/jet_button.png — jet button: A coat button of carved jet, black and glassy, the size of your thumbnail, cut with a little rose. A scrap of black thread is still through the shank, torn, not cut. Jet is for mourning, and it is dear.
+vigil/things/ledger.png — salt-book: A small, greasy shopkeeper’s account book of salt sales, a pencil tucked in it.
+vigil/things/sinbook.png — sin-book: A bundle of old handwritten pages, folded and refolded in an odd pattern, tied with string.
+vigil/things/pole.png — punt pole: Tobit Loam’s punt pole: sixteen feet of ash worn smooth by hands, with a forked iron foot for the mud. Heavier than it looks.
+vigil/things/aubrey_letter.png — folded letter: Addressed in a neat, young hand: R. ASHDOWN, ESQ.
+vigil/things/skates.png — pair of skates: Fen skates: wooden soles with long iron blades and leather straps, hung on a peg by the door. Somebody has wiped mud from them, carelessly, quite recently.
+vigil/things/study_key.png — study key: A small steel key on a black ribbon: Mrs. Ashdown’s own key to her husband’s study. He doesn’t know she has it.
+vigil/things/map1868.png — map of Hask Level: A surveyor’s map of Hask Level, dated 1867: the river and its banks, the old parish drawn in neat little squares round its church, and the Hall’s new-drained fields washed green. R. A.
+vigil/things/register.png — parish register: A heavy old parish burial register bound in cracked leather.
+vigil/things/tansy_charm.png — hag-stone: A gray flint the size of a walnut, with a hole worn clean through it by water, on a loop of string.
+
+== Dead Air — a big-city radio station at midnight, late 1940s; chrome, walnut, red ON AIR light, snow outside
+deadair/cover.png — A 1940s radio studio at midnight: a chrome ribbon microphone in the foreground, a red ON AIR sign lit above a studio window, snow falling past a tall window over the city.
+deadair/people/desmond.png — Desmond, the Night Clerk: Fifty-four, silver at the temples, with a pencil mustache, in shirtsleeves and a silk cravat: a radio star admiring himself faintly in the booth glass.
+deadair/people/hollis.png — Hollis, the producer: Forty-seven, in rolled shirtsleeves and suspenders, his spectacles pushed up on his forehead and a stopwatch on a cord round his neck.
+deadair/people/teddy.png — Teddy, the announcer: Twenty-six, all elbows and wavy hair, a long maroon-and-gold scarf flung over one shoulder, a silver hip flask in his hand.
+deadair/people/winnie.png — Winnie, the organist: Sixty-one, small and straight-backed, in a gray cardigan with a cameo at the collar, white hair set in waves, half-moon spectacles on a chain.
+deadair/people/vivian.png — Vivian, Desmond’s wife: Fifty, handsome and tired, in a fur hat and a good black coat with snow melting on its shoulders, a charm bracelet at her wrist.
+deadair/people/pruitt.png — Pruitt, the sponsor’s man: Forty-five, smooth as his client, in a gray flannel suit without a crease, his hair combed flat and shining.
+deadair/things/script.png — shooting script: The last page of a 1940s radio script, typed, with pencil marks in the margin.
+deadair/things/cue_sheet.png — cue sheet: A radio cue sheet: a ruled form of typed and penciled sound cues on a clipboard.
+deadair/things/program_log.png — program log: A radio program log on a clipboard, ruled in columns, every entry timed to the second.
+deadair/things/carbon.png — carbon copy: A blurred purple carbon of your three cuts, for the booth: the rain on the revolving door, the elevator joke, the night of the fire. Forty seconds. Midge needs it to run her cues on time.
+deadair/things/pages.png — revised pages: Desmond’s copy of tonight’s revised pages, typed clean on blue paper, with your three cuts gone from them as if they had never been written.
+deadair/things/thermos.png — thermos: A dented green thermos flask, its cup screwed on top.
+deadair/things/cup.png — china cup: A white china cup with a gold rim, an inch of cold tea in the bottom.
+deadair/things/honey_tin.png — tin of honey drops: A flat yellow tin: MERRIWEATHER’S HONEY DROPS — “SMOOTH AS A MERRIWEATHER’S.” Inside, four amber lozenges in wax paper, smelling of honey and menthol. Four are missing.
+deadair/things/disc_nine.png — organ record: A ten-inch record in a plain sleeve, lettered in a neat old-fashioned hand: DISC 9 — COMFORT STING — W. T. Two minutes of soft organ, recorded years ago.
+deadair/things/scarf.png — maroon scarf: A long maroon-and-gold college scarf, frayed at one end, snarled with three patch cords where it caught on the jacks. Teddy wore it all evening, flung over one shoulder like a poet.
+deadair/things/flask.png — hip flask: A dented silver hip flask, engraved T. B. — FROM THE CLASS OF ’48. Inside: cheap rye, about a third of it.
+deadair/things/audition_disc.png — audition disc: A ten-inch record in a brown paper sleeve, addressed in careful ink.
+deadair/things/acetate.png — air-check disc: Sixteen inches of black lacquer on aluminum, cut in the booth tonight as the show went out: THE NIGHT CLERK No. 612 — CLIENT AIR-CHECK — MERRIWEATHER’S. Every sound that went out over the air is in those grooves.
+deadair/things/contract_letter.png — sponsor’s letter: A letter on heavy cream paper with a small honeybee emblem in the corner.
+deadair/things/switch_slip.png — switchboard ticket: A small hotel switchboard message ticket, filled in by hand.
+deadair/things/chloral_bottle.png — brown bottle: A little brown pharmacy bottle, empty, the label half soaked away by the snow.
+deadair/things/score.png — theme score: A sheet of music manuscript, soft with handling, in faded ink: THE NIGHT CLERK — THEME. Music by W. T. , 1939.
+deadair/things/first_script.png — old typescript: An old typescript, the carbon gone brown at the edges.
+
+== The Lamp Still Turning — a lighthouse rock in an October gale, 1936; slate sea, oilskins, brass and paraffin light
+beacon/cover.png — A lighthouse on a black rock at dusk as a gale comes in, its beam turning through flying spray, a small rowing boat pulling toward the landing.
+beacon/people/hallam.png — Superintendent Hallam, of the Board of Lights: A tall, spare man of fifty-five in the Board’s dark blue, brass buttons done up to the throat, a clipped gray mustache and a gold watch-chain he touches when he’s thinking.
+beacon/people/jory.png — Jory, the supply boatman: A square, weathered man of forty in a salt-stiff guernsey and a short oilskin jacket with brass buttons, sea boots folded down at the knee.
+beacon/people/rook.png — Miss Rook, the ornithologist: A lean woman of thirty-five in a man’s tweed coat, a sou’wester tied under her chin, field glasses on a strap and a pencil behind her ear. She counts under her breath while she talks.
+beacon/people/beck.png — Coxswain Beck, of the Saltby lifeboat: A big slow man of sixty in oilskins and a sou’wester, white stubble, calm as a pier.
+beacon/people/dilys.png — Dilys Tregar, Amos’s wife: A woman of fifty with her hair pinned up, a shawl over a dark dress, steady because she has decided to be.
+beacon/people/amos.png — Amos Tregar, the principal keeper: A short, square man of fifty-eight in a keeper’s smock, with a gray beard cut like a hedge and a bruise on his forehead.
+beacon/things/telegram.png — Board telegram: A buff telegraph form, damp at the corners.
+beacon/things/logbook.png — station log: The station log of Fennick Rock, in Amos Tregar’s square hand: the wind and the barometer at every watch, the hours of lighting, ships seen.
+beacon/things/pliers.png — pliers: Merryn’s side-cutting pliers, from her toolbox, with MERRYN scratched on one handle in case anybody forgot.
+beacon/things/lifeline.png — safety line: A broad canvas belt with a brass clip, and twenty feet of tarred line: what a keeper wears on the gallery in a gale, clipped to the rail.
+beacon/things/hand_lamp.png — hurricane lamp: A hurricane lamp, full of paraffin, its glass smoked brown on one side. It would light a cave.
+beacon/things/amos_notebook.png — pocketbook: A lighthouse keeper’s small, worn leather pocketbook with a pencil in its spine.
+beacon/things/wedphoto.png — wedding photograph: A young man in a borrowed collar, scowling at the camera, and a young woman in a hat with a feather, laughing at him, outside a chapel.
+beacon/things/pipe.png — briar pipe: A short briar pipe, the bowl charred on one side and the stem chewed flat — a keeper’s pipe. It was lying in the thrift by the ladder stanchions, cold, half full of tobacco that has been rained on.
+beacon/things/button.png — horn button: A flat horn button with a twist of black thread still through it, torn off and caught on a bolt of the ladder stanchion. Not from a keeper’s smock — those have brass buttons, with the Board’s crest.
+beacon/things/specimen_tag.png — paper tag: A little card tag on a loop of thread, the kind a collector ties to a bird’s leg.
+beacon/things/flash_notes.png — page of flash notes: A page torn from a field notebook: a tally of birds down one side, pencil dots and dashes across it.
+beacon/things/morse_card.png — Morse card: A card from the wireless room, the Morse code in Merryn’s round hand.
+beacon/things/page_scraps.png — torn scraps: A few torn, crumpled scraps of a ruled logbook page.
+beacon/things/torn_page.png — torn log page: The torn leaf of the station log, pieced together, in Amos’s square hand.
+beacon/things/tide_table.png — tide table: Fennick Rock tides for October, in Amos’s hand, ruled in red ink.
+beacon/things/rope_ladder.png — rope ladder: The gully ladder: thirty feet of tarred rope and oak rungs, with an iron hook at the top of each side to drop over the stanchions. Coiled tight, and still wet.
+beacon/things/flask.png — flask of tea: A tin flask of tea, so sweet the spoon would stand up in it. Merryn’s idea of first aid.
+
+== The Three O’Clock Voice — a gray North Sea island and its numbers station, winter 1974; peat, sleet, radio valves, red warning lights
+numbers/cover.png — A low gray island at night at the edge of the sea, a tall radio mast with a red light above a small whitewashed cottage, sleet in the air.
+numbers/people/halvard.png — Halvard, the fisherman: A big man of forty-five with a salt-gray beard and a knitted cap pulled down to his eyebrows, in oilskins that creak. He doesn’t say much.
+numbers/people/tova.png — Tova, Halvard’s daughter: A thin girl of eight in a yellow sweater too big for her, with two tight braids and a stub of black crayon behind one ear.
+numbers/people/dagny.png — Dagny, the lighthouse widow: A small, straight-backed woman of sixty-eight in a cardigan buttoned to the throat, with white hair in a knot and spectacles on a chain.
+numbers/people/eskil.png — Father Eskil, the priest: A tall, stooped man of fifty-five in a shabby black cassock and a collar, gray stubble, gentle ruined eyes. He moves like a man in a house where someone is asleep.
+numbers/people/edda.png — Edda, the meteorologist: A woman of thirty-five in a gray roll-neck sweater, dark hair cut short and straight as a ruler, ink on her fingers.
+numbers/people/rune.png — Rune Aske, the missing operator: The missing operator of Station 4: a lean man of sixty in a duffel coat with horn toggles, close-cropped gray hair, square spectacles, a careful face.
+numbers/things/orders.png — relief orders: Typed official orders on thin paper under a government letterhead.
+numbers/things/keyring.png — station keys: Rune Aske’s spare keys on a ring of brass wire, each with a card tag in a square hand: COTTAGE. BUNKER — the big one, steel. ENGINE. And a small brass one: MET HUT.
+numbers/things/pad.png — emergency pad: A one-time cipher pad: a small booklet of printed five-figure groups, EMERGENCY PAD 4-R on its cover.
+numbers/things/flashlight.png — flashlight: A heavy rubber flashlight, Directorate issue, with a fresh battery and a beam like a white stick.
+numbers/things/note.png — handover note: An envelope addressed TO MY RELIEF in a square, careful hand.
+numbers/things/alphabet.png — alphabet card: A file card with little handwritten weather symbols, each beside a letter.
+numbers/things/logbook.png — station logbook: A hardbound station logbook, STATION 4 — LOG — DECEMBER 1974 on the cover.
+numbers/things/nightlog.png — night log: A folded log sheet of pencil figures in groups of five, kept in a pocket.
+numbers/things/drawing.png — Tova’s drawing: A child’s crayon drawing of a tall black-and-red radio mast over a brown bog, a row of tiny weather pictures along the bottom.
+numbers/things/wxpad.png — weather-form sheets: A thin booklet of gray weather-form sheets, cut down and stapled, printed boxes for wind and pressure.
+numbers/things/toggle.png — horn toggle: A toggle of brown horn the length of your finger, on a loop of hemp cord snapped off short. Off a duffel coat. Rune’s own toggles are all on his coat. He tore this one off someone else’s.
+numbers/things/tidetable.png — tide table: A chandler’s calendar card of high-water times for December 1974.
+numbers/things/bottle.png — square bottle: A square bottle of clear spirit, with a label in the Federation tongue: a black ship and a running wolf. Unstamped, untaxed and unlawful. There are eleven more just like it under Halvard’s nets.
+numbers/things/letter.png — camp letter: A letter on thin gray paper, censored in places with black ink and postmarked KOLM.
+numbers/things/buckle.png — satchel buckle: A brass buckle from a satchel strap, blackened by fire. Stamped into the tongue: R. A.
+
+== Pictures (photographs and postcards inside the stories)
+practice/pictures/postcard.png — Postcard from Aunt Peg: A painted holiday postcard: a broad gray-violet mountain over a green high meadow with a rock and a white goat, blue sky, a white border, the printed caption “Greetings from the high pastures!” along the bottom. Plain area: the middle of the mountain’s face.
+beacon/pictures/wedphoto.png — Wedding photograph, 1911: A sepia wedding photograph, 1911, on a white card mount: a young man in a borrowed collar, scowling, and a young woman in a hat with a feather, laughing at him, on the steps of a small stone chapel whose pointed doorway stands open on the dark. Plain area: the dark inside of the doorway.
+numbers/pictures/photos.png — L. & D., 1955: A sepia snapshot, 1955: a broad, laughing man in a fisherman’s sweater and a squinting girl on a wooden jetty, a black-tarred rowboat tied up below them; written in white ink along the bottom “L. & D., 1955”. Plain area: the black side of the rowboat.
+aurelia/pictures/photo.png — The first run: A sepia photograph of a steam locomotive side on outside an engine shed, smoke rolling back, a bearded man in a bowler hat grinning on the footplate with a hand on the regulator; white ink along the bottom: “The first run. My son will drive her one day.” Plain area: the dark side of the boiler.
+deadair/pictures/photos.png — Staff picnic, 1939: A black-and-white group photograph of a radio station’s staff picnic, 1939: about forty people in two rows on grass, two trees with a cloth banner strung between them, and at the end of the row a thin man in spectacles with his arm round a young woman holding a music case; white ink along the bottom “W. & W.”. Leave the banner blank: the game letters it, back to front.
+linden/pictures/postcard.png — Postcard of the Linden Bridge: A hand-painted postcard of a three-arched stone bridge over a blue-gray river in summer, linden trees in flower along its railings, people strolling, a girl with a parasol at the east end; the printed caption “The Linden Bridge in summer” along the bottom. Plain area: the broad stretch of river under the arches. (The game tears it in two for the two halves.)
+linden/pictures/husband_photo.png — Framed photograph: An oval sepia portrait in a frame: a kind older man in a dark coat, wing collar and tie, smiling at someone just out of the picture. Plain area: the dark of his coat across the bottom.
+
+== Shared
+shared/people/stranger.png — Somebody you haven’t met yet: a figure in a coat in shadow, the face unseen, a little light on one shoulder.
