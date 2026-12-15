@@ -67,7 +67,7 @@
           mooring_lines: { name: 'mooring lines', also: 'lines, line, warps, mooring ropes', cls: 'Fixture', of: 'rope', size: [800, 3, 3], kg: 6, many: true, if: 'ch=0|ch>=4',
             desc: 'The Gannet’s lines, bow and stern, made fast to the rings, going slack and bar taut, slack and bar taut, as the swell lifts her.',
             sound: 'They creak like old floorboards every time they take the strain.',
-            verbs: { pull: 'You take a turn of slack. Jory gives you a look that says he tied them, and he tied them right.', tie: 'They are tied already, and better than you would.' } },
+            verbs: { pull: 'You take a turn of slack.[[jory| Jory gives you a look that says he tied them, and he tied them right.| Jory tied them, and he tied them right; you leave them be.]]', tie: 'They are tied already, and better than you would.' } },
           mooring_rings: { name: 'mooring rings', also: 'rings, ring bolts, ring bolt, ring', cls: 'Fixture', of: 'iron', size: [20, 4, 20], kg: 15, many: true,
             desc: 'Two great iron rings leaded into the granite, rusted to the color of the weed, worn bright on the inside by a hundred years of ropes.',
             feel: 'cold, pitted iron, slick with salt',

@@ -906,8 +906,9 @@
   // A description names what is in a place only while it is there, for both players alike:
   // "[[key|words]]" is shown while the thing is where it was put (in the room you are in, or in
   // something there), "[[key|words|otherwise]]" says the other while it is gone, and
-  // "[[!key|words]]" only once it is gone. The key is a story's item, or the open world's name
-  // for a thing in that room (its key in the world file). A list is "[[key=words; key=words; =words]]",
+  // "[[!key|words]]" only once it is gone. The key is a story's item, the open world's name
+  // for a thing in that room (its key in the world file), or a person, there while they are in
+  // the room you are in ("[[dagny|Dagny raises an eyebrow.|The chair creaks.]]"). A list is "[[key=words; key=words; =words]]",
   // said as a list of what is still there ("a, b, and c"; "=words" is always there), or
   // "[[…|otherwise]]" once nothing in it is.
   var MARK = /\[\[(!?)([a-z0-9_]+)\|([^\]|]*)(?:\|([^\]|]*))?\]\]/g;
@@ -949,9 +950,12 @@
   function here(S, st, room, text, near) {
     if (typeof text !== 'string' || text.indexOf('[[') < 0) return text;
     var with_ = near && st.items[near] ? whereIs(S, st, near, room) : null;
+    // where whoever reads it is: the room, or wherever the thing it describes has been taken
+    var at = typeof with_ === 'string' ? (with_.indexOf('room:') === 0 ? with_.slice(5) : S.p[with_] ? S.p[with_].room : room) : room;
     return marks(text, function (key, not) {
-      var h;
-      if (with_ != null) { var id = markId(st, room, key); h = !id || id === near || whereIs(S, st, id, room) === with_; }
+      var h, id = markId(st, room, key);
+      if (!id && st.npcs[key]) h = npcRoom(S, st, key) === at;
+      else if (with_ != null) h = !id || id === near || whereIs(S, st, id, room) === with_;
       else h = stillHere(S, st, room, key);
       return not ? !h : h;
     });
@@ -2225,6 +2229,16 @@
       }
     }
     var ev = { type: 'act', v: v, text: raw }, fixed = null;
+    // nothing here by that name: a person you know of is somewhere else
+    function notHere(w) {
+      var q = String(w).toLowerCase().replace(/^(the|a|an|old|young|mr|mrs|miss|ms|dr)\s+/, '').trim();
+      for (var nid in st.npcs) {
+        var n = st.npcs[nid], names = (String(n.name || '') + ',' + String(n.nouns || '')).toLowerCase().split(',').map(function (x) { return x.trim(); });
+        String(n.name || '').toLowerCase().split(/\s+/).forEach(function (x) { if (x.length > 2) names.push(x); });
+        if (names.indexOf(q) >= 0 && npcRoom(S, st, nid) !== S.p[pl].room) return n.name + ' isn’t here.';
+      }
+      return 'You don’t see any “' + w + '” here.';
+    }
     if (o1p) {
       if (v === 'look' && !o2p && DIRW[o1p]) return { ev: { type: 'act', v: 'look', text: raw } };
       var clueOk = v === 'examine' || v === 'read' || v === 'show' || v === 'play';
@@ -2242,7 +2256,7 @@
           if (rid2 === S.p[pl].room) return { ev: { type: 'act', v: 'look', text: raw } };
         }
         if (verb == null) return { error: 'I don’t know the word “' + ws[0] + '”.', unknownVerb: true };
-        return { error: 'You don’t see any “' + o1p + '” here.' };
+        return { error: notHere(o1p) };
       }
       if (res.fixed) fixed = res.fixed;
       ev.o = strip(res.o);
@@ -2253,7 +2267,7 @@
       if (res2.amb) return { error: 'Which do you mean: ' + listText(res2.amb.map(function (c) { return c.label; }), true) + '?' };
       if (res2.none) {
         if (res2.pron) return { error: 'You’ll have to say what you mean by “' + res2.pron + '”.' };
-        if (v === 'put' || v === 'use' || v === 'give' || v === 'show' || v === 'combine' || v === 'unlock') return { error: 'You don’t see any “' + o2p + '” here.' };
+        if (v === 'put' || v === 'use' || v === 'give' || v === 'show' || v === 'combine' || v === 'unlock') return { error: notHere(o2p) };
         ev.x = o2p;
       } else ev.o2 = strip(res2.o);
       if (prep) ev.prep = prep;

@@ -247,7 +247,7 @@
         things: {
           hatch: { name: 'hatch', also: 'window hatch, sliding hatch', cls: 'Fixture', of: 'wood', size: [60, 4, 40], kg: 8, take: false,
             desc: 'A sliding wooden hatch onto the landing, so the porter can see who comes up the stairs before they see him.',
-            verbs: { open: 'You slide the hatch open. Cold air from the stairwell, and the smell of other people’s suppers. You slide it shut.', knock: 'You knock on the hatch from the inside, which makes no sense, and Gus says so.' } },
+            verbs: { open: 'You slide the hatch open. Cold air from the stairwell, and the smell of other people’s suppers. You slide it shut.', knock: 'You knock on the hatch from the inside, which makes no sense[[gus|, and Gus says so]].' } },
           stairs: { name: 'stairs', also: 'landing, stairwell', many: true, is: 'stairs', size: [120, 400, 1500], kg: 3000,
             desc: 'Through the hatch, the stairs go round and round and down and down, six floors of them, with a brass rail polished by Gus every Monday.' },
           door: { is: 'door', name: 'lodge door', also: 'door',

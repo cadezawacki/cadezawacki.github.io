@@ -1,5 +1,5 @@
 THE KEEPERS OF FORGOTTEN THINGS — THE OPEN WORLD’S THINGS
-719 images: 692 things, 27 pictures (practice 57, ambry 129, linden 123, aurelia 95, vigil 62, deadair 90, beacon 65, numbers 98)
+718 images: 691 things, 27 pictures (practice 57, ambry 129, linden 122, aurelia 95, vigil 62, deadair 90, beacon 65, numbers 98)
 
 Style for all of them: a hand-painted storybook illustration, ink line and soft watercolor or gouache, muted period colors,
 gentle light from one side; grounded and a little melancholy, never cartoonish or glossy. No words or lettering in a
@@ -218,7 +218,6 @@ linden/things/w_bath_steam_pocket_watch.png — pocket watch: A steel pocket wat
 linden/things/w_bath_steam_stove_matches.png — stove matches: A box of matches on a dry shelf above the stones, for relighting the stove. The box is limp with steam and only half the matches will strike.
 linden/things/w_bath_steam_towels.png — towels: A pile of thin, much-washed white towels on a shelf, each stamped CITY BATHS in faded blue.
 linden/things/w_bath_steam_water_bucket.png — wooden bucket: A wooden bucket of water with a long-handled ladle in it, for throwing on the stones.
-linden/things/w_boathouse_boat_names.png — boat names: The names on the bows, flaking.
 linden/things/w_boathouse_fishing_float.png — fishing float: A cork fishing float painted red and white, cracked down one side, from the summers when people fished from this island off both banks.
 linden/things/w_boathouse_lantern_hook.png — boatman’s lantern: A storm lantern on a nail by the door, its glass sooty, its wick dry. The boatmen used it to come and go across the ice at night.
 linden/things/w_boathouse_tar_pot.png — tar pot: An iron pot of boat tar gone hard as stone, with a brush frozen upright in it.
@@ -587,7 +586,7 @@ beacon/things/w_boathouse_sinkers.png — lead sinkers: A handful of lead sinker
 beacon/things/w_boathouse_whetstone.png — whetstone: A long gray whetstone worn hollow in the middle, on the sill by the door, where a man can give his knife a lick on his way out to the boat.
 beacon/things/w_bunkroom_army_blanket.png — army blanket: A brown army blanket on Miss Rook’s camp bed, tucked in with hospital corners so tight you could bounce a coin off it.
 beacon/things/w_bunkroom_bible.png — Bible: A fat black Bible with a cracked spine, the Board’s stamp inside the cover, read by a great many keepers on a great many long nights.
-beacon/things/w_bunkroom_bunk_shelf.png — shelf: A narrow shelf fixed round the curve of the wall above the bunks, with a candle, a box of matches and a Bible on it, and a lip so nothing rolls off in a blow.
+beacon/things/w_bunkroom_bunk_shelf.png — shelf: A narrow shelf fixed round the curve of the wall above the bunks, with a candle, a box of matches, and a Bible on it, and a lip so nothing rolls off in a blow.
 beacon/things/w_bunkroom_candle.png — candle: A stub of candle in an enamel candlestick, for reading in the bunk after the lamp is out.
 beacon/things/w_bunkroom_keepers_cap.png — keeper’s cap: A keeper’s peaked cap with the Board’s badge on it, a little crushed, folded in tissue in a drawer for the day the Superintendent comes. He has come, and it is still in the drawer.
 beacon/things/w_bunkroom_matches.png — box of matches: A box of Swan Vestas, half full, with the striking strip worn shiny.

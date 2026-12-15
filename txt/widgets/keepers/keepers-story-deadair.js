@@ -302,7 +302,8 @@
     cup: {
       name: 'china cup', nouns: 'cup, china cup, teacup, desmonds cup, tea cup, mug', art: 'chinacup',
       take: [
-        { if: 'ch=0', say: '@desmond: Hands off my cup, darling. That cup has been at mic one since 1946.' },
+        { if: 'ch=0 here:desmond', say: '@desmond: Hands off my cup, darling. That cup has been at mic one since 1946.' },
+        { if: 'ch=0', say: 'That is Desmond’s cup, and it has been at mic one since 1946. You leave it there.' },
         { if: 'ch=1', say: 'Leave it for now. There’s a show to finish — and nobody should touch that cup without thinking first.' },
         { do: 'give:cup', say: 'You lift Desmond’s cup off the side table by its handle, carefully, the way you’ve seen detectives do it in the pictures.' }
       ],
@@ -488,7 +489,7 @@
     tube_hotel: { room: 'corridor', name: 'hotel tube', nouns: 'tube, pneumatic tube, basket, brass mouth, hotel tube', chip: false, desc: 'The brass mouth of the hotel’s pneumatic tube, with a wire basket under it. Carriers from the switchboard and the front desk drop in here with a thunk.' },
     elevator: { room: 'corridor', name: 'elevator', nouns: 'elevator, elevator doors, cage, operator', chip: false, desc: 'Brass doors, and above them a little arrow that says the car is in the lobby, where it has been since the snow began. The night elevator man doesn’t take anyone up to the station after half past eleven without the station’s say-so.', verbs: { use: 'You ring. Far below, the elevator stays where it is. The elevator man has his rules.', push: 'You ring. Far below, the elevator stays where it is.' } },
     // suite
-    walnut: { room: 'suite', name: 'radio', nouns: 'radio, walnut radio, walnut cabinet, set, wireless', chip: false, desc: 'A big walnut radio, turned to Radio Wexley. The dial glows like a little fire. You could have heard every word of tonight’s show from that armchair.', verbs: { listen: 'The network’s records, and Teddy’s voice for the station break, thin with misery.', turn: 'You turn it down. Pruitt turns it back up.' } },
+    walnut: { room: 'suite', name: 'radio', nouns: 'radio, walnut radio, walnut cabinet, set, wireless', chip: false, desc: 'A big walnut radio, turned to Radio Wexley. The dial glows like a little fire. You could have heard every word of tonight’s show from that armchair.', verbs: { listen: 'The network’s records, and Teddy’s voice for the station break, thin with misery.', turn: 'You turn it down.[[pruitt| Pruitt turns it back up.]]' } },
     barcart: { room: 'suite', name: 'bar cart', nouns: 'bar cart, bar, bottles, ice bucket, ice, glasses, whiskey', chip: false, desc: 'A brass bar cart: good whiskey, two clean glasses, and a silver ice bucket sweating[[bar_towel| on a towel| on the bare brass]]. A room-service ticket is tucked under it: ICE — 1701 — 12:10 A.M.' },
     pruittdesk: { room: 'suite', name: 'desk', nouns: 'desk, papers, stack, gold lighter, lighter, ruler', chip: false, desc: 'Papers squared off with a ruler[[fountain_pen|, a fountain pen laid parallel to them, and|, and beside them]] a gold lighter engraved L.P. Mr. Pruitt is the tidiest man you have ever met.' }
   };

@@ -91,9 +91,9 @@
   // ---------------------------------------------------------------- recorded lines
   // The stories whose lines are recorded, and the version of each one's list
   // (vo/<story>/index.json: { clips: { <key>: <file> } }, each file an mp3).
-  var REC = { numbers: 1, ambry: 1, practice: 1 };
+  var REC = { numbers: 2, ambry: 2, practice: 2 };
   var REC_CACHE = 'cade-keepers-vo-v1';   // kept apart, so an update of the app doesn't fetch them again
-  var REC_MB = { numbers: 14, ambry: 20, practice: 8 };   // what a whole story's recordings weigh, for the download button
+  var REC_MB = { numbers: 32, ambry: 34, practice: 15 };   // what a whole story's recordings weigh, for the download button
   function hash2(s) { var h = 5381; s = String(s); for (var i = 0; i < s.length; i++) h = (Math.imul(h, 33) ^ s.charCodeAt(i)) | 0; return h >>> 0; }
   function b36(n) { return ('000000' + n.toString(36)).slice(-7); }
   // The name a line's recording goes by: who says it, and the words as spoken.

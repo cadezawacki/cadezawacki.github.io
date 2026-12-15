@@ -61,8 +61,8 @@ IDS.forEach(function (id) {
         keysOf(t).forEach(function (key) {
           marks++;
           rooms.forEach(function (rid) {
-            var iid = st.items['w_' + rid + '_' + key] ? 'w_' + rid + '_' + key : st.items[key] ? key : null;
-            ok(!!iid, id + ': ' + where + ': [[' + key + '|…]] is a thing in ' + rid + ' (a story item, or a key in the world file\'s rooms.' + rid + '.things)');
+            var iid = st.items['w_' + rid + '_' + key] ? 'w_' + rid + '_' + key : st.items[key] ? key : st.npcs[key] ? key : null;
+            ok(!!iid, id + ': ' + where + ': [[' + key + '|…]] is a thing in ' + rid + ' or a person (a story item, a key in the world file\'s rooms.' + rid + '.things, or one of the people)');
           });
         });
         // every way it can read: the prose stays whole
@@ -127,6 +127,15 @@ IDS.forEach(function (id) {
       ok(/^Taken/.test(say('take scales')) && /^Taken/.test(say('take kettle')), id + ': two things to hand');
       ok(/hands are full: you are holding the kettle and the kitchen scales/.test(say('take teapot')), id + ': full hands say what they hold');
       ok(/In your hands: the kettle and the kitchen scales, so they are full/.test(say('i')) && /pounds/.test(say('i')), id + ': and so does the inventory, in pounds');
+      // Dagny is only in what is said while she is in the room (chapter 1: she is up at the lantern)
+      ok(/Dagny raises an eyebrow/.test(say('sit in rocking chair')), id + ': Dagny, at home, minds her chair');
+      g.state.ch = 1;
+      var sat = say('sit in rocking chair');
+      ok(!/raises an eyebrow/.test(sat) && /Dagny’s chair/.test(sat), id + ': and not while she is up the tower: ' + sat);
+      g.state.items.w_light_teapot = 'A';
+      var p2 = g.parse('A', 'give teapot to dagny');
+      ok(!p2.ev && p2.error === 'Dagny isn’t here.', id + ': someone elsewhere is not here: ' + (p2.error || 'parsed'));
+      g.state.items.w_light_teapot = 'room:light'; g.state.ch = 0;
     }
   })();
   // a floorplan, sketched: only with a pencil or a pen, and then of every room, drawn sensibly
