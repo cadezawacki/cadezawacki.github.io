@@ -25,6 +25,31 @@ IDS.forEach(function (id) {
   ok(DATA && DATA.implicit === false, id + ': the world is written out, not guessed (implicit: false)');
   var errs = WL.lint(STORY, DATA);
   ok(!errs.length, id + ': lint: ' + errs.slice(0, 4).join(' | '));
+  // a clue is read as clue:id and a puzzle as solved:id. Bare, the word is a flag, and if nothing
+  // sets that flag the line can never show (Beacon's nets once gave the ladder over and over).
+  (function () {
+    var src = [require.resolve(storyFile), worldFile].map(function (f) { return fs.readFileSync(f, 'utf8'); }).join('\n');
+    var re = /\b(?:if|when|unless|hidden|can)\s*:\s*'([^']*)'/g, m, bare = {};
+    while ((m = re.exec(src))) m[1].trim().split(/\s+/).forEach(function (t) {
+      t.split('|').forEach(function (a) {
+        a = a.replace(/^!/, '');
+        if ((STORY.clues[a] || STORY.puzzles[a]) && !new RegExp('(^|[\\s\'"])set:' + a + '\\b').test(src)) bare[a] = 1;
+      });
+    });
+    ok(!Object.keys(bare).length, id + ': a clue or puzzle read as a flag nothing sets: ' + Object.keys(bare).join(', '));
+  })();
+  if (id === 'beacon') (function () {
+    var g = new E.Game(STORY, { world: DATA }), n = 0;
+    var go = function (b) { b.by = 'A'; b.n = ++n; b.t = n * 10; var f = g.log.length; g.add([b]); return g.log.slice(f); };
+    var say = function (line) { var p = g.parse('A', line); return p.ev ? go(p.ev).filter(function (m) { return m.to === 'A' && m.k !== 'fx' && m.k !== 'att' && m.k !== 'cmd'; }).map(function (m) { return m.text; }).join(' ') : 'not understood: ' + p.error; };
+    go({ type: 'join', name: 'Ann' });
+    g.state.ch = 4; g.state.p.A.room = 'boathouse';
+    ok(/coiled tight/.test(say('search nets')) && g.state.items.rope_ladder === 'A', id + ': the ladder is under the nets');
+    g.state.items.rope_ladder = 'room:boathouse';
+    var again = say('search nets');
+    ok(/Nothing else in there/.test(again) && g.state.items.rope_ladder === 'room:boathouse', id + ': and is found once: ' + again.slice(0, 80));
+    ok(/strewn across the floor/.test(say('examine nets')), id + ': the nets lie strewn after');
+  })();
   // its own verbs are ones the game knows
   Object.keys(DATA.rooms || {}).forEach(function (rid) {
     ok(!!STORY.rooms[rid], id + ': rooms.' + rid + ' is a room of the story');

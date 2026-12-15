@@ -322,7 +322,7 @@
   // ================================================================ FEATURES
   function stay(text) { return [{ say: text }]; }
   var NETS = [
-    { if: 'ladder_found', say: 'Nothing else in there but corks, weed and the smell.' },
+    { if: 'clue:ladder_found', say: 'Nothing else in there but corks, weed and the smell.' },
     { if: 'ch<4 here:jory', say: '@jory: Leave my gear be, Keeper. It’s nets. Nothing but nets.' },
     { if: 'ch<4', say: 'You poke at the heap: wet twine, cork floats, lead weights, and a smell that will be on your hands till Christmas. Nothing a keeper needs.' },
     { do: 'give:rope_ladder clue:ladder_found sfx:pickup', say: 'You drag the nets aside, armful by stinking armful — and there, coiled tight under the bottom of the heap where nobody would look till the herring came in, is the gully ladder: thirty feet of tarred rope and oak rungs, still wet from yesterday. You sling it over your shoulder.' }
@@ -406,7 +406,7 @@
     launch: { room: 'landing', name: 'launch', nouns: 'launch, gannet, boat, motor launch', chip: false, if: 'ch=0|ch>=4', desc: [{ if: 'ch>=4', say: 'The Gannet, back in the water, her engine ticking over. Jory means to be away the minute the tide serves.' }, { say: 'The Gannet: a broad-beamed motor launch, black hull, red boot-topping, half her deck under tarpaulin. Stores for the rock, and room for a crate or two besides.' }], verbs: { take: stay('Jory’s boat, and Jory’s business.'), board: 'You’re a keeper now, not a passenger. The rock is your post.', enter: 'You’re a keeper now, not a passenger. The rock is your post.' } },
     // the boathouse
     nets: { room: 'boathouse', name: 'Jory’s nets', nouns: 'nets, net, heap, jory nets, fishing nets, corks, floats', chipLabel: 'Search the nets', chipCmd: 'search nets',
-      desc: [{ if: 'ladder_found', say: 'Jory’s nets, dragged apart and strewn across the floor where you found the ladder.' }, { if: 'ch>=4', say: 'A heap of nets in the corner — taller than nets ought to be, and lumpy in the middle.' }, { say: 'A heap of sodden nets, cork floats and lead weights in the corner, stinking of fish. Jory’s.' }],
+      desc: [{ if: 'clue:ladder_found', say: 'Jory’s nets, dragged apart and strewn across the floor where you found the ladder.' }, { if: 'ch>=4', say: 'A heap of nets in the corner — taller than nets ought to be, and lumpy in the middle.' }, { say: 'A heap of sodden nets, cork floats and lead weights in the corner, stinking of fish. Jory’s.' }],
       verbs: { search: NETS, pull: NETS, open: NETS, go: NETS, boost: NETS, take: NETS, lift: NETS, move: NETS } },
     shedboat: { room: 'boathouse', name: 'launch', nouns: 'launch, gannet, boat, motor launch', chip: false, if: 'ch>=1 ch<=3', desc: 'The Gannet, chocked up on the slip out of the sea’s reach, water still running out of her scuppers. Under her tarpaulin: potatoes, coal, paraffin, the post.', verbs: { search: 'Potatoes, coal, paraffin, the post. Nothing that isn’t on the manifest — tonight.', take: stay('Jory’s boat, and Jory’s business.') } },
     oars: { room: 'boathouse', name: 'oars', nouns: 'oars, rafters, boathook, fenders', chip: false, desc: 'Oars on the rafters, a boathook, fenders[[green_rope|, a coil of old rope gone green]]. Boat things.', verbs: { take: stay('You won’t need an oar on a rock.') } },
