@@ -61,7 +61,7 @@
             verbs: { turn: 'You give the chair a spin. It goes round once and a half and creaks to a stop facing the wall, like a sulk.' } },
           stand: { name: 'coat stand', also: 'hat stand', cls: 'Furniture', of: 'oak', size: [50, 50, 180], kg: 12, take: false,
             fixedText: 'It is tall, and wobbles, and is best left alone.',
-            desc: 'A bentwood coat stand by the door, with Mabel’s mackintosh on one peg and a long knitted scarf on another.',
+            desc: 'A bentwood coat stand by the door, with [[mac|Mabel’s mackintosh|nothing]] on one peg and [[scarf|a long knitted scarf|nothing]] on another.',
             under: 'Nothing under the coat stand but a single hairpin, which is Mabel’s, and a great deal of floor.' },
           scarf: { is: 'scarf', name: 'knitted scarf', also: 'scarf', owner: 'mabel',
             desc: 'A long knitted scarf in green and cream, with one row in the middle where whoever knitted it changed their mind about the color.',
@@ -296,7 +296,7 @@
           glove: { name: 'gray glove', also: 'glove, odd glove', cls: 'Wearable', of: 'wool', size: [12, 2, 22], kg: 0.04, hidden: true,
             desc: 'A single knitted glove, gray, with a hole in the thumb. Its partner is out there somewhere, on a tram.' },
           hair: { name: 'dog hair', also: 'hair, dog hairs, fur', cls: 'Substance', of: 'fur', size: [100, 100, 1], kg: 0.01,
-            desc: 'Sand-colored dog hair, on the floor, on the chair, on the coat, faintly on the ceiling. It is not clear how.' }
+            desc: 'Sand-colored dog hair, on the floor, [[chair|on the chair, ]][[coat|on the coat, ]]faintly on the ceiling. It is not clear how.' }
         }
       }
     },

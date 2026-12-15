@@ -32,7 +32,7 @@
   var ICON = '🧤';
   var OPEN_KEY = 'cade-keepers-open';
   var PREF_KEY = 'cade-keepers-prefs';
-  var DEF = { music: 0.45, sfx: 0.7, speed: 'normal', size: 'm', cA: '#2a9d8f', cB: '#e05d5d', name: '', practice: '', keys: 'built', compass: 'on', full: 'on', narr: 'off', chars: 'off', own: 'off', voice: 'hd', narrator: 'm1', bg: 'off', faces: 'graphic' };
+  var DEF = { music: 0.45, sfx: 0.7, speed: 'normal', size: 'm', cA: '#2a9d8f', cB: '#e05d5d', name: '', practice: '', keys: 'built', compass: 'on', full: 'on', narr: 'off', chars: 'off', own: 'off', voice: 'hd', narrator: 'm1', bg: 'off', faces: 'graphic', bag: 'cat' };
   var SPEEDS = { slow: 1.1, normal: 2.6, fast: 7, instant: 0 };   // characters per frame
   var SIZES = { s: 15, m: 16.5, l: 18.5, xl: 21 };
   var esc = function (s) { return Cade.escapeHtml(String(s == null ? '' : s)); };
@@ -272,6 +272,7 @@
     if (o.chars !== 'on') o.chars = 'off';
     if (o.bg !== 'on') o.bg = 'off';
     if (o.faces !== 'photo') o.faces = 'graphic';
+    if (o.bag !== 'az') o.bag = 'cat';   // the bag: by kind, or A–Z
     if (o.voice !== 'device') o.voice = 'hd';
     if (!/^[mf][12]$/.test(o.narrator)) o.narrator = DEF.narrator;
     o.music = Math.max(0, Math.min(1, +o.music || 0));
@@ -1484,7 +1485,7 @@
       else if (a === 'insert') { setInput(v); }
       else if (a === 'end') openEnd();
       else if (a === 'say') replay(b);
-      else if (a === 'pic') openPic(v);
+      else if (a === 'pic') openViewer(v, b);
     });
     // Scrolling: a long reply stops with its first line (usually your command)
     // at the top instead of running past it to the end; "More below" shows
@@ -2136,7 +2137,7 @@
       if (st.pane === 'chat') syncKeys();
     }
 
-    // ---- the photographs and postcards (keepers-pics.js): under the words that describe them, and in the image editor
+    // ---- the photographs and postcards (keepers-pics.js): under the words that describe them, in the viewer, and in the image editor
     // A photograph of the open world's (keepers-world-<id>.js) has no drawing: it is shown once its
     // painted file (img/<story>/pictures/<id>) is there, as it is
     var worldPics = {};
@@ -2154,13 +2155,69 @@
     function picUri(pc) { return pc.uri || (pc.uri = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(pc.svg)); }
     function picBtn(id) {
       var pc = picOf(id);
-      return pc ? '<button type="button" class="kp-pic" data-do="pic" data-v="' + esc(id) + '" aria-label="' + esc(pc.title) + ': open it in the image editor" title="Open it in the image editor"><img alt="" draggable="false" src="' + esc(picUri(pc)) + '"></button>' : '';
+      return pc ? '<button type="button" class="kp-pic" data-do="pic" data-v="' + esc(id) + '" aria-label="Look at ' + esc(pc.title) + '" title="Look at it"><img alt="" draggable="false" src="' + esc(picUri(pc)) + '"></button>' : '';
     }
-    function openPic(id) {
+    function editPic(id) {
       if (!picOf(id)) return;
       showPane('tools');
       var mod = ui.pane._cur && ui.pane._cur._mod;
       if (mod && mod.open) mod.open('image', 'pic:' + id);
+    }
+    // its painted file, when it has one (a photograph of the open world has nothing else)
+    function picKey(id) {
+      var P = window.__KeepersPics, it = story.items[id] || (story.features || {})[id];
+      if (!I || !it) return null;
+      var f = P && P.fileOf(story.id, id), k = f ? I.picture(story.id, f) : it.w ? I.picture(story.id, id) : null;
+      return k && I.has(k) ? k : null;
+    }
+    // ---- what is written on a thing: as the story last showed it to you (see docParts), else what
+    // a book or a paper of the open world has printed in it
+    var docIx = { log: null, n: -1, at: {} };
+    var PRINTED = /\b(news\w*|tickets?|labels?|calendars?|timetables?|tables?|books?|casebooks?|forms?|recipes?|clippings?|cards?|printed|typed)\b/i;
+    function docFor(id) {
+      var lg = game.log || [];
+      if (docIx.log !== lg || docIx.n !== lg.length) {
+        docIx = { log: lg, n: lg.length, at: {} };
+        lg.forEach(function (m) { if (m.to === pl && m.k === 'narr' && m.doc && m.doc.id) docIx.at[m.doc.id] = m; });
+      }
+      var m = docIx.at[id], p = m ? docParts(m) : null;
+      if (p && p.body) return { look: m.doc.look || 'hand', lead: p.lead, body: p.body, after: p.after };
+      var th = worldThing(id), t = th && !th.plot && th.cls === 'Readable' ? th.o.text : null;
+      if (typeof t === 'string' && E && E.unmark) t = E.unmark(t);   // the spec's own words: no place marks
+      return typeof t === 'string' && t.trim() ? { look: PRINTED.test(th.name) ? 'type' : 'hand', lead: '', body: t.trim(), after: '' } : null;
+    }
+    // ---- the viewer: a picture, or what is written on a thing, large over the game (the image editor is a step further)
+    function canView(id) { return !!(picOf(id) || picKey(id) || docFor(id)); }
+    function openViewer(id, from) {
+      var it = story.items[id] || (story.features || {})[id];
+      if (!it || !canView(id)) return false;
+      var k = picKey(id), body = h('div', 'kp-view'), foot = null, editing = false;
+      if (picOf(id) || k) foot = h('div', 'kp-row-btns', '<button type="button" class="kp-btn is-sm" data-a="edit" aria-label="Edit it in the image editor">Edit</button>');
+      function paint() {
+        var pc = picOf(id), d = docFor(id), src = pc ? picUri(pc) : k ? I.url(k) : '';
+        body.innerHTML = (src ? '<img class="kp-view-img" alt="' + esc(pc ? pc.title : cap(it.name)) + '" draggable="false" style="aspect-ratio: ' + ((pc && pc.w) || 480) + ' / ' + ((pc && pc.h) || 360) + '" src="' + esc(src) + '">' : '') +
+          (d ? '<div class="kp-view-doc">' + (d.lead ? '<p class="kp-view-note">' + rich(d.lead) + '</p>' : '') + '<div class="kp-doc is-' + esc(d.look) + '"><div class="kp-doc-t">' + rich(d.body) + '</div></div>' + (d.after ? '<p class="kp-view-note">' + rich(d.after) + '</p>' : '') + '</div>' : '');
+        if (foot) foot.querySelector('[data-a="edit"]').disabled = !pc;
+      }
+      paint();
+      var pc0 = picOf(id), nm = cap(it.name), title = pc0 ? pc0.title : nm;
+      var sh = openSheet({
+        cls: 'is-viewer', kicker: title.toLowerCase() !== it.name.toLowerCase() ? nm : '', title: title, body: body, foot: foot,
+        onClose: function () {
+          if (editing) return;
+          // back to what opened it: the picture in the story, or the thing in the bag
+          var t = from && from.isConnected ? from : ui.pane.querySelector('.kp-tile[data-item="' + id + '"]');
+          if (t && t.offsetParent) { try { t.focus({ preventScroll: true }); } catch (x) { /* ignore */ } }
+        }
+      });
+      if (!sh) return false;
+      var dlg = sh.wrap.querySelector('.kp-sheet');
+      dlg.setAttribute('aria-label', title); dlg.setAttribute('aria-modal', 'true');
+      if (foot) foot.addEventListener('click', function (ev) { if (ev.target.closest('[data-a="edit"]')) { editing = true; sh.close(); editPic(id); } });
+      // the painted file, once it's here (the drawing, or the plain file, until then)
+      if (k && !I.data(k)) I.warm(k).then(function () { if (SH === sh) paint(); });
+      setTimeout(function () { var x = sh.wrap.querySelector('.kp-sheet-head [data-a="x"]'); if (SH === sh && x) x.focus({ preventScroll: true }); }, 30);
+      return true;
     }
     // ---- art for a picture someone works on: the image editor's photos, and sketches on the board
     function baseSvg(base, by) {
@@ -2400,29 +2457,101 @@
       tie: ['ties', 'Tie something', 'tie '], write: ['writes', 'Write something', 'write '], dig: ['digs', 'Dig here', 'dig'], north: ['finds north', 'Find north', 'find north'],
       time: ['tells time', 'Tell the time', 'time'], warmth: ['reads the cold', 'How cold is it?', 'weather'], dry: ['keeps dry', null, null]
     };
+    // the open world's thing for an item (the story's own things have one too, marked plot), or null
+    function worldThing(id) { var W = game.world; try { return W && W.thing ? W.thing(id) || null : null; } catch (x) { return null; } }
     function givesOf(id) {
-      var W = game.world, th = null;
-      try { th = W && W.thing ? W.thing(id) : null; } catch (x) { th = null; }
+      var th = worldThing(id);
       return th && th.gives ? th.gives.filter(function (g) { return CAPS[g]; }) : [];
     }
+    // The bag by kind, in this order (a kind with nothing in it is left out), or A–Z: prefs().bag.
+    // A thing's kind is what is known of it: its class in the open world, what it is good for, a
+    // picture or writing on it, and for the story's own things, the words it goes by.
+    var BAG_KINDS = [['paper', 'Papers'], ['pic', 'Pictures'], ['keep', 'Keepsakes'], ['tool', 'Keys and tools'], ['worn', 'Clothes and bags'], ['food', 'Food and drink'], ['other', 'Other']];
+    var KIND_W = {
+      paper: /\b(notes?|notebook|pocketbook|letters?|envelopes?|cards?|sheets?|pages?|papers?|maps?|orders|log|logbook|ledger|register|book|script|typescript|tickets?|telegram|tape|slips?|chits?|tract|writ|forms?|copy|carbon|score|tables?|timetable|scraps|pad|rota|drawing|alphabet|flashes|tags?|diary|journal|list|receipt|newspapers?|clipping|recipes?|calendar|labels?)\b/i,
+      tool: /\b(keys?|keyring|flashlight|torch|lamp|lantern|pliers|rope|ladder|line|handle|crank|lens|loupe|reader|viewer|pole|knife|scissors|compass|umbrella|matches|candle)\b/i,
+      worn: /\b(scarf|coat|overcoat|hat|gloves?|cap|shawl|boots?|skates)\b/i,
+      food: /\b(cake|loaf|bread|biscuits?|honey|sweets?|toffees?|mints?|tea|thermos|flask|sandwich|apple|chocolate)\b/i
+    };
+    var SEARCH_IC = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg>';
+    function kindOf(id, worn) {
+      var it = story.items[id] || {}, th = worldThing(id), C = th ? th.cls : '', own = !th || th.plot;
+      var words = (it.art || '') + ' ' + (it.name || ''), clue = it.clue && story.clues && story.clues[it.clue];
+      if (worn && worn.indexOf(id) >= 0) return 'worn';
+      if (C === 'Picture' || picOf(id)) return 'pic';
+      if (C === 'Readable' || (own && ((clue && clue.kind === 'word') || docFor(id) || KIND_W.paper.test(words)))) return 'paper';
+      if ((th && th.gives && th.gives.length) || C === 'Tool' || C === 'Light' || (own && KIND_W.tool.test(words))) return 'tool';
+      if (C === 'Wearable' || C === 'Bag' || (own && KIND_W.worn.test(words))) return 'worn';
+      if (C === 'Food' || C === 'Drink' || (th && !th.holds && (th.material.food || th.material.drink)) || (own && KIND_W.food.test(words))) return 'food';
+      return own ? 'keep' : 'other';
+    }
+    function kindLabel(k) { for (var i = 0; i < BAG_KINDS.length; i++) if (BAG_KINDS[i][0] === k) return BAG_KINDS[i][1]; return ''; }
+    function nameKey(id) { return String((story.items[id] || {}).name || id).toLowerCase().replace(/^(the|a|an|some)\s+/, ''); }
+    function byName(a, b) { return nameKey(a).localeCompare(nameKey(b)); }
+    // the search: every word of it in the thing's name or the words it goes by
+    function bagHit(id, q) {
+      if (!q) return true;
+      var it = story.items[id] || {}, hay = (String(it.name || '') + ' ' + String(it.nouns || '')).toLowerCase().replace(/[’']/g, '');
+      return q.split(/\s+/).every(function (w) { return hay.indexOf(w) >= 0; });
+    }
     function renderBag(p) {
-      var v = game.view(pl), s = S();
+      var v = game.view(pl), s = S(), az = prefs().bag === 'az';
       var W = game.world, wl = v.world ? v.world.load : null, worn = v.world ? v.world.worn : [];
       var inside = function (id) { return W && story.items[id].w ? W.inside(s, id) : []; };
-      var sig = JSON.stringify([v.items, v.partnerItems, s.p[them].joined, v.partner.same, v.npcs, v.talking, wl, worn, v.items.map(inside)]);
+      var any = v.items.length + v.partnerItems.length > 0, q = any ? String(st.bagQ || '').toLowerCase().replace(/[’']/g, '').replace(/\s+/g, ' ').trim() : '';
+      var kinds = {};
+      v.items.forEach(function (id) { kinds[id] = kindOf(id, worn); });
+      v.partnerItems.forEach(function (id) { kinds[id] = kindOf(id, null); });
+      var sig = JSON.stringify([v.items, v.partnerItems, s.p[them].joined, v.partner.same, v.npcs, v.talking, wl, worn, v.items.map(inside), kinds, az, q]);
       if (p._sig === sig) return;
       p._sig = sig;
+      // the search and the order are made once (typing in the box is never interrupted); what is in the bag, each time
+      if (!p._bag) {
+        p.innerHTML = '<div class="kp-ptools kp-bag-tools"><span class="kp-micro">Your bag</span>' +
+          '<label class="kp-bag-q">' + SEARCH_IC + '<input type="search" placeholder="Search" aria-label="Search the bag" enterkeyhint="search" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"></label>' +
+          '<div class="kp-seg kp-bag-sort" role="group" aria-label="Order"><button type="button" data-sort="cat" aria-label="By kind">Kind</button><button type="button" data-sort="az" aria-label="A to Z">A–Z</button></div></div>' +
+          '<div class="kp-bag-all"></div>';
+        p._bag = p.querySelector('.kp-bag-all');
+        var qin = p.querySelector('.kp-bag-q input');
+        qin.value = st.bagQ || '';
+        qin.addEventListener('input', function () { st.bagQ = qin.value; renderBag(p); });
+        qin.addEventListener('keydown', function (ev) {
+          if (ev.key === 'Enter') { ev.preventDefault(); qin.blur(); return; }
+          if (ev.key !== 'Escape' || !qin.value) return;
+          ev.preventDefault(); ev.stopPropagation();
+          qin.value = ''; st.bagQ = ''; renderBag(p);
+        });
+        p.querySelector('.kp-bag-sort').addEventListener('click', function (ev) {
+          var b = ev.target.closest('[data-sort]');
+          if (b && (b.getAttribute('data-sort') === 'az') !== (prefs().bag === 'az')) setPref('bag', b.getAttribute('data-sort'));
+        });
+      }
+      p.querySelector('.kp-bag-q').hidden = p.querySelector('.kp-bag-sort').hidden = !any;
+      p.querySelectorAll('.kp-bag-sort [data-sort]').forEach(function (b) {
+        var on = (b.getAttribute('data-sort') === 'az') === az;
+        b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
       var tile = function (id, mineT) {
         var it = story.items[id], n = inside(id).length, gv = givesOf(id);
         var tag = worn.indexOf(id) >= 0 ? 'worn' : n ? n + ' inside' : gv.length ? CAPS[gv[0]][0] : '';
         return '<button type="button" class="kp-tile' + (mineT ? '' : ' is-theirs') + (gv.length ? ' is-tool' : '') + (st.pulse['item:' + id] ? ' is-new' : '') + '" data-item="' + id + '">' + thingArt(id, 40) + '<span>' + esc(it.name) + '</span>' + (tag ? '<span class="kp-tile-tag">' + tag + '</span>' : '') + '</button>';
       };
+      var mineTile = function (id) { return tile(id, true); };
+      var rank = {}; BAG_KINDS.forEach(function (k, i) { rank[k[0]] = i; });
+      var mine = v.items.filter(function (id) { return bagHit(id, q); }).sort(byName);
+      var theirs = v.partnerItems.filter(function (id) { return bagHit(id, q); }).sort(az ? byName : function (a, b) { return (rank[kinds[a]] - rank[kinds[b]]) || byName(a, b); });
+      var list = !v.items.length ? '<div class="kp-empty">Nothing yet.</div>'
+        : !mine.length ? (theirs.length ? '' : '<div class="kp-empty">Nothing matches “' + esc(String(st.bagQ || '').trim()) + '”.</div>')
+          : az ? '<div class="kp-bag">' + mine.map(mineTile).join('') + '</div>'
+            : BAG_KINDS.map(function (k) {
+              var ids = mine.filter(function (id) { return kinds[id] === k[0]; });
+              return ids.length ? '<h3 class="kp-micro kp-bag-h">' + esc(k[1]) + '<span class="kp-bag-n">' + ids.length + '</span></h3><div class="kp-bag">' + ids.map(mineTile).join('') + '</div>' : '';
+            }).join('');
       var kgT = function (k) { return k < 1 ? Math.round(k * 100) * 10 + ' g' : (Math.round(k * 10) / 10) + ' kg'; };
       var load = wl && (wl.kg > 0.05 || wl.hands) ? '<div class="kp-load' + (wl.pct >= 0.85 ? ' is-full' : '') + '"><div class="kp-load-bar"><i style="width:' + Math.round(wl.pct * 100) + '%"></i></div><span class="kp-small kp-muted">' + kgT(wl.kg) + ' of ' + wl.max + ' kg · ' + (wl.hands >= wl.maxHands ? 'hands full' : wl.hands ? 'one hand free' : 'hands free') + '</span></div>' : '';
-      p.innerHTML = '<div class="kp-ptools"><span class="kp-micro">Your bag</span></div>' + load +
-        '<div class="kp-bag">' + (v.items.length ? v.items.map(function (id) { return tile(id, true); }).join('') : '<div class="kp-empty">Nothing yet.</div>') + '</div>' +
+      p._bag.innerHTML = load + '<div class="kp-bag-mine' + (az ? ' is-az' : '') + '">' + list + '</div>' +
         (s.p[them].joined ? '<div class="kp-give-zone">' + icon('send', 16) + ' <span>' + (v.partner.same ? 'Drop here to hand it to ' + esc(themName()) : 'Drop here to send it to ' + esc(themName()) + (U('sendZone', '') ? ' — ' + esc(U('sendZone', '')) : '')) + '</span></div>' : '') +
-        (v.partnerItems.length ? '<div class="kp-ptools"><span class="kp-micro">' + esc(themName()) + ' carries</span></div><div class="kp-bag is-theirs">' + v.partnerItems.map(function (id) { return tile(id, false); }).join('') + '</div>' : '') +
+        (theirs.length ? '<div class="kp-ptools"><span class="kp-micro">' + esc(themName()) + ' carries</span></div><div class="kp-bag is-theirs">' + theirs.map(function (id) { return tile(id, false); }).join('') + '</div>' : '') +
         '<p class="kp-muted kp-small kp-pad">Tap a thing for what you can do with it.' + (solo ? '' : ' Hold and drag it onto ' + esc(s.p[them].joined ? themName() : 'your partner') + ' to pass it over.') + '</p>';
       Object.keys(st.pulse).forEach(function (k) { if (k.indexOf('item:') === 0) delete st.pulse[k]; });
     }
@@ -2489,6 +2618,31 @@
       else send({ type: 'send', item: id });
       sfx('send');
     }
+    // What is known of a thing, label and value: what the open world knows of it (its weight and
+    // size exactly, what it is made of and good for, whose it is, how it is now), and the clue it is.
+    function factsOf(id) {
+      var th = worldThing(id), it = story.items[id] || {}, s = S(), v = game.view(pl), out = [];
+      if (th) {
+        out.push(['Weight', th.exactKg()], ['Size', th.exactSize()]);
+        var mn = th.material && th.material.name;
+        if (mn) out.push(['Made of', String(mn).replace(/[_-]+/g, ' ')]);
+        var USES = (window.__KeepersWorld && window.__KeepersWorld.USES) || {};
+        if (th.gives && th.gives.length) out.push(['Good for', th.gives.map(function (g) { return USES[g] || g; }).join(', ')]);
+        if (th.owner && !th.plot && story.npcs[th.owner]) out.push(['Belongs to', story.npcs[th.owner].name]);
+        var how = [];
+        if (v.world && v.world.worn.indexOf(id) >= 0) how.push(th.cls === 'Bag' ? 'on your shoulder' : 'worn');
+        if (typeof th.lit === 'function') how.push(th.lit(s) ? 'lit' : 'not lit');
+        if (th.holds) {
+          var open = th.isOpen ? th.isOpen(s) : true, n = game.world.inside ? game.world.inside(s, id).length : 0;
+          if (th.lidded) how.push(open ? 'open' : 'shut');
+          if (open) how.push(n ? n + (n === 1 ? ' thing' : ' things') + ' inside' : 'empty');
+        }
+        if (how.length) out.push(['State', cap(how.join(', '))]);
+      }
+      var c = it.clue && story.clues && story.clues[it.clue];
+      if (c && s.clues && s.clues[it.clue]) out.push(['Clue', c.title]);
+      return out;
+    }
     function itemSheet(id) {
       var it = story.items[id], s = S(), v = game.view(pl), nm = it.name.toLowerCase();
       var body = h('div', 'kp-item-sheet');
@@ -2515,21 +2669,34 @@
         v.items.forEach(function (bid) { var b = bid !== id && story.items[bid].w ? game.world.thing(bid) : null; if (b && b.holds && b.isOpen(s)) acts.push(['put', 'Put it in the ' + b.name, 'put ' + nm + ' in ' + b.name.toLowerCase()]); });
         if (s.p[them].joined) acts.push(['pass', v.partner.same ? 'Hand it to ' + themName() : 'Send it to ' + themName(), null]);
       }
-      // what it lets you do comes first, after a look at it
-      var gv = givesOf(id), ci = 1;
-      if (picOf(id)) acts.splice(ci++, 0, ['pic', 'Look closely', null]);
+      // what it lets you do comes first, after a look at it: a picture, or what is written on it, in the viewer
+      var gv = givesOf(id), ci = 1, kind = kindOf(id, v.world ? v.world.worn : []), pc = picOf(id);
+      var look = pc || picKey(id) ? 'Look at it' : kind === 'paper' || docFor(id) ? 'Read it' : '';
+      if (look) { acts = acts.filter(function (a) { return a[0] !== 'read'; }); acts.splice(ci++, 0, ['view', look, null]); }
       gv.forEach(function (g) { var c = CAPS[g]; if (c[1]) acts.splice(ci++, 0, ['cap', c[1], /\s$/.test(c[2]) ? null : c[2], c[2]]); });
       acts.push(['drop', 'Put it down here', 'drop ' + nm]);
-      body.innerHTML = '<div class="kp-item-head">' + thingArt(id, 56) + '<p class="kp-muted">' + (v.partner.same && s.p[them].joined ? esc(themName()) + ' is here with you.' : 'What do you want to do with it?') + '</p></div>' +
+      var facts = factsOf(id), tileEl = ui.pane.querySelector('.kp-tile[data-item="' + id + '"]');
+      var with_ = v.partner.same && s.p[them].joined ? esc(themName()) + ' is here with you.' : '';
+      body.innerHTML = '<div class="kp-item-head">' +
+        (pc ? '<button type="button" class="kp-pic kp-item-pic" data-view="1" aria-label="Look at ' + esc(pc.title) + '" title="Look at it"><img alt="" draggable="false" src="' + esc(picUri(pc)) + '"></button>' : thingArt(id, 56)) +
+        (facts.length ? '<dl class="kp-facts">' + facts.map(function (f) { return '<dt>' + esc(f[0]) + '</dt><dd>' + esc(f[1]) + '</dd>'; }).join('') + '</dl>' : '<p class="kp-muted">' + (with_ || 'What do you want to do with it?') + '</p>') + '</div>' +
+        (facts.length && with_ ? '<p class="kp-muted kp-small kp-item-with">' + with_ + '</p>' : '') +
         '<div class="kp-actions">' + acts.map(function (a, i) { return '<button type="button" class="kp-act-btn' + (a[0] === 'cap' ? ' is-tool' : '') + '" data-i="' + i + '">' + esc(a[1]) + '</button>'; }).join('') + '</div>';
-      var sh = openSheet({ title: it.name.charAt(0).toUpperCase() + it.name.slice(1), kicker: 'In your bag', body: body });
+      var sh = openSheet({ title: it.name.charAt(0).toUpperCase() + it.name.slice(1), kicker: 'In your bag' + (kind ? ' · ' + kindLabel(kind) : ''), body: body });
+      // what is written on it: shown once it has been read (reading it now, if it hasn't)
+      var readIt = function () {
+        if (openViewer(id, tileEl)) return;
+        submit('read ' + nm);
+        if (!openViewer(id, tileEl)) showStory();
+      };
       body.addEventListener('click', function (ev) {
+        if (ev.target.closest('[data-view]')) { openViewer(id, tileEl); return; }
         var b = ev.target.closest('[data-i]'); if (!b) return;
         var a = acts[+b.getAttribute('data-i')];
         sh.close();
         if (a[2]) { submit(a[2]); showStory(); }
         else if (a[0] === 'cap') setInput(a[3]);
-        else if (a[0] === 'pic') openPic(id);
+        else if (a[0] === 'view') readIt();
         else if (a[0] === 'use') setInput('use ' + nm + ' on ');
         else if (a[0] === 'combine') setInput('combine ' + nm + ' with ');
         else if (a[0] === 'pass') passItem(id);

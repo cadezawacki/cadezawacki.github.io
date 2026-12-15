@@ -102,8 +102,8 @@
       name: 'Your Room', short: 'Your room', area: 'hask', pos: [0.3, 0.8], amb: 'room', surface: 'wood',
       nouns: 'room, my room, your room, bedroom, eaves, attic, upstairs',
       desc: [
-        { if: 'sill_broken', say: 'A room under the eaves with a bed, a chair, a washstand with a crack across the jug, and a little window looking east over the fen toward the drowned tower. Along the sill, the line of salt — parted in one place, as if by a finger drawn through it from outside. The stair goes back down.' },
-        { say: 'A room under the eaves with a bed, a chair, a washstand with a crack across the jug, and a little window looking east over the fen toward the drowned tower. Along the sill, a line of salt as straight as a ruled margin. The stair goes back down. (When you’ve done what the night needs, you can *sleep* here.)' }
+        { if: 'sill_broken', say: 'A room under the eaves with a bed, [[chair|a chair, ]]a washstand[[jug| with a crack across the jug]], and a little window looking east over the fen toward the drowned tower. Along the sill, the line of salt — parted in one place, as if by a finger drawn through it from outside. The stair goes back down.' },
+        { say: 'A room under the eaves with a bed, [[chair|a chair, ]]a washstand[[jug| with a crack across the jug]], and a little window looking east over the fen toward the drowned tower. Along the sill, a line of salt as straight as a ruled margin. The stair goes back down. (When you’ve done what the night needs, you can *sleep* here.)' }
       ],
       exits: { d: 'inn' },
       noexit: NOEXIT,
@@ -234,7 +234,7 @@
     crypt: {
       name: 'The Crypt', short: 'Crypt', area: 'church', pos: [7.1, 0.7], amb: 'tunnel', surface: 'stone',
       nouns: 'crypt, vault, undercroft, the thirteen',
-      desc: 'A low vault under the chancel, with stone shelves along both walls. On the shelves, under rotted sailcloth, laid out in a row with their feet toward the door, are the thirteen. They were brought down here in the summer of sixty-eight, when the water fell a little — and the water came back before they could be buried. Some of the shapes are small. At the end of the vault, on a stone desk, lies a heavy book wrapped in oilcloth. The stair goes back up.',
+      desc: 'A low vault under the chancel, with stone shelves along both walls. On the shelves, under rotted sailcloth, laid out in a row with their feet toward the door, are the thirteen. They were brought down here in the summer of sixty-eight, when the water fell a little — and the water came back before they could be buried. Some of the shapes are small. [[register|At the end of the vault, on a stone desk, lies a heavy book wrapped in oilcloth.|At the end of the vault stands a stone desk, empty now.]] The stair goes back up.',
       exits: { u: 'nave' },
       items: ['register'],
       noexit: NOEXIT,
@@ -403,7 +403,7 @@
     threshold: { room: 'hut', name: 'threshold', nouns: 'door, threshold, doorway, doorstep, salt line', chip: false,
       desc: 'The line of salt across the hut’s threshold has been scuffed through — from outside, by a boot, going in. Nobody has laid it again.' },
     shelf: { room: 'hut', name: 'shelf', nouns: 'shelf, bowl, wooden bowl, settle, stool', chip: false,
-      desc: 'A wooden bowl, very clean, for the salt. A settle with a blanket folded on it. Everything a man needs to live outside the wall, and not one thing more.' },
+      desc: 'A wooden bowl, very clean, for the salt. A settle[[blanket| with a blanket folded on it]]. Everything a man needs to live outside the wall, and not one thing more.' },
     // the weir
     paddles: { room: 'weir', name: 'paddles', nouns: 'paddles, paddle, gates, paddle-gates, winches, winch, chains, chain, sluice gates', chipLabel: 'Work the paddles', chipCmd: 'pull paddles',
       desc: [{ if: 'solved:weir', say: 'Five paddle-gates, set as the board says, with the river roaring through.' }, { say: 'Five paddle-gates on chains and winches: the MERE SLUICE, the RIVER GATE, the EEL TRAP, the VILLAGE DYKE and the HALL DRAIN, their names cut into the beams. The chains go over and under one another in a way that can’t be right.' }],
