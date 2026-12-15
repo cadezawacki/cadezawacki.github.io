@@ -483,7 +483,8 @@
   // 'look' (what a place is like: arriving, or looking around; with `why` and
   // `room`) or 'scene' (the story moving: an event, a chapter's opening, what
   // happens around someone speaking, what solving a puzzle sets off, how it
-  // all ends). What merely answers a command has none.
+  // all ends) or 'exam' (what a person, a thing or a part of the place is like,
+  // looked at closely). What merely answers a command has none.
   function pushMsg(ctx, to, k, text, extra) {
     var m = { to: to, k: k, text: text == null ? '' : String(text), by: ctx.me };
     if (k === 'narr' && ctx.vo) for (var v in ctx.vo) m[v] = ctx.vo[v];
@@ -534,7 +535,7 @@
     narr();
   }
   function say(ctx, text) { emit(ctx, ctx.me, text); }
-  var SCENE = { vo: 'scene' };
+  var SCENE = { vo: 'scene' }, EXAM = { vo: 'exam' };
   // Run `fn` with its narration marked (an outer mark wins: a look stays a look).
   function marked(ctx, vo, fn) {
     if (ctx.vo) return fn();
@@ -1482,8 +1483,10 @@
       }
       case 'send': { if (o && o.t === 'item') { sendItem(ctx, o.id); return; } sys(ctx, 'Send what?'); ctx.ok = false; return; }
       case 'examine': case 'read': case 'search': {
-        // what is written on a thing comes out marked as writing (see docOf)
-        var dc0 = ctx.doc; ctx.doc = o && (o.t === 'item' || o.t === 'feat') && e1 ? { id: o.id, e: e1 } : null;
+        // what is written on a thing comes out marked as writing (see docOf); what looking at
+        // something closely tells you is read aloud, like what a place is like
+        var dc0 = ctx.doc, vo0 = ctx.vo; ctx.doc = o && (o.t === 'item' || o.t === 'feat') && e1 ? { id: o.id, e: e1 } : null;
+        if (v === 'examine' && o && !ctx.vo) ctx.vo = EXAM;
         try {
           if (!o) {
             var rr2 = st.rooms[P.room];
@@ -1498,7 +1501,7 @@
           if (e1.desc != null && runRules(ctx, e1.desc)) { if (e1.clue && (o.t !== 'item' || S.items[o.id] === me || e1.clueOnLook)) addClue(ctx, e1.clue); return; }
           if (!(W && W.plainLook(ctx, o))) say(ctx, 'Nothing special about ' + theName(e1) + '.');
           return;
-        } finally { ctx.doc = dc0; }
+        } finally { ctx.doc = dc0; ctx.vo = vo0; }
       }
       case 'combine': {
         if (!o || !o2) { sys(ctx, 'Combine what with what?'); ctx.ok = false; return; }

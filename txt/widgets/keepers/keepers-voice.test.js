@@ -121,7 +121,7 @@ test('level brings quiet and loud speakers to one loudness without clipping', fu
   assert.strictEqual(V.level(new Float32Array(0)).length, 0);
 });
 
-test('narration says what it is: a look, a scene, or only the answer to a command', function () {
+test('narration says what it is: a look, a scene, a close look, or only the answer to a command', function () {
   var K = require('./keepers-testkit.js'), t = K.tester();
   var s = new K.Session(global.__KeepersStories.practice, t, { mode: 'free' });
   var from = function (fn) { var n = s.g.log.length; fn(); return s.g.log.slice(n).filter(function (m) { return m.to === 'A'; }); };
@@ -132,8 +132,14 @@ test('narration says what it is: a look, a scene, or only the answer to a comman
   assert.ok(open.some(function (m) { return m.vo === 'look' && m.why === 'first' && m.room === 'front'; }), 'the first room is described');
   var look = narr(from(function () { s.cmd('A', 'look'); }));
   assert.ok(look.length && look.every(function (m) { return m.vo === 'look' && m.why === 'look' && m.room === 'front'; }));
+  // looking at something closely is read like a look; examining a place is a look
+  ['x umbrella', 'look at mabel', 'examine desk'].forEach(function (c) {
+    var ms = narr(from(function () { s.cmd('A', c, true); }));
+    assert.ok(ms.length && ms.every(function (m) { return m.vo === 'exam'; }), c + ': ' + JSON.stringify(ms.map(function (m) { return m.vo; })));
+    assert.ok(ms.every(function (m) { return V.lineOf(m, global.__KeepersStories.practice.npcs); }), c + ' is read aloud');
+  });
   // what merely answers a command is not for the narrator
-  ['x umbrella', 'take umbrella', 'i', 'take desk', 'drop umbrella'].forEach(function (c) {
+  ['take umbrella', 'i', 'take desk', 'drop umbrella', 'read umbrella'].forEach(function (c) {
     var ms = narr(from(function () { s.cmd('A', c, true); }));
     assert.ok(ms.length, c + ' says something');
     ms.forEach(function (m) { assert.strictEqual(m.vo, undefined, c + ': ' + m.text); });
@@ -410,6 +416,26 @@ test('only the writing of a note is read, without its quote marks', function () 
   assert.strictEqual(p.after, 'And at the bottom: nothing.');
   assert.strictEqual(V.docParts('He said “one” and “two”.', null).body, '');
   assert.strictEqual(V.docParts('“A “quoted” word.”', { pre: 0, at: 0, end: 18, post: 18 }).body, 'A “quoted” word.');
+});
+
+test('your own words: an HD speaker of your own, nobody else’s, set apart from the narrator', function () {
+  var nar = {};
+  V.NARRATORS.forEach(function (n) { nar[n.sid] = 1; });
+  Object.keys(global.__KeepersStories).forEach(function (id) {
+    var ids = Object.keys(global.__KeepersStories[id].npcs), c = V.cast(id, ids), used = {};
+    ids.forEach(function (n) { if (c[n]) used[c[n].sid] = 1; });
+    ['m', 'f'].forEach(function (g) {
+      var s = V.ownSpeaker(g, c);
+      assert.ok(s && HZ[s[0]], id + ': no speaker for you');
+      assert.ok(!used[s[0]] && !nar[s[0]], id + ': your voice is somebody else’s');
+      var free = V.SPEAKERS.some(function (x) { return !used[x[0]] && (x[1] < 150) === (g === 'f'); });
+      if (free) assert.strictEqual(s[1] < 150, g === 'f', id + ': your voice is the narrator’s kind (' + g + ')');
+    });
+  });
+  // with every speaker taken there is none, and the device speaks instead
+  var all = {};
+  V.SPEAKERS.forEach(function (s, i) { all['p' + i] = { sid: s[0] }; });
+  assert.strictEqual(V.ownSpeaker('m', all), null);
 });
 
 Promise.all(waiting).then(function () {

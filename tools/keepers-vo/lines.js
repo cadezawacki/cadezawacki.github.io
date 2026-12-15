@@ -14,7 +14,9 @@
  *   play   whatever the story's test playthroughs make the game say (this
  *          catches text a story builds in code: a confession, an ending)
  *   probe  at every step of those playthroughs: greeting, asking (watched and
- *          not) and showing things to whoever is in the room
+ *          not) and showing things to whoever is in the room, and examining
+ *          everything there is to look at: what you carry, the room's things and
+ *          features, and the people in it
  * A line with a player's name in it is recorded with "you" and "your partner"
  * where the names go (keepers-voice.js: unname()), which is how the game looks
  * for it; and where the partner is the story's own (a practice partner), with
@@ -67,9 +69,18 @@ function linesOf(id, opts) {
     var body = KV.docParts(text, d).body;
     if (KV.clean(body)) add(d.hand, body, from + '-doc');
   }
+  // Looking closely at a thing with writing on it, the game reads the writing and what follows it
+  // (keepers.js: docLines), never the whole: the writing in the narrator's voice where it is in
+  // nobody's hand, and what follows in the narrator's
+  function examDoc(text, d, from, to) {
+    var p = KV.docParts(text, d);
+    if (!(d.hand && npcs[d.hand]) && KV.clean(p.body)) add(null, p.body, from, to);
+    if (KV.clean(p.after)) add(null, p.after, from, to);
+  }
   // `g`: the game a message came out of, whose players have names
   function msg(m, from, g, to) {
     if (m.k === 'narr' && m.doc) doc(m.text, m.doc, from);
+    if (m.k === 'narr' && m.doc && m.vo === 'exam') { examDoc(m.text, m.doc, from, to); return; }
     var l = KV.lineOf(m, npcs);
     if (!l) return;
     if (g && (m.to === 'A' || m.to === 'B')) {
@@ -103,7 +114,12 @@ function linesOf(id, opts) {
     variants(text).forEach(function (t) {
       var lines = t.split('\n'), buf = [];
       var spoken = lines.some(function (l) { var m = l.match(/^@([a-z0-9_]+):/); return !!m && !!npcs[m[1]]; });
-      var narr = function () { var s = buf.join('\n').trim(); buf = []; if (s && (scene || spoken)) msg({ k: 'narr', vo: vo || 'scene', text: s }, 'story', null, to); };
+      var narr = function () {
+        var s = buf.join('\n').trim(); buf = [];
+        if (!s || !(scene || spoken)) return;
+        var d = scene && examE ? E.docOf(STORY, examE, s) : null;
+        msg(d ? { k: 'narr', vo: 'exam', text: s, doc: d } : { k: 'narr', vo: vo || (scene && examE ? 'exam' : 'scene'), text: s }, 'story', null, to);
+      };
       lines.forEach(function (l) {
         var m = l.match(/^@([a-z0-9_]+):\s*(.*)$/);
         if (m && npcs[m[1]]) { narr(); msg({ k: 'npc', npc: m[1], text: m[2] }, 'story', null, to); } else buf.push(l);
@@ -111,7 +127,9 @@ function linesOf(id, opts) {
       narr();
     });
   }
-  var anyLie = false;
+  var anyLie = false, examE = null;
+  // rules whose text is what looking closely at `e` says
+  function exam(e, r) { var e0 = examE; examE = e; try { rules(r, true); } finally { examE = e0; } }
   // `to`: who the rules' text is for, where that is known ("isA" in a rule's condition says so too)
   function rules(r, scene, to) {
     if (r == null || typeof r === 'function') return;
@@ -151,8 +169,11 @@ function linesOf(id, opts) {
   }
   each(STORY.items, function (it) { writing(it, it); });
   each(STORY.features, function (f) { writing(f, f); });
-  each(STORY.items, function (it) { rules(it.desc, false); rules(it.take, false); rules(it.keep, false); each(it.verbs, function (v) { rules(v, false); }); each(it.combine, function (v) { rules(v, false); }); });
-  each(STORY.features, function (f) { rules(f.desc, false); each(f.verbs, function (v) { rules(v, false); }); });
+  // what examining a thing, a feature or a person says is read aloud (vo 'exam')
+  var EXAMV = { examine: 1, x: 1 };
+  each(STORY.items, function (it) { exam(it, it.desc); rules(it.take, false); rules(it.keep, false); each(it.verbs, function (v, k) { if (EXAMV[k]) exam(it, v); else rules(v, false); }); each(it.combine, function (v) { rules(v, false); }); });
+  each(STORY.features, function (f) { exam(f, f.desc); each(f.verbs, function (v, k) { if (EXAMV[k]) exam(f, v); else rules(v, false); }); });
+  each(npcs, function (n) { exam(n, n.desc); if (n.verbs && n.verbs.examine) exam(n, n.verbs.examine); });
   each(npcs, function (n, nid) {
     if (!n.greet && !n.topics && !n.shows) return;   // someone who is only spoken of
     if (n.greet) rules(n.greet, true); else if (!(n.talk && n.talk.no)) msg({ k: 'npc', npc: nid, text: 'Hello.' }, 'story');
@@ -223,6 +244,12 @@ function linesOf(id, opts) {
       Object.keys(S.clues).forEach(function (c) { if (np.shows && np.shows[c]) act(fork(g), { type: 'act', v: 'show', o: { t: 'clue', id: c }, o2: who }); });
     });
     act(fork(g), { type: 'act', v: 'look' });
+    // everything there is to look at closely
+    var vw = g.view('A'), things = [];
+    vw.items.concat(vw.roomItems).forEach(function (id) { things.push({ t: 'item', id: id }); });
+    vw.features.forEach(function (id) { things.push({ t: 'feat', id: id }); });
+    vw.npcs.forEach(function (id) { things.push({ t: 'npc', id: id }); });
+    things.forEach(function (o) { act(fork(g), { type: 'act', v: 'examine', o: o }); });
     if (STORY.accuse) {
       var ac = STORY.accuse;
       arr(ac.suspects).forEach(function (who) { arr(ac.hows).forEach(function (h) { arr(ac.whys).forEach(function (w) { act(fork(g), { type: 'accuse', who: who, how: h.id, why: w.id }); }); }); });

@@ -1,6 +1,8 @@
 /* Turn a story's recorded takes into the clips the game plays.
  *
  *   node tools/keepers-vo/build.js <story> <takes-dir>
+ *   node tools/keepers-vo/build.js <story> <takes-dir> --add   only the lines with a take there; every
+ *                                                            other line keeps the clip it has
  *
  * <takes-dir> holds one recording per scripted line, named <key>.mp3 (or .wav, .flac),
  * as it came from the voice: see script.js for the lines and their keys.
@@ -53,14 +55,20 @@ function seconds(f) {
   return parseFloat(r.stdout) || 0;
 }
 
-function build(story, takes, outDir) {
+function build(story, takes, outDir, add) {
   var s = script.load(story);
   if (s.problems.length) throw new Error('the script has problems; run: node tools/keepers-vo/script.js ' + story);
   outDir = outDir || path.join(__dirname, '..', '..', 'txt', 'widgets', 'keepers', 'vo', story);
   fs.mkdirSync(outDir, { recursive: true });
-  var tmp = path.join(outDir, '.tmp.mp3'), clips = {}, missing = [], secs = 0, bytes = 0;
+  var tmp = path.join(outDir, '.tmp.mp3'), clips = {}, missing = [], secs = 0, bytes = 0, kept = 0;
+  var before = add && fs.existsSync(path.join(outDir, 'index.json')) ? JSON.parse(fs.readFileSync(path.join(outDir, 'index.json'), 'utf8')).clips || {} : {};
   s.lines.forEach(function (l) {
     var src = ['.mp3', '.wav', '.flac'].map(function (e) { return path.join(takes, l.key + e); }).filter(fs.existsSync)[0];
+    if (!src && before[l.key] && fs.existsSync(path.join(outDir, before[l.key] + '.mp3'))) {
+      var f = path.join(outDir, before[l.key] + '.mp3');
+      clips[l.key] = before[l.key]; kept++; secs += seconds(f); bytes += fs.statSync(f).size;
+      return;
+    }
     if (!src) { missing.push(l.key); return; }
     var m = measure(src), gain = Math.max(-12, Math.min(18, LEVEL - m.mean));
     encode(src, gain, tmp);
@@ -73,7 +81,7 @@ function build(story, takes, outDir) {
   fs.readdirSync(outDir).forEach(function (f) { if (/\.mp3$/.test(f) && !keep.has(f)) fs.unlinkSync(path.join(outDir, f)); });
   var sorted = {}; Object.keys(clips).sort().forEach(function (k) { sorted[k] = clips[k]; });
   fs.writeFileSync(path.join(outDir, 'index.json'), JSON.stringify({ clips: sorted }) + '\n');
-  return { clips: Object.keys(clips).length, lines: s.lines.length, missing: missing, seconds: secs, bytes: bytes, out: outDir };
+  return { clips: Object.keys(clips).length, kept: kept, lines: s.lines.length, missing: missing, seconds: secs, bytes: bytes, out: outDir };
 }
 
 module.exports = { build: build };
@@ -81,7 +89,7 @@ module.exports = { build: build };
 if (require.main === module) {
   var story = process.argv[2], takes = process.argv[3];
   if (!story || !takes) { console.error('usage: node tools/keepers-vo/build.js <story> <takes-dir>'); process.exit(2); }
-  var r = build(story, takes);
-  console.log(story + ': ' + r.clips + ' of ' + r.lines + ' lines recorded, ' + Math.round(r.seconds / 6) / 10 + ' minutes, ' + (r.bytes / 1048576).toFixed(1) + ' MB → ' + path.relative(process.cwd(), r.out));
+  var r = build(story, takes, null, process.argv.indexOf('--add') > 0);
+  console.log(story + ': ' + r.clips + ' of ' + r.lines + ' lines recorded' + (r.kept ? ' (' + r.kept + ' kept as they were)' : '') + ', ' + Math.round(r.seconds / 6) / 10 + ' minutes, ' + (r.bytes / 1048576).toFixed(1) + ' MB → ' + path.relative(process.cwd(), r.out));
   if (r.missing.length) console.log('  no take yet for ' + r.missing.length + ': ' + r.missing.slice(0, 12).join(' ') + (r.missing.length > 12 ? ' …' : ''));
 }

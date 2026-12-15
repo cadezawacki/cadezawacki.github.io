@@ -1222,13 +1222,28 @@
     function aloud(t) { var KV = window.__KeepersVoice; return KV ? KV.clean(t) : ''; }
     // kind: '' the narrator's, 'chr' a person's (shown while their voices are on), 'own' what you typed
     function sayBtn(kind) {
-      var lab = kind === 'own' ? 'Hear what you typed' : 'Hear this again';
+      var lab = kind === 'own' ? 'Hear what you typed, and what came of it' : 'Hear this again';
       return '<button type="button" class="kp-say' + (kind ? ' is-' + kind : '') + '" data-do="say" aria-label="' + lab + '" title="' + lab + '">' + icon('sound', 15) + '</button>';
     }
     function saying(b) {
       if (st.saying) st.saying.classList.remove('is-on');
       st.saying = b || null;
       if (b) b.classList.add('is-on');
+    }
+    // What came of a command: everything said to you after it, up to your next one
+    var REPLY = { narr: 1, npc: 1, tell: 1, sys: 1, hint: 1, room: 1, chapter: 1 };
+    function replyLines(mi) {
+      var msgs = game.msgsFor(pl), out = [], KV = window.__KeepersVoice;
+      for (var i = mi + 1; i < msgs.length && msgs[i].k !== 'cmd'; i++) {
+        var m = msgs[i];
+        if (!REPLY[m.k] || !aloud(m.text)) continue;
+        if (m.k === 'narr' && m.doc) { out.push.apply(out, docLines(m, i)); continue; }
+        if (m.k === 'npc') { if (story.npcs[m.npc]) out.push({ who: m.npc, text: m.text }); continue; }
+        var l = (m.k === 'room' || m.k === 'chapter') && KV ? KV.lineOf(m, story.npcs) : null;
+        if (m.k === 'room' || m.k === 'chapter') { if (l) out.push(l); continue; }
+        out.push({ who: null, text: m.text });
+      }
+      return out;
     }
     function replay(b) {
       var row = b.closest('[data-mi]'), m = row && game.msgsFor(pl)[+row.getAttribute('data-mi')];
@@ -1237,7 +1252,7 @@
       VO.stop();
       if (stop) return;
       VO.unlock();
-      if (m.k === 'cmd') VO.own(m.text);
+      if (m.k === 'cmd') VO.own(m.text, replyLines(+row.getAttribute('data-mi')), voNames());
       else if (m.doc) VO.lines(docLines(m, +row.getAttribute('data-mi')), voNames());
       else VO.replay(m.k === 'npc' ? m.npc : null, m.text, voNames());
       if (VO_ON) saying(b);
