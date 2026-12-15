@@ -573,7 +573,7 @@
   }
   class Light extends Prop {
     lit(S) { const s = this.state(S, 'lit'); return s == null ? !!this.o.lit : !!s; }
-    looks(S) { return (this.lit(S) ? ['lit'] : this.state(S, 'spent') ? ['spent', 'unlit', 'off'] : ['unlit', 'off']).concat(super.looks(S)); }
+    looks(S) { return (this.lit(S) ? ['lit', 'on'] : this.state(S, 'spent') ? ['spent', 'unlit', 'off'] : ['unlit', 'off']).concat(super.looks(S)); }
     notes(c) { const out = super.notes(c); out.unshift(this.lit(c.S) ? this.It + ' ' + this.is + ' lit.' : this.It + ' ' + this.is + ' not lit.'); return out; }
     v_light(c) {
       if (this.lit(c.S)) return cap(this.the) + ' ' + this.is + ' already lit.';
