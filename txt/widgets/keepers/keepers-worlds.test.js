@@ -35,6 +35,72 @@ IDS.forEach(function (id) {
     ok(!!STORY.npcs[nid], id + ': people.' + nid + ' is somebody in the story');
     Object.keys(DATA.people[nid].react || {}).forEach(function (v) { ok(!!E.verbs[v], id + ': people.' + nid + '.react.' + v + ' is a verb'); });
   });
+  // a place names what is in it only while it is there ("[[key|words]]", keepers-engine.js: here):
+  // every key is a thing of that place, every mark is well formed, and taking it leaves good prose
+  (function () {
+    var g = new E.Game(STORY, {}), st = g.story, W = g.world, marks = 0;
+    var texts = function (x, out) {
+      out = out || [];
+      if (x == null || typeof x === 'function') return out;
+      if (typeof x === 'string') out.push(x);
+      else if (Array.isArray(x)) x.forEach(function (y) { texts(y, out); });
+      else if (typeof x === 'object') ['say', 'text', 'A', 'B', 'any', 'again'].forEach(function (k) { if (x[k] != null) texts(x[k], out); });
+      return out;
+    };
+    var check = function (where, rooms, x) {
+      texts(x).forEach(function (t) {
+        if (t.indexOf('[[') < 0 && t.indexOf(']]') < 0) return;
+        var left = t.replace(E.LIST, '').replace(E.MARK, '');
+        ok(left.indexOf('[[') < 0 && left.indexOf(']]') < 0, id + ': ' + where + ': a mark is written "[[key|words]]" or "[[key|words|otherwise]]": ' + t.slice(0, 120));
+        var keysOf = function (t) {
+          var ks = [];
+          (t.match(E.LIST) || []).forEach(function (m) { m.slice(2, -2).split('|')[0].split(';').forEach(function (p) { var k = p.split('=')[0].trim(); if (k) ks.push(k); }); });
+          (t.replace(E.LIST, '').match(E.MARK) || []).forEach(function (m) { ks.push(/^\[\[!?([a-z0-9_]+)/.exec(m)[1]); });
+          return ks;
+        };
+        keysOf(t).forEach(function (key) {
+          marks++;
+          rooms.forEach(function (rid) {
+            var iid = st.items['w_' + rid + '_' + key] ? 'w_' + rid + '_' + key : st.items[key] ? key : null;
+            ok(!!iid, id + ': ' + where + ': [[' + key + '|…]] is a thing in ' + rid + ' (a story item, or a key in the world file\'s rooms.' + rid + '.things)');
+          });
+        });
+        // every way it can read: the prose stays whole
+        var S2 = JSON.parse(JSON.stringify(g.state));
+        rooms.forEach(function (rid) {
+          [true, false].forEach(function (here) {
+            keysOf(t).forEach(function (key) {
+              var iid = st.items['w_' + rid + '_' + key] ? 'w_' + rid + '_' + key : key;
+              S2.items[iid] = here ? 'room:' + rid : 'A';
+            });
+            var out = E.here(S2, st, rid, t);
+            ok(!/  |\s[.,;:]|,\s*[.,;]|^\s*[,.;]|\.\s*\./.test(out.replace(/\.\.\./g, '…')), id + ': ' + where + ': reads well with ' + (here ? 'everything there' : 'everything taken') + ': ' + out.slice(0, 160));
+          });
+        });
+      });
+    };
+    Object.keys(st.rooms).forEach(function (rid) { check('rooms.' + rid, [rid], [st.rooms[rid].desc, st.rooms[rid].extra]); });
+    Object.keys(st.features).forEach(function (f) { var fe = st.features[f]; if (!fe.w) check('features.' + f, [].concat(fe.room || []), fe.desc); });
+    Object.keys(st.items).forEach(function (i) { var th = st.items[i].w && W.thing(i); if (th && typeof th.o.room === 'string') check('things.' + i, [th.o.room], th.o.desc); });
+    if (marks) ok(true, id + ': ' + marks + ' marks');
+  })();
+  // looking around names what the place's own words don't (the scene itself is left as written);
+  // walking in doesn't. In the Numbers lantern: the chart on the frame, which nothing else mentions.
+  (function () {
+    var g = new E.Game(STORY, {}), n = 0;
+    var go = function (b) { b.by = 'A'; b.n = ++n; b.t = n * 10; var f = g.log.length; try { g.add([b]); } catch (x) { return []; } return g.log.slice(f); };
+    var meta = function (ms) { return ms.filter(function (m) { return m.k === 'meta'; }).map(function (m) { return m.text; }).join('\n'); };
+    var came = meta(go({ type: 'join', name: 'Ann' }));
+    if (!g.state.p.A) return;
+    ok(!/Also here/.test(came), id + ': coming into a place lists nothing more than it did');
+    if (id === 'numbers') {
+      g.state.p.A.room = 'lantern';
+      var look = meta(go(g.parse('A', 'look around').ev)), room = meta(go(g.parse('A', 'examine room').ev));
+      ok(/Also here:[^\n]*chart of Skarth/.test(look) && /chart of Skarth/.test(room), id + ': looking around the lantern, you see the chart: ' + look);
+      var walls = go(g.parse('A', 'examine walls').ev).map(function (m) { return m.text; }).join(' ');
+      ok(/On them:[^.]*chart of Skarth/.test(walls), id + ': and on its walls: ' + walls);
+    }
+  })();
   // every room is placed, and everybody is somebody
   Object.keys(STORY.rooms).forEach(function (rid) { ok(!!(DATA.rooms && DATA.rooms[rid] && DATA.rooms[rid].terrain), id + ': ' + rid + ' has a terrain'); });
   Object.keys(STORY.npcs).forEach(function (nid) {

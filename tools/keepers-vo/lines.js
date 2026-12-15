@@ -108,11 +108,12 @@ function linesOf(id, opts) {
 
   // ---- 1. the story's own text
   // a text as the engine's emit() cuts it; `scene`: its narration is read aloud
+  // (a place's text as written: everything in it where it was put; see the engine's here())
   function variants(t) {
     if (t == null || typeof t === 'function') return [];
-    if (Array.isArray(t)) return [t.join('\n\n')];
-    if (typeof t === 'object') return Object.keys(t).map(function (k) { return t[k]; }).filter(function (x) { return typeof x === 'string'; });
-    return [String(t)];
+    if (Array.isArray(t)) return [E.unmark(t.join('\n\n'))];
+    if (typeof t === 'object') return Object.keys(t).map(function (k) { return t[k]; }).filter(function (x) { return typeof x === 'string'; }).map(E.unmark);
+    return [E.unmark(String(t))];
   }
   function emit(text, scene, vo, to) {
     // a text keyed by player ({ A: …, B: … }) says who each wording is for
@@ -317,7 +318,8 @@ function linesOf(id, opts) {
         later.ms.forEach(function (m) { KV.piecesOf(m, npcs).forEach(function (l) { same[l.text] = 1; }); });
         now.ms.forEach(function (m) {
           if (m.doc) { msg(m, 'world', now.f); return; }
-          KV.piecesOf(m, npcs).forEach(function (l) { if (same[l.text]) said(m, l, 'world', now.f); });
+          // (what is on a room's walls is a list of whatever is still there: only the walls themselves)
+          KV.piecesOf(m, npcs).forEach(function (l, i) { if (same[l.text] && !(i > 0 && th.constructor.name === 'Part')) said(m, l, 'world', now.f); });
         });
       });
     });

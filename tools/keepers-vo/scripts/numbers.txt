@@ -1678,3 +1678,852 @@ then, in pairs: {13 01 18 01|one, three … zero, one … one, eight … zero, o
 
 === 0vipuoi0c0s3m4 dagny
 [dry, steady, rueful] I was in my lantern, writing down what I saw. I wrote down who did it. [pause] [quieter] I just didn’t know it.
+
+=== 15ie0of1xbzlyr narrator
+[quiet] An iron ladder set into the face of the jetty, going down to the water. The rungs are worn bright on top and furred green below the tide line.
+
+=== 0r4j1sv1dib7kd narrator
+[dry] A squat iron bollard, its waist polished silver by a century of ropes. The Sula’s bow line is made fast round it in a hitch you could not undo with a crowbar.
+
+=== 0pgnbud0w5nsy1 narrator
+[quiet] The Sula’s lines, doubled and stiff with salt, running from the bollard down to her bow and stern. They creak when she pulls.
+
+=== 1srk4kp1tph5u5 narrator
+[calm] Good for tying things.
+
+=== 1h4d9wr0m63bzz narrator
+[quiet] A wooden fish box, empty, stenciled {RASK|Rask} in black, scaled and silvered inside with a lifetime of herring.
+
+=== 1j7qecy1npzkui narrator
+[calm] It is shut.
+
+=== 18gbkqv145gosz narrator
+[quiet] A stub of red wax crayon, worn down almost to nothing on one side, the way you would wear it coloring in small round things, one after another… Lamps, perhaps.
+
+=== 0yummgz1izfsp3 narrator
+[dry] A creel of tarred netting over bent hazel, with a broken door. Somebody means to mend it, and has meant to for some time.
+
+=== 08xbunv1nps18t narrator
+[calm] The lobster creel is empty.
+
+=== 0lzk7tl1w7hljb narrator
+[dry, amused] Herring gulls, a dozen of them, standing into the wind along the jetty wall with their eyes half shut, like old men at a bus stop. Every so often one of them complains.
+
+=== 1gwbp4v1dd07ph narrator
+[quiet] A white crust of salt on every stone above the tide line, thick as frost.
+
+=== 16dd3gl1o8ep0t narrator
+[quiet] A track of mud and crushed shell, climbing north from the jetty into the village.
+
+=== 01elni61idtfoa narrator
+[quiet] Up on the hill above the village, the mast: a gray lattice three hundred feet tall, with its red lamps already lit against the low sky.
+
+=== 1xm8tgw0krghcg narrator
+[quiet] Great dressed blocks of granite, laid without mortar a hundred and fifty years ago and still exactly where they were put. The sea has rounded every edge it can reach.
+
+=== 12d0e1t1struvd narrator
+[quiet] Spray off the end of the jetty when a bigger wave than most comes in, flung up and blown away in rags.
+
+=== 12gqr2o0ykvoh0 narrator
+[dry] A tarred wooden net store at the root of the jetty, its door padlocked with a padlock gone solid with rust. Whatever is kept in there, nobody has wanted it since before the war.
+
+=== 04ovoch16ki4tb narrator
+[quiet] Behind the village the ground goes up to the high ground, brown and gray, with the mast planted on top of it like a pin in a map.
+
+=== 00c19ee1b3o5ge narrator
+[quiet] Up the track, the small dark windows of the village, a curl of smoke above three of them.
+
+=== 1tyd2rf0an01bj narrator
+[quiet] Seven low stone houses under turf roofs, hunched with their backs to the weather. Three have smoke at the chimney. The other four have nettles at the door and nobody inside.
+
+=== 16wr2zt1gmim69 narrator
+[quiet] Small deep windows, three of them with curtains, four with nothing but dark behind them.
+
+=== 1vbsdbz00i02k1 narrator
+[quiet] Roofs of turf laid over birch bark, grassed over and weighted at the eaves with stones on ropes, against the wind.
+
+=== 0ofsa2600mvh6c narrator
+[quiet] Squat stone chimneys. Three of them let out a slow brown smoke that the wind lays flat across the roofs.
+
+=== 09q0h7a0zclwxq narrator
+[dry] The one street of Skarth: mud and crushed shell, white where it is dry, gray where it is not, which is nearly everywhere.
+
+=== 1s2j1eg0gmnuee narrator
+[dry] Tracks lead out of the village every way there is: up northwest to the station, north onto the bog, northeast to the chapel, down to the lighthouse and the jetty. None of them is much more than a habit.
+
+=== 131puig1g983ak narrator
+[quiet] Through the lit windows, kitchen shelves, and on every one of them a wireless set, the way other villages keep a clock or a saint.
+
+=== 1eu71ob04fckr5 narrator
+[quiet] A hank of tarred netting twine hung on a nail by one of the net poles, for mending. Every color of twine on the nets came off a hank like this one in the end.
+
+=== 1oauytb1yehx15 narrator
+[quiet] A flat wooden netting needle, loaded with twine, worn dark and silky by somebody’s fingers. It has been left in the nets halfway through a knot.
+
+=== 17ldtl90y5isnf narrator
+[calm] It belongs to Halvard.
+
+=== 1y4ajuf0zmy5u1 narrator
+[quiet] A rain barrel under a gutter, full to the brim, with a skin of peat-brown water that shivers in the wind.
+
+=== 0vkd3a61wmu7ma narrator
+[wistful] A ball of green glass with one bubble trapped in it, caged in knotted cord. It held a net up once, a long way out. Hold it to the light and the whole street goes green and swimming.
+
+=== 0dvjglk1pu4fl8 narrator
+[quiet] A neat stack of cut turves against a gable end, built like a little house with a ridge to shed the rain. Enough to see a house through to spring.
+
+=== 1llpwka1o1l7e2 narrator
+[wistful] A slab of stone on two others, against the wall of the nearest house, where people sit in summer. There is no summer on it now.
+
+=== 0n0ckff1wnv9jz narrator
+[uneasy] On the hill above the village, the mast and its red lamps. From down here it looks near enough to touch and very much too tall.
+
+=== 1lgtqeb1phxgl9 narrator
+[quiet] Halvard Rask’s door, painted a blue that has had to stand up to a great deal of weather, with a horseshoe over it. The only painted door in the street.
+
+=== 0e79gmd0lzebft narrator
+[quiet] A heavy table scrubbed so often it has gone white and soft as driftwood, with a knife scar down the middle where fish have been gutted on it for forty years.
+
+=== 1xtbnsm0o4bc98 narrator
+[warm] A small chair with a cushion on the seat to bring a child up to the table, and every rung of it colored in with crayon, one color to a rung.
+
+=== 0h20qk81mbt7l4 narrator
+[quiet] A flat tin of wax crayons, every one worn to a stub. [lower] The black is shortest. The red is gone altogether; there is an empty groove where it should be.
+
+=== 0bg7wjr08s4bd9 narrator
+[calm] They belong to Tova.
+
+=== 11c3jpk0emzl56 narrator
+[quiet] Two pegs by the door: a high one with Halvard’s sou’wester on it, and a low one with a small yellow coat.
+
+=== 1dmnd1v100z74h narrator
+[dry] A sou’wester of yellow oilskin gone brown at the brim, with a strap to go under the chin. It has been rained on more than most roofs.
+
+=== 0qgog9s1xniz3s narrator
+[quiet] A shelf over the stove, with the wireless on it, a tea caddy, a jar of buttons… and a photograph turned to face the wall.
+
+=== 03xmi0p0wz5ln3 narrator
+[quiet] A black kettle pushed to the cool end of the stove, simmering under its breath.
+
+=== 0h5pjis1qy46eu narrator
+[quiet] A round flat loaf of barley bread on a board, with a heel cut off it.
+
+=== 0ov4pi513t19lf narrator
+[dry] A tin of Stockholm tar with a stick in it, for the nets, standing in a saucer by the door so it will not get on anything. It has got on everything.
+
+=== 1fesqnj0mqplcd narrator
+[calm] The tar pot is empty.
+
+=== 0ayj7li0881oi2 narrator
+[dry] The blue door, from the inside: bolted top and bottom, with a curtain over it against the draft, and a horseshoe nailed above it upside down, so the luck runs out onto whoever comes in.
+
+=== 15m52l91r12gxz narrator
+[quiet] A small window over the table, the glass salted at the corners. Through it, up the hill, the mast.
+
+=== 1rd275z1drkd7v narrator
+[quiet] Through the window: a low gray sky, close enough to touch from the hill, with the light already draining out of it.
+
+=== 1p8yi9g0kesqhm narrator
+[quiet] Through the window, the mast on the hill, the real one, which Tova has drawn more times than anyone has looked at it.
+
+=== 104frot17iy861 narrator
+[amused] Through the window, gulls on the ridge of the next roof, hunched against the wind, watching the kitchen in case something comes out of it that they could eat.
+
+=== 1an97sv1udj25n narrator
+[quiet] A stack of blank paper on the end of the table, the backs of old forms and the insides of sugar bags, flattened and squared up, waiting for the mast.
+
+=== 14hotvb18s8tl5 narrator
+[calm] It belongs to Tova. [lower] Nothing yet. Tomorrow, the mast.
+
+=== 04nu4sr15kt95x narrator
+[dry] A sea chest under the window, painted dark green, with rope handles and {R. RASK|R. Rask} cut into the lid. It serves as a bench, and has the dent in the paint to prove it.
+
+=== 04y3sod0ue54xz narrator
+[wistful] A wedding portrait in a heavy frame: Halvard, ten years younger and clean-shaven, in a suit that does not fit him, beside a fair woman in a mainland hat who is laughing at something out of the picture. Halvard is looking at her, not at the camera.
+
+=== 0oz60kv0bvwce5 narrator
+[quiet] A rocking chair with a patchwork cushion, set where it gets the stove and a view of the door. Its runners have worn two pale grooves in the flagstones.
+
+=== 0pkyx8k036i12y narrator
+[calm] It belongs to Dagny.
+
+=== 1s91qqq1y7w97c narrator
+[dry] A banjo barometer in a mahogany case, its glass gone cloudy from so much tapping. The needle sits at {CHANGE|Change}, which on Skarth is the same as saying nothing at all.
+
+=== 0umseda0cfhuki narrator
+[quiet] A slip torn from a chandler’s order book, written in thick carpenter’s pencil, in capitals.
+
+=== 13pqw0c16ben2i narrator
+[calm] It belongs to Dagny. [softly] {GONE AFTER THE BREKKE BOAT. KEEP THE KETTLE ON.|Gone after the Brekke boat. Keep the kettle on.} L.
+
+=== 04dtbiv0mmljxv narrator
+[quiet] A deep-set window over the sink, its sill wide enough to sit on, with the weather house standing on it. Through the glass, the jetty, and the sea.
+
+=== 02xi6rq1tpq54w narrator
+[quiet] An iron spiral stair going up through a hole in the ceiling to the lantern, every tread worn bright in the middle.
+
+=== 1ilnwky1n0ykau narrator
+[quiet] The tower of Skarth Light goes up out of the back of the kitchen, whitewashed, eighty feet of it, the stair corkscrewing up inside. The kitchen is built against its foot like a boat drawn up against a rock.
+
+=== 02zm4ya1c1f9bu narrator
+[dry] A round kitchen clock with a loud tick, ten minutes fast. Dagny keeps it fast on purpose, she will tell you, so the lamp is never late.
+
+=== 1xofev205p0c4w narrator
+[warm] A big aluminum kettle on the stove, never quite off the boil.
+
+=== 0ow5n7m1n9o150 narrator
+[warm] A big brown teapot in a knitted cozy the color of a pillar box. It has been on since six.
+
+=== 11xgx1f1yximfd narrator
+[dry, amused] A cup of Dagny’s tea, poured without asking. It is stewed, as promised, and hot, as promised, and strong enough to stand a spoon in.
+
+=== 1lirvfm1qtuwhk narrator
+[amused] Ginger biscuits in a tin with the old king on the lid. They are hard enough to drive nails and taste wonderful dunked.
+
+=== 0cx7ewl1ribdtv narrator
+[quiet] A shallow stone sink with one brass tap, and a cake of coal-tar soap in a dish on its edge.
+
+=== 0lbzq010b116qt narrator
+[wistful] A cake of dark orange coal-tar soap, worn to a curve by a great many hands, one of them for a great many years.
+
+=== 0zk0x36005phwo narrator
+[dry, fond] Kitchen scales with a brass pan and a set of iron weights in a row, from four pounds down to a quarter ounce. Dagny bakes by weight. Leif, she would tell you, baked by guess, and it showed.
+
+=== 1wuipoq130zmwk narrator
+[calm] Good for weighing things.
+
+=== 1n8wl2z03gszox narrator
+[quiet] A wind-up gramophone in a walnut case, with a small brass horn. On top of it, in their brown paper sleeves, a stack of three records.
+
+=== 1mecd481u40yo0 narrator
+[wistful] Three heavy shellac records in brown paper sleeves, labels faded: a soprano singing Solveig’s Song; a brass band playing Abide with Me; and a dance tune from {1938|nineteen thirty-eight} called After the Dance, much played. Not Dagny’s, you would guess. Somebody brought them up the hill every Thursday.
+
+=== 0m2o6661udps44 narrator
+[calm] They belong to Dagny.
+
+=== 07qrlus1ag0qk2 narrator
+[dry] A big black umbrella in a stand by the door, with a whalebone handle and three broken ribs. On Skarth it is less an umbrella than a statement of faith.
+
+=== 1gmcfxi1w74rw6 narrator
+[calm] Good for keeping the rain off.
+
+=== 1gc23pq11r4fxa narrator
+[gentle] A round basket of knitting by the rocking chair: gray wool, and a sweater half made on four needles, much too big for Dagny. You do not ask who it is for. She is probably not sure herself.
+
+=== 09zbskd1u8tbk7 narrator
+[calm] The knitting basket is empty.
+
+=== 1jv0clq0plpksa narrator
+[low, wistful] An old pipe on the shelf over the stove, its bowl still dark, laid in a saucer as if somebody might come in at any moment and want it. Nobody has smoked it since {1956|nineteen fifty-six}.
+
+=== 06s90i60n8s9ha narrator
+[quiet] A red hurricane lantern hanging by the door, filled and trimmed, for the walk down to the jetty in the dark.
+
+=== 10kyl6o16cl2es narrator
+[calm] It is not lit.
+
+=== 01ewu7v1jmfqzl narrator
+[calm] It is lit.
+
+=== 10cn7cu0e7jbnc narrator
+[quiet] A pair of naval field glasses in a scuffed leather case, on the floor by Dagny’s chair, where her hand can find them without looking.
+
+=== 1ounktu1wpsvs4 narrator
+[calm] Good for seeing far-off things.
+
+=== 0ube4kd0agfewd narrator
+[dry] A pencil sharpened down to three inches, lying on the ledger by Dagny’s chair. It has done a great deal of writing for its size.
+
+=== 0t5z95t1iilwnr narrator
+[calm] Good for writing.
+
+=== 02y088u1vc19c0 narrator
+[quiet] A knitted cushion on the hard chair, worn so thin you can see the cane of the seat through it. Thirty years of nights have sat on it.
+
+=== 03gtbe51lfz11l narrator
+[quiet] A tartan blanket over the back of the hard chair, for the hours after midnight when the stove downstairs does not reach.
+
+=== 0lwa8rm0tdl0rg narrator
+[quiet] An old hydrographic chart of Skarth and its skerries, pinned to the lantern frame and brown with lamp smoke. Somebody has added the station mast and the dome in pencil, neatly, with dates.
+
+=== 0cqex971navsax narrator
+[quiet, reading] {SKARTH AND APPROACHES.|Skarth and Approaches.} Soundings in fathoms. The island like a bone, the skerries scattered southwest of it like teeth. At the north end: {OLD HARBOR — BAR DRIES — DANGEROUS.|Old Harbor — bar dries — dangerous.} In pencil, in a careful hand: {MAST 1949.|Mast, nineteen forty-nine.} {DOME 1970.|Dome, nineteen seventy.}
+
+=== 1emnkzt0h8mka7 narrator
+[wistful] A sprig of sea pink, pressed flat behind the chart so long ago it has gone the color of tea. The kind that grows on the cliffs in June, if anywhere.
+
+=== 1ris43k09i6urq narrator
+[quiet] A man’s silver pocket watch hanging from a nail on the lantern frame, where it can be seen from the chair. It is wound, and right to the minute… and it was not bought for Dagny.
+
+=== 0i472o20eb6cq8 narrator
+[quiet] A brass crank in the clockwork housing under the lamp, and below it, in a shaft down the middle of the tower, the weights on their chain that drive it all round.
+
+=== 0saxe37106oeej narrator
+[quiet] A square five-gallon can of kerosene with a brass spout, for the lamp. Dagny carries one of these up the stair every other day, [pointed] which is worth thinking about.
+
+=== 19ljzv70acj0hv narrator
+[calm] The kerosene can is empty.
+
+=== 0dz6krq0pewblk narrator
+[dry] A thick candle in a tin holder, with a box of matches beside it, for if the mantle ever fails. It never has.
+
+=== 0dfgh3s0br5zyo narrator
+[quiet] The head of the spiral stair, and its top step, which is older than both of you and cracked across.
+
+=== 1r3c3ck1gk4wsk narrator
+[wistful] Behind Dagny’s back, the sea, gray to the end of the world, with the beam going out over it and coming back with nothing.
+
+=== 05uzrjs00j9tvi narrator
+[quiet] Inland, over the roofs of the village, the mast on its hill, and its red lamps one above another.
+
+=== 1ugzxvx1la1ikf narrator
+[quiet] A desk blotter of green blotting paper held at the corners in leather. Twelve years of signatures have ghosted onto it backward, one over another, until it is mostly a gray weather of reversed ink. [lower] Near the top, fresher than the rest, a line of backward writing.
+
+=== 0k90p3v012495p narrator
+[gentle] A sprig of bell heather pressed flat and brown, with a few bells still faintly purple if you hold it to the window. A child’s picking: torn off, not cut.
+
+=== 1t1kr4m0cs8luy narrator
+[quiet] A rack of dark oak for six pipes, with five in it. The sixth notch is empty, and polished pale by use: [lower] the pipe that lives there went out with its owner.
+
+=== 0nxsevv1t3j1e1 narrator
+[quiet] Five briar pipes, each with its bowl smoked black and its stem bitten to the same depth. By the look of them Rune smoked them in turn, one a day, like a man keeping a watch.
+
+=== 105tdf00o1t850 narrator
+[dry] A brown stoneware jar with a cork-lined lid, half full of dark shag tobacco gone a little dry on top. A paper label in the square hand says {ONE PIPE A DAY|One pipe a day}, and somebody, probably the same somebody, has added underneath in pencil: {AT MOST.|At most.}
+
+=== 0thcxca10v8igi narrator
+[wistful] A small photograph in a frame of black card, propped at the back of the desk: a woman in a headscarf and a boy of nine or ten in a cap too big for him, on a quay with a steamer behind them, both squinting into wind. Nobody you know. The boy has the square, careful look of somebody who will grow up to write very neatly.
+
+=== 1sl3ckz0gylz5j narrator
+[quiet] A brass kerosene lamp with a glass chimney, trimmed and filled, at the corner of the desk where its light would fall on the chessboard.
+
+=== 1h8mb9b19h5ipd narrator
+[dry] A reading glass with a horn handle, for the small print of chess problems and Directorate circulars, which Rune seems to have thought of as much the same thing.
+
+=== 1rd61ff0pckg8b narrator
+[calm] Good for looking closely.
+
+=== 0f1qfla1rnowa6 narrator
+[quiet] A twelve-inch boxwood rule stamped {DIRECTORATE STORES|Directorate Stores}, its numbers worn pale where a thumb has held it flat to draw a great many very straight lines.
+
+=== 0te60br0jrrfy5 narrator
+[calm] Good for measuring things.
+
+=== 1r87waj1u7kxw9 narrator
+[quiet] A square glass inkwell with a hinged brass lid. The ink has dried to a blue-black crust at the bottom. He wrote everything in pencil, by the look of the place, and kept the ink for signing.
+
+=== 17jy0bi1m522zg narrator
+[dry] Pencils, presumably, in the shut drawer. Rune does not seem the sort of man to keep them anywhere else.
+
+=== 1uezbnq1f8iwti narrator
+[dry] Somewhere in the shut drawer, if the drawer is like every other drawer a pipe smoker ever had.
+
+=== 0uswtg511q22w1 narrator
+[calm] If there is string, it is in the shut drawer.
+
+=== 1r29vwa05oyeyu narrator
+[calm] Whatever it is, it is in the shut drawer.
+
+=== 0bv8xwq1cvznoi narrator
+[calm] That is in Rune’s desk drawer, and the drawer is shut.
+
+=== 1qj6mjm1qm0drs narrator
+[quiet] A scrap of paper tucked under the edge of the chessboard, so that only its end shows.
+
+=== 1ib4wh007fy2gs narrator
+[quiet] In Rune’s square hand: [softly] E.L. to move. Take your time, Father.
+
+=== 1k7x2kx0844rc7 narrator
+[quiet] A flat pillow in a gray Directorate case, plumped once and then left alone.
+
+=== 065mmfr06489yt narrator
+[wistful] A plain pine table scrubbed pale, with one chair pushed in square to it. One chair is all a man on his own needs, and all Rune kept.
+
+=== 1qlrgea1fgp3v2 narrator
+[quiet] A plain wooden chair, pushed in neatly under the table, square to its edge.
+
+=== 0v4mt0805a8ikm narrator
+[quiet] A small deep window over the desk, set in two feet of stone, looking up the hill at the mast. The glass shivers in its putty at every gust.
+
+=== 0stvuj017x17my narrator
+[quiet] A plain wall clock in a wooden case, ticking loudly in the quiet. It is an eight-day clock… and it has not run down yet.
+
+=== 0l8gowb0tit3qf narrator
+[quiet] A box of ship’s matches on the shelf by the stove, {BEACON|Beacon} brand, with a lighthouse on the label. Rune’s matches.
+
+=== 18bv7011pg5chj narrator
+[calm] Good for making a light.
+
+=== 1qf2zj00w6pc2s narrator
+[quiet] A shelf of rough pine over the table: a row of tins, a row of manuals, a tin mug upside down to keep the dust out.
+
+=== 1gnltxo0xs1vzy narrator
+[dry] One of a row of tins on the shelf, Directorate stores, stenciled {PILCHARDS IN TOMATO|Pilchards in Tomato}. Twelve years of them, by the look of the shelf, one after another.
+
+=== 1s654gf1yacipx narrator
+[quiet] A white enamel mug chipped black at the rim, kept upside down on the shelf. On the side, worn almost away, a Directorate crest.
+
+=== 0dehnlb1r3n0lp narrator
+[calm] The tin mug is empty.
+
+=== 08lpamm1bpdmls narrator
+[quiet] Three gray Directorate manuals with their spines broken.
+
+=== 1b2cmgj0wt0htd narrator
+[quiet] {STATION PROCEDURES|Station Procedures} ({REVISED 1968|revised nineteen sixty-eight}). The book falls open at the chapter on fire drill, which someone has read very often, and at a page on the care of diesel engines in cold weather, beside which someone has written in the margin: [dry] She prefers to be asked.
+
+=== 0sg384517aau2v narrator
+[quiet] A deep wicker creel for carrying peat, with a canvas strap to go over the shoulder. Empty but for brown crumbs. Rune’s, for the stove.
+
+=== 1i2v5pk1s3ehfg narrator
+[calm] The peat creel is empty.
+
+=== 0x256se07iztva narrator
+[quiet] Through the window, up the hill: the mast, its red lamps one above another into the cloud.
+
+=== 1kwtbhy131cl7y narrator
+[quiet] Through the door, the station track going down the hill to the village, two ruts and a strip of grass between.
+
+=== 1nu6loe03pdqc6 narrator
+[wistful] The hill going up from the cottage to the mast field: wet grass, a few gray stones, and the track worn into it by twelve years of the same man going up and down at the same hours.
+
+=== 1pjfsi10imbctd narrator
+[quiet] Coarse wet grass, bent flat by the wind all one way. [pointed] By the east anchor, round the iron hatch, it is trodden flatter, in a path.
+
+=== 0b2182v0p2455p narrator
+[quiet] The roof of the bunker, a low hump of concrete under a skin of turf, with ventilators sticking out of it like snorkels. Warm air breathes out of them.
+
+=== 0golq8n0oohwph narrator
+[quiet] A steel ladder going up the inside of one leg of the mast, inside a cage of hoops, up and up into the cloud until it is a thread.
+
+=== 1aml4lm1rsei3g narrator
+[quiet] Low on the east leg of the mast, an old scorch where lightning came down some other winter, painted over, showing through.
+
+=== 034k1ss0kx6m6c narrator
+[dry] A spent ship’s match in the grass by the bunker door, its head black. Somebody stood here in the wind and lit a pipe, and made a good job of it the first time.
+
+=== 06sl1r00eeo4v4 narrator
+[observant] A brown porcelain egg insulator, the kind that breaks up the guy wires so the mast does not sing on every frequency at once. This one is cracked, and has been dropped by an anchor and left.
+
+=== 1kn8ie10ju7feh narrator
+[observant] A brass cap badge, green with verdigris: a winged mast and a scroll, and on the scroll, {DIRECTORATE — SIGNALS|Directorate — Signals}. Somebody lost it here long ago, putting the mast up perhaps.
+
+=== 16afg1s0h8oeec narrator
+[quiet] Down the slope to the south, the keeper’s cottage, small and square, with one window toward the mast.
+
+=== 1onqstl1ic1fwv narrator
+[quiet, wistful] From the hilltop the sea is all round, on every side at once, gray going to darker gray. You understand for the first time that Skarth is very small.
+
+=== 1yd15me152lv7i narrator
+[quiet] Behind the shut steel door, a stair you can only guess at, going down into the hill.
+
+=== 0yk36yg1xys1kw narrator
+[quiet] A tin plate on top of a cabinet, with the crumbs of a ship’s biscuit on it and a knife laid across. [short pause] Supper, a week ago.
+
+=== 15mrdso1xzvh36 narrator
+[dry] A pencil tied to the steel desk with a length of string, so it cannot wander. It has been sharpened down to the knot.
+
+=== 1qrpmvi0791t44 narrator
+[dry] A heavy microphone on a stand beside the cabinets, under a cloth cover, for station announcements that are never made. There is dust on the cloth.
+
+=== 16njzro1tfzku2 narrator
+[quiet] A loudspeaker in a wooden box over the door, so that whoever is on duty can hear the station from anywhere in the hall. [hushed] It hisses faintly, like a held breath.
+
+=== 1o6gxka09j20m4 narrator
+[quiet] The concrete stair going up to the steel door and the mast field, with an iron handrail painted the same hospital green.
+
+=== 06zmero1igwq2o narrator
+[quiet, wistful] Your own prints in the dust on the concrete, and older ones, all going between the door and the desk, and the desk and the stair down. Twelve years of the same few steps.
+
+=== 0tfobc21cjrdei narrator
+[quiet, warm] A wooden box of spare valves, each in its own cardboard sleeve, nested in straw. Glass bottles of vacuum with the little cities of wire inside them.
+
+=== 0h8w53a0oo3fny narrator
+[observant] A stack of flat round tins on a shelf, empty, the kind the reels come out in. Stenciled on their lids, a date for every week back to {1962|nineteen sixty-two}.
+
+=== 0ljehmq0avvgky narrator
+[calm] The flat tins are empty.
+
+=== 1p4i9r50sctgb3 narrator
+[dry] A steel swivel chair with a cushion tied on, pulled up to the desk. It turns a little by itself when the hall is warm, the way swivel chairs do.
+
+=== 1xydaek0ni896m narrator
+[quiet, wry] A paper twist of white peppermints, a little soft from the warmth of the valves. Three o’clock comes slowly, some nights.
+
+=== 1wuqfmr0oml2y5 narrator
+[observant] A red fire extinguisher on a bracket by the stair, its tag inspected and initialed every quarter for twelve years in the same square hand. [lower] The last date is September.
+
+=== 1c3s2qr1wglmal narrator
+[dry] An electric kettle on a tin tray in the corner, with a packet of tea and a mug beside it. A man can wait a long time for three o’clock.
+
+=== 0pmcp23192cl09 narrator
+[quiet] A fine gray dust on everything the hand does not touch daily: the tops of the cabinets, the shelf of tins, the cloth over the microphone.
+
+=== 1rwktgc10vr2og narrator
+[quiet] All round you and over your head, beyond the concrete, the hill: forty feet of rock and turf between you and the weather. Down here you would not know there was any weather at all.
+
+=== 09y04f91y6xxnp narrator
+[observant] A copper feeder as thick as your wrist going up out of the last cabinet and through the concrete toward the mast, wrapped in tarred cloth. [low] Whatever she says goes up that.
+
+=== 05wm7ic0pmsl6s narrator
+[dry] A heavy workbench with a vise at one end, every tool on the wall above it hung inside its own painted outline. Not one outline is empty.
+
+=== 1is9w2j0pxp5zp narrator
+[observant] A Directorate wall calendar for {1962|nineteen sixty-two}, rolled and tied with string.
+
+=== 1q0ut5b16tffi7 narrator
+[quiet, wistful] Every day of {1962|nineteen sixty-two} has been crossed off in the square hand, one neat stroke each, from a date in March to the end of December. The {1963|nineteen sixty-three} calendar, you suppose, was never put up. After the first year, there was no need to count.
+
+=== 1txubjg0qtxqie narrator
+[dry, amused] A steel toolbox, painted green, with {RUNE|Rune} stenciled on the lid in case anybody had ideas.
+
+=== 0pd6jko1j0mk1y narrator
+[dry] A steel tape measure in a leather case, marked in feet and inches on one side and in meters on the other, for a man who had to talk to the mainland in both.
+
+=== 1d1fxar0vdsopp narrator
+[dry, amused] A big adjustable spanner, its jaws polished by use, and {RUNE|Rune} scratched on the handle too.
+
+=== 1azz3m7091duo1 narrator
+[dry, fond] A long-spouted oil can, the kind you squeeze. The old lady, the manual says, likes a drop on her linkages every Sunday.
+
+=== 1xpdio90xf1dfr narrator
+[calm] The oil can is empty.
+
+=== 0s5r7861nrfz3e narrator
+[dry] A heap of oily rags and cotton waste in a bin by the bench, for wiping hands and the old lady.
+
+=== 1sc5gs50e4re3t narrator
+[observant] A brass maker’s plate riveted to the side of the generator, polished by somebody’s thumb.
+
+=== 1xclzi31k5p827 narrator
+[reading, even] {KROGH & SONS, OSTRA.|Krogh & Sons, Ostra.} {No. 4471.|Number forty-four seventy-one.} {1951.|Nineteen fifty-one.} {60 kVA.|Sixty kay vee ay.}
+
+=== 1w9o7hg1mcsudi narrator
+[observant] The concrete plinth the generator is bolted down to, with a gutter round it for the oil. It shakes, very slightly, all the time, like a horse’s flank.
+
+=== 1yt5g310phsbzn narrator
+[observant] A hurricane lamp on a hook by the steps, filled and trimmed, for when the station lights fail. [softer] Rune planned for the dark.
+
+=== 14fst710ckeqh1 narrator
+[observant] Glass tubes up the side of each fuel tank, with the diesel standing pink in them, halfway.
+
+=== 15nob3t1e67s81 narrator
+[wistful] Black dust in the corners, diesel soot and concrete grit together, swept into neat lines along the walls by somebody who swept every Sunday.
+
+=== 0k33ztp05ztqsf narrator
+[observant] Fat feeder cables on brackets, coming down from the hall above and going away through the little iron door, eighty yards under the field to the foot of the mast.
+
+=== 1fzidr80ooondm narrator
+[quiet] Concrete steps going up to the transmitter hall, with an iron rail, worn in the middle of every tread.
+
+=== 0voxi4c1t2a386 narrator
+[quiet] Little stacks of cut turves set up on end to dry, leaning together in threes like people talking with their heads close.
+
+=== 1u9w6321n0qqbc narrator
+[wistful] One brick of cut peat, dark and fibrous and heavier than it looks, with roots in it that were alive when the old village was.
+
+=== 04wjgmq0urwvz6 narrator
+[quiet] A peat spade with a long narrow blade and a wing on one side, for cutting turves square. Somebody has left it standing in a bank, ready for spring.
+
+=== 0x0q5ms0f9knz6 narrator
+[calm] Good for digging.
+
+=== 1xuap0n0o523y7 narrator
+[wistful] Tufts of bog cotton nodding on thin stalks, the white heads gone gray and ragged with winter.
+
+=== 0gw1va01djyurm narrator
+[quiet] Brown winter heather between the cuttings, wiry and low, with the wind combing it all one way.
+
+=== 0hkvpgu1kdpqbi narrator
+[quiet] Flat stones set into the bog one after another, the only safe way across. They show pale even at night. [low, uneasy] Off them, the ground looks exactly the same, and is not.
+
+=== 0pf4at702ct6c5 narrator
+[quiet, uneasy] Small black pools between the cuttings, stained with peat until they are black as ink, so still they hold the sky like mirrors.
+
+=== 1vqfu1m1qzizwe narrator
+[dry] Old boot prints along the path, peat-filled, going both ways. Everybody on Skarth crosses the bog, and everybody sticks to the stones.
+
+=== 088b4bc198ku0i narrator
+[quiet, eerie] West, over the bog, the mast and its red lamps, hanging in the sky with nothing apparently holding them up.
+
+=== 0hatg060tnhwbm narrator
+[quiet] The faces of the old peat banks, cut in steps where three hundred years of spades have gone down a turf at a time. The cut faces are black and smooth as chocolate, with roots in them like hair.
+
+=== 0ulm26h0uibu6f narrator
+[dry, wistful] An old boundary wall of stacked turf, slumped and grassed over, running off across the bog toward nothing in particular. Somebody once owned one side of it.
+
+=== 1d3ej4u1xhes0u narrator
+[dry, amused] The bowl of a white clay pipe, the stem snapped off short, stained brown by peat. Some turf-cutter dropped it two hundred years ago and swore, probably.
+
+=== 1b1l63s1ayyil6 narrator
+[dry] An electric clock on one of the ribs, with a red sweep hand like the one in the bunker. Edda logs everything to the minute.
+
+=== 0h1vh5x0u2uhdl narrator
+[quiet] The ribs of the dome going up and meeting in the dark of the crown, where the scanner turns. The skin between them is pale, and glows faintly with the light from outside.
+
+=== 1wpm5vn0fgw5gn narrator
+[dry] A tall stool at the console, its seat polished by four years of one person sitting very straight.
+
+=== 18rir930247gjv narrator
+[calm] It belongs to Edda.
+
+=== 0nr9ths1k6sb0i narrator
+[observant] A crossword torn from a three-week-old mainland paper, finished in ink, in a small neat hand, without a single crossing-out.
+
+=== 1ydqyq60d2ws3y narrator
+[calm] It belongs to Edda. [dry] Every square filled. In the margin, a time: {11 min|eleven minutes}. Under it, smaller: Too easy.
+
+=== 0l1n2l10t3pniz narrator
+[quiet] A chamois leather for wiping the plotting board, gray with grease pencil.
+
+=== 0k8pnnu1ezdpge narrator
+[dry] An electric fire with two bars glowing orange, aimed at the stool. It warms one side of you at a time.
+
+=== 0908oyu1g43de6 narrator
+[quiet] A tartan thermos flask of coffee, the cup screwed on top.
+
+=== 0ururpn0r64uch narrator
+[quiet] Synoptic charts pinned in a row along the curve of the wall, the isobars drawn in a fine hand: depressions coming in off the sea one after another like waves.
+
+=== 0hi0z221etgsig narrator
+[quiet] Fronts, isobars and little flags of wind, day after day. [low, uneasy] Last Saturday’s chart has the isobars crowded so close round Skarth they are almost one black line.
+
+=== 1yyn3111u17rrl narrator
+[quiet] A black power cable as thick as your thumb, snaking across the concrete from the main switch to the console, taped down where people walk.
+
+=== 1nqzghg1u48ws0 narrator
+[observant] Range rings etched into the frosted glass of the plotting board, a circle every mile and a half out from Skarth, and the bearings ruled across them like the spokes of a wheel.
+
+=== 0zq6rv40mt2ai6 narrator
+[dry] A length of white string tied to the frame of the plotting board, with the grease pencil on the end of it. Edda does not trust a pencil that can wander off.
+
+=== 02z5uzj0z625uz narrator
+[dry] A mug of coffee on the desk, gone cold with a skin on it. Edda forgets it every time the hour comes round.
+
+=== 0lg8tis0joe1mm narrator
+[calm] The mug is empty.
+
+=== 1yhv1f002vsgcg narrator
+[dry, amused] Three pencils laid side by side on the desk, sharpened to identical points and lined up by length like organ pipes.
+
+=== 1k32k6508hlrtx narrator
+[calm] They belong to Edda.
+
+=== 1ft9sk701t1a13 narrator
+[warm] An enamel coffee pot on the stove top, keeping hot. There is always coffee at the weather station; there has to be.
+
+=== 1yboj3x18lmywb narrator
+[observant] A spare mercury thermometer in a wooden case lined with green felt, for when the one in the louvered box breaks.
+
+=== 0uajuc71ayy1bh narrator
+[calm] Good for telling how cold it is.
+
+=== 0ndaslq1cm2aig narrator
+[dry] An anglepoise lamp clamped to the edge of the desk, bent low over the forms like somebody reading over your shoulder.
+
+=== 1vl9b0n1fzzl6d narrator
+[wistful] A canvas camp bed against the far wall, the blanket folded square at the foot. It has not been slept in for long at a stretch, by the look of it, for four years.
+
+=== 13plyth1di8i4l narrator
+[wistful] Black leather dancing shoes with a strap and a little heel, the soles hardly scuffed. They were bought for a city, and a floor, and a band.
+
+=== 0c566hq1mgojoq narrator
+[quiet] Outside, the hut stands on stilts with ropes from its four corners down to iron pegs in the rock, so that the wind can lean on it without taking it.
+
+=== 0j8zdx11htdjwh narrator
+[dry] A coal scuttle by the stove, half full of shiny lumps of mainland coal. On Skarth, coal is a luxury; Edda burns it day and night.
+
+=== 11y3eq604z0oss narrator
+[calm] The coal scuttle is empty.
+
+=== 17w1xgg1mzqbz2 narrator
+[quiet] A drawer-full of old barograph charts, rolled and labeled by the week.
+
+=== 023lqbj1qdpdbj narrator
+[calm] They belong to Edda. [wistful] Week after week of pressure, drawn as a slow ink line: hills and valleys, the shapes of four winters. Labeled in a small neat hand.
+
+=== 0mp3y5r1w9am7x narrator
+[observant] A small window facing west, toward the dome, double-glazed against the wind, with a pair of binocular marks on the sill.
+
+=== 14watde1ig645m narrator
+[dry] The hut door, with a heavy spring on it to slam it shut behind you before the wind can get in. The wind gets in anyway, every time, and goes straight for the barograph.
+
+=== 0ppgosm14b6oja narrator
+[quiet] A path going down east from the hut toward the Drowned Harbor, rope handrail and all, steep and slick.
+
+=== 05a1mra0xfcddy narrator
+[quiet] Outside, bare gray rock in every direction, scoured clean by the wind: the highest point of Skarth, with nothing growing on it and nothing to hold peat.
+
+=== 1ctkbna1ymmh6w narrator
+[quiet] From up here the sea goes round three sides of the world, gray and wrinkled, with the white line of the bar to the east.
+
+=== 13tmt9r08iwjud narrator
+[quiet] Away to the west the island ends in cliffs, gray and streaked white with birds, a long drop to a sea that never stops working at them.
+
+=== 09re8k00oh2vfm narrator
+[observant] A slab of stone under the stove, swept clean, with a brush and shovel hung beside it.
+
+=== 1rbo4x306otnwr narrator
+[low, intent] The spine of a ledger, burned black, with the last of its gold lettering: …{MBER 1974|ember, nineteen seventy-four}. The rest of the book is ash in the stove.
+
+=== 10z21ew0bgku6k narrator
+[low, intent] A curl of satchel strap, burned stiff and black, still holding the stitch holes where the buckle was.
+
+=== 1yp8vqb13bqomf narrator
+[quiet] Gray shingle sloping into the water, rattling softly as each small wave goes out.
+
+=== 0whxiks0l40ufy narrator
+[warm] A flat gray pebble, worn as smooth as soap. A skimmer, if ever there was one.
+
+=== 1xlp0jr1kyohed narrator
+[quiet] Slates fallen from the harbor master’s roof, lying where they slid, furred with yellow lichen.
+
+=== 1fn7jrw17iddt6 narrator
+[wistful] A marble of unglazed clay, a little lopsided, with a blue stripe painted round it. Somebody played in the street of the old village with this, once.
+
+=== 0f847ae14zpzne narrator
+[wistful] A length of driftwood, silver-gray and soft at the edges, with old nail holes in it. It might be from anywhere. It might be from here.
+
+=== 13avn961armu3q narrator
+[dry] A line of black wrack along the high-water mark, bladders and all.
+
+=== 0jo0mb10e2p1dj narrator
+[dry] An iron mooring ring set into a rock at the edge of the shingle, rusted almost through. Nothing has been made fast to it since {1881|eighteen eighty-one}, by the look of it.
+
+=== 1ij5wn611cj798 narrator
+[warm] A few cockle shells along the tide line, ribbed and white, one with a hole worn through it, for a string.
+
+=== 0qfr1hx1a63xv1 narrator
+[quiet] What is left of the old harbor wall: a line of tumbled stones going out from the shingle into the bay, and then under it, and then gone. At low water you can walk the first twenty yards of it. [low] Nobody does.
+
+=== 13offfe1de26bm narrator
+[calm] The path climbing west from the shingle to the weather station, and another going south to the chapel ruin.
+
+=== 0sqlhgo0ru7md2 narrator
+[wistful] An old open boat hauled up above the tide line a long time ago and left: her planks sprung, her ribs showing gray through them like a starved animal’s. Grass grows in her.
+
+=== 1nkpmkd08o5kct narrator
+[hushed] You look down into the green water for the bell Halvard spoke of. There is none. The chapel never had one. [pause] You go on looking anyway.
+
+=== 1ubm2fa0ugq3jc narrator
+[quiet] Four walls of gray stone without a roof, the tops of them grown with grass and thrift. Where the roof beams went, there are square holes, and birds in some of them.
+
+=== 0fiim0807t7t92 narrator
+[quiet] Grass growing up the aisle between the old flagstones, cropped short by the wind, worn to a path from the gap where the door was to the altar.
+
+=== 1s1dgv40z8m9a2 narrator
+[soft] A stub of white candle on the altar stone, in a puddle of old wax, with the wick bent over. It has been lit a great many times and never allowed to burn down.
+
+=== 0iuv5nj06jxtlr narrator
+[wistful] An empty jam jar on the sill of the east window. Somebody brought wildflowers in it, once, in summer.
+
+=== 06k74ld1k7yvyv narrator
+[quiet] A stone font by the gap where the door was, brimming with rainwater, green at the bottom.
+
+=== 1k3gm2t069z8nl narrator
+[calm] The stone font is empty.
+
+=== 1o8az2h04dun11 narrator
+[wistful] An old copper coin, green and smooth, the king on it worn to a ghost. Somebody wished on this font, a long time ago, when there was still a roof to wish under.
+
+=== 17qzr6u09dw264 narrator
+[quiet] Outside the walls, a dozen gravestones leaning every way like teeth, the names gone to lichen. The newest is from {1880|eighteen eighty}. [low] After that, the island buried its people somewhere else, or did not get the chance.
+
+=== 1d8l12g0mz4aks narrator
+[quiet] A small black breviary on the seat of the chair, its pages swollen with damp, a ribbon marking the place.
+
+=== 0xb58en0xlphs5 narrator
+[calm] It belongs to Father Eskil. It falls open where the ribbon is, at a psalm: [reading, soft] They that go down to the sea in ships, that do business in great waters; these see the works of the Lord. [low] Somebody has underlined it so often the page has gone through.
+
+=== 0acmg0l1bfd9sf narrator
+[warm] A dented tin flask of tea by the leg of the chair. Lukewarm, and much sugared.
+
+=== 1qhqqor15m6wfv narrator
+[calm] It belongs to Father Eskil.
+
+=== 0eugqzv0c9larn narrator
+[observant] Paths going out from the gap where the door was: west onto the bog, southwest to the village, north to the Drowned Harbor. Only the last is much trodden.
+
+=== 0yt53ln19tsa9f narrator
+[soft] A few shards of old window glass in the grass under the east window, green and full of bubbles, worn smooth at the edges by a century of weather. Hold one up and the sea goes green through it.
+
+=== 07hqccj1b04ya9 narrator
+[observant] A long boat hook leaning against the inside of the wall, its iron rusty. Father Eskil uses it to pull the brambles off the gravestones.
+
+=== 1wmz7y51gxxakd narrator
+[wistful] Flagstones underfoot. It has been walked on by a great many people who are not here now.
+
+=== 1qk7vxz1q41yiz narrator
+[quiet] The air out here is flat and gray. It smells of rain that has not made up its mind.
+
+=== 0a23o8q1trmatm narrator
+[wistful] Gravel underfoot. It has been walked on by a great many people who are not here now.
+
+=== 1dzd5z61nn1oqi narrator
+[dry] The floor: boards, worn in a path from the door, the way every floor is.
+
+=== 1l42cju0rsjyn4 narrator
+[dry] The walls: stone, and whatever the years have hung on it or knocked off it.
+
+=== 05fcvkd0vqdugz narrator
+[dry] The ceiling: wood, with one long crack you find yourself following to the corner.
+
+=== 0ummv8507sm8ov narrator
+[quiet] The air in here is still. It smells of tar, wet wool, fish and wax crayons.
+
+=== 15kulih1hmaar3 narrator
+[dry] The floor: flagstones, worn in a path from the door, the way every floor is.
+
+=== 1m4k9iw1x95x7y narrator
+[dry] The walls: plaster, and whatever the years have hung on it or knocked off it.
+
+=== 0zftnwn0tgs5ur narrator
+[quiet] The air in here is still. It smells of kerosene, strong tea and coal-tar soap.
+
+=== 08hfpix0ns5h7t narrator
+[dry] The walls: glass, and whatever the years have hung on it or knocked off it.
+
+=== 10vtjkv1kcwcpt narrator
+[dry] The ceiling: brass, with one long crack you find yourself following to the corner.
+
+=== 1s7pxeo0u9v9fs narrator
+[quiet] The air in here is still. It smells of hot brass and kerosene.
+
+=== 1hb148z1qmncpn narrator
+[quiet] The air in here is still. It smells of old pipe tobacco, kerosene, and the damp coming back into the stone.
+
+=== 0v8fcax1xjqiad narrator
+[wistful] Grass underfoot. It has been walked on by a great many people who are not here now.
+
+=== 0op6xsu17xt2f8 narrator
+[dry] The walls: concrete, and whatever the years have hung on it or knocked off it.
+
+=== 1pfsc0y04ugquk narrator
+[quiet] The roof is close overhead: concrete, and the weight of whatever is above it.
+
+=== 0ejulc30cpkn0l narrator
+[quiet] The air in here is still. It smells of hot dust on the valves, warm insulation and diesel.
+
+=== 11oncx41q5j29w narrator
+[quiet] The air in here is still. It smells of diesel, hot oil and rags.
+
+=== 1ek6xqz1wf6sht narrator
+[wistful] Peat underfoot. It has been walked on by a great many people who are not here now.
+
+=== 1afbo1w0hvx0fo narrator
+[dry] The floor: concrete, worn in a path from the door, the way every floor is.
+
+=== 0rykjmp15fx70z narrator
+[dry] The walls: plastic, and whatever the years have hung on it or knocked off it.
+
+=== 1stzdkm1b4qqio narrator
+[dry] The ceiling: plastic, with one long crack you find yourself following to the corner.
+
+=== 024yxaj08jumgv narrator
+[quiet] The air in here is still. It smells of warm electronics, resin and coffee.
+
+=== 0tglkb01oloucw narrator
+[dry] The walls: wood, and whatever the years have hung on it or knocked off it.
+
+=== 1o23jiu1b1k3x4 narrator
+[quiet] The air in here is still. It smells of coffee, coal and wet wool.

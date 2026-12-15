@@ -35,7 +35,7 @@
 
   // Verb phrases → canonical verb. Longer phrases are tried first.
   var VERB_SRC = {
-    look: ['look', 'l', 'look around', 'where am i'],
+    look: ['look', 'l', 'look around', 'where am i', 'look round', 'look about', 'look about you', 'look at the room', 'look at room', 'examine the room', 'examine room', 'x room', 'x the room', 'examine surroundings', 'look at surroundings', 'examine here', 'look here'],
     examine: ['examine', 'x', 'inspect', 'check', 'study', 'observe', 'look at', 'look in', 'look inside', 'look into', 'look under', 'look behind', 'look through', 'describe', 'view', 'look closely at', 'peer at', 'peer into', 'peer under', 'peer behind', 'gaze at', 'stare at', 'glance at', 'peek at', 'peek in', 'peek into', 'peek under', 'look over', 'look beneath', 'investigate', 'scrutinize', 'scrutinise', 'regard', 'eye'],
     read: ['read'],
     search: ['search', 'rummage', 'search through', 'feel around', 'rummage in', 'rummage through', 'frisk', 'ransack', 'rifle through'],
@@ -260,7 +260,7 @@
   function worldOf(story, data) {
     var WL = (root && root.__KeepersWorld) || null;
     if (!WL && typeof require === 'function') { try { WL = require('./keepers-world.js'); } catch (e) { WL = null; } }
-    return WL ? WL.compile(story, { npcRoom: npcRoom, cond: condS, clock: clockOf }, data) : null;
+    return WL ? WL.compile(story, { npcRoom: npcRoom, cond: condS, clock: clockOf, here: here, unmark: unmark }, data) : null;
   }
   Game.prototype.reset = function () {
     this.state = initState(this.story, this.opts);
@@ -525,6 +525,7 @@
     text = pick(text, to);
     if (text == null || text === '') return;
     text = fmt(ctx, text, to);
+    if (String(text).indexOf('[[') >= 0) text = here(ctx.S, ctx.story, (ctx.S.p[to] || ctx.S.p[ctx.me]).room, String(text));
     var buf = [], lines = String(text).split('\n');
     var spoken = lines.some(function (line) { var m = line.match(/^@([a-z0-9_]+):/); return !!m && !!ctx.story.npcs[m[1]]; });
     var narr = function () {
@@ -900,6 +901,46 @@
   }
 
   // ---------------------------------------------------------------- describing
+  // A description names what is in a place only while it is there, for both players alike:
+  // "[[key|words]]" is shown while the thing is where it was put (in the room you are in, or in
+  // something there), "[[key|words|otherwise]]" says the other while it is gone, and
+  // "[[!key|words]]" only once it is gone. The key is a story's item, or the open world's name
+  // for a thing in that room (its key in the world file). A list is "[[key=words; key=words; =words]]",
+  // said as a list of what is still there ("a, b, and c"; "=words" is always there), or
+  // "[[…|otherwise]]" once nothing in it is.
+  var MARK = /\[\[(!?)([a-z0-9_]+)\|([^\]|]*)(?:\|([^\]|]*))?\]\]/g;
+  var LIST = /\[\[((?:[a-z0-9_]*=[^;\]|]*;\s*)*[a-z0-9_]*=[^;\]|]*)(?:\|([^\]|]*))?\]\]/g;
+  function listed(xs) { return xs.length < 2 ? (xs[0] || '') : xs.slice(0, -1).join(', ') + (xs.length > 2 ? ',' : '') + ' and ' + xs[xs.length - 1]; }
+  function marks(text, has) {
+    return text.replace(LIST, function (_, body, no) {
+      var xs = body.split(';').map(function (p) { var i = p.indexOf('='); return { key: p.slice(0, i).trim(), w: p.slice(i + 1).trim() }; })
+        .filter(function (x) { return x.w && (!x.key || has(x.key, false)); }).map(function (x) { return x.w; });
+      return xs.length ? listed(xs) : (no || '');
+    }).replace(MARK, function (_, not, key, yes, no) { return has(key, !!not) ? yes : (no || ''); })
+      .replace(/[ \t]{2,}/g, ' ').replace(/[ \t]+([.,;:!?])/g, '$1').replace(/^[ \t]+|[ \t]+$/gm, '');
+  }
+  function markId(st, room, key) {
+    return st.items['w_' + room + '_' + key] ? 'w_' + room + '_' + key : st.items[key] ? key : null;
+  }
+  function stillHere(S, st, room, key) {
+    var id = markId(st, room, key);
+    if (!id) return true;                     // part of the place itself: always there
+    var at = S.items[id];
+    for (var n = 0; typeof at === 'string' && at.indexOf('in:') === 0 && n < 9; n++) {
+      var cid = at.slice(3);
+      at = st.items[cid] ? S.items[cid] : st.features[cid] ? 'room:' + (st.features[cid].room || room) : null;
+    }
+    return at === 'room:' + room;
+  }
+  function here(S, st, room, text) {
+    if (typeof text !== 'string' || text.indexOf('[[') < 0) return text;
+    return marks(text, function (key, not) { var h = stillHere(S, st, room, key); return not ? !h : h; });
+  }
+  // the words as written, with everything in its place (what is recorded, and what lists show)
+  function unmark(text) {
+    if (typeof text !== 'string' || text.indexOf('[[') < 0) return text;
+    return marks(text, function (key, not) { return !not; });
+  }
   function visibleItems(S, st, room, ctx) {
     var out = [];
     for (var id in S.items) {
@@ -958,6 +999,9 @@
     if (ppl.length) lines.push('Here: ' + listText(ppl) + '.');
     var its = visibleItems(S, st, P.room, ctx).filter(function (id) { return !isScenery(ctx, id); }).map(function (id) { return aName(st.items[id]); });
     if (its.length) lines.push('You see ' + listText(its) + '.');
+    // looking around (not on the way in): what the place's own words don't mention
+    var also = ctx.W && why === 'look' ? ctx.W.alsoHere(S, P.room, unmark(String(txt || '')) + ' ' + arr(rm.extra).map(function (r) { return typeof r === 'string' ? r : String(r.say != null ? r.say : r.text || ''); }).join(' ')) : '';
+    if (also) lines.push(also);
     var gone = ctx.W ? ctx.W.goneFrom(S, P.room) : '';
     if (gone) lines.push(gone);
     var ex = exitsOf(S, st, P.room, ctx).map(function (x) { return dirWord(x.dir) + (x.known ? ' (' + x.name + ')' : ''); });
@@ -2519,7 +2563,7 @@
 
   var api = {
     Game: Game, order: order, lint: lint, DIRN: DIRN, DIRW: DIRW, words: words, OTHER: OTHER,
-    players: playersOf, isSolo: isSolo, verbs: VERB_SRC, free: FREE, docOf: docOf,
+    players: playersOf, isSolo: isSolo, verbs: VERB_SRC, free: FREE, docOf: docOf, here: here, unmark: unmark, MARK: MARK, LIST: LIST,
     _cond: condS, _npcRoom: npcRoom, _clock: clockOf
   };
   // The case board's geometry and sanitizers, for keepers-board.js and the tools.

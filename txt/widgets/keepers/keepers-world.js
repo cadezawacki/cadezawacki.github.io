@@ -42,7 +42,14 @@
   const round = (n, d) => { const f = Math.pow(10, d || 0); return Math.round(n * f) / f; };
   // A text that may depend on how the story stands: 'text', or [ 'text' | { if, say } … ] (the first that holds).
   const COUNTED = /^(half an? |a |an |some |several |a few |a pair of |pair of |a dozen |two |three |four |five |six |seven |eight |nine |ten |a handful of |a heap of |a pile of |a stack of )/i;
+  // a text as written, everything in it where it was put (keepers-engine.js: unmark)
+  const unmarked = (t) => (root && root.__KeepersEngine ? root.__KeepersEngine : typeof require === 'function' ? require('./keepers-engine.js') : null).unmark(String(t));
+  // …and naming what is in a place only while it is there (keepers-engine.js: here)
   function pick(c, x) {
+    const t = pick0(c, x);
+    return t != null && t.indexOf('[[') >= 0 && c && c.S && c.P && c.W && c.W.E.here ? c.W.E.here(c.S, c.st, c.P.room, t) : t;
+  }
+  function pick0(c, x) {
     if (x == null || x === false) return null;
     if (typeof x === 'string') return x;
     if (Array.isArray(x)) { for (let i = 0; i < x.length; i++) { const r = x[i]; if (typeof r === 'string') return r; if (r && (!r.if || c.cond(r.if))) return String(r.say != null ? r.say : r.text); } return null; }
@@ -570,6 +577,15 @@
     v_weigh(c) { return 'It bears your weight. Beyond that you would need an engineer.'; }
     v_count(c) { return this.o.role === 'wall' ? 'You count the walls. The usual number.' : super.v_count(c); }
     v_search(c) { return 'You go over ' + this.the + ' a hand’s breadth at a time. Nothing loose, nothing hollow, nothing hidden.'; }
+    // the walls: what is pinned, hung or shelved on them that the place itself doesn't mention
+    notes(c) {
+      const out = super.notes(c);
+      if (this.o.role !== 'wall') return out;
+      const rid = c.P.room, rm = c.st.rooms[rid] || {}, on = c.W.unsaid(c.S, rid, unmarked(String(rm.desc && typeof rm.desc === 'object' ? JSON.stringify(rm.desc) : rm.desc || '')), true)
+        .filter((t) => /\b(walls?|pinned|nail|hung|hangs?|hanging|frame|shelf|shelves|hook|pegs?|mantel|mantelpiece|beam)\b/i.test(String(t.o.desc || '')));
+      if (on.length) out.push('On ' + (this.many ? 'them' : 'it') + ': ' + listText(on.map((t) => t.a)) + '.');
+      return out;
+    }
     under(c) { return this.o.role === 'floor' ? 'There is no getting under ' + this.the + ' without tools and a better reason.' : super.under(c); }
   }
   class Sky extends Part {
@@ -689,7 +705,7 @@
         out.push({ key: 'walls', role: 'wall', cls: 'Part', name: 'walls', many: true, nouns: 'wall, walls, corner, corners', of: this.walls.id, size: [400, 20, 250], kg: 9999 });
         out.push({ key: 'ceiling', role: 'over', cls: 'Part', name: this.under ? 'roof' : 'ceiling', nouns: 'ceiling, roof, rafters, beams, overhead', of: this.over.id, size: [400, 400, 10], kg: 9999 });
       }
-      out.push({ key: 'air', role: 'air', cls: 'Part', name: 'air', nouns: 'air, room, place, here, surroundings, silence, quiet, darkness, dark, shadows, shadow, light, draft, draught', of: 'air', size: [400, 400, 250], kg: 0 });
+      out.push({ key: 'air', role: 'air', cls: 'Part', name: 'air', nouns: 'air, silence, quiet, darkness, dark, shadows, shadow, light, draft, draught', of: 'air', size: [400, 400, 250], kg: 0 });
       return out;
     }
     describePart(role, c) {
@@ -1013,7 +1029,7 @@
       const st = this.src, rm = st.rooms[rid], out = [];
       const take = (x) => {
         if (x == null || typeof x === 'function') return;
-        if (typeof x === 'string') out.push(x);
+        if (typeof x === 'string') out.push(unmarked(x));
         else if (Array.isArray(x)) x.forEach(take);
         else if (typeof x === 'object') { ['say', 'text', 'A', 'B', 'any'].forEach((k) => { if (x[k] != null) take(x[k]); }); }
       };
@@ -1324,7 +1340,8 @@
         else if (x && typeof x === 'object' && ok(x.if)) ['say', 'text', 'A', 'B', 'any'].forEach((k) => { if (x[k] != null) take(x[k]); });
       };
       Object.keys(st.features).forEach((id) => { const f = st.features[id]; if (!f.w && arr(f.room).indexOf(rid) >= 0 && ok(f.if)) take(f.desc); });
-      return new Set(words(out.filter((x) => typeof x === 'string').join(' ').replace(/[’']s\b/g, '')).filter((w) => w.length > 2));
+      const now = (x) => (this.E.here ? this.E.here(S, st, rid, x) : unmarked(x));
+      return new Set(words(out.filter((x) => typeof x === 'string').map(now).join(' ').replace(/[’']s\b/g, '')).filter((w) => w.length > 2));
     }
     wordHere(S, pl, phrase) {
       const ws = words(phrase).filter((w) => w.length > 2), set = ws.length ? this.wordsNow(S, pl) : null;
@@ -1553,6 +1570,25 @@
       c.say(pick(c, e[2]) || 'Nothing happens.');
     }
     // a line for the room's description: what has been carried off
+    // What is in a place that its own description doesn't mention (told when you look around,
+    // not on the way in, so the scene itself stays as it was written): `said` is that description.
+    unsaid(S, rid, said, fixed) {
+      const st = this.story, low = String(said || '').toLowerCase(), out = [];
+      Object.keys(this._things).forEach((id) => {
+        const t = this._things[id], o = t.o;
+        if (o.room !== rid || t instanceof Part || o.implicit || /^w__/.test(id) || t.plot) return;
+        if (st.items[id]) { if (S.items[id] !== 'room:' + rid) return; }
+        else if (!st.features[id]) return;
+        if (fixed && !(st.features[id] || o.take === false)) return;
+        // by its name, or the word its name comes down to ("chart of Skarth": chart; "field glasses": glasses)
+        const nm = String(o.name || '').toLowerCase(), head = nm.split(/\s+of\s+/)[0].split(/\s+/).pop();
+        const names = [nm, head].filter((w) => w && w.length > 2);
+        if (names.some((w) => new RegExp('\\b' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b').test(low))) return;
+        out.push(t);
+      });
+      return out;
+    }
+    alsoHere(S, rid, said) { const xs = this.unsaid(S, rid, said, false); return xs.length ? 'Also here: ' + listText(xs.map((t) => t.a)) + '.' : ''; }
     goneFrom(S, rid) {
       const st = this.story, out = [];
       Object.keys(this._things).forEach((id) => { const t = this._things[id]; if (t.home === rid && st.items[id] && S.w.moved[id] && S.items[id] !== 'room:' + rid) out.push(t.the); });
