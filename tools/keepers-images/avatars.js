@@ -1,0 +1,139 @@
+#!/usr/bin/env node
+/* The chat portraits, in the game's own graphic style (monoline, one pastel accent),
+ * as a list to have them drawn from: node tools/keepers-images/avatars.js > tools/keepers-images/AVATARS.txt
+ * Every person in every story must be here (it stops if one is missing or unknown).
+ * The accent of each is the one the game already gives them (keepers-art*.js). */
+'use strict';
+var path = require('path');
+global.window = global;
+var D = path.join(__dirname, '..', '..', 'txt', 'widgets', 'keepers') + '/';
+
+// story id, its people: id -> [accent, what wears the accent, what to draw]
+var PEOPLE = [
+  ['practice', {
+    mabel: ['#F2B8C6', 'her cardigan', 'A small, square woman of seventy. A cloud of white curls drawn as one scalloped outline, reading glasses pushed up into it. A cardigan with stuffed pockets, a pencil sticking out of one.'],
+    gus: ['#ECC879', 'his porter’s cap', 'A big, slow, gentle man with round shoulders. A porter’s cap pushed back on his head, a broad bristly mustache like a scrubbing brush, a coat with two rows of buttons.'],
+    biscuit: ['#EF8F8F', 'his collar', 'A large, patient, shaggy dog, head and shoulders, facing the viewer. Floppy ears, a gray muzzle shown as a few short lines, thick expressive eyebrows raised in the middle.']
+  }],
+  ['ambry', {
+    beatrix: ['#ECC879', 'the knot-shaped medallion on her chain of office', 'A tall old woman. Hair swept up into a round bun on top, round spectacles with a chain looping down, a high collar, a heavy chain of office across the shoulders.'],
+    ansel: ['#A9D1A0', 'his cardigan', 'A thin, elderly man. A bald crown with white tufts over the ears, half-moon spectacles low on the nose, a cardigan with three pencils standing in the breast pocket.'],
+    ida: ['#D3A8D6', 'the glove on her raised right hand', 'A neat woman with a dark bob (solid ink) and a long coat buttoned to the chin. One gloved hand raised beside her chin. Soft, tired, careful eyes, slightly downcast.'],
+    margit: ['#8FD3D0', 'the single drop earring in her left ear', 'Ida’s younger sister: the same face, sharper. A long single braid over one shoulder, one drop earring drawn large enough to read, the other ear bare.'],
+    odile: ['#A8C6F0', 'the lens of the jeweler’s loupe on her forehead', 'An angular woman with cropped hair. A jeweler’s loupe on a band around her forehead, a compass-rose pendant at her throat, a straight, level gaze.'],
+    wren: ['#F5D565', 'her raincoat', 'A girl of about twelve in an enormous raincoat with the hood up, framing her face. One palm turned up at the bottom of the frame, as if to catch the first drop.'],
+    jonas: ['#F7A866', 'the small flame at the tip of his pole', 'A tall man with a trim beard and a flat cap. A long coat with the collar up, a lamplighter’s hooked pole over one shoulder, its tip just inside the frame.'],
+    bram: ['#E3C49F', 'his waistcoat', 'A round man with an enormous handlebar mustache that is wider than his face. A waistcoat with a watch chain, shirtsleeves rolled. Contented, a little faraway.'],
+    maud: ['#C7B7EA', 'her shawl', 'A tiny old woman with a cloud of white curls and a knitted shawl around her shoulders. She looks just past the viewer’s shoulder, eyes off to one side.'],
+    pell: ['#B8C7D6', 'the ring of keys at his chest', 'A wiry man in a flat cap. A ring of keys on a cord around his neck, hanging at his chest, three or four keys of different shapes. Quick, restless eyes.'],
+    clementine: ['#F5A48F', 'her headscarf', 'A round, rosy woman in a headscarf tied at the nape and an apron bib. A coin on a chain at her throat. A broad, chatty smile.'],
+    otto: ['#F2919F', 'his long scarf', 'A tall man with aviator goggles pushed up on his forehead and a long scarf wound twice round his neck. His eyes turned upward, to the sky.'],
+    hester: ['#A6DCC0', 'the jigsaw-piece brooch on her cardigan', 'A brisk woman, hair in a bun skewered with a pencil. A cardigan with one jigsaw piece pinned on it like a brooch, drawn large enough to read.'],
+    silas: ['#9FCFE6', 'his knit cap', 'A weathered man with a big curling beard like sea foam, a rolled knit cap and a cable-knit sweater (a few cable lines at the collar).'],
+    nell: ['#F6C7A0', 'the tape measure round her neck', 'A small woman with a tape measure hanging round her neck and a row of mismatched buttons along her collar, each a simple circle with two holes.'],
+    fitz: ['#D9C08A', 'his scarf', 'A young man with no hat, his hair blown hard to one side, a scarf streaming sideways out of the frame in the same wind.'],
+    lark: ['#A8D48A', 'the leaf caught in their hair', 'A young person with tousled hair and one leaf caught in it, a carving chisel tucked into their collar, a few dots of bark dust on the shoulder.'],
+    tamsin: ['#F0A0B4', 'the ribbon in her hair', 'A young woman with her hair tied back in a ribbon, lips pursed in a whistle, two small musical notes floating beside her mouth.']
+  }],
+  ['linden', {
+    konrad: ['#D9C08A', 'his turtleneck', 'A broad man with a white crew cut, heavy brows and one pale scar across a cheekbone, in a turtleneck sweater. Watchful.'],
+    feliks: ['#ECC879', 'the badge on his chest', 'An old man with a magnificent white mustache, a porter’s cap with a band of braid, and a jacket buttoned to the throat with a small round badge on the chest (no lettering).'],
+    dorota: ['#C7B7EA', 'her fur collar', 'A handsome woman of sixty, silver hair swept up and held with a comb, pearl earrings, a fur collar drawn as a soft scalloped band. Chin up.'],
+    ines: ['#F5D565', 'the headphones round her neck', 'A young woman with a long braid over one shoulder, big radio headphones around her neck, a thick cardigan.'],
+    rosa: ['#F5A48F', 'the silk flower in her hair', 'A singer with dark waves of hair (solid ink) and a silk flower pinned above one ear, long drop earrings, the neckline of a gown. Half-closed eyes, a slight smile.'],
+    sasha: ['#8FD3D0', 'his camera', 'A lanky young man in a flat cap with three days of stubble (a few dots), a box camera on a strap hanging at his chest.'],
+    kasia: ['#F7A866', 'her headscarf', 'A small, fierce old woman in a headscarf knotted under her chin and a shawl over her coat. A hard, sharp look.'],
+    emil: ['#A9D1A0', 'his bow tie', 'A bald bookseller with a fringe of white hair, round spectacles and a bow tie, holding a chess knight up beside his face.'],
+    pavel: ['#EF9A9A', 'his driver’s cap', 'A solid man with a short gray beard and a tram driver’s cap with a small 4 on the front (the only lettering). Steady, patient.'],
+    mila: ['#A8C6F0', 'her headscarf', 'A young woman in a headscarf and round glasses, her inked fingertips held together under her chin. Very still.'],
+    teodor: ['#A6DCC0', 'his scarf', 'A tall, tired man in a soft brimmed hat and a long scarf, lines at the corners of his eyes.']
+  }],
+  ['aurelia', {
+    viktor: ['#ECC879', 'the small sun badge on his lapel', 'A tall man of sixty, silver hair brushed straight back, a neat mustache, an overcoat with wide lapels, a warm practiced smile.'],
+    ilse: ['#A9D1A0', 'her beret', 'A young woman in a beret worn at an angle and a plain coat, a satchel strap across her chest. Quick, careful eyes.'],
+    arvid: ['#EF8F8F', 'his neckerchief', 'A broad old man in a soft cap and overalls, a huge white mustache like a yard broom, a neckerchief knotted at his throat.'],
+    anton: ['#A8C6F0', 'his shirt', 'A lean young man with his cap pushed back, sleeves rolled, a coal smudge on one cheekbone (a small solid ink shape).'],
+    linnea: ['#C7B7EA', 'the bow at her blouse', 'A composed woman of thirty, hair neatly pinned, round spectacles, a pencil behind one ear, a blouse with a bow under a dark suit collar.'],
+    casimir: ['#9FCFE6', 'his bow tie', 'A slight, quick man with slicked black hair (solid ink), a white jacket with brass buttons, a bow tie, a napkin over one shoulder. A smile that stops at the eyes.'],
+    moritz: ['#F5D565', 'his whistle', 'A young guard in a peaked cap and a tunic buttoned to the throat, a whistle on a chain at his chest. Earnest, wide-eyed.'],
+    greta: ['#F6C7A0', 'her little cap', 'A small gray-haired woman with a little attendant’s cap, reading glasses on a cord, an apron bib over a dark dress.'],
+    ruth: ['#D3A8D6', 'her hat', 'A small, upright woman of eighty in a hat with one feather, a fur collar and a string of pearls. Bright, alert eyes.'],
+    lotte: ['#8FD3D0', 'the paper gull on her lapel', 'A young schoolteacher, hair in a knot with a pencil through it, a hand-knitted cardigan, a folded paper gull pinned on her lapel.'],
+    hugo: ['#E3C49F', 'his coat', 'A smooth man in a fedora tipped low on one side and a coat with the collar turned up, a pencil mustache, a pearl tie pin.']
+  }],
+  ['vigil', {
+    dorcas: ['#DCC29C', 'her waistcoat', 'A broad, weathered woman of fifty in a man’s waistcoat over rolled sleeves, a horn spoon sticking out of her apron pocket. A face that gives nothing away.'],
+    mallory: ['#DDE4EE', 'his clerical collar', 'A thin, fervent man of forty in black (solid ink coat), a white clerical collar, a scholar’s stoop, shadowed, sleepless eyes.'],
+    ashdown: ['#B9C0CC', 'his cravat', 'A tall, heavy man of fifty with gray side-whiskers and a face like a shut door, a mourning coat buttoned to the throat (solid ink).'],
+    honora: ['#E9CF8A', 'the locket at her throat', 'A small, upright woman in black silk (solid ink) and a widow’s cap, a locket at her throat, eyes lowered.'],
+    tobit: ['#E3B07C', 'his smock', 'A short, broad old man in a flat cap and a tarred smock, a deeply lined face, hands like roots raised at the bottom of the frame.'],
+    tansy: ['#F3CF6B', 'the candle flame', 'A thin, fierce girl of twelve with chopped-off hair and a man’s jacket too big for her, holding a lit candle up at the bottom of the frame.']
+  }],
+  ['deadair', {
+    desmond: ['#C7B7EA', 'his silk cravat', 'A radio star of fifty-four, silver at the temples, a pencil mustache, shirtsleeves and a silk cravat. Pleased with himself.'],
+    hollis: ['#ECC879', 'the stopwatch on its cord', 'A producer of forty-seven in rolled shirtsleeves and suspenders, spectacles pushed up on his forehead, a stopwatch on a cord round his neck.'],
+    teddy: ['#F2919F', 'his long scarf', 'An announcer of twenty-six, all elbows and wavy hair, a long striped college scarf flung over one shoulder.'],
+    winnie: ['#A6DCC0', 'her cardigan', 'An organist of sixty-one, small and straight-backed, white hair set in waves, half-moon spectacles on a chain, a cardigan with a cameo at the collar.'],
+    vivian: ['#D9C08A', 'her fur hat', 'A woman of fifty, handsome and tired, in a round fur hat and a good black coat (solid ink), a charm bracelet at her raised wrist.'],
+    pruitt: ['#A8C6F0', 'his tie', 'An agency man of forty-five, hair combed flat and shining (solid ink), a sharp suit, a tie, a smooth smile.']
+  }],
+  ['beacon', {
+    hallam: ['#9FB8E0', 'his uniform jacket', 'A tall, spare superintendent of fifty-five in a uniform buttoned to the throat with brass buttons, a clipped gray mustache, a watch chain.'],
+    jory: ['#EF9A7A', 'his guernsey', 'A square, weathered boatman of forty in a guernsey sweater under a short oilskin jacket.'],
+    rook: ['#F2D16B', 'her sou’wester', 'A lean ornithologist of thirty-five in a sou’wester tied under her chin and a tweed coat, a field-glasses strap across her chest, a pencil behind her ear.'],
+    beck: ['#F7B37A', 'his oilskin coat', 'A big, slow lifeboat coxswain of sixty in oilskins and a sou’wester, white stubble (a few dots), calm as a pier.'],
+    dilys: ['#C9B4E6', 'her shawl', 'A woman of fifty with her hair pinned up and a shawl over a dark dress. Steady.'],
+    amos: ['#E7A9A2', 'the blanket round his shoulders', 'A short, square lighthouse keeper of fifty-eight, a gray beard cut like a hedge, a small bruise on his forehead, a blanket round his shoulders.']
+  }],
+  ['numbers', {
+    halvard: ['#9FB8D6', 'his knitted cap', 'A big fisherman of forty-five with a salt-gray beard and a knitted cap pulled down to his eyebrows, oilskins at the collar.'],
+    tova: ['#F3D77A', 'her sweater', 'A thin girl of eight in a sweater too big for her, two tight braids, a stub of crayon behind one ear.'],
+    dagny: ['#CDB8E0', 'her cardigan', 'A small, straight-backed woman of sixty-eight, white hair in a knot, spectacles on a chain, a cardigan buttoned to the throat.'],
+    eskil: ['#DFE6EE', 'his collar', 'A tall, stooped priest of fifty-five in a cassock (solid ink) and a white collar, gray stubble, gentle, tired eyes.'],
+    edda: ['#B9C6D3', 'her roll-neck sweater', 'A meteorologist of thirty-five, dark hair (solid ink) cut short and straight as a ruler, a roll-neck sweater.'],
+    rune: ['#E8A87C', 'his duffel coat', 'A lean man of sixty, close-cropped gray hair, square spectacles, a duffel coat with horn toggles. A careful face.']
+  }]
+];
+
+var out = [], n = 0;
+out.push('THE KEEPERS OF FORGOTTEN THINGS — CHAT PORTRAITS, GRAPHIC STYLE');
+out.push('');
+out.push('An alternative to the painted <story>/people/<id>.png portraits: these match the drawings the chat uses now.');
+out.push('File names: <story>/avatars/<id>.png (and shared/avatars/stranger.png).');
+out.push('');
+out.push('Every portrait, exactly:');
+out.push('- 512×512 PNG, square. The game crops it to a circle and shows it at 40 px in the chat and 240 px on a person’s page,');
+out.push('  so it must read at thumbnail size.');
+out.push('- Background: flat cream #F4EFE6 filling the whole square. No gradient, vignette, frame, or drawn circle.');
+out.push('- Framing: head and shoulders, facing the viewer or turned slightly. Top of the head (or hat) about 12% from the top,');
+out.push('  chin at about 58%, shoulders running off the bottom edge. Keep everything that matters inside the center circle,');
+out.push('  at least 8% in from its edge.');
+out.push('- Line: one ink color, #2B2723, a uniform 12 px line with round ends and joins, clean vector curves.');
+out.push('  No sketchiness, hatching, or varying line weight.');
+out.push('- Color: exactly one flat fill, in the person’s accent color, on the one thing named in their line. Everything else');
+out.push('  is unfilled line work on the cream. Dark hair, black coats, and black hats may be solid ink where the line says so.');
+out.push('  No shading, highlights, texture, or blush.');
+out.push('- Face: minimal. Eyes are small solid dots, or short curves where they are closed or downcast; the nose is one short');
+out.push('  line; the mouth is one small line. No irises, lashes, or teeth.');
+out.push('- Simplify each person to one or two signature shapes (a hat, a bun, a braid, spectacles, a mustache), drawn bold');
+out.push('  enough to recognize at 40 px. Leave out any prop too small to read.');
+out.push('- No lettering, numbers, or logos unless the line asks for them. No border, signature, or watermark.');
+out.push('- Draw the whole set at the same scale and line weight, so the portraits sit together.');
+
+PEOPLE.forEach(function (st) {
+  var id = st[0], S = require(D + (id === 'ambry' ? 'keepers-story.js' : 'keepers-story-' + id + '.js'));
+  var have = Object.keys(st[1]), want = Object.keys(S.npcs || {});
+  var missing = want.filter(function (k) { return have.indexOf(k) < 0; }), extra = have.filter(function (k) { return want.indexOf(k) < 0; });
+  if (missing.length || extra.length) { console.error(id + ': missing ' + missing.join(', ') + '; not in the story ' + extra.join(', ')); process.exit(1); }
+  out.push('');
+  out.push('== ' + S.title);
+  want.forEach(function (k) {
+    var p = S.npcs[k], a = st[1][k]; n++;
+    out.push(id + '/avatars/' + k + '.png — ' + p.name + ' · accent ' + a[0] + ' on ' + a[1] + ' — ' + a[2]);
+  });
+});
+out.push('');
+out.push('== Shared');
+out.push('shared/avatars/stranger.png — Somebody you haven’t met yet · no accent — A head-and-shoulders figure in a coat with the collar turned up, the face left blank (no eyes, nose, or mouth), drawn in the same line as everyone else.');
+out.splice(1, 0, n + ' people and 1 stranger');
+console.log(out.join('\n'));
