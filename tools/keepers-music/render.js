@@ -20,7 +20,8 @@ var { chromium } = require('playwright');
 var ROOT = path.join(__dirname, '..', '..');
 var AUDIO = path.join(ROOT, 'txt', 'widgets', 'keepers', 'keepers-audio.js');
 
-// theme → title, in playlist order (every theme the stories play)
+// theme → title, in playlist order (every theme the stories play); a third entry sets
+// the length and fade for a theme with an ending of its own (epilogue slows, holds and rests)
 var TRACKS = [
   ['title', 'Forgotten Things'],
   ['village', 'Market Day'],
@@ -35,7 +36,7 @@ var TRACKS = [
   ['sleeper', 'Sleeper Car'],
   ['tension', 'Something Is Wrong'],
   ['finale', 'Every Piece in Place'],
-  ['epilogue', 'Goodnight']
+  ['epilogue', 'Goodnight', { secs: 105, fade: 2.5 }]
 ];
 var RATE = 44100;
 var LOUD = -11;     // integrated loudness, LUFS (the other playlists sit near -8)
@@ -73,7 +74,8 @@ async function main() {
     await page.route('http://capture.invalid/**', function (route) { got = route.request().postDataBuffer(); route.fulfill({ status: 204 }); });
     await page.setContent('<!doctype html><title>render</title>');
     for (var k = 0; k < list.length; k++) {
-      var theme = list[k][0], title = list[k][1], t0 = Date.now();
+      var theme = list[k][0], title = list[k][1], t0 = Date.now(), own = list[k][2] || {};
+      var len = own.secs || secs, fade = own.fade || FADE;
       // a fresh page each time, so nothing carries over between themes
       await page.setContent('<!doctype html><title>render</title>');
       await page.evaluate(function (seed) {
@@ -100,14 +102,14 @@ async function main() {
         }
         await fetch('http://capture.invalid/pcm', { method: 'POST', body: pcm.buffer });
         return { n: n, peak: peak };
-      }, { theme: theme, secs: secs, rate: RATE });
+      }, { theme: theme, secs: len, rate: RATE });
       if (!got || got.length !== info.n * 4) throw new Error(theme + ': the recording did not come back whole');
       var pcm = new Int16Array(got.buffer.slice(got.byteOffset, got.byteOffset + got.length));
       var w = path.join(tmp, theme + '.wav');
       fs.writeFileSync(w, wav(pcm, 2, RATE));
       var mp3 = path.join(out, fileOf(title));
       var r = cp.spawnSync('ffmpeg', ['-hide_banner', '-nostdin', '-loglevel', 'error', '-y', '-i', w,
-        '-af', 'afade=t=out:st=' + (secs - FADE) + ':d=' + FADE + ',loudnorm=I=' + LOUD + ':TP=' + PEAK + ':LRA=11,aresample=' + RATE,
+        '-af', 'afade=t=out:st=' + (len - fade) + ':d=' + fade + ',loudnorm=I=' + LOUD + ':TP=' + PEAK + ':LRA=11,aresample=' + RATE,
         '-c:a', 'libmp3lame', '-q:a', '6', '-ac', '2',
         '-metadata', 'title=' + title, '-metadata', 'album=The Keepers of Forgotten Things', '-metadata', 'track=' + (TRACKS.indexOf(list[k]) + 1) + '/' + TRACKS.length,
         mp3], { encoding: 'utf8' });
