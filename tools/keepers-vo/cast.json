@@ -14,7 +14,6 @@
   "ambry": {
     "model": "eleven_v4",
     "language": "en",
-    "awaiting": ["1t2v57l03q4yuj", "01w9n3r0mkni3b", "0g3x0ui1rjumtw", "0rvg6sa1y46uos", "0kn6kbh1s4w3at", "000onhi1opftac"],
     "voices": {
       "narrator": { "id": "pFQStpMdprGFILRDrWR2", "name": "Nathaniel - Deep, Meditative and Mellow" },
       "beatrix": { "id": "kkPJzQOWz2Oz9cUaEaQd", "name": "Beatrice - Mature, Gentle and Engaging" },
