@@ -202,9 +202,11 @@
     }
     v_examine(c) {
       const raw = c.raw;
-      if (/\b(under|beneath|below|underneath)\b/.test(raw)) return this.under(c);
+      if (/\b(under|beneath|below|underneath)\b/.test(raw)) { this.pic(c, 'under'); return this.under(c); }
       if (/\bbehind\b/.test(raw)) return this.behind(c);
-      if (/\b(in|inside|into)\b/.test(raw) && (!this.isOpen || this.isOpen(c.S))) this.show(c, ['inside', 'open']);
+      // looking into it, or into a part of it ("look in the caddy" on the shelf: inside_caddy)
+      const into = /\b(?:in|inside|into)\s+(?:the\s+|a\s+|an\s+|his\s+|her\s+|its\s+)?([a-z]+)/.exec(raw);
+      if (into && (!this.isOpen || this.isOpen(c.S))) this.show(c, ['inside_' + singular(into[1]), 'inside', 'open']);
       if (/\b(in|inside|into|through)\b/.test(raw) && this.inside) return this.inside(c);
       if (this.oneOf(c)) this.show(c, ['single']);
       return [this.describe(c)].concat(this.notes(c)).join(' ');
@@ -215,6 +217,8 @@
     // the picture of the moment: one of its other views, best first ('' is the thing itself); the
     // story line this moment says carries them (see World.pics), and the game shows the first it has
     show(c, vs, kind) { if (c.show) c.show(vs.map((v) => (kind || 'things') + '/' + this.id + (v ? '_' + v : ''))); }
+    // the world file's own picture for a verb (`pics: { turn: 'spinning', under: 'bare' }`)
+    pic(c, v) { const p = this.o.pics && this.o.pics[v]; if (p) this.show(c, String(p).split(/\s+/).filter(Boolean)); }
     // the command names one of them ("examine the pen", of three pens): its picture is of one
     oneOf(c) {
       const mine = words(this.name + ' ' + (this.o.also || ''));
@@ -260,7 +264,7 @@
       const sc = c.tool('weigh');
       if (this.o.bolted) return this.txt(c, 'fixedText') || cap(this.the) + ' ' + this.is + ' fastened down. There is no lifting ' + this.it + ' to find out.';
       if (this.kg > 25 || !this.liftable) return 'You are not going to get ' + this.the + ' off the ground to find out. Heavy, is the short answer.';
-      if (sc && sc !== this) return 'You try ' + this.the + ' on ' + sc.the + ': ' + this.exactWeight() + '.';
+      if (sc && sc !== this) { sc.show(c, ['tilted']); return 'You try ' + this.the + ' on ' + sc.the + ': ' + this.exactWeight() + '.'; }
       if (sc === this) return cap(this.the) + ' cannot very well weigh ' + (this.many ? 'themselves' : 'itself') + '. You heft ' + this.it + ' instead: ' + this.weightPhrase() + '.';
       return 'You heft ' + this.the + '. ' + this.It + ' ' + this.weightPhrase() + '.' + (c.S.w.hintW ? '' : (c.S.w.hintW = 1, ' (A pair of scales would say exactly.)'));
     }
@@ -334,21 +338,23 @@
     // opening, closing, folding and the like put it in one, or back as it always is. Its picture follows.
     reform(c, v, own) {
       const fs = words(this.o.forms), raw = c.raw, opening = v === 'open' || (v === 'fold' && /^unfold\b/.test(raw));
-      const want = v === 'open' ? (/^unwrap\b/.test(raw) ? ['unwrapped', 'open'] : /^uncap\b/.test(raw) ? [] : /^extend\b/.test(raw) ? ['extended', 'open', 'unfolded'] : ['open', 'unfolded', 'extended', 'unwrapped'])
+      const want = v === 'open' ? (/^unwrap\b/.test(raw) ? ['unwrapped', 'open'] : /^uncap\b/.test(raw) ? [] : /^extend\b/.test(raw) ? ['extended', 'open', 'unfolded'] : /^uncoil\b/.test(raw) ? ['uncoiled']
+        : /^unroll\b/.test(raw) ? ['unrolled', 'open', 'unfolded'] : /^uncover\b/.test(raw) ? ['uncovered'] : /^untie\b/.test(raw) ? ['untied', 'open'] : ['open', 'unfolded', 'extended', 'unwrapped', 'uncoiled', 'unrolled', 'uncovered', 'untied'])
         : v === 'fold' ? (opening ? ['unfolded', 'open', 'extended'] : ['folded', 'closed', 'collapsed'])
         : /^(re)?cap\b/.test(raw) ? ['capped'] : /^collapse\b/.test(raw) ? ['collapsed', 'closed', 'folded'] : ['closed', 'folded', 'collapsed', 'capped'];
       const now = this.state(c.S, 'form') || null, other = opening ? SHUT : OPENED;
       let to = want.filter((f) => fs.indexOf(f) >= 0)[0];
       // with no shape of its own that way, the other way round is undone (an open telescope was shut)
       // already so: said as it was asked ("extend" → drawn out, "fold" → folded)
-      const already = (f) => cap(this.the) + ' ' + this.is + ' already ' + (v === 'fold' ? (opening ? 'unfolded' : 'folded') : /^extend\b/.test(raw) ? 'drawn out' : /^collapse\b/.test(raw) ? 'closed up'
+      const asked = ASKED.filter((a) => a[0].test(raw))[0];
+      const already = (f) => cap(this.the) + ' ' + this.is + ' already ' + (asked ? asked[2] : v === 'fold' ? (opening ? 'unfolded' : 'folded') : /^extend\b/.test(raw) ? 'drawn out' : /^collapse\b/.test(raw) ? 'closed up'
         : /^(re)?cap\b/.test(raw) ? 'capped' : /^uncap\b/.test(raw) ? 'uncapped' : /^unwrap\b/.test(raw) ? 'unwrapped' : f ? FORM_SAID[f] : opening ? 'open' : 'shut') + '.';
       if (!to) { if (other.indexOf(now) < 0) return already(null); to = null; }
       if (to === now) return already(to);
       this.set(c.S, 'form', to);
       this.show(c, [to || '']);
       if (own != null) { const r = this.custom(c, 'v.' + v, own); if (r != null) return r; }
-      const d = to ? FORM_DO[to] : FORM_UNDO[now];
+      const d = asked ? asked[1] : to ? FORM_DO[to] : FORM_UNDO[now];
       c.see('{me} ' + d[1] + ' ' + this.the + '.');
       return 'You ' + d[0] + ' ' + this.the + '.';
     }
@@ -374,7 +380,10 @@
     // what the world file says this thing does for a verb comes before what its class would do
     do(c, v) {
       const own = this.o.verbs && this.o.verbs[v];
-      if (this.o.forms && (v === 'open' || v === 'close' || v === 'fold')) { const r = this.reform(c, v, own); if (r != null) return r; }
+      this.pic(c, v);
+      // tying up what was untied is closing it again
+      const shape = v === 'tie' && this.state(c.S, 'form') === 'untied' ? 'close' : v;
+      if (this.o.forms && (shape === 'open' || shape === 'close' || shape === 'fold')) { const r = this.reform(c, shape, own); if (r != null) return r; }
       if (v === 'pull' && /^stretch\b/.test(c.raw)) this.show(c, ['stretched']);
       if (own != null) {
         const r = this.custom(c, 'v.' + v, own);
@@ -388,10 +397,15 @@
   // (and undoing it) is called: to you, and to whoever watches
   // words too small to be a thing found (see v_search)
   const SMALL = { the: 1, and: 1, but: 1, for: 1, with: 1, from: 1, that: 1, this: 1, there: 1, they: 1, them: 1, then: 1, than: 1, his: 1, her: 1, hers: 1, its: 1, their: 1, says: 1, said: 1, only: 1, one: 1, two: 1, three: 1, four: 1, some: 1, all: 1, nothing: 1, else: 1, inside: 1, into: 1, under: 1, over: 1, out: 1, not: 1, has: 1, have: 1, was: 1, were: 1, are: 1, you: 1, your: 1, who: 1, what: 1, which: 1, very: 1, more: 1, much: 1, been: 1, later: 1 };
-  const OPENED = ['open', 'unfolded', 'extended', 'unwrapped'], SHUT = ['closed', 'folded', 'collapsed', 'capped'];
-  const FORM_SAID = { open: 'open', unfolded: 'unfolded', extended: 'drawn out', unwrapped: 'unwrapped', closed: 'shut', folded: 'folded up', collapsed: 'closed up', capped: 'capped' };
-  const FORM_DO = { open: ['open', 'opens'], unfolded: ['unfold', 'unfolds'], extended: ['draw out', 'draws out'], unwrapped: ['unwrap', 'unwraps'], closed: ['close', 'closes'], folded: ['fold up', 'folds up'], collapsed: ['close up', 'closes up'], capped: ['put the cap on', 'puts the cap on'] };
-  const FORM_UNDO = { open: ['close', 'closes'], unfolded: ['fold up', 'folds up'], extended: ['wind in', 'winds in'], unwrapped: ['wrap up', 'wraps up'], closed: ['open', 'opens'], folded: ['unfold', 'unfolds'], collapsed: ['draw out', 'draws out'], capped: ['take the cap off', 'takes the cap off'] };
+  const OPENED = ['open', 'unfolded', 'extended', 'unwrapped', 'uncoiled', 'unrolled', 'uncovered', 'untied'], SHUT = ['closed', 'folded', 'collapsed', 'capped'];
+  const FORM_SAID = { open: 'open', unfolded: 'unfolded', extended: 'drawn out', unwrapped: 'unwrapped', uncoiled: 'uncoiled', unrolled: 'unrolled', uncovered: 'uncovered', untied: 'untied', closed: 'shut', folded: 'folded up', collapsed: 'closed up', capped: 'capped' };
+  const FORM_DO = { open: ['open', 'opens'], unfolded: ['unfold', 'unfolds'], extended: ['draw out', 'draws out'], unwrapped: ['unwrap', 'unwraps'], uncoiled: ['uncoil', 'uncoils'], unrolled: ['unroll', 'unrolls'], uncovered: ['uncover', 'uncovers'], untied: ['untie', 'unties'], closed: ['close', 'closes'], folded: ['fold up', 'folds up'], collapsed: ['close up', 'closes up'], capped: ['put the cap on', 'puts the cap on'] };
+  const FORM_UNDO = { open: ['close', 'closes'], unfolded: ['fold up', 'folds up'], extended: ['wind in', 'winds in'], unwrapped: ['wrap up', 'wraps up'], uncoiled: ['coil up', 'coils up'], unrolled: ['roll up', 'rolls up'], uncovered: ['cover', 'covers'], untied: ['tie up', 'ties up'], closed: ['open', 'opens'], folded: ['unfold', 'unfolds'], collapsed: ['draw out', 'draws out'], capped: ['take the cap off', 'takes the cap off'] };
+  // asked in so many words (roll up, unroll, coil, uncoil): said back the same way, whatever the shape is called
+  const ASKED = [[/^unroll\b/, ['unroll', 'unrolls'], 'unrolled'], [/^roll\b/, ['roll up', 'rolls up'], 'rolled up'],
+    [/^uncoil\b/, ['uncoil', 'uncoils'], 'uncoiled'], [/^coil\b/, ['coil up', 'coils up'], 'coiled up'],
+    [/^untie\b/, ['untie', 'unties'], 'untied'], [/^(tie|bind|lash|knot)\b/, ['tie up', 'ties up'], 'tied up'],
+    [/^uncover\b/, ['uncover', 'uncovers'], 'uncovered'], [/^cover\b/, ['cover', 'covers'], 'covered']];
   const USES = { measure: 'measuring things', weigh: 'weighing things', magnify: 'looking closely', light: 'making a light', north: 'finding north', cut: 'cutting', write: 'writing', dig: 'digging', tie: 'tying things', time: 'telling the time', far: 'seeing far-off things', dry: 'keeping the rain off', warmth: 'telling how cold it is' };
 
   class Fixture extends Thing {}
@@ -532,7 +546,10 @@
       if (!own && this.owner && c.W.present(c, this.owner) && c.W.person(this.owner).level(c.S, c.me) < 1) return c.st.npcs[this.owner].name + ' is watching ' + this.the + ' in a way that suggests ' + this.they + ' ' + this.is + ' spoken for.';
       // what is eaten, in the picture of the moment: one of them (unwrapped), or what is left of it
       if (this.portions && this.o.t === 'item' && c.W.reach(c.S, c.me, this.id)) return this.go(c, 'eat', own || this.txt(c, 'eat') || 'You eat one of ' + this.the + '. ' + cap(this.frag(c, 'taste') || this.material.taste) + '.', this.many ? 'That was the last of them.' : 'That was the last of it.');
-      this.show(c, ['unwrapped', 'single', 'empty']);
+      // eaten in its own words, or from a dish that never runs out: one of it, and it stays;
+      // eaten up: the empty wrapper too
+      const gone = !own && !this.o.endless && this.o.t === 'item' && c.W.reach(c.S, c.me, this.id);
+      this.show(c, ['unwrapped', 'single'].concat(gone ? ['empty'] : []));
       if (this.state(c.S, 'form') === 'unwrapped') this.set(c.S, 'form', null);   // what is left goes back in its paper
       if (own) return own;
       if (this.o.endless) return this.txt(c, 'eat') || 'You help yourself from ' + this.the + '. ' + cap(this.frag(c, 'taste') || this.material.taste) + '. There ' + (this.many ? 'are' : 'is') + ' plenty left.';
@@ -556,7 +573,7 @@
   }
   class Light extends Prop {
     lit(S) { const s = this.state(S, 'lit'); return s == null ? !!this.o.lit : !!s; }
-    looks(S) { return (this.lit(S) ? ['lit'] : this.state(S, 'spent') ? ['spent'] : []).concat(super.looks(S)); }
+    looks(S) { return (this.lit(S) ? ['lit'] : this.state(S, 'spent') ? ['spent', 'unlit', 'off'] : ['unlit', 'off']).concat(super.looks(S)); }
     notes(c) { const out = super.notes(c); out.unshift(this.lit(c.S) ? this.It + ' ' + this.is + ' lit.' : this.It + ' ' + this.is + ' not lit.'); return out; }
     v_light(c) {
       if (this.lit(c.S)) return cap(this.the) + ' ' + this.is + ' already lit.';
@@ -571,7 +588,7 @@
     v_extinguish(c) {
       if (!this.lit(c.S)) return cap(this.the) + ' ' + this.is + ' not lit.';
       this.set(c.S, 'lit', 0); this.set(c.S, 'spent', 1); c.see('{me} puts out ' + this.the + '.');
-      this.show(c, ['spent']);
+      this.show(c, ['spent', 'unlit', 'off']);
       return 'You put out ' + this.the + '. The dark comes back to where it was sitting.';
     }
     v_switchoff(c) { return this.v_extinguish(c); }

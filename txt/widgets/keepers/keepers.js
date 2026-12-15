@@ -2209,8 +2209,10 @@
       if (kind === 'pictures' && v === 'back') return nm + ', the back';
       if (v === 'single') return group ? 'One of the ' + each : 'From the ' + name;
       if (v === 'unwrapped') return group ? 'One of the ' + each + ', unwrapped' : nm + ', unwrapped';
-      if (/^single_[a-z]+$/.test(v)) return cap(v.slice(7)) + ', from the ' + name;
+      if (/^single_[a-z_]+$/.test(v)) return cap(v.slice(7).replace(/_/g, ' ')) + ', from the ' + name;
       if (v === 'inside') return 'Inside the ' + name;
+      if (/^inside_[a-z_]+$/.test(v)) return 'Inside the ' + v.slice(7).replace(/_/g, ' ') + ', from the ' + name;
+      if (/^[a-z_]+_back$/.test(v)) return cap(v.slice(0, -5).replace(/_/g, ' ')) + ', the back';
       return nm;
     }
     // a closer look, large: a thing's other view
@@ -2862,7 +2864,8 @@
       open: ['Close it', 'close ', 'Open it', 'open '], closed: ['Open it', 'open ', 'Close it', 'close '],
       folded: ['Unfold it', 'unfold ', 'Fold it up', 'fold '], unfolded: ['Fold it up', 'fold ', 'Unfold it', 'unfold '],
       extended: ['Wind it in', 'close ', 'Draw it out', 'extend '], collapsed: ['Draw it out', 'extend ', 'Close it up', 'collapse '],
-      capped: ['Take the cap off', 'uncap ', 'Put the cap on', 'cap '], unwrapped: [null, null, 'Unwrap it', 'unwrap ']
+      capped: ['Take the cap off', 'uncap ', 'Put the cap on', 'cap '], uncoiled: ['Coil it up', 'coil ', 'Uncoil it', 'uncoil '], unrolled: ['Roll it up', 'roll up ', 'Unroll it', 'unroll '],
+      uncovered: ['Cover it', 'cover ', 'Uncover it', 'uncover '], untied: ['Tie it up', 'tie ', 'Untie it', 'untie '], unwrapped: [null, null, 'Unwrap it', 'unwrap ']
     };
     // a thing's closer looks, in its sheet: one of them, a part of it, its inside, the back of it
     function viewsOf(id) {
