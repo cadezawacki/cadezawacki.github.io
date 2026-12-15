@@ -370,7 +370,7 @@
           plan_chest: { name: 'plan chest', also: 'chest, drawers, map drawers', cls: 'Cabinet', of: 'oak', size: [130, 90, 90], kg: 80, holds: 60, desc: 'A wide oak plan chest of shallow drawers, each labeled with a year. The labels go back a long way, and every map in every drawer has a hole in it.' },
           pocket_compass: { name: 'pocket compass', also: 'compass', is: 'compass', in: 'plan_chest', owner: 'odile', desc: 'A brass pocket compass in a leather case. The needle settles, a little reluctantly, on north.' },
           steel_rule: { name: 'steel rule', also: 'rule, ruler', is: 'ruler', owner: 'odile', desc: 'A long steel rule engraved in inches on one edge and, on the other, in a scale that turns out to be miles.' },
-          tracing_roll: { name: 'roll of tracing paper', also: 'tracing paper, roll', cls: 'Prop', of: 'paper', size: [60, 8, 8], kg: 0.6, owner: 'odile', desc: 'A fat roll of tracing paper, cloudy as a window in winter.' },
+          tracing_roll: { name: 'roll of tracing paper', also: 'tracing paper, roll', cls: 'Prop', of: 'paper', size: [60, 8, 8], kg: 0.6, forms: 'unrolled', owner: 'odile', desc: 'A fat roll of tracing paper, cloudy as a window in winter.' },
           map_pins: { name: 'map pins', also: 'pins, pin box', cls: 'Container', of: 'tin', many: true, size: [8, 5, 2], kg: 0.05, holds: 0.05, owner: 'odile', desc: 'A little box of map pins with colored glass heads: red for towns, blue for wells, black for places that are not there anymore.' },
           loupe_stand: { name: 'map lamp', also: 'lamp, anglepoise', is: 'lamp', lit: true, take: false, fixedText: 'It is clamped to the edge of the bench.', desc: 'An anglepoise lamp bent low over a half-finished drawing, its light very white.' }
         }

@@ -9,8 +9,10 @@ Each file is matched to a name in IMAGES.txt, AVATARS.txt, WORLD.txt or SCENES.t
 name alone (ida-graphic.png). A thing may also come in other views or states, named
 for the thing and what it shows: <name>_single (one of a group), _single_<part> (one part of
 it: _single_ticket), _inside, _back, _free or _upright (off its hook or out of its stand),
-_open, _closed, _empty, _partial, _full, _lit, _spent, _folded, _unfolded, _collapsed,
-_extended, _capped, _stretched, _unwrapped, _inked; the game shows each when it fits. It is cropped to its shape, scaled to the size
+_open (or _open_<which>), _closed, _empty, _partial, _full, _lit, _unlit or _off, _spent, _folded, _unfolded,
+_collapsed, _extended, _capped, _stretched, _unwrapped, _uncoiled, _unrolled, _uncovered, _untied, _tilted
+(scales with something on them), _spinning, _erased, _bare, _inked, _inside_<part> and <part>_back; the
+game shows each when it fits. It is cropped to its shape, scaled to the size
 the game shows it at, and saved as WebP under txt/widgets/keepers/img/, and
 img/index.json is rewritten to list every picture there. The game uses a
 picture wherever the list has one and draws the rest as before.
@@ -35,7 +37,7 @@ NAME = re.compile(r'^([a-z]+/(?:[a-z]+/)?[a-z0-9_-]+)\.png — ', re.M)
 WHEN = re.compile(r'^([a-z]+/scenes/[a-z0-9_-]+)\.png — when: ([^—\n]+?) — ', re.M)
 INPUT = ('.png', '.jpg', '.jpeg', '.webp')
 # another view of a listed thing, or the thing in another state: <name>_<variant>
-VARIANT = re.compile(r'^(?:single(?:_[a-z]+)?|inside|back|free|upright|open|closed|empty|partial|full|lit|spent|folded|unfolded|collapsed|extended|capped|stretched|unwrapped|inked)$')
+VARIANT = re.compile(r'^(?:single(?:_[a-z]+)*|inside(?:_[a-z]+)*|[a-z]+_back|back|free|upright|open(?:_[a-z]+)?|closed|empty|partial|full|lit|unlit|off|spent|folded|unfolded|collapsed|extended|capped|stretched|unwrapped|uncoiled|unrolled|uncovered|untied|tilted|spinning|erased|bare|inked)$')
 
 # the size each kind is kept at: about twice the largest the game shows it
 SIZE = {

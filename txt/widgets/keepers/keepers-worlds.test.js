@@ -52,11 +52,13 @@ IDS.forEach(function (id) {
   })();
   // shapes and portions: only the shapes the game knows, and portions only of what is eaten or drunk
   (function () {
-    var g = new E.Game(STORY, { world: DATA }), W = g.world, SHAPES = /^(open|closed|folded|unfolded|extended|collapsed|capped|unwrapped)$/;
+    var g = new E.Game(STORY, { world: DATA }), W = g.world, SHAPES = /^(open|closed|folded|unfolded|extended|collapsed|capped|unwrapped|uncoiled|unrolled|uncovered|untied)$/;
     Object.keys(g.story.items).forEach(function (iid) {
       var th = W.thing(iid); if (!th || !th.o) return;
       if (th.o.forms != null) ok(String(th.o.forms).split(/\s+/).every(function (f) { return SHAPES.test(f); }), id + ': ' + iid + ' takes only shapes the game knows: ' + th.o.forms);
       if (th.o.portions != null) ok('portions' in th && +th.o.portions >= 1, id + ': ' + iid + ' has portions and is eaten or drunk');
+      // its own pictures: for a verb it knows (or for looking under it), named as build.py's views are
+      Object.keys(th.o.pics || {}).forEach(function (v) { ok((!!E.verbs[v] || v === 'under') && /^[a-z]+(_[a-z]+)*( [a-z]+(_[a-z]+)*)*$/.test(th.o.pics[v]), id + ': ' + iid + '.pics.' + v + ' is a verb and its views: ' + th.o.pics[v]); });
     });
   })();
   if (id === 'practice') (function () {
@@ -102,6 +104,83 @@ IDS.forEach(function (id) {
     ok(/put out/.test(m.text) && W.looks(g.state, 'w_lantern_candle')[0] === 'spent' && /w_lantern_candle_spent/.test((m.pic || []).join(' ')), id + ': put out, it is burned down a little');
     m = said('light match')[0] || {};
     ok(/You strike one of the matches/.test(m.text) && /w_cottage_matches_lit/.test((m.pic || []).join(' ')), id + ': a match struck for its own sake: ' + m.text);
+  })();
+  // shapes asked for in so many words, and food that is eaten down to its paper
+  if (id === 'beacon' || id === 'linden') (function () {
+    var g = new E.Game(STORY, { world: DATA }), n = 0, W = g.world;
+    var go = function (b) { b.by = 'A'; b.n = ++n; b.t = n * 10; var f = g.log.length; g.add([b]); return g.log.slice(f); };
+    var said = function (line) { var p = g.parse('A', line); return p.ev ? go(p.ev).filter(function (m) { return m.to === 'A' && m.k === 'narr'; }) : []; };
+    var say = function (line) { return said(line).map(function (m) { return m.text; }).join(' '); };
+    var pics = function (ms) { return ms.map(function (m) { return (m.pic || []).join(' '); }).join(' '); };
+    go({ type: 'join', name: 'Ann' });
+    if (id === 'beacon') {
+      g.state.items.w_boathouse_green_rope = 'A';
+      var m = said('uncoil rope');
+      ok(/You uncoil the green rope/.test(m.map(function (x) { return x.text; }).join(' ')) && /w_boathouse_green_rope_uncoiled/.test(pics(m)) && W.looks(g.state, 'w_boathouse_green_rope')[0] === 'uncoiled', id + ': the rope uncoils, and looks it');
+      ok(/already uncoiled/.test(say('uncoil rope')) && /You coil up the green rope/.test(say('coil rope')) && W.looks(g.state, 'w_boathouse_green_rope').indexOf('uncoiled') < 0, id + ': and coils up again');
+      ok(/already coiled up/.test(say('coil rope')), id + ': a coil is already coiled');
+    } else {
+      g.state.items.w_airfield_spanners = 'A';
+      ok(/You roll up the set of spanners/.test(say('roll up spanners')) && W.looks(g.state, 'w_airfield_spanners')[0] === 'closed', id + ': the spanners roll up');
+      ok(/already rolled up/.test(say('roll up spanners')) && /You unroll the set of spanners/.test(say('unroll spanners')) && W.looks(g.state, 'w_airfield_spanners').indexOf('closed') < 0, id + ': and unroll');
+      g.state.items.w_tram_rye_roll = 'A';
+      var bite = said('eat roll');
+      ok(/You take a bite/.test(bite.map(function (x) { return x.text; }).join(' ')) && !/rye_roll_empty/.test(pics(bite)), id + ': a bite of the roll, and it is not gone: ' + pics(bite));
+      say('eat roll'); var last = said('eat roll');
+      ok(/last of it/.test(last.map(function (x) { return x.text; }).join(' ')) && /w_tram_rye_roll_empty/.test(pics(last)) && W.looks(g.state, 'w_tram_rye_roll')[0] === 'empty', id + ': the third bite is the last, and leaves the paper');
+      ok(/crumbs, a smear/.test(say('examine roll')) && /nothing left in the paper/.test(say('eat roll')) && g.state.items.w_tram_rye_roll === 'A', id + ': the paper is described, and stays');
+    }
+  })();
+  // the storybook's other views, wired to what is done: untied, unrolled, uncovered, under, spun,
+  // weighed, waved, put out, wiped, looked into
+  if (/^(ambry|aurelia|beacon|numbers|vigil)$/.test(id)) (function () {
+    var g = new E.Game(STORY, { world: DATA }), n = 0, W = g.world;
+    var go = function (b) { b.by = 'A'; b.n = ++n; b.t = n * 10; var f = g.log.length; g.add([b]); return g.log.slice(f); };
+    var said = function (line) { var p = g.parse('A', line); return p.ev ? go(p.ev).filter(function (m) { return m.to === 'A' && m.k === 'narr'; }) : []; };
+    var both = function (line) { var ms = said(line); return { text: ms.map(function (m) { return m.text; }).join(' '), pic: ms.map(function (m) { return (m.pic || []).join(' '); }).join(' ') }; };
+    var at = function (room) { g.state.p.A.room = room; };
+    go({ type: 'join', name: 'Ann' });
+    var r;
+    if (id === 'vigil') {
+      at('causeway'); g.state.items.w_causeway_brushwood = 'A';
+      r = both('untie brushwood');
+      ok(/You untie the brushwood/.test(r.text) && /w_causeway_brushwood_untied/.test(r.pic) && W.looks(g.state, 'w_causeway_brushwood')[0] === 'untied', id + ': the brushwood comes untied: ' + r.text);
+      ok(/You tie up the brushwood/.test(both('tie brushwood').text) && W.looks(g.state, 'w_causeway_brushwood').indexOf('untied') < 0, id + ': and is tied up again');
+      at('inn');
+      r = both('wipe slate');
+      ok(/wipe the slate/.test(r.text) && /w_inn_tally_slate_erased/.test(r.pic), id + ': the slate wiped shows wiped: ' + r.pic);
+      g.state.items.w_hut_spinning_top = 'A';
+      r = both('spin top');
+      ok(/hums/.test(r.text) && /w_hut_spinning_top_spinning/.test(r.pic), id + ': the top spins: ' + r.text);
+    }
+    if (id === 'aurelia') {
+      at('guard_van'); r = both('wave flag');
+      ok(/green flag/.test(r.text) && /w_guard_van_flags_open_green/.test(r.pic), id + ': the green flag waved, unrolled: ' + r.pic);
+      ok(W.looks(g.state, 'w_tallow_hut_storm_lantern')[0] === 'lit', id + ': the storm lantern burns');
+      at('tallow_hut'); r = both('put out storm lantern');
+      ok(/put out/.test(r.text) && /w_tallow_hut_storm_lantern_spent things\/w_tallow_hut_storm_lantern_unlit/.test(r.pic) && W.looks(g.state, 'w_tallow_hut_storm_lantern').indexOf('unlit') >= 0, id + ': put out, it shows unlit: ' + r.pic);
+    }
+    if (id === 'ambry') {
+      ok(W.looks(g.state, 'w_bookbarn_loft_reading_lamp').indexOf('off') >= 0, id + ': a lamp not lit is off');
+      g.state.items.w_map_room_tracing_roll = 'A';
+      r = both('unroll tracing paper');
+      ok(/You unroll the roll of tracing paper/.test(r.text) && /w_map_room_tracing_roll_unrolled/.test(r.pic), id + ': the tracing paper unrolls: ' + r.text);
+      ok(/You roll up/.test(both('roll up tracing paper').text) && !W.looks(g.state, 'w_map_room_tracing_roll').length, id + ': and rolls up');
+    }
+    if (id === 'beacon') {
+      at('wireless'); r = both('look under chair');
+      ok(/lift the cushion/.test(r.text) && /w_wireless_worn_chair_bare/.test(r.pic), id + ': the cushion lifted shows the bare chair');
+      at('kitchen'); r = both('uncover teapot');
+      ok(/You uncover the brown teapot/.test(r.text) && /w_kitchen_brown_teapot_uncovered/.test(r.pic), id + ': the teapot out of its jacket: ' + r.text);
+      ok(/You cover the brown teapot/.test(both('cover teapot').text) && /already covered/.test(both('cover teapot').text), id + ': and back in it');
+      g.state.items.w_boathouse_sinkers = 'A'; g.state.items.w_kitchen_kitchen_scales = 'A';
+      r = both('weigh sinkers');
+      ok(/You try the lead sinkers on the kitchen scales/.test(r.text) && /w_kitchen_kitchen_scales_tilted/.test(r.pic), id + ': weighed on the scales, the scales tip: ' + r.text);
+    }
+    if (id === 'numbers') {
+      at('halvard'); r = both('look in caddy');
+      ok(/w_halvard_shelf_inside_caddy/.test(r.pic), id + ': looking in the tea caddy on the shelf: ' + r.pic);
+    }
   })();
   // its own verbs are ones the game knows
   Object.keys(DATA.rooms || {}).forEach(function (rid) {

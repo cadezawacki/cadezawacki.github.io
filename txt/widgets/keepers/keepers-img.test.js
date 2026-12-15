@@ -84,6 +84,7 @@ ok(I.failed(fakeImg(I.tag('numbers/scenes/light-night', 960, 'kp-scene-img'))) =
   ['practice/things/w_front_mints', 'practice/things/w_front_mints_empty', 'practice/things/w_front_mints_partial', 'practice/things/w_front_mints_single',
     'practice/things/w_front_mints_inside', 'practice/things/w_front_mints_closed', 'practice/things/w_front_mac', 'practice/things/w_front_mac_single_ticket',
     'practice/things/w_front_teacup_single_saucer', 'practice/things/w_front_teacup_single_cup', 'practice/things/w_archive_magnifier_free',
+    'practice/things/w_front_bag', 'practice/things/w_front_bag_photo_back', 'practice/things/w_front_bag_single_honesty_box', 'practice/things/w_front_bag_inside_caddy', 'practice/things/w_front_bag_inside', 'practice/things/w_front_bag_single', 'practice/things/w_front_bag_unlit',
     'practice/pictures/w_archive_photo_back', 'practice/things/w_front_pens_capped'].forEach(function (k) { files[k] = f(k); });
   I._reset({ files: files }, 'B/');
   ok(I.thingNow('practice', 'w_front_mints', []) === 'practice/things/w_front_mints' && I.thingNow('practice', 'w_front_mints', ['partial', 'free']) === 'practice/things/w_front_mints_partial' &&
@@ -97,6 +98,9 @@ ok(I.failed(fakeImg(I.tag('numbers/scenes/light-night', 960, 'kp-scene-img'))) =
   ok(v === 'single,inside', 'views: one of them, then the inside (states are not closer looks): ' + v);
   v = I.views('practice', 'w_front_teacup').map(function (x) { return x.v; }).join();
   ok(v === 'single_cup,single_saucer', 'views: its parts, in order: ' + v);
+  v = I.views('practice', 'w_front_bag').map(function (x) { return x.v; }).join();
+  ok(v === 'single,single_honesty_box,inside,inside_caddy,photo_back', 'views: parts of more than one word, inside a part, the back of a part: ' + v);
+  ok(I.thingNow('practice', 'w_front_bag', ['unlit', 'off']) === 'practice/things/w_front_bag_unlit' && I.thingNow('practice', 'w_front_bag', ['inside_caddy']) === 'practice/things/w_front_bag_inside_caddy', 'thingNow: looks of more than one word');
   ok(I.views('practice', 'w_archive_photo').map(function (x) { return x.key; }).join() === 'practice/pictures/w_archive_photo_back' && !I.views('practice', 'w_front_pens').length, 'views: the back of a photograph; a state alone is no closer look');
   I.failed(fakeImg(I.tag('practice/things/w_front_mints_partial', 40)));
   ok(I.thingNow('practice', 'w_front_mints', ['partial']) === 'practice/things/w_front_mints', 'thingNow: a picture that won’t load gives way to its own');
