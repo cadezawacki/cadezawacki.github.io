@@ -32,7 +32,7 @@
   var ICON = '🧤';
   var OPEN_KEY = 'cade-keepers-open';
   var PREF_KEY = 'cade-keepers-prefs';
-  var DEF = { music: 0.45, sfx: 0.7, speed: 'normal', size: 'm', cA: '#2a9d8f', cB: '#e05d5d', name: '', practice: '', keys: 'built', compass: 'on', full: 'on', narr: 'off', chars: 'off', own: 'off', voice: 'hd', narrator: 'm1' };
+  var DEF = { music: 0.45, sfx: 0.7, speed: 'normal', size: 'm', cA: '#2a9d8f', cB: '#e05d5d', name: '', practice: '', keys: 'built', compass: 'on', full: 'on', narr: 'off', chars: 'off', own: 'off', voice: 'hd', narrator: 'm1', bg: 'off' };
   var SPEEDS = { slow: 1.1, normal: 2.6, fast: 7, instant: 0 };   // characters per frame
   var SIZES = { s: 15, m: 16.5, l: 18.5, xl: 21 };
   var esc = function (s) { return Cade.escapeHtml(String(s == null ? '' : s)); };
@@ -257,6 +257,7 @@
     if (o.full !== 'off') o.full = 'on';
     if (o.narr !== 'on') o.narr = 'off';
     if (o.chars !== 'on') o.chars = 'off';
+    if (o.bg !== 'on') o.bg = 'off';
     if (o.voice !== 'device') o.voice = 'hd';
     if (!/^[mf][12]$/.test(o.narrator)) o.narrator = DEF.narrator;
     o.music = Math.max(0, Math.min(1, +o.music || 0));
@@ -280,6 +281,7 @@
     if (AU) { AU.setVolume('music', p.music * (VO_ON ? 0.4 : 1)); AU.setVolume('sfx', p.sfx); }
     if (VO) VO.set({ narr: p.narr === 'on', chars: p.chars === 'on', engine: p.voice, narrator: p.narrator });
     if (G && G.prefsChanged) G.prefsChanged();
+    bgSync();
   }
 
   // ---------------------------------------------------------------- voices (keepers-voice.js)
@@ -324,7 +326,7 @@
   }
   function unlockAudio() {
     var a = audio();
-    if (a && !unlocked) { unlocked = true; a.unlock(); }
+    if (a && !unlocked) { unlocked = true; a.unlock(); bgSync(); }
   }
   function sfx(name, o) { var a = audio(); if (a && unlocked) a.sfx(name, o); }
   function music(name, amb) {
@@ -332,9 +334,82 @@
     a.music(name || null);
     if (amb !== undefined) a.ambience(amb || null);
   }
+  // Keep playing with the screen locked (opt-in). iOS: Web Audio follows the ring / silent
+  // switch and stops with the page; the Audio Session API (iOS 17+) or a silent looping
+  // <audio> element moves the page to "playback". A hidden page's timers fire about once a
+  // second, so the music plans a few seconds ahead until the page is back.
+  var BG = { on: false, prev: null, silent: null, url: '', paused: false, title: '' };
+  var IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  function bgWanted() { return !!(AU && L && unlocked && prefs().bg === 'on'); }
+  function silentWav() {
+    var n = 4000, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+    function s4(o, x) { for (var j = 0; j < 4; j++) v.setUint8(o + j, x.charCodeAt(j)); }
+    s4(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); s4(8, 'WAVE'); s4(12, 'fmt ');
+    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true);
+    v.setUint32(28, 16000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); s4(36, 'data'); v.setUint32(40, n * 2, true);
+    return new Blob([buf], { type: 'audio/wav' });
+  }
+  function playbackSession(on) {
+    var s = navigator.audioSession;
+    if (s) {
+      try {
+        if (on && s.type !== 'playback') { if (BG.prev == null) BG.prev = s.type || 'auto'; s.type = 'playback'; }
+        if (!on && BG.prev != null) { s.type = BG.prev; BG.prev = null; }
+      } catch (e) { /* ignore */ }
+      return;
+    }
+    if (!IS_IOS) return;
+    if (on) {
+      if (!BG.silent) {
+        if (!BG.url) BG.url = URL.createObjectURL(silentWav());
+        var el = document.createElement('audio');
+        el.setAttribute('x-webkit-airplay', 'deny'); el.setAttribute('playsinline', '');
+        el.preload = 'auto'; el.loop = true; el.src = BG.url;
+        BG.silent = el;
+      }
+      if (BG.silent.paused) { try { var pr = BG.silent.play(); if (pr && pr.catch) pr.catch(function () { }); } catch (e) { /* ignore */ } }
+    } else if (BG.silent) { try { BG.silent.pause(); } catch (e) { /* ignore */ } }
+  }
+  // the lock screen and headphones: what is playing, and play / pause
+  function bgMedia(on) {
+    var ms = navigator.mediaSession;
+    if (!ms) return;
+    var acts = ['play', 'pause', 'stop'];
+    try {
+      if (!on) {
+        acts.forEach(function (a) { try { ms.setActionHandler(a, null); } catch (e) { /* ignore */ } });
+        ms.metadata = null; ms.playbackState = 'none';
+        return;
+      }
+      if (typeof window.MediaMetadata === 'function') ms.metadata = new window.MediaMetadata({ title: BG.title || NAME, artist: NAME, album: NAME });
+      var h = {
+        play: function () { BG.paused = false; if (AU) AU.resume(); playbackSession(true); ms.playbackState = 'playing'; },
+        pause: function () { BG.paused = true; if (AU) AU.suspend(); ms.playbackState = 'paused'; },
+        stop: function () { BG.paused = true; if (AU) AU.suspend(); ms.playbackState = 'paused'; }
+      };
+      acts.forEach(function (a) { try { ms.setActionHandler(a, h[a]); } catch (e) { /* ignore */ } });
+      ms.playbackState = BG.paused ? 'paused' : 'playing';
+    } catch (e) { /* ignore */ }
+  }
+  function bgSync() {
+    var on = bgWanted();
+    if (on === BG.on) { if (on) bgMedia(true); return; }
+    BG.on = on;
+    playbackSession(on);
+    bgMedia(on);
+    if (!on) { BG.paused = false; if (AU) AU.lookahead(null); }
+  }
+  function bgTitle(t) { BG.title = t || ''; if (BG.on) bgMedia(true); }
   document.addEventListener('visibilitychange', function () {
     if (!AU) return;
-    if (document.hidden) AU.suspend(); else if (L) AU.resume();
+    if (document.hidden) {
+      if (BG.on && !BG.paused) AU.lookahead(5);
+      else AU.suspend();
+    } else {
+      AU.lookahead(null);
+      BG.paused = false;
+      if (L) { AU.resume(); if (BG.on) { playbackSession(true); bgMedia(true); } }
+    }
   });
 
   // ---------------------------------------------------------------- the list of stories
@@ -493,8 +568,9 @@
     document.documentElement.classList.remove('kp-open');
     try { sessionStorage.removeItem(OPEN_KEY); } catch (e) { /* ignore */ }
     if (AU) { AU.music(null); AU.ambience(null); }
+    bgSync();
   }
-  function leaveGame() { if (VO) VO.stop(); if (G) { var g = G; G = null; g.close(); } }
+  function leaveGame() { if (VO) VO.stop(); bgTitle(''); if (G) { var g = G; G = null; g.close(); } }
   function topBar(left, title, right) {
     return '<div class="kp-top">' + left + '<div class="kp-where">' + title + '</div>' + right + '</div>';
   }
@@ -564,6 +640,7 @@
     body.innerHTML =
       '<label class="kp-field"><span class="kp-micro">Music</span><input type="range" min="0" max="1" step="0.05" data-k="music" value="' + p.music + '"></label>' +
       '<label class="kp-field"><span class="kp-micro">Sound effects</span><input type="range" min="0" max="1" step="0.05" data-k="sfx" value="' + p.sfx + '"></label>' +
+      '<div class="kp-field"><span class="kp-micro">Keep playing with the screen locked</span>' + seg('bg', [['off', 'Off'], ['on', 'On']]) + '</div>' +
       (vo ? '<div class="kp-field"><span class="kp-micro">Narrator</span>' + seg('narr', [['off', 'Off'], ['on', 'On']]) + '</div>' +
         '<div class="kp-field"><span class="kp-micro">Character voices</span>' + seg('chars', [['off', 'Off'], ['on', 'On']]) + '</div>' +
         '<div class="kp-field"><span class="kp-micro">Your own lines, read on request</span>' + seg('own', [['off', 'Off'], ['on', 'On']]) + '</div>' +
@@ -925,6 +1002,7 @@
     loadStory(e.s).then(function (story) {
       if (!L || L.opening !== token || L.screen !== 'game') return;
       G = Play(e, story, opts || {});
+      bgTitle(story.title);
     }, function () {
       if (L && L.opening === token) message('The story couldn’t load.', 'It needs one visit while online before it can be played offline.');
     });
