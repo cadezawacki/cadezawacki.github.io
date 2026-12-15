@@ -28,13 +28,14 @@
  * in Cade.idbStore puts back local edits a remote copy replaced while the
  * widget wasn't loaded. Posters never sync: only their source URL (packed:
  * 'tm:…' TVmaze, 'ol:…' Open Library, 'wm:…' Wikimedia, 'mz:…' iTunes) does;
- * the images are downscaled and cached per device in Cade.idbStore. The blob
+ * the images are downscaled and cached per device in Cade.idbStore. A title
+ * with np: 1 shows the plain cover instead of its picture. The blob
  * has a ~256 KB cap (after compression and encryption): the widget measures
  * it and warns when it gets close. Blob shape (v1, empty fields left out):
  *   { v: 1,
  *     t: [ { id, k, n, y, by: [..], g: [..], rt, pg, im, img, isbn, r, lk,
  *            wa: 'YYYY-MM-DD', wp: 1|2|3, st: 'p'|'d'|'x', at, eps: [..], ps, pe,
- *            nt, qt: [[text, page]], c, u } ],
+ *            nt, qt: [[text, page]], np, c, u } ],
  *     e: [ { id, t, d, r, lk, rw, rv, sp, tg: [..], wh, wi, ep, n, c, u } ],
  *     l: [ { id, nm, ds, k, rk, it: [titleId..], c, u } ],
  *     pins: { 'top-m': { ids: [..], u } },
@@ -63,8 +64,8 @@
     var LIST_NAME_MAX = 80, LIST_DESC_MAX = 400, EP_MAX = 16;
     var SYNC_CAP = 256 * 1024;
     var KINDS = {
-      m: { k: 'm', label: 'Film', plural: 'Films', icon: '🎬', verb: 'Watched', did: 'watched', again: 'Rewatch', want: 'Watchlist', by: 'Director', byPl: 'Directors', noun: 'film', nouns: 'films' },
-      t: { k: 't', label: 'TV', plural: 'TV', icon: '📺', verb: 'Watched', did: 'watched', again: 'Rewatch', want: 'Watchlist', by: 'Network', byPl: 'Networks', noun: 'show', nouns: 'shows' },
+      m: { k: 'm', label: 'Film', plural: 'Films', icon: '🎬', verb: 'Watched', did: 'watched', again: 'Rewatch', want: 'To Watch', by: 'Director', byPl: 'Directors', noun: 'film', nouns: 'films' },
+      t: { k: 't', label: 'TV', plural: 'TV', icon: '📺', verb: 'Watched', did: 'watched', again: 'Rewatch', want: 'To Watch', by: 'Network', byPl: 'Networks', noun: 'show', nouns: 'shows' },
       b: { k: 'b', label: 'Book', plural: 'Books', icon: '📖', verb: 'Read', did: 'read', again: 'Reread', want: 'Want to read', by: 'Author', byPl: 'Authors', noun: 'book', nouns: 'books' },
       g: { k: 'g', label: 'Game', plural: 'Games', icon: '🎮', verb: 'Played', did: 'played', again: 'Replay', want: 'Backlog', by: 'Studio', byPl: 'Studios', noun: 'game', nouns: 'games' },
     };
@@ -318,6 +319,7 @@
       var isbn = cleanIsbn(raw.isbn); if (isbn) t.isbn = isbn;
       var r = clampRating(raw.r); if (r) t.r = r;
       if (flag(raw.lk)) t.lk = 1;
+      if (flag(raw.np)) t.np = 1;
       if (isKey(raw.wa)) { t.wa = raw.wa; t.wp = int(raw.wp, 1, 3) || 2; }
       if (raw.st === 'p' || raw.st === 'd' || raw.st === 'x') t.st = raw.st;
       var at = int(raw.at, 1, 50000); if (at) t.at = at;
@@ -583,8 +585,8 @@
       return true;
     }
     // After a log: the title's rating follows its latest rated entry; a liked
-    // entry likes the title; logging a watchlist title takes it off the
-    // watchlist; a book / show logged as finished is done.
+    // entry likes the title; logging a to-watch title takes it off the
+    // to-watch list; a book / show logged as finished is done.
     function afterEntry(s, tid, nowS, known) {
       var t = s.t[tid];
       if (!t) return;
@@ -726,7 +728,7 @@
       return arr;
     }
 
-    // ---- watchlist + "pick something for tonight" ------------------------------------------------
+    // ---- to watch + "pick something for tonight" ------------------------------------------------
     function watchlist(s, kind, sort) {
       var out = [];
       for (var k in s.t) if (own(s.t, k) && s.t[k].wa && (!kind || s.t[k].k === kind)) out.push(s.t[k]);
@@ -759,6 +761,80 @@
       var x = (rnd || Math.random)() * tot;
       for (var i = 0; i < pool.length; i++) { x -= w[i]; if (x < 0) return pool[i]; }
       return pool[pool.length - 1];
+    }
+
+    // ---- bulk add: a pasted list → titles -----------------------------------------------------------
+    // One title per line. Bullets (- * • ·), numbers (1. 2) #3), checkboxes ([ ] ☐ ✓),
+    // Markdown emphasis / links and surrounding quotes are stripped, whitespace trimmed.
+    // A trailing year — "(1999)", "[1999]", "- 1999", ", 1999" — is pulled out, as is a
+    // kind hint — "(TV)", "[book]", "(film)". A heading line ("Movies:", "## Books")
+    // switches the kind for the lines under it; other headings are skipped. For books,
+    // "Title by Author" splits off the author. Duplicates (same kind, name and year) drop.
+    var BULLET_RE = /^(?:[-*+•·◦▪▫‣⁃●○■□➢➤►▶→>–—]+|\d{1,3}[.)](?=\s)|#\d{1,3}[.):](?=\s)|\[[ xX✓✔]?\]|[☐☑☒✓✔✗✘])\s*/;
+    var BULK_MAX = 300;
+    function kindHint(s) {
+      s = String(s || '').toLowerCase().replace(/[^a-z ]/g, ' ').trim();
+      if (/^(tv|tv shows?|tv series|shows?|series|mini ?series|television|tv show)$/.test(s)) return 't';
+      if (/^(books?|novels?|reading|to read|ebooks?|audiobooks?|book)$/.test(s)) return 'b';
+      if (/^(films?|movies?|cinema|to watch|feature)$/.test(s)) return 'm';
+      return '';
+    }
+    function parseBulk(text, kind) {
+      var out = [], seen = {}, cur = kind || 'm';
+      var lines = String(text || '').replace(/\r\n?/g, '\n').split(/\n|\s+•\s+/);
+      for (var i = 0; i < lines.length && out.length < BULK_MAX; i++) {
+        var raw = lines[i].replace(/[\u0000-\u001f\u007f​﻿]+/g, ' ').trim();
+        if (!raw) continue;
+        // Headings: Markdown "#" lines, or a short line ending in a colon.
+        var hd = /^#{1,6}\s+(.*?)\s*:?$/.exec(raw) || (!BULLET_RE.test(raw) ? /^([^:]{1,40}):$/.exec(raw) : null);
+        if (hd) { var hk = kindHint(hd[1].replace(/[*_`]/g, '')); if (hk) cur = hk; continue; }
+        var s = raw, prev;
+        do { prev = s; s = s.replace(BULLET_RE, '').trim(); } while (s !== prev && s);
+        s = s.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/(\*\*|__|~~|`)/g, '').replace(/^[*_](.+)[*_]$/, '$1').trim();
+        var k = cur, y = 0, by = '', m;
+        // Trailing hints, in any order: (1999) [TV] - 2004
+        for (var guard = 0; guard < 4; guard++) {
+          if ((m = /\s*[(\[]\s*(1[89]\d\d|20\d\d|21\d\d)\s*[)\]]\s*$/.exec(s)) || (m = /\s+[-–—]\s*(1[89]\d\d|20\d\d|21\d\d)\s*$/.exec(s)) || (m = /\s*,\s*(1[89]\d\d|20\d\d|21\d\d)\s*$/.exec(s))) {
+            if (!y) y = +m[1];
+            s = s.slice(0, m.index).trim(); continue;
+          }
+          if ((m = /\s*[(\[]\s*([A-Za-z][A-Za-z -]{0,14})\s*[)\]]\s*$/.exec(s)) && kindHint(m[1])) {
+            k = kindHint(m[1]); s = s.slice(0, m.index).trim(); continue;
+          }
+          break;
+        }
+        s = s.replace(/^["“”'‘’«]+|["“”'‘’»]+$/g, '').replace(/[\s,;|]+$/, '').trim();
+        if (k === 'b' && (m = /^(.+?)\s+(?:by|—|–)\s+([^,;]{2,80})$/i.exec(s))) { s = m[1].trim(); by = m[2].trim(); }
+        var n = cleanText(s, NAME_MAX);
+        if (!n || !/[\p{L}\p{N}]/u.test(n)) continue;
+        var key = k + '|' + fold(n) + '|' + (y || '');
+        if (seen[key]) continue;
+        seen[key] = 1;
+        var item = { k: k, n: n };
+        if (y) item.y = y;
+        if (by) item.by = [cleanText(by, BY_MAX)];
+        out.push(item);
+      }
+      return out;
+    }
+    // The search result that is this title: same folded name (and year when given),
+    // else a year match whose name contains it (or the other way round). Null when unsure.
+    function bestMatch(results, name, year) {
+      var f = fold(name), same = [], near = [];
+      (results || []).forEach(function (r) {
+        if (!r || !r.n) return;
+        var g = fold(r.n);
+        if (g === f) same.push(r);
+        else if (f.length >= 3 && (g.indexOf(f) >= 0 || f.indexOf(g) >= 0) && g.length >= 3) near.push(r);
+      });
+      if (year) {
+        var hit = same.filter(function (r) { return r.y === year; })[0] || near.filter(function (r) { return r.y === year; })[0];
+        if (hit) return hit;
+        var close = same.filter(function (r) { return r.y && Math.abs(r.y - year) <= 1; })[0];
+        if (close) return close;
+        return same.filter(function (r) { return !r.y; })[0] || null;
+      }
+      return same[0] || null;
     }
 
     // ---- TV + book progress -------------------------------------------------------------------
@@ -1014,7 +1090,7 @@
     }
     function yes(v) { return /^(1|y|yes|true|x|✓|♥|❤|liked)$/i.test(String(v == null ? '' : v).trim()); }
     // Rows → titles and entries. opts: { kind, scale (0 = detect), noDate: 'auto' | 'watch' | 'skip', today, nowS }.
-    // Undated rows: 'auto' rates a rated row and puts an unrated one on the watchlist.
+    // Undated rows: 'auto' rates a rated row and puts an unrated one on the to-watch list.
     // Titles and entries get ids hashed from their content, so importing the
     // same file twice (or on two devices) adds nothing new.
     function importRows(s, rows, map, opts) {
@@ -1114,7 +1190,7 @@
     function watchRows(s, kind) {
       var rows = [['Name', 'Year', 'Kind', 'Status', 'Priority', 'Added', 'Creator', 'IMDb', 'ISBN', 'Pages', 'Runtime']];
       watchlist(s, kind, 'added').reverse().forEach(function (t) {
-        rows.push([t.n, t.y || '', KINDS[t.k].label, 'Watchlist', ['High', 'Normal', 'Low'][(t.wp || 2) - 1], t.wa, (t.by || []).join(', '), t.im || '', t.isbn || '', t.pg || '', t.rt || '']);
+        rows.push([t.n, t.y || '', KINDS[t.k].label, KINDS[t.k].want, ['High', 'Normal', 'Low'][(t.wp || 2) - 1], t.wa, (t.by || []).join(', '), t.im || '', t.isbn || '', t.pg || '', t.rt || '']);
       });
       return rows;
     }
@@ -1148,7 +1224,7 @@
     }
     function mdWatchlist(s, ix, kind) {
       var w = watchlist(s, kind, 'priority');
-      return '### ' + (kind ? KINDS[kind].want : 'Watchlist') + '\n\n' + (w.length ? w.map(function (t) {
+      return '### ' + (kind ? KINDS[kind].want : 'To Watch') + '\n\n' + (w.length ? w.map(function (t) {
         return '- [ ] ' + titleLine(t) + ((t.wp || 2) === 1 ? ' ⚑' : '');
       }).join('\n') : '*(empty)*');
     }
@@ -1216,6 +1292,7 @@
       index: index, topKeys: topKeys, effRating: effRating, rankCmp: rankCmp, autoRank: autoRank, ranked: ranked, setPins: setPins, togglePin: togglePin,
       makeList: makeList, editList: editList, removeList: removeList, listToggle: listToggle, moveItem: moveItem,
       watchlist: watchlist, pickFilter: pickFilter, pick: pick,
+      parseBulk: parseBulk, bestMatch: bestMatch, BULK_MAX: BULK_MAX,
       tvTotal: tvTotal, tvWatched: tvWatched, tvNext: tvNext, epLabel: epLabel, setTv: setTv,
       stats: stats, streaks: streaks, goal: goal, setGoal: setGoal, yearReview: yearReview, minutesOf: minutesOf,
       searchLocal: searchLocal,
@@ -1242,7 +1319,7 @@
   var SHADOW_KEY = 'mediadiary:shadow';
   var POSTER_PFX = 'mediadiary:p:';
   var CHUNK = 60;
-  var VIEWS = [['diary', 'Diary'], ['watch', 'Watchlist'], ['lists', 'Lists'], ['stats', 'Stats']];
+  var VIEWS = [['diary', 'Diary'], ['watch', 'To Watch'], ['lists', 'Lists'], ['stats', 'Stats']];
   var SORTS = [['priority', 'Priority'], ['added', 'Recently added'], ['year', 'Release year'], ['title', 'Title']];
   var PRIO = { 1: 'High', 2: 'Normal', 3: 'Low' };
   var HUES = ['teal', 'blue', 'green', 'amber', 'orange', 'pink', 'purple'];
@@ -1276,7 +1353,7 @@
   };
 
   var blob = null, state = null, ix = null, P = null;
-  var prefs = { kind: '', view: 'diary', wsort: 'priority', wk: 0, sYear: null };
+  var prefs = { kind: '', view: 'diary', wsort: 'priority', wk: 0, pics: true, sYear: null };
   var persistT = 0, sizeT = 0, sizeInfo = null, sizeWarned = false, shadowLoaded = false, netP = null;
   var searchCache = new Map();
   var posterMem = new Map(), posterLoading = {}, posterQueue = [], posterActive = 0;
@@ -1299,7 +1376,9 @@
     var a = document.activeElement;
     return !!(P && a && P.el.contains(a) && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && !/^(checkbox|radio|button|range)$/.test(a.type))));
   }
-  function wantName(k) { return k === 'b' ? 'Want to read' : 'Watchlist'; }
+  function wantName(k) { return k === 'b' ? 'Want to read' : 'To Watch'; }
+  // "Added to To Watch" / "Added to Want to read"
+  function wantIn(k) { return '“' + wantName(k) + '”'; }
   function loadPrefs() {
     try {
       var p = JSON.parse(Cade.store.get(PREFS_KEY) || 'null');
@@ -1308,11 +1387,12 @@
         if (VIEWS.some(function (v) { return v[0] === p.view; })) prefs.view = p.view;
         if (SORTS.some(function (s) { return s[0] === p.wsort; })) prefs.wsort = p.wsort;
         if (p.wk === 0 || p.wk === 1) prefs.wk = p.wk;
+        if (p.pics === false) prefs.pics = false;
       }
     } catch (e) {}
   }
   function savePrefs() {
-    try { Cade.store.set(PREFS_KEY, JSON.stringify({ kind: prefs.kind, view: prefs.view, wsort: prefs.wsort, wk: prefs.wk })); } catch (e) {}
+    try { Cade.store.set(PREFS_KEY, JSON.stringify({ kind: prefs.kind, view: prefs.view, wsort: prefs.wsort, wk: prefs.wk, pics: prefs.pics })); } catch (e) {}
   }
   function idb() { return Cade.idbStore || null; }
 
@@ -1409,7 +1489,10 @@
     var w = String(n || '').replace(/^(the|a|an)\s+/i, '').split(/\s+/).filter(Boolean);
     return w.length ? (w.length > 1 ? w[0].charAt(0) + w[1].charAt(0) : w[0].slice(0, 2)) : '?';
   }
+  // Pictures can be turned off for every title (Settings) or for one title (np).
+  function picOn(t) { return prefs.pics && !(t && t.np); }
   function posterHtml(t, size) {
+    if (!picOn(t)) return '<span class="mdy-pst ' + (size || 'sm') + ' mdy-h-' + hueOf(t) + '" aria-hidden="true"><i>' + esc(size === 'lg' ? t.n : initials(t.n)) + '</i></span>';
     var src = posterMem.get(t.id);
     return '<span class="mdy-pst ' + (size || 'sm') + ' mdy-h-' + hueOf(t) + (src ? ' has' : '') + '" data-pid="' + esc(t.id) + '" aria-hidden="true">' +
       '<i>' + esc(size === 'lg' ? t.n : initials(t.n)) + '</i>' +
@@ -1421,7 +1504,7 @@
     if (posterMem.size > 500) posterMem.delete(posterMem.keys().next().value);
   }
   function applyPoster(id, src) {
-    if (!P) return;
+    if (!P || (src && !picOn(state.t[id]))) return;
     var els = P.el.querySelectorAll('.mdy-pst[data-pid="' + cssEsc(id) + '"]');
     for (var i = 0; i < els.length; i++) {
       var el = els[i], img = el.querySelector('img');
@@ -1604,7 +1687,7 @@
     P.subEl.hidden = !sub;
     if (!sub) {
       P.viewsEl.innerHTML = VIEWS.map(function (v) {
-        var on = P.view === v[0], label = v[0] === 'watch' ? (P.kind === 'b' ? 'To read' : 'Watchlist') : v[1];
+        var on = P.view === v[0], label = v[0] === 'watch' ? (P.kind === 'b' ? 'To read' : 'To Watch') : v[1];
         return '<button type="button" role="tab" class="mdy-vt' + (on ? ' on' : '') + '" data-act="view" data-v="' + v[0] + '" aria-selected="' + on + '">' + label + '</button>';
       }).join('');
       return;
@@ -1772,7 +1855,7 @@
       ' Long reviews and notes take the most room. <button type="button" class="mdy-link" data-act="menu">Details</button></div>';
   }
 
-  // ---- Watchlist -------------------------------------------------------------------------------------
+  // ---- To Watch --------------------------------------------------------------------------------------
   function watchCard(t) {
     var p = t.wp || 2;
     return '<button type="button" class="mdy-card" data-act="open" data-id="' + esc(t.id) + '">' + posterHtml(t, 'md') +
@@ -1783,15 +1866,17 @@
     var list = Model.watchlist(state, P.kind, prefs.wsort);
     P.wList = list;
     if (!list.length) {
-      return emptyHtml('🍿', 'Nothing ' + (P.kind === 'b' ? 'to read' : 'on your watchlist') + ' yet',
-        'Search with ＋ and tap ' + (P.kind === 'b' ? '“Want to read”' : '“Watchlist”') + ', or add from any title’s page. Then let “Pick for tonight” choose for you.',
-        '<button type="button" class="mdy-btn primary" data-act="search">' + I.plus + ' Find something</button>');
+      return emptyHtml('🍿', 'Nothing ' + (P.kind === 'b' ? 'to read' : 'to watch') + ' yet',
+        'Search with ＋ and tap ' + wantIn(P.kind) + ', paste a whole list with “Bulk add”, or add from any title’s page. Then let “Pick for tonight” choose for you.',
+        '<button type="button" class="mdy-btn primary" data-act="search">' + I.plus + ' Find something</button>' +
+        '<button type="button" class="mdy-btn" data-act="bulk">' + I.list + ' Bulk add</button>');
     }
     var mins = 0;
     list.forEach(function (t) { if (t.k === 'm' && t.rt) mins += t.rt; });
     P.wShown = Math.min(CHUNK, list.length);
-    return '<div class="mdy-bar"><button type="button" class="mdy-btn primary" data-act="pick">' + I.dice + ' Pick for tonight</button><span class="mdy-sp"></span>' +
-      '<label class="mdy-sel"><span class="mdy-ml">Sort</span><select data-k="wsort" aria-label="Sort the watchlist">' +
+    return '<div class="mdy-bar"><button type="button" class="mdy-btn primary" data-act="pick">' + I.dice + ' Pick for tonight</button>' +
+      '<button type="button" class="mdy-btn" data-act="bulk" title="Paste a list of titles">' + I.list + ' Bulk add</button><span class="mdy-sp"></span>' +
+      '<label class="mdy-sel"><span class="mdy-ml">Sort</span><select data-k="wsort" aria-label="Sort the to-watch list">' +
       SORTS.map(function (s) { return '<option value="' + s[0] + '"' + (prefs.wsort === s[0] ? ' selected' : '') + '>' + s[1] + '</option>'; }).join('') + '</select></label></div>' +
       '<div class="mdy-fine">' + Model.plural(list.length, 'title') + (mins ? ' · about ' + Model.fmtHours(mins) + ' h of film' : '') + '</div>' +
       '<div class="mdy-grid">' + list.slice(0, P.wShown).map(watchCard).join('') + '</div>' + (P.wShown < list.length ? '<div class="mdy-more" aria-hidden="true"></div>' : '');
@@ -2036,7 +2121,7 @@
       (t.by ? '<div class="mdy-dby">' + byLbl + esc(t.by.join(', ')) + '</div>' : '') +
       (t.g ? '<div class="mdy-gs">' + t.g.map(function (g) { return '<span class="mdy-g">' + esc(g) + '</span>'; }).join('') + '</div>' : '') +
       links(t) + '</div></div>';
-    // your rating + like + watchlist
+    // your rating + like + to watch
     out += '<div class="mdy-you"><div class="mdy-yr1">' + ml('Your rating') + rateInput(t.r || 0, 'rate-title', 'Your rating for ' + t.n) +
       '<button type="button" class="mdy-like' + (t.lk ? ' on' : '') + '" data-act="like" aria-pressed="' + !!t.lk + '" aria-label="Like" title="' + (t.lk ? 'Liked' : 'Like') + '">' + I.heart + '</button></div>' +
       (!t.r && r ? '<div class="mdy-fine">From your latest entry: ' + Model.starText(r) + '</div>' : '') + '</div>';
@@ -2192,14 +2277,14 @@
   }
   function existing(x) { return state.t[x.id] || Model.findTitle(state, x.k, x.n, x.y, x.im, Model.cleanIsbn(x.isbn)); }
   function resultRow(k, x, i) {
-    var ex = existing(x), h = HUES[Model.hue(x.n)];
+    var ex = existing(x), h = HUES[Model.hue(x.n)], img = picOn(ex) ? x.img : '';
     var sub = [];
     if (x.k === 't' && x.span) sub.push(x.span); else if (x.y) sub.push(x.y);
     if (x.by && x.by.length) sub.push(x.by.slice(0, 2).join(', '));
     else if (x.ds && !/^\d{4} film$/.test(x.ds)) sub.push(x.y ? x.ds.replace(new RegExp('^' + x.y + '\\s+'), '') : x.ds);
     return '<button type="button" class="mdy-sr" data-act="result" data-k="' + k + '" data-i="' + i + '">' +
-      '<span class="mdy-pst sm mdy-h-' + h + (x.img ? ' has' : '') + '" aria-hidden="true"><i>' + esc(initials(x.n)) + '</i>' +
-      (x.img ? '<img alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" src="' + esc(x.img) + '">' : '') + '</span>' +
+      '<span class="mdy-pst sm mdy-h-' + h + (img ? ' has' : '') + '" aria-hidden="true"><i>' + esc(initials(x.n)) + '</i>' +
+      (img ? '<img alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" src="' + esc(img) + '">' : '') + '</span>' +
       '<span class="mdy-rtx"><span class="mdy-rn"><span class="mdy-nm">' + esc(x.n) + '</span></span><span class="mdy-rm"><span class="mdy-by">' + esc(sub.join(' · ')) + '</span></span></span>' +
       (ex ? '<span class="mdy-badge">' + (ix.cnt[ex.id] ? 'Logged' : ex.wa ? wantName(ex.k) : 'Saved') + '</span>' : '') + '</button>';
   }
@@ -2311,14 +2396,15 @@
     P.sheet.hidden = true;
     P.sheet.innerHTML = '';
     P.sheetKind = '';
-    P.form = null; P.pk = null; P.imp = null; P.man = null; P.ask = null;
+    if (P.bulk && P.bulk.ctl) { try { P.bulk.ctl.abort(); } catch (e) {} }
+    P.form = null; P.pk = null; P.imp = null; P.man = null; P.ask = null; P.bulk = null;
     if (kind === 'add') P.pending = null;
     if (P.dirty) render();
     try { P.root.focus({ preventScroll: true }); } catch (e) {}
     return true;
   }
 
-  // Add sheet: a picked search result → log / watchlist / rate.
+  // Add sheet: a picked search result → log / to watch / rate.
   function openAdd(x) {
     P.pending = x; P.addRate = false;
     startDetails(x);
@@ -2326,12 +2412,12 @@
   }
   function renderAddSheet() { if (P && P.sheetKind === 'add') resheet(addSheetHtml()); }
   function addSheetHtml() {
-    var x = P.pending, ex = existing(x), kk = K[x.k];
+    var x = P.pending, ex = existing(x), kk = K[x.k], img = picOn(ex) ? x.img : '';
     var bits = [kk.label]; if (x.k === 't' && x.span) bits.push(x.span); else if (x.y) bits.push(String(x.y));
     if (x.rt && x.k === 'm') bits.push(fmtRuntime(x.rt)); if (x.pg) bits.push(x.pg + ' pages'); if (x.eps && x.eps.length) bits.push(Model.plural(x.eps.length, 'season'));
     var h = sheetHead(ex ? 'In your diary' : 'Add to your diary') +
-      '<div class="mdy-addh"><span class="mdy-pst md mdy-h-' + HUES[Model.hue(x.n)] + (x.img ? ' has' : '') + '" aria-hidden="true"><i>' + esc(initials(x.n)) + '</i>' +
-      (x.img ? '<img alt="" decoding="async" referrerpolicy="no-referrer" src="' + esc(x.img) + '">' : '') + '</span>' +
+      '<div class="mdy-addh"><span class="mdy-pst md mdy-h-' + HUES[Model.hue(x.n)] + (img ? ' has' : '') + '" aria-hidden="true"><i>' + esc(initials(x.n)) + '</i>' +
+      (img ? '<img alt="" decoding="async" referrerpolicy="no-referrer" src="' + esc(img) + '">' : '') + '</span>' +
       '<div class="mdy-dinfo">' + ml(esc(bits.join(' · '))) + '<h3 class="mdy-dname">' + esc(x.n) + '</h3>' +
       (x.by && x.by.length ? '<div class="mdy-dby">' + (x.k === 'm' ? 'Directed by ' : x.k === 'b' ? 'By ' : 'On ') + esc(x.by.join(', ')) + '</div>' : '') +
       (x.g && x.g.length ? '<div class="mdy-gs">' + x.g.map(function (g) { return '<span class="mdy-g">' + esc(g) + '</span>'; }).join('') + '</div>' : '') +
@@ -2456,7 +2542,7 @@
     var pk = P.pk, pool = Model.pickFilter(state, { kind: P.kind, maxMin: pk.maxMin, high: pk.high, genre: pk.genre });
     var gs = {};
     Model.watchlist(state, P.kind, 'title').forEach(function (t) { (t.g || []).forEach(function (g) { gs[g] = (gs[g] || 0) + 1; }); });
-    var h = sheetHead(I.dice + ' Pick for tonight', 'From your ' + (P.kind ? K[P.kind].noun + ' ' : '') + wantName(P.kind).toLowerCase() + ' · ' + Model.plural(pool.length, 'match', 'matches'));
+    var h = sheetHead(I.dice + ' Pick for tonight', 'From ' + wantIn(P.kind) + (P.kind ? ' ' + K[P.kind].nouns : '') + ' · ' + Model.plural(pool.length, 'match', 'matches'));
     h += '<div class="mdy-frow wrap">';
     if (P.kind !== 'b') h += '<span class="mdy-seg" role="group" aria-label="Length">' + [[0, 'Any length'], [120, 'Under 2 h'], [90, 'Under 90 min']].map(function (o) {
       return '<button type="button" data-act="pk-len" data-v="' + o[0] + '" class="' + (pk.maxMin === o[0] ? 'on' : '') + '" aria-pressed="' + (pk.maxMin === o[0]) + '">' + o[1] + '</button>';
@@ -2493,16 +2579,22 @@
       '<div class="mdy-sec">' + ml('Insert into the note') + '</div><div class="mdy-menu">' +
       item('ins-top', I.list, 'My top ' + state.cfg.topN + ' ' + K[tk].nouns, 'A ranked Markdown list') +
       item('ins-year', I.spark, y + ' in review' + (kk ? ' — ' + K[kk].plural : ''), 'Counts, favorites and highlights') +
-      item('ins-watch', I.flag, 'My ' + wantName(kk).toLowerCase(), 'A checklist') + '</div>' +
+      item('ins-watch', I.flag, wantName(kk), 'A checklist') + '</div>' +
       '<div class="mdy-sec">' + ml('Export') + '</div><div class="mdy-menu">' +
       item('exp-diary', I.down, 'Diary as CSV', (kk ? K[kk].plural : 'All kinds') + ' · Date, Name, Year, Rating, Review…') +
       item('exp-watch', I.down, wantName(kk) + ' as CSV') +
       item('exp-json', I.down, 'Full backup (JSON)', 'Everything except posters') + '</div>' +
       '<div class="mdy-sec">' + ml('Import') + '</div><div class="mdy-menu">' +
+      item('bulk', I.list, 'Paste a list…', 'One title per line, added to ' + wantIn(kk)) +
       item('import', I.upload, 'CSV or backup…', 'Diary exports from other apps: map Name, Year, Rating, WatchedDate, Review…') + '</div>' +
       '<div class="mdy-sec">' + ml('Settings') + '</div><div class="mdy-frow">' + ml('Week starts') +
       '<span class="mdy-seg" role="group" aria-label="Week starts on">' + [[0, 'Sunday'], [1, 'Monday']].map(function (o) {
         return '<button type="button" data-act="wk" data-v="' + o[0] + '" class="' + (prefs.wk === o[0] ? 'on' : '') + '" aria-pressed="' + (prefs.wk === o[0]) + '">' + o[1] + '</button>';
+      }).join('') + '</span></div>' +
+      '<div class="mdy-frow">' + ml('Pictures') +
+      '<span class="mdy-seg" role="group" aria-label="Posters and covers">' + [[1, 'Show'], [0, 'Hide']].map(function (o) {
+        var on = (prefs.pics ? 1 : 0) === o[0];
+        return '<button type="button" data-act="pics" data-v="' + o[0] + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '">' + o[1] + '</button>';
       }).join('') + '</span></div>' +
       '<div class="mdy-menu">' + item('goal', I.spark, 'Yearly goals…', 'How many to watch and read in ' + y) +
       item('clear-posters', I.image, 'Clear downloaded posters', 'Frees space on this device; they download again when needed. Your own covers stay.') + '</div>' +
@@ -2573,7 +2665,7 @@
     h += '<div class="mdy-frow wrap">' + ml('Ratings out of') + '<span class="mdy-seg" role="group" aria-label="Rating scale">' + [[0, 'Auto (' + auto + ')'], [5, '5'], [10, '10'], [100, '100']].map(function (o) {
       return '<button type="button" data-act="imp-scale" data-v="' + o[0] + '" class="' + (im.scale === o[0] ? 'on' : '') + '" aria-pressed="' + (im.scale === o[0]) + '">' + o[1] + '</button>';
     }).join('') + '</span></div>';
-    h += '<div class="mdy-frow wrap">' + ml('Rows with no date') + '<span class="mdy-seg" role="group" aria-label="Rows without a date">' + [['auto', 'Rate, else ' + (im.kind === 'b' ? 'to read' : 'watchlist')], ['watch', wantName(im.kind)], ['skip', 'Skip']].map(function (o) {
+    h += '<div class="mdy-frow wrap">' + ml('Rows with no date') + '<span class="mdy-seg" role="group" aria-label="Rows without a date">' + [['auto', 'Rate, else ' + (im.kind === 'b' ? 'to read' : 'to watch')], ['watch', wantName(im.kind)], ['skip', 'Skip']].map(function (o) {
       return '<button type="button" data-act="imp-nodate" data-v="' + o[0] + '" class="' + (im.noDate === o[0] ? 'on' : '') + '" aria-pressed="' + (im.noDate === o[0]) + '">' + o[1] + '</button>';
     }).join('') + '</span></div>';
     var sc = im.scale || auto;
@@ -2596,11 +2688,115 @@
     render();
     var bits = [];
     if (r.entries) bits.push(Model.plural(r.entries, 'entry', 'entries'));
-    if (r.watch) bits.push(r.watch + ' to ' + wantName(im.kind).toLowerCase());
+    if (r.watch) bits.push(r.watch + ' to ' + wantIn(im.kind));
     if (r.rated) bits.push(r.rated + ' rated');
     if (r.dupes) bits.push(r.dupes + ' already here');
     if (r.skipped) bits.push(r.skipped + ' skipped');
     toast('Imported: ' + (bits.join(', ') || 'nothing new'), r.entries || r.watch || r.rated ? 'success' : 'info', 4000);
+    measure(Model.serialize(state));
+  }
+
+  // Bulk add: a pasted list (one title per line) → To Watch / Want to read.
+  function openBulk() {
+    P.bulk = { text: '', k: P.kind || 'm', wp: 2, look: !offline(), busy: false, done: 0, total: 0, ctl: null, items: [] };
+    openSheet('bulk', bulkHtml(), 'Bulk add');
+    renderBulkPrev();
+  }
+  function bulkHtml() {
+    var b = P.bulk;
+    var seg = function (act, label, opts, cur) {
+      return '<div class="mdy-frow wrap">' + ml(label) + '<span class="mdy-seg" role="group" aria-label="' + label + '">' + opts.map(function (o) {
+        return '<button type="button" data-act="' + act + '" data-v="' + o[0] + '" class="' + (cur === o[0] ? 'on' : '') + '" aria-pressed="' + (cur === o[0]) + '"' + (b.busy ? ' disabled' : '') + '>' + o[1] + '</button>';
+      }).join('') + '</span></div>';
+    };
+    return sheetHead('Bulk add') +
+      '<textarea class="mdy-ta mdy-bulk" data-k="bulk" rows="8" spellcheck="false" aria-label="Titles, one per line" data-autofocus' + (b.busy ? ' disabled' : '') +
+      ' placeholder="- The Matrix (1999)&#10;- Severance (TV)&#10;• Arrival — 2016&#10;1. Project Hail Mary by Andy Weir">' + esc(b.text) + '</textarea>' +
+      seg('bulk-kind', 'Kind', KO.map(function (k) { return [k, K[k].plural]; }), b.k) +
+      seg('bulk-prio', 'Priority', [[1, 'High'], [2, 'Normal'], [3, 'Low']], b.wp) +
+      '<div class="mdy-frow wrap"><button type="button" class="mdy-chip tog' + (b.look ? ' on' : '') + '" data-act="bulk-look" aria-pressed="' + b.look + '"' + (b.busy ? ' disabled' : '') + '>' +
+      I.search + ' Look up posters &amp; details</button></div>' +
+      '<div data-sec="bulk-prev"></div>' +
+      '<div class="mdy-bar end"><span class="mdy-fine" data-sec="bulk-prog" aria-live="polite"></span><span class="mdy-sp"></span>' +
+      '<button type="button" class="mdy-btn" data-act="sheet-x">Cancel</button><button type="button" class="mdy-btn primary" data-act="bulk-go" disabled>' + I.plus + ' Add</button></div>';
+  }
+  function bulkFind(it) { return Model.findTitle(state, it.k, it.n, it.y || 0); }
+  function renderBulkPrev() {
+    var b = P && P.bulk, el = b && P.sheet.querySelector('[data-sec="bulk-prev"]');
+    if (!el) return;
+    b.items = Model.parseBulk(b.text, b.k);
+    var n = b.items.length, show = b.items.slice(0, 12);
+    el.innerHTML = n ? '<div class="mdy-sec">' + ml('Preview') + '<span class="mdy-cnt">' + n + '</span></div><div class="mdy-prev">' + show.map(function (it) {
+      var ex = bulkFind(it);
+      return '<div class="mdy-prow"><span class="mdy-nm">' + esc(it.n) + '</span><span class="mdy-fine">' + esc([it.y || '', it.by ? it.by[0] : ''].filter(Boolean).join(' · ')) + '</span>' +
+        (it.k !== b.k ? kindChip(it.k) : '') + (ex ? '<span class="mdy-badge">' + (ex.wa ? 'Already on it' : 'In your diary') + '</span>' : '') + '</div>';
+    }).join('') + (n > show.length ? '<div class="mdy-fine">+ ' + (n - show.length) + ' more</div>' : '') + '</div>' : '';
+    var go = P.sheet.querySelector('[data-act="bulk-go"]');
+    if (go) {
+      go.disabled = !n || b.busy;
+      go.innerHTML = I.plus + ' Add ' + (n ? Model.plural(n, 'title') : '');
+    }
+  }
+  function bulkProgress(msg) {
+    var el = P && P.sheet.querySelector('[data-sec="bulk-prog"]');
+    if (el) el.textContent = msg || '';
+  }
+  // Looks each new title up (three at a time), then adds them all at once.
+  function runBulk() {
+    var b = P && P.bulk;
+    if (!b || b.busy) return;
+    var items = Model.parseBulk(b.text, b.k);
+    if (!items.length) { toast('Paste some titles first', 'info'); focusSheet('[data-k="bulk"]'); return; }
+    var todo = items.filter(function (it) { return !bulkFind(it); });
+    var look = b.look && todo.length && !offline();
+    b.busy = true; b.done = 0; b.total = todo.length;
+    resheet(bulkHtml()); renderBulkPrev();
+    if (!look) { finishBulk(b, items); return; }
+    b.ctl = typeof AbortController === 'function' ? new AbortController() : null;
+    bulkProgress('Looking up 0 of ' + todo.length + '…');
+    loadNet().then(function (N) {
+      var next = 0;
+      var worker = function () {
+        if (!P || P.bulk !== b || next >= todo.length) return Promise.resolve();
+        var it = todo[next++];
+        var q = it.n + (it.k === 'm' && it.y ? ' ' + it.y : '') + (it.k === 'b' && it.by ? ' ' + it.by[0] : '');
+        return N.search(it.k, q, b.ctl ? b.ctl.signal : null).then(function (rep) {
+          var x = Model.bestMatch(rep && rep.results, it.n, it.y || 0);
+          if (!x) return;
+          it.x = x;
+          startDetails(x);
+          return x._det;
+        }).catch(function () {}).then(function () {
+          b.done++;
+          if (P && P.bulk === b) bulkProgress('Looking up ' + b.done + ' of ' + todo.length + '…');
+          return worker();
+        });
+      };
+      return Promise.all([worker(), worker(), worker()]);
+    }).catch(function () {}).then(function () { finishBulk(b, items); });
+  }
+  function finishBulk(b, items) {
+    if (!P || P.bulk !== b) return;   // closed or cancelled: add nothing
+    var added = 0, had = 0, found = 0, kinds = {};
+    items.forEach(function (it) {
+      var t = it.x ? existing(it.x) || bulkFind(it) : bulkFind(it);
+      if (!t && it.x) { t = ensureTitle(it.x); if (t) found++; }
+      if (!t) t = Model.upsertTitle(state, { id: Model.freeTitleId(state, Model.manualId(it.k, it.n, it.y)), k: it.k, n: it.n, y: it.y || null, by: it.by || null }, nowS());
+      if (!t) return;
+      kinds[t.k] = 1;
+      if (t.wa) { had++; return; }
+      Model.setWatch(state, t.id, true, b.wp, today(), nowS());
+      added++;
+    });
+    changed();
+    closeSheet();
+    if (P.kind && !kinds[P.kind]) { P.kind = prefs.kind = Object.keys(kinds).length === 1 ? Object.keys(kinds)[0] : ''; savePrefs(); }
+    P.view = 'watch'; P.stack = [];
+    render();
+    var bits = [Model.plural(added, 'title') + ' added'];
+    if (found) bits.push(found + ' matched online');
+    if (had) bits.push(had + ' already there');
+    toast(bits.join(' · '), added ? 'success' : 'info', 3000);
     measure(Model.serialize(state));
   }
 
@@ -2666,7 +2862,9 @@
     P.coverFor = id;
     idb() ? idb().get(POSTER_PFX + id).then(function (v) { show(!!(v && v.u === 'local')); }, function () { show(false); }) : show(false);
     function show(local) {
-      openSheet('cover', sheetHead('Cover', esc(t.n)) + '<div class="mdy-menu">' +
+      openSheet('cover', sheetHead('Cover', esc(t.n)) + (prefs.pics ? '' : '<p class="mdy-fine">Pictures are off for every title in Settings.</p>') + '<div class="mdy-menu">' +
+        '<button type="button" class="mdy-mi" data-act="pic-toggle">' + (t.np ? I.eye : I.x) + '<span><b>' + (t.np ? 'Show the picture' : 'Hide the picture') + '</b><span>' +
+        (t.np ? 'Bring back the poster for this title' : 'Use the plain cover for this title, everywhere') + '</span></span></button>' +
         '<button type="button" class="mdy-mi" data-act="cover-up">' + I.upload + '<span><b>Upload an image</b><span>Downscaled and kept on this device</span></span></button>' +
         (local ? '<button type="button" class="mdy-mi" data-act="cover-reset">' + I.x + '<span><b>Remove your image</b><span>Back to ' + (t.img ? 'the source poster' : 'the plain cover') + '</span></span></button>' : '') +
         '</div><label class="mdy-fcol">' + ml('Or an image URL (syncs to your other devices)') + '<span class="mdy-bar"><input class="mdy-in" type="url" data-k="cover-url" value="' + esc(Model.unpackImg(t.img)) + '" placeholder="https://…">' +
@@ -2680,6 +2878,7 @@
     P.ask = null;
     openSheet('tmenu', sheetHead(esc(t.n)) + '<div class="mdy-menu">' +
       '<button type="button" class="mdy-mi" data-act="cover">' + I.image + '<span><b>Change cover</b><span>Upload an image or use a URL</span></span></button>' +
+      '<button type="button" class="mdy-mi" data-act="pic-toggle">' + (t.np ? I.eye : I.x) + '<span><b>' + (t.np ? 'Show the picture' : 'Hide the picture') + '</b><span>' + (t.np ? 'Bring back the poster' : 'Use the plain cover instead') + '</span></span></button>' +
       '<button type="button" class="mdy-mi" data-act="man-edit">' + I.edit + '<span><b>Edit details</b><span>Title, year, ' + K[t.k].by.toLowerCase() + ', genres, ' + (t.k === 'b' ? 'pages' : 'runtime') + '</span></span></button>' +
       (canRefresh ? '<button type="button" class="mdy-mi" data-act="refresh">' + I.again + '<span><b>Refresh details</b><span>Fill gaps from ' + esc((net() && net().sourceName(t.id)) || 'the source') + '</span></span></button>' : '') +
       (es.length ? '<button type="button" class="mdy-mi" data-act="ins-review" data-e="' + es[0].id + '">' + I.note + '<span><b>Insert latest entry into the note</b><span>' + Model.fmtDate(es[0].d) + '</span></span></button>' : '') +
@@ -2720,7 +2919,7 @@
     var L = state.l[P.list];
     if (!L) return;
     P.laQ = '';
-    openSheet('listadd', sheetHead('Add to “' + esc(L.nm) + '”', 'From your diary and watchlist') +
+    openSheet('listadd', sheetHead('Add to “' + esc(L.nm) + '”', 'From your diary and ' + (L.k === 'b' ? 'want to read' : 'to watch')) +
       '<label class="mdy-search in">' + I.search + '<input type="search" class="mdy-in bare" data-k="la-q" placeholder="Filter your titles…" data-autofocus aria-label="Filter titles"></label><div class="mdy-la" data-sec="la"></div>', 'Add titles to list');
     renderListAdd();
   }
@@ -3104,7 +3303,7 @@
       case 'log': openLog({ tid: P.tid }); return;
       case 'watch':
         Model.setWatch(state, P.tid, true, 2, today(), nowS()); changed(); render();
-        toast('Added to your ' + wantName(state.t[P.tid].k).toLowerCase(), 'success', 1400);
+        toast('Added to ' + wantIn(state.t[P.tid].k), 'success', 1400);
         return;
       case 'unwatch': Model.setWatch(state, P.tid, false, 0, today(), nowS()); changed(); render(); return;
       case 'prio': Model.setWatch(state, P.tid, true, +a.getAttribute('data-p'), today(), nowS()); changed(); render(); return;
@@ -3172,7 +3371,7 @@
         var on = !t.wa;
         Model.setWatch(state, t.id, on, 2, today(), nowS()); changed(); P.dirty = true; haptic(8);
         renderAddSheet();
-        toast(on ? 'Added to your ' + wantName(t.k).toLowerCase() : 'Removed from your ' + wantName(t.k).toLowerCase(), 'success', 1400);
+        toast((on ? 'Added to ' : 'Removed from ') + wantIn(t.k), 'success', 1400);
         return;
       }
       case 'add-rate': P.addRate = !P.addRate; renderAddSheet(); return;
@@ -3218,14 +3417,23 @@
       }
       case 'exp-watch': {
         var wr = Model.watchRows(state, P.kind);
-        if (wr.length < 2) { toast('Your ' + wantName(P.kind).toLowerCase() + ' is empty', 'info'); return; }
-        if (download((P.kind === 'b' ? 'want-to-read-' : 'watchlist-') + fileStamp() + '.csv', Model.toCSV(wr), 'text/csv')) toast('Exported ' + Model.plural(wr.length - 1, 'title'), 'success', 1800);
+        if (wr.length < 2) { toast(wantIn(P.kind) + ' is empty', 'info'); return; }
+        if (download((P.kind === 'b' ? 'want-to-read-' : 'to-watch-') + fileStamp() + '.csv', Model.toCSV(wr), 'text/csv')) toast('Exported ' + Model.plural(wr.length - 1, 'title'), 'success', 1800);
         return;
       }
       case 'exp-json':
         if (download('media-diary-backup-' + today() + '.json', JSON.stringify(Model.toJSON(state, new Date().toISOString()), null, 1), 'application/json')) toast('Backup saved', 'success', 1800);
         return;
       case 'wk': prefs.wk = +a.getAttribute('data-v'); savePrefs(); P.dirty = true; resheet(menuHtml()); renderSizeMeter(); return;
+      case 'pics': prefs.pics = a.getAttribute('data-v') === '1'; savePrefs(); P.dirty = true; resheet(menuHtml()); renderSizeMeter(); return;
+      case 'pic-toggle': {
+        var pt = state.t[P.sheetKind === 'cover' ? P.coverFor : P.tid];
+        if (!pt) return;
+        Model.editTitle(state, pt.id, { np: pt.np ? null : 1 }, nowS()); changed();
+        closeSheet(); render();
+        toast(state.t[pt.id].np ? 'Picture hidden for ' + pt.n : 'Picture shown for ' + pt.n, 'success', 1400);
+        return;
+      }
       case 'clear-posters':
         clearPosterCache().then(function (n) {
           posterMem.clear();
@@ -3238,6 +3446,11 @@
       case 'imp-scale': P.imp.scale = +a.getAttribute('data-v'); resheet(importHtml()); return;
       case 'imp-nodate': P.imp.noDate = a.getAttribute('data-v'); resheet(importHtml()); return;
       case 'imp-go': runImport(); return;
+      case 'bulk': closeSheet(); openBulk(); return;
+      case 'bulk-kind': P.bulk.k = a.getAttribute('data-v'); resheet(bulkHtml()); renderBulkPrev(); return;
+      case 'bulk-prio': P.bulk.wp = +a.getAttribute('data-v'); resheet(bulkHtml()); renderBulkPrev(); return;
+      case 'bulk-look': P.bulk.look = !P.bulk.look; a.classList.toggle('on', P.bulk.look); a.setAttribute('aria-pressed', String(P.bulk.look)); return;
+      case 'bulk-go': runBulk(); return;
       case 'man-kind': P.man.k = a.getAttribute('data-k'); resheet(manualHtml()); return;
       case 'man-save': saveManual(); return;
       case 'man-edit': openManual({ id: P.tid }); return;
@@ -3339,6 +3552,12 @@
       return;
     }
     if (k === 'la-q') { P.laQ = el.value; renderListAdd(); return; }
+    if (k === 'bulk' && P.bulk) {
+      P.bulk.text = el.value;
+      clearTimeout(P.bulkT);
+      P.bulkT = setTimeout(renderBulkPrev, 150);
+      return;
+    }
     var f = el.getAttribute('data-f');
     if (f && P.form && P.sheetKind === 'log') {
       if (f === 'tag' && /,/.test(el.value)) { addTag(el.value); resheet(logHtml()); focusSheet('[data-f="tag"]'); return; }
@@ -3392,7 +3611,11 @@
       e.stopPropagation(); // typing here must not reach the editor's shortcuts
       if (t === P.qEl && (k === 'ArrowDown')) { var first = P.main.querySelector('.mdy-sr'); if (first) { e.preventDefault(); first.focus(); } return; }
       if (k !== 'Enter' || e.isComposing) return;
-      if (tag === 'TEXTAREA') { if ((e.ctrlKey || e.metaKey) && P.sheetKind === 'log') { e.preventDefault(); saveLog(); } return; }
+      if (tag === 'TEXTAREA') {
+        if ((e.ctrlKey || e.metaKey) && P.sheetKind === 'log') { e.preventDefault(); saveLog(); }
+        else if ((e.ctrlKey || e.metaKey) && P.sheetKind === 'bulk') { e.preventDefault(); clearTimeout(P.bulkT); if (P.bulk) P.bulk.text = t.value; runBulk(); }
+        return;
+      }
       if (t === P.qEl) {
         e.preventDefault();
         var stale = !!P.qT, r1 = P.main.querySelector('.mdy-sr[data-act="result"]');
@@ -3489,7 +3712,7 @@
     flush();
     abortSearch();
     endDrag();
-    clearTimeout(P.qT); clearTimeout(P.tipT); clearTimeout(P.netT); clearTimeout(P.sizeT0);
+    clearTimeout(P.qT); clearTimeout(P.tipT); clearTimeout(P.bulkT); clearTimeout(P.netT); clearTimeout(P.sizeT0);
     if (P.moreIO) P.moreIO.disconnect();
     if (posterIO) { posterIO.disconnect(); posterIO = null; }
     document.removeEventListener('visibilitychange', onVis);
@@ -3530,10 +3753,10 @@
       file: root.querySelector('.mdy-file'), coverFile: root.querySelector('.mdy-coverfile'),
       kind: prefs.kind, view: prefs.view, stack: [], tid: null, list: null, yYear: null, sYear: null,
       q: '', qEl: null, qX: null, qT: 0, qSeq: 0, qCtl: null, res: {}, scrolls: {}, shownKey: '', dirty: false,
-      sheetKind: '', form: null, pk: null, imp: null, man: null, le: null, ask: null, pending: null, addRate: false,
+      sheetKind: '', form: null, pk: null, imp: null, man: null, bulk: null, le: null, ask: null, pending: null, addRate: false,
       coverFor: null, alFor: null, laQ: '', goalY: null, openSeason: 0, spoil: {}, flash: null,
       dList: null, dShown: 0, dLastMonth: '', dMonthN: {}, wList: null, wShown: 0, moreIO: null, drag: null,
-      notesT: 0, notesFor: null, notesVal: '', tipT: 0, netT: 0, sizeT0: 0,
+      notesT: 0, notesFor: null, notesVal: '', tipT: 0, netT: 0, sizeT0: 0, bulkT: 0,
     };
     el._onClose = cleanup;
     el.addEventListener('click', onClick);
@@ -3563,9 +3786,9 @@
 
   Cade.registerWidget({
     name: 'Media Diary',
-    description: 'Log films, TV and books with half-star ratings — diary, watchlist, top and worst lists, stats and goals',
+    description: 'Log films, TV and books with half-star ratings — diary, to-watch list, top and worst lists, stats and goals',
     icon: '🎞️',
-    tags: 'media,diary,films,film,movies,movie,cinema,tv,television,shows,series,episodes,books,reading,reading log,watchlist,want to read,to read,watched,ratings,stars,reviews,top 10,worst,rankings,lists,stats,year in review,goal,reading goal,streak,isbn,imdb,poster,letterboxd,goodreads,bookshelf,backlog',
+    tags: 'media,diary,films,film,movies,movie,cinema,tv,television,shows,series,episodes,books,reading,reading log,to watch,watchlist,want to read,to read,watched,ratings,stars,reviews,top 10,worst,rankings,lists,stats,year in review,goal,reading goal,streak,isbn,imdb,poster,letterboxd,goodreads,bookshelf,backlog',
     open: open,
     close: close,
   });

@@ -571,5 +571,81 @@ section('net: Wikipedia + Wikidata + iTunes', function () {
   ok(/hastemplate%3A%22Infobox%20film%22/.test(Net.url.wpSearch('heat')), 'film-only search');
 });
 
+// ---------------------------------------------------------------------------
+section('to watch naming + hidden pictures', function () {
+  eq([M.KINDS.m.want, M.KINDS.t.want, M.KINDS.b.want], ['To Watch', 'To Watch', 'Want to read'], 'list names');
+  var s = M.emptyState(), ix = M.index(s);
+  ok(M.mdWatchlist(s, ix, '').indexOf('### To Watch') === 0, 'markdown heading for all kinds');
+  var t = M.upsertTitle(s, { id: 'wd:Q1', k: 'm', n: 'Heat', y: 1995, img: 'https://upload.wikimedia.org/wikipedia/en/h.jpg' }, 1);
+  M.setWatch(s, t.id, true, 1, '2026-12-01', 2);
+  var rows = M.watchRows(s, '');
+  eq(rows[1][3], 'To Watch', 'CSV status column');
+  var back = M.emptyState();
+  M.importRows(back, rows.slice(1), M.guessMapping(rows[0]), { nowS: 3 });
+  ok(!!M.findTitle(back, 'm', 'Heat', 1995).wa, '“To Watch” status re-imports to the list');
+  M.editTitle(s, t.id, { np: 1 }, 4);
+  eq(s.t[t.id].np, 1, 'picture hidden');
+  eq(M.normalize(M.serialize(s), 5).t[t.id].np, 1, 'hidden flag survives sync');
+  eq(s.t[t.id].img, 'wm:en/h.jpg', 'source poster kept while hidden');
+  M.editTitle(s, t.id, { np: null }, 6);
+  eq(s.t[t.id].np, undefined, 'picture shown again');
+  eq(M.normTitle({ id: 'x:a', k: 'm', n: 'A', np: 'yes' }).np, undefined, 'junk flag ignored');
+});
+
+// ---------------------------------------------------------------------------
+section('bulk add parsing', function () {
+  var txt = [
+    'Movies:',
+    '  - The Matrix (1999)  ',
+    '* Heat [1995]',
+    '\t•   Arrival — 2016',
+    '1. 2001: A Space Odyssey',
+    '2) Severance (TV)',
+    '- [ ] Past Lives',
+    '- [x] **Aftersun**',
+    '☐ [Dune](https://example.com/dune)',
+    '1917',
+    'Space: 1999',
+    '- Blade Runner 2049',
+    '- "Oldboy", 2003',
+    '',
+    '   ',
+    '—',
+    '## Books',
+    '- Project Hail Mary by Andy Weir',
+    '- Piranesi',
+    'TV shows:',
+    '- The Bear, 2022',
+    '- the bear (2022)',
+    'Stand by Me (1986) (film)',
+    'Notes:',
+    '- Spirited Away',
+  ].join('\r\n');
+  var out = M.parseBulk(txt, 'm');
+  eq(out.map(function (x) { return x.n; }), ['The Matrix', 'Heat', 'Arrival', '2001: A Space Odyssey', 'Severance', 'Past Lives', 'Aftersun', 'Dune', '1917',
+    'Space: 1999', 'Blade Runner 2049', 'Oldboy', 'Project Hail Mary', 'Piranesi', 'The Bear', 'Stand by Me', 'Spirited Away'], 'names cleaned');
+  eq(out.map(function (x) { return x.y || 0; }), [1999, 1995, 2016, 0, 0, 0, 0, 0, 0, 0, 0, 2003, 0, 0, 2022, 1986, 0], 'years pulled out');
+  eq(out.map(function (x) { return x.k; }).join(''), 'mmmmtmmmmmmmbbtmt', 'kinds from hints and headings (an unknown heading keeps the last kind)');
+  eq(out[12].by, ['Andy Weir'], 'book author split off');
+  eq(M.parseBulk('Stand by Me', 'm')[0], { k: 'm', n: 'Stand by Me' }, 'no author split for films');
+  eq(M.parseBulk('a • b • c', 'b').map(function (x) { return x.n; }), ['a', 'b', 'c'], 'inline bullets split');
+  eq(M.parseBulk('', 'm'), [], 'empty');
+  var many = [];
+  for (var i = 0; i < 400; i++) many.push('- Title ' + i);
+  eq(M.parseBulk(many.join('\n'), 'm').length, M.BULK_MAX, 'capped');
+});
+
+section('bulk add matching', function () {
+  var res = [{ n: 'Heat', y: 1986 }, { n: 'Heat', y: 1995 }, { n: 'The Heat', y: 2013 }];
+  eq(M.bestMatch(res, 'Heat', 1995), res[1], 'name + year');
+  eq(M.bestMatch(res, 'Heat', 0), res[0], 'no year → first exact name');
+  eq(M.bestMatch(res, 'Heat', 1996), res[1], 'year off by one');
+  eq(M.bestMatch(res, 'Heat', 2010), null, 'wrong year → unsure');
+  eq(M.bestMatch([{ n: 'Arrival II', y: 1998 }], 'Arrival', 0), null, 'different title → unsure');
+  eq(M.bestMatch([{ n: 'Dune: Part Two', y: 2024 }], 'Dune Part Two', 2024), { n: 'Dune: Part Two', y: 2024 }, 'punctuation folded');
+  ok(!!M.bestMatch([{ n: 'Dune: Part Two', y: 2024 }], 'dune part two', 0), 'case and punctuation');
+  eq(M.bestMatch([], 'X', 0), null, 'no results');
+});
+
 if (fails) { console.error('mediadiary: ' + fails + ' of ' + checks + ' checks FAILED'); process.exit(1); }
 console.log('mediadiary: ok — ' + checks + ' checks');

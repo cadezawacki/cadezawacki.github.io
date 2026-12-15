@@ -531,6 +531,9 @@ button.mdy-tag { cursor: pointer; touch-action: manipulation; }
 .mdy-prow + .mdy-prow { border-top: 1px solid var(--border); }
 .mdy-prow .mdy-nm { flex: 1 1 auto; font-weight: 500; }
 .mdy-prow .mdy-fine { flex: none; }
+.mdy-prev > .mdy-fine { padding: 6px 10px; border-top: 1px solid var(--border); }
+.mdy-ta.mdy-bulk { min-height: 150px; font-family: var(--font-mono, ui-monospace, monospace); line-height: 1.5; resize: vertical; }
+.mdy-bulk:disabled { opacity: 0.6; }
 .mdy-la { max-height: 50vh; overflow-y: auto; overscroll-behavior: contain; }
 .mdy-la .mdy-sr { min-height: 56px; }
 
