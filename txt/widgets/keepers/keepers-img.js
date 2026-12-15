@@ -50,8 +50,9 @@
       if (!KEY.test(k) || typeof src[k] !== 'string' || !FILE.test(src[k])) return;
       f[k] = src[k];
       if (typeof sz[k] === 'number' && sz[k] >= 0 && sz[k] < 5e7) n[k] = sz[k];
-      if (typeof wh[k] === 'string' && wh[k].length < 200) w[k] = wh[k].trim();
     });
+    // conditions in their own order (see scene): only for pictures there are
+    Object.keys(wh).forEach(function (k) { if (own(f, k) && typeof wh[k] === 'string' && wh[k].length < 200) w[k] = wh[k].trim(); });
     files = f; bytes = n; when = w; rev = {}; bad = {};
     return f;
   }
@@ -61,8 +62,9 @@
   // first listed; with none, the room's own picture. → a key, or null when the room has none.
   function scene(s, room, test) {
     var head = s + '/scenes/' + room, best = has(head) ? head : null, score = -1;
-    Object.keys(files).forEach(function (k) {
-      if (k.indexOf(head + '-') !== 0 || !/^[a-z]+$/.test(k.slice(head.length + 1)) || !has(k) || !when[k]) return;
+    // in SCENES.txt's order (index.json keeps it), so a tie goes to the variant listed first
+    Object.keys(when).forEach(function (k) {
+      if (k.indexOf(head + '-') !== 0 || !/^[a-z]+$/.test(k.slice(head.length + 1)) || !has(k)) return;
       var n = when[k].split(/\s+/).length;
       if (n > score && test && test(when[k])) { best = k; score = n; }
     });

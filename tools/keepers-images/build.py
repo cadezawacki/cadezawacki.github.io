@@ -154,7 +154,9 @@ def index(keys):
     out = {'files': dict(sorted(files.items())), 'bytes': dict(sorted(sizes.items()))}
     w = {k: c for k, c in whens().items() if k in files}
     if w:
-        out['when'] = dict(sorted(w.items()))
+        # in the lists' order: when two variants' conditions both hold and have as many words,
+        # the game shows the one listed first
+        out['when'] = w
     with open(os.path.join(OUT, 'index.json'), 'w', encoding='utf-8') as f:
         json.dump(out, f, indent=1)
         f.write('\n')
