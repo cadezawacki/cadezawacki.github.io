@@ -41,7 +41,7 @@
   var FILES = [
     ['keepers-engine.js', '__KeepersEngine'], ['keepers-net.js', '__KeepersNet'],
     ['keepers-mini.js', '__KeepersMini'], ['keepers-audio.js', '__KeepersAudio'], ['keepers-art.js', '__KeepersArt'], ['keepers-bot.js', '__KeepersBot'], ['keepers-tools.js', '__KeepersTools'], ['keepers-board.js', '__KeepersBoard'],
-    ['keepers-keys.js', '__KeepersKeys'], ['keepers-voice.js', '__KeepersVoice'], ['keepers-pics.js', '__KeepersPics'],
+    ['keepers-keys.js', '__KeepersKeys'], ['keepers-voice.js', '__KeepersVoice'], ['keepers-pics.js', '__KeepersPics'], ['keepers-img.js', '__KeepersImg'],
     // the open world under every story: what things are made of, and how they behave
     ['keepers-catalog.js', '__KeepersCatalog'], ['keepers-world.js', '__KeepersWorld']
   ];
@@ -113,7 +113,9 @@
     if (!storyP[id]) {
       storyP[id] = libs().then(function () {
         var world = window.__KeepersWorlds && window.__KeepersWorlds[id] ? null : addScript(BASE + 'keepers-world-' + id + '.js').then(null, function () { return null; });
-        return Promise.all([have ? null : addScript(BASE + info.file), loadArt(id), world]);
+        // the photographs and postcards that have been painted come with the story (the rest come as they're shown)
+        var pics = imgs().then(function () { var I = Img(); return I && I.warmAll(id + '/pictures/', 3000); });
+        return Promise.all([have ? null : addScript(BASE + info.file), loadArt(id), world, pics]);
       }).then(function () {
         var S = window.__KeepersStories && window.__KeepersStories[id];
         if (!S) throw new Error('story ' + id + ' did not load');
@@ -132,7 +134,8 @@
     return '<span class="kp-pick-meta">' + (x.players ? playersChip(x) : '') + icon('clock', 12) + ' ' + esc(x.length) + '<span class="kp-dot-sep"></span><span class="kp-level" title="Difficulty ' + lv + ' of 5">' + dots + '</span> ' + esc(LEVELS[lv]) + '</span>';
   }
   function storyArt(info, size) {
-    var A = Art(), a = info && info.art;
+    var A = Art(), a = info && info.art, I = Img(), cover = info && I && I.tag(I.cover(info.id), size, 'kp-img-cover');
+    if (cover) return cover;
     if (!A || !a) return '';
     return a.portrait ? A.portrait(a.portrait, { size: size, set: info.id }) : A.item(a.item, { size: size, set: info.id });
   }
@@ -154,6 +157,13 @@
     return libP;
   }
   function Art() { return window.__KeepersArt; }
+  // The pictures made for the stories (keepers-img.js): used where there is one, the drawings where not.
+  function Img() { return window.__KeepersImg; }
+  var imgP = null;
+  function imgs() {   // → Promise, never rejected: the list of pictures there are
+    if (!imgP) imgP = libs().then(function () { return Img().load(BASE); }).then(null, function () { imgP = null; });
+    return imgP;
+  }
   // A session that never leaves this device: the practice case, where the
   // partner is played by keepers-bot.js. Same shape as N().connect's session,
   // plus pushAs(role, ev) for the bot's lane. Its events are kept in the store
@@ -836,6 +846,12 @@
       $('.kp-new').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       $('[data-a="myname"]').focus({ preventScroll: true });
     }
+    // Stories with a painted cover show it once the list of pictures is in.
+    imgs().then(function () {
+      var I = Img();
+      if (!I || !LIBRARY.some(function (x) { return I.has(I.cover(x.id)); })) return;
+      el.querySelectorAll('[data-art]').forEach(function (n) { var x = storyInfo(n.getAttribute('data-art')); if (x) n.innerHTML = storyArt(x, +n.getAttribute('data-size') || 44); });
+    });
     // Stories with their own art draw their cards once that art has loaded.
     LIBRARY.forEach(function (x) {
       if (!x.artFile) return;
@@ -1022,6 +1038,44 @@
   function Play(e, story, opts) {
     var E = window.__KeepersEngine, Mini = window.__KeepersMini, A = Art();
     var SET = story.id;
+    // ---- the pictures made for this story (keepers-img.js), else the drawings
+    var I = Img();
+    // a person in the chat: their graphic portrait, else their drawing; the stranger for anyone without one
+    function faceArt(npcId, size) {
+      var n = story.npcs[npcId], art = (n && n.art) || npcId;
+      if (I) {
+        var big = I.pick([I.person(SET, npcId), I.avatar(SET, npcId)]);
+        if (big) I.warm(big);   // for the image editor
+        var t = I.tag(I.avatar(SET, npcId), size, 'kp-img-face');
+        if (t) return t;
+      }
+      if (!A) return '';
+      if (A.hasPortrait ? A.hasPortrait(art, SET) : A.portraits.indexOf(art) >= 0) return A.portrait(art, { size: size, set: SET });
+      return (I && I.tag(I.avatar('shared', 'stranger'), size, 'kp-img-face')) || A.portrait('stranger', { size: size, set: SET });
+    }
+    // a thing of the story: painted, else its drawing
+    function thingArt(id, size) {
+      var it = story.items[id], k = I && I.thing(SET, id), t = k && I.tag(k, size, 'kp-img-thing');
+      if (t) { I.warm(k); return t; }
+      return A ? A.item((it && it.art) || 'box', { size: size, set: SET }) : '';
+    }
+    // the end: the story's own choice of face (an npc, or the art of one)
+    function endFace(who, size) {
+      var id = story.npcs[who] ? who : Object.keys(story.npcs).filter(function (k) { return story.npcs[k].art === who; })[0];
+      var t = I && id && I.tag(I.avatar(SET, id), size, 'kp-img-face');
+      return t || (A ? A.portrait(who, { size: size, set: SET }) : '');
+    }
+    // the thing a drawing is of (a clue's icon is the art of a thing), for its painted picture
+    function thingFor(art) {
+      if (!art) return null;
+      if (story.items[art]) return art;
+      return Object.keys(story.items).filter(function (k) { return story.items[k].art === art; })[0] || null;
+    }
+    // a painted picture for the image editor, which wants an svg it can show as an image
+    function framed(k) {
+      var d = I && I.data(k);
+      return d ? '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240"><image href="' + d + '" x="0" y="0" width="240" height="240" preserveAspectRatio="xMidYMid meet"/></svg>' : null;
+    }
     function U(k, d) { return UI(story, k, d); }
     function cap(x) { x = String(x || ''); return x.charAt(0).toUpperCase() + x.slice(1); }
     var pl = e.role, them = pl === 'A' ? 'B' : 'A';
@@ -1393,10 +1447,9 @@
       if (force) { st.free = false; st.anchor = -1; }
       follow();
     }
-    function face(id, size) {
-      if (!A) return '';
-      var known = A.hasPortrait ? A.hasPortrait(id, SET) : A.portraits.indexOf(id) >= 0;
-      return '<span class="kp-face">' + A.portrait(known ? id : 'stranger', { size: size || 40, set: SET }) + '</span>';
+    function face(npcId, size) {
+      var f = faceArt(npcId, size || 40);
+      return f ? '<span class="kp-face">' + f + '</span>' : '';
     }
     function msgEl(m) {
       var d, k = m.k;
@@ -1423,7 +1476,7 @@
         case 'meta': d = h('div', 'kp-m kp-meta'); return { el: d, text: m.text };
         case 'npc': {
           var npc = story.npcs[m.npc] || { name: m.npc };
-          d = h('div', 'kp-m kp-npc', face(npc.art || m.npc, 40) + '<div class="kp-npc-b"><div class="kp-npc-h"><span class="kp-micro">' + esc(npc.name) + '</span>' + (aloud(m.text) ? sayBtn('chr') : '') + '</div><div class="kp-npc-q"></div></div>');
+          d = h('div', 'kp-m kp-npc', face(m.npc, 40) + '<div class="kp-npc-b"><div class="kp-npc-h"><span class="kp-micro">' + esc(npc.name) + '</span>' + (aloud(m.text) ? sayBtn('chr') : '') + '</div><div class="kp-npc-q"></div></div>');
           return { el: d, node: d.querySelector('.kp-npc-q'), text: m.text };
         }
         case 'cmd': return { el: h('div', 'kp-m kp-echo', '<span>›</span> ' + esc(m.text) + (aloud(m.text) ? sayBtn('own') : '')) };
@@ -2012,7 +2065,10 @@
     }
 
     // ---- the photographs and postcards (keepers-pics.js): under the words that describe them, and in the image editor
-    function picOf(id) { var P = window.__KeepersPics; try { return P && id ? P.get(story.id, id) : null; } catch (x) { return null; } }
+    function picOf(id) {
+      var P = window.__KeepersPics;
+      try { return P && id ? P.get(story.id, id, I && P.fileOf(story.id, id) ? I.data(I.picture(story.id, P.fileOf(story.id, id))) : null) : null; } catch (x) { return null; }
+    }
     function picUri(pc) { return pc.uri || (pc.uri = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(pc.svg)); }
     function picBtn(id) {
       var pc = picOf(id);
@@ -2030,12 +2086,13 @@
       var id = base.id;
       if (base.t === 'pic') { var pc = picOf(id); return pc && (story.items[id] || (story.features || {})[id]) ? pc.svg : null; }
       if (!A) return null;
-      if (base.t === 'item' && story.items[id]) { var ia = story.items[id].art; return ia && (!A.hasItem || A.hasItem(ia, SET)) ? A.item(ia, { size: 240, set: SET }) : null; }
-      if (base.t === 'npc' && story.npcs[id]) { var art = story.npcs[id].art || id; return A.portrait(A.hasPortrait && A.hasPortrait(art, SET) ? art : 'stranger', { size: 240, set: SET }); }
+      if (base.t === 'item' && story.items[id]) { var ia = story.items[id].art; return framed(I && I.thing(SET, id)) || (ia && (!A.hasItem || A.hasItem(ia, SET)) ? A.item(ia, { size: 240, set: SET }) : null); }
+      if (base.t === 'npc' && story.npcs[id]) { var art = story.npcs[id].art || id; return (I && framed(I.pick([I.person(SET, id), I.avatar(SET, id)]))) || A.portrait(A.hasPortrait && A.hasPortrait(art, SET) ? art : 'stranger', { size: 240, set: SET }); }
       if (base.t === 'clue' && story.clues[id]) {
         var c = story.clues[id];
         if (c.kind === 'person' && c.npc) return baseSvg({ t: 'npc', id: c.npc }, by);
-        return c.icon && A.hasItem && A.hasItem(c.icon, SET) ? A.item(c.icon, { size: 240, set: SET }) : null;
+        var tf = thingFor(c.icon);
+        return (tf && framed(I && I.thing(SET, tf))) || (c.icon && A.hasItem && A.hasItem(c.icon, SET) ? A.item(c.icon, { size: 240, set: SET }) : null);
       }
       if (base.t === 'pz' && story.puzzles[id]) { var sp = game.puzzleSpec(by || pl, id); return sp && sp.svg ? String(sp.svg) : null; }
       return null;
@@ -2068,7 +2125,26 @@
       mine().forEach(function (id) { if (!picOf(id)) add('Your things', { t: 'item', id: id }, story.items[id].name); });
       Object.keys(s.items).forEach(function (id) { if (s.items[id] === them && story.items[id]) add(cap(themName()) + '’s things', { t: 'item', id: id }, story.items[id].name); });
       Object.keys(story.npcs || {}).forEach(function (id) { if (s.flags['met:' + id]) add('People', { t: 'npc', id: id }, story.npcs[id].name); });
+      paintedSoon(out);
       return out;
+    }
+    // The editor shows a painted picture once it has it as a data: address; any it hasn't yet
+    // are fetched now, and the picker is shown again when they're in.
+    var painting = false;
+    function paintedSoon(list) {
+      if (!I || painting) return;
+      var keys = [];
+      list.forEach(function (x) {
+        var b = x.base, k = b.t === 'item' ? I.thing(SET, b.id) : b.t === 'npc' ? I.pick([I.person(SET, b.id), I.avatar(SET, b.id)]) : null;
+        if (k && I.has(k) && !I.data(k)) keys.push(k);
+      });
+      if (!keys.length) return;
+      painting = true;
+      Promise.all(keys.map(I.warm)).then(function () {
+        painting = false;
+        var pane = ui.pane && ui.pane._cur, mod = pane && pane._mod;
+        if (ui.pane._for === 'tools' && mod && mod.update && keys.some(function (k) { return I.data(k); })) mod.update();
+      });
     }
     function toolsHost() {
       return {
@@ -2257,7 +2333,7 @@
       var tile = function (id, mineT) {
         var it = story.items[id], n = inside(id).length, gv = givesOf(id);
         var tag = worn.indexOf(id) >= 0 ? 'worn' : n ? n + ' inside' : gv.length ? CAPS[gv[0]][0] : '';
-        return '<button type="button" class="kp-tile' + (mineT ? '' : ' is-theirs') + (gv.length ? ' is-tool' : '') + (st.pulse['item:' + id] ? ' is-new' : '') + '" data-item="' + id + '">' + (A ? A.item(it.art || 'box', { size: 40, set: SET }) : '') + '<span>' + esc(it.name) + '</span>' + (tag ? '<span class="kp-tile-tag">' + tag + '</span>' : '') + '</button>';
+        return '<button type="button" class="kp-tile' + (mineT ? '' : ' is-theirs') + (gv.length ? ' is-tool' : '') + (st.pulse['item:' + id] ? ' is-new' : '') + '" data-item="' + id + '">' + thingArt(id, 40) + '<span>' + esc(it.name) + '</span>' + (tag ? '<span class="kp-tile-tag">' + tag + '</span>' : '') + '</button>';
       };
       var kgT = function (k) { return k < 1 ? Math.round(k * 100) * 10 + ' g' : (Math.round(k * 10) / 10) + ' kg'; };
       var load = wl && (wl.kg > 0.05 || wl.hands) ? '<div class="kp-load' + (wl.pct >= 0.85 ? ' is-full' : '') + '"><div class="kp-load-bar"><i style="width:' + Math.round(wl.pct * 100) + '%"></i></div><span class="kp-small kp-muted">' + kgT(wl.kg) + ' of ' + wl.max + ' kg · ' + (wl.hands >= wl.maxHands ? 'hands full' : wl.hands ? 'one hand free' : 'hands free') + '</span></div>' : '';
@@ -2280,7 +2356,7 @@
       drag.on = true;
       vibrate(12);
       var it = story.items[drag.id];
-      drag.ghost = h('div', 'kp-ghost', (A ? A.item(it.art || 'box', { size: 40, set: SET }) : '') + '<span>' + esc(it.name) + '</span>');
+      drag.ghost = h('div', 'kp-ghost', thingArt(drag.id, 40) + '<span>' + esc(it.name) + '</span>');
       el.appendChild(drag.ghost);
       el.classList.add('is-dragging');
       moveGhost(drag.x, drag.y);
@@ -2362,7 +2438,7 @@
       if (picOf(id)) acts.splice(ci++, 0, ['pic', 'Look closely', null]);
       gv.forEach(function (g) { var c = CAPS[g]; if (c[1]) acts.splice(ci++, 0, ['cap', c[1], /\s$/.test(c[2]) ? null : c[2], c[2]]); });
       acts.push(['drop', 'Put it down here', 'drop ' + nm]);
-      body.innerHTML = '<div class="kp-item-head">' + (A ? A.item(it.art || 'box', { size: 56, set: SET }) : '') + '<p class="kp-muted">' + (v.partner.same && s.p[them].joined ? esc(themName()) + ' is here with you.' : 'What do you want to do with it?') + '</p></div>' +
+      body.innerHTML = '<div class="kp-item-head">' + thingArt(id, 56) + '<p class="kp-muted">' + (v.partner.same && s.p[them].joined ? esc(themName()) + ' is here with you.' : 'What do you want to do with it?') + '</p></div>' +
         '<div class="kp-actions">' + acts.map(function (a, i) { return '<button type="button" class="kp-act-btn' + (a[0] === 'cap' ? ' is-tool' : '') + '" data-i="' + i + '">' + esc(a[1]) + '</button>'; }).join('') + '</div>';
       var sh = openSheet({ title: it.name.charAt(0).toUpperCase() + it.name.slice(1), kicker: 'In your bag', body: body });
       body.addEventListener('click', function (ev) {
@@ -2574,7 +2650,7 @@
       function draw() {
         body.innerHTML = '<div class="kp-micro">Who</div><div class="kp-suspects">' + acc.suspects.map(function (id) {
           var n = story.npcs[id];
-          return '<button type="button" class="kp-suspect' + (pick.who === id ? ' is-on' : '') + '" data-who="' + id + '">' + face(n.art || id, 48) + '<span>' + esc(n.name) + '</span></button>';
+          return '<button type="button" class="kp-suspect' + (pick.who === id ? ' is-on' : '') + '" data-who="' + id + '">' + face(id, 48) + '<span>' + esc(n.name) + '</span></button>';
         }).join('') + '</div>' +
           '<div class="kp-micro">How</div><div class="kp-opts-col">' + acc.hows.map(function (o) { return '<button type="button" class="kp-opt' + (pick.how === o.id ? ' is-on' : '') + '" data-how="' + o.id + '">' + esc(o.label) + '</button>'; }).join('') + '</div>' +
           '<div class="kp-micro">Why</div><div class="kp-opts-col">' + acc.whys.map(function (o) { return '<button type="button" class="kp-opt' + (pick.why === o.id ? ' is-on' : '') + '" data-why="' + o.id + '">' + esc(o.label) + '</button>'; }).join('') + '</div>' +
@@ -2622,7 +2698,7 @@
       var nClues = Object.keys(story.clues).length, nPz = Object.keys(story.puzzles).filter(function (k) { return story.puzzles[k].spec || story.puzzles[k].specs; }).length;
       var opt = (story.choices && story.choices.options || []).filter(function (o) { return o.id === s.choice.A; })[0];
       var body = h('div', 'kp-end');
-      body.innerHTML = '<div class="kp-end-hero">' + (A ? A.portrait(U('endPortrait', 'stranger'), { size: 72, set: SET }) : '') + '<div><b>' + esc(story.title) + '</b><span class="kp-muted">' + esc(nameOf('A')) + (solo ? '' : ' and ' + esc(nameOf('B'))) + (opt ? ' · ' + esc(opt.label) : '') + '</span></div></div>' +
+      body.innerHTML = '<div class="kp-end-hero">' + endFace(U('endPortrait', 'stranger'), 72) + '<div><b>' + esc(story.title) + '</b><span class="kp-muted">' + esc(nameOf('A')) + (solo ? '' : ' and ' + esc(nameOf('B'))) + (opt ? ' · ' + esc(opt.label) : '') + '</span></div></div>' +
         '<div class="kp-readouts"><div><span class="kp-micro">' + (solo ? 'Played for' : 'Together for') + '</span><b>' + dur(stx.ms) + '</b></div><div><span class="kp-micro">Clues</span><b>' + Object.keys(s.clues).length + '<small>/' + nClues + '</small></b></div><div><span class="kp-micro">Puzzles</span><b>' + Object.keys(s.solved).length + '<small>/' + nPz + '</small></b></div></div>' +
         '<table class="kp-stats"><thead><tr><th></th><th style="color:' + colorVar('A') + '">' + esc(nameOf('A')) + '</th>' + (solo ? '' : '<th style="color:' + colorVar('B') + '">' + esc(nameOf('B')) + '</th>') + '</tr></thead><tbody>' +
         rows.filter(function (r) { return !solo || (r[0] !== 'chats' && r[0] !== 'pings'); }).map(function (r) { return '<tr><td>' + r[1] + '</td><td>' + (stx.A[r[0]] || 0) + '</td>' + (solo ? '' : '<td>' + (stx.B[r[0]] || 0) + '</td>') + '</tr>'; }).join('') +

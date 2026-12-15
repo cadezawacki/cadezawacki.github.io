@@ -13,6 +13,9 @@ picture unless its line asks for them, no borders, no signatures. Every story ke
                                             even in tone and free of detail
   shared/people/stranger.png                1024×1024, somebody you haven’t met yet: a figure in shadow, face unseen
 
+Keep each file in its story’s folder, as named: some names (cover.png, note.png, postcard.png…) are used by more than
+one story. tools/keepers-images/build.py puts them into the game; anything without a file yet stays drawn as now.
+
 == Practice Night — cozy detective office on a rainy evening, mid-century; warm lamplight, green and cream
 practice/cover.png — The Lamplight Office on a rainy evening: a small shopfront office with warm-lit windows, a green umbrella dripping by the door, an old brass lantern glowing on the step.
 practice/people/mabel.png — Mabel, who runs the Lamplight Office: A small, square woman of seventy in a cardigan with every pocket full, her reading glasses pushed up into a cloud of white hair. She has trained more partners than she can count, and still remembers all their names.

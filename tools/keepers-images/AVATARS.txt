@@ -6,8 +6,8 @@ File names: <story>/avatars/<id>-graphic.png (and shared/avatars/stranger-graphi
 -graphic, so no file here has the same name as a painted one, even when they are all saved in one folder.
 
 Every portrait, exactly:
-- 512×512 PNG, square. The game crops it to a circle and shows it at 40 px in the chat and 240 px on a person’s page,
-  so it must read at thumbnail size.
+- 512×512 PNG, square. The game crops it to a circle and shows it at 22 to 72 px (the chat, the suspects, the board),
+  and larger only where a person has no painted portrait, so it must read at thumbnail size.
 - Background: flat cream #F4EFE6 filling the whole square. No gradient, vignette, frame, or drawn circle.
 - Framing: head and shoulders, facing the viewer or turned slightly. Top of the head (or hat) about 12% from the top,
   chin at about 58%, shoulders running off the bottom edge. Keep everything that matters inside the center circle,

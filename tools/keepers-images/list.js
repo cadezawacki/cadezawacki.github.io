@@ -129,6 +129,9 @@ lines.push('  Pictures  <story>/pictures/<id>.png       1440×1080, an old photo
 lines.push('                                            the hidden line onto the plain area named in its line, so keep that area');
 lines.push('                                            even in tone and free of detail');
 lines.push('  shared/people/stranger.png                1024×1024, somebody you haven’t met yet: a figure in shadow, face unseen');
+lines.push('');
+lines.push('Keep each file in its story’s folder, as named: some names (cover.png, note.png, postcard.png…) are used by more than');
+lines.push('one story. tools/keepers-images/build.py puts them into the game; anything without a file yet stays drawn as now.');
 
 STORIES.forEach(function (st) {
   var id = st[0], S = require(D + (id === 'ambry' ? 'keepers-story.js' : 'keepers-story-' + id + '.js'));

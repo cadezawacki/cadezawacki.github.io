@@ -104,8 +104,8 @@ out.push('File names: <story>/avatars/<id>-graphic.png (and shared/avatars/stran
 out.push('-graphic, so no file here has the same name as a painted one, even when they are all saved in one folder.');
 out.push('');
 out.push('Every portrait, exactly:');
-out.push('- 512×512 PNG, square. The game crops it to a circle and shows it at 40 px in the chat and 240 px on a person’s page,');
-out.push('  so it must read at thumbnail size.');
+out.push('- 512×512 PNG, square. The game crops it to a circle and shows it at 22 to 72 px (the chat, the suspects, the board),');
+out.push('  and larger only where a person has no painted portrait, so it must read at thumbnail size.');
 out.push('- Background: flat cream #F4EFE6 filling the whole square. No gradient, vignette, frame, or drawn circle.');
 out.push('- Framing: head and shoulders, facing the viewer or turned slightly. Top of the head (or hat) about 12% from the top,');
 out.push('  chin at about 58%, shoulders running off the bottom edge. Keep everything that matters inside the center circle,');
