@@ -82,13 +82,28 @@ def fit(im, w, h):
     return im.resize((w, h), Image.LANCZOS) if im.size != (w, h) else im
 
 
+def snug(im, pad=0.06):
+    """a thing on a see-through background: the square around what is drawn, with a little room,
+    so that it fills the bag's small tiles"""
+    box = im.getchannel('A').point(lambda a: 255 if a > 8 else 0).getbbox()
+    if not box:
+        return im
+    x0, y0, x1, y1 = box
+    side = max(x1 - x0, y1 - y0)
+    side = min(max(im.size), round(side * (1 + 2 * pad)))
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    out = Image.new('RGBA', (side, side), (0, 0, 0, 0))
+    out.paste(im.crop((round(cx - side / 2), round(cy - side / 2), round(cx - side / 2) + side, round(cy - side / 2) + side)), (0, 0))
+    return out
+
+
 def convert(src, key):
     im = Image.open(src)
     im.load()
     k = kind(key)
     w, h = SIZE[k]
     if k == 'things':
-        im = im.convert('RGBA')         # things keep their see-through background
+        im = snug(im.convert('RGBA'))   # things keep their see-through background, without the empty margin
     else:
         if im.mode in ('RGBA', 'LA', 'P'):
             im = im.convert('RGBA')
