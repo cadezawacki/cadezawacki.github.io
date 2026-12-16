@@ -46,6 +46,9 @@
   const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
   // the uses a thing gives only from the hand (World.toolFor)
   const IN_HAND = { dry: 1, magnify: 1, far: 1, north: 1, warmth: 1, time: 1 };
+  // asking for a close look: closely, up close, magnify, or with (through, under) a lens or a glass
+  const FAR = /\b(?:closely|close up|up close|magnif\w*)\b|\b(?:with|through|using)\s+(?:the\s+|a\s+|an\s+|my\s+|your\s+)?(?:[a-z']+\s+){0,2}(?:spyglass|telescope|glass|binoculars|field glasses|opera glasses|scope)\b/;
+  const CLOSE = /\b(?:closely|close up|up close|magnif\w*|scrutini[sz]e)\b|\b(?:with|through|under|using)\s+(?:the\s+|a\s+|an\s+|my\s+|your\s+)?(?:[a-z']+\s+){0,2}(?:lens|loupe|glass|magnifier|magnifying glass)\b/;
   function weightText(kg, exact) {
     const oz = kg * LB * 16;
     if (oz < 16) return oz < 1 ? (exact ? Math.max(0.1, round(oz, 1)) + ' of an ounce' : 'under an ounce') : plural(Math.round(oz), 'ounce');
@@ -198,8 +201,13 @@
     notes(c) {
       const out = [];
       if (this.owner && c.st.npcs[this.owner] && !this.plot) out.push(this.It + ' belong' + this.s + ' to ' + c.st.npcs[this.owner].name + '.');
+      // a lens in hand speaks up when there is something to it (the thing's own fine detail), or when you
+      // ask for a close look ("look closely at", "examine it with the glass"); else it keeps quiet
       const lens = c.tool('magnify');
-      if (lens && this.material.id !== 'air') out.push('Through ' + lens.the + ': ' + (this.frag(c, 'fine') || this.material.fine) + '.');
+      if (lens && this.material.id !== 'air') {
+        const own = this.frag(c, 'fine'), asked = CLOSE.test(c.raw || '');
+        if (own || asked) out.push('Through ' + lens.the + ': ' + (own || this.material.fine) + '.');
+      }
       return out;
     }
     v_examine(c) {
@@ -709,7 +717,8 @@
   class View extends Fixture {
     get liftable() { return false; }
     far(c, what) { return this.o.near ? null : cap(this.the) + ' ' + this.is + ' too far off to ' + what + '.'; }
-    notes(c) { const out = []; const g = c.tool('far'); if (g) out.push('Through ' + g.the + ': ' + (this.txt(c, 'far') || 'nearer, and no different; only more of the same, in finer print') + '.'); return out; }
+    // a spyglass in hand, the same: its own say when the view has something to show, else only when asked
+    notes(c) { const out = []; const g = c.tool('far'), own = this.txt(c, 'far'); if (g && (own || FAR.test(c.raw || ''))) out.push('Through ' + g.the + ': ' + (own || 'nearer, and no different; only more of the same, in finer print') + '.'); return out; }
     fixedWhy(c) { return this.txt(c, 'fixedText') || 'You could no more take ' + this.the + ' than the horizon.'; }
     v_feel(c) { return this.far(c, 'touch') || super.v_feel(c); }
     v_taste(c) { return this.far(c, 'taste') || super.v_taste(c); }

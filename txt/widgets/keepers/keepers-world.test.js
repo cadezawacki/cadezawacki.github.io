@@ -52,7 +52,7 @@ var DATA = {
       terrain: 'study', owner: 'edda',
       things: {
         blotter: { is: 'blotter', owner: 'edda' },
-        lamp: { is: 'lamp', name: 'brass lamp', of: 'brass' },
+        lamp: { is: 'lamp', name: 'brass lamp', of: 'brass', fine: 'a maker’s mark under the burner, worn almost away' },
         drawer: { cls: 'Cabinet', name: 'desk drawer', also: 'drawer', of: 'oak', size: [40, 35, 10], kg: 2, holds: 6, take: false },
         pencil: { is: 'pencil', in: 'drawer' },
         ruler: { is: 'ruler', in: 'drawer' },
@@ -203,7 +203,10 @@ s.ev('B', { type: 'join', name: 'Pip' });
   var v = s.g.view('A').world;
   ok(v.kit.some(function (k) { return k.cap === 'measure' && k.have; }) && v.kit.some(function (k) { return k.cap === 'weigh'; }), 'the page is told what your tools unlock');
   say(s, 'take lens');
-  ok(/Through the magnifying glass/.test(txt(say(s, 'examine blotter'))), 'a magnifying glass shows more');
+  ok(!/Through the magnifying glass/.test(txt(say(s, 'examine blotter'))), 'a magnifying glass keeps quiet when there is nothing more to a thing');
+  ok(/Through the magnifying glass: the fibers/.test(txt(say(s, 'look closely at blotter'))), 'and shows more when you ask for a close look');
+  ok(/Through the magnifying glass: the fibers/.test(txt(say(s, 'examine blotter with the magnifying glass'))), 'or look with it');
+  ok(/Through the magnifying glass: a maker’s mark/.test(txt(say(s, 'examine lamp'))), 'and speaks up of itself when a thing has something to show');
   ok(/far too heavy/.test(txt(say(s, 'take anvil'))) && !s.has('A', 'w_study_anvil'), 'an anvil stays where it is');
   ok(/both arms/.test(txt(say(s, 'take stepladder'))) && !s.has('A', 'w_study_ladder'), 'a ladder wants both arms, and one hand holds the scales');
   say(s, 'drop scales');
