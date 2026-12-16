@@ -371,6 +371,17 @@ cmd('take cake', true);
 saw(/Hands off/, 'the cake is evidence');
 ok(s.g.state.ch === 4, 'chapter 4');
 mark('ch4');
+// Biscuit has been in the knitting: an extra puzzle, in the front office
+cmd('go to front office');
+cmd('examine knitting');
+ok(s.g.log.slice(nMsg).some(function (m) { return m.to === A && m.k === 'puzzle' && m.pid === 'wool'; }), 'the knitting opens the tangle');
+ok(s.g.puzzleSpec(A, 'wool').kind === 'tangle', 'a tangle of wool');
+SCRIPT.push({ type: 'solve', pid: 'wool' });
+s.solve(A, 'wool');
+pump();
+ok(s.clue('wool'), 'dog hair, and no sugar');
+cmd('untangle wool');
+saw(/Mabel will never know/, 'and it stays untangled');
 
 // ------------------------------------------------------------------ 5. closing the case
 ok(s.g.parse(A, 'accuse').ui === 'accuse', 'accuse opens the accusation');

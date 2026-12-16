@@ -64,7 +64,7 @@ practice/things/w_sorting_loaf.png — half a loaf: Half a loaf of brown bread i
 practice/things/w_sorting_oldstamp.png — foreign stamp: A small foreign stamp with a blue bird flying over a green sea. Somebody soaked it off an envelope once, meaning to keep it, and then did not.
 practice/things/w_sorting_postbag.png — postbag: An old canvas postbag with a leather strap, hanging on a peg by the stair. THE LAMPLIGHT OFFICE is stenciled on the flap, nearly worn away.
 practice/things/w_sorting_ruler.png — wooden ruler: A wooden ruler marked in centimeters, with a notch near thirty where somebody used it to lever open a tin.
-practice/things/w_sorting_scales.png — letter scales: A pair of brass letter scales with a little pan and a dial that goes up to two kilos. Every parcel that leaves the office is weighed on them, and argued over.
+practice/things/w_sorting_scales.png — letter scales: A pair of brass letter scales, a pan on each end of the beam, and a box of brass weights beside them from two pounds down to a quarter of an ounce. Every parcel that leaves the office is weighed on them, and argued over.
 practice/things/w_sorting_scissors.png — scissors: A heavy pair of scissors, tied to the table leg with a length of twine, so they cannot wander off. They have wandered off before.
 practice/things/w_sorting_stamp.png — rubber stamp: A rubber date stamp with a wooden handle. It is set to tomorrow, which is how the sorting room likes it.
 practice/things/w_sorting_twine.png — ball of twine: A fat ball of hairy brown twine on the table, with its loose end tucked in like a sleeping animal.

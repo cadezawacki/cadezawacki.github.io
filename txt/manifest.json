@@ -2813,7 +2813,27 @@
         "widgets/keepers/keepers-world-beacon.js",
         "widgets/keepers/keepers-world-deadair.js",
         "widgets/keepers/keepers-world-linden.js",
-        "widgets/keepers/keepers-world-vigil.js"
+        "widgets/keepers/keepers-world-vigil.js",
+        "widgets/keepers/sfx/flip.mp3",
+        "widgets/keepers/sfx/unfold.mp3",
+        "widgets/keepers/sfx/cloth.mp3",
+        "widgets/keepers/sfx/bite.mp3",
+        "widgets/keepers/sfx/sip.mp3",
+        "widgets/keepers/sfx/unwrap.mp3",
+        "widgets/keepers/sfx/match.mp3",
+        "widgets/keepers/sfx/blow.mp3",
+        "widgets/keepers/sfx/switch.mp3",
+        "widgets/keepers/sfx/weight.mp3",
+        "widgets/keepers/sfx/balance.mp3",
+        "widgets/keepers/sfx/rope.mp3",
+        "widgets/keepers/sfx/cap.mp3",
+        "widgets/keepers/sfx/tin.mp3",
+        "widgets/keepers/sfx/pluck.mp3",
+        "widgets/keepers/sfx/untangle.mp3",
+        "widgets/keepers/sfx/flag.mp3",
+        "widgets/keepers/sfx/spin.mp3",
+        "widgets/keepers/sfx/wipe.mp3",
+        "widgets/keepers/sfx/telescope.mp3"
       ]
     },
     {

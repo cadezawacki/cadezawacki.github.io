@@ -46,11 +46,11 @@ STORY.chapters.forEach(function (c, i) { ok(!!AUDIO.THEMES[c.music], 'chapter ' 
 ok(items.length >= 15 && items.length <= 25, 'items 15–25: ' + items.length);
 ok(npcs.length >= 4 && npcs.length <= 6, 'npcs 4–6: ' + npcs.length);
 ok(suspects.length >= 3 && suspects.length <= 4, 'suspects 3–4: ' + suspects.length);
-ok(clues.length >= 15 && clues.length <= 25, 'clues 15–25: ' + clues.length);
+ok(clues.length >= 15 && clues.length <= 26, 'clues 15–26: ' + clues.length);
 ok(lies.length >= 2, 'at least two caught lies: ' + lies.length);
 suspects.forEach(function (id) { ok(!!STORY.clues['person:' + id], 'person card for ' + id); });
 ok(STORY.accuse.suspects.length === suspects.length && STORY.accuse.suspects.every(function (id) { return STORY.npcs[id].suspect; }), 'the accusation lists the suspects');
-ok(puzzles.length >= 3 && puzzles.length <= 5, 'puzzles 3–5: ' + puzzles.length);
+ok(puzzles.length >= 3 && puzzles.length <= 6, 'puzzles 3–6: ' + puzzles.length);
 var kinds = {};
 puzzles.forEach(function (p) {
   var pz = STORY.puzzles[p];
@@ -238,6 +238,15 @@ ok(s.ev(A, { type: 'give', item: 'orders', to: 'B' }) === false && lastText() ==
 s.cmd(A, 'think');
 ok(!/partner/i.test(lastText()) && /case board/.test(lastText()), 'think is the story’s');
 s.cmd(A, 'jump'); s.cmd(A, 'shout'); s.cmd(A, 'swim');
+// the spare rope on the jetty: a tangle to undo, not needed, with a word on Halvard's hands
+s.cmd(A, 'examine spare rope');
+ok(s.saw(A, /every one through every other/) && s.g.msgsFor(A).some(function (m) { return m.k === 'puzzle' && m.pid === 'lines'; }), 'the spare rope opens the tangle');
+ok(s.g.puzzleSpec(A, 'lines').kind === 'tangle', 'a tangle of lines');
+ok(s.g.parse(A, 'untangle the rope').ev, 'untangle is a verb');
+s.solve(A, 'lines');
+ok(s.clue('sula_lines') && s.saw(A, /burned glassy smooth/), 'the red line, burned smooth');
+s.cmd(A, 'untangle spare rope');
+ok(s.saw(A, /flaked down along the stones, clear and ready/), 'and it stays untangled');
 ok(s.saw(A, /four degrees above freezing/), 'swimming is answered in voice');
 goalOpen('g0_orders');
 hints('h0_orders');
