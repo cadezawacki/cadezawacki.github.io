@@ -912,6 +912,16 @@
     }
 
     // ---- search in your own library ------------------------------------------------------------
+    // Genres across titles → [[genre, count]], most common first (ties by name).
+    function genreCounts(ts) {
+      var n = {}, name = {};
+      ts.forEach(function (t) {
+        var seen = {};
+        (t && t.g || []).forEach(function (g) { var k = fold(g); if (!k || seen[k]) return; seen[k] = 1; n[k] = (n[k] || 0) + 1; if (!name[k]) name[k] = g; });
+      });
+      return Object.keys(n).sort(function (a, b) { return n[b] - n[a] || (a < b ? -1 : 1); }).map(function (k) { return [name[k], n[k]]; });
+    }
+    function hasGenre(t, g) { var k = fold(g); return !k || !!(t && (t.g || []).some(function (x) { return fold(x) === k; })); }
     function searchLocal(s, q, kind, max) {
       var f = fold(q);
       if (!f) return [];
@@ -1279,7 +1289,7 @@
       watchlist: watchlist, pickFilter: pickFilter, pick: pick,
       tvTotal: tvTotal, tvWatched: tvWatched, tvNext: tvNext, epLabel: epLabel, setTv: setTv,
       stats: stats, streaks: streaks, goal: goal, setGoal: setGoal, yearReview: yearReview, minutesOf: minutesOf,
-      searchLocal: searchLocal,
+      searchLocal: searchLocal, genreCounts: genreCounts, hasGenre: hasGenre,
       parseList: parseList, BULK_MAX: BULK_MAX, parseCSV: parseCSV, toCSV: toCSV, guessMapping: guessMapping, kindFrom: kindFrom, importRows: importRows, diaryRows: diaryRows, watchRows: watchRows,
       mdReview: mdReview, mdList: mdList, mdItems: mdItems, mdWatchlist: mdWatchlist, mdYear: mdYear, insertPlan: insertPlan,
       toJSON: toJSON, fromJSON: fromJSON, syncBytes: syncBytes,
@@ -1757,15 +1767,32 @@
   }
 
   // ---- Diary ---------------------------------------------------------------------------------------
-  function diaryList() {
-    return P.kind ? ix.diary.filter(function (e) { var t = state.t[e.t]; return t && t.k === P.kind; }) : ix.diary;
+  function diaryList(noGenre) {
+    if (!P.kind && (!P.genre || noGenre)) return ix.diary;
+    return ix.diary.filter(function (e) { var t = state.t[e.t]; return t && (!P.kind || t.k === P.kind) && (noGenre || Model.hasGenre(t, P.genre)); });
+  }
+  // Genre chips over these titles; the chosen one stays shown even when none of them has it.
+  function genreBar(ts) {
+    if (!ts.length) return '';
+    var gs = Model.genreCounts(ts);
+    if (P.genre && !gs.some(function (g) { return Model.fold(g[0]) === Model.fold(P.genre); })) gs.unshift([P.genre, 0]);
+    if (!gs.length) return '';
+    var on = Model.fold(P.genre);
+    return '<div class="mdy-chips mdy-gchips" role="tablist" aria-label="Genre">' + [['', 'All genres', 0]].concat(gs.map(function (g) { return [g[0], g[0], g[1]]; })).map(function (c) {
+      var sel = Model.fold(c[0]) === on;
+      return '<button type="button" role="tab" class="mdy-chip' + (sel ? ' on' : '') + '" data-act="genre" data-g="' + esc(c[0]) + '" aria-selected="' + sel + '">' + esc(c[1]) +
+        (c[2] ? '<span class="mdy-kn">' + c[2] + '</span>' : '') + '</button>';
+    }).join('') + '</div>';
   }
   function diaryHtml() {
     var list = diaryList();
     P.dList = list; P.dLastMonth = '';
     P.dMonthN = {};
     list.forEach(function (e) { var m = e.d.slice(0, 7); P.dMonthN[m] = (P.dMonthN[m] || 0) + 1; });
-    var head = sizeBanner() + nowStrip() + yearLine(list);
+    var titles = {}, every = diaryList(true);
+    every.forEach(function (e) { titles[e.t] = state.t[e.t]; });
+    var head = sizeBanner() + nowStrip() + yearLine(list) + genreBar(Object.keys(titles).map(function (id) { return titles[id]; }));
+    if (P.genre && !list.length && every.length) return head + '<div class="mdy-none">No reviews of ' + esc(P.genre) + ' titles' + (P.kind ? ' among ' + K[P.kind].nouns : '') + '.</div>';
     if (!list.length) {
       var kk = P.kind ? K[P.kind] : null;
       return head + emptyHtml('🎞️', kk ? 'No ' + kk.nouns + ' logged yet' : 'No reviews yet',
@@ -1844,21 +1871,25 @@
       '<span class="mdy-cn">' + esc(t.n) + '</span><span class="mdy-cy">' + esc([t.y || '', P.kind ? '' : K[t.k].label].filter(Boolean).join(' · ')) + (p === 3 ? ' · low' : '') + '</span></button>';
   }
   function watchHtml() {
-    var list = Model.watchlist(state, P.kind, prefs.wsort);
+    var all = Model.watchlist(state, P.kind, prefs.wsort);
+    var list = P.genre ? all.filter(function (t) { return Model.hasGenre(t, P.genre); }) : all;
     P.wList = list;
-    if (!list.length) {
+    if (!all.length) {
       return emptyHtml('🍿', 'Nothing ' + wantShort(P.kind) + ' yet',
-        'Search with ＋ and tap ' + (P.kind === 'b' ? '“Want to read”' : '“To watch”') + ', or add from any title’s page. Then let “Pick for tonight” choose for you.',
+        'Search with ＋ and tap ' + (P.kind === 'b' ? '“Want to read”' : '“To watch”') + ', or add from any title’s page. Then let the dice pick for tonight.',
         '<button type="button" class="mdy-btn primary" data-act="search">' + I.plus + ' Find something</button>' +
         '<button type="button" class="mdy-btn" data-act="bulk">' + I.list + ' Paste a list</button>');
     }
     var mins = 0;
     list.forEach(function (t) { if (t.k === 'm' && t.rt) mins += t.rt; });
     P.wShown = Math.min(CHUNK, list.length);
-    return '<div class="mdy-bar"><button type="button" class="mdy-btn primary" data-act="pick">' + I.dice + ' Pick for tonight</button><span class="mdy-sp"></span>' +
+    return '<div class="mdy-bar"><button type="button" class="mdy-btn icon" data-act="pick" aria-label="Pick for tonight" title="Pick for tonight">' + I.dice + '</button>' +
+      '<button type="button" class="mdy-btn primary" data-act="search" title="Find a title to add">' + I.plus + ' Add</button><span class="mdy-sp"></span>' +
       '<label class="mdy-sel"><span class="mdy-ml">Sort</span><select data-k="wsort" aria-label="Sort the list">' +
       SORTS.map(function (s) { return '<option value="' + s[0] + '"' + (prefs.wsort === s[0] ? ' selected' : '') + '>' + s[1] + '</option>'; }).join('') + '</select></label></div>' +
-      '<div class="mdy-fine">' + Model.plural(list.length, 'title') + (mins ? ' · about ' + Model.fmtHours(mins) + ' h of film' : '') + '</div>' +
+      genreBar(all) +
+      '<div class="mdy-fine">' + Model.plural(list.length, 'title') + (P.genre ? ' in ' + esc(P.genre) : '') + (mins ? ' · about ' + Model.fmtHours(mins) + ' h of film' : '') + '</div>' +
+      (list.length ? '' : '<div class="mdy-none">Nothing ' + wantShort(P.kind) + ' is tagged ' + esc(P.genre) + '.</div>') +
       '<div class="mdy-grid">' + list.slice(0, P.wShown).map(watchCard).join('') + '</div>' + (P.wShown < list.length ? '<div class="mdy-more" aria-hidden="true"></div>' : '');
   }
 
@@ -2335,7 +2366,7 @@
     if (!t || !d) return;
     var ch = {};
     ['im', 'rt', 'pg', 'y'].forEach(function (f) { if (d[f] && !t[f]) ch[f] = d[f]; });
-    ['by', 'g'].forEach(function (f) { if (d[f] && d[f].length && !t[f]) ch[f] = d[f]; });
+    ['by', 'g'].forEach(function (f) { if (d[f] && d[f].length && !(t[f] && t[f].length)) ch[f] = d[f]; });
     if (d.eps && d.eps.length && JSON.stringify(d.eps) !== JSON.stringify(t.eps || [])) ch.eps = d.eps;
     if (d.img && !t.img) ch.img = Model.packImg(d.img);
     if (Object.keys(ch).length) { Model.editTitle(state, id, ch, nowS()); changed(); refreshSoon(); }
@@ -2510,7 +2541,7 @@
 
   // Pick for tonight.
   function openPick() {
-    P.pk = { maxMin: 0, high: false, genre: '', cur: null, not: [] };
+    P.pk = { maxMin: 0, high: false, genre: P.genre || '', cur: null, not: [] };
     rollPick();
     openSheet('pick', pickHtml(), 'Pick something for tonight');
   }
@@ -2885,6 +2916,8 @@
     toast('Added ' + (bits.join(', ') || 'nothing new'), res.watch || res.logged ? 'success' : 'info', 3500);
     measure(Model.serialize(state));
     bulkDetails(fresh);
+    clearTimeout(P.gT);
+    P.gT = setTimeout(autoGenres, 4000 + fresh.length * 1500);
   }
   // Runtimes, genres, directors and seasons for the new titles, one at a time in the background.
   function bulkDetails(list) {
@@ -2901,6 +2934,50 @@
       };
       step();
     }, function () {});
+  }
+  // Genres for titles that have none (added by hand, pasted as typed, or saved before details
+  // loaded): by source id where there is one, else by an exact title (and year) match. Runs in
+  // the background a few seconds after the panel opens, a title at a time; a title tried in the
+  // last two weeks is left alone.
+  var GENRE_TRIED = 'mdy-genre-tried', GENRE_RETRY = 14 * 86400, GENRE_BATCH = 40;
+  function needsGenres(t) { return t && KO.indexOf(t.k) >= 0 && !(t.g && t.g.length); }
+  function autoGenres() {
+    if (!P || P.gRun || offline() || !idb()) return;
+    var todo = Object.keys(state.t).map(function (id) { return state.t[id]; }).filter(needsGenres);
+    if (!todo.length) return;
+    P.gRun = true;
+    var tried = {}, now = nowS();
+    idb().get(GENRE_TRIED).catch(function () { return null; }).then(function (v) {
+      if (v && typeof v === 'object') for (var k in v) if (Object.prototype.hasOwnProperty.call(v, k) && now - v[k] < GENRE_RETRY && state.t[k]) tried[k] = v[k];
+      todo = todo.filter(function (t) { return !tried[t.id]; }).slice(0, GENRE_BATCH);
+      return loadNet();
+    }).then(function (N) {
+      var i = 0;
+      var step = function () {
+        if (!P || i >= todo.length) {
+          if (P) P.gRun = false;
+          try { idb().set(GENRE_TRIED, tried).catch(function () {}); } catch (e) {}
+          return;
+        }
+        var t = state.t[todo[i++].id];
+        if (!needsGenres(t)) { step(); return; }
+        tried[t.id] = nowS();
+        genresFor(N, t).then(function (d) { if (P && d && state.t[t.id]) applyDetails(t.id, d); }, function () {})
+          .then(function () { setTimeout(step, 500); });
+      };
+      step();
+    }, function () { if (P) P.gRun = false; });
+  }
+  function genresFor(N, t) {
+    var x = { id: t.id, k: t.k, n: t.n, y: t.y, img: Model.unpackImg(t.img) };
+    if (/^(wd:Q\d+|tv:\d+)$/.test(t.id)) return N.details(x);
+    return N.lookup(t.n, t.y || 0, [t.k], null).then(function (c) {
+      var r = (c[t.k] || [])[0];
+      if (!r || (r._s || 0) < 3) return null;
+      var d = { g: r.g, by: r.by, rt: r.rt, pg: r.pg, im: r.im, img: r.img, y: r.y };
+      if (r.g && r.g.length) return d;
+      return N.details(r).then(function (more) { for (var f in more) if (Object.prototype.hasOwnProperty.call(more, f)) d[f] = more[f]; return d; });
+    });
   }
   function onPaste(e) {
     if (!P || isMin()) return;
@@ -3384,6 +3461,7 @@
       case 'bk-retry': { var ri = +a.getAttribute('data-i'); loadNet().then(function (N) { bulkFetch(N, ri, null); }, function () {}); return; }
       case 'bk-add': bulkAdd(); return;
       case 'pick': openPick(); return;
+      case 'genre': P.genre = a.getAttribute('data-g') || ''; render(); return;
       case 'edit-entry': openLog({ eid: a.getAttribute('data-e') }); return;
       case 'list': if (P.sheetKind) closeSheet(); go('list', { list: a.getAttribute('data-l') }); return;
       case 'list-new': openListEdit(null); return;
@@ -3826,7 +3904,7 @@
     abortSearch();
     abortBulk();
     endDrag();
-    clearTimeout(P.qT); clearTimeout(P.tipT); clearTimeout(P.netT); clearTimeout(P.sizeT0);
+    clearTimeout(P.qT); clearTimeout(P.tipT); clearTimeout(P.netT); clearTimeout(P.sizeT0); clearTimeout(P.gT);
     if (P.moreIO) P.moreIO.disconnect();
     if (posterIO) { posterIO.disconnect(); posterIO = null; }
     document.removeEventListener('visibilitychange', onVis);
@@ -3867,10 +3945,10 @@
       file: root.querySelector('.mdy-file'), coverFile: root.querySelector('.mdy-coverfile'),
       kind: prefs.kind, view: prefs.view, stack: [], tid: null, list: null, yYear: null, sYear: null,
       q: '', qEl: null, qX: null, qT: 0, qSeq: 0, qCtl: null, res: {}, scrolls: {}, shownKey: '', dirty: false,
-      sheetKind: '', form: null, pk: null, imp: null, bk: null, man: null, le: null, ask: null, pending: null, addRate: false,
+      genre: '', sheetKind: '', form: null, pk: null, imp: null, bk: null, man: null, le: null, ask: null, pending: null, addRate: false,
       coverFor: null, alFor: null, laQ: '', goalY: null, openSeason: 0, spoil: {}, flash: null,
       dList: null, dShown: 0, dLastMonth: '', dMonthN: {}, wList: null, wShown: 0, moreIO: null, drag: null,
-      notesT: 0, notesFor: null, notesVal: '', tipT: 0, netT: 0, sizeT0: 0,
+      notesT: 0, notesFor: null, notesVal: '', tipT: 0, netT: 0, sizeT0: 0, gT: 0, gRun: false,
     };
     el._onClose = cleanup;
     el.addEventListener('click', onClick);
@@ -3897,6 +3975,7 @@
     // Warm up the search sources and measure the sync size once things settle.
     P.netT = setTimeout(function () { if (!offline()) loadNet().catch(function () {}); }, 1500);
     P.sizeT0 = setTimeout(function () { if (state) measure(Model.serialize(state)); }, 2500);
+    P.gT = setTimeout(autoGenres, 5000);
   }
 
   Cade.registerWidget({

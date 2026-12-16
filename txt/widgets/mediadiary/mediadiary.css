@@ -109,6 +109,8 @@
   display: inline-flex; align-items: center; justify-content: center; gap: 6px; touch-action: manipulation; text-decoration: none;
 }
 .mdy-btn svg { width: 14px; height: 14px; stroke-width: 2; }
+.mdy-btn.icon { width: 32px; padding: 0; flex: none; }
+.mdy-btn.icon svg { width: 16px; height: 16px; }
 .mdy-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
 .mdy-btn.on { color: var(--accent); border-color: var(--accent); background: var(--accent-bg, transparent); font-weight: 600; }
 .mdy-btn.wide { width: 100%; margin-top: 12px; }
@@ -148,6 +150,8 @@
 .mdy-chip.tog.on { color: var(--accent); border-color: var(--accent); background: var(--accent-bg, transparent); }
 .mdy-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 4px -12px 0; padding: 4px 12px; }
 .mdy-chips::-webkit-scrollbar { display: none; }
+.mdy-gchips { margin-bottom: 4px; }
+.mdy-chip .mdy-kn { font-weight: 500; }
 .mdy-seg {
   display: inline-flex; gap: 2px; padding: 2px; border-radius: var(--radius-md, 6px); background: var(--surface-2); border: 1px solid var(--border);
   min-width: 0; max-width: 100%;
