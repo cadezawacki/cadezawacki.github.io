@@ -12,7 +12,7 @@ var K = require('./keepers-testkit.js');
 var t = K.tester();
 var ok = t.ok;
 
-var IDS = ['ambry', 'practice', 'numbers', 'aurelia', 'beacon', 'deadair', 'linden', 'vigil'];
+var IDS = ['ambry', 'practice', 'numbers', 'aurelia', 'beacon', 'deadair', 'linden', 'vigil', 'likeness'];
 var ODD = /undefined|NaN|\[object|\bnull\b|  +|\b(a|an|the) (a|an|the|some)\b|\.\.(?!\.)|\s[.,;]/;
 var VERBS = ['examine', 'feel', 'smell', 'take'];
 var t0 = { ok: function () {} };
