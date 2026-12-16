@@ -44,5 +44,18 @@
       "mabel": { "id": "8N2ng9i2uiUWqstgmWlH", "name": "Beth - gentle and nurturing" },
       "gus": { "id": "1wg2wOjdEWKA7yQD8Kca", "name": "Father Christmas/Santa Claus Joe - magical Grandfather" }
     }
+  },
+  "likeness": {
+    "model": "eleven_v4",
+    "language": "en",
+    "voices": {
+      "narrator": { "id": "pFQStpMdprGFILRDrWR2", "name": "Nathaniel - Deep, Meditative and Mellow" },
+      "dimity": { "id": "kkPJzQOWz2Oz9cUaEaQd", "name": "Beatrice - Mature, Gentle and Engaging" },
+      "pim": { "id": "nDJIICjR9zfJExIFeSCN", "name": "Emmaline - young British girl" },
+      "tolley": { "id": "BH9MXBxDsBzwMiouIxpj", "name": "PETER Mature Northern British" },
+      "isabeau": { "id": "jUPSOpRcPt8GMPsWx5fy", "name": "Ruby B - London, Playful, Warm" },
+      "cottle": { "id": "erjfZbWOeOlXoejyglLN", "name": "Lord Alistair – British Aristocrat" },
+      "butler": { "id": "xru6qZB94sJdkyqP12qN", "name": "James - English Butler" }
+    }
   }
 }

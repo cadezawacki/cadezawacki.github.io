@@ -69,6 +69,11 @@ The cast itself is `cast.json`, by story; this is why.
 - **Sam**, the practice partner, has no lines of their own yet. Justin Time is the voice for them
   when there are.
 - Everyone else keeps the voice they were first recorded in.
+- **The Likeness** (all new): Beatrice for Mrs. Dimity, a warm old cleaner who knows more than
+  she says; Emmaline (Tova's voice in The Numbers) for Pim, the only clear girl of ten in the
+  library; Peter, Mature Northern British, for Tolley, a big soft-spoken watchman; Ruby B for
+  Isabeau Lark, quick and wry; Lord Alistair for Sir Ambrose Cottle, all smug plum; James, an
+  English butler, for the Steam Butler, read precise and even. The narrator is the house one.
 
 ## Recording
 
