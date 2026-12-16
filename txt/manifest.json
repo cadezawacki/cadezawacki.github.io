@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "2026.12.16-10",
+  "version": "2026.12.16-11",
   "modules": [
     {
       "id": "crawler",
@@ -4700,7 +4700,7 @@
       "id": "mediadiary",
       "type": "widget",
       "name": "Media Diary",
-      "description": "Log films, TV and books with half-star ratings — diary, watchlist, top and worst lists, stats and goals",
+      "description": "Log films, TV and books with half-star ratings — reviews, to-watch list, top and worst lists, stats and goals",
       "icon": "🎞️",
       "tags": "media,diary,films,film,movies,movie,cinema,tv,television,shows,series,episodes,books,reading,reading log,watchlist,want to read,to read,watched,ratings,stars,reviews,top 10,worst,rankings,lists,stats,year in review,goal,reading goal,streak,isbn,imdb,poster,letterboxd,goodreads,bookshelf,backlog",
       "entry": "widgets/mediadiary/mediadiary.js",

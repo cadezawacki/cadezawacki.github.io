@@ -571,5 +571,52 @@ section('net: Wikipedia + Wikidata + iTunes', function () {
   ok(/hastemplate%3A%22Infobox%20film%22/.test(Net.url.wpSearch('heat')), 'film-only search');
 });
 
+section('paste a list', function () {
+  var L = M.parseList('- House of Dynamite\n* [ ] Knives out 3\n1. Secret Mall Apartment (2024)\n2) The Bear [TV]\n\n- 12 12 12\n' +
+    'Blade Runner 2049\nSeverance S2\nThe Office (US)\nTV: Slow Horses\nThe King - 2019\nArrival (2016 film) ★★★★\n- house of dynamite\n- [Dune](https://x.y)\n---\n' +
+    'Books:\nDune\n## Movies\n1917\nBorat (Cultural Learnings)\n');
+  eq(L.map(function (x) { return [x.q, x.y, x.k]; }), [
+    ['House of Dynamite', 0, ''], ['Knives out 3', 0, ''], ['Secret Mall Apartment', 2024, ''], ['The Bear', 0, 't'], ['12 12 12', 0, ''],
+    ['Blade Runner 2049', 0, ''], ['Severance', 0, 't'], ['The Office', 0, ''], ['Slow Horses', 0, 't'], ['The King', 2019, ''], ['Arrival', 2016, 'm'],
+    ['Dune', 0, ''], ['Dune', 0, 'b'], ['1917', 0, 'm'], ['Borat (Cultural Learnings)', 0, 'm'],
+  ], 'list lines: bullets, numbering, checkboxes, years, kind tags, headings, duplicates');
+  eq(M.parseList('').length, 0, 'empty paste');
+  eq(M.parseList('Title\tNotes\tmore').map(function (x) { return x.q; }), ['Title'], 'spreadsheet rows: first cell');
+  eq(M.parseList(new Array(400).join('x\n').split('\n').map(function (x, i) { return 'Film ' + i; }).join('\n')).length, M.BULK_MAX, 'capped');
+});
+
+section('bulk lookup: kind and match', function () {
+  var film = function (n, y) { return { k: 'm', n: n, y: y }; };
+  var show = function (n, y, w, ty) { return { k: 't', n: n, y: y, w: w, ty: ty || 'Scripted' }; };
+  eq(Net.matchScore('House of Dynamite', 0, film('A House of Dynamite', 2025)), 3, 'leading article ignored');
+  eq(Net.matchScore('cliff booth', 0, film('The Further Mis-Adventures of Cliff Booth', 2026)), 2, 'every word in the title');
+  eq(Net.matchScore('Knives out 3', 0, film('Wake Up Dead Man', 2025)), 1, 'a source hit');
+  eq(Net.matchScore('The King', 2019, film('The King', 2019)), 5, 'year match');
+  eq(Net.matchScore('Shogun', 0, show('Shōgun', 2024, 100)), 3, 'accents folded');
+  var rm = Net.rankCands('Running man', 0, [film('Dead Man Running', 2009), film('The Running Man', 1987), film('Running Man', 2013), film('The Running Man', 2025)], 'm');
+  eq([rm[0].n, rm[0].y], ['The Running Man', 2025], 'same-title films: the most recent');
+  eq(Net.rankCands('The Running Man', 1987, [film('The Running Man', 2025), film('The Running Man', 1987)], 'm')[0].y, 1987, 'a given year wins');
+  var to = Net.rankCands('The Office', 0, [show('The Office', 2024, 87), show('The Office', 2005, 100), show('The Office', 2001, 95)], 't');
+  eq(to[0].y, 2005, 'same-name shows: the most followed');
+  var rk = function (q, m, t) { return { m: Net.rankCands(q, 0, m, 'm'), t: Net.rankCands(q, 0, t, 't'), fail: [] }; };
+  var MT = ['m', 't'];
+  eq(Net.decideKind(rk('Zootopia 2', [film('Zootopia 2', 2025)], []), MT, '', 'm'), { k: 'm', sure: true }, 'film only');
+  eq(Net.decideKind(rk('Outlaw King', [film('Outlaw King', 2018)], [show('Street Outlaws: No Prep Kings', 2018, 70)]), MT, '', 'm'), { k: 'm', sure: true }, 'exact film over a loose show');
+  eq(Net.decideKind(rk('Pluribus', [film('Plurality', 2000)], [show('Pluribus', 2025, 98)]), MT, '', 'm'), { k: 't', sure: true }, 'exact show over a loose film');
+  eq(Net.decideKind(rk('Severance', [film('Severance', 2006)], [show('Severance', 2022, 100)]), MT, '', 'm').k, 't', 'a well-followed show beats a same-name film');
+  eq(Net.decideKind(rk('Running man', [film('The Running Man', 2025)], [show('Running Man', 2010, 96, 'Variety')]), MT, '', 'm').k, 'm', 'a variety show does not');
+  eq(Net.decideKind(rk('The Last Duel', [film('The Last Duel', 2021)], [show('The Last Duel', 2026, 36)]), MT, '', 't').k, 't', 'close call: the list’s usual kind');
+  eq(Net.decideKind(rk('Severance', [film('Severance', 2006)], [show('Severance', 2022, 100)]), MT, 'm', 't').k, 'm', 'a hint on the line wins');
+  eq(Net.decideKind({ m: [], t: [], fail: [] }, MT, '', 't'), { k: 't', sure: false }, 'nothing found: the usual kind');
+  var f = rk('Zootopia 2', [], [show('Zootopia+', 2022, 80)]); f.fail = ['m'];
+  eq(Net.decideKind(f, MT, '', 'm'), { k: 'm', sure: false }, 'film source down: not settled by the shows');
+  f = rk('Running man', [], [show('Running Man', 2010, 96, 'Variety')]); f.fail = ['m'];
+  eq(Net.decideKind(f, MT, '', 'm'), { k: 't', sure: false }, 'film source down, exact show: the show, unsettled');
+  f = rk('Zootopia 2', [], []); f.fail = ['m'];
+  eq(Net.decideKind(f, MT, '', 't'), { k: 'm', sure: false }, 'film source down, nothing else: film');
+  eq(Net.decideKind(rk('x', [], []), ['b'], '', ''), { k: 'b', sure: true }, 'one kind asked for');
+  eq(Net.tvSearch(FX.tvSearch)[0].w, 0, 'show weight read (absent in fixture)');
+});
+
 if (fails) { console.error('mediadiary: ' + fails + ' of ' + checks + ' checks FAILED'); process.exit(1); }
 console.log('mediadiary: ok — ' + checks + ' checks');
