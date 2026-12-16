@@ -1669,14 +1669,14 @@
           if (dp && dp.body) {
             // what is written on a thing, on its own slip of paper (or board, or brass)
             d.classList.add('is-doc');
-            d.innerHTML = (dp.lead ? '<span class="kp-doc-lead"></span>' : '') + '<div class="kp-doc is-' + esc(m.doc.look || 'hand') + '"><div class="kp-doc-t"></div>' + sayBtn('doc') + '</div>' + (dp.after ? '<span class="kp-doc-after"></span>' : '') + (picBtn(m.of) || momentBtn(m.pic));
+            d.innerHTML = (dp.lead ? '<span class="kp-doc-lead"></span>' : '') + '<div class="kp-doc is-' + esc(m.doc.look || 'hand') + '"><div class="kp-doc-t"></div>' + sayBtn('doc') + '</div>' + (dp.after ? '<span class="kp-doc-after"></span>' : '') + (picBtn(m.of) || momentBtn(m.pic) || thingBtn(m.of));
             var parts = [];
             if (dp.lead) parts.push({ node: d.querySelector('.kp-doc-lead'), text: dp.lead });
             parts.push({ node: d.querySelector('.kp-doc-t'), text: dp.body });
             if (dp.after) parts.push({ node: d.querySelector('.kp-doc-after'), text: dp.after });
             return { el: d, node: parts[0].node, text: parts[0].text, more: parts.slice(1) };
           }
-          var pb = picBtn(m.of) || momentBtn(m.pic), sb = m.vo && aloud(m.text) ? sayBtn() : '';
+          var pb = picBtn(m.of) || momentBtn(m.pic) || thingBtn(m.of), sb = m.vo && aloud(m.text) ? sayBtn() : '';
           if (pb || sb) { d.innerHTML = '<span></span>' + sb + pb; return { el: d, node: d.firstChild, text: m.text }; }
           return { el: d, text: m.text };
         case 'meta': d = h('div', 'kp-m kp-meta'); return { el: d, text: m.text };
@@ -1932,14 +1932,16 @@
       if (!v.trim() || (document.activeElement !== ui.input && !keysOn(ui.input))) { hideSugg(); return; }
       var list = [];
       try { list = game.suggest(pl, v) || []; } catch (x) { list = []; }
-      st.sugg = list.slice(0, 8);
+      st.sugg = list.slice(0, 12);   // the list scrolls: room for what you carry after what is here
       if (!st.sugg.length) { hideSugg(); return; }
       if (st.sa >= st.sugg.length) st.sa = -1;
       ui.sugg.innerHTML = st.sugg.map(function (s, i) {
-        return '<button type="button" role="option" data-i="' + i + '" class="kp-sg' + (i === st.sa ? ' is-on' : '') + '"><span>' + esc(s.label) + '</span><span class="kp-sg-k">' + esc(kindName(s.kind)) + '</span></button>';
+        return '<button type="button" role="option" data-i="' + i + '" class="kp-sg is-' + esc(s.kind || 'word') + (s.at ? ' is-' + esc(s.at) : '') + (i === st.sa ? ' is-on' : '') + '"><span>' + esc(s.label) + '</span><span class="kp-sg-k">' + esc(s.at ? AT_NAME[s.at] : kindName(s.kind)) + '</span></button>';
       }).join('');
       ui.sugg.hidden = false;
     }
+    // a thing's place, by its suggestion: on you, here, or your partner's
+    var AT_NAME = { mine: 'yours', here: 'here', theirs: 'theirs' };
     function kindName(k) { return { verb: 'verb', dir: 'way', place: 'place', npc: 'person', item: 'thing', feat: 'here', topic: 'topic', prep: '', partner: 'partner', clue: 'clue', room: 'place' }[k] || ''; }
     function paintSugg() { ui.sugg.querySelectorAll('.kp-sg').forEach(function (b, i) { b.classList.toggle('is-on', i === st.sa); }); }
     function hideSugg() { clearTimeout(suggT); ui.sugg.hidden = true; st.sa = -1; }
@@ -2328,6 +2330,13 @@
       var p = k.split('/'), id = p[2], base = Object.keys(story.items).filter(function (x) { return id === x || (id.indexOf(x) === 0 && id.charAt(x.length) === '_'); }).sort(function (a, b) { return b.length - a.length; })[0];
       var t = viewTitle(base, base ? id.slice(base.length + 1) : '', p[1]);
       return '<button type="button" class="kp-pic' + (p[1] === 'things' ? ' is-thing' : '') + '" data-do="tview" data-v="' + esc(k) + '" data-t="' + esc(t) + '" aria-label="Look at ' + esc(t) + '" title="Look at it"><img alt="" draggable="false" src="' + esc(I.url(k)) + '"></button>';
+    }
+    // a thing looked at: its painted picture as it is now (lit, open, spent …), under what is said of it
+    function thingBtn(id) {
+      var k = id && story.items[id] && I && I.thingNow ? I.thingNow(SET, id, looksOf(id)) : null;
+      if (!k || !I.has(k)) return '';
+      var t = viewTitle(id, '', 'things');
+      return '<button type="button" class="kp-pic is-thing is-look" data-do="tview" data-v="' + esc(k) + '" data-t="' + esc(t) + '" aria-label="Look at ' + esc(t) + '" title="Look at it">' + I.tag(k, 240, 'kp-look-img') + '</button>';
     }
     // what a closer look is called: one of them, a part of it, the inside …
     function viewTitle(id, v, kind) {
