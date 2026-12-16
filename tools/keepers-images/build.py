@@ -15,7 +15,9 @@ _collapsed, _extended, _capped, _stretched, _unwrapped, _uncoiled, _unwound, _un
 game shows each when it fits. It is cropped to its shape, scaled to the size
 the game shows it at, and saved as WebP under txt/widgets/keepers/img/, and
 img/index.json is rewritten to list every picture there. The game uses a
-picture wherever the list has one and draws the rest as before.
+picture wherever the list has one and draws the rest as before. A thing that came
+only in other views stands in one of them (STAND: whole, shut, on its own, folded …):
+the list names that view's file for the thing itself too.
 
 Needs Pillow (with WebP).
 """
@@ -163,6 +165,36 @@ def convert(src, key):
     return dst, len(buf.getvalue())
 
 
+# the view a thing with no picture of its own is shown in, best first: as it usually is (whole,
+# shut, on its own, folded, capped), else opened out, else part used, else one of the set (only
+# for a set: one of a dish's or an ashtray's is what was in it, not the dish)
+STAND = ['full', 'closed', 'free', 'folded', 'capped', 'upright', 'open', 'unfolded', 'partial', 'single']
+LABEL = re.compile(r'^([a-z]+/things/[a-z0-9_]+)\.png — ([^:\n]+):', re.M)
+
+
+def plural(name):
+    # a set ("acorns"), not what holds one ("dish of hairpins")
+    w = name.strip().split()[-1] if name.strip() else ''
+    return ' of ' not in name and w.endswith('s') and not w.endswith(('ss', 'us', 'is'))
+
+
+def stand(files, keys):
+    label = {}
+    for path in LISTS:
+        if os.path.exists(path):
+            with open(path, encoding='utf-8') as f:
+                label.update(dict(LABEL.findall(f.read())))
+    out = {}
+    for k in sorted(keys):
+        if k in files or '/things/' not in k:
+            continue
+        ok = [v for v in STAND if v != 'single' or plural(label.get(k, ''))]
+        v = next((v for v in ok if k + '_' + v in files), None)
+        if v:
+            out[k] = k + '_' + v
+    return out
+
+
 def index(keys):
     files, sizes, stray = {}, {}, []
     for d, _, fs in os.walk(OUT):
@@ -178,6 +210,11 @@ def index(keys):
                 body = f.read()
             files[key] = rel + '?' + hashlib.sha1(body).hexdigest()[:10]
             sizes[key] = len(body)
+    # a thing with only other views: the list gives it one of theirs (the same file, so its
+    # bytes are counted once, under the view)
+    stood = stand(files, keys)
+    for k, v in stood.items():
+        files[k] = files[v]
     os.makedirs(OUT, exist_ok=True)
     # bytes: what each file weighs, for the download sizes in the game's settings;
     # when: the condition under which a room's variant picture is shown
@@ -228,7 +265,9 @@ def main(args):
         print('%-48s %6.1f KB  %s' % (key, n / 1024, os.path.relpath(p)))
     files, stray = index(set(keys))
     views = sum(1 for k in files if k not in keys)
-    print('%d added; the game now has %d of the %d pictures' % (done, len(files) - views, len(keys)) + (', and %d other views of them' % views if views else ''))
+    stood = sum(1 for k in files if k in keys and not files[k].startswith(k + '.'))
+    print('%d added; the game now has %d of the %d pictures' % (done, len(files) - views, len(keys)) + (', and %d other views of them' % views if views else '')
+          + ('; %d of those stand in one of their views' % stood if stood else ''))
     for s in skipped:
         print('skipped: ' + s)
     for s in stray:
