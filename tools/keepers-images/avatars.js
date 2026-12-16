@@ -92,6 +92,14 @@ var PEOPLE = [
     eskil: ['#DFE6EE', 'his collar', 'A tall, stooped priest of fifty-five in a cassock (solid ink) and a white collar, gray stubble, gentle, tired eyes.'],
     edda: ['#B9C6D3', 'her roll-neck sweater', 'A meteorologist of thirty-five, dark hair (solid ink) cut short and straight as a ruler, a roll-neck sweater.'],
     rune: ['#E8A87C', 'his duffel coat', 'A lean man of sixty, close-cropped gray hair, square spectacles, a duffel coat with horn toggles. A careful face.']
+  }],
+  ['likeness', {
+    dimity: ['#D9C8E8', 'her frilled mob cap', 'A little stooped old woman of seventy, white hair under a big frilled mob cap, a knitted shawl crossed at the breast, a feather duster held up beside her shoulder. Kind, crinkled eyes.'],
+    pim: ['#F3CF6B', 'the round goggles pushed up on her cap', 'A girl of ten with freckles drawn as a few dots, a flat cap with round brass goggles pushed up on it, a man’s waistcoat, a pencil behind one ear. Bright, quick eyes.'],
+    tolley: ['#B9C0CC', 'the badge on his peaked cap', 'A big, slow, kind man of sixty in a watchman’s peaked cap with a round badge on the front, a heavy walrus mustache that hides his mouth, a greatcoat collar turned up.'],
+    isabeau: ['#B9D6AE', 'the goggles hanging at her neck', 'A tall young woman of thirty, dark hair (solid ink) pinned up with a pencil stuck through it, a pair of round goggles hanging at her neck on a strap, a leather apron bib over a velvet coat.'],
+    cottle: ['#E8A2A2', 'the carnation in his buttonhole', 'A big, glossy man of fifty with bushy side-whiskers and a bald, shining crown, a high starched collar and a white tie, a carnation in his buttonhole and a watch chain across his waistcoat. A bought smile.'],
+    butler: ['#E9CF8A', 'its two round lamp eyes', 'A tall brass automaton: a smooth domed head like a polished kettle, two round glowing lamp eyes, a grille of short bars for a mouth, a bow tie at the neck of a tailcoat. No eyebrows, no nose.']
   }]
 ];
 

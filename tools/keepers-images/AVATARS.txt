@@ -1,5 +1,5 @@
 THE KEEPERS OF FORGOTTEN THINGS — CHAT PORTRAITS, GRAPHIC STYLE
-67 people and 1 stranger
+73 people and 1 stranger
 
 An alternative to the painted <story>/people/<id>.png portraits: these match the drawings the chat uses now.
 File names: <story>/avatars/<id>-graphic.png (and shared/avatars/stranger-graphic.png). Every name ends in
@@ -106,6 +106,14 @@ numbers/avatars/dagny-graphic.png — Dagny · accent #CDB8E0 on her cardigan �
 numbers/avatars/eskil-graphic.png — Father Eskil · accent #DFE6EE on his collar — A tall, stooped priest of fifty-five in a cassock (solid ink) and a white collar, gray stubble, gentle, tired eyes.
 numbers/avatars/edda-graphic.png — Edda · accent #B9C6D3 on her roll-neck sweater — A meteorologist of thirty-five, dark hair (solid ink) cut short and straight as a ruler, a roll-neck sweater.
 numbers/avatars/rune-graphic.png — Rune Aske · accent #E8A87C on his duffel coat — A lean man of sixty, close-cropped gray hair, square spectacles, a duffel coat with horn toggles. A careful face.
+
+== The Likeness
+likeness/avatars/dimity-graphic.png — Mrs. Dimity · accent #D9C8E8 on her frilled mob cap — A little stooped old woman of seventy, white hair under a big frilled mob cap, a knitted shawl crossed at the breast, a feather duster held up beside her shoulder. Kind, crinkled eyes.
+likeness/avatars/pim-graphic.png — Pim · accent #F3CF6B on the round goggles pushed up on her cap — A girl of ten with freckles drawn as a few dots, a flat cap with round brass goggles pushed up on it, a man’s waistcoat, a pencil behind one ear. Bright, quick eyes.
+likeness/avatars/tolley-graphic.png — Tolley · accent #B9C0CC on the badge on his peaked cap — A big, slow, kind man of sixty in a watchman’s peaked cap with a round badge on the front, a heavy walrus mustache that hides his mouth, a greatcoat collar turned up.
+likeness/avatars/isabeau-graphic.png — Isabeau Lark · accent #B9D6AE on the goggles hanging at her neck — A tall young woman of thirty, dark hair (solid ink) pinned up with a pencil stuck through it, a pair of round goggles hanging at her neck on a strap, a leather apron bib over a velvet coat.
+likeness/avatars/cottle-graphic.png — Sir Ambrose Cottle · accent #E8A2A2 on the carnation in his buttonhole — A big, glossy man of fifty with bushy side-whiskers and a bald, shining crown, a high starched collar and a white tie, a carnation in his buttonhole and a watch chain across his waistcoat. A bought smile.
+likeness/avatars/butler-graphic.png — the Steam Butler · accent #E9CF8A on its two round lamp eyes — A tall brass automaton: a smooth domed head like a polished kettle, two round glowing lamp eyes, a grille of short bars for a mouth, a bow tie at the neck of a tailcoat. No eyebrows, no nose.
 
 == Shared
 shared/avatars/stranger-graphic.png — Somebody you haven’t met yet · no accent — A head-and-shoulders figure in a coat with the collar turned up, the face left blank (no eyes, nose, or mouth), drawn in the same line as everyone else.

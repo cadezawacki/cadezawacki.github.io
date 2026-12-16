@@ -126,7 +126,7 @@
         things: {
           nest: { is: 'bed', name: 'nest of dust sheets', also: 'nest, dust sheets, pillow, blanket, bed', owner: 'pim', desc: 'A nest of dust sheets and a pillow under the Aerial Velocipede, where Pim sleeps, or says she does.', under: { text: 'Under the pillow, a notebook, very well thumbed.', reveals: 'notebook' } },
           notebook: { is: 'notebook', name: 'Pim’s notebook', also: 'notebook, pims notebook, drawings, sketchbook', hidden: true, owner: 'pim', tags: 'keepsake',
-            desc: 'Pim’s notebook: drawings of machines, page after page, done with a hard pencil and a lot of rubbing out. The Velocipede. The Butler. The omnibus. And the last page, done fast tonight: a tall figure in a gray coat walking away from a plinth, holding the hand of a little bent old woman.' },
+            desc: 'Pim’s notebook: drawings of machines, page after page, done with a hard pencil and a lot of erasing. The Velocipede. The Butler. The omnibus. And the last page, done fast tonight: a tall figure in a gray coat walking away from a plinth, holding the hand of a little bent old woman.' },
           bell: { cls: 'Fixture', name: 'diving bell', also: 'diving bell, bell, copper egg', of: 'copper', size: [200, 200, 250], kg: 3000, desc: 'A diving bell like a great copper egg with portholes. A plate: PATENT, SIR A. COTTLE.' }
         }
       },

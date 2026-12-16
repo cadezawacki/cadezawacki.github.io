@@ -23,7 +23,7 @@ var names = [], listed = {};
   listed[f].forEach(function (k) { names.push(k); });
 });
 ok(names.length === new Set(names).size, 'every name is listed once');
-ok(listed['AVATARS.txt'].length === 68 && listed['IMAGES.txt'].length + listed['AVATARS.txt'].length === 297, 'all 297 of the stories’ own pictures are listed: ' + (listed['IMAGES.txt'].length + listed['AVATARS.txt'].length));
+ok(listed['AVATARS.txt'].length === 74 && listed['IMAGES.txt'].length + listed['AVATARS.txt'].length === 325, 'all 325 of the stories’ own pictures are listed: ' + (listed['IMAGES.txt'].length + listed['AVATARS.txt'].length));
 ok(listed['WORLD.txt'].length > 600 && listed['WORLD.txt'].every(function (k) { return /^[a-z]+\/(things|pictures)\/w_[a-z0-9_]+$/.test(k); }), 'and every thing the open world adds: ' + listed['WORLD.txt'].length);
 var avatarBase = names.filter(function (k) { return /\/avatars\//.test(k); }).map(function (k) { return k.split('/').pop(); });
 var others = names.filter(function (k) { return !/\/avatars\//.test(k); }).map(function (k) { return k.split('/').pop(); });
@@ -42,7 +42,7 @@ ok(avatarBase.every(function (b) { return /-graphic$/.test(b) && others.indexOf(
     (byStory[m[1]] = byStory[m[1]] || []).push({ room: m[2], v: m[3], when: m[4], text: m[5] });
   });
   keys.forEach(function (k) { names.push(k); });
-  ok(Object.keys(byStory).length === 8, 'SCENES.txt: all eight stories: ' + Object.keys(byStory).join(', '));
+  ok(Object.keys(byStory).length === 9, 'SCENES.txt: all nine stories: ' + Object.keys(byStory).join(', '));
   Object.keys(byStory).forEach(function (id) {
     var files = [path.join(KP, 'keepers-story' + (id === 'ambry' ? '' : '-' + id) + '.js'), path.join(KP, 'keepers-world-' + id + '.js')];
     var st = require(files[0]), src = files.map(function (f) { return fs.readFileSync(f, 'utf8'); }).join('\n');
