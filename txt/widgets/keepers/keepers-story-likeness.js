@@ -21,7 +21,7 @@
     id: 'likeness', v: 1, players: 1,
     title: 'The Likeness',
     kicker: 'A night at the Grand Exposition, 1889',
-    blurb: 'Brannock, 1889: on the night before the Grand Exposition of Marvels opens, the Masterpiece, a mechanical person, vanishes from its plinth in the Glass Palace. You wake in the cloakroom in a borrowed coat and gloves, and offer to help look for it. By sunrise you will know exactly where it went.',
+    blurb: 'Brannock, 1889: on the night before the Grand Exposition of Marvels opens, its most famous exhibit vanishes from a plinth in the Glass Palace, and nobody saw it go. You wake on a bench in the cloakroom, in a gray coat and gloves, with no memory of coming in. The watchman needs all the help he can get.',
     start: { A: 'cloakroom' },
     startItems: { A: ['ticket', 'lefthand'] },
     selfWatch: true,
@@ -102,11 +102,11 @@
         { if: 'ch>=4', say: 'The vestibule, with the great doors standing open on the morning. Sunlight lies across the marble in long gold bars, and the steps are full of people.' },
         { say: 'The marble vestibule of the Glass Palace: a black-and-white floor like a chessboard, a watchman’s desk with a lamp and a ledger, a stack of tomorrow’s Gazettes tied with string. The great front doors, south, are chained until sunrise. The cloakroom is west; a door marked PRIVATE — SIR A. COTTLE is east. North, the nave opens out under the glass. In the corner, a narrow service stair goes down into warm dark.' }
       ],
-      exits: { w: 'cloakroom', e: 'office', n: 'nave', d: 'boiler', s: { to: 'steps', if: 'ch>=4', fail: [{ say: 'The great doors are chained and padlocked until sunrise. Hobb has the only key.' }] } },
+      exits: { w: 'cloakroom', e: 'office', n: 'nave', d: 'boiler', s: { to: 'steps', if: 'ch>=4', fail: [{ say: 'The great doors are chained and padlocked until sunrise. Tolley has the only key.' }] } },
       noexit: NOEXIT,
       listen: 'The chain on the great doors chinks when the wind leans on them. Under the floor, the boiler breathes.',
       smell: 'Floor wax, lamp oil, and fresh newsprint.',
-      verbs: { open: { say: 'The great doors are chained and padlocked from the inside. Hobb has the key, and Hobb will open them at sunrise and not a minute before.' } }
+      verbs: { open: { say: 'The great doors are chained and padlocked from the inside. Tolley has the key, and Tolley will open them at sunrise and not a minute before.' } }
     },
     office: {
       name: 'Sir Ambrose’s Office', short: 'Office', area: 'front', pos: [4, 5], amb: 'room', surface: 'wood',
@@ -140,7 +140,7 @@
       exits: { s: 'vestibule', n: 'booth', w: 'motion', e: 'wonders', u: { to: 'gallery', if: 'solved:lift', fail: [{ say: 'The only way up to the gallery tonight is the freight elevator, and the freight elevator won’t rise until its counterweight matches its load. (*use elevator*.)' }] } },
       noexit: NOEXIT,
       listen: [
-        { if: 'ch=0', say: 'Hobb’s boots on the sawdust, up and down. A dog snuffling. And far above, the glass ticking as it cools. Or is that you?' },
+        { if: 'ch=0', say: 'Tolley’s boots on the sawdust, up and down. A dog snuffling. And far above, the glass ticking as it cools. Or is that you?' },
         { say: 'The great roof creaking overhead, pane by pane. Somewhere in the Hall of Wonders, a soft fall of rain that isn’t rain.' }
       ],
       smell: 'Sawdust, coal gas, and fresh paint.'
@@ -243,7 +243,7 @@
     { if: 'sprocket_fed', say: 'Sprocket has had his biscuit, and is asleep on the strength of it.' },
     { if: 'in:boiler ch>=2 has:biscuit', do: 'remove:biscuit set:sprocket_fed sfx:pickup', say: 'You crouch and hold out the ginger biscuit. Sprocket considers you, and the ticking, and the biscuit, and decides that the biscuit is the most important thing in the room. He takes it like a gentleman, eats it in three bites, sighs, and rolls off the conduit hatch onto the warm stones to sleep it off.' },
     { if: 'in:boiler ch>=2', say: 'Sprocket looks at your empty hands, then at you, and lifts his lip. You have nothing he wants. Mrs. Dimity keeps biscuits on her cart.' },
-    { if: 'here:hobb', say: 'Sprocket would take it, but not with Hobb watching. He’s a working dog.' },
+    { if: 'here:tolley', say: 'Sprocket would take it, but not with Tolley watching. He’s a working dog.' },
     { say: 'Sprocket isn’t here.' }
   ];
   S.items = {
@@ -373,7 +373,7 @@
   ];
   var PLATE = [
     { if: 'solved:plate', say: 'Brass weights sit on the pressure plate where the lens was, and the plate hasn’t felt a thing.' },
-    { do: 'puzzle:plate', say: 'You lift the glass bell off. The lens lies on a brass pressure plate wired to a bell in Hobb’s lodge: lift it off, and the plate will rise and ring the alarm. Unless, the moment the lens leaves it, it feels exactly the same weight. On the wall, a rack of brass weights for the Telectroscope’s counterpoise.' }
+    { do: 'puzzle:plate', say: 'You lift the glass bell off. The lens lies on a brass pressure plate wired to a bell in Tolley’s lodge: lift it off, and the plate will rise and ring the alarm. Unless, the moment the lens leaves it, it feels exactly the same weight. On the wall, a rack of brass weights for the Telectroscope’s counterpoise.' }
   ];
   S.features = {
     // the cloakroom
@@ -393,7 +393,7 @@
     // the vestibule
     desk: {
       room: 'vestibule', name: 'night register', nouns: 'register, night register, ledger, watchmans desk, desk, book, lamp', chipLabel: 'Read the night register', chipCmd: 'read register',
-      desc: { do: 'clue:register', say: 'The watchman’s desk, and on it the night register, in Hobb’s large careful hand:\nFRIDAY 17TH. 6.00 Hobb, watchman (and dog). 6.05 Pim (grandchild, by kind leave). 8.30 Mrs. Dimity, cleaning. 9.00 Miss I. Lark, to tune her Organ. 9.30 Sir A. Cottle. 10.00 Miss T. Vane, to see to No. 47.\nThere is a column for the time out. Nobody has signed out. Nobody has signed you in.' }
+      desc: { do: 'clue:register', say: 'The watchman’s desk, and on it the night register, in Tolley’s large careful hand:\nFRIDAY 17TH. 6.00 Tolley, watchman (and dog). 6.05 Pim (grandchild, by kind leave). 8.30 Mrs. Dimity, cleaning. 9.00 Miss I. Lark, to tune her Organ. 9.30 Sir A. Cottle. 10.00 Miss T. Vane, to see to No. 47.\nThere is a column for the time out. Nobody has signed out. Nobody has signed you in.' }
     },
     gazettes: {
       room: 'vestibule', name: 'stack of Gazettes', nouns: 'gazettes, stack, stack of gazettes, newspapers, bundle, papers', chipLabel: 'Take a Gazette', chipCmd: 'take a gazette',
@@ -418,7 +418,7 @@
       ]
     },
     lift: { room: 'nave', name: 'freight elevator', nouns: 'lift, freight elevator, cage, counterweight, weights, elevator, iron cage', chipLabel: 'Use the freight elevator', chipCmd: 'use elevator', desc: LIFT, verbs: { use: LIFT, enter: LIFT, ride: LIFT, take: LIFT, open: LIFT, push: LIFT, weigh: LIFT } },
-    sawdust: { room: 'nave', name: 'sawdust', nouns: 'sawdust, floor, footprints, prints, tracks, trail', chip: false, desc: 'Fresh sawdust, scuffed and trampled where Hobb has been up and down with his dog. If there were footprints, they’re lost from down here. You’d need to see the floor from above.' },
+    sawdust: { room: 'nave', name: 'sawdust', nouns: 'sawdust, floor, footprints, prints, tracks, trail', chip: false, desc: 'Fresh sawdust, scuffed and trampled where Tolley has been up and down with his dog. If there were footprints, they’re lost from down here. You’d need to see the floor from above.' },
     sheets: { room: 'nave', name: 'dust sheets', nouns: 'sheets, dust sheets, exhibits, shapes', chip: false, desc: 'Shapes under dust sheets: a locomotive, a carousel, something with a great many legs.' },
     // the booth
     scraps: { room: 'booth', name: 'scraps of blue paper', nouns: 'scraps, blue paper, pieces, paper scraps, scraps of paper, blueprint scraps, torn paper, tacks, wall', chipLabel: 'Gather the scraps', chipCmd: 'examine scraps', desc: SCRAPS, verbs: { take: SCRAPS, gather: SCRAPS, search: SCRAPS, assemble: SCRAPS, use: SCRAPS, fix: SCRAPS } },
@@ -438,19 +438,32 @@
     // the gallery
     railing: {
       room: 'gallery', name: 'railing', nouns: 'railing, rail, view, below, down, nave, floor, footprints, prints, sawdust, trail, tracks', chipLabel: 'Look down from the railing', chipCmd: 'examine railing',
-      desc: { do: 'clue:footprints', say: 'You lean on the cold rail and look down. From up here, the sawdust floor of the nave is a page, and somebody has written on it.\nAll round the plinth it’s churned up by Hobb and his dog. But leading away from it, clean, there are two lines of footprints walking side by side: one pair small and shuffling, an old woman’s, and beside them a second pair, neat and even, keeping step. They go north from the plinth into Vane’s booth. They come out again. And they go straight across the nave to the vestibule, and into the cloakroom.\nThe cloakroom, where you woke up.' }
+      desc: { do: 'clue:footprints', say: 'You lean on the cold rail and look down. From up here, the sawdust floor of the nave is a page, and somebody has written on it.\nAll round the plinth it’s churned up by Tolley and his dog. But leading away from it, clean, there are two lines of footprints walking side by side: one pair small and shuffling, an old woman’s, and beside them a second pair, neat and even, keeping step. They go north from the plinth into Vane’s booth. They come out again. And they go straight across the nave to the vestibule, and into the cloakroom.\nThe cloakroom, where you woke up.' }
     },
     // below stairs
     valves: { room: 'boiler', name: 'valves', nouns: 'valves, valve, pipes, pipe, stopcocks, joints, heating, elbows', chipLabel: 'Look at the valves', chipCmd: 'examine valves', desc: VALVES, verbs: { use: VALVES, turn: VALVES, open: VALVES, close: VALVES, fix: VALVES } },
     hatch: { room: 'boiler', name: 'conduit hatch', nouns: 'hatch, conduit, iron hatch, conduit hatch, tunnel', chip: false, desc: [{ if: 'solved:conduit', say: 'The conduit hatch stands open, breathing cool, dead, airless dark. It runs west under the Hall of Wonders. Nothing that breathes could get through it. You notice, as if it were somebody else’s business, that you have stopped pretending to breathe.' }, { say: 'A small iron hatch lettered CONDUIT — NO ADMITTANCE, so hot the paint has blistered. The whole head of the Palace’s steam is going through it, west, under the Hall of Wonders.' }] },
-    sprocket: { room: ['vestibule', 'nave', 'gallery', 'motion', 'wonders', 'tea', 'cloakroom'], if: 'here:hobb ch<2', name: 'Sprocket', nouns: 'sprocket, dog, hound, terrier, hobbs dog', chip: false, desc: { do: 'clue:sprocket', say: 'Hobb’s dog, Sprocket: a wiry gray terrier with one ear up and one down. He loves Hobb, and Hobb’s dinner, and nobody else. He stands stiff-legged and stares at you, and a growl runs through him from end to end, low and puzzled, as if you were a rat in a wall.' } },
-    sprocket2: { room: 'boiler', if: 'ch>=2', name: 'Sprocket', nouns: 'sprocket, dog, hound, terrier, hobbs dog', chip: false, desc: [{ if: 'sprocket_fed', say: 'Sprocket, asleep on the warm stones, with a ginger crumb on his whiskers.' }, { say: 'Sprocket, Hobb’s dog, sent down to keep warm. He is lying right across the conduit hatch like a draft excluder, and he opens one eye at you and lifts his lip.' }], verbs: { feed: FEED_DOG, pat: { say: 'You put out a hand. Sprocket shows you his teeth, politely. You take the hand back.' } } },
+    sprocket: { room: ['vestibule', 'nave', 'gallery', 'motion', 'wonders', 'tea', 'cloakroom'], if: 'here:tolley ch<2', name: 'Sprocket', nouns: 'sprocket, dog, hound, terrier, tolleys dog', chip: false, desc: { do: 'clue:sprocket', say: 'Tolley’s dog, Sprocket: a wiry gray terrier with one ear up and one down. He loves Tolley, and Tolley’s dinner, and nobody else. He stands stiff-legged and stares at you, and a growl runs through him from end to end, low and puzzled, as if you were a rat in a wall.' } },
+    sprocket2: { room: 'boiler', if: 'ch>=2', name: 'Sprocket', nouns: 'sprocket, dog, hound, terrier, tolleys dog', chip: false, desc: [{ if: 'sprocket_fed', say: 'Sprocket, asleep on the warm stones, with a ginger crumb on his whiskers.' }, { say: 'Sprocket, Tolley’s dog, sent down to keep warm. He is lying right across the conduit hatch like a draft excluder, and he opens one eye at you and lifts his lip.' }], verbs: { feed: FEED_DOG, pat: { say: 'You put out a hand. Sprocket shows you his teeth, politely. You take the hand back.' } } },
     crates: { room: 'strongroom', name: 'crates', nouns: 'crates, boxes, valuables, stencils, door, iron door', chip: false, desc: 'Crates stenciled with the names of exhibits: DIVING BELL — SPARE GAUGES. WEATHER ORGAN — SILVER PIPES. The iron door is locked from outside, the way strongroom doors are.' },
     pedestal: { room: 'strongroom', name: 'pedestal', nouns: 'pedestal, pressure plate, plate, glass bell, bell jar, lens on the plate', chipLabel: 'Look at the lens', chipCmd: 'examine pedestal', desc: PLATE, verbs: { take: PLATE, lift: PLATE, use: PLATE, open: PLATE } },
     crowd: { room: 'steps', name: 'crowd', nouns: 'crowd, people, band, brass band, ribbon, city', chip: false, desc: 'The whole of Brannock, it seems, in its best hats.' }
   };
 
   // ================================================================ PEOPLE
+  // nothing a story needs can be put down and lost
+  var KEEP = { say: 'You hold on to it. In a building this size, a thing put down is a thing lost.' };
+  Object.keys(S.items).forEach(function (id) { if (!S.items[id].keep) S.items[id].keep = KEEP; });
+
+  var ABOUT = {
+    dimity: { age: 'past sixty', role: 'Night cleaner at the Glass Palace; pours the tea, and has hands that shake' },
+    pim: { age: 'ten', role: 'Tolley’s granddaughter, who sleeps in the Hall of Motion and draws every machine in it' },
+    tolley: { age: 'about sixty', role: 'Night watchman of the Glass Palace, with a lantern, a whistle and a dog called Sprocket' },
+    isabeau: { age: 'about thirty-five', role: 'Maker of the Weather Organ; once Theodora Vane’s apprentice' },
+    cottle: { age: 'about fifty', role: 'Sir Ambrose Cottle, impresario of the Grand Exposition and owner of the Glass Palace' },
+    butler: { age: 'six years in service', role: 'The Steam Butler: an exhibit in the Hall of Motion, property of Sir Ambrose' }
+  };
+
   S.npcs = {
     dimity: {
       name: 'Mrs. Dimity', title: 'the night cleaner', art: 'dimity', nouns: 'dimity, mrs dimity, cleaner, old woman, old lady, tea lady, charwoman',
@@ -512,8 +525,8 @@
           ]
         },
         palace: { label: 'The Palace', nouns: 'palace, glass palace, job, work, floors, cleaning', say: '@dimity: I came on at Easter. Floors, brass, the tea for the night people. It’s a beautiful building, at night, with nobody in it. Like a church with the god gone out for a walk.' },
-        pim: { label: 'Pim', nouns: 'pim, child, girl, grandchild', say: '@dimity: Hobb’s grandchild. Sharp as a tack, and sleeps under the flying bicycle. I leave her a bun.' },
-        hobb: { label: 'Hobb', nouns: 'hobb, watchman', say: '@dimity: Hobb’s afraid of the dark, and he took a job in a glass house at night. That’s brave, in its way.' },
+        pim: { label: 'Pim', nouns: 'pim, child, girl, grandchild', say: '@dimity: Tolley’s grandchild. Sharp as a tack, and sleeps under the flying bicycle. I leave her a bun.' },
+        tolley: { label: 'Tolley', nouns: 'tolley, watchman', say: '@dimity: Tolley’s afraid of the dark, and he took a job in a glass house at night. That’s brave, in its way.' },
         isabeau: { label: 'Miss Lark', nouns: 'isabeau, lark, miss lark, organ', say: '@dimity: Miss Lark does her organ till all hours and never eats. Clever girl. Angry girl. She’s right to be.' },
         butler: { label: 'The Steam Butler', nouns: 'butler, steam butler', say: '@dimity: I polish him on Sundays. He says thank you. Nobody else does.' }
       },
@@ -568,7 +581,7 @@
           label: 'My wrist', if: 'solved:blueprint !solved:wrist', nouns: 'wrist, hand, left hand, wires, hatch',
           say: '@pim: Show me. Oh! The wires are all crossed over. You have to uncross them. Can’t you feel which goes where? It’s your hand.'
         },
-        grandad: { label: 'Hobb', nouns: 'hobb, grandad, grandfather, watchman', say: '@pim: Grandad’s the watchman. He’s afraid of the dark, but don’t say. He’ll do whatever Sir Ambrose tells him, because of the rent.' },
+        grandad: { label: 'Tolley', nouns: 'tolley, grandad, grandfather, watchman', say: '@pim: Grandad’s the watchman. He’s afraid of the dark, but don’t say. He’ll do whatever Sir Ambrose tells him, because of the rent.' },
         velocipede: { label: 'The Velocipede', nouns: 'velocipede, aerial velocipede, flying machine, bicycle, wings', say: '@pim: It doesn’t fly. Miss Lark says nothing Sir Ambrose owns will ever fly, because he bolts it down.' },
         isabeau: { label: 'Miss Lark', nouns: 'isabeau, lark, miss lark, organ', say: '@pim: Miss Lark lets me pump the bellows. She hates Sir Ambrose more than anybody alive.' },
         dimity: { label: 'Mrs. Dimity', nouns: 'dimity, mrs dimity, cleaner, old woman', say: '@pim: Mrs. Dimity gives me buns. Her hands shake so she spills half the tea, but she never minds.' },
@@ -593,44 +606,44 @@
       bye: { say: '@pim: Tick-tock!' }
     },
 
-    hobb: {
-      name: 'Hobb', title: 'the night watchman', art: 'hobb', nouns: 'hobb, watchman, night watchman, guard, mr hobb',
+    tolley: {
+      name: 'Tolley', title: 'the night watchman', art: 'tolley', nouns: 'tolley, watchman, night watchman, guard, mr tolley',
       here: 'with his lantern and his dog',
       desc: 'A big, slow, soft-spoken man of sixty in a watchman’s greatcoat, with a bull’s-eye lantern and a whistle on a chain. His gray terrier, Sprocket, goes where he goes, and growls at what he growls at.',
       loc: [{ if: 'ch>=4' }, { if: 'ch=0|ch=2', room: 'nave' }, { room: 'vestibule' }],
       greet: [
-        { if: 'ch=0', say: '@hobb: Miss! Did you see anybody? It’s gone! Forty-seven, the Masterpiece, clean off its plinth, and I never heard a thing. Sir Ambrose will have my hide for a hearthrug.' },
-        { say: '@hobb: Miss. Sir Ambrose says the thing’s got brass hands, and I’m to look at everybody’s. Not yours, miss. I don’t mean yours. You’ve got gloves on.' }
+        { if: 'ch=0', say: '@tolley: Miss! Did you see anybody? It’s gone! Forty-seven, the Masterpiece, clean off its plinth, and I never heard a thing. Sir Ambrose will have my hide for a hearthrug.' },
+        { say: '@tolley: Miss. Sir Ambrose says the thing’s got brass hands, and I’m to look at everybody’s. Not yours, miss. I don’t mean yours. You’ve got gloves on.' }
       ],
       topics: {
         saw: {
           label: 'What happened', nouns: 'happened, saw, stolen, gone, theft, masterpiece, plinth, no 47, round',
-          rules: [{ do: 'clue:hobb_saw', say: '@hobb: Ten o’clock I did my round, and that drape was standing up over her like a bell tent. Quarter to twelve I come round again, and it’s lying flat as a sheet. Nobody in, nobody out: the doors are chained. Whoever’s took her, miss, they’re still in the building.' }]
+          rules: [{ do: 'clue:tolley_saw', say: '@tolley: Ten o’clock I did my round, and that drape was standing up over her like a bell tent. Quarter to twelve I come round again, and it’s lying flat as a sheet. Nobody in, nobody out: the doors are chained. Whoever’s took her, miss, they’re still in the building.' }]
         },
-        sprocket: { label: 'Sprocket', nouns: 'sprocket, dog, terrier', do: 'clue:sprocket', say: '@hobb: Don’t mind him, miss. He growls at the clocks. He growls at the Steam Butler. Anything that ticks, he can’t abide it. Daft dog.' },
-        doors: { label: 'The doors', nouns: 'doors, great doors, chain, key, padlock, out, leave', say: '@hobb: Chained till sunrise, miss, and the key on my belt. Sir Ambrose’s orders. Nobody leaves this Palace till the Masterpiece is found.' },
-        pim: { label: 'Pim', nouns: 'pim, grandchild, granddaughter, girl', say: '@hobb: My grandchild. Her mother’s poorly, so she comes on nights with me. She’s no trouble. She’s a great deal of trouble.' },
+        sprocket: { label: 'Sprocket', nouns: 'sprocket, dog, terrier', do: 'clue:sprocket', say: '@tolley: Don’t mind him, miss. He growls at the clocks. He growls at the Steam Butler. Anything that ticks, he can’t abide it. Daft dog.' },
+        doors: { label: 'The doors', nouns: 'doors, great doors, chain, key, padlock, out, leave', say: '@tolley: Chained till sunrise, miss, and the key on my belt. Sir Ambrose’s orders. Nobody leaves this Palace till the Masterpiece is found.' },
+        pim: { label: 'Pim', nouns: 'pim, grandchild, granddaughter, girl', say: '@tolley: My grandchild. Her mother’s poorly, so she comes on nights with me. She’s no trouble. She’s a great deal of trouble.' },
         cottle: {
           label: 'Sir Ambrose', nouns: 'cottle, sir ambrose, ambrose, reward, fifty guineas',
           rules: [
-            { if: 'cottle_gone', say: '@hobb: Gone to his club. He says to look at everybody’s hands, and have it by five, and he’ll be back with the Ironbridge gentlemen. Fifty guineas. That’s two years’ rent, miss.' },
-            { say: '@hobb: Sir Ambrose is in a state. Fifty guineas to whoever finds her! That’s two years’ rent.' }
+            { if: 'cottle_gone', say: '@tolley: Gone to his club. He says to look at everybody’s hands, and have it by five, and he’ll be back with the Ironbridge gentlemen. Fifty guineas. That’s two years’ rent, miss.' },
+            { say: '@tolley: Sir Ambrose is in a state. Fifty guineas to whoever finds her! That’s two years’ rent.' }
           ]
         },
-        vane: { label: 'Miss Vane', nouns: 'vane, theodora, miss vane, inventor, register', say: '@hobb: Signed in at ten, to see to her machine. Never signed out. Sir Ambrose says she’s gone home and never mind her. Odd old lady. Nice, mind. Gave Sprocket half her sandwich.' },
-        dimity: { label: 'Mrs. Dimity', nouns: 'dimity, mrs dimity, cleaner', say: '@hobb: Came on at Easter. Best cleaner we’ve had. Shakes like a leaf, poor soul, but you could eat your dinner off that floor.' },
-        isabeau: { label: 'Miss Lark', nouns: 'isabeau, lark, miss lark, organ', say: '@hobb: Miss Lark’s at her organ. She’ll be at it all night. Makes it rain indoors. I ask you.' },
-        butler: { label: 'The Steam Butler', nouns: 'butler, steam butler', say: '@hobb: That thing. It said good evening to me in the dark once, and I nearly died.' }
+        vane: { label: 'Miss Vane', nouns: 'vane, theodora, miss vane, inventor, register', say: '@tolley: Signed in at ten, to see to her machine. Never signed out. Sir Ambrose says she’s gone home and never mind her. Odd old lady. Nice, mind. Gave Sprocket half her sandwich.' },
+        dimity: { label: 'Mrs. Dimity', nouns: 'dimity, mrs dimity, cleaner', say: '@tolley: Came on at Easter. Best cleaner we’ve had. Shakes like a leaf, poor soul, but you could eat your dinner off that floor.' },
+        isabeau: { label: 'Miss Lark', nouns: 'isabeau, lark, miss lark, organ', say: '@tolley: Miss Lark’s at her organ. She’ll be at it all night. Makes it rain indoors. I ask you.' },
+        butler: { label: 'The Steam Butler', nouns: 'butler, steam butler', say: '@tolley: That thing. It said good evening to me in the dark once, and I nearly died.' }
       },
       shows: {
-        photo: { say: '@hobb: Pretty girl. Looks a bit like you, miss.' },
+        photo: { say: '@tolley: Pretty girl. Looks a bit like you, miss.' },
         blueprint: { say: 'You think better of it, and put it away before he gets a proper look.' },
         lens: { say: 'You think better of showing a diamond the size of a saucer to the night watchman.' },
-        '*': { say: '@hobb: Can’t say I know it, miss.' }
+        '*': { say: '@tolley: Can’t say I know it, miss.' }
       },
-      unknown: { say: '@hobb: I couldn’t tell you, miss. I just walk round.' },
-      verbs: { hug: { say: 'Hobb goes red to the ears, and pats your shoulder, and Sprocket growls.' } },
-      bye: { say: '@hobb: Mind how you go, miss.' }
+      unknown: { say: '@tolley: I couldn’t tell you, miss. I just walk round.' },
+      verbs: { hug: { say: 'Tolley goes red to the ears, and pats your shoulder, and Sprocket growls.' } },
+      bye: { say: '@tolley: Mind how you go, miss.' }
     },
 
     isabeau: {
@@ -639,7 +652,7 @@
       desc: 'A tall young woman of thirty in a rumpled velvet coat with her sleeves pushed up, a screwdriver stuck through her hair and grease to the elbow. She looks at everything as if she were working out how to take it apart.',
       loc: [{ if: 'ch>=4' }, { room: 'wonders' }],
       greet: [
-        { if: 'heist_done', say: '@isabeau: Partner.' },
+        { if: 'heist_done', say: '@isabeau: Accomplice.' },
         { if: 'solved:blueprint', say: '@isabeau: Hello again. Mind the drip.' },
         { say: '@isabeau: Mind the drip. The cloud’s overexcited tonight.' }
       ],
@@ -660,7 +673,7 @@
         lens: {
           label: 'The Telectroscope', nouns: 'telectroscope, telescope, lens, diamond, strongroom, plate',
           rules: [
-            { if: 'heist_on', say: '@isabeau: Through the boiler room, along the conduit, and mind the dog. The plate rings a bell in Hobb’s lodge if it feels the lens go, so give it something to feel instead.' },
+            { if: 'heist_on', say: '@isabeau: Through the boiler room, along the conduit, and mind the dog. The plate rings a bell in Tolley’s lodge if it feels the lens go, so give it something to feel instead.' },
             { say: '@isabeau: Cottle’s great lens. A diamond the size of a saucer. He bought it off a widow in Antwerp for a tenth of what it’s worth, and every night he locks it in the strongroom under this floor, on a pressure plate that rings a bell if you so much as breathe on it.' }
           ]
         },
@@ -707,7 +720,7 @@
         },
         reward: { label: 'The reward', nouns: 'reward, fifty guineas, money, guineas', say: '@cottle: Fifty guineas. A fortune, to a girl like you.' },
         isabeau: { label: 'Miss Lark', nouns: 'isabeau, lark, miss lark', say: '@cottle: Miss Lark is a talented young woman with a temper. I took her debts off her hands, and she has never forgiven me for it.' },
-        hobb: { label: 'Hobb', nouns: 'hobb, watchman', say: '@cottle: Hobb is a fool, but he’s my fool.' }
+        tolley: { label: 'Tolley', nouns: 'tolley, watchman', say: '@cottle: Tolley is a fool, but he’s my fool.' }
       },
       shows: { '*': { say: '@cottle: What is it? Is it my Masterpiece? No? Then why are you showing it to me?' } },
       unknown: { say: '@cottle: I don’t pay you to ask questions, miss. I don’t pay you at all.' },
@@ -736,6 +749,8 @@
       bye: { say: '@butler: HAVE A PLEASANT EVENING.' }
     }
   };
+
+  Object.keys(ABOUT).forEach(function (id) { if (S.npcs[id]) S.npcs[id].about = ABOUT[id]; });
 
   S.notes = {
     card: { title: 'The Thinking Engine', text: 'One surname, one letter to a column: A = 1, B = 2 … Z = 26, punched in holes worth 16, 8, 4, 2 and 1, from the top.' }
@@ -808,7 +823,7 @@
         pins: [[20, 15], [80, 85], [85, 20], [15, 80], [50, 90], [50, 10]],
         strings: [[0, 1], [1, 2], [2, 3], [3, 0], [0, 4], [1, 4], [2, 5], [3, 5], [4, 5]]
       },
-      hints: ['Every place where two wires cross is a fault. Move one pin at a time, and watch the crossings go.', 'Four pins make a ring; the other two are pulleys, each tied to two neighbors on the ring and to each other.', 'Lay the ring out as a square, put one pulley just inside the top edge and the other just inside the bottom edge, and run the last wire straight down between them.'],
+      hints: ['Every place where two wires cross is a fault. Move one pin at a time, and watch the crossings go.', 'Four pins make a ring; the other two are pulleys, each tied to two neighbors on the ring, and the two of them tied together.', 'Lay the ring out as a square, put one pulley just inside the top edge and the other just inside the bottom edge, and run the last wire straight down between them.'],
       solve: { do: 'body:hands:2 sfx:click', say: 'The last wire slips free of the others, and something in your wrist goes click, and the numbness goes out of your left hand like a tide going out.\nYou open it. You close it. Every finger answers, quick and exact, and goes all the way. You close the little hatch with a fingernail. Two good hands. You could carry anything now.' }
     },
     heart: {
@@ -857,7 +872,7 @@
         loadName: 'the diamond lens', loadThe: 'the lens', startText: 'Drag the brass weights into the empty pan.'
       },
       hints: ['Start with the biggest weight the beam will take without tipping the other way, and work down.', 'The lens weighs more than sixteen pounds and less than twenty-four.', 'Sixteen pounds, four pounds, two pounds, one pound and four ounces: twenty-three pounds four ounces.'],
-      solve: { do: 'give:lens sfx:glass', say: 'In one movement, the way a conjurer whips a cloth from under the teacups, you lift the lens and slide the weights in its place. The plate dips a hair, and holds. Upstairs in Hobb’s lodge, no bell rings.\nThe lens is in your hands, as heavy as a sleeping cat.' }
+      solve: { do: 'give:lens sfx:glass', say: 'In one movement, the way a conjurer whips a cloth from under the teacups, you lift the lens and slide the weights in its place. The plate dips a hair, and holds. Upstairs in Tolley’s lodge, no bell rings.\nThe lens is in your hands, as heavy as a sleeping cat.' }
     },
     crossword: {
       title: 'Set by T.V.',
@@ -884,23 +899,23 @@
   function person(id, text) { return { title: S.npcs[id].name, kind: 'person', npc: id, text: text }; }
   S.clues = {
     'person:dimity': person('dimity', 'The night cleaner, with the tea cart. Came on at Easter. Her hands shake.'),
-    'person:pim': person('pim', 'Hobb’s grandchild, ten. Sleeps under the Aerial Velocipede in the Hall of Motion.'),
-    'person:hobb': person('hobb', 'The night watchman. Has the key to the great doors, and a dog that growls at ticking.'),
+    'person:pim': person('pim', 'Tolley’s grandchild, ten. Sleeps under the Aerial Velocipede in the Hall of Motion.'),
+    'person:tolley': person('tolley', 'The night watchman. Has the key to the great doors, and a dog that growls at ticking.'),
     'person:isabeau': person('isabeau', 'Inventor of the Weather Organ, in the Hall of Wonders. Theodora Vane taught her. Cottle took her patent.'),
     'person:cottle': person('cottle', 'Sir Ambrose Cottle, the financier. Holds the patent of No. 47, and every other marvel in the Palace.'),
     ticket47: { title: 'Ticket 47', kind: 'thing', icon: 'ticket', text: 'The cloakroom ticket in your coat pocket is No. 47. The Masterpiece is Exhibit No. 47.' },
     tick: { title: 'The ticking', kind: 'thing', text: 'A quick, light ticking, close by, wherever you go. A little under four beats a second.' },
     plinth: { title: 'The empty plinth', kind: 'thing', icon: 'plinth', text: 'No. 47, The Masterpiece, a Likeness, by Miss T. Vane. The drape lies flat. Two small marks in the velvet where two feet stood.' },
-    hobb_saw: { title: 'Ten to a quarter to twelve', kind: 'time', text: 'Hobb: the drape stood up at ten, and lay flat at a quarter to twelve. The doors are chained. Whoever took it is still in the building.' },
+    tolley_saw: { title: 'Ten to a quarter to twelve', kind: 'time', text: 'Tolley: the drape stood up at ten, and lay flat at a quarter to twelve. The doors are chained. Whoever took it is still in the building.' },
     trickle: { title: 'The tea', kind: 'thing', icon: 'teacup', text: 'The tea went down, but not into you: down and down, cold, like rain in a gutter.' },
-    sprocket: { title: 'Sprocket', kind: 'thing', text: 'Hobb’s dog growls at you, and at nobody else. He growls at anything that ticks.' },
+    sprocket: { title: 'Sprocket', kind: 'thing', text: 'Tolley’s dog growls at you, and at nobody else. He growls at anything that ticks.' },
     cousin: { title: '“Good evening, cousin”', kind: 'word', text: 'The Steam Butler bowed to you, deeper than to anybody, and called you cousin.' },
     weight: { title: '297 pounds', kind: 'thing', text: 'The freight elevator balanced, with you in it, at two hundred and ninety-seven pounds.' },
     dora: { title: 'Dora', kind: 'word', text: 'Isabeau Lark: Theodora Vane is sixty-one. “You look like her. Like she must have looked at twenty. Her father called her Dora.”' },
     pim_saw: { title: 'It walked', kind: 'time', text: 'Pim: at eleven an old woman wound the Masterpiece with a key, and it got down and walked off holding her hand. It wore a gray coat.' },
     footprints: { title: 'The footprints', kind: 'thing', text: 'Two sets, side by side, an old woman’s and a neat pair keeping step: from the plinth, into Vane’s booth, out again, and into the cloakroom.' },
     likeness: { title: 'Dora at the bench', kind: 'thing', icon: 'photo', text: 'A photograph in Vane’s booth: Theodora Vane at twenty, at Saltcombe in 1848. She has your face, scar and all.' },
-    register: { title: 'The night register', kind: 'time', text: 'Signed in: Hobb, Pim, Mrs. Dimity, Miss Lark, Sir Ambrose, and at ten, Miss T. Vane. Nobody signed out. Nobody signed you in.' },
+    register: { title: 'The night register', kind: 'time', text: 'Signed in: Tolley, Pim, Mrs. Dimity, Miss Lark, Sir Ambrose, and at ten, Miss T. Vane. Nobody signed out. Nobody signed you in.' },
     workings: { title: 'No. 47', kind: 'thing', icon: 'blueprint', text: 'The blueprint: a likeness of Theodora Vane at twenty, wound at the back, with a heart that is a music cylinder. The face is yours. You are No. 47.' },
     dimity_pats: { title: 'Mrs. Dimity’s hand', kind: 'word', text: 'When you came over faint, Mrs. Dimity rubbed your back between the shoulder blades, and something went click, click, click, like a watch being wound.' },
     wound_unseen: { title: 'Somebody wound you', kind: 'thing', text: 'You ran down, and woke on the cloakroom bench with your coat buttoned to the throat. Somebody had wound you, and gone.' },
@@ -970,10 +985,10 @@
     },
     // the watchman sees your hands
     {
-      id: 'caught', repeat: true, if: 'ch>=1 ch<=3 here:hobb !worn:w_cloakroom_gloves',
+      id: 'caught', repeat: true, if: 'ch>=1 ch<=3 here:tolley !worn:w_cloakroom_gloves',
       do: function (ctx) {
         var St = ctx.S;
-        ctx.say('Hobb’s lantern swings round onto your bare brass hands. For a moment neither of you moves. Then Sprocket barks, and Hobb fumbles for his whistle, and you run: across the marble, into the cloakroom, in among the pegs, and stand very still behind the long mirror until his boots go by.\nRunning has cost you. Your ticking is slower. (Put your gloves on.)');
+        ctx.say('Tolley’s lantern swings round onto your bare brass hands. For a moment neither of you moves. Then Sprocket barks, and Tolley fumbles for his whistle, and you run: across the marble, into the cloakroom, in among the pegs, and stand very still behind the long mirror until his boots go by.\nRunning has cost you. Your ticking is slower. (Put your gloves on.)');
         ctx.act('go:cloakroom count:caught:1 sfx:whistle');
         setSpring(St, Math.max(1, (St.counts.spring || 0) - 4));
         St.counts.spr_at = ROOM_IDS.indexOf(St.p.A.room) + 1;
@@ -981,7 +996,7 @@
     },
     // what Sir Ambrose means to do
     { id: 't1_plan', if: 'ch=1 in:vestibule !clue:cottle_plan', do: 'clue:cottle_plan set:cottle_gone sfx:door',
-      say: 'The office door stands ajar, and Sir Ambrose’s voice comes through it, loud, the way men talk on the telephone when they don’t trust the wire.\n@cottle: Yes. Yes, I know what I said. No, it isn’t lost. It’s walking about my Palace in a coat; a child saw it go. It can’t get out. The doors are chained. Hobb will have it by five.\n@cottle: Two thousand guineas, and Ironbridge takes delivery on the steps at sunrise. Crated. And the patent with it: the old woman signed it over. What do I care whether she signed it? I have a paper that says she did.\nThe earpiece goes down with a crack. Sir Ambrose comes out pulling on his gloves, and sees you, and doesn’t see you, the way men like him don’t see young women in gray.\n@cottle: Hobb! I’m going to the club. Look at everybody’s hands: the thing has brass hands. Find it by five.\nThe great doors are unchained just long enough to let him out, and chained again behind him.' },
+      say: 'The office door stands ajar, and Sir Ambrose’s voice comes through it, loud, the way men talk on the telephone when they don’t trust the wire.\n@cottle: Yes. Yes, I know what I said. No, it isn’t lost. It’s walking about my Palace in a coat; a child saw it go. It can’t get out. The doors are chained. Tolley will have it by five.\n@cottle: Two thousand guineas, and Ironbridge takes delivery on the steps at sunrise. Crated. And the patent with it: the old woman signed it over. What do I care whether she signed it? I have a paper that says she did.\nThe earpiece goes down with a crack. Sir Ambrose comes out pulling on his gloves, and sees you, and doesn’t see you, the way men like him don’t see young women in gray.\n@cottle: Tolley! I’m going to the club. Look at everybody’s hands: the thing has brass hands. Find it by five.\nThe great doors are unchained just long enough to let him out, and chained again behind him.' },
     { id: 't1_end', if: 'ch=1 solved:wrist pim_key clue:cottle_plan', do: 'ch:2' },
     // the two signatures, side by side
     { id: 'forgery', if: 'has:assignment has:withdrawal !clue:forgery', do: 'clue:forgery sfx:reveal',
@@ -992,7 +1007,7 @@
   // ================================================================ GOALS (the Notes tab)
   S.goals = [
     { id: 'g0_plinth', if: 'ch=0', text: 'Look at the empty plinth in the nave, north of the vestibule.', done: 'clue:plinth' },
-    { id: 'g0_hobb', if: 'ch=0', text: 'Ask Hobb, the watchman, what happened.', done: 'clue:hobb_saw' },
+    { id: 'g0_tolley', if: 'ch=0', text: 'Ask Tolley, the watchman, what happened.', done: 'clue:tolley_saw' },
     { id: 'g0_lift', if: 'ch=0 clue:plinth', text: 'Footprints would show from above. Take the freight elevator up to the gallery.', done: 'solved:lift' },
     { id: 'g0_look', if: 'ch=0 solved:lift', text: 'Look down at the nave from the gallery railing.', done: 'clue:footprints' },
     { id: 'g0_booth', if: 'ch=0 clue:footprints', text: 'Follow the footprints into Vane’s booth, and see what was left there.', done: 'solved:blueprint' },
@@ -1014,22 +1029,22 @@
 
   // ================================================================ HINTS (first match wins)
   S.hints = [
-    { id: 'choose', if: 'named', tiers: ['Decide what you will do at sunrise. The choice is in the banner above the story.'] },
-    { id: 'spring', if: 'count:spring<=5 ch<=3', tiers: ['You are running down. You can’t wind yourself; somebody else has to.', 'Once Pim knows what you are, give her your winding key and ask her to wind you.'] },
+    { id: 'choose', if: 'named', tiers: ['Decide what you will do at sunrise. The choice is in the banner above the story.', 'Any of the three will do. Whichever you choose, you have earned it.'] },
+    { id: 'spring', if: 'count:spring<=5 ch>=1 ch<=3 !pim_key', tiers: ['You are running down. You can’t wind yourself; somebody else has to.', 'Once Pim knows what you are, give her your winding key and ask her to wind you.'] },
     { id: 'h3_maker', if: 'ch=3', tiers: ['The Engine says she poured your tea. Who has been pouring tea all night?', 'Mrs. Dimity is in Vane’s booth. Ask her about Theodora Vane.'] },
     { id: 'h2_engine', if: 'ch=2 !solved:engine', tiers: ['The Thinking Engine, in the Hall of Wonders, can tell you where any soul in the Palace is. It woke at two. Whom do you want to find?', 'Punch the card for VANE: *use engine*.'] },
     { id: 'h2_pocket', if: 'ch=2 !has:pocketbook !solved:safe', tiers: ['The safe needs a combination, and men like Sir Ambrose write things down. Did he drop anything on his way out?', 'Ask Mrs. Dimity, in the Tea Pavilion, about Sir Ambrose.'] },
     { id: 'h2_safe', if: 'ch=2 !solved:safe', tiers: ['The pocketbook says: the day, the year, the prize. The Gazette, from the stack in the vestibule, has all three.', 'The Exposition opens on the 18th of May, 1889; the prize goes to No. 47. Right 18, left 89, right 47.'] },
-    { id: 'h1_gloves', if: 'ch=1 !worn:w_cloakroom_gloves', tiers: ['Hobb will be looking at everybody’s hands. Put your gloves back on: *wear gloves*.'] },
-    { id: 'h1_cottle', if: 'ch=1 !clue:cottle_plan', tiers: ['Sir Ambrose is in his office, off the vestibule. Go and hear what he’s about.'] },
+    { id: 'h1_gloves', if: 'ch=1 !worn:w_cloakroom_gloves', tiers: ['Tolley will be looking at everybody’s hands, and yours are brass.', 'Put your gloves back on: *wear gloves*.'] },
+    { id: 'h1_cottle', if: 'ch=1 !clue:cottle_plan', tiers: ['Sir Ambrose means to do something with you. Find out what.', 'His office is east of the vestibule. Go to the vestibule and listen.'] },
     { id: 'h1_wrist', if: 'ch=1 !solved:wrist', tiers: ['Your left hand is still numb. Look at it closely, now you know what it is.', '*examine left hand*: the wires in your wrist are crossed.'] },
     { id: 'h1_pim', if: 'ch=1 !pim_ally', tiers: ['Somebody saw the Masterpiece walk, and nobody believed her. She’d believe you.', 'Find Pim under the Aerial Velocipede, in the Hall of Motion, and tell her what you are.'] },
     { id: 'h1_key', if: 'ch=1 !pim_key', tiers: ['The key that winds you goes between your shoulder blades. You can’t reach it.', 'Ask Pim about the key. She will keep it, and wind you when you run slow.'] },
-    { id: 'h0_plinth', if: 'ch=0 !clue:plinth', tiers: ['Hobb’s whistle came from the nave, north of the vestibule. Go and look at the plinth.'] },
+    { id: 'h0_plinth', if: 'ch=0 !clue:plinth', tiers: ['Something is missing from the nave, and everybody is looking for it.', 'Go north from the vestibule into the nave, and *examine plinth*.'] },
     { id: 'h0_lift', if: 'ch=0 !solved:lift', tiers: ['The sawdust is trampled down here. Footprints would show from above, and the only way up tonight is the freight elevator in the nave.', '*use elevator*, and load the counterweight until the beam rides level.'] },
-    { id: 'h0_look', if: 'ch=0 !clue:footprints', tiers: ['From the gallery, look down at the nave: *examine railing*.'] },
+    { id: 'h0_look', if: 'ch=0 !clue:footprints', tiers: ['You are up in the gallery. Whoever took the Masterpiece left a trail through the sawdust below.', 'Look down at the nave from the railing: *examine railing*.'] },
     { id: 'h0_booth', if: 'ch=0', tiers: ['The footprints went into Vane’s booth, north of the nave. Gather up what’s on the floor there.', 'In Vane’s booth: *examine scraps*.'] },
-    { id: 'any', tiers: ['Look around you, and read your goals in the Notes tab. Everything you’ve learned is on the case board.'] }
+    { id: 'any', tiers: ['Look around you, and read your goals in the Notes tab.', 'Everything you’ve learned is on the case board. Talk to people about it.'] }
   ];
 
   // ================================================================ TRY ANYTHING (story verbs)

@@ -77,6 +77,7 @@
     deadair: { desmond: 'ma', hollis: 'ma', teddy: 'my', winnie: 'fo', vivian: 'fa', pruitt: 'ma' },
     beacon: { hallam: 'mo', jory: 'ma', rook: 'fa', beck: 'mo', dilys: 'fa', amos: 'mo' },
     numbers: { halvard: 'ma', tova: 'fc', dagny: 'fo', eskil: 'mo', edda: 'fa', rune: 'ma' },
+    likeness: { dimity: 'fo', pim: 'fc', tolley: 'mo', isabeau: 'fa', cottle: 'ma', butler: 'ma' },
     practice: { mabel: 'fo', gus: 'ma', biscuit: 'x' }
   };
   // What each kind sounds like: the pitch to look for among the speakers, and

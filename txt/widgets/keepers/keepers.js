@@ -73,7 +73,10 @@
       art: { item: 'fennicklight' }, length: 'About 1–2 hours', level: 3, players: 1, cpu: true },
     { id: 'numbers', file: 'keepers-story-numbers.js', artFile: 'keepers-art-numbers.js', title: 'The Three O’Clock Voice', kicker: 'A numbers station at the edge of the map, 1974',
       blurb: 'Winter, 1974: you are rowed out to Skarth, a gray island at the edge of the map, to relieve the operator of a station whose voice reads numbers into the dark at three every morning. The operator is gone, the islanders are lying, and tonight the voice will read something new.',
-      art: { portrait: 'tova' }, length: 'About 1–2 hours', level: 3, players: 1 }
+      art: { portrait: 'tova' }, length: 'About 1–2 hours', level: 3, players: 1 },
+    { id: 'likeness', file: 'keepers-story-likeness.js', artFile: 'keepers-art-likeness.js', title: 'The Likeness', kicker: 'A night at the Grand Exposition, 1889',
+      blurb: 'Brannock, 1889: on the night before the Grand Exposition of Marvels opens, its most famous exhibit vanishes from a plinth in the Glass Palace, and nobody saw it go. You wake on a bench in the cloakroom, in a gray coat and gloves, with no memory of coming in. The watchman needs all the help he can get.',
+      art: { portrait: 'dimity' }, length: 'About 2–3 hours', level: 4, players: 1 }
   ];
   // The practice case: for two people (an invite link), or one, with Sam (keepers-bot.js) as the
   // partner — played on this device, never touching the network.

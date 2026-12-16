@@ -53,8 +53,8 @@
           floor: { cls: 'Fixture', name: 'chessboard floor', also: 'floor, marble, chessboard, tiles, squares', of: 'marble', size: [1200, 800, 5], kg: 99999, take: false, desc: 'Black and white marble squares, polished like still water. You catch yourself stepping only on the white ones.' },
           notice: { is: 'paper', name: 'notice', also: 'notice, poster, bill, placard', take: false, fixedText: 'It is pasted to the wall.', desc: 'A printed notice: GRAND EXPOSITION OF MARVELS. DOORS OPEN AT SUNRISE, SATURDAY 18TH MAY. THE UNVEILING OF THE MASTERPIECE, BY SIR AMBROSE COTTLE, AT FIVE O’CLOCK PRECISELY.' },
           stair: { is: 'stairs', name: 'service stair', also: 'service stair, stair, stairs, steps down', desc: 'A narrow iron stair in the corner, going down into warm, red-lit dark.' },
-          lamp: { is: 'lamp', name: 'desk lamp', also: 'lamp, desk lamp, green lamp', take: false, fixedText: 'It is Hobb’s, and it is screwed to his desk.', desc: 'A brass lamp with a green shade on the watchman’s desk.' },
-          hatstand: { cls: 'Fixture', name: 'hat stand', also: 'hat stand, hatstand, coat stand', of: 'oak', size: [50, 50, 190], kg: 12, desc: 'A bentwood hat stand with Hobb’s cape and Sir Ambrose’s silk hat on it, side by side, like two men who don’t speak.' }
+          lamp: { is: 'lamp', name: 'desk lamp', also: 'lamp, desk lamp, green lamp', take: false, fixedText: 'It is Tolley’s, and it is screwed to his desk.', desc: 'A brass lamp with a green shade on the watchman’s desk.' },
+          hatstand: { cls: 'Fixture', name: 'hat stand', also: 'hat stand, hatstand, coat stand', of: 'oak', size: [50, 50, 190], kg: 12, desc: 'A bentwood hat stand with Tolley’s cape and Sir Ambrose’s silk hat on it, side by side, like two men who don’t speak.' }
         }
       },
       office: {
@@ -190,7 +190,7 @@
         weather: '@dimity: Fine and clear. It will be a lovely morning for it.',
         knows: {
           pim: '@dimity: Bless her. She’ll be somebody, that one, if they let her.',
-          hobb: '@dimity: He’s a good man who does what he’s told. That’s the trouble with him.',
+          tolley: '@dimity: He’s a good man who does what he’s told. That’s the trouble with him.',
           isabeau: '@dimity: A clever girl, and an angry one. She has the right.',
           cottle: '@dimity: I have nothing to say about Sir Ambrose that a lady ought to say out loud.',
           butler: '@dimity: He’s a sad old thing, really. Only six things to say, and no one to say them to.'
@@ -211,9 +211,9 @@
         smell: 'pencil shavings, oil and currant buns',
         height: 'ten years old, and up to your shoulder in her cap',
         self: '@pim: I’m Pim. I’m going to be an engineer, and build a velocipede that actually flies, and Sir Ambrose can’t have it.',
-        weather: '@pim: Clear. You can see Orion through the roof if you lie on your back. I do.',
+        weather: '@pim: Clear. You can see three stars in a row through the roof, if you lie on your back. I do.',
         knows: {
-          hobb: '@pim: Grandad’s the best grandad. He’s just afraid of things.',
+          tolley: '@pim: Grandad’s the best grandad. He’s just afraid of things.',
           isabeau: '@pim: Miss Lark taught me what a bellows is for. It’s for everything.',
           dimity: '@pim: Mrs. Dimity hums all night. Always the same tune.',
           cottle: '@pim: He smells like a cigar that’s been to a funeral.',
@@ -225,26 +225,26 @@
         },
         react: { thank: '@pim: S’all right.', compliment: 'Pim goes pink and pretends to be very interested in the Velocipede.' }
       },
-      hobb: {
+      tolley: {
         role: 'the night watchman',
         attitude: 0,
         likes: 'bread food',
         dislikes: 'clock',
         smell: 'lamp oil, damp wool and dog',
         height: 'a head taller than you, and broad as a door',
-        self: '@hobb: Twenty years a watchman, miss. Banks, mostly. This is the first time anything’s gone missing on my watch.',
-        weather: '@hobb: Clear, miss. A lovely night for it, if you like nights.',
+        self: '@tolley: Twenty years a watchman, miss. Banks, mostly. This is the first time anything’s gone missing on my watch.',
+        weather: '@tolley: Clear, miss. A lovely night for it, if you like nights.',
         knows: {
-          pim: '@hobb: She’s a good girl. Too clever for me by half.',
-          dimity: '@hobb: Mrs. Dimity makes a good cup of tea. Can’t ask more than that of anybody.',
-          isabeau: '@hobb: Miss Lark doesn’t like Sir Ambrose. Nobody does, miss. But he pays.',
-          cottle: '@hobb: Sir Ambrose pays my wages, miss.',
-          butler: '@hobb: Don’t like it. Never have.'
+          pim: '@tolley: She’s a good girl. Too clever for me by half.',
+          dimity: '@tolley: Mrs. Dimity makes a good cup of tea. Can’t ask more than that of anybody.',
+          isabeau: '@tolley: Miss Lark doesn’t like Sir Ambrose. Nobody does, miss. But he pays.',
+          cottle: '@tolley: Sir Ambrose pays my wages, miss.',
+          butler: '@tolley: Don’t like it. Never have.'
         },
         gift: {
-          w_tea_buns: { say: 'Hobb takes it, and breaks it in two, and gives the bigger half to Sprocket.\n@hobb: Much obliged, miss.', att: 10 }
+          w_tea_buns: { say: 'Tolley takes it, and breaks it in two, and gives the bigger half to Sprocket.\n@tolley: Much obliged, miss.', att: 10 }
         },
-        react: { thank: '@hobb: Just doing my job, miss.', compliment: '@hobb: Get away.' }
+        react: { thank: '@tolley: Just doing my job, miss.', compliment: '@tolley: Get away.' }
       },
       isabeau: {
         role: 'the inventor of the Weather Organ',
@@ -257,7 +257,7 @@
         weather: '@isabeau: Outside? Clear. In here, a light drizzle, clearing by dawn. I can make it snow if you like. I won’t, it upsets the moss.',
         knows: {
           pim: '@isabeau: That child has better hands than I do.',
-          hobb: '@isabeau: Hobb is a kind man in a cruel job.',
+          tolley: '@isabeau: Tolley is a kind man in a cruel job.',
           dimity: '@isabeau: The cleaner? I never notice the cleaner. That’s rather the point of a cleaner, I suppose.',
           cottle: '@isabeau: Don’t get me started on Cottle.',
           butler: '@isabeau: Cottle bought him off a man in Leeds who built him to look after his mother. Now he says good evening to dust sheets.'
@@ -281,10 +281,10 @@
         self: '@cottle: Sir Ambrose Cottle. Banking, foundries, patents. I own the future, miss. I buy it a piece at a time.',
         weather: '@cottle: The weather is fine. Everything is fine. It will be finer still at five o’clock.',
         knows: {
-          hobb: '@cottle: Hobb is paid to look. Let him look.',
+          tolley: '@cottle: Tolley is paid to look. Let him look.',
           isabeau: '@cottle: Miss Lark should be grateful. Most people in her position are.',
           dimity: '@cottle: Who?',
-          pim: '@cottle: The boy? Hobb’s boy?',
+          pim: '@cottle: The boy? Tolley’s boy?',
           butler: '@cottle: A good investment. He never asks for a holiday.'
         },
         react: { thank: '@cottle: Hm.', compliment: '@cottle: Naturally.' }
@@ -301,7 +301,7 @@
         knows: {
           cottle: '@butler: I AM THE PROPERTY OF SIR AMBROSE COTTLE.',
           pim: '@butler: THE SMALL ONE OILS MY KNEES. I HAVE NO WORD FOR WHAT SHE IS TO ME.',
-          hobb: '@butler: THE WATCHMAN SAYS GOOD NIGHT TO ME. NOBODY ELSE DOES.'
+          tolley: '@butler: THE WATCHMAN SAYS GOOD NIGHT TO ME. NOBODY ELSE DOES.'
         },
         gift: {
           w_booth_oilcan: { say: 'The Steam Butler takes the oil can on its salver, and its eyes glow a little brighter.\n@butler: THANK YOU, COUSIN.', att: 15 }
@@ -317,7 +317,7 @@
         by: {
           pim: '@pim: Four hundred machines! I’ve seen all of them. Some twice.',
           isabeau: '@isabeau: Four hundred marvels, and half of them Cottle’s. The other half will be, by Christmas.',
-          hobb: '@hobb: Doors open at five, miss, and not a minute before.',
+          tolley: '@tolley: Doors open at five, miss, and not a minute before.',
           dimity: '@dimity: All those clever things. And somebody has to dust every one of them.'
         } },
       brannock: { nouns: 'brannock, the city, city, town',
@@ -326,7 +326,31 @@
         say: '@{who}: The Ironbridge Consortium? Foundries and guns. I wouldn’t know more than that.',
         by: {
           isabeau: '@isabeau: Ironbridge makes guns, and the engines that pull the guns, and lately, I hear, the men to fire them, out of brass. You can guess why they want you.'
-        } }
+        } },
+      palace: { nouns: 'palace, glass palace, the palace, the glass palace, building, glass house',
+        say: '@{who}: The Glass Palace. Ninety thousand panes of glass, and every one of them leaks when it rains.',
+        by: {
+          tolley: '@tolley: Ninety thousand panes, miss, and I hear every one of them creak. Thirty years I’ve walked it. It still makes my neck go cold at night.',
+          cottle: '@cottle: My Palace. I built it, I own it, and tomorrow the whole country walks through it and pays a shilling to do so.',
+          pim: '@pim: It’s the biggest room in the world. Grandad says that isn’t true, but nobody’s shown me a bigger one.',
+          isabeau: '@isabeau: A greenhouse for marvels. Cottle grows money in it.',
+          dimity: '@dimity: Ninety thousand panes, and I’ve dusted every one I can reach.'
+        } },
+      thinking_engine: { nouns: 'thinking engine, the engine, engine, calculating engine',
+        say: '@{who}: The Thinking Engine. Feed it a card with a question on it, and it tells you where anybody is. People say it’s never wrong.',
+        by: {
+          pim: '@pim: It knows where everybody in the Palace is, from the doors and the floor plates and the gas meters. You punch a name on a card, A is one and B is two, and it prints where they are.',
+          isabeau: '@isabeau: Cottle had it built to keep an eye on his own exhibitors. It counts footsteps. Ask it the right question, on the right card, and it will tell you.'
+        } },
+      antwerp: { nouns: 'antwerp, the widow, widow, belgium',
+        say: '@{who}: Antwerp? Over the water. Diamonds, and widows who sell them too cheap.',
+        by: { isabeau: '@isabeau: The lens belonged to a lens-grinder’s widow in Antwerp. Cottle paid her a tenth of what it was worth, and she has been writing to the newspapers ever since. Nobody prints the letters.' } },
+      bank: { nouns: 'bank, brannock and counties, counties, the bank, draft, money',
+        say: '@{who}: The Brannock and Counties Bank. Solid as a safe, and about as friendly.',
+        by: { isabeau: '@isabeau: My bank. They’ll pay that draft to whoever holds it, no questions. That’s rather the point of it.' } },
+      leeds: { nouns: 'leeds, the north, man in leeds',
+        say: '@{who}: Leeds? A long way north. Wool, and rain.',
+        by: { isabeau: '@isabeau: The Steam Butler was built in Leeds by a man who wanted somebody to look after his mother when he was at the mill. She died, he went bankrupt, and Cottle bought the Butler for scrap.' } }
     },
 
     // ------------------------------------------------------------------ the story’s own things

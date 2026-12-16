@@ -2307,6 +2307,8 @@
       } else ev.o2 = strip(res2.o);
       if (prep) ev.prep = prep;
     }
+    // a word only the story knows (its own verbs: breathe, curtsy), said on its own
+    if (!verb && !ev.o && !rest && game.story.verbs && game.story.verbs[v]) return { ev: { type: 'act', v: v, text: raw } };
     if (!verb && !ev.o) return { error: 'I don’t know how to “' + raw + '”.', unknownVerb: true };
     if (v === 'give' && ev.o && ev.o2 && (ev.o.t === 'npc' || ev.o.t === 'partner') && ev.o2.t === 'item') { var tmp = ev.o; ev.o = ev.o2; ev.o2 = tmp; }
     if (v === 'talk' && ev.o && ev.o.t !== 'npc' && ev.o.t !== 'partner') return { error: 'You can’t talk to that.' };
