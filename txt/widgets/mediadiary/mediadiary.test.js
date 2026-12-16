@@ -618,5 +618,13 @@ section('bulk lookup: kind and match', function () {
   eq(Net.tvSearch(FX.tvSearch)[0].w, 0, 'show weight read (absent in fixture)');
 });
 
+section('genres', function () {
+  var ts = [{ g: ['Drama', 'Thriller'] }, { g: ['drama'] }, { g: ['Comedy', 'Drama', 'DRAMA'] }, {}, null];
+  eq(M.genreCounts(ts), [['Drama', 3], ['Comedy', 1], ['Thriller', 1]], 'counted once per title, case folded, ties by name');
+  ok(M.hasGenre({ g: ['Science fiction'] }, 'science-fiction'), 'genre match folds punctuation');
+  ok(!M.hasGenre({ g: ['Drama'] }, 'Comedy'), 'other genre');
+  ok(M.hasGenre({}, ''), 'no filter keeps everything');
+});
+
 if (fails) { console.error('mediadiary: ' + fails + ' of ' + checks + ' checks FAILED'); process.exit(1); }
 console.log('mediadiary: ok — ' + checks + ' checks');
