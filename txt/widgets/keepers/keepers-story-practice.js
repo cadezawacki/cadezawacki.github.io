@@ -156,6 +156,10 @@
   // ================================================================ FEATURES
   // A gentle reply for taking furniture, that also says what to do now.
   function stay(text) { return [{ say: text }]; }
+  var WOOL = [
+    { if: 'solved:wool', say: 'It’s all untangled. Mabel will never know, unless Biscuit tells her.' },
+    { do: 'puzzle:wool', say: 'You kneel down by the basket and start on the wool, one strand at a time.' }
+  ];
   var DRESSER_PUSH = [
     { if: 'dresser_moved', say: 'It’s back where it belongs. Leave it there, or Mabel will have words.' },
     { if: 'ch<3', say: 'You lean on the dresser. It weighs about as much as a piano and has no intention of going anywhere. (Why would you want it to?)' },
@@ -176,6 +180,14 @@
   }
   S.features = {
     // front office
+    knitting: {
+      room: 'front', name: 'knitting basket', nouns: 'knitting basket, basket, knitting, wool, yarn, strands, needles, knitting needles', chipLabel: 'Look at the knitting', chipCmd: 'examine knitting',
+      desc: [
+        { if: 'solved:wool', say: 'Mabel’s knitting basket, back by the radiator where it belongs: five balls of wool wound tidy, and a half-made scarf in green stripes with the needles through it.' },
+        { do: 'puzzle:wool', say: 'Mabel’s knitting basket lies on its side by the radiator. Somebody with four legs has been through it: wool in every color runs every which way between the pins on her corkboard, crossed and recrossed in a cat’s cradle that would make a cat weep.' }
+      ],
+      verbs: { untangle: WOOL, open: WOOL, search: WOOL, take: WOOL, use: WOOL, pull: WOOL, tie: WOOL }
+    },
     counter: { room: 'front', name: 'counter', nouns: 'counter, long counter', chip: false, desc: 'A long wooden counter, worn pale where forty years of elbows have leaned on it.', verbs: { take: stay('The counter is staying put. (You can *take* small things — like the umbrella.)') } },
     desk: {
       room: 'front', name: 'desk', nouns: 'desk, mabels desk, big desk, lamp, green lamp', chip: false,
@@ -358,6 +370,17 @@
   // ================================================================ PUZZLE (a tiny one — no sound needed)
   var DIGITS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
   S.puzzles = {
+    // Biscuit has been in the knitting: an extra, for anyone who wants one
+    wool: {
+      title: 'Mabel’s knitting',
+      spec: {
+        kind: 'tangle', title: 'Mabel’s knitting', doneText: 'Untangled', prompt: 'Wool in every color, crossed and recrossed. Drag the pins about until no strand crosses another.',
+        pins: [[50, 12], [88, 45], [70, 88], [30, 88], [12, 45], [50, 54]],
+        strings: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 0], [5, 0], [5, 2], [5, 3]]
+      },
+      hints: ['Every place where two strands cross is a knot. Move one pin at a time, and watch the knots go.', 'Find the pin with the most strands and bring it into the middle; the others go round the outside.', 'Lay the pins out like a wheel: one in the middle with three strands, and the five others in a ring around it.'],
+      solve: { do: 'clue:wool', say: 'The last strand comes free, and the knitting is knitting again: five balls of wool wound back on themselves, and a half-made scarf in green stripes. There’s sand-colored dog hair all through it, and not one grain of lemon sugar.' }
+    },
     cupboard: {
       title: 'The cold cupboard',
       spec: { kind: 'dials', title: 'The cold cupboard', prompt: 'A brass lock with three number wheels. Gus changed the code tonight — and Gus writes everything down. Turn the wheels until the lock gives.', wheels: [DIGITS, DIGITS, DIGITS], answer: ['3', '1', '4'] },
@@ -381,6 +404,7 @@
     warning: { title: 'The last warning', kind: 'word', text: 'Biscuit is on his last warning with Mabel, since the Christmas ham. Once more, and he sleeps in the yard.' },
     gus_admits: { title: '“Somewhere safe”', kind: 'word', text: 'Gus: “I moved it. Somewhere safe. I’ll not get anybody into trouble.”' },
     dresser: { title: 'The dresser', kind: 'thing', text: 'The kitchenette dresser had been shoved across the door of the cold cupboard.' },
+    wool: { title: 'Dog hair in the wool', kind: 'thing', nouns: 'wool, knitting, dog hair', text: 'Mabel’s knitting basket, turned over in the front office: sand-colored dog hair all through the wool, and not one grain of lemon sugar.' },
     cake_found: { title: 'The cake', kind: 'thing', icon: 'cake', text: 'In the cold cupboard: the cake, whole and untouched. A note: SAFE FROM BISCUIT. AND BISCUIT SAFE FROM THE YARD. — G.' }
   };
 

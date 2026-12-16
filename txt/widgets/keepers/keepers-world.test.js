@@ -183,15 +183,15 @@ s.ev('B', { type: 'join', name: 'Pip' });
   ok(say(s, 'smell the blotter').every(function (m) { return !m.vo; }), 'what the other senses make of it only answers you');
   (function () {
     var KV = require('./keepers-voice.js'), lamp = say(s, 'examine lamp').filter(function (m) { return m.k === 'narr'; })[0], ps = lamp ? KV.piecesOf(lamp, s.g.story.npcs) : [];
-    ok(lamp && lamp.vo === 'exam' && ps.length >= 2 && /lit\.$/.test(ps[ps.length - 1].text) && ps.map(function (p) { return p.text; }).join(' ') === lamp.text, 'the thing as it always is, then how it is just now, each read on its own: ' + JSON.stringify(ps));
+    ok(lamp && lamp.vo === 'exam' && ps.length >= 2 && ps.some(function (p) { return /^It is not lit\.$/.test(p.text); }) && ps.map(function (p) { return p.text; }).join(' ') === lamp.text, 'the thing as it always is, then how it is just now, each read on its own: ' + JSON.stringify(ps));
   })();
 })();
 
 // ------------------------------------------------------------------ 4. weight, size and carrying
 (function () {
-  ok(/light as a letter|light in the hand|weight/.test(txt(say(s, 'weigh blotter'))), 'weighed in the hand');
+  ok(/You try the blotter on the scales: .*(ounces?|pounds?)/.test(txt(say(s, 'weigh blotter'))), 'scales on the desk weigh it, with no picking them up');
   ok(/By eye/.test(txt(say(s, 'measure the blotter'))), 'measured by eye');
-  ok(/how heavy/.test('how heavy') && /heft|weigh/i.test(txt(say(s, 'how heavy is the lamp'))), '"how heavy is" is weigh');
+  ok(/how heavy/.test('how heavy') && /heft|weigh|on the scales/i.test(txt(say(s, 'how heavy is the lamp'))), '"how heavy is" is weigh');
   say(s, 'open drawer');
   ok(/In the desk drawer: .*pencil.*ruler|ruler.*pencil/.test(txt(say(s, 'look in drawer'))), 'a drawer opens and shows what is in it');
   say(s, 'take ruler');
@@ -386,9 +386,11 @@ s.ev('B', { type: 'join', name: 'Pip' });
   v = s5.g.view('A').world;
   ok(v.terrain === 'garden' && v.weather.open === true, 'outdoors');
   ok(/wet|rain|drizzle/i.test(txt(say(s5, 'examine sky'))), 'the sky is there to look at');
+  var spade = s5.g.state.items.w_garden_spade; s5.g.state.items.w_garden_spade = null;
   ok(/scrape at the soil/.test(txt(say(s5, 'dig'))), 'digging wants a spade');
-  say(s5, 'take spade');
-  ok(/rings on a tin/.test(txt(say(s5, 'dig'))) && s5.g.state.items.w_garden_tin === 'room:garden', 'and with one, the garden gives something up');
+  s5.g.state.items.w_garden_spade = spade;
+  ok(/You heft the spade/.test(txt(say(s5, 'weigh spade'))), 'with no scales to hand, weighed in the hand');
+  ok(/rings on a tin/.test(txt(say(s5, 'dig'))) && s5.g.state.items.w_garden_tin === 'room:garden' && s5.g.state.items.w_garden_spade === 'room:garden', 'and with one lying there, the garden gives something up (no need to pick it up)');
   ok(/dug here already/.test(txt(say(s5, 'dig in the ground'))), 'once');
   ok(/too far off/.test(txt(say(s5, 'touch the hills'))), 'far things are far');
   ok(/rooted/.test(txt(say(s5, 'take tree'))), 'a tree stays');

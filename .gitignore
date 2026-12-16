@@ -1,2 +1,5 @@
 # Claude Code harness state (agent worktrees, local session data)
 .claude/
+
+# Python bytecode from the tools
+__pycache__/
