@@ -536,6 +536,18 @@ button.mdy-tag { cursor: pointer; touch-action: manipulation; }
 
 @keyframes mdy-up { from { transform: translateY(24px); opacity: 0.4; } to { transform: none; opacity: 1; } }
 @keyframes mdy-fade { from { opacity: 0; } to { opacity: 1; } }
+.mdy-bkta { min-height: 168px; }
+.mdy-bkl { border: 1px solid var(--border); border-radius: var(--radius-md, 6px); overflow: hidden; }
+.mdy-bkr { display: flex; align-items: center; gap: 10px; padding: 6px 4px 6px 8px; min-width: 0; }
+.mdy-bkr + .mdy-bkr { border-top: 1px solid var(--border); }
+.mdy-bkr .mdy-rm .mdy-by { color: var(--text-faint); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mdy-bkr .mdy-rm .mdy-by.mdy-bkwarn { color: var(--ws-amber-fg, #b45309); }
+.mdy-bkc { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; margin-top: 2px; }
+.mdy-bkalt { min-width: 0; flex: 1 1 140px; }
+.mdy-bkalt select { height: 22px; font-size: 11px; width: 100%; max-width: 260px; }
+.mdy-bkwait { animation: mdy-pulse 1.2s ease-in-out infinite; }
+.mdy-bkr.off { padding-top: 4px; padding-bottom: 4px; }
+.mdy-bkr.off .mdy-bkq { flex: 1 1 auto; min-width: 0; font-size: 12px; color: var(--text-faint); text-decoration: line-through; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @keyframes mdy-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
 @keyframes mdy-flash { from { background: var(--accent-bg, var(--surface-2)); } to { background: transparent; } }
 @media (prefers-reduced-motion: reduce) {
