@@ -338,8 +338,8 @@
     // opening, closing, folding and the like put it in one, or back as it always is. Its picture follows.
     reform(c, v, own) {
       const fs = words(this.o.forms), raw = c.raw, opening = v === 'open' || (v === 'fold' && /^unfold\b/.test(raw));
-      const want = v === 'open' ? (/^unwrap\b/.test(raw) ? ['unwrapped', 'open'] : /^uncap\b/.test(raw) ? [] : /^extend\b/.test(raw) ? ['extended', 'open', 'unfolded'] : /^uncoil\b/.test(raw) ? ['uncoiled']
-        : /^unroll\b/.test(raw) ? ['unrolled', 'open', 'unfolded'] : /^uncover\b/.test(raw) ? ['uncovered'] : /^untie\b/.test(raw) ? ['untied', 'open'] : ['open', 'unfolded', 'extended', 'unwrapped', 'uncoiled', 'unrolled', 'uncovered', 'untied'])
+      const want = v === 'open' ? (/^unwrap\b/.test(raw) ? ['unwrapped', 'open'] : /^uncap\b/.test(raw) ? [] : /^extend\b/.test(raw) ? ['extended', 'open', 'unfolded'] : /^uncoil\b/.test(raw) ? ['uncoiled', 'unwound'] : /^unwind\b/.test(raw) ? ['unwound', 'uncoiled']
+        : /^unroll\b/.test(raw) ? ['unrolled', 'open', 'unfolded'] : /^uncover\b/.test(raw) ? ['uncovered'] : /^untie\b/.test(raw) ? ['untied', 'open'] : ['open', 'unfolded', 'extended', 'unwrapped', 'uncoiled', 'unwound', 'unrolled', 'uncovered', 'untied'])
         : v === 'fold' ? (opening ? ['unfolded', 'open', 'extended'] : ['folded', 'closed', 'collapsed'])
         : /^(re)?cap\b/.test(raw) ? ['capped'] : /^collapse\b/.test(raw) ? ['collapsed', 'closed', 'folded'] : ['closed', 'folded', 'collapsed', 'capped'];
       const now = this.state(c.S, 'form') || null, other = opening ? SHUT : OPENED;
@@ -381,8 +381,8 @@
     do(c, v) {
       const own = this.o.verbs && this.o.verbs[v];
       this.pic(c, v);
-      // tying up what was untied is closing it again
-      const shape = v === 'tie' && this.state(c.S, 'form') === 'untied' ? 'close' : v;
+      // tying up what was untied (or winding up what was unwound) is closing it again
+      const fm = this.state(c.S, 'form'), shape = (v === 'tie' && fm === 'untied') || (v === 'wind' && fm === 'unwound') ? 'close' : v;
       if (this.o.forms && (shape === 'open' || shape === 'close' || shape === 'fold')) { const r = this.reform(c, shape, own); if (r != null) return r; }
       if (v === 'pull' && /^stretch\b/.test(c.raw)) this.show(c, ['stretched']);
       if (own != null) {
@@ -397,13 +397,14 @@
   // (and undoing it) is called: to you, and to whoever watches
   // words too small to be a thing found (see v_search)
   const SMALL = { the: 1, and: 1, but: 1, for: 1, with: 1, from: 1, that: 1, this: 1, there: 1, they: 1, them: 1, then: 1, than: 1, his: 1, her: 1, hers: 1, its: 1, their: 1, says: 1, said: 1, only: 1, one: 1, two: 1, three: 1, four: 1, some: 1, all: 1, nothing: 1, else: 1, inside: 1, into: 1, under: 1, over: 1, out: 1, not: 1, has: 1, have: 1, was: 1, were: 1, are: 1, you: 1, your: 1, who: 1, what: 1, which: 1, very: 1, more: 1, much: 1, been: 1, later: 1 };
-  const OPENED = ['open', 'unfolded', 'extended', 'unwrapped', 'uncoiled', 'unrolled', 'uncovered', 'untied'], SHUT = ['closed', 'folded', 'collapsed', 'capped'];
-  const FORM_SAID = { open: 'open', unfolded: 'unfolded', extended: 'drawn out', unwrapped: 'unwrapped', uncoiled: 'uncoiled', unrolled: 'unrolled', uncovered: 'uncovered', untied: 'untied', closed: 'shut', folded: 'folded up', collapsed: 'closed up', capped: 'capped' };
-  const FORM_DO = { open: ['open', 'opens'], unfolded: ['unfold', 'unfolds'], extended: ['draw out', 'draws out'], unwrapped: ['unwrap', 'unwraps'], uncoiled: ['uncoil', 'uncoils'], unrolled: ['unroll', 'unrolls'], uncovered: ['uncover', 'uncovers'], untied: ['untie', 'unties'], closed: ['close', 'closes'], folded: ['fold up', 'folds up'], collapsed: ['close up', 'closes up'], capped: ['put the cap on', 'puts the cap on'] };
-  const FORM_UNDO = { open: ['close', 'closes'], unfolded: ['fold up', 'folds up'], extended: ['wind in', 'winds in'], unwrapped: ['wrap up', 'wraps up'], uncoiled: ['coil up', 'coils up'], unrolled: ['roll up', 'rolls up'], uncovered: ['cover', 'covers'], untied: ['tie up', 'ties up'], closed: ['open', 'opens'], folded: ['unfold', 'unfolds'], collapsed: ['draw out', 'draws out'], capped: ['take the cap off', 'takes the cap off'] };
+  const OPENED = ['open', 'unfolded', 'extended', 'unwrapped', 'uncoiled', 'unwound', 'unrolled', 'uncovered', 'untied'], SHUT = ['closed', 'folded', 'collapsed', 'capped'];
+  const FORM_SAID = { open: 'open', unfolded: 'unfolded', extended: 'drawn out', unwrapped: 'unwrapped', uncoiled: 'uncoiled', unwound: 'unwound', unrolled: 'unrolled', uncovered: 'uncovered', untied: 'untied', closed: 'shut', folded: 'folded up', collapsed: 'closed up', capped: 'capped' };
+  const FORM_DO = { open: ['open', 'opens'], unfolded: ['unfold', 'unfolds'], extended: ['draw out', 'draws out'], unwrapped: ['unwrap', 'unwraps'], uncoiled: ['uncoil', 'uncoils'], unwound: ['unwind', 'unwinds'], unrolled: ['unroll', 'unrolls'], uncovered: ['uncover', 'uncovers'], untied: ['untie', 'unties'], closed: ['close', 'closes'], folded: ['fold up', 'folds up'], collapsed: ['close up', 'closes up'], capped: ['put the cap on', 'puts the cap on'] };
+  const FORM_UNDO = { open: ['close', 'closes'], unfolded: ['fold up', 'folds up'], extended: ['wind in', 'winds in'], unwrapped: ['wrap up', 'wraps up'], uncoiled: ['coil up', 'coils up'], unwound: ['wind up', 'winds up'], unrolled: ['roll up', 'rolls up'], uncovered: ['cover', 'covers'], untied: ['tie up', 'ties up'], closed: ['open', 'opens'], folded: ['unfold', 'unfolds'], collapsed: ['draw out', 'draws out'], capped: ['take the cap off', 'takes the cap off'] };
   // asked in so many words (roll up, unroll, coil, uncoil): said back the same way, whatever the shape is called
   const ASKED = [[/^unroll\b/, ['unroll', 'unrolls'], 'unrolled'], [/^roll\b/, ['roll up', 'rolls up'], 'rolled up'],
     [/^uncoil\b/, ['uncoil', 'uncoils'], 'uncoiled'], [/^coil\b/, ['coil up', 'coils up'], 'coiled up'],
+    [/^unwind\b/, ['unwind', 'unwinds'], 'unwound'], [/^wind\b/, ['wind up', 'winds up'], 'wound up'],
     [/^untie\b/, ['untie', 'unties'], 'untied'], [/^(tie|bind|lash|knot)\b/, ['tie up', 'ties up'], 'tied up'],
     [/^uncover\b/, ['uncover', 'uncovers'], 'uncovered'], [/^cover\b/, ['cover', 'covers'], 'covered']];
   const USES = { measure: 'measuring things', weigh: 'weighing things', magnify: 'looking closely', light: 'making a light', north: 'finding north', cut: 'cutting', write: 'writing', dig: 'digging', tie: 'tying things', time: 'telling the time', far: 'seeing far-off things', dry: 'keeping the rain off', warmth: 'telling how cold it is' };

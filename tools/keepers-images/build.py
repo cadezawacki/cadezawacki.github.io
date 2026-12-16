@@ -10,7 +10,7 @@ name alone (ida-graphic.png). A thing may also come in other views or states, na
 for the thing and what it shows: <name>_single (one of a group), _single_<part> (one part of
 it: _single_ticket), _inside, _back, _free or _upright (off its hook or out of its stand),
 _open (or _open_<which>), _closed, _empty, _partial, _full, _lit (or _on), _unlit or _off, _spent, _folded, _unfolded,
-_collapsed, _extended, _capped, _stretched, _unwrapped, _uncoiled, _unrolled, _uncovered, _untied, _tilted
+_collapsed, _extended, _capped, _stretched, _unwrapped, _uncoiled, _unwound, _unrolled, _uncovered, _untied, _tilted
 (scales with something on them), _spinning, _erased, _bare, _inked, _inside_<part> and <part>_back; the
 game shows each when it fits. It is cropped to its shape, scaled to the size
 the game shows it at, and saved as WebP under txt/widgets/keepers/img/, and
@@ -37,7 +37,7 @@ NAME = re.compile(r'^([a-z]+/(?:[a-z]+/)?[a-z0-9_-]+)\.png — ', re.M)
 WHEN = re.compile(r'^([a-z]+/scenes/[a-z0-9_-]+)\.png — when: ([^—\n]+?) — ', re.M)
 INPUT = ('.png', '.jpg', '.jpeg', '.webp')
 # another view of a listed thing, or the thing in another state: <name>_<variant>
-VARIANT = re.compile(r'^(?:single(?:_[a-z]+)*|inside(?:_[a-z]+)*|[a-z]+_back|back|free|upright|open(?:_[a-z]+)?|closed|empty|partial|full|lit|on|unlit|off|spent|folded|unfolded|collapsed|extended|capped|stretched|unwrapped|uncoiled|unrolled|uncovered|untied|tilted|spinning|erased|bare|inked)$')
+VARIANT = re.compile(r'^(?:single(?:_[a-z]+)*|inside(?:_[a-z]+)*|[a-z]+_back|back|free|upright|open(?:_[a-z]+)?|closed|empty|partial|full|lit|on|unlit|off|spent|folded|unfolded|collapsed|extended|capped|stretched|unwrapped|uncoiled|unwound|unrolled|uncovered|untied|tilted|spinning|erased|bare|inked)$')
 
 # the size each kind is kept at: about twice the largest the game shows it
 SIZE = {
