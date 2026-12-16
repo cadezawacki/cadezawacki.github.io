@@ -2451,11 +2451,23 @@
     // (drop, give, use, eat …) keeps the order it has.
     var mine = function (c) { return c.far ? 2 : c.t === 'item' && S.items[c.id] === pl ? 1 : 0; };
     if (!HANDY[v] && !IN_HAND[v]) sc = sc.map(function (c, i) { return { c: c, i: i }; }).sort(function (a, b) { return mine(a.c) - mine(b.c) || a.i - b.i; }).map(function (x) { return x.c; });
+    // where a thing is, for the game to tint it by: 'mine' (on you, bags and all), 'theirs' (your partner's), 'here'
+    var whose = function (c) {
+      if (c.t !== 'item') return null;
+      var at = S.items[c.id];
+      if (at === pl || (W && typeof at === 'string' && at.indexOf('in:') === 0 && W.reach(S, pl, c.id) === 'me')) return 'mine';
+      return at === OTHER[pl] ? 'theirs' : 'here';
+    };
+    var W = game.world;
     sc.filter(want).forEach(function (c) {
       var lab = c.label.toLowerCase();
       // The furniture of the world is offered once you start to name it, not before.
       if (c.w && !partial && !(c.t === 'item' && !game.world.isScenery(S, c.id))) return;
-      if (!partial || lab.indexOf(partial) === 0 || lab.split(' ').some(function (w) { return w.indexOf(partial) === 0; })) add(c.label, prefix + lab + (((v === 'give' || v === 'show') && !lastPrep) ? (v === 'give' ? ' to ' : ' to ') : (v === 'use' || v === 'put' || v === 'combine') && !lastPrep ? ' ' : ''), c.t);
+      if (!partial || lab.indexOf(partial) === 0 || lab.split(' ').some(function (w) { return w.indexOf(partial) === 0; })) {
+        var n0 = out.length;
+        add(c.label, prefix + lab + (((v === 'give' || v === 'show') && !lastPrep) ? (v === 'give' ? ' to ' : ' to ') : (v === 'use' || v === 'put' || v === 'combine') && !lastPrep ? ' ' : ''), c.t);
+        if (out.length > n0 && whose(c)) out[n0].at = whose(c);
+      }
     });
     if ((v === 'use' || v === 'put' || v === 'combine' || v === 'unlock') && restWords.length && !lastPrep && !partial) {
       ['on', 'in', 'with'].forEach(function (p) { add(p, prefix + p + ' ', 'prep'); });

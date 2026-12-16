@@ -8,7 +8,7 @@ html.kp-open, html.kp-open body { overflow: hidden; overscroll-behavior: none; }
   --kp-line: #e2e8e5; --kp-line-strong: #d3dbd7;
   --kp-ink: #1b2522; --kp-text: #3a4743; --kp-muted: #718079; --kp-faint: #93a09a;
   --kp-accent: #288672; --kp-accent-2: #38a08a; --kp-accent-tint: #e2f3ec; --kp-accent-line: #c7e7dd; --kp-accent-50: #f0f9f5; --kp-on-accent: #fff;
-  --kp-pos: #5db562; --kp-pos-ink: #2b7a34; --kp-pos-tint: #e3f3e1;
+  --kp-pos: #5db562; --kp-pos-ink: #2b7a34; --kp-pos-tint: #e3f3e1; --kp-pos-line: #bfe0bb;
   --kp-neg: #df6b6b; --kp-neg-ink: #b23a3a; --kp-neg-tint: #fde5e5; --kp-neg-line: #f2bcbc;
   --kp-warn: #ef9f45; --kp-caut-tint: #fff7d2; --kp-caut-ink: #86690a; --kp-caut-line: #eedf9e;
   --kp-info-tint: #e7eefc; --kp-info-ink: #2d58bb; --kp-info-line: #c2d2f5;
@@ -34,7 +34,7 @@ html.kp-open, html.kp-open body { overflow: hidden; overscroll-behavior: none; }
   --kp-line: #2d3b37; --kp-line-strong: #3a4a45;
   --kp-ink: #eaf2ef; --kp-text: #cbd8d3; --kp-muted: #8fa39b; --kp-faint: #6c8079;
   --kp-accent: #5cc2a6; --kp-accent-2: #74d1b6; --kp-accent-tint: #1c3a33; --kp-accent-line: #2b5248; --kp-accent-50: #1a2f2a; --kp-on-accent: #0e1513;
-  --kp-pos: #6cc472; --kp-pos-ink: #8fd795; --kp-pos-tint: #1e3320;
+  --kp-pos: #6cc472; --kp-pos-ink: #8fd795; --kp-pos-tint: #1e3320; --kp-pos-line: #355c38;
   --kp-neg: #e87878; --kp-neg-ink: #f0a0a0; --kp-neg-tint: #3a2222; --kp-neg-line: #5a3030;
   --kp-caut-tint: #33301c; --kp-caut-ink: #e6cf73; --kp-caut-line: #57502a;
   --kp-info-tint: #1e2840; --kp-info-ink: #9db7f0; --kp-info-line: #34446a;
@@ -360,6 +360,9 @@ html.kp-open, html.kp-open body { overflow: hidden; overscroll-behavior: none; }
 /* a thing at a moment (the inside of the tin, the last of the tea): small, on its own shadow */
 .kp-pic.is-thing { margin: 6px 0 2px; }
 .kp-pic.is-thing img { width: 88px; height: 88px; object-fit: contain; border-radius: 0; box-shadow: none; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .22)); }
+/* a thing looked at closely: its picture under what is said of it */
+.kp-pic.is-look img { width: 120px; height: 120px; }
+.kp-pic.is-look:empty { display: none; }
 .kp-npc-h { display: flex; align-items: center; min-height: 18px; }
 .kp-npc-h .kp-say { margin: -5px 0 -5px 2px; width: 24px; height: 24px; }
 .kp-echo .kp-say { margin: -6px 0 -5px 2px; width: 24px; height: 24px; opacity: 1; color: var(--kp-faint); }
@@ -462,7 +465,7 @@ html.kp-open, html.kp-open body { overflow: hidden; overscroll-behavior: none; }
 .kp-chip.is-topic { background: var(--kp-info-tint); border-color: var(--kp-info-line); color: var(--kp-info-ink); }
 .kp-chip.is-topic-old { color: var(--kp-muted); }
 .kp-chip.is-hint { color: var(--kp-muted); border-style: dashed; }
-.kp-hands-chip { display: inline-flex; align-items: center; gap: 6px; max-width: 260px; background: var(--kp-surface-2); color: var(--kp-ink); padding: 0 12px 0 10px; }
+.kp-hands-chip { display: inline-flex; align-items: center; gap: 6px; max-width: 260px; background: var(--kp-pos-tint); border-color: var(--kp-pos-line); color: var(--kp-pos-ink); padding: 0 12px 0 10px; }
 .kp-hands-chip span { overflow: hidden; text-overflow: ellipsis; }
 .kp-hands-chip svg { flex: 0 0 auto; opacity: .75; }
 .kp-hands-chip.is-full { border-color: var(--kp-caut-line); background: var(--kp-caut-tint); color: var(--kp-caut-ink); }
@@ -485,6 +488,8 @@ html.kp-open, html.kp-open body { overflow: hidden; overscroll-behavior: none; }
 .kp-sg span:first-child { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .kp-sg:hover, .kp-sg.is-on { background: var(--kp-accent-50); box-shadow: inset 2px 0 0 var(--kp-accent-2); }
 .kp-sg-k { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--kp-faint); }
+.kp-sg.is-here .kp-sg-k { color: var(--kp-caut-ink); }
+.kp-sg.is-mine .kp-sg-k { color: var(--kp-pos-ink); }
 
 .kp-toasts { position: absolute; left: 0; right: 0; top: calc(58px + env(safe-area-inset-top, 0px)); z-index: 20; display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; padding: 0 12px; }
 .kp-toast { pointer-events: auto; max-width: 460px; width: 100%; box-shadow: var(--kp-shadow); border-radius: 10px; animation: kp-drop .25s ease-out; transition: opacity .3s, transform .3s; }
@@ -763,6 +768,14 @@ html.kp-open, html.kp-open body { overflow: hidden; overscroll-behavior: none; }
   background: var(--kp-accent-50); color: var(--kp-ink); font-size: 13px; font-weight: 500; white-space: nowrap; box-shadow: none;
 }
 .kp-game:not(.is-wide) .kp-sg span:first-child { overflow: visible; }
+/* tinted like the actions: a thing here (yellow, as "Take"), a thing of yours (green), your partner's (plain); people, topics */
+.kp-game:not(.is-wide) .kp-sg.is-here { background: var(--kp-caut-tint); border-color: var(--kp-caut-line); color: var(--kp-caut-ink); }
+.kp-game:not(.is-wide) .kp-sg.is-mine { background: var(--kp-pos-tint); border-color: var(--kp-pos-line); color: var(--kp-pos-ink); }
+.kp-game:not(.is-wide) .kp-sg.is-theirs { background: var(--kp-surface-2); border-color: var(--kp-line); border-style: dashed; color: var(--kp-muted); }
+.kp-game:not(.is-wide) .kp-sg.is-npc, .kp-game:not(.is-wide) .kp-sg.is-partner { background: var(--kp-vio-tint); border-color: var(--kp-vio-line); color: var(--kp-vio-ink); }
+.kp-game:not(.is-wide) .kp-sg.is-topic { background: var(--kp-info-tint); border-color: var(--kp-info-line); color: var(--kp-info-ink); }
+.kp-game:not(.is-wide) .kp-sg.is-feat { background: var(--kp-surface-2); border-color: var(--kp-line); }
+.kp-game:not(.is-wide) .kp-sg.is-on { box-shadow: 0 0 0 2px var(--kp-accent-2); }
 .kp-game:not(.is-wide) .kp-sg-k { display: none; }
 
 /* something said: a passing note over the story (the words themselves are kept in Chat) */

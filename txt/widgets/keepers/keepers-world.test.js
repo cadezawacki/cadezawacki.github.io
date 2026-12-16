@@ -295,6 +295,8 @@ s.ev('B', { type: 'join', name: 'Pip' });
   var sg = s2.g.suggest('A', 'take b');
   ok(sg.some(function (x) { return /books/.test(x.insert); }), 'the world is completed once you start to name it');
   ok(!s2.g.suggest('A', 'examine ').some(function (x) { return /walls|ceiling/.test(x.insert); }), 'and not before');
+  var lt = s2.g.suggest('A', 'examine le').filter(function (x) { return /letter/.test(x.insert); })[0], bk = s2.g.suggest('A', 'examine bo').filter(function (x) { return /books/.test(x.insert); })[0];
+  ok(lt && lt.at === 'mine' && bk && bk.at === 'here', 'a thing on you and a thing lying here are told apart (' + (lt && lt.at) + ', ' + (bk && bk.at) + ')');
 })();
 
 // ------------------------------------------------------------------ 7. people: gifts, opinions, what they know
