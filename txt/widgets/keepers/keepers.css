@@ -937,3 +937,18 @@ html.kp-open, html.kp-open body { overflow: hidden; overscroll-behavior: none; }
 .kp-off-ok { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; color: var(--kp-pos-ink); white-space: nowrap; }
 .kp-off-row .kp-vo-bar { flex: 0 1 110px; }
 .kp-off-row .kp-btn { flex: 0 0 auto; white-space: nowrap; }
+
+/* ---- a story's mark over its cover: a ring and a badge in its own color (storyMark) ---- */
+[data-art] { position: relative; }
+.kp-mark { position: absolute; inset: 0; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--kp-mk); pointer-events: none; }
+.kp-mark-b { position: absolute; right: -4px; bottom: -4px; width: 48%; height: 48%; min-width: 18px; min-height: 18px; border-radius: 50%; background: var(--kp-mk); color: #fff; display: grid; place-items: center; box-shadow: 0 0 0 2px var(--kp-surface); }
+.kp-mark-b svg { width: 72%; height: 72%; display: block; }
+.kp-lobby .kp-list .kp-mark-b { box-shadow: 0 0 0 2px var(--kp-bg); }
+.kp-hero-stack .kp-mark-b { display: none; }   /* the covers overlap there: the rings say enough */
+
+/* ---- a kept game from another version of the app ---- */
+.kp-game-t { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.kp-game-t > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kp-vflag { flex: 0 0 auto; font-size: 10.5px; font-weight: 600; letter-spacing: .02em; padding: 1px 7px; border-radius: 999px; background: var(--kp-caut-tint); color: var(--kp-caut-ink); border: 1px solid var(--kp-caut-line, transparent); }
+.kp-vflag.is-newer { background: var(--kp-info-tint); color: var(--kp-info-ink); }
+.kp-vflag[hidden] { display: none; }
