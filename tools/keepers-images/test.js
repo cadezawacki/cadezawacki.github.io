@@ -90,6 +90,17 @@ function viewOf(k) {
 ok(viewOf('practice/things/w_front_mints_single') === 'practice/things/w_front_mints' && viewOf('practice/things/w_front_teacup_single_saucer') === 'practice/things/w_front_teacup' && viewOf('practice/things/w_front_mints_night') === null && viewOf('practice/scenes/front_inside') === null, 'a view is told from a name');
 var idx = JSON.parse(fs.readFileSync(path.join(IMG, 'index.json'), 'utf8')), views = 0;
 Object.keys(idx.files || {}).forEach(function (k) { var v = names.indexOf(k) < 0 && viewOf(k); if (v) views++; ok(names.indexOf(k) >= 0 || !!v, 'img/index.json: ' + k + ' is a name in the lists, or another view of one'); });
+// a thing that came only in other views stands in one of them: its own view, never a look into or
+// out of it, and its bytes are counted once (under the view)
+(function () {
+  var stood = Object.keys(idx.files || {}).filter(function (k) { return idx.files[k].indexOf(k + '.') !== 0; });
+  stood.forEach(function (k) {
+    var f = idx.files[k].split('?')[0].replace(/\.webp$/, ''), v = f.slice(k.length + 1);
+    ok(f.indexOf(k + '_') === 0 && /\/things\//.test(k) && /^(full|closed|free|folded|capped|upright|open|unfolded|partial|single)$/.test(v) && idx.files[f] === idx.files[k] && !(k in (idx.bytes || {})),
+      'img/index.json: ' + k + ' stands in its own view ' + v);
+  });
+  ok(stood.length > 40, 'the things with only other views stand in one: ' + stood.length);
+})();
 // the world gives a picture its states by these words (keepers-world.js looks and show, Light, Portions, forms)
 (function () {
   var src = fs.readFileSync(path.join(HERE, '..', '..', 'txt', 'widgets', 'keepers', 'keepers-world.js'), 'utf8'), used = {};
