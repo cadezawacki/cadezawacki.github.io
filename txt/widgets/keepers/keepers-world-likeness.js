@@ -42,7 +42,7 @@
           gas: { cls: 'Fixture', name: 'gas jet', also: 'gas, gas jet, jet, gas lamp, flame', of: 'brass', size: [10, 10, 20], kg: 1, desc: 'A gas jet in a brass bracket by the door, turned down to a blue bead of flame.', sound: 'A soft, steady hiss, like someone saying hush.' },
           doormat: { cls: 'Fixture', name: 'doormat', also: 'doormat, mat, coconut mat', of: 'straw', size: [80, 50, 2], kg: 2, desc: 'A coconut doormat that says WELCOME in letters worn down to ELCOM.', under: { text: 'Under the doormat, pressed flat, a pearl button: the twin of the one at your wrist.', reveals: 'button', again: 'Grit, and the cold of the floor.' } },
           button: { cls: 'Prop', name: 'pearl button', also: 'pearl button, button, spare button', of: 'shell', size: [1, 1, 0.3], kg: 0.001, hidden: true, desc: 'A pearl button, small and flat, exactly the twin of the one on your glove. Someone dropped a spare here, or kept one, or lost one.' },
-          hooks: { cls: 'Prop', name: 'spare ticket stubs', also: 'stubs, ticket stubs, spare tickets, roll of tickets', of: 'card', size: [6, 6, 4], kg: 0.05, desc: 'A roll of numbered cloakroom tickets on the counter, starting at 48. Somebody tore off 47 already.' }
+          hooks: { cls: 'Prop', name: 'spare ticket stubs', many: true, also: 'stubs, ticket stubs, spare tickets, roll of tickets', of: 'card', size: [6, 6, 4], kg: 0.05, desc: 'A roll of numbered cloakroom tickets on the counter, starting at 48. Somebody tore off 47 already.' }
         }
       },
       vestibule: {
@@ -147,7 +147,7 @@
         smell: 'cold iron and pigeons',
         things: {
           pigeon: { is: 'bird', name: 'pigeon', also: 'pigeon, bird', desc: 'A gray pigeon asleep in the ironwork with its head under its wing. It opens one orange eye at your ticking, and closes it again.' },
-          starlight: { cls: 'View', name: 'starlight', also: 'starlight, constellations, the plough', of: 'light', size: [9999, 9999, 9999], kg: 0, take: false, fixedText: 'The glass is in the way, and so are several million miles.', desc: 'Stars, close overhead through the glass, so close you could tap on the pane and they might look round.' },
+          starlight: { cls: 'View', name: 'starlight', also: 'starlight, constellations, big dipper', of: 'light', size: [9999, 9999, 9999], kg: 0, take: false, fixedText: 'The glass is in the way, and so are several million miles.', desc: 'Stars, close overhead through the glass, so close you could tap on the pane and they might look round.' },
           gutter: { cls: 'Fixture', name: 'iron gutter', also: 'gutter, iron gutter, rainwater gutter, drain, leaves', of: 'iron', size: [800, 15, 15], kg: 200, desc: 'An iron gutter running the length of the gallery, half full of old leaves and pigeon feathers.', under: { text: 'Among the leaves in the gutter, a glass marble with a blue twist in it.', reveals: 'marble', again: 'Leaves, feathers, and grit.' } },
           marble: { cls: 'Prop', name: 'glass marble', also: 'marble, glass marble, blue marble', of: 'glass', size: [1.6, 1.6, 1.6], kg: 0.005, hidden: true, owner: 'pim', desc: 'A glass marble with a twist of blue in it. Pim’s, you would bet: dropped from up here for the joy of hearing it land, and never found.' },
           panes: { cls: 'Window', name: 'panes', also: 'panes, glass, pane, window', of: 'glass', size: [100, 1, 100], kg: 20, many: true, desc: 'Panes of glass an arm’s length from your face, beaded with the night’s cold. Your breath doesn’t fog them. You notice that.' }

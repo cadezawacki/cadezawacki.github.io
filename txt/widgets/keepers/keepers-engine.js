@@ -1529,7 +1529,7 @@
       case 'look': describe(ctx, me, 'look'); return;
       case 'exits': describe(ctx, me, 'look'); return;
       case 'inventory': case 'hands': {
-        var inv = Object.keys(S.items).filter(function (id) { return S.items[id] === me; }).map(function (id) { return aName(st.items[id]); });
+        var inv = Object.keys(S.items).filter(function (id) { return S.items[id] === me && !st.items[id].part; }).map(function (id) { return aName(st.items[id]); });
         say(ctx, inv.length ? 'You’re carrying ' + listText(inv) + '.' : 'Your pockets are empty.');
         return;
       }

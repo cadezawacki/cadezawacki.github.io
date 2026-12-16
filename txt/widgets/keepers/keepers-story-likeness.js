@@ -134,10 +134,10 @@
       name: 'The Nave', short: 'Nave', area: 'halls', pos: [3, 4], amb: 'night', surface: 'wood',
       nouns: 'nave, great hall, main hall, hall, glass palace, palace',
       desc: [
-        { if: 'ch>=1', say: 'The nave of the Glass Palace, its gas jets turned up now, so that the iron ribs of the roof throw long shadows over the sawdust. In the middle stands the plinth: a velvet drape fallen flat on it like a tent with the pole pulled out. The goods lift waits at the east wall. The Hall of Motion is west, the Hall of Wonders east, Vane’s booth north, the vestibule south.' },
-        { say: 'The nave of the Glass Palace: a cathedral made of glass, its iron ribs running up into the dark, the moon coming through in long pale bars. Exhibits loom under dust sheets on either side. The floor is strewn with fresh sawdust for the crowds. In the middle stands a tall plinth under a red velvet drape, and the drape is lying flat. A goods lift in an iron cage stands at the east wall. The Hall of Motion is west, the Hall of Wonders east, Vane’s booth north and the vestibule south.' }
+        { if: 'ch>=1', say: 'The nave of the Glass Palace, its gas jets turned up now, so that the iron ribs of the roof throw long shadows over the sawdust. In the middle stands the plinth: a velvet drape fallen flat on it like a tent with the pole pulled out. The freight elevator waits at the east wall. The Hall of Motion is west, the Hall of Wonders east, Vane’s booth north, the vestibule south.' },
+        { say: 'The nave of the Glass Palace: a cathedral made of glass, its iron ribs running up into the dark, the moon coming through in long pale bars. Exhibits loom under dust sheets on either side. The floor is strewn with fresh sawdust for the crowds. In the middle stands a tall plinth under a red velvet drape, and the drape is lying flat. A freight elevator in an iron cage stands at the east wall. The Hall of Motion is west, the Hall of Wonders east, Vane’s booth north and the vestibule south.' }
       ],
-      exits: { s: 'vestibule', n: 'booth', w: 'motion', e: 'wonders', u: { to: 'gallery', if: 'solved:lift', fail: [{ say: 'The only way up to the gallery tonight is the goods lift, and the goods lift won’t rise until its counterweight matches its load. (*use lift*.)' }] } },
+      exits: { s: 'vestibule', n: 'booth', w: 'motion', e: 'wonders', u: { to: 'gallery', if: 'solved:lift', fail: [{ say: 'The only way up to the gallery tonight is the freight elevator, and the freight elevator won’t rise until its counterweight matches its load. (*use elevator*.)' }] } },
       noexit: NOEXIT,
       listen: [
         { if: 'ch=0', say: 'Hobb’s boots on the sawdust, up and down. A dog snuffling. And far above, the glass ticking as it cools. Or is that you?' },
@@ -195,9 +195,9 @@
     gallery: {
       name: 'The Upper Gallery', short: 'Upper Gallery', area: 'halls', pos: [4, 3], amb: 'night', surface: 'wood',
       nouns: 'gallery, upper gallery, balcony, walkway, up',
-      desc: 'An iron gallery running round the nave under the roof, close enough to the glass to see the stars through it. A railing, cold to the touch. Far below, the whole nave laid out like a plan: the exhibits under their sheets, the plinth, the sawdust floor. The goods lift goes back down.',
+      desc: 'An iron gallery running round the nave under the roof, close enough to the glass to see the stars through it. A railing, cold to the touch. Far below, the whole nave laid out like a plan: the exhibits under their sheets, the plinth, the sawdust floor. The freight elevator goes back down.',
       exits: { d: 'nave' },
-      noexit: [{ say: 'The gallery runs on round the nave into the dark, past rooms of locked exhibits. Nothing for you that way. The lift goes down.' }],
+      noexit: [{ say: 'The gallery runs on round the nave into the dark, past rooms of locked exhibits. Nothing for you that way. The elevator goes down.' }],
       listen: 'The wind on the glass, very close. A pigeon, asleep in the ironwork, complaining in its sleep.',
       smell: 'Cold iron and pigeons.'
     },
@@ -241,7 +241,8 @@
   ];
   var FEED_DOG = [
     { if: 'sprocket_fed', say: 'Sprocket has had his biscuit, and is asleep on the strength of it.' },
-    { if: 'in:boiler ch>=2', do: 'remove:biscuit set:sprocket_fed sfx:pickup', say: 'You crouch and hold out the ginger biscuit. Sprocket considers you, and the ticking, and the biscuit, and decides that the biscuit is the most important thing in the room. He takes it like a gentleman, eats it in three bites, sighs, and rolls off the conduit hatch onto the warm stones to sleep it off.' },
+    { if: 'in:boiler ch>=2 has:biscuit', do: 'remove:biscuit set:sprocket_fed sfx:pickup', say: 'You crouch and hold out the ginger biscuit. Sprocket considers you, and the ticking, and the biscuit, and decides that the biscuit is the most important thing in the room. He takes it like a gentleman, eats it in three bites, sighs, and rolls off the conduit hatch onto the warm stones to sleep it off.' },
+    { if: 'in:boiler ch>=2', say: 'Sprocket looks at your empty hands, then at you, and lifts his lip. You have nothing he wants. Mrs. Dimity keeps biscuits on her cart.' },
     { if: 'here:hobb', say: 'Sprocket would take it, but not with Hobb watching. He’s a working dog.' },
     { say: 'Sprocket isn’t here.' }
   ];
@@ -252,7 +253,7 @@
       keep: { say: 'You keep the ticket. It’s the only thing you have that says where you belong.' }
     },
     lefthand: {
-      name: 'left hand', article: 'your', nouns: 'left hand, hand, my hand, my left hand, wrist, left wrist, fingers, hatch, wrist hatch, wires, tendon wires', art: 'glove',
+      name: 'left hand', article: 'your', part: true, nouns: 'left hand, hand, my hand, my left hand, wrist, left wrist, fingers, hatch, wrist hatch, wires, tendon wires', art: 'glove',
       desc: [
         { if: 'solved:wrist', say: 'Your left hand: brass from the wrist down, under the gray kid, every finger answering now, quick and exact. Better than flesh. Better than hers, these last years.' },
         { if: 'solved:blueprint', do: 'puzzle:wrist', say: 'Your left hand: brass, jointed like a beetle, beautiful. It closes halfway and stops. On the inside of the wrist, a little hatch no bigger than a thumbnail swings open at a touch. Inside, the tendon wires for each finger, crossed and snarled, as if somebody had put them back in a hurry by candlelight.' },
@@ -334,14 +335,14 @@
       keep: { say: 'You hold on to it. You went a long way through the dark for it.' }
     },
     draft: {
-      name: 'bank draft', nouns: 'draft, bank draft, cheque, check, guineas, money, two thousand guineas', art: 'document',
+      name: 'bank draft', nouns: 'draft, bank draft, check, guineas, money, two thousand guineas', art: 'document',
       desc: 'A draft on the Brannock and Counties Bank: Pay to the bearer the sum of TWO THOUSAND GUINEAS. Signed, Isabeau Lark, in green ink. The exact price of you.'
     }
   };
 
   // ================================================================ FEATURES
   var LIFT = [
-    { if: 'solved:lift', say: 'The goods lift waits, its counterweight set. (*up*, to the gallery; *down* from there.)' },
+    { if: 'solved:lift', say: 'The freight elevator waits, its counterweight set. (*up*, to the gallery; *down* from there.)' },
     { do: 'puzzle:lift', say: 'You step into the iron cage. The car sinks an inch under you, groaning, and the counterweight pan beside the shaft swings up, empty, with a rack of iron weights beside it.' }
   ];
   var SAFE = [
@@ -416,7 +417,7 @@
         { do: 'clue:plinth', say: 'A plinth of polished granite as high as your chest, with a brass plate: No. 47. THE MASTERPIECE. A LIKENESS. Miss T. Vane, Saltcombe. To be unveiled at sunrise.\nThe red velvet drape lies flat on top, like a tent with the pole pulled out. You lift a corner. Nothing under it but two small marks in the nap of the velvet, a little apart, where two feet stood for a long time.' }
       ]
     },
-    lift: { room: 'nave', name: 'goods lift', nouns: 'lift, goods lift, cage, counterweight, weights, elevator, iron cage', chipLabel: 'Use the goods lift', chipCmd: 'use lift', desc: LIFT, verbs: { use: LIFT, enter: LIFT, ride: LIFT, take: LIFT, open: LIFT, push: LIFT, weigh: LIFT } },
+    lift: { room: 'nave', name: 'freight elevator', nouns: 'lift, freight elevator, cage, counterweight, weights, elevator, iron cage', chipLabel: 'Use the freight elevator', chipCmd: 'use elevator', desc: LIFT, verbs: { use: LIFT, enter: LIFT, ride: LIFT, take: LIFT, open: LIFT, push: LIFT, weigh: LIFT } },
     sawdust: { room: 'nave', name: 'sawdust', nouns: 'sawdust, floor, footprints, prints, tracks, trail', chip: false, desc: 'Fresh sawdust, scuffed and trampled where Hobb has been up and down with his dog. If there were footprints, they’re lost from down here. You’d need to see the floor from above.' },
     sheets: { room: 'nave', name: 'dust sheets', nouns: 'sheets, dust sheets, exhibits, shapes', chip: false, desc: 'Shapes under dust sheets: a locomotive, a carousel, something with a great many legs.' },
     // the booth
@@ -464,6 +465,7 @@
         { if: 'named', say: '@dimity: Well? It’s nearly five.' },
         { if: 'ch=3', say: 'Mrs. Dimity is sitting on the stool at Theodora Vane’s workbench, by a single candle, with her duster in her lap.\n@dimity: There you are. I wondered when you’d come.' },
         { if: 'ch=0 !tea_given', do: 'set:tea_given give:teacup give:biscuit', say: 'The old woman looks up from the urn, and the cup she is holding rattles in its saucer.\n@dimity: Oh! You gave me a turn, miss. You’ll be wanting a cup of tea. Everybody wants a cup of tea at midnight, whether they know it or not. Milk and two sugars? I thought so. And a biscuit, for later.' },
+        { if: 'ch>=1 ch<=2 !tea_given', do: 'set:tea_given give:biscuit', say: 'The old woman looks up from the urn, and the cup she is holding rattles in its saucer.\n@dimity: Oh! You gave me a turn, miss. You’ll not want tea at this hour, I can see that. Take a biscuit, then, for later. Somebody always wants a biscuit, in the end.' },
         { if: 'solved:blueprint', say: '@dimity: Still on your feet, miss? You want to mind you don’t run yourself down.' },
         { say: '@dimity: Evening, miss. Or morning, I should say.' }
       ],
@@ -543,7 +545,7 @@
         saw: {
           label: 'What she saw', nouns: 'saw, tonight, eleven, masterpiece, walk, walked, stolen, theft, what happened, plinth',
           rules: [
-            { if: 'solved:blueprint', say: '@pim: I saw you. I didn’t know it was you; I thought you were a lady. You got down off the plinth at eleven and took the old woman’s hand and walked off with her, and you had that coat on, and those gloves. You walked ever so nicely.' },
+            { if: 'solved:blueprint', do: 'clue:pim_saw', say: '@pim: I saw you. I didn’t know it was you; I thought you were a lady. You got down off the plinth at eleven and took the old woman’s hand and walked off with her, and you had that coat on, and those gloves. You walked ever so nicely.' },
             { do: 'clue:pim_saw', say: '@pim: It walked. Nobody believes me. I was awake, under here, and at eleven by the big clock an old woman came out of the dark and climbed up and took the drape off, and wound it up with a key, like a clock. And it got down. It got down off the plinth and took her hand, and walked off with her, quiet as anything. It had a gray coat on.\nShe looks at your coat.\n@pim: A bit like that one.' }
           ]
         },
@@ -779,15 +781,15 @@
     '</svg>';
   S.puzzles = {
     lift: {
-      title: 'The goods lift',
+      title: 'The freight elevator',
       spec: {
-        kind: 'scales', title: 'The goods lift', doneText: 'Level',
-        prompt: 'A counterweight lift: the car rises only when the iron in the counterweight pan matches what stands in the car. You are standing in the car. Load the pan until the beam rides level.',
+        kind: 'scales', title: 'The freight elevator', doneText: 'Level',
+        prompt: 'A counterweight elevator: the car rises only when the iron in the counterweight pan matches what stands in the car. You are standing in the car. Load the pan until the beam rides level.',
         load: 4752, weights: [2560, 1280, 640, 320, 160, 80, 32, 16],
-        loadName: 'you, in the lift car', loadThe: 'the lift car', startText: 'Drag the iron weights into the counterweight pan.'
+        loadName: 'you, in the elevator car', loadThe: 'the elevator car', startText: 'Drag the iron weights into the counterweight pan.'
       },
       hints: ['The beam leans toward whichever side is heavier. Start with the biggest weight that doesn’t tip it the other way, and work down.', 'It takes more than a hundred and sixty pounds, more than two hundred and forty, and more than two hundred and eighty.', 'One hundred and sixty, eighty, forty, ten, five and two pounds: two hundred and ninety-seven.'],
-      solve: { do: 'clue:weight sfx:whoosh go:gallery', say: 'The beam rides level, and the lift rises, as smooth as a held breath, with you in it. You look at the weights in the pan as you go. Two hundred and ninety-seven pounds.\nYou are a slight young woman. You would have said eight stone, soaking wet. Two hundred and ninety-seven pounds is a large man with his trunk. The scales must be out. That must be it.\nThe cage stops at the gallery with a bump.' }
+      solve: { do: 'clue:weight sfx:whoosh go:gallery', say: 'The beam rides level, and the elevator rises, as smooth as a held breath, with you in it. You look at the weights in the pan as you go. Two hundred and ninety-seven pounds.\nYou are a slight young woman. You would have said eight stone, soaking wet. Two hundred and ninety-seven pounds is a large man with his trunk. The scales must be out. That must be it.\nThe cage stops at the gallery with a bump.' }
     },
     blueprint: {
       title: 'The scraps of blue paper',
@@ -893,7 +895,7 @@
     trickle: { title: 'The tea', kind: 'thing', icon: 'teacup', text: 'The tea went down, but not into you: down and down, cold, like rain in a gutter.' },
     sprocket: { title: 'Sprocket', kind: 'thing', text: 'Hobb’s dog growls at you, and at nobody else. He growls at anything that ticks.' },
     cousin: { title: '“Good evening, cousin”', kind: 'word', text: 'The Steam Butler bowed to you, deeper than to anybody, and called you cousin.' },
-    weight: { title: '297 pounds', kind: 'thing', text: 'The goods lift balanced, with you in it, at two hundred and ninety-seven pounds.' },
+    weight: { title: '297 pounds', kind: 'thing', text: 'The freight elevator balanced, with you in it, at two hundred and ninety-seven pounds.' },
     dora: { title: 'Dora', kind: 'word', text: 'Isabeau Lark: Theodora Vane is sixty-one. “You look like her. Like she must have looked at twenty. Her father called her Dora.”' },
     pim_saw: { title: 'It walked', kind: 'time', text: 'Pim: at eleven an old woman wound the Masterpiece with a key, and it got down and walked off holding her hand. It wore a gray coat.' },
     footprints: { title: 'The footprints', kind: 'thing', text: 'Two sets, side by side, an old woman’s and a neat pair keeping step: from the plinth, into Vane’s booth, out again, and into the cloakroom.' },
@@ -980,7 +982,7 @@
     // what Sir Ambrose means to do
     { id: 't1_plan', if: 'ch=1 in:vestibule !clue:cottle_plan', do: 'clue:cottle_plan set:cottle_gone sfx:door',
       say: 'The office door stands ajar, and Sir Ambrose’s voice comes through it, loud, the way men talk on the telephone when they don’t trust the wire.\n@cottle: Yes. Yes, I know what I said. No, it isn’t lost. It’s walking about my Palace in a coat; a child saw it go. It can’t get out. The doors are chained. Hobb will have it by five.\n@cottle: Two thousand guineas, and Ironbridge takes delivery on the steps at sunrise. Crated. And the patent with it: the old woman signed it over. What do I care whether she signed it? I have a paper that says she did.\nThe earpiece goes down with a crack. Sir Ambrose comes out pulling on his gloves, and sees you, and doesn’t see you, the way men like him don’t see young women in gray.\n@cottle: Hobb! I’m going to the club. Look at everybody’s hands: the thing has brass hands. Find it by five.\nThe great doors are unchained just long enough to let him out, and chained again behind him.' },
-    { id: 't1_end', if: 'ch=1 solved:wrist pim_ally clue:cottle_plan', do: 'ch:2' },
+    { id: 't1_end', if: 'ch=1 solved:wrist pim_key clue:cottle_plan', do: 'ch:2' },
     // the two signatures, side by side
     { id: 'forgery', if: 'has:assignment has:withdrawal !clue:forgery', do: 'clue:forgery sfx:reveal',
       say: 'You lay the two papers side by side. Theodora Vane’s letter, Thursday: the letters shaking so badly they climb over one another. The patent assignment, the second of May: a fine, firm copperplate, without a tremor anywhere in it.\nThe same name. Not the same hand. She hasn’t written like that in years. Somebody wrote it for her.\nThe assignment is a forgery. And if Sir Ambrose never owned the patent of No. 47, he never had anything to sell.' },
@@ -991,7 +993,7 @@
   S.goals = [
     { id: 'g0_plinth', if: 'ch=0', text: 'Look at the empty plinth in the nave, north of the vestibule.', done: 'clue:plinth' },
     { id: 'g0_hobb', if: 'ch=0', text: 'Ask Hobb, the watchman, what happened.', done: 'clue:hobb_saw' },
-    { id: 'g0_lift', if: 'ch=0 clue:plinth', text: 'Footprints would show from above. Take the goods lift up to the gallery.', done: 'solved:lift' },
+    { id: 'g0_lift', if: 'ch=0 clue:plinth', text: 'Footprints would show from above. Take the freight elevator up to the gallery.', done: 'solved:lift' },
     { id: 'g0_look', if: 'ch=0 solved:lift', text: 'Look down at the nave from the gallery railing.', done: 'clue:footprints' },
     { id: 'g0_booth', if: 'ch=0 clue:footprints', text: 'Follow the footprints into Vane’s booth, and see what was left there.', done: 'solved:blueprint' },
     { id: 'g1_gloves', if: 'ch=1', text: 'Put your gloves back on before anybody sees your hands (*wear gloves*).', done: 'worn:w_cloakroom_gloves' },
@@ -1022,8 +1024,9 @@
     { id: 'h1_cottle', if: 'ch=1 !clue:cottle_plan', tiers: ['Sir Ambrose is in his office, off the vestibule. Go and hear what he’s about.'] },
     { id: 'h1_wrist', if: 'ch=1 !solved:wrist', tiers: ['Your left hand is still numb. Look at it closely, now you know what it is.', '*examine left hand*: the wires in your wrist are crossed.'] },
     { id: 'h1_pim', if: 'ch=1 !pim_ally', tiers: ['Somebody saw the Masterpiece walk, and nobody believed her. She’d believe you.', 'Find Pim under the Aerial Velocipede, in the Hall of Motion, and tell her what you are.'] },
+    { id: 'h1_key', if: 'ch=1 !pim_key', tiers: ['The key that winds you goes between your shoulder blades. You can’t reach it.', 'Ask Pim about the key. She will keep it, and wind you when you run slow.'] },
     { id: 'h0_plinth', if: 'ch=0 !clue:plinth', tiers: ['Hobb’s whistle came from the nave, north of the vestibule. Go and look at the plinth.'] },
-    { id: 'h0_lift', if: 'ch=0 !solved:lift', tiers: ['The sawdust is trampled down here. Footprints would show from above, and the only way up tonight is the goods lift in the nave.', '*use lift*, and load the counterweight until the beam rides level.'] },
+    { id: 'h0_lift', if: 'ch=0 !solved:lift', tiers: ['The sawdust is trampled down here. Footprints would show from above, and the only way up tonight is the freight elevator in the nave.', '*use elevator*, and load the counterweight until the beam rides level.'] },
     { id: 'h0_look', if: 'ch=0 !clue:footprints', tiers: ['From the gallery, look down at the nave: *examine railing*.'] },
     { id: 'h0_booth', if: 'ch=0', tiers: ['The footprints went into Vane’s booth, north of the nave. Gather up what’s on the floor there.', 'In Vane’s booth: *examine scraps*.'] },
     { id: 'any', tiers: ['Look around you, and read your goals in the Notes tab. Everything you’ve learned is on the case board.'] }

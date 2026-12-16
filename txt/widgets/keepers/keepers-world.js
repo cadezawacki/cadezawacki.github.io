@@ -1823,7 +1823,8 @@
         'People make up their minds about you: *give* them things, *thank* them, *ask about* anything at all (more than the buttons offer) and *ask about me* to learn where you stand. *weather* and *time* answer too.';
     }
     inventoryText(c) {
-      const S = c.S, st = c.st, mine = Object.keys(S.items).filter((id) => S.items[id] === c.me);
+      // a story's part: true items are the player's own body (a hand), not things carried
+      const S = c.S, st = c.st, mine = Object.keys(S.items).filter((id) => S.items[id] === c.me && !(st.items[id] && st.items[id].part));
       if (!mine.length) return 'Your pockets are empty.';
       const nm = (id) => { const it = st.items[id], t = this.thing(id), base = it.proper || it.bare ? it.name : (it.article || (/^[aeiou]/i.test(it.name) ? 'an' : 'a')) + ' ' + it.name; const inn = t && t.holds && t.isOpen(S) ? this.inside(S, id) : []; return base + (t && t.state(S, 'worn') === c.me ? ' (worn)' : '') + (inn.length ? ' (holding ' + listText(inn.map((x) => this.thing(x).a)) + ')' : ''); };
       const L = this.load(S, c.me);
