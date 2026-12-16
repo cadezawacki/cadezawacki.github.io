@@ -16,7 +16,7 @@
 # The Steam Butler: precise, even, mechanical, endlessly polite.
 #
 # Names every voice must say the same way (IPA between slashes):
-say Isabeau = /ˈɪzəboʊ/
+say Isabeau = Izzabo
 say Saltcombe = /ˈsɔːltkəm/
 say Telectroscope = /tɪˈlɛktrəskoʊp/
 say Dimity = /ˈdɪmɪti/
@@ -762,7 +762,7 @@ Pim puts the ribbon round her own neck, as solemn as a bishop.
 [dry, scornful, quick] Ask me about springs, or about Cottle. Those I know.
 
 === 1h1yj8808tf2ko isabeau
-[dry, clever, a little impatient] Well? Give it here.
+[impatient, holding out a hand, said only once] Well? Give it here.
 
 === 1df7n240cpcoks isabeau
 [wry, quick, amused] Look at that spring. Look at that escapement. She was a genius. She is a genius.
@@ -980,7 +980,7 @@ The lens is in your hands, as heavy as a sleeping cat.
 [quiet, observant] Pim eats it in four bites.
 
 === 0k25foc013c7xk pim
-[bright, quick, a sharp girl of ten] Thanks.
+[quick and shy, one word, said only once] Thanks.
 
 === 0dfy7pe02apcug pim
 [bright, quick, a sharp girl of ten] S’all right.
@@ -1070,7 +1070,7 @@ The lens is in your hands, as heavy as a sleeping cat.
 [warm under the wit, quick] Don’t thank me. Do something.
 
 === 1wua60z16knx6z isabeau
-[dry, clever, a little impatient] I know.
+[dry, short, said only once] I know.
 
 === 0fnfzk9193et13 cottle
 [oily, patronizing, smiling] Tolley is paid to look. Let him look.
@@ -1079,7 +1079,7 @@ The lens is in your hands, as heavy as a sleeping cat.
 [plummy, pleased with himself] Miss Lark should be grateful. Most people in her position are.
 
 === 17y8db904ykmpf cottle
-[curt, dismissive] Who?
+[sharp, one word, said only once] Who?
 
 === 02barc81hqromg cottle
 [plummy, pleased with himself] The boy? Tolley’s boy?
@@ -1103,7 +1103,7 @@ The lens is in your hands, as heavy as a sleeping cat.
 [curt, dismissive] Hm.
 
 === 1qq1yk41ppoi6u cottle
-[curt, dismissive] Naturally.
+[curt, one word, said only once] Naturally.
 
 === 1mgjntv17832s5 butler
 [precise, even, mechanical, unfailingly polite] I am the property of Sir Ambrose Cottle.
