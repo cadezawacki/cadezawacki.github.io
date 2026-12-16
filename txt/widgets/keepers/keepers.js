@@ -2244,7 +2244,10 @@
       var P = window.__KeepersPics, it = story.items[id] || (story.features || {})[id];
       if (!I || !it) return null;
       var f = P && P.fileOf(story.id, id), k = f ? I.picture(story.id, f) : it.w ? I.picture(story.id, id) : null;
-      return k && I.has(k) ? k : null;
+      if (k && I.has(k)) return k;
+      // a card or a photograph of the open world, painted front and back as a thing: looked at as a picture
+      var t = it.w && I.thing ? I.thing(story.id, id) : null, th = t ? worldThing(id) : null;
+      return th && (th.cls === 'Picture' || /^(card|paper)$/.test(th.o.of || '')) && I.has(t) && I.has(t + '_back') ? t : null;
     }
     // ---- what is written on a thing: as the story last showed it to you (see docParts), else what
     // a book or a paper of the open world has printed in it
@@ -2281,8 +2284,7 @@
     // The back as painted, if it is, and what is written there, in its ink, from the world's own words
     var INKS = { green: '#2f6b3a', blue: '#2c4a8a', black: '#26231f', red: '#8f2a22', brown: '#6b4425', violet: '#5b3a7a', purple: '#5b3a7a', pencil: '#6d6a66' };
     function flipOf(id) {
-      var th = worldThing(id), bk = I && story.id ? story.id + '/pictures/' + id + '_back' : null;
-      bk = bk && I.has(bk) ? bk : null;
+      var th = worldThing(id), bk = I && story.id ? [story.id + '/pictures/' + id + '_back', story.id + '/things/' + id + '_back'].filter(function (x) { return I.has(x); })[0] || null : null;
       if (!bk && !(th && th.cls === 'Picture')) return null;
       var said = th && typeof th.o.back === 'string' ? th.o.back : '', q = /[“"]([^”"]{2,160})[”"]/.exec(said);
       var ink = /\b(green|blue|black|red|brown|violet|purple)\s+ink\b/i.exec(said) || (/\bpencil\b/i.test(said) ? [0, 'pencil'] : null);
@@ -2898,7 +2900,8 @@
       var with_ = v.partner.same && s.p[them].joined ? esc(themName()) + ' is here with you.' : '';
       body.innerHTML = '<div class="kp-item-head">' +
         (pc ? '<button type="button" class="kp-pic kp-item-pic" data-view="1" aria-label="Look at ' + esc(pc.title) + '" title="Look at it"><img alt="" draggable="false" src="' + esc(picUri(pc)) + '"></button>'
-          : shape() ? '<button type="button" class="kp-item-shape" data-shape="1" aria-label="' + esc(shape()[0]) + '" title="' + esc(shape()[0]) + '">' + thingArt(id, 56) + '</button>' : thingArt(id, 56)) +
+          : shape() ? '<button type="button" class="kp-item-shape" data-shape="1" aria-label="' + esc(shape()[0]) + '" title="' + esc(shape()[0]) + '">' + thingArt(id, 56) + '</button>'
+          : picKey(id) ? '<button type="button" class="kp-item-shape" data-view="1" aria-label="Look at it" title="Look at it">' + thingArt(id, 56) + '</button>' : thingArt(id, 56)) +
         (facts.length ? '<dl class="kp-facts">' + facts.map(function (f) { return '<dt>' + esc(f[0]) + '</dt><dd>' + esc(f[1]) + '</dd>'; }).join('') + '</dl>' : '<p class="kp-muted">' + (with_ || 'What do you want to do with it?') + '</p>') + '</div>' +
         (facts.length && with_ ? '<p class="kp-muted kp-small kp-item-with">' + with_ + '</p>' : '') +
         viewsOf(id) +
