@@ -291,6 +291,12 @@
 .mdy-empty-b { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 12px; }
 
 /* ---- watchlist grid ---- */
+/* Posters hidden (Settings): no artwork anywhere; the To watch grid becomes a list. */
+.mdy-nopst .mdy-pst { display: none; }
+.mdy-nopst .mdy-grid { grid-template-columns: 1fr; gap: 0; margin-top: 8px; }
+.mdy-nopst .mdy-card { padding: 9px 32px 9px 2px; gap: 2px; border-bottom: 1px solid var(--border); }
+.mdy-nopst .mdy-card .mdy-cn { -webkit-line-clamp: 1; font-size: 13px; }
+.mdy-nopst .mdy-prio { top: 50%; transform: translateY(-50%); }
 .mdy-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 16px 12px; margin-top: 12px; }
 .mdy-card {
   position: relative; display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 0; border: 0; background: none; color: inherit;
