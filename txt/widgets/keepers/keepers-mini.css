@@ -557,6 +557,51 @@
   background: linear-gradient(90deg, #7a560f, #e8c766 35%, #c79a2e 62%, #7a560f); color: #3b2a06; font-size: 9px; font-weight: 700; letter-spacing: -0.02em;
 }
 .kpm .kpm-sw:focus-visible { outline: 2px solid var(--kpm-accent); outline-offset: 2px; border-radius: 4px; }
+/* ---------- crossword: a grid, the clue in hand, letter keys and the clue lists ---------- */
+.kpm .kpm-xw { width: 100%; max-width: 440px; display: flex; flex-direction: column; align-items: stretch; gap: 10px; }
+.kpm .kpm-xw-grid {
+  display: grid; gap: 1px; width: 100%; padding: 2px; border-radius: 4px; outline: none; container-type: inline-size;
+  background: var(--kpm-ink); user-select: none; -webkit-user-select: none; touch-action: manipulation;
+}
+.kpm .kpm-xw-grid:focus-visible { box-shadow: 0 0 0 3px var(--kpm-accent-tint); }
+.kpm .kpm-xw-c { position: relative; aspect-ratio: 1 / 1; min-width: 0; background: var(--kpm-surface); cursor: pointer; }
+.kpm .kpm-xw-c.is-block { background: transparent; cursor: default; }
+.kpm .kpm-xw-c.is-word { background: var(--kpm-accent-tint); }
+.kpm .kpm-xw-c.is-cur { box-shadow: inset 0 0 0 2px var(--kpm-accent); background: color-mix(in srgb, var(--kpm-accent) 30%, var(--kpm-surface)); }
+.kpm .kpm-xw-c.is-wrong .kpm-xw-l { color: var(--kpm-neg-ink); text-decoration: line-through; text-decoration-thickness: 1.5px; }
+.kpm .kpm-xw-n { position: absolute; left: 2px; top: 0; font-size: 8px; line-height: 1.15; color: var(--kpm-text); pointer-events: none; }
+.kpm .kpm-xw-l {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding-top: 12%;
+  font-size: 16px; font-weight: 600; line-height: 1; color: var(--kpm-accent); pointer-events: none;
+}
+@supports (font-size: 1cqw) {
+  .kpm .kpm-xw-n { font-size: max(7px, calc(27cqw / var(--xw-n, 11))); }
+  .kpm .kpm-xw-l { font-size: calc(58cqw / var(--xw-n, 11)); }
+}
+.kpm .kpm-xw-c.is-given .kpm-xw-l { color: var(--kpm-ink); font-weight: 500; }
+.kpm .kpm-xw-capitals .kpm-xw-c.is-given .kpm-xw-l { font-weight: 700; letter-spacing: 0.02em; }
+.kpm .kpm-xw-pencil .kpm-xw-c.is-given .kpm-xw-l { color: var(--kpm-muted); font-style: italic; font-weight: 500; font-family: Georgia, "Times New Roman", serif; }
+.kpm .kpm-xw-ink .kpm-xw-c.is-given .kpm-xw-l { font-family: Georgia, "Times New Roman", serif; font-weight: 500; }
+.kpm .kpm-xw-bar { display: flex; align-items: center; gap: 6px; min-height: 48px; padding: 4px; border-radius: 10px; background: var(--kpm-surface-2); border: 1px solid var(--kpm-line); }
+.kpm .kpm-xw-q { flex: 1 1 auto; min-width: 0; font-size: 14px; line-height: 1.3; color: var(--kpm-ink); }
+.kpm .kpm-xw-q b { margin-right: 4px; font-weight: 600; color: var(--kpm-accent); white-space: nowrap; }
+.kpm .kpm-xw-nav { flex: 0 0 auto; }
+.kpm .kpm-xw-keys { display: flex; flex-direction: column; gap: 6px; user-select: none; -webkit-user-select: none; }
+.kpm .kpm-xw-krow { display: flex; justify-content: center; gap: 4px; }
+.kpm .kpm-btn.kpm-xw-k { flex: 1 1 0; max-width: 40px; min-width: 0; height: 42px; padding: 0; font-size: 16px; font-weight: 600; touch-action: manipulation; }
+.kpm .kpm-btn.kpm-xw-k.is-back { flex: 1.6 1 0; max-width: 62px; }
+@media (hover: hover) and (pointer: fine) { .kpm .kpm-xw-keys { display: none; } }
+.kpm .kpm-xw-lists { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; }
+@media (max-width: 420px) { .kpm .kpm-xw-lists { grid-template-columns: 1fr; } }
+.kpm .kpm-xw-ol { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 1px; }
+.kpm .kpm-xw-li { display: flex; gap: 6px; padding: 4px 6px; border-radius: 6px; font-size: 13px; line-height: 1.3; color: var(--kpm-text); cursor: pointer; }
+.kpm .kpm-xw-li b { flex: 0 0 1.6em; text-align: right; font-weight: 600; color: var(--kpm-ink); }
+.kpm .kpm-xw-li.is-on { background: var(--kpm-accent-tint); color: var(--kpm-ink); }
+.kpm .kpm-xw-li.is-done span { color: var(--kpm-faint); }
+.kpm.kpm-is-solved .kpm-xw-grid { box-shadow: 0 0 0 3px var(--kpm-pos); }
+.kpm.kpm-is-solved .kpm-xw-c { cursor: default; }
+.kpm.kpm-is-solved .kpm-xw-c.is-word, .kpm.kpm-is-solved .kpm-xw-c.is-cur { background: var(--kpm-surface); }
+.kpm.kpm-is-solved .kpm-xw-keys, .kpm.kpm-is-solved .kpm-xw-bar { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .kpm .kpm-sbeam, .kpm .kpm-span { transition: none; }
   .kpm .kpm-tpin { transition: none; }

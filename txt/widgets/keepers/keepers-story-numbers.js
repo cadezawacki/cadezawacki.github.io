@@ -899,6 +899,47 @@
   // ================================================================ PUZZLES
   var DIGITS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
   S.puzzles = {
+    // Edda's crossword, under her stool in the dome: she did it in her head
+    crossword: {
+      title: 'Too easy',
+      spec: {
+        kind: 'crossword', title: 'Too easy', doneText: 'Finished',
+        prompt: 'A crossword from a three-week-old mainland paper. Edda did it in her head, in eleven minutes. Tap a square or a clue, and type.',
+        rows: [
+          'S#HERRING',
+          'U#####M#L',
+          'NET#PIANO',
+          '##H#O#G#V',
+          'FLU#L#ICE',
+          'O#N#A#N##',
+          'RADAR#EVE',
+          'G#E#####Y',
+          'EARRING#E'
+        ],
+        clues: {
+          '2a': 'Silver fish; or a red one that leads you astray',
+          '5a': 'Fisherman’s mesh',
+          '7a': 'Grand, or upright',
+          '8a': 'It goes round in winter',
+          '9a': 'What the puddles wear in December',
+          '10a': 'It sees in the dark, and reads the same both ways',
+          '11a': 'The night before',
+          '13a': 'It hangs from a lobe',
+          '1d': 'On Skarth in December, it sets at three',
+          '3d': 'Picture in the mind',
+          '4d': 'Thrown down as a challenge',
+          '6d': 'What follows the lightning',
+          '7d': 'Like the bear of the far north',
+          '8d': 'Smithy; or fake a signature',
+          '12d': 'The calm at the middle of a storm'
+        }
+      },
+      hints: ['Start with the short ones: “Fisherman’s mesh (3)” is NET, and “What the puddles wear in December (3)” is ICE.', 'Ten across reads the same both ways and sees in the dark: RADAR. Six down follows the lightning: THUNDER.', 'Across: HERRING, NET, PIANO, FLU, ICE, RADAR, EVE, EARRING. Down: SUN, IMAGINE, GLOVE, THUNDER, POLAR, FORGE, EYE.'],
+      solve: [
+        { if: 'here:edda', say: 'The last square goes in. It has taken you a good deal longer than eleven minutes. Edda reads it upside down from across the console, without seeming to look.\n@edda: You did it the long way round. Most people try lightning for six down, and then they have to rub it out.', do: 'att:edda:+5' },
+        { say: 'The last square goes in. It has taken you a good deal longer than eleven minutes, and you have crossed things out.' }
+      ]
+    },
     // the spare rope on the jetty: not needed, but it has something to say about Halvard's hands
     lines: {
       title: 'The Sula’s lines',

@@ -143,6 +143,7 @@
     count: ['count'],
     empty: ['empty', 'pour', 'pour out', 'tip out', 'spill', 'drain', 'empty out'],
     fill: ['fill', 'refill', 'fill up'],
+    solve: ['solve', 'do', 'fill in', 'complete', 'work on', 'work out', 'have a go at', 'puzzle over', 'puzzle out', 'figure out'],
     blow: ['blow', 'blow on', 'puff', 'blow into'],
     point: ['point', 'point at', 'point to', 'gesture at', 'indicate'],
     lean: ['lean', 'lean on', 'lean against'],
@@ -156,7 +157,7 @@
     egg: []
   };
   // A verb with no rule of its own falls back on these (so "turn on the set" still finds a story's turn).
-  var VALIAS = { taste: ['eat'], switchon: ['turn', 'use', 'start', 'light', 'push', 'play'], switchoff: ['turn', 'use', 'push'], wear: ['put', 'use'], remove: ['take'], burn: ['light'], standon: ['climb', 'step'], pet: ['scratch'] };
+  var VALIAS = { taste: ['eat'], switchon: ['turn', 'use', 'start', 'light', 'push', 'play'], switchoff: ['turn', 'use', 'push'], wear: ['put', 'use'], remove: ['take'], burn: ['light'], standon: ['climb', 'step'], pet: ['scratch'], solve: ['use', 'play'] };
   // Verbs that never touch the world (free in turn mode; not shown to the partner).
   var FREE = { look: 1, examine: 1, read: 1, inventory: 1, hands: 1, help: 1, hint: 1, map: 1, plan: 1, board: 1, journal: 1, exits: 1, listen: 1, smell: 1, watch: 1, ask: 1, talk: 1, bye: 1, wait: 1,
     jump: 1, dance: 1, clap: 1, laugh: 1, cry: 1, swim: 1, pray: 1, think: 1, smile: 1, nod: 1,

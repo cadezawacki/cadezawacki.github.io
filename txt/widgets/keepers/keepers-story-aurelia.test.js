@@ -230,6 +230,22 @@ s.cmd(B, 'ask ilse about father');
 ok(s.clue('ilse_father'), 'Ilse’s father');
 s.cmd(B, 'ask ilse about satchel');
 ok(s.saw(B, /never keep both copies/), 'her father’s rule');
+// the half newspaper behind the corridor seats: an extra, a crossword given up at nine across
+s.cmd(B, 'look behind seats');
+ok(s.saw(B, /abandoned at nine across/), 'half a newspaper behind the seats');
+var nPz = s.g.log.length;
+s.cmd(B, 'solve crossword');
+ok(s.g.log.slice(nPz).some(function (m) { return m.to === B && m.k === 'puzzle' && m.pid === 'crossword'; }) && s.saw(B, /start at nine across/), 'solving it opens the crossword');
+(function () {
+  var sp = s.g.puzzleSpec(B, 'crossword'), slots = MP.xwSlots(sp.rows), given = MP.xwGiven(sp);
+  var nine = slots.filter(function (x) { return x.key === '9a'; })[0];
+  ok(nine && nine.answer === 'TRAIN' && /goes on at night and stops at dawn/.test(sp.clues['9a']), 'nine across: TRAIN');
+  ok(slots.every(function (x) { return !!sp.clues[x.key]; }) && Object.keys(sp.clues).length === slots.length, 'a clue for every answer, and no other');
+  var done = slots.filter(function (x) { return x.cells.every(function (c) { return given[c[0]].charAt(c[1]) !== ' '; }); }).map(function (x) { return x.key; });
+  ok(done.join(' ') === '1a 3a 6a 7a 8a', 'the pencil did the across clues before nine: ' + done.join(' '));
+})();
+s.solve(B, 'crossword');
+ok(s.saw(B, /TRAIN\. Of course it was/), 'TRAIN, of course');
 s.walk(B, 'guard_van');
 s.cmd(B, 'e', true);
 ok(s.saw(B, /Moritz keeps the key/), 'gate: the slip coach is locked');

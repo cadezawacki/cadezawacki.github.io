@@ -1055,6 +1055,57 @@
     '</svg>';
 
   S.puzzles = {
+    // the half newspaper behind the corridor seats: begun in pencil, given up at nine across
+    crossword: {
+      title: 'Nine across',
+      spec: {
+        kind: 'crossword', title: 'Nine across', doneText: 'Finished', hand: 'pencil',
+        prompt: 'Begun in a confident pencil, and given up at nine across. Tap a square or a clue, and type.',
+        rows: [
+          'FIR#TRAIL',
+          '##U#A#I#A',
+          'WAG#BASIN',
+          'H#####L#T',
+          'I#GUIDE#E',
+          'S#U#####R',
+          'TRAIN#TIN',
+          'L#R#O#E##',
+          'ELDER#ARK'
+        ],
+        given: [
+          'FIR#TRAIL',
+          '##.#.#.#.',
+          'WAG#BASIN',
+          '.#####.#.',
+          '.#GUIDE#.',
+          '.#.#####.',
+          '.....#...',
+          '.#.#.#.##',
+          '.....#...'
+        ],
+        clues: {
+          '1a': 'Evergreen on the mountainside',
+          '3a': 'Mountain path',
+          '6a': 'What a pleased dog’s tail does',
+          '7a': 'Washstand bowl in a sleeping car',
+          '8a': 'One who shows the way',
+          '9a': 'It goes on at night and stops at dawn',
+          '11a': 'Can',
+          '12a': 'The older of two',
+          '13a': 'Noah’s boat',
+          '2d': 'Traveling blanket',
+          '3d': 'The bill, at the end of dinner',
+          '4d': 'The corridor down the middle of a car',
+          '5d': 'Light swung along the platform',
+          '6d': 'Blown before the train moves off',
+          '8d': 'He waves the flag at the back of the train',
+          '10d': 'Neither here ___ there',
+          '11d': 'Served in the dining car at four'
+        }
+      },
+      hints: ['Leave nine across for now. Six down and eight down are both things on a railway platform.', 'Six down is WHISTLE and eight down is GUARD: nine across is T?A??, something that goes on all night and stops at dawn.', 'Nine across is TRAIN. Then NOR, TIN, TEA, ELDER, ARK, RUG, TAB, AISLE and LANTERN.'],
+      solve: { say: 'TRAIN. Of course it was. You fill in the rest under the confident pencil, and fold the half newspaper back the way you found it.' }
+    },
     stowage: {
       title: 'The baggage van',
       spec: {

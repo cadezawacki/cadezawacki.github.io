@@ -290,9 +290,11 @@
             verbs: { shake: 'You give the leash a little rattle. Somewhere, very close, a dog sits up with enormous hope.' } },
           sandwich: { name: 'cheese sandwich', also: 'sandwich, sandwich tin', cls: 'Food', of: 'cheese', size: [12, 10, 4], kg: 0.2, owner: 'gus', tags: 'food',
             desc: 'A cheese sandwich in a tin, cut into four, with one quarter gone already. Gus’s midnight supper, started early.' },
-          newspaper: { is: 'newspaper', name: 'evening paper', also: 'newspaper, paper, crossword', owner: 'gus',
-            desc: 'The evening paper, folded open at the crossword, with eleven of the clues done in careful capitals and one answer crossed out angrily.',
-            text: 'Seven across: “Faithful companion, roughly (3)” — DOG. Fourteen down, crossed out three times. TRAMS ON TIME, says a headline, with some surprise.',
+          newspaper: { is: 'newspaper', name: 'evening paper', also: 'newspaper, paper, crossword', owner: 'gus', puzzle: 'crossword',
+            desc: 'The evening paper, folded open at the crossword: every clue done in careful capitals but the bottom corner, where one answer has been crossed out angrily.',
+            text: 'Seven across: “Faithful companion, roughly (3)” — DOG. Fourteen down, crossed out three times, and the whole bottom corner empty. TRAMS ON TIME, says a headline, with some surprise.',
+            puzzleText: 'You find a pencil on the desk and fold the paper back at the bottom corner, where Gus got stuck.',
+            doneText: 'The crossword is finished: Gus’s careful capitals, and your pencil in the bottom corner. Fourteen down: BISCUIT.',
             under: { text: 'Under the newspaper, flat on the desk where it has been kept flat for years: an old tram ticket.', reveals: 'ticket', again: 'Nothing else under the paper but the desk.' } },
           ticket: { name: 'tram ticket', also: 'ticket, old ticket', cls: 'Readable', of: 'paper', size: [6, 3, 0.02], kg: 0.001, hidden: true, owner: 'gus', tags: 'keepsake',
             desc: 'An old tram ticket, pressed flat and kept, for the number 9, punched at the first stop and never at the last.',
@@ -376,7 +378,7 @@
           keys: { label: 'The keys', nouns: 'keys, wall of keys, key, hooks, labels', say: '@gus: Forty keys and forty hooks, and I know every one of them by the weight. A porter who has to read the label is no porter.' },
           years: { label: 'Twenty-two years', nouns: 'twenty-two years, years, job, porter, portering', say: '@gus: A night porter’s job is mostly sitting. The rest is knowing when to stop sitting. Twenty-two years, and I’ve stopped sitting about nine times.' },
           mug: { label: 'His mug', nouns: 'mug, okayest, worlds okayest porter', say: '@gus: Mabel gave me that mug as a joke, and I was very offended. I’ve used it every night for eleven years, so she’ll know exactly how offended.' },
-          crossword: { label: 'The crossword', nouns: 'crossword, newspaper, paper, clue', say: '@gus: Fourteen down’s been bothering me since eight o’clock. And I’ll not be told the answer, thank you. I’ll get there.' },
+          crossword: { label: 'The crossword', nouns: 'crossword, newspaper, paper, clue', rules: [{ if: 'solved:crossword', say: '@gus: Biscuit. Fourteen down was Biscuit. Three times I crossed it out, and him lying on my feet the whole night.' }, { say: '@gus: Fourteen down’s been bothering me since eight o’clock. And I’ll not be told the answer, thank you. I’ll get there.' }] },
           supper: { label: 'His supper', nouns: 'supper, sandwich, cheese, toffees, toffee', say: '@gus: A cheese sandwich at midnight and a toffee at three. That’s the whole secret of night work.\nHe does not say which of the two he enjoys more, and does not need to.' },
           driver: { label: 'What he wanted to be', nouns: 'tram driver, driver, wanted to be, dream, colors', secret: 1, deflect: '@gus: That’s ancient history, that is.\nHe finds something very interesting in the ledger.', say: 'Gus is quiet a while.\n@gus: I wanted to drive the trams. More than anything. Passed every test but the one with the colored lights, because I can’t tell red from green. So I swept the depot instead, eleven years, and I was happy. Near enough. Mabel’s the only other one who knows that. And now you.' }
         }
