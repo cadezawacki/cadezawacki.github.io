@@ -2270,11 +2270,23 @@ then, in pairs: {13 01 18 01|one, three … zero, one … one, eight … zero, o
 === 18rir930247gjv narrator
 [calm] It belongs to Edda.
 
-=== 0nr9ths1k6sb0i narrator
-[observant] A crossword torn from a three-week-old mainland paper, finished in ink, in a small neat hand, without a single crossing-out.
+=== 1r6sj8i1di0xee narrator
+[calm] You tip the stool. [observant] Folded under the rung, where somebody tucked it at the end of a long night: a crossword torn from a mainland paper.
 
-=== 1ydqyq60d2ws3y narrator
-[calm] It belongs to Edda. [dry] Every square filled. In the margin, a time: {11 min|eleven minutes}. Under it, smaller: Too easy.
+=== 098l4at1157mxx narrator
+[observant] A crossword torn from a three-week-old mainland paper. Not one square filled in, and not one crossing-out.
+
+=== 1wk2c491kksyez narrator
+[calm] It belongs to Edda. [dry] Not a letter in the grid. But in the margin, in a small neat hand, a time: {11 min|eleven minutes}. Under it, smaller: Too easy.
+
+=== 0oymhl61amsicw narrator
+[quiet, a little rueful] The last square goes in. It has taken you a good deal longer than eleven minutes. [observant] Edda reads it upside down from across the console, without seeming to look.
+
+=== 0ssli831u950tr narrator
+[quiet, a little rueful] The last square goes in. It has taken you a good deal longer than eleven minutes, and you have crossed things out.
+
+=== 0n5inu715d5du9 edda
+[cool, dry, faintly approving] You did it the long way round. Most people try lightning for six down, and then they have to rub it out.
 
 === 0l1n2l10t3pniz narrator
 [quiet] A chamois leather for wiping the plotting board, gray with grease pencil.

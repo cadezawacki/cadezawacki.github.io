@@ -2354,7 +2354,7 @@
   }
 
   // ---------------------------------------------------------------- suggestions & view
-  var SUGGEST_VERBS = ['look', 'examine', 'take', 'talk to', 'ask about', 'show', 'give', 'send', 'use', 'open', 'read', 'search', 'go', 'hold', 'let go', 'watch', 'push', 'pull', 'turn', 'put', 'ring', 'listen', 'combine', 'knock', 'drop', 'inventory', 'hint', 'help', 'wait', 'unlock', 'climb', 'light', 'wind', 'set', 'play', 'write', 'bye',
+  var SUGGEST_VERBS = ['look', 'examine', 'take', 'talk to', 'ask about', 'show', 'give', 'send', 'use', 'open', 'read', 'search', 'go', 'hold', 'let go', 'watch', 'push', 'pull', 'turn', 'put', 'ring', 'listen', 'combine', 'knock', 'drop', 'inventory', 'hint', 'help', 'wait', 'unlock', 'climb', 'light', 'wind', 'set', 'play', 'write', 'solve', 'bye',
     'smell', 'feel', 'taste', 'weigh', 'measure', 'wear', 'take off', 'find', 'shake', 'throw', 'dig', 'eat', 'drink', 'sit on', 'close', 'thank', 'count', 'weather', 'time', 'score'];
   function suggest(game, pl, text) {
     var S = game.state, st = game.story, ctx = { g: game, W: game.world, S: S, story: st, me: pl, them: OTHER[pl] };
@@ -2450,6 +2450,13 @@
     return out;
   }
   // Quick actions for an empty prompt.
+  // What doing a thing's puzzle is called, and the command for it: null when it has none, or it is done.
+  function puzzleAct(game, id) {
+    var S = game.state, st = game.story, it = st.items[id], t = it && it.w && game.world ? game.world.thing(id) : null, pid = t && t.o && t.o.puzzle, pz = pid && st.puzzles && st.puzzles[pid];
+    if (!pz || S.solved[pid]) return null;
+    var spec = pz.spec || (pz.specs && pz.specs[0] && pz.specs[0].spec) || {};
+    return spec.kind === 'crossword' ? ['Do the crossword', 'do the crossword'] : ['Try ' + String(pz.title || 'the puzzle').replace(/^\w/, function (ch) { return ch.toLowerCase(); }), 'solve ' + t.name.toLowerCase()];
+  }
   function chips(game, pl) {
     var S = game.state, st = game.story, ctx = { g: game, W: game.world, S: S, story: st, me: pl, them: OTHER[pl] }, P = S.p[pl];
     var out = [];
@@ -2466,6 +2473,8 @@
     npcsIn(S, st, P.room).forEach(function (id) { add('Talk to ' + st.npcs[id].name, 'talk to ' + st.npcs[id].name.toLowerCase(), 'npc', true); });
     visibleItems(S, st, P.room, ctx).forEach(function (id) { var it = st.items[id]; if (it.take !== false && !(game.world ? game.world.isScenery(S, id) : it.scenery)) add('Take ' + it.name, 'take ' + it.name.toLowerCase(), 'item', true); });
     roomFeatures(S, st, P.room, ctx).forEach(function (id) { var f = st.features[id]; if (f.chip !== false) add(f.chipLabel || ('Examine ' + f.name), f.chipCmd || ('examine ' + f.name.toLowerCase()), 'feat', true); });
+    // a puzzle on a thing here (the crossword in a newspaper): a chip for it, until it is done
+    visibleItems(S, st, P.room, ctx).forEach(function (id) { var a = puzzleAct(game, id); if (a) add(a[0], a[1], 'feat', true); });
     exitsOf(S, st, P.room, ctx).forEach(function (x) { add(cap(dirWord(x.dir)) + (x.known ? ' · ' + x.name : ''), x.dir, 'dir', true); });
     if (P.hold) add('Let go', 'let go', 'verb', true);
     return out;
@@ -2515,6 +2524,7 @@
   Game.prototype.parse = function (pl, text) { return parse(this, pl, text, 0); };
   Game.prototype.suggest = function (pl, text) { return suggest(this, pl, text); };
   Game.prototype.chips = function (pl) { return chips(this, pl); };
+  Game.prototype.puzzleAct = function (id) { return puzzleAct(this, id); };
   Game.prototype.view = function (pl) { return view(this, pl); };
   // Everything a player could handle right now: [{ t: 'item' | 'feat', id, label, w }] (w: the world's own; 2 = the room itself).
   Game.prototype.things = function (pl) {

@@ -2874,6 +2874,9 @@
         var fm = th.o && th.o.forms ? String(th.o.forms).split(/\s+/)[0] : '', fa = FORM_ACTS[fm];
         if (fa) { var fon = th.state(s, 'form') === fm; if (fon ? fa[0] : fa[2]) acts.push(['form', fon ? fa[0] : fa[2], (fon ? fa[1] : fa[3]) + nm]); }
         if (C === 'Readable') acts.push(['read', 'Read it', 'read ' + nm]);
+        // a puzzle on it (a crossword): do it
+        var pa = game.puzzleAct ? game.puzzleAct(id) : null;
+        if (pa) acts.splice(1, 0, ['solve', pa[0], pa[1]]);
         acts.push(['feel', 'Touch it', 'touch ' + nm], ['smell', 'Smell it', 'smell ' + nm], ['weigh', 'Weigh it', 'weigh ' + nm]);
         acts.push(['use', 'Use it on…', null]);
         people.forEach(function (n) { acts.push(['give', 'Give it to ' + story.npcs[n].name, 'give ' + nm + ' to ' + story.npcs[n].name.toLowerCase()]); });

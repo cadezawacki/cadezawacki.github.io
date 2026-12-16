@@ -1361,11 +1361,23 @@ Now your partner asks him again. [dry, amused] He knows he’s been caught.
 === 1n2xxq21stux02 narrator
 [amused] A cheese sandwich in a tin, cut into four, with one quarter gone already. Gus’s midnight supper, started early.
 
-=== 0tpo8lh1xfxge7 narrator
-[dry] The evening paper, folded open at the crossword, with eleven of the clues done in careful capitals and one answer crossed out angrily.
+=== 0def1n41ft9jre narrator
+[dry] The evening paper, folded open at the crossword: every clue done in careful capitals but the bottom corner, where one answer has been crossed out angrily.
 
-=== 1tvqi900ptlehq narrator
-[calm] It belongs to Gus. Seven across: [reading] “Faithful companion, roughly ({3|three})” — {DOG|dog}. [dry] Fourteen down, crossed out three times. {TRAMS ON TIME|Trams on time}, says a headline, with some surprise.
+=== 069d48y1uyye90 narrator
+[calm] It belongs to Gus. Seven across: [reading] “Faithful companion, roughly ({3|three})” — {DOG|dog}. [dry] Fourteen down, crossed out three times, and the whole bottom corner empty. {TRAMS ON TIME|Trams on time}, says a headline, with some surprise.
+
+=== 1ect8ds09nsnuq narrator
+[quiet, pleased] You pencil in the last of the corner, small, under Gus’s capitals: {CRUMB|crumb}, {DRESS|dress}, {BURNT|burnt}, and down the side, seven letters, the one he crossed out three times.
+
+=== 16gv3wb1x2ud3z narrator
+[quiet, pleased] You pencil in the last of the corner, small, under Gus’s capitals: {CRUMB|crumb}, {DRESS|dress}, {BURNT|burnt}, and down the side, seven letters, the one he crossed out three times. [warm] {BISCUIT|Biscuit}.
+
+=== 1ckp2nb00u2rql gus
+[gruff, slow, delighted in spite of himself] Biscuit! Seven letters, and him lying on my feet the whole night. [gruff, sheepish] Don’t you tell anybody I needed help with that.
+
+=== 02n2p7z0picvct gus
+[gruff, slow, rueful] Biscuit. Fourteen down was Biscuit. Three times I crossed it out, and him lying on my feet the whole night.
 
 === 1xpc17n1vfrfh1 narrator
 [wistful] An old tram ticket, pressed flat and kept, for the number {9|nine}, punched at the first stop and never at the last.

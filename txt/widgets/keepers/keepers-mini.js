@@ -2792,7 +2792,8 @@
         if (k === '<') b.setAttribute('aria-label', 'Rub out');
       });
     });
-    var lists = wrap.appendChild(h('div', 'kpm-xw-lists'));
+    // the clue lists go below Check, so it stays near the grid
+    var lists = ctx.root.appendChild(h('div', 'kpm-xw-lists'));
     var items = {};
     [['a', 'Across'], ['d', 'Down']].forEach(function (p) {
       var col = lists.appendChild(h('div', 'kpm-xw-col'));
@@ -2939,6 +2940,8 @@
     var first = order().filter(function (s) { return !full(s); })[0] || slots[0];
     if (first) select(first);
     render();
+    // typing goes straight into the grid (a phone's keyboard doesn't come up for it: the letter keys are below)
+    ctx.frame(function () { if (!ctx.locked && grid.isConnected) { try { grid.focus({ preventScroll: true }); } catch (e) { /* ignore */ } } });
     return {
       reset: function () { L = blank(); wrong = {}; delete xwBook[book]; if (first) select(first); render(); ctx.status(''); },
       reveal: function () { L = rows.map(function (row) { return row.split(''); }); wrong = {}; render(); },

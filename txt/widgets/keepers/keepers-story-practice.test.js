@@ -385,6 +385,7 @@ cmd('untangle wool');
 saw(/Mabel will never know/, 'and it stays untangled');
 // Gus's crossword: an extra, in the lodge, done but the bottom corner
 cmd('go to porter’s lodge');
+ok(s.g.chips(A).some(function (c) { return c.label === 'Do the crossword' && c.insert === 'do the crossword'; }), 'a chip for the crossword on the desk');
 nMsg = s.g.log.length;
 cmd('do the crossword');
 ok(s.g.log.slice(nMsg).some(function (m) { return m.to === A && m.k === 'puzzle' && m.pid === 'crossword'; }), 'doing the crossword opens it');
@@ -408,6 +409,7 @@ ok(s.g.log.slice(nMsg).some(function (m) { return m.to === A && /Biscuit!/.test(
 ok(s.g.world.thing(s.g.world._ref('lodge', 'newspaper')).looks(s.g.state).indexOf('completed') >= 0, 'the paper looks finished');
 cmd('solve crossword');
 saw(/Fourteen down: BISCUIT/, 'and stays finished');
+ok(!s.g.chips(A).some(function (c) { return /crossword/i.test(c.label); }), 'no chip once it is done');
 if (!gusHere) cmd('go to ' + STORY.rooms[s.g.npcRoom('gus')].name);
 cmd('ask gus about crossword');
 saw(/Three times I crossed it out/, 'Gus has a new line about it');
