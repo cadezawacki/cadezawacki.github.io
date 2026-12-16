@@ -120,12 +120,13 @@
     if (!artP[id]) artP[id] = (Art() && Art().sets().indexOf(id) >= 0 ? Promise.resolve() : addScript(BASE + info.artFile)).catch(function (e) { artP[id] = null; throw e; });
     return artP[id];
   }
+  function worldFile(id) { return 'keepers-world-' + id + '.js'; }
   function loadStory(id) {
     var info = storyInfo(id), have = window.__KeepersStories && window.__KeepersStories[id];
     if (!info && !have) return Promise.reject(new Error('unknown story ' + id));
     if (!storyP[id]) {
       storyP[id] = libs().then(function () {
-        var world = window.__KeepersWorlds && window.__KeepersWorlds[id] ? null : addScript(BASE + 'keepers-world-' + id + '.js').then(null, function () { return null; });
+        var world = window.__KeepersWorlds && window.__KeepersWorlds[id] ? null : addScript(BASE + worldFile(id)).then(null, function () { return null; });
         // the photographs and postcards that have been painted come with the story (the rest come as they're shown)
         var pics = imgs().then(function () {
           var I = Img();
@@ -787,6 +788,37 @@
   }
 
   // ---------------------------------------------------------------- settings
+  // Downloads can outlive the settings sheet.
+  var offNow = {}, offBox = null;
+  var sharedScripts = ['keepers.js'].concat(FILES.map(function (f) { return f[0]; }));
+  function storyScripts(id) {
+    var info = storyInfo(id);
+    return [info.file, info.artFile, worldFile(id)].filter(Boolean);
+  }
+  function offCache() {
+    if (!navigator.serviceWorker || !navigator.serviceWorker.controller || !window.caches) return Promise.resolve(null);
+    return window.caches.keys().then(function (names) {
+      // Only the active worker's app cache serves scripts. Don't mix versions during an update.
+      var app = names.filter(function (n) { return /^cade-v\d+$/.test(n); });
+      return app.length === 1 ? window.caches.open(app[0]) : null;
+    }).catch(function () { return null; });
+  }
+  // A normal fetch can finish before the worker's cache write. Like the app's cache
+  // manager, save missing files directly and wait for put. Status checks only read.
+  function offCode(cache, files, run) {
+    return Promise.all(files.map(function (file) {
+      if (!cache) return false;
+      var url = BASE + file;
+      return cache.match(url).then(function (hit) {
+        if (hit && hit.ok) return true;
+        if (!run || run.stopped) return false;
+        return window.fetch(url, { cache: 'no-store', signal: run.abort && run.abort.signal }).then(function (r) {
+          if (!r.ok) return false;
+          return cache.put(url, r).then(function () { return true; });
+        });
+      }).catch(function () { return false; });
+    })).then(function (saved) { return { failed: !saved.every(Boolean) }; });
+  }
   function openSettings() {
     var p = prefs(), vo = voice(), NV = window.__KeepersVoice ? window.__KeepersVoice.NARRATORS : [];
     var body = h('div', 'kp-settings');
@@ -802,7 +834,7 @@
         '<div class="kp-field"><span class="kp-micro">Your own lines, read on request</span>' + seg('own', [['off', 'Off'], ['on', 'On']]) + '</div>' +
         '<div class="kp-field"><span class="kp-micro">Narrator’s voice</span>' + seg('narrator', NV.map(function (n) { return [n.id, n.label]; })) + '</div>' +
         (vo.hd().supported ? '<div class="kp-field"><span class="kp-micro">Voices</span>' + seg('voice', [['hd', 'HD'], ['device', 'This device’s']]) + '<div class="kp-vo-hd" hidden></div></div>' : '') : '') +
-      (window.caches && ((Img() && Img().offline) || (vo && vo.offline)) ? '<div class="kp-field"><span class="kp-micro">Pictures and voices offline</span><div class="kp-off"></div></div>' : '') +
+      (window.caches && ((Img() && Img().offline) || (vo && vo.offline)) ? '<div class="kp-field"><span class="kp-micro">Stories, pictures and voices offline</span><div class="kp-off"></div></div>' : '') +
       '<div class="kp-field"><span class="kp-micro">Text speed</span>' + seg('speed', [['slow', 'Slow'], ['normal', 'Normal'], ['fast', 'Fast'], ['instant', 'Instant']]) + '</div>' +
       '<div class="kp-field"><span class="kp-micro">Text size</span>' + seg('size', [['s', 'S'], ['m', 'M'], ['l', 'L'], ['xl', 'XL']]) + '</div>' +
       '<div class="kp-field"><span class="kp-micro">Typing on a phone</span>' + seg('keys', [['built', 'Built-in keys'], ['phone', 'Phone’s keyboard']]) +
@@ -842,8 +874,7 @@
       }
       if (a === 'save-name' && G) { var v = body.querySelector('[data-a="name"]').value; G.rename(v); setPref('name', v.trim().slice(0, 24)); closeSheet(); }
     });
-    // A story's pictures and its recorded voices, fetched whole so it can be played with no connection.
-    var offBox = body.querySelector('.kp-off'), offNow = {};
+    // Count pictures and recorded voices separately from the scripts needed to start the story.
     var IMO = Img() && Img().offline, VOO = VO && VO.offline;
     function offParts(id) {   // where a story's things are kept: its pictures; its voices, when it has them
       var ps = [];
@@ -851,64 +882,81 @@
       if (VOO && VOO.stories().indexOf(id) >= 0) ps.push(VOO);
       return ps;
     }
-    function offStatus(id) {
-      return Promise.all(offParts(id).map(function (p) { return p.status(id); })).then(function (rs) {
+    function offStatus(id, cache, shared) {
+      var parts = offParts(id).map(function (p) { return p.status(id).catch(function () { return { unavailable: true }; }); });
+      return Promise.all(parts.concat(shared, offCode(cache, storyScripts(id)))).then(function (rs) {
         var x = { story: id, have: 0, total: 0, mb: 0, offline: false };
         rs.forEach(function (r) { x.have += r.have || 0; x.total += r.total || 0; x.mb += r.mb || 0; if (r.offline || r.unavailable) x.offline = true; });
+        x.ready = x.total > 0 && x.have >= x.total && !x.offline && !rs.some(function (r) { return r.failed; });
         x.mb = Math.round(x.mb * 10) / 10;
         return x;
       });
     }
     function offRow(x) {
       var info = storyInfo(x.story) || { title: x.story }, run = offNow[x.story], have = run ? run.have : x.have, total = run ? run.total : x.total;
-      var all = total > 0 && have >= total && !x.offline, pc = total ? Math.round(100 * have / total) : 0;
+      var all = x.ready, pc = total ? Math.min(99, Math.round(100 * have / total)) : 0;
+      var mediaDone = total > 0 && have >= total && !x.offline;
+      var detail = mediaDone ? (run ? 'Checking files…' : 'Story files missing') : have + ' of ' + total;
       var right = run ? '<div class="kp-vo-bar"><i style="width:' + pc + '%"></i></div><button type="button" class="kp-btn is-sm is-ghost" data-a="off-stop" data-v="' + esc(x.story) + '">Stop</button>'
         : all ? '<span class="kp-off-ok">' + icon('check', 14) + ' On this device</span><button type="button" class="kp-btn is-sm is-ghost" data-a="off-del" data-v="' + esc(x.story) + '">Remove</button>'
-        : '<button type="button" class="kp-btn is-sm" data-a="off-get" data-v="' + esc(x.story) + '"' + (x.offline && !total ? ' disabled' : '') + '>' + icon('down', 14) + ' ' + (have ? 'Finish' : 'Download') + ' · ' + x.mb + ' MB</button>';
-      return '<div class="kp-off-row" data-s="' + esc(x.story) + '"><span class="kp-off-t">' + esc(info.title) + (run || (have && !all) ? '<span class="kp-muted kp-small"> ' + have + ' of ' + total + '</span>' : '') + '</span>' + right + '</div>';
+        : '<button type="button" class="kp-btn is-sm" data-a="off-get" data-v="' + esc(x.story) + '"' + (x.offline && !total ? ' disabled' : '') + '>' + icon('down', 14) + ' ' + (have ? 'Finish' : 'Download') + (mediaDone ? '' : ' · ' + x.mb + ' MB') + '</button>';
+      return '<div class="kp-off-row" data-s="' + esc(x.story) + '"><span class="kp-off-t">' + esc(info.title) + (run || (have && !all) ? '<span class="kp-muted kp-small"> ' + detail + '</span>' : '') + '</span>' + right + '</div>';
     }
-    function offPaint() {
-      if (!offBox || (!IMO && !VOO)) return;
+    function offRows() {
       var ids = LIBRARY.map(function (x) { return x.id; }).filter(function (id) { return offParts(id).length; });
-      imgs().then(function () { return Promise.all(ids.map(offStatus)); }).then(function (rows) {
-        if (!offBox.isConnected) return;
-        offBox._rows = rows;
-        offBox.innerHTML = rows.map(offRow).join('');
+      return imgs().then(offCache).then(function (cache) {
+        var shared = offCode(cache, sharedScripts);
+        return Promise.all(ids.map(function (id) { return offStatus(id, cache, shared); }));
       });
     }
-    // a story's own scripts, through the service worker, which keeps them: playable offline unopened
-    function offCode(id) {
-      var info = storyInfo(id);
-      if (!info || !window.fetch) return;
-      [info.file, info.artFile, 'keepers-world-' + id + '.js'].forEach(function (f) { if (f) window.fetch(BASE + f).then(null, function () { /* the pictures and voices say so */ }); });
+    function offPaint(rows) {
+      if (!offBox || !offBox.isConnected) return;
+      offBox._rows = rows;
+      offBox.innerHTML = rows.map(offRow).join('');
     }
+    function offRefresh() { if (offBox) offRows().then(offPaint); }
     function offAct(a, id) {
-      var ps = id ? offParts(id) : [];
+      var ps = id && storyInfo(id) ? offParts(id) : [];
       if (!ps.length) return;
-      if (a === 'off-stop') { ps.forEach(function (p) { p.stop(id); }); return; }
-      if (a === 'off-del') { Promise.all(ps.map(function (p) { return p.remove(id); })).then(offPaint, offPaint); return; }
-      offCode(id);
+      if (a === 'off-stop') {
+        var job = offNow[id];
+        if (job) { job.stopped = true; if (job.abort) job.abort.abort(); }
+        ps.forEach(function (p) { p.stop(id); });
+        return;
+      }
+      if (offNow[id]) return;
+      if (a === 'off-del') { Promise.all(ps.map(function (p) { return p.remove(id); })).then(offRefresh, offRefresh); return; }
+      var run = offNow[id] = { stopped: false, abort: window.AbortController && new AbortController() };
       var prog = ps.map(function () { return [0, 0]; });
       var tick = function () {
-        var have = 0, total = 0;
-        prog.forEach(function (q) { have += q[0]; total += q[1]; });
-        offNow[id] = { have: have, total: total };
-        var row = offBox && offBox.isConnected ? offBox.querySelector('[data-s="' + id + '"]') : null, x = (offBox._rows || []).filter(function (r) { return r.story === id; })[0];
+        run.have = run.total = 0;
+        prog.forEach(function (q) { run.have += q[0]; run.total += q[1]; });
+        if (!offBox || !offBox.isConnected) return;
+        var row = offBox.querySelector('[data-s="' + id + '"]'), x = (offBox._rows || []).filter(function (r) { return r.story === id; })[0];
         if (row && x) row.outerHTML = offRow(x);
       };
       tick();
-      Promise.all(ps.map(function (p, i) { return p.get(id, function (have, total) { prog[i] = [have, total]; tick(); }); })).then(function (rs) {
-        delete offNow[id];
-        var failed = 0, stopped = false;
-        rs.forEach(function (r) { failed += (r && r.failed) || 0; stopped = stopped || !!(r && r.stopped); });
-        if (failed) toast(failed + ' files could not be fetched. Try again when the connection is better.', 'error');
-        else if (!stopped) toast('Ready to play offline.');
-        offPaint();
-      }, function () { delete offNow[id]; toast('The story could not be fetched.', 'error'); offPaint(); });
+      var gets = ps.map(function (p, i) {
+        return p.get(id, function (have, total) { prog[i] = [have, total]; tick(); });
+      });
+      gets.push(offCache().then(function (cache) { return offCode(cache, sharedScripts.concat(storyScripts(id)), run); }));
+      // Wait for every part, even when a media request rejects. Late progress mustn't revive a failed run.
+      Promise.all(gets.map(function (get) { return get.catch(function () { return { failed: true }; }); })).then(function (rs) {
+        // Recheck what is still stored. The app cache may have changed during a long download.
+        return offRows().then(function (rows) {
+          delete offNow[id];
+          offPaint(rows);
+          if (run.stopped || rs.some(function (r) { return r && r.stopped; })) return;
+          var failed = rs.some(function (r) { return !r || r.failed || r.have < r.total; });
+          if (!failed && rows.some(function (x) { return x.story === id && x.ready; })) toast('Ready to play offline.');
+          else toast('Some files could not be saved. Try again to finish the download.', 'error');
+        });
+      });
     }
-    openSheet({ title: 'Settings', body: body });
+    openSheet({ title: 'Settings', body: body, onClose: function () { offBox = null; } });
+    offBox = body.querySelector('.kp-off');
     voPaint();
-    offPaint();
+    offRefresh();
   }
 
   // ---------------------------------------------------------------- lobby
