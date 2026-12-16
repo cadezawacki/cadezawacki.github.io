@@ -1313,7 +1313,7 @@
   var SHADOW_KEY = 'mediadiary:shadow';
   var POSTER_PFX = 'mediadiary:p:';
   var CHUNK = 60;
-  var VIEWS = [['diary', 'Reviews'], ['watch', 'To watch'], ['lists', 'Lists'], ['stats', 'Stats']];
+  var VIEWS = [['watch', 'To watch'], ['diary', 'Reviews'], ['lists', 'Lists'], ['stats', 'Stats']];
   var SORTS = [['priority', 'Priority'], ['added', 'Recently added'], ['year', 'Release year'], ['title', 'Title']];
   var PRIO = { 1: 'High', 2: 'Normal', 3: 'Low' };
   var HUES = ['teal', 'blue', 'green', 'amber', 'orange', 'pink', 'purple'];
@@ -1347,7 +1347,7 @@
   };
 
   var blob = null, state = null, ix = null, P = null;
-  var prefs = { kind: '', view: 'diary', wsort: 'priority', wk: 0, sYear: null };
+  var prefs = { kind: '', view: 'watch', wsort: 'priority', wk: 0, posters: true, sYear: null };
   var persistT = 0, sizeT = 0, sizeInfo = null, sizeWarned = false, shadowLoaded = false, netP = null;
   var searchCache = new Map();
   var posterMem = new Map(), posterLoading = {}, posterQueue = [], posterActive = 0;
@@ -1381,11 +1381,12 @@
         if (VIEWS.some(function (v) { return v[0] === p.view; })) prefs.view = p.view;
         if (SORTS.some(function (s) { return s[0] === p.wsort; })) prefs.wsort = p.wsort;
         if (p.wk === 0 || p.wk === 1) prefs.wk = p.wk;
+        if (p.posters === false) prefs.posters = false;
       }
     } catch (e) {}
   }
   function savePrefs() {
-    try { Cade.store.set(PREFS_KEY, JSON.stringify({ kind: prefs.kind, view: prefs.view, wsort: prefs.wsort, wk: prefs.wk })); } catch (e) {}
+    try { Cade.store.set(PREFS_KEY, JSON.stringify({ kind: prefs.kind, view: prefs.view, wsort: prefs.wsort, wk: prefs.wk, posters: prefs.posters })); } catch (e) {}
   }
   function idb() { return Cade.idbStore || null; }
 
@@ -1573,7 +1574,7 @@
   }
   var posterIO = null;
   function hydratePosters(root) {
-    if (!P) return;
+    if (!P || !prefs.posters) return;
     var els = (root || P.el).querySelectorAll('.mdy-pst[data-pid]:not(.has):not(.seen)');
     if (!posterIO && 'IntersectionObserver' in window) {
       posterIO = new IntersectionObserver(function (ents) {
@@ -1719,6 +1720,7 @@
   function render() {
     if (!P) return;
     P.dirty = false;
+    P.root.classList.toggle('mdy-nopst', !prefs.posters);
     var oldKey = P.shownKey, key = viewKey();
     if (oldKey) P.scrolls[oldKey] = P.main.scrollTop;
     var hadFocus = P.root.contains(document.activeElement) && document.activeElement !== P.root && !P.sheet.contains(document.activeElement);
@@ -2296,7 +2298,7 @@
     else if (x.ds && !/^\d{4} film$/.test(x.ds)) sub.push(x.y ? x.ds.replace(new RegExp('^' + x.y + '\\s+'), '') : x.ds);
     return '<button type="button" class="mdy-sr" data-act="result" data-k="' + k + '" data-i="' + i + '">' +
       '<span class="mdy-pst sm mdy-h-' + h + (x.img ? ' has' : '') + '" aria-hidden="true"><i>' + esc(initials(x.n)) + '</i>' +
-      (x.img ? '<img alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" src="' + esc(x.img) + '">' : '') + '</span>' +
+      (prefs.posters && x.img ? '<img alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" src="' + esc(x.img) + '">' : '') + '</span>' +
       '<span class="mdy-rtx"><span class="mdy-rn"><span class="mdy-nm">' + esc(x.n) + '</span></span><span class="mdy-rm"><span class="mdy-by">' + esc(sub.join(' · ')) + '</span></span></span>' +
       (ex ? '<span class="mdy-badge">' + (ix.cnt[ex.id] ? 'Logged' : ex.wa ? wantName(ex.k) : 'Saved') + '</span>' : '') + '</button>';
   }
@@ -2429,7 +2431,7 @@
     if (x.rt && x.k === 'm') bits.push(fmtRuntime(x.rt)); if (x.pg) bits.push(x.pg + ' pages'); if (x.eps && x.eps.length) bits.push(Model.plural(x.eps.length, 'season'));
     var h = sheetHead(ex ? 'In your diary' : 'Add to your diary') +
       '<div class="mdy-addh"><span class="mdy-pst md mdy-h-' + HUES[Model.hue(x.n)] + (x.img ? ' has' : '') + '" aria-hidden="true"><i>' + esc(initials(x.n)) + '</i>' +
-      (x.img ? '<img alt="" decoding="async" referrerpolicy="no-referrer" src="' + esc(x.img) + '">' : '') + '</span>' +
+      (prefs.posters && x.img ? '<img alt="" decoding="async" referrerpolicy="no-referrer" src="' + esc(x.img) + '">' : '') + '</span>' +
       '<div class="mdy-dinfo">' + ml(esc(bits.join(' · '))) + '<h3 class="mdy-dname">' + esc(x.n) + '</h3>' +
       (x.by && x.by.length ? '<div class="mdy-dby">' + (x.k === 'm' ? 'Directed by ' : x.k === 'b' ? 'By ' : 'On ') + esc(x.by.join(', ')) + '</div>' : '') +
       (x.g && x.g.length ? '<div class="mdy-gs">' + x.g.map(function (g) { return '<span class="mdy-g">' + esc(g) + '</span>'; }).join('') + '</div>' : '') +
@@ -2602,6 +2604,10 @@
       '<div class="mdy-sec">' + ml('Settings') + '</div><div class="mdy-frow">' + ml('Week starts') +
       '<span class="mdy-seg" role="group" aria-label="Week starts on">' + [[0, 'Sunday'], [1, 'Monday']].map(function (o) {
         return '<button type="button" data-act="wk" data-v="' + o[0] + '" class="' + (prefs.wk === o[0] ? 'on' : '') + '" aria-pressed="' + (prefs.wk === o[0]) + '">' + o[1] + '</button>';
+      }).join('') + '</span></div>' +
+      '<div class="mdy-frow">' + ml('Posters') + '<span class="mdy-seg" role="group" aria-label="Posters">' + [[1, 'Show'], [0, 'Hide']].map(function (o) {
+        var on = +prefs.posters === o[0];
+        return '<button type="button" data-act="posters" data-v="' + o[0] + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '">' + o[1] + '</button>';
       }).join('') + '</span></div>' +
       '<div class="mdy-menu">' + item('goal', I.spark, 'Yearly goals…', 'How many to watch and read in ' + y) +
       item('clear-posters', I.image, 'Clear downloaded posters', 'Frees space on this device; they download again when needed. Your own covers stay.') + '</div>' +
@@ -2847,7 +2853,7 @@
         return '<option value="' + j + '"' + (j === selIdx ? ' selected' : '') + '>' + esc(r.n + (r.y ? ' (' + r.y + ')' : '')) + '</option>';
       }).join('') + '<option value="-1"' + (selIdx < 0 ? ' selected' : '') + '>“' + esc(it.q) + '” as typed</option></select></label>';
     return head + '<span class="mdy-pst sm mdy-h-' + HUES[Model.hue(name)] + (x && x.img ? ' has' : '') + '" aria-hidden="true"><i>' + esc(initials(name)) + '</i>' +
-      (x && x.img ? '<img alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" src="' + esc(x.img) + '">' : '') + '</span>' +
+      (prefs.posters && x && x.img ? '<img alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" src="' + esc(x.img) + '">' : '') + '</span>' +
       '<span class="mdy-rtx"><span class="mdy-rn"><span class="mdy-nm">' + esc(name) + '</span>' + (ex ? '<span class="mdy-badge">' + (ix.cnt[ex.id] ? 'Logged' : ex.wa ? wantName(ex.k) : 'Saved') + '</span>' : '') + '</span>' +
       '<span class="mdy-rm"><span class="mdy-by' + (x ? '' : ' mdy-bkwarn') + '">' + esc(sub.join(' · ')) + '</span>' + (it.st === 'fail' ? '<button type="button" class="mdy-link sm" data-act="bk-retry" data-i="' + i + '">Try again</button>' : '') + '</span>' +
       '<span class="mdy-bkc">' + kindSeg + alts + '</span></span>' + x_ + '</div>';
@@ -3627,6 +3633,7 @@
       case 'exp-json':
         if (download('media-diary-backup-' + today() + '.json', JSON.stringify(Model.toJSON(state, new Date().toISOString()), null, 1), 'application/json')) toast('Backup saved', 'success', 1800);
         return;
+      case 'posters': prefs.posters = a.getAttribute('data-v') === '1'; savePrefs(); P.dirty = true; resheet(menuHtml()); renderSizeMeter(); render(); return;
       case 'wk': prefs.wk = +a.getAttribute('data-v'); savePrefs(); P.dirty = true; resheet(menuHtml()); renderSizeMeter(); return;
       case 'clear-posters':
         clearPosterCache().then(function (n) {
