@@ -23,7 +23,7 @@
 
   var HAS_DOM = typeof document !== 'undefined' && typeof window !== 'undefined';
   var ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-  var KINDS = ['slider', 'dials', 'cipher', 'sequence', 'toggles', 'order', 'jigsaw', 'match', 'clock', 'safe', 'word', 'rotate', 'pick', 'grid', 'anagram', 'tangle', 'scales'];
+  var KINDS = ['slider', 'dials', 'cipher', 'sequence', 'toggles', 'order', 'jigsaw', 'match', 'clock', 'safe', 'word', 'rotate', 'pick', 'grid', 'anagram', 'tangle', 'scales', 'crossword'];
 
   /* ------------------------------------------------------------------ */
   /* Small pure utilities                                                 */
@@ -2680,6 +2680,280 @@
   };
 
   /* ------------------------------------------------------------------ */
+  /* 18. crossword                                                        */
+  /* ------------------------------------------------------------------ */
+  // spec.rows: the answers, one string a row, '#' for a black square.
+  // spec.given: the same shape, with the letters already written in ('.' for an empty square).
+  // spec.clues: { '1a': 'What the band plays', '1d': … }; the length is added, as (5).
+  // spec.hand: how the given letters were written: 'pencil', 'capitals' or 'ink'.
+  function xwNorm(rows) { return (rows || []).map(function (r) { return String(r).toUpperCase(); }); }
+  function xwOpen(rows, r, c) { return r >= 0 && r < rows.length && c >= 0 && c < rows[r].length && rows[r].charAt(c) !== '#'; }
+  // The entries, numbered the usual way: along each row in turn, a number for every square that starts one.
+  function xwSlots(rows) {
+    rows = xwNorm(rows);
+    var out = [], n = 0;
+    for (var r = 0; r < rows.length; r++) {
+      for (var c = 0; c < rows[r].length; c++) {
+        if (!xwOpen(rows, r, c)) continue;
+        var a = !xwOpen(rows, r, c - 1) && xwOpen(rows, r, c + 1), d = !xwOpen(rows, r - 1, c) && xwOpen(rows, r + 1, c);
+        if (!a && !d) continue;
+        n++;
+        if (a) out.push(xwSlot(rows, n, 'a', r, c));
+        if (d) out.push(xwSlot(rows, n, 'd', r, c));
+      }
+    }
+    return out;
+  }
+  function xwSlot(rows, n, d, r, c) {
+    var cells = [], dr = d === 'd' ? 1 : 0, dc = d === 'a' ? 1 : 0, rr = r, cc = c;
+    while (xwOpen(rows, rr, cc)) { cells.push([rr, cc]); rr += dr; cc += dc; }
+    return { n: n, d: d, key: n + d, r: r, c: c, len: cells.length, cells: cells, answer: cells.map(function (x) { return rows[x[0]].charAt(x[1]); }).join('') };
+  }
+  // The letters already written in: the rows' shape, ' ' for an empty square.
+  function xwGiven(spec) {
+    var rows = xwNorm(spec && spec.rows), g = spec && spec.given ? xwNorm(spec.given) : null;
+    return rows.map(function (row, r) {
+      return row.split('').map(function (ch, c) {
+        if (ch === '#') return '#';
+        var x = g && g[r] ? g[r].charAt(c) : '';
+        return /[A-Z]/.test(x) ? x : ' ';
+      }).join('');
+    });
+  }
+  // What is written in (one string a row, ' ' for an empty square) against the answers.
+  function xwCheck(rows, fill) {
+    rows = xwNorm(rows);
+    var wrong = [], empty = 0;
+    for (var r = 0; r < rows.length; r++) {
+      for (var c = 0; c < rows[r].length; c++) {
+        var want = rows[r].charAt(c);
+        if (want === '#') continue;
+        var got = String((fill && fill[r]) || '').charAt(c).toUpperCase();
+        if (!/[A-Z]/.test(got)) empty++;
+        else if (got !== want) wrong.push([r, c]);
+      }
+    }
+    return { empty: empty, wrong: wrong, done: !empty && !wrong.length };
+  }
+  function xwClue(text, len) {
+    text = String(text || '').trim();
+    return /\(\d[\d,\- ]*\)$/.test(text) ? text : text + (text ? ' ' : '') + '(' + len + ')';
+  }
+  // what has been written in, while the page is open (closing the puzzle doesn't rub it out)
+  var xwBook = {};
+  var XW_KEYS = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM<'];
+
+  B.crossword = function (ctx, spec) {
+    ctx.noCool = true;
+    var rows = xwNorm(spec.rows), R = rows.length, C = R ? rows[0].length : 0;
+    var slots = xwSlots(rows), given = xwGiven(spec), clues = spec.clues || {};
+    var book = 'xw:' + hashStr(JSON.stringify(rows));
+    var at = {}, num = {};
+    slots.forEach(function (s) {
+      num[s.r + ',' + s.c] = s.n;
+      s.cells.forEach(function (x) { var k = x[0] + ',' + x[1]; (at[k] = at[k] || {})[s.d] = s; });
+    });
+    function isGiven(r, c) { return given[r].charAt(c) !== ' ' && given[r].charAt(c) !== '#'; }
+    function blank() { return given.map(function (row) { return row.split(''); }); }
+    var L = blank(), wrong = {};
+    var saved = xwBook[book];
+    if (saved) saved.forEach(function (row, r) { for (var c = 0; c < C && r < R; c++) if (!isGiven(r, c) && rows[r].charAt(c) !== '#' && /[A-Z]/.test(row.charAt(c))) L[r][c] = row.charAt(c); });
+    var cur = { r: 0, c: 0, d: 'a' };
+
+    var wrap = ctx.body.appendChild(h('div', 'kpm-xw' + (spec.hand ? ' kpm-xw-' + spec.hand : '')));
+    var grid = wrap.appendChild(h('div', 'kpm-xw-grid'));
+    grid.style.setProperty('--xw-n', String(C));
+    grid.style.gridTemplateColumns = 'repeat(' + C + ', 1fr)';
+    grid.tabIndex = 0;
+    grid.setAttribute('aria-label', 'Crossword: type to fill in the squares');
+    var els = [];
+    for (var r = 0; r < R; r++) {
+      els[r] = [];
+      for (var c = 0; c < C; c++) {
+        var e = grid.appendChild(h('div', 'kpm-xw-c' + (rows[r].charAt(c) === '#' ? ' is-block' : isGiven(r, c) ? ' is-given' : '')));
+        e.setAttribute('data-r', r); e.setAttribute('data-c', c);
+        if (num[r + ',' + c]) e.appendChild(h('span', 'kpm-xw-n', String(num[r + ',' + c])));
+        if (rows[r].charAt(c) !== '#') e.appendChild(h('span', 'kpm-xw-l'));
+        els[r][c] = e;
+      }
+    }
+    var bar = wrap.appendChild(h('div', 'kpm-xw-bar'));
+    var prev = ctx.btn(ICONS.left, function () { step(-1); }, 'kpm-btn-ic kpm-xw-nav', bar);
+    prev.setAttribute('aria-label', 'Previous clue');
+    var q = bar.appendChild(h('div', 'kpm-xw-q'));
+    q.setAttribute('aria-live', 'polite');
+    var next = ctx.btn(ICONS.right, function () { step(1); }, 'kpm-btn-ic kpm-xw-nav', bar);
+    next.setAttribute('aria-label', 'Next clue');
+    var keys = wrap.appendChild(h('div', 'kpm-xw-keys'));
+    XW_KEYS.forEach(function (line) {
+      var row = keys.appendChild(h('div', 'kpm-xw-krow'));
+      line.split('').forEach(function (k) {
+        var b = ctx.btn(k === '<' ? ICONS.back : k, function () { if (k === '<') back(); else put(k); }, 'kpm-xw-k' + (k === '<' ? ' is-back' : ''), row);
+        if (k === '<') b.setAttribute('aria-label', 'Rub out');
+      });
+    });
+    // the clue lists go below Check, so it stays near the grid
+    var lists = ctx.root.appendChild(h('div', 'kpm-xw-lists'));
+    var items = {};
+    [['a', 'Across'], ['d', 'Down']].forEach(function (p) {
+      var col = lists.appendChild(h('div', 'kpm-xw-col'));
+      col.appendChild(microLabel(p[1]));
+      var ol = col.appendChild(h('ol', 'kpm-xw-ol'));
+      slots.filter(function (s) { return s.d === p[0]; }).forEach(function (s) {
+        var li = ol.appendChild(h('li', 'kpm-xw-li'));
+        li.setAttribute('data-k', s.key);
+        li.innerHTML = '<b>' + s.n + '</b><span>' + esc(xwClue(clues[s.key], s.len)) + '</span>';
+        items[s.key] = li;
+      });
+    });
+
+    function slotAt(r, c, d) { var x = at[r + ',' + c]; return x ? x[d] || null : null; }
+    function cur$() { return slotAt(cur.r, cur.c, cur.d) || slotAt(cur.r, cur.c, cur.d === 'a' ? 'd' : 'a'); }
+    function full(s) { return s.cells.every(function (x) { return L[x[0]][x[1]] !== ' '; }); }
+    function text() { return L.map(function (row) { return row.join(''); }); }
+    function go(r, c, d) {
+      cur.r = r; cur.c = c;
+      if (d) cur.d = d;
+      if (!slotAt(r, c, cur.d)) cur.d = cur.d === 'a' ? 'd' : 'a';
+    }
+    // a word: its first empty square, else its first square to write in
+    function select(s) {
+      var pick = s.cells.filter(function (x) { return !isGiven(x[0], x[1]) && L[x[0]][x[1]] === ' '; })[0] ||
+        s.cells.filter(function (x) { return !isGiven(x[0], x[1]); })[0] || s.cells[0];
+      go(pick[0], pick[1], s.d);
+    }
+    function order() { return slots.filter(function (s) { return s.d === 'a'; }).concat(slots.filter(function (s) { return s.d === 'd'; })); }
+    function step(by) {
+      var list = order(), s = cur$(), i = Math.max(0, list.indexOf(s));
+      for (var k = 1; k <= list.length; k++) {
+        var o = list[(i + by * k + list.length * 2) % list.length];
+        if (!full(o) || k === list.length) { select(o); break; }
+      }
+      render();
+    }
+    function wipe(r, c) { delete wrong[r + ',' + c]; }
+    function put(ch) {
+      if (ctx.locked) return;
+      var s = cur$();
+      if (!s) return;
+      if (!isGiven(cur.r, cur.c)) { L[cur.r][cur.c] = ch; wipe(cur.r, cur.c); ctx.sfx('tick'); }
+      var i = -1;
+      s.cells.forEach(function (x, k) { if (x[0] === cur.r && x[1] === cur.c) i = k; });
+      var on = s.cells.slice(i + 1).filter(function (x) { return !isGiven(x[0], x[1]); })[0];
+      if (on) go(on[0], on[1], s.d);
+      else if (full(s)) {
+        // the end of a word: on to the next one with room in it
+        var list = order(), j = list.indexOf(s);
+        for (var k = 1; k < list.length; k++) { var o = list[(j + k) % list.length]; if (!full(o)) { select(o); break; } }
+      }
+      changed();
+    }
+    function back() {
+      if (ctx.locked) return;
+      var s = cur$();
+      if (!s) return;
+      if (!isGiven(cur.r, cur.c) && L[cur.r][cur.c] !== ' ') { L[cur.r][cur.c] = ' '; wipe(cur.r, cur.c); changed(); return; }
+      var i = -1;
+      s.cells.forEach(function (x, k) { if (x[0] === cur.r && x[1] === cur.c) i = k; });
+      var before = s.cells.slice(0, Math.max(0, i)).filter(function (x) { return !isGiven(x[0], x[1]); }).pop();
+      if (before) { go(before[0], before[1], s.d); L[before[0]][before[1]] = ' '; wipe(before[0], before[1]); }
+      changed();
+    }
+    function move(dr, dc) {
+      var d = dc ? 'a' : 'd';
+      if (cur.d !== d && slotAt(cur.r, cur.c, d)) { cur.d = d; render(); return; }
+      var r = cur.r + dr, c = cur.c + dc;
+      while (r >= 0 && r < R && c >= 0 && c < C && rows[r].charAt(c) === '#') { r += dr; c += dc; }
+      if (r >= 0 && r < R && c >= 0 && c < C) go(r, c, d);
+      render();
+    }
+    function changed() {
+      xwBook[book] = text();
+      var res = xwCheck(rows, xwBook[book]);
+      render();
+      if (res.done) { ctx.status(''); ctx.win(); return; }
+      ctx.status(res.empty ? '' : 'Every square is filled, but something doesn’t fit. Check shows where.');
+    }
+    function render() {
+      var s = cur$(), inWord = {};
+      if (s) s.cells.forEach(function (x) { inWord[x[0] + ',' + x[1]] = 1; });
+      for (var r = 0; r < R; r++) {
+        for (var c = 0; c < C; c++) {
+          if (rows[r].charAt(c) === '#') continue;
+          var e = els[r][c], k = r + ',' + c;
+          e.lastChild.textContent = L[r][c] === ' ' ? '' : L[r][c];
+          e.classList.toggle('is-word', !!inWord[k]);
+          e.classList.toggle('is-cur', r === cur.r && c === cur.c);
+          e.classList.toggle('is-wrong', !!wrong[k]);
+        }
+      }
+      Object.keys(items).forEach(function (key) {
+        var o = slots.filter(function (x) { return x.key === key; })[0];
+        items[key].classList.toggle('is-on', o === s);
+        items[key].classList.toggle('is-done', full(o));
+      });
+      if (s) q.innerHTML = '<b>' + s.n + ' ' + (s.d === 'a' ? 'Across' : 'Down') + '</b> <span>' + esc(xwClue(clues[s.key], s.len)) + '</span>';
+    }
+
+    ctx.on(grid, 'click', function (ev) {
+      if (ctx.locked) return;
+      var t = ev.target && ev.target.closest ? ev.target.closest('.kpm-xw-c') : null;
+      if (!t || t.classList.contains('is-block')) return;
+      var r = +t.getAttribute('data-r'), c = +t.getAttribute('data-c');
+      if (r === cur.r && c === cur.c && slotAt(r, c, cur.d === 'a' ? 'd' : 'a')) cur.d = cur.d === 'a' ? 'd' : 'a';
+      else go(r, c, cur.d);
+      try { grid.focus({ preventScroll: true }); } catch (x) { grid.focus(); }
+      render();
+    });
+    ctx.on(lists, 'click', function (ev) {
+      if (ctx.locked) return;
+      var li = ev.target && ev.target.closest ? ev.target.closest('.kpm-xw-li') : null;
+      var s = li && slots.filter(function (x) { return x.key === li.getAttribute('data-k'); })[0];
+      if (!s) return;
+      select(s);
+      render();
+    });
+    ctx.on(ctx.root, 'keydown', function (ev) {
+      if (ctx.locked || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+      var t = ev.target, tag = t && t.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      if (tag === 'BUTTON' && (ev.key === 'Enter' || ev.key === ' ')) return;
+      var k = ev.key;
+      if (/^[a-zA-Z]$/.test(k)) { put(k.toUpperCase()); ev.preventDefault(); return; }
+      if (k === 'Backspace' || k === 'Delete') { back(); ev.preventDefault(); return; }
+      var a = arrowKey(ev);
+      if (a) { move(a === 'up' ? -1 : a === 'down' ? 1 : 0, a === 'left' ? -1 : a === 'right' ? 1 : 0); ev.preventDefault(); return; }
+      if (k === 'Tab' || k === 'Enter') { step(ev.shiftKey ? -1 : 1); ev.preventDefault(); return; }
+      if (k === ' ') { var o = slotAt(cur.r, cur.c, cur.d === 'a' ? 'd' : 'a'); if (o) { cur.d = o.d; render(); } ev.preventDefault(); }
+    });
+    ctx.checkBtn('Check', function () {
+      var res = xwCheck(rows, text());
+      wrong = {};
+      res.wrong.forEach(function (x) { wrong[x[0] + ',' + x[1]] = 1; });
+      render();
+      if (res.done) { ctx.win(); return; }
+      if (res.wrong.length) { ctx.fail(res.wrong.length === 1 ? 'One square doesn’t fit.' : res.wrong.length + ' squares don’t fit.', grid); return; }
+      ctx.status('Nothing wrong so far: ' + res.empty + (res.empty === 1 ? ' square' : ' squares') + ' to go.');
+    });
+
+    // start at the first word with room in it
+    var first = order().filter(function (s) { return !full(s); })[0] || slots[0];
+    if (first) select(first);
+    render();
+    // typing goes straight into the grid (a phone's keyboard doesn't come up for it: the letter keys are below)
+    ctx.frame(function () { if (!ctx.locked && grid.isConnected) { try { grid.focus({ preventScroll: true }); } catch (e) { /* ignore */ } } });
+    return {
+      reset: function () { L = blank(); wrong = {}; delete xwBook[book]; if (first) select(first); render(); ctx.status(''); },
+      reveal: function () { L = rows.map(function (row) { return row.split(''); }); wrong = {}; render(); },
+      _type: function (s) {
+        String(s).split('').forEach(function (ch) { if (ch === '<') back(); else if (/[a-z]/i.test(ch)) put(ch.toUpperCase()); });
+        return text();
+      },
+      _at: function (r, c, d) { go(r, c, d); render(); return cur$() && cur$().key; }
+    };
+  };
+
+  /* ------------------------------------------------------------------ */
   /* open()                                                               */
   /* ------------------------------------------------------------------ */
   function open(el, spec, api) {
@@ -2741,6 +3015,7 @@
     if (inst._moveTo) ctl._moveTo = inst._moveTo;
     if (inst._turn) { ctl._turn = inst._turn; ctl._enter = inst._enter; }
     if (inst._set) ctl._set = inst._set;
+    if (inst._type) { ctl._type = inst._type; ctl._at = inst._at; }
     return ctl;
   }
 
@@ -2765,7 +3040,8 @@
       glyphSvg: glyphSvg, MORSE: MORSE, NOTE_PITCHES: NOTE_PITCHES, notesForText: notesForText, staffStep: staffStep,
       GLYPH_SETS: GLYPH_SETS,
       segCross: segCross, tangleCrossings: tangleCrossings, tangleStart: tangleStart, tangleSettle: tangleSettle, STRING_COLORS: STRING_COLORS,
-      ozLabel: ozLabel, ozWords: ozWords, scaleLean: scaleLean, scaleMake: scaleMake, SCALE_WEIGHTS: SCALE_WEIGHTS
+      ozLabel: ozLabel, ozWords: ozWords, scaleLean: scaleLean, scaleMake: scaleMake, SCALE_WEIGHTS: SCALE_WEIGHTS,
+      xwSlots: xwSlots, xwGiven: xwGiven, xwCheck: xwCheck, xwClue: xwClue
     }
   };
   if (typeof window !== 'undefined') window.__KeepersMini = M;

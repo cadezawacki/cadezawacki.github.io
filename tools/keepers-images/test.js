@@ -96,7 +96,7 @@ Object.keys(idx.files || {}).forEach(function (k) { var v = names.indexOf(k) < 0
   var stood = Object.keys(idx.files || {}).filter(function (k) { return idx.files[k].indexOf(k + '.') !== 0; });
   stood.forEach(function (k) {
     var f = idx.files[k].split('?')[0].replace(/\.webp$/, ''), v = f.slice(k.length + 1);
-    ok(f.indexOf(k + '_') === 0 && /\/things\//.test(k) && /^(full|closed|free|folded|capped|upright|open|unfolded|partial|single)$/.test(v) && idx.files[f] === idx.files[k] && !(k in (idx.bytes || {})),
+    ok(f.indexOf(k + '_') === 0 && /\/things\//.test(k) && /^(full|closed|free|folded|capped|upright|open|unfolded|partial|blank|single)$/.test(v) && idx.files[f] === idx.files[k] && !(k in (idx.bytes || {})),
       'img/index.json: ' + k + ' stands in its own view ' + v);
   });
   ok(stood.length > 40, 'the things with only other views stand in one: ' + stood.length);

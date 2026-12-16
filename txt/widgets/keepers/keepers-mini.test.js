@@ -15,7 +15,7 @@ test('loads without a DOM and exposes the public API', function () {
   assert.strictEqual(typeof M.open, 'function');
   assert.strictEqual(typeof M.glyphKey, 'function');
   assert.strictEqual(typeof M.glyphText, 'function');
-  assert.deepStrictEqual(M.kinds, ['slider', 'dials', 'cipher', 'sequence', 'toggles', 'order', 'jigsaw', 'match', 'clock', 'safe', 'word', 'rotate', 'pick', 'grid', 'anagram', 'tangle', 'scales']);
+  assert.deepStrictEqual(M.kinds, ['slider', 'dials', 'cipher', 'sequence', 'toggles', 'order', 'jigsaw', 'match', 'clock', 'safe', 'word', 'rotate', 'pick', 'grid', 'anagram', 'tangle', 'scales', 'crossword']);
   assert.ok(M.layouts.pellbox && M.layouts.tin);
   assert.throws(function () { M.open({}, { kind: 'dials' }, {}); }, /DOM/);
 });
@@ -369,6 +369,23 @@ test('scales: labels, words, the lean of the beam and the weights for a load', f
     var sum = P.scaleMake(load, P.SCALE_WEIGHTS).reduce(function (s, i) { return s + P.SCALE_WEIGHTS[i]; }, 0);
     assert.ok(P.scaleLean(load, sum).level, load + ' balances with ' + sum);
   });
+});
+
+test('crossword: numbering, answers, letters given, checking and lengths', function () {
+  var rows = ['CAT#', 'A#OX', 'BOX#'];
+  var sl = P.xwSlots(rows), keys = sl.map(function (x) { return x.key + ' ' + x.answer; });
+  assert.deepStrictEqual(keys, ['1a CAT', '1d CAB', '2d TOX', '3a OX', '4a BOX'], 'numbered along each row, a number for each square that starts one');
+  assert.deepStrictEqual(sl[0].cells, [[0, 0], [0, 1], [0, 2]]);
+  assert.strictEqual(P.xwSlots(['ab#', 'cd#']).map(function (x) { return x.key; }).join(' '), '1a 1d 2d 3a', 'lower case is read as capitals');
+  assert.deepStrictEqual(P.xwGiven({ rows: rows, given: ['C.T#', '.#..', 'b?X#'] }), ['C T#', ' #  ', 'B X#'], 'given letters; anything else is empty');
+  assert.deepStrictEqual(P.xwGiven({ rows: rows }), ['   #', ' #  ', '   #'], 'nothing given: all empty');
+  var c = P.xwCheck(rows, ['CAT#', 'A#OX', 'B  #']);
+  assert.ok(!c.done && c.empty === 2 && c.wrong.length === 0);
+  c = P.xwCheck(rows, ['COT#', 'A#OX', 'BOX#']);
+  assert.ok(!c.done && c.empty === 0 && c.wrong.length === 1 && c.wrong[0][0] === 0 && c.wrong[0][1] === 1, 'the wrong square is named');
+  assert.ok(P.xwCheck(rows, ['cat#', 'a#ox', 'box#']).done, 'done, whatever the case');
+  assert.strictEqual(P.xwClue('A winter bug', 3), 'A winter bug (3)');
+  assert.strictEqual(P.xwClue('Two words (3,4)', 7), 'Two words (3,4)', 'a length already given is kept');
 });
 
 console.log((failed ? 'FAILED ' + failed + ', ' : '') + passed + ' passed');

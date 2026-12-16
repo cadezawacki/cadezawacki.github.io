@@ -215,7 +215,19 @@
     }
     // --- its picture: how it looks just now, best first ('open', 'lit', 'empty' …). The game shows
     // the first of these it has a picture of (<story>/things/<id>_<look>), else the thing as it always is.
-    looks(S) { const f = this.state(S, 'form'); return f ? [f] : []; }
+    looks(S) { const f = this.state(S, 'form'); return (f ? [f] : []).concat(this.o.puzzle && S.solved && S.solved[this.o.puzzle] ? ['completed'] : []); }
+    // A puzzle of the story's on it (`puzzle: <id>`, a crossword): doing it, writing in it or filling it in
+    // opens the puzzle, wherever it is: in the room, on the desk or in the bag.
+    puzzle(c) {
+      const pid = this.o.puzzle, pz = c.st.puzzles && c.st.puzzles[pid];
+      if (!pz) return null;
+      if (c.S.solved[pid]) return this.txt(c, 'doneText') || cap(this.the) + ' ' + this.is + ' done: every square filled.';
+      if (pz.can && !c.cond(pz.can)) return null;
+      c.ctx.puzzle(pid);
+      c.sound('unfold');
+      c.see('{me} settles down with ' + this.the + '.');
+      return this.txt(c, 'puzzleText') || 'You find a pencil, and look at the clues.';
+    }
     // the picture of the moment: one of its other views, best first ('' is the thing itself); the
     // story line this moment says carries them (see World.pics), and the game shows the first it has
     show(c, vs, kind) { if (c.show) c.show(vs.map((v) => (kind || 'things') + '/' + this.id + (v ? '_' + v : ''))); }
@@ -385,6 +397,7 @@
     do(c, v) {
       const own = this.o.verbs && this.o.verbs[v];
       this.pic(c, v);
+      if (this.o.puzzle && PUZZLING[v]) { const r = this.puzzle(c); if (r != null) return r; }
       // tying up what was untied (or winding up what was unwound) is closing it again
       const fm = this.state(c.S, 'form'), shape = (v === 'tie' && fm === 'untied') || (v === 'wind' && fm === 'unwound') ? 'close' : v;
       if (this.o.forms && (shape === 'open' || shape === 'close' || shape === 'fold')) { const r = this.reform(c, shape, own); if (r != null) return r; }
@@ -401,6 +414,8 @@
   // (and undoing it) is called: to you, and to whoever watches
   // words too small to be a thing found (see v_search)
   const SMALL = { the: 1, and: 1, but: 1, for: 1, with: 1, from: 1, that: 1, this: 1, there: 1, they: 1, them: 1, then: 1, than: 1, his: 1, her: 1, hers: 1, its: 1, their: 1, says: 1, said: 1, only: 1, one: 1, two: 1, three: 1, four: 1, some: 1, all: 1, nothing: 1, else: 1, inside: 1, into: 1, under: 1, over: 1, out: 1, not: 1, has: 1, have: 1, was: 1, were: 1, are: 1, you: 1, your: 1, who: 1, what: 1, which: 1, very: 1, more: 1, much: 1, been: 1, later: 1 };
+  // what opens a thing's puzzle (see puzzle)
+  const PUZZLING = { solve: 1, write: 1, fill: 1, play: 1, use: 1 };
   const OPENED = ['open', 'unfolded', 'extended', 'unwrapped', 'uncoiled', 'unwound', 'unrolled', 'uncovered', 'untied'], SHUT = ['closed', 'folded', 'collapsed', 'capped'];
   const FORM_SAID = { open: 'open', unfolded: 'unfolded', extended: 'drawn out', unwrapped: 'unwrapped', uncoiled: 'uncoiled', unwound: 'unwound', unrolled: 'unrolled', uncovered: 'uncovered', untied: 'untied', closed: 'shut', folded: 'folded up', collapsed: 'closed up', capped: 'capped' };
   const FORM_DO = { open: ['open', 'opens'], unfolded: ['unfold', 'unfolds'], extended: ['draw out', 'draws out'], unwrapped: ['unwrap', 'unwraps'], uncoiled: ['uncoil', 'uncoils'], unwound: ['unwind', 'unwinds'], unrolled: ['unroll', 'unrolls'], uncovered: ['uncover', 'uncovers'], untied: ['untie', 'unties'], closed: ['close', 'closes'], folded: ['fold up', 'folds up'], collapsed: ['close up', 'closes up'], capped: ['put the cap on', 'puts the cap on'] };
@@ -1933,7 +1948,7 @@
         if (!N[nid]) { errs.push('people.' + nid + ': no such person'); return; }
         Object.keys(p.knows || {}).forEach((o) => { if (!N[o]) errs.push('people.' + nid + '.knows.' + o + ': no such person'); });
         if (p.attitude != null && !(+p.attitude >= -2 && +p.attitude <= 2)) errs.push('people.' + nid + '.attitude: -2 to 2');
-        Object.keys(p.topics || {}).forEach((k) => { const tp = p.topics[k]; if (!tp.say) errs.push('people.' + nid + '.topics.' + k + ': nothing to say'); if (N[nid].topics && N[nid].topics[k]) errs.push('people.' + nid + '.topics.' + k + ': the story already has this topic'); (String(typeof tp.say === 'string' ? tp.say : '').match(/(^|\n)@[a-z0-9_]+:/g) || []).forEach((m) => { const who = m.replace(/^\n?@|:$/g, ''); if (!N[who]) errs.push('people.' + nid + '.topics.' + k + ': @' + who + ' is nobody in this story'); }); });
+        Object.keys(p.topics || {}).forEach((k) => { const tp = p.topics[k]; if (!tp.say && !Array.isArray(tp.rules)) errs.push('people.' + nid + '.topics.' + k + ': nothing to say'); if (N[nid].topics && N[nid].topics[k]) errs.push('people.' + nid + '.topics.' + k + ': the story already has this topic'); ([].concat(tp.say || [], tp.rules || []).map((r) => typeof r === 'string' ? r : r && typeof r.say === 'string' ? r.say : '').join('\n').match(/(^|\n)@[a-z0-9_]+:/g) || []).forEach((m) => { const who = m.replace(/^\n?@|:$/g, ''); if (!N[who]) errs.push('people.' + nid + '.topics.' + k + ': @' + who + ' is nobody in this story'); }); });
       });
       arr(data.weather).forEach((w, i) => { const id = typeof w === 'string' ? w : w.is; if (!C.weathers[id]) errs.push('weather[' + i + ']: unknown weather ' + id); });
       return errs;

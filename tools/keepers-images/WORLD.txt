@@ -50,7 +50,7 @@ practice/things/w_lodge_kettle.png — little kettle: Gus’s own little kettle,
 practice/things/w_lodge_leash.png — leash: A leather dog leash, coiled on the corner of the desk, still a bit wet from the nine o’clock walk.
 practice/things/w_lodge_ledger.png — ledger: The porter’s ledger, where every visitor and delivery is written in Gus’s careful capitals.
 practice/things/w_lodge_mug.png — mug: A big mug with WORLD’S OKAYEST PORTER on it, a present from Mabel, which Gus pretends to find insulting and has used every night for eleven years.
-practice/things/w_lodge_newspaper.png — evening paper: The evening paper, folded open at the crossword, with eleven of the clues done in careful capitals and one answer crossed out angrily.
+practice/things/w_lodge_newspaper.png — evening paper: The evening paper, folded open at the crossword: every clue done in careful capitals but the bottom corner, where one answer has been crossed out angrily.
 practice/things/w_lodge_pencil.png — pencil: A carpenter’s pencil, flat so it will not roll, sharpened with a penknife to a point you could sew with.
 practice/things/w_lodge_sandwich.png — cheese sandwich: A cheese sandwich in a tin, cut into four, with one quarter gone already. Gus’s midnight supper, started early.
 practice/things/w_lodge_ticket.png — tram ticket: An old tram ticket, pressed flat and kept, for the number 9, punched at the first stop and never at the last.
@@ -681,7 +681,7 @@ numbers/things/w_cottage_string.png — ball of string: A ball of hairy brown st
 numbers/things/w_cottage_tins.png — tin of pilchards: One of a row of tins on the shelf, Directorate stores, stenciled PILCHARDS IN TOMATO. Twelve years of them, by the look of the shelf, one after another.
 numbers/things/w_cottage_tobacco_jar.png — tobacco jar: A brown stoneware jar with a cork-lined lid, half full of dark shag tobacco gone a little dry on top. A paper label in the square hand says ONE PIPE A DAY, and somebody, probably the same somebody, has added underneath in pencil: AT MOST.
 numbers/things/w_dome_chamois.png — chamois: A chamois leather for wiping the plotting board, gray with grease pencil.
-numbers/things/w_dome_crossword.png — crossword: A crossword torn from a three-week-old mainland paper, finished in ink, in a small neat hand, without a single crossing-out.
+numbers/things/w_dome_crossword.png — crossword: A crossword torn from a three-week-old mainland paper. Not one square filled in, and not one crossing-out.
 numbers/things/w_dome_stool.png — stool: A tall stool at the console, its seat polished by four years of one person sitting very straight.
 numbers/things/w_dome_thermos.png — thermos flask: A tartan thermos flask of coffee, the cup screwed on top.
 numbers/things/w_engine_calendar.png — old calendar: A Directorate wall calendar for 1962, rolled and tied with string.

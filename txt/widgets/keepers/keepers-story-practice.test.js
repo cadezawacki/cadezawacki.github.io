@@ -13,6 +13,7 @@ var Bot = require('./keepers-bot.js');
 require('./keepers-art-practice.js');
 var Art = require('./keepers-art.js');
 var AUDIO = require('./keepers-audio.js')._defs;
+var MP = require('./keepers-mini.js')._pure;
 
 var t = K.tester();
 var ok = t.ok;
@@ -382,6 +383,36 @@ pump();
 ok(s.clue('wool'), 'dog hair, and no sugar');
 cmd('untangle wool');
 saw(/Mabel will never know/, 'and it stays untangled');
+// Gus's crossword: an extra, in the lodge, done but the bottom corner
+cmd('go to porter’s lodge');
+ok(s.g.chips(A).some(function (c) { return c.label === 'Do the crossword' && c.insert === 'do the crossword'; }), 'a chip for the crossword on the desk');
+nMsg = s.g.log.length;
+cmd('do the crossword');
+ok(s.g.log.slice(nMsg).some(function (m) { return m.to === A && m.k === 'puzzle' && m.pid === 'crossword'; }), 'doing the crossword opens it');
+saw(/where Gus got stuck/, 'with a pencil, at the bottom corner');
+(function () {
+  var sp = s.g.puzzleSpec(A, 'crossword'), slots = MP.xwSlots(sp.rows), given = MP.xwGiven(sp);
+  ok(sp.kind === 'crossword' && slots.length === 28, 'a crossword of 28 clues: ' + slots.length);
+  ok(slots.every(function (x) { return !!sp.clues[x.key]; }) && Object.keys(sp.clues).length === slots.length, 'a clue for every answer, and no other');
+  ok(slots.filter(function (x) { return x.key === '7a'; })[0].answer === 'DOG' && slots.filter(function (x) { return x.key === '14d'; })[0].answer === 'BISCUIT', 'seven across is DOG, fourteen down BISCUIT');
+  var open = given.join('').split('').filter(function (ch) { return ch === ' '; }).length;
+  ok(open === 26, 'the bottom corner is left to do: ' + open + ' squares');
+  ok(!MP.xwCheck(sp.rows, given).done && MP.xwCheck(sp.rows, sp.rows).done, 'not done until the corner is');
+})();
+nMsg = s.g.log.length;
+var gusHere = s.g.cond(A, 'here:gus');
+SCRIPT.push({ type: 'solve', pid: 'crossword' });
+s.solve(A, 'crossword');
+pump();
+saw(/the one he crossed out three times/, 'the corner, filled in');
+ok(s.g.log.slice(nMsg).some(function (m) { return m.to === A && /Biscuit!/.test(m.text); }) === gusHere, 'Gus is delighted, if he is there to see it (' + (gusHere ? 'here' : 'away: ' + s.g.npcRoom('gus')) + ')');
+ok(s.g.world.thing(s.g.world._ref('lodge', 'newspaper')).looks(s.g.state).indexOf('completed') >= 0, 'the paper looks finished');
+cmd('solve crossword');
+saw(/Fourteen down: BISCUIT/, 'and stays finished');
+ok(!s.g.chips(A).some(function (c) { return /crossword/i.test(c.label); }), 'no chip once it is done');
+if (!gusHere) cmd('go to ' + STORY.rooms[s.g.npcRoom('gus')].name);
+cmd('ask gus about crossword');
+saw(/Three times I crossed it out/, 'Gus has a new line about it');
 
 // ------------------------------------------------------------------ 5. closing the case
 ok(s.g.parse(A, 'accuse').ui === 'accuse', 'accuse opens the accusation');

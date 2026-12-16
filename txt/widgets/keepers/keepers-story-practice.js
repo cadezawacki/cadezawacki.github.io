@@ -370,6 +370,75 @@
   // ================================================================ PUZZLE (a tiny one — no sound needed)
   var DIGITS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
   S.puzzles = {
+    // Gus's evening paper, in the lodge: all done in his capitals but the bottom corner
+    crossword: {
+      title: 'The evening paper',
+      spec: {
+        kind: 'crossword', title: 'The evening paper', doneText: 'Finished', hand: 'capitals',
+        prompt: 'Gus has done it all in careful capitals, but the bottom corner. Tap a square or a clue, and type.',
+        rows: [
+          'MUSIC#WAFER',
+          'E#A#U#O#O#I',
+          'DOG#PIE#RAG',
+          'I#######T##',
+          'CARGO#CRUMB',
+          'A#O#W#U#N#I',
+          'LEMON#DRESS',
+          '##A#######C',
+          'BUN#PEN#FLU',
+          'I#C#A#I#A#I',
+          'DWELL#BURNT'
+        ],
+        given: [
+          'MUSIC#WAFER',
+          'E#A#U#O#O#I',
+          'DOG#PIE#RAG',
+          'I#######T##',
+          'CARGO#.....',
+          'A#O#W#.#.#.',
+          'LEMON#.....',
+          '##A#######.',
+          'BUN#PE.#...',
+          'I#C#A#.#.#.',
+          'DWELL#.....'
+        ],
+        clues: {
+          '1a': 'What the band plays',
+          '4a': 'Thin, crisp layer in a chocolate bar',
+          '7a': 'Faithful companion, roughly',
+          '8a': 'Apple ___ à la mode',
+          '9a': 'A duster, at a pinch',
+          '10a': 'A ship’s load',
+          '13a': 'All that was left on the plate',
+          '15a': 'Yellow fruit for a drizzle cake',
+          '16a': 'Frock',
+          '17a': 'Sticky ___, from the bakery',
+          '18a': 'What these answers were written with',
+          '20a': 'A winter bug',
+          '21a': 'Live; or linger on a thought',
+          '22a': 'Like toast left in too long',
+          '1d': 'To do with doctors',
+          '2d': 'Droop',
+          '3d': 'It holds the tea',
+          '4d': 'Sorrow',
+          '5d': 'Luck; or a great deal of money',
+          '6d': 'Fix a race, say',
+          '11d': 'Love story',
+          '12d': 'Possess',
+          '13d': 'What a cow chews',
+          '14d': 'Dunked in tea, or begged for under a desk',
+          '17d': 'Offer at an auction',
+          '18d': 'Chum',
+          '19d': 'A pen’s point',
+          '20d': 'Not near'
+        }
+      },
+      hints: ['Start across, in the corner: “All that was left on the plate (5)” is what a cake leaves behind it, and “Frock (5)” is something you wear.', 'Thirteen across is CRUMB and sixteen across is DRESS. Fourteen down runs all the way down the right-hand side, and it’s lying under the desk.', 'Fourteen down is BISCUIT: Gus’s own dog. Then BURNT, FLU, CUD, NIB and FAR.'],
+      solve: [
+        { if: 'here:gus', say: 'You pencil in the last of the corner, small, under Gus’s capitals: CRUMB, DRESS, BURNT, and down the side, seven letters, the one he crossed out three times.\n@gus: Biscuit! Seven letters, and him lying on my feet the whole night. Don’t you tell anybody I needed help with that.', do: 'att:gus:+10' },
+        { say: 'You pencil in the last of the corner, small, under Gus’s capitals: CRUMB, DRESS, BURNT, and down the side, seven letters, the one he crossed out three times. BISCUIT.' }
+      ]
+    },
     // Biscuit has been in the knitting: an extra, for anyone who wants one
     wool: {
       title: 'Mabel’s knitting',

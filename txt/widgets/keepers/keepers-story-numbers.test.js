@@ -50,7 +50,7 @@ ok(clues.length >= 15 && clues.length <= 26, 'clues 15–26: ' + clues.length);
 ok(lies.length >= 2, 'at least two caught lies: ' + lies.length);
 suspects.forEach(function (id) { ok(!!STORY.clues['person:' + id], 'person card for ' + id); });
 ok(STORY.accuse.suspects.length === suspects.length && STORY.accuse.suspects.every(function (id) { return STORY.npcs[id].suspect; }), 'the accusation lists the suspects');
-ok(puzzles.length >= 3 && puzzles.length <= 6, 'puzzles 3–6: ' + puzzles.length);
+ok(puzzles.length >= 3 && puzzles.length <= 7, 'puzzles 3–7: ' + puzzles.length);
 var kinds = {};
 puzzles.forEach(function (p) {
   var pz = STORY.puzzles[p];
@@ -458,6 +458,26 @@ s.cmd(A, 'x plotting board');
 ok(s.clue('ghost_plot') && s.saw(A, /Edda Varn is bent over her log/), 'ghosts on the glass, with Edda behind you');
 s.cmd(A, 'show toggle to edda');
 ok(s.saw(A, /Half the island wears duffel coats/), 'Edda shrugs off the toggle');
+// Edda's crossword, under her stool: blank, done in her head; doing it is an extra
+s.cmd(A, 'look under stool');
+ok(s.saw(A, /a crossword torn from a mainland paper/), 'a crossword under the stool');
+s.cmd(A, 'read crossword');
+ok(s.saw(A, /11 min\. Under it, smaller: Too easy/), 'not a letter in it: she did it in her head');
+var nPz = s.g.log.length;
+s.cmd(A, 'do the crossword');
+ok(s.g.log.slice(nPz).some(function (m) { return m.to === A && m.k === 'puzzle' && m.pid === 'crossword'; }) && s.saw(A, /smooth the crossword flat/), 'doing it opens the crossword');
+(function () {
+  var sp = s.g.puzzleSpec(A, 'crossword'), slots = MP.xwSlots(sp.rows);
+  ok(sp.kind === 'crossword' && !sp.given && slots.length === 15, 'the whole grid is yours: ' + slots.length + ' clues');
+  ok(slots.every(function (x) { return !!sp.clues[x.key]; }) && Object.keys(sp.clues).length === slots.length, 'a clue for every answer, and no other');
+  ok(slots.filter(function (x) { return x.key === '10a'; })[0].answer === 'RADAR', 'ten across, for a woman with a radar');
+})();
+puzzleHints('crossword');
+nPz = s.g.log.length;
+s.solve(A, 'crossword');
+ok(s.saw(A, /longer than eleven minutes/) && s.g.log.slice(nPz).some(function (m) { return m.to === A && /the long way round/.test(m.text); }), 'Edda reads it upside down');
+s.cmd(A, 'solve crossword');
+ok(s.saw(A, /every square filled now/), 'and it stays done');
 hints('h4_tides');
 s.go(A, 'halvard');
 s.cmd(A, 'x drawings');
