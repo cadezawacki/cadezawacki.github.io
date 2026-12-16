@@ -601,6 +601,7 @@
   //   solved:p  clue:id  isA  isB  with:item (the item a two-object verb uses)
   //   hold:group:part (actor holds) thold:group:part  ended
   //   time:night|dusk|dawn|day (by the chapter's clock)  lamp:lit (a lit light in hand)
+  //   worn:thing (a world thing the actor has on)
   function tok(S, st, ctx, t) {
     if (!t) return true;
     if (t.charAt(0) === '!') return !tok(S, st, ctx, t.slice(1));
@@ -657,6 +658,8 @@
       case 'chose': return !!S.flags['chose:' + v];
       case 'fired': return !!S.fired[v];
       case 'flag': return !!S.flags[v];
+      // a world thing the actor has on (keepers-world.js: worn)
+      case 'worn': return !!(S.w && S.w.worn && S.w.worn[v] === me);
     }
     return !!S.flags[t];
   }
@@ -695,6 +698,14 @@
         case 'puzzle': msgTo(ctx, me, 'puzzle', (st.puzzles[v] && st.puzzles[v].title) || v, { pid: v }); break;
         case 'tpuzzle': msgTo(ctx, them, 'puzzle', (st.puzzles[v] && st.puzzles[v].title) || v, { pid: v }); break;
         case 'count': { var c = parts[0]; S.counts[c] = (S.counts[c] || 0) + (parts[1] ? +parts[1] : 1); break; }
+        // counts:name:N sets a count outright (count:name:N adds to it)
+        case 'counts': S.counts[parts[0]] = +parts[1] || 0; break;
+        // a world thing put on (wear:id) or taken off (unwear:id) by the actor, from the story's side
+        case 'wear': S.items[v] = me; S.w = S.w || {}; S.w.worn = S.w.worn || {}; S.w.worn[v] = me; break;
+        case 'unwear': if (S.w && S.w.worn && S.w.worn[v] === me) delete S.w.worn[v]; break;
+        // the actor's body, where a story makes it unusual: body:hands:1 (a hand that won't
+        // close), body:kg:40 (more than a person could carry); keepers-world.js load() reads it
+        case 'body': { S.w = S.w || {}; S.w.body = S.w.body || {}; var bd = S.w.body[me] = S.w.body[me] || {}; bd[parts[0]] = +parts[1] || 0; break; }
         case 'sfx': msgTo(ctx, me, 'fx', '', { sfx: v }); seeFx(ctx, v); break;
         case 'bsfx': msgTo(ctx, 'both', 'fx', '', { sfx: v }); break;
         case 'note': addNote(ctx, me, v); break;
@@ -1518,7 +1529,7 @@
       case 'look': describe(ctx, me, 'look'); return;
       case 'exits': describe(ctx, me, 'look'); return;
       case 'inventory': case 'hands': {
-        var inv = Object.keys(S.items).filter(function (id) { return S.items[id] === me; }).map(function (id) { return aName(st.items[id]); });
+        var inv = Object.keys(S.items).filter(function (id) { return S.items[id] === me && !st.items[id].part; }).map(function (id) { return aName(st.items[id]); });
         say(ctx, inv.length ? 'You’re carrying ' + listText(inv) + '.' : 'Your pockets are empty.');
         return;
       }
@@ -2296,6 +2307,8 @@
       } else ev.o2 = strip(res2.o);
       if (prep) ev.prep = prep;
     }
+    // a word only the story knows (its own verbs: breathe, curtsy), said on its own
+    if (!verb && !ev.o && !rest && game.story.verbs && game.story.verbs[v]) return { ev: { type: 'act', v: v, text: raw } };
     if (!verb && !ev.o) return { error: 'I don’t know how to “' + raw + '”.', unknownVerb: true };
     if (v === 'give' && ev.o && ev.o2 && (ev.o.t === 'npc' || ev.o.t === 'partner') && ev.o2.t === 'item') { var tmp = ev.o; ev.o = ev.o2; ev.o2 = tmp; }
     if (v === 'talk' && ev.o && ev.o.t !== 'npc' && ev.o.t !== 'partner') return { error: 'You can’t talk to that.' };
@@ -2581,7 +2594,7 @@
         if ((k === 'note' || k === 'tnote' || k === 'bnote') && !(story.notes && story.notes[v])) errs.push(where + ': unknown note ' + v);
         if (k === 'hold' && !(story.holds && story.holds[p[0]])) errs.push(where + ': unknown hold ' + v);
         if (k === 'run' && !(story.scripts && story.scripts[v])) errs.push(where + ': unknown script ' + v);
-        if (['set', 'clr', 'pset', 'pclr', 'tset', 'bset', 'give', 'tgive', 'take', 'remove', 'place', 'go', 'tgo', 'bothgo', 'npc', 'npcfree', 'ch', 'clue', 'puzzle', 'tpuzzle', 'count', 'sfx', 'bsfx', 'note', 'tnote', 'bnote', 'hold', 'unhold', 'solve', 'end', 'stoptalk', 'halt', 'fire', 'run', 'hand', 'notefor', 'tally', 'att', 'reveal'].indexOf(k) < 0) errs.push(where + ': unknown action ' + t);
+        if (['set', 'clr', 'pset', 'pclr', 'tset', 'bset', 'give', 'tgive', 'take', 'remove', 'place', 'go', 'tgo', 'bothgo', 'npc', 'npcfree', 'ch', 'clue', 'puzzle', 'tpuzzle', 'count', 'counts', 'wear', 'unwear', 'body', 'sfx', 'bsfx', 'note', 'tnote', 'bnote', 'hold', 'unhold', 'solve', 'end', 'stoptalk', 'halt', 'fire', 'run', 'hand', 'notefor', 'tally', 'att', 'reveal'].indexOf(k) < 0) errs.push(where + ': unknown action ' + t);
         if (k === 'hand' && (!/^[AB]$/.test(p[0]) || !I[p[1]])) errs.push(where + ': bad hand ' + t);
         if (k === 'notefor' && (!/^[AB]$/.test(p[0]) || !(story.notes && story.notes[p[1]]))) errs.push(where + ': bad notefor ' + t);
         if (k === 'tally' && p.length < 2) errs.push(where + ': bad tally ' + t);

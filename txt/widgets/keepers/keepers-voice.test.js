@@ -5,7 +5,7 @@
 var assert = require('assert');
 var V = require('./keepers-voice.js');
 global.window = global;
-['keepers-story.js', 'keepers-story-linden.js', 'keepers-story-aurelia.js', 'keepers-story-vigil.js', 'keepers-story-deadair.js', 'keepers-story-beacon.js', 'keepers-story-numbers.js', 'keepers-story-practice.js'].forEach(function (f) { require('./' + f); });
+['keepers-story.js', 'keepers-story-linden.js', 'keepers-story-aurelia.js', 'keepers-story-vigil.js', 'keepers-story-deadair.js', 'keepers-story-beacon.js', 'keepers-story-numbers.js', 'keepers-story-practice.js', 'keepers-story-likeness.js'].forEach(function (f) { require('./' + f); });
 
 var passed = 0, failed = 0;
 function test(name, fn) {

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "2026.12.16-3",
+  "version": "2026.12.16-4",
   "modules": [
     {
       "id": "crawler",
@@ -2803,6 +2803,8 @@
         "widgets/keepers/keepers-art-numbers.js",
         "widgets/keepers/keepers-story-beacon.js",
         "widgets/keepers/keepers-art-beacon.js",
+        "widgets/keepers/keepers-story-likeness.js",
+        "widgets/keepers/keepers-art-likeness.js",
         "widgets/keepers/keepers-catalog.js",
         "widgets/keepers/keepers-world.js",
         "widgets/keepers/keepers-plan.js",
@@ -2814,6 +2816,7 @@
         "widgets/keepers/keepers-world-deadair.js",
         "widgets/keepers/keepers-world-linden.js",
         "widgets/keepers/keepers-world-vigil.js",
+        "widgets/keepers/keepers-world-likeness.js",
         "widgets/keepers/sfx/flip.mp3",
         "widgets/keepers/sfx/unfold.mp3",
         "widgets/keepers/sfx/cloth.mp3",

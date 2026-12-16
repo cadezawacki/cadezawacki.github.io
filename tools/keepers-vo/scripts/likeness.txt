@@ -1,0 +1,1705 @@
+# The Likeness: the recording script.
+#
+# One block for every line the game reads aloud, under its key and its speaker.
+#   [square brackets]  a direction for the voice: tone, pace, a pause, a breath.
+#                      A direction holds until the next one. Never shown in the game.
+#   {shown|spoken}     the game shows the left; the voice is given the right.
+#   say Name = /IPA/   how a name is given to the voice, wherever it comes up.
+#   CAPITALS, … and line breaks are emphasis and pauses. Printed capitals (signs, papers,
+#   the Steam Butler) are written here in ordinary case, so they are read, not shouted.
+# The words themselves must stay the game’s:  node tools/keepers-vo/script.js likeness
+#
+# The narrator: hushed and wondering, a glass palace at night, told close to somebody who is
+# finding out what she is. Mrs. Dimity, 70s: warm, kindly, knows more than she says.
+# Pim, 10: bright, quick, sure of herself. Tolley, 60: big, slow, soft-spoken, kind.
+# Isabeau Lark, 30: wry, quick, clever, scornful of Cottle. Sir Ambrose Cottle: plummy, smug.
+# The Steam Butler: precise, even, mechanical, endlessly polite.
+#
+# Names every voice must say the same way (IPA between slashes):
+say Isabeau = Izzabo
+say Saltcombe = /ˈsɔːltkəm/
+say Telectroscope = /tɪˈlɛktrəskoʊp/
+say Dimity = /ˈdɪmɪti/
+
+=== 0g7yiub0fscbmv narrator
+[quiet, measured narration, slow and hushed] The Glass Palace, Brannock. The night of Friday the seventeenth of May, {1889|eighteen eighty-nine}.
+[softer, close] You open your eyes.
+You are sitting very straight on a bench in a cloakroom, in a gray wool coat buttoned to the throat and a pair of gray kid gloves. Rows of pegs. A gas jet turned down to a blue bead. Somewhere a clock is ticking: no, nearer than that.
+[puzzled, gentle] You don’t remember coming here. You remember other things, quite clearly: a workshop over the sea at Saltcombe, the smell of hot solder, gulls walking on the skylight, and someone calling up the stairs, Dora! Dora, your tea’s going cold.
+[lightly, not yet worried] Your left hand is numb from the wrist down, as if you’d slept on it.
+[building, sudden] Then, from out in the great dark building, a whistle shrills, and keeps on shrilling, and a man’s voice comes rolling up through the iron and the glass: [distant shout, alarmed] “It’s gone! Forty-seven’s gone!”
+
+=== 01g2u1w1q28p9g narrator
+[low, formal announcement] Chapter {1|One}. [short pause] What You Are. [short pause] Past midnight
+
+=== 180hmc10uxej6p narrator
+[very quiet, stunned, slow] You sit on the floor of Theodora Vane’s booth with your own drawing in your lap, and you listen to yourself tick.
+[quiet wonder] It was never a heart. It is an escapement, beating a little under four times a second, the way she drew it. [a small, sad smile] Your breath, you check: you have no breath. You have been making the motions of breathing all night out of politeness, the way you were taught to say please.
+[lower, tense] Out in the nave, the gas jets are being turned up one by one. Sir Ambrose Cottle has promised fifty guineas to whoever finds his Masterpiece before the doors open at sunrise, and every soul in the Glass Palace is looking for you.
+[quiet resolve] They are looking for a machine. All they will see, if you are careful, is a young woman in gray gloves.
+
+=== 1djqr1q0060hd6 narrator
+[low, formal announcement] Chapter {2|Two}. [short pause] The Plot Afoot. [short pause] The small hours
+
+=== 029rqzx1vldmtp narrator
+[low, measured] Two o’clock. Sir Ambrose has gone to his club in a cab, and the Palace is quieter without him, the way a room is quieter when a clock stops.
+[cool, plain] Two thousand guineas, and the Ironbridge men take delivery on the front steps at sunrise. He has a bill of sale. He has a patent with Theodora Vane’s name signed at the bottom. Both are in the safe in his office.
+[slow, thinking it through] There are two ways out of being property, as far as you can see. Prove you were never sold. Or pay the price.
+[softer, longing] And there is one more thing you want, more than either: to find the woman who made you, and ask her why.
+
+=== 0zrmmgg0i4o1sm narrator
+[low, formal announcement] Chapter {3|Three}. [short pause] The Likeness. [short pause] Before sunrise
+
+=== 1a2aev20xjcb9e narrator
+[quiet, intent] The paper tape from the Thinking Engine is curled in your glove like a wood shaving. She poured your tea.
+[low, urgent] Four o’clock. In an hour Sir Ambrose will be back with the Ironbridge men and a crate lined with straw. In the east, the glass roof is turning the color of weak tea.
+[hushed] The tea cart stands abandoned by the Tea Pavilion, its urn still warm. [a breath, wondering] And there is a light in Vane’s booth.
+
+=== 06yp0ky12yohsc narrator
+[low, formal announcement] Chapter {4|Four}. [short pause] Unveiled. [short pause] Sunrise, Saturday the eighteenth of May
+
+=== 0ppdhy31j59zf7 narrator
+[quiet, observant] Sunrise. Saturday, the eighteenth of May, {1889|eighteen eighty-nine}. The Grand Exposition of Marvels opens its doors.
+
+=== 0l9ktw81tjwgq4 narrator
+[quiet, measured] The office door stands ajar, and Sir Ambrose’s voice comes through it, loud, the way men talk on the telephone when they don’t trust the wire.
+
+=== 1fw908i0rabc62 cottle
+[smooth, plummy, self-satisfied] Yes. Yes, I know what I said. No, it isn’t lost. It’s walking about my Palace in a coat; a child saw it go. It can’t get out. The doors are chained. Tolley will have it by five.
+
+=== 07xg6ui0cpj0ou cottle
+[smooth, plummy, self-satisfied] Two thousand guineas, and Ironbridge takes delivery on the steps at sunrise. Crated. And the patent with it: the old woman signed it over. What do I care whether she signed it? I have a paper that says she did.
+
+=== 0n478641f5msi6 narrator
+[calm, gently wry] The earpiece goes down with a crack. Sir Ambrose comes out pulling on his gloves, and sees you, and doesn’t see you, the way men like him don’t see young women in gray.
+
+=== 1d087411xiy0ud cottle
+[impatient, booming] Tolley! I’m going to the club. Look at everybody’s hands: the thing has brass hands. Find it by five.
+
+=== 0jcaozw0s82zvw narrator
+[calm, gently wry] The great doors are unchained just long enough to let him out, and chained again behind him.
+
+=== 122u2gg132v470 narrator
+[careful, slow] You lay the two papers side by side. Theodora Vane’s letter, Thursday: the letters shaking so badly they climb over one another. The patent assignment, the second of May: a fine, firm copperplate, without a tremor anywhere in it.
+[quiet realization] The same name. Not the same hand. She hasn’t written like that in years. Somebody wrote it for her.
+[firm, quiet triumph] The assignment is a forgery. And if Sir Ambrose never owned the patent of {No. 47|Number Forty-Seven}, he never had anything to sell.
+
+=== 05hnxcd0h6u02j narrator
+[quiet, measured] The Cloakroom.
+
+=== 1133q7l11mdc2n narrator
+[calm, gently wry] The cloakroom: rows of numbered brass pegs, a mahogany counter with a bell on it, a long mirror and the bench where you woke. Peg {47|forty-seven} is empty. You know now who hung there. The vestibule is east.
+
+=== 0xprz4s07hp886 narrator
+[quiet, observant] A long, narrow cloakroom paneled in dark mahogany: row on row of numbered brass pegs, nearly all bare, waiting for the morning’s crowds. A counter with a brass bell. A long mirror on the far wall, and the bench where you woke. A gas jet burns low by the door. The vestibule is east.
+
+=== 02o56zh03u85t9 narrator
+[quiet, observant] The Vestibule.
+
+=== 103m71b0y767tv narrator
+[calm, gently wry] The vestibule, with the great doors standing open on the morning. Sunlight lies across the marble in long gold bars, and the steps are full of people.
+
+=== 0h1dklv0icj6ll narrator
+[hushed, wondering narration] The marble vestibule of the Glass Palace: a black-and-white floor like a chessboard, a watchman’s desk with a lamp and a ledger, a stack of tomorrow’s Gazettes tied with string. The great front doors, south, are chained until sunrise. The cloakroom is west; a door marked private — Sir A. Cottle is east. North, the nave opens out under the glass. In the corner, a narrow service stair goes down into warm dark.
+
+=== 0w2fzwe1vw649c narrator
+[soft, curious, close] Sir Ambrose’s Office.
+
+=== 0i3xh9y04r7ysi narrator
+[quiet, observant] Sir Ambrose’s office: Turkey carpet, a desk like a sarcophagus, a telephone on its bracket, a wastebasket. The green safe in the corner stands open and empty. The vestibule is west.
+
+=== 0khayg21qi1ihg narrator
+[quiet, observant] Sir Ambrose Cottle’s office: a Turkey carpet, a desk like a sarcophagus, a telephone on a bracket on the wall, a wastebasket, framed patents in rows like trophies. In the corner squats a green iron safe with a brass dial. The vestibule is west.
+
+=== 1au5gv812a9p1q narrator
+[calm, gently wry] The Front Steps.
+
+=== 0i4tx4m1ej68fu narrator
+[quiet, measured] The front steps of the Glass Palace, in the first sun. A brass band, a crowd in its best hats, a ribbon across the door, and the whole of Brannock beyond.
+
+=== 1b6s5o409umxhu narrator
+[quiet, observant] The Nave.
+
+=== 1gfyk8s0009s12 narrator
+[hushed, wondering narration] The nave of the Glass Palace, its gas jets turned up now, so that the iron ribs of the roof throw long shadows over the sawdust. In the middle stands the plinth: a velvet drape fallen flat on it like a tent with the pole pulled out. The freight elevator waits at the east wall. The Hall of Motion is west, the Hall of Wonders east, Vane’s booth north, the vestibule south.
+
+=== 157r2dg02w5qvk narrator
+[hushed, wondering narration] The nave of the Glass Palace: a cathedral made of glass, its iron ribs running up into the dark, the moon coming through in long pale bars. Exhibits loom under dust sheets on either side. The floor is strewn with fresh sawdust for the crowds. In the middle stands a tall plinth under a red velvet drape, and the drape is lying flat. A freight elevator in an iron cage stands at the east wall. The Hall of Motion is west, the Hall of Wonders east, Vane’s booth north and the vestibule south.
+
+=== 03133tn1sajjsv narrator
+[calm, gently wry] Vane’s Booth.
+
+=== 0maxx6t0c599if narrator
+[soft, curious, close] Theodora Vane’s booth, lit by a single candle on the workbench. Shelves of little automata, a celesta, a stool. The blueprint is back in one piece on the wall where you pinned it. The nave is south; the Tea Pavilion west.
+
+=== 12pn1vr19vmvyt narrator
+[quiet, observant] Theodora Vane’s booth: a workbench, a stool, shelves of little brass automata, a celesta for tuning music cylinders, and on the back wall, pinned up again in its nine pieces, the blueprint of you. The nave is south; the Tea Pavilion west.
+
+=== 1qnwrdi0fis3j8 narrator
+[hushed, wondering narration] A booth hung with dark green baize, under a sign in gold letters: T. Vane — automata — Saltcombe. A workbench with every tool laid in its place, a stool, shelves of little brass automata, a celesta for tuning music cylinders. On the back wall, four bare tacks where something large was pinned, and on the floor, scattered every which way, scraps of blue paper. The nave is south; the Tea Pavilion west.
+
+=== 0b1d0lm03b7mt0 narrator
+[soft, curious, close] The Tea Pavilion.
+
+=== 1c25p7s0vgaky4 narrator
+[quiet, measured] The Tea Pavilion, empty: little round tables, bentwood chairs, potted palms. Dimity’s cart has been left at the edge of the nave with the urn still warm. Vane’s booth is east; the Hall of Motion south.
+
+=== 132speb11nu2e3 narrator
+[quiet, measured] The Tea Pavilion: little marble-topped tables, bentwood chairs upside down on them, potted palms, a striped awning hung from the iron. A tea cart stands by the counter with a copper urn steaming on it. Vane’s booth is east; the Hall of Motion south.
+
+=== 1ym4z6619vyt0w narrator
+[soft, curious, close] The Hall of Motion.
+
+=== 19t49cn0mwp8b1 narrator
+[hushed, wondering narration] The Hall of Motion: a steam omnibus with brass lamps, a diving bell, a row of velocipedes, and hanging above them all on cables, the Aerial Velocipede, a bicycle with bat wings of oiled silk. By the door stands the Steam Butler, seven feet of brass in a tailcoat, with a silver salver in his hand. The nave is east; the Tea Pavilion north.
+
+=== 1234sv40v7beig narrator
+[quiet, measured] The Hall of Wonders.
+
+=== 0s73sfv170jtqr narrator
+[hushed, wondering narration] The Hall of Wonders: the Weather Organ, three stories of pipes and bellows with a little cloud hanging under its glass dome and a fine rain falling out of it; the Telectroscope, a brass telescope as long as a railway carriage that can see, the placard promises, from Brannock to the Antipodes; and against the far wall, ten feet of cogs and columns, the Thinking Engine. The nave is west.
+
+=== 06srv520okf9c4 narrator
+[calm, gently wry] The Upper Gallery.
+
+=== 09eec5y1wo3ywy narrator
+[quiet, measured] An iron gallery running round the nave under the roof, close enough to the glass to see the stars through it. A railing, cold to the touch. Far below, the whole nave laid out like a plan: the exhibits under their sheets, the plinth, the sawdust floor. The freight elevator goes back down.
+
+=== 1t6klj80lnoq1a narrator
+[calm, gently wry] The Boiler Room.
+
+=== 0c6f3xz1yrgwkl narrator
+[soft, curious, close] The boiler room, hot and red-lit. The steam now roars away overhead into the heating of the dome, and the little iron hatch of the old conduit stands open in the west wall, breathing out cool dark. The service stair goes up.
+
+=== 18j4xah1l8vyn5 narrator
+[hushed, wondering narration] The boiler room under the Palace: a great riveted boiler glowing at its seams, a coal heap, gauges with trembling needles, and a tangle of pipes running away overhead with valves at every joint. In the west wall a small iron hatch, too hot to touch, lettered conduit — no admittance. The service stair goes up.
+
+=== 12xp6t00ilddoi narrator
+[quiet, observant] The Strongroom.
+
+=== 1w6x9d513wqc4l narrator
+[hushed, wondering narration] A vault of whitewashed brick under the Hall of Wonders, with an iron door that opens only from outside. Crates of exhibits’ valuables in stenciled rows. On a pedestal in the middle, under a glass bell, the Telectroscope’s great lens: a diamond the size of a saucer, resting on a brass pressure plate. The conduit hatch is east.
+
+=== 0q0z0yk1m8hwvq tolley
+[slow, tired, gentle] Friday {17TH|seventeenth}. {6.00|six o’clock} Tolley, watchman (and dog). {6.05|six oh five} Pim (grandchild, by kind leave). {8.30|eight thirty} Mrs. Dimity, cleaning. {9.00|nine o’clock} Miss I. Lark, to tune her Organ. {9.30|nine thirty} Sir A. Cottle. {10.00|ten o’clock} Miss T. Vane, to see to {No. 47|Number Forty-Seven}.
+There is a column for the time out. Nobody has signed out. Nobody has signed you in.
+
+=== 1l844iz1rdtcb9 narrator
+[quiet, measured] A pasteboard ticket from your coat pocket, printed Glass Palace — cloakroom, and stamped in violet ink: {47|forty-seven}. The other half, with the same number, will be hanging on a peg.
+
+=== 01shzhz0g3q0nv narrator
+[soft, curious, close] Your left hand: brass from the wrist down, under the gray kid, every finger answering now, quick and exact. Better than flesh. Better than hers, these last years.
+
+=== 00u0m4u0lvyc3m narrator
+[hushed, wondering narration] Your left hand: brass, jointed like a beetle, beautiful. It closes halfway and stops. On the inside of the wrist, a little hatch no bigger than a thumbnail swings open at a touch. Inside, the tendon wires for each finger, crossed and snarled, as if somebody had put them back in a hurry by candlelight.
+
+=== 1l813450rpbv1t narrator
+[soft, curious, close] Your left hand, in its gray kid glove. It’s numb from the wrist down: the fingers close halfway, a beat behind the right, and stop. When you make a fist, something in the wrist clicks, softly, like a watch being set.
+
+=== 027k3uo03g2orq narrator
+[hushed, wondering narration] A photograph in a little brass frame: a young woman at a workbench by a window over the sea, in a work apron, laughing at whoever holds the camera, a soldering iron in her hand.
+It is your face. Exactly your face, down to the little white scar through the left eyebrow.
+On the back, in faded ink: Dora at the bench, Saltcombe, summer of ’{48|forty-eight}. Aged twenty.
+
+=== 1rrd73d0l6bdnt narrator
+[soft, curious, close] A thick white Palace cup of strong tea, milky, with two sugars, the way you like it. You don’t remember telling her how you like it.
+
+=== 0mmc3n00eo01uo narrator
+[quiet, measured] A ginger biscuit from Mrs. Dimity’s cart, as hard as a roof slate. You don’t want it. You’re not sure you have ever wanted anything to eat.
+
+=== 15rvofw1a5kr7o narrator
+[clear, measured, reading a printed page] The Brannock Exposition Gazette. Opening Day: Saturday, {18th|eighteenth} May, {1889|eighteen eighty-nine}. One Penny.
+Grand Exposition of Marvels opens at sunrise. The Glass Palace throws open its doors at five o’clock this morning upon four hundred wonders of the age: the Weather Organ of Miss I. Lark, which rains to order; the Telectroscope, by which the Antipodes may be viewed from Brannock; the Thinking Engine; the Aerial Velocipede; and many more.
+The prize. The Gold Medal of the Exposition is to be presented at the unveiling, at sunrise, to Exhibit {No. 47|Number Forty-Seven}, “The Masterpiece,” the work of Miss T. Vane of Saltcombe. The patent is held by Sir Ambrose Cottle, who promises “a marvel such as the world has never seen, and will not see twice.”
+On the back page, a little crossword, “set by T.V.”
+
+=== 016xtri0v7pnpu narrator
+[hushed, wondering narration] Nine scraps of blue paper, pieced together and pinned: a woman, life-size, drawn the way the anatomists draw a body, cut away to show the works.
+A mainspring coiled in the small of the back: Wound here, between the blades. A brass cylinder in the chest, pinned like a music box: Heart — memory. An escapement in the throat. The left hand drawn large in one corner: Tendon wires — these cross — to be seen to.
+The face is yours.
+Across the foot, in a firm, flowing copperplate: {No. 47|Number Forty-Seven}. A likeness. T. Vane, Saltcombe.
+And in the margin, smaller, in the same firm hand, years ago: Runs a little under an hour on a full spring. She will think she is me. Let her, until she knows better.
+
+=== 19xenkb15ms47l narrator
+[quiet, measured] A brass key the length of your finger, with a butterfly bow, on a black velvet ribbon. A luggage tag is tied to the ribbon, and on it, in a hand that shakes so badly the letters climb over one another: For whoever is kind enough to turn it. Not you, dear. You can’t reach.
+
+=== 1samnw512qkpq9 narrator
+[quiet, measured] Sir Ambrose’s pigskin pocketbook, stamped A.C. in gold. Banknotes, which you don’t touch. A card: The Ironbridge consortium — foundries — armaments — automata. And on the flyleaf, in pencil, the note of a man who doesn’t trust his memory: Safe. The day. The year. The prize.
+
+=== 1qbxyuf0u8mji7 narrator
+[calm, gently wry] Sir Ambrose. I withdraw {No. 47|Number Forty-Seven} from the Exposition. She is not finished, and she is not yours. I have signed nothing, and I will sign nothing. T. Vane. Thursday.
+
+=== 04p6rme0z4tivg narrator
+[clear, measured, reading a printed page] Bill of sale. Sir Ambrose Cottle, of the Glass Palace, Brannock, sells to the Ironbridge Consortium one mechanical figure, Exhibit {No. 47|Number Forty-Seven}, being a likeness of a woman, with all rights in the patent thereof, for the sum of two thousand guineas. Delivery upon the front steps of the Glass Palace at sunrise, the {18th|eighteenth} of May, {1889|eighteen eighty-nine}. To be crated.
+To be crated. Somebody has underlined it.
+
+=== 1grs98j0l1d97f narrator
+[clear, measured, reading a printed page] Assignment of Patent. I, Theodora Vane, of Saltcombe, do hereby assign to Sir Ambrose Cottle, of Brannock, all my rights in the invention known as Exhibit {No. 47|Number Forty-Seven}, “The Masterpiece,” for the sum of one hundred guineas, received. Dated this second day of May, {1889|eighteen eighty-nine}.
+Signed, Theodora Vane: in a fine, flowing copperplate, without a tremor anywhere in it.
+Without a tremor. And Theodora Vane hasn’t held a pen still in years.
+
+=== 1klpawt1jcxfbj narrator
+[clear, measured, reading a printed page] Assignment of Patent. I, Theodora Vane, of Saltcombe, do hereby assign to Sir Ambrose Cottle, of Brannock, all my rights in the invention known as Exhibit {No. 47|Number Forty-Seven}, “The Masterpiece,” for the sum of one hundred guineas, received. Dated this second day of May, {1889|eighteen eighty-nine}.
+Signed, Theodora Vane: in a fine, flowing copperplate, without a tremor anywhere in it.
+
+=== 1koaaog1vb18d8 narrator
+[quiet, measured] A strip of paper tape from the Thinking Engine, curling like a wood shaving, printed in violet capitals: T. Vane — in the Palace — she poured your tea.
+
+=== 19tedz30fbhgwh narrator
+[quiet, observant] The Telectroscope’s great lens: a diamond ground as flat as a millpond, the size of a saucer and as heavy as a sleeping cat. Hold it up and the room swims in it, upside down and rainbow-edged.
+
+=== 1pw4uyz170yqyn narrator
+[soft, curious, close] A draft on the Brannock and Counties Bank: Pay to the bearer the sum of two thousand guineas. Signed, Isabeau Lark, in green ink. The exact price of you.
+
+=== 0k3zbrf0i9jyup narrator
+[calm, gently wry] A young woman of twenty in a gray coat looks back at you, with a face you know from the inside. A perfect likeness. Of course it is. Your eyes, you see now, don’t blink unless you remember to make them.
+
+=== 1cyoeru1lra3xw narrator
+[quiet, observant] A young woman of twenty looks back at you: dark hair pinned up anyhow, gray eyes, a little white scar through the left eyebrow, a gray coat buttoned to the throat. You know the face. It’s yours. It must be. It looks a little like a portrait of you, painted by someone who loved you.
+
+=== 0d63326060iy4g narrator
+[quiet, measured] Rows of numbered brass pegs, every one bare, waiting for the morning. Only one has ever had anything on it tonight: there is a gray thread caught on its hook. Peg {47|forty-seven}.
+
+=== 0fdrthc1ppz2ra narrator
+[soft, curious, close] A long bench polished by a thousand waiting backsides. You woke sitting on it bolt upright, with your hands in your lap, like somebody who had been put there.
+
+=== 19eansb1bnrg51 narrator
+[soft, curious, close] A mahogany counter with a brass bell on it, for the cloakroom girl. She comes on at five.
+
+=== 0nftzvz08btd47 narrator
+[quiet, measured] Tomorrow’s Gazettes, tied with string. You have one.
+
+=== 0wgta1v0x80t23 narrator
+[quiet, measured] Tomorrow’s Gazettes, the opening-day edition, still smelling of the press. You slide one out from under the string.
+
+=== 1bezm3k1xzv126 narrator
+[quiet, measured] Twenty feet of oak and brass, chained and padlocked from the inside until sunrise.
+
+=== 08dauba0e9q6zq narrator
+[soft, curious, close] The safe stands open, and empty.
+
+=== 0e005bn0rqtr1r narrator
+[calm, gently wry] Sir Ambrose is sitting not six feet from it, and he looks up when you so much as glance at it.
+
+=== 0xc187v00digx7 narrator
+[quiet, observant] A green iron safe, as heavy as a sin, with a brass dial numbered {0|nought} to {99|ninety-nine}.
+
+=== 1w9ydr01xzmy2w narrator
+[quiet, observant] Cigar ends and torn envelopes. Nothing else.
+
+=== 150goe106a7jyx narrator
+[soft, curious, close] Cigar ends, torn envelopes, and a letter crumpled into a hard ball and thrown in hard. You smooth it out.
+
+=== 1jccdyl17czr27 narrator
+[quiet, observant] Patents in gilt frames, rows of them. The Aerial Velocipede: assigned to Sir A. Cottle. The Telectroscope: assigned to Sir A. Cottle. The Weather Organ, Miss I. Lark: assigned to Sir A. Cottle, for ten guineas. There is an empty frame at the end of the row, already hung.
+
+=== 1mm574s181jiug narrator
+[soft, curious, close] A telephone on a mahogany bracket, with a crank and an earpiece on a cord.
+
+=== 0u25rjl1ssaxw1 narrator
+[calm, gently wry] Your plinth. You stood up there for three days under the velvet, with your hands at your sides, waiting to be unveiled. You don’t remember it. You’re glad.
+
+=== 0razxup1lunb59 narrator
+[hushed, wondering narration] A plinth of polished granite as high as your chest, with a brass plate: {No. 47|Number Forty-Seven}. The Masterpiece. A likeness. Miss T. Vane, Saltcombe. To be unveiled at sunrise.
+The red velvet drape lies flat on top, like a tent with the pole pulled out. You lift a corner. Nothing under it but two small marks in the nap of the velvet, a little apart, where two feet stood for a long time.
+
+=== 1av1u1b1a61xcj narrator
+[soft, curious, close] The freight elevator waits, its counterweight set.
+
+=== 1xyiexp1vpx1l1 narrator
+[quiet, measured] You step into the iron cage. The car sinks an inch under you, groaning, and the counterweight pan beside the shaft swings up, empty, with a rack of iron weights beside it.
+
+=== 15h6dky0u7b0ta narrator
+[soft, curious, close] Fresh sawdust, scuffed and trampled where Tolley has been up and down with his dog. If there were footprints, they’re lost from down here. You’d need to see the floor from above.
+
+=== 1ty09620nn0njc narrator
+[quiet, observant] Shapes under dust sheets: a locomotive, a carousel, something with a great many legs.
+
+=== 07h054i0bfbmjo narrator
+[soft, curious, close] The blueprint is pinned up on the back wall in its nine pieces. You know what it is now.
+
+=== 14q0tx00jpy53w narrator
+[quiet, observant] Scraps of blue drawing paper, torn quickly and scattered, as if someone had been angry, or frightened, and in a hurry. Nine pieces of one big sheet, you’d guess. A white line here, a curve there, and on one corner a single word: Spring.
+It’s none of your business. Is it?
+
+=== 0eno4yn0v1d1yl narrator
+[quiet, observant] The footprints came in here. You kneel and gather up the scraps of blue paper, every one, and start fitting them together on the floor.
+
+=== 1xz6hp51iukgkv narrator
+[calm, gently wry] Every tool in its place, laid out like a surgeon’s. A pair of spectacles with lenses as thick as bottle ends. A tin: Liberty’s nerve tonic — for trembling of the hands. It is nearly empty.
+
+=== 0drshtz0u38iab narrator
+[quiet, measured] The celesta. You don’t need it now. The tune is in you, where she put it.
+
+=== 0o6zrh60lqsb16 narrator
+[quiet, observant] A little celesta, a keyboard on a box of tuned steel bars, for setting the pins of music cylinders. You touch a key and it rings like a spoon on a glass. Something in your chest rings back.
+
+=== 0s42qz90nd8x6j narrator
+[quiet, measured] A tuning celesta, for setting the pins of music cylinders. The heart cylinder, the blueprint said. You sit down at the little keyboard. Something in your chest is waiting.
+
+=== 0ova2qx0x9ntr5 narrator
+[quiet, measured] A brass songbird. A mouse that washes its face. A tiny scribe at a tiny desk, who, when you touch the lever, dips his pen and writes one word, very small and very steady: Dora.
+
+=== 0y695qp0rwk4d3 narrator
+[soft, curious, close] Mrs. Dimity’s cart, left at the edge of the nave. The urn is still warm. On the bottom shelf, under a cloth, an old pair of spectacles with lenses as thick as bottle ends.
+
+=== 0hjpk261nbt26s narrator
+[quiet, measured] Mrs. Dimity’s tea cart: a copper urn, a tower of thick white cups, a tin of ginger biscuits, a feather duster and a tin of brass polish.
+
+=== 1ac8vvo17t6z56 narrator
+[soft, curious, close] Potted palms and little marble tables, all set for the morning, ready for thousands of people who aren’t here yet.
+
+=== 1wufon10v9l7oh narrator
+[quiet, observant] A bicycle with bat wings of oiled silk, hanging from the roof on cables, with a placard: The Aerial Velocipede. Patent: Sir A. Cottle. Underneath it, on the floor, somebody has made a nest of dust sheets and a pillow.
+
+=== 0uqb2w01getwak narrator
+[quiet, measured] A steam omnibus with brass lamps, a diving bell like a great copper egg, a row of velocipedes. All marvels. All patented. All, you notice, to Sir A. Cottle.
+
+=== 0a4zaeq1fasas4 narrator
+[soft, curious, close] Three stories of pipes and bellows, and on top, under a glass dome, a small gray cloud that rains gently onto a bed of moss. A brass plate: The Weather Organ. Miss I. Lark. Below it, a smaller plate, screwed on later: Patent: Sir A. Cottle.
+
+=== 04hl6y20vkvula narrator
+[calm, gently wry] A brass telescope as long as a railway carriage, aimed at the floor, which is to say at the Antipodes. The great lens mount at its end is empty: a brass ring the size of a saucer, with a card in it: Lens removed to the strongroom overnight. By order, A.C.
+
+=== 139187j0hqy1n9 narrator
+[quiet, measured] The Thinking Engine clicks to itself, satisfied. It has said what it had to say.
+
+=== 11o9eof0aqpomd narrator
+[quiet, observant] The Thinking Engine: ten feet of brass cogs and columns, with a card punch at its foot and a brass plate: Ask me where any soul in the Palace may be found. Its pressure gauge points to cold. A card on it says: The Engine wakes at two, when the Palace boilers come up to pressure.
+
+=== 11b18ms14x07ro narrator
+[hushed, wondering narration] The Thinking Engine is awake, hissing, its columns turning over slowly like a man thinking about lunch. A card punch at its foot; a brass plate: Ask me where any soul in the Palace may be found. One surname, one letter to A column. {A = 1, B = 2, and so to Z = 26, in holes worth 16, 8, 4, 2 and 1|A is one, B is two, and so to Z is twenty-six, in holes worth sixteen, eight, four, two and one}, from the top.
+
+=== 1orqgcc1ncb04q narrator
+[quiet, intent] You lean on the cold rail and look down. From up here, the sawdust floor of the nave is a page, and somebody has written on it.
+[slow, piecing it together] All round the plinth it’s churned up by Tolley and his dog. But leading away from it, clean, there are two lines of footprints walking side by side: one pair small and shuffling, an old woman’s, and beside them a second pair, neat and even, keeping step. They go north from the plinth into Vane’s booth. They come out again. And they go straight across the nave to the vestibule, and into the cloakroom.
+[a soft chill] The cloakroom, where you woke up.
+
+=== 0t3o7uv1hnpa3t narrator
+[soft, curious, close] The valves are set: the steam roars up into the heating of the dome, and the conduit lies cool and open.
+
+=== 1a5h1z91vxv5kv narrator
+[quiet, observant] A brass plate on the pipes: Dome heating — conduit — return. You could send the steam anywhere you pleased, if you had a reason to.
+
+=== 006a69z1ghrk19 narrator
+[quiet, measured] You reach for the first valve, and Sprocket, lying across the conduit hatch, lifts his lip and growls at you: a long, low, thoughtful growl, at your ticking, the way he’d growl at a rat in a wall.
+
+=== 08uz0xl1oe96tp narrator
+[soft, curious, close] You set your good hands to the valves.
+
+=== 0td08pj17umvpx narrator
+[calm, gently wry] The conduit hatch stands open, breathing cool, dead, airless dark. It runs west under the Hall of Wonders. Nothing that breathes could get through it. You notice, as if it were somebody else’s business, that you have stopped pretending to breathe.
+
+=== 1n1gnr51w3gm2b narrator
+[soft, curious, close] A small iron hatch lettered conduit — no admittance, so hot the paint has blistered. The whole head of the Palace’s steam is going through it, west, under the Hall of Wonders.
+
+=== 0whjdqa0u6qnsi narrator
+[soft, curious, close] Tolley’s dog, Sprocket: a wiry gray terrier with one ear up and one down. He loves Tolley, and Tolley’s dinner, and nobody else. He stands stiff-legged and stares at you, and a growl runs through him from end to end, low and puzzled, as if you were a rat in a wall.
+
+=== 13dp3yo09uzmpq narrator
+[soft, curious, close] Sprocket, asleep on the warm stones, with a ginger crumb on his whiskers.
+
+=== 0mb3rrl11kfa01 narrator
+[soft, curious, close] Sprocket, Tolley’s dog, sent down to keep warm. He is lying right across the conduit hatch like a draft excluder, and he opens one eye at you and lifts his lip.
+
+=== 1hgvwnz0y4h4dr narrator
+[quiet, observant] Crates stenciled with the names of exhibits: Diving bell — spare gauges. Weather Organ — silver pipes. The iron door is locked from outside, the way strongroom doors are.
+
+=== 1qydtkw0njjbky narrator
+[soft, curious, close] Brass weights sit on the pressure plate where the lens was, and the plate hasn’t felt a thing.
+
+=== 0dn4x230u39y7j narrator
+[hushed, wondering narration] You lift the glass bell off. The lens lies on a brass pressure plate wired to a bell in Tolley’s lodge: lift it off, and the plate will rise and ring the alarm. Unless, the moment the lens leaves it, it feels exactly the same weight. On the wall, a rack of brass weights for the Telectroscope’s counterpoise.
+
+=== 0bv43zr02ce1z3 narrator
+[quiet, measured] The whole of Brannock, it seems, in its best hats.
+
+=== 013yd5b12jr0df narrator
+[quiet, measured] Theodora Vane: sixty-one, tall now that she has stopped stooping, white-haired, gray-eyed, with a little white scar through the left eyebrow. Her hands shake in her lap. She doesn’t try to hide them anymore.
+
+=== 15yoz1m1ymey9w narrator
+[hushed, wondering narration] A little old woman in a black stuff dress and a sacking apron, with a mob cap pulled down over white hair and cotton gloves on her hands. She stoops as if she has been carrying a coal scuttle for forty years. Her hands shake: the cups chatter on their saucers when she lifts them, and she laughs at herself for it.
+
+=== 1aqhi8p1qoivl7 narrator
+[soft, curious, close] A girl of ten in a man’s waistcoat and a flat cap, with a pencil behind her ear and a notebook full of drawings of machines. She sleeps under the Aerial Velocipede because, she says, it’s the only thing in the Palace that might take off in the night, and she means to be on it if it does.
+
+=== 1xdikp702lpvqb narrator
+[quiet, measured] A big, slow, soft-spoken man of sixty in a watchman’s greatcoat, with a bull’s-eye lantern and a whistle on a chain. His gray terrier, Sprocket, goes where he goes, and growls at what he growls at.
+
+=== 17po1um1hbbj54 narrator
+[calm, gently wry] A tall young woman of thirty in a rumpled velvet coat with her sleeves pushed up, a screwdriver stuck through her hair and grease to the elbow. She looks at everything as if she were working out how to take it apart.
+
+=== 0yece5b1uvn46x narrator
+[quiet, measured] A big, glossy man in evening dress, with a white waistcoat stretched over a good dinner, a gold watch chain, and the kind of smile that has been bought, like everything else.
+
+=== 0dwrw8o0lc40vy narrator
+[quiet, measured] Seven feet of brass in a tailcoat, with a boiler for a chest, a face like a polished kettle, and two round glass eyes lit from inside. A plate between its shoulder blades: The Steam Butler — he never tires. Patent: Sir A. Cottle.
+
+=== 06rugqg12ifyay dimity
+[warm, tender, unhurried] Go on, dear. Go and be somebody.
+
+=== 0jr78861a1d7co dimity
+[kindly, matter-of-fact old woman] Well? It’s nearly five.
+
+=== 0srdzf60sc3wtw narrator
+[calm, gently wry] Mrs. Dimity is sitting on the stool at Theodora Vane’s workbench, by a single candle, with her duster in her lap.
+
+=== 10vnod31jj6vs5 dimity
+[kindly, matter-of-fact old woman] There you are. I wondered when you’d come.
+
+=== 1a6ujnc10qwdus narrator
+[soft, curious, close] The old woman looks up from the urn, and the cup she is holding rattles in its saucer.
+
+=== 1wfvbzm0zvpjjm dimity
+[brisk and fond, an old cleaner] Oh! You gave me a turn, miss. You’ll be wanting a cup of tea. Everybody wants a cup of tea at midnight, whether they know it or not. Milk and two sugars? I thought so. And a biscuit, for later.
+
+=== 09aq0gs0ptot58 dimity
+[brisk and fond, an old cleaner] Oh! You gave me a turn, miss. You’ll not want tea at this hour, I can see that. Take a biscuit, then, for later. Somebody always wants a biscuit, in the end.
+
+=== 0syz6il0izxo5r dimity
+[warm, kindly, unhurried old woman] Still on your feet, miss? You want to mind you don’t run yourself down.
+
+=== 12l3muh1r7ulah dimity
+[warm, a little knowing, unhurried] Evening, miss. Or morning, I should say.
+
+=== 0bq52xs083e2su dimity
+[warm, kindly, unhurried old woman] Went down the wrong way, did it? You’ve gone quite pale. Sit, sit. You’ve been on your feet too long, that’s all.
+
+=== 0oxpx9w1n2q2sc dimity
+[warm, kindly, unhurried old woman] Strong enough to trot a mouse on. That’s how I like it, and that’s how you like it. I can tell by looking.
+
+=== 1iohphi00wrcku narrator
+[calm, gently wry] She hums it for you, wiping the same table over and over: a little air that climbs, and climbs to the top, and comes home again.
+
+=== 110hbj012rgyom dimity
+[warm, kindly, unhurried old woman] The Saltcombe Air, my mother called it. Every child by the sea knows that one. I don’t know why it should be in my head tonight. It just is.
+
+=== 1q8axxl0xit235 dimity
+[kindly, matter-of-fact old woman] Oh, these. They’ve shaken since I was fifty-five. Can’t thread a needle. Can’t sign my name so you’d know it. I can still push a broom, thank God. A broom doesn’t mind.
+
+=== 1r8zfvp0hk7yxh narrator
+[quiet, observant] She looks at you for a long moment over the urn.
+
+=== 17fb6680x0tc0y dimity
+[warm, gently curious, an old cleaner] I dusted that drape every night for a month, and never once looked under it. Not my business, what’s under a drape. Is it?
+
+=== 0zyvi4y1uxnvts dimity
+[kindly, matter-of-fact old woman] Gone, they say. Well. I dusted that drape every night for a month and never looked under it. Perhaps it got tired of standing.
+
+=== 0ars6ee096bmie dimity
+[warm, tender, unhurried] She’s here, dear. She isn’t going anywhere without you.
+
+=== 0n6eygo1edzbag dimity
+[warm, kindly, unhurried old woman] Never met the lady, miss. Not to speak to. Kept herself to herself, by all accounts.
+
+=== 1ounmwh0c356nf narrator
+[calm, gently wry] Her hands, which have been shaking all night, go perfectly still: the way a person’s hands go still when they are holding something they mustn’t drop.
+
+=== 0o755781qm0vy6 dimity
+[kindly, matter-of-fact old woman] Saltcombe? Little place by the sea, isn’t it. Gulls, and a lot of wind. I couldn’t say I know it.
+
+=== 1oe9z401yc9pdm dimity
+[kindly, matter-of-fact old woman] Sir Ambrose? Gone off to his club in a temper, and he dropped this on the stair, look. I don’t touch gentlemen’s things. You give it back to him, miss.
+
+=== 0g51j2n1w5xqst narrator
+[calm, gently wry] She presses a pigskin pocketbook into your hand, and her hand shakes, and she doesn’t let go of it quite at once.
+
+=== 1nnw3as146a1e2 dimity
+[warm, kindly, unhurried old woman] Or don’t. I’m only the cleaner.
+
+=== 18az0ss0bqxsu8 dimity
+[warm, a little knowing, unhurried] Sir Ambrose owns everything in this building that isn’t nailed down, and the nails. He has never once said good evening to me.
+
+=== 1k7zhit16yrul9 dimity
+[kindly, matter-of-fact old woman] I came on at Easter. Floors, brass, the tea for the night people. It’s a beautiful building, at night, with nobody in it. Like a church with the god gone out for a walk.
+
+=== 1k0fnvf08klqob dimity
+[warm, kindly, unhurried old woman] Tolley’s grandchild. Sharp as a tack, and sleeps under the flying bicycle. I leave her a bun.
+
+=== 18ernoc0eogmyk dimity
+[warm, kindly, unhurried old woman] Tolley’s afraid of the dark, and he took a job in a glass house at night. That’s brave, in its way.
+
+=== 0onj6ob1ydvkt3 dimity
+[warm, kindly, unhurried old woman] Miss Lark does her organ till all hours and never eats. Clever girl. Angry girl. She’s right to be.
+
+=== 04fijmy0357vpo dimity
+[kindly, matter-of-fact old woman] I polish him on Sundays. He says thank you. Nobody else does.
+
+=== 11jihp7072bhxx dimity
+[warm, tender, unhurried] I couldn’t say, love. I only do the floors.
+
+=== 1piz8ww1o3bsds narrator
+[soft, curious, close] Mrs. Dimity takes the little frame in both hands, and for a moment the shaking stops; and then it starts again.
+
+=== 0b8ktn50qnd8hn dimity
+[kindly, matter-of-fact old woman] Pretty girl. A long time ago, that was. A long, long time ago.
+
+=== 0texfg31l1ykyv dimity
+[warm, kindly, unhurried old woman] That’s a fine drawing. Whoever did that had steady hands, once.
+
+=== 1uxiilo0msfz4o dimity
+[warm, kindly, unhurried old woman] A clock key. You hold on to that, miss. You never know when you’ll want winding.
+
+=== 0zumhxu1h9zpxi dimity
+[warm, tender, unhurried] I can’t read without my spectacles, love. Is that a signature? My, that’s steady.
+
+=== 0u45n5i1ja2cu6 narrator
+[calm, gently wry] She looks at the shaking letters for a long time, and says nothing at all.
+
+=== 00adelw1imndhi dimity
+[warm, kindly, unhurried old woman] Well. Machines will say anything.
+
+=== 177ghsj0zz62ff dimity
+[warm, kindly, unhurried old woman] I couldn’t say, miss.
+
+=== 0ct2gw01c2irba dimity
+[warm, a little knowing, unhurried] Mind how you go.
+
+=== 17yeg2e1cdz7yk pim
+[bright, curious girl of ten, quick] Tick-tock. How many turns have you got left?
+
+=== 1ca29td16n9sg3 pim
+[bright, quick, a sharp girl of ten] You again. You walk ever so quietly. Grandad says I’m to look at everybody’s hands.
+
+=== 0iig20a1tumgzs pim
+[matter-of-fact girl of ten, proud of knowing] You’re not supposed to be here. Neither am I. Don’t tell Grandad.
+
+=== 04s729c0flgno6 pim
+[eager, confiding girl of ten] I saw you. I didn’t know it was you; I thought you were a lady. You got down off the plinth at eleven and took the old woman’s hand and walked off with her, and you had that coat on, and those gloves. You walked ever so nicely.
+
+=== 1x9svjf0vlbcph pim
+[matter-of-fact girl of ten, proud of knowing] It walked. Nobody believes me. I was awake, under here, and at eleven by the big clock an old woman came out of the dark and climbed up and took the drape off, and wound it up with a key, like a clock. And it got down. It got down off the plinth and took her hand, and walked off with her, quiet as anything. It had a gray coat on.
+
+=== 1kvoaa017lf1ts narrator
+[quiet, measured] She looks at your coat.
+
+=== 1w4hz8p1r8xbtn pim
+[matter-of-fact girl of ten, proud of knowing] A bit like that one.
+
+=== 1yaz9rf1uf2ri5 pim
+[excited girl of ten, quick and breathless] I know. I won’t tell. I’ve got your back. Ha! Your back. That’s where the key goes.
+
+=== 139ieka1ugkpk0 narrator
+[quiet, observant] You sit down on the floor beside her, and peel back the cuff of your left glove, and show her.
+Pim looks at the brass for a long time. Then she touches it with one finger, very gently, the way you would touch a sleeping bird.
+
+=== 1fkxz431717ydb pim
+[excited girl of ten, quick and breathless] I knew it. I knew it! You tick. I could hear you ticking from over by the omnibus. You’re the Masterpiece. You’re her.
+
+=== 1ot2pft0ob32zr pim
+[matter-of-fact girl of ten, proud of knowing] Grandad mustn’t see. He’d hand you to Sir Ambrose for the fifty guineas, and then he’d feel bad about it for the rest of his life. I won’t tell. I swear on the Velocipede.
+
+=== 1w0asa41iqohog narrator
+[quiet, measured] You hold out the key on its ribbon, and explain about between the shoulder blades, and about not being able to reach.
+Pim puts the ribbon round her own neck, as solemn as a bishop.
+
+=== 1x129680o79jks pim
+[eager, confiding girl of ten] I’ll keep it. Whenever you run slow, I’ll wind you. Turn round.
+
+=== 1wrgsts10z8gvm pim
+[bright, curious girl of ten, quick] Wind you with what? You’d want a key. A big one, like for a church clock.
+
+=== 10vwvoq0uxpd1m pim
+[bright, curious girl of ten, quick] Show me. Oh! The wires are all crossed over. You have to uncross them. Can’t you feel which goes where? It’s your hand.
+
+=== 15qpsbn1la3fx7 pim
+[eager, confiding girl of ten] Grandad’s the watchman. He’s afraid of the dark, but don’t say. He’ll do whatever Sir Ambrose tells him, because of the rent.
+
+=== 015jb0n0lqtn5z pim
+[bright, quick, a sharp girl of ten] It doesn’t fly. Miss Lark says nothing Sir Ambrose owns will ever fly, because he bolts it down.
+
+=== 16cq0rl0kldawp pim
+[eager, confiding girl of ten] Miss Lark lets me pump the bellows. She hates Sir Ambrose more than anybody alive.
+
+=== 1g378u512seisr pim
+[bright, quick, a sharp girl of ten] Mrs. Dimity gives me buns. Her hands shake so she spills half the tea, but she never minds.
+
+=== 0q4tzan09j5fx1 pim
+[bright, quick, a sharp girl of ten] Sir Ambrose patted me on the head once and called me boy.
+
+=== 0c13ugg004r0qo pim
+[bright, quick, a sharp girl of ten] The Butler talks. He only knows about six things to say, but he means all of them.
+
+=== 1xkarjl1i57991 pim
+[matter-of-fact girl of ten, proud of knowing] Dunno. Ask the Thinking Engine. It knows everything, after two.
+
+=== 03fl40r0o76y6x pim
+[bright, curious girl of ten, quick] That’s you! No, wait. It’s old. It’s a lady from before. It’s you, though. Isn’t it?
+
+=== 15kxuhd00jkkxx pim
+[excited girl of ten, quick and breathless] Oh! That’s you inside. Look at your spring! Look at all your little wheels!
+
+=== 0rlf82r0tpmd81 pim
+[eager, confiding girl of ten] Ooh. Don’t let Grandad see that.
+
+=== 0bjf3am0x3tj9c pim
+[bright, curious girl of ten, quick] What’s that for?
+
+=== 0ytkawc04vfy4o pim
+[matter-of-fact girl of ten, proud of knowing] I’ve got it already, silly.
+
+=== 0jysk2m055rbzy narrator
+[soft, curious, close] Pim puts the ribbon round her own neck, as solemn as a bishop.
+
+=== 1qawmx41ropsla pim
+[bright, curious girl of ten, quick] What’s it for? You keep it. It looks important.
+
+=== 0wdo13506utlmv pim
+[excited girl of ten, quick and breathless] Tick-tock!
+
+=== 0h01mfe018oehw tolley
+[worried, raising his voice, a big kind man] Miss! Did you see anybody? It’s gone! Forty-seven, the Masterpiece, clean off its plinth, and I never heard a thing. Sir Ambrose will have my hide for a hearthrug.
+
+=== 17oyffe117qrqk tolley
+[slow, soft-spoken, kindly] Miss. Sir Ambrose says the thing’s got brass hands, and I’m to look at everybody’s. Not yours, miss. I don’t mean yours. You’ve got gloves on.
+
+=== 12ibgh20x5nfpm tolley
+[soft-spoken, plain and steady] Ten o’clock I did my round, and that drape was standing up over her like a bell tent. Quarter to twelve I come round again, and it’s lying flat as a sheet. Nobody in, nobody out: the doors are chained. Whoever’s took her, miss, they’re still in the building.
+
+=== 0c15c8r1gg2jw7 tolley
+[slow, soft-spoken, kindly] Don’t mind him, miss. He growls at the clocks. He growls at the Steam Butler. Anything that ticks, he can’t abide it. Daft dog.
+
+=== 11c43sw0mwwtwe tolley
+[slow, soft-spoken, kindly] Chained till sunrise, miss, and the key on my belt. Sir Ambrose’s orders. Nobody leaves this Palace till the Masterpiece is found.
+
+=== 116g6fs1qt3fxk tolley
+[slow, soft-spoken, kindly] My grandchild. Her mother’s poorly, so she comes on nights with me. She’s no trouble. She’s a great deal of trouble.
+
+=== 0foudjp157g1j3 tolley
+[slow, soft-spoken, kindly] Gone to his club. He says to look at everybody’s hands, and have it by five, and he’ll be back with the Ironbridge gentlemen. Fifty guineas. That’s two years’ rent, miss.
+
+=== 11hdt361jmzy72 tolley
+[worried, raising his voice, a big kind man] Sir Ambrose is in a state. Fifty guineas to whoever finds her! That’s two years’ rent.
+
+=== 1es1mkb0vdw6c7 tolley
+[soft-spoken, plain and steady] Signed in at ten, to see to her machine. Never signed out. Sir Ambrose says she’s gone home and never mind her. Odd old lady. Nice, mind. Gave Sprocket half her sandwich.
+
+=== 0fca96l0iuy38t tolley
+[slow, tired, gentle] Came on at Easter. Best cleaner we’ve had. Shakes like a leaf, poor soul, but you could eat your dinner off that floor.
+
+=== 0irg8fr0015ltz tolley
+[slow, soft-spoken, kindly] Miss Lark’s at her organ. She’ll be at it all night. Makes it rain indoors. I ask you.
+
+=== 1scvnob05764tn tolley
+[soft-spoken, plain and steady] That thing. It said good evening to me in the dark once, and I nearly died.
+
+=== 0bfqj590rk556l tolley
+[soft-spoken, plain and steady] I couldn’t tell you, miss. I just walk round.
+
+=== 1sf2ac40flgyt6 tolley
+[soft-spoken, plain and steady] Pretty girl. Looks a bit like you, miss.
+
+=== 0x8ekcm12823ug narrator
+[calm, gently wry] You think better of it, and put it away before he gets a proper look.
+
+=== 0cfe2vz0et0xs9 narrator
+[soft, curious, close] You think better of showing a diamond the size of a saucer to the night watchman.
+
+=== 1pdy0w11rq18l7 tolley
+[soft-spoken, plain and steady] Can’t say I know it, miss.
+
+=== 1fev29n0xif92l tolley
+[soft-spoken, plain and steady] Mind how you go, miss.
+
+=== 0q2gxbp08rowtr isabeau
+[wry, quick, amused] Accomplice.
+
+=== 0o5nh8d0orz2rv isabeau
+[wry, quick, amused] Hello again. Mind the drip.
+
+=== 0v5wlhw1nti940 isabeau
+[wry, quick, amused] Mind the drip. The cloud’s overexcited tonight.
+
+=== 162l9h30b6f0c9 isabeau
+[low, conspiratorial, wry] Eight years of my life. It makes weather: rain, mist, a little snow if you play in B flat. Sir Ambrose paid my debts and took the patent for ten guineas. Now it’s his weather.
+
+=== 0y65b0g1cm1sn8 narrator
+[calm, gently wry] Isabeau stops, and looks at you properly for the first time, and the screwdriver slowly comes down.
+
+=== 0rmmigv1w7az3v isabeau
+[dry, scornful, quick] She taught me. Everything I know about a spring, I know from Theodora Vane. She’s sixty-one now, and her hands shake so she can’t hold a screwdriver, let alone a pen. That’s how Cottle got her. Same as he got me.
+
+=== 1oinmpd0l45nhz isabeau
+[warm under the wit, quick] Funny. You look like her. Like she must have looked at twenty. Her father called her Dora. There’s a photograph in her booth.
+
+=== 0pa5z2f1ckou87 isabeau
+[dry, scornful, quick] Sir Ambrose Cottle has never had an idea in his life. He buys other people’s, when they’re desperate, for the price of a cab. Everything in this building that moves, he owns. And what he can’t buy, he takes.
+
+=== 1ouj5ds0z6g3eq isabeau
+[dry, clever, a little impatient] I know, love. I knew when you walked in. Nobody but Theodora Vane ever built a thing that stands like that.
+
+=== 1nt8xhr1fmvfbv isabeau
+[dry, scornful, quick] Theodora’s masterpiece. Eleven years’ work. Nobody ever saw it; Cottle had it under that drape from the day it came. If somebody’s taken it, I hope it was her.
+
+=== 1kvgwrv0wjatfp isabeau
+[low, conspiratorial, wry] Through the boiler room, along the conduit, and mind the dog. The plate rings a bell in Tolley’s lodge if it feels the lens go, so give it something to feel instead.
+
+=== 1si9e1m1cwlgi2 isabeau
+[low, conspiratorial, wry] Cottle’s great lens. A diamond the size of a saucer. He bought it off a widow in Antwerp for a tenth of what it’s worth, and every night he locks it in the strongroom under this floor, on a pressure plate that rings a bell if you so much as breathe on it.
+
+=== 0ktl4ue185k084 isabeau
+[warm under the wit, quick] Done is done. Go and be free with it.
+
+=== 0vcy3z91ntxzpf isabeau
+[low, conspiratorial, wry] The lens. The conduit. The plate. Bring it to me, and the draft is yours.
+
+=== 1is4n2116b6nsf narrator
+[quiet, observant] Isabeau puts down her screwdriver, and drops her voice under the rain.
+
+=== 11gsc3z191tvov isabeau
+[low, conspiratorial, wry] You’re worth two thousand guineas to Ironbridge, I hear. Then here’s my offer. There’s a steam conduit from the boiler room to the strongroom under this hall. It’s too hot for a man and too long to hold your breath in. But you don’t need to breathe, do you?
+
+=== 1n4tcpq03ozgf0 isabeau
+[low, conspiratorial, wry] Turn the steam off it, go through, and bring me Cottle’s lens. I’ll give you a draft on my own bank for two thousand guineas. Buy yourself. The lens goes back to the widow in Antwerp, and Cottle can explain to the Exposition why his Telectroscope can’t see past the end of his nose.
+
+=== 0auowm20kuw0x2 isabeau
+[wry, quick, amused] The cleaner? I’ve never noticed her. Should I have?
+
+=== 0k3siq618fgaci isabeau
+[warm under the wit, quick] Pim pumps my bellows. She’ll be a better engineer than any of us, if somebody lets her.
+
+=== 0jpt8yn0ciwwjr isabeau
+[dry, scornful, quick] Ask me about springs, or about Cottle. Those I know.
+
+=== 1h1yj8808tf2ko isabeau
+[impatient, holding out a hand, said only once] Well? Give it here.
+
+=== 1df7n240cpcoks isabeau
+[wry, quick, amused] Look at that spring. Look at that escapement. She was a genius. She is a genius.
+
+=== 1lrzlef0qrtlzh isabeau
+[warm under the wit, quick] That’s Theodora at twenty. And that’s you. Isn’t it.
+
+=== 0wtv70p03t9nlr isabeau
+[warm under the wit, quick] That’s not her hand. Theodora hasn’t signed like that since before I left her workshop.
+
+=== 04xl2650watv2t isabeau
+[dry, clever, a little impatient] Fascinating. No.
+
+=== 1z0k67s0jiuitk narrator
+[quiet, observant] Isabeau takes the lens in both hands, and for a moment she only holds it, and the little cloud rains on the moss under its glass.
+
+=== 15qn7mr0yjmyd5 isabeau
+[low, conspiratorial, wry] You did it. Of course you did. Here: two thousand guineas, on the Brannock and Counties. Whatever you do with it, do it on your own account.
+
+=== 14da2ye1mstak2 narrator
+[soft, curious, close] She writes the draft in green ink, blows on it, and gives it to you.
+
+=== 0hpt24d0zolgef isabeau
+[wry, quick, amused] Mind the drip.
+
+=== 1qv3vlo13kgjei cottle
+[impatient, booming] You! Are you one of Miss Vane’s? Her girl? Her niece? Never mind. Fifty guineas, miss, to whoever finds my Masterpiece before the doors open. Fifty guineas. Look sharp.
+
+=== 01yn4td1rdi47t cottle
+[curt, dismissive] Not now, miss.
+
+=== 0bcyyzp06zgoft cottle
+[plummy, pleased with himself] The finest mechanical figure ever made. A woman, miss, life-size, who walks, and talks, and will never ask for wages. Every great house in the land will want one. And I have the patent.
+
+=== 1hj6p1216zfl1a cottle
+[impatient, booming] Poor creature. Brilliant once. But her hands! She can’t hold a cup without spilling it, let alone a pen. She was glad to let me take the whole thing off her.
+
+=== 0fzboai0swi9wi cottle
+[smooth, plummy, self-satisfied] Signed it over in my office, with her own hand, on the second of May. All above board. The Masterpiece is mine, miss, every spring and sprocket of it.
+
+=== 0mxekhc1ro4z3i narrator
+[calm, gently wry] His eyes slide away toward his office as he says it, and his thumb finds his watch chain and turns it, twice.
+
+=== 13vh71u01depc4 cottle
+[smooth, plummy, self-satisfied] Fifty guineas. A fortune, to a girl like you.
+
+=== 1s3imki0jyb6ii cottle
+[oily, patronizing, smiling] Miss Lark is a talented young woman with a temper. I took her debts off her hands, and she has never forgiven me for it.
+
+=== 1tsdnz015myaaa cottle
+[plummy, pleased with himself] Tolley is a fool, but he’s my fool.
+
+=== 1muqkjx012glj3 cottle
+[oily, patronizing, smiling] I don’t pay you to ask questions, miss. I don’t pay you at all.
+
+=== 10a9euk1xmg1bg cottle
+[oily, patronizing, smiling] What is it? Is it my Masterpiece? No? Then why are you showing it to me?
+
+=== 1h7zkim0ho03ai cottle
+[curt, dismissive] Find it.
+
+=== 00uk4ld0vnbawh narrator
+[calm, gently wry] The Steam Butler’s eyes whir and fix on you, and it bows lower than you have ever seen anything bow.
+
+=== 0ty4d2f1l19mz9 butler
+[precise, even, mechanical, unfailingly polite] Good evening, cousin. Mind your spring.
+
+=== 09o6dye0uvmjti narrator
+[quiet, measured] The Steam Butler’s eyes whir and fix on you. Then it bows: not the stiff little bob it gives the dust sheets, but a deep, slow, creaking bow, from the waist.
+
+=== 0cyjoj102c32wl butler
+[precise, even, mechanical, unfailingly polite] Good evening, cousin.
+
+=== 0ja7zca1bqd4gc butler
+[precise, even, mechanical, unfailingly polite] May I take your coat, Sir or madam?
+
+=== 03avt6m0h6eiki butler
+[precise, even, mechanical, unfailingly polite] Tea is served in the pavilion.
+
+=== 1n85xdh07t8s1t butler
+[precise, even, mechanical, unfailingly polite] Mind your spring.
+
+=== 13qe28a1w6e288 butler
+[precise, even, mechanical, unfailingly polite] I am the property of Sir Ambrose Cottle. Have A pleasant evening.
+
+=== 0iet7tl0yi4m7d butler
+[precise, even, mechanical, unfailingly polite] Very good, Sir or madam.
+
+=== 1ay1h0y106tgvw butler
+[precise, even, mechanical, unfailingly polite] Have A pleasant evening.
+
+=== 1oe288t0ssmull narrator
+[hushed, wondering narration] The beam rides level, and the elevator rises, as smooth as a held breath, with you in it. You look at the weights in the pan as you go. Two hundred and ninety-seven pounds.
+You are a slight young woman. You would have said eight stone, soaking wet. Two hundred and ninety-seven pounds is a large man with his trunk. The scales must be out. That must be it.
+The cage stops at the gallery with a bump.
+
+=== 1u4abrr0285sed narrator
+[quiet, slow] The last piece goes in, and you sit back on your heels and look at it.
+[hushed, reading it in disbelief] It is a woman, life-size, drawn the way anatomists draw a body, cut away to show the works. A mainspring, coiled in the small of the back: Wound here, between the blades. A brass cylinder in the chest, pinned like a music box: Heart — memory. The left hand drawn large in a corner, its wires crossed: To be seen to.
+[very quiet] The face is yours.
+[slow, reading] Across the foot, in a firm hand: {No. 47|Number Forty-Seven}. A likeness. T. Vane, Saltcombe. And in the margin: She will think she is me. Let her, until she knows better.
+[barely above a whisper] You don’t decide to do it. Your right hand simply goes to the cuff of your left glove, and peels it off.
+[stunned, slow] Brass. Fine brass fingers, jointed like a beetle’s legs, with tiny screws for knuckles, closing halfway and stopping. You take off the other glove. Brass. You put your brass hand flat on your chest, where a heart should be, and feel the escapement under it, ticking a little under four times a second, the way it has been ticking all night.
+[a long pause, then very soft] Oh.
+[quiet, steadier] In the coat’s inside pocket, where you hadn’t thought to look, there is a brass key on a velvet ribbon.
+
+=== 11tarqc1n9y77u narrator
+[hushed, wondering narration] The last wire slips free of the others, and something in your wrist goes click, and the numbness goes out of your left hand like a tide going out.
+You open it. You close it. Every finger answers, quick and exact, and goes all the way. You close the little hatch with a fingernail. Two good hands. You could carry anything now.
+
+=== 1dd29jv0brsbqt narrator
+[soft, moved] The last C rings away into the green baize, and something in your chest turns over, catches, and begins to play.
+[warm, tender, remembering] You remember Saltcombe properly now: not as a coat you were lent, but as a story somebody told you, carefully, so you would have it. A father who mended ships’ chronometers. A girl of twenty with solder burns on her fingers, laughing at a camera. Forty years of springs. [sadder, slower] And then, at fifty-five, a cup that wouldn’t keep still in its saucer, and a screwdriver that wouldn’t find the screw. A woman sitting at this bench in the dark, with her hands in her lap, deciding to make somebody who could finish the work.
+[quiet, certain] She didn’t make you to be her. She made you because she was running out of time to be herself.
+
+=== 0lsr2rd18xfbyv narrator
+[hushed, wondering narration] You feed the card into the slot. The Engine draws it in with a sound like a man sucking his teeth, and every column in it turns over, slowly, then faster, then with a whir like a flock of starlings going up; and a strip of paper tape comes chattering out of a brass mouth at its foot. Violet capitals:
+T. Vane — in the Palace — she poured your tea.
+
+=== 1if61ha0vvdmgq narrator
+[soft, curious, close] The bolts draw back with a heavy, expensive sound, and the door swings open. Inside: cash boxes, deeds, a velvet box of shirt studs, and on top, tied together with pink tape, two papers. You take them both.
+
+=== 0id0ont1vc3w3d narrator
+[quiet, measured] The last elbow turns, and with a roar like a train going into a tunnel the whole head of steam swings away overhead, up into the heating of the dome. Upstairs, a thousand panes of glass will be fogging over. Down here, the conduit hatch ticks, and cools, and at last you can open it.
+
+=== 10u5mb51u6wfcr narrator
+[quiet, measured] In one movement, the way a conjurer whips a cloth from under the teacups, you lift the lens and slide the weights in its place. The plate dips a hair, and holds. Upstairs in Tolley’s lodge, no bell rings.
+The lens is in your hands, as heavy as a sleeping cat.
+
+=== 1yab1or0j5ar5p narrator
+[quiet, observant] The last square fills. Under the grid, in tiny italics you hadn’t noticed before: Set for a friend, who will need a name soon. T.V.
+
+=== 0kcderd00iqkrr narrator
+[quiet, observant] Pim fits the key between your shoulder blades and turns it, counting under her breath: twenty-four turns. You feel the spring take up, coil by coil, and the world come back into focus, sharp and bright as a new pin.
+
+=== 1a8jbf20ak3028 pim
+[matter-of-fact girl of ten, proud of knowing] There. Full.
+
+=== 1rsusi00n3t3ge dimity
+[kindly, matter-of-fact old woman] I came on at Easter. Before that? Oh, here and there. By the sea.
+
+=== 15khgav1178qx9 dimity
+[kindly, matter-of-fact old woman] Bless her. She’ll be somebody, that one, if they let her.
+
+=== 0zud3ao1i1z7ze dimity
+[warm, kindly, unhurried old woman] He’s a good man who does what he’s told. That’s the trouble with him.
+
+=== 1mde71z0xvq99x dimity
+[kindly, matter-of-fact old woman] A clever girl, and an angry one. She has the right.
+
+=== 1irw0sk1omlrug dimity
+[kindly, matter-of-fact old woman] I have nothing to say about Sir Ambrose that a lady ought to say out loud.
+
+=== 0kfe2ez1kkvkkh dimity
+[warm, a little knowing, unhurried] He’s a sad old thing, really. Only six things to say, and no one to say them to.
+
+=== 1jx79qr0xvge9j dimity
+[warm, tender, unhurried] Me? I do the floors, love. Floors, brass, and the tea for the night people. There’s nothing to know about me.
+
+=== 1m9ats11u7kzyd narrator
+[quiet, measured] Mrs. Dimity glances up.
+
+=== 0v9965h1iyp7hv dimity
+[warm, tender, unhurried] Fine and clear. It will be a lovely morning for it.
+
+=== 07pgucf1bkoogn narrator
+[quiet, measured] Mrs. Dimity glances toward the outside.
+
+=== 0m524t51phd8kr narrator
+[soft, curious, close] She takes the loupe, and turns it in her shaking fingers, and for a moment her face is somewhere else.
+
+=== 1wvw7c01wdjuia dimity
+[warm, tender, unhurried] I had one like this once. Thank you, dear.
+
+=== 033yye301515wl dimity
+[warm, a little knowing, unhurried] Get on with you.
+
+=== 0qnk9ha1m0ufkw dimity
+[kindly, matter-of-fact old woman] Oh, go on. I’m a hundred and two.
+
+=== 0jlzxfe0m7s8m6 pim
+[matter-of-fact girl of ten, proud of knowing] Grandad’s the best grandad. He’s just afraid of things.
+
+=== 1kyu3g71oi4hdx pim
+[eager, confiding girl of ten] Miss Lark taught me what a bellows is for. It’s for everything.
+
+=== 0lq5b351iq2rd9 pim
+[matter-of-fact girl of ten, proud of knowing] Mrs. Dimity hums all night. Always the same tune.
+
+=== 0izlpia0k3gmm8 pim
+[bright, quick, a sharp girl of ten] He smells like a cigar that’s been to a funeral.
+
+=== 0rwg71e0l6mzy8 pim
+[bright, quick, a sharp girl of ten] He knows six things to say. I taught him a seventh, but he won’t say it in front of Grandad.
+
+=== 03bm41e1q8iapa pim
+[eager, confiding girl of ten] I’m Pim. I’m going to be an engineer, and build a velocipede that actually flies, and Sir Ambrose can’t have it.
+
+=== 10q8me30ibivjr narrator
+[soft, curious, close] Pim glances up.
+
+=== 1p62k7a1k90kq4 pim
+[eager, confiding girl of ten] Clear. You can see three stars in a row through the roof, if you lie on your back. I do.
+
+=== 1bnw8h11wvk4f9 narrator
+[soft, curious, close] Pim glances toward the outside.
+
+=== 1b74rlg12hiudo narrator
+[quiet, measured] Pim screws the loupe into her eye at once and looks at everything in the Hall of Motion, one rivet at a time.
+
+=== 1ysneg01k9fohy pim
+[excited girl of ten, quick and breathless] Oh! It’s all screws! Everything is screws!
+
+=== 19bztnh1il9k0t narrator
+[quiet, observant] Pim eats it in four bites.
+
+=== 0k25foc013c7xk pim
+[quick and shy, one word, said only once] Thanks.
+
+=== 0dfy7pe02apcug pim
+[bright, quick, a sharp girl of ten] S’all right.
+
+=== 0wsfpoy0ghqwl2 narrator
+[soft, curious, close] Pim goes pink and pretends to be very interested in the Velocipede.
+
+=== 1y72odw1c3nm8c tolley
+[slow, soft-spoken, kindly] She’s a good girl. Too clever for me by half.
+
+=== 1t4lsfg1ryl698 tolley
+[soft-spoken, plain and steady] Mrs. Dimity makes a good cup of tea. Can’t ask more than that of anybody.
+
+=== 1qjn96d1q6lp7t tolley
+[slow, tired, gentle] Miss Lark doesn’t like Sir Ambrose. Nobody does, miss. But he pays.
+
+=== 1kodmz10d05br1 tolley
+[soft-spoken, plain and steady] Sir Ambrose pays my wages, miss.
+
+=== 01wxsbi07e2efk tolley
+[slow, soft-spoken, kindly] Don’t like it. Never have.
+
+=== 029m50314a6btf tolley
+[slow, tired, gentle] Twenty years a watchman, miss. Banks, mostly. This is the first time anything’s gone missing on my watch.
+
+=== 15o21zw1poew4k narrator
+[calm, gently wry] Tolley glances up.
+
+=== 0lkayet0j6hjpx tolley
+[soft-spoken, plain and steady] Clear, miss. A lovely night for it, if you like nights.
+
+=== 0dcznam0lvfiie narrator
+[calm, gently wry] Tolley glances toward the outside.
+
+=== 1lj9jod136u1wr narrator
+[calm, gently wry] Tolley takes it, and breaks it in two, and gives the bigger half to Sprocket.
+
+=== 19ma2vl13drorp tolley
+[slow, soft-spoken, kindly] Much obliged, miss.
+
+=== 0du08fm1r9nd5k tolley
+[slow, tired, gentle] Just doing my job, miss.
+
+=== 0lxeknq0yl45ig tolley
+[slow, tired, gentle] Get away.
+
+=== 0z3rvsg13q928y isabeau
+[wry, quick, amused] Four years I was in Theodora’s workshop at Saltcombe. Sea in every window. She’d make you file a gear wheel twenty times until it was perfect, and then she’d say, Good. Now again. I have never been so happy.
+
+=== 1l35q4707ml8pj isabeau
+[wry, quick, amused] That child has better hands than I do.
+
+=== 0cnvbs10427wdh isabeau
+[dry, clever, a little impatient] Tolley is a kind man in a cruel job.
+
+=== 0jka5rh0o9h6op isabeau
+[dry, clever, a little impatient] The cleaner? I never notice the cleaner. That’s rather the point of a cleaner, I suppose.
+
+=== 1idmfvi16wuo5o isabeau
+[dry, scornful, quick] Don’t get me started on Cottle.
+
+=== 1kz16zp027tdrv isabeau
+[dry, scornful, quick] Cottle bought him off a man in Leeds who built him to look after his mother. Now he says good evening to dust sheets.
+
+=== 1qnnhjw1sa3lyo isabeau
+[low, conspiratorial, wry] Isabeau Lark. Engineer. Formerly of Theodora Vane’s workshop, Saltcombe. Currently of nowhere, and owed ten guineas’ worth of weather.
+
+=== 1c2klcr1ejmbpb narrator
+[soft, curious, close] Isabeau Lark glances up.
+
+=== 11grngs1r2aoho isabeau
+[wry, quick, amused] Outside? Clear. In here, a light drizzle, clearing by dawn. I can make it snow if you like. I won’t, it upsets the moss.
+
+=== 1asb1r91vbqewd narrator
+[soft, curious, close] Isabeau Lark glances toward the outside.
+
+=== 1grgk7c0yr2ys0 narrator
+[soft, curious, close] Isabeau looks at the loupe, and then at you, and puts it carefully in her top pocket.
+
+=== 04wa56815ijjj8 isabeau
+[warm under the wit, quick] That’s Theodora’s. I’ll keep it for her.
+
+=== 05m1mam1bhcuzu isabeau
+[quick, vivid, amused] Clock oil! Bless you. The Organ’s been squeaking in E.
+
+=== 0e6xbi61qem816 isabeau
+[warm under the wit, quick] Don’t thank me. Do something.
+
+=== 1wua60z16knx6z isabeau
+[dry, short, said only once] I know.
+
+=== 0fnfzk9193et13 cottle
+[oily, patronizing, smiling] Tolley is paid to look. Let him look.
+
+=== 11x2h8v1acr8q1 cottle
+[plummy, pleased with himself] Miss Lark should be grateful. Most people in her position are.
+
+=== 17y8db904ykmpf cottle
+[sharp, one word, said only once] Who?
+
+=== 02barc81hqromg cottle
+[plummy, pleased with himself] The boy? Tolley’s boy?
+
+=== 1flpgze0tm8wqe cottle
+[oily, patronizing, smiling] A good investment. He never asks for a holiday.
+
+=== 13qfelj1rvlzfv cottle
+[oily, patronizing, smiling] Sir Ambrose Cottle. Banking, foundries, patents. I own the future, miss. I buy it a piece at a time.
+
+=== 1jympf510lcu97 narrator
+[quiet, measured] Sir Ambrose Cottle glances up.
+
+=== 1dm5wt30gulaop cottle
+[plummy, pleased with himself] The weather is fine. Everything is fine. It will be finer still at five o’clock.
+
+=== 05dfsfj0gpvxbt narrator
+[soft, curious, close] Sir Ambrose Cottle glances toward the outside.
+
+=== 06g595f12w7dh3 cottle
+[curt, dismissive] Hm.
+
+=== 1qq1yk41ppoi6u cottle
+[curt, one word, said only once] Naturally.
+
+=== 1mgjntv17832s5 butler
+[precise, even, mechanical, unfailingly polite] I am the property of Sir Ambrose Cottle.
+
+=== 1wnxy5a0pzhgf6 butler
+[precise, even, mechanical, unfailingly polite] The small one oils my knees. I have no word for what she is to me.
+
+=== 182kqoa0n3j4d0 butler
+[precise, even, mechanical, unfailingly polite] The watchman says good night to me. Nobody else does.
+
+=== 0zhf8340haf51e butler
+[precise, even, mechanical, unfailingly polite] I am the Steam Butler. I never tire.
+
+=== 0nnnz4s1pmcrd8 narrator
+[calm, gently wry] the Steam Butler glances up.
+
+=== 05qr73j1gmcy57 butler
+[precise, even, mechanical, unfailingly polite] A pleasant evening, Sir or madam.
+
+=== 18lm75a07ksvha narrator
+[soft, curious, close] the Steam Butler glances toward the outside.
+
+=== 0lcz41z1qtv6on narrator
+[soft, curious, close] The Steam Butler takes the oil can on its salver, and its eyes glow a little brighter.
+
+=== 1ao6o8p0av8hv9 butler
+[precise, even, mechanical, unfailingly polite] Thank you, cousin.
+
+=== 1gn8lw10mvar35 dimity
+[warm, kindly, unhurried old woman] All those clever things. And somebody has to dust every one of them.
+
+=== 182vl6i0gv0iq2 pim
+[excited girl of ten, quick and breathless] Four hundred machines! I’ve seen all of them. Some twice.
+
+=== 1p30oq001g4eec tolley
+[soft-spoken, plain and steady] Doors open at five, miss, and not a minute before.
+
+=== 04mus4z0k0v44n isabeau
+[dry, scornful, quick] Four hundred marvels, and half of them Cottle’s. The other half will be, by Christmas.
+
+=== 1mzpl1i1y2fheu cottle
+[plummy, pleased with himself] The Grand Exposition of Marvels. Four hundred wonders of the age, and it opens at sunrise.
+
+=== 04vej2r0tmxa6z butler
+[precise, even, mechanical, unfailingly polite] The Grand Exposition of Marvels. Four hundred wonders of the age, and it opens at sunrise.
+
+=== 1dumf280uineeo dimity
+[warm, kindly, unhurried old woman] Brannock: foundries, bridges and smoke, and the Glass Palace sitting on top of it all like a cake cover.
+
+=== 1fbu54q171c9i8 pim
+[bright, quick, a sharp girl of ten] Brannock: foundries, bridges and smoke, and the Glass Palace sitting on top of it all like a cake cover.
+
+=== 1cqhxyb1gjso5v tolley
+[slow, soft-spoken, kindly] Brannock: foundries, bridges and smoke, and the Glass Palace sitting on top of it all like a cake cover.
+
+=== 1089ubw1y7jyxo isabeau
+[wry, quick, amused] Brannock: foundries, bridges and smoke, and the Glass Palace sitting on top of it all like a cake cover.
+
+=== 0c61php12hh95d cottle
+[smooth, plummy, self-satisfied] Brannock: foundries, bridges and smoke, and the Glass Palace sitting on top of it all like a cake cover.
+
+=== 0i3f3i017la6ss butler
+[precise, even, mechanical, unfailingly polite] Brannock: foundries, bridges and smoke, and the Glass Palace sitting on top of it all like a cake cover.
+
+=== 1u910m70uyt8wl dimity
+[kindly, matter-of-fact old woman] The Ironbridge Consortium? Foundries and guns. I wouldn’t know more than that.
+
+=== 0ze8p2h0euvfet pim
+[bright, curious girl of ten, quick] The Ironbridge Consortium? Foundries and guns. I wouldn’t know more than that.
+
+=== 10hw8ow0jx5vqu tolley
+[slow, soft-spoken, puzzled] The Ironbridge Consortium? Foundries and guns. I wouldn’t know more than that.
+
+=== 0rf92al1etybpl isabeau
+[warm under the wit, quick] Ironbridge makes guns, and the engines that pull the guns, and lately, I hear, the men to fire them, out of brass. You can guess why they want you.
+
+=== 13yiqde0fdumus cottle
+[plummy, pleased with himself] The Ironbridge Consortium? Foundries and guns. I wouldn’t know more than that.
+
+=== 17y7hxz1q8uart butler
+[precise, even, mechanical, unfailingly polite] The Ironbridge Consortium? Foundries and guns. I wouldn’t know more than that.
+
+=== 1ihh40h0sqy6t3 dimity
+[warm, a little knowing, unhurried] Ninety thousand panes, and I’ve dusted every one I can reach.
+
+=== 0bfi8t60e8kdms pim
+[matter-of-fact girl of ten, proud of knowing] It’s the biggest room in the world. Grandad says that isn’t true, but nobody’s shown me a bigger one.
+
+=== 14lwz38181frnw tolley
+[soft-spoken, plain and steady] Ninety thousand panes, miss, and I hear every one of them creak. Thirty years I’ve walked it. It still makes my neck go cold at night.
+
+=== 12y9jgp111njdj isabeau
+[dry, scornful, quick] A greenhouse for marvels. Cottle grows money in it.
+
+=== 19p80n705fa52j cottle
+[oily, patronizing, smiling] My Palace. I built it, I own it, and tomorrow the whole country walks through it and pays a shilling to do so.
+
+=== 1iciwz20445e3k butler
+[precise, even, mechanical, unfailingly polite] The Glass Palace. Ninety thousand panes of glass, and every one of them leaks when it rains.
+
+=== 0qen29j1ernsmr dimity
+[warm, a little knowing, unhurried] The Thinking Engine. Feed it a card with a question on it, and it tells you where anybody is. People say it’s never wrong.
+
+=== 17jszli0b8rfg2 pim
+[bright, quick, a sharp girl of ten] It knows where everybody in the Palace is, from the doors and the floor plates and the gas meters. You punch a name on a card, A is one and B is two, and it prints where they are.
+
+=== 1iib9po0wnthao tolley
+[slow, tired, gentle] The Thinking Engine. Feed it a card with a question on it, and it tells you where anybody is. People say it’s never wrong.
+
+=== 0oya8r70i7kedl isabeau
+[dry, scornful, quick] Cottle had it built to keep an eye on his own exhibitors. It counts footsteps. Ask it the right question, on the right card, and it will tell you.
+
+=== 19owjle1egp0uq cottle
+[oily, patronizing, smiling] The Thinking Engine. Feed it a card with a question on it, and it tells you where anybody is. People say it’s never wrong.
+
+=== 0rzaojz112pf5b butler
+[precise, even, mechanical, unfailingly polite] The Thinking Engine. Feed it a card with a question on it, and it tells you where anybody is. People say it’s never wrong.
+
+=== 1t8tnax0pcr54j dimity
+[kindly, matter-of-fact old woman] Antwerp? Over the water. Diamonds, and widows who sell them too cheap.
+
+=== 0h7hs6f0zz1moz pim
+[bright, curious girl of ten, quick] Antwerp? Over the water. Diamonds, and widows who sell them too cheap.
+
+=== 1b7gjqq0f8ojbk tolley
+[slow, soft-spoken, puzzled] Antwerp? Over the water. Diamonds, and widows who sell them too cheap.
+
+=== 0087te70e5x7hb isabeau
+[low, conspiratorial, wry] The lens belonged to a lens-grinder’s widow in Antwerp. Cottle paid her a tenth of what it was worth, and she has been writing to the newspapers ever since. Nobody prints the letters.
+
+=== 1qv4raw05eouxe cottle
+[plummy, pleased with himself] Antwerp? Over the water. Diamonds, and widows who sell them too cheap.
+
+=== 0svv04x0ympuun butler
+[precise, even, mechanical, unfailingly polite] Antwerp? Over the water. Diamonds, and widows who sell them too cheap.
+
+=== 0aqvp9b09rau77 dimity
+[warm, a little knowing, unhurried] The Brannock and Counties Bank. Solid as a safe, and about as friendly.
+
+=== 1edh64p0frmj8z pim
+[eager, confiding girl of ten] The Brannock and Counties Bank. Solid as a safe, and about as friendly.
+
+=== 1dychuu1wgfk2o tolley
+[slow, tired, gentle] The Brannock and Counties Bank. Solid as a safe, and about as friendly.
+
+=== 1o5z5ju0e8aul0 isabeau
+[low, conspiratorial, wry] My bank. They’ll pay that draft to whoever holds it, no questions. That’s rather the point of it.
+
+=== 1e898k818mttr6 cottle
+[oily, patronizing, smiling] The Brannock and Counties Bank. Solid as a safe, and about as friendly.
+
+=== 1npyb5z0658e9r butler
+[precise, even, mechanical, unfailingly polite] The Brannock and Counties Bank. Solid as a safe, and about as friendly.
+
+=== 0clkcic0gk8yje dimity
+[warm, a little knowing, unhurried] Leeds? A long way north. Wool, and rain.
+
+=== 1x0279m1808q4q pim
+[bright, curious girl of ten, quick] Leeds? A long way north. Wool, and rain.
+
+=== 1aayf0z06qmvjt tolley
+[slow, soft-spoken, puzzled] Leeds? A long way north. Wool, and rain.
+
+=== 1kabo0h1vkry01 isabeau
+[dry, scornful, quick] The Steam Butler was built in Leeds by a man who wanted somebody to look after his mother when he was at the mill. She died, he went bankrupt, and Cottle bought the Butler for scrap.
+
+=== 0vq83nd0sgvo8r cottle
+[oily, patronizing, smiling] Leeds? A long way north. Wool, and rain.
+
+=== 1f2n97g08yskue butler
+[precise, even, mechanical, unfailingly polite] Leeds? A long way north. Wool, and rain.
+
+=== 1jxmqgf065911d narrator
+[quiet, observant] Your steps are getting heavy, and your ticking has slowed. You are running down.
+
+=== 0o7ggux0vvt1mp narrator
+[soft, curious, close] Your knees go first. Then the edges of the world. Pim is there before you reach the floor, out of breath, the key on its ribbon already in her hand.
+
+=== 1h2kmhs127emia pim
+[bright, quick, a sharp girl of ten] I followed your ticking. It went all slow. Turn round.
+
+=== 12eq7901xdwi5q narrator
+[calm, gently wry] Twenty-four turns, counted under her breath. The world comes back sharp and bright as a new pin.
+
+=== 0xbnnp70ukksrt narrator
+[hushed, wondering narration] She looks at the strip of tape for a long time. Then she sets down her duster, and straightens, and goes on straightening, until the old cleaner’s stoop is gone and a tall old woman is sitting on the stool in front of you, with white hair, and gray eyes, and a little white scar through the left eyebrow.
+
+=== 08mkjxt0vlw7qn dimity
+[warm, tender, unhurried] Theodora Vane. Sixty-one, and these hands. Sit down, dear, before you fall down. You always did run a little fast.
+
+=== 0ykcw3w1uo7fg2 dimity
+[warm, tender, unhurried] I began you eleven years ago, when they first started to shake. I thought: I shan’t finish my work with these. Somebody will have to finish it for me. So I made somebody. I gave you my face at twenty because it was the only face I knew well enough to build. And I gave you my memories because I had nothing else to start you with. They’re a coat, dear. You can take them off.
+
+=== 0tq98pk0fmopo0 dimity
+[warm, a little knowing, unhurried] Then my money ran out, and Cottle bought my debts, and put you on a plinth with a ribbon round you. When I said I’d withdraw you, he wrote my name on his paper with his own hand. So I took this job, and I dusted you every night for a month. And tonight at eleven, I wound you, and walked you off.
+
+=== 0wgbkdv0xyjrrl dimity
+[warm, kindly, unhurried old woman] I tore up the drawing so he could never build another. I hung you in the cloakroom because it’s the only room in the Palace with a lock and no window, and I meant to come back for you with a cab. And then you got up and went looking for yourself. Well. I made you curious. I should have known.
+
+=== 1haiph30awbr99 dimity
+[warm, a little knowing, unhurried] You found his paper, too. Good. That signature’s a better hand than mine has been in years.
+
+=== 1sjblp30s3oe2l dimity
+[kindly, matter-of-fact old woman] And Isabeau’s money. Oh, Isabeau. She always did hate a lock.
+
+=== 184245b1qzl06t dimity
+[warm, gently curious, an old cleaner] One more thing, and then you can do as you like, which is the whole point. You’ll want a name. Not Dora. Dora was mine, and she’s spent. What will you be called?
+
+=== 13y5rpr0kde2tf narrator
+[calm, gently wry] You tell her: you.
+
+=== 1k9quol12b6hzx dimity
+[warm, a little knowing, unhurried] You. You.
+
+=== 19h2apq0psu2fw dimity
+[warm, a little knowing, unhurried] That’s a good name for somebody who belongs to herself.
+
+=== 0kn7h7a1kykezg narrator
+[measured, building] At five the great doors open. Sir Ambrose climbs the plinth before ten thousand people and the Lord Mayor, and pulls the cord, and the red velvet falls on nothing at all.
+[gentle, warm, an ending] By then you are on the omnibus to the coast, with an old woman asleep on your shoulder and a ten-year-old’s drawing of the Aerial Velocipede in your pocket. You don’t look back at the Glass Palace. You find you don’t need to. [soft, smiling] You remember it perfectly.
+
+=== 1i1apqv1ye8bwv narrator
+[brisk, satisfied, an ending] The patent assignment goes to the Patent Office at nine, with Theodora Vane’s own shaking letter beside it, and by noon the clerks have held the two signatures up to the window and stopped arguing. Sir Ambrose Cottle never owned {No. 47|Number Forty-Seven}. He had nothing to sell. [dry, amused] The Ironbridge Consortium asks for its deposit back, through its solicitors, in language that turns Sir Ambrose’s ears red.
+
+=== 01ff0651b1cfjz narrator
+[soft, curious, close] You don’t need Isabeau’s money in the end. You give it to Pim, for an engineering school, the first one that will take a girl; the lens goes home to Antwerp; and Sir Ambrose’s Telectroscope can see nothing farther off than his own nose.
+
+=== 1ax9oyy0ghn9le narrator
+[warm, gentle, an epilogue] Saltcombe, in the summer: a workshop over the sea, the smell of hot solder, gulls walking on the skylight. An old woman sits by the window with her hands in her lap and tells you what to do, and you do it, with two hands that don’t shake. Every evening at six, Pim, who comes down for the holidays, winds you, and counts the turns out loud.
+[tender, slow] You remember being Dora, sometimes. It is like remembering a coat you wore once, a long time ago, that fit you very well. You were made to be a likeness, you. You turn out to be somebody else entirely: [soft, final] yourself.
+
+=== 0axr4fm1it9h6i narrator
+[calm, gently wry] You feel suddenly tired, heavy in the legs, as if you were walking uphill in wet skirts. That ticking you keep hearing has slowed to a crawl.
+
+=== 11xg7ga1wllzya narrator
+[slowing, drowsy, fading] The ticking you keep hearing slows, and slows, and the world goes gray at the edges, like a lamp being turned down. You sit down hard on the nearest thing to sit on.
+[waking, gentle] When the world comes back, Mrs. Dimity is behind you, rubbing your back between the shoulder blades in firm little circles: click, click, click, like a watch being set. Your spine, it must be.
+
+=== 0m3bi0a0ty5edm dimity
+[warm, tender, unhurried] There. You came over all faint, love. You’ve been on your feet too long. There.
+
+=== 0c0u3ks1p06dt6 narrator
+[slowing, fading away] Your knees go first. Then the edges of the world, going gray, and the ticking, slower, and slower, and stopped.
+[waking, quiet, uneasy] You come back to yourself sitting bolt upright on the cloakroom bench, with your hands in your lap and your coat buttoned to the throat. Somebody has wound you. Your back is warm, between the shoulder blades, where a hand has been.
+
+=== 1a50i550qbrm6t narrator
+[tense, quick] Tolley’s lantern swings round onto your bare brass hands. For a moment neither of you moves. [fast, urgent] Then Sprocket barks, and Tolley fumbles for his whistle, and you run: across the marble, into the cloakroom, in among the pegs, and stand very still behind the long mirror until his boots go by.
+[breathless, quieter] Running has cost you. Your ticking is slower.
+
+=== 0qc037q0fixpyy narrator
+[hushed, wondering narration] You have no paper to show and no money to pay, and for a long while after that morning there are men from Ironbridge asking questions in seaside towns. But Saltcombe is a long way from Brannock, and there are a great many young women in gray gloves in the world, and nobody ever thinks to listen to their hearts.
+
+=== 08mgukv19xu93x narrator
+[brisk, satisfied, an ending] At nine you lay Isabeau Lark’s draft on the counter of the Brannock and Counties Bank, and at ten you lay two thousand guineas on Sir Ambrose Cottle’s desk, and ask him for a receipt. [dry, amused] He writes it, because the Ironbridge men are watching, and because he can’t think of a reason not to: Received of you, the sum of two thousand guineas, for one Likeness, {No. 47|Number Forty-Seven}; the purchaser and the purchased being the same person. [warm, tender] Theodora Vane witnesses it, in a hand that shakes all over the page.
+
+=== 1js3us30q7lvjj narrator
+[measured, building] At five the great doors open. Sir Ambrose climbs the plinth before ten thousand people and the Lord Mayor, and pulls the cord, and the red velvet falls.
+[slow, hushed, then rising] And the Masterpiece opens her eyes, and steps down off the plinth, and speaks.
+[proud, steady] You tell them your name. You tell them who made you, and how, and why, and what Sir Ambrose meant to do with you at sunrise. You tell them you are not for sale. [warm, quietly triumphant] Nobody in Brannock has ever heard a marvel say no before. The Gazette prints every word of it in a special evening edition, and the Gold Medal of the Exposition is pinned, that afternoon, to a gray wool coat.
+
+=== 0zwoipa1049w4g narrator
+[measured, building, a twinkle] At five the great doors open. Sir Ambrose climbs the plinth before ten thousand people and the Lord Mayor, and pulls the cord with a flourish, and the red velvet falls, and seven feet of brass in a tailcoat bows to the crowd and says: [mock-mechanical, deadpan] Good evening, Sir or madam. May I take your coat?
+[delighted, an ending] The laughter goes on for a full minute. The Ironbridge men leave by a side door. By the time Sir Ambrose has stopped shouting, you and Theodora Vane are on the omnibus to the coast, and Pim has the Steam Butler’s silver salver as a keepsake.
+
+=== 04dpyvs100aa8w narrator
+[calm, gently wry] A gray wool coat, well cut and a little old-fashioned, buttoned to the throat. It fits you as if it had been made for you, which, you will come to think, it may have been.
+
+=== 1yb4wjg05do3em narrator
+[soft, curious, close] You are wearing it.
+
+=== 0rm4ear1y0yizv narrator
+[quiet, measured] Gray kid gloves, soft as a mouse’s ear, a little worn at the fingertips, buttoned at the wrist with a single pearl button.
+
+=== 0ug2edl0yh5yxj narrator
+[quiet, observant] You are wearing them.
+
+=== 1jwnns40gt7bfm narrator
+[quiet, observant] Tolley glances at the gray wool coat. It means nothing here.
+
+=== 0w86fn21655x14 narrator
+[soft, curious, close] Tolley glances at the gray kid gloves. Them mean nothing here.
+
+=== 0m9kh390zhd299 narrator
+[soft, curious, close] Sir Ambrose Cottle glances at the gray wool coat. It means nothing here.
+
+=== 1kim10z0txbnlj narrator
+[soft, curious, close] Sir Ambrose Cottle glances at the gray kid gloves. Them mean nothing here.
+
+=== 0k0leqd0ph2atf narrator
+[quiet, observant] Mrs. Dimity glances at the gray wool coat. It means nothing here.
+
+=== 1s779cz18sqj89 narrator
+[quiet, observant] Mrs. Dimity glances at the gray kid gloves. Them mean nothing here.
+
+=== 082ja8a0yzzlvm narrator
+[quiet, observant] Gray kid gloves, soft as a mouse’s ear, a little worn at the fingertips. On, they are a young woman’s hands. Off, they are not.
+
+=== 1sotviz0rlm65t narrator
+[calm, gently wry] Pim glances at the gray wool coat. It means nothing here.
+
+=== 1rq27051ll9lbf narrator
+[calm, gently wry] Pim glances at the gray kid gloves. Them mean nothing here.
+
+=== 12lltn6159negw butler
+[precise, even, mechanical, unfailingly polite] Mrs. Dimity? The night cleaner. I couldn’t tell you anything you haven’t guessed.
+
+=== 18ufw0f0l1rxg7 butler
+[precise, even, mechanical, unfailingly polite] Isabeau Lark, the inventor of the Weather Organ? Everyone knows everyone here. There’s nothing I could tell you that you won’t hear twice by supper.
+
+=== 01vnzfo1afkrt6 narrator
+[soft, curious, close] the Steam Butler glances at the gray wool coat. It means nothing here.
+
+=== 1tdpg321izfmz4 narrator
+[quiet, observant] the Steam Butler glances at the gray kid gloves. Them mean nothing here.
+
+=== 0swe0ij0skyeyh narrator
+[quiet, measured] Isabeau Lark glances at the gray wool coat. It means nothing here.
+
+=== 1iq9elx0gwbgrn narrator
+[quiet, observant] Isabeau Lark glances at the gray kid gloves. Them mean nothing here.
+
+=== 1lj3whv1u4zcq7 narrator
+[calm, gently wry] Through the diamond lens: the weave, and one pulled thread.
+
+=== 0551d360g7iefq narrator
+[soft, curious, close] Through the diamond lens: pores, creases, and the ghost of a stitch line.
+
+=== 0dii9fq1xuemlk narrator
+[soft, curious, close] A gentleman’s black umbrella with a silver knob, left in the stand by the door. The knob is engraved A.C.
+
+=== 133c6rb1dgmcjr narrator
+[soft, curious, close] It belongs to Sir Ambrose Cottle.
+
+=== 1gmcfxi1w74rw6 narrator
+[quiet, observant] Good for keeping the rain off.
+
+=== 1b8ixiv1tpxv8n narrator
+[soft, curious, close] A brass umbrella stand by the door, shaped like an elephant’s foot, which somebody once thought was funny.
+
+=== 1rvnvg31uc50ip narrator
+[quiet, observant] The umbrella stand is empty.
+
+=== 1iza5dv0vk8wot narrator
+[quiet, observant] A gas jet in a brass bracket by the door, turned down to a blue bead of flame.
+
+=== 1mgov670d6dx8z narrator
+[quiet, observant] A coconut doormat that says welcome in letters worn down to elcom.
+
+=== 0mayuh50h1hoyf narrator
+[quiet, observant] A pearl button, small and flat, exactly the twin of the one on your glove. Someone dropped a spare here, or kept one, or lost one.
+
+=== 0io6ck11nrl85z narrator
+[soft, curious, close] A roll of numbered cloakroom tickets on the counter, starting at {48|forty-eight}. Somebody tore off {47|forty-seven} already.
+
+=== 15kulih1hmaar3 narrator
+[calm, gently wry] The floor: flagstones, worn in a path from the door, the way every floor is.
+
+=== 1lxd80j13o1w3j narrator
+[calm, gently wry] A printed notice: Grand Exposition of Marvels. Doors open at sunrise, Saturday {18TH|eighteenth} may. The unveiling of the Masterpiece, by Sir Ambrose Cottle, at five o’clock precisely.
+
+=== 1k4x8891wklfvn narrator
+[quiet, observant] A narrow iron stair in the corner, going down into warm, red-lit dark.
+
+=== 13fjx7y0j6g1qs narrator
+[quiet, observant] A brass lamp with a green shade on the watchman’s desk.
+
+=== 10kyl6o16cl2es narrator
+[calm, gently wry] It is not lit.
+
+=== 01ewu7v1jmfqzl narrator
+[soft, curious, close] It is lit.
+
+=== 1r4udal0v5ze4v narrator
+[quiet, observant] A bentwood hat stand with Tolley’s cape and Sir Ambrose’s silk hat on it, side by side, like two men who don’t speak.
+
+=== 0uxsws50y68ru5 narrator
+[soft, curious, close] A gilt carriage clock on the mantel, ticking away in a slow, important voice.
+
+=== 1wldsuj1tl7rbj narrator
+[soft, curious, close] A blotting pad in a leather frame, and on it, backward, the ghost of a signature written over and over, in a fine flowing copperplate, the way a man practices a thing he means to get right: Theodora Vane. Theodora Vane. Theodora Vane.
+
+=== 0dritiz1xxob4v narrator
+[quiet, observant] A gold fountain pen. The nib has been worked hard lately.
+
+=== 0t5z95t1iilwnr narrator
+[soft, curious, close] Good for writing.
+
+=== 0gn051g1hlejna narrator
+[calm, gently wry] A cedar box of fat Havana cigars, each in its own paper band. They smell of money being burned.
+
+=== 187jq4s0rmlctm narrator
+[quiet, observant] The cigar box is empty.
+
+=== 0oj90kj00urwob narrator
+[quiet, observant] A cut-glass decanter of brandy, a third full.
+
+=== 1j7qecy1npzkui narrator
+[quiet, observant] It is shut.
+
+=== 0dzi1sh1ik4vzf narrator
+[quiet, observant] A silver inkstand with two wells, one black, one red. The red is nearly dry; the black is full and fresh.
+
+=== 0o6xkog0s1b5h8 narrator
+[calm, gently wry] A mahogany desk like a sarcophagus, with nothing on it but the blotter, the pen and a silver inkstand: the desk of a man who has other people to do his writing.
+
+=== 0kit5xd0izyx0h narrator
+[calm, gently wry] A red silk ribbon across the great doors, waiting for the Lord Mayor’s scissors.
+
+=== 10tfncj0bub6w7 narrator
+[calm, gently wry] The sun, just up over the roofs of Brannock. You look straight at it, and nothing in your eyes minds.
+
+=== 0hdmrvm1bocdl6 narrator
+[soft, curious, close] A hundred feet up, a barrel vault of glass on ribs of iron, every pane with the moon in it.
+
+=== 075amju01ecn5a narrator
+[quiet, observant] A great clock at the north end of the nave, twelve feet across, with gilt hands as long as oars.
+
+=== 1f021vf0lpntt7 narrator
+[calm, gently wry] A scaffold tower on wheels, left by the glaziers, with a pot of putty on the top plank and a ladder lashed to one side.
+
+=== 1trn9vu0p5twje narrator
+[soft, curious, close] Red velvet ropes on brass posts, set out to keep tomorrow’s crowds a respectful distance from the plinth.
+
+=== 1o9p0nr03f1vsv narrator
+[soft, curious, close] The moon through the glass roof, two days off full, laying long pale bars across the sawdust.
+
+=== 11qx4gw03kdql8 narrator
+[quiet, observant] A high stool at the workbench, its seat worn into the shape of one particular person.
+
+=== 1wg4rgf07yyf39 narrator
+[soft, curious, close] A watchmaker’s loupe in black horn, the kind you screw into your eye. The horn is worn pale where a thumb has held it.
+
+=== 1rd61ff0pckg8b narrator
+[soft, curious, close] Good for looking closely.
+
+=== 1ooqbqv0imv3lp narrator
+[calm, gently wry] A little tin can of clock oil with a long, thin spout.
+
+=== 0l7qdhm072d8m6 narrator
+[quiet, observant] A candle in a brass stick, burned halfway down.
+
+=== 012wjja1mrnf38 narrator
+[calm, gently wry] T. Vane — automata — Saltcombe, in gold letters on black, with a little gold gull painted at either end.
+
+=== 0nzhm8v1nmsft7 narrator
+[calm, gently wry] A plate of currant buns under a glass cover, for the night people.
+
+=== 0hsw0tu0lkf3qc narrator
+[soft, curious, close] A big brown teapot, the kind that has seen everything and stewed through all of it.
+
+=== 10ho7m40zl3j0o narrator
+[quiet, observant] A sugar bowl with tongs. Two lumps are already missing: yours.
+
+=== 0zjvgl91ta2lol narrator
+[quiet, observant] The sugar bowl is empty.
+
+=== 10zgy6k0stzqdu narrator
+[soft, curious, close] A tower of thick white Palace cups, upside down on their saucers.
+
+=== 1kgj4g80tv95fu narrator
+[soft, curious, close] The tower of cups are empty.
+
+=== 0b2hv3k004mfxa narrator
+[quiet, observant] A red and white striped awning hung from the ironwork, to make the Tea Pavilion feel like the seaside.
+
+=== 14kew8c0n2uoak narrator
+[soft, curious, close] A nest of dust sheets and a pillow under the Aerial Velocipede, where Pim sleeps, or says she does.
+
+=== 1isr1wx1fqflsr narrator
+[calm, gently wry] It belongs to Pim.
+
+=== 11c2ndq0hy75aw narrator
+[calm, gently wry] Pim’s notebook: drawings of machines, page after page, done with a hard pencil and a lot of erasing. The Velocipede. The Butler. The omnibus. And the last page, done fast tonight: a tall figure in a gray coat walking away from a plinth, holding the hand of a little bent old woman.
+
+=== 04qrt4s01qb1m8 narrator
+[calm, gently wry] A diving bell like a great copper egg with portholes. A plate: Patent, Sir A. Cottle.
+
+=== 0bc6daz1dt1unx narrator
+[calm, gently wry] A bed of green moss under the Weather Organ’s glass dome, glossy with rain.
+
+=== 06bc9lo1ueb50u narrator
+[calm, gently wry] A stack of blank punch cards beside the Thinking Engine, the color of weak tea.
+
+=== 01lcckz08ynixz narrator
+[quiet, observant] A glass dome the size of a bandstand, with a small gray cloud inside it, raining very politely on the moss.
+
+=== 0jkz63i1mqzqqw narrator
+[calm, gently wry] The Weather Organ’s great leather bellows, worked by a pedal. Pim pumps them, Isabeau says, better than any grown man.
+
+=== 1eas5xy1rdz2ug narrator
+[calm, gently wry] A gray pigeon asleep in the ironwork with its head under its wing. It opens one orange eye at your ticking, and closes it again.
+
+=== 1b15iqo0cc7a4m narrator
+[soft, curious, close] Stars, close overhead through the glass, so close you could tap on the pane and they might look round.
+
+=== 0agolj41pi3hws narrator
+[quiet, observant] An iron gutter running the length of the gallery, half full of old leaves and pigeon feathers.
+
+=== 1xv4zxg1c3f0tc narrator
+[quiet, observant] A glass marble with a twist of blue in it. Pim’s, you would bet: dropped from up here for the joy of hearing it land, and never found.
+
+=== 12z3qnn0mn3ec7 narrator
+[quiet, observant] Panes of glass an arm’s length from your face, beaded with the night’s cold. Your breath doesn’t fog them. You notice that.
+
+=== 05ujgiw1cwdan8 narrator
+[soft, curious, close] Through the panes: a clear May night, with a moon riding high over the city and the chimneys of Brannock black against it.
+
+=== 183umh80poul5w narrator
+[calm, gently wry] A black heap of coal against the wall, shining where the firelight finds it.
+
+=== 0l2i9xt0hess97 narrator
+[quiet, observant] A coal shovel with a handle worn smooth as glass.
+
+=== 0x0q5ms0f9knz6 narrator
+[soft, curious, close] Good for digging.
+
+=== 0m9av8n081dsnb narrator
+[quiet, observant] A row of brass pressure gauges, every needle trembling a little past where it ought to be.
+
+=== 0er72k90j239nh narrator
+[soft, curious, close] A heap of oily rags by the boiler door, black as the coal.
+
+=== 0etf9g51mqfn8l narrator
+[calm, gently wry] A little brass cog no bigger than a shirt button, with one tooth broken off. It is not from anything you know. You are quite sure. You check again anyway.
+
+=== 0687pa21a153z2 narrator
+[quiet, observant] A tin bowl with Sprocket scratched on it with a nail.
+
+=== 1g28put127flmj narrator
+[quiet, observant] The dog bowl is empty.
+
+=== 1lx77vb0euyra1 narrator
+[soft, curious, close] A rack of brass weights, for the Telectroscope’s counterpoise, from sixteen pounds down to four ounces.
+
+=== 0v4v91o1mxan9a narrator
+[quiet, observant] Whitewashed brick, vaulted, dry as paper. Nothing has breathed down here in months, until you didn’t.
+
+=== 1dzd5z61nn1oqi narrator
+[quiet, observant] The floor: boards, worn in a path from the door, the way every floor is.
+
+=== 1m4k9iw1x95x7y narrator
+[soft, curious, close] The walls: plaster, and whatever the years have hung on it or knocked off it.
+
+=== 0wj1apl13q0k4d narrator
+[soft, curious, close] The ceiling: plaster, with one long crack you find yourself following to the corner.
+
+=== 02y5k3n0ud0kvj narrator
+[soft, curious, close] The air in here is still. It smells of wet wool, camphor and brass polish.
+
+=== 1l42cju0rsjyn4 narrator
+[calm, gently wry] The walls: stone, and whatever the years have hung on it or knocked off it.
+
+=== 05fcvkd0vqdugz narrator
+[quiet, observant] The ceiling: wood, with one long crack you find yourself following to the corner.
+
+=== 0perbwe1cvjt74 narrator
+[calm, gently wry] The air in here is still. It smells of floor wax, lamp oil and fresh newsprint.
+
+=== 13h40uq045r16w narrator
+[calm, gently wry] The floor: wool, worn in a path from the door, the way every floor is.
+
+=== 0kcus0z16xzup1 narrator
+[soft, curious, close] The air in here is still. It smells of cigars, bay rum and money.
+
+=== 1wmz7y51gxxakd narrator
+[calm, gently wry] Flagstones underfoot. It has been walked on by a great many people who are not here now.
+
+=== 0vlhm2s1jny8fk narrator
+[soft, curious, close] The air out here is still and bright. It smells of clean air.
+
+=== 163ve0502oowkn narrator
+[quiet, observant] The air in here is still. It smells of sawdust, coal gas and fresh paint.
+
+=== 0xa8elb1dtm9a7 narrator
+[soft, curious, close] The air in here is still. It smells of clock oil, solder and lavender water.
+
+=== 134yznc1asz7zu narrator
+[soft, curious, close] The air in here is still. It smells of strong tea, warm buns, and damp earth from the palms.
+
+=== 1f6eazp0e0bjth narrator
+[soft, curious, close] The air in here is still. It smells of machine oil, hot brass and rubber.
+
+=== 1ouefvm030ml34 narrator
+[quiet, observant] The air in here is still. It smells of rain on hot metal: petrichor, indoors.
+
+=== 1c4etxv04yycix narrator
+[calm, gently wry] The floor: iron, worn in a path from the door, the way every floor is.
+
+=== 1fdbjdd0v1xlpv narrator
+[soft, curious, close] The air in here is still. It smells of cold iron and pigeons.
+
+=== 0f053so0vuiju0 narrator
+[calm, gently wry] The roof is close overhead: stone, and the weight of whatever is above it.
+
+=== 12m59ds0os6vmi narrator
+[calm, gently wry] The air in here is still. It smells of coal, hot oil and wet dog.
+
+=== 0jtlsiw0wco1le narrator
+[calm, gently wry] The air in here is still. It smells of nothing.

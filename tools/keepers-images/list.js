@@ -28,7 +28,9 @@ var STORIES = [
   ['beacon', 'a lighthouse rock in an October gale, 1936; slate sea, oilskins, brass and paraffin light',
     'A lighthouse on a black rock at dusk as a gale comes in, its beam turning through flying spray, a small rowing boat pulling toward the landing.'],
   ['numbers', 'a gray North Sea island and its numbers station, winter 1974; peat, sleet, radio valves, red warning lights',
-    'A low gray island at night at the edge of the sea, a tall radio mast with a red light above a small whitewashed cottage, sleet in the air.']
+    'A low gray island at night at the edge of the sea, a tall radio mast with a red light above a small whitewashed cottage, sleet in the air.'],
+  ['likeness', 'a fantastical Grand Exposition of steam-age marvels in a palace of glass and iron, 1889; brass, gaslight and moonlight, teal shadows and amber',
+    'The Glass Palace at night before the Grand Exposition: a vast barrel vault of glass on iron ribs under the moon, marvels standing under dust sheets down both sides of the nave, and in the middle an empty granite plinth with a red velvet drape fallen flat on it, a trail of footprints leading away across fresh sawdust into the dark.']
 ];
 
 // where the story's own description doesn't paint the thing well enough on its own
@@ -84,6 +86,21 @@ var SAY = {
   'deadair/winnie': 'Sixty-one, small and straight-backed, in a gray cardigan with a cameo at the collar, white hair set in waves, half-moon spectacles on a chain.',
   'deadair/vivian': 'Fifty, handsome and tired, in a fur hat and a good black coat with snow melting on its shoulders, a charm bracelet at her wrist.',
   'numbers/rune': 'A lean man of sixty in a duffel coat with horn toggles, close-cropped gray hair, square spectacles, a careful face.',
+  'likeness/pim': 'A freckled girl of ten in a man’s waistcoat and a flat cap with brass goggles pushed up on it, a pencil behind her ear and a notebook full of drawings of machines.',
+  'likeness/isabeau': 'A tall young woman of thirty in a rumpled velvet coat with her sleeves pushed up, a pencil stuck through her pinned-up hair, brass goggles at her neck, a leather apron, and grease to the elbow.',
+  'likeness/cottle': 'A big, glossy man in evening dress with side-whiskers, a white waistcoat stretched over a good dinner, a red carnation in his buttonhole, a gold watch chain, and a smile that has been bought.',
+  'likeness/ticket': 'A pasteboard cloakroom ticket printed GLASS PALACE — CLOAKROOM, stamped 47 in violet ink.',
+  'likeness/lefthand': 'A slender left hand in a gray kid glove, buttoned at the wrist with one pearl button, the fingers stiffly half curled.',
+  'likeness/photo': 'A small sepia photograph in a brass frame: a young woman of twenty laughing at a workbench by a window over the sea, in a work apron, a soldering iron in her hand.',
+  'likeness/teacup': 'A thick white cup and saucer of strong, milky tea.',
+  'likeness/gazette': 'A folded broadsheet, THE BRANNOCK EXPOSITION GAZETTE, an engraving of the Glass Palace on the front under the headline GRAND EXPOSITION OF MARVELS OPENS AT SUNRISE.',
+  'likeness/blueprint': 'Nine torn scraps of blueprint paper pieced together and pinned: a life-size woman drawn like an anatomy plate, cut away to show clockwork inside, a coiled mainspring in the small of the back.',
+  'likeness/pocketbook': 'A pigskin pocketbook stamped A. C. in gold, a printed card tucked in its flap: THE IRONBRIDGE CONSORTIUM — FOUNDRIES — ARMAMENTS — AUTOMATA.',
+  'likeness/withdrawal': 'A handwritten letter crumpled into a ball and flattened out again, the writing shaking so badly the letters climb over one another like ivy.',
+  'likeness/billofsale': 'A legal document on heavy cream paper headed BILL OF SALE in copperplate, with a red wax seal and a bold signature.',
+  'likeness/assignment': 'A legal document on heavy cream paper headed ASSIGNMENT OF PATENT in copperplate, signed at the foot in two different hands.',
+  'likeness/tape': 'A long strip of paper tape from a calculating engine, curling like a wood shaving, printed with a line of violet capitals.',
+  'likeness/draft': 'A bank draft on the Brannock and Counties Bank for TWO THOUSAND GUINEAS, signed in green ink.',
 };
 
 function plain(v) {
