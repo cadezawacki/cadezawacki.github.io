@@ -230,6 +230,113 @@
   function rich(text) {
     return esc(text).replace(/\*([^*\n]+)\*/g, '<em>$1</em>');
   }
+  // A closer look at a picture or a floorplan in its frame (box, its first child the picture):
+  // two fingers pinch it closer (or ctrl + the wheel, or a trackpad's pinch), a double tap or a
+  // double click goes in to there or back out, and once closer, a finger or the mouse moves it about.
+  // Taps and clicks that were a drag go nowhere. o.at {s, x, y}: where to start; o.keep(at): each change.
+  var ZMAX = 4, ZTAP = 2.5;
+  function zoomPan(box, o) {
+    o = o || {};
+    var kid = box && box.firstElementChild;
+    if (!kid || box._zp) return box && box._zp;
+    box.classList.add('kp-zoom');
+    var fit = h('button', 'kp-zoom-fit', icon('minus', 16));
+    fit.type = 'button'; fit.setAttribute('aria-label', 'Back to the whole of it'); fit.title = 'Back to the whole of it';
+    box.appendChild(fit);
+    var z = { s: 1, x: 0, y: 0 }, W = 0, H = 0, raf = 0, ease = 0;
+    var size = function () { W = box.clientWidth; H = box.clientHeight; };
+    var paint = function () {
+      z.s = Math.max(1, Math.min(ZMAX, z.s));
+      if (W && H) { z.x = Math.min(0, Math.max(W - W * z.s, z.x)); z.y = Math.min(0, Math.max(H - H * z.s, z.y)); }
+      if (z.s < 1.01) z = { s: 1, x: 0, y: 0 };
+      kid.style.transform = z.s === 1 ? '' : 'translate(' + z.x.toFixed(1) + 'px,' + z.y.toFixed(1) + 'px) scale(' + z.s.toFixed(4) + ')';
+      box.classList.toggle('is-zoomed', z.s > 1);
+      if (o.keep) o.keep({ s: z.s, x: z.x, y: z.y });
+    };
+    var later = function () { if (!raf) raf = requestAnimationFrame(function () { raf = 0; paint(); }); };
+    // scale s with the point (cx, cy) on screen staying where it is
+    var to = function (s, cx, cy, smooth) {
+      var r = box.getBoundingClientRect(), px = cx - r.left, py = cy - r.top;
+      size();
+      s = Math.max(1, Math.min(ZMAX, s));
+      z.x = px - (px - z.x) * s / z.s; z.y = py - (py - z.y) * s / z.s; z.s = s;
+      if (smooth) { kid.classList.add('is-easing'); clearTimeout(ease); ease = setTimeout(function () { kid.classList.remove('is-easing'); }, 260); }
+      paint();
+    };
+    var toggle = function (cx, cy) { to(z.s > 1 ? 1 : ZTAP, cx, cy, true); };
+    size();
+    if (o.at && o.at.s > 1) { z = { s: +o.at.s, x: +o.at.x || 0, y: +o.at.y || 0 }; paint(); }
+    // a drag is not a tap: the click after it goes nowhere
+    var dragged = 0;
+    box.addEventListener('click', function (e) { if (Date.now() - dragged < 400) { e.preventDefault(); e.stopPropagation(); } }, true);
+    fit.addEventListener('click', function (e) { e.stopPropagation(); var r = box.getBoundingClientRect(); to(1, r.left, r.top, true); });
+    // fingers
+    var tp = null, tap = null;
+    var pts = function (e) { return Array.prototype.slice.call(e.touches, 0, 2).map(function (t) { return [t.clientX, t.clientY]; }); };
+    var start = function (e) {
+      var t = pts(e), r = box.getBoundingClientRect();
+      size();
+      if (t.length === 2) {
+        var m = [(t[0][0] + t[1][0]) / 2, (t[0][1] + t[1][1]) / 2];
+        tp = { two: true, s0: z.s, d0: Math.max(12, Math.hypot(t[0][0] - t[1][0], t[0][1] - t[1][1])), u: [(m[0] - r.left - z.x) / z.s, (m[1] - r.top - z.y) / z.s], moved: true };
+        tap = null;
+      } else if (t.length === 1) tp = { two: false, sx: t[0][0], sy: t[0][1], x0: z.x, y0: z.y, moved: false };
+      else tp = null;
+    };
+    box.addEventListener('touchstart', start, { passive: true });
+    box.addEventListener('touchmove', function (e) {
+      if (!tp) return;
+      var t = pts(e), r = box.getBoundingClientRect();
+      if (tp.two && t.length === 2) {
+        if (e.cancelable) e.preventDefault();   // the fingers move the picture, not the page
+        var m = [(t[0][0] + t[1][0]) / 2, (t[0][1] + t[1][1]) / 2], d = Math.hypot(t[0][0] - t[1][0], t[0][1] - t[1][1]);
+        z.s = Math.max(1, Math.min(ZMAX, tp.s0 * d / tp.d0));
+        z.x = m[0] - r.left - tp.u[0] * z.s; z.y = m[1] - r.top - tp.u[1] * z.s;
+        later();
+      } else if (!tp.two && t.length === 1) {
+        var dx = t[0][0] - tp.sx, dy = t[0][1] - tp.sy;
+        if (Math.abs(dx) + Math.abs(dy) > 8) tp.moved = true;
+        if (z.s > 1) { if (e.cancelable) e.preventDefault(); z.x = tp.x0 + dx; z.y = tp.y0 + dy; later(); }
+      }
+    }, { passive: false });
+    box.addEventListener('touchend', function (e) {
+      if (!tp) return;
+      if (tp.moved) dragged = Date.now();
+      if (e.touches.length) { if (tp.two) start(e); if (tp) tp.moved = true; return; }   // a finger still down: it carries on moving it
+      var was = tp; tp = null;
+      if (was.two || was.moved) { tap = null; return; }
+      var c = e.changedTouches[0], now = Date.now();
+      if (tap && now - tap.t < 320 && Math.hypot(c.clientX - tap.x, c.clientY - tap.y) < 30) {
+        if (e.cancelable) e.preventDefault();
+        tap = null; dragged = now;
+        toggle(c.clientX, c.clientY);
+      } else tap = { t: now, x: c.clientX, y: c.clientY };
+    }, { passive: false });
+    box.addEventListener('touchcancel', function () { tp = null; tap = null; });
+    // a mouse: drag once closer, double click, ctrl + wheel (a trackpad's pinch)
+    var md = null;
+    box.addEventListener('pointerdown', function (e) {
+      if (e.pointerType !== 'mouse' || e.button || z.s <= 1 || e.target === fit || fit.contains(e.target)) return;
+      md = { id: e.pointerId, sx: e.clientX, sy: e.clientY, x0: z.x, y0: z.y, moved: false };
+    });
+    box.addEventListener('pointermove', function (e) {
+      if (!md || e.pointerId !== md.id) return;
+      var dx = e.clientX - md.sx, dy = e.clientY - md.sy;
+      if (!md.moved && Math.abs(dx) + Math.abs(dy) > 5) { md.moved = true; box.classList.add('is-dragging'); try { box.setPointerCapture(e.pointerId); } catch (x) { /* ignore */ } }
+      if (md.moved) { z.x = md.x0 + dx; z.y = md.y0 + dy; later(); }
+    });
+    var up = function (e) { if (!md || e.pointerId !== md.id) return; if (md.moved) dragged = Date.now(); md = null; box.classList.remove('is-dragging'); };
+    box.addEventListener('pointerup', up);
+    box.addEventListener('pointercancel', up);
+    box.addEventListener('dblclick', function (e) { if (e.target === fit || fit.contains(e.target)) return; e.preventDefault(); toggle(e.clientX, e.clientY); });
+    box.addEventListener('wheel', function (e) { if (!e.ctrlKey) return; e.preventDefault(); to(z.s * Math.exp(-e.deltaY * 0.01), e.clientX, e.clientY); }, { passive: false });
+    var gz = null;
+    box.addEventListener('gesturestart', function (e) { e.preventDefault(); if (!tp || !tp.two) gz = z.s; });
+    box.addEventListener('gesturechange', function (e) { e.preventDefault(); if (gz != null && !(tp && tp.two)) to(gz * e.scale, e.clientX, e.clientY); });
+    box.addEventListener('gestureend', function (e) { e.preventDefault(); gz = null; });
+    box._zp = { reset: function () { z = { s: 1, x: 0, y: 0 }; paint(); }, at: function () { return { s: z.s, x: z.x, y: z.y }; } };
+    return box._zp;
+  }
   function ago(ms) {
     if (!ms) return '';
     var s = Math.max(0, (Date.now() - ms) / 1000);
@@ -1544,7 +1651,18 @@
       switch (k) {
         case 'room':
           if (m.why === 'pass') return { el: h('div', 'kp-m kp-pass', '<span>' + icon('right', 12) + '</span> ' + esc(m.text)) };
-          return { el: h('div', 'kp-m kp-room', esc(m.text)) };
+          d = h('div', 'kp-m kp-room', esc(m.text));
+          // the first time you come in: the place's painted picture, under its name (a tap shows it large)
+          var sk = m.why === 'first' && m.room && I && I.scene ? I.scene(story.id, m.room, function (c) { return game.cond(pl, c); }) : null;
+          if (sk) {
+            var sb = h('button', 'kp-scene kp-scene-log', I.tag(sk, 960, 'kp-scene-img'));
+            sb.type = 'button'; sb.setAttribute('data-do', 'tview'); sb.setAttribute('data-v', sk); sb.setAttribute('data-t', m.text);
+            sb.setAttribute('aria-label', 'Look at ' + m.text);
+            var si = sb.querySelector('img');
+            if (si) si.addEventListener('error', function () { I.failed(si); sb.remove(); }, { once: true });
+            d.appendChild(sb);
+          }
+          return { el: d };
         case 'narr':
           d = h('div', 'kp-m kp-narr' + (m.clue ? ' is-clue' : ''));
           var dp = m.doc ? docParts(m) : null;
@@ -2229,7 +2347,9 @@
     function viewThing(k, title, from) {
       if (!I || !I.has(k)) return;
       var body = h('div', 'kp-view');
-      body.innerHTML = '<img class="kp-view-img' + (k.split('/')[1] === 'things' ? ' is-thing' : '') + '" alt="' + esc(title || '') + '" draggable="false" src="' + esc(I.url(k)) + '">';
+      var th = k.split('/')[1] === 'things' ? ' is-thing' : '';
+      body.innerHTML = '<div class="kp-view-zoom' + th + '"><img class="kp-view-img' + th + '" alt="' + esc(title || '') + '" draggable="false" src="' + esc(I.url(k)) + '"></div>';
+      zoomPan(body.firstChild);
       var sh = openSheet({ cls: 'is-viewer', title: title || 'A closer look', body: body, onClose: function () { if (from && from.isConnected) { try { from.focus({ preventScroll: true }); } catch (x) { /* ignore */ } } } });
       if (!sh) return;
       var dlg = sh.wrap.querySelector('.kp-sheet');
@@ -2601,7 +2721,13 @@
           (sel.id === md.me ? '<span class="kp-muted kp-small">You are here</span>' : path ? '<button type="button" class="kp-btn is-sm is-primary" data-a="go" data-v="' + sel.id + '">Go here</button>' : '<span class="kp-muted kp-small">No way there yet</span>') + '</div>' +
           roomView(sel, pd, sk);
         var im = card.querySelector('.kp-scene img');
-        if (im) im.addEventListener('error', function () { if (I.failed(im) != null) { p._sig = ''; renderMap(p); } }, { once: true });
+        if (im) { im.alt = sel.name; im.addEventListener('error', function () { if (I.failed(im) != null) { p._sig = ''; renderMap(p); } }, { once: true }); }
+        // closer in on the picture or the floorplan, kept there while the card is drawn again (things move, you come and go)
+        var zb = card.querySelector('.kp-plan, .kp-scene');
+        if (zb) {
+          var zk = sel.id + '|' + (zb.classList.contains('kp-plan') ? 'plan' : 'pic');
+          zoomPan(zb, { at: st.rz && st.rz.k === zk ? st.rz : null, keep: function (a) { st.rz = { k: zk, s: a.s, x: a.x, y: a.y }; } });
+        }
       }
     }
 
@@ -2610,7 +2736,7 @@
     function roomView(sel, pd, sk) {
       var I = Img();
       var plan = pd && pd.need ? '<div class="kp-muted kp-small kp-plan-need">With a pencil or a pen, you could sketch this room.</div>' : pd && window.__KeepersPlan ? '<div class="kp-plan">' + window.__KeepersPlan.svg(pd) + '</div>' : '';
-      var pic = sk && I ? '<div class="kp-scene" role="img" aria-label="' + esc(sel.name) + '">' + I.tag(sk, 960, 'kp-scene-img') + '</div>' : '';
+      var pic = sk && I ? '<div class="kp-scene">' + I.tag(sk, 960, 'kp-scene-img') + '</div>' : '';
       if (!pic || !plan) return pic || plan;
       var v = prefs().room === 'plan' ? 'plan' : 'pic';
       return '<div class="kp-seg kp-room-view" role="group" aria-label="Show">' +

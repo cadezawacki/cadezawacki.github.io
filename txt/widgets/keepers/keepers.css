@@ -520,13 +520,28 @@ html.kp-open, html.kp-open body { overflow: hidden; overscroll-behavior: none; }
 .kp-map-card b { color: var(--kp-ink); font-size: 15px; }
 .kp-map-card { max-height: 62%; overflow-y: auto; }
 .kp-plan-need { flex: 1 1 100%; }
-.kp-plan { flex: 1 1 100%; max-width: 480px; margin: 2px auto 0; }
+.kp-plan { flex: 1 1 100%; max-width: 480px; margin: 2px auto 0; border-radius: 8px; }
 .kp-plan svg { display: block; width: 100%; height: auto; border-radius: 8px; }
 .kp-plan .kpp-thing { cursor: pointer; }
 .kp-room-view { flex: 1 1 100%; max-width: 480px; margin: 2px auto 0; align-self: center; }
 .kp-room-view button { flex: 1 1 0; }
 .kp-scene { flex: 1 1 100%; max-width: 480px; margin: 2px auto 0; border-radius: 8px; overflow: hidden; background: var(--kp-surface-3); aspect-ratio: 3 / 2; }
 .kp-scene img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* a picture or a floorplan to pinch closer and move about */
+.kp-zoom { position: relative; overflow: hidden; touch-action: pan-x pan-y; -webkit-user-select: none; user-select: none; }
+.kp-zoom > :first-child { transform-origin: 0 0; }
+.kp-zoom > .is-easing { transition: transform .22s ease; }
+.kp-zoom.is-zoomed { touch-action: none; cursor: grab; }
+.kp-zoom.is-dragging { cursor: grabbing; }
+.kp-zoom-fit {
+  position: absolute; top: 6px; right: 6px; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%; display: none; align-items: center; justify-content: center;
+  background: rgba(255, 255, 255, .92); color: #1f2622; box-shadow: 0 1px 4px rgba(0, 0, 0, .35); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.kp-zoom-fit svg { stroke-width: 2.4; }
+.kp-zoom.is-zoomed > .kp-zoom-fit { display: flex; }
+/* the first time you come into a place: its picture under its name */
+.kp-scene-log { display: block; width: 100%; max-width: 560px; margin: 10px 0 2px; padding: 0; border: 0; cursor: zoom-in; box-shadow: 0 1px 2px rgba(0, 0, 0, .14), 0 8px 20px -14px rgba(0, 0, 0, .5); -webkit-tap-highlight-color: transparent; }
+.kp-scene-log:focus-visible { outline: 2px solid var(--kp-accent); outline-offset: 2px; }
 
 /* bag */
 .kp-bag { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; padding: 0 12px 12px; }
@@ -862,6 +877,10 @@ html.kp-open, html.kp-open body { overflow: hidden; overscroll-behavior: none; }
 }
 .kp-view.has-both .kp-view-img { width: min(100%, calc(46vh * 4 / 3)); }
 .kp-view-img.is-thing { width: min(100%, 60vh, 480px); aspect-ratio: 1 / 1; object-fit: contain; background: none; box-shadow: none; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .3)); }
+.kp-view-zoom { width: min(100%, calc(66vh * 4 / 3)); border-radius: 4px; }
+.kp-view-zoom.is-thing { width: min(100%, 60vh, 480px); }
+.kp-view-zoom.is-thing:not(.is-zoomed) { overflow: visible; }
+.kp-view-zoom > .kp-view-img { width: 100%; }
 /* a thing that takes a shape: tap its picture to change it */
 .kp-item-shape { flex: 0 0 auto; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 10px; -webkit-tap-highlight-color: transparent; transition: transform .18s ease, opacity .18s ease; }
 .kp-item-shape:active { transform: scale(.94); }
