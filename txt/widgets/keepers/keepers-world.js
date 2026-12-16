@@ -412,7 +412,7 @@
     [/^untie\b/, ['untie', 'unties'], 'untied'], [/^(tie|bind|lash|knot)\b/, ['tie up', 'ties up'], 'tied up'],
     [/^uncover\b/, ['uncover', 'uncovers'], 'uncovered'], [/^cover\b/, ['cover', 'covers'], 'covered']];
   // what a change of shape sounds like, by the shape and what the thing is made of
-  const formSound = (f, root) => f === 'capped' ? 'cap' : f === 'extended' || f === 'collapsed' ? 'telescope' : f === 'uncoiled' || f === 'untied' ? 'rope'
+  const formSound = (f, root) => f === 'capped' ? 'cap' : f === 'extended' || f === 'collapsed' ? 'telescope' : f === 'uncoiled' || f === 'unwound' || f === 'untied' ? 'rope'
     : f === 'unwrapped' ? 'unwrap' : f === 'uncovered' || root === 'cloth' || root === 'leather' ? 'cloth' : root === 'paper' ? 'unfold' : root === 'iron' ? 'tin' : 'click';
   const USES = { measure: 'measuring things', weigh: 'weighing things', magnify: 'looking closely', light: 'making a light', north: 'finding north', cut: 'cutting', write: 'writing', dig: 'digging', tie: 'tying things', time: 'telling the time', far: 'seeing far-off things', dry: 'keeping the rain off', warmth: 'telling how cold it is' };
 
