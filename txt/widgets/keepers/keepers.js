@@ -98,9 +98,17 @@
   function localSaved(sid) { try { var x = JSON.parse(Cade.store.get(localKey(sid)) || 'null'); return Array.isArray(x) && x.length > 0; } catch (e) { return false; } }
   function localMeta(sid) { try { return JSON.parse(Cade.store.get(localKey(sid) + '-meta') || 'null') || null; } catch (e) { return null; } }
   function practiceSaved() { return localSaved(PRACTICE.id); }
+  function dropLocal(sid) { var key = localKey(sid); try { Cade.store.remove(key); Cade.store.remove(key + '-bot'); Cade.store.remove(key + '-meta'); } catch (e) { /* ignore */ } }
+  // The games kept on this device, for the list of your stories: { local, s, ch, ended, last }
+  function localGames() {
+    return LIBRARY.filter(function (x) { return playersKind(x) !== 'two' && localSaved(x.id); }).map(function (x) {
+      var m = localMeta(x.id) || {};
+      return { local: true, s: x.id, ch: m.ch || 0, ended: !!m.ended, last: m.last || 0 };
+    });
+  }
   function startLocal(sid, fresh) {
     var key = localKey(sid);
-    if (fresh) { try { Cade.store.remove(key); Cade.store.remove(key + '-bot'); Cade.store.remove(key + '-meta'); } catch (e) { /* ignore */ } }
+    if (fresh) dropLocal(sid);
     var had = localSaved(sid);
     openGame({ id: sid === PRACTICE.id ? 'practice' : 'solo-' + sid, role: 'A', m: 'free', s: sid, local: true, storeKey: key, me: prefs().name || '' }, { created: !had });
   }
@@ -198,17 +206,21 @@
       now: function () { return Date.now(); },
       pendingCount: function () { return 0; },
       synced: function () { return Promise.resolve(true); },
+      // The saved moves come once the game has finished setting itself up, as a network
+      // session's do: never in the middle of it.
       start: function () {
-        var raw = null;
-        try { raw = JSON.parse(Cade.store.get(o.storeKey) || 'null'); } catch (e) { raw = null; }
-        if (Array.isArray(raw) && raw.length) {
-          evs = raw.filter(function (ev) { return ev && (ev.by === 'A' || ev.by === 'B') && typeof ev.n === 'number'; }).map(mark);
-          evs.forEach(function (ev) { t = Math.max(t, ev.t || 0); });
-          if (evs.length) o.onEvents(evs.slice(), 'cache');
-        }
-        if (o.onStatus) o.onStatus('online');
-        if (o.onPresence) o.onPresence({ on: true, at: Date.now() });
-        return Promise.resolve();
+        return Promise.resolve().then(function () {
+          if (closed) return;
+          var raw = null;
+          try { raw = JSON.parse(Cade.store.get(o.storeKey) || 'null'); } catch (e) { raw = null; }
+          if (Array.isArray(raw) && raw.length) {
+            evs = raw.filter(function (ev) { return ev && (ev.by === 'A' || ev.by === 'B') && typeof ev.n === 'number'; }).map(mark);
+            evs.forEach(function (ev) { t = Math.max(t, ev.t || 0); });
+            if (evs.length) o.onEvents(evs.slice(), 'cache');
+          }
+          if (o.onStatus) o.onStatus('online');
+          if (o.onPresence) o.onPresence({ on: true, at: Date.now() });
+        });
       },
       push: function (partial) { if (closed) return null; var ev = mk(role, partial); o.onEvents([ev], 'self'); return ev; },
       pushAs: function (by, partial) { if (closed) return null; var ev = mk(by, partial); o.onEvents([ev], by === role ? 'self' : 'net'); return ev; },
@@ -913,15 +925,14 @@
     });
   }
   function practiceHtml(p) {
-    var going = practiceSaved();
-    if (p.practice && !going) return '';
+    // once it is under way it is with your other stories
+    if (p.practice || practiceSaved()) return '';
     return '<section class="kp-practice"><span class="kp-practice-art" data-art="practice" data-size="40">' + storyArt(PRACTICE, 40) + '</span><div class="kp-practice-b">' +
-      '<span class="kp-micro">' + (going ? 'Your practice case' : 'New here?') + '</span><b>' + esc(PRACTICE.title) + '</b>' + storyMeta(PRACTICE) +
+      '<span class="kp-micro">New here?</span><b>' + esc(PRACTICE.title) + '</b>' + storyMeta(PRACTICE) +
       '<p class="kp-small kp-muted">' + esc(PRACTICE.blurb) + '</p><div class="kp-row-btns is-left">' +
-      '<button type="button" class="kp-btn is-primary" data-a="practice">' + (going ? 'Continue with Sam' : 'Play with Sam') + '</button>' +
-      (going ? '<button type="button" class="kp-btn" data-a="practice-over">Start over</button>' : '') +
+      '<button type="button" class="kp-btn is-primary" data-a="practice">Play with Sam</button>' +
       '<button type="button" class="kp-btn" data-a="lib-new" data-story="practice">Play with a friend</button>' +
-      (p.practice ? '' : '<button type="button" class="kp-btn is-quiet" data-a="practice-skip">Skip</button>') +
+      '<button type="button" class="kp-btn is-quiet" data-a="practice-skip">Skip</button>' +
       '</div></div></section>';
   }
   // A library card: what the story is, who it's for, and how to start it.
@@ -950,8 +961,20 @@
     var el = L.el, list = games(), p = prefs();
     var A = Art();
     el.className = 'kp kp-lobby-screen';
-    var rows = list.map(function (g) {
+    // stories for two and the games kept on this device, the latest played first
+    var all = list.concat(localGames()).map(function (g, i) { return { g: g, i: i }; });
+    all.sort(function (a, b) { return ((b.g.last || 0) - (a.g.last || 0)) || (a.i - b.i); });
+    var LOCAL_WITH = { cpu: 'With your CPU partner', either: 'With Sam', solo: 'On your own' };
+    var rows = all.map(function (x) { return x.g; }).map(function (g) {
       var info = storyInfo(g.s);
+      if (g.local) {
+        var lsub = g.ended ? 'Finished' : LOCAL_WITH[playersKind(info)] + (g.ch ? ' · Chapter ' + g.ch : '') + (g.last ? ' · ' + ago(g.last) : '');
+        return '<div class="kp-game-row is-local" data-local="' + esc(g.s) + '">' +
+          '<span class="kp-game-art" data-art="' + esc(g.s) + '" data-size="30">' + storyArt(info, 30) + '</span>' +
+          '<button type="button" class="kp-game-main" data-a="open"><span class="kp-game-t">' + esc(info.title) + '</span>' +
+          '<span class="kp-game-s">' + esc(lsub) + '</span></button>' +
+          ib('remove', 'trash', 'Forget this game') + '</div>';
+      }
       var sub = g.gone ? 'Ended by the host' : g.ended ? 'Finished' + (g.mate ? ' with ' + esc(g.mate) : '')
         : g.role === 'A' && !g.mate ? 'Waiting for your partner to join'
           : 'With ' + esc(g.mate || 'your partner') + (g.ch ? ' · Chapter ' + g.ch : '') + (g.last ? ' · ' + ago(g.last) : '');
@@ -1023,7 +1046,8 @@
     });
     el.onclick = function (e) {
       var b = e.target.closest('button'); if (!b) return;
-      var a = b.getAttribute('data-a'), row = b.closest('.kp-game-row'), g = row ? findGame(row.getAttribute('data-id')) : null;
+      var a = b.getAttribute('data-a'), row = b.closest('.kp-game-row'), g = row && row.getAttribute('data-id') ? findGame(row.getAttribute('data-id')) : null;
+      var lsid = row ? row.getAttribute('data-local') : null;
       var pc = b.closest('.kp-pick-card');
       if (pc) { choose(pc.getAttribute('data-story')); return; }
       var sg = b.closest('.kp-seg');
@@ -1035,8 +1059,9 @@
       }
       var sid = b.getAttribute('data-story');
       if (a === 'close') closeAll();
+      else if (lsid && a === 'open') startLocal(lsid, false);
+      else if (lsid && a === 'remove') forgetLocal(lsid);
       else if (a === 'practice') startPractice(false);
-      else if (a === 'practice-over') confirmOver(PRACTICE.id);
       else if (a === 'practice-skip') { setPref('practice', 'skip'); renderLobby(); }
       else if (a === 'lib-play' && sid) startLocal(sid, false);
       else if (a === 'lib-over' && sid) confirmOver(sid);
@@ -1077,6 +1102,14 @@
         openLink(N().encodeLink('', d).split('#keepers=')[1]);
       }
     };
+    function forgetLocal(sid) {
+      var info = storyInfo(sid);
+      confirmSheet('Forget ' + (info ? info.title : 'this game') + '?', 'Everything you’ve done in it on this device is forgotten. You can start it again from the library.', 'Forget it', true).then(function (y) {
+        if (!y) return;
+        dropLocal(sid);
+        renderLobby();
+      });
+    }
     function confirmOver(sid) {
       var info = storyInfo(sid);
       confirmSheet('Start ' + (info ? info.title : 'it') + ' over?', 'Everything you’ve done in it on this device is forgotten.', 'Start over', true).then(function (y) { if (y) startLocal(sid, true); });
@@ -1180,7 +1213,12 @@
     L.el.innerHTML = '<div class="kp-loading">Opening the story…</div>';
     loadStory(e.s).then(function (story) {
       if (!L || L.opening !== token || L.screen !== 'game') return;
-      G = Play(e, story, opts || {});
+      try { G = Play(e, story, opts || {}); } catch (err) {
+        console.error('[keepers]', err);
+        G = null;
+        message('The story couldn’t open.', 'Your progress is kept. Reload the page to get the newest version, then try again.');
+        return;
+      }
       bgTitle(story.title);
     }, function () {
       if (L && L.opening === token) message('The story couldn’t load.', 'It needs one visit while online before it can be played offline.');
@@ -1534,7 +1572,8 @@
       msgs.forEach(function (m, mi) {
         if (animate && !quiet) effects(m);
         if (animate) voiceMsg(m, base + mi);
-        var x = msgEl(m);
+        var x = null;
+        try { x = msgEl(m); } catch (err) { console.error('[keepers] a line could not be shown', m && m.k, err); }   // one bad line never takes the story with it
         if (!x) return;
         x.el.setAttribute('data-mi', base + mi);
         if (first < 0) first = base + mi;
