@@ -52,7 +52,7 @@ IDS.forEach(function (id) {
   })();
   // shapes and portions: only the shapes the game knows, and portions only of what is eaten or drunk
   (function () {
-    var g = new E.Game(STORY, { world: DATA }), W = g.world, SHAPES = /^(open|closed|folded|unfolded|extended|collapsed|capped|unwrapped|uncoiled|unrolled|uncovered|untied)$/;
+    var g = new E.Game(STORY, { world: DATA }), W = g.world, SHAPES = /^(open|closed|folded|unfolded|extended|collapsed|capped|unwrapped|uncoiled|unwound|unrolled|uncovered|untied)$/;
     Object.keys(g.story.items).forEach(function (iid) {
       var th = W.thing(iid); if (!th || !th.o) return;
       if (th.o.forms != null) ok(String(th.o.forms).split(/\s+/).every(function (f) { return SHAPES.test(f); }), id + ': ' + iid + ' takes only shapes the game knows: ' + th.o.forms);
@@ -106,6 +106,19 @@ IDS.forEach(function (id) {
     ok(/You strike one of the matches/.test(m.text) && /w_cottage_matches_lit/.test((m.pic || []).join(' ')), id + ': a match struck for its own sake: ' + m.text);
   })();
   // shapes asked for in so many words, and food that is eaten down to its paper
+  // a spool unwound, and wound up again by either word
+  if (id === 'deadair') (function () {
+    var g = new E.Game(STORY, { world: DATA }), n = 0, W = g.world;
+    var go = function (b) { b.by = 'A'; b.n = ++n; b.t = n * 10; var f = g.log.length; g.add([b]); return g.log.slice(f); };
+    var said = function (line) { var p = g.parse('A', line); return p.ev ? go(p.ev).filter(function (m) { return m.to === 'A' && m.k === 'narr'; }) : []; };
+    var say = function (line) { return said(line).map(function (m) { return m.text; }).join(' '); };
+    go({ type: 'join', name: 'Ann' });
+    g.state.items.w_script_spare_ribbon = 'A';
+    var m = said('unwind ribbon');
+    ok(/You unwind the spare ribbon/.test(m.map(function (x) { return x.text; }).join(' ')) && /w_script_spare_ribbon_unwound/.test(m.map(function (x) { return (x.pic || []).join(' '); }).join(' ')) && W.looks(g.state, 'w_script_spare_ribbon')[0] === 'unwound', id + ': the ribbon unwinds, and looks it');
+    ok(/already unwound/.test(say('unwind ribbon')) && /You wind up the spare ribbon/.test(say('wind ribbon')) && W.looks(g.state, 'w_script_spare_ribbon').indexOf('unwound') < 0, id + ': and winds up again');
+    ok(/You unwind the spare ribbon/.test(say('open ribbon')) && /You wind up the spare ribbon/.test(say('close ribbon')), id + ': opening and closing it is the same');
+  })();
   if (id === 'beacon' || id === 'linden') (function () {
     var g = new E.Game(STORY, { world: DATA }), n = 0, W = g.world;
     var go = function (b) { b.by = 'A'; b.n = ++n; b.t = n * 10; var f = g.log.length; g.add([b]); return g.log.slice(f); };

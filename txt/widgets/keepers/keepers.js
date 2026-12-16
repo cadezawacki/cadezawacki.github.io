@@ -2864,7 +2864,7 @@
       open: ['Close it', 'close ', 'Open it', 'open '], closed: ['Open it', 'open ', 'Close it', 'close '],
       folded: ['Unfold it', 'unfold ', 'Fold it up', 'fold '], unfolded: ['Fold it up', 'fold ', 'Unfold it', 'unfold '],
       extended: ['Wind it in', 'close ', 'Draw it out', 'extend '], collapsed: ['Draw it out', 'extend ', 'Close it up', 'collapse '],
-      capped: ['Take the cap off', 'uncap ', 'Put the cap on', 'cap '], uncoiled: ['Coil it up', 'coil ', 'Uncoil it', 'uncoil '], unrolled: ['Roll it up', 'roll up ', 'Unroll it', 'unroll '],
+      capped: ['Take the cap off', 'uncap ', 'Put the cap on', 'cap '], uncoiled: ['Coil it up', 'coil ', 'Uncoil it', 'uncoil '], unwound: ['Wind it up', 'wind ', 'Unwind it', 'unwind '], unrolled: ['Roll it up', 'roll up ', 'Unroll it', 'unroll '],
       uncovered: ['Cover it', 'cover ', 'Uncover it', 'uncover '], untied: ['Tie it up', 'tie ', 'Untie it', 'untie '], unwrapped: [null, null, 'Unwrap it', 'unwrap ']
     };
     // a thing's closer looks, in its sheet: one of them, a part of it, its inside, the back of it
