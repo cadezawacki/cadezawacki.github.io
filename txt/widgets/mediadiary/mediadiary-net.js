@@ -144,6 +144,7 @@
         img: img, im: show.externals && /^tt\d+$/.test(show.externals.imdb || '') ? show.externals.imdb : '',
         rt: +(show.averageRuntime || show.runtime) || 0, ov: clip(stripHtml(show.summary), 600), src: 'TVmaze', url: str(show.url),
         span: y ? y + (show.status === 'Ended' ? (y2 && y2 !== y ? '–' + y2 : '') : '–') : '', status: str(show.status),
+        w: +show.weight || 0, ty: str(show.type),
       };
     }
     function tvSearch(json) {
@@ -345,6 +346,120 @@
         return run('iTunes', url.itSearch(q), itSearch).then(function (it) { return [wp, it]; });
       }).then(function (lists) { rep.results = mergeResults(lists); return rep; });
     }
+    // ---- bulk lookup (a pasted list) ------------------------------------------------------------
+    // Same fold as the model's: lowercase, no accents, punctuation as spaces, no leading article.
+    function fold(s) {
+      s = String(s == null ? '' : s).toLowerCase();
+      try { s = s.normalize('NFD').replace(/[̀-ͯ]/g, ''); } catch (e) {}
+      s = s.replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').trim();
+      var m = /^(.*) (the|a|an)$/.exec(s);
+      if (m) s = m[2] + ' ' + m[1];
+      return s.replace(/^(the|a|an) /, '');
+    }
+    // How well a result's name answers a typed line: 3 the same title, 2 every word of the line
+    // in the title, 1 anything the source returned; a matching year adds 2, a far-off one costs 1.
+    function matchScore(q, y, r) {
+      var a = fold(q), b = fold(r.n), sc;
+      if (!a || !b) return 0;
+      if (a === b) sc = 3;
+      else {
+        var words = b.split(' ');
+        sc = a.split(' ').every(function (w) { return words.indexOf(w) >= 0; }) ? 2 : 1;
+      }
+      if (y && r.y) sc += r.y === y ? 2 : Math.abs(r.y - y) > 1 ? -1 : 0;
+      return sc;
+    }
+    // Candidates of one kind, best first. Same-title ties: films → the most recent, shows → the
+    // most followed on TVmaze; otherwise the source's own order.
+    function rankCands(q, y, list, kind) {
+      return (list || []).map(function (r, i) { return { r: r, s: matchScore(q, y, r), i: i }; }).sort(function (a, b) {
+        if (b.s !== a.s) return b.s - a.s;
+        if (a.s >= 3 && !y) {
+          if (kind === 'm' && (b.r.y || 0) !== (a.r.y || 0)) return (b.r.y || 0) - (a.r.y || 0);
+          if (kind === 't' && (b.r.w || 0) !== (a.r.w || 0)) return (b.r.w || 0) - (a.r.w || 0);
+        }
+        return a.i - b.i;
+      }).map(function (x) { x.r._s = x.s; return x.r; });
+    }
+    // A well-followed scripted show beats a same-name film; a talk or variety show doesn't.
+    function strongShow(r) { return !!r && (r.w || 0) >= 90 && /^(scripted|animation|documentary)$/i.test(r.ty || ''); }
+    // Which kind a looked-up line is → { k, sure }. kinds: what's allowed (['m', 't'] for auto);
+    // hint: a kind from the line itself; prior: the list's usual kind, for a tie.
+    function decideKind(c, kinds, hint, prior) {
+      if (kinds.length === 1) return { k: kinds[0], sure: true };
+      if (hint && kinds.indexOf(hint) >= 0) return { k: hint, sure: true };
+      if (c.fail && c.fail.length) {
+        var okK = kinds.filter(function (k) { return c.fail.indexOf(k) < 0 && c[k] && c[k].length && c[k][0]._s >= 3; });
+        // Nothing clear from the sources that answered: the one that didn't is the likelier kind.
+        return { k: okK.length ? okK[0] : c.fail[0], sure: false };
+      }
+      var best = {};
+      kinds.forEach(function (k) { var l = c[k] || []; best[k] = l.length ? l[0]._s || 0 : 0; });
+      var order = kinds.slice().sort(function (a, b) { return best[b] - best[a]; });
+      var top = order[0], next = order[1];
+      if (best[top] > best[next]) return { k: top, sure: best[top] >= 3 || best[next] === 0 };
+      if (!best[top]) return { k: prior || kinds[0], sure: false };
+      if (kinds.indexOf('t') >= 0 && strongShow((c.t || [])[0])) return { k: 't', sure: false };
+      return { k: prior && kinds.indexOf(prior) >= 0 ? prior : kinds[0], sure: false };
+    }
+    // Wikipedia rate-limits bursts: its requests go one at a time, a beat apart, with a retry.
+    // After one fails all its retries, the rest of the list skips Wikipedia for a while instead
+    // of waiting out the same retries line after line.
+    var wikiChain = Promise.resolve(), WIKI_GAP = 300, wikiDownUntil = 0;
+    function wikiJSON(u, signal) {
+      var p = wikiChain.then(function () {
+        if (aborted(signal)) throw new Error('aborted');
+        if (Date.now() < wikiDownUntil) throw new Error('Wikipedia unavailable');
+        var tryGet = function (n) {
+          return getJSON(u, signal).catch(function (e) {
+            if (n >= 2 || aborted(signal) || !(e && (e.status === 429 || e.status >= 500 || !e.status))) throw e;
+            return new Promise(function (res) { setTimeout(res, 2000 * (n + 1)); }).then(function () { return tryGet(n + 1); });
+          });
+        };
+        return tryGet(0).catch(function (e) {
+          if (!aborted(signal)) wikiDownUntil = Date.now() + 30000;
+          throw e;
+        });
+      });
+      wikiChain = p.then(function () {}, function () {}).then(function () { return Date.now() < wikiDownUntil ? null : new Promise(function (res) { setTimeout(res, WIKI_GAP); }); });
+      return p;
+    }
+    function soft(p) { return p.then(function (x) { return x; }, function () { return null; }); }
+    // One line of a pasted list → Promise<{ m: [..], t: [..], b: [..], fail: [kinds] }> (only the
+    // kinds asked for, each ranked; fail lists the kinds whose source couldn't be reached).
+    // Never rejects unless aborted.
+    function lookup(q, y, kinds, signal) {
+      q = str(q);
+      var out = { fail: [] }, phrase = q.replace(/["“”]/g, '');
+      var put = function (k, l) { if (!l) out.fail.push(k); out[k] = l || []; };
+      var jobs = kinds.map(function (k) {
+        if (k === 't') return soft(getJSON(url.tvSearch(q), signal).then(tvSearch)).then(function (l) { put('t', l && rankCands(q, y, l, 't')); });
+        if (k === 'b') return soft(getJSON(url.olSearch(q), signal).then(olSearch)).then(function (l) { put('b', l && rankCands(q, y, l, 'b')); });
+        if (k !== 'm') return null;
+        // Films: Wikipedia; then the title as a phrase (finds "The King" among the "Lion King"s);
+        // then iTunes (TV films and recent releases Wikipedia's film search misses).
+        return soft(wikiJSON(url.wpSearch(q), signal).then(wpSearch)).then(function (wp) {
+          var l = rankCands(q, y, wp || [], 'm');
+          if (l.length && l[0]._s >= 3) return [wp, l];
+          return soft(wikiJSON(url.wpSearch('intitle:"' + phrase + '"'), signal).then(wpSearch)).then(function (ph) {
+            var all = mergeResults([ph, wp]);
+            return [wp || ph, rankCands(q, y, all, 'm')];   // [0] null: Wikipedia unreachable
+          });
+        }).then(function (two) {
+          var l = two[1];
+          if (l.length && l[0]._s >= 3) return { l: l };
+          return soft(getJSON(url.itSearch(q), signal).then(itSearch)).then(function (it) {
+            var r = rankCands(q, y, mergeResults([l, it]), 'm');
+            // Wikipedia down and iTunes no help: report it, so the line can be tried again.
+            return !two[0] && !(r.length && r[0]._s >= 2) ? { l: r, fail: true } : { l: r };
+          });
+        }).then(function (x) { out.m = x.l; if (x.fail) out.fail.push('m'); });
+      });
+      return Promise.all(jobs).then(function () {
+        if (aborted(signal)) throw new Error('aborted');
+        return out;
+      });
+    }
     // More detail for a picked result → Promise<fields to merge into the title> (never rejects on a source error).
     function details(r, signal) {
       if (!r) return Promise.resolve({});
@@ -378,6 +493,7 @@
       filmTitle: filmTitle, directorFrom: directorFrom, normGenre: normGenre, genres: genres, stripHtml: stripHtml,
       cleanIsbn: cleanIsbn, isbnOk: isbnOk, imdbUrl: imdbUrl, imdbSearchUrl: imdbSearchUrl, sourceUrl: sourceUrl, sourceName: sourceName,
       getJSON: getJSON, search: search, details: details,
+      fold: fold, matchScore: matchScore, rankCands: rankCands, strongShow: strongShow, decideKind: decideKind, lookup: lookup,
     };
   })();
 
