@@ -1287,7 +1287,10 @@
     // A bag on the shoulder (or a coat with pockets, worn) lets you carry more; what is in a bag
     // takes no hand and no pocket. A story's own things never count.
     load(S, pl) {
-      let kg = 0, L = 0, maxKg = BASE_KG, maxL = POCKET_L, hands = 0;
+      // a story can give a player a body of their own (the engine's body:hands:N and body:kg:N):
+      // a hand that won't close, or the strength of something that isn't flesh
+      const body = (S.w && S.w.body && S.w.body[pl]) || {};
+      let kg = 0, L = 0, maxKg = BASE_KG + (+body.kg || 0), maxL = POCKET_L, hands = 0;
       const held = [], pocketed = [];
       this.carried(S, pl).forEach((id) => {
         const t = this.thing(id); if (!t) return;
@@ -1297,7 +1300,7 @@
         kg += t.kg;
         if (direct && !worn) { if (t.pocket) { L += t.liters; pocketed.push(id); } else { hands += t.bulky ? 2 : 1; held.push(id); } }
       });
-      return { kg: round(kg, 2), max: maxKg, lb: round(kg * LB, 1), maxLb: Math.round(maxKg * LB), liters: round(L, 2), maxL: maxL, hands: hands, maxHands: HANDS, held: held, pocketed: pocketed, pct: round(Math.min(1, kg / maxKg), 2) };
+      return { kg: round(kg, 2), max: maxKg, lb: round(kg * LB, 1), maxLb: Math.round(maxKg * LB), liters: round(L, 2), maxL: maxL, hands: hands, maxHands: body.hands != null ? +body.hands : HANDS, held: held, pocketed: pocketed, pct: round(Math.min(1, kg / maxKg), 2) };
     }
     weightText(kg) { return weightText(kg); }
     // where a thing you have just taken went: ', in a pocket', ', in your hand', ', in both arms', or ''
@@ -1526,7 +1529,9 @@
       if (th.pocket) return L.liters + th.liters > L.maxL ? 'Your pockets are full. Put something down, or find a bag.' : null;
       const inHand = () => listText(L.held.map((id) => this.thing(id).the));
       const bag = this.bagHint(c);
+      if (th.bulky && L.maxHands < 2) return cap(th.the) + ' would take both arms, and you only have the use of one hand.';
       if (th.bulky && L.hands) return cap(th.the) + ' would take both arms, and you are holding ' + inHand() + '. Put ' + (L.held.length > 1 ? 'them' : 'it') + ' down first' + (bag ? ', or ' + bag : '') + '.';
+      if (L.maxHands === 1 && L.hands) return 'You only have the use of one hand, and it is holding ' + inHand() + '. Small things go in your pockets, but ' + th.the + ' ' + (th.many ? 'need' : 'needs') + ' a hand. Put something down first' + (bag ? ', or ' + bag : '') + '.';
       if (L.hands + 1 > L.maxHands) return 'Your hands are full: you are holding ' + inHand() + '. Small things go in your pockets, but ' + th.the + ' ' + (th.many ? 'need' : 'needs') + ' a hand. Put something down first' + (bag ? ', or ' + bag : '') + '.';
       return null;
     }
@@ -1822,7 +1827,7 @@
       if (!mine.length) return 'Your pockets are empty.';
       const nm = (id) => { const it = st.items[id], t = this.thing(id), base = it.proper || it.bare ? it.name : (it.article || (/^[aeiou]/i.test(it.name) ? 'an' : 'a')) + ' ' + it.name; const inn = t && t.holds && t.isOpen(S) ? this.inside(S, id) : []; return base + (t && t.state(S, 'worn') === c.me ? ' (worn)' : '') + (inn.length ? ' (holding ' + listText(inn.map((x) => this.thing(x).a)) + ')' : ''); };
       const L = this.load(S, c.me);
-      const hands = L.held.length ? ' In your hands: ' + listText(L.held.map((id) => this.thing(id).the)) + (L.hands >= L.maxHands ? ', so they are full' : '') + '.' : '';
+      const hands = L.held.length ? (L.maxHands === 1 ? ' In your one good hand: ' + listText(L.held.map((id) => this.thing(id).the)) + '.' : ' In your hands: ' + listText(L.held.map((id) => this.thing(id).the)) + (L.hands >= L.maxHands ? ', so they are full' : '') + '.') : '';
       return 'You’re carrying ' + listText(mine.map(nm)) + '.' + (L.kg > 0.05 ? ' About ' + this.weightText(L.kg) + ' of it is extra weight; you could manage ' + this.weightText(L.max) + '.' : '') + hands;
     }
     scoreText(c) {
