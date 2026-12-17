@@ -1425,12 +1425,6 @@ The lens is in your hands, as heavy as a sleeping cat.
 === 1iq9elx0gwbgrn narrator
 [quiet, observant] Isabeau Lark glances at the gray kid gloves. Them mean nothing here.
 
-=== 1lj3whv1u4zcq7 narrator
-[calm, gently wry] Through the diamond lens: the weave, and one pulled thread.
-
-=== 0551d360g7iefq narrator
-[soft, curious, close] Through the diamond lens: pores, creases, and the ghost of a stitch line.
-
 === 0dii9fq1xuemlk narrator
 [soft, curious, close] A gentleman’s black umbrella with a silver knob, left in the stand by the door. The knob is engraved A.C.
 
@@ -1703,3 +1697,718 @@ The lens is in your hands, as heavy as a sleeping cat.
 
 === 0jtlsiw0wco1le narrator
 [calm, gently wry] The air in here is still. It smells of nothing.
+
+# what anybody says when things change hands (keepers-world.js: PHRASES)
+=== 03knju00nkwdmw dimity
+[kindly] Careful, that’s heavier than it looks.
+
+=== 0zoy0v40e69dhk dimity
+[kindly] Mind your back with that one.
+
+=== 01l7yzq0w939km dimity
+[anxious] Mind you don’t drop that.
+
+=== 1u4o24i0gh67xk dimity
+[admiring] Oh, I’ve always liked that one.
+
+=== 08ts6q01hxw0x8 dimity
+[indignant] I’ll have that back, thank you.
+
+=== 1nvhrse1xtfhno dimity
+[indignant] Excuse me. That’s mine.
+
+=== 0dy0bqm10bwy2a dimity
+[protective] Hey! That’s not yours.
+
+=== 196hbcu1qfi9hg dimity
+[protective] Leave that be, please.
+
+=== 17la11001s1tfw dimity
+[firm] I’d leave that where it was, if I were you.
+
+=== 18o8vx41x6eiry dimity
+[firm] That stays here, please.
+
+=== 1vtu1wk0zxtkp8 dimity
+[friendly] Mind you bring that back.
+
+=== 0vid7qn0zphvyp dimity
+[friendly] Go on, you can borrow it.
+
+=== 1qjzi6a05wd80y dimity
+[chuckling] Go on, then. I didn’t see a thing.
+
+=== 0gusnbo01phspc dimity
+[distracted] Well, would you look at that.
+
+=== 0k3ha00043xdg8 dimity
+[distracted] Oh! Now that is something.
+
+=== 0im35kp1ckbwj3 dimity
+[chatty] Oh, don’t get me started.
+
+=== 0g6pjvb0pfcx5n dimity
+[chatty] Now that’s a subject.
+
+=== 0huck1g1aek4gu dimity
+[laughing] Ha! That’s a good one.
+
+=== 075lnd308hx62l dimity
+[laughing] Oh, stop it.
+
+=== 1xbs6uf0ky77f1 dimity
+[flattered] Flattery will get you everywhere.
+
+=== 0q2u8hx1ezejql dimity
+[dry] Nice try.
+
+=== 1ats9s60mx2986 dimity
+[dry] I’m not that easily distracted.
+
+=== 15cajil03mobur dimity
+[warm] Go on, it’s yours.
+
+=== 0eenhb10hjh7zj dimity
+[warm] Of course. Take it.
+
+=== 04o27mq0hpeiua dimity
+[firm] I’m afraid not.
+
+=== 1jrtgqo10lkmea dimity
+[firm] No. I’d rather keep that.
+
+=== 0nlqa1y1k4i9gi dimity
+[apologetic] That’s not mine to give away.
+
+=== 0lgc42v1l3y8dx dimity
+[shrugging] Help yourself, I suppose.
+
+=== 0tq1o1u1j69qno dimity
+[adamant] I couldn’t part with that.
+
+=== 09ljd0i0o53kyu dimity
+[pleased] You’ve got yourself a deal.
+
+=== 12o6gfj0hh4e67 dimity
+[pleased] Deal.
+
+=== 14qs23w0j26p0e dimity
+[flat] I don’t think so.
+
+=== 0b0sns218v7b26 dimity
+[flat] No deal.
+
+=== 0321bkr0x3m8jx dimity
+[generous] Keep yours. Take it, it’s free.
+
+=== 1nj8ubd147i8qx dimity
+[bargaining] You’ll have to do better than that.
+
+=== 1civ86o0xcrlvy dimity
+[bargaining] I’ll need something more than that.
+
+=== 1idjo0b10sbui7 dimity
+[kindly] I couldn’t take that from you.
+
+=== 18d0ya90r667lf dimity
+[unsure] No idea, I’m afraid.
+
+=== 1kyrawt1bar4o5 dimity
+[casual] Nobody’s, as far as I know.
+
+=== 1mm56ot1n0z79p dimity
+[matter-of-fact] That’s mine, as it happens.
+
+=== 1p07ski1y9x4h2 dimity
+[suspicious] Why do you want to know?
+
+=== 01g43in0ugpv8r pim
+[kindly] Oh boy, need any help with that?
+
+=== 07gkw7e14waizc pim
+[kindly] Careful, that’s heavier than it looks.
+
+=== 0cyret202zjg1u pim
+[anxious] Careful with that.
+
+=== 1cthgyz1gyc0jz pim
+[admiring] Now that’s a fine thing.
+
+=== 1k1550c1tv6oc4 pim
+[indignant] Excuse me. That’s mine.
+
+=== 05by2sm0s0jwvw pim
+[indignant] I’ll have that back, thank you.
+
+=== 0qawfuw161jcwk pim
+[protective] Leave that be, please.
+
+=== 1jlo9x807vqi1u pim
+[protective] Hey! That’s not yours.
+
+=== 04mtntu0dzs9ng pim
+[firm] I’d leave that where it was, if I were you.
+
+=== 1hsdyom0t8wz6m pim
+[firm] That stays here, please.
+
+=== 00dyeit06xtpq9 pim
+[friendly] Go on, you can borrow it.
+
+=== 1i65y420gilz18 pim
+[friendly] Mind you bring that back.
+
+=== 15jy1kg08b5tgy pim
+[chuckling] Go on, then. I didn’t see a thing.
+
+=== 0sdsoz61o1wpvk pim
+[distracted] Well, would you look at that.
+
+=== 1tayd821qulqdk pim
+[distracted] Oh! Now that is something.
+
+=== 1xi9sbf11t9khr pim
+[chatty] Oh, don’t get me started.
+
+=== 1d14dar0q8roal pim
+[chatty] Is that so?
+
+=== 14zo9ze0iw35la pim
+[laughing] Ha! That’s a good one.
+
+=== 1j5da3t1dybgq5 pim
+[laughing] Oh, stop it.
+
+=== 03dtjyw1ti80kg pim
+[flattered] Oh, go on with you.
+
+=== 0hjcenc0dyfx5y pim
+[dry] I’m not that easily distracted.
+
+=== 1dut3az037ajul pim
+[dry] Nice try.
+
+=== 1lxfj2r109xndf pim
+[warm] Go on, it’s yours.
+
+=== 1ygpm9j1fylwe7 pim
+[warm] Of course. Take it.
+
+=== 0jvojde1m6c7hu pim
+[firm] No. I’d rather keep that.
+
+=== 1n4cxct0mazmad pim
+[firm] Not a chance.
+
+=== 1hwh6gw1pukzqq pim
+[apologetic] That’s not mine to give away.
+
+=== 0qmpfcd1koksit pim
+[shrugging] Help yourself, I suppose.
+
+=== 0pt41vl0jnaorp pim
+[adamant] I’d never part with that. Never.
+
+=== 042obix04is3zj pim
+[pleased] Deal.
+
+=== 1963ho4136clfa pim
+[pleased] You’ve got yourself a deal.
+
+=== 1ovpnla152y8i6 pim
+[flat] I don’t think so.
+
+=== 040o1qo1kbzk8e pim
+[flat] No deal.
+
+=== 004v3nt0mruct9 pim
+[generous] Keep yours. Take it, it’s free.
+
+=== 1nhdkiv157u9nd pim
+[bargaining] You’ll have to do better than that.
+
+=== 1b553fm1wf7f32 pim
+[bargaining] I’ll need something more than that.
+
+=== 1q4yt350jw21mn pim
+[kindly] I couldn’t take that from you.
+
+=== 1yg4db80atuw96 pim
+[unsure] I couldn’t tell you.
+
+=== 158f7s302c3e2d pim
+[casual] Nobody’s, as far as I know.
+
+=== 12is4x7000a0wt pim
+[matter-of-fact] That’s mine, as it happens.
+
+=== 0sxzh3k17a4ad2 pim
+[suspicious] Why do you want to know?
+
+=== 18i5dq614slymw tolley
+[kindly] Oh boy, need any help with that?
+
+=== 0cldyih19iss97 tolley
+[kindly] Mind your back with that one.
+
+=== 0k9jqml0anfi8z tolley
+[anxious] Easy, now. That’s not cheap.
+
+=== 0jdw4ia06d5pq4 tolley
+[admiring] Now that’s a fine thing.
+
+=== 1ufiecj1rkeu3r tolley
+[indignant] Excuse me. That’s mine.
+
+=== 0wsom250mnkyr3 tolley
+[indignant] I’ll have that back, thank you.
+
+=== 13vl8nw0uhda1w tolley
+[protective] That’s not yours to take.
+
+=== 05eql890c9jac1 tolley
+[protective] Hey! That’s not yours.
+
+=== 04szr09101mdn3 tolley
+[firm] I’d leave that where it was, if I were you.
+
+=== 0znpo631sa7ncd tolley
+[firm] That stays here, please.
+
+=== 1d8zhtz0ejdjrj tolley
+[friendly] Bring it back when you’re done.
+
+=== 1ay7aka08nbyfm tolley
+[friendly] Go on, you can borrow it.
+
+=== 0gaq3va17dxmvy tolley
+[chuckling] Ha! Bold as brass.
+
+=== 1c6wlmn1wh501n tolley
+[distracted] Oh! Now that is something.
+
+=== 1k299820e6wqia tolley
+[distracted] Hm? What’s that?
+
+=== 10jappo0i21mlo tolley
+[chatty] Oh, don’t get me started.
+
+=== 15rv7pc1gjr9ta tolley
+[chatty] Is that so?
+
+=== 12dwyzz1fd0p31 tolley
+[laughing] Ha! That’s a good one.
+
+=== 0jxuwt00cjh15q tolley
+[laughing] Oh, stop it.
+
+=== 06xnxzu13hxw7i tolley
+[flattered] Flattery will get you everywhere.
+
+=== 0iwfq6v1vfdb3p tolley
+[dry] I’m not that easily distracted.
+
+=== 015blz40jzo0q6 tolley
+[dry] Nice try.
+
+=== 0mwfspi0z2jjog tolley
+[warm] Go on, it’s yours.
+
+=== 1m6l68q1em13gm tolley
+[warm] I suppose so. Go on, then.
+
+=== 1f03drd0crpz6p tolley
+[firm] No. I’d rather keep that.
+
+=== 0crtxhn0z9aun5 tolley
+[firm] I’m afraid not.
+
+=== 1j03a1f0zsbvc1 tolley
+[apologetic] That’s not mine to give away.
+
+=== 031odoo1jdh23k tolley
+[shrugging] It’s nothing to do with me.
+
+=== 0627wns0eqvdqu tolley
+[adamant] I’d never part with that. Never.
+
+=== 1xgmaji0ff3wfw tolley
+[pleased] Deal.
+
+=== 1t2vun304z7pyd tolley
+[pleased] You’ve got yourself a deal.
+
+=== 0bz782l1pxwrod tolley
+[flat] I don’t think so.
+
+=== 009q1n90kap2l9 tolley
+[flat] No deal.
+
+=== 06tgyhe1fi0y32 tolley
+[generous] Keep yours. Take it, it’s free.
+
+=== 0uedpfx1tq58nh tolley
+[bargaining] I’ll need something more than that.
+
+=== 1ha5mc412hale2 tolley
+[bargaining] You’ll have to do better than that.
+
+=== 1dlol5s14lbzt8 tolley
+[kindly] I couldn’t take that from you.
+
+=== 1ocf5361bss21c tolley
+[unsure] No idea, I’m afraid.
+
+=== 1ydm9vc134k6qu tolley
+[casual] Nobody’s, as far as I know.
+
+=== 11k8jks15qp6q6 tolley
+[matter-of-fact] That’s mine, as it happens.
+
+=== 0f4rlk91pixj45 tolley
+[suspicious] Why do you want to know?
+
+=== 160l1hv115zd9h tolley
+[helpful] That’s our Pim’s.
+
+=== 1m9040r1gl18r1 isabeau
+[kindly] Need a hand with that?
+
+=== 1fe2w0k0m0m5no isabeau
+[kindly] Careful, that’s heavier than it looks.
+
+=== 1ce03mq1kggyai isabeau
+[anxious] Mind you don’t drop that.
+
+=== 19hagzq00zd1hg isabeau
+[admiring] Oh, I’ve always liked that one.
+
+=== 1uydpvi10teujo isabeau
+[indignant] Hey, that’s mine!
+
+=== 1qez2yy1u9sv60 isabeau
+[indignant] Excuse me. That’s mine.
+
+=== 1e0dh210uzeadn isabeau
+[protective] That’s not yours to take.
+
+=== 121w13m0c2hiaw isabeau
+[protective] Leave that be, please.
+
+=== 0su56ah0n1nj1z isabeau
+[firm] Put that back, would you?
+
+=== 0cf7euk1cm8leq isabeau
+[firm] That stays here, please.
+
+=== 1vmuu280w3lz8g isabeau
+[friendly] Mind you bring that back.
+
+=== 0u1rlgz16cjav1 isabeau
+[friendly] Go on, you can borrow it.
+
+=== 0q0myl20yo7f52 isabeau
+[chuckling] Cheeky.
+
+=== 1avwch41ki41q4 isabeau
+[distracted] Well, would you look at that.
+
+=== 0clcv5t0yjs8n1 isabeau
+[distracted] Hm? What’s that?
+
+=== 0xe948r0jdrjuf isabeau
+[chatty] Now that’s a subject.
+
+=== 1x2yct11m6pdtv isabeau
+[chatty] Oh, don’t get me started.
+
+=== 0h4qi6j1hagq8h isabeau
+[laughing] Oh, stop it.
+
+=== 0isq0p40lz2goi isabeau
+[laughing] Ha! That’s a good one.
+
+=== 1b5n3kj0nie0kh isabeau
+[flattered] Flattery will get you everywhere.
+
+=== 0w9ok0y0zu7oyi isabeau
+[dry] I’m not that easily distracted.
+
+=== 13wbmqp1m7esg1 isabeau
+[dry] Nice try.
+
+=== 1iwh3110knutc9 isabeau
+[warm] I suppose so. Go on, then.
+
+=== 12i5tt51815dhf isabeau
+[warm] Of course. Take it.
+
+=== 1o8jdms0yxcc5q isabeau
+[firm] No. I’d rather keep that.
+
+=== 1gwxljq02mb5xq isabeau
+[firm] I’m afraid not.
+
+=== 09jtvt61a224i6 isabeau
+[apologetic] That’s not mine to give away.
+
+=== 0ztwd7n0j83jo9 isabeau
+[shrugging] Help yourself, I suppose.
+
+=== 0pefk860h3ilp4 isabeau
+[adamant] I couldn’t part with that.
+
+=== 1wgwnyj07tb4yb isabeau
+[pleased] Deal.
+
+=== 0a2jve60llitl6 isabeau
+[pleased] You’ve got yourself a deal.
+
+=== 0t5vfx417i8ueq isabeau
+[flat] I don’t think so.
+
+=== 0062mti1isn9xu isabeau
+[flat] No deal.
+
+=== 0i42bdz17gb6jl isabeau
+[generous] Keep yours. Take it, it’s free.
+
+=== 1k4cjvw02pf3ky isabeau
+[bargaining] I’ll need something more than that.
+
+=== 0h36mel1ywqqed isabeau
+[bargaining] You’ll have to do better than that.
+
+=== 05e2jnj1xy70w3 isabeau
+[kindly] I couldn’t take that from you.
+
+=== 1dm9vgd0iethlr isabeau
+[unsure] No idea, I’m afraid.
+
+=== 1k3x6op0wpjoy1 isabeau
+[casual] Nobody’s, as far as I know.
+
+=== 0xi2ax50ag45pd isabeau
+[matter-of-fact] That’s mine, as it happens.
+
+=== 0vze1l21a1j03u isabeau
+[suspicious] Why do you want to know?
+
+=== 027fy1p01jeuuh cottle
+[kindly] Careful, that’s heavier than it looks.
+
+=== 0uyihsa0qi19fk cottle
+[kindly] Need a hand with that?
+
+=== 03z5bip1837rcn cottle
+[anxious] Mind you don’t drop that.
+
+=== 0480a3s1k43z26 cottle
+[admiring] Now that’s a fine thing.
+
+=== 0kfofab0dofsod cottle
+[indignant] I’ll have that back, thank you.
+
+=== 1wsjatt0683p7p cottle
+[indignant] Excuse me. That’s mine.
+
+=== 0vxyo071yg285v cottle
+[protective] Hey! That’s not yours.
+
+=== 1r6a0qr1i1z6at cottle
+[protective] Leave that be, please.
+
+=== 1yv0eny1wlqc2i cottle
+[firm] Put that back, would you?
+
+=== 1bk0f7310gsjv1 cottle
+[firm] I’d leave that where it was, if I were you.
+
+=== 1jbx6jk0rr64uo cottle
+[friendly] Go on, you can borrow it.
+
+=== 1a18ocd1tzjwel cottle
+[friendly] Bring it back when you’re done.
+
+=== 1rbr6b312gouyr cottle
+[chuckling] Go on, then. I didn’t see a thing.
+
+=== 02r8etz15tqhw1 cottle
+[distracted] Well, would you look at that.
+
+=== 1arc3g11q8jgah cottle
+[distracted] Oh! Now that is something.
+
+=== 0zxae9i05hui3y cottle
+[chatty] Oh, don’t get me started.
+
+=== 0f79fmw18j7y1m cottle
+[chatty] Now that’s a subject.
+
+=== 1s1h9861230xuk cottle
+[laughing] Oh, stop it.
+
+=== 11y5eth09i0ksf cottle
+[laughing] Ha! That’s a good one.
+
+=== 07ivelc1w2a8cs cottle
+[flattered] Flattery will get you everywhere.
+
+=== 11ahkb2050417w cottle
+[dry] Nice try.
+
+=== 1a0fnbl0g4czqv cottle
+[dry] I’m not that easily distracted.
+
+=== 1pqpihg1kkotnm cottle
+[warm] Go on, it’s yours.
+
+=== 176yc6k15ppz7o cottle
+[warm] I suppose so. Go on, then.
+
+=== 0d3imcc1e8lpj8 cottle
+[firm] Not a chance.
+
+=== 1ktplk300wq5wj cottle
+[firm] No. I’d rather keep that.
+
+=== 1mqzkp91c9t4ah cottle
+[apologetic] It’s not mine to give.
+
+=== 0y990ts1icujw4 cottle
+[shrugging] Help yourself, I suppose.
+
+=== 1n1silz0co853p cottle
+[adamant] I couldn’t part with that.
+
+=== 1mw0s7c0luq4ce cottle
+[pleased] Deal.
+
+=== 1xe22vd0skpg2v cottle
+[pleased] You’ve got yourself a deal.
+
+=== 0v1cfan05ss07z cottle
+[flat] I don’t think so.
+
+=== 1evtr7v1io5wkf cottle
+[flat] No deal.
+
+=== 0vsvba5007ei21 cottle
+[generous] No need. Just take it.
+
+=== 1bpqpwv11wr5vz cottle
+[bargaining] I’ll need something more than that.
+
+=== 0vibh1m1pjhgeg cottle
+[bargaining] You’ll have to do better than that.
+
+=== 1pf0c5q0l2g2xa cottle
+[kindly] I couldn’t take that from you.
+
+=== 04555671xipm7v cottle
+[unsure] I couldn’t tell you.
+
+=== 0we4lfy1lydkpw cottle
+[casual] Nobody’s, as far as I know.
+
+=== 0570goq17muslo cottle
+[matter-of-fact] That’s mine, as it happens.
+
+=== 1r30sqv1d33ccn cottle
+[suspicious] Why do you want to know?
+
+=== 0yckqzy0ej88nu butler
+[kindly] SHALL I CARRY THAT FOR YOU, SIR OR MADAM?
+
+=== 18muz4l0u6yj11 butler
+[anxious] PLEASE HANDLE THAT WITH CARE.
+
+=== 008zsbf1ab0u5b butler
+[admiring] A FINE ITEM.
+
+=== 1pcq1v307mnudv butler
+[indignant] THAT IS MINE.
+
+=== 1hjd8sh1tgf7er butler
+[protective] THAT IS THE PROPERTY OF SIR AMBROSE COTTLE.
+
+=== 0ocd5791hb4zbt butler
+[firm] PLEASE RETURN THAT ITEM TO ITS PLACE.
+
+=== 0f9178x15zwdvp butler
+[friendly] PLEASE RETURN IT WHEN YOU ARE FINISHED.
+
+=== 1lciwh80tyf24m butler
+[chuckling] HA. HA. HA.
+
+=== 1qoqokt0nqsrsp butler
+[distracted] HOW INTERESTING. HOW VERY INTERESTING.
+
+=== 0prd3e602jf9he butler
+[chatty] PLEASE CONTINUE. I AM LISTENING.
+
+=== 0gi96so0kaif5i butler
+[laughing] HA. HA. HA. A VERY GOOD ONE.
+
+=== 14brlt50o81biz butler
+[flattered] YOU ARE TOO KIND, SIR OR MADAM.
+
+=== 1c5vtaz0ittfpn butler
+[dry] I NEVER TIRE, AND I NEVER LOOK AWAY.
+
+=== 0n6sfpl022hh1d butler
+[warm] CERTAINLY, SIR OR MADAM.
+
+=== 0n2kqkt13qb8kz butler
+[firm] I AM AFRAID I CANNOT ALLOW THAT.
+
+=== 119vj2s0i5msxs butler
+[apologetic] THAT IS NOT MINE TO GIVE.
+
+=== 05t7fix18p9uo5 butler
+[shrugging] THAT IS NOT MY CONCERN.
+
+=== 1jv1mg90ol0bnp butler
+[adamant] NEVER.
+
+=== 0i4dkf10fo9iyn butler
+[pleased] AGREED.
+
+=== 1wd3kpr1tsgbcl butler
+[flat] I MUST DECLINE.
+
+=== 0uwvbr40ze4qee butler
+[generous] PLEASE TAKE IT. THERE IS NO CHARGE.
+
+=== 0hj38ib14jl7q9 butler
+[bargaining] THAT IS INSUFFICIENT.
+
+=== 0zrhl1801bnipi butler
+[kindly] I CANNOT ACCEPT THAT.
+
+=== 1gsozp71snwjt1 butler
+[unsure] I DO NOT KNOW.
+
+=== 1u6mj8u12v29hi butler
+[casual] IT BELONGS TO NOBODY.
+
+=== 03ygdeb0c32czr butler
+[matter-of-fact] IT IS MINE.
+
+=== 16frsyh1m351ih butler
+[suspicious] WHY DO YOU ASK?
+
+=== 18hqr8x05idouj butler
+[helpful] THAT BELONGS TO SIR AMBROSE COTTLE.
+
+=== 04rk7mv1i299h3 butler
+[helpful] THAT BELONGS TO PIM.
+
+=== 1tfmrwj16rwnmz narrator
+[calm] On the wall hangs a photograph.
+
+=== 0udvxzf0hhg3op narrator
+[calm] Mrs. Dimity is in a mood to talk. You could ask about easter, too.
+
+=== 169f7k41hrne3g narrator
+[calm] A pigeon watches you from somewhere nearby.

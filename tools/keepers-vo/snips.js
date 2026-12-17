@@ -88,6 +88,16 @@ function explore(id) {
     });
     // what can be carried, carried a little way: put down here and there, looked at again
     things.filter(function (t) { return t.take; }).slice(0, 4).forEach(function (t) { said('take ' + nm(t)); said('examine ' + nm(t)); });
+    // the people here, and what passes between you and them over things: distracting, asking whose
+    // a thing is, asking for it, trading for it
+    ((a && a.people) || []).forEach(function (who) {
+      var w = String(who).toLowerCase();
+      ['a joke', 'the weather', 'a compliment', 'some gossip', 'a story', 'a song'].forEach(function (x) { said('distract ' + w + ' with ' + x); });
+      things.filter(function (t) { return t.take; }).slice(0, 2).forEach(function (t) { said('distract ' + w + ' with ' + nm(t)); });
+      things.slice(0, 6).forEach(function (t) { said('who owns ' + nm(t)); said('ask ' + w + ' for ' + nm(t)); });
+      var m0 = mine()[0];
+      if (m0) things.slice(0, 4).forEach(function (t) { said('trade ' + String(g.story.items[m0].name).toLowerCase() + ' for ' + nm(t) + ' with ' + w); });
+    });
     var m = mine();
     if (m[0]) { said('drop ' + String(g.story.items[m[0]].name).toLowerCase()); said('look'); }
     if (m[1]) { said('drop ' + String(g.story.items[m[1]].name).toLowerCase()); said('look'); }

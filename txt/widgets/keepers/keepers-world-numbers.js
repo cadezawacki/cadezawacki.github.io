@@ -387,6 +387,15 @@
     },
 
     // ------------------------------------------------------------------ people
+    // what they are like with things, for taking, asking and trading (keepers-world.js: Person)
+    traits: {
+      halvard: { hobbies: 'mending nets; reading the sky before anyone else can', vices: 'black pipe tobacco', favorites: 'rope fish', kin: { tova: 'his daughter' }, notice: 0.7 },
+      tova: { hobbies: 'drawing with her crayons; collecting shells and glass', vices: 'staying up past her bedtime', favorites: 'toy shell', kin: { halvard: 'her father' }, calls: { halvard: 'Papa' }, notice: 0.9, generous: 1 },
+      dagny: { hobbies: 'knitting; her gramophone records; watching for ships', vices: 'tea stewed black', favorites: 'tea keepsake', notice: 0.8, generous: 1 },
+      eskil: { hobbies: 'reading; lighting candles for the lost', vices: 'ginger biscuits, more than is decent', favorites: 'book candle', notice: 0.6, theft: 'laughs', generous: 2 },
+      edda: { hobbies: 'barometers; keeping the weather log to the minute', vices: 'coffee, too strong and too late', favorites: 'tool coffee', notice: 0.85, theft: 'fierce', generous: -1 },
+      rune: { hobbies: 'the wireless; puzzles in the margins', vices: 'roll-ups, one after another', favorites: 'paper tobacco', notice: 0.5 }
+    },
     people: {
       halvard: {
         role: 'the fisherman',

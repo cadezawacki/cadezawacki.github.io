@@ -262,7 +262,7 @@
           kettle: { is: 'kettle', name: 'little kettle', also: 'kettle', owner: 'gus',
             desc: 'Gus’s own little kettle, on a gas ring of his own. He says Mabel’s tea is too strong for a working man, and makes his own, which is stronger.',
             feel: 'still warm' },
-          mug: { is: 'mug', name: 'mug', also: 'okayest mug', owner: 'gus',
+          mug: { is: 'mug', name: 'mug', also: 'okayest mug', owner: 'gus', dear: true,
             desc: 'A big mug with WORLD’S OKAYEST PORTER on it, a present from Mabel, which Gus pretends to find insulting and has used every night for eleven years.',
             text: 'WORLD’S OKAYEST PORTER.' },
           ledger: { is: 'ledger', name: 'ledger', also: 'porter’s ledger, visitors book', owner: 'gus',
@@ -308,6 +308,14 @@
             desc: 'Sand-colored dog hair, on the floor, [[chair|on the chair, ]][[coat|on the coat, ]]faintly on the ceiling. It is not clear how.' }
         }
       }
+    },
+    // what they are like with things, for taking, asking and trading (keepers-world.js: Person)
+    traits: {
+      mabel: { hobbies: 'the crossword, in green ink; baking; the dance band on the radio', vices: 'one more peppermint than she should', favorites: 'keepsake ink', notice: 0.85, generous: 1,
+        say: { heavy: 'Mind your back with that, dear.', mine: 'That’s mine, dear, and you know it.', yes: 'Of course, dear. Take it.', lend: 'Bring it back when you’re done, dear.' } },
+      gus: { hobbies: 'writing down the weather; the crossword; trams', vices: 'toffees at three in the morning', favorites: 'candy hat', kin: { biscuit: 'his dog' }, notice: 0.8, generous: 1,
+        say: { heavy: 'Oh boy, need any help with that?' } },
+      biscuit: { beast: true, hobbies: 'supper, and everybody else’s supper', vices: 'anything left on a plate', favorites: 'food cheese', kin: { gus: 'his person' }, notice: 0.4 }
     },
     people: {
       mabel: {

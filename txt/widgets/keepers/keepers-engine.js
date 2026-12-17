@@ -161,7 +161,7 @@
   // Verbs that never touch the world (free in turn mode; not shown to the partner).
   var FREE = { look: 1, examine: 1, read: 1, inventory: 1, hands: 1, help: 1, hint: 1, map: 1, plan: 1, board: 1, journal: 1, exits: 1, listen: 1, smell: 1, watch: 1, ask: 1, talk: 1, bye: 1, wait: 1,
     jump: 1, dance: 1, clap: 1, laugh: 1, cry: 1, swim: 1, pray: 1, think: 1, smile: 1, nod: 1,
-    weigh: 1, measure: 1, material: 1, find: 1, weather: 1, time: 1, score: 1, egg: 1, point: 1 };
+    weigh: 1, measure: 1, material: 1, find: 1, weather: 1, time: 1, score: 1, egg: 1, point: 1, whose: 1 };
   var PREPS = ['to', 'with', 'on', 'onto', 'in', 'into', 'about', 'at', 'from', 'under', 'using', 'through', 'against', 'behind', 'for', 'over'];
   var ARTICLES = { the: 1, a: 1, an: 1, some: 1, my: 1, your: 1, this: 1, that: 1, these: 1, those: 1, his: 1, her: 1, their: 1, its: 1, our: 1 };
 
@@ -1937,6 +1937,7 @@
     while (ws0.length > 1 && PREPS.indexOf(ws0[0]) >= 0) ws0.shift();
     if (!ws0.length) return { none: true };
     var cands = scope(S, st, pl, ctx, withClues), best = [], bestScore = 0;
+    var selfSaid = /\b(my|me|myself|yourself|self|own|your)\b/.test(String(phrase).toLowerCase());
     cands.forEach(function (c) {
       var score = 0;
       c.exact = false;
@@ -1959,6 +1960,8 @@
       if (score && c.far) score -= 5;
       // the story's own things come first and the room itself last; but what is in your hand is what you eat, wear or hand over
       if (score && c.w && !(prefer && prefer.held && prefer(c))) score -= c.w > 1 ? 9 : 6;
+      // yourself answers to "coat" and "hands" only when nothing else here does, unless you say "my"
+      if (score && c.id === 'w__me' && !selfSaid) score -= 60;
       if (score > bestScore) { bestScore = score; best = [c]; } else if (score && score === bestScore) best.push(c);
     });
     if (!best.length) return { none: true };
@@ -2026,7 +2029,6 @@
     [/^(?:blow|put|snuff|stamp)\s+(.+?)\s+out$/, 'extinguish $1'],
     [/^(?:take|get|pull|fetch|lift)\s+(.+?)\s+(?:out of|from inside|out from)\s+(.+)$/, 'take $1 from $2'],
     [/^(?:take|get|have|want)\s+(.+?)\s+back(?:\s+from\s+.+)?$/, 'take $1'],
-    [/^ask\s+for\s+(.+?)(?:\s+back)?$/, 'take $1'],
     [/^(?:look|peer|peek|gaze|stare)\s+out(?:side)?(?:\s+(?:of|through|at))?\s+(.+)$/, 'look through $1'],
     [/^(?:wait|rest)\s+(?:a|for a)\s+(?:moment|minute|while|bit|second)$/, 'wait']
   ];
@@ -2090,12 +2092,43 @@
 
   // What was typed becomes an event to send: { ev } — or { ui }, or { error, options }. Several commands
   // at once come back as the first, with the rest (as text) in `then`; a slip put right is in `fixed`.
+  // DISTRACT, ASK … FOR, WHO OWNS and TRADE: what each says, in words, before anything is looked up
+  //   distract gus with the ball (and) take the ledger · distract gus the ball take the ledger · distract with the ball
+  //   ask gus for the mug · can I have the mug · ask gus who owns the mug · who owns the mug · whose mug is this
+  //   trade with gus the toffees for the mug · trade the toffees for the mug with gus · trade the toffees for the mug
+  var TAKE_W = '(?:take|grab|steal|pocket|swipe|nab|pinch|snatch|pick up|lift|get)';
+  function dealText(t) {
+    var m, x = String(t).replace(/\s*(?:->|→|=>)\s*/g, ' ').replace(/[?]+$/, '').replace(/\s+/g, ' ').trim(), who = '', q = x, z = null;
+    if ((m = x.match(/^(?:ask|asking)\s+(.+?)\s+((?:who|whose)\b.*)$/))) { who = m[1]; q = m[2]; }
+    if ((m = q.match(/^who\s+owns\s+(.+)$/)) || (m = q.match(/^whose\s+is\s+(.+)$/)) || (m = q.match(/^whose\s+(.+?)\s+(?:is|are)(?:\s+(?:this|that|it|these|those|they))?$/)) ||
+      (m = q.match(/^who\s+(?:does|do)\s+(.+?)\s+belong\s+to$/)) || (m = q.match(/^who\s+(.+?)\s+belongs?\s+to$/)) || (m = q.match(/^who\s+is\s+the\s+owner\s+of\s+(.+)$/)) || (m = q.match(/^whose\s+(.+)$/))) z = m[1];
+    if (z) return { v: 'whose', who: who, what: z };
+    if (who) return null;
+    if ((m = x.match(/^(?:distract|divert)\s+(.+)$/))) {
+      var head = m[1], take = '', tm = head.match(new RegExp('^(.*?)\\s*,?\\s*(?:\\b(?:and|then|while|so)\\s+)*\\b' + TAKE_W + '\\s+(.+)$'));
+      if (tm && tm[1]) { head = tm[1]; take = tm[2]; }
+      return { v: 'distract', head: head, take: take };
+    }
+    if ((m = x.match(/^(?:ask|beg)\s+(?:(.+?)\s+)?for\s+(.+?)(?:\s+back)?(?:,?\s+please)?$/))) return { v: 'askfor', who: m[1] || '', what: m[2] };
+    if ((m = x.match(/^(?:ask\s+(.+?)\s+(?:if|whether)\s+i\s+(?:can|could|may|might)|(?:can|could|may)\s+i)\s+(?:have|borrow|take)\s+(.+?)(?:,?\s+please)?$/))) return { v: 'askfor', who: m[1] || '', what: m[2] };
+    if ((m = x.match(/^(?:trade|swap|swop|exchange|barter)\b\s*(.*)$/))) {
+      var r = m[1];
+      if ((m = r.match(/^with\s+(.+?)\s+for\s+(.+)$/))) return { v: 'trade', pair: m[1], want: m[2] };
+      if ((m = r.match(/^(.+?)\s+for\s+(.+?)\s+with\s+(.+)$/))) return { v: 'trade', mine: m[1], want: m[2], who: m[3] };
+      if ((m = r.match(/^(.+?)\s+with\s+(.+?)\s+for\s+(.+)$/))) return { v: 'trade', mine: m[1], who: m[2], want: m[3] };
+      if ((m = r.match(/^(.+?)\s+for\s+(.+)$/))) return { v: 'trade', pair: m[1], want: m[2] };
+      return { v: 'trade', bad: true };
+    }
+    return null;
+  }
   function parse(game, pl, text, depth) {
     var raw = String(text || '').trim();
     if (!raw) return { error: '' };
     if (/^["“']/.test(raw)) return { ev: { type: 'chat', text: raw.replace(/^["“']|["”']$/g, '').trim() } };
     var low = raw.toLowerCase().replace(/[’]/g, "'");
     if (/^(say|chat|tell partner)\s+/.test(low)) return parse1(game, pl, raw, 0);
+    // "can I have the mug?" is asking for it (dealText), not taking it
+    if (game.world) low = low.replace(/^(?:please\s+)?(?:can|could|may|might)\s+i\s+(?:please\s+)?(?:have|borrow|take)\s+/, 'ask for ');
     depth = depth || 0;
     var W = game.world;
     if (depth < 1) {
@@ -2138,6 +2171,7 @@
     if (!raw) return { error: '' };
     var t = raw.toLowerCase().replace(/[’]/g, "'").replace(/[.!?]+$/, '').trim();
     var ws = t.split(/\s+/);
+    var deal = W ? dealText(t) : null;
     var m = t.match(/^(say|chat|tell partner)\s+(.+)$/);
     if (m) return { ev: { type: 'chat', text: raw.slice(raw.toLowerCase().indexOf(m[2])) } };
     if (/^(ping|signal)$/.test(t)) return { ev: { type: 'ping', what: 'here' } };
@@ -2156,7 +2190,7 @@
     else v = verb.v;
     // No verb we know, and no word this story steers by: a thing's name on its own is a closer look
     // at it, and a verb with a slip in it is put right.
-    if (!verb && (depth || 0) < 2 && !rawVerbs(game)[ws[0]] && !/^(say|ping|map|board|journal|hint|accuse)$/.test(ws[0])) {
+    if (!verb && !deal && (depth || 0) < 2 && !rawVerbs(game)[ws[0]] && !/^(say|ping|map|board|journal|hint|accuse)$/.test(ws[0])) {
       var spaced = unjoin(t), sp = null;
       if (spaced) {
         sp = parse1(game, pl, spaced, 2);
@@ -2223,6 +2257,78 @@
       if (wordOk && W) { var wd = W.wordHere(S, pl, p); if (wd) return { o: { t: 'word', id: wd }, sc: 1 }; }
       return { none: true };
     };
+    if (deal) { var dr = dealParse(deal); if (dr) return dr; }
+    function dealParse(d) {
+      var npcOf = function (p) { if (!p) return null; var r = resolveP(p); return r.o && r.o.t === 'npc' ? strip(r.o) : false; };
+      var held = function (c) { return c.t === 'item' && S.items[c.id] === pl; }; held.held = true;
+      var notHeld = function (c) { return c.t === 'item' && S.items[c.id] !== pl; };
+      var thingOf = function (p, pref) { var r = resolveP(p, pref); if (r.amb) return { amb: r.amb }; return r.o && (r.o.t === 'item' || r.o.t === 'feat') ? strip(r.o) : r.o && r.o.t === 'npc' ? { npc: r.o } : null; };
+      var which = function (amb) { return { error: 'Which do you mean: ' + listText(amb.map(function (c) { return c.label; }), true) + '?' }; };
+      // a person and a thing run together: "gus the toffees"
+      var split2 = function (str) { var w = str.split(' '); for (var k = 1; k < w.length; k++) { var a = npcOf(w.slice(0, k).join(' ')); if (a) return [a, w.slice(k).join(' ')]; } return [null, str]; };
+      var ev, a, b, mm;
+      if (d.v === 'whose') {
+        a = d.who ? npcOf(d.who) : null;
+        if (a === false) return { error: notHere(d.who) };
+        b = thingOf(d.what.replace(/\s+(?:here|there)$/, ''));
+        if (b && b.amb) return which(b.amb);
+        if (b && b.npc) return { error: 'Nobody owns ' + st.npcs[b.npc.id].name + '.' };
+        // "who owns the inkwell" with no inkwell about
+        if (!b) return { error: /^(?:this|that|it|these|those|them)$/.test(d.what) ? 'Whose is what? Name the thing.' : notHere(d.what.replace(/\s+(?:here|there)$/, '').replace(/^(?:the|a|an|this|that|these|those)\s+/, '')) };
+        return { ev: { type: 'act', v: 'whose', o: a, o2: b, text: raw } };
+      }
+      if (d.v === 'askfor') {
+        a = d.who ? npcOf(d.who) : null;
+        if (a === false) return /\babout\b/.test(d.who) ? null : { error: notHere(d.who) };
+        b = thingOf(d.what, notHeld);
+        if (b && b.amb) return which(b.amb);
+        // "ask for help": an ordinary question; "ask gus for the pliers", with no pliers about: not here
+        if (!b || b.npc) return !b && a && /^(?:the|a|an|that|this|those|these|his|her|their|my|your|some)\s+/.test(d.what) && !/\b(?:time|way|help|directions?|advice|name|truth|news|hand|favou?r|word|moment|minute|chance)$/.test(d.what)
+          ? { error: notHere(d.what.replace(/^(?:the|a|an|that|this|those|these|his|her|their|my|your|some)\s+/, '')) }
+          : !b && a && (depth || 0) < 2 ? parse1(game, pl, 'ask ' + d.who + ' about ' + d.what, (depth || 0) + 1) : null;
+        return { ev: { type: 'act', v: 'askfor', o: a, o2: b, text: raw } };
+      }
+      if (d.v === 'distract') {
+        var head = d.head, y = '';
+        if ((mm = head.match(/^(?:everyone|everybody|all of them|them all|them|the room|the lot of them|people)\b\s*(?:with\s+)?(.*)$/))) { a = null; y = mm[1]; }
+        else if ((mm = head.match(/^with\s+(.+)$/))) { a = null; y = mm[1]; }
+        else if ((mm = head.match(/^(.+?)\s+(?:with|using|by showing|by showing them)\s+(.+)$/)) && npcOf(mm[1])) { a = npcOf(mm[1]); y = mm[2]; }
+        else if (npcOf(head)) { a = npcOf(head); y = ''; }
+        else { var sp = split2(head); a = sp[0]; y = a ? sp[1] : head; }
+        if (mm && mm[1] && !a && /\bwith\b/.test(head) && npcOf(mm[1]) === false && !/^(everyone|everybody|them|with)\b/.test(head)) return { error: notHere(mm[1]) };
+        ev = { type: 'act', v: 'distract', o: a || null, text: raw };
+        // a joke, the weather, a bit of gossip: words, not things (the sky is not the weather)
+        var talky = /^(?:a |an |the |some |a bit of |a little )?(?:jokes?|stor(?:y|ies)|tale|chat|chatter|small talk|gossip|news|questions?|compliments?|flattery|song|tune|trick|noise|cough|sneeze|shout|weather|wave|waving)$/.test(y);
+        if (y && talky) ev.x = y.replace(/^(?:a bit of|a little)\s+/, '');
+        else if (y) {
+          b = thingOf(y); if (b && b.amb) return which(b.amb);
+          if (b && !b.npc) ev.o2 = b;
+          else {
+            // a word for a thing that is not here, and nothing anyone here would talk about: say so now, before any taking
+            var spoke = /^(?:talk(?:ing)?|a chat|chat|a word|a question|questions|news|a story|stories|gossip|the subject)\b/.test(y);
+            var whom = a ? [a.id] : npcsIn(S, st, P.room);
+            if (!spoke && W.hasTopic && !whom.some(function (n) { return W.hasTopic(n, y); }) && !/^(?:something|anything|a look|look|point|pointing|window|the window)$/.test(y))
+              return { error: 'You don’t see any ' + y.replace(/^(?:the|a|an|some|my|your|his|her)\s+/, '') + ' here to distract anyone with.' };
+            ev.x = y;
+          }
+        }
+        var out = { ev: ev };
+        if (d.take) out.then = ['take ' + d.take];
+        return out;
+      }
+      if (d.v === 'trade') {
+        if (d.bad) return { error: 'Trade what for what? Say what you would give and what you want: trade the toffees for the mug, with Gus.' };
+        var mine = d.mine, who = d.who || '';
+        if (d.pair != null) { var sp2 = split2(d.pair); a = sp2[0]; mine = sp2[1]; } else { a = who ? npcOf(who) : null; if (a === false) return { error: notHere(who) }; }
+        var y2 = thingOf(mine, held), w2 = thingOf(d.want, notHeld);
+        if (y2 && y2.amb) return which(y2.amb);
+        if (w2 && w2.amb) return which(w2.amb);
+        if (!y2 || y2.npc) return { error: notHere(mine) };
+        if (!w2 || w2.npc) return { error: w2 && w2.npc ? 'People are not for trading.' : notHere(d.want) };
+        return { ev: { type: 'act', v: 'trade', o: a || null, o2: w2, o3: y2, text: raw } };
+      }
+      return null;
+    }
     // ask [npc] about topic
     if (v === 'ask') {
       // "ask Rune for the pencil": something of the world's they are holding
@@ -2291,7 +2397,7 @@
         String(n.name || '').toLowerCase().split(/\s+/).forEach(function (x) { if (x.length > 2) names.push(x); });
         if (names.indexOf(q) >= 0 && npcRoom(S, st, nid) !== S.p[pl].room) return n.name + ' isn’t here.';
       }
-      return 'You don’t see any “' + w + '” here.';
+      return 'You don’t see any “' + String(w).replace(/^(?:the|a|an|some)\s+/i, '') + '” here.';
     }
     if (o1p) {
       if (v === 'look' && !o2p && DIRW[o1p]) return { ev: { type: 'act', v: 'look', text: raw } };
@@ -2387,7 +2493,8 @@
 
   // ---------------------------------------------------------------- suggestions & view
   var SUGGEST_VERBS = ['look', 'examine', 'take', 'talk to', 'ask about', 'show', 'give', 'send', 'use', 'open', 'read', 'search', 'go', 'hold', 'let go', 'watch', 'push', 'pull', 'turn', 'put', 'ring', 'listen', 'combine', 'knock', 'drop', 'inventory', 'hint', 'help', 'wait', 'unlock', 'climb', 'light', 'wind', 'set', 'play', 'write', 'solve', 'bye',
-    'smell', 'feel', 'taste', 'weigh', 'measure', 'wear', 'take off', 'find', 'shake', 'throw', 'dig', 'eat', 'drink', 'sit on', 'close', 'thank', 'count', 'weather', 'time', 'score'];
+    'smell', 'feel', 'taste', 'weigh', 'measure', 'wear', 'take off', 'find', 'shake', 'throw', 'dig', 'eat', 'drink', 'sit on', 'close', 'thank', 'count', 'weather', 'time', 'score',
+    'distract', 'trade', 'ask for', 'who owns'];
   function suggest(game, pl, text) {
     var S = game.state, st = game.story, ctx = { g: game, W: game.world, S: S, story: st, me: pl, them: OTHER[pl] };
     var raw = String(text || ''), low = raw.toLowerCase().replace(/^\s+/, '');
@@ -2397,6 +2504,29 @@
     var out = [];
     var add = function (label, insert, kind) { if (out.length < 12 && !out.some(function (x) { return x.insert === insert; })) out.push({ label: label, insert: insert, kind: kind || 'word' }); };
     if (!ws.length) return chips(game, pl);
+    // DISTRACT, TRADE, WHO OWNS (dealText): whom, with what, and what you are after
+    if (game.world && (/^(distract|trade|swap)$/.test(ws[0]) || (ws[0] === 'who' && ws[1] === 'owns')) && (ws.length > (ws[0] === 'who' ? 2 : 1) || endsSpace)) {
+      var dsc = scope(S, st, pl, ctx), dpart = endsSpace ? '' : ws[ws.length - 1], dhead = (endsSpace ? ws : ws.slice(0, -1)).join(' ') + ' ';
+      var rest = ws.slice(1).join(' ') + (endsSpace ? ' ' : '');
+      var fits = function (c) { var l = c.label.toLowerCase(); return !dpart || l.indexOf(dpart) === 0 || l.split(' ').some(function (w) { return w.indexOf(dpart) === 0; }); };
+      var held = function (c) { return c.t === 'item' && S.items[c.id] === pl; };
+      // things in the room, the world's furniture only once you start to name it
+      var lying = function (c) { return (c.t === 'item' || c.t === 'feat') && !c.far && S.items[c.id] !== pl && (!c.w || !!dpart || (c.t === 'item' && !game.world.isScenery(S, c.id))); };
+      var put = function (c, tail) { if (fits(c)) add(c.label, dhead + c.label.toLowerCase() + (tail || ''), c.t); };
+      if (ws[0] === 'who') dsc.filter(function (c) { return lying(c) || held(c); }).forEach(function (c) { put(c); });
+      else if (ws[0] === 'distract') {
+        if (/\b(?:take|grab|pocket|steal|nick|swipe)\s/.test(rest)) dsc.filter(function (c) { return lying(c) && c.t === 'item'; }).forEach(function (c) { put(c); });
+        else if (/\bwith\s/.test(rest)) {
+          dsc.filter(function (c) { return held(c) || lying(c); }).forEach(function (c) { put(c, ' and take '); });
+          ['a joke', 'a story', 'the weather'].forEach(function (x) { if (!dpart || x.indexOf(dpart) >= 0) add(x, dhead + x + ' and take ', 'word'); });
+        } else {
+          dsc.filter(function (c) { return c.t === 'npc' && !c.far; }).forEach(function (c) { if (fits(c)) add(c.label, 'distract ' + c.label.toLowerCase() + ' with ', 'npc'); });
+          if (!dpart || 'everyone'.indexOf(dpart) === 0) add('everyone', 'distract everyone with ', 'npc');
+        }
+      } else if (/\bfor\s/.test(rest)) dsc.filter(function (c) { return lying(c) && c.t === 'item'; }).forEach(function (c) { put(c); });
+      else dsc.filter(held).forEach(function (c) { put(c, ' for '); });
+      return out;
+    }
     // Completing the verb.
     var verbMatch = null;
     for (var i = 0; i < VERB_LIST.length; i++) {

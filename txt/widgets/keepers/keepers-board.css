@@ -303,6 +303,23 @@ button.kpb-mi:hover, button.kpb-mi:focus-visible { outline: none; background: va
 .kpb-dr-about div { flex: 1 1 auto; min-width: 64px; max-width: 100%; padding: 6px 10px; border-radius: 8px; background: var(--kp-surface-2); line-height: 1.35; }
 .kpb-dr-about dt { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--kp-muted); }
 .kpb-dr-about dd { margin: 1px 0 0; font-weight: 600; color: var(--kp-ink); }
+.kpb-dr-likes dd { font-weight: 500; }
+/* their opinion of you: five steps, hostile to fond, and a pin where you stand */
+.kpb-op { margin: 0 0 12px; }
+.kpb-op-h { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 5px; }
+.kpb-op-h b { font-size: 13px; color: var(--kp-ink); }
+.kpb-op.is-unknown .kpb-op-h b { font-weight: 500; font-style: italic; color: var(--kp-muted); }
+.kpb-op-bar { position: relative; display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; height: 8px; }
+.kpb-op-bar i { border-radius: 4px; opacity: .38; }
+.kpb-op-bar i.is-on { opacity: 1; }
+.kpb-op.is-unknown .kpb-op-bar i { opacity: .18; }
+.kpb-op-bar .is-0 { background: var(--kp-neg); }
+.kpb-op-bar .is-1 { background: var(--kp-warn); }
+.kpb-op-bar .is-2 { background: var(--kp-faint); }
+.kpb-op-bar .is-3 { background: var(--kp-accent-2); }
+.kpb-op-bar .is-4 { background: var(--kp-pos); }
+.kpb-op-pin { position: absolute; top: -3px; width: 4px; height: 14px; margin-left: -2px; border-radius: 2px; background: var(--kp-ink); box-shadow: 0 0 0 2px var(--kp-surface); }
+.kpb-op-ends { display: flex; justify-content: space-between; margin-top: 4px; font-size: 10px; color: var(--kp-faint); }
 .kpb-dr-desc { color: var(--kp-text); }
 .kpb-dr-x { display: flex; align-items: center; gap: 6px; color: var(--kp-neg-ink); font-size: 12.5px; }
 .kpb-dr-sk { margin: 0 0 12px; border-radius: 6px; overflow: hidden; box-shadow: 0 0 0 1px var(--kp-line); }

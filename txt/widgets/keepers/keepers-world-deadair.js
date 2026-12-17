@@ -530,6 +530,15 @@
     },
 
     // ================================================================ PEOPLE
+    // what they are like with things, for taking, asking and trading (keepers-world.js: Person)
+    traits: {
+      desmond: { hobbies: 'the late shift; flowers for his wife', vices: 'smoking on the fire stairs', favorites: 'flower picture', kin: { vivian: 'his wife' }, notice: 0.7 },
+      hollis: { hobbies: 'running order; the clock, to the second', vices: 'sandwiches eaten standing up', favorites: 'food drink', notice: 0.85, theft: 'fierce' },
+      teddy: { hobbies: 'his voice; a good suit', vices: 'sweets in the studio', favorites: 'sweet clothes', notice: 0.5, theft: 'laughs', generous: 1 },
+      winnie: { hobbies: 'the organ; knitting between numbers', vices: 'humbugs', favorites: 'music wool', notice: 0.7, generous: 1 },
+      vivian: { hobbies: 'clothes; flowers; waiting', vices: 'a sharp tongue', favorites: 'flower clothes', kin: { desmond: 'her husband' }, notice: 0.8, generous: -1 },
+      pruitt: { hobbies: 'contracts; a fountain pen', vices: 'gold cufflinks', favorites: 'gold silver', notice: 0.9, theft: 'fierce', generous: -2 }
+    },
     people: {
       desmond: {
         out: 'ch>=1 ch<=3',                               // out cold on the couch: he takes nothing and answers nothing

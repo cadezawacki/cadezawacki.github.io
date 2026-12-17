@@ -1910,6 +1910,7 @@
         }
         case 'cmd': return { el: h('div', 'kp-m kp-echo', '<span>›</span> ' + esc(m.text) + (aloud(m.text) ? sayBtn('own') : '')) };
         case 'sys': d = h('div', 'kp-m kp-sys' + (m.tip ? ' is-tip' : '')); return { el: d, text: m.text };
+        case 'sub': d = h('div', 'kp-m kp-sub'); return { el: d, text: m.text };
         case 'att': return attEl(m);
         case 'act': d = h('div', 'kp-m kp-act'); d.style.borderColor = colorVar(m.by); return { el: d, text: m.text };
         case 'move': return { el: h('div', 'kp-m kp-move', esc(m.text)) };
@@ -2093,7 +2094,10 @@
         return;
       }
       if (r.error != null) { if (r.error) { ui.log.appendChild(h('div', 'kp-m kp-echo', '<span>›</span> ' + esc(text))); localLine(r.error, r.options); sfx('fail'); } return; }
-      if (r.ev) { if (VO) VO.stop(); st.anchorNext = true; st.free = false; send(r.ev); showStory(); }
+      if (r.ev) {
+        if (r.ev.type === 'act' && game.world) r.ev.w = Date.now();   // a distraction runs out by the clock, the same on every replay
+        if (VO) VO.stop(); st.anchorNext = true; st.free = false; send(r.ev); showStory();
+      }
     }
     function setInput(v, focus) {
       ui.input.value = v;
@@ -2204,6 +2208,13 @@
         pill = '<button type="button" class="kp-chip kp-hands-chip' + (full ? ' is-full' : '') + '" data-hands="1" title="' + esc('In your hands: ' + hn.join(', ')) + '" aria-label="' + esc('In your hands: ' + hn.join(', ') + '. Open the bag.') + '">' + icon('hand', 15) +
           '<span>' + esc(hn.map(function (n) { return n.length > 16 ? n.slice(0, 15) + '…' : n; }).join(' · ')) + '</span></button>' + pill;
       }
+      // while someone is distracted (DISTRACT): whom, and a purple ring running down; a tap starts a TAKE
+      var dv = wv.world && wv.world.dis, dleft = dv ? disLeft(dv) : null;
+      if (dv && dleft !== false) {
+        pill = '<button type="button" class="kp-chip kp-dis-chip' + (dv.deep ? ' is-deep' : '') + '" data-dis="1" data-until="' + (dv.until || 0) + '" data-ms="' + (dv.ms || 0) + '" style="--dis:' + (dv.until && dv.ms ? Math.max(0, Math.min(1, (dv.until - Date.now()) / dv.ms)).toFixed(3) : 1) + '" title="' + esc(listText(dv.names) + (dv.names.length > 1 ? ' are' : ' is') + ' looking the other way. Take something while it lasts.') + '" aria-label="' + esc(listText(dv.names) + ' distracted. Take something.') + '">' +
+          '<span class="kp-dis-ring" aria-hidden="true"></span><span>' + esc(dv.names.length > 2 ? dv.names.length + ' people' : dv.names.join(' & ')) + '</span><b class="kp-dis-t">' + esc(dleft) + '</b></button>' + pill;
+      }
+      disTimer(!!(dv && dleft !== false && dv.until));
       // what is here: a look round the room, a tap away
       if (game.world && game.around) pill += '<button type="button" class="kp-chip kp-here-chip" data-here="1" title="What’s here" aria-label="What’s here: the people and things around you">' + icon('eye', 15) + '<span>Here</span></button>';
       var html = pill + list.map(function (c, i) {
@@ -2234,8 +2245,30 @@
         b.addEventListener('transitionend', function () { b.style.transition = ''; }, { once: true });
       });
     }
+    function listText(xs) { return xs.length < 2 ? (xs[0] || '') : xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1]; }
+    // what is left of a distraction: seconds by the clock, else moves; false once it is over
+    function disLeft(dv) {
+      if (!dv.until) return dv.left + (dv.left === 1 ? ' move' : ' moves');
+      var ms = dv.until - Date.now();
+      return ms <= 0 ? false : Math.ceil(ms / 1000) + 's';
+    }
+    // the ring and the seconds run down between commands; at the end the pill goes
+    var disT = 0;
+    function disTimer(on) {
+      if (!on) { if (disT) { clearInterval(disT); disT = 0; } return; }
+      if (disT) return;
+      disT = setInterval(function () {
+        var b = ui.chips.querySelector('.kp-dis-chip');
+        if (!b || st.closed) { clearInterval(disT); disT = 0; return; }
+        var until = +b.getAttribute('data-until'), ms = +b.getAttribute('data-ms') || 1, left = until - Date.now();
+        if (left <= 0) { ui.chips._html = null; renderChips(); return; }
+        b.style.setProperty('--dis', Math.max(0, Math.min(1, left / ms)).toFixed(3));
+        var t = b.querySelector('.kp-dis-t'); if (t) t.textContent = Math.ceil(left / 1000) + 's';
+      }, 250);
+    }
     ui.chips.addEventListener('click', function (ev) {
       var b = ev.target.closest('.kp-chip'); if (!b) return;
+      if (b.hasAttribute('data-dis')) { setInput('take '); return; }
       if (b.hasAttribute('data-att')) { submit('ask about me'); renderChips(); return; }
       if (b.hasAttribute('data-hands')) { showPane('bag'); return; }
       if (b.hasAttribute('data-here')) { hereSheet(); return; }
@@ -3307,17 +3340,21 @@
     // and the clue it is.
     // what is known of a thing, briefly: its weight and stuff in a line ("5 ounces · wool"), and
     // what matters beside: what it is good for, whose it is, open or lit, what is in it
+    // its weight (what it is made of is in its facts, Made of)
     function lineOf(id) {
       var th = worldThing(id); if (!th) return '';
       var wt = typeof th.exactWeight === 'function' ? th.exactWeight() : '', mn = th.material && th.material.name;
-      return [wt, mn ? String(mn).replace(/[_-]+/g, ' ') : ''].filter(Boolean).join(' · ');
+      return th.madeOf ? wt : [wt, mn ? String(mn).replace(/[_-]+/g, ' ') : ''].filter(Boolean).join(' · ');
     }
     function factsOf(id) {
       var th = worldThing(id), it = story.items[id] || {}, s = S(), v = game.view(pl), out = [];
       if (th) {
         var USES = (window.__KeepersWorld && window.__KeepersWorld.USES) || {};
+        // what it is made of, and roughly what it would fetch (the story's own things are beyond price, or beside the point)
+        if (th.madeOf) out.push(['Made of', cap(String(th.madeOf).replace(/[_-]+/g, ' '))]);
+        if (th.worthWord && (!th.plot || (th.o && th.o.value != null))) out.push(['Worth', cap(th.worthWord) + (th.dear ? ', and dear to its owner' : '')]);
         if (th.gives && th.gives.length) out.push(['Good for', th.gives.map(function (g) { return USES[g] || g; }).join(', ')]);
-        if (th.owner && !th.plot && story.npcs[th.owner]) out.push(['Belongs to', story.npcs[th.owner].name]);
+        if (th.owner && !th.plot && story.npcs[th.owner] && (!game.world.ownerKnown || game.world.ownerKnown(s, pl, id))) out.push(['Belongs to', story.npcs[th.owner].name]);
         var how = [], open = th.holds && th.isOpen ? th.isOpen(s) : true;
         if (typeof th.lit === 'function') how.push(th.lit(s) ? 'lit' : 'not lit');
         if (th.holds && th.lidded) how.push(open ? 'open' : 'shut');
@@ -3518,9 +3555,12 @@
       var where = t && t.at ? (HOW_ON[t.on ? 'in' : (t.how || 'on')] || 'On ') + 'the ' + (a.by[t.at].name || '') : t && t.k === 'small' ? 'About the room' : 'Here';
       var key = I && I.thingNow ? I.thingNow(SET, id, looksOf(id)) : null; if (key && !I.has(key)) key = null;
       if (!key) key = picKey(id);
+      // what it is made of, what it would fetch, and whose it is: what you weigh before you take or trade it
+      var facts = th ? factsOf(id).filter(function (f) { return /^(Made of|Worth|Belongs to|State)$/.test(f[0]); }) : [];
       var body = h('div', 'kp-item-sheet');
       body.innerHTML = '<div class="kp-item-head">' + (key ? '<button type="button" class="kp-item-shape" data-tv="1" aria-label="Look at it" title="Look at it">' + thingArt(id, 56) + '</button>' : thingArt(id, 56)) +
-        '<div class="kp-item-meta">' + (lineOf(id) ? '<p class="kp-item-line">' + esc(lineOf(id)) + '</p>' : '') + '</div></div>' +
+        '<div class="kp-item-meta">' + (lineOf(id) ? '<p class="kp-item-line">' + esc(lineOf(id)) + '</p>' : '') +
+        (facts.length ? '<dl class="kp-facts">' + facts.map(function (f) { return '<dt>' + esc(f[0]) + '</dt><dd>' + esc(f[1]) + '</dd>'; }).join('') + '</dl>' : '') + '</div></div>' +
         actionsHtml(acts.map(function (x, i) { return { i: i, label: x[0], main: !/^(Touch|Smell|Search) it$/.test(x[0]) }; }));
       var left = false;
       var sh = openSheet({ title: cap((t && t.name) || it.name), kicker: where, body: body, onClose: function (how) { if (how === 'user' && back && !left) setTimeout(back, 0); } });
@@ -3608,6 +3648,8 @@
         canAccuse: function () { var s = S(), acc = story.accuse; return !!(acc && !s.ended && !s.accuse[pl] && (!acc.if || game.cond(pl, acc.if))); },
         onAccuse: function () { openAccuse(); },
         talkingTo: function () { return game.view(pl).talking || null; },
+        // what you know of a person once you have spoken: their opinion of you, and what they like (keepers-world.js Person.profile)
+        profile: function (nid) { var W = game.world, p = W && W.person ? W.person(nid) : null; return p && p.profile ? p.profile(S(), pl) : null; },
         onShowClue: function (cid, npc) {
           var c = story.clues[cid], n = story.npcs[npc]; if (!c || !n) return;
           submit('show ' + c.title.toLowerCase() + ' to ' + n.name.toLowerCase()); showStory();
@@ -3877,7 +3919,7 @@
         case 'npc': return ((story.npcs[m.npc] || {}).name || '') + ': ' + m.text;
         case 'ping': case 'pingout': return signalText(m);
         case 'xfer': return xferText(m);
-        case 'narr': case 'meta': case 'sys': case 'act': case 'hint': case 'tell': case 'room': case 'clue': case 'chapter': case 'cmd': case 'move': case 'note': return String(m.text || '').replace(/\*/g, '');
+        case 'narr': case 'meta': case 'sys': case 'sub': case 'act': case 'hint': case 'tell': case 'room': case 'clue': case 'chapter': case 'cmd': case 'move': case 'note': return String(m.text || '').replace(/\*/g, '');
       }
       return '';
     }

@@ -13,6 +13,7 @@
  *   sfx(name),                  'pin' | 'string' | 'click' | 'page'
  *   canAccuse(), onAccuse(),    the accusation button
  *   talkingTo(),                npc id the player is talking to, or null
+ *   profile(npcId),             { met, known, lvl, word, pts, rows: [[label, text]] } for a person (optional)
  *   onShowClue(clueId, npcId),  "show <clue> to <npc>"
  *   onAskLook(clueId),          ask the partner to look at a card
  *   baseSvg(base, by)           SVG text for a sketch's base picture, or ''
@@ -877,11 +878,27 @@
       if (ui.drawer.contains(document.activeElement)) { if (c) c.el.focus({ preventScroll: true }); else document.activeElement.blur(); }
       return true;
     }
+    // Someone you have spoken with: what they think of you, on a bar from hostile to fond, and what
+    // you have learned they like and can't stand, love and can't resist (for gifts and trades)
+    function opinionHtml(pf) {
+      var LV = ['Hostile', 'Wary', 'Neutral', 'Warm', 'Fond'], at = Math.max(0, Math.min(1, ((+pf.pts || 0) + 75) / 150));
+      if (pf.lvl != null) at = Math.max((pf.lvl + 2) / 5 + 0.02, Math.min((pf.lvl + 3) / 5 - 0.02, at));
+      // spoken with is enough to read them (the story's own gauge asks a little more)
+      var known = pf.lvl != null, word = known ? LV[pf.lvl + 2] : 'Not sure yet';
+      var bar = '<div class="kpb-op' + (known ? '' : ' is-unknown') + '" role="img" aria-label="' + esc('Their opinion of you: ' + word) + '">' +
+        '<div class="kpb-op-h"><span class="kp-micro">Opinion of you</span><b>' + esc(word) + '</b></div>' +
+        '<div class="kpb-op-bar">' + LV.map(function (l, i) { return '<i class="is-' + i + (known && pf.lvl + 2 === i ? ' is-on' : '') + '"></i>'; }).join('') +
+        (known ? '<span class="kpb-op-pin" style="left:' + (at * 100).toFixed(1) + '%"></span>' : '') + '</div>' +
+        '<div class="kpb-op-ends"><span>Hostile</span><span>Fond</span></div></div>';
+      var rows = (pf.rows || []).map(function (r) { return '<div><dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd></div>'; }).join('');
+      return bar + (rows ? '<dl class="kpb-dr-about kpb-dr-likes">' + rows + '</dl>' : '');
+    }
     function drawer(s, force) {
       var id = V.drawer, B = s.board, kind = kindOf(s, id);
       if (!kind) { closeDrawer(); return; }
       var tk = call(host.talkingTo), links = (B.strings || []).filter(function (x) { return x.a === id || x.b === id; });
-      var sig = [id, host.faces ? host.faces() : '', B.x && B.x[id], tk, links.map(function (x) { return x.id; }).join(','), s.p && s.p[them] && s.p[them].joined, names()[me], names()[them], Object.keys(s.clues).length].join('\u0001');
+      var pf = kind === 'person' && npcOf(id) ? call(host.profile, npcOf(id)) : null;
+      var sig = [id, host.faces ? host.faces() : '', B.x && B.x[id], tk, pf ? JSON.stringify(pf) : '', links.map(function (x) { return x.id; }).join(','), s.p && s.p[them] && s.p[them].joined, names()[me], names()[them], Object.keys(s.clues).length].join('\u0001');
       if (!force && sig === V.dsig) return;
       V.dsig = sig;
       var body = ui.drawer.querySelector('.kpb-dr-body'), keep = body ? body.scrollTop : 0;
@@ -895,6 +912,7 @@
           var rows = Object.keys(ab).filter(function (k) { return typeof ab[k] === 'string' || typeof ab[k] === 'number'; }).slice(0, 6);
           if (rows.length) html += '<dl class="kpb-dr-about">' + rows.map(function (k) { return '<div><dt>' + esc(cap(k)) + '</dt><dd>' + esc(ab[k]) + '</dd></div>'; }).join('') + '</dl>';
         }
+        if (pf && pf.met) html += opinionHtml(pf);
         if (typeof npc.desc === 'string' && npc.desc) html += '<p class="kpb-dr-desc">' + rich(npc.desc) + '</p>';
         if (c.text) html += '<div class="kp-micro">On your card</div><p>' + rich(c.text) + '</p>';
         var about = Object.keys(s.clues).filter(function (k) { return k !== id && story.clues[k] && story.clues[k].npc === npcId && npcId; });

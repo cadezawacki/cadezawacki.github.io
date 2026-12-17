@@ -698,9 +698,9 @@
           hilltop: { name: 'hilltop', also: 'hill, top, green hill', cls: 'Fixture', of: 'grass', size: [3000, 3000, 30], kg: 9999, desc: 'A bare green hill with the wind combing it flat. From the top you can see all of Ambry and none of anywhere else.' },
           rooks: { name: 'rooks overhead', also: 'birds, rooks, crows', cls: 'View', of: 'feather', many: true, size: [50, 50, 50], kg: 9999, desc: 'Rooks tumbling over the hill on the wind, for the pure fun of it as far as you can tell.', sound: 'Rough cheerful caws, torn off by the wind.' },
           line_posts: { name: 'line posts', also: 'posts', cls: 'Fixture', of: 'wood', many: true, size: [1000, 20, 200], kg: 50, desc: 'Two posts holding up the long line, both leaning, both creaking, both clearly thinking about leaving.' },
-          bowler: { name: 'bowler', also: 'bowler hat', is: 'hat', owner: 'fitz', desc: 'A black bowler hat, pegged by its brim, a carnation still in the band. It came from a wedding.' },
+          bowler: { name: 'bowler', also: 'bowler hat', is: 'hat', owner: 'fitz', dear: true, desc: 'A black bowler hat, pegged by its brim, a carnation still in the band. It came from a wedding.' },
           sunhat: { name: 'sunhat', also: 'straw hat', is: 'hat', of: 'straw', owner: 'fitz', desc: 'A wide straw sunhat with a faded ribbon, blown off a ferry in 1950, Fitz says, by a wind that has never apologized.' },
-          veil: { name: 'wedding veil', also: 'veil', cls: 'Wearable', of: 'silk', size: [100, 5, 150], kg: 0.1, owner: 'fitz', desc: 'A long wedding veil, pegged at one end, flying out sideways in the wind like a flag for a very small, very happy country.' },
+          veil: { name: 'wedding veil', also: 'veil', cls: 'Wearable', of: 'silk', size: [100, 5, 150], kg: 0.1, owner: 'fitz', dear: true, desc: 'A long wedding veil, pegged at one end, flying out sideways in the wind like a flag for a very small, very happy country.' },
           helmet: { name: 'policeman’s helmet', also: 'helmet, custodian helmet', is: 'hat', owner: 'fitz', desc: 'A tall blue policeman’s helmet with a silver badge, which must have been a remarkable gust.' },
           bobble_hat: { name: 'bobble hat', also: 'knitted hat, woolly hat', is: 'hat', owner: 'fitz', desc: 'A knitted bobble hat in red and green stripes, too small for anyone over nine.' },
           pegs: { name: 'clothes pegs', also: 'pegs, peg', cls: 'Prop', of: 'wood', many: true, size: [8, 2, 2], kg: 0.05, desc: 'Wooden clothes pegs, dozens, every one holding on to a hat for dear life.' },
@@ -727,6 +727,27 @@
       }
     },
 
+    // what they are like with things, for taking, asking and trading (keepers-world.js: Person)
+    traits: {
+      beatrix: { hobbies: 'committees; the town minutes; her roses', vices: 'a speech when a nod would do', favorites: 'keepsake tea', notice: 0.75 },
+      ansel: { hobbies: 'first editions; marginal notes in other people’s books', vices: 'reading at the till', favorites: 'book', notice: 0.55, generous: 1 },
+      ida: { hobbies: 'darning; matching gloves to their lost partners', vices: 'sugar in her tea, four spoons', favorites: 'flower tea', notice: 0.8 },
+      margit: { hobbies: 'polishing silver; poetry', vices: 'trying on what she keeps', favorites: 'silver keepsake', notice: 0.85, theft: 'fierce' },
+      odile: { hobbies: 'surveying; drawing streets that are not there yet', vices: 'correcting other people’s maps', favorites: 'paper tool', notice: 0.8 },
+      wren: { hobbies: 'catching rain in jars; puddle-jumping', vices: 'barley sugar', favorites: 'sweet toy', notice: 0.6, theft: 'laughs', generous: 1 },
+      jonas: { hobbies: 'lamps, wicks and the right height of a flame', vices: 'a nip against the cold', favorites: 'tool metal', notice: 0.7 },
+      bram: { hobbies: 'mending clocks that everyone else gave up on', vices: 'biscuits dunked too long', favorites: 'tool biscuit', notice: 0.65, generous: 1 },
+      maud: { hobbies: 'baking; knowing everybody’s business', vices: 'a second slice', favorites: 'tea food', notice: 0.9, generous: 2 },
+      pell: { hobbies: 'locks; keeping every key on its own hook', vices: 'counting the keys twice', favorites: 'metal keepsake', notice: 0.9, theft: 'fierce' },
+      clementine: { hobbies: 'coins, sorted by year', vices: 'sweets bought with the odd penny', favorites: 'coin', notice: 0.85, generous: -1 },
+      otto: { hobbies: 'balloons; feathers; anything that floats', vices: 'letting go of strings', favorites: 'toy feather', notice: 0.5, theft: 'laughs', generous: 1 },
+      hester: { hobbies: 'jigsaws, sky pieces first', vices: 'hiding the last piece', favorites: 'toy paper', notice: 0.7 },
+      silas: { hobbies: 'bottles; ships in bottles; messages in bottles', vices: 'the bottles that are still full', favorites: 'glass drink', notice: 0.6 },
+      nell: { hobbies: 'buttons, by color and by size', vices: 'snipping a button off for the collection', favorites: 'keepsake glass', notice: 0.8 },
+      fitz: { hobbies: 'hats, and the heads that wore them', vices: 'trying every one on', favorites: 'hat', notice: 0.6, theft: 'laughs', generous: 1 },
+      lark: { hobbies: 'carving, whittling, anything with a knife and wood', vices: 'shavings everywhere', favorites: 'wood tool', notice: 0.7, generous: 1 },
+      tamsin: { hobbies: 'tunes; whistling them back to people', vices: 'humming when she should be quiet', favorites: 'music toy', notice: 0.65, generous: 1 }
+    },
     people: {
       beatrix: {
         role: 'the Mayor',

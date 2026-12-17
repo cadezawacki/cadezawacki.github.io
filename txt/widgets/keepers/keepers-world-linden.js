@@ -790,6 +790,20 @@
 
     },
 
+    // what they are like with things, for taking, asking and trading (keepers-world.js: Person)
+    traits: {
+      konrad: { hobbies: 'maps; other people’s mistakes', vices: 'black coffee and too many cigarettes', favorites: 'map coffee', notice: 0.85, theft: 'fierce', generous: -2 },
+      feliks: { hobbies: 'clocks; the hotel’s history', vices: 'sweets behind the desk', favorites: 'clock sweet', notice: 0.8, generous: 1 },
+      dorota: { hobbies: 'flowers in every room; old books', vices: 'pretty things she cannot afford', favorites: 'flower keepsake', notice: 0.8 },
+      ines: { hobbies: 'the radio; morse at speed', vices: 'coffee and sugar, in that order', favorites: 'instrument pencil', notice: 0.75, generous: 1 },
+      rosa: { hobbies: 'singing; flowers from admirers', vices: 'a drink between sets', favorites: 'flower pretty', notice: 0.65, theft: 'laughs' },
+      sasha: { hobbies: 'photographs; the darkroom', vices: 'a drink to steady the hands', favorites: 'picture keepsake', notice: 0.85, generous: 1 },
+      kasia: { hobbies: 'roasting chestnuts; counting coins', vices: 'a pipe in the cold', favorites: 'coin food', notice: 0.8, generous: -1 },
+      emil: { hobbies: 'books, and the people who read them', vices: 'buying more books than he sells', favorites: 'book paper', notice: 0.55, generous: 1 },
+      pavel: { hobbies: 'the number 7 tram; dumplings', vices: 'a pipe at the terminus', favorites: 'food coin', notice: 0.6, theft: 'laughs', generous: 1 },
+      mila: { hobbies: 'tea; the violin', vices: 'sweets from her pocket', favorites: 'tea instrument', notice: 0.7 },
+      teodor: { hobbies: 'poetry; patience', vices: 'none he admits to', favorites: 'book flower', notice: 0.75 }
+    },
     people: {
       konrad: {
         role: 'the head of Aurora Travel',

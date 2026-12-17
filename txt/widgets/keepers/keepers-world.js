@@ -46,6 +46,17 @@
   const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
   // the uses a thing gives only from the hand (World.toolFor)
   const IN_HAND = { dry: 1, magnify: 1, far: 1, north: 1, warmth: 1, time: 1 };
+  // what a thing would fetch, cheapest first (Thing.worth), and what its stuff is worth to start with
+  const WORTH = ['worthless', 'cheap', 'inexpensive', 'moderate', 'valuable', 'precious', 'priceless'];
+  const MAT_WORTH = {
+    ash: 0, sand: 0, salt: 0, ice: 0, snow: 0, water: 0, smoke: 0, air: 0, light: 0, fire: 0, coal: 0, grass: 0, oil: 1, paint: 1,
+    stuff: 1, paper: 1, cloth: 1, wood: 1, rope: 1, wax: 1, rubber: 1, bone: 1, feather: 1, bread: 1, tea: 1, tobacco: 1, stone: 1, iron: 1, flesh: 1,
+    glass: 2, ceramic: 2, leather: 2, bakelite: 2,
+    oak: 2, steel: 2, brass: 2, copper: 2, bronze: 3, silver: 4, gold: 5, tin: 1, lead: 1, wire: 1, crystal: 3, porcelain: 3, wool: 2, linen: 2, cotton: 1, silk: 3,
+    velvet: 3, canvas: 1, oilskin: 2, fur: 3, marble: 3, granite: 2, slate: 1, wine: 2, spirits: 2, beer: 1, coffee: 1, ink: 1, shell: 1, flower: 1, moss: 0, leaf: 0
+  };
+  // what a thing does that makes it worth having: a glass, a compass, a watch, a pair of scales
+  const WORTHY_USE = { far: 1, north: 1, time: 1, weigh: 1, magnify: 1, warmth: 1 };
   // asking for a close look: closely, up close, magnify, or with (through, under) a lens or a glass
   const FAR = /\b(?:closely|close up|up close|magnif\w*)\b|\b(?:with|through|using)\s+(?:the\s+|a\s+|an\s+|my\s+|your\s+)?(?:[a-z']+\s+){0,2}(?:spyglass|telescope|glass|binoculars|field glasses|opera glasses|scope)\b/;
   const CLOSE = /\b(?:closely|close up|up close|magnif\w*|scrutini[sz]e)\b|\b(?:with|through|under|using)\s+(?:the\s+|a\s+|an\s+|my\s+|your\s+)?(?:[a-z']+\s+){0,2}(?:lens|loupe|glass|magnifier|magnifying glass)\b/;
@@ -163,6 +174,26 @@
     get portable() { return false; }
     get counts() { return !this.plot; }                  // a story's own things never weigh you down
     get holds() { return 0; }
+    // --- what it would fetch: a step of WORTH, 0 (worthless) to 6 (priceless). A world file may say
+    // (`value: 'precious'`, or a step); else its stuff decides, and what it does: a machine, an
+    // instrument, a clock or a glass is worth more than its brass. Priceless only when said so.
+    get worth() {
+      const v = this.o.value;
+      if (v != null) { const i = typeof v === 'number' ? v : WORTH.indexOf(String(v)); if (i >= 0) return Math.max(0, Math.min(6, Math.round(i))); }
+      const m = this.material;
+      let w = MAT_WORTH[m.id] != null ? MAT_WORTH[m.id] : MAT_WORTH[m.root] != null ? MAT_WORTH[m.root] : 1;
+      if (/^(Machine|Instrument|Clock)$/.test(this.cls) || this.gives.some((g) => WORTHY_USE[g])) w += 1;
+      if (this.is_('antique') || this.is_('jewel') || this.is_('jewelry')) w += 1;
+      // food is cheap, unless it comes on silver (a toast rack is the rack as much as the toast)
+      if ((this instanceof Food || this instanceof Drink) && !this.is_('spirits') && w < 3) w = Math.min(w, 1);
+      if (this.liters > 200 && w < 3) w += 1;              // a wardrobe of pine costs more than a spoon of it
+      return Math.max(0, Math.min(5, w));
+    }
+    get worthWord() { return WORTH[this.worth]; }
+    // what it is made of, in words: the world file's own (`made: 'brass and walnut'`), else its stuff
+    get madeOf() { return this.o.made ? String(this.o.made) : this.material.name; }
+    // something its owner would not part with (`dear: true`), and what they keep for its memories
+    get dear() { return !!this.o.dear || this.is_('keepsake') || this.is_('heirloom'); }
     sizePhrase() {
       const L = this.longest;
       if (L < 3) return 'smaller than a thumbnail';
@@ -985,14 +1016,123 @@
   // asked what they make of you, a person looks you over: one of these, by how they feel about you
   const LOOKED = ['You are not welcome, and are meant to know it.', 'You are being put up with.', 'You are a stranger doing a job; no more, no less.', 'You are, on the whole, approved of.', 'You have a friend here.'];
   const lvlOf = (p) => (p <= -45 ? -2 : p <= -15 ? -1 : p < 15 ? 0 : p < 45 ? 1 : 2);
+  // What anybody may say when things change hands under their eye, are asked for or traded: fixed
+  // words, so each person's own voice can record them (tools/keepers-vo/lines.js). A person uses two
+  // of the lines of a kind heard often (PHRASE_TWO) and one of the rest, picked by name, so that no
+  // two people sound alike; a world file may give anybody their own (`say: { heavy: '…' }`).
+  const PHRASES = {
+    heavy: ['Oh boy, need any help with that?', 'Need a hand with that?', 'Mind your back with that one.', 'Careful, that’s heavier than it looks.'],
+    careful: ['Careful with that.', 'Easy, now. That’s not cheap.', 'Mind you don’t drop that.'],
+    fav: ['Oh, I’ve always liked that one.', 'Now that’s a fine thing.'],
+    mine: ['Hey, that’s mine!', 'Excuse me. That’s mine.', 'I’ll have that back, thank you.'],
+    kin: ['Hey! That’s not yours.', 'Leave that be, please.', 'That’s not yours to take.'],
+    host: ['I’d leave that where it was, if I were you.', 'That stays here, please.', 'Put that back, would you?'],
+    lend: ['Bring it back when you’re done.', 'Go on, you can borrow it.', 'Mind you bring that back.'],
+    laugh: ['Ha! Bold as brass.', 'Go on, then. I didn’t see a thing.', 'Cheeky.'],
+    look: ['Well, would you look at that.', 'Oh! Now that is something.', 'Hm? What’s that?'],
+    talk: ['Is that so?', 'Oh, don’t get me started.', 'Now that’s a subject.'],
+    joke: ['Ha! That’s a good one.', 'Oh, stop it.'],
+    flatter: ['Oh, go on with you.', 'Flattery will get you everywhere.'],
+    wise: ['Nice try.', 'I’m not that easily distracted.'],
+    yes: ['Of course. Take it.', 'Go on, it’s yours.', 'I suppose so. Go on, then.'],
+    no: ['I’m afraid not.', 'No. I’d rather keep that.', 'Not a chance.'],
+    notMine: ['It’s not mine to give.', 'That’s not mine to give away.'],
+    any: ['It’s nothing to do with me.', 'Help yourself, I suppose.'],
+    never: ['I couldn’t part with that.', 'I’d never part with that. Never.'],
+    deal: ['Deal.', 'You’ve got yourself a deal.'],
+    noDeal: ['No deal.', 'I don’t think so.'],
+    free: ['No need. Just take it.', 'Keep yours. Take it, it’s free.'],
+    more: ['I’ll need something more than that.', 'You’ll have to do better than that.'],
+    cant: ['I couldn’t accept that.', 'I couldn’t take that from you.'],
+    dunno: ['I couldn’t tell you.', 'No idea, I’m afraid.'],
+    nobody: ['Nobody’s, as far as I know.'],
+    mineIs: ['That’s mine, as it happens.'],
+    why: ['Why do you want to know?']
+  };
+  const PHRASE_TWO = { heavy: 1, mine: 1, kin: 1, host: 1, look: 1, talk: 1, joke: 1, wise: 1, yes: 1, no: 1, deal: 1, noDeal: 1, more: 1, lend: 1 };
+  // the same moments for a creature with no words (a dog): what it does instead ({n} its name, {the} the thing)
+  const BEAST = {
+    mine: '{n} watches {the} go with the deepest sorrow, and a very small whine.',
+    kin: '{n} watches {the} go, and looks at you as if to say you know whose that is.',
+    look: '{n} is lost to the world.',
+    talk: '{n} tilts his head, politely, and does not follow a word.',
+    wise: '{n} keeps one eye on you all the same.',
+    fav: '{n} sits up very straight, in case {the} is for him.',
+    heavy: '{n} follows you a step or two, to supervise.'
+  };
+  // "That’s Mabel’s.": whose a thing is, in anyone's words
+  const whose = (name) => 'That’s ' + name + '’s.';
+  // a list of words, read out: 'keepsake book' → 'keepsakes and books'
+  const pluralWord = (w) => /(s|x|ch|sh)$/.test(w) ? w + 'es' : /[^aeiou]y$/.test(w) ? w.slice(0, -1) + 'ies' : w + 's';
+  // what is said when nobody is given words of their own: the tags turned into a reading
+  const TAG_SAID = { candy: 'sweets', sweet: 'sweets', food: 'good food', drink: 'a drink', spirits: 'strong drink', keepsake: 'keepsakes', toy: 'toys', tool: 'good tools', book: 'books', paper: 'paper', tea: 'tea', coffee: 'coffee', flower: 'flowers', ink: 'ink', dust: 'dust', fish: 'fish', bread: 'bread', tobacco: 'tobacco', glass: 'glass', shell: 'shells', metal: 'metal', silver: 'silver', coin: 'coins', wool: 'wool', wood: 'wood', hat: 'hats', music: 'music', instrument: 'instruments', feather: 'feathers', biscuit: 'biscuits', pencil: 'pencils', clock: 'clocks', umbrella: 'umbrellas', water: 'water', rope: 'rope', candle: 'candles', toast: 'toast' };
+  const saidOf = (ws) => listText(ws.map((w) => TAG_SAID[w] || pluralWord(w)));
 
   class Person {
-    constructor(W, id, npc, d) {
-      this.W = W; this.id = id; this.npc = npc; this.d = d = d || {};
+    constructor(W, id, npc, d, tr) {
+      this.W = W; this.id = id; this.npc = npc; this.d = d = Object.assign({}, d || {}, tr || {});
       this.likes = new Set(words(d.likes || '')); this.dislikes = new Set(words(d.dislikes || ''));
+      this.favs = new Set(words(d.favorites || ''));
       this.base = Math.max(-2, Math.min(2, +d.attitude || 0)) * 30;
+      // whose things they watch over as their own: { halvard: 'her father' }
+      this.kin = d.kin && typeof d.kin === 'object' ? d.kin : {};
+      this.calls = d.calls && typeof d.calls === 'object' ? d.calls : {};   // what they call their kin: Papa, Grandad
+      // how much they see (0 to 1), and what they make of a thing taken: 'laughs', 'minds' or 'fierce'
+      this.notice = d.notice != null ? Math.max(0, Math.min(1, +d.notice)) : 0.75;
+      this.theft = /^(laughs|minds|fierce)$/.test(d.theft) ? d.theft : 'minds';
+      this.generous = Math.max(-2, Math.min(2, +d.generous || 0));
+      this.beast = !!d.beast;
+      this.never = new Set(words(d.never || ''));
     }
     get name() { return this.npc.name; }
+    // --- their manner of speaking, when things change hands: the lines of a kind they use
+    lines(cat) {
+      const own = this.d.say && this.d.say[cat];
+      if (own) return arr(own).map(String);
+      const all = PHRASES[cat] || [];
+      return all.slice().sort((a, b) => hash(this.id + ':' + cat + ':' + a) - hash(this.id + ':' + cat + ':' + b)).slice(0, PHRASE_TWO[cat] ? 2 : 1);
+    }
+    // One of them, said: a spoken line ("@gus: …"), or what a creature does instead; '' for nothing.
+    // Which of the two comes round in turn, the same on every replay.
+    line(c, cat, th) {
+      if (this.beast) { const b = BEAST[cat] || (cat === 'joke' || cat === 'flatter' ? BEAST.look : null); return b ? b.replace('{n}', this.name).replace(/\{the\}/g, th ? th.the : 'it') : ''; }
+      const ls = this.lines(cat); if (!ls.length) return '';
+      const k = this.id + ':' + cat, S = c.S; S.w.said = S.w.said || {};
+      const n = S.w.said[k] || 0; S.w.said[k] = n + 1;
+      return '@' + this.id + ': ' + ls[(hash(k) + n) % ls.length];
+    }
+    // --- what things are to them
+    fav(th) { let v = false; th.tags.forEach((t) => { if (this.favs.has(t)) v = true; }); return v || this.favs.has(slug(th.name)) || (th.o.key && this.favs.has(th.o.key)); }
+    // what a thing is worth to them: its price, and more if it is theirs, their kin's, or a thing they love
+    dear(th) {
+      let v = th.worth;
+      if (th.owner === this.id) v += 2 + (th.dear ? 4 : 0);
+      else if (th.owner && this.kin[th.owner]) v += 1 + (th.dear ? 3 : 0);
+      const t = this.taste(th);
+      return v + (t > 0 ? 2 : t < 0 ? -2 : 0) + (this.fav(th) ? 2 : 0);
+    }
+    // what a thing would be worth to them to have: its price, how much they like it, nothing if they don't
+    want(th) { const t = this.taste(th); return t < 0 ? -2 : th.worth + (t > 0 ? 2 : 0) + (this.fav(th) ? 3 : 0); }
+    // not for giving or trading, whoever asks: a keepsake of their own or their kin's, or what they say
+    keeps(th) { return (th.dear && (th.owner === this.id || (th.owner && this.kin[th.owner]))) || this.never.has(slug(th.name)) || (th.o.key && this.never.has(th.o.key)) || Array.from(th.tags).some((t) => this.never.has(t)); }
+    // what you could know of them from talking: whether you have, and what they like, love and so on
+    profile(S, pl) {
+      const a = S.w.attN[this.id + ':' + pl] || 0, lvl = this.level(S, pl), d = this.d, out = { met: a > 0, known: this.known(S, pl), lvl: lvl, word: LEVELS[lvl + 2], pts: this.points(S, pl), rows: [] };
+      if (!a) return out;
+      const row = (k, v) => { if (v) out.rows.push([k, String(v)]); };
+      const shown = (x, set) => x != null ? (typeof x === 'string' ? x : '') : set.size ? cap(saidOf(Array.from(set))) : '';
+      if (d.hobbies) row('Hobbies', cap(d.hobbies));
+      row('Likes', shown(d.likesText, this.likes));
+      row('Dislikes', cap(shown(d.dislikesText, this.dislikes).replace(/\bgood\s+/gi, '')));
+      // what they love and what they cannot resist, once they have warmed to you or you have talked a while
+      if (lvl >= 1 || a >= 4) {
+        row('Favorites', shown(d.favoritesText, this.favs));
+        if (d.vices) row('Vices', cap(d.vices));
+      }
+      const kin = Object.keys(this.kin).filter((k) => this.W.story.npcs[k]);
+      if (kin.length) row('Family', kin.map((k) => this.W.story.npcs[k].name + ', ' + this.kin[k]).join('; '));
+      return out;
+    }
     points(S, pl) { const a = S.w.att[this.id]; return a && a[pl] != null ? a[pl] : this.base; }
     level(S, pl) { return lvlOf(this.points(S, pl)); }
     known(S, pl) { return !!(S.w.attK[this.id] && S.w.attK[this.id][pl]); }
@@ -1044,14 +1184,106 @@
       if (lvl > 0 || hash(this.id + th.id) % 2) { keep(); return n + ' accepts ' + th.the + ', a little puzzled, and thanks you.' + this.shift(c, this.once(c, 'gift', 2)); }
       return n + ' looks at ' + th.the + ' and hands ' + th.it + ' back.';
     }
-    // asking for something they hold
+    // a deed noted the first time only: true then, false ever after
+    first(c, key) { const k = this.id + ':' + c.me + ':' + key, D = c.S.w.deed; if (D[k]) return false; D[k] = 1; return true; }
+    // "That’s Mabel’s.", in their words: whose a thing is, if they would know
+    whoseLine(c, th) {
+      const o = th.owner && c.st.npcs[th.owner]; if (!o || th.owner === this.id || !this.knowsOwner(c, th)) return '';
+      if (this.beast) return '';
+      c.W.ownerTold(c, th);
+      return '@' + this.id + ': ' + this.whoseText(th.owner);
+    }
+    // "That's Gus's.", in their words: their own way of saying it, what they call their kin, or plainly
+    whoseText(oid) {
+      const o = this.W.story.npcs[oid] || { name: oid }, tpl = this.d.say && this.d.say.whose;
+      if (tpl) return String(tpl).replace('{name}', o.name).replace('{NAME}', o.name.toUpperCase());
+      if (this.calls[oid]) return whose(this.calls[oid]);
+      const rel = this.kin[oid] && String(this.kin[oid]).replace(/^(?:his|her|their|its)\s+/, '');
+      return rel ? 'That’s my ' + rel + '’s.' : whose(o.name);
+    }
+    knowsOwner(c, th) {
+      if (!th.owner) return true;
+      if (th.owner === this.id || this.kin[th.owner]) return true;
+      const pl = th.home && c.W.place(th.home);
+      // everybody knows what is whose in its owner's own room, and the keeper of a room knows what is in it
+      if (pl && (pl.owner === th.owner || pl.owner === this.id)) return true;
+      return hash(this.id + ':' + th.id) % 10 < 6;
+    }
+    // asked for a thing: what they hold, or a thing of theirs (or their room's) lying here
     askFor(c, th) {
-      const S = c.S, n = this.name;
+      const S = c.S, n = this.name, lvl = this.level(S, c.me), at = S.items[th.id], held = at === 'npc:' + this.id;
       this.met(c);
-      if (th.owner === this.id) return this.level(S, c.me) >= 1 ? (S.items[th.id] = c.me, S.w.moved[th.id] = 1, n + ' shrugs, and lets you borrow ' + th.the + '.') : n + ' keeps a hand on ' + th.the + '. Not for lending.';
-      if (this.taste(th) > 0 && this.level(S, c.me) < 1) return n + ' would rather keep ' + th.the + '. It was a gift, after all.';
-      S.items[th.id] = c.me;
-      return n + ' hands ' + th.the + ' back without fuss.' + (this.taste(th) > 0 ? this.shift(c, -3) : '');
+      const give = () => { S.items[th.id] = c.me; S.w.moved[th.id] = 1; delete S.w.stolen[th.id]; th.set(S, 'worn', null); S.w.given = S.w.given || {}; S.w.given[th.id] = this.id; };
+      const said = (...xs) => xs.filter(Boolean).join('\n');
+      if (this.beast) {
+        if (held || th.owner === this.id) return n + ' puts a paw on ' + th.the + ', and looks at you. That is a no.';
+        return n + ' looks at ' + th.the + ', and then at you, and thumps his tail. It is not a yes, and it is not a no.';
+      }
+      // held, and not theirs: what you gave them, or picked up on the way
+      if (held && th.owner !== this.id) {
+        if ((this.taste(th) > 0 || this.fav(th)) && lvl < 1) return said(this.line(c, 'no', th), n + ' would rather keep ' + th.the + '. It was a gift, after all.');
+        give(); return n + ' hands ' + th.the + ' over without fuss.' + (this.taste(th) > 0 ? this.shift(c, -3) : '');
+      }
+      const host = c.W.host(th), theirs = held || th.owner === this.id || (!th.owner && host === this);
+      if (!theirs) {
+        if (th.owner && (this.kin[th.owner] || c.st.npcs[th.owner])) return said(this.line(c, 'notMine', th), this.whoseLine(c, th));
+        return said(this.line(c, 'any', th), 'Nobody here seems to mind who has ' + th.the + '.');
+      }
+      if (this.keeps(th)) return said(this.line(c, 'never', th)) + this.shift(c, this.first(c, 'asked:' + th.id) ? 0 : -2, true);
+      // how willing: how they feel about you, how open-handed they are, and what it is worth to them
+      const mine = th.owner === this.id;
+      const score = this.generous + lvl * 2 + (th.worth <= 1 ? 2 : th.worth <= 2 ? 1 : th.worth >= 4 ? -2 : 0) - (mine && th.dear ? 3 : 0) - (this.fav(th) ? 2 : 0) - (this.taste(th) > 0 ? 1 : 0) - (held ? 1 : 0);
+      if (score >= 2) { give(); return said(this.line(c, 'yes', th), n + ' hands you ' + th.the + '.'); }
+      if (score >= 0) { give(); S.w.lent = S.w.lent || {}; S.w.lent[th.id] = this.id; return said(this.line(c, 'lend', th), 'You have ' + th.the + ', on loan.'); }
+      // asked again and again for what they said no to: that wears thin
+      const again = !this.first(c, 'asked:' + th.id);
+      return said(this.line(c, 'no', th)) + (again ? this.shift(c, -2) : '');
+    }
+    // WHO OWNS it, asked
+    whose(c, th) {
+      this.met(c);
+      if (this.beast) return this.name + ' has no idea, and would not tell you if he had.';
+      if (this.level(c.S, c.me) <= -2) return this.line(c, 'why', th);
+      if (th.plot && !th.owner) return this.line(c, 'dunno', th);
+      if (th.owner === this.id || (!th.owner && c.W.host(th) === this && th.worth >= 2)) { c.W.ownerTold(c, th); return this.line(c, 'mineIs', th); }
+      if (th.owner && c.st.npcs[th.owner]) return this.knowsOwner(c, th) ? this.whoseLine(c, th) : this.line(c, 'dunno', th);
+      return this.line(c, 'nobody', th);
+    }
+    // a TRADE: `mine` (carried) for `want` (theirs)
+    trade(c, mine, want) {
+      const S = c.S, n = this.name, lvl = this.level(S, c.me), held = S.items[want.id] === 'npc:' + this.id;
+      const said = (...xs) => xs.filter(Boolean).join('\n');
+      this.met(c);
+      if (this.beast) return n + ' sniffs ' + mine.the + ' with great interest, but has no head for business.';
+      if (mine.plot) return 'You will want to keep ' + mine.the + '; it matters to the case.';
+      const host = c.W.host(want), theirs = held || want.owner === this.id || (!want.owner && host === this && !want.plot);
+      if (!theirs) {
+        if (want.owner && c.st.npcs[want.owner]) return said(this.line(c, 'notMine', want), this.whoseLine(c, want));
+        return said(this.line(c, 'any', want), 'Nobody here seems to mind who has ' + want.the + '.');
+      }
+      // offered what they gave or lent you; something of their own already; or something they know was taken from someone
+      if ((S.w.given && S.w.given[mine.id] === this.id) || (S.w.lent && S.w.lent[mine.id] === this.id)) return n + (S.w.lent && S.w.lent[mine.id] === this.id ? ' only lent you ' : ' gave you ') + mine.the + ' in the first place.';
+      if (mine.owner === this.id) { S.items[mine.id] = 'npc:' + this.id; mine.set(S, 'worn', null); delete S.w.stolen[mine.id]; return said(this.line(c, 'mine', mine), n + ' takes ' + mine.the + ' back, and keeps ' + want.the + ' too.') + this.shift(c, -2); }
+      const took = S.w.stolen[mine.id];
+      if (took && took !== this.id && (this.kin[took] || this.knowsOwner(c, mine))) return said(this.line(c, 'cant', mine), n + ' knows whose ' + mine.the + ' ' + mine.is + '.') + this.shift(c, -3);
+      if (this.keeps(want)) return this.line(c, 'never', want);
+      if (this.taste(mine) < 0) return said(this.line(c, 'noDeal', mine), n + ' would not have ' + mine.the + ' as a gift.') + this.shift(c, -1, true);
+      const swap = () => {
+        S.items[want.id] = c.me; S.w.moved[want.id] = 1; want.set(S, 'worn', null); delete S.w.stolen[want.id];
+        S.items[mine.id] = 'npc:' + this.id; mine.set(S, 'worn', null); delete S.w.stolen[mine.id];
+        S.w.given = S.w.given || {}; S.w.given[want.id] = this.id;
+      };
+      // a little thing, to somebody who likes you: no need for a trade at all
+      if (want.worth <= 1 && !want.dear && lvl >= 1 && this.generous >= 0) {
+        S.items[want.id] = c.me; S.w.moved[want.id] = 1; delete S.w.stolen[want.id]; S.w.given = S.w.given || {}; S.w.given[want.id] = this.id;
+        return said(this.line(c, 'free', want), n + ' hands you ' + want.the + ', and waves ' + mine.the + ' away.');
+      }
+      const give = this.want(mine), cost = this.dear(want), margin = give - cost + lvl + this.generous;
+      // far too much for it: the honest will not take advantage
+      if (give - cost >= 4 && (this.generous >= 1 || lvl >= 1)) return said(this.line(c, 'cant', mine), cap(mine.the) + ' is worth a great deal more than ' + want.the + '.');
+      if (margin >= 0) { swap(); return said(this.line(c, 'deal', mine), 'You hand over ' + mine.the + ', and ' + n + ' hands you ' + want.the + '.') + (this.taste(mine) > 0 || this.fav(mine) ? this.shift(c, this.once(c, 'trade', 3)) : ''); }
+      if (margin >= -2) return this.line(c, 'more', mine);
+      return this.line(c, 'noDeal', mine);
     }
     // what they have to say about someone else in the story
     about(c, other) {
@@ -1148,6 +1380,8 @@
   // ------------------------------------------------------------------ the world
   // What a person carries: so much weight, what fits in pockets, and two hands for the rest.
   const BASE_KG = 10, POCKET_L = 3, HANDS = 2;
+  // what only looks, listens or asks: it does not use up a distraction's moves
+  const LOOK_ONLY = { look: 1, examine: 1, read: 1, inventory: 1, hands: 1, listen: 1, smell: 1, weather: 1, time: 1, score: 1, find: 1, help: 1, hint: 1, exits: 1, watch: 1, egg: 1 };
   const PLOT_LEAVE = { push: 1, pull: 1, turn: 1, hold: 1, open: 1, close: 1, use: 1, switchon: 1, switchoff: 1, fix: 1, fill: 1, empty: 1, play: 1, climb: 1, light: 1, burn: 1, extinguish: 1, tie: 1, ring: 1, wind: 1, go: 1 };
 
   class World {
@@ -1180,7 +1414,7 @@
       const all = Object.keys(story.rooms || {});
       this._add('w__me', { t: 'feat', cls: 'Body', name: 'yourself', proper: true, nouns: 'me, myself, self, yourself, you, hands, hand, pockets, pocket, coat, clothes, body', of: 'flesh', size: [50, 30, 170], kg: 70, room: all });
       this._add('w__sky', { t: 'feat', cls: 'Sky', name: 'sky', nouns: 'sky, weather, clouds, cloud, rain, wind, sun, moon, stars, snow, fog, mist, storm, heavens, outside', of: 'air', size: [9999, 9999, 9999], kg: 0, room: all });
-      Object.keys(st.npcs).forEach((nid) => { this._people[nid] = new Person(this, nid, st.npcs[nid], (data.people || {})[nid]); this._topics(nid); });
+      Object.keys(st.npcs).forEach((nid) => { this._people[nid] = new Person(this, nid, st.npcs[nid], (data.people || {})[nid], (data.traits || {})[nid]); this._topics(nid); });
       this.eggs = EGGS.concat((data.eggs || []).map((e, i) => ['s' + i, e.re ? new RegExp('^(?:' + e.re + ')$') : new RegExp('^(?:' + arr(e.say).map((x) => words(x).join(' ')).join('|') + ')$'), e.text, e]));
     }
 
@@ -1578,6 +1812,8 @@
     // before the engine's own handling: things only the world knows how to do. true = done.
     pre(ctx, ev, o, o2) {
       const v = ev.v, c = this.moment(ctx), S = c.S;
+      if (!ctx.disTicked) { ctx.disTicked = true; this.tickDistraction(c, v); }
+      if (v === 'distract' || v === 'askfor' || v === 'whose' || v === 'trade') { this.dealings(c, ev, o, o2); return true; }
       if (o && o.t === 'word') { this.word(c, v, o.id); return true; }
       if (v === 'egg') { this.egg(c, ev.x); return true; }
       if (v === 'weather') { c.say(this.weatherText(c, true)); return true; }
@@ -1607,6 +1843,9 @@
       if (v === 'take' && o.t === 'item' && at !== c.me) {
         const no = this.canTake(c, th);
         if (no) { c.say(no); ctx.ok = false; return true; }
+        // with people about: whoever has a stake in it may see it go
+        const seen = this.watch(c, th);
+        if (seen) { c.tell(seen); ctx.ok = false; return true; }
         return false;                                   // the engine takes it; took() follows
       }
       if (v === 'take' && o.t === 'feat' && th && !th.plot) { c.say(th.fixedWhy(c)); this.mark(c, th); ctx.ok = false; return true; }
@@ -1630,11 +1869,7 @@
       const S = c.S;
       if (!th.portable && !th.plot) return th.fixedWhy(c);
       if (th.plot) return null;
-      // what is plainly someone's stays put under their eye, unless they have warmed to you;
-      // what merely lies in their room they let go, with a look — unless you are on bad terms
-      const mine = th.owner && this.person(th.owner), host = this.host(th);
-      if (mine && this.present(c, th.owner) && !S.w.moved[th.id] && mine.level(S, c.me) < 1) return mine.name + ' looks at your hand until you take it away from ' + th.the + '.' + mine.shift(c, mine.once(c, 'grab', -2));
-      if (!mine && host && this.present(c, host.id) && !S.w.moved[th.id] && host.level(S, c.me) < 0) return host.name + ' steps between you and ' + th.the + '. Not on the terms you two are on.';
+      // (whether anybody minds is watch()'s business, once it is plain you could carry it)
       const L = this.load(S, c.me);
       if (th.kg > 25) return cap(th.the) + ' ' + th.is + ' far too heavy to carry off.';
       if (L.kg + th.kg > L.max) return 'You could not carry ' + th.the + ' as well: you are loaded down as it is. Put something down, or find a bag to take the weight.';
@@ -1653,14 +1888,231 @@
       if (S.w.left) delete S.w.left[id];
       th.gives.forEach((g) => { S.w.kit[c.me][g] = S.w.kit[c.me][g] || th.name; });
       if (th.plot) return;
-      const host = this.host(th);
-      if (!S.w.moved[id] && th.owner && this.person(th.owner) && !this.present(c, th.owner)) S.w.stolen[id] = th.owner;
-      else if (!S.w.moved[id] && !th.owner && host && this.present(c, host.id) && host.level(S, c.me) < 1) {
-        const d = host.once(c, 'helped', -1);
-        c.say(host.name + ' watches you ' + (th.pocket ? 'pocket' : 'pick up') + ' ' + th.the + ', and says nothing, in a way that says a good deal.' + host.shift(c, c.S.w.deed[host.id + ':' + c.me + ':helped'] > 3 ? -3 : d));
-      }
+      if (!S.w.moved[id]) this.afterTake(c, th);
       S.w.moved[id] = 1; this.mark(c, th);
       if (th.bulky) c.say('It is an armful. You will not manage another like it.');
+    }
+    // --- people and things changing hands
+    // whose a thing is, once you have been told (or caught with it)
+    ownerTold(c, th) { if (th.owner) { const k = c.me + ':' + th.id; c.S.w.ownK = c.S.w.ownK || {}; c.S.w.ownK[k] = 1; } }
+    // what the page may say of whose a thing is: plain in its owner's own room, or in what it looks
+    // like (the kettle that is Gus's own), or once somebody has said
+    ownerKnown(S, pl, id) {
+      const th = this.thing(id); if (!th || !th.owner) return false;
+      const o = this.story.npcs[th.owner], pl0 = th.home && this.place(th.home);
+      if (S.w.ownK && S.w.ownK[pl + ':' + id]) return true;
+      if (pl0 && pl0.owner === th.owner) return true;
+      const first = o ? String(o.name || '').replace(/^(?:the|sir|lady|mr|mrs|miss|dr|captain|father|mother)\s+/i, '').split(/\s+/)[0] : '';
+      return !!(first && first.length > 2 && typeof th.o.desc === 'string' && th.o.desc.indexOf(first) >= 0);
+    }
+    // the people in the room with you
+    here(c) { return Object.keys(c.st.npcs).filter((n) => this.present(c, n)).map((n) => this.person(n)).filter(Boolean); }
+    // a chance, the same each time this moment is played back: 0 (always) to 1 (never)
+    roll(c, salt) { const e = c.ev || {}; return (hash(salt + ':' + c.me + ':' + (e.n || 0) + ':' + (e.t || 0) + ':' + (e.w || 0)) % 1000) / 1000; }
+    // how far p's attention is drawn off just now (DISTRACT): their eyes count for this much; null if not at all
+    distraction(c, nid) {
+      const d = c.ctx.disNow || (c.S.w.dis && c.S.w.dis[c.me]);
+      return d && d.room === c.P.room && d.f && d.f[nid] != null ? d.f[nid] : null;
+    }
+    // the chance p sees what you do with your hands just now: how observant they are, how closely they
+    // have watched you since they caught you at it, and how well they are distracted
+    eyes(c, p) {
+      const S = c.S, n = (S.w.watch && S.w.watch[p.id + ':' + c.me]) || 0, f = this.distraction(c, p.id);
+      if (f == null && p.notice >= 1) return 1;
+      return Math.min(0.97, p.notice + n * 0.15 + (p.theft === 'fierce' ? 0.1 : 0)) * (f == null ? 1 : f);
+    }
+    // Taking something with people about. Whoever has a stake in it (its owner, the owner's kin, the
+    // room's keeper for anything valuable, the strict for anything of anybody's) may see it go, and a
+    // distraction makes that less likely. Seen, and not on the terms for it: they stop you, and think
+    // less of you (→ what is said). Else it goes, and took() has the rest; ordinary things draw nothing.
+    watch(c, th) {
+      const S = c.S, ctx = c.ctx;
+      ctx.tookWatch = null;
+      if (th.plot || S.w.moved[th.id]) return null;
+      const host = this.host(th), RANK = { own: 0, kin: 1, host: 2, eye: 3 };
+      const stakes = this.here(c).map((p) => {
+        const lvl = p.level(S, c.me);
+        const why = th.owner === p.id ? 'own' : th.owner && p.kin[th.owner] ? 'kin'
+          : !th.owner && host === p && (th.worth >= 4 || lvl < 0 || p.theft === 'fierce') ? 'host'
+          : th.owner && p.theft === 'fierce' && !p.beast ? 'eye' : null;
+        if (!why) return null;
+        // on good enough terms it is no matter: a loan
+        const ok = why === 'own' ? lvl >= 2 || (lvl >= 1 && !th.dear) : why === 'kin' ? lvl >= 1 && !th.dear : lvl >= 1;
+        return { p: p, why: why, ok: ok };
+      }).filter(Boolean).sort((a, b) => RANK[a.why] - RANK[b.why]);
+      const w = ctx.tookWatch = { lend: null, unseen: [], laugh: null, beast: null, any: stakes.length > 0 };
+      for (let i = 0; i < stakes.length; i++) {
+        const s = stakes[i], p = s.p;
+        if (s.ok) { if ((s.why === 'own' || s.why === 'kin') && !w.lend) w.lend = p; continue; }
+        if (this.roll(c, 'eye:' + p.id + ':' + th.id) >= this.eyes(c, p)) { w.unseen.push(p); continue; }
+        // seen. A creature cannot stop you; some people only laugh
+        if (p.beast) { w.beast = w.beast || { p: p, why: s.why }; continue; }
+        if (p.theft === 'laughs' && !(s.why === 'own' && th.dear)) { w.laugh = w.laugh || p; continue; }
+        const k = p.id + ':' + c.me; S.w.watch = S.w.watch || {}; S.w.watch[k] = (S.w.watch[k] || 0) + 1;
+        const late = this.distraction(c, p.id) != null ? p.name + ' looks back at just the wrong moment.' : '';
+        if (s.why === 'own' || s.why === 'kin') this.ownerTold(c, th);
+        const d = (s.why === 'own' ? -6 : s.why === 'host' ? -3 : -4) * (p.theft === 'fierce' ? 2 : 1);
+        ctx.tookWatch = null;
+        return [late, p.line(c, s.why === 'own' ? 'mine' : s.why === 'host' ? 'host' : 'kin', th), 'You leave ' + th.the + ' where ' + th.they + ' ' + th.is + '.'].filter(Boolean).join('\n') + p.shift(c, d);
+      }
+      return null;
+    }
+    // After a thing is taken with people about: who let it go (a loan), who never saw (it is stolen),
+    // who laughed; and, now and then, a word about the thing itself from somebody kind.
+    afterTake(c, th) {
+      const S = c.S, w = c.ctx.tookWatch || { unseen: [] }, host = this.host(th), out = [];
+      c.ctx.tookWatch = null;
+      const whose = th.owner && this.person(th.owner) ? th.owner : null;
+      if (w.lend) {
+        S.w.lent = S.w.lent || {}; S.w.lent[th.id] = w.lend.id;
+        if (w.lend.first(c, 'lend:' + th.id)) out.push(w.lend.line(c, 'lend', th));
+      } else if (whose && (!this.present(c, whose) || w.unseen.some((p) => p.id === whose))) S.w.stolen[th.id] = whose;
+      else if (!whose && host && w.unseen.some((p) => p === host)) S.w.stolen[th.id] = host.id;
+      if (w.beast) out.push(w.beast.p.line(c, w.beast.why === 'own' ? 'mine' : 'kin', th));
+      if (w.laugh) out.push(w.laugh.line(c, 'laugh', th));
+      // italics no one says aloud: it went unseen under somebody's nose
+      const sub = w.unseen.filter((p) => !p.beast).map((p) => p.name);
+      if (!w.lend && !w.laugh && sub.length) c.ctx.msg(c.me, 'sub', listText(sub) + (sub.length > 1 ? ' did not notice.' : ' did not notice.'));
+      // nobody minded: somebody kind may still have a word for it, now and then
+      if (!out.length && !w.any) {
+        const ppl = this.here(c).filter((p) => p.id !== th.owner);
+        const kind = ppl.filter((p) => !p.beast && p.level(S, c.me) >= 0 && p.base >= 0);
+        let said = null;
+        if (th.kg >= 8 || th.bulky) { const p = kind.find((q) => this.roll(c, 'heavy:' + q.id + ':' + th.id) < 0.65); if (p && p.first(c, 'heavy:' + th.id)) said = ['heavy', p]; }
+        if (!said && th.worth >= 4) { const p = ppl.find((q) => !q.beast && q.level(S, c.me) <= 0 && this.roll(c, 'careful:' + q.id + ':' + th.id) < 0.5); if (p && p.first(c, 'careful:' + th.id)) said = ['careful', p]; }
+        if (!said) { const p = ppl.find((q) => q.fav(th) && this.roll(c, 'fav:' + q.id + ':' + th.id) < 0.5); if (p && p.first(c, 'fav:' + th.id)) said = ['fav', p]; }
+        if (said && said[1]) out.push(said[1].line(c, said[0], th));
+      }
+      const t = out.filter(Boolean).join('\n');
+      if (t) c.tell(t);
+    }
+
+    // DISTRACT someone (or everyone here) with a thing, a topic or a word. While their eyes are off you
+    // a taking is less likely to be seen (eyes()): for a little while, and a move or two, in this room.
+    distract(c, who, th, x) {
+      const S = c.S, ev = c.ev || {}, sel = who ? [who] : this.here(c);
+      if (who && !this.present(c, who.id)) return who.name + ' isn’t here.';
+      if (!sel.length) return 'There is nobody here to distract.';
+      x = String(x || '').trim();
+      const talkOf = /^(?:talk(?:ing)?\s+(?:of|about)|a\s+chat\s+about|chat\s+about|a\s+word\s+about|a\s+question\s+about|questions\s+about|news\s+of|a\s+story\s+about|stories\s+about|gossip\s+about|the\s+subject\s+of)\s+/.test(x);
+      const said0 = x.replace(/^(?:talk(?:ing)?\s+(?:of|about)|a\s+chat\s+about|chat\s+about|a\s+word\s+about|a\s+question\s+about|questions\s+about|news\s+of|a\s+story\s+about|stories\s+about|gossip\s+about|the\s+subject\s+of)\s+/, '').trim();
+      x = x.replace(/^(?:talk(?:ing)?\s+(?:of|about)|a\s+chat\s+about|chat\s+about|a\s+word\s+about|a\s+question\s+about|questions\s+about|news\s+of|a\s+story\s+about|stories\s+about|gossip\s+about|the\s+subject\s+of)\s+/, '').replace(/^(?:the|some|my|your|his|her|a|an)\s+/, '').trim();
+      const CHAT = /^(joke|jokes|story|stories|tale|chat|chatter|small talk|gossip|news|question|questions|compliment|compliments|flattery|song|a song|tune|trick|noise|cough|sneeze|shout|the weather|weather|window|the window|something|anything|a look|look|point|pointing|wave|waving|noise)$/;
+      // a word for a thing that is not here, and nothing any of them would talk about: no distraction
+      if (x && !th && !talkOf && !CHAT.test(x) && !sel.some((p) => this.topicFor(c, p, x))) return { no: 'You don’t see any ' + x + ' here to distract anyone with.' };
+      const res = sel.map((p) => {
+        const lvl = p.level(S, c.me), k = p.id + ':' + c.me;
+        // the same trick wears thin, though not for ever: two minutes on, it works again a little
+        S.w.disN = S.w.disN || {};
+        const w0 = +ev.w || 0, was = S.w.disN[k], n = !was ? 0 : typeof was === 'number' ? was : Math.max(0, was[0] - (w0 && was[1] ? Math.floor((w0 - was[1]) / 120000) : 0));
+        let s, how;
+        if (th) { const t = p.taste(th); s = p.fav(th) || t > 0 ? 2 : t < 0 ? 0 : 1; how = 'look'; }
+        else if (x && this.topicFor(c, p, x)) { s = 2; how = 'talk'; }
+        else { s = 1; how = !x ? 'look' : !CHAT.test(x) || /^(stor(y|ies)|tale|chat|chatter|small talk|gossip|news|questions?|the weather|weather)$/.test(x) ? 'talk' : /^(jokes?|trick)$/.test(x) ? 'joke' : /^(compliments?|flattery)$/.test(x) ? 'flatter' : 'look'; }
+        if (lvl <= -2) s = 0; else if (lvl < 0) s -= 1;
+        if (n >= 4) s = 0; else if (n >= 2) s -= 1;
+        s = Math.max(0, s);
+        if (s > 0) S.w.disN[k] = [n + 1, w0];
+        return { p: p, s: s, how: how, liked: !!th && (p.fav(th) || p.taste(th) > 0) };
+      });
+      const names = listText(sel.map((p) => p.name));
+      const LEAD = {
+        joke: 'You try a joke on {n}.', jokes: 'You try a joke or two on {n}.', trick: 'You try a little trick on {n}.',
+        compliment: 'You pay {n} a compliment.', compliments: 'You pay {n} a compliment or two.', flattery: 'You lay on the flattery for {n}.',
+        story: 'You start on a story for {n}.', stories: 'You start on a story for {n}.', tale: 'You start on a tale for {n}.',
+        gossip: 'You lean in with a bit of gossip for {n}.', news: 'You tell {n} the news.', chat: 'You make small talk with {n}.', chatter: 'You make small talk with {n}.', 'small talk': 'You make small talk with {n}.',
+        weather: 'You remark on the weather to {n}.', 'the weather': 'You remark on the weather to {n}.', question: 'You ask {n} a question.', questions: 'You ask {n} a string of questions.',
+        song: 'You hum a tune at {n}.', 'a song': 'You hum a tune at {n}.', tune: 'You hum a tune at {n}.',
+        noise: 'You make a noise.', cough: 'You cough.', sneeze: 'You sneeze, loudly.', shout: 'You let out a shout.',
+        window: 'You nod at the window.', 'the window': 'You nod at the window.', wave: 'You wave at {n}.', waving: 'You wave at {n}.'
+      };
+      const lead = th ? (this.carried(S, c.me).indexOf(th.id) >= 0 ? 'You hold up ' + th.the + ' where ' + names + ' can see ' + th.it + '.' : 'You make a point of showing ' + names + ' ' + th.the + '.')
+        : x && !CHAT.test(x) ? 'You bring up ' + said0.replace(/^(?:my|your)\s+/, 'the ') + '.'
+        : x && LEAD[x] ? LEAD[x].replace('{n}', names)
+        : 'You point at something past ' + names + '’s shoulder.';
+      const out = [lead];
+      let any = false, dur = 0, moves = 0;
+      const f = {};
+      res.forEach((r) => {
+        if (!r.s) { out.push(r.p.line(c, 'wise', th) || r.p.name + ' is not taking ' + (r.p.beast ? 'his' : 'their') + ' eyes off you.'); return; }
+        any = true;
+        f[r.p.id] = r.s >= 2 ? (r.p.beast ? 0.1 : 0.2) : 0.5;
+        dur = Math.max(dur, r.s >= 2 ? 25000 : 14000); moves = Math.max(moves, r.s >= 2 ? 3 : 2);
+        out.push(r.p.line(c, r.how, th));
+      });
+      if (!any) { if (S.w.dis) delete S.w.dis[c.me]; return out.filter(Boolean).join('\n'); }
+      const w = +ev.w || 0;
+      S.w.dis = S.w.dis || {};
+      S.w.dis[c.me] = { f: f, until: w ? w + dur : 0, left: moves, room: c.P.room, ms: dur };
+      c.see('{me} draws ' + names + '’s attention away.');
+      let tail = '';
+      res.forEach((r) => { if (r.s >= 2 && r.liked) { const d = r.p.once(c, 'distracted', 2); if (d) tail += r.p.shift(c, d, true); } });
+      return out.filter(Boolean).join('\n') + tail;
+    }
+    // one of p's topics (the story's or the world's) that a phrase is about
+    topicFor(c, p, x) { return this.hasTopic(p.id, x); }
+    // one of a person's topics (the story's or the world's) a phrase is about, if any
+    hasTopic(nid, x) {
+      const p = this.person(nid); if (!p) return null;
+      const ws = words(x).filter((w) => w.length > 2 && !SMALL[w]); if (!ws.length) return null;
+      const all = Object.assign({}, (this.story.npcs[nid] && this.story.npcs[nid].topics) || {}, p.d.topics || {});
+      return Object.keys(all).find((k) => { const t = all[k] || {}, nn = words(k + ' ' + (t.label || '') + ' ' + (t.nouns || '')); return ws.some((w) => nn.indexOf(w) >= 0 || nn.indexOf(singular(w)) >= 0); }) || null;
+    }
+    // a distraction runs out: time (the event's own clock), moves, or leaving the room. Called for
+    // each act; what is left of it is kept on the context for this act.
+    tickDistraction(c, v) {
+      const S = c.S, d = S.w.dis && S.w.dis[c.me]; c.ctx.disNow = null;
+      if (!d || v === 'distract') return;
+      const w = +((c.ev || {}).w) || 0;
+      if (d.room !== c.P.room || (d.until && w && w > d.until) || d.left <= 0) { delete S.w.dis[c.me]; return; }
+      c.ctx.disNow = Object.assign({}, d);
+      if (!LOOK_ONLY[v]) { d.left -= 1; if (d.left <= 0) delete S.w.dis[c.me]; }
+    }
+    // what the page shows of it
+    disView(S, pl) {
+      const d = S.w.dis && S.w.dis[pl];
+      if (!d || d.room !== S.p[pl].room || d.left <= 0) return null;
+      const who = Object.keys(d.f || {}).filter((n) => this.story.npcs[n]);
+      return who.length ? { who: who, names: who.map((n) => this.story.npcs[n].name), until: d.until || 0, ms: d.ms || 0, left: d.left, deep: who.every((n) => d.f[n] <= 0.2) } : null;
+    }
+
+    // DISTRACT, ASK … FOR, WHO OWNS, TRADE (keepers-engine.js: dealText): whom it is put to, if
+    // the command did not say: whoever you are talking to, else whoever holds, owns or keeps the
+    // thing, else the one person here
+    dealings(c, ev, o, o2) {
+      const v = ev.v, S = c.S, ctx = c.ctx;
+      const thingOf = (x) => (x && (x.t === 'item' || x.t === 'feat') ? this.thing(x.id) : null);
+      const th = thingOf(o2), mine = thingOf(ev.o3), no = (t) => { c.sys(t); ctx.ok = false; };
+      let p = o && o.t === 'npc' ? this.person(o.id) : null;
+      if (o && o.t === 'npc' && !this.present(c, o.id)) return no(c.st.npcs[o.id].name + ' isn’t here.');
+      if (v === 'distract') { const r = this.distract(c, p, th, ev.x); if (r && r.no) return no(r.no); c.tell(r); return; }
+      if (!th) return no('What do you mean?');
+      const here = this.here(c);
+      if (!p) {
+        const at = String(S.items[th.id] || ''), talk = c.P.talking && this.present(c, c.P.talking) ? this.person(c.P.talking) : null;
+        const host = this.host(th), speak = here.filter((q) => !q.beast), can = (q) => (q && this.present(c, q.id) && (!q.beast || !speak.length) ? q : null);
+        p = talk || can(at.indexOf('npc:') === 0 ? this.person(at.slice(4)) : null) || can(th.owner ? this.person(th.owner) : null) || can(host) ||
+          (speak.length === 1 ? speak[0] : here.length === 1 ? here[0] : null);
+      }
+      if (!p) return no(here.length ? (v === 'whose' ? 'Ask whom? ' : 'Ask whom? ') + '(' + listText(here.map((q) => q.name)) + ')' : 'There’s no one here to ask.');
+      if (v === 'whose') { c.tell(p.whose(c, th)); return; }
+      if (S.items[th.id] === c.me) return no('You already have ' + th.the + '.');
+      const held = String(S.items[th.id] || '').indexOf('npc:') === 0;
+      // the story's own scenery (a well, a plinth) is not to be had, whoever you ask
+      if (!held && o2.t === 'feat') { c.say(th.fixedWhy(c)); ctx.ok = false; return; }
+      if (!held && !th.portable && !th.plot) { c.say(th.fixedWhy(c)); ctx.ok = false; return; }
+      if (v === 'askfor') {
+        const cant = this.canTake(c, th);
+        if (cant && !th.plot) { c.say(cant); ctx.ok = false; return; }
+        c.tell(p.askFor(c, th)); return;
+      }
+      if (v === 'trade') {
+        if (!mine) return no('Trade what for ' + th.the + '?');
+        if (this.reach(S, c.me, mine.id) !== 'me') return no('You aren’t carrying ' + mine.the + '.');
+        if (mine === th) return no('That would be a very short trade.');
+        if (th.kg > 25) { c.say(cap(th.the) + ' ' + th.is + ' far too heavy to carry off.'); ctx.ok = false; return; }
+        c.tell(p.trade(c, mine, th));
+      }
     }
     // every other verb, once the story has had its say. true = answered.
     act(ctx, ev, o, o2) {
@@ -2190,7 +2642,7 @@
       return {
         weather: { id: w.id, label: w.label, temp: w.temp, wet: w.wet, wind: w.wind, part: this.daypart(S), open: place.open, under: place.under, text: w.from(place, this.daypart(S)) },
         terrain: place.terrain, ground: place.groundWord,
-        load: this.load(S, pl), kit: this.kit(S, pl), people: people,
+        load: this.load(S, pl), kit: this.kit(S, pl), people: people, dis: this.disView(S, pl),
         worn: Object.keys(S.w.worn).filter((id) => S.w.worn[id] === pl && S.items[id] === pl),
         cur: { things: S.w.curN[pl] || 0, eggs: Object.keys(S.w.eggs[pl] || {}).length }
       };
@@ -2231,12 +2683,23 @@
         if (p.attitude != null && !(+p.attitude >= -2 && +p.attitude <= 2)) errs.push('people.' + nid + '.attitude: -2 to 2');
         Object.keys(p.topics || {}).forEach((k) => { const tp = p.topics[k]; if (!tp.say && !Array.isArray(tp.rules)) errs.push('people.' + nid + '.topics.' + k + ': nothing to say'); if (N[nid].topics && N[nid].topics[k]) errs.push('people.' + nid + '.topics.' + k + ': the story already has this topic'); ([].concat(tp.say || [], tp.rules || []).map((r) => typeof r === 'string' ? r : r && typeof r.say === 'string' ? r.say : '').join('\n').match(/(^|\n)@[a-z0-9_]+:/g) || []).forEach((m) => { const who = m.replace(/^\n?@|:$/g, ''); if (!N[who]) errs.push('people.' + nid + '.topics.' + k + ': @' + who + ' is nobody in this story'); }); });
       });
+      Object.keys(data.traits || {}).forEach((nid) => {
+        const tr = data.traits[nid], at = 'traits.' + nid;
+        if (!N[nid]) { errs.push(at + ': no such person'); return; }
+        Object.keys(tr.kin || {}).forEach((o) => { if (!N[o] || o === nid) errs.push(at + '.kin.' + o + ': no such other person'); });
+        Object.keys(tr.calls || {}).forEach((o) => { if (!(tr.kin || {})[o]) errs.push(at + '.calls.' + o + ': not one of their kin'); });
+        if (tr.notice != null && !(+tr.notice >= 0 && +tr.notice <= 1)) errs.push(at + '.notice: 0 to 1');
+        if (tr.generous != null && !(+tr.generous >= -2 && +tr.generous <= 2)) errs.push(at + '.generous: -2 to 2');
+        if (tr.theft != null && !/^(laughs|minds|fierce)$/.test(tr.theft)) errs.push(at + '.theft: laughs, minds or fierce');
+        Object.keys(tr.say || {}).forEach((k) => { if (!PHRASES[k] && k !== 'whose') errs.push(at + '.say.' + k + ': not a kind of line (' + Object.keys(PHRASES).join(', ') + ')'); });
+      });
       arr(data.weather).forEach((w, i) => { const id = typeof w === 'string' ? w : w.is; if (!C.weathers[id]) errs.push('weather[' + i + ']: unknown weather ' + id); });
       return errs;
     }
   }
 
-  const api = { World: World, compile: World.compile, lint: World.lint, Material: Material, Thing: Thing, Place: Place, Weather: Weather, Person: Person, classes: CLASSES, LEVELS: LEVELS, LOOKED: LOOKED, TAIL: TAIL, then: then, USES: USES, SLOTS: SLOT_NAME, EGGS: EGGS, catalog: catalog };
+  const api = { World: World, compile: World.compile, lint: World.lint, Material: Material, Thing: Thing, Place: Place, Weather: Weather, Person: Person, classes: CLASSES, LEVELS: LEVELS, LOOKED: LOOKED, TAIL: TAIL, then: then, USES: USES, SLOTS: SLOT_NAME, EGGS: EGGS, catalog: catalog,
+    WORTH: WORTH, PHRASES: PHRASES, whose: whose };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (root) root.__KeepersWorld = api;
 })(typeof window !== 'undefined' ? window : null);
