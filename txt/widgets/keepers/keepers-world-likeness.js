@@ -182,13 +182,13 @@
     // what they are like with things, for taking, asking and trading (keepers-world.js: Person)
     traits: {
       dimity: { hobbies: 'polishing brass until it sings', vices: 'listening at doors', favorites: 'keepsake flower', notice: 0.9, generous: 1 },
-      pim: { hobbies: 'taking things apart and putting them back, mostly', vices: 'pockets full of other people’s screws', favorites: 'toy tool', kin: { tolley: 'her grandfather' }, notice: 0.8, theft: 'laughs', generous: 1 },
-      tolley: { hobbies: 'his rounds, and the naps between them', vices: 'bread and dripping, and dozing on duty', favorites: 'bread food', kin: { pim: 'his grandchild' }, notice: 0.45 },
+      pim: { hobbies: 'taking things apart and putting them back, mostly', vices: 'pockets full of other people’s screws', favorites: 'toy tool', kin: { tolley: 'her grandfather' }, calls: { tolley: 'Grandad' }, notice: 0.8, theft: 'laughs', generous: 1 },
+      tolley: { hobbies: 'his rounds, and the naps between them', vices: 'bread and dripping, and dozing on duty', favorites: 'bread food', kin: { pim: 'his grandchild' }, calls: { pim: 'our Pim' }, notice: 0.45 },
       isabeau: { hobbies: 'the Weather Organ; tinkering until dawn', vices: 'forgetting to eat', favorites: 'instrument tool', notice: 0.6 },
       cottle: { hobbies: 'money, and other people’s money', vices: 'brandy, before noon', favorites: 'spirits gold', notice: 0.85, theft: 'fierce', generous: -2 },
       butler: { hobbies: 'service', vices: 'none whatever', favorites: 'tool', kin: { cottle: 'its owner' }, notice: 0.9,
         say: { heavy: 'SHALL I CARRY THAT FOR YOU, SIR OR MADAM?', careful: 'PLEASE HANDLE THAT WITH CARE.', fav: 'A FINE ITEM.', mine: 'THAT IS MINE.', kin: 'THAT IS THE PROPERTY OF SIR AMBROSE COTTLE.', host: 'PLEASE RETURN THAT ITEM TO ITS PLACE.',
-          lend: 'PLEASE RETURN IT WHEN YOU ARE FINISHED.', laugh: 'HA. HA. HA.', look: 'HOW INTERESTING. HOW VERY INTERESTING.', talk: 'PLEASE CONTINUE. I AM LISTENING.', wise: 'I NEVER TIRE, AND I NEVER LOOK AWAY.',
+          lend: 'PLEASE RETURN IT WHEN YOU ARE FINISHED.', laugh: 'HA. HA. HA.', look: 'HOW INTERESTING. HOW VERY INTERESTING.', talk: 'PLEASE CONTINUE. I AM LISTENING.', joke: 'HA. HA. HA. A VERY GOOD ONE.', flatter: 'YOU ARE TOO KIND, SIR OR MADAM.', wise: 'I NEVER TIRE, AND I NEVER LOOK AWAY.',
           yes: 'CERTAINLY, SIR OR MADAM.', no: 'I AM AFRAID I CANNOT ALLOW THAT.', notMine: 'THAT IS NOT MINE TO GIVE.', any: 'THAT IS NOT MY CONCERN.', never: 'NEVER.', deal: 'AGREED.', noDeal: 'I MUST DECLINE.',
           free: 'PLEASE TAKE IT. THERE IS NO CHARGE.', more: 'THAT IS INSUFFICIENT.', cant: 'I CANNOT ACCEPT THAT.', dunno: 'I DO NOT KNOW.', nobody: 'IT BELONGS TO NOBODY.', mineIs: 'IT IS MINE.', why: 'WHY DO YOU ASK?', whose: 'THAT BELONGS TO {NAME}.' } }
     },

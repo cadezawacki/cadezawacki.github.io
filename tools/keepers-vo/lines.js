@@ -8,7 +8,7 @@
  * the game holds it, `said` what is spoken of it (no asides, no emphasis
  * marks), and `key` the name its recording goes by (keepers-voice.js: key()).
  *
- * The list is put together three ways, and each line is kept once:
+ * The list is put together these ways, and each line is kept once:
  *   story  the story's own text, cut into narration and speech as the engine
  *          cuts it, and kept where the engine would have it read aloud
  *   play   whatever the story's test playthroughs make the game say (this
@@ -17,6 +17,9 @@
  *          answers to its topics, about each other, themselves and the weather,
  *          what they do when given things or thanked, read aloud like any answer
  *          (what someone makes of you, asked, is left to the game's own voices)
+ *   deal   what anybody says when things change hands: each person's own few
+ *          of the stock phrases (keepers-world.js: PHRASES), and whose a thing
+ *          is, for every owner in the story
  *   probe  at every step of those playthroughs: greeting, asking (watched and
  *          not) about every topic, the story's and the world's, about each
  *          other, themselves and the weather, and showing things to whoever
@@ -227,6 +230,33 @@ function linesOf(id, opts) {
       arr(t).forEach(function (r) { var x = typeof r === 'string' ? r : r && (r.say != null ? r.say : r.text); if (x != null) emit(String(x).replace(/\{who\}/g, pid), true); });
     });
   });
+  // ---- 1c. what anybody says when things change hands (keepers-world.js: PHRASES, Person.lines, whoseLine):
+  // each person's own few of the stock phrases, and whose a thing is, for every owner in the story
+  if (WD) {
+    var W0 = new WL.World(STORY, WD, { npcRoom: function () { return null; }, cond: function () { return true; } });
+    var owners = {};
+    Object.keys(W0._things || {}).forEach(function (k) { var th = W0._things[k]; if (th && th.owner && npcs[th.owner]) owners[th.owner] = 1; });
+    // where a person can be: the rooms the story puts them in, and the rooms their own things are in
+    var roomsOf = function (pid) {
+      var rs = {}, n = npcs[pid] || {};
+      arr(n.loc).forEach(function (l) { if (l && l.room) rs[l.room] = 1; });
+      if (n.room) rs[n.room] = 1;
+      Object.keys(W0._things).forEach(function (k) { var th = W0._things[k]; if (th && th.owner === pid && th.home) rs[th.home] = 1; });
+      return rs;
+    };
+    Object.keys(npcs).forEach(function (pid) {
+      var p = W0.person(pid);
+      if (!p || p.beast) return;
+      Object.keys(WL.PHRASES).forEach(function (cat) { p.lines(cat).forEach(function (t) { put(pid, t, 'deal'); }); });
+      // whose a thing is: their kin's, and the things they could be asked about where they are, and know whose
+      var rs = roomsOf(pid);
+      Object.keys(owners).forEach(function (o) {
+        if (o === pid) return;
+        var near = p.kin[o] || Object.keys(W0._things).some(function (k) { var th = W0._things[k]; return th && th.owner === o && rs[th.home] && p.knowsOwner({ W: W0 }, th); });
+        if (near) put(pid, p.whoseText(o), 'deal');
+      });
+    });
+  }
   if (opts.staticOnly) return finish();
 
   // ---- 2. what the test playthroughs say

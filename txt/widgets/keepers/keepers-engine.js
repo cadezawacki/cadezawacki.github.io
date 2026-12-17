@@ -2297,7 +2297,21 @@
         else { var sp = split2(head); a = sp[0]; y = a ? sp[1] : head; }
         if (mm && mm[1] && !a && /\bwith\b/.test(head) && npcOf(mm[1]) === false && !/^(everyone|everybody|them|with)\b/.test(head)) return { error: notHere(mm[1]) };
         ev = { type: 'act', v: 'distract', o: a || null, text: raw };
-        if (y) { b = thingOf(y); if (b && b.amb) return which(b.amb); if (b && !b.npc) ev.o2 = b; else ev.x = y; }
+        // a joke, the weather, a bit of gossip: words, not things (the sky is not the weather)
+        var talky = /^(?:a |an |the |some |a bit of |a little )?(?:jokes?|stor(?:y|ies)|tale|chat|chatter|small talk|gossip|news|questions?|compliments?|flattery|song|tune|trick|noise|cough|sneeze|shout|weather|wave|waving)$/.test(y);
+        if (y && talky) ev.x = y.replace(/^(?:a bit of|a little)\s+/, '');
+        else if (y) {
+          b = thingOf(y); if (b && b.amb) return which(b.amb);
+          if (b && !b.npc) ev.o2 = b;
+          else {
+            // a word for a thing that is not here, and nothing anyone here would talk about: say so now, before any taking
+            var spoke = /^(?:talk(?:ing)?|a chat|chat|a word|a question|questions|news|a story|stories|gossip|the subject)\b/.test(y);
+            var whom = a ? [a.id] : npcsIn(S, st, P.room);
+            if (!spoke && W.hasTopic && !whom.some(function (n) { return W.hasTopic(n, y); }) && !/^(?:something|anything|a look|look|point|pointing|window|the window)$/.test(y))
+              return { error: 'You don’t see any ' + y.replace(/^(?:the|a|an|some|my|your|his|her)\s+/, '') + ' here to distract anyone with.' };
+            ev.x = y;
+          }
+        }
         var out = { ev: ev };
         if (d.take) out.then = ['take ' + d.take];
         return out;

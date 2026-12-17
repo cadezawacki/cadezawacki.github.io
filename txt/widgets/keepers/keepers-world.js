@@ -184,7 +184,8 @@
       let w = MAT_WORTH[m.id] != null ? MAT_WORTH[m.id] : MAT_WORTH[m.root] != null ? MAT_WORTH[m.root] : 1;
       if (/^(Machine|Instrument|Clock)$/.test(this.cls) || this.gives.some((g) => WORTHY_USE[g])) w += 1;
       if (this.is_('antique') || this.is_('jewel') || this.is_('jewelry')) w += 1;
-      if ((this instanceof Food || this instanceof Drink) && !this.is_('spirits')) w = Math.min(w, 1);
+      // food is cheap, unless it comes on silver (a toast rack is the rack as much as the toast)
+      if ((this instanceof Food || this instanceof Drink) && !this.is_('spirits') && w < 3) w = Math.min(w, 1);
       if (this.liters > 200 && w < 3) w += 1;              // a wardrobe of pine costs more than a spoon of it
       return Math.max(0, Math.min(5, w));
     }
@@ -1030,6 +1031,8 @@
     laugh: ['Ha! Bold as brass.', 'Go on, then. I didn’t see a thing.', 'Cheeky.'],
     look: ['Well, would you look at that.', 'Oh! Now that is something.', 'Hm? What’s that?'],
     talk: ['Is that so?', 'Oh, don’t get me started.', 'Now that’s a subject.'],
+    joke: ['Ha! That’s a good one.', 'Oh, stop it.'],
+    flatter: ['Oh, go on with you.', 'Flattery will get you everywhere.'],
     wise: ['Nice try.', 'I’m not that easily distracted.'],
     yes: ['Of course. Take it.', 'Go on, it’s yours.', 'I suppose so. Go on, then.'],
     no: ['I’m afraid not.', 'No. I’d rather keep that.', 'Not a chance.'],
@@ -1046,7 +1049,7 @@
     mineIs: ['That’s mine, as it happens.'],
     why: ['Why do you want to know?']
   };
-  const PHRASE_TWO = { heavy: 1, mine: 1, kin: 1, host: 1, look: 1, yes: 1, no: 1, deal: 1, noDeal: 1, more: 1, lend: 1 };
+  const PHRASE_TWO = { heavy: 1, mine: 1, kin: 1, host: 1, look: 1, talk: 1, joke: 1, wise: 1, yes: 1, no: 1, deal: 1, noDeal: 1, more: 1, lend: 1 };
   // the same moments for a creature with no words (a dog): what it does instead ({n} its name, {the} the thing)
   const BEAST = {
     mine: '{n} watches {the} go with the deepest sorrow, and a very small whine.',
@@ -1073,6 +1076,7 @@
       this.base = Math.max(-2, Math.min(2, +d.attitude || 0)) * 30;
       // whose things they watch over as their own: { halvard: 'her father' }
       this.kin = d.kin && typeof d.kin === 'object' ? d.kin : {};
+      this.calls = d.calls && typeof d.calls === 'object' ? d.calls : {};   // what they call their kin: Papa, Grandad
       // how much they see (0 to 1), and what they make of a thing taken: 'laughs', 'minds' or 'fierce'
       this.notice = d.notice != null ? Math.max(0, Math.min(1, +d.notice)) : 0.75;
       this.theft = /^(laughs|minds|fierce)$/.test(d.theft) ? d.theft : 'minds';
@@ -1091,7 +1095,7 @@
     // One of them, said: a spoken line ("@gus: …"), or what a creature does instead; '' for nothing.
     // Which of the two comes round in turn, the same on every replay.
     line(c, cat, th) {
-      if (this.beast) { const b = BEAST[cat]; return b ? b.replace('{n}', this.name).replace(/\{the\}/g, th ? th.the : 'it') : ''; }
+      if (this.beast) { const b = BEAST[cat] || (cat === 'joke' || cat === 'flatter' ? BEAST.look : null); return b ? b.replace('{n}', this.name).replace(/\{the\}/g, th ? th.the : 'it') : ''; }
       const ls = this.lines(cat); if (!ls.length) return '';
       const k = this.id + ':' + cat, S = c.S; S.w.said = S.w.said || {};
       const n = S.w.said[k] || 0; S.w.said[k] = n + 1;
@@ -1186,8 +1190,16 @@
     whoseLine(c, th) {
       const o = th.owner && c.st.npcs[th.owner]; if (!o || th.owner === this.id || !this.knowsOwner(c, th)) return '';
       if (this.beast) return '';
-      const tpl = this.d.say && this.d.say.whose, rel = this.kin[th.owner] && String(this.kin[th.owner]).replace(/^(?:his|her|their|its)\s+/, '');
-      return '@' + this.id + ': ' + (tpl ? String(tpl).replace('{name}', o.name).replace('{NAME}', o.name.toUpperCase()) : rel ? 'That’s my ' + rel + '’s.' : whose(o.name));
+      c.W.ownerTold(c, th);
+      return '@' + this.id + ': ' + this.whoseText(th.owner);
+    }
+    // "That's Gus's.", in their words: their own way of saying it, what they call their kin, or plainly
+    whoseText(oid) {
+      const o = this.W.story.npcs[oid] || { name: oid }, tpl = this.d.say && this.d.say.whose;
+      if (tpl) return String(tpl).replace('{name}', o.name).replace('{NAME}', o.name.toUpperCase());
+      if (this.calls[oid]) return whose(this.calls[oid]);
+      const rel = this.kin[oid] && String(this.kin[oid]).replace(/^(?:his|her|their|its)\s+/, '');
+      return rel ? 'That’s my ' + rel + '’s.' : whose(o.name);
     }
     knowsOwner(c, th) {
       if (!th.owner) return true;
@@ -1233,7 +1245,7 @@
       if (this.beast) return this.name + ' has no idea, and would not tell you if he had.';
       if (this.level(c.S, c.me) <= -2) return this.line(c, 'why', th);
       if (th.plot && !th.owner) return this.line(c, 'dunno', th);
-      if (th.owner === this.id || (!th.owner && c.W.host(th) === this && th.worth >= 2)) return this.line(c, 'mineIs', th);
+      if (th.owner === this.id || (!th.owner && c.W.host(th) === this && th.worth >= 2)) { c.W.ownerTold(c, th); return this.line(c, 'mineIs', th); }
       if (th.owner && c.st.npcs[th.owner]) return this.knowsOwner(c, th) ? this.whoseLine(c, th) : this.line(c, 'dunno', th);
       return this.line(c, 'nobody', th);
     }
@@ -1881,6 +1893,18 @@
       if (th.bulky) c.say('It is an armful. You will not manage another like it.');
     }
     // --- people and things changing hands
+    // whose a thing is, once you have been told (or caught with it)
+    ownerTold(c, th) { if (th.owner) { const k = c.me + ':' + th.id; c.S.w.ownK = c.S.w.ownK || {}; c.S.w.ownK[k] = 1; } }
+    // what the page may say of whose a thing is: plain in its owner's own room, or in what it looks
+    // like (the kettle that is Gus's own), or once somebody has said
+    ownerKnown(S, pl, id) {
+      const th = this.thing(id); if (!th || !th.owner) return false;
+      const o = this.story.npcs[th.owner], pl0 = th.home && this.place(th.home);
+      if (S.w.ownK && S.w.ownK[pl + ':' + id]) return true;
+      if (pl0 && pl0.owner === th.owner) return true;
+      const first = o ? String(o.name || '').replace(/^(?:the|sir|lady|mr|mrs|miss|dr|captain|father|mother)\s+/i, '').split(/\s+/)[0] : '';
+      return !!(first && first.length > 2 && typeof th.o.desc === 'string' && th.o.desc.indexOf(first) >= 0);
+    }
     // the people in the room with you
     here(c) { return Object.keys(c.st.npcs).filter((n) => this.present(c, n)).map((n) => this.person(n)).filter(Boolean); }
     // a chance, the same each time this moment is played back: 0 (always) to 1 (never)
@@ -1926,6 +1950,7 @@
         if (p.theft === 'laughs' && !(s.why === 'own' && th.dear)) { w.laugh = w.laugh || p; continue; }
         const k = p.id + ':' + c.me; S.w.watch = S.w.watch || {}; S.w.watch[k] = (S.w.watch[k] || 0) + 1;
         const late = this.distraction(c, p.id) != null ? p.name + ' looks back at just the wrong moment.' : '';
+        if (s.why === 'own' || s.why === 'kin') this.ownerTold(c, th);
         const d = (s.why === 'own' ? -6 : s.why === 'host' ? -3 : -4) * (p.theft === 'fierce' ? 2 : 1);
         ctx.tookWatch = null;
         return [late, p.line(c, s.why === 'own' ? 'mine' : s.why === 'host' ? 'host' : 'kin', th), 'You leave ' + th.the + ' where ' + th.they + ' ' + th.is + '.'].filter(Boolean).join('\n') + p.shift(c, d);
@@ -1970,28 +1995,40 @@
       if (!sel.length) return 'There is nobody here to distract.';
       x = String(x || '').trim();
       const talkOf = /^(?:talk(?:ing)?\s+(?:of|about)|a\s+chat\s+about|chat\s+about|a\s+word\s+about|a\s+question\s+about|questions\s+about|news\s+of|a\s+story\s+about|stories\s+about|gossip\s+about|the\s+subject\s+of)\s+/.test(x);
+      const said0 = x.replace(/^(?:talk(?:ing)?\s+(?:of|about)|a\s+chat\s+about|chat\s+about|a\s+word\s+about|a\s+question\s+about|questions\s+about|news\s+of|a\s+story\s+about|stories\s+about|gossip\s+about|the\s+subject\s+of)\s+/, '').trim();
       x = x.replace(/^(?:talk(?:ing)?\s+(?:of|about)|a\s+chat\s+about|chat\s+about|a\s+word\s+about|a\s+question\s+about|questions\s+about|news\s+of|a\s+story\s+about|stories\s+about|gossip\s+about|the\s+subject\s+of)\s+/, '').replace(/^(?:the|some|my|your|his|her|a|an)\s+/, '').trim();
       const CHAT = /^(joke|jokes|story|stories|tale|chat|chatter|small talk|gossip|news|question|questions|compliment|compliments|flattery|song|a song|tune|trick|noise|cough|sneeze|shout|the weather|weather|window|the window|something|anything|a look|look|point|pointing|wave|waving|noise)$/;
       // a word for a thing that is not here, and nothing any of them would talk about: no distraction
       if (x && !th && !talkOf && !CHAT.test(x) && !sel.some((p) => this.topicFor(c, p, x))) return { no: 'You don’t see any ' + x + ' here to distract anyone with.' };
       const res = sel.map((p) => {
         const lvl = p.level(S, c.me), k = p.id + ':' + c.me;
+        // the same trick wears thin, though not for ever: two minutes on, it works again a little
         S.w.disN = S.w.disN || {};
-        const n = S.w.disN[k] || 0;
+        const w0 = +ev.w || 0, was = S.w.disN[k], n = !was ? 0 : typeof was === 'number' ? was : Math.max(0, was[0] - (w0 && was[1] ? Math.floor((w0 - was[1]) / 120000) : 0));
         let s, how;
         if (th) { const t = p.taste(th); s = p.fav(th) || t > 0 ? 2 : t < 0 ? 0 : 1; how = 'look'; }
         else if (x && this.topicFor(c, p, x)) { s = 2; how = 'talk'; }
-        else { s = 1; how = x && !CHAT.test(x) ? 'talk' : 'look'; }
+        else { s = 1; how = !x ? 'look' : !CHAT.test(x) || /^(stor(y|ies)|tale|chat|chatter|small talk|gossip|news|questions?|the weather|weather)$/.test(x) ? 'talk' : /^(jokes?|trick)$/.test(x) ? 'joke' : /^(compliments?|flattery)$/.test(x) ? 'flatter' : 'look'; }
         if (lvl <= -2) s = 0; else if (lvl < 0) s -= 1;
         if (n >= 4) s = 0; else if (n >= 2) s -= 1;
         s = Math.max(0, s);
-        if (s > 0) S.w.disN[k] = n + 1;
+        if (s > 0) S.w.disN[k] = [n + 1, w0];
         return { p: p, s: s, how: how, liked: !!th && (p.fav(th) || p.taste(th) > 0) };
       });
       const names = listText(sel.map((p) => p.name));
+      const LEAD = {
+        joke: 'You try a joke on {n}.', jokes: 'You try a joke or two on {n}.', trick: 'You try a little trick on {n}.',
+        compliment: 'You pay {n} a compliment.', compliments: 'You pay {n} a compliment or two.', flattery: 'You lay on the flattery for {n}.',
+        story: 'You start on a story for {n}.', stories: 'You start on a story for {n}.', tale: 'You start on a tale for {n}.',
+        gossip: 'You lean in with a bit of gossip for {n}.', news: 'You tell {n} the news.', chat: 'You make small talk with {n}.', chatter: 'You make small talk with {n}.', 'small talk': 'You make small talk with {n}.',
+        weather: 'You remark on the weather to {n}.', 'the weather': 'You remark on the weather to {n}.', question: 'You ask {n} a question.', questions: 'You ask {n} a string of questions.',
+        song: 'You hum a tune at {n}.', 'a song': 'You hum a tune at {n}.', tune: 'You hum a tune at {n}.',
+        noise: 'You make a noise.', cough: 'You cough.', sneeze: 'You sneeze, loudly.', shout: 'You let out a shout.',
+        window: 'You nod at the window.', 'the window': 'You nod at the window.', wave: 'You wave at {n}.', waving: 'You wave at {n}.'
+      };
       const lead = th ? (this.carried(S, c.me).indexOf(th.id) >= 0 ? 'You hold up ' + th.the + ' where ' + names + ' can see ' + th.it + '.' : 'You make a point of drawing ' + names + '’s eye to ' + th.the + '.')
-        : x && !CHAT.test(x) ? 'You bring up ' + (/^(a|an)\s/.test(x) ? x : x) + '.'
-        : x ? 'You try ' + (/^(a|an|the|some)\s/.test(x) ? x : 'a ' + x.replace(/^(a|an)\s+/, '')) + ' on ' + names + '.'
+        : x && !CHAT.test(x) ? 'You bring up ' + said0.replace(/^(?:my|your)\s+/, 'the ') + '.'
+        : x && LEAD[x] ? LEAD[x].replace('{n}', names)
         : 'You point at something past ' + names + '’s shoulder.';
       const out = [lead];
       let any = false, dur = 0, moves = 0;
@@ -2013,9 +2050,12 @@
       return out.filter(Boolean).join('\n') + tail;
     }
     // one of p's topics (the story's or the world's) that a phrase is about
-    topicFor(c, p, x) {
+    topicFor(c, p, x) { return this.hasTopic(p.id, x); }
+    // one of a person's topics (the story's or the world's) a phrase is about, if any
+    hasTopic(nid, x) {
+      const p = this.person(nid); if (!p) return null;
       const ws = words(x).filter((w) => w.length > 2 && !SMALL[w]); if (!ws.length) return null;
-      const all = Object.assign({}, (c.st.npcs[p.id] && c.st.npcs[p.id].topics) || {}, p.d.topics || {});
+      const all = Object.assign({}, (this.story.npcs[nid] && this.story.npcs[nid].topics) || {}, p.d.topics || {});
       return Object.keys(all).find((k) => { const t = all[k] || {}, nn = words(k + ' ' + (t.label || '') + ' ' + (t.nouns || '')); return ws.some((w) => nn.indexOf(w) >= 0 || nn.indexOf(singular(w)) >= 0); }) || null;
     }
     // a distraction runs out: time (the event's own clock), moves, or leaving the room. Called for
@@ -2600,7 +2640,7 @@
       return {
         weather: { id: w.id, label: w.label, temp: w.temp, wet: w.wet, wind: w.wind, part: this.daypart(S), open: place.open, under: place.under, text: w.from(place, this.daypart(S)) },
         terrain: place.terrain, ground: place.groundWord,
-        load: this.load(S, pl), kit: this.kit(S, pl), people: people,
+        load: this.load(S, pl), kit: this.kit(S, pl), people: people, dis: this.disView(S, pl),
         worn: Object.keys(S.w.worn).filter((id) => S.w.worn[id] === pl && S.items[id] === pl),
         cur: { things: S.w.curN[pl] || 0, eggs: Object.keys(S.w.eggs[pl] || {}).length }
       };
@@ -2645,6 +2685,7 @@
         const tr = data.traits[nid], at = 'traits.' + nid;
         if (!N[nid]) { errs.push(at + ': no such person'); return; }
         Object.keys(tr.kin || {}).forEach((o) => { if (!N[o] || o === nid) errs.push(at + '.kin.' + o + ': no such other person'); });
+        Object.keys(tr.calls || {}).forEach((o) => { if (!(tr.kin || {})[o]) errs.push(at + '.calls.' + o + ': not one of their kin'); });
         if (tr.notice != null && !(+tr.notice >= 0 && +tr.notice <= 1)) errs.push(at + '.notice: 0 to 1');
         if (tr.generous != null && !(+tr.generous >= -2 && +tr.generous <= 2)) errs.push(at + '.generous: -2 to 2');
         if (tr.theft != null && !/^(laughs|minds|fierce)$/.test(tr.theft)) errs.push(at + '.theft: laughs, minds or fierce');
