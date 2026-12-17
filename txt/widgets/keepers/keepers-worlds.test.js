@@ -270,8 +270,9 @@ IDS.forEach(function (id) {
     ok(!/Also here/.test(came), id + ': coming into a place lists nothing more than it did');
     if (id === 'numbers') {
       g.state.p.A.room = 'lantern';
-      var look = meta(go(g.parse('A', 'look around').ev)), room = meta(go(g.parse('A', 'examine room').ev));
-      ok(/Also here:[^\n]*chart of Skarth/.test(look) && /chart of Skarth/.test(room), id + ': looking around the lantern, you see the chart: ' + look);
+      var all = function (ms) { return ms.map(function (m) { return m.text; }).join('\n'); };
+      var look = all(go(g.parse('A', 'look around').ev)), room = all(go(g.parse('A', 'examine room').ev));
+      ok(/chart of Skarth/.test(look) && !/Also here/.test(look) && /chart of Skarth/.test(room), id + ': looking around the lantern, you see the chart, in the scene: ' + look);
       var walls = go(g.parse('A', 'examine walls').ev).map(function (m) { return m.text; }).join(' ');
       ok(/On them:[^.]*chart of Skarth/.test(walls), id + ': and on its walls: ' + walls);
     }

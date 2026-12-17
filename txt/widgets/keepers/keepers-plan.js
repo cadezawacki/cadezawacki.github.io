@@ -2,13 +2,14 @@
  * Plain browser script (UMD), registers window.__KeepersPlan:
  *   svg(plan) → an <svg> string, or '' for nothing to draw
  *     plan: what game.plan(player, room) gives (keepers-engine.js): { name, open, now,
- *           doors: [{ d, name, known }], things: [{ id, name, k, shape, size, on, lit }],
+ *           doors: [{ d, name, known }], things: [{ id, name, k, shape, size, on, near, lit }],
  *           people: [name] }. k is where a thing is: 'wall' (along a wall: windows, shelves,
  *           the chart on its frame), 'floor' (tables, beds, the great lamp) or 'small' (what
- *           lies about, or on something: listed under what it is on).
+ *           lies about, or in or on something (on), or by it (near): listed under that).
  * The room is laid out, not surveyed: doors go on the side they lead off, things along the
- * walls in turn, the rest packed into the middle at their size. Every line wobbles a little,
- * the same way each time it is drawn. Each thing is a <g data-thing="id">. */
+ * walls in turn, the rest packed into the middle at their size. What lies about with nothing
+ * to say where is listed under the room, in a hand, not dotted about at random. Every line
+ * wobbles a little, the same way each time it is drawn. Each thing is a <g data-thing="id">. */
 (function (root) {
   'use strict';
 
@@ -99,7 +100,8 @@
     var hit = function (x, y, w, h) { for (var i = 0; i < placed.length; i++) { var p = placed[i]; if (x < p[0] + p[2] && x + w > p[0] && y < p[1] + p[3] && y + h > p[1]) return true; } return false; };
     var things = plan.things.slice(), byId = {};
     things.forEach(function (t) { byId[t.id] = t; t.kids = []; });
-    things.forEach(function (t) { if (t.on && byId[t.on]) byId[t.on].kids.push(t); });
+    // in it or on it, or by it: listed under it
+    things.forEach(function (t) { var at = t.on && byId[t.on] ? t.on : t.near && byId[t.near] ? t.near : null; if (at && at !== t.id) { t.at = at; byId[at].kids.push(t); } });
 
     // the paper
     out.push('<rect class="kpp-paper" x="0" y="0" width="' + W + '" height="' + H + '"/>');
@@ -221,27 +223,49 @@
       });
     }
 
-    // what lies about, and who is here: a dot and a name each, wherever there is room
-    var loose = things.filter(function (t) { return t.k === 'small' && !(t.on && byId[t.on]); }).map(function (t) { return { id: t.id, name: t.name, cls: 'kpp-dot' }; });
-    if (plan.now) loose.push({ name: 'you', cls: 'kpp-you' });
-    (plan.people || []).forEach(function (p) { loose.push({ name: p, cls: 'kpp-who' }); });
+    // who is here (you, and the people): a ring and a name each, along the floor from the near wall
+    var who = [];
+    if (plan.now) who.push({ name: 'you', cls: 'kpp-you' });
+    (plan.people || []).forEach(function (p) { who.push({ name: p, cls: 'kpp-who' }); });
     var cells = [];
-    for (var cy = Y0 + 20; cy < Y1 - 10; cy += 19) for (var cx = X0 + 14; cx < X1 - 70; cx += 12) cells.push([cx, cy]);
-    loose.forEach(function (o) {
+    for (var cy = Y1 - 14; cy > Y0 + 14; cy -= 19) for (var cx = X0 + 14; cx < X1 - 40; cx += 12) cells.push([cx, cy]);
+    who.forEach(function (o) {
       var w = Math.min(tw(short(o.name, 18)), 104) + 12;
       for (var i = 0; i < cells.length; i++) {
-        var c = cells[(i * 7 + hash(o.name) % cells.length) % cells.length];
-        if (c[0] + w > X1 - 6 || hit(c[0] - 4, c[1] - 9, w + 6, 14)) continue;
-        placed.push([c[0] - 4, c[1] - 9, w + 6, 14]);
-        var g = o.id ? '<g class="kpp-thing" data-thing="' + esc(o.id) + '">' + hitArea(c[0] - 4, c[1] - 9, w + 6, 14) : '<g>';
-        g += o.cls === 'kpp-dot' ? '<circle class="kpp-dot" cx="' + f1(c[0]) + '" cy="' + f1(c[1] - 3) + '" r="2.2"/>' : '<circle class="' + o.cls + '" cx="' + f1(c[0]) + '" cy="' + f1(c[1] - 3) + '" r="4.2"/>';
-        g += text(c[0] + 7, c[1], short(o.name, 18), { cls: o.cls === 'kpp-dot' ? '' : 'kpp-name' });
-        labels.push(g + '</g>');
+        var c = cells[i];
+        if (c[0] + w > X1 - 6 || hit(c[0] - 6, c[1] - 10, w + 8, 15)) continue;
+        placed.push([c[0] - 6, c[1] - 10, w + 8, 15]);
+        labels.push('<g><circle class="' + o.cls + '" cx="' + f1(c[0]) + '" cy="' + f1(c[1] - 3) + '" r="4.2"/>' + text(c[0] + 7, c[1], short(o.name, 18), { cls: 'kpp-name' }) + '</g>');
         return;
       }
     });
 
-    return '<svg class="kpp" viewBox="0 0 ' + W + ' ' + H + '" font-family="' + esc(FONT) + '" font-size="9.5" role="img" aria-label="' + esc('Floorplan of ' + (plan.name || 'the room')) + '">' + STYLE + out.join('') + labels.join('') + '</svg>';
+    // what lies about, with nothing to say where: a list in a hand under the room, each name its own
+    // (the line runs on in the hand's own spacing; where it breaks is reckoned generously)
+    var loose = things.filter(function (t) { return t.k === 'small' && !t.at; });
+    var HH = H;
+    if (loose.length) {
+      var lines = [[]], lw = tw('About the room: ', 9.5), LW = W - 40;
+      loose.forEach(function (t, i) {
+        var nm = short(t.name, 24) + (i < loose.length - 1 ? ', ' : ''), w = tw(nm, 10.5);
+        if (lw + w > LW && lines[lines.length - 1].length) { lines.push([]); lw = 12; }
+        lines[lines.length - 1].push([t, nm]); lw += w;
+      });
+      lines.forEach(function (ln, i) {
+        var y = H + 4 + i * 14;
+        labels.push('<text class="kpp-t" x="' + (i ? 26 : 14) + '" y="' + y + '">' + (i ? '' : '<tspan class="kpp-sub" font-size="9">About the room: </tspan>') +
+          ln.map(function (p) { var nm = p[1].replace(/, $/, ''); return '<tspan class="kpp-thing" data-thing="' + esc(p[0].id) + '">' + esc(nm) + '</tspan>' + (nm !== p[1] ? ', ' : ''); }).join('') + '</text>');
+      });
+      HH = H + 4 + (lines.length - 1) * 14 + 12;
+    }
+
+    if (HH > H) {
+      var ext = '<rect class="kpp-paper" x="0" y="' + H + '" width="' + W + '" height="' + (HH - H) + '"/>';
+      for (var ex = 12; ex < W; ex += 12) ext += '<line class="kpp-grid" x1="' + ex + '" y1="' + H + '" x2="' + ex + '" y2="' + HH + '"/>';
+      for (var ey = Math.ceil(H / 12) * 12; ey < HH; ey += 12) ext += '<line class="kpp-grid" x1="0" y1="' + ey + '" x2="' + W + '" y2="' + ey + '"/>';
+      out.splice(1, 0, ext);
+    }
+    return '<svg class="kpp" viewBox="0 0 ' + W + ' ' + HH + '" font-family="' + esc(FONT) + '" font-size="9.5" role="img" aria-label="' + esc('Floorplan of ' + (plan.name || 'the room')) + '">' + STYLE + out.join('') + labels.join('') + '</svg>';
   }
 
   var api = { svg: svg, W: W, H: H, DIR: DIR };
