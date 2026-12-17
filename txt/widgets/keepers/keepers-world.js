@@ -144,7 +144,8 @@
       this.tags = new Set(words(o.tags || '').concat([this.cls.toLowerCase(), this.material.id, this.material.root], words(this.kind || ''), words(this.name)).filter(Boolean));
     }
     // --- grammar
-    get the() { return this.proper ? this.name : 'the ' + this.name; }
+    // a name that counts itself is "the" what it counts: "the three pens", "the half loaf", "the papers"
+    get the() { return this.proper ? this.name : this.bare ? 'the ' + this.name.replace(/^half an? /i, 'half ').replace(/^(?:a few |some |several |an? )/i, '') : 'the ' + this.name; }
     get bare() { return !this.o.article && COUNTED.test(this.name); }      // "half a loaf", "three pens": the name counts itself
     get a() { return this.proper || this.bare ? this.name : (this.o.article || (/^pair of /i.test(this.name) ? 'a' : this.many ? 'some' : /^[aeiou]/i.test(this.name) ? 'an' : 'a')) + ' ' + this.name; }
     get The() { return cap(this.the); }

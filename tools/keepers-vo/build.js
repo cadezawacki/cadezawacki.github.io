@@ -44,10 +44,13 @@ function measure(src) {
   if (r.status !== 0 || !mean || !max) throw new Error('cannot read ' + src + '\n' + r.stderr.slice(-400));
   return { mean: +mean[1], max: +max[1] };
 }
+// Snippets, played one right after another, are trimmed closer.
+var CLOSE = 'silenceremove=start_periods=1:start_threshold=' + QUIET + ':start_silence=0.01,areverse,' +
+            'silenceremove=start_periods=1:start_threshold=' + QUIET + ':start_silence=0.03,areverse';
 // Every line is brought to the same level; a stray peak is held down rather
 // than left to keep the whole line quiet.
-function encode(src, gain, dst) {
-  var r = ff(['-y', '-i', src, '-af', TRIM + ',volume=' + gain.toFixed(2) + 'dB,alimiter=limit=' + Math.pow(10, PEAK / 20).toFixed(3) + ':attack=3:release=60:level=disabled,afade=t=in:d=0.008',
+function encode(src, gain, dst, trim) {
+  var r = ff(['-y', '-i', src, '-af', (trim || TRIM) + ',volume=' + gain.toFixed(2) + 'dB,alimiter=limit=' + Math.pow(10, PEAK / 20).toFixed(3) + ':attack=3:release=60:level=disabled,afade=t=in:d=0.008',
     '-ac', '1', '-ar', '24000', '-c:a', 'libmp3lame', '-q:a', '7', '-map_metadata', '-1', '-fflags', '+bitexact', '-flags:a', '+bitexact', dst]);
   if (r.status !== 0) throw new Error('cannot encode ' + src + '\n' + r.stderr.slice(-400));
 }
@@ -73,7 +76,7 @@ function build(story, takes, outDir, add) {
       return;
     }
     if (!src) { missing.push(l.key); return; }
-    var m = measure(src), gain = Math.max(-12, Math.min(18, LEVEL - m.mean));
+    var gain = gainOf(measure(src));
     encode(src, gain, tmp);
     var buf = fs.readFileSync(tmp), name = crypto.createHash('sha1').update(buf).digest('hex').slice(0, 10);
     fs.writeFileSync(path.join(outDir, name + '.mp3'), buf);
@@ -87,7 +90,10 @@ function build(story, takes, outDir, add) {
   return { clips: Object.keys(clips).length, kept: kept, lines: s.lines.length, missing: missing, seconds: secs, bytes: bytes, out: outDir };
 }
 
-module.exports = { build: build };
+// the gain that brings a take to the level of the others
+function gainOf(m) { return Math.max(-12, Math.min(18, LEVEL - m.mean)); }
+
+module.exports = { build: build, measure: measure, encode: encode, seconds: seconds, gainOf: gainOf, CLOSE: CLOSE };
 
 if (require.main === module) {
   var story = process.argv[2], takes = process.argv[3];

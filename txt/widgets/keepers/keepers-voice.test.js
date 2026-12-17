@@ -225,7 +225,7 @@ function pretend(files) {
     this.createGain = function () { return { gain: { value: 1 }, connect: function () {} }; };
     this.decodeAudioData = function (ab, ok) { ok({ duration: 0.01 }); };
     this.createBufferSource = function () {
-      var src = { connect: function () {}, start: function () { w.started.push(src); setTimeout(function () { if (src.onended) src.onended(); }, 1); }, stop: function () {} };
+      var src = { connect: function () {}, start: function (t) { src.t = t; w.started.push(src); setTimeout(function () { if (src.onended) src.onended(); }, 1); }, stop: function () {} };
       return src;
     };
     this.close = function () {};
@@ -258,7 +258,7 @@ testLater('a recorded line is played from its clip, and anything else is spoken'
   v.say(null, 'The Jetty.');            // said before the list has come: it waits for it
   assert.deepStrictEqual(win.spoken, []);
   return later(20).then(function () {
-    assert.deepStrictEqual(v.rec(), { state: 'ready', n: 3 });
+    assert.deepStrictEqual(v.rec(), { state: 'ready', n: 3, snips: 0 });
     assert.deepStrictEqual(win.fetched, ['vo/numbers/index.json?v=3', 'vo/numbers/aaaaaaaaaa.mp3']);
     assert.strictEqual(win.started.length, 1);
     assert.deepStrictEqual(win.spoken, []);
@@ -436,6 +436,84 @@ test('your own words: an HD speaker of your own, nobody else’s, set apart from
   var all = {};
   V.SPEAKERS.forEach(function (s, i) { all['p' + i] = { sid: s[0] }; });
   assert.strictEqual(V.ownSpeaker('m', all), null);
+});
+
+test('a sentence made from recorded snippets: the fewest, each in the shape its place asks for', function () {
+  var bank = { max: 4,
+    go: { 'the brown teapot': 'tg', 'a green umbrella': 'ug', 'you lift': 'l', 'is shut': 'sg', 'and': 'a', 'the inkwell': 'ig', 'there are gaps where': 'gw', 'used': 'u1', 'to be': 'u2' },
+    end: { 'is shut': 'se', 'the brown teapot': 'te', 'catches your eye': 'c', 'the inkwell': 'ie', 'used to be': 'ub' } };
+  var files = function (t) { var p = V.stitch(t, bank); return p && p.map(function (x) { return x.file; }).join(' '); };
+  assert.strictEqual(files('The brown teapot is shut.'), 'tg se');          // going on, then ending
+  assert.strictEqual(files('You lift the brown teapot.'), 'l te');
+  assert.strictEqual(files('A green umbrella catches your eye.'), 'ug c');
+  assert.strictEqual(files('There are gaps where the brown teapot and the inkwell used to be.'), 'gw tg a ig ub');   // fewest pieces
+  assert.strictEqual(files('“You lift the INKWELL!”'), 'l ie');            // case and quotes are no matter
+  assert.strictEqual(files('You lift the kettle.'), null);                 // a word not recorded: the voice reads it
+  assert.strictEqual(V.stitch('', bank), null);
+  assert.strictEqual(V.stitch('The brown teapot is shut.', null), null);
+  // the pause behind each piece is the one its punctuation asks for
+  var p = V.stitch('There are gaps where the brown teapot, the inkwell and the brown teapot used to be.', bank);
+  assert.deepStrictEqual(p.map(function (x) { return x.after; }), [0.02, 0.17, 0.02, 0.02, 0.02, 0.34]);
+  // a name of a thing that sounds like a word of the language isn't mistaken for one ("constructor")
+  assert.strictEqual(V.stitch('You lift constructor.', bank), null);
+  assert.deepStrictEqual(V.snipWords('Mabel’s desk, the “ink-pot”…'), ["mabel's", 'desk', 'the', 'ink', 'pot']);
+});
+
+test('every snippet the bank is built from says what its words are', function () {
+  var S = require('../../../tools/keepers-vo/snips.js');
+  var names = new Map([['the brown teapot', 'the brown teapot'], ['the inkwell', 'the inkwell']]);
+  var parts = S.cut('You lift the brown teapot, and the inkwell is shut.', names, 3);
+  assert.deepStrictEqual(parts.map(function (p) { return (p.name ? '#' : '') + p.words + (p.end ? '.' : ''); }), ['you lift', '#the brown teapot', 'and', '#the inkwell', 'is shut.']);
+  assert.strictEqual(parts[2].prev, 'You lift the brown teapot,');
+  assert.strictEqual(parts[2].next, 'the inkwell is shut.');
+});
+
+testLater('a line made up as the game goes is put together from snippets, sentence by sentence', function () {
+  var files = {};
+  var win = pretend(files), W = voiceIn(win);
+  files['vo/numbers/index.json'] = JSON.stringify({ clips: (function () { var c = {}; c[W.key(null, 'The Jetty.')] = 'aaaaaaaaaa'; return c; })() });
+  files['vo/snip/index.json'] = JSON.stringify({ stories: ['numbers', 'ambry'], max: 3,
+    go: { 'you lift': '1111111111', 'the inkwell': '2222222222', 'the lamp': '5555555555' }, end: { 'the inkwell': '3333333333', 'is lit': '4444444444' } });
+  ['1111111111', '2222222222', '3333333333', '4444444444', 'aaaaaaaaaa'].forEach(function (f) { files['vo/' + (f === 'aaaaaaaaaa' ? 'numbers' : 'snip') + '/' + f + '.mp3'] = ''; });   // 5555555555.mp3 is missing
+  W.REC.numbers = 3; W.SNIP.v = 2;
+  var v = W.create({ recUrl: 'vo/' });
+  v.set({ narr: true, chars: true, engine: 'device' });
+  v.story('numbers', ['halvard']);
+  v.say(null, 'You lift the inkwell.');
+  return later(30).then(function () {
+    assert.deepStrictEqual(v.rec(), { state: 'ready', n: 1, snips: 5 });
+    assert.deepStrictEqual(win.fetched.slice(0, 2).sort(), ['vo/numbers/index.json?v=3', 'vo/snip/index.json?v=2']);
+    assert.deepStrictEqual(win.fetched.slice(2), ['vo/snip/1111111111.mp3', 'vo/snip/3333333333.mp3']);   // the name as it ends a sentence
+    assert.deepStrictEqual(win.spoken, []);
+    // the second right behind the first: the length of the first, and the sentence's own pause
+    assert.strictEqual(win.started.length, 2);
+    assert.ok(Math.abs(win.started[1].t - win.started[0].t - 0.03) < 1e-9, win.started[1].t - win.started[0].t);
+    win.fetched.length = 0; win.started.length = 0;
+    // a sentence the snippets don't cover is spoken; the one they do, and one recorded whole, are played
+    v.say(null, 'The Jetty. The kettle sings. The lamp is lit.');
+    return later(40);
+  }).then(function () {
+    assert.deepStrictEqual(win.fetched, ['vo/numbers/aaaaaaaaaa.mp3', 'vo/snip/5555555555.mp3', 'vo/snip/4444444444.mp3']);
+    // the lamp's snippet is missing: that sentence is spoken whole, in its place
+    assert.deepStrictEqual(win.spoken, ['The kettle sings.', 'The lamp is lit.']);
+    assert.strictEqual(win.started.length, 1);
+    win.fetched.length = 0; win.spoken.length = 0; win.started.length = 0;
+    // a person's line is never made of the narrator's snippets
+    v.say('halvard', 'You lift the inkwell.');
+    // nor a story the snippets aren't for
+    return later(30);
+  }).then(function () {
+    assert.deepStrictEqual(win.fetched, []);
+    assert.deepStrictEqual(win.spoken, ['You lift the inkwell.']);
+    win.spoken.length = 0;
+    v.story('practice', []);
+    v.say(null, 'You lift the inkwell.');
+    return later(30);
+  }).then(function () {
+    assert.deepStrictEqual(win.spoken, ['You lift the inkwell.']);
+    assert.strictEqual(v.rec().snips, 0);
+    v.destroy();
+  });
 });
 
 Promise.all(waiting).then(function () {
