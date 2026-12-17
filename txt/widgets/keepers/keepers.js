@@ -1437,7 +1437,10 @@
     // a thing of the story: painted as it is just now (open, lit, eaten down …), else its drawing
     function thingArt(id, size) {
       var it = story.items[id], drawn = function () { return A ? A.item((it && it.art) || 'box', { size: size, set: SET }) : ''; };
-      var k = I && (I.thingNow ? I.thingNow(SET, id, looksOf(id)) : I.thing(SET, id)), t = k && I.tag(k, size, 'kp-img-thing', drawn);
+      var k = I && (I.thingNow ? I.thingNow(SET, id, looksOf(id)) : I.thing(SET, id));
+      // a framed picture or a photograph on the wall: its painting
+      if (I && (!k || !I.has(k))) k = picKey(id) || k;
+      var t = k && I.tag(k, size, 'kp-img-thing', drawn);
       if (t) { I.warm(k); return t; }
       return drawn();
     }
@@ -3424,7 +3427,7 @@
     }
     // a picture of it only where there is one (painted, or drawn for the story): no stand-in box
     function hereTile(t) {
-      var k = I && I.thing ? I.thing(SET, t.id) : null, it = story.items[t.id], art = (k && I.has(k)) || (it && it.art) ? thingArt(t.id, 30) : '';
+      var k = I && I.thing ? I.thing(SET, t.id) : null, it = story.items[t.id], art = (k && I.has(k)) || picKey(t.id) || (it && it.art) ? thingArt(t.id, 30) : '';
       return '<button type="button" class="kp-here-t' + (t.take ? ' is-take' : '') + (art ? '' : ' is-bare') + '" data-th="' + esc(t.id) + '">' + art + '<span>' + esc(t.name) + '</span></button>';
     }
     function hereSheet() {
@@ -3470,6 +3473,7 @@
       acts.push(['Touch it', 'touch ' + nm], ['Smell it', 'smell ' + nm]);
       var where = t && t.at ? (HOW_ON[t.on ? 'in' : (t.how || 'on')] || 'On ') + 'the ' + (a.by[t.at].name || '') : t && t.k === 'small' ? 'About the room' : 'Here';
       var key = I && I.thingNow ? I.thingNow(SET, id, looksOf(id)) : null; if (key && !I.has(key)) key = null;
+      if (!key) key = picKey(id);
       var body = h('div', 'kp-item-sheet');
       body.innerHTML = '<div class="kp-item-head">' + (key ? '<button type="button" class="kp-item-shape" data-tv="1" aria-label="Look at it" title="Look at it">' + thingArt(id, 56) + '</button>' : thingArt(id, 56)) +
         '<p class="kp-muted">' + (t && t.take ? 'You could take it with you.' : 'What do you want to do with it?') + '</p></div>' +
