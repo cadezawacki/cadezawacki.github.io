@@ -253,6 +253,19 @@ s.cmd(A, 'i');
 ok(!/your left hand/.test(s.last(A)), 'your own hand isn’t listed as something carried');
 s.cmd(A, 'examine left hand');
 saw(/numb from the wrist down/, 'the left hand is numb');
+// nothing about the hand gives the twist away before the blueprint does: not its weight or its
+// stuff on the item sheet, and not what kicking, knocking or kissing it says
+(function () {
+  var HW = s.g.world.thing('lefthand'), St = s.g.state;
+  ok(HW && HW.limb && HW.concealed(St, 'made', A) && HW.concealed(St, 'weight', A) && HW.concealed(St, 'worth', A), 'the hand keeps its stuff, its weight and its worth to itself');
+  var TELL = /brass|metal|clock|tick|machin|cog|gear|wire|spring|bell|harder than you thought|dents/i;
+  ['what is my hand made of', 'knock on my hand', 'kick my hand', 'hit my hand', 'kiss my hand', 'smell my hand', 'touch my hand', 'feel my hand',
+    'weigh my hand', 'push my hand', 'turn my hand over', 'hug my hand', 'throw my hand', 'light my hand', 'taste my hand'].forEach(function (c) {
+    s.cmd(A, c);
+    ok(!TELL.test(s.last(A)), '“' + c + '” keeps the secret: ' + s.last(A));
+  });
+  ok(s.cmd(A, 'drop my hand', true) === false && s.has(A, 'lefthand') && /attached/.test(s.last(A)), 'and it is attached');
+})();
 s.cmd(A, 'examine mirror');
 saw(/A young woman of twenty/, 'the mirror');
 s.cmd(A, 'listen');
@@ -319,6 +332,11 @@ ok(worn('w_cloakroom_gloves'), 'gloves back on');
 step('g1_cottle', 'h1_cottle');
 s.cmd(A, 'examine left hand');
 saw(/tendon wires/, 'the hatch in your wrist');
+ok(!s.g.world.thing('lefthand').concealed(s.g.state, 'made', A), 'once you know, the hand is brass on the item sheet too');
+s.cmd(A, 'what is my hand made of');
+ok(/brass/.test(s.last(A)), 'and says so: ' + s.last(A));
+s.cmd(A, 'knock on my hand');
+ok(/brass/.test(s.last(A)), 'and rings like it: ' + s.last(A));
 puzzleHints('wrist');
 ok(s.g.world.load(s.g.state, A).maxHands === 1, 'one good hand until the wires are mended');
 s.solve(A, 'wrist');

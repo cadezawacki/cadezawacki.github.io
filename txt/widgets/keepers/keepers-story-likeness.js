@@ -1052,7 +1052,7 @@
     if (!o) return null;
     var e = o.t === 'item' ? S.items[o.id] : o.t === 'feat' ? S.features[o.id] : o.t === 'npc' ? S.npcs[o.id] : null;
     if (!e) return null;
-    return o.t === 'npc' || e.proper ? e.name : 'the ' + e.name;
+    return o.t === 'npc' || e.proper ? e.name : (e.article || 'the') + ' ' + e.name;
   }
   function fun(none, some) {
     return function (ctx) {

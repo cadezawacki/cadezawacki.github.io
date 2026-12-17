@@ -225,6 +225,17 @@
     state(S, k) { return S.w[k] ? S.w[k][this.id] : undefined; }
     set(S, k, v) { S.w[k] = S.w[k] || {}; if (v == null) delete S.w[k][this.id]; else S.w[k][this.id] = v; }
     txt(c, k) { return pick(c, this.o[k], this); }
+    // what of it is kept back for now: a world file's `conceal: { made: '!solved:blueprint' }` (true:
+    // always) keeps what it is made of, its weight or its worth off the page and out of the senses,
+    // so a twist isn't given away by an item sheet. One's own hand is never weighed or priced.
+    concealed(S, fact, pl) {
+      if (this.limb && (fact === 'weight' || fact === 'worth')) return true;
+      const x = this.o.conceal && this.o.conceal[fact];
+      if (x == null || x === false) return false;
+      if (x === true || !S) return true;
+      const W = this.W, me = pl || 'A';
+      return !!W.E.cond(S, W.story, { S: S, story: W.story, W: W, me: me, them: me === 'A' ? 'B' : 'A' }, x);
+    }
     frag(c, k) { const t = pick(c, this.o[k], this); return t ? String(t).replace(/[.\s]+$/, '') : t; }      // a phrase the sentence finishes
     // --- looking
     plain() {
@@ -342,7 +353,7 @@
     v_turn(c) { return this.portable ? 'You turn ' + this.the + ' over in your hands. The other side is much like the first.' : cap(this.the) + ' will not turn.'; }
     v_boost(c) { return this.v_weigh(c); }
     v_hold(c) {
-      if (/^(touch|feel|stroke|pat)\b/.test(c.raw)) return this.v_feel(c);
+      if (/^(touch|feel|stroke|pat)\b/.test(c.raw)) return this.o.verbs && this.o.verbs.feel != null ? this.do(c, 'feel') : this.v_feel(c);
       if (/^press\b/.test(c.raw)) return 'You press ' + this.the + '. Nothing gives.';
       return 'You hold ' + this.the + ' for a moment. Nothing happens.';
     }
@@ -858,6 +869,44 @@
     v_count(c) { return c.W.daypart(c.S) === 'night' && c.W.weather(c.S).id === 'clear' ? 'You begin to count the stars, and reach forty before you lose your place.' : 'Nothing up there to count.'; }
     fixedWhy(c) { return 'People have tried.'; }
   }
+  // The player's own hand (a story's `part: true` item): carried, never set down, and not a thing
+  // like the others. It is not weighed or priced, and what it is made of is said only once the
+  // world file lets it be (conceal.made).
+  class Limb extends Prop {
+    get limb() { return true; }
+    get the() { return 'your ' + this.name; }
+    hid(c) { return this.concealed(c.S, 'made', c.me); }
+    fixedWhy(c) { return 'It’s attached.'; }
+    v_weigh(c) { return 'You can’t very well weigh ' + this.the + ' without the rest of you.'; }
+    v_measure(c) { return 'About the size of the other one.'; }
+    v_material(c) { return this.hid(c) ? 'It’s ' + this.the + '. What else would it be made of?' : super.v_material(c); }
+    v_feel(c) { return this.hid(c) ? 'You flex ' + this.the + ', and feel it with the other. It is yours; that is about all you can say.' : super.v_feel(c); }
+    v_smell(c) { return this.hid(c) ? 'It smells of you, and of wherever it has been tonight.' : super.v_smell(c); }
+    v_taste(c) { return 'You decline to find out.'; }
+    v_knock(c) { return this.hid(c) ? 'You tap ' + this.the + ' with the other. Nothing to report.' : super.v_knock(c); }
+    v_kick(c) { return 'You would only fall over.'; }
+    v_hit(c) { return 'You give ' + this.the + ' a slap. Nothing comes of it but the slap.'; }
+    v_squeeze(c) { return 'You squeeze ' + this.the + ' with the other one, and let go.'; }
+    v_shake(c) { return 'You shake ' + this.the + ' out, the way you would after a long letter.'; }
+    v_turn(c) { return 'You turn ' + this.the + ' over, and back. Palm; back. Palm.'; }
+    v_count(c) { return 'One. With the other one, two.'; }
+    v_burn(c) { return 'No.'; }
+    v_light(c) { return 'No.'; }
+    v_cut(c) { return 'You would rather not.'; }
+    v_kiss(c) { return this.hid(c) ? 'You kiss the back of ' + this.the + ', like somebody in a play.' : super.v_kiss(c); }
+    v_hug(c) { return 'You hold ' + this.the + ' in the other one, for company.'; }
+    v_throw(c) { return 'It’s attached. You would have to go with it.'; }
+    v_remove(c) { return 'It’s attached.'; }
+    v_boost(c) { return 'You raise ' + this.the + ', and put it down again.'; }
+    v_push(c) { return 'You press ' + this.the + ' flat against the other, and let go.'; }
+    v_pull(c) { return 'You give the fingers a tug. They stay where they are.'; }
+    v_close(c) { return 'You make a fist, and let it go.'; }
+    v_bend(c) { return this.do(c, 'close'); }
+    v_fold(c) { return 'You fold your hands, and wait. Nothing comes of it.'; }
+    v_hide(c) { return 'You put ' + this.the + ' in your coat pocket. Nobody was looking anyway.'; }
+    v_warm(c) { return 'You chafe ' + this.the + ' with the other, and tuck it under your arm a while.'; }
+    v_scratch(c) { return 'You scratch the back of ' + this.the + '. It didn’t itch.'; }
+  }
   // The player, looked at.
   class Body extends Part {
     describe(c) {
@@ -882,7 +931,7 @@
     v_clean(c) { return 'You straighten your collar and feel fractionally more official.'; }
     v_shake(c) { return 'You shake yourself like a wet dog. It helps.'; }
   }
-  const CLASSES = { Thing, Fixture, Prop, Furniture, Seat, Bed, Table, Container, Cabinet, Bag, Wearable, Tool, Readable, Picture, Food, Drink, Light, Fire, Machine, Instrument, Clock, Mirror, Window, Door, Plant, Creature, Substance, View, Part, Sky, Body };
+  const CLASSES = { Thing, Fixture, Prop, Furniture, Seat, Bed, Table, Container, Cabinet, Bag, Wearable, Tool, Readable, Picture, Food, Drink, Light, Fire, Machine, Instrument, Clock, Mirror, Window, Door, Plant, Creature, Substance, View, Part, Sky, Body, Limb };
 
   // The picture a carried thing gets in the bag (from the art every story shares).
   const ART = 'envelope card button scrap key book hat bottle page ledger earring mitten lantern spectacles coin tin teacup sheet balloon box whistle token compass candle matches magnifier glove map bell clock feather thread ribbon flower ticket stone satchel loaf apple scissors ruler scales coat spade hammer pencil rope knife bowl ball boot fish bone'.split(' ');
@@ -1558,6 +1607,7 @@
       const base = (k && this.kindSpec(k)) || {};
       const o = Object.assign({ cls: it ? 'Prop' : 'Fixture', size: it ? [15, 10, 3] : [80, 50, 80], kg: it ? 0.3 : 40 }, base, more, { name: e.name, plot: true, t: it ? 'item' : 'feat', proper: e.proper, article: e.article });
       delete o.desc; delete o.text;
+      if (it && it.part && !more.cls) o.cls = 'Limb';      // your own hand: see Limb
       if (it && !(CLASSES[o.cls] && new CLASSES[o.cls](this, id, o).portable)) o.cls = 'Prop';
       if (f && CLASSES[o.cls] && (CLASSES[o.cls].prototype instanceof Prop) && !(o.cls === 'Container')) o.cls = more.cls || (base.cls && !(CLASSES[base.cls].prototype instanceof Prop) ? base.cls : 'Fixture');
       return (this._things[id] = new (CLASSES[o.cls] || Thing)(this, id, o));
@@ -2110,6 +2160,7 @@
         if (!mine) return no('Trade what for ' + th.the + '?');
         if (this.reach(S, c.me, mine.id) !== 'me') return no('You aren’t carrying ' + mine.the + '.');
         if (mine === th) return no('That would be a very short trade.');
+        if (mine.limb) return no('It’s attached.');
         if (th.kg > 25) { c.say(cap(th.the) + ' ' + th.is + ' far too heavy to carry off.'); ctx.ok = false; return; }
         c.tell(p.trade(c, mine, th));
       }
@@ -2128,7 +2179,7 @@
       if (o && (o.t === 'item' || o.t === 'feat')) {
         const th = this.thing(o.id); if (!th) return false;
         // what a story's own thing does when worked is the story's to say: the world only adds the senses
-        if (th.plot && PLOT_LEAVE[v] && !(v === 'hold' && /^(touch|feel|stroke|pat)\b/.test(c.raw))) return false;
+        if (th.plot && !th.limb && PLOT_LEAVE[v] && !(v === 'hold' && /^(touch|feel|stroke|pat)\b/.test(c.raw))) return false;
         c.other = o2 && (o2.t === 'item' || o2.t === 'feat') ? this.thing(o2.id) : null;
         let t = th.do(c, v === 'taste' && !th['v_taste'] ? 'eat' : v);
         if (t == null && (v === 'use' || v === 'apply') && c.other) t = c.other.do(c, 'use');
@@ -2676,6 +2727,10 @@
         });
         if (r.dig && r.dig.gives && !(r.things || {})[r.dig.gives]) errs.push('rooms.' + rid + '.dig: gives “' + r.dig.gives + '”, which is not a thing in this room');
       });
+      // what a thing can keep back (Thing.concealed)
+      const CONCEAL = { made: 1, weight: 1, worth: 1 }, concealOk = (at, x) => { if (x && x.conceal) Object.keys(x.conceal).forEach((f) => { if (!CONCEAL[f]) errs.push(at + '.conceal.' + f + ': not something that can be kept back (made, weight, worth)'); }); };
+      Object.keys(data.rooms || {}).forEach((rid) => Object.keys((data.rooms[rid] || {}).things || {}).forEach((k) => concealOk('rooms.' + rid + '.' + k, data.rooms[rid].things[k])));
+      ['items', 'features'].forEach((g) => Object.keys(data[g] || {}).forEach((k) => concealOk(g + '.' + k, data[g][k])));
       Object.keys(data.people || {}).forEach((nid) => {
         const p = data.people[nid];
         if (!N[nid]) { errs.push('people.' + nid + ': no such person'); return; }

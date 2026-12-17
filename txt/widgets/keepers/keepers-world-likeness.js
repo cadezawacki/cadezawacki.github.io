@@ -370,7 +370,18 @@
     // ------------------------------------------------------------------ the story’s own things
     items: {
       ticket: { of: 'card', size: [4, 6, 0.05], kg: 0.002 },
-      lefthand: { of: 'brass', size: [9, 4, 19], kg: 0.6 },
+      // your own hand: what it is made of is the twist, kept back until the blueprint says it
+      lefthand: { of: 'brass', size: [9, 4, 19], kg: 0.6, conceal: { made: '!solved:blueprint' },
+        verbs: {
+          feel: [{ if: '!solved:blueprint', say: 'You press the fingers of your right hand into the palm of your left, through the glove. It doesn’t feel them. Cold, under the kid, and firmer than a hand has any business being.' },
+            'Brass under the gray kid, cool and exact, every joint just where it should be.'],
+          knock: [{ if: '!solved:blueprint', say: 'You rap the back of your gloved hand with your knuckles. It doesn’t feel it. It makes a small, careful sound, like knocking on a door with a coat hung over it.' },
+            'You rap your own brass knuckles. A small clean note, like a spoon on a bell.'],
+          weigh: [{ if: '!solved:blueprint', say: 'You can’t very well weigh your hand without the rest of you. It hangs heavier than the right one, though. Numb things do.' },
+            'You can’t very well weigh your hand without the rest of you. Heavier than the right one. Now you know why.'],
+          close: [{ if: 'solved:wrist', say: 'You make a fist. It closes all the way now, quick and exact, and opens again when you ask.' },
+            'You make a fist. The fingers close halfway, a beat behind the right, and stop. Something in the wrist clicks, softly.']
+        } },
       photo: { is: 'photograph', size: [10, 14, 1], kg: 0.15 },
       teacup: { is: 'cup', tags: 'drink' },
       biscuit: { is: 'biscuit' },
