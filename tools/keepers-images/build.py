@@ -4,7 +4,7 @@
     python3 tools/keepers-images/build.py <folder or file> [...]
     python3 tools/keepers-images/build.py --index      (only rewrite the list)
 
-Each file is matched to a name in IMAGES.txt, AVATARS.txt, WORLD.txt or SCENES.txt, by its path
+Each file is matched to a name in IMAGES.txt, AVATARS.txt, WORLD.txt, SCENES.txt or FIXTURES.txt, by its path
 (ambry/people/ida.png) or, when that is the only name it can be, by its file
 name alone (ida-graphic.png). A thing may also come in other views or states, named
 for the thing and what it shows: <name>_single (one of a group), _single_<part> (one part of
@@ -34,7 +34,7 @@ from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 OUT = os.path.join(ROOT, 'txt', 'widgets', 'keepers', 'img')
-LISTS = [os.path.join(HERE, 'IMAGES.txt'), os.path.join(HERE, 'AVATARS.txt'), os.path.join(HERE, 'WORLD.txt'), os.path.join(HERE, 'SCENES.txt')]
+LISTS = [os.path.join(HERE, 'IMAGES.txt'), os.path.join(HERE, 'AVATARS.txt'), os.path.join(HERE, 'WORLD.txt'), os.path.join(HERE, 'SCENES.txt'), os.path.join(HERE, 'FIXTURES.txt')]
 NAME = re.compile(r'^([a-z]+/(?:[a-z]+/)?[a-z0-9_-]+)\.png — ', re.M)
 # a room picture's variant, and when the game shows it: scenes/<room>-night.png — when: time:night — …
 WHEN = re.compile(r'^([a-z]+/scenes/[a-z0-9_-]+)\.png — when: ([^—\n]+?) — ', re.M)
@@ -244,7 +244,8 @@ def main(args):
                         p = os.path.join(d, fn)
                         todo.append((p, os.path.splitext(os.path.relpath(p, a))[0]))
         elif os.path.isfile(a):
-            todo.append((a, os.path.splitext(os.path.basename(a))[0]))
+            # its whole path: the folders it is in tell one story's desk from another's
+            todo.append((a, os.path.splitext(os.path.abspath(a))[0]))
         else:
             sys.exit(a + ': no such file or folder')
     done, skipped, seen = 0, [], {}

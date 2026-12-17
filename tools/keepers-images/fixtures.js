@@ -1,7 +1,8 @@
 /* The rest of what the rooms hold, as a list to have painted: furniture, fittings, windows, stairs,
  * the animals about the place, and anything else the "What's here" sheet shows that has no picture
  * yet. IMAGES.txt (list.js) and WORLD.txt (world.js) list what can be carried; this lists what
- * they leave out, and only what the game still draws for want of a file.
+ * they leave out: under each story what the game still draws for want of a file, then what has
+ * been painted already (kept on the list, so build.py knows its name when a better one comes).
  *
  *   node tools/keepers-images/fixtures.js > tools/keepers-images/FIXTURES.txt
  *   node tools/keepers-images/fixtures.js --prompts            (each one as a whole prompt)
@@ -9,7 +10,7 @@
  *
  * Each with the file name the game looks for and the thing's own description (the plain one, not
  * one that changes as the story goes on). A file under that name, put in storybook-files and built
- * in by build.py, takes it off the list. */
+ * in by build.py, moves it to the painted ones. --prompts gives only what is still to paint. */
 'use strict';
 var fs = require('fs'), path = require('path');
 var D = path.join(__dirname, '..', '..', 'txt', 'widgets', 'keepers') + path.sep;
@@ -64,13 +65,19 @@ var keys = Object.keys(files);
 // a picture of it, or of it in one of its states (open, lit, _single …)
 // (a framed picture or a photograph on the wall is shown by its painting, under pictures/)
 function pictured(s, id) { var k = s + '/things/' + id; return !!files[k] || !!files[s + '/pictures/' + id] || keys.some(function (x) { return x.indexOf(k + '_') === 0; }); }
+// or already asked for in the other lists (what can be carried is in WORLD.txt)
+var ASKED = {};
+['IMAGES.txt', 'WORLD.txt'].forEach(function (f) {
+  var re = /^([a-z]+\/(?:[a-z]+\/)?[a-z0-9_-]+)\.png — /gm, t = fs.readFileSync(path.join(__dirname, f), 'utf8'), m;
+  while ((m = re.exec(t))) ASKED[m[1]] = 1;
+});
 
 function missing(s) {
   var S = require(D + (s === 'ambry' ? 'keepers-story.js' : 'keepers-story-' + s + '.js'));
   var g = new E.Game(S, {}), W = g.world, st = g.state, rec = {}, order = [];
   if (!W) return { story: S, list: [] };
   var add = function (id, t, room) {
-    if (rec[id] || /^w__/.test(id) || pictured(s, id)) return;
+    if (rec[id] || /^w__/.test(id) || ASKED[s + '/things/' + id]) return;
     var th = W.thing(id), e = S.items[id] || (S.features || {})[id];
     if (!th && !e) return;
     var cls = th ? th.constructor.name : '';
@@ -79,7 +86,7 @@ function missing(s) {
     var d = plain((th && th.o.desc) || (e && e.desc)), what = d ? looks(d) : (th ? cap(th.a) + (th.material.name ? ', of ' + th.material.name : '') + '.' : '');
     var shape = t ? t.shape : '', frame = cls === 'Creature' || (t && t.person) ? 'animal'
       : cls === 'Plant' || PLACE.test(nm.split(/\s+/).pop()) ? 'place' : 'thing';
-    rec[id] = { id: id, name: nm, what: what, frame: frame, room: room };
+    rec[id] = { id: id, name: nm, what: what, frame: frame, room: room, done: pictured(s, id) };
     order.push(id);
   };
   Object.keys(S.rooms).forEach(function (room) {
@@ -98,25 +105,26 @@ function missing(s) {
 }
 
 var argv = process.argv.slice(2), prompts = argv.indexOf('--prompts') >= 0, only = argv.filter(function (a) { return a.indexOf('--') !== 0; })[0];
-var lines = [], out = [], n = 0, per = [];
+var lines = [], out = [], n = 0, all = 0, per = [];
 STORIES.forEach(function (st) {
   var id = st[0];
   if (only && id !== only) return;
-  var m = missing(id), list = m.list;
+  var m = missing(id), list = m.list, todo = list.filter(function (r) { return !r.done; }), done = list.filter(function (r) { return r.done; });
   if (!list.length) return;
-  n += list.length; per.push(id + ' ' + list.length);
+  all += list.length; n += todo.length; per.push(id + ' ' + todo.length);
   lines.push('');
   lines.push('== ' + m.story.title + ' — ' + st[1]);
-  list.forEach(function (r) {
-    var file = id + '/things/' + r.id + '.png';
-    lines.push(file + ' — ' + r.name + (r.frame === 'thing' ? '' : ' (' + r.frame + ')') + ': ' + r.what);
-    out.push(file + '\n' + STYLE + ' Setting: ' + st[1] + '. ' + FRAME[r.frame] + ' Subject: ' + r.name + '. ' + r.what);
+  var line = function (r) { return id + '/things/' + r.id + '.png — ' + r.name + (r.frame === 'thing' ? '' : ' (' + r.frame + ')') + ': ' + r.what; };
+  todo.forEach(function (r) {
+    lines.push(line(r));
+    out.push(id + '/things/' + r.id + '.png\n' + STYLE + ' Setting: ' + st[1] + '. ' + FRAME[r.frame] + ' Subject: ' + r.name + '. ' + r.what);
   });
+  if (done.length) { lines.push('-- painted already:'); done.forEach(function (r) { lines.push(line(r)); }); }
 });
 if (prompts) { process.stdout.write(out.join('\n\n') + '\n'); process.exit(0); }
 var head = [
   'THE KEEPERS OF FORGOTTEN THINGS — WHAT THE ROOMS HOLD',
-  n + ' images (' + per.join(', ') + ')',
+  n + ' images still to paint (' + per.join(', ') + '); ' + (all - n) + ' more listed below them are painted already',
   '',
   'Style for all of them: ' + STYLE.replace(/^A h/, 'a h').replace(/unless described/, 'unless its line asks for them'),
   'Every story keeps its own era and palette (under its heading).',
