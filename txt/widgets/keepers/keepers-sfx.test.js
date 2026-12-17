@@ -59,4 +59,42 @@ ok(Object.keys(used).length >= 15 && !un.length, 'every sound the world makes ca
   g.state.p.A.room = 'archive'; fx('look behind chest');
   ok(fx('turn photo over').indexOf('flip') >= 0, 'a photograph flips');
 })();
+// Sounds in a story's words: each {fx:name} and sfx:/bsfx: is one the page can play, each
+// {@who} is somebody in that story, and the marks never reach what is shown or said
+(function () {
+  var E = require('./keepers-engine.js'), KV = require('./keepers-voice.js');
+  var marks = 0, voices = 0, bad = [];
+  fs.readdirSync(HERE).filter(function (f) { return /^keepers-story(-[a-z]+)?\.js$/.test(f); }).forEach(function (f) {
+    var src = fs.readFileSync(path.join(HERE, f), 'utf8'), S = require('./' + f), x;
+    var re = /\{fx:([a-z0-9_-]+)\}|\bb?sfx:([a-z0-9_]+)/g;
+    while ((x = re.exec(src))) { var n = x[1] || x[2]; if (x[1]) marks++; if (!known(n)) bad.push(f + ': ' + n); }
+    var rv = /\{@([a-z0-9_]+)\}(.?)/g;
+    while ((x = rv.exec(src))) { voices++; if (!S.npcs || !S.npcs[x[1]]) bad.push(f + ': nobody called ' + x[1]); }
+  });
+  ok(marks >= 12 && voices >= 15 && !bad.length, 'the sounds and the speakers marked in the stories are all real: ' + marks + ' sounds, ' + voices + ' quotes' + (bad.length ? ' — ' + bad.join('; ') : ''));
+  var raw = 'Sprocket barks{fx:bark}. A voice: {@tolley}“It’s gone{fx:police}!” he cries.\nAnd {@tolley}SO IT IS';
+  var m = E.sayMarks({ k: 'narr', vo: 'scene', text: raw, cut: [raw.indexOf('. A') + 1, raw.indexOf('\n')] });
+  ok(m.text === 'Sprocket barks. A voice: “It’s gone!” he cries.\nAnd SO IT IS' && m.cues[0].at === 14 && m.cues[1].at === 35, 'a sound’s mark comes out, and keeps its place: ' + JSON.stringify(m.cues));
+  ok(m.voices[0].at === 25 && m.text.slice(m.voices[0].at, m.voices[0].end) === '“It’s gone!”' && m.text.slice(m.voices[1].at, m.voices[1].end) === 'SO IT IS', 'a quote marked with its speaker runs to its close, or to the end of the paragraph');
+  ok(m.cut[0] === 15 && m.cut[1] === m.text.indexOf('\n'), 'the places in the words move up with it: ' + m.cut);
+  var ps = KV.piecesOf(m, { tolley: {} });
+  ok(ps.map(function (p) { return (p.who || '-') + ':' + p.text; }).join('|') === '-:Sprocket barks.|-:A voice:|tolley:It’s gone!|-:he cries.|-:And|tolley:SO IT IS', 'the narration is said in pieces, the quotes in the speaker’s voice: ' + JSON.stringify(ps.map(function (p) { return p.text; })));
+  ok(ps[0].cues && ps[0].cues[0].sfx === 'bark' && ps[0].cues[0].f > 0.9 && ps[2].cues[0].sfx === 'police' && ps[2].cues[0].f > 0.7, 'each sound goes with its piece, where in it it comes');
+  ok(KV.piecesOf(m, {}).every(function (p) { return p.who == null && p.text.indexOf('“') < 0 || p.who == null; }) && KV.piecesOf(m, {}).some(function (p) { return p.text.indexOf('“It’s gone!”') >= 0; }), 'somebody the story doesn’t know is read by the narrator, quote marks and all');
+  ok(KV.clean('a {@tolley}“b{fx:bark}”') === 'a “b”' && KV.key(null, 'x{fx:bark} y') === KV.key(null, 'x y'), 'a recording is found whatever the marks');
+  var g = new E.Game(require('./keepers-story-likeness.js'), {}), seen = [];
+  g.add([{ type: 'join', name: 'Ann', by: 'A', n: 1, t: 10 }]);
+  g.msgsFor('A').forEach(function (x) { if (/\{(fx:|@)/.test(x.text)) seen.push(x.text.slice(0, 40)); });
+  var intro = g.msgsFor('A').filter(function (x) { return x.voices; })[0];
+  ok(!seen.length && intro && intro.cues && intro.cues[0].sfx === 'police' && intro.voices[0].who === 'tolley', 'the Likeness opens on a whistle, and Tolley’s own voice: ' + (intro ? JSON.stringify([intro.cues, intro.voices]) : 'no quote'));
+  // a story's own word (whistle) answers before the verb it is filed under (play)
+  var n0 = g.msgsFor('A').length, pw = g.parse('A', 'whistle');
+  g.add([Object.assign({ by: 'A', n: 2, t: 20 }, pw.ev)]);
+  var wl = g.msgsFor('A').slice(n0).filter(function (x) { return x.k !== 'cmd' && /whistle/.test(x.text); })[0];
+  ok(wl && /Sprocket barks/.test(wl.text) && (wl.cues || []).map(function (c) { return c.sfx; }).join() === 'whistle,bark', 'whistling in the Likeness is its own: ' + (wl ? wl.text + ' ' + JSON.stringify(wl.cues) : 'no line'));
+  var gp = new E.Game(require('./keepers-story-practice.js'), {});
+  gp.add([{ type: 'join', name: 'Ann', by: 'A', n: 1, t: 10 }]);
+  var m0 = gp.msgsFor('A').length; gp.add([Object.assign({ by: 'A', n: 2, t: 20 }, gp.parse('A', 'whistle').ev)]);
+  ok(gp.msgsFor('A').slice(m0).some(function (x) { return /whistles them back/.test(x.text); }), 'and in Practice Night');
+})();
 t.done('keepers-sfx');

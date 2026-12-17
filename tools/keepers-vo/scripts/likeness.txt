@@ -2589,3 +2589,26 @@ The lens is in your hands, as heavy as a sleeping cat.
 
 === 0of43y91nocx5b narrator
 [hushed, wondering] You make a fist. It closes all the way now, quick and exact, and opens again when you ask.
+
+# Quotes in the narration, said by the person quoted ({@who} in the story's words): the
+# narration either side of them, and the words in their own voice. The whole line, in the
+# narrator's voice, is kept above for when people's voices are off.
+=== 06j9r4h0jgwj57 narrator
+[quiet, measured narration, slow and hushed] The Glass Palace, Brannock. The night of Friday the seventeenth of May, {1889|eighteen eighty-nine}.
+[pause] You open your eyes.
+[pause] You are sitting very straight on a bench in a cloakroom, in a gray wool coat buttoned to the throat and a pair of gray kid gloves. Rows of pegs. A gas jet turned down to a blue bead. Somewhere a clock is ticking: [short pause] no, nearer than that.
+[pause] You don’t remember coming here. You remember other things, quite clearly: a workshop over the sea at Saltcombe, the smell of hot solder, gulls walking on the skylight, and someone calling up the stairs, Dora! Dora, your tea’s going cold.
+[pause] Your left hand is numb from the wrist down, as if you’d slept on it.
+[pause, then quickening] Then, from out in the great dark building, a whistle shrills, and keeps on shrilling, and a man’s voice comes rolling up through the iron and the glass:
+
+=== 0n0iopv12czxgz tolley
+[shouting from far off, alarmed, a big kind man] It’s gone! Forty-seven’s gone!
+
+=== 04zup1a0v7bi4o narrator
+[measured, building, a twinkle] At five the great doors open. Sir Ambrose climbs the plinth before ten thousand people and the Lord Mayor, and pulls the cord with a flourish, and the red velvet falls, and seven feet of brass in a tailcoat bows to the crowd and says:
+
+=== 1t9te8f081j9qx butler
+[precise, even, mechanical, unfailingly polite, loud and clear] Good evening, Sir or madam. [short pause] May I take your coat?
+
+=== 01wrd151kugx55 narrator
+[warm, delighted, a twinkle] The laughter goes on for a full minute. The Ironbridge men leave by a side door. By the time Sir Ambrose has stopped shouting, you and Theodora Vane are on the omnibus to the coast, and Pim has the Steam Butler’s silver salver as a keepsake.

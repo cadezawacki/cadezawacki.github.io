@@ -496,10 +496,42 @@
   // happens around someone speaking, what solving a puzzle sets off, how it
   // all ends) or 'exam' (what a person, a thing or a part of the place is like,
   // looked at closely). What merely answers a command has none.
+  // Marks in a story's words, taken out of what is shown and said:
+  //  {fx:name}  a sound, where it happens ("Sprocket barks{fx:bark}, and Tolley fumbles for his
+  //             whistle{fx:police}"): m.cues [{ sfx, at }], so it is heard as the narrator, or the
+  //             words on the page, get there;
+  //  {@who}     before a quote in the narration: what that person says, said in their own voice
+  //             ("{@mabel}“For services to cake,” she says"): m.voices [{ who, at, end }], from the
+  //             opening quote mark to its close (or, with none, to the end of the paragraph).
+  // at and end are places in m.text; places already in the words (m.cut) move up to match.
+  var SAY_MARK = /\{(?:fx:([a-z0-9_-]+)|@([a-z0-9_]+))\}/g;
+  function sayMarks(m) {
+    if (!/\{(?:fx:|@)/.test(m.text)) return m;
+    var t = m.text, out = '', cues = [], voices = [], gone = [], last = 0, x;
+    SAY_MARK.lastIndex = 0;
+    while ((x = SAY_MARK.exec(t))) {
+      out += t.slice(last, x.index);
+      if (x[1]) cues.push({ sfx: x[1], at: out.length });
+      else voices.push({ who: x[2], at: out.length });
+      gone.push([x.index, x[0].length]);
+      last = x.index + x[0].length;
+    }
+    if (!gone.length) return m;
+    m.text = out + t.slice(last);
+    voices.forEach(function (v) {
+      var q = m.text.charAt(v.at) === '“' ? m.text.indexOf('”', v.at + 1) : -1, nl = m.text.indexOf('\n', v.at);
+      v.end = q >= 0 ? q + 1 : nl >= 0 ? nl : m.text.length;
+    });
+    if (cues.length) m.cues = cues;
+    if (voices.length) m.voices = voices;
+    if (m.cut) m.cut = m.cut.map(function (c) { var d = 0; gone.forEach(function (g) { if (g[0] < c) d += Math.min(g[1], c - g[0]); }); return c - d; });
+    return m;
+  }
   function pushMsg(ctx, to, k, text, extra) {
     var m = { to: to, k: k, text: text == null ? '' : String(text), by: ctx.me };
     if (k === 'narr' && ctx.vo) for (var v in ctx.vo) m[v] = ctx.vo[v];
     if (k === 'narr' && ctx.cut) { m.cut = ctx.cut; ctx.cut = null; }
+    sayMarks(m);
     if (k === 'narr' && ctx.doc) {
       var dc = docOf(ctx.story, ctx.doc.e, m.text); if (dc) { dc.id = ctx.doc.id; m.doc = dc; }
       // the first words about a thing looked at say which thing (the game shows its picture, if it has one)
@@ -1662,6 +1694,9 @@
     if (!o && rmv && rmv[v] && runRules(ctx, rmv[v])) return;
     // Where the world file says what digging here turns up, that is nearer than a story's general word on digging.
     if (!o && v === 'dig' && W && W.digsHere(P.room) && W.act(ctx, ev, o, o2)) return;
+    // The word itself before the verb it is filed under: a story's own "whistle" over its "play".
+    var said = String(ev.text || '').trim().toLowerCase().split(/\s+/)[0];
+    if (said !== v && st.verbs && Object.prototype.hasOwnProperty.call(st.verbs, said) && (VERB_SRC[v] || []).indexOf(said) >= 0 && runRules(ctx, st.verbs[said])) return;
     if (st.verbs && st.verbs[v] && runRules(ctx, st.verbs[v])) return;
     // Nothing in the story answers: the world does, by what the thing is made of and who the person is.
     if (W && W.act(ctx, ev, o, o2)) return;
@@ -2847,7 +2882,7 @@
 
   var api = {
     Game: Game, order: order, lint: lint, DIRN: DIRN, DIRW: DIRW, words: words, OTHER: OTHER,
-    players: playersOf, isSolo: isSolo, verbs: VERB_SRC, free: FREE, docOf: docOf, here: here, unmark: unmark, MARK: MARK, LIST: LIST,
+    players: playersOf, isSolo: isSolo, verbs: VERB_SRC, free: FREE, docOf: docOf, here: here, unmark: unmark, MARK: MARK, LIST: LIST, sayMarks: sayMarks, SAY_MARK: SAY_MARK,
     _cond: condS, _npcRoom: npcRoom, _clock: clockOf
   };
   // The case board's geometry and sanitizers, for keepers-board.js and the tools.

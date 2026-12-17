@@ -37,7 +37,7 @@
     { title: 'Two of You', sub: 'Talking, signaling, passing things', music: 'evening', time: 'dusk',
       intro: 'North of the front office, in the sorting room, a radio is playing dance music to nobody in particular. Time the two of you met.' },
     { title: 'Asking Questions', sub: 'People, topics and tells', music: 'mystery', time: 'night',
-      intro: 'Mabel goes off to the kitchenette to put the kettle on, humming. The humming stops. There is a long and terrible silence, and then her voice comes ringing down the passage: “My CAKE!” And then, lower, and a good deal worse: “Gus! If that dog has had it, he sleeps in the YARD!”' },
+      intro: 'Mabel goes off to the kitchenette to put the kettle on, humming. The humming stops. There is a long and terrible silence, and then her voice comes ringing down the passage: {@mabel}“My CAKE!” And then, lower, and a good deal worse: {@mabel}“Gus! If that dog has had it, he sleeps in the YARD!”' },
     { title: 'Putting It Together', sub: 'The board, a puzzle, two pairs of hands', music: 'intrigue', time: 'night',
       intro: 'Somewhere safe, Gus says. Safe from what, he won’t say, and he won’t say where. But somewhere in this little office is a whole lemon cake, and the two of you are going to find it.' },
     { title: 'Closing the Case', sub: 'An accusation, and a decision', music: 'evening', time: 'night',
@@ -939,8 +939,8 @@
   // ================================================================ THE CHOICE & EPILOGUE
   var EPILOGUE = {
     share: 'Mabel cuts the cake into six enormous slices on the blue plate — one each for the two of you, one for her, one for Gus, one for Biscuit (no icing), and one for whoever comes in for that green umbrella. Nobody says anything for a while, because the cake is extremely good.',
-    gus: 'Mabel cuts the first slice, thick as a doorstep, and presents it to Gus with great ceremony. “For services to cake,” she says, “and to dogs.” Gus goes pink to the ears and eats it in four bites. Then everybody has some, and nobody says anything for a while, because the cake is extremely good.',
-    biscuit: 'Mabel cuts a slice for everyone, and a small one without the icing for Biscuit, who takes it from her fingers so gently you would think it was made of glass. “Last warning,” Mabel tells him, and scratches his ears. Nobody says anything for a while, because the cake is extremely good.'
+    gus: 'Mabel cuts the first slice, thick as a doorstep, and presents it to Gus with great ceremony. {@mabel}“For services to cake,” she says, {@mabel}“and to dogs.” Gus goes pink to the ears and eats it in four bites. Then everybody has some, and nobody says anything for a while, because the cake is extremely good.',
+    biscuit: 'Mabel cuts a slice for everyone, and a small one without the icing for Biscuit, who takes it from her fingers so gently you would think it was made of glass. {@mabel}“Last warning,” Mabel tells him, and scratches his ears. Nobody says anything for a while, because the cake is extremely good.'
   };
   S.choices = {
     if: 'confessed',

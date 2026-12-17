@@ -3320,3 +3320,18 @@ then, in pairs: {13 01 18 01|one, three … zero, one … one, eight … zero, o
 
 === 0h4hf8s1vin22m narrator
 [calm] Some storm charts catch your eye.
+
+# Quotes in the narration, said by the person quoted ({@who} in the story's words): the
+# narration either side of them, and the words in their own voice. The whole line, in the
+# narrator's voice, is kept above for when people's voices are off.
+=== 1gvpyuq10dr0c0 narrator
+[quiet, observant] Rune Aske’s spare keys on a ring of brass wire, each with a card tag in a square hand: COTTAGE. BUNKER — the big one, steel. ENGINE. And a small brass one: MET HUT. Halvard pressed them into your hand in the boat.
+
+=== 0qsjtxb1uodp17 halvard
+[gruff, low voice, terse] He leaves his spare set with me,
+
+=== 14tk5hd0obpe47 narrator
+[quiet, observant, slowing] he said, and then, after a long time:
+
+=== 068acyp1nzrcm7 halvard
+[gruff, low, heavy, quietly worried] He’s not been seen since Saturday.

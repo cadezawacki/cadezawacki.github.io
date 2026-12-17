@@ -325,8 +325,11 @@
     return el;
   }
   function rich(text) {
-    return esc(text).replace(/\*([^*\n]+)\*/g, '<em>$1</em>');
+    return esc(String(text == null ? '' : text).replace(FX_MARK, '')).replace(/\*([^*\n]+)\*/g, '<em>$1</em>');
   }
+  // a sound's mark in a story's words ({fx:bark}): the engine takes it out of what is said; one met
+  // anywhere else (a description shown as it is written) is never shown
+  var FX_MARK = /\{(?:fx:[a-z0-9_-]+|@[a-z0-9_]+)\}/g;
   // A closer look at a picture or a floorplan in its frame (box, its first child the picture):
   // two fingers pinch it closer (or ctrl + the wheel, or a trackpad's pinch), a double tap or a
   // double click goes in to there or back out, and once closer, a finger or the mouse moves it about.
@@ -519,6 +522,8 @@
         workerUrl: BASE + '../tts/tts-worker.js?v=5',
         recUrl: BASE + 'vo/',
         onChange: voPaint,
+        // a sound in the words, as the voice gets to it
+        onCue: function (name, surface) { sfx(name, { surface: surface }); },
         // the music steps back while somebody is speaking
         onSpeaking: function (on) { VO_ON = on; if (AU) AU.setVolume('music', prefs().music * (on ? 0.4 : 1)); if (!on && G && G.voQuiet) G.voQuiet(); },
         onError: function (msg) { toast('HD voices unavailable — ' + (navigator.onLine === false ? 'they need one download while online' : msg), 'error'); }
@@ -555,7 +560,22 @@
   }
   // the recorded sounds of things done (sfx/<name>.mp3, tools/keepers-sfx), each with the built-in
   // sound to play in its place where the file can't be had
-  var SFX_REC = { flip: 'page', unfold: 'paper', cloth: 'paper', bite: 'paper', sip: 'water', unwrap: 'paper', match: 'whoosh', blow: 'hush', switch: 'click', weight: 'coin', balance: 'creak', rope: 'slide', cap: 'click', tin: 'cork', pluck: 'string', untangle: 'string', flag: 'whoosh', spin: 'whoosh', wipe: 'hush', telescope: 'slide' };
+  var SFX_REC = { flip: 'page', unfold: 'paper', cloth: 'paper', bite: 'paper', sip: 'water', unwrap: 'paper', match: 'whoosh', blow: 'hush', switch: 'click', weight: 'coin', balance: 'creak', rope: 'slide', cap: 'click', tin: 'cork', pluck: 'string', untangle: 'string', flag: 'whoosh', spin: 'whoosh', wipe: 'hush', telescope: 'slide', police: 'ping', bark: 'drop', growl: 'hush', steam: 'hush', train: 'chime', foghorn: 'hush', deskbell: 'bell', laugh: 'chat', winding: 'tick' };
+  // The words that say a sound is happening: a sound the story makes with a line (sfx:whistle) is
+  // heard where that line says it, not before the line is begun ("…and Tolley fumbles for his
+  // whistle" — then the whistle). A sound with none of its words in the line is heard at once.
+  var FX_WORDS = {
+    whistle: /whistl/i, police: /whistl/i, train: /whistl/i, foghorn: /fog ?horn|fog signal|\bgroan|\bmoan|\bbellow/i,
+    bell: /\bbells?\b|\bgong\b|\bring(s|ing)?\b|\brang\b|\btoll/i, bells2: /\bbells?\b|\bpeal|\bring(s|ing)?\b|\brang\b/i,
+    phone: /telephone|\bphone|\bring(s|ing)?\b|\brang\b/i,
+    thunder: /thunder/i, door: /\bdoors?\b|\bslam/i, knock: /knock/i, creak: /creak|groan/i, gate: /\bgate/i,
+    splash: /splash|\bwave|\bplunge|\bwater/i, water: /\bdrips?\b|trickl|\bwater|\bpour|\bhiss/i, steam: /\bhiss|steam|\broar/i,
+    glass: /\bglass|shatter|smash|\bclink/i, coin: /\bcoins?\b|penny|pennies|shilling|sixpence/i,
+    clock: /\bclock|\bstrik|\bchim|\btick/i, tick: /\btick/i, unlock: /\bunlock|\block|\bclick|\bkey\b/i, lock: /\block|\bclick/i,
+    key: /\bkey\b|\block/i, click: /\bclick/i, slide: /\bslid|\bdrawer|\bpanel/i, dial: /\bdial/i, stamp: /\bstamp/i,
+    whoosh: /\bwhoosh|\brush|\bgust/i, hush: /\bhush|\bwhisper/i, bark: /\bbark|\byap|\bwoof/i, growl: /\bgrowl|\bsnarl/i,
+    crowd: /\bcrowd|\bcheer|\bapplau/i, laugh: /\blaugh/i, deskbell: /\bting\b|\bbell/i, winding: /\bwind|\bwound|\bturns?\b|\bclick/i
+  };
   function sfx(name, o) {
     var a = audio(); if (!a || !unlocked) return;
     if (Object.prototype.hasOwnProperty.call(SFX_REC, name)) { if (a.sample) a.sample(BASE + 'sfx/' + name + '.mp3', Object.assign({ like: SFX_REC[name] }, o)); else a.sfx(SFX_REC[name], o); return; }
@@ -1525,15 +1545,62 @@
       return true;
     }
     function hash36(t) { var x = 5381; for (var i = 0; i < t.length; i++) x = ((x * 33) ^ t.charCodeAt(i)) >>> 0; return x.toString(36); }
+    // Read out as it comes, if it is: → null when no voice reads it, otherwise the sounds in it
+    // that no voice will get to (in a piece whose voice is off), [{ sfx, f }]: those are heard
+    // as the words are typed out, the rest as the voice gets to them.
     function voiceMsg(m, mi) {
-      if (!VO || !VO.on()) return;
+      if (!VO || !VO.on()) return null;
       if (m.k === 'narr' && m.doc) {
-        if (!heardOnce('doc\n' + m.doc.id + '\n' + m.text)) return;
+        if (!heardOnce('doc\n' + m.doc.id + '\n' + m.text)) return null;
         docLines(m, mi).forEach(function (l) { VO.say(l.who, l.text, voNames()); });
-        return;
+        return null;
       }
-      if (m.k === 'narr' && m.vo === 'look' && !heardOnce('look\n' + m.room + '\n' + m.text)) return;
-      window.__KeepersVoice.piecesOf(m, story.npcs).forEach(function (l) { VO.say(l.who, l.text, voNames()); });
+      if (m.k === 'narr' && m.vo === 'look' && !heardOnce('look\n' + m.room + '\n' + m.text)) return null;
+      var said = false, left = [];
+      voicePieces(m).forEach(function (l) {
+        if (VO.say(l.who, l.text, voNames(), false, l.cues)) said = true;
+        else (l.cues || []).forEach(function (c) { left.push({ sfx: c.sfx, surface: c.surface, f: c.F }); });
+      });
+      return said ? left : null;
+    }
+    // The pieces it is read in: a quote in the narration in its speaker's voice while people's
+    // voices are on (otherwise the narrator reads it all, as one), with its sounds.
+    function voicePieces(m) {
+      var KV = window.__KeepersVoice, x = withCues(m);
+      if (!KV) return [];
+      if (x.voices && prefs().chars !== 'on') x = Object.assign({}, x, { voices: null });
+      return KV.piecesOf(x, story.npcs);
+    }
+    // ---- sounds in the words
+    // A line's sounds: those marked in its words (m.cues, from the engine) and those the story made
+    // beside it that the line says (placeFx). The latter are this page's, never part of the game.
+    var CUES = new WeakMap(), CUED = new WeakSet(), TEXTY = { narr: 1, npc: 1, tell: 1 };
+    function cuesOf(m) { var a = (m && m.cues) || [], b = m && CUES.get(m); return b ? a.concat(b) : a; }
+    function withCues(m) { var c = cuesOf(m); return c.length && c !== m.cues ? Object.assign({}, m, { cues: c }) : m; }
+    function cueFr(m) { var n = String(m.text || '').length; return cuesOf(m).map(function (c) { return { sfx: c.sfx, surface: c.surface, f: n ? Math.max(0, Math.min(1, c.at / n)) : 0 }; }); }
+    // A sound the story makes with some words (sfx:whistle) goes just after the word in them that
+    // says it, in the nearest line that does; one that no line says is heard at once, as always.
+    function placeFx(msgs) {
+      msgs.forEach(function (m, i) {
+        var re = m.k === 'fx' && m.sfx && !CUED.has(m) ? FX_WORDS[m.sfx] : null;
+        if (!re) return;
+        for (var d = 1; d < msgs.length; d++) {
+          var near = [msgs[i - d], msgs[i + d]];
+          for (var j = 0; j < 2; j++) {
+            var t = near[j], x = t && TEXTY[t.k] && t.text ? re.exec(t.text) : null;
+            if (!x) continue;
+            var end = x.index + x[0].length;
+            while (end < t.text.length && /[A-Za-z’'-]/.test(t.text.charAt(end))) end++;
+            CUES.set(t, (CUES.get(t) || []).concat([{ sfx: m.sfx, at: end, surface: m.surface }]));
+            CUED.add(m);
+            return;
+          }
+        }
+      });
+    }
+    // the sounds of a line typed out on the page as it gets to them (when no voice reads it)
+    function typedCues(t, upto) {
+      (t.cues || []).forEach(function (c) { if (!c.done && (upto == null || c.f * t.plain.length <= upto)) { c.done = true; sfx(c.sfx, { surface: c.surface }); } });
     }
     // A piece of writing, as its three parts: the lead-in, the words written, what follows.
     function docParts(m) { var KV = window.__KeepersVoice; return KV && KV.docParts && m.doc ? KV.docParts(m.text, m.doc) : { lead: m.text, body: '', after: '' }; }
@@ -1574,11 +1641,11 @@
         var m = msgs[i];
         if (!REPLY[m.k] || !aloud(m.text)) continue;
         if (m.k === 'narr' && m.doc) { out.push.apply(out, docLines(m, i)); continue; }
-        if (m.k === 'npc') { if (story.npcs[m.npc]) out.push({ who: m.npc, text: m.text }); continue; }
+        if (m.k === 'npc') { if (story.npcs[m.npc]) out.push({ who: m.npc, text: m.text, cues: cueFr(m) }); continue; }
         var l = (m.k === 'room' || m.k === 'chapter') && KV ? KV.lineOf(m, story.npcs) : null;
         if (m.k === 'room' || m.k === 'chapter') { if (l) out.push(l); continue; }
-        if (m.cut && KV) { out.push.apply(out, KV.piecesOf(m, story.npcs)); continue; }
-        out.push({ who: null, text: m.text });
+        if ((m.cut || m.voices) && KV) { out.push.apply(out, voicePieces(m)); continue; }
+        out.push({ who: null, text: m.text, cues: cueFr(m) });
       }
       return out;
     }
@@ -1591,8 +1658,8 @@
       VO.unlock();
       if (m.k === 'cmd') VO.own(m.text, replyLines(+row.getAttribute('data-mi')), voNames());
       else if (m.doc) VO.lines(docLines(m, +row.getAttribute('data-mi')), voNames());
-      else if (m.cut && window.__KeepersVoice) VO.lines(window.__KeepersVoice.piecesOf(m, story.npcs), voNames());
-      else VO.replay(m.k === 'npc' ? m.npc : null, m.text, voNames());
+      else if (m.cut || m.voices) VO.lines(voicePieces(m), voNames());
+      else VO.replay(m.k === 'npc' ? m.npc : null, m.text, voNames(), cueFr(m));
       if (VO_ON) saying(b);
     }
 
@@ -1753,11 +1820,16 @@
       var w = ui.log.querySelector('.kp-wait-msg');
       if (w && msgs.length) w.remove();
       var caughtUp = logMax() - ui.log.scrollTop < 90, first = -1;
+      if (animate && !quiet) placeFx(msgs);
       msgs.forEach(function (m, mi) {
         if (animate && !quiet) effects(m);
-        if (animate) voiceMsg(m, base + mi);
+        var left = animate ? voiceMsg(m, base + mi) : null;
         var x = null;
         try { x = msgEl(m); } catch (err) { console.error('[keepers] a line could not be shown', m && m.k, err); }   // one bad line never takes the story with it
+        // its sounds that no voice will get to: as the words are typed out, or now
+        var cs = animate && !quiet ? left || cueFr(m) : [];
+        if (cs.length && x && x.text != null) { x.cues = cs; x.plain = String(x.text).replace(/\*/g, ''); }
+        else cs.forEach(function (c) { sfx(c.sfx, { surface: c.surface }); });
         if (!x) return;
         x.el.setAttribute('data-mi', base + mi);
         if (first < 0) first = base + mi;
@@ -1791,15 +1863,15 @@
         var plain = t.plain || (t.plain = t.text.replace(/\*/g, ''));
         t.i = (t.i || 0) + budget;
         budget = t.i - plain.length;
-        if (budget >= 0) { t.node.innerHTML = rich(t.text); st.typer.shift(); }
-        else t.node.textContent = plain.slice(0, Math.floor(t.i));
+        if (budget >= 0) { t.node.innerHTML = rich(t.text); st.typer.shift(); typedCues(t); }
+        else { t.node.textContent = plain.slice(0, Math.floor(t.i)); typedCues(t, t.i); }
       }
       follow();
       if (st.typer.length) st.raf = requestAnimationFrame(typeStep);
     }
     function finishTyping() {
       if (st.raf) { cancelAnimationFrame(st.raf); st.raf = 0; }
-      st.typer.forEach(function (t) { t.el.classList.remove('kp-hold'); if (t.text != null) t.node.innerHTML = rich(t.text); });
+      st.typer.forEach(function (t) { t.el.classList.remove('kp-hold'); if (t.text != null) { t.node.innerHTML = rich(t.text); typedCues(t); } });
       st.typer = [];
       follow();
     }
@@ -2023,7 +2095,7 @@
     // Sounds, pulses and pop-ups for new lines.
     function effects(m) {
       switch (m.k) {
-        case 'fx': if (m.sfx) sfx(m.sfx, { surface: m.surface }); break;
+        case 'fx': if (m.sfx && !CUED.has(m)) sfx(m.sfx, { surface: m.surface }); break;
         case 'chat':
           if (m.by !== pl) sfx('chat');
           if (!paneVisible('chat')) {

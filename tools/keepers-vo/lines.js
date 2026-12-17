@@ -90,10 +90,15 @@ function linesOf(id, opts) {
   }
   // `g`: the game a message came out of, whose players have names
   function msg(m, from, g, to) {
+    // the marks in a story's words (sounds, and who says a quote) come out as the engine takes them out
+    m = E.sayMarks(Object.assign({}, m));
     if (m.k === 'narr' && m.doc) doc(m.text, m.doc, from);
     if (m.k === 'narr' && m.doc && m.vo === 'exam') { examDoc(m.text, m.doc, from, to); return; }
     // a close look in pieces (the thing as it always is, then how it is just now) is read piece by piece
     KV.piecesOf(m, npcs).forEach(function (l) { said(m, l, from, g, to); });
+    // a quote in the narration is said in its speaker's voice (above), and the whole in the
+    // narrator's, for when people's voices are off (keepers.js: voicePieces)
+    if (m.voices) KV.piecesOf(Object.assign({}, m, { voices: null }), npcs).forEach(function (l) { said(m, l, from, g, to); });
   }
   function said(m, l, from, g, to) {
     if (g && (m.to === 'A' || m.to === 'B')) {

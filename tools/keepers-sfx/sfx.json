@@ -1,5 +1,5 @@
 {
-  "_": "The game's sound effects for things done with things (keepers-world.js: c.sound). Each is made once by make.py with ElevenLabs' sound generator from its words, then trimmed and evened out; a name the page has no file for falls back to the built-in sound named in 'like'.",
+  "_": "The game's sound effects for things done with things (keepers-world.js: c.sound), and for what happens in a story (sfx:name, {fx:name} in its words). Each is made once by make.py with ElevenLabs' sound generator from its words, then trimmed and evened out; a name the page has no file for falls back to the built-in sound named in 'like'.",
   "flip": { "s": 0.8, "like": "page", "text": "A stiff old photograph flicked over in the hand: one quick soft paper swish and flick, close-up, quiet dry room, no music" },
   "unfold": { "s": 1.0, "like": "paper", "text": "A sheet of stiff old paper unfolded once, a crisp crackle, close-up, quiet room, no music" },
   "cloth": { "s": 1.0, "like": "paper", "text": "A soft wool scarf shaken out and unfolded, gentle fabric rustle, close-up, quiet room, no music" },
@@ -19,5 +19,14 @@
   "flag": { "s": 0.9, "like": "whoosh", "text": "A small cloth flag unrolled and snapped once in the air, close-up, no music" },
   "spin": { "s": 2.0, "like": "whoosh", "text": "A wooden spinning top whirring on floorboards, then wobbling and clattering over, close-up, no music" },
   "wipe": { "s": 1.0, "like": "hush", "text": "Chalk wiped off a school slate with a wool sleeve, a dry rub, close-up, no music" },
-  "telescope": { "s": 0.8, "like": "slide", "text": "Brass telescope tubes slid open, a smooth metal slide, close-up, no music" }
+  "telescope": { "s": 0.8, "like": "slide", "text": "Brass telescope tubes slid open, a smooth metal slide, close-up, no music" },
+  "police": { "s": 2.4, "like": "ping", "text": "A Victorian police whistle blown hard, two long shrill trilling blasts, echoing in a vast empty iron and glass hall at night, no music" },
+  "bark": { "s": 1.2, "like": "drop", "text": "A small wiry terrier barks twice, sharp and alarmed, in a large empty echoing hall, no music" },
+  "growl": { "s": 2.2, "like": "hush", "text": "A small terrier's low, long, rumbling growl, close-up, quiet room, no music" },
+  "steam": { "s": 3.0, "like": "hush", "text": "A great rush and roar of steam surging through iron pipes overhead, then settling to a long hiss, boiler room, no music" },
+  "train": { "s": 2.6, "like": "chime", "text": "A steam locomotive's chime whistle, one long mournful blast, heard from a station platform at night, no music" },
+  "foghorn": { "s": 3.5, "like": "hush", "text": "A lighthouse diaphone fog signal, one deep groaning blast that ends in a low grunt, heard across the sea in fog, no music" },
+  "deskbell": { "s": 1.0, "like": "bell", "text": "One tap on a brass counter service bell, a single bright ting that rings away, quiet room, no music" },
+  "laugh": { "s": 3.5, "like": "chat", "text": "A huge outdoor crowd bursting into laughter all at once, Victorian crowd on stone steps in the morning, no music" },
+  "winding": { "s": 1.6, "like": "tick", "text": "A large clockwork key wound in a mechanism, a few slow ratcheting clicks, close-up, no music" }
 }
