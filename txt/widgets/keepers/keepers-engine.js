@@ -1028,11 +1028,12 @@
   }
   // A room's floorplan (keepers-plan.js draws it): the room you are in as it is, any other as you
   // left it. It is sketched, so it needs a pencil or a pen; without one: { need: 'write' }.
-  function planData(g, pl, room) {
+  // look: what is around you where you stand, as the plan has it, with no pencil needed.
+  function planData(g, pl, room, look) {
     var S = g.state, st = g.story, P = S.p[pl], W = g.world;
     room = room || P.room;
     if (!W || !st.rooms[room] || !(P.seen[room] || P.room === room)) return null;
-    if (!W.kit(S, pl).some(function (k) { return k.cap === 'write' && k.have; })) return { room: room, need: 'write' };
+    if (!look && !W.kit(S, pl).some(function (k) { return k.cap === 'write' && k.have; })) return { room: room, need: 'write' };
     var ctx = { g: g, W: W, S: S, story: st, me: pl, them: OTHER[pl] }, now = room === P.room, Q = S.p[OTHER[pl]];
     var ids = now ? itemsSeen(ctx, room) : ((P.saw || {})[room] || []).filter(function (id) { return st.items[id]; });
     var people = now ? npcsIn(S, st, room).map(function (n) { return st.npcs[n].name; }) : [];
@@ -1071,13 +1072,22 @@
     var Q = S.p[OTHER[pl]];
     if (Q.joined && Q.room === P.room) ppl.unshift(Q.name + ' (your partner)');
     if (ppl.length) lines.push('Here: ' + listText(ppl) + '.');
-    var its = visibleItems(S, st, P.room, ctx).filter(function (id) { return !isScenery(ctx, id); }).map(function (id) { return aName(st.items[id]); });
-    if (its.length) lines.push('You see ' + listText(its) + '.');
-    // looking around (not on the way in): what the place's own words don't mention
-    var also = ctx.W && why === 'look' ? ctx.W.alsoHere(S, P.room, unmark(String(txt || '')) + ' ' + arr(rm.extra).map(function (r) { return typeof r === 'string' ? r : String(r.say != null ? r.say : r.text || ''); }).join(' ')) : '';
-    if (also) lines.push(also);
-    var gone = ctx.W ? ctx.W.goneFrom(S, P.room) : '';
-    if (gone) lines.push(gone);
+    var rawSaid = String(txt || '') + ' ' + arr(rm.extra).map(function (r) { return typeof r === 'string' ? r : String(r.say != null ? r.say : r.text || ''); }).join(' ');
+    var said = unmark(rawSaid), marked = {};
+    // a thing the place's own words already put in the scene ([[umbrella|…]]) is not told twice
+    rawSaid.replace(/\[\[!?([a-z0-9_]+)\|/g, function (_, k) { var mid = markId(st, P.room, k); if (mid) marked[mid] = 1; return _; })
+      .replace(/([a-z0-9_]+)=/g, function (_, k) { var mid = markId(st, P.room, k); if (mid) marked[mid] = 1; return _; });
+    var itIds = visibleItems(S, st, P.room, ctx).filter(function (id) { return !isScenery(ctx, id) && !marked[id]; });
+    if (ctx.W && ctx.W.weave) {
+      // what lies about is part of the scene, in its words: where you left things, what sits on what,
+      // and (looking around, not on the way in) what the place's own words leave out
+      var also = why === 'look' ? ctx.W.unsaid(S, P.room, said, false) : [];
+      var woven = ctx.W.weave(S, pl, P.room, itIds, also, ctx.W.plan(S, P.room, itemsSeen(ctx, P.room), roomFeatures(S, st, P.room, ctx), {}), said, Q.joined ? Q.name : null);
+      if (woven) { var v1 = ctx.vo; ctx.vo = { vo: 'look', why: why, room: P.room }; emit(ctx, pl, woven); ctx.vo = v1; }
+    } else {
+      var its = itIds.map(function (id) { return aName(st.items[id]); });
+      if (its.length) lines.push('You see ' + listText(its) + '.');
+    }
     var ex = exitsOf(S, st, P.room, ctx).map(function (x) { return dirWord(x.dir) + (x.known ? ' (' + x.name + ')' : ''); });
     if (ex.length) lines.push('Exits: ' + ex.join(' · '));
     if (lines.length) msgTo(ctx, pl, 'meta', lines.join('\n'));
@@ -1440,7 +1450,10 @@
     S.solved[pid] = { by: ctx.me, t: S.t };
     S.p[ctx.me].st.solved++;
     if (!silent) msgTo(ctx, 'both', 'solved', pz.title, { pid: pid, by: ctx.me });
+    // done for somebody (their paper, their lock): they will think the better of you for it
+    var W = ctx.W, who = W && W.forWhom ? W.forWhom(pid) : null, wp = who ? W.person(who) : null, p0 = wp ? wp.points(S, ctx.me) : 0;
     if (pz.solve) marked(ctx, SCENE, function () { runRules(ctx, pz.solve); });   // what solving it sets off is the story moving
+    if (wp) W.thank(ctx, who, 'puzzle:' + pid, p0, String(pz.title || 'it').replace(/^(The|A|An)\b/, function (x) { return x.toLowerCase(); }));
   }
 
   function giveItem(ctx, id, to) {
@@ -1595,6 +1608,7 @@
         if (!o || o.t !== 'item' || S.items[o.id] !== me) { sys(ctx, 'You don’t have that.'); ctx.ok = false; return; }
         if (e1.keep) { runRules(ctx, e1.keep); ctx.ok = false; return; }
         S.items[o.id] = 'room:' + P.room;
+        if (W && W.leave) W.leave(S, o.id, me, null);
         say(ctx, 'Dropped.');
         seePartner(ctx, '{me} sets down ' + theName(e1) + '.');
         return;
@@ -1820,8 +1834,13 @@
     var shared = them.joined && them.room === P.room;
     var before = ctx.out.length;
     // A topic the world added is read aloud whole: its people's words, and what they do as they say them.
+    // How they feel about you: a hostile one won't talk of what is only talk, a wary one says the least of it
+    var md = W && W.mood ? W.mood(ctx, npcId, topic, tp) : null;
+    if (md && md.refuse) { runRules(ctx, md.refuse); if (shared) overhear(ctx, before); return; }
     var v0 = ctx.vo; if (tp.w) ctx.vo = SCENE;
-    try { runRules(ctx, tp.say != null || tp.do || tp.lie ? tp : tp.rules); } finally { ctx.vo = v0; }
+    try { runRules(ctx, md && md.say ? md.say : tp.say != null || tp.do || tp.lie ? tp : tp.rules); } finally { ctx.vo = v0; }
+    // a warm one has more to tell
+    if (W && W.volunteer) W.volunteer(ctx, npcId, false);
     if (shared) overhear(ctx, before);
   }
   // The partner standing by hears what was said, each line just after it is said (so a tell
@@ -2449,7 +2468,8 @@
     // What you look at, open or push is more often in front of you than in your pocket: the room's
     // things first, then your own, then what your partner holds. What is done with a thing in hand
     // (drop, give, use, eat …) keeps the order it has.
-    var mine = function (c) { return c.far ? 2 : c.t === 'item' && S.items[c.id] === pl ? 1 : 0; };
+    // (what you put down yourself comes after the room's other things: you put it down for a reason)
+    var mine = function (c) { var L = c.t === 'item' && S.w && S.w.left && S.w.left[c.id]; return c.far ? 3 : c.t === 'item' && S.items[c.id] === pl ? 2 : L && L.pl === pl && S.items[c.id] === 'room:' + P.room ? 1 : 0; };
     if (!HANDY[v] && !IN_HAND[v]) sc = sc.map(function (c, i) { return { c: c, i: i }; }).sort(function (a, b) { return mine(a.c) - mine(b.c) || a.i - b.i; }).map(function (x) { return x.c; });
     // where a thing is, for the game to tint it by: 'mine' (on you, bags and all), 'theirs' (your partner's), 'here'
     var whose = function (c) {
@@ -2496,11 +2516,15 @@
     }
     add('Look', 'look', 'verb', true);
     npcsIn(S, st, P.room).forEach(function (id) { add('Talk to ' + st.npcs[id].name, 'talk to ' + st.npcs[id].name.toLowerCase(), 'npc', true); });
-    visibleItems(S, st, P.room, ctx).forEach(function (id) { var it = st.items[id]; if (it.take !== false && !(game.world ? game.world.isScenery(S, id) : it.scenery)) add('Take ' + it.name, 'take ' + it.name.toLowerCase(), 'item', true); });
+    // what you put down yourself is offered back last: likely as not, you put it down to be rid of it
+    var leftBy = function (id) { var L = S.w && S.w.left && S.w.left[id]; return !!L && L.pl === pl; };
+    var takeChip = function (id) { var it = st.items[id]; if (it.take !== false && !(game.world ? game.world.isScenery(S, id) : it.scenery)) add('Take ' + it.name, 'take ' + it.name.toLowerCase(), 'item', true); };
+    visibleItems(S, st, P.room, ctx).filter(function (id) { return !leftBy(id); }).forEach(takeChip);
     roomFeatures(S, st, P.room, ctx).forEach(function (id) { var f = st.features[id]; if (f.chip !== false) add(f.chipLabel || ('Examine ' + f.name), f.chipCmd || ('examine ' + f.name.toLowerCase()), 'feat', true); });
     // a puzzle on a thing here (the crossword in a newspaper): a chip for it, until it is done
     visibleItems(S, st, P.room, ctx).forEach(function (id) { var a = puzzleAct(game, id); if (a) add(a[0], a[1], 'feat', true); });
     exitsOf(S, st, P.room, ctx).forEach(function (x) { add(cap(dirWord(x.dir)) + (x.known ? ' · ' + x.name : ''), x.dir, 'dir', true); });
+    visibleItems(S, st, P.room, ctx).filter(leftBy).forEach(takeChip);
     if (P.hold) add('Let go', 'let go', 'verb', true);
     return out;
   }
@@ -2558,6 +2582,7 @@
   };
   Game.prototype.map = function (pl) { return mapData(this, pl); };
   Game.prototype.plan = function (pl, room) { return planData(this, pl, room); };
+  Game.prototype.around = function (pl) { return planData(this, pl, null, true); };
   // The in-game time: the chapter's starting clock plus a few minutes per world-changing action.
   Game.prototype.clock = function () { return clockOf(this.state, this.story); };
   Game.prototype.stats = function () { return stats(this); };

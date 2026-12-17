@@ -411,6 +411,15 @@
       if (this.o.forms && (shape === 'open' || shape === 'close' || shape === 'fold')) { const r = this.reform(c, shape, own); if (r != null) return r; }
       if (v === 'pull' && /^stretch\b/.test(c.raw)) { this.show(c, ['stretched']); c.sound('pluck'); }
       if (own != null) {
+        // putting on or taking off in its own words (a line of its own: "You put on the bowler hat.
+        // You feel at once like a man in a bank.") still puts it on or takes it off; rules, with their
+        // ifs ("not yet": the gloves), are the story's say, and do what they say
+        if ((v === 'wear' || v === 'remove') && typeof own === 'string' && (this instanceof Wearable || this instanceof Bag)) {
+          const was = this.state(c.S, 'worn'), r0 = this['v_' + v](c);
+          if (this.state(c.S, 'worn') === was) return r0;   // it couldn't be done: say why
+          const r1 = this.custom(c, 'v.' + v, own);
+          return r1 != null ? (c.swapped || '') + r1 : r0;
+        }
         const r = this.custom(c, 'v.' + v, own);
         // eating or drinking in its own words still eats or drinks it (see Portions)
         if (r != null) return (v === 'eat' || v === 'drink') && 'portions' in this ? this['v_' + v](c, r) : r;
@@ -515,22 +524,53 @@
   }
   class Bag extends Holding(Prop) {
     get carry() { return this.o.carry || [4, this.holds]; }
+    get slot() { return 'shoulder'; }
     v_wear(c) {
       if (!this.heldBy(c)) return 'You would need to pick ' + this.it + ' up first.';
       if (this.state(c.S, 'worn')) return 'You already have ' + this.the + ' on your shoulder.';
-      this.set(c.S, 'worn', c.me); return 'You sling ' + this.the + ' over your shoulder. That frees a hand, and you could carry more now.';
+      this.set(c.S, 'worn', c.me); c.sound('cloth'); return 'You sling ' + this.the + ' over your shoulder. That frees a hand, and you could carry more now.';
     }
-    v_remove(c) { if (!this.state(c.S, 'worn')) return super.v_remove(c); this.set(c.S, 'worn', null); return 'You take ' + this.the + ' off your shoulder.'; }
+    v_remove(c) { if (!this.state(c.S, 'worn')) return super.v_remove(c); this.set(c.S, 'worn', null); c.sound('cloth'); return 'You take ' + this.the + ' off your shoulder.'; }
   }
+  // Where on you a thing is worn (`slot` in the world file, or the words it goes by): one thing to
+  // a place, so putting on a second hat takes the first one off. A thing with no place (a badge on
+  // a string, a ribbon) goes on over whatever else you have on.
+  const SLOT_W = [
+    ['head', /\b(hats?|caps?|bonnets?|helmets?|hoods?|berets?|bowlers?|wigs?|turbans?|crowns?|tiaras?|boaters?|trilbys?|fedoras?|homburgs?|stetsons?|topper)\b/i],
+    ['face', /\b(spectacles|glasses|goggles|masks?|monocles?|veils?|false (?:beard|moustache|mustache)|beards?|moustaches?|mustaches?)\b/i],
+    ['neck', /\b(scarf|scarves|mufflers?|cravats?|neckties?|bow ties?|necklaces?|lockets?|chokers?|boas?|stoles?)\b/i],
+    ['body', /\b(coats?|overcoats?|greatcoats?|jackets?|cloaks?|capes?|mackintosh|macs?|raincoats?|shawls?|ponchos?|robes?|gowns?|smocks?|overalls|uniforms?|tunics?|habits?|blazers?)\b/i],
+    ['hands', /\b(gloves?|mittens?|gauntlets?|mitts?)\b/i],
+    ['feet', /\b(boots?|shoes?|skates|slippers?|galoshes|clogs|sandals?|wellingtons|plimsolls|brogues)\b/i],
+    ['wrist', /\b(wristwatch|watch|bracelets?|bangles?|cuffs?)\b/i],
+    ['lapel', /\b(badges?|brooch(?:es)?|rosettes?|buttonholes?|medals?|carnations?|corsages?)\b/i]
+  ];
+  const SLOT_NAME = { head: 'on your head', face: 'on your face', neck: 'round your neck', body: 'on your back', hands: 'on your hands', feet: 'on your feet', wrist: 'on your wrist', lapel: 'on your lapel', shoulder: 'on your shoulder' };
   class Wearable extends Prop {
     get carry() { return this.o.carry || [0, 0]; }
+    get slot() {
+      if (this._slot !== undefined) return this._slot;
+      const o = this.o, words = [o.art, o.desc].filter(Boolean).join(' ');
+      let sl = o.slot || null;
+      if (!sl) { const nm = [this.name, o.nouns].filter(Boolean).join(' '); for (let i = 0; !sl && i < SLOT_W.length; i++) if (SLOT_W[i][1].test(nm)) sl = SLOT_W[i][0]; }
+      for (let i = 0; !sl && i < SLOT_W.length; i++) if (SLOT_W[i][1].test(words)) sl = SLOT_W[i][0];
+      return (this._slot = sl === 'none' ? null : sl);
+    }
+    // what you already have on in the same place: it comes off when this goes on
+    clash(c) {
+      const sl = this.slot; if (!sl) return [];
+      return c.carried().map((id) => c.W.thing(id)).filter((t) => t && t !== this && t instanceof Wearable && t.slot === sl && t.state(c.S, 'worn') === c.me);
+    }
     v_wear(c) {
       if (!this.heldBy(c)) return 'You would need to pick ' + this.it + ' up first.';
       if (this.state(c.S, 'worn')) return 'You are already wearing ' + this.the + '.';
-      this.set(c.S, 'worn', c.me); c.see('{me} puts on ' + this.the + '.');
-      return 'You put on ' + this.the + '. ' + (this.owner && c.st.npcs[this.owner] ? this.It + ' ' + this.is + ' cut for somebody else, and it shows.' : this.material.warm ? 'Warmer at once.' : this.It + ' fit' + this.s + ', near enough.');
+      const off = this.clash(c);
+      off.forEach((t) => { t.set(c.S, 'worn', null); c.see('{me} takes off ' + t.the + '.'); });
+      c.swapped = off.length ? 'You take off ' + listText(off.map((t) => t.the)) + '. ' : '';
+      this.set(c.S, 'worn', c.me); c.see('{me} puts on ' + this.the + '.'); c.sound('cloth');
+      return c.swapped + 'You put on ' + this.the + '. ' + (this.owner && c.st.npcs[this.owner] ? this.It + ' ' + this.is + ' cut for somebody else, and it shows.' : this.material.warm ? 'Warmer at once.' : this.It + ' fit' + this.s + ', near enough.');
     }
-    v_remove(c) { if (!this.state(c.S, 'worn')) return super.v_remove(c); this.set(c.S, 'worn', null); c.see('{me} takes off ' + this.the + '.'); return 'You take off ' + this.the + '.'; }
+    v_remove(c) { if (!this.state(c.S, 'worn')) return super.v_remove(c); this.set(c.S, 'worn', null); c.see('{me} takes off ' + this.the + '.'); c.sound('cloth'); return 'You take off ' + this.the + '.'; }
     notes(c) { const out = super.notes(c); if (this.state(c.S, 'worn') === c.me) out.unshift('You are wearing ' + this.it + '.'); return out; }
   }
   class Tool extends Prop {
@@ -1378,13 +1418,58 @@
         const shape = shapeOf(th, name);
         let k;
         if (on) k = 'small';
-        else if ((portable && (!size || Math.max(size[0], size[1]) < 60)) || (size && Math.max(size[0], size[1]) < 35 && shape === 'box')) k = 'small';
+        // a clock or a notice fixed to the wall is on the wall, however small
+        else if (!portable && (shape === 'window' || (WALLY.test(words) && shape === 'box'))) k = 'wall';
+        else if (((portable && (!size || Math.max(size[0], size[1]) < 60)) || (size && Math.max(size[0], size[1]) < 35 && shape === 'box')) && !(/^(seat|bed|table)$/.test(shape) && size && Math.max(size[0], size[1]) >= 30)) k = 'small';
         else if (shape === 'window' || shape === 'door' || th instanceof Picture || th instanceof Mirror || th instanceof Cabinet || (!portable && WALLY.test(words) && shape !== 'table' && shape !== 'seat' && shape !== 'bed') || shape === 'fire') k = 'wall';
         else k = 'floor';
         // the tower behind the kitchen, the engine at the platform: not in the room
         if (k === 'floor' && size && (Math.max(size[0], size[1]) > 900 || (!(place && place.open) && size[2] > 400))) return;
-        out.push({ id: id, name: (th && th.name) || e.name || id, k: k, shape: shape, size: size || (k === 'small' ? [15, 15, 10] : [80, 60, 80]), on: on, lit: th instanceof Light ? th.lit(S) : null });
+        out.push({ id: id, name: (th && th.name) || e.name || id, k: k, shape: shape, size: size || (k === 'small' ? [15, 15, 10] : [80, 60, 80]), on: on, lit: th instanceof Light ? th.lit(S) : null,
+          take: portable, person: !!(th && th instanceof Creature) });
       });
+      // Where a small thing is that lies in no box: by what the words say of it ("a toast rack on the
+      // end of the counter"), or of what it is on ("the desk … with a green lamp"). One moved (dropped,
+      // put down) is wherever it was left: about the floor.
+      const big = out.filter((t) => t.k !== 'small' && t.shape !== 'window' && t.shape !== 'door');
+      // what it goes by: its name and other names, and the last word of each ("stand" too, for the umbrella stand)
+      const nounsOf = (t) => {
+        const th = this.thing(t.id), e = st.items[t.id] || st.features[t.id] || {}, out2 = [];
+        [String(t.name)].concat(String(e.nouns || (th && th.o.also) || '').split(',')).forEach((p) => {
+          const w = words(p); if (!w.length) return;
+          [w.join(' '), w[w.length - 1]].forEach((x) => { if (x.length > 2 && !SMALL[x] && out2.indexOf(x) < 0) out2.push(x); });
+        });
+        return out2;
+      };
+      const descOf = (id) => { const th = this.thing(id), e = st.items[id] || st.features[id] || {}, d = (th && th.o.desc) || e.desc; return typeof d === 'string' ? d.toLowerCase() : ''; };
+      const PREP = /\b(on|upon|in|inside|under|beneath|beside|by|against|near|behind|at|over|across|atop)\b/;
+      big.forEach((b) => { b.nouns = nounsOf(b); });
+      const rd = st.rooms[rid] && st.rooms[rid].desc, roomDesc = typeof rd === 'string' ? rd.toLowerCase().replace(/’/g, "'") : '';
+      out.forEach((t) => {
+        if (t.k !== 'small' || t.on || (S.w.moved && S.w.moved[t.id])) return;
+        const d = descOf(t.id);
+        let best = null;
+        big.forEach((b) => b.nouns.forEach((n) => {
+          const re = new RegExp(PREP.source + '[^.;:!?]{0,32}?\\b' + n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b'), m = d && re.exec(d);
+          if (m && (!best || m.index < best.at)) best = { id: b.id, at: m.index, how: m[1] };
+        }));
+        if (!best) {
+          const nm = String(t.name).toLowerCase();
+          big.forEach((b) => { if (!best && nm.length > 3 && descOf(b.id).indexOf(nm) >= 0) best = { id: b.id, how: 'on' }; });
+        }
+        // the room's own words: "a long counter with a brass bell on it", "the lamp on the desk"
+        if (!best && roomDesc) {
+          const mine = nounsOf(t).filter((n) => n.length > 3), esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          big.forEach((b) => b.nouns.forEach((n) => mine.forEach((m) => {
+            if (best || m === n) return;
+            const a = new RegExp('\\b' + esc(n) + '\\b[^.;:!?]{0,40}?\\bwith\\b[^.;:!?,]{0,24}?\\b' + esc(m) + '\\b').exec(roomDesc);
+            const z = new RegExp('\\b' + esc(m) + '\\b[^.;:!?]{0,20}?' + PREP.source + '[^.;:!?]{0,20}?\\b' + esc(n) + '\\b').exec(roomDesc);
+            if (a) best = { id: b.id, how: 'on' }; else if (z) best = { id: b.id, how: z[1] };
+          })));
+        }
+        if (best) { t.near = best.id; t.how = /^(in|inside)$/.test(best.how) ? 'in' : /^(under|beneath)$/.test(best.how) ? 'under' : /^(beside|by|near|against|behind|at)$/.test(best.how) ? 'by' : 'on'; }
+      });
+      big.forEach((b) => { delete b.nouns; });
       return Object.assign({ room: rid, open: !!(place && place.open), things: out }, o || {});
     }
     kit(S, pl) {
@@ -1431,7 +1516,7 @@
     }
     mark(c, th) { const S = c.S; if (!th || th.plot) return; S.w.cur[c.me] = S.w.cur[c.me] || {}; if (!S.w.cur[c.me][th.id]) { S.w.cur[c.me][th.id] = 1; S.w.curN[c.me] = (S.w.curN[c.me] || 0) + 1; } }
     init(S) {
-      S.w = { open: {}, worn: {}, lit: {}, moved: {}, stolen: {}, att: {}, attK: {}, attN: {}, deed: {}, cur: { A: {}, B: {} }, curN: { A: 0, B: 0 }, eggs: { A: {}, B: {} }, kit: { A: {}, B: {} }, rev: {} };
+      S.w = { open: {}, worn: {}, lit: {}, moved: {}, stolen: {}, att: {}, attK: {}, attN: {}, deed: {}, owed: {}, left: {}, cur: { A: {}, B: {} }, curN: { A: 0, B: 0 }, eggs: { A: {}, B: {} }, kit: { A: {}, B: {} }, rev: {} };
     }
 
     // --- what the engine asks
@@ -1518,7 +1603,7 @@
           c.say('You put ' + th.the + ' in ' + th2.the + '.'); c.see('{me} puts ' + th.the + ' in ' + th2.the + '.'); this.mark(c, th2);
           return true;
         }
-        if (!th2.plot && !th.plot) { S.items[o.id] = 'room:' + c.P.room; S.w.moved[o.id] = 1; c.say('You set ' + th.the + ' down by ' + th2.the + '.'); c.see('{me} sets down ' + th.the + '.'); return true; }
+        if (!th2.plot && !th.plot) { S.items[o.id] = 'room:' + c.P.room; S.w.moved[o.id] = 1; this.leave(S, o.id, c.me, th2.id); c.say('You set ' + th.the + ' down by ' + th2.the + '.'); c.see('{me} sets down ' + th.the + '.'); return true; }
         return false;
       }
       return false;
@@ -1547,6 +1632,7 @@
     // after the engine has put a world thing in the player's hands
     took(ctx, id) {
       const c = this.moment(ctx), S = c.S, th = this.thing(id); if (!th) return;
+      if (S.w.left) delete S.w.left[id];
       th.gives.forEach((g) => { S.w.kit[c.me][g] = S.w.kit[c.me][g] || th.name; });
       if (th.plot) return;
       const host = this.host(th);
@@ -1701,6 +1787,10 @@
     onTalk(ctx, npcId) {
       const c = this.moment(ctx), S = c.S, p = this.person(npcId); if (!p) return;
       p.met(c);
+      // something done for them while they were away: they have seen it now
+      const ok = npcId + ':' + c.me, ow = S.w.owed && S.w.owed[ok];
+      if (ow) { delete S.w.owed[ok]; c.tell(p.name + ' has found ' + ow.what + ' done, and knows who to thank.' + p.shift(c, ow.pts)); }
+      this.volunteer(ctx, npcId, true);
       const mine = Object.keys(S.w.stolen).filter((id) => S.w.stolen[id] === npcId && this.reach(S, c.me, id) === 'me');
       if (!mine.length) return;
       mine.forEach((id) => { delete S.w.stolen[id]; });
@@ -1757,6 +1847,67 @@
       return true;
     }
     topicShown(S, pl, npcId, key, tp) { return !tp.hidden || !!S.w.rev[npcId + ':' + key] || !!S.pf[pl]['asked:' + npcId + ':' + key]; }
+    // What a person's feeling toward you does to what they will say of a thing that is only talk (a
+    // topic of the world's own; the story's, which move it on, are always answered): hostile, not a
+    // word of it (their `cold`, if they have one); wary, the least of it. null: as it is.
+    mood(ctx, npcId, key, tp) {
+      const p = this.person(npcId);
+      if (!p || !tp || !tp.w || tp.do || tp.lie || tp.rules || typeof tp.say !== 'string') return null;
+      const lvl = p.level(ctx.S, ctx.me);
+      if (lvl <= -2) return { refuse: tp.cold ? String(tp.cold) : p.name + ' looks at you, and then away. Not a word about that; not to you.' };
+      if (lvl === -1) {
+        if (tp.cold) return { say: String(tp.cold) };
+        // their first sentence, and no more
+        const lines = tp.say.split('\n'), i = lines.findIndex((l) => /^@[\w-]+:/.test(l));
+        if (i < 0) return null;
+        const m = /^(@[\w-]+:\s*.+?[.!?…])(\s|$)/.exec(lines[i]);
+        if (!m || (m[1].length >= lines[i].trim().length && i === lines.length - 1)) return null;
+        return { say: lines.slice(0, i).concat([m[1], p.name + ' leaves it there.']).join('\n') };
+      }
+      return null;
+    }
+    // A person who thinks well of you has more to say: something they would not have offered a
+    // stranger, now theirs to tell (a `secret` topic their mood has opened), or, fond of you, more of
+    // what they know. greeting: just come up to them (a warm one offers something then); otherwise
+    // only when they have just warmed to you further than before.
+    volunteer(ctx, npcId, greeting) {
+      const p = this.person(npcId), S = ctx.S, npc = ctx.story.npcs[npcId];
+      if (!p || !npc || !npc.topics) return;
+      const lvl = p.level(S, ctx.me), vk = npcId + ':' + ctx.me;
+      S.w.vol = S.w.vol || {};
+      const was = S.w.vol[vk] != null ? S.w.vol[vk] : lvlOf(p.base);
+      S.w.vol[vk] = Math.max(was, lvl);
+      if (lvl < 1 || (!greeting && lvl <= was)) return;
+      const open = Object.keys(npc.topics).filter((k) => { const tp = npc.topics[k]; return tp.hidden && !this.topicShown(S, ctx.me, npcId, k, tp) && (!tp.if || ctx.cond(tp.if)) && (tp.secret == null || lvl >= +tp.secret); });
+      const secret = open.filter((k) => npc.topics[k].secret != null);
+      const k = secret[0] || ((greeting || lvl >= 2) ? open[0] : null);
+      if (!k) return;
+      S.w.rev[npcId + ':' + k] = 1;
+      const lab = String(npc.topics[k].label || k).replace(/[?.]$/, ''), c = this.moment(ctx);
+      c.tell(npc.topics[k].secret != null ? p.name + ' is easier with you now. You could ask about ' + lab.charAt(0).toLowerCase() + lab.slice(1) + '.' : p.name + ' is in a mood to talk. You could ask about ' + lab.charAt(0).toLowerCase() + lab.slice(1) + ', too.');
+    }
+    // Whom a puzzle is done for: its own `for`, or whoever owns the thing it is on (Gus's paper).
+    forWhom(pid) {
+      const pz = this.story.puzzles && this.story.puzzles[pid]; if (!pz) return null;
+      if (pz.for) return this.story.npcs[pz.for] ? pz.for : null;
+      const t = Object.keys(this._things).map((id) => this._things[id]).filter((x) => x.o && x.o.puzzle === pid && x.owner && this.story.npcs[x.owner])[0];
+      return t ? t.owner : null;
+    }
+    // A puzzle done for somebody: they think a full step the better of you (counting what the
+    // story's own words already gave), there and then if they see it, else when next you meet.
+    thank(ctx, npcId, deed, p0, what) {
+      const p = this.person(npcId); if (!p) return;
+      const c = this.moment(ctx), S = c.S, got = p.points(S, c.me) - p0, want = p.once(c, deed, 20) - got;
+      if (want <= 0) return;
+      if (this.E.npcRoom(S, c.st, npcId) === c.P.room) {
+        const t = p.shift(c, want); if (t) c.tell(t);
+        this.volunteer(ctx, npcId, false);
+        return;
+      }
+      S.w.owed = S.w.owed || {};
+      const k = npcId + ':' + c.me;
+      S.w.owed[k] = { pts: ((S.w.owed[k] && S.w.owed[k].pts) || 0) + want, what: what };
+    }
     // a hint, while talking: something more this person could be asked about
     hintTopic(ctx, npcId) {
       const S = ctx.S, npc = ctx.story.npcs[npcId]; if (!npc || !npc.topics) return null;
@@ -1912,6 +2063,93 @@
       return out;
     }
     alsoHere(S, rid, said) { const xs = this.unsaid(S, rid, said, false); return xs.length ? 'Also here: ' + listText(xs.map((t) => t.a)) + '.' : ''; }
+    // Put down by a player (dropped, set down by something): who, and by what. Picked up, forgotten.
+    leave(S, id, pl, by) { S.w.left = S.w.left || {}; S.w.left[id] = { pl: pl, by: by || null }; }
+    // What lies about a place, told as part of the scene rather than listed: what you put down
+    // yourself, where you left it; what sits on or by the furniture, by the furniture; the rest in a
+    // sentence that notices it; and the gaps where things were. `ids`: the story's things lying here
+    // that a look should mention; `also`: things the place's own words leave out (on a look about);
+    // `plan`: the plan of the place (for where small things are); `said`: the place's own words.
+    weave(S, pl, rid, ids, also, plan, said, partner) {
+      const st = this.story, out = [], used = {};
+      const pt = {}; ((plan && plan.things) || []).forEach((x) => { pt[x.id] = x; });
+      const left = S.w.left || {};
+      const FLAT = /\b(paper|papers|letter|letters|note|notes|card|cards|photo|photograph|postcard|map|chart|ticket|book|books|ledger|newspaper|paper|envelope|cloth|scarf|coat|mackintosh|jacket|shawl|rug|blanket|glove|gloves|key|keys|pencil|pen|pens|coin|coins|ribbon|string|twine|rope|wool|sock|slipper|feather|leaf|page|diary|journal|notebook|list|receipt|cushion|towel|apron|handkerchief|leash|lead|strap|belt|chain|labels|label|hair|halves|peel|crumbs)\b/;
+      const UP = /\b(bottle|umbrella|umbrellas|lamp|candle|candlestick|vase|jug|jar|stand|clock|statue|kettle|teapot|pot|flask|mop|broom|ladder|steps|easel|bucket|basket|urn|churn|barrel|post|pole|stick|cane|pillar|bust|figure|hatstand|lantern)\b/;
+      // how a thing is placed, in a word that changes from scene to scene
+      const pose = (t, many, seed, inv) => {
+        const nm = String(t.name || '').toLowerCase();
+        if (FLAT.test(nm)) return inv ? (many ? 'lie' : 'lies') : choose(seed, many ? ['lie', 'lie', 'have been left'] : ['lies', 'lies', 'has been left']);
+        if (UP.test(nm)) return many ? 'stand' : 'stands';
+        return choose(seed, many ? ['sit', 'rest', 'wait'] : ['sits', 'rests', 'waits']);
+      };
+      const plural = (xs) => xs.length > 1 || !!xs[0].many;
+      const ofThe = (id) => { const b = this.thing(id), f = st.features[id] || st.items[id]; return b ? b.the : f ? 'the ' + String(f.name).toLowerCase() : null; };
+      const things = ids.map((id) => this.thing(id)).filter(Boolean).concat(also || []).filter((t) => { if (used[t.id]) return false; used[t.id] = 1; return true; });
+      // one way of saying a thing per scene: the next sentence of the same kind is said another way
+      const told = {}, say1 = (seed, list, ts) => {
+        const key = (x) => x.split(list).join('…').replace(/\b(is|are|hangs?|completes?)\b/g, '');
+        let i = hash(seed) % ts.length;
+        for (let n = 0; n < ts.length && told[key(ts[i])]; n++) i = (i + 1) % ts.length;
+        told[key(ts[i])] = 1; return ts[i];
+      };
+      const chunks = (xs, n) => { const o = []; for (let i = 0; i < xs.length; i += n) o.push(xs.slice(i, i + n)); return o; };
+      const groupBy = (xs, key) => { const g = {}, order = []; xs.forEach((t) => { const k = key(t); if (!g[k]) { g[k] = []; order.push(k); } g[k].push(t); }); return order.map((k) => ({ k: k, xs: g[k] })); };
+      // put down by you, or by your partner
+      const mineL = things.filter((t) => left[t.id] && left[t.id].pl === pl), theirsL = things.filter((t) => left[t.id] && left[t.id].pl !== pl);
+      groupBy(mineL, (t) => left[t.id].by || '').forEach((gp) => {
+        const many = plural(gp.xs), one = gp.xs[0], list = listText(gp.xs.map((t) => t.the)), by = gp.k && ofThe(gp.k), where = by ? ', by ' + by : '';
+        out.push(choose(one.id + rid, many
+          ? [cap(list) + ' are where you left ' + (gp.xs.length > 1 ? 'them' : one.it) + where + '.', 'You left ' + list + ' here' + where + ', and here they still are.']
+          : [cap(list) + ' ' + pose(one, false, one.id).replace('has been left', 'lies') + ' where you left ' + one.it + where + '.', cap(list) + ' is still where you put ' + one.it + ' down' + where + '.', 'You left ' + list + ' here' + where + ', and here ' + one.it + ' still is.']));
+      });
+      if (theirsL.length) {
+        const list = listText(theirsL.map((t) => t.the)), many = plural(theirsL);
+        out.push(choose(theirsL[0].id + rid, [(partner || 'Your partner') + ' left ' + list + ' here.', cap(list) + ' ' + (many ? 'are' : 'is') + ' where ' + (partner || 'your partner') + ' put ' + (theirsL.length > 1 ? 'them' : theirsL[0].it) + ' down.']));
+      }
+      // the rest, each by where it is; what the scene's own words already mention is left to them,
+      // and what is out of the window or underfoot (a view, a puddle) to the window and the floor
+      const rest = things.filter((t) => !left[t.id] && pt[t.id]);
+      const near = (t) => pt[t.id].near && ofThe(pt[t.id].near);
+      // (doors and windows are the ways out and the views, told by the exits and the windows themselves)
+      const rest2 = rest.filter((t) => !/^(window|door)$/.test(pt[t.id].shape));
+      const alive = rest2.filter((t) => pt[t.id].person), still = rest2.filter((t) => !pt[t.id].person);
+      const anch = still.filter(near), wall = still.filter((t) => !near(t) && pt[t.id].k === 'wall');
+      const fixed = still.filter((t) => !near(t) && pt[t.id].k === 'floor');
+      const loose = still.filter((t) => !near(t) && pt[t.id].k === 'small');
+      groupBy(anch, (t) => pt[t.id].how + ':' + pt[t.id].near).forEach((gp) => chunks(gp.xs, 4).forEach((xs, i) => {
+        const a = pt[xs[0].id], by = ofThe(a.near), list = listText(xs.map((t) => t.a)), seed = xs[0].id + rid + i, many = plural(xs);
+        const prep = { on: 'On', in: 'In', under: 'Under', by: 'By' }[a.how] || 'By';
+        if (i) { out.push(cap(list) + ' ' + (many ? 'are' : 'is') + ' there too.'); return; }
+        out.push(choose(seed, [prep + ' ' + by + ' ' + pose(xs[0], many, seed, true) + ' ' + list + '.', cap(list) + ' ' + pose(xs[0], many, seed) + ' ' + prep.toLowerCase() + ' ' + by + '.']));
+      }));
+      alive.forEach((t) => {
+        out.push(say1(t.id + rid, t.a, [cap(t.a) + (t.many ? ' watch' : ' watches') + ' you from somewhere nearby.', cap(t.a) + ' ' + t.is + ' here, minding ' + (t.many ? 'their' : 'its') + ' own business.', cap(t.a) + (t.many ? ' keep' : ' keeps') + ' an eye on you.']));
+      });
+      chunks(wall, 3).forEach((xs, i) => {
+        const list = listText(xs.map((t) => t.a)), many = plural(xs), seed = xs[0].id + rid + i;
+        out.push(say1(seed, list, ['On the wall' + (many ? 's hang ' : ' hangs ') + list + '.', cap(list) + (many ? ' hang' : ' hangs') + ' on the wall' + (many ? 's' : '') + '.', 'Your eye goes to the wall' + (many ? 's' : '') + ': ' + list + '.']));
+      });
+      chunks(fixed, 3).forEach((xs, i) => {
+        const list = listText(xs.map((t) => t.a)), many = plural(xs), seed = xs[0].id + rid + i;
+        out.push(say1(seed, list, xs.length === 1 ? ['There ' + (xs[0].many ? 'are' : 'is') + ' ' + list + ', too.', cap(list) + ' complete' + (many ? '' : 's') + ' the room.']
+          : ['There ' + (xs[0].many ? 'are' : 'is') + ' ' + list + ', too.', cap(list) + ' complete the room.', 'Round about are ' + list + '.', 'The rest of the room is ' + list + '.']));
+      });
+      chunks(loose, 3).forEach((xs) => {
+        const list = listText(xs.map((t) => t.a)), seed = xs.map((t) => t.id).join() + rid;
+        out.push(xs.length === 1 && !xs[0].many
+          ? say1(seed, list, [cap(list) + ' catches your eye.', 'Your eye falls on ' + list + '.', 'There is ' + list + ' here too, a little apart from everything else.', cap(list) + ' sits quietly to one side.'])
+          : say1(seed, list, [cap(list) + ' keep each other company nearby.', 'Nearby, ' + list + ', as if waiting to be noticed.', 'Your eye falls on ' + list + '.', 'Here and there: ' + list + '.', 'Look a little longer and there ' + (xs[0].many ? 'are' : 'is') + ' ' + list + '.', cap(list) + ' sit about, the way things do that belong here.']));
+      });
+      // the gaps
+      const gone = [];
+      Object.keys(this._things).forEach((id) => { const t = this._things[id]; if (t.home === rid && st.items[id] && S.w.moved[id] && S.items[id] !== 'room:' + rid) gone.push(t); });
+      if (gone.length) {
+        const list = listText(gone.map((t) => t.the));
+        out.push(gone.length === 1 ? choose(gone[0].id + rid, ['Where ' + list + ' was, there is only a space now.', 'There is a gap where ' + list + ' used to be.']) : 'There are gaps where ' + list + ' used to be.');
+      }
+      return out.join(' ');
+    }
     goneFrom(S, rid) {
       const st = this.story, out = [];
       Object.keys(this._things).forEach((id) => { const t = this._things[id]; if (t.home === rid && st.items[id] && S.w.moved[id] && S.items[id] !== 'room:' + rid) out.push(t.the); });
@@ -1970,7 +2208,7 @@
     }
   }
 
-  const api = { World: World, compile: World.compile, lint: World.lint, Material: Material, Thing: Thing, Place: Place, Weather: Weather, Person: Person, classes: CLASSES, LEVELS: LEVELS, LOOKED: LOOKED, TAIL: TAIL, then: then, USES: USES, EGGS: EGGS, catalog: catalog };
+  const api = { World: World, compile: World.compile, lint: World.lint, Material: Material, Thing: Thing, Place: Place, Weather: Weather, Person: Person, classes: CLASSES, LEVELS: LEVELS, LOOKED: LOOKED, TAIL: TAIL, then: then, USES: USES, SLOTS: SLOT_NAME, EGGS: EGGS, catalog: catalog };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (root) root.__KeepersWorld = api;
 })(typeof window !== 'undefined' ? window : null);

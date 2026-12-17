@@ -403,7 +403,7 @@
       var was = tp; tp = null;
       if (was.two || was.moved) { tap = null; return; }
       var c = e.changedTouches[0], now = Date.now();
-      if (tap && now - tap.t < 320 && Math.hypot(c.clientX - tap.x, c.clientY - tap.y) < 30) {
+      if (!o.noTap && tap && now - tap.t < 320 && Math.hypot(c.clientX - tap.x, c.clientY - tap.y) < 30) {
         if (e.cancelable) e.preventDefault();
         tap = null; dragged = now;
         toggle(c.clientX, c.clientY);
@@ -413,7 +413,7 @@
     // a mouse: drag once closer, double click, ctrl + wheel (a trackpad's pinch)
     var md = null;
     box.addEventListener('pointerdown', function (e) {
-      if (e.pointerType !== 'mouse' || e.button || z.s <= 1 || e.target === fit || fit.contains(e.target)) return;
+      if (e.pointerType !== 'mouse' || e.button || z.s <= 1 || e.target === fit || fit.contains(e.target) || (e.target.closest && e.target.closest('.kp-view-x'))) return;
       md = { id: e.pointerId, sx: e.clientX, sy: e.clientY, x0: z.x, y0: z.y, moved: false };
     });
     box.addEventListener('pointermove', function (e) {
@@ -425,7 +425,7 @@
     var up = function (e) { if (!md || e.pointerId !== md.id) return; if (md.moved) dragged = Date.now(); md = null; box.classList.remove('is-dragging'); };
     box.addEventListener('pointerup', up);
     box.addEventListener('pointercancel', up);
-    box.addEventListener('dblclick', function (e) { if (e.target === fit || fit.contains(e.target)) return; e.preventDefault(); toggle(e.clientX, e.clientY); });
+    box.addEventListener('dblclick', function (e) { if (o.noTap || e.target === fit || fit.contains(e.target) || (e.target.closest && e.target.closest('.kp-view-x'))) return; e.preventDefault(); toggle(e.clientX, e.clientY); });
     box.addEventListener('wheel', function (e) { if (!e.ctrlKey) return; e.preventDefault(); to(z.s * Math.exp(-e.deltaY * 0.01), e.clientX, e.clientY); }, { passive: false });
     var gz = null;
     box.addEventListener('gesturestart', function (e) { e.preventDefault(); if (!tp || !tp.two) gz = z.s; });
@@ -721,7 +721,7 @@
       e.stopPropagation();
       if (e.key === 'Escape') {
         if (G && G.escape()) { e.preventDefault(); return; }
-        if (closeSheet()) { e.preventDefault(); return; }
+        if (closeSheet('user')) { e.preventDefault(); return; }
         if (L && L.screen === 'lobby') { e.preventDefault(); closeAll(); }
       }
     });
@@ -750,7 +750,7 @@
   // One step back: a sheet, a list, a panel; then, asked twice, out of the story; then out of the game.
   function backStep() {
     if (G && G.escape()) return true;
-    if (closeSheet()) return true;
+    if (closeSheet('user')) return true;
     if (!L) return false;
     if (L.screen === 'game') {
       var now = Date.now();
@@ -844,16 +844,17 @@
     if (o.foot) { foot = sheet.appendChild(h('div', 'kp-sheet-foot')); foot.appendChild(o.foot); }
     root.appendChild(wrap);
     requestAnimationFrame(function () { wrap.classList.add('is-in'); });
-    var me = { wrap: wrap, body: body, foot: foot, o: o, close: function () { if (SH === me) closeSheet(); } };
-    head.querySelector('[data-a="x"]').onclick = me.close;
-    wrap.addEventListener('pointerdown', function (e) { if (e.target === wrap && !o.modal) me.close(); });
+    var me = { wrap: wrap, body: body, foot: foot, o: o, close: function (how) { if (SH === me) closeSheet(how); } };
+    head.querySelector('[data-a="x"]').onclick = function () { me.close('user'); };
+    wrap.addEventListener('pointerdown', function (e) { if (e.target === wrap && !o.modal) me.close('user'); });
     SH = me;
     return me;
   }
-  function closeSheet() {
+  // how: 'user' when the person closed it (its close button, a tap outside it, Escape, Back)
+  function closeSheet(how) {
     if (!SH) return false;
     var s = SH; SH = null;
-    try { if (s.o.onClose) s.o.onClose(); } catch (e) { /* ignore */ }
+    try { if (s.o.onClose) s.o.onClose(how); } catch (e) { /* ignore */ }
     s.wrap.classList.remove('is-in');
     setTimeout(function () { s.wrap.remove(); }, 180);
     return true;
@@ -1826,7 +1827,7 @@
       else if (a === 'end') openEnd();
       else if (a === 'say') replay(b);
       else if (a === 'pic') openViewer(v, b);
-      else if (a === 'tview') viewThing(v, b.getAttribute('data-t'), b);
+      else if (a === 'tview') viewThing(v, b.getAttribute('data-t'), b, { id: b.getAttribute('data-id') });
     });
     // Scrolling: a long reply stops with its first line (usually your command)
     // at the top instead of running past it to the end; "More below" shows
@@ -2200,6 +2201,8 @@
         pill = '<button type="button" class="kp-chip kp-hands-chip' + (full ? ' is-full' : '') + '" data-hands="1" title="' + esc('In your hands: ' + hn.join(', ')) + '" aria-label="' + esc('In your hands: ' + hn.join(', ') + '. Open the bag.') + '">' + icon('hand', 15) +
           '<span>' + esc(hn.map(function (n) { return n.length > 16 ? n.slice(0, 15) + '…' : n; }).join(' · ')) + '</span></button>' + pill;
       }
+      // what is here: a look round the room, a tap away
+      if (game.world && game.around) pill += '<button type="button" class="kp-chip kp-here-chip" data-here="1" title="What’s here" aria-label="What’s here: the people and things around you">' + icon('eye', 15) + '<span>Here</span></button>';
       var html = pill + list.map(function (c, i) {
         return '<button type="button" class="kp-chip is-' + esc(c.kind || 'verb') + '" data-i="' + i + '" data-k="' + esc(c.insert) + '" title="' + esc(c.send ? 'Do it: ' + c.insert : 'Start typing: ' + c.insert) + '">' + esc(c.label) + '</button>';
       }).join('');
@@ -2232,6 +2235,7 @@
       var b = ev.target.closest('.kp-chip'); if (!b) return;
       if (b.hasAttribute('data-att')) { submit('ask about me'); renderChips(); return; }
       if (b.hasAttribute('data-hands')) { showPane('bag'); return; }
+      if (b.hasAttribute('data-here')) { hereSheet(); return; }
       var c = (ui.chips._list || [])[+b.getAttribute('data-i')]; if (!c) return;
       if (c.send) { submit(c.insert); renderChips(); }
       else setInput(c.insert);
@@ -2548,7 +2552,7 @@
       if (!k) return '';
       var p = k.split('/'), id = p[2], base = Object.keys(story.items).filter(function (x) { return id === x || (id.indexOf(x) === 0 && id.charAt(x.length) === '_'); }).sort(function (a, b) { return b.length - a.length; })[0];
       var t = viewTitle(base, base ? id.slice(base.length + 1) : '', p[1]);
-      return '<button type="button" class="kp-pic' + (p[1] === 'things' ? ' is-thing' : '') + '" data-do="tview" data-v="' + esc(k) + '" data-t="' + esc(t) + '" aria-label="Look at ' + esc(t) + '" title="Look at it"><img alt="" draggable="false" src="' + esc(I.url(k)) + '"></button>';
+      return '<button type="button" class="kp-pic' + (p[1] === 'things' ? ' is-thing' : '') + '" data-do="tview" data-v="' + esc(k) + '" data-t="' + esc(t) + '"' + (base ? ' data-id="' + esc(base) + '"' : '') + ' aria-label="Look at ' + esc(t) + '" title="Look at it"><img alt="" draggable="false" src="' + esc(I.url(k)) + '"></button>';
     }
     // a thing looked at: its painted picture as it is now (lit, open, spent …), under what is said of it
     function thingBtn(id) {
@@ -2572,17 +2576,33 @@
       return nm;
     }
     // a closer look, large: a thing's other view
-    function viewThing(k, title, from) {
+    // o: { id: the thing it is of (a magnifier on it examines that), back: what a close goes back to }
+    function viewThing(k, title, from, o) {
       if (!I || !I.has(k)) return;
-      var body = h('div', 'kp-view');
+      o = o || {};
+      var body = h('div', 'kp-view'), left = false;
       var th = k.split('/')[1] === 'things' ? ' is-thing' : '';
       body.innerHTML = '<div class="kp-view-zoom' + th + '"><img class="kp-view-img' + th + '" alt="' + esc(title || '') + '" draggable="false" src="' + esc(I.url(k)) + '"></div>';
       zoomPan(body.firstChild);
-      var sh = openSheet({ cls: 'is-viewer', title: title || 'A closer look', body: body, onClose: function () { if (from && from.isConnected) { try { from.focus({ preventScroll: true }); } catch (x) { /* ignore */ } } } });
+      var sh = openSheet({ cls: 'is-viewer', title: title || 'A closer look', body: body, onClose: function (how) {
+        if (how === 'user' && o.back && !left) { setTimeout(o.back, 0); return; }
+        if (from && from.isConnected) { try { from.focus({ preventScroll: true }); } catch (x) { /* ignore */ } }
+      } });
       if (!sh) return;
+      if (o.id) examineBtn(body.firstChild, o.id, function () { left = true; sh.close(); });
       var dlg = sh.wrap.querySelector('.kp-sheet');
       dlg.setAttribute('aria-label', title || 'A closer look'); dlg.setAttribute('aria-modal', 'true');
       setTimeout(function () { var x = sh.wrap.querySelector('.kp-sheet-head [data-a="x"]'); if (SH === sh && x) x.focus({ preventScroll: true }); }, 30);
+    }
+    // a magnifier on a picture made large: examine the thing, and back to the story to hear it
+    var LOOK_IC = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg>';
+    function examineBtn(box, id, leave) {
+      var it = story.items[id] || (story.features || {})[id];
+      if (!box || !it || box.querySelector('.kp-view-x')) return;
+      var nm = String(it.name).toLowerCase(), b = h('button', 'kp-view-x', LOOK_IC);
+      b.type = 'button'; b.setAttribute('aria-label', 'Examine the ' + nm); b.title = 'Examine it';
+      b.addEventListener('click', function (e) { e.stopPropagation(); leave(); submit('examine ' + nm); showStory(); });
+      box.appendChild(b);
     }
     function editPic(id) {
       if (!picOf(id)) return;
@@ -2648,7 +2668,15 @@
       var face = function () { var back = Math.round(deg / 180) % 2 !== 0; card.classList.toggle('is-flipped', back); card.setAttribute('aria-pressed', back ? 'true' : 'false'); return back; };
       var turn = function (by) { inner.style.transition = ''; deg += by; inner.style.transform = 'rotateY(' + deg + 'deg)'; done(face()); };
       card._flip = function () { turn(180); };
-      card.addEventListener('pointerdown', function (e) { if (e.pointerType === 'mouse' && e.button) return; drag = { id: e.pointerId, x: e.clientX, y: e.clientY, w: card.clientWidth || 300, moved: false }; });
+      // a second finger (a pinch), or a card brought closer: the fingers move it, they don't turn it
+      var downs = 0, settle = function () { if (drag && drag.moved) { inner.style.transition = ''; inner.style.transform = 'rotateY(' + deg + 'deg)'; } drag = null; lastTap = 0; };
+      card.addEventListener('pointerdown', function (e) {
+        if (e.pointerType === 'mouse' && e.button) return;
+        if (e.pointerType !== 'mouse') downs++;
+        if (downs > 1 || card.closest('.is-zoomed')) { settle(); return; }
+        drag = { id: e.pointerId, x: e.clientX, y: e.clientY, w: card.clientWidth || 300, moved: false };
+      });
+      var lift = function (e) { if (e.pointerType !== 'mouse') downs = Math.max(0, downs - 1); };
       card.addEventListener('pointermove', function (e) {
         if (!drag || e.pointerId !== drag.id) return;
         var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
@@ -2663,15 +2691,15 @@
         var now = Date.now();
         if (now - lastTap < 340) { lastTap = 0; turn(180); } else lastTap = now;
       };
-      card.addEventListener('pointerup', function (e) { up(e, false); });
-      card.addEventListener('pointercancel', function (e) { up(e, true); });
+      card.addEventListener('pointerup', function (e) { lift(e); up(e, false); });
+      card.addEventListener('pointercancel', function (e) { lift(e); up(e, true); });
       card.addEventListener('dblclick', function (e) { e.preventDefault(); });
       card.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); turn(180); } });
     }
-    function openViewer(id, from) {
+    function openViewer(id, from, back) {
       var it = story.items[id] || (story.features || {})[id];
       if (!it || !canView(id)) return false;
-      var k = picKey(id), body = h('div', 'kp-view'), foot = null, editing = false;
+      var k = picKey(id), body = h('div', 'kp-view'), foot = null, editing = false, left = false, sh = null;
       // a photograph or a postcard of the open world turns over: a swipe, a double tap, or the button
       var fl = flipOf(id), turned = false;
       if (picOf(id) || k || fl) foot = h('div', 'kp-row-btns', (fl ? '<button type="button" class="kp-btn is-sm" data-a="flip">Turn it over</button>' : '') + (picOf(id) || k ? '<button type="button" class="kp-btn is-sm" data-a="edit" aria-label="Edit it in the image editor">Edit</button>' : ''));
@@ -2681,9 +2709,12 @@
         if (img && fl) img = '<div class="kp-flip" tabindex="0" role="button" aria-pressed="false" aria-label="' + esc(cap(it.name)) + ': swipe, double tap or press Enter to turn it over"><div class="kp-flip-in">' +
           '<div class="kp-flip-face is-front">' + img + '</div><div class="kp-flip-face is-back' + (fl.back ? '' : ' is-plain') + '" style="aspect-ratio: ' + ((pc && pc.w) || 480) + ' / ' + ((pc && pc.h) || 360) + '">' +
           (fl.back ? '<img class="kp-view-img" alt="" draggable="false" src="' + esc(I.url(fl.back)) + '">' : '') + (fl.ink ? '<p class="kp-flip-ink" style="color:' + esc(fl.color) + '">' + esc(fl.ink) + '</p>' : '') + '</div></div></div>';
-        body.innerHTML = img +
+        body.innerHTML = (img ? '<div class="kp-view-zoom' + (fl ? ' is-card' : '') + '">' + img + '</div>' : '') +
           (d ? '<div class="kp-view-doc">' + (d.lead ? '<p class="kp-view-note">' + rich(d.lead) + '</p>' : '') + '<div class="kp-doc is-' + esc(d.look) + '"><div class="kp-doc-t">' + rich(d.body) + '</div></div>' + (d.after ? '<p class="kp-view-note">' + rich(d.after) + '</p>' : '') + '</div>' : '');
         body.classList.toggle('has-both', !!(src && d));   // a picture with writing on it: a smaller picture, so both are in sight
+        // two fingers bring it closer; a card keeps its double tap to turn it over
+        var zb = body.querySelector('.kp-view-zoom');
+        if (zb) { zoomPan(zb, { noTap: !!fl }); examineBtn(zb, id, function () { left = true; if (sh) sh.close(); }); }
         var eb = foot && foot.querySelector('[data-a="edit"]'); if (eb) eb.disabled = !pc;
         var card = body.querySelector('.kp-flip');
         if (card) flipper(card, function (back) {
@@ -2694,10 +2725,12 @@
       }
       paint();
       var pc0 = picOf(id), nm = cap(it.name), title = pc0 ? pc0.title : nm;
-      var sh = openSheet({
+      sh = openSheet({
         cls: 'is-viewer' + (pc0 || k ? '' : ' is-doc'), kicker: title.toLowerCase() !== it.name.toLowerCase() ? nm : '', title: title, body: body, foot: foot,
-        onClose: function () {
-          if (editing) return;
+        onClose: function (how) {
+          if (editing || left) return;
+          // opened from the thing's menu in the bag: closed, it is the menu again
+          if (how === 'user' && back) { setTimeout(back, 0); return; }
           // back to what opened it: the picture in the story, or the thing in the bag
           var t = from && from.isConnected ? from : ui.pane.querySelector('.kp-tile[data-item="' + id + '"]');
           if (t && t.offsetParent) { try { t.focus({ preventScroll: true }); } catch (x) { /* ignore */ } }
@@ -2878,7 +2911,7 @@
           if (b && b.getAttribute('data-a') === 'rview') { if (b.getAttribute('data-v') !== prefs().room) { setPref('room', b.getAttribute('data-v')); p._sig = ''; renderMap(p); sfx('click'); } return; }
           // a thing on the floorplan of the room you are in: a closer look
           var th = ev.target.closest('[data-thing]');
-          if (th && st.selRoom === S().p[pl].room) { var nm = th.querySelector('text'); if (nm) { submit('examine ' + nm.textContent.replace(/…$/, '')); showStory(); } return; }
+          if (th && st.selRoom === S().p[pl].room) { hereThing(th.getAttribute('data-thing'), null); return; }
           var r = ev.target.closest('[data-room]');
           if (r) { st.selRoom = r.getAttribute('data-room'); p._sig = ''; renderMap(p); sfx('click'); }
         });
@@ -3053,6 +3086,35 @@
         '<span class="kp-load-k">Weight</span><div class="kp-load-v">' + bar(wl.pct, wl.pct >= 0.85) + '<span>' + esc(W.weightText(wl.kg)) + ' of ' + esc(W.weightText(wl.max)) + '</span></div>' +
         (full ? '<p class="kp-load-note">Hands full. Small things go in pockets; a bag carries the rest.</p>' : '') + '</div>';
     }
+    // What you have on, place by place (keepers-world.js: a Wearable's slot; a bag goes on the
+    // shoulder): a column beside the bag. Drag a thing onto it to put it on (what was there comes
+    // off), or a worn thing back into the bag to take it off.
+    var OUTFIT = [['head', 'Head'], ['face', 'Face'], ['neck', 'Neck'], ['body', 'Coat'], ['hands', 'Hands'], ['wrist', 'Wrist'], ['lapel', 'Lapel'], ['feet', 'Feet'], ['shoulder', 'Shoulder'], ['', 'Also']];
+    var OUTFIT_ALWAYS = { head: 1, neck: 1, body: 1, hands: 1, feet: 1, shoulder: 1 };
+    // where on you a thing goes ('' anywhere), or null for a thing you can't wear
+    function slotOf(id) { var th = worldThing(id); return th && 'slot' in th ? (th.slot || '') : null; }
+    function outfitCol(worn) {
+      var by = {};
+      worn.forEach(function (id) { var sl = slotOf(id); (by[sl || ''] = by[sl || ''] || []).push(id); });
+      return '<div class="kp-outfit" role="group" aria-label="What you have on">' + OUTFIT.map(function (o) {
+        var ids = by[o[0]] || [];
+        if (!ids.length && !OUTFIT_ALWAYS[o[0]]) return '';
+        return '<div class="kp-slot' + (ids.length ? ' is-on' : '') + '" data-slot="' + o[0] + '"><b>' + o[1] + '</b>' + ids.map(function (id) {
+          var it = story.items[id], n = game.world.inside ? game.world.inside(S(), id).length : 0;
+          return '<button type="button" class="kp-wear' + (st.pulse['item:' + id] ? ' is-new' : '') + '" data-item="' + esc(id) + '" aria-label="' + esc(o[1] + ': ' + it.name) + '">' + thingArt(id, 34) + '<span>' + esc(it.name) + '</span>' + (n ? '<i>' + n + ' inside</i>' : '') + '</button>';
+        }).join('') + '</div>';
+      }).join('') + '</div>';
+    }
+    // put on or take off from the bag, without leaving it: what happened, in a word
+    function wearIt(id, on) {
+      var it = story.items[id]; if (!it) return;
+      var r = game.parse(pl, (on ? 'wear ' : 'take off ') + it.name.toLowerCase());
+      if (!r.ev) { if (r.error) toast(r.error); return; }
+      var from = game.log.length;
+      send(r.ev);
+      var said = game.log.slice(from).filter(function (m) { return m.to === pl && m.k === 'narr'; }).map(function (m) { var d = document.createElement('div'); d.innerHTML = rich(m.text); return d.textContent; }).join(' ');
+      if (said) toast(said.length > 140 ? said.slice(0, 137).replace(/\s+\S*$/, '') + '…' : said);
+    }
     function renderBag(p) {
       var v = game.view(pl), s = S(), az = prefs().bag === 'az';
       var W = game.world, wl = v.world ? v.world.load : null, worn = v.world ? v.world.worn : [];
@@ -3100,27 +3162,30 @@
       };
       var mineTile = function (id) { return tile(id, true); };
       var rank = {}; BAG_KINDS.forEach(function (k, i) { rank[k[0]] = i; });
-      var mine = have.filter(function (id) { return bagHit(id, q); }).sort(byName);
+      // the outfit, while you have something on or something you could put on
+      var dressy = !!W && (worn.length > 0 || have.some(function (id) { return s.items[id] === pl && slotOf(id) != null; }));
+      var mine = have.filter(function (id) { return bagHit(id, q) && !(dressy && worn.indexOf(id) >= 0); }).sort(byName);
       var theirs = v.partnerItems.filter(function (id) { return bagHit(id, q); }).sort(az ? byName : function (a, b) { return (rank[kinds[a]] - rank[kinds[b]]) || byName(a, b); });
       var list = !have.length ? '<div class="kp-empty">Nothing yet.</div>'
-        : !mine.length ? (theirs.length ? '' : '<div class="kp-empty">Nothing matches “' + esc(String(st.bagQ || '').trim()) + '”.</div>')
+        : !mine.length ? (q ? (theirs.length ? '' : '<div class="kp-empty">Nothing matches “' + esc(String(st.bagQ || '').trim()) + '”.</div>') : '<div class="kp-empty">Nothing else.</div>')
           : az ? '<div class="kp-bag">' + mine.map(mineTile).join('') + '</div>'
             : BAG_KINDS.map(function (k) {
               var ids = mine.filter(function (id) { return kinds[id] === k[0]; });
               return ids.length ? '<h3 class="kp-micro kp-bag-h">' + esc(k[1]) + '<span class="kp-bag-n">' + ids.length + '</span></h3><div class="kp-bag">' + ids.map(mineTile).join('') + '</div>' : '';
             }).join('');
-      p._bag.innerHTML = loadStrip(wl) + '<div class="kp-bag-mine' + (az ? ' is-az' : '') + '">' + list + '</div>' +
+      p._bag.innerHTML = loadStrip(wl) + (dressy ? '<div class="kp-bag-body">' + outfitCol(worn) : '') + '<div class="kp-bag-mine' + (az ? ' is-az' : '') + '">' + list + '</div>' + (dressy ? '</div>' : '') +
         (s.p[them].joined ? '<div class="kp-give-zone">' + icon('send', 16) + ' <span>' + (v.partner.same ? 'Drop here to hand it to ' + esc(themName()) : 'Drop here to send it to ' + esc(themName()) + (U('sendZone', '') ? ' — ' + esc(U('sendZone', '')) : '')) + '</span></div>' : '') +
         (theirs.length ? '<div class="kp-ptools"><span class="kp-micro">' + esc(themName()) + ' carries</span></div><div class="kp-bag is-theirs">' + theirs.map(function (id) { return tile(id, false); }).join('') + '</div>' : '') +
-        '<p class="kp-muted kp-small kp-pad">Tap a thing for what you can do with it.' + (solo ? '' : ' Hold and drag it onto ' + esc(s.p[them].joined ? themName() : 'your partner') + ' to pass it over.') + '</p>';
+        '<p class="kp-muted kp-small kp-pad">Tap a thing for what you can do with it.' + (dressy ? ' Drag clothes onto you to put them on, and back into the bag to take them off.' : '') + (solo ? '' : ' Hold and drag it onto ' + esc(s.p[them].joined ? themName() : 'your partner') + ' to pass it over.') + '</p>';
       Object.keys(st.pulse).forEach(function (k) { if (k.indexOf('item:') === 0) delete st.pulse[k]; });
     }
     ui.pane.addEventListener('pointerdown', function (ev) {
-      var t = ev.target.closest('.kp-tile:not(.is-theirs)');
+      var t = ev.target.closest('.kp-tile:not(.is-theirs), .kp-wear[data-item]');
       if (!t || ui.pane._for !== 'bag') return;
-      var id = t.getAttribute('data-item');
+      var id = t.getAttribute('data-item'), sl = slotOf(id);
       // a thing inside a bag or a box is taken out first: it is tapped, never dragged
-      drag = { id: id, x: ev.clientX, y: ev.clientY, el: t, on: false, pid: ev.pointerId, timer: null, touch: ev.pointerType !== 'mouse', still: t.classList.contains('is-in') };
+      drag = { id: id, x: ev.clientX, y: ev.clientY, el: t, on: false, pid: ev.pointerId, timer: null, touch: ev.pointerType !== 'mouse', still: t.classList.contains('is-in'),
+        worn: t.classList.contains('kp-wear'), slot: sl };
       if (drag.touch && !drag.still) drag.timer = setTimeout(function () { if (drag && !drag.on) startDrag(); }, 260);
     });
     function startDrag() {
@@ -3131,12 +3196,29 @@
       drag.ghost = h('div', 'kp-ghost', thingArt(drag.id, 40) + '<span>' + esc(it.name) + '</span>');
       el.appendChild(drag.ghost);
       el.classList.add('is-dragging');
+      // where it would go: its place in the outfit, or back in the bag
+      if (drag.worn) el.classList.add('is-drag-worn');
+      else if (drag.slot != null) {
+        el.classList.add('is-drag-wear');
+        var aim = ui.pane.querySelector('.kp-slot[data-slot="' + drag.slot + '"]') || ui.pane.querySelector('.kp-outfit');
+        if (aim) aim.classList.add('is-aim');
+      }
       moveGhost(drag.x, drag.y);
     }
     function moveGhost(x, y) { if (drag && drag.ghost) { drag.ghost.style.left = x + 'px'; drag.ghost.style.top = y + 'px'; } }
     function dropTarget(x, y) {
       var t = document.elementFromPoint(x, y);
-      return t && (t.closest('.kp-mate') || t.closest('.kp-give-zone')) ? 'partner' : null;
+      if (!t) return null;
+      if (t.closest('.kp-mate') || t.closest('.kp-give-zone')) return 'partner';
+      if (!drag) return null;
+      if (!drag.worn && drag.slot != null && t.closest('.kp-outfit')) return 'wear';
+      if (drag.worn && t.closest('.kp-bag-all') && !t.closest('.kp-outfit')) return 'off';
+      return null;
+    }
+    function dragDone() {
+      el.classList.remove('is-dragging', 'is-drop-over', 'is-drop-wear', 'is-drop-off', 'is-drag-wear', 'is-drag-worn');
+      ui.pane.querySelectorAll('.kp-slot.is-aim').forEach(function (x) { x.classList.remove('is-aim'); });
+      var o = ui.pane.querySelector('.kp-outfit.is-aim'); if (o) o.classList.remove('is-aim');
     }
     window.addEventListener('pointermove', onDragMove, { passive: false });
     window.addEventListener('pointerup', onDragEnd);
@@ -3153,22 +3235,29 @@
       ev.preventDefault();
       moveGhost(ev.clientX, ev.clientY);
       var over = dropTarget(ev.clientX, ev.clientY);
-      el.classList.toggle('is-drop-over', !!over);
+      el.classList.toggle('is-drop-over', over === 'partner');
+      el.classList.toggle('is-drop-wear', over === 'wear');
+      el.classList.toggle('is-drop-off', over === 'off');
     }
     function onDragEnd(ev) {
       if (!drag) return;
-      var d = drag; drag = null;
+      var d = drag, tg = d.on ? dropTarget(ev.clientX, ev.clientY) : null; drag = null;
       clearTimeout(d.timer);
       if (d.ghost) d.ghost.remove();
-      el.classList.remove('is-dragging', 'is-drop-over');
+      dragDone();
       if (d.on) {
-        if (dropTarget(ev.clientX, ev.clientY)) passItem(d.id);
-        return;
+        dragAt = Date.now();
+        if (tg === 'partner') passItem(d.id);
+        else if (tg === 'wear' || tg === 'off') wearIt(d.id, tg === 'wear');
       }
-      if (ev.target.closest && ev.target.closest('.kp-tile') === d.el) itemSheet(d.id);
+      // a tap opens the thing's menu on its click (see below): opened here, at the finger's lifting,
+      // the click that follows would land on a button in it
     }
-    function onDragCancel() { if (drag) { clearTimeout(drag.timer); if (drag.ghost) drag.ghost.remove(); drag = null; el.classList.remove('is-dragging', 'is-drop-over'); } }
+    var dragAt = 0;
+    function onDragCancel() { if (drag) { clearTimeout(drag.timer); if (drag.ghost) drag.ghost.remove(); drag = null; dragDone(); } }
     ui.pane.addEventListener('click', function (ev) {
+      var mt = ev.target.closest('.kp-tile:not(.is-theirs), .kp-wear[data-item]');
+      if (mt && ui.pane._for === 'bag') { if (Date.now() - dragAt > 400) itemSheet(mt.getAttribute('data-item')); return; }
       var hd = ev.target.closest('.kp-hand[data-hand]');
       if (hd && ui.pane._for === 'bag') { itemSheet(hd.getAttribute('data-hand')); return; }
       var t = ev.target.closest('.kp-tile.is-theirs');
@@ -3258,23 +3347,27 @@
         return (on ? fa[0] : fa[2]) ? [on ? fa[0] : fa[2], (on ? fa[1] : fa[3]) + nm] : null;
       }
       var with_ = v.partner.same && s.p[them].joined ? esc(themName()) + ' is here with you.' : '';
+      var ownKey = I && I.thingNow && it.w ? I.thingNow(SET, id, looksOf(id)) : null; if (ownKey && !I.has(ownKey)) ownKey = null;
       body.innerHTML = '<div class="kp-item-head">' +
         (pc ? '<button type="button" class="kp-pic kp-item-pic" data-view="1" aria-label="Look at ' + esc(pc.title) + '" title="Look at it"><img alt="" draggable="false" src="' + esc(picUri(pc)) + '"></button>'
           : shape() ? '<button type="button" class="kp-item-shape" data-shape="1" aria-label="' + esc(shape()[0]) + '" title="' + esc(shape()[0]) + '">' + thingArt(id, 56) + '</button>'
-          : picKey(id) ? '<button type="button" class="kp-item-shape" data-view="1" aria-label="Look at it" title="Look at it">' + thingArt(id, 56) + '</button>' : thingArt(id, 56)) +
+          : picKey(id) ? '<button type="button" class="kp-item-shape" data-view="1" aria-label="Look at it" title="Look at it">' + thingArt(id, 56) + '</button>'
+          : ownKey ? '<button type="button" class="kp-item-shape" data-tv="' + esc(ownKey) + '" data-t="' + esc(viewTitle(id, '', 'things')) + '" aria-label="Look at it" title="Look at it">' + thingArt(id, 56) + '</button>' : thingArt(id, 56)) +
         (facts.length ? '<dl class="kp-facts">' + facts.map(function (f) { return '<dt>' + esc(f[0]) + '</dt><dd>' + esc(f[1]) + '</dd>'; }).join('') + '</dl>' : '<p class="kp-muted">' + (with_ || 'What do you want to do with it?') + '</p>') + '</div>' +
         (facts.length && with_ ? '<p class="kp-muted kp-small kp-item-with">' + with_ + '</p>' : '') +
         viewsOf(id) +
         '<div class="kp-actions">' + acts.map(function (a, i) { return '<button type="button" class="kp-act-btn' + (a[0] === 'cap' ? ' is-tool' : '') + '" data-i="' + i + '">' + esc(a[1]) + '</button>'; }).join('') + '</div>';
-      var sh = openSheet({ title: it.name.charAt(0).toUpperCase() + it.name.slice(1), kicker: (WHERE_LONG[at] || (at ? cap(at) : 'In your bag')) + (kind ? ' · ' + kindLabel(kind) : ''), body: body });
+      var SL = (window.__KeepersWorld && window.__KeepersWorld.SLOTS) || {}, onYou = at === 'worn' && SL[slotOf(id)] ? cap(SL[slotOf(id)]) : '';
+      var sh = openSheet({ title: it.name.charAt(0).toUpperCase() + it.name.slice(1), kicker: (onYou || WHERE_LONG[at] || (at ? cap(at) : 'In your bag')) + (kind ? ' · ' + kindLabel(kind) : ''), body: body });
       // what is written on it: shown once it has been read (reading it now, if it hasn't)
+      var again = function () { if (!st.closed && story.items[id] && game.view(pl).items.indexOf(id) >= 0) itemSheet(id); };
       var readIt = function () {
-        if (openViewer(id, tileEl)) return;
+        if (openViewer(id, tileEl, again)) return;
         submit('read ' + nm);
-        if (!openViewer(id, tileEl)) showStory();
+        if (!openViewer(id, tileEl, again)) showStory();
       };
       body.addEventListener('click', function (ev) {
-        if (ev.target.closest('[data-view]')) { openViewer(id, tileEl); return; }
+        if (ev.target.closest('[data-view]')) { openViewer(id, tileEl, again); return; }
         var sb = ev.target.closest('[data-shape]');
         if (sb) {
           var sp = shape(); if (!sp) return;
@@ -3284,7 +3377,7 @@
           return;
         }
         var tv = ev.target.closest('[data-tv]');
-        if (tv) { viewThing(tv.getAttribute('data-tv'), tv.getAttribute('data-t'), tileEl); return; }
+        if (tv) { viewThing(tv.getAttribute('data-tv'), tv.getAttribute('data-t'), tileEl, { id: id, back: again }); return; }
         var b = ev.target.closest('[data-i]'); if (!b) return;
         var a = acts[+b.getAttribute('data-i')];
         // weighing, with scales to hand: the thing goes in one pan, and you put weights in the other
@@ -3297,6 +3390,84 @@
         else if (a[0] === 'combine') setInput('combine ' + nm + ' with ');
         else if (a[0] === 'pass') passItem(id);
         else if (a[0] === 'look') { send({ type: 'ping', what: 'look', target: { t: 'item', id: id } }); toast('Sent to ' + themName()); }
+      });
+    }
+
+    // ---- what is here, where you stand: who, what lies about, what is on what, and the room's
+    // furniture, each a tap from what you can do with it (no need to type to find out)
+    var HOW_ON = { on: 'On ', in: 'In ', under: 'Under ', by: 'By ' };
+    // what is around, each thing with what it is in or on or by (at), what is on it (kids), and
+    // whether you could take it (a thing of the story's own lying here, or a portable one)
+    function around() {
+      var a = null; try { a = game.around ? game.around(pl) : null; } catch (x) { a = null; }
+      if (!a || !a.things) return null;
+      var by = {};
+      a.things.forEach(function (t) {
+        by[t.id] = t; t.kids = [];
+        var th = worldThing(t.id);
+        t.take = !!story.items[t.id] && (!th || th.plot ? !(th && th.o && th.o.take === false) : !!t.take);
+      });
+      a.things.forEach(function (t) { var at = t.on && by[t.on] ? t.on : t.near && by[t.near] ? t.near : null; if (at && at !== t.id) { t.at = at; by[at].kids.push(t); } });
+      a.by = by;
+      return a;
+    }
+    // a picture of it only where there is one (painted, or drawn for the story): no stand-in box
+    function hereTile(t) {
+      var k = I && I.thing ? I.thing(SET, t.id) : null, it = story.items[t.id], art = (k && I.has(k)) || (it && it.art) ? thingArt(t.id, 30) : '';
+      return '<button type="button" class="kp-here-t' + (t.take ? ' is-take' : '') + (art ? '' : ' is-bare') + '" data-th="' + esc(t.id) + '">' + art + '<span>' + esc(t.name) + '</span></button>';
+    }
+    function hereSheet() {
+      var a = around(), v = game.view(pl); if (!a) return;
+      var body = h('div', 'kp-here');
+      var people = v.npcs.filter(function (n) { return story.npcs[n]; });
+      var loose = a.things.filter(function (t) { return t.k === 'small' && !t.at; });
+      var holders = a.things.filter(function (t) { return t.kids.length && !t.at; });
+      var rest = a.things.filter(function (t) { return t.k !== 'small' && !t.kids.length && !t.at && t.shape !== 'door'; });
+      var html = '';
+      if (people.length) html += '<h3 class="kp-micro">People</h3><div class="kp-here-row">' + people.map(function (n) { return '<button type="button" class="kp-here-t is-who" data-npc="' + esc(n) + '">' + faceArt(n, 30) + '<span>' + esc(story.npcs[n].name) + '</span></button>'; }).join('') + '</div>';
+      if (loose.length) html += '<h3 class="kp-micro">About the room</h3><div class="kp-here-row">' + loose.map(hereTile).join('') + '</div>';
+      holders.forEach(function (b) {
+        var how = HOW_ON[b.kids[0].on ? 'in' : (b.kids[0].how || 'on')] || 'On ';
+        html += '<h3 class="kp-micro kp-here-at">' + esc(how) + '<button type="button" class="kp-here-link" data-th="' + esc(b.id) + '">' + esc((/^(the|a|an)\s/i.test(b.name) ? '' : 'the ') + b.name) + '</button></h3><div class="kp-here-row">' + b.kids.map(hereTile).join('') + '</div>';
+      });
+      if (rest.length) html += '<h3 class="kp-micro">The room</h3><div class="kp-here-row is-quiet">' + rest.map(hereTile).join('') + '</div>';
+      body.innerHTML = html || '<p class="kp-muted">Nothing here that you can see.</p>';
+      var sh = openSheet({ title: story.rooms[S().p[pl].room].name, kicker: 'What’s here', body: body });
+      body.addEventListener('click', function (ev) {
+        var b = ev.target.closest('[data-th]'), n = ev.target.closest('[data-npc]');
+        if (n) { sh.close(); submit('talk to ' + story.npcs[n.getAttribute('data-npc')].name.toLowerCase()); showStory(); return; }
+        if (b) hereThing(b.getAttribute('data-th'), hereSheet);
+      });
+    }
+    // a thing where you are, not carried: what you can do with it. back: what a close goes back to
+    function hereThing(id, back) {
+      var a = around(), t = a ? a.by[id] : null;
+      var it = story.items[id] || (story.features || {})[id]; if (!it) return;
+      var th = worldThing(id), s = S(), nm = String((t && t.name) || it.name).toLowerCase(), C = th ? th.cls : '';
+      var acts = [['Examine it', 'examine ' + nm]];
+      var pa = game.puzzleAct ? game.puzzleAct(id) : null;
+      if (pa) acts.push([pa[0], pa[1]]);
+      if (t && t.take) acts.push(['Take it', 'take ' + nm]);
+      if (th && th.holds) { var open = !th.isOpen || th.isOpen(s); if (th.lidded) acts.push([open ? 'Close it' : 'Open it', (open ? 'close ' : 'open ') + nm]); if (open) acts.push(['Look inside', 'look in ' + nm]); }
+      if (C === 'Seat') acts.push(['Sit on it', 'sit on ' + nm]);
+      if (C === 'Readable') acts.push(['Read it', 'read ' + nm]);
+      if (C === 'Light' && th.lit) acts.push([th.lit(s) ? 'Put it out' : 'Light it', (th.lit(s) ? 'put out ' : 'light ') + nm]);
+      if (C === 'Food') acts.push(['Eat it', 'eat ' + nm]);
+      if (C === 'Drink') acts.push(['Drink it', 'drink ' + nm]);
+      if (t && t.k !== 'small') acts.push(['Search it', 'search ' + nm]);
+      acts.push(['Touch it', 'touch ' + nm], ['Smell it', 'smell ' + nm]);
+      var where = t && t.at ? (HOW_ON[t.on ? 'in' : (t.how || 'on')] || 'On ') + 'the ' + (a.by[t.at].name || '') : t && t.k === 'small' ? 'About the room' : 'Here';
+      var key = I && I.thingNow ? I.thingNow(SET, id, looksOf(id)) : null; if (key && !I.has(key)) key = null;
+      var body = h('div', 'kp-item-sheet');
+      body.innerHTML = '<div class="kp-item-head">' + (key ? '<button type="button" class="kp-item-shape" data-tv="1" aria-label="Look at it" title="Look at it">' + thingArt(id, 56) + '</button>' : thingArt(id, 56)) +
+        '<p class="kp-muted">' + (t && t.take ? 'You could take it with you.' : 'What do you want to do with it?') + '</p></div>' +
+        '<div class="kp-actions">' + acts.map(function (x, i) { return '<button type="button" class="kp-act-btn" data-i="' + i + '">' + esc(x[0]) + '</button>'; }).join('') + '</div>';
+      var left = false;
+      var sh = openSheet({ title: cap((t && t.name) || it.name), kicker: where, body: body, onClose: function (how) { if (how === 'user' && back && !left) setTimeout(back, 0); } });
+      body.addEventListener('click', function (ev) {
+        if (ev.target.closest('[data-tv]')) { left = true; viewThing(key, viewTitle(id, '', 'things'), null, { id: id, back: function () { hereThing(id, back); } }); return; }
+        var b = ev.target.closest('[data-i]'); if (!b) return;
+        left = true; sh.close(); submit(acts[+b.getAttribute('data-i')][1]); showStory();
       });
     }
 
