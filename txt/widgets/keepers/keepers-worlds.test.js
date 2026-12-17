@@ -285,6 +285,20 @@ IDS.forEach(function (id) {
     var say = function (line) { var p = g.parse('A', line); return p.ev ? go(p.ev).filter(function (m) { return m.to === 'A' && m.k !== 'fx' && m.k !== 'att' && m.k !== 'cmd'; }).map(function (m) { return m.text; }).join(' ') : 'not understood: ' + p.error; };
     go({ type: 'join', name: 'Ann' });
     if (!g.state.p.A) return;
+    if (id === 'practice') {
+      // a basket its own words fill is not empty; a look leaves the room's fittings to "What's here"
+      g.state.p.A.room = 'sorting';
+      var bin = say('examine wastepaper basket');
+      ok(/full of string ends/.test(bin) && !/empty/.test(bin), id + ': the basket full of string ends is not also empty: ' + bin);
+      ok(/^Nothing in the wastepaper basket but string ends and torn brown paper\./.test(say('look in wastepaper basket')), id + ': looking in it: ' + say('look in wastepaper basket'));
+      g.state.p.A.room = 'front';
+      var lk = say('look');
+      ok(!/message tube|radiator|wall clock|coat stand|papers/.test(lk), id + ': looking around, the fittings are not listed: ' + lk);
+    }
+    if (id === 'vigil') {
+      g.state.p.A.room = 'hut';
+      ok(/On Absalom’s body/.test(say('look')) && !/the Absalom/.test(say('look')), id + ': somebody’s own is never “the”: ' + say('look'));
+    }
     if (id === 'linden') {
       var tin = 'w_tram_lunch_tin', roll = 'w_tram_rye_roll';
       g.state.items[tin] = 'A'; g.state.p.A.room = 'square';

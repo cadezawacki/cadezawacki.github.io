@@ -94,7 +94,12 @@
   // (vo/<story>/index.json: { clips: { <key>: <file> } }, each file an mp3).
   var REC = { numbers: 2, ambry: 2, practice: 2, likeness: 1 };
   var REC_CACHE = 'cade-keepers-vo-v1';   // kept apart, so an update of the app doesn't fetch them again
-  var REC_MB = { numbers: 38, ambry: 68, practice: 17, likeness: 22 };   // what a whole story's recordings weigh, for the download button
+  // what a whole story's recordings weigh, for the download button, with the snippets (19 MB, shared:
+  // a story kept after another one fetches less)
+  var REC_MB = { numbers: 57, ambry: 87, practice: 36, likeness: 41 };
+  // The narrator's words in pieces, for what the game makes up as it goes (see stitch): the version
+  // of vo/snip/index.json ({ stories, max, go, end }), shared by the stories it names; 0: none yet.
+  var SNIP = { v: 1 };
   function hash2(s) { var h = 5381; s = String(s); for (var i = 0; i < s.length; i++) h = (Math.imul(h, 33) ^ s.charCodeAt(i)) | 0; return h >>> 0; }
   function b36(n) { return ('000000' + n.toString(36)).slice(-7); }
   // The name a line's recording goes by: who says it, and the words as spoken.
@@ -247,6 +252,51 @@
     }
     return out;
   }
+  // ---------------------------------------------------------------- snippets
+  // What the game makes up as it goes ("The brown teapot is shut.", "A green umbrella catches
+  // your eye.") can't be recorded whole ahead of time, but its pieces can: the names of things,
+  // and the words around them, each recorded once by the narrator (vo/snip/, made by
+  // tools/keepers-vo/snips.js). A sentence that has no recording of its own is put together
+  // from them when every word of it is covered; else the engine reads it as before.
+  //
+  // A piece's words, as snippets are looked up by: lower case, no punctuation, "’" as "'".
+  function snipWords(t) {
+    return clean(t).toLowerCase().replace(/[’‘]/g, "'").replace(/[^a-z0-9à-ÿ']+/g, ' ').split(' ')
+      .map(function (w) { return w.replace(/^'+|'+$/g, ''); }).filter(Boolean);
+  }
+  // A sentence as the fewest snippets that say it, in order: [{ file, text, after }] (after: the
+  // pause the sentence's own punctuation asks for behind the piece, in seconds), or null.
+  // bank: { go: { 'words joined by spaces': file }, end: { … }, max: longest, in words }: each
+  // snippet as said going on, and as said ending a sentence; the last piece is the one that ends.
+  function stitch(sentence, bank) {
+    if (!bank || !(bank.go || bank.end)) return null;
+    var go = bank.go || {}, end = bank.end || {};
+    var toks = clean(sentence).split(/\s+/).filter(Boolean), ws = [], ends = [];
+    // each word, and the punctuation that ends the token it is the last word of
+    toks.forEach(function (tk) {
+      var w = snipWords(tk), tail = /([.!?…,;:—–]+)["”’')\]]*$/.exec(tk);
+      w.forEach(function (x, i) { ws.push(x); ends.push(i === w.length - 1 && tail ? tail[1] : ''); });
+    });
+    var n = ws.length, max = Math.min(bank.max || 16, n), best = [0], from = [];
+    if (!n) return null;
+    for (var i = 1; i <= n; i++) {
+      best[i] = Infinity;
+      for (var k = 1; k <= max && k <= i; k++) {
+        var w = ws.slice(i - k, i).join(' ');
+        if (best[i - k] + 1 >= best[i] || !(own(go, w) || own(end, w))) continue;
+        best[i] = best[i - k] + 1; from[i] = i - k;
+      }
+    }
+    if (best[n] === Infinity) return null;
+    var out = [];
+    for (var e = n; e > 0; e = from[e]) {
+      var b = from[e], p = ends[e - 1], words = ws.slice(b, e).join(' '), last = e === n;
+      out.unshift({ file: (last ? own(end, words) && end[words] : own(go, words) && go[words]) || go[words] || end[words], text: words, after: /[.!?…]/.test(p) ? 0.34 : /[,;:—–]/.test(p) ? 0.17 : 0.02 });
+    }
+    return out;
+  }
+  function own(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
+
   // One level for every voice.
   function level(pcm) {
     var n = pcm.length, sum = 0, peak = 0, i, v;
@@ -269,6 +319,8 @@
     var ac = null, gainNode = null, nextT = 0, live = [], lastWho;
     // the story's recorded lines: 'none', 'loading' (what is said meanwhile waits in `held`), 'ready'
     var rec = { state: 'none', clips: null, base: '', held: [], tok: 0, timer: 0 };
+    // the snippets (fetched once, with the first recorded story)
+    var snip = { bank: null, base: opts.recUrl ? opts.recUrl + 'snip/' : '', asked: false };
 
     function changed() { if (opts.onChange) { try { opts.onChange(); } catch (e) { /* ignore */ } } }
     function setSpeaking(on) {
@@ -395,8 +447,21 @@
         if (rec.clips) recSweep(base, rec.clips);
       };
       rec.timer = setTimeout(function () { settle(null); }, 6000);   // never keep a story waiting on it
-      recGet(base + 'index.json?v=' + v, true).then(function (r) { return r.json(); }).then(settle, function () { settle(null); });
+      var bank = snipLoad();
+      recGet(base + 'index.json?v=' + v, true).then(function (r) { return r.json(); })
+        .then(function (j) { return bank.then(function () { return j; }); }).then(settle, function () { settle(null); });
     }
+    function snipLoad() {   // → Promise, settled once the snippets are known (or known to be missing)
+      if (!SNIP.v || snip.asked || !snip.base) return Promise.resolve();
+      snip.asked = true;
+      return recGet(snip.base + 'index.json?v=' + SNIP.v, true).then(function (r) { return r.json(); }).then(function (j) {
+        if (dead || !j || !(j.go || j.end)) return;
+        snip.bank = j;
+        recSweep(snip.base, snipFiles(j));
+      }, function () { snip.asked = false; });
+    }
+    function snipFiles(j) { var o = {}; [j.go, j.end].forEach(function (m) { Object.keys(m || {}).forEach(function (k) { o[k + (m === j.end ? '.' : '')] = m[k]; }); }); return o; }
+    function snipBank() { var b = snip.bank; return b && b.stories && b.stories.indexOf(storyId) >= 0 ? b : null; }
     // Clips of this story that its list no longer names (a line re-recorded) are dropped.
     function recSweep(base, clips) {
       if (!win.caches) return;
@@ -411,7 +476,7 @@
     function recFetch(u) {
       var a = audio();
       if (!a) { u.bad = true; return; }
-      recGet(rec.base + u.rec + '.mp3').then(function (r) { return r.arrayBuffer(); }).then(function (ab) {
+      recGet((u.base || rec.base) + u.rec + '.mp3').then(function (r) { return r.arrayBuffer(); }).then(function (ab) {
         return new Promise(function (ok, no) { var p = a.decodeAudioData(ab, ok, no); if (p && p.then) p.then(ok, no); });
       }).then(function (buf) { if (u.gen === gen) { u.abuf = buf; pump(); } }, function () { if (u.gen === gen) { u.bad = true; pump(); } });
     }
@@ -422,10 +487,14 @@
     function keepList(story) {   // → Promise<{ base, urls }> (each clip once)
       var v = REC[story];
       if (!v || !opts.recUrl || !win || !win.caches || typeof win.fetch !== 'function') return Promise.reject(new Error('unavailable'));
-      var base = opts.recUrl + story + '/';
-      return recGet(base + 'index.json?v=' + v, true).then(function (r) { return r.json(); }).then(function (j) {
-        var seen = {}, urls = [];
-        Object.keys((j && j.clips) || {}).forEach(function (k) { var u = base + j.clips[k] + '.mp3'; if (!seen[u]) { seen[u] = 1; urls.push(u); } });
+      var base = opts.recUrl + story + '/', json = function (r) { return r.json(); };
+      // and the snippets, where the story is one of theirs
+      var bank = SNIP.v && snip.base ? recGet(snip.base + 'index.json?v=' + SNIP.v, true).then(json).then(null, function () { return null; }) : Promise.resolve(null);
+      return Promise.all([recGet(base + 'index.json?v=' + v, true).then(json), bank]).then(function (js) {
+        var seen = {}, urls = [], j = js[0], sj = js[1];
+        var add = function (u) { if (!seen[u]) { seen[u] = 1; urls.push(u); } };
+        Object.keys((j && j.clips) || {}).forEach(function (k) { add(base + j.clips[k] + '.mp3'); });
+        if (sj && sj.stories && sj.stories.indexOf(story) >= 0) { var f = snipFiles(sj); Object.keys(f).forEach(function (k) { add(snip.base + f[k] + '.mp3'); }); }
         return { base: base, urls: urls };
       });
     }
@@ -474,11 +543,16 @@
       });
     }
 
-    // A recording that can't be had (no network, a file that won't decode) is spoken instead.
+    // A recording that can't be had (no network, a file that won't decode) is spoken instead; a
+    // snippet, with the rest of its sentence (all of it, if none of it has been heard yet).
     function unrec(u) {
       clearTimeout(u.wait);
       var i = queue.indexOf(u);
-      if (i >= 0) queue.splice.apply(queue, [i, 1].concat(pieces(u.who, u.text)));
+      if (i < 0) return;
+      if (!u.sent) { queue.splice.apply(queue, [i, 1].concat(pieces(u.who, u.text))); return; }
+      var j = i, rest = [];
+      while (j < queue.length && queue[j].sent === u.sent && !queue[j].playing) { clearTimeout(queue[j].wait); rest.push(queue[j].text); j++; }
+      queue.splice.apply(queue, [i, j - i].concat(pieces(null, u.sent.begun ? rest.join(' ') + '.' : u.sent.text)));
     }
 
     // ---- the line of things to say
@@ -506,9 +580,9 @@
       // play what's at the front
       while (queue.length) {
         var u = queue[0];
-        if (u.playing) break;
+        if (u.playing) { ahead(); break; }
         if (u.rec) {
-          if (u.abuf && play(u, u.abuf, 0.3, 0.42)) { u.abuf = null; break; }
+          if (u.abuf && play(u, u.abuf, u.join ? u.gap : 0.3, u.join ? u.gap : 0.42)) { u.abuf = null; ahead(); break; }
           if (u.abuf || u.bad) { unrec(u); continue; }
           if (!u.wait) u.wait = waitFor(u);
           break;
@@ -520,6 +594,16 @@
         break;
       }
       setSpeaking(queue.length > 0 || rec.held.length > 0);
+    }
+    // The snippets of a sentence go in one after another as they arrive, each put right behind the
+    // one before it, so the pause between them is the sentence's own.
+    function ahead() {
+      for (var i = 1; i < queue.length && queue[i - 1].playing; i++) {
+        var nx = queue[i];
+        if (nx.playing) continue;
+        if (!nx.join || !nx.abuf || !play(nx, nx.abuf, nx.gap, nx.gap)) break;
+        nx.abuf = null;
+      }
     }
     // a recording that is slow to come doesn't hold the story up for long
     function waitFor(u) { return setTimeout(function () { if (u.gen === gen && !u.playing && !u.abuf) { u.bad = true; pump(); } }, 8000); }
@@ -554,6 +638,7 @@
       try { src.start(t); } catch (e) { return false; }
       clearTimeout(u.wait);
       lastWho = u.who;
+      if (u.sent) u.sent.begun = true;
       nextT = t + buf.duration;
       u.playing = true;
       src.onended = function () { var i = live.indexOf(src); if (i >= 0) live.splice(i, 1); done(u); };
@@ -613,11 +698,38 @@
       // not known yet whether the story has this line recorded: it waits to find out
       if (rec.state === 'loading') { rec.held.push([who, text, gen, names, asked]); setSpeaking(true); return; }
       var file = rec.clips && (rec.clips[key(who, text)] || (names && rec.clips[key(who, unname(text, names.me, names.them))]));
+      var us = file ? null : isNarr ? stitched(text, names) : null;
       if (file) {
         var u = { id: 'k' + (++seq), gen: gen, who: isNarr ? null : who, text: text, rec: file };
         queue.push(u); recFetch(u);
+      } else if (us) {
+        queue.push.apply(queue, us);
+        us.forEach(function (x) { if (x.rec) recFetch(x); });
       } else queue.push.apply(queue, pieces(who, text));
       pump();
+    }
+    // A narrator's line with no recording of its own, sentence by sentence: one that has a
+    // recording, or that the snippets cover, is played from them; any other is spoken. null when
+    // no sentence of it is covered.
+    function stitched(text, names) {
+      var bank = snipBank();
+      if (!bank) return null;
+      var out = [], any = false;
+      sentences(clean(text)).forEach(function (s) {
+        s = s.trim();
+        if (!/[A-Za-z0-9À-ɏ]/.test(s)) return;
+        var un = names ? unname(s, names.me, names.them) : s;
+        var whole = rec.clips && (rec.clips[key(null, s)] || rec.clips[key(null, un)]);
+        if (whole) { any = true; out.push({ id: 'k' + (++seq), gen: gen, who: null, text: s, rec: whole }); return; }
+        var ps = stitch(un, bank) || (un !== s ? stitch(s, bank) : null);
+        if (!ps) { out.push.apply(out, pieces(null, s)); return; }
+        any = true;
+        var sent = { text: s, begun: false };
+        ps.forEach(function (p, i) {
+          out.push({ id: 'k' + (++seq), gen: gen, who: null, text: p.text, rec: p.file, base: snip.base, sent: sent, join: i > 0, gap: i > 0 ? ps[i - 1].after : 0 });
+        });
+      });
+      return any ? out : null;
     }
     // A line as the pieces a voice engine says.
     function pieces(who, text) {
@@ -683,7 +795,7 @@
         pump();
         (after || []).forEach(function (l) { say(l.who == null ? null : l.who, l.text, names, true); });
       },
-      rec: function () { return { state: rec.state, n: rec.clips ? Object.keys(rec.clips).length : 0 }; },
+      rec: function () { return { state: rec.state, n: rec.clips ? Object.keys(rec.clips).length : 0, snips: snipBank() ? Object.keys(snipFiles(snip.bank)).length : 0 }; },
       // a story's recordings kept whole on this device: status(story), get(story, onProgress), stop(story), remove(story)
       offline: { stories: function () { return Object.keys(REC); }, status: keepStatus, get: keepGet, stop: keepStop, remove: keepDrop },
       destroy: function () {
@@ -695,7 +807,7 @@
     };
   }
 
-  var api = { create: create, cast: cast, ownSpeaker: ownSpeaker, FILES: FILES, clean: clean, split: split, level: level, NARRATORS: NARRATORS, CAST: CAST, SPEAKERS: SPEAKERS, KIND: KIND, REC: REC, key: key, lineOf: lineOf, piecesOf: piecesOf, unname: unname, docParts: docParts };
+  var api = { create: create, cast: cast, ownSpeaker: ownSpeaker, FILES: FILES, clean: clean, split: split, level: level, NARRATORS: NARRATORS, CAST: CAST, SPEAKERS: SPEAKERS, KIND: KIND, REC: REC, SNIP: SNIP, key: key, lineOf: lineOf, piecesOf: piecesOf, unname: unname, docParts: docParts, snipWords: snipWords, stitch: stitch, sentences: function (t) { return sentences(clean(t)); } };
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (root) root.__KeepersVoice = api;
 })(typeof window !== 'undefined' ? window : null);

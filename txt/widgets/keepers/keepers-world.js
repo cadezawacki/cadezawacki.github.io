@@ -63,7 +63,9 @@
     return units.map((u) => u[0] + ' ' + name(u[1], u[0])).join(' by ');
   }
   // A text that may depend on how the story stands: 'text', or [ 'text' | { if, say } … ] (the first that holds).
-  const COUNTED = /^(half an? |a |an |some |several |a few |a pair of |pair of |a dozen |two |three |four |five |six |seven |eight |nine |ten |a handful of |a heap of |a pile of |a stack of )/i;
+  // "Absalom’s body", "Edda’s desk": somebody's own, so never "the" (but "the Mayor’s desk")
+  const OWNED = /^(?!(Mayor|Captain|Keeper|Doctor|Master|Porter|Vicar|Rector|Parson|Guard|Chief|Inspector|Professor|Colonel|King|Queen|Station)\b)[A-Z][a-z]+(’|')s\s/;
+  const COUNTED = /^(half an? |a |an |some |several |a few |a pair of |a dozen |two |three |four |five |six |seven |eight |nine |ten |a handful of |a heap of |a pile of |a stack of )/i;
   // a text as written, everything in it where it was put (keepers-engine.js: unmark)
   const unmarked = (t) => (root && root.__KeepersEngine ? root.__KeepersEngine : typeof require === 'function' ? require('./keepers-engine.js') : null).unmark(String(t));
   // …and naming what is in a place only while it is there (keepers-engine.js: here)
@@ -133,7 +135,7 @@
     constructor(W, id, o) {
       this.W = W; this.id = id; this.o = o;
       this.cls = o.cls || 'Thing'; this.kind = o.kind || null; this.plot = !!o.plot;
-      this.name = o.name; this.many = !!o.many; this.proper = !!o.proper;
+      this.name = o.name; this.many = !!o.many; this.proper = o.proper != null ? !!o.proper : OWNED.test(String(o.name || ''));
       this.material = W.material(o.of || 'stuff');
       this.size = (o.size || [20, 20, 20]).slice(0, 3); while (this.size.length < 3) this.size.push(this.size[0] || 10);
       this.kg = o.kg == null ? 1 : +o.kg;
@@ -142,9 +144,10 @@
       this.tags = new Set(words(o.tags || '').concat([this.cls.toLowerCase(), this.material.id, this.material.root], words(this.kind || ''), words(this.name)).filter(Boolean));
     }
     // --- grammar
-    get the() { return this.proper ? this.name : 'the ' + this.name; }
+    // a name that counts itself is "the" what it counts: "the three pens", "the half loaf", "the papers"
+    get the() { return this.proper ? this.name : this.bare ? 'the ' + this.name.replace(/^half an? /i, 'half ').replace(/^(?:a few |some |several |an? )/i, '') : 'the ' + this.name; }
     get bare() { return !this.o.article && COUNTED.test(this.name); }      // "half a loaf", "three pens": the name counts itself
-    get a() { return this.proper || this.bare ? this.name : (this.o.article || (this.many ? 'some' : /^[aeiou]/i.test(this.name) ? 'an' : 'a')) + ' ' + this.name; }
+    get a() { return this.proper || this.bare ? this.name : (this.o.article || (/^pair of /i.test(this.name) ? 'a' : this.many ? 'some' : /^[aeiou]/i.test(this.name) ? 'an' : 'a')) + ' ' + this.name; }
     get The() { return cap(this.the); }
     get it() { return this.many ? 'them' : 'it'; }
     get It() { return this.many ? 'They' : 'It'; }
@@ -201,12 +204,13 @@
     notes(c) {
       const out = [];
       if (this.owner && c.st.npcs[this.owner] && !this.plot) out.push(this.It + ' belong' + this.s + ' to ' + c.st.npcs[this.owner].name + '.');
-      // a lens in hand speaks up when there is something to it (the thing's own fine detail), or when you
-      // ask for a close look ("look closely at", "examine it with the glass"); else it keeps quiet
+      // a lens in hand is used when you ask for a close look ("look closely at", "examine it with the
+      // glass"), never on itself; unasked, it only says there is something to be found, when there is
       const lens = c.tool('magnify');
-      if (lens && this.material.id !== 'air') {
+      if (lens && lens.id !== this.id && this.material.id !== 'air') {
         const own = this.frag(c, 'fine'), asked = CLOSE.test(c.raw || '');
-        if (own || asked) out.push('Through ' + lens.the + ': ' + (own || this.material.fine) + '.');
+        if (asked) out.push('Through ' + lens.the + ': ' + (own || this.material.fine) + '.');
+        else if (own) out.push(choose(this.id, ['There is more to ' + this.it + ' than the eye gives; ' + lens.the + ' might find it.', 'Something about ' + this.it + ' would bear a closer look.']));
       }
       return out;
     }
@@ -473,6 +477,7 @@
   }
 
   // Something that holds other things: open or shut, and so much room inside.
+  const FILLED = /\b(?:half[- ])?(?:full of|filled with|heaped with|stuffed with|crammed with|piled with|packed with|brimming with|thick with|strewn with|crowded with)\s+([^.;:!?]+)/i;
   const Holding = (Base) => class extends Base {
     get holds() { return +this.o.holds || 5; }
     get lidded() { return this.o.lid != null ? !!this.o.lid : false; }
@@ -480,12 +485,25 @@
     isOpen(S) { if (this.o.openIf) return !!this.W.E.cond(S, this.W.story, { S: S, story: this.W.story, W: this.W, me: 'A', them: 'B' }, this.o.openIf); if (!this.lidded) return true; const st = this.state(S, 'open'); return st == null ? !!this.o.open : !!st; }
     contents(c) { return c.W.inside(c.S, this.id); }
     rattle(c) { const n = this.isOpen(c.S) ? 0 : this.contents(c).length; return n ? 'Something shifts inside.' : 'Nothing rattles.'; }
+    // what its own words fill it with ("full of string ends and torn brown paper"): nothing to take,
+    // but not empty either
+    filler(c) {
+      const m = FILLED.exec(unmarked(String(this.txt(c, 'desc') || '')));
+      // up to the first comma: "sand, with FIRE painted on it" is sand
+      return m ? m[1].replace(/^\s*nothing but\s+/i, '').split(',')[0].trim() : '';
+    }
     inside(c) {
       if (!this.isOpen(c.S)) return cap(this.the) + ' ' + this.is + ' shut.';
-      const xs = this.contents(c).map((id) => c.W.thing(id).a);
-      return xs.length ? 'In ' + this.the + ': ' + listText(xs) + '.' : cap(this.the) + ' ' + this.is + ' empty.';
+      const xs = this.contents(c).map((id) => c.W.thing(id).a), f = xs.length ? '' : this.filler(c);
+      return xs.length ? 'In ' + this.the + ': ' + listText(xs) + '.' : f ? 'Nothing in ' + this.the + ' but ' + f + '.' : cap(this.the) + ' ' + this.is + ' empty.';
     }
-    notes(c) { const out = super.notes(c); out.unshift(this.lidded && !this.isOpen(c.S) ? this.It + ' ' + this.is + ' shut.' : this.inside(c)); return out; }
+    notes(c) {
+      const out = super.notes(c);
+      if (this.lidded && !this.isOpen(c.S)) out.unshift(this.It + ' ' + this.is + ' shut.');
+      // what is in it, unless that is only what its description already said
+      else if (this.contents(c).length || !this.filler(c)) out.unshift(this.inside(c));
+      return out;
+    }
     looks(S) { return super.looks(S).concat(this.lidded ? [this.isOpen(S) ? 'open' : 'closed'] : []); }
     v_open(c) {
       if (!this.lidded) return cap(this.the) + ' ' + this.is + ' open to the air already.';
@@ -1304,7 +1322,7 @@
       let k = more.is ? this.kindOf(more.is) : null;
       for (let n = ws.length; !k && n >= 1; n--) k = this.kindOf(ws.slice(ws.length - n).join(' '));
       const base = (k && this.kindSpec(k)) || {};
-      const o = Object.assign({ cls: it ? 'Prop' : 'Fixture', size: it ? [15, 10, 3] : [80, 50, 80], kg: it ? 0.3 : 40 }, base, more, { name: e.name, plot: true, t: it ? 'item' : 'feat', proper: !!e.proper, article: e.article });
+      const o = Object.assign({ cls: it ? 'Prop' : 'Fixture', size: it ? [15, 10, 3] : [80, 50, 80], kg: it ? 0.3 : 40 }, base, more, { name: e.name, plot: true, t: it ? 'item' : 'feat', proper: e.proper, article: e.article });
       delete o.desc; delete o.text;
       if (it && !(CLASSES[o.cls] && new CLASSES[o.cls](this, id, o).portable)) o.cls = 'Prop';
       if (f && CLASSES[o.cls] && (CLASSES[o.cls].prototype instanceof Prop) && !(o.cls === 'Container')) o.cls = more.cls || (base.cls && !(CLASSES[base.cls].prototype instanceof Prop) ? base.cls : 'Fixture');
@@ -2056,8 +2074,9 @@
         if (fixed && !(st.features[id] || o.take === false)) return;
         // by its name, or the word its name comes down to ("chart of Skarth": chart; "field glasses": glasses)
         const nm = String(o.name || '').toLowerCase(), head = nm.split(/\s+of\s+/)[0].split(/\s+/).pop();
-        const names = [nm, head].filter((w) => w && w.length > 2);
-        if (names.some((w) => new RegExp('\\b' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b').test(low))) return;
+        // ("papers" is told by "buried in paper", "boxes" by "a box")
+        const names = [nm, head].filter((w) => w && w.length > 2).map((w) => w.replace(/(e?s)$/, ''));
+        if (names.some((w) => new RegExp('\\b' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(s|es)?\\b').test(low))) return;
         out.push(t);
       });
       return out;
@@ -2068,7 +2087,8 @@
     // What lies about a place, told as part of the scene rather than listed: what you put down
     // yourself, where you left it; what sits on or by the furniture, by the furniture; the rest in a
     // sentence that notices it; and the gaps where things were. `ids`: the story's things lying here
-    // that a look should mention; `also`: things the place's own words leave out (on a look about);
+    // that a look should mention; `also`: things the place's own words leave out (on a look about),
+    // of which only a few that reward a closer look are told: the rest is for "What's here";
     // `plan`: the plan of the place (for where small things are); `said`: the place's own words.
     weave(S, pl, rid, ids, also, plan, said, partner) {
       const st = this.story, out = [], used = {};
@@ -2084,8 +2104,13 @@
         return choose(seed, many ? ['sit', 'rest', 'wait'] : ['sits', 'rests', 'waits']);
       };
       const plural = (xs) => xs.length > 1 || !!xs[0].many;
-      const ofThe = (id) => { const b = this.thing(id), f = st.features[id] || st.items[id]; return b ? b.the : f ? 'the ' + String(f.name).toLowerCase() : null; };
-      const things = ids.map((id) => this.thing(id)).filter(Boolean).concat(also || []).filter((t) => { if (used[t.id]) return false; used[t.id] = 1; return true; });
+      const ofThe = (id) => { const b = this.thing(id), f = st.features[id] || st.items[id], nm = f && String(f.name); return b ? b.the : f ? (OWNED.test(nm) ? nm : 'the ' + nm.toLowerCase()) : null; };
+      // of what the words leave out: a creature, and a chart or a notice with something to read
+      // (what is hidden in things is for searching, and the rest is for "What's here")
+      const pool = (also || []).filter((t) => !(t instanceof Part));
+      const few = pool.filter((t) => t instanceof Creature).slice(0, 1)
+        .concat(pool.filter((t) => !!t.o.text && (t instanceof Readable || t instanceof Picture) && !(pt[t.id] && pt[t.id].k === 'small')).slice(0, 1));
+      const things = ids.map((id) => this.thing(id)).filter(Boolean).concat(few).filter((t) => { if (used[t.id]) return false; used[t.id] = 1; return true; });
       // one way of saying a thing per scene: the next sentence of the same kind is said another way
       const told = {}, say1 = (seed, list, ts) => {
         const key = (x) => x.split(list).join('…').replace(/\b(is|are|hangs?|completes?)\b/g, '');
@@ -2114,8 +2139,11 @@
       // (doors and windows are the ways out and the views, told by the exits and the windows themselves)
       const rest2 = rest.filter((t) => !/^(window|door)$/.test(pt[t.id].shape));
       const alive = rest2.filter((t) => pt[t.id].person), still = rest2.filter((t) => !pt[t.id].person);
-      const anch = still.filter(near), wall = still.filter((t) => !near(t) && pt[t.id].k === 'wall');
-      const fixed = still.filter((t) => !near(t) && pt[t.id].k === 'floor');
+      // on the wall: what hangs there (a chart, a mirror, a clock), not a chest that stands by it
+      const HANGS = /\b(map|chart|poster|posters|calendar|notice|sign|board|painting|portrait|photograph|picture|print|engraving|mirror|clock|barometer|sampler|frieze|rota)\b/;
+      const hangs = (t) => t instanceof Picture || t instanceof Mirror || t instanceof Clock || HANGS.test(String(t.name).toLowerCase());
+      const anch = still.filter(near), wall = still.filter((t) => !near(t) && pt[t.id].k === 'wall' && hangs(t));
+      const fixed = still.filter((t) => !near(t) && (pt[t.id].k === 'floor' || (pt[t.id].k === 'wall' && !hangs(t))));
       const loose = still.filter((t) => !near(t) && pt[t.id].k === 'small');
       groupBy(anch, (t) => pt[t.id].how + ':' + pt[t.id].near).forEach((gp) => chunks(gp.xs, 4).forEach((xs, i) => {
         const a = pt[xs[0].id], by = ofThe(a.near), list = listText(xs.map((t) => t.a)), seed = xs[0].id + rid + i, many = plural(xs);
@@ -2132,8 +2160,8 @@
       });
       chunks(fixed, 3).forEach((xs, i) => {
         const list = listText(xs.map((t) => t.a)), many = plural(xs), seed = xs[0].id + rid + i;
-        out.push(say1(seed, list, xs.length === 1 ? ['There ' + (xs[0].many ? 'are' : 'is') + ' ' + list + ', too.', cap(list) + ' complete' + (many ? '' : 's') + ' the room.']
-          : ['There ' + (xs[0].many ? 'are' : 'is') + ' ' + list + ', too.', cap(list) + ' complete the room.', 'Round about are ' + list + '.', 'The rest of the room is ' + list + '.']));
+        out.push(say1(seed, list, xs.length === 1 ? ['There ' + (xs[0].many ? 'are' : 'is') + ' ' + list + ' here, too.', cap(list) + (many ? ' catch' : ' catches') + ' your eye.']
+          : ['There ' + (xs[0].many ? 'are' : 'is') + ' ' + list + ' here, too.', 'Round about are ' + list + '.']));
       });
       chunks(loose, 3).forEach((xs) => {
         const list = listText(xs.map((t) => t.a)), seed = xs.map((t) => t.id).join() + rid;

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* Checks for the picture lists and what is in the game: node tools/keepers-images/test.js
- *   - IMAGES.txt, AVATARS.txt and WORLD.txt are what list.js, avatars.js and world.js write today
+ *   - IMAGES.txt, AVATARS.txt, WORLD.txt and FIXTURES.txt are what list.js, avatars.js, world.js and fixtures.js write today
  *   - no two pictures share a file name, even in different folders
  *   - SCENES.txt: a picture for every room of every story, and every variant’s condition is real
  *   - every picture in txt/widgets/keepers/img/index.json is one of the lists’ names, or another
@@ -11,14 +11,14 @@ var HERE = __dirname, IMG = path.join(HERE, '..', '..', 'txt', 'widgets', 'keepe
 var n = 0, bad = 0;
 function ok(c, m) { n++; if (!c) { bad++; console.log('FAIL: ' + m); } }
 
-[['list.js', 'IMAGES.txt'], ['avatars.js', 'AVATARS.txt'], ['world.js', 'WORLD.txt']].forEach(function (x) {
+[['list.js', 'IMAGES.txt'], ['avatars.js', 'AVATARS.txt'], ['world.js', 'WORLD.txt'], ['fixtures.js', 'FIXTURES.txt']].forEach(function (x) {
   var out = cp.execFileSync(process.execPath, [path.join(HERE, x[0])], { encoding: 'utf8' });
   var have = fs.readFileSync(path.join(HERE, x[1]), 'utf8');
   ok(out.trim() === have.trim(), x[1] + ' is up to date (node tools/keepers-images/' + x[0] + ' > tools/keepers-images/' + x[1] + ')');
 });
 
 var names = [], listed = {};
-['IMAGES.txt', 'AVATARS.txt', 'WORLD.txt'].forEach(function (f) {
+['IMAGES.txt', 'AVATARS.txt', 'WORLD.txt', 'FIXTURES.txt'].forEach(function (f) {
   listed[f] = (fs.readFileSync(path.join(HERE, f), 'utf8').match(/^[a-z]+\/(?:[a-z]+\/)?[a-z0-9_-]+(?=\.png — )/gm) || []);
   listed[f].forEach(function (k) { names.push(k); });
 });
