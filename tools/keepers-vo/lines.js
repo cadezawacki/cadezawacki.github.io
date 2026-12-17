@@ -24,7 +24,8 @@
  *          not) about every topic, the story's and the world's, about each
  *          other, themselves and the weather, and showing things to whoever
  *          is in the room, and examining everything there is to look at: what you
- *          carry, the room's things and features, and the people in it
+ *          carry, the room's things and features, and the people in it; and
+ *          everything that can be done to a part of you (your own hand)
  * A line with a player's name in it is recorded with "you" and "your partner"
  * where the names go (keepers-voice.js: unname()), which is how the game looks
  * for it; and where the partner is the story's own (a practice partner), with
@@ -283,6 +284,15 @@ function linesOf(id, opts) {
     try { f.add([body]); } catch (e) { /* a probe the story refuses */ }
     f.log.slice(from).forEach(function (m) { msg(m, 'probe', f); });
   }
+  // every verb a thing answers in its own way: its class's, all the way up, and its world file's
+  function limbVerbs(th) {
+    var vs = { touch: 1 };
+    for (var pr = Object.getPrototypeOf(th); pr && pr !== Object.prototype; pr = Object.getPrototypeOf(pr)) {
+      Object.getOwnPropertyNames(pr).forEach(function (k) { if (/^v_[a-z]+$/.test(k)) vs[k.slice(2)] = 1; });
+    }
+    Object.keys((th.o && th.o.verbs) || {}).forEach(function (k) { vs[k] = 1; });
+    return Object.keys(vs).sort();
+  }
   var seen = {};
   function probe(g) {
     var S = g.state, P = S.p.A;
@@ -316,6 +326,13 @@ function linesOf(id, opts) {
     vw.features.forEach(function (id) { things.push({ t: 'feat', id: id }); });
     vw.npcs.forEach(function (id) { things.push({ t: 'npc', id: id }); });
     things.forEach(function (o) { act(fork(g), { type: 'act', v: 'examine', o: o }); });
+    // a part of you (your own hand: keepers-world.js, Limb), with everything that can be done to it:
+    // what it answers is read aloud, and changes as the story goes on
+    held.forEach(function (it) {
+      var e = STORY.items[it], th = e && e.part && g.world ? g.world.thing(it) : null;
+      if (!th) return;
+      limbVerbs(th).forEach(function (v) { act(fork(g), { type: 'act', v: v === 'touch' ? 'hold' : v, o: { t: 'item', id: it }, text: v + ' ' + e.name }); });
+    });
     if (STORY.accuse) {
       var ac = STORY.accuse;
       arr(ac.suspects).forEach(function (who) { arr(ac.hows).forEach(function (h) { arr(ac.whys).forEach(function (w) { act(fork(g), { type: 'accuse', who: who, how: h.id, why: w.id }); }); }); });

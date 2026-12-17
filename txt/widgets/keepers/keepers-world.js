@@ -906,6 +906,7 @@
     v_hide(c) { return 'You put ' + this.the + ' in your coat pocket. Nobody was looking anyway.'; }
     v_warm(c) { return 'You chafe ' + this.the + ' with the other, and tuck it under your arm a while.'; }
     v_scratch(c) { return 'You scratch the back of ' + this.the + '. It didn’t itch.'; }
+    v_think(c) { return 'You think about ' + this.the + ' for a while. It goes on being yours.'; }
   }
   // The player, looked at.
   class Body extends Part {
@@ -2185,7 +2186,8 @@
         if (t == null && (v === 'use' || v === 'apply') && c.other) t = c.other.do(c, 'use');
         if (t == null) return false;
         this.pics(ctx, c);
-        if (t !== true) c.say(t);
+        // what a part of you answers is you being looked at: read aloud, like a close look
+        if (t !== true) { if (th.limb && ctx.exam) ctx.exam(t); else c.say(t); }
         ctx.pic = null;
         this.mark(c, th);
         return true;
