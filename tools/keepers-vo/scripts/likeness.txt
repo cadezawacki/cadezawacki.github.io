@@ -1700,730 +1700,709 @@ The lens is in your hands, as heavy as a sleeping cat.
 
 # what anybody says when things change hands (keepers-world.js: PHRASES)
 === 03knju00nkwdmw dimity
-[warm, kindly, offering to help] Careful, that’s heavier than it looks.
+[kindly] Careful, that’s heavier than it looks.
 
 === 0zoy0v40e69dhk dimity
-[warm, kindly, offering to help] Mind your back with that one.
+[kindly] Mind your back with that one.
 
 === 01l7yzq0w939km dimity
-[warm, a little anxious, warning] Mind you don’t drop that.
+[anxious] Mind you don’t drop that.
 
 === 1u4o24i0gh67xk dimity
-[warm, admiring, fond] Oh, I’ve always liked that one.
+[admiring] Oh, I’ve always liked that one.
 
 === 08ts6q01hxw0x8 dimity
-[warm, indignant, sharp] I’ll have that back, thank you.
+[indignant] I’ll have that back, thank you.
 
 === 1nvhrse1xtfhno dimity
-[warm, indignant, sharp] Excuse me. That’s mine.
+[indignant] Excuse me. That’s mine.
 
 === 0dy0bqm10bwy2a dimity
-[warm, protective, firm] Hey! That’s not yours.
+[protective] Hey! That’s not yours.
 
 === 196hbcu1qfi9hg dimity
-[warm, protective, firm] Leave that be, please.
+[protective] Leave that be, please.
 
 === 17la11001s1tfw dimity
-[warm, firm but polite] I’d leave that where it was, if I were you.
+[firm] I’d leave that where it was, if I were you.
 
 === 18o8vx41x6eiry dimity
-[warm, firm but polite] That stays here, please.
+[firm] That stays here, please.
 
 === 1vtu1wk0zxtkp8 dimity
-[warm, easygoing, friendly] Mind you bring that back.
+[friendly] Mind you bring that back.
 
 === 0vid7qn0zphvyp dimity
-[warm, easygoing, friendly] Go on, you can borrow it.
+[friendly] Go on, you can borrow it.
 
 === 1qjzi6a05wd80y dimity
-[warm, amused, chuckling] Go on, then. I didn’t see a thing.
+[chuckling] Go on, then. I didn’t see a thing.
 
 === 0gusnbo01phspc dimity
-[warm, distracted, turning to look] Well, would you look at that.
+[distracted] Well, would you look at that.
 
 === 0k3ha00043xdg8 dimity
-[warm, distracted, turning to look] Oh! Now that is something.
+[distracted] Oh! Now that is something.
 
 === 0im35kp1ckbwj3 dimity
-[warm, drawn in, chatty] Oh, don’t get me started.
+[chatty] Oh, don’t get me started.
 
 === 0g6pjvb0pfcx5n dimity
-[warm, drawn in, chatty] Now that’s a subject.
+[chatty] Now that’s a subject.
 
 === 0huck1g1aek4gu dimity
-[warm, laughing] Ha! That’s a good one.
+[laughing] Ha! That’s a good one.
 
 === 075lnd308hx62l dimity
-[warm, laughing] Oh, stop it.
+[laughing] Oh, stop it.
 
 === 1xbs6uf0ky77f1 dimity
-[warm, flattered, pleased] Flattery will get you everywhere.
+[flattered] Flattery will get you everywhere.
 
 === 0q2u8hx1ezejql dimity
-[warm, dry, unimpressed] Nice try.
+[dry] Nice try.
 
 === 1ats9s60mx2986 dimity
-[warm, dry, unimpressed] I’m not that easily distracted.
+[dry] I’m not that easily distracted.
 
 === 15cajil03mobur dimity
-[warm, generous, warm] Go on, it’s yours.
+[warm] Go on, it’s yours.
 
 === 0eenhb10hjh7zj dimity
-[warm, generous, warm] Of course. Take it.
+[warm] Of course. Take it.
 
 === 04o27mq0hpeiua dimity
-[warm, polite but firm refusal] I’m afraid not.
+[firm] I’m afraid not.
 
 === 1jrtgqo10lkmea dimity
-[warm, polite but firm refusal] No. I’d rather keep that.
+[firm] No. I’d rather keep that.
 
 === 0nlqa1y1k4i9gi dimity
-[warm, apologetic] That’s not mine to give away.
+[apologetic] That’s not mine to give away.
 
 === 0lgc42v1l3y8dx dimity
-[warm, indifferent, shrugging] Help yourself, I suppose.
+[shrugging] Help yourself, I suppose.
 
 === 0tq1o1u1j69qno dimity
-[warm, adamant, emotional] I couldn’t part with that.
+[adamant] I couldn’t part with that.
 
 === 09ljd0i0o53kyu dimity
-[warm, pleased, decisive] You’ve got yourself a deal.
+[pleased] You’ve got yourself a deal.
 
 === 12o6gfj0hh4e67 dimity
-[warm, pleased, decisive] Deal.
+[pleased] Deal.
 
 === 14qs23w0j26p0e dimity
-[warm, flat refusal] I don’t think so.
+[flat] I don’t think so.
 
 === 0b0sns218v7b26 dimity
-[warm, flat refusal] No deal.
+[flat] No deal.
 
 === 0321bkr0x3m8jx dimity
-[warm, generous, waving it away] Keep yours. Take it, it’s free.
+[generous] Keep yours. Take it, it’s free.
 
 === 1nj8ubd147i8qx dimity
-[warm, bargaining, unconvinced] You’ll have to do better than that.
+[bargaining] You’ll have to do better than that.
 
 === 1civ86o0xcrlvy dimity
-[warm, bargaining, unconvinced] I’ll need something more than that.
+[bargaining] I’ll need something more than that.
 
 === 1idjo0b10sbui7 dimity
-[warm, honest, refusing kindly] I couldn’t take that from you.
+[kindly] I couldn’t take that from you.
 
 === 18d0ya90r667lf dimity
-[warm, apologetic, unsure] No idea, I’m afraid.
+[unsure] No idea, I’m afraid.
 
 === 1kyrawt1bar4o5 dimity
-[warm, casual] Nobody’s, as far as I know.
+[casual] Nobody’s, as far as I know.
 
 === 1mm56ot1n0z79p dimity
-[warm, matter-of-fact] That’s mine, as it happens.
+[matter-of-fact] That’s mine, as it happens.
 
 === 1p07ski1y9x4h2 dimity
-[warm, suspicious] Why do you want to know?
-
-=== 05r8l4411vpk4y dimity
-[warm, matter-of-fact, helpful] That’s Sir Ambrose Cottle’s.
-
-=== 0kotwz40soctce dimity
-[warm, matter-of-fact, helpful] That’s Pim’s.
+[suspicious] Why do you want to know?
 
 === 01g43in0ugpv8r pim
-[bright, kindly, offering to help] Oh boy, need any help with that?
+[kindly] Oh boy, need any help with that?
 
 === 07gkw7e14waizc pim
-[bright, kindly, offering to help] Careful, that’s heavier than it looks.
+[kindly] Careful, that’s heavier than it looks.
 
 === 0cyret202zjg1u pim
-[bright, a little anxious, warning] Careful with that.
+[anxious] Careful with that.
 
 === 1cthgyz1gyc0jz pim
-[bright, admiring, fond] Now that’s a fine thing.
+[admiring] Now that’s a fine thing.
 
 === 1k1550c1tv6oc4 pim
-[bright, indignant, sharp] Excuse me. That’s mine.
+[indignant] Excuse me. That’s mine.
 
 === 05by2sm0s0jwvw pim
-[bright, indignant, sharp] I’ll have that back, thank you.
+[indignant] I’ll have that back, thank you.
 
 === 0qawfuw161jcwk pim
-[bright, protective, firm] Leave that be, please.
+[protective] Leave that be, please.
 
 === 1jlo9x807vqi1u pim
-[bright, protective, firm] Hey! That’s not yours.
+[protective] Hey! That’s not yours.
 
 === 04mtntu0dzs9ng pim
-[bright, firm but polite] I’d leave that where it was, if I were you.
+[firm] I’d leave that where it was, if I were you.
 
 === 1hsdyom0t8wz6m pim
-[bright, firm but polite] That stays here, please.
+[firm] That stays here, please.
 
 === 00dyeit06xtpq9 pim
-[bright, easygoing, friendly] Go on, you can borrow it.
+[friendly] Go on, you can borrow it.
 
 === 1i65y420gilz18 pim
-[bright, easygoing, friendly] Mind you bring that back.
+[friendly] Mind you bring that back.
 
 === 15jy1kg08b5tgy pim
-[bright, amused, chuckling] Go on, then. I didn’t see a thing.
+[chuckling] Go on, then. I didn’t see a thing.
 
 === 0sdsoz61o1wpvk pim
-[bright, distracted, turning to look] Well, would you look at that.
+[distracted] Well, would you look at that.
 
 === 1tayd821qulqdk pim
-[bright, distracted, turning to look] Oh! Now that is something.
+[distracted] Oh! Now that is something.
 
 === 1xi9sbf11t9khr pim
-[bright, drawn in, chatty] Oh, don’t get me started.
+[chatty] Oh, don’t get me started.
 
 === 1d14dar0q8roal pim
-[bright, drawn in, chatty] Is that so?
+[chatty] Is that so?
 
 === 14zo9ze0iw35la pim
-[bright, laughing] Ha! That’s a good one.
+[laughing] Ha! That’s a good one.
 
 === 1j5da3t1dybgq5 pim
-[bright, laughing] Oh, stop it.
+[laughing] Oh, stop it.
 
 === 03dtjyw1ti80kg pim
-[bright, flattered, pleased] Oh, go on with you.
+[flattered] Oh, go on with you.
 
 === 0hjcenc0dyfx5y pim
-[bright, dry, unimpressed] I’m not that easily distracted.
+[dry] I’m not that easily distracted.
 
 === 1dut3az037ajul pim
-[bright, dry, unimpressed] Nice try.
+[dry] Nice try.
 
 === 1lxfj2r109xndf pim
-[bright, generous, warm] Go on, it’s yours.
+[warm] Go on, it’s yours.
 
 === 1ygpm9j1fylwe7 pim
-[bright, generous, warm] Of course. Take it.
+[warm] Of course. Take it.
 
 === 0jvojde1m6c7hu pim
-[bright, polite but firm refusal] No. I’d rather keep that.
+[firm] No. I’d rather keep that.
 
 === 1n4cxct0mazmad pim
-[bright, polite but firm refusal] Not a chance.
+[firm] Not a chance.
 
 === 1hwh6gw1pukzqq pim
-[bright, apologetic] That’s not mine to give away.
+[apologetic] That’s not mine to give away.
 
 === 0qmpfcd1koksit pim
-[bright, indifferent, shrugging] Help yourself, I suppose.
+[shrugging] Help yourself, I suppose.
 
 === 0pt41vl0jnaorp pim
-[bright, adamant, emotional] I’d never part with that. Never.
+[adamant] I’d never part with that. Never.
 
 === 042obix04is3zj pim
-[bright, pleased, decisive] Deal.
+[pleased] Deal.
 
 === 1963ho4136clfa pim
-[bright, pleased, decisive] You’ve got yourself a deal.
+[pleased] You’ve got yourself a deal.
 
 === 1ovpnla152y8i6 pim
-[bright, flat refusal] I don’t think so.
+[flat] I don’t think so.
 
 === 040o1qo1kbzk8e pim
-[bright, flat refusal] No deal.
+[flat] No deal.
 
 === 004v3nt0mruct9 pim
-[bright, generous, waving it away] Keep yours. Take it, it’s free.
+[generous] Keep yours. Take it, it’s free.
 
 === 1nhdkiv157u9nd pim
-[bright, bargaining, unconvinced] You’ll have to do better than that.
+[bargaining] You’ll have to do better than that.
 
 === 1b553fm1wf7f32 pim
-[bright, bargaining, unconvinced] I’ll need something more than that.
+[bargaining] I’ll need something more than that.
 
 === 1q4yt350jw21mn pim
-[bright, honest, refusing kindly] I couldn’t take that from you.
+[kindly] I couldn’t take that from you.
 
 === 1yg4db80atuw96 pim
-[bright, apologetic, unsure] I couldn’t tell you.
+[unsure] I couldn’t tell you.
 
 === 158f7s302c3e2d pim
-[bright, casual] Nobody’s, as far as I know.
+[casual] Nobody’s, as far as I know.
 
 === 12is4x7000a0wt pim
-[bright, matter-of-fact] That’s mine, as it happens.
+[matter-of-fact] That’s mine, as it happens.
 
 === 0sxzh3k17a4ad2 pim
-[bright, suspicious] Why do you want to know?
-
-=== 050hdn61cpae1u pim
-[bright, matter-of-fact, helpful] That’s Sir Ambrose Cottle’s.
+[suspicious] Why do you want to know?
 
 === 18i5dq614slymw tolley
-[slow, kindly, offering to help] Oh boy, need any help with that?
+[kindly] Oh boy, need any help with that?
 
 === 0cldyih19iss97 tolley
-[slow, kindly, offering to help] Mind your back with that one.
+[kindly] Mind your back with that one.
 
 === 0k9jqml0anfi8z tolley
-[slow, a little anxious, warning] Easy, now. That’s not cheap.
+[anxious] Easy, now. That’s not cheap.
 
 === 0jdw4ia06d5pq4 tolley
-[slow, admiring, fond] Now that’s a fine thing.
+[admiring] Now that’s a fine thing.
 
 === 1ufiecj1rkeu3r tolley
-[slow, indignant, sharp] Excuse me. That’s mine.
+[indignant] Excuse me. That’s mine.
 
 === 0wsom250mnkyr3 tolley
-[slow, indignant, sharp] I’ll have that back, thank you.
+[indignant] I’ll have that back, thank you.
 
 === 13vl8nw0uhda1w tolley
-[slow, protective, firm] That’s not yours to take.
+[protective] That’s not yours to take.
 
 === 05eql890c9jac1 tolley
-[slow, protective, firm] Hey! That’s not yours.
+[protective] Hey! That’s not yours.
 
 === 04szr09101mdn3 tolley
-[slow, firm but polite] I’d leave that where it was, if I were you.
+[firm] I’d leave that where it was, if I were you.
 
 === 0znpo631sa7ncd tolley
-[slow, firm but polite] That stays here, please.
+[firm] That stays here, please.
 
 === 1d8zhtz0ejdjrj tolley
-[slow, easygoing, friendly] Bring it back when you’re done.
+[friendly] Bring it back when you’re done.
 
 === 1ay7aka08nbyfm tolley
-[slow, easygoing, friendly] Go on, you can borrow it.
+[friendly] Go on, you can borrow it.
 
 === 0gaq3va17dxmvy tolley
-[slow, amused, chuckling] Ha! Bold as brass.
+[chuckling] Ha! Bold as brass.
 
 === 1c6wlmn1wh501n tolley
-[slow, distracted, turning to look] Oh! Now that is something.
+[distracted] Oh! Now that is something.
 
 === 1k299820e6wqia tolley
-[slow, distracted, turning to look] Hm? What’s that?
+[distracted] Hm? What’s that?
 
 === 10jappo0i21mlo tolley
-[slow, drawn in, chatty] Oh, don’t get me started.
+[chatty] Oh, don’t get me started.
 
 === 15rv7pc1gjr9ta tolley
-[slow, drawn in, chatty] Is that so?
+[chatty] Is that so?
 
 === 12dwyzz1fd0p31 tolley
-[slow, laughing] Ha! That’s a good one.
+[laughing] Ha! That’s a good one.
 
 === 0jxuwt00cjh15q tolley
-[slow, laughing] Oh, stop it.
+[laughing] Oh, stop it.
 
 === 06xnxzu13hxw7i tolley
-[slow, flattered, pleased] Flattery will get you everywhere.
+[flattered] Flattery will get you everywhere.
 
 === 0iwfq6v1vfdb3p tolley
-[slow, dry, unimpressed] I’m not that easily distracted.
+[dry] I’m not that easily distracted.
 
 === 015blz40jzo0q6 tolley
-[slow, dry, unimpressed] Nice try.
+[dry] Nice try.
 
 === 0mwfspi0z2jjog tolley
-[slow, generous, warm] Go on, it’s yours.
+[warm] Go on, it’s yours.
 
 === 1m6l68q1em13gm tolley
-[slow, generous, warm] I suppose so. Go on, then.
+[warm] I suppose so. Go on, then.
 
 === 1f03drd0crpz6p tolley
-[slow, polite but firm refusal] No. I’d rather keep that.
+[firm] No. I’d rather keep that.
 
 === 0crtxhn0z9aun5 tolley
-[slow, polite but firm refusal] I’m afraid not.
+[firm] I’m afraid not.
 
 === 1j03a1f0zsbvc1 tolley
-[slow, apologetic] That’s not mine to give away.
+[apologetic] That’s not mine to give away.
 
 === 031odoo1jdh23k tolley
-[slow, indifferent, shrugging] It’s nothing to do with me.
+[shrugging] It’s nothing to do with me.
 
 === 0627wns0eqvdqu tolley
-[slow, adamant, emotional] I’d never part with that. Never.
+[adamant] I’d never part with that. Never.
 
 === 1xgmaji0ff3wfw tolley
-[slow, pleased, decisive] Deal.
+[pleased] Deal.
 
 === 1t2vun304z7pyd tolley
-[slow, pleased, decisive] You’ve got yourself a deal.
+[pleased] You’ve got yourself a deal.
 
 === 0bz782l1pxwrod tolley
-[slow, flat refusal] I don’t think so.
+[flat] I don’t think so.
 
 === 009q1n90kap2l9 tolley
-[slow, flat refusal] No deal.
+[flat] No deal.
 
 === 06tgyhe1fi0y32 tolley
-[slow, generous, waving it away] Keep yours. Take it, it’s free.
+[generous] Keep yours. Take it, it’s free.
 
 === 0uedpfx1tq58nh tolley
-[slow, bargaining, unconvinced] I’ll need something more than that.
+[bargaining] I’ll need something more than that.
 
 === 1ha5mc412hale2 tolley
-[slow, bargaining, unconvinced] You’ll have to do better than that.
+[bargaining] You’ll have to do better than that.
 
 === 1dlol5s14lbzt8 tolley
-[slow, honest, refusing kindly] I couldn’t take that from you.
+[kindly] I couldn’t take that from you.
 
 === 1ocf5361bss21c tolley
-[slow, apologetic, unsure] No idea, I’m afraid.
+[unsure] No idea, I’m afraid.
 
 === 1ydm9vc134k6qu tolley
-[slow, casual] Nobody’s, as far as I know.
+[casual] Nobody’s, as far as I know.
 
 === 11k8jks15qp6q6 tolley
-[slow, matter-of-fact] That’s mine, as it happens.
+[matter-of-fact] That’s mine, as it happens.
 
 === 0f4rlk91pixj45 tolley
-[slow, suspicious] Why do you want to know?
-
-=== 0r6ax2n088vmkx tolley
-[slow, matter-of-fact, helpful] That’s Sir Ambrose Cottle’s.
+[suspicious] Why do you want to know?
 
 === 160l1hv115zd9h tolley
-[slow, matter-of-fact, helpful] That’s our Pim’s.
+[helpful] That’s our Pim’s.
 
 === 1m9040r1gl18r1 isabeau
-[dry, kindly, offering to help] Need a hand with that?
+[kindly] Need a hand with that?
 
 === 1fe2w0k0m0m5no isabeau
-[dry, kindly, offering to help] Careful, that’s heavier than it looks.
+[kindly] Careful, that’s heavier than it looks.
 
 === 1ce03mq1kggyai isabeau
-[dry, a little anxious, warning] Mind you don’t drop that.
+[anxious] Mind you don’t drop that.
 
 === 19hagzq00zd1hg isabeau
-[dry, admiring, fond] Oh, I’ve always liked that one.
+[admiring] Oh, I’ve always liked that one.
 
 === 1uydpvi10teujo isabeau
-[dry, indignant, sharp] Hey, that’s mine!
+[indignant] Hey, that’s mine!
 
 === 1qez2yy1u9sv60 isabeau
-[dry, indignant, sharp] Excuse me. That’s mine.
+[indignant] Excuse me. That’s mine.
 
 === 1e0dh210uzeadn isabeau
-[dry, protective, firm] That’s not yours to take.
+[protective] That’s not yours to take.
 
 === 121w13m0c2hiaw isabeau
-[dry, protective, firm] Leave that be, please.
+[protective] Leave that be, please.
 
 === 0su56ah0n1nj1z isabeau
-[dry, firm but polite] Put that back, would you?
+[firm] Put that back, would you?
 
 === 0cf7euk1cm8leq isabeau
-[dry, firm but polite] That stays here, please.
+[firm] That stays here, please.
 
 === 1vmuu280w3lz8g isabeau
-[dry, easygoing, friendly] Mind you bring that back.
+[friendly] Mind you bring that back.
 
 === 0u1rlgz16cjav1 isabeau
-[dry, easygoing, friendly] Go on, you can borrow it.
+[friendly] Go on, you can borrow it.
 
 === 0q0myl20yo7f52 isabeau
-[dry, amused, chuckling] Cheeky.
+[chuckling] Cheeky.
 
 === 1avwch41ki41q4 isabeau
-[dry, distracted, turning to look] Well, would you look at that.
+[distracted] Well, would you look at that.
 
 === 0clcv5t0yjs8n1 isabeau
-[dry, distracted, turning to look] Hm? What’s that?
+[distracted] Hm? What’s that?
 
 === 0xe948r0jdrjuf isabeau
-[dry, drawn in, chatty] Now that’s a subject.
+[chatty] Now that’s a subject.
 
 === 1x2yct11m6pdtv isabeau
-[dry, drawn in, chatty] Oh, don’t get me started.
+[chatty] Oh, don’t get me started.
 
 === 0h4qi6j1hagq8h isabeau
-[dry, laughing] Oh, stop it.
+[laughing] Oh, stop it.
 
 === 0isq0p40lz2goi isabeau
-[dry, laughing] Ha! That’s a good one.
+[laughing] Ha! That’s a good one.
 
 === 1b5n3kj0nie0kh isabeau
-[dry, flattered, pleased] Flattery will get you everywhere.
+[flattered] Flattery will get you everywhere.
 
 === 0w9ok0y0zu7oyi isabeau
-[dry, dry, unimpressed] I’m not that easily distracted.
+[dry] I’m not that easily distracted.
 
 === 13wbmqp1m7esg1 isabeau
-[dry, dry, unimpressed] Nice try.
+[dry] Nice try.
 
 === 1iwh3110knutc9 isabeau
-[dry, generous, warm] I suppose so. Go on, then.
+[warm] I suppose so. Go on, then.
 
 === 12i5tt51815dhf isabeau
-[dry, generous, warm] Of course. Take it.
+[warm] Of course. Take it.
 
 === 1o8jdms0yxcc5q isabeau
-[dry, polite but firm refusal] No. I’d rather keep that.
+[firm] No. I’d rather keep that.
 
 === 1gwxljq02mb5xq isabeau
-[dry, polite but firm refusal] I’m afraid not.
+[firm] I’m afraid not.
 
 === 09jtvt61a224i6 isabeau
-[dry, apologetic] That’s not mine to give away.
+[apologetic] That’s not mine to give away.
 
 === 0ztwd7n0j83jo9 isabeau
-[dry, indifferent, shrugging] Help yourself, I suppose.
+[shrugging] Help yourself, I suppose.
 
 === 0pefk860h3ilp4 isabeau
-[dry, adamant, emotional] I couldn’t part with that.
+[adamant] I couldn’t part with that.
 
 === 1wgwnyj07tb4yb isabeau
-[dry, pleased, decisive] Deal.
+[pleased] Deal.
 
 === 0a2jve60llitl6 isabeau
-[dry, pleased, decisive] You’ve got yourself a deal.
+[pleased] You’ve got yourself a deal.
 
 === 0t5vfx417i8ueq isabeau
-[dry, flat refusal] I don’t think so.
+[flat] I don’t think so.
 
 === 0062mti1isn9xu isabeau
-[dry, flat refusal] No deal.
+[flat] No deal.
 
 === 0i42bdz17gb6jl isabeau
-[dry, generous, waving it away] Keep yours. Take it, it’s free.
+[generous] Keep yours. Take it, it’s free.
 
 === 1k4cjvw02pf3ky isabeau
-[dry, bargaining, unconvinced] I’ll need something more than that.
+[bargaining] I’ll need something more than that.
 
 === 0h36mel1ywqqed isabeau
-[dry, bargaining, unconvinced] You’ll have to do better than that.
+[bargaining] You’ll have to do better than that.
 
 === 05e2jnj1xy70w3 isabeau
-[dry, honest, refusing kindly] I couldn’t take that from you.
+[kindly] I couldn’t take that from you.
 
 === 1dm9vgd0iethlr isabeau
-[dry, apologetic, unsure] No idea, I’m afraid.
+[unsure] No idea, I’m afraid.
 
 === 1k3x6op0wpjoy1 isabeau
-[dry, casual] Nobody’s, as far as I know.
+[casual] Nobody’s, as far as I know.
 
 === 0xi2ax50ag45pd isabeau
-[dry, matter-of-fact] That’s mine, as it happens.
+[matter-of-fact] That’s mine, as it happens.
 
 === 0vze1l21a1j03u isabeau
-[dry, suspicious] Why do you want to know?
-
-=== 1r1k1uo0ajyqfy isabeau
-[dry, matter-of-fact, helpful] That’s Sir Ambrose Cottle’s.
-
-=== 011193g1crfo82 isabeau
-[dry, matter-of-fact, helpful] That’s Pim’s.
+[suspicious] Why do you want to know?
 
 === 027fy1p01jeuuh cottle
-[oily, kindly, offering to help] Careful, that’s heavier than it looks.
+[kindly] Careful, that’s heavier than it looks.
 
 === 0uyihsa0qi19fk cottle
-[oily, kindly, offering to help] Need a hand with that?
+[kindly] Need a hand with that?
 
 === 03z5bip1837rcn cottle
-[oily, a little anxious, warning] Mind you don’t drop that.
+[anxious] Mind you don’t drop that.
 
 === 0480a3s1k43z26 cottle
-[oily, admiring, fond] Now that’s a fine thing.
+[admiring] Now that’s a fine thing.
 
 === 0kfofab0dofsod cottle
-[oily, indignant, sharp] I’ll have that back, thank you.
+[indignant] I’ll have that back, thank you.
 
 === 1wsjatt0683p7p cottle
-[oily, indignant, sharp] Excuse me. That’s mine.
+[indignant] Excuse me. That’s mine.
 
 === 0vxyo071yg285v cottle
-[oily, protective, firm] Hey! That’s not yours.
+[protective] Hey! That’s not yours.
 
 === 1r6a0qr1i1z6at cottle
-[oily, protective, firm] Leave that be, please.
+[protective] Leave that be, please.
 
 === 1yv0eny1wlqc2i cottle
-[oily, firm but polite] Put that back, would you?
+[firm] Put that back, would you?
 
 === 1bk0f7310gsjv1 cottle
-[oily, firm but polite] I’d leave that where it was, if I were you.
+[firm] I’d leave that where it was, if I were you.
 
 === 1jbx6jk0rr64uo cottle
-[oily, easygoing, friendly] Go on, you can borrow it.
+[friendly] Go on, you can borrow it.
 
 === 1a18ocd1tzjwel cottle
-[oily, easygoing, friendly] Bring it back when you’re done.
+[friendly] Bring it back when you’re done.
 
 === 1rbr6b312gouyr cottle
-[oily, amused, chuckling] Go on, then. I didn’t see a thing.
+[chuckling] Go on, then. I didn’t see a thing.
 
 === 02r8etz15tqhw1 cottle
-[oily, distracted, turning to look] Well, would you look at that.
+[distracted] Well, would you look at that.
 
 === 1arc3g11q8jgah cottle
-[oily, distracted, turning to look] Oh! Now that is something.
+[distracted] Oh! Now that is something.
 
 === 0zxae9i05hui3y cottle
-[oily, drawn in, chatty] Oh, don’t get me started.
+[chatty] Oh, don’t get me started.
 
 === 0f79fmw18j7y1m cottle
-[oily, drawn in, chatty] Now that’s a subject.
+[chatty] Now that’s a subject.
 
 === 1s1h9861230xuk cottle
-[oily, laughing] Oh, stop it.
+[laughing] Oh, stop it.
 
 === 11y5eth09i0ksf cottle
-[oily, laughing] Ha! That’s a good one.
+[laughing] Ha! That’s a good one.
 
 === 07ivelc1w2a8cs cottle
-[oily, flattered, pleased] Flattery will get you everywhere.
+[flattered] Flattery will get you everywhere.
 
 === 11ahkb2050417w cottle
-[oily, dry, unimpressed] Nice try.
+[dry] Nice try.
 
 === 1a0fnbl0g4czqv cottle
-[oily, dry, unimpressed] I’m not that easily distracted.
+[dry] I’m not that easily distracted.
 
 === 1pqpihg1kkotnm cottle
-[oily, generous, warm] Go on, it’s yours.
+[warm] Go on, it’s yours.
 
 === 176yc6k15ppz7o cottle
-[oily, generous, warm] I suppose so. Go on, then.
+[warm] I suppose so. Go on, then.
 
 === 0d3imcc1e8lpj8 cottle
-[oily, polite but firm refusal] Not a chance.
+[firm] Not a chance.
 
 === 1ktplk300wq5wj cottle
-[oily, polite but firm refusal] No. I’d rather keep that.
+[firm] No. I’d rather keep that.
 
 === 1mqzkp91c9t4ah cottle
-[oily, apologetic] It’s not mine to give.
+[apologetic] It’s not mine to give.
 
 === 0y990ts1icujw4 cottle
-[oily, indifferent, shrugging] Help yourself, I suppose.
+[shrugging] Help yourself, I suppose.
 
 === 1n1silz0co853p cottle
-[oily, adamant, emotional] I couldn’t part with that.
+[adamant] I couldn’t part with that.
 
 === 1mw0s7c0luq4ce cottle
-[oily, pleased, decisive] Deal.
+[pleased] Deal.
 
 === 1xe22vd0skpg2v cottle
-[oily, pleased, decisive] You’ve got yourself a deal.
+[pleased] You’ve got yourself a deal.
 
 === 0v1cfan05ss07z cottle
-[oily, flat refusal] I don’t think so.
+[flat] I don’t think so.
 
 === 1evtr7v1io5wkf cottle
-[oily, flat refusal] No deal.
+[flat] No deal.
 
 === 0vsvba5007ei21 cottle
-[oily, generous, waving it away] No need. Just take it.
+[generous] No need. Just take it.
 
 === 1bpqpwv11wr5vz cottle
-[oily, bargaining, unconvinced] I’ll need something more than that.
+[bargaining] I’ll need something more than that.
 
 === 0vibh1m1pjhgeg cottle
-[oily, bargaining, unconvinced] You’ll have to do better than that.
+[bargaining] You’ll have to do better than that.
 
 === 1pf0c5q0l2g2xa cottle
-[oily, honest, refusing kindly] I couldn’t take that from you.
+[kindly] I couldn’t take that from you.
 
 === 04555671xipm7v cottle
-[oily, apologetic, unsure] I couldn’t tell you.
+[unsure] I couldn’t tell you.
 
 === 0we4lfy1lydkpw cottle
-[oily, casual] Nobody’s, as far as I know.
+[casual] Nobody’s, as far as I know.
 
 === 0570goq17muslo cottle
-[oily, matter-of-fact] That’s mine, as it happens.
+[matter-of-fact] That’s mine, as it happens.
 
 === 1r30sqv1d33ccn cottle
-[oily, suspicious] Why do you want to know?
-
-=== 0fd6wtj1el2uq7 cottle
-[oily, matter-of-fact, helpful] That’s Pim’s.
+[suspicious] Why do you want to know?
 
 === 0yckqzy0ej88nu butler
-[precise, kindly, offering to help] SHALL I CARRY THAT FOR YOU, SIR OR MADAM?
+[kindly] SHALL I CARRY THAT FOR YOU, SIR OR MADAM?
 
 === 18muz4l0u6yj11 butler
-[precise, a little anxious, warning] PLEASE HANDLE THAT WITH CARE.
+[anxious] PLEASE HANDLE THAT WITH CARE.
 
 === 008zsbf1ab0u5b butler
-[precise, admiring, fond] A FINE ITEM.
+[admiring] A FINE ITEM.
 
 === 1pcq1v307mnudv butler
-[precise, indignant, sharp] THAT IS MINE.
+[indignant] THAT IS MINE.
 
 === 1hjd8sh1tgf7er butler
-[precise, protective, firm] THAT IS THE PROPERTY OF SIR AMBROSE COTTLE.
+[protective] THAT IS THE PROPERTY OF SIR AMBROSE COTTLE.
 
 === 0ocd5791hb4zbt butler
-[precise, firm but polite] PLEASE RETURN THAT ITEM TO ITS PLACE.
+[firm] PLEASE RETURN THAT ITEM TO ITS PLACE.
 
 === 0f9178x15zwdvp butler
-[precise, easygoing, friendly] PLEASE RETURN IT WHEN YOU ARE FINISHED.
+[friendly] PLEASE RETURN IT WHEN YOU ARE FINISHED.
 
 === 1lciwh80tyf24m butler
-[precise, amused, chuckling] HA. HA. HA.
+[chuckling] HA. HA. HA.
 
 === 1qoqokt0nqsrsp butler
-[precise, distracted, turning to look] HOW INTERESTING. HOW VERY INTERESTING.
+[distracted] HOW INTERESTING. HOW VERY INTERESTING.
 
 === 0prd3e602jf9he butler
-[precise, drawn in, chatty] PLEASE CONTINUE. I AM LISTENING.
+[chatty] PLEASE CONTINUE. I AM LISTENING.
 
 === 0gi96so0kaif5i butler
-[precise, laughing] HA. HA. HA. A VERY GOOD ONE.
+[laughing] HA. HA. HA. A VERY GOOD ONE.
 
 === 14brlt50o81biz butler
-[precise, flattered, pleased] YOU ARE TOO KIND, SIR OR MADAM.
+[flattered] YOU ARE TOO KIND, SIR OR MADAM.
 
 === 1c5vtaz0ittfpn butler
-[precise, dry, unimpressed] I NEVER TIRE, AND I NEVER LOOK AWAY.
+[dry] I NEVER TIRE, AND I NEVER LOOK AWAY.
 
 === 0n6sfpl022hh1d butler
-[precise, generous, warm] CERTAINLY, SIR OR MADAM.
+[warm] CERTAINLY, SIR OR MADAM.
 
 === 0n2kqkt13qb8kz butler
-[precise, polite but firm refusal] I AM AFRAID I CANNOT ALLOW THAT.
+[firm] I AM AFRAID I CANNOT ALLOW THAT.
 
 === 119vj2s0i5msxs butler
-[precise, apologetic] THAT IS NOT MINE TO GIVE.
+[apologetic] THAT IS NOT MINE TO GIVE.
 
 === 05t7fix18p9uo5 butler
-[precise, indifferent, shrugging] THAT IS NOT MY CONCERN.
+[shrugging] THAT IS NOT MY CONCERN.
 
 === 1jv1mg90ol0bnp butler
-[precise, adamant, emotional] NEVER.
+[adamant] NEVER.
 
 === 0i4dkf10fo9iyn butler
-[precise, pleased, decisive] AGREED.
+[pleased] AGREED.
 
 === 1wd3kpr1tsgbcl butler
-[precise, flat refusal] I MUST DECLINE.
+[flat] I MUST DECLINE.
 
 === 0uwvbr40ze4qee butler
-[precise, generous, waving it away] PLEASE TAKE IT. THERE IS NO CHARGE.
+[generous] PLEASE TAKE IT. THERE IS NO CHARGE.
 
 === 0hj38ib14jl7q9 butler
-[precise, bargaining, unconvinced] THAT IS INSUFFICIENT.
+[bargaining] THAT IS INSUFFICIENT.
 
 === 0zrhl1801bnipi butler
-[precise, honest, refusing kindly] I CANNOT ACCEPT THAT.
+[kindly] I CANNOT ACCEPT THAT.
 
 === 1gsozp71snwjt1 butler
-[precise, apologetic, unsure] I DO NOT KNOW.
+[unsure] I DO NOT KNOW.
 
 === 1u6mj8u12v29hi butler
-[precise, casual] IT BELONGS TO NOBODY.
+[casual] IT BELONGS TO NOBODY.
 
 === 03ygdeb0c32czr butler
-[precise, matter-of-fact] IT IS MINE.
+[matter-of-fact] IT IS MINE.
 
 === 16frsyh1m351ih butler
-[precise, suspicious] WHY DO YOU ASK?
+[suspicious] WHY DO YOU ASK?
 
 === 18hqr8x05idouj butler
-[precise, matter-of-fact, helpful] THAT BELONGS TO SIR AMBROSE COTTLE.
+[helpful] THAT BELONGS TO SIR AMBROSE COTTLE.
 
 === 04rk7mv1i299h3 butler
-[precise, matter-of-fact, helpful] THAT BELONGS TO PIM.
+[helpful] THAT BELONGS TO PIM.
 
 === 1tfmrwj16rwnmz narrator
 [calm] On the wall hangs a photograph.

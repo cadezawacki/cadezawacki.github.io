@@ -48,6 +48,7 @@ elevenlabs.io). A row with no id has not been looked up yet.
 | Emma - Wry, Gritty Hero | a little annoyed, middle-aged | `dmWfLQZJq7wNPv9WmtiM` |
 | Vivien - Mysterious Witch | middle-aged, slower | `sssn4wp3AspuK2kvy3Ym` |
 | Nanny | older woman, slightly British (the library lists it as Australian) | `VJdRlYTWPUiAoeXkTn7H` |
+| Helena Watson - Warm and Professional | British RP, 40s–50s, authoritative | `d1PjUBrElTJTH5EkXPZp` |
 
 ## Other
 
@@ -66,6 +67,8 @@ The cast itself is `cast.json`, by story; this is why.
   Southern, and Ambry's people are from these islands.
 - **Silas** (Ambry): the Old Pirate Captain, for a man of the sea who keeps messages in bottles.
 - **Beatrix** (Ambry): Nanny, for the town's older mayor.
+- **Odile** (Ambry): Helena Watson, precise and measured, for the mapmaker. Her first voice,
+  Andrea, was withdrawn from the library by its owner, so all her lines were recorded again.
 - **Sam**, the practice partner, has no lines of their own yet. Justin Time is the voice for them
   when there are.
 - Everyone else keeps the voice they were first recorded in.

@@ -603,4 +603,130 @@ s.ev('B', { type: 'join', name: 'Pip' });
   ok(dn.ev && dn.ev.o.id === 'letter', 'and what you drop is what you hold');
 })();
 
+// ------------------------------------------------------------------ 17. people and things changing hands
+(function () {
+  // a say() that stamps each act with a wall clock, as the page does: a distraction runs out by it
+  function sayW(s, text, w, pl) {
+    pl = pl || 'A';
+    var r = [], todo = [text];
+    while (todo.length) {
+      var c = todo.shift(), p = s.g.parse(pl, c);
+      if (!p.ev) { r.push({ k: 'error', text: p.error || '' }); break; }
+      if (p.ev.type === 'act' && w != null) p.ev.w = w;
+      r = r.concat(out(s, pl, function () { s.ev(pl, p.ev); }));
+      todo = (p.then || []).concat(todo);
+    }
+    return r;
+  }
+  var d4 = JSON.parse(JSON.stringify(DATA));
+  d4.rooms.study.things.trowel = { name: 'trowel', cls: 'Tool', of: 'iron', size: [30, 8, 4], kg: 0.4, owner: 'bram' };
+  d4.rooms.study.things.sack = { name: 'sack of flour', also: 'sack', cls: 'Prop', of: 'cloth', size: [40, 30, 60], kg: 10 };
+  d4.rooms.study.things.brooch = { name: 'jet brooch', also: 'brooch', cls: 'Prop', of: 'silver', size: [3, 3, 1], kg: 0.02, owner: 'edda', dear: true };
+  d4.traits = { edda: { notice: 1, kin: { bram: 'her brother' }, calls: { bram: 'our Bram' }, hobbies: 'pressing flowers', vices: 'other people’s letters', favorites: 'book' }, bram: { kin: { edda: 'his sister' }, theft: 'laughs' } };
+  ok(!WL.lint(STORY, d4).length, 'a world file with kin, what they call each other, and keepsakes is clean: ' + WL.lint(STORY, d4).join(' | '));
+  var bad = JSON.parse(JSON.stringify(d4)); bad.traits.bram.calls = { edda: 'Sis', nobody: 'Ma' };
+  ok(WL.lint(STORY, bad).some(function (e) { return /calls\.nobody: not one of their kin/.test(e); }), 'what somebody calls a person who is not their kin is a mistake');
+  function S4() { return new K.Session(STORY, t, { world: d4 }); }
+
+  // what a thing is worth, and made of
+  var s = S4(), W = s.g.world, St = s.g.state;
+  ok(WL.WORTH.length === 7 && WL.WORTH[0] === 'worthless' && WL.WORTH[6] === 'priceless', 'worth runs from worthless to priceless');
+  ok(W.thing('w_study_brooch').worth > W.thing('w_study_blotter').worth && W.thing('w_study_brooch').worthWord === WL.WORTH[W.thing('w_study_brooch').worth], 'silver is worth more than blotting paper, and says so in a word');
+  ok(W.thing('w_study_lamp').madeOf === 'brass', 'and you can tell what a thing is made of');
+  ok(W.person('edda').dear(W.thing('w_study_brooch')) > W.person('bram').dear(W.thing('w_study_brooch')) && W.person('bram').dear(W.thing('w_study_brooch')) > W.thing('w_study_brooch').worth, 'a keepsake is dearest to its owner, and dear to her kin');
+
+  // what they call each other
+  ok(W.person('edda').whoseText('bram') === 'That’s our Bram’s.', 'whose a thing is, in what they call their kin: ' + W.person('edda').whoseText('bram'));
+  ok(W.person('bram').whoseText('edda') === 'That’s my sister’s.', 'or what they are to them: ' + W.person('bram').whoseText('edda'));
+
+  // ordinary things of nobody's draw nothing
+  var r = sayW(s, 'take lamp', 1000);
+  ok(s.has('A', 'w_study_lamp') && !r.some(function (m) { return m.k === 'npc' || m.k === 'sub'; }), 'an ordinary thing nobody minds about goes without a word: ' + txt(r));
+  ok(!W.ownerKnown(St, 'A', 'w_study_trowel') && W.ownerKnown(St, 'A', 'w_study_coat'), 'whose a thing is shows in its owner’s room, and not elsewhere until somebody says');
+
+  // a kinsman’s thing, under a watchful eye: stopped, and told whose it is
+  r = sayW(s, 'take trowel', 2000);
+  ok(!s.has('A', 'w_study_trowel') && r.some(function (m) { return m.k === 'npc'; }) && /You leave the trowel where it is/.test(txt(r)), 'a watchful person stops you taking her brother’s trowel: ' + txt(r));
+  ok(W.ownerKnown(St, 'A', 'w_study_trowel'), 'and now you know whose it is');
+  ok(W.person('edda').points(St, 'A') < 0, 'and she thinks less of you');
+
+  // distracted, the same eye often misses it, and the page says so in italics that are not read aloud
+  var got = 0, subs = [];
+  for (var i = 0; i < 12; i++) {
+    var si = S4(), w0 = 50000 + i * 7919;
+    var ri = sayW(si, 'distract edda with the books and take the trowel', w0);
+    if (si.has('A', 'w_study_trowel')) { got++; subs = subs.concat(ri.filter(function (m) { return m.k === 'sub'; })); }
+  }
+  ok(got >= 6 && got < 12, 'a good distraction gets a thing past a watchful eye more often than not, but not always (' + got + ' of 12)');
+  ok(subs.length === got && subs.every(function (m) { return m.text === 'Edda did not notice.' && !m.vo; }), 'and each time: Edda did not notice, unspoken: ' + JSON.stringify(subs[0]));
+  var none = 0;
+  for (var j = 0; j < 12; j++) { var sj = S4(); sayW(sj, 'take the trowel', 50000 + j * 7919); if (sj.has('A', 'w_study_trowel')) none++; }
+  ok(none === 0, 'without one, she never misses it');
+
+  // the distraction itself
+  var s2 = S4(), W2 = s2.g.world;
+  r = sayW(s2, 'distract edda with a joke', 1000);
+  ok(/You try a joke on Edda/.test(txt(r)) && r.some(function (m) { return m.k === 'npc'; }), 'a joke, and she laughs: ' + txt(r));
+  var dv = W2.disView(s2.g.state, 'A');
+  ok(dv && dv.names[0] === 'Edda' && dv.until === 15000 && dv.ms === 14000 && !dv.deep, 'for a little while, which the page can count down: ' + JSON.stringify(dv));
+  sayW(s2, 'take the trowel', 20000);
+  ok(!s2.has('A', 'w_study_trowel') && !W2.disView(s2.g.state, 'A'), 'and when the time is up, it is up');
+  sayW(s2, 'distract edda with talk of the cellar', 30000);
+  dv = W2.disView(s2.g.state, 'A');
+  ok(dv && dv.deep && dv.ms === 25000, 'a topic she cares about holds her longer, and closer: ' + JSON.stringify(dv));
+  sayW(s2, 'n', 31000);
+  ok(!W2.disView(s2.g.state, 'A'), 'leaving the room ends it');
+  sayW(s2, 's', 32000);
+  r = sayW(s2, 'distract edda with a joke', 33000);
+  ok(!W2.disView(s2.g.state, 'A') && r.some(function (m) { return m.k === 'npc'; }), 'the same trick a third time wears thin: ' + txt(r));
+  r = sayW(s2, 'distract edda with a joke', 33000 + 5 * 60000);
+  ok(!!W2.disView(s2.g.state, 'A'), 'though a few minutes on, it works again');
+  r = sayW(s2, 'distract edda with a zeppelin and take the trowel', 400000);
+  ok(r.length === 1 && r[0].k === 'error' && /You don’t see any zeppelin here to distract anyone with/.test(r[0].text) && !s2.has('A', 'w_study_trowel'), 'nothing to distract her with, and nothing is taken: ' + txt(r));
+  ok(/You remark on the weather to Edda/.test(txt(sayW(S4(), 'distract everyone with the weather', 1000))), 'everyone here, with a word about the weather');
+
+  // the three ways of writing it, and the other dealings, read the same
+  var pz = function (q) { var p = s2.g.parse('A', q); return p.ev ? [p.ev.v, p.ev.o && p.ev.o.id, p.ev.o2 && p.ev.o2.id, p.ev.o3 && p.ev.o3.id, (p.then || []).join()].join('|') : p.error; };
+  ok(pz('distract edda with a joke and take the trowel') === 'distract|edda|||take the trowel' && pz('distract edda with a joke take the trowel') === 'distract|edda|||take the trowel' && pz('distract edda joke take trowel') === 'distract|edda|||take trowel', 'distract … and take, with or without the and and the with');
+  ok(pz('distract with the lamp and take the coat') === 'distract||w_study_lamp||take the coat', 'and with a thing, aimed at everyone');
+  ok(pz('trade the lamp for the coat with edda') === pz('trade with edda the lamp for the coat') && pz('trade with edda lamp for coat') === 'trade|edda|w_study_coat|w_study_lamp|', 'trade … for … with, either way round');
+  ok(pz('ask edda for the coat') === 'askfor|edda|w_study_coat||' && pz('can i have the coat') === 'askfor||w_study_coat||' && pz('can I borrow the coat?') === 'askfor||w_study_coat||', 'asking for a thing, or whether you can have it');
+  ok(pz('who owns the coat') === 'whose||w_study_coat||' && pz('ask edda who owns the coat') === 'whose|edda|w_study_coat||' && pz('whose is the coat') === 'whose||w_study_coat||', 'who owns it, put to anyone or to her');
+  ok(/zeppelin/.test(pz('who owns the zeppelin')) && /Name the thing/.test(S4().g.parse('A', 'who owns it').error), 'who owns what is not here, or nothing in particular');
+
+  // asking, and whose
+  var s3 = S4(), W3 = s3.g.world, S3 = s3.g.state;
+  ok(/That’s mine/.test(txt(sayW(s3, 'who owns the coat', 1000))), 'her coat is hers, she says');
+  r = sayW(s3, 'ask edda who owns the trowel', 2000);
+  ok(/our Bram’s/.test(txt(r)) && W3.ownerKnown(S3, 'A', 'w_study_trowel'), 'and her brother’s trowel his, as she calls him; after which you know: ' + txt(r));
+  r = sayW(s3, 'ask edda for the brooch', 3000);
+  ok(!s3.has('A', 'w_study_brooch') && r.some(function (m) { return m.k === 'npc'; }), 'a keepsake she will not give: ' + txt(r));
+  r = sayW(s3, 'ask edda for the satchel', 4000);
+  ok(s3.has('A', 'w_study_satchel') && /on loan|hands you/.test(txt(r)), 'a thing of her room, she lets you have: ' + txt(r));
+
+  // trading
+  sayW(s3, 'take books', 5000);
+  sayW(s3, 'drop satchel', 6000);
+  r = sayW(s3, 'trade the books for the satchel with edda', 7000);
+  ok(s3.has('A', 'w_study_satchel') && !s3.has('A', 'w_study_books') && /hands you the satchel/.test(txt(r)), 'books she likes, for a satchel of no great worth: a deal: ' + txt(r));
+  r = sayW(s3, 'trade the satchel for the coat with edda', 8000);
+  ok(/only lent you|gave you/.test(txt(r)) && s3.has('A', 'w_study_satchel'), 'offered back what she gave you, she says so: ' + txt(r));
+  sayW(s3, 'take lamp', 9000);
+  r = sayW(s3, 'trade the lamp for the brooch with edda', 10000);
+  ok(!s3.has('A', 'w_study_brooch') && s3.has('A', 'w_study_lamp') && r.some(function (m) { return m.k === 'npc'; }), 'a keepsake is not for trading: ' + txt(r));
+  r = sayW(s3, 'trade the lamp for the coat with edda', 11000);
+  ok(!s3.has('A', 'w_study_coat') && r.some(function (m) { return m.k === 'npc'; }), 'and a brass lamp is not enough for her coat: ' + txt(r));
+  St = S3; St.w.att.edda = St.w.att.edda || {}; St.w.att.edda.A = 30;
+  r = sayW(s3, 'trade the lamp for the blotter with edda', 12000);
+  ok(s3.has('A', 'w_study_blotter') && s3.has('A', 'w_study_lamp') && /waves the brass lamp away/.test(txt(r)), 'warmer, she gives a little thing for nothing: ' + txt(r));
+
+  // what you can know of them
+  var pf0 = W3.person('bram').profile(S3, 'A');
+  ok(!pf0.met && !pf0.rows.length, 'nothing is known of somebody you have not spoken with');
+  var pf = W3.person('edda').profile(S3, 'A');
+  var rows = {}; pf.rows.forEach(function (x) { rows[x[0]] = x[1]; });
+  ok(pf.met && pf.word === 'warm' && rows.Hobbies === 'Pressing flowers' && rows.Likes === 'Books and flowers' && rows.Dislikes === 'Food' && rows.Family === 'Bram, her brother', 'of somebody you have: their opinion of you, what they like and dislike, and their family: ' + JSON.stringify(pf));
+  ok(rows.Favorites === 'Books' && /letters/.test(rows.Vices), 'and, once they are warm, what they love and cannot resist');
+})();
+
 t.done('keepers-world');

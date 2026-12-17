@@ -6085,2932 +6085,2218 @@ They write slowly and carefully, the way keepers do. [quieter, grave] Ida writes
 
 # what anybody says when things change hands (keepers-world.js: PHRASES)
 === 0sj3dlr1f7k9kt beatrix
-[grand, kindly, offering to help] Mind your back with that one.
+[kindly] Mind your back with that one.
 
 === 1vah9us07oxl2m beatrix
-[grand, kindly, offering to help] Oh boy, need any help with that?
+[kindly] Oh boy, need any help with that?
 
 === 13g4fzt0bemdvn beatrix
-[grand, a little anxious, warning] Mind you don’t drop that.
+[anxious] Mind you don’t drop that.
 
 === 1fjerl50paq49p beatrix
-[grand, admiring, fond] Oh, I’ve always liked that one.
+[admiring] Oh, I’ve always liked that one.
 
 === 1ihnnsp0a7k18x beatrix
-[grand, indignant, sharp] Excuse me. That’s mine.
+[indignant] Excuse me. That’s mine.
 
 === 0kgokep17zssfx beatrix
-[grand, indignant, sharp] Hey, that’s mine!
+[indignant] Hey, that’s mine!
 
 === 1hey5i30parzo1 beatrix
-[grand, protective, firm] Leave that be, please.
+[protective] Leave that be, please.
 
 === 0pzr05b0j8hug7 beatrix
-[grand, protective, firm] Hey! That’s not yours.
+[protective] Hey! That’s not yours.
 
 === 1ncddft1e93g4b beatrix
-[grand, firm but polite] That stays here, please.
+[firm] That stays here, please.
 
 === 1wyvzna15f1jvy beatrix
-[grand, firm but polite] Put that back, would you?
+[firm] Put that back, would you?
 
 === 0dl94jv15phvy1 beatrix
-[grand, easygoing, friendly] Mind you bring that back.
+[friendly] Mind you bring that back.
 
 === 06wnwo81f7d8f8 beatrix
-[grand, easygoing, friendly] Go on, you can borrow it.
+[friendly] Go on, you can borrow it.
 
 === 1dligqo0hcc8fc beatrix
-[grand, amused, chuckling] Ha! Bold as brass.
+[chuckling] Ha! Bold as brass.
 
 === 189qxyx0u8nrm5 beatrix
-[grand, distracted, turning to look] Oh! Now that is something.
+[distracted] Oh! Now that is something.
 
 === 0i6ivwk04p0kqs beatrix
-[grand, distracted, turning to look] Hm? What’s that?
+[distracted] Hm? What’s that?
 
 === 1crxi7i0dz3n4q beatrix
-[grand, drawn in, chatty] Oh, don’t get me started.
+[chatty] Oh, don’t get me started.
 
 === 13c1hvy1qkioyg beatrix
-[grand, drawn in, chatty] Is that so?
+[chatty] Is that so?
 
 === 0sjtvfx1gvbe17 beatrix
-[grand, laughing] Ha! That’s a good one.
+[laughing] Ha! That’s a good one.
 
 === 0414vq61go7dyg beatrix
-[grand, laughing] Oh, stop it.
+[laughing] Oh, stop it.
 
 === 1dgqym01k7kaew beatrix
-[grand, flattered, pleased] Flattery will get you everywhere.
+[flattered] Flattery will get you everywhere.
 
 === 167bix20xn2t5k beatrix
-[grand, dry, unimpressed] Nice try.
+[dry] Nice try.
 
 === 1u5huwp030ct1f beatrix
-[grand, dry, unimpressed] I’m not that easily distracted.
+[dry] I’m not that easily distracted.
 
 === 08u7q2s12o7ucw beatrix
-[grand, generous, warm] I suppose so. Go on, then.
+[warm] I suppose so. Go on, then.
 
 === 0h1d7kc1w0qxhy beatrix
-[grand, generous, warm] Go on, it’s yours.
+[warm] Go on, it’s yours.
 
 === 1ea3qpw1x9c8og beatrix
-[grand, polite but firm refusal] Not a chance.
+[firm] Not a chance.
 
 === 1let71x0kc9xlj beatrix
-[grand, polite but firm refusal] I’m afraid not.
+[firm] I’m afraid not.
 
 === 1tl001h1cr8tsd beatrix
-[grand, apologetic] It’s not mine to give.
+[apologetic] It’s not mine to give.
 
 === 0w1puju0m7wjdi beatrix
-[grand, indifferent, shrugging] It’s nothing to do with me.
+[shrugging] It’s nothing to do with me.
 
 === 1p0a93e1kc33fk beatrix
-[grand, adamant, emotional] I’d never part with that. Never.
+[adamant] I’d never part with that. Never.
 
 === 1ogkcr50tm7ger beatrix
-[grand, pleased, decisive] You’ve got yourself a deal.
+[pleased] You’ve got yourself a deal.
 
 === 05ptlkw0lxjzre beatrix
-[grand, pleased, decisive] Deal.
+[pleased] Deal.
 
 === 0kk162v0qw28x7 beatrix
-[grand, flat refusal] I don’t think so.
+[flat] I don’t think so.
 
 === 0pwrn8z13vo9bf beatrix
-[grand, flat refusal] No deal.
+[flat] No deal.
 
 === 1fo0cth1ndxmu5 beatrix
-[grand, generous, waving it away] No need. Just take it.
+[generous] No need. Just take it.
 
 === 1gomo7b1h1xvaz beatrix
-[grand, bargaining, unconvinced] I’ll need something more than that.
+[bargaining] I’ll need something more than that.
 
 === 085rm1u199lgcc beatrix
-[grand, bargaining, unconvinced] You’ll have to do better than that.
+[bargaining] You’ll have to do better than that.
 
 === 0e44nme12u6vne beatrix
-[grand, honest, refusing kindly] I couldn’t take that from you.
+[kindly] I couldn’t take that from you.
 
 === 1mf4xsn08xvi4v beatrix
-[grand, apologetic, unsure] I couldn’t tell you.
+[unsure] I couldn’t tell you.
 
 === 1sunhbq1t1lssw beatrix
-[grand, casual] Nobody’s, as far as I know.
+[casual] Nobody’s, as far as I know.
 
 === 12tugpe0zbw9o8 beatrix
-[grand, matter-of-fact] That’s mine, as it happens.
+[matter-of-fact] That’s mine, as it happens.
 
 === 0xf99fj0no2hrn beatrix
-[grand, suspicious] Why do you want to know?
-
-=== 133i6o30zyt2gl beatrix
-[grand, matter-of-fact, helpful] That’s Clementine’s.
-
-=== 1h4z4bt07w2ao3 beatrix
-[grand, matter-of-fact, helpful] That’s Ida’s.
-
-=== 0r5cp731egvrnv beatrix
-[grand, matter-of-fact, helpful] That’s Margit’s.
-
-=== 0cu3taa03wjue2 beatrix
-[grand, matter-of-fact, helpful] That’s Ansel’s.
-
-=== 03n3nrm1e5vjhg beatrix
-[grand, matter-of-fact, helpful] That’s Odile’s.
-
-=== 0kej6b01cowxic beatrix
-[grand, matter-of-fact, helpful] That’s Nell’s.
-
-=== 1046rf2129on5m beatrix
-[grand, matter-of-fact, helpful] That’s Pell’s.
-
-=== 0w11oqx1f5kemj beatrix
-[grand, matter-of-fact, helpful] That’s Silas’s.
-
-=== 1g27dh403eyjxy beatrix
-[grand, matter-of-fact, helpful] That’s Jonas’s.
-
-=== 0s2yox9039n0c3 beatrix
-[grand, matter-of-fact, helpful] That’s Bram’s.
-
-=== 1p04rtv0z4mhnf beatrix
-[grand, matter-of-fact, helpful] That’s Lark’s.
-
-=== 0dek7yi046dbse beatrix
-[grand, matter-of-fact, helpful] That’s Fitz’s.
-
-=== 0gvc3at071u9rj beatrix
-[grand, matter-of-fact, helpful] That’s Otto’s.
+[suspicious] Why do you want to know?
 
 === 17q3ucj0sl9wxl ansel
-[elderly, kindly, offering to help] Careful, that’s heavier than it looks.
+[kindly] Careful, that’s heavier than it looks.
 
 === 09jzh880ucpc5s ansel
-[elderly, kindly, offering to help] Need a hand with that?
+[kindly] Need a hand with that?
 
 === 01lmlr71jri0kj ansel
-[elderly, a little anxious, warning] Careful with that.
+[anxious] Careful with that.
 
 === 17drmle0ijdizy ansel
-[elderly, admiring, fond] Now that’s a fine thing.
+[admiring] Now that’s a fine thing.
 
 === 0m0p3990g9ioxp ansel
-[elderly, indignant, sharp] I’ll have that back, thank you.
+[indignant] I’ll have that back, thank you.
 
 === 043w16b0mubt4l ansel
-[elderly, indignant, sharp] Excuse me. That’s mine.
+[indignant] Excuse me. That’s mine.
 
 === 0h21hft00gnz0j ansel
-[elderly, protective, firm] Hey! That’s not yours.
+[protective] Hey! That’s not yours.
 
 === 0k6fiq91j8ms1h ansel
-[elderly, protective, firm] Leave that be, please.
+[protective] Leave that be, please.
 
 === 1mj9j9l0mrslzx ansel
-[elderly, firm but polite] I’d leave that where it was, if I were you.
+[firm] I’d leave that where it was, if I were you.
 
 === 1c0qnv81b2ugju ansel
-[elderly, firm but polite] Put that back, would you?
+[firm] Put that back, would you?
 
 === 0ldctm20ybw8xs ansel
-[elderly, easygoing, friendly] Go on, you can borrow it.
+[friendly] Go on, you can borrow it.
 
 === 0miyxp30ovw7j1 ansel
-[elderly, easygoing, friendly] Bring it back when you’re done.
+[friendly] Bring it back when you’re done.
 
 === 1rutt7q0thwhl8 ansel
-[elderly, amused, chuckling] Ha! Bold as brass.
+[chuckling] Ha! Bold as brass.
 
 === 09pdvzl1xv47cx ansel
-[elderly, distracted, turning to look] Well, would you look at that.
+[distracted] Well, would you look at that.
 
 === 17tuhtu1km8zhc ansel
-[elderly, distracted, turning to look] Hm? What’s that?
+[distracted] Hm? What’s that?
 
 === 0ore6po0a2j0ce ansel
-[elderly, drawn in, chatty] Oh, don’t get me started.
+[chatty] Oh, don’t get me started.
 
 === 1nhjtue0rybo7e ansel
-[elderly, drawn in, chatty] Now that’s a subject.
+[chatty] Now that’s a subject.
 
 === 0slo9d01lahxn0 ansel
-[elderly, laughing] Oh, stop it.
+[laughing] Oh, stop it.
 
 === 0d9hny70d7wzqn ansel
-[elderly, laughing] Ha! That’s a good one.
+[laughing] Ha! That’s a good one.
 
 === 0u02n3e0hl78yk ansel
-[elderly, flattered, pleased] Flattery will get you everywhere.
+[flattered] Flattery will get you everywhere.
 
 === 09kz7nr0zf5t47 ansel
-[elderly, dry, unimpressed] I’m not that easily distracted.
+[dry] I’m not that easily distracted.
 
 === 1mmmdhs1ccqh30 ansel
-[elderly, dry, unimpressed] Nice try.
+[dry] Nice try.
 
 === 11184ga1mqag2c ansel
-[elderly, generous, warm] I suppose so. Go on, then.
+[warm] I suppose so. Go on, then.
 
 === 0p7dfie1s4rxiq ansel
-[elderly, generous, warm] Go on, it’s yours.
+[warm] Go on, it’s yours.
 
 === 0fqswgr0991j3n ansel
-[elderly, polite but firm refusal] I’m afraid not.
+[firm] I’m afraid not.
 
 === 13ivncp0ukel6b ansel
-[elderly, polite but firm refusal] No. I’d rather keep that.
+[firm] No. I’d rather keep that.
 
 === 0jdbe8z0wh0437 ansel
-[elderly, apologetic] That’s not mine to give away.
+[apologetic] That’s not mine to give away.
 
 === 0tt5x1m1bksh9g ansel
-[elderly, indifferent, shrugging] Help yourself, I suppose.
+[shrugging] Help yourself, I suppose.
 
 === 0w7tgo80uph9hg ansel
-[elderly, adamant, emotional] I’d never part with that. Never.
+[adamant] I’d never part with that. Never.
 
 === 0vbzub31poyc1j ansel
-[elderly, pleased, decisive] You’ve got yourself a deal.
+[pleased] You’ve got yourself a deal.
 
 === 0wissem07qtd4e ansel
-[elderly, pleased, decisive] Deal.
+[pleased] Deal.
 
 === 14woeat1b3yqfj ansel
-[elderly, flat refusal] No deal.
+[flat] No deal.
 
 === 0n0jma50383cr3 ansel
-[elderly, flat refusal] I don’t think so.
+[flat] I don’t think so.
 
 === 0bgztpe1g3obj0 ansel
-[elderly, generous, waving it away] Keep yours. Take it, it’s free.
+[generous] Keep yours. Take it, it’s free.
 
 === 0saqgv10gjtwin ansel
-[elderly, bargaining, unconvinced] I’ll need something more than that.
+[bargaining] I’ll need something more than that.
 
 === 04o38840ok87x4 ansel
-[elderly, bargaining, unconvinced] You’ll have to do better than that.
+[bargaining] You’ll have to do better than that.
 
 === 0vo7nc01jn8tu8 ansel
-[elderly, honest, refusing kindly] I couldn’t accept that.
+[kindly] I couldn’t accept that.
 
 === 0vzjfyp1pzhox7 ansel
-[elderly, apologetic, unsure] I couldn’t tell you.
+[unsure] I couldn’t tell you.
 
 === 0i3a8w8078o9o4 ansel
-[elderly, casual] Nobody’s, as far as I know.
+[casual] Nobody’s, as far as I know.
 
 === 102rh641i3cmn0 ansel
-[elderly, matter-of-fact] That’s mine, as it happens.
+[matter-of-fact] That’s mine, as it happens.
 
 === 1nq5lcp0r2q6c7 ansel
-[elderly, suspicious] Why do you want to know?
-
-=== 1g7yad50erdyc1 ansel
-[elderly, matter-of-fact, helpful] That’s Clementine’s.
-
-=== 04qr4t61t8gf16 ansel
-[elderly, matter-of-fact, helpful] That’s Beatrix’s.
-
-=== 1arm8pj1s9ot5z ansel
-[elderly, matter-of-fact, helpful] That’s Ida’s.
-
-=== 04rs8u11gi86nj ansel
-[elderly, matter-of-fact, helpful] That’s Margit’s.
-
-=== 08lazlw128rfuo ansel
-[elderly, matter-of-fact, helpful] That’s Odile’s.
-
-=== 0p3rbia1qsefwg ansel
-[elderly, matter-of-fact, helpful] That’s Nell’s.
-
-=== 1i9qmyw1ar01i6 ansel
-[elderly, matter-of-fact, helpful] That’s Pell’s.
-
-=== 1mypgxz0rvu4a7 ansel
-[elderly, matter-of-fact, helpful] That’s Silas’s.
-
-=== 00nzc4e0utxe6q ansel
-[elderly, matter-of-fact, helpful] That’s Jonas’s.
-
-=== 09r6lnj19ppluf ansel
-[elderly, matter-of-fact, helpful] That’s Bram’s.
-
-=== 0gdcacd0k9xr5r ansel
-[elderly, matter-of-fact, helpful] That’s Lark’s.
-
-=== 17fwg780d3yhqi ansel
-[elderly, matter-of-fact, helpful] That’s Fitz’s.
-
-=== 09inikn02dz5fv ansel
-[elderly, matter-of-fact, helpful] That’s Otto’s.
+[suspicious] Why do you want to know?
 
 === 09dva6c1006nj4 ida
-[soft, kindly, offering to help] Mind your back with that one.
+[kindly] Mind your back with that one.
 
 === 0im526c1vgo6jk ida
-[soft, kindly, offering to help] Careful, that’s heavier than it looks.
+[kindly] Careful, that’s heavier than it looks.
 
 === 0bi88pg1mfbegq ida
-[soft, a little anxious, warning] Careful with that.
+[anxious] Careful with that.
 
 === 0yzsw0m1l6audc ida
-[soft, admiring, fond] Oh, I’ve always liked that one.
+[admiring] Oh, I’ve always liked that one.
 
 === 04msa1w1spl79g ida
-[soft, indignant, sharp] I’ll have that back, thank you.
+[indignant] I’ll have that back, thank you.
 
 === 13x8az20y8ce5c ida
-[soft, indignant, sharp] Hey, that’s mine!
+[indignant] Hey, that’s mine!
 
 === 0372l4a0y2gndm ida
-[soft, protective, firm] Hey! That’s not yours.
+[protective] Hey! That’s not yours.
 
 === 0fwml0p0abngy7 ida
-[soft, protective, firm] That’s not yours to take.
+[protective] That’s not yours to take.
 
 === 02tyqcc1mhzzhi ida
-[soft, firm but polite] That stays here, please.
+[firm] That stays here, please.
 
 === 00lpy400ndqsx0 ida
-[soft, firm but polite] I’d leave that where it was, if I were you.
+[firm] I’d leave that where it was, if I were you.
 
 === 10n3hye036p7ms ida
-[soft, easygoing, friendly] Bring it back when you’re done.
+[friendly] Bring it back when you’re done.
 
 === 16o0tj40m2cpic ida
-[soft, easygoing, friendly] Mind you bring that back.
+[friendly] Mind you bring that back.
 
 === 18zl50m06w3w82 ida
-[soft, amused, chuckling] Cheeky.
+[chuckling] Cheeky.
 
 === 01m6axd0wmwbsp ida
-[soft, distracted, turning to look] Hm? What’s that?
+[distracted] Hm? What’s that?
 
 === 009ckpo1izr69c ida
-[soft, distracted, turning to look] Oh! Now that is something.
+[distracted] Oh! Now that is something.
 
 === 0a7aob50a9mlad ida
-[soft, drawn in, chatty] Is that so?
+[chatty] Is that so?
 
 === 0cozfol169wekn ida
-[soft, drawn in, chatty] Oh, don’t get me started.
+[chatty] Oh, don’t get me started.
 
 === 0e02kt70l8621h ida
-[soft, laughing] Oh, stop it.
+[laughing] Oh, stop it.
 
 === 1o0uuhk1ji82ye ida
-[soft, laughing] Ha! That’s a good one.
+[laughing] Ha! That’s a good one.
 
 === 1mfhjdv0m2z7j9 ida
-[soft, flattered, pleased] Flattery will get you everywhere.
+[flattered] Flattery will get you everywhere.
 
 === 1tqib6a1luiwm6 ida
-[soft, dry, unimpressed] I’m not that easily distracted.
+[dry] I’m not that easily distracted.
 
 === 0cj9gj51bqkjyd ida
-[soft, dry, unimpressed] Nice try.
+[dry] Nice try.
 
 === 1o7jdmx0luzi97 ida
-[soft, generous, warm] Go on, it’s yours.
+[warm] Go on, it’s yours.
 
 === 1o0x7211fu8ow7 ida
-[soft, generous, warm] Of course. Take it.
+[warm] Of course. Take it.
 
 === 05hsq3q123si16 ida
-[soft, polite but firm refusal] I’m afraid not.
+[firm] I’m afraid not.
 
 === 0qpeyar1ocfy5p ida
-[soft, polite but firm refusal] Not a chance.
+[firm] Not a chance.
 
 === 14189f80xf0sa8 ida
-[soft, apologetic] It’s not mine to give.
+[apologetic] It’s not mine to give.
 
 === 065kj5h17hcouj ida
-[soft, indifferent, shrugging] It’s nothing to do with me.
+[shrugging] It’s nothing to do with me.
 
 === 024va7q1m5j7to ida
-[soft, adamant, emotional] I couldn’t part with that.
+[adamant] I couldn’t part with that.
 
 === 04lt67y1fmvsge ida
-[soft, pleased, decisive] You’ve got yourself a deal.
+[pleased] You’ve got yourself a deal.
 
 === 0qcverf19nvlnb ida
-[soft, pleased, decisive] Deal.
+[pleased] Deal.
 
 === 0nkmiqe1vwpst2 ida
-[soft, flat refusal] No deal.
+[flat] No deal.
 
 === 0iyxs940hrgrjq ida
-[soft, flat refusal] I don’t think so.
+[flat] I don’t think so.
 
 === 045yc1j11kfmg5 ida
-[soft, generous, waving it away] Keep yours. Take it, it’s free.
+[generous] Keep yours. Take it, it’s free.
 
 === 0y1xr7h0qwyboh ida
-[soft, bargaining, unconvinced] You’ll have to do better than that.
+[bargaining] You’ll have to do better than that.
 
 === 1bacmrg07q5zl2 ida
-[soft, bargaining, unconvinced] I’ll need something more than that.
+[bargaining] I’ll need something more than that.
 
 === 1jwxi6514cvi3t ida
-[soft, honest, refusing kindly] I couldn’t accept that.
+[kindly] I couldn’t accept that.
 
 === 0icas0q0pmbche ida
-[soft, apologetic, unsure] I couldn’t tell you.
+[unsure] I couldn’t tell you.
 
 === 13ojuuh1ymsb65 ida
-[soft, casual] Nobody’s, as far as I know.
+[casual] Nobody’s, as far as I know.
 
 === 11wnv150k97rl1 ida
-[soft, matter-of-fact] That’s mine, as it happens.
+[matter-of-fact] That’s mine, as it happens.
 
 === 08785o60melr2m ida
-[soft, suspicious] Why do you want to know?
-
-=== 10e5opu0b3gatk ida
-[soft, matter-of-fact, helpful] That’s Clementine’s.
-
-=== 08t46z31oevoo3 ida
-[soft, matter-of-fact, helpful] That’s Beatrix’s.
-
-=== 1rju99q08ul8s6 ida
-[soft, matter-of-fact, helpful] That’s Margit’s.
-
-=== 0nwpxwl1apg13b ida
-[soft, matter-of-fact, helpful] That’s Ansel’s.
-
-=== 0avvjt5102fwah ida
-[soft, matter-of-fact, helpful] That’s Odile’s.
-
-=== 0fpu3wd0v3sc49 ida
-[soft, matter-of-fact, helpful] That’s Nell’s.
-
-=== 0poajyr1k85jnr ida
-[soft, matter-of-fact, helpful] That’s Pell’s.
-
-=== 0kidrfe0yhl9jq ida
-[soft, matter-of-fact, helpful] That’s Silas’s.
-
-=== 0qcgt130nb0y0b ida
-[soft, matter-of-fact, helpful] That’s Jonas’s.
-
-=== 11jespc08druha ida
-[soft, matter-of-fact, helpful] That’s Bram’s.
-
-=== 1ja9q761nl3ixy ida
-[soft, matter-of-fact, helpful] That’s Lark’s.
-
-=== 1agz9fv056jssz ida
-[soft, matter-of-fact, helpful] That’s Fitz’s.
-
-=== 1cfds34020gfpu ida
-[soft, matter-of-fact, helpful] That’s Otto’s.
+[suspicious] Why do you want to know?
 
 === 0y989kd1xlgmm9 margit
-[clipped, kindly, offering to help] Need a hand with that?
+[kindly] Need a hand with that?
 
 === 0j6a8eb04oi3mj margit
-[clipped, kindly, offering to help] Oh boy, need any help with that?
+[kindly] Oh boy, need any help with that?
 
 === 0l8o3fo1mdzxna margit
-[clipped, a little anxious, warning] Mind you don’t drop that.
+[anxious] Mind you don’t drop that.
 
 === 1c1mvqv0bixwxr margit
-[clipped, admiring, fond] Now that’s a fine thing.
+[admiring] Now that’s a fine thing.
 
 === 1hvcp700vc3ve0 margit
-[clipped, indignant, sharp] Hey, that’s mine!
+[indignant] Hey, that’s mine!
 
 === 1907kai19rwjkc margit
-[clipped, indignant, sharp] I’ll have that back, thank you.
+[indignant] I’ll have that back, thank you.
 
 === 1pab3df0vr7q87 margit
-[clipped, protective, firm] That’s not yours to take.
+[protective] That’s not yours to take.
 
 === 11g1z2o1hg2jpu margit
-[clipped, protective, firm] Hey! That’s not yours.
+[protective] Hey! That’s not yours.
 
 === 1fk6os216oovvy margit
-[clipped, firm but polite] That stays here, please.
+[firm] That stays here, please.
 
 === 0xegyeu0kauxv0 margit
-[clipped, firm but polite] I’d leave that where it was, if I were you.
+[firm] I’d leave that where it was, if I were you.
 
 === 1bm3vyp0e1s4kx margit
-[clipped, easygoing, friendly] Go on, you can borrow it.
+[friendly] Go on, you can borrow it.
 
 === 0np2p060qd63ak margit
-[clipped, easygoing, friendly] Mind you bring that back.
+[friendly] Mind you bring that back.
 
 === 01hy9bs0ihcvsa margit
-[clipped, amused, chuckling] Cheeky.
+[chuckling] Cheeky.
 
 === 0lpywji0ko1bn4 margit
-[clipped, distracted, turning to look] Well, would you look at that.
+[distracted] Well, would you look at that.
 
 === 17syypv1xpoipd margit
-[clipped, distracted, turning to look] Hm? What’s that?
+[distracted] Hm? What’s that?
 
 === 0rj7ten1ej90i7 margit
-[clipped, drawn in, chatty] Oh, don’t get me started.
+[chatty] Oh, don’t get me started.
 
 === 1x69g0711fas0d margit
-[clipped, drawn in, chatty] Is that so?
+[chatty] Is that so?
 
 === 1c4jz3q1ulo54u margit
-[clipped, laughing] Ha! That’s a good one.
+[laughing] Ha! That’s a good one.
 
 === 0cv71px0quyh99 margit
-[clipped, laughing] Oh, stop it.
+[laughing] Oh, stop it.
 
 === 0998n2s07d6r9s margit
-[clipped, flattered, pleased] Oh, go on with you.
+[flattered] Oh, go on with you.
 
 === 007190s0mf5ml2 margit
-[clipped, dry, unimpressed] I’m not that easily distracted.
+[dry] I’m not that easily distracted.
 
 === 1c24t3j17m83d9 margit
-[clipped, dry, unimpressed] Nice try.
+[dry] Nice try.
 
 === 1ta9mfj0eb85xh margit
-[clipped, generous, warm] I suppose so. Go on, then.
+[warm] I suppose so. Go on, then.
 
 === 0vfa0av0oazz8j margit
-[clipped, generous, warm] Go on, it’s yours.
+[warm] Go on, it’s yours.
 
 === 1tgyejy1p9gb2a margit
-[clipped, polite but firm refusal] No. I’d rather keep that.
+[firm] No. I’d rather keep that.
 
 === 0zst4jl1o12kkl margit
-[clipped, polite but firm refusal] Not a chance.
+[firm] Not a chance.
 
 === 0h4p4640iw1qyq margit
-[clipped, apologetic] That’s not mine to give away.
+[apologetic] That’s not mine to give away.
 
 === 0lemywh1yss89h margit
-[clipped, indifferent, shrugging] Help yourself, I suppose.
+[shrugging] Help yourself, I suppose.
 
 === 1bv9yh90e8rff9 margit
-[clipped, adamant, emotional] I’d never part with that. Never.
+[adamant] I’d never part with that. Never.
 
 === 0ogqe1p1hn2ov3 margit
-[clipped, pleased, decisive] Deal.
+[pleased] Deal.
 
 === 0h0zum006vyc3q margit
-[clipped, pleased, decisive] You’ve got yourself a deal.
+[pleased] You’ve got yourself a deal.
 
 === 1i6ml5u1yxer26 margit
-[clipped, flat refusal] I don’t think so.
+[flat] I don’t think so.
 
 === 0pode9o0dz0ise margit
-[clipped, flat refusal] No deal.
+[flat] No deal.
 
 === 1jo5yz61kgb0mg margit
-[clipped, generous, waving it away] No need. Just take it.
+[generous] No need. Just take it.
 
 === 1t8gi920amjbse margit
-[clipped, bargaining, unconvinced] I’ll need something more than that.
+[bargaining] I’ll need something more than that.
 
 === 05x7y2r1pbpvhl margit
-[clipped, bargaining, unconvinced] You’ll have to do better than that.
+[bargaining] You’ll have to do better than that.
 
 === 1vjubzx05e30b3 margit
-[clipped, honest, refusing kindly] I couldn’t take that from you.
+[kindly] I couldn’t take that from you.
 
 === 116z79k1ltlbei margit
-[clipped, apologetic, unsure] I couldn’t tell you.
+[unsure] I couldn’t tell you.
 
 === 0o268c707cqow5 margit
-[clipped, casual] Nobody’s, as far as I know.
+[casual] Nobody’s, as far as I know.
 
 === 1ooj5zj01c5lrh margit
-[clipped, matter-of-fact] That’s mine, as it happens.
+[matter-of-fact] That’s mine, as it happens.
 
 === 0l7iti40f58nye margit
-[clipped, suspicious] Why do you want to know?
-
-=== 1ten3fw1mk75j4 margit
-[clipped, matter-of-fact, helpful] That’s Clementine’s.
-
-=== 0a0bpmx0onblpn margit
-[clipped, matter-of-fact, helpful] That’s Beatrix’s.
-
-=== 18dhcec00t5o2e margit
-[clipped, matter-of-fact, helpful] That’s Ida’s.
-
-=== 0cw9xon1591v9r margit
-[clipped, matter-of-fact, helpful] That’s Ansel’s.
-
-=== 1pubgsn17uctv5 margit
-[clipped, matter-of-fact, helpful] That’s Odile’s.
-
-=== 05hkq0f1ck6ogh margit
-[clipped, matter-of-fact, helpful] That’s Nell’s.
-
-=== 1awg9vl1nnkdlb margit
-[clipped, matter-of-fact, helpful] That’s Pell’s.
-
-=== 1ob3xp813oa466 margit
-[clipped, matter-of-fact, helpful] That’s Silas’s.
-
-=== 0dfhsb51wlb6sj margit
-[clipped, matter-of-fact, helpful] That’s Jonas’s.
-
-=== 0t9xlae0cefw1y margit
-[clipped, matter-of-fact, helpful] That’s Bram’s.
-
-=== 09lzrhk05f4lny margit
-[clipped, matter-of-fact, helpful] That’s Lark’s.
-
-=== 1b95rgx1xay1ln margit
-[clipped, matter-of-fact, helpful] That’s Fitz’s.
-
-=== 1vk63ou0j67ziy margit
-[clipped, matter-of-fact, helpful] That’s Otto’s.
+[suspicious] Why do you want to know?
 
 === 1x7pvsk0l250oe odile
-[precise, kindly, offering to help] Need a hand with that?
+[kindly] Need a hand with that?
 
 === 107736y0hsuvhw odile
-[precise, kindly, offering to help] Oh boy, need any help with that?
+[kindly] Oh boy, need any help with that?
 
 === 0uuiecp1yaqfm7 odile
-[precise, a little anxious, warning] Easy, now. That’s not cheap.
+[anxious] Easy, now. That’s not cheap.
 
 === 0aqw8iv07kjhl3 odile
-[precise, admiring, fond] Oh, I’ve always liked that one.
+[admiring] Oh, I’ve always liked that one.
 
 === 0bcqnnd1y4v2yr odile
-[precise, indignant, sharp] I’ll have that back, thank you.
+[indignant] I’ll have that back, thank you.
 
 === 0xxs6lr184ufpn odile
-[precise, indignant, sharp] Excuse me. That’s mine.
+[indignant] Excuse me. That’s mine.
 
 === 1g2f54l1410nd7 odile
-[precise, protective, firm] Leave that be, please.
+[protective] Leave that be, please.
 
 === 010l4lh0yq7csd odile
-[precise, protective, firm] Hey! That’s not yours.
+[protective] Hey! That’s not yours.
 
 === 0b4jv451vqsgir odile
-[precise, firm but polite] I’d leave that where it was, if I were you.
+[firm] I’d leave that where it was, if I were you.
 
 === 06gr9dr1ywjq2p odile
-[precise, firm but polite] That stays here, please.
+[firm] That stays here, please.
 
 === 0c0487l19mz1gj odile
-[precise, easygoing, friendly] Mind you bring that back.
+[friendly] Mind you bring that back.
 
 === 1b7gfsu0y3ioce odile
-[precise, easygoing, friendly] Go on, you can borrow it.
+[friendly] Go on, you can borrow it.
 
 === 0yfhid60uqlcc2 odile
-[precise, amused, chuckling] Ha! Bold as brass.
+[chuckling] Ha! Bold as brass.
 
 === 14ipol7033xa53 odile
-[precise, distracted, turning to look] Oh! Now that is something.
+[distracted] Oh! Now that is something.
 
 === 1fn2gwl0zu903j odile
-[precise, distracted, turning to look] Well, would you look at that.
+[distracted] Well, would you look at that.
 
 === 12195i21v1alf8 odile
-[precise, drawn in, chatty] Now that’s a subject.
+[chatty] Now that’s a subject.
 
 === 1t4sdy4047unb6 odile
-[precise, drawn in, chatty] Is that so?
+[chatty] Is that so?
 
 === 0d7zfbn1889vbl odile
-[precise, laughing] Ha! That’s a good one.
+[laughing] Ha! That’s a good one.
 
 === 08f2oag1qsglwy odile
-[precise, laughing] Oh, stop it.
+[laughing] Oh, stop it.
 
 === 03ouni70h7xdun odile
-[precise, flattered, pleased] Oh, go on with you.
+[flattered] Oh, go on with you.
 
 === 0zl23ks0cyn3k2 odile
-[precise, dry, unimpressed] Nice try.
+[dry] Nice try.
 
 === 0evzm5f143tgwp odile
-[precise, dry, unimpressed] I’m not that easily distracted.
+[dry] I’m not that easily distracted.
 
 === 06fthnm0vp2fws odile
-[precise, generous, warm] Go on, it’s yours.
+[warm] Go on, it’s yours.
 
 === 10a7wds0r2rni8 odile
-[precise, generous, warm] Of course. Take it.
+[warm] Of course. Take it.
 
 === 0qtoj8y0e2oj6y odile
-[precise, polite but firm refusal] Not a chance.
+[firm] Not a chance.
 
 === 1wbw0pr0yynhu5 odile
-[precise, polite but firm refusal] I’m afraid not.
+[firm] I’m afraid not.
 
 === 0co6e0n10yo9cd odile
-[precise, apologetic] That’s not mine to give away.
+[apologetic] That’s not mine to give away.
 
 === 1cxtjee144azve odile
-[precise, indifferent, shrugging] Help yourself, I suppose.
+[shrugging] Help yourself, I suppose.
 
 === 1bq2gu103q0wfv odile
-[precise, adamant, emotional] I couldn’t part with that.
+[adamant] I couldn’t part with that.
 
 === 1fs9i4a1mqlh5c odile
-[precise, pleased, decisive] Deal.
+[pleased] Deal.
 
 === 097bkx702a4lu1 odile
-[precise, pleased, decisive] You’ve got yourself a deal.
+[pleased] You’ve got yourself a deal.
 
 === 1j03v3t19sc10x odile
-[precise, flat refusal] No deal.
+[flat] No deal.
 
 === 19f3g151nnjyi9 odile
-[precise, flat refusal] I don’t think so.
+[flat] I don’t think so.
 
 === 1n0xhmn0z6jih3 odile
-[precise, generous, waving it away] No need. Just take it.
+[generous] No need. Just take it.
 
 === 0b2vdhl1gqb4rl odile
-[precise, bargaining, unconvinced] I’ll need something more than that.
+[bargaining] I’ll need something more than that.
 
 === 0vnpjyg034pleu odile
-[precise, bargaining, unconvinced] You’ll have to do better than that.
+[bargaining] You’ll have to do better than that.
 
 === 03kliok0krqcha odile
-[precise, honest, refusing kindly] I couldn’t accept that.
+[kindly] I couldn’t accept that.
 
 === 0c8v8im0ooevjw odile
-[precise, apologetic, unsure] No idea, I’m afraid.
+[unsure] No idea, I’m afraid.
 
 === 0hdbq901i2p4cq odile
-[precise, casual] Nobody’s, as far as I know.
+[casual] Nobody’s, as far as I know.
 
 === 16pwhu007zmv1e odile
-[precise, matter-of-fact] That’s mine, as it happens.
+[matter-of-fact] That’s mine, as it happens.
 
 === 0ubkk7h0ej5o89 odile
-[precise, suspicious] Why do you want to know?
-
-=== 19e0uo50ifqv8v odile
-[precise, matter-of-fact, helpful] That’s Clementine’s.
-
-=== 0svkxqm09lia04 odile
-[precise, matter-of-fact, helpful] That’s Beatrix’s.
-
-=== 1kt1qbn01yoeop odile
-[precise, matter-of-fact, helpful] That’s Ida’s.
-
-=== 189im6l0iwnt1t odile
-[precise, matter-of-fact, helpful] That’s Margit’s.
-
-=== 14r0wsk1bqfjk0 odile
-[precise, matter-of-fact, helpful] That’s Ansel’s.
-
-=== 1p1qzoe16pusla odile
-[precise, matter-of-fact, helpful] That’s Nell’s.
-
-=== 05yrml80yz5g9s odile
-[precise, matter-of-fact, helpful] That’s Pell’s.
-
-=== 0n9njir0w8p80h odile
-[precise, matter-of-fact, helpful] That’s Silas’s.
-
-=== 1ifaqle10cywfg odile
-[precise, matter-of-fact, helpful] That’s Jonas’s.
-
-=== 1b3lq5f1mra7vt odile
-[precise, matter-of-fact, helpful] That’s Bram’s.
-
-=== 1dpopkx1pwcsld odile
-[precise, matter-of-fact, helpful] That’s Lark’s.
-
-=== 1l3j3yo0ld6os4 odile
-[precise, matter-of-fact, helpful] That’s Fitz’s.
-
-=== 0alrv031gm229h odile
-[precise, matter-of-fact, helpful] That’s Otto’s.
+[suspicious] Why do you want to know?
 
 === 1aw3hf418seheq wren
-[bright, kindly, offering to help] Mind your back with that one.
+[kindly] Mind your back with that one.
 
 === 1a22afz1wsr4jv wren
-[bright, kindly, offering to help] Need a hand with that?
+[kindly] Need a hand with that?
 
 === 1b2wgk60fewqos wren
-[bright, a little anxious, warning] Mind you don’t drop that.
+[anxious] Mind you don’t drop that.
 
 === 1m0volh18euwj9 wren
-[bright, admiring, fond] Now that’s a fine thing.
+[admiring] Now that’s a fine thing.
 
 === 1mvamag08dvxty wren
-[bright, indignant, sharp] I’ll have that back, thank you.
+[indignant] I’ll have that back, thank you.
 
 === 14rw2wu0racbm6 wren
-[bright, indignant, sharp] Excuse me. That’s mine.
+[indignant] Excuse me. That’s mine.
 
 === 0oiglf20ney3e6 wren
-[bright, protective, firm] Leave that be, please.
+[protective] Leave that be, please.
 
 === 1e6dmke0acxzmg wren
-[bright, protective, firm] Hey! That’s not yours.
+[protective] Hey! That’s not yours.
 
 === 0hyp2bo1tve606 wren
-[bright, firm but polite] I’d leave that where it was, if I were you.
+[firm] I’d leave that where it was, if I were you.
 
 === 0uvaufc0j9tack wren
-[bright, firm but polite] That stays here, please.
+[firm] That stays here, please.
 
 === 0jkg3ga1hst4rq wren
-[bright, easygoing, friendly] Bring it back when you’re done.
+[friendly] Bring it back when you’re done.
 
 === 07tmz900nstig6 wren
-[bright, easygoing, friendly] Mind you bring that back.
+[friendly] Mind you bring that back.
 
 === 0o0f3wy17ih940 wren
-[bright, amused, chuckling] Cheeky.
+[chuckling] Cheeky.
 
 === 0jne9o505x356j wren
-[bright, distracted, turning to look] Hm? What’s that?
+[distracted] Hm? What’s that?
 
 === 09zwh800hogmnm wren
-[bright, distracted, turning to look] Oh! Now that is something.
+[distracted] Oh! Now that is something.
 
 === 0tb61xl1sr2ukl wren
-[bright, drawn in, chatty] Oh, don’t get me started.
+[chatty] Oh, don’t get me started.
 
 === 0vppwxz0r9f7ox wren
-[bright, drawn in, chatty] Now that’s a subject.
+[chatty] Now that’s a subject.
 
 === 1cppn0k1caqe2c wren
-[bright, laughing] Ha! That’s a good one.
+[laughing] Ha! That’s a good one.
 
 === 1nbejfb0ab1r4n wren
-[bright, laughing] Oh, stop it.
+[laughing] Oh, stop it.
 
 === 07p72o21h9evx6 wren
-[bright, flattered, pleased] Oh, go on with you.
+[flattered] Oh, go on with you.
 
 === 09bgbrp0i7gk93 wren
-[bright, dry, unimpressed] Nice try.
+[dry] Nice try.
 
 === 0x8cc3a1t490rg wren
-[bright, dry, unimpressed] I’m not that easily distracted.
+[dry] I’m not that easily distracted.
 
 === 1jbz2pp14l7l2h wren
-[bright, generous, warm] Go on, it’s yours.
+[warm] Go on, it’s yours.
 
 === 07s5uox1yep8b3 wren
-[bright, generous, warm] I suppose so. Go on, then.
+[warm] I suppose so. Go on, then.
 
 === 0nm86eq0c7wsso wren
-[bright, polite but firm refusal] I’m afraid not.
+[firm] I’m afraid not.
 
 === 09rnxu81ysycqw wren
-[bright, polite but firm refusal] No. I’d rather keep that.
+[firm] No. I’d rather keep that.
 
 === 18tl82w1hjrt2q wren
-[bright, apologetic] It’s not mine to give.
+[apologetic] It’s not mine to give.
 
 === 1q7732p144ug21 wren
-[bright, indifferent, shrugging] It’s nothing to do with me.
+[shrugging] It’s nothing to do with me.
 
 === 17myz2f1fibhgf wren
-[bright, adamant, emotional] I’d never part with that. Never.
+[adamant] I’d never part with that. Never.
 
 === 08128kf0jf9hhx wren
-[bright, pleased, decisive] Deal.
+[pleased] Deal.
 
 === 1htlbsi03vs764 wren
-[bright, pleased, decisive] You’ve got yourself a deal.
+[pleased] You’ve got yourself a deal.
 
 === 0e3gp9u05n1pw4 wren
-[bright, flat refusal] No deal.
+[flat] No deal.
 
 === 15rbgws0jl5g8k wren
-[bright, flat refusal] I don’t think so.
+[flat] I don’t think so.
 
 === 142fod00pr6mci wren
-[bright, generous, waving it away] No need. Just take it.
+[generous] No need. Just take it.
 
 === 0razhmo12jmoys wren
-[bright, bargaining, unconvinced] I’ll need something more than that.
+[bargaining] I’ll need something more than that.
 
 === 1nq51s901fs5yb wren
-[bright, bargaining, unconvinced] You’ll have to do better than that.
+[bargaining] You’ll have to do better than that.
 
 === 0mbsgfv16hfjid wren
-[bright, honest, refusing kindly] I couldn’t take that from you.
+[kindly] I couldn’t take that from you.
 
 === 1w8dqqm1widd80 wren
-[bright, apologetic, unsure] I couldn’t tell you.
+[unsure] I couldn’t tell you.
 
 === 11ny6fh0bymn4f wren
-[bright, casual] Nobody’s, as far as I know.
+[casual] Nobody’s, as far as I know.
 
 === 0mnl0rx1y2r4o7 wren
-[bright, matter-of-fact] That’s mine, as it happens.
+[matter-of-fact] That’s mine, as it happens.
 
 === 0d6rc9e10lk7ws wren
-[bright, suspicious] Why do you want to know?
-
-=== 1ykwk7a16zj762 wren
-[bright, matter-of-fact, helpful] That’s Clementine’s.
-
-=== 0noodez13dw941 wren
-[bright, matter-of-fact, helpful] That’s Beatrix’s.
-
-=== 0m2460e0f095ek wren
-[bright, matter-of-fact, helpful] That’s Ida’s.
-
-=== 1i2bjwq0vwi86s wren
-[bright, matter-of-fact, helpful] That’s Margit’s.
-
-=== 1xox0u11a8e5j9 wren
-[bright, matter-of-fact, helpful] That’s Ansel’s.
-
-=== 0d23cwl0pcqfcr wren
-[bright, matter-of-fact, helpful] That’s Odile’s.
-
-=== 0kw5qep17oy1az wren
-[bright, matter-of-fact, helpful] That’s Nell’s.
-
-=== 1blx81r1ipf5vp wren
-[bright, matter-of-fact, helpful] That’s Pell’s.
-
-=== 0g7g8um00fskyc wren
-[bright, matter-of-fact, helpful] That’s Silas’s.
-
-=== 0namlv71cbjo6h wren
-[bright, matter-of-fact, helpful] That’s Jonas’s.
-
-=== 07olnss0dnlmq4 wren
-[bright, matter-of-fact, helpful] That’s Bram’s.
-
-=== 10x8scu1luhbdw wren
-[bright, matter-of-fact, helpful] That’s Lark’s.
-
-=== 14gnolb0hrmf9t wren
-[bright, matter-of-fact, helpful] That’s Fitz’s.
-
-=== 0flq4ys0elj26o wren
-[bright, matter-of-fact, helpful] That’s Otto’s.
+[suspicious] Why do you want to know?
 
 === 02hlcsh1vf9j4l jonas
-[steady, kindly, offering to help] Careful, that’s heavier than it looks.
+[kindly] Careful, that’s heavier than it looks.
 
 === 0obpqby0qyh67w jonas
-[steady, kindly, offering to help] Need a hand with that?
+[kindly] Need a hand with that?
 
 === 1s81u3v1qjwc2l jonas
-[steady, a little anxious, warning] Easy, now. That’s not cheap.
+[anxious] Easy, now. That’s not cheap.
 
 === 0n4sxul1x5s5ud jonas
-[steady, admiring, fond] Oh, I’ve always liked that one.
+[admiring] Oh, I’ve always liked that one.
 
 === 1weye8l1fjc67p jonas
-[steady, indignant, sharp] Hey, that’s mine!
+[indignant] Hey, that’s mine!
 
 === 1t1jtkn0ldtqtt jonas
-[steady, indignant, sharp] I’ll have that back, thank you.
+[indignant] I’ll have that back, thank you.
 
 === 19o2gm3059k9nz jonas
-[steady, protective, firm] Hey! That’s not yours.
+[protective] Hey! That’s not yours.
 
 === 1mz6uof1d5wgd5 jonas
-[steady, protective, firm] Leave that be, please.
+[protective] Leave that be, please.
 
 === 1v2rg9f0gaadbl jonas
-[steady, firm but polite] I’d leave that where it was, if I were you.
+[firm] I’d leave that where it was, if I were you.
 
 === 0loh7a20fwazc6 jonas
-[steady, firm but polite] Put that back, would you?
+[firm] Put that back, would you?
 
 === 1dcgafg1bnb2i4 jonas
-[steady, easygoing, friendly] Go on, you can borrow it.
+[friendly] Go on, you can borrow it.
 
 === 1asiw5j0vqxppt jonas
-[steady, easygoing, friendly] Mind you bring that back.
+[friendly] Mind you bring that back.
 
 === 098s63o0n4upsw jonas
-[steady, amused, chuckling] Ha! Bold as brass.
+[chuckling] Ha! Bold as brass.
 
 === 1ifdreb0wyqtbh jonas
-[steady, distracted, turning to look] Well, would you look at that.
+[distracted] Well, would you look at that.
 
 === 1179ow01k0bki4 jonas
-[steady, distracted, turning to look] Hm? What’s that?
+[distracted] Hm? What’s that?
 
 === 1380ng41p4dig6 jonas
-[steady, drawn in, chatty] Now that’s a subject.
+[chatty] Now that’s a subject.
 
 === 1tybs4a0nyt3dc jonas
-[steady, drawn in, chatty] Is that so?
+[chatty] Is that so?
 
 === 0emtz291j6d5j7 jonas
-[steady, laughing] Ha! That’s a good one.
+[laughing] Ha! That’s a good one.
 
 === 18yq8v60ohom3k jonas
-[steady, laughing] Oh, stop it.
+[laughing] Oh, stop it.
 
 === 0sjhpis1dry980 jonas
-[steady, flattered, pleased] Flattery will get you everywhere.
+[flattered] Flattery will get you everywhere.
 
 === 147fewi1cyx9jk jonas
-[steady, dry, unimpressed] Nice try.
+[dry] Nice try.
 
 === 0jwyacl0ifddaj jonas
-[steady, dry, unimpressed] I’m not that easily distracted.
+[dry] I’m not that easily distracted.
 
 === 0rt1is813bm5tk jonas
-[steady, generous, warm] I suppose so. Go on, then.
+[warm] I suppose so. Go on, then.
 
 === 1c8o2xk05ucpzy jonas
-[steady, generous, warm] Go on, it’s yours.
+[warm] Go on, it’s yours.
 
 === 1604e4v0wxp23j jonas
-[steady, polite but firm refusal] No. I’d rather keep that.
+[firm] No. I’d rather keep that.
 
 === 0vcsgw00zsoku0 jonas
-[steady, polite but firm refusal] Not a chance.
+[firm] Not a chance.
 
 === 05kfm1d0cckait jonas
-[steady, apologetic] It’s not mine to give.
+[apologetic] It’s not mine to give.
 
 === 11zk0f21xiejz2 jonas
-[steady, indifferent, shrugging] It’s nothing to do with me.
+[shrugging] It’s nothing to do with me.
 
 === 1sutnpa0jovnvs jonas
-[steady, adamant, emotional] I’d never part with that. Never.
+[adamant] I’d never part with that. Never.
 
 === 1mjcpfw1oc1ao2 jonas
-[steady, pleased, decisive] Deal.
+[pleased] Deal.
 
 === 0zpief10jrf6mz jonas
-[steady, pleased, decisive] You’ve got yourself a deal.
+[pleased] You’ve got yourself a deal.
 
 === 06slsnn00xlwkj jonas
-[steady, flat refusal] I don’t think so.
+[flat] I don’t think so.
 
 === 1j6hwhj126wper jonas
-[steady, flat refusal] No deal.
+[flat] No deal.
 
 === 0xywuo11no1cut jonas
-[steady, generous, waving it away] No need. Just take it.
+[generous] No need. Just take it.
 
 === 1rf8q6u0v5utmc jonas
-[steady, bargaining, unconvinced] You’ll have to do better than that.
+[bargaining] You’ll have to do better than that.
 
 === 05pku831yglg6r jonas
-[steady, bargaining, unconvinced] I’ll need something more than that.
+[bargaining] I’ll need something more than that.
 
 === 1hn8f4q13zngqk jonas
-[steady, honest, refusing kindly] I couldn’t accept that.
+[kindly] I couldn’t accept that.
 
 === 0xiinsz1r1cnwn jonas
-[steady, apologetic, unsure] I couldn’t tell you.
+[unsure] I couldn’t tell you.
 
 === 16887aa02otmzc jonas
-[steady, casual] Nobody’s, as far as I know.
+[casual] Nobody’s, as far as I know.
 
 === 0rdjwse0d4x9bk jonas
-[steady, matter-of-fact] That’s mine, as it happens.
+[matter-of-fact] That’s mine, as it happens.
 
 === 0ny5vvn0oaskxn jonas
-[steady, suspicious] Why do you want to know?
-
-=== 1eabbhb0ymbn7h jonas
-[steady, matter-of-fact, helpful] That’s Clementine’s.
-
-=== 1cbhx481e9zcom jonas
-[steady, matter-of-fact, helpful] That’s Beatrix’s.
-
-=== 19uzlk50sy1m2z jonas
-[steady, matter-of-fact, helpful] That’s Ida’s.
-
-=== 1cy7yb70mte4ar jonas
-[steady, matter-of-fact, helpful] That’s Margit’s.
-
-=== 1ywyrfi1sdp98y jonas
-[steady, matter-of-fact, helpful] That’s Ansel’s.
-
-=== 16db43a0qdlsz0 jonas
-[steady, matter-of-fact, helpful] That’s Odile’s.
-
-=== 0310kqg0wwjewc jonas
-[steady, matter-of-fact, helpful] That’s Nell’s.
-
-=== 1myt382107o7ua jonas
-[steady, matter-of-fact, helpful] That’s Pell’s.
-
-=== 1qc42zp0ujrlab jonas
-[steady, matter-of-fact, helpful] That’s Silas’s.
-
-=== 0wzsza9017m7ln jonas
-[steady, matter-of-fact, helpful] That’s Bram’s.
-
-=== 175g9dz0jmvrkj jonas
-[steady, matter-of-fact, helpful] That’s Lark’s.
-
-=== 1f5zegm0c5v4h2 jonas
-[steady, matter-of-fact, helpful] That’s Fitz’s.
-
-=== 1i703k11qvu0rr jonas
-[steady, matter-of-fact, helpful] That’s Otto’s.
+[suspicious] Why do you want to know?
 
 === 0sclpsr0s17j5l bram
-[jovial, kindly, offering to help] Need a hand with that?
+[kindly] Need a hand with that?
 
 === 0wn2sr81lf0iog bram
-[jovial, kindly, offering to help] Careful, that’s heavier than it looks.
+[kindly] Careful, that’s heavier than it looks.
 
 === 1d8g8x203yjbo8 bram
-[jovial, a little anxious, warning] Easy, now. That’s not cheap.
+[anxious] Easy, now. That’s not cheap.
 
 === 17i6ord1mib6pz bram
-[jovial, admiring, fond] Now that’s a fine thing.
+[admiring] Now that’s a fine thing.
 
 === 1ggf68a09b5vwc bram
-[jovial, indignant, sharp] Excuse me. That’s mine.
+[indignant] Excuse me. That’s mine.
 
 === 1w9m11a1mdjftc bram
-[jovial, indignant, sharp] Hey, that’s mine!
+[indignant] Hey, that’s mine!
 
 === 085hmvm1xq5esc bram
-[jovial, protective, firm] Leave that be, please.
+[protective] Leave that be, please.
 
 === 03kintl0hzif5r bram
-[jovial, protective, firm] That’s not yours to take.
+[protective] That’s not yours to take.
 
 === 1hfef150ee45j7 bram
-[jovial, firm but polite] Put that back, would you?
+[firm] Put that back, would you?
 
 === 05u5zq81shmhuc bram
-[jovial, firm but polite] I’d leave that where it was, if I were you.
+[firm] I’d leave that where it was, if I were you.
 
 === 0l700ts0mt4wic bram
-[jovial, easygoing, friendly] Mind you bring that back.
+[friendly] Mind you bring that back.
 
 === 1irgp1y1ws53f8 bram
-[jovial, easygoing, friendly] Bring it back when you’re done.
+[friendly] Bring it back when you’re done.
 
 === 1qyv6s61qamdea bram
-[jovial, amused, chuckling] Cheeky.
+[chuckling] Cheeky.
 
 === 0ycln9o1izh8sg bram
-[jovial, distracted, turning to look] Oh! Now that is something.
+[distracted] Oh! Now that is something.
 
 === 07xbrr50c6hdqh bram
-[jovial, distracted, turning to look] Hm? What’s that?
+[distracted] Hm? What’s that?
 
 === 1ynig8x0uouyt1 bram
-[jovial, drawn in, chatty] Is that so?
+[chatty] Is that so?
 
 === 0mn3jkl06zxdrr bram
-[jovial, drawn in, chatty] Oh, don’t get me started.
+[chatty] Oh, don’t get me started.
 
 === 11bbi170lt10md bram
-[jovial, laughing] Oh, stop it.
+[laughing] Oh, stop it.
 
 === 1nxfog80p0mi9y bram
-[jovial, laughing] Ha! That’s a good one.
+[laughing] Ha! That’s a good one.
 
 === 0mjlb9i1ezbcvc bram
-[jovial, flattered, pleased] Oh, go on with you.
+[flattered] Oh, go on with you.
 
 === 17mbrhe0zirdm6 bram
-[jovial, dry, unimpressed] I’m not that easily distracted.
+[dry] I’m not that easily distracted.
 
 === 1s2dxlt1xwjfn9 bram
-[jovial, dry, unimpressed] Nice try.
+[dry] Nice try.
 
 === 1oo2bfd04j6b2z bram
-[jovial, generous, warm] Go on, it’s yours.
+[warm] Go on, it’s yours.
 
 === 1k1q9zp0jh8xa5 bram
-[jovial, generous, warm] I suppose so. Go on, then.
+[warm] I suppose so. Go on, then.
 
 === 0dsokec060aqka bram
-[jovial, polite but firm refusal] No. I’d rather keep that.
+[firm] No. I’d rather keep that.
 
 === 047v36e1x8pny2 bram
-[jovial, polite but firm refusal] I’m afraid not.
+[firm] I’m afraid not.
 
 === 14b2e2y0mtfc3e bram
-[jovial, apologetic] That’s not mine to give away.
+[apologetic] That’s not mine to give away.
 
 === 1dy3lt11ghse0r bram
-[jovial, indifferent, shrugging] It’s nothing to do with me.
+[shrugging] It’s nothing to do with me.
 
 === 0qjor6u1ro2h7w bram
-[jovial, adamant, emotional] I couldn’t part with that.
+[adamant] I couldn’t part with that.
 
 === 05ayj0r0gsvfaf bram
-[jovial, pleased, decisive] Deal.
+[pleased] Deal.
 
 === 0a78gmm1vhiqv2 bram
-[jovial, pleased, decisive] You’ve got yourself a deal.
+[pleased] You’ve got yourself a deal.
 
 === 0ad2wli1k79jc6 bram
-[jovial, flat refusal] No deal.
+[flat] No deal.
 
 === 1299l94121olfq bram
-[jovial, flat refusal] I don’t think so.
+[flat] I don’t think so.
 
 === 1ijtiuf0edbbdh bram
-[jovial, generous, waving it away] Keep yours. Take it, it’s free.
+[generous] Keep yours. Take it, it’s free.
 
 === 0u4s1nx0ueuq1d bram
-[jovial, bargaining, unconvinced] You’ll have to do better than that.
+[bargaining] You’ll have to do better than that.
 
 === 1v5aucs0z0sk5y bram
-[jovial, bargaining, unconvinced] I’ll need something more than that.
+[bargaining] I’ll need something more than that.
 
 === 0t6e7590nawom1 bram
-[jovial, honest, refusing kindly] I couldn’t accept that.
+[kindly] I couldn’t accept that.
 
 === 1dbt7gd0kfutm3 bram
-[jovial, apologetic, unsure] No idea, I’m afraid.
+[unsure] No idea, I’m afraid.
 
 === 1xns2vt0n68np9 bram
-[jovial, casual] Nobody’s, as far as I know.
+[casual] Nobody’s, as far as I know.
 
 === 0xmqw5l1bijw2d bram
-[jovial, matter-of-fact] That’s mine, as it happens.
+[matter-of-fact] That’s mine, as it happens.
 
 === 0vfdmo60c48zni bram
-[jovial, suspicious] Why do you want to know?
-
-=== 0lx162a1mw6apk bram
-[jovial, matter-of-fact, helpful] That’s Clementine’s.
-
-=== 0oi7su71ytiz0z bram
-[jovial, matter-of-fact, helpful] That’s Beatrix’s.
-
-=== 0hg7w7u0jmqjse bram
-[jovial, matter-of-fact, helpful] That’s Ida’s.
-
-=== 1hnj4gu1ics1dy bram
-[jovial, matter-of-fact, helpful] That’s Margit’s.
-
-=== 1hp5vbp1af60c7 bram
-[jovial, matter-of-fact, helpful] That’s Ansel’s.
-
-=== 1pe1gwp123z0w9 bram
-[jovial, matter-of-fact, helpful] That’s Odile’s.
-
-=== 0l4ml9p13s9pgp bram
-[jovial, matter-of-fact, helpful] That’s Nell’s.
-
-=== 0lal7xf1pul5tj bram
-[jovial, matter-of-fact, helpful] That’s Pell’s.
-
-=== 0sg6rxm03kp7vq bram
-[jovial, matter-of-fact, helpful] That’s Silas’s.
-
-=== 03c2zxj0utq1cr bram
-[jovial, matter-of-fact, helpful] That’s Jonas’s.
-
-=== 10447xu0l70x06 bram
-[jovial, matter-of-fact, helpful] That’s Lark’s.
-
-=== 1e05h2z0egxwtf bram
-[jovial, matter-of-fact, helpful] That’s Fitz’s.
-
-=== 06ee38g0uhbtya bram
-[jovial, matter-of-fact, helpful] That’s Otto’s.
+[suspicious] Why do you want to know?
 
 === 0n11iwa13mxh5u maud
-[old, kindly, offering to help] Oh boy, need any help with that?
+[kindly] Oh boy, need any help with that?
 
 === 0ijthsd1c8fagh maud
-[old, kindly, offering to help] Mind your back with that one.
+[kindly] Mind your back with that one.
 
 === 0swuhhv1jlw1e7 maud
-[old, a little anxious, warning] Mind you don’t drop that.
+[anxious] Mind you don’t drop that.
 
 === 1rq8pqe05cimrq maud
-[old, admiring, fond] Now that’s a fine thing.
+[admiring] Now that’s a fine thing.
 
 === 04kn0d31y0j1dd maud
-[old, indignant, sharp] Hey, that’s mine!
+[indignant] Hey, that’s mine!
 
 === 1j7ilvd05xvaad maud
-[old, indignant, sharp] I’ll have that back, thank you.
+[indignant] I’ll have that back, thank you.
 
 === 011ew051ga30rv maud
-[old, protective, firm] Hey! That’s not yours.
+[protective] Hey! That’s not yours.
 
 === 156ujsl1woq0il maud
-[old, protective, firm] Leave that be, please.
+[protective] Leave that be, please.
 
 === 0tx6kw509al511 maud
-[old, firm but polite] I’d leave that where it was, if I were you.
+[firm] I’d leave that where it was, if I were you.
 
 === 0mcdhz313mbml3 maud
-[old, firm but polite] That stays here, please.
+[firm] That stays here, please.
 
 === 1plucn71p5xtbp maud
-[old, easygoing, friendly] Bring it back when you’re done.
+[friendly] Bring it back when you’re done.
 
 === 0i5xh8x0nvyiet maud
-[old, easygoing, friendly] Mind you bring that back.
+[friendly] Mind you bring that back.
 
 === 0d6e8q70rkxkdv maud
-[old, amused, chuckling] Cheeky.
+[chuckling] Cheeky.
 
 === 11i7xdn12qkedd maud
-[old, distracted, turning to look] Oh! Now that is something.
+[distracted] Oh! Now that is something.
 
 === 0ri2wpq1b9tars maud
-[old, distracted, turning to look] Hm? What’s that?
+[distracted] Hm? What’s that?
 
 === 101hd0a1iqp42q maud
-[old, drawn in, chatty] Now that’s a subject.
+[chatty] Now that’s a subject.
 
 === 0ourau407nh40k maud
-[old, drawn in, chatty] Is that so?
+[chatty] Is that so?
 
 === 167peuw1dqfvz8 maud
-[old, laughing] Oh, stop it.
+[laughing] Oh, stop it.
 
 === 1q5840j05nbxjb maud
-[old, laughing] Ha! That’s a good one.
+[laughing] Ha! That’s a good one.
 
 === 0p3egd21wnz8fo maud
-[old, flattered, pleased] Flattery will get you everywhere.
+[flattered] Flattery will get you everywhere.
 
 === 0rx5ggs0fzlxlg maud
-[old, dry, unimpressed] Nice try.
+[dry] Nice try.
 
 === 1mqrkdf156qxjj maud
-[old, dry, unimpressed] I’m not that easily distracted.
+[dry] I’m not that easily distracted.
 
 === 0mr3xbi0xnp4n0 maud
-[old, generous, warm] I suppose so. Go on, then.
+[warm] I suppose so. Go on, then.
 
 === 0j4rj5c1hjyswm maud
-[old, generous, warm] Of course. Take it.
+[warm] Of course. Take it.
 
 === 149k3a705yagm3 maud
-[old, polite but firm refusal] I’m afraid not.
+[firm] I’m afraid not.
 
 === 1dyhust16krg2j maud
-[old, polite but firm refusal] No. I’d rather keep that.
+[firm] No. I’d rather keep that.
 
 === 0sehf1z0vxa7vf maud
-[old, apologetic] That’s not mine to give away.
+[apologetic] That’s not mine to give away.
 
 === 1j3msfq1r48498 maud
-[old, indifferent, shrugging] Help yourself, I suppose.
+[shrugging] Help yourself, I suppose.
 
 === 18pkpmh0ax190t maud
-[old, adamant, emotional] I couldn’t part with that.
+[adamant] I couldn’t part with that.
 
 === 1hwtcq30tj649r maud
-[old, pleased, decisive] You’ve got yourself a deal.
+[pleased] You’ve got yourself a deal.
 
 === 13u9ud6182iz5y maud
-[old, pleased, decisive] Deal.
+[pleased] Deal.
 
 === 1m393vt0n3saxz maud
-[old, flat refusal] I don’t think so.
+[flat] I don’t think so.
 
 === 10nitdl1hy3a07 maud
-[old, flat refusal] No deal.
+[flat] No deal.
 
 === 1c5cwan0fa4ykx maud
-[old, generous, waving it away] No need. Just take it.
+[generous] No need. Just take it.
 
 === 1tn16vd1r6iirb maud
-[old, bargaining, unconvinced] I’ll need something more than that.
+[bargaining] I’ll need something more than that.
 
 === 0glyl3c0f11q28 maud
-[old, bargaining, unconvinced] You’ll have to do better than that.
+[bargaining] You’ll have to do better than that.
 
 === 1edbex008q42uu maud
-[old, honest, refusing kindly] I couldn’t take that from you.
+[kindly] I couldn’t take that from you.
 
 === 1ko79pa1n59ega maud
-[old, apologetic, unsure] No idea, I’m afraid.
+[unsure] No idea, I’m afraid.
 
 === 1vzet9g0m5soyk maud
-[old, casual] Nobody’s, as far as I know.
+[casual] Nobody’s, as far as I know.
 
 === 0zq1tu00tte4dw maud
-[old, matter-of-fact] That’s mine, as it happens.
+[matter-of-fact] That’s mine, as it happens.
 
 === 1a76sst0h00vr3 maud
-[old, suspicious] Why do you want to know?
-
-=== 1aejvph09dgxrt maud
-[old, matter-of-fact, helpful] That’s Clementine’s.
-
-=== 15jqlla1f73naq maud
-[old, matter-of-fact, helpful] That’s Beatrix’s.
-
-=== 12dylxf0px7pvz maud
-[old, matter-of-fact, helpful] That’s Ida’s.
-
-=== 1f5py3106wcglj maud
-[old, matter-of-fact, helpful] That’s Margit’s.
-
-=== 0coozd00w5oxqu maud
-[old, matter-of-fact, helpful] That’s Ansel’s.
-
-=== 0l07iso1xm20tk maud
-[old, matter-of-fact, helpful] That’s Odile’s.
-
-=== 1cgccv20j0dl9k maud
-[old, matter-of-fact, helpful] That’s Nell’s.
-
-=== 1seh1r00hl7q0m maud
-[old, matter-of-fact, helpful] That’s Pell’s.
-
-=== 1u8fo2b0jr8taf maud
-[old, matter-of-fact, helpful] That’s Silas’s.
-
-=== 0qcyt5u1ed51ve maud
-[old, matter-of-fact, helpful] That’s Jonas’s.
-
-=== 0bfd8df0g459dr maud
-[old, matter-of-fact, helpful] That’s Bram’s.
-
-=== 0e1g7sx1btnqxj maud
-[old, matter-of-fact, helpful] That’s Lark’s.
-
-=== 1xdkt741sfjfhe maud
-[old, matter-of-fact, helpful] That’s Fitz’s.
-
-=== 0mvtk8j1cp1yjn maud
-[old, matter-of-fact, helpful] That’s Otto’s.
+[suspicious] Why do you want to know?
 
 === 18fnr0m09xdjhm pell
-[quick, kindly, offering to help] Oh boy, need any help with that?
+[kindly] Oh boy, need any help with that?
 
 === 1569lxt0ltw2yh pell
-[quick, kindly, offering to help] Mind your back with that one.
+[kindly] Mind your back with that one.
 
 === 07c5l2d1v7q6c1 pell
-[quick, a little anxious, warning] Easy, now. That’s not cheap.
+[anxious] Easy, now. That’s not cheap.
 
 === 0wcswvf1kjat95 pell
-[quick, admiring, fond] Oh, I’ve always liked that one.
+[admiring] Oh, I’ve always liked that one.
 
 === 0iglr9n012gyux pell
-[quick, indignant, sharp] Hey, that’s mine!
+[indignant] Hey, that’s mine!
 
 === 0u18cp11yr1l3x pell
-[quick, indignant, sharp] I’ll have that back, thank you.
+[indignant] I’ll have that back, thank you.
 
 === 1tnlp010qn2ueb pell
-[quick, protective, firm] Hey! That’s not yours.
+[protective] Hey! That’s not yours.
 
 === 1tiu84k1lx38wm pell
-[quick, protective, firm] That’s not yours to take.
+[protective] That’s not yours to take.
 
 === 0xgabm90medw59 pell
-[quick, firm but polite] I’d leave that where it was, if I were you.
+[firm] I’d leave that where it was, if I were you.
 
 === 0bjzfuk16rp94a pell
-[quick, firm but polite] Put that back, would you?
+[firm] Put that back, would you?
 
 === 1phqcg21p4lops pell
-[quick, easygoing, friendly] Go on, you can borrow it.
+[friendly] Go on, you can borrow it.
 
 === 1s7kp8d1vsjm9p pell
-[quick, easygoing, friendly] Mind you bring that back.
+[friendly] Mind you bring that back.
 
 === 0yrbe9v1ml02ez pell
-[quick, amused, chuckling] Cheeky.
+[chuckling] Cheeky.
 
 === 0shgwhz1mvmu89 pell
-[quick, distracted, turning to look] Oh! Now that is something.
+[distracted] Oh! Now that is something.
 
 === 0ccjoqy15ixxq8 pell
-[quick, distracted, turning to look] Hm? What’s that?
+[distracted] Hm? What’s that?
 
 === 0agtm7y0syve7e pell
-[quick, drawn in, chatty] Now that’s a subject.
+[chatty] Now that’s a subject.
 
 === 14sdedg12x1xsu pell
-[quick, drawn in, chatty] Oh, don’t get me started.
+[chatty] Oh, don’t get me started.
 
 === 1sweoak1iicwa4 pell
-[quick, laughing] Oh, stop it.
+[laughing] Oh, stop it.
 
 === 1fln5w717880y7 pell
-[quick, laughing] Ha! That’s a good one.
+[laughing] Ha! That’s a good one.
 
 === 0xy8nbn19u1edd pell
-[quick, flattered, pleased] Oh, go on with you.
+[flattered] Oh, go on with you.
 
 === 1j0uqvz0135m6f pell
-[quick, dry, unimpressed] I’m not that easily distracted.
+[dry] I’m not that easily distracted.
 
 === 06zq4bc1qpg9lo pell
-[quick, dry, unimpressed] Nice try.
+[dry] Nice try.
 
 === 1ff11hq158ksuq pell
-[quick, generous, warm] Go on, it’s yours.
+[warm] Go on, it’s yours.
 
 === 1dg8rqk055wsda pell
-[quick, generous, warm] Of course. Take it.
+[warm] Of course. Take it.
 
 === 1bw3zgz1fei09f pell
-[quick, polite but firm refusal] I’m afraid not.
+[firm] I’m afraid not.
 
 === 1b62ohd0u0qrir pell
-[quick, polite but firm refusal] No. I’d rather keep that.
+[firm] No. I’d rather keep that.
 
 === 0ewczln1j166tv pell
-[quick, apologetic] That’s not mine to give away.
+[apologetic] That’s not mine to give away.
 
 === 1qdpdr605c9glg pell
-[quick, indifferent, shrugging] Help yourself, I suppose.
+[shrugging] Help yourself, I suppose.
 
 === 10vs78w17a74mc pell
-[quick, adamant, emotional] I’d never part with that. Never.
+[adamant] I’d never part with that. Never.
 
 === 146g7p201ub7m6 pell
-[quick, pleased, decisive] Deal.
+[pleased] Deal.
 
 === 16qwwh30grth07 pell
-[quick, pleased, decisive] You’ve got yourself a deal.
+[pleased] You’ve got yourself a deal.
 
 === 0dzx9px04lzp67 pell
-[quick, flat refusal] I don’t think so.
+[flat] I don’t think so.
 
 === 0seuarh0jr252n pell
-[quick, flat refusal] No deal.
+[flat] No deal.
 
 === 07kxyx618xx94s pell
-[quick, generous, waving it away] Keep yours. Take it, it’s free.
+[generous] Keep yours. Take it, it’s free.
 
 === 1pjdsg51j8t1z3 pell
-[quick, bargaining, unconvinced] I’ll need something more than that.
+[bargaining] I’ll need something more than that.
 
 === 1cfxqek0fd7vco pell
-[quick, bargaining, unconvinced] You’ll have to do better than that.
+[bargaining] You’ll have to do better than that.
 
 === 14shi8o0s2ejxs pell
-[quick, honest, refusing kindly] I couldn’t accept that.
+[kindly] I couldn’t accept that.
 
 === 0mav415075cg3v pell
-[quick, apologetic, unsure] I couldn’t tell you.
+[unsure] I couldn’t tell you.
 
 === 0980duo0f24gic pell
-[quick, casual] Nobody’s, as far as I know.
+[casual] Nobody’s, as far as I know.
 
 === 0ma4ris1yis9z0 pell
-[quick, matter-of-fact] That’s mine, as it happens.
+[matter-of-fact] That’s mine, as it happens.
 
 === 113ihk11l38rqv pell
-[quick, suspicious] Why do you want to know?
-
-=== 12vesdd1jjniy9 pell
-[quick, matter-of-fact, helpful] That’s Clementine’s.
-
-=== 1y5lqn61h3bxmi pell
-[quick, matter-of-fact, helpful] That’s Beatrix’s.
-
-=== 08q8ykv1jpjls7 pell
-[quick, matter-of-fact, helpful] That’s Ida’s.
-
-=== 0ydv29d043tknj pell
-[quick, matter-of-fact, helpful] That’s Margit’s.
-
-=== 0yq204w1e46ase pell
-[quick, matter-of-fact, helpful] That’s Ansel’s.
-
-=== 1ux75z01jg0t7k pell
-[quick, matter-of-fact, helpful] That’s Odile’s.
-
-=== 12v1zai1jgrw68 pell
-[quick, matter-of-fact, helpful] That’s Nell’s.
-
-=== 18uzunj1e3uljj pell
-[quick, matter-of-fact, helpful] That’s Silas’s.
-
-=== 08b9lfa1iy4p9u pell
-[quick, matter-of-fact, helpful] That’s Jonas’s.
-
-=== 1o6m5t30x86po7 pell
-[quick, matter-of-fact, helpful] That’s Bram’s.
-
-=== 0860vw510abc9r pell
-[quick, matter-of-fact, helpful] That’s Lark’s.
-
-=== 10ulnrw05hpiwa pell
-[quick, matter-of-fact, helpful] That’s Fitz’s.
-
-=== 1w2ow7z0dj2tbf pell
-[quick, matter-of-fact, helpful] That’s Otto’s.
+[suspicious] Why do you want to know?
 
 === 0kw1yut0v90r5r clementine
-[chatty, kindly, offering to help] Need a hand with that?
+[kindly] Need a hand with that?
 
 === 06iv61e0z7o00m clementine
-[chatty, kindly, offering to help] Mind your back with that one.
+[kindly] Mind your back with that one.
 
 === 12etz2a1x8a098 clementine
-[chatty, a little anxious, warning] Careful with that.
+[anxious] Careful with that.
 
 === 1owuvb80gl9gae clementine
-[chatty, admiring, fond] Oh, I’ve always liked that one.
+[admiring] Oh, I’ve always liked that one.
 
 === 0lwgjys156yk0m clementine
-[chatty, indignant, sharp] Hey, that’s mine!
+[indignant] Hey, that’s mine!
 
 === 0ejmkco0ra7y2i clementine
-[chatty, indignant, sharp] Excuse me. That’s mine.
+[indignant] Excuse me. That’s mine.
 
 === 0fwj2x71uue01l clementine
-[chatty, protective, firm] That’s not yours to take.
+[protective] That’s not yours to take.
 
 === 0tysefg0vtlg0q clementine
-[chatty, protective, firm] Leave that be, please.
+[protective] Leave that be, please.
 
 === 12u829q0n62t3m clementine
-[chatty, firm but polite] I’d leave that where it was, if I were you.
+[firm] I’d leave that where it was, if I were you.
 
 === 1ml99qi1oml900 clementine
-[chatty, firm but polite] That stays here, please.
+[firm] That stays here, please.
 
 === 1g6b5260plahaq clementine
-[chatty, easygoing, friendly] Mind you bring that back.
+[friendly] Mind you bring that back.
 
 === 1bxs2u401t6jgy clementine
-[chatty, easygoing, friendly] Bring it back when you’re done.
+[friendly] Bring it back when you’re done.
 
 === 0it8vv01rjmsho clementine
-[chatty, amused, chuckling] Go on, then. I didn’t see a thing.
+[chuckling] Go on, then. I didn’t see a thing.
 
 === 1bxsy4r02zmg0f clementine
-[chatty, distracted, turning to look] Hm? What’s that?
+[distracted] Hm? What’s that?
 
 === 0lens521lutwge clementine
-[chatty, distracted, turning to look] Well, would you look at that.
+[distracted] Well, would you look at that.
 
 === 1qvtdjj0sbxfar clementine
-[chatty, drawn in, chatty] Is that so?
+[chatty] Is that so?
 
 === 0hyi27b0ciukq9 clementine
-[chatty, drawn in, chatty] Oh, don’t get me started.
+[chatty] Oh, don’t get me started.
 
 === 1q01sgd0ck3cf7 clementine
-[chatty, laughing] Oh, stop it.
+[laughing] Oh, stop it.
 
 === 0ys90ha0k40if4 clementine
-[chatty, laughing] Ha! That’s a good one.
+[laughing] Ha! That’s a good one.
 
 === 0tjwz7w02qhj72 clementine
-[chatty, flattered, pleased] Oh, go on with you.
+[flattered] Oh, go on with you.
 
 === 00067d019iigx4 clementine
-[chatty, dry, unimpressed] I’m not that easily distracted.
+[dry] I’m not that easily distracted.
 
 === 1m8ynzr1c5ii5v clementine
-[chatty, dry, unimpressed] Nice try.
+[dry] Nice try.
 
 === 0vhadfb1nuzi9n clementine
-[chatty, generous, warm] I suppose so. Go on, then.
+[warm] I suppose so. Go on, then.
 
 === 1suwxhr0j7mel9 clementine
-[chatty, generous, warm] Go on, it’s yours.
+[warm] Go on, it’s yours.
 
 === 1xdy6q8022qzng clementine
-[chatty, polite but firm refusal] I’m afraid not.
+[firm] I’m afraid not.
 
 === 0s3jtuu0qnglx8 clementine
-[chatty, polite but firm refusal] No. I’d rather keep that.
+[firm] No. I’d rather keep that.
 
 === 0i1q82c1ccx5oc clementine
-[chatty, apologetic] That’s not mine to give away.
+[apologetic] That’s not mine to give away.
 
 === 0ukjanr16qt2wt clementine
-[chatty, indifferent, shrugging] It’s nothing to do with me.
+[shrugging] It’s nothing to do with me.
 
 === 0wmsz801oqkzca clementine
-[chatty, adamant, emotional] I couldn’t part with that.
+[adamant] I couldn’t part with that.
 
 === 10vjwpx0ldboo1 clementine
-[chatty, pleased, decisive] Deal.
+[pleased] Deal.
 
 === 0gs8mmo0d8suew clementine
-[chatty, pleased, decisive] You’ve got yourself a deal.
+[pleased] You’ve got yourself a deal.
 
 === 0sjopjo13kjxeo clementine
-[chatty, flat refusal] No deal.
+[flat] No deal.
 
 === 0q1x1wq1bmyruo clementine
-[chatty, flat refusal] I don’t think so.
+[flat] I don’t think so.
 
 === 0xaxh9112p0637 clementine
-[chatty, generous, waving it away] Keep yours. Take it, it’s free.
+[generous] Keep yours. Take it, it’s free.
 
 === 08pkkgb1jrgdsn clementine
-[chatty, bargaining, unconvinced] You’ll have to do better than that.
+[bargaining] You’ll have to do better than that.
 
 === 1dv089a1q8fuz4 clementine
-[chatty, bargaining, unconvinced] I’ll need something more than that.
+[bargaining] I’ll need something more than that.
 
 === 01to21h1j6twtt clementine
-[chatty, honest, refusing kindly] I couldn’t take that from you.
+[kindly] I couldn’t take that from you.
 
 === 17vop6o015zi4k clementine
-[chatty, apologetic, unsure] I couldn’t tell you.
+[unsure] I couldn’t tell you.
 
 === 0uf4s5r1tm6h2z clementine
-[chatty, casual] Nobody’s, as far as I know.
+[casual] Nobody’s, as far as I know.
 
 === 1np0xkn0sjlj4j clementine
-[chatty, matter-of-fact] That’s mine, as it happens.
+[matter-of-fact] That’s mine, as it happens.
 
 === 13df5lw0oyxnso clementine
-[chatty, suspicious] Why do you want to know?
-
-=== 0osfenl06qwt3p clementine
-[chatty, matter-of-fact, helpful] That’s Beatrix’s.
-
-=== 03cldp81vibinc clementine
-[chatty, matter-of-fact, helpful] That’s Ida’s.
-
-=== 16hr2fw175e6rk clementine
-[chatty, matter-of-fact, helpful] That’s Margit’s.
-
-=== 0ciefvz1a0xx69 clementine
-[chatty, matter-of-fact, helpful] That’s Ansel’s.
-
-=== 1hf7otb0ll38zz clementine
-[chatty, matter-of-fact, helpful] That’s Odile’s.
-
-=== 1oxualz0eb8din clementine
-[chatty, matter-of-fact, helpful] That’s Nell’s.
-
-=== 176hx21037uuwh clementine
-[chatty, matter-of-fact, helpful] That’s Pell’s.
-
-=== 1mpn5es1spbx5s clementine
-[chatty, matter-of-fact, helpful] That’s Silas’s.
-
-=== 1c0zbbd0rf038d clementine
-[chatty, matter-of-fact, helpful] That’s Jonas’s.
-
-=== 1psftam1g8mtvc clementine
-[chatty, matter-of-fact, helpful] That’s Bram’s.
-
-=== 0gp5mo01lg9040 clementine
-[chatty, matter-of-fact, helpful] That’s Lark’s.
-
-=== 1hgrp7t1sw7hgl clementine
-[chatty, matter-of-fact, helpful] That’s Fitz’s.
-
-=== 06j6dty00a2qec clementine
-[chatty, matter-of-fact, helpful] That’s Otto’s.
+[suspicious] Why do you want to know?
 
 === 0grvugk190da18 otto
-[dreamy, kindly, offering to help] Careful, that’s heavier than it looks.
+[kindly] Careful, that’s heavier than it looks.
 
 === 1ssoifx0lseccf otto
-[dreamy, kindly, offering to help] Oh boy, need any help with that?
+[kindly] Oh boy, need any help with that?
 
 === 0dls7d21cvvy9w otto
-[dreamy, a little anxious, warning] Easy, now. That’s not cheap.
+[anxious] Easy, now. That’s not cheap.
 
 === 0rtgm5i0s2uujw otto
-[dreamy, admiring, fond] Oh, I’ve always liked that one.
+[admiring] Oh, I’ve always liked that one.
 
 === 1b2sz5g0poo4yw otto
-[dreamy, indignant, sharp] I’ll have that back, thank you.
+[indignant] I’ll have that back, thank you.
 
 === 1fg2you1thc98s otto
-[dreamy, indignant, sharp] Hey, that’s mine!
+[indignant] Hey, that’s mine!
 
 === 14435rt0ehgqw3 otto
-[dreamy, protective, firm] That’s not yours to take.
+[protective] That’s not yours to take.
 
 === 0y4wwxe0dmvn9c otto
-[dreamy, protective, firm] Leave that be, please.
+[protective] Leave that be, please.
 
 === 06syhzg0gv8ia2 otto
-[dreamy, firm but polite] That stays here, please.
+[firm] That stays here, please.
 
 === 1cm408w1iiiuvc otto
-[dreamy, firm but polite] I’d leave that where it was, if I were you.
+[firm] I’d leave that where it was, if I were you.
 
 === 11l0g430bdaxed otto
-[dreamy, easygoing, friendly] Go on, you can borrow it.
+[friendly] Go on, you can borrow it.
 
 === 16nbtpy02g40p4 otto
-[dreamy, easygoing, friendly] Bring it back when you’re done.
+[friendly] Bring it back when you’re done.
 
 === 0f5rhkm1p07cr2 otto
-[dreamy, amused, chuckling] Cheeky.
+[chuckling] Cheeky.
 
 === 0ma3gf51pr01n9 otto
-[dreamy, distracted, turning to look] Hm? What’s that?
+[distracted] Hm? What’s that?
 
 === 1357txk00b7vh0 otto
-[dreamy, distracted, turning to look] Well, would you look at that.
+[distracted] Well, would you look at that.
 
 === 1si184h1pzkqsp otto
-[dreamy, drawn in, chatty] Is that so?
+[chatty] Is that so?
 
 === 1s926jf0z2zexr otto
-[dreamy, drawn in, chatty] Now that’s a subject.
+[chatty] Now that’s a subject.
 
 === 189acko0h8bpne otto
-[dreamy, laughing] Ha! That’s a good one.
+[laughing] Ha! That’s a good one.
 
 === 1ysf9gr1w87n5l otto
-[dreamy, laughing] Oh, stop it.
+[laughing] Oh, stop it.
 
 === 1j2n3dy0l9v6yc otto
-[dreamy, flattered, pleased] Oh, go on with you.
+[flattered] Oh, go on with you.
 
 === 1ubvfr51dmemsp otto
-[dreamy, dry, unimpressed] Nice try.
+[dry] Nice try.
 
 === 1o01qyq18vlcc2 otto
-[dreamy, dry, unimpressed] I’m not that easily distracted.
+[dry] I’m not that easily distracted.
 
 === 0fpxjg90stqfif otto
-[dreamy, generous, warm] Go on, it’s yours.
+[warm] Go on, it’s yours.
 
 === 0e0y1s91vhuey3 otto
-[dreamy, generous, warm] Of course. Take it.
+[warm] Of course. Take it.
 
 === 0vz97501111jom otto
-[dreamy, polite but firm refusal] No. I’d rather keep that.
+[firm] No. I’d rather keep that.
 
 === 0ytsrar0k18mm9 otto
-[dreamy, polite but firm refusal] Not a chance.
+[firm] Not a chance.
 
 === 0wq6ze210d71eu otto
-[dreamy, apologetic] That’s not mine to give away.
+[apologetic] That’s not mine to give away.
 
 === 1hnxbt11whqjfr otto
-[dreamy, indifferent, shrugging] It’s nothing to do with me.
+[shrugging] It’s nothing to do with me.
 
 === 04b547a1jxox80 otto
-[dreamy, adamant, emotional] I couldn’t part with that.
+[adamant] I couldn’t part with that.
 
 === 1i18stn06bwe2j otto
-[dreamy, pleased, decisive] Deal.
+[pleased] Deal.
 
 === 0esblou0abdxeq otto
-[dreamy, pleased, decisive] You’ve got yourself a deal.
+[pleased] You’ve got yourself a deal.
 
 === 0r6y1461vzj1ru otto
-[dreamy, flat refusal] No deal.
+[flat] No deal.
 
 === 1brroe01h7p7kq otto
-[dreamy, flat refusal] I don’t think so.
+[flat] I don’t think so.
 
 === 1lhfon40ajh5cc otto
-[dreamy, generous, waving it away] No need. Just take it.
+[generous] No need. Just take it.
 
 === 14949n105laq8d otto
-[dreamy, bargaining, unconvinced] You’ll have to do better than that.
+[bargaining] You’ll have to do better than that.
 
 === 1qrqv7w0ph9jbe otto
-[dreamy, bargaining, unconvinced] I’ll need something more than that.
+[bargaining] I’ll need something more than that.
 
 === 1625c7h051y8at otto
-[dreamy, honest, refusing kindly] I couldn’t accept that.
+[kindly] I couldn’t accept that.
 
 === 0qduje20pe3qse otto
-[dreamy, apologetic, unsure] I couldn’t tell you.
+[unsure] I couldn’t tell you.
 
 === 0cf8u9l087lwip otto
-[dreamy, casual] Nobody’s, as far as I know.
+[casual] Nobody’s, as far as I know.
 
 === 1gecofd10nt5op otto
-[dreamy, matter-of-fact] That’s mine, as it happens.
+[matter-of-fact] That’s mine, as it happens.
 
 === 134sq7a1fhfr36 otto
-[dreamy, suspicious] Why do you want to know?
-
-=== 1m9njki13n3ew4 otto
-[dreamy, matter-of-fact, helpful] That’s Clementine’s.
-
-=== 125nzxb032j3yn otto
-[dreamy, matter-of-fact, helpful] That’s Beatrix’s.
-
-=== 0ebkxiy0cf9t4i otto
-[dreamy, matter-of-fact, helpful] That’s Ida’s.
-
-=== 0asjeta0123rfe otto
-[dreamy, matter-of-fact, helpful] That’s Margit’s.
-
-=== 0jlw9th1ma1c8b otto
-[dreamy, matter-of-fact, helpful] That’s Ansel’s.
-
-=== 05ol3951ht2yqd otto
-[dreamy, matter-of-fact, helpful] That’s Odile’s.
-
-=== 0qselql0xy8bsl otto
-[dreamy, matter-of-fact, helpful] That’s Nell’s.
-
-=== 1f1xmf71e2jaqz otto
-[dreamy, matter-of-fact, helpful] That’s Pell’s.
-
-=== 16zyi8a1k9hr22 otto
-[dreamy, matter-of-fact, helpful] That’s Silas’s.
-
-=== 0ss8ssn11rj7lz otto
-[dreamy, matter-of-fact, helpful] That’s Jonas’s.
-
-=== 0xa5uf413qahcy otto
-[dreamy, matter-of-fact, helpful] That’s Bram’s.
-
-=== 1t0z5ea0jgq2ru otto
-[dreamy, matter-of-fact, helpful] That’s Lark’s.
-
-=== 081mot71nk9m9r otto
-[dreamy, matter-of-fact, helpful] That’s Fitz’s.
+[suspicious] Why do you want to know?
 
 === 1kos26n04e891t hester
-[brisk, kindly, offering to help] Careful, that’s heavier than it looks.
+[kindly] Careful, that’s heavier than it looks.
 
 === 071zcr10i28qlt hester
-[brisk, kindly, offering to help] Mind your back with that one.
+[kindly] Mind your back with that one.
 
 === 1mb7xtr1ax25xn hester
-[brisk, a little anxious, warning] Careful with that.
+[anxious] Careful with that.
 
 === 0xwre4m1p3qw1y hester
-[brisk, admiring, fond] Now that’s a fine thing.
+[admiring] Now that’s a fine thing.
 
 === 1qeywqh0c4quvp hester
-[brisk, indignant, sharp] I’ll have that back, thank you.
+[indignant] I’ll have that back, thank you.
 
 === 0k18sk71tmu7xt hester
-[brisk, indignant, sharp] Hey, that’s mine!
+[indignant] Hey, that’s mine!
 
 === 1bsspl11laq1m3 hester
-[brisk, protective, firm] Hey! That’s not yours.
+[protective] Hey! That’s not yours.
 
 === 0rtio510jrsly5 hester
-[brisk, protective, firm] Leave that be, please.
+[protective] Leave that be, please.
 
 === 1itzuin18qb3mf hester
-[brisk, firm but polite] That stays here, please.
+[firm] That stays here, please.
 
 === 0w3vy9x06upyut hester
-[brisk, firm but polite] I’d leave that where it was, if I were you.
+[firm] I’d leave that where it was, if I were you.
 
 === 1wtanib0s9ziyd hester
-[brisk, easygoing, friendly] Bring it back when you’re done.
+[friendly] Bring it back when you’re done.
 
 === 15qdspd1eh90ol hester
-[brisk, easygoing, friendly] Mind you bring that back.
+[friendly] Mind you bring that back.
 
 === 06spe7u1728ns4 hester
-[brisk, amused, chuckling] Ha! Bold as brass.
+[chuckling] Ha! Bold as brass.
 
 === 0hbstrv1rvuhmp hester
-[brisk, distracted, turning to look] Oh! Now that is something.
+[distracted] Oh! Now that is something.
 
 === 1jvjcwl1bknrjd hester
-[brisk, distracted, turning to look] Well, would you look at that.
+[distracted] Well, would you look at that.
 
 === 050c2ho0cee0t0 hester
-[brisk, drawn in, chatty] Is that so?
+[chatty] Is that so?
 
 === 0bw0fh41doik5y hester
-[brisk, drawn in, chatty] Oh, don’t get me started.
+[chatty] Oh, don’t get me started.
 
 === 1o070b70vrfc07 hester
-[brisk, laughing] Ha! That’s a good one.
+[laughing] Ha! That’s a good one.
 
 === 003t4s81scdu3o hester
-[brisk, laughing] Oh, stop it.
+[laughing] Oh, stop it.
 
 === 0jistxb0o3mmrt hester
-[brisk, flattered, pleased] Oh, go on with you.
+[flattered] Oh, go on with you.
 
 === 1ty7v8j1bdmi4v hester
-[brisk, dry, unimpressed] I’m not that easily distracted.
+[dry] I’m not that easily distracted.
 
 === 1jba4rg0b1b3o4 hester
-[brisk, dry, unimpressed] Nice try.
+[dry] Nice try.
 
 === 1r7z9uq09ombfe hester
-[brisk, generous, warm] Go on, it’s yours.
+[warm] Go on, it’s yours.
 
 === 1g462sw1vyxbdi hester
-[brisk, generous, warm] Of course. Take it.
+[warm] Of course. Take it.
 
 === 01u1i8v0z4cwpn hester
-[brisk, polite but firm refusal] I’m afraid not.
+[firm] I’m afraid not.
 
 === 0vpxtt90coeior hester
-[brisk, polite but firm refusal] No. I’d rather keep that.
+[firm] No. I’d rather keep that.
 
 === 1l3ev1j1n5sxs1 hester
-[brisk, apologetic] It’s not mine to give.
+[apologetic] It’s not mine to give.
 
 === 0rtlnr00dtrlqy hester
-[brisk, indifferent, shrugging] It’s nothing to do with me.
+[shrugging] It’s nothing to do with me.
 
 === 0oj5m0p1x7n8bx hester
-[brisk, adamant, emotional] I couldn’t part with that.
+[adamant] I couldn’t part with that.
 
 === 0jts3ju11m2gzq hester
-[brisk, pleased, decisive] Deal.
+[pleased] Deal.
 
 === 12wdvaj1g11gdb hester
-[brisk, pleased, decisive] You’ve got yourself a deal.
+[pleased] You’ve got yourself a deal.
 
 === 14y95ix1o95i07 hester
-[brisk, flat refusal] No deal.
+[flat] No deal.
 
 === 0aawoa119y8n6v hester
-[brisk, flat refusal] I don’t think so.
+[flat] I don’t think so.
 
 === 0ys10n311eblzl hester
-[brisk, generous, waving it away] No need. Just take it.
+[generous] No need. Just take it.
 
 === 1dzfc3t0ne88zb hester
-[brisk, bargaining, unconvinced] I’ll need something more than that.
+[bargaining] I’ll need something more than that.
 
 === 1yk9iko01mbcq8 hester
-[brisk, bargaining, unconvinced] You’ll have to do better than that.
+[bargaining] You’ll have to do better than that.
 
 === 0y6mx900okev94 hester
-[brisk, honest, refusing kindly] I couldn’t accept that.
+[kindly] I couldn’t accept that.
 
 === 1yrg7vi11n3y3u hester
-[brisk, apologetic, unsure] No idea, I’m afraid.
+[unsure] No idea, I’m afraid.
 
 === 0xn7pno1ynt2sc hester
-[brisk, casual] Nobody’s, as far as I know.
+[casual] Nobody’s, as far as I know.
 
 === 01duq881djor78 hester
-[brisk, matter-of-fact] That’s mine, as it happens.
+[matter-of-fact] That’s mine, as it happens.
 
 === 07np3d90m40csf hester
-[brisk, suspicious] Why do you want to know?
-
-=== 0wvhs1x12ik9o9 hester
-[brisk, matter-of-fact, helpful] That’s Clementine’s.
-
-=== 1l0cdse0vopdbm hester
-[brisk, matter-of-fact, helpful] That’s Beatrix’s.
-
-=== 1w8ct4z039z5jj hester
-[brisk, matter-of-fact, helpful] That’s Ida’s.
-
-=== 1c78erx1awe687 hester
-[brisk, matter-of-fact, helpful] That’s Margit’s.
-
-=== 19aagas1gr1oly hester
-[brisk, matter-of-fact, helpful] That’s Ansel’s.
-
-=== 1hlszqg0jgx4tk hester
-[brisk, matter-of-fact, helpful] That’s Odile’s.
-
-=== 1grxice17lu414 hester
-[brisk, matter-of-fact, helpful] That’s Nell’s.
-
-=== 1wq278c15lfek6 hester
-[brisk, matter-of-fact, helpful] That’s Pell’s.
-
-=== 04q382b14clk5j hester
-[brisk, matter-of-fact, helpful] That’s Silas’s.
-
-=== 0zvqf4y00805ve hester
-[brisk, matter-of-fact, helpful] That’s Jonas’s.
-
-=== 0fqydur144cxxb hester
-[brisk, matter-of-fact, helpful] That’s Bram’s.
-
-=== 1sip37l01e07pz hester
-[brisk, matter-of-fact, helpful] That’s Lark’s.
-
-=== 1ctpmmo0hzvw9u hester
-[brisk, matter-of-fact, helpful] That’s Fitz’s.
-
-=== 02bydo301ys083 hester
-[brisk, matter-of-fact, helpful] That’s Otto’s.
+[suspicious] Why do you want to know?
 
 === 1a86c1w1yr51go silas
-[slow, kindly, offering to help] Careful, that’s heavier than it looks.
+[kindly] Careful, that’s heavier than it looks.
 
 === 1q8az0t1wtfb6j silas
-[slow, kindly, offering to help] Oh boy, need any help with that?
+[kindly] Oh boy, need any help with that?
 
 === 08m3spe1hqidg6 silas
-[slow, a little anxious, warning] Mind you don’t drop that.
+[anxious] Mind you don’t drop that.
 
 === 0z5wy951hwz8u7 silas
-[slow, admiring, fond] Now that’s a fine thing.
+[admiring] Now that’s a fine thing.
 
 === 0072jwu0dhirs8 silas
-[slow, indignant, sharp] Hey, that’s mine!
+[indignant] Hey, that’s mine!
 
 === 001dfs40ffjpfw silas
-[slow, indignant, sharp] I’ll have that back, thank you.
+[indignant] I’ll have that back, thank you.
 
 === 1smpbca03efzrm silas
-[slow, protective, firm] Hey! That’s not yours.
+[protective] Hey! That’s not yours.
 
 === 0oe8xex0rdqgp3 silas
-[slow, protective, firm] That’s not yours to take.
+[protective] That’s not yours to take.
 
 === 199zc0s0e1m5ta silas
-[slow, firm but polite] That stays here, please.
+[firm] That stays here, please.
 
 === 0b7mq891lf2vjv silas
-[slow, firm but polite] Put that back, would you?
+[firm] Put that back, would you?
 
 === 1fgnb4z1rbuzsh silas
-[slow, easygoing, friendly] Go on, you can borrow it.
+[friendly] Go on, you can borrow it.
 
 === 1ycm8o60yfx8x8 silas
-[slow, easygoing, friendly] Bring it back when you’re done.
+[friendly] Bring it back when you’re done.
 
 === 06eosfi0ojz22q silas
-[slow, amused, chuckling] Go on, then. I didn’t see a thing.
+[chuckling] Go on, then. I didn’t see a thing.
 
 === 15z0olt0q4fyup silas
-[slow, distracted, turning to look] Hm? What’s that?
+[distracted] Hm? What’s that?
 
 === 14ugpwc1dsn20o silas
-[slow, distracted, turning to look] Oh! Now that is something.
+[distracted] Oh! Now that is something.
 
 === 1bxi2zv0tu4z7f silas
-[slow, drawn in, chatty] Now that’s a subject.
+[chatty] Now that’s a subject.
 
 === 1fjs7vp1pxjpsf silas
-[slow, drawn in, chatty] Oh, don’t get me started.
+[chatty] Oh, don’t get me started.
 
 === 1bhpt7f0kip2e5 silas
-[slow, laughing] Oh, stop it.
+[laughing] Oh, stop it.
 
 === 16hpq541uhp9j2 silas
-[slow, laughing] Ha! That’s a good one.
+[laughing] Ha! That’s a good one.
 
 === 0kjf37a0vlrqq8 silas
-[slow, flattered, pleased] Oh, go on with you.
+[flattered] Oh, go on with you.
 
 === 1arpxzm1r3wufq silas
-[slow, dry, unimpressed] I’m not that easily distracted.
+[dry] I’m not that easily distracted.
 
 === 0k13y9d05e2lxp silas
-[slow, dry, unimpressed] Nice try.
+[dry] Nice try.
 
 === 02oitol06u9if9 silas
-[slow, generous, warm] I suppose so. Go on, then.
+[warm] I suppose so. Go on, then.
 
 === 0p34xl503ik42r silas
-[slow, generous, warm] Go on, it’s yours.
+[warm] Go on, it’s yours.
 
 === 121xp0j1rvs3z9 silas
-[slow, polite but firm refusal] Not a chance.
+[firm] Not a chance.
 
 === 0zroqvo13if4aq silas
-[slow, polite but firm refusal] No. I’d rather keep that.
+[firm] No. I’d rather keep that.
 
 === 0yqs61m0tks1mq silas
-[slow, apologetic] That’s not mine to give away.
+[apologetic] That’s not mine to give away.
 
 === 0t4lk1h1jy7lmr silas
-[slow, indifferent, shrugging] It’s nothing to do with me.
+[shrugging] It’s nothing to do with me.
 
 === 0eu70zv07ckl05 silas
-[slow, adamant, emotional] I’d never part with that. Never.
+[adamant] I’d never part with that. Never.
 
 === 186m5tq0ighykm silas
-[slow, pleased, decisive] You’ve got yourself a deal.
+[pleased] You’ve got yourself a deal.
 
 === 0u1gcvv1b6b4kf silas
-[slow, pleased, decisive] Deal.
+[pleased] Deal.
 
 === 1oznedy1ws09zy silas
-[slow, flat refusal] No deal.
+[flat] No deal.
 
 === 1fge8so15sq9dq silas
-[slow, flat refusal] I don’t think so.
+[flat] I don’t think so.
 
 === 1a5qpmf1meitpp silas
-[slow, generous, waving it away] Keep yours. Take it, it’s free.
+[generous] Keep yours. Take it, it’s free.
 
 === 1eoi3b10bxvwh5 silas
-[slow, bargaining, unconvinced] You’ll have to do better than that.
+[bargaining] You’ll have to do better than that.
 
 === 1c26lfg0ame6zy silas
-[slow, bargaining, unconvinced] I’ll need something more than that.
+[bargaining] I’ll need something more than that.
 
 === 0lgpon11t055up silas
-[slow, honest, refusing kindly] I couldn’t accept that.
+[kindly] I couldn’t accept that.
 
 === 0kssxzu05bh5ru silas
-[slow, apologetic, unsure] I couldn’t tell you.
+[unsure] I couldn’t tell you.
 
 === 0t11rmx18xfd39 silas
-[slow, casual] Nobody’s, as far as I know.
+[casual] Nobody’s, as far as I know.
 
 === 0487wyh1vok0z1 silas
-[slow, matter-of-fact] That’s mine, as it happens.
+[matter-of-fact] That’s mine, as it happens.
 
 === 08x54om1lj9zuu silas
-[slow, suspicious] Why do you want to know?
-
-=== 07wid9e0qfy9mo silas
-[slow, matter-of-fact, helpful] That’s Clementine’s.
-
-=== 1ko3fyn1oqaxij silas
-[slow, matter-of-fact, helpful] That’s Beatrix’s.
-
-=== 1s2gnt60ci236e silas
-[slow, matter-of-fact, helpful] That’s Ida’s.
-
-=== 0jh3p9q0ljwv26 silas
-[slow, matter-of-fact, helpful] That’s Margit’s.
-
-=== 1w1xqg51myl5ov silas
-[slow, matter-of-fact, helpful] That’s Ansel’s.
-
-=== 06ax7bd1pjw4a9 silas
-[slow, matter-of-fact, helpful] That’s Odile’s.
-
-=== 1f6myrh08humdt silas
-[slow, matter-of-fact, helpful] That’s Nell’s.
-
-=== 01m24sz0jalwen silas
-[slow, matter-of-fact, helpful] That’s Pell’s.
-
-=== 0n23tpz0ez404j silas
-[slow, matter-of-fact, helpful] That’s Jonas’s.
-
-=== 10t9ic016rz1qe silas
-[slow, matter-of-fact, helpful] That’s Bram’s.
-
-=== 1jri8te10dwlke silas
-[slow, matter-of-fact, helpful] That’s Lark’s.
-
-=== 1y11n0r0t8lziz silas
-[slow, matter-of-fact, helpful] That’s Fitz’s.
-
-=== 1ys2cog1djr57e silas
-[slow, matter-of-fact, helpful] That’s Otto’s.
+[suspicious] Why do you want to know?
 
 === 0214l040cr36yc nell
-[quiet, kindly, offering to help] Oh boy, need any help with that?
+[kindly] Oh boy, need any help with that?
 
 === 0196rpu1wc1lf2 nell
-[quiet, kindly, offering to help] Need a hand with that?
+[kindly] Need a hand with that?
 
 === 0bl88zt019pp21 nell
-[quiet, a little anxious, warning] Mind you don’t drop that.
+[anxious] Mind you don’t drop that.
 
 === 17pt9w90bq0clj nell
-[quiet, admiring, fond] Oh, I’ve always liked that one.
+[admiring] Oh, I’ve always liked that one.
 
 === 1p3mj3d090cqh7 nell
-[quiet, indignant, sharp] Excuse me. That’s mine.
+[indignant] Excuse me. That’s mine.
 
 === 0mtkj290nif1rb nell
-[quiet, indignant, sharp] Hey, that’s mine!
+[indignant] Hey, that’s mine!
 
 === 046l4h70g9t64r nell
-[quiet, protective, firm] Leave that be, please.
+[protective] Leave that be, please.
 
 === 1l0xf730s2ji4d nell
-[quiet, protective, firm] Hey! That’s not yours.
+[protective] Hey! That’s not yours.
 
 === 1pyic0n1e6ohwj nell
-[quiet, firm but polite] I’d leave that where it was, if I were you.
+[firm] I’d leave that where it was, if I were you.
 
 === 02nuk3q0es5bn8 nell
-[quiet, firm but polite] Put that back, would you?
+[firm] Put that back, would you?
 
 === 06ci0jc17fmqwu nell
-[quiet, easygoing, friendly] Go on, you can borrow it.
+[friendly] Go on, you can borrow it.
 
 === 1vlzji31iz340z nell
-[quiet, easygoing, friendly] Mind you bring that back.
+[friendly] Mind you bring that back.
 
 === 1fdnwhj191gict nell
-[quiet, amused, chuckling] Go on, then. I didn’t see a thing.
+[chuckling] Go on, then. I didn’t see a thing.
 
 === 12r2bwv1nngczj nell
-[quiet, distracted, turning to look] Well, would you look at that.
+[distracted] Well, would you look at that.
 
 === 0k6exrd0r37ezb nell
-[quiet, distracted, turning to look] Oh! Now that is something.
+[distracted] Oh! Now that is something.
 
 === 1deejwe0uoiiki nell
-[quiet, drawn in, chatty] Is that so?
+[chatty] Is that so?
 
 === 0hhli400gt5cz8 nell
-[quiet, drawn in, chatty] Now that’s a subject.
+[chatty] Now that’s a subject.
 
 === 0db1hst0kh2e35 nell
-[quiet, laughing] Ha! That’s a good one.
+[laughing] Ha! That’s a good one.
 
 === 0rt0zf20cnvjsi nell
-[quiet, laughing] Oh, stop it.
+[laughing] Oh, stop it.
 
 === 1wq1c1d01bo6e7 nell
-[quiet, flattered, pleased] Oh, go on with you.
+[flattered] Oh, go on with you.
 
 === 1fquayx189abx5 nell
-[quiet, dry, unimpressed] I’m not that easily distracted.
+[dry] I’m not that easily distracted.
 
 === 06gtn5i1a928qq nell
-[quiet, dry, unimpressed] Nice try.
+[dry] Nice try.
 
 === 042oixi0b6ig1s nell
-[quiet, generous, warm] Of course. Take it.
+[warm] Of course. Take it.
 
 === 0n3dztg1fjiwdm nell
-[quiet, generous, warm] I suppose so. Go on, then.
+[warm] I suppose so. Go on, then.
 
 === 0dy73qs1sm2wiy nell
-[quiet, polite but firm refusal] Not a chance.
+[firm] Not a chance.
 
 === 0l92grf0drz5e5 nell
-[quiet, polite but firm refusal] No. I’d rather keep that.
+[firm] No. I’d rather keep that.
 
 === 1uxm4yt0cr4tav nell
-[quiet, apologetic] It’s not mine to give.
+[apologetic] It’s not mine to give.
 
 === 0mcovru1pfxbyk nell
-[quiet, indifferent, shrugging] It’s nothing to do with me.
+[shrugging] It’s nothing to do with me.
 
 === 01oqlfe0wxjx2y nell
-[quiet, adamant, emotional] I’d never part with that. Never.
+[adamant] I’d never part with that. Never.
 
 === 1ne2k280tovdhs nell
-[quiet, pleased, decisive] Deal.
+[pleased] Deal.
 
 === 1umj1a90ca6ft5 nell
-[quiet, pleased, decisive] You’ve got yourself a deal.
+[pleased] You’ve got yourself a deal.
 
 === 002fqon1slhisx nell
-[quiet, flat refusal] I don’t think so.
+[flat] I don’t think so.
 
 === 0leyqlf0kysgtt nell
-[quiet, flat refusal] No deal.
+[flat] No deal.
 
 === 1wizsol0bfc18n nell
-[quiet, generous, waving it away] No need. Just take it.
+[generous] No need. Just take it.
 
 === 1kp3hiv0eto0dd nell
-[quiet, bargaining, unconvinced] I’ll need something more than that.
+[bargaining] I’ll need something more than that.
 
 === 0kkpixe1096izq nell
-[quiet, bargaining, unconvinced] You’ll have to do better than that.
+[bargaining] You’ll have to do better than that.
 
 === 1sogwyu1g9i3hc nell
-[quiet, honest, refusing kindly] I couldn’t take that from you.
+[kindly] I couldn’t take that from you.
 
 === 0rd1hnc0mrwkzg nell
-[quiet, apologetic, unsure] No idea, I’m afraid.
+[unsure] No idea, I’m afraid.
 
 === 0l3slpi1s2qybu nell
-[quiet, casual] Nobody’s, as far as I know.
+[casual] Nobody’s, as far as I know.
 
 === 0krv3420hzop0i nell
-[quiet, matter-of-fact] That’s mine, as it happens.
+[matter-of-fact] That’s mine, as it happens.
 
 === 0vuua6n1ys1crt nell
-[quiet, suspicious] Why do you want to know?
-
-=== 1qx6xlf1q47gz3 nell
-[quiet, matter-of-fact, helpful] That’s Clementine’s.
-
-=== 1yl0j5g0ejfuas nell
-[quiet, matter-of-fact, helpful] That’s Beatrix’s.
-
-=== 1jxvreh1gsp74p nell
-[quiet, matter-of-fact, helpful] That’s Ida’s.
-
-=== 07me5mn18vwudt nell
-[quiet, matter-of-fact, helpful] That’s Margit’s.
-
-=== 06g8rn60zb7xkw nell
-[quiet, matter-of-fact, helpful] That’s Ansel’s.
-
-=== 0z6g2qq1hq3s1q nell
-[quiet, matter-of-fact, helpful] That’s Odile’s.
-
-=== 07ub2721x1qeu8 nell
-[quiet, matter-of-fact, helpful] That’s Pell’s.
-
-=== 0snqift0k4415d nell
-[quiet, matter-of-fact, helpful] That’s Silas’s.
-
-=== 1u0k57s0o8dpkc nell
-[quiet, matter-of-fact, helpful] That’s Jonas’s.
-
-=== 0g3w7990li4pd5 nell
-[quiet, matter-of-fact, helpful] That’s Bram’s.
-
-=== 0oe9kj70oxtp6p nell
-[quiet, matter-of-fact, helpful] That’s Lark’s.
-
-=== 1pcl4ai1jfrnck nell
-[quiet, matter-of-fact, helpful] That’s Fitz’s.
-
-=== 1d0lz510fniyut nell
-[quiet, matter-of-fact, helpful] That’s Otto’s.
+[suspicious] Why do you want to know?
 
 === 1pz9h7g1933xt0 fitz
-[quick, kindly, offering to help] Need a hand with that?
+[kindly] Need a hand with that?
 
 === 0wc3g7p0161qgd fitz
-[quick, kindly, offering to help] Mind your back with that one.
+[kindly] Mind your back with that one.
 
 === 1w6jw231sa2wsz fitz
-[quick, a little anxious, warning] Mind you don’t drop that.
+[anxious] Mind you don’t drop that.
 
 === 0p4o5ge1x6ll22 fitz
-[quick, admiring, fond] Now that’s a fine thing.
+[admiring] Now that’s a fine thing.
 
 === 143a7vj0bhe3vx fitz
-[quick, indignant, sharp] Hey, that’s mine!
+[indignant] Hey, that’s mine!
 
 === 03m9sch1ex2ukp fitz
-[quick, indignant, sharp] I’ll have that back, thank you.
+[indignant] I’ll have that back, thank you.
 
 === 1o0vso00zqj56q fitz
-[quick, protective, firm] That’s not yours to take.
+[protective] That’s not yours to take.
 
 === 1cy8r1p0ll0hiv fitz
-[quick, protective, firm] Hey! That’s not yours.
+[protective] Hey! That’s not yours.
 
 === 0ipef8w1a1y0n2 fitz
-[quick, firm but polite] Put that back, would you?
+[firm] Put that back, would you?
 
 === 16rnl7b0mx9v63 fitz
-[quick, firm but polite] That stays here, please.
+[firm] That stays here, please.
 
 === 1hyvfsm10vtzxw fitz
-[quick, easygoing, friendly] Go on, you can borrow it.
+[friendly] Go on, you can borrow it.
 
 === 0c02c0b0w8wd9l fitz
-[quick, easygoing, friendly] Bring it back when you’re done.
+[friendly] Bring it back when you’re done.
 
 === 0rf99uf1dfg2y7 fitz
-[quick, amused, chuckling] Cheeky.
+[chuckling] Cheeky.
 
 === 1g9q5wm0226jf8 fitz
-[quick, distracted, turning to look] Hm? What’s that?
+[distracted] Hm? What’s that?
 
 === 0fdjgj71udwee5 fitz
-[quick, distracted, turning to look] Oh! Now that is something.
+[distracted] Oh! Now that is something.
 
 === 1vwap4y1pc5fge fitz
-[quick, drawn in, chatty] Now that’s a subject.
+[chatty] Now that’s a subject.
 
 === 0ckexog1o6hgy2 fitz
-[quick, drawn in, chatty] Oh, don’t get me started.
+[chatty] Oh, don’t get me started.
 
 === 1k2n1xn0fm6hsr fitz
-[quick, laughing] Ha! That’s a good one.
+[laughing] Ha! That’s a good one.
 
 === 1cw6p9s1gszwl4 fitz
-[quick, laughing] Oh, stop it.
+[laughing] Oh, stop it.
 
 === 0vfquwn0t8s2mt fitz
-[quick, flattered, pleased] Oh, go on with you.
+[flattered] Oh, go on with you.
 
 === 10agrzv0vw70lv fitz
-[quick, dry, unimpressed] I’m not that easily distracted.
+[dry] I’m not that easily distracted.
 
 === 07lacpw1axzt1k fitz
-[quick, dry, unimpressed] Nice try.
+[dry] Nice try.
 
 === 0cjkxhy1ruck9s fitz
-[quick, generous, warm] I suppose so. Go on, then.
+[warm] I suppose so. Go on, then.
 
 === 1elo82g1sibex6 fitz
-[quick, generous, warm] Of course. Take it.
+[warm] Of course. Take it.
 
 === 1db1xsa04z0d9c fitz
-[quick, polite but firm refusal] Not a chance.
+[firm] Not a chance.
 
 === 1in68g51fzmirr fitz
-[quick, polite but firm refusal] No. I’d rather keep that.
+[firm] No. I’d rather keep that.
 
 === 0im68fj0el0n9j fitz
-[quick, apologetic] That’s not mine to give away.
+[apologetic] That’s not mine to give away.
 
 === 0h6yepa0vmtmog fitz
-[quick, indifferent, shrugging] Help yourself, I suppose.
+[shrugging] Help yourself, I suppose.
 
 === 0sltejl1eyku7l fitz
-[quick, adamant, emotional] I couldn’t part with that.
+[adamant] I couldn’t part with that.
 
 === 1hru1s30svucg3 fitz
-[quick, pleased, decisive] You’ve got yourself a deal.
+[pleased] You’ve got yourself a deal.
 
 === 1e2qxqa0dx6m8q fitz
-[quick, pleased, decisive] Deal.
+[pleased] Deal.
 
 === 0rlmhap1bwusmz fitz
-[quick, flat refusal] No deal.
+[flat] No deal.
 
 === 04v1b011iy2m7v fitz
-[quick, flat refusal] I don’t think so.
+[flat] I don’t think so.
 
 === 12p8jcn0tww6q5 fitz
-[quick, generous, waving it away] No need. Just take it.
+[generous] No need. Just take it.
 
 === 08u9yi80dw6dgs fitz
-[quick, bargaining, unconvinced] You’ll have to do better than that.
+[bargaining] You’ll have to do better than that.
 
 === 0gb46r51vverqj fitz
-[quick, bargaining, unconvinced] I’ll need something more than that.
+[bargaining] I’ll need something more than that.
 
 === 157mhyk0opwhlw fitz
-[quick, honest, refusing kindly] I couldn’t accept that.
+[kindly] I couldn’t accept that.
 
 === 1nt12ud0d6oy8v fitz
-[quick, apologetic, unsure] I couldn’t tell you.
+[unsure] I couldn’t tell you.
 
 === 1x7x4sc0a2euo0 fitz
-[quick, casual] Nobody’s, as far as I know.
+[casual] Nobody’s, as far as I know.
 
 === 0wl40ls04gcdns fitz
-[quick, matter-of-fact] That’s mine, as it happens.
+[matter-of-fact] That’s mine, as it happens.
 
 === 1cluvxx0tfx2g3 fitz
-[quick, suspicious] Why do you want to know?
-
-=== 1g1a1n11hhz5r9 fitz
-[quick, matter-of-fact, helpful] That’s Clementine’s.
-
-=== 0zg1vg61nve59q fitz
-[quick, matter-of-fact, helpful] That’s Beatrix’s.
-
-=== 0sfn2xn091weab fitz
-[quick, matter-of-fact, helpful] That’s Ida’s.
-
-=== 1esdr6t0x3zyfv fitz
-[quick, matter-of-fact, helpful] That’s Margit’s.
-
-=== 054eq241vyi62y fitz
-[quick, matter-of-fact, helpful] That’s Ansel’s.
-
-=== 1c5a5q812im88k fitz
-[quick, matter-of-fact, helpful] That’s Odile’s.
-
-=== 0ekq0sm140xuyc fitz
-[quick, matter-of-fact, helpful] That’s Nell’s.
-
-=== 0nkespg0wd536y fitz
-[quick, matter-of-fact, helpful] That’s Pell’s.
-
-=== 0rfve1n0pcv6xn fitz
-[quick, matter-of-fact, helpful] That’s Silas’s.
-
-=== 0uwhimy0aiehpi fitz
-[quick, matter-of-fact, helpful] That’s Jonas’s.
-
-=== 0ljuajv1dcq277 fitz
-[quick, matter-of-fact, helpful] That’s Bram’s.
-
-=== 0fp8xeh01wui2z fitz
-[quick, matter-of-fact, helpful] That’s Lark’s.
-
-=== 1wd2kgb1d1cklb fitz
-[quick, matter-of-fact, helpful] That’s Otto’s.
+[suspicious] Why do you want to know?
 
 === 0xg6msa06f4oqg lark
-[soft, kindly, offering to help] Careful, that’s heavier than it looks.
+[kindly] Careful, that’s heavier than it looks.
 
 === 1a4jtm106y56s1 lark
-[soft, kindly, offering to help] Need a hand with that?
+[kindly] Need a hand with that?
 
 === 1u2ycf00l0ahm8 lark
-[soft, a little anxious, warning] Easy, now. That’s not cheap.
+[anxious] Easy, now. That’s not cheap.
 
 === 1f495zv0fci2un lark
-[soft, admiring, fond] Now that’s a fine thing.
+[admiring] Now that’s a fine thing.
 
 === 1dnhtsm1dhqxb0 lark
-[soft, indignant, sharp] I’ll have that back, thank you.
+[indignant] I’ll have that back, thank you.
 
 === 1r790a80b44erc lark
-[soft, indignant, sharp] Hey, that’s mine!
+[indignant] Hey, that’s mine!
 
 === 18rbqu70pimil3 lark
-[soft, protective, firm] That’s not yours to take.
+[protective] That’s not yours to take.
 
 === 0j0wtgs0tfg9qa lark
-[soft, protective, firm] Hey! That’s not yours.
+[protective] Hey! That’s not yours.
 
 === 19jebvb017kskr lark
-[soft, firm but polite] Put that back, would you?
+[firm] Put that back, would you?
 
 === 18ca0gi17isxks lark
-[soft, firm but polite] I’d leave that where it was, if I were you.
+[firm] I’d leave that where it was, if I were you.
 
 === 0w7v32t1tlvva9 lark
-[soft, easygoing, friendly] Go on, you can borrow it.
+[friendly] Go on, you can borrow it.
 
 === 0l4b2n60g8mcl8 lark
-[soft, easygoing, friendly] Mind you bring that back.
+[friendly] Mind you bring that back.
 
 === 0p0ya9s1hg4yj6 lark
-[soft, amused, chuckling] Go on, then. I didn’t see a thing.
+[chuckling] Go on, then. I didn’t see a thing.
 
 === 1mkkvk21n1cp40 lark
-[soft, distracted, turning to look] Well, would you look at that.
+[distracted] Well, would you look at that.
 
 === 19r1p4f108hxup lark
-[soft, distracted, turning to look] Hm? What’s that?
+[distracted] Hm? What’s that?
 
 === 1u23lu30b72di7 lark
-[soft, drawn in, chatty] Oh, don’t get me started.
+[chatty] Oh, don’t get me started.
 
 === 1dimwy903fts4r lark
-[soft, drawn in, chatty] Now that’s a subject.
+[chatty] Now that’s a subject.
 
 === 1mo8bvd1bs3zd9 lark
-[soft, laughing] Oh, stop it.
+[laughing] Oh, stop it.
 
 === 1syjnlm1sm7pwu lark
-[soft, laughing] Ha! That’s a good one.
+[laughing] Ha! That’s a good one.
 
 === 05vidpx1k03w8t lark
-[soft, flattered, pleased] Flattery will get you everywhere.
+[flattered] Flattery will get you everywhere.
 
 === 0x9he230but34t lark
-[soft, dry, unimpressed] Nice try.
+[dry] Nice try.
 
 === 0ewggqg173psau lark
-[soft, dry, unimpressed] I’m not that easily distracted.
+[dry] I’m not that easily distracted.
 
 === 05z7p6b1er4rh1 lark
-[soft, generous, warm] I suppose so. Go on, then.
+[warm] I suppose so. Go on, then.
 
 === 1vkaa9300tlwyn lark
-[soft, generous, warm] Of course. Take it.
+[warm] Of course. Take it.
 
 === 1havlu51sz69bp lark
-[soft, polite but firm refusal] Not a chance.
+[firm] Not a chance.
 
 === 0rbyt4c1uk2jbm lark
-[soft, polite but firm refusal] I’m afraid not.
+[firm] I’m afraid not.
 
 === 10s0w1c0aeauvm lark
-[soft, apologetic] That’s not mine to give away.
+[apologetic] That’s not mine to give away.
 
 === 14r60oj0ka65sj lark
-[soft, indifferent, shrugging] It’s nothing to do with me.
+[shrugging] It’s nothing to do with me.
 
 === 1gygkj507j3n45 lark
-[soft, adamant, emotional] I’d never part with that. Never.
+[adamant] I’d never part with that. Never.
 
 === 0junhm11pvf2vj lark
-[soft, pleased, decisive] Deal.
+[pleased] Deal.
 
 === 00d8lno1n2z6qe lark
-[soft, pleased, decisive] You’ve got yourself a deal.
+[pleased] You’ve got yourself a deal.
 
 === 05n8bcw1utjv9q lark
-[soft, flat refusal] No deal.
+[flat] No deal.
 
 === 1w0mef21jhxy0e lark
-[soft, flat refusal] I don’t think so.
+[flat] I don’t think so.
 
 === 0hj6fll0sme0zh lark
-[soft, generous, waving it away] Keep yours. Take it, it’s free.
+[generous] Keep yours. Take it, it’s free.
 
 === 0k40b131rhvxkp lark
-[soft, bargaining, unconvinced] You’ll have to do better than that.
+[bargaining] You’ll have to do better than that.
 
 === 0rp598y164ohha lark
-[soft, bargaining, unconvinced] I’ll need something more than that.
+[bargaining] I’ll need something more than that.
 
 === 1374pef1jwuesx lark
-[soft, honest, refusing kindly] I couldn’t accept that.
+[kindly] I couldn’t accept that.
 
 === 1u91v9314ao8jn lark
-[soft, apologetic, unsure] No idea, I’m afraid.
+[unsure] No idea, I’m afraid.
 
 === 027yxjn1h7ex79 lark
-[soft, casual] Nobody’s, as far as I know.
+[casual] Nobody’s, as far as I know.
 
 === 0geg997088y0l9 lark
-[soft, matter-of-fact] That’s mine, as it happens.
+[matter-of-fact] That’s mine, as it happens.
 
 === 1nc3pk01tx5pau lark
-[soft, suspicious] Why do you want to know?
-
-=== 1o7m6u0100hxhs lark
-[soft, matter-of-fact, helpful] That’s Clementine’s.
-
-=== 0s5s0jx0es36ij lark
-[soft, matter-of-fact, helpful] That’s Beatrix’s.
-
-=== 1q4yty81ohdvye lark
-[soft, matter-of-fact, helpful] That’s Ida’s.
-
-=== 0c9p6hk0ovde3y lark
-[soft, matter-of-fact, helpful] That’s Margit’s.
-
-=== 1udeadv0igjxcv lark
-[soft, matter-of-fact, helpful] That’s Ansel’s.
-
-=== 1joyk2j001o2zl lark
-[soft, matter-of-fact, helpful] That’s Odile’s.
-
-=== 1uf5h2z12mh1s1 lark
-[soft, matter-of-fact, helpful] That’s Nell’s.
-
-=== 103nbqt0n6bo4f lark
-[soft, matter-of-fact, helpful] That’s Pell’s.
-
-=== 14o11yw0xnntse lark
-[soft, matter-of-fact, helpful] That’s Silas’s.
-
-=== 158ybf90ot9n3n lark
-[soft, matter-of-fact, helpful] That’s Jonas’s.
-
-=== 0cz2e0q0n6an86 lark
-[soft, matter-of-fact, helpful] That’s Bram’s.
-
-=== 1nfe2h91nz55l7 lark
-[soft, matter-of-fact, helpful] That’s Fitz’s.
-
-=== 1tursai0tbisui lark
-[soft, matter-of-fact, helpful] That’s Otto’s.
+[suspicious] Why do you want to know?
 
 === 094jffe0rxe8tc tamsin
-[light, kindly, offering to help] Mind your back with that one.
+[kindly] Mind your back with that one.
 
 === 0d3q8bh00zgl55 tamsin
-[light, kindly, offering to help] Need a hand with that?
+[kindly] Need a hand with that?
 
 === 032pwyc0fjcyam tamsin
-[light, a little anxious, warning] Mind you don’t drop that.
+[anxious] Mind you don’t drop that.
 
 === 0usbydo1wmwhj4 tamsin
-[light, admiring, fond] Oh, I’ve always liked that one.
+[admiring] Oh, I’ve always liked that one.
 
 === 0htvo0a0552sg4 tamsin
-[light, indignant, sharp] I’ll have that back, thank you.
+[indignant] I’ll have that back, thank you.
 
 === 0vkxrz409t1oss tamsin
-[light, indignant, sharp] Excuse me. That’s mine.
+[indignant] Excuse me. That’s mine.
 
 === 1pqssus0vuf8mk tamsin
-[light, protective, firm] Leave that be, please.
+[protective] Leave that be, please.
 
 === 0azy2ow1rq53ve tamsin
-[light, protective, firm] Hey! That’s not yours.
+[protective] Hey! That’s not yours.
 
 === 1msh4te10qlyhy tamsin
-[light, firm but polite] That stays here, please.
+[firm] That stays here, please.
 
 === 07fdbb71fidxdf tamsin
-[light, firm but polite] Put that back, would you?
+[firm] Put that back, would you?
 
 === 1cecp1d08cqe9l tamsin
-[light, easygoing, friendly] Go on, you can borrow it.
+[friendly] Go on, you can borrow it.
 
 === 0u4w84m0e9mco4 tamsin
-[light, easygoing, friendly] Mind you bring that back.
+[friendly] Mind you bring that back.
 
 === 0e2m9ys0byu1qi tamsin
-[light, amused, chuckling] Go on, then. I didn’t see a thing.
+[chuckling] Go on, then. I didn’t see a thing.
 
 === 08v2ana0aqxkhc tamsin
-[light, distracted, turning to look] Oh! Now that is something.
+[distracted] Oh! Now that is something.
 
 === 03wba370zc80u1 tamsin
-[light, distracted, turning to look] Hm? What’s that?
+[distracted] Hm? What’s that?
 
 === 0a9mx3r1782kzp tamsin
-[light, drawn in, chatty] Is that so?
+[chatty] Is that so?
 
 === 1n19bal19k57ar tamsin
-[light, drawn in, chatty] Now that’s a subject.
+[chatty] Now that’s a subject.
 
 === 07wnm1117c4ymt tamsin
-[light, laughing] Oh, stop it.
+[laughing] Oh, stop it.
 
 === 1to7hom0e4shh2 tamsin
-[light, laughing] Ha! That’s a good one.
+[laughing] Ha! That’s a good one.
 
 === 08mc2qh01tv5np tamsin
-[light, flattered, pleased] Flattery will get you everywhere.
+[flattered] Flattery will get you everywhere.
 
 === 1nqh61r1aecl8l tamsin
-[light, dry, unimpressed] Nice try.
+[dry] Nice try.
 
 === 078exjw1xb4jry tamsin
-[light, dry, unimpressed] I’m not that easily distracted.
+[dry] I’m not that easily distracted.
 
 === 1bkigqn0ff4ubx tamsin
-[light, generous, warm] I suppose so. Go on, then.
+[warm] I suppose so. Go on, then.
 
 === 1k6drvv0njjedj tamsin
-[light, generous, warm] Of course. Take it.
+[warm] Of course. Take it.
 
 === 19ya7we1b6zloq tamsin
-[light, polite but firm refusal] No. I’d rather keep that.
+[firm] No. I’d rather keep that.
 
 === 1hcfv2p08n77zh tamsin
-[light, polite but firm refusal] Not a chance.
+[firm] Not a chance.
 
 === 060psvi1r2p8s0 tamsin
-[light, apologetic] It’s not mine to give.
+[apologetic] It’s not mine to give.
 
 === 0ah7ajz040gtor tamsin
-[light, indifferent, shrugging] It’s nothing to do with me.
+[shrugging] It’s nothing to do with me.
 
 === 0rqcoe01b21i3g tamsin
-[light, adamant, emotional] I couldn’t part with that.
+[adamant] I couldn’t part with that.
 
 === 0dilrt90p2r9hz tamsin
-[light, pleased, decisive] Deal.
+[pleased] Deal.
 
 === 0bc3sw81264z0u tamsin
-[light, pleased, decisive] You’ve got yourself a deal.
+[pleased] You’ve got yourself a deal.
 
 === 0dgxhvw0v9ydna tamsin
-[light, flat refusal] No deal.
+[flat] No deal.
 
 === 16853pu0s3vs3a tamsin
-[light, flat refusal] I don’t think so.
+[flat] I don’t think so.
 
 === 048pm1p0aisput tamsin
-[light, generous, waving it away] Keep yours. Take it, it’s free.
+[generous] Keep yours. Take it, it’s free.
 
 === 0asq3ir147zeox tamsin
-[light, bargaining, unconvinced] You’ll have to do better than that.
+[bargaining] You’ll have to do better than that.
 
 === 09os0ja16omacm tamsin
-[light, bargaining, unconvinced] I’ll need something more than that.
+[bargaining] I’ll need something more than that.
 
 === 0xkf0bx17zd8sn tamsin
-[light, honest, refusing kindly] I couldn’t take that from you.
+[kindly] I couldn’t take that from you.
 
 === 1p14vh40qhot4i tamsin
-[light, apologetic, unsure] I couldn’t tell you.
+[unsure] I couldn’t tell you.
 
 === 1vbhv9j0dscirx tamsin
-[light, casual] Nobody’s, as far as I know.
+[casual] Nobody’s, as far as I know.
 
 === 0rmk1y70n1q7dx tamsin
-[light, matter-of-fact] That’s mine, as it happens.
+[matter-of-fact] That’s mine, as it happens.
 
 === 04ix49800n7q32 tamsin
-[light, suspicious] Why do you want to know?
-
-=== 1weoasc1fbz5mw tamsin
-[light, matter-of-fact, helpful] That’s Clementine’s.
-
-=== 0pg2f2x0gtq9sz tamsin
-[light, matter-of-fact, helpful] That’s Beatrix’s.
-
-=== 1tq43uc0bs46fy tamsin
-[light, matter-of-fact, helpful] That’s Ida’s.
-
-=== 0jnalpw1pc8vna tamsin
-[light, matter-of-fact, helpful] That’s Margit’s.
-
-=== 1jgdy1j1ncrs3r tamsin
-[light, matter-of-fact, helpful] That’s Ansel’s.
-
-=== 132ke471c4it2x tamsin
-[light, matter-of-fact, helpful] That’s Odile’s.
-
-=== 0pmtxxb1jg98m1 tamsin
-[light, matter-of-fact, helpful] That’s Nell’s.
-
-=== 0lzwb8x09jie6f tamsin
-[light, matter-of-fact, helpful] That’s Pell’s.
-
-=== 0mv86vg1b4x0k6 tamsin
-[light, matter-of-fact, helpful] That’s Silas’s.
-
-=== 1e0feu90zycp0r tamsin
-[light, matter-of-fact, helpful] That’s Jonas’s.
-
-=== 0ltpugm0wq8qz2 tamsin
-[light, matter-of-fact, helpful] That’s Bram’s.
-
-=== 1v6bwm00cb7j8m tamsin
-[light, matter-of-fact, helpful] That’s Lark’s.
-
-=== 1xrlxpd0sxrv2r tamsin
-[light, matter-of-fact, helpful] That’s Fitz’s.
-
-=== 1xj5nzy0q2ax3m tamsin
-[light, matter-of-fact, helpful] That’s Otto’s.
+[suspicious] Why do you want to know?
 
 === 11xx6sw00kuegk narrator
 [calm] Beatrix is easier with you now. You could ask about a promise of her own.

@@ -1123,7 +1123,7 @@
       const shown = (x, set) => x != null ? (typeof x === 'string' ? x : '') : set.size ? cap(saidOf(Array.from(set))) : '';
       if (d.hobbies) row('Hobbies', cap(d.hobbies));
       row('Likes', shown(d.likesText, this.likes));
-      row('Dislikes', shown(d.dislikesText, this.dislikes));
+      row('Dislikes', cap(shown(d.dislikesText, this.dislikes).replace(/\bgood\s+/gi, '')));
       // what they love and what they cannot resist, once they have warmed to you or you have talked a while
       if (lvl >= 1 || a >= 4) {
         row('Favorites', shown(d.favoritesText, this.favs));
@@ -2026,7 +2026,7 @@
         noise: 'You make a noise.', cough: 'You cough.', sneeze: 'You sneeze, loudly.', shout: 'You let out a shout.',
         window: 'You nod at the window.', 'the window': 'You nod at the window.', wave: 'You wave at {n}.', waving: 'You wave at {n}.'
       };
-      const lead = th ? (this.carried(S, c.me).indexOf(th.id) >= 0 ? 'You hold up ' + th.the + ' where ' + names + ' can see ' + th.it + '.' : 'You make a point of drawing ' + names + '’s eye to ' + th.the + '.')
+      const lead = th ? (this.carried(S, c.me).indexOf(th.id) >= 0 ? 'You hold up ' + th.the + ' where ' + names + ' can see ' + th.it + '.' : 'You make a point of showing ' + names + ' ' + th.the + '.')
         : x && !CHAT.test(x) ? 'You bring up ' + said0.replace(/^(?:my|your)\s+/, 'the ') + '.'
         : x && LEAD[x] ? LEAD[x].replace('{n}', names)
         : 'You point at something past ' + names + '’s shoulder.';
@@ -2098,6 +2098,8 @@
       if (v === 'whose') { c.tell(p.whose(c, th)); return; }
       if (S.items[th.id] === c.me) return no('You already have ' + th.the + '.');
       const held = String(S.items[th.id] || '').indexOf('npc:') === 0;
+      // the story's own scenery (a well, a plinth) is not to be had, whoever you ask
+      if (!held && o2.t === 'feat') { c.say(th.fixedWhy(c)); ctx.ok = false; return; }
       if (!held && !th.portable && !th.plot) { c.say(th.fixedWhy(c)); ctx.ok = false; return; }
       if (v === 'askfor') {
         const cant = this.canTake(c, th);

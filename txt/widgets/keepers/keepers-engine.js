@@ -2274,7 +2274,7 @@
         if (b && b.amb) return which(b.amb);
         if (b && b.npc) return { error: 'Nobody owns ' + st.npcs[b.npc.id].name + '.' };
         // "who owns the inkwell" with no inkwell about
-        if (!b) return { error: /^(?:this|that|it|these|those|them)$/.test(d.what) ? 'Whose is what? Name the thing: who owns the mug.' : notHere(d.what.replace(/\s+(?:here|there)$/, '').replace(/^(?:the|a|an|this|that|these|those)\s+/, '')) };
+        if (!b) return { error: /^(?:this|that|it|these|those|them)$/.test(d.what) ? 'Whose is what? Name the thing.' : notHere(d.what.replace(/\s+(?:here|there)$/, '').replace(/^(?:the|a|an|this|that|these|those)\s+/, '')) };
         return { ev: { type: 'act', v: 'whose', o: a, o2: b, text: raw } };
       }
       if (d.v === 'askfor') {
@@ -2397,7 +2397,7 @@
         String(n.name || '').toLowerCase().split(/\s+/).forEach(function (x) { if (x.length > 2) names.push(x); });
         if (names.indexOf(q) >= 0 && npcRoom(S, st, nid) !== S.p[pl].room) return n.name + ' isn’t here.';
       }
-      return 'You don’t see any “' + w + '” here.';
+      return 'You don’t see any “' + String(w).replace(/^(?:the|a|an|some)\s+/i, '') + '” here.';
     }
     if (o1p) {
       if (v === 'look' && !o2p && DIRW[o1p]) return { ev: { type: 'act', v: 'look', text: raw } };

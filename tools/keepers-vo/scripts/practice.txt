@@ -1441,247 +1441,241 @@ Now your partner asks him again. [dry, amused] He knows he’s been caught.
 
 # what anybody says when things change hands (keepers-world.js: PHRASES)
 === 0pts1h11ioi5jl mabel
-[elderly, kindly, offering to help] Mind your back with that, dear.
+[kindly] Mind your back with that, dear.
 
 === 04r7qk11p2ygeb mabel
-[elderly, a little anxious, warning] Easy, now. That’s not cheap.
+[anxious] Easy, now. That’s not cheap.
 
 === 10jg08f1678jm3 mabel
-[elderly, admiring, fond] Oh, I’ve always liked that one.
+[admiring] Oh, I’ve always liked that one.
 
 === 1ww1vbm0llcvpi mabel
-[elderly, indignant, sharp] That’s mine, dear, and you know it.
+[indignant] That’s mine, dear, and you know it.
 
 === 0omin8g1278io4 mabel
-[elderly, protective, firm] That’s not yours to take.
+[protective] That’s not yours to take.
 
 === 1y1y81p1hsf41z mabel
-[elderly, protective, firm] Leave that be, please.
+[protective] Leave that be, please.
 
 === 0lcfis70pokki5 mabel
-[elderly, firm but polite] That stays here, please.
+[firm] That stays here, please.
 
 === 0wbequl1kp7wvj mabel
-[elderly, firm but polite] I’d leave that where it was, if I were you.
+[firm] I’d leave that where it was, if I were you.
 
 === 14nqkef0bryn4h mabel
-[elderly, easygoing, friendly] Bring it back when you’re done, dear.
+[friendly] Bring it back when you’re done, dear.
 
 === 0rk5iya0dv2kzi mabel
-[elderly, amused, chuckling] Ha! Bold as brass.
+[chuckling] Ha! Bold as brass.
 
 === 0bymb6u1ngab9u mabel
-[elderly, distracted, turning to look] Hm? What’s that?
+[distracted] Hm? What’s that?
 
 === 1kw1zal1u3gq43 mabel
-[elderly, distracted, turning to look] Well, would you look at that.
+[distracted] Well, would you look at that.
 
 === 1cd2blw0e91xji mabel
-[elderly, drawn in, chatty] Is that so?
+[chatty] Is that so?
 
 === 13ofkhu1h27se0 mabel
-[elderly, drawn in, chatty] Now that’s a subject.
+[chatty] Now that’s a subject.
 
 === 1vx5ynk1nl385a mabel
-[elderly, laughing] Oh, stop it.
+[laughing] Oh, stop it.
 
 === 1xofjuz1nxctst mabel
-[elderly, laughing] Ha! That’s a good one.
+[laughing] Ha! That’s a good one.
 
 === 0etxh6f1ne980j mabel
-[elderly, flattered, pleased] Oh, go on with you.
+[flattered] Oh, go on with you.
 
 === 02t3f2319wot3p mabel
-[elderly, dry, unimpressed] I’m not that easily distracted.
+[dry] I’m not that easily distracted.
 
 === 0kbh6p004jzcjy mabel
-[elderly, dry, unimpressed] Nice try.
+[dry] Nice try.
 
 === 1igh98w1q8hliq mabel
-[elderly, generous, warm] Of course, dear. Take it.
+[warm] Of course, dear. Take it.
 
 === 0ouekg50crubnl mabel
-[elderly, polite but firm refusal] No. I’d rather keep that.
+[firm] No. I’d rather keep that.
 
 === 05po45z0vs06td mabel
-[elderly, polite but firm refusal] I’m afraid not.
+[firm] I’m afraid not.
 
 === 1mlhtr31bvac7v mabel
-[elderly, apologetic] It’s not mine to give.
+[apologetic] It’s not mine to give.
 
 === 04lsvqm02nqweu mabel
-[elderly, indifferent, shrugging] Help yourself, I suppose.
+[shrugging] Help yourself, I suppose.
 
 === 18nlg691uhu7nb mabel
-[elderly, adamant, emotional] I couldn’t part with that.
+[adamant] I couldn’t part with that.
 
 === 0ugtf430v5pj45 mabel
-[elderly, pleased, decisive] You’ve got yourself a deal.
+[pleased] You’ve got yourself a deal.
 
 === 0s1gf7m128huos mabel
-[elderly, pleased, decisive] Deal.
+[pleased] Deal.
 
 === 0b8kkhd1ui2by5 mabel
-[elderly, flat refusal] I don’t think so.
+[flat] I don’t think so.
 
 === 08iujip17w8f99 mabel
-[elderly, flat refusal] No deal.
+[flat] No deal.
 
 === 0k6toba0rn48fi mabel
-[elderly, generous, waving it away] Keep yours. Take it, it’s free.
+[generous] Keep yours. Take it, it’s free.
 
 === 0xetdkh1aws8dp mabel
-[elderly, bargaining, unconvinced] I’ll need something more than that.
+[bargaining] I’ll need something more than that.
 
 === 1g6h9v401ggtnu mabel
-[elderly, bargaining, unconvinced] You’ll have to do better than that.
+[bargaining] You’ll have to do better than that.
 
 === 02b4je41wrjl0i mabel
-[elderly, honest, refusing kindly] I couldn’t accept that.
+[kindly] I couldn’t accept that.
 
 === 0gzpdqe199l06o mabel
-[elderly, apologetic, unsure] No idea, I’m afraid.
+[unsure] No idea, I’m afraid.
 
 === 0n7dol809will2 mabel
-[elderly, casual] Nobody’s, as far as I know.
+[casual] Nobody’s, as far as I know.
 
 === 03njg7k1wgyrla mabel
-[elderly, matter-of-fact] That’s mine, as it happens.
+[matter-of-fact] That’s mine, as it happens.
 
 === 1eevcs50fdjy05 mabel
-[elderly, suspicious] Why do you want to know?
-
-=== 0s0f5781vizzvc mabel
-[elderly, matter-of-fact, helpful] That’s Gus’s.
-
-=== 0kg9hc20zj2say mabel
-[elderly, matter-of-fact, helpful] That’s Biscuit’s.
+[suspicious] Why do you want to know?
 
 === 06m0eiu0ayc4v2 gus
-[gruff, kindly, offering to help] Oh boy, need any help with that?
+[kindly] Oh boy, need any help with that?
 
 === 14tc1yd0rewo4l gus
-[gruff, a little anxious, warning] Easy, now. That’s not cheap.
+[anxious] Easy, now. That’s not cheap.
 
 === 0zsbtd71e8nze5 gus
-[gruff, admiring, fond] Oh, I’ve always liked that one.
+[admiring] Oh, I’ve always liked that one.
 
 === 153uw5n10elmz1 gus
-[gruff, indignant, sharp] Hey, that’s mine!
+[indignant] Hey, that’s mine!
 
 === 02838ej1hcom8x gus
-[gruff, indignant, sharp] Excuse me. That’s mine.
+[indignant] Excuse me. That’s mine.
 
 === 113yz0x1s2f21j gus
-[gruff, protective, firm] Hey! That’s not yours.
+[protective] Hey! That’s not yours.
 
 === 0g7bs841x1z8pu gus
-[gruff, protective, firm] That’s not yours to take.
+[protective] That’s not yours to take.
 
 === 18tdykx12xi955 gus
-[gruff, firm but polite] I’d leave that where it was, if I were you.
+[firm] I’d leave that where it was, if I were you.
 
 === 0jueqyk1xjmn6m gus
-[gruff, firm but polite] Put that back, would you?
+[firm] Put that back, would you?
 
 === 1xs5nk21oros0k gus
-[gruff, easygoing, friendly] Go on, you can borrow it.
+[friendly] Go on, you can borrow it.
 
 === 01gvyd915xib0p gus
-[gruff, easygoing, friendly] Mind you bring that back.
+[friendly] Mind you bring that back.
 
 === 1kkcxoe0xm702g gus
-[gruff, amused, chuckling] Ha! Bold as brass.
+[chuckling] Ha! Bold as brass.
 
 === 0n09eyy0mv6fuc gus
-[gruff, distracted, turning to look] Hm? What’s that?
+[distracted] Hm? What’s that?
 
 === 0uqjpfr0cwsx31 gus
-[gruff, distracted, turning to look] Oh! Now that is something.
+[distracted] Oh! Now that is something.
 
 === 1d2sphg15cs0ru gus
-[gruff, drawn in, chatty] Oh, don’t get me started.
+[chatty] Oh, don’t get me started.
 
 === 0n34k3i1668pum gus
-[gruff, drawn in, chatty] Now that’s a subject.
+[chatty] Now that’s a subject.
 
 === 0k7f5vg0vod2mw gus
-[gruff, laughing] Oh, stop it.
+[laughing] Oh, stop it.
 
 === 0btpnyv1iqmygr gus
-[gruff, laughing] Ha! That’s a good one.
+[laughing] Ha! That’s a good one.
 
 === 0r0qoz61r9gk20 gus
-[gruff, flattered, pleased] Flattery will get you everywhere.
+[flattered] Flattery will get you everywhere.
 
 === 1mgdndr15mvy9f gus
-[gruff, dry, unimpressed] I’m not that easily distracted.
+[dry] I’m not that easily distracted.
 
 === 1fzml3s1nhlxm0 gus
-[gruff, dry, unimpressed] Nice try.
+[dry] Nice try.
 
 === 0s4lj9q11jo9k6 gus
-[gruff, generous, warm] Go on, it’s yours.
+[warm] Go on, it’s yours.
 
 === 13rj0x81bgpkbu gus
-[gruff, generous, warm] Of course. Take it.
+[warm] Of course. Take it.
 
 === 13gndy611nblfk gus
-[gruff, polite but firm refusal] Not a chance.
+[firm] Not a chance.
 
 === 0dnhn5d0gvymg7 gus
-[gruff, polite but firm refusal] No. I’d rather keep that.
+[firm] No. I’d rather keep that.
 
 === 1kp8uuz0s5atd3 gus
-[gruff, apologetic] That’s not mine to give away.
+[apologetic] That’s not mine to give away.
 
 === 1yo4ov60qdgicw gus
-[gruff, indifferent, shrugging] Help yourself, I suppose.
+[shrugging] Help yourself, I suppose.
 
 === 1pot0y501mcxsh gus
-[gruff, adamant, emotional] I couldn’t part with that.
+[adamant] I couldn’t part with that.
 
 === 0ntefw60h4cv96 gus
-[gruff, pleased, decisive] Deal.
+[pleased] Deal.
 
 === 0qyu4x310x87ab gus
-[gruff, pleased, decisive] You’ve got yourself a deal.
+[pleased] You’ve got yourself a deal.
 
 === 07wh1x90rk6f6j gus
-[gruff, flat refusal] No deal.
+[flat] No deal.
 
 === 1p00d4l0w8f9i3 gus
-[gruff, flat refusal] I don’t think so.
+[flat] I don’t think so.
 
 === 0tci03v1sjmhwt gus
-[gruff, generous, waving it away] No need. Just take it.
+[generous] No need. Just take it.
 
 === 0o53i0c1eaab9o gus
-[gruff, bargaining, unconvinced] You’ll have to do better than that.
+[bargaining] You’ll have to do better than that.
 
 === 118jk1x0db2frf gus
-[gruff, bargaining, unconvinced] I’ll need something more than that.
+[bargaining] I’ll need something more than that.
 
 === 181dm6w0xspvus gus
-[gruff, honest, refusing kindly] I couldn’t accept that.
+[kindly] I couldn’t accept that.
 
 === 0pbuyax0dfwt4v gus
-[gruff, apologetic, unsure] I couldn’t tell you.
+[unsure] I couldn’t tell you.
 
 === 06v3x9c177kd40 gus
-[gruff, casual] Nobody’s, as far as I know.
+[casual] Nobody’s, as far as I know.
 
 === 1mjm3is0l1fjew gus
-[gruff, matter-of-fact] That’s mine, as it happens.
+[matter-of-fact] That’s mine, as it happens.
 
 === 1v2xq3l0zy1zer gus
-[gruff, suspicious] Why do you want to know?
+[suspicious] Why do you want to know?
 
 === 02t0rn01czo520 gus
-[gruff, matter-of-fact, helpful] That’s Mabel’s.
+[helpful] That’s Mabel’s.
 
 === 07q1gv109we1c7 gus
-[gruff, matter-of-fact, helpful] That’s my dog’s.
+[helpful] That’s my dog’s.
 
 === 1x8wd0g1ldftmq narrator
 [calm] A green umbrella catches your eye.

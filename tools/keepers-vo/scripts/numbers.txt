@@ -2673,829 +2673,626 @@ then, in pairs: {13 01 18 01|one, three … zero, one … one, eight … zero, o
 [quiet, measured, working] One line at a time, you work them free and flake them down along the stones. They are good lines, looked after. [short pause] [lower, noticing] Except one: the new red one is still stiff with salt, and in two places its lay is burned glassy smooth, [slow] where it ran hard and fast through somebody’s bare hands.
 
 # what anybody says when things change hands (keepers-world.js: PHRASES)
-=== 0cd41sm1y9s8qo rune
-[calm] 1st. 0300 sched sent, reel 12, 31 grps. Quiet.
-2nd. 0300 sent. 0305 ANSWER — 4 grps, voice, a woman. Strong. Near.
-5th. 0300 sent. 0305 ANSWER, 4 grps. Strong. NEAR.
-9th. 0305 ANSWER. Same voice.
-12th. 0305 ANSWER. Same. Not from over the sea. I am sure of it now.
-14th. 2340. Storm. Glass at 968 and falling. Reel 13 laced for tonight. All well.
-
-=== 0hpbpgb0sr9oa1 rune
-[calm] E.L. to move. Take your time, Father.
-
 === 14o33kd0007ns1 halvard
-[gruff, kindly, offering to help] Need a hand with that?
+[kindly] Need a hand with that?
 
 === 1jr4nkz18o9ypn halvard
-[gruff, kindly, offering to help] Oh boy, need any help with that?
+[kindly] Oh boy, need any help with that?
 
 === 0u8lbwk1yrztiu halvard
-[gruff, a little anxious, warning] Mind you don’t drop that.
+[anxious] Mind you don’t drop that.
 
 === 1in9vtj1bafucf halvard
-[gruff, admiring, fond] Now that’s a fine thing.
+[admiring] Now that’s a fine thing.
 
 === 1kpx0nu13q7qng halvard
-[gruff, indignant, sharp] I’ll have that back, thank you.
+[indignant] I’ll have that back, thank you.
 
 === 02yog8c19q1dmw halvard
-[gruff, indignant, sharp] Hey, that’s mine!
+[indignant] Hey, that’s mine!
 
 === 0cpv1tw038soec halvard
-[gruff, protective, firm] Leave that be, please.
+[protective] Leave that be, please.
 
 === 05zl50w1c6beya halvard
-[gruff, protective, firm] Hey! That’s not yours.
+[protective] Hey! That’s not yours.
 
 === 08ggq3a0xespjg halvard
-[gruff, firm but polite] I’d leave that where it was, if I were you.
+[firm] I’d leave that where it was, if I were you.
 
 === 1xa0x1u147lf9q halvard
-[gruff, firm but polite] That stays here, please.
+[firm] That stays here, please.
 
 === 1wlz0441sfk3yk halvard
-[gruff, easygoing, friendly] Bring it back when you’re done.
+[friendly] Bring it back when you’re done.
 
 === 04tl33l037adxt halvard
-[gruff, easygoing, friendly] Go on, you can borrow it.
+[friendly] Go on, you can borrow it.
 
 === 198vaxk0kmo05m halvard
-[gruff, amused, chuckling] Cheeky.
+[chuckling] Cheeky.
 
 === 0hpu943130j32p halvard
-[gruff, distracted, turning to look] Hm? What’s that?
+[distracted] Hm? What’s that?
 
 === 0xcu1i60uyjceo halvard
-[gruff, distracted, turning to look] Well, would you look at that.
+[distracted] Well, would you look at that.
 
 === 13hqpul0289q6z halvard
-[gruff, drawn in, chatty] Now that’s a subject.
+[chatty] Now that’s a subject.
 
 === 0r2lghr0g24ei7 halvard
-[gruff, drawn in, chatty] Oh, don’t get me started.
+[chatty] Oh, don’t get me started.
 
 === 1jj0g9h12dk6wt halvard
-[gruff, laughing] Oh, stop it.
-
-=== 13jj5921m8ylcu halvard
-[gruff, laughing] Ha! That’s a good one.
-
-=== 10w20tw1gdtuuo halvard
-[gruff, flattered, pleased] Oh, go on with you.
-
-=== 1pf8vf008pdyye halvard
-[gruff, dry, unimpressed] I’m not that easily distracted.
-
-=== 0zp3wvj0vkm73h halvard
-[gruff, dry, unimpressed] Nice try.
-
-=== 1ao08e30temwmn halvard
-[gruff, generous, warm] Of course. Take it.
-
-=== 1hz8giv14kx4w3 halvard
-[gruff, generous, warm] Go on, it’s yours.
-
-=== 0y1zgge043d4de halvard
-[gruff, polite but firm refusal] No. I’d rather keep that.
-
-=== 1pi5o9k04nmuhu halvard
-[gruff, polite but firm refusal] I’m afraid not.
-
-=== 1vf74hq06lq74o halvard
-[gruff, apologetic] It’s not mine to give.
-
-=== 1imt39b02vsokj halvard
-[gruff, indifferent, shrugging] It’s nothing to do with me.
-
-=== 0x1tix40esr5f8 halvard
-[gruff, adamant, emotional] I couldn’t part with that.
-
-=== 0gp2sbc0oqfpie halvard
-[gruff, pleased, decisive] You’ve got yourself a deal.
-
-=== 1r6vat913qdn7j halvard
-[gruff, pleased, decisive] Deal.
-
-=== 0d74hxe1tdqzvi halvard
-[gruff, flat refusal] I don’t think so.
-
-=== 0vnbbh80klnn3y halvard
-[gruff, flat refusal] No deal.
-
-=== 1g514he1ucul3c halvard
-[gruff, generous, waving it away] No need. Just take it.
-
-=== 1bokjgm0q62glq halvard
-[gruff, bargaining, unconvinced] I’ll need something more than that.
-
-=== 0zbax9f06n970p halvard
-[gruff, bargaining, unconvinced] You’ll have to do better than that.
-
-=== 0xx9wjn0t4snwh halvard
-[gruff, honest, refusing kindly] I couldn’t accept that.
-
-=== 0rmpmwb0hzumlv halvard
-[gruff, apologetic, unsure] No idea, I’m afraid.
-
-=== 1jvzezb0lvy7hh halvard
-[gruff, casual] Nobody’s, as far as I know.
-
-=== 0uqu6un0xm6a31 halvard
-[gruff, matter-of-fact] That’s mine, as it happens.
-
-=== 0ofrnek15b40yu halvard
-[gruff, suspicious] Why do you want to know?
-
-=== 0kp0zn21td2a5u halvard
-[gruff, matter-of-fact, helpful] That’s my daughter’s.
-
-=== 0n20anf09q8srz halvard
-[gruff, matter-of-fact, helpful] That’s Dagny’s.
-
-=== 1a7r0q21szdy2m halvard
-[gruff, matter-of-fact, helpful] That’s Edda’s.
-
-=== 1bqxzby0ar93m6 halvard
-[gruff, matter-of-fact, helpful] That’s Father Eskil’s.
-
-=== 09xvxw61a0dqqo tova
-[solemn, kindly, offering to help] Mind your back with that one.
-
-=== 089b5u90teb5ah tova
-[solemn, kindly, offering to help] Need a hand with that?
-
-=== 13l3nny1inucca tova
-[solemn, a little anxious, warning] Careful with that.
-
-=== 1ih16jc0edehq8 tova
-[solemn, admiring, fond] Oh, I’ve always liked that one.
-
-=== 09p374u0lwoumc tova
-[solemn, indignant, sharp] I’ll have that back, thank you.
-
-=== 1qd6pdk0afv928 tova
-[solemn, indignant, sharp] Hey, that’s mine!
-
-=== 1dglznk1o99srw tova
-[solemn, protective, firm] Leave that be, please.
-
-=== 07qqvh31r63b0v tova
-[solemn, protective, firm] That’s not yours to take.
-
-=== 0bdnphb154g2b7 tova
-[solemn, firm but polite] Put that back, would you?
-
-=== 0n47wt60iybzdw tova
-[solemn, firm but polite] I’d leave that where it was, if I were you.
-
-=== 14wutil1wzwl6h tova
-[solemn, easygoing, friendly] Go on, you can borrow it.
-
-=== 16rpf5k0vewwys tova
-[solemn, easygoing, friendly] Bring it back when you’re done.
-
-=== 1l3ef0k06xdhb6 tova
-[solemn, amused, chuckling] Cheeky.
-
-=== 0j823i20n4gdbk tova
-[solemn, distracted, turning to look] Oh! Now that is something.
-
-=== 11avcca10jshfc tova
-[solemn, distracted, turning to look] Well, would you look at that.
-
-=== 144nrfv0sx5hs5 tova
-[solemn, drawn in, chatty] Is that so?
-
-=== 10ybye11l27xkj tova
-[solemn, drawn in, chatty] Now that’s a subject.
-
-=== 0wx81td1wjlej9 tova
-[solemn, laughing] Oh, stop it.
-
-=== 0z3uf3m16jn1me tova
-[solemn, laughing] Ha! That’s a good one.
-
-=== 0n41ucg0y17ic8 tova
-[solemn, flattered, pleased] Oh, go on with you.
-
-=== 1gro5f40f1mjz2 tova
-[solemn, dry, unimpressed] I’m not that easily distracted.
-
-=== 0w64k8j0f0fd39 tova
-[solemn, dry, unimpressed] Nice try.
-
-=== 1gy5cfj1xpturr tova
-[solemn, generous, warm] Of course. Take it.
-
-=== 0iykqq30a9bkff tova
-[solemn, generous, warm] Go on, it’s yours.
-
-=== 1ippzve10t1qmi tova
-[solemn, polite but firm refusal] No. I’d rather keep that.
-
-=== 1y7smf803ihvt6 tova
-[solemn, polite but firm refusal] I’m afraid not.
-
-=== 1dlqz1k12phxoq tova
-[solemn, apologetic] That’s not mine to give away.
-
-=== 14yxjxx1t6allp tova
-[solemn, indifferent, shrugging] Help yourself, I suppose.
-
-=== 0wdjwvo0qa8evw tova
-[solemn, adamant, emotional] I couldn’t part with that.
-
-=== 12os4nw1teo34e tova
-[solemn, pleased, decisive] You’ve got yourself a deal.
-
-=== 0z0r9v50xuv8ev tova
-[solemn, pleased, decisive] Deal.
-
-=== 0oby3d21t03ofq tova
-[solemn, flat refusal] I don’t think so.
-
-=== 1gsijiw1x2i4nq tova
-[solemn, flat refusal] No deal.
-
-=== 0yo4do612d5dr4 tova
-[solemn, generous, waving it away] No need. Just take it.
-
-=== 1iazven0x92mjl tova
-[solemn, bargaining, unconvinced] You’ll have to do better than that.
-
-=== 07o80hm0e2aag6 tova
-[solemn, bargaining, unconvinced] I’ll need something more than that.
-
-=== 084huy106m97if tova
-[solemn, honest, refusing kindly] I couldn’t take that from you.
-
-=== 0wz6vmn1oern17 tova
-[solemn, apologetic, unsure] No idea, I’m afraid.
-
-=== 0z77q2z0ddgjv1 tova
-[solemn, casual] Nobody’s, as far as I know.
-
-=== 0b0gplv0y10291 tova
-[solemn, matter-of-fact] That’s mine, as it happens.
-
-=== 11zai2017dnc5q tova
-[solemn, suspicious] Why do you want to know?
-
-=== 16chwy00j3vche tova
-[solemn, matter-of-fact, helpful] That’s Papa’s.
-
-=== 1fiverj1uirqtj tova
-[solemn, matter-of-fact, helpful] That’s Dagny’s.
-
-=== 0ws12ae1wst5xy tova
-[solemn, matter-of-fact, helpful] That’s Edda’s.
-
-=== 1j7a7t613tx6ue tova
-[solemn, matter-of-fact, helpful] That’s Father Eskil’s.
-
-=== 1htjhd60qpfpu2 dagny
-[dry, kindly, offering to help] Oh boy, need any help with that?
-
-=== 0zf4z4f121a8e1 dagny
-[dry, kindly, offering to help] Careful, that’s heavier than it looks.
-
-=== 16jw72r1u18kbr dagny
-[dry, a little anxious, warning] Mind you don’t drop that.
-
-=== 085deyu1kinhim dagny
-[dry, admiring, fond] Now that’s a fine thing.
-
-=== 1ok6bcp0uilqyl dagny
-[dry, indignant, sharp] I’ll have that back, thank you.
-
-=== 102kenj1u6qi45 dagny
-[dry, indignant, sharp] Excuse me. That’s mine.
-
-=== 10uphl40k3xp4m dagny
-[dry, protective, firm] That’s not yours to take.
-
-=== 0hfnoc50rek9yt dagny
-[dry, protective, firm] Leave that be, please.
-
-=== 0aw847c1ngeqtm dagny
-[dry, firm but polite] Put that back, would you?
-
-=== 0bqzk791vb3dr1 dagny
-[dry, firm but polite] I’d leave that where it was, if I were you.
-
-=== 0zbbx751hdjwt9 dagny
-[dry, easygoing, friendly] Mind you bring that back.
-
-=== 1cw2gg3134z9jx dagny
-[dry, easygoing, friendly] Bring it back when you’re done.
-
-=== 1bz9vne0wi6ia4 dagny
-[dry, amused, chuckling] Ha! Bold as brass.
-
-=== 06s7gqj191yw6h dagny
-[dry, distracted, turning to look] Oh! Now that is something.
-
-=== 0hr5gm60xsi4yo dagny
-[dry, distracted, turning to look] Hm? What’s that?
-
-=== 0yr1cbc0mg3am6 dagny
-[dry, drawn in, chatty] Oh, don’t get me started.
-
-=== 17hj7mi1po4qiy dagny
-[dry, drawn in, chatty] Now that’s a subject.
-
-=== 0598lg31keyjn3 dagny
-[dry, laughing] Ha! That’s a good one.
-
-=== 1bvgmd40068xak dagny
-[dry, laughing] Oh, stop it.
-
-=== 1bmbsqn0pjko2p dagny
-[dry, flattered, pleased] Oh, go on with you.
-
-=== 0l0clzw1ohpqf0 dagny
-[dry, dry, unimpressed] Nice try.
-
-=== 1xnxw9v1do8v53 dagny
-[dry, dry, unimpressed] I’m not that easily distracted.
-
-=== 0u0j6em14z7j6c dagny
-[dry, generous, warm] I suppose so. Go on, then.
-
-=== 19dmho006sazsu dagny
-[dry, generous, warm] Of course. Take it.
-
-=== 0taw8tu0tkfwt0 dagny
-[dry, polite but firm refusal] Not a chance.
-
-=== 1i07za708k52wj dagny
-[dry, polite but firm refusal] I’m afraid not.
-
-=== 1yudppj05mf86h dagny
-[dry, apologetic] It’s not mine to give.
-
-=== 0gahad80zdpooi dagny
-[dry, indifferent, shrugging] It’s nothing to do with me.
-
-=== 0nza73t1uooy6d dagny
-[dry, adamant, emotional] I couldn’t part with that.
-
-=== 0k5qeln0i41ks7 dagny
-[dry, pleased, decisive] You’ve got yourself a deal.
-
-=== 14ds5yy1q7fcfi dagny
-[dry, pleased, decisive] Deal.
-
-=== 1sm9ywp150qpfz dagny
-[dry, flat refusal] No deal.
-
-=== 0dsebzd16ktdfz dagny
-[dry, flat refusal] I don’t think so.
-
-=== 103mtam1ucrdjw dagny
-[dry, generous, waving it away] Keep yours. Take it, it’s free.
-
-=== 0da298p0s369y7 dagny
-[dry, bargaining, unconvinced] I’ll need something more than that.
-
-=== 0lqt3bc1lqzt3s dagny
-[dry, bargaining, unconvinced] You’ll have to do better than that.
-
-=== 1l2ujr80e1ca72 dagny
-[dry, honest, refusing kindly] I couldn’t take that from you.
-
-=== 1ooxeam0ibr3nm dagny
-[dry, apologetic, unsure] No idea, I’m afraid.
-
-=== 0i7y5b81op0m44 dagny
-[dry, casual] Nobody’s, as far as I know.
-
-=== 0vr8byg10ikx3w dagny
-[dry, matter-of-fact] That’s mine, as it happens.
-
-=== 1vh8mq518o4v4n dagny
-[dry, suspicious] Why do you want to know?
-
-=== 18rvvx901ecx1r dagny
-[dry, matter-of-fact, helpful] That’s Halvard’s.
-
-=== 0wwl72x1j5u2lj dagny
-[dry, matter-of-fact, helpful] That’s Tova’s.
-
-=== 1ticq570q82ryn dagny
-[dry, matter-of-fact, helpful] That’s Edda’s.
-
-=== 1ayl3z31g91if3 dagny
-[dry, matter-of-fact, helpful] That’s Father Eskil’s.
-
-=== 19aqwj81ejk790 eskil
-[gentle, kindly, offering to help] Careful, that’s heavier than it looks.
-
-=== 01dfuac108yjec eskil
-[gentle, kindly, offering to help] Mind your back with that one.
-
-=== 12du9ae0d4su2k eskil
-[gentle, a little anxious, warning] Easy, now. That’s not cheap.
-
-=== 01yxlye072e990 eskil
-[gentle, admiring, fond] Oh, I’ve always liked that one.
-
-=== 169br3206v7ees eskil
-[gentle, indignant, sharp] Hey, that’s mine!
-
-=== 1sp992s0kn9de8 eskil
-[gentle, indignant, sharp] I’ll have that back, thank you.
-
-=== 1jkywhm1p7kcem eskil
-[gentle, protective, firm] Hey! That’s not yours.
-
-=== 0atguia0utff5k eskil
-[gentle, protective, firm] Leave that be, please.
-
-=== 16s32io1tzmvw0 eskil
-[gentle, firm but polite] I’d leave that where it was, if I were you.
-
-=== 1iob2vg09pwg6q eskil
-[gentle, firm but polite] That stays here, please.
-
-=== 0mhuxva15s69dc eskil
-[gentle, easygoing, friendly] Bring it back when you’re done.
-
-=== 0qiniab1bmtaul eskil
-[gentle, easygoing, friendly] Go on, you can borrow it.
-
-=== 1gcapwe12fz80u eskil
-[gentle, amused, chuckling] Go on, then. I didn’t see a thing.
-
-=== 0ypvvl81kt5eck eskil
-[gentle, distracted, turning to look] Oh! Now that is something.
-
-=== 1eywrs117l7ay5 eskil
-[gentle, distracted, turning to look] Hm? What’s that?
-
-=== 05a9tep02zikb5 eskil
-[gentle, drawn in, chatty] Is that so?
-
-=== 0uxbu2d17lt237 eskil
-[gentle, drawn in, chatty] Oh, don’t get me started.
-
-=== 0843wtn16twhfl eskil
-[gentle, laughing] Oh, stop it.
-
-=== 1600d7s11lf2aq eskil
-[gentle, laughing] Ha! That’s a good one.
-
-=== 0z5velv0f804xd eskil
-[gentle, flattered, pleased] Flattery will get you everywhere.
-
-=== 0izltq909k5i4x eskil
-[gentle, dry, unimpressed] Nice try.
-
-=== 0az0l4y09xjrt6 eskil
-[gentle, dry, unimpressed] I’m not that easily distracted.
-
-=== 128eebd0p409tr eskil
-[gentle, generous, warm] Go on, it’s yours.
-
-=== 1pnbhhl1nkhzbn eskil
-[gentle, generous, warm] Of course. Take it.
-
-=== 1odqtbn04kga0p eskil
-[gentle, polite but firm refusal] Not a chance.
-
-=== 04ubqxw0y2entq eskil
-[gentle, polite but firm refusal] No. I’d rather keep that.
-
-=== 0t6g5ms1th2mck eskil
-[gentle, apologetic] It’s not mine to give.
-
-=== 05x9ozp18sx7mn eskil
-[gentle, indifferent, shrugging] It’s nothing to do with me.
-
-=== 0c4omfv0ltv6tl eskil
-[gentle, adamant, emotional] I’d never part with that. Never.
-
-=== 0mf0bta17gpexm eskil
-[gentle, pleased, decisive] You’ve got yourself a deal.
-
-=== 047w4ob1kvvw3n eskil
-[gentle, pleased, decisive] Deal.
-
-=== 01w701k072gns2 eskil
-[gentle, flat refusal] I don’t think so.
-
-=== 11dfj3a1jh1nya eskil
-[gentle, flat refusal] No deal.
-
-=== 0hici4g1g81ylw eskil
-[gentle, generous, waving it away] No need. Just take it.
-
-=== 1wcer7w0kd7n1u eskil
-[gentle, bargaining, unconvinced] I’ll need something more than that.
-
-=== 0ozlbt91n8k69h eskil
-[gentle, bargaining, unconvinced] You’ll have to do better than that.
-
-=== 0gixryl1yicrjx eskil
-[gentle, honest, refusing kindly] I couldn’t accept that.
-
-=== 1cxqonx17bivgv eskil
-[gentle, apologetic, unsure] No idea, I’m afraid.
-
-=== 05a2c1l1tlxl7d eskil
-[gentle, casual] Nobody’s, as far as I know.
-
-=== 1whz23t1m26d81 eskil
-[gentle, matter-of-fact] That’s mine, as it happens.
-
-=== 09gzu920k2vkd6 eskil
-[gentle, suspicious] Why do you want to know?
-
-=== 0t7gtvs1qrnntu eskil
-[gentle, matter-of-fact, helpful] That’s Halvard’s.
-
-=== 0y7dub609w2p0q eskil
-[gentle, matter-of-fact, helpful] That’s Tova’s.
-
-=== 0h4q3ft02ux09f eskil
-[gentle, matter-of-fact, helpful] That’s Dagny’s.
-
-=== 0mhnsb00lefhdu eskil
-[gentle, matter-of-fact, helpful] That’s Edda’s.
-
-=== 15z9gzw111yh54 edda
-[cool, kindly, offering to help] Careful, that’s heavier than it looks.
-
-=== 0bqjmtx025bu4b edda
-[cool, kindly, offering to help] Oh boy, need any help with that?
-
-=== 0ay5age1vr23y8 edda
-[cool, a little anxious, warning] Easy, now. That’s not cheap.
-
-=== 00nsq6p1h720m7 edda
-[cool, admiring, fond] Now that’s a fine thing.
-
-=== 00v6t6k1it3dyk edda
-[cool, indignant, sharp] I’ll have that back, thank you.
-
-=== 08zug761y1ixgk edda
-[cool, indignant, sharp] Excuse me. That’s mine.
-
-=== 1e2uc6a0o1mhf6 edda
-[cool, protective, firm] Hey! That’s not yours.
-
-=== 071ltga0n22p8k edda
-[cool, protective, firm] Leave that be, please.
-
-=== 01iioy01nfzcwc edda
-[cool, firm but polite] I’d leave that where it was, if I were you.
-
-=== 0cr8elg17tfm8e edda
-[cool, firm but polite] That stays here, please.
-
-=== 0rvchkb0pks7dd edda
-[cool, easygoing, friendly] Go on, you can borrow it.
-
-=== 1tivy0o1kyyvyk edda
-[cool, easygoing, friendly] Mind you bring that back.
-
-=== 1js648d17qgiv1 edda
-[cool, amused, chuckling] Ha! Bold as brass.
-
-=== 11y5eyx11sjuoh edda
-[cool, distracted, turning to look] Hm? What’s that?
-
-=== 1q39s100ek4z2w edda
-[cool, distracted, turning to look] Oh! Now that is something.
-
-=== 0h15di5061w52n edda
-[cool, drawn in, chatty] Oh, don’t get me started.
-
-=== 0zgirb70dediqj edda
-[cool, drawn in, chatty] Now that’s a subject.
-
-=== 0yf8tlv0rg0th9 edda
-[cool, laughing] Oh, stop it.
-
-=== 1s0utxc0lckd3y edda
-[cool, laughing] Ha! That’s a good one.
-
-=== 1hz5f321tck1m8 edda
-[cool, flattered, pleased] Oh, go on with you.
-
-=== 1gfxwl60jwobue edda
-[cool, dry, unimpressed] I’m not that easily distracted.
-
-=== 1lculk91hl72gd edda
-[cool, dry, unimpressed] Nice try.
-
-=== 0tyqzb10cratd1 edda
-[cool, generous, warm] I suppose so. Go on, then.
-
-=== 03q68ip13bnz9f edda
-[cool, generous, warm] Go on, it’s yours.
-
-=== 07mlzbi19wayle edda
-[cool, polite but firm refusal] I’m afraid not.
-
-=== 0frgdu30slx64l edda
-[cool, polite but firm refusal] Not a chance.
-
-=== 0gwsjr01bzlyvs edda
-[cool, apologetic] It’s not mine to give.
-
-=== 1jgljp90tdrz4z edda
-[cool, indifferent, shrugging] It’s nothing to do with me.
-
-=== 0dxmg5f05xihf9 edda
-[cool, adamant, emotional] I’d never part with that. Never.
-
-=== 1fak4rq1hu8xba edda
-[cool, pleased, decisive] You’ve got yourself a deal.
-
-=== 08v8vsj0pj4min edda
-[cool, pleased, decisive] Deal.
-
-=== 0oo457k1l05xzy edda
-[cool, flat refusal] I don’t think so.
-
-=== 1lfmqta146buv2 edda
-[cool, flat refusal] No deal.
-
-=== 02xis1b1mcm2od edda
-[cool, generous, waving it away] Keep yours. Take it, it’s free.
-
-=== 0jkkzec1k0e9ce edda
-[cool, bargaining, unconvinced] I’ll need something more than that.
-
-=== 0tuj42d1cbet1l edda
-[cool, bargaining, unconvinced] You’ll have to do better than that.
-
-=== 15ei5x313fvt9r edda
-[cool, honest, refusing kindly] I couldn’t take that from you.
-
-=== 0v5403p1hnhc8j edda
-[cool, apologetic, unsure] No idea, I’m afraid.
-
-=== 0o8g7ox016v4f9 edda
-[cool, casual] Nobody’s, as far as I know.
-
-=== 0j1m50101hjs99 edda
-[cool, matter-of-fact] That’s mine, as it happens.
-
-=== 0b58wq61dl74fa edda
-[cool, suspicious] Why do you want to know?
-
-=== 08esl800ycsyce edda
-[cool, matter-of-fact, helpful] That’s Halvard’s.
-
-=== 1mihlmi155sdsm edda
-[cool, matter-of-fact, helpful] That’s Tova’s.
-
-=== 145juk11hdqa27 edda
-[cool, matter-of-fact, helpful] That’s Dagny’s.
-
-=== 0qkzxr41l9whu6 edda
-[cool, matter-of-fact, helpful] That’s Father Eskil’s.
-
-=== 0hnsbzz1ukwyvn rune
-[kindly, offering to help] Oh boy, need any help with that?
-
-=== 17k6oka0y4d2ao rune
-[kindly, offering to help] Careful, that’s heavier than it looks.
-
-=== 1mnuh2e1p9mqm2 rune
-[a little anxious, warning] Careful with that.
-
-=== 1hrvlqo1941zls rune
-[admiring, fond] Oh, I’ve always liked that one.
-
-=== 0ybi4nq0q78jlw rune
-[indignant, sharp] I’ll have that back, thank you.
-
-=== 1hu6oj4155hsv4 rune
-[indignant, sharp] Hey, that’s mine!
-
-=== 10cuh7j11u6jf3 rune
-[protective, firm] That’s not yours to take.
-
-=== 15q5fzg0r1ammy rune
-[protective, firm] Hey! That’s not yours.
-
-=== 1ek3d7b1dimwhf rune
-[firm but polite] Put that back, would you?
-
-=== 1g382p21c15ig6 rune
-[firm but polite] That stays here, please.
-
-=== 118k4et088x9fd rune
-[easygoing, friendly] Go on, you can borrow it.
-
-=== 0q503z60s7w5b8 rune
-[easygoing, friendly] Mind you bring that back.
-
-=== 0p0czr0087opsy rune
-[amused, chuckling] Cheeky.
-
-=== 00q0e3z0fagxkp rune
-[distracted, turning to look] Hm? What’s that?
-
-=== 1rmw4aq034n7js rune
-[distracted, turning to look] Well, would you look at that.
-
-=== 1u38clf1h7uvwl rune
-[drawn in, chatty] Is that so?
-
-=== 0aanrkh19pis1f rune
-[drawn in, chatty] Now that’s a subject.
-
-=== 173972x06xvkwl rune
 [laughing] Oh, stop it.
 
-=== 0rj2kvu1si6d6e rune
+=== 13jj5921m8ylcu halvard
 [laughing] Ha! That’s a good one.
 
-=== 17hn3sl1g571yd rune
-[flattered, pleased] Flattery will get you everywhere.
+=== 10w20tw1gdtuuo halvard
+[flattered] Oh, go on with you.
 
-=== 1ylktko0idrljy rune
-[dry, unimpressed] I’m not that easily distracted.
+=== 1pf8vf008pdyye halvard
+[dry] I’m not that easily distracted.
 
-=== 1tsbj3f1l1knr9 rune
-[dry, unimpressed] Nice try.
+=== 0zp3wvj0vkm73h halvard
+[dry] Nice try.
 
-=== 0jho0gz1wwh52j rune
-[generous, warm] Go on, it’s yours.
+=== 1ao08e30temwmn halvard
+[warm] Of course. Take it.
 
-=== 0ahdnjb1487hdz rune
-[generous, warm] Of course. Take it.
+=== 1hz8giv14kx4w3 halvard
+[warm] Go on, it’s yours.
 
-=== 0hwby820yjtu4q rune
-[polite but firm refusal] No. I’d rather keep that.
+=== 0y1zgge043d4de halvard
+[firm] No. I’d rather keep that.
 
-=== 0aclka40oiceq2 rune
-[polite but firm refusal] I’m afraid not.
+=== 1pi5o9k04nmuhu halvard
+[firm] I’m afraid not.
 
-=== 06478t603kxrsg rune
+=== 1vf74hq06lq74o halvard
 [apologetic] It’s not mine to give.
 
-=== 0oit4ql11dcexp rune
-[indifferent, shrugging] Help yourself, I suppose.
+=== 1imt39b02vsokj halvard
+[shrugging] It’s nothing to do with me.
 
-=== 1arfxak0zhyjvg rune
-[adamant, emotional] I couldn’t part with that.
+=== 0x1tix40esr5f8 halvard
+[adamant] I couldn’t part with that.
 
-=== 0w7r2ck0jm2wwe rune
-[pleased, decisive] You’ve got yourself a deal.
+=== 0gp2sbc0oqfpie halvard
+[pleased] You’ve got yourself a deal.
 
-=== 0m53bhl0vg6ujb rune
-[pleased, decisive] Deal.
+=== 1r6vat913qdn7j halvard
+[pleased] Deal.
 
-=== 1yxuveo19oow5y rune
-[flat refusal] No deal.
+=== 0d74hxe1tdqzvi halvard
+[flat] I don’t think so.
 
-=== 0qik9z21yo8s3a rune
-[flat refusal] I don’t think so.
+=== 0vnbbh80klnn3y halvard
+[flat] No deal.
 
-=== 1v9jldq1l98vc0 rune
-[generous, waving it away] No need. Just take it.
+=== 1g514he1ucul3c halvard
+[generous] No need. Just take it.
 
-=== 1mkcob61c223ae rune
-[bargaining, unconvinced] I’ll need something more than that.
+=== 1bokjgm0q62glq halvard
+[bargaining] I’ll need something more than that.
 
-=== 1gzuuvr058r7xd rune
-[bargaining, unconvinced] You’ll have to do better than that.
+=== 0zbax9f06n970p halvard
+[bargaining] You’ll have to do better than that.
 
-=== 0diuxlj1ac5x61 rune
-[honest, refusing kindly] I couldn’t accept that.
+=== 0xx9wjn0t4snwh halvard
+[kindly] I couldn’t accept that.
 
-=== 0t7os5w1jicisy rune
-[apologetic, unsure] I couldn’t tell you.
+=== 0rmpmwb0hzumlv halvard
+[unsure] No idea, I’m afraid.
 
-=== 0y2he8j1hvlcct rune
+=== 1jvzezb0lvy7hh halvard
 [casual] Nobody’s, as far as I know.
 
-=== 1v8iod715pr2n9 rune
+=== 0uqu6un0xm6a31 halvard
 [matter-of-fact] That’s mine, as it happens.
 
-=== 0c41fkw12tzojy rune
+=== 0ofrnek15b40yu halvard
 [suspicious] Why do you want to know?
 
-=== 1c80skm18ol7sm rune
-[matter-of-fact, helpful] That’s Halvard’s.
+=== 0kp0zn21td2a5u halvard
+[helpful] That’s my daughter’s.
 
-=== 0hsk32k10y7ata rune
-[matter-of-fact, helpful] That’s Tova’s.
+=== 09xvxw61a0dqqo tova
+[kindly] Mind your back with that one.
 
-=== 0im09iv1trhm13 rune
-[matter-of-fact, helpful] That’s Dagny’s.
+=== 089b5u90teb5ah tova
+[kindly] Need a hand with that?
 
-=== 13rdqvy02dz0uu rune
-[matter-of-fact, helpful] That’s Edda’s.
+=== 13l3nny1inucca tova
+[anxious] Careful with that.
 
-=== 1656bg20elk7ja rune
-[matter-of-fact, helpful] That’s Father Eskil’s.
+=== 1ih16jc0edehq8 tova
+[admiring] Oh, I’ve always liked that one.
+
+=== 09p374u0lwoumc tova
+[indignant] I’ll have that back, thank you.
+
+=== 1qd6pdk0afv928 tova
+[indignant] Hey, that’s mine!
+
+=== 1dglznk1o99srw tova
+[protective] Leave that be, please.
+
+=== 07qqvh31r63b0v tova
+[protective] That’s not yours to take.
+
+=== 0bdnphb154g2b7 tova
+[firm] Put that back, would you?
+
+=== 0n47wt60iybzdw tova
+[firm] I’d leave that where it was, if I were you.
+
+=== 14wutil1wzwl6h tova
+[friendly] Go on, you can borrow it.
+
+=== 16rpf5k0vewwys tova
+[friendly] Bring it back when you’re done.
+
+=== 1l3ef0k06xdhb6 tova
+[chuckling] Cheeky.
+
+=== 0j823i20n4gdbk tova
+[distracted] Oh! Now that is something.
+
+=== 11avcca10jshfc tova
+[distracted] Well, would you look at that.
+
+=== 144nrfv0sx5hs5 tova
+[chatty] Is that so?
+
+=== 10ybye11l27xkj tova
+[chatty] Now that’s a subject.
+
+=== 0wx81td1wjlej9 tova
+[laughing] Oh, stop it.
+
+=== 0z3uf3m16jn1me tova
+[laughing] Ha! That’s a good one.
+
+=== 0n41ucg0y17ic8 tova
+[flattered] Oh, go on with you.
+
+=== 1gro5f40f1mjz2 tova
+[dry] I’m not that easily distracted.
+
+=== 0w64k8j0f0fd39 tova
+[dry] Nice try.
+
+=== 1gy5cfj1xpturr tova
+[warm] Of course. Take it.
+
+=== 0iykqq30a9bkff tova
+[warm] Go on, it’s yours.
+
+=== 1ippzve10t1qmi tova
+[firm] No. I’d rather keep that.
+
+=== 1y7smf803ihvt6 tova
+[firm] I’m afraid not.
+
+=== 1dlqz1k12phxoq tova
+[apologetic] That’s not mine to give away.
+
+=== 14yxjxx1t6allp tova
+[shrugging] Help yourself, I suppose.
+
+=== 0wdjwvo0qa8evw tova
+[adamant] I couldn’t part with that.
+
+=== 12os4nw1teo34e tova
+[pleased] You’ve got yourself a deal.
+
+=== 0z0r9v50xuv8ev tova
+[pleased] Deal.
+
+=== 0oby3d21t03ofq tova
+[flat] I don’t think so.
+
+=== 1gsijiw1x2i4nq tova
+[flat] No deal.
+
+=== 0yo4do612d5dr4 tova
+[generous] No need. Just take it.
+
+=== 1iazven0x92mjl tova
+[bargaining] You’ll have to do better than that.
+
+=== 07o80hm0e2aag6 tova
+[bargaining] I’ll need something more than that.
+
+=== 084huy106m97if tova
+[kindly] I couldn’t take that from you.
+
+=== 0wz6vmn1oern17 tova
+[unsure] No idea, I’m afraid.
+
+=== 0z77q2z0ddgjv1 tova
+[casual] Nobody’s, as far as I know.
+
+=== 0b0gplv0y10291 tova
+[matter-of-fact] That’s mine, as it happens.
+
+=== 11zai2017dnc5q tova
+[suspicious] Why do you want to know?
+
+=== 16chwy00j3vche tova
+[helpful] That’s Papa’s.
+
+=== 1htjhd60qpfpu2 dagny
+[kindly] Oh boy, need any help with that?
+
+=== 0zf4z4f121a8e1 dagny
+[kindly] Careful, that’s heavier than it looks.
+
+=== 16jw72r1u18kbr dagny
+[anxious] Mind you don’t drop that.
+
+=== 085deyu1kinhim dagny
+[admiring] Now that’s a fine thing.
+
+=== 1ok6bcp0uilqyl dagny
+[indignant] I’ll have that back, thank you.
+
+=== 102kenj1u6qi45 dagny
+[indignant] Excuse me. That’s mine.
+
+=== 10uphl40k3xp4m dagny
+[protective] That’s not yours to take.
+
+=== 0hfnoc50rek9yt dagny
+[protective] Leave that be, please.
+
+=== 0aw847c1ngeqtm dagny
+[firm] Put that back, would you?
+
+=== 0bqzk791vb3dr1 dagny
+[firm] I’d leave that where it was, if I were you.
+
+=== 0zbbx751hdjwt9 dagny
+[friendly] Mind you bring that back.
+
+=== 1cw2gg3134z9jx dagny
+[friendly] Bring it back when you’re done.
+
+=== 1bz9vne0wi6ia4 dagny
+[chuckling] Ha! Bold as brass.
+
+=== 06s7gqj191yw6h dagny
+[distracted] Oh! Now that is something.
+
+=== 0hr5gm60xsi4yo dagny
+[distracted] Hm? What’s that?
+
+=== 0yr1cbc0mg3am6 dagny
+[chatty] Oh, don’t get me started.
+
+=== 17hj7mi1po4qiy dagny
+[chatty] Now that’s a subject.
+
+=== 0598lg31keyjn3 dagny
+[laughing] Ha! That’s a good one.
+
+=== 1bvgmd40068xak dagny
+[laughing] Oh, stop it.
+
+=== 1bmbsqn0pjko2p dagny
+[flattered] Oh, go on with you.
+
+=== 0l0clzw1ohpqf0 dagny
+[dry] Nice try.
+
+=== 1xnxw9v1do8v53 dagny
+[dry] I’m not that easily distracted.
+
+=== 0u0j6em14z7j6c dagny
+[warm] I suppose so. Go on, then.
+
+=== 19dmho006sazsu dagny
+[warm] Of course. Take it.
+
+=== 0taw8tu0tkfwt0 dagny
+[firm] Not a chance.
+
+=== 1i07za708k52wj dagny
+[firm] I’m afraid not.
+
+=== 1yudppj05mf86h dagny
+[apologetic] It’s not mine to give.
+
+=== 0gahad80zdpooi dagny
+[shrugging] It’s nothing to do with me.
+
+=== 0nza73t1uooy6d dagny
+[adamant] I couldn’t part with that.
+
+=== 0k5qeln0i41ks7 dagny
+[pleased] You’ve got yourself a deal.
+
+=== 14ds5yy1q7fcfi dagny
+[pleased] Deal.
+
+=== 1sm9ywp150qpfz dagny
+[flat] No deal.
+
+=== 0dsebzd16ktdfz dagny
+[flat] I don’t think so.
+
+=== 103mtam1ucrdjw dagny
+[generous] Keep yours. Take it, it’s free.
+
+=== 0da298p0s369y7 dagny
+[bargaining] I’ll need something more than that.
+
+=== 0lqt3bc1lqzt3s dagny
+[bargaining] You’ll have to do better than that.
+
+=== 1l2ujr80e1ca72 dagny
+[kindly] I couldn’t take that from you.
+
+=== 1ooxeam0ibr3nm dagny
+[unsure] No idea, I’m afraid.
+
+=== 0i7y5b81op0m44 dagny
+[casual] Nobody’s, as far as I know.
+
+=== 0vr8byg10ikx3w dagny
+[matter-of-fact] That’s mine, as it happens.
+
+=== 1vh8mq518o4v4n dagny
+[suspicious] Why do you want to know?
+
+=== 19aqwj81ejk790 eskil
+[kindly] Careful, that’s heavier than it looks.
+
+=== 01dfuac108yjec eskil
+[kindly] Mind your back with that one.
+
+=== 12du9ae0d4su2k eskil
+[anxious] Easy, now. That’s not cheap.
+
+=== 01yxlye072e990 eskil
+[admiring] Oh, I’ve always liked that one.
+
+=== 169br3206v7ees eskil
+[indignant] Hey, that’s mine!
+
+=== 1sp992s0kn9de8 eskil
+[indignant] I’ll have that back, thank you.
+
+=== 1jkywhm1p7kcem eskil
+[protective] Hey! That’s not yours.
+
+=== 0atguia0utff5k eskil
+[protective] Leave that be, please.
+
+=== 16s32io1tzmvw0 eskil
+[firm] I’d leave that where it was, if I were you.
+
+=== 1iob2vg09pwg6q eskil
+[firm] That stays here, please.
+
+=== 0mhuxva15s69dc eskil
+[friendly] Bring it back when you’re done.
+
+=== 0qiniab1bmtaul eskil
+[friendly] Go on, you can borrow it.
+
+=== 1gcapwe12fz80u eskil
+[chuckling] Go on, then. I didn’t see a thing.
+
+=== 0ypvvl81kt5eck eskil
+[distracted] Oh! Now that is something.
+
+=== 1eywrs117l7ay5 eskil
+[distracted] Hm? What’s that?
+
+=== 05a9tep02zikb5 eskil
+[chatty] Is that so?
+
+=== 0uxbu2d17lt237 eskil
+[chatty] Oh, don’t get me started.
+
+=== 0843wtn16twhfl eskil
+[laughing] Oh, stop it.
+
+=== 1600d7s11lf2aq eskil
+[laughing] Ha! That’s a good one.
+
+=== 0z5velv0f804xd eskil
+[flattered] Flattery will get you everywhere.
+
+=== 0izltq909k5i4x eskil
+[dry] Nice try.
+
+=== 0az0l4y09xjrt6 eskil
+[dry] I’m not that easily distracted.
+
+=== 128eebd0p409tr eskil
+[warm] Go on, it’s yours.
+
+=== 1pnbhhl1nkhzbn eskil
+[warm] Of course. Take it.
+
+=== 1odqtbn04kga0p eskil
+[firm] Not a chance.
+
+=== 04ubqxw0y2entq eskil
+[firm] No. I’d rather keep that.
+
+=== 0t6g5ms1th2mck eskil
+[apologetic] It’s not mine to give.
+
+=== 05x9ozp18sx7mn eskil
+[shrugging] It’s nothing to do with me.
+
+=== 0c4omfv0ltv6tl eskil
+[adamant] I’d never part with that. Never.
+
+=== 0mf0bta17gpexm eskil
+[pleased] You’ve got yourself a deal.
+
+=== 047w4ob1kvvw3n eskil
+[pleased] Deal.
+
+=== 01w701k072gns2 eskil
+[flat] I don’t think so.
+
+=== 11dfj3a1jh1nya eskil
+[flat] No deal.
+
+=== 0hici4g1g81ylw eskil
+[generous] No need. Just take it.
+
+=== 1wcer7w0kd7n1u eskil
+[bargaining] I’ll need something more than that.
+
+=== 0ozlbt91n8k69h eskil
+[bargaining] You’ll have to do better than that.
+
+=== 0gixryl1yicrjx eskil
+[kindly] I couldn’t accept that.
+
+=== 1cxqonx17bivgv eskil
+[unsure] No idea, I’m afraid.
+
+=== 05a2c1l1tlxl7d eskil
+[casual] Nobody’s, as far as I know.
+
+=== 1whz23t1m26d81 eskil
+[matter-of-fact] That’s mine, as it happens.
+
+=== 09gzu920k2vkd6 eskil
+[suspicious] Why do you want to know?
+
+=== 15z9gzw111yh54 edda
+[kindly] Careful, that’s heavier than it looks.
+
+=== 0bqjmtx025bu4b edda
+[kindly] Oh boy, need any help with that?
+
+=== 0ay5age1vr23y8 edda
+[anxious] Easy, now. That’s not cheap.
+
+=== 00nsq6p1h720m7 edda
+[admiring] Now that’s a fine thing.
+
+=== 00v6t6k1it3dyk edda
+[indignant] I’ll have that back, thank you.
+
+=== 08zug761y1ixgk edda
+[indignant] Excuse me. That’s mine.
+
+=== 1e2uc6a0o1mhf6 edda
+[protective] Hey! That’s not yours.
+
+=== 071ltga0n22p8k edda
+[protective] Leave that be, please.
+
+=== 01iioy01nfzcwc edda
+[firm] I’d leave that where it was, if I were you.
+
+=== 0cr8elg17tfm8e edda
+[firm] That stays here, please.
+
+=== 0rvchkb0pks7dd edda
+[friendly] Go on, you can borrow it.
+
+=== 1tivy0o1kyyvyk edda
+[friendly] Mind you bring that back.
+
+=== 1js648d17qgiv1 edda
+[chuckling] Ha! Bold as brass.
+
+=== 11y5eyx11sjuoh edda
+[distracted] Hm? What’s that?
+
+=== 1q39s100ek4z2w edda
+[distracted] Oh! Now that is something.
+
+=== 0h15di5061w52n edda
+[chatty] Oh, don’t get me started.
+
+=== 0zgirb70dediqj edda
+[chatty] Now that’s a subject.
+
+=== 0yf8tlv0rg0th9 edda
+[laughing] Oh, stop it.
+
+=== 1s0utxc0lckd3y edda
+[laughing] Ha! That’s a good one.
+
+=== 1hz5f321tck1m8 edda
+[flattered] Oh, go on with you.
+
+=== 1gfxwl60jwobue edda
+[dry] I’m not that easily distracted.
+
+=== 1lculk91hl72gd edda
+[dry] Nice try.
+
+=== 0tyqzb10cratd1 edda
+[warm] I suppose so. Go on, then.
+
+=== 03q68ip13bnz9f edda
+[warm] Go on, it’s yours.
+
+=== 07mlzbi19wayle edda
+[firm] I’m afraid not.
+
+=== 0frgdu30slx64l edda
+[firm] Not a chance.
+
+=== 0gwsjr01bzlyvs edda
+[apologetic] It’s not mine to give.
+
+=== 1jgljp90tdrz4z edda
+[shrugging] It’s nothing to do with me.
+
+=== 0dxmg5f05xihf9 edda
+[adamant] I’d never part with that. Never.
+
+=== 1fak4rq1hu8xba edda
+[pleased] You’ve got yourself a deal.
+
+=== 08v8vsj0pj4min edda
+[pleased] Deal.
+
+=== 0oo457k1l05xzy edda
+[flat] I don’t think so.
+
+=== 1lfmqta146buv2 edda
+[flat] No deal.
+
+=== 02xis1b1mcm2od edda
+[generous] Keep yours. Take it, it’s free.
+
+=== 0jkkzec1k0e9ce edda
+[bargaining] I’ll need something more than that.
+
+=== 0tuj42d1cbet1l edda
+[bargaining] You’ll have to do better than that.
+
+=== 15ei5x313fvt9r edda
+[kindly] I couldn’t take that from you.
+
+=== 0v5403p1hnhc8j edda
+[unsure] No idea, I’m afraid.
+
+=== 0o8g7ox016v4f9 edda
+[casual] Nobody’s, as far as I know.
+
+=== 0j1m50101hjs99 edda
+[matter-of-fact] That’s mine, as it happens.
+
+=== 0b58wq61dl74fa edda
+[suspicious] Why do you want to know?
 
 === 1a9uwoy184wglq narrator
 [calm] There is a handover note here too, a little apart from everything else.

@@ -246,7 +246,7 @@ function linesOf(id, opts) {
     };
     Object.keys(npcs).forEach(function (pid) {
       var p = W0.person(pid);
-      if (!p || p.beast) return;
+      if (!p || p.beast || !arr(npcs[pid].loc).length) return;      // a creature, or somebody never met (Rune)
       Object.keys(WL.PHRASES).forEach(function (cat) { p.lines(cat).forEach(function (t) { put(pid, t, 'deal'); }); });
       // whose a thing is: their kin's, and the things they could be asked about where they are, and know whose
       var rs = roomsOf(pid);

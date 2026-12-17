@@ -355,7 +355,7 @@ testLater('a recorded story can be fetched whole, kept on the device, and droppe
     assert.deepStrictEqual(s, { story: 'linden', recorded: false, total: 0, have: 0, mb: 0, busy: false });
     return off.status('numbers');
   }).then(function (s) {
-    assert.deepStrictEqual(s, { story: 'numbers', recorded: true, total: 3, have: 0, mb: 57, busy: false });
+    assert.deepStrictEqual(s, { story: 'numbers', recorded: true, total: 3, have: 0, mb: 60, busy: false });
     var going = off.get('numbers', function (have, total) { seen.push(have + '/' + total); });
     assert.strictEqual(off.get('numbers'), going, 'asked twice, it is one download');
     return going;

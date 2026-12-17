@@ -57,7 +57,8 @@ function one(story, l, dir, done) {
     var said = fs.existsSync(part) ? fs.readFileSync(part, 'utf8').slice(0, 400) : err.trim();
     try { fs.unlinkSync(part); } catch (e) { /* none */ }
     var e = new Error('HTTP ' + (http || '?') + ': ' + said);
-    e.busy = http === 429 && /concurrent/i.test(said);
+    // nothing was made: too many at once, or the voice still being added to the workspace on its first use
+    e.busy = (http === 429 && /concurrent/i.test(said)) || (http === 409 && /already_running/.test(said));
     done(e);
   });
   p.stdin.end(body);
