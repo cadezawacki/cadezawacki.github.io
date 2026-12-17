@@ -2559,7 +2559,7 @@
       var k = id && story.items[id] && I && I.thingNow ? I.thingNow(SET, id, looksOf(id)) : null;
       if (!k || !I.has(k)) return '';
       var t = viewTitle(id, '', 'things');
-      return '<button type="button" class="kp-pic is-thing is-look" data-do="tview" data-v="' + esc(k) + '" data-t="' + esc(t) + '" aria-label="Look at ' + esc(t) + '" title="Look at it">' + I.tag(k, 240, 'kp-look-img') + '</button>';
+      return '<button type="button" class="kp-pic is-thing is-look" data-do="tview" data-v="' + esc(k) + '" data-t="' + esc(t) + '" data-id="' + esc(id) + '" aria-label="Look at ' + esc(t) + '" title="Look at it">' + I.tag(k, 240, 'kp-look-img') + '</button>';
     }
     // what a closer look is called: one of them, a part of it, the inside …
     function viewTitle(id, v, kind) {
@@ -3089,17 +3089,19 @@
     // What you have on, place by place (keepers-world.js: a Wearable's slot; a bag goes on the
     // shoulder): a column beside the bag. Drag a thing onto it to put it on (what was there comes
     // off), or a worn thing back into the bag to take it off.
-    var OUTFIT = [['head', 'Head'], ['face', 'Face'], ['neck', 'Neck'], ['body', 'Coat'], ['hands', 'Hands'], ['wrist', 'Wrist'], ['lapel', 'Lapel'], ['feet', 'Feet'], ['shoulder', 'Shoulder'], ['', 'Also']];
-    var OUTFIT_ALWAYS = { head: 1, neck: 1, body: 1, hands: 1, feet: 1, shoulder: 1 };
+    // head to foot; each empty place says what goes there (a bag goes over the shoulder)
+    var OUTFIT = [['head', 'Head', 'a hat'], ['face', 'Face', 'spectacles'], ['neck', 'Neck', 'a scarf'], ['shoulder', 'Shoulder', 'a bag'], ['body', 'Coat', 'a coat'], ['lapel', 'Lapel', 'a pin'],
+      ['hands', 'Hands', 'gloves'], ['wrist', 'Wrist', 'a watch'], ['feet', 'Feet', 'boots'], ['', 'Also', '']];
+    var OUTFIT_ALWAYS = { head: 1, neck: 1, shoulder: 1, body: 1, hands: 1, feet: 1 };
     // where on you a thing goes ('' anywhere), or null for a thing you can't wear
     function slotOf(id) { var th = worldThing(id); return th && 'slot' in th ? (th.slot || '') : null; }
     function outfitCol(worn) {
       var by = {};
       worn.forEach(function (id) { var sl = slotOf(id); (by[sl || ''] = by[sl || ''] || []).push(id); });
-      return '<div class="kp-outfit" role="group" aria-label="What you have on">' + OUTFIT.map(function (o) {
+      return '<div class="kp-outfit" role="group" aria-label="What you have on"><h3 class="kp-micro">Wearing</h3>' + OUTFIT.map(function (o) {
         var ids = by[o[0]] || [];
         if (!ids.length && !OUTFIT_ALWAYS[o[0]]) return '';
-        return '<div class="kp-slot' + (ids.length ? ' is-on' : '') + '" data-slot="' + o[0] + '"><b>' + o[1] + '</b>' + ids.map(function (id) {
+        return '<div class="kp-slot' + (ids.length ? ' is-on' : '') + '" data-slot="' + o[0] + '"><b>' + o[1] + '</b>' + (ids.length ? '' : '<em>' + esc(o[2]) + '</em>') + ids.map(function (id) {
           var it = story.items[id], n = game.world.inside ? game.world.inside(S(), id).length : 0;
           return '<button type="button" class="kp-wear' + (st.pulse['item:' + id] ? ' is-new' : '') + '" data-item="' + esc(id) + '" aria-label="' + esc(o[1] + ': ' + it.name) + '">' + thingArt(id, 34) + '<span>' + esc(it.name) + '</span>' + (n ? '<i>' + n + ' inside</i>' : '') + '</button>';
         }).join('') + '</div>';
@@ -3173,10 +3175,10 @@
               var ids = mine.filter(function (id) { return kinds[id] === k[0]; });
               return ids.length ? '<h3 class="kp-micro kp-bag-h">' + esc(k[1]) + '<span class="kp-bag-n">' + ids.length + '</span></h3><div class="kp-bag">' + ids.map(mineTile).join('') + '</div>' : '';
             }).join('');
-      p._bag.innerHTML = loadStrip(wl) + (dressy ? '<div class="kp-bag-body">' + outfitCol(worn) : '') + '<div class="kp-bag-mine' + (az ? ' is-az' : '') + '">' + list + '</div>' + (dressy ? '</div>' : '') +
+      p._bag.innerHTML = loadStrip(wl) + (dressy ? '<div class="kp-bag-body">' : '') + '<div class="kp-bag-mine' + (az ? ' is-az' : '') + '">' + list + '</div>' + (dressy ? outfitCol(worn) + '</div>' : '') +
         (s.p[them].joined ? '<div class="kp-give-zone">' + icon('send', 16) + ' <span>' + (v.partner.same ? 'Drop here to hand it to ' + esc(themName()) : 'Drop here to send it to ' + esc(themName()) + (U('sendZone', '') ? ' — ' + esc(U('sendZone', '')) : '')) + '</span></div>' : '') +
         (theirs.length ? '<div class="kp-ptools"><span class="kp-micro">' + esc(themName()) + ' carries</span></div><div class="kp-bag is-theirs">' + theirs.map(function (id) { return tile(id, false); }).join('') + '</div>' : '') +
-        '<p class="kp-muted kp-small kp-pad">Tap a thing for what you can do with it.' + (dressy ? ' Drag clothes onto you to put them on, and back into the bag to take them off.' : '') + (solo ? '' : ' Hold and drag it onto ' + esc(s.p[them].joined ? themName() : 'your partner') + ' to pass it over.') + '</p>';
+        '<p class="kp-muted kp-small kp-pad">Tap a thing for what you can do with it.' + (dressy ? ' Hold clothes a moment, then drag them onto you to put them on, or back into the bag to take them off.' : '') + (solo ? '' : ' Hold and drag it onto ' + esc(s.p[them].joined ? themName() : 'your partner') + ' to pass it over.') + '</p>';
       Object.keys(st.pulse).forEach(function (k) { if (k.indexOf('item:') === 0) delete st.pulse[k]; });
     }
     ui.pane.addEventListener('pointerdown', function (ev) {
@@ -3221,6 +3223,12 @@
       var o = ui.pane.querySelector('.kp-outfit.is-aim'); if (o) o.classList.remove('is-aim');
     }
     window.addEventListener('pointermove', onDragMove, { passive: false });
+    // on a touch screen a finger that moves is a scroll, unless a long press has already picked the
+    // thing up: then the page must not scroll away under it (that ends the drag), and the phone's own
+    // long-press menu has no business opening
+    function onTouchMove(ev) { if (drag && drag.on && ev.cancelable) ev.preventDefault(); }
+    window.addEventListener('touchmove', onTouchMove, { passive: false });
+    ui.pane.addEventListener('contextmenu', function (ev) { if (ev.target.closest('.kp-tile, .kp-wear')) ev.preventDefault(); });
     window.addEventListener('pointerup', onDragEnd);
     window.addEventListener('pointercancel', onDragCancel);
     function onDragMove(ev) {
@@ -3297,6 +3305,8 @@
       if (c && s.clues && s.clues[it.clue]) out.push(['Clue', c.title]);
       return out;
     }
+    // a lens in hand, for a close look at something else (the lens only looks when asked)
+    function lensFor(id) { var v = game.view(pl), k = v.world && (v.world.kit || []).filter(function (x) { return x.cap === 'magnify' && x.have && x.item !== id; })[0]; return k || null; }
     function itemSheet(id) {
       var it = story.items[id], s = S(), v = game.view(pl), nm = it.name.toLowerCase();
       var body = h('div', 'kp-item-sheet');
@@ -3311,6 +3321,7 @@
       if (th) {
         var isWorn = v.world && v.world.worn.indexOf(id) >= 0, C = th.cls;
         acts = [['examine', 'Examine it', 'examine ' + nm]];
+        if (lensFor(id)) acts.push(['closely', 'Look closely', 'look closely at ' + nm]);
         if (C === 'Wearable' || C === 'Bag') acts.push(['wear', isWorn ? 'Take it off' : (C === 'Bag' ? 'Sling it over your shoulder' : 'Put it on'), (isWorn ? 'take off ' : 'wear ') + nm]);
         if (th.holds && th.lidded) acts.push(['open', th.isOpen(s) ? 'Close it' : 'Open it', (th.isOpen(s) ? 'close ' : 'open ') + nm]);
         if (C === 'Food') acts.push(['eat', 'Eat it', 'eat ' + nm]);
@@ -3445,6 +3456,7 @@
       var it = story.items[id] || (story.features || {})[id]; if (!it) return;
       var th = worldThing(id), s = S(), nm = String((t && t.name) || it.name).toLowerCase(), C = th ? th.cls : '';
       var acts = [['Examine it', 'examine ' + nm]];
+      if (lensFor(id) && (!t || t.k === 'small' || !t.person)) acts.push(['Look closely', 'look closely at ' + nm]);
       var pa = game.puzzleAct ? game.puzzleAct(id) : null;
       if (pa) acts.push([pa[0], pa[1]]);
       if (t && t.take) acts.push(['Take it', 'take ' + nm]);
@@ -3961,6 +3973,7 @@
         finishTyping();
         window.removeEventListener('pointermove', onDragMove);
         window.removeEventListener('pointerup', onDragEnd);
+        window.removeEventListener('touchmove', onTouchMove);
         window.removeEventListener('pointercancel', onDragCancel);
         var s = S();
         if (e.local) noteLocal(s);

@@ -872,14 +872,16 @@ html.kp-open, html.kp-open body { overflow: hidden; overscroll-behavior: none; }
 .kp-bag-n { color: var(--kp-faint); font-variant-numeric: tabular-nums; }
 .kp-bag-mine.is-az { padding-top: 2px; }
 
-/* what you have on: a column of places beside the bag (head to feet, and the shoulder) */
-.kp-bag-body { display: grid; grid-template-columns: 76px minmax(0, 1fr); align-items: start; padding-left: 12px; }
-.kp-bag-body .kp-bag { padding-left: 10px; }
-.kp-bag-body .kp-bag-h { padding-left: 10px; }
-.kp-bag-body .kp-empty { padding-left: 10px; }
-.kp-outfit { position: sticky; top: 6px; display: flex; flex-direction: column; gap: 6px; padding: 6px; margin-bottom: 12px; border-radius: 12px; background: var(--kp-surface-2); border: 1px solid var(--kp-line); transition: box-shadow .15s ease, border-color .15s ease; }
-.kp-slot { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 4px; min-height: 52px; padding: 14px 3px 4px; border: 1.5px dashed var(--kp-line-strong); border-radius: 9px; transition: background .15s ease, border-color .15s ease; }
+/* what you have on: a column of places beside the bag, on its right, head to foot */
+.kp-bag-body { display: grid; grid-template-columns: minmax(0, 1fr) 84px; align-items: start; padding-right: 12px; }
+.kp-bag-body .kp-bag { padding-right: 10px; }
+.kp-bag-body .kp-bag-h { padding-right: 10px; }
+.kp-bag-body .kp-empty { padding-right: 10px; }
+.kp-outfit { position: sticky; top: 6px; display: flex; flex-direction: column; gap: 5px; padding: 6px; margin-bottom: 12px; border-radius: 12px; background: var(--kp-surface-2); border: 1px solid var(--kp-line); transition: box-shadow .15s ease, border-color .15s ease; }
+.kp-outfit > h3 { margin: 1px 0 1px; text-align: center; }
+.kp-slot { position: relative; display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 3px; min-height: 40px; padding: 14px 3px 4px; border: 1.5px dashed var(--kp-line-strong); border-radius: 9px; transition: background .15s ease, border-color .15s ease; }
 .kp-slot > b { position: absolute; top: 3px; left: 0; right: 0; text-align: center; font-size: 9px; font-weight: 600; text-transform: uppercase; letter-spacing: .07em; color: var(--kp-faint); line-height: 1; pointer-events: none; }
+.kp-slot > em { font-style: italic; font-size: 10.5px; line-height: 1.2; text-align: center; color: var(--kp-faint); pointer-events: none; }
 .kp-slot.is-on { border-style: solid; border-color: var(--kp-line); background: var(--kp-surface); }
 .kp-slot.is-on > b { color: var(--kp-muted); }
 .kp-wear {
@@ -1007,9 +1009,11 @@ html.kp-open, html.kp-open body { overflow: hidden; overscroll-behavior: none; }
   display: inline-flex; align-items: center; gap: 7px; max-width: 100%; min-height: 40px; padding: 4px 12px 4px 5px;
   border: 1px solid var(--kp-line); border-radius: 999px; background: var(--kp-surface); color: var(--kp-ink); font: inherit; font-size: 13px; line-height: 1.2; cursor: pointer;
 }
-.kp-here-t span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.kp-here-t > :first-child { flex: 0 0 auto; width: 30px; height: 30px; border-radius: 6px; overflow: hidden; }
-.kp-here-t.is-who > :first-child { border-radius: 50%; }
+/* the whole name, always: a long one wraps rather than clipping (Safari sizes a pill without a clipped name) */
+.kp-here-t { flex: 0 1 auto; width: auto; min-width: 0; text-align: left; }
+.kp-here-t span { white-space: normal; overflow-wrap: anywhere; }
+.kp-here-t > :first-child:not(span) { flex: 0 0 auto; width: 30px; height: 30px; border-radius: 6px; overflow: hidden; }
+.kp-here-t.is-who > :first-child:not(span) { border-radius: 50%; }
 .kp-here-t:hover { border-color: var(--kp-line-strong); box-shadow: var(--kp-lift); }
 .kp-here-t:focus-visible { outline: 2px solid var(--kp-accent); outline-offset: 1px; }
 .kp-here-t.is-take { background: var(--kp-caut-tint); border-color: var(--kp-caut-line); color: var(--kp-caut-ink); }

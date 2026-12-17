@@ -201,12 +201,13 @@
     notes(c) {
       const out = [];
       if (this.owner && c.st.npcs[this.owner] && !this.plot) out.push(this.It + ' belong' + this.s + ' to ' + c.st.npcs[this.owner].name + '.');
-      // a lens in hand speaks up when there is something to it (the thing's own fine detail), or when you
-      // ask for a close look ("look closely at", "examine it with the glass"); else it keeps quiet
+      // a lens in hand is used when you ask for a close look ("look closely at", "examine it with the
+      // glass"), never on itself; unasked, it only says there is something to be found, when there is
       const lens = c.tool('magnify');
-      if (lens && this.material.id !== 'air') {
+      if (lens && lens.id !== this.id && this.material.id !== 'air') {
         const own = this.frag(c, 'fine'), asked = CLOSE.test(c.raw || '');
-        if (own || asked) out.push('Through ' + lens.the + ': ' + (own || this.material.fine) + '.');
+        if (asked) out.push('Through ' + lens.the + ': ' + (own || this.material.fine) + '.');
+        else if (own) out.push(choose(this.id, ['There is more to ' + this.it + ' than the eye gives; ' + lens.the + ' might find it.', 'Something about ' + this.it + ' would bear a closer look.']));
       }
       return out;
     }
