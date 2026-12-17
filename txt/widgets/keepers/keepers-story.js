@@ -499,7 +499,7 @@
     promise_ledger: {
       room: 'mayor_office', name: 'promise ledger', nouns: 'ledger, promise ledger, green ledger, ledgers, book of promises', chipLabel: 'Read the promise ledger',
       desc: [
-        { if: 'here:beatrix', say: 'Beatrix sees you looking and closes the newest ledger gently with one finger. “Promises are private until they’re kept, dear.”' },
+        { if: 'here:beatrix', say: 'Beatrix sees you looking and closes the newest ledger gently with one finger. {@beatrix}“Promises are private until they’re kept, dear.”' },
         { if: 'ch>=2', do: 'clue:promise', say: 'The newest green ledger lies open. The last entry, in the Mayor’s big hand, dated the day before yesterday: “Promised Ansel, in passing: I will keep the reporters in tonight, so that he can speak to someone first. I will not ask who.”' },
         { say: 'Rows of green ledgers: every promise the Mayor ever made in passing, kept or not yet kept, each with a tick when it was. Thousands of ticks.' }
       ]
@@ -524,7 +524,7 @@
       room: 'glove_shop', name: 'glove ledger', nouns: 'ledger, glove ledger, book, counter', chipLabel: 'Read the glove ledger', chipCmd: 'read ledger',
       desc: [
         { if: 'ch<2', say: 'A heavy ledger: every glove that has ever arrived in Ambry, with the date, the hour and a description. Every single hour says the same thing: first light. Gloves arrive with the morning, Ida says. They always have.' },
-        { if: 'here:ida !ttalking:ida', say: 'Ida rests a gloved hand on the ledger as you reach for it. “That’s private, dear. The gloves’ business.” If she were busy with someone else, you might get a look at it.' },
+        { if: 'here:ida !ttalking:ida', say: 'Ida rests a gloved hand on the ledger as you reach for it. {@ida}“That’s private, dear. The gloves’ business.” If she were busy with someone else, you might get a look at it.' },
         { do: 'set:ledger_read clue:ledger_entry', say: 'While Ida is busy, you turn the ledger toward you. Every glove for years: “arrived at first light… first light… first light.” Except the newest entry, from last night, in a less steady hand: “Left glove, gray wool, woman’s. Torn at forefinger. Arrived: half past twelve, NIGHT.” No glove has ever arrived at night.' }
       ]
     },
@@ -643,7 +643,7 @@
     },
     demo_bottle: {
       room: 'weir', name: 'Silas’s practice bottle', nouns: 'silas bottle, practice bottle, new bottle, practice cork', chipLabel: 'Help open a bottle', chipCmd: 'open practice bottle', if: 'met:silas !profile:silas',
-      desc: 'Silas has a fresh bottle in the clamp, one that came down this morning. “Two hands on the cork,” he says. “Neither of them the sender’s.”',
+      desc: 'Silas has a fresh bottle in the clamp, one that came down this morning. {@silas}“Two hands on the cork,” he says. {@silas}“Neither of them the sender’s.”',
       verbs: { pull: [{ if: 'isA', do: 'hold:demo:a' }, { do: 'hold:demo:b' }], open: [{ if: 'isA', do: 'hold:demo:a' }, { do: 'hold:demo:b' }], hold: [{ if: 'isA', do: 'hold:demo:a' }, { do: 'hold:demo:b' }] }
     },
 
@@ -773,7 +773,7 @@
       desc: 'The other hat-line post, leaning dangerously.',
       verbs: { hold: { do: 'hold:line:west', see: '{me} braces the west post.' }, push: { do: 'hold:line:west' } }
     },
-    hat_line: { room: 'windy_hill', name: 'hat line', nouns: 'hats, line, hat line, washing line', desc: 'Hats of every kind, pegged by their brims, flapping. Fitz names them as you look: “[[bowler|That bowler came from a wedding. ]][[sunhat|That sunhat from a ferry in 1950. ]]That one — that one I don’t talk about.”' },
+    hat_line: { room: 'windy_hill', name: 'hat line', nouns: 'hats, line, hat line, washing line', desc: 'Hats of every kind, pegged by their brims, flapping. Fitz names them as you look: {@fitz}“[[bowler|That bowler came from a wedding. ]][[sunhat|That sunhat from a ferry in 1950. ]]That one — that one I don’t talk about.”' },
     telescope: {
       room: 'balloon_loft', name: 'telescope', nouns: 'telescope, scope, brass telescope, lens', chipLabel: 'Look through the telescope', chipCmd: 'use telescope',
       desc: 'A long brass telescope on a tripod. From here it can find anyone in Ambry who is out of doors.',
@@ -897,7 +897,7 @@
       desc: 'A thin, elderly man with white tufts of hair, half-moon spectacles and a cardigan with a pencil in every pocket. He holds every book as if it might still have something to tell him.',
       loc: [{ if: 'ch=1', room: 'bookbarn' }],
       greet: [
-        { if: 'dusk !books_given', do: 'set:books_given hand:A:almanac hand:B:weather_book set:night1 bothgo:guest_rooms', say: '@ansel: There you are — and the light’s going. Good. Listen: I have something for each of you. Read them tonight. Not before.\nHe gives one book to each of you — they are not the same book.\n@ansel: Tomorrow at noon I’ll show you both everything. Everything. It will change your story. It may change Ambry. But I owe someone a conversation first.\nThe Bookbarn door opens, and Beatrix sweeps in with a lantern. “Reporters! The Hush is coming in. Bed, both of you.” She walks you back across the square — the fog is thick and white and cold — and up to the guest rooms, and wishes you goodnight. You hear the key turn in the lock.' },
+        { if: 'dusk !books_given', do: 'set:books_given hand:A:almanac hand:B:weather_book set:night1 bothgo:guest_rooms', say: '@ansel: There you are — and the light’s going. Good. Listen: I have something for each of you. Read them tonight. Not before.\nHe gives one book to each of you — they are not the same book.\n@ansel: Tomorrow at noon I’ll show you both everything. Everything. It will change your story. It may change Ambry. But I owe someone a conversation first.\nThe Bookbarn door opens, and Beatrix sweeps in with a lantern. {@beatrix}“Reporters! The Hush is coming in. Bed, both of you.” She walks you back across the square — the fog is thick and white and cold — and up to the guest rooms, and wishes you goodnight. You hear the key turn in the lock{fx:lock}.' },
         { if: 'isB', once: 'ansel_whisper_b', do: 'note:ansel_whisper', say: '@ansel: Ah — the reporters. Come in, come in; mind the stacks, they’re older than you.\nHe glances at the door, then leans close to you and lowers his voice.\n@ansel: I’m glad you came. I’ve found something — about all of us. Not a word to Beatrix yet. Not yet.' },
         { if: 'isA', once: 'ansel_hello_a', say: '@ansel: Ah — the reporters. Come in, come in; mind the stacks, they’re older than you. Everything here was found in a book that someone gave away. Ask me about any of it.' },
         { say: '@ansel: Back again? Good. Ask away.' }
@@ -1515,7 +1515,7 @@
   S.holds = {
     gate: {
       parts: ['west', 'east'], wait: 'The stone warms under your hand and waits. The other hollow is empty — this gate wants two hands at once, one on each stone.',
-      all: 'Two hands, two stones. The stones grow warm, then hot — and with a sound like a long-held breath let out, the iron gate swings open by itself.\n\nYou walk through it side by side, into fog so thick you can only see each other. Somewhere ahead, a lantern; a tall woman’s voice saying “At last! At last — come in out of the Hush”; stairs; two narrow beds. You are asleep before you can be surprised by any of it.',
+      all: 'Two hands, two stones. The stones grow warm, then hot — and with a sound like a long-held breath let out, the iron gate swings open by itself.\n\nYou walk through it side by side, into fog so thick you can only see each other. Somewhere ahead, a lantern; a tall woman’s voice saying {@beatrix}“At last! At last — come in out of the Hush”; stairs; two narrow beds. You are asleep before you can be surprised by any of it.',
       do: 'set:gate_open bsfx:gate ch:1 bothgo:guest_rooms'
     },
     sleep: {
@@ -1553,7 +1553,7 @@
     },
     demo: {
       parts: ['a', 'b'], if: 'met:silas',
-      all: 'You each take hold of the cork of Silas’s practice bottle and pull together. Pop. Silas unrolls the note inside and reads it aloud:\n“To whoever finds this — I was happy today. That’s all. Nobody needs to write back. — R., 1952.”\n@silas: Seventy years on the water, to tell someone that. Worth every mile.',
+      all: 'You each take hold of the cork of Silas’s practice bottle and pull together. Pop.{fx:cork} Silas unrolls the note inside and reads it aloud:\n{@silas}“To whoever finds this — I was happy today. That’s all. Nobody needs to write back. — R., 1952.”\n@silas: Seventy years on the water, to tell someone that. Worth every mile.',
       do: 'tally:profiles:profile:silas bsfx:cork'
     },
     bells: {

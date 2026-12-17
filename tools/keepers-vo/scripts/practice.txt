@@ -1706,3 +1706,39 @@ Now your partner asks him again. [dry, amused] He knows he’s been caught.
 
 === 0mrmqpu12hk3jo narrator
 [calm] Mabel is easier with you now. You could ask about dancing.
+
+# Quotes in the narration, said by the person quoted ({@who} in the story's words): the
+# narration either side of them, and the words in their own voice. The whole line, in the
+# narrator's voice, is kept above for when people's voices are off.
+=== 06glw4p0wmsj1v narrator
+[warm, dry twinkle, slowing into suspense] Mabel goes off to the kitchenette to put the kettle on, humming. The humming stops. [pause] There is a long and terrible silence, and then her voice comes ringing down the passage:
+
+=== 05t29az0u22vvr mabel
+[elderly, outraged, a cry from down a passage] My CAKE!
+
+=== 0ufj6gj1nh39qd narrator
+[warm, dry twinkle] And then, lower, and a good deal worse:
+
+=== 145pws6153dej6 mabel
+[elderly, low and dangerous, then rising] Gus! If that dog has had it, he sleeps in the YARD!
+
+=== 1j6zl99051yajv narrator
+[warm, tender narration] Mabel cuts a slice for everyone, and a small one without the icing for Biscuit, who takes it from her fingers so gently you would think it was made of glass.
+
+=== 0jpf0n20h1c7hu mabel
+[elderly, mock-stern, fond] Last warning,
+
+=== 08n95x5154dm09 narrator
+[warm, tender narration] Mabel tells him, and scratches his ears. Nobody says anything for a while, because the cake is extremely good.
+
+=== 1m4dl6v07tcxwv narrator
+[warm narration, gently comic] Mabel cuts the first slice, thick as a doorstep, and presents it to Gus with great ceremony.
+
+=== 0d1wr4s0j2vgkw mabel
+[elderly, grandly ceremonious] For services to cake,
+
+=== 1ayv0pr014j3a7 mabel
+[elderly, ceremonious, a fond little smile] and to dogs.
+
+=== 1jt7s4804clo3c narrator
+[warm narration, gently comic] Gus goes pink to the ears and eats it in four bites. Then everybody has some, and nobody says anything for a while, because the cake is extremely good.

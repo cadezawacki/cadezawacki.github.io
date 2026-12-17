@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "2026.12.17-4",
+  "version": "2026.12.17-6",
   "modules": [
     {
       "id": "crawler",
@@ -2836,7 +2836,16 @@
         "widgets/keepers/sfx/flag.mp3",
         "widgets/keepers/sfx/spin.mp3",
         "widgets/keepers/sfx/wipe.mp3",
-        "widgets/keepers/sfx/telescope.mp3"
+        "widgets/keepers/sfx/telescope.mp3",
+        "widgets/keepers/sfx/police.mp3",
+        "widgets/keepers/sfx/bark.mp3",
+        "widgets/keepers/sfx/growl.mp3",
+        "widgets/keepers/sfx/steam.mp3",
+        "widgets/keepers/sfx/train.mp3",
+        "widgets/keepers/sfx/foghorn.mp3",
+        "widgets/keepers/sfx/deskbell.mp3",
+        "widgets/keepers/sfx/laugh.mp3",
+        "widgets/keepers/sfx/winding.mp3"
       ]
     },
     {

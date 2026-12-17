@@ -307,7 +307,7 @@
     },
     keyring: {
       name: 'station keys', article: 'the', nouns: 'keys, key, key ring, keyring, station keys, ring of keys, met key', art: 'keyring',
-      desc: 'Rune Aske’s spare keys on a ring of brass wire, each with a card tag in a square hand: COTTAGE. BUNKER — the big one, steel. ENGINE. And a small brass one: MET HUT. Halvard pressed them into your hand in the boat. “He leaves his spare set with me,” he said, and then, after a long time: “He’s not been seen since Saturday.”',
+      desc: 'Rune Aske’s spare keys on a ring of brass wire, each with a card tag in a square hand: COTTAGE. BUNKER — the big one, steel. ENGINE. And a small brass one: MET HUT. Halvard pressed them into your hand in the boat. {@halvard}“He leaves his spare set with me,” he said, and then, after a long time: {@halvard}“He’s not been seen since Saturday.”',
       keep: { say: 'The keys stay with you. On Skarth, they’re the closest thing you have to a friend.' },
       verbs: { unlock: KEYS, use: KEYS, open: KEYS, 'unlock:bunkerdoor': KEYS, 'use:bunkerdoor': KEYS, 'open:bunkerdoor': KEYS, 'unlock:edesk': KEYS, 'use:edesk': KEYS, 'open:edesk': KEYS }
     },

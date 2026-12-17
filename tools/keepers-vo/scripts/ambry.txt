@@ -4043,9 +4043,6 @@ They write slowly and carefully, the way keepers do. [quieter, grave] Ida writes
 === 1g4jdst1so2zvp narrator
 [dry] An empty milk bottle on a doorstep, rinsed and waiting for a milkman who, in Ambry, may well never come.
 
-=== 1006yau0eynn46 narrator
-[calm] The milk bottle is empty.
-
 === 07aymh31ccwnjt narrator
 [amused] A little shingled roof over the well, mossy on the north slope, with a weathervane no bigger than a sparrow that points wherever it likes.
 
@@ -4192,9 +4189,6 @@ They write slowly and carefully, the way keepers do. [quieter, grave] Ida writes
 
 === 1x4ec6x05cacef narrator
 [dry] A glass jug at the head of the table, empty, with a ring of dried water inside at the level of the last long meeting.
-
-=== 0t2xr961sxm50s narrator
-[calm] The water jug is empty.
 
 === 0fno6jh1z0npk9 narrator
 [quiet] Floor-to-ceiling shelves, every ledger on them bound in the same faded green and labeled by year. The years go back further than seems likely.
@@ -4417,9 +4411,6 @@ They write slowly and carefully, the way keepers do. [quieter, grave] Ida writes
 
 === 00dc0tp1r1m1lv narrator
 [amused] A handcart by the barn doors piled with battered paperbacks, under a sign that says {10p OR A GOOD WORD|ten pence or a good word}.
-
-=== 0vnmr791nxq58j narrator
-[calm] In the sale cart: some battered paperbacks.
 
 === 06pwrk71f7jf5t narrator
 [dry] Paperbacks with cracked spines: a western, a romance with a nurse on the cover, a book of crosswords with every one done in pencil and then rubbed out again.
@@ -8336,3 +8327,61 @@ They write slowly and carefully, the way keepers do. [quieter, grave] Ida writes
 
 === 1slhj6e0lugd5o narrator
 [calm] Tamsin is easier with you now. You could ask about a tune of her own.
+
+# Quotes in the narration, said by the person quoted ({@who} in the story's words): the
+# narration either side of them, and the words in their own voice. The whole line, in the
+# narrator's voice, is kept above for when people's voices are off.
+=== 1u35iuw0ijt9jg narrator
+[warm, a dry twinkle] Beatrix sees you looking and closes the newest ledger gently with one finger.
+
+=== 1mewfgd1x0ahs1 beatrix
+[grand, warm, gently firm, a little twinkle] Promises are private until they’re kept, dear.
+
+=== 0c2ydvg1fqln7q narrator
+[quiet, observant] Ida rests a gloved hand on the ledger as you reach for it.
+
+=== 10hvd7d0xt9hqf ida
+[soft, tired, polite but firm] That’s private, dear. [short pause] The gloves’ business.
+
+=== 074kyml1vuz9ln narrator
+[quiet, observant, a hint of mischief] If she were busy with someone else, you might get a look at it.
+
+=== 06wyzrg1b4q38q narrator
+[observant] Silas has a fresh bottle in the clamp, one that came down this morning.
+
+=== 1ehgws00arr43k silas
+[slow, gravelly, plain] Two hands on the cork,
+
+=== 0s9kfwf0urdx1b silas
+[slow, gravelly, earnest] Neither of them the sender’s.
+
+=== 15azad9060u0cp narrator
+[bright, amused] Hats of every kind, pegged by their brims, flapping. Fitz names them as you look:
+
+=== 017daa016c1n9c fitz
+[young, fast, breezy, then suddenly quiet on the last] That bowler came from a wedding. That sunhat from a ferry in {1950|nineteen fifty}. [short pause] That one — that one I don’t talk about.
+
+=== 0n1gad00nk9x3m narrator
+[calm narration] The Bookbarn door opens, and Beatrix sweeps in with a lantern.
+
+=== 19n78aq1i6j1ys beatrix
+[grand, brisk, raising her voice a little] Reporters! The Hush is coming in. [short pause] Bed, both of you.
+
+=== 10prgoy04apguy narrator
+[calm narration, settling toward sleep] She walks you back across the square — the fog is thick and white and cold — and up to the guest rooms, and wishes you goodnight. You hear the key turn in the lock.
+
+=== 0iwguip1lqccwh narrator
+[calm narration, wondering] Two hands, two stones. The stones grow warm, then hot — and with a sound like a long-held breath let out, the iron gate swings open by itself.
+[pause] You walk through it side by side, into fog so thick you can only see each other. Somewhere ahead, a lantern; a tall woman’s voice saying
+
+=== 1k6mgy40jcoj7q beatrix
+[grand, warm, relieved, calling out of the fog] At last! At last — come in out of the Hush.
+
+=== 1d34sat1rogu49 narrator
+[calm narration, drowsy] stairs; two narrow beds. You are asleep before you can be surprised by any of it.
+
+=== 1ng0jjz1cjgc2d narrator
+[quiet, amused] You each take hold of the cork of Silas’s practice bottle and pull together. Pop. Silas unrolls the note inside and reads it aloud:
+
+=== 0clbd331jrnv4x silas
+[slow, gravelly, reading aloud gently, moved] To whoever finds this — I was happy today. [short pause] That’s all. Nobody needs to write back. [short pause] R., {1952|nineteen fifty-two}.

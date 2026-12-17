@@ -537,6 +537,33 @@ testLater('a line made up as the game goes is put together from snippets, senten
   });
 });
 
+// A device like Safari's: it says whether it is speaking, and a line spoken just after a cancel
+// reports its end at once while it goes on being said. Never two lines at once all the same.
+testLater('the device voice never says two lines at once, whatever its ends say', function () {
+  var win = pretend({}), live = 0, most = 0, log = [], lastCancel = -1e9, now = function () { return Date.now(); };
+  win.speechSynthesis = {
+    speaking: false, pending: false, getVoices: function () { return []; },
+    cancel: function () { lastCancel = now(); live = 0; this.speaking = false; },
+    speak: function (x) {
+      var ss = this, soon = now() - lastCancel < 200;
+      live++; most = Math.max(most, live); ss.speaking = true; log.push(x.text);
+      if (soon) setTimeout(function () { if (x.onend) x.onend(); }, 1);   // the false end
+      setTimeout(function () { live = Math.max(0, live - 1); ss.speaking = live > 0; if (!soon && x.onend) x.onend(); }, 15 * x.text.length);
+    }
+  };
+  var W = voiceIn(win), v = W.create({});
+  v.set({ narr: true, chars: true, engine: 'device' });
+  v.say(null, 'A first line to be cut off.');
+  return later(30).then(function () {
+    v.stop();
+    v.lines([{ who: null, text: 'FRIDAY 17TH.' }, { who: null, text: '6.00 Tolley, watchman (and dog).' }, { who: null, text: 'Nobody has signed out.' }]);
+    return later(3500);
+  }).then(function () {
+    assert.deepStrictEqual(log.slice(1), ['FRIDAY 17TH.', '6.00 Tolley, watchman (and dog).', 'Nobody has signed out.']);
+    assert.strictEqual(most, 1, 'at most one line at a time, got ' + most);
+  });
+});
+
 Promise.all(waiting).then(function () {
   console.log((failed ? 'FAILED ' : 'ok ') + passed + ' passed' + (failed ? ', ' + failed + ' failed' : ''));
 });

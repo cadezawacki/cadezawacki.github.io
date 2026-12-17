@@ -41,7 +41,7 @@
     { title: 'The Likeness', sub: 'Before sunrise', music: 'past', time: 'dawn', date: '1889-05-18', clock: '04:05', until: '04:55', step: 1 },
     { title: 'Unveiled', sub: 'Sunrise, Saturday the eighteenth of May', music: 'epilogue', time: 'dawn', date: '1889-05-18', clock: '05:00' }
   ];
-  S.chapters[0].intro = 'The Glass Palace, Brannock. The night of Friday the seventeenth of May, 1889.\nYou open your eyes.\nYou are sitting very straight on a bench in a cloakroom, in a gray wool coat buttoned to the throat and a pair of gray kid gloves. Rows of pegs. A gas jet turned down to a blue bead. Somewhere a clock is ticking: no, nearer than that.\nYou don’t remember coming here. You remember other things, quite clearly: a workshop over the sea at Saltcombe, the smell of hot solder, gulls walking on the skylight, and someone calling up the stairs, Dora! Dora, your tea’s going cold.\nYour left hand is numb from the wrist down, as if you’d slept on it.\nThen, from out in the great dark building, a whistle shrills, and keeps on shrilling, and a man’s voice comes rolling up through the iron and the glass: “It’s gone! Forty-seven’s gone!”';
+  S.chapters[0].intro = 'The Glass Palace, Brannock. The night of Friday the seventeenth of May, 1889.\nYou open your eyes.\nYou are sitting very straight on a bench in a cloakroom, in a gray wool coat buttoned to the throat and a pair of gray kid gloves. Rows of pegs. A gas jet turned down to a blue bead. Somewhere a clock is ticking: no, nearer than that.\nYou don’t remember coming here. You remember other things, quite clearly: a workshop over the sea at Saltcombe, the smell of hot solder, gulls walking on the skylight, and someone calling up the stairs, Dora! Dora, your tea’s going cold.\nYour left hand is numb from the wrist down, as if you’d slept on it.\nThen, from out in the great dark building, a whistle shrills{fx:police}, and keeps on shrilling, and a man’s voice comes rolling up through the iron and the glass: {@tolley}“It’s gone! Forty-seven’s gone!”';
   S.chapters[1].intro = 'You sit on the floor of Theodora Vane’s booth with your own drawing in your lap, and you listen to yourself tick.\nIt was never a heart. It is an escapement, beating a little under four times a second, the way she drew it. Your breath, you check: you have no breath. You have been making the motions of breathing all night out of politeness, the way you were taught to say please.\nOut in the nave, the gas jets are being turned up one by one. Sir Ambrose Cottle has promised fifty guineas to whoever finds his Masterpiece before the doors open at sunrise, and every soul in the Glass Palace is looking for you.\nThey are looking for a machine. All they will see, if you are careful, is a young woman in gray gloves.';
   S.chapters[2].intro = 'Two o’clock. Sir Ambrose has gone to his club in a cab, and the Palace is quieter without him, the way a room is quieter when a clock stops.\nTwo thousand guineas, and the Ironbridge men take delivery on the front steps at sunrise. He has a bill of sale. He has a patent with Theodora Vane’s name signed at the bottom. Both are in the safe in his office.\nThere are two ways out of being property, as far as you can see. Prove you were never sold. Or pay the price.\nAnd there is one more thing you want, more than either: to find the woman who made you, and ask her why.';
   S.chapters[3].intro = 'The paper tape from the Thinking Engine is curled in your glove like a wood shaving. SHE POURED YOUR TEA.\nFour o’clock. In an hour Sir Ambrose will be back with the Ironbridge men and a crate lined with straw. In the east, the glass roof is turning the color of weak tea.\nThe tea cart stands abandoned by the Tea Pavilion, its urn still warm. And there is a light in Vane’s booth.';
@@ -89,7 +89,7 @@
       exits: { e: 'vestibule' },
       noexit: NOEXIT,
       listen: [
-        { if: '!clue:tick', do: 'clue:tick', say: 'The hiss of the gas jet. The building creaking as it cools. And a ticking: quick and light and very near, a little under four beats to the second. You turn your head to find it, and it turns with you.' },
+        { if: '!clue:tick', do: 'clue:tick', say: 'The hiss of the gas jet. The building creaking as it cools. And a ticking{fx:tick}: quick and light and very near, a little under four beats to the second. You turn your head to find it, and it turns with you.' },
         { if: 'solved:blueprint', say: 'The gas. The creak of the roof. And your own escapement, keeping time. It is a small, busy, cheerful sound. You find you don’t mind it.' },
         { say: 'The gas jet. The creaking roof. And that ticking, close as your own collar.' }
       ],
@@ -288,9 +288,13 @@
     },
     gazette: {
       name: 'Exposition Gazette', nouns: 'gazette, exposition gazette, newspaper, opening day gazette, crossword, puzzle, back page', art: 'newspaper',
-      desc: { do: 'clue:gazette', say: GAZETTE_TEXT },
+      // looked at for its crossword, or its back page: turned over to it, and the puzzle opened
+      desc: [{ if: 'said:crossword', do: 'clue:gazette puzzle:crossword', say: 'You turn the Gazette over. On the back page, the little crossword, “set by T.V.”' },
+        { if: 'said:back', do: 'clue:gazette puzzle:crossword', say: 'You turn the Gazette over. On the back page, the little crossword, “set by T.V.”' },
+        { do: 'clue:gazette', say: GAZETTE_TEXT }],
       verbs: {
         solve: [{ do: 'puzzle:crossword', say: 'You fold the Gazette back on itself to the little crossword.' }],
+        turn: [{ do: 'puzzle:crossword', say: 'You turn the Gazette over. On the back page, the little crossword, “set by T.V.”' }],
         fill: [{ do: 'puzzle:crossword', say: 'You fold the Gazette back on itself to the little crossword.' }],
         use: [{ do: 'puzzle:crossword', say: 'You fold the Gazette back on itself to the little crossword.' }],
         write: [{ do: 'puzzle:crossword', say: 'You fold the Gazette back on itself to the little crossword.' }]
@@ -353,7 +357,7 @@
   var VALVES = [
     { if: 'solved:conduit', say: 'The valves are set: the steam roars up into the heating of the dome, and the conduit lies cool and open.' },
     { if: '!heist_on', say: 'A brass plate on the pipes: DOME HEATING — CONDUIT — RETURN. You could send the steam anywhere you pleased, if you had a reason to.' },
-    { if: '!sprocket_fed', say: 'You reach for the first valve, and Sprocket, lying across the conduit hatch, lifts his lip and growls at you: a long, low, thoughtful growl, at your ticking, the way he’d growl at a rat in a wall.' },
+    { if: '!sprocket_fed', say: 'You reach for the first valve, and Sprocket, lying across the conduit hatch, lifts his lip and growls at you{fx:growl}: a long, low, thoughtful growl, at your ticking, the way he’d growl at a rat in a wall.' },
     { do: 'puzzle:conduit', say: 'You set your good hands to the valves.' }
   ];
   var SCRAPS = [
@@ -386,10 +390,10 @@
     },
     pegs: {
       room: 'cloakroom', name: 'pegs', nouns: 'pegs, peg, peg 47, hooks, numbered pegs, coats', chipLabel: 'Look at the pegs', chipCmd: 'examine pegs',
-      desc: { do: 'clue:ticket47', say: 'Rows of numbered brass pegs, every one bare, waiting for the morning. Only one has ever had anything on it tonight: there is a gray thread caught on its hook. Peg 47.' }
+      desc: { do: 'clue:ticket47', say: 'Rows of numbered brass pegs, all bare, waiting for the morning’s coats. Only one has held anything tonight: Peg 47.[[thread| A gray thread is still caught on its hook.| Its hook is bare now.]]' }
     },
     bench: { room: 'cloakroom', name: 'bench', nouns: 'bench, seat, waiting bench', chip: false, desc: 'A long bench polished by a thousand waiting backsides. You woke sitting on it bolt upright, with your hands in your lap, like somebody who had been put there.' },
-    counter: { room: 'cloakroom', name: 'counter', nouns: 'counter, bell, brass bell, cloakroom counter', chip: false, desc: 'A mahogany counter with a brass bell on it, for the cloakroom girl. She comes on at five.', verbs: { ring: { say: 'Ting. Nobody comes. It’s the middle of the night.' }, push: { say: 'Ting. Nobody comes.' } } },
+    counter: { room: 'cloakroom', name: 'counter', nouns: 'counter, bell, brass bell, cloakroom counter', chip: false, desc: 'A mahogany counter with a brass bell on it, for the cloakroom girl. She comes on at five.', verbs: { ring: { say: 'Ting.{fx:deskbell} Nobody comes. It’s the middle of the night.' }, push: { say: 'Ting.{fx:deskbell} Nobody comes.' } } },
     // the vestibule
     desk: {
       room: 'vestibule', name: 'night register', nouns: 'register, night register, ledger, watchmans desk, desk, book, lamp', chipLabel: 'Read the night register', chipCmd: 'read register',
@@ -861,7 +865,7 @@
         src: { x: 0, y: 2 }, dst: [{ x: 3, y: 0 }], fixed: [8, 3]
       },
       hints: ['The steam comes in at the bottom left and must reach the dome heating at the top right.', 'It runs right two pieces, turns up for two, and turns right again into the dome.', 'Bottom row: a straight pipe across, then an elbow turning up. Third column: a straight pipe up, then an elbow turning right. Ignore everything else.'],
-      solve: { do: 'sfx:water', say: 'The last elbow turns, and with a roar like a train going into a tunnel the whole head of steam swings away overhead, up into the heating of the dome. Upstairs, a thousand panes of glass will be fogging over. Down here, the conduit hatch ticks, and cools, and at last you can open it.' }
+      solve: { say: 'The last elbow turns, and with a roar{fx:steam} like a train going into a tunnel the whole head of steam swings away overhead, up into the heating of the dome. Upstairs, a thousand panes of glass will be fogging over. Down here, the conduit hatch ticks, and cools, and at last you can open it.' }
     },
     plate: {
       title: 'The pressure plate',
@@ -941,10 +945,10 @@
     var St = ctx.S;
     setSpring(St, SPRING_FULL);
     if (!St.solved.blueprint) {
-      ctx.say('The ticking you keep hearing slows, and slows, and the world goes gray at the edges, like a lamp being turned down. You sit down hard on the nearest thing to sit on.\nWhen the world comes back, Mrs. Dimity is behind you, rubbing your back between the shoulder blades in firm little circles: click, click, click, like a watch being set. Your spine, it must be.\n@dimity: There. You came over all faint, love. You’ve been on your feet too long. There.');
+      ctx.say('The ticking you keep hearing slows, and slows, and the world goes gray at the edges, like a lamp being turned down. You sit down hard on the nearest thing to sit on.\nWhen the world comes back, Mrs. Dimity is behind you, rubbing your back between the shoulder blades in firm little circles: click, click, click{fx:winding}, like a watch being set. Your spine, it must be.\n@dimity: There. You came over all faint, love. You’ve been on your feet too long. There.');
       ctx.act('clue:dimity_pats');
     } else if (St.flags.pim_key) {
-      ctx.say('Your knees go first. Then the edges of the world. Pim is there before you reach the floor, out of breath, the key on its ribbon already in her hand.\n@pim: I followed your ticking. It went all slow. Turn round.\nTwenty-four turns, counted under her breath. The world comes back sharp and bright as a new pin.');
+      ctx.say('Your knees go first. Then the edges of the world. Pim is there before you reach the floor, out of breath, the key on its ribbon already in her hand.\n@pim: I followed your ticking. It went all slow. Turn round.\nTwenty-four turns{fx:winding}, counted under her breath. The world comes back sharp and bright as a new pin.');
     } else {
       ctx.say('Your knees go first. Then the edges of the world, going gray, and the ticking, slower, and slower, and stopped.\nYou come back to yourself sitting bolt upright on the cloakroom bench, with your hands in your lap and your coat buttoned to the throat. Somebody has wound you. Your back is warm, between the shoulder blades, where a hand has been.');
       ctx.act('go:cloakroom clue:wound_unseen');
@@ -988,8 +992,8 @@
       id: 'caught', repeat: true, if: 'ch>=1 ch<=3 here:tolley !worn:w_cloakroom_gloves',
       do: function (ctx) {
         var St = ctx.S;
-        ctx.say('Tolley’s lantern swings round onto your bare brass hands. For a moment neither of you moves. Then Sprocket barks, and Tolley fumbles for his whistle, and you run: across the marble, into the cloakroom, in among the pegs, and stand very still behind the long mirror until his boots go by.\nRunning has cost you. Your ticking is slower. (Put your gloves on.)');
-        ctx.act('go:cloakroom count:caught:1 sfx:whistle');
+        ctx.say('Tolley’s lantern swings round onto your bare brass hands. For a moment neither of you moves. Then Sprocket barks{fx:bark}, and Tolley fumbles for his whistle{fx:police}, and you run: across the marble, into the cloakroom, in among the pegs, and stand very still behind the long mirror until his boots go by.\nRunning has cost you. Your ticking is slower. (Put your gloves on.)');
+        ctx.act('go:cloakroom count:caught:1');
         setSpring(St, Math.max(1, (St.counts.spring || 0) - 4));
         St.counts.spr_at = ROOM_IDS.indexOf(St.p.A.room) + 1;
       }
@@ -1076,7 +1080,7 @@
     dance: fun('You do a few steps of a waltz, alone, in the dark. You are very good at it. You don’t remember learning.', 'You dance with {it}. It doesn’t lead.'),
     sing: fun('You sing a few bars of something. It comes out perfectly in tune, which surprises you.', 'You sing to {it}. It doesn’t mind.'),
     hum: fun('You hum under your breath, and it comes out as a little air that climbs up and comes home again. You don’t know where you learned it.', 'You hum at {it}.'),
-    whistle: fun('You whistle a few notes. Out in the dark, Sprocket barks.', 'You whistle at {it}.'),
+    whistle: fun('You whistle a few notes{fx:whistle}. Out in the dark, Sprocket barks{fx:bark}.', 'You whistle at {it}.'),
     shout: fun('“Hello?” you call. The glass roof takes it, and gives it back to you, a hundred times smaller.', 'You shout at {it}. The roof echoes.'),
     call: fun('“Hello?” you call. The glass roof takes it, and gives it back to you, a hundred times smaller.', 'You call to {it}.'),
     pray: fun('You close your eyes. You aren’t sure anybody is listening for your sort.', 'You close your eyes for a moment over {it}.'),
@@ -1101,7 +1105,7 @@
   var EPILOGUE = {
     walk: 'At five the great doors open. Sir Ambrose climbs the plinth before ten thousand people and the Lord Mayor, and pulls the cord, and the red velvet falls on nothing at all.\nBy then you are on the omnibus to the coast, with an old woman asleep on your shoulder and a ten-year-old’s drawing of the Aerial Velocipede in your pocket. You don’t look back at the Glass Palace. You find you don’t need to. You remember it perfectly.',
     speak: 'At five the great doors open. Sir Ambrose climbs the plinth before ten thousand people and the Lord Mayor, and pulls the cord, and the red velvet falls.\nAnd the Masterpiece opens her eyes, and steps down off the plinth, and speaks.\nYou tell them your name. You tell them who made you, and how, and why, and what Sir Ambrose meant to do with you at sunrise. You tell them you are not for sale. Nobody in Brannock has ever heard a marvel say no before. The Gazette prints every word of it in a special evening edition, and the Gold Medal of the Exposition is pinned, that afternoon, to a gray wool coat.',
-    butler: 'At five the great doors open. Sir Ambrose climbs the plinth before ten thousand people and the Lord Mayor, and pulls the cord with a flourish, and the red velvet falls, and seven feet of brass in a tailcoat bows to the crowd and says: GOOD EVENING, SIR OR MADAM. MAY I TAKE YOUR COAT?\nThe laughter goes on for a full minute. The Ironbridge men leave by a side door. By the time Sir Ambrose has stopped shouting, you and Theodora Vane are on the omnibus to the coast, and Pim has the Steam Butler’s silver salver as a keepsake.'
+    butler: 'At five the great doors open. Sir Ambrose climbs the plinth before ten thousand people and the Lord Mayor, and pulls the cord with a flourish, and the red velvet falls, and seven feet of brass in a tailcoat bows to the crowd and says: {@butler}GOOD EVENING, SIR OR MADAM. MAY I TAKE YOUR COAT?\nThe laughter{fx:laugh} goes on for a full minute. The Ironbridge men leave by a side door. By the time Sir Ambrose has stopped shouting, you and Theodora Vane are on the omnibus to the coast, and Pim has the Steam Butler’s silver salver as a keepsake.'
   };
   var AFTER = {
     forgery: 'The patent assignment goes to the Patent Office at nine, with Theodora Vane’s own shaking letter beside it, and by noon the clerks have held the two signatures up to the window and stopped arguing. Sir Ambrose Cottle never owned No. 47. He had nothing to sell. The Ironbridge Consortium asks for its deposit back, through its solicitors, in language that turns Sir Ambrose’s ears red.',

@@ -74,6 +74,7 @@
     sit: ['sit', 'sit on', 'sit down', 'rest', 'sit in', 'sit at', 'take a seat', 'perch on', 'sit down on'],
     wait: ['wait', 'z', 'pause'],
     play: ['play', 'whistle', 'hum', 'sing'],
+    dip: ['dip', 'dunk', 'dip into', 'steep', 'immerse', 'refill'],
     write: ['write', 'sign', 'note'],
     carve: ['carve', 'engrave'],
     call: ['call', 'shout', 'yell', 'scream', 'holler', 'call out'],
@@ -496,10 +497,42 @@
   // happens around someone speaking, what solving a puzzle sets off, how it
   // all ends) or 'exam' (what a person, a thing or a part of the place is like,
   // looked at closely). What merely answers a command has none.
+  // Marks in a story's words, taken out of what is shown and said:
+  //  {fx:name}  a sound, where it happens ("Sprocket barks{fx:bark}, and Tolley fumbles for his
+  //             whistle{fx:police}"): m.cues [{ sfx, at }], so it is heard as the narrator, or the
+  //             words on the page, get there;
+  //  {@who}     before a quote in the narration: what that person says, said in their own voice
+  //             ("{@mabel}“For services to cake,” she says"): m.voices [{ who, at, end }], from the
+  //             opening quote mark to its close (or, with none, to the end of the paragraph).
+  // at and end are places in m.text; places already in the words (m.cut) move up to match.
+  var SAY_MARK = /\{(?:fx:([a-z0-9_-]+)|@([a-z0-9_]+))\}/g;
+  function sayMarks(m) {
+    if (!/\{(?:fx:|@)/.test(m.text)) return m;
+    var t = m.text, out = '', cues = [], voices = [], gone = [], last = 0, x;
+    SAY_MARK.lastIndex = 0;
+    while ((x = SAY_MARK.exec(t))) {
+      out += t.slice(last, x.index);
+      if (x[1]) cues.push({ sfx: x[1], at: out.length });
+      else voices.push({ who: x[2], at: out.length });
+      gone.push([x.index, x[0].length]);
+      last = x.index + x[0].length;
+    }
+    if (!gone.length) return m;
+    m.text = out + t.slice(last);
+    voices.forEach(function (v) {
+      var q = m.text.charAt(v.at) === '“' ? m.text.indexOf('”', v.at + 1) : -1, nl = m.text.indexOf('\n', v.at);
+      v.end = q >= 0 ? q + 1 : nl >= 0 ? nl : m.text.length;
+    });
+    if (cues.length) m.cues = cues;
+    if (voices.length) m.voices = voices;
+    if (m.cut) m.cut = m.cut.map(function (c) { var d = 0; gone.forEach(function (g) { if (g[0] < c) d += Math.min(g[1], c - g[0]); }); return c - d; });
+    return m;
+  }
   function pushMsg(ctx, to, k, text, extra) {
     var m = { to: to, k: k, text: text == null ? '' : String(text), by: ctx.me };
     if (k === 'narr' && ctx.vo) for (var v in ctx.vo) m[v] = ctx.vo[v];
     if (k === 'narr' && ctx.cut) { m.cut = ctx.cut; ctx.cut = null; }
+    sayMarks(m);
     if (k === 'narr' && ctx.doc) {
       var dc = docOf(ctx.story, ctx.doc.e, m.text); if (dc) { dc.id = ctx.doc.id; m.doc = dc; }
       // the first words about a thing looked at say which thing (the game shows its picture, if it has one)
@@ -602,6 +635,7 @@
   //   hold:group:part (actor holds) thold:group:part  ended
   //   time:night|dusk|dawn|day (by the chapter's clock)  lamp:lit (a lit light in hand)
   //   worn:thing (a world thing the actor has on)
+  //   said:word (the command as typed has the word in it: "x crossword" of the Gazette)
   function tok(S, st, ctx, t) {
     if (!t) return true;
     if (t.charAt(0) === '!') return !tok(S, st, ctx, t.slice(1));
@@ -660,6 +694,7 @@
       case 'flag': return !!S.flags[v];
       // a world thing the actor has on (keepers-world.js: worn)
       case 'worn': return !!(S.w && S.w.worn && S.w.worn[v] === me);
+      case 'said': return !!ctx && !!ctx.ev && new RegExp('\\b' + v.replace(/_/g, ' ') + '\\b', 'i').test(String(ctx.ev.text || ''));
     }
     return !!S.flags[t];
   }
@@ -1662,10 +1697,15 @@
     if (!o && rmv && rmv[v] && runRules(ctx, rmv[v])) return;
     // Where the world file says what digging here turns up, that is nearer than a story's general word on digging.
     if (!o && v === 'dig' && W && W.digsHere(P.room) && W.act(ctx, ev, o, o2)) return;
+    // The word itself before the verb it is filed under: a story's own "whistle" over its "play".
+    var said = String(ev.text || '').trim().toLowerCase().split(/\s+/)[0];
+    if (said !== v && st.verbs && Object.prototype.hasOwnProperty.call(st.verbs, said) && (VERB_SRC[v] || []).indexOf(said) >= 0 && runRules(ctx, st.verbs[said])) return;
     if (st.verbs && st.verbs[v] && runRules(ctx, st.verbs[v])) return;
     // Nothing in the story answers: the world does, by what the thing is made of and who the person is.
     if (W && W.act(ctx, ev, o, o2)) return;
     if (playful(ctx, v, o, e1, ev.text)) return;
+    // a thing in your hands turns over, whatever the story says of it (a letter, a ticket, a gazette)
+    if (v === 'turn' && o && o.t === 'item' && S.items[o.id] === me && !(st.items[o.id] || {}).part) { say(ctx, 'You turn ' + theName(e1) + ' over. Nothing on the back worth the turning.'); return; }
     ctx.ok = false;
     if (!o) { sys(ctx, defaultNoObj(v)); return; }
     sys(ctx, defaultFail(v, e1 ? theName(e1) : 'that'));
@@ -2627,11 +2667,21 @@
   }
   // Quick actions for an empty prompt.
   // What doing a thing's puzzle is called, and the command for it: null when it has none, or it is done.
-  function puzzleAct(game, id) {
-    var S = game.state, st = game.story, it = st.items[id], t = it && it.w && game.world ? game.world.thing(id) : null, pid = t && t.o && t.o.puzzle, pz = pid && st.puzzles && st.puzzles[pid];
+  // (`any`: a story's own thing too, for a thing's menu; the room's chips keep to the world's)
+  function puzzleAct(game, id, any) {
+    var S = game.state, st = game.story, it = st.items[id], t = it && it.w && game.world ? game.world.thing(id) : null, pid = t && t.o && t.o.puzzle, own = false;
+    // a story's own thing that opens a puzzle when worked (the Gazette's crossword: solve, fill, turn)
+    if (!pid && any && it && it.verbs) {
+      Object.keys(it.verbs).some(function (k) {
+        return [].concat(it.verbs[k]).some(function (r) { var m = r && typeof r.do === 'string' && /(?:^|\s)puzzle:([\w-]+)/.exec(r.do); if (m && !r.if) { pid = m[1]; own = true; } return !!pid; });
+      });
+    }
+    var pz = pid && st.puzzles && st.puzzles[pid];
     if (!pz || S.solved[pid]) return null;
     var spec = pz.spec || (pz.specs && pz.specs[0] && pz.specs[0].spec) || {};
-    return spec.kind === 'crossword' ? ['Do the crossword', 'do the crossword'] : ['Try ' + String(pz.title || 'the puzzle').replace(/^\w/, function (ch) { return ch.toLowerCase(); }), 'solve ' + t.name.toLowerCase()];
+    var nm = (t ? t.name : it.name).toLowerCase();
+    if (spec.kind === 'crossword') return ['Do the crossword', own ? 'solve ' + nm : 'do the crossword'];
+    return ['Try ' + String(pz.title || 'the puzzle').replace(/^\w/, function (ch) { return ch.toLowerCase(); }), 'solve ' + nm];
   }
   function chips(game, pl) {
     var S = game.state, st = game.story, ctx = { g: game, W: game.world, S: S, story: st, me: pl, them: OTHER[pl] }, P = S.p[pl];
@@ -2704,7 +2754,7 @@
   Game.prototype.parse = function (pl, text) { return parse(this, pl, text, 0); };
   Game.prototype.suggest = function (pl, text) { return suggest(this, pl, text); };
   Game.prototype.chips = function (pl) { return chips(this, pl); };
-  Game.prototype.puzzleAct = function (id) { return puzzleAct(this, id); };
+  Game.prototype.puzzleAct = function (id) { return puzzleAct(this, id, true); };
   Game.prototype.view = function (pl) { return view(this, pl); };
   // Everything a player could handle right now: [{ t: 'item' | 'feat', id, label, w }] (w: the world's own; 2 = the room itself).
   Game.prototype.things = function (pl) {
@@ -2847,7 +2897,7 @@
 
   var api = {
     Game: Game, order: order, lint: lint, DIRN: DIRN, DIRW: DIRW, words: words, OTHER: OTHER,
-    players: playersOf, isSolo: isSolo, verbs: VERB_SRC, free: FREE, docOf: docOf, here: here, unmark: unmark, MARK: MARK, LIST: LIST,
+    players: playersOf, isSolo: isSolo, verbs: VERB_SRC, free: FREE, docOf: docOf, here: here, unmark: unmark, MARK: MARK, LIST: LIST, sayMarks: sayMarks, SAY_MARK: SAY_MARK,
     _cond: condS, _npcRoom: npcRoom, _clock: clockOf
   };
   // The case board's geometry and sanitizers, for keepers-board.js and the tools.

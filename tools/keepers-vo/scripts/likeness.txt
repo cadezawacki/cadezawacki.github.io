@@ -257,9 +257,11 @@ Signed, Theodora Vane: in a fine, flowing copperplate, without a tremor anywhere
 === 1cyoeru1lra3xw narrator
 [quiet, observant] A young woman of twenty looks back at you: dark hair pinned up anyhow, gray eyes, a little white scar through the left eyebrow, a gray coat buttoned to the throat. You know the face. It’s yours. It must be. It looks a little like a portrait of you, painted by someone who loved you.
 
-=== 0d63326060iy4g narrator
-[quiet, measured] Rows of numbered brass pegs, every one bare, waiting for the morning. Only one has ever had anything on it tonight: there is a gray thread caught on its hook. Peg {47|forty-seven}.
+=== 0wglqic0hnrk88 narrator
+[quiet, measured] Rows of numbered brass pegs, all bare, waiting for the morning’s coats. Only one has held anything tonight: Peg {47|forty-seven}. [small pause, noticing] A gray thread is still caught on its hook.
 
+=== 01du21y18oxrv8 narrator
+[soft, curious, close] A single strand of gray wool, caught on the hook of Peg {47|forty-seven}. [beat, a slow realization] Held against your sleeve, it is the gray of your coat, to the shade.
 === 0fdrthc1ppz2ra narrator
 [soft, curious, close] A long bench polished by a thousand waiting backsides. You woke sitting on it bolt upright, with your hands in your lap, like somebody who had been put there.
 
@@ -1470,9 +1472,29 @@ The lens is in your hands, as heavy as a sleeping cat.
 === 01ewu7v1jmfqzl narrator
 [soft, curious, close] It is lit.
 
-=== 1r4udal0v5ze4v narrator
-[quiet, observant] A bentwood hat stand with Tolley’s cape and Sir Ambrose’s silk hat on it, side by side, like two men who don’t speak.
+=== 06hz788004eksw narrator
+[quiet, observant] A bentwood hat stand by the watchman’s desk. Tolley’s cape hangs from one hook, heavy and damp at the hem. [gently wry] Sir Ambrose’s silk hat sits on the topmost, glossy and tall, as if it were in charge of the stand.
 
+=== 0d590yr1v0x573 narrator
+[quiet, observant] Tolley’s navy watchman’s cape: heavy wool, brass buttons, damp at the hem. It smells of rain and dog.
+
+=== 0eiaxj40qye97s narrator
+[plain, matter-of-fact] It belongs to Tolley.
+
+=== 1t5yaa311y7l41 narrator
+[calm, gently wry] Sir Ambrose’s silk hat, tall and glossy as a beetle’s back. Inside the crown, in gold: {A.C.|A. C.} [beat] It smells of bay rum.
+
+=== 1ki7vw103yf0vl pim
+[quick, a little protective] That’s Grandad’s.
+
+=== 06db0jm0ojn798 cottle
+[dismissive, pompous] That’s Tolley’s.
+
+=== 0cihj3x08p8xm9 narrator
+[plain, matter-of-fact] A notice hangs on the wall.
+
+=== 1lhwfu20eh01f2 narrator
+[reading a printed notice aloud, formal, a touch grand] Grand Exposition of Marvels. [pause] Doors open at sunrise, Saturday {18TH|the eighteenth of} May. [pause] The unveiling of the masterpiece, by Sir Ambrose Cottle, at five o’clock precisely.
 === 0uxsws50y68ru5 narrator
 [soft, curious, close] A gilt carriage clock on the mantel, ticking away in a slow, important voice.
 
@@ -1485,12 +1507,20 @@ The lens is in your hands, as heavy as a sleeping cat.
 === 0t5z95t1iilwnr narrator
 [soft, curious, close] Good for writing.
 
-=== 0gn051g1hlejna narrator
-[calm, gently wry] A cedar box of fat Havana cigars, each in its own paper band. They smell of money being burned.
+=== 0egj9bb1e9n6ev narrator
+[calm, gently wry] A cedar cigar box, full of fat Havana cigars, each in its own paper band. They smell of money being burned.
 
-=== 187jq4s0rmlctm narrator
-[quiet, observant] The cigar box is empty.
+=== 1iposny1t8vy5s narrator
+[quiet, observant] Fat Havana cigars, a dozen of them, each in a paper band printed with a little gold crown.
 
+=== 04xhq7h0os6zs9 narrator
+[plain, matter-of-fact] They belong to Sir Ambrose Cottle.
+
+=== 1xwpxe90lp0a59 narrator
+[soft, curious, close] You turn the Gazette over. On the back page, the little crossword, [small smile] “set by {T.V.|T. V.}”
+
+=== 1h7keqv0a88rb3 narrator
+[dry, faintly amused] Dip your left hand in what?
 === 0oj90kj00urwob narrator
 [quiet, observant] A cut-glass decanter of brandy, a third full.
 
@@ -2589,3 +2619,26 @@ The lens is in your hands, as heavy as a sleeping cat.
 
 === 0of43y91nocx5b narrator
 [hushed, wondering] You make a fist. It closes all the way now, quick and exact, and opens again when you ask.
+
+# Quotes in the narration, said by the person quoted ({@who} in the story's words): the
+# narration either side of them, and the words in their own voice. The whole line, in the
+# narrator's voice, is kept above for when people's voices are off.
+=== 06j9r4h0jgwj57 narrator
+[quiet, measured narration, slow and hushed] The Glass Palace, Brannock. The night of Friday the seventeenth of May, {1889|eighteen eighty-nine}.
+[pause] You open your eyes.
+[pause] You are sitting very straight on a bench in a cloakroom, in a gray wool coat buttoned to the throat and a pair of gray kid gloves. Rows of pegs. A gas jet turned down to a blue bead. Somewhere a clock is ticking: [short pause] no, nearer than that.
+[pause] You don’t remember coming here. You remember other things, quite clearly: a workshop over the sea at Saltcombe, the smell of hot solder, gulls walking on the skylight, and someone calling up the stairs, Dora! Dora, your tea’s going cold.
+[pause] Your left hand is numb from the wrist down, as if you’d slept on it.
+[pause, then quickening] Then, from out in the great dark building, a whistle shrills, and keeps on shrilling, and a man’s voice comes rolling up through the iron and the glass:
+
+=== 0n0iopv12czxgz tolley
+[shouting from far off, alarmed, a big kind man] It’s gone! Forty-seven’s gone!
+
+=== 04zup1a0v7bi4o narrator
+[measured, building, a twinkle] At five the great doors open. Sir Ambrose climbs the plinth before ten thousand people and the Lord Mayor, and pulls the cord with a flourish, and the red velvet falls, and seven feet of brass in a tailcoat bows to the crowd and says:
+
+=== 1t9te8f081j9qx butler
+[precise, even, mechanical, unfailingly polite, loud and clear] Good evening, Sir or madam. [short pause] May I take your coat?
+
+=== 01wrd151kugx55 narrator
+[warm, delighted, a twinkle] The laughter goes on for a full minute. The Ironbridge men leave by a side door. By the time Sir Ambrose has stopped shouting, you and Theodora Vane are on the omnibus to the coast, and Pim has the Steam Butler’s silver salver as a keepsake.

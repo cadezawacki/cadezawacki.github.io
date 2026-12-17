@@ -92,11 +92,11 @@
   // ---------------------------------------------------------------- recorded lines
   // The stories whose lines are recorded, and the version of each one's list
   // (vo/<story>/index.json: { clips: { <key>: <file> } }, each file an mp3).
-  var REC = { numbers: 3, ambry: 3, practice: 3, likeness: 3 };
+  var REC = { numbers: 4, ambry: 4, practice: 4, likeness: 4 };
   var REC_CACHE = 'cade-keepers-vo-v1';   // kept apart, so an update of the app doesn't fetch them again
   // what a whole story's recordings weigh, for the download button, with the snippets (19 MB, shared:
   // a story kept after another one fetches less)
-  var REC_MB = { numbers: 60, ambry: 94, practice: 38, likeness: 45 };
+  var REC_MB = { numbers: 60, ambry: 95, practice: 38, likeness: 45 };
   // The narrator's words in pieces, for what the game makes up as it goes (see stitch): the version
   // of vo/snip/index.json ({ stories, max, go, end }), shared by the stories it names; 0: none yet.
   var SNIP = { v: 2 };
@@ -142,13 +142,68 @@
 
   // The lines a message is read in: most are one; a close look at a thing is the thing as it
   // always is, then each note on how it is just now (m.cut: where each piece ends), read one by one.
+  // A message's pieces, each said by itself: most are one. A close look at a thing is the thing as
+  // it always is, then each note on how it is just now (m.cut: where each piece ends). A quote in
+  // the narration marked with its speaker (m.voices: [{ who, at, end }]) is said in their voice,
+  // without its quote marks, and the narration either side in the narrator's. A sound in it
+  // (m.cues: [{ sfx, at }]) goes with the piece it is in, as how far through that piece it comes
+  // (f, 0 to 1; F, how far through the whole message).
   function piecesOf(m, npcs) {
     var l = lineOf(m, npcs);
     if (!l) return [];
-    if (!(m.k === 'narr' && m.cut && m.cut.length > 1)) return [l];
-    var out = [], at = 0;
-    m.cut.concat([l.text.length]).forEach(function (e) { var t = l.text.slice(at, e).trim(); at = e; if (t) out.push({ who: null, text: t }); });
-    return out;
+    var n = String(m.text || '').length;
+    var cues = (m.cues || []).filter(function (c) { return c && c.sfx; });
+    var cue = function (c, s, e) { return { sfx: c.sfx, f: frac(c.at - s, e - s), F: frac(c.at, n), surface: c.surface }; };
+    var narr = m.k === 'narr';
+    var vs = narr ? (m.voices || []).filter(function (v) { return v && v.end > v.at && npcs && npcs[v.who]; }) : [];
+    var cuts = narr && m.cut && m.cut.length > 1 ? m.cut : [];
+    if (!vs.length && !cuts.length) {
+      if (cues.length) l.cues = cues.map(function (c) { return cue(c, 0, n); });
+      return [l];
+    }
+    var b = [0, n].concat(cuts);
+    vs.forEach(function (v) { b.push(v.at, v.end); });
+    b = b.filter(function (x) { return x >= 0 && x <= n; }).sort(function (x, y) { return x - y; })
+      .filter(function (x, i, a) { return i === 0 || x !== a[i - 1]; });
+    var out = [], spare = [];
+    for (var i = 0; i + 1 < b.length; i++) {
+      var s = b[i], e = b[i + 1], v = null;
+      vs.forEach(function (x) { if (x.at <= s && e <= x.end) v = x; });
+      // a quote without its quote marks; the narration after one without the stop it began with
+      var raw = m.text.slice(s, e), t = (v ? raw.replace(/^\s*“/, '').replace(/”\s*$/, '') : raw).trim();
+      if (!v && s > 0 && vs.some(function (x) { return x.end === s; })) t = t.replace(/^[;,:.]+\s*/, '');
+      var mine = cues.filter(function (c) { return c.at >= s && (c.at < e || (e === n && c.at <= e)); }).map(function (c) { return cue(c, s, e); });
+      if (!clean(t)) { spare = spare.concat(mine); continue; }
+      var p = { who: v ? v.who : null, text: t };
+      mine = spare.map(function (c) { c.f = 0; return c; }).concat(mine); spare = [];
+      if (mine.length) p.cues = mine;
+      out.push(p);
+    }
+    if (spare.length && out.length) { var lp = out[out.length - 1]; lp.cues = (lp.cues || []).concat(spare.map(function (c) { c.f = 1; return c; })); }
+    // "…cake,” she says, “and to dogs.”: heard in her own voice, the two halves need no "she says"
+    // between them (its sounds go with what comes next)
+    return out.filter(function (p, i) {
+      var a = out[i - 1], z = out[i + 1];
+      var drop = p.who == null && a && z && a.who != null && a.who === z.who && SAYS.test(clean(p.text));
+      if (drop && p.cues) z.cues = p.cues.map(function (c) { c.f = 0; return c; }).concat(z.cues || []);
+      return !drop;
+    });
+  }
+  var SAYS = /^(?:(?:he|she|they|[A-Z][a-z]+)\s+(?:says|said|adds|added|asks|asked|goes on|went on|tells (?:him|her|them))|says (?:he|she))[,.]?$/;
+  function frac(a, n) { return n > 0 ? Math.max(0, Math.min(1, a / n)) : 0; }
+  // Sounds over a line (cues, each f through the whole of it) shared out over the pieces it is
+  // said in, by how much of the words each piece has.
+  function spread(us, cues) {
+    if (!cues || !cues.length || !us.length) return us;
+    var total = 0, at = 0;
+    us.forEach(function (u) { total += Math.max(1, (u.text || '').length); });
+    us.forEach(function (u, i) {
+      var n = Math.max(1, (u.text || '').length), lo = at / total, hi = (at + n) / total, last = i === us.length - 1;
+      at += n;
+      var mine = cues.filter(function (c) { return c.f >= lo && (c.f < hi || last); });
+      if (mine.length) u.cues = (u.cues || []).concat(mine.map(function (c) { return { sfx: c.sfx, f: Math.max(0, Math.min(1, (c.f - lo) / (hi - lo))), surface: c.surface }; }));
+    });
+    return us;
   }
 
   // A speaker for everyone in the story: one whose pitch suits what they are
@@ -210,6 +265,7 @@
   }
   function clean(t) {
     return String(t == null ? '' : t)
+      .replace(/\{(?:fx:[a-z0-9_-]+|@[a-z0-9_]+)\}/g, '')
       .replace(ASIDE, '$1')
       .replace(/\*([^*\n]+)\*/g, '$1').replace(/[*_#]+/g, ' ')
       .replace(/\s*\n+\s*/g, '. ').replace(/([.!?…:;,]["”’']?)\s*\.\s/g, '$1 ')
@@ -317,12 +373,42 @@
     var gen = 0, seq = 0, queue = [], speaking = false, dead = false;
     var hd = { worker: null, state: 'idle', loaded: 0, total: 0, error: '', cached: false, checked: false, stall: 0 };
     var ac = null, gainNode = null, nextT = 0, live = [], lastWho;
+    // sounds waiting for the voice to reach them (timers), cleared when it stops
+    var cueT = [];
+    // The device's voice, one line at a time. Safari loses or misfires the end of a line spoken
+    // just after the speech was cancelled (WebKit 238189), and an end that comes too soon would
+    // start the next line over this one: so a line waits a moment after a cancel, and for the
+    // device to be quiet, and a line's end counts only once the device has stopped speaking.
+    var cancelAt = 0, devWait = 0, devT = 0, utter = null, WAIT = {};
+    function devBusy(ss) { try { return !!(ss.speaking || ss.pending); } catch (e) { return false; } }
+    function devReady(ss) {
+      var now = Date.now();
+      if (now - cancelAt < 350) return cancelAt + 350 - now;
+      if (devBusy(ss)) {
+        if (!devWait) devWait = now;
+        if (now - devWait < 2500) return 120;
+        try { ss.cancel(); } catch (e) { /* ignore */ }
+        cancelAt = now; devWait = 0;
+        return 350;
+      }
+      devWait = 0;
+      return 0;
+    }
     // the story's recorded lines: 'none', 'loading' (what is said meanwhile waits in `held`), 'ready'
     var rec = { state: 'none', clips: null, base: '', held: [], tok: 0, timer: 0 };
     // the snippets (fetched once, with the first recorded story)
     var snip = { bank: null, base: opts.recUrl ? opts.recUrl + 'snip/' : '', asked: false };
 
     function changed() { if (opts.onChange) { try { opts.onChange(); } catch (e) { /* ignore */ } } }
+    // A sound in the words, heard as the voice gets to it (opts.onCue(name, surface) plays it)
+    function cue(c) { if (c && !c.done && opts.onCue) { c.done = true; try { opts.onCue(c.sfx, c.surface); } catch (e) { /* ignore */ } } }
+    function cueAt(c, sec, g) {
+      if (!c || c.done) return;
+      var t = setTimeout(function () { var i = cueT.indexOf(t); if (i >= 0) cueT.splice(i, 1); if (g === gen) cue(c); }, Math.max(0, sec * 1000));
+      cueT.push(t);
+    }
+    // the sounds of a piece about to be heard: starting `wait` seconds from now, lasting `dur`
+    function cuesFor(u, wait, dur) { (u.cues || []).forEach(function (c) { cueAt(c, wait + c.f * dur, u.gen); }); }
     function setSpeaking(on) {
       if (speaking === on) return;
       speaking = on;
@@ -442,7 +528,7 @@
         rec.clips = j && j.clips && typeof j.clips === 'object' ? j.clips : null;
         rec.state = rec.clips ? 'ready' : 'none';
         var held = rec.held; rec.held = [];
-        held.forEach(function (h) { if (h[2] === gen) say(h[0], h[1], h[3], h[4]); });
+        held.forEach(function (h) { if (h[2] === gen) say(h[0], h[1], h[3], h[4], h[5]); });
         pump();
         if (rec.clips) recSweep(base, rec.clips);
       };
@@ -549,10 +635,16 @@
       clearTimeout(u.wait);
       var i = queue.indexOf(u);
       if (i < 0) return;
-      if (!u.sent) { queue.splice.apply(queue, [i, 1].concat(pieces(u.who, u.text))); return; }
-      var j = i, rest = [];
-      while (j < queue.length && queue[j].sent === u.sent && !queue[j].playing) { clearTimeout(queue[j].wait); rest.push(queue[j].text); j++; }
-      queue.splice.apply(queue, [i, j - i].concat(pieces(null, u.sent.begun ? rest.join(' ') + '.' : u.sent.text)));
+      if (!u.sent) { queue.splice.apply(queue, [i, 1].concat(spread(pieces(u.who, u.text), u.cues))); return; }
+      var j = i, rest = [], cs = [], n = 0, all = 0;
+      for (var k = i; k < queue.length && queue[k].sent === u.sent && !queue[k].playing; k++) all += Math.max(1, queue[k].text.length);
+      while (j < queue.length && queue[j].sent === u.sent && !queue[j].playing) {
+        var q = queue[j], len = Math.max(1, q.text.length);
+        clearTimeout(q.wait); rest.push(q.text);
+        (q.cues || []).forEach(function (c) { if (!c.done) cs.push({ sfx: c.sfx, surface: c.surface, f: (n + c.f * len) / all }); });
+        n += len; j++;
+      }
+      queue.splice.apply(queue, [i, j - i].concat(spread(pieces(null, u.sent.begun ? rest.join(' ') + '.' : u.sent.text), cs)));
     }
 
     // ---- the line of things to say
@@ -590,7 +682,11 @@
         if (u.hd) {
           if (!u.buf) break;
           if (!playHd(u)) { u.hd = false; continue; }
-        } else if (!playDevice(u)) { queue.shift(); continue; }
+        } else {
+          var pd = playDevice(u);
+          if (pd === WAIT) break;
+          if (!pd) { queue.shift(); continue; }
+        }
         break;
       }
       setSpeaking(queue.length > 0 || rec.held.length > 0);
@@ -636,6 +732,7 @@
       } catch (e) { return false; }
       var t = Math.max(a.currentTime + 0.03, nextT + (lastWho === u.who ? same : other));
       try { src.start(t); } catch (e) { return false; }
+      cuesFor(u, t - a.currentTime, buf.duration);
       clearTimeout(u.wait);
       lastWho = u.who;
       if (u.sent) u.sent.begun = true;
@@ -666,6 +763,8 @@
     function playDevice(u) {
       var ss = win && win.speechSynthesis;
       if (!ss || typeof win.SpeechSynthesisUtterance !== 'function') return false;
+      var wait = devReady(ss);
+      if (wait) { clearTimeout(devT); devT = setTimeout(pump, wait); return WAIT; }
       var x = new win.SpeechSynthesisUtterance(u.text), V = voices(), v = null, pitch = u.dp || 1;
       if (V && u.self) {
         // the player's own words: a plain voice of the device, other than the narrator's
@@ -680,33 +779,55 @@
       if (v) { x.voice = v; x.lang = v.lang; } else x.lang = 'en-GB';
       x.pitch = Math.max(0.3, Math.min(2, pitch)); x.rate = 1;
       u.playing = true;
-      var fin = false, end = function () { if (fin) return; fin = true; clearTimeout(guard); done(u); };
-      // some browsers lose the end of an utterance: never wait on it for ever
-      var guard = setTimeout(end, 4000 + u.text.length * 110);
+      var cs = u.cues || [], said = u.text.length;
+      if (cs.length) {
+        x.onstart = function () { cs.forEach(function (c) { cueAt(c, c.f * said / 14, u.gen); }); };
+        x.onboundary = function (ev) { var at = ev && ev.charIndex; if (typeof at === 'number') cs.forEach(function (c) { if (c.f * said <= at) cue(c); }); };
+      }
+      // some browsers lose the end of an utterance: never wait on it for ever. An end while the
+      // device is still speaking, or far sooner than the words could be said, is looked at again.
+      // (only where the device says whether it is speaking: one that never says can't be watched)
+      var t0 = Date.now(), most = 4000 + u.text.length * 110, least = typeof ss.speaking === 'boolean' ? u.text.length * 20 : 0, endT = 0;
+      var fin = false, end = function () {
+        if (fin || u.gen !== gen) { clearTimeout(guard); clearTimeout(endT); return; }
+        var t = Date.now() - t0;
+        if (t < most && (devBusy(ss) || t < least)) { clearTimeout(endT); endT = setTimeout(end, 120); return; }
+        fin = true; clearTimeout(guard); clearTimeout(endT); if (utter === x) utter = null;
+        cs.forEach(cue); done(u);
+      };
+      var guard = setTimeout(end, most);
       x.onend = end; x.onerror = end;
-      try { ss.speak(x); } catch (e) { clearTimeout(guard); u.playing = false; return false; }
+      utter = x;   // held on to: an utterance nobody holds can be collected before it ends
+      try { ss.speak(x); } catch (e) { clearTimeout(guard); u.playing = false; utter = null; return false; }
       return true;
     }
 
     // `names` ({ me, them }: the players' names, as this line's reader knows them)
     // lets a line that names a player be found under its recorded wording;
     // `asked`: somebody pressed for it, so it is said whatever is switched on
-    function say(who, text, names, asked) {
-      if (dead) return;
+    // `cues`: sounds in it, [{ sfx, f, surface }], f how far through the line each comes
+    function say(who, text, names, asked, cues) {   // → true when it is to be heard
+      if (dead) return false;
       var isNarr = who == null;
-      if (!asked && (isNarr ? !P.narr : !P.chars)) return;
+      if (!asked && (isNarr ? !P.narr : !P.chars)) return false;
+      cues = (cues || []).map(function (c) { return { sfx: c.sfx, f: c.f || 0, surface: c.surface }; });
       // not known yet whether the story has this line recorded: it waits to find out
-      if (rec.state === 'loading') { rec.held.push([who, text, gen, names, asked]); setSpeaking(true); return; }
+      if (rec.state === 'loading') { rec.held.push([who, text, gen, names, asked, cues]); setSpeaking(true); return true; }
       var file = rec.clips && (rec.clips[key(who, text)] || (names && rec.clips[key(who, unname(text, names.me, names.them))]));
       var us = file ? null : isNarr ? stitched(text, names) : null;
       if (file) {
-        var u = { id: 'k' + (++seq), gen: gen, who: isNarr ? null : who, text: text, rec: file };
+        var u = { id: 'k' + (++seq), gen: gen, who: isNarr ? null : who, text: text, rec: file, cues: cues };
         queue.push(u); recFetch(u);
       } else if (us) {
-        queue.push.apply(queue, us);
+        queue.push.apply(queue, spread(us, cues));
         us.forEach(function (x) { if (x.rec) recFetch(x); });
-      } else queue.push.apply(queue, pieces(who, text));
+      } else {
+        var ps = pieces(who, text);
+        if (!ps.length) return false;
+        queue.push.apply(queue, spread(ps, cues));
+      }
       pump();
+      return true;
     }
     // A narrator's line with no recording of its own, sentence by sentence: one that has a
     // recording, or that the snippets cover, is played from them; any other is spoken. null when
@@ -758,11 +879,15 @@
     function stop() {
       gen++;
       queue.forEach(function (u) { clearTimeout(u.wait); });
+      cueT.forEach(clearTimeout); cueT = [];
       queue = []; rec.held = [];
       if (hd.worker && hd.state === 'ready') { try { hd.worker.postMessage({ type: 'cancel' }); } catch (e) { /* ignore */ } }
       live.forEach(function (s) { s.onended = null; try { s.stop(); } catch (e) { /* ignore */ } });
       live = []; nextT = 0; lastWho = undefined;
-      try { if (win && win.speechSynthesis) win.speechSynthesis.cancel(); } catch (e) { /* ignore */ }
+      var utterWas = !!utter;
+      clearTimeout(devT); utter = null; devWait = 0;
+      // a pause after cutting the device off, not after a cancel that found it quiet
+      try { var ss = win && win.speechSynthesis; if (ss) { if (devBusy(ss) || utterWas) cancelAt = Date.now(); ss.cancel(); } } catch (e) { /* ignore */ }
       setSpeaking(false);
     }
 
@@ -784,16 +909,16 @@
       hd: function () { return { supported: supported(), cached: hd.cached, state: hd.state, loaded: hd.loaded, total: hd.total, error: hd.error, mb: DOWNLOAD_MB }; },
       preview: function (text, names) { stop(); say(null, text, names); },
       // a line said again on request: the narrator's (who null) or a person's, whatever is switched on
-      replay: function (who, text, names) { stop(); say(who == null ? null : who, text, names, true); },
-      // several lines, one after another, on request: [{ who, text }]
-      lines: function (ls, names) { stop(); (ls || []).forEach(function (l) { say(l.who == null ? null : l.who, l.text, names, true); }); },
+      replay: function (who, text, names, cues) { stop(); say(who == null ? null : who, text, names, true, cues); },
+      // several lines, one after another, on request: [{ who, text, cues }]
+      lines: function (ls, names) { stop(); (ls || []).forEach(function (l) { say(l.who == null ? null : l.who, l.text, names, true, l.cues); }); },
       // what the player typed, read back in a voice of their own (never a recording), and then,
       // where given, what came of it: [{ who, text }], as replay() says each
       own: function (text, after, names) {
         stop();
         queue.push.apply(queue, ownPieces(text));
         pump();
-        (after || []).forEach(function (l) { say(l.who == null ? null : l.who, l.text, names, true); });
+        (after || []).forEach(function (l) { say(l.who == null ? null : l.who, l.text, names, true, l.cues); });
       },
       rec: function () { return { state: rec.state, n: rec.clips ? Object.keys(rec.clips).length : 0, snips: snipBank() ? Object.keys(snipFiles(snip.bank)).length : 0 }; },
       // a story's recordings kept whole on this device: status(story), get(story, onProgress), stop(story), remove(story)
@@ -807,7 +932,7 @@
     };
   }
 
-  var api = { create: create, cast: cast, ownSpeaker: ownSpeaker, FILES: FILES, clean: clean, split: split, level: level, NARRATORS: NARRATORS, CAST: CAST, SPEAKERS: SPEAKERS, KIND: KIND, REC: REC, SNIP: SNIP, key: key, lineOf: lineOf, piecesOf: piecesOf, unname: unname, docParts: docParts, snipWords: snipWords, stitch: stitch, sentences: function (t) { return sentences(clean(t)); } };
+  var api = { create: create, cast: cast, ownSpeaker: ownSpeaker, FILES: FILES, clean: clean, split: split, level: level, NARRATORS: NARRATORS, CAST: CAST, SPEAKERS: SPEAKERS, KIND: KIND, REC: REC, SNIP: SNIP, key: key, lineOf: lineOf, piecesOf: piecesOf, spread: spread, unname: unname, docParts: docParts, snipWords: snipWords, stitch: stitch, sentences: function (t) { return sentences(clean(t)); } };
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (root) root.__KeepersVoice = api;
 })(typeof window !== 'undefined' ? window : null);

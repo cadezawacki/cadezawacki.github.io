@@ -1299,7 +1299,7 @@
         A: 'The Aurelia leans into the long curve above the Corvane valley, and the whole train swings out in a lit arc behind you. Far down at the tail, a lamp swings — {B}, counting too. You count back with your lamp: baggage van, sleeping cars A and B, kitchen car, dining car, mail van — and on past it, sleeping car C, the day coach, the lounge, the guard’s van with {B}’s lamp in its window, and last, dark, the slip coach. Not counting the tender: eleven.',
         B: 'The Aurelia leans into the long curve above the Corvane valley, and from the guard’s van you can see the whole lit arc of her ahead, to where the engine’s fire paints the steam orange. A lamp swings up there — {A}, counting too. You count forward with your lamp: the lounge, the day coach, sleeping car C, the mail van, the dining car, the kitchen car, sleeping cars B and A, the baggage van — and behind you, the slip coach, and the van you’re standing in. Eleven.'
       },
-      do: 'set:counted_dusk clue:count_dusk bsfx:whistle'
+      do: 'set:counted_dusk clue:count_dusk bsfx:train'
     },
     gangway: {
       parts: ['front', 'rear'], wait: 'The key turns halfway and stops, and stays stopped. The mail van’s doors are made to open together, one from each end. (Your colleague needs to turn the other key at the same time.)',
@@ -1335,7 +1335,7 @@
         A: 'You swing your lamp at the curve by the engine; far down the inside of the curve, {B}’s lamp swings back. Lamp to lamp, through the sleet, you count together: the saloon behind the tender, the baggage van, A, B, the kitchen, the dining car, the mail van, C, the day coach, the lounge, and the guard’s van, where {B}’s lamp stands. Then nothing but rails. Eleven.',
         B: 'You swing your lamp at the platform end; far up the curve by the engine, {A}’s lamp swings back. Lamp to lamp, through the sleet, you count together: the guard’s van beside you, the lounge, the day coach, C, the mail van, the dining car, the kitchen, B, A, the baggage van, and the saloon behind the tender. Behind the guard’s van: nothing but rails. Eleven.'
       },
-      do: 'clue:count_now bsfx:whistle'
+      do: 'clue:count_now bsfx:train'
     },
     board: {
       parts: ['hold', 'turn'], actor: 'turn', if: 'at_fellgate !clue:spare_board', wait: 'The board would fall the moment the last screw came out. (One of you holds it while the other turns the screws.)',
@@ -1369,10 +1369,10 @@
   // ================================================================ TRIGGERS
   function metCount(St) { var n = 0; ['viktor', 'arvid', 'anton', 'linnea', 'casimir', 'moritz', 'greta', 'ruth', 'lotte'].forEach(function (id) { if (St.flags['met:' + id]) n++; }); return n; }
   S.triggers = [
-    { id: 'depart', if: 'ch=0 at_corvane A.aboard B.aboard', do: 'set:moving clr:at_corvane bsfx:whistle', all: 'A whistle from the front, a whistle from the guard’s van, and the Aurelia pulls out of Corvane for the last time, slowly, past the porters and the gas lamps and a crowd at the platform end that has come to wave her off. In ten minutes she will lean into the long curve above the valley. Your orders say: count.' },
+    { id: 'depart', if: 'ch=0 at_corvane A.aboard B.aboard', do: 'set:moving clr:at_corvane bsfx:train', all: 'A whistle from the front, a whistle from the guard’s van, and the Aurelia pulls out of Corvane for the last time, slowly, past the porters and the gas lamps and a crowd at the platform end that has come to wave her off. In ten minutes she will lean into the long curve above the valley. Your orders say: count.' },
     { id: 'ch1', if: 'ch=0 mail_open counted_dusk', do: 'ch:1' },
-    { id: 'tallow', if: function (St) { return St.ch === 1 && !!St.solved.seating && !!St.flags['met:ilse'] && metCount(St) >= 6; }, do: 'ch:2 set:at_tallow clr:moving bsfx:whistle' },
-    { id: 'leave', if: function (St) { return St.ch === 2 && !!St.flags.saloon_on && !!St.solved.steam && !!St.flags['met:hugo'] && aboard(St, 'A') && aboard(St, 'B'); }, do: 'set:departed_tallow clr:at_tallow set:moving bsfx:whistle', all: 'The platform clock says 11.40. A whistle, and the Aurelia draws out of Tallow into the dark and starts to climb. Somewhere at the back, the director swings aboard at the last moment. Ahead, the Long Tunnel, and midnight.\n\nIt’s late. Your berths are made up — A1 and C2. Sleep while you can.' },
+    { id: 'tallow', if: function (St) { return St.ch === 1 && !!St.solved.seating && !!St.flags['met:ilse'] && metCount(St) >= 6; }, do: 'ch:2 set:at_tallow clr:moving bsfx:train' },
+    { id: 'leave', if: function (St) { return St.ch === 2 && !!St.flags.saloon_on && !!St.solved.steam && !!St.flags['met:hugo'] && aboard(St, 'A') && aboard(St, 'B'); }, do: 'set:departed_tallow clr:at_tallow set:moving bsfx:train', all: 'The platform clock says 11.40. A whistle, and the Aurelia draws out of Tallow into the dark and starts to climb. Somewhere at the back, the director swings aboard at the last moment. Ahead, the Long Tunnel, and midnight.\n\nIt’s late. Your berths are made up — A1 and C2. Sleep while you can.' },
     { id: 'ch4', if: 'ch=3 box_opened clue:c7_empty clue:new_plate clue:ilse_copy', do: 'ch:4' },
     { id: 'gone', if: 'clue:count_dusk clue:saloon_on clue:count_now !clue:one_gone', do: 'clue:one_gone', all: 'Eleven at dusk. Twelve at Tallow, with the saloon. Eleven now. Everyone on this train will tell you nothing has changed — still eleven carriages. But a carriage came on at Tallow, so a carriage has gone since: the slip coach, behind the guard’s van, slipped at Marrow.' },
     { id: 'ch5', if: 'ch=4 solved:reply', do: 'ch:5 clr:at_fellgate set:at_gull set:ilse_back bothgo:dining' },

@@ -351,6 +351,21 @@
     v_push(c) { return this.o.bolted ? 'You lean on ' + this.the + '. ' + this.It + ' ' + this.is + ' fastened down, and stay' + this.s + ' so.' : this.kg > 60 ? 'You lean on ' + this.the + '. You might as well lean on the hill.' : 'You push ' + this.the + ' an inch. ' + this.It + ' scrape' + this.s + '. Nothing else happens.'; }
     v_pull(c) { return this.v_push(c).replace('You push', 'You pull').replace('You lean on', 'You haul at'); }
     v_turn(c) { return this.portable ? 'You turn ' + this.the + ' over in your hands. The other side is much like the first.' : cap(this.the) + ' will not turn.'; }
+    // dipping it in something: a pen in ink (a fountain pen fills), anything in a drink or water
+    v_dip(c) {
+      const o = c.other;
+      if (!o) return 'Dip ' + this.the + ' in what?';
+      if (o === this) return 'Not in ' + this.itself + '.';
+      const inky = /\bink/.test(o.name + ' ' + (o.o.also || '')) || (o.material && o.material.id === 'ink');
+      const wet = inky || o.cls === 'Drink' || /\b(water|tea|coffee|brandy|wine|soup|milk|bath|basin|bucket|pond|puddle|sink|trough)\b/.test(o.name + ' ' + (o.o.also || ''));
+      if (!wet) return 'There is nothing in ' + o.the + ' to dip ' + this.the + ' in.';
+      if (inky && this.gives.indexOf('write') >= 0) {
+        c.sound('sip');
+        return /\bfountain\b/.test(this.name + ' ' + (this.o.also || '')) ? 'You unscrew ' + this.the + ' and fill it from ' + o.the + '. It drinks the ink with a small, satisfied sound. Ready to write.' : 'You dip the nib in ' + o.the + '. It comes up wet and black, ready to write.';
+      }
+      if (inky) return 'You dip ' + this.the + ' in ' + o.the + '. It comes out stained blue-black, and none the better for it.';
+      return 'You dip ' + this.the + ' in ' + o.the + '. It comes out wet, and none the better for it.';
+    }
     v_boost(c) { return this.v_weigh(c); }
     v_hold(c) {
       if (/^(touch|feel|stroke|pat)\b/.test(c.raw)) return this.o.verbs && this.o.verbs.feel != null ? this.do(c, 'feel') : this.v_feel(c);
@@ -534,6 +549,10 @@
       // up to the first comma: "sand, with FIRE painted on it" is sand
       return m ? m[1].replace(/^\s*nothing but\s+/i, '').split(',')[0].trim() : '';
     }
+    told(c, xs) {
+      const raw = String(pick0(c, this.o.desc) || ''), pre = 'w_' + (this.o.room || '') + '_';
+      return xs.every((id) => { const k = id.indexOf(pre) === 0 ? id.slice(pre.length) : id; return raw.indexOf('[[' + k + '|') >= 0 || raw.indexOf('[[' + k + ']]') >= 0; });
+    }
     inside(c) {
       if (!this.isOpen(c.S)) return cap(this.the) + ' ' + this.is + ' shut.';
       const xs = this.contents(c).map((id) => c.W.thing(id).a), f = xs.length ? '' : this.filler(c);
@@ -542,8 +561,9 @@
     notes(c) {
       const out = super.notes(c);
       if (this.lidded && !this.isOpen(c.S)) out.unshift(this.It + ' ' + this.is + ' shut.');
-      // what is in it, unless that is only what its description already said
-      else if (this.contents(c).length || !this.filler(c)) out.unshift(this.inside(c));
+      // what is in it, unless that is only what its description already said: a filler ("full of
+      // string ends"), or a mark for each thing in it ("[[cigar|, full of fat Havana cigars|…]]")
+      else { const xs = this.contents(c); if (xs.length ? !this.told(c, xs) : !this.filler(c) && !/\b(?:nothing (?:in|inside) (?:it|them)|empty)\b/i.test(unmarked(String(this.txt(c, 'desc') || '')))) out.unshift(this.inside(c)); }
       return out;
     }
     looks(S) { return super.looks(S).concat(this.lidded ? [this.isOpen(S) ? 'open' : 'closed'] : []); }
@@ -634,6 +654,8 @@
     notes(c) { const out = super.notes(c); if (this.state(c.S, 'worn') === c.me) out.unshift('You are wearing ' + this.it + '.'); return out; }
   }
   class Tool extends Prop {
+    // a pen filled from ink ("fill the pen with ink", "fill the pen from the inkwell") is a pen dipped in it
+    v_fill(c) { return this.gives.indexOf('write') < 0 ? super.v_fill(c) : c.other ? this.v_dip(c) : 'Fill ' + this.the + ' from what? An inkwell would do.'; }
     // matches and the like, struck for the sake of it
     v_light(c) {
       if (this.gives.indexOf('light') < 0) return super.v_light(c);
@@ -644,8 +666,14 @@
     }
     notes(c) { const out = super.notes(c); if (this.gives.length) out.push('Good for ' + this.gives.map((g) => USES[g] || g).join(', ') + '.'); return out; }
   }
+  // words written or printed in a description: capitals (A PRINTED NOTICE: DOORS OPEN), or a quotation
+  const WRIT = /[A-Z][A-Z’'.]+(?:[\s,:;—–-]+[A-Z0-9][A-Z0-9’'.]*){2,}|[“"][^”"]{6,}[”"]/;
   class Readable extends Prop {
-    v_read(c) { return this.txt(c, 'text') ? String(this.txt(c, 'text')) : choose(this.id, ['You read a little of ' + this.the + '. Nothing in ' + this.it + ' bears on the case, though it passes a minute.', cap(this.the) + ': close-set words about somebody else’s business. You skim, and learn nothing you need.', 'You read ' + this.the + ' through. It is exactly what it appears to be.']); }
+    v_turn(c) {
+      if (this.o.back) { c.sound('flip'); return 'You turn ' + this.the + ' over. ' + String(this.txt(c, 'back')); }
+      return this.portable ? 'You turn ' + this.the + ' over. Nothing on the back but the print of the front, showing through.' : String(this.txt(c, 'fixedText') || cap(this.the) + ' is fixed where it is.') + ' You can read it where it is.';
+    }
+    v_read(c) { const d = String(this.txt(c, 'desc') || ''); return this.txt(c, 'text') ? String(this.txt(c, 'text')) : WRIT.test(d) ? d : choose(this.id, ['You read a little of ' + this.the + '. Nothing in ' + this.it + ' bears on the case, though it passes a minute.', cap(this.the) + ': close-set words about somebody else’s business. You skim, and learn nothing you need.', 'You read ' + this.the + ' through. It is exactly what it appears to be.']); }
     v_examine(c) { const t = super.v_examine(c); return this.txt(c, 'text') && !/\b(under|behind)\b/.test(c.raw) ? t + ' ' + String(this.txt(c, 'text')) : t; }
   }
   class Picture extends Prop {

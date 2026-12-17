@@ -878,7 +878,7 @@
       wait: { A: 'You fit the starting handle and lean on it. The engine won’t budge — she won’t turn over with her valves shut. Somebody has to hold the little decompression lever up while you swing.', B: 'You hold the lever up. Somebody has to swing the starting handle.' },
       no: 'You both need to be in the engine room for this: one on the handle, one on the lever.',
       all: 'Merryn holds the lever up; you swing the handle — once, twice, three times, faster — and she drops the lever. The engine coughs, catches, and settles to a thump; the second follows. The receivers fill, and out on the rock the fog signal gives its first great groan. Two minutes later, another.',
-      do: 'set:fog_on bsfx:whistle'
+      do: 'set:fog_on bsfx:foghorn'
     },
     weight: {
       parts: ['wind', 'reach'], actor: 'reach', if: 'ch>=3 !scraps_out',
