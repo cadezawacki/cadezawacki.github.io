@@ -238,7 +238,8 @@ function voiceIn(win) {   // the module again, as a page with this window would 
   var f = require.resolve('./keepers-voice.js'), was = global.window;
   delete require.cache[f];
   global.window = win;
-  try { return require(f); } finally { global.window = was; delete require.cache[f]; }
+  // the snippets are left out of every test but the one about them
+  try { var W = require(f); W.SNIP.v = 0; return W; } finally { global.window = was; delete require.cache[f]; }
 }
 var waiting = [];
 function testLater(name, fn) {
@@ -354,7 +355,7 @@ testLater('a recorded story can be fetched whole, kept on the device, and droppe
     assert.deepStrictEqual(s, { story: 'linden', recorded: false, total: 0, have: 0, mb: 0, busy: false });
     return off.status('numbers');
   }).then(function (s) {
-    assert.deepStrictEqual(s, { story: 'numbers', recorded: true, total: 3, have: 0, mb: 38, busy: false });
+    assert.deepStrictEqual(s, { story: 'numbers', recorded: true, total: 3, have: 0, mb: 57, busy: false });
     var going = off.get('numbers', function (have, total) { seen.push(have + '/' + total); });
     assert.strictEqual(off.get('numbers'), going, 'asked twice, it is one download');
     return going;
@@ -457,6 +458,26 @@ test('a sentence made from recorded snippets: the fewest, each in the shape its 
   // a name of a thing that sounds like a word of the language isn't mistaken for one ("constructor")
   assert.strictEqual(V.stitch('You lift constructor.', bank), null);
   assert.deepStrictEqual(V.snipWords('Mabel’s desk, the “ink-pot”…'), ["mabel's", 'desk', 'the', 'ink', 'pot']);
+});
+
+test('the snippet bank: every clip it names and nothing else, for the stories with the narrator recorded', function () {
+  var fs = require('fs'), path = require('path'), dir = path.join(__dirname, 'vo', 'snip');
+  var j = JSON.parse(fs.readFileSync(path.join(dir, 'index.json'), 'utf8')), files = {};
+  assert.ok(V.SNIP.v >= 1, 'the bank is switched on');
+  assert.deepStrictEqual(j.stories.slice().sort(), Object.keys(V.REC).sort());
+  [j.go, j.end].forEach(function (m) {
+    Object.keys(m).forEach(function (w) {
+      assert.strictEqual(V.snipWords(w).join(' '), w, w);
+      assert.ok(w.split(' ').length <= j.max, w);
+      assert.ok(/^[0-9a-f]{10}$/.test(m[w]) && fs.statSync(path.join(dir, m[w] + '.mp3')).size > 300, w);
+      files[m[w] + '.mp3'] = 1;
+    });
+  });
+  assert.ok(Object.keys(files).length > 3000, Object.keys(files).length);
+  fs.readdirSync(dir).forEach(function (f) { assert.ok(f === 'index.json' || files[f], f + ' is not in the list'); });
+  // what the game says as you go, said from it
+  ['A green umbrella catches your eye.', 'You lift the inkwell.', 'The brown teapot is shut.', 'Nothing in the wastepaper basket but string ends and torn brown paper.',
+    'There are gaps where the inkwell, the cold cup of tea, and the swivel chair used to be.'].forEach(function (t) { assert.ok(V.stitch(t, j), t); });
 });
 
 test('every snippet the bank is built from says what its words are', function () {

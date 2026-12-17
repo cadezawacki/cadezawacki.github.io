@@ -24,6 +24,7 @@
  * rises or falls as it would in the sentence; a name is said in a sentence of the same shape.
  *
  * The narrator is one voice in all the recorded stories (cast.json), so one bank serves them all.
+ * After a build, raise SNIP.v in keepers-voice.js, so devices fetch the new list.
  * The game (keepers-voice.js: stitch) says a sentence from the fewest snippets that cover every
  * word of it, and reads it with its own voice when they don't. Needs ffmpeg for build. */
 'use strict';
@@ -228,13 +229,17 @@ function speak(dir) {
 function build(dir) {
   var B = require('./build.js'), r = JSON.parse(fs.readFileSync(path.join(dir, 'plan.json'), 'utf8'));
   fs.mkdirSync(OUT, { recursive: true });
-  var crypto = require('crypto'), go = {}, end = {}, max = 0, n = 0, keep = {}, bytes = 0;
+  var crypto = require('crypto'), go = {}, end = {}, max = 0, n = 0, keep = {}, bytes = 0, mute = [];
   r.list.forEach(function (s) {
     var src = path.join(dir, s.key + '.mp3');
     if (!fs.existsSync(src)) return;
     // trimmed close: the pause between two snippets is the game's to make
-    var tmp = path.join(dir, s.key + '.enc.mp3');
-    B.encode(src, B.gainOf(B.measure(src)), tmp, B.CLOSE);
+    var tmp = path.join(dir, s.key + '.enc.mp3'), m;
+    // a take with no speech in it (a word too short for the voice alone) is left out: the game
+    // reads a sentence that needs it with its own voice, until it is recorded again
+    try { m = B.measure(src); } catch (e) { m = null; }
+    if (!m || m.max < -30) { mute.push(s); return; }
+    B.encode(src, B.gainOf(m), tmp, B.CLOSE);
     var h = crypto.createHash('sha1').update(fs.readFileSync(tmp)).digest('hex').slice(0, 10);
     bytes += fs.statSync(tmp).size;
     fs.renameSync(tmp, OUT + h + '.mp3');
@@ -245,6 +250,7 @@ function build(dir) {
   var sort = function (o) { var x = {}; Object.keys(o).sort().forEach(function (k) { x[k] = o[k]; }); return x; };
   fs.writeFileSync(OUT + 'index.json', JSON.stringify({ voice: CAST[r.stories[0]].voices.narrator.id, stories: r.stories, max: max, go: sort(go), end: sort(end) }) + '\n');
   console.log(n + ' snippets built into ' + path.relative(process.cwd(), OUT) + ', ' + (bytes / 1048576).toFixed(1) + ' MB');
+  if (mute.length) console.log('  no speech in ' + mute.length + ' (left out): ' + mute.map(function (s) { return s.key + ' ' + JSON.stringify(s.say); }).join(', '));
 }
 
 function main() {
