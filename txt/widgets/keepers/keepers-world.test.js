@@ -84,6 +84,7 @@ var DATA = {
       }
     }
   },
+  traits: { edda: { notice: 1 } },
   people: {
     edda: {
       likes: 'book flower', dislikes: 'food', attitude: 0, role: 'the librarian', smell: 'ink and lavender',
@@ -244,7 +245,7 @@ s.ev('B', { type: 'join', name: 'Pip' });
 // ------------------------------------------------------------------ 5. taking, leaving, and whose it is
 (function () {
   var r = txt(say(s, 'take blotter'));
-  ok(/looks at your hand/.test(r) && !s.has('A', 'w_study_blotter'), 'what is someone’s, they watch: ' + r);
+  ok(/That’s mine|have that back|Excuse me/.test(r) && /You leave the blotter where it is/.test(r) && !s.has('A', 'w_study_blotter'), 'what is someone’s, they watch: ' + r);
   say(s, 'take books');
   ok(s.has('A', 'w_study_books'), 'what is nobody’s you may take');
   var look = txt(say(s, 'look'));
@@ -258,7 +259,7 @@ s.ev('B', { type: 'join', name: 'Pip' });
   say(s, 'take key');
   ok(s.has('A', 'w_study_key'), 'and to take');
   ok(/You take the locket\./.test(txt(say(s, 'grab the locket'))), '"grab" is take, and the story’s own take still runs');
-  ok(/You put on .*coat|looks at your hand/.test(txt(say(s, 'take coat'))), 'the coat is Edda’s too');
+  var co = txt(say(s, 'take coat')); ok(/You put on .*coat|That’s mine|have that back|Excuse me|both arms/.test(co), 'the coat is Edda’s too: ' + co);
 })();
 
 // ------------------------------------------------------------------ 6. synonyms, pronouns, slips, several at once
@@ -340,7 +341,7 @@ s.ev('B', { type: 'join', name: 'Pip' });
   r = say(s3, 'give satchel to edda');
   ok(/accepts the satchel|hands it back|hands .* back/.test(txt(r)), 'an ordinary thing is accepted or handed back: ' + txt(r));
   if (s3.g.state.items.w_study_satchel === 'npc:edda') {
-    ok(/hands the satchel back/.test(txt(say(s3, 'take satchel from edda'))) && s3.has('A', 'w_study_satchel'), 'and given back when asked');
+    var sb = txt(say(s3, 'take satchel from edda')); ok(/hands the satchel (back|over)/.test(sb) && s3.has('A', 'w_study_satchel'), 'and given back when asked: ' + sb);
   }
   ok(/thanks|waves it away|quarter of an inch/.test(txt(say(s3, 'thank edda'))), 'thanks are noticed');
   say(s3, 'compliment edda');
@@ -503,7 +504,7 @@ s.ev('B', { type: 'join', name: 'Pip' });
   ok(/Taken/.test(sc) && !/armful/.test(sc), 'what folds is no armful: ' + sc);
   ok(!s.has('A', 'w_study_coin') && /shut|don’t see|can’t see/i.test(txt(say(s, 'take coin'))), 'a box the story keeps shut is shut');
   s.g.state.flags.cellar_open = 1;
-  ok(/Taken/.test(txt(say(s, 'take coin'))) && s.has('A', 'w_study_coin'), 'and open once the story opens it');
+  var cn = txt(say(s, 'take coin')); ok(/Taken/.test(cn) && s.has('A', 'w_study_coin') || /You leave the silver coin where it is/.test(cn), 'and open once the story opens it (and a silver coin in Edda’s study is hers to mind): ' + cn);
   s.g.state.p.A.room = 'garden';
   ok(/can’t say closer|night/.test(txt(say(s, 'time'))) && !/By the/.test(txt(say(s, 'time'))), 'with no clock in sight, only the time of day: ' + txt(say(s, 'time')));
   // a gift named by its own key comes before "takes it back"

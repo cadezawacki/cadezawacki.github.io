@@ -660,6 +660,15 @@
     },
 
     // ================================================================ PEOPLE
+    // what they are like with things, for taking, asking and trading (keepers-world.js: Person)
+    traits: {
+      hallam: { hobbies: 'regulations; polishing brass', vices: 'a cigar on the gallery', favorites: 'brass cigar', notice: 0.85, theft: 'fierce', generous: -1 },
+      jory: { hobbies: 'fishing; mending anything with rope', vices: 'a flask against the spray', favorites: 'rope fish', notice: 0.6, theft: 'laughs' },
+      rook: { hobbies: 'birds; field notes in pencil', vices: 'climbing where she should not', favorites: 'feather bird', notice: 0.9 },
+      beck: { hobbies: 'the lifeboat; rowing; stories of rescues', vices: 'rum after a launch', favorites: 'drink tobacco', notice: 0.7, generous: 1 },
+      dilys: { hobbies: 'her garden on the rock; baking', vices: 'worrying', favorites: 'flower keepsake', kin: { amos: 'her husband' }, notice: 0.8, generous: 1 },
+      amos: { hobbies: 'the light; the log; his pipe on the gallery', vices: 'tobacco, and too much duty', favorites: 'tobacco keepsake', kin: { dilys: 'his wife' }, notice: 0.75 }
+    },
     people: {
       hallam: {
         role: 'the Superintendent',

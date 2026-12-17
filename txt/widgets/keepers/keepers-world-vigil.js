@@ -675,6 +675,15 @@
     },
 
     // ================================================================ PEOPLE
+    // what they are like with things, for taking, asking and trading (keepers-world.js: Person)
+    traits: {
+      dorcas: { hobbies: 'running the Bittern; cheese, and knowing whose ale is whose', vices: 'counting the till twice', favorites: 'cheese coin', notice: 0.9, generous: 0 },
+      mallory: { hobbies: 'sermons; pressing flowers in his Bible', vices: 'pride in his sermons', favorites: 'book flower', notice: 0.7, generous: 1 },
+      ashdown: { hobbies: 'shooting; his horses', vices: 'brandy and tobacco', favorites: 'leather spirits', kin: { honora: 'his wife' }, notice: 0.75, theft: 'fierce', generous: -2 },
+      honora: { hobbies: 'needlework; keeping her son’s things', vices: 'none she would name', favorites: 'keepsake linen', kin: { ashdown: 'her husband' }, notice: 0.85 },
+      tobit: { hobbies: 'eels; the weir; mending traps', vices: 'tobacco, and a knife he never puts down', favorites: 'rope fish', notice: 0.65, theft: 'laughs' },
+      tansy: { hobbies: 'whistling; flowers for the dead', vices: 'cheese, stolen', favorites: 'whistle flower', notice: 0.8, theft: 'laughs', generous: 1 }
+    },
     people: {
       dorcas: {
         role: 'the landlady of the Bittern',

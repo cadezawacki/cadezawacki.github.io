@@ -59,6 +59,7 @@
       },
       office: {
         terrain: { like: 'room', floor: 'wool' },
+        owner: 'cottle',
         listen: 'a carriage clock on the mantel, ticking against you. You are faster',
         smell: 'cigars, bay rum and money',
         things: {
@@ -149,7 +150,7 @@
           pigeon: { is: 'bird', name: 'pigeon', also: 'pigeon, bird', desc: 'A gray pigeon asleep in the ironwork with its head under its wing. It opens one orange eye at your ticking, and closes it again.' },
           starlight: { cls: 'View', name: 'starlight', also: 'starlight, constellations, big dipper', of: 'light', size: [9999, 9999, 9999], kg: 0, take: false, fixedText: 'The glass is in the way, and so are several million miles.', desc: 'Stars, close overhead through the glass, so close you could tap on the pane and they might look round.' },
           gutter: { cls: 'Fixture', name: 'iron gutter', also: 'gutter, iron gutter, rainwater gutter, drain, leaves', of: 'iron', size: [800, 15, 15], kg: 200, desc: 'An iron gutter running the length of the gallery, half full of old leaves and pigeon feathers.', under: { text: 'Among the leaves in the gutter, a glass marble with a blue twist in it.', reveals: 'marble', again: 'Leaves, feathers, and grit.' } },
-          marble: { cls: 'Prop', name: 'glass marble', also: 'marble, glass marble, blue marble', of: 'glass', size: [1.6, 1.6, 1.6], kg: 0.005, hidden: true, owner: 'pim', desc: 'A glass marble with a twist of blue in it. Pim’s, you would bet: dropped from up here for the joy of hearing it land, and never found.' },
+          marble: { cls: 'Prop', name: 'glass marble', also: 'marble, glass marble, blue marble', of: 'glass', size: [1.6, 1.6, 1.6], kg: 0.005, hidden: true, owner: 'pim', dear: true, desc: 'A glass marble with a twist of blue in it. Pim’s, you would bet: dropped from up here for the joy of hearing it land, and never found.' },
           panes: { cls: 'Window', name: 'panes', also: 'panes, glass, pane, window', of: 'glass', size: [100, 1, 100], kg: 20, many: true, desc: 'Panes of glass an arm’s length from your face, beaded with the night’s cold. Your breath doesn’t fog them. You notice that.' }
         }
       },
@@ -178,6 +179,19 @@
       }
     },
 
+    // what they are like with things, for taking, asking and trading (keepers-world.js: Person)
+    traits: {
+      dimity: { hobbies: 'polishing brass until it sings', vices: 'listening at doors', favorites: 'keepsake flower', notice: 0.9, generous: 1 },
+      pim: { hobbies: 'taking things apart and putting them back, mostly', vices: 'pockets full of other people’s screws', favorites: 'toy tool', kin: { tolley: 'her grandfather' }, notice: 0.8, theft: 'laughs', generous: 1 },
+      tolley: { hobbies: 'his rounds, and the naps between them', vices: 'bread and dripping, and dozing on duty', favorites: 'bread food', kin: { pim: 'his grandchild' }, notice: 0.45 },
+      isabeau: { hobbies: 'the Weather Organ; tinkering until dawn', vices: 'forgetting to eat', favorites: 'instrument tool', notice: 0.6 },
+      cottle: { hobbies: 'money, and other people’s money', vices: 'brandy, before noon', favorites: 'spirits gold', notice: 0.85, theft: 'fierce', generous: -2 },
+      butler: { hobbies: 'service', vices: 'none whatever', favorites: 'tool', kin: { cottle: 'its owner' }, notice: 0.9,
+        say: { heavy: 'SHALL I CARRY THAT FOR YOU, SIR OR MADAM?', careful: 'PLEASE HANDLE THAT WITH CARE.', fav: 'A FINE ITEM.', mine: 'THAT IS MINE.', kin: 'THAT IS THE PROPERTY OF SIR AMBROSE COTTLE.', host: 'PLEASE RETURN THAT ITEM TO ITS PLACE.',
+          lend: 'PLEASE RETURN IT WHEN YOU ARE FINISHED.', laugh: 'HA. HA. HA.', look: 'HOW INTERESTING. HOW VERY INTERESTING.', talk: 'PLEASE CONTINUE. I AM LISTENING.', wise: 'I NEVER TIRE, AND I NEVER LOOK AWAY.',
+          yes: 'CERTAINLY, SIR OR MADAM.', no: 'I AM AFRAID I CANNOT ALLOW THAT.', notMine: 'THAT IS NOT MINE TO GIVE.', any: 'THAT IS NOT MY CONCERN.', never: 'NEVER.', deal: 'AGREED.', noDeal: 'I MUST DECLINE.',
+          free: 'PLEASE TAKE IT. THERE IS NO CHARGE.', more: 'THAT IS INSUFFICIENT.', cant: 'I CANNOT ACCEPT THAT.', dunno: 'I DO NOT KNOW.', nobody: 'IT BELONGS TO NOBODY.', mineIs: 'IT IS MINE.', why: 'WHY DO YOU ASK?', whose: 'THAT BELONGS TO {NAME}.' } }
+    },
     people: {
       dimity: {
         role: 'the night cleaner',

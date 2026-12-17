@@ -317,7 +317,7 @@
           cups: { name: 'shelf of cups', also: 'cups, teacups, cup, shelf, saucers', is: 'cup', many: true, take: false, desc: 'A shelf of white Company cups and saucers, each hung on its own hook by the handle so it will not jump off on the curves.', fixedText: 'They are hung on their hooks, sixteen of them, one for every door in cars C and D.' },
           folded_sheets: { name: 'folded sheets', also: 'sheets, linen, pile of sheets', cls: 'Prop', of: 'linen', size: [40, 30, 25], kg: 4, owner: 'greta', many: true, desc: 'A pile of folded sheets, starched, ironed, and squared off like a stack of letters.', smell: 'starch, hot iron and a cupboard', verbs: { fold: 'You refold the top sheet.[[greta| Greta takes it out of your hands without a word and refolds it properly.| Greta would have done it better, and will, when she sees it.]]' } },
           tea_caddy: { name: 'tea caddy', also: 'caddy, tea tin', is: 'tin', owner: 'greta', desc: 'A black tin caddy with a dragon on the lid, half full of strong black tea.', smell: 'tea, dry and smoky', behind: { text: 'You move the caddy. Propped against the wall behind it is a small photograph in a card mount.', reveals: 'greta_photo', again: 'Nothing else behind the caddy.' } },
-          greta_photo: { name: 'small photograph', also: 'photograph, photo, picture, young man', is: 'photograph', owner: 'greta', hidden: true, desc: 'A small brown photograph of a young man in a ganger’s jacket, leaning on a shovel beside a length of new track, very pleased with it.', back: 'On the back, in pencil: Josef, the Fellgate cutting, 1903.' },
+          greta_photo: { name: 'small photograph', also: 'photograph, photo, picture, young man', is: 'photograph', owner: 'greta', dear: true, hidden: true, desc: 'A small brown photograph of a young man in a ganger’s jacket, leaning on a shovel beside a length of new track, very pleased with it.', back: 'On the back, in pencil: Josef, the Fellgate cutting, 1903.' },
           cup_of_tea: { name: 'cup of tea', also: 'tea, cuppa', is: 'tea', owner: 'greta', desc: 'A cup of tea Greta has poured and forgotten, still hot, very strong.', taste: 'tea, stewed and strong, with a great deal of sugar in it' },
           linen_cupboard: { name: 'linen cupboard', also: 'cupboard, shelves', cls: 'Cabinet', of: 'pine', size: [60, 40, 120], kg: 30, lid: true, desc: 'A tall pine linen cupboard, the pantry’s only furniture besides Greta, full of blankets folded with the edges all one way.', smell: 'starch, and lavender bags' },
           pantry_door: { name: 'pantry door', also: 'door', cls: 'Door', of: 'wood', size: [70, 5, 195], kg: 30, desc: 'A narrow door into the corridor, hooked open so Greta can hear the bells.' },
@@ -653,6 +653,20 @@
       }
     },
 
+    // what they are like with things, for taking, asking and trading (keepers-world.js: Person)
+    traits: {
+      viktor: { hobbies: 'timetables; the opera, loudly', vices: 'cigars and plum brandy', favorites: 'cigar spirits', notice: 0.7, generous: 1 },
+      ilse: { hobbies: 'reading; writing letters she never sends', vices: 'sugar lumps from the dining car', favorites: 'book keepsake', notice: 0.85 },
+      arvid: { hobbies: 'engines; the gradient of every hill on the line', vices: 'strong tea and a pipe', favorites: 'tool tobacco', notice: 0.6 },
+      anton: { hobbies: 'eating; shoveling coal; eating again', vices: 'cake from the dining car', favorites: 'cake food', notice: 0.5, theft: 'laughs', generous: 1 },
+      linnea: { hobbies: 'shorthand; pressing flowers', vices: 'tidying other people’s papers', favorites: 'paper pen', notice: 0.9, theft: 'fierce' },
+      casimir: { hobbies: 'folding napkins into swans; the wine list', vices: 'a glass from every bottle he opens', favorites: 'flower spirits', notice: 0.75 },
+      moritz: { hobbies: 'his whistle; sweets for the children on board', vices: 'peppermints by the handful', favorites: 'sugar toy', notice: 0.65, generous: 1 },
+      greta: { hobbies: 'pressed linen; knitting on the night shift', vices: 'tea in the corridor', favorites: 'linen wool', notice: 0.85 },
+      ruth: { hobbies: 'feathers in hats; keeping every card she was ever sent', vices: 'sugared almonds', favorites: 'flower keepsake', notice: 0.7, generous: 2 },
+      lotte: { hobbies: 'shells; picture postcards; teaching anyone who sits still', vices: 'marking other people’s spelling', favorites: 'shell picture', notice: 0.8, generous: 1 },
+      hugo: { hobbies: 'cards, for money', vices: 'cigars, brandy and cards', favorites: 'cigar card', notice: 0.85, theft: 'fierce', generous: -2 }
+    },
     people: {
       viktor: {
         role: 'the director',
