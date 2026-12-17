@@ -2412,3 +2412,180 @@ The lens is in your hands, as heavy as a sleeping cat.
 
 === 169f7k41hrne3g narrator
 [calm] A pigeon watches you from somewhere nearby.
+
+# Your own hand: what it answers to anything done to it (keepers-world.js: Limb, and the
+# world file's lefthand). Before the blueprint it is only a numb hand; after it, brass.
+
+=== 11zh5d60zbpph4 narrator
+[gently wry, a touch too quick] It’s your left hand. What else would it be made of?
+
+=== 167xmkx1d3jck1 narrator
+[quiet, close, a little uneasy] You rap the back of your gloved hand with your knuckles. It doesn’t feel it. It makes a small, careful sound, like knocking on a door with a coat hung over it.
+
+=== 0isjjqw0hzmmoc narrator
+[calm, gently wry] You would only fall over.
+
+=== 1i5q53t17g3zqj narrator
+[calm, gently wry] You give your left hand a slap. Nothing comes of it but the slap.
+
+=== 16uggfn1p2gw91 narrator
+[calm, gently wry] You kiss the back of your left hand, like somebody in a play.
+
+=== 1sp6fqc0ndnxmu narrator
+[quiet, close, a little uneasy] It smells of you, and of wherever it has been tonight.
+
+=== 0046bag08ygz7m narrator
+[quiet, close, a little uneasy] You press the fingers of your right hand into the palm of your left, through the glove. It doesn’t feel them. Cold, under the kid, and firmer than a hand has any business being.
+
+=== 0aend5b08n63k7 narrator
+[quiet, close, a little uneasy] You can’t very well weigh your hand without the rest of you. It hangs heavier than the right one, though. Numb things do.
+
+=== 1ppbdch1d069n1 narrator
+[calm, gently wry] You press your left hand flat against the other, and let go.
+
+=== 1ksi1wu1b45iky narrator
+[calm, gently wry] You turn your left hand over, and back. Palm; back. Palm.
+
+=== 0yfgg441w7w60s narrator
+[calm, gently wry] You hold your left hand in the other one, for company.
+
+=== 0pkw6oy06rjod0 narrator
+[calm, gently wry] It’s attached. You would have to go with it.
+
+=== 0yy17ze0yjay8m narrator
+[flat, firm, unhurried] No.
+
+=== 1bd40qq0na2s3s narrator
+[calm, gently wry] You decline to find out.
+
+=== 0lju1lg08w9dd0 narrator
+[hushed, wondering] Your left hand is brass, by the look and the feel.
+
+=== 1oli5z00z4mrai narrator
+[hushed, wondering] You rap your own brass knuckles. A small clean note, like a spoon on a bell.
+
+=== 01qdtt206xucfw narrator
+[quiet, close, a little uneasy] You make a fist. The fingers close halfway, a beat behind the right, and stop. Something in the wrist clicks, softly.
+
+=== 13wh4rf14jf7vb narrator
+[calm, gently wry] You blow on your left hand. A little dust leaves.
+
+=== 0p4czio1k6x71k narrator
+[calm, gently wry] You raise your left hand, and put it down again.
+
+=== 08pgarf04iaz69 narrator
+[calm, gently wry] Your left hand is not for sale.
+
+=== 01i9n9k1k79ige narrator
+[calm, gently wry] You wipe your left hand with your cuff. It is a little cleaner. Your cuff is a little dirtier. The world balances.
+
+=== 039r0md11m70lx narrator
+[calm, gently wry] You can’t climb your left hand.
+
+=== 1ybe2lq1yeakbq narrator
+[calm, gently wry] One. With the other one, two.
+
+=== 1s79qrs1idgb4s narrator
+[calm, gently wry] You would rather not.
+
+=== 072srpi164xiqu narrator
+[calm, gently wry] You can’t drink your left hand.
+
+=== 1i2lmr816vbddg narrator
+[calm, gently wry] You are not hungry enough to eat your left hand.
+
+=== 0w1yc711sx9pkt narrator
+[calm, gently wry] There is nothing in your left hand to pour out.
+
+=== 1jbcku619gd80e narrator
+[calm, gently wry] Your left hand is not alight.
+
+=== 1gfecju0fl7iz2 narrator
+[calm, gently wry] Your left hand is not hungry.
+
+=== 1k5fbzz1mgbg6r narrator
+[calm, gently wry] You can’t fill your left hand.
+
+=== 16p7ia619vyrgo narrator
+[calm, gently wry] You fold your hands, and wait. Nothing comes of it.
+
+=== 0y80wrx0gltopt narrator
+[calm, gently wry] You put your left hand in your coat pocket. Nobody was looking anyway.
+
+=== 1ch3zfo048kc6y narrator
+[calm, gently wry] You hold your left hand for a moment. Nothing happens.
+
+=== 103plh61cj8mw2 narrator
+[calm, gently wry] Your left hand would not hold you.
+
+=== 0hjamyx1gbpd8r narrator
+[calm, gently wry] You hold still and listen to your left hand. It keeps its own counsel.
+
+=== 0y7qssm05683hy narrator
+[calm, gently wry] About the size of the other one.
+
+=== 0xl89770f0ndgt narrator
+[calm, gently wry] You pat your left hand kindly. It does not respond, being your left hand.
+
+=== 1ff1qtk1fidmec narrator
+[calm, gently wry] You point at your left hand.
+
+=== 1b4igrb0e6ud0f narrator
+[calm, gently wry] You give the fingers a tug. They stay where they are.
+
+=== 1bpjc2w1rnya7e narrator
+[calm, gently wry] It’s attached.
+
+=== 12lgzut0xsb9md narrator
+[calm, gently wry] You scratch the back of your left hand. It didn’t itch.
+
+=== 1669d340y2nj2i narrator
+[calm, gently wry] You shake your left hand out, the way you would after a long letter.
+
+=== 0z6ej310g68qfh narrator
+[calm, gently wry] Your left hand is nothing to sit on.
+
+=== 15h6fec1uvoxq4 narrator
+[calm, gently wry] You squeeze your left hand with the other one, and let go.
+
+=== 1ah8efy15gyulm narrator
+[calm, gently wry] That would be the end of your left hand.
+
+=== 1w9zwo204j7xdc narrator
+[calm, gently wry] There is nothing on your left hand to switch off.
+
+=== 0dvvhxk12vqg0u narrator
+[calm, gently wry] There is nothing on your left hand to switch on.
+
+=== 0cbpid90yhohzr narrator
+[calm, gently wry] Your left hand will not tear.
+
+=== 17zliio13ibpd8 narrator
+[calm, gently wry] You think about your left hand for a while. It goes on being yours.
+
+=== 1yvtgxv0i5p40f narrator
+[calm, gently wry] You have nothing to tie it with.
+
+=== 0oeknon1l2t23l narrator
+[calm, gently wry] You chafe your left hand with the other, and tuck it under your arm a while.
+
+=== 04j2tx81py49qw narrator
+[calm, gently wry] You wave at your left hand. It does not wave back.
+
+=== 0qst8d11e4t6gt narrator
+[calm, gently wry] You can’t wear your left hand.
+
+=== 0d5x7ji04y57i6 narrator
+[hushed, wondering] Brass under the gray kid, cool and exact, every joint just where it should be.
+
+=== 0iz0tpd1vyllkl narrator
+[hushed, wondering] You’d rather not. Sour metal, probably.
+
+=== 1tntxq81s12yrq narrator
+[hushed, wondering] Your left hand smells of metal polish and fingers.
+
+=== 0x25xle1x8uac2 narrator
+[hushed, wondering] You can’t very well weigh your hand without the rest of you. Heavier than the right one. Now you know why.
+
+=== 0of43y91nocx5b narrator
+[hushed, wondering] You make a fist. It closes all the way now, quick and exact, and opens again when you ask.

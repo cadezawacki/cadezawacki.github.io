@@ -1551,7 +1551,7 @@
       case 'listen': case 'smell': {
         var rr = st.rooms[P.room];
         if (o && e1 && verbRules(e1, v)) { runRules(ctx, verbRules(e1, v)); return; }
-        if (o && W && (o.t === 'npc' || (e1 && e1.w)) && W.act(ctx, ev, o, o2)) return;
+        if (o && W && (o.t === 'npc' || (e1 && (e1.w || e1.part))) && W.act(ctx, ev, o, o2)) return;
         if (rr[v] && runRules(ctx, rr[v])) return;
         if (W && W.act(ctx, ev, o, o2)) return;
         say(ctx, v === 'listen' ? 'You hear nothing unusual.' : 'Nothing out of the ordinary.');
@@ -1654,8 +1654,9 @@
     if (!rules && e1) { ctx.with = o2 ? o2.id : null; rules = verbRules(e1, v, o2 && o2.id); }
     if (!rules && e1 && e1.verbs && e1.verbs.any) rules = e1.verbs.any;
     if (rules && runRules(ctx, rules)) return;
-    // A thing of the world's own answers for itself before the room or the story speaks in general.
-    if (W && e1 && e1.w && W.act(ctx, ev, o, o2)) return;
+    // A thing of the world's own answers for itself before the room or the story speaks in general,
+    // and so does a part of you (your own hand is not one more thing to kick across the room).
+    if (W && e1 && (e1.w || e1.part) && W.act(ctx, ev, o, o2)) return;
     // Room-level verbs ("ring" with no object, "sit", "call"…).
     var rmv = st.rooms[P.room].verbs;
     if (!o && rmv && rmv[v] && runRules(ctx, rmv[v])) return;

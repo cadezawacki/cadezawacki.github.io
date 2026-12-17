@@ -3082,7 +3082,7 @@
     // The bag by kind, in this order (a kind with nothing in it is left out), or A–Z: prefs().bag.
     // A thing's kind is what is known of it: its class in the open world, what it is good for, a
     // picture or writing on it, and for the story's own things, the words it goes by.
-    var BAG_KINDS = [['paper', 'Papers'], ['pic', 'Pictures'], ['keep', 'Keepsakes'], ['tool', 'Keys and tools'], ['worn', 'Clothes and bags'], ['food', 'Food and drink'], ['other', 'Other']];
+    var BAG_KINDS = [['self', 'Part of you'], ['paper', 'Papers'], ['pic', 'Pictures'], ['keep', 'Keepsakes'], ['tool', 'Keys and tools'], ['worn', 'Clothes and bags'], ['food', 'Food and drink'], ['other', 'Other']];
     var KIND_W = {
       paper: /\b(notes?|notebook|pocketbook|letters?|envelopes?|cards?|sheets?|pages?|papers?|maps?|orders|log|logbook|ledger|register|book|script|typescript|tickets?|telegram|tape|slips?|chits?|tract|writ|forms?|copy|carbon|score|tables?|timetable|scraps|pad|rota|drawing|alphabet|flashes|tags?|diary|journal|list|receipt|newspapers?|clipping|recipes?|calendar|labels?)\b/i,
       tool: /\b(keys?|keyring|flashlight|torch|lamp|lantern|pliers|rope|ladder|line|handle|crank|lens|loupe|reader|viewer|pole|knife|scissors|compass|umbrella|matches|candle)\b/i,
@@ -3093,6 +3093,7 @@
     function kindOf(id, worn) {
       var it = story.items[id] || {}, th = worldThing(id), C = th ? th.cls : '', own = !th || th.plot;
       var words = (it.art || '') + ' ' + (it.name || ''), clue = it.clue && story.clues && story.clues[it.clue];
+      if (it.part) return 'self';
       if (worn && worn.indexOf(id) >= 0) return 'worn';
       if (C === 'Picture' || picOf(id)) return 'pic';
       if (C === 'Readable' || (own && ((clue && clue.kind === 'word') || docFor(id) || KIND_W.paper.test(words)))) return 'paper';
@@ -3341,9 +3342,11 @@
     // what is known of a thing, briefly: its weight and stuff in a line ("5 ounces · wool"), and
     // what matters beside: what it is good for, whose it is, open or lit, what is in it
     // its weight (what it is made of is in its facts, Made of)
+    // (a story may keep either back for a while: what your own hand weighs, or is made of)
+    function hidden(th, fact) { return !!th && typeof th.concealed === 'function' && th.concealed(S(), fact, pl); }
     function lineOf(id) {
       var th = worldThing(id); if (!th) return '';
-      var wt = typeof th.exactWeight === 'function' ? th.exactWeight() : '', mn = th.material && th.material.name;
+      var wt = !hidden(th, 'weight') && typeof th.exactWeight === 'function' ? th.exactWeight() : '', mn = !hidden(th, 'made') && th.material && th.material.name;
       return th.madeOf ? wt : [wt, mn ? String(mn).replace(/[_-]+/g, ' ') : ''].filter(Boolean).join(' · ');
     }
     function factsOf(id) {
@@ -3351,8 +3354,8 @@
       if (th) {
         var USES = (window.__KeepersWorld && window.__KeepersWorld.USES) || {};
         // what it is made of, and roughly what it would fetch (the story's own things are beyond price, or beside the point)
-        if (th.madeOf) out.push(['Made of', cap(String(th.madeOf).replace(/[_-]+/g, ' '))]);
-        if (th.worthWord && (!th.plot || (th.o && th.o.value != null))) out.push(['Worth', cap(th.worthWord) + (th.dear ? ', and dear to its owner' : '')]);
+        if (th.madeOf && !hidden(th, 'made')) out.push(['Made of', cap(String(th.madeOf).replace(/[_-]+/g, ' '))]);
+        if (th.worthWord && !hidden(th, 'worth') && (!th.plot || (th.o && th.o.value != null))) out.push(['Worth', cap(th.worthWord) + (th.dear ? ', and dear to its owner' : '')]);
         if (th.gives && th.gives.length) out.push(['Good for', th.gives.map(function (g) { return USES[g] || g; }).join(', ')]);
         if (th.owner && !th.plot && story.npcs[th.owner] && (!game.world.ownerKnown || game.world.ownerKnown(s, pl, id))) out.push(['Belongs to', story.npcs[th.owner].name]);
         var how = [], open = th.holds && th.isOpen ? th.isOpen(s) : true;
@@ -3372,7 +3375,7 @@
     function lensFor(id) { var v = game.view(pl), k = v.world && (v.world.kit || []).filter(function (x) { return x.cap === 'magnify' && x.have && x.item !== id; })[0]; return k || null; }
     // a thing's actions: the ones you reach for, two to a row, and the rest (touch, smell, weigh,
     // give, send …) folded under More, which stays as you left it
-    var ITEM_MAIN = { examine: 1, closely: 1, view: 1, cap: 1, solve: 1, wear: 1, open: 1, eat: 1, drink: 1, light: 1, form: 1, read: 1, use: 1, drop: 1, out: 1, take: 1, sit: 1, inside: 1 };
+    var ITEM_MAIN = { fist: 1, examine: 1, closely: 1, view: 1, cap: 1, solve: 1, wear: 1, open: 1, eat: 1, drink: 1, light: 1, form: 1, read: 1, use: 1, drop: 1, out: 1, take: 1, sit: 1, inside: 1 };
     var moreOpen = false;
     function actionsHtml(list) {
       var btn = function (a) { return '<button type="button" class="kp-act-btn' + (a.tool ? ' is-tool' : '') + '" data-i="' + a.i + '">' + esc(a.label) + '</button>'; };
@@ -3431,6 +3434,8 @@
       if (look) { acts = acts.filter(function (a) { return a[0] !== 'read'; }); acts.splice(ci++, 0, ['view', look, null]); }
       gv.forEach(function (g) { var c = CAPS[g]; if (c[1]) acts.splice(ci++, 0, ['cap', c[1], /\s$/.test(c[2]) ? null : c[2], c[2]]); });
       acts.push(inBox ? ['out', 'Take it out of ' + inBox.the, 'take ' + nm] : ['drop', 'Put it down here', 'drop ' + nm]);
+      // a part of you: looked at, touched, used as a hand is; never weighed, given away or put down
+      if (it.part) acts = acts.filter(function (a) { return /^(examine|closely|view|solve)$/.test(a[0]); }).concat([['fist', 'Make a fist', 'close ' + nm], ['feel', 'Touch it', 'touch ' + nm], ['smell', 'Smell it', 'smell ' + nm]]);
       var at = whereOf(id, v.world ? v.world.load : null, v.world ? v.world.worn : []), facts = factsOf(id), line = lineOf(id), tileEl = ui.pane.querySelector('.kp-tile[data-item="' + id + '"]');
       // a thing that takes a shape changes it at a tap on its picture: [what the tap does, its command]
       function shape() {
@@ -3449,9 +3454,9 @@
         '<div class="kp-item-meta">' + (line ? '<p class="kp-item-line">' + esc(line) + '</p>' : '') +
         (facts.length ? '<dl class="kp-facts">' + facts.map(function (f) { return '<dt>' + esc(f[0]) + '</dt><dd>' + esc(f[1]) + '</dd>'; }).join('') + '</dl>' : '') +
         (with_ ? '<p class="kp-muted kp-small kp-item-with">' + with_ + '</p>' : '') + '</div></div>' +
-        viewsOf(id) + actionsHtml(acts.map(function (a, i) { return { i: i, label: a[1], tool: a[0] === 'cap', main: !!ITEM_MAIN[a[0]] }; }));
+        viewsOf(id) + actionsHtml(acts.map(function (a, i) { return { i: i, label: a[1], tool: a[0] === 'cap', main: !!ITEM_MAIN[a[0]] || !!it.part }; }));
       var SL = (window.__KeepersWorld && window.__KeepersWorld.SLOTS) || {}, onYou = at === 'worn' && SL[slotOf(id)] ? cap(SL[slotOf(id)]) : '';
-      var sh = openSheet({ title: it.name.charAt(0).toUpperCase() + it.name.slice(1), kicker: (onYou || WHERE_LONG[at] || (at ? cap(at) : 'In your bag')) + (kind ? ' · ' + kindLabel(kind) : ''), body: body });
+      var sh = openSheet({ title: it.name.charAt(0).toUpperCase() + it.name.slice(1), kicker: kind === 'self' ? kindLabel(kind) : (onYou || WHERE_LONG[at] || (at ? cap(at) : 'In your bag')) + (kind ? ' · ' + kindLabel(kind) : ''), body: body });
       // what is written on it: shown once it has been read (reading it now, if it hasn't)
       var again = function () { if (!st.closed && story.items[id] && game.view(pl).items.indexOf(id) >= 0) itemSheet(id); };
       var readIt = function () {

@@ -729,4 +729,35 @@ s.ev('B', { type: 'join', name: 'Pip' });
   ok(rows.Favorites === 'Books' && /letters/.test(rows.Vices), 'and, once they are warm, what they love and cannot resist');
 })();
 
+// ------------------------------------------------------------------ 18. a part of you, and what a thing keeps back
+(function () {
+  var st5 = JSON.parse(JSON.stringify(STORY));
+  st5.id = 'toyhand';
+  st5.items.hand = { name: 'left hand', article: 'your', part: true, nouns: 'left hand, hand, my hand', desc: 'Your left hand, gloved.', keep: { say: 'It’s attached.' } };
+  st5.startItems = { A: ['letter', 'hand'] };
+  var d5 = JSON.parse(JSON.stringify(DATA));
+  d5.items.hand = { of: 'brass', size: [9, 4, 19], kg: 0.6, conceal: { made: '!knows_hand' } };
+  ok(!WL.lint(st5, d5).length, 'a hand that keeps its stuff back is clean: ' + WL.lint(st5, d5).join(' | '));
+  var bad = JSON.parse(JSON.stringify(d5)); bad.items.hand.conceal = { color: true };
+  ok(WL.lint(st5, bad).some(function (e) { return /items\.hand\.conceal\.color/.test(e); }), 'only its stuff, weight and worth can be kept back');
+  var s = new K.Session(st5, t, { world: d5 }), th = s.g.world.thing('hand'), St = s.g.state;
+  ok(th && th.limb && th.the === 'your left hand', 'a part of you is a limb, and yours');
+  ok(th.concealed(St, 'made', 'A') && th.concealed(St, 'weight', 'A') && th.concealed(St, 'worth', 'A'), 'it keeps its stuff, its weight and its worth to itself');
+  ok(!s.g.world.thing('letter').concealed(St, 'made', 'A'), 'a plain thing keeps nothing back');
+  var r = txt(say(s, 'what is my hand made of'));
+  ok(!/brass/.test(r) && /What else would it be made of/.test(r), 'asked what it is made of, it is your hand: ' + r);
+  r = txt(say(s, 'weigh my hand'));
+  ok(/without the rest of you/.test(r) && !/ounce|pound/.test(r), 'and it can’t be weighed: ' + r);
+  ['kiss my hand', 'knock on my hand', 'kick my hand', 'smell my hand', 'touch my hand', 'push my hand'].forEach(function (c) {
+    r = txt(say(s, c));
+    ok(!/brass|metal/i.test(r), '“' + c + '” keeps it: ' + r);
+  });
+  r = txt(say(s, 'drop my hand'));
+  ok(/attached/.test(r) && s.has('A', 'hand'), 'it stays on: ' + r);
+  St.flags.knows_hand = 1;
+  ok(!th.concealed(St, 'made', 'A') && th.concealed(St, 'weight', 'A'), 'once the story says so its stuff shows; its weight never does');
+  r = txt(say(s, 'what is my hand made of'));
+  ok(/brass/.test(r), 'and it is brass: ' + r);
+})();
+
 t.done('keepers-world');
