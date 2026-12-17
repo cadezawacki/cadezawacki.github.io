@@ -288,9 +288,13 @@
     },
     gazette: {
       name: 'Exposition Gazette', nouns: 'gazette, exposition gazette, newspaper, opening day gazette, crossword, puzzle, back page', art: 'newspaper',
-      desc: { do: 'clue:gazette', say: GAZETTE_TEXT },
+      // looked at for its crossword, or its back page: turned over to it, and the puzzle opened
+      desc: [{ if: 'said:crossword', do: 'clue:gazette puzzle:crossword', say: 'You turn the Gazette over. On the back page, the little crossword, “set by T.V.”' },
+        { if: 'said:back', do: 'clue:gazette puzzle:crossword', say: 'You turn the Gazette over. On the back page, the little crossword, “set by T.V.”' },
+        { do: 'clue:gazette', say: GAZETTE_TEXT }],
       verbs: {
         solve: [{ do: 'puzzle:crossword', say: 'You fold the Gazette back on itself to the little crossword.' }],
+        turn: [{ do: 'puzzle:crossword', say: 'You turn the Gazette over. On the back page, the little crossword, “set by T.V.”' }],
         fill: [{ do: 'puzzle:crossword', say: 'You fold the Gazette back on itself to the little crossword.' }],
         use: [{ do: 'puzzle:crossword', say: 'You fold the Gazette back on itself to the little crossword.' }],
         write: [{ do: 'puzzle:crossword', say: 'You fold the Gazette back on itself to the little crossword.' }]
@@ -386,7 +390,7 @@
     },
     pegs: {
       room: 'cloakroom', name: 'pegs', nouns: 'pegs, peg, peg 47, hooks, numbered pegs, coats', chipLabel: 'Look at the pegs', chipCmd: 'examine pegs',
-      desc: { do: 'clue:ticket47', say: 'Rows of numbered brass pegs, every one bare, waiting for the morning. Only one has ever had anything on it tonight: there is a gray thread caught on its hook. Peg 47.' }
+      desc: { do: 'clue:ticket47', say: 'Rows of numbered brass pegs, all bare, waiting for the morning’s coats. Only one has held anything tonight: Peg 47.[[thread| A gray thread is still caught on its hook.| Its hook is bare now.]]' }
     },
     bench: { room: 'cloakroom', name: 'bench', nouns: 'bench, seat, waiting bench', chip: false, desc: 'A long bench polished by a thousand waiting backsides. You woke sitting on it bolt upright, with your hands in your lap, like somebody who had been put there.' },
     counter: { room: 'cloakroom', name: 'counter', nouns: 'counter, bell, brass bell, cloakroom counter', chip: false, desc: 'A mahogany counter with a brass bell on it, for the cloakroom girl. She comes on at five.', verbs: { ring: { say: 'Ting.{fx:deskbell} Nobody comes. It’s the middle of the night.' }, push: { say: 'Ting.{fx:deskbell} Nobody comes.' } } },

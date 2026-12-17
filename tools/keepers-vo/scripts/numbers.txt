@@ -2078,9 +2078,6 @@ then, in pairs: {13 01 18 01|one, three … zero, one … one, eight … zero, o
 === 0sg384517aau2v narrator
 [quiet] A deep wicker creel for carrying peat, with a canvas strap to go over the shoulder. Empty but for brown crumbs. Rune’s, for the stove.
 
-=== 1i2v5pk1s3ehfg narrator
-[calm] The peat creel is empty.
-
 === 0x256se07iztva narrator
 [quiet] Through the window, up the hill: the mast, its red lamps one above another into the cloud.
 
@@ -2143,9 +2140,6 @@ then, in pairs: {13 01 18 01|one, three … zero, one … one, eight … zero, o
 
 === 0h8w53a0oo3fny narrator
 [observant] A stack of flat round tins on a shelf, empty, the kind the reels come out in. Stenciled on their lids, a date for every week back to {1962|nineteen sixty-two}.
-
-=== 0ljehmq0avvgky narrator
-[calm] The flat tins are empty.
 
 === 1p4i9r50sctgb3 narrator
 [dry] A steel swivel chair with a cushion tied on, pulled up to the desk. It turns a little by itself when the hall is warm, the way swivel chairs do.

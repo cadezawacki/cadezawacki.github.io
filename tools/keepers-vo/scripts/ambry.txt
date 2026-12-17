@@ -4043,9 +4043,6 @@ They write slowly and carefully, the way keepers do. [quieter, grave] Ida writes
 === 1g4jdst1so2zvp narrator
 [dry] An empty milk bottle on a doorstep, rinsed and waiting for a milkman who, in Ambry, may well never come.
 
-=== 1006yau0eynn46 narrator
-[calm] The milk bottle is empty.
-
 === 07aymh31ccwnjt narrator
 [amused] A little shingled roof over the well, mossy on the north slope, with a weathervane no bigger than a sparrow that points wherever it likes.
 
@@ -4192,9 +4189,6 @@ They write slowly and carefully, the way keepers do. [quieter, grave] Ida writes
 
 === 1x4ec6x05cacef narrator
 [dry] A glass jug at the head of the table, empty, with a ring of dried water inside at the level of the last long meeting.
-
-=== 0t2xr961sxm50s narrator
-[calm] The water jug is empty.
 
 === 0fno6jh1z0npk9 narrator
 [quiet] Floor-to-ceiling shelves, every ledger on them bound in the same faded green and labeled by year. The years go back further than seems likely.
@@ -4417,9 +4411,6 @@ They write slowly and carefully, the way keepers do. [quieter, grave] Ida writes
 
 === 00dc0tp1r1m1lv narrator
 [amused] A handcart by the barn doors piled with battered paperbacks, under a sign that says {10p OR A GOOD WORD|ten pence or a good word}.
-
-=== 0vnmr791nxq58j narrator
-[calm] In the sale cart: some battered paperbacks.
 
 === 06pwrk71f7jf5t narrator
 [dry] Paperbacks with cracked spines: a western, a romance with a nurse on the cover, a book of crosswords with every one done in pencil and then rubbed out again.

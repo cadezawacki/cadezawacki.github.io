@@ -1611,7 +1611,9 @@
       var p = docParts(m), who = m.doc.hand && story.npcs[m.doc.hand] && prefs().chars === 'on' ? m.doc.hand : null;
       if (who) {
         var msgs = game.msgsFor(pl), met = false;
-        for (var i = 0; i < Math.min(mi, msgs.length); i++) if (msgs[i].k === 'npc' && msgs[i].npc === who) { met = true; break; }
+        // heard: a line of their own, or their words quoted in the telling
+        var by = function (x) { return x.who === who; };
+        for (var i = 0; i < Math.min(mi, msgs.length); i++) if (msgs[i].k === 'npc' && msgs[i].npc === who || (msgs[i].voices || []).some(by)) { met = true; break; }
         if (!met) who = null;
       }
       // what is written (the slip says where it came from), then what follows it, which can matter
@@ -2692,7 +2694,8 @@
       var th = k.split('/')[1] === 'things' ? ' is-thing' : '';
       body.innerHTML = '<div class="kp-view-zoom' + th + '"><img class="kp-view-img' + th + '" alt="' + esc(title || '') + '" draggable="false" src="' + esc(I.url(k)) + '"></div>';
       zoomPan(body.firstChild);
-      var sh = openSheet({ cls: 'is-viewer', title: title || 'A closer look', body: body, onClose: function (how) {
+      var va = o.id ? viewActs(o.id) : [], foot = va.length ? h('div', 'kp-row-btns', actsRow(va)) : null;
+      var sh = openSheet({ cls: 'is-viewer', title: title || 'A closer look', body: body, foot: foot, onClose: function (how) {
         if (how === 'user' && o.back && !left) { setTimeout(o.back, 0); return; }
         if (from && from.isConnected) { try { from.focus({ preventScroll: true }); } catch (x) { /* ignore */ } }
       } });
@@ -2701,10 +2704,37 @@
         examineBtn(body.firstChild, o.id, function () { left = true; sh.close(); });
         takeBtn(body.firstChild, o.id, function () { left = true; sh.close(); });
       }
+      if (foot) foot.addEventListener('click', function (ev) {
+        var b = ev.target.closest('[data-va]'); if (!b) return;
+        left = true; sh.close(); submit(va[+b.getAttribute('data-va')][1]); showStory();
+      });
       var dlg = sh.wrap.querySelector('.kp-sheet');
       dlg.setAttribute('aria-label', title || 'A closer look'); dlg.setAttribute('aria-modal', 'true');
       setTimeout(function () { var x = sh.wrap.querySelector('.kp-sheet-head [data-a="x"]'); if (SH === sh && x) x.focus({ preventScroll: true }); }, 30);
     }
+    // The other ways to see a thing, as buttons under its picture: its puzzle (the Gazette's crossword),
+    // its back, its inside, what is written on it, a search of it. [label, command]. `skip`: what the
+    // viewer already does itself ({ flip, read }).
+    function viewActs(id, skip) {
+      var it = story.items[id] || (story.features || {})[id]; if (!it) return [];
+      skip = skip || {};
+      var nm = String(it.name).toLowerCase(), th = worldThing(id), s = S(), out = [];
+      var vs = it.verbs || (th && th.o && th.o.verbs) || {};
+      var pa = game.puzzleAct ? game.puzzleAct(id) : null;
+      if (pa) out.push(pa);
+      var mine = s.items[id] === pl, paper = th ? th.cls === 'Readable' || th.cls === 'Picture' || /^(card|paper)$/.test(th.o.of || '') : !!story.items[id] && kindOf(id, []) === 'paper';
+      // a back that is only its puzzle (the Gazette's crossword) is the puzzle's button, not a second one
+      if (!skip.flip && !it.part && !(pa && JSON.stringify(vs.turn || '').indexOf('puzzle:') >= 0) && (vs.turn || (paper && (mine || (th && th.portable))))) out.push(['Turn it over', 'turn over ' + nm]);
+      if (th && th.holds) {
+        var open = typeof th.isOpen !== 'function' || th.isOpen(s);
+        if (open) out.push(['Look inside', 'look in ' + nm]);
+        else if (th.lidded) out.push(['Open it', 'open ' + nm]);
+      }
+      if (vs.search) out.push(['Search it', 'search ' + nm]);
+      if (!skip.read && th && th.cls === 'Readable') out.push(['Read it', 'read ' + nm]);
+      return out;
+    }
+    function actsRow(acts) { return acts.map(function (a, i) { return '<button type="button" class="kp-btn is-sm" data-va="' + i + '">' + esc(a[0]) + '</button>'; }).join(''); }
     // a magnifier on a picture made large: examine the thing, and back to the story to hear it
     var LOOK_IC = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg>';
     function examineBtn(box, id, leave) {
@@ -2831,7 +2861,8 @@
       var k = picKey(id), body = h('div', 'kp-view'), foot = null, editing = false, left = false, sh = null;
       // a photograph or a postcard of the open world turns over: a swipe, a double tap, or the button
       var fl = flipOf(id), turned = false;
-      if (picOf(id) || k || fl) foot = h('div', 'kp-row-btns', (fl ? '<button type="button" class="kp-btn is-sm" data-a="flip">Turn it over</button>' : '') + (picOf(id) || k ? '<button type="button" class="kp-btn is-sm" data-a="edit" aria-label="Edit it in the image editor">Edit</button>' : ''));
+      var va = viewActs(id, { flip: !!fl, read: !!paperFor(id) });
+      if (picOf(id) || k || fl || va.length) foot = h('div', 'kp-row-btns', actsRow(va) + (fl ? '<button type="button" class="kp-btn is-sm" data-a="flip">Turn it over</button>' : '') + (picOf(id) || k ? '<button type="button" class="kp-btn is-sm" data-a="edit" aria-label="Edit it in the image editor">Edit</button>' : ''));
       function paint() {
         var pc = picOf(id), d = paperFor(id), src = pc ? picUri(pc) : k ? I.url(k) : '';
         var img = src ? '<img class="kp-view-img" alt="' + esc(pc ? pc.title : cap(it.name)) + '" draggable="false" style="aspect-ratio: ' + ((pc && pc.w) || 480) + ' / ' + ((pc && pc.h) || 360) + '" src="' + esc(src) + '">' : '';
@@ -2869,6 +2900,8 @@
       var dlg = sh.wrap.querySelector('.kp-sheet');
       dlg.setAttribute('aria-label', title); dlg.setAttribute('aria-modal', 'true');
       if (foot) foot.addEventListener('click', function (ev) {
+        var vb = ev.target.closest('[data-va]');
+        if (vb) { left = true; sh.close(); submit(va[+vb.getAttribute('data-va')][1]); showStory(); return; }
         if (ev.target.closest('[data-a="edit"]')) { editing = true; sh.close(); editPic(id); }
         var c = ev.target.closest('[data-a="flip"]') && body.querySelector('.kp-flip'); if (c && c._flip) c._flip();
       });
@@ -3488,9 +3521,7 @@
         var fm = th.o && th.o.forms ? String(th.o.forms).split(/\s+/)[0] : '', fa = FORM_ACTS[fm];
         if (fa) { var fon = th.state(s, 'form') === fm; if (fon ? fa[0] : fa[2]) acts.push(['form', fon ? fa[0] : fa[2], (fon ? fa[1] : fa[3]) + nm]); }
         if (C === 'Readable') acts.push(['read', 'Read it', 'read ' + nm]);
-        // a puzzle on it (a crossword): do it
-        var pa = game.puzzleAct ? game.puzzleAct(id) : null;
-        if (pa) acts.splice(1, 0, ['solve', pa[0], pa[1]]);
+        // a puzzle on it (a crossword): do it (below, with its other views)
         acts.push(['feel', 'Touch it', 'touch ' + nm], ['smell', 'Smell it', 'smell ' + nm], ['weigh', 'Weigh it', 'weigh ' + nm]);
         acts.push(['use', 'Use it on…', null]);
         people.forEach(function (n) { acts.push(['give', 'Give it to ' + story.npcs[n].name, 'give ' + nm + ' to ' + story.npcs[n].name.toLowerCase()]); });
@@ -3506,6 +3537,8 @@
       if (look) { acts = acts.filter(function (a) { return a[0] !== 'read'; }); acts.splice(ci++, 0, ['view', look, null]); }
       gv.forEach(function (g) { var c = CAPS[g]; if (c[1]) acts.splice(ci++, 0, ['cap', c[1], /\s$/.test(c[2]) ? null : c[2], c[2]]); });
       acts.push(inBox ? ['out', 'Take it out of ' + inBox.the, 'take ' + nm] : ['drop', 'Put it down here', 'drop ' + nm]);
+      // its other views: its puzzle, its back, its inside, a search of it (an open box's "Open it" is already there)
+      viewActs(id, { read: acts.some(function (a) { return a[0] === 'read' || a[0] === 'view'; }) }).filter(function (x) { return !/^Open it$/.test(x[0]); }).reverse().forEach(function (x) { acts.splice(ci, 0, [/^Do the|^Try /.test(x[0]) ? 'solve' : 'inside', x[0], x[1]]); });
       // a part of you: looked at, touched, used as a hand is; never weighed, given away or put down
       if (it.part) acts = acts.filter(function (a) { return /^(examine|closely|view|solve)$/.test(a[0]); }).concat([['fist', 'Make a fist', 'close ' + nm], ['feel', 'Touch it', 'touch ' + nm], ['smell', 'Smell it', 'smell ' + nm]]);
       var at = whereOf(id, v.world ? v.world.load : null, v.world ? v.world.worn : []), facts = factsOf(id), line = lineOf(id), tileEl = ui.pane.querySelector('.kp-tile[data-item="' + id + '"]');

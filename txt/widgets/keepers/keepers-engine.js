@@ -74,6 +74,7 @@
     sit: ['sit', 'sit on', 'sit down', 'rest', 'sit in', 'sit at', 'take a seat', 'perch on', 'sit down on'],
     wait: ['wait', 'z', 'pause'],
     play: ['play', 'whistle', 'hum', 'sing'],
+    dip: ['dip', 'dunk', 'dip into', 'steep', 'immerse', 'refill'],
     write: ['write', 'sign', 'note'],
     carve: ['carve', 'engrave'],
     call: ['call', 'shout', 'yell', 'scream', 'holler', 'call out'],
@@ -634,6 +635,7 @@
   //   hold:group:part (actor holds) thold:group:part  ended
   //   time:night|dusk|dawn|day (by the chapter's clock)  lamp:lit (a lit light in hand)
   //   worn:thing (a world thing the actor has on)
+  //   said:word (the command as typed has the word in it: "x crossword" of the Gazette)
   function tok(S, st, ctx, t) {
     if (!t) return true;
     if (t.charAt(0) === '!') return !tok(S, st, ctx, t.slice(1));
@@ -692,6 +694,7 @@
       case 'flag': return !!S.flags[v];
       // a world thing the actor has on (keepers-world.js: worn)
       case 'worn': return !!(S.w && S.w.worn && S.w.worn[v] === me);
+      case 'said': return !!ctx && !!ctx.ev && new RegExp('\\b' + v.replace(/_/g, ' ') + '\\b', 'i').test(String(ctx.ev.text || ''));
     }
     return !!S.flags[t];
   }
@@ -1701,6 +1704,8 @@
     // Nothing in the story answers: the world does, by what the thing is made of and who the person is.
     if (W && W.act(ctx, ev, o, o2)) return;
     if (playful(ctx, v, o, e1, ev.text)) return;
+    // a thing in your hands turns over, whatever the story says of it (a letter, a ticket, a gazette)
+    if (v === 'turn' && o && o.t === 'item' && S.items[o.id] === me && !(st.items[o.id] || {}).part) { say(ctx, 'You turn ' + theName(e1) + ' over. Nothing on the back worth the turning.'); return; }
     ctx.ok = false;
     if (!o) { sys(ctx, defaultNoObj(v)); return; }
     sys(ctx, defaultFail(v, e1 ? theName(e1) : 'that'));
@@ -2662,11 +2667,21 @@
   }
   // Quick actions for an empty prompt.
   // What doing a thing's puzzle is called, and the command for it: null when it has none, or it is done.
-  function puzzleAct(game, id) {
-    var S = game.state, st = game.story, it = st.items[id], t = it && it.w && game.world ? game.world.thing(id) : null, pid = t && t.o && t.o.puzzle, pz = pid && st.puzzles && st.puzzles[pid];
+  // (`any`: a story's own thing too, for a thing's menu; the room's chips keep to the world's)
+  function puzzleAct(game, id, any) {
+    var S = game.state, st = game.story, it = st.items[id], t = it && it.w && game.world ? game.world.thing(id) : null, pid = t && t.o && t.o.puzzle, own = false;
+    // a story's own thing that opens a puzzle when worked (the Gazette's crossword: solve, fill, turn)
+    if (!pid && any && it && it.verbs) {
+      Object.keys(it.verbs).some(function (k) {
+        return [].concat(it.verbs[k]).some(function (r) { var m = r && typeof r.do === 'string' && /(?:^|\s)puzzle:([\w-]+)/.exec(r.do); if (m && !r.if) { pid = m[1]; own = true; } return !!pid; });
+      });
+    }
+    var pz = pid && st.puzzles && st.puzzles[pid];
     if (!pz || S.solved[pid]) return null;
     var spec = pz.spec || (pz.specs && pz.specs[0] && pz.specs[0].spec) || {};
-    return spec.kind === 'crossword' ? ['Do the crossword', 'do the crossword'] : ['Try ' + String(pz.title || 'the puzzle').replace(/^\w/, function (ch) { return ch.toLowerCase(); }), 'solve ' + t.name.toLowerCase()];
+    var nm = (t ? t.name : it.name).toLowerCase();
+    if (spec.kind === 'crossword') return ['Do the crossword', own ? 'solve ' + nm : 'do the crossword'];
+    return ['Try ' + String(pz.title || 'the puzzle').replace(/^\w/, function (ch) { return ch.toLowerCase(); }), 'solve ' + nm];
   }
   function chips(game, pl) {
     var S = game.state, st = game.story, ctx = { g: game, W: game.world, S: S, story: st, me: pl, them: OTHER[pl] }, P = S.p[pl];
@@ -2739,7 +2754,7 @@
   Game.prototype.parse = function (pl, text) { return parse(this, pl, text, 0); };
   Game.prototype.suggest = function (pl, text) { return suggest(this, pl, text); };
   Game.prototype.chips = function (pl) { return chips(this, pl); };
-  Game.prototype.puzzleAct = function (id) { return puzzleAct(this, id); };
+  Game.prototype.puzzleAct = function (id) { return puzzleAct(this, id, true); };
   Game.prototype.view = function (pl) { return view(this, pl); };
   // Everything a player could handle right now: [{ t: 'item' | 'feat', id, label, w }] (w: the world's own; 2 = the room itself).
   Game.prototype.things = function (pl) {

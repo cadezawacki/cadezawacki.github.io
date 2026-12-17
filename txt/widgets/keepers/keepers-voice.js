@@ -375,6 +375,25 @@
     var ac = null, gainNode = null, nextT = 0, live = [], lastWho;
     // sounds waiting for the voice to reach them (timers), cleared when it stops
     var cueT = [];
+    // The device's voice, one line at a time. Safari loses or misfires the end of a line spoken
+    // just after the speech was cancelled (WebKit 238189), and an end that comes too soon would
+    // start the next line over this one: so a line waits a moment after a cancel, and for the
+    // device to be quiet, and a line's end counts only once the device has stopped speaking.
+    var cancelAt = 0, devWait = 0, devT = 0, utter = null, WAIT = {};
+    function devBusy(ss) { try { return !!(ss.speaking || ss.pending); } catch (e) { return false; } }
+    function devReady(ss) {
+      var now = Date.now();
+      if (now - cancelAt < 350) return cancelAt + 350 - now;
+      if (devBusy(ss)) {
+        if (!devWait) devWait = now;
+        if (now - devWait < 2500) return 120;
+        try { ss.cancel(); } catch (e) { /* ignore */ }
+        cancelAt = now; devWait = 0;
+        return 350;
+      }
+      devWait = 0;
+      return 0;
+    }
     // the story's recorded lines: 'none', 'loading' (what is said meanwhile waits in `held`), 'ready'
     var rec = { state: 'none', clips: null, base: '', held: [], tok: 0, timer: 0 };
     // the snippets (fetched once, with the first recorded story)
@@ -663,7 +682,11 @@
         if (u.hd) {
           if (!u.buf) break;
           if (!playHd(u)) { u.hd = false; continue; }
-        } else if (!playDevice(u)) { queue.shift(); continue; }
+        } else {
+          var pd = playDevice(u);
+          if (pd === WAIT) break;
+          if (!pd) { queue.shift(); continue; }
+        }
         break;
       }
       setSpeaking(queue.length > 0 || rec.held.length > 0);
@@ -740,6 +763,8 @@
     function playDevice(u) {
       var ss = win && win.speechSynthesis;
       if (!ss || typeof win.SpeechSynthesisUtterance !== 'function') return false;
+      var wait = devReady(ss);
+      if (wait) { clearTimeout(devT); devT = setTimeout(pump, wait); return WAIT; }
       var x = new win.SpeechSynthesisUtterance(u.text), V = voices(), v = null, pitch = u.dp || 1;
       if (V && u.self) {
         // the player's own words: a plain voice of the device, other than the narrator's
@@ -759,11 +784,21 @@
         x.onstart = function () { cs.forEach(function (c) { cueAt(c, c.f * said / 14, u.gen); }); };
         x.onboundary = function (ev) { var at = ev && ev.charIndex; if (typeof at === 'number') cs.forEach(function (c) { if (c.f * said <= at) cue(c); }); };
       }
-      var fin = false, end = function () { if (fin) return; fin = true; clearTimeout(guard); if (u.gen === gen) cs.forEach(cue); done(u); };
-      // some browsers lose the end of an utterance: never wait on it for ever
-      var guard = setTimeout(end, 4000 + u.text.length * 110);
+      // some browsers lose the end of an utterance: never wait on it for ever. An end while the
+      // device is still speaking, or far sooner than the words could be said, is looked at again.
+      // (only where the device says whether it is speaking: one that never says can't be watched)
+      var t0 = Date.now(), most = 4000 + u.text.length * 110, least = typeof ss.speaking === 'boolean' ? u.text.length * 20 : 0, endT = 0;
+      var fin = false, end = function () {
+        if (fin || u.gen !== gen) { clearTimeout(guard); clearTimeout(endT); return; }
+        var t = Date.now() - t0;
+        if (t < most && (devBusy(ss) || t < least)) { clearTimeout(endT); endT = setTimeout(end, 120); return; }
+        fin = true; clearTimeout(guard); clearTimeout(endT); if (utter === x) utter = null;
+        cs.forEach(cue); done(u);
+      };
+      var guard = setTimeout(end, most);
       x.onend = end; x.onerror = end;
-      try { ss.speak(x); } catch (e) { clearTimeout(guard); u.playing = false; return false; }
+      utter = x;   // held on to: an utterance nobody holds can be collected before it ends
+      try { ss.speak(x); } catch (e) { clearTimeout(guard); u.playing = false; utter = null; return false; }
       return true;
     }
 
@@ -849,7 +884,10 @@
       if (hd.worker && hd.state === 'ready') { try { hd.worker.postMessage({ type: 'cancel' }); } catch (e) { /* ignore */ } }
       live.forEach(function (s) { s.onended = null; try { s.stop(); } catch (e) { /* ignore */ } });
       live = []; nextT = 0; lastWho = undefined;
-      try { if (win && win.speechSynthesis) win.speechSynthesis.cancel(); } catch (e) { /* ignore */ }
+      var utterWas = !!utter;
+      clearTimeout(devT); utter = null; devWait = 0;
+      // a pause after cutting the device off, not after a cancel that found it quiet
+      try { var ss = win && win.speechSynthesis; if (ss) { if (devBusy(ss) || utterWas) cancelAt = Date.now(); ss.cancel(); } } catch (e) { /* ignore */ }
       setSpeaking(false);
     }
 
