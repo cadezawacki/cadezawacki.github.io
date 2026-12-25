@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "2026.12.25-17",
+  "version": "2026.12.25-18",
   "modules": [
     {
       "id": "crawler",

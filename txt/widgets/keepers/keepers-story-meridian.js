@@ -827,7 +827,7 @@
     if (St.flags.n_light) { ctx.say('It is still burning. There is nobody on the other side of the glass now but the snow.'); return; }
     if (St.flags.n_lightwaste) { ctx.say('You have had your minute, and used it on an empty terrace. It will have to be another evening.'); return; }
     if (St.flags.n_set) { ctx.say('Your lamp is ready under its tea cloth, and the three trays are where they ought to be. All it wants is the right minute: twenty past nine, when she has put out the bulbs and gone outside.'); return; }
-    if (!(St.ch >= 5 || St.solved.tonight)) { ctx.say('A carbide lamp for close work, with a reflector behind it. It throws a white beam as straight as a ruler and brighter than all the bulbs behind the dial put together. Beside it are an oil can, a rag, and half of Abel’s sandwich.'); return; }
+    if (!(St.ch >= 5 || St.solved.tonight)) { ctx.say('The oil lamp is to see by. The other one, on a jointed brass arm, is a carbide lamp for close work, with a reflector behind it. It throws a white beam as straight as a ruler and brighter than all the bulbs behind the dial put together. Beside it are an oil can, a rag, and half of Abel’s sandwich.'); return; }
     if (St.items.trays !== 'A') { ctx.say('The carbide lamp is brighter than all the bulbs behind the dial put together. If somebody were out on the gallery in the dark, and this were behind the dial, all Corliss would see her shadow. But the great wheel and the clock case stand in between. The beam would have to go round them.\nThat wants three mirrors. ' + (St.clues.pawn || St.flags['caught:bastien_silver'] ? 'Bastien has three trays you can see your face in, the last real silver in the house.' : 'There is nothing up here you could see your face in.')); return; }
     if (St.solved.mirrors) { ctx.act('set:n_set remove:trays'); ctx.say('You know where they go by now. One against the workbench, one on the coat hook, one on the beam over the clock case. You light the lamp, see the white spot jump on to the back of the dial, and put a tea cloth over it before anybody in Corliss can wonder.'); return; }
     ctx.act('puzzle:mirrors');
@@ -978,14 +978,14 @@
     knitbag: {
       room: 'lounge', if: 'here:lisle', name: 'knitting bag', nouns: 'knitting bag, bag, knitting, wool, needles, workbag', chipLabel: 'Look at the knitting bag', chipCmd: 'examine knitting bag',
       desc: [
-        { if: 'solved:alibi', do: 'clue:wrench', say: 'She has gone to see to the fire, and the drawstring is loose. There is lilac wool and red wool, and the red has a crimp in it all the way along. Under the wool there are two feet of black steel with A.F. filed into the handle.\n@lisle: Are you fond of knitting?\nShe has not turned round.' },
+        { if: 'solved:alibi', do: 'clue:wrench', say: 'She has gone to see to the fire, and the bag has fallen open. There is lilac wool and red wool, and the red has a crimp in it all the way along. Under the wool there are two feet of black steel with A.F. filed into the handle.\n@lisle: Are you fond of knitting?\nShe has not turned round.' },
         { say: 'A carpetbag with wooden handles, between her chair and the wall. Lilac wool. Red wool, for a present. Miss Lisle rests one small slipper on it as she works. When she moves the slipper, something in the bottom of the bag clinks.' }
       ],
       verbs: { search: { if: 'clue:wrench', say: PRICKED }, take: { say: PRICKED }, open: { say: PRICKED } }
     },
     bagwrench: {
       room: 'lounge', if: 'here:lisle clue:wrench !al_lisle', name: 'wrench in the knitting bag', nouns: 'wrench, abels wrench, abels big wrench, spanner, black steel', chip: false,
-      desc: 'Two feet of black steel, under four balls of wool. She has turned the heel of a sock round the jaws of it, so that it shall not clink.',
+      desc: 'Two feet of black steel, under the lilac wool and the red. She has turned the heel of a sock round the jaws of it, so that it shall not clink.',
       verbs: { take: { say: PRICKED }, pull: { say: PRICKED }, use: { say: PRICKED } }
     },
     armchair: sit('lounge', 'spare armchair', 'armchair, spare armchair, sofa, seat', 'An armchair that has kept the shape of somebody large and contented. You could sit in it for a while and be taken for furniture.'),
@@ -1148,7 +1148,7 @@
     toolboard: {
       room: 'works', name: 'tool board', nouns: 'tool board, toolboard, tools, board, outline, outlines', chipLabel: 'Look at the tool board', chipCmd: 'examine tool board',
       desc: [
-        { if: 'n_railfix', say: 'Every tool hangs in its own white outline. The biggest outline has its wrench in it.' },
+        { if: 'n_railfix', say: 'Every tool hangs in its own white outline. The empty one has its wrench in it again.' },
         { do: 'clue:nowrench', say: 'Every tool hangs on the board inside its own outline, in white paint, so that Abel can see at a glance what is missing. One thing is missing. The outline is two feet long, with a jaw at the end of it that would go round a bolt as thick as your thumb.' }
       ]
     },
@@ -1165,7 +1165,7 @@
       room: 'works', if: function (St) { return !!St.flags.n_set && !St.flags.n_light && !(between(St, '21:20', '21:30') && freeLisle(St) && !St.flags.n_lightwaste); }, name: 'covered lamp', nouns: 'cloth, tea cloth, cloth over the lamp, tea cloth over the lamp, covered lamp, lamp, workbench, bench, carbide lamp, work lamp, workbench lamp, trays, three trays, silver trays, three silver trays', chip: false,
       desc: NOTYET, verbs: { pull: NOTYET, take: NOTYET, open: NOTYET, use: NOTYET, move: NOTYET, lift: NOTYET }
     },
-    dialback: { room: 'works', name: 'back of the dial', nouns: 'dial, back of the dial, clock face, ground glass, numbers, bulbs, switch', chip: false, desc: [{ if: function (St) { return between(St, '21:20', '21:35') && freeLisle(St); }, say: 'A great gray circle with town light in it. The switch by the stair is a big china one marked DIAL, and somebody has turned it off.' }, { say: 'Ground glass, twenty feet across, with two dozen bulbs in front of it and all the numbers the wrong way round. Anything that stood between this light and that glass would be the size of a house, from Corliss.' }] },
+    dialback: { room: 'works', name: 'back of the dial', nouns: 'dial, back of the dial, clock face, ground glass, numbers, bulbs, switch', chip: false, desc: [{ if: function (St) { return between(St, '21:20', '21:35') && freeLisle(St) && !St.flags.n_light; }, say: 'A great gray circle with town light in it. The switch by the stair is a big china one marked DIAL, and somebody has turned it off.' }, { if: 'n_light !n_named !n_lost', say: 'Ground glass, twenty feet across, and every foot of it is white. It is one small lamp on a workbench that does it, and three trays.' }, { say: 'Ground glass, twenty feet across, with some two dozen bulbs in front of it and all the numbers the wrong way round. Anything that stood between this light and that glass would be the size of a house, from Corliss.' }] },
     wheel: { room: 'works', name: 'great wheel', nouns: 'wheel, great wheel, brass wheel, big wheel', chip: false, desc: 'It goes round once in an hour. You put your finger on a spoke, and after a time your finger has moved.' },
     crate: sit('works', 'gap behind the clock case', 'gap, corner, behind the case, hiding place, packing case, crate', 'Between the clock case and the wall there is a space the width of one night clerk, with a packing case in it. From there you can see the stair, the switch and the little glass door, and you cannot be seen at all.', { if: '!n_finale !n_wind', chipLabel: 'Wait behind the clock case until something happens' }),
 
@@ -3497,6 +3497,10 @@
       // (only its lower right quarter is in the picture, with the numbers from the III to the VI)
       'scenes/gallery': { w: 960, h: 640, c: [115, -72], look: 'iron', n: { 3: [565, 45], 4: [508, 200], 5: [370, 327], 6: [80, 405] } },
       'scenes/gallery-loose': 'scenes/gallery',
+      // (from behind, like the works; the shadows of its hands lie on the glass)
+      'things/dialback': { w: 480, h: 480, c: [284.5, 272], look: 'shadow', fat: 1.15,
+        n: { 12: [280, 87], 1: [208, 117], 2: [148, 180], 3: [108, 270], 4: [127, 365], 5: [180, 420], 6: [250, 431], 7: [332, 409], 8: [393, 326], 9: [406, 222], 10: [390, 151], 11: [344, 96] } },
+      'things/dialback-light': 'things/dialback',
       'things/lobbyclock': { w: 480, h: 480, c: [246.6, 125.6], up: [0, -37], side: [33, -4.6], look: 'iron', fat: 1.5 },
       // (made for the mirror: its numbers go round to the left, and so do its hands)
       'things/w_bar_barclock': { w: 480, h: 480, c: [216.5, 213.5], up: [0, -87.5], side: [-81.2, -3.4], look: 'iron' }

@@ -1,5 +1,5 @@
 THE KEEPERS OF FORGOTTEN THINGS — WHAT THE ROOMS HOLD
-1564 images still to paint (practice 0, ambry 205, linden 254, aurelia 252, vigil 97, deadair 96, beacon 109, numbers 127, likeness 22, longquiet 14, meridian 66, nutshell 189, vanishing 133); 358 more listed below them are painted already
+1498 images still to paint (practice 0, ambry 205, linden 254, aurelia 252, vigil 97, deadair 96, beacon 109, numbers 127, likeness 22, longquiet 14, meridian 0, nutshell 189, vanishing 133); 425 more listed below them are painted already
 
 Style for all of them: a hand-painted storybook illustration, ink line and soft watercolor or gouache, muted period colors, gentle light from one side; grounded and a little melancholy, never cartoonish or glossy. No words or lettering unless its line asks for them, no border, no signature.
 Every story keeps its own era and palette (under its heading).
@@ -455,6 +455,7 @@ linden/things/w_linden_square_square_lamps.png — square lamps: Iron lamps on t
 -- the same room (linden_square.png), but not to be seen in that painting:
 linden/things/w_linden_square_fence_plate.png — brass plate: A small brass plate riveted to the iron fence round the stump, polished bright by somebody who comes here with a cloth. Under it, scratched into the paint, a smaller line in a different hand.
 linden/things/w_linden_square_tram_stop.png — tram stop: A tram stop by the stump: an iron post with a tin sign on top and a little rail round its foot for leaning on.
+linden/things/tail.png — man in a gray coat: A man in a good gray coat and a gray hat, reading a shop window with great interest. He was at the tram stop, too, and in the market before that.
 -- linden/scenes/cafe_orion.png shows these:
 linden/things/corner_table.png — corner table: A small round table under the clock, two chairs facing the door. A glass of tea someone ordered and never drank has gone cold on it.
 linden/things/orion_clock.png — clock: The winter hunter painted across the clock face: his belt of three stars at the center, his raised arm at twelve. It is a few minutes slow, like everything else in Velde.
@@ -707,8 +708,6 @@ linden/things/w_boathouse_gap_in_planks.png — gap in the planks (place): A gap
 linden/things/w_boathouse_rafters.png — rafters (place): The rafters sag in the middle like the roof outside, and something lives up there: there are pellets on the floor under the crossbeam, and a gray feather.
 -- the same room (boathouse.png), but not to be seen in that painting:
 linden/things/w_boathouse_oars.png — oars: A rack of oars against the wall, their blades split and their leathers stiff as boot soles.
--- anywhere:
-linden/things/tail.png — man in a gray coat: A man in a good gray coat and a gray hat, reading a shop window with great interest. He was at the tram stop, too, and in the market before that.
 -- painted already:
 linden/things/husband_photo.png — framed photograph: A kind-faced older man in a wing collar, smiling as if someone just off the edge of the picture had said something gentle. Dorota’s husband. The frame is polished; the glass has no dust on it at all.
 linden/things/w_top_floor_sea_poster.png — poster of a blue sea (place): A poster of a sea so blue it makes your eyes ache, a white boat, a woman in a hat looking at it. In Velde in January it reads like a rumor.
@@ -906,6 +905,7 @@ aurelia/things/w_guard_van_coat_hook.png — coat hook: An iron hook by the door
 aurelia/things/w_guard_van_drying_line.png — drying line: A line strung above the stove with a pair of woolen gloves pegged on it, steaming gently.
 aurelia/things/w_guard_van_communication_bell.png — communication bell: A brass bell on the van wall, wired to the communication cord that runs the length of the train. If a passenger pulls the cord, this is what rings.
 aurelia/things/w_guard_van_spare_plates.png — spare plates: Whatever spare plates the van carries are shut in the stores locker.
+aurelia/things/running_sheet.png — running sheet: A blank running sheet: the form a guard fills in when anything goes wrong on a run, a line for every event and a time beside it.
 -- aurelia/scenes/slip_coach.png shows these:
 aurelia/things/w_slip_coach_drawn_blinds.png — drawn blinds: Every blind in the coach is drawn down, so the corridor is a long green box with the lamps turned low.
 aurelia/things/w_slip_coach_made_beds.png — made-up beds: Through the one door that stands ajar, a berth made up as crisp as any in car C, the sheet turned back, the pillow plumped. Greta makes every bed, even here.
@@ -1032,8 +1032,6 @@ aurelia/things/w_gull_sea_driftwood.png — driftwood: A long piece of driftwood
 aurelia/things/w_gull_sea_seaweed.png — seaweed (place): A tangle of brown wrack along the tide line, popping when you step on it.
 -- the same room (gull_sea.png), but not to be seen in that painting:
 aurelia/things/w_gull_sea_gulls.png — gulls (animal): Gulls riding the wind over the shingle, hanging still, then sliding off sideways for no reason.
--- anywhere:
-aurelia/things/running_sheet.png — running sheet: A blank running sheet: the form a guard fills in when anything goes wrong on a run, a line for every event and a time beside it.
 -- painted already:
 aurelia/things/w_saloon_line_engraving.png — engraving of the line: A framed steel engraving of the mountain line climbing out of Tallow: a viaduct on spider legs, a tunnel mouth like a black O, little firs with snow on them, and a tiny engine with a plume of smoke as tall as a church.
 aurelia/things/photo.png — photograph: A bearded man in a bowler hat on the footplate of a brand-new engine, one hand on the regulator, grinning like a boy. Written across the bottom: “The first run. My son will drive her one day.” Nobody ever let him.
@@ -1046,6 +1044,7 @@ aurelia/things/w_fellgate_box_line_diagram.png — line diagram: A track diagram
 -- vigil/scenes/causeway.png shows these:
 vigil/things/posts.png — marker posts: Tarred posts every twenty paces, leaning, to show where the causeway runs when the water comes over it. Some of them have been notched with knives — dates, initials, a little cross. One has a ring of salt laid round its foot.
 vigil/things/w_causeway_reeds.png — reeds (place): Dead reeds, gray and dry, taller than a man, crowding both edges of the causeway. The wind goes through them all at once.
+vigil/things/fen.png — fen (place): Black water, perfectly still, a yard below the path. It doesn’t reflect the sky so much as swallow it. There’s ice in the reeds, but not much: not enough to hold a cat, let alone a skater.
 -- the same room (causeway.png), but not to be seen in that painting:
 vigil/things/w_causeway_milestone.png — milestone: A squat, lichened stone half sunk into the verge, the only stone for miles, and brought here on purpose. Cut into its face, and blacked in once upon a time: WENDMOUTH XI. HASK ½.
 vigil/things/w_causeway_fen_cat.png — black cat (animal): A thin black cat, half wild, picking her way along the verge after something in the reeds.
@@ -1167,8 +1166,6 @@ vigil/things/w_island_sacking.png — sacking: Old sacks split and laid flat bes
 vigil/things/w_island_punt.png — punt: Tobit’s punt, nosed up on the mud at the water’s edge on the north side of the island, waiting to take you off again.
 -- the same room (island.png), but not to be seen in that painting:
 vigil/things/w_island_crow.png — crow (animal): A crow on the wall, walking up and down it like a sexton with something on his mind, complaining to nobody.
--- anywhere:
-vigil/things/fen.png — fen (place): Black water, perfectly still, a yard below the path. It doesn’t reflect the sky so much as swallow it. There’s ice in the reeds, but not much: not enough to hold a cat, let alone a skater.
 -- painted already:
 vigil/things/w_room_sampler.png — sampler: A needlework sampler in a black frame: the alphabet in red cross-stitch, a little house with a tree beside it, and under them, in green, THOU GOD SEEST ME. The stitching gets more careful as it goes on.
 vigil/things/aubrey.png — Aubrey Ashdown: Aubrey Ashdown, twenty, in a good dark coat, with his hands folded on his breast, left over right. A thin, fair, careful-looking young man, too young for the coat. His hair has been combed wet. Nobody gets those from skating.
@@ -1388,6 +1385,7 @@ beacon/things/hooks.png — hooks: Iron hooks by the door, for the station’s h
 beacon/things/w_stair_drip_tray.png — drip tray: A long tin tray under the taps of the oil tanks to catch the drips, with a skin of paraffin on it that shivers when the door opens.
 beacon/things/w_stair_doormat.png — doormat: A coir doormat worn through in the middle, inside the tower door. The Board supplies one a year and it lasts about a month.
 beacon/things/w_stair_stair_passage.png — passage: The narrow passage running west from the stair foot to the wireless room, whitewashed and cold, with a hook halfway along for a coat that is never there.
+beacon/things/stairs.png — stair (place): The iron stair corkscrews up the inside of the tower: a hundred and twelve steps from the yard door to the lamp room. Merryn slipped on the forty-first on Thursday.
 -- the same room (stair.png), but not to be seen in that painting:
 beacon/things/w_stair_stone_wall.png — tower wall: The inside of the tower wall, granite blocks dovetailed into each other in a long curve, sweating cold. At the foot it is nearly twelve feet thick.
 -- beacon/scenes/bunkroom.png shows these:
@@ -1436,8 +1434,6 @@ beacon/things/w_gallery_gallery_line.png — message line: The top end of the me
 beacon/things/w_gallery_lantern_vents.png — vents: Copper vents in the base of the lantern, breathing out hot air that smells of paraffin. It is the only warm thing on the gallery.
 beacon/things/w_gallery_field_notebook.png — field notebook: Miss Rook has taken her notebook with her. She goes nowhere without it.
 beacon/things/w_gallery_gallery_floor.png — gallery plates: Iron plates, ribbed against slipping, bolted round the foot of the lantern.
--- anywhere:
-beacon/things/stairs.png — stair (place): The iron stair corkscrews up the inside of the tower: a hundred and twelve steps from the yard door to the lamp room. Merryn slipped on the forty-first on Thursday.
 -- painted already:
 beacon/things/engine.png — fog engine: Two squat green oil engines with flywheels as tall as your chest. The starting handle is on the near one, and on its head a little brass decompression lever.
 beacon/things/declever.png — decompression lever: A small brass lever on the engine head. It holds the valves open so the engine can be swung over by hand, and drops shut when she fires.
@@ -1838,90 +1834,6 @@ longquiet/things/panel.png — vent panel: A small screen in a thick steel frame
 longquiet/things/boats.png — paper boats (place): A great many small folded paper boats, hanging close together from a ceiling on white threads, each with a name and a number in pencil on its side.
 
 == Midnight at the Meridian — a grand hotel on a snowbound hill, its last night, New Year’s Eve 1929; burgundy, tarnished gilt and cream, lamplight inside and snow blue out
--- meridian/scenes/lobby.png shows these:
-meridian/things/photo1910.png — photograph marked 1910: A framed black-and-white photograph with “1910” on its mount: some sixty people in evening clothes, crowded together out in the snow by night, waving and shouting.
--- the same room (lobby.png), but not to be seen in that painting:
-meridian/things/register.png — hotel register: A hotel register as big and thick as a paving stone, lying open, with one line of writing at the top of an empty page.
--- meridian/scenes/office-contract.png shows these:
-meridian/things/contract.png — contract: A contract of fourteen typed pages, pinned at the corner, with a fountain pen beside it. The line at the bottom is still empty.
--- meridian/scenes/lounge.png is the room of these, but doesn’t show them:
-meridian/things/bagwrench.png — wrench in the knitting bag: A long black steel wrench lying under balls of lilac and red wool, with a half-knitted sock pulled over its jaws.
--- meridian/scenes/pantry.png shows these:
-meridian/things/silver.png — silver drawers: A wide shallow drawer pulled out, lined with green felt, with the shapes of a great many pieces of silver pressed into the felt, and only a few tarnished forks left in it.
-meridian/things/caddy.png — tea caddy: A dark blue tea caddy with a thin gold pattern, its lid on.
-meridian/things/w_pantry_icechest.png — ice chest: An oak ice chest with brass corners, its lid up a little on blocks of sawn ice.
-meridian/things/w_pantry_pantrylamp.png — pantry lamp: A green enamel lamp on a chain, lit.
--- the same room (pantry.png), but not to be seen in that painting:
-meridian/things/w_pantry_sink.png — stone sink: A deep old sink cut from one block of gray stone.
-meridian/things/w_pantry_copperpans.png — copper pans: Copper pans hanging in a long row, in order of size.
-meridian/things/w_pantry_jam.png — the good jam: One jar of black cherry jam with a handwritten label, alone on a small shelf with a padlock on it.
-meridian/things/w_pantry_dryingcloths.png — drying cloths: Six linen cloths side by side over a wooden rail, a day of the week stitched on each. The last has never been used.
-meridian/things/wagesbook.png — wages book: A thin black account book, lying open at two columns of figures and a few lines in a flourishing hand.
--- meridian/scenes/terrace.png shows these:
-meridian/things/telescope.png — penny telescope: A brass telescope on a swivel, on a tall brass foot, with a slot for a penny and snow on its barrel.
-meridian/things/balustrade.png — balustrade: A piece of stone balustrade with a foot of snow on it, like icing.
-meridian/things/w_terrace_frontsteps.png — front steps (place): Five stone steps, half filled in again with fresh snow.
--- the same room (terrace.png), but not to be seen in that painting:
-meridian/things/w_terrace_lion.png — stone lion: A stone lion up to its chin in snow, with a cap of snow on its head.
-meridian/things/w_terrace_snowman.png — snowman: A snowman in a round burgundy bellboy’s hat with a gold “M” on it, holding out one arm.
-meridian/things/w_terrace_sundial.png — sundial: A stone sundial with the snow brushed off it, and “I COUNT ONLY THE BRIGHT ONES” round its edge.
--- meridian/scenes/corridor.png shows these:
-meridian/things/closet.png — linen closet: A tall linen closet, its slatted door open on shelves of folded white sheets.
-meridian/things/rope.png — rope: A burgundy velvet rope between two brass hooks, with a card hanging from it: “NO GUESTS”.
-meridian/things/w_corridor_walllamps.png — wall lamps: Two brass wall lamps with glass shades like tulips, one of them lit and the other dark.
-meridian/things/w_corridor_mainstairs.png — main stairs (place): The top of a wide hotel staircase going down and round, with a burgundy carpet and a banister worn shiny.
-meridian/things/w_corridor_window.png — corridor window (place): A tall window between burgundy curtains, with frost ferns growing in from the corners, and snow and the dark outside.
--- the same room (corridor.png), but not to be seen in that painting:
-meridian/things/w_corridor_brassnumbers.png — brass numbers: Two dark doors side by side with brass numbers on them, “12” and “14”.
--- meridian/scenes/surgery.png shows these:
-meridian/things/diploma.png — diploma: A doctor’s diploma in a gilt frame: an engraved heading, a few lines of fine script with “1869” at the end of them, and a red wax seal.
-meridian/things/files.png — wall of files: A wall of small dark wooden file drawers with brass knobs, one of them pulled out and full of cards.
-meridian/things/medicine.png — white cabinet: A white enamel cabinet with glass doors, a small red cross on it and a few colored bottles inside. The key is in the lock.
-meridian/things/skeleton.png — skeleton in a homburg: A teaching skeleton on a stand with wheels, wearing a gray homburg hat.
-meridian/things/w_surgery_couch.png — leather couch: A brown leather doctor’s couch, with a sheet of paper laid down the length of it.
-meridian/things/w_surgery_window.png — surgery window (place): A sash window with snow on its sill, and outside, in the falling snow, a tall brick laundry chimney.
--- the same room (surgery.png), but not to be seen in that painting:
-meridian/things/w_surgery_eyechart.png — eye chart: An eye chart on a roller, its letters getting smaller row by row.
-meridian/things/w_surgery_doctorscales.png — weighing machine: An old doctor’s weighing machine, with a brass weight that slides along a beam.
-meridian/things/w_surgery_cobweb.png — spider (animal): A small spider in the middle of the web it has made between two white ribs.
--- meridian/scenes/room12.png shows these:
-meridian/things/canestand.png — cane in its stand: A black ebony cane with a round knob and a silver collar, standing in a tall blue and white china stand.
-meridian/things/trunk.png — tin trunk: An old gray tin trunk with leather straps, its lid shut.
-meridian/things/kettle.png — spirit kettle: A very small spirit kettle with a spout as thin as a pencil, and beside it a pot of yellow glue, a paper knife and a saucer of lavender.
-meridian/things/bed.png — lilac bed: A brass bed with a lilac bedspread, turned down at one corner and without a crease, and a thin railroad timetable lying on the pillow.
-meridian/things/sheetchair.png — covered armchair: An armchair under a white dust sheet that hangs down to the floor all round.
-meridian/things/w_room12_bedlamp.png — bedside lamp: A small bedside lamp with a brass foot and a lilac shade, lit.
-meridian/things/w_room12_wornchair.png — worn armchair: A low lilac armchair with the insides of its arms worn thin, and its back like new.
-meridian/things/w_room12_carpetlilac.png — bedside rug: A round lilac rug with a pattern of flowers and a fringe.
-meridian/things/w_room12_window.png — lilac-curtained window (place): A tall window between heavy lilac curtains with a fringe, and snow and the dark outside.
--- the same room (room12.png), but not to be seen in that painting:
-meridian/things/w_room12_lilacpaper.png — lilac wallpaper: A strip of lilac wallpaper with very small sprigs all over it, curling at one corner.
-meridian/things/w_room12_silverframe.png — photograph of an old lady: A photograph of a stern old lady in furs, in a silver frame, with a line of violet handwriting across the corner.
-meridian/things/w_room12_novelshelf.png — row of novels: A row of old novels, all much alike, with a lilac ribbon hanging out of each of them.
--- meridian/scenes/works.png shows these:
-meridian/things/clockcase.png — clock case: A very tall case of dark oak with a narrow door, shut, and a small keyhole in it.
-meridian/things/cabinet.png — log cabinet: A tall dark wooden cabinet with glass doors, and row on row of red logbooks in it, one for every year.
-meridian/things/toolboard.png — tool board: A wooden board on a brick wall, with every tool on it hanging inside its own outline in white paint: pliers, a hammer, files, a saw, an oil can. One outline is empty: a long wrench, two feet of it.
-meridian/things/lamp.png — workbench lamp: A brass workbench lamp with a white glass shade, very bright.
-meridian/things/dialback.png — back of the dial (place): The back of a great round clock dial of white glass, lit, its Roman numerals round the edge the wrong way round, and otherwise quite empty.
-meridian/things/wheel.png — great wheel: The great wheel of a tower clock: brass, as tall as a man, with spokes and fine teeth.
-meridian/things/crate.png — gap behind the clock case (place): A packing case in the narrow dark gap between a tall clock case and the wall.
-meridian/things/w_works_stairhead.png — tower stair (place): The top of a narrow wooden stair with a carved post, turning down out of sight.
--- meridian/scenes/works-case.png shows these:
-meridian/things/cloth.png — tea cloth over the lamp: A lamp on a workbench with a tea cloth hung over it, and a thread of white light all round the hem of the cloth.
--- the same room (works.png), but not to be seen in that painting:
-meridian/things/w_works_coathook.png — coat hook: A brass coat hook screwed into a brick wall, with one burgundy thread caught on it.
-meridian/things/w_works_beam.png — roof beam: A very thick old oak beam under a roof, with the bolt holes of a ship still in it.
-meridian/things/w_works_weights.png — iron weights: Three long iron weights on chains, going down through a hole in a wooden floor.
-meridian/things/w_works_nest.png — swifts’ nest: A small nest of mud and straw glued up under a roof beam, empty.
-meridian/things/book1899.png — 1899 logbook: A red logbook with “1899” on its cover, lying open at a page of neat small handwriting.
--- meridian/scenes/gallery.png shows these:
-meridian/things/rail.png — gallery rail (place): An iron gallery rail with snow along the top, and the night behind it.
-meridian/things/w_gallery_grating.png — iron grating (place): An iron grating underfoot, with snow in its corners and a long way down showing through it.
--- the same room (gallery.png), but not to be seen in that painting:
-meridian/things/w_gallery_owl.png — small owl (animal): A small brown owl, sitting with one eye open and warm light behind it.
-meridian/things/w_gallery_lanternhook.png — lantern hook: An iron hook in a stone wall, for hanging up a lantern.
-meridian/things/w_gallery_notches.png — row of notches: The rim of a great clock dial from close to, with small neat notches filed into it in a row: twenty of them, a space, and nineteen more.
 -- painted already:
 meridian/things/switchboard.png — switchboard: A small wooden switchboard: a board with rows of sockets, four small lamps lit on it, and four brass plugs on red cloth cords.
 meridian/things/desk.png — message pad: A pad of paper for messages with nothing on it, a new pencil laid exactly beside it, and a round brass desk bell.
@@ -1988,6 +1900,73 @@ meridian/things/w_ballroom_gardenias.png — gardenias: Four white gardenias flo
 meridian/things/w_ballroom_mirrorball.png — mirror ball: A ball covered with little squares of looking glass, gray with dust, on a chain.
 meridian/things/w_ballroom_dinnerglasses.png — dinner glasses: Seven glasses of seven different shapes at one place at a table, in order of size.
 meridian/things/w_ballroom_serviette.png — napkin swans: Seven white napkins folded into swans, one of them looking back over its shoulder.
+meridian/things/silver.png — silver drawers: A low chest with two drawers pulled out, lined with green felt. The shapes of a great many knives, a swan and a soup tureen are pressed into the felt, and all of them are empty. Two spoons are left.
+meridian/things/caddy.png — tea caddy: A dark blue tea caddy with a thin gold pattern, its lid on.
+meridian/things/w_pantry_icechest.png — ice chest: An oak ice chest with brass corners, its lid up a little on blocks of sawn ice.
+meridian/things/w_pantry_sink.png — stone sink: A deep old sink cut from one block of gray stone.
+meridian/things/w_pantry_pantrylamp.png — pantry lamp: A green enamel lamp on a chain, lit.
+meridian/things/w_pantry_copperpans.png — copper pans: Seventeen copper pans one behind the other in a long row, in order of size.
+meridian/things/w_pantry_jam.png — the good jam: One jar of black cherry jam with a handwritten label, alone on a small shelf with a padlock on it.
+meridian/things/w_pantry_dryingcloths.png — drying cloths: Six linen cloths side by side over a wooden rail, a day of the week stitched on each. The last has never been used.
+meridian/things/telescope.png — penny telescope: A brass telescope on a swivel, on a tall brass foot, with a slot for a penny and snow on its barrel.
+meridian/things/balustrade.png — balustrade: A piece of stone balustrade with a foot of snow on it, like icing.
+meridian/things/w_terrace_lion.png — stone lion: A stone lion up to its chin in snow, with a cap of snow on its head.
+meridian/things/w_terrace_snowman.png — snowman: A snowman in a round burgundy bellboy’s hat with a gold “M” on it, holding out one arm.
+meridian/things/w_terrace_sundial.png — sundial: A stone sundial with the snow brushed off it, and “I COUNT ONLY THE BRIGHT ONES” round its edge.
+meridian/things/w_terrace_frontsteps.png — front steps (place): Five stone steps, half filled in again with fresh snow.
+meridian/things/closet.png — linen closet: A tall linen closet, its slatted door open on shelves of folded white sheets.
+meridian/things/rope.png — rope: A burgundy velvet rope between two brass hooks, with a card hanging from it: “NO GUESTS”.
+meridian/things/w_corridor_walllamps.png — wall lamps: Two brass wall lamps with glass shades like tulips, one of them lit and the other dark.
+meridian/things/w_corridor_brassnumbers.png — brass numbers: A brass ring with the room tags of a hotel on it, numbered from “1” to “21”, without a 13 and without a 15. Between “12” and “14” hangs a pale one with a pile of folded sheets engraved on it.
+meridian/things/w_corridor_mainstairs.png — main stairs (place): The top of a wide hotel staircase going down and round, with a burgundy carpet and a banister worn shiny.
+meridian/things/w_corridor_window.png — corridor window (place): A tall window between burgundy curtains, with frost ferns growing in from the corners, and snow and the dark outside.
+meridian/things/diploma.png — diploma: A doctor’s diploma in a gilt frame: an engraved heading, a few lines of fine script with “1869” at the end of them, and a red wax seal.
+meridian/things/files.png — wall of files: A wall of small dark wooden file drawers with brass knobs, one of them pulled out and full of cards.
+meridian/things/medicine.png — white cabinet: A small white enamel cabinet, chipped at the corners, with a red cross on its door and a brass key in the lock.
+meridian/things/skeleton.png — skeleton in a homburg: A teaching skeleton on a stand with wheels, wearing a gray homburg hat.
+meridian/things/w_surgery_couch.png — leather couch: A brown leather couch with a fringed red shawl over one arm, and a sheet of handwriting lying on its seat.
+meridian/things/w_surgery_window.png — surgery window (place): A sash window with snow on its sill, and outside, in the falling snow, a tall brick laundry chimney.
+meridian/things/w_surgery_eyechart.png — eye chart: An eye chart on a red roller between two brass brackets, its rows of letters getting smaller: “E”, “A T”, “M O R E”, “S O U P”, “A N D”, “W O R R Y”, “L E S S”.
+meridian/things/w_surgery_doctorscales.png — weighing machine: A kitchen weighing machine: a wide tin pan, a brass weight that slides along a beam, and a dark red iron foot with gilt scrolls on it.
+meridian/things/w_surgery_cobweb.png — spider (animal): A small spider in the middle of the web it has made between two white ribs.
+meridian/things/canestand.png — cane in its stand: A black ebony cane with a round knob and a silver collar, standing in a tall blue and white china stand.
+meridian/things/trunk.png — tin trunk: An old gray tin trunk, its lid up, full of brown furs, with a lady’s black hat with a veil and a pair of round dark glasses lying on top of them.
+meridian/things/kettle.png — spirit kettle: A very small spirit kettle with a spout as thin as a pencil, and beside it a pot of yellow glue, a paper knife and a saucer of lavender.
+meridian/things/bed.png — lilac bed: A brass bed with a lilac bedspread, turned down at one corner and without a crease, and a thin railroad timetable lying on the pillow.
+meridian/things/sheetchair.png — covered armchair: An armchair under a white dust sheet that hangs down to the floor all round.
+meridian/things/w_room12_bedlamp.png — bedside lamp: A small bedside lamp with a brass foot and a lilac shade, lit.
+meridian/things/w_room12_wornchair.png — worn armchair: A low lilac armchair with the insides of its arms worn thin, and its back like new.
+meridian/things/w_room12_lilacpaper.png — lilac wallpaper: A roll of old wallpaper with very small sprigs of lilac all over it, a yard of it unrolled.
+meridian/things/w_room12_carpetlilac.png — bedside rug: A round lilac rug with a pattern of flowers and a fringe.
+meridian/things/w_room12_silverframe.png — photograph of an old lady: A photograph of a stern old lady in furs, in a silver frame, with a line of violet handwriting across the corner.
+meridian/things/w_room12_novelshelf.png — row of novels: A row of old novels, all much alike, with a lilac ribbon hanging out of each of them.
+meridian/things/w_room12_window.png — lilac-curtained window (place): A tall window of small panes between heavy purple curtains, tied back with gold cords, and outside it snow, and fir trees in the dark.
+meridian/things/clockcase.png — clock case: A very tall case of dark wood with a narrow wooden door without any glass in it, shut, and a small brass keyhole.
+meridian/things/cabinet.png — log cabinet: A tall dark wooden cabinet with glass doors, and row on row of red logbooks in it, one for every year.
+meridian/things/toolboard.png — tool board: A wooden board on a brick wall, with every tool on it hanging inside its own outline in white paint: pliers, a hammer, files, a saw, an oil can. One outline is empty: a long wrench, two feet of it.
+meridian/things/lamp.png — workbench lamp: An old brass workbench lamp on a jointed arm, lit, with a rubber hose going up to it and no electric cord.
+meridian/things/dialback.png — back of the dial (place): The back of a great round clock dial of white glass, lit, its Roman numerals round the edge the wrong way round, and otherwise quite empty.
+meridian/things/wheel.png — great wheel: The great wheel of a tower clock: brass, as tall as a man, with spokes and fine teeth.
+meridian/things/crate.png — gap behind the clock case (place): A packing case in the narrow dark gap between a tall clock case and the wall.
+meridian/things/w_works_stairhead.png — tower stair (place): The top of a narrow wooden stair with a carved post, turning down out of sight.
+meridian/things/w_works_coathook.png — coat hook: A brass coat hook screwed into a brick wall, with one burgundy thread caught on it.
+meridian/things/w_works_beam.png — roof beam: A very thick old oak beam under a roof, with the bolt holes of a ship still in it.
+meridian/things/w_works_weights.png — iron weights: Three long iron weights on chains, going down through a hole in a wooden floor.
+meridian/things/w_works_nest.png — swifts’ nest: A small nest of mud and straw glued up under a roof beam, empty.
+meridian/things/rail.png — gallery rail (place): One iron post of a gallery rail from close to, on a snowy iron grating. There is snow along the rail except for two worn places a man’s elbows apart, and the plate at the foot of the post has two thick bolts, painted over many times.
+meridian/things/w_gallery_grating.png — iron grating (place): An iron grating underfoot, with snow in its corners and a long way down showing through it.
+meridian/things/w_gallery_owl.png — small owl (animal): A small brown owl, sitting with one eye open and warm light behind it.
+meridian/things/w_gallery_lanternhook.png — lantern hook: An iron hook in a stone wall, for hanging up a lantern.
+meridian/things/w_gallery_notches.png — row of notches: The rim of a great clock dial from close to, no hand to be seen, with small neat notches filed into it in a row: twenty of them, a space, and nineteen more.
+meridian/things/photo1910.png — photograph marked 1910: A framed black-and-white photograph with “1910” on its mount: some sixty people in evening clothes, crowded together out in the snow by night, waving and shouting.
+meridian/things/register.png — hotel register: A hotel register as big and thick as a paving stone, lying open, with one line of writing at the top of an empty page.
+meridian/things/noon.png — Noon (animal): A black cat with one white paw, curled up asleep on an open hotel register.
+meridian/things/contract.png — contract: A contract of fourteen typed pages, pinned at the corner, with a fountain pen beside it. The line at the bottom is still empty.
+meridian/things/bagwrench.png — wrench in the knitting bag: A flowered carpetbag with wooden handles, standing open: a long black steel wrench lies in it between a ball of lilac wool and a ball of red, with a half-knitted sock pulled over its jaws.
+meridian/things/wagesbook.png — wages book: A thin black account book, lying open at two columns of figures and a few lines in a flourishing hand.
+meridian/things/book1899.png — 1899 logbook: A red logbook with “1899” on its cover, lying open at a page of neat small handwriting.
+meridian/things/cloth.png — tea cloth over the lamp: A lamp on a workbench with a tea cloth hung over it, and a thread of white light all round the hem of the cloth.
+meridian/things/clothwait.png — covered lamp: A lamp on a workbench, wholly covered with a white tea cloth, and three round silver trays propped up round it.
 
 == A Murder in Miniature — a tall, thrifty house over an old mill town, November 1947; larkspur blue, brown wood, oil lamps, and the gold light of very small windows
 -- nutshell/scenes/workshop.png shows these:
