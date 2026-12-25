@@ -53,6 +53,11 @@ eq(Stage.sizes(800, 300, 1.5, true).normal, 0, 'no room for it: off, until it is
 var f = Stage.fit(390, 214, 1.5, false); eq([f.x, f.w, f.h], [0, 390, 260]); ok(f.y < 0 && f.y > -46);
 ok(Stage.fit(860, 335, 1.5, false).whole, 'a wide box shows all of it');
 f = Stage.fit(390, 214, 1.8, true); ok(f.h === 214 && Math.abs(f.x) < 4, 'a drawn room is as high as the box');
+// a box narrower than the picture (a phone on its side): what matters most in it is to be seen
+eq(Stage.across([], 600, 400), 0.5, 'nothing special: the middle');
+eq(Stage.across([[300, 20, 4]], 600, 400), 0.5, 'in sight from the middle: no need to move');
+ok(Stage.across([[40, 20, 60]], 600, 400) <= 0.1, 'somebody at the left edge'); ok(Stage.across([[570, 20, 60]], 600, 400) >= 0.95, 'and at the right');
+var ac = Stage.across([[40, 20, 60], [590, 10, 4], [580, 10, 4], [570, 10, 4]], 600, 400); ok(ac <= 0.1, 'a person before any number of things: ' + ac);
 var row = Stage.rowThings([{ id: 'a' }, { id: 'b', take: true }, { id: 'c', take: true }, { id: 'd' }, { id: 'e', take: true }], { items: { a: {}, b: { w: 1 }, c: { w: 1 }, d: { w: 1 }, e: { w: 1 } }, features: {}, hot: { e: 1 }, most: 1 });
 eq(row.show.map(function (t) { return t.id; }), ['a', 'b'], 'the story’s own, one of the loose things, nothing that is in the picture'); eq(row.left, 2);
 

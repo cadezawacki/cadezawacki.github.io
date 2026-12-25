@@ -55,6 +55,19 @@
     return { x: 0, y: -(ph - h) * (pan == null ? 0.55 : pan), w: w, h: ph, whole: ph - h < 1 };
   }
 
+  // How far across a picture wider than its box to look, 0 (its left edge) to 1: so that as much as can be of what
+  // matters in it is to be seen. marks: [[the middle of it, room to its either side, how much it matters]] in px of the picture.
+  // (Beyond the picture's own edge there is nothing to keep clear of.)
+  function across(marks, pw, w) {
+    var over = pw - w, best = 0.5, top = -1e9, i, a, sum;
+    for (i = 0; i <= 20; i++) {
+      a = i / 20; sum = -Math.abs(a - 0.5) * 1.5;
+      marks.forEach(function (m) { if ((!i || m[0] - m[1] >= over * a) && (i === 20 || m[0] + m[1] <= over * a + w)) sum += m[2]; });
+      if (sum > top + 1e-9) { top = sum; best = a; }
+    }
+    return best;
+  }
+
   // The things for the row at the picture's foot: what is not to be found in the picture itself,
   // the story's own first, then what could be picked up; the rest is in the list of everything here.
   // o: { items, features, hot: {id: 1}, most: how many of the world's own }
@@ -92,11 +105,12 @@
       '<div class="kp-sv-ways"><div class="kp-sv-g is-left"></div><div class="kp-sv-g is-top"></div><div class="kp-sv-g is-right"></div></div><div class="kp-sv-free"></div>' +
       '<div class="kp-sv-foot"><div class="kp-sv-row"></div><div class="kp-sv-g is-foot"></div></div>' +
       '<button type="button" class="kp-sv-clock" hidden></button>' +
+      ['left', 'right'].map(function (d) { return '<button type="button" class="kp-sv-on is-' + d + '" data-on="' + (d === 'left' ? -1 : 1) + '" aria-label="More of the room to the ' + d + '" hidden><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + (d === 'left' ? 'M10 3L5 8l5 5' : 'M6 3l5 5-5 5') + '"/></svg></button>'; }).join('') +
       '<div class="kp-sv-tools"><button type="button" class="kp-sv-b kp-sv-more" data-sv="all" aria-label="Everything here" title="Everything here" hidden></button><button type="button" class="kp-sv-b" data-sv="eye" aria-label="Show what can be tapped" title="Show what can be tapped">' + env.icon('eye', 17) + '</button></div></div>' +
       '<button type="button" class="kp-sv-grip" aria-label="Make the picture bigger or smaller" title="Bigger or smaller"><i></i></button><div class="kp-dock"></div>';
     var $ = function (s) { return host.querySelector(s); };
     var view = $('.kp-sv'), pics = $('.kp-sv-pics'), row = $('.kp-sv-row'), dock = $('.kp-dock'), wx = $('.kp-sv-wx'), free = $('.kp-sv-free'), grip = $('.kp-sv-grip'), clock = $('.kp-sv-clock');
-    var side = { left: $('.is-left'), top: $('.is-top'), right: $('.is-right'), foot: $('.is-foot') };
+    var side = { left: $('.kp-sv-g.is-left'), top: $('.is-top'), right: $('.kp-sv-g.is-right'), foot: $('.is-foot') }, ons = host.querySelectorAll('.kp-sv-on');
 
     function off() { return st.size === 'off'; }
     function shown() { return !off() && st.h > 0 && !!view.offsetParent; }
@@ -123,10 +137,36 @@
     function place() {
       if (!st.pic || !st.h) return;
       var w = view.clientWidth, b = fit(w, st.h, st.drawn ? 1.8 : 1.5, st.drawn, st.pan), p = st.pic.style;
+      if (b.w - w > 8) b.x = (w - b.w) * look(b, w); else st.on = null;
+      // an arrow, where a good deal of the picture is beyond the edge, or something of the story's own is
+      Array.prototype.forEach.call(ons, function (x, i) { x.hidden = !(st.on != null && ((i ? b.x + b.w - w : -b.x) > 36 || st.past[i])); });
       p.left = b.x + 'px'; p.top = b.y + 'px'; p.width = b.w + 'px'; p.height = b.h + 'px';
       host.classList.toggle('is-whole', b.whole && !st.drawn && b.x > 1);
       st.box = b;
       freeWays();
+    }
+
+    // A phone on its side has a box narrower than the picture: how far across it one is looking (st.on, 0 to 1). It is
+    // where the people are and most of what is the story's own, until it is moved by hand (st.held); and whoever is
+    // talked to, or whatever is looked at, is brought in from beyond the edge.
+    function look(b, w) {
+      var k = b.w / 360, marks = {}, was = st.on, want = st.talk || st.focus, m;
+      if (st.scene && st.stood) Object.keys(st.stood.at).forEach(function (n) { marks[n] = [st.stood.at[n][0] * k, 15 * k + 26, 60]; });   // people first, and clear of the arrows
+      Object.keys(st.hot || {}).forEach(function (id) { var q = st.hot[id]; marks[id] = [(q.x + q.w / 2) / 100 * b.w, Math.min(20, q.w / 200 * b.w) + 10, !own(id) ? .5 : env.touched(id) ? 2 : 4]; });
+      if (st.on == null || !st.held) st.on = across(Object.keys(marks).map(function (n) { return marks[n]; }), b.w, w);
+      if (want !== st.want) {
+        st.want = want; m = want && marks[want];
+        if (m && (m[0] - m[1] < (b.w - w) * st.on || m[0] + m[1] > (b.w - w) * st.on + w)) { st.on = Math.max(0, Math.min(1, (m[0] - w / 2) / (b.w - w))); st.held = true; }
+      }
+      st.past = [0, 0]; m = (b.w - w) * st.on;
+      Object.keys(marks).forEach(function (n) { if (marks[n][2] < 2) return; if (marks[n][0] < m + 14) st.past[0]++; if (marks[n][0] > m + w - 14) st.past[1]++; });
+      if (was != null && was !== st.on && !st.moving) glide();
+      return st.on;
+    }
+    function glide() { host.classList.add('is-gliding'); clearTimeout(st.glideT); st.glideT = setTimeout(function () { host.classList.remove('is-gliding'); }, 340); }
+    function along(d) {
+      var w = view.clientWidth, over = st.box ? st.box.w - w : 0; if (over <= 8) return;
+      st.on = Math.max(0, Math.min(1, st.on + d * w * 0.7 / over)); st.held = true; glide(); place();
     }
 
     // ------------------------------------------------------------------ the picture
@@ -152,7 +192,7 @@
       var back = document.createElement('div');
       back.className = 'kp-sv-back';
       if (key) back.innerHTML = '<img alt="" draggable="false" src="' + esc(I.url(key)) + '">';
-      if (moved) { st.pan = 0.55; }
+      if (moved) { st.pan = 0.55; st.on = null; st.held = false; }
       pics.appendChild(back); pics.appendChild(el);
       var go = moved && was && FROM[was.dir], calm = reduced && reduced.matches;
       if (old && !calm) {
@@ -308,7 +348,7 @@
       if (!st.box || !free.children.length) return;
       var w = view.clientWidth, h = st.h, b = st.box, taken = [], v0 = view.getBoundingClientRect();
       var add = function (x) { if (x && x.offsetWidth) { var r = x.getBoundingClientRect(); if (r.width && r.right > v0.left && r.left < v0.right) taken.push([r.left - v0.left - 3, r.top - v0.top - 2, r.width + 6, r.height + 4]); } };
-      [host.querySelector('.kp-sv-tools'), clock].concat(Object.keys(side).map(function (k) { return side[k]; }), Array.prototype.slice.call(row.children), Array.prototype.slice.call(host.querySelectorAll('.kp-sv-c > .kp-sv-q'))).forEach(add);
+      [host.querySelector('.kp-sv-tools'), clock, ons[0], ons[1]].concat(Object.keys(side).map(function (k) { return side[k]; }), Array.prototype.slice.call(row.children), Array.prototype.slice.call(host.querySelectorAll('.kp-sv-c > .kp-sv-q'))).forEach(add);
       var hit = function (x, y, bw, bh) { return taken.some(function (t) { return x < t[0] + t[2] && t[0] < x + bw && y < t[1] + t[3] && t[1] < y + bh; }); };
       // the question marks in the picture, from where they are put: the picture itself may still be sliding in
       if (st.pic) Array.prototype.forEach.call(st.pic.querySelectorAll('.kp-sv-q'), function (x) {
@@ -497,6 +537,7 @@
       if (b) { env.asked(b.getAttribute('data-ask')); return; }
       if ((b = t.closest('[data-sv]'))) { if (b.getAttribute('data-sv') === 'eye') flash(); else env.all(); return; }
       if ((b = t.closest('.kp-sv-clock'))) { env.clockTap(); return; }
+      if ((b = t.closest('[data-on]'))) { along(+b.getAttribute('data-on')); return; }
       if ((b = t.closest('[data-dir]'))) { st.focus = st.aim = null; env.go(b.getAttribute('data-dir')); return; }
       if ((b = t.closest('[data-npc]'))) { person(b.getAttribute('data-npc')); return; }
       if ((b = t.closest('[data-mate]'))) { env.mate(); return; }
@@ -524,13 +565,21 @@
       else if (k === 'watch') { if (env.watch(st.talk) === 1) env.say('watch ' + S.npcs[st.talk].name.toLowerCase()); }
       else if (k === 'show' || k === 'give') aim(k, st.talk);
     });
-    // a drag up or down on a cropped picture moves it
+    // a drag on a picture bigger than its box moves it: up and down, or from side to side
     view.addEventListener('pointerdown', function (ev) {
-      if (!st.box || st.box.whole || st.drawn || (ev.pointerType === 'mouse' && ev.button) || ev.target.closest('.kp-sv-row')) return;
-      var y0 = ev.clientY, p0 = st.pan, over = st.box.h - st.h, moved = false;
-      if (over < 8) return;
-      var mv = function (e) { var d = e.clientY - y0; if (!moved && Math.abs(d) < 7) return; moved = true; st.pan = Math.max(0, Math.min(1, p0 - d / over)); place(); };
-      var up = function (e) { root.removeEventListener('pointermove', mv); root.removeEventListener('pointerup', up); root.removeEventListener('pointercancel', up); if (moved && e.type === 'pointerup') { st.panned = true; setTimeout(function () { st.panned = false; }, 60); } };
+      if (!st.box || (ev.pointerType === 'mouse' && ev.button) || ev.target.closest('.kp-sv-row')) return;
+      var tall = st.drawn ? 0 : st.box.h - st.h, wide = st.box.w - view.clientWidth, moved = false, a0 = st.on, p0 = st.pan, x0 = ev.clientX, y0 = ev.clientY;
+      if (tall < 8 && wide <= 8) return;
+      var at = function (v0, d, over) { return Math.max(0, Math.min(1, v0 - d / over)); };
+      var mv = function (e) {
+        var dx = wide > 8 ? e.clientX - x0 : 0, dy = tall >= 8 ? e.clientY - y0 : 0;
+        if (!moved && Math.max(Math.abs(dx), Math.abs(dy)) < 7) return;
+        moved = st.moving = true;
+        if (wide > 8) { st.on = at(a0, dx, wide); st.held = true; }
+        if (tall >= 8) st.pan = at(p0, dy, tall);
+        place();
+      };
+      var up = function (e) { st.moving = false; root.removeEventListener('pointermove', mv); root.removeEventListener('pointerup', up); root.removeEventListener('pointercancel', up); if (moved && e.type === 'pointerup') { st.panned = true; setTimeout(function () { st.panned = false; }, 60); } };
       root.addEventListener('pointermove', mv); root.addEventListener('pointerup', up); root.addEventListener('pointercancel', up);
     });
     // the grip: a tap makes it bigger, or as it was; a drag sets it
@@ -567,11 +616,11 @@
       tap: thing, person: person, crop: crop, box: function () { return st.box; },
       did: function (ev) { var id = st.focus; st.aim = null; if (id && !((ev.o && ev.o.id === id) || (ev.o2 && ev.o2.id === id))) st.focus = null; st.sig.hots = st.sig.row = null; },
       redraw: function () { st.sig = {}; render(); },
-      destroy: function () { st.dead = true; clearTimeout(st.flashT); if (ro) ro.disconnect(); root.removeEventListener('resize', layout); }
+      destroy: function () { st.dead = true; clearTimeout(st.flashT); clearTimeout(st.glideT); if (ro) ro.disconnect(); root.removeEventListener('resize', layout); }
     };
   }
 
-  var api = { mount: mount, sizes: sizes, fit: fit, rowThings: rowThings, SIDE: SIDE };
+  var api = { mount: mount, sizes: sizes, fit: fit, across: across, rowThings: rowThings, SIDE: SIDE };
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (root) root.__KeepersStage = api;
 })(typeof window !== 'undefined' ? window : null);

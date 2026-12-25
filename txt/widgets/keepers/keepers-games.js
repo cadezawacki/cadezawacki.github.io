@@ -45,6 +45,7 @@
     }
     function svgIn(ctx, cls, w, h0, inner, label) {
       var d = h('div', 'kpm-board ' + cls);
+      d.style.setProperty('--ar', (w / h0).toFixed(3));   // (so that CSS can fit it to a height)
       d.innerHTML = '<svg viewBox="0 0 ' + w + ' ' + h0 + '" class="kpm-svg" xmlns="http://www.w3.org/2000/svg"' + (label ? ' role="group" aria-label="' + esc(label) + '"' : '') + '>' + inner + '</svg>';
       ctx.body.appendChild(d);
       return d.firstChild;
@@ -1130,7 +1131,7 @@
       for (y = 0; y < c.h; y++) { g.push([]); for (x = 0; x < c.w; x++) g[y].push(0); }   // 0 blank, 1 filled, 2 crossed
       ctx.noCool = true;
       var wrap = ctx.body.appendChild(h('div', 'kpm-weave')), deep = Math.max.apply(null, c.cols.map(function (q) { return q.length; })), wide = Math.max.apply(null, c.rows.map(function (q) { return q.length; }));
-      wrap.style.setProperty('--n', c.w); wrap.style.setProperty('--lab', wide); wrap.style.setProperty('--deep', deep); if (spec.ink) wrap.style.setProperty('--thread', spec.ink);
+      wrap.style.setProperty('--n', c.w); wrap.style.setProperty('--m', c.h); wrap.style.setProperty('--lab', wide); wrap.style.setProperty('--deep', deep); if (spec.ink) wrap.style.setProperty('--thread', spec.ink);
       var html = '<div class="kpm-wv-k"></div>' + c.cols.map(function (q, i) { return '<div class="kpm-wv-c" data-c="' + i + '">' + q.map(function (v) { return '<i>' + v + '</i>'; }).join('') + '</div>'; }).join('');
       for (y = 0; y < c.h; y++) { html += '<div class="kpm-wv-r" data-r="' + y + '">' + c.rows[y].map(function (v) { return '<i>' + v + '</i>'; }).join('') + '</div>'; for (x = 0; x < c.w; x++) html += '<button type="button" class="kpm-wv-x' + (x % 5 === 0 && x ? ' is-l' : '') + (y % 5 === 0 && y ? ' is-t' : '') + '" data-x="' + x + '" data-y="' + y + '" tabindex="' + (x || y ? -1 : 0) + '" aria-label="Row ' + (y + 1) + ', column ' + (x + 1) + '"></button>'; }
       wrap.innerHTML = html;

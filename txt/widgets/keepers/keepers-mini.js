@@ -861,11 +861,11 @@
     ctx.tall = function () { var b = box(); return (!b || b.scrollHeight > b.clientHeight + 1) && root.offsetHeight + 40 > ctx.room(); };
     // fn once the puzzle is on the page, and whenever the room for it changes
     ctx.fit = function (fn) { ctx.frame(fn); ctx.on(window, 'resize', fn); };
-    // A board that stays in sight while the clues go by under it, wherever there is room for both
-    // (its rows a little closer together, if that is what it takes: .kpm-snug).
+    // A board that stays in sight while the clues go by under it (or beside it, in a grid), wherever there is room
+    // for both (its rows a little closer together, if that is what it takes: .kpm-snug).
     ctx.pin = function (elem) {
       ctx.fit(function () {
-        var cl = elem.classList, most = ctx.room() * 0.64 - 16;
+        var cl = elem.classList, room = ctx.room(), most = getComputedStyle(elem.parentElement).display === 'grid' ? room - ctx.foot.offsetHeight : room * 0.64 - 16;
         cl.remove('kpm-pin', 'kpm-snug');
         if (!ctx.tall()) return;
         if (elem.offsetHeight > most) cl.add('kpm-snug');
@@ -985,6 +985,7 @@
     var frame = ctx.body.appendChild(h('div', 'kpm-sframe kpm-exit-' + S.side));
     var board = frame.appendChild(h('div', 'kpm-sb'));
     board.style.aspectRatio = S.W + ' / ' + S.H;
+    frame.style.setProperty('--ar', S.W / S.H);
     board.style.backgroundSize = (100 / S.W) + '% ' + (100 / S.H) + '%';
     board.tabIndex = 0;
     board.setAttribute('role', 'application');
@@ -1784,6 +1785,7 @@
     var board = ctx.body.appendChild(h('div', 'kpm-jig'));
     board.style.gridTemplateColumns = 'repeat(' + cols + ', 1fr)';
     board.style.aspectRatio = vb[2] + ' / ' + vb[3];
+    board.style.setProperty('--ar', vb[2] / vb[3]);
     board.style.maxWidth = Math.min(440, Math.round(440 * (vb[2] / vb[3]) / 1.1)) + 'px';
     var tiles = [];
     for (var t = 0; t < N; t++) {

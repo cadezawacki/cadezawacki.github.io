@@ -476,3 +476,18 @@
 .kpm .kpm-dv-p.is-full:not(.is-on) { opacity: .6; }
 .kpm.kpm-is-solved .kpm-dv-pal { display: none; }
 @media (prefers-reduced-motion: reduce) { .kpm .kpm-fy-boat, .kpm .kpm-wg-beam, .kpm .kpm-wg-pan, .kpm .kpm-tr-i, .kpm .kpm-bl-p, .kpm .kpm-bl-p.is-out { transition: none; } .kpm .kpm-ans-out b i { animation: none; } }
+
+/* ---------- a phone held sideways (--tall: what the sheet can show of a board; --more: what goes under this one) ---------- */
+@media (max-height: 480px) and (min-width: 560px) {
+  .kpm .kpm-board { width: min(100%, calc((var(--tall) - var(--more, 0px)) * var(--ar, 1.4))); }
+  .kpm .kpm-film { --more: 66px; }
+  .kpm .kpm-wave { --more: 122px; }
+  .kpm .kpm-beam { --more: 30px; }
+  .kpm .kpm-dv { --more: 50px; }
+  .kpm .kpm-weave { --c: clamp(24px, calc((var(--tall) - 8px - var(--deep) * 16px) / var(--m)), 34px); }
+  .kpm .kpm-fy-water { height: 112px; }
+  .kpm .kpm-fy-bank { padding: 5px 10px 6px; min-height: 86px; }
+  .kpm .kpm-fy-p svg { width: 42px; height: 42px; }
+  .kpm .kpm-ans:has(> .kpm-ans-pic) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-content: start; justify-items: center; max-width: 680px; column-gap: 20px; }
+  .kpm .kpm-ans > .kpm-ans-pic { grid-row: 1 / span 4; }
+}

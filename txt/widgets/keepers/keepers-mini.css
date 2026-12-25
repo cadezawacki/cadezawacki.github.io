@@ -480,6 +480,7 @@
 .kpm .kpm-gt tr.is-first .kpm-gc { border-top: 2px solid var(--kpm-line-strong); }
 .kpm .kpm-gc.is-x { color: var(--kpm-faint); }
 .kpm .kpm-gc.is-ok { color: var(--kpm-pos-ink); background: var(--kpm-pos-tint); font-weight: 700; }
+.kpm .kpm-snug .kpm-gc, .kpm .kpm-snug .kpm-gnone { height: 25px; }
 .kpm .kpm-clues { margin: -6px 0 0; padding: 0 0 0 20px; width: 100%; font-size: 13px; color: var(--kpm-text); display: flex; flex-direction: column; gap: 6px; align-self: stretch; }
 .kpm.kpm-grid .kpm-body > .kpm-ml { align-self: stretch; }
 .kpm .kpm-clues li { cursor: pointer; padding: 2px 0; touch-action: manipulation; }
@@ -633,3 +634,23 @@
   .kpm .kpm-sbeam, .kpm .kpm-span { transition: none; }
   .kpm .kpm-tpin { transition: none; }
 }
+
+/* ---------- a phone held sideways: no board taller than the sheet can show, and what goes under one beside it ---------- */
+@media (max-height: 480px) and (min-width: 560px) {
+  .kpm { --tall: calc(100vh - 110px); }
+  .kpm .kpm-jig { width: min(100%, calc(var(--tall) * var(--ar, 1.5))); }
+  .kpm .kpm-sframe { width: min(100%, calc(var(--tall) * var(--ar, 1))); }
+  .kpm .kpm-tboard { width: min(100%, var(--tall)); }
+  .kpm .kpm-scale { width: min(100%, calc(var(--tall) * 1.27)); }
+  .kpm .kpm-clockwrap { width: min(100%, calc(var(--tall) - 54px)); }
+  .kpm .kpm-olist { max-width: 640px; gap: 4px; }
+  .kpm .kpm-orow { min-height: 33px; }
+  .kpm .kpm-otxt { flex-flow: row wrap; align-items: baseline; gap: 0 10px; padding: 4px 0; }
+  .kpm.kpm-safe .kpm-body { display: grid; grid-template-columns: auto minmax(0, 300px); justify-content: center; gap: 12px 28px; }
+  .kpm .kpm-safewrap { grid-row: 1 / span 2; width: min(250px, var(--tall)); }
+  .kpm .kpm-sf-ctrl { align-self: end; }
+  .kpm .kpm-sf-seq { align-self: start; }
+  .kpm.kpm-grid .kpm-body { display: grid; grid-template-columns: fit-content(64%) minmax(0, 1fr); grid-template-rows: auto 1fr; align-items: start; gap: 12px 20px; }
+  .kpm.kpm-grid .kpm-gwrap { grid-row: 1 / span 2; width: auto; box-shadow: none; }
+}
+@supports (height: 100dvh) { @media (max-height: 480px) and (min-width: 560px) { .kpm { --tall: calc(100dvh - 110px); } } }

@@ -135,6 +135,15 @@
 .kp-stage.is-flash .kp-sv-tools .kp-sv-b { background: #f0cd4b; color: #3b2508; }
 .kp-stage .kp-sv-clock { position: absolute; top: 6px; left: 6px; display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 10px 0 8px; border: 1px solid var(--sv-line); border-radius: 999px; background: var(--sv-back); color: var(--sv-ink); font-size: 12.5px; font-variant-numeric: tabular-nums; cursor: pointer; }
 .kp-sv-clock[hidden] { display: none; }
+/* more of the room to the left or right (a phone on its side) */
+.kp-stage .kp-sv-on { position: absolute; top: 58%; z-index: 2; width: 26px; height: 46px; display: grid; place-items: center; padding: 0; border: 1px solid var(--sv-line); background: var(--sv-back); color: var(--sv-ink); cursor: pointer; }
+.kp-stage .kp-sv-on.is-left { left: 0; border-left: 0; border-radius: 0 10px 10px 0; }
+.kp-stage .kp-sv-on.is-right { right: 0; border-right: 0; border-radius: 10px 0 0 10px; }
+.kp-stage .kp-sv-on[hidden] { display: none; }
+.kp-sv-on::before { content: ""; position: absolute; inset: -6px; }
+.kp-stage .kp-sv-on:focus-visible { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--kp-accent-2); }
+.kp-stage.is-gliding .kp-sv-pic { transition: left .28s cubic-bezier(.2, .8, .2, 1); }
+.kp-stage.is-gliding .kp-sv-free .kp-sv-way { transition: left .28s cubic-bezier(.2, .8, .2, 1), top .28s cubic-bezier(.2, .8, .2, 1); }
 
 /* a touch on nothing, and what may be hidden there */
 .kp-sv-ring { position: absolute; width: 34px; height: 34px; margin: -17px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .75); pointer-events: none; animation: kp-sv-ring .5s ease-out forwards; }
