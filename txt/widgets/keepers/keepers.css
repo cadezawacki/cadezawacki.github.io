@@ -467,6 +467,7 @@ html.kp-open, html.kp-open body { overflow: hidden; overscroll-behavior: none; }
 .kp-here-chip svg { flex: 0 0 auto; opacity: .75; }
 
 .kp-cmd { flex: 0 0 auto; position: relative; display: flex; gap: 8px; align-items: center; padding: 8px 12px 10px; }
+.kp-game.is-told .kp-cmd, .kp-game.is-told .kp-chipbar { display: none; }
 .kp-in {
   flex: 1 1 auto; min-width: 0; height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--kp-line-strong);
   background: var(--kp-surface); color: var(--kp-ink); font: inherit; font-size: 16px; outline: none;
@@ -1088,6 +1089,8 @@ html.kp-open, html.kp-open body { overflow: hidden; overscroll-behavior: none; }
 
 /* ------------------------------------------------------------ one player, both people of a story for two */
 .kp.is-both .kp-mate { display: none; }
+/* the two faces at the top are how you turn over: news never lies on them */
+.kp-game.is-both:not(.is-wide) .kp-toasts { top: calc(50px + env(safe-area-inset-top, 0px)); }
 .kp-pair { position: relative; flex: 0 0 auto; display: flex; gap: 3px; padding: 3px; border-radius: 999px; background: rgba(0, 0, 0, .16); }
 .kp .kp-pair-b { -webkit-appearance: none; appearance: none; position: relative; display: flex; align-items: center; gap: 8px; min-width: 0; max-width: 190px; height: 38px; padding: 0 14px 0 3px; border: 0; border-radius: 999px; background: transparent; color: var(--kp-chrome-muted); text-align: left; cursor: pointer; transition: background-color .14s, color .14s; }
 .kp .kp-pair-b:hover { background: rgba(255, 255, 255, .1); color: var(--kp-chrome-ink, #eaf2ef); }

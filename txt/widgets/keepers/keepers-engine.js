@@ -597,7 +597,8 @@
     ctx.vo = vo;
     try { return fn(); } finally { ctx.vo = null; }
   }
-  function sys(ctx, text) { msgTo(ctx, ctx.me, 'sys', fmt(ctx, text)); }
+  // extra.duo: only of use to two people (one person who is both of them never sees it)
+  function sys(ctx, text, extra) { msgTo(ctx, ctx.me, 'sys', fmt(ctx, text), extra); }
   function seePartner(ctx, text) {
     var S = ctx.S, them = S.p[ctx.them];
     if (!them.joined || them.room !== S.p[ctx.me].room) return;
@@ -1163,7 +1164,7 @@
           if (ev.bot) S.pf.B.bot = 1;
           if (st.onJoin) marked(ctx, SCENE, function () { runRules(ctx, st.onJoin); });
           describe(ctx, 'B', 'first');
-          msgTo(ctx, 'A', 'sys', P.name + ' has joined the story.');
+          msgTo(ctx, 'A', 'sys', P.name + ' has joined the story.', { duo: 1 });
         } else ctx.ok = false;
         return;
       }
@@ -1209,8 +1210,8 @@
           S.accuse[me] = { who: ev.who, how: ev.how, why: ev.why };
           S.pf[me].accused = 1;
           if (S.solo) { sys(ctx, uiText(st, 'accuseSolo', 'Your accusation is written down.')); if (acc.reveal) runRules(ctx, acc.reveal); return; }
-          msgTo(ctx, OTHER[me], 'sys', P.name + ' has made an accusation.');
-          sys(ctx, 'Your accusation is written down. ' + (S.accuse[OTHER[me]] ? '' : uiText(st, 'accuseWait', 'It needs your partner’s too — they must make theirs.')));
+          msgTo(ctx, OTHER[me], 'sys', P.name + ' has made an accusation.', { duo: 1 });
+          sys(ctx, 'Your accusation is written down. ' + (S.accuse[OTHER[me]] ? '' : uiText(st, 'accuseWait', 'It needs your partner’s too — they must make theirs.')), { duo: 1 });
           if (S.accuse.A && S.accuse.B && acc.reveal) runRules(ctx, acc.reveal);
         } else { sys(ctx, acc.notYet || 'Not yet.'); ctx.ok = false; }
         return;
@@ -1225,7 +1226,7 @@
         var o = S.choice[OTHER[me]];
         if (o && o === S.choice[me]) { S.flags['chose:' + o] = 1; ending(); }
         else if (o) msgTo(ctx, 'both', 'sys', 'You haven’t agreed. ' + S.p.A.name + ' ' + uiText(st, 'chooseWould', 'would choose') + ' “' + label(ch, S.choice.A) + '”; ' + S.p.B.name + ' ' + uiText(st, 'chooseWould', 'would choose') + ' “' + label(ch, S.choice.B) + '”. ' + uiText(st, 'chooseDisagree', 'Nothing is settled until you both choose the same.'));
-        else { msgTo(ctx, OTHER[me], 'sys', P.name + ' ' + uiText(st, 'choseThey', 'has chosen') + ' “' + label(ch, S.choice[me]) + '”.'); sys(ctx, uiText(st, 'choseMe', 'You choose') + ' “' + label(ch, S.choice[me]) + '”. ' + uiText(st, 'chooseNeeds', 'It needs {them}’s choice too.').replace('{them}', S.p[OTHER[me]].name)); }
+        else { msgTo(ctx, OTHER[me], 'sys', P.name + ' ' + uiText(st, 'choseThey', 'has chosen') + ' “' + label(ch, S.choice[me]) + '”.', { duo: 1 }); sys(ctx, uiText(st, 'choseMe', 'You choose') + ' “' + label(ch, S.choice[me]) + '”. ' + uiText(st, 'chooseNeeds', 'It needs {them}’s choice too.').replace('{them}', S.p[OTHER[me]].name), { duo: 1 }); }
         return;
       }
       case 'pass': { sys(ctx, 'You pass the turn.'); S.turnLeft = 0; return; }

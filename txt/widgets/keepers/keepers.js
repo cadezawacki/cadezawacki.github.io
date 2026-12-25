@@ -89,7 +89,10 @@
       art: { portrait: 'abel' }, length: 'About 2–3 hours', level: 4, players: 1, isNew: true },
     { id: 'nutshell', file: 'keepers-story-nutshell.js', artFile: 'keepers-art-nutshell.js', title: 'A Murder in Miniature', kicker: 'One house, built twice. One of them is lying',
       blurb: 'November, 1947: Cornelia Thrale, who built crime scenes the size of a hatbox and taught the police to look at them, has fallen from her library steps, and the town wants it signed by Monday at nine. Her last model, of her own house, stands on its table with every light on, and an envelope for you. You were her student once, and you’re three days late.',
-      art: { item: 'nut_tinychair' }, length: 'About 2–3 hours', level: 4, players: 1, isNew: true }
+      art: { item: 'nut_tinychair' }, length: 'About 2–3 hours', level: 4, players: 1, isNew: true },
+    { id: 'vanishing', file: 'keepers-story-vanishing.js', artFile: 'keepers-art-vanishing.js', title: 'The Vanishing Act', kicker: 'A conjurer steps into a box, and does not come out',
+      blurb: 'London, November 1912. The Great Zephyrin steps into his Cabinet in front of four hundred people, and is gone; and when the two doors at the back of the stalls swing open for him, nobody is standing there. Then the iron curtain sticks, with one half of an old double act in front of it and the other half behind. You are both of them.',
+      art: { portrait: 'cosmo' }, length: 'About 2–3 hours', level: 4, players: 1, both: true, pair: ['Alma', 'Reuben'], isNew: true }
   ];
   // The practice case: for two people (an invite link), or one, with Sam (keepers-bot.js) as the
   // partner — played on this device, never touching the network.
@@ -245,6 +248,7 @@
     longquiet: ['#0e7c9b', '<path d="M2 19.6C2 10.4 6.4 5.6 12 5.6s10 4.8 10 14zM12 19.6v-8.4M12 16.2l-3.6-3M12 14.6l3.6-3M19.6 1.8v3.6M17.8 3.6h3.6"/>'],
     meridian: ['#7a2f38', '<path d="M5.2 6.6a8.4 8.4 0 1 1-1.5 5.6M5.6 2.6l-.5 4.2 4.2.4M12 7v5l-2.3 3.9M6.5 22h11"/>'],
     nutshell: ['#8a4b32', '<path d="M8 3v18M16 3v10.6M8 6.2h8M8 9.9h8M6.4 14h11.2M15.6 14l2.9 7"/>'],
+    vanishing: ['#8a2f7d', '<path d="M3.4 17.4c3 2.2 14.2 2.2 17.2 0M7 18.4L6 6.2c3.4-1.7 8.6-1.7 12 0l-1 12.2M6.6 13.8c3.2 1.3 7.6 1.3 10.8 0"/>'],
     practice: ['#56667a', '<path d="M10 3.8a2 2 0 0 1 4 0M8 6h8M9 6v11M15 6v11M7.5 17h9M8.5 20.5h7M12 9.5v3.6"/>']   // a lantern
   };
   function storyMark(info) {
@@ -1695,8 +1699,11 @@
         db: e.d, id: e.id, key: e.k, role: pl, root: rootFor(e.d),
         onEvents: onEvents, onStatus: onStatus, onPresence: onPresence, onGone: onGone
       });
+    // told: what is left is to read it again, to look at the map and the notes, and to talk with your partner
+    var AFTER = { chat: 1, ping: 1, board: 1, name: 1, color: 1, note: 1, presence: 1 };
     function send(ev) {
       if (st.gone || st.closed) return null;
+      if (S().ended && !AFTER[ev.type]) { popToast(h('div', 'kp-turned-t', '<b>' + esc(U('told', 'The story is told.')) + '</b>'), 1800); return null; }
       var x = sess.push(ev);
       if (x) st.lastMine = x.by + ':' + x.n;
       return x;
@@ -2084,7 +2091,7 @@
           return { el: d, node: d.querySelector('.kp-npc-q'), text: m.text };
         }
         case 'cmd': return { el: h('div', 'kp-m kp-echo', '<span>›</span> ' + esc(m.text) + (aloud(m.text) ? sayBtn('own') : '')) };
-        case 'sys': d = h('div', 'kp-m kp-sys' + (m.tip ? ' is-tip' : '')); return { el: d, text: m.text };
+        case 'sys': if (both && m.duo) return null; d = h('div', 'kp-m kp-sys' + (m.tip ? ' is-tip' : '')); return { el: d, text: m.text };
         case 'sub': d = h('div', 'kp-m kp-sub'); return { el: d, text: m.text };
         case 'att': return attEl(m);
         case 'act': d = h('div', 'kp-m kp-act'); d.style.borderColor = colorVar(m.by); return { el: d, text: m.text };
@@ -2288,17 +2295,17 @@
       if (r.error != null) { if (r.error) { ui.log.appendChild(h('div', 'kp-m kp-echo', '<span>›</span> ' + esc(text))); localLine(r.error, r.options); sfx('fail'); } return; }
       if (r.ev) {
         if (r.ev.type === 'act' && game.world) r.ev.w = Date.now();   // a distraction runs out by the clock, the same on every replay
-        if (VO) VO.stop(); unseen(); st.anchorNext = true; st.free = false; if (stage) stage.did(r.ev); send(r.ev); showStory();
+        turnPage(); if (stage) stage.did(r.ev); send(r.ev); showStory();
       }
     }
+    // you act: what was being read aloud stops, and the page goes to what comes of it
+    function turnPage() { if (VO) VO.stop(); unseen(); st.anchorNext = true; st.free = false; }
     // a command that was tapped, not typed: it goes out as it is
     function submitEv(ev) {
       if (st.gone) return;
       finishTyping(); unlockAudio();
       if (game.world) ev.w = Date.now();
-      if (VO) VO.stop();
-      unseen();
-      st.anchorNext = true; st.free = false;
+      turnPage();
       if (stage) stage.did(ev);
       send(ev); showStory();
     }
@@ -2392,6 +2399,7 @@
 
     // ---------------------------------------------------------- chips (quick actions)
     function renderChips() {
+      if (S().ended) { ui.chips._html = ui.chips.innerHTML = ''; return; }
       if (ui.input.value.trim()) return;
       var list = [];
       try { list = game.chips(pl) || []; } catch (x) { list = []; }
@@ -2729,7 +2737,7 @@
           '<span class="kp-pair-f">' + pairFace(p, 30) + '</span><span class="kp-pair-t"><b>' + esc(nameOf(p)) + '</b><span>' + esc(on ? v.roomName : v.partner.same ? 'here with you' : v.partner.roomName) + '</span></span>' +
           (news ? '<i class="kp-badge">' + Math.min(9, news) + '</i>' : '') + '</button>';
       }).join('');
-      if (st.coach) html += '<span class="kp-pair-tip">Tap to be ' + esc(themName()) + '</span>';
+      if (st.coach && !S().ended) html += '<span class="kp-pair-tip">Tap to be ' + esc(themName()) + '</span>';
       if (box._html !== html) { box._html = html; box.innerHTML = html; }
     }
     // things said or shown to the other of the two since you were last them
@@ -2753,6 +2761,7 @@
     function renderTop() {
       if (both) renderPair();
       var v = game.view(pl), s = S(), chs = story.chapters || [];
+      el.classList.toggle('is-told', !!s.ended);
       var c = chs[s.ch];
       ui.ch.textContent = c ? (s.ch ? 'Chapter ' + s.ch + ' · ' : '') + c.title : '';
       ui.rn.textContent = v.roomName;
@@ -4310,7 +4319,7 @@
         }).join('') + '</div>' +
           '<div class="kp-micro">How</div><div class="kp-opts-col">' + acc.hows.map(function (o) { return '<button type="button" class="kp-opt' + (pick.how === o.id ? ' is-on' : '') + '" data-how="' + o.id + '">' + esc(o.label) + '</button>'; }).join('') + '</div>' +
           '<div class="kp-micro">Why</div><div class="kp-opts-col">' + acc.whys.map(function (o) { return '<button type="button" class="kp-opt' + (pick.why === o.id ? ' is-on' : '') + '" data-why="' + o.id + '">' + esc(o.label) + '</button>'; }).join('') + '</div>' +
-          '<p class="kp-muted kp-small">' + (solo || both ? esc(solo ? U('accuseNote', 'Name who, how and why.') : 'Name who, how and why.') : esc(themName()) + ' makes their own. ' + esc(U('accuseNote', 'You don’t have to agree.'))) + '</p>';
+          (both || (solo && !U('accuseNote', '')) ? '' : '<p class="kp-muted kp-small">' + (solo ? '' : esc(themName()) + ' makes their own. ') + esc(U('accuseNote', 'You don’t have to agree.')) + '</p>');
         go.disabled = !(pick.who && pick.how && pick.why);
       }
       body.addEventListener('click', function (ev) {
@@ -4321,7 +4330,7 @@
       });
       draw();
       var sh = openSheet({ title: 'Make your accusation', kicker: U('accuseKicker', 'Accusation'), body: body, foot: foot, cls: 'is-wide' });
-      go.onclick = function () { sendBoth({ type: 'accuse', who: pick.who, how: pick.how, why: pick.why }); sfx('stamp'); sh.close(); showStory(); };
+      go.onclick = function () { turnPage(); if (stage) stage.clear(); sendBoth({ type: 'accuse', who: pick.who, how: pick.how, why: pick.why }); sfx('stamp'); sh.close(); showStory(); };
     }
     function openChoice() {
       var ch = story.choices, s = S(); if (!ch || s.ended) return;
@@ -4339,7 +4348,7 @@
       openSheet({ title: ch.title || 'Decide', kicker: solo ? 'Your choice' : 'Together', body: body, cls: 'is-wide', live: function () { if (S().ended) closeSheet(); else draw(); } });
       body.addEventListener('click', function (ev) {
         var b = ev.target.closest('[data-c]'); if (!b) return;
-        sendBoth({ type: 'choose', choice: b.getAttribute('data-c') }); sfx('stamp');
+        turnPage(); if (stage) stage.clear(); sendBoth({ type: 'choose', choice: b.getAttribute('data-c') }); sfx('stamp');
       });
     }
     function openEnd() {

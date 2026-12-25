@@ -87,6 +87,7 @@
     longquiet: { juniper: 'x', osric: 'mo', bexley: 'fa', imogen: 'fa', caspian: 'ma', lettie: 'fa', ingrid: 'fo' },
     meridian: { abel: 'mo', leonie: 'fo', lisle: 'fo', thorne: 'ma', bastien: 'ma', stroud: 'ma', ottilie: 'fa' },
     nutshell: { pike: 'ma', grieve: 'mo', nora: 'fo', ezekiel: 'mo', everett: 'ma', philippa: 'fa', jude: 'my' },
+    vanishing: { dot: 'fc', cosmo: 'ma', barnaby: 'ma', brill: 'ma', harriet: 'fa', marguerite: 'fy', ignatius: 'mo', plum: 'mo' },
     practice: { mabel: 'fo', gus: 'ma', biscuit: 'x' }
   };
   // What each kind sounds like: the pitch to look for among the speakers, and

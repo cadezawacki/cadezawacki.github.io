@@ -1,5 +1,5 @@
 THE KEEPERS OF FORGOTTEN THINGS — THE OPEN WORLD’S THINGS
-1022 images: 984 things, 38 pictures (practice 57, ambry 129, linden 122, aurelia 95, vigil 62, deadair 90, beacon 65, numbers 98, likeness 28, longquiet 93, meridian 80, nutshell 103)
+1133 images: 1089 things, 44 pictures (practice 57, ambry 129, linden 122, aurelia 95, vigil 62, deadair 90, beacon 65, numbers 98, likeness 28, longquiet 93, meridian 80, nutshell 103, vanishing 111)
 
 Style for all of them: a hand-painted storybook illustration, ink line and soft watercolor or gouache, muted period colors,
 gentle light from one side; grounded and a little melancholy, never cartoonish or glossy. No words or lettering in a
@@ -1056,3 +1056,116 @@ nutshell/pictures/w_darkroom_cat_print.png — print of the cat: A large gray ca
 nutshell/pictures/w_darkroom_class_picture.png — class picture of 1941: Your year. Everybody else is looking at the camera.
 nutshell/pictures/w_darkroom_trooper_hats.png — rows of troopers: The Monday classes, one to a print, in three rows, with their hats on their knees. In every one there’s somebody at the end who is looking at something off to the side. She’ll have been standing there.
 nutshell/pictures/w_workshop_cat_drawing.png — drawing of a cat: A cat in orange crayon, by somebody of about six, signed LOUISA. It has a great deal of tail. Five.
+
+== The Vanishing Act — a London variety theater on a wet Saturday night, November 1912; worn red plush and gilt, limelight and gaslight, brick and rain behind the scenes
+vanishing/things/w_box_office_humbugs.png — bag of humbugs: Striped humbugs in a paper bag. The damp has got at them, and they are on their way to being one large humbug.
+vanishing/things/w_box_office_ink.png — bottle of ink: Violet copying ink, in a bottle that stands in a saucer that stands on a slate. Somebody here has been careful, since an accident.
+vanishing/things/w_box_office_ledger.png — returns ledger: A tall green ledger, in Mr. Crisp’s hand. The figures get smaller as the year goes on, and so does the writing.
+vanishing/things/w_box_office_pen.png — steel pen: A steel pen with a crossed nib. It writes two lines at once, which is no use to an honest cashier.
+vanishing/things/w_box_office_pencil.png — copying pencil: A copying pencil.
+vanishing/things/w_box_office_reading_glass.png — reading glass: A reading glass with a bone handle. A gentleman left it at the window on Wednesday, came back for his umbrella, and did not see it.
+vanishing/things/w_box_office_scarf.png — blue scarf: A blue wool scarf on a nail, darned at one end in very nearly the right blue. It has been on nails in Leeds, Hull, York and Goole, and it has seen worse than this one.
+vanishing/things/w_box_office_sponge.png — damp sponge: A sponge in a dish, for stamps and thumbs.
+vanishing/things/w_box_office_string_ball.png — ball of string: A ball of string made of other pieces of string. Whoever made it never threw away a knot.
+vanishing/things/w_circle_dot_shoes.png — Dot’s shoes: Two small black button shoes, side by side under a seat, as if somebody had risen straight up out of them.
+vanishing/things/w_circle_lost_card.png — seven of hearts: The seven of hearts, with a crease across one corner where a thumb has been teaching it something. It must have come a long way, to be up here.
+vanishing/things/w_circle_paper_dart.png — paper dart: A dart folded out of a program, that came down from the gallery and did not get as far as the stage.
+vanishing/things/w_dock_coal_hammer.png — mallet: A beech mallet for knocking the wedges out from under scenery. It has been painted, at one end, to look like a carrot.
+vanishing/things/w_dock_cow_head.png — pantomime cow’s head: The front end of a pantomime cow. It has long eyelashes and a very sincere expression.
+vanishing/things/w_dock_dock_lantern.png — tin lantern: A tin stable lantern with a horn window in it. It belongs to the carrier, and so does the smell of horse.
+vanishing/things/w_dock_dove_seed.png — bag of dove seed: Corn and millet, in a brown paper bag marked ARTISTES ONLY.
+vanishing/things/w_dock_feather.png — white feather: One small white feather.
+vanishing/things/w_dressing_room_hair_oil.png — bottle of hair oil: Macassar oil, by the pint. It is also what he put on his wrists, for getting out of things.
+vanishing/things/w_dressing_room_kettle.png — copper kettle: A copper kettle on a gas ring, going cold. He was the only turn on the bill who was allowed one.
+vanishing/things/w_dressing_room_pastilles.png — tin of throat pastilles: Blackcurrant pastilles, for a voice that had not sung in public since the old Queen.
+vanishing/things/w_dressing_room_song_sheet.png — song sheet: A ballad, with a photograph on the cover of a young man with a great deal of hair and nothing up his sleeve yet.
+vanishing/things/w_dressing_room_tape_measure.png — dressmaker’s tape: A dressmaker’s tape on a hook behind the door. Somebody has inked a mark on it at forty-four inches and written LET OUT.
+vanishing/things/w_dressing_room_towel.png — folded towel: A white towel, folded in three, with its edges level.
+vanishing/things/w_dressing_room_wall_cabinet.png — medicine cabinet: A little white cabinet on the wall, with his initial on it.
+vanishing/things/w_fly_floor_bosun_whistle.png — bosun’s whistle: A sailor’s whistle on a nail, with a bit of tape tied through it so that nobody can play it by accident.
+vanishing/things/w_fly_floor_cole_cap.png — cloth cap: A cloth cap on a nail, with a stub of blue chalk in the lining, in case the one behind his ear should be taken ill.
+vanishing/things/w_fly_floor_cut_names.png — cut names: Names, cut into the post by the ladder with a great many different knives.
+vanishing/things/w_fly_floor_hemp_coil.png — spare coil: Sixty feet of new hemp in a coil, with its end whipped in blue twine. It is as stiff as a relative.
+vanishing/things/w_fly_floor_oilcan.png — oilcan: A tin oilcan with a spout as long as a heron’s. It is full, and there is not a drip on it.
+vanishing/things/w_fly_floor_old_boots.png — old boots: A pair of black boots with the toes cut out of them. They are for August.
+vanishing/things/w_fly_floor_split_pins.png — cigar box of split pins: A cigar box, sorted into compartments with bits of cigar box. Split pins, washers, and one cigar.
+vanishing/things/w_fly_floor_turnip_watch.png — steel turnip watch: A big steel watch on a nail, with a dent in it and its glass gone, stopped at four minutes past three. The sandbag that did for Mr. Cole’s left ear did for this on the same afternoon.
+vanishing/things/w_foyer_bag_scarf.png — gray scarf: A gray knitted scarf, laid over the bag as you would lay a cloth over a birdcage.
+vanishing/things/w_foyer_evening_paper.png — evening newspaper: Tonight’s paper, left on the stairs by somebody who had finished with it.
+vanishing/things/w_foyer_first_program.png — first-night program: A program printed on cream silk, for the first night the Marigold was ever open. There is a thumbprint on it in what looks like champagne.
+vanishing/things/w_foyer_lost_penny.png — trodden penny: A penny with a heel mark across the King. He looks as if he had been told something.
+vanishing/things/w_foyer_oranges.png — basket of oranges: What is left of Dot’s oranges, a penny each, in a basket with a clean cloth. The gallery had the rest, and threw some of them back.
+vanishing/things/w_foyer_pea_jug.png — white jug: A white jug with a chip in its lip, standing by the street doors, a third full of dried peas. It is Dot’s. It is not for soup.
+vanishing/things/w_foyer_showcard.png — Dot’s showcard: A card in Dot’s best capitals, with a photograph of the Cabinet pinned to it, and a smaller line along the bottom: NO MONEY BACK IF HE DOES NOT.
+vanishing/things/w_foyer_spectacles.png — lost spectacles: The stronger of the two pairs, in steel, with a tag on them: FOUND, ROW G, WHITSUN. Through them the foyer is very large, and leans.
+vanishing/things/w_foyer_stamps.png — halfpenny stamps: A sheet of green halfpenny stamps, for people who want to post a program home. Four have gone. One of the four is on the biscuit tin, having changed its mind.
+vanishing/things/w_foyer_strip_bill.png — strip bill: A long thin bill pasted up beside the doors: THE AERIAL BRAMBLES. SIX OF THEM. NO NET. Under it, in pencil, somebody has written NO SENSE.
+vanishing/things/w_foyer_tin_soldier.png — tin soldier: A tin soldier with no rifle. He is still holding it.
+vanishing/things/w_office_cold_tea.png — cold cup of tea: Cold tea, with a skin on it, in a cup that says A PRESENT FROM MARGATE.
+vanishing/things/w_office_desk_pencil.png — red pencil: The red pencil that he receipts the band with. It has hardly been sharpened since August.
+vanishing/things/w_office_inkwell.png — dry inkwell: An inkwell with a dry blue crust in it, as if the sea had gone out.
+vanishing/things/w_office_letter_scale.png — letter scale: A little brass scale for weighing letters, with a set of weights like doll’s house milk pans.
+vanishing/things/w_office_mantel_matches.png — box of matches: Matches, on the mantelpiece, beside a gas bill.
+vanishing/things/w_office_old_paper.png — folded Era: The theater people’s newspaper, a week old, folded open at the small advertisements.
+vanishing/things/w_office_peppermints.png — bag of peppermints: A paper bag of peppermints on the mantelpiece, for giving to Dot when he has shouted at her. It is nearly full. He does not shout much.
+vanishing/things/w_office_scuttle.png — coal scuttle: A copper scuttle with four lumps of coal in it. They have been counted. There are chalk marks.
+vanishing/things/w_prompt_black_ruler.png — ebony ruler: A black ebony ruler, laid square to the edge of the desk.
+vanishing/things/w_prompt_button_jar.png — jar of buttons: Shirt, boot, pearl, brass, and one glass eye. She can match anything that comes off anybody.
+vanishing/things/w_prompt_canes.png — three canes: One is a cane. One is a cane that turns into two silk handkerchiefs. One is a cane that is supposed to.
+vanishing/things/w_prompt_hard_pencil.png — desk pencil: A pencil on a loop of tape, sharpened with a knife. There are five more in a jar behind it, all the same length.
+vanishing/things/w_prompt_paper_flowers.png — paper flowers: A bunch of paper roses on a spring. It goes up a sleeve the size of a cigar and comes down again the size of a cabbage.
+vanishing/things/w_prompt_seed_cake.png — seed cake: Miss Stagg’s seed cake, in a clean napkin, cut into slices of exactly the same size. Mr. Cole says that it is responsible for his weight.
+vanishing/things/w_prompt_smelling_salts.png — bottle of smelling salts: A green ribbed bottle with a glass stopper. It is kept for ladies in the stalls, and used on tenors.
+vanishing/things/w_prompt_stuffed_dove.png — stuffed dove: A dove with a wire through it, and one glass eye that is a shirt button. From the gallery it is very lifelike. From here it looks as if it had received bad news.
+vanishing/things/w_prompt_tin_pistol.png — tin pistol: A tin pistol with a cork in the end of it, on a string.
+vanishing/things/w_prompt_water_glass.png — glass of water: A glass of water with a saucer on top of it, to keep out the whitewash. It is changed at every interval, whether or not anybody has drunk it.
+vanishing/things/w_stage_broom.png — stage broom: A wide soft broom, lying where somebody dropped it when they heard that there was a dead man in the front row, or that the Hare was still open.
+vanishing/things/w_stage_door_caddy.png — tea caddy: A tin tea caddy with the Relief of Mafeking on it. It holds a quarter of a pound, and Mr. Plum can hear anybody take the lid off it from as far away as the dock.
+vanishing/things/w_stage_door_carpet_bag.png — carpet bag: A carpet bag that was left behind by a ventriloquist in 1908. There is nobody in it. Mr. Plum looked at once.
+vanishing/things/w_stage_door_cat_saucer.png — cat’s saucer: A saucer with a gold line round it and a little milk. It is much the best piece of china on the premises.
+vanishing/things/w_stage_door_dominoes.png — box of dominoes: Twenty-eight dominoes in a sliding box. The double six is warm, and has cat on it.
+vanishing/things/w_stage_door_duck_umbrella.png — green umbrella: A green cotton umbrella with a duck’s head for a handle. Mr. Plum found it in 1899, and has been expecting somebody.
+vanishing/things/w_stage_door_mugs.png — enamel mugs: Two white enamel mugs, chipped blue. One says I. C. on the bottom in blue chalk.
+vanishing/things/w_stage_door_round_ruler.png — round ruler: A round black ruler, for ruling columns, and for pointing at people who have not signed in.
+vanishing/things/w_stage_iron_dog.png — iron dog: An iron staple as long as your hand, for holding two timbers together. It is called a dog, because it bites and does not let go.
+vanishing/things/w_stage_resin_box.png — resin box: A shallow box of crushed resin, for treading in before you stand on your brother’s head.
+vanishing/things/w_stage_wax_bouquet.png — wax bouquet: Lilies, in wax, for handing up to somebody at the end. It has been handed up to everybody the Marigold ever had. There is a thumbprint in every petal.
+vanishing/things/w_stalls_bar_arrowroot.png — arrowroot biscuits: Thin arrowroot biscuits in a glass jar, for ladies who have had a shock and gentlemen who have had no supper.
+vanishing/things/w_stalls_bar_bar_matches.png — bar matches: A box of matches in a brass stand on the counter, chained to it, and the chain has been cut.
+vanishing/things/w_stalls_bar_cloves.png — saucer of cloves: A saucer of cloves, to be chewed by gentlemen before they go home to their wives.
+vanishing/things/w_stalls_bar_corkscrew.png — corkscrew: A corkscrew with a boxwood handle, bent by a man who would not be told.
+vanishing/things/w_stalls_bar_menu.png — bar menu: A menu, printed on one side. The backs get used for all sorts of things.
+vanishing/things/w_stalls_bar_port.png — bottle of port: Port, at fourpence, in a bottle with a different port’s label on it.
+vanishing/things/w_stalls_bar_tray.png — tin tray: A round-cornered tin tray with the Coronation on it, and a ring exactly over the King.
+vanishing/things/w_stalls_bar_yellowback.png — yellowback novel: A novel in yellow boards with a lady on the front of it, holding a candle and looking at something behind you.
+vanishing/things/w_stalls_blue_pencil.png — blue pencil: A stub of blue pencil. It has been chewed by a man under pressure.
+vanishing/things/w_stalls_cornet.png — cornet: A cornet with a dent in the bell. It plays the Marigold in and it plays the Marigold out, and in between it goes round to the Hare.
+vanishing/things/w_stalls_cornet_case.png — cornet case: A small black case, worn gray at the corners, with a strap where the handle used to be.
+vanishing/things/w_stalls_fire_notice.png — fire notice: White enamel with red letters: NO NAKED FLAME. In a building lit by gas it is more of a hope than a rule.
+vanishing/things/w_stalls_lozenges.png — tin of cough lozenges: A flat tin of cough lozenges on the conductor’s stand, with a label on it in Mr. Dovey’s hand: FOR THE MAN IN THE GALLERY.
+vanishing/things/w_stalls_postcard.png — unposted postcard: A picture postcard of the Albert Memorial, written, stamped, and forgotten on the conductor’s stand.
+vanishing/things/w_stalls_sixpence.png — silver sixpence: A sixpence with the old Queen on it, worn so thin that she has nearly got away.
+vanishing/things/w_stalls_stave_ruler.png — brass ruler: A brass ruler, twelve inches, left on a music stand. The copyist rules his staves with it, and the trombone has been known to conduct with it.
+vanishing/things/w_trap_room_besom.png — besom: A birch broom, standing on its handle, as it ought, so that the twigs keep their shape. The floor in front of it has been swept every night for twenty-two years.
+vanishing/things/w_trap_room_candlestick.png — candle end: An inch of candle in an enamel stick. NO NAKED FLAME does not count down here, on account of nobody ever having come down here to say so.
+vanishing/things/w_trap_room_juggling_ball.png — red leather ball: A red leather juggling ball, a little flat on one side. Somebody has been doing it with two ever since.
+vanishing/things/w_trap_room_lone_boot.png — forgotten boot: One left boot, size seven, laced and tied. Nobody has ever come back for it, and nobody has ever been seen going home in the other one.
+vanishing/things/w_trap_room_tackle.png — set of pulley blocks: Three wooden blocks and forty feet of cord, in a tangle so tidy that somebody must have meant it.
+vanishing/things/w_trap_room_tea_chest.png — tea chest: A tea chest turned upside down, to be a table.
+vanishing/things/w_trap_room_tin_cup.png — tin cup: A tin cup of cold tea on a ledge by the lift, with a slate over it to keep out the whitewash. Two sugars, by the look of the bottom.
+vanishing/things/w_workshop_carpenter_pencil.png — carpenter’s pencil: A flat red pencil, cut square, so that it cannot roll off anything.
+vanishing/things/w_workshop_chalk_box.png — box of blue chalk: A dozen sticks of blue chalk in sawdust. He does everything in blue. It does not show from the front.
+vanishing/things/w_workshop_cheese_sandwich.png — cheese sandwich: Cheese, cut to the size of the bread, or bread cut to the size of the cheese.
+vanishing/things/w_workshop_clothes_peg_lady.png — little working model: A stage the size of a brick, with a chair on it, and a lady on the chair made out of a clothes peg. There is a small brass lever at the side.
+vanishing/things/w_workshop_folding_rule.png — folding rule: A two-foot boxwood rule with brass hinges. The first three inches have been worn off by his thumb, and he allows for it.
+vanishing/things/w_workshop_glue_pot.png — glue pot: A pot inside a pot, with glue in one and hot water in the other. It was lit in 1890, and as far as anybody knows it has not been out since.
+vanishing/things/w_workshop_jemmy.png — jemmy: A short steel jemmy, lying on the bench, with JEMMY chalked on the wood beside it, so that it should not feel out of place.
+vanishing/things/w_workshop_leather_apron.png — leather apron: A leather apron with a pocket for every tool, and every tool’s name inked over its pocket.
+vanishing/things/w_workshop_loupe.png — watchmaker’s loupe: A watchmaker’s eyeglass in black horn.
+vanishing/things/w_workshop_sandwich_tin.png — sandwich tin: A flat tin with I. C. scratched on the lid, and its outline on the bench.
+vanishing/pictures/w_dock_moon_garden.png — painted garden: A garden by moonlight, with the moon in front of a tree. It has been pointed out to the painter, who said that it was a very low moon.
+vanishing/pictures/w_dock_palace.png — painted palace: A palace, with eleven windows and light coming in at each of them from a different direction.
+vanishing/pictures/w_dock_two_woods.png — two painted woods: WOOD 1 is for getting lost in and WOOD 2 is for being found. They are the same wood. Somebody has painted an owl on one of them.
+vanishing/pictures/w_office_framed_penny.png — framed penny: One penny, in a black frame, under glass. THE FIRST PENNY TAKEN AT THE MARIGOLD.
+vanishing/pictures/w_stage_door_plum_cards.png — picture postcard: The pier at Llandudno, colored by hand, by somebody in a hurry to get to the sea.
+vanishing/pictures/w_stalls_bar_brambles_card.png — photograph of the Brambles: Six people in tights, in a triangle, stuck into the frame of the mirror. Everybody is smiling but the one at the bottom.

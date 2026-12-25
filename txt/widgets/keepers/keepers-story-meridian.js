@@ -3623,7 +3623,6 @@
     finding: 'Lighting the lamps on the hill…',
     accuseBanner: 'They have all seen it. Tell them what it was that they saw.',
     accuseKicker: 'On the terrace',
-    accuseNote: 'Name who, how and why.',
     accuseSolo: 'Everybody turns round.',
     noHint: 'Nothing presses. Look round the hotel, or look over the case board.',
     endButton: 'The last page of the register',

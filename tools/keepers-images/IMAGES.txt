@@ -1,5 +1,5 @@
 THE KEEPERS OF FORGOTTEN THINGS — IMAGES
-375 images: 12 covers, 104 people, 252 things, 7 pictures
+421 images: 13 covers, 114 people, 287 things, 7 pictures
 
 Style for all of them: a hand-painted storybook illustration, ink line and soft watercolor or gouache, muted period colors,
 gentle light from one side; grounded and a little melancholy, never cartoonish or glossy. No words or lettering in a
@@ -406,6 +406,54 @@ nutshell/things/wednesday.png — Wednesday’s photograph: The first picture on
 nutshell/things/burntcard.png — burned card: The corner of an index card, brown at the edge. It fell through the grate and into the ash pan, and went out.
 nutshell/things/drfigure.png — small doctor: A man in a dark coat, three inches high, with a bag that would fit on your thumbnail. She has painted him tired. She always did put in what she saw.
 nutshell/things/twelfth.png — twelfth card: It’s the size of a grain of rice, and folded. Through the loupe: “12. ON BEING LATE. Be sorry until about Christmas, and then stop; it isn’t useful after that. I only wanted somebody to know. C. T.”
+
+== The Vanishing Act — a London variety theater on a wet Saturday night, November 1912; worn red plush and gilt, limelight and gaslight, brick and rain behind the scenes
+vanishing/cover.png — A tall black conjuror’s cabinet with thin gold lines, alone on a bare stage in a cone of white limelight, its doors standing open on an empty warm-brown inside with one hair-thin bright line down the back of it; a cloth painted with huge orange marigolds behind, a silk top hat, a single marigold and a torn ticket on the boards in front, dark red curtains on both sides.
+vanishing/people/dot.png — Dot Sparrow, the program girl: A thin girl of fourteen in a maroon usherette’s tunic with brass buttons, made for somebody a foot taller, red hair scraped back under a pillbox cap, a tray of programs on a strap, one pocket bulging with dried peas. Nothing gets past her.
+vanishing/people/cosmo.png — Cosmo Bellweather, The Great Bellweather: A heavy, handsome man of forty-four in a dinner jacket going shiny at the elbows, an orange marigold in the buttonhole, oiled black hair with gray at the temples, a waxed mustache, a smear of whitewash on one sleeve.
+vanishing/people/barnaby.png — Barnaby Crisp, the manager: A broad, heavy man of fifty-seven in a loud checked vest with a watch chain across it, side whiskers, a bald crown, and a face that has been smiling at strangers for twenty-two years.
+vanishing/people/brill.png — Sergeant Brill, sergeant of police: A compact, weathered police sergeant of about forty-five in a wet caped greatcoat, helmet under his arm, short gray hair, a damp notebook in his hand.
+vanishing/people/harriet.png — Harriet Stagg, the stage manager: A spare, upright woman of thirty-four, a stage manager, in a man’s cardigan with the sleeves pushed up, brown hair pinned flat, a pencil behind her ear and a small watch pinned to her front.
+vanishing/people/marguerite.png — Marguerite, the assistant: A slight young woman of twenty-two with dark hair coming down out of its pins, a gray shawl pulled close over a spangled lilac stage costume, the stage paint wiped off one half of her face and not the other.
+vanishing/people/ignatius.png — Ignatius Cole, the illusion builder: A lean, stooped craftsman of sixty-one in a long canvas apron over a collarless shirt, cropped white hair, steel spectacles pushed up on his forehead, scarred knuckles, a stub of blue chalk behind his right ear.
+vanishing/people/plum.png — Gideon Plum, the stage doorkeeper: A small, round doorkeeper of seventy in a buttoned vest and a flat cap, white side whiskers, a pencil on a string round his neck, a large tabby cat asleep in his arms.
+vanishing/people/you_a.png — Alma: A house manager of thirty-six in a black evening jacket and a white bow tie, dark hair in a smooth wave, a ring of keys and a rolled house plan in one hand. The easy, attentive face of somebody people tell things to.
+vanishing/people/you_b.png — Reuben: An assistant stage manager of thirty-eight in rolled shirtsleeves, a black vest and soft shoes, a folding knife and a coil of black thread at his belt, grease on his fingers. A quiet face, looking hard at how something works.
+vanishing/things/program.png — program: Tuppence, on paper that gives at the fold. OVERTURE, the Marigold Orchestra, Mr. THE VANISHING ACT. And under that, smaller: “The Cabinet is seen to be empty, and Mr. Patrons are asked not to go and look for him first.”
+vanishing/things/house_plan.png — house plan: The stalls lettered A to N, the circle in a curve, the gallery in a slab, and every seat a little printed square for you to tick. One square is inked over solid: row A, on the aisle, A13. Beside it Mr. Crisp has written KEEP.
+vanishing/things/knife.png — folding knife: Bone handle, two blades, a spike and a flat screwdriver, worn to the shape of your hand. It has cut rope, cheese, hinges out of bad wood, and on one occasion someone out of a corset.
+vanishing/things/hand_lamp.png — hand lamp: A nickel hand lamp with a bull’s-eye lens and a shutter, issued to you on Tuesday, with a dent in it from somebody else. It throws a round of light about the size of a face.
+vanishing/things/cue_sheet.png — cue sheet: The Cabinet, in Miss Stagg’s pencil, with the times down the left.
+vanishing/things/flipbook.png — flip-book: 
+vanishing/things/old_bill.png — 1906 bill: There is a thumbprint in one corner, in red ink, very small and quite perfect. It would have been a girl’s.
+vanishing/things/hat_pin.png — hat pin: Eight inches of steel with a jet bead on the end and a tag on it: FOUND, CIRCLE, AUGUST.
+vanishing/things/pinion.png — brass pinion: A little brass wheel with twelve teeth, a square hole through the middle and a tag: FOUND · UNDER THE CIRCLE SEATS · MAY. Nobody has ever come for it. Somewhere in this building there is a machine with a gap in it.
+vanishing/things/door_page.png — signing-in page: Tonight’s page, out of the stage-door book, in Mr.
+vanishing/things/band_part.png — band part: The first fiddle’s part for the Cabinet, ruled by hand, with the Marigold’s stamp in the corner. Sixteen bars in the middle are crossed through in blue pencil, hard enough to tear, and in the margin: CUT, THURS 7TH. NO PISTOL.
+vanishing/things/cards6.png — six weighing cards: 
+vanishing/things/cloak_ticket.png — cloakroom ticket: Number 13, the counterfoil half, off the spike behind the cloakroom counter. Dot has written the time on it: 8:55. Z.
+vanishing/things/overcoat.png — gentleman’s overcoat: Dark wool and a velvet collar, made for a big man and kept well. In one pocket there are two pencils with the ends bitten. In the other is a first-class return to Margate, for tomorrow. It smells of hair oil and cigars.
+vanishing/things/props_hat.png — props hat: A collapsible silk hat, rubbed gray along the brim, with a number painted inside the crown in white: 41, BASKET. So it came out of a property basket, and not off a man. He could not have worn it into the building.
+vanishing/things/own_hat.png — brushed opera hat: Silk, and better silk than anybody in the stalls has ever sat behind, with the maker’s name in gold inside the band and GLADWELL in ink under that. It has been brushed with the nap and set on its block, ready.
+vanishing/things/white_glove.png — white glove: White kid, right hand, size six and a half, with white dust from the passage ground into the palm.
+vanishing/things/cylinder.png — phonograph cylinder: 
+vanishing/things/sampler.png — half-worked sampler: 
+vanishing/things/lily_page.png — 1906 page: Soft as cloth, from six years in a tin. Saturday 14 April 1906, IN and OUT, in Mr. Plum’s columns. Halfway down: 6:40, L. STAGG. In the other column, against it, nothing at all. At the bottom of the page, in Mr.
+vanishing/things/drawing.png — Cole’s 1906 drawing: Ink and wash on heavy paper, folded in three, signed I. COLE · MARCH 1906, and so beautifully drawn that it is hard to look at it as evidence. The catch is counterweighted. NOT TO BE ALTERED, in Mr.
+vanishing/things/inquest.png — inquest cutting: Pasted to a sheet of the Marigold’s own paper, and gone the color of tea.
+vanishing/things/monday_proof.png — printer’s proof: The proof of next week’s bill, stamped by the printer THURS 7 NOV and corrected in blue pencil.
+vanishing/things/receipt.png — scrap man’s receipt: A flimsy pink carbon, off the nail by the dock doors where the scrap man leaves them: “RECEIVED of the Marigold Theater: 2 cwt fire sand. 1 gas table (old). 9 brass hand rails. 2 doz brass stair nosings. Paid £4 11s. Signed, B.
+vanishing/things/cabinet_sketch.png — Bellweather’s sketch: A pocket notebook, opened at a drawing done from the front row of the circle, over what must have been weeks: the Cabinet in elevation and in plan, with measurements guessed to the inch and more question marks than numbers.
+vanishing/things/weight7.png — seven-pound weight: A brass block with a ring in the top and 7 LB cast into the face. There is a slot waiting for it in Mr. Cole’s box. One corner is darker than the rest, and there are four gray hairs stuck to it.
+vanishing/things/spare_cloak.png — second cloak: Black silk lined with scarlet, with a chain clasp at the throat, and an inch of white dust all round the hem. It was cut for the man whose trunk it came out of, who was five feet eleven.
+vanishing/things/spare_mask.png — second mask: Black silk over a wire frame, the kind that covers the eyes and the nose and leaves you a mouth to breathe through. Lavender water.
+vanishing/things/shilling.png — bent shilling: A shilling bent into the shape of a saucer, with a cross scratched over the king’s head so that no barman in Candlewick Street will take it twice.
+vanishing/things/tank_cutting.png — folded cutting: Folded to the size of a stamp, and opened so many times that it is furred at the creases. It is a newspaper’s report of an inquest, six years old.
+vanishing/things/opera_glasses.png — opera glasses: Mother-of-pearl and brass, threepence a night, with one eyepiece chipped and the focus wheel stiff. They bring the far side of a small theater to about an arm’s length.
+vanishing/things/chalk_stick.png — stick of chalk: A stub of thick white chalk, worn flat on one side. It was on the floor of the trap room, under the cage of weights.
+vanishing/things/lily_photo.png — company photograph: Easter 1906, the whole company out in Pump Court in the sun, everybody in the front row with their hands on their knees. Zephyrin is in the middle without his mask on, holding his hat. She is not laughing.
+vanishing/things/old_receipt.png — folded bill of sale: You do not need to unfold it. York, 4 March 1907. Sold to Mr. N. Gladwell, one mirrored cabinet, with the use of its finish, for the sum of forty pounds. 12 weeks at £3 6s 8d. someone does not.
+vanishing/things/own_card.png — weighing card: Out of the machine in the foyer, in violet ink: 10 ST 0 LB. That is a hundred and forty pounds.
 
 == Pictures (photographs and postcards inside the stories)
 practice/pictures/postcard.png — Postcard from Aunt Peg: A painted holiday postcard: a broad gray-violet mountain over a green high meadow with a rock and a white goat, blue sky, a white border, the printed caption “Greetings from the high pastures!” along the bottom. Plain area: the middle of the mountain’s face.

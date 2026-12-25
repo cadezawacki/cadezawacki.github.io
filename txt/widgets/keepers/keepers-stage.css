@@ -150,6 +150,9 @@
 .kp-sv-grip:hover i, .kp-sv-grip:focus-visible i, .kp-stage.is-drag .kp-sv-grip i { background: var(--kp-accent-2); }
 .kp-dock { display: flex; align-items: center; gap: 9px; min-height: 46px; padding: 11px 8px 7px 12px; color: var(--kp-text); font-size: 13px; line-height: 1.35; }
 .kp-stage.is-off .kp-dock { padding-top: 7px; }
+/* the story is told: the picture is only to look at */
+.kp-stage.is-told .kp-sv-tools, .kp-stage.is-told .kp-sv-grip, .kp-stage.is-told .kp-dock { display: none; }
+.kp-stage.is-told .kp-sv-fig { cursor: default; pointer-events: none; }
 .kp-stage .kp-dk-goal { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 2px 0; border: 0; background: transparent; color: var(--kp-text); font-size: 13px; line-height: 1.32; text-align: left; cursor: pointer; border-radius: 6px; }
 .kp-dk-goal.is-mate > .kp-sv-mono, .kp-dk-goal.is-mate > .kp-img-face, .kp-dk-goal.is-mate > svg { flex: 0 0 auto; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; }
 .kp-dk-goal > svg { flex: 0 0 auto; color: var(--kp-accent); }

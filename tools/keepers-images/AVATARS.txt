@@ -1,5 +1,5 @@
 THE KEEPERS OF FORGOTTEN THINGS — CHAT PORTRAITS, GRAPHIC STYLE
-94 people and 1 stranger
+102 people and 1 stranger
 
 An alternative to the painted <story>/people/<id>.png portraits: these match the drawings the chat uses now.
 File names: <story>/avatars/<id>-graphic.png (and shared/avatars/stranger-graphic.png). Every name ends in
@@ -141,6 +141,16 @@ nutshell/avatars/ezekiel-graphic.png — Ezekiel Marsh · accent #F0C987 on the 
 nutshell/avatars/everett-graphic.png — Everett Thrale · accent #A9D3A0 on the eyeshade on his forehead — A thin, stooping man of forty-four, sandy hair going back at the temples, a banker’s eyeshade pushed up on his forehead, a collar and tie under a suit cut for somebody wider.
 nutshell/avatars/philippa-graphic.png — Philippa Thrale · accent #C3DAF2 on the neck of her nightgown — A small, quick woman of thirty-eight, dark curls (solid ink) coming down out of their pins on one side, a man’s cardigan over a round-necked nightgown. On the point of laughing or crying.
 nutshell/avatars/jude-graphic.png — Jude Okafor · accent #ECC879 on the stopwatch at his chest — A slim young man of twenty-four, very straight, close-cropped tight curls (solid ink), round spectacles, a white collar under a knitted vest, a stopwatch hanging on a cord. Polite, unreadable.
+
+== The Vanishing Act
+vanishing/avatars/dot-graphic.png — Dot Sparrow · accent #E8B4B8 on her pillbox cap — A thin girl of fourteen, hair scraped straight back, a round pillbox cap on a chin strap, a tunic with two rows of buttons that was made for somebody bigger, the strap of a program tray round her neck. Nothing gets past her.
+vanishing/avatars/cosmo-graphic.png — Cosmo Bellweather · accent #C9A227 on the marigold in his buttonhole — A heavy, handsome man of forty-four, oiled hair (solid ink) with a pale streak at the temple, a waxed mustache with turned-up points, a dinner jacket and a bow tie, a marigold in his buttonhole. A smile he can’t put down.
+vanishing/avatars/barnaby-graphic.png — Barnaby Crisp · accent #9FB0C4 on his checked vest — A broad, heavy man of fifty-seven, a bald crown and bushy side whiskers, a loud checked vest (a few bold crossing lines) with a watch chain across it. A wide smile that has been on for twenty-two years.
+vanishing/avatars/brill-graphic.png — Sergeant Brill · accent #8FA5B8 on his cape — A compact, weathered police sergeant of forty-five, short hair flattened by the helmet under his arm, a buttoned tunic and a short cape with a chain clasp, a notebook held up at the bottom of the frame.
+vanishing/avatars/harriet-graphic.png — Harriet Stagg · accent #8E9B7E on her cardigan — A spare, upright woman of thirty-four, hair pinned flat with a center parting, a pencil behind one ear, a man’s cardigan open over a plain blouse, a small watch pinned to it. She is listening for something.
+vanishing/avatars/marguerite-graphic.png — Marguerite · accent #D9C3E2 on her spangled bodice — A slight young woman of twenty-two, dark hair (solid ink) in a low knot with one curl loose at the temple, a plain shawl slipping off a spangled bodice (a few dots). Large, careful eyes.
+vanishing/avatars/ignatius-graphic.png — Ignatius Cole · accent #C7A98B on his apron — A lean, stooping man of sixty-one, cropped hair, round spectacles pushed up on his forehead, a stub of chalk behind his right ear, a collarless shirt under a long bibbed apron.
+vanishing/avatars/plum-graphic.png — Gideon Plum · accent #B8C9BF on his vest — A small, round man of seventy in a flat cap (solid ink), bushy side whiskers, a buttoned vest, a pencil on a string round his neck, the two ears and closed eyes of a big sleeping cat at the bottom of the frame.
 
 == Shared
 shared/avatars/stranger-graphic.png — Somebody you haven’t met yet · no accent — A head-and-shoulders figure in a coat with the collar turned up, the face left blank (no eyes, nose, or mouth), drawn in the same line as everyone else.

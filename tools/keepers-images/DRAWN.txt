@@ -2,3 +2,4 @@
 longquiet/cover 18556
 meridian/cover 10006
 nutshell/cover 19692
+vanishing/cover 9160

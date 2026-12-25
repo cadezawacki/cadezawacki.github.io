@@ -170,6 +170,7 @@
     // ------------------------------------------------------------------ what can be tapped in it
     function hotsOf(v, by) {
       var out = [];
+      if (v.ended) return out;   // the story is told: the picture is only to look at
       var can = function (id) { return !!by[id] || (v.features || []).indexOf(id) >= 0; };
       if (st.scene) {
         Sc.hots(st.scene, sceneCtx(by)).forEach(function (q) { if (can(q.id)) out.push({ id: q.id, x: q.x / 3.6, y: q.y / 2, w: q.w / 3.6, h: q.h / 2, small: q.small }); });
@@ -224,6 +225,7 @@
       return ids.concat(withYou).sort(function (a, b) { return at[a][1] - at[b][1]; }).map(function (n) {
         var q = at[n], cut = q[2] ? Math.max(0, (q[1] + 2 - q[2]) / 96 * 100) : 0, mate = !S.npcs[n], nm = mate ? v.partner.name : S.npcs[n].name;
         var r = !mate && env.ask ? env.ask('by', n) : null, news = !mate && v.talking !== n ? env.fresh(n) : 0;
+        if (v.ended) return '<span class="kp-sv-fig" style="left:' + ((q[0] - 15) / 3.6).toFixed(2) + '%;top:' + ((q[1] - 94) / 2).toFixed(2) + '%;width:' + (30 / 3.6).toFixed(2) + '%;height:48%"><svg viewBox="-4 -10 48 96" aria-hidden="true"' + (cut ? ' style="clip-path:inset(0 0 ' + cut.toFixed(1) + '% 0)"' : '') + '>' + Sc.figure(Sc.person(env.set, n)) + '</svg></span>';
         return '<button type="button" class="kp-sv-fig' + (v.talking === n ? ' is-on' : '') + (mate ? ' is-mate' : '') + '" ' + (mate ? 'data-mate="1"' : 'data-npc="' + esc(n) + '"') + ' aria-label="' + esc(mate ? nm : 'Talk to ' + nm) + '" style="left:' + ((q[0] - 15) / 3.6).toFixed(2) + '%;top:' + ((q[1] - 94) / 2).toFixed(2) + '%;width:' + (30 / 3.6).toFixed(2) + '%;height:48%">' +
           '<svg viewBox="-4 -10 48 96" aria-hidden="true"' + (cut ? ' style="clip-path:inset(0 0 ' + cut.toFixed(1) + '% 0)"' : '') + '>' + Sc.figure(Sc.person(env.set, n)) + '</svg>' + (news ? '<i class="kp-sv-new"></i>' : '') + '<span class="kp-sv-hl">' + esc(capital(nm)) + '</span></button>' +
           (r ? '<button type="button" class="kp-sv-q" data-ask="' + esc(r.id) + '" aria-label="A puzzle from ' + esc(nm) + '" style="left:' + ((q[0] + 9) / 3.6).toFixed(2) + '%;top:' + ((q[1] - 88) / 2).toFixed(2) + '%">?</button>' : '');
@@ -233,6 +235,7 @@
     // ------------------------------------------------------------------ the row at its foot
     function rows(v, a) {
       var html = '', by = a ? a.by : {}, drawn = st.scene;
+      if (v.ended) { $('.kp-sv-more').hidden = true; st.sig.row = html; row.innerHTML = html; return; }
       var people = v.npcs.filter(function (n) { return S.npcs[n]; });
       // whoever you are talking with is first, and large; in a drawn room the others stand in it
       if (v.talking && people.indexOf(v.talking) >= 0) people = [v.talking].concat(people.filter(function (n) { return n !== v.talking; }));
@@ -279,7 +282,7 @@
 
     // ------------------------------------------------------------------ the ways out
     function wayHtml(x) {
-      var rm = S.rooms && S.rooms[x.to], nm = !x.known ? SAY[x.dir] : !env.wide() && x.name.length > 14 && rm && rm.short ? rm.short : x.name;
+      var rm = S.rooms && S.rooms[x.to], nm = capital(!x.known ? SAY[x.dir] : !env.wide() && x.name.length > 14 && rm && rm.short ? rm.short : x.name);
       return '<button type="button" class="kp-sv-way' + (x.open ? '' : ' is-shut') + (x.known ? '' : ' is-unknown') + '" data-dir="' + esc(x.dir) + '" aria-label="' + esc(SAY[x.dir] + ': ' + (x.known ? x.name : 'somewhere new') + (x.open ? '' : ', no way through yet')) + '" title="' + esc(SAY[x.dir] + (x.known ? ' · ' + x.name : '')) + '">' + arrow(x.dir) + '<span>' + esc(nm) + '</span></button>';
     }
     function ways(v) {
@@ -288,11 +291,12 @@
       if (st.scene) { own = {}; var sw = st.scene.ways || {}; Object.keys(EDGE).forEach(function (d) { var q = sw[d] || EDGE[d]; own[d] = [q[0] / 3.6, q[1] / 2]; }); }
       else own = (env.spots && (env.spots(env.set, v.room) || [])[1]) || {};
       var order = ['nw', 'w', 'sw', 'u', 'n', 'in', 'ne', 'e', 'se', 'out', 'd', 's'];
-      v.exits.slice().sort(function (a, b) { return order.indexOf(a.dir) - order.indexOf(b.dir); }).forEach(function (x) {
+      var exits = v.ended ? [] : v.exits;
+      exits.slice().sort(function (a, b) { return order.indexOf(a.dir) - order.indexOf(b.dir); }).forEach(function (x) {
         if (own[x.dir]) loose.push([x, own[x.dir]]); else g[SIDE[x.dir] || 'top'].push(x);
       });
-      var sig = JSON.stringify([v.exits, loose.map(function (l) { return l[1]; }), env.wide()]);
-      st.exits = v.exits;
+      var sig = JSON.stringify([exits, loose.map(function (l) { return l[1]; }), env.wide()]);
+      st.exits = exits;
       if (sig === st.sig.ways) return;
       st.sig.ways = sig;
       Object.keys(side).forEach(function (k) { side[k].innerHTML = g[k].map(wayHtml).join(''); });
@@ -341,7 +345,8 @@
       if (st.aim && st.aim.id && !(by[st.aim.id] || bag.indexOf(st.aim.id) >= 0)) st.aim = null;
       if (st.aim && st.aim.npc && v.npcs.indexOf(st.aim.npc) < 0) st.aim = null;
       if (st.focus && !(by[st.focus] || bag.indexOf(st.focus) >= 0 || (v.features || []).indexOf(st.focus) >= 0)) st.focus = null;
-      if (st.aim) {
+      if (v.ended) mode = 'told';
+      else if (st.aim) {
         mode = 'aim';
         var m = aims(v, by);
         html = '<div class="kp-dk-aim"><span class="kp-dk-say">' + esc(m.title) + '</span><div class="kp-dk-ts">' + (m.list.length ? m.list.map(tile).join('') : '<span class="kp-muted">' + esc(m.none) + '</span>') + '</div></div>' + x('Never mind');
@@ -358,10 +363,10 @@
           (bag.length ? '<button type="button" class="kp-dk-a" data-dk="show">Show something…</button><button type="button" class="kp-dk-a" data-dk="give">Give…</button>' : '') +
           '<button type="button" class="kp-dk-a" data-dk="bye">Goodbye</button></div></div>';
       } else {
-        var open = v.goals.filter(function (g) { return !g.done; }), g = open[open.length - 1], ot = !g && !v.ended && env.other ? env.other() : null;
+        var open = v.goals.filter(function (g) { return !g.done; }), g = open[open.length - 1], ot = !g && env.other ? env.other() : null;
         // nothing left for this one of the two to do: what the other is after, and a tap makes you them
-        html = ot ? '<button type="button" class="kp-dk-goal is-mate" data-dk="mate">' + env.mateFace(24) + '<span><b>' + esc(ot.name) + '</b> ' + env.rich(ot.text) + '</span></button><button type="button" class="kp-dk-hint" data-dk="hint">' + env.icon('hint', 15) + '<span>Hint</span></button>' : '<button type="button" class="kp-dk-goal" data-dk="notes" title="What you’re after">' + env.icon('flag', 14) + '<span>' + (g ? env.rich(g.text) : esc(v.ended ? 'The story is told.' : 'Look around.')) + '</span>' + (open.length > 1 ? '<i>+' + (open.length - 1) + '</i>' : '') + '</button>' +
-          (v.ended ? '' : '<button type="button" class="kp-dk-hint" data-dk="hint">' + env.icon('hint', 15) + '<span>Hint</span></button>');
+        html = ot ? '<button type="button" class="kp-dk-goal is-mate" data-dk="mate">' + env.mateFace(24) + '<span><b>' + esc(ot.name) + '</b> ' + env.rich(ot.text) + '</span></button><button type="button" class="kp-dk-hint" data-dk="hint">' + env.icon('hint', 15) + '<span>Hint</span></button>' : '<button type="button" class="kp-dk-goal" data-dk="notes" title="What you’re after">' + env.icon('flag', 14) + '<span>' + (g ? env.rich(g.text) : 'Look around.') + '</span>' + (open.length > 1 ? '<i>+' + (open.length - 1) + '</i>' : '') + '</button>' +
+          '<button type="button" class="kp-dk-hint" data-dk="hint">' + env.icon('hint', 15) + '<span>Hint</span></button>';
       }
       if (html === st.sig.dock) return;
       st.sig.dock = html;
@@ -402,6 +407,8 @@
       if (st.room !== v.room) { if (st.room != null) { st.aim = null; if (env.bag().indexOf(st.focus) < 0) st.focus = null; } }
       if (v.talking && v.talking !== st.talk) { st.focus = null; st.aim = null; }
       st.talk = v.talking;
+      if (v.ended) st.focus = st.aim = null;
+      host.classList.toggle('is-told', !!v.ended);
       if (!off()) {
         picture(v, by); st.room = v.room;
         hots(v, by); rows(v, a); ways(v); sky(v);

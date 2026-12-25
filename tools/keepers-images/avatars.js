@@ -127,6 +127,16 @@ var PEOPLE = [
     everett: ['#A9D3A0', 'the eyeshade on his forehead', 'A thin, stooping man of forty-four, sandy hair going back at the temples, a banker’s eyeshade pushed up on his forehead, a collar and tie under a suit cut for somebody wider.'],
     philippa: ['#C3DAF2', 'the neck of her nightgown', 'A small, quick woman of thirty-eight, dark curls (solid ink) coming down out of their pins on one side, a man’s cardigan over a round-necked nightgown. On the point of laughing or crying.'],
     jude: ['#ECC879', 'the stopwatch at his chest', 'A slim young man of twenty-four, very straight, close-cropped tight curls (solid ink), round spectacles, a white collar under a knitted vest, a stopwatch hanging on a cord. Polite, unreadable.']
+  }],
+  ['vanishing', {
+    dot: ['#E8B4B8', 'her pillbox cap', 'A thin girl of fourteen, hair scraped straight back, a round pillbox cap on a chin strap, a tunic with two rows of buttons that was made for somebody bigger, the strap of a program tray round her neck. Nothing gets past her.'],
+    cosmo: ['#C9A227', 'the marigold in his buttonhole', 'A heavy, handsome man of forty-four, oiled hair (solid ink) with a pale streak at the temple, a waxed mustache with turned-up points, a dinner jacket and a bow tie, a marigold in his buttonhole. A smile he can’t put down.'],
+    barnaby: ['#9FB0C4', 'his checked vest', 'A broad, heavy man of fifty-seven, a bald crown and bushy side whiskers, a loud checked vest (a few bold crossing lines) with a watch chain across it. A wide smile that has been on for twenty-two years.'],
+    brill: ['#8FA5B8', 'his cape', 'A compact, weathered police sergeant of forty-five, short hair flattened by the helmet under his arm, a buttoned tunic and a short cape with a chain clasp, a notebook held up at the bottom of the frame.'],
+    harriet: ['#8E9B7E', 'her cardigan', 'A spare, upright woman of thirty-four, hair pinned flat with a center parting, a pencil behind one ear, a man’s cardigan open over a plain blouse, a small watch pinned to it. She is listening for something.'],
+    marguerite: ['#D9C3E2', 'her spangled bodice', 'A slight young woman of twenty-two, dark hair (solid ink) in a low knot with one curl loose at the temple, a plain shawl slipping off a spangled bodice (a few dots). Large, careful eyes.'],
+    ignatius: ['#C7A98B', 'his apron', 'A lean, stooping man of sixty-one, cropped hair, round spectacles pushed up on his forehead, a stub of chalk behind his right ear, a collarless shirt under a long bibbed apron.'],
+    plum: ['#B8C9BF', 'his vest', 'A small, round man of seventy in a flat cap (solid ink), bushy side whiskers, a buttoned vest, a pencil on a string round his neck, the two ears and closed eyes of a big sleeping cat at the bottom of the frame.']
   }]
 ];
 
