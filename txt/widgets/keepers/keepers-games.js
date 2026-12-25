@@ -880,13 +880,23 @@
       var box = svg.querySelector('.kpm-film-pic'), marks = svg.querySelector('.kpm-film-marks');
       var bar = ctx.body.appendChild(h('div', 'kpm-film-bar'));
       var playB = ctx.btn(K.ICONS.play, function () { if (playT) stop(); else play(); }, 'kpm-btn-i', bar); playB.setAttribute('aria-label', 'Run it');
-      var prevB = ctx.btn(K.ICONS.left, function () { stop(); go(cur - 1); }, 'kpm-btn-i', bar); prevB.setAttribute('aria-label', 'One frame back');
-      var inp = bar.appendChild(h('input', 'kpm-range')); inp.type = 'range'; inp.min = 0; inp.max = n - 1; inp.step = 1; inp.value = 0; inp.setAttribute('aria-label', 'Frame');
-      var nextB = ctx.btn(K.ICONS.right, function () { stop(); go(cur + 1); }, 'kpm-btn-i', bar); nextB.setAttribute('aria-label', 'One frame on');
-      var lab = bar.appendChild(h('span', 'kpm-film-n'));
+      var name = function (i) { return (spec.labels && spec.labels[i]) || (i + 1) + ' / ' + n; }, inp = null, lab = null, pair = [];
+      // two pictures to compare: one button each; more: a slider, with what the frame is called
+      if (n === 2) {
+        var seg = bar.appendChild(h('div', 'kpm-seg kpm-film-pair'));
+        pair = [0, 1].map(function (i) { return ctx.btn(esc(name(i)), function () { if (ctx.locked) return; stop(); go(i); ctx.sfx('page'); }, '', seg); });
+      } else {
+        var prevB = ctx.btn(K.ICONS.left, function () { stop(); go(cur - 1); }, 'kpm-btn-i', bar); prevB.setAttribute('aria-label', 'One frame back');
+        inp = bar.appendChild(h('input', 'kpm-range')); inp.type = 'range'; inp.min = 0; inp.max = n - 1; inp.step = 1; inp.value = 0; inp.setAttribute('aria-label', 'Frame');
+        var nextB = ctx.btn(K.ICONS.right, function () { stop(); go(cur + 1); }, 'kpm-btn-i', bar); nextB.setAttribute('aria-label', 'One frame on');
+        // (a long caption has a line of its own, over the slider)
+        lab = arr(spec.labels).some(function (x) { return String(x).length > 8; }) ? ctx.body.insertBefore(h('div', 'kpm-film-n is-line'), bar) : bar.appendChild(h('span', 'kpm-film-n'));
+      }
       var list = ctx.body.appendChild(h('ul', 'kpm-lens-list')); list.hidden = true;
       function draw() {
-        box.innerHTML = pic(cur) || ''; inp.value = cur; lab.textContent = (spec.labels && spec.labels[cur]) || (cur + 1) + ' / ' + n; inp.setAttribute('aria-valuetext', lab.textContent);
+        box.innerHTML = pic(cur) || '';
+        if (inp) { inp.value = cur; lab.textContent = name(cur); inp.setAttribute('aria-valuetext', name(cur)); }
+        pair.forEach(function (b, i) { b.setAttribute('aria-pressed', i === cur); });
         marks.innerHTML = spots.map(function (s, k) { return got[k] && s.x != null && cur >= s.from && cur <= (s.to == null ? s.from : s.to) ? '<circle cx="' + s.x + '" cy="' + s.y + '" r="' + (s.r || 16) + '"/>' : ''; }).join('');
         var gs = spots.filter(function (s, k) { return got[k]; }); list.hidden = !gs.length;
         list.innerHTML = gs.map(function (s) { return '<li><b>' + esc(s.label || '') + '</b>' + (s.say ? ' ' + esc(s.say) : '') + '</li>'; }).join('');
@@ -904,7 +914,7 @@
         else ctx.status(num(left) + ' more to find.', 'pos');
       }
       ctx.on(svg, 'click', function (e) { var p = at(svg, e); mark(p[0], p[1]); });
-      ctx.on(inp, 'input', function () { if (ctx.locked) return; stop(); go(+inp.value); ctx.sfx('page'); });
+      if (inp) ctx.on(inp, 'input', function () { if (ctx.locked) return; stop(); go(+inp.value); ctx.sfx('page'); });
       if (spots.some(function (s) { return s.x == null; })) ctx.btn(spec.markText || 'It’s this frame', function () { mark(null, null); }, 'kpm-btn-p', ctx.footR);
       draw();
       ctx.status(spec.startText || 'Run it, stop it, and tap what is wrong.');

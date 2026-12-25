@@ -198,6 +198,9 @@
 .kpm .kpm-film-bar { width: 100%; max-width: 440px; display: flex; align-items: center; gap: 6px; }
 .kpm .kpm-film-bar .kpm-btn.is-on { background: var(--kpm-accent-tint); border-color: var(--kpm-accent); }
 .kpm .kpm-film-n { min-width: 48px; text-align: right; font-size: 12.5px; font-weight: 600; color: var(--kpm-ink); white-space: nowrap; }
+.kpm .kpm-film-n.is-line { text-align: center; white-space: normal; }
+.kpm .kpm-film-pair { flex: 1; min-width: 0; }
+.kpm .kpm-film-pair .kpm-btn { flex: 1 1 0; min-width: 0; padding: 4px 8px; white-space: normal; line-height: 1.25; }
 
 /* ---------- overlay ---------- */
 .kpm .kpm-over { max-width: 440px; border-radius: 12px; overflow: hidden; border: 1px solid var(--kpm-line-strong); background: var(--kpm-surface-2); }
