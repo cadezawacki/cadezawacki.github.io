@@ -570,7 +570,8 @@
   }
   // the recorded sounds of things done (sfx/<name>.mp3, tools/keepers-sfx), each with the built-in
   // sound to play in its place where the file can't be had
-  var SFX_REC = { flip: 'page', unfold: 'paper', cloth: 'paper', bite: 'paper', sip: 'water', unwrap: 'paper', match: 'whoosh', blow: 'hush', switch: 'click', weight: 'coin', balance: 'creak', rope: 'slide', cap: 'click', tin: 'cork', pluck: 'string', untangle: 'string', flag: 'whoosh', spin: 'whoosh', wipe: 'hush', telescope: 'slide', police: 'ping', bark: 'drop', growl: 'hush', steam: 'hush', train: 'chime', foghorn: 'hush', deskbell: 'bell', laugh: 'chat', winding: 'tick' };
+  var SFX_REC = { flip: 'page', unfold: 'paper', cloth: 'paper', bite: 'paper', sip: 'water', unwrap: 'paper', match: 'whoosh', blow: 'hush', switch: 'click', weight: 'coin', balance: 'creak', rope: 'slide', cap: 'click', tin: 'cork', pluck: 'string', untangle: 'string', flag: 'whoosh', spin: 'whoosh', wipe: 'hush', telescope: 'slide', police: 'ping', bark: 'drop', growl: 'hush', steam: 'hush', train: 'chime', foghorn: 'hush', deskbell: 'bell', laugh: 'chat', winding: 'tick',
+    purr: 'hush', drawer: 'slide', folder: 'paper', buttons: 'coin', globe: 'glass', applause: 'hush', crowd: 'hush', gasp: 'hush', curtain: 'whoosh', trapdoor: 'door', drumroll: 'tick', dove: 'whoosh', gaslight: 'whoosh', rewind: 'clock', elevator: 'gate', plug: 'click', fizz: 'cork', flashbulb: 'click', thimble: 'drop', typewriter: 'tick', airlock: 'gate', console: 'ping' };
   // The words that say a sound is happening: a sound the story makes with a line (sfx:whistle) is
   // heard where that line says it, not before the line is begun ("…and Tolley fumbles for his
   // whistle" — then the whistle). A sound with none of its words in the line is heard at once.
@@ -584,7 +585,10 @@
     clock: /\bclock|\bstrik|\bchim|\btick/i, tick: /\btick/i, unlock: /\bunlock|\block|\bclick|\bkey\b/i, lock: /\block|\bclick/i,
     key: /\bkey\b|\block/i, click: /\bclick/i, slide: /\bslid|\bdrawer|\bpanel/i, dial: /\bdial/i, stamp: /\bstamp/i,
     whoosh: /\bwhoosh|\brush|\bgust/i, hush: /\bhush|\bwhisper/i, bark: /\bbark|\byap|\bwoof/i, growl: /\bgrowl|\bsnarl/i,
-    crowd: /\bcrowd|\bcheer|\bapplau/i, laugh: /\blaugh/i, deskbell: /\bting\b|\bbell/i, winding: /\bwind|\bwound|\bturns?\b|\bclick/i
+    crowd: /\bcrowd|audience|\bhouse|murmur|\bcheer|\bapplau/i, laugh: /\blaugh/i, deskbell: /\bting\b|\bbell/i, winding: /\bwind|\bwound|\bturns?\b|\bclick/i,
+    purr: /purr/i, drawer: /drawer/i, folder: /folder|\bfile/i, buttons: /button/i, applause: /applau|\bclap|\bcheer/i, gasp: /\bgasp|breath/i, curtain: /curtain/i, trapdoor: /\btrap/i, drumroll: /\bdrum/i, dove: /\bdove|\bwing|flutter|\bflap/i,
+    gaslight: /\bgas|\blamp|\blight|\bflame/i, rewind: /backward|unwind|rewind|\bagain\b|\bclock/i, elevator: /elevator|\bcage|\bgate/i, plug: /\bplug|\bjack|\bcord|\bline/i, fizz: /champagne|\bcork|\bfizz|\bpour/i,
+    flashbulb: /\bflash|camera|shutter|\bbulb/i, thimble: /\bset|\bput|\btap|tiny|\blittle/i, typewriter: /typewriter|\btyp(?:es|ed|ing)\b|\bkeys/i, airlock: /\bhiss|\bdoor|\block|\bseal/i, console: /\btone|\bnote|\bchirp|\bbeep|\bchime/i
   };
   function sfx(name, o) {
     var a = audio(); if (!a || !unlocked) return;

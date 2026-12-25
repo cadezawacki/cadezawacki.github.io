@@ -100,7 +100,7 @@
       var a = b.getAttribute('data-a'), id = b.getAttribute('data-k');
       if (a === 'lobby') { stop(K); K.openLobby(); }
       else if (a === 'close') { stop(K); K.closeAll(); }
-      else if (a === 'jar') { K.sfx('balance'); K.vibrate(15); b.classList.remove('is-shake'); void b.offsetWidth; b.classList.add('is-shake'); }
+      else if (a === 'jar') { K.sfx('buttons'); K.vibrate(15); b.classList.remove('is-shake'); void b.offsetWidth; b.classList.add('is-shake'); }
       else if (a === 'treat') treat(K, b, n);
       else if (a === 'keep') { if (bag.kept(id)) card(K, id); else K.openStory(id); }
       else if (a === 'letter') letter(K);
@@ -113,7 +113,7 @@
       inp.addEventListener('input', function () {
         var v = draw(); K.sfx('tick');
         if (v.length < 12) return;
-        if (right(v)) { inp.disabled = true; box.classList.add('is-ok'); K.sfx('unlock'); K.vibrate(40); bag.seen('drawer', true); bag.earn('cabinet:drawer', 100); setTimeout(function () { screen(K); letter(K); }, 900); }
+        if (right(v)) { inp.disabled = true; box.classList.add('is-ok'); K.sfx('unlock'); setTimeout(function () { K.sfx('drawer'); }, 260); K.vibrate(40); bag.seen('drawer', true); bag.earn('cabinet:drawer', 100); setTimeout(function () { screen(K); letter(K); }, 900); }
         else { K.sfx('fail'); box.classList.remove('is-no'); void box.offsetWidth; box.classList.add('is-no'); }
       });
       inp.addEventListener('focus', draw); inp.addEventListener('blur', draw);
@@ -126,7 +126,7 @@
     if (id === 'box') {
       tune = on.box ? tune : (tune + 1) % TUNES.length; on.box = !on.box;
       if (on.box) { K.sfx('dial'); K.music(TUNES[tune][0], null); K.toast('♪ ' + TUNES[tune][1], 'info'); } else K.music('title', null);
-    } else { on[id] = !on[id]; K.sfx(id === 'lamp' ? 'click' : id === 'cat' ? 'purr' : 'glass'); }
+    } else { on[id] = !on[id]; K.sfx(id === 'lamp' ? 'click' : id === 'cat' ? 'purr' : 'globe'); }
     if (id === 'lamp') b.closest('.kp-cab').classList.toggle('is-lit', on.lamp);
     old.outerHTML = treatPic(id, on[id]);
     if (id === 'cat' && on.cat) setTimeout(function () { on.cat = false; var s = b.isConnected && b.querySelector('svg'); if (s) s.outerHTML = treatPic('cat', false); }, 5000);

@@ -211,7 +211,7 @@
       else if (a === 'close') K.closeAll();
       else if (a === 'cabinet') K.openCabinet();
       else if (a === 'date') { K.sfx('page'); screen(K, b.getAttribute('data-d')); }
-      else if (a === 'case') open(K, cases[+b.getAttribute('data-i')]);
+      else if (a === 'case') { K.sfx('folder'); open(K, cases[+b.getAttribute('data-i')]); }
     };
     return cases;
   }
