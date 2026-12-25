@@ -2722,7 +2722,7 @@
       if (!SG || !box) return null;
       return SG.mount(box, {
         story: story, set: SET, me: pl, them: them, section: $('.kp-story'), Scene: window.__KeepersScene || null, I: I,
-        spots: SP ? function (set, room) { return SP.get(set, room); } : null,
+        spots: SP ? function (set, room, picture) { return SP.get(set, room, picture); } : null,
         esc: esc, icon: icon, rich: function (t) { return rich(t); }, goal: goalHtml, wide: function () { return st.wide; }, side: function () { return st.side; },
         pref: function (k) { return prefs()[k]; }, setPref: setPref, sfx: function (n) { sfx(n); },
         relayout: function () { el.classList.toggle('has-stage', !!stage && stage.shown()); if (!st.free) follow(true); },

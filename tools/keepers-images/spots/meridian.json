@@ -1,0 +1,874 @@
+{
+ "lobby": {
+  "things": {
+   "photos": [
+    16,
+    19,
+    23,
+    17
+   ],
+   "photo1910": [
+    16.2,
+    27,
+    4,
+    6
+   ],
+   "lobbyclock": [
+    31.5,
+    36,
+    6.5,
+    37
+   ],
+   "frontdoors": [
+    40,
+    21,
+    18,
+    51
+   ],
+   "keyrack": [
+    60.5,
+    38.5,
+    14.5,
+    11.5
+   ],
+   "bellboard": [
+    60.5,
+    50.2,
+    14.5,
+    5
+   ],
+   "telephone": [
+    61.5,
+    54.5,
+    6,
+    5.5
+   ],
+   "switchboard": [
+    85,
+    41.5,
+    7,
+    13
+   ],
+   "desk": [
+    58,
+    58.5,
+    35,
+    17
+   ],
+   "lostbox": [
+    84.5,
+    54.5,
+    8,
+    5.5
+   ],
+   "stool": [
+    77.5,
+    63,
+    8,
+    16
+   ],
+   "w_lobby_chandelier": [
+    50,
+    0,
+    23,
+    27
+   ],
+   "w_lobby_compassrose": [
+    37,
+    77,
+    25,
+    15
+   ],
+   "w_lobby_stairs": [
+    88,
+    28,
+    12,
+    54
+   ],
+   "w_lobby_gate": [
+    17.5,
+    36,
+    12.5,
+    36
+   ],
+   "w_lobby_palm": [
+    0,
+    37,
+    16,
+    61
+   ]
+  },
+  "ways": {
+   "n": [
+    23.5,
+    54
+   ],
+   "in": [
+    80.5,
+    49
+   ],
+   "e": [
+    96,
+    90
+   ],
+   "w": [
+    8,
+    33
+   ],
+   "s": [
+    49,
+    50
+   ],
+   "u": [
+    95,
+    58
+   ]
+  }
+ },
+ "elevator": {
+  "things": {
+   "logbook": [
+    58,
+    55.5,
+    25,
+    17.5
+   ],
+   "lever": [
+    81,
+    34,
+    8,
+    16
+   ],
+   "keyhook": [
+    84.5,
+    19.5,
+    5,
+    7
+   ],
+   "bench": [
+    0,
+    59,
+    26,
+    40
+   ],
+   "w_elevator_mirrors": [
+    14,
+    15,
+    66,
+    40
+   ],
+   "w_elevator_gate": [
+    91,
+    3,
+    9,
+    96
+   ]
+  },
+  "ways": {
+   "s": [
+    95,
+    46
+   ],
+   "u": [
+    48.5,
+    9
+   ]
+  }
+ },
+ "office": {
+  "things": {
+   "julius": [
+    36,
+    1,
+    28,
+    46
+   ],
+   "lettertray": [
+    20.5,
+    53.5,
+    10,
+    6
+   ],
+   "drawer": [
+    67,
+    60.5,
+    20,
+    6
+   ],
+   "w_office_leoniesdesk": [
+    0,
+    56,
+    34,
+    39
+   ],
+   "w_office_desklamp": [
+    7,
+    38.5,
+    10.5,
+    20.5
+   ],
+   "w_office_door": [
+    84,
+    14,
+    16,
+    72
+   ]
+  },
+  "ways": {
+   "out": [
+    92,
+    45
+   ]
+  }
+ },
+ "lounge": {
+  "things": {
+   "mutoscope": [
+    75,
+    22,
+    13,
+    48
+   ],
+   "fireplace": [
+    35,
+    31,
+    29,
+    35.5
+   ],
+   "lislechair": [
+    19,
+    40,
+    19.5,
+    34
+   ],
+   "armchair": [
+    61.5,
+    43,
+    16,
+    28.5
+   ],
+   "w_lounge_readinglamp": [
+    16,
+    21,
+    11.5,
+    52
+   ]
+  },
+  "ways": {
+   "w": [
+    4,
+    40
+   ],
+   "e": [
+    96,
+    40
+   ]
+  }
+ },
+ "bar": {
+  "things": {
+   "carafe": [
+    52.5,
+    39.5,
+    14,
+    14
+   ],
+   "barmirror": [
+    22,
+    1,
+    67,
+    45
+   ],
+   "barstool": [
+    69,
+    66,
+    27,
+    34
+   ],
+   "w_bar_glasses": [
+    38.5,
+    34.5,
+    24,
+    6
+   ],
+   "w_bar_barlamp": [
+    79,
+    24,
+    12,
+    30
+   ]
+  },
+  "ways": {
+   "w": [
+    4,
+    34
+   ]
+  }
+ },
+ "ballroom": {
+  "things": {
+   "piano": [
+    45.5,
+    40.5,
+    9,
+    10
+   ],
+   "pedal": [
+    48,
+    50.5,
+    4,
+    5
+   ],
+   "chairs": [
+    52.5,
+    60,
+    47.5,
+    28
+   ],
+   "w_ballroom_stage": [
+    32,
+    17,
+    34,
+    40
+   ],
+   "w_ballroom_curtain": [
+    34,
+    22,
+    31,
+    9
+   ]
+  },
+  "ways": {
+   "n": [
+    27,
+    46
+   ],
+   "se": [
+    94,
+    42
+   ],
+   "e": [
+    96,
+    92
+   ]
+  }
+ },
+ "pantry": {
+  "things": {
+   "silver": [
+    25.5,
+    18.5,
+    50,
+    57
+   ],
+   "caddy": [
+    87,
+    16,
+    5.5,
+    10
+   ],
+   "w_pantry_icechest": [
+    2,
+    56,
+    25,
+    43
+   ],
+   "w_pantry_pantrylamp": [
+    43,
+    2,
+    13.5,
+    20
+   ]
+  },
+  "ways": {}
+ },
+ "terrace": {
+  "things": {
+   "dial": [
+    21.5,
+    19.5,
+    14,
+    21.5
+   ],
+   "telescope": [
+    70,
+    61,
+    12.5,
+    30
+   ],
+   "balustrade": [
+    52,
+    70,
+    48,
+    30
+   ],
+   "w_terrace_outerdoors": [
+    24,
+    61,
+    13,
+    16.5
+   ],
+   "w_terrace_frontsteps": [
+    23,
+    77.5,
+    15,
+    5
+   ]
+  },
+  "ways": {
+   "n": [
+    30,
+    70
+   ],
+   "nw": [
+    9,
+    60
+   ]
+  }
+ },
+ "corridor": {
+  "things": {
+   "closet": [
+    48,
+    33,
+    9.5,
+    43
+   ],
+   "door12": [
+    82.5,
+    32.5,
+    11.5,
+    44
+   ],
+   "leoniedoor": [
+    35,
+    32.5,
+    12,
+    44
+   ],
+   "room14": [
+    70,
+    32.5,
+    11.5,
+    44
+   ],
+   "rope": [
+    58,
+    53,
+    10,
+    9.5
+   ],
+   "w_corridor_walllamps": [
+    14,
+    20.5,
+    6,
+    11
+   ],
+   "w_corridor_mainstairs": [
+    89.5,
+    49,
+    10.5,
+    42
+   ],
+   "w_corridor_gate": [
+    23.5,
+    30.5,
+    11.5,
+    45.5
+   ],
+   "w_corridor_window": [
+    0,
+    11,
+    8,
+    53
+   ]
+  },
+  "ways": {
+   "w": [
+    18,
+    54
+   ],
+   "in": [
+    29,
+    54
+   ],
+   "e": [
+    88,
+    54
+   ],
+   "u": [
+    63,
+    44
+   ],
+   "d": [
+    95,
+    68
+   ]
+  }
+ },
+ "surgery": {
+  "things": {
+   "diploma": [
+    68,
+    52.5,
+    12.5,
+    15.5
+   ],
+   "files": [
+    38,
+    22,
+    26,
+    58
+   ],
+   "medicine": [
+    9.5,
+    18.5,
+    16.5,
+    48
+   ],
+   "skeleton": [
+    29,
+    18.5,
+    8.5,
+    65
+   ],
+   "w_surgery_couch": [
+    0,
+    54,
+    27,
+    45
+   ],
+   "w_surgery_window": [
+    65,
+    8.5,
+    18.5,
+    43
+   ]
+  },
+  "ways": {
+   "e": [
+    93,
+    46
+   ]
+  }
+ },
+ "room12": {
+  "things": {
+   "canestand": [
+    8.5,
+    39,
+    7,
+    48
+   ],
+   "trunk": [
+    14.5,
+    59.5,
+    14.5,
+    24
+   ],
+   "kettle": [
+    84.5,
+    39.5,
+    4.5,
+    8
+   ],
+   "bed": [
+    38,
+    28,
+    41,
+    47
+   ],
+   "sheetchair": [
+    79.5,
+    42,
+    20.5,
+    39
+   ],
+   "w_room12_bedlamp": [
+    78.5,
+    27,
+    9,
+    20
+   ],
+   "w_room12_wornchair": [
+    21,
+    45,
+    18.5,
+    31
+   ],
+   "w_room12_carpetlilac": [
+    25,
+    75,
+    60,
+    24
+   ],
+   "w_room12_window": [
+    23,
+    3,
+    29,
+    45
+   ]
+  },
+  "ways": {
+   "w": [
+    4,
+    46
+   ]
+  }
+ },
+ "works": {
+  "things": {
+   "clockcase": [
+    54.5,
+    19,
+    12,
+    46
+   ],
+   "cabinet": [
+    0,
+    14,
+    18,
+    47
+   ],
+   "toolboard": [
+    17.5,
+    22,
+    10.5,
+    35.5
+   ],
+   "lamp": [
+    67,
+    44.5,
+    7,
+    14.5
+   ],
+   "dialback": [
+    64.5,
+    0,
+    29.5,
+    55
+   ],
+   "wheel": [
+    29.5,
+    11,
+    26,
+    55
+   ],
+   "crate": [
+    50,
+    62,
+    10,
+    15
+   ],
+   "w_works_stairhead": [
+    0,
+    61,
+    26,
+    39
+   ],
+   "w_works_glassdoor": [
+    92.5,
+    20,
+    7.5,
+    66
+   ]
+  },
+  "ways": {
+   "d": [
+    9,
+    82
+   ],
+   "out": [
+    96,
+    40
+   ]
+  }
+ },
+ "gallery": {
+  "things": {
+   "rail": [
+    0,
+    71,
+    100,
+    28
+   ],
+   "lights": [
+    77,
+    64.5,
+    23,
+    17
+   ],
+   "w_gallery_glassdoor": [
+    15.5,
+    47.5,
+    12.5,
+    45
+   ],
+   "w_gallery_grating": [
+    12,
+    88,
+    70,
+    11
+   ]
+  },
+  "ways": {
+   "in": [
+    21.5,
+    64
+   ]
+  }
+ },
+ "elevator-ring": {
+  "like": "elevator",
+  "things": {
+   "keyhook": [
+    83.8,
+    20.5,
+    6,
+    13.5
+   ]
+  }
+ },
+ "office-contract": {
+  "like": "office",
+  "things": {
+   "contract": [
+    13.5,
+    57,
+    9,
+    5.5
+   ]
+  }
+ },
+ "office-drawer": {
+  "like": "office",
+  "things": {
+   "drawer": [
+    70.5,
+    60,
+    12.5,
+    9
+   ]
+  }
+ },
+ "office-late": {
+  "like": "office",
+  "things": {
+   "contract": [
+    13.5,
+    57,
+    9,
+    5.5
+   ],
+   "drawer": [
+    70.5,
+    60,
+    12.5,
+    9
+   ]
+  }
+ },
+ "ballroom-dinner": {
+  "like": "ballroom",
+  "things": {
+   "table": [
+    0,
+    62,
+    48,
+    38
+   ],
+   "w_ballroom_dinnerglasses": [
+    18.5,
+    75.5,
+    8.5,
+    9.5
+   ],
+   "w_ballroom_serviette": [
+    5.5,
+    79.5,
+    6.5,
+    5.5
+   ]
+  }
+ },
+ "room12-trunk": {
+  "like": "room12",
+  "things": {
+   "trunk": [
+    14.3,
+    45,
+    15,
+    38.5
+   ]
+  }
+ },
+ "works-case": {
+  "like": "works",
+  "things": {
+   "clockcase": [
+    56.8,
+    21,
+    12.2,
+    56
+   ],
+   "casenail": [
+    57.5,
+    38,
+    7.5,
+    7
+   ],
+   "cloth": [
+    66,
+    43,
+    8.5,
+    16
+   ],
+   "clothwait": [
+    66,
+    43,
+    8.5,
+    16
+   ]
+  }
+ },
+ "works-set": {
+  "like": "works",
+  "things": {
+   "cloth": [
+    66,
+    43,
+    8.5,
+    16
+   ],
+   "clothwait": [
+    66,
+    43,
+    8.5,
+    16
+   ]
+  }
+ },
+ "works-open": {
+  "like": "works-case"
+ },
+ "works-ready": {
+  "like": "works-set"
+ },
+ "works-dark": {
+  "like": "works-set"
+ },
+ "works-finale": {
+  "like": "works-case"
+ },
+ "gallery-loose": {
+  "like": "gallery",
+  "things": {
+   "prints": [
+    31,
+    88.5,
+    30,
+    10
+   ]
+  }
+ }
+}

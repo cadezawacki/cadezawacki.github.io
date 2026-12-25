@@ -3,73 +3,97 @@
  *
  *   node tools/keepers-images/block.js                      covers, people and rooms, every story
  *   node tools/keepers-images/block.js nutshell vanishing   these stories
- *   node tools/keepers-images/block.js --things             and the things in the bag
- *   node tools/keepers-images/block.js --main               without the rooms painted a second time
- *   node tools/keepers-images/block.js --changed            those alone
+ *   node tools/keepers-images/block.js --changed --moments  these kinds:
+ *     --main       covers, people and rooms            --changed    the rooms that look different later
+ *     --moments    chapters, endings and close-ups     --things     the stories' own objects
+ *     --pictures   photographs and paintings to look at
+ *     --small      small things lying about            --furniture  furniture and fixtures
+ *     --faces      the flat portraits of the chat      --all        everything
  *
- * It reads the lists beside it (IMAGES.txt, SCENES.txt) and leaves out whatever is in the game
- * already (img/index.json), but not a drawing that only stands in for a painting (DRAWN.txt). A room
- * that looks different later in its story (hall-open) comes after everything else. Save each picture
- * under the name at the start of its line and build.py puts it in. */
+ * It reads the lists beside it and leaves out whatever is in the game already (img/index.json), but
+ * not a picture that only stands in for a painting (DRAWN.txt). Save each picture under the name at
+ * the start of its line and build.py puts it in. */
 'use strict';
 var fs = require('fs'), path = require('path');
 var HERE = __dirname, IMG = path.join(HERE, '..', '..', 'txt', 'widgets', 'keepers', 'img', 'index.json');
 
 var HEAD = [
-  'Paint the pictures below for a storybook mystery game, one at a time, in order. Save each one under the file name at the start of its line, in the folder the name gives.',
+  'Paint the pictures below for a storybook mystery game, one at a time, in order. Save each one as a PNG under the file name at the start of its line, in the folder the name gives.',
   '',
   'STYLE, the same for every picture: a hand-painted storybook illustration, ink line and soft watercolor or gouache, muted period colors, gentle light from one side; grounded and a little melancholy, never cartoonish or glossy. No words or lettering unless the line asks for them in quotation marks, no borders, no signatures. Each story keeps its own era and palette, given in its heading.',
   ''
 ];
+// the graphic portraits have a style of their own, written out at the top of their list
+var FLAT = ['Draw the portraits below for a storybook mystery game, one at a time, in order. Save each one as a PNG under the file name at the start of its line, in the folder the name gives.', ''];
 var KINDS = {
   cover: 'cover   1024×1024. One clear subject in the middle, so that it still reads as a small round badge.',
   people: 'people  1024×1024. Head and shoulders, three-quarter view, a plain soft background in the story’s palette.',
-  things: 'things  1024×1024. The object alone, seen a little from above, on a transparent background.',
+  things: 'things  1024×1024. The object alone, seen a little from above, on a transparent background. Where the line says (place), paint it as it is seen in its room, fading out softly to transparent at the edges; where it says (animal), the whole animal alone.',
   scenes: 'scenes  1536×1024. The place seen wide, at eye level, looking north: the far wall is north, east is on the right, west on the left. No people or animals in it, and nothing lying about that somebody could pick up, except what the line names.',
-  changed: 'changed 1536×1024. A room again, as it looks later in its story: paint it from the first picture of that room, so that only what the line names is different.'
+  changed: 'scenes  1536×1024. EDIT AN EXISTING PICTURE, don’t paint a new one. Open the painting named after “Same view as” (it is in the same folder of the storybook-files repository, from the first round) and change only what the line names. The camera, the size, the walls, the furniture, every object and the brushwork stay exactly where and as they are: laid on top of each other, the two pictures must match. No people in it unless the line names them.',
+  moments: 'moments 1536×1024. A scene from the story, like a full-page plate in an old book, framed as the line says. People look as they do in their portraits (the story’s people folder): use those as references. Whoever is only “somebody” is the player: seen from behind, or as a pair of hands.',
+  closeups: 'closeups 1536×1024. One thing seen from close to, filling the picture.',
+  pictures: 'pictures 1440×1080. The photograph, postcard or painting itself, seen flat and filling the whole picture, with its own white border only if it is a photograph.'
 };
+var GROUPS = {
+  main: { files: ['IMAGES.txt', 'SCENES.txt'], kinds: ['cover', 'people', 'scenes'] },
+  changed: { files: ['SCENES.txt'], kinds: ['changed'] },
+  moments: { files: ['MOMENTS.txt'], kinds: ['moments', 'closeups'] },
+  things: { files: ['IMAGES.txt'], kinds: ['things'] },
+  pictures: { files: ['IMAGES.txt', 'WORLD.txt'], kinds: ['pictures'] },
+  small: { files: ['WORLD.txt'], kinds: ['things'] },
+  furniture: { files: ['FIXTURES.txt'], kinds: ['things'] },
+  faces: { files: ['AVATARS.txt'], kinds: ['avatars'] }
+};
+var ORDER = Object.keys(GROUPS);
 
 // the lists' lines, under their stories: [{ id, title, lines: [{ key, kind, text }] }]
 function listed(files) {
-  var by = {}, order = [];
-  files.forEach(function (f) {
-    var title = '';
+  var by = {}, order = [], title = {};
+  ['SCENES.txt'].concat(files).forEach(function (f, i) {
+    var head = '';
     fs.readFileSync(path.join(HERE, f), 'utf8').split('\n').forEach(function (l) {
-      var h = /^== (.+)$/.exec(l); if (h) { title = h[1]; return; }
-      var m = /^(([a-z]+)\/(?:(cover)|(people|things|scenes)\/[a-z0-9_-]+))\.png — .+$/.exec(l); if (!m || m[2] === 'shared') return;
-      if (!by[m[2]]) { by[m[2]] = { id: m[2], title: title, lines: [] }; order.push(m[2]); }
+      var h = /^== (.+)$/.exec(l); if (h) { head = h[1]; return; }
+      var m = /^(([a-z]+)\/(?:(cover)|(people|things|pictures|scenes|moments|closeups|avatars)\/[a-z0-9_-]+))\.png — .+$/.exec(l); if (!m || m[2] === 'shared') return;
+      if (!i) { title[m[2]] = title[m[2]] || head; return; }   // (every story's era and palette stand in SCENES.txt)
+      if (!by[m[2]]) { by[m[2]] = { id: m[2], title: title[m[2]] || head, lines: [] }; order.push(m[2]); }
       var w = /^(\S+ — )when: .+? — (.+)$/.exec(l);   // the game's own condition is no use to a painter
       by[m[2]].lines.push({ key: m[1], kind: w ? 'changed' : m[3] || m[4], text: w ? w[1] + w[2] : l });
     });
   });
   return order.map(function (id) { return by[id]; });
 }
-// the pictures the game drew itself, until painted ones come: [[key, bytes]] (see cover.js)
+// the pictures the game made itself, until painted ones come: [[key, bytes]]
 function drawn() {
   var f = path.join(HERE, 'DRAWN.txt');
   return !fs.existsSync(f) ? [] : fs.readFileSync(f, 'utf8').split('\n').filter(function (l) { return l && l[0] !== '#'; }).map(function (l) { var p = l.split(' '); return [p[0], +p[1]]; });
 }
-// → the block, or '' when nothing is missing
-function block(stories, things, only) {
+// → the block for these stories (none: all) and groups, or '' when nothing of it is missing
+function block(stories, groups) {
   var ix = JSON.parse(fs.readFileSync(IMG, 'utf8')), have = Object.assign({}, ix.files), kinds = {};
   drawn().forEach(function (d) { if (ix.bytes && ix.bytes[d[0]] === d[1]) delete have[d[0]]; });
-  var all = listed(['IMAGES.txt', 'SCENES.txt']).filter(function (s) { return !stories.length || stories.indexOf(s.id) >= 0; });
-  var part = function (want) {
-    return all.map(function (s) {
-      var ls = s.lines.filter(function (x) { return !have[x.key] && want(x.kind); }), last = '';
-      if (!ls.length) return '';
+  var parts = [];
+  ORDER.filter(function (g) { return groups.indexOf(g) >= 0; }).forEach(function (g) {
+    listed(GROUPS[g].files).forEach(function (s) {
+      if (stories.length && stories.indexOf(s.id) < 0) return;
+      var ls = s.lines.filter(function (x) { return !have[x.key] && GROUPS[g].kinds.indexOf(x.kind) >= 0; }), last = '';
+      if (!ls.length) return;
       var out = ['== ' + s.title, ''];
       ls.forEach(function (x) { kinds[x.kind] = 1; if (last && last !== x.kind) out.push(''); last = x.kind; out.push(x.text); });
-      return out.join('\n');
-    }).filter(Boolean);
-  };
-  var parts = (only === 'changed' ? [] : part(function (k) { return k !== 'changed' && (things || k !== 'things'); })).concat(only === 'main' ? [] : part(function (k) { return k === 'changed'; }));
+      parts.push(out.join('\n'));
+    });
+  });
   if (!parts.length) return '';
-  return HEAD.concat(Object.keys(KINDS).filter(function (k) { return kinds[k]; }).map(function (k) { return KINDS[k]; })).join('\n') + '\n\n' + parts.join('\n\n') + '\n';
+  var spec = function () { return /^Every portrait, exactly:\n[^]*?(?=\n\n== )/m.exec(fs.readFileSync(path.join(HERE, 'AVATARS.txt'), 'utf8'))[0]; };
+  var alone = Object.keys(kinds).join() === 'avatars';
+  return (alone ? FLAT : HEAD).concat(Object.keys(KINDS).filter(function (k) { return kinds[k]; }).map(function (k) { return KINDS[k]; }))
+    .concat(kinds.avatars ? [(alone ? '' : '\nThe pictures in the avatars folders have a style of their own. ') + spec()] : []).join('\n') + '\n\n' + parts.join('\n\n') + '\n';
 }
-module.exports = { block: block, listed: listed, drawn: drawn };
+module.exports = { block: block, listed: listed, drawn: drawn, GROUPS: GROUPS };
 if (require.main === module) {
-  var a = process.argv.slice(2), has = function (x) { return a.indexOf(x) >= 0; };
-  var out = block(a.filter(function (x) { return x[0] !== '-'; }), has('--things'), has('--main') ? 'main' : has('--changed') ? 'changed' : '');
-  process.stdout.write(out || 'Every picture on the lists is in the game.\n');
+  var a = process.argv.slice(2), want = a.filter(function (x) { return x[0] === '-'; }).map(function (x) { return x.replace(/^-+/, ''); });
+  var odd = want.filter(function (x) { return x !== 'all' && !GROUPS[x]; });
+  if (odd.length) { process.stderr.write('no such kind: ' + odd.join(', ') + ' (there are ' + ORDER.join(', ') + ' and all)\n'); process.exit(1); }
+  var out = block(a.filter(function (x) { return x[0] !== '-'; }), want.indexOf('all') >= 0 ? ORDER : want.length ? want : ['main', 'changed']);
+  process.stdout.write(out || 'Every picture on these lists is in the game.\n');
 }

@@ -4,7 +4,7 @@
     python3 tools/keepers-images/build.py <folder or file> [...]
     python3 tools/keepers-images/build.py --index      (only rewrite the list)
 
-Each file is matched to a name in IMAGES.txt, AVATARS.txt, WORLD.txt, SCENES.txt or FIXTURES.txt, by its path
+Each file is matched to a name in IMAGES.txt, AVATARS.txt, WORLD.txt, SCENES.txt, FIXTURES.txt or MOMENTS.txt, by its path
 (ambry/people/ida.png) or, when that is the only name it can be, by its file
 name alone (ida-graphic.png). A thing may also come in other views or states, named
 for the thing and what it shows: <name>_single (one of a group), _single_<part> (one part of
@@ -35,7 +35,7 @@ from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 OUT = os.path.join(ROOT, 'txt', 'widgets', 'keepers', 'img')
-LISTS = [os.path.join(HERE, 'IMAGES.txt'), os.path.join(HERE, 'AVATARS.txt'), os.path.join(HERE, 'WORLD.txt'), os.path.join(HERE, 'SCENES.txt'), os.path.join(HERE, 'FIXTURES.txt')]
+LISTS = [os.path.join(HERE, 'IMAGES.txt'), os.path.join(HERE, 'AVATARS.txt'), os.path.join(HERE, 'WORLD.txt'), os.path.join(HERE, 'SCENES.txt'), os.path.join(HERE, 'FIXTURES.txt'), os.path.join(HERE, 'MOMENTS.txt')]
 NAME = re.compile(r'^([a-z]+/(?:[a-z]+/)?[a-z0-9_-]+)\.png — ', re.M)
 # a room picture's variant, and when the game shows it: scenes/<room>-night.png — when: time:night — …
 WHEN = re.compile(r'^([a-z]+/scenes/[a-z0-9_-]+)\.png — when: ([^—\n]+?) — ', re.M)
@@ -58,6 +58,8 @@ SIZE = {
     'things': (480, 480),       # the bag at 40 to 56 px, the image editor at 240 px
     'pictures': (960, 720),     # the photographs and postcards, the width of the chat
     'scenes': (960, 640),       # the rooms, in the map's room card, up to 480 px wide
+    'moments': (960, 640),      # a chapter's opening and an ending, the width of the story
+    'closeups': (1200, 800),    # a thing to lean in to, as big as the stage
 }
 QUALITY = 82
 
@@ -79,6 +81,11 @@ def whens():
             for k, c in WHEN.findall(f.read()):
                 out[k] = c.strip()
     return out
+
+
+def sketches():
+    with open(os.path.join(HERE, 'SKETCH.txt'), encoding='utf-8') as f:
+        return [l.strip() for l in f if l.strip() and l[0] != '#']
 
 
 def listed(key, keys):
@@ -234,9 +241,10 @@ def index(keys):
         # in the lists' order: when two variants' conditions both hold and have as many words,
         # the game shows the one listed first
         out['when'] = w
-    # a changed room that has not been painted yet, while the room itself has: where the game can
-    # draw that room, it draws it then, and does not show a painting without the change
-    m = {k: c for k, c in whens().items() if k not in files and k.rsplit('-', 1)[0] in files}
+    # a changed room that has not been painted yet, while the room itself has: the room's own
+    # painting stays, but for the ones in SKETCH.txt, which the game draws itself until then
+    sketch = set(sketches())
+    m = {k: c for k, c in whens().items() if k in sketch and k not in files and k.rsplit('-', 1)[0] in files}
     if m:
         out['miss'] = m
     with open(os.path.join(OUT, 'index.json'), 'w', encoding='utf-8') as f:

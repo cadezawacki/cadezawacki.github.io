@@ -7,7 +7,9 @@
  * The spots themselves are in tools/keepers-images/spots/<story>.json,
  *   { room: { things: { thing: [x, y, w, h] }, ways: { dir: [x, y] } } }
  * in percent of the painting (a way: the middle of its door, stairs or path, when it is in the
- * painting), and are written to txt/widgets/keepers/keepers-spots.js by
+ * painting). A picture of the room changed ("stalls-show") has the room's own spots, unless it has some
+ * under its own name: then it has only those, or, with "like": "stalls", those of that picture with what
+ * is different ("thing": null for one that isn't there). They are written to txt/widgets/keepers/keepers-spots.js by
  *
  *   node tools/keepers-images/spots.js build
  *
@@ -17,7 +19,7 @@ var fs = require('fs'), path = require('path');
 var ROOT = path.join(__dirname, '..', '..'), K = path.join(ROOT, 'txt', 'widgets', 'keepers'), DIR = path.join(__dirname, 'spots');
 var E = require(path.join(K, 'keepers-engine.js'));
 var INDEX = Object.keys(require(path.join(K, 'img', 'index.json')).files);
-var STORIES = ['practice', 'ambry', 'linden', 'aurelia', 'vigil', 'deadair', 'beacon', 'numbers', 'likeness'];
+var STORIES = ['practice', 'ambry', 'linden', 'aurelia', 'vigil', 'deadair', 'beacon', 'numbers', 'likeness', 'longquiet', 'meridian', 'nutshell', 'vanishing'];
 
 // the text a thing has before anything about the story's progress
 function text(v) {
@@ -59,31 +61,42 @@ function rooms(id) {
       var F = (st.features || {})[t.id] || st.items[t.id] || {};
       add({ id: t.id, name: t.name, look: plain(F.desc || F.look || (F.on && F.on.examine), 160) });
     });
+    var all = (g.story || st).features || {};   // and what the world shows there only at times
+    Object.keys(all).forEach(function (f) { var F = all[f]; if (F.w && F.if && F.room === r) add({ id: f, name: F.name, look: plain(F.desc || F.look || (F.on && F.on.examine), 160), when: F.if }); });
     var ways = {}; Object.keys(st.rooms[r].exits || {}).forEach(function (d) { var x = st.rooms[r].exits[d], to = typeof x === 'string' ? x : x && x.to; ways[d] = to && st.rooms[to] ? st.rooms[to].name : String(to || '?'); });
     out[r] = { title: st.rooms[r].name, prompt: P[id + '/' + r] || '', look: plain(st.rooms[r].desc || st.rooms[r].look, 900), ways: ways, things: things };
   });
   return out;
 }
-function spotsOf(id) { try { return JSON.parse(fs.readFileSync(path.join(DIR, id + '.json'), 'utf8')); } catch (e) { return {}; } }
+function spotsOf(id) {
+  var S; try { S = JSON.parse(fs.readFileSync(path.join(DIR, id + '.json'), 'utf8')); } catch (e) { return {}; }
+  Object.keys(S).forEach(function (k) {
+    var q = S[k], from = q.like && S[q.like]; if (!from) return;   // (check() says when there is none)
+    delete q.like;
+    ['things', 'ways'].forEach(function (w) { var o = Object.assign({}, from[w], q[w]); Object.keys(o).forEach(function (t) { if (o[t] === null) delete o[t]; }); q[w] = o; });
+  });
+  return S;
+}
 function check() {
   var bad = [], n = 0, w = 0, none = [];
   STORIES.forEach(function (id) {
     var R = rooms(id), S = spotsOf(id);
-    Object.keys(S).forEach(function (r) {
-      if (!R[r]) { bad.push(id + '/' + r + ': no such painted room'); return; }
-      Object.keys(S[r]).forEach(function (k) { if (k !== 'things' && k !== 'ways') bad.push(id + '/' + r + ': only "things" and "ways", not ' + k); });
-      var W = S[r].ways || {};
+    Object.keys(S).forEach(function (k) {
+      var r = k.split('-')[0];
+      if (!R[r] || (k !== r && INDEX.indexOf(id + '/scenes/' + k) < 0)) { bad.push(id + '/' + k + ': no such painted room'); return; }
+      Object.keys(S[k]).forEach(function (x) { if (x !== 'things' && x !== 'ways') bad.push(id + '/' + k + ': only "things" and "ways", not ' + x); });
+      var W = S[k].ways || {};
       Object.keys(W).forEach(function (d) {
         var q = W[d]; w++;
-        if (!R[r].ways[d]) bad.push(id + '/' + r + ': no way ' + d + ' out of it');
-        if (!Array.isArray(q) || q.length !== 2 || q.some(function (v) { return typeof v !== 'number' || v < 0 || v > 100; })) bad.push(id + '/' + r + ' way ' + d + ': not in the painting: ' + JSON.stringify(q));
+        if (!R[r].ways[d]) bad.push(id + '/' + k + ': no way ' + d + ' out of it');
+        if (!Array.isArray(q) || q.length !== 2 || q.some(function (v) { return typeof v !== 'number' || v < 0 || v > 100; })) bad.push(id + '/' + k + ' way ' + d + ': not in the painting: ' + JSON.stringify(q));
       });
-      var T = S[r].things || {};
+      var T = S[k].things || {};
       Object.keys(T).forEach(function (t) {
         var q = T[t]; n++;
-        if (!R[r].things.some(function (x) { return x.id === t; })) bad.push(id + '/' + r + '/' + t + ': not a thing of this room');
-        if (!Array.isArray(q) || q.length < 4 || q.slice(0, 4).some(function (v) { return typeof v !== 'number' || v < 0 || v > 100; }) || q[0] + q[2] > 100.5 || q[1] + q[3] > 100.5) bad.push(id + '/' + r + '/' + t + ': not inside the painting: ' + JSON.stringify(q));
-        else if (q[2] < 3.5 || q[3] < 5) bad.push(id + '/' + r + '/' + t + ': too small to tap: ' + JSON.stringify(q));
+        if (!R[r].things.some(function (x) { return x.id === t; })) bad.push(id + '/' + k + '/' + t + ': not a thing of this room');
+        if (!Array.isArray(q) || q.length < 4 || q.slice(0, 4).some(function (v) { return typeof v !== 'number' || v < 0 || v > 100; }) || q[0] + q[2] > 100.5 || q[1] + q[3] > 100.5) bad.push(id + '/' + k + '/' + t + ': not inside the painting: ' + JSON.stringify(q));
+        else if (q[2] < 3.5 || q[3] < 5) bad.push(id + '/' + k + '/' + t + ': too small to tap: ' + JSON.stringify(q));
       });
     });
     Object.keys(R).forEach(function (r) { if (!S[r]) none.push(id + '/' + r); });
@@ -95,7 +108,7 @@ function build() {
     var S = spotsOf(id);
     return '    ' + id + ': {\n' + Object.keys(S).map(function (r) {
       var obj = function (o) { return '{ ' + Object.keys(o || {}).map(function (t) { return t + ': ' + JSON.stringify(o[t]); }).join(', ') + ' }'; };
-      return '      ' + r + ': [' + obj(S[r].things) + ', ' + obj(S[r].ways) + ']';
+      return '      ' + (/^\w+$/.test(r) ? r : "'" + r + "'") + ': [' + obj(S[r].things) + ', ' + obj(S[r].ways) + ']';
     }).join(',\n') + '\n    }';
   }).join(',\n');
   var f = path.join(K, 'keepers-spots.js'), src = fs.readFileSync(f, 'utf8');

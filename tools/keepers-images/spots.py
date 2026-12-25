@@ -74,6 +74,12 @@ def main():
     if a[0] == "marks":
         with open(os.path.join(HERE, "spots", a[1] + ".json"), encoding="utf-8") as f:
             spots = json.load(f)
+        for r, q in list(spots.items()):   # "like": that picture's spots, with what is different (as in spots.js)
+            if "like" in q:
+                of = spots[q["like"]]
+                spots[r] = {k: {t: v for t, v in {**of.get(k, {}), **q.get(k, {})}.items() if v is not None} for k in ("things", "ways")}
+        for r in a[2:]:
+            spots.setdefault(r, spots.get(r.split("-")[0], {}))
     rooms, n = a[2:], 0
     while rooms:
         two, rooms, n = rooms[:2], rooms[2:], n + 1

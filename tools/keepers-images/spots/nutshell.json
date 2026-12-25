@@ -1,0 +1,1229 @@
+{
+ "workshop": {
+  "things": {
+   "model": [
+    39,
+    18,
+    31,
+    42
+   ],
+   "m_shop": [
+    51,
+    26,
+    7,
+    9
+   ],
+   "m_blue": [
+    43,
+    37,
+    8.2,
+    6
+   ],
+   "m_landing": [
+    51.4,
+    37,
+    6.7,
+    6
+   ],
+   "m_ros": [
+    58.2,
+    37,
+    8,
+    6
+   ],
+   "m_dining": [
+    43,
+    43,
+    8.2,
+    7
+   ],
+   "m_hall": [
+    51.4,
+    43,
+    6.7,
+    7
+   ],
+   "m_study": [
+    58.2,
+    43,
+    8,
+    7
+   ],
+   "m_kitchen": [
+    43,
+    50,
+    11.2,
+    7
+   ],
+   "m_cellar": [
+    54.5,
+    50,
+    11.7,
+    7
+   ],
+   "woodlabel": [
+    48.5,
+    57,
+    10.5,
+    5
+   ],
+   "figurebox": [
+    17,
+    41,
+    8,
+    9.5
+   ],
+   "study": [
+    24.5,
+    39,
+    7.5,
+    9.5
+   ],
+   "study_done": [
+    24.5,
+    39,
+    7.5,
+    9.5
+   ],
+   "stove": [
+    84,
+    12,
+    9,
+    51
+   ],
+   "thermo": [
+    95,
+    24,
+    5,
+    14
+   ],
+   "card_warm": [
+    95,
+    38.5,
+    5,
+    5.5
+   ],
+   "gluepot": [
+    3,
+    37,
+    8.5,
+    18
+   ],
+   "card_glue": [
+    3.5,
+    30.5,
+    6,
+    6
+   ],
+   "steps": [
+    39,
+    65,
+    22,
+    20
+   ],
+   "chalk": [
+    52,
+    79,
+    26,
+    16
+   ],
+   "rug": [
+    50,
+    78,
+    29,
+    18
+   ],
+   "camera": [
+    71,
+    33,
+    12,
+    48
+   ],
+   "pinboard": [
+    10,
+    15.5,
+    11,
+    24
+   ],
+   "plans": [
+    1,
+    56,
+    24,
+    24
+   ],
+   "undertable": [
+    40,
+    61.5,
+    30,
+    13
+   ],
+   "secondchair": [
+    90,
+    41,
+    10,
+    24
+   ],
+   "jars": [
+    0,
+    8,
+    9.5,
+    27
+   ],
+   "window": [
+    38.5,
+    10,
+    30,
+    8.5
+   ],
+   "w_workshop_bench": [
+    10,
+    48,
+    24,
+    6
+   ],
+   "w_workshop_ladder_stair": [
+    5,
+    81,
+    26,
+    18
+   ]
+  },
+  "ways": {
+   "d": [
+    15,
+    88
+   ]
+  }
+ },
+ "passage": {
+  "things": {
+   "eastwall": [
+    62,
+    5,
+    38,
+    74
+   ],
+   "marks": [
+    62,
+    72,
+    9,
+    12
+   ],
+   "chest": [
+    42.5,
+    51.5,
+    12.5,
+    14
+   ],
+   "card_walls": [
+    53,
+    41,
+    5,
+    6.5
+   ],
+   "w_passage_lamp": [
+    50,
+    27,
+    6,
+    14
+   ],
+   "w_passage_runner": [
+    32,
+    67,
+    22,
+    32
+   ],
+   "w_passage_blue_door": [
+    15.5,
+    3,
+    11,
+    93
+   ],
+   "w_passage_ladder_stair": [
+    33,
+    12,
+    10,
+    56
+   ],
+   "w_passage_chest_gap": [
+    43,
+    65.5,
+    12,
+    5
+   ]
+  },
+  "ways": {
+   "u": [
+    39,
+    15
+   ],
+   "w": [
+    21,
+    48
+   ],
+   "e": [
+    82,
+    42
+   ]
+  }
+ },
+ "landing": {
+  "things": {
+   "rail": [
+    20,
+    49,
+    63,
+    35
+   ],
+   "drop": [
+    35,
+    58,
+    29,
+    22
+   ],
+   "colorwindow": [
+    41,
+    1,
+    32,
+    46
+   ],
+   "card_rail": [
+    61,
+    48.5,
+    5,
+    6
+   ],
+   "w_landing_carpet": [
+    10,
+    85.5,
+    66,
+    14
+   ],
+   "w_landing_stairs": [
+    82.5,
+    50,
+    17.5,
+    49
+   ],
+   "w_landing_sconce": [
+    27,
+    13,
+    10,
+    23
+   ]
+  },
+  "ways": {
+   "n": [
+    9,
+    34
+   ],
+   "d": [
+    92,
+    76
+   ]
+  }
+ },
+ "blueroom": {
+  "things": {
+   "bluelamp": [
+    60.5,
+    27,
+    8,
+    46
+   ],
+   "ribbon": [
+    47,
+    52,
+    8.5,
+    30
+   ],
+   "coalbox": [
+    14,
+    66,
+    8,
+    17
+   ],
+   "powders": [
+    72,
+    39,
+    18.5,
+    13
+   ],
+   "doormark": [
+    92,
+    42,
+    5,
+    9
+   ],
+   "card_blue": [
+    85.5,
+    28,
+    4.5,
+    7
+   ],
+   "w_blueroom_bed": [
+    18,
+    32,
+    43,
+    52
+   ],
+   "w_blueroom_mirror": [
+    78,
+    6,
+    10.5,
+    34
+   ],
+   "w_blueroom_window": [
+    35,
+    6,
+    17,
+    36
+   ],
+   "w_blueroom_drapes": [
+    26,
+    2,
+    9,
+    43
+   ]
+  },
+  "ways": {
+   "e": [
+    95,
+    64
+   ]
+  }
+ },
+ "rosalind": {
+  "things": {
+   "samplerframe": [
+    74,
+    22,
+    12,
+    23
+   ],
+   "trunk": [
+    19,
+    58,
+    23,
+    37
+   ],
+   "dress": [
+    42,
+    20,
+    8.5,
+    32
+   ],
+   "calendar": [
+    89.5,
+    17,
+    9.5,
+    24
+   ],
+   "rosdesk": [
+    81,
+    50,
+    19,
+    43
+   ],
+   "shutters": [
+    53,
+    9,
+    21,
+    40
+   ],
+   "w_rosalind_bed": [
+    22,
+    37,
+    50,
+    46
+   ],
+   "w_rosalind_doorway": [
+    4,
+    8,
+    15,
+    88
+   ]
+  },
+  "ways": {
+   "w": [
+    14,
+    52
+   ]
+  }
+ },
+ "hall": {
+  "things": {
+   "clock": [
+    58,
+    13,
+    13,
+    71
+   ],
+   "strike": [
+    60.5,
+    42,
+    8.5,
+    22
+   ],
+   "card_hall": [
+    61,
+    68,
+    8,
+    11
+   ],
+   "coats": [
+    13,
+    23,
+    21,
+    39
+   ],
+   "tray": [
+    20,
+    62,
+    9.5,
+    5
+   ],
+   "umbrella": [
+    32,
+    66,
+    5.5,
+    18
+   ],
+   "w_hall_stairs": [
+    73,
+    0,
+    18,
+    90
+   ],
+   "w_hall_kitchen_light": [
+    41,
+    28,
+    11,
+    27
+   ],
+   "w_hall_hall_table": [
+    13,
+    63,
+    19,
+    30
+   ],
+   "w_hall_chandelier": [
+    42,
+    5,
+    15,
+    12
+   ],
+   "w_hall_mat": [
+    36,
+    82,
+    18,
+    6
+   ]
+  },
+  "ways": {
+   "u": [
+    84,
+    36
+   ],
+   "w": [
+    6,
+    50
+   ],
+   "e": [
+    95,
+    50
+   ],
+   "n": [
+    46,
+    68
+   ]
+  }
+ },
+ "dining": {
+  "things": {
+   "lookglass": [
+    48,
+    8.5,
+    18.5,
+    27.5
+   ],
+   "place": [
+    67,
+    62,
+    11,
+    15.5
+   ],
+   "curtains": [
+    4,
+    26,
+    17,
+    21
+   ],
+   "sideboard": [
+    0,
+    46,
+    27,
+    36
+   ],
+   "card_dining": [
+    57,
+    63,
+    5,
+    6
+   ],
+   "w_dining_candles": [
+    49,
+    45,
+    6,
+    26
+   ],
+   "w_dining_long_table": [
+    20,
+    52,
+    64,
+    47
+   ],
+   "w_dining_chairs": [
+    13,
+    61,
+    11,
+    33
+   ],
+   "w_dining_sideboard_lamp": [
+    2,
+    35,
+    10,
+    20
+   ],
+   "w_dining_mantelpiece": [
+    45,
+    35.5,
+    24,
+    17
+   ],
+   "w_dining_glazed_door": [
+    73,
+    19,
+    14.5,
+    40
+   ]
+  },
+  "ways": {
+   "e": [
+    96,
+    48
+   ],
+   "n": [
+    80,
+    42
+   ]
+  }
+ },
+ "study": {
+  "things": {
+   "portrait": [
+    26.5,
+    9,
+    15,
+    25.5
+   ],
+   "needlepoint": [
+    27.5,
+    34.5,
+    13,
+    7.5
+   ],
+   "hdesk": [
+    36,
+    57.5,
+    44,
+    29
+   ],
+   "ledgers": [
+    10,
+    3,
+    13.5,
+    76
+   ],
+   "sofa": [
+    81,
+    50,
+    19,
+    42
+   ],
+   "card_study": [
+    40.5,
+    36,
+    4.5,
+    7
+   ],
+   "w_study_fireplace": [
+    23,
+    43,
+    20,
+    32
+   ],
+   "w_study_rug": [
+    38,
+    87,
+    42,
+    12
+   ],
+   "w_study_sofa_gap": [
+    83,
+    62,
+    13,
+    7
+   ]
+  },
+  "ways": {
+   "w": [
+    5,
+    52
+   ]
+  }
+ },
+ "garden": {
+  "things": {
+   "wicker": [
+    67,
+    49,
+    20,
+    37
+   ],
+   "glassdoor": [
+    88,
+    5,
+    12,
+    88
+   ],
+   "gardendoor": [
+    0,
+    8,
+    9.5,
+    86
+   ],
+   "ferns": [
+    17,
+    37,
+    15,
+    22
+   ],
+   "card_garden": [
+    70,
+    51,
+    6,
+    7
+   ],
+   "w_garden_panes": [
+    20,
+    14,
+    56,
+    22
+   ],
+   "w_garden_lamp": [
+    52,
+    42.5,
+    7.5,
+    15
+   ],
+   "w_garden_settee": [
+    15,
+    56,
+    40,
+    37
+   ]
+  },
+  "ways": {
+   "e": [
+    94,
+    50
+   ]
+  }
+ },
+ "kitchen": {
+  "things": {
+   "telephone": [
+    64.5,
+    21,
+    9.5,
+    22
+   ],
+   "keyring": [
+    76.5,
+    20,
+    5,
+    12
+   ],
+   "range": [
+    17,
+    40,
+    21.5,
+    36
+   ],
+   "kchair": [
+    39,
+    46,
+    10,
+    17
+   ],
+   "spoons": [
+    44.5,
+    62.5,
+    18.5,
+    18.5
+   ],
+   "pie": [
+    62.5,
+    62.5,
+    14,
+    11.5
+   ],
+   "card_kitchen": [
+    31.5,
+    16.5,
+    6.5,
+    9
+   ],
+   "w_kitchen_table": [
+    36,
+    61,
+    48,
+    38
+   ],
+   "w_kitchen_backdoor": [
+    91,
+    3,
+    9,
+    88
+   ],
+   "w_kitchen_cellar_steps": [
+    73,
+    36,
+    17.5,
+    45
+   ]
+  },
+  "ways": {
+   "w": [
+    7,
+    28
+   ],
+   "d": [
+    82,
+    64
+   ],
+   "out": [
+    95,
+    46
+   ]
+  }
+ },
+ "cellar": {
+  "things": {
+   "coalbin": [
+    9,
+    40,
+    22,
+    48
+   ],
+   "cot": [
+    31,
+    46,
+    36,
+    39
+   ],
+   "preserves": [
+    62,
+    29,
+    20,
+    43
+   ],
+   "w_cellar_steps": [
+    0,
+    12,
+    20,
+    86
+   ],
+   "w_cellar_dark_door": [
+    84,
+    23,
+    13,
+    60
+   ],
+   "w_cellar_red_bulb": [
+    87.5,
+    16,
+    6,
+    10
+   ],
+   "w_cellar_reading_lamp": [
+    54,
+    42,
+    6,
+    14
+   ],
+   "w_cellar_paperbacks": [
+    36,
+    30,
+    20,
+    12
+   ],
+   "w_cellar_whitewash": [
+    12,
+    2,
+    78,
+    14
+   ]
+  },
+  "ways": {
+   "u": [
+    8,
+    62
+   ],
+   "e": [
+    91,
+    54
+   ]
+  }
+ },
+ "darkroom": {
+  "things": {
+   "trays": [
+    38.5,
+    54,
+    39.5,
+    9
+   ],
+   "viewer": [
+    79.5,
+    49,
+    18,
+    25
+   ],
+   "prints_line": [
+    61,
+    19,
+    33,
+    22
+   ],
+   "cans": [
+    43,
+    26,
+    17,
+    12
+   ],
+   "card_dark": [
+    56,
+    20,
+    5.5,
+    7.5
+   ],
+   "w_darkroom_red_lamp": [
+    54,
+    0,
+    14,
+    20
+   ],
+   "w_darkroom_bench": [
+    37,
+    62,
+    46,
+    28
+   ]
+  },
+  "ways": {
+   "w": [
+    9,
+    46
+   ]
+  }
+ },
+ "shop": {
+  "things": {
+   "longbox": [
+    27,
+    53,
+    47,
+    38
+   ],
+   "rafters": [
+    13,
+    1,
+    72,
+    20
+   ],
+   "gluebench": [
+    28,
+    42,
+    4.5,
+    9.5
+   ],
+   "lathe": [
+    61,
+    41,
+    13,
+    10
+   ],
+   "stall": [
+    84,
+    14,
+    16,
+    65
+   ],
+   "w_shop_stove": [
+    74.5,
+    23,
+    9,
+    47
+   ]
+  },
+  "ways": {
+   "in": [
+    20.5,
+    48
+   ],
+   "w": [
+    6,
+    48
+   ]
+  }
+ },
+ "drive": {
+  "things": {
+   "housefront": [
+    24,
+    9,
+    56,
+    41
+   ],
+   "beds": [
+    13,
+    74,
+    28,
+    20
+   ],
+   "chapel": [
+    16.5,
+    58,
+    6,
+    13
+   ],
+   "w_drive_porch": [
+    23,
+    50,
+    57,
+    29
+   ],
+   "w_drive_porch_lamp": [
+    50,
+    53,
+    4,
+    7
+   ],
+   "w_drive_red_door": [
+    48.5,
+    58,
+    7.5,
+    20
+   ]
+  },
+  "ways": {
+   "n": [
+    52,
+    70
+   ],
+   "e": [
+    93,
+    64
+   ]
+  }
+ },
+ "workshop-evening": {
+  "like": "workshop",
+  "things": {
+   "w_workshop_little_fire": [
+    85,
+    45,
+    5.5,
+    8
+   ],
+   "chalk": null
+  }
+ },
+ "passage-cut": {
+  "like": "passage",
+  "things": {
+   "eastwall": [
+    63.5,
+    4,
+    14,
+    74
+   ]
+  },
+  "ways": {
+   "e": [
+    70.5,
+    62
+   ]
+  }
+ },
+ "passage-open": {
+  "like": "passage",
+  "things": {
+   "eastwall": [
+    78.5,
+    5,
+    21.5,
+    80
+   ],
+   "w_passage_stamp_edge": [
+    62.4,
+    3,
+    5,
+    40
+   ]
+  },
+  "ways": {
+   "e": [
+    70.5,
+    52
+   ]
+  }
+ },
+ "blueroom-day": {
+  "like": "blueroom",
+  "things": {
+   "bluelamp": [
+    14.5,
+    34.5,
+    7,
+    31
+   ]
+  }
+ },
+ "rosalind-open": {
+  "like": "rosalind",
+  "things": {
+   "w_rosalind_view": [
+    56.4,
+    14,
+    13.4,
+    31.5
+   ]
+  }
+ },
+ "dining-glass": {
+  "like": "dining",
+  "things": {
+   "lookglass": [
+    88.6,
+    46.5,
+    6,
+    30
+   ]
+  },
+  "ways": {
+   "e": [
+    96.8,
+    36
+   ]
+  }
+ },
+ "dining-day": {
+  "like": "dining-glass"
+ },
+ "kitchen-after": {
+  "like": "kitchen",
+  "things": {
+   "spoons": null,
+   "w_kitchen_draining_board": [
+    43.4,
+    64,
+    19.5,
+    16
+   ],
+   "w_kitchen_apron_hook": [
+    16.9,
+    13,
+    7,
+    37
+   ]
+  }
+ },
+ "drive-car": {
+  "like": "drive",
+  "things": {
+   "pikecar": [
+    0,
+    79,
+    27,
+    20
+   ],
+   "w_drive_windshield": [
+    12.5,
+    82,
+    6.5,
+    6
+   ],
+   "beds": [
+    61,
+    72,
+    33,
+    22
+   ]
+  }
+ },
+ "drive-morning": {
+  "like": "drive",
+  "things": {
+   "w_drive_bus": [
+    0,
+    69,
+    25,
+    29
+   ],
+   "w_drive_snow": [
+    43,
+    84,
+    20,
+    14
+   ],
+   "beds": [
+    61,
+    72,
+    33,
+    22
+   ],
+   "chapel": [
+    15.5,
+    57.5,
+    6.5,
+    10.5
+   ]
+  }
+ },
+ "drive-evening": {
+  "like": "drive-car",
+  "things": {
+   "w_drive_snow": [
+    43,
+    84,
+    20,
+    14
+   ],
+   "w_drive_scarf": [
+    4,
+    82.5,
+    6.5,
+    5.5
+   ]
+  }
+ },
+ "workshop-class": {
+  "like": "workshop",
+  "things": {
+   "chalk": null
+  }
+ }
+}

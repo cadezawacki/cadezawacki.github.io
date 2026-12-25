@@ -3,6 +3,7 @@
  *   - IMAGES.txt, AVATARS.txt, WORLD.txt and FIXTURES.txt are what list.js, avatars.js, world.js and fixtures.js write today
  *   - no two pictures share a file name, even in different folders
  *   - SCENES.txt: a picture for every room of every story, and every variant’s condition is real
+ *   - MOMENTS.txt: a picture for every chapter and every ending of every story, under its title
  *   - every picture in txt/widgets/keepers/img/index.json is one of the lists’ names, or another
  *     view of one (<name>_single, _inside, _empty …), and every view the world asks for is one build.py takes */
 'use strict';
@@ -89,6 +90,25 @@ ok(avatarBase.every(function (b) { return /-graphic$/.test(b) && others.indexOf(
 })();
 ok(names.length === new Set(names).size, 'no room picture shares a name with another picture');
 
+// MOMENTS.txt: every chapter and every ending of every story, in order, under its own title
+(function () {
+  var KP = path.join(HERE, '..', '..', 'txt', 'widgets', 'keepers'), by = {}, close = 0;
+  fs.readFileSync(path.join(HERE, 'MOMENTS.txt'), 'utf8').split('\n').filter(function (l) { return /^[a-z]+\/(moments|closeups)\//.test(l); }).forEach(function (l) {
+    var m = /^([a-z]+)\/(moments|closeups)\/([a-z0-9_-]+)\.png — ([^:]+): (.+)$/.exec(l);
+    ok(!!m && m[5].indexOf(' — ') < 0 && !/["']/.test(l), 'MOMENTS.txt: a line is "<story>/moments/<name>.png — <title>: <description>", no dash inside, curly quotes: ' + l.slice(0, 60));
+    if (!m) return;
+    names.push(m[1] + '/' + m[2] + '/' + m[3]);
+    if (m[2] === 'closeups') { close++; return; }
+    (by[m[1]] = by[m[1]] || []).push(m[3] + '|' + m[4]);
+  });
+  IDS.forEach(function (id) {
+    var S = require(path.join(KP, 'keepers-story' + (id === 'ambry' ? '' : '-' + id) + '.js'));
+    var want = S.chapters.map(function (c, i) { return 'chapter-' + i + '|' + c.title; }).concat((S.choices && S.choices.options || []).map(function (o) { return 'end-' + o.id + '|' + o.label; }));
+    ok((by[id] || []).join('\n') === want.join('\n'), id + ': MOMENTS.txt has its chapters and endings, in order, by their titles');
+  });
+  ok(close >= 1 && names.length === new Set(names).size, 'MOMENTS.txt: every name once');
+})();
+
 // another view of a thing, or the thing in another state, is named for it: <name>_<variant> (build.py's VARIANT)
 var py = fs.readFileSync(path.join(HERE, 'build.py'), 'utf8'), vm = /^VARIANT = re\.compile\(r'(.+)'\)$/m.exec(py);
 var VARIANT = vm ? new RegExp(vm[1].replace(/\(\?:/g, '(')) : null;
@@ -125,15 +145,22 @@ Object.keys(idx.files || {}).forEach(function (k) { var v = names.indexOf(k) < 0
 
 // block.js asks for what is on the lists and not in the game, once each, and for nothing else
 (function () {
-  var B = require('./block.js'), t = B.block([], true), asked = t.match(/^[a-z]+\/(?:[a-z]+\/)?[a-z0-9_-]+(?=\.png — )/gm) || [];
-  // (a drawing that stands in for a painting is still asked for, as long as it is the drawing that is there)
-  var drawn = {}; B.drawn().forEach(function (d) { ok(/^[a-z]+\/cover$/.test(d[0]) && names.indexOf(d[0]) >= 0 && idx.files[d[0]], 'DRAWN.txt: ' + d[0] + ' is a cover on the lists and in the game'); if (idx.bytes[d[0]] === d[1]) drawn[d[0]] = 1; });
-  var due = names.filter(function (k) { return (!idx.files[k] || drawn[k]) && /^(?!shared)[a-z]+\/(cover$|people\/|things\/(?!w_)|scenes\/)/.test(k) && (listed['IMAGES.txt'].indexOf(k) >= 0 || /\/scenes\//.test(k)); });
-  ok(asked.length === new Set(asked).size && asked.slice().sort().join() === due.sort().join(), 'block.js asks for what is missing: ' + asked.length + ' of ' + due.length);
-  // a room painted again comes after its first picture, and none of the game's own conditions are in the text
-  var again = t.split('\n').filter(function (l) { return / — Same view as /.test(l); });
-  ok(!/ — when: /.test(t) && again.every(function (l) { var m = /^(\S+\/)\S+ — Same view as (\S+?\.png)/.exec(l), at = m ? t.indexOf('\n' + m[1] + m[2] + ' — ') : -1; return m && (at < 0 ? idx.files[(m[1] + m[2]).replace(/\.png$/, '')] : at < t.indexOf('\n' + l)); }), 'block.js: a changed room comes after the room itself');
-  ok(B.block([], false, 'main').indexOf('Same view as') < 0 && B.block([], false, 'changed').split('\n').filter(function (l) { return /\.png — /.test(l); }).length === again.length, 'block.js --main and --changed share the pictures out');
+  var B = require('./block.js'), all = Object.keys(B.GROUPS), ask = function (t) { return t.match(/^[a-z]+\/(?:[a-z]+\/)?[a-z0-9_-]+(?=\.png — )/gm) || []; };
+  // (a picture that stands in for a painting is still asked for, as long as it is the stand-in that is there)
+  var drawn = {}; B.drawn().forEach(function (d) { ok(names.indexOf(d[0]) >= 0 && idx.files[d[0]], 'DRAWN.txt: ' + d[0] + ' is on the lists and in the game'); if (idx.bytes[d[0]] === d[1]) drawn[d[0]] = 1; });
+  var due = names.filter(function (k) { return (!idx.files[k] || drawn[k]) && !/^shared\//.test(k); });
+  var got = {}, t = '', once = [];
+  all.forEach(function (g) { got[g] = B.block([], [g]); once = once.concat(ask(got[g])); });
+  ok(once.length === new Set(once).size && once.slice().sort().join() === due.slice().sort().join(), 'block.js: the groups together ask for everything that is missing, once: ' + once.length + ' of ' + due.length);
+  t = B.block([], all);
+  ok(ask(t).sort().join() === due.slice().sort().join(), 'block.js --all asks for the same');
+  var again = got.changed.split('\n').filter(function (l) { return /\.png — /.test(l); });
+  ok(!/ — when: /.test(t) && again.every(function (l) { return / — Same view as \S+\.png, /.test(l); }) && got.main.indexOf('Same view as') < 0, 'block.js: a changed room is asked for as a change of its room, without the game’s own condition');
+  ok(ask(B.block(['nutshell'], all)).every(function (k) { return k.indexOf('nutshell/') === 0; }) && ask(B.block(['nutshell'], all)).length === due.filter(function (k) { return k.indexOf('nutshell/') === 0; }).length, 'block.js: one story alone');
+  // SKETCH.txt: the changed rooms the game draws itself until then
+  var sk = fs.readFileSync(path.join(HERE, 'SKETCH.txt'), 'utf8').split('\n').filter(function (l) { return l && l[0] !== '#'; });
+  ok(sk.every(function (k) { return names.indexOf(k) >= 0 && /\/scenes\/[a-z0-9_]+-[a-z]+$/.test(k); }), 'SKETCH.txt: changed rooms on the list');
+  ok(Object.keys(idx.miss || {}).sort().join() === sk.filter(function (k) { return !idx.files[k] && idx.files[k.replace(/-[a-z]+$/, '')]; }).sort().join(), 'img/index.json: “miss” is what SKETCH.txt says and is not painted');
 })();
 
 console.log('keepers-images: ' + (bad ? bad + ' of ' + n + ' checks FAILED' : 'ok — ' + n + ' checks'));

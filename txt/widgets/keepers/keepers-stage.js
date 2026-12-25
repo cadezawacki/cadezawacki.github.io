@@ -88,7 +88,7 @@
   }
 
   // env: { story, set (the story's id), me, them, section (the story column), Scene, I (pictures),
-  //   spots(set, room) → [{ thing: [x, y, w, h] }, { dir: [x, y] }] in percent of the painting, or null,
+  //   spots(set, room, picture) → [{ thing: [x, y, w, h] }, { dir: [x, y] }] in percent of the painting, or null,
   //   esc, icon(name, size), rich(text), wide(), side() (it stands beside the story, not above it), pref(k), setPref(k, v), sfx(name), relayout(),
   //   view(), around() → { things, by }, cond(c), mins(), fresh(npc) → how many new things to ask them,
   //   touched(id) → you have looked at it, face(npc, size), art(id, size), look(npc) → { word, lvl, known } or null,
@@ -215,7 +215,7 @@
       if (st.scene) {
         Sc.hots(st.scene, sceneCtx(by)).forEach(function (q) { if (can(q.id)) out.push({ id: q.id, x: q.x / 3.6, y: q.y / 2, w: q.w / 3.6, h: q.h / 2, small: q.small }); });
       } else if (env.spots) {
-        var m = (env.spots(env.set, v.room) || [])[0] || {};
+        var m = (env.spots(env.set, v.room, st.key) || [])[0] || {};
         Object.keys(m).forEach(function (id) { var q = m[id]; if (can(id) && (!q[4] || env.cond(q[4]))) out.push({ id: id, x: q[0], y: q[1], w: q[2], h: q[3] }); });
         out.sort(function (a, b) { return b.w * b.h - a.w * a.h; });
       }
@@ -329,7 +329,7 @@
       var g = { left: [], top: [], right: [], foot: [] }, loose = [], own;
       // where each one's door is, in percent: a drawn room knows its own, a painting has them marked
       if (st.scene) { own = {}; var sw = st.scene.ways || {}; Object.keys(EDGE).forEach(function (d) { var q = sw[d] || EDGE[d]; own[d] = [q[0] / 3.6, q[1] / 2]; }); }
-      else own = (env.spots && (env.spots(env.set, v.room) || [])[1]) || {};
+      else own = (env.spots && (env.spots(env.set, v.room, st.key) || [])[1]) || {};
       var order = ['nw', 'w', 'sw', 'u', 'n', 'in', 'ne', 'e', 'se', 'out', 'd', 's'];
       var exits = v.ended ? [] : v.exits;
       exits.slice().sort(function (a, b) { return order.indexOf(a.dir) - order.indexOf(b.dir); }).forEach(function (x) {

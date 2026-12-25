@@ -35,6 +35,6 @@ if (!ids.length) { console.log('node cover.js <story> …'); process.exit(1); }
   console.log(String(run('python3', [path.join(HERE, 'build.py'), dir])).trim());
   var bytes = JSON.parse(fs.readFileSync(path.join(KEEP, 'img', 'index.json'), 'utf8')).bytes, was = fs.existsSync(LIST) ? fs.readFileSync(LIST, 'utf8').split('\n').filter(function (l) { return l && l[0] !== '#'; }) : [];
   files.forEach(function (id) { was = was.filter(function (l) { return l.indexOf(id + '/cover ') !== 0; }); was.push(id + '/cover ' + bytes[id + '/cover']); });
-  fs.writeFileSync(LIST, '# pictures drawn by the game that stand in for painted ones, with their size in bytes (cover.js writes this, block.js reads it)\n' + was.sort().join('\n') + '\n');
+  fs.writeFileSync(LIST, '# pictures the game drew itself, or that were made out of the paintings, and stand in for painted ones, with their size in bytes (cover.js writes the covers here, block.js reads it)\n' + was.sort().join('\n') + '\n');
   fs.rmSync(dir, { recursive: true });
 })();
