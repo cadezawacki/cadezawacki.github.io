@@ -448,5 +448,55 @@ ok(writing('The label reads “FOR THE NEW PARTNERS — WITH LOVE”.') === 'FOR
 ok(E.docOf(DS, it, 'Gus says: “Hello there, both of you.”') === null, 'somebody talking is not writing');
 ok(E.docOf(DS, { doc: false }, rota) === null, 'a thing can say it has no writing');
 
+// ------------------------------------------------------------------ an evening: a clock you can test, wait by and turn back
+var EV = {
+  id: 'evening', players: 1, title: 'Evening', start: { A: 'hall' }, clock: { step: 5 },
+  rooms: {
+    hall: { name: 'Hall', nouns: 'hall', desc: 'A hall.', exits: { n: 'bar' } },
+    bar: { name: 'Bar', nouns: 'bar', desc: 'A bar.', exits: { s: 'hall' } }
+  },
+  items: { box: { name: 'box', nouns: 'box', verbs: { open: [{ say: 'It opens.' }] } } },
+  npcs: {
+    ada: { name: 'Ada', nouns: 'ada', desc: 'Ada.', loc: [{ if: 'clock>=20:00 clock<21:00', room: 'hall' }, { if: 'clock>=21:00', room: 'bar' }] }
+  },
+  clues: { c1: { kind: 'thing', title: 'One' }, c2: { kind: 'thing', title: 'Two' } },
+  puzzles: { th: { title: 'What happened', spec: { kind: 'deduce', words: [{ id: 'a', text: 'A' }, { id: 'b', text: 'B', if: 'clue:c2' }] } } },
+  chapters: [{ title: 'One', clock: '19:00', until: '00:30', date: '1929-12-31', intro: 'Seven.' }],
+  evening: { events: [
+    { id: 'song', at: '21:00', to: '21:40', room: 'bar', label: 'The song' },
+    { id: 'dark', at: '20:10', label: 'The lights go', if: 'saw_dark' }
+  ] },
+  triggers: [
+    { id: 'dark', if: 'clock>=20:10 !saw_dark', do: 'set:saw_dark', say: 'The lights go out.' },
+    { id: 'late', if: 'clock>=00:10', do: 'rewind clr:saw_dark clue:c1', say: 'It is seven o’clock again.', repeat: true }
+  ]
+};
+ok(E.lint(EV).length === 0, 'an evening lints clean: ' + E.lint(EV).join('; '));
+ok(E.lint(Object.assign({}, EV, { evening: { events: [{ id: 'x', label: 'x', at: '9', room: 'nowhere' }] } })).length === 2, 'lint finds a bad hour and a bad room');
+ok(E.lint(Object.assign({}, EV, { triggers: [{ id: 'x', if: 'clock>9', do: 'until:nine theory:nope', say: 'x' }] })).length === 3, 'lint finds a bad clock, a bad until and an unknown theory');
+var en = { g: new E.Game(EV, { debug: true, world: false }), n: 0, t: 1000 };
+en.cmd = function (x) { var p = this.g.parse('A', x), from = this.g.log.length; this.last = p.error || ''; if (p.ev) { this.g.add([Object.assign({ by: 'A', n: ++this.n, t: this.t += 10 }, p.ev)]); this.last = this.g.log.slice(from).map(function (m) { return m.text; }).join(' | '); } return this.last; };
+en.now = function () { return this.g.clock().time; };
+ok(en.now() === '19:00' && en.g.cond('A', 'clock=19:00') && !en.g.cond('A', 'clock>19:00') && en.g.cond('A', 'clock<00:10'), 'it is seven, and past midnight is still to come');
+en.cmd('wait');
+ok(en.now() === '19:05', 'a wait takes a step: ' + en.now());
+ok(/lights go out/.test(en.cmd('wait until something happens')) === false && /Ada arrives/.test(en.last) && en.now() === '20:00', 'waiting for something stops when somebody comes: ' + en.now() + ' ' + en.last);
+ok(/lights go out/.test(en.cmd('wait until nine')) && en.now() === '20:10', 'a wait is cut short by what happens: ' + en.now());
+ok(en.g.evening('A').events.map(function (e) { return e.id; }).join() === 'dark,song', 'the evening fills in with what you have seen');
+ok(/Ada heads north/.test(en.cmd('wait until quarter past nine')) && en.now() === '21:15', 'told an hour, you sit through a leaving: ' + en.now() + ' ' + en.last);
+ok(en.last.split('Ada').length === 2, 'and it is told once: ' + en.last);
+ok(en.g.evening('A').events[1].on === true && en.g.evening('A').to === 1470, 'the song is on, and the evening runs to half past midnight');
+ok(/gone by|until when/i.test(en.cmd('wait until banana')), 'nonsense is asked about: ' + en.last);
+en.cmd('n'); ok(en.now() === '21:20', 'walking takes a step');
+ok(/seven o’clock again/.test(en.cmd('wait until quarter past midnight') || '') || /seven o’clock again/.test(en.cmd('wait until ten past twelve')), 'midnight comes: ' + en.last);
+ok(en.now() === '19:00' && en.g.state.clues.c1 && !en.g.state.flags.saw_dark, 'and it is seven again, with what you know: ' + en.now());
+en.cmd('s'); ok(en.now() === '19:05', 'the evening goes on from there: ' + en.now());
+var words = function () { return en.g.puzzleSpec('A', 'th').words.map(function (w) { return w.id; }).join(); };
+ok(words() === 'a', 'only the words you know are on the table');
+en.g._withCtx('A', { by: 'A', n: 99, t: 9999 }, function (ctx) { ctx.act('clue:c2 theory:th theory:th until:22:00 until:20:00'); });
+ok(words() === 'a,b' && en.g.theories().join() === 'th' && en.g.cond('A', 'theory:th'), 'a clue brings its word, and a theory is offered');
+ok(en.g.log.filter(function (m) { return m.k === 'puzzle' && m.theory; }).length === 1, 'once');
+ok(en.now() === '22:00', 'the clock can be moved on, never back: ' + en.now());
+
 console.log((failures ? 'FAILED ' + failures + ' of ' : 'keepers-engine: ok — ') + checks + ' checks');
 process.exit(failures ? 1 : 0);
