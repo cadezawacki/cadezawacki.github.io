@@ -399,9 +399,9 @@
       name: 'The Office', short: 'Office', area: 'ground', pos: [4, 4], amb: 'room', surface: 'wood',
       nouns: 'office, owners office, managers office, study, leonies office, madames office',
       desc: [
-        { if: 'clock>=20:45 solved:drawer', say: 'The owner’s office. Two desks face each other: Leonie’s, with a contract lying on it and a pen laid exactly parallel, and her father’s, with its drawer unlocked for the first time since 1907. He looks down at it from the wall and does not care for it.[[archiveletter| There is one letter in the tray, on stiff gray paper.]][[tickets| A railroad envelope sticks out from under the blotter.]]\nThe lobby is out through the door.' },
-        { if: 'clock>=20:45', say: 'The owner’s office. Two desks face each other: Leonie’s, where a long contract has been laid out with a pen exactly parallel to it, and her father’s, which nobody uses and somebody dusts. He looks down from the wall over both of them.[[archiveletter| There is one letter in the tray, on stiff gray paper.]][[tickets| A railroad envelope sticks out from under the blotter.]]\nThe lobby is out through the door.' },
-        { say: 'The owner’s office. Two desks face each other: Leonie’s, with a letter tray and a lamp, and her father’s, which nobody uses and somebody dusts. Julius Auberon looks down from the wall over both of them, with his thumb in the pocket where he kept his watch.[[archiveletter| There is one letter in the tray, on stiff gray paper.]][[tickets| A railroad envelope sticks out from under the blotter.]]\nThe lobby is out through the door.' }
+        { if: 'clock>=20:45 n_drawer', say: 'The owner’s office. Two desks face each other: Leonie’s, with a contract lying on it and a pen laid exactly parallel, and her father’s, with its drawer unlocked for the first time since 1907. He looks down at it from the wall and does not care for it.[[archiveletter| On top of the mail in the tray lies a letter on stiff gray paper.]][[tickets| A railroad envelope sticks out from under the blotter.]]\nThe lobby is out through the door.' },
+        { if: 'clock>=20:45', say: 'The owner’s office. Two desks face each other: Leonie’s, where a long contract has been laid out with a pen exactly parallel to it, and her father’s, which nobody uses and somebody dusts. He looks down from the wall over both of them.[[archiveletter| On top of the mail in the tray lies a letter on stiff gray paper.]][[tickets| A railroad envelope sticks out from under the blotter.]]\nThe lobby is out through the door.' },
+        { say: 'The owner’s office. Two desks face each other: Leonie’s, with a letter tray and a lamp, and her father’s, which nobody uses and somebody dusts. Julius Auberon looks down from the wall over both of them, with his thumb in the pocket where he kept his watch.[[archiveletter| On top of the mail in the tray lies a letter on stiff gray paper.]][[tickets| A railroad envelope sticks out from under the blotter.]]\nThe lobby is out through the door.' }
       ],
       exits: { out: 'lobby' },
       items: ['archiveletter', 'tickets'],
@@ -882,8 +882,8 @@
     bellboard: {
       room: 'lobby', name: 'bell board', nouns: 'bell board, bellboard, bells, flags, room flags, speaking tube, tube', chipLabel: 'Look at the bell board', chipCmd: 'examine bell board',
       desc: [
-        { if: function (St) { return now(St) >= hm('21:10') && freeLisle(St); }, do: 'set:k_sherry', say: 'Forty little flags behind glass, one for each room, and a speaking tube with a whistle in it. The flag for Room 12 has dropped. It drops at ten past nine: a sherry, two fingers, leave it outside the door.' },
-        { say: 'Forty little flags behind glass, one for each room, and a speaking tube with a whistle in it. When a guest pulls a cord, a flag drops. None of them has dropped yet.' }
+        { if: function (St) { return now(St) >= hm('21:10') && freeLisle(St); }, do: 'set:k_sherry', say: 'Forty little flags behind glass, one for each of the better rooms, and a speaking tube with a whistle in it. The flag for Room 12 has dropped. It drops at ten past nine: a sherry, two fingers, leave it outside the door.' },
+        { say: 'Forty little flags behind glass, one for each of the better rooms, and a speaking tube with a whistle in it. When a guest pulls a cord, a flag drops. None of them has dropped yet.' }
       ]
     },
     keyrack: { room: 'lobby', name: 'key rack', nouns: 'key rack, keyrack, rack, keys, room keys, hooks', chipLabel: 'Look at the key rack', chipCmd: 'examine key rack',
@@ -1050,7 +1050,7 @@
     dial: {
       room: 'terrace', name: 'great clock', nouns: 'dial, great clock, clock, clock face, tower, big clock', chipLabel: 'Look up at the great clock', chipCmd: 'examine great clock',
       desc: [
-        { if: 'n_light n_lost|n_light n_named', say: 'It is lit from behind by one lamp and three silver trays, and it has never been so white. There is nobody in front of it now. There are only the hands.' },
+        { if: 'n_light n_lost|n_named', say: 'It is lit from behind by one lamp and three silver trays, and it has never been so white. There is nobody in front of it now. There are only the hands.' },
         { if: 'n_light !n_named', say: 'It is lit from behind, whiter than you have ever seen it. Across the middle of it stands the shadow of a small woman with a shawl crossed on her back, twelve feet high. She has a wrench in her hand. She has not got a cane.' },
         { if: function (St) { return between(St, '21:20', '21:35') && freeLisle(St); }, do: 'clue:darkdial set:k_dark', say: 'It is out. All the bulbs behind the dial have gone, every one at once. The hands are still going round, you suppose, in the dark. On the gallery, against the stars, something small is bending down.' },
         { say: 'The great clock of the Meridian, forty feet up, as big across as a dance floor. It is lit from within, and the hands are black, and the whole of Corliss gets out of bed by it. The gallery runs along under the figure six.' }

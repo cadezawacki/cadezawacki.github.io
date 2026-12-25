@@ -426,7 +426,7 @@
       ['svg', 212, 68, 36, 12, { id: 'logbook', svg: openBook(36, 12, '#8a3b32') + L('M30 10Q38 18 34 26', '#3a2e22', 0.6) + R(32, 24, 1.4, 5, '#c9a14a') }],
       ['svg', 262, 46, 30, 50, { id: 'lever', svg: C(15, 34, 13, GILTD) + C(15, 34, 10, GILT) + C(15, 34, 7, '#3a2e22') + L('M15 34L6 6', GILTD, 3.4) + C(6, 5, 3.6, '#2b2320') + T(15, 49, 4.4, '#3a2e22', 'UP · DOWN') }],
       ['svg', 304, 70, 14, 26, { id: 'keyhook', svg: R(4, 0, 6, 4, GILTD, 1) + L('M7 4V8Q7 11 4 11', GILT, 1.6) + '' }],
-      ['svg', 304, 70, 14, 30, { if: 'clock>=23:00 clock<23:25', svg: C(7, 16, 6, 'none', 'stroke="#8d9aa2" stroke-width="1.4"') + each(5, function (i) { return L('M' + r1(3 + i * 2) + ' 20l' + r1(-1 + i * 0.5) + ' 6', '#9aa6ad', 1.1); }) }],
+      ['svg', 304, 70, 14, 30, { if: 'clock>=23:00 clock<23:30 !n_named', svg: C(7, 16, 6, 'none', 'stroke="#8d9aa2" stroke-width="1.4"') + each(5, function (i) { return L('M' + r1(3 + i * 2) + ' 20l' + r1(-1 + i * 0.5) + ' 6', '#9aa6ad', 1.1); }) }],
       // the gate: brass lattice, folded back halfway
       ['svg', 322, 30, 44, 110, { svg: R(0, 0, 44, 110, '#1f1a17') + each(6, function (i) { return L('M' + (i * 8 + 2) + ' 0V110', GILT, 1.2); }) + each(9, function (i) { return L('M2 ' + (i * 12 + 6) + 'L42 ' + (i * 12 + 12) + 'M2 ' + (i * 12 + 12) + 'L42 ' + (i * 12 + 6), GILTD, 0.8); }) + R(-2, -4, 48, 4, GILTD) }]
     ],
@@ -453,8 +453,8 @@
       ['svg', 106, 88, 22, 8, { id: 'contract', if: 'clock>=20:45 !al_thorne', svg: R(0, 2, 22, 6, '#f3ead6') + R(3, 0, 18, 6, '#efe3c6') + L('M6 2.6h12M6 4.4h9', '#7a6a52', 0.5) + R(15, 3.4, 3, 3, '#b4483e', 1.4) }],
       // her father's desk, which nobody uses and somebody dusts
       ['desk', 196, 96, 92, 38, { c: '#5a3a26' }],
-      ['svg', 222, 120, 24, 8, { id: 'drawer', if: '!solved:drawer', svg: R(0, 0, 24, 8, '#4a2e1e', 1) + C(12, 4, 1.4, GILT) + R(11.4, 4.6, 1.2, 2, '#1a120c') }],
-      ['svg', 222, 120, 24, 12, { id: 'drawer', if: 'solved:drawer', svg: R(-2, 0, 28, 12, '#3a2416', 1) + R(0, 1, 24, 5, '#efe3c6', 0.6) + R(-2, 6, 28, 6, '#6b4a32', 1) + C(12, 9, 1.4, GILT) }],
+      ['svg', 222, 120, 24, 8, { id: 'drawer', if: '!n_drawer', svg: R(0, 0, 24, 8, '#4a2e1e', 1) + C(12, 4, 1.4, GILT) + R(11.4, 4.6, 1.2, 2, '#1a120c') }],
+      ['svg', 222, 120, 24, 12, { id: 'drawer', if: 'n_drawer', svg: R(-2, 0, 28, 12, '#3a2416', 1) + R(0, 1, 24, 5, '#efe3c6', 0.6) + R(-2, 6, 28, 6, '#6b4a32', 1) + C(12, 9, 1.4, GILT) }],
       ['chair', 248, 98, 26, 38, { c: '#4a2e1e', c2: '#3f5a4c' }],
       ['chair', 18, 96, 26, 40, { c: '#4a2e1e', c2: BURG }],
       ['rug', 90, 150, 170, 30, { c: '#6e2f36' }]

@@ -49,7 +49,7 @@ function realCond(st, src, when, at) {
       if ((m = /^(?:has|held|gone):(\w+)$/.exec(a))) return ok(!!st.items[m[1]], at + ': ' + a + ' is a thing of the story');
       if ((m = /^at:(\w+):(\w+)$/.exec(a))) return ok(!!st.items[m[1]] && !!st.rooms[m[2]], at + ': ' + a + ' is a thing and a room of the story');
       if ((m = /^here:(\w+)$/.exec(a))) return ok(!!st.npcs[m[1]], at + ': ' + a + ' is somebody of the story');
-      if ((m = /^count:(\w+)(?:>=|<=|!=|=|<|>)\d+$/.exec(a))) return ok(new RegExp('(^|[\\s\'"])(?:tally|counts?):' + m[1] + '(?=[\\s\'":]|$)', 'm').test(src), at + ': ' + a + ' is something the story counts');
+      if ((m = /^count:(\w+)(?:>=|<=|!=|=|<|>)\d+$/.exec(a))) return ok(new RegExp('(^|[\\s\'"])(?:tally|counts?):' + m[1] + '(?=[\\s\'":]|$)|\\bcounts\\.' + m[1] + '\\s*=(?!=)', 'm').test(src), at + ': ' + a + ' is something the story counts');
       if (/^clock(>=|<=|<|>)\d\d:\d\d$/.test(a)) return ok(!!st.evening, at + ': ' + a + ' needs a story with an evening');
       // a story that keeps its own account sets them in its code: f.n_named = 1, flags['al_' + who] = 1
       var head = a.replace(/_[^_]*$/, '_');

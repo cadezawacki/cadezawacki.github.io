@@ -1,5 +1,5 @@
 THE KEEPERS OF FORGOTTEN THINGS — WHAT THE ROOMS HOLD
-1629 images still to paint (practice 0, ambry 205, linden 254, aurelia 252, vigil 97, deadair 96, beacon 109, numbers 127, likeness 22, longquiet 14, meridian 131, nutshell 189, vanishing 133); 293 more listed below them are painted already
+1597 images still to paint (practice 0, ambry 205, linden 254, aurelia 252, vigil 97, deadair 96, beacon 109, numbers 127, likeness 22, longquiet 14, meridian 99, nutshell 189, vanishing 133); 325 more listed below them are painted already
 
 Style for all of them: a hand-painted storybook illustration, ink line and soft watercolor or gouache, muted period colors, gentle light from one side; grounded and a little melancholy, never cartoonish or glossy. No words or lettering unless its line asks for them, no border, no signature.
 Every story keeps its own era and palette (under its heading).
@@ -1839,44 +1839,10 @@ longquiet/things/boats.png — paper boats (place): A great many small folded pa
 
 == Midnight at the Meridian — a grand hotel on a snowbound hill, its last night, New Year’s Eve 1929; burgundy, tarnished gilt and cream, lamplight inside and snow blue out
 -- meridian/scenes/lobby.png shows these:
-meridian/things/switchboard.png — switchboard: A small wooden switchboard: a board with rows of sockets, four small lamps lit on it, and four brass plugs on red cloth cords.
-meridian/things/desk.png — message pad: A pad of paper for messages with nothing on it, a new pencil laid exactly beside it, and a round brass desk bell.
-meridian/things/telephone.png — telephone: A black desk telephone of the 1920s, its receiver on the hook.
-meridian/things/bellboard.png — bell board: The bell board of a hotel: a long wooden board with a row of small brass bells, a little flag behind glass over each of them, and beside it the end of a brass speaking tube with a whistle in it.
-meridian/things/keyrack.png — key rack: A dark wooden key rack with forty hooks in rows and a brass key with a pear-shaped fob on nearly every one. One place has two empty nails.
-meridian/things/lobbyclock.png — tall clock: A tall clock in a dark carved wooden case. Its round white face is lit so brightly that neither hands nor numbers can be seen.
-meridian/things/photos.png — forty photographs: Forty small framed photographs in four rows of ten, all of the same view: a great white clock dial, an iron gallery, and a man in burgundy with a lantern, leaning on its rail.
-meridian/things/lostbox.png — lost-and-found box: An open wooden box with one white evening glove in it, a child’s boot, a set of false teeth and a tiny pair of spectacles.
-meridian/things/stool.png — clerk’s stool: A high wooden stool with a round red cushion, worn quite flat.
-meridian/things/w_lobby_chandelier.png — chandelier: A great chandelier, tier under tier of cut glass, lit.
-meridian/things/w_lobby_compassrose.png — compass rose (place): A big compass rose set into a floor of cream and brown tile, its northern point worn into a shallow dish.
-meridian/things/w_lobby_stairs.png — main stairs (place): A wide hotel staircase going up, with a burgundy carpet and a carved dark banister.
-meridian/things/w_lobby_palm.png — potted palm: A tall palm in a big brass pot.
 meridian/things/photo1910.png — photograph marked 1910: A framed black-and-white photograph with “1910” on its mount: some sixty people in evening clothes, crowded together out in the snow by night, waving and shouting.
 -- the same room (lobby.png), but not to be seen in that painting:
-meridian/things/w_lobby_doormat.png — doormat: A bristly brown doormat with “MERIDIAN” on it, worn thin in the middle.
-meridian/things/w_lobby_loosetile.png — loose tile: One cream floor tile standing a little higher than the brown ones round it.
-meridian/things/w_lobby_postcards.png — rack of postcards: A wire rack of picture postcards, all the same one: a big hotel with a clock tower on a hill, in snow that somebody has colored slightly pink.
-meridian/things/w_lobby_birdcage.png — luggage cart: A brass luggage cart with a high curved frame like a birdcage.
-meridian/things/w_lobby_abelscap.png — Abel’s cap: A burgundy uniform cap with a shiny black peak.
-meridian/things/w_lobby_lostteeth.png — lost teeth: A set of false upper teeth lying in a clean white handkerchief.
-meridian/things/w_lobby_tubewhistle.png — speaking-tube whistle: A small brass whistle, stuck into the mouth of a brass speaking tube.
 meridian/things/register.png — hotel register: A hotel register as big and thick as a paving stone, lying open, with one line of writing at the top of an empty page.
--- meridian/scenes/elevator.png shows these:
-meridian/things/logbook.png — tonight’s log: A big ruled logbook, lying open in the middle on a small shelf, with a pencil on a string.
-meridian/things/lever.png — brass lever: A brass lever on a round brass plate with three notches in it, its handle worn thin on one side.
-meridian/things/keyhook.png — key hook: An empty brass hook on a burgundy wall.
-meridian/things/bench.png — velvet bench: A bench buttoned all over in burgundy velvet, on short brass legs.
-meridian/things/w_elevator_mirrors.png — elevator mirrors: A tall mirror in a brass frame, on the burgundy wall of an elevator.
--- the same room (elevator.png), but not to be seen in that painting:
-meridian/things/w_elevator_carlamp.png — little ceiling lamp: A small ceiling lamp with a pink glass shade, lit.
-meridian/things/w_elevator_stringpencil.png — pencil on a string: A short stub of pencil on a length of new white string.
-meridian/things/w_elevator_tissue.png — tissue paper: A sheet of white tissue paper, folded in neatly at both ends.
-meridian/things/w_elevator_plate.png — maker’s plate: A small brass plate with “LOAD: SIX PERSONS” engraved on it, and one line of tiny scratched writing underneath.
 -- meridian/scenes/office.png shows these:
-meridian/things/drawer.png — Julius’s desk drawer: The wide top drawer of a dark wooden desk, shut, with a small brass lock in the middle of it.
-meridian/things/julius.png — portrait of Julius Auberon: An oil portrait in a heavy gilt frame: a stern old man with a white beard in a black suit, his hand on his vest, and across the vest a gold watch chain with a very small key on it.
-meridian/things/lettertray.png — letter tray: A shallow letter tray with a few envelopes in it.
 meridian/things/w_office_leoniesdesk.png — Leonie’s desk: A wide dark wooden desk with brass handles. Everything on it lies exactly parallel: a blotter, a pen, a ruler, a pad.
 meridian/things/w_office_desklamp.png — green desk lamp: A brass desk lamp with a green glass shade, lit.
 -- meridian/scenes/office-contract.png shows these:
@@ -1997,6 +1963,39 @@ meridian/things/w_gallery_grating.png — iron grating (place): An iron grating 
 meridian/things/w_gallery_owl.png — small owl (animal): A small brown owl, sitting with one eye open and warm light behind it.
 meridian/things/w_gallery_lanternhook.png — lantern hook: An iron hook in a stone wall, for hanging up a lantern.
 meridian/things/w_gallery_notches.png — row of notches: The rim of a great clock dial from close to, with small neat notches filed into it in a row: twenty of them, a space, and nineteen more.
+-- painted already:
+meridian/things/switchboard.png — switchboard: A small wooden switchboard: a board with rows of sockets, four small lamps lit on it, and four brass plugs on red cloth cords.
+meridian/things/desk.png — message pad: A pad of paper for messages with nothing on it, a new pencil laid exactly beside it, and a round brass desk bell.
+meridian/things/telephone.png — telephone: A black desk telephone of the 1920s, its receiver on the hook.
+meridian/things/bellboard.png — bell board: The bell board of a hotel: a long wooden board with a row of small brass bells, a little flag behind glass over each of them, and beside it the end of a brass speaking tube with a whistle in it.
+meridian/things/keyrack.png — key rack: A dark wooden key rack with forty hooks in rows and a brass key with a pear-shaped fob on nearly every one. One place has two empty nails.
+meridian/things/lobbyclock.png — tall clock: A tall clock in a dark carved wooden case. Its round white face is lit so brightly that neither hands nor numbers can be seen.
+meridian/things/photos.png — forty photographs: Forty small framed photographs in four rows of ten, all of the same view: a great white clock dial, an iron gallery, and a man in burgundy with a lantern, leaning on its rail.
+meridian/things/lostbox.png — lost-and-found box: An open wooden box with one white evening glove in it, a child’s boot, a set of false teeth and a tiny pair of spectacles.
+meridian/things/stool.png — clerk’s stool: A high wooden stool with a round red cushion, worn quite flat.
+meridian/things/w_lobby_doormat.png — doormat: A bristly brown doormat with “MERIDIAN” on it, worn thin in the middle.
+meridian/things/w_lobby_chandelier.png — chandelier: A great chandelier, tier under tier of cut glass, lit.
+meridian/things/w_lobby_compassrose.png — compass rose (place): A big compass rose set into a floor of cream and brown tile, its northern point worn into a shallow dish.
+meridian/things/w_lobby_loosetile.png — loose tile: One cream floor tile standing a little higher than the brown ones round it.
+meridian/things/w_lobby_stairs.png — main stairs (place): A wide hotel staircase going up, with a burgundy carpet and a carved dark banister.
+meridian/things/w_lobby_palm.png — potted palm: A tall palm in a big brass pot.
+meridian/things/w_lobby_postcards.png — rack of postcards: A wire rack of picture postcards, all the same one: a big hotel with a clock tower on a hill, in snow that somebody has colored slightly pink.
+meridian/things/w_lobby_birdcage.png — luggage cart: A brass luggage cart with a high curved frame like a birdcage.
+meridian/things/w_lobby_abelscap.png — Abel’s cap: A burgundy uniform cap with a shiny black peak.
+meridian/things/w_lobby_lostteeth.png — lost teeth: A set of false upper teeth lying in a clean white handkerchief.
+meridian/things/w_lobby_tubewhistle.png — speaking-tube whistle: A small brass whistle, stuck into the mouth of a brass speaking tube.
+meridian/things/logbook.png — tonight’s log: A big ruled logbook, lying open in the middle on a small shelf, with a pencil on a string.
+meridian/things/lever.png — brass lever: A brass lever on a round brass plate with three notches in it, its handle worn thin on one side.
+meridian/things/keyhook.png — key hook: An empty brass hook on a burgundy wall.
+meridian/things/bench.png — velvet bench: A bench buttoned all over in burgundy velvet, on short brass legs.
+meridian/things/w_elevator_mirrors.png — elevator mirrors: A tall mirror in a brass frame, on the burgundy wall of an elevator.
+meridian/things/w_elevator_carlamp.png — little ceiling lamp: A small ceiling lamp with a pink glass shade, lit.
+meridian/things/w_elevator_stringpencil.png — pencil on a string: A short stub of pencil on a length of new white string.
+meridian/things/w_elevator_tissue.png — tissue paper: A sheet of white tissue paper, folded in neatly at both ends.
+meridian/things/w_elevator_plate.png — maker’s plate: A small brass plate with “LOAD: SIX PERSONS” engraved on it, and one line of tiny scratched writing underneath.
+meridian/things/drawer.png — Julius’s desk drawer: The wide top drawer of a dark wooden desk, shut, with a small brass lock in the middle of it.
+meridian/things/julius.png — portrait of Julius Auberon: An oil portrait in a heavy gilt frame: a stern old man with a white beard in a black suit, his hand on his vest, and across the vest a gold watch chain with a very small key on it.
+meridian/things/lettertray.png — letter tray: A shallow letter tray with a few envelopes in it.
 
 == A Murder in Miniature — a tall, thrifty house over an old mill town, November 1947; larkspur blue, brown wood, oil lamps, and the gold light of very small windows
 -- nutshell/scenes/workshop.png shows these:
