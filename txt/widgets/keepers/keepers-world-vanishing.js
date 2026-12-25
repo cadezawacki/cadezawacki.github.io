@@ -279,7 +279,7 @@
       dressing_room: {
         terrain: { like: 'room', floor: 'wood', walls: 'plaster', over: 'plaster' },
         things: {
-          bulb_mirror: { is: 'mirror', name: 'ringed mirror', also: 'mirror, bulbs, bulb, dead bulbs, lights, looking glass', size: [90, 8, 110], kg: 16, take: false, desc: 'A big square mirror ringed with electric bulbs, the only ones in the Marigold. Four of them are dead, all on the side that he did not think was his best.' },
+          bulb_mirror: { is: 'mirror', name: 'ringed mirror', also: 'mirror, bulbs, bulb, dead bulbs, lights, looking glass', size: [90, 8, 110], kg: 16, take: false, desc: 'A big square mirror ringed with electric bulbs, the only ones in the Marigold. Four of them are dead, two at the top and one at each side. He never asked for new ones. He thought that it was kinder.' },
           star_door: { is: 'door', name: 'door with a star', also: 'door, star', desc: 'The only door backstage with a star on it. He painted it himself. It has six points, because he lost count.' },
           room_stairs: { is: 'stairs', name: 'dressing-room stairs', also: 'stairs, stair, steps', size: [80, 300, 260], desc: 'Fourteen steps down to the prompt corner, with a smear of number 9 along the banister.' },
           court_window: { is: 'window', name: 'court window', also: 'window', desc: 'A sash window with a wedge of folded program in it, to stop it rattling.', view: 'Pump Court, forty feet down: one lamp, a wet wall, and a line of somebody’s sheets that nobody has taken in.', opens: 'You put it up. Rain, soot, and somebody’s kippers. It is forty feet to the ground, with nothing on the way but a drainpipe that you would not hang a sock on. You put it down.' },
@@ -303,7 +303,7 @@
         things: {
           glass_door: { is: 'door', name: 'glass door', also: 'door, glass, street door, brick passage, passage', desc: [{ if: 'ch>=4', say: 'A glass door onto Pump Court, propped open with a boot scraper, letting in the weather.' }, 'A glass door onto Pump Court, with STAGE DOOR on it backward, and the rain going past it sideways.'] },
           cubbyhole: { name: 'cubbyhole', also: 'hatch, sentry box, box, ledge', cls: 'Fixture', of: 'wood', size: [110, 90, 220], kg: 120, desc: 'Four feet by three, with a hatch in front and a shelf at the back. Mr. Plum has been in it for twenty-two years, and has had it papered.' },
-          basket_chair: { is: 'armchair', name: 'basket chair', also: 'chair, cushions, cushion', of: 'wicker', size: [60, 60, 85], kg: 7, take: false, fixedText: 'It would be like taking the shell off something.', desc: 'A basket chair with two cushions. It has taken the shape of Mr. Plum, and when he gets up it goes on being him.' },
+          basket_chair: { is: 'armchair', name: 'plush armchair', also: 'armchair, chair, green chair, cushion', of: 'velvet', size: [80, 80, 95], kg: 22, take: false, fixedText: 'It would be like taking the shell off something.', desc: 'A green plush armchair that was in a farce once. It has taken the shape of Mr. Plum since, and when he gets up it goes on being him.' },
           caddy: { is: 'tin', name: 'tea caddy', also: 'caddy, tin, tea leaves', of: 'tin', size: [10, 10, 14], kg: 0.4, desc: 'A tin tea caddy with the Relief of Mafeking on it. It holds a quarter of a pound, and Mr. Plum can hear anybody take the lid off it from as far away as the dock.', smell: 'strong tea' },
           mugs: { is: 'mug', name: 'enamel mugs', also: 'mugs, mug', of: 'steel', many: true, desc: 'Two white enamel mugs, chipped blue. One says I.C. on the bottom in blue chalk.' },
           cat_saucer: { is: 'plate', name: 'cat’s saucer', also: 'saucer, dish, milk', size: [14, 14, 2], kg: 0.15, desc: 'A saucer with a gold line round it and a little milk. It is much the best piece of china on the premises.' },
@@ -686,7 +686,7 @@
       pit: { of: 'wood', size: [900, 300, 120], kg: 9999, also: 'mr dovey, conductor, fourteen musicians, musicians' },
       grating: { of: 'iron', size: [55, 55, 4], kg: 24, also: 'stone, draft, coins, square black hole' },
       iron_front: { of: 'iron', size: [1000, 12, 800], kg: 3000, also: 'boots, somebodys boots, two inches of light, line of light, wall of iron, liver salts' },
-      cherub: { of: 'plaster', size: [90, 60, 110], kg: 120, also: 'wing, chipped wing' },
+      cherub: { of: 'plaster', size: [90, 60, 110], kg: 120, also: 'wing, wings, gilt garland' },
       weighing_machine: { of: 'iron', size: [55, 60, 175], kg: 140, also: 'tin box, footplate, ink, violet ink, penny slot, needle, big dial' },
       cloakroom: { of: 'wood', size: [260, 60, 100], kg: 90, also: 'girl who has put her feet up, cloakroom girl, forty pegs' },
       marguerite_bag: { of: 'straw', size: [30, 12, 24], kg: 0.6, also: 'comb, cachous, tin of cachous, tram ticket, letter, letter from scarborough, clasp' },
@@ -730,7 +730,7 @@
       wig_block: { of: 'wood', size: [20, 20, 34], kg: 1.6, also: 'dust, ink, band, clothes brush, brush' },
       greasepaint: { of: 'wax', size: [12, 2, 2], kg: 0.05, also: 'cap, line, stub, number 5, number 9, number five, number nine, paper wrappers, powder puff' },
       door_book: { is: 'ledger', size: [30, 42, 6], kg: 3, also: 'page, pages, line, lines, ruled lines, columns, column, spine, tonights page' },
-      key_board: { of: 'wood', size: [80, 3, 60], kg: 5, also: 'labels, tin labels, crate, tank, empty nails, three empty nails' },
+      key_board: { of: 'wood', size: [80, 3, 60], kg: 5, also: 'crate, tank, empty nails, three empty nails' },
       parcel_shelf: { of: 'wood', size: [120, 40, 4], kg: 8, also: 'big tabby, bellows cat, tube, brass tube' },
       stove: { is: 'stove', of: 'iron', size: [32, 32, 45], kg: 7, also: 'fire, soot' },
       lift: { of: 'wood', size: [80, 80, 12], kg: 24, also: 'platform of elm, tea table, square hole' },

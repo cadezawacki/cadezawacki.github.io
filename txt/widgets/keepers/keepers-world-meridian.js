@@ -274,7 +274,7 @@
         smell: 'clock oil, cold brick and carbide',
         things: {
           stairhead: { is: 'stairs', name: 'tower stair', also: 'stair, stairs, steps', desc: 'A narrow stair, turning down to the third floor. The rope rail has been waxed, so that it runs through your hand like something alive.' },
-          glassdoor: { is: 'door', name: 'little glass door', also: 'glass door, door, little door', of: 'glass', desc: 'A narrow door with one pane in it, between the VII and the VI. On the other side of it there is mostly air.' },
+          glassdoor: { is: 'door', name: 'little glass door', also: 'glass door, door, little door', of: 'glass', desc: 'A narrow door, all small panes, beside the dial. On the other side of it there is mostly air.' },
           coathook: { cls: 'Fixture', name: 'coat hook', also: 'hook, coat peg', of: 'brass', size: [6, 8, 14], kg: 0.2, desc: 'A brass hook, screwed into the brick at the height of a tall man’s shoulder. There is a burgundy thread on it.' },
           beam: { cls: 'Fixture', name: 'roof beam', also: 'beam, beams, rafters', of: 'oak', size: [900, 30, 30], kg: 700, desc: 'An oak beam, over the clock case, as thick as a person. It came out of a ship, and when the wind is up it forgets that it has stopped being one.' },
           weights: { cls: 'Fixture', name: 'iron weights', also: 'weights, counterweights, chains, chain, cable', many: true, of: 'iron', size: [40, 40, 120], kg: 600, desc: 'Three iron weights on chains, going down through a hole in the floor to where the hotel is. Tonight they are nearly at the bottom.', verbs: { push: 'You lean on one of them. It leans back.' } },

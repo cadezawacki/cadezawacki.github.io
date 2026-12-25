@@ -717,8 +717,8 @@
       put: [
         // stubs on brass pegs, four rows of them
         V(92, 18, 96, 62, R(-4, -4, 104, 70, '#3a2b1f', 1.4) + R(0, 0, 96, 62, '#6d5237', 1) + ['STALLS', 'CIRCLE', 'GALLERY', 'BOXES'].map(function (t, j) { var y = 2 + j * 15, c = ['#d9b04a', '#c96a5a', '#8fae7a', '#8f9fc4'][j]; return R(0, y + 13, 96, 1.4, '#4d3824') + T(3, y + 9, 4.6, '#efe0bd', t, { a: 'start', b: 1, ls: 0.3 }) + each(6, function (i) { var x = 32 + i * 10.6; return C(x, y + 2.4, 1.3, BRASS) + each(3 - (i + j) % 3, function (k) { return R(x - 3.8 + k * 0.7, y + 3 + k * 1.4, 7.4, 7, sh(c, 0.18 - k * 0.12), 0.5); }); }); }).join(''), { id: 'ticket_rack' }),
-        // six pigeonholes, one of them stuffed
-        V(204, 24, 54, 50, R(-3, -3, 60, 56, '#3a2b1f', 1) + R(0, 0, 54, 50, '#6d5237') + ['PRINTER', 'AGENT', 'BAND', 'ACCTS', 'PRIVATE', ''].map(function (t, i) { var x = 2 + (i % 2) * 26, y = 2 + Math.floor(i / 2) * 16; return R(x, y, 24, 14, '#2b1f17') + (i === 5 ? '' : each(i === 0 ? 5 : 2 + i % 2, function (k) { return R(x + 3 + k * 3.4, y + 1.6 + (k % 2), 3, 12, [PAPER, '#dfe6e2', '#e8d6b0', '#e9c9c2', PAPER][k]); })) + R(x + 1.4, y + 10, 21, 3.8, '#efe0bd', 0.4) + (t ? T(x + 12, y + 13, 3.6, '#4a3528', t, { b: 1 }) : ''); }).join(''), { id: 'letter_rack' }),
+        // twelve pigeonholes, and nothing in the one in the corner
+        V(204, 24, 54, 50, R(-3, -3, 60, 56, '#3a2b1f', 1) + R(0, 0, 54, 50, '#6d5237') + each(12, function (i) { var x = 1.5 + (i % 4) * 13, y = 2 + Math.floor(i / 4) * 16; return R(x, y, 12, 14, '#2b1f17') + (i === 11 ? '' : each(2 + i % 2, function (k) { return R(x + 1.2 + k * 3.2, y + 1.6 + (k % 2), 3, 12, [PAPER, '#dfe6e2', '#e8d6b0'][(i + k) % 3]); })); }), { id: 'letter_rack' }),
         // the clock that prints the time
         V(268, 58, 24, 36, R(1, 20, 22, 16, '#6d4a2a', 1.4) + R(3, 28, 18, 3, '#1d1512') + P('M5 20Q5 0 12 0T19 20Z', '#8a6846') + C(12, 11, 8, BRASS) + C(12, 11, 6.6, '#f4ecd8') + L('M12 11V6.4M12 11L8.6 9', '#2b241c', 1.1) + L('M22 24Q30 20 29 11', BRASS, 2) + C(29, 10, 2.4, '#7d2733'), { id: 'stamp_clock' }),
         // the way your takings went before there were tills
@@ -1000,8 +1000,8 @@
         // the cubbyhole
         V(8, 26, 138, 116, R(-6, -8, 150, 126, '#3a2a20', 1.4) + R(0, 0, 138, 76, '#b98f5c') + each(9, function (i) { return L('M' + (i * 16 + 6) + ' 0V76', '#a37a4a', 0.8); }) + R(0, 76, 138, 40, '#5e4430') + each(5, function (i) { return R(4 + i * 27, 86, 23, 26, '#4f3826', 1); }) + R(-9, 73, 156, 6, '#c59a5f', 1.4)),
         V(8, 14, 138, 11, R(-6, 0, 150, 11, '#25201c', 1) + T(69, 8.4, 7, '#efd9a0', 'STAGE DOOR', { b: 1, ls: 2 })),
-        // twenty-six nails
-        V(16, 32, 54, 38, R(-2, -2, 58, 42, '#3a2a20', 1) + R(0, 0, 54, 38, '#6d4f36') + each(26, function (i) { var r = i < 14 ? Math.floor(i / 7) : 2 + Math.floor((i - 14) / 6), c = i < 14 ? i % 7 : (i - 14) % 6 + 0.5, x = 4.8 + c * 7.4, y = 2.6 + r * 9.2, k = i % 4 ? BRASS : '#8a9295'; return C(x, y, 0.9, '#c9c2b0') + (i === 0 || i === 8 || i === 23 ? '' : L('M' + x + ' ' + y + 'v2.2', '#8a9295', 0.7) + C(x, y + 3, 1.4, k) + R(x - 0.5, y + 3.8, 1, 3, k)) + R(x - 2.7, y + 6.9, 5.4, 1.5, '#efe0bd'); }), { id: 'key_board' }),
+        // seven nails, four of them with keys
+        V(16, 32, 54, 38, R(-2, -2, 58, 42, '#3a2a20', 1) + R(0, 0, 54, 38, '#6d4f36') + each(7, function (i) { var x = 6 + i * 7; return C(x, 11, 1, '#c9c2b0') + (i > 3 ? '' : L('M' + x + ' 11v2.6', '#8a9295', 0.8) + C(x, 15.4, 2.2, BRASS) + C(x, 15.4, 1, '#6d4f36') + R(x - 0.7, 17.4, 1.4, 9, BRASS) + R(x, 23.4, 2.4, 1.5, BRASS)); }), { id: 'key_board' }),
         // his chair, his stove, his kettle
         V(78, 46, 32, 30, R(4, 0, 24, 24, '#6b7a5c', 5) + R(8, 5, 16, 15, sh('#6b7a5c', 0.14), 3) + R(0, 14, 7, 16, sh('#6b7a5c', -0.14), 3) + R(25, 14, 7, 16, sh('#6b7a5c', -0.14), 3)),
         V(114, 40, 26, 36, R(3, 18, 20, 18, '#3d4244', 2) + R(6, 24, 14, 7, '#e58a36', 1) + R(6, 24, 14, 7, '#ffcf6b', 1, 'class="kps-fire" opacity=".55"') + R(1, 16, 24, 3, '#565d60', 1) + P('M5 16Q3 5 13 5T21 16Z', '#8a9295') + L('M21 11L26 7', '#8a9295', 2.2) + L('M8 6Q13 -3 18 6', '#3b3a3c', 1.4) + C(13, 4, 1.5, '#3b3a3c') + L('M27 4q3 -4 0 -7', '#f4efe6', 1, op(0.6)), { id: 'stove' }),

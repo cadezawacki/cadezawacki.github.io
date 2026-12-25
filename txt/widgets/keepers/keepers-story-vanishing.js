@@ -792,9 +792,9 @@
       }
     },
     cherub: {
-      room: 'stalls', name: 'plaster cherub', nouns: 'cherub, plaster, angel, chip, trumpet', chip: false, if: 'ch!=1',
-      look: 'A gilded plaster cherub on the keystone of a proscenium arch, one wing chipped, holding a trumpet.',
-      desc: 'A fat gilt cherub on the top of the arch, with a trumpet and a chip out of one wing. A sandbag did that in 1897. The Marigold has had fifteen years to mend it, and has been waiting to see if it would grow back.'
+      room: 'stalls', name: 'plaster cherub', nouns: 'cherub, plaster, angel, chip, garland', chip: false, if: 'ch!=1',
+      look: 'A plaster cherub asleep on its arms on the top of a gilded proscenium arch, with a chip out of the garland beside it.',
+      desc: 'A fat plaster cherub on the top of the arch, asleep on its arms, with a chip out of the gilt garland at its elbow. A sandbag did that in 1897. The Marigold has had fifteen years to mend it, and has been waiting to see if it would grow back.'
     },
     // ---- the foyer
     weighing_machine: {
@@ -870,11 +870,11 @@
     letter_rack: {
       room: 'box_office', name: 'letter rack', nouns: 'letter rack, letters, proofs, pigeonholes, post, printer',
       chipLabel: 'The letter rack',
-      look: 'A wooden rack of six pigeonholes stuffed with bills, proofs and envelopes, labeled in faded ink.',
+      look: 'A wooden rack of twelve pigeonholes stuffed with bills, proofs and envelopes, all but the last one, which is empty.',
       desc: [
-        { if: 'clue:monday_bill|held:monday_proof', say: 'Six pigeonholes: PRINTER, AGENT, BAND, ACCOUNTS, PRIVATE, and one whose label has worn off, with nothing in it but dust. You have had the PRINTER one.' },
-        { if: 'ttalking:harriet', say: 'While {them} keeps her talking on the other side of the iron, you put your hand in the pigeonhole marked PRINTER, which is Miss Stagg’s and nobody else’s. Band parts. A quotation for gas mantles. And next week’s bill, in proof, with pencil all over it.', do: 'give:monday_proof' },
-        { say: 'Six pigeonholes in faded ink: PRINTER, AGENT, BAND, ACCOUNTS, PRIVATE, and one whose label has worn off. The one marked PRINTER is Miss Stagg’s. She corrects the proofs herself, at this window, and there is a string across it with her knot in it.\n\nOn a night like this she has one ear at the bottom of the speaking tube, and she would hear a string being cut in the next county. ({B} could keep her talking, in the prompt corner.)' }
+        { if: 'clue:monday_bill|held:monday_proof', say: 'Twelve pigeonholes. The names were done in ink once, and have faded until you only know them because you know them: PRINTER, AGENT, BAND, ACCOUNTS, PRIVATE. The one in the corner has nothing in it but dust. You have had the PRINTER one.' },
+        { if: 'ttalking:harriet', say: 'While {them} keeps her talking on the other side of the iron, you put your hand in the PRINTER pigeonhole, which is Miss Stagg’s and nobody else’s. Band parts. A quotation for gas mantles. And next week’s bill, in proof, with pencil all over it.', do: 'give:monday_proof' },
+        { say: 'Twelve pigeonholes. The names were done in ink once, and have faded until you only know them because you know them: PRINTER, AGENT, BAND, ACCOUNTS, PRIVATE. The PRINTER one is Miss Stagg’s. She corrects the proofs herself, at this window, and there is a string across it with her knot in it.\n\nOn a night like this she has one ear at the bottom of the speaking tube, and she would hear a string being cut in the next county. ({B} could keep her talking, in the prompt corner.)' }
       ],
       verbs: { search: [{ if: 'ttalking:harriet !held:monday_proof !clue:monday_bill', do: 'give:monday_proof', say: 'Band parts, a quotation for gas mantles, and next week’s bill, in proof, with pencil all over it.' }, { if: 'clue:monday_bill|held:monday_proof', say: 'You have had the only thing in it that mattered.' }, { say: 'Not while she is listening. ({B} could keep her talking, in the prompt corner.)' }] }
     },
@@ -1081,7 +1081,7 @@
       room: 'fly_floor', name: 'pin rail', nouns: 'pin rail, rail, cleats, lines, ropes, hemp',
       chipLabel: 'The pin rail',
       look: 'A wooden rail with a row of iron cleats, hemp lines made off on them in neat figure eights, each one labeled on the wood in blue chalk.',
-      desc: [{ do: 'clue:pin_rail', say: 'Twenty lines, made off on iron cleats in figure eights so neat that you could use them to teach knots. Each one is labeled on the rail underneath, in blue chalk, in Mr. Cole’s small hard capitals. MARIGOLDS. STREET. PALACE. WOOD 1. WOOD 2. GARDEN. He does everything in blue: it does not show from the front.\n\nThere is a cleat marked IRON, with nothing on it. The iron has never been on a rope in its life. He has labeled the cleat anyway, so that nobody will wonder.' }]
+      desc: [{ do: 'clue:pin_rail', say: 'Twenty-odd lines, made off on iron cleats in figure eights so neat that you could use them to teach knots. Each one is labeled on the rail underneath, in blue chalk, in Mr. Cole’s small hard capitals. MARIGOLDS. STREET. PALACE. WOOD 1. WOOD 2. GARDEN. He does everything in blue: it does not show from the front.\n\nThere is a cleat marked IRON, with nothing on it. The iron has never been on a rope in its life. He has labeled the cleat anyway, so that nobody will wonder.' }]
     },
     sandbag: {
       room: 'fly_floor', name: 'sandbag', nouns: 'sandbag, bag, canvas bag', chip: false,
@@ -1127,8 +1127,8 @@
     key_board: {
       room: 'stage_door', name: 'key board', nouns: 'keys, key board, board, nails, hooks',
       chipLabel: 'The key board',
-      look: 'A board of nails behind a stage door hung with keys, each nail with a small tin label, three of them empty.',
-      desc: [{ do: 'clue:keys', say: 'Twenty-six nails, each with a tin label. DOCK. WORKSHOP. CHORUS. GAS. LIME STORE. OFFICE. Three are empty: FRONT, which Mr. Crisp has on his chain; DRESSING 1, which Zephyrin has on his; and TANK.\n\nTANK has been empty for six years. Mr. Plum says that the lock came off that crate one night in 1906 and one of those letter locks went on, that opens to a word, and nobody would tell him what the word was, and he stopped asking.' }]
+      look: 'A board of seven nails behind a stage door, with keys on four of them, and three of them empty.',
+      desc: [{ do: 'clue:keys', say: 'Seven nails in a row, and no labels: Mr. Plum keeps those in his head. DOCK, WORKSHOP, GAS and OFFICE have their keys on them. Three are empty: FRONT, which Mr. Crisp has on his chain; DRESSING 1, which Zephyrin has on his; and TANK.\n\nTANK has been empty for six years. Mr. Plum says that the lock came off that crate one night in 1906 and one of those letter locks went on, that opens to a word, and nobody would tell him what the word was, and he stopped asking.' }]
     },
     parcel_shelf: {
       room: 'stage_door', name: 'parcel shelf', nouns: 'shelf, parcel shelf, cat, bellows, tabby, pipe, lever, brass lever, cash railway, railway, carrier',
@@ -1205,8 +1205,8 @@
     tool_wall: {
       room: 'workshop', name: 'tool wall', nouns: 'tools, tool wall, outlines, saws, chisels, board, painted shapes',
       chipLabel: 'The tool wall',
-      look: 'A workshop wall board hung with hand tools, each with its shape painted behind it in black, two of the outlines empty.',
-      desc: [{ do: 'clue:tool_wall', say: 'Every tool has its shape painted on the board behind it in black, and its name underneath in blue chalk, so that you can see from the door what is missing.\n\nTwo things are. One is a jemmy, and the jemmy is on the bench. The other is a long handle with a bend in it and a square socket on the end, like the crank of a very large mangle. Its name is a number. A13.' }]
+      look: 'A workshop wall board hung with hand tools, each with its shape painted behind it in white, two of the outlines empty.',
+      desc: [{ do: 'clue:tool_wall', say: 'Every tool has its shape painted on the board behind it in white, so that you can see from the door what is missing.\n\nTwo things are. One is a jemmy, and the jemmy is on the bench. The other is a long handle with a bend in it and a square socket on the end, like the crank of a very large mangle. Its name is beside it in blue chalk, and its name is a number. A13.' }]
     },
     drawings: {
       room: 'workshop', name: 'pinned drawings', nouns: 'pinned drawings, sheets, wall of drawings, pinned sheets, plans, drafts, pins, bench wall',
@@ -1900,7 +1900,7 @@
       },
       keys: {
         label: 'The keys', nouns: 'keys, board, nails, tank key, missing, locks',
-        say: '@plum: Twenty-six nails, and three of them empty. FRONT, that’s on Mr. Crisp’s chain. NUMBER ONE DRESSING, he kept that himself, in his waistcoat, and never mind my rules.\n@plum: And TANK. That’s been gone since 1906. They took the lock off that crate the same week, and put one on with letters. I never asked, duck. There’s things you stop asking by about the Wednesday.'
+        say: '@plum: Seven nails, and three of them empty. FRONT, that’s on Mr. Crisp’s chain. NUMBER ONE DRESSING, he kept that himself, in his waistcoat, and never mind my rules.\n@plum: And TANK. That’s been gone since 1906. They took the lock off that crate the same week, and put one on with letters. I never asked, duck. There’s things you stop asking by about the Wednesday.'
       },
       zephyrin: {
         label: 'Zephyrin', nouns: 'zephyrin, gladwell, norbert, him, late, magician',
