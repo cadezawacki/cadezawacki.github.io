@@ -38,7 +38,8 @@ OUT = os.path.join(ROOT, 'txt', 'widgets', 'keepers', 'img')
 LISTS = [os.path.join(HERE, 'IMAGES.txt'), os.path.join(HERE, 'AVATARS.txt'), os.path.join(HERE, 'WORLD.txt'), os.path.join(HERE, 'SCENES.txt'), os.path.join(HERE, 'FIXTURES.txt'), os.path.join(HERE, 'MOMENTS.txt')]
 NAME = re.compile(r'^([a-z]+/(?:[a-z]+/)?[a-z0-9_-]+)\.png — ', re.M)
 # a room picture's variant, and when the game shows it: scenes/<room>-night.png — when: time:night — …
-WHEN = re.compile(r'^([a-z]+/scenes/[a-z0-9_-]+)\.png — when: ([^—\n]+?) — ', re.M)
+# (a close-up has them too, and may have a condition of its own)
+WHEN = re.compile(r'^([a-z]+/(?:scenes|closeups)/[a-z0-9_-]+)\.png — when: ([^—\n]+?) — ', re.M)
 INPUT = ('.png', '.jpg', '.jpeg', '.webp')
 # another view of a listed thing, or the thing in another state: <name>_<variant>
 VARIANT = re.compile(r'^(?:single(?:_[a-z]+)*|inside(?:_[a-z]+)*|[a-z]+_back|back|free|upright|open(?:_[a-z]+)?|closed|empty|partial|full|lit|on|unlit|off|spent|folded|unfolded|collapsed|extended|capped|stretched|unwrapped|uncoiled|unwound|unrolled|uncovered|untied|tilted|spinning|erased|bare|inked|blank|completed|half|crumpled|removed|off_hook|cup_empty)$')

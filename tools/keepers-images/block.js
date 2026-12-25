@@ -32,7 +32,7 @@ var KINDS = {
   scenes: 'scenes  1536×1024. The place seen wide, at eye level, looking north: the far wall is north, east is on the right, west on the left. No people or animals in it, and nothing lying about that somebody could pick up, except what the line names.',
   changed: 'scenes  1536×1024. EDIT AN EXISTING PICTURE, don’t paint a new one. Open the painting named after “Same view as” (it is in the same folder of the storybook-files repository, from the first round) and change only what the line names. The camera, the size, the walls, the furniture, every object and the brushwork stay exactly where and as they are: laid on top of each other, the two pictures must match. No people in it unless the line names them.',
   moments: 'moments 1536×1024. A scene from the story, like a full-page plate in an old book, framed as the line says. People look as they do in their portraits (the story’s people folder): use those as references. Whoever is only “somebody” is the player: seen from behind, or as a pair of hands.',
-  closeups: 'closeups 1536×1024. One thing seen from close to, filling the picture.',
+  closeups: 'closeups 1536×1024. One thing seen from close to, filling the picture. Where a line says “Same view as”, open that picture and change only what the line names; everything else stays exactly where it is.',
   pictures: 'pictures 1440×1080. The photograph, postcard or painting itself, seen flat and filling the whole picture, with its own white border only if it is a photograph.'
 };
 var GROUPS = {
@@ -58,7 +58,7 @@ function listed(files) {
       if (!i) { title[m[2]] = title[m[2]] || head; return; }   // (every story's era and palette stand in SCENES.txt)
       if (!by[m[2]]) { by[m[2]] = { id: m[2], title: title[m[2]] || head, lines: [] }; order.push(m[2]); }
       var w = /^(\S+ — )when: .+? — (.+)$/.exec(l);   // the game's own condition is no use to a painter
-      by[m[2]].lines.push({ key: m[1], kind: w ? 'changed' : m[3] || m[4], text: w ? w[1] + w[2] : l });
+      by[m[2]].lines.push({ key: m[1], kind: w && m[4] === 'scenes' ? 'changed' : m[3] || m[4], text: w ? w[1] + w[2] : l });
     });
   });
   return order.map(function (id) { return by[id]; });

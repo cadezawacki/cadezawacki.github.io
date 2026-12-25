@@ -9,7 +9,9 @@
  * in percent of the painting (a way: the middle of its door, stairs or path, when it is in the
  * painting). A picture of the room changed ("stalls-show") has the room's own spots, unless it has some
  * under its own name: then it has only those, or, with "like": "stalls", those of that picture with what
- * is different ("thing": null for one that isn't there). They are written to txt/widgets/keepers/keepers-spots.js by
+ * is different ("thing": null for one that isn't there). A thing's picture from close to has its spots under
+ * "closeups/<thing>", with "at": where in the room's painting what it shows is, [x, y, w, h]; a changed one
+ * ("closeups/model-open") is as a changed room. They are written to txt/widgets/keepers/keepers-spots.js by
  *
  *   node tools/keepers-images/spots.js build
  *
@@ -73,7 +75,8 @@ function spotsOf(id) {
   Object.keys(S).forEach(function (k) {
     var q = S[k], from = q.like && S[q.like]; if (!from) return;   // (check() says when there is none)
     delete q.like;
-    ['things', 'ways'].forEach(function (w) { var o = Object.assign({}, from[w], q[w]); Object.keys(o).forEach(function (t) { if (o[t] === null) delete o[t]; }); q[w] = o; });
+    if (from.at && !q.at) q.at = from.at;
+    ['things', 'ways'].forEach(function (w) { if (!from[w] && !q[w]) return; var o = Object.assign({}, from[w], q[w]); Object.keys(o).forEach(function (t) { if (o[t] === null) delete o[t]; }); q[w] = o; });
   });
   return S;
 }
@@ -82,9 +85,12 @@ function check() {
   STORIES.forEach(function (id) {
     var R = rooms(id), S = spotsOf(id);
     Object.keys(S).forEach(function (k) {
-      var r = k.split('-')[0];
-      if (!R[r] || (k !== r && INDEX.indexOf(id + '/scenes/' + k) < 0)) { bad.push(id + '/' + k + ': no such painted room'); return; }
-      Object.keys(S[k]).forEach(function (x) { if (x !== 'things' && x !== 'ways') bad.push(id + '/' + k + ': only "things" and "ways", not ' + x); });
+      var close = /^closeups\/(\w+)(-[a-z]+)?$/.exec(k), r = close ? Object.keys(R).filter(function (x) { return R[x].things.some(function (t) { return t.id === close[1]; }); })[0] : k.split('-')[0];
+      if (close ? !r || INDEX.indexOf(id + '/' + k) < 0 : !R[r] || (k !== r && INDEX.indexOf(id + '/scenes/' + k) < 0)) { bad.push(id + '/' + k + (close ? ': no such picture, or no such thing in a painted room' : ': no such painted room')); return; }
+      Object.keys(S[k]).forEach(function (x) { if (x !== 'things' && x !== (close ? 'at' : 'ways')) bad.push(id + '/' + k + ': only "things" and ' + (close ? '"at"' : '"ways"') + ', not ' + x); });
+      var a = S[k].at;
+      if (close && !(Array.isArray(a) && a.length === 4 && a.every(function (v) { return typeof v === 'number' && v >= 0; }) && a[2] > 5 && a[0] + a[2] <= 100 && a[1] + a[3] <= 100 && Math.abs(a[2] - a[3]) < 2)) bad.push(id + '/' + k + ': "at" is where it is in the room’s painting, [x, y, w, h], in its shape: ' + JSON.stringify(a));
+      if (close && S[k].things[close[1]]) bad.push(id + '/' + k + ': the thing itself is what is looked at, not a spot in it');
       var W = S[k].ways || {};
       Object.keys(W).forEach(function (d) {
         var q = W[d]; w++;
@@ -108,7 +114,7 @@ function build() {
     var S = spotsOf(id);
     return '    ' + id + ': {\n' + Object.keys(S).map(function (r) {
       var obj = function (o) { return '{ ' + Object.keys(o || {}).map(function (t) { return t + ': ' + JSON.stringify(o[t]); }).join(', ') + ' }'; };
-      return '      ' + (/^\w+$/.test(r) ? r : "'" + r + "'") + ': [' + obj(S[r].things) + ', ' + obj(S[r].ways) + ']';
+      return '      ' + (/^\w+$/.test(r) ? r : "'" + r + "'") + ': [' + obj(S[r].things) + ', ' + obj(S[r].ways) + (S[r].at ? ', ' + JSON.stringify(S[r].at) : '') + ']';
     }).join(',\n') + '\n    }';
   }).join(',\n');
   var f = path.join(K, 'keepers-spots.js'), src = fs.readFileSync(f, 'utf8');

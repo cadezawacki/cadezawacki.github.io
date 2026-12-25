@@ -14,6 +14,9 @@
  * a painting is in keepers-spots.js. The ways out are where they lead: north at the top, east at the
  * right; what is behind you, or down, at the bottom right.
  *
+ * Some things have a picture of their own from close to (img/<story>/closeups/), with what there is in them marked:
+ * a tap leans in to it, and one steps back with the pill at the foot, with Escape, or by turning to something else.
+ *
  * Under it the bar: what you are after, with a hint beside it; or the thing you tapped; or the person
  * you are talking with; or what to use a thing on.
  *
@@ -89,6 +92,7 @@
 
   // env: { story, set (the story's id), me, them, section (the story column), Scene, I (pictures),
   //   spots(set, room, picture) → [{ thing: [x, y, w, h] }, { dir: [x, y] }] in percent of the painting, or null,
+  //   closeIds(set) → [things one can lean in to], close(set, thing, picture) → the spots in that, and third where it is in the painting,
   //   esc, icon(name, size), rich(text), wide(), side() (it stands beside the story, not above it), pref(k), setPref(k, v), sfx(name), relayout(),
   //   view(), around() → { things, by }, cond(c), mins(), fresh(npc) → how many new things to ask them,
   //   touched(id) → you have looked at it, face(npc, size), art(id, size), look(npc) → { word, lvl, known } or null,
@@ -96,10 +100,11 @@
   //   say(cmd), go(dir), talk(npc), mate() (the partner was tapped), mateFace(size), all() (the list of everything here),
   //   more(id) (its own sheet), hint(), notes(), bag() → [ids],
   //   ask(kind, id) → a riddle they have for you, or null, asked(riddle), coin(x, y, r) → true when one is there, clock() → { label, title } or null, clockTap() }
+  var LENS = '<svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.6"/><path d="M10.5 10.5L14 14M7 5.2v3.6M5.2 7h3.6"/></svg>';
   var COIN = '<svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#d9a441" stroke="#8a5f17" stroke-width="1.4"/><circle cx="12" cy="12" r="7" fill="none" stroke="#f3d58a" stroke-width="1.2"/><path d="M12 7.4l1.5 3 3.3.5-2.4 2.3.6 3.3-3-1.6-3 1.6.6-3.3-2.4-2.3 3.3-.5z" fill="#f7e3ac"/></svg>';
   function mount(host, env) {
     var esc = env.esc, S = env.story, I = env.I, Sc = env.Scene, reduced = root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)');
-    var st = { size: env.pref('stage') || 'normal', focus: null, aim: null, pan: 0.55, room: null, sig: {}, exits: [], drawn: false, pic: null, flashT: 0, dead: false, h: -1, talk: null };
+    var st = { size: env.pref('stage') || 'normal', focus: null, aim: null, lean: null, near: {}, parts: {}, lost: [], pan: 0.55, room: null, sig: {}, exits: [], drawn: false, pic: null, flashT: 0, dead: false, h: -1, talk: null };
     host.className = 'kp-stage';
     host.innerHTML = '<div class="kp-sv" role="group" aria-label="The room"><div class="kp-sv-pics"></div><div class="kp-sv-wx" hidden></div>' +
       '<div class="kp-sv-ways"><div class="kp-sv-g is-left"></div><div class="kp-sv-g is-top"></div><div class="kp-sv-g is-right"></div></div><div class="kp-sv-free"></div>' +
@@ -136,13 +141,17 @@
     }
     function place() {
       if (!st.pic || !st.h) return;
-      var w = view.clientWidth, b = fit(w, st.h, st.drawn ? 1.8 : 1.5, st.drawn, st.pan), p = st.pic.style;
+      var w = view.clientWidth;
+      // from close to: as much as can be of what is in the picture is to be seen, what is new in it first
+      if (st.pan == null) st.pan = w / 1.5 - st.h < 8 ? 0.55 : across(Object.keys(st.hot || {}).map(function (id) { var q = st.hot[id], ph = w / 1.5; return [(q.y + q.h / 2) / 100 * ph, q.h / 200 * ph, env.touched(id) ? 2 : 4]; }), w / 1.5, st.h);
+      var b = fit(w, st.h, st.drawn ? 1.8 : 1.5, st.drawn, st.pan), p = st.pic.style;
       if (b.w - w > 8) b.x = (w - b.w) * look(b, w); else st.on = null;
       // an arrow, where a good deal of the picture is beyond the edge, or something of the story's own is
       Array.prototype.forEach.call(ons, function (x, i) { x.hidden = !(st.on != null && ((i ? b.x + b.w - w : -b.x) > 36 || st.past[i])); });
       p.left = b.x + 'px'; p.top = b.y + 'px'; p.width = b.w + 'px'; p.height = b.h + 'px';
       host.classList.toggle('is-whole', b.whole && !st.drawn && b.x > 1);
       st.box = b;
+      if (row.clientWidth !== st.rowW) peek();
       freeWays();
     }
 
@@ -170,8 +179,34 @@
     }
 
     // ------------------------------------------------------------------ the picture
+    // what one can lean in to here, as it is now: st.near { thing: { key, spots, at } }, and st.parts { what is in it: the thing }
+    function nearBy(v, by) {
+      st.near = {}; st.parts = {};
+      if (!v.ended && env.closeIds && I && I.closeup) env.closeIds(env.set).forEach(function (id) {
+        if (!by[id] && (v.features || []).indexOf(id) < 0) return;
+        var key = I.closeup(env.set, id, env.cond), m = key && env.close(env.set, id, key); if (!m) return;
+        st.near[id] = { key: key, spots: m[0], at: m[2] };
+        Object.keys(m[0]).forEach(function (t) { st.parts[t] = id; });
+      });
+      if (st.lean && !st.near[st.lean]) st.lean = null;
+    }
+    // the picture goes where a thing is to be seen: in, for what one can lean in to and what is in it; back, for the rest of the room
+    function bring(id) {
+      var bag = env.bag();
+      if (st.near[id]) st.lean = id; else if (st.parts[id]) st.lean = st.lean && st.near[st.lean] && st.near[st.lean].spots[id] ? st.lean : st.parts[id];
+      else if (bag.indexOf(id) < 0) st.lean = null;
+    }
+    // from a key press, too: what has the focus goes along with the picture
+    function lean(id) {
+      var was = st.lean, at = document.activeElement, mine = at && at !== document.body && view.contains(at);
+      if (!id && (st.focus === was || st.parts[st.focus] === was)) st.focus = null;
+      host.classList.remove('is-flash');
+      st.lean = id; st.sig.hots = st.sig.row = null; render();
+      var to = mine && (id ? view.querySelector('[data-sv="back"]') : view.querySelector('.kp-sv-pic:last-child [data-th="' + was + '"]')); if (to) to.focus({ preventScroll: true });
+    }
     function picture(v, by) {
-      var room = v.room, dr = Sc ? Sc.get(env.set, room) : null, key = I && I.scene ? I.scene(env.set, room, env.cond, !!dr) : null, sc = key ? null : dr, html = '', sig;
+      var near = st.lean ? st.near[st.lean] : null;
+      var room = v.room, dr = Sc && !near ? Sc.get(env.set, room) : null, key = near ? near.key : I && I.scene ? I.scene(env.set, room, env.cond, !!dr) : null, sc = key ? null : dr, html = '', sig;
       if (key) sig = 'i:' + key;
       else if (sc) { html = Sc.draw(sc, sceneCtx(by)); sig = 'd:' + html; }
       else sig = 'none:' + room;
@@ -192,15 +227,24 @@
       var back = document.createElement('div');
       back.className = 'kp-sv-back';
       if (key) back.innerHTML = '<img alt="" draggable="false" src="' + esc(I.url(key)) + '">';
-      if (moved) { st.pan = 0.55; st.on = null; st.held = false; }
+      var at0 = st.at, at = near ? near.at : null, calm = reduced && reduced.matches;
+      if (at && !at0) st.stood0 = [st.pan, st.on, st.held];
+      if (moved || (at && !at0)) { st.pan = at ? null : 0.55; st.on = null; st.held = false; }
+      else if (!at && at0 && st.stood0) { st.pan = st.stood0[0]; st.on = st.stood0[1]; st.held = st.stood0[2]; }
+      st.at = at;
       pics.appendChild(back); pics.appendChild(el);
-      var go = moved && was && FROM[was.dir], calm = reduced && reduced.matches;
-      if (old && !calm) {
+      var go = moved && was && FROM[was.dir];
+      if (old && !calm && !moved && !at !== !at0) {
+        // leaning in: what is close now grows out of its place in the room, and the room with it; stepping back, the same the other way
+        var z = at || at0, small = 'translate(' + z[0] + '%, ' + z[1] + '%) scale(' + z[2] / 100 + ')', big = 'translate(' + (-z[0] / z[2] * 100).toFixed(2) + '%, ' + (-z[1] / z[2] * 100).toFixed(2) + '%) scale(' + (100 / z[2]).toFixed(4) + ')';
+        el.style.setProperty('--from', at ? small : big); old.style.setProperty('--to', at ? big : small);
+        el.classList.add('is-lean'); old.classList.add('is-leant'); back.classList.add('is-in');
+      } else if (old && !calm) {
         el.style.setProperty('--fx', (go ? go[0] : 0) * 26 + 'px'); el.style.setProperty('--fy', (go ? go[1] : 0) * 18 + 'px');
         el.classList.add('is-in'); back.classList.add('is-in');
       }
       var gone = Array.prototype.slice.call(pics.children, 0, -2);
-      setTimeout(function () { gone.forEach(function (x) { x.remove(); }); el.classList.remove('is-in'); back.classList.remove('is-in'); }, old && !calm ? 320 : 0);
+      setTimeout(function () { gone.forEach(function (x) { x.remove(); }); el.classList.remove('is-in', 'is-lean'); back.classList.remove('is-in'); }, old && !calm ? 320 : 0);
       st.pic = el; st.back = back; st.sig.hots = null;
     }
     function sceneCtx(by) {
@@ -214,8 +258,8 @@
       var can = function (id) { return !!by[id] || (v.features || []).indexOf(id) >= 0; };
       if (st.scene) {
         Sc.hots(st.scene, sceneCtx(by)).forEach(function (q) { if (can(q.id)) out.push({ id: q.id, x: q.x / 3.6, y: q.y / 2, w: q.w / 3.6, h: q.h / 2, small: q.small }); });
-      } else if (env.spots) {
-        var m = (env.spots(env.set, v.room, st.key) || [])[0] || {};
+      } else if (st.lean || env.spots) {
+        var m = st.lean ? st.near[st.lean].spots : (env.spots(env.set, v.room, st.key) || [])[0] || {};
         Object.keys(m).forEach(function (id) { var q = m[id]; if (can(id) && (!q[4] || env.cond(q[4]))) out.push({ id: id, x: q[0], y: q[1], w: q[2], h: q[3] }); });
         out.sort(function (a, b) { return b.w * b.h - a.w * a.h; });
       }
@@ -231,10 +275,13 @@
         return '<span class="kp-crop" style="width:' + size + 'px;height:' + size + 'px"><svg viewBox="' + [cx - s9 / 2, cy - s9 / 2, s9, s9].map(function (n) { return n.toFixed(1); }).join(' ') + '" width="' + size + '" height="' + size + '" aria-hidden="true">' +
           own9.map(function (g) { return g.outerHTML.replace(/<rect class="kps-hit"[^>]*>(<\/rect>)?/g, '').replace(/ data-th="[^"]*"/g, '').replace('class="kps-hot"', ''); }).join('') + '</svg></span>';
       }
-      if (!q || !st.key) return '';
+      // of what is in something one can lean in to, from close to; and what is in the room, while one leans in
+      var key = st.key, inner = !q && st.near[st.parts[id]], m = inner && inner.spots[id];
+      if (m) { q = { x: m[0], y: m[1], w: m[2], h: m[3] }; key = inner.key; } else if (!q && st.lean && st.base && st.base.room === st.room) { q = st.base.hot[id]; key = st.base.key; }
+      if (!q || !key) return '';
       var side = Math.max(0.14, Math.min(1, Math.max(q.w * 1.5, q.h) / 100 * 1.06)), H = size / side, W = H * 1.5;
       var x = Math.max(0, Math.min(W - size, (q.x + q.w / 2) / 100 * W - size / 2)), y = Math.max(0, Math.min(H - size, (q.y + q.h / 2) / 100 * H - size / 2));
-      return '<span class="kp-crop" style="width:' + size + 'px;height:' + size + 'px;background-image:url(&quot;' + esc(I.url(st.key)) + '&quot;);background-size:' + W.toFixed(1) + 'px ' + H.toFixed(1) + 'px;background-position:-' + x.toFixed(1) + 'px -' + y.toFixed(1) + 'px"></span>';
+      return '<span class="kp-crop" style="width:' + size + 'px;height:' + size + 'px;background-image:url(&quot;' + esc(I.url(key)) + '&quot;);background-size:' + W.toFixed(1) + 'px ' + H.toFixed(1) + 'px;background-position:-' + x.toFixed(1) + 'px -' + y.toFixed(1) + 'px"></span>';
     }
     function hots(v, by) {
       if (!st.pic) return;
@@ -242,15 +289,20 @@
       st.hot = {};
       list.forEach(function (q) {
         st.hot[q.id] = q;
-        var nm = capital(nameOf(q.id, by)), it = S.items[q.id] || (S.features || {})[q.id] || {}, fresh = !it.w && !env.touched(q.id), r = env.ask ? env.ask('on', q.id) : null;
+        var nm = capital(nameOf(q.id, by)), it = S.items[q.id] || (S.features || {})[q.id] || {}, fresh = !it.w && !env.touched(q.id), r = env.ask ? env.ask('on', q.id) : null, into = !st.lean && st.near[q.id];
+        // what is in it counts as well: something there not looked at yet, or somebody's puzzle
+        if (into) Object.keys(into.spots).forEach(function (t) { if (!by[t] && (v.features || []).indexOf(t) < 0) return; if (own(t) && !env.touched(t)) fresh = true; r = r || (env.ask ? env.ask('on', t) : null); });
         html += '<button type="button" class="kp-sv-h' + (fresh ? ' is-new' : '') + (st.focus === q.id ? ' is-on' : '') + (q.small ? ' is-small' : '') + '" data-th="' + esc(q.id) + '" aria-label="' + esc(nm) + '" style="left:' + q.x.toFixed(2) + '%;top:' + q.y.toFixed(2) + '%;width:' + q.w.toFixed(2) + '%;height:' + q.h.toFixed(2) + '%">' +
-          (q.small ? env.art(q.id, 40) : '') + '<span class="kp-sv-hl">' + esc(nm) + '</span></button>' +
+          (q.small ? env.art(q.id, 40) : '') + '<span class="kp-sv-hl">' + (into ? LENS : '') + esc(nm) + '</span></button>' +
           (r ? '<button type="button" class="kp-sv-q" data-ask="' + esc(r.id) + '" aria-label="A puzzle: ' + esc(r.title) + '" style="left:' + (q.x + q.w).toFixed(2) + '%;top:' + q.y.toFixed(2) + '%">?</button>' : '');
       });
       if (st.scene) html += figures(v);
+      if (!st.lean) st.base = { room: v.room, key: st.key, hot: st.hot };
       if (html === st.sig.hots) return;
       st.sig.hots = html;
+      var at = document.activeElement, was = at && box.contains(at) ? at.getAttribute('data-th') : null;
       box.innerHTML = html;
+      if (was && (at = box.querySelector('[data-th="' + was + '"]'))) at.focus({ preventScroll: true });   // (reached with the Tab key: it stays there)
     }
     // in a drawn room the people stand in it
     function figures(v) {
@@ -274,38 +326,50 @@
 
     // ------------------------------------------------------------------ the row at its foot
     function rows(v, a) {
-      var html = '', by = a ? a.by : {}, drawn = st.scene;
-      if (v.ended) { $('.kp-sv-more').hidden = true; st.sig.row = html; row.innerHTML = html; return; }
+      var html = '', by = a ? a.by : {}, drawn = st.scene, tiles = [];
+      if (v.ended || st.lean) { $('.kp-sv-more').hidden = true; if (st.sig.row !== html) row.innerHTML = html; st.sig.row = html; return; }   // (from close to there is nobody and nothing in between)
       var people = v.npcs.filter(function (n) { return S.npcs[n]; });
       // whoever you are talking with is first, and large; in a drawn room the others stand in it
       if (v.talking && people.indexOf(v.talking) >= 0) people = [v.talking].concat(people.filter(function (n) { return n !== v.talking; }));
       people.forEach(function (n) {
         var on = v.talking === n, inRoom = drawn && Sc.person(env.set, n);
         if (inRoom && !on) return;
+        tiles.push(n);
         var r = env.ask && !inRoom ? env.ask('by', n) : null, news = on ? 0 : env.fresh(n), nm = S.npcs[n].name;
         html += '<div class="kp-sv-c is-who' + (on ? ' is-on' : '') + '"><button type="button" class="kp-sv-who" data-npc="' + esc(n) + '" aria-label="' + esc((on ? 'Talking with ' : 'Talk to ') + nm) + '" title="' + esc(nm) + '"><span class="kp-sv-face">' + env.face(n, on ? 78 : 46) + '</span>' + (news ? '<i class="kp-sv-new"></i>' : '') + '<span class="kp-sv-n">' + esc(capital(nm)) + '</span></button>' +
           (r ? '<button type="button" class="kp-sv-q" data-ask="' + esc(r.id) + '" aria-label="A puzzle from ' + esc(nm) + '">?</button>' : '') + '</div>';
       });
       if (v.partner.joined && v.partner.same && !(drawn && (Sc.person(env.set, v.them) || !env.wide()))) {
+        tiles.push('@mate');
         html += '<div class="kp-sv-c is-who is-mate"><button type="button" class="kp-sv-who" data-mate="1" aria-label="' + esc(v.partner.name) + ', your partner" title="' + esc(v.partner.name) + '"><span class="kp-sv-face">' + env.mateFace(46) + '</span><span class="kp-sv-n">' + esc(v.partner.name) + '</span></button></div>';
       }
       // on a phone the world's own things are behind the number in the corner: there they would lie on what is in the picture
       var corner = !env.wide() && !!(st.key || st.scene), left = 0;
       if (a && !v.talking) {
-        var o = { items: S.items, features: S.features || {}, hot: st.hot || {}, most: corner ? 0 : env.wide() ? 6 : 3 }, t = rowThings(a.things, o);
-        while (o.most > 0 && buried(t.show.length + (t.left ? 1 : 0) + (html ? 1 : 0))) { o.most--; t = rowThings(a.things, o); }
+        var o = { items: S.items, features: S.features || {}, hot: Object.assign({}, st.parts, st.hot), most: corner ? 0 : env.wide() ? 6 : 3 }, t = rowThings(a.things, o);
+        while (o.most > 0 && buried(tiles.length + t.show.length + (t.left && !corner ? 1 : 0))) { o.most--; t = rowThings(a.things, o); }
+        t.show.forEach(function (x) { tiles.push(x.id); });
+        st.lost.forEach(function (id) { if (st.hot[id] && tiles.indexOf(id) < 0) t.show.push(by[id] || { id: id, name: nameOf(id, by) }); });
         t.show.forEach(function (x) {
           var it = S.items[x.id] || (S.features || {})[x.id] || {}, r = env.ask ? env.ask('on', x.id) : null, nm = capital(x.name);
+          if (r && st.lost.indexOf(x.id) >= 0) r = null;   // (its question mark is in the picture)
           html += '<div class="kp-sv-c"><button type="button" class="kp-sv-t' + (st.focus === x.id ? ' is-on' : '') + (x.take ? ' is-take' : '') + '" data-th="' + esc(x.id) + '" aria-label="' + esc(nm) + '" title="' + esc(nm) + '"><span class="kp-sv-ti">' + env.art(x.id, 34) + '</span>' + (!it.w && !env.touched(x.id) ? '<i class="kp-sv-new"></i>' : '') + '<span class="kp-sv-n">' + esc(nm) + '</span></button>' +
             (r ? '<button type="button" class="kp-sv-q" data-ask="' + esc(r.id) + '" aria-label="A puzzle: ' + esc(r.title) + '">?</button>' : '') + '</div>';
         });
         left = t.left;
         if (left && !corner) html += '<div class="kp-sv-c"><button type="button" class="kp-sv-t is-all" data-sv="all" aria-label="Everything here" title="Everything here"><span class="kp-sv-ti">+' + t.left + '</span><span class="kp-sv-n">More</span></button></div>';
       }
+      st.tiles = tiles;
       var more = $('.kp-sv-more'); more.hidden = !(corner && left); if (corner && left) more.textContent = '+' + left;
       if (html === st.sig.row) return;
       st.sig.row = html;
-      var x0 = row.scrollLeft; row.innerHTML = html; row.scrollLeft = x0;
+      var x0 = row.scrollLeft; row.innerHTML = html; peek(); row.scrollLeft = x0;
+    }
+    // more of them than fit: the last one in sight is cut in half, which shows that there are more
+    function peek() {
+      row.style.gap = '';
+      var w = st.rowW = row.clientWidth, x = row.children, sum = 0, k, gap;
+      if (row.scrollWidth > w + 4) for (k = 0; k < x.length; sum += x[k++].offsetWidth) if (k && (gap = (w - sum - x[k].offsetWidth / 2) / k) < 12) { row.style.gap = Math.max(1, gap).toFixed(1) + 'px'; break; }
     }
 
     // would so many tiles leave nothing to tap of a thing of the story's own?
@@ -319,6 +383,45 @@
         return over > 0 && all - over < Math.min(1600, all * .6);
       });
     }
+    // what of the story's own cannot be tapped in the picture, or hardly: it is beyond the edge of it, or under the faces and
+    // things along its foot, the ways out, the buttons, or something else that is in it
+    function hidden() {
+      var b = st.box, w = view.clientWidth, h = st.h, over = b.w - w, roam = over > 8, v0 = view.getBoundingClientRect(), foot = row.parentNode, on = [], ids = Object.keys(st.hot);
+      var each = function (l, f) { Array.prototype.forEach.call(l, f); }, hits = function (x, y, l) { return l.some(function (r) { return x > r[0] && x < r[2] && y > r[1] && y < r[3]; }); };
+      each(host.querySelectorAll('.kp-sv-tools > *, .kp-sv-clock, .kp-sv-g > *'), function (x) { var r = x.getBoundingClientRect(); if (r.width) on.push([r.left - v0.left, r.top - v0.top, r.right - v0.left, r.bottom - v0.top]); });
+      each(row.children, function (x) { var l = x.offsetLeft - row.scrollLeft, t = foot.offsetTop + x.offsetTop; on.push([l, t, Math.min(l + x.offsetWidth, row.offsetLeft + row.offsetWidth), t + x.offsetHeight]); });
+      if (!roam) each(free.children, function (x) { var l = parseFloat(x.style.left), t = parseFloat(x.style.top); on.push([l, t, l + x.offsetWidth, t + x.offsetHeight]); });
+      var all = ids.map(function (id) { var q = st.hot[id]; return [q.x / 100 * b.w, b.y + q.y / 100 * b.h, (q.x + q.w) / 100 * b.w, b.y + (q.y + q.h) / 100 * b.h]; });
+      each(st.pic.querySelectorAll('.kp-sv-hots > .kp-sv-q'), function (x) { var l = parseFloat(x.style.left) / 100 * b.w, t = b.y + parseFloat(x.style.top) / 100 * b.h; all.push([l - 20, t - 20, l + 20, t + 20]); });
+      return ids.filter(function (id, i) {
+        if (!own(id)) return false;
+        // room for a finger, 20 by 20, or most of what is smaller; and a picture wider than its box can be moved: wherever it is
+        var r = all[i], upon = all.slice(i + 1), some = function (a, b) { return Math.min(4, Math.ceil((b - a) / 5 * .7)); }, wide = some(r[0], r[2]), tall = some(r[1], r[3]);
+        return (roam ? [0, -over / 4, -over / 2, -over * .75, -over] : [b.x]).every(function (bx) {
+          var up = [], x0 = Math.max(0, r[0] + bx) + 2.5, x1 = Math.min(w, r[2] + bx), y, x, k, run;
+          for (y = Math.max(0, r[1]) + 2.5; y < Math.min(h, r[3]); y += 5) for (x = x0, k = run = 0; x < x1; x += 5, k++) {
+            up[k] = hits(x, y, on) || hits(x - bx, y, upon) ? 0 : (up[k] || 0) + 1;
+            run = up[k] >= tall ? run + 1 : 0; if (run >= wide) return false;
+          }
+          return true;
+        });
+      });
+    }
+    // and has a tile of its own in the row: worked out again when something is not where it was
+    function spare(v, a) {
+      var b = st.box, w = view.clientWidth, more = $('.kp-sv-more');
+      var sig = JSON.stringify([st.room, st.key, st.lean, v.talking, st.h, w, b.w, b.h, b.y, b.w - w > 8 ? 0 : b.x, st.hot, st.tiles, st.sig.ways, more.hidden ? 0 : more.textContent.length, clock.hidden, st.pic ? st.pic.querySelectorAll('.kp-sv-hots > .kp-sv-q').length : 0]);
+      if (sig === st.sig.lost) return;
+      st.sig.lost = sig;
+      var had = st.lost.length; st.lost = [];
+      if (st.lean || v.talking || v.ended || !st.pic || !st.h) return;
+      if (had) { rows(v, a); freeWays(); }
+      for (var k = 0, l; k < 4; k++) {
+        l = hidden().filter(function (id) { return st.lost.indexOf(id) < 0; });
+        if (!l.length) break;
+        st.lost = st.lost.concat(l); rows(v, a); freeWays();
+      }
+    }
 
     // ------------------------------------------------------------------ the ways out
     function wayHtml(x) {
@@ -326,6 +429,13 @@
       return '<button type="button" class="kp-sv-way' + (x.open ? '' : ' is-shut') + (x.known ? '' : ' is-unknown') + '" data-dir="' + esc(x.dir) + '" aria-label="' + esc(SAY[x.dir] + ': ' + (x.known ? x.name : 'somewhere new') + (x.open ? '' : ', no way through yet')) + '" title="' + esc(SAY[x.dir] + (x.known ? ' · ' + x.name : '')) + '">' + arrow(x.dir) + '<span>' + esc(nm) + '</span></button>';
     }
     function ways(v) {
+      if (st.lean) {
+        st.exits = v.exits;
+        if (st.sig.ways === 'lean') return;
+        st.sig.ways = 'lean'; free.innerHTML = '';
+        Object.keys(side).forEach(function (k) { side[k].innerHTML = k === 'foot' ? '<button type="button" class="kp-sv-way is-back" data-sv="back" title="Back to the room (Esc)">' + arrow('s') + '<span>Step back</span></button>' : ''; });
+        return;
+      }
       var g = { left: [], top: [], right: [], foot: [] }, loose = [], own;
       // where each one's door is, in percent: a drawn room knows its own, a painting has them marked
       if (st.scene) { own = {}; var sw = st.scene.ways || {}; Object.keys(EDGE).forEach(function (d) { var q = sw[d] || EDGE[d]; own[d] = [q[0] / 3.6, q[1] / 2]; }); }
@@ -451,11 +561,12 @@
       if (st.dead) return;
       var v = null; try { v = env.view(); } catch (e) { return; }
       var a = env.around(), by = a ? a.by : {};
-      if (st.room !== v.room) { if (st.room != null) { st.aim = null; if (env.bag().indexOf(st.focus) < 0) st.focus = null; } }
-      if (v.talking && v.talking !== st.talk) { st.focus = null; st.aim = null; }
+      if (st.room !== v.room) { st.lean = null; if (st.room != null) { st.aim = null; if (env.bag().indexOf(st.focus) < 0) st.focus = null; } }
+      if (v.talking && v.talking !== st.talk) { st.focus = null; st.aim = null; st.lean = null; }
       st.talk = v.talking;
       if (v.ended) st.focus = st.aim = null;
       host.classList.toggle('is-told', !!v.ended);
+      nearBy(v, by); host.classList.toggle('is-near', !!st.lean);
       if (!off()) {
         picture(v, by); st.room = v.room;
         hots(v, by); rows(v, a); ways(v); sky(v);
@@ -466,6 +577,7 @@
       bar(v, by);
       var b0 = JSON.stringify(st.box); layout();
       if (!off() && st.box && JSON.stringify(st.box) !== b0) { rows(v, a); freeWays(); }   // the row fits the size it has now
+      if (!off() && st.box) spare(v, a);
     }
     // the weather over an open place: it moves, where the painting cannot
     function sky(v) {
@@ -477,11 +589,19 @@
     // ------------------------------------------------------------------ taps
     function focus(id) { st.focus = id; st.aim = null; st.sig.hots = st.sig.row = null; render(); }
     function aim(verb, id) { st.aim = id === '@mate' ? { verb: verb, mate: 1 } : S.npcs[id] ? { verb: verb, npc: id } : { verb: verb, id: id }; render(); if (st.size === 'slim' && !off()) layout(); }
-    function clear() { var had = st.focus || st.aim; st.focus = st.aim = null; if (had) { st.sig.hots = st.sig.row = null; render(); } return !!had; }
+    // the bar lets go of what is in it; with nothing in it but what one leans in to, one steps back
+    function clear() {
+      var had = st.focus || st.aim, back = st.lean && !st.aim && (!st.focus || st.focus === st.lean);
+      st.focus = st.aim = null;
+      if (back) lean(null); else if (had) { st.sig.hots = st.sig.row = null; render(); }
+      return !!(had || back);
+    }
     function thing(id) {
       var a = env.around(), nm = nameOf(id, a ? a.by : {}).toLowerCase();
+      if (st.aim && st.aim.id && st.aim.verb !== 'on' && st.near[id] && st.lean !== id && id !== st.aim.id) { lean(id); return; }   // something in hand: closer first, to see what in there it is for
       if (st.aim && st.aim.id && st.aim.verb !== 'on') { var m = st.aim; if (id === m.id) return; clearAim(); env.say(m.verb === 'combine' ? 'combine ' + nameOf(m.id, a && a.by).toLowerCase() + ' with ' + nm : 'use ' + nameOf(m.id, a && a.by).toLowerCase() + ' on ' + nm); return; }
-      st.focus = id; st.aim = null; st.sig.hots = st.sig.row = null;
+      st.aim = null; if (st.near[id] && st.lean !== id) lean(id);
+      st.focus = id; bring(id); st.sig.hots = st.sig.row = null;
       env.act(id);
       render();
     }
@@ -502,6 +622,7 @@
     }
     // somebody points at it: it is ringed a moment, with its name
     function point(id) {
+      if (!st.lean && st.parts[id] && !st.hot[id]) id = st.parts[id];
       [].forEach.call(host.querySelectorAll('.kp-sv [data-th], .kp-sv [data-npc]'), function (b) {
         if (b.getAttribute('data-th') !== id && b.getAttribute('data-npc') !== id) return;
         b.classList.add('is-point'); setTimeout(function () { b.classList.remove('is-point'); }, 3600);
@@ -524,7 +645,7 @@
       if (!st.box || !st.h || (found && !ev.detail)) return;
       var r = view.getBoundingClientRect(), px = ev.clientX - r.left, py = ev.clientY - r.top, b = st.box;
       var x = (px - b.x) / b.w * 100, y = (py - b.y) / b.h * 100;
-      var coin = !!env.coin && x >= 0 && x <= 100 && y >= 0 && y <= 100 && env.coin(x, y, 24 / b.w * 100, 24 / b.h * 100);
+      var coin = !!env.coin && !st.lean && x >= 0 && x <= 100 && y >= 0 && y <= 100 && env.coin(x, y, 24 / b.w * 100, 24 / b.h * 100);
       if (found && !coin) return;
       var ring = document.createElement('i');
       ring.className = coin ? 'kp-sv-coin' : 'kp-sv-ring'; ring.style.left = px + 'px'; ring.style.top = py + 'px';
@@ -535,7 +656,7 @@
       if (st.panned) { st.panned = false; return; }
       var t = ev.target, b = t.closest('[data-ask]');
       if (b) { env.asked(b.getAttribute('data-ask')); return; }
-      if ((b = t.closest('[data-sv]'))) { if (b.getAttribute('data-sv') === 'eye') flash(); else env.all(); return; }
+      if ((b = t.closest('[data-sv]'))) { var what = b.getAttribute('data-sv'); if (what === 'eye') flash(); else if (what === 'back') lean(null); else env.all(); return; }
       if ((b = t.closest('.kp-sv-clock'))) { env.clockTap(); return; }
       if ((b = t.closest('[data-on]'))) { along(+b.getAttribute('data-on')); return; }
       if ((b = t.closest('[data-dir]'))) { st.focus = st.aim = null; env.go(b.getAttribute('data-dir')); return; }
@@ -614,7 +735,7 @@
       focused: function () { return st.focus; },
       size: function (z) { if (z) { st.size = z; st.sig = {}; render(); } return st.size; },
       tap: thing, person: person, crop: crop, box: function () { return st.box; },
-      did: function (ev) { var id = st.focus; st.aim = null; if (id && !((ev.o && ev.o.id === id) || (ev.o2 && ev.o2.id === id))) st.focus = null; st.sig.hots = st.sig.row = null; },
+      did: function (ev) { var id = st.focus; st.aim = null; if (id && !((ev.o && ev.o.id === id) || (ev.o2 && ev.o2.id === id))) st.focus = null; var to = [ev.o2, ev.o].filter(function (o) { return o && o.id && (st.near[o.id] || st.parts[o.id]); })[0] || ev.o; if (to && to.id) bring(to.id); st.sig.hots = st.sig.row = null; },
       redraw: function () { st.sig = {}; render(); },
       destroy: function () { st.dead = true; clearTimeout(st.flashT); clearTimeout(st.glideT); if (ro) ro.disconnect(); root.removeEventListener('resize', layout); }
     };

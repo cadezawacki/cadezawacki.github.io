@@ -8,7 +8,7 @@ function store(x) { var d = x || {}; return { d: d, getItem: function (k) { retu
 var rooms = 0, coins = 0, on = 0;
 Object.keys(Spots.all).forEach(function (s) {
   Object.keys(Spots.all[s]).forEach(function (r) {
-    if (r.indexOf('-') > 0) return;   // a room changed: its coins are where they were
+    if (/[-\/]/.test(r)) return;   // a room changed: its coins are where they were; a thing from close to has none
     var sp = Spots.all[s][r][0], h = P.hidden(s, r, sp); rooms++; coins += h.length;
     eq(P.hidden(s, r, sp), h, 'always in the same place: ' + s + '/' + r);
     ok(h.length <= 2, 'two at most');

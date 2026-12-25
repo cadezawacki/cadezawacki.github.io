@@ -2384,6 +2384,10 @@
   "numbers/things/w_weather_thermometer_empty": "numbers/things/w_weather_thermometer_empty.webp?4b9ba407b2",
   "numbers/things/w_weather_thermometer_free": "numbers/things/w_weather_thermometer_free.webp?3b42ecf582",
   "numbers/things/wxpad": "numbers/things/wxpad.webp?e312d8ea4f",
+  "nutshell/closeups/model": "nutshell/closeups/model.webp?e0d8ea62c8",
+  "nutshell/closeups/model-day": "nutshell/closeups/model-day.webp?99784e27c1",
+  "nutshell/closeups/model-letter": "nutshell/closeups/model-letter.webp?08896118c3",
+  "nutshell/closeups/model-open": "nutshell/closeups/model-open.webp?1ffb7dd769",
   "nutshell/cover": "nutshell/cover.webp?79067e96c5",
   "nutshell/people/everett": "nutshell/people/everett.webp?67ffd5dbdf",
   "nutshell/people/ezekiel": "nutshell/people/ezekiel.webp?4619318278",
@@ -5243,6 +5247,10 @@
   "numbers/things/w_weather_thermometer_empty": 36256,
   "numbers/things/w_weather_thermometer_free": 22492,
   "numbers/things/wxpad": 44682,
+  "nutshell/closeups/model": 141106,
+  "nutshell/closeups/model-day": 143406,
+  "nutshell/closeups/model-letter": 141346,
+  "nutshell/closeups/model-open": 143650,
   "nutshell/cover": 38486,
   "nutshell/people/everett": 27882,
   "nutshell/people/ezekiel": 35584,
@@ -6013,6 +6021,10 @@
   "vanishing/scenes/stage-show": "ch=0|ch>=5 !act_done",
   "vanishing/scenes/stage-up": "iron_up",
   "vanishing/scenes/stage_door-open": "ch>=4",
-  "vanishing/scenes/trap_room-open": "iron_up"
+  "vanishing/scenes/trap_room-open": "iron_up",
+  "nutshell/closeups/model": "!scare_on|scare_lit",
+  "nutshell/closeups/model-letter": "!env_open",
+  "nutshell/closeups/model-day": "ch=4",
+  "nutshell/closeups/model-open": "ch>=5"
  }
 }

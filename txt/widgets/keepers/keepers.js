@@ -56,6 +56,8 @@
   // Each story is its own file, loaded the first time it is needed; a story can
   // also have an art file that adds its people and things to keepers-art.js
   // under the story's id. The lobby only needs what is here.
+  // hero: the room whose painting stands for the story; heroAt: how far down it to look, in
+  // percent, where only a strip of it fits.
   var STORIES = [
     { id: 'ambry', file: 'keepers-story.js', hero: 'gate', title: 'The Keepers of Forgotten Things', kicker: 'A village that isn’t on any map',
       blurb: 'Two reporters are invited to a village that isn’t on any map — to write its first story. Then the man with the scoop is found at the foot of the clock tower.',
@@ -81,16 +83,16 @@
     { id: 'likeness', file: 'keepers-story-likeness.js', hero: 'nave', artFile: 'keepers-art-likeness.js', title: 'The Likeness', kicker: 'A night at the Grand Exposition, 1889',
       blurb: 'Brannock, 1889: on the night before the Grand Exposition of Marvels opens, its most famous exhibit vanishes from a plinth in the Glass Palace, and nobody saw it go. You wake on a bench in the cloakroom, in a gray coat and gloves, with no memory of coming in. The watchman needs all the help he can get.',
       art: { portrait: 'dimity' }, length: 'About 2–3 hours', level: 4, players: 1 },
-    { id: 'longquiet', file: 'keepers-story-longquiet.js', artFile: 'keepers-art-longquiet.js', title: 'The Long Quiet', kicker: 'Aboard the sleeper ship Perennial, 2391',
+    { id: 'longquiet', file: 'keepers-story-longquiet.js', hero: 'garden', heroAt: 40, artFile: 'keepers-art-longquiet.js', title: 'The Long Quiet', kicker: 'Aboard the sleeper ship Perennial, 2391',
       blurb: 'Four thousand people are asleep between the stars, and one is awake to look after them. This morning it’s your turn. The old caretaker should be sitting by your cradle with a blanket and a flask of soup; instead there is an empty chair, and a ship’s mind that has never told a lie and has just lost forty-one minutes. Then you weigh the ship’s air, and two people are breathing.',
       art: { portrait: 'juniper' }, length: 'About 2–3 hours', level: 4, players: 1, cpu: true, isNew: true },
-    { id: 'meridian', file: 'keepers-story-meridian.js', artFile: 'keepers-art-meridian.js', title: 'Midnight at the Meridian', kicker: 'One evening at a grand hotel, over and over',
+    { id: 'meridian', file: 'keepers-story-meridian.js', hero: 'terrace', heroAt: 14, artFile: 'keepers-art-meridian.js', title: 'Midnight at the Meridian', kicker: 'One evening at a grand hotel, over and over',
       blurb: 'New Year’s Eve, 1929. The Hotel Meridian closes for good at midnight, and you are the night clerk, hired for its last night only. At two minutes to twelve somebody falls from the clock gallery. Then the great clock strikes, and it is seven o’clock again, and only you remember.',
       art: { portrait: 'abel' }, length: 'About 2–3 hours', level: 4, players: 1, isNew: true },
-    { id: 'nutshell', file: 'keepers-story-nutshell.js', artFile: 'keepers-art-nutshell.js', title: 'A Murder in Miniature', kicker: 'One house, built twice. One of them is lying',
+    { id: 'nutshell', file: 'keepers-story-nutshell.js', hero: 'workshop', heroAt: 40, artFile: 'keepers-art-nutshell.js', title: 'A Murder in Miniature', kicker: 'One house, built twice. One of them is lying',
       blurb: 'November, 1947: Cornelia Thrale, who built crime scenes the size of a hatbox and taught the police to look at them, has fallen from her library steps, and the town wants it signed by Monday at nine. Her last model, of her own house, stands on its table with every light on, and an envelope for you. You were her student once, and you’re three days late.',
       art: { item: 'nut_tinychair' }, length: 'About 2–3 hours', level: 4, players: 1, isNew: true },
-    { id: 'vanishing', file: 'keepers-story-vanishing.js', artFile: 'keepers-art-vanishing.js', title: 'The Vanishing Act', kicker: 'A conjurer steps into a box, and does not come out',
+    { id: 'vanishing', file: 'keepers-story-vanishing.js', hero: 'stalls-show', heroAt: 50, artFile: 'keepers-art-vanishing.js', title: 'The Vanishing Act', kicker: 'A conjurer steps into a box, and does not come out',
       blurb: 'London, November 1912. The Great Zephyrin steps into his Cabinet in front of four hundred people, and is gone; and when the two doors at the back of the stalls swing open for him, nobody is standing there. Then the iron curtain sticks, with one half of an old double act in front of it and the other half behind. You are both of them.',
       art: { portrait: 'cosmo' }, length: 'About 2–3 hours', level: 4, players: 1, both: true, pair: ['Alma', 'Reuben'], isNew: true }
   ];
@@ -1886,6 +1888,10 @@
         if (cs.length && x && x.text != null) { x.cues = cs; x.plain = String(x.text).replace(/\*/g, ''); }
         else cs.forEach(function (c) { sfx(c.sfx, { surface: c.surface }); });
         if (!x) return;
+        if (!(base + mi)) {   // the prologue has no card of its own: its picture is what the story begins with
+          var op = plate('chapter-0');
+          if (op) ui.log.appendChild(h('div', 'kp-m kp-opening', op));
+        }
         if (away && !ELSEWHERE[m.k]) st.pulse.story = 1;   // the story goes on behind the page you are on
         if (m.k === 'end' && animate && !quiet) whenSeen(x.el, endSoon);
         x.el.setAttribute('data-mi', base + mi);
@@ -2034,7 +2040,8 @@
     function follow(exact) {
       if (!ui.log.clientHeight) return;   // the story isn't on screen (a phone showing a panel)
       if (!st.free) {
-        var a = st.anchor >= 0 ? ui.log.querySelector('[data-mi="' + st.anchor + '"]') : null;
+        var a = st.anchor >= 0 ? ui.log.querySelector('[data-mi="' + st.anchor + '"]') : null, op = a && a.previousElementSibling;
+        if (op && op.classList.contains('kp-opening')) a = op;   // with the picture over it
         if (!a) setTop(logMax());
         else if (a.offsetParent || !a.classList.contains('kp-hold')) {
           var t = Math.min(a.getBoundingClientRect().top - ui.log.getBoundingClientRect().top + ui.log.scrollTop - 14, logMax());
@@ -2126,19 +2133,21 @@
         case 'note': return { el: h('div', 'kp-m kp-notemsg', '<button type="button" data-do="pane" data-v="notes">' + icon('notebook', 14) + ' <span>In your notebook: <b>' + esc(m.text) + '</b></span></button>') };
         case 'chapter': {
           var chn = (m.ch || 0);
-          return { el: h('div', 'kp-m kp-chapter', '<span class="kp-micro">' + (chn ? 'Chapter ' + chn : 'Prologue') + (aloud(m.text) ? sayBtn() : '') + '</span><b>' + esc(m.text) + '</b>' + (m.sub ? '<span class="kp-muted">' + esc(m.sub) + '</span>' : '')) };
+          return { el: h('div', 'kp-m kp-chapter', plate('chapter-' + chn) + '<span class="kp-micro">' + (chn ? 'Chapter ' + chn : 'Prologue') + (aloud(m.text) ? sayBtn() : '') + '</span><b>' + esc(m.text) + '</b>' + (m.sub ? '<span class="kp-muted">' + esc(m.sub) + '</span>' : '')) };
         }
         case 'hint': d = h('div', 'kp-m kp-hint', '<span class="kp-micro">Hint ' + m.tier + ' of ' + m.of + '</span><div></div>'); return { el: d, node: d.lastChild, text: m.text };
         case 'tell': d = h('div', 'kp-m kp-tell', '<span class="kp-tell-i">' + icon('eye', 16) + '</span><div></div>' + (aloud(m.text) ? sayBtn() : '')); return { el: d, node: d.querySelector('div'), text: m.text };
         case 'puzzle': return { el: h('div', 'kp-m kp-pzmsg', '<button type="button" data-do="puzzle" data-v="' + esc(m.pid) + '">' + icon('grid', 16) + '<span><span class="kp-micro">' + (S().solved[m.pid] ? 'Solved' : m.theory ? 'Work it out' : 'Puzzle') + '</span><b>' + esc(m.text) + '</b></span></button>') };
         case 'solved': return { el: h('div', 'kp-m kp-solvedmsg', icon('check', 14) + ' <span>Solved — <b>' + esc(m.text) + '</b>' + (m.by !== pl ? ' (by ' + esc(nameOf(m.by)) + ')' : '') + '</span>' + (purse() && purse().won(SET + ':' + m.pid) ? '<span class="kp-won is-sm">' + buttonIc(15) + '<b>+' + purse().won(SET + ':' + m.pid) + '</b></span>' : '')) };
         case 'turn': return { el: h('div', 'kp-m kp-turnmsg', esc(m.text)) };
-        case 'end': return { el: h('div', 'kp-m kp-endmsg', '<button type="button" class="kp-btn is-primary" data-do="end">The end · see how you did</button>') };
+        case 'end': return { el: h('div', 'kp-m kp-endmsg', plate('end-' + S().choice.A) + '<button type="button" class="kp-btn is-primary" data-do="end">The end · see how you did</button>') };
         case 'fx': return null;
       }
       if (m.text) return { el: h('div', 'kp-m kp-narr'), text: m.text };
       return null;
     }
+    // The picture of a chapter as it opens, and of how it ended; '' for one without
+    function plate(what) { var I = Img(); return I && I.plate ? I.plate(SET, what) : ''; }
     // What somebody in the story makes of you: five steps from hostile to fond, or not yet known.
     var ATT_WORD = ['hostile', 'wary', 'neutral', 'warm', 'fond'];
     var ATT_SAY = ['wants nothing to do with you', 'is wary of you', 'has no strong feelings about you', 'has warmed to you', 'is fond of you'];
@@ -2723,6 +2732,7 @@
       return SG.mount(box, {
         story: story, set: SET, me: pl, them: them, section: $('.kp-story'), Scene: window.__KeepersScene || null, I: I,
         spots: SP ? function (set, room, picture) { return SP.get(set, room, picture); } : null,
+        closeIds: SP && SP.closeIds ? SP.closeIds : null, close: SP && SP.close ? SP.close : null,
         esc: esc, icon: icon, rich: function (t) { return rich(t); }, goal: goalHtml, wide: function () { return st.wide; }, side: function () { return st.side; },
         pref: function (k) { return prefs()[k]; }, setPref: setPref, sfx: function (n) { sfx(n); },
         relayout: function () { el.classList.toggle('has-stage', !!stage && stage.shown()); if (!st.free) follow(true); },

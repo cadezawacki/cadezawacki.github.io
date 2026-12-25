@@ -3,6 +3,8 @@
     python3 tools/keepers-images/spots.py grid  <story> <room> [room ...] -o out.png    lines every 10 percent
     python3 tools/keepers-images/spots.py marks <story> <room> [room ...] -o out.png    the spots of spots/<story>.json
 
+A room can be one of its changed pictures (stalls-show) or a thing from close to (closeups/model).
+
 Two rooms side by side in a picture at most; more go on more pictures (out.png, out-2.png ...).
 """
 import json
@@ -34,7 +36,7 @@ def label(d, x, y, text, ink, size=13):
 
 
 def picture(story, room, marks):
-    im = Image.open(os.path.join(IMG, story, "scenes", room + ".webp")).convert("RGB").resize((W, H), Image.LANCZOS)
+    im = Image.open(os.path.join(IMG, story, "" if "/" in room else "scenes", room + ".webp")).convert("RGB").resize((W, H), Image.LANCZOS)
     d = ImageDraw.Draw(im, "RGBA")
     if marks is None:
         for i in range(1, 20):

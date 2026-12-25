@@ -94,7 +94,7 @@ ok(names.length === new Set(names).size, 'no room picture shares a name with ano
 (function () {
   var KP = path.join(HERE, '..', '..', 'txt', 'widgets', 'keepers'), by = {}, close = 0;
   fs.readFileSync(path.join(HERE, 'MOMENTS.txt'), 'utf8').split('\n').filter(function (l) { return /^[a-z]+\/(moments|closeups)\//.test(l); }).forEach(function (l) {
-    var m = /^([a-z]+)\/(moments|closeups)\/([a-z0-9_-]+)\.png — ([^:]+): (.+)$/.exec(l);
+    var m = /^([a-z]+)\/(moments|closeups)\/([a-z0-9_-]+)\.png — ([^:]+): (.+)$/.exec(l.replace(/ — when: [^—]+ — /, ' — '));
     ok(!!m && m[5].indexOf(' — ') < 0 && !/["']/.test(l), 'MOMENTS.txt: a line is "<story>/moments/<name>.png — <title>: <description>", no dash inside, curly quotes: ' + l.slice(0, 60));
     if (!m) return;
     names.push(m[1] + '/' + m[2] + '/' + m[3]);

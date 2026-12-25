@@ -23,6 +23,15 @@
 .kp-stage.is-whole .kp-sv-art { -webkit-mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); }
 .kp-sv-pic.is-in { animation: kp-sv-in .3s cubic-bezier(.2, .8, .2, 1); }
 .kp-sv-back.is-in { animation: kp-sv-fade .3s ease-out; }
+/* leaning in to a thing, and stepping back: both pictures grow or shrink together */
+.kp-sv-pic.is-lean, .kp-sv-pic.is-leant { transform-origin: 0 0; }
+.kp-sv-pic.is-lean { animation: kp-sv-lean .3s cubic-bezier(.2, .8, .2, 1); }
+.kp-sv-pic.is-leant { animation: kp-sv-leant .3s cubic-bezier(.2, .8, .2, 1) forwards; }
+.kp-sv-pic.is-leant .kp-sv-hots { visibility: hidden; }
+@keyframes kp-sv-lean { from { opacity: 0; transform: var(--from); } 40% { opacity: 1; } }
+@keyframes kp-sv-leant { to { transform: var(--to); } }
+.kp-stage.is-near .kp-sv-foot { background: none; }
+.kp-sv-hl svg { display: inline-block; margin-right: 4px; vertical-align: -1.5px; }
 @keyframes kp-sv-in { from { opacity: 0; transform: translate(var(--fx, 0), var(--fy, 0)); } }
 @keyframes kp-sv-fade { from { opacity: 0; } }
 .kps-hit { fill: none; pointer-events: none; }

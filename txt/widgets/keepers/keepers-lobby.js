@@ -31,8 +31,8 @@
   // ------------------------------------------------------------------ pictures
   // A painting of the place (or its drawing, for a story that has no paintings): html that fills its box.
   function place(K, id, room) {
-    var I = K.Img(), x = K.storyInfo(id), k = I && ((room && I.scene(id, room)) || (x && x.hero && I.scene(id, x.hero)));
-    if (k) return '<img class="kp-fill" alt="" src="' + K.esc(I.url(k)) + '" decoding="async">';
+    var I = K.Img(), x = K.storyInfo(id), at = I && room ? I.scene(id, room) : null, k = at || (I && x && x.hero ? I.scene(id, x.hero) : null);
+    if (k) return '<img class="kp-fill" alt="" src="' + K.esc(I.url(k)) + '"' + (!at && x.heroAt != null ? ' style="object-position:50% ' + (+x.heroAt) + '%"' : '') + ' decoding="async">';
     var S = root.__KeepersScene, sc = S && ((room && S.get(id, room)) || (x && x.hero && S.get(id, x.hero)) || S.get(id, 'cover'));
     return sc ? S.draw(sc, { pre: 'lb' + id }).replace('xMidYMax meet', 'xMidYMid slice') : '';
   }

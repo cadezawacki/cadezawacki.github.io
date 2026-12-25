@@ -87,6 +87,18 @@ ok(I.scene('numbers', 'pier', holds(['flood', 'storm']), true) === null, 'miss: 
 ok(I.scene('numbers', 'pier', holds(['flood', 'storm'])) === 'numbers/scenes/pier', 'miss: with no drawing to go to, the painting as it was');
 ok(I.scene('numbers', 'pier', holds(['time:night', 'lamp:lit']), true) === 'numbers/scenes/pier-night' && I.scene('numbers', 'pier', holds(['time:night', 'flood', 'storm']), true) === null && I.scene('numbers', 'pier', holds(['flood', 'storm', 'late']), true) === 'numbers/scenes/pier-gone', 'miss: the view with more to its condition decides, and a painted one comes first');
 ok(I.scene('numbers', 'pier', null, true) === 'numbers/scenes/pier', 'miss: no conditions, no change');
+// a thing from close to: a picture of its own while its condition holds, and variants as a room has them
+I._reset({ files: { 'numbers/closeups/set': 'numbers/closeups/set.webp?abc12301', 'numbers/closeups/set-lit': 'numbers/closeups/set-lit.webp?abc12302', 'numbers/closeups/desk': 'numbers/closeups/desk.webp?abc12303',
+  'numbers/moments/chapter-0': 'numbers/moments/chapter-0.webp?abc12304', 'numbers/moments/end-keep': 'numbers/moments/end-keep.webp?abc12305' },
+  when: { 'numbers/closeups/set': '!dark|lamp:lit', 'numbers/closeups/set-lit': 'power' } }, '');
+ok(I.closeup('numbers', 'desk', holds([])) === 'numbers/closeups/desk' && I.closeup('numbers', 'desk', null) === 'numbers/closeups/desk', 'closeup: a thing’s own, always');
+ok(I.closeup('numbers', 'set', holds(['!dark|lamp:lit'])) === 'numbers/closeups/set' && I.closeup('numbers', 'set', holds([])) === null && I.closeup('numbers', 'set', null) === null, 'closeup: with a condition, only while that holds');
+ok(I.closeup('numbers', 'set', holds(['!dark|lamp:lit', 'power'])) === 'numbers/closeups/set-lit' && I.closeup('numbers', 'set', holds(['power'])) === null, 'closeup: changed, as a room is; not without its own condition');
+ok(I.closeup('numbers', 'lamp', holds([])) === null && I.closeup('practice', 'set', holds(['!dark|lamp:lit'])) === null, 'closeup: none');
+// a chapter as it opens, and the ending that was chosen
+ok(/^<img class="kp-img kp-moment" src="img\/numbers\/moments\/chapter-0\.webp\?abc12304" width="960" height="640" /.test(I.plate('numbers', 'chapter-0')) && /end-keep/.test(I.plate('numbers', 'end-keep')), 'plate: ' + I.plate('numbers', 'chapter-0'));
+ok(I.plate('numbers', 'chapter-1') === '' && I.plate('numbers', 'end-undefined') === '' && I.plate('numbers', 'closeups') === '', 'plate: none');
+ok(I.failed(fakeImg(I.plate('numbers', 'end-keep'))) === '' && I.plate('numbers', 'end-keep') === '', 'plate: one that won’t load is left out');
 
 // a thing's other views and states (the storybook pictures)
 (function () {

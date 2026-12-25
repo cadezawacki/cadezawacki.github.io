@@ -30,6 +30,10 @@
  *                    game's conditions; a variant's is in the list's when), or null. drawn: the
  *                    game can draw this room itself; then it is null, too, while the room is
  *                    changed in a way that has not been painted yet (the list's miss)
+ *   closeup(s, id, test) → the key of a thing's picture from close to (<story>/closeups/<id>, or a variant
+ *                    of it, as for a room), or null: it has none, or none now (its own condition)
+ *   plate(s, what)  → an <img>, three to two, of a chapter as it opens ('chapter-0' is the prologue) or of
+ *                    the ending that was chosen ('end-<choice>'), or '' when that has no picture
  *   offline.status(story) → Promise<{ story, total, have, mb, busy }>: its own pictures on this device
  *   offline.get(story, onProgress(have, total)) → Promise<{ total, have, failed, stopped }>
  *   offline.stop(story), offline.remove(story) → Promise
@@ -71,8 +75,13 @@
   // each shown while its condition holds (test(condition) → true or false: the game's own
   // conditions). Of the variants that hold, the one with more to its condition wins, then the
   // first listed; with none, the room's own picture. → a key, or null when the room has none.
-  function scene(s, room, test, drawn) {
-    var head = s + '/scenes/' + room, best = has(head) ? head : null, score = -1, view = function (k) { return k.indexOf(head + '-') === 0 && /^[a-z]+$/.test(k.slice(head.length + 1)); };
+  function scene(s, room, test, drawn) { return shown(s + '/scenes/' + room, test, drawn); }
+  function closeup(s, id, test) {
+    var head = s + '/closeups/' + id;
+    return own(when, head) && !(test && test(when[head])) ? null : shown(head, test);
+  }
+  function shown(head, test, drawn) {
+    var best = has(head) ? head : null, score = -1, view = function (k) { return k.indexOf(head + '-') === 0 && /^[a-z]+$/.test(k.slice(head.length + 1)); };
     // in SCENES.txt's order (index.json keeps it), so a tie goes to the variant listed first
     Object.keys(when).forEach(function (k) {
       if (!view(k) || !has(k)) return;
@@ -145,6 +154,12 @@
     rev[u] = k;
     if (alt != null) alts[k + '|' + s + '|' + c] = alt;
     return '<img class="' + c + '" src="' + esc(u) + '" width="' + s + '" height="' + s + '" alt="" decoding="async" draggable="false">';
+  }
+  function plate(s, what) {
+    var k = s + '/moments/' + what, u = /^(chapter-\d+|end-[a-z0-9_]+)$/.test(what) ? url(k) : null;
+    if (!u) return '';
+    rev[u] = k;
+    return '<img class="kp-img kp-moment" src="' + esc(u) + '" width="960" height="640" alt="" decoding="async" draggable="false">';
   }
   // a picture that would not load (no connection, and not on this device): drawn from now on,
   // and → the drawing to put in its place ('' when there is none), or null if it isn't one of ours
@@ -272,7 +287,7 @@
     thing: function (s, id) { return s + '/things/' + id; },
     picture: function (s, id) { return s + '/pictures/' + id; },
     thingNow: thingNow, moment: moment, views: views,
-    scene: scene,
+    scene: scene, closeup: closeup, plate: plate,
     offline: { status: status, get: get, stop: stop, remove: remove, soon: soon, CACHE: CACHE },
     // for tests: start over with this index
     _reset: function (j, b) { loadP = null; datas = {}; warming = {}; jobs = {}; soonDone = {}; alts = {}; base = b == null ? '' : b; use(j); }

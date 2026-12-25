@@ -64,3 +64,7 @@ vanishing/scenes/stalls-lime 20922
 vanishing/scenes/stalls-up 118734
 vanishing/scenes/stalls_bar-late 50948
 vanishing/scenes/trap_room-open 104094
+nutshell/closeups/model 141106
+nutshell/closeups/model-letter 141346
+nutshell/closeups/model-day 143406
+nutshell/closeups/model-open 143650

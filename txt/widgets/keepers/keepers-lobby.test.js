@@ -30,6 +30,11 @@ ids.concat(['practice']).forEach(function (id) {
   if (id !== 'practice') ok(k.year > 1800 && /^[A-Z]$/.test(k.letter), id + ': a year and a letter');
   ok(!/colour|\bgrey\b|harbour|theatre/.test(k.name + k.label + k.keeper), id + ': American spelling');
 });
+// a story's big card and page show a painting of it
+ids.forEach(function (id) {
+  var h = new RegExp("\\{ id: '" + id + "', [^\\n]*?hero: '([a-z0-9_-]+)'(?:, heroAt: (\\d+))?").exec(list);
+  ok(h && imgs[id + '/scenes/' + h[1]] && !(+h[2] > 100), id + ': a painting for its big card: ' + (h && h[1]));
+});
 // the letters under them, in the order of the years, are the word: all of it when all the stories are here
 var years = Cb.byYear(Object.keys(K)), left = Cb.WORD.split(''), word = years.map(function (id) { return K[id].letter; });
 eq(years.map(function (id) { return K[id].year; }), years.map(function (id) { return K[id].year; }).sort(function (a, b) { return a - b; }), 'by year');

@@ -395,6 +395,10 @@ html.kp-open, html.kp-open body { overflow: hidden; overscroll-behavior: none; }
 .kp-pzmsg b { display: block; color: var(--kp-ink); }
 .kp-notemsg button { color: var(--kp-muted); }
 .kp-chapter { margin: 30px auto 8px; padding: 18px 0 14px; text-align: center; border-top: 1px solid var(--kp-line-strong); border-bottom: 1px solid var(--kp-line-strong); }
+/* the picture a chapter opens with, or ends on: whole, and never so high that nothing else shows */
+.kp-moment { width: min(100%, max(45vh, 240px)); height: auto; aspect-ratio: 3 / 2; margin: 0 auto 16px; border-radius: 10px; background: var(--kp-surface-3); }
+.kp-m.kp-opening { margin-top: 0; }
+.kp-opening .kp-moment { width: min(100%, max(39vh, 200px)); margin: 0 auto; }
 .kp-chapter b { display: block; font-size: 1.4em; line-height: 1.2; color: var(--kp-ink); letter-spacing: -.01em; margin: 4px 0 2px; }
 .kp-chapter .kp-muted { font-size: .85em; font-style: italic; }
 .kp-hint { padding: 9px 12px; border-radius: 8px; background: var(--kp-caut-tint); border: 1px solid var(--kp-caut-line); color: var(--kp-ink); font-size: .92em; }
