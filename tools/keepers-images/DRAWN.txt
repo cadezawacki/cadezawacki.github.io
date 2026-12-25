@@ -8,7 +8,6 @@ meridian/scenes/gallery-loose 106048
 meridian/scenes/office-contract 130132
 meridian/scenes/office-drawer 130184
 meridian/scenes/office-late 130308
-meridian/scenes/room12-trunk 129092
 meridian/scenes/terrace-dark 67504
 meridian/scenes/terrace-shadow 84810
 meridian/scenes/works-case 142308

@@ -1838,8 +1838,8 @@ longquiet/things/boats.png — paper boats (place): A great many small folded pa
 meridian/things/switchboard.png — switchboard: A small wooden switchboard: a board with rows of sockets, four small lamps lit on it, and four brass plugs on red cloth cords.
 meridian/things/desk.png — message pad: A pad of paper for messages with nothing on it, a new pencil laid exactly beside it, and a round brass desk bell.
 meridian/things/telephone.png — telephone: A black desk telephone of the 1920s, its receiver on the hook.
-meridian/things/bellboard.png — bell board: The bell board of a hotel: a long wooden board with a row of small brass bells, a little flag behind glass over each of them, and beside it the end of a brass speaking tube with a whistle in it.
-meridian/things/keyrack.png — key rack: A dark wooden key rack with forty hooks in rows and a brass key with a pear-shaped fob on nearly every one. One place has two empty nails.
+meridian/things/bellboard.png — bell board: A dark wooden case with a glass front in a brass frame, and forty little cream-colored flags on brass poles behind it, in four squares of ten. On the side of the case is the mouth of a brass speaking tube, with a whistle on a chain.
+meridian/things/keyrack.png — key rack: A dark wooden key rack with forty hooks in four rows and a brass key with a pear-shaped fob on nearly every one. The second and the third nail in the second row are empty, and there is a tuft of black fur on the key beside them.
 meridian/things/lobbyclock.png — tall clock: A tall clock in a dark carved wooden case. Its round white face has twelve short black marks round the edge and is otherwise quite empty.
 meridian/things/photos.png — forty photographs: Forty small framed photographs in four rows of ten, all of the same view: a great white clock dial, an iron gallery, and a man in burgundy with a lantern, leaning on its rail.
 meridian/things/lostbox.png — lost-and-found box: An open wooden box with one white evening glove in it, a child’s boot, a set of false teeth and a tiny pair of spectacles.
@@ -1900,14 +1900,14 @@ meridian/things/w_ballroom_gardenias.png — gardenias: Four white gardenias flo
 meridian/things/w_ballroom_mirrorball.png — mirror ball: A ball covered with little squares of looking glass, gray with dust, on a chain.
 meridian/things/w_ballroom_dinnerglasses.png — dinner glasses: Seven glasses of seven different shapes at one place at a table, in order of size.
 meridian/things/w_ballroom_serviette.png — napkin swans: Seven white napkins folded into swans, one of them looking back over its shoulder.
-meridian/things/silver.png — silver drawers: A low chest with two drawers pulled out, lined with green felt. The shapes of a great many knives, a swan and a soup tureen are pressed into the felt, and all of them are empty. Two spoons are left.
+meridian/things/silver.png — silver drawers: A low chest with two drawers pulled out, lined with dark green felt. The shapes of a swan, a soup tureen, a shell and a great many knives, forks and spoons are pressed into the felt, and nearly all of them are empty. Two yellowed spoons are left.
 meridian/things/caddy.png — tea caddy: A dark blue tea caddy with a thin gold pattern, its lid on.
 meridian/things/w_pantry_icechest.png — ice chest: An oak ice chest with brass corners, its lid up a little on blocks of sawn ice.
 meridian/things/w_pantry_sink.png — stone sink: A deep old sink cut from one block of gray stone.
 meridian/things/w_pantry_pantrylamp.png — pantry lamp: A green enamel lamp on a chain, lit.
-meridian/things/w_pantry_copperpans.png — copper pans: Seventeen copper pans one behind the other in a long row, in order of size.
+meridian/things/w_pantry_copperpans.png — copper pans: Nineteen copper pans hanging from three brass rails, in order of size.
 meridian/things/w_pantry_jam.png — the good jam: One jar of black cherry jam with a handwritten label, alone on a small shelf with a padlock on it.
-meridian/things/w_pantry_dryingcloths.png — drying cloths: Six linen cloths side by side over a wooden rail, a day of the week stitched on each. The last has never been used.
+meridian/things/w_pantry_dryingcloths.png — drying cloths: Six linen cloths side by side over a brass rail, a flower and a day of the week stitched on each: “MONDAY”, “TUESDAY”, “WEDNESDAY”, “THURSDAY”, “FRIDAY” and “SUNDAY”. Only Sunday’s is as good as new.
 meridian/things/telescope.png — penny telescope: A brass telescope on a swivel, on a tall brass foot, with a slot for a penny and snow on its barrel.
 meridian/things/balustrade.png — balustrade: A piece of stone balustrade with a foot of snow on it, like icing.
 meridian/things/w_terrace_lion.png — stone lion: A stone lion up to its chin in snow, with a cap of snow on its head.
@@ -1915,19 +1915,19 @@ meridian/things/w_terrace_snowman.png — snowman: A snowman in a round burgundy
 meridian/things/w_terrace_sundial.png — sundial: A stone sundial with the snow brushed off it, and “I COUNT ONLY THE BRIGHT ONES” round its edge.
 meridian/things/w_terrace_frontsteps.png — front steps (place): Five stone steps, half filled in again with fresh snow.
 meridian/things/closet.png — linen closet: A tall linen closet, its slatted door open on shelves of folded white sheets.
-meridian/things/rope.png — rope: A burgundy velvet rope between two brass hooks, with a card hanging from it: “NO GUESTS”.
+meridian/things/rope.png — rope: A burgundy velvet rope between two brass posts, with a card hanging from it: “NO GUESTS”.
 meridian/things/w_corridor_walllamps.png — wall lamps: Two brass wall lamps with glass shades like tulips, one of them lit and the other dark.
-meridian/things/w_corridor_brassnumbers.png — brass numbers: A brass ring with the room tags of a hotel on it, numbered from “1” to “21”, without a 13 and without a 15. Between “12” and “14” hangs a pale one with a pile of folded sheets engraved on it.
+meridian/things/w_corridor_brassnumbers.png — brass numbers: Twenty small dark doors in four rows, each with a brass number on it, “1” to “12” and “14” to “21”. Between “12” and “14” is the slatted door of a linen closet, with no number at all.
 meridian/things/w_corridor_mainstairs.png — main stairs (place): The top of a wide hotel staircase going down and round, with a burgundy carpet and a banister worn shiny.
 meridian/things/w_corridor_window.png — corridor window (place): A tall window between burgundy curtains, with frost ferns growing in from the corners, and snow and the dark outside.
 meridian/things/diploma.png — diploma: A doctor’s diploma in a gilt frame: an engraved heading, a few lines of fine script with “1869” at the end of them, and a red wax seal.
 meridian/things/files.png — wall of files: A wall of small dark wooden file drawers with brass knobs, one of them pulled out and full of cards.
 meridian/things/medicine.png — white cabinet: A small white enamel cabinet, chipped at the corners, with a red cross on its door and a brass key in the lock.
 meridian/things/skeleton.png — skeleton in a homburg: A teaching skeleton on a stand with wheels, wearing a gray homburg hat.
-meridian/things/w_surgery_couch.png — leather couch: A brown leather couch with a fringed red shawl over one arm, and a sheet of handwriting lying on its seat.
+meridian/things/w_surgery_couch.png — leather couch: A narrow doctor’s couch in red leather, with a sheet of paper laid down the length of it.
 meridian/things/w_surgery_window.png — surgery window (place): A sash window with snow on its sill, and outside, in the falling snow, a tall brick laundry chimney.
 meridian/things/w_surgery_eyechart.png — eye chart: An eye chart on a red roller between two brass brackets, its rows of letters getting smaller: “E”, “A T”, “M O R E”, “S O U P”, “A N D”, “W O R R Y”, “L E S S”.
-meridian/things/w_surgery_doctorscales.png — weighing machine: A kitchen weighing machine: a wide tin pan, a brass weight that slides along a beam, and a dark red iron foot with gilt scrolls on it.
+meridian/things/w_surgery_doctorscales.png — weighing machine: An old doctor’s weighing machine: a black iron column with a platform to stand on, and a brass weight that slides along a beam.
 meridian/things/w_surgery_cobweb.png — spider (animal): A small spider in the middle of the web it has made between two white ribs.
 meridian/things/canestand.png — cane in its stand: A black ebony cane with a round knob and a silver collar, standing in a tall blue and white china stand.
 meridian/things/trunk.png — tin trunk: An old gray tin trunk, its lid up, full of brown furs, with a lady’s black hat with a veil and a pair of round dark glasses lying on top of them.
@@ -1939,11 +1939,11 @@ meridian/things/w_room12_wornchair.png — worn armchair: A low lilac armchair w
 meridian/things/w_room12_lilacpaper.png — lilac wallpaper: A roll of old wallpaper with very small sprigs of lilac all over it, a yard of it unrolled.
 meridian/things/w_room12_carpetlilac.png — bedside rug: A round lilac rug with a pattern of flowers and a fringe.
 meridian/things/w_room12_silverframe.png — photograph of an old lady: A photograph of a stern old lady in furs, in a silver frame, with a line of violet handwriting across the corner.
-meridian/things/w_room12_novelshelf.png — row of novels: A row of old novels, all much alike, with a lilac ribbon hanging out of each of them.
+meridian/things/w_room12_novelshelf.png — shelf of novels: A small dark bookcase with forty old novels in it, all much alike, with a lilac ribbon hanging out of each of them.
 meridian/things/w_room12_window.png — lilac-curtained window (place): A tall window of small panes between heavy purple curtains, tied back with gold cords, and outside it snow, and fir trees in the dark.
 meridian/things/clockcase.png — clock case: A very tall case of dark wood with a narrow wooden door without any glass in it, shut, and a small brass keyhole.
 meridian/things/cabinet.png — log cabinet: A tall dark wooden cabinet with glass doors, and row on row of red logbooks in it, one for every year.
-meridian/things/toolboard.png — tool board: A wooden board on a brick wall, with every tool on it hanging inside its own outline in white paint: pliers, a hammer, files, a saw, an oil can. One outline is empty: a long wrench, two feet of it.
+meridian/things/toolboard.png — tool board: A dark wooden board with a brass cogwheel let into the top of it. Every tool hangs inside its own outline in white paint: an oil can, two screwdrivers, a hammer, a pair of pliers. One outline is empty: a long wrench, two feet of it.
 meridian/things/lamp.png — workbench lamp: An old brass workbench lamp on a jointed arm, lit, with a rubber hose going up to it and no electric cord.
 meridian/things/dialback.png — back of the dial (place): The back of a great round clock dial of white glass, lit, its Roman numerals round the edge the wrong way round, and otherwise quite empty.
 meridian/things/wheel.png — great wheel: The great wheel of a tower clock: brass, as tall as a man, with spokes and fine teeth.
@@ -1957,7 +1957,7 @@ meridian/things/rail.png — gallery rail (place): One iron post of a gallery ra
 meridian/things/w_gallery_grating.png — iron grating (place): An iron grating underfoot, with snow in its corners and a long way down showing through it.
 meridian/things/w_gallery_owl.png — small owl (animal): A small brown owl, sitting with one eye open and warm light behind it.
 meridian/things/w_gallery_lanternhook.png — lantern hook: An iron hook in a stone wall, for hanging up a lantern.
-meridian/things/w_gallery_notches.png — row of notches: The rim of a great clock dial from close to, no hand to be seen, with small neat notches filed into it in a row: twenty of them, a space, and nineteen more.
+meridian/things/w_gallery_notches.png — row of notches: A piece of the dark wooden rim of a great clock dial from close to, with a row of notches filed into it in bundles of five: twenty, a space, and nineteen.
 meridian/things/photo1910.png — photograph marked 1910: A framed black-and-white photograph with “1910” on its mount: some sixty people in evening clothes, crowded together out in the snow by night, waving and shouting.
 meridian/things/register.png — hotel register: A hotel register as big and thick as a paving stone, lying open, with one line of writing at the top of an empty page.
 meridian/things/noon.png — Noon (animal): A black cat with one white paw, curled up asleep on an open hotel register.

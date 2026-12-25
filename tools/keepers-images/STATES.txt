@@ -42,8 +42,8 @@ longquiet/things/hive-open.png — when: ch>=3 — Same thing as hive.png, chang
 longquiet/things/panel-sun.png — when: solved:panel — Same thing as panel.png, changed: the frost and the icicles are gone and so is the snow on the glass; the screen is dark, and on it, in gold squares, stands a sun with eight thick rays, the one at the top right shorter than the others, and under it in small green letters “ROOF OPENED 03:13:20”, “BY CAPTAIN’S KEY”, “KEYED 40.0 S”.
 
 == Midnight at the Meridian — a grand American hotel on a hill over a snowed-in town, New Year’s Eve 1929, at night; burgundy, old gilt, cream and dark walnut, pools of lamplight indoors, deep blue snow light at the windows
-meridian/things/drawer while n_drawer
-meridian/things/bellboard-rung.png — when: clock>=21:10 !n_named !al_lisle — Same thing as bellboard.png, changed: one flag, the fourth in the second row, has dropped and hangs down beside its pole.
+meridian/things/drawer-open.png — when: n_drawer — Same thing as drawer.png, changed: the drawer has been pulled out of the desk, and it is lined with old yellow paper.
+meridian/things/bellboard-rung.png — when: clock>=21:10 !n_named !al_lisle — Same thing as bellboard.png, changed: one flag, the second in the second row, has dropped and hangs down beside its pole.
 meridian/things/switchboard-dark.png — when: !has:clockkey|solved:switchboard !has:clockkey|clock>=20:05 — Same thing as switchboard.png, changed: all four lamps are out, dull dark glass in their brass rims.
 meridian/things/desk-message.png — when: clock>=21:30 !n_named !al_lisle !al_thorne — Same thing as desk.png, changed: the top sheet of the pad is covered with a message in hasty pencil capitals.
 meridian/things/desk-again.png — when: count:loops>=1 — Same thing as desk.png, changed: there are tooth marks in the yellow paint of the pencil, near the eraser.
