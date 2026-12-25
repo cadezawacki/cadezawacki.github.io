@@ -1487,7 +1487,7 @@
       // else, and the sounds in it that no voice gets to are heard there and then)
       var others = function () { (readMsg(m, mi) || cueFr(m)).forEach(function (c) { sfx(c.sfx, { surface: c.surface }); }); };
       var play = function () { return VO.scene(big, voNames(), others, mi); };
-      if (!big || (VO.rec().state !== 'loading' && !VO.has(big, voNames()))) return readMsg(m, mi);
+      if (!big || prefs().narr === 'off' || (VO.rec().state !== 'loading' && !VO.has(big, voNames()))) return readMsg(m, mi);
       // read with everything else, in its turn; alone, when you come to it
       if (prefs().narr === 'on') play(); else bigs.push({ mi: mi, go: function () { if (!play()) others(); } });
       return [];
