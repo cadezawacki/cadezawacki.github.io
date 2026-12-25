@@ -82,6 +82,17 @@ The cast itself is `cast.json`, by story; this is why.
   friendly Midwesterner, for Osric Vance, who is only ever heard on a recording: `"tone": "wire"`
   in `cast.json` puts him through a small old loudspeaker when the clips are built. Anne for
   Captain Ingrid Sol, low and composed.
+- **Midnight at the Meridian** (its big scenes only): Don for Abel Finch, the night clerk who has
+  worked this night before; his directions all begin low and soft, which keeps him level. Ann
+  Hawes for Leonie Auberon, who built the hotel and still runs it: crisp, exact, sixty-one.
+- **A Murder in Miniature** (its big scenes only): John Doe, gravelly, for Chief Pike, slow and
+  very deep. Marv for Dr. Grieve, warm and even, and no different when he says the worst things.
+  Carol for Nora Teale, brisk and square. Juliet for Philippa Thrale's one line, said asleep.
+- **The Vanishing Act** (its big scenes only): Lyra, calm and South London, for Harriet Stagg.
+  Her seven cues are one take cut into its calls, marked `horn` in the script: the voice behind
+  the canvas in the first scene is the cylinder found in the fourth. Emmaline for Dot Sparrow.
+  One player is both Alma and Reuben, who never change their names, so the names are recorded
+  (`names` in keepers-voice.js's SCENES).
 
 ## Recording
 
@@ -92,7 +103,7 @@ The cast itself is `cast.json`, by story; this is why.
 
 `speak.js` calls the ElevenLabs API directly, one request a line, at the account's own limits
 (a Starter account takes three at once, a Creator account five: `--at 5`). With `eleven_v4` a
-character sent costs a little over half a credit, directions included. The ElevenLabs connector's own generation
+character sent costs 0.4 of a credit, directions included. The ElevenLabs connector's own generation
 tool has a daily cap on top of that. It stopped a recording session once
 (`daily_generation_limit_reached`) with most of the month's credits unspent. So long runs go
 through the API.

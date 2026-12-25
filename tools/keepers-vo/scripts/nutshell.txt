@@ -1,0 +1,385 @@
+# A Murder in Miniature: the recording script of its big scenes.
+#
+# One block for every line of a scene that is read aloud, under its key and its speaker.
+#   [square brackets]  a direction for the voice: tone, pace, a pause, a breath.
+#                      A direction holds until the next one. Never shown in the game.
+#   {shown|spoken}     the game shows the left; the voice is given the right.
+#   CAPITALS, … and line breaks are emphasis and pauses.
+# The words themselves must stay the game’s:  node tools/keepers-vo/script.js nutshell
+#
+# The narrator: low, close, a little wry; somebody telling it across a table, late, to one person
+# who has just come in out of the cold. Chief Walter Pike, 57: slow, low, gravelly; short flat
+# sentences, and a wait before the one that matters. Dr. Lionel Grieve, 51: a warm bedside voice
+# that never hurries and never rises, and is exactly the same when he says the worst things.
+# Nora Teale, 61: brisk, square, quick and dry, always in the middle of a job; when her voice
+# catches she sounds cross with it. Philippa Thrale has one line, asleep on her feet.
+
+# ---- the opening
+
+=== 000nqv212sex54 narrator
+[low, close] Larkspur House, Alder Falls. Sunday the ninth of November, {1947|nineteen forty-seven}.
+Chief Pike stops two stairs from the top, the way people stop at the door of a sickroom.
+[gruff] “Lamps are out up there,” he says. “She only ever wired the one house.” [low] He means the other one. [gruff] “I’ll be in the hall. Take your time.” [low] He thinks about it. [gruff] “Don’t take all of it.”
+[quiet] His boots go down. The workshop is dark, except that in the middle of it, on a table, stands the house you have just walked through: five feet long, open along the front, with a light on in every room.
+[wry] Cornelia Thrale taught you to look at things. In {1941|nineteen forty-one}, on Mondays. She wrote last week and asked you to come on Thursday at seven, and you had a case, and it is Sunday. [quieter] She has been dead for three days.
+[slow] An envelope is leaning against the little front door.
+
+# ---- Pike on the stairs
+
+=== 1pk2y5e0tnznhq narrator
+[quiet] Boots on the ladder-stair, and a light coming up with them. Chief Pike puts a lamp down on the edge of the floor, and then his chin.
+
+=== 1fa261z1m0n7wv pike
+[gruff, low] Thought you might want one of these.
+
+=== 0ofuotp07z9tv3 narrator
+[quiet] He doesn’t come any higher.
+
+=== 0chk68c1q90h9i pike
+[slow, flat] Lionel says ten o’clock, Thursday. {Dr.|Doctor} Grieve. She was up those steps, reaching for something, and they went out from under her. He says it was quick.
+[uneasy] I’m to sign it at nine tomorrow. That’s the county. … That isn’t me.
+
+=== 1je5brs1hm2pge narrator
+[quiet] He looks at the little house, with all its windows lit, and away again, as if he’d seen into somebody’s bedroom.
+
+=== 0rmyzj10lc03wl pike
+[low, gruff, clear] She used to tell us we’d know when we were wrong, … because we’d start explaining.
+
+# ---- chapter one
+
+=== 0fhbvgn1xvpo5r narrator
+[low] Chapter {1|One}.
+The House Is Lying.
+Sunday evening
+
+=== 0z7m1fr1tkt40j narrator
+[wry] Pike goes down ahead of you, counting the stairs under his breath like a man who has fallen down them.
+[low] So. A house, and a house. She walked the big one every evening at six with a pad and pencil and set the little one to match it: every chair, every lamp, every fold in a curtain. [slower] If they don’t agree, one of them has been told to say something.
+[quiet] You pick up the lamp he has left you, and light the one on the bench from it. The rest of the workshop comes up out of the dark on every side of the model, a bit at a time, like people who have been asked to wait.
+
+# ---- Nora and the spoons
+
+=== 1n2al310ewtk9j narrator
+[quiet] She squares off a row before she answers.
+
+=== 0vmii1z0j54bzf nora
+[brisk, dry] I do the spoons Thursdays, last thing. I’d got to thirty-one. The chapel was striking ten. [slower] And there was a thump, up top. … And then glass.
+
+=== 0rwomwn04f1luj narrator
+[quiet] You see her hear it again.
+
+=== 0mp2j7m1sxlpke nora
+[low, plain] I called up, and nobody called down. So I went. Two flights and the ladder; and at the foot of the ladder the heat came down to meet me. It was like opening an oven. And she was on the floor by her little house.
+
+=== 1gsyt0j1akb7p9 nora
+[rough, holding on] I put my hand on her cheek. She was as warm as you are.
+
+# ---- the thermometer
+
+=== 0er10cq0ym6vr8 narrator
+[low, certain] You lay it out on the back of an envelope, and it holds.
+Nobody warms a room to a hundred and three for comfort. Somebody warmed it so that a thermometer would tell a lie, and tell it in the voice of a decent man who trusted it.
+[slower] So there is no ten o’clock. It’s only the hour that something was dropped. She could have been lying here for hours.
+[hushed] And you don’t do that for a fall.
+
+# ---- chapter two
+
+=== 0s4i1q31dc5k51 narrator
+[low] Chapter {2|Two}.
+The Room Behind the Paper.
+Half past eight
+
+=== 1gd0olg1kwn91g narrator
+[quiet] Half past eight. Somebody downstairs is washing one plate.
+[low] Two nights, then, and one house to keep them in. Last Thursday you can go and ask people about. The other one has been papered over, mended, wound back, and hung with a looking-glass. [dry] Nine years of good housekeeping.
+[quiet] She built it in cherry, because she had not seen it. She had only been sure.
+In the little passage on the second floor there is a door that the big passage doesn’t have. It has a lock the size of a lentil. [wry] She gave you the pick for it with your first right answer, and she never gave anybody anything they weren’t going to need.
+
+=== 12qkmzm1mp49r8 narrator
+[hushed] It opens. It doesn’t creak: she’d have thought of oiling it.
+[wondering] Behind it is a room six inches deep, all in cherry wood, with a lamp burning in it. A brass bed. A trunk. A green dress on a hanger, cut from a scrap of silk. And lying across the bed like something that has dropped out of the sky is a key: not a little one. An ordinary door key, as long as your finger.
+[quiet] There’s a newspaper on the pillow. It’s the size of a stamp.
+
+# ---- Nora and the clock
+
+=== 1icykf90vy41qh narrator
+[quiet] She sits down, in the chair by the range. She takes the spoon with her.
+
+=== 0evxanj19eh17r nora
+[plain] There was only the four of us in the house. Miss Cornelia was in Boston, teaching policemen. I’d done the pans. I was waiting on them to finish, so that I could take in the coffee. It was twenty to nine. [lower] And there was a crack, like a branch coming down, and the whole hall shook, … and the clock stopped.
+
+=== 111yl1m0sm8xh8 nora
+[dry, low] You don’t hear a clock, not when you live with it. You only hear it stop.
+
+=== 1j9yw2j02kgi6z nora
+[flat] He put his head in at that door. Mr. Harlan. He had his hat on. He said, ‘There’s been an accident, Nora. The doctor’s sent for. You’re to stay in the kitchen.’ And I heard the car go. [quieter] And I stayed in the kitchen.
+
+=== 07a97c11b4gbzr narrator
+[hushed] The range ticks.
+
+=== 1u9zu9c0ova1hi nora
+[low, rough] Two hours and a half. You can see the hall light, under the door. I kept thinking that somebody ought to put something over her.
+
+=== 0ol7f250jt87xj nora
+[flat] And a quarter past eleven he came back, and he said, ‘Nora, the clock.’ He told me where to. I had to go around her to get to it.
+
+=== 1u9onua14aqprm narrator
+[quiet, clear] She holds up one finger and looks at it.
+
+=== 05txpo202iq1c0 nora
+[low, cross] It went as easy as anything. … That’s what I can’t forgive it.
+
+# ---- nobody would have hurt her
+
+=== 0rq9iol181j2mt narrator
+[quiet, tired] You say it out loud, to the model, because somebody ought to hear.
+Harlan Thrale has been dead for three years, and there’s nothing in it for the law. But you go down through the house and you tell them, one at a time, that you know; and one at a time they look up. It’s like watching people put down parcels.
+[low] Each of them did one small thing. Nora turned a clock. Ezekiel hung a strip of paper. Everett stayed in a chair. Walter Pike signed where there was a line. [slower] Not one of them would have hurt her.
+[hushed] That’s how it’s done.
+
+# ---- L.
+
+=== 08nhz6g1g4l0m6 narrator
+[quiet] You put the ring down on the tablecloth beside his saucer, among the little paper bows, and ask him who L. was.
+He looks at it. He goes on looking for so long that the tea stops steaming.
+
+=== 182ghdz05rw60d grieve
+[soft, simple] Yes. I’m L.
+
+=== 1d8owju03wh0zg narrator
+[quiet] He doesn’t touch it.
+
+=== 1csgi670zhujvl grieve
+[gentle, far away] Nobody’s called me by a letter in nine years. We hadn’t told anyone. She wanted to do it herself: she thought it would be fun. I was to come at nine.
+
+=== 07kfsir16ga42d grieve
+[mild, even] You’ll want to know about the certificate. I was sent for at half past eleven, and there was the clock, and there was Harlan. I wrote down a quarter to eleven. I expect I got it wrong. I expect I wasn’t at my best.
+
+=== 117md0y08fcifq narrator
+[quiet] He moves the saucer a little, until all the bows are facing the same way.
+
+=== 04tv7ct19tlw1p grieve
+[gentle] I’ve gone up those stairs every Sunday since, to wash my hands, and I never once asked what had become of her room. One doesn’t like to ask.
+
+=== 0smku0f1fuymw9 narrator
+[quiet] He gets to his feet, and picks up his bag, and then seems to forget what comes after that.
+
+=== 04yqdxv1yks2h5 grieve
+[courteous, tired] I think, if you don’t mind, I’ll go and sit somewhere with fewer chairs.
+
+=== 15em50q1vzs8iy narrator
+[quiet, clear] He goes through the glazed door into the garden room. He doesn’t light the lamp.
+
+# ---- chapter three
+
+=== 0rq2suq00hash0 narrator
+[low] Chapter {3|Three}.
+Last Thursday.
+Eleven o’clock, and nobody going to bed
+
+=== 0o4ex9g1a5qg30 narrator
+[low] Eleven o’clock. In the kitchen Nora Teale has started counting the spoons again from the beginning.
+Nineteen thirty-eight is on the table, as much of it as will ever be. Rosalind Thrale has a door again, and an hour.
+[quieter] That leaves Cornelia’s.
+[uneasy] One thing goes around your head like a moth. In the whole of this house, on Thursday night at ten, there is nobody with an alibi worth the name: not one of them. Only the doctor has a good one. He was in front of sixty policemen. [slow] And the doctor is how you know that it was ten.
+
+# ---- the photograph
+
+=== 0td4str0skbiev narrator
+[hushed, wondering] It comes up out of nothing in the developer, gray and then grayer, the way a coast does. There’s a house. There’s a house, and a house, and a house.
+[quiet] Jude Okafor stands with his back to the trays and counts for you, out loud, in seconds, and his voice doesn’t shake until the fixer.
+“It isn’t fogged,” you tell him.
+“No,” he says. “I know.”
+[low] The first picture on the roll isn’t of the house. It’s the box of figures, on Wednesday night, with somebody in every hollow. You print that one and look at it for some time.
+
+# ---- the lamps go out
+
+=== 1uwnqns0lp70d6 narrator
+[quiet] You’re bending down to look into the little garden room when the lamp in it goes out.
+[tense] Then the dining room. The hall. Somebody is turning off the little switches, one after another, under the edge of the table; and they’re doing it in the order that you’d walk it. In by the garden. Through, and up. The stairs go, and the landing, and the passage. The Blue Room.
+[hushed] The little workshop is the last, and for a moment there’s only that: a stove, a stool, a small white head. And it goes.
+[gentle] “Leave it a moment,” [hushed] says somebody, out of the dark, quite close. [gentle] “She looks better in the dark.”
+
+=== 06b3mct0iugtf1 narrator
+[low] You find the switch by how cold it is.
+The house comes up all at once, every window. {Dr.|Doctor} Grieve is sitting in the second chair on the far side of it, with his elbows on his knees and his bag beside his foot. On the edge of the table in front of him stands a man three inches high, in a dark coat, with a bag.
+[slow] So that’s who isn’t in the box.
+
+=== 1oq7rkr1txomdd grieve
+[low, admiring] She got the ears. Nobody ever gets the ears.
+
+=== 05u5qgf17d65cd narrator
+[quiet] He hasn’t moved. He looks comfortable, and very tired, like somebody in the last hour of a long night with a patient.
+
+=== 1lkc3dn0v2o6dd grieve
+[mild] I told you she’d never got around to me.
+
+=== 1mnj9r51ve8suf narrator
+[quiet] He turns the little man a quarter of an inch, so that he faces the house.
+
+=== 1aevynq1r208um grieve
+[gentle, even] I’m sorry about that. It was such a small one. You think the small ones don’t count, and then you find they’re the only kind there is.
+
+=== 00eg0nl1gziuy9 grieve
+[warm, unhurried] She told me on the Sunday, over the pudding. She said, ‘Lionel, I’ve built it, and I can’t make it come out unless somebody lied about the time.’ She wasn’t angry. She said I’d feel better. [softer] She’d looked it all out for me, like a clean shirt.
+
+=== 141n6z5031zjwf narrator
+[hushed] There’s a step on the ladder-stair. Then another, with no hurry in it. {Dr.|Doctor} Grieve looks past you, and stands up, the way he must have been taught to, when a lady comes in.
+It’s Philippa. She’s in her nightgown, with a yard of pink ribbon trailing from her ankle and no lamp. Her eyes are wide open. She goes by you as if you were a hat stand. [softer] She goes around the table to him, and she takes his hand, the way a child does at a curb.
+
+=== 0lqvnsk074u3rm philippa
+[asleep, slow, gentle] You’re the one who carries the coals. You ought to go to bed. She’s gone to bed.
+
+=== 099lt4r0izc0er narrator
+[quiet] He looks down at his hand, with hers in it, as if it had been served on him.
+
+=== 1ns38oz1pu6urh grieve
+[soft, giving in] Yes. All right.
+
+=== 1mlyygn0l2h783 narrator
+[quiet] With the other one he picks up the little man in the dark coat, and stands him outside the little garden door.
+
+=== 17subra0gqw93g grieve
+[mild] That’s where I was, I believe, at twenty to seven. I won’t do the rest of it for you. … Nine o’clock.
+
+=== 0nikm0v1jrf04l narrator
+[quiet] He walks her down. You can hear him all the way, telling her where the stairs are. Then Everett’s voice; then the front door; and a car, in the drive, that starts the first time.
+[dry] There is nothing whatever the matter with its tires. [low] And there’s only the one road into town, with Chief Pike’s car parked across it; and in the end you hear them both turn, and go down the hill, one behind the other, quite slowly.
+
+# ---- chapter four
+
+=== 1u9rkwv1dkeui5 narrator
+[low] Chapter {4|Four}.
+Nine O’Clock Monday.
+The class is on the stairs
+
+=== 1719mtq1eg3c8g narrator
+[quiet, tired] You don’t sleep. Toward six it snows a little, and stops, as if it had only wanted to see.
+[wry] At ten to nine a bus pulls up the drive, and eleven state troopers get down from it with new notebooks. Nobody told them. It is Monday. Mondays at nine, Miss Thrale teaches a class.
+[low] They come up the ladder-stair one at a time and stand around the walls with their hats under their arms. The family is here. Nora has brought up chairs. Chief Pike has brought the certificate, and his pen. In the second chair, by the cold stove, with his bag packed beside his feet, sits {Dr.|Doctor} Grieve. He was here before any of them.
+[kindly] “Go on,” he says to you, quite kindly. “I came to see how you’d do it.”
+[quiet] The model’s lights are on. Everybody looks at you. [slower] You have never been so on time in your life.
+
+# ---- eight minutes past
+
+=== 1t04t58085exe8 narrator
+[hushed] Nobody says anything. The stove isn’t lit, and you can see everybody’s breath, until they hold it.
+
+=== 1ft776v1grunsx grieve
+[low, mild] Eight minutes past.
+
+=== 18378rn100bqzb narrator
+[quiet] He says it to you, quite helpfully, as he might have set you right about a prescription.
+
+=== 1vh8gsp199twpr grieve
+[mild, exact] You’ve got ‘a little after seven.’ It was eight minutes past. I looked at my watch. … One does.
+
+=== 0ihpv5z19no2lh narrator
+[quiet] He holds out his wrists. When he sees that nobody is going to do anything about them, he puts them back on his knees.
+
+=== 0uy9jgp0uv81d9 pike
+[low, broken] Lionel.
+
+=== 0h6zxi80rxc5lu narrator
+[quiet] That’s all he says. It takes him two tries.
+
+=== 0ws9b9d0nbwha3 grieve
+[gentle, truly sorry] I know, Walter. I’m so sorry about your supper.
+
+=== 14t2yc80ku0gis narrator
+[quiet] Then he turns to you. There’s nothing in his face but attention. It’s the face he must have had for all of them: [slower] he’s waiting to be asked where it hurts.
+
+# ---- the certificate
+
+=== 0ry9p0u1nhl8qq narrator
+[low] Chief Pike takes out the certificate, and lays it flat on the crown of his hat. He has brought his own pen. He reads the front of it. Then he turns it over, and starts to write on the back; [dry] and since he’s a man who prints, it takes some time.
+[gruff, reading] “I got to the top of the stairs at {10:43|ten forty-three}. The window was open and it was cold as a barn. I saw him open her fingers one at a time. I saw his cuffs at ten to eight and they were black. I did not say so. … I am saying so. W. Pike.”
+[quiet] He signs that.
+Then he holds out his hand to you for the other one, the yellow one, from {1938|nineteen thirty-eight}. He crosses out {10:45|ten forty-five}, and writes in {8:40|eight forty}, and puts his initials by it; and he holds the pen out to the man in the second chair.
+
+=== 0u8kfv41abrju2 pike
+[low, rough] You’d better do this one yourself.
+
+=== 06n738u1b6fhf0 narrator
+[quiet] The doctor does. He presses so lightly, this time, that it hardly marks.
+They go down together. “Mind,” you hear Chief Pike say, on the big stairs. “It’s only thirteen.” There’s a black bag on the hall table, when you go to look, with a luggage tag tied to the handle: “For whoever comes next. The Sutter baby needs looking at on Tuesday. {L.G.|L. G.}”
+[wry] Eleven troopers are still standing around the walls. The thin one, in front, puts up a hand.
+“Please,” he says. “How did you know to look at the chair?”
+[warm] So you tell them. It takes until noon. It’s a class, after all, and it’s Monday.
+
+# ---- chapter five
+
+=== 12v6dxq1puebxe narrator
+[low] Chapter {5|Five}.
+Very Small Things.
+Monday, toward evening
+
+=== 0ewdk3905tbabb narrator
+[quiet] By half past four they have all gone somewhere: the county, or the bus, or the kitchen. The light is going too. Somebody has lit the workshop stove, properly, a little fire for a little room.
+Nora has set the clock in the hall going. You can hear it from here. Nobody had noticed how quiet the house was until it stopped being quiet.
+[low] The model stands on its table with its lamps on. It was left to you: the lawyer read it out at three, off the back of a card, in her handwriting. [crisp] “To my late student, the Larkspur House, to do with as they think right. They will have to think.”
+[quiet] You turn out your pockets on the bench, to give Nora back the pencil stub and the thimble, and the tiny chair rolls out with them, … and turns over.
+
+# ---- the tiny chair
+
+=== 1fthykx1s2ty8r narrator
+[quiet] You stand the tiny chair on the draining board, on its three good legs, and ask her who it was for.
+She dries her hands before she’ll touch it. She turns it over, and holds it off, and then close.
+
+=== 1n4vi041ltwstg nora
+[matter-of-fact] S, U, N. Well, that’s Sunday. That’s you.
+
+=== 1txry3e1fj89c6 narrator
+[quiet] She says it as if you’d asked her what day it was.
+
+=== 10h4miu0qebmli nora
+[brisk, fond] Your wire came on the Wednesday, at breakfast. She read it out. ‘Sunday best I can do.’ I said, that’s a shame. And she said, ‘No, it isn’t, Nora. It’s three days.’ And she took her coffee up with her, and started on another chair. [softer] There’s only the two, you see, in the little one. Hers, and the one for company. She said, ‘They’ll want to sit down. They’ll have come a long way to be told they’re late.’
+
+=== 1f1zytc0wmfyoa narrator
+[tender] She gives it back to you, and folds your fingers over it, one at a time, and pats them shut.
+
+=== 0r9jaqr038jp6p nora
+[gentle, plain] So you were expected.
+
+=== 04g6jtq1spb3vc narrator
+[quiet, moved] You find that you need to look at the pie for a while.
+
+# ---- the end: teach with it
+
+=== 087hht81hswt1g narrator
+[warm, wry] It takes six troopers and Ezekiel to get the Larkspur House down thirteen stairs, and it doesn’t lose a teaspoon.
+The police school gives you a room with bad light and eleven chairs. On the second Monday in January, at nine o’clock (you’ve been there since eight), you take off the cloth, and say nothing, and wait. A big one with a sunburned neck says that it was the butler. [dry] There isn’t a butler. You write a card that evening, and hide it behind the radiator. “{13. ON GUESSING|Thirteen. On guessing}.”
+[warm] Nora and Ezekiel come to the spring lecture in their good clothes. She has a ring on, and she’s had it valued. Everett sends thirty-one dollars a week for the upkeep of the model, with a note apologizing for the one. Philippa sends pink ribbon, by the yard, and doesn’t say what for.
+[quieter] {Dr.|Doctor} Grieve pleaded guilty in eleven minutes. Once a month he writes to you, from a place with a great many doors, and asks what you’ve got them looking at. You send him a photograph of it. He gets the time right, now, to the minute.
+[warm] Jude Okafor comes in May to take the class’s photograph. He brings a flashbulb, and a clock. Ten of them blink. The big one with the sunburned neck tells him afterward what time it was.
+[soft] You’re never late. You are never once late. And nobody who wasn’t there in {1947|nineteen forty-seven} can understand why you always look so surprised about it.
+
+=== 0xqqsoe1ew9wxi narrator
+[quiet] One Monday, after the class has gone, there’s still somebody in the back row. It’s a person in a gray coat, with a ledger on their knee, and nobody remembers letting them in. [plain, kindly] “Keeper of Very Small Things,” they say, as you might say, “I’ve come about the gas.” [quiet] They have their eye on the tiny chair, which you keep by the chalk.
+[kindly] “May I keep this? You’d be surprised what a very small thing will hold up.” [quiet] They write one line, “One chair, from you,” and blot it; and the chair goes into the pocket of the gray coat as if the pocket had been cut for it.
+
+# ---- the end: leave it in the house
+
+=== 1ghanpq1027dii narrator
+[warm, quiet] It stays where it is, on its table, in the tower, with every light on. You only change one thing. You take out the little door in the passage, … and put it back open.
+[warm] Everybody in the house puts one thing right that winter, and nobody tells the others, and you hear about all of it from Nora. Everett has Rosalind’s money made over to the town library in her name, and sells his father’s desk. Philippa takes the end room, the one with the view, and sleeps in it. Ezekiel steams off one strip of larkspurs, half an inch out, and hangs it again, straight. Chief Pike walks up the drive every Thursday at seven, with nothing to report, and has the mutton. Jude Okafor’s photograph of the front hall is in a magazine, with the clock in it, going.
+[wry] There’s a new doctor. She’s twenty-nine, and she drives too fast, and she has a black bag with somebody else’s initials on it. Nora says that the old one writes to her about the Sutter baby. On New Year’s Day, Nora gets in first, … and asks Ezekiel.
+[soft] You come on Sundays, when you can. There’s always a place laid. You’ve learned to say which Sunday.
+
+=== 11bju0c157l44i narrator
+[quiet] There’s somebody else on the platform for the last train, one Sunday: a person in a gray coat, with a ledger, who looks at your breast pocket. [kindly] “You’ve got something crooked in there,” [quiet] says the Keeper of Very Small Things.
+[kindly] “May I keep this?” [quiet] You put the tiny chair into a gray glove. The Keeper turns it over and reads the underside, and nods. [kindly] “It’s a good day, Sunday,” they say, [quiet] and write it down: “For you. Expected.”
+
+# ---- the end: put yourself in it
+
+=== 10yrwu41wkgdni narrator
+[hushed] You wait until they’ve all gone down to supper. Then you take yourself out of your breast pocket: two and three-quarter inches, a coat with a button missing, a notebook.
+[quiet] You set the little stove at the notch. You put her back on her stool, and turn her face to the lamp. You stand the small doctor out on the drive, in the dark, with his bag, just about to ring. And then you open the workshop door, no bigger than a playing card, … and you stand yourself in it.
+[tender] Thursday, the sixth of November, {1947|nineteen forty-seven}. Seven o’clock. Your watch is eleven minutes slow, and for once in your life it doesn’t matter. You’re on time.
+[hushed] You look for as long as you need to. Then you close the front, and fasten it, and turn out the lamps, one room at a time, in the order that you’d walk it.
+[wry] It isn’t what happened. She’d have been the first to say so. She’d have asked you which wood you thought that was.
+[quiet] In the morning you put everybody back in the box, on their backs, in the felt. You leave out two. They’re still up there, as far as you know, one on the stool and one in the door, with the lamp on. [soft] Nora dusts around them.
+
+=== 19owjga0elhsiu narrator
+[quiet] When you turn around, there’s a person in a gray coat in the second chair, with a ledger, as if they had been asked to wait. [kindly] “I only come for what’s left over,” [quiet] says the Keeper of Very Small Things. It’s on the edge of the table: a tiny chair, one leg crooked, that you couldn’t find a place for.
+[kindly] “May I keep this?” [quiet] You say that it’s only small. [kindly] “They’re nearly all small,” says the Keeper, and writes, “From you. One chair.” [quiet] They blot it. [kindly] “It’s the big ones that nobody brings me.”

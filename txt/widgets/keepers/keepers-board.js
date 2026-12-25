@@ -16,6 +16,8 @@
  *   profile(npcId),             { met, known, lvl, word, pts, rows: [[label, text]] } for a person (optional)
  *   onShowClue(clueId, npcId),  "show <clue> to <npc>"
  *   onAskLook(clueId),          ask the partner to look at a card
+ *   alone,                      one person plays it all: nobody else to ask
+ *   shared,                     false: no other person sees this board
  *   baseSvg(base, by)           SVG text for a sketch's base picture, or ''
  * }
  * update() is cheap when nothing changed (cards are diffed by id; the DOM and
@@ -191,7 +193,7 @@
           '<div class="kpb-pins"></div>' +
           '<div class="kpb-tf" hidden aria-hidden="true">' + HANDLES.map(function (k) { return '<span class="kpb-h is-' + k + (k.length === 1 ? ' is-edge' : '') + '" data-h="' + k + '"></span>'; }).join('') + '</div>' +
           '<svg class="kpb-band" aria-hidden="true"></svg><div class="kpb-pad" hidden></div>' +
-          '<div class="kpb-empty" hidden>The clues you find are pinned here. Add your own notes and questions, tie strings between things that belong together, and draw on the board — your partner sees it all.</div>' +
+          '<div class="kpb-empty" hidden>The clues you find are pinned here. Add your own notes and questions, tie strings between things that belong together, and draw on the board' + (host.shared === false ? '' : ' — your partner sees it all') + '.</div>' +
         '</div></div>' +
         '<div class="kpb-banner" hidden role="status"></div>' +
         '<div class="kpb-penbar" hidden></div>' +
@@ -649,7 +651,7 @@
       if (kind === 'question') items.push(['ans', own('answer', 16), B.q[id].a ? 'Edit the answer' : 'Answer it']);
       if (isClue(kind) || kind === 'sketch') items.push(['open', own('open', 16), kind === 'person' ? 'About ' + titleOf(s, id) : 'Details']);
       if (isClue(kind) && tk && story.npcs[tk]) items.push(['show', icon('hand', 16), 'Show it to ' + story.npcs[tk].name]);
-      if (isClue(kind) && s.p && s.p[them] && s.p[them].joined) items.push(['look', icon('eye', 16), 'Ask ' + nameOf(them) + ' to look']);
+      if (isClue(kind) && !host.alone && s.p && s.p[them] && s.p[them].joined) items.push(['look', icon('eye', 16), 'Ask ' + nameOf(them) + ' to look']);
       items.push(['x', own(x ? 'restore' : 'cross', 16), x ? 'Restore' : kind === 'person' ? 'Cross out (ruled out)' : 'Cross out']);
       items.push(['tie', icon('string', 16), 'Tie string from here']);
       items.push(['size']);
@@ -932,7 +934,7 @@
         return '<li><button type="button" data-go="' + esc(o) + '"><i class="kpb-dot is-str is-' + (l.by === 'B' ? 'B' : 'A') + '"></i>' + esc(short(titleOf(s, o), 44)) + '</button><button type="button" class="kpb-untie" data-untie="' + esc(l.id) + '" aria-label="Untie">' + own('cross', 14) + '</button></li>';
       }).join('') + '</ul>';
       if (isClue(kind) && tk && story.npcs[tk]) acts.push('<button type="button" class="kp-btn is-sm is-primary" data-d="show">' + icon('hand', 15) + ' Show it to ' + esc(story.npcs[tk].name) + '</button>');
-      if (isClue(kind) && s.p && s.p[them] && s.p[them].joined) acts.push('<button type="button" class="kp-btn is-sm" data-d="look">' + icon('eye', 15) + ' Ask ' + esc(nameOf(them)) + ' to look</button>');
+      if (isClue(kind) && !host.alone && s.p && s.p[them] && s.p[them].joined) acts.push('<button type="button" class="kp-btn is-sm" data-d="look">' + icon('eye', 15) + ' Ask ' + esc(nameOf(them)) + ' to look</button>');
       acts.push('<button type="button" class="kp-btn is-sm" data-d="tie">' + icon('string', 15) + ' Tie a string</button>');
       acts.push('<button type="button" class="kp-btn is-sm" data-d="x">' + own(x ? 'restore' : 'cross', 15) + (x ? ' Restore' : ' Cross out') + '</button>');
       if (kind === 'sketch') acts.push('<button type="button" class="kp-btn is-sm is-danger" data-d="del">' + icon('trash', 15) + ' Remove</button>');

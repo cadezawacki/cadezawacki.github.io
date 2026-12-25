@@ -49,7 +49,7 @@
 .kpm .kpm-foot-l, .kpm .kpm-foot-r { display: flex; gap: 6px; flex: 0 0 auto; }
 .kpm .kpm-foot-l:empty, .kpm .kpm-foot-r:empty { display: none; }
 .kpm .kpm-foot-r { margin-left: auto; }
-.kpm .kpm-status { flex: 1 1 100px; min-width: 0; font-size: 13px; color: var(--kpm-muted); line-height: 1.3; }
+.kpm .kpm-status { flex: 1 1 140px; min-width: 0; font-size: 13px; color: var(--kpm-muted); line-height: 1.3; }
 .kpm .kpm-status.is-neg { color: var(--kpm-neg-ink); }
 .kpm .kpm-status.is-pos { color: var(--kpm-pos-ink); }
 .kpm .kpm-status.is-warn { color: var(--kpm-ink); font-weight: 500; }
@@ -237,7 +237,7 @@
 .kpm .kpm-pad.is-lit { background: var(--pad); color: var(--kpm-on-accent); }
 .kpm .kpm-pad.is-lit::before { background: var(--kpm-on-accent); }
 .kpm .kpm-dots { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
-.kpm .kpm-dot { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--kpm-line-strong); background: transparent; transition: background-color 0.12s, border-color 0.12s; }
+.kpm .kpm-dot { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--kpm-faint); background: transparent; transition: background-color 0.12s, border-color 0.12s; }
 .kpm .kpm-dot.is-on { background: var(--kpm-accent); border-color: var(--kpm-accent); }
 .kpm .kpm-st-name { font-size: 8px; font-weight: 600; fill: var(--kpm-muted); text-anchor: middle; letter-spacing: 0.02em; transition: fill 0.12s; }
 .kpm .kpm-st-note.is-lit .kpm-st-name { fill: var(--kpm-accent); }
@@ -248,6 +248,10 @@
 .kpm .kpm-pad.is-lit .kpm-pad-m { color: var(--kpm-on-accent); }
 .kpm .kpm-pad.is-sep { --pad: var(--kpm-line-strong); }
 .kpm .kpm-pad.is-sep .kpm-pad-m { color: var(--kpm-muted); }
+/* pads with words on them: in rows, the words under the dot or the mark, as many lines as they need */
+.kpm .kpm-pads.is-wordy .kpm-pad { flex: 0 0 calc((100% - 8px * (var(--cols) - 1)) / var(--cols)); min-width: 0; max-width: none; height: auto; min-height: 74px; align-items: flex-start; justify-content: center; padding: 33px 5px 8px; }
+.kpm .kpm-pads.is-wordy .kpm-pad.has-mark { align-items: center; justify-content: flex-start; padding: 7px 5px 8px; }
+.kpm .kpm-pads.is-wordy .kpm-pad-l { line-height: 1.25; }
 /* the tape: what you have tapped so far, readable mark by mark */
 .kpm .kpm-tape {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 6px; width: 100%; max-width: 440px; min-height: 40px;

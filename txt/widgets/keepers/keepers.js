@@ -1841,6 +1841,7 @@
       finishTyping();
       var msgs = game.msgsFor(pl);
       ui.log.innerHTML = '';
+      st.lastSet = 0;   // emptied, it is back at its top: that is not the player scrolling
       if (!msgs.length) {
         ui.log.innerHTML = '<div class="kp-m kp-sys kp-wait-msg">' + (pl === 'B' && !S().p.B.joined ? esc(U('finding', 'Opening the story…')) : '') + '</div>';
         return;
@@ -1891,6 +1892,7 @@
       // What just happened starts here: after your own command, or when you'd
       // read everything before it. A part that's still unread keeps its place.
       if (!quiet && first >= 0 && (st.anchorNext || (!st.free && (st.anchor < 0 || caughtUp)))) { st.anchor = first; st.anchorNext = false; }
+      if (quiet && animate && first >= 0) st.anchor = first;   // and the first page of all begins at its top
       if (bigs.length) watchBigs();
       if (!st.typer.length) linkWords();
       follow();
@@ -3414,7 +3416,7 @@
         var path = sel.id === md.me ? [] : game.path(pl, sel.id);
         card.innerHTML = '<div><span class="kp-micro">' + esc((story.areas || {})[sel.area] || '') + '</span><b>' + esc(sel.name) + '</b>' +
           '<span class="kp-muted kp-small">' + (here.length ? 'Here: ' + esc(here.join(', ')) : 'Nobody here that you know of') + '</span></div>' +
-          '<div class="kp-row-btns">' + (s.p[them].joined ? '<button type="button" class="kp-btn is-sm" data-a="call" data-v="' + sel.id + '">' + icon('ping', 14) + ' Call ' + esc(themName()) + ' here</button>' : '') +
+          '<div class="kp-row-btns">' + (s.p[them].joined && !both ? '<button type="button" class="kp-btn is-sm" data-a="call" data-v="' + sel.id + '">' + icon('ping', 14) + ' Call ' + esc(themName()) + ' here</button>' : '') +
           (sel.id === md.me ? '<span class="kp-muted kp-small">You are here</span>' : path ? '<button type="button" class="kp-btn is-sm is-primary" data-a="go" data-v="' + sel.id + '">Go here</button>' : '<span class="kp-muted kp-small">No way there yet</span>') + '</div>' +
           roomView(sel, pd, sk);
         var im = card.querySelector('.kp-scene img');
@@ -3753,8 +3755,8 @@
     // a lens in hand, for a close look at something else (the lens only looks when asked)
     function lensFor(id) { var v = game.view(pl), k = v.world && (v.world.kit || []).filter(function (x) { return x.cap === 'magnify' && x.have && x.item !== id; })[0]; return k || null; }
     // a thing's actions: the ones you reach for, two to a row, and the rest (touch, smell, weigh,
-    // give, send …) folded under More, which stays as you left it
-    var ITEM_MAIN = { fist: 1, examine: 1, closely: 1, view: 1, cap: 1, solve: 1, wear: 1, open: 1, eat: 1, drink: 1, light: 1, form: 1, read: 1, use: 1, drop: 1, out: 1, take: 1, sit: 1, inside: 1 };
+    // give …) folded under More, which stays as you left it
+    var ITEM_MAIN = { fist: 1, examine: 1, closely: 1, view: 1, cap: 1, solve: 1, wear: 1, open: 1, eat: 1, drink: 1, light: 1, form: 1, read: 1, use: 1, drop: 1, out: 1, take: 1, sit: 1, inside: 1, pass: 1 };
     var moreOpen = false;
     function actionsHtml(list) {
       var btn = function (a) { return '<button type="button" class="kp-act-btn' + (a.tool ? ' is-tool' : '') + '" data-i="' + a.i + '">' + esc(a.label) + '</button>'; };
@@ -3779,7 +3781,7 @@
       people.forEach(function (n) { acts.push(['show', 'Show it to ' + story.npcs[n].name, 'show ' + nm + ' to ' + story.npcs[n].name.toLowerCase()]); });
       if (s.p[them].joined) {
         acts.push(['pass', v.partner.same ? 'Hand it to ' + themName() : 'Send it to ' + themName(), null]);
-        acts.push(['look', 'Ask ' + themName() + ' to look at it', null]);
+        if (!both) acts.push(['look', 'Ask ' + themName() + ' to look at it', null]);
       }
       var th = it.w && game.world ? game.world.thing(id) : null;
       if (th) {
@@ -4044,6 +4046,7 @@
         canAccuse: function () { var s = S(), acc = story.accuse; return !!(acc && !s.ended && !s.accuse[pl] && (!acc.if || game.cond(pl, acc.if))); },
         onAccuse: function () { openAccuse(); },
         talkingTo: function () { return game.view(pl).talking || null; },
+        alone: solo || both, shared: !(solo || both || bot),
         // what you know of a person once you have spoken: their opinion of you, and what they like (keepers-world.js Person.profile)
         profile: function (nid) { var W = game.world, p = W && W.person ? W.person(nid) : null; return p && p.profile ? p.profile(S(), pl) : null; },
         onShowClue: function (cid, npc) {
@@ -4607,9 +4610,9 @@
   };
   Cade.registerWidget({
     name: NAME,
-    description: 'Mysteries for one or two: stories for two played together by invite link — live or over days — and stories for one, with a CPU partner or alone',
+    description: 'Mysteries to look around in and tap through, with puzzles, brain teasers and voices: most for one player, some for two by invite link, and small cases every evening',
     icon: ICON,
-    tags: 'game,two player,2 player,one player,1 player,single player,solo,cpu,multiplayer,co-op,coop,together,mystery,detective,text adventure,interactive fiction,zork,story,puzzle,invite,occult,horror,keepers',
+    tags: 'game,two player,2 player,one player,1 player,single player,solo,cpu,multiplayer,co-op,coop,together,mystery,detective,text adventure,interactive fiction,zork,story,puzzle,invite,occult,horror,keepers,brain teaser,riddle,logic,daily',
     open: open
   });
 })();

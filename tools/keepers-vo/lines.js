@@ -31,7 +31,8 @@
  * A line with a player's name in it is recorded with "you" and "your partner"
  * where the names go (keepers-voice.js: unname()), which is how the game looks
  * for it; and where the partner is the story's own (a practice partner), with
- * that name too. A line built around anything else that changes ("{it}") can't
+ * that name too. A story one person plays both people of (SCENES: names) always has the names it
+ * gives them, so its lines are recorded with those. A line built around anything else that changes ("{it}") can't
  * be recorded ahead of time: those are counted and left to the game's own voices. */
 'use strict';
 var path = require('path');
@@ -54,6 +55,7 @@ function linesOf(id, opts) {
 
   var bot = STORY.bot || null, OTHER = { A: 'B', B: 'A' };
   var STAND = { A: 'Aqxa', B: 'Bqxb' };   // stand-in names, to see where a line names a player
+  var PAIR = some && some.names && STORY.pair ? { A: STORY.pair.A.name, B: STORY.pair.B.name } : null;   // names that never change
 
   function put(who, text, from) {
     var said = KV.clean(text);
@@ -71,8 +73,8 @@ function linesOf(id, opts) {
     if (!/\{(me|them|A|B|Me|Them)\}/.test(text)) { put(who, text, from); return; }
     (to ? [to] : ['A', 'B']).forEach(function (X) {
       var O = OTHER[X];
-      var t = text.replace(/\{(me|them|A|B|Me|Them)\}/g, function (_, k) { k = k.toLowerCase(); return STAND[k === 'me' ? X : k === 'them' ? O : k.toUpperCase()]; });
-      put(who, KV.unname(t, STAND[X], STAND[O]), from);
+      var t = text.replace(/\{(me|them|A|B|Me|Them)\}/g, function (_, k) { k = k.toLowerCase(); return (PAIR || STAND)[k === 'me' ? X : k === 'them' ? O : k.toUpperCase()]; });
+      put(who, PAIR ? t : KV.unname(t, STAND[X], STAND[O]), from);
       if (bot && bot.player === O && t.indexOf(STAND[X]) < 0) put(who, t.split(STAND[O]).join(bot.name), from);
     });
   }
@@ -116,7 +118,7 @@ function linesOf(id, opts) {
       var X = m.to, O = OTHER[X], P = g.state.p, pf = g.state.pf || {};
       var isBot = function (pl) { return !!(bot && bot.player === pl && pf[pl] && pf[pl].bot); };
       if (isBot(X)) return;   // the practice partner's own side of things: nobody hears it
-      var u = KV.unname(l.text, P[X].name, P[O].name);
+      var u = PAIR ? l.text : KV.unname(l.text, P[X].name, P[O].name);
       if (u !== l.text) {
         put(l.who, u, from);
         if (isBot(O) && KV.unname(l.text, null, P[X].name) === l.text) put(l.who, l.text, from);

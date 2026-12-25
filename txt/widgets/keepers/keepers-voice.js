@@ -109,9 +109,13 @@
   var REC_MB = { numbers: 60, ambry: 95, practice: 38, likeness: 45 };
   // The stories whose big scenes alone are recorded (how a chapter opens, what comes to light, how it
   // ends): { v: the version of its list, who: those with a voice of their own in it, mb }. A quote in
-  // the narration by anybody else stays with the narrator there.
+  // the narration by anybody else stays with the narrator there. names: the two people one player is
+  // both of always have the story's own names, and its recordings say them.
   var SCENES = {
-    longquiet: { v: 1, who: ['juniper', 'osric', 'ingrid'], mb: 4 }
+    longquiet: { v: 1, who: ['juniper', 'osric', 'ingrid'], mb: 4 },
+    meridian: { v: 1, who: ['abel', 'leonie'], mb: 4 },
+    nutshell: { v: 1, who: ['pike', 'grieve', 'nora', 'philippa'], mb: 6 },
+    vanishing: { v: 1, who: ['harriet', 'dot'], mb: 5, names: true }
   };
   function recV(id) { return REC[id] || (SCENES[id] && SCENES[id].v) || 0; }
   function recMb(id) { return REC_MB[id] || (SCENES[id] && SCENES[id].mb) || 0; }

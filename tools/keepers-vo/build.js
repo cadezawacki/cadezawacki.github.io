@@ -47,10 +47,12 @@ function measure(src, tone) {
   if (r.status !== 0 || !mean || !max) throw new Error('cannot read ' + src + '\n' + r.stderr.slice(-400));
   return { mean: +mean[1], max: +max[1] };
 }
-// How a voice sounds that comes out of a small old loudspeaker: no depth, no top, a little nose, and
-// a tape that does not run quite true.
+// How a voice sounds that comes out of something. wire: a small old loudspeaker, no depth, no top, a
+// little nose, and a tape that does not run quite true. horn: a wax cylinder played into a tin horn,
+// which could just as well be somebody calling from behind a sheet of canvas.
 var TONES = {
-  wire: 'highpass=f=190,highpass=f=190,lowpass=f=4300,lowpass=f=5200,equalizer=f=1500:t=q:w=1.1:g=4,vibrato=f=0.7:d=0.035,acompressor=threshold=-24dB:ratio=2.5:attack=8:release=120'
+  wire: 'highpass=f=190,highpass=f=190,lowpass=f=4300,lowpass=f=5200,equalizer=f=1500:t=q:w=1.1:g=4,vibrato=f=0.7:d=0.035,acompressor=threshold=-24dB:ratio=2.5:attack=8:release=120',
+  horn: 'highpass=f=240,highpass=f=240,lowpass=f=3400,lowpass=f=4600,equalizer=f=850:t=q:w=1.2:g=3,equalizer=f=2100:t=q:w=1.3:g=3,vibrato=f=1.1:d=0.03,aecho=0.9:0.35:14:0.3,acompressor=threshold=-24dB:ratio=2.5:attack=8:release=120'
 };
 // Snippets, played one right after another, are trimmed closer.
 var CLOSE = 'silenceremove=start_periods=1:start_threshold=' + QUIET + ':start_silence=0.01,areverse,' +
@@ -85,7 +87,7 @@ function build(story, takes, outDir, add) {
       return;
     }
     if (!src) { missing.push(l.key); return; }
-    var tone = (cast[l.who] || {}).tone || '';
+    var tone = l.tone || (cast[l.who] || {}).tone || '';
     if (tone && !TONES[tone]) throw new Error('no tone called ' + tone + ' (' + l.who + ' in cast.json)');
     var gain = gainOf(measure(src, tone));
     encode(src, gain, tmp, null, tone);

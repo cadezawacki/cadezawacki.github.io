@@ -620,6 +620,11 @@
       for (i = 0; i < n; i++) { var a = i * Math.PI * 2 / n; s += '<circle cx="' + r1(Math.cos(a) * r * 0.55) + '" cy="' + r1(Math.sin(a) * r * 0.55) + '" r="' + r1(r * 0.17) + '" class="kpm-gear-hole"/>'; }
       return '<g class="kpm-gear-w ' + (cls || '') + '"><path d="' + gearPath(r) + '"/>' + s + '<circle r="' + r1(hub) + '" class="kpm-gear-hub"/><path d="M0 ' + r1(-hub) + 'V' + r1(-r * 0.78) + '" class="kpm-gear-tick"/></g>';
     }
+    // a paper tag by a wheel: readable on whatever plate the story draws under it
+    function gearTag(text, x, y, W) {
+      var w = String(text).length * 5.7 + 14;
+      return '<g class="kpm-gear-label" transform="translate(' + r1(clamp(x, w / 2 + 4, W - w / 2 - 4)) + ' ' + r1(y) + ')"><rect x="' + r1(-w / 2) + '" y="-10.5" width="' + r1(w) + '" height="15" rx="4"/><text text-anchor="middle">' + esc(text) + '</text></g>';
+    }
     Mini.add('gears', function (ctx, spec) {
       var W = spec.w || 340, H = spec.h || 220, tray = arr(spec.tray), placed = {}, where = tray.map(function () { return null; });
       var big = Math.max.apply(null, tray.concat([12])), TH = big * 2 + 22, held = null, ang = {}, last = 0, wonT = 0, dead = false, sel = null;
@@ -636,7 +641,7 @@
         fx.slice(0, 2).map(function (f, i) {
           var p = spec.pegs[f.peg], R0 = f.r * 0.5, dir = i ? spec.out.dir : spec.drive.dir || 1, s = dir > 0 ? 1 : 0;
           return '<g transform="translate(' + p[0] + ' ' + p[1] + ')" class="kpm-gear-arrow ' + (i ? 'is-out' : '') + '"><path d="M' + r1(-R0 * 0.87) + ' ' + r1(dir > 0 ? R0 * 0.5 : -R0 * 0.5) + 'A' + r1(R0) + ' ' + r1(R0) + ' 0 1 ' + s + ' ' + r1(R0 * 0.87) + ' ' + r1(dir > 0 ? R0 * 0.5 : -R0 * 0.5) + '"/><path d="M' + r1(R0 * 0.87 - 5) + ' ' + r1((dir > 0 ? R0 * 0.5 : -R0 * 0.5) - dir * 5) + 'l5 ' + dir * 5 + 'l4 ' + -dir * 6 + '"/></g>' +
-            (f.label ? '<text class="kpm-gear-label" x="' + p[0] + '" y="' + clamp(p[1] + (p[1] > H / 2 ? f.r + 13 : -f.r - 7), 9, H - 3) + '" text-anchor="middle">' + esc(f.label) + '</text>' : '');
+            (f.label ? gearTag(f.label, p[0], clamp(p[1] + (p[1] > H / 2 ? f.r + 15 : -f.r - 8), 12, H - 6), W) : '');
         }).join('');
       var els = tray.map(function (r, i) {
         var g = document.createElementNS('http://www.w3.org/2000/svg', 'g');

@@ -656,6 +656,8 @@
   /* DOM helpers + shared puzzle chrome                                   */
   /* ------------------------------------------------------------------ */
 
+  // a button's words in the middle of a sentence: names in them keep their capitals
+  function uncap(t) { t = String(t); return t.charAt(0).toLowerCase() + t.slice(1); }
   function h(tag, cls, text) {
     var e = document.createElement(tag);
     if (cls) e.className = cls;
@@ -1360,7 +1362,11 @@
       sw.innerHTML = '<svg viewBox="0 ' + top + ' ' + W + ' ' + (bot - top) + '" style="max-width:' + (W * 1.3) + 'px" role="img" aria-label="The melody on a staff' + (names ? ': ' + esc(noteList) : '') + '">' + inner + '</svg>';
       staffHeads = Array.prototype.slice.call(sw.querySelectorAll('.kpm-st-note'));
     }
-    var padRow = ctx.body.appendChild(h('div', 'kpm-pads'));
+    // more than six pads, or more than four with words on them: even rows of three or four, with room for the words
+    var words = pads.map(function (p) { return p.label != null ? String(p.label) : String(p.id); }), n = pads.length;
+    var wordy = n > 6 || (n > 4 && words.some(function (w) { return w.length > 7; }));
+    var padRow = ctx.body.appendChild(h('div', 'kpm-pads' + (wordy ? ' is-wordy' : '')));
+    if (wordy) padRow.style.setProperty('--cols', n === 6 || n % 4 === 1 || words.some(function (w) { return /\S{12}/.test(w); }) ? 3 : 4);
     var padEls = {};
     pads.forEach(function (p) {
       var b = padRow.appendChild(h('button', 'kpm-pad' + (p.mark != null ? ' has-mark' : '') + (p.sep ? ' is-sep' : '')));
@@ -1465,7 +1471,7 @@
       renderTape();
     }
     showProgress();
-    ctx.status(mode === 'end' ? (spec.status || 'Tap it out, then ' + String(spec.checkLabel || 'check').toLowerCase() + '.')
+    ctx.status(mode === 'end' ? (spec.status || 'Tap it out, then ' + uncap(spec.checkLabel || 'check') + '.')
       : spec.status || (spec.demo ? (ctx.soundOn() ? 'Listen, then play it back.' : 'Watch, then play it back.') : 'Play it back.'));
     return {
       reset: function () { stopDemo(); progress = 0; entry = []; showProgress(); renderTape(); ctx.status(''); },
@@ -1541,7 +1547,7 @@
         if (sameArr(state, goal)) ctx.win({ presses: presses });
         else ctx.fail('Not that pattern.', main.wrap);
       });
-      ctx.status('Set the lamps, then ' + confirm.toLowerCase() + '.');
+      ctx.status('Set the lamps, then ' + uncap(confirm) + '.');
     }
     render();
     return {

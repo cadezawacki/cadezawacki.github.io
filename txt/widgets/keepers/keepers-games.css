@@ -13,6 +13,8 @@
 .kpm .kpm-range::-moz-range-track { height: 6px; border-radius: 999px; background: var(--kpm-line-strong); }
 .kpm .kpm-range::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-top: -9px; border-radius: 50%; border: 1px solid var(--kpm-line-strong); background: var(--kpm-surface); box-shadow: 0 1px 4px rgba(27, 37, 34, .22); }
 .kpm .kpm-range::-moz-range-thumb { width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--kpm-line-strong); background: var(--kpm-surface); box-shadow: 0 1px 4px rgba(27, 37, 34, .22); }
+[data-theme="dark"] .kpm .kpm-range::-webkit-slider-thumb { background: #dfe9e4; border-color: transparent; }
+[data-theme="dark"] .kpm .kpm-range::-moz-range-thumb { background: #dfe9e4; border-color: transparent; }
 .kpm .kpm-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 2px var(--kpm-surface), 0 0 0 4px var(--kpm-accent-2); }
 .kpm .kpm-range:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 2px var(--kpm-surface), 0 0 0 4px var(--kpm-accent-2); }
 .kpm .kpm-seg { display: inline-flex; padding: 2px; gap: 2px; border-radius: 10px; background: var(--kpm-surface-2); border: 1px solid var(--kpm-line); }
@@ -151,7 +153,9 @@
 .kpm .kpm-gear.is-bad .kpm-gear-w > path:first-child { fill: #eeb0a8; stroke: #b23a3a; }
 .kpm .kpm-gear-arrow path { fill: none; stroke: #1b2522; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
 .kpm .kpm-gear-arrow.is-out path { stroke-dasharray: 4 3.4; }
-.kpm .kpm-gear-label { font-size: 10.5px; font-weight: 600; fill: var(--kpm-text); stroke: var(--kpm-surface); stroke-width: 3.4px; stroke-linejoin: round; paint-order: stroke; pointer-events: none; }
+.kpm .kpm-gear-label { pointer-events: none; }
+.kpm .kpm-gear-label rect { fill: #fbfaf4; stroke: #1b2522; stroke-opacity: .3; stroke-width: .8; }
+.kpm .kpm-gear-label text { font-size: 10.5px; font-weight: 600; fill: #1b2522; }
 
 /* ---------- pour ---------- */
 .kpm .kpm-pour { width: 100%; max-width: 420px; display: flex; align-items: flex-end; justify-content: center; gap: 8px; flex-wrap: wrap; }

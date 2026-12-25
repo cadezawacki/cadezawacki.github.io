@@ -8,7 +8,7 @@
  *
  * tools/keepers-vo/scripts/<story>.txt holds one block per line:
  *
- *   === <key> <who>
+ *   === <key> <who> [tone]        (a tone: how the line sounds in the game, build.js TONES)
  *   [Quiet, measured narration] The words, as the game has them. [pause] More words.
  *
  *   [square brackets]  a direction: tone, pace, a pause, a breath. Never shown, never spoken.
@@ -54,7 +54,7 @@ function parse(text) {
   text.split(/\r?\n/).forEach(function (l, n) {
     var m;
     if (/^#/.test(l)) return;
-    if ((m = l.match(/^===\s*(\S+)\s+(\S+)\s*$/))) { cur = { key: m[1], who: m[2] === 'narrator' ? null : m[2], body: [], at: n + 1 }; blocks.push(cur); return; }
+    if ((m = l.match(/^===\s*(\S+)\s+(\S+)(?:\s+(\S+))?\s*$/))) { cur = { key: m[1], who: m[2] === 'narrator' ? null : m[2], tone: m[3] || '', body: [], at: n + 1 }; blocks.push(cur); return; }
     if (!cur && (m = l.match(/^say\s+(\S.*?)\s*=\s*(\S.*?)\s*$/))) { says.push([m[1], m[2]]); return; }
     if (!l.trim()) return;
     if (!cur) { problems.push('line ' + (n + 1) + ': text before the first block'); return; }
@@ -80,7 +80,7 @@ function load(story) {
       problems.push(where + ': the words differ from the game’s at “…' + w.slice(Math.max(0, i - 20), i + 20) + '…” (script: “…' + a.slice(Math.max(0, i - 20), i + 20) + '…”)');
     }
     if (/[\[\]{}]/.test(b.body.replace(TAG, '').replace(ALIAS, ''))) problems.push(where + ': a stray bracket or brace');
-    lines.push({ key: b.key, who: b.who, said: g.said, body: b.body, text: spoken(b.body, p.says) });
+    lines.push({ key: b.key, who: b.who, tone: b.tone, said: g.said, body: b.body, text: spoken(b.body, p.says) });
   });
   if (!some(story)) game.forEach(function (g) { if (!seen.has(g.key)) problems.push('no block for ' + (g.who || 'narrator') + ' ' + g.key + ': ' + JSON.stringify(g.said.slice(0, 70))); });
   return { lines: lines, problems: problems, says: p.says, game: game };

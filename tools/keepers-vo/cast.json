@@ -67,5 +67,34 @@
       "osric": { "id": "9vM4b3wwAqkNGbidD7Mi", "name": "Justin(friendly midwest)", "tone": "wire" },
       "ingrid": { "id": "24T3dUWs9tAaUPUkBEq4", "name": "Anne" }
     }
+  },
+  "meridian": {
+    "model": "eleven_v4",
+    "language": "en",
+    "voices": {
+      "narrator": { "id": "pFQStpMdprGFILRDrWR2", "name": "Nathaniel - Deep, Meditative and Mellow" },
+      "abel": { "id": "6Qxy5k2hvoNF2omYzGNz", "name": "Don's Beautiful Voice" },
+      "leonie": { "id": "InPfT8SCsBWmxrEUIkkQ", "name": "Ann Hawes - Genuine, Clean, Stately" }
+    }
+  },
+  "nutshell": {
+    "model": "eleven_v4",
+    "language": "en",
+    "voices": {
+      "narrator": { "id": "pFQStpMdprGFILRDrWR2", "name": "Nathaniel - Deep, Meditative and Mellow" },
+      "pike": { "id": "7fbQ7yJuEo56rYjrYaEh", "name": "John Doe - Gravelly, Deep and Engaging" },
+      "grieve": { "id": "3HVqMrtg7gWyWkIQWUAC", "name": "Marv" },
+      "nora": { "id": "5u41aNhyCU6hXOcjPPv0", "name": "Carol - Relatable, Real, Cool, Senior" },
+      "philippa": { "id": "EdRF4OLfMKecDfuWuBXY", "name": "Juliet - Modulated & Expressive Late Night Storyteller" }
+    }
+  },
+  "vanishing": {
+    "model": "eleven_v4",
+    "language": "en",
+    "voices": {
+      "narrator": { "id": "pFQStpMdprGFILRDrWR2", "name": "Nathaniel - Deep, Meditative and Mellow" },
+      "harriet": { "id": "pyeo1lgVg7AdcqF0m3kz", "name": "Lyra - Everyones Favourite UK Accent" },
+      "dot": { "id": "nDJIICjR9zfJExIFeSCN", "name": "Emmaline - Young British Girl" }
+    }
   }
 }

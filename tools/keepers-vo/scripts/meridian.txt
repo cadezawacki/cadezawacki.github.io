@@ -1,0 +1,425 @@
+# Midnight at the Meridian: the recording script of its big scenes.
+#
+# One block for every line of a scene that is read aloud, under its key and its speaker.
+#   [square brackets]  a direction for the voice: tone, pace, a pause, a breath.
+#                      A direction holds until the next one. Never shown in the game.
+#   {shown|spoken}     the game shows the left; the voice is given the right.
+#   CAPITALS, … and line breaks are emphasis and pauses.
+# The words themselves must stay the game’s:  node tools/keepers-vo/script.js meridian
+#
+# The narrator: low, dry and wide awake; somebody who works nights and has seen most things once.
+# Never hurries a joke, never points at one. Abel Finch, 63, runs the elevator: deep, soft,
+# courteous, worn smooth by forty years of “Which floor?”. Every evening there is a little less in
+# it, and it does not trouble him, which is the sad part. Leonie Auberon, 61, owns the hotel: a
+# crisp low alto, every consonant ironed; when she is moved she gets quieter and more exact.
+
+say Leonie’s = /ˈleɪoʊniz/
+say Leonie = /ˈleɪoʊni/
+say Madame’s = Madam’s
+
+# ---- the opening
+
+=== 1n7dfmd0we3n9x narrator
+[low, dry] New Year’s Eve, {1929|nineteen twenty-nine}. Three feet of snow, and more coming.
+The agency said: one night, twelve dollars, paid in advance. Wear your own watch.
+[drier] They did not say what had become of the last clerk.
+[warmer] The Hotel Meridian stands on its hill over Corliss with every lamp lit and nobody at the desk. At midnight it closes for good. [slower] Over your head, as you wipe your feet, a very large clock begins to strike seven.
+
+# ---- Abel, the first time
+
+=== 1xzamm301rhjo3 abel
+[soft, low] You’ll be the new night clerk. You’re in luck. It’s only the one night.
+
+=== 1bsiewu01mywko abel
+[soft, low] Madame’s in the office. Forty years I’ve worked for that woman, and she still straightens my cap.
+
+=== 0tlfr6e0xgwils abel
+[soft, low] Hold on to this for me, would you? I keep putting it down.
+
+# ---- midnight, the first time
+
+=== 1ioex5v0xg8qb1 narrator
+[quiet] Leonie Auberon does not wave. She comes to the middle of the rail, under the six, and holds the lantern out over the edge, and leans after it. She is looking along the terrace, from face to face, as if she were expecting somebody.
+[still] At two minutes to twelve the rail comes away.
+[hushed] It makes hardly any noise about it. The lantern goes on burning all the way down.
+
+=== 18ttfg21dnm2ye narrator
+[shocked] Nobody speaks. Mr. Thorne has put one hand out in front of him, as you would to stop a cab. {Dr.|Doctor} Stroud is running, and falls, and gets up, and runs.
+[low] And over your head the great clock of the Meridian begins to strike.
+[slow] One. Two. Three. [numb] You count, because there is nothing else that you know how to do.
+[disbelief] At the fourth stroke you notice that the snow is going up.
+
+=== 09fc9d01o4zy12 narrator
+[wondering] Five. Six. It goes up past your face, quite slowly, every flake to wherever it came from. At the seventh the champagne climbs out of the glasses and back into the bottle, and the cork jumps up off the flagstones to meet it. Eight. [softer] At the ninth something goes past you with a light in it, going upward, still burning.
+Ten. [dry] You are walking backward. You are doing it rather well.
+[slow] Eleven.
+
+=== 1r8b9zg1kbhlro narrator
+[low] Twelve.
+[careful] You are standing on the doormat inside the front doors of the Hotel Meridian, with snow on your shoulders and your bag in your hand.
+[slower] It is seven o’clock.
+
+# ---- chapter one
+
+=== 1oacvv215l26ay narrator
+[low] Chapter {1|One}.
+Seven O’Clock.
+New Year’s Eve, {1929|nineteen twenty-nine}. [dry] Again
+
+=== 1l5zlpt1rdrnpf narrator
+[quiet] He feels in his vest pocket for something, and brings his hand out, and looks into it.
+There is nothing in it.
+
+=== 1ofp0bm0hr8ksq abel
+[soft, low] Hold on to this for me, would you? [puzzled] I keep putting it …
+
+=== 13hiizq00pokk4 narrator
+[low] He goes on looking at his hand.
+The key is in your own pocket. [quieter] It was there before he spoke.
+
+# ---- chapter two
+
+=== 1rqv4u812q36ie narrator
+[low] Chapter {2|Two}.
+Twenty Past Nine.
+The same evening
+
+=== 145h1vv13p8r8n narrator
+[low, dry] So it was done between one song and the next. Somebody went up two flights with a wrench while the rest of the house was being sung to, and came down again, … and was charming about the weather.
+[quieter] You know what was done, and very nearly when. There were seven people at that table.
+You carried their plates.
+
+=== 1qdvtib1vnpqhz abel
+[soft, low] Madame’s in the office. Forty years I’ve worked for that woman.
+
+=== 02vpdau03uxwzy narrator
+[quiet] He puts his cap straight himself.
+
+=== 144vgjb0o4a7n3 narrator
+[sad] He holds out an empty hand to you, and says his line about the key to it.
+
+# ---- in the elevator
+
+=== 0fvinuc057xbbk narrator
+[low] You stand at the back of the car, where the luggage goes. The gate rattles shut.
+
+=== 0nec0li1txpqt0 leonie
+[crisp] Third, please, Abel.
+
+=== 13sbnjc1dl86zi abel
+[soft, low] Third.
+
+=== 02bfp3d1luq6i7 narrator
+[dry] Nobody says anything until the second floor.
+
+=== 1ut6tcq1rbhclq leonie
+[level] I should like to take the lantern out myself tonight.
+
+=== 0wa35x20x29ta0 abel
+[soft, hurt] That’s my job, ma’am.
+
+=== 0hkbyzr0bln0k9 leonie
+[quieter] You have had it for forty years. The last one should be mine.
+I opened this house with my father, and I shall shut it by myself.
+
+=== 0s4ajwe0r0rrww narrator
+[dry] He looks at the lever as if it had said something.
+
+=== 024vc8l1x2kxep abel
+[soft, low] Mind the rail. It’s cold.
+
+=== 1097eq41m4bibg leonie
+[brisk] I know what a rail is.
+[softer] Your cap’s crooked.
+
+=== 0v4ge631ehes9f abel
+[soft, low] Third floor, ma’am.
+
+# ---- chapter three
+
+=== 1wcer7u0moziwk narrator
+[low] Chapter {3|Three}.
+Minnow.
+The same evening
+
+=== 161j2ty1tn9nka narrator
+[tired] You know who. It has not done you any good. She is an old lady with a cane, and she has a cushion that people bring her, and you are the night clerk.
+[slower] And it does not make sense. In forty years Leonie Auberon had never once set foot on that gallery at midnight. [quieter] Something sent her up there, and something made her lean.
+
+=== 09tqjtb0mjzbrz abel
+[low, unsure] The owner’s in the office. Thirty years I’ve been here, it must be. Or it may be forty.
+
+=== 07lne6y1a4m3oi narrator
+[gentle] He holds out his empty hand. You thank him for it.
+It seems the kindest thing.
+
+=== 1imx9s90xnvpq1 abel
+[low, vague] The owner’s in the office. I’m told she’s fair.
+
+# ---- Leonie at her own bar
+
+=== 0jms5ba0bdmxjk narrator
+[quiet] Leonie Auberon is behind her own bar, pouring her own brandy. There is a folded paper by the glass, and she has her hand flat on it, as if it might blow away.
+
+=== 0ckksd211hapey leonie
+[dry] Sit down, clerk. It’s nearly eleven. There is nobody left to stand up straight for.
+
+=== 1gcjv181xsfipo leonie
+[dry] Ask me something. You have a face like a filing cabinet. It is very restful.
+
+=== 0roslsi1bxus30 narrator
+[quiet] She does not want to show you, and then she does. She turns it round on the bar with one finger. It is written in a hand that goes uphill:
+[reading] “Meet me under the clock at five to midnight. I will be wearing green. You needn’t say anything.
+Minnow.”
+
+=== 16i10z51d76odx leonie
+[very quiet] There is nobody living who knows that word.
+I had a little girl, for seven months. I called her Minnow. She was so quick, [unsteady] and there was so little of her.
+
+=== 164jv6j153hos1 narrator
+[hushed] She turns it back again.
+
+=== 0o0chkp0fsv0at leonie
+[composed] “Under the clock.” I shall be over the clock, at five to midnight, with a lantern.
+[hopeful] So I shall look down, and see who is standing there.
+
+# ---- the empty works, and the crank
+
+=== 0ciqqnd1h3uzq1 narrator
+[breathless] You are on the stairs before you know that you have moved.
+[hushed] There is nobody in the clock works. The case is shut. The wheels are on their hooks and the crank is folded flat, because the man who does this is the one who has fallen.
+[low] The great clock begins to strike.
+[realizing] You have the key. You have had it since seven o’clock. That must be what it was for.
+
+=== 1cyf6170f752s9 narrator
+[straining] The crank catches. You feel the whole weight of the evening come on to it, like a bucket coming up a well.
+{DON’T STOP TO THINK|Don’t stop to think}, he has written, so you do not. One. Two. The great wheel groans, and goes a little the other way. At the fourth turn the snow outside the glass is going up. At the ninth a lantern goes past, still burning. Your arms are shaking. Eleven. [spent] Twelve.
+[very quiet] And then it makes its charge.
+[tender] You had been thinking of a door, a moment ago: the front door of the house where you grew up. You had your hand on it. You can still remember the step, and the bell, and how cold the key was.
+You cannot remember what color it was.
+You try red. You try green. [flat] It is gone, and it is not coming back.
+[low] So that is what he has been paying. He has paid it two hundred times.
+
+# ---- chapter four
+
+=== 0web28t0g4nkez narrator
+[low] Chapter {4|Four}.
+Hands Like Ice.
+The same evening
+
+=== 02hg97k19zd2ai narrator
+[grim] It was never meant for Leonie. She only got in the way of it.
+[slower] It was meant for a man with a lantern, who has not an enemy in the world, and who runs an elevator, … and writes things down.
+
+# ---- behind the dial
+
+=== 1jutiuz0m1865n narrator
+[quiet] Leonie Auberon comes up the last of the stairs with her skirt in one hand. Abel has the lantern lit for her. He holds it out by the handle and she takes it by the handle, [softer] and for a moment they both have hold of it.
+
+=== 0rrdiah1i9a44h leonie
+[gentle] Go down and watch with the others, Abel.
+
+=== 0ahur641bqn9gy abel
+[soft, low] Somebody has to mind the clock, ma’am.
+
+=== 1wv3dl21lyskz2 leonie
+[quiet] Yes.
+Somebody always did.
+
+=== 09vpl9q0by4xwc narrator
+[hushed] She goes out on the gallery. The cold comes in where she was.
+
+=== 057qzxo1vho7oo narrator
+[hushed] Abel has not gone down. He is at the little glass door with his palm flat on it, watching the lantern go along.
+[slower] The lantern goes out of sight. That is all that you see of it, from here. He makes a sound, not a loud one, and turns round.
+[quicker] He comes past you as if you were furniture. He feels in his vest for a key that he has given away, and takes his penknife to the latch, and the clock case swings open. He stands and reads his own chalk, with his lips moving. {IF SHE FALLS WIND IT BACK|If she falls, wind it back}. Then he takes three small wheels down off the inside of the door, and hangs them up in the works, one, two, three, without looking. [softer] The smallest one he leaves on its hook.
+[low] The great clock has begun to strike. He turns the crank once for every stroke, and at every turn the big brass wheel groans, and goes a little the other way, and outside the glass the snow is going up.
+[very quiet] At the eleventh he slows down, like a man who has come into a room and cannot think what for.
+
+=== 0v8co8m07x2uz2 abel
+[low, puzzled] Who was it that fell?
+
+=== 1fylxds070ois2 narrator
+[hushed] he says.
+You tell him.
+
+=== 089d6zw1tus5l4 abel
+[low, polite] Is that the lady in the office?
+
+=== 0ox06bh0g3846h narrator
+[hushed] says Abel Finch, … and turns it once more.
+
+=== 1qk19eq1bbutrq abel
+[soft, low] There’s a lady in the office. I expect she’ll say who she is.
+
+# ---- chapter five
+
+=== 1ionku11utg5it narrator
+[low] Chapter {5|Five}.
+The Right Night.
+The same evening, once more
+
+=== 1n8dlan1lr2opb narrator
+[tired] You know who, and when, and why. You have known it for the whole length of an evening. [dry] And you have learned what it is worth, the word of a night clerk who came in at seven.
+[firmer] They would have to see it. All of them, at the same moment, with their faces turned the right way.
+[slow] You will need some light.
+And you will need somebody who remembers.
+
+=== 0l936xt0kw0m5x abel
+[soft, low] There’s an office, through there. I couldn’t tell you who uses it.
+
+# ---- the chalk
+
+=== 0yb8vmp00gsvuh narrator
+[hushed] The clock case is standing open. You left it so. Leonie sees the chalk, all of it, the neat white fives from top to bottom of the door, and over them the printing. She reads it.
+She reads it again.
+
+=== 1ta1m211uzy3ud leonie
+[very quiet] “If she falls,”
+
+=== 0qikcrx1wk6x75 narrator
+[hushed] she says.
+
+=== 12zgskg1o06now leonie
+[near whisper] Who is she, Abel?
+
+=== 1yez1i10iykfib narrator
+[slow] He looks at it for a long time.
+
+=== 1wmqvx10binatf abel
+[soft, low] I couldn’t tell you, ma’am,
+
+=== 177cf2x15s2ff3 narrator
+[quiet] says Abel Finch.
+
+=== 1rjy3tb1s8ax4r abel
+[low, wondering] It’s my writing.
+I expect I knew when I wrote it.
+
+=== 1mxaedx1vym7ut narrator
+[low] They are all looking at you. There are ten minutes left, and somebody will have to explain.
+
+# ---- the end: let it strike
+
+=== 118pslx0u7ogg5 narrator
+[low] Chapter {6|Six}.
+Midnight.
+And after
+
+=== 1ms8bkh1p19fl5 narrator
+[quiet] You shut the door of the clock case. The chalk goes by, all those neat white fives, and the printing over them, and then there is only the wood.
+[hushed] On the back of the dial the shadows of two iron hands come together and are one hand. Overhead the clock takes a breath, as it always does.
+[slow] One. You count, because you always have. At the fourth stroke you look at the snow. [wondering] It is coming down.
+[warmer] At the seventh, two floors below, a cork goes off, and stays off.
+[slow] Twelve.
+You wait for the doormat.
+There is no doormat. [dry] There are four people in a room full of wheels, and one of them is blowing her nose.
+
+=== 1d7bx7l1ygygl3 abel
+[soft, low] Well, now,
+
+=== 1csn2000q0s992 abel
+[low, curious] What comes next?
+
+=== 0ly7n8t02a7xsz narrator
+[glad] Nobody knows. It is a most peculiar feeling. You have not had it since the first time you wiped your feet.
+
+=== 1v9hbb30j04ro9 narrator
+[warm] Leonie Auberon has taken something down off a nail. It is a folded card on a silk cord.
+
+=== 1v44g070xwa23x leonie
+[crisp] You owe me twelve of these, Mr. Finch.
+
+=== 19dxylf0fi4b2j narrator
+[soft] He reads his own name, twelve times.
+
+=== 03h23230viuepf abel
+[soft, sorry] I don’t remember it, ma’am.
+
+=== 0pq3cqy1frncje leonie
+[tender] No. I do.
+I’ll tell you as we go.
+
+=== 1lhs1os11tstnm narrator
+[quiet] You have gone out on the terrace to look at the light. You come in again with snow on your shoulders, and wipe your feet, and over your head a very large clock begins to strike seven.
+[wary] You stand quite still on the doormat until it has finished.
+[relieved] It is seven in the morning. You have never seen the lobby by daylight. [dry] It wants dusting. There are twelve dollars on your desk, in an envelope, squared with the edge of the blotter, and on the envelope, in Leonie’s handwriting:
+[crisp] “You will have noticed that I have no night clerk. Stand up straight.”
+
+# ---- the end: stop the clock
+
+=== 0rxyyr912yde4r narrator
+[slow] You put your hand in past the wheels, flat. The pendulum comes into it like some large slow animal, and leans there, … and stops.
+[hushed] You had never noticed how much noise it made.
+[wondering] Outside the ground glass the snow is not coming down. It is not going up, either. It hangs in the air over Corliss, every flake in a place of its own, waiting to be told.
+[very quiet] It is a minute to twelve.
+
+=== 0ujfmv60062hew abel
+[soft, low] You’ll be the new night clerk,
+
+=== 0gczhqu0tap1ky narrator
+[quiet] he says.
+
+=== 1bkhpzy0j7y0ui abel
+[soft, low] You’re in luck. It’s only the one night.
+
+=== 0pxn12q1qsdpt6 narrator
+[quiet] Somebody does come, once. She walks up the hill in a gray coat, with a ledger, and the snow gets out of her way. She looks at the tall clock, and at a page. [kindly] “Overdue,” she says, quite kindly, and does not press it. “May I keep this?” [quiet] It is the dance card, which has been danced to rags. At the door she turns round. [gentle] “It’s only a pendulum,” she says. “It will go, if you let it.”
+
+# ---- the end: wind it back, all the way
+
+=== 0sdsmn51kz8bj9 narrator
+[quiet] “{TO BE RETURNED|To be returned},” says the brass plate. This time you look for it, and there it is, under the crank, worn nearly away: a second arrow, going the other way round.
+
+=== 08fsxwn15kwykh abel
+[soft, low] You don’t want to do that,
+
+=== 0fcz5ji0gcfczc narrator
+[quiet] says Abel Finch. He has read it over your shoulder.
+
+=== 0vot8g01weg7iq abel
+[soft, low] You’d not know any of us.
+
+=== 12yzaiq0t78d0g narrator
+[soft] “No,” you say. “But you would.”
+[moved] Nobody has an answer ready. Ottilie Marchetti kisses you, on the ear, by mistake. Then Leonie Auberon takes hold of both your borrowed lapels, and sets them straight, and does not let go at once.
+[light] It is not heavy, going that way. It goes almost by itself. At each turn a stroke of chalk goes off the door, and you feel them leave, one after another, like people going home from a party: a tray, a trunk, a white light on a dial. A voice behind a door. [softer] Somebody small in slate blue, saying “Sit down, clerk.”
+[warm] The last thing of all comes the other way. It is the front door of the house where you grew up.
+It was green. [glad] You are so pleased about it. You cannot think why.
+
+=== 1m4znye158ogu2 narrator
+[low, dry] New Year’s Eve, {1929|nineteen twenty-nine}. Three feet of snow, and more coming.
+The agency said: one night, twelve dollars, paid in advance. Over your head, as you wipe your feet, a very large clock begins to strike seven.
+You go in.
+[softer] A tall old man in burgundy is standing at the desk, as if he had been told to expect you.
+
+=== 05f8ryb1kkvmoj narrator
+[quiet] he says. His eyes are wet. [tender] It will be the cold.
+
+=== 1j0p1qr0fr8sc3 narrator
+[glad] He has a small brass key in his hand. He looks at it, and then he puts it back in his own pocket, … and pats the pocket.
+
+=== 0ryspwf1gb9cjf abel
+[low, warm] Madame’s in the office. Forty years I’ve worked for that woman. [fond] The night we opened she stood on a chair, just there, and told sixty porters where to stand, and she had ink on her nose. [soft] I never mentioned it.
+
+=== 14t2wfi1pmtl2g narrator
+[warm] He sets his cap a little crooked, in the glass of the tall clock.
+
+=== 1jcxpjx0syfoi3 abel
+[low, shy] I’m just going in to mention it.
+
+=== 0d6tu020jg3ap8 narrator
+[light] At six you go down the hill behind the plow, with twelve dollars. Mr. Finch comes out as far as the road to see you off. He shakes your hand, and goes on shaking it. [quieter] He seems to be about to tell you something.
+
+=== 06kcpka0accgri abel
+[soft, low] No,
+
+=== 0tr0acp1qaskfd abel
+[low, fond] You’d only think I was an old fool.
+
+=== 1qxsv8t1wkh55f narrator
+[quiet] Then he feels in his vest pocket.
+
+=== 1ukjq4g1y3dono abel
+[soft, low] Hold on to this for me, would you?
+I’ve done with it.
