@@ -767,6 +767,7 @@
       ctx.shake(elem);
       if (msg != null) ctx.status(msg, 'neg');
       if (ctx.noCool) return;
+      call('wrong');
       var rec = coolFail(coolBook[ctx.coolKey], Date.now());
       coolBook[ctx.coolKey] = rec;
       if (rec.wait) coolRun(msg);

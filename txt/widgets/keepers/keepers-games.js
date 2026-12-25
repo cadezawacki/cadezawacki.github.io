@@ -1254,7 +1254,7 @@
     /* answer: one question, one answer                                  */
     /*   svg, w, h: a picture over it (none is fine); ask: the question in a few words */
     /*   type: 'number'  answer: 14, unit: 'steps', max: 999 (how long a number can be), neg: true */
-    /*         'choice'  options: [{ id, label, svg (64 × 48) }], answer: 'b'   */
+    /*         'choice'  options: [{ id, label, svg (64 × 48) }], answer: 'b', cols: 2 (short ones, side by side) */
     /*         'spot'    spots: [{ id, x, y, r, label }] on the picture, answer: 'id' */
     /*         'word'    answer: 'candle' (or several that will do), letters: 'xyz' more letters to pick from */
     /*   near: { '12': 'what to say to that wrong answer' }              */
@@ -1306,7 +1306,7 @@
         ctx.btn('⌫', function () { type_('⌫'); }, 'kpm-ans-k', pad).setAttribute('aria-label', 'Rub out');
       }
       if (type === 'choice') {
-        opts = wrap.appendChild(h('div', 'kpm-ans-opts' + (spec.options.some(function (o) { return o.svg; }) ? ' has-pics' : '')));
+        opts = wrap.appendChild(h('div', 'kpm-ans-opts' + (spec.options.some(function (o) { return o.svg; }) ? ' has-pics' : spec.cols === 2 ? ' is-two' : '')));
         spec.options.forEach(function (o) {
           var b = ctx.btn('<span class="kpm-ans-o">' + (o.svg ? '<svg viewBox="0 0 64 48" aria-hidden="true">' + o.svg + '</svg>' : '') + (o.label ? '<b>' + esc(o.label) + '</b>' : '') + '</span>', function () { val = o.id; ctx.sfx('tick'); ctx.status(''); show(); }, 'kpm-ans-b', opts);
           b.setAttribute('data-o', o.id);
@@ -1406,6 +1406,7 @@
     /*   never: [['wolf', 'goat', 'farmer', 'what happens']] the first two, left without the third */
     /*   times: { id: minutes } (a boat goes at the slowest one’s pace), limit: 17, unit: 'minutes' */
     /*   banks: ['the near bank', 'the far bank'], boat: 'Row' (the word on the button), water: color */
+    /*   look: 'lamp' (a footbridge, and the light of the one lamp in place of a boat) */
     /* ---------------------------------------------------------------- */
     function ferryBad(spec, side, id) {   // side: { id: 0 | 1 }, → the rule broken on a bank, or null
       return arr(spec.never).filter(function (r) { var a = side[r[0]], b = side[r[1]]; return a === b && a !== 2 && !(r[2] && side[r[2]] === a); })[0] || null;
@@ -1434,6 +1435,7 @@
       var ids = spec.who.map(function (w) { return w.id; }), byId = {}, side, boat, load, used, trips, rowers = spec.rowers || ids, seats = spec.seats || 2;
       spec.who.forEach(function (w) { byId[w.id] = w; });
       var wrap = ctx.body.appendChild(h('div', 'kpm-fy')); if (spec.water) wrap.style.setProperty('--water', spec.water);
+      if (spec.look) wrap.classList.add('is-' + spec.look);
       wrap.innerHTML = '<div class="kpm-fy-bank" data-b="0"><div class="kpm-ml">' + esc(arr(spec.banks)[0] || 'This side') + '</div><div class="kpm-fy-row"></div></div><div class="kpm-fy-water"><div class="kpm-fy-boat"><div class="kpm-fy-row"></div></div></div><div class="kpm-fy-bank" data-b="1"><div class="kpm-ml">' + esc(arr(spec.banks)[1] || 'The far side') + '</div><div class="kpm-fy-row"></div></div>';
       var rows = wrap.querySelectorAll('.kpm-fy-row'), bEl = wrap.querySelector('.kpm-fy-boat');
       function face(id) { var w = byId[id]; return '<button type="button" class="kpm-fy-p" data-p="' + esc(id) + '" aria-label="' + esc(w.name) + (spec.times ? ', ' + spec.times[id] + ' ' + esc(spec.unit || 'minutes') : '') + '"><svg viewBox="0 0 40 40" aria-hidden="true">' + (w.svg || '<circle cx="20" cy="20" r="15" fill="' + (w.c || '#8fb0a4') + '"/><text x="20" y="25.5" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">' + esc(w.name.replace(/^(the|a|an)\s+/i, '').charAt(0).toUpperCase()) + '</text>') + '</svg><span>' + esc(w.name) + '</span>' + (spec.times ? '<em>' + spec.times[id] + '</em>' : '') + '</button>'; }
@@ -1554,7 +1556,7 @@
 
     /* ---------------------------------------------------------------- */
     /* trace: every line once, without lifting the pen                    */
-    /*   w, h; pts: [[x, y, label], …]; lines: [[a, b, bend], …] (bend: how far the line bows out); start: a point */
+    /*   w, h; pts: [[x, y, label], …]; lines: [[a, b, bend, r], …] (bend: how far the line bows out; r: as part of a circle of that size); start: a point */
     /*   svg: behind it; ends: true to have to finish where it began      */
     /* ---------------------------------------------------------------- */
     function traceSolve(spec) {   // → the points in order, or null
@@ -1569,7 +1571,7 @@
     }
     Mini.add('trace', function (ctx, spec) {
       var D = spec.pts, E = spec.lines, W = spec.w || 340, H = spec.h || 240, path = [], used = [], down = false, last = null;
-      function bend(e, q) { var a = D[e[0]], b = q || D[e[1]], c = e[2] || 0, mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, dx = b[0] - a[0], dy = b[1] - a[1], L = Math.sqrt(dx * dx + dy * dy) || 1; return 'M' + a[0] + ' ' + a[1] + (c ? 'Q' + r1(mx - dy / L * c * 2) + ' ' + r1(my + dx / L * c * 2) + ' ' : 'L') + b[0] + ' ' + b[1]; }
+      function bend(e, q) { var a = D[e[0]], b = q || D[e[1]], c = e[2] || 0, mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, dx = b[0] - a[0], dy = b[1] - a[1], L = Math.sqrt(dx * dx + dy * dy) || 1; if (e[3] && !q) return 'M' + a[0] + ' ' + a[1] + 'A' + e[3] + ' ' + e[3] + ' 0 ' + (Math.abs(c) > e[3] ? 1 : 0) + ' ' + (c < 0 ? 1 : 0) + ' ' + b[0] + ' ' + b[1]; return 'M' + a[0] + ' ' + a[1] + (c ? 'Q' + r1(mx - dy / L * c * 2) + ' ' + r1(my + dx / L * c * 2) + ' ' : 'L') + b[0] + ' ' + b[1]; }
       var svg = svgIn(ctx, 'kpm-tr', W, H, (spec.svg || '<rect width="' + W + '" height="' + H + '" rx="10" class="kpm-mt-bg"/>') + E.map(function (e, i) { return '<path class="kpm-tr-l" data-l="' + i + '" d="' + bend(e) + '"/>'; }).join('') + E.map(function (e, i) { return '<path class="kpm-tr-i" data-i="' + i + '" d="' + bend(e) + '" pathLength="1"/>'; }).join('') + '<line class="kpm-tr-b"/>' + D.map(function (d, i) { return '<g class="kpm-tr-p" data-p="' + i + '" tabindex="0" role="button" aria-label="' + esc(d[2] || 'Point ' + (i + 1)) + '"><circle cx="' + d[0] + '" cy="' + d[1] + '" r="7"/><circle class="kpm-hit" cx="' + d[0] + '" cy="' + d[1] + '" r="20"/></g>'; }).join(''), spec.title || 'A figure');
       var ink = svg.querySelectorAll('.kpm-tr-i'), dots = svg.querySelectorAll('.kpm-tr-p'), band = svg.querySelector('.kpm-tr-b');
       function between(a, b) { var f = -1; E.forEach(function (e, i) { if (f < 0 && used.indexOf(i) < 0 && ((e[0] === a && e[1] === b) || (e[0] === b && e[1] === a))) f = i; }); return f; }
@@ -1606,7 +1608,7 @@
     /* ---------------------------------------------------------------- */
     /* weigh: the odd one out, on a balance                              */
     /*   n: how many; odd: 'heavy' | 'light' | 'either' (one is off, and you must say only which one) */
-    /*   tries: how many weighings; name: 'coin'; svg: one of them (24 × 24); real: a known good one is there to use */
+    /*   tries: how many weighings; name: 'coin'; svg: one of them (24 × 24); lift: 4 (its number, so much higher); real: a known good one is there to use */
     /* ---------------------------------------------------------------- */
     // what is still possible: [[which one, 1 heavy | -1 light], …]
     function weighAll(spec) { var o = []; for (var i = 0; i < spec.n; i++) { if (spec.odd !== 'light') o.push([i, 1]); if (spec.odd === 'light' || spec.odd === 'either') o.push([i, -1]); } return o; }
@@ -1624,7 +1626,7 @@
       var wrap = ctx.body.appendChild(h('div', 'kpm-wg'));
       wrap.innerHTML = '<div class="kpm-wg-bal"><i class="kpm-wg-post"></i><div class="kpm-wg-beam"><button type="button" class="kpm-wg-pan" data-w="L" aria-label="The left pan"></button><button type="button" class="kpm-wg-pan" data-w="R" aria-label="The right pan"></button></div></div><div class="kpm-wg-tray" data-w=""></div><ol class="kpm-wg-log"></ol>';
       var beam = wrap.querySelector('.kpm-wg-beam'), pans = wrap.querySelectorAll('.kpm-wg-pan'), tray = wrap.querySelector('.kpm-wg-tray'), logEl = wrap.querySelector('.kpm-wg-log');
-      var disc = function (i) { return '<span class="kpm-wg-c' + (sel === i ? ' is-sel' : '') + '" data-c="' + i + '" tabindex="0" role="button" aria-label="' + esc(name) + ' ' + (i + 1) + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + coin + '</svg><b>' + (i + 1) + '</b></span>'; };
+      var disc = function (i) { return '<span class="kpm-wg-c' + (sel === i ? ' is-sel' : '') + '" data-c="' + i + '" tabindex="0" role="button" aria-label="' + esc(name) + ' ' + (i + 1) + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + coin + '</svg><b' + (spec.lift ? ' style="padding-bottom:' + spec.lift * 2 + 'px"' : '') + '>' + (i + 1) + '</b></span>'; };
       var on = function (w) { return where.map(function (x, i) { return x === w ? i : -1; }).filter(function (i) { return i >= 0; }); };
       function draw() {
         pans[0].innerHTML = on('L').map(disc).join(''); pans[1].innerHTML = on('R').map(disc).join(''); tray.innerHTML = on('').map(disc).join('') || '<span class="kpm-empty"></span>';

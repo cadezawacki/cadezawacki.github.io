@@ -43,7 +43,7 @@
   // ---------------------------------------------------------------- libraries
   var FILES = [
     ['keepers-engine.js', '__KeepersEngine'], ['keepers-net.js', '__KeepersNet'],
-    ['keepers-mini.js', '__KeepersMini'], ['keepers-games.js', '__KeepersGames'], ['keepers-audio.js', '__KeepersAudio'], ['keepers-scene.js', '__KeepersScene'], ['keepers-art.js', '__KeepersArt'], ['keepers-stage.js', '__KeepersStage'], ['keepers-spots.js', '__KeepersSpots'], ['keepers-bot.js', '__KeepersBot'], ['keepers-tools.js', '__KeepersTools'], ['keepers-board.js', '__KeepersBoard'],
+    ['keepers-mini.js', '__KeepersMini'], ['keepers-games.js', '__KeepersGames'], ['keepers-audio.js', '__KeepersAudio'], ['keepers-scene.js', '__KeepersScene'], ['keepers-art.js', '__KeepersArt'], ['keepers-stage.js', '__KeepersStage'], ['keepers-spots.js', '__KeepersSpots'], ['keepers-purse.js', '__KeepersPurse'], ['keepers-paper.js', '__KeepersPaper'], ['keepers-riddles.js', '__KeepersRiddles'], ['keepers-bot.js', '__KeepersBot'], ['keepers-tools.js', '__KeepersTools'], ['keepers-board.js', '__KeepersBoard'],
     ['keepers-keys.js', '__KeepersKeys'], ['keepers-voice.js', '__KeepersVoice'], ['keepers-pics.js', '__KeepersPics'], ['keepers-img.js', '__KeepersImg'],
     // the open world under every story: what things are made of, and how they behave
     ['keepers-catalog.js', '__KeepersCatalog'], ['keepers-world.js', '__KeepersWorld'],
@@ -470,6 +470,16 @@
   function toast(msg, type) { try { Cade.showToast(msg, type || 'info', 2600); } catch (e) { /* ignore */ } }
   function vibrate(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) { /* ignore */ } }
 
+  // ---------------------------------------------------------------- the purse (keepers-purse.js): coins, buttons, keepsakes
+  var PURSE = null;
+  function purse() {
+    if (!PURSE && window.__KeepersPurse) PURSE = window.__KeepersPurse.create({ getItem: function (k) { return Cade.store.get(k); }, setItem: function (k, v) { Cade.store.set(k, v); } });
+    return PURSE;
+  }
+  function buttonIc(size) { return '<svg class="kp-ic-btn" width="' + size + '" height="' + size + '" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#4f9c86" stroke="#1f6f61" stroke-width="1.6"/><circle cx="12" cy="12" r="6.6" fill="none" stroke="#c7e7dd" stroke-width="1.3" opacity=".8"/><g fill="#173f37"><circle cx="9.8" cy="9.8" r="1.35"/><circle cx="14.2" cy="9.8" r="1.35"/><circle cx="9.8" cy="14.2" r="1.35"/><circle cx="14.2" cy="14.2" r="1.35"/></g></svg>'; }
+  function coinIc(size) { return '<svg class="kp-ic-coin" width="' + size + '" height="' + size + '" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#d9a441" stroke="#8a5f17" stroke-width="1.5"/><path d="M12 6.6l1.7 3.4 3.7.5-2.7 2.6.7 3.7-3.4-1.8-3.4 1.8.7-3.7-2.7-2.6 3.7-.5z" fill="#f7e3ac"/></svg>'; }
+  function many(n, one) { return n + ' ' + one + (n === 1 ? '' : 's'); }
+
   // ---------------------------------------------------------------- prefs (this device)
   function prefs() {
     var p = {};
@@ -745,6 +755,7 @@
       if (e.key === 'Escape') {
         if (G && G.escape()) { e.preventDefault(); return; }
         if (closeSheet('user')) { e.preventDefault(); return; }
+        if (G && G.unpick && G.unpick()) { e.preventDefault(); return; }
         if (L && L.screen === 'lobby') { e.preventDefault(); closeAll(); }
       }
     });
@@ -2076,8 +2087,8 @@
         }
         case 'hint': d = h('div', 'kp-m kp-hint', '<span class="kp-micro">Hint ' + m.tier + ' of ' + m.of + '</span><div></div>'); return { el: d, node: d.lastChild, text: m.text };
         case 'tell': d = h('div', 'kp-m kp-tell', '<span class="kp-tell-i">' + icon('eye', 16) + '</span><div></div>' + (aloud(m.text) ? sayBtn() : '')); return { el: d, node: d.querySelector('div'), text: m.text };
-        case 'puzzle': return { el: h('div', 'kp-m kp-pzmsg', '<button type="button" data-do="puzzle" data-v="' + esc(m.pid) + '">' + icon('grid', 16) + '<span><span class="kp-micro">' + (S().solved[m.pid] ? 'Solved' : 'Puzzle') + '</span><b>' + esc(m.text) + '</b></span></button>') };
-        case 'solved': return { el: h('div', 'kp-m kp-solvedmsg', icon('check', 14) + ' <span>Solved — <b>' + esc(m.text) + '</b>' + (m.by !== pl ? ' (by ' + esc(nameOf(m.by)) + ')' : '') + '</span>') };
+        case 'puzzle': return { el: h('div', 'kp-m kp-pzmsg', '<button type="button" data-do="puzzle" data-v="' + esc(m.pid) + '">' + icon('grid', 16) + '<span><span class="kp-micro">' + (S().solved[m.pid] ? 'Solved' : m.theory ? 'Work it out' : 'Puzzle') + '</span><b>' + esc(m.text) + '</b></span></button>') };
+        case 'solved': return { el: h('div', 'kp-m kp-solvedmsg', icon('check', 14) + ' <span>Solved — <b>' + esc(m.text) + '</b>' + (m.by !== pl ? ' (by ' + esc(nameOf(m.by)) + ')' : '') + '</span>' + (purse() && purse().won(SET + ':' + m.pid) ? '<span class="kp-won is-sm">' + buttonIc(15) + '<b>+' + purse().won(SET + ':' + m.pid) + '</b></span>' : '')) };
         case 'turn': return { el: h('div', 'kp-m kp-turnmsg', esc(m.text)) };
         case 'end': return { el: h('div', 'kp-m kp-endmsg', '<button type="button" class="kp-btn is-primary" data-do="end">The end · see how you did</button>') };
         case 'fx': return null;
@@ -2183,14 +2194,15 @@
         case 'clue': sfx('pin'); pulse('board'); break;
         case 'note': sfx('page'); pulse('notes'); break;
         case 'chapter': sfx('reveal'); break;
-        case 'solved': sfx('solve'); if (st.pz && st.pz.pid === m.pid) st.pz.ctl.markSolved(); break;
+        case 'solved': sfx('solve'); award(m.pid); if (st.pz && st.pz.pid === m.pid) { st.pz.ctl.markSolved(); st.pz.layer.solved(); } break;
         case 'hint': sfx('hint'); if (st.pz && m.key === 'p:' + st.pz.pid) pzHints(); break;
         case 'turn': sfx('chime'); break;
         case 'act': if (m.item) { sfx('pickup'); pulse('bag'); } break;
-        case 'puzzle': if (m.ev && m.ev.split(':')[0] === pl) setTimeout(function () { if (!SH) openPuzzle(m.pid); }, 600); break;
+        case 'puzzle': if (m.theory) { pulse('notes'); break; } if (m.ev && m.ev.split(':')[0] === pl) setTimeout(function () { if (!SH) openPuzzle(m.pid); }, 600); break;
         case 'end': setTimeout(function () { if (!SH && !st.closed) openEnd(); }, 4000); break;
       }
     }
+    function award(pid) { var b = purse(), pz = story.puzzles[pid]; if (b && pz) b.earn(SET + ':' + pid, worthOf(game.puzzleSpec(pl, pid) || pz.spec, pz.worth)); }
     function chatToast(m) {
       var d = h('div', 'kp-m kp-saidmsg', '<span class="kp-pin" style="background:' + colorVar(m.by) + '"></span><span><b>' + esc(m.by === pl ? 'You' : nameOf(m.by)) + '</b> ' + esc(m.text) + '</span>');
       d.setAttribute('data-do', 'pane'); d.setAttribute('data-v', 'chat');
@@ -2199,6 +2211,7 @@
     function popToast(node, ms) {
       while (ui.toasts.children.length > 1) ui.toasts.firstChild.remove();
       var t = h('div', 'kp-toast');
+      if (node.classList.contains('kp-coin-t')) t.classList.add('is-small');
       t.appendChild(node);
       ui.toasts.appendChild(t);
       t.addEventListener('click', function (ev) {
@@ -2375,6 +2388,8 @@
           '<span class="kp-dis-ring" aria-hidden="true"></span><span>' + esc(dv.names.length > 2 ? dv.names.length + ' people' : dv.names.join(' & ')) + '</span><b class="kp-dis-t">' + esc(dleft) + '</b></button>' + pill;
       }
       disTimer(!!(dv && dleft !== false && dv.until));
+      var rq = wv.talking ? ridFor('by', wv.talking) : null;
+      if (rq) pill += '<button type="button" class="kp-chip kp-ask-chip" data-ask="' + esc(rq.id) + '"><i>?</i><span>' + esc(rq.title) + '</span></button>';
       // what is here: a look round the room, a tap away
       if (!pic && game.world && game.around) pill += '<button type="button" class="kp-chip kp-here-chip" data-here="1" title="What’s here" aria-label="What’s here: the people and things around you">' + icon('eye', 15) + '<span>Here</span></button>';
       var html = pill + list.map(function (c, i) {
@@ -2432,6 +2447,7 @@
     ui.chips.addEventListener('click', function (ev) {
       var b = ev.target.closest('.kp-chip'); if (!b) return;
       if (b.hasAttribute('data-dis')) { setInput('take '); return; }
+      if (b.hasAttribute('data-ask')) { openRiddle(b.getAttribute('data-ask')); return; }
       if (b.hasAttribute('data-att')) { submit('ask about me'); renderChips(); return; }
       if (b.hasAttribute('data-hands')) { showPane('bag'); return; }
       if (b.hasAttribute('data-here')) { hereSheet(); return; }
@@ -2630,7 +2646,9 @@
         act: tapThing, acts: dockActs, say: function (c) { submit(c); }, go: function (d) { submit('go ' + CDIR[d]); }, talk: function (n) { submit('talk to ' + story.npcs[n].name.toLowerCase()); },
         mate: function () { mateTap(); }, mateFace: mateFace, all: hereSheet,
         more: function (id) { if (S().items[id] === pl) itemSheet(id); else hereThing(id); },
-        hint: function () { submit('hint'); }, notes: function () { showPane('notes'); }, bag: mine
+        hint: function () { submit('hint'); }, notes: function () { showPane('notes'); }, bag: mine,
+        ask: ridFor, asked: openRiddle, coin: coinAt,
+        clock: function () { var v = game.evening ? game.evening(pl) : null; return v ? { label: hourOf(v.now), title: 'The evening' } : null; }, clockTap: eveningSheet
       });
     }
     // a small picture of a thing, or '' when it has none of its own
@@ -2750,7 +2768,7 @@
       requestAnimationFrame(function () {
         st.refreshQ = false;
         if (st.closed) return;
-        renderTop(); renderBanners(); renderStage(); renderChips(); renderNav(); renderCompass();
+        mysteryNews(); renderTop(); renderBanners(); renderStage(); renderChips(); renderNav(); renderCompass();
         // "Read it" lasts as long as the look does
         el.querySelectorAll('[data-read]').forEach(function (b) { b.hidden = !canRead(b.getAttribute('data-read')); });
         if (!st.wide && st.story) { /* pane hidden */ } else renderPane();
@@ -3951,7 +3969,10 @@
       var seenPz = {}, pzs = [];
       game.msgsFor(pl).forEach(function (m) { if (m.k === 'puzzle' && !seenPz[m.pid]) { seenPz[m.pid] = 1; pzs.push(m.pid); } });
       var shared = (s.notes && s.notes.shared) || {};
-      var sig = JSON.stringify([s.ch, v.goals, v.notes, pzs, s.solved, shared]);
+      var mys = mysteries().filter(function (x) { return x[1]; }), th = game.theories ? game.theories().filter(function (id) { return story.puzzles[id]; }) : [], bag = purse();
+      var rid = RID.filter(function (r) { return ridDone(r) || (bag && bag.seen('riddle:' + ridId(r))); });
+      pzs = pzs.filter(function (id) { return th.indexOf(id) < 0; });
+      var sig = JSON.stringify([s.ch, v.goals, v.notes, pzs, s.solved, shared, mys.map(function (x) { return x[1]; }), th, rid.map(ridDone), bag ? [bag.coins(), bag.buttons(SET)] : 0]);
       if (p._sig === sig) return;
       p._sig = sig;
       var notes = v.notes.map(function (id) { var n = story.notes && story.notes[id]; return n ? '<details class="kp-nb"><summary><b>' + esc(n.title) + '</b></summary><p>' + rich(n.text || '') + '</p></details>' : ''; }).join('');
@@ -3959,7 +3980,11 @@
         '<div class="kp-nb-ch"><span class="kp-micro">' + (s.ch ? 'Chapter ' + s.ch : 'Prologue') + '</span><b>' + esc(c.title || '') + '</b><span class="kp-muted">' + esc(c.sub || '') + '</span></div>' +
         '<div class="kp-micro">What you’re after</div><ul class="kp-goals">' + (v.goals.length ? v.goals.map(function (g) { return '<li class="' + (g.done ? 'is-done' : '') + '">' + icon(g.done ? 'check' : 'flag', 14) + '<span>' + rich(g.text) + '</span></li>'; }).join('') : '<li class="kp-muted">Look around.</li>') + '</ul>' +
         '<button type="button" class="kp-btn" data-a="hint">' + icon('hint', 16) + ' A nudge, please</button>' +
+        (bag ? '<div class="kp-purse"><span title="Wishing coins: each buys a hint in a puzzle">' + coinIc(18) + '<b>' + bag.coins() + '</b></span><span title="Buttons won in this story">' + buttonIc(18) + '<b>' + bag.buttons(SET) + '</b></span></div>' : '') +
+        (mys.length ? '<div class="kp-micro">Mysteries</div><div class="kp-mys">' + mys.map(function (x) { return '<details class="kp-mys-i' + (x[1] === 2 ? ' is-done' : '') + '"><summary><span class="kp-mys-q">' + (x[1] === 2 ? icon('check', 13) : '?') + '</span><b>' + esc(x[0].title) + '</b>' + (x[1] === 2 ? '<em>Solved</em>' : '') + '</summary><p>' + rich(x[0].text || '') + '</p>' + (x[1] === 2 && x[0].answer ? '<p class="kp-mys-a">' + rich(x[0].answer) + '</p>' : '') + '</details>'; }).join('') + '</div>' : '') +
+        (th.length ? '<div class="kp-micro">Work it out</div><div class="kp-pzlist">' + th.map(function (id) { return '<button type="button" class="kp-act-btn is-theory" data-pz="' + id + '">' + icon('hint', 14) + ' ' + esc(story.puzzles[id].title) + '</button>'; }).join('') + '</div>' : '') +
         (pzs.length ? '<div class="kp-micro">Puzzles</div><div class="kp-pzlist">' + pzs.map(function (pid) { var pz = story.puzzles[pid]; return '<button type="button" class="kp-act-btn" data-pz="' + pid + '">' + (s.solved[pid] ? icon('check', 14) : icon('grid', 14)) + ' ' + esc(pz ? pz.title : pid) + (shared[pid] ? ' <span class="kp-muted kp-small">· notes</span>' : '') + '</button>'; }).join('') + '</div>' : '') +
+        (rid.length ? '<div class="kp-micro">Brain teasers</div><div class="kp-pzlist">' + rid.map(function (r) { return '<button type="button" class="kp-act-btn" data-ask="' + esc(r.id) + '">' + (ridDone(r) ? icon('check', 14) : '<i class="kp-askdot">?</i>') + ' ' + esc(r.title) + '</button>'; }).join('') + '</div>' : '') +
         (notes ? '<div class="kp-micro">Notebook</div>' + notes : '') +
         '<details class="kp-nb"><summary><b>How to play</b></summary><p>' + esc(story.help || '') + '</p>' + (solo ? '' : '<p>Start a line with a quote mark — "like this — to say it to ' + esc(themName()) + '.</p>') + '</details>' +
         '</div>';
@@ -3969,6 +3994,7 @@
       var b = ev.target.closest('button'); if (!b) return;
       if (b.getAttribute('data-a') === 'hint') { send({ type: 'hint' }); showStory(); }
       var pid = b.getAttribute('data-pz'); if (pid) openPuzzle(pid);
+      if (b.getAttribute('data-ask')) openRiddle(b.getAttribute('data-ask'));
     });
 
     // ---- chat
@@ -4029,16 +4055,17 @@
       var notes = body.appendChild(h('div', 'kp-pz-notes'));
       var shared = (S().notes.shared || {})[pid] || '';
       notes.innerHTML = '<label class="kp-field"><span class="kp-micro">' + (solo ? 'Your notes' : 'Shared notes · ' + esc(S().p[them].joined ? themName() + ' sees these' : 'your partner will see these')) + '</span><textarea class="kp-text-in" rows="2" maxlength="2000" placeholder="' + (solo ? 'Jot what you know.' : 'Jot what you know — your partner may know the other half.') + '">' + esc(shared) + '</textarea></label>' +
-        '<div class="kp-row-btns"><button type="button" class="kp-btn is-sm" data-a="hint">' + icon('hint', 14) + ' Hint</button></div><div class="kp-pz-hints"></div>';
+        '<div class="kp-row-btns"><button type="button" class="kp-btn is-sm" data-a="hint"></button><button type="button" class="kp-btn is-sm" data-a="paper">' + PENCIL_IC + ' Scratch paper</button></div><div class="kp-pz-hints"></div>';
       var ta = notes.querySelector('textarea'), noteT = null;
       ta.addEventListener('input', function () {
         clearTimeout(noteT);
         noteT = setTimeout(function () { send({ type: 'note', pid: pid, text: ta.value }); }, 1200);
       });
       ta.addEventListener('blur', function () { if (noteT) { clearTimeout(noteT); noteT = null; send({ type: 'note', pid: pid, text: ta.value }); } });
-      notes.querySelector('[data-a="hint"]').onclick = function () { send({ type: 'hint', pid: pid }); };
+      var PID = SET + ':' + pid, base = worthOf(spec, pz.worth), layer = pzLayer({ id: PID, base: base, host: hostEl, notes: notes, hints: function () { return pzHintMsgs(pid).length; }, most: (pz.hints || []).length, hint: function () { send({ type: 'hint', pid: pid }); } });
       var api = {
         solved: function () { if (!S().solved[pid]) send({ type: 'solve', pid: pid }); },
+        wrong: function () { layer.wrong(); },
         change: function (val) {
           if (!spec.cmd) return;
           commit.hidden = false;
@@ -4062,18 +4089,168 @@
       };
       var ctl;
       try { ctl = Mini.open(hostEl, spec, api); } catch (x) { console.error('[keepers]', x); return; }
-      st.pz = { pid: pid, ctl: ctl, ta: ta, out: out, hints: notes.querySelector('.kp-pz-hints') };
+      st.pz = { pid: pid, ctl: ctl, ta: ta, out: out, hints: notes.querySelector('.kp-pz-hints'), layer: layer };
       if (S().solved[pid]) ctl.markSolved();
       pzHints();
-      openSheet({
-        title: pz.title, kicker: 'Puzzle', body: body, cls: 'is-puzzle',
-        onClose: function () { if (noteT) { clearTimeout(noteT); send({ type: 'note', pid: pid, text: ta.value }); } try { ctl.destroy(); } catch (x) { /* ignore */ } st.pz = null; },
+      var sh = openSheet({
+        title: pz.title, kicker: spec.theory || pz.theory ? 'Work it out' : 'Puzzle', body: body, cls: 'is-puzzle',
+        onClose: function () { if (noteT) { clearTimeout(noteT); send({ type: 'note', pid: pid, text: ta.value }); } try { ctl.destroy(); } catch (x) { /* ignore */ } layer.destroy(); st.pz = null; },
         live: function () {
           if (!st.pz) return;
           var sv = (S().notes.shared || {})[pid] || '';
           if (document.activeElement !== st.pz.ta && st.pz.ta.value !== sv) st.pz.ta.value = sv;
         }
       });
+      layer.head(sh);
+      if (S().solved[pid]) layer.solved(null, true);
+    }
+    var PENCIL_IC = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.2-4.6L16.4 4.2a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 1 0 2.8L8.6 18.8z"/><path d="M14.5 6.1l3.4 3.4"/></svg>';
+    function worthOf(spec, given) { var P = window.__KeepersPurse; return P ? P.worthOf(spec, given) : 0; }
+    // What every puzzle has around it, the story's own and the ones people ask you: what it is worth
+    // in buttons, hints (the first is free, the next ones cost a coin), and scratch paper.
+    // o: { id, base, host, notes, hints() → how many are shown, most, hint() → show one more }
+    function pzLayer(o) {
+      var bag = purse(), P = window.__KeepersPaper, paper = null, pill = null, sheet = null;
+      var hb = o.notes.querySelector('[data-a="hint"]'), pb = o.notes.querySelector('[data-a="paper"]');
+      function paint() {
+        var won = bag ? bag.won(o.id) : null;
+        if (pill) { pill.innerHTML = buttonIc(16) + '<b>' + (won != null ? '+' + won : bag ? bag.worth(o.id, o.base) : o.base) + '</b>'; pill.classList.toggle('is-won', won != null); pill.title = won != null ? many(won, 'button') + ' won' : 'Worth ' + many(bag ? bag.worth(o.id, o.base) : o.base, 'button'); }
+        var n = o.hints(), out = o.most && n >= o.most;
+        hb.hidden = won != null || !!out;
+        hb.innerHTML = icon('hint', 14) + ' Hint' + (n && bag ? '<span class="kp-cost">' + (bag.coins() ? coinIc(14) + '1' : buttonIc(14) + '−5') + '</span>' : '');
+        hb.title = n && bag ? (bag.coins() ? 'Costs one coin. You have ' + bag.coins() + '.' : 'No coins left. They are hidden in the pictures of the rooms.') : '';
+        if (pb) pb.hidden = won != null || !P;
+      }
+      hb.onclick = function () {
+        if (o.hints() && bag) { if (bag.pay()) sfx('coin'); else bag.dock(o.id, 5); }
+        o.hint(); paint();
+      };
+      if (pb) pb.onclick = function () {
+        if (!paper) {
+          paper = P.mount(o.host);
+          var bar = o.host.appendChild(h('div', 'kp-paper-bar', '<button type="button" data-p="undo">Undo</button><button type="button" data-p="wipe">Wipe</button><button type="button" data-p="done">Done</button>'));
+          bar.addEventListener('click', function (ev) { var k = ev.target.closest('button'); if (!k) return; k = k.getAttribute('data-p'); if (k === 'done') set(false); else paper[k](); });
+        }
+        set(!paper.on());
+      };
+      function set(on) { paper.toggle(on); o.host.classList.toggle('is-paper', on); pb.classList.toggle('is-on', on); if (on) o.host.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+      return {
+        paint: paint,
+        head: function (sh) { sheet = sh; if (!sh) return; pill = h('span', 'kp-worth'); sh.wrap.querySelector('.kp-sheet-head').insertBefore(pill, sh.wrap.querySelector('.kp-sheet-head > button')); paint(); },
+        wrong: function () { if (!bag) return; bag.miss(o.id); paint(); if (pill) { pill.classList.remove('is-less'); void pill.offsetWidth; pill.classList.add('is-less'); } },
+        // solved: the buttons go to the jar, and one button leads back to the story
+        solved: function (html, quiet) {
+          if (paper) { paper.wipe(); set(false); }
+          if (bag && !quiet) bag.earn(o.id, o.base);
+          paint();
+          if (quiet || !sheet) return;
+          if (pill) pill.classList.add('is-in');
+          var won = bag ? bag.won(o.id) : 0, d = h('div', 'kp-pz-won', (html || '') + '<div class="kp-row-btns">' + (won ? '<span class="kp-won">' + buttonIc(22) + '<b>+' + won + '</b></span>' : '') + '<button type="button" class="kp-btn is-primary">Go on</button></div>');
+          o.notes.parentNode.insertBefore(d, o.notes);
+          o.notes.hidden = true;
+          var b = d.querySelector('.kp-btn');
+          b.onclick = function () { closeSheet('user'); };
+          setTimeout(function () { d.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); try { b.focus({ preventScroll: true }); } catch (x) { /* ignore */ } }, 60);
+        },
+        destroy: function () { if (paper) paper.destroy(); }
+      };
+    }
+    function pzHintMsgs(pid) { return game.msgsFor(pl).filter(function (m) { return m.k === 'hint' && m.key === 'p:' + pid; }); }
+
+    // ---------------------------------------------------------- what people ask you: puzzles with nothing to do
+    // with the story (story.riddles, or keepers-riddles.js), kept in the purse, not in the story's log
+    var RID = story.riddles || (window.__KeepersRiddles && window.__KeepersRiddles.of(SET)) || [];
+    function ridId(r) { return SET + ':~' + r.id; }
+    function ridDone(r) { var b = purse(); return !!b && b.won(ridId(r)) != null; }
+    // one that this person has for you, or that is to be found on this thing: how 'by' | 'on'
+    function ridFor(how, id) {
+      if (!RID.length || S().ended) return null;
+      for (var i = 0; i < RID.length; i++) if (RID[i][how] === id && !ridDone(RID[i]) && (!RID[i].if || game.cond(pl, RID[i].if))) return RID[i];
+      return null;
+    }
+    function openRiddle(id) {
+      var r = RID.filter(function (x) { return x.id === id; })[0], bag = purse(); if (!r || !Mini) return;
+      if (bag) bag.seen('riddle:' + ridId(r), true);
+      var body = h('div', 'kp-pz kp-rid'), says = function (text) { return '<div class="kp-rid-ask">' + (r.by ? face(r.by, 52) : '<span class="kp-rid-q">?</span>') + '<div class="kp-rid-say">' + (r.by ? '<span class="kp-micro">' + esc(story.npcs[r.by].name) + '</span>' : '') + '<p>' + rich(text) + '</p></div></div>'; };
+      if (r.ask) body.innerHTML = says(r.ask);
+      var hostEl = body.appendChild(h('div', 'kp-pz-host')), given = bag ? bag.hints(ridId(r)) : 0;
+      var notes = body.appendChild(h('div', 'kp-pz-notes', '<div class="kp-row-btns"><button type="button" class="kp-btn is-sm" data-a="hint"></button><button type="button" class="kp-btn is-sm" data-a="paper">' + PENCIL_IC + ' Scratch paper</button></div><div class="kp-pz-hints"></div>'));
+      var hintsEl = notes.querySelector('.kp-pz-hints'), list = r.hints || [];
+      var drawHints = function () { hintsEl.innerHTML = list.slice(0, given).map(function (t, i) { return '<div class="kp-hint"><span class="kp-micro">Hint ' + (i + 1) + ' of ' + list.length + '</span><div>' + rich(t) + '</div></div>'; }).join(''); };
+      var layer = pzLayer({ id: ridId(r), base: worthOf(r.spec, r.worth), host: hostEl, notes: notes, most: list.length, hints: function () { return given; }, hint: function () { if (given < list.length) { given = bag ? bag.hint(ridId(r)) : given + 1; sfx('hint'); drawHints(); } } });
+      var end = function () { return says(r.done || 'That’s it.') + (r.why ? '<div class="kp-rid-why"><span class="kp-micro">How it works</span><p>' + rich(r.why) + '</p></div>' : ''); };
+      var api = {
+        solved: function () { sfx('solve'); layer.solved(end()); refresh(); },
+        wrong: function () { layer.wrong(); },
+        sfx: function (n) { sfx(n); }, haptic: function (ms) { vibrate(ms); },
+        note: function (n, d) { var a = audio(); if (a && unlocked) a.note(n, d); },
+        soundOn: function () { var a = audio(); return !!(a && unlocked && a.available && prefs().sfx > 0); }
+      };
+      var spec = {}; for (var k in r.spec) if (k !== 'title') spec[k] = r.spec[k];
+      var ctl; try { ctl = Mini.open(hostEl, spec, api); } catch (x) { console.error('[keepers]', x); return; }
+      drawHints();
+      sfx('reveal');
+      var sh = openSheet({ title: r.title, kicker: 'Brain teaser', body: body, cls: 'is-puzzle', onClose: function () { try { ctl.destroy(); } catch (x) { /* ignore */ } layer.destroy(); } });
+      layer.head(sh);
+      if (ridDone(r)) { ctl.markSolved(); hostEl.insertAdjacentHTML('afterend', '<div class="kp-pz-won">' + end() + '</div>'); notes.hidden = true; }
+    }
+
+    // ---------------------------------------------------------- the mysteries: what the story is really asking
+    // story.mysteries: [{ id, title, if, text, done, answer }]: 0 not come up yet, 1 open, 2 solved
+    function mysteries() {
+      return (story.mysteries || []).map(function (m) { return [m, m.done && game.cond(pl, m.done) ? 2 : !m.if || game.cond(pl, m.if) ? 1 : 0]; });
+    }
+    function mysteryNews() {
+      if (!story.mysteries) return;
+      var was = st.mys, now = {}; mysteries().forEach(function (x) { now[x[0].id] = x[1]; });
+      st.mys = now;
+      if (!was) return;
+      story.mysteries.forEach(function (m) {
+        var a = was[m.id], b = now[m.id]; if (b <= a) return;
+        var d = h('div', 'kp-m kp-mys-t' + (b === 2 ? ' is-done' : ''), '<span class="kp-mys-q">' + (b === 2 ? icon('check', 15) : '?') + '</span><span><span class="kp-micro">' + (b === 2 ? 'Mystery solved' : 'A new mystery') + '</span><b>' + esc(m.title) + '</b></span>');
+        d.setAttribute('data-do', 'pane'); d.setAttribute('data-v', 'notes');
+        popToast(d, 5200); pulse('notes');
+        if (b === 2) sfx('stamp');
+      });
+    }
+
+    // ---------------------------------------------------------- coins, hidden in the pictures
+    function coinAt(x, y, rx, ry) {
+      var b = purse(), SP = window.__KeepersSpots, room = S().p[pl].room; if (!b) return false;
+      var spots = SP ? (SP.get(SET, room) || [])[0] : null, first = room === ((story.start || {})[pl] || story.start), i = b.near(SET, room, x, y, rx, ry, spots, first);
+      if (i < 0 || !b.take(SET, room, i)) return false;
+      sfx('coin'); vibrate(20);
+      var told = b.seen('coin'), d = h('div', 'kp-m kp-coin-t', coinIc(26) + '<span><b>A wishing coin</b> ' + (told ? 'You have ' + b.coins() + '.' : 'It buys a hint in any puzzle. You have ' + b.coins() + '.') + '</span>');
+      b.seen('coin', true);
+      popToast(d, told ? 2200 : 5200);
+      return true;
+    }
+
+    // ---------------------------------------------------------- the evening (a story whose hours count)
+    function hourOf(m) { m = ((Math.floor(m) % 1440) + 1440) % 1440; var h12 = Math.floor(m / 60) % 12 || 12; return h12 + ':' + ('0' + m % 60).slice(-2); }
+    function eveningSheet() {
+      var body = h('div', 'kp-eve'), sig = '';
+      function draw() {
+        var v = game.evening(pl); if (!v) return;
+        var s2 = JSON.stringify(v); if (s2 === sig) return; sig = s2;
+        var span = v.to - v.from, pc = function (m) { return Math.max(0, Math.min(100, (m - v.from) / span * 100)).toFixed(1); }, hrs = '';
+        for (var q = Math.ceil(v.from / 60) * 60; q <= v.to; q += 60) hrs += '<i style="left:' + pc(q) + '%"><b>' + (Math.floor(q / 60) % 12 || 12) + '</b></i>';
+        body.innerHTML = '<div class="kp-eve-now">' + hourOf(v.now) + '</div><div class="kp-eve-line"><span class="kp-eve-run" style="width:' + pc(v.now) + '%"></span>' + hrs +
+          v.events.map(function (e2) { return '<u class="' + (e2.past ? 'is-past' : e2.on ? 'is-on' : '') + '" style="left:' + pc(e2.at) + '%"></u>'; }).join('') + '<s style="left:' + pc(v.now) + '%"></s></div>' +
+          (v.events.length ? '<div class="kp-eve-list">' + v.events.map(function (e2) {
+            var there = e2.room && story.rooms[e2.room], here = e2.room === S().p[pl].room;
+            return '<div class="kp-eve-e' + (e2.past ? ' is-past' : e2.on ? ' is-on' : '') + '"><b>' + hourOf(e2.at) + '</b><span>' + rich(e2.label) + (there ? '<small>' + esc(there.name) + '</small>' : '') + '</span>' +
+              (S().ended ? '' : (there && !here ? '<button type="button" class="kp-btn is-sm" data-go="' + esc(e2.room) + '">Go there</button>' : '') + (!e2.past && !e2.on ? '<button type="button" class="kp-btn is-sm" data-until="' + esc(e2.hour) + '">Wait</button>' : '')) + '</div>';
+          }).join('') + '</div>' : '<p class="kp-muted">Nothing noted yet.</p>');
+      }
+      draw();
+      body.addEventListener('click', function (ev) {
+        var b = ev.target.closest('button'); if (!b) return;
+        var g = b.getAttribute('data-go'), u = b.getAttribute('data-until');
+        closeSheet();
+        if (g) submit('go to ' + story.rooms[g].name.toLowerCase()); else if (u) submit('wait until ' + u);
+      });
+      openSheet({ title: 'The evening', body: body, live: draw });
     }
     function pzOut(m) {
       if (!st.pz) return;
@@ -4084,8 +4261,8 @@
     }
     function pzHints() {
       if (!st.pz) return;
-      var key = 'p:' + st.pz.pid;
-      var hs = game.msgsFor(pl).filter(function (m) { return m.k === 'hint' && m.key === key; });
+      var hs = pzHintMsgs(st.pz.pid);
+      st.pz.layer.paint();
       st.pz.hints.innerHTML = hs.map(function (m) { return '<div class="kp-hint"><span class="kp-micro">Hint ' + m.tier + ' of ' + m.of + '</span><div>' + rich(m.text) + '</div></div>'; }).join('');
     }
 
@@ -4380,7 +4557,8 @@
         kb.pref = prefs().keys; kb.tucked = true; syncKeys();
         ui.compass._sig = null; renderCompass();
       },
-      _game: game, _sess: sess, _submit: submit
+      unpick: function () { return !!stage && !!stage.clear(); },
+      _game: game, _sess: sess, _submit: submit, _stage: function () { return stage; }, _riddle: openRiddle
     };
   }
 

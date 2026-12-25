@@ -310,7 +310,9 @@
 .kpm .kpm-ans-word span { width: 30px; height: 38px; display: grid; place-items: center; border-radius: 7px; border: 1.5px solid var(--kpm-line-strong); background: var(--kpm-surface); font-size: 19px; font-weight: 700; text-transform: uppercase; color: var(--kpm-ink); }
 .kpm .kpm-ans-word span.is-next { border-color: var(--kpm-accent); }
 .kpm .kpm-ans-opts { display: grid; grid-template-columns: 1fr; gap: 8px; width: 100%; }
-.kpm .kpm-ans-opts.has-pics { grid-template-columns: 1fr 1fr; }
+.kpm .kpm-ans-opts.has-pics, .kpm .kpm-ans-opts.is-two { grid-template-columns: 1fr 1fr; }
+.kpm .is-two .kpm-ans-b { justify-content: center; text-align: center; }
+.kpm .is-two .kpm-ans-b:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .kpm .kpm-ans-b { min-height: 46px; padding: 8px 14px; text-align: left; justify-content: flex-start; white-space: normal; border-radius: 10px; }
 .kpm .has-pics .kpm-ans-b { justify-content: center; text-align: center; }
 .kpm .kpm-ans-o { display: flex; flex-direction: column; align-items: center; gap: 4px; }
@@ -360,6 +362,10 @@
 .kpm .kpm-fy-water::before { content: ""; position: absolute; inset: 0; opacity: .5; background: repeating-linear-gradient(180deg, transparent 0 15px, rgba(255, 255, 255, .5) 15px 16.5px); }
 .kpm .kpm-fy-boat { position: absolute; left: 50%; top: 4px; min-width: 132px; padding: 6px 12px 10px; transform: translate(-50%, 0); border-radius: 12px 12px 44px 44px; background: #8a6846; box-shadow: inset 0 0 0 3px #a9825a; transition: top .55s cubic-bezier(.4, 0, .2, 1); cursor: pointer; }
 .kpm .kpm-fy-boat.is-over { top: calc(100% - 96px); }
+.kpm .kpm-fy.is-lamp .kpm-fy-water::after { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 176px; transform: translateX(-50%); border: solid #4d3a28; border-width: 0 5px; background: repeating-linear-gradient(180deg, #8a6846 0 11px, #5f4630 11px 12.5px); }
+.kpm .kpm-fy.is-lamp .kpm-fy-boat { z-index: 1; background: radial-gradient(closest-side, rgba(255, 222, 140, .92), rgba(255, 205, 105, .5) 62%, rgba(255, 200, 90, 0)); box-shadow: none; border-radius: 50%; }
+.kpm .kpm-fy.is-lamp .kpm-fy-seat { border-color: rgba(74, 53, 18, .5); }
+.kpm .kpm-fy.is-lamp .kpm-fy-boat .kpm-fy-p { color: #2b2213; }
 .kpm .kpm-fy-boat .kpm-fy-row { flex-wrap: nowrap; min-height: 76px; align-items: center; }
 .kpm .kpm-fy-seat { width: 46px; height: 46px; border-radius: 50%; border: 2px dashed rgba(255, 255, 255, .42); }
 .kpm .kpm-fy-p { -webkit-appearance: none; appearance: none; position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 60px; padding: 4px; border: 0; border-radius: 10px; background: transparent; color: var(--kpm-ink); font: inherit; font-size: 12px; font-weight: 500; line-height: 1.2; cursor: pointer; }

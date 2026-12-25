@@ -83,6 +83,7 @@
   //   say(cmd), go(dir), talk(npc), mate() (the partner was tapped), mateFace(size), all() (the list of everything here),
   //   more(id) (its own sheet), hint(), notes(), bag() → [ids],
   //   ask(kind, id) → a riddle they have for you, or null, asked(riddle), coin(x, y, r) → true when one is there, clock() → { label, title } or null, clockTap() }
+  var COIN = '<svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#d9a441" stroke="#8a5f17" stroke-width="1.4"/><circle cx="12" cy="12" r="7" fill="none" stroke="#f3d58a" stroke-width="1.2"/><path d="M12 7.4l1.5 3 3.3.5-2.4 2.3.6 3.3-3-1.6-3 1.6.6-3.3-2.4-2.3 3.3-.5z" fill="#f7e3ac"/></svg>';
   function mount(host, env) {
     var esc = env.esc, S = env.story, I = env.I, Sc = env.Scene, reduced = root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)');
     var st = { size: env.pref('stage') || 'normal', focus: null, aim: null, pan: 0.55, room: null, sig: {}, exits: [], drawn: false, pic: null, flashT: 0, dead: false, h: -1, talk: null };
@@ -409,15 +410,18 @@
       });
     }
     // an empty spot: a ring where you touched, and perhaps something small that somebody hid there
-    function poke(ev) {
-      if (!st.box || !st.h) return;
+    // a touch of the picture itself: a ring where it was; a coin, when there was one (env.coin). Things
+    // and people can have a coin on them, too: that one is found, and they are looked at all the same
+    function poke(ev, found) {
+      if (!st.box || !st.h || (found && !ev.detail)) return;
       var r = view.getBoundingClientRect(), px = ev.clientX - r.left, py = ev.clientY - r.top, b = st.box;
-      var x = (px - b.x) / b.w * 100, y = (py - b.y) / b.h * 100, ring = document.createElement('i');
-      ring.className = 'kp-sv-ring'; ring.style.left = px + 'px'; ring.style.top = py + 'px';
-      view.appendChild(ring); setTimeout(function () { ring.remove(); }, 600);
-      if (env.coin && x >= 0 && x <= 100 && y >= 0 && y <= 100 && env.coin(x, y, 24 / b.w * 100, 24 / b.h * 100)) {
-        ring.className = 'kp-sv-coin'; ring.innerHTML = '<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#d9a441" stroke="#8a5f17" stroke-width="1.4"/><circle cx="12" cy="12" r="7" fill="none" stroke="#f3d58a" stroke-width="1.2"/><path d="M12 7.4l1.5 3 3.3.5-2.4 2.3.6 3.3-3-1.6-3 1.6.6-3.3-2.4-2.3 3.3-.5z" fill="#f7e3ac"/></svg>';
-      }
+      var x = (px - b.x) / b.w * 100, y = (py - b.y) / b.h * 100;
+      var coin = !!env.coin && x >= 0 && x <= 100 && y >= 0 && y <= 100 && env.coin(x, y, 24 / b.w * 100, 24 / b.h * 100);
+      if (found && !coin) return;
+      var ring = document.createElement('i');
+      ring.className = coin ? 'kp-sv-coin' : 'kp-sv-ring'; ring.style.left = px + 'px'; ring.style.top = py + 'px';
+      if (coin) ring.innerHTML = COIN;
+      view.appendChild(ring); setTimeout(function () { ring.remove(); }, coin ? 1100 : 600);
     }
     view.addEventListener('click', function (ev) {
       if (st.panned) { st.panned = false; return; }
@@ -428,7 +432,7 @@
       if ((b = t.closest('[data-dir]'))) { st.focus = st.aim = null; env.go(b.getAttribute('data-dir')); return; }
       if ((b = t.closest('[data-npc]'))) { person(b.getAttribute('data-npc')); return; }
       if ((b = t.closest('[data-mate]'))) { env.mate(); return; }
-      if ((b = t.closest('[data-th]'))) { host.classList.remove('is-flash'); thing(b.getAttribute('data-th')); return; }
+      if ((b = t.closest('[data-th]'))) { host.classList.remove('is-flash'); if (b.closest('.kp-sv-g') || !b.closest('.kp-sv-row')) poke(ev, true); thing(b.getAttribute('data-th')); return; }
       if (host.classList.contains('is-flash')) { host.classList.remove('is-flash'); return; }
       poke(ev);
     });
@@ -489,7 +493,7 @@
       render: render, focus: focus, aim: aim, clear: clear, layout: layout, flash: flash, shown: shown,
       focused: function () { return st.focus; },
       size: function (z) { if (z) { st.size = z; st.sig = {}; render(); } return st.size; },
-      tap: thing, person: person, crop: crop,
+      tap: thing, person: person, crop: crop, box: function () { return st.box; },
       did: function (ev) { var id = st.focus; st.aim = null; if (id && !((ev.o && ev.o.id === id) || (ev.o2 && ev.o2.id === id))) st.focus = null; st.sig.hots = st.sig.row = null; },
       redraw: function () { st.sig = {}; render(); },
       destroy: function () { st.dead = true; clearTimeout(st.flashT); if (ro) ro.disconnect(); root.removeEventListener('resize', layout); }
