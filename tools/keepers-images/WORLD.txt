@@ -1,5 +1,5 @@
 THE KEEPERS OF FORGOTTEN THINGS — THE OPEN WORLD’S THINGS
-742 images: 715 things, 27 pictures (practice 57, ambry 129, linden 122, aurelia 95, vigil 62, deadair 90, beacon 65, numbers 98, likeness 24)
+746 images: 719 things, 27 pictures (practice 57, ambry 129, linden 122, aurelia 95, vigil 62, deadair 90, beacon 65, numbers 98, likeness 28)
 
 Style for all of them: a hand-painted storybook illustration, ink line and soft watercolor or gouache, muted period colors,
 gentle light from one side; grounded and a little melancholy, never cartoonish or glossy. No words or lettering in a
@@ -759,14 +759,18 @@ likeness/things/w_cloakroom_coat.png — gray wool coat: A gray wool coat, well 
 likeness/things/w_cloakroom_gloves.png — gray kid gloves: Gray kid gloves, soft as a mouse’s ear, a little worn at the fingertips, buttoned at the wrist with a single pearl button.
 likeness/things/w_cloakroom_hooks.png — spare ticket stubs: A roll of numbered cloakroom tickets on the counter, starting at 48. Somebody tore off 47 already.
 likeness/things/w_cloakroom_stand.png — umbrella stand: A brass umbrella stand by the door, shaped like an elephant’s foot, which somebody once thought was funny.
+likeness/things/w_cloakroom_thread.png — gray thread: A single strand of gray wool, caught on the hook of Peg 47.
 likeness/things/w_cloakroom_umbrella.png — black umbrella: A gentleman’s black umbrella with a silver knob, left in the stand by the door. The knob is engraved A. C.
 likeness/things/w_gallery_marble.png — glass marble: A glass marble with a twist of blue in it.
 likeness/things/w_motion_notebook.png — Pim’s notebook: Pim’s notebook: drawings of machines, page after page, done with a hard pencil and a lot of erasing. The Velocipede. The Butler. The omnibus.
-likeness/things/w_office_cigars.png — cigar box: A cedar box of fat Havana cigars, each in its own paper band. They smell of money being burned.
+likeness/things/w_office_cigar.png — Havana cigars: Fat Havana cigars, a dozen of them, each in a paper band printed with a little gold crown.
+likeness/things/w_office_cigars.png — cigar box: A cedar cigar box, full of fat Havana cigars, each in its own paper band. They smell of money being burned.
 likeness/things/w_office_decanter.png — brandy decanter: A cut-glass decanter of brandy, a third full.
 likeness/things/w_office_inkstand.png — silver inkstand: A silver inkstand with two wells, one black, one red. The red is nearly dry; the black is full and fresh.
 likeness/things/w_office_pen.png — gold pen: A gold fountain pen. The nib has been worked hard lately.
 likeness/things/w_tea_buns.png — currant buns: A plate of currant buns under a glass cover, for the night people.
 likeness/things/w_tea_sugar.png — sugar bowl: A sugar bowl with tongs. Two lumps are already missing: yours.
 likeness/things/w_tea_teapot.png — brown teapot: A big brown teapot, the kind that has seen everything and stewed through all of it.
+likeness/things/w_vestibule_cape.png — watchman’s cape: Tolley’s navy watchman’s cape: heavy wool, brass buttons, damp at the hem. It smells of rain and dog.
+likeness/things/w_vestibule_silkhat.png — silk hat: Sir Ambrose’s silk hat, tall and glossy as a beetle’s back. Inside the crown, in gold: A. C. It smells of bay rum.
 likeness/things/w_wonders_cards.png — blank punch cards: A stack of blank punch cards beside the Thinking Engine, the color of weak tea.

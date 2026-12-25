@@ -1,5 +1,5 @@
 THE KEEPERS OF FORGOTTEN THINGS — WHAT THE ROOMS HOLD
-1254 images still to paint (practice 0, ambry 249, linden 255, aurelia 252, vigil 97, deadair 96, beacon 123, numbers 127, likeness 55); 63 more listed below them are painted already
+1162 images still to paint (practice 0, ambry 205, linden 254, aurelia 252, vigil 97, deadair 96, beacon 109, numbers 127, likeness 22); 155 more listed below them are painted already
 
 Style for all of them: a hand-painted storybook illustration, ink line and soft watercolor or gouache, muted period colors, gentle light from one side; grounded and a little melancholy, never cartoonish or glossy. No words or lettering unless its line asks for them, no border, no signature.
 Every story keeps its own era and palette (under its heading).
@@ -52,34 +52,9 @@ practice/things/cupboard_shut.png — little door: Only the corner of a little d
 practice/things/cupboard.png — cold cupboard: A little door in the wall, with a brass lock: three number wheels.
 
 == The Keepers of Forgotten Things — a storybook village that is on no map, early 1900s; misty, mossy stone, warm windows
-ambry/things/w_old_road_old_road.png — old road (place): Tar gave up on this road a long time ago, and gravel took over. Grass grows down the middle in a neat stripe, like a parting.
-ambry/things/w_old_road_bracken.png — bracken (place): Dead bracken along the verge, rust-red and folded down for the winter.
-ambry/things/milestone_rings.png — milestone: Four stone rings around the top of the milestone, each carved with the same six signs: a crescent moon, a star, a sun, a clover, a heart and a flower. They turn with a grinding sound. A line on the face marks where the signs are read.
-ambry/things/w_milestone_lichen.png — lichen (place): Gray-green lichen crusts the back of the milestone, the side nobody reads. On the front, where the rings turn, there’s none at all.
-ambry/things/w_milestone_reading_line.png — reading line: A single straight line cut into the milestone’s face, from the top ring to the bottom. Whatever sign sits on it is the one being read.
-ambry/things/w_milestone_carved_signs.png — carved signs: Six small signs, cut the same on every ring: a crescent moon, a star, a sun, a clover, a heart and a flower. Fingers have worn them smooth.
-ambry/things/w_milestone_ditch.png — ditch (place): A ditch along the roadside, with an inch of black water in the bottom and a lot of opinions about your shoes.
-ambry/things/w_milestone_tussock.png — tussock (place): A tussock of rough grass at the foot of the milestone, grown up against it like a cat against a leg.
-ambry/things/w_birch_wood_lightning_scar.png — lightning scar: A long black seam down the split birch where the lightning went in. The tree grew round it and carried on, the way birches do.
-ambry/things/w_birch_wood_toadstools.png — toadstools (place): Red toadstools with white spots, exactly as in every picture book, which seems a little too much.
-ambry/things/ferry_bell.png — ferry bell: A small brass bell on a post, with a frayed pull.
-ambry/things/ferry.png — ferry: A flat ferry, on the far side, tied to a rope across the river. No ferryman.
-ambry/things/w_ferry_landing_water_butt.png — water butt: An oak rain barrel under the eaves of nothing in particular, with a brass tap low down. It is full to the brim with fog-colored water.
-ambry/things/w_ferry_landing_landing.png — wooden landing (place): Gray planks on tarred piles, jutting out into the river. Some boards are new, some are older than the rest put together.
-ambry/things/w_ferry_landing_bell_post.png — bell post: A stout oak post at the end of the landing, polished at shoulder height by people waiting. The little brass bell hangs from a bracket at the top.
-ambry/things/w_ferry_landing_mooring_ring.png — mooring ring: An iron ring bolted to the landing for a boat to tie up to. It’s rusted to the color of a fox. Nothing has been tied to it for years.
-ambry/things/stones.png — stepping stones: Twelve stepping stones, each carved: a glove, a key, a coin, a bell, a fish, a leaf, a crown, a cup, a hat, a balloon, a button, a bottle.
-ambry/things/w_reed_path_carvings.png — little carvings: Each stepping stone has its own little carving, cut by a careful hand and worn soft by feet and water.
-ambry/things/w_reed_path_reeds.png — reeds (place): Tall reeds, higher than your head, brown at the tips and whispering. The path is the only gap in them.
-ambry/things/w_reed_path_bank.png — muddy bank (place): The bank where the ferry left you: churned mud, and a few footprints that are almost certainly your own.
 ambry/things/w_reed_path_heron.png — heron (animal): A gray heron, standing on one leg in the shallows at the edge of the fog and pretending very hard to be a stick.
-ambry/things/west_stone.png — west stone: The west stone is warm, like something alive. The hollow at hand height is worn smooth as soap.
-ambry/things/east_stone.png — east stone: The east stone is warm, like something alive. The hollow at hand height is worn smooth as soap.
 ambry/things/w_gate_hinges.png — hinges: Two great iron hinges, black and greased. No handle on the gate, no lock — only these, which somebody has kept in perfect order.
 ambry/things/w_gate_moss.png — moss (place): Moss grows in the shade where the two stones lean toward each other, everywhere except the two hollows, which are bare and smooth.
-ambry/things/w_gate_turf.png — trodden turf: The turf before the gate is worn into two paths that meet here: one from the birches, one from the reeds.
-ambry/things/w_gate_lane_lane_lamps.png — lane lamps: One lamp at the gate end of the lane, one at the square end, both oil, both trimmed by somebody who cares.
-ambry/things/w_gate_lane_thimble_sign.png — thimble sign: A tin sign cut in the shape of a thimble, painted silver, with a little dent in the top where a finger would go.
 ambry/things/w_gate_lane_lit_windows.png — lit windows (place): Small windows with yellow light behind them, and here and there a curtain twitching back into place.
 ambry/things/w_gate_lane_tabby.png — tabby cat (animal): A fat tabby cat on a windowsill, watching the lane with the air of an official who has seen all the papers and is not impressed.
 ambry/things/well.png — wishing well: An old stone well with a little roof and a winch. A crank turns the winch on one side; the bucket comes up on the other, where someone has to catch it before it swings back down. Coins glint far below. A brass plate: WISHES KEPT HERE. ASK CLEMENTINE.
@@ -112,26 +87,7 @@ ambry/things/w_guest_rooms_water_jug.png — jug of water: A plain white jug of 
 ambry/things/w_guest_rooms_washstand.png — washstand: A pine washstand with a white basin and a cake of soap that smells of lavender.
 ambry/things/w_guest_rooms_round_window.png — round window (place): A round window under the eaves.
 ambry/things/w_guest_rooms_eaves.png — eaves (place): The ceiling slopes down to meet the wall on the square side, so that you learn quite quickly where not to stand up.
-ambry/things/w_two_door_glove_knocker.png — glove knocker: An iron knocker on the left door, shaped like a glove, fingers together, as if about to knock by itself.
-ambry/things/w_two_door_earring_knocker.png — earring knocker: A brass knocker on the right door, shaped like a long drop earring.
-ambry/things/w_two_door_ida_sign.png — Ida’s sign: A painted sign on the left door, gray letters on white.
-ambry/things/w_two_door_margit_sign.png — Margit’s sign: A painted sign on the right door, exactly the same as the other but for what it says.
-ambry/things/w_two_door_doorsteps.png — doorsteps: Two stone doorsteps, side by side, each scrubbed white and each scrubbed on a different day.
-ambry/things/w_two_door_boot_scraper.png — boot scraper: One iron boot scraper set in the cobbles exactly in the middle, so that both sisters must share it, and so that neither does.
-ambry/things/glove_wall.png — glove wall: Hundreds of single gloves pinned in rows.
-ambry/things/glove_ledger.png — glove ledger: While Ida is busy, you turn the ledger toward you. Every glove for years: “arrived at first light… first light… first light.” Except the newest entry, from last night, in a less steady hand: “Left glove, gray wool, woman’s. Torn at forefinger.
-ambry/things/coat_stand_g.png — coat stand: A long gray wool coat with a deep hood, Ida’s.
-ambry/things/cord_glove.png — cord: A cord with a wooden bead hangs from the hatch.
-ambry/things/w_glove_shop_pot_stove.png — pot-bellied stove: A little pot-bellied stove in the corner, warm, with a pair of damp gloves set to dry on the rail around it: a child’s yellow knitted pair.
-ambry/things/w_glove_shop_shop_bell.png — shop bell: A small brass bell on a curl of spring over the door.
-ambry/things/w_glove_shop_glove_pins.png — glove pins: Long steel pins with round black heads, one through the cuff of every glove on the wall.
-ambry/things/w_glove_shop_customer_chair.png — customer’s chair: A worn armchair for anyone who comes looking for a glove, and has to sit down when they find it.
-ambry/things/w_glove_shop_folding_ladder.png — folding ladder: A folding ladder, pulled up and stowed in the hatch overhead.
-ambry/things/earring_boards.png — earring boards: Single earrings on velvet: pearls, hoops, a silver moon, a jet bead, a clip-on daisy. Each one is labeled with the day it arrived. Every one, also, at first light.
-ambry/things/coat_stand_e.png — coat stand: A navy coat, dry, buttoned all the way up on its hanger as if it were cold.
 ambry/things/cord_earring.png — cord: A cord with a wooden bead hangs from the hatch — the mirror of the one in the glove shop.
-ambry/things/w_earring_shop_counter.png — counter: The counter, the twin of the one through the wall, except that this one has nothing on it but a square of black velvet and a pair of tweezers, laid exactly parallel.
-ambry/things/w_earring_shop_shop_mirror.png — counter mirror: A mirror on a stand at the end of the counter, for trying on an earring that has no partner.
 ambry/things/w_earring_shop_hanger.png — wooden hanger: A wooden hanger on the coat stand, holding the navy coat as straight as a soldier.
 ambry/things/w_earring_shop_folding_ladder_e.png — folding ladder: A folding ladder stowed up in the hatch. Only its feet show.
 ambry/things/trunk.png — old trunk: A battered trunk under the ridge beam, the only clean thing in the attic.
@@ -293,7 +249,7 @@ ambry/things/beds.png — beds: Narrow beds with patchwork quilts. Each patch lo
 ambry/things/ansel_bench.png — Ansel: Ansel lies on a bench among his books under a quilt, peaceful as a reader who has fallen asleep at a good part.
 ambry/things/weir_bars.png — weir bars: Down among the iron bars, a green bottle is jammed sideways. The river hammers over it.
 ambry/things/clamped_bottle.png — bottle in the clamp: The green bottle in the clamp, its cork sealed with wax. Two hands, says Silas’s rule.
-ambry/things/demo_bottle.png — Silas’s practice bottle: Silas has a fresh bottle in the clamp, one that came down this morning. “Two hands on the cork,” he says. “Neither of them the sender’s.”
+ambry/things/demo_bottle.png — Silas’s practice bottle: Silas has a fresh bottle in the clamp, one that came down this morning. {@silas}“Two hands on the cork,” he says. {@silas}“Neither of them the sender’s.”
 ambry/things/ansel_body.png — Ansel: Ansel lies at the foot of the stairs, curled a little, as if he had sat down to rest. Someone has laid a coat over him. His face is peaceful. His own coat is buttoned crookedly. His right hand is closed loosely around nothing.
 ambry/things/scrap_snag.png — scrap of wool: A scrap of gray wool caught on a splinter on the outside of the rail, out over the drop.
 ambry/things/arrivals_book.png — Book of Arrivals: The Book of Arrivals: every person who ever came through the Gate of Two Stones, in a dozen hands over three hundred years. “Jonas — came with a lamp still lit. Odile — came with a map that did not show where she had been. Would not say where from.
@@ -302,7 +258,51 @@ ambry/things/east_post.png — east post: One of the two posts that hold up the 
 ambry/things/west_post.png — west post: The other hat-line post, leaning dangerously.
 ambry/things/hat_line.png — hat line: Hats of every kind, pegged by their brims, flapping. That sunhat from a ferry in 1950. That one — that one I don’t talk about.”
 -- painted already:
+ambry/things/w_old_road_old_road.png — old road (place): Tar gave up on this road a long time ago, and gravel took over. Grass grows down the middle in a neat stripe, like a parting.
+ambry/things/w_old_road_bracken.png — bracken (place): Dead bracken along the verge, rust-red and folded down for the winter.
+ambry/things/milestone_rings.png — milestone: Four stone rings around the top of the milestone, each carved with the same six signs: a crescent moon, a star, a sun, a clover, a heart and a flower. They turn with a grinding sound. A line on the face marks where the signs are read.
+ambry/things/w_milestone_lichen.png — lichen (place): Gray-green lichen crusts the back of the milestone, the side nobody reads. On the front, where the rings turn, there’s none at all.
+ambry/things/w_milestone_reading_line.png — reading line: A single straight line cut into the milestone’s face, from the top ring to the bottom. Whatever sign sits on it is the one being read.
+ambry/things/w_milestone_carved_signs.png — carved signs: Six small signs, cut the same on every ring: a crescent moon, a star, a sun, a clover, a heart and a flower. Fingers have worn them smooth.
+ambry/things/w_milestone_ditch.png — ditch (place): A ditch along the roadside, with an inch of black water in the bottom and a lot of opinions about your shoes.
+ambry/things/w_milestone_tussock.png — tussock (place): A tussock of rough grass at the foot of the milestone, grown up against it like a cat against a leg.
+ambry/things/w_birch_wood_lightning_scar.png — lightning scar: A long black seam down the split birch where the lightning went in. The tree grew round it and carried on, the way birches do.
+ambry/things/w_birch_wood_toadstools.png — toadstools (place): Red toadstools with white spots, exactly as in every picture book, which seems a little too much.
+ambry/things/ferry_bell.png — ferry bell: A small brass bell on a post, with a frayed pull.
+ambry/things/ferry.png — ferry: A flat ferry, on the far side, tied to a rope across the river. No ferryman.
+ambry/things/w_ferry_landing_water_butt.png — water butt: An oak rain barrel under the eaves of nothing in particular, with a brass tap low down. It is full to the brim with fog-colored water.
+ambry/things/w_ferry_landing_landing.png — wooden landing (place): Gray planks on tarred piles, jutting out into the river. Some boards are new, some are older than the rest put together.
+ambry/things/w_ferry_landing_bell_post.png — bell post: A stout oak post at the end of the landing, polished at shoulder height by people waiting. The little brass bell hangs from a bracket at the top.
+ambry/things/w_ferry_landing_mooring_ring.png — mooring ring: An iron ring bolted to the landing for a boat to tie up to. It’s rusted to the color of a fox. Nothing has been tied to it for years.
+ambry/things/stones.png — stepping stones: Twelve stepping stones, each carved: a glove, a key, a coin, a bell, a fish, a leaf, a crown, a cup, a hat, a balloon, a button, a bottle.
+ambry/things/w_reed_path_carvings.png — little carvings: Each stepping stone has its own little carving, cut by a careful hand and worn soft by feet and water.
+ambry/things/w_reed_path_reeds.png — reeds (place): Tall reeds, higher than your head, brown at the tips and whispering. The path is the only gap in them.
+ambry/things/w_reed_path_bank.png — muddy bank (place): The bank where the ferry left you: churned mud, and a few footprints that are almost certainly your own.
+ambry/things/west_stone.png — west stone: The west stone is warm, like something alive. The hollow at hand height is worn smooth as soap.
+ambry/things/east_stone.png — east stone: The east stone is warm, like something alive. The hollow at hand height is worn smooth as soap.
+ambry/things/w_gate_turf.png — trodden turf: The turf before the gate is worn into two paths that meet here: one from the birches, one from the reeds.
+ambry/things/w_gate_lane_lane_lamps.png — lane lamps: One lamp at the gate end of the lane, one at the square end, both oil, both trimmed by somebody who cares.
+ambry/things/w_gate_lane_thimble_sign.png — thimble sign: A tin sign cut in the shape of a thimble, painted silver, with a little dent in the top where a finger would go.
 ambry/things/w_town_hall_knot_ceiling.png — painted knots: The whole ceiling is knots in gold leaf: reef knots, bowlines, true-lovers’ knots, a hangman’s knot painted very small in a corner, and one in the middle that you can’t follow with your eye however hard you try.
+ambry/things/w_two_door_glove_knocker.png — glove knocker: An iron knocker on the left door, shaped like a glove, fingers together, as if about to knock by itself.
+ambry/things/w_two_door_earring_knocker.png — earring knocker: A brass knocker on the right door, shaped like a long drop earring.
+ambry/things/w_two_door_ida_sign.png — Ida’s sign: A painted sign on the left door, gray letters on white.
+ambry/things/w_two_door_margit_sign.png — Margit’s sign: A painted sign on the right door, exactly the same as the other but for what it says.
+ambry/things/w_two_door_doorsteps.png — doorsteps: Two stone doorsteps, side by side, each scrubbed white and each scrubbed on a different day.
+ambry/things/w_two_door_boot_scraper.png — boot scraper: One iron boot scraper set in the cobbles exactly in the middle, so that both sisters must share it, and so that neither does.
+ambry/things/glove_wall.png — glove wall: Hundreds of single gloves pinned in rows.
+ambry/things/glove_ledger.png — glove ledger: While Ida is busy, you turn the ledger toward you. Every glove for years: “arrived at first light… first light… first light.” Except the newest entry, from last night, in a less steady hand: “Left glove, gray wool, woman’s. Torn at forefinger.
+ambry/things/coat_stand_g.png — coat stand: A long gray wool coat with a deep hood, Ida’s.
+ambry/things/cord_glove.png — cord: A cord with a wooden bead hangs from the hatch.
+ambry/things/w_glove_shop_pot_stove.png — pot-bellied stove: A little pot-bellied stove in the corner, warm, with a pair of damp gloves set to dry on the rail around it: a child’s yellow knitted pair.
+ambry/things/w_glove_shop_shop_bell.png — shop bell: A small brass bell on a curl of spring over the door.
+ambry/things/w_glove_shop_glove_pins.png — glove pins: Long steel pins with round black heads, one through the cuff of every glove on the wall.
+ambry/things/w_glove_shop_customer_chair.png — customer’s chair: A worn armchair for anyone who comes looking for a glove, and has to sit down when they find it.
+ambry/things/w_glove_shop_folding_ladder.png — folding ladder: A folding ladder, pulled up and stowed in the hatch overhead.
+ambry/things/earring_boards.png — earring boards: Single earrings on velvet: pearls, hoops, a silver moon, a jet bead, a clip-on daisy. Each one is labeled with the day it arrived. Every one, also, at first light.
+ambry/things/coat_stand_e.png — coat stand: A navy coat, dry, buttoned all the way up on its hanger as if it were cold.
+ambry/things/w_earring_shop_counter.png — counter: The counter, the twin of the one through the wall, except that this one has nothing on it but a square of black velvet and a pair of tweezers, laid exactly parallel.
+ambry/things/w_earring_shop_shop_mirror.png — counter mirror: A mirror on a stand at the end of the counter, for trying on an earring that has no partner.
 ambry/things/w_map_room_tower_sketch.png — pencil sketch: A pencil sketch of the clock tower pinned to the wall, drawn from three sides and finished on none of them.
 ambry/things/w_parlor_county_map.png — framed county map: An old county map in a frame, foxed with age: moors, a river, a market town. Where the river bends there is only blank paper, as on every map in Ambry.
 ambry/things/w_keeping_house_frieze.png — painted frieze: A painted frieze runs round the top of the wall in old faded inks: a gate of two stones, steps going down to a river, a bird, a map unrolling, a book with its pages lifting. A town telling itself where it came from.
@@ -546,7 +546,6 @@ linden/things/w_mill_island_ruined_mill.png — ruined mill: The stump of the ol
 linden/things/w_mill_island_willow.png — pollard willow (place): A pollard willow at the island’s point, its head a fist of whips, the only tree in the middle of the river. Children used to swim out to it in summer, from both banks.
 linden/things/spyglass.png — brass telescope: You swing the old telescope west: the Aurora’s whole river face, close enough to read the gilt sign — the five tall salon windows dark on the ground floor, room nine’s corner window above them. Then east: the customs house, every window dark but one.
 linden/things/w_boathouse_boats.png — upturned boats: Rowing boats upturned on trestles, their bottoms tarred black and their names painted on the bows in letters you have to crouch to read.
-linden/things/w_boathouse_boat_names.png — boat names: The names on the bows, flaking.
 linden/things/w_boathouse_oars.png — oars: A rack of oars against the wall, their blades split and their leathers stiff as boot soles.
 linden/things/w_boathouse_nets.png — nets: Fishing nets hung from the rafters, stiff with frost, so that they hold their shapes like gray lace.
 linden/things/w_boathouse_gap_in_planks.png — gap in the planks: A gap where two planks have rotted out of the river wall, just at eye height, so that the river and the far bank show through it like a picture in a frame.
@@ -566,6 +565,7 @@ linden/things/ice_edge.png — ice (place): White, ribbed, groaning now and then
 -- painted already:
 linden/things/husband_photo.png — framed photograph: A kind-faced older man in a wing collar, smiling as if someone just off the edge of the picture had said something gentle. Dorota’s husband. The frame is polished; the glass has no dust on it at all.
 linden/things/w_top_floor_sea_poster.png — poster of a blue sea (place): A poster of a sea so blue it makes your eyes ache, a white boat, a woman in a hat looking at it. In Velde in January it reads like a rumor.
+linden/things/w_boathouse_boat_names.png — boat names: The names on the bows, flaking.
 
 == Eleven Carriages to Morning — a 1930s night sleeper train in the mountains; brass, lacquered wood, steam, night blue
 aurelia/things/w_corvane_front_iron_steps.png — iron steps: Three iron steps up into the cab, worn bright in the middle by forty-one years of boots.
@@ -1102,21 +1102,7 @@ beacon/things/w_wireless_aerial_lead_in.png — aerial lead-in: Where the aerial
 beacon/things/w_wireless_valves.png — valves: A row of glass valves behind the grille at the back of the set, glowing orange like a row of little stoves, warm enough to dry your gloves on.
 beacon/things/w_wireless_cupboard.png — cupboard: A shallow cupboard in the wall, painted Board green, with a wooden button for a catch.
 beacon/things/w_wireless_accumulators.png — accumulators: Two glass accumulators under the table, full of acid and lead plates, that the engines charge and the set drinks. A notice on them says DO NOT TIP, and means it.
-beacon/things/engine.png — fog engine: Two squat green oil engines with flywheels as tall as your chest. The starting handle is on the near one, and on its head a little brass decompression lever.
-beacon/things/declever.png — decompression lever: A small brass lever on the engine head. It holds the valves open so the engine can be swung over by hand, and drops shut when she fires.
-beacon/things/airvalve.png — air valve: A brass wheel valve on the air main, with a stamped label: CRAB. It sends air from the receivers along a pipe to the stores winch at the gully head.
-beacon/things/receivers.png — air receivers: Two tall riveted air tanks, gauges on their shoulders.
-beacon/things/toolbox.png — toolbox: Merryn’s toolbox, open on the bench: spanners in order of size, wire, tape, a tin of grease, and a space where the pliers live.
-beacon/things/w_engine_compressors.png — compressors: Two squat compressors beside the engines, driven off their flywheels by broad leather belts, that pump the air the fog signal blows.
-beacon/things/w_engine_gauges.png — pressure gauges: Round brass gauges on the receivers’ shoulders, their needles lying on the pin at nothing.
-beacon/things/w_engine_spares_chest.png — spares chest: An iron-bound oak chest under the bench, stenciled SPARES — FOG ENGINES, for gaskets and nuts and the hundred small things two oil engines eat.
-beacon/things/w_engine_air_main.png — air main: The iron air main out of the receivers, running along the wall and out through it: one branch to the fog signal on the roof, one to the stores crab at the gully head.
-beacon/things/w_engine_east_wall.png — east wall: The east wall of the engine room is the foot of the tower itself: six feet of granite, with the little iron hatch let into it low down.
-beacon/things/w_engine_air_intake.png — air intake: An iron grille high in the wall where the engines take their air. The wind has found it and plays it like a bottle.
-beacon/things/tanks.png — oil tanks: Riveted tanks of paraffin for the lamp: enough for a month, if nobody spills any.
 beacon/things/hooks.png — hooks: Iron hooks by the door, for the station’s hand gear: a hurricane lamp and a safety line.
-beacon/things/w_stair_worn_step.png — forty-first step: Somewhere up in the dark is the forty-first step, the one Merryn came down on: worn hollow in the middle like all the rest, and no worse. It was the stair’s turn, she says.
-beacon/things/w_stair_fire_bucket.png — fire bucket: A round-bottomed red bucket full of sand, hung on its own hook by the oil tanks, with FIRE painted on it in case anybody wondered.
 beacon/things/w_stair_drip_tray.png — drip tray: A long tin tray under the taps of the oil tanks to catch the drips, with a skin of paraffin on it that shivers when the door opens.
 beacon/things/w_stair_doormat.png — doormat: A coir doormat worn through in the middle, inside the tower door. The Board supplies one a year and it lasts about a month.
 beacon/things/w_stair_stair_passage.png — passage: The narrow passage running west from the stair foot to the wireless room, whitewashed and cold, with a hook halfway along for a coat that is never there.
@@ -1162,6 +1148,21 @@ beacon/things/shedboat.png — launch: The Gannet, chocked up on the slip out of
 beacon/things/hatch.png — weight-pit hatch: A little iron hatch low in the wall, opening on the bottom of the weight tube that runs down the middle of the tower. Inside, in the dark, the clockwork’s great iron weight hangs on its wire. Anything dropped down the tube would end up in here.
 beacon/things/stairs.png — stair (place): The iron stair corkscrews up the inside of the tower: a hundred and twelve steps from the yard door to the lamp room. Merryn slipped on the forty-first on Thursday.
 beacon/things/aerial.png — aerial lead: The wireless aerial: a copper wire running from a porcelain insulator on this bracket away down through the dark to the service block. The lead has snapped right at the bracket and is whipping about in the wind.
+-- painted already:
+beacon/things/engine.png — fog engine: Two squat green oil engines with flywheels as tall as your chest. The starting handle is on the near one, and on its head a little brass decompression lever.
+beacon/things/declever.png — decompression lever: A small brass lever on the engine head. It holds the valves open so the engine can be swung over by hand, and drops shut when she fires.
+beacon/things/airvalve.png — air valve: A brass wheel valve on the air main, with a stamped label: CRAB. It sends air from the receivers along a pipe to the stores winch at the gully head.
+beacon/things/receivers.png — air receivers: Two tall riveted air tanks, gauges on their shoulders.
+beacon/things/toolbox.png — toolbox: Merryn’s toolbox, open on the bench: spanners in order of size, wire, tape, a tin of grease, and a space where the pliers live.
+beacon/things/w_engine_compressors.png — compressors: Two squat compressors beside the engines, driven off their flywheels by broad leather belts, that pump the air the fog signal blows.
+beacon/things/w_engine_gauges.png — pressure gauges: Round brass gauges on the receivers’ shoulders, their needles lying on the pin at nothing.
+beacon/things/w_engine_spares_chest.png — spares chest: An iron-bound oak chest under the bench, stenciled SPARES — FOG ENGINES, for gaskets and nuts and the hundred small things two oil engines eat.
+beacon/things/w_engine_air_main.png — air main: The iron air main out of the receivers, running along the wall and out through it: one branch to the fog signal on the roof, one to the stores crab at the gully head.
+beacon/things/w_engine_east_wall.png — east wall: The east wall of the engine room is the foot of the tower itself: six feet of granite, with the little iron hatch let into it low down.
+beacon/things/w_engine_air_intake.png — air intake: An iron grille high in the wall where the engines take their air. The wind has found it and plays it like a bottle.
+beacon/things/tanks.png — oil tanks: Riveted tanks of paraffin for the lamp: enough for a month, if nobody spills any.
+beacon/things/w_stair_worn_step.png — forty-first step: Somewhere up in the dark is the forty-first step, the one Merryn came down on: worn hollow in the middle like all the rest, and no worse. It was the stair’s turn, she says.
+beacon/things/w_stair_fire_bucket.png — fire bucket: A round-bottomed red bucket full of sand, hung on its own hook by the oil tanks, with FIRE painted on it in case anybody wondered.
 
 == The Three O’Clock Voice — a gray North Sea island and its numbers station, winter 1974; peat, sleet, radio valves, red warning lights
 numbers/things/ropeheap.png — heap of spare rope: A heap of rope at the head of the ladder: the Sula’s spare lines, red, blue, yellow, green and tarred black, every one through every other, the way rope gets when it’s thrown down in a hurry, in the dark.
@@ -1296,40 +1297,7 @@ numbers/things/photos.png — photographs: A broad man in a fisherman’s sweate
 numbers/things/w_cottage_photograph.png — photograph: A small photograph in a frame of black card, propped at the back of the desk: a woman in a headscarf and a boy of nine or ten in a cap too big for him, on a quay with a steamer behind them, both squinting into wind.
 
 == The Likeness — a fantastical Grand Exposition of steam-age marvels in a palace of glass and iron, 1889; brass, gaslight and moonlight, teal shadows and amber
-likeness/things/mirror.png — long mirror: A young woman of twenty looks back at you: dark hair pinned up anyhow, gray eyes, a little white scar through the left eyebrow, a gray coat buttoned to the throat. It’s yours. It must be.
-likeness/things/pegs.png — pegs: Rows of numbered brass pegs, every one bare, waiting for the morning. Only one has ever had anything on it tonight: there is a gray thread caught on its hook. Peg 47.
-likeness/things/bench.png — bench: A long bench polished by a thousand waiting backsides.
-likeness/things/counter.png — counter: A mahogany counter with a brass bell on it, for the cloakroom girl. She comes on at five.
-likeness/things/w_cloakroom_gas.png — gas jet: A gas jet in a brass bracket by the door, turned down to a blue bead of flame.
-likeness/things/w_cloakroom_doormat.png — doormat: A coconut doormat that says WELCOME in letters worn down to ELCOM.
-likeness/things/desk.png — night register: The watchman’s desk, and on it the night register, in Tolley’s large careful hand: FRIDAY 17TH. 6. 00 Tolley, watchman (and dog). 6. 05 Pim (grandchild, by kind leave). 8. 30 Mrs. Dimity, cleaning. 9. 00 Miss I. Lark, to tune her Organ. 9. 30 Sir A. Cottle.
-likeness/things/gazettes.png — stack of Gazettes: Tomorrow’s Gazettes, the opening-day edition, still smelling of the press.
-likeness/things/w_vestibule_notice.png — notice: A printed notice: GRAND EXPOSITION OF MARVELS. DOORS OPEN AT SUNRISE, SATURDAY 18TH MAY. THE UNVEILING OF THE MASTERPIECE, BY SIR AMBROSE COTTLE, AT FIVE O’CLOCK PRECISELY.
-likeness/things/w_vestibule_stair.png — service stair (place): A narrow iron stair in the corner, going down into warm, red-lit dark.
-likeness/things/w_vestibule_lamp.png — desk lamp: A brass lamp with a green shade on the watchman’s desk.
-likeness/things/w_vestibule_hatstand.png — hat stand: A bentwood hat stand with Tolley’s cape and Sir Ambrose’s silk hat on it, side by side, like two men who don’t speak.
-likeness/things/safe.png — safe: A green iron safe, as heavy as a sin, with a brass dial numbered 0 to 99.
-likeness/things/wastebasket.png — wastebasket: Cigar ends, torn envelopes, and a letter crumpled into a hard ball and thrown in hard.
-likeness/things/patents.png — framed patents: Patents in gilt frames, rows of them. The Aerial Velocipede: assigned to Sir A. Cottle. The Telectroscope: assigned to Sir A. Cottle. The Weather Organ, Miss I. Lark: assigned to Sir A. Cottle, for ten guineas.
-likeness/things/telephone.png — telephone: A telephone on a mahogany bracket, with a crank and an earpiece on a cord.
-likeness/things/w_office_clock.png — carriage clock: A gilt carriage clock on the mantel, ticking away in a slow, important voice.
-likeness/things/w_office_blotter.png — blotting pad: A blotting pad in a leather frame, and on it, backward, the ghost of a signature written over and over, in a fine flowing copperplate, the way a man practices a thing he means to get right: Theodora Vane. Theodora Vane. Theodora Vane.
-likeness/things/w_office_desk.png — desk: A mahogany desk like a sarcophagus, with nothing on it but the blotter, the pen and a silver inkstand: the desk of a man who has other people to do his writing.
-likeness/things/w_steps_ribbon.png — red ribbon: A red silk ribbon across the great doors, waiting for the Lord Mayor’s scissors.
-likeness/things/plinth.png — plinth: A plinth of polished granite as high as your chest, with a brass plate: No. 47. THE MASTERPIECE. A LIKENESS. Miss T. Vane, Saltcombe. To be unveiled at sunrise. The red velvet drape lies flat on top, like a tent with the pole pulled out.
-likeness/things/lift.png — freight elevator: You step into the iron cage.
-likeness/things/sheets.png — dust sheets: Shapes under dust sheets: a locomotive, a carousel, something with a great many legs.
 likeness/things/sprocket.png — Sprocket (animal): Tolley’s dog, Sprocket: a wiry gray terrier with one ear up and one down. He loves Tolley, and Tolley’s dinner, and nobody else.
-likeness/things/w_nave_great_clock.png — great clock: A great clock at the north end of the nave, twelve feet across, with gilt hands as long as oars.
-likeness/things/w_nave_ropes.png — velvet ropes: Red velvet ropes on brass posts, set out to keep tomorrow’s crowds a respectful distance from the plinth.
-likeness/things/scraps.png — scraps of blue paper: The footprints came in here.
-likeness/things/workbench.png — workbench: Every tool in its place, laid out like a surgeon’s. A pair of spectacles with lenses as thick as bottle ends. A tin: LIBERTY’S NERVE TONIC — FOR TREMBLING OF THE HANDS. It is nearly empty.
-likeness/things/celesta.png — celesta: A tuning celesta, for setting the pins of music cylinders. The heart cylinder, the blueprint said.
-likeness/things/automata.png — little automata: A brass songbird. A mouse that washes its face.
-likeness/things/w_booth_sign.png — gold sign: T. VANE — AUTOMATA — SALTCOMBE, in gold letters on black, with a little gold gull painted at either end.
-likeness/things/cart.png — tea cart: Mrs. Dimity’s tea cart: a copper urn, a tower of thick white cups, a tin of ginger biscuits, a feather duster and a tin of brass polish.
-likeness/things/palms.png — palms: Potted palms and little marble tables, all set for the morning, ready for thousands of people who aren’t here yet.
-likeness/things/w_tea_cups.png — tower of cups: A tower of thick white Palace cups, upside down on their saucers.
 likeness/things/w_tea_awning.png — striped awning: A red and white striped awning hung from the ironwork, to make the Tea Pavilion feel like the seaside.
 likeness/things/velocipede.png — Aerial Velocipede: A bicycle with bat wings of oiled silk, hanging from the roof on cables, with a placard: THE AERIAL VELOCIPEDE. PATENT: SIR A. COTTLE. Underneath it, on the floor, somebody has made a nest of dust sheets and a pillow.
 likeness/things/omnibus.png — steam omnibus: A steam omnibus with brass lamps, a diving bell like a great copper egg, a row of velocipedes. All marvels. All patented. Cottle.
@@ -1351,3 +1319,37 @@ likeness/things/w_strongroom_rack.png — rack of weights: A rack of brass weigh
 likeness/things/w_strongroom_whitewash.png — whitewashed brick: Whitewashed brick, vaulted, dry as paper.
 likeness/things/telescope.png — Telectroscope: A brass telescope as long as a railway carriage, aimed at the floor, which is to say at the Antipodes. The great lens mount at its end is empty: a brass ring the size of a saucer, with a card in it: LENS REMOVED TO THE STRONGROOM OVERNIGHT. BY ORDER, A. C.
 likeness/things/sprocket2.png — Sprocket (animal): Sprocket, Tolley’s dog, sent down to keep warm.
+-- painted already:
+likeness/things/mirror.png — long mirror: A young woman of twenty looks back at you: dark hair pinned up anyhow, gray eyes, a little white scar through the left eyebrow, a gray coat buttoned to the throat. It’s yours. It must be.
+likeness/things/pegs.png — pegs: Rows of numbered brass pegs, all bare, waiting for the morning’s coats. Only one has held anything tonight: Peg 47. A gray thread is still caught on its hook.
+likeness/things/bench.png — bench: A long bench polished by a thousand waiting backsides.
+likeness/things/counter.png — counter: A mahogany counter with a brass bell on it, for the cloakroom girl. She comes on at five.
+likeness/things/w_cloakroom_gas.png — gas jet: A gas jet in a brass bracket by the door, turned down to a blue bead of flame.
+likeness/things/w_cloakroom_doormat.png — doormat: A coconut doormat that says WELCOME in letters worn down to ELCOM.
+likeness/things/desk.png — night register: The watchman’s desk, and on it the night register, in Tolley’s large careful hand: FRIDAY 17TH. 6. 00 Tolley, watchman (and dog). 6. 05 Pim (grandchild, by kind leave). 8. 30 Mrs. Dimity, cleaning. 9. 00 Miss I. Lark, to tune her Organ. 9. 30 Sir A. Cottle.
+likeness/things/gazettes.png — stack of Gazettes: Tomorrow’s Gazettes, the opening-day edition, still smelling of the press.
+likeness/things/w_vestibule_notice.png — notice: A printed notice: GRAND EXPOSITION OF MARVELS. DOORS OPEN AT SUNRISE, SATURDAY 18TH MAY. THE UNVEILING OF THE MASTERPIECE, BY SIR AMBROSE COTTLE, AT FIVE O’CLOCK PRECISELY.
+likeness/things/w_vestibule_stair.png — service stair (place): A narrow iron stair in the corner, going down into warm, red-lit dark.
+likeness/things/w_vestibule_lamp.png — desk lamp: A brass lamp with a green shade on the watchman’s desk.
+likeness/things/w_vestibule_hatstand.png — hat stand: A bentwood hat stand by the watchman’s desk. Tolley’s cape hangs from one hook, heavy and damp at the hem. Sir Ambrose’s silk hat sits on the topmost, glossy and tall, as if it were in charge of the stand.
+likeness/things/safe.png — safe: A green iron safe, as heavy as a sin, with a brass dial numbered 0 to 99.
+likeness/things/wastebasket.png — wastebasket: Cigar ends, torn envelopes, and a letter crumpled into a hard ball and thrown in hard.
+likeness/things/patents.png — framed patents: Patents in gilt frames, rows of them. The Aerial Velocipede: assigned to Sir A. Cottle. The Telectroscope: assigned to Sir A. Cottle. The Weather Organ, Miss I. Lark: assigned to Sir A. Cottle, for ten guineas.
+likeness/things/telephone.png — telephone: A telephone on a mahogany bracket, with a crank and an earpiece on a cord.
+likeness/things/w_office_clock.png — carriage clock: A gilt carriage clock on the mantel, ticking away in a slow, important voice.
+likeness/things/w_office_blotter.png — blotting pad: A blotting pad in a leather frame, and on it, backward, the ghost of a signature written over and over, in a fine flowing copperplate, the way a man practices a thing he means to get right: Theodora Vane. Theodora Vane. Theodora Vane.
+likeness/things/w_office_desk.png — desk: A mahogany desk like a sarcophagus, with nothing on it but the blotter, the pen and a silver inkstand: the desk of a man who has other people to do his writing.
+likeness/things/w_steps_ribbon.png — red ribbon: A red silk ribbon across the great doors, waiting for the Lord Mayor’s scissors.
+likeness/things/plinth.png — plinth: A plinth of polished granite as high as your chest, with a brass plate: No. 47. THE MASTERPIECE. A LIKENESS. Miss T. Vane, Saltcombe. To be unveiled at sunrise. The red velvet drape lies flat on top, like a tent with the pole pulled out.
+likeness/things/lift.png — freight elevator: You step into the iron cage.
+likeness/things/sheets.png — dust sheets: Shapes under dust sheets: a locomotive, a carousel, something with a great many legs.
+likeness/things/w_nave_great_clock.png — great clock: A great clock at the north end of the nave, twelve feet across, with gilt hands as long as oars.
+likeness/things/w_nave_ropes.png — velvet ropes: Red velvet ropes on brass posts, set out to keep tomorrow’s crowds a respectful distance from the plinth.
+likeness/things/scraps.png — scraps of blue paper: The footprints came in here.
+likeness/things/workbench.png — workbench: Every tool in its place, laid out like a surgeon’s. A pair of spectacles with lenses as thick as bottle ends. A tin: LIBERTY’S NERVE TONIC — FOR TREMBLING OF THE HANDS. It is nearly empty.
+likeness/things/celesta.png — celesta: A tuning celesta, for setting the pins of music cylinders. The heart cylinder, the blueprint said.
+likeness/things/automata.png — little automata: A brass songbird. A mouse that washes its face.
+likeness/things/w_booth_sign.png — gold sign: T. VANE — AUTOMATA — SALTCOMBE, in gold letters on black, with a little gold gull painted at either end.
+likeness/things/cart.png — tea cart: Mrs. Dimity’s tea cart: a copper urn, a tower of thick white cups, a tin of ginger biscuits, a feather duster and a tin of brass polish.
+likeness/things/palms.png — palms: Potted palms and little marble tables, all set for the morning, ready for thousands of people who aren’t here yet.
+likeness/things/w_tea_cups.png — tower of cups: A tower of thick white Palace cups, upside down on their saucers.
