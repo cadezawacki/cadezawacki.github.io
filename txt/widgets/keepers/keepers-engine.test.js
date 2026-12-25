@@ -486,6 +486,7 @@ ok(en.g.evening('A').events.map(function (e) { return e.id; }).join() === 'dark,
 ok(/Ada heads north/.test(en.cmd('wait until quarter past nine')) && en.now() === '21:15', 'told an hour, you sit through a leaving: ' + en.now() + ' ' + en.last);
 ok(en.last.split('Ada').length === 2, 'and it is told once: ' + en.last);
 ok(en.g.evening('A').events[1].on === true && en.g.evening('A').to === 1470, 'the song is on, and the evening runs to half past midnight');
+ok(en.g.evening('A').events.every(function (e) { return !(e.past && e.on) && (e.to == null || e.past === (e.to <= en.g.evening('A').now)); }), 'what has run its time is past, to the minute');
 ok(/gone by|until when/i.test(en.cmd('wait until banana')), 'nonsense is asked about: ' + en.last);
 en.cmd('n'); ok(en.now() === '21:20', 'walking takes a step');
 ok(/seven o’clock again/.test(en.cmd('wait until quarter past midnight') || '') || /seven o’clock again/.test(en.cmd('wait until ten past twelve')), 'midnight comes: ' + en.last);

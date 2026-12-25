@@ -2894,7 +2894,7 @@
       from: from, to: to, now: now, step: stepOf(S, st),
       events: arr(ev.events).filter(function (e) { return !e.if || self.cond(pl, e.if); }).map(function (e) {
         var a = minsAt(S, st, e.at), b = e.to ? minsAt(S, st, e.to) : null;
-        return { id: e.id, at: a, to: b, label: e.label, room: e.room || null, hour: e.at, past: (b == null ? a : b) < now, on: b != null ? a <= now && now < b : a === now };
+        return { id: e.id, at: a, to: b, label: e.label, room: e.room || null, hour: e.at, past: b == null ? a < now : b <= now, on: b != null ? a <= now && now < b : a === now };
       }).sort(function (x, y) { return x.at - y.at; })
     };
   };

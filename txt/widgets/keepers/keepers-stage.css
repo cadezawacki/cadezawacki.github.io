@@ -54,6 +54,9 @@
 @keyframes kp-sv-dot { 50% { opacity: .45; transform: scale(.8); } }
 .kp-stage .kp-sv-h.is-on { box-shadow: 0 0 0 2px rgba(116, 209, 182, .95), 0 0 16px rgba(116, 209, 182, .5); }
 .kp-stage.is-aiming .kp-sv-h, .kp-stage.is-aiming .kp-sv-fig { box-shadow: inset 0 0 0 1.5px rgba(240, 205, 75, .9); background: rgba(240, 205, 75, .12); cursor: crosshair; }
+.kp-stage .kp-sv-h.is-point, .kp-stage .kp-sv-fig.is-point { box-shadow: 0 0 0 2px #f0cd4b, 0 0 18px rgba(240, 205, 75, .6); }
+.kp-stage .kp-sv-t.is-point .kp-sv-ti, .kp-stage .kp-sv-who.is-point .kp-sv-face { box-shadow: 0 0 0 2px #f0cd4b, 0 0 18px rgba(240, 205, 75, .6); }
+.kp-sv-h.is-point .kp-sv-hl, .kp-sv-fig.is-point .kp-sv-hl { opacity: 1; }
 .kp-stage.is-flash .kp-sv-h { box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .8); background: rgba(255, 255, 255, .1); }
 @media (hover: hover) {
   .kp-stage .kp-sv-h:hover { box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .85), 0 0 14px rgba(255, 255, 255, .28); }

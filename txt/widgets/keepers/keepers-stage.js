@@ -101,7 +101,8 @@
     function off() { return st.size === 'off'; }
     function shown() { return !off() && st.h > 0 && !!view.offsetParent; }
     function nameOf(id, by) { var t = by && by[id], it = S.items[id] || (S.features || {})[id]; return String((t && t.name) || (it && it.name) || id); }
-    function capital(x) { x = String(x || ''); return x.charAt(0).toUpperCase() + x.slice(1); }
+    // as a label: no article, a capital
+    function capital(x) { x = String(x || '').replace(/^the /i, ''); return x.charAt(0).toUpperCase() + x.slice(1); }
 
     // ------------------------------------------------------------------ the size of it
     function layout() {
@@ -209,7 +210,7 @@
         var q = at[n], cut = q[2] ? Math.max(0, (q[1] + 2 - q[2]) / 96 * 100) : 0, mate = !S.npcs[n], nm = mate ? v.partner.name : S.npcs[n].name;
         var r = !mate && env.ask ? env.ask('by', n) : null, news = !mate && v.talking !== n ? env.fresh(n) : 0;
         return '<button type="button" class="kp-sv-fig' + (v.talking === n ? ' is-on' : '') + (mate ? ' is-mate' : '') + '" ' + (mate ? 'data-mate="1"' : 'data-npc="' + esc(n) + '"') + ' aria-label="' + esc(mate ? nm : 'Talk to ' + nm) + '" style="left:' + ((q[0] - 24) / 3.6).toFixed(2) + '%;top:' + ((q[1] - 94) / 2).toFixed(2) + '%;width:' + (48 / 3.6).toFixed(2) + '%;height:48%">' +
-          '<svg viewBox="-4 -10 48 96" aria-hidden="true"' + (cut ? ' style="clip-path:inset(0 0 ' + cut.toFixed(1) + '% 0)"' : '') + '>' + Sc.figure(Sc.person(env.set, n)) + '</svg>' + (news ? '<i class="kp-sv-new"></i>' : '') + '<span class="kp-sv-hl">' + esc(nm) + '</span></button>' +
+          '<svg viewBox="-4 -10 48 96" aria-hidden="true"' + (cut ? ' style="clip-path:inset(0 0 ' + cut.toFixed(1) + '% 0)"' : '') + '>' + Sc.figure(Sc.person(env.set, n)) + '</svg>' + (news ? '<i class="kp-sv-new"></i>' : '') + '<span class="kp-sv-hl">' + esc(capital(nm)) + '</span></button>' +
           (r ? '<button type="button" class="kp-sv-q" data-ask="' + esc(r.id) + '" aria-label="A puzzle from ' + esc(nm) + '" style="left:' + ((q[0] + 9) / 3.6).toFixed(2) + '%;top:' + ((q[1] - 88) / 2).toFixed(2) + '%">?</button>' : '');
       }).join('');
     }
@@ -224,7 +225,7 @@
         var on = v.talking === n, inRoom = drawn && Sc.person(env.set, n);
         if (inRoom && !on) return;
         var r = env.ask && !inRoom ? env.ask('by', n) : null, news = on ? 0 : env.fresh(n), nm = S.npcs[n].name;
-        html += '<div class="kp-sv-c is-who' + (on ? ' is-on' : '') + '"><button type="button" class="kp-sv-who" data-npc="' + esc(n) + '" aria-label="' + esc((on ? 'Talking with ' : 'Talk to ') + nm) + '" title="' + esc(nm) + '"><span class="kp-sv-face">' + env.face(n, on ? 78 : 46) + '</span>' + (news ? '<i class="kp-sv-new"></i>' : '') + '<span class="kp-sv-n">' + esc(nm) + '</span></button>' +
+        html += '<div class="kp-sv-c is-who' + (on ? ' is-on' : '') + '"><button type="button" class="kp-sv-who" data-npc="' + esc(n) + '" aria-label="' + esc((on ? 'Talking with ' : 'Talk to ') + nm) + '" title="' + esc(nm) + '"><span class="kp-sv-face">' + env.face(n, on ? 78 : 46) + '</span>' + (news ? '<i class="kp-sv-new"></i>' : '') + '<span class="kp-sv-n">' + esc(capital(nm)) + '</span></button>' +
           (r ? '<button type="button" class="kp-sv-q" data-ask="' + esc(r.id) + '" aria-label="A puzzle from ' + esc(nm) + '">?</button>' : '') + '</div>';
       });
       if (v.partner.joined && v.partner.same && !(drawn && Sc.person(env.set, v.them))) {
@@ -401,6 +402,13 @@
       if (!host.querySelector('.kp-sv-h, .kp-sv-fig')) { host.classList.remove('is-flash'); env.all(); return; }
       st.flashT = setTimeout(function () { host.classList.remove('is-flash'); }, 3200);
     }
+    // somebody points at it: it is ringed a moment, with its name
+    function point(id) {
+      [].forEach.call(host.querySelectorAll('.kp-sv [data-th], .kp-sv [data-npc]'), function (b) {
+        if (b.getAttribute('data-th') !== id && b.getAttribute('data-npc') !== id) return;
+        b.classList.add('is-point'); setTimeout(function () { b.classList.remove('is-point'); }, 3600);
+      });
+    }
     // the names, all at once: off each other
     function spread() {
       var done = [];
@@ -493,7 +501,7 @@
     if (ro && env.section) ro.observe(env.section); else root.addEventListener('resize', layout);
 
     return {
-      render: render, focus: focus, aim: aim, clear: clear, layout: layout, flash: flash, shown: shown,
+      render: render, focus: focus, aim: aim, clear: clear, layout: layout, flash: flash, point: point, shown: shown,
       focused: function () { return st.focus; },
       size: function (z) { if (z) { st.size = z; st.sig = {}; render(); } return st.size; },
       tap: thing, person: person, crop: crop, box: function () { return st.box; },

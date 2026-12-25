@@ -2067,6 +2067,8 @@
       if (t.t === 'item' && story.items[t.id]) return story.items[t.id].name;
       if (t.t === 'clue' && story.clues[t.id]) return '“' + story.clues[t.id].title + '”';
       if (t.t === 'room' && story.rooms[t.id]) return story.rooms[t.id].name;
+      if (t.t === 'feat' && (story.features || {})[t.id]) return 'the ' + story.features[t.id].name.replace(/^the /i, '');
+      if (t.t === 'npc' && story.npcs[t.id]) return story.npcs[t.id].name;
       return 'something';
     }
     function signalText(m) {
@@ -2092,8 +2094,10 @@
         return h('div', 'kp-m kp-pingmsg', '<span class="kp-emote">' + icon(em[1], 20) + '</span><span><b>' + who + '</b> ' + em[2] + '.</span>');
       }
       if (w === 'look' && m.target) {
-        var t = m.target, nm = t.t === 'item' && story.items[t.id] ? story.items[t.id].name : t.t === 'clue' && story.clues[t.id] ? story.clues[t.id].title : t.t === 'room' && story.rooms[t.id] ? story.rooms[t.id].name : '';
-        var act = t.t === 'clue' ? '<button type="button" class="kp-btn is-sm" data-do="pane" data-v="board">Open the board</button>'
+        var t = m.target, nm = t.t === 'item' && story.items[t.id] ? story.items[t.id].name : t.t === 'clue' && story.clues[t.id] ? story.clues[t.id].title : t.t === 'room' && story.rooms[t.id] ? story.rooms[t.id].name : t.t === 'feat' && (story.features || {})[t.id] ? story.features[t.id].name : t.t === 'npc' && story.npcs[t.id] ? story.npcs[t.id].name : '';
+        var act = t.t === 'feat' ? '<button type="button" class="kp-btn is-sm" data-do="cmd" data-v="examine ' + esc(nm.toLowerCase()) + '">Look</button>'
+          : t.t === 'npc' ? '<button type="button" class="kp-btn is-sm" data-do="cmd" data-v="talk to ' + esc(nm.toLowerCase()) + '">Talk</button>'
+          : t.t === 'clue' ? '<button type="button" class="kp-btn is-sm" data-do="pane" data-v="board">Open the board</button>'
           : t.t === 'room' ? '<button type="button" class="kp-btn is-sm" data-do="goto" data-v="' + esc(t.id) + '">Go there</button>'
             : t.t === 'item' && canRead(t.id) ? '<button type="button" class="kp-btn is-sm" data-read="' + esc(t.id) + '" data-do="cmd" data-v="examine ' + esc(nm.toLowerCase()) + '">Read it</button>' : '';
         return h('div', 'kp-m kp-pingmsg', '<span class="kp-emote">' + icon('eye', 20) + '</span><span><b>' + who + '</b>: “Look at this — ' + esc(nm) + '.”</span>' + act);
@@ -2114,7 +2118,7 @@
           }
           break;
         case 'xfer': if (m.by !== pl && !paneVisible('chat')) { st.unread++; renderNav(); } break;
-        case 'ping': sfx('ping'); vibrate(30); popToast(pingEl(m)); break;
+        case 'ping': sfx('ping'); vibrate(30); popToast(pingEl(m)); if (stage && m.text === 'look' && m.target) stage.point(m.target.id); break;
         case 'clue': sfx('pin'); pulse('board'); break;
         case 'note': sfx('page'); pulse('notes'); break;
         case 'chapter': sfx('reveal'); break;
@@ -4144,7 +4148,7 @@
           (v.events.length ? '<div class="kp-eve-list">' + v.events.map(function (e2) {
             var there = e2.room && story.rooms[e2.room], here = e2.room === S().p[pl].room;
             return '<div class="kp-eve-e' + (e2.past ? ' is-past' : e2.on ? ' is-on' : '') + '"><b>' + hourOf(e2.at) + '</b><span>' + rich(e2.label) + (there ? '<small>' + esc(there.name) + '</small>' : '') + '</span>' +
-              (S().ended ? '' : (there && !here ? '<button type="button" class="kp-btn is-sm" data-go="' + esc(e2.room) + '">Go there</button>' : '') + (!e2.past && !e2.on ? '<button type="button" class="kp-btn is-sm" data-until="' + esc(e2.hour) + '">Wait</button>' : '')) + '</div>';
+              (S().ended ? '' : (there && !here ? '<button type="button" class="kp-btn is-sm" data-go="' + esc(e2.room) + '">Go there</button>' : '') + (!e2.past && !e2.on ? '<button type="button" class="kp-btn is-sm" data-until="' + hourOf(e2.at) + '">Wait</button>' : '')) + '</div>';
           }).join('') + '</div>' : '<p class="kp-muted">Nothing noted yet.</p>');
       }
       draw();
