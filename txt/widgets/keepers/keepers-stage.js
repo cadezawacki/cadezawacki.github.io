@@ -131,7 +131,7 @@
 
     // ------------------------------------------------------------------ the picture
     function picture(v, by) {
-      var room = v.room, key = I && I.scene ? I.scene(env.set, room, env.cond) : null, sc = !key && Sc ? Sc.get(env.set, room) : null, html = '', sig;
+      var room = v.room, dr = Sc ? Sc.get(env.set, room) : null, key = I && I.scene ? I.scene(env.set, room, env.cond, !!dr) : null, sc = key ? null : dr, html = '', sig;
       if (key) sig = 'i:' + key;
       else if (sc) { html = Sc.draw(sc, sceneCtx(by)); sig = 'd:' + html; }
       else sig = 'none:' + room;
@@ -304,16 +304,24 @@
       if (!st.box || !free.children.length) return;
       var w = view.clientWidth, h = st.h, b = st.box, taken = [], v0 = view.getBoundingClientRect();
       var add = function (x) { if (x && x.offsetWidth) { var r = x.getBoundingClientRect(); if (r.width && r.right > v0.left && r.left < v0.right) taken.push([r.left - v0.left - 3, r.top - v0.top - 2, r.width + 6, r.height + 4]); } };
-      [host.querySelector('.kp-sv-tools'), clock].concat(Object.keys(side).map(function (k) { return side[k]; }), Array.prototype.slice.call(row.children)).forEach(add);
+      [host.querySelector('.kp-sv-tools'), clock].concat(Object.keys(side).map(function (k) { return side[k]; }), Array.prototype.slice.call(row.children), Array.prototype.slice.call(host.querySelectorAll('.kp-sv-c > .kp-sv-q'))).forEach(add);
       var hit = function (x, y, bw, bh) { return taken.some(function (t) { return x < t[0] + t[2] && t[0] < x + bw && y < t[1] + t[3] && t[1] < y + bh; }); };
+      // the question marks in the picture, from where they are put: the picture itself may still be sliding in
+      if (st.pic) Array.prototype.forEach.call(st.pic.querySelectorAll('.kp-sv-q'), function (x) {
+        var th = x.previousElementSibling, q = th && st.hot && st.hot[th.getAttribute('data-th')], px = function (c) { return b.x + c[0] / 100 * b.w; }, py = function (c) { return b.y + c[1] / 100 * b.h; };
+        // on a thing at the edge of the picture, or under the buttons: another corner of it, one that can be seen
+        var c = q && [[q.x + q.w, q.y], [q.x, q.y], [q.x + q.w, q.y + q.h / 2], [q.x, q.y + q.h / 2], [q.x + q.w / 2, q.y + q.h / 2]].filter(function (c) { return px(c) > 13 && px(c) < w - 13 && py(c) > 13 && py(c) < h - 13 && !hit(px(c) - 12, py(c) - 12, 24, 24); })[0];
+        if (c) { x.style.left = c[0].toFixed(2) + '%'; x.style.top = c[1].toFixed(2) + '%'; }
+        c = [parseFloat(x.style.left), parseFloat(x.style.top)]; taken.push([px(c) - 15, py(c) - 14, 30, 28]);
+      });
       var spots = Object.keys(st.hot || {}).filter(own).map(function (id) { var q = st.hot[id]; return [b.x + q.x / 100 * b.w, b.y + q.y / 100 * b.h, q.w / 100 * b.w, q.h / 100 * b.h]; });
       // faces, and the puzzles people have for you
       var k = b.w / 360, heads = st.scene && st.stood ? Object.keys(st.stood.at).map(function (n) { var q = st.stood.at[n]; return [b.x + (q[0] - 10) * k, b.y + (q[1] - 90) * k, 28 * k, 30 * k]; }) : [];
-      var hides = function (x, y, bw, bh) { return heads.filter(function (s) { return x < s[0] + s[2] && s[0] < x + bw && y < s[1] + s[3] && s[1] < y + bh; }).length + spots.filter(function (s) { var ow = Math.min(s[0] + s[2], x + bw) - Math.max(s[0], x), oh = Math.min(s[1] + s[3], y + bh) - Math.max(s[1], y); return ow > 0 && oh > 0 && s[2] * s[3] - ow * oh < Math.max(500, s[2] * s[3] * .35); }).length; };
+      var hides = function (x, y, bw, bh) { return heads.filter(function (s) { return x < s[0] + s[2] && s[0] < x + bw && y < s[1] + s[3] && s[1] < y + bh; }).length + spots.filter(function (s) { var ow = Math.min(s[0] + s[2], x + bw) - Math.max(s[0], x), oh = Math.min(s[1] + s[3], y + bh) - Math.max(s[1], y); return ow > 0 && oh > 0 && s[2] * s[3] - ow * oh < Math.max(500, s[2] * s[3] * .35); }).length + spots.reduce(function (n, s) { var ow = Math.min(s[0] + s[2], x + bw) - Math.max(s[0], x), oh = Math.min(s[1] + s[3], y + bh) - Math.max(s[1], y); return n + (ow > 0 && oh > 0 && s[2] * s[3] < 9000 ? ow * oh / (s[2] * s[3]) * (s[2] * s[3] < 5000 ? 1.2 : .5) : 0); }, 0); };
       Array.prototype.forEach.call(free.children, function (el) {
         var q = el.getAttribute('data-at').split(','), bw = el.offsetWidth, bh = el.offsetHeight, mx = Math.max(5, w - bw - 5), my = Math.max(5, h - 5 - bh);
         var x0 = Math.max(5, Math.min(mx, b.x + q[0] / 100 * b.w - bw / 2)), y0 = Math.max(5, Math.min(my, b.y + q[1] / 100 * b.h - bh / 2)), best = [x0, y0], cost = 1e9, dx, dy, x, y, c;
-        for (dy = -90; dy <= 90; dy += 5) for (dx = -30; dx <= 30; dx += 10) {
+        for (dy = -90; dy <= 90; dy += 5) for (dx = -160; dx <= 160; dx += 10) {
           x = Math.max(5, Math.min(mx, x0 + dx)); y = Math.max(5, Math.min(my, y0 + dy)); c = Math.abs(y - y0) + Math.abs(x - x0) * 1.3;
           if (c >= cost || hit(x, y, bw, bh)) continue;
           c += hides(x, y, bw, bh) * 34;

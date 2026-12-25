@@ -358,6 +358,8 @@ html.kp-open, html.kp-open body { overflow: hidden; overscroll-behavior: none; }
 .kp-npc { display: flex; gap: 10px; align-items: flex-start; }
 .kp-face { flex: 0 0 auto; display: inline-flex; color: var(--kp-ink); background: var(--kp-surface-2); border-radius: 50%; overflow: hidden; }
 .kp-face.is-thing { border-radius: 8px; padding: 2px; }
+/* a drawn face is ink on cream by day and by night, like the painted ones */
+.kp .kp-art-portrait { color: #2b2723; background: #f4efe6; }
 /* the pictures made for the stories (keepers-img.js), where the drawings would go */
 .kp-img { display: block; flex: 0 0 auto; object-fit: cover; }
 .kp-img-face { border-radius: 50%; }

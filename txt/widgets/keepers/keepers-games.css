@@ -151,7 +151,7 @@
 .kpm .kpm-gear.is-bad .kpm-gear-w > path:first-child { fill: #eeb0a8; stroke: #b23a3a; }
 .kpm .kpm-gear-arrow path { fill: none; stroke: #1b2522; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
 .kpm .kpm-gear-arrow.is-out path { stroke-dasharray: 4 3.4; }
-.kpm .kpm-gear-label { font-size: 10.5px; font-weight: 600; fill: var(--kpm-text); pointer-events: none; }
+.kpm .kpm-gear-label { font-size: 10.5px; font-weight: 600; fill: var(--kpm-text); stroke: var(--kpm-surface); stroke-width: 3.4px; stroke-linejoin: round; paint-order: stroke; pointer-events: none; }
 
 /* ---------- pour ---------- */
 .kpm .kpm-pour { width: 100%; max-width: 420px; display: flex; align-items: flex-end; justify-content: center; gap: 8px; flex-wrap: wrap; }

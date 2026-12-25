@@ -83,7 +83,13 @@
       art: { portrait: 'dimity' }, length: 'About 2–3 hours', level: 4, players: 1 },
     { id: 'longquiet', file: 'keepers-story-longquiet.js', artFile: 'keepers-art-longquiet.js', title: 'The Long Quiet', kicker: 'Aboard the sleeper ship Perennial, 2391',
       blurb: 'Four thousand people are asleep between the stars, and one is awake to look after them. This morning it’s your turn. The old caretaker should be sitting by your cradle with a blanket and a flask of soup; instead there is an empty chair, and a ship’s mind that has never told a lie and has just lost forty-one minutes. Then you weigh the ship’s air, and two people are breathing.',
-      art: { portrait: 'juniper' }, length: 'About 2–3 hours', level: 4, players: 1, cpu: true, isNew: true }
+      art: { portrait: 'juniper' }, length: 'About 2–3 hours', level: 4, players: 1, cpu: true, isNew: true },
+    { id: 'meridian', file: 'keepers-story-meridian.js', artFile: 'keepers-art-meridian.js', title: 'Midnight at the Meridian', kicker: 'One evening at a grand hotel, over and over',
+      blurb: 'New Year’s Eve, 1929. The Hotel Meridian closes for good at midnight, and you are the night clerk, hired for its last night only. At two minutes to twelve somebody falls from the clock gallery. Then the great clock strikes, and it is seven o’clock again, and only you remember.',
+      art: { portrait: 'abel' }, length: 'About 2–3 hours', level: 4, players: 1, isNew: true },
+    { id: 'nutshell', file: 'keepers-story-nutshell.js', artFile: 'keepers-art-nutshell.js', title: 'A Murder in Miniature', kicker: 'One house, built twice. One of them is lying',
+      blurb: 'November, 1947: Cornelia Thrale, who built crime scenes the size of a hatbox and taught the police to look at them, has fallen from her library steps, and the town wants it signed by Monday at nine. Her last model, of her own house, stands on its table with every light on, and an envelope for you. You were her student once, and you’re three days late.',
+      art: { item: 'nut_tinychair' }, length: 'About 2–3 hours', level: 4, players: 1, isNew: true }
   ];
   // The practice case: for two people (an invite link), or one, with Sam (keepers-bot.js) as the
   // partner — played on this device, never touching the network.
@@ -237,6 +243,8 @@
     numbers: ['#4a8526', '<path d="M12 11l-3.5 10M12 11l3.5 10M9.7 17.4h4.6"/><circle cx="12" cy="9" r="1.6"/><path d="M8.3 5.7a5 5 0 0 0 0 6.6M15.7 5.7a5 5 0 0 1 0 6.6M5.6 3.2a8.5 8.5 0 0 0 0 11.6M18.4 3.2a8.5 8.5 0 0 1 0 11.6"/>'],   // a radio mast
     likeness: ['#a07a14', '<ellipse cx="12" cy="12" rx="7" ry="9.2"/><circle cx="12" cy="9.8" r="2.5"/><path d="M8 17.6a4 4 0 0 1 8 0"/>'],   // a likeness in a frame
     longquiet: ['#0e7c9b', '<path d="M2 19.6C2 10.4 6.4 5.6 12 5.6s10 4.8 10 14zM12 19.6v-8.4M12 16.2l-3.6-3M12 14.6l3.6-3M19.6 1.8v3.6M17.8 3.6h3.6"/>'],
+    meridian: ['#7a2f38', '<path d="M5.2 6.6a8.4 8.4 0 1 1-1.5 5.6M5.6 2.6l-.5 4.2 4.2.4M12 7v5l-2.3 3.9M6.5 22h11"/>'],
+    nutshell: ['#8a4b32', '<path d="M8 3v18M16 3v10.6M8 6.2h8M8 9.9h8M6.4 14h11.2M15.6 14l2.9 7"/>'],
     practice: ['#56667a', '<path d="M10 3.8a2 2 0 0 1 4 0M8 6h8M9 6v11M15 6v11M7.5 17h9M8.5 20.5h7M12 9.5v3.6"/>']   // a lantern
   };
   function storyMark(info) {

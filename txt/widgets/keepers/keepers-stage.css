@@ -2,7 +2,7 @@
 .kp-stage { flex: 0 0 auto; position: relative; display: flex; flex-direction: column; background: var(--kp-surface-2); border-bottom: 1px solid var(--kp-line); --sv-ink: #eaf2ef; --sv-back: rgba(20, 32, 29, .74); --sv-line: rgba(234, 242, 239, .2); }
 .kp-stage button { font-family: inherit; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 .kp-stage button:focus { outline: none; }
-.kp-sv { position: relative; overflow: hidden; background: #22352f; transition: height .2s cubic-bezier(.2, .8, .2, 1); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.kp-sv { position: relative; overflow: hidden; overflow: clip; background: #22352f; transition: height .2s cubic-bezier(.2, .8, .2, 1); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .kp-stage.is-drag .kp-sv { transition: none; }
 .kp-stage.is-slim .kp-sv, .kp-stage.is-off .kp-sv { height: 0 !important; }
 .kp-stage.is-slim .kp-sv > *, .kp-stage.is-off .kp-sv > * { visibility: hidden; }

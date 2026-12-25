@@ -26,8 +26,10 @@
  *   views(s, id)   → a thing's other views that have files, to look at closely: one of them
  *                    (_single), a part of it (_single_<part>), its inside, unwrapped, the back of a
  *                    picture: [{ key, v }]
- *   scene(s, room, test) → the key of a room's picture as things stand now (test: the game's
- *                    conditions; a variant's is in the list's when), or null
+ *   scene(s, room, test, drawn) → the key of a room's picture as things stand now (test: the
+ *                    game's conditions; a variant's is in the list's when), or null. drawn: the
+ *                    game can draw this room itself; then it is null, too, while the room is
+ *                    changed in a way that has not been painted yet (the list's miss)
  *   offline.status(story) → Promise<{ story, total, have, mb, busy }>: its own pictures on this device
  *   offline.get(story, onProgress(have, total)) → Promise<{ total, have, failed, stopped }>
  *   offline.stop(story), offline.remove(story) → Promise
@@ -42,18 +44,18 @@
   'use strict';
 
   var KEY = /^[a-z0-9_-]+(\/[a-z0-9_-]+){0,2}$/, FILE = /^[a-z0-9_\/-]+\.(webp|png|jpg)\?[0-9a-f]{6,16}$/;
-  var files = {}, bytes = {}, when = {}, base = '', loadP = null, datas = {}, warming = {};
+  var files = {}, bytes = {}, when = {}, miss = {}, base = '', loadP = null, datas = {}, warming = {};
   var rev = {}, bad = {}, alts = {};   // address → key; pictures that would not load; the drawings in their place
   var CACHE = 'cade-keepers-img-v1';   // must match sw.js
 
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
   function own(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
 
-  // { files: { key: 'key.webp?hash' }, bytes: { key: n }, when: { key: 'condition' } } → the entries
+  // { files: { key: 'key.webp?hash' }, bytes: { key: n }, when: { key: 'condition' }, miss: the same } → the entries
   // that look right; anything else is left out
   function use(j) {
-    var f = {}, n = {}, w = {}, ok = j && typeof j === 'object', src = ok && j.files && typeof j.files === 'object' ? j.files : {};
-    var sz = ok && j.bytes && typeof j.bytes === 'object' ? j.bytes : {}, wh = ok && j.when && typeof j.when === 'object' ? j.when : {};
+    var f = {}, n = {}, w = {}, m = {}, ok = j && typeof j === 'object', src = ok && j.files && typeof j.files === 'object' ? j.files : {};
+    var sz = ok && j.bytes && typeof j.bytes === 'object' ? j.bytes : {}, wh = ok && j.when && typeof j.when === 'object' ? j.when : {}, ms = ok && j.miss && typeof j.miss === 'object' ? j.miss : {};
     Object.keys(src).forEach(function (k) {
       if (!KEY.test(k) || typeof src[k] !== 'string' || !FILE.test(src[k])) return;
       f[k] = src[k];
@@ -61,21 +63,24 @@
     });
     // conditions in their own order (see scene): only for pictures there are
     Object.keys(wh).forEach(function (k) { if (own(f, k) && typeof wh[k] === 'string' && wh[k].length < 200) w[k] = wh[k].trim(); });
-    files = f; bytes = n; when = w; rev = {}; bad = {};
+    Object.keys(ms).forEach(function (k) { if (KEY.test(k) && !own(f, k) && typeof ms[k] === 'string' && ms[k].length < 200) m[k] = ms[k].trim(); });
+    files = f; bytes = n; when = w; miss = m; rev = {}; bad = {};
     return f;
   }
   // A room's picture: '<story>/scenes/<room>', or one of its variants ('<room>-night', '<room>-lamp' …),
   // each shown while its condition holds (test(condition) → true or false: the game's own
   // conditions). Of the variants that hold, the one with more to its condition wins, then the
   // first listed; with none, the room's own picture. → a key, or null when the room has none.
-  function scene(s, room, test) {
-    var head = s + '/scenes/' + room, best = has(head) ? head : null, score = -1;
+  function scene(s, room, test, drawn) {
+    var head = s + '/scenes/' + room, best = has(head) ? head : null, score = -1, view = function (k) { return k.indexOf(head + '-') === 0 && /^[a-z]+$/.test(k.slice(head.length + 1)); };
     // in SCENES.txt's order (index.json keeps it), so a tie goes to the variant listed first
     Object.keys(when).forEach(function (k) {
-      if (k.indexOf(head + '-') !== 0 || !/^[a-z]+$/.test(k.slice(head.length + 1)) || !has(k)) return;
+      if (!view(k) || !has(k)) return;
       var n = when[k].split(/\s+/).length;
       if (n > score && test && test(when[k])) { best = k; score = n; }
     });
+    // changed since, with no painting of that yet: a drawing of it is truer
+    if (best && drawn && test) Object.keys(miss).forEach(function (k) { if (view(k) && miss[k].split(/\s+/).length > score && test(miss[k])) best = null; });
     return best;
   }
   function load(b, fetchFn) {

@@ -1,5 +1,5 @@
 THE KEEPERS OF FORGOTTEN THINGS — IMAGES
-296 images: 10 covers, 90 people, 189 things, 7 pictures
+375 images: 12 covers, 104 people, 252 things, 7 pictures
 
 Style for all of them: a hand-painted storybook illustration, ink line and soft watercolor or gouache, muted period colors,
 gentle light from one side; grounded and a little melancholy, never cartoonish or glossy. No words or lettering in a
@@ -323,6 +323,89 @@ longquiet/things/wax.png — wax sun: Half a disc of gold wax with half a sun pr
 longquiet/things/jar.png — jam jar: A jam jar of water with an apple twig in it. The end has been cut at quite the wrong angle, and it has put out roots anyway, white and thick as string.
 longquiet/things/ventkey.png — captain’s key: A brass key with a bow like a sun, one ray short. The short one is worn down, not broken: it’s where a thumb goes. She has had it for two hundred and fourteen years, and for forty seconds.
 longquiet/things/beads.png — forty-one beads: Forty-one glass beads as small as seeds, on a hand’s length of thread, knotted at both ends so that none of them should be lost.
+
+== Midnight at the Meridian — a grand hotel on a snowbound hill, its last night, New Year’s Eve 1929; burgundy, tarnished gilt and cream, lamplight inside and snow blue out
+meridian/cover.png — The Hotel Meridian from the front on a snowy night: two long, low wings with rows of lit windows, and between them a square brick tower with an enormous lit clock dial on it, Roman numerals, the hands at two minutes to twelve. A thin iron gallery runs along under the dial, and out at its right-hand end there is one small lit lantern, with nobody to be seen holding it. Warm light from the front doors lies on the snow below. Big slow flakes, a deep blue sky.
+meridian/people/abel.png — Abel Finch, the elevator man: A tall man of sixty-three, straight as a rail, in an elevator operator’s burgundy coat with two rows of brass buttons and white gloves. A white mustache clipped as if by ruler. A peaked cap that sits a very little to the left. He holds a small brass key in his open palm, and looks at it as if he had forgotten what it was for.
+meridian/people/leonie.png — Leonie Auberon, the owner: A small, very upright woman of sixty-one, in a severe slate-blue dress with a high collar of cream lace. Gray hair in a knot nobody has ever seen come down, a gold locket, a pen in her hand. Chin up, not impressed, and kinder about the eyes than she would like to be.
+meridian/people/lisle.png — Amity Lisle, the lady in Room 12: A tiny old lady all in lilac: dress, shawl, lace mittens, a ribbon in her white curls. She is sixty-four and passes for eighty. A bag of knitting on her arm, both hands on a black cane with a silver collar that she does not lean on. The sweetest smile in the building, and very attentive eyes.
+meridian/people/thorne.png — Lucian Thorne, the man buying the hotel: A stout man of forty-five, built like a safe, in a good dark suit from last September, a brown vest with a gold watch chain across it and a red tie. Slick dark hair, an unlit cigar, one hand over his vest pocket. Tired eyes in a salesman’s face.
+meridian/people/bastien.png — Bastien Corvo, the maître d’: A narrow, very straight man of fifty-two, a maître d’, in a black tailcoat pressed a thousand times, white vest, white bow tie. Hair too black to be true, a thin mustache, white gloves, one of them darned at the thumb. The look of a man carrying something invisible on a tray.
+meridian/people/stroud.png — Percival Stroud, the hotel doctor: A rumpled, gray-haired man of fifty-six, in a gray-green coat with a green tie and rather too much cuff, a stethoscope hanging out of one pocket. A charming, tired smile. He holds one hand in the other so that nobody will see them shake.
+meridian/people/ottilie.png — Ottilie Marchetti, the singer: A slim, quick woman of thirty-one, a singer, with light-brown skin, a dark bob, a green evening dress that has been taken in twice, one long earring. A green pocketbook held flat against her chest with both hands. Chin up, exactly as somebody else in the house does it.
+meridian/things/watch.png — wristwatch: Your own watch, with the cracked glass. It agrees with the tall clock to the second.
+meridian/things/clockkey.png — clock key: A brass key with a butterfly bow, worn thin where a thumb goes. A. F. is scratched on one wing. It is too small for a door and too good for a cupboard. It is the sort of key that winds something.
+meridian/things/program.png — program: A stiff cream card, printed in brown.
+meridian/things/hatpin.png — hatpin: Eight inches of good steel with a jet knob on the end. Somebody lost it in this hotel in 1911, and presumably a hat with it. It would go into a small lock very nicely.
+meridian/things/sherry.png — glass of sherry: Two fingers of sherry, to the drop, in a small glass on a small round tray with a paper lace. It is the sort of tray that stands about in corridors outside bedroom doors.
+meridian/things/fork.png — yellow fork: A dinner fork with an M on the handle. The M is silver. The tips of the tines are yellow, where the silver has been eaten off them, and what is underneath is brass. It is plate, and not good plate.
+meridian/things/jakey.png — second clock key: A brass key with a butterfly bow, twin to the one in your pocket. This one says J. A. Julius Auberon had two made: one for the man who wound the clock, and one for himself.
+meridian/things/hollow.png — white card with a hole: A square of stiff white card, a little yellow at the edges, with a hole cut in it by somebody very good with scissors. The hole is a baby in profile: round forehead, button nose, one curl.
+meridian/things/paperbaby.png — paper baby: A baby in profile, cut out of stiff white card with very small scissors. Round forehead, button nose, one curl. It has been carried in a pocketbook for so many years that the corners of the curl have gone soft.
+meridian/things/silhouette.png — whole silhouette: The paper baby lies in the hole it came out of, and you can hardly find the edge with your thumbnail. It took thirty years and a hotel closing to get the two of them on one table.
+meridian/things/minnownote.png — folded paper: A page torn out of a music book and folded twice.
+meridian/things/archiveletter.png — letter from the archive: It is on the stiff gray paper of the Corliss City Archive, and typed.
+meridian/things/certificate.png — death certificate: A form, filled in and signed in Dr.
+meridian/things/settlement.png — Mrs. Penhallow’s settlement: Four pages on blue legal paper, sewn down the side with green silk, and typed.
+meridian/things/scrap.png — scrap of red leather: The corner of a book cover, red leather, burned along two edges. Three gilt figures are left on it: 9 0 9.
+meridian/things/redwool.png — strand of red wool: Two inches of red wool, off a mitten or the like. It is old wool in a new shape: it has a crimp in it all the way along, the way wool has when it has been something else for twenty years and somebody has unraveled it.
+meridian/things/wrench.png — Abel’s big wrench: Two feet of black steel, with A. F. filed into the handle and a wisp of lilac wool in the jaws. It weighs about as much as a cat. Somebody of sixty-four carried it up two flights in a knitting bag.
+meridian/things/cabinetkey.png — small steel key: A small steel key with a paper tag on it that says BOOKS. It belongs to the log cabinet, up in the works.
+meridian/things/log1909.png — 1909 logbook: You find the last page of it, in Abel’s handwriting.
+meridian/things/pawntickets.png — bundle of pawn tickets: Eleven pawn tickets in a rubber band, from a shop on Water Street, October to Christmas. Two dozen fish knives. One tureen. Forty-one dinner forks. A swan.
+meridian/things/trays.png — three silver trays: Three round trays, solid silver, polished so hard and so often that they have stopped being trays. They are the last real silver in the house.
+meridian/things/dancecard.png — dance card: A folded card on a silk cord, with a pencil no longer than a tooth. On the front, printed in gold: NEW YEAR’S BALL, 1909.
+meridian/things/ownnote.png — pinned note: It is pinned at the height of your eyes, and it is in your own handwriting.
+meridian/things/lantern.png — brass lantern: A brass lantern with a red glass and a clear one. It has gone out on that gallery at five to midnight every New Year’s Eve for forty years.
+meridian/things/oilcan.png — oil can: A little brass can with a spout like a heron’s beak. Clock oil, the best there is. It would stop anything squeaking.
+meridian/things/mittens.png — red mittens: A pair of thick red mittens in tissue paper, with a card.
+meridian/things/tickets.png — two train tickets: Two tickets in a railroad envelope. CORLISS TO THE COAST, the 10:15, Thursday, January 2. First class. Both are made out in ink: Mme. L. Auberon. Mr. A. Finch. He has not been told.
+
+== A Murder in Miniature — a tall, thrifty house over an old mill town, November 1947; larkspur blue, brown wood, oil lamps, and the gold light of very small windows
+nutshell/cover.png — A model house on a table in a dark tower room at night, open along its front like a cupboard, with every tiny lamp lit: slate roofs, a square tower in the middle, a blue bedroom, a landing with a stained-glass window, a glass garden room, a red dining room, a black-and-white hall with a staircase and a tall clock, a green study, a yellow kitchen, a cellar with a coal bin and a cot. In front of it a big brass magnifying glass with a red handle is held over the tower, and in the glass is the little workshop, much larger: a window with stars, a lit model of the same house on a table, and a chalk outline on the floor. Beyond it, a window on a cold starry night.
+nutshell/people/pike.png — Chief Pike, the chief of police: A broad, slow man of fifty-seven in a blue police overcoat with a brass star, gray hair cropped like a lawn, a red weathered face, turning a stiff-brimmed hat around by the brim in both hands.
+nutshell/people/grieve.png — Dr. Grieve, the medical examiner: A tall, stooping man of fifty-one in a dark overcoat and a soft gray scarf, gray at the temples, with tired kind eyes and long clean hands, a plain gold ring on his little finger, a worn black doctor’s bag beside him.
+nutshell/people/nora.png — Nora Teale, the housekeeper: A square, upright woman of sixty-one in a gray dress and a white apron starched till it creaks, iron-gray hair in a bun, a big ring of keys at her waist, a silver spoon in one hand and a cloth in the other.
+nutshell/people/ezekiel.png — Ezekiel Marsh, the carpenter: A long, spare man of seventy in a canvas apron over a red plaid shirt, white-haired and white-bearded, sawdust in his eyebrows, a flat carpenter’s pencil behind his ear, an empty pipe in his bib pocket.
+nutshell/people/everett.png — Everett Thrale, the nephew: A tall, thin, stooping man of forty-four with sandy hair going back at the temples, a green bookkeeper’s eyeshade pushed up on his forehead, and a good brown suit cut for a much wider man.
+nutshell/people/philippa.png — Philippa Thrale, Everett’s wife: A small, quick woman of thirty-eight in a man’s cardigan over a pale blue nightgown, bare feet, dark curly hair coming down out of its pins, shadowed eyes, a loop of pink ribbon tied around one ankle, a cup of coffee held in both hands.
+nutshell/people/jude.png — Jude Okafor, the photographer: A slim young Nigerian man of twenty-four, very straight in the back, with close-cropped hair and round steel spectacles, a white shirt with the sleeves rolled twice, a dark knitted vest, a rubber apron, and a stopwatch on a cord around his neck.
+nutshell/things/summons.png — Cornelia’s letter: It came on Tuesday, on the back of a seed catalog, because she didn’t hold with buying paper.
+nutshell/things/finishcard.png — “Finish it” card: A plain index card. Two words, in ink, and she has underlined neither of them: “Finish it.”
+nutshell/things/prints.png — photographs: Eleven photographs of the little rooms, each the size of a playing card, taken on Thursday between ten past six and twenty-five past. Hold one up in the room it belongs to and they ought to agree.
+nutshell/things/yourfigure.png — small detective: You, two and three-quarter inches high, in basswood and paint. The face is hardly anything, four or five touches of a brush. It’s listening.
+nutshell/things/loupe.png — loupe: A jeweler’s loupe in a brass mount, worn to the shape of somebody else’s eye. With it on, a thing the size of a stamp becomes a thing the size of a page.
+nutshell/things/tinypick.png — very small pick: A steel pick no longer than an eyelash, set in a cork so you can find it again.
+nutshell/things/instructions.png — Cornelia’s instructions: “Good. Now do mine. Every evening at six I walk the house, and set the model to agree with it: every chair, every lamp. Mr. Okafor has photographed the result. Four things I will not set, because the house is lying about them. C.
+nutshell/things/rulebox.png — tin of cards: A tin that used to hold cough drops. THRALE’S RULES, says the lid. She hides the cards about the house for the Monday class to find, and tells them there are twelve.
+nutshell/things/effects.png — effects envelope: THRALE, C. — EFFECTS, in the doctor’s round, legible hand. Her spectacles, mended at the hinge with fuse wire. A stub of pencil, sharpened with a knife. A thimble. And out of the corner, last, the chair she was holding.
+nutshell/things/tinychair.png — tiny chair: A ladder-back chair, an inch and a half high, with a rush seat she must have woven out of thread. Three legs are straight. One isn’t.
+nutshell/things/report.png — Dr. Grieve’s report: “THRALE, Cornelia, 68. Viewed at 10:40 p. m. , Thursday, November 6, in her workshop. Fracture of the skull, left side, consistent with a fall from library steps against the stove fender. Death immediate. 1 degrees. L. Grieve, M.
+nutshell/things/mintbow.png — peppermint paper: A peppermint paper folded into a bow. It took somebody a minute or two, and they had nothing else to do with their hands.
+nutshell/things/photo38.png — photograph of 1938: A red-haired woman in a green dress, laughing, by a lake. A man beside her has turned his head at the wrong moment, and is a dark coat, an ear and a blur. His hand is on her shoulder. On the little finger there’s a ring.
+nutshell/things/wirereceipt.png — telegraph receipt: WESTERN UNION, ALDER FALLS DEPOT. Received of Mr. E. Thrale, one message, nine words, to VOSS, BEACON HILL, BOSTON. Filed 7:04 p. m. , Nov. 6, 1947. 44¢. The clerk has initialed it: H. T.
+nutshell/things/collector.png — Boston letter: “Beacon Hill, November 1. Dear Mr. I will need to hear by the 7th. Yrs. , Abner Voss.” The 7th was Friday.
+nutshell/things/callbook.png — call book page: Harlan made her write down every call and what it cost, and she has never been able to stop.
+nutshell/things/powder.png — blue powder paper: A druggist’s paper, folded in three, with a little white dust still in the crease. It’s blue. The ones in the box beside it are white.
+nutshell/things/lampglass.png — sliver of glass: A curved sliver of thin glass, as long as your thumbnail, brown with smoke on the inside. It’s off something round. There’s nothing broken up here for it to be off.
+nutshell/things/baluster.png — broken baluster: One of the old balusters off the landing, snapped a hand’s breadth above the foot. Something heavy went through it, going out.
+nutshell/things/tracing.png — roll of tracing paper: A roll of tracing paper: the pattern of the larkspurs in the upstairs passage, drawn over in red pencil.
+nutshell/things/brasskey.png — fourteenth key: An ordinary brass door key.
+nutshell/things/tinynews.png — newspaper the size of a stamp: A newspaper the size of a postage stamp, folded in four. It has columns.
+nutshell/things/sampler.png — sampler: It comes out of its frame easily. She worked from counted rows, and wrote the counts down the side of the linen in pencil.
+nutshell/things/rosring.png — Rosalind’s ring: A plain gold ring, sewn flat into the hem of the sampler where nobody would find it but somebody finishing the work. There’s a knot cut in it, with two loops: the same knot.
+nutshell/things/rosletter.png — unfinished letter: It was under the blotter, in brown ink.
+nutshell/things/cert38.png — certificate of 1938: “THRALE, Rosalind, 36, spinster. October 14, 1938. Fell on the stairs at Larkspur House. Time of death 10:45 p. m. , by the hall clock, stopped by the fall. ACCIDENT. L. Grieve, M. D. Countersigned, Sgt. W. Pike.”
+nutshell/things/ledgerpage.png — ledger page: A page from Harlan’s private ledger, in a hand like a row of railings.
+nutshell/things/bellbook.png — bell book: A penny notebook on a loop of string.
+nutshell/things/busticket.png — bus ticket: A bus ticket, Alder Falls to the State College, punched for the 6:40 on Thursday the 6th.
+nutshell/things/program.png — supper program: “POLICEMEN’S BENEVOLENT ASSOCIATION, ALDER FALLS. Annual Supper, Odd Fellows Hall, Thursday, November 6. Evening dress or uniform. 7:30. Grace: Dr. L. Grieve. [Crossed out in pencil: W. Pike. ] 7:35. Supper. 8:15. Dr. L. Grieve.
+nutshell/things/filmcan.png — can marked FOGGED: A flat tin can sealed with black tape. FOGGED, says the label, in capitals not quite as straight as his others. One roll, undeveloped. It’ll want the trays in the darkroom.
+nutshell/things/strip.png — strip of film: Six feet of film, dry now: one picture every five minutes, from half past six on Thursday evening. Held up to a lamp, each frame is the size of a fingernail. The viewer’s in the darkroom.
+nutshell/things/wednesday.png — Wednesday’s photograph: The first picture on the roll, before she had him set the camera going: the cigar box, open, on Wednesday night, with every hollow full. She has even got the ears. And on the lid, in pencil, a tick beside each name, and the date.
+nutshell/things/burntcard.png — burned card: The corner of an index card, brown at the edge. It fell through the grate and into the ash pan, and went out.
+nutshell/things/drfigure.png — small doctor: A man in a dark coat, three inches high, with a bag that would fit on your thumbnail. She has painted him tired. She always did put in what she saw.
+nutshell/things/twelfth.png — twelfth card: It’s the size of a grain of rice, and folded. Through the loupe: “12. ON BEING LATE. Be sorry until about Christmas, and then stop; it isn’t useful after that. I only wanted somebody to know. C. T.”
 
 == Pictures (photographs and postcards inside the stories)
 practice/pictures/postcard.png — Postcard from Aunt Peg: A painted holiday postcard: a broad gray-violet mountain over a green high meadow with a rock and a white goat, blue sky, a white border, the printed caption “Greetings from the high pastures!” along the bottom. Plain area: the middle of the mountain’s face.

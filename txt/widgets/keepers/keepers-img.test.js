@@ -78,6 +78,16 @@ ok(I.scene('numbers', 'bog', holds([])) === null && I.scene('numbers', 'bog', ho
 ok(I.scene('numbers', 'mast', holds(['time:night', 'low_water'])) === 'numbers/scenes/mast-night' && I.scene('numbers', 'mast', holds(['low_water'])) === 'numbers/scenes/mast-low', 'scene: when two hold and are as specific, the one listed first (SCENES.txt’s order, kept in index.json)');
 ok(I.failed(fakeImg(I.tag('numbers/scenes/light-night', 960, 'kp-scene-img'))) === '' && I.scene('numbers', 'light', holds(['time:night'])) === 'numbers/scenes/light', 'scene: a picture that won’t load gives way to the room’s own');
 
+// a room that has changed since it was painted: drawn, where it can be drawn, until the change is painted too
+I._reset({ files: { 'numbers/scenes/pier': 'numbers/scenes/pier.webp?aaaaaa', 'numbers/scenes/pier-night': 'numbers/scenes/pier-night.webp?bbbbbb', 'numbers/scenes/pier-gone': 'numbers/scenes/pier-gone.webp?cccccc' },
+  when: { 'numbers/scenes/pier-night': 'time:night', 'numbers/scenes/pier-gone': 'flood storm late' },
+  miss: { 'numbers/scenes/pier-flood': 'flood storm', 'numbers/scenes/pier-lamp': 'lamp:lit', 'numbers/scenes/pier-night': 'never', 'numbers/scenes/pi': 'flood', '../x': 'flood' } }, 'B/');
+ok(I.scene('numbers', 'pier', holds([]), true) === 'numbers/scenes/pier', 'miss: nothing changed: the painting');
+ok(I.scene('numbers', 'pier', holds(['flood', 'storm']), true) === null, 'miss: changed, and not painted so: none, and the room is drawn');
+ok(I.scene('numbers', 'pier', holds(['flood', 'storm'])) === 'numbers/scenes/pier', 'miss: with no drawing to go to, the painting as it was');
+ok(I.scene('numbers', 'pier', holds(['time:night', 'lamp:lit']), true) === 'numbers/scenes/pier-night' && I.scene('numbers', 'pier', holds(['time:night', 'flood', 'storm']), true) === null && I.scene('numbers', 'pier', holds(['flood', 'storm', 'late']), true) === 'numbers/scenes/pier-gone', 'miss: the view with more to its condition decides, and a painted one comes first');
+ok(I.scene('numbers', 'pier', null, true) === 'numbers/scenes/pier', 'miss: no conditions, no change');
+
 // a thing's other views and states (the storybook pictures)
 (function () {
   var f = function (k) { return k + '.webp?abcdef12'; }, files = {};

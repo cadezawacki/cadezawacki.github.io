@@ -68,6 +68,11 @@ ok(avatarBase.every(function (b) { return /-graphic$/.test(b) && others.indexOf(
           if (/^time:(night|dusk|dawn|day)$/.test(a) || a === 'lamp:lit' || /^ch(>=|<=|!=|=|<|>)\d+$/.test(a)) return;
           if ((m = /^solved:(\w+)$/.exec(a))) return ok(!!st.puzzles[m[1]], at + ': ' + a + ' is a puzzle of the story');
           if ((m = /^clue:(\w+)$/.exec(a))) return ok(!!st.clues[m[1]], at + ': ' + a + ' is a clue of the story');
+          if ((m = /^(?:has|held|gone):(\w+)$/.exec(a))) return ok(!!st.items[m[1]], at + ': ' + a + ' is a thing of the story');
+          if (/^clock(>=|<=|<|>)\d\d:\d\d$/.test(a)) return ok(!!st.evening, at + ': ' + a + ' needs a story with an evening');
+          // a story that keeps its own account sets them in its code: f.n_named = 1, flags['al_' + who] = 1
+          var head = a.replace(/_[^_]*$/, '_');
+          if (/^[a-z0-9_]+$/.test(a) && (new RegExp('\\.' + a + '\\s*=[^=]').test(src) || new RegExp("\\['" + head + "' \\+ [\\w.\\[\\]]+\\]\\s*=[^=]").test(src))) return;
           // (or one it sets for whoever it is about: 'set:up_' + id)
           ok(/^[a-z0-9_]+$/.test(a) && (new RegExp('(^|[\\s\'"])set:' + a + '\\b').test(src) || src.indexOf('set:' + a.replace(/_[^_]*$/, '_') + "' + ") >= 0), at + ': ' + a + ' is a flag the story sets');
         });

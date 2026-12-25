@@ -234,6 +234,11 @@ def index(keys):
         # in the lists' order: when two variants' conditions both hold and have as many words,
         # the game shows the one listed first
         out['when'] = w
+    # a changed room that has not been painted yet, while the room itself has: where the game can
+    # draw that room, it draws it then, and does not show a painting without the change
+    m = {k: c for k, c in whens().items() if k not in files and k.rsplit('-', 1)[0] in files}
+    if m:
+        out['miss'] = m
     with open(os.path.join(OUT, 'index.json'), 'w', encoding='utf-8') as f:
         json.dump(out, f, indent=1)
         f.write('\n')
