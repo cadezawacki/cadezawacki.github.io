@@ -207,3 +207,31 @@
 @media (max-width: 899px) { .kp.has-stage .kp-chipbar.is-bare { display: none; } }
 .kp-crop { display: block; border-radius: 7px; background-repeat: no-repeat; }
 .kp-dk-ti .kp-crop { border-radius: 6px; }
+
+/* ---------------------------------------------------------------- a phone on its side: the picture on the left, the story on the right,
+ * and the tabs down the edge. While the keys are up the story has all of it. */
+.kp-game.is-side { display: grid; grid-template: "nav top" auto "nav canvas" minmax(0, 1fr) "kbd kbd" auto / auto minmax(0, 1fr); }
+.kp-game.is-side .kp-top { grid-area: top; min-height: 38px; }
+.kp-game.is-side .kp-canvas { grid-area: canvas; border-radius: 14px 0 0 0; }
+.kp-game.is-side .kp-kbd { grid-area: kbd; }
+.kp-game.is-side .kp-nav { grid-area: nav; flex-direction: column; justify-content: space-evenly; padding: 4px 0 calc(4px + env(safe-area-inset-bottom, 0px)) env(safe-area-inset-left, 0px); }
+.kp-game.is-side .kp-nav button { flex: 0 1 auto; width: 58px; padding: 5px 2px; font-size: 9px; }
+.kp-game.is-side .kp-nav button.is-on::before { top: 20%; bottom: 20%; left: 0; right: auto; width: 2px; height: auto; }
+.kp-game.is-side .kp-top { padding-left: 4px; }
+.kp-game.is-side .kp-where { flex-direction: row; align-items: baseline; gap: 10px; }
+.kp-game.is-side .kp-rn { order: -1; flex: 0 1 auto; }
+.kp-game.is-side .kp-ch { flex: 1 1 0; min-width: 0; }
+.kp-game.is-side .kp-story { min-height: 0; }
+.kp-game.is-side.has-stage:not(.has-kbd):not(.kp-kb):not(.is-pane) .kp-story { display: grid; grid-template: "stage ban" auto "stage log" minmax(0, 1fr) "stage ref" auto "stage chips" auto "stage cmd" auto / minmax(0, 50%) minmax(0, 1fr); }
+.kp-game.is-side.has-stage .kp-stage { grid-area: stage; border-bottom: 0; border-right: 1px solid var(--kp-line); }
+.kp-game.is-side.has-stage .kp-logwrap { grid-area: log; min-height: 0; }
+.kp-game.is-side.has-stage .kp-ref { grid-area: ref; }
+.kp-game.is-side.has-stage .kp-chipbar { grid-area: chips; }
+.kp-game.is-side.has-stage .kp-cmd { grid-area: cmd; }
+.kp-game.is-side .kp-sv-grip, .kp-game.is-side.has-stage .kp-compass { display: none; }
+.kp-game.is-side .kp-log { padding: 10px 14px 12px; }
+.kp-game.is-side .kp-chipbar .kp-chips, .kp-game.is-side .kp-chipbar .kp-chips.is-talk { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; }
+.kp-game.is-side .kp-cmd { padding: 6px 12px 8px; }
+.kp-game.is-side .kp-in, .kp-game.is-side .kp-send { height: 38px; }
+.kp-game.is-side .kp-send { width: 38px; }
+.kp-game.is-side.has-kbd .kp-dock, .kp-game.is-side.kp-kb .kp-dock { display: none; }

@@ -1170,6 +1170,10 @@
       message('The story couldn’t load.', 'It needs one visit while online before it can be played offline.');
     });
   }
+  var VFLAG = {
+    older: ['Older version', 'Played on an older version: some of it may have changed since.'],
+    newer: ['Newer version', 'Played on a newer version than this one. Reload the page to update.']
+  };
   // The rooms outside the stories: the lobby and a story's own sheet (keepers-lobby.js), the Night Desk
   // (keepers-night.js) and the cabinet (keepers-cabinet.js). This is what they are handed.
   var KIT = {
@@ -1178,7 +1182,7 @@
     STORIES: STORIES, PRACTICE: PRACTICE, storyInfo: storyInfo, forTwo: forTwo, playersKind: playersKind, PLAYERS: PLAYERS, PLAYERS_LONG: PLAYERS_LONG, LEVELS: LEVELS,
     storyArt: storyArt, storyMark: storyMark, imgs: imgs, Img: Img, Art: Art, loadArt: loadArt, brand: function (size) { var A = Art(); return A ? A.item('magnifier', { size: size }) : ''; },
     games: games, localGames: localGames, findGame: findGame, startLocal: startLocal, newLocal: newLocal, dropLocal: dropLocal, dropGame: dropGame, openGame: openGame, openLink: openLink, shareLink: shareLink, linkOf: linkOf, createGame: createGame, copyText: copyText,
-    canHost: canHost, N: N, rootFor: rootFor, openSheet: openSheet, closeSheet: closeSheet, confirmSheet: confirmSheet, puzzleSheet: puzzleSheet, closeAll: closeAll, openSettings: openSettings, checkVersions: checkVersions,
+    canHost: canHost, N: N, rootFor: rootFor, openSheet: openSheet, closeSheet: closeSheet, confirmSheet: confirmSheet, puzzleSheet: puzzleSheet, closeAll: closeAll, openSettings: openSettings, checkVersions: checkVersions, VFLAG: VFLAG,
     jar: function (act) { return window.__KeepersLobby.jar(KIT, act); }, openLobby: openLobby, openNight: openNight, openCabinet: openCabinet, openStory: function (id) { window.__KeepersLobby.sheet(KIT, id); },
     refreshLobby: function () { if (L && L.screen === 'lobby') window.__KeepersLobby.render(KIT); }
   };
@@ -1214,10 +1218,6 @@
       })();
     });
   }
-  var VFLAG = {
-    older: ['Older version', 'Played on an older version: some of it may have changed since.'],
-    newer: ['Newer version', 'Played on a newer version than this one. Reload the page to update.']
-  };
   function flagRow(row, g, cur, how) {
     var f = row && row.querySelector('.kp-vflag');
     if (!f) return;
@@ -1413,8 +1413,10 @@
       shown: {}, pz: null, lastMine: null, closed: false, refreshQ: false, lastPatch: 0, wide: false, synced: false
     };
     var stage = null;
-    var mq = window.matchMedia ? window.matchMedia('(min-width: 900px)') : null;
-    st.wide = !!(mq && mq.matches);
+    var mq = window.matchMedia ? window.matchMedia('(min-width: 900px)') : null, mqLow = mq ? window.matchMedia('(orientation: landscape) and (max-height: 500px) and (min-width: 560px)') : null;
+    // a phone on its side (however wide): the picture beside the story, one view at a time
+    function measure() { st.side = !!(mqLow && mqLow.matches); st.wide = !!(mq && mq.matches) && !st.side; }
+    measure();
     if (st.wide) st.pane = opts.pane || 'map';
     else if (opts.turned && opts.pane && !opts.story) { st.pane = opts.pane; st.story = false; }
     // playing both: what has happened to the other one that you haven't seen (how many of their messages you had)
@@ -1647,7 +1649,7 @@
       st.synced = true;
       if (both) {
         if (!S().p.B.joined) { sess.pushAs('A', { type: 'name', name: pair.A.name }); sess.pushAs('B', { type: 'join', name: pair.B.name }); }
-        if (!purse().seen('both')) st.coach = true;
+        if (!purse().seen('both')) { st.coach = true; setTimeout(function () { st.coach = false; if (!st.closed) renderPair(); }, 9000); }
       } else if (opts.created && pl === 'A') send({ type: 'name', name: e.me || U('nameA', 'Player One') });
       if (pl === 'B' && !both && !S().p.B.joined) send({ type: 'join', name: opts.join || e.me || U('nameB', 'Player Two') });
       if (bot && !S().p[bot.who].joined) setTimeout(function () { if (!st.closed) sess.pushAs(bot.who, window.__KeepersBot.join(story)); }, 900);
@@ -2557,7 +2559,7 @@
       return SG.mount(box, {
         story: story, set: SET, me: pl, them: them, section: $('.kp-story'), Scene: window.__KeepersScene || null, I: I,
         spots: SP ? function (set, room) { return SP.get(set, room); } : null,
-        esc: esc, icon: icon, rich: rich, wide: function () { return st.wide; },
+        esc: esc, icon: icon, rich: rich, wide: function () { return st.wide; }, side: function () { return st.side; },
         pref: function (k) { return prefs()[k]; }, setPref: setPref, sfx: function (n) { sfx(n); },
         relayout: function () { el.classList.toggle('has-stage', !!stage && stage.shown()); if (!st.free) follow(true); },
         view: function () { return game.view(pl); }, around: around, cond: function (c) { return game.cond(pl, c); }, mins: function () { var v = game.view(pl); return v.world && v.world.clock ? v.world.clock.mins : null; },
@@ -2690,7 +2692,7 @@
       var target = st.wide ? ui.tabs : ui.nav;
       (st.wide ? ui.nav : ui.tabs).innerHTML = '';
       target.innerHTML = html;
-      el.classList.toggle('is-wide', st.wide);
+      el.classList.toggle('is-wide', st.wide); el.classList.toggle('is-side', !!st.side);
       el.classList.toggle('is-pane', !st.wide && !st.story);
       el.setAttribute('data-pane', st.pane || '');
       syncKeys();
@@ -2723,8 +2725,8 @@
       renderNav();
     }
     if (mq) {
-      var onMq = function () { st.wide = mq.matches; if (st.wide && !st.pane) st.pane = 'map'; if (!st.wide) st.story = true; renderNav(); renderPane(); };
-      if (mq.addEventListener) mq.addEventListener('change', onMq); else mq.addListener(onMq);
+      var onMq = function () { measure(); if (st.wide && !st.pane) st.pane = 'map'; if (!st.wide) st.story = true; renderNav(); renderPane(); if (stage) stage.layout(); };
+      [mq, mqLow].forEach(function (q) { if (q.addEventListener) q.addEventListener('change', onMq); else q.addListener(onMq); });
     }
 
     // ---------------------------------------------------------- refresh after any change
@@ -3124,7 +3126,7 @@
     function toolsHost() {
       return {
         story: story, set: SET, art: A, me: pl,
-        name: function () { return nameOf(pl); }, partnerName: function () { return S().p[them].joined ? themName() : 'your partner'; },
+        name: function () { return nameOf(pl); }, partnerName: function () { return S().p[them].joined ? themName() : 'your partner'; }, alone: function () { return !!(solo || both || bot); },
         clock: function () { return game.clock(); },
         calendar: function () {
           var c = game.clock(), marks = (story.calendar || []).filter(function (m) { return m && m.date && (!m.if || game.cond(pl, m.if)); })

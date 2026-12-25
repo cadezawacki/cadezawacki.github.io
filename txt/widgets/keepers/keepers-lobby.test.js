@@ -43,6 +43,13 @@ ok(Cb.heap(1e9).every(function (b) { return b[0] > 8 && b[0] < 54 && b[1] > 16 &
 var themes = fs.readFileSync(__dirname + '/keepers-audio.js', 'utf8');
 Cb.TUNES.forEach(function (t) { ok(new RegExp('\\b' + t[0] + '\\b').test(themes), 'the music box knows ' + t[0]); });
 
+// ---------------------------------------------------------------- what keepers.js hands the rooms: everything they ask for is in the kit
+var kat = src.indexOf('var KIT = {'), kit = src.slice(kat, src.indexOf('\n  };', kat)), given = { night: 1 };
+kit.replace(/(?:^|[,{]\s*)(\w+): /gm, function (a, w) { given[w] = 1; return a; });
+['keepers-lobby.js', 'keepers-night.js', 'keepers-cabinet.js'].forEach(function (f) {
+  fs.readFileSync(__dirname + '/' + f, 'utf8').replace(/\bK\.(\w+)/g, function (a, w) { ok(given[w], f + ' asks the kit for ' + w); return a; });
+});
+
 // ---------------------------------------------------------------- the end of a story
 var html = Cb.offer({ esc: function (s) { return String(s); }, Img: function () { return null; }, Art: function () { return null; } }, 'linden');
 ok(html.indexOf(K.linden.name) > 0 && html.indexOf(K.linden.keeper) > 0, 'what it leaves you'); eq(Cb.offer({ esc: String }, 'nothing'), '');

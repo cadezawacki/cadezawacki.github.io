@@ -76,7 +76,7 @@
 
   // env: { story, set (the story's id), me, them, section (the story column), Scene, I (pictures),
   //   spots(set, room) → [{ thing: [x, y, w, h] }, { dir: [x, y] }] in percent of the painting, or null,
-  //   esc, icon(name, size), rich(text), wide(), pref(k), setPref(k, v), sfx(name), relayout(),
+  //   esc, icon(name, size), rich(text), wide(), side() (it stands beside the story, not above it), pref(k), setPref(k, v), sfx(name), relayout(),
   //   view(), around() → { things, by }, cond(c), mins(), fresh(npc) → how many new things to ask them,
   //   touched(id) → you have looked at it, face(npc, size), art(id, size), look(npc) → { word, lvl, known } or null,
   //   act(id) → the first thing to do with it { cmd }, acts(id) → [{ label, cmd } or { label, aim } or { label, run }],
@@ -109,6 +109,7 @@
       var w = host.clientWidth, sec = env.section, h = sec ? sec.clientHeight : 600;
       if (!w || !h) return;
       var z = sizes(w, h, st.drawn ? 1.8 : 1.5, env.wide()), to = off() ? 0 : z[st.size] == null ? z.normal : z[st.size];
+      if (env.side && env.side() && !off()) to = Math.max(0, h - dock.offsetHeight);   // a phone on its side: the picture has the left half to itself
       if (st.drag != null) to = Math.max(0, Math.min(z.full, st.drag));
       host.classList.toggle('is-slim', !to);
       host.classList.toggle('is-off', off());

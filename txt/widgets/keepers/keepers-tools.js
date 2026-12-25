@@ -13,7 +13,7 @@
  * Loads in node too (module.exports), for: node keepers-tools.test.js
  *
  * host = {
- *   story, set, art, me: 'A' | 'B', name(), partnerName(),
+ *   story, set, art, me: 'A' | 'B', name(), partnerName(), alone() → nobody else plays (nothing to keep private),
  *   clock()    -> { time: 'HH:MM' | null, day, date: 'YYYY-MM-DD' | null, label } | null
  *   calendar() -> { today: 'YYYY-MM-DD' | null, marks: [{ date, label }] } | null
  *   images()   -> [{ id, label, group, base, svg }]
@@ -707,7 +707,7 @@
     /* -------------------------------------------------------------- scratchpad */
     function viewPad() {
       var v = h('div', 'kpt-view kpt-padv');
-      v.innerHTML = '<div class="kpt-bar"><div class="kpt-ttl"><span class="kpt-micro">Scratchpad</span><span class="kpt-hint">Private — ' + esc(partner()) + ' can’t see this</span></div><span class="kpt-sp"></span>' +
+      v.innerHTML = '<div class="kpt-bar"><div class="kpt-ttl"><span class="kpt-micro">Scratchpad</span>' + (call('alone') ? '' : '<span class="kpt-hint">Private — ' + esc(partner()) + ' can’t see this</span>') + '</div><span class="kpt-sp"></span>' +
         btn('copy', 'copy', 'Copy', 'is-sm') + '</div>' +
         '<div class="kpt-pad-wrap"><textarea class="kpt-pad-in" spellcheck="false" maxlength="20000" aria-label="Scratchpad" placeholder="Jot down anything: codes, names, times, hunches…"></textarea></div>' +
         '<div class="kpt-foot"><span class="kpt-count"></span><span class="kpt-sp"></span><span class="kpt-saved"></span></div>';
@@ -1219,7 +1219,7 @@
     /* -------------------------------------------------------------- whiteboard */
     function viewBoard() {
       var v = h('div', 'kpt-view kpt-wb');
-      v.innerHTML = '<div class="kpt-bar kpt-head"><div class="kpt-ttl"><span class="kpt-micro">Whiteboard</span><span class="kpt-hint">Private until you pin it</span></div><span class="kpt-sp"></span>' +
+      v.innerHTML = '<div class="kpt-bar kpt-head"><div class="kpt-ttl"><span class="kpt-micro">Whiteboard</span>' + (call('alone') ? '' : '<span class="kpt-hint">Private until you pin it</span>') + '</div><span class="kpt-sp"></span>' +
         btn('pin', 'pin', 'Pin to board', 'is-primary is-sm') + '</div>';
       var pad = Pad({ w: WB.w, h: WB.h, bg: WB.bg, onChange: function (doc) { later('wb', function () { sset('wb', JSON.stringify(packDoc(doc))); }, 700); } });
       v.appendChild(pad.el);
