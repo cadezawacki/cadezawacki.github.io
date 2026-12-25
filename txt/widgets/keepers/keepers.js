@@ -1278,14 +1278,15 @@
     el.className = 'kp kp-invite-screen';
     el.innerHTML = topBar('<span class="kp-brand-mark">' + (A ? A.item('envelope', { size: 26 }) : '') + '</span>', '<b>An invitation</b>', ib('close', 'close', 'Close')) +
       '<div class="kp-canvas"><div class="kp-invite">' +
-      '<div class="kp-invite-card"><div class="kp-micro">' + esc(UI(story, 'inviteKicker', 'You are invited')) + '</div>' +
-      '<h1>' + esc(story.title) + '</h1><p>' + esc(story.blurb) + '</p>' +
+      '<div class="kp-invite-card"><div class="kp-story-pic"><span class="kp-story-in" data-pic="' + esc(d.story + ':') + '"></span><div class="kp-story-t"><span class="kp-micro">' + esc(UI(story, 'inviteKicker', 'You are invited')) + '</span><h2>' + esc(story.title) + '</h2></div></div>' +
+      '<div class="kp-invite-b"><p>' + esc(story.blurb) + '</p>' +
       '<p class="kp-muted">' + esc(UI(story, 'inviteBody', 'Someone has asked you to play this story with them. It’s a mystery for two: you’ll each find things the other can’t, and some things only work when you do them together.')) +
       (d.mode === 'turns' ? ' You’ll take turns — three actions each; looking, talking and examining are always free.' : ' You can both act whenever you like.') + '</p>' +
       '<label class="kp-field"><span class="kp-micro">Your name</span><input class="kp-text-in" data-a="myname" maxlength="24" placeholder="How the story will know you" value="' + esc(p.name) + '"></label>' +
       '<button type="button" class="kp-btn is-primary is-big" data-a="join">Accept the invitation</button>' +
       '<p class="kp-muted kp-small">Your story is kept on this device and, encrypted, in your partner’s database. Sound is on — turn it down in Settings.</p>' +
-      '</div></div></div>';
+      '</div></div></div></div>';
+    window.__KeepersLobby.hang(KIT, el);
     el.onclick = function (ev) {
       var b = ev.target.closest('button'); if (!b) return;
       var a = b.getAttribute('data-a');
@@ -1691,6 +1692,7 @@
     // what the two of them decide together, one player decides for both
     function sendBoth(ev) { if (send(ev) && both && !S().ended) sess.pushAs(them, ev); }
     // The practice partner: after every change, ask the bot for its due moves.
+    var botFace = (e.local && story.bot && story.bot.face) || '';
     var bot = e.local && story.bot && window.__KeepersBot ? { fired: {}, timers: [], who: story.bot.player || 'B' } : null;
     if (bot) {
       try { bot.fired = JSON.parse(Cade.store.get(e.storeKey + '-bot') || '{}') || {}; } catch (x) { bot.fired = {}; }
@@ -2209,7 +2211,7 @@
     }
     function award(pid) { var b = purse(), pz = story.puzzles[pid]; if (b && pz) b.earn(SET + ':' + pid, worthOf(game.puzzleSpec(pl, pid) || pz.spec, pz.worth)); }
     function chatToast(m) {
-      var d = h('div', 'kp-m kp-saidmsg', '<span class="kp-pin" style="background:' + colorVar(m.by) + '"></span><span><b>' + esc(m.by === pl ? 'You' : nameOf(m.by)) + '</b> ' + esc(m.text) + '</span>');
+      var d = h('div', 'kp-m kp-saidmsg' + (m.by === them && botFace ? ' has-face' : ''), (m.by === them && botFace ? '<span class="kp-mate-dot is-face">' + mateFace(32) + '</span>' : '<span class="kp-pin" style="background:' + colorVar(m.by) + '"></span>') + '<span><b>' + esc(m.by === pl ? 'You' : nameOf(m.by)) + '</b> ' + esc(m.text) + '</span>');
       d.setAttribute('data-do', 'pane'); d.setAttribute('data-v', 'chat');
       return d;
     }
@@ -2709,7 +2711,13 @@
     }
     // things said or shown to the other of the two since you were last them
     function news4(p) { return game.msgsFor(p).slice(seen[p] || 0).filter(function (m) { return m.k === 'npc' || m.k === 'tell' || m.k === 'narr' || m.k === 'clue'; }).length; }
-    function mateFace(size) { if (both) return pairFace(them, size); var n = themName() || '?'; return '<span class="kp-sv-mono" style="background:' + colorVar(them) + ';font-size:' + Math.round(size * 0.42) + 'px">' + esc(n.charAt(0).toUpperCase()) + '</span>'; }
+    // your partner: a story that plays them itself says whose face (S.bot.face); a friend is a letter
+    function mateFace(size) {
+      if (both) return pairFace(them, size);
+      var id = botFace, mono = '<span class="kp-sv-mono" style="background:' + colorVar(them) + ';font-size:' + Math.round(size * 0.42) + 'px">' + esc((themName() || '?').charAt(0).toUpperCase()) + '</span>';
+      var drawn = function () { return id && A && A.hasPortrait && A.hasPortrait(id, SET) ? A.portrait(id, { size: size, set: SET }) : mono; };
+      return (id && I && I.tag(faceKey(SET, id), size, 'kp-img-face', drawn)) || drawn();
+    }
     function mateTap() { if (both) turnOver(); else if (ui.mate) ui.mate.click(); }
     function renderStage() {
       if (!stage) stage = mountStage();
@@ -2729,6 +2737,7 @@
       var Q = s.p[them], p = st.partner;
       var line = !Q.joined ? 'not here yet' : (!p.on && st.status === 'online' && st.synced) ? U('partnerAway', 'out of reach') + (p.at ? ' · ' + ago(p.at) : '') : v.partner.same ? 'here with you' : v.partner.roomName;
       ui.mate.querySelector('.kp-mate-n').textContent = Q.joined ? Q.name : 'Your partner';
+      if (botFace && Q.joined && !ui.mate.classList.contains('has-face')) { ui.mate.classList.add('has-face'); ui.mate.querySelector('.kp-mate-dot').innerHTML = mateFace(28); }
       ui.mate.querySelector('.kp-mate-s').textContent = line;
       ui.mate.classList.toggle('is-away', !Q.joined || !p.on);
       ui.mate.classList.toggle('is-here', !!v.partner.same && Q.joined);
@@ -4108,7 +4117,7 @@
       var out = body.appendChild(h('div', 'kp-pz-out')); out.hidden = true;
       var notes = body.appendChild(h('div', 'kp-pz-notes'));
       var shared = (S().notes.shared || {})[pid] || '';
-      notes.innerHTML = '<label class="kp-field"><span class="kp-micro">' + (solo || both ? 'Your notes' : 'Shared notes · ' + esc(S().p[them].joined ? themName() + ' sees these' : 'your partner will see these')) + '</span><textarea class="kp-text-in" rows="2" maxlength="2000" placeholder="' + (solo ? 'Jot what you know.' : 'Jot what you know — your partner may know the other half.') + '">' + esc(shared) + '</textarea></label>' +
+      notes.innerHTML = '<label class="kp-field"><span class="kp-micro">' + (solo || both ? 'Your notes' : 'Shared notes · ' + esc(S().p[them].joined ? themName() + ' sees these' : 'your partner will see these')) + '</span><textarea class="kp-text-in" rows="2" maxlength="2000" placeholder="' + (solo || both ? 'Jot what you know.' : 'Jot what you know — your partner may know the other half.') + '">' + esc(shared) + '</textarea></label>' +
         '<div class="kp-row-btns"><button type="button" class="kp-btn is-sm" data-a="hint"></button><button type="button" class="kp-btn is-sm" data-a="paper">' + PENCIL_IC + ' Scratch paper</button></div><div class="kp-pz-hints"></div>';
       var ta = notes.querySelector('textarea'), noteT = null;
       ta.addEventListener('input', function () {
@@ -4467,7 +4476,7 @@
         body.innerHTML = '<p>' + esc(cap(U('partnerRole', 'your partner'))) + ' hasn’t joined yet.</p>' + (pl === 'A' ? '<button type="button" class="kp-btn is-primary" data-a="invite">' + icon('link', 16) + ' Copy the invite link</button>' : '');
       } else {
         var path = v.partner.same ? null : game.path(pl, Q.room);
-        body.innerHTML = '<div class="kp-mate-head"><span class="kp-mate-dot is-big"></span><div><b>' + esc(Q.name) + '</b><span class="kp-muted">' + (st.partner.on ? (v.partner.same ? 'Here with you' : 'At ' + esc(v.partner.roomName)) : esc(cap(U('partnerAway', 'out of reach'))) + (st.partner.at ? ' · last seen ' + ago(st.partner.at) : '')) +
+        body.innerHTML = '<div class="kp-mate-head"><span class="kp-mate-dot is-big' + (botFace ? ' is-face' : '') + '">' + (botFace ? mateFace(52) : '') + '</span><div><b>' + esc(Q.name) + '</b><span class="kp-muted">' + (st.partner.on ? (v.partner.same ? 'Here with you' : 'At ' + esc(v.partner.roomName)) : esc(cap(U('partnerAway', 'out of reach'))) + (st.partner.at ? ' · last seen ' + ago(st.partner.at) : '')) +
           (Q.talking && story.npcs[Q.talking] ? ' · talking to ' + esc(story.npcs[Q.talking].name) : '') + '</span></div></div>' +
           '<div class="kp-actions">' + (path ? '<button type="button" class="kp-act-btn" data-a="goto">Go to ' + esc(v.partner.roomName) + '</button>' : '') +
           '<button type="button" class="kp-act-btn" data-a="here">Call ' + esc(Q.name) + ' to where you are</button>' +

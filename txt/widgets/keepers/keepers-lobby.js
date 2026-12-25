@@ -189,7 +189,7 @@
       (kept.length ? '<div class="kp-story-kept">' + kept.slice(0, 6).map(function (g) { return row(K, g, false); }).join('') + '</div>' : '') +
       '<div class="kp-story-go"><button type="button" class="kp-btn is-primary is-big" data-a="go">' + icon('play', 18) + (open ? ' Continue' : ' Play') + '</button>' +
       (open ? '<button type="button" class="kp-btn" data-a="fresh">' + icon('plus', 15) + ' New game</button>' : '') +
-      (two && x.players !== 1 ? '<button type="button" class="kp-btn" data-a="friend">' + icon('people', 15) + ' With a friend</button>' : '') + '</div><div class="kp-story-two" hidden></div></div>';
+      (two ? '<button type="button" class="kp-btn" data-a="friend">' + icon('people', 15) + ' With a friend</button>' : '') + '</div><div class="kp-story-two" hidden></div></div>';
     var sh = K.openSheet({ title: x.title, body: body, cls: 'is-story' });
     hang(K, body);
     K.checkVersions(body, locals);

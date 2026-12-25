@@ -1137,6 +1137,7 @@
   function aChose(St) { return !!St.flags.confessed && !!St.choice.A && St.choice.B !== St.choice.A && !St.ended; }
   function chose(id) { return function (St) { return aChose(St) && St.choice.A === id; }; }
   S.bot = {
+    face: 'midge',
     player: 'B', name: 'Midge', join: 'Midge',
     rules: [
       // chapter 0: stand by

@@ -15,7 +15,7 @@
   var jaw = k.jaw, ears = k.ears, neck = k.neck, face = k.face;
 
   // one pastel accent per character
-  var COL = { hallam: '#9fb8e0', jory: '#ef9a7a', rook: '#f2d16b', beck: '#f7b37a', dilys: '#c9b4e6', amos: '#e7a9a2' };
+  var COL = { hallam: '#9fb8e0', jory: '#ef9a7a', rook: '#f2d16b', beck: '#f7b37a', dilys: '#c9b4e6', amos: '#e7a9a2', merryn: '#8fd3d0' };
 
   var portraits = {
     // the Superintendent: a peaked Board cap with a blue band, a clipped mustache, a high collar buttoned to the throat
@@ -117,6 +117,23 @@
         C(37.6, 21, 1.6, { sw: 0.9, o: '.6' }),
         A('M6 64C7 55.4 13 50 22 48L32 54.2L42 48C51 50 57 55.4 58 64Z', c),
         thin('M14 54.6L18.4 64M50 54.6L45.6 64M24 50.6L26.6 64M40 50.6L37.4 64', 1)
+      ].join('');
+    },
+
+    // the assistant keeper on the wireless with you: a wind-blown crop, a ribbed guernsey, headphones round the neck
+    merryn: function (m) {
+      var c = COL.merryn;
+      return [
+        P('M21.8 29.6C19.8 25.4 20.2 20.8 22.8 18.6C23 15.2 26.6 12.2 30 13.2C32.2 10.8 37.4 11.4 39 14.2C42.4 14.6 44.8 19 43.4 22.6C44.4 25 43.8 27.8 42.2 29.6'),
+        P('M23.4 25.8C26 25.4 28.6 23.4 29.8 20.6C32.4 23.8 36.8 25.4 40.6 25.4'), thin('M39 14.2Q38.4 17 40.4 18.8M30 13.2Q29.4 16 31.4 17.4', 1),
+        P(jaw(32, 26, 41, 9.2)), ears(32, 9.2, 28, 4.4),
+        face(m, { by: 25.4, my: 37, mw: 2.4 }),
+        neck(32, 3.4, 40.6, 43.4),
+        P('M22 47.6Q20.4 42.8 24.6 41.6M42 47.6Q43.6 42.8 39.4 41.6', { sw: 1.3 }),
+        P('M25 45.6Q32 49.2 39 45.6V49.6Q32 53.4 25 49.6Z'), thin('M28 47.2V51M31 47.9V51.6M34 47.8V51.6M37 46.8V50.8', 0.9),
+        A('M19.6 47.2H24Q25.4 47.2 25.4 48.6V54.6Q25.4 56 24 56H19.6Q18.2 56 18.2 54.6V48.6Q18.2 47.2 19.6 47.2Z', c), A('M40 47.2H44.4Q45.8 47.2 45.8 48.6V54.6Q45.8 56 44.4 56H40Q38.6 56 38.6 54.6V48.6Q38.6 47.2 40 47.2Z', c),
+        P('M6 64C6.6 56.4 10.6 51.6 18.2 49.4M58 64C57.4 56.4 53.4 51.6 45.8 49.4'),
+        thin('M29 56.6H35M28 60.4H36', 1)
       ].join('');
     }
   };

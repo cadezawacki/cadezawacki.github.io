@@ -1165,6 +1165,7 @@
   };
   var ACCUSE_SAME = 'Hallam: he stopped the light for the boat, and when Amos caught him at it he pulled the ladder up on him. I say the same.';
   S.bot = {
+    face: 'merryn',
     player: 'B', name: 'Merryn', join: 'Merryn',
     rules: [
       // the player signals or chats: she answers
