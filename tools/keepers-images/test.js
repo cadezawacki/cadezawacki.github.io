@@ -130,6 +130,10 @@ Object.keys(idx.files || {}).forEach(function (k) { var v = names.indexOf(k) < 0
   var drawn = {}; B.drawn().forEach(function (d) { ok(/^[a-z]+\/cover$/.test(d[0]) && names.indexOf(d[0]) >= 0 && idx.files[d[0]], 'DRAWN.txt: ' + d[0] + ' is a cover on the lists and in the game'); if (idx.bytes[d[0]] === d[1]) drawn[d[0]] = 1; });
   var due = names.filter(function (k) { return (!idx.files[k] || drawn[k]) && /^(?!shared)[a-z]+\/(cover$|people\/|things\/(?!w_)|scenes\/)/.test(k) && (listed['IMAGES.txt'].indexOf(k) >= 0 || /\/scenes\//.test(k)); });
   ok(asked.length === new Set(asked).size && asked.slice().sort().join() === due.sort().join(), 'block.js asks for what is missing: ' + asked.length + ' of ' + due.length);
+  // a room painted again comes after its first picture, and none of the game's own conditions are in the text
+  var again = t.split('\n').filter(function (l) { return / — Same view as /.test(l); });
+  ok(!/ — when: /.test(t) && again.every(function (l) { var m = /^(\S+\/)\S+ — Same view as (\S+?\.png)/.exec(l), at = m ? t.indexOf('\n' + m[1] + m[2] + ' — ') : -1; return m && (at < 0 ? idx.files[(m[1] + m[2]).replace(/\.png$/, '')] : at < t.indexOf('\n' + l)); }), 'block.js: a changed room comes after the room itself');
+  ok(B.block([], false, 'main').indexOf('Same view as') < 0 && B.block([], false, 'changed').split('\n').filter(function (l) { return /\.png — /.test(l); }).length === again.length, 'block.js --main and --changed share the pictures out');
 })();
 
 console.log('keepers-images: ' + (bad ? bad + ' of ' + n + ' checks FAILED' : 'ok — ' + n + ' checks'));
