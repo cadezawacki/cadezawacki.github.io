@@ -485,11 +485,17 @@ html.kp-open, html.kp-open body { overflow: hidden; overscroll-behavior: none; }
 .kp-sg.is-here .kp-sg-k { color: var(--kp-caut-ink); }
 .kp-sg.is-mine .kp-sg-k { color: var(--kp-pos-ink); }
 
-.kp-toasts { position: absolute; left: 0; right: 0; top: calc(58px + env(safe-area-inset-top, 0px)); z-index: 20; display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; padding: 0 12px; }
+/* notices never lie on the picture: over the title on a phone, in the corner of the side panel on a desktop */
+.kp-toasts { position: absolute; left: 0; right: 0; top: calc(4px + env(safe-area-inset-top, 0px)); z-index: 20; display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; padding: 0 8px; }
+.kp-game.is-side .kp-toasts { left: auto; width: min(380px, 50%); }
+.kp.is-wide .kp-toasts { left: auto; right: 22px; top: auto; bottom: 22px; width: 376px; padding: 0; align-items: flex-end; }
 .kp-toast { pointer-events: auto; max-width: 460px; width: 100%; box-shadow: var(--kp-shadow); border-radius: 10px; animation: kp-drop .25s ease-out; transition: opacity .3s, transform .3s; }
 .kp-toast .kp-m { margin: 0; }
 .kp-toast.is-out { opacity: 0; transform: translateY(-8px); }
 @keyframes kp-drop { from { opacity: 0; transform: translateY(-10px); } }
+.kp.is-wide .kp-toast { animation-name: kp-toast-up; }
+.kp.is-wide .kp-toast.is-out { transform: translateY(8px); }
+@keyframes kp-toast-up { from { opacity: 0; transform: translateY(10px); } }
 
 /* ---------------------------------------------------------------- panes */
 .kp-ptools { flex: 0 0 auto; display: flex; align-items: center; gap: 6px; padding: 8px 12px; min-height: 46px; flex-wrap: wrap; }

@@ -2200,6 +2200,8 @@
         c.tell(p.trade(c, mine, th));
       }
     }
+    // has this person an answer of their own to that, on the page the world file gives them?
+    answers(id, v) { const p = this.person(id); return !!(p && p.d.react && p.d.react[v]); }
     // every other verb, once the story has had its say. true = answered.
     act(ctx, ev, o, o2) {
       const v = ev.v, c = this.moment(ctx);

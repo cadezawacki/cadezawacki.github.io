@@ -1466,7 +1466,7 @@
     }
     showProgress();
     ctx.status(mode === 'end' ? (spec.status || 'Tap it out, then ' + String(spec.checkLabel || 'check').toLowerCase() + '.')
-      : spec.demo ? (ctx.soundOn() ? 'Listen, then play it back.' : 'Watch, then play it back.') : 'Play it back.');
+      : spec.status || (spec.demo ? (ctx.soundOn() ? 'Listen, then play it back.' : 'Watch, then play it back.') : 'Play it back.'));
     return {
       reset: function () { stopDemo(); progress = 0; entry = []; showProgress(); renderTape(); ctx.status(''); },
       destroy: stopDemo,
@@ -2564,6 +2564,8 @@
   /* ------------------------------------------------------------------ */
   /* 17. scales: a thing in one pan; drag weights into the other until the */
   /*     beam rides level. spec.load in ounces, spec.weights in ounces.    */
+  /*     unit: '' for plain numbers, or another word ('g'); names: what    */
+  /*     each weight stands for, in the order of spec.weights.             */
   /* ------------------------------------------------------------------ */
   var SCALE_WEIGHTS = [32, 16, 8, 4, 2, 1, 0.5, 0.25];
   function cap1(t) { t = String(t); return t.charAt(0).toUpperCase() + t.slice(1); }
@@ -2587,14 +2589,26 @@
   }
   // the weights that make up a load (the biggest first), for the partner's solved view
   function scaleMake(load, weights) {
-    var ws = weights.slice().sort(function (a, b) { return b - a; }), half = ws[ws.length - 1] / 2, out = [], left = load;
-    ws.forEach(function (w) { if (w <= left + half + 1e-9) { out.push(weights.indexOf(w)); left -= w; } });
-    return out;
+    var ids = weights.map(function (w, i) { return i; }).sort(function (a, b) { return weights[b] - weights[a] || a - b; }), half = weights[ids[ids.length - 1]] / 2, best = null;
+    // the biggest that fits, and the next: and where that comes out wrong, the first lot that does ride level
+    var greedy = [], left = load;
+    ids.forEach(function (i) { if (weights[i] <= left + half + 1e-9) { greedy.push(i); left -= weights[i]; } });
+    if (Math.abs(left) <= half + 1e-9 || ids.length > 12) return greedy;
+    (function go(k, on, rest) {
+      if (best) return;
+      if (Math.abs(rest) <= half + 1e-9 && on.length) { best = on; return; }
+      if (k >= ids.length || rest < -half) return;
+      go(k + 1, on.concat(ids[k]), rest - weights[ids[k]]); go(k + 1, on, rest);
+    })(0, [], load);
+    return best || greedy;
   }
   B.scales = function (ctx, spec) {
-    var weights = (spec.weights || SCALE_WEIGHTS).slice().sort(function (a, b) { return b - a; });
+    var box = (spec.weights || SCALE_WEIGHTS).map(function (w, i) { return [w, (spec.names || [])[i] || '']; }).sort(function (a, b) { return b[0] - a[0]; });
+    var weights = box.map(function (x) { return x[0]; }), named = !!spec.names;
     var load = +spec.load || 0, on = []; // indexes of the weights in the pan
-    var wrap = ctx.body.appendChild(h('div', 'kpm-scale'));
+    var plain = spec.unit != null, unit = plain && spec.unit !== '' ? ' ' + spec.unit : '';
+    var label = function (w) { return plain ? w + unit : ozLabel(w); }, words = function (w) { return plain ? w + unit : ozWords(w); };
+    var wrap = ctx.body.appendChild(h('div', 'kpm-scale' + (named ? ' is-named' : '')));
     var STR = '<svg class="kpm-sstr" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path d="M50 1L5 40M50 1L95 40"/></svg>';
     wrap.innerHTML =
       '<div class="kpm-sbeam-wrap"><div class="kpm-smark" aria-hidden="true"></div><div class="kpm-spost" aria-hidden="true"></div>' +
@@ -2609,8 +2623,8 @@
       b.type = 'button'; b.setAttribute('data-i', i); b.setAttribute('role', 'listitem');
       var size = 22 + Math.round(Math.log(w / weights[weights.length - 1] + 1) / Math.LN2 * 3.2);
       b.style.setProperty('--sw', size + 'px');
-      b.innerHTML = '<span class="kpm-sw-knob"></span><span class="kpm-sw-body">' + esc(ozLabel(w)) + '</span>';
-      b.setAttribute('aria-label', ozLabel(w) + ' weight');
+      b.innerHTML = '<span class="kpm-sw-knob"></span><span class="kpm-sw-body">' + esc(label(w)) + '</span>' + (box[i][1] ? '<span class="kpm-sw-name">' + esc(box[i][1]) + '</span>' : '');
+      b.setAttribute('aria-label', label(w) + ' weight' + (box[i][1] ? ', ' + box[i][1] : ''));
       return b;
     });
     var total = function () { return on.reduce(function (s, i) { return s + weights[i]; }, 0); };
@@ -2628,7 +2642,7 @@
       ctx.sfx(on.length ? 'weight' : 'click'); ctx.haptic(5);
       if (ln.level && on.length) {
         ctx.locked = true;
-        ctx.status('Level: ' + ozWords(total()) + '.', 'pos');
+        ctx.status('Level: ' + words(total()) + '.', 'pos');
         ctx.later(function () { ctx.locked = false; ctx.win({ oz: total() }, spec.winSfx || 'balance'); }, 650);
       } else ctx.status(on.length ? (total() < load ? cap1(spec.loadThe || 'the load') + ' is heavier.' : 'The weights are heavier.') : '');
     }
@@ -2676,7 +2690,7 @@
     return {
       reset: function () { on = []; render(); ctx.status(''); },
       reveal: function () { on = scaleMake(load, weights); render(); },
-      _set: function (list) { on = list.map(function (w) { return weights.indexOf(w); }).filter(function (i) { return i >= 0; }); moved(); return scaleLean(load, total(), weights); }
+      _set: function (list) { on = []; list.forEach(function (w) { for (var i = 0; i < weights.length; i++) if (weights[i] === w && on.indexOf(i) < 0) { on.push(i); return; } }); moved(); return scaleLean(load, total(), weights); }
     };
   };
 

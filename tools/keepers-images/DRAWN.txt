@@ -1,0 +1,2 @@
+# pictures drawn by the game that stand in for painted ones, with their size in bytes (cover.js writes this, block.js reads it)
+longquiet/cover 18556

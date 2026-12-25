@@ -80,7 +80,10 @@
       art: { portrait: 'tova' }, length: 'About 1–2 hours', level: 3, players: 1 },
     { id: 'likeness', file: 'keepers-story-likeness.js', hero: 'nave', artFile: 'keepers-art-likeness.js', title: 'The Likeness', kicker: 'A night at the Grand Exposition, 1889',
       blurb: 'Brannock, 1889: on the night before the Grand Exposition of Marvels opens, its most famous exhibit vanishes from a plinth in the Glass Palace, and nobody saw it go. You wake on a bench in the cloakroom, in a gray coat and gloves, with no memory of coming in. The watchman needs all the help he can get.',
-      art: { portrait: 'dimity' }, length: 'About 2–3 hours', level: 4, players: 1 }
+      art: { portrait: 'dimity' }, length: 'About 2–3 hours', level: 4, players: 1 },
+    { id: 'longquiet', file: 'keepers-story-longquiet.js', artFile: 'keepers-art-longquiet.js', title: 'The Long Quiet', kicker: 'Aboard the sleeper ship Perennial, 2391',
+      blurb: 'Four thousand people are asleep between the stars, and one is awake to look after them. This morning it’s your turn. The old caretaker should be sitting by your cradle with a blanket and a flask of soup; instead there is an empty chair, and a ship’s mind that has never told a lie and has just lost forty-one minutes. Then you weigh the ship’s air, and two people are breathing.',
+      art: { portrait: 'juniper' }, length: 'About 2–3 hours', level: 4, players: 1, cpu: true, isNew: true }
   ];
   // The practice case: for two people (an invite link), or one, with Sam (keepers-bot.js) as the
   // partner — played on this device, never touching the network.
@@ -233,6 +236,7 @@
     beacon: ['#cf6a12', '<path d="M9 20.5l1.4-10.5h3.2L15 20.5zM9.6 10h4.8V7.6L12 5.6 9.6 7.6zM3.5 5.6l4.4 1.9M20.5 5.6l-4.4 1.9M6.5 20.5h11"/>'],   // a lighthouse
     numbers: ['#4a8526', '<path d="M12 11l-3.5 10M12 11l3.5 10M9.7 17.4h4.6"/><circle cx="12" cy="9" r="1.6"/><path d="M8.3 5.7a5 5 0 0 0 0 6.6M15.7 5.7a5 5 0 0 1 0 6.6M5.6 3.2a8.5 8.5 0 0 0 0 11.6M18.4 3.2a8.5 8.5 0 0 1 0 11.6"/>'],   // a radio mast
     likeness: ['#a07a14', '<ellipse cx="12" cy="12" rx="7" ry="9.2"/><circle cx="12" cy="9.8" r="2.5"/><path d="M8 17.6a4 4 0 0 1 8 0"/>'],   // a likeness in a frame
+    longquiet: ['#0e7c9b', '<path d="M2 19.6C2 10.4 6.4 5.6 12 5.6s10 4.8 10 14zM12 19.6v-8.4M12 16.2l-3.6-3M12 14.6l3.6-3M19.6 1.8v3.6M17.8 3.6h3.6"/>'],
     practice: ['#56667a', '<path d="M10 3.8a2 2 0 0 1 4 0M8 6h8M9 6v11M15 6v11M7.5 17h9M8.5 20.5h7M12 9.5v3.6"/>']   // a lantern
   };
   function storyMark(info) {
@@ -1709,6 +1713,8 @@
           bot.timers = bot.timers.filter(function (x) { return x !== t; });
           if (st.closed) return;
           if (!B.ok(game, story, mv, bot.fired)) { botSave(); botTick(); return; }
+          // “look at this”, when you have: no need any more
+          if (mv.ev.type === 'ping' && mv.ev.what === 'look' && mv.ev.target && touched(mv.ev.target.id)) { botSave(); botTick(); return; }
           sess.pushAs(bot.who, mv.ev);
         }, mv.delay || 0);
         bot.timers.push(t);
@@ -2215,7 +2221,10 @@
       d.setAttribute('data-do', 'pane'); d.setAttribute('data-v', 'chat');
       return d;
     }
+    // notices: on a phone one after the other, over the title, so that the picture stays free
+    var toastQ = [];
     function popToast(node, ms) {
+      if (!st.wide && ui.toasts.children.length) { toastQ.push([node, ms, Date.now()]); if (toastQ.length > 4) toastQ.shift(); return; }
       while (ui.toasts.children.length > 1) ui.toasts.firstChild.remove();
       var t = h('div', 'kp-toast');
       if (node.classList.contains('kp-coin-t') || node.classList.contains('kp-turned-t')) t.classList.add('is-small');
@@ -2224,9 +2233,15 @@
       t.addEventListener('click', function (ev) {
         var b = ev.target.closest('[data-do]');
         if (b) { var a = b.getAttribute('data-do'), v = b.getAttribute('data-v'); if (a === 'goto') send({ type: 'go', to: v, text: 'go to ' + story.rooms[v].name.toLowerCase() }); if (a === 'pane') showPane(v); if (a === 'cmd') submit(v); }
-        t.remove();
+        gone();
       });
-      setTimeout(function () { t.classList.add('is-out'); setTimeout(function () { t.remove(); }, 300); }, ms || 4200);
+      var gone = function () {
+        if (!t.parentNode) return;
+        t.remove();
+        while (toastQ.length && Date.now() - toastQ[0][2] > 9000) toastQ.shift();   // no longer news
+        if (toastQ.length && !ui.toasts.children.length) popToast.apply(null, toastQ.shift());
+      };
+      setTimeout(function () { t.classList.add('is-out'); setTimeout(gone, 300); }, toastQ.length ? Math.min(ms || 4200, 3000) : ms || 4200);
     }
     function localLine(text, options) {
       var d = h('div', 'kp-m kp-sys kp-err', esc(text));
@@ -4117,7 +4132,7 @@
       var out = body.appendChild(h('div', 'kp-pz-out')); out.hidden = true;
       var notes = body.appendChild(h('div', 'kp-pz-notes'));
       var shared = (S().notes.shared || {})[pid] || '';
-      notes.innerHTML = '<label class="kp-field"><span class="kp-micro">' + (solo || both ? 'Your notes' : 'Shared notes · ' + esc(S().p[them].joined ? themName() + ' sees these' : 'your partner will see these')) + '</span><textarea class="kp-text-in" rows="2" maxlength="2000" placeholder="' + (solo || both ? 'Jot what you know.' : 'Jot what you know — your partner may know the other half.') + '">' + esc(shared) + '</textarea></label>' +
+      notes.innerHTML = '<label class="kp-field"><span class="kp-micro">' + (solo || both || bot ? 'Your notes' : 'Shared notes · ' + esc(S().p[them].joined ? themName() + ' sees these' : 'your partner will see these')) + '</span><textarea class="kp-text-in" rows="2" maxlength="2000" placeholder="' + (solo || both || bot ? 'Jot what you know.' : 'Jot what you know — your partner may know the other half.') + '">' + esc(shared) + '</textarea></label>' +
         '<div class="kp-row-btns"><button type="button" class="kp-btn is-sm" data-a="hint"></button><button type="button" class="kp-btn is-sm" data-a="paper">' + PENCIL_IC + ' Scratch paper</button></div><div class="kp-pz-hints"></div>';
       var ta = notes.querySelector('textarea'), noteT = null;
       ta.addEventListener('input', function () {
@@ -4152,6 +4167,8 @@
       };
       var ctl;
       try { ctl = Mini.open(hostEl, spec, api); } catch (x) { console.error('[keepers]', x); return; }
+      var tl = hostEl.querySelector('.kpm-title'), bare = function (x) { return String(x || '').toLowerCase().replace(/^the |[^a-z0-9]+/g, ''); };
+      if (tl && bare(tl.textContent) === bare(pz.title)) tl.hidden = true;   // the sheet has said it
       st.pz = { pid: pid, ctl: ctl, ta: ta, out: out, hints: notes.querySelector('.kp-pz-hints'), layer: layer };
       if (S().solved[pid]) ctl.markSolved();
       pzHints();

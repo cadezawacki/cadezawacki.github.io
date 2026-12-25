@@ -23,6 +23,8 @@
 .kpm .kpm-ded { width: 100%; display: flex; flex-direction: column; gap: 16px; user-select: none; -webkit-user-select: none; }
 .kpm .kpm-ded-text { padding: 14px 16px; border-radius: 10px; background: var(--kpm-surface-2); border: 1px solid var(--kpm-line); font-size: 16px; line-height: 2.1; color: var(--kpm-ink); }
 .kpm .kpm-ded-text p { margin: 0; }
+.kpm .kpm-ded-one { white-space: nowrap; }
+.kpm .kpm-ded-one .kpm-ded-gap { white-space: normal; }
 .kpm .kpm-ded-text p + p { margin-top: 6px; }
 .kpm .kpm-ded-gap {
   -webkit-appearance: none; appearance: none; font: inherit; font-size: 14px; font-weight: 600; line-height: 1.25; margin: 0 1px; padding: 4px 11px; min-height: 30px; border-radius: 999px; vertical-align: baseline;

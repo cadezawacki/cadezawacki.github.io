@@ -360,15 +360,35 @@
     function dots() {
       return C(X - 2.6, 13.4, 0.95, '#2a2220') + C(X + 2.6, 13.4, 0.95, '#2a2220') + L('M' + (X - 1.7) + ' 17.8q1.7 ' + (o.stern ? '-0.9' : '1.1') + ' 3.4 0', '#7a4a3c', 0.9) + L('M' + (X - 4) + ' 11.2l2.4 ' + (o.stern ? '0.7' : '-0.4') + 'M' + (X + 4) + ' 11.2l-2.4 ' + (o.stern ? '0.7' : '-0.4'), sh(hair, -0.1), 0.8);
     }
-    function wrap(x) { return o.glow ? '<g opacity=".82" style="mix-blend-mode:screen">' + x.replace(/fill="#[0-9a-f]{6}"/gi, function (m) { var h = m.slice(6, 13); return 'fill="' + mix(h, o.glow, 0.72) + '"'; }) + '</g>' : x; }
+    function wrap(x) { if (o.tall && o.tall !== 1) x = '<g transform="translate(' + r1(X * (1 - o.tall)) + ' ' + r1(84 * (1 - o.tall)) + ') scale(' + o.tall + ')">' + x + '</g>'; return o.glow ? '<g opacity=".82" style="mix-blend-mode:screen">' + x.replace(/fill="#[0-9a-f]{6}"/gi, function (m) { var h = m.slice(6, 13); return 'fill="' + mix(h, o.glow, 0.72) + '"'; }) + '</g>' : x; }
   }
   function mix(a, b, k) { var f = function (h) { var n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }, x = f(a), y = f(b); return '#' + x.map(function (v, i) { var q = Math.round(v + (y[i] - v) * k).toString(16); return q.length < 2 ? '0' + q : q; }).join(''); }
 
   // where each of these people stands: a place of their own, else the first free one, else along the floor
-  function place(sc, ids) {
+  // o.lying: the things on the floor, [x, y] each, and o.mind: what can be tapped, [x, y, w, h] each: nobody stands
+  // on the one or hides the other who could stand elsewhere. o.was: { id: where they stood }, so that nobody jumps about.
+  function place(sc, ids, o) {
     var out = {}, free = ((sc && sc.stand) || []).slice(), who = (sc && sc.who) || {}, spare = [[90, 184], [270, 184], [180, 190], [50, 190], [310, 190], [135, 192], [225, 192]];
+    var lying = (o && o.lying) || [], mind = (o && o.mind) || [], was = (o && o.was) || {};
     ids.forEach(function (id) { if (who[id]) out[id] = who[id]; });
-    ids.forEach(function (id) { if (!out[id]) out[id] = free.shift() || spare.shift() || [180, 190]; });
+    // not on somebody's toes, while there is room
+    var clear = function (q) { return !Object.keys(out).some(function (k) { return Math.abs(out[k][0] - q[0]) < 26 && Math.abs(out[k][1] - q[1]) < 34; }); };
+    var bad = function (q) {
+      var n = lying.filter(function (l) { return Math.abs(l[0] - q[0]) < 20 && l[1] > q[1] - 84 && l[1] < q[1] + 8; }).length * 2;
+      mind.forEach(function (m) {
+        var w = Math.min(m[0] + m[2], q[0] + 15) - Math.max(m[0], q[0] - 15), h = Math.min(m[1] + m[3], q[1]) - Math.max(m[1], q[1] - 82);
+        if (w > 0 && h > 0 && m[2] * m[3] - w * h < Math.max(360, m[2] * m[3] * .3)) n++;
+      });
+      return n;
+    };
+    // the first place where they hide nothing, or else the one where they hide least
+    var take = function (list) { var best = -1, b = 99; for (var i = 0; i < list.length; i++) if (clear(list[i])) { var n = bad(list[i]); if (n < b) { b = n; best = i; } if (!n) break; } return best < 0 ? null : [list, best, b]; };
+    ids.forEach(function (id) {
+      if (out[id]) return;
+      if (was[id] && clear(was[id])) { out[id] = was[id]; return; }
+      var p = take(free), q = !p || p[2] ? take(spare) : null, c = p && q ? (q[2] < p[2] - 1 ? q : p) : p || q;
+      out[id] = c ? c[0].splice(c[1], 1)[0] : free.shift() || spare.shift() || [180, 190];
+    });
     return out;
   }
 

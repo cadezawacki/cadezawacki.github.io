@@ -92,7 +92,7 @@
       '<div class="kp-sv-ways"><div class="kp-sv-g is-left"></div><div class="kp-sv-g is-top"></div><div class="kp-sv-g is-right"></div></div><div class="kp-sv-free"></div>' +
       '<div class="kp-sv-foot"><div class="kp-sv-row"></div><div class="kp-sv-g is-foot"></div></div>' +
       '<button type="button" class="kp-sv-clock" hidden></button>' +
-      '<div class="kp-sv-tools"><button type="button" class="kp-sv-b" data-sv="eye" aria-label="Show what can be tapped" title="Show what can be tapped">' + env.icon('eye', 17) + '</button></div></div>' +
+      '<div class="kp-sv-tools"><button type="button" class="kp-sv-b kp-sv-more" data-sv="all" aria-label="Everything here" title="Everything here" hidden></button><button type="button" class="kp-sv-b" data-sv="eye" aria-label="Show what can be tapped" title="Show what can be tapped">' + env.icon('eye', 17) + '</button></div></div>' +
       '<button type="button" class="kp-sv-grip" aria-label="Make the picture bigger or smaller" title="Bigger or smaller"><i></i></button><div class="kp-dock"></div>';
     var $ = function (s) { return host.querySelector(s); };
     var view = $('.kp-sv'), pics = $('.kp-sv-pics'), row = $('.kp-sv-row'), dock = $('.kp-dock'), wx = $('.kp-sv-wx'), free = $('.kp-sv-free'), grip = $('.kp-sv-grip'), clock = $('.kp-sv-clock');
@@ -102,6 +102,8 @@
     function shown() { return !off() && st.h > 0 && !!view.offsetParent; }
     function nameOf(id, by) { var t = by && by[id], it = S.items[id] || (S.features || {})[id]; return String((t && t.name) || (it && it.name) || id); }
     // as a label: no article, a capital
+    // the story's own, not the world's
+    function own(id) { var it = S.items[id] || (S.features || {})[id]; return !!it && !it.w; }
     function capital(x) { x = String(x || '').replace(/^the /i, ''); return x.charAt(0).toUpperCase() + x.slice(1); }
 
     // ------------------------------------------------------------------ the size of it
@@ -178,9 +180,16 @@
       }
       return out;
     }
-    // the thing as it is in the painting: a square of it, size px
+    // the thing as it is in the picture: a square of it, size px; of a drawn room only its own pieces
     function crop(id, size) {
       var q = st.hot && st.hot[id];
+      if (q && st.scene && st.pic) {
+        var own9 = Array.prototype.filter.call(st.pic.querySelectorAll('.kp-sv-art .kps-hot'), function (g) { return g.getAttribute('data-th') === id; });
+        if (!own9.length) return '';
+        var s9 = Math.max(24, Math.min(100, Math.max(q.w * 3.6, q.h * 2) * 1.08)), cx = (q.x + q.w / 2) * 3.6, cy = (q.y + q.h / 2) * 2;
+        return '<span class="kp-crop" style="width:' + size + 'px;height:' + size + 'px"><svg viewBox="' + [cx - s9 / 2, cy - s9 / 2, s9, s9].map(function (n) { return n.toFixed(1); }).join(' ') + '" width="' + size + '" height="' + size + '" aria-hidden="true">' +
+          own9.map(function (g) { return g.outerHTML.replace(/<rect class="kps-hit"[^>]*>(<\/rect>)?/g, '').replace(/ data-th="[^"]*"/g, '').replace('class="kps-hot"', ''); }).join('') + '</svg></span>';
+      }
       if (!q || !st.key) return '';
       var side = Math.max(0.14, Math.min(1, Math.max(q.w * 1.5, q.h) / 100 * 1.06)), H = size / side, W = H * 1.5;
       var x = Math.max(0, Math.min(W - size, (q.x + q.w / 2) / 100 * W - size / 2)), y = Math.max(0, Math.min(H - size, (q.y + q.h / 2) / 100 * H - size / 2));
@@ -205,11 +214,17 @@
     // in a drawn room the people stand in it
     function figures(v) {
       var ids = v.npcs.filter(function (n) { return S.npcs[n] && Sc.person(env.set, n); }), withYou = v.partner.same && v.partner.joined && Sc.person(env.set, v.them) ? [v.them] : [];
-      var at = Sc.place(st.scene, ids.concat(withYou));
+      var spots = Object.keys(st.hot || {}).map(function (k) { return st.hot[k]; });
+      var at = Sc.place(st.scene, ids.concat(withYou), {
+        was: st.stood && st.stood.room === v.room ? st.stood.at : null,
+        lying: spots.filter(function (q) { return q.small; }).map(function (q) { return [(q.x + q.w / 2) * 3.6, (q.y + q.h) * 2]; }),
+        mind: spots.filter(function (q) { return !q.small && own(q.id); }).map(function (q) { return [q.x * 3.6, q.y * 2, q.w * 3.6, q.h * 2]; })
+      });
+      st.stood = { room: v.room, at: at };
       return ids.concat(withYou).sort(function (a, b) { return at[a][1] - at[b][1]; }).map(function (n) {
         var q = at[n], cut = q[2] ? Math.max(0, (q[1] + 2 - q[2]) / 96 * 100) : 0, mate = !S.npcs[n], nm = mate ? v.partner.name : S.npcs[n].name;
         var r = !mate && env.ask ? env.ask('by', n) : null, news = !mate && v.talking !== n ? env.fresh(n) : 0;
-        return '<button type="button" class="kp-sv-fig' + (v.talking === n ? ' is-on' : '') + (mate ? ' is-mate' : '') + '" ' + (mate ? 'data-mate="1"' : 'data-npc="' + esc(n) + '"') + ' aria-label="' + esc(mate ? nm : 'Talk to ' + nm) + '" style="left:' + ((q[0] - 24) / 3.6).toFixed(2) + '%;top:' + ((q[1] - 94) / 2).toFixed(2) + '%;width:' + (48 / 3.6).toFixed(2) + '%;height:48%">' +
+        return '<button type="button" class="kp-sv-fig' + (v.talking === n ? ' is-on' : '') + (mate ? ' is-mate' : '') + '" ' + (mate ? 'data-mate="1"' : 'data-npc="' + esc(n) + '"') + ' aria-label="' + esc(mate ? nm : 'Talk to ' + nm) + '" style="left:' + ((q[0] - 15) / 3.6).toFixed(2) + '%;top:' + ((q[1] - 94) / 2).toFixed(2) + '%;width:' + (30 / 3.6).toFixed(2) + '%;height:48%">' +
           '<svg viewBox="-4 -10 48 96" aria-hidden="true"' + (cut ? ' style="clip-path:inset(0 0 ' + cut.toFixed(1) + '% 0)"' : '') + '>' + Sc.figure(Sc.person(env.set, n)) + '</svg>' + (news ? '<i class="kp-sv-new"></i>' : '') + '<span class="kp-sv-hl">' + esc(capital(nm)) + '</span></button>' +
           (r ? '<button type="button" class="kp-sv-q" data-ask="' + esc(r.id) + '" aria-label="A puzzle from ' + esc(nm) + '" style="left:' + ((q[0] + 9) / 3.6).toFixed(2) + '%;top:' + ((q[1] - 88) / 2).toFixed(2) + '%">?</button>' : '');
       }).join('');
@@ -228,26 +243,43 @@
         html += '<div class="kp-sv-c is-who' + (on ? ' is-on' : '') + '"><button type="button" class="kp-sv-who" data-npc="' + esc(n) + '" aria-label="' + esc((on ? 'Talking with ' : 'Talk to ') + nm) + '" title="' + esc(nm) + '"><span class="kp-sv-face">' + env.face(n, on ? 78 : 46) + '</span>' + (news ? '<i class="kp-sv-new"></i>' : '') + '<span class="kp-sv-n">' + esc(capital(nm)) + '</span></button>' +
           (r ? '<button type="button" class="kp-sv-q" data-ask="' + esc(r.id) + '" aria-label="A puzzle from ' + esc(nm) + '">?</button>' : '') + '</div>';
       });
-      if (v.partner.joined && v.partner.same && !(drawn && Sc.person(env.set, v.them))) {
+      if (v.partner.joined && v.partner.same && !(drawn && (Sc.person(env.set, v.them) || !env.wide()))) {
         html += '<div class="kp-sv-c is-who is-mate"><button type="button" class="kp-sv-who" data-mate="1" aria-label="' + esc(v.partner.name) + ', your partner" title="' + esc(v.partner.name) + '"><span class="kp-sv-face">' + env.mateFace(46) + '</span><span class="kp-sv-n">' + esc(v.partner.name) + '</span></button></div>';
       }
+      // on a phone the world's own things are behind the number in the corner: there they would lie on what is in the picture
+      var corner = !env.wide() && !!(st.key || st.scene), left = 0;
       if (a && !v.talking) {
-        var t = rowThings(a.things, { items: S.items, features: S.features || {}, hot: st.hot || {}, most: env.wide() ? 6 : 3 });
+        var o = { items: S.items, features: S.features || {}, hot: st.hot || {}, most: corner ? 0 : env.wide() ? 6 : 3 }, t = rowThings(a.things, o);
+        while (o.most > 0 && buried(t.show.length + (t.left ? 1 : 0) + (html ? 1 : 0))) { o.most--; t = rowThings(a.things, o); }
         t.show.forEach(function (x) {
           var it = S.items[x.id] || (S.features || {})[x.id] || {}, r = env.ask ? env.ask('on', x.id) : null, nm = capital(x.name);
           html += '<div class="kp-sv-c"><button type="button" class="kp-sv-t' + (st.focus === x.id ? ' is-on' : '') + (x.take ? ' is-take' : '') + '" data-th="' + esc(x.id) + '" aria-label="' + esc(nm) + '" title="' + esc(nm) + '"><span class="kp-sv-ti">' + env.art(x.id, 34) + '</span>' + (!it.w && !env.touched(x.id) ? '<i class="kp-sv-new"></i>' : '') + '<span class="kp-sv-n">' + esc(nm) + '</span></button>' +
             (r ? '<button type="button" class="kp-sv-q" data-ask="' + esc(r.id) + '" aria-label="A puzzle: ' + esc(r.title) + '">?</button>' : '') + '</div>';
         });
-        if (t.left) html += '<div class="kp-sv-c"><button type="button" class="kp-sv-t is-all" data-sv="all" aria-label="Everything here" title="Everything here"><span class="kp-sv-ti">+' + t.left + '</span><span class="kp-sv-n">More</span></button></div>';
+        left = t.left;
+        if (left && !corner) html += '<div class="kp-sv-c"><button type="button" class="kp-sv-t is-all" data-sv="all" aria-label="Everything here" title="Everything here"><span class="kp-sv-ti">+' + t.left + '</span><span class="kp-sv-n">More</span></button></div>';
       }
+      var more = $('.kp-sv-more'); more.hidden = !(corner && left); if (corner && left) more.textContent = '+' + left;
       if (html === st.sig.row) return;
       st.sig.row = html;
       var x0 = row.scrollLeft; row.innerHTML = html; row.scrollLeft = x0;
     }
 
+    // would so many tiles leave nothing to tap of a thing of the story's own?
+    function buried(n) {
+      if (!st.box || !n) return false;
+      var w = n * 64 + 8, h = 66, y0 = st.h - h, b = st.box;
+      return Object.keys(st.hot || {}).some(function (id) {
+        if (!own(id)) return false;
+        var q = st.hot[id], x = Math.max(0, b.x + q.x / 100 * b.w), y = b.y + q.y / 100 * b.h, r = Math.min(view.clientWidth, b.x + (q.x + q.w) / 100 * b.w), d = Math.min(st.h, b.y + (q.y + q.h) / 100 * b.h);
+        var all = Math.max(0, r - x) * Math.max(0, d - y), over = Math.max(0, Math.min(r, w) - x) * Math.max(0, d - Math.max(y, y0));
+        return over > 0 && all - over < Math.min(1600, all * .6);
+      });
+    }
+
     // ------------------------------------------------------------------ the ways out
     function wayHtml(x) {
-      var nm = x.known ? x.name : SAY[x.dir];
+      var rm = S.rooms && S.rooms[x.to], nm = !x.known ? SAY[x.dir] : !env.wide() && x.name.length > 14 && rm && rm.short ? rm.short : x.name;
       return '<button type="button" class="kp-sv-way' + (x.open ? '' : ' is-shut') + (x.known ? '' : ' is-unknown') + '" data-dir="' + esc(x.dir) + '" aria-label="' + esc(SAY[x.dir] + ': ' + (x.known ? x.name : 'somewhere new') + (x.open ? '' : ', no way through yet')) + '" title="' + esc(SAY[x.dir] + (x.known ? ' · ' + x.name : '')) + '">' + arrow(x.dir) + '<span>' + esc(nm) + '</span></button>';
     }
     function ways(v) {
@@ -259,33 +291,36 @@
       v.exits.slice().sort(function (a, b) { return order.indexOf(a.dir) - order.indexOf(b.dir); }).forEach(function (x) {
         if (own[x.dir]) loose.push([x, own[x.dir]]); else g[SIDE[x.dir] || 'top'].push(x);
       });
-      var sig = JSON.stringify([v.exits, loose.map(function (l) { return l[1]; })]);
+      var sig = JSON.stringify([v.exits, loose.map(function (l) { return l[1]; }), env.wide()]);
       st.exits = v.exits;
       if (sig === st.sig.ways) return;
       st.sig.ways = sig;
       Object.keys(side).forEach(function (k) { side[k].innerHTML = g[k].map(wayHtml).join(''); });
       free.innerHTML = loose.map(function (l) { return wayHtml(l[0]).replace('<button ', '<button data-at="' + l[1][0] + ',' + l[1][1] + '" '); }).join('');
     }
-    // a way out is at its own door: kept inside the picture, off the people and things along its foot,
-    // and off each other
+    // a way out is at its own door: kept inside the picture, off the people and things along its foot, off
+    // each other, and not on the only place where something of the story's own could be tapped
     function freeWays() {
       if (!st.box || !free.children.length) return;
-      var w = view.clientWidth, h = st.h, b = st.box, taken = [], v0 = view.getBoundingClientRect(), low = h - 5;
+      var w = view.clientWidth, h = st.h, b = st.box, taken = [], v0 = view.getBoundingClientRect();
       var add = function (x) { if (x && x.offsetWidth) { var r = x.getBoundingClientRect(); if (r.width && r.right > v0.left && r.left < v0.right) taken.push([r.left - v0.left - 3, r.top - v0.top - 2, r.width + 6, r.height + 4]); } };
       [host.querySelector('.kp-sv-tools'), clock].concat(Object.keys(side).map(function (k) { return side[k]; }), Array.prototype.slice.call(row.children)).forEach(add);
-      var hit = function (x, y, bw, bh) { return taken.filter(function (t) { return x < t[0] + t[2] && t[0] < x + bw && y < t[1] + t[3] && t[1] < y + bh; })[0]; };
+      var hit = function (x, y, bw, bh) { return taken.some(function (t) { return x < t[0] + t[2] && t[0] < x + bw && y < t[1] + t[3] && t[1] < y + bh; }); };
+      var spots = Object.keys(st.hot || {}).filter(own).map(function (id) { var q = st.hot[id]; return [b.x + q.x / 100 * b.w, b.y + q.y / 100 * b.h, q.w / 100 * b.w, q.h / 100 * b.h]; });
+      // faces, and the puzzles people have for you
+      var k = b.w / 360, heads = st.scene && st.stood ? Object.keys(st.stood.at).map(function (n) { var q = st.stood.at[n]; return [b.x + (q[0] - 10) * k, b.y + (q[1] - 90) * k, 28 * k, 30 * k]; }) : [];
+      var hides = function (x, y, bw, bh) { return heads.filter(function (s) { return x < s[0] + s[2] && s[0] < x + bw && y < s[1] + s[3] && s[1] < y + bh; }).length + spots.filter(function (s) { var ow = Math.min(s[0] + s[2], x + bw) - Math.max(s[0], x), oh = Math.min(s[1] + s[3], y + bh) - Math.max(s[1], y); return ow > 0 && oh > 0 && s[2] * s[3] - ow * oh < Math.max(500, s[2] * s[3] * .35); }).length; };
       Array.prototype.forEach.call(free.children, function (el) {
-        var q = el.getAttribute('data-at').split(','), bw = el.offsetWidth, bh = el.offsetHeight;
-        var x = Math.max(5, Math.min(w - bw - 5, b.x + q[0] / 100 * b.w - bw / 2)), y = Math.max(5, Math.min(low - bh, b.y + q[1] / 100 * b.h - bh / 2)), y0 = y, best = null, t, n, up;
-        // the nearest free height, looking both ways
-        for (up = 0; up < 2; up++) {
-          y = y0; n = 0;
-          while ((t = hit(x, y, bw, bh)) && n++ < 8) y = up ? t[1] - bh - 1 : t[1] + t[3] + 1;
-          if (!t && y >= 4 && y + bh <= h - 4 && (best == null || Math.abs(y - y0) < Math.abs(best - y0))) best = y;
+        var q = el.getAttribute('data-at').split(','), bw = el.offsetWidth, bh = el.offsetHeight, mx = Math.max(5, w - bw - 5), my = Math.max(5, h - 5 - bh);
+        var x0 = Math.max(5, Math.min(mx, b.x + q[0] / 100 * b.w - bw / 2)), y0 = Math.max(5, Math.min(my, b.y + q[1] / 100 * b.h - bh / 2)), best = [x0, y0], cost = 1e9, dx, dy, x, y, c;
+        for (dy = -90; dy <= 90; dy += 5) for (dx = -30; dx <= 30; dx += 10) {
+          x = Math.max(5, Math.min(mx, x0 + dx)); y = Math.max(5, Math.min(my, y0 + dy)); c = Math.abs(y - y0) + Math.abs(x - x0) * 1.3;
+          if (c >= cost || hit(x, y, bw, bh)) continue;
+          c += hides(x, y, bw, bh) * 34;
+          if (c < cost) { cost = c; best = [x, y]; }
         }
-        y = best == null ? y0 : best;
-        taken.push([x, y, bw, bh]);
-        el.style.left = Math.round(x) + 'px'; el.style.top = Math.round(y) + 'px';
+        taken.push([best[0], best[1], bw, bh]);
+        el.style.left = Math.round(best[0]) + 'px'; el.style.top = Math.round(best[1]) + 'px';
       });
     }
 
@@ -367,7 +402,8 @@
         if (ch !== st.sig.clock) { st.sig.clock = ch; clock.innerHTML = ch; if (c) { clock.title = c.title || ''; clock.setAttribute('aria-label', c.title || c.label); } }
       } else st.room = v.room;
       bar(v, by);
-      layout();
+      var b0 = JSON.stringify(st.box); layout();
+      if (!off() && st.box && JSON.stringify(st.box) !== b0) { rows(v, a); freeWays(); }   // the row fits the size it has now
     }
     // the weather over an open place: it moves, where the painting cannot
     function sky(v) {

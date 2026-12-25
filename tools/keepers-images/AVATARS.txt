@@ -1,5 +1,5 @@
 THE KEEPERS OF FORGOTTEN THINGS — CHAT PORTRAITS, GRAPHIC STYLE
-73 people and 1 stranger
+80 people and 1 stranger
 
 An alternative to the painted <story>/people/<id>.png portraits: these match the drawings the chat uses now.
 File names: <story>/avatars/<id>-graphic.png (and shared/avatars/stranger-graphic.png). Every name ends in
@@ -114,6 +114,15 @@ likeness/avatars/tolley-graphic.png — Tolley · accent #B9C0CC on the badge on
 likeness/avatars/isabeau-graphic.png — Isabeau Lark · accent #B9D6AE on the goggles hanging at her neck — A tall young woman of thirty, dark hair (solid ink) pinned up with a pencil stuck through it, a pair of round goggles hanging at her neck on a strap, a leather apron bib over a velvet coat.
 likeness/avatars/cottle-graphic.png — Sir Ambrose Cottle · accent #E8A2A2 on the carnation in his buttonhole — A big, glossy man of fifty with bushy side-whiskers and a bald, shining crown, a high starched collar and a white tie, a carnation in his buttonhole and a watch chain across his waistcoat. A bought smile.
 likeness/avatars/butler-graphic.png — the Steam Butler · accent #E9CF8A on its two round lamp eyes — A tall brass automaton: a smooth domed head like a polished kettle, two round glowing lamp eyes, a grille of short bars for a mouth, a bow tie at the neck of a tailcoat. No eyebrows, no nose.
+
+== The Long Quiet
+longquiet/avatars/juniper-graphic.png — Juniper · accent #A9E6C9 on the collar of its coveralls — A ship’s mind in the shape of a person of no particular age: short hair lifting as if under water, a sprig with three round berries behind one ear, plain coveralls with a wide collar. A clear, attentive, worried face.
+longquiet/avatars/osric-graphic.png — Osric Vance · accent #A9BCD8 on his jacket — A big, round-shouldered man of fifty-nine, cropped beard, reading glasses hanging on a cord, a jacket with a patch at the shoulder. He looks a little past the viewer, half smiling.
+longquiet/avatars/bexley-graphic.png — Bexley Tan · accent #F0B27A on her coveralls — A small, square woman of forty-six with a square jaw, black hair (solid ink) cut short and crooked by herself, coveralls with a wrench standing in the top pocket. A glare for a machine you can’t see.
+longquiet/avatars/imogen-graphic.png — Dr. Imogen Sato · accent #CDD4DA on her cardigan — A long-faced, straight-backed woman of fifty-one, black hair (solid ink) with one white streak pinned up with a glass thermometer, a white coat open over a cardigan. Precise, cold, tired.
+longquiet/avatars/caspian-graphic.png — Caspian Reyes · accent #E9CF8A on the star patch on his jacket — A lean, charming man of forty-three, a dark ponytail (solid ink) over one shoulder, stubble as a few dots, a flight jacket with one round patch with a star in it. A very practiced smile.
+longquiet/avatars/lettie-graphic.png — Lettie Oduya · accent #A9D3A4 on her head wrap — A broad, calm woman of fifty-four with a wide head wrap knotted at the front, a few tight curls escaping under it, round earrings, an apron with the handles of shears showing at the pocket.
+longquiet/avatars/ingrid-graphic.png — Captain Ingrid Sol · accent #F3CF6B on the sun on her cuff — A small, very upright woman of fifty with short white hair, a high-collared captain’s jacket buttoned to the throat, one hand holding a cup at the bottom of the frame, a round sun embroidered on the cuff.
 
 == Shared
 shared/avatars/stranger-graphic.png — Somebody you haven’t met yet · no accent — A head-and-shoulders figure in a coat with the collar turned up, the face left blank (no eyes, nose, or mouth), drawn in the same line as everyone else.

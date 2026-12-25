@@ -6,7 +6,7 @@
  *   node tools/keepers-images/block.js --things             and the things in the bag
  *
  * It reads the lists beside it (IMAGES.txt, SCENES.txt) and leaves out whatever is in the game
- * already (img/index.json). Save each picture under the name at the start of its line and
+ * already (img/index.json), but not a drawing that only stands in for a painting (DRAWN.txt). Save each picture under the name at the start of its line and
  * build.py puts it in. */
 'use strict';
 var fs = require('fs'), path = require('path');
@@ -39,9 +39,15 @@ function listed(files) {
   });
   return order.map(function (id) { return by[id]; });
 }
+// the pictures the game drew itself, until painted ones come: [[key, bytes]] (see cover.js)
+function drawn() {
+  var f = path.join(HERE, 'DRAWN.txt');
+  return !fs.existsSync(f) ? [] : fs.readFileSync(f, 'utf8').split('\n').filter(function (l) { return l && l[0] !== '#'; }).map(function (l) { var p = l.split(' '); return [p[0], +p[1]]; });
+}
 // → the block, or '' when nothing is missing
 function block(stories, things) {
-  var have = JSON.parse(fs.readFileSync(IMG, 'utf8')).files || {}, kinds = {}, n = 0;
+  var ix = JSON.parse(fs.readFileSync(IMG, 'utf8')), have = Object.assign({}, ix.files), kinds = {}, n = 0;
+  drawn().forEach(function (d) { if (ix.bytes && ix.bytes[d[0]] === d[1]) delete have[d[0]]; });
   var parts = listed(['IMAGES.txt', 'SCENES.txt']).filter(function (s) { return !stories.length || stories.indexOf(s.id) >= 0; }).map(function (s) {
     var ls = s.lines.filter(function (x) { return !have[x.key] && (things || x.kind !== 'things'); }), last = '';
     if (!ls.length) return '';
@@ -52,7 +58,7 @@ function block(stories, things) {
   if (!parts.length) return '';
   return HEAD.concat(Object.keys(KINDS).filter(function (k) { return kinds[k]; }).map(function (k) { return KINDS[k]; })).join('\n') + '\n\n' + parts.join('\n\n') + '\n';
 }
-module.exports = { block: block, listed: listed };
+module.exports = { block: block, listed: listed, drawn: drawn };
 if (require.main === module) {
   var a = process.argv.slice(2), out = block(a.filter(function (x) { return x[0] !== '-'; }), a.indexOf('--things') >= 0);
   process.stdout.write(out || 'Every picture on the lists is in the game.\n');

@@ -100,6 +100,15 @@ var PEOPLE = [
     isabeau: ['#B9D6AE', 'the goggles hanging at her neck', 'A tall young woman of thirty, dark hair (solid ink) pinned up with a pencil stuck through it, a pair of round goggles hanging at her neck on a strap, a leather apron bib over a velvet coat.'],
     cottle: ['#E8A2A2', 'the carnation in his buttonhole', 'A big, glossy man of fifty with bushy side-whiskers and a bald, shining crown, a high starched collar and a white tie, a carnation in his buttonhole and a watch chain across his waistcoat. A bought smile.'],
     butler: ['#E9CF8A', 'its two round lamp eyes', 'A tall brass automaton: a smooth domed head like a polished kettle, two round glowing lamp eyes, a grille of short bars for a mouth, a bow tie at the neck of a tailcoat. No eyebrows, no nose.']
+  }],
+  ['longquiet', {
+    juniper: ['#A9E6C9', 'the collar of its coveralls', 'A ship’s mind in the shape of a person of no particular age: short hair lifting as if under water, a sprig with three round berries behind one ear, plain coveralls with a wide collar. A clear, attentive, worried face.'],
+    osric: ['#A9BCD8', 'his jacket', 'A big, round-shouldered man of fifty-nine, cropped beard, reading glasses hanging on a cord, a jacket with a patch at the shoulder. He looks a little past the viewer, half smiling.'],
+    bexley: ['#F0B27A', 'her coveralls', 'A small, square woman of forty-six with a square jaw, black hair (solid ink) cut short and crooked by herself, coveralls with a wrench standing in the top pocket. A glare for a machine you can’t see.'],
+    imogen: ['#CDD4DA', 'her cardigan', 'A long-faced, straight-backed woman of fifty-one, black hair (solid ink) with one white streak pinned up with a glass thermometer, a white coat open over a cardigan. Precise, cold, tired.'],
+    caspian: ['#E9CF8A', 'the star patch on his jacket', 'A lean, charming man of forty-three, a dark ponytail (solid ink) over one shoulder, stubble as a few dots, a flight jacket with one round patch with a star in it. A very practiced smile.'],
+    lettie: ['#A9D3A4', 'her head wrap', 'A broad, calm woman of fifty-four with a wide head wrap knotted at the front, a few tight curls escaping under it, round earrings, an apron with the handles of shears showing at the pocket.'],
+    ingrid: ['#F3CF6B', 'the sun on her cuff', 'A small, very upright woman of fifty with short white hair, a high-collared captain’s jacket buttoned to the throat, one hand holding a cup at the bottom of the frame, a round sun embroidered on the cuff.']
   }]
 ];
 

@@ -68,7 +68,8 @@ ok(avatarBase.every(function (b) { return /-graphic$/.test(b) && others.indexOf(
           if (/^time:(night|dusk|dawn|day)$/.test(a) || a === 'lamp:lit' || /^ch(>=|<=|!=|=|<|>)\d+$/.test(a)) return;
           if ((m = /^solved:(\w+)$/.exec(a))) return ok(!!st.puzzles[m[1]], at + ': ' + a + ' is a puzzle of the story');
           if ((m = /^clue:(\w+)$/.exec(a))) return ok(!!st.clues[m[1]], at + ': ' + a + ' is a clue of the story');
-          ok(/^[a-z0-9_]+$/.test(a) && new RegExp('(^|[\\s\'"])set:' + a + '\\b').test(src), at + ': ' + a + ' is a flag the story sets');
+          // (or one it sets for whoever it is about: 'set:up_' + id)
+          ok(/^[a-z0-9_]+$/.test(a) && (new RegExp('(^|[\\s\'"])set:' + a + '\\b').test(src) || src.indexOf('set:' + a.replace(/_[^_]*$/, '_') + "' + ") >= 0), at + ': ' + a + ' is a flag the story sets');
         });
       });
     });
@@ -119,8 +120,10 @@ Object.keys(idx.files || {}).forEach(function (k) { var v = names.indexOf(k) < 0
 
 // block.js asks for what is on the lists and not in the game, once each, and for nothing else
 (function () {
-  var t = require('./block.js').block([], true), asked = t.match(/^[a-z]+\/(?:[a-z]+\/)?[a-z0-9_-]+(?=\.png — )/gm) || [];
-  var due = names.filter(function (k) { return !idx.files[k] && /^(?!shared)[a-z]+\/(cover$|people\/|things\/(?!w_)|scenes\/)/.test(k) && (listed['IMAGES.txt'].indexOf(k) >= 0 || /\/scenes\//.test(k)); });
+  var B = require('./block.js'), t = B.block([], true), asked = t.match(/^[a-z]+\/(?:[a-z]+\/)?[a-z0-9_-]+(?=\.png — )/gm) || [];
+  // (a drawing that stands in for a painting is still asked for, as long as it is the drawing that is there)
+  var drawn = {}; B.drawn().forEach(function (d) { ok(/^[a-z]+\/cover$/.test(d[0]) && names.indexOf(d[0]) >= 0 && idx.files[d[0]], 'DRAWN.txt: ' + d[0] + ' is a cover on the lists and in the game'); if (idx.bytes[d[0]] === d[1]) drawn[d[0]] = 1; });
+  var due = names.filter(function (k) { return (!idx.files[k] || drawn[k]) && /^(?!shared)[a-z]+\/(cover$|people\/|things\/(?!w_)|scenes\/)/.test(k) && (listed['IMAGES.txt'].indexOf(k) >= 0 || /\/scenes\//.test(k)); });
   ok(asked.length === new Set(asked).size && asked.slice().sort().join() === due.sort().join(), 'block.js asks for what is missing: ' + asked.length + ' of ' + due.length);
 })();
 

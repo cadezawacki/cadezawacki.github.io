@@ -90,7 +90,8 @@
       var wrap = ctx.body.appendChild(h('div', 'kpm-ded'));
       var text = wrap.appendChild(h('div', 'kpm-ded-text')), tray = wrap.appendChild(h('div', 'kpm-ded-tray'));
       text.innerHTML = arr(spec.lines).map(function (ln) {
-        return '<p>' + esc(ln).replace(/\{(\w+)\}/g, function (_, b) { return '<button type="button" class="kpm-ded-gap" data-b="' + b + '" data-t="' + esc(spec.blanks[b].t || 'what') + '"></button>'; }) + '</p>';
+        // a comma after a gap stays with it at the end of a line
+        return '<p>' + esc(ln).replace(/([^\s{}]*)\{(\w+)\}([^\s{}]*)/g, function (_, pre, b, post) { var g = '<button type="button" class="kpm-ded-gap" data-b="' + b + '" data-t="' + esc(spec.blanks[b].t || 'what') + '"></button>'; return pre || post ? '<span class="kpm-ded-one">' + pre + g + post + '</span>' : g; }) + '</p>';
       }).join('');
       var cats = [];
       ids.forEach(function (b) { var t = spec.blanks[b].t || 'what'; if (cats.indexOf(t) < 0) cats.push(t); });

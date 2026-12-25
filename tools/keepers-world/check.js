@@ -44,7 +44,9 @@ var worldFile = path.join(DIR, 'keepers-world-' + id + '.js');
 var STORY = require(storyFile);
 var DATA = fs.existsSync(worldFile) ? require(worldFile) : null;
 var say = function (s) { if (!flags.quiet) console.log(s); };
-var problems = [];
+// A story recorded whole has a voice for every line somebody says, and none for the world's: those are counted.
+var RECORDED = !!require(path.join(DIR, 'keepers-voice.js')).REC[id];
+var problems = [], unheard = 0;
 var bad = function (s) { problems.push(s); };
 
 if (!DATA) { console.log('No world file yet: ' + path.relative(process.cwd(), worldFile)); DATA = {}; }
@@ -201,23 +203,23 @@ rooms.forEach(function (rid) {
     });
   });
 });
-// every added topic can be asked, and is told rather than spoken
+// every added topic can be asked
 Object.keys((DATA.people) || {}).forEach(function (nid) {
   var d = DATA.people[nid]; if (!st.npcs[nid]) return;
   Object.keys(d.topics || {}).forEach(function (k) {
     var tp = st.npcs[nid].topics[k];
     if (!tp || !tp.w) return;
     var text = JSON.stringify(tp.say);
-    if (/@[a-z0-9_]+:/.test(text)) bad('people.' + nid + '.topics.' + k + ': a spoken line (@who:) — world topics are narration');
+    if (RECORDED && /@[a-z0-9_]+:/.test(text)) unheard++;
   });
   ['self', 'weather'].concat(Object.keys(d.knows || {}).map(function (o) { return 'knows.' + o; })).forEach(function (f) {
     var v = f.indexOf('knows.') === 0 ? d.knows[f.slice(6)] : d[f];
-    if (v != null && /^@[a-z0-9_]+:/m.test(String(v))) bad('people.' + nid + '.' + f + ': a spoken line (@who:) — write it as narration');
+    if (RECORDED && v != null && /^@[a-z0-9_]+:/m.test(String(v))) unheard++;
   });
-  Object.keys(d.gift || {}).forEach(function (g) { var x = d.gift[g]; if (x && x.say && /^@[a-z0-9_]+:/m.test(String(x.say))) bad('people.' + nid + '.gift.' + g + ': a spoken line (@who:) — write it as narration'); });
+  Object.keys(d.gift || {}).forEach(function (g) { var x = d.gift[g]; if (RECORDED && x && x.say && /^@[a-z0-9_]+:/m.test(String(x.say))) unheard++; });
 });
-(DATA.eggs || []).forEach(function (e, i) { if (!e.text && !e.say && !e.re) bad('eggs[' + i + ']: nothing to match or say'); if (/^@[a-z0-9_]+:/m.test(String(e.text || ''))) bad('eggs[' + i + ']: a spoken line (@who:)'); });
+(DATA.eggs || []).forEach(function (e, i) { if (!e.text && !e.say && !e.re) bad('eggs[' + i + ']: nothing to match or say'); if (RECORDED && /^@[a-z0-9_]+:/m.test(String(e.text || ''))) unheard++; });
 
 console.log('\n' + id + ': ' + totals.rooms + ' rooms, ' + totals.things + ' world things (' + totals.hidden + ' hidden), ' + handled + ' handlings tried; ' +
-  totals.kinds + ' catalog words and ' + totals.loose + ' other nouns unanswered; ' + problems.length + ' problems');
+  totals.kinds + ' catalog words and ' + totals.loose + ' other nouns unanswered; ' + (unheard ? unheard + ' spoken lines without a recording; ' : '') + problems.length + ' problems');
 if (problems.length) { problems.slice(0, 80).forEach(function (p) { console.log('  ! ' + p); }); if (problems.length > 80) console.log('  … and ' + (problems.length - 80) + ' more'); process.exit(1); }

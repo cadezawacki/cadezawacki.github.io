@@ -416,7 +416,7 @@
             var dir = dirBetween(st, m[1], m[2]);
             pushMsg(ctx, pl, 'move', npc.name + (dir ? ' heads ' + (dir === 'u' ? 'upstairs' : dir === 'd' ? 'downstairs' : dir === 'in' ? 'inside' : dir === 'out' ? 'outside' : DIRN[dir]) + '.' : (m[2] ? ' leaves.' : ' is gone.')) + (m[2] && st.rooms[m[2]] ? ' (→ ' + st.rooms[m[2]].name + ')' : ''));
           } else if (r === m[2] && m[1] !== r) {
-            pushMsg(ctx, pl, 'move', npc.name + ' arrives.');
+            if (npc.arrives !== '') pushMsg(ctx, pl, 'move', npc.arrives || npc.name + ' arrives.');
           }
           if (S.p[pl].talking === m[0] && r !== m[2]) S.p[pl].talking = null;
           if (S.p[pl].watching === m[0] && r !== m[2]) S.p[pl].watching = null;
@@ -903,12 +903,12 @@
     var r = ctx.story.rooms[ctx.S.p[pl].room];
     return r && r.exits ? r.exits[dir] : null;
   }
-  function moveTo(ctx, pl, room, dir, quiet, pass) {
+  function moveTo(ctx, pl, room, dir, quiet, pass, out) {      // out: the way they left, when that isn’t the way they came in
     var S = ctx.S, st = ctx.story, P = S.p[pl], from = P.room;
     if (!st.rooms[room] || from === room) return;
     var c0 = ctx.me; ctx.me = pl; ctx.them = OTHER[pl];
     var Q = S.p[ctx.them];
-    if (Q.joined && Q.room === from && !quiet) msgTo(ctx, ctx.them, 'act', P.name + ' heads ' + (dir ? dirWord(dir) : 'off') + '.');
+    if (Q.joined && Q.room === from && !quiet) msgTo(ctx, ctx.them, 'act', P.name + ' heads ' + (out || dir ? dirWord(out || dir) : 'off') + '.');
     if (P.hold) P.hold = null;
     P.talking = null; P.watching = null;
     if (ctx.W) (P.saw || (P.saw = {}))[from] = itemsSeen(ctx, from);     // the room as you leave it, for its floorplan
@@ -1196,7 +1196,7 @@
           if (!path) { sys(ctx, 'You can’t get there from here right now — the way is closed.'); ctx.ok = false; return; }
           // Straight there: the rooms in between aren't entered.
           if (path.length === 1) tryGo(ctx, path[0]);
-          else moveTo(ctx, me, ev.to, path[path.length - 1], false);
+          else moveTo(ctx, me, ev.to, path[path.length - 1], false, false, path[0]);
         }
         return;
       }
@@ -1719,6 +1719,8 @@
     if (!o && rmv && rmv[v] && runRules(ctx, rmv[v])) return;
     // Where the world file says what digging here turns up, that is nearer than a story's general word on digging.
     if (!o && v === 'dig' && W && W.digsHere(P.room) && W.act(ctx, ev, o, o2)) return;
+    // And what a person's own page says of being hugged or waved at is nearer than the story's word on hugging.
+    if (o && o.t === 'npc' && W && W.answers(o.id, v) && W.act(ctx, ev, o, o2)) return;
     // The word itself before the verb it is filed under: a story's own "whistle" over its "play".
     var said = String(ev.text || '').trim().toLowerCase().split(/\s+/)[0];
     if (said !== v && st.verbs && Object.prototype.hasOwnProperty.call(st.verbs, said) && (VERB_SRC[v] || []).indexOf(said) >= 0 && runRules(ctx, st.verbs[said])) return;

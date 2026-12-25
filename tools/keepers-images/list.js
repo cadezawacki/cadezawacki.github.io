@@ -30,7 +30,9 @@ var STORIES = [
   ['numbers', 'a gray North Sea island and its numbers station, winter 1974; peat, sleet, radio valves, red warning lights',
     'A low gray island at night at the edge of the sea, a tall radio mast with a red light above a small whitewashed cottage, sleet in the air.'],
   ['likeness', 'a fantastical Grand Exposition of steam-age marvels in a palace of glass and iron, 1889; brass, gaslight and moonlight, teal shadows and amber',
-    'The Glass Palace at night before the Grand Exposition: a vast barrel vault of glass on iron ribs under the moon, marvels standing under dust sheets down both sides of the nave, and in the middle an empty granite plinth with a red velvet drape fallen flat on it, a trail of footprints leading away across fresh sawdust into the dark.']
+    'The Glass Palace at night before the Grand Exposition: a vast barrel vault of glass on iron ribs under the moon, marvels standing under dust sheets down both sides of the nave, and in the middle an empty granite plinth with a red velvet drape fallen flat on it, a trail of footprints leading away across fresh sawdust into the dark.'],
+  ['longquiet', 'an old sleeper ship between the stars, kept like a lighthouse, 2391; worn steel, brass and scrubbed wood, small green lamps, amber light, frost',
+    'A glass garden dome on the dark hull of a starship, with stars and a faint band of the Milky Way behind it. One glass petal of the roof stands open at the top right, and frost streams out of it into the black as white specks. Inside, an old apple tree white with frost; left of its trunk a slim figure of pale-green light with its hands behind its back; on the right an empty tall wicker chair, a gray blanket sliding off one arm. Two rows of small amber lights along the hull below.']
 ];
 
 // where the story's own description doesn't paint the thing well enough on its own
@@ -101,6 +103,13 @@ var SAY = {
   'likeness/assignment': 'A legal document on heavy cream paper headed ASSIGNMENT OF PATENT in copperplate, signed at the foot in two different hands.',
   'likeness/tape': 'A long strip of paper tape from a calculating engine, curling like a wood shaving, printed with a line of violet capitals.',
   'likeness/draft': 'A bank draft on the Brannock and Counties Bank for TWO THOUSAND GUINEAS, signed in green ink.',
+  'longquiet/juniper': 'A slim figure of pale green light, of no particular age, with short hair, plain coveralls, and a sprig of juniper with three berries tucked behind one ear. The background shows through it a little. A clear, attentive, worried face.',
+  'longquiet/osric': 'A big, round-shouldered man of fifty-nine made of warm amber light, like an old recording, with a cropped gray beard, reading glasses on a cord and a dark blue jacket mended at one elbow. He looks a little past the viewer, half smiling.',
+  'longquiet/bexley': 'A small, square East Asian woman of forty-six in worn orange coveralls, black hair she cuts herself, a burn scar shaped like a leaf on one forearm, arms crossed, glaring at a machine nobody else can see.',
+  'longquiet/imogen': 'A tall, thin, straight-backed Japanese woman of fifty-one in a white coat over a gray cardigan, black hair streaked with silver and pinned up with a glass thermometer, her hands tucked into her armpits for warmth.',
+  'longquiet/caspian': 'A lean Latino man of forty-three with a dark ponytail and three days of stubble, in a flight jacket covered with patches, part of a star chart inked on the inside of one forearm, with a very practiced smile.',
+  'longquiet/lettie': 'A broad, dark-skinned woman of fifty-four with gray-flecked curls tied up in a green head wrap, in a gardener’s apron with shears in its pocket, earth on her hands, calm and warm.',
+  'longquiet/ingrid': 'A small, upright, barefoot woman of about fifty with short white hair, in a navy captain’s jacket of an old-fashioned cut with a sun in worn gold thread on each cuff, one ray of it a little short. A courteous, very tired face. She has been standing up straight for so long that she has forgotten how to stop.',
 };
 
 // the two people you play in a story for two, and the partner a story plays for you: no npcs, but

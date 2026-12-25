@@ -1,5 +1,5 @@
 THE KEEPERS OF FORGOTTEN THINGS — THE OPEN WORLD’S THINGS
-746 images: 719 things, 27 pictures (practice 57, ambry 129, linden 122, aurelia 95, vigil 62, deadair 90, beacon 65, numbers 98, likeness 28)
+839 images: 809 things, 30 pictures (practice 57, ambry 129, linden 122, aurelia 95, vigil 62, deadair 90, beacon 65, numbers 98, likeness 28, longquiet 93)
 
 Style for all of them: a hand-painted storybook illustration, ink line and soft watercolor or gouache, muted period colors,
 gentle light from one side; grounded and a little melancholy, never cartoonish or glossy. No words or lettering in a
@@ -774,3 +774,98 @@ likeness/things/w_tea_teapot.png — brown teapot: A big brown teapot, the kind 
 likeness/things/w_vestibule_cape.png — watchman’s cape: Tolley’s navy watchman’s cape: heavy wool, brass buttons, damp at the hem. It smells of rain and dog.
 likeness/things/w_vestibule_silkhat.png — silk hat: Sir Ambrose’s silk hat, tall and glossy as a beetle’s back. Inside the crown, in gold: A. C. It smells of bay rum.
 likeness/things/w_wonders_cards.png — blank punch cards: A stack of blank punch cards beside the Thinking Engine, the color of weak tea.
+
+== The Long Quiet — an old sleeper ship between the stars, kept like a lighthouse, 2391; worn steel, brass and scrubbed wood, small green lamps, amber light, frost
+longquiet/things/w_air_birdcage.png — empty birdcage: A wire birdcage on a hook by the ladder, with its door tied open. In the first years they kept a canary down here, in case of bad air. The label says: RETIRED. HE EARNED IT.
+longquiet/things/w_air_earmuffs.png — felt earmuffs: A pair of felt earmuffs on a hook, with a hollow in the left one for a pencil.
+longquiet/things/w_air_green_paint.png — green paint: A tin of green paint. It’s dried to a skin, with exactly enough underneath for one more fan. Everybody who’s worked here has known where it was.
+longquiet/things/w_air_oil_can.png — oil can: A tin oil can with a long thin beak. B. T. is punched in the bottom, in dots, and round the letters somebody has scratched a small heart, and somebody else has filed the heart off.
+longquiet/things/w_air_sum_crate.png — sitting crate: A crate turned on its end in front of the tank, with a cushion tied to it, for doing sums on. A candle end is stuck to one corner. It must have been quite a cozy sort of mathematics, until February.
+longquiet/things/w_bow_brass_compass.png — brass compass: A brass pocket compass. Somebody has scratched out the N, and written BOW. The needle always points that way. Nobody has liked to ask how it knows.
+longquiet/things/w_bow_caramel.png — old caramel: A caramel in waxed paper. On the paper, very small, in ink: FOR AFTERWARD. C. R. 2371.
+longquiet/things/w_bow_sextant.png — brass sextant: A brass sextant in a fitted box. It’s for measuring how high a star is above the horizon, and it was a present from people on a beach, who hadn’t thought it through.
+longquiet/things/w_cabin_cards.png — playing cards: A pack of cards, soft as cloth, held together with a rubber band. There are fifty-one, and a seed label. WINTER LEEK, it says on the front, and on the back, in pencil: SEVEN OF HEARTS.
+longquiet/things/w_cabin_pencil.png — blue pencil: A blue pencil, down to the last two inches. This is the one that he did the endings with.
+longquiet/things/w_cabin_pencil_jar.png — pencil jar: A glass jar of pencils, sharpened with a knife, and every one of them bitten in the same place.
+longquiet/things/w_cabin_rucksack.png — canvas rucksack: A canvas rucksack on a peg. He took it on his rounds. It has a pocket for a flask, a pocket for a book, and a pocket for whatever he found that needed mending.
+longquiet/things/w_cabin_shaving_brush.png — shaving brush: A shaving brush with nine bristles left. He had a beard. He must have gone round the edges, in case of visitors.
+longquiet/things/w_cabin_socks.png — darned socks: A pair of gray wool socks. He’d been darning them for ten years, and there isn’t any of the sock left. It’s all darn.
+longquiet/things/w_cabin_tobacco_tin.png — tobacco tin: A flat yellow tin with a ship on the lid. The tobacco in it was finished in 2190. After that it was passed from hand to hand, for the smell, and there’s a rule scratched inside: ONE SNIFF. SHUT IT QUICK.
+longquiet/things/w_captain_black_shoes.png — polished shoes: A pair of small black shoes by the door, side by side, beautifully polished. There’s thirty years of dust in them.
+longquiet/things/w_captain_captain_cap.png — captain’s cap: A navy blue peaked cap, on a nail. It’s two sizes too big. Somebody measured the wrong person, in 2177, and she never liked to say.
+longquiet/things/w_captain_desk_chair.png — desk chair: An oak chair on a swivel, pulled up close to the desk. The varnish has gone from the end of the left arm, where a cheek has been.
+longquiet/things/w_captain_pencil_stub.png — pencil stub: A pencil stub in a brass holder, so that you can use up the last inch. There’s a jar of the ones she has finished. They’re no longer than a tooth.
+longquiet/things/w_captain_sewing_box.png — sewing box: A sewing box with everything in rows. There’s a spool of gold thread with one turn left on it. She does the cuffs again every time she’s up. She has never made the short ray longer, although she could have.
+longquiet/things/w_captain_tea_caddy.png — tea caddy: A tea caddy with a key. ONE POUND, BLACK, ISSUED 2177. On the inside there are pencil lines all the way down, each one with a date. She’s made it last by having a spoonful on the nights of the handovers, and none in between.
+longquiet/things/w_captain_visitor_chair.png — visitor’s chair: The visitor’s chair, on the other side of the desk. The cushion is as plump as it was on the day it was sewn. In ninety years nobody has ever sat on it.
+longquiet/things/w_core_chime_beater.png — chime beater: A little stick with a felt head, hanging by the chimes on a loop of green twine. The handle’s been worn thin by people who were only checking.
+longquiet/things/w_core_feather_duster.png — feather duster: A feather duster on a nail, worn down to eleven feathers. One row a night, says a card. It takes ninety nights to get to the end.
+longquiet/things/w_galley_apple_rings.png — dried apple rings: Apple rings, threaded on a string and hung over the stove like very small laundry. They’re off the old tree. He must have done them in the fall, if there’s a fall.
+longquiet/things/w_galley_blue_bowl.png — blue bowl: The third bowl, with a blue line round the rim and not a scratch in it. This is the one for company.
+longquiet/things/w_galley_cookbook.png — leek cookbook: A cookbook that somebody has made at home and sewn with green thread. LEEKS: A HUNDRED AND ONE WAYS. By O. Vance. It’s got soup on nearly every page.
+longquiet/things/w_galley_corkscrew.png — corkscrew: A corkscrew. There hasn’t been a bottle of wine on this ship since 2240. It’s been in the drawer all that time, next to the string, in case.
+longquiet/things/w_galley_dish_towel.png — dish towel: A linen dish towel printed with a map. A SOUVENIR OF MORROW, it says, along the bottom. They printed four thousand, to be ready. This one has dried so many dishes that there’s a hole where the sea was.
+longquiet/things/w_galley_honey.png — honey pot: A squat brown pot with a paper label in green capitals: 2381. TOMATO, MOSTLY. It’s a quarter full, and there’s a spoon standing in it, straight up, like somebody waiting to be asked.
+longquiet/things/w_galley_kitchen_scales.png — kitchen scales: Iron kitchen scales with a tin pan on top. The needle sticks a little at two pounds, and nine people have worn a dent in the side, giving it a nudge.
+longquiet/things/w_galley_leeks.png — three leeks: Three leeks on a nail by the stove, with the earth still on their roots. They were picked the day before yesterday.
+longquiet/things/w_galley_loaf.png — brown loaf: A brown loaf in a cloth, with the heel gone from both ends. Everybody has a side in the matter of heels, and it’s a rare supper where nobody has to be polite about it.
+longquiet/things/w_galley_melon_seeds.png — melon seeds: A paper packet, folded over twice and clipped with a clothespin. MELON. SEVEN LEFT. DO NOT LET BEXLEY COOK THEM.
+longquiet/things/w_galley_one_match.png — old matchbox: A matchbox with one match in it. There’s something written on the inside of the lid: SAVING THIS.
+longquiet/things/w_galley_salt.png — salt crock: A stone crock with a cork lid. ISSUED 2177, it says, 40 LB. There’s nothing wrong with it. They get it all back out of the water in the end, and it goes round again: soup, and sweat, and people crying, and soup.
+longquiet/things/w_galley_twine.png — kitchen twine: A ball of green garden twine that’s ended up in the kitchen, about the size of a fist. It has been tied to itself eleven times. Nobody throws away twine here.
+longquiet/things/w_galley_water_jug.png — water jug: A white enamel jug of water with a saucer on top. That water has been round the ship about nine thousand times.
+longquiet/things/w_garden_long_spade.png — long spade: A long spade with a D for a handle, and a blade that’s been sharpened until there’s only two thirds of it left. It has had more handles than the ship has had captains.
+longquiet/things/w_garden_potato.png — last potato: A potato about as big as an egg, with four eyes. It was too deep for the cold to get at. It has been down there all this time and it hasn’t heard about any of it.
+longquiet/things/w_garden_tin_bucket.png — tin bucket: An old tin bucket with a brass plate riveted to it. THE TREE CAME IN THIS. There’s a peg for it all to itself, and nobody has used it for anything else since 2177.
+longquiet/things/w_garden_trowel.png — garden trowel: A trowel with a red handle, lying by the blank stone. It’s been cleaned and oiled. Whatever he’d been getting ready to do, he hadn’t wanted it to be a nuisance to anybody.
+longquiet/things/w_hall_bottle.png — hot-water bottle: A rubber hot-water bottle in a striped knitted cover, gone quite cold. There’s a hole in the cover, and somebody has knitted a patch for it, which is mostly another hole.
+longquiet/things/w_hall_candle_stubs.png — birthday candles: A saucer of candle stubs, pink and blue, none of them longer than a fingernail. People used to light one for her and then blow it out for her, since she couldn’t.
+longquiet/things/w_hall_gum_pot.png — pot of gum: A pot of gum with the brush laid across the top, standing by the foot of cradle Nine.
+longquiet/things/w_hall_marble.png — glass marble: A glass marble with a twist of red and gold in it. It must have been somebody’s best one, or what would have been the point?
+longquiet/things/w_hall_tin_whistle.png — tin whistle: A tin whistle with a paper tag on a thread: FOR THE CAPTAIN, FOR WHEN SHE GETS UP. FROM A FRIEND, 9.
+longquiet/things/w_infirmary_baby_scales.png — baby scales: White enameled scales with a curved pan, for weighing babies. There’s a pencil line on the wall behind, with the last one’s weight and the date: 6 LB 11. MAY 2301. LOUD.
+longquiet/things/w_infirmary_bandage.png — bandage roll: A roll of white bandage, wound so evenly that it looks turned on a lathe.
+longquiet/things/w_infirmary_cat_hairs.png — gray hairs: A few long gray hairs, caught in the wicker of the hamper on the cabinet. They aren’t Dr. Sato’s. Hers don’t come in tabby.
+longquiet/things/w_infirmary_coin.png — old coin: A coin from Earth, with somebody’s head on it, lying in the exact middle of the left-hand bed. So somebody has tried it.
+longquiet/things/w_infirmary_folded_cloth.png — folded cloth: A cloth, folded in four and laid in the basin under the tap, so that the drip shouldn’t wake anybody. It’s been mended more often than the tap has.
+longquiet/things/w_infirmary_hand_lens.png — hand lens: A doctor’s hand lens with a black handle, for splinters.
+longquiet/things/w_infirmary_inkwell.png — inkwell: A square glass inkwell of blue-black ink, filled to a line, with a label on it to say where the line is.
+longquiet/things/w_infirmary_spirit_kettle.png — spirit kettle: A small copper kettle on a spirit burner, coming to the boil in a perfectly orderly way.
+longquiet/things/w_infirmary_steel_pen.png — steel pen: A steel pen, wiped clean and laid parallel to the edge of the log.
+longquiet/things/w_infirmary_thermometer.png — glass thermometer: A glass thermometer in a jar of twelve.
+longquiet/things/w_infirmary_white_cups.png — two white cups: Two white cups, set out side by side with their handles the same way. They’re both warm. She keeps looking at them, and she’s nearly smiling.
+longquiet/things/w_lock_big_boots.png — rubber boots: Osric’s rubber boots, enormous, side by side with their toes to the wall. The mud on them is still soft inside the treads. He had put on his good shoes. He always did, to read.
+longquiet/things/w_lock_garden_gloves.png — gardening gloves: A pair of gardening gloves on a hook, stiff with old mud, still holding the shape of a hand on a handle. They’re both for the left hand.
+longquiet/things/w_lock_scarf.png — striped scarf: A striped scarf, round the neck of the left-hand suit. It’s for morale.
+longquiet/things/w_lock_watering_can.png — watering can: A copper watering can with a spout as long as your arm. The spout has been broken, and mended with a brass collar. There’s a B. T.
+longquiet/things/w_school_crayon_tin.png — crayon tin: A tin of crayons, mostly stubs, in every color but one. There’s a scrap of gold paper with nothing inside it. A hundred and twenty years of captains, two cuffs each, and nobody ever remembered to share.
+longquiet/things/w_school_globe.png — painted globe: A globe of Morrow that a class made out of paper and paste. Seen from as far away as this it’s only a dot, so they’ve had to use their judgment. There’s a sea, a zoo, and an island for the teacher.
+longquiet/things/w_school_red_mitten.png — red mitten: One small red mitten on a nail, with a label: WHOSE? It’s yours.
+longquiet/things/w_school_register.png — class register: The class register, ruled in red. The last page is for the eleventh of March 2304, the day before the school went to sleep.
+longquiet/things/w_school_ruler.png — wooden ruler: A wooden ruler with toothmarks at one end and ink at the other. Somebody has written the ship’s speed along the edge: IT GOES THIS FAR IN NO TIME.
+longquiet/things/w_school_school_bell.png — school bell: A brass handbell with a black handle. It’s got a rag tied round its tongue, from the last day of school, when nobody was to be hurried.
+longquiet/things/w_school_white_chalk.png — white chalk: Half a stick of white chalk, in the groove under the blackboard. It’s been waiting there since a Friday.
+longquiet/things/w_spine_bun.png — stone bun: A currant bun, baked on the eighteenth of January 2301. It has kept its color beautifully.
+longquiet/things/w_spine_cake_box.png — cake box: A little cardboard box, riding in the basket of the bicycle. It’s stamped BAKER, 9B, and somebody has written on the lid: ONE BUN. FOR AFTER.
+longquiet/things/w_spine_cushion.png — choir cushion: A plum-colored velvet cushion on the deck, right under the notice board. Somebody brought one. It’s been ready since the evening of the eighteenth of January 2301.
+longquiet/things/w_spine_doormat.png — doormat: The doormat outside 14C. It says WELCOME, and under that, in marker, BETWEEN SIX AND NINE.
+longquiet/things/w_spine_gauntlets.png — leather gauntlets: A pair of leather gauntlets, elbow length, hung on a nail under the notice about the cat. There’s a label. FOR WHOEVER FINDS HIM. SORRY IN ADVANCE.
+longquiet/things/w_spine_mouthpiece.png — trombone mouthpiece: A silver trombone mouthpiece, wrapped in a handkerchief with a C in the corner. It was under the mat of 14C. That would have been the idea.
+longquiet/things/w_spine_umbrella.png — black umbrella: A black umbrella in a stand by somebody’s front door. It came aboard in 2177 with a person who wasn’t taking any chances. It has never once been opened.
+longquiet/things/w_wake_cardigan.png — green cardigan: A big moss-green cardigan with leather on the elbows, hung over the end of your cradle with its arms out, as if it had been told to expect somebody.
+longquiet/things/w_wake_clean_cloth.png — clean cloth: A clean white cloth, ironed into quarters.
+longquiet/things/w_wake_mug.png — enamel mug: A white enamel mug with a blue rim, turned upside down on a clean cloth by the leg of the chair, so that no dust would get into it.
+longquiet/things/w_wake_peppermint.png — peppermint: A round white peppermint in a twist of paper. It’s gone a little soft.
+longquiet/things/w_wake_slippers.png — felt slippers: Gray felt slippers, side by side, pointing away from the cradle so that you could step straight into them. There’s a 10 embroidered on the left one. He seems to have run out of thread for the right.
+longquiet/things/w_workshop_alarm_clock.png — alarm clock: A brass alarm clock with two bells, in a tray marked REPAIRS. It’s stopped at six. The tag is dated 1 March 2351, the last day of her watch, and it says: LATER. B. T.
+longquiet/things/w_workshop_copper_wire.png — copper wire: A coil of soft copper wire on a nail. It’s come off something, and it’s going back on something. It doesn’t mind which.
+longquiet/things/w_workshop_goggles.png — leather goggles: A pair of leather goggles with one green glass and one plain. She must have needed to see the fire and the kettle at the same time.
+longquiet/things/w_workshop_magnet.png — horseshoe magnet: A red horseshoe magnet with a beard of iron filings. It’s holding on to a paper clip, two washers, and a spoon from the galley that somebody has been looking for since 2347.
+longquiet/things/w_workshop_oily_rag.png — oily rag: A rag that used to be somebody’s shirt. It still has a pocket, and there’s a smaller rag in it.
+longquiet/things/w_workshop_pocket_light.png — pocket flashlight: A tin flashlight, flat enough for a shirt pocket.
+longquiet/things/w_workshop_shop_stool.png — viewing stool: A three-legged steel stool in front of the film viewer. One of the legs has been lengthened with a thread spool. It doesn’t wobble. It wouldn’t dare.
+longquiet/things/w_workshop_tape_measure.png — steel tape: A steel tape in a leather case. The first inch has worn away, and somebody has written on the case: ADD ONE.
+longquiet/things/w_workshop_tin_duck.png — tin duck: A clockwork duck, cut out of a cookie tin, with a key in its side. There’s a label round its neck. FOR THE MAN WITH THE SOUP. IT WALKS. IT WON’T STOP. NOT FINISHED. 14 AUG 2389.
+longquiet/pictures/w_bow_postcard.png — beach postcard: A picture postcard. GREETINGS FROM MORROW, it says, over a beach that an artist made up. There’s a box of four thousand of them, for sending home when we got there. This is the only one that anybody has written on.
+longquiet/pictures/w_cabin_class_photo.png — class photograph: Thirty children making faces. CLASS TWO, 2280.
+longquiet/pictures/w_school_weather_poster.png — weather poster: A poster of a child standing under a cloud with its mouth open. WHAT IS WEATHER? it says across the top.
