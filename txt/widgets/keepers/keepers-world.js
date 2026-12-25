@@ -2443,7 +2443,26 @@
       if (!k) return;
       S.w.rev[npcId + ':' + k] = 1;
       const lab = String(npc.topics[k].label || k).replace(/[?.]$/, ''), c = this.moment(ctx);
-      c.tell(npc.topics[k].secret != null ? p.name + ' is easier with you now. You could ask about ' + lab.charAt(0).toLowerCase() + lab.slice(1) + '.' : p.name + ' is in a mood to talk. You could ask about ' + lab.charAt(0).toLowerCase() + lab.slice(1) + ', too.');
+      c.tell(npc.topics[k].secret != null ? p.name + ' is easier with you now. You could ask about ' + this.inText(lab) + '.' : p.name + ' is in a mood to talk. You could ask about ' + this.inText(lab) + ', too.');
+    }
+    // A topic's name in the middle of a sentence: "the hall clock", but "Osric’s watch". A name is a word
+    // the story writes with a capital in the middle of its own sentences, and never without one.
+    inText(lab) {
+      const w = /^[“"]?([A-Za-z]+)([.’']?)(?:\s+(\S))?/.exec(lab); if (!w) return lab;
+      const low = lab.replace(/[A-Za-z]/, (x) => x.toLowerCase());
+      if (/^(?:a|an|the|this|that|these|those|my|your|his|her|its|our|their|what|where|when|why|who|whose|which|how|if|did|do|does|is|was|at|in|on|any|some|last|[a-z]+ing)$/i.test(w[1])) return low;
+      if (/^(?:mr|mrs|ms|miss|dr|sir|st)$/i.test(w[1]) || /^[A-Z]{2,}$/.test(w[1]) || (w[1].length === 1 && w[2] === '.') || (w[3] && /[A-Z]/.test(w[3]))) return lab;
+      if (!this._names) {
+        const up = {}, dn = {}, seen = new Set(), walk = (o, d) => {
+          if (typeof o === 'string') { if (!/[A-Za-z] [a-z][^]*[.!?…”]\s*$/.test(o)) return; o = o.replace(/\[\[[^|\]]*\||\{[^}]*\}|@[a-z0-9_]+:/g, ' '); (o.match(/[a-z,] [A-Z][a-z]+/g) || []).forEach((x) => { up[x.slice(2).trim()] = 1; }); (o.match(/\b[a-z]{3,}\b/g) || []).forEach((x) => { dn[x] = 1; }); }
+          else if (o && typeof o === 'object' && d < 9 && !seen.has(o)) { seen.add(o); Object.keys(o).forEach((k) => walk(o[k], d + 1)); }
+        };
+        ['npcs', 'rooms', 'features', 'items', 'clues', 'on'].forEach((k) => walk(this.story[k], 0));
+        const own = {};
+        ['npcs', 'rooms'].forEach((k) => { const o = this.story[k] || {}; Object.keys(o).forEach((id) => { String(o[id].name || '').split(/\s+/).forEach((x) => { if (k === 'npcs' && x.length > 2) own[x] = 1; }); }); });
+        this._names = (x) => !!own[x] || (!!up[x] && !dn[x.toLowerCase()]);
+      }
+      return this._names(w[1]) ? lab : low;
     }
     // Whom a puzzle is done for: its own `for`, or whoever owns the thing it is on (Gus's paper).
     forWhom(pid) {

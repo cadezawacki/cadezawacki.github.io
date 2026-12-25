@@ -57,5 +57,15 @@
       "cottle": { "id": "erjfZbWOeOlXoejyglLN", "name": "Lord Alistair – British Aristocrat" },
       "butler": { "id": "xru6qZB94sJdkyqP12qN", "name": "James - English Butler" }
     }
+  },
+  "longquiet": {
+    "model": "eleven_v4",
+    "language": "en",
+    "voices": {
+      "narrator": { "id": "pFQStpMdprGFILRDrWR2", "name": "Nathaniel - Deep, Meditative and Mellow" },
+      "juniper": { "id": "odEwYpBavNimvcVVYzns", "name": "August" },
+      "osric": { "id": "9vM4b3wwAqkNGbidD7Mi", "name": "Justin(friendly midwest)", "tone": "wire" },
+      "ingrid": { "id": "24T3dUWs9tAaUPUkBEq4", "name": "Anne" }
+    }
   }
 }

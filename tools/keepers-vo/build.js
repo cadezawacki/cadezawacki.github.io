@@ -15,6 +15,9 @@
  *   txt/widgets/keepers/vo/<story>/<clip>.mp3
  *   txt/widgets/keepers/vo/<story>/index.json     { clips: { <key>: <clip> } }
  *
+ * A person who is only ever heard over a wire has "tone": "wire" in cast.json, and their
+ * takes are given that sound here (the takes themselves stay as they were spoken).
+ *
  * Lines with no take yet are left out of index.json: the game reads those with
  * its own voice. Needs ffmpeg. */
 'use strict';
@@ -38,19 +41,24 @@ var TRIM = 'silenceremove=start_periods=1:start_threshold=' + QUIET + ':start_si
 // How loud the speech itself is: the pauses inside a take are left out, so a
 // line with long silences is not turned up further than one without.
 var SPEECH = 'silenceremove=stop_periods=-1:stop_threshold=' + QUIET + ':stop_duration=0.15';
-function measure(src) {
-  var r = ff(['-i', src, '-af', TRIM + ',' + SPEECH + ',volumedetect', '-f', 'null', '-']);
+function measure(src, tone) {
+  var r = ff(['-i', src, '-af', TRIM + ',' + (tone ? TONES[tone] + ',' : '') + SPEECH + ',volumedetect', '-f', 'null', '-']);
   var mean = /mean_volume:\s*(-?[\d.]+) dB/.exec(r.stderr), max = /max_volume:\s*(-?[\d.]+) dB/.exec(r.stderr);
   if (r.status !== 0 || !mean || !max) throw new Error('cannot read ' + src + '\n' + r.stderr.slice(-400));
   return { mean: +mean[1], max: +max[1] };
 }
+// How a voice sounds that comes out of a small old loudspeaker: no depth, no top, a little nose, and
+// a tape that does not run quite true.
+var TONES = {
+  wire: 'highpass=f=190,highpass=f=190,lowpass=f=4300,lowpass=f=5200,equalizer=f=1500:t=q:w=1.1:g=4,vibrato=f=0.7:d=0.035,acompressor=threshold=-24dB:ratio=2.5:attack=8:release=120'
+};
 // Snippets, played one right after another, are trimmed closer.
 var CLOSE = 'silenceremove=start_periods=1:start_threshold=' + QUIET + ':start_silence=0.01,areverse,' +
             'silenceremove=start_periods=1:start_threshold=' + QUIET + ':start_silence=0.03,areverse';
 // Every line is brought to the same level; a stray peak is held down rather
 // than left to keep the whole line quiet.
-function encode(src, gain, dst, trim) {
-  var r = ff(['-y', '-i', src, '-af', (trim || TRIM) + ',volume=' + gain.toFixed(2) + 'dB,alimiter=limit=' + Math.pow(10, PEAK / 20).toFixed(3) + ':attack=3:release=60:level=disabled,afade=t=in:d=0.008',
+function encode(src, gain, dst, trim, tone) {
+  var r = ff(['-y', '-i', src, '-af', (trim || TRIM) + (tone ? ',' + TONES[tone] : '') + ',volume=' + gain.toFixed(2) + 'dB,alimiter=limit=' + Math.pow(10, PEAK / 20).toFixed(3) + ':attack=3:release=60:level=disabled,afade=t=in:d=0.008',
     '-ac', '1', '-ar', '24000', '-c:a', 'libmp3lame', '-q:a', '7', '-map_metadata', '-1', '-fflags', '+bitexact', '-flags:a', '+bitexact', dst]);
   if (r.status !== 0) throw new Error('cannot encode ' + src + '\n' + r.stderr.slice(-400));
 }
@@ -64,6 +72,7 @@ function build(story, takes, outDir, add) {
   // adding takes, the lines still to be scripted wait their turn; any other problem stops it
   var probs = add ? s.problems.filter(function (p) { return !/^no block for /.test(p); }) : s.problems;
   if (probs.length) throw new Error('the script has problems; run: node tools/keepers-vo/script.js ' + story);
+  var cast = ((JSON.parse(fs.readFileSync(path.join(__dirname, 'cast.json'), 'utf8'))[story] || {}).voices) || {};
   outDir = outDir || path.join(__dirname, '..', '..', 'txt', 'widgets', 'keepers', 'vo', story);
   fs.mkdirSync(outDir, { recursive: true });
   var tmp = path.join(outDir, '.tmp.mp3'), clips = {}, missing = [], secs = 0, bytes = 0, kept = 0;
@@ -76,8 +85,10 @@ function build(story, takes, outDir, add) {
       return;
     }
     if (!src) { missing.push(l.key); return; }
-    var gain = gainOf(measure(src));
-    encode(src, gain, tmp);
+    var tone = (cast[l.who] || {}).tone || '';
+    if (tone && !TONES[tone]) throw new Error('no tone called ' + tone + ' (' + l.who + ' in cast.json)');
+    var gain = gainOf(measure(src, tone));
+    encode(src, gain, tmp, null, tone);
     var buf = fs.readFileSync(tmp), name = crypto.createHash('sha1').update(buf).digest('hex').slice(0, 10);
     fs.writeFileSync(path.join(outDir, name + '.mp3'), buf);
     clips[l.key] = name; secs += seconds(tmp); bytes += buf.length;

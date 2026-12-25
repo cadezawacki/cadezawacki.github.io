@@ -77,6 +77,11 @@ The cast itself is `cast.json`, by story; this is why.
   library; Peter, Mature Northern British, for Tolley, a big soft-spoken watchman; Ruby B for
   Isabeau Lark, quick and wry; Lord Alistair for Sir Ambrose Cottle, all smug plum; James, an
   English butler, for the Steam Butler, read precise and even. The narrator is the house one.
+- **The Long Quiet** (its big scenes only): August for Juniper, the ship's mind, which is an "it":
+  a young voice that is neither a man's nor a woman's, careful and a little nervous. Justin, a
+  friendly Midwesterner, for Osric Vance, who is only ever heard on a recording: `"tone": "wire"`
+  in `cast.json` puts him through a small old loudspeaker when the clips are built. Anne for
+  Captain Ingrid Sol, low and composed.
 
 ## Recording
 
@@ -86,7 +91,8 @@ The cast itself is `cast.json`, by story; this is why.
     <python> tools/keepers-vo/hear.py <story> <takes>                # hear each take back against its line
 
 `speak.js` calls the ElevenLabs API directly, one request a line, at the account's own limits
-(a Creator account: credits, and five at once). The ElevenLabs connector's own generation
+(a Starter account takes three at once, a Creator account five: `--at 5`). With `eleven_v4` a
+character sent costs a little over half a credit, directions included. The ElevenLabs connector's own generation
 tool has a daily cap on top of that. It stopped a recording session once
 (`daily_generation_limit_reached`) with most of the month's credits unspent. So long runs go
 through the API.

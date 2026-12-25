@@ -163,6 +163,7 @@
   var FREE = { look: 1, examine: 1, read: 1, inventory: 1, hands: 1, help: 1, hint: 1, map: 1, plan: 1, board: 1, journal: 1, exits: 1, listen: 1, smell: 1, watch: 1, ask: 1, talk: 1, bye: 1, wait: 1,
     jump: 1, dance: 1, clap: 1, laugh: 1, cry: 1, swim: 1, pray: 1, think: 1, smile: 1, nod: 1,
     weigh: 1, measure: 1, material: 1, find: 1, weather: 1, time: 1, score: 1, egg: 1, point: 1, whose: 1 };
+  var ONE_THING = { examine: 1, look: 1, read: 1, search: 1, take: 1, open: 1, smell: 1, taste: 1, listen: 1, touch: 1, feel: 1, push: 1, pull: 1 };   // verbs of one thing, whatever its name has in it
   var PREPS = ['to', 'with', 'on', 'onto', 'in', 'into', 'about', 'at', 'from', 'under', 'using', 'through', 'against', 'behind', 'for', 'over'];
   var ARTICLES = { the: 1, a: 1, an: 1, some: 1, my: 1, your: 1, this: 1, that: 1, these: 1, those: 1, his: 1, her: 1, their: 1, its: 1, our: 1 };
 
@@ -2439,7 +2440,9 @@
     }
     // Two-object patterns.
     var o1p = rest, o2p = '', prep = '';
-    for (var pi = 0; pi < PREPS.length; pi++) {
+    // "read the letter from the archive": one thing, called by its whole name
+    var whole1 = ONE_THING[v] && PREPS.some(function (p) { return rest.indexOf(' ' + p + ' ') > 0; }) ? resolve(S, st, pl, rest, ctx, null, v === 'examine' || v === 'read') : null;
+    if (!(whole1 && whole1.o && whole1.sc >= 90)) for (var pi = 0; pi < PREPS.length; pi++) {
       var re = new RegExp('^(.+?)\\s+' + PREPS[pi] + '\\s+(.+)$');
       var mp = rest.match(re);
       if (mp && (v !== 'talk' || PREPS[pi] !== 'to') && !(v === 'look' && pi === 0)) { o1p = mp[1]; o2p = mp[2]; prep = PREPS[pi]; break; }
@@ -2594,7 +2597,14 @@
     if (h == null || h > 24 || min > 59) return null;
     // an hour said plainly is the next one the clock will show: "nine" at seven in the evening is 21:00
     var now = minsOf(S, st), best = null; if (now == null) return null;
-    [h * 60 + min, h * 60 + min + 720, h * 60 + min + 1440, h * 60 + min + 2160].forEach(function (x) { if (x > now && x - now <= 720 && (best == null || x < best)) best = x; });
+    var c = (st.chapters || [])[S.ch] || {}, from = hm(c.clock), end = st.evening ? hm(c.until || st.evening.end) : null, gone = null;
+    if (end != null && end <= from) end += 1440;
+    [h * 60 + min, h * 60 + min + 720, h * 60 + min + 1440, h * 60 + min + 2160].forEach(function (x) {
+      if (end != null && x >= from && x <= now) gone = x;
+      if (x > now && x - now <= 720 && (end == null || x <= end) && (best == null || x < best)) best = x;
+    });
+    // an hour of this evening that has gone by is that hour (waiting for it says so), not tomorrow's
+    if (best == null) best = gone;
     return best == null ? null : ('0' + Math.floor(best / 60) % 24).slice(-2) + ':' + ('0' + best % 60).slice(-2);
   }
   // Waiting, in a story with an evening (story.evening): the clock moves on a step at a time, what

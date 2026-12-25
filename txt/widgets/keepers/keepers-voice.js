@@ -99,7 +99,7 @@
   // ---------------------------------------------------------------- recorded lines
   // The stories whose lines are recorded, and the version of each one's list
   // (vo/<story>/index.json: { clips: { <key>: <file> } }, each file an mp3).
-  var REC = { numbers: 4, ambry: 4, practice: 4, likeness: 4 };
+  var REC = { numbers: 5, ambry: 4, practice: 4, likeness: 5 };
   var REC_CACHE = 'cade-keepers-vo-v1';   // kept apart, so an update of the app doesn't fetch them again
   // what a whole story's recordings weigh, for the download button, with the snippets (19 MB, shared:
   // a story kept after another one fetches less)
@@ -107,7 +107,9 @@
   // The stories whose big scenes alone are recorded (how a chapter opens, what comes to light, how it
   // ends): { v: the version of its list, who: those with a voice of their own in it, mb }. A quote in
   // the narration by anybody else stays with the narrator there.
-  var SCENES = {};
+  var SCENES = {
+    longquiet: { v: 1, who: ['juniper', 'osric', 'ingrid'], mb: 4 }
+  };
   function recV(id) { return REC[id] || (SCENES[id] && SCENES[id].v) || 0; }
   function recMb(id) { return REC_MB[id] || (SCENES[id] && SCENES[id].mb) || 0; }
   // The narrator's words in pieces, for what the game makes up as it goes (see stitch): the version
