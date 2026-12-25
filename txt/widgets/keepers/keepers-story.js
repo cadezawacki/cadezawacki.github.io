@@ -508,7 +508,7 @@
       room: 'guest_rooms', name: 'folded note', nouns: 'note, folded note, curfew note, paper', if: 'night1 !slept', chipLabel: 'Read the note',
       desc: 'A note in the Mayor’s big hand: “Dear reporters — the Hush comes in thick at night, and the stairs are steep. I have locked your door for your own safety, which is a promise I made someone, in passing. Sleep well. Tomorrow at noon, Ansel will have something to show you. — B.”'
     },
-    beds: { room: 'guest_rooms', name: 'beds', nouns: 'bed, beds, quilt, quilts', chipLabel: 'Go to sleep', chipCmd: 'sleep', if: 'night1 !slept', desc: 'Narrow beds with patchwork quilts. Each patch looks like it was cut from a different coat.', verbs: { sit: { say: 'The bed creaks kindly.' } } },
+    beds: { room: 'guest_rooms', name: 'beds', nouns: 'bed, beds, quilt, quilts', chipLabel: 'Go to sleep', chipCmd: 'sleep', tap: 'look', if: 'night1 !slept', desc: 'Narrow beds with patchwork quilts. Each patch looks like it was cut from a different coat.', verbs: { sit: { say: 'The bed creaks kindly.' } } },
 
     // ---- two-door house
     glove_wall: {

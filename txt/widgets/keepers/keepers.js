@@ -2695,9 +2695,10 @@
     }
     // a tap on a thing: what the story says is done with it ("Open the fuse box"), else a look at it.
     // Where the evening's minutes count, a tap only ever looks.
+    // (tap: 'look' for what moves the story on, a bed, a sleeper's cradle: you see it first, and the bar offers it)
     function tapThing(id) {
       var it = (story.features || {})[id] || story.items[id];
-      if (it && it.chipCmd && !story.evening) submit(it.chipCmd); else examine(id);
+      if (it && it.chipCmd && it.tap !== 'look' && !story.evening) submit(it.chipCmd); else examine(id);
     }
     // what the bar under the picture offers for it: the things you reach for, the rest under More
     function dockActs(id) {

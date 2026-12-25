@@ -26,6 +26,30 @@ IDS.forEach(function (id) {
   ok(DATA && DATA.implicit === false, id + ': the world is written out, not guessed (implicit: false)');
   var errs = WL.lint(STORY, DATA);
   ok(!errs.length, id + ': lint: ' + errs.slice(0, 4).join(' | '));
+  // A tap on a thing does the obvious with it (chipCmd), but never what moves the chapter on or ends the
+  // story: there the first tap looks (tap: 'look'), and the bar under the picture offers the rest.
+  (function () {
+    var does = function (r, seen) {
+      var out = [];
+      [].concat(r || []).forEach(function (x) {
+        if (!x || typeof x !== 'object') return;
+        [x.do, x.then].forEach(function (fn) { if (typeof fn === 'function') out = out.concat(String(fn).match(/\bch:\d+/g) || []); });
+        if (typeof x.do === 'string') x.do.split(/\s+/).forEach(function (a) {
+          out.push(a);
+          var m = /^(run|hold):(\w+)/.exec(a), to = m && (m[1] === 'run' ? STORY.scripts || {} : STORY.holds || {})[m[2]];
+          if (to && !seen[m[0]]) { seen[m[0]] = 1; out = out.concat(does(to, seen)); }
+        });
+      });
+      return out.filter(function (a) { return /^(ch:\d+|end)$/.test(a); });
+    };
+    var bad = STORY.evening ? [] : Object.keys(STORY.features).filter(function (k) {
+      var f = STORY.features[k], v = String(f.chipCmd || '').split(' ')[0], room = STORY.rooms[f.room] || {};
+      if (!v || v === 'examine' || f.tap === 'look') return false;
+      var look = does(f.desc, {});
+      return does((f.verbs || {})[v] || (room.verbs || {})[v] || f.desc, {}).some(function (a) { return look.indexOf(a) < 0; });
+    });
+    ok(!bad.length, id + ': a first tap moves the story on: ' + bad.join(', '));
+  })();
   // a clue is read as clue:id and a puzzle as solved:id. Bare, the word is a flag, and if nothing
   // sets that flag the line can never show (Beacon's nets once gave the ladder over and over).
   (function () {

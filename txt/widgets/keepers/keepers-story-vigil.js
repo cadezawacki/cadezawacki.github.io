@@ -362,7 +362,7 @@
       desc: [{ if: 'in:room sill_broken', say: 'The line of salt along your sill is broken in one place: parted, not scattered, a finger’s width, as if something had drawn a finger through it from outside. The window is latched on the inside.' },
         { say: 'A line of fine white salt along every sill and every threshold, straight as a ruled margin. Salt keeps in what’s in, and out what’s out. The week of a wake, Dorcas says, you don’t break the lines.' }],
       verbs: { take: stay('You put your finger out to the salt — and stop. You don’t break the lines in Hask. Not this week.'), hold: 'You don’t. Something in you won’t let you.', feel: 'You don’t. Something in you won’t let you.', salt: 'It’s salted already. Dorcas doesn’t miss a sill.' } },
-    bed: { room: 'room', name: 'bed', nouns: 'bed, pillow, blankets, mattress', chipLabel: 'Sleep', chipCmd: 'sleep',
+    bed: { room: 'room', name: 'bed', nouns: 'bed, pillow, blankets, mattress', chipLabel: 'Sleep', chipCmd: 'sleep', tap: 'look',
       desc: 'A narrow bed under the slope of the roof, made up tight, with a pillow that smells of lavender. Someone has put a pinch of salt under the pillow. You leave it there.',
       verbs: { sleep: [{ do: 'run:sleep' }], sit: 'You sit on the edge of the bed. It creaks.', take: stay('It’s a bed. You can *sleep* in it, when the night’s work is done.') } },
     // the chapel
