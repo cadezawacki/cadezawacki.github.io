@@ -3016,6 +3016,7 @@
     if (inst._turn) { ctl._turn = inst._turn; ctl._enter = inst._enter; }
     if (inst._set) ctl._set = inst._set;
     if (inst._type) { ctl._type = inst._type; ctl._at = inst._at; }
+    if (inst._t) ctl._t = inst._t;
     return ctl;
   }
 
@@ -3044,6 +3045,20 @@
       xwSlots: xwSlots, xwGiven: xwGiven, xwCheck: xwCheck, xwClue: xwClue
     }
   };
-  if (typeof window !== 'undefined') window.__KeepersMini = M;
+  // More kinds from other files (keepers-games.js): Mini.add(name, build, pure), where build(ctx, spec)
+  // is as every B.<kind> above, with the kit it needs. A file that loads first waits in __KeepersMiniMore.
+  M.kit = {
+    h: h, esc: esc, mod: mod, clamp: clamp, rng: rng, seedFor: seedFor, shuffled: shuffled, letters: letters, sameArr: sameArr,
+    dragger: dragger, angleAt: angleAt, angDiff: angDiff, microLabel: microLabel, arrowKey: arrowKey, ICONS: ICONS
+  };
+  M.add = function (name, build, pure) {
+    if (M.kinds.indexOf(name) < 0) M.kinds.push(name);
+    B[name] = build;
+    for (var k in pure || {}) M._pure[k] = pure[k];
+  };
+  if (typeof window !== 'undefined') {
+    window.__KeepersMini = M;
+    (window.__KeepersMiniMore || []).splice(0).forEach(function (fn) { fn(M); });
+  }
   if (typeof module !== 'undefined' && module.exports) module.exports = M;
 })();

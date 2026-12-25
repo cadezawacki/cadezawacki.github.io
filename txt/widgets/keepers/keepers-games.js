@@ -1,0 +1,1243 @@
+/* The Keepers of Forgotten Things: more mini-games, added to keepers-mini.js (Mini.add).
+ *
+ *   deduce    fill the gaps in an account of what happened with the words you have earned
+ *   diorama   a model house: put the figures where they were, one hour at a time
+ *   beam      turn mirrors until the light falls where it should
+ *   lockpick  a lock in section: lift the stiff pin to the line, then find the next
+ *   wave      tune a trace on a screen until it lies on another
+ *   gears     hang wheels on pegs until the last one turns the right way
+ *   pour      jugs and water: measure out what is asked
+ *   lens      a glass to move over a picture, and what it shows
+ *   film      frames to run back and forth, and the one that gives it away
+ *   overlay   a tracing to slide and turn over a chart until the marks meet
+ *   stars     lines from star to star
+ *   weave     a pattern from the counts along its edges
+ *   alibi     who was where, and when; every statement answers as you go
+ *
+ * Every spec takes the common fields (title, prompt, doneText, seed). What each kind needs is over
+ * its builder. The logic is pure and in Mini._pure, so a story's test can prove its puzzle has an
+ * answer: node keepers-games.test.js. */
+(function (root) {
+  'use strict';
+
+  function install(Mini) {
+    if (!Mini || !Mini.add || Mini._games) return;
+    Mini._games = true;
+    var K = Mini.kit, h = K.h, esc = K.esc, clamp = K.clamp, mod = K.mod, dragger = K.dragger;
+    var arr = function (x) { return x == null ? [] : Array.isArray(x) ? x : [x]; };
+    var r1 = function (n) { return Math.round(n * 10) / 10; };
+    var has = function (o, k) { return !!o && Object.prototype.hasOwnProperty.call(o, k); };
+    var still = function () { try { return !!window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
+    var NUM = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
+    var num = function (n) { return NUM[n] || String(n); };
+    // a pointer in the units of an svg's viewBox
+    function at(svg, e) {
+      var r = svg.getBoundingClientRect(), v = svg.viewBox.baseVal;
+      return [v.x + (e.clientX - r.left) * v.width / (r.width || 1), v.y + (e.clientY - r.top) * v.height / (r.height || 1)];
+    }
+    function svgIn(ctx, cls, w, h0, inner, label) {
+      var d = h('div', 'kpm-board ' + cls);
+      d.innerHTML = '<svg viewBox="0 0 ' + w + ' ' + h0 + '" class="kpm-svg" xmlns="http://www.w3.org/2000/svg"' + (label ? ' role="group" aria-label="' + esc(label) + '"' : '') + '>' + inner + '</svg>';
+      ctx.body.appendChild(d);
+      return d.firstChild;
+    }
+    // Enter and Space work what has the focus, as a tap does
+    function keys(ctx, el, sel, fn) {
+      ctx.on(el, 'keydown', function (e) {
+        var t = e.target.closest ? e.target.closest(sel) : null;
+        if (!t || (e.key !== 'Enter' && e.key !== ' ')) return;
+        e.preventDefault(); if (!ctx.locked) fn(t, e);
+      });
+    }
+
+    /* ---------------------------------------------------------------- */
+    /* deduce                                                            */
+    /*   lines: ['{who} loosened {what} at {when}.']                     */
+    /*   blanks: { who: { t: 'who', a: 'lisle' }, … } (a: a word, or any of several) */
+    /*   words: [{ id, text, t: who|what|where|when|why|how|did, if }]   */
+    /*   swap: [['x', 'y']] gaps whose words may change places           */
+    /*   reuse: true — a word may fill more than one gap                 */
+    /* ---------------------------------------------------------------- */
+    var CATS = { who: ['People', 'who?'], what: ['Things', 'what?'], where: ['Places', 'where?'], when: ['Times', 'when?'], why: ['Reasons', 'why?'], how: ['Ways', 'how?'], did: ['Deeds', 'did what?'] };
+    function deduceBlanks(spec) {
+      var out = [];
+      arr(spec.lines).forEach(function (ln) { String(ln).replace(/\{(\w+)\}/g, function (_, b) { if (out.indexOf(b) < 0) out.push(b); return _; }); });
+      return out;
+    }
+    function deduceWrong(spec, fill) {
+      var ids = deduceBlanks(spec), bad = function (f) { return ids.filter(function (b) { return !f[b] || arr(spec.blanks[b].a).indexOf(f[b]) < 0; }).length; };
+      var best = bad(fill);
+      arr(spec.swap).forEach(function (pr) {
+        var f = {}; ids.forEach(function (b) { f[b] = fill[b]; });
+        f[pr[0]] = fill[pr[1]]; f[pr[1]] = fill[pr[0]];
+        best = Math.min(best, bad(f));
+      });
+      return best;
+    }
+    function deduceAnswer(spec) { var f = {}; deduceBlanks(spec).forEach(function (b) { f[b] = arr(spec.blanks[b].a)[0]; }); return f; }
+    Mini.add('deduce', function (ctx, spec) {
+      var ids = deduceBlanks(spec), fill = {}, sel = ids[0], word = {}, checked = '';
+      var words = K.shuffled(arr(spec.words), K.rng(K.seedFor({ kind: 'deduce', seed: spec.seed != null ? spec.seed : spec.lines }, 'words')));
+      words.forEach(function (w) { word[w.id] = w; });
+      var wrap = ctx.body.appendChild(h('div', 'kpm-ded'));
+      var text = wrap.appendChild(h('div', 'kpm-ded-text')), tray = wrap.appendChild(h('div', 'kpm-ded-tray'));
+      text.innerHTML = arr(spec.lines).map(function (ln) {
+        return '<p>' + esc(ln).replace(/\{(\w+)\}/g, function (_, b) { return '<button type="button" class="kpm-ded-gap" data-b="' + b + '" data-t="' + esc(spec.blanks[b].t || 'what') + '"></button>'; }) + '</p>';
+      }).join('');
+      var cats = [];
+      ids.forEach(function (b) { var t = spec.blanks[b].t || 'what'; if (cats.indexOf(t) < 0) cats.push(t); });
+      words.forEach(function (w) { if (cats.indexOf(w.t || 'what') < 0) cats.push(w.t || 'what'); });
+      tray.innerHTML = cats.map(function (t) {
+        var ws = words.filter(function (w) { return (w.t || 'what') === t; });
+        return '<div class="kpm-ded-cat" data-t="' + esc(t) + '"><div class="kpm-ml">' + esc((CATS[t] || [t])[0]) + '</div><div class="kpm-ded-chips">' +
+          (ws.length ? ws.map(function (w) { return '<button type="button" class="kpm-ded-chip" data-w="' + esc(w.id) + '" data-t="' + esc(t) + '">' + esc(w.text) + '</button>'; }).join('') : '<span class="kpm-empty">Nothing yet.</span>') + '</div></div>';
+      }).join('');
+      var gaps = {}, chips = {};
+      Array.prototype.forEach.call(text.querySelectorAll('.kpm-ded-gap'), function (g) { var b = g.getAttribute('data-b'); (gaps[b] = gaps[b] || []).push(g); });
+      Array.prototype.forEach.call(tray.querySelectorAll('.kpm-ded-chip'), function (c) { chips[c.getAttribute('data-w')] = c; });
+      var typeOf = function (b) { return spec.blanks[b].t || 'what'; };
+      function used(w) { return ids.filter(function (b) { return fill[b] === w; }); }
+      function draw() {
+        ids.forEach(function (b) {
+          (gaps[b] || []).forEach(function (g) {
+            var w = fill[b] && word[fill[b]];
+            g.textContent = w ? w.text : (CATS[typeOf(b)] || ['', '…'])[1];
+            g.classList.toggle('is-full', !!w); g.classList.toggle('is-on', sel === b && !ctx.solved);
+            g.setAttribute('aria-pressed', sel === b ? 'true' : 'false');
+            g.setAttribute('aria-label', w ? w.text + ', tap to change' : 'A gap: ' + (CATS[typeOf(b)] || ['', 'what?'])[1]);
+          });
+        });
+        Object.keys(chips).forEach(function (w) { chips[w].classList.toggle('is-used', used(w).length > 0); });
+        Array.prototype.forEach.call(tray.children, function (c) { c.classList.toggle('is-off', !!sel && c.getAttribute('data-t') !== typeOf(sel)); });
+      }
+      function nextGap(from) {
+        var i = ids.indexOf(from);
+        for (var k = 1; k <= ids.length; k++) { var b = ids[(i + k) % ids.length]; if (!fill[b]) return b; }
+        return null;
+      }
+      function put(w, b) {
+        var t = word[w].t || 'what';
+        if (b == null) b = sel && typeOf(sel) === t ? sel : ids.filter(function (x) { return !fill[x] && typeOf(x) === t; })[0] || ids.filter(function (x) { return typeOf(x) === t; })[0];
+        if (b == null) { ctx.status('No gap wants that kind of word.'); return; }
+        if (typeOf(b) !== t) { ctx.shake(gaps[b][0]); ctx.sfx('tick'); ctx.status('That gap wants ' + ({ who: 'a person', what: 'a thing', where: 'a place', when: 'a time', why: 'a reason', how: 'a way', did: 'a deed' }[typeOf(b)] || 'another kind of word') + '.'); return; }
+        if (!spec.reuse) used(w).forEach(function (x) { delete fill[x]; });
+        fill[b] = w; sel = nextGap(b);
+        ctx.sfx('pin'); ctx.haptic(6); draw(); check();
+      }
+      function check() {
+        if (ids.some(function (b) { return !fill[b]; })) { checked = ''; ctx.status(''); return; }
+        var key = JSON.stringify(fill); if (key === checked) return;
+        if (ctx.gate(check)) return;
+        checked = key;
+        var bad = deduceWrong(spec, fill);
+        if (!bad) { sel = null; draw(); ctx.win({ fill: fill }, spec.winSfx || 'reveal'); return; }
+        ctx.fail(bad > 2 ? 'Not yet. More than two of these are wrong.' : num(bad) + ' of these ' + (bad === 1 ? 'is' : 'are') + ' wrong.', text);
+      }
+      function gap(b) {
+        if (sel === b && fill[b]) { delete fill[b]; checked = ''; ctx.sfx('drop'); } else { sel = b; ctx.sfx('tick'); }
+        draw(); ctx.status('');
+      }
+      var held = null, over = null;
+      dragger(ctx, wrap, {
+        down: function (e) {
+          var c = e.target.closest ? e.target.closest('.kpm-ded-chip, .kpm-ded-gap') : null; if (!c) return false;
+          held = { el: c, w: c.getAttribute('data-w') || fill[c.getAttribute('data-b')] || null, b: c.getAttribute('data-b') };
+        },
+        move: function (e, dx, dy, mv) {
+          if (!held || !held.w || !mv) return;
+          held.el.classList.add('is-drag'); held.el.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+          var u = document.elementFromPoint(e.clientX, e.clientY), g = u && u.closest ? u.closest('.kpm-ded-gap') : null;
+          if (over && over !== g) over.classList.remove('is-over');
+          over = g; if (g) g.classList.add('is-over');
+        },
+        up: function (e, dx, dy, mv, cancelled) {
+          var H = held, o = over; held = null; over = null;
+          if (!H) return;
+          H.el.classList.remove('is-drag'); H.el.style.transform = ''; if (o) o.classList.remove('is-over');
+          if (cancelled) return;
+          if (!mv) { if (H.b) gap(H.b); else put(H.w); return; }
+          if (o && H.w) { var to = o.getAttribute('data-b'); if (H.b && H.b !== to) delete fill[H.b]; put(H.w, to); }
+          else if (H.b && H.w) { delete fill[H.b]; sel = H.b; checked = ''; ctx.sfx('drop'); draw(); ctx.status(''); }
+        }
+      });
+      keys(ctx, wrap, '.kpm-ded-chip, .kpm-ded-gap', function (t) { if (t.getAttribute('data-b')) gap(t.getAttribute('data-b')); else put(t.getAttribute('data-w')); });
+      ctx.btn('Clear', function () { fill = {}; sel = ids[0]; checked = ''; draw(); ctx.status(''); ctx.sfx('click'); }, '', ctx.footL);
+      draw();
+      return {
+        reset: function () { fill = {}; sel = ids[0]; checked = ''; draw(); },
+        reveal: function () { fill = deduceAnswer(spec); sel = null; draw(); },
+        _t: { put: put, gap: gap, fill: function () { return fill; } }
+      };
+    }, { deduceBlanks: deduceBlanks, deduceWrong: deduceWrong, deduceAnswer: deduceAnswer });
+
+    /* ---------------------------------------------------------------- */
+    /* diorama                                                           */
+    /*   w, h, svg: the model, cut away                                  */
+    /*   zones: [{ id, x, y, w, h, label, floor }]                       */
+    /*   pieces: [{ id, label, svg (a 40x48 box, feet at 48) | doll: { c, hair, hat, skirt, lie }, wide, if }] */
+    /*   scenes: [{ id, label, answer: { piece: zone }, say }]           */
+    /*   given: { piece: zone } fixed in every scene                     */
+    /* ---------------------------------------------------------------- */
+    // a peg doll: a turned wooden figure, painted
+    function dollSvg(o) {
+      o = o || {};
+      var c = o.c || '#8fa7d8', hr = o.hair || '#5b4636', skin = o.skin || '#ecd0b2', body = o.skirt
+        ? 'M20 17C14.5 17 13.4 21 12.4 28L9.4 45.5C9.2 47 10 48 11.6 48H28.4C30 48 30.8 47 30.6 45.5L27.6 28C26.6 21 25.5 17 20 17Z'
+        : 'M20 17C14 17 13 20.5 13 26V45.5C13 47.2 13.8 48 15.4 48H24.6C26.2 48 27 47.2 27 45.5V26C27 20.5 26 17 20 17Z';
+      var g = '<path d="' + body + '" fill="' + c + '" stroke="#2c2620" stroke-opacity=".55" stroke-width="1"/>' +
+        '<path d="M20 17V48" stroke="#fff" stroke-opacity=".22" stroke-width="3"/>' +
+        (o.apron ? '<path d="M15.6 27h8.8l1.6 17h-12z" fill="#fff" fill-opacity=".85"/>' : '') +
+        (o.sash ? '<path d="M13.6 30h12.8" stroke="' + o.sash + '" stroke-width="2.6"/>' : '') +
+        '<circle cx="20" cy="10.5" r="7.2" fill="' + skin + '" stroke="#2c2620" stroke-opacity=".55" stroke-width="1"/>' +
+        (o.bald ? '' : '<path d="M12.9 11C12.4 5.4 15.6 2.6 20 2.6S27.6 5.4 27.1 11C25.6 8 23 6.8 20 6.8S14.4 8 12.9 11Z" fill="' + hr + '"/>') +
+        (o.bun ? '<circle cx="20" cy="2.6" r="2.7" fill="' + hr + '"/>' : '') +
+        '<circle cx="17.6" cy="11.6" r=".9" fill="#2c2620"/><circle cx="22.4" cy="11.6" r=".9" fill="#2c2620"/>' +
+        (o.beard ? '<path d="M14.6 12.6C14.6 17 17 18.6 20 18.6S25.4 17 25.4 12.6C23.8 14.6 16.2 14.6 14.6 12.6Z" fill="' + hr + '"/>' : '') +
+        (o.specs ? '<g fill="none" stroke="#2c2620" stroke-width=".8"><circle cx="17.5" cy="11.6" r="2"/><circle cx="22.5" cy="11.6" r="2"/></g>' : '') +
+        (o.hat === 'bowler' ? '<path d="M11 6.2h18M14.2 6C14.2 1.6 25.8 1.6 25.8 6Z" fill="' + (o.hatc || '#3a3530') + '" stroke="' + (o.hatc || '#3a3530') + '" stroke-width="1.6"/>'
+          : o.hat === 'cap' ? '<path d="M13 6.4C13 1.6 27 1.6 27 6.4Z M25.4 6.4h5" fill="' + (o.hatc || '#46566e') + '" stroke="' + (o.hatc || '#46566e') + '" stroke-width="1.6"/>'
+          : o.hat === 'wide' ? '<path d="M8.6 6.4h22.8M14 6.2C14.6 1.8 25.4 1.8 26 6.2Z" fill="' + (o.hatc || '#8a5a6a') + '" stroke="' + (o.hatc || '#8a5a6a') + '" stroke-width="1.8" stroke-linecap="round"/>'
+          : o.hat === 'top' ? '<path d="M12 5.6h16M15 5.4V-2.4h10V5.4Z" fill="' + (o.hatc || '#2f2b28') + '" stroke="' + (o.hatc || '#2f2b28') + '" stroke-width="1.6"/>' : '');
+      return o.lie ? '<g transform="translate(-3 57) rotate(-90)">' + g + '</g>' : g;
+    }
+    function dioramaScore(scene, placed, given) {
+      var ans = scene.answer || {}, right = 0, extra = 0, of = 0, k;
+      for (k in ans) { if (given && has(given, k)) continue; of++; if (placed[k] === ans[k]) right++; }
+      for (k in placed) if (placed[k] && !has(ans, k) && !(given && has(given, k))) extra++;
+      return { right: right, of: of, extra: extra, ok: right === of && !extra };
+    }
+    Mini.add('diorama', function (ctx, spec) {
+      var W = spec.w || 360, H = spec.h || 230, CW = 52, CH = 66, per = Math.floor(W / CW), given = spec.given || {};
+      var scenes = arr(spec.scenes).length ? spec.scenes : [{ id: 'one', answer: spec.answer || {}, say: spec.say }];
+      var pieces = arr(spec.pieces), zones = arr(spec.zones), cur = 0, sel = null, done = {}, opened = { 0: 1 };
+      var loose = pieces.filter(function (p) { return !has(given, p.id); }), rows = Math.ceil(loose.length / per), TH = rows * CH + 6;
+      var place = scenes.map(function () { return {}; });
+      var tabs = null;
+      if (scenes.length > 1) {
+        tabs = ctx.body.appendChild(h('div', 'kpm-dio-tabs')); tabs.setAttribute('role', 'tablist');
+        scenes.forEach(function (s, i) { var b = ctx.btn(s.label || num(i + 1), function () { go(i); }, 'kpm-dio-tab', tabs); b.setAttribute('role', 'tab'); });
+      }
+      var svg = svgIn(ctx, 'kpm-dio', W, H + TH,
+        '<g class="kpm-dio-house">' + (spec.svg || '') + '</g>' +
+        zones.map(function (z) { return '<rect class="kpm-dio-z" data-z="' + esc(z.id) + '" x="' + z.x + '" y="' + z.y + '" width="' + z.w + '" height="' + z.h + '" rx="3" tabindex="0" role="button" aria-label="' + esc(z.label || z.id) + '"/>'; }).join('') +
+        '<rect class="kpm-dio-box" x="0" y="' + H + '" width="' + W + '" height="' + TH + '"/>' +
+        '<g class="kpm-dio-ps"></g>', spec.title || 'The model');
+      var layer = svg.querySelector('.kpm-dio-ps'), els = {};
+      pieces.forEach(function (p) {
+        var g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        g.setAttribute('class', 'kpm-dio-p' + (has(given, p.id) ? ' is-given' : '')); g.setAttribute('data-p', p.id);
+        g.setAttribute('tabindex', has(given, p.id) ? '-1' : '0'); g.setAttribute('role', 'button'); g.setAttribute('aria-label', p.label || p.id);
+        g.innerHTML = '<g class="kpm-dio-pi"><rect x="-4" y="-2" width="' + ((p.wide || 40) + 8) + '" height="54" fill="transparent"/>' + (p.svg || dollSvg(p.doll)) + '</g><text x="' + (p.wide || 40) / 2 + '" y="59" text-anchor="middle">' + esc(p.label || p.id) + '</text>';
+        layer.appendChild(g); els[p.id] = g;
+      });
+      var say = ctx.body.appendChild(h('p', 'kpm-dio-say')); say.hidden = true;
+      var zone = function (id) { return zones.filter(function (z) { return z.id === id; })[0]; };
+      function spots() {
+        var P = place[cur], out = {}, by = {};
+        pieces.forEach(function (p) { var z = has(given, p.id) ? given[p.id] : P[p.id]; if (z) (by[z] = by[z] || []).push(p); });
+        Object.keys(by).forEach(function (zid) {
+          var z = zone(zid), list = by[zid]; if (!z) return;
+          var n = list.length, need = list.reduce(function (s, p) { return s + (p.wide || 40); }, 0), k = Math.min(1, z.w / need, (z.h - 2) / 50, z.scale || 1), step = z.w / n;
+          list.forEach(function (p, i) { var w = (p.wide || 40) * k; out[p.id] = [z.x + step * (i + 0.5) - w / 2, (z.floor || z.y + z.h - 2) - 48 * k, k]; });
+        });
+        loose.forEach(function (p, i) { if (!out[p.id]) { var c = i % per, r = Math.floor(i / per), kb = Math.min(1, 44 / (p.wide || 40)); out[p.id] = [(W - per * CW) / 2 + c * CW + (CW - (p.wide || 40) * kb) / 2, H + 8 + r * CH + 48 * (1 - kb), kb]; } });
+        return out;
+      }
+      function draw(skip) {
+        var sp = spots(), P = place[cur];
+        pieces.forEach(function (p) {
+          var s = sp[p.id], g = els[p.id]; if (p.id === skip || !s) return;
+          g.setAttribute('transform', 'translate(' + r1(s[0]) + ' ' + r1(s[1]) + ') scale(' + Math.round(s[2] * 100) / 100 + ')');
+          g.classList.toggle('is-in', !!P[p.id] || has(given, p.id)); g.classList.toggle('is-sel', sel === p.id);
+        });
+        svg.classList.toggle('is-lit', !!done[cur]);
+        svg.classList.toggle('is-picking', !!sel);
+        if (tabs) Array.prototype.forEach.call(tabs.children, function (b, i) { b.classList.toggle('is-on', i === cur); b.classList.toggle('is-done', !!done[i]); b.setAttribute('aria-selected', i === cur ? 'true' : 'false'); });
+        var tx = done[cur] && scenes[cur].say; say.hidden = !tx; say.textContent = tx || '';
+      }
+      function go(i) {
+        if (!opened[i]) { opened[i] = 1; for (var k in place[i - 1] || {}) if (place[i - 1][k]) place[i][k] = place[i - 1][k]; }
+        cur = i; sel = null; ctx.status(''); ctx.sfx('tick'); draw();
+      }
+      function put(id, z) {
+        if (done[cur] || has(given, id)) return;
+        if (z) place[cur][id] = z; else delete place[cur][id];
+        sel = null; ctx.sfx(z ? 'pin' : 'drop'); ctx.haptic(6); ctx.status(z && zone(z).label ? (pieceOf(id).label || '') + ': ' + zone(z).label : ''); draw();
+      }
+      var pieceOf = function (id) { return pieces.filter(function (p) { return p.id === id; })[0] || {}; };
+      function zoneAt(pt) { return zones.filter(function (z) { return pt[0] >= z.x - 3 && pt[0] <= z.x + z.w + 3 && pt[1] >= z.y - 6 && pt[1] <= z.y + z.h + 8; }).sort(function (a, b) { return a.w * a.h - b.w * b.h; })[0] || null; }
+      function check() {
+        var s = dioramaScore(scenes[cur], place[cur], given);
+        if (!s.ok) { ctx.fail((s.right ? s.right + ' of ' + s.of + (s.right === 1 ? ' is' : ' are') + ' where they were.' : 'None of them is where they were.') + (s.extra ? ' And something is in there that wasn’t.' : ''), svg.parentNode); return; }
+        done[cur] = 1; ctx.sfx('reveal'); ctx.haptic(20); draw();
+        var left = scenes.map(function (_, i) { return i; }).filter(function (i) { return !done[i]; });
+        if (!left.length) { ctx.locked = true; ctx.status(''); ctx.later(function () { ctx.locked = false; ctx.win({ scenes: place }, spec.winSfx || 'solve'); }, still() ? 0 : 700); return; }
+        ctx.status('That is how it was.', 'pos');
+        ctx.later(function () { if (done[cur]) go(left[0]); }, 2600);
+      }
+      var held = null;
+      dragger(ctx, svg, {
+        down: function (e) {
+          var g = e.target.closest ? e.target.closest('.kpm-dio-p') : null, z = e.target.closest ? e.target.closest('.kpm-dio-z') : null, p = at(svg, e);
+          if (g && !g.classList.contains('is-given') && !done[cur]) { var m = /translate\(([-\d.]+) ([-\d.]+)\) scale\(([\d.]+)\)/.exec(g.getAttribute('transform')) || [0, 0, 0, 1]; held = { id: g.getAttribute('data-p'), g: g, x: +m[1], y: +m[2], p: p, w: pieceOf(g.getAttribute('data-p')).wide || 40 }; layer.appendChild(g); return; }
+          if (z && sel) { put(sel, z.getAttribute('data-z')); return false; }
+          return false;
+        },
+        move: function (e, dx, dy, mv) {
+          if (!held || !mv) return;
+          var p = at(svg, e), x = held.x + p[0] - held.p[0], y = held.y + p[1] - held.p[1];
+          held.g.classList.add('is-drag'); held.g.setAttribute('transform', 'translate(' + r1(x) + ' ' + r1(y) + ') scale(1)');
+          var z = zoneAt([x + held.w / 2, y + 30]);
+          Array.prototype.forEach.call(svg.querySelectorAll('.kpm-dio-z'), function (q) { q.classList.toggle('is-over', !!z && q.getAttribute('data-z') === z.id); });
+          held.z = z ? z.id : null;
+        },
+        up: function (e, dx, dy, mv, cancelled) {
+          var H0 = held; held = null; if (!H0) return;
+          H0.g.classList.remove('is-drag');
+          Array.prototype.forEach.call(svg.querySelectorAll('.is-over'), function (q) { q.classList.remove('is-over'); });
+          if (cancelled) { draw(); return; }
+          if (!mv) { sel = sel === H0.id ? null : H0.id; ctx.sfx('tick'); ctx.status(sel ? 'Now tap where ' + (pieceOf(sel).label || 'it') + ' goes.' : ''); draw(); return; }
+          put(H0.id, H0.z || null);
+        }
+      });
+      keys(ctx, svg, '.kpm-dio-p, .kpm-dio-z', function (t) {
+        if (t.classList.contains('kpm-dio-z')) { if (sel) put(sel, t.getAttribute('data-z')); return; }
+        if (t.classList.contains('is-given') || done[cur]) return;
+        var id = t.getAttribute('data-p'); sel = sel === id ? null : id; draw();
+      });
+      ctx.btn('Empty it', function () { if (done[cur]) return; place[cur] = {}; sel = null; draw(); ctx.status(''); ctx.sfx('click'); }, '', ctx.footL);
+      ctx.checkBtn(spec.check || 'Look inside', function () { if (!done[cur]) check(); });
+      draw();
+      ctx.status(spec.startText || 'Drag the pieces out of the box.');
+      return {
+        reset: function () { place = scenes.map(function () { return {}; }); done = {}; opened = { 0: 1 }; cur = 0; sel = null; draw(); },
+        reveal: function () { scenes.forEach(function (s, i) { place[i] = {}; for (var k in s.answer) place[i][k] = s.answer[k]; done[i] = 1; opened[i] = 1; }); cur = scenes.length - 1; draw(); },
+        _t: { put: put, go: go, check: check, cur: function () { return cur; } }
+      };
+    }, { dollSvg: dollSvg, dioramaScore: dioramaScore });
+
+    /* ---------------------------------------------------------------- */
+    /* beam                                                              */
+    /*   w, h: cells; src: { x, y, d } (d: n|e|s|w, may stand one off the board) */
+    /*   cells: [{ x, y, t: mirror|split|stand|glass|wall|goal|dark, r: 0 '/' | 1 '\', c, fixed, label }] */
+    /*   mirrors: how many loose ones there are for the stands           */
+    /* A goal wants light (of its color, if it has one); a dark cell must have none. */
+    /* ---------------------------------------------------------------- */
+    var STEP = { n: [0, -1], e: [1, 0], s: [0, 1], w: [-1, 0] };
+    var TURN = [{ e: 'n', n: 'e', w: 's', s: 'w' }, { e: 's', s: 'e', w: 'n', n: 'w' }];
+    function beamTrace(spec, turn) {
+      var by = {}, segs = [], lit = {}, dark = [], seen = {}, srcs = arr(spec.src), q = [];
+      arr(spec.cells).forEach(function (c, i) { by[c.x + ',' + c.y] = i; });
+      srcs.forEach(function (s) { q.push({ x: s.x, y: s.y, d: s.d, c: s.c || 'white' }); });
+      var guard = 0;
+      while (q.length && guard++ < 400) {
+        var a = q.shift(), x = a.x, y = a.y, d = a.d, n = 0;
+        while (n++ < 60) {
+          x += STEP[d][0]; y += STEP[d][1];
+          var out = x < 0 || y < 0 || x >= spec.w || y >= spec.h, i = by[x + ',' + y], cell = i == null ? null : spec.cells[i];
+          if (out) { segs.push([a.x, a.y, x - STEP[d][0] * 0.5, y - STEP[d][1] * 0.5, a.c]); break; }
+          if (!cell || (cell.t === 'stand' && turn[i] == null)) continue;
+          if (cell.t === 'dark') { if (dark.indexOf(i) < 0) dark.push(i); continue; }
+          segs.push([a.x, a.y, x, y, a.c]);
+          var key = i + d + a.c; if (seen[key]) break; seen[key] = 1;
+          if (cell.t === 'goal') { if (!cell.c || cell.c === a.c) lit[i] = 1; break; }
+          if (cell.t === 'wall') break;
+          if (cell.t === 'glass') { if (a.c === 'white' || a.c === cell.c) q.push({ x: x, y: y, d: d, c: cell.c }); break; }
+          var r = turn[i] == null ? cell.r || 0 : turn[i];
+          q.push({ x: x, y: y, d: TURN[r][d], c: a.c });
+          if (cell.t === 'split') q.push({ x: x, y: y, d: d, c: a.c });
+          break;
+        }
+      }
+      var goals = arr(spec.cells).filter(function (c) { return c.t === 'goal'; }).length;
+      return { segs: segs, lit: lit, dark: dark, ok: Object.keys(lit).length === goals && !dark.length };
+    }
+    function beamStart(spec) { var t = {}; arr(spec.cells).forEach(function (c, i) { if (c.t === 'mirror' || c.t === 'split') t[i] = c.r || 0; else if (c.t === 'stand' && c.r != null) t[i] = c.r; }); return t; }
+    // every path of the light that does it (mirrors it never meets don't count): { n, first }
+    function beamSolve(spec, most) {
+      var cells = arr(spec.cells), free = [], paths = {}, n = 0, first = null, t0 = beamStart(spec), hand = spec.mirrors == null ? 99 : spec.mirrors;
+      cells.forEach(function (c, i) { if (!c.fixed && (c.t === 'mirror' || c.t === 'split' || c.t === 'stand')) free.push(i); });
+      (function rec(k, t, left) {
+        if (n >= (most || 1e6)) return;
+        if (k === free.length) {
+          var T = beamTrace(spec, t), key = JSON.stringify(T.segs);
+          if (T.ok && !paths[key]) { paths[key] = 1; n++; if (!first) { first = {}; for (var q in t) first[q] = t[q]; } }
+          return;
+        }
+        var i = free[k], c = cells[i];
+        if (c.t === 'stand') { delete t[i]; rec(k + 1, t, left); if (left > 0) [0, 1].forEach(function (r) { t[i] = r; rec(k + 1, t, left - 1); delete t[i]; }); return; }
+        [0, 1].forEach(function (r) { t[i] = r; rec(k + 1, t, left); });
+        t[i] = t0[i];
+      })(0, beamStart(spec), hand);
+      return { n: n, first: first };
+    }
+    var HUE = { white: '#fff3c4', red: '#ff7a6b', blue: '#7fb4ff', green: '#86dc9a', gold: '#ffcf5c', violet: '#c7a2ff' };
+    Mini.add('beam', function (ctx, spec) {
+      var C = 46, W = spec.w * C, H = spec.h * C, M = 20, turn = beamStart(spec), cells = arr(spec.cells), hand = spec.mirrors || 0;
+      var mid = function (v) { return M + v * C + C / 2; };
+      var free = function (c) { return !c.fixed && (c.t === 'mirror' || c.t === 'split' || c.t === 'stand'); };
+      var name = { mirror: 'mirror', split: 'half-silvered mirror', stand: 'stand', glass: 'colored glass', wall: 'something solid', goal: 'where the light should fall', dark: 'keep this dark' };
+      var svg = svgIn(ctx, 'kpm-beam', W + M * 2, H + M * 2,
+        '<g class="kpm-beam-grid">' + Array.apply(null, Array(spec.w * spec.h)).map(function (_, i) { return '<rect x="' + (M + (i % spec.w) * C + 1) + '" y="' + (M + Math.floor(i / spec.w) * C + 1) + '" width="' + (C - 2) + '" height="' + (C - 2) + '" rx="5"/>'; }).join('') + '</g>' +
+        '<g class="kpm-beam-rays"></g><g class="kpm-beam-cells"></g>', spec.title);
+      var rays = svg.querySelector('.kpm-beam-rays'), layer = svg.querySelector('.kpm-beam-cells');
+      layer.innerHTML = arr(spec.src).map(function (s) {
+        return '<g transform="translate(' + mid(s.x) + ' ' + mid(s.y) + ') rotate(' + { n: 270, e: 0, s: 90, w: 180 }[s.d] + ')"><rect x="-13" y="-10" width="18" height="20" rx="4" class="kpm-beam-lamp"/><path d="M5 -8L13 -12V12L5 8Z" class="kpm-beam-lamp"/><circle cx="12" r="5" fill="' + (HUE[s.c] || HUE.white) + '"/></g>';
+      }).join('') + cells.map(function (c, i) {
+        var g = '<g class="kpm-beam-c is-' + c.t + (free(c) ? ' is-free' : '') + '" data-i="' + i + '" transform="translate(' + mid(c.x) + ' ' + mid(c.y) + ')"' + (free(c) ? ' tabindex="0" role="button"' : '') + ' aria-label="' + esc(c.label || name[c.t] || c.t) + '"><rect class="kpm-beam-hit" x="-21" y="-21" width="42" height="42" rx="7"/>';
+        if (c.t === 'mirror' || c.t === 'split' || c.t === 'stand') g += (c.t === 'stand' ? '<circle r="6" class="kpm-beam-stand"/>' : '') + '<g class="kpm-beam-m"><path d="M-14 0H14" class="kpm-beam-back"/><path d="M-14 -2.4H14" class="kpm-beam-face"/></g>' + (c.fixed ? '<circle r="2.4" class="kpm-beam-nail"/>' : '');
+        else if (c.t === 'glass') g += '<rect x="-5" y="-17" width="10" height="34" rx="3" fill="' + HUE[c.c] + '" fill-opacity=".55" stroke="' + HUE[c.c] + '"/>';
+        else if (c.t === 'wall') g += c.svg || '<rect x="-17" y="-17" width="34" height="34" rx="4" class="kpm-beam-wall"/>';
+        else if (c.t === 'dark') g += c.svg || '<path d="M-9 0q9-9 18 0q-9 9-18 0zM-11 10L11-10" class="kpm-beam-dark"/>';
+        else if (c.t === 'goal') g += c.svg || '<circle r="13" class="kpm-beam-goal"' + (c.c ? ' style="stroke:' + HUE[c.c] + '"' : '') + '/><circle r="6" class="kpm-beam-eye"' + (c.c ? ' style="--hue:' + HUE[c.c] + '"' : '') + '/>';
+        return g + '</g>';
+      }).join('');
+      var tally = hand ? ctx.body.appendChild(h('div', 'kpm-beam-hand')) : null;
+      var out = function () { return cells.filter(function (c, i) { return c.t === 'stand' && turn[i] != null; }).length; };
+      function draw() {
+        var T = beamTrace(spec, turn);
+        rays.innerHTML = T.segs.map(function (s) { var a = 'x1="' + mid(s[0]) + '" y1="' + mid(s[1]) + '" x2="' + mid(s[2]) + '" y2="' + mid(s[3]) + '" stroke="' + HUE[s[4]] + '"'; return '<line ' + a + ' class="kpm-beam-glow"/><line ' + a + ' class="kpm-beam-core"/>'; }).join('');
+        Array.prototype.forEach.call(layer.querySelectorAll('.kpm-beam-c'), function (g) {
+          var i = +g.getAttribute('data-i'), c = cells[i], m = g.querySelector('.kpm-beam-m');
+          if (m) { m.style.transform = 'rotate(' + (turn[i] === 1 ? 45 : -45) + 'deg)'; m.style.opacity = turn[i] == null ? 0 : 1; }
+          g.classList.toggle('is-lit', !!T.lit[i] || T.dark.indexOf(i) >= 0);
+          if (free(c)) g.setAttribute('aria-pressed', turn[i] === 1 ? 'true' : 'false');
+        });
+        if (tally) tally.textContent = 'Mirrors in hand: ' + (hand - out());
+        return T;
+      }
+      function tap(i) {
+        var c = cells[i]; if (!free(c) || ctx.locked) return;
+        if (c.t === 'stand') {
+          if (turn[i] == null) { if (out() >= hand) { ctx.status('No more mirrors. Lift one from another stand.'); ctx.sfx('tick'); ctx.shake(tally); return; } turn[i] = 0; }
+          else if (turn[i] === 0) turn[i] = 1; else delete turn[i];
+        } else turn[i] = turn[i] ? 0 : 1;
+        ctx.sfx('dial'); ctx.haptic(5); ctx.status('');
+        var T = draw();
+        if (T.ok) { ctx.locked = true; ctx.later(function () { ctx.locked = false; ctx.win({ turn: turn }, spec.winSfx || 'reveal'); }, still() ? 0 : 700); }
+        else if (T.dark.length) ctx.status(cells[T.dark[0]].say || 'The light falls where it mustn’t.', 'warn');
+      }
+      ctx.on(svg, 'click', function (e) { var g = e.target.closest('.kpm-beam-c'); if (g) tap(+g.getAttribute('data-i')); });
+      keys(ctx, svg, '.kpm-beam-c', function (g) { tap(+g.getAttribute('data-i')); });
+      ctx.btn('Start over', function () { turn = beamStart(spec); draw(); ctx.status(''); ctx.sfx('click'); }, '', ctx.footL);
+      draw();
+      ctx.status(spec.startText || (hand ? 'Tap a stand to set a mirror on it; tap again to turn it.' : 'Tap a mirror to turn it.'));
+      return {
+        reset: function () { turn = beamStart(spec); draw(); },
+        reveal: function () { var s = beamSolve(spec, 1); if (s.first) turn = s.first; draw(); },
+        _t: { tap: tap, turn: function () { return turn; } }
+      };
+    }, { beamTrace: beamTrace, beamStart: beamStart, beamSolve: beamSolve });
+
+    /* ---------------------------------------------------------------- */
+    /* lockpick                                                          */
+    /*   pins: [0.4, 0.7, …] how high each must go (0–1); order: which binds first, second, … ; tol */
+    /* ---------------------------------------------------------------- */
+    function lockNew(spec) { return { lift: spec.pins.map(function () { return 0; }), set: spec.pins.map(function () { return false; }), k: 0 }; }
+    function lockBinds(spec, st) { return spec.order[st.k] == null ? -1 : spec.order[st.k]; }
+    // let go of pin i at a height: 'set', 'loose' (it was not the one holding), 'low' or 'high'
+    function lockRelease(spec, st, i, height) {
+      var tol = spec.tol || 0.08;
+      if (st.set[i]) return 'done';
+      if (i !== lockBinds(spec, st)) { st.lift[i] = 0; return 'loose'; }
+      if (Math.abs(height - spec.pins[i]) <= tol + 1e-9) { st.set[i] = true; st.lift[i] = spec.pins[i]; st.k++; return 'set'; }
+      st.lift[i] = 0;
+      if (height > spec.pins[i]) { if (st.k > 0) { st.k--; var b = spec.order[st.k]; st.set[b] = false; st.lift[b] = 0; } return 'high'; }
+      return 'low';
+    }
+    Mini.add('lockpick', function (ctx, spec) {
+      var n = spec.pins.length, PW = 40, X0 = 28, W = X0 * 2 + n * PW, LINE = 66, TRAVEL = 40, H = 158, tol = spec.tol || 0.08;
+      var st = lockNew(spec), held = null, pick = 0;
+      var ORD = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh'];
+      ctx.noCool = true;
+      var svg = svgIn(ctx, 'kpm-lock', W, H,
+        '<rect class="kpm-lock-body" x="4" y="6" width="' + (W - 8) + '" height="' + (H - 12) + '" rx="12"/><rect class="kpm-lock-plug" x="4" y="' + LINE + '" width="' + (W - 8) + '" height="' + (H - 6 - LINE) + '" rx="10"/>' +
+        '<path class="kpm-lock-way" d="M4 126H' + (W - 20) + 'V140H4Z"/>' +
+        spec.pins.map(function (_, i) {
+          var x = X0 + i * PW + PW / 2;
+          return '<g class="kpm-lock-pin" data-i="' + i + '" tabindex="0" role="slider" aria-label="The ' + ORD[i] + ' pin" aria-valuemin="0" aria-valuemax="100"><rect x="' + (x - 19) + '" y="8" width="38" height="140" fill="transparent"/><rect class="kpm-lock-hole" x="' + (x - 9) + '" y="12" width="18" height="116"/>' +
+            '<path class="kpm-lock-spring"/><g class="kpm-lock-stack"><rect class="kpm-lock-drv" x="' + (x - 7.5) + '" width="15" height="24" rx="2.5"/><path class="kpm-lock-key"/></g></g>';
+        }).join('') +
+        '<path class="kpm-lock-line" d="M4 ' + LINE + 'H' + (W - 4) + '"/><path class="kpm-lock-tool" d="M-2 146H10"/>', spec.title);
+      var pins = Array.prototype.slice.call(svg.querySelectorAll('.kpm-lock-pin')), tool = svg.querySelector('.kpm-lock-tool');
+      // the break between the two halves of a pin rests at LINE + pins[i] * TRAVEL, and is lifted up to the line
+      function draw() {
+        pins.forEach(function (g, i) {
+          var x = X0 + i * PW + PW / 2, up = st.lift[i] * TRAVEL, brk = LINE + spec.pins[i] * TRAVEL - up, top = (st.set[i] ? LINE : brk) - 24, foot = 132 - up;
+          g.querySelector('.kpm-lock-drv').setAttribute('y', r1(top));
+          g.querySelector('.kpm-lock-key').setAttribute('d', 'M' + (x - 7.5) + ' ' + r1(brk + 0.8) + 'H' + (x + 7.5) + 'V' + r1(foot - 7) + 'L' + x + ' ' + r1(foot) + 'L' + (x - 7.5) + ' ' + r1(foot - 7) + 'Z');
+          var s = 'M' + x + ' 12', len = Math.max(4, top - 12); for (var k = 1; k <= 8; k++) s += 'L' + (x + (k % 2 ? 6 : -6)) + ' ' + r1(12 + len * k / 8.5); g.querySelector('.kpm-lock-spring').setAttribute('d', s + 'L' + x + ' ' + r1(top));
+          g.classList.toggle('is-set', st.set[i]); g.classList.toggle('is-held', held === i || (held == null && pick === i && document.activeElement === g));
+          g.classList.toggle('is-at', held === i && !st.set[i] && i === lockBinds(spec, st) && Math.abs(st.lift[i] - spec.pins[i]) <= tol);
+          g.setAttribute('aria-valuenow', Math.round(st.lift[i] * 100));
+        });
+        var px = X0 + pick * PW + PW / 2, py = 133 - st.lift[pick] * TRAVEL;
+        tool.setAttribute('d', 'M-2 146H' + (px - 14) + 'Q' + (px - 4) + ' 146 ' + px + ' ' + r1(py + 2));
+      }
+      var was = false;
+      function lift(i, v) {
+        if (st.set[i]) return;
+        st.lift[i] = clamp(v, 0, 1); pick = i;
+        var on = i === lockBinds(spec, st) && Math.abs(st.lift[i] - spec.pins[i]) <= tol;
+        if (on && !was) { ctx.sfx('tick'); ctx.haptic(12); }
+        was = on; draw();
+      }
+      function release(i) {
+        var r = lockRelease(spec, st, i, st.lift[i]); was = false; held = null;
+        if (r === 'set') { ctx.sfx('lock'); ctx.haptic(18); ctx.status(st.k === n ? '' : num(st.k) + ' set. Another pin is holding now.', 'pos'); }
+        else if (r === 'loose') { ctx.sfx('tick'); ctx.status('It drops straight back. Another pin is holding.'); }
+        else if (r === 'high') { ctx.sfx('fail'); ctx.haptic(30); ctx.status('Too far' + (st.k + 1 > 1 || spec.order.length ? ': it slips, and takes the last one with it.' : '.'), 'neg'); }
+        else if (r === 'low') { ctx.sfx('tick'); ctx.status('This is the one: it’s stiff. Bring its break up to the line.'); }
+        draw();
+        if (st.k === n) { ctx.locked = true; svg.classList.add('is-open'); ctx.later(function () { ctx.locked = false; ctx.win(null, 'unlock'); }, still() ? 0 : 450); }
+      }
+      dragger(ctx, svg, {
+        down: function (e) {
+          var g = e.target.closest ? e.target.closest('.kpm-lock-pin') : null; if (!g) return false;
+          held = +g.getAttribute('data-i'); pick = held; if (st.set[held]) { held = null; return false; } ctx.sfx('click'); draw();
+          ctx.status(held === lockBinds(spec, st) ? 'Stiff. This one is holding the lock.' : 'It moves freely.');
+        },
+        move: function (e) {
+          if (held == null) return;
+          var p = at(svg, e), i = held, want = clamp((132 - p[1]) / TRAVEL, 0, 1);
+          // the pin that holds is stiff: it comes a little after the hand
+          lift(i, i === lockBinds(spec, st) ? st.lift[i] + (want - st.lift[i]) * 0.45 : want);
+        },
+        up: function () { if (held != null) release(held); }
+      });
+      ctx.on(svg, 'keydown', function (e) {
+        var g = e.target.closest ? e.target.closest('.kpm-lock-pin') : null; if (!g || ctx.locked) return;
+        var i = +g.getAttribute('data-i'), k = K.arrowKey(e);
+        if (k === 'up' || k === 'down') { e.preventDefault(); held = i; lift(i, st.lift[i] + (k === 'up' ? 0.04 : -0.04)); }
+        else if (k === 'left' || k === 'right') { e.preventDefault(); var j = clamp(i + (k === 'left' ? -1 : 1), 0, n - 1); pins[j].focus(); pick = j; draw(); }
+        else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); release(i); }
+      });
+      draw();
+      ctx.status(spec.startText || 'Lift the pins one at a time. One of them is stiff: start there.');
+      return {
+        reset: function () { st = lockNew(spec); held = null; pick = 0; svg.classList.remove('is-open'); draw(); },
+        reveal: function () { st = lockNew(spec); st.set = spec.pins.map(function () { return true; }); st.lift = spec.pins.slice(); st.k = n; svg.classList.add('is-open'); draw(); },
+        _t: { lift: function (i, v) { held = i; st.lift[i] = v; release(i); }, state: function () { return st; } }
+      };
+    }, { lockNew: lockNew, lockBinds: lockBinds, lockRelease: lockRelease });
+
+    /* ---------------------------------------------------------------- */
+    /* wave                                                              */
+    /*   parts: [{ f, a, p }] the trace to match (f: waves across, a: 0–1, p: 0–1 of a turn) */
+    /*   knobs: [{ part, key: f|a|p, label, min, max, step, from }]      */
+    /* ---------------------------------------------------------------- */
+    function waveY(parts, t) { return parts.reduce(function (s, q) { return s + q.a * Math.sin(2 * Math.PI * (q.f * t + (q.p || 0))); }, 0); }
+    function waveDiff(a, b) { var s = 0, n = 120; for (var i = 0; i < n; i++) { var d = waveY(a, i / n) - waveY(b, i / n); s += d * d; } return Math.sqrt(s / n); }
+    function waveSet(spec, vals) {
+      var ps = spec.parts.map(function (q) { return { f: q.f, a: q.a, p: q.p || 0 }; });
+      arr(spec.knobs).forEach(function (k, i) { ps[k.part || 0][k.key] = vals[i]; });
+      return ps;
+    }
+    Mini.add('wave', function (ctx, spec) {
+      var W = 340, H = 150, knobs = arr(spec.knobs), vals = knobs.map(function (k) { return k.from; }), near = spec.near || 0.07, wonT = 0;
+      var svg = svgIn(ctx, 'kpm-wave', W, H, '<g class="kpm-wave-grid">' + [1, 2, 3, 4, 5, 6, 7].map(function (i) { return '<path d="M' + i * W / 8 + ' 0V' + H + '"/>'; }).join('') + [1, 2, 3].map(function (i) { return '<path d="M0 ' + i * H / 4 + 'H' + W + '"/>'; }).join('') + '</g><path class="kpm-wave-want"/><path class="kpm-wave-you"/>', spec.title);
+      var want = svg.querySelector('.kpm-wave-want'), you = svg.querySelector('.kpm-wave-you');
+      var path = function (parts, fuzz, seed) { var r = K.rng(seed || 1), d = ''; for (var i = 0; i <= 170; i++) d += (i ? 'L' : 'M') + i * 2 + ' ' + r1(clamp(H / 2 - waveY(parts, i / 170) * H * 0.4 + (r() - 0.5) * (fuzz || 0), 3, H - 3)); return d; };
+      var bar = ctx.body.appendChild(h('div', 'kpm-wave-near')); bar.innerHTML = '<i></i>'; bar.setAttribute('aria-hidden', 'true');
+      var deck = ctx.body.appendChild(h('div', 'kpm-wave-deck')), ins = [];
+      knobs.forEach(function (k, i) {
+        var l = deck.appendChild(h('label', 'kpm-wave-knob')); l.appendChild(h('span', 'kpm-ml', k.label || k.key));
+        var inp = l.appendChild(h('input', 'kpm-range')); inp.type = 'range'; inp.min = k.min; inp.max = k.max; inp.step = k.step || 0.01; inp.value = vals[i];
+        ins.push(inp);
+        ctx.on(inp, 'input', function () { if (ctx.locked) return; vals[i] = +inp.value; ctx.sfx('tick'); draw(); });
+      });
+      function draw() {
+        var mine = waveSet(spec, vals), d = waveDiff(mine, spec.parts), close = clamp(1 - d / 0.9, 0, 1);
+        want.setAttribute('d', path(spec.parts)); you.setAttribute('d', path(mine, d < near ? 0 : 1.5 + d * 9, Math.round(d * 1000)));
+        bar.firstChild.style.width = Math.round(close * 100) + '%'; svg.classList.toggle('is-on', d < near);
+        if (wonT) { ctx.cancel(wonT); wonT = 0; }
+        if (d < near && !ctx.solved) wonT = ctx.later(function () { ctx.win({ vals: vals }, spec.winSfx || 'reveal'); }, 450);
+        return d;
+      }
+      draw();
+      ctx.status(spec.startText || 'Move the sliders until your trace lies on the other.');
+      return {
+        reset: function () { vals = knobs.map(function (k) { return k.from; }); ins.forEach(function (x, i) { x.value = vals[i]; }); draw(); },
+        reveal: function () { vals = knobs.map(function (k) { return spec.parts[k.part || 0][k.key]; }); ins.forEach(function (x, i) { x.value = vals[i]; }); draw(); },
+        _t: { set: function (v) { vals = v.slice(); return draw(); } }
+      };
+    }, { waveY: waveY, waveDiff: waveDiff, waveSet: waveSet });
+
+    /* ---------------------------------------------------------------- */
+    /* gears                                                             */
+    /*   w, h; pegs: [[x, y]]; drive: { peg, r, dir }; out: { peg, r, dir }; fixed: [{ peg, r }] */
+    /*   tray: [r, …] loose wheels (r: radius); marks: { drive, out } what they are */
+    /* Two wheels mesh when their rims touch; closer, they clash. */
+    /* ---------------------------------------------------------------- */
+    var SLACK = 2.5;
+    function gearTrain(spec, placed) {   // placed: { peg: r }
+      var all = {}, k, dirs = {}, clash = [], jam = false, q = [spec.drive.peg], ids;
+      for (k in placed) if (placed[k]) all[k] = placed[k];
+      arr(spec.fixed).forEach(function (f) { all[f.peg] = f.r; });
+      all[spec.drive.peg] = spec.drive.r; all[spec.out.peg] = spec.out.r;
+      ids = Object.keys(all);
+      var dist = function (a, b) { var p = spec.pegs[a], o = spec.pegs[b]; return Math.sqrt((p[0] - o[0]) * (p[0] - o[0]) + (p[1] - o[1]) * (p[1] - o[1])); };
+      var mesh = {};
+      ids.forEach(function (a, i) { ids.slice(i + 1).forEach(function (b) {
+        var gap = dist(a, b) - all[a] - all[b];
+        if (gap < -SLACK) clash.push([+a, +b]); else if (gap <= SLACK) { (mesh[a] = mesh[a] || []).push(b); (mesh[b] = mesh[b] || []).push(a); }
+      }); });
+      dirs[spec.drive.peg] = spec.drive.dir || 1;
+      while (q.length) { var g = q.shift(); (mesh[g] || []).forEach(function (o) { if (dirs[o] == null) { dirs[o] = -dirs[g]; q.push(o); } else if (dirs[o] === dirs[g]) jam = true; }); }
+      var turning = dirs[spec.out.peg] != null;
+      return { dirs: dirs, clash: clash, jam: jam, all: all, turning: turning && !jam && !clash.length, ok: turning && !jam && !clash.length && dirs[spec.out.peg] === spec.out.dir };
+    }
+    function gearSolve(spec, most) {
+      var taken = [spec.drive.peg, spec.out.peg].concat(arr(spec.fixed).map(function (f) { return f.peg; }));
+      var free = spec.pegs.map(function (_, i) { return i; }).filter(function (i) { return taken.indexOf(i) < 0; }), sols = [], seen = {};
+      (function rec(k, placed, tray) {
+        if (sols.length >= (most || 1e6)) return;
+        if (k === free.length) { if (gearTrain(spec, placed).ok) { var key = JSON.stringify(placed); if (!seen[key]) { seen[key] = 1; sols.push(JSON.parse(key)); } } return; }
+        rec(k + 1, placed, tray);
+        var tried = {};
+        tray.forEach(function (r, i) { if (tried[r]) return; tried[r] = 1; placed[free[k]] = r; if (!gearTrain(spec, placed).clash.length) rec(k + 1, placed, tray.slice(0, i).concat(tray.slice(i + 1))); delete placed[free[k]]; });
+      })(0, {}, arr(spec.tray));
+      return sols;
+    }
+    function gearPath(r) {
+      var n = Math.max(8, Math.round(r / 1.9)), d = '', step = Math.PI * 2 / n, ro = r + 2.2, ri = r - 2.6;
+      for (var i = 0; i < n; i++) {
+        [[ri, -0.32], [ro, -0.17], [ro, 0.17], [ri, 0.32]].forEach(function (q, k) { var a = (i + q[1]) * step; d += (i || k ? 'L' : 'M') + r1(Math.cos(a) * q[0]) + ' ' + r1(Math.sin(a) * q[0]); });
+      }
+      return d + 'Z';
+    }
+    function gearArt(r, cls) {
+      var hub = Math.max(4, r * 0.24), n = r > 24 ? 5 : r > 16 ? 4 : 0, s = '', i;
+      for (i = 0; i < n; i++) { var a = i * Math.PI * 2 / n; s += '<circle cx="' + r1(Math.cos(a) * r * 0.55) + '" cy="' + r1(Math.sin(a) * r * 0.55) + '" r="' + r1(r * 0.17) + '" class="kpm-gear-hole"/>'; }
+      return '<g class="kpm-gear-w ' + (cls || '') + '"><path d="' + gearPath(r) + '"/>' + s + '<circle r="' + r1(hub) + '" class="kpm-gear-hub"/><path d="M0 ' + r1(-hub) + 'V' + r1(-r * 0.78) + '" class="kpm-gear-tick"/></g>';
+    }
+    Mini.add('gears', function (ctx, spec) {
+      var W = spec.w || 340, H = spec.h || 220, tray = arr(spec.tray), placed = {}, where = tray.map(function () { return null; });
+      var big = Math.max.apply(null, tray.concat([12])), TH = big * 2 + 22, held = null, ang = {}, last = 0, wonT = 0, dead = false, sel = null;
+      var fixedPeg = function (p) { return p === spec.drive.peg || p === spec.out.peg || arr(spec.fixed).some(function (f) { return f.peg === p; }); };
+      var tx = [], x = 10; tray.forEach(function (r) { tx.push(x + r + 3); x += r * 2 + 12; });
+      var k0 = Math.min(1, (W - 8) / x);
+      var home = function (i) { return [4 + tx[i] * k0, H + TH / 2, k0]; };
+      var svg = svgIn(ctx, 'kpm-gears', W, H + TH, (spec.svg || '') + '<rect class="kpm-gear-tray" y="' + H + '" width="' + W + '" height="' + TH + '"/>' +
+        spec.pegs.map(function (p, i) { return fixedPeg(i) ? '' : '<g class="kpm-gear-peg" data-peg="' + i + '" transform="translate(' + p[0] + ' ' + p[1] + ')" tabindex="0" role="button" aria-label="A peg"><circle r="15" fill="transparent"/><circle r="4.4"/></g>'; }).join('') +
+        '<g class="kpm-gear-fix"></g><g class="kpm-gear-all"></g>', spec.title);
+      var fix = svg.querySelector('.kpm-gear-fix'), all = svg.querySelector('.kpm-gear-all');
+      var fx = [{ peg: spec.drive.peg, r: spec.drive.r, cls: 'is-drive', label: (spec.marks || {}).drive }, { peg: spec.out.peg, r: spec.out.r, cls: 'is-out', label: (spec.marks || {}).out }].concat(arr(spec.fixed).map(function (f) { return { peg: f.peg, r: f.r, cls: 'is-fixed' }; }));
+      fix.innerHTML = fx.map(function (f) { var p = spec.pegs[f.peg]; return '<g transform="translate(' + p[0] + ' ' + p[1] + ')"><g data-spin="' + f.peg + '">' + gearArt(f.r, f.cls) + '</g></g>'; }).join('') +
+        fx.slice(0, 2).map(function (f, i) {
+          var p = spec.pegs[f.peg], R0 = f.r * 0.5, dir = i ? spec.out.dir : spec.drive.dir || 1, s = dir > 0 ? 1 : 0;
+          return '<g transform="translate(' + p[0] + ' ' + p[1] + ')" class="kpm-gear-arrow ' + (i ? 'is-out' : '') + '"><path d="M' + r1(-R0 * 0.87) + ' ' + r1(dir > 0 ? R0 * 0.5 : -R0 * 0.5) + 'A' + r1(R0) + ' ' + r1(R0) + ' 0 1 ' + s + ' ' + r1(R0 * 0.87) + ' ' + r1(dir > 0 ? R0 * 0.5 : -R0 * 0.5) + '"/><path d="M' + r1(R0 * 0.87 - 5) + ' ' + r1((dir > 0 ? R0 * 0.5 : -R0 * 0.5) - dir * 5) + 'l5 ' + dir * 5 + 'l4 ' + -dir * 6 + '"/></g>' +
+            (f.label ? '<text class="kpm-gear-label" x="' + p[0] + '" y="' + clamp(p[1] + (p[1] > H / 2 ? f.r + 13 : -f.r - 7), 9, H - 3) + '" text-anchor="middle">' + esc(f.label) + '</text>' : '');
+        }).join('');
+      var els = tray.map(function (r, i) {
+        var g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        g.setAttribute('class', 'kpm-gear'); g.setAttribute('data-i', i); g.setAttribute('tabindex', '0'); g.setAttribute('role', 'button'); g.setAttribute('aria-label', 'A wheel, size ' + r);
+        g.innerHTML = '<g class="kpm-gear-s"><circle r="' + (r + 4) + '" fill="transparent"/><g class="kpm-gear-r">' + gearArt(r) + '</g></g>';
+        all.appendChild(g); return g;
+      });
+      function pos(i, q) { els[i].setAttribute('transform', 'translate(' + r1(q[0]) + ' ' + r1(q[1]) + ') scale(' + (q[2] || 1) + ')'); }
+      function draw() {
+        placed = {}; where.forEach(function (p, i) { if (p != null) placed[p] = tray[i]; });
+        var T = gearTrain(spec, placed), bad = {};
+        T.clash.forEach(function (c) { bad[c[0]] = bad[c[1]] = 1; });
+        els.forEach(function (g, i) { if (held && held.i === i) return; pos(i, where[i] == null ? home(i) : spec.pegs[where[i]]); g.classList.toggle('is-bad', where[i] != null && !!bad[where[i]]); g.classList.toggle('is-sel', sel === i); });
+        svg.classList.toggle('is-jam', T.jam || T.clash.length > 0);
+        return T;
+      }
+      function settle(quiet) {
+        var T = draw(); if (wonT) { ctx.cancel(wonT); wonT = 0; }
+        if (T.clash.length) ctx.status('Those two are biting each other.', 'warn');
+        else if (T.jam) ctx.status('They lock each other: a ring of three can’t turn.', 'warn');
+        else if (T.ok) { ctx.status(''); ctx.sfx('clock'); wonT = ctx.later(function () { ctx.win({ placed: placed }, spec.winSfx || 'solve'); }, still() ? 0 : 1300); }
+        else if (T.turning) ctx.status('It turns, but the wrong way.', 'warn');
+        else if (!quiet) ctx.status('');
+        run();
+      }
+      function put(i, peg) {
+        if (peg != null) where.forEach(function (p, j) { if (p === peg && j !== i) where[j] = null; });
+        where[i] = peg; sel = null; ctx.sfx(peg == null ? 'click' : 'lock'); ctx.haptic(6); settle();
+      }
+      var going = false;
+      function run() {
+        if (going || still()) return; going = true;
+        (function tick() {
+          if (dead) return;
+          var T = gearTrain(spec, placed), now = Date.now(), dt = last ? Math.min(50, now - last) : 16; last = now;
+          if (T.jam || T.clash.length) { going = false; last = 0; return; }
+          Object.keys(T.dirs).forEach(function (p) {
+            ang[p] = (ang[p] || 0) + T.dirs[p] * dt * 0.9 / T.all[p];
+            var i = where.indexOf(+p), el = i >= 0 ? els[i].querySelector('.kpm-gear-r') : svg.querySelector('[data-spin="' + p + '"]');
+            if (el) el.setAttribute('transform', 'rotate(' + r1(mod(ang[p], 360)) + ')');
+          });
+          ctx.frame(tick);
+        })();
+      }
+      dragger(ctx, svg, {
+        down: function (e) {
+          var g = e.target.closest ? e.target.closest('.kpm-gear') : null, pg = e.target.closest ? e.target.closest('.kpm-gear-peg') : null;
+          if (!g) { if (pg && sel != null) put(sel, +pg.getAttribute('data-peg')); return false; }
+          var i = +g.getAttribute('data-i'), q = where[i] == null ? home(i) : spec.pegs[where[i]]; held = { i: i, o: q, p: at(svg, e) }; all.appendChild(g);
+        },
+        move: function (e, dx, dy, mv) {
+          if (!held || !mv) return;
+          var p = at(svg, e), q = [held.o[0] + p[0] - held.p[0], held.o[1] + p[1] - held.p[1]]; held.q = q; els[held.i].classList.add('is-drag'); pos(held.i, q);
+          var best = near(q); Array.prototype.forEach.call(svg.querySelectorAll('.kpm-gear-peg'), function (g) { g.classList.toggle('is-over', best != null && +g.getAttribute('data-peg') === best); });
+        },
+        up: function (e, dx, dy, mv, cancelled) {
+          var H1 = held; held = null; if (!H1) return;
+          els[H1.i].classList.remove('is-drag'); Array.prototype.forEach.call(svg.querySelectorAll('.is-over'), function (g) { g.classList.remove('is-over'); });
+          if (cancelled) { draw(); return; }
+          if (!mv) { sel = sel === H1.i ? null : H1.i; ctx.sfx('tick'); ctx.status(sel == null ? '' : 'Now tap a peg.'); draw(); return; }
+          put(H1.i, near(H1.q));
+        }
+      });
+      function near(q) {
+        var best = null, bd = 24;
+        spec.pegs.forEach(function (p, i) { if (fixedPeg(i)) return; var d = Math.sqrt((p[0] - q[0]) * (p[0] - q[0]) + (p[1] - q[1]) * (p[1] - q[1])); if (d < bd) { bd = d; best = i; } });
+        return best;
+      }
+      keys(ctx, svg, '.kpm-gear, .kpm-gear-peg', function (t) {
+        if (t.classList.contains('kpm-gear-peg')) { if (sel != null) put(sel, +t.getAttribute('data-peg')); return; }
+        var i = +t.getAttribute('data-i'); if (where[i] != null) { put(i, null); return; } sel = sel === i ? null : i; draw();
+      });
+      ctx.btn('Take them off', function () { where = tray.map(function () { return null; }); settle(); ctx.sfx('click'); }, '', ctx.footL);
+      settle(true);
+      ctx.status(spec.startText || 'Hang the wheels on the pegs. Rims must touch.');
+      return {
+        reset: function () { where = tray.map(function () { return null; }); settle(true); },
+        reveal: function () { var s = gearSolve(spec, 1)[0] || {}, left = tray.slice(); where = tray.map(function () { return null; }); Object.keys(s).forEach(function (p) { for (var i = 0; i < left.length; i++) if (left[i] === s[p]) { where[i] = +p; left[i] = null; break; } }); draw(); run(); },
+        destroy: function () { dead = true; },
+        _t: { put: put, where: function () { return where; } }
+      };
+    }, { gearTrain: gearTrain, gearSolve: gearSolve, gearPath: gearPath });
+
+    /* ---------------------------------------------------------------- */
+    /* pour                                                              */
+    /*   jugs: [{ cap, have, name }]; goal: { 0: 4 } or { any: 4 }; tap, drain: true to fill and empty */
+    /*   color, unit                                                     */
+    /* ---------------------------------------------------------------- */
+    function pourMove(spec, st, a, b) {   // a, b: jug numbers, or 'tap' / 'drain'
+      var s = st.slice(), J = spec.jugs;
+      if (a === 'tap') { if (!spec.tap || s[b] >= J[b].cap) return null; s[b] = J[b].cap; return s; }
+      if (b === 'drain') { if (!spec.drain || !s[a]) return null; s[a] = 0; return s; }
+      var n = Math.min(s[a], J[b].cap - s[b]); if (a === b || !n) return null;
+      s[a] -= n; s[b] += n; return s;
+    }
+    function pourDone(spec, st) { var g = spec.goal || {}; if (g.any != null) return st.indexOf(g.any) >= 0; return Object.keys(g).every(function (k) { return st[+k] === g[k]; }); }
+    function pourSolve(spec) {
+      var st = spec.jugs.map(function (j) { return j.have || 0; }), q = [[st, []]], seen = {}; seen[st.join()] = 1;
+      while (q.length) {
+        var c = q.shift(); if (pourDone(spec, c[0])) return c[1];
+        for (var a = 0; a < st.length; a++) {
+          var opts = [['tap', a], [a, 'drain']]; for (var b = 0; b < st.length; b++) opts.push([a, b]);
+          opts.forEach(function (o) { var n = pourMove(spec, c[0], o[0], o[1]); if (n && !seen[n.join()]) { seen[n.join()] = 1; q.push([n, c[1].concat([o])]); } });
+        }
+      }
+      return null;
+    }
+    Mini.add('pour', function (ctx, spec) {
+      var J = spec.jugs, st = J.map(function (j) { return j.have || 0; }), sel = null, back = [], moves = 0;
+      var top = Math.max.apply(null, J.map(function (j) { return j.cap; }));
+      var wrap = ctx.body.appendChild(h('div', 'kpm-pour')); wrap.style.setProperty('--liquid', spec.color || '#7fb4d8');
+      var els = [];
+      function vessel(kind, label, inner) { var b = h('button', 'kpm-jug is-' + kind); b.type = 'button'; b.innerHTML = inner; b.setAttribute('aria-label', label); wrap.appendChild(b); return b; }
+      var tapEl = spec.tap ? vessel('tap', 'The tap', '<svg viewBox="0 0 40 44" width="40" height="44"><path d="M6 16H24a8 8 0 0 1 8 8v4h-8v-4H6zM14 16V8M8 8h12" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/><path d="M28 34v5" stroke="var(--liquid)" stroke-width="3" stroke-linecap="round"/></svg><span>' + esc(spec.tapName || 'Tap') + '</span>') : null;
+      J.forEach(function (j, i) {
+        var hh = 54 + 74 * j.cap / top, ww = 46 + 22 * j.cap / top;
+        els.push(vessel('glass', j.name || 'A jug', '<span class="kpm-jug-g" style="height:' + r1(hh) + 'px;width:' + r1(ww) + 'px"><i class="kpm-jug-l"></i>' + Array.apply(null, Array(Math.max(0, Math.min(12, j.cap) - 1))).map(function (_, k) { return '<u style="bottom:' + r1((k + 1) * 100 / j.cap) + '%"></u>'; }).join('') + '<b></b></span><span>' + esc(j.name || '') + '<em>' + j.cap + (spec.unit ? ' ' + esc(spec.unit) : '') + '</em></span>'));
+      });
+      var drainEl = spec.drain ? vessel('drain', 'The drain', '<svg viewBox="0 0 40 44" width="40" height="44"><path d="M5 22h30c0 9-6 13-15 13S5 31 5 22zM20 35v7M13 28h14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>' + esc(spec.drainName || 'Drain') + '</span>') : null;
+      function draw() {
+        els.forEach(function (b, i) { b.querySelector('.kpm-jug-l').style.height = 100 * st[i] / J[i].cap + '%'; b.querySelector('b').textContent = st[i]; b.classList.toggle('is-sel', sel === i); b.setAttribute('aria-label', (J[i].name || 'A jug') + ': ' + st[i] + ' of ' + J[i].cap); });
+        if (tapEl) tapEl.classList.toggle('is-sel', sel === 'tap');
+        undo.disabled = !back.length;
+      }
+      function pour(a, b) {
+        var n = pourMove(spec, st, a, b); sel = null;
+        if (!n) { ctx.sfx('tick'); ctx.status(a === b ? '' : a === 'tap' || (typeof b === 'number' && st[b] >= J[b].cap) ? 'It’s full.' : 'There’s nothing to pour.'); draw(); return; }
+        back.push(st); st = n; moves++; ctx.sfx('water'); ctx.haptic(5); ctx.status(''); draw();
+        if (pourDone(spec, st)) { ctx.locked = true; ctx.later(function () { ctx.locked = false; ctx.win({ moves: moves }, spec.winSfx || 'solve'); }, still() ? 0 : 600); }
+      }
+      function tap(k) {
+        if (ctx.locked) return;
+        if (sel == null) { if (k === 'drain') { ctx.status('Pick a jug first.'); return; } if (k !== 'tap' && !st[k]) { ctx.status('That one is empty.'); ctx.sfx('tick'); return; } sel = k; ctx.sfx('tick'); ctx.status('Pour it into…'); draw(); return; }
+        if (sel === k) { sel = null; ctx.status(''); draw(); return; }
+        if (sel === 'tap' && k === 'drain') { sel = null; draw(); return; }
+        if (k === 'tap') { sel = 'tap'; draw(); return; }
+        pour(sel, k);
+      }
+      ctx.on(wrap, 'click', function (e) { var b = e.target.closest('.kpm-jug'); if (!b) return; tap(b === tapEl ? 'tap' : b === drainEl ? 'drain' : els.indexOf(b)); });
+      var undo = ctx.btn('Undo', function () { if (back.length) { st = back.pop(); sel = null; ctx.sfx('click'); draw(); ctx.status(''); } }, '', ctx.footL);
+      ctx.btn('Start over', function () { st = J.map(function (j) { return j.have || 0; }); back = []; sel = null; moves = 0; draw(); ctx.status(''); ctx.sfx('click'); }, '', ctx.footL);
+      draw();
+      ctx.status(spec.startText || 'Tap one, then tap where to pour it.');
+      return {
+        reset: function () { st = J.map(function (j) { return j.have || 0; }); back = []; sel = null; moves = 0; draw(); },
+        reveal: function () { (pourSolve(spec) || []).forEach(function (m) { st = pourMove(spec, st, m[0], m[1]) || st; }); back = []; draw(); },
+        _t: { pour: pour, tap: tap, state: function () { return st; } }
+      };
+    }, { pourMove: pourMove, pourDone: pourDone, pourSolve: pourSolve });
+
+    GAMES2(Mini, K, { arr: arr, r1: r1, has: has, still: still, num: num, at: at, svgIn: svgIn, keys: keys });
+  }
+
+  // ------------------------------------------------------------------ the other half
+  function GAMES2(Mini, K, U) {
+    var h = K.h, esc = K.esc, clamp = K.clamp, mod = K.mod, dragger = K.dragger, arr = U.arr, r1 = U.r1, still = U.still, num = U.num, at = U.at, svgIn = U.svgIn, keys = U.keys;
+
+    /* ---------------------------------------------------------------- */
+    /* lens                                                              */
+    /*   w, h, svg: the picture; under: what the glass shows (in place of the picture); zoom; r */
+    /*   look: 'glass' | 'lamp' | 'uv' (how the glass is drawn)          */
+    /*   finds: [{ id, x, y, r, label, say }]; need: how many (all of them) */
+    /* ---------------------------------------------------------------- */
+    function lensFind(spec, x, y, got) {
+      var best = null, bd = 1e9;
+      arr(spec.finds).forEach(function (f) { if (got && got[f.id]) return; var d = Math.sqrt((f.x - x) * (f.x - x) + (f.y - y) * (f.y - y)); if (d <= (f.r || 14) && d < bd) { bd = d; best = f; } });
+      return best;
+    }
+    var lensN = 0;
+    Mini.add('lens', function (ctx, spec) {
+      var W = spec.w || 360, H = spec.h || 240, R0 = spec.r || 44, z = spec.zoom || 1, id = 'kpml' + (++lensN), got = {}, miss = 0, dragged = false, pos = spec.at || [W / 2, H / 2];
+      var need = spec.need || arr(spec.finds).length;
+      ctx.noCool = true;
+      var svg = svgIn(ctx, 'kpm-lens is-' + (spec.look || 'glass'), W, H,
+        '<defs><clipPath id="' + id + '"><circle class="kpm-lens-clip" r="' + R0 + '"/></clipPath></defs><g class="kpm-lens-base">' + (spec.svg || '') + '</g>' +
+        '<g clip-path="url(#' + id + ')"><rect class="kpm-lens-bg" width="' + W + '" height="' + H + '"/><g class="kpm-lens-in">' + (spec.under || spec.svg || '') + '</g></g>' +
+        '<g class="kpm-lens-marks"></g><g class="kpm-lens-ring" tabindex="0" role="application" aria-label="The glass: arrow keys move it, Enter marks what is under it"><circle r="' + R0 + '"/><path d="M' + r1(R0 * 0.74) + ' ' + r1(R0 * 0.74) + 'L' + r1(R0 * 1.22) + ' ' + r1(R0 * 1.22) + '"/></g>', spec.title);
+      var clip = svg.querySelector('.kpm-lens-clip'), inner = svg.querySelector('.kpm-lens-in'), ring = svg.querySelector('.kpm-lens-ring'), marks = svg.querySelector('.kpm-lens-marks');
+      var list = ctx.body.appendChild(h('ul', 'kpm-lens-list')); list.hidden = true;
+      function move(x, y) {
+        pos = [clamp(x, 0, W), clamp(y, 0, H)];
+        clip.setAttribute('cx', r1(pos[0])); clip.setAttribute('cy', r1(pos[1])); ring.setAttribute('transform', 'translate(' + r1(pos[0]) + ' ' + r1(pos[1]) + ')');
+        inner.setAttribute('transform', z === 1 ? '' : 'translate(' + r1(pos[0] * (1 - z)) + ' ' + r1(pos[1] * (1 - z)) + ') scale(' + z + ')');
+      }
+      function show() {
+        marks.innerHTML = arr(spec.finds).filter(function (f) { return got[f.id]; }).map(function (f) { return '<g transform="translate(' + f.x + ' ' + f.y + ')"><circle r="' + Math.max(9, (f.r || 14) * 0.8) + '"/></g>'; }).join('');
+        var fs = arr(spec.finds).filter(function (f) { return got[f.id]; });
+        list.hidden = !fs.length; list.innerHTML = fs.map(function (f) { return '<li><b>' + esc(f.label || '') + '</b>' + (f.say ? ' ' + esc(f.say) : '') + '</li>'; }).join('');
+      }
+      function mark() {
+        if (ctx.locked) return;
+        var f = lensFind(spec, pos[0], pos[1], got), n;
+        if (!f) { miss++; ctx.sfx('tick'); if (miss % 4 === 0) ctx.fail(spec.missText || 'Nothing out of place just there.', svg.parentNode); else ctx.status(spec.missText || 'Nothing out of place just there.'); return; }
+        got[f.id] = 1; miss = 0; show(); ctx.haptic(12); n = Object.keys(got).length;
+        if (n >= need) { ctx.locked = true; ctx.sfx('reveal'); ctx.status(''); ctx.later(function () { ctx.locked = false; ctx.win({ found: Object.keys(got) }, spec.winSfx || 'solve'); }, still() ? 0 : 900); return; }
+        ctx.sfx('reveal'); ctx.status(num(n) + ' found. ' + num(need - n) + ' to go.', 'pos');
+      }
+      dragger(ctx, svg, {
+        down: function (e) { var p = at(svg, e), up = e.pointerType === 'touch' ? R0 * 0.55 : 0; move(p[0], p[1] - up); },
+        move: function (e) { var p = at(svg, e), up = e.pointerType === 'touch' ? R0 * 0.55 : 0; move(p[0], p[1] - up); },
+        up: function (e, dx, dy, mv) { dragged = mv; }
+      });
+      if (!still()) ctx.on(svg, 'pointermove', function (e) { if (e.pointerType === 'mouse' && !e.buttons && !ctx.locked) { var p = at(svg, e); move(p[0], p[1]); } });
+      // a click marks what the mouse is on; a finger has the button, since the glass sits above it
+      ctx.on(svg, 'click', function (e) { var p = at(svg, e); if (e.detail && !dragged && Math.abs(p[0] - pos[0]) < 3 && Math.abs(p[1] - pos[1]) < 3) mark(); });
+      ctx.on(ring, 'keydown', function (e) {
+        var k = K.arrowKey(e); if (k) { e.preventDefault(); var s = e.shiftKey ? 20 : 7; move(pos[0] + (k === 'left' ? -s : k === 'right' ? s : 0), pos[1] + (k === 'up' ? -s : k === 'down' ? s : 0)); }
+        else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); mark(); }
+      });
+      ctx.btn(spec.markText || 'Mark this spot', mark, 'kpm-btn-p', ctx.footR);
+      move(pos[0], pos[1]); show();
+      ctx.status(spec.startText || 'Move the glass over the picture.');
+      return {
+        reset: function () { got = {}; miss = 0; show(); },
+        reveal: function () { arr(spec.finds).forEach(function (f) { got[f.id] = 1; }); show(); var f = arr(spec.finds)[0]; if (f) move(f.x, f.y); },
+        _t: { mark: function (x, y) { move(x, y); mark(); }, got: function () { return got; } }
+      };
+    }, { lensFind: lensFind });
+
+    /* ---------------------------------------------------------------- */
+    /* film                                                              */
+    /*   w, h; frames: [svg, …] | n and frame: function (i) → svg        */
+    /*   labels: [text for each frame] ; fps                             */
+    /*   spots: [{ from, to, x, y, r, label, say }] (no x: the frame itself is the find) */
+    /* ---------------------------------------------------------------- */
+    function filmCount(spec) { return spec.n || arr(spec.frames).length; }
+    function filmFind(spec, i, x, y, got) {
+      var hit = null;
+      arr(spec.spots).forEach(function (s, k) {
+        if (hit != null || (got && got[k]) || i < s.from || i > (s.to == null ? s.from : s.to)) return;
+        if (s.x == null || (x != null && Math.sqrt((s.x - x) * (s.x - x) + (s.y - y) * (s.y - y)) <= (s.r || 16))) hit = k;
+      });
+      return hit;
+    }
+    Mini.add('film', function (ctx, spec) {
+      var W = spec.w || 340, H = spec.h || 210, n = filmCount(spec), cur = 0, got = {}, playT = 0, miss = 0, spots = arr(spec.spots);
+      var pic = function (i) { return typeof spec.frame === 'function' ? spec.frame(i) : spec.frames[i]; };
+      ctx.noCool = true;
+      var svg = svgIn(ctx, 'kpm-film', W, H, '<g class="kpm-film-pic"></g><g class="kpm-film-marks"></g>', spec.title);
+      var box = svg.querySelector('.kpm-film-pic'), marks = svg.querySelector('.kpm-film-marks');
+      var bar = ctx.body.appendChild(h('div', 'kpm-film-bar'));
+      var playB = ctx.btn(K.ICONS.play, function () { if (playT) stop(); else play(); }, 'kpm-btn-i', bar); playB.setAttribute('aria-label', 'Run it');
+      var prevB = ctx.btn(K.ICONS.left, function () { stop(); go(cur - 1); }, 'kpm-btn-i', bar); prevB.setAttribute('aria-label', 'One frame back');
+      var inp = bar.appendChild(h('input', 'kpm-range')); inp.type = 'range'; inp.min = 0; inp.max = n - 1; inp.step = 1; inp.value = 0; inp.setAttribute('aria-label', 'Frame');
+      var nextB = ctx.btn(K.ICONS.right, function () { stop(); go(cur + 1); }, 'kpm-btn-i', bar); nextB.setAttribute('aria-label', 'One frame on');
+      var lab = bar.appendChild(h('span', 'kpm-film-n'));
+      var list = ctx.body.appendChild(h('ul', 'kpm-lens-list')); list.hidden = true;
+      function draw() {
+        box.innerHTML = pic(cur) || ''; inp.value = cur; lab.textContent = (spec.labels && spec.labels[cur]) || (cur + 1) + ' / ' + n; inp.setAttribute('aria-valuetext', lab.textContent);
+        marks.innerHTML = spots.map(function (s, k) { return got[k] && s.x != null && cur >= s.from && cur <= (s.to == null ? s.from : s.to) ? '<circle cx="' + s.x + '" cy="' + s.y + '" r="' + (s.r || 16) + '"/>' : ''; }).join('');
+        var gs = spots.filter(function (s, k) { return got[k]; }); list.hidden = !gs.length;
+        list.innerHTML = gs.map(function (s) { return '<li><b>' + esc(s.label || '') + '</b>' + (s.say ? ' ' + esc(s.say) : '') + '</li>'; }).join('');
+      }
+      function go(i, wrap) { cur = wrap ? mod(i, n) : clamp(i, 0, n - 1); draw(); }
+      function stop() { if (playT) { ctx.cancel(playT); playT = 0; } playB.classList.remove('is-on'); }
+      function play() { playB.classList.add('is-on'); (function tick() { playT = ctx.later(function () { go(cur + 1, true); tick(); }, 1000 / (spec.fps || 5)); })(); }
+      function mark(x, y) {
+        if (ctx.locked) return; stop();
+        var k = filmFind(spec, cur, x, y, got);
+        if (k == null) { miss++; ctx.sfx('tick'); if (miss % 4 === 0) ctx.fail(spec.missText || 'Nothing wrong there, in this frame.', svg.parentNode); else ctx.status(spec.missText || 'Nothing wrong there, in this frame.'); return; }
+        got[k] = 1; miss = 0; ctx.sfx('reveal'); ctx.haptic(12); draw();
+        var left = spots.length - Object.keys(got).length;
+        if (!left) { ctx.locked = true; ctx.status(''); ctx.later(function () { ctx.locked = false; ctx.win({ frame: cur }, spec.winSfx || 'solve'); }, still() ? 0 : 900); }
+        else ctx.status(num(left) + ' more to find.', 'pos');
+      }
+      ctx.on(svg, 'click', function (e) { var p = at(svg, e); mark(p[0], p[1]); });
+      ctx.on(inp, 'input', function () { if (ctx.locked) return; stop(); go(+inp.value); ctx.sfx('page'); });
+      if (spots.some(function (s) { return s.x == null; })) ctx.btn(spec.markText || 'It’s this frame', function () { mark(null, null); }, 'kpm-btn-p', ctx.footR);
+      draw();
+      ctx.status(spec.startText || 'Run it, stop it, and tap what is wrong.');
+      return {
+        reset: function () { stop(); got = {}; cur = 0; miss = 0; draw(); },
+        reveal: function () { stop(); spots.forEach(function (_, k) { got[k] = 1; }); if (spots[0]) cur = spots[0].from; draw(); },
+        _t: { go: go, mark: mark, cur: function () { return cur; } }
+      };
+    }, { filmCount: filmCount, filmFind: filmFind });
+
+    /* ---------------------------------------------------------------- */
+    /* overlay                                                           */
+    /*   w, h; base: svg; top: svg (the tracing, drawn as it lies when right) */
+    /*   start: { x, y, r } how far off it starts; tol: { d, r }; turn: false to only slide; reveal: svg */
+    /* ---------------------------------------------------------------- */
+    function overlayOff(spec, p) { var t = spec.tol || {}, d = Math.sqrt(p.x * p.x + p.y * p.y), a = Math.abs(K.angDiff(p.r || 0, 0)); return { d: d, r: a, ok: d <= (t.d || 7) && a <= (t.r || 5) }; }
+    Mini.add('overlay', function (ctx, spec) {
+      var W = spec.w || 340, H = spec.h || 260, S0 = spec.start || { x: 60, y: -30, r: 40 }, p = { x: S0.x, y: S0.y, r: S0.r || 0 }, turn = spec.turn !== false, held = null;
+      var cx = spec.cx || W / 2, cy = spec.cy || H / 2, RH = Math.min(W, H) * 0.42;
+      var svg = svgIn(ctx, 'kpm-over', W, H, '<g class="kpm-over-base">' + (spec.base || '') + '</g><g class="kpm-over-show">' + (spec.reveal || '') + '</g><g class="kpm-over-top"><rect class="kpm-over-sheet" x="' + r1(W * 0.06) + '" y="' + r1(H * 0.06) + '" width="' + r1(W * 0.88) + '" height="' + r1(H * 0.88) + '" rx="4"/>' + (spec.top || '') +
+        (turn ? '<g class="kpm-over-turn" transform="translate(' + cx + ' ' + r1(cy - RH) + ')"><circle r="16" fill="transparent"/><circle r="10"/><path d="M-4.4 1.6a4.8 4.8 0 1 1 4.4 3.2M-4.4 1.6l-1.6-3M-4.4 1.6l3.2-.6"/></g>' : '') + '</g>', spec.title);
+      var top = svg.querySelector('.kpm-over-top');
+      svg.setAttribute('tabindex', '0');
+      function draw() { top.setAttribute('transform', 'translate(' + r1(p.x) + ' ' + r1(p.y) + ') rotate(' + r1(p.r) + ' ' + cx + ' ' + cy + ')'); }
+      function test() {
+        if (ctx.locked || !overlayOff(spec, p).ok) return false;
+        p = { x: 0, y: 0, r: 0 }; ctx.locked = true; svg.classList.add('is-right'); draw(); ctx.sfx('lock'); ctx.haptic(18); ctx.status('');
+        ctx.later(function () { ctx.locked = false; ctx.win(null, spec.winSfx || 'reveal'); }, still() ? 0 : 800); return true;
+      }
+      dragger(ctx, svg, {
+        down: function (e) { var q = at(svg, e), t = e.target.closest ? e.target.closest('.kpm-over-turn') : null; held = { t: !!t, x: p.x, y: p.y, r: p.r, q: q, a: Math.atan2(q[1] - cy - p.y, q[0] - cx - p.x) }; svg.classList.add('is-held'); },
+        move: function (e) {
+          if (!held) return; var q = at(svg, e);
+          if (held.t) p.r = K.angDiff(held.r + (Math.atan2(q[1] - cy - p.y, q[0] - cx - p.x) - held.a) * 180 / Math.PI, 0);
+          else { p.x = clamp(held.x + q[0] - held.q[0], -W * 0.8, W * 0.8); p.y = clamp(held.y + q[1] - held.q[1], -H * 0.8, H * 0.8); }
+          draw();
+        },
+        up: function () { held = null; svg.classList.remove('is-held'); if (!test()) ctx.sfx('page'); }
+      });
+      ctx.on(svg, 'keydown', function (e) {
+        var k = K.arrowKey(e); if (!k || ctx.locked) return; e.preventDefault();
+        if (e.shiftKey && turn) p.r = K.angDiff(p.r + (k === 'left' || k === 'up' ? -3 : 3), 0); else { p.x += k === 'left' ? -4 : k === 'right' ? 4 : 0; p.y += k === 'up' ? -4 : k === 'down' ? 4 : 0; }
+        draw(); test();
+      });
+      if (turn) [[K.ICONS.ccw, -5, 'Turn it left'], [K.ICONS.cw, 5, 'Turn it right']].forEach(function (b) { ctx.btn(b[0], function () { p.r = K.angDiff(p.r + b[1], 0); ctx.sfx('tick'); draw(); test(); }, 'kpm-btn-i', ctx.footL).setAttribute('aria-label', b[2]); });
+      draw();
+      ctx.status(spec.startText || (turn ? 'Drag the tracing to slide it. Its handle turns it.' : 'Drag the tracing until it fits.'));
+      return {
+        reset: function () { p = { x: S0.x, y: S0.y, r: S0.r || 0 }; svg.classList.remove('is-right'); draw(); },
+        reveal: function () { p = { x: 0, y: 0, r: 0 }; svg.classList.add('is-right'); draw(); },
+        _t: { set: function (q) { p = { x: q.x, y: q.y, r: q.r || 0 }; draw(); return test(); } }
+      };
+    }, { overlayOff: overlayOff });
+
+    /* ---------------------------------------------------------------- */
+    /* stars                                                             */
+    /*   w, h; dots: [[x, y, n, label]] (n: how many lines meet there)   */
+    /*   lines: [[a, b]] the figure (when it must be that one); without it, any figure with the right */
+    /*   counts, in one piece, no line crossing another; reach: the longest a line may be;          */
+    /*   svg: a backdrop; reveal: what it turns out to be               */
+    /* ---------------------------------------------------------------- */
+    var ek = function (a, b) { return Math.min(a, b) + '-' + Math.max(a, b); };
+    // may these two be joined: near enough, and with no other star on the way
+    function starsJoin(spec, a, b) {
+      var D = spec.dots, dx = D[b][0] - D[a][0], dy = D[b][1] - D[a][1], L = Math.sqrt(dx * dx + dy * dy);
+      if (a === b || (spec.reach && L > spec.reach)) return false;
+      return D.every(function (d, i) {
+        if (i === a || i === b) return true;
+        var t = ((d[0] - D[a][0]) * dx + (d[1] - D[a][1]) * dy) / (L * L); if (t <= 0 || t >= 1) return true;
+        var px = d[0] - D[a][0] - t * dx, py = d[1] - D[a][1] - t * dy; return Math.sqrt(px * px + py * py) > 6;
+      });
+    }
+    function starsCheck(spec, edges) {   // edges: { 'a-b': 1 }
+      var D = spec.dots, list = Object.keys(edges).filter(function (k) { return edges[k]; }).map(function (k) { return k.split('-').map(Number); }), deg = D.map(function () { return 0; });
+      list.forEach(function (e) { deg[e[0]]++; deg[e[1]]++; });
+      if (spec.lines) {
+        var want = {}, right = 0; spec.lines.forEach(function (e) { want[ek(e[0], e[1])] = 1; });
+        list.forEach(function (e) { if (want[ek(e[0], e[1])]) right++; });
+        return { deg: deg, cross: [], ok: right === spec.lines.length && list.length === right, right: right, extra: list.length - right };
+      }
+      var cross = [];
+      list.forEach(function (a, i) { list.slice(i + 1).forEach(function (b) { if (a[0] === b[0] || a[0] === b[1] || a[1] === b[0] || a[1] === b[1]) return; if (Mini._pure.segCross(D[a[0]], D[a[1]], D[b[0]], D[b[1]])) cross.push([ek(a[0], a[1]), ek(b[0], b[1])]); }); });
+      var full = D.every(function (d, i) { return d[2] == null || deg[i] === d[2]; }), seen = {}, q = [0]; seen[0] = 1;
+      while (q.length) { var x = q.shift(); list.forEach(function (e) { var o = e[0] === x ? e[1] : e[1] === x ? e[0] : null; if (o != null && !seen[o]) { seen[o] = 1; q.push(o); } }); }
+      var whole = D.every(function (d, i) { return d[2] === 0 || seen[i]; });
+      return { deg: deg, cross: cross, whole: whole, full: full, ok: full && whole && !cross.length };
+    }
+    // how many figures the counts allow (stops at `most`), and the first of them
+    function starsSolve(spec, most) {
+      var D = spec.dots, n = D.length, pairs = [], sols = [];
+      for (var a = 0; a < n; a++) for (var b = a + 1; b < n; b++) if (starsJoin(spec, a, b)) pairs.push([a, b]);
+      var need = D.map(function (d) { return d[2] || 0; }), on = [];
+      (function rec(i) {
+        if (sols.length >= (most || 2)) return;
+        if (need.every(function (x) { return !x; })) { var e = {}; on.forEach(function (p) { e[ek(p[0], p[1])] = 1; }); if (starsCheck({ dots: D }, e).ok) sols.push(e); return; }
+        if (i >= pairs.length) return;
+        var p = pairs[i], later = pairs.slice(i);
+        for (var k = 0; k < n; k++) if (need[k] > later.filter(function (x) { return x[0] === k || x[1] === k; }).length) return;
+        if (need[p[0]] > 0 && need[p[1]] > 0 && !on.some(function (o) { return o[0] !== p[0] && o[0] !== p[1] && o[1] !== p[0] && o[1] !== p[1] && Mini._pure.segCross(D[o[0]], D[o[1]], D[p[0]], D[p[1]]); })) {
+          need[p[0]]--; need[p[1]]--; on.push(p); rec(i + 1); on.pop(); need[p[0]]++; need[p[1]]++;
+        }
+        rec(i + 1);
+      })(0);
+      return sols;
+    }
+    Mini.add('stars', function (ctx, spec) {
+      var W = spec.w || 340, H = spec.h || 260, D = spec.dots, edges = {}, sel = null, held = null;
+      var svg = svgIn(ctx, 'kpm-stars', W, H, '<g class="kpm-stars-back">' + (spec.svg || '') + '</g><g class="kpm-stars-show">' + (spec.reveal || '') + '</g><g class="kpm-stars-lines"></g><line class="kpm-stars-band" x1="0" y1="0" x2="0" y2="0"/>' +
+        D.map(function (d, i) { return '<g class="kpm-star" data-i="' + i + '" transform="translate(' + d[0] + ' ' + d[1] + ')" tabindex="0" role="button" aria-label="' + esc((d[3] || 'Star ' + (i + 1)) + (d[2] != null ? ', ' + d[2] + ' lines' : '')) + '"><circle r="17" fill="transparent"/><path d="M0-8L2-2L8 0L2 2L0 8L-2 2L-8 0L-2-2Z"/>' + (d[2] != null ? '<text x="10" y="-7">' + d[2] + '</text>' : '') + (d[3] ? '<text class="is-name" x="0" y="20" text-anchor="middle">' + esc(d[3]) + '</text>' : '') + '</g>'; }).join(''), spec.title);
+      var lines = svg.querySelector('.kpm-stars-lines'), band = svg.querySelector('.kpm-stars-band'), els = Array.prototype.slice.call(svg.querySelectorAll('.kpm-star'));
+      function draw() {
+        var c = starsCheck(spec, edges), bad = {}; c.cross.forEach(function (x) { bad[x[0]] = bad[x[1]] = 1; });
+        lines.innerHTML = Object.keys(edges).map(function (k) { var e = k.split('-').map(Number), a = D[e[0]], b = D[e[1]], xy = 'x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '"'; return '<g data-e="' + k + '" class="' + (bad[k] ? 'is-bad' : '') + '"><line ' + xy + ' class="kpm-stars-hit"/><line ' + xy + '/></g>'; }).join('');
+        els.forEach(function (g, i) { g.classList.toggle('is-sel', sel === i); g.classList.toggle('is-full', D[i][2] != null && c.deg[i] === D[i][2]); g.classList.toggle('is-over', D[i][2] != null && c.deg[i] > D[i][2]); });
+        return c;
+      }
+      function join(a, b) {
+        if (a === b) return; var k = ek(a, b);
+        if (!spec.lines && !edges[k] && !starsJoin(spec, a, b)) { sel = null; draw(); ctx.sfx('tick'); ctx.status(spec.reach && Math.pow(D[a][0] - D[b][0], 2) + Math.pow(D[a][1] - D[b][1], 2) > spec.reach * spec.reach ? 'Those two are too far apart.' : 'There’s another star in the way.'); return; }
+        if (edges[k]) { delete edges[k]; ctx.sfx('drop'); } else { edges[k] = 1; ctx.sfx('string'); }
+        ctx.haptic(5); sel = null; var c = draw();
+        if (c.ok) { ctx.locked = true; svg.classList.add('is-right'); ctx.status(''); ctx.later(function () { ctx.locked = false; ctx.win({ edges: Object.keys(edges) }, spec.winSfx || 'reveal'); }, still() ? 0 : 900); }
+        else if (c.cross.length) ctx.status('Two lines cross.', 'warn');
+        else if (c.full && !c.whole) ctx.status('Every count is right, but it’s in more than one piece.', 'warn');
+        else ctx.status('');
+      }
+      var near = function (q) { var best = null, bd = 20; D.forEach(function (d, i) { var x = Math.sqrt((d[0] - q[0]) * (d[0] - q[0]) + (d[1] - q[1]) * (d[1] - q[1])); if (x < bd) { bd = x; best = i; } }); return best; };
+      dragger(ctx, svg, {
+        down: function (e) {
+          var g = e.target.closest ? e.target.closest('.kpm-star') : null, l = e.target.closest ? e.target.closest('[data-e]') : null;
+          if (!g) { if (l) { delete edges[l.getAttribute('data-e')]; ctx.sfx('drop'); draw(); ctx.status(''); } else if (sel != null) { sel = null; draw(); } return false; }
+          held = +g.getAttribute('data-i');
+        },
+        move: function (e, dx, dy, mv) { if (held == null || !mv) return; var q = at(svg, e), n = near(q), t = n != null && n !== held ? D[n] : q; band.setAttribute('x1', D[held][0]); band.setAttribute('y1', D[held][1]); band.setAttribute('x2', r1(t[0])); band.setAttribute('y2', r1(t[1])); svg.classList.add('is-drawing'); },
+        up: function (e, dx, dy, mv, cancelled) {
+          var a = held; held = null; svg.classList.remove('is-drawing'); if (a == null || cancelled) return;
+          if (mv) { var n = near(at(svg, e)); if (n != null) join(a, n); return; }
+          if (sel == null) { sel = a; ctx.sfx('tick'); draw(); } else if (sel === a) { sel = null; draw(); } else join(sel, a);
+        }
+      });
+      keys(ctx, svg, '.kpm-star', function (g) { var i = +g.getAttribute('data-i'); if (sel == null) { sel = i; draw(); } else join(sel, i); });
+      ctx.btn('Clear', function () { edges = {}; sel = null; draw(); ctx.status(''); ctx.sfx('click'); }, '', ctx.footL);
+      if (spec.lines) ctx.checkBtn('Is that it?', function () { var c = starsCheck(spec, edges); ctx.fail(c.right + ' of ' + spec.lines.length + ' lines are right' + (c.extra ? ', and ' + c.extra + ' shouldn’t be there.' : '.')); });
+      draw();
+      ctx.status(spec.startText || 'Drag from star to star.');
+      return {
+        reset: function () { edges = {}; sel = null; svg.classList.remove('is-right'); draw(); },
+        reveal: function () { edges = {}; (spec.lines ? spec.lines.map(function (e) { return ek(e[0], e[1]); }) : Object.keys(starsSolve(spec, 1)[0] || {})).forEach(function (k) { edges[k] = 1; }); svg.classList.add('is-right'); draw(); },
+        _t: { join: join, edges: function () { return edges; } }
+      };
+    }, { starsCheck: starsCheck, starsSolve: starsSolve, starsJoin: starsJoin });
+
+    /* ---------------------------------------------------------------- */
+    /* weave                                                             */
+    /*   rows: ['..##.', …] ('.' blank; '#' or a letter of the palette)  */
+    /*   palette: { a: '#b33' } the colors it is seen in once done; ink  */
+    /* ---------------------------------------------------------------- */
+    function weaveRuns(line) { var out = [], n = 0; line.forEach(function (x) { if (x) n++; else if (n) { out.push(n); n = 0; } }); if (n) out.push(n); return out.length ? out : [0]; }
+    function weaveClues(rows) {
+      var g = rows.map(function (r) { return r.split('').map(function (c) { return c !== '.' && c !== ' '; }); }), w = g[0].length;
+      return { rows: g.map(weaveRuns), cols: Array.apply(null, Array(w)).map(function (_, c) { return weaveRuns(g.map(function (r) { return r[c]; })); }), w: w, h: g.length };
+    }
+    // the ways a line of n can be filled for its counts
+    function weaveLines(runs, n) {
+      if (runs[0] === 0) return [Array.apply(null, Array(n)).map(function () { return false; })];
+      var out = [];
+      (function rec(i, at0, acc) {
+        if (i === runs.length) { var l = acc.slice(); while (l.length < n) l.push(false); out.push(l); return; }
+        var rest = runs.slice(i).reduce(function (s, x) { return s + x + 1; }, -1);
+        for (var p = at0; p + rest <= n; p++) { var l2 = acc.slice(); while (l2.length < p) l2.push(false); for (var k = 0; k < runs[i]; k++) l2.push(true); if (l2.length < n) l2.push(false); rec(i + 1, l2.length, l2); }
+      })(0, 0, []);
+      return out;
+    }
+    function weaveSolve(rows, most) {   // how many patterns the counts allow (stops at `most`)
+      var c = weaveClues(rows), opts = c.rows.map(function (r) { return weaveLines(r, c.w); }), n = 0, grid = [];
+      var fits = function (upto) {
+        for (var x = 0; x < c.w; x++) {
+          var runs = c.cols[x], k = 0, run = 0;
+          for (var y = 0; y <= upto; y++) { if (grid[y][x]) { run++; if (runs[0] === 0 || k >= runs.length || run > runs[k]) return false; } else if (run) { if (run !== runs[k]) return false; k++; run = 0; } }
+          if (upto === c.h - 1) { if (run) { if (run !== runs[k]) return false; k++; } if (runs[0] !== 0 && k !== runs.length) return false; }
+          else { var left = runs.slice(k).reduce(function (s, q) { return s + q + 1; }, -1) - run; if (runs[0] !== 0 && k < runs.length && left > c.h - upto - 1) return false; }
+        }
+        return true;
+      };
+      (function rec(y) { if (n >= (most || 2)) return; if (y === c.h) { n++; return; } opts[y].forEach(function (l) { grid[y] = l; if (n < (most || 2) && fits(y)) rec(y + 1); }); grid.length = y; })(0);
+      return n;
+    }
+    Mini.add('weave', function (ctx, spec) {
+      var rows = spec.rows, c = weaveClues(rows), g = [], pen = 1, x, y;
+      for (y = 0; y < c.h; y++) { g.push([]); for (x = 0; x < c.w; x++) g[y].push(0); }   // 0 blank, 1 filled, 2 crossed
+      ctx.noCool = true;
+      var wrap = ctx.body.appendChild(h('div', 'kpm-weave')), deep = Math.max.apply(null, c.cols.map(function (q) { return q.length; })), wide = Math.max.apply(null, c.rows.map(function (q) { return q.length; }));
+      wrap.style.setProperty('--n', c.w); wrap.style.setProperty('--lab', wide); wrap.style.setProperty('--deep', deep); if (spec.ink) wrap.style.setProperty('--thread', spec.ink);
+      var html = '<div class="kpm-wv-k"></div>' + c.cols.map(function (q, i) { return '<div class="kpm-wv-c" data-c="' + i + '">' + q.map(function (v) { return '<i>' + v + '</i>'; }).join('') + '</div>'; }).join('');
+      for (y = 0; y < c.h; y++) { html += '<div class="kpm-wv-r" data-r="' + y + '">' + c.rows[y].map(function (v) { return '<i>' + v + '</i>'; }).join('') + '</div>'; for (x = 0; x < c.w; x++) html += '<button type="button" class="kpm-wv-x' + (x % 5 === 0 && x ? ' is-l' : '') + (y % 5 === 0 && y ? ' is-t' : '') + '" data-x="' + x + '" data-y="' + y + '" tabindex="' + (x || y ? -1 : 0) + '" aria-label="Row ' + (y + 1) + ', column ' + (x + 1) + '"></button>'; }
+      wrap.innerHTML = html;
+      var cells = Array.prototype.slice.call(wrap.querySelectorAll('.kpm-wv-x')), cell = function (a, b) { return cells[b * c.w + a]; };
+      var same = function (a, b) { return a.length === b.length && a.every(function (v, i) { return v === b[i]; }); };
+      function draw(only) {
+        (only ? [only] : cells.map(function (_, i) { return [i % c.w, Math.floor(i / c.w)]; })).forEach(function (p) { var b = cell(p[0], p[1]), v = g[p[1]][p[0]]; b.classList.toggle('is-on', v === 1); b.classList.toggle('is-x', v === 2); b.setAttribute('aria-pressed', v === 1 ? 'true' : 'false'); });
+        var ok = true, i, line;
+        for (i = 0; i < c.h; i++) { line = same(weaveRuns(g[i].map(function (v) { return v === 1; })), c.rows[i]); ok = ok && line; wrap.querySelector('[data-r="' + i + '"]').classList.toggle('is-done', line); }
+        for (i = 0; i < c.w; i++) { line = same(weaveRuns(g.map(function (r) { return r[i] === 1; })), c.cols[i]); ok = ok && line; wrap.querySelector('[data-c="' + i + '"]').classList.toggle('is-done', line); }
+        return ok;
+      }
+      function color() { if (!spec.palette) return; rows.forEach(function (r, b) { r.split('').forEach(function (ch, a) { cell(a, b).style.setProperty('--w', spec.palette[ch] || 'transparent'); }); }); wrap.classList.add('is-seen'); }
+      function set(a, b, v) {
+        if (g[b][a] === v) return; g[b][a] = v; ctx.sfx('tick');
+        if (draw([a, b])) { ctx.locked = true; paint = null; color(); ctx.later(function () { ctx.locked = false; ctx.win(null, spec.winSfx || 'reveal'); }, still() ? 0 : 700); }
+      }
+      var paint = null, last = null;
+      dragger(ctx, wrap, {
+        down: function (e) { var b = e.target.closest ? e.target.closest('.kpm-wv-x') : null; if (!b) return false; var a = +b.getAttribute('data-x'), d = +b.getAttribute('data-y'); paint = g[d][a] === pen ? 0 : pen; last = [a, d]; set(a, d, paint); },
+        move: function (e) {
+          if (paint == null) return;
+          var u = document.elementFromPoint(e.clientX, e.clientY), b = u && u.closest ? u.closest('.kpm-wv-x') : null; if (!b || !wrap.contains(b)) return;
+          // a quick hand skips squares: fill in the ones on the way
+          var to = [+b.getAttribute('data-x'), +b.getAttribute('data-y')], n = Math.max(Math.abs(to[0] - last[0]), Math.abs(to[1] - last[1])), from = last; last = to;
+          for (var i = 1; i <= n && paint != null; i++) { var a = Math.round(from[0] + (to[0] - from[0]) * i / n), d = Math.round(from[1] + (to[1] - from[1]) * i / n); if (paint === 0 ? g[d][a] === pen : g[d][a] === 0) set(a, d, paint); }
+        },
+        up: function () { paint = null; }
+      });
+      ctx.on(wrap, 'keydown', function (e) {
+        var b = e.target.closest ? e.target.closest('.kpm-wv-x') : null, k = K.arrowKey(e); if (!b || ctx.locked) return;
+        var a = +b.getAttribute('data-x'), d = +b.getAttribute('data-y');
+        if (k) { e.preventDefault(); a = clamp(a + (k === 'left' ? -1 : k === 'right' ? 1 : 0), 0, c.w - 1); d = clamp(d + (k === 'up' ? -1 : k === 'down' ? 1 : 0), 0, c.h - 1); cells.forEach(function (q) { q.tabIndex = -1; }); cell(a, d).tabIndex = 0; cell(a, d).focus(); }
+        else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); set(a, d, g[d][a] === pen ? 0 : pen); }
+        else if (e.key === 'x') set(a, d, g[d][a] === 2 ? 0 : 2);
+      });
+      var seg = ctx.footL.appendChild(h('div', 'kpm-seg')), segs = [[1, 'Fill'], [2, 'Rule out']].map(function (q) { return ctx.btn(q[1], function () { pen = q[0]; segs.forEach(function (b, i) { b.setAttribute('aria-pressed', (i + 1 === pen) ? 'true' : 'false'); }); ctx.sfx('tick'); }, 'kpm-btn-sm', seg); });
+      segs[0].setAttribute('aria-pressed', 'true'); segs[1].setAttribute('aria-pressed', 'false');
+      ctx.btn('Clear', function () { g = g.map(function (r) { return r.map(function () { return 0; }); }); draw(); ctx.sfx('click'); }, 'kpm-btn-sm', ctx.footR);
+      draw();
+      ctx.status(spec.startText || '');
+      return {
+        reset: function () { g = g.map(function (r) { return r.map(function () { return 0; }); }); wrap.classList.remove('is-seen'); draw(); },
+        reveal: function () { g = rows.map(function (r) { return r.split('').map(function (ch) { return ch !== '.' && ch !== ' ' ? 1 : 0; }); }); draw(); color(); },
+        _t: { set: set, grid: function () { return g; } }
+      };
+    }, { weaveClues: weaveClues, weaveSolve: weaveSolve, weaveRuns: weaveRuns });
+
+    /* ---------------------------------------------------------------- */
+    /* alibi                                                             */
+    /*   who: [{ id, name, face (svg) }], when: [{ id, name }], where: [{ id, name, short }] */
+    /*   notes: [{ text, is: rule, by, if }]; given: { 'who@when': where }; answer: { 'who@when': where } */
+    /* A rule: [kind, …] (see alibiTest). Each note says as you go whether it holds, breaks or waits. */
+    /* It is done when every square is filled and every note holds.      */
+    /* ---------------------------------------------------------------- */
+    // rule kinds, over a grid { 'who@when': where }: 1 it holds, -1 it is broken, 0 not settled yet
+    //   at who when where | not who when where | with a b when | apart a b when | alone who when
+    //   empty where when | only who when where (there, and nobody else) | count where when n
+    //   never who where | once who where | stay who when when | moved who when when | meet a b | nomeet a b
+    //   before who where where | any [rule, …] | none [rule, …]
+    function alibiTest(spec, r, g) {
+      var W = spec.who.map(function (x) { return x.id || x; }), T = spec.when.map(function (x) { return x.id || x; }), k = r[0];
+      var v = function (a, t) { return g[a + '@' + t]; };
+      var tri = function (yes, no) { return yes ? 1 : no ? -1 : 0; };
+      if (k === 'at') return tri(v(r[1], r[2]) === r[3], v(r[1], r[2]) && v(r[1], r[2]) !== r[3]);
+      if (k === 'not') return -alibiTest(spec, ['at', r[1], r[2], r[3]], g);
+      if (k === 'with') return tri(v(r[1], r[3]) && v(r[1], r[3]) === v(r[2], r[3]), v(r[1], r[3]) && v(r[2], r[3]) && v(r[1], r[3]) !== v(r[2], r[3]));
+      if (k === 'apart') return -alibiTest(spec, ['with', r[1], r[2], r[3]], g);
+      if (k === 'alone') { var me = v(r[1], r[2]), rest = W.filter(function (a) { return a !== r[1]; }); return tri(me && rest.every(function (a) { return v(a, r[2]) && v(a, r[2]) !== me; }), me && rest.some(function (a) { return v(a, r[2]) === me; })); }
+      if (k === 'only') { var a1 = alibiTest(spec, ['at', r[1], r[2], r[3]], g), a2 = alibiTest(spec, ['alone', r[1], r[2]], g); return Math.min(a1, a2) < 0 ? -1 : Math.min(a1, a2); }
+      if (k === 'count' || k === 'empty') {
+        var n = k === 'empty' ? 0 : r[3], here = W.filter(function (a) { return v(a, r[2]) === r[1]; }).length, open = W.filter(function (a) { return !v(a, r[2]); }).length;
+        return tri(here === n && !open, here > n || here + open < n);
+      }
+      if (k === 'never') return tri(T.every(function (t) { return v(r[1], t) && v(r[1], t) !== r[2]; }), T.some(function (t) { return v(r[1], t) === r[2]; }));
+      if (k === 'once') return -alibiTest(spec, ['never', r[1], r[2]], g);
+      if (k === 'stay') return tri(v(r[1], r[2]) && v(r[1], r[2]) === v(r[1], r[3]), v(r[1], r[2]) && v(r[1], r[3]) && v(r[1], r[2]) !== v(r[1], r[3]));
+      if (k === 'moved') return -alibiTest(spec, ['stay', r[1], r[2], r[3]], g);
+      if (k === 'meet') return tri(T.some(function (t) { return alibiTest(spec, ['with', r[1], r[2], t], g) > 0; }), T.every(function (t) { return alibiTest(spec, ['with', r[1], r[2], t], g) < 0; }));
+      if (k === 'nomeet') return -alibiTest(spec, ['meet', r[1], r[2]], g);
+      if (k === 'before') { var full = T.every(function (t) { return v(r[1], t); }), i = T.map(function (t) { return v(r[1], t); }), a = i.indexOf(r[2]), b = i.lastIndexOf(r[3]); return tri(full && a >= 0 && b > a, full && !(a >= 0 && b > a)); }
+      if (k === 'any') { var xs = r[1].map(function (q) { return alibiTest(spec, q, g); }); return tri(xs.some(function (q) { return q > 0; }), xs.every(function (q) { return q < 0; })); }
+      if (k === 'none') return -alibiTest(spec, ['any', r[1]], g);
+      return 0;
+    }
+    // every full grid under which all the notes hold (stops at `most`); rules: other rules than the notes'
+    function alibiSolve(spec, most, rules) {
+      var W = spec.who.map(function (x) { return x.id || x; }), T = spec.when.map(function (x) { return x.id || x; }), P = spec.where.map(function (x) { return x.id || x; });
+      var R = rules || arr(spec.notes).filter(function (n) { return n.is; }).map(function (n) { return n.is; }), given = spec.given || {}, slots = [], out = [], g = {};
+      T.forEach(function (t) { W.forEach(function (a) { var k = a + '@' + t; if (given[k]) g[k] = given[k]; else slots.push(k); }); });
+      // the squares the notes speak of most come first
+      var weight = function (k) { var p = k.split('@'); return -R.reduce(function (s, r) { var j = JSON.stringify(r); return s + (j.indexOf('"' + p[0] + '"') >= 0 ? 1 : 0) + (j.indexOf('"' + p[1] + '"') >= 0 ? 1 : 0); }, 0); };
+      slots.sort(function (a, b) { return weight(a) - weight(b); });
+      (function rec(i) {
+        if (out.length >= (most || 2)) return;
+        if (i === slots.length) { if (R.every(function (r) { return alibiTest(spec, r, g) > 0; })) { var c = {}; for (var k in g) c[k] = g[k]; out.push(c); } return; }
+        P.forEach(function (p) { if (out.length >= (most || 2)) return; g[slots[i]] = p; if (R.every(function (r) { return alibiTest(spec, r, g) >= 0; })) rec(i + 1); delete g[slots[i]]; });
+      })(0);
+      return out;
+    }
+    Mini.add('alibi', function (ctx, spec) {
+      var W = spec.who, T = spec.when, P = spec.where, given = spec.given || {}, g = {}, sel = null, notes = arr(spec.notes);
+      var key = function (a, t) { return a.id + '@' + t.id; };
+      for (var gk in given) g[gk] = given[gk];
+      ctx.noCool = true;
+      var wrap = ctx.body.appendChild(h('div', 'kpm-alibi')); wrap.style.setProperty('--cols', T.length);
+      wrap.innerHTML = '<div class="kpm-al-grid"><span></span>' + T.map(function (t) { return '<span class="kpm-ml">' + esc(t.name) + '</span>'; }).join('') +
+        W.map(function (a) { return '<span class="kpm-al-who">' + (a.face ? '<i>' + a.face + '</i>' : '') + '<b>' + esc(a.name) + '</b></span>' + T.map(function (t) { return '<button type="button" class="kpm-al-x' + (given[key(a, t)] ? ' is-given' : '') + '" data-k="' + esc(key(a, t)) + '" aria-label="' + esc(a.name + ', ' + t.name) + '"></button>'; }).join(''); }).join('') + '</div>' +
+        '<div class="kpm-al-pick" role="group" aria-label="Places">' + P.map(function (p) { return '<button type="button" class="kpm-al-p" data-p="' + esc(p.id) + '">' + esc(p.name) + '</button>'; }).join('') + '</div>' +
+        '<ul class="kpm-al-notes">' + notes.map(function (n, i) { return '<li data-n="' + i + '"><i aria-hidden="true"></i><span>' + (n.by ? '<b>' + esc(n.by) + '</b> ' : '') + esc(n.text) + '</span></li>'; }).join('') + '</ul>';
+      var hue = {}; P.forEach(function (p, i) { hue[p.id] = i; });
+      var cells = Array.prototype.slice.call(wrap.querySelectorAll('.kpm-al-x')), pick = wrap.querySelector('.kpm-al-pick');
+      var nameOf = function (id) { var p = P.filter(function (q) { return q.id === id; })[0]; return p ? p.short || p.name : ''; };
+      function draw() {
+        cells.forEach(function (b) { var k = b.getAttribute('data-k'), v = g[k]; b.textContent = v ? nameOf(v) : ''; b.setAttribute('data-h', v ? hue[v] % 8 : ''); b.classList.toggle('is-sel', sel === k); b.classList.toggle('is-full', !!v); });
+        pick.classList.toggle('is-on', !!sel);
+        Array.prototype.forEach.call(pick.children, function (b) { b.setAttribute('data-h', hue[b.getAttribute('data-p')] % 8); b.classList.toggle('is-now', !!sel && g[sel] === b.getAttribute('data-p')); });
+        var bad = 0, open = 0;
+        Array.prototype.forEach.call(wrap.querySelectorAll('.kpm-al-notes li'), function (li, i) { var n = notes[i], r = n.is ? alibiTest(spec, n.is, g) : 0; if (n.is) { if (r < 0) bad++; else if (!r) open++; } li.className = r > 0 ? 'is-ok' : r < 0 ? 'is-no' : n.is ? '' : 'is-plain'; });
+        return { full: cells.every(function (b) { return g[b.getAttribute('data-k')]; }), bad: bad, open: open };
+      }
+      function put(k, p) {
+        if (given[k]) return;
+        if (g[k] === p || p == null) delete g[k]; else g[k] = p;
+        ctx.sfx(g[k] ? 'pin' : 'drop'); ctx.haptic(5);
+        if (g[k]) { var i = cells.map(function (b) { return b.getAttribute('data-k'); }).indexOf(k), n = null; for (var q = 1; q < cells.length; q++) { var kk = cells[(i + q) % cells.length].getAttribute('data-k'); if (!g[kk]) { n = kk; break; } } sel = n; }
+        var s = draw();
+        if (s.full && !s.bad) { ctx.locked = true; sel = null; draw(); ctx.later(function () { ctx.locked = false; ctx.win({ grid: g }, spec.winSfx || 'reveal'); }, still() ? 0 : 700); }
+        else ctx.status(s.bad ? num(s.bad) + (s.bad === 1 ? ' statement doesn’t' : ' statements don’t') + ' fit.' : '', s.bad ? 'warn' : '');
+      }
+      ctx.on(wrap, 'click', function (e) {
+        if (ctx.locked) return;
+        var x = e.target.closest('.kpm-al-x'), p = e.target.closest('.kpm-al-p');
+        if (x) { var k = x.getAttribute('data-k'); if (given[k]) { ctx.status('That much is certain.'); return; } sel = sel === k ? null : k; ctx.sfx('tick'); draw(); }
+        if (p) { if (!sel) { ctx.status('Tap a square first.'); return; } put(sel, p.getAttribute('data-p')); }
+      });
+      ctx.btn('Clear', function () { g = {}; for (var q in given) g[q] = given[q]; sel = null; draw(); ctx.status(''); ctx.sfx('click'); }, '', ctx.footL);
+      draw();
+      ctx.status(spec.startText || 'Tap a square, then a place.');
+      return {
+        reset: function () { g = {}; for (var q in given) g[q] = given[q]; sel = null; draw(); },
+        reveal: function () { var a = spec.answer || alibiSolve(spec, 1)[0] || {}; for (var q in a) g[q] = a[q]; sel = null; draw(); },
+        _t: { put: put, grid: function () { return g; } }
+      };
+    }, { alibiTest: alibiTest, alibiSolve: alibiSolve });
+  }
+
+  if (typeof module !== 'undefined' && module.exports) { var M0 = require('./keepers-mini.js'); install(M0); module.exports = M0; }
+  if (root) {
+    root.__KeepersGames = { install: install };
+    if (root.__KeepersMini) install(root.__KeepersMini); else (root.__KeepersMiniMore = root.__KeepersMiniMore || []).push(install);
+  }
+})(typeof window !== 'undefined' ? window : null);

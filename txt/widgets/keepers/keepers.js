@@ -5,6 +5,7 @@
  *   keepers-story.js   the story (SPOILERS)
  *   keepers-net.js     links, encryption and syncing the two players' events
  *   keepers-mini.js    the puzzles (mini-games); keepers-mini.css
+ *   keepers-games.js   more kinds of puzzle, added to keepers-mini.js; keepers-games.css
  *   keepers-audio.js   procedural music and sound effects
  *   keepers-art.js     the line drawings (people, things, icons)
  *   keepers-voice.js   the narrator and the characters' voices (Read Aloud's HD engine)
@@ -25,6 +26,7 @@
   var BASE = Cade.baseURL();
   Cade.loadCSS('keepers.css');
   Cade.loadCSS('keepers-mini.css');
+  Cade.loadCSS('keepers-games.css');
   Cade.loadCSS('keepers-tools.css');
   Cade.loadCSS('keepers-board.css');
 
@@ -40,7 +42,7 @@
   // ---------------------------------------------------------------- libraries
   var FILES = [
     ['keepers-engine.js', '__KeepersEngine'], ['keepers-net.js', '__KeepersNet'],
-    ['keepers-mini.js', '__KeepersMini'], ['keepers-audio.js', '__KeepersAudio'], ['keepers-art.js', '__KeepersArt'], ['keepers-bot.js', '__KeepersBot'], ['keepers-tools.js', '__KeepersTools'], ['keepers-board.js', '__KeepersBoard'],
+    ['keepers-mini.js', '__KeepersMini'], ['keepers-games.js', '__KeepersGames'], ['keepers-audio.js', '__KeepersAudio'], ['keepers-art.js', '__KeepersArt'], ['keepers-bot.js', '__KeepersBot'], ['keepers-tools.js', '__KeepersTools'], ['keepers-board.js', '__KeepersBoard'],
     ['keepers-keys.js', '__KeepersKeys'], ['keepers-voice.js', '__KeepersVoice'], ['keepers-pics.js', '__KeepersPics'], ['keepers-img.js', '__KeepersImg'],
     // the open world under every story: what things are made of, and how they behave
     ['keepers-catalog.js', '__KeepersCatalog'], ['keepers-world.js', '__KeepersWorld'],
