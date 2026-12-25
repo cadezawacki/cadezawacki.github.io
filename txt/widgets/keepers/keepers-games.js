@@ -13,6 +13,14 @@
  *   stars     lines from star to star
  *   weave     a pattern from the counts along its edges
  *   alibi     who was where, and when; every statement answers as you go
+ * and seven for brain teasers:
+ *   answer    a question with one answer: a number, a word, one of a few, or a place in a picture
+ *   matches   matchsticks to move, or take away
+ *   ferry     everyone over the water, and nobody left with the wrong company
+ *   blocks    slide them until one can get out
+ *   trace     every line once, without lifting the pen
+ *   weigh     the odd one out, on a balance that never helps more than it must
+ *   divide    a piece of land cut into equal pieces
  *
  * Every spec takes the common fields (title, prompt, doneText, seed). What each kind needs is over
  * its builder. The logic is pure and in Mini._pure, so a story's test can prove its puzzle has an
@@ -778,7 +786,9 @@
       };
     }, { pourMove: pourMove, pourDone: pourDone, pourSolve: pourSolve });
 
-    GAMES2(Mini, K, { arr: arr, r1: r1, has: has, still: still, num: num, at: at, svgIn: svgIn, keys: keys });
+    var U = { arr: arr, r1: r1, has: has, still: still, num: num, at: at, svgIn: svgIn, keys: keys };
+    GAMES2(Mini, K, U);
+    GAMES3(Mini, K, U);
   }
 
   // ------------------------------------------------------------------ the other half
@@ -1233,6 +1243,526 @@
         _t: { put: put, grid: function () { return g; } }
       };
     }, { alibiTest: alibiTest, alibiSolve: alibiSolve });
+  }
+
+  // ------------------------------------------------------------------ brain teasers
+  function GAMES3(Mini, K, U) {
+    var h = K.h, esc = K.esc, clamp = K.clamp, dragger = K.dragger, arr = U.arr, r1 = U.r1, still = U.still, num = U.num, at = U.at, svgIn = U.svgIn, keys = U.keys;
+    var soon = function (ctx, fn, ms) { ctx.locked = true; ctx.later(function () { ctx.locked = false; fn(); }, still() ? 0 : ms || 600); };
+
+    /* ---------------------------------------------------------------- */
+    /* answer: one question, one answer                                  */
+    /*   svg, w, h: a picture over it (none is fine); ask: the question in a few words */
+    /*   type: 'number'  answer: 14, unit: 'steps', max: 999 (how long a number can be), neg: true */
+    /*         'choice'  options: [{ id, label, svg (64 × 48) }], answer: 'b'   */
+    /*         'spot'    spots: [{ id, x, y, r, label }] on the picture, answer: 'id' */
+    /*         'word'    answer: 'candle' (or several that will do), letters: 'xyz' more letters to pick from */
+    /*   near: { '12': 'what to say to that wrong answer' }              */
+    /* ---------------------------------------------------------------- */
+    function answerRight(spec, a) {
+      var norm = function (x) { return String(x).toLowerCase().replace(/[^a-z0-9.-]/g, ''); };
+      return arr(spec.answer).some(function (r) { return spec.type === 'number' ? +r === +a && String(a) !== '' : norm(r) === norm(a); });
+    }
+    Mini.add('answer', function (ctx, spec) {
+      var type = spec.type || (spec.options ? 'choice' : spec.spots ? 'spot' : typeof spec.answer === 'number' ? 'number' : 'word');
+      var wrap = ctx.body.appendChild(h('div', 'kpm-ans is-' + type)), svg = null, val = type === 'number' || type === 'word' ? '' : null, tried = {};
+      var W = spec.w || 340, H = spec.h || 200, ctxIn = { body: wrap };
+      if (spec.svg || type === 'spot') svg = svgIn(ctxIn, 'kpm-ans-pic', W, H, (spec.svg || '') + (type === 'spot' ? spec.spots.map(function (s) { return '<circle class="kpm-ans-spot" data-s="' + esc(s.id) + '" cx="' + s.x + '" cy="' + s.y + '" r="' + (s.r || 18) + '" tabindex="0" role="button" aria-label="' + esc(s.label || s.id) + '"/>'; }).join('') : ''), spec.ask || spec.title);
+      if (spec.ask) wrap.appendChild(h('div', 'kpm-ans-q', spec.ask));
+      var out, pad, opts, check;
+      function show() {
+        if (type === 'number') { out.innerHTML = '<b>' + (val === '' ? '<i></i>' : esc(val.replace('-', '−'))) + '</b>' + (spec.unit ? '<span>' + esc(spec.unit) + '</span>' : ''); }
+        if (type === 'word') Array.prototype.forEach.call(out.children, function (c, i) { c.textContent = val.charAt(i); c.classList.toggle('is-next', i === val.length); });
+        if (type === 'choice') Array.prototype.forEach.call(opts.children, function (b) { var on = b.getAttribute('data-o') === val; b.setAttribute('aria-pressed', on); b.classList.toggle('is-tried', !!tried[b.getAttribute('data-o')]); });
+        if (type === 'spot') Array.prototype.forEach.call(svg.querySelectorAll('.kpm-ans-spot'), function (c) { c.classList.toggle('is-on', c.getAttribute('data-s') === val); });
+        if (type === 'word') Array.prototype.forEach.call(pad.children, function (b) { if (b.hasAttribute('data-i')) b.classList.toggle('is-used', used.indexOf(+b.getAttribute('data-i')) >= 0); });
+        check.disabled = type === 'word' ? val.length < len : val == null || val === '' || val === '-';
+      }
+      var used = [], len = 0;
+      if (type === 'number') {
+        out = wrap.appendChild(h('div', 'kpm-ans-out')); out.setAttribute('aria-live', 'polite');
+        pad = wrap.appendChild(h('div', 'kpm-ans-pad'));
+        ('1234567890'.split('').concat(spec.dot ? ['.'] : [], spec.neg ? ['−'] : [], ['⌫'])).forEach(function (k) { ctx.btn(k, function () { type_(k); }, 'kpm-ans-k', pad).setAttribute('aria-label', k === '⌫' ? 'Rub out' : k); });
+      }
+      function type_(k) {
+        var most = String(spec.max || 999).length + (spec.dot ? 2 : 0);
+        if (type === 'number') {
+          if (k === '⌫') val = val.slice(0, -1);
+          else if (k === '−') val = val.charAt(0) === '-' ? val.slice(1) : '-' + val;
+          else if (k === '.') { if (val.indexOf('.') < 0) val = (val || '0') + '.'; }
+          else if (val.replace(/\D/g, '').length < most) val = (val === '0' ? '' : val) + k;
+        } else {
+          if (k === '⌫') { val = val.slice(0, -1); used.pop(); }
+          else { var L = pad.querySelectorAll('[data-i]'), f = -1; Array.prototype.some.call(L, function (b) { var i = +b.getAttribute('data-i'); if (used.indexOf(i) < 0 && b.textContent.toLowerCase() === k.toLowerCase()) { f = i; return true; } return false; }); if (f < 0 || val.length >= len) return; used.push(f); val += k.toLowerCase(); }
+        }
+        ctx.sfx('tick'); ctx.status(''); show();
+      }
+      if (type === 'word') {
+        var w0 = String(arr(spec.answer)[0]).toLowerCase(); len = w0.length;
+        out = wrap.appendChild(h('div', 'kpm-ans-word')); for (var i = 0; i < len; i++) out.appendChild(h('span', ''));
+        pad = wrap.appendChild(h('div', 'kpm-ans-pad is-letters'));
+        var bank = w0.split('').concat(String(spec.letters || 'aeinorst').toLowerCase().split('')).slice(0, Math.max(len + 2, 14)), g = K.rng(K.seedFor({ kind: 'answer', seed: spec.seed != null ? spec.seed : w0 }, 'bank'));
+        K.shuffled(bank, g).forEach(function (c, i) { var b = ctx.btn(c.toUpperCase(), function () { if (used.indexOf(i) >= 0 || val.length >= len) return; used.push(i); val += c; ctx.sfx('tick'); ctx.status(''); show(); }, 'kpm-ans-k', pad); b.setAttribute('data-i', i); });
+        ctx.btn('⌫', function () { type_('⌫'); }, 'kpm-ans-k', pad).setAttribute('aria-label', 'Rub out');
+      }
+      if (type === 'choice') {
+        opts = wrap.appendChild(h('div', 'kpm-ans-opts' + (spec.options.some(function (o) { return o.svg; }) ? ' has-pics' : '')));
+        spec.options.forEach(function (o) {
+          var b = ctx.btn('<span class="kpm-ans-o">' + (o.svg ? '<svg viewBox="0 0 64 48" aria-hidden="true">' + o.svg + '</svg>' : '') + (o.label ? '<b>' + esc(o.label) + '</b>' : '') + '</span>', function () { val = o.id; ctx.sfx('tick'); ctx.status(''); show(); }, 'kpm-ans-b', opts);
+          b.setAttribute('data-o', o.id);
+        });
+      }
+      if (type === 'spot') {
+        var pickS = function (c) { val = c.getAttribute('data-s'); ctx.sfx('tick'); ctx.status(''); show(); };
+        ctx.on(svg, 'click', function (e) { if (ctx.locked) return; var q = at(svg, e), best = null, bd = 1e9; spec.spots.forEach(function (s) { var d = Math.hypot(s.x - q[0], s.y - q[1]); if (d < (s.r || 18) + 8 && d < bd) { bd = d; best = s.id; } }); if (best) pickS(svg.querySelector('[data-s="' + best + '"]')); });
+        keys(ctx, svg, '.kpm-ans-spot', pickS);
+      }
+      check = ctx.checkBtn('That’s my answer', function () {
+        if (val == null || val === '') return;
+        if (answerRight(spec, val)) { ctx.win({ answer: val }, spec.winSfx || 'solve'); return; }
+        tried[val] = 1; var near = spec.near && (spec.near[val] || spec.near[String(val).replace('-', '')]);
+        ctx.fail(near || 'That isn’t it.', type === 'choice' ? opts : out || (svg && svg.parentNode));
+        if (type === 'number' || type === 'word') { val = ''; used = []; } else val = null;
+        show();
+      });
+      // typed answers, wherever the focus is (a wrong try rests the button that had it)
+      ctx.on(document, 'keydown', function (e) {
+        if (ctx.locked || e.ctrlKey || e.metaKey || e.altKey || !ctx.root.offsetParent) return;
+        if (/^(input|textarea|select)$/i.test(e.target.tagName || '') || e.target.isContentEditable) return;
+        if (type === 'number' && /^[0-9.-]$/.test(e.key)) { type_(e.key === '-' ? '−' : e.key); e.preventDefault(); e.stopPropagation(); }
+        else if (type === 'word' && /^[a-z]$/i.test(e.key)) { type_(e.key); e.preventDefault(); e.stopPropagation(); }
+        else if ((type === 'number' || type === 'word') && e.key === 'Backspace') { type_('⌫'); e.preventDefault(); e.stopPropagation(); }
+        else if (e.key === 'Enter' && !check.disabled && !(e.target.closest && e.target.closest('button'))) { check.click(); e.preventDefault(); e.stopPropagation(); }
+      }, true);
+      show();
+      return {
+        reset: function () { val = type === 'number' || type === 'word' ? '' : null; used = []; tried = {}; show(); },
+        reveal: function () { val = String(arr(spec.answer)[0]); if (type === 'number' || type === 'word') used = []; show(); },
+        _t: { set: function (v) { val = v; show(); }, check: function () { check.click(); } }
+      };
+    }, { answerRight: answerRight });
+
+    /* ---------------------------------------------------------------- */
+    /* matches: matchsticks                                              */
+    /*   w, h; slots: [[x1, y1, x2, y2], …] every place a match may lie (the head at the second end) */
+    /*   on: [which have one at the start]; moves: how many to move; take: true to take away instead */
+    /*   goals: [[which have one at the end], …] any of these will do; svg: anything else in the picture */
+    /* ---------------------------------------------------------------- */
+    function matchesOff(spec, set) {   // → how many moves from the start to each goal (null: can't be done in that many)
+      var a = {}; arr(set || spec.on).forEach(function (i) { a[i] = 1; });
+      return spec.goals.map(function (g) {
+        var b = {}, out = 0, inn = 0; g.forEach(function (i) { b[i] = 1; if (!a[i]) inn++; }); Object.keys(a).forEach(function (i) { if (!b[i]) out++; });
+        return spec.take ? (inn ? null : out) : (inn === out ? out : null);
+      });
+    }
+    function matchesDone(spec, set) { return matchesOff(spec, set).indexOf(0) >= 0; }
+    Mini.add('matches', function (ctx, spec) {
+      var S = spec.slots, on = {}, back = [], held = null, sel = null; spec.on.forEach(function (i) { on[i] = 1; });
+      var W = spec.w || 340, H = spec.h || 200;
+      var stick = '<g class="kpm-mt-s"><rect x="-1" y="-2.6" width="100" height="5.2" rx="1.6"/><ellipse cx="99" cy="0" rx="4.4" ry="3.7"/></g>';
+      var svg = svgIn(ctx, 'kpm-mt', W, H, '<rect width="' + W + '" height="' + H + '" rx="10" class="kpm-mt-bg"/>' + (spec.svg || '') + '<g class="kpm-mt-slots">' + S.map(function (s, i) { return '<line data-s="' + i + '" x1="' + s[0] + '" y1="' + s[1] + '" x2="' + s[2] + '" y2="' + s[3] + '"/>'; }).join('') + '</g><g class="kpm-mt-all"></g>', spec.title || 'Matches');
+      var all = svg.querySelector('.kpm-mt-all'), left = function () { return spec.moves - back.length; };
+      function put(g, s) { var dx = s[2] - s[0], dy = s[3] - s[1], L = Math.sqrt(dx * dx + dy * dy); g.setAttribute('transform', 'translate(' + r1(s[0]) + ' ' + r1(s[1]) + ') rotate(' + r1(Math.atan2(dy, dx) * 180 / Math.PI) + ') scale(' + (L / 104).toFixed(3) + ' ' + Math.min(1, L / 60).toFixed(3) + ')'); }
+      function draw() {
+        all.innerHTML = Object.keys(on).map(function (i) { return '<g class="kpm-mt-m' + (sel === +i ? ' is-sel' : '') + '" data-m="' + i + '" tabindex="0" role="button" aria-label="Match ' + (+i + 1) + '">' + stick + '<rect class="kpm-hit" x="-6" y="-13" width="116" height="26"/></g>'; }).join('');
+        Array.prototype.forEach.call(all.children, function (g) { put(g, S[+g.getAttribute('data-m')]); });
+        svg.classList.toggle('is-moving', sel != null || held != null);
+        undo.disabled = again.disabled = !back.length;
+        ctx.status(left() ? (spec.take ? 'Take away ' : 'Move ') + (back.length ? num(left()).toLowerCase() + ' more.' : num(left()).toLowerCase() + '.') : '');
+      }
+      function free(q, most) { var b = null, bd = most || 40; S.forEach(function (s, i) { if (on[i]) return; var d = Math.hypot((s[0] + s[2]) / 2 - q[0], (s[1] + s[3]) / 2 - q[1]); if (d < bd) { bd = d; b = i; } }); return b; }
+      function move(a, b) {
+        if (!left()) { ctx.shake(svg); ctx.sfx('tick'); ctx.status('That’s all your moves. Undo one, or start over.', 'warn'); return; }
+        back.push([a, b]); delete on[a]; if (b != null) on[b] = 1; sel = null; ctx.sfx(b == null ? 'pickup' : 'drop'); ctx.haptic(6); draw();
+        if (!left()) { if (matchesDone(spec, Object.keys(on).map(Number))) soon(ctx, function () { ctx.win({ on: Object.keys(on).map(Number) }, spec.winSfx || 'solve'); }, 500); else { ctx.status('Not quite. Undo, or start over.', 'warn'); } }
+      }
+      dragger(ctx, svg, {
+        down: function (e) { var m = e.target.closest ? e.target.closest('.kpm-mt-m') : null; if (!m && sel == null) return false; held = m ? { i: +m.getAttribute('data-m'), g: m, p: at(svg, e) } : null; },
+        move: function (e, dx, dy, mv) {
+          if (!held || !mv || spec.take) return;
+          var q = at(svg, e), s = S[held.i], ox = q[0] - held.p[0], oy = q[1] - held.p[1], f = free([(s[0] + s[2]) / 2 + ox, (s[1] + s[3]) / 2 + oy]);
+          svg.classList.add('is-moving'); held.g.classList.add('is-drag'); held.to = f;
+          put(held.g, f != null ? S[f] : [s[0] + ox, s[1] + oy, s[2] + ox, s[3] + oy]);
+        },
+        up: function (e, dx, dy, mv, cancel) {
+          var x = held, q = at(svg, e); held = null;
+          if (cancel) { draw(); return; }
+          if (x && mv && !spec.take) { if (x.to != null) move(x.i, x.to); else draw(); return; }
+          if (x) { if (spec.take) { move(x.i, null); return; } sel = sel === x.i ? null : x.i; ctx.sfx('tick'); draw(); if (sel != null) ctx.status('Now tap where it goes.'); return; }
+          var f = free(q, 30); if (sel != null && f != null) move(sel, f); else { sel = null; draw(); }
+        }
+      });
+      keys(ctx, svg, '.kpm-mt-m', function (m) { var i = +m.getAttribute('data-m'); if (spec.take) move(i, null); else { sel = sel === i ? null : i; draw(); } });
+      var undo = ctx.btn('Undo', function () { var b = back.pop(); if (!b) return; if (b[1] != null) delete on[b[1]]; on[b[0]] = 1; sel = null; ctx.sfx('click'); draw(); }, '', ctx.footL);
+      var again = ctx.btn('Start over', function () { reset(); ctx.sfx('click'); }, '', ctx.footL);
+      function reset() { on = {}; spec.on.forEach(function (i) { on[i] = 1; }); back = []; sel = null; draw(); }
+      draw();
+      return { reset: reset, reveal: function () { on = {}; spec.goals[0].forEach(function (i) { on[i] = 1; }); back = []; sel = null; draw(); }, _t: { move: move, on: function () { return Object.keys(on).map(Number); } } };
+    }, { matchesOff: matchesOff, matchesDone: matchesDone });
+
+    /* ---------------------------------------------------------------- */
+    /* ferry: over the water                                             */
+    /*   who: [{ id, name, svg (40 × 40) }]; seats: 2 (the rower counts); rowers: ['id', …] (all of them) */
+    /*   never: [['wolf', 'goat', 'farmer', 'what happens']] the first two, left without the third */
+    /*   times: { id: minutes } (a boat goes at the slowest one’s pace), limit: 17, unit: 'minutes' */
+    /*   banks: ['the near bank', 'the far bank'], boat: 'Row' (the word on the button), water: color */
+    /* ---------------------------------------------------------------- */
+    function ferryBad(spec, side, id) {   // side: { id: 0 | 1 }, → the rule broken on a bank, or null
+      return arr(spec.never).filter(function (r) { var a = side[r[0]], b = side[r[1]]; return a === b && a !== 2 && !(r[2] && side[r[2]] === a); })[0] || null;
+    }
+    function ferrySolve(spec) {   // → { trips: [[ids], …], cost, ways: how many shortest answers }
+      var ids = spec.who.map(function (w) { return w.id; }), n = ids.length, rowers = spec.rowers || ids, full = (1 << n) - 1, best = {}, q = [[0, 0, 0, []]], found = null, ways = 0;
+      var key = function (m, b) { return m + ':' + b; }, cost = function (g) { return spec.times ? Math.max.apply(null, g.map(function (i) { return spec.times[ids[i]]; })) : 1; };
+      best[key(0, 0)] = 0;
+      while (q.length) {
+        q.sort(function (a, b) { return a[2] - b[2]; }); var c = q.shift();
+        if (found && c[2] > found.cost) break;
+        if (c[0] === full && c[1] === 1) { ways++; if (!found) found = { trips: c[3], cost: c[2] }; continue; }
+        if (c[2] > best[key(c[0], c[1])]) continue;
+        for (var g = 1; g <= full; g++) {
+          var L = [], good = true, i; for (i = 0; i < n; i++) if (g >> i & 1) { L.push(i); if ((c[0] >> i & 1) !== c[1]) good = false; }
+          if (!good || L.length > (spec.seats || 2) || !L.some(function (i) { return rowers.indexOf(ids[i]) >= 0; })) continue;
+          var m = c[0] ^ g, sd = {}; ids.forEach(function (id, i) { sd[id] = m >> i & 1; });
+          if (ferryBad(spec, sd)) continue;
+          var k = key(m, 1 - c[1]), cc = c[2] + cost(L);
+          if (best[k] == null || cc <= best[k]) { best[k] = cc; q.push([m, 1 - c[1], cc, c[3].concat([L.map(function (i) { return ids[i]; })])]); }
+        }
+      }
+      return found ? { trips: found.trips, cost: found.cost, ways: ways } : null;
+    }
+    Mini.add('ferry', function (ctx, spec) {
+      var ids = spec.who.map(function (w) { return w.id; }), byId = {}, side, boat, load, used, trips, rowers = spec.rowers || ids, seats = spec.seats || 2;
+      spec.who.forEach(function (w) { byId[w.id] = w; });
+      var wrap = ctx.body.appendChild(h('div', 'kpm-fy')); if (spec.water) wrap.style.setProperty('--water', spec.water);
+      wrap.innerHTML = '<div class="kpm-fy-bank" data-b="0"><div class="kpm-ml">' + esc(arr(spec.banks)[0] || 'This side') + '</div><div class="kpm-fy-row"></div></div><div class="kpm-fy-water"><div class="kpm-fy-boat"><div class="kpm-fy-row"></div></div></div><div class="kpm-fy-bank" data-b="1"><div class="kpm-ml">' + esc(arr(spec.banks)[1] || 'The far side') + '</div><div class="kpm-fy-row"></div></div>';
+      var rows = wrap.querySelectorAll('.kpm-fy-row'), bEl = wrap.querySelector('.kpm-fy-boat');
+      function face(id) { var w = byId[id]; return '<button type="button" class="kpm-fy-p" data-p="' + esc(id) + '" aria-label="' + esc(w.name) + (spec.times ? ', ' + spec.times[id] + ' ' + esc(spec.unit || 'minutes') : '') + '"><svg viewBox="0 0 40 40" aria-hidden="true">' + (w.svg || '<circle cx="20" cy="20" r="15" fill="' + (w.c || '#8fb0a4') + '"/><text x="20" y="25.5" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">' + esc(w.name.replace(/^(the|a|an)\s+/i, '').charAt(0).toUpperCase()) + '</text>') + '</svg><span>' + esc(w.name) + '</span>' + (spec.times ? '<em>' + spec.times[id] + '</em>' : '') + '</button>'; }
+      function draw() {
+        [0, 1].forEach(function (b) { rows[b ? 2 : 0].innerHTML = ids.filter(function (id) { return side[id] === b && load.indexOf(id) < 0; }).map(face).join('') || '<span class="kpm-empty"></span>'; });
+        rows[1].innerHTML = load.map(face).join('') + new Array(Math.max(0, seats - load.length) + 1).join('<i class="kpm-fy-seat"></i>');
+        bEl.classList.toggle('is-over', boat === 1);
+        go.disabled = !load.some(function (id) { return rowers.indexOf(id) >= 0; });
+        ctx.status(spec.times ? used + ' of ' + spec.limit + ' ' + (spec.unit || 'minutes') : trips ? num(trips) + (trips === 1 ? ' crossing' : ' crossings') : spec.startText || 'Tap who gets in.');
+      }
+      function tap(id) {
+        var i = load.indexOf(id);
+        if (i >= 0) load.splice(i, 1);
+        else if (side[id] !== boat) { ctx.status('The ' + (spec.boatName || 'boat') + ' is on the other side.', 'warn'); ctx.sfx('tick'); return; }
+        else if (load.length >= seats) { ctx.status('It holds ' + num(seats).toLowerCase() + '.', 'warn'); ctx.sfx('tick'); return; }
+        else load.push(id);
+        ctx.sfx('tick'); ctx.haptic(5); draw();
+      }
+      function cross() {
+        if (!load.some(function (id) { return rowers.indexOf(id) >= 0; })) return;
+        var was = JSON.stringify([side, boat, used, trips]), ld = load.slice();
+        load.forEach(function (id) { side[id] = 1 - boat; }); boat = 1 - boat; trips++; if (spec.times) used += Math.max.apply(null, load.map(function (id) { return spec.times[id]; }));
+        var bad = ferryBad(spec, side); load = bad ? ld : []; ctx.sfx('water'); ctx.haptic(8); draw();
+        if (bad) { ctx.locked = true; ctx.later(function () { ctx.locked = false; var w = JSON.parse(was); side = w[0]; boat = w[1]; used = w[2]; trips = w[3]; load = []; draw(); ctx.sfx('fail'); ctx.shake(wrap); ctx.status(bad[3] || 'Those two can’t be left together.', 'neg'); }, still() ? 0 : 650); return; }
+        if (ids.every(function (id) { return side[id] === 1; })) {
+          if (spec.limit && used > spec.limit) { soon(ctx, function () { ctx.fail('Everyone is over, but it took ' + used + ' ' + (spec.unit || 'minutes') + '.', wrap); reset(true); }, 500); return; }
+          soon(ctx, function () { ctx.win({ trips: trips, used: used }, spec.winSfx || 'solve'); }, 650);
+        }
+      }
+      ctx.on(wrap, 'click', function (e) { if (ctx.locked) return; var p = e.target.closest('.kpm-fy-p'); if (p) tap(p.getAttribute('data-p')); else if (e.target.closest('.kpm-fy-boat') && load.length) cross(); });
+      function reset(keep) { side = {}; ids.forEach(function (id) { side[id] = 0; }); boat = 0; load = []; used = 0; trips = 0; if (go) { var s = ctx.statusEl.textContent, c = ctx.statusEl.className; draw(); if (keep) { ctx.statusEl.textContent = s; ctx.statusEl.className = c; } } }
+      var go; reset();
+      ctx.btn('Start over', function () { reset(); ctx.sfx('click'); }, '', ctx.footL);
+      go = ctx.checkBtn(spec.boat || 'Row across', cross);
+      draw();
+      return { reset: reset, reveal: function () { ids.forEach(function (id) { side[id] = 1; }); boat = 1; load = []; draw(); }, _t: { tap: tap, cross: cross, side: function () { return side; } } };
+    }, { ferryBad: ferryBad, ferrySolve: ferrySolve });
+
+    /* ---------------------------------------------------------------- */
+    /* blocks: slide them out of the way                                 */
+    /*   w, h (squares); pieces: [{ id, x, y, w, h, c, label, svg, way: 'h' | 'v' | 'both' }]; walls: [[x, y], …] */
+    /*   or rows: ['..a.', 'CCa.', …]: one letter for each piece ('#' a wall); long ones slide along their length; */
+    /*      looks: { C: { c, label, svg, way } }                          */
+    /*   goal: { id, x, y }: where that one must get to; door: 'e' | 'w' | 'n' | 's' (where it leaves the box) */
+    /* ---------------------------------------------------------------- */
+    function blocksOf(spec) {
+      if (!spec.rows) return spec;
+      var by = {}, walls = [], o = {}, k; for (k in spec) o[k] = spec[k];
+      spec.rows.forEach(function (r, y) { r.split('').forEach(function (c, x) { if (c === '#') walls.push([x, y]); else if (c !== '.') { var p = by[c] = by[c] || { id: c, x: x, y: y, X: x, Y: y }; p.x = Math.min(p.x, x); p.y = Math.min(p.y, y); p.X = Math.max(p.X, x); p.Y = Math.max(p.Y, y); } }); });
+      o.w = spec.rows[0].length; o.h = spec.rows.length; o.walls = walls;
+      o.pieces = Object.keys(by).sort().map(function (id) { var p = by[id], w = p.X - p.x + 1, hh = p.Y - p.y + 1, q = { id: id, x: p.x, y: p.y, w: w, h: hh, way: w > 1 && hh === 1 ? 'h' : hh > 1 && w === 1 ? 'v' : 'both' }, l = (spec.looks || {})[id] || {}; for (var j in l) q[j] = l[j]; return q; });
+      return o;
+    }
+    function blocksGrid(spec, at_) {
+      var g = {}; arr(spec.walls).forEach(function (w) { g[w[0] + ',' + w[1]] = '#'; });
+      spec.pieces.forEach(function (p, i) { for (var a = 0; a < (p.w || 1); a++) for (var b = 0; b < (p.h || 1); b++) g[(at_[i][0] + a) + ',' + (at_[i][1] + b)] = i; });
+      return g;
+    }
+    function blocksFree(spec, at_, i, dx, dy) {   // may piece i take one step that way?
+      var p = spec.pieces[i], g = blocksGrid(spec, at_), way = p.way || 'both';
+      if ((dx && way === 'v') || (dy && way === 'h')) return false;
+      for (var a = 0; a < (p.w || 1); a++) for (var b = 0; b < (p.h || 1); b++) { var x = at_[i][0] + a + dx, y = at_[i][1] + b + dy, v = g[x + ',' + y]; if (x < 0 || y < 0 || x >= spec.w || y >= spec.h || (v != null && v !== i)) return false; }
+      return true;
+    }
+    function blocksSolve(spec, most) {   // → the fewest slides, or null: { n, path: [[piece, dx, dy], …] }
+      spec = blocksOf(spec);
+      var P0 = spec.pieces.map(function (p) { return [p.x, p.y]; }), gi = spec.pieces.map(function (p) { return p.id; }).indexOf(spec.goal.id);
+      var kind = spec.pieces.map(function (p) { return (p.w || 1) + 'x' + (p.h || 1) + (p.way || ''); }), key = function (A) { return A[gi] + '|' + A.map(function (a, i) { return i === gi ? '' : kind[i] + a; }).sort().join(';'); };
+      var q = [[P0, null, null]], seen = {}, i = 0; seen[key(P0)] = 1; most = most || 60000;
+      while (i < q.length && i < most) {
+        var c = q[i++], A = c[0];
+        if (A[gi][0] === spec.goal.x && A[gi][1] === spec.goal.y) { var path = []; for (var k = c; k[1]; k = k[2]) path.unshift(k[1]); return { n: path.length, path: path, seen: q.length }; }
+        for (var p = 0; p < A.length; p++) [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) {
+          var B = A, s = 0;
+          while (blocksFree(spec, B, p, d[0], d[1])) { s++; B = B.map(function (a, j) { return j === p ? [a[0] + d[0], a[1] + d[1]] : a; }); var kk = key(B); if (!seen[kk]) { seen[kk] = 1; q.push([B, [p, d[0] * s, d[1] * s], c]); } }
+        });
+      }
+      return null;
+    }
+    Mini.add('blocks', function (ctx, spec) {
+      spec = blocksOf(spec);
+      var A, back = [], n = 0, U_ = 48, W = spec.w * U_, H = spec.h * U_, gi = spec.pieces.map(function (p) { return p.id; }).indexOf(spec.goal.id), gp = spec.pieces[gi], sel = null;
+      var door = spec.door || (spec.goal.x + (gp.w || 1) >= spec.w ? 'e' : spec.goal.x <= 0 && (gp.way || '') !== 'v' ? 'w' : spec.goal.y <= 0 ? 'n' : 's'), pd = 12;
+      var dr = { e: [W, spec.goal.y * U_ + 3, pd, (gp.h || 1) * U_ - 6], w: [-pd, spec.goal.y * U_ + 3, pd, (gp.h || 1) * U_ - 6], n: [spec.goal.x * U_ + 3, -pd, (gp.w || 1) * U_ - 6, pd], s: [spec.goal.x * U_ + 3, H, (gp.w || 1) * U_ - 6, pd] }[door];
+      var arrow = { e: 'M-4 -4l4 4-4 4', w: 'M4 -4l-4 4 4 4', n: 'M-4 4l4-4 4 4', s: 'M-4 -4l4 4 4-4' }[door];
+      var svg = svgIn(ctx, 'kpm-bl', W + pd * 2, H + pd * 2, '<g transform="translate(' + pd + ' ' + pd + ')"><rect class="kpm-bl-box" x="-' + (pd - 2) + '" y="-' + (pd - 2) + '" width="' + (W + pd * 2 - 4) + '" height="' + (H + pd * 2 - 4) + '" rx="10"/><rect class="kpm-bl-in" width="' + W + '" height="' + H + '" rx="4"/><rect class="kpm-bl-door" x="' + dr[0] + '" y="' + dr[1] + '" width="' + dr[2] + '" height="' + dr[3] + '"/><path class="kpm-bl-arrow" transform="translate(' + (dr[0] + dr[2] / 2) + ' ' + (dr[1] + dr[3] / 2) + ')" d="' + arrow + '"/>' + arr(spec.walls).map(function (w) { return '<rect class="kpm-bl-wall" x="' + (w[0] * U_ + 1) + '" y="' + (w[1] * U_ + 1) + '" width="' + (U_ - 2) + '" height="' + (U_ - 2) + '" rx="3"/>'; }).join('') + '<g class="kpm-bl-all"></g></g>', spec.title || 'Blocks');
+      var all = svg.querySelector('.kpm-bl-all'), TONES = ['#c9a878', '#b6c4b4', '#a9bcc9', '#cbb2c4', '#d3bd8c', '#a7c2b8'];
+      spec.pieces.forEach(function (p, i) {
+        var w = (p.w || 1) * U_ - 4, hh = (p.h || 1) * U_ - 4, g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        g.setAttribute('class', 'kpm-bl-p' + (i === gi ? ' is-goal' : '')); g.setAttribute('data-i', i); g.setAttribute('tabindex', '0'); g.setAttribute('role', 'button'); g.setAttribute('aria-label', (p.label || 'Block ' + (i + 1)) + ', move it with the arrow keys');
+        g.innerHTML = '<rect x="2" y="2" width="' + w + '" height="' + hh + '" rx="7" style="fill:' + (p.c || (i === gi ? '#df8a5a' : TONES[i % 6])) + '"/>' + (p.svg ? '<g transform="translate(' + (2 + w / 2) + ' ' + (2 + hh / 2) + ')">' + p.svg + '</g>' : p.label ? '<text x="' + (2 + w / 2) + '" y="' + (6 + hh / 2) + '" text-anchor="middle">' + esc(p.label) + '</text>' : '');
+        all.appendChild(g);
+      });
+      function pos(i, x, y) { all.children[i].setAttribute('transform', 'translate(' + r1(x * U_) + ' ' + r1(y * U_) + ')'); }
+      function draw() { A.forEach(function (a, i) { pos(i, a[0], a[1]); }); undo.disabled = again.disabled = !back.length; ctx.status(n ? n + (n === 1 ? ' slide' : ' slides') : spec.startText || ''); }
+      function done() { if (A[gi][0] === spec.goal.x && A[gi][1] === spec.goal.y) { soon(ctx, function () { ctx.win({ slides: n }, spec.winSfx || 'solve'); }, 550); all.children[gi].classList.add('is-out'); all.children[gi].style.setProperty('--out', ({ e: '56px,0', w: '-56px,0', n: '0,-56px', s: '0,56px' })[door]); return true; } return false; }
+      function step(i, dx, dy) { if (!blocksFree(spec, A, i, dx, dy)) return false; A = A.map(function (a, j) { return j === i ? [a[0] + dx, a[1] + dy] : a; }); return true; }
+      var held = null;
+      dragger(ctx, svg, {
+        down: function (e) { var g = e.target.closest ? e.target.closest('.kpm-bl-p') : null; if (!g) return false; held = { i: +g.getAttribute('data-i'), q: at(svg, e), from: A, last: [0, 0] }; g.classList.add('is-held'); },
+        move: function (e) {
+          if (!held) return; var q = at(svg, e), i = held.i, a0 = held.from[i], tx = a0[0] + (q[0] - held.q[0]) / U_, ty = a0[1] + (q[1] - held.q[1]) / U_, k = 0;
+          // as far as it will go toward the finger, one square at a time
+          while (k++ < 24) { var dx = tx - A[i][0], dy = ty - A[i][1], ax = Math.abs(dx) > 0.5, ay = Math.abs(dy) > 0.5; if (!ax && !ay) break; if (Math.abs(dx) >= Math.abs(dy)) { if (ax && step(i, dx > 0 ? 1 : -1, 0)) continue; if (ay && step(i, 0, dy > 0 ? 1 : -1)) continue; } else { if (ay && step(i, 0, dy > 0 ? 1 : -1)) continue; if (ax && step(i, dx > 0 ? 1 : -1, 0)) continue; } break; }
+          var fx = clamp(tx - A[i][0], -0.5, 0.5), fy = clamp(ty - A[i][1], -0.5, 0.5);
+          if (!blocksFree(spec, A, i, fx > 0 ? 1 : -1, 0)) fx = 0; if (!blocksFree(spec, A, i, 0, fy > 0 ? 1 : -1)) fy = 0;
+          if (Math.abs(fx) >= Math.abs(fy)) fy = 0; else fx = 0;
+          pos(i, A[i][0] + fx, A[i][1] + fy);
+        },
+        up: function () { var x = held; held = null; if (!x) return; all.children[x.i].classList.remove('is-held'); if (String(A[x.i]) !== String(x.from[x.i])) { back.push(x.from); n++; ctx.sfx('slide'); ctx.haptic(6); } draw(); done(); }
+      });
+      ctx.on(svg, 'keydown', function (e) { var g = e.target.closest ? e.target.closest('.kpm-bl-p') : null, k = K.arrowKey(e); if (!g || !k || ctx.locked) return; e.preventDefault(); var was = A, i = +g.getAttribute('data-i'); if (step(i, k === 'left' ? -1 : k === 'right' ? 1 : 0, k === 'up' ? -1 : k === 'down' ? 1 : 0)) { back.push(was); n++; ctx.sfx('slide'); draw(); done(); } else ctx.sfx('tick'); });
+      function reset() { A = spec.pieces.map(function (p) { return [p.x, p.y]; }); back = []; n = 0; all.children[gi].classList.remove('is-out'); draw(); }
+      var undo = ctx.btn('Undo', function () { if (back.length) { A = back.pop(); n = Math.max(0, n - 1); ctx.sfx('click'); draw(); } }, '', ctx.footL), again = ctx.btn('Start over', function () { reset(); ctx.sfx('click'); }, '', ctx.footL);
+      reset();
+      return { reset: reset, reveal: function () { var s = blocksSolve(spec); if (s) s.path.forEach(function (m) { A[m[0]] = [A[m[0]][0] + m[1], A[m[0]][1] + m[2]]; }); draw(); all.children[gi].classList.add('is-out'); }, _t: { at: function () { return A; } } };
+    }, { blocksSolve: blocksSolve, blocksFree: blocksFree, blocksOf: blocksOf });
+
+    /* ---------------------------------------------------------------- */
+    /* trace: every line once, without lifting the pen                    */
+    /*   w, h; pts: [[x, y, label], …]; lines: [[a, b, bend], …] (bend: how far the line bows out); start: a point */
+    /*   svg: behind it; ends: true to have to finish where it began      */
+    /* ---------------------------------------------------------------- */
+    function traceSolve(spec) {   // → the points in order, or null
+      var n = spec.pts.length, E = spec.lines, deg = spec.pts.map(function (_, i) { return E.filter(function (e) { return e[0] === i || e[1] === i; }).length; });
+      var odd = deg.map(function (d, i) { return d % 2 ? i : -1; }).filter(function (i) { return i >= 0; });
+      if (odd.length > 2 || (spec.ends && odd.length)) return null;
+      var s = spec.start != null ? spec.start : odd.length ? odd[0] : E[0][0];
+      if (spec.start != null && odd.length && odd.indexOf(s) < 0) return null;
+      var left = E.map(function () { return true; }), st = [s], out = [];
+      while (st.length) { var v = st[st.length - 1], k = -1; for (var i = 0; i < E.length; i++) if (left[i] && (E[i][0] === v || E[i][1] === v)) { k = i; break; } if (k < 0) out.push(st.pop()); else { left[k] = false; st.push(E[k][0] === v ? E[k][1] : E[k][0]); } }
+      return out.length === E.length + 1 ? out.reverse() : null;
+    }
+    Mini.add('trace', function (ctx, spec) {
+      var D = spec.pts, E = spec.lines, W = spec.w || 340, H = spec.h || 240, path = [], used = [], down = false, last = null;
+      function bend(e, q) { var a = D[e[0]], b = q || D[e[1]], c = e[2] || 0, mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, dx = b[0] - a[0], dy = b[1] - a[1], L = Math.sqrt(dx * dx + dy * dy) || 1; return 'M' + a[0] + ' ' + a[1] + (c ? 'Q' + r1(mx - dy / L * c * 2) + ' ' + r1(my + dx / L * c * 2) + ' ' : 'L') + b[0] + ' ' + b[1]; }
+      var svg = svgIn(ctx, 'kpm-tr', W, H, (spec.svg || '<rect width="' + W + '" height="' + H + '" rx="10" class="kpm-mt-bg"/>') + E.map(function (e, i) { return '<path class="kpm-tr-l" data-l="' + i + '" d="' + bend(e) + '"/>'; }).join('') + E.map(function (e, i) { return '<path class="kpm-tr-i" data-i="' + i + '" d="' + bend(e) + '" pathLength="1"/>'; }).join('') + '<line class="kpm-tr-b"/>' + D.map(function (d, i) { return '<g class="kpm-tr-p" data-p="' + i + '" tabindex="0" role="button" aria-label="' + esc(d[2] || 'Point ' + (i + 1)) + '"><circle cx="' + d[0] + '" cy="' + d[1] + '" r="7"/><circle class="kpm-hit" cx="' + d[0] + '" cy="' + d[1] + '" r="20"/></g>'; }).join(''), spec.title || 'A figure');
+      var ink = svg.querySelectorAll('.kpm-tr-i'), dots = svg.querySelectorAll('.kpm-tr-p'), band = svg.querySelector('.kpm-tr-b');
+      function between(a, b) { var f = -1; E.forEach(function (e, i) { if (f < 0 && used.indexOf(i) < 0 && ((e[0] === a && e[1] === b) || (e[0] === b && e[1] === a))) f = i; }); return f; }
+      function draw() {
+        Array.prototype.forEach.call(ink, function (p, i) { p.classList.toggle('is-on', used.indexOf(i) >= 0); });
+        var me = path[path.length - 1]; Array.prototype.forEach.call(dots, function (g, i) { g.classList.toggle('is-me', i === me); g.classList.toggle('is-next', me != null && between(me, i) >= 0); });
+        undo.disabled = again.disabled = !path.length;
+        if (path.length && used.length < E.length && !D.some(function (_, i) { return between(me, i) >= 0; })) ctx.status('No way on from here. Undo, or start over.', 'warn');
+        else ctx.status(path.length ? (E.length - used.length ? num(E.length - used.length) + ' to go.' : '') : spec.startText || (spec.start != null ? 'Start at the ringed point.' : 'Start anywhere.'));
+      }
+      function visit(i) {
+        if (!path.length) { if (spec.start != null && i !== spec.start) { ctx.sfx('tick'); ctx.status('Start at the ringed point.', 'warn'); return false; } path = [i]; ctx.sfx('pin'); draw(); return true; }
+        var me = path[path.length - 1]; if (i === me) return false;
+        // back over the last line: takes it up again
+        if (path.length > 1 && path[path.length - 2] === i && between(me, i) < 0) { path.pop(); used.pop(); ctx.sfx('tick'); draw(); return true; }
+        var l = between(me, i); if (l < 0) return false;
+        used.push(l); path.push(i); ctx.sfx('string'); ctx.haptic(5); draw();
+        if (used.length === E.length) { if (spec.ends && i !== path[0]) { ctx.status('Every line, but it should end where it began.', 'warn'); return true; } soon(ctx, function () { ctx.win({ path: path }, spec.winSfx || 'solve'); }, 500); }
+        return true;
+      }
+      function near(q, most) { var b = null, bd = most || 20; D.forEach(function (d, i) { var x = Math.hypot(d[0] - q[0], d[1] - q[1]); if (x < bd) { bd = x; b = i; } }); return b; }
+      dragger(ctx, svg, {
+        down: function (e) { var i = near(at(svg, e), 26); if (i == null) return false; down = true; last = i; visit(i); svg.classList.add('is-drawing'); },
+        move: function (e, dx, dy, mv) { if (!down || !mv || !path.length) return; var q = at(svg, e), i = near(q, 18), me = D[path[path.length - 1]]; if (i != null && i !== last) { last = i; visit(i); me = D[path[path.length - 1]]; } band.setAttribute('x1', me[0]); band.setAttribute('y1', me[1]); band.setAttribute('x2', r1(q[0])); band.setAttribute('y2', r1(q[1])); },
+        up: function () { down = false; last = null; svg.classList.remove('is-drawing'); band.setAttribute('x2', band.getAttribute('x1') || 0); band.setAttribute('y2', band.getAttribute('y1') || 0); }
+      });
+      keys(ctx, svg, '.kpm-tr-p', function (g) { visit(+g.getAttribute('data-p')); });
+      var undo = ctx.btn('Undo', function () { path.pop(); used.pop(); if (!path.length) used = []; ctx.sfx('click'); draw(); }, '', ctx.footL), again = ctx.btn('Start over', function () { path = []; used = []; ctx.sfx('click'); draw(); }, '', ctx.footL);
+      if (spec.start != null) dots[spec.start].classList.add('is-start');
+      draw();
+      return { reset: function () { path = []; used = []; draw(); }, reveal: function () { used = E.map(function (_, i) { return i; }); path = []; draw(); }, _t: { visit: visit } };
+    }, { traceSolve: traceSolve });
+
+    /* ---------------------------------------------------------------- */
+    /* weigh: the odd one out, on a balance                              */
+    /*   n: how many; odd: 'heavy' | 'light' | 'either' (one is off, and you must say only which one) */
+    /*   tries: how many weighings; name: 'coin'; svg: one of them (24 × 24); real: a known good one is there to use */
+    /* ---------------------------------------------------------------- */
+    // what is still possible: [[which one, 1 heavy | -1 light], …]
+    function weighAll(spec) { var o = []; for (var i = 0; i < spec.n; i++) { if (spec.odd !== 'light') o.push([i, 1]); if (spec.odd === 'light' || spec.odd === 'either') o.push([i, -1]); } return o; }
+    function weighTry(cands, left, right) {   // the balance never helps more than it must: → { tip: -1 left down | 0 | 1 right down, cands }
+      var by = { '-1': [], 0: [], 1: [] };
+      cands.forEach(function (c) { var l = left.indexOf(c[0]) >= 0, r = right.indexOf(c[0]) >= 0; by[l ? -c[1] : r ? c[1] : 0].push(c); });
+      var who = function (L) { var s = {}; L.forEach(function (c) { s[c[0]] = 1; }); return Object.keys(s).length; };
+      var tip = [0, -1, 1].sort(function (a, b) { return (who(by[b]) - who(by[a])) || (by[b].length - by[a].length) || (Math.abs(a) - Math.abs(b)); })[0];
+      return { tip: tip, cands: by[tip] };
+    }
+    function weighMost(spec) { return Math.pow(3, spec.tries); }   // more than this many can’t be told apart in so many weighings
+    Mini.add('weigh', function (ctx, spec) {
+      var n = spec.n, name = spec.name || 'coin', cands, where, left, log, sel, tip;
+      var coin = spec.svg || '<circle cx="12" cy="12" r="10.4" fill="#d9b25a" stroke="#9c7a2e" stroke-width="1.6"/><circle cx="12" cy="12" r="7" fill="none" stroke="#9c7a2e" stroke-width=".9" opacity=".7"/>';
+      var wrap = ctx.body.appendChild(h('div', 'kpm-wg'));
+      wrap.innerHTML = '<div class="kpm-wg-bal"><i class="kpm-wg-post"></i><div class="kpm-wg-beam"><button type="button" class="kpm-wg-pan" data-w="L" aria-label="The left pan"></button><button type="button" class="kpm-wg-pan" data-w="R" aria-label="The right pan"></button></div></div><div class="kpm-wg-tray" data-w=""></div><ol class="kpm-wg-log"></ol>';
+      var beam = wrap.querySelector('.kpm-wg-beam'), pans = wrap.querySelectorAll('.kpm-wg-pan'), tray = wrap.querySelector('.kpm-wg-tray'), logEl = wrap.querySelector('.kpm-wg-log');
+      var disc = function (i) { return '<span class="kpm-wg-c' + (sel === i ? ' is-sel' : '') + '" data-c="' + i + '" tabindex="0" role="button" aria-label="' + esc(name) + ' ' + (i + 1) + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + coin + '</svg><b>' + (i + 1) + '</b></span>'; };
+      var on = function (w) { return where.map(function (x, i) { return x === w ? i : -1; }).filter(function (i) { return i >= 0; }); };
+      function draw() {
+        pans[0].innerHTML = on('L').map(disc).join(''); pans[1].innerHTML = on('R').map(disc).join(''); tray.innerHTML = on('').map(disc).join('') || '<span class="kpm-empty"></span>';
+        beam.style.setProperty('--tip', tip * 7 + 'deg'); wrap.classList.toggle('is-picking', !left);
+        logEl.innerHTML = log.map(function (l) { var t = function (a) { return a.map(function (i) { return i + 1; }).join(' '); }; return '<li><b>' + t(l[0]) + '</b><span>' + (l[2] === 0 ? 'balance' : l[2] < 0 ? 'outweigh' : 'are lighter than') + '</span><b>' + t(l[1]) + '</b></li>'; }).join('');
+        go.textContent = left ? 'Weigh' : 'It’s this one'; go.disabled = left ? !on('L').length && !on('R').length : sel == null;
+        ctx.status(left ? num(left) + (left === 1 ? ' weighing left.' : ' weighings left.') : 'Which one is it?');
+      }
+      function put(i, w) { if (where[i] === w) return; where[i] = w; sel = null; tip = 0; ctx.sfx(w ? 'drop' : 'pickup'); ctx.haptic(5); draw(); }
+      function weigh() {
+        if (!left) {
+          if (sel == null) return; var last = cands.map(function (c) { return c[0]; }), pick = sel;
+          if (last.every(function (i) { return i === pick; })) { ctx.win({ odd: pick }, spec.winSfx || 'solve'); return; }
+          var o = last.filter(function (i) { return i !== pick; })[0]; ctx.fail('It was number ' + (o + 1) + '. Your weighings couldn’t tell them apart.', wrap); var s = ctx.statusEl.textContent, c = ctx.statusEl.className; reset(); ctx.statusEl.textContent = s; ctx.statusEl.className = c; return;
+        }
+        var L = on('L'), R = on('R');
+        if (L.length !== R.length) { ctx.status('Put as many in one pan as in the other.', 'warn'); ctx.shake(beam); ctx.sfx('tick'); return; }
+        var r = weighTry(cands, L, R); cands = r.cands; left--; log.push([L, R, r.tip]); tip = r.tip; sel = null; ctx.sfx('balance'); ctx.haptic(12); draw();
+        ctx.locked = true; ctx.later(function () { ctx.locked = false; where = where.map(function () { return ''; }); tip = 0; draw(); }, still() ? 300 : 1300);
+      }
+      var held = null;
+      dragger(ctx, wrap, {
+        down: function (e) { var c = e.target.closest ? e.target.closest('.kpm-wg-c') : null, p = e.target.closest ? e.target.closest('[data-w]') : null; if (!c && !(p && sel != null)) return false; held = c ? { i: +c.getAttribute('data-c'), el: c } : { p: p }; },
+        move: function (e, dx, dy, mv) { if (held && held.el && mv && left) { held.el.classList.add('is-drag'); held.el.style.transform = 'translate(' + dx + 'px,' + dy + 'px)'; } },
+        up: function (e, dx, dy, mv, cancel) {
+          var x = held; held = null; if (!x || cancel) { draw(); return; }
+          if (x.p) { if (left) put(sel, x.p.getAttribute('data-w')); return; }
+          if (mv && left) { x.el.style.visibility = 'hidden'; var u = document.elementFromPoint(e.clientX, e.clientY), w = u && u.closest ? u.closest('.kpm-wg [data-w]') : null; if (w && where[x.i] !== w.getAttribute('data-w')) put(x.i, w.getAttribute('data-w')); else draw(); return; }
+          if (!left) { sel = sel === x.i ? null : x.i; ctx.sfx('tick'); draw(); return; }
+          // a tap sends it to the pan with fewer in it, and from a pan back to the table
+          put(x.i, where[x.i] ? '' : on('L').length <= on('R').length ? 'L' : 'R');
+        }
+      });
+      ctx.on(wrap, 'keydown', function (e) { var c = e.target.closest ? e.target.closest('.kpm-wg-c') : null; if (!c || ctx.locked) return; var i = +c.getAttribute('data-c'), k = K.arrowKey(e); if (!left && (e.key === 'Enter' || e.key === ' ')) { sel = i; draw(); e.preventDefault(); } else if (left && k) { put(i, k === 'left' ? 'L' : k === 'right' ? 'R' : ''); e.preventDefault(); } else if (left && (e.key === 'Enter' || e.key === ' ')) { put(i, where[i] ? '' : on('L').length <= on('R').length ? 'L' : 'R'); e.preventDefault(); } });
+      function reset() { cands = weighAll(spec); where = []; for (var i = 0; i < n; i++) where.push(''); left = spec.tries; log = []; sel = null; tip = 0; draw(); }
+      ctx.btn('Start over', function () { reset(); ctx.sfx('click'); }, '', ctx.footL);
+      var go = ctx.checkBtn('Weigh', weigh); reset();
+      return { reset: reset, reveal: function () { reset(); left = 0; draw(); ctx.status(''); }, _t: { put: put, weigh: weigh, cands: function () { return cands; }, pick: function (i) { sel = i; draw(); } } };
+    }, { weighAll: weighAll, weighTry: weighTry, weighMost: weighMost });
+
+    /* ---------------------------------------------------------------- */
+    /* divide: cut it into equal pieces                                  */
+    /*   rows: ['A..B', '.#..', …] ('#' no land, '.' plain, a letter: something standing there) */
+    /*   parts: 4; each: 'AB' (every piece holds one of each letter; 'AAB' two A’s); same: true (one shape, turned or flipped) */
+    /*   marks: { A: { svg (24 × 24), label } }; colors                  */
+    /* ---------------------------------------------------------------- */
+    function divCells(spec) { var o = []; spec.rows.forEach(function (r, y) { r.split('').forEach(function (c, x) { if (c !== '#') o.push([x, y, c]); }); }); return o; }
+    function divShape(cs) {   // one name for a shape, however it is turned or flipped
+      var best = null;
+      for (var t = 0; t < 8; t++) {
+        var L = cs.map(function (c) { var x = c[0], y = c[1], k; if (t & 4) x = -x; for (k = 0; k < (t & 3); k++) { var z = x; x = -y; y = z; } return [x, y]; });
+        var mx = Math.min.apply(null, L.map(function (c) { return c[0]; })), my = Math.min.apply(null, L.map(function (c) { return c[1]; }));
+        var s = L.map(function (c) { return (c[1] - my) * 32 + c[0] - mx; }).sort(function (a, b) { return a - b; }).join(); if (best == null || s < best) best = s;
+      }
+      return best;
+    }
+    function divWhole(cs) { var k = {}, seen = {}, q = [cs[0]], n = 0; cs.forEach(function (c) { k[c[0] + ',' + c[1]] = c; }); seen[cs[0][0] + ',' + cs[0][1]] = 1; while (q.length) { var c = q.pop(); n++; [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { var j = (c[0] + d[0]) + ',' + (c[1] + d[1]); if (k[j] && !seen[j]) { seen[j] = 1; q.push(k[j]); } }); } return n === cs.length; }
+    function divHolds(spec, cs) { var want = String(spec.each || '').split('').sort().join(''), got = cs.map(function (c) { return c[2]; }).filter(function (c) { return c !== '.'; }).sort().join(''); return !spec.each || want === got; }
+    // map: { 'x,y': part number } → '' when right, else what is wrong with it
+    function divCheck(spec, map) {
+      var P = {}, cells = divCells(spec), size = cells.length / spec.parts;
+      for (var i = 0; i < cells.length; i++) { var v = map[cells[i][0] + ',' + cells[i][1]]; if (v == null) return 'Some of it belongs to nobody yet.'; (P[v] = P[v] || []).push(cells[i]); }
+      var L = Object.keys(P).map(function (k) { return P[k]; });
+      if (L.length !== spec.parts) return 'There should be ' + num(spec.parts).toLowerCase() + ' pieces.';
+      if (L.some(function (c) { return c.length !== size; })) return 'The pieces aren’t the same size.';
+      if (L.some(function (c) { return !divWhole(c); })) return 'One piece is in two parts.';
+      if (spec.same !== false && L.some(function (c) { return divShape(c) !== divShape(L[0]); })) return 'The pieces aren’t the same shape.';
+      if (L.some(function (c) { return !divHolds(spec, c); })) return 'One piece doesn’t have what it should.';
+      return '';
+    }
+    function divSolve(spec, most) {   // → answers, each a map like divCheck’s
+      var cells = divCells(spec), size = cells.length / spec.parts, by = {}, out = [], steps = 0; most = most || 2; if (size % 1) return out;
+      cells.forEach(function (c) { by[c[0] + ',' + c[1]] = c; });
+      var need = {}; String(spec.each || '').split('').forEach(function (c) { need[c] = (need[c] || 0) + 1; });
+      function pieces(first, map) {   // every connected piece of the right size that holds `first`, from what is free
+        var got = [], seen = {};
+        (function grow(cur, edge, count) {
+          if (++steps > 4e6) return;
+          if (cur.length === size) { if (!spec.each || divHolds(spec, cur)) got.push(cur.slice()); return; }
+          for (var i = 0; i < edge.length; i++) {
+            var c = edge[i], k = c[0] + ',' + c[1], m = c[2]; if (seen[k]) continue;
+            if (spec.each && m !== '.' && (count[m] || 0) >= (need[m] || 0)) continue;
+            var cn = count; if (m !== '.') { cn = {}; for (var z in count) cn[z] = count[z]; cn[m] = (cn[m] || 0) + 1; }
+            var more = edge.slice(i + 1); [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { var j = (c[0] + d[0]) + ',' + (c[1] + d[1]); if (by[j] && map[j] == null && !seen[j] && !cur.some(function (q) { return q === by[j]; }) && more.indexOf(by[j]) < 0 && edge.indexOf(by[j]) < 0) more.push(by[j]); });
+            seen[k] = 1; cur.push(c); seen[k] = 1; grow(cur, more, cn); cur.pop();
+            // tried with this square; now without it
+          }
+          for (i = 0; i < edge.length; i++) delete seen[edge[i][0] + ',' + edge[i][1]];
+        })([], [first], {});
+        return got;
+      }
+      (function next(map, part, shape) {
+        if (out.length >= most || steps > 4e6) return;
+        var f = cells.filter(function (c) { return map[c[0] + ',' + c[1]] == null; })[0]; if (!f) { out.push(map); return; }
+        pieces(f, map).forEach(function (cs) { var s = spec.same === false ? '' : divShape(cs); if (shape != null && s !== shape) return; var m = {}; for (var k in map) m[k] = map[k]; cs.forEach(function (c) { m[c[0] + ',' + c[1]] = part; }); next(m, part + 1, s); });
+      })({}, 0, null);
+      return out;
+    }
+    var DIV_C = ['#e3a18f', '#93bfae', '#a9b7e0', '#e5c878', '#c6a6cf', '#a8c98c', '#d8b08a', '#9cc8d4'];
+    var DIV_M = { A: '<path d="M12 3l6 9h-3.4l4 6H5.4l4-6H6zM10.6 18h2.8v3.4h-2.8z" fill="#3f6b4a"/>', B: '<circle cx="12" cy="12" r="7" fill="#4a78a8"/><path d="M8 11q2-2 4 0t4 0M8 14.4q2-2 4 0t4 0" fill="none" stroke="#fff" stroke-width="1.4"/>', C: '<path d="M4 12l8-7 8 7v8H4z" fill="#8f4a3c"/><path d="M10 20v-5h4v5z" fill="#f3e6d0"/>', D: '<path d="M12 3.4l2.7 5.6 6.1.8-4.5 4.2 1.2 6.1L12 17.1l-5.5 3 1.2-6.1L3.2 9.8l6.1-.8z" fill="#b8860b"/>' };
+    Mini.add('divide', function (ctx, spec) {
+      var cells = divCells(spec), W = Math.max.apply(null, spec.rows.map(function (r) { return r.length; })), H = spec.rows.length, map = {}, cur = 0, back = [], cs = arr(spec.colors).length ? spec.colors : DIV_C, U_ = 40;
+      var svg = svgIn(ctx, 'kpm-dv', W * U_ + 6, H * U_ + 6, '<g transform="translate(3 3)">' + cells.map(function (c) { var m = c[2] !== '.' && (((spec.marks || {})[c[2]] || {}).svg || DIV_M[c[2]] || ''); return '<g class="kpm-dv-c" data-k="' + c[0] + ',' + c[1] + '" tabindex="0" role="button" aria-label="' + esc('Row ' + (c[1] + 1) + ', column ' + (c[0] + 1) + (m ? ', ' + (((spec.marks || {})[c[2]] || {}).label || c[2]) : '')) + '"><rect x="' + c[0] * U_ + '" y="' + c[1] * U_ + '" width="' + U_ + '" height="' + U_ + '"/>' + (m ? '<g transform="translate(' + (c[0] * U_ + 8) + ' ' + (c[1] * U_ + 8) + ')">' + m + '</g>' : '') + '</g>'; }).join('') + '<path class="kpm-dv-w"/></g>', spec.title || 'A piece of land');
+      var pal = ctx.body.appendChild(h('div', 'kpm-dv-pal')), wall = svg.querySelector('.kpm-dv-w'), size = cells.length / spec.parts;
+      for (var i = 0; i < spec.parts; i++) (function (i) { var b = ctx.btn('<i style="background:' + cs[i % cs.length] + '"></i><b></b>', function () { cur = i; ctx.sfx('tick'); draw(); }, 'kpm-dv-p', pal); b.setAttribute('aria-label', 'Piece ' + (i + 1)); })(i);
+      function draw() {
+        Array.prototype.forEach.call(svg.querySelectorAll('.kpm-dv-c'), function (g) { var v = map[g.getAttribute('data-k')]; g.firstChild.style.fill = v == null ? '' : cs[v % cs.length]; });
+        var d = ''; cells.forEach(function (c) { var k = c[0] + ',' + c[1], v = map[k]; [[1, 0], [0, 1], [-1, 0], [0, -1]].forEach(function (q, j) { var o = (c[0] + q[0]) + ',' + (c[1] + q[1]), there = cells.some(function (z) { return z[0] + ',' + z[1] === o; }); if (there && (map[o] === v || j > 1)) return; var x = c[0] * U_, y = c[1] * U_; d += j === 0 ? 'M' + (x + U_) + ' ' + y + 'v' + U_ : j === 1 ? 'M' + x + ' ' + (y + U_) + 'h' + U_ : j === 2 ? 'M' + x + ' ' + y + 'v' + U_ : 'M' + x + ' ' + y + 'h' + U_; }); });
+        wall.setAttribute('d', d);
+        Array.prototype.forEach.call(pal.children, function (b, i) { var n = 0; for (var k in map) if (map[k] === i) n++; b.classList.toggle('is-on', cur === i); b.setAttribute('aria-pressed', cur === i); b.lastChild.textContent = n + '/' + size; b.classList.toggle('is-full', n === size); });
+        undo.disabled = again.disabled = !back.length;
+      }
+      var last = '';
+      function check() {
+        if (cells.some(function (c) { return map[c[0] + ',' + c[1]] == null; })) { ctx.status(''); last = ''; return; }
+        var w = divCheck(spec, map), k = JSON.stringify(map); if (k === last) return; last = k;
+        if (!w) soon(ctx, function () { ctx.win({ map: map }, spec.winSfx || 'solve'); }, 450); else ctx.status(w, 'warn');
+      }
+      var held = null;
+      function paint(k) { if (!k || !held) return; if (held.off) { if (map[k] === held.v) { delete map[k]; draw(); } return; } if (map[k] === cur) return; map[k] = cur; ctx.sfx('tick'); ctx.haptic(3); draw(); }
+      var cellAt = function (e) { var q = at(svg, e), x = Math.floor((q[0] - 3) / U_), y = Math.floor((q[1] - 3) / U_), k = x + ',' + y; return cells.some(function (c) { return c[0] === x && c[1] === y; }) ? k : null; };
+      dragger(ctx, svg, {
+        down: function (e) { var k = cellAt(e); if (!k) return false; back.push(JSON.stringify(map)); held = { off: map[k] === cur, v: map[k], q: at(svg, e) }; paint(k); },
+        move: function (e) { if (!held) return; var q = at(svg, e), n = Math.max(1, Math.ceil(Math.hypot(q[0] - held.q[0], q[1] - held.q[1]) / 14)); for (var i = 1; i <= n; i++) { var x = Math.floor((held.q[0] + (q[0] - held.q[0]) * i / n - 3) / U_), y = Math.floor((held.q[1] + (q[1] - held.q[1]) * i / n - 3) / U_); if (cells.some(function (c) { return c[0] === x && c[1] === y; })) paint(x + ',' + y); } held.q = q; },
+        up: function () {
+          held = null; if (back[back.length - 1] === JSON.stringify(map)) back.pop();
+          // a full piece moves the brush on to one that isn't
+          var n = 0; for (var k in map) if (map[k] === cur) n++;
+          if (n >= size) for (var i = 1; i < spec.parts; i++) { var j = (cur + i) % spec.parts, m = 0; for (k in map) if (map[k] === j) m++; if (m < size) { cur = j; break; } }
+          draw(); check();
+        }
+      });
+      keys(ctx, svg, '.kpm-dv-c', function (g) { var k = g.getAttribute('data-k'); back.push(JSON.stringify(map)); if (map[k] === cur) delete map[k]; else map[k] = cur; ctx.sfx('tick'); draw(); check(); });
+      var undo = ctx.btn('Undo', function () { if (back.length) { map = JSON.parse(back.pop()); ctx.sfx('click'); draw(); check(); } }, '', ctx.footL), again = ctx.btn('Start over', function () { map = {}; back = []; cur = 0; ctx.sfx('click'); ctx.status(''); draw(); }, '', ctx.footL);
+      draw();
+      ctx.status(spec.startText || 'Pick a color and paint a piece.');
+      return { reset: function () { map = {}; back = []; cur = 0; draw(); }, reveal: function () { map = divSolve(spec, 1)[0] || {}; back = []; draw(); }, _t: { set: function (m) { map = m; draw(); check(); }, map: function () { return map; } } };
+    }, { divCheck: divCheck, divSolve: divSolve, divShape: divShape });
   }
 
   if (typeof module !== 'undefined' && module.exports) { var M0 = require('./keepers-mini.js'); install(M0); module.exports = M0; }

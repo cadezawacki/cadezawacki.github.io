@@ -31,6 +31,16 @@ var SAMPLES = {
   alibi: { kind: 'alibi', title: 'Who was where', who: [{ id: 'vane', name: 'Miss Vane' }, { id: 'hart', name: 'Dr. Hart' }, { id: 'cole', name: 'Cole' }], when: [{ id: 'nine', name: '9:00' }, { id: 'half', name: '9:30' }, { id: 'ten', name: '10:00' }], where: [{ id: 'bar', name: 'The bar', short: 'Bar' }, { id: 'hall', name: 'The hall', short: 'Hall' }, { id: 'roof', name: 'The roof', short: 'Roof' }],
     given: { 'cole@nine': 'bar' },
     notes: [{ by: 'Cole:', text: 'I never left the bar.', is: ['stay', 'cole', 'nine', 'ten'] }, { by: 'Cole:', text: 'At half past I was alone in it.', is: ['only', 'cole', 'half', 'bar'] }, { by: 'Dr. Hart:', text: 'I was in the hall until ten; then I went for a drink.', is: ['any', [['at', 'hart', 'nine', 'hall']]] }, { text: 'Dr. Hart was still in the hall at half past nine.', is: ['at', 'hart', 'half', 'hall'] }, { text: 'Dr. Hart had a drink with Cole at ten.', is: ['with', 'hart', 'cole', 'ten'] }, { text: 'Miss Vane was seen in the bar at nine.', is: ['at', 'vane', 'nine', 'bar'] }, { text: 'Miss Vane and the doctor never met.', is: ['nomeet', 'vane', 'hart'] }, { text: 'Nobody was on the roof at ten but one.', is: ['count', 'roof', 'ten', 1] }] }
+  ,
+  // brain teasers
+  answer: { kind: 'answer', title: 'The stairs', type: 'number', answer: 14, unit: 'steps', ask: 'How many steps in all?', near: { 12: 'You left out the landing.' }, svg: '<rect width="340" height="150" fill="#cbd8d3"/><path d="M20 140h40v-20h40v-20h40v-20h40V60h40V40h40V20h60v120z" fill="#8a6846"/>', w: 340, h: 150 },
+  matches: { kind: 'matches', title: 'Two squares', w: 340, h: 200, moves: 2, slots: [[70, 40, 130, 40], [140, 40, 200, 40], [70, 100, 130, 100], [140, 100, 200, 100], [70, 160, 130, 160], [140, 160, 200, 160], [65, 45, 65, 95], [135, 45, 135, 95], [205, 45, 205, 95], [65, 105, 65, 155], [135, 105, 135, 155], [205, 105, 205, 155], [210, 100, 270, 100], [210, 160, 270, 160], [275, 105, 275, 155]],
+    on: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], take: true, goals: [[0, 1, 4, 5, 6, 8, 9, 11, 7, 2], [0, 1, 4, 5, 6, 8, 9, 11, 7, 3], [0, 1, 4, 5, 6, 8, 9, 11, 10, 2], [0, 1, 4, 5, 6, 8, 9, 11, 10, 3]] },
+  ferry: { kind: 'ferry', title: 'Over the weir', who: [{ id: 'keeper', name: 'You' }, { id: 'fox', name: 'The fox', c: '#c9743f' }, { id: 'hen', name: 'The hen', c: '#b0485e' }, { id: 'corn', name: 'The corn', c: '#c8a04a' }], seats: 2, rowers: ['keeper'], never: [['fox', 'hen', 'keeper', 'The fox is left with the hen.'], ['hen', 'corn', 'keeper', 'The hen is left with the corn.']] },
+  blocks: { kind: 'blocks', title: 'The cart in the yard', rows: ['.gg.ce', '...hce', '.CChd.', '.a.hd.', '.a..bb', '..fff.'], looks: { C: { label: 'Cart' } }, goal: { id: 'C', x: 4, y: 2 } },
+  trace: { kind: 'trace', title: 'The open letter', w: 340, h: 230, pts: [[90, 200], [250, 200], [250, 90], [90, 90], [170, 30]], lines: [[0, 1], [1, 2], [2, 3], [3, 0], [0, 2], [1, 3], [3, 4], [4, 2]] },
+  weigh: { kind: 'weigh', title: 'One false coin', n: 9, odd: 'light', tries: 2, name: 'coin' },
+  divide: { kind: 'divide', title: 'Four heirs', rows: ['..CA.C', 'AC....', 'B..C.B', 'AB.A.B'], parts: 4, each: 'ABC', marks: { A: { label: 'an oak' }, B: { label: 'a well' }, C: { label: 'a cottage' } } }
 };
 module.exports = SAMPLES;
 if (require.main !== module) return;
@@ -40,9 +50,9 @@ function ok(c, m) { n++; if (!c) { bad++; console.log('FAIL ' + m); } else if (V
 function eq(a, b, m) { ok(JSON.stringify(a) === JSON.stringify(b), m + (JSON.stringify(a) === JSON.stringify(b) ? '' : ' — got ' + JSON.stringify(a) + ', wanted ' + JSON.stringify(b))); }
 
 // every kind is there, beside the first eighteen, and has a sample
-eq(M.kinds.length, 31, 'thirty-one kinds');
+eq(M.kinds.length, 38, 'thirty-eight kinds');
 Object.keys(SAMPLES).forEach(function (k) { ok(M.kinds.indexOf(k) >= 18, k + ' is one of the new kinds'); eq(SAMPLES[k].kind, k, k + '’s sample says so'); });
-eq(Object.keys(SAMPLES).length, 13, 'thirteen samples');
+eq(Object.keys(SAMPLES).length, 20, 'twenty samples');
 
 // ---------------------------------------------------------------- deduce
 var D = SAMPLES.deduce, da = P.deduceAnswer(D);
@@ -159,6 +169,75 @@ A.notes.forEach(function (x) { eq(P.alibiTest(A, x.is, as[0] || {}), 1, 'which b
 var two2 = { who: ['a', 'b'], when: ['x', 'y'], where: ['p', 'q'] }, g = { 'a@x': 'p', 'b@x': 'p', 'a@y': 'q' };
 eq([['with', 'a', 'b', 'x'], ['apart', 'a', 'b', 'x'], ['with', 'a', 'b', 'y'], ['moved', 'a', 'x', 'y'], ['stay', 'a', 'x', 'y'], ['alone', 'a', 'x'], ['alone', 'a', 'y'], ['once', 'a', 'q'], ['never', 'b', 'q'], ['meet', 'a', 'b'], ['nomeet', 'a', 'b'], ['empty', 'q', 'x'], ['empty', 'p', 'x'], ['count', 'p', 'x', 2], ['before', 'a', 'p', 'q'], ['before', 'a', 'q', 'p'], ['only', 'a', 'x', 'p'], ['any', [['at', 'a', 'x', 'q'], ['at', 'b', 'x', 'p']]], ['none', [['at', 'a', 'x', 'p']]]].map(function (r) { return P.alibiTest(two2, r, g); }),
   [1, -1, 0, 1, -1, -1, 0, 1, 0, 1, -1, 1, -1, 1, 1, -1, -1, 1, -1], 'every kind of statement: it holds, it breaks, or it waits');
+
+// ---- brain teasers
+var An = SAMPLES.answer;
+ok(P.answerRight(An, '14') && P.answerRight(An, 14) && !P.answerRight(An, '') && !P.answerRight(An, '41'), 'a number is right or wrong');
+ok(P.answerRight({ type: 'word', answer: ['candle', 'a candle'] }, 'Candle') && P.answerRight({ type: 'word', answer: ['candle', 'a candle'] }, 'A candle') && !P.answerRight({ type: 'word', answer: 'candle' }, 'candles'), 'a word is taken in any case, and in any of its forms');
+ok(P.answerRight({ type: 'choice', options: [], answer: 'b' }, 'b') && !P.answerRight({ type: 'choice', options: [], answer: 'b' }, 'a'), 'a choice is right or wrong');
+
+var Mt = SAMPLES.matches;
+eq(P.matchesOff(Mt), [2, 2, 2, 2], 'two matches away, whichever way you see it');
+ok(!P.matchesDone(Mt, Mt.on) && P.matchesDone(Mt, Mt.goals[2]), 'done only when it looks like one of the answers');
+eq(P.matchesOff({ take: true, on: [0, 1], goals: [[0, 2]] }), [null], 'taking away can’t put a match somewhere new');
+eq(P.matchesOff({ on: [0, 1, 2], goals: [[0, 1, 3], [0, 1]] }), [1, null], 'moving keeps as many matches as there were');
+ok(Mt.goals.every(function (g) { return g.every(function (i) { return i < Mt.slots.length; }); }), 'every answer lies where matches may lie');
+
+var Fy = SAMPLES.ferry, fs = P.ferrySolve(Fy);
+eq([fs.trips.length, fs.ways], [7, 2], 'fox, hen and corn: seven crossings, two ways');
+ok(P.ferryBad(Fy, { keeper: 1, fox: 0, hen: 0, corn: 1 }) && !P.ferryBad(Fy, { keeper: 0, fox: 0, hen: 0, corn: 1 }) && !P.ferryBad(Fy, { keeper: 1, fox: 0, hen: 1, corn: 0 }), 'the fox eats the hen only when nobody is looking');
+var four = { who: [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }], seats: 2, times: { a: 1, b: 2, c: 5, d: 10 }, limit: 17 };
+eq(P.ferrySolve(four).cost, 17, 'four and one lantern: seventeen minutes');
+eq(P.ferrySolve({ who: [{ id: 'a' }, { id: 'b' }, { id: 'c' }], seats: 2, rowers: ['a'], never: [['a', 'b'], ['b', 'c'], ['a', 'c']] }), null, 'some companies can never cross');
+
+var Bl = SAMPLES.blocks, bo = P.blocksOf(Bl), bz = P.blocksSolve(Bl);
+eq([bo.w, bo.h, bo.pieces.length], [6, 6, 9], 'a board drawn in letters');
+eq([bo.pieces[0].id, bo.pieces[0].way, bo.pieces[0].label, bo.pieces[1].way], ['C', 'h', 'Cart', 'v'], 'long pieces slide along their length');
+ok(bz && bz.n === 11, 'the cart gets out in eleven slides' + (bz ? ' (' + bz.n + ')' : ''));
+(function () {
+  var at = bo.pieces.map(function (p) { return [p.x, p.y]; });
+  bz.path.forEach(function (m) { var s = Math.max(Math.abs(m[1]), Math.abs(m[2])), dx = Math.sign(m[1]), dy = Math.sign(m[2]); for (var i = 0; i < s; i++) { ok(P.blocksFree(bo, at, m[0], dx, dy), 'every slide of the answer is free'); at[m[0]] = [at[m[0]][0] + dx, at[m[0]][1] + dy]; } });
+  eq(at[0], [Bl.goal.x, Bl.goal.y], 'and it ends at the gate');
+})();
+eq(P.blocksSolve({ w: 3, h: 3, pieces: [{ id: 'a', x: 0, y: 1, way: 'h' }, { id: 'b', x: 1, y: 0, h: 3, way: 'v' }], goal: { id: 'a', x: 2, y: 1 } }), null, 'a board nobody can leave is found out');
+
+var Tr = SAMPLES.trace, tp = P.traceSolve(Tr);
+ok(tp && tp.length === Tr.lines.length + 1, 'the letter can be drawn in one stroke');
+(function () { var used = {}; for (var i = 1; i < tp.length; i++) { var k = -1; Tr.lines.forEach(function (l, j) { if (!used[j] && k < 0 && ((l[0] === tp[i - 1] && l[1] === tp[i]) || (l[1] === tp[i - 1] && l[0] === tp[i]))) k = j; }); ok(k >= 0, 'the answer follows the lines'); used[k] = 1; } })();
+eq(P.traceSolve({ pts: [[0, 0], [1, 0], [1, 1], [0, 1]], lines: [[0, 1], [1, 2], [2, 3], [3, 0], [0, 2], [1, 3]] }), null, 'a square with both its corners crossed can’t');
+eq(P.traceSolve({ pts: Tr.pts, lines: Tr.lines, start: 4 }), null, 'nor can the letter, begun at its flap');
+
+var Wg = SAMPLES.weigh;
+eq(P.weighAll(Wg).length, 9, 'nine to choose from');
+eq(P.weighAll({ n: 12, odd: 'either' }).length, 24, 'twelve, heavy or light');
+// however it is played, the balance can be beaten in the tries given, and never sooner than it must be
+(function () {
+  function best(cands, n, tries) {   // can you be sure in this many?
+    var who = {}; cands.forEach(function (c) { who[c[0]] = 1; }); var ids = Object.keys(who).map(Number); if (ids.length <= 1) return true; if (!tries) return false;
+    var rest = []; for (var i = 0; i < n; i++) if (!who[i]) rest.push(i);
+    for (var k = 1; k <= Math.floor(n / 2) && k <= 4; k++) for (var a = 0; a <= k; a++) for (var b = 0; b <= k; b++) {
+      if (a + b > ids.length || (k - a) + (k - b) > rest.length) continue;
+      var L = ids.slice(0, a).concat(rest.slice(0, k - a)), R = ids.slice(a, a + b).concat(rest.slice(k - a, 2 * k - a - b)), ok1 = true, by = { '-1': [], 0: [], 1: [] };
+      cands.forEach(function (c) { var l = L.indexOf(c[0]) >= 0, r = R.indexOf(c[0]) >= 0; by[l ? -c[1] : r ? c[1] : 0].push(c); });
+      [-1, 0, 1].forEach(function (t) { if (ok1 && by[t].length && !best(by[t], n, tries - 1)) ok1 = false; });
+      if (ok1) return true;
+    }
+    return false;
+  }
+  ok(best(P.weighAll(Wg), 9, 2), 'nine coins and two weighings are enough'); ok(!best(P.weighAll({ n: 10, odd: 'light' }), 10, 2), 'ten would not be');
+  var t = P.weighTry(P.weighAll(Wg), [0, 1, 2], [3, 4, 5]); eq(t.cands.length, 3, 'three against three leaves three');
+  eq(P.weighTry(P.weighAll(Wg), [0], [1]).cands.length, 7, 'one against one leaves seven: no lucky first try');
+  eq(P.weighTry([[4, -1]], [4], [0]).tip, 1, 'a light coin goes up');
+})();
+
+var Dv = SAMPLES.divide, dz = P.divSolve(Dv, 2);
+eq(dz.length, 1, 'one way to share the land'); eq(P.divCheck(Dv, dz[0]), '', 'and it is accepted');
+ok(/belongs to nobody/.test(P.divCheck(Dv, {})), 'an empty map is not an answer');
+(function () { var m = {}; for (var k in dz[0]) m[k] = dz[0][k]; m['0,0'] = (m['0,0'] + 1) % 4; ok(/same size/.test(P.divCheck(Dv, m)), 'one square too many is noticed'); })();
+eq(P.divShape([[0, 0], [1, 0], [2, 0], [2, 1]]), P.divShape([[5, 5], [5, 6], [5, 7], [4, 7]]), 'a shape turned round is the same shape');
+eq(P.divShape([[0, 0], [1, 0], [2, 0], [2, 1]]), P.divShape([[0, 0], [1, 0], [2, 0], [0, 1]]), 'and so is its mirror image');
+ok(P.divShape([[0, 0], [1, 0], [2, 0], [2, 1]]) !== P.divShape([[0, 0], [1, 0], [2, 0], [1, 1]]), 'but not another shape');
+eq(P.divSolve({ rows: ['...', '...'], parts: 4 }, 2), [], 'six squares can’t be shared by four');
 
 console.log((bad ? bad + ' of ' : 'all ') + n + ' checks ' + (bad ? 'failed' : 'passed') + ' (keepers-games)');
 process.exit(bad ? 1 : 0);
