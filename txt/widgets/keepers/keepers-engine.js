@@ -170,6 +170,21 @@
   var VERB_LIST = [];
   Object.keys(VERB_SRC).forEach(function (v) { VERB_SRC[v].forEach(function (p) { VERB_LIST.push({ p: p, w: p.split(' '), v: v }); }); });
   VERB_LIST.sort(function (a, b) { return b.w.length - a.w.length || b.p.length - a.p.length; });
+  // Are these words, set apart in a story's text (*read the note*, *north*, *"hello*), something you could do
+  // as they stand? A word that is only stressed (*him*) is not, nor a verb that still wants its thing (*read*).
+  var ALONE = { look: 1, wait: 1, inventory: 1, help: 1, hint: 1, bye: 1, listen: 1, smell: 1, jump: 1, call: 1, sleep: 1, accuse: 1, ping: 1, map: 1, board: 1, journal: 1, play: 1, dig: 1, dance: 1, clap: 1, laugh: 1 };
+  var DANGLING = /(?:^| )(?:to|at|on|in|into|about|with|for|under|of|until|here|something|someone|somebody|somewhere)$/;
+  function isOrder(text) {
+    var t = String(text || '').toLowerCase().replace(/[\u2019]/g, "'").replace(/[.!?\u2026]+$/, '').trim();
+    if (/^["\u201c]\s*\S/.test(t)) return !/\u2026\s*$/.test(text);   // said to a partner, if it is all there
+    if (t === 'i') return text === 'i';
+    if (DIRW[t]) return true;
+    var ws = t.split(/\s+/), vl = VERB_LIST.filter(function (x) { return ws.length >= x.w.length && x.w.every(function (w, k) { return ws[k] === w; }); })[0];
+    if (!vl || vl.v === 'say' || ws[0] === 'do') return false;
+    var rest = ws.slice(vl.w.length).join(' ');
+    if (vl.v === 'go' && DIRW[rest]) return true;   // "go in" is one, "put it in" isn't
+    return rest ? vl.v !== 'inventory' && !DANGLING.test(rest) : !!ALONE[vl.v];
+  }
   // A verb of several words typed as one ("goto", "lookat", "pickup", "pick-up"), unless that is a verb itself.
   var JOINED = {};
   (function () {
@@ -1871,9 +1886,15 @@
     var npc = st.npcs[npcId];
     if (P.talking !== npcId) {
       if (npc.talk && npc.talk.if && !cond(ctx, npc.talk.if)) { runRules(ctx, npc.talk.no || (npc.name + ' isn’t able to talk right now.')); ctx.ok = false; return; }
+      var met = S.pf[ctx.me]['met:' + npcId];
       P.talking = npcId; S.flags['met:' + npcId] = 1; S.pf[ctx.me]['met:' + npcId] = 1;
       if (npc.suspect && st.clues['person:' + npcId]) addClue(ctx, 'person:' + npcId);
       msgTo(ctx, ctx.me, 'talk', npc.name, { npc: npcId });
+      // a question for a stranger: first they say who they are (and may walk off, or have the last word)
+      if (!met && npc.greet) {
+        runRules(ctx, npc.greet);
+        if (P.talking !== npcId || npcRoom(S, st, npcId) !== P.room || S.ended) return;
+      }
     }
     var tp = topic && npc.topics && npc.topics[topic];
     if (tp && tp.if && !cond(ctx, tp.if)) tp = null;
@@ -3038,7 +3059,7 @@
   }
 
   var api = {
-    Game: Game, order: order, lint: lint, DIRN: DIRN, DIRW: DIRW, words: words, OTHER: OTHER,
+    Game: Game, order: order, isOrder: isOrder, lint: lint, DIRN: DIRN, DIRW: DIRW, words: words, OTHER: OTHER,
     players: playersOf, isSolo: isSolo, verbs: VERB_SRC, free: FREE, docOf: docOf, here: here, unmark: unmark, MARK: MARK, LIST: LIST, sayMarks: sayMarks, SAY_MARK: SAY_MARK,
     _cond: condS, _npcRoom: npcRoom, _clock: clockOf
   };

@@ -729,6 +729,9 @@ html.kp-open, html.kp-open body { overflow: hidden; overscroll-behavior: none; }
 .kp-game:not(.is-wide) .kp-mate:not(.has-face) .kp-mate-dot { width: 8px; height: 8px; }
 .kp-game:not(.is-wide) .kp-mate.has-face { padding-left: 3px; }
 .kp-game:not(.is-wide) .kp-mate.has-face .kp-mate-dot { width: 24px; height: 24px; }
+/* upright phones: the helper's face is enough, and the chapter's name gets the room */
+.kp-game:not(.is-wide):not(.is-side) .kp-mate.has-face { padding: 0 3px; }
+.kp-game:not(.is-wide):not(.is-side) .kp-mate.has-face .kp-mate-txt { display: none; }
 .kp-game:not(.is-wide) .kp-fs-btn, .kp-game:not(.is-wide) .kp-ref-btn { display: none; }
 .kp-game:not(.is-wide) .kp-chipbar .kp-chips { padding-left: 12px; }
 .kp-game:not(.is-wide) .kp-cmd { padding-bottom: 8px; }

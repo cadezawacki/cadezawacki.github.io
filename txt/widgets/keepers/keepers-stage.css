@@ -159,6 +159,7 @@
 .kp-dk-goal > span { min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .kp-dk-goal > i { flex: 0 0 auto; padding: 1px 6px; border-radius: 999px; background: var(--kp-surface-3); color: var(--kp-muted); font-size: 11px; font-weight: 600; font-style: normal; font-variant-numeric: tabular-nums; }
 .kp-stage .kp-dk-hint { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 12px 0 9px; border: 1px solid var(--kp-caut-line); border-radius: 999px; background: var(--kp-caut-tint); color: var(--kp-caut-ink); font-size: 12px; font-weight: 600; cursor: pointer; }
+.kp-stage .kp-dk-hint.is-icon { width: 30px; justify-content: center; padding: 0; }
 .kp-stage .kp-dk-pic { flex: 0 0 auto; width: 40px; height: 40px; padding: 0; display: grid; place-items: center; border: 1px solid var(--kp-line); border-radius: 9px; background: var(--kp-surface); cursor: pointer; }
 .kp-dk-pic > svg, .kp-dk-pic > img { display: block; width: 34px; height: 34px; object-fit: contain; }
 .kp-dk-b { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 4px 10px; }
@@ -167,6 +168,8 @@
 .kp-dk-acts::-webkit-scrollbar, .kp-dk-ts::-webkit-scrollbar { display: none; }
 .kp-stage .kp-dk-a { flex: 0 0 auto; height: 30px; padding: 0 11px; border: 1px solid var(--kp-line-strong); border-radius: 7px; background: var(--kp-surface); color: var(--kp-text); font-size: 12.5px; font-weight: 500; white-space: nowrap; cursor: pointer; transition: background-color .14s ease-out, border-color .14s ease-out; }
 .kp-stage .kp-dk-a.is-main { background: var(--kp-accent-tint); border-color: var(--kp-accent-line); color: var(--kp-accent); font-weight: 600; }
+.kp-stage .kp-dk-a.is-watch { display: inline-flex; align-items: center; gap: 5px; padding-left: 9px; }
+.kp-stage .kp-dk-a.is-watch.is-on { background: var(--kp-accent-tint); border-color: var(--kp-accent-line); color: var(--kp-accent); font-weight: 600; cursor: default; }
 .kp-stage .kp-dk-a.is-more { border-color: transparent; background: transparent; color: var(--kp-muted); }
 .kp-stage .kp-dk-x { flex: 0 0 auto; width: 30px; height: 30px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 7px; background: transparent; color: var(--kp-muted); cursor: pointer; }
 .kp-dk-aim { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 4px 10px; }
@@ -189,6 +192,9 @@
   .kp-dk-acts, .kp-dk-ts { flex: 0 0 auto; }
   .kp-dock { min-height: 58px; }
   .kp-dock.is-talk .kp-dk-n { display: none; }
+  .kp-dock.is-talk { gap: 6px; padding-left: 9px; }
+  .kp-dock.is-talk .kp-dk-a { padding: 0 9px; }
+  .kp-dock.is-talk .kp-dk-mood.is-new { order: 9; }
   .kp-stage .kp-sv-way { max-width: 148px; }
 }
 /* the picture has the ways out and the rest: the compass stands down */
@@ -205,6 +211,16 @@
 .kp-w:active { background: var(--kp-accent-tint); }
 .kp-w:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--kp-surface), 0 0 0 4px var(--kp-accent-2); }
 @media (hover: hover) { .kp-w:hover { color: var(--kp-accent); text-decoration-color: currentColor; } }
+/* something to do, written out in the story: a tap does it */
+.kp-w.is-do { position: relative; display: inline-block; max-width: 100%; padding: 1px 6px 2px; line-height: 1.3; border: 1px solid var(--kp-accent-line); border-radius: 6px; background: var(--kp-accent-tint); color: var(--kp-accent); font-size: .92em; font-weight: 600; text-decoration: none; }
+.kp-w.is-do::after { content: ""; position: absolute; inset: -5px -2px; }
+.kp-w.is-do:active { transform: translateY(1px); }
+@media (hover: hover) { .kp-w.is-do:hover { border-color: currentColor; } }
+.kp-wn { white-space: nowrap; }
+.kp-wn > .kp-w { white-space: normal; }
+.kp-dk-goal .kp-w.is-do { display: inline; padding: 0; border: 0; background: none; font-size: inherit; text-decoration: underline; text-decoration-color: var(--kp-accent-line); }
+.kp-dk-goal em, .kp-goals em { font-style: normal; font-weight: 600; }
+.kp-game.is-told .kp-w.is-do { padding: 0; border: 0; background: none; color: inherit; font-size: inherit; pointer-events: none; }
 /* the ways out of a room, under its words: when no picture shows them */
 .kp-xits { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .kp .kp-xit { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 11px 0 8px; border: 1px solid var(--kp-line-strong); border-radius: 999px; background: var(--kp-surface); color: var(--kp-text); font-size: 12.5px; font-weight: 500; cursor: pointer; }

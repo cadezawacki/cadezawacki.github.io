@@ -47,8 +47,8 @@ test('a line that names the players is listed as “you” and “your partner�
   var a = linesOf('ambry'), p = linesOf('practice');
   assert.strictEqual(has(a, /green for you, red for your partner\./), 1);
   assert.strictEqual(has(a, /green for your partner, red for you\./), 1);
-  assert.strictEqual(has(p, /^Now go and find Sam\./), 1);            // played alone, the partner is Sam
-  assert.strictEqual(has(p, /^Now go and find your partner\./), 1);
+  assert.strictEqual(has(p, /Send Sam a signal now\.$/), 1);            // played alone, the partner is Sam
+  assert.strictEqual(has(p, /Send your partner a signal now\.$/), 1);
   assert.strictEqual(has(p, /^Your partner is here\./), 1);           // said to the second trainee: never Sam
   assert.strictEqual(has(p, /^Sam is here\./), 0);
   assert.strictEqual(has(p, /You’re Sam/), 0);                        // the practice partner's own side is nobody's to hear

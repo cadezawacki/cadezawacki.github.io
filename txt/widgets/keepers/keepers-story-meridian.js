@@ -27,8 +27,9 @@
     start: { A: 'lobby' },
     startItems: { A: ['watch'] },
     selfWatch: true,
+    goalNow: 'last',   // of several open goals, the last in the list is the one you are on
     watchText: 'You find something that needs dusting where you can see {npc}’s face and hands. Nobody looks at a night clerk. Now ask your questions.',
-    help: 'Type what you want to do, in plain words: *look*, *examine* something, *take*, *open*, *read*, *use* one thing *on* another, *go to* a room, *talk to* someone, *ask* someone *about* something, *show* or *give* a thing *to* someone, *watch* someone (then ask, to catch a lie). *Wait until nine*, or *wait until something happens*, lets the evening run on. Going somewhere or doing something takes five minutes; looking, reading and talking take none. *Hint* if you’re stuck. Your goals are in the Notes tab.'
+    help: 'Tap a thing, a person or a way out — or type what you want to do, in plain words: *look*, *examine* something, *take*, *open*, *read*, *use* one thing *on* another, *go to* a room, *talk to* someone, *ask* someone *about* something, *show* or *give* a thing *to* someone, *watch* someone (then ask, to catch a lie). *Wait until nine*, or *wait until something happens*, lets the evening run on. Going somewhere or doing something takes five minutes; looking, reading and talking take none. *Hint* if you’re stuck. Your goals are in the Notes tab.'
   };
 
   S.areas = { ground: 'Ground Floor', upper: 'Third Floor', tower: 'The Clock Tower' };

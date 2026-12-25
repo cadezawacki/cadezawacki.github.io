@@ -499,5 +499,9 @@ ok(words() === 'a,b' && en.g.theories().join() === 'th' && en.g.cond('A', 'theor
 ok(en.g.log.filter(function (m) { return m.k === 'puzzle' && m.theory; }).length === 1, 'once');
 ok(en.now() === '22:00', 'the clock can be moved on, never back: ' + en.now());
 
+// ---- what is set apart in a text (*read the note*): a whole command can be tapped, a part of one is there to be read
+['look', 'n', 'north', 'go in', 'i', 'read writ', 'take lamp', 'ask Dorcas about a room', 'use the key on the door', 'go to the kitchenette', 'talk to Mabel', 'watch Gus', '"hello', 'hint', 'accuse', 'signal', 'push dresser.', 'sleep'].forEach(function (c) { ok(E.isOrder(c) === true, '“' + c + '” is a whole command'); });
+['', 'I', 'take', 'examine', 'read', 'send', 'show', 'give', 'talk to', 'go to', 'ask', 'ask Dorcas about', 'use one thing on', 'show something', 'say hello', 'do nothing', 'the lamp', 'Copy the invite link', '"hello…'].forEach(function (c) { ok(E.isOrder(c) === false, '“' + c + '” is not one'); });
+
 console.log((failures ? 'FAILED ' + failures + ' of ' : 'keepers-engine: ok — ') + checks + ' checks');
 process.exit(failures ? 1 : 0);

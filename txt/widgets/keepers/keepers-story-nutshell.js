@@ -28,9 +28,10 @@
     start: { A: 'workshop' },
     startItems: { A: ['summons'] },
     selfWatch: true,
+    goalNow: 'last',   // of several open goals, the last in the list is the one you are on
     watchText: 'You find something to do with your notebook, and look at {npc} over the top of it: hands first, she always said, and faces if there’s time. Now ask your questions.',
     waitText: 'You wait. The house ticks and settles around you like something getting comfortable.',
-    help: 'Type what you want to do, in plain words: *look* (*l*), *examine* (*x*) something, *take*, *open*, *read*, *inventory* (*i*), directions (*north* or *n*, *up*, *down*…), *go to* a place you’ve been, *talk to* someone, *ask* someone *about* something, *show* a thing *to* someone, *use* one thing *on* another, *listen*, *watch* someone (then ask, to catch a lie), *wait*. *Hint* if you’re stuck. Your goals are in the Notes tab.'
+    help: 'Tap a thing, a person or a way out — or type what you want to do, in plain words: *look* (*l*), *examine* (*x*) something, *take*, *open*, *read*, *inventory* (*i*), directions (*north* or *n*, *up*, *down*…), *go to* a place you’ve been, *talk to* someone, *ask* someone *about* something, *show* a thing *to* someone, *use* one thing *on* another, *listen*, *watch* someone (then ask, to catch a lie), *wait*. *Hint* if you’re stuck. Your goals are in the Notes tab.'
   };
 
   S.areas = { up: 'Upstairs', down: 'Downstairs', out: 'Below and Outside' };

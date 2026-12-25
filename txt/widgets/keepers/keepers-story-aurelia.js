@@ -21,7 +21,7 @@
     recvText: '{item} drops out of the message tube in the nearest vestibule, still rattling — sent down the train by {me}.',
     watchText: 'You lean against the window frame where you can see {npc}’s hands and eyes, and say nothing at all.',
     waitText: 'You stand still and let the train’s long rhythm carry on around you for a moment.',
-    help: 'Type what you want to do: look, examine (x) something, take, go east or west along the train (e, w — and n, s, up, down, in, out where there are doors), talk to someone, ask about a topic, show something to someone, give something to your partner, use or put something somewhere, hold or turn things. Tap the chips for quick actions. If one of you asks the questions while the other WATCHES the same person, the watcher catches their tells. Some things need both of you at once — at opposite ends of the train, or side by side.'
+    help: 'Tap a thing, a person or a way out — or type what you want to do, in plain words: look, examine (x) something, take, go east or west along the train (e, w — and n, s, up, down, in, out where there are doors), talk to someone, ask about a topic, show something to someone, give something to your partner, use or put something somewhere, hold or turn things. If one of you asks the questions while the other WATCHES the same person, the watcher catches their tells. Some things need both of you at once — at opposite ends of the train, or side by side.'
   };
 
   // Map positions are on a loose grid (x right, y down). The train runs in a line
@@ -1376,7 +1376,7 @@
     { id: 'ch4', if: 'ch=3 box_opened clue:c7_empty clue:new_plate clue:ilse_copy', do: 'ch:4' },
     { id: 'gone', if: 'clue:count_dusk clue:saloon_on clue:count_now !clue:one_gone', do: 'clue:one_gone', all: 'Eleven at dusk. Twelve at Tallow, with the saloon. Eleven now. Everyone on this train will tell you nothing has changed — still eleven carriages. But a carriage came on at Tallow, so a carriage has gone since: the slip coach, behind the guard’s van, slipped at Marrow.' },
     { id: 'ch5', if: 'ch=4 solved:reply', do: 'ch:5 clr:at_fellgate set:at_gull set:ilse_back bothgo:dining' },
-    { id: 'finale', if: 'finale', all: 'They come down the train in their coats and overalls and tunics, and fill the dining car: Arvid and Anton smelling of coal, Moritz with his cap in his hands, Greta in her apron, Casimir by the urn, Linnea with her pencil, Ruth facing forward, Lotte with her paper gull, Hugo by the door. Viktor last, in his good gray coat. And Ilse, in her green beret, sitting very straight at table four.\n@viktor: Well, inspectors. You rang.\n(Each of you, make your accusation: type “accuse”. You don’t have to agree.)' }
+    { id: 'finale', if: 'finale', all: 'They come down the train in their coats and overalls and tunics, and fill the dining car: Arvid and Anton smelling of coal, Moritz with his cap in his hands, Greta in her apron, Casimir by the urn, Linnea with her pencil, Ruth facing forward, Lotte with her paper gull, Hugo by the door. Viktor last, in his good gray coat. And Ilse, in her green beret, sitting very straight at table four.\n@viktor: Well, inspectors. You rang.\n(Each of you, make your accusation: *accuse*, or use the button above the story. You don’t have to agree.)' }
   ];
 
   // ================================================================ JOURNAL GOALS
@@ -1420,7 +1420,7 @@
   S.hints = [
     // the end
     { id: 'choose', if: 'confessed !ended', tiers: ['There’s no wrong answer. Talk it over in the chat — nothing is signed on the Aurelia unless both inspectors sign the same.'] },
-    { id: 'accuse', if: 'finale !confessed', tiers: ['Type “accuse”. Each of you names who, how and why. You don’t have to agree.', 'Who changed the plates at Tallow, stood at the coal door in the tunnel, and sealed a nearly empty box on the 8th? And what did Ilse’s copy say?', 'Viktor. He switched the plates so her coach was slipped at Marrow — to hide what he’d taken from the pensions.'] },
+    { id: 'accuse', if: 'finale !confessed', tiers: ['Make your accusation: the button is above the story. (Or *accuse*.) Each of you names who, how and why. You don’t have to agree.', 'Who changed the plates at Tallow, stood at the coal door in the tunnel, and sealed a nearly empty box on the 8th? And what did Ilse’s copy say?', 'Viktor. He switched the plates so her coach was slipped at Marrow — to hide what he’d taken from the pensions.'] },
     { id: 'gong', if: FINALE_READY + ' !finale', tiers: ['You can tell the whole story now. Call the train together.', 'Both of you go to the dining car and ring the gong.'] },
     // chapter 5: dawn at Gull Halt
     { id: 'ilse', if: 'ch=5 !clue:ilse_story', tiers: ['A truck from Marrow Halt is waiting in the station road.', 'Go down to the platform at Gull Halt, south to the station road, and talk to the passenger.'] },
@@ -1460,7 +1460,7 @@
     { id: 'nightlock', if: 'ch=0 isB !solved:nightlock', tiers: ['The night lock is set to the engine’s number.', 'Your partner is on the footplate. Ask them to read you the number plate on the cab side.'] },
     { id: 'stowage2', if: 'ch=0 !solved:stowage', tiers: ['{them} can’t get through the baggage van until it’s stacked by stops — and the stops are in the timetable on the rear orders.', 'Read {them} the timetable from the rear orders: the stops, in order.'] },
     { id: 'nightlock2', if: 'ch=0 !solved:nightlock', tiers: ['{them} is stuck behind the night lock in the guard’s van. It’s set to the engine’s number.', 'Read {them} the number plate on the cab side of the engine.'] },
-    { id: 'board0', if: 'ch=0', tiers: ['Read your orders. Then climb aboard the train.', 'Type “in” to board. The train leaves when you are both aboard.'] }
+    { id: 'board0', if: 'ch=0', tiers: ['Read your orders. Then climb aboard the train.', 'Tap the way in, in the picture. (Or *go in*.) The train leaves when you are both aboard.'] }
   ];
 
   // ================================================================ THE ACCUSATION

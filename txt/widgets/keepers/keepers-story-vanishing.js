@@ -22,6 +22,7 @@
     start: { A: 'stalls', B: 'prompt' },
     startItems: { A: ['program', 'house_plan'], B: ['knife', 'hand_lamp', 'old_receipt'] },
     selfWatch: true,
+    goalNow: 'last',   // of several open goals, the last in the list is the one you are on
     sendText: 'You take {item} along to the cash railway, screw it into the brass carrier and pull the cord. It goes off through the wall with a sound like a swallowed sneeze.',
     recvText: 'A cough in the wall, a rattle and a thump: the cash railway. {item}, from {me}.',
     watchText: 'You stand where you can see {npc}’s hands. Everybody in this building performs for a living. The thing to watch is the hand that isn’t moving.',
@@ -106,7 +107,7 @@
       ],
       exits: {
         n: 'stalls', w: 'box_office', e: 'stalls_bar', u: { to: 'circle', label: 'the circle stairs' },
-        out: { to: 'foyer', if: 'never', hidden: true, fail: [{ if: 'ch=0', say: 'You are paid until eleven.' }, { if: 'ch>=4', say: 'Sergeant Brill has the doorway, and is using all of it.' }, { say: 'Locked, and Mr. Crisp has the key. “Nobody in or out of my house,” he said, “until the sergeant comes.”' }] }
+        out: { to: 'foyer', label: 'the street', if: 'never', fail: [{ if: 'ch=0', say: 'You are paid until eleven.' }, { if: 'ch>=4', say: 'Sergeant Brill has the doorway, and is using all of it.' }, { say: 'Locked, and Mr. Crisp has the key. “Nobody in or out of my house,” he said, “until the sergeant comes.”' }] }
       },
       noexit: 'The street doors are locked. Everything else opens off this floor: the stalls ahead, the box office left, the bar right, the stairs up.',
       listen: [{ if: 'ch=0', say: 'The band, muffled, through two doors.' }, { say: 'Rain on the street doors, and the weighing machine ticking like something with a slow heart.' }],
@@ -262,7 +263,7 @@
         { if: 'ch>=4', say: 'The stage door with the street door open and a constable standing in it getting wet, because Sergeant Brill has told him to and because there is no room in the cubbyhole with Bellows in it.' },
         { say: 'A brick passage, a glass door onto Pump Court with the rain going sideways past it, and a cubbyhole the size of a sentry box with Mr. Plum in it. A signing-in book lies open on the hatch, chained to a nail; a board of labeled keys hangs behind; a kettle sits on a kerosene stove; and on the parcel shelf, where the brass tube of the cash railway comes through the wall, a large tabby cat is asleep on the warm part.' }
       ],
-      exits: { e: { to: 'prompt', label: 'the stage-door passage' }, out: { to: 'stage_door', if: 'never', hidden: true, fail: [{ if: 'ch=0', say: 'You are paid until eleven.' }, { if: 'ch>=4', say: '@plum: Not till the sergeant’s done with you, duck.' }, { say: '@plum: Nobody out, duck. Not you, not me, not the cat. Mr. Crisp’s orders, and mine before they were his.' }] } },
+      exits: { e: { to: 'prompt', label: 'the stage-door passage' }, out: { to: 'stage_door', label: 'the street', if: 'never', fail: [{ if: 'ch=0', say: 'You are paid until eleven.' }, { if: 'ch>=4', say: '@plum: Not till the sergeant’s done with you, duck.' }, { say: '@plum: Nobody out, duck. Not you, not me, not the cat. Mr. Crisp’s orders, and mine before they were his.' }] } },
       noexit: 'East into the building. The street door Mr. Plum will not open, and he is seventy and immovable.',
       listen: 'Rain in Pump Court, a cat snoring, and a kettle thinking about it.',
       smell: 'Kerosene, wet brick, strong tea and cat.'

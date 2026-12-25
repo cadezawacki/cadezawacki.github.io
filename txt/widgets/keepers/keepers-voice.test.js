@@ -81,15 +81,14 @@ test('asides to the player, whole sentences in brackets, are not said', function
   assert.deepStrictEqual(V.split('(The ways out are listed at the end of a *look*.)'), []);
   // a few words in brackets inside a sentence are part of it
   assert.strictEqual(V.clean('Marge (your partner) waves. It says CAKE! (Mabel)'), 'Marge (your partner) waves. It says CAKE! (Mabel)');
-  // every such aside in every story goes, and nothing else does
+  // every such aside in every story, with a command in it for the hand and not the ear, goes
   var K = global.__KeepersStories, n = 0;
   (function walk(o) {
     if (typeof o === 'string') {
-      var m = o.match(/\((?:Type|type) [^()]*\)/g);
-      (m || []).forEach(function (a) { n++; assert.ok(V.clean(o).indexOf(a.replace(/\*/g, '').slice(1, 12)) < 0, a); });
+      (o.match(/(?:^|[.!?]”? |\n)\([^()]*\*[^()*]+\*[^()]*[.!?]\)/g) || []).forEach(function (a) { a = a.slice(a.indexOf('(')); n++; assert.ok(V.clean(o).indexOf(a.replace(/\*/g, '').slice(1, 14)) < 0, a); });
     } else if (o && typeof o === 'object') Object.keys(o).forEach(function (k) { walk(o[k]); });
   })(K);
-  assert.ok(n >= 6);
+  assert.ok(n >= 30, n + ' of them');
 });
 
 test('split gives sentences, never longer than the limit, and nothing empty', function () {

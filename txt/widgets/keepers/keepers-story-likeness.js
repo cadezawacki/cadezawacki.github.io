@@ -27,7 +27,7 @@
     selfWatch: true,
     watchText: 'You settle where you can see {npc}’s face and hands, and keep very still. You are good at keeping still. Now ask your questions.',
     waitText: 'You wait. Far up in the glass roof the iron ribs creak as the night cools them, and somewhere close, very close, something keeps time.',
-    help: 'Type what you want to do, in plain words: *look* (*l*), *examine* (*x*) something, *take*, *open*, *read*, *wear*, *inventory* (*i*), directions (*north* or *n*, *up*, *down*, *in*, *out*…), *go to* a place you’ve been, *talk to* someone, *ask* someone *about* something, *show* or *give* a thing *to* someone, *use* one thing *on* another, *listen*, *watch* someone (then ask, to catch a lie), *wait*. *Hint* if you’re stuck. Your goals are in the Notes tab.'
+    help: 'Tap a thing, a person or a way out — or type what you want to do, in plain words: *look* (*l*), *examine* (*x*) something, *take*, *open*, *read*, *wear*, *inventory* (*i*), directions (*north* or *n*, *up*, *down*, *in*, *out*…), *go to* a place you’ve been, *talk to* someone, *ask* someone *about* something, *show* or *give* a thing *to* someone, *use* one thing *on* another, *listen*, *watch* someone (then ask, to catch a lie), *wait*. *Hint* if you’re stuck. Your goals are in the Notes tab.'
   };
 
   S.areas = { front: 'Front of House', halls: 'The Halls', below: 'Below Stairs' };

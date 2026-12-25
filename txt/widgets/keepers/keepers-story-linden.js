@@ -23,7 +23,7 @@
     recvText: '{item} is waiting for you at a dead drop, under a chalk mark only a courier would notice — {me} left it.',
     watchText: 'You drift to where you can see {npc}’s face and hands, and say nothing. Couriers learn to watch the hands.',
     waitText: 'You stand still and let the snow settle on your shoulders for a moment. Velde goes on around you, quietly.',
-    help: 'Type what you want to do: look, examine (x) something, take, go north (or n, s, e, w, ne, up, down, in, out), talk to someone, ask about a topic, show something to someone, give something to your contact, send it (by dead drop), use or put something somewhere, hold or turn things. Tap the chips for quick actions. If one of you asks questions while the other WATCHES the same person, the watcher catches the tells. Some things need both of you — at the same time.'
+    help: 'Tap a thing, a person or a way out — or type what you want to do, in plain words: look, examine (x) something, take, go north (or n, s, e, w, ne, up, down, in, out), talk to someone, ask about a topic, show something to someone, give something to your contact, send it (by dead drop), use or put something somewhere, hold or turn things. If one of you asks questions while the other WATCHES the same person, the watcher catches the tells. Some things need both of you — at the same time.'
   };
 
   // Map positions are on a loose grid (x right = east, y down = south). The river runs north to south at x ≈ 12.
@@ -1237,7 +1237,7 @@
     },
     { id: 'ch4', if: 'ch=3 drop_done film_read', do: 'ch:4' },
     { id: 'ch5', if: 'ch=4 solved:answer', do: 'set:finale clue:person:teodor ch:5 bothgo:bridge_gate' },
-    { id: 'finale', if: 'finale', all: '(Each of you: type “accuse” and name who, how and why. You don’t have to agree.)' }
+    { id: 'finale', if: 'finale', all: '(Each of you, name who, how and why: *accuse*, or use the button above the story. You don’t have to agree.)' }
   ]);
 
   // ================================================================ JOURNAL GOALS
@@ -1283,7 +1283,7 @@
   // ================================================================ HINTS (first match wins)
   S.hints = [
     { id: 'choose', if: 'confessed !ended', tiers: ['There’s no wrong answer. Talk it over in the chat — nothing is settled at the gate unless you both choose the same.', 'Konrad will abide by whatever the two of you sign for: the law, the gate, or silence with the lamps dark for good.', 'Both of you, choose the same option — any of the three. Each ending is true to the story.'] },
-    { id: 'accuse', if: 'finale !confessed', tiers: ['Type “accuse”. Each of you names who, how and why. You don’t have to agree.', 'Who answered LINDEN’s lamps — HERE ALWAYS, T — and who stood in the salon doorway in a fur collar and lily of the valley? Who was to be married in the middle of the bridge?', 'Dorota. Lamps in the hotel windows. An old love.'] },
+    { id: 'accuse', if: 'finale !confessed', tiers: ['Make your accusation: the button is above the story. (Or *accuse*.) Each of you names who, how and why. You don’t have to agree.', 'Who answered LINDEN’s lamps — HERE ALWAYS, T — and who stood in the salon doorway in a fur collar and lily of the valley? Who was to be married in the middle of the bridge?', 'Dorota. Lamps in the hotel windows. An old love.'] },
     { id: 'answer', if: 'held:flash_note !solved:answer', tiers: ['Read your scribbled flashes again: examine them.', 'It’s telegraph code, and the key is shown beside it.', 'It reads HERE ALWAYS T.'] },
     { id: 'signal', if: 'solved:lamps !clue:answer', tiers: ['The call sign is lit. Now someone has to watch the far bank answer — from somewhere you can see both banks at once.', 'One of you holds the switch panel steady in the salon; the other crosses the ice to the boathouse on Mill Island and looks through the telescope.', 'In the salon: hold switches. In the boathouse: look through telescope.'] },
     { id: 'lamps', if: 'salon_open !solved:lamps', tiers: ['Examine the switches in the Winter Salon.', 'The lamp table from the film says how letters are lit — and that the far bank reads them left to right. You’re on the inside.', 'Light only lamps 3 and 4, counting from your left as you face the glass.'] },

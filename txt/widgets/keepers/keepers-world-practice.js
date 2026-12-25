@@ -467,7 +467,7 @@
         by: { mabel: '@mabel: Aunt Peg writes to the office twice a year, in purple ink, always with a goat on it. I’ve never met the woman and I’d know her handwriting anywhere.' } }
     },
     // capitalized, but not names: the buttons Mabel points out
-    notNames: 'Enter, Chat, Call, Copy',
+    notNames: 'Enter, Chat, Call, Copy, Bag',
     eggs: [
       { say: ['good boy', 'whos a good boy', 'who is a good boy', 'good dog'], text: 'Somewhere in the building a tail thumps on a floor, twice, in complete agreement.' },
       { say: ['walkies', 'walk time'], text: 'Every floorboard in the building goes quiet. Then, from somewhere below, the click of claws coming at a run; and then, slower, the click of claws going back, as somebody remembers the rain.' },

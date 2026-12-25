@@ -25,9 +25,10 @@
     blurb: 'Four thousand people are asleep between the stars, and one is awake to look after them. This morning it’s your turn. The old caretaker should be sitting by your cradle with a blanket and a flask of soup; instead there is an empty chair, and a ship’s mind that has never told a lie and has just lost forty-one minutes. Then you weigh the ship’s air, and two people are breathing.',
     start: { A: 'wake', B: 'wake' },
     selfWatch: true,
+    goalNow: 'last',   // of several open goals, the last in the list is the one you are on
     watchText: 'You find something to do with your hands and keep your eyes on {npc}’s face. Now ask.',
     waitText: 'You wait. The ship ticks and settles round you, the way a house does when it thinks everybody has gone to bed.',
-    help: 'Tap a thing, a person or a way out, or type what you want to do in plain words: *look*, *examine* something, *take*, *use* one thing *on* another, *go to* a place, *talk to* someone, *ask* someone *about* something, *show* or *give* a thing *to* someone, *watch* someone (then ask, to catch a lie). Juniper can be talked to in any room. *Hint* if you’re stuck. Your goals are in the Notes tab.'
+    help: 'Tap a thing, a person or a way out — or type what you want to do, in plain words: *look*, *examine* something, *take*, *use* one thing *on* another, *go to* a place, *talk to* someone, *ask* someone *about* something, *show* or *give* a thing *to* someone, *watch* someone (then ask, to catch a lie). Juniper can be talked to in any room. *Hint* if you’re stuck. Your goals are in the Notes tab.'
   };
 
   S.areas = { fore: 'Forward', mid: 'Amidships', up: 'The Old School', low: 'Below' };

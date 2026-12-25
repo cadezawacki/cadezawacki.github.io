@@ -3,7 +3,7 @@
  *   var stage = window.__KeepersStage.mount(host, env);
  *   stage.render();            after any change: draws what is different
  *   stage.focus(id);           a thing in the bar under the picture, with what can be done with it
- *   stage.aim(verb, id);       'use' | 'combine' (a thing on something), 'on' (something on this), 'show' | 'give' (to a person)
+ *   stage.aim(verb, id);       'use' | 'combine' (a thing on something), 'on' (something on this), 'show' | 'give' (to a person, or to '@mate')
  *   stage.did(ev);             a command went out: the bar lets go of a thing the command is not about
  *   stage.shown();             the picture is in sight (the compass and the log's own picture stand down)
  *   stage.destroy();
@@ -358,20 +358,22 @@
         dock._acts = acts;
       } else if (v.talking && S.npcs[v.talking]) {
         mode = 'talk';
-        var n = v.talking, lk = env.look(n);
+        var n = v.talking, lk = env.look(n), wt = env.watch ? env.watch(n) : 0;   // 1: could be watched as they answer, 2: is
         html = '<div class="kp-dk-b"><b class="kp-dk-n">' + esc(S.npcs[n].name) + '</b><div class="kp-dk-acts">' + (lk || '') +
-          (bag.length ? '<button type="button" class="kp-dk-a" data-dk="show">Show something…</button><button type="button" class="kp-dk-a" data-dk="give">Give…</button>' : '') +
-          '<button type="button" class="kp-dk-a" data-dk="bye">Goodbye</button></div></div>';
+          (wt ? '<button type="button" class="kp-dk-a is-watch' + (wt > 1 ? ' is-on' : '') + '" data-dk="watch" aria-pressed="' + (wt > 1) + '" title="' + (wt > 1 ? 'You are watching their face and hands' : 'Watch their face and hands as they answer') + '">' + env.icon('eye', 14) + (wt > 1 ? 'Watching' : 'Watch') + '</button>' : '') +
+          (bag.length ? '<button type="button" class="kp-dk-a" data-dk="show">Show…</button><button type="button" class="kp-dk-a" data-dk="give">Give…</button>' : '') +
+          '<button type="button" class="kp-dk-a" data-dk="bye">Goodbye</button></div></div>' +
+          '<button type="button" class="kp-dk-hint is-icon" data-dk="hint" aria-label="Hint" title="Hint">' + env.icon('hint', 15) + '</button>';
       } else {
-        var open = v.goals.filter(function (g) { return !g.done; }), g = open[open.length - 1], ot = !g && env.other ? env.other() : null;
+        var open = v.goals.filter(function (g) { return !g.done; }), g = env.goalNow(open), ot = !g && env.other ? env.other() : null;
         // nothing left for this one of the two to do: what the other is after, and a tap makes you them
-        html = ot ? '<button type="button" class="kp-dk-goal is-mate" data-dk="mate">' + env.mateFace(24) + '<span><b>' + esc(ot.name) + '</b> ' + env.rich(ot.text) + '</span></button><button type="button" class="kp-dk-hint" data-dk="hint">' + env.icon('hint', 15) + '<span>Hint</span></button>' : '<button type="button" class="kp-dk-goal" data-dk="notes" title="What you’re after">' + env.icon('flag', 14) + '<span>' + (g ? env.rich(g.text) : 'Look around.') + '</span>' + (open.length > 1 ? '<i>+' + (open.length - 1) + '</i>' : '') + '</button>' +
+        html = ot ? '<button type="button" class="kp-dk-goal is-mate" data-dk="mate">' + env.mateFace(24) + '<span><b>' + esc(ot.name) + '</b> ' + env.rich(ot.text) + '</span></button><button type="button" class="kp-dk-hint" data-dk="hint">' + env.icon('hint', 15) + '<span>Hint</span></button>' : '<button type="button" class="kp-dk-goal" data-dk="notes" title="What you’re after">' + env.icon('flag', 14) + '<span>' + (g ? (env.goal || env.rich)(g.text).replace(/ role="button" tabindex="0"/g, '') : 'Look around.') + '</span>' + (open.length > 1 ? '<i>+' + (open.length - 1) + '</i>' : '') + '</button>' +
           '<button type="button" class="kp-dk-hint" data-dk="hint">' + env.icon('hint', 15) + '<span>Hint</span></button>';
       }
       if (html === st.sig.dock) return;
       st.sig.dock = html;
       dock.className = 'kp-dock is-' + mode;
-      host.classList.toggle('is-aiming', mode === 'aim');
+      host.classList.toggle('is-aiming', mode === 'aim' && !!st.aim.id && st.aim.verb !== 'on');   // the room's things light up when one of them is what it is for
       dock.innerHTML = html;
       env.relayout();
     }
@@ -384,6 +386,11 @@
         var who = S.npcs[m.npc].name;
         ofBag(function (nm) { return m.verb + ' ' + nm + ' to ' + who.toLowerCase(); });
         return { title: (m.verb === 'give' ? 'Give ' : 'Show ') + who, list: list, none: 'There is nothing in your bag.' };
+      }
+      if (m.mate) {
+        var mn = env.mateName(), near = !!(v.partner && v.partner.same), how = m.verb === 'show' ? 'Show ' : near ? 'Hand ' : 'Send ';
+        ofBag(function (nm) { return (m.verb === 'show' ? 'show ' : near ? 'give ' : 'send ') + nm + ' to ' + mn.toLowerCase(); });
+        return { title: how + mn, list: list, none: 'There is nothing in your bag.' };
       }
       var nm0 = low(m.id);
       if (m.verb === 'on') { ofBag(function (nm) { return 'use ' + nm + ' on ' + nm0; }); return { title: 'On the ' + nm0 + ', use', list: list, none: 'There is nothing in your bag.' }; }
@@ -429,7 +436,7 @@
 
     // ------------------------------------------------------------------ taps
     function focus(id) { st.focus = id; st.aim = null; st.sig.hots = st.sig.row = null; render(); }
-    function aim(verb, id) { st.aim = S.npcs[id] ? { verb: verb, npc: id } : { verb: verb, id: id }; render(); if (st.size === 'slim' && !off()) layout(); }
+    function aim(verb, id) { st.aim = id === '@mate' ? { verb: verb, mate: 1 } : S.npcs[id] ? { verb: verb, npc: id } : { verb: verb, id: id }; render(); if (st.size === 'slim' && !off()) layout(); }
     function clear() { var had = st.focus || st.aim; st.focus = st.aim = null; if (had) { st.sig.hots = st.sig.row = null; render(); } return !!had; }
     function thing(id) {
       var a = env.around(), nm = nameOf(id, a ? a.by : {}).toLowerCase();
@@ -499,6 +506,7 @@
     });
     dock.addEventListener('click', function (ev) {
       var b = ev.target.closest('button'); if (!b) return;
+      var w = ev.target.closest('.kp-w'); if (w) { env.say(w.getAttribute('data-v')); return; }   // something to do, written in the goal
       var cmd = b.getAttribute('data-cmd'), k = b.getAttribute('data-dk'), i = b.getAttribute('data-act');
       if (cmd) { clearAim(); env.say(cmd); render(); return; }
       if (i != null) {
@@ -513,6 +521,7 @@
       else if (k === 'mate') env.mate();
       else if (k === 'bye') env.say('bye');
       else if (k === 'mood') env.mood(st.talk);
+      else if (k === 'watch') { if (env.watch(st.talk) === 1) env.say('watch ' + S.npcs[st.talk].name.toLowerCase()); }
       else if (k === 'show' || k === 'give') aim(k, st.talk);
     });
     // a drag up or down on a cropped picture moves it

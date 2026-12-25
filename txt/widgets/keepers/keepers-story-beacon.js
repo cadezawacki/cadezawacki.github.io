@@ -39,7 +39,7 @@
     recvText: '{item} comes rattling along the message line in its canvas bag, and the little bell rings — sent by {me}.',
     watchText: 'You settle where you can see {npc}’s face and hands, and say nothing at all.',
     waitText: 'You wait. The wind leans on the tower and the tower leans back. Somewhere below, the clockwork ticks on.',
-    help: 'Type what you want to do, in plain words: *look* (*l*), *examine* (*x*) something, *take*, *drop*, *open*, *read*, *inventory* (*i*), directions (*north* or *n*, *up*, *down*, *out*…), *go to* a place, *talk to* someone, *ask* someone *about* something, *show* a thing *to* someone, *give* a thing *to Merryn*, *send* a thing along the message line, *watch* someone while Merryn asks the questions, *wind*, *turn*, *hold*, *wait*, *listen*, *smell*, and *hint* when you’re stuck. Start a line with a quote mark (*“hello*) to talk to Merryn. Two-handed jobs need you both: do your half, and she’ll do hers.'
+    help: 'Tap a thing, a person or a way out — or type what you want to do, in plain words: *look* (*l*), *examine* (*x*) something, *take*, *drop*, *open*, *read*, *inventory* (*i*), directions (*north* or *n*, *up*, *down*, *out*…), *go to* a place, *talk to* someone, *ask* someone *about* something, *show* a thing *to* someone, *give* a thing *to Merryn*, *send* a thing along the message line, *watch* someone while Merryn asks the questions, *wind*, *turn*, *hold*, *wait*, *listen*, *smell*, and *hint* when you’re stuck. Start a line with a quote mark (*“hello*) to talk to Merryn. Two-handed jobs need you both: do your half, and she’ll do hers.'
   };
 
   S.areas = { rock: 'The Rock', service: 'The Service Block', tower: 'The Tower' };
@@ -895,7 +895,7 @@
   };
 
   // ================================================================ WHAT HAPPENS, WHEN
-  var FINALE_TEXT = 'Merryn bangs a spoon on the range until the kitchen is quiet. Everyone is here now: Amos in his blankets with the cat on his knees, Jory by the door with his cap in his hands, Miss Rook at the window, and the Superintendent at the end of the table, sitting very straight.\n@amos: Well, Keeper. You’ve been up all night on my rock. Tell us: who, and how, and why?\n(Type *accuse* when you’re ready. Merryn will give her own answer after yours.)';
+  var FINALE_TEXT = 'Merryn bangs a spoon on the range until the kitchen is quiet. Everyone is here now: Amos in his blankets with the cat on his knees, Jory by the door with his cap in his hands, Miss Rook at the window, and the Superintendent at the end of the table, sitting very straight.\n@amos: Well, Keeper. You’ve been up all night on my rock. Tell us: who, and how, and why?\n(When you’re ready: *accuse*, or use the button above the story. Merryn will give her own answer after yours.)';
   S.triggers = [
     // Merryn tells what she knows: a chat from her lane may carry a clue (see S.bot).
     { id: 'merryn_says', who: 'B', repeat: true,
@@ -956,7 +956,7 @@
   S.hints = [
     { id: 'end', if: 'ended', tiers: ['The night is over. Amos is safe, and the light goes round.'] },
     { id: 'h_choose', if: 'confessed', tiers: ['There’s no wrong answer. Talk it over with Merryn in the chat — then choose. She’ll stand by your choice.', 'Choose any of the three; Merryn will choose the same.'] },
-    { id: 'h_accuse', if: 'finale', tiers: ['Type *accuse*. Name who, how and why. Merryn will give her own answer after yours.', 'Who stopped the light on the 3rd, the 9th and tonight? Who wears the only long oilskin on the rock, and has rope-burned hands? And what did Amos see him doing at ten past two?', 'Superintendent Hallam. He pulled up the gully ladder with Amos in the cave, to stop him reporting the light stopped as a signal to the smugglers.'] },
+    { id: 'h_accuse', if: 'finale', tiers: ['Make your accusation: the button is above the story. (Or *accuse*.) Name who, how and why. Merryn will give her own answer after yours.', 'Who stopped the light on the 3rd, the 9th and tonight? Who wears the only long oilskin on the rock, and has rope-burned hands? And what did Amos see him doing at ten past two?', 'Superintendent Hallam. He pulled up the gully ladder with Amos in the cave, to stop him reporting the light stopped as a signal to the smugglers.'] },
     // chapter 4
     { id: 'h_morning', if: 'ch=4 amos_safe !solved:morning', tiers: ['Everyone’s in the kitchen. The slate by the door is waiting: *use slate*.', 'If the slate says something’s missing, find it: Beck on the wireless for the boats, Merryn’s tide table, Amos’s story (*ask Amos about yesterday morning*).', 'In order: the light stops; Amos goes down; the ladder comes up; “an early boat”; high water; the relief; Jory at the gully head; the light stops again.'] },
     { id: 'h_winch', if: 'ch=4 amos_slung !amos_safe', tiers: ['Amos is on the crab’s hook. Up the ladder to the gully head, and work the crab.', '*use crab* at the gully head. Merryn opens the air valve from the engine room.'] },
@@ -980,7 +980,7 @@
     { id: 'h_meet1', if: 'ch=1 radio_on solved:chest clue:amos_notes', tiers: ['Have you met everyone on the rock?', 'Jory is in the boathouse with his launch, and Miss Rook is out on the gallery. *talk to* them both.'] },
     { id: 'h_notes', if: 'ch=1 radio_on solved:chest !clue:amos_notes', tiers: ['Amos’s pocketbook is in shorthand. You can’t read a word of it. Merryn can.', '*send pocketbook*, or *show pocketbook to Merryn* when she’s with you.'] },
     { id: 'h_chest', if: 'ch=1 radio_on !solved:chest', tiers: ['Amos’s sea chest is in the bunk room, under his bunk. It has a number lock.', 'Amos uses one number for everything. In the wireless room: *ask Dilys about the sea chest*.', 'The code is 0406.'] },
-    { id: 'h_aerial', if: 'ch=1 !radio_on', tiers: ['Merryn needs the aerial mended up on the gallery before the wireless will work. She has sent you her pliers.', 'Go up to the lamp room, *out* onto the gallery, and *mend aerial*. Merryn tunes the set at the same time.'] },
+    { id: 'h_aerial', if: 'ch=1 !radio_on', tiers: ['Merryn needs the aerial mended up on the gallery before the wireless will work. She has sent you her pliers.', 'Go up to the lamp room, *out* onto the gallery, and mend it there: *fix aerial*. Merryn tunes the set at the same time.'] },
     // chapter 0
     { id: 'h_kitchen', if: 'ch=0 !met_merryn', tiers: ['Nobody came down to meet the boat. Go up to the yard and find whoever is keeping the light.', 'From the yard, the kitchen door is west.'] },
     { id: 'h_log', if: 'ch=0 !clue:torn_log', tiers: ['Merryn has the station log. Read it.', '*read log* — standing beside her, or while she holds it up for you.'] },
@@ -1095,7 +1095,7 @@
     smile: fun('You smile into the wind. It’s good for the face.', 'You smile at {it}.'),
     nod: fun('You nod, as if the tower had asked you something.', 'You nod at {it}.'),
     sit: fun('You sit for a moment and get your breath. The rock goes on humming under you.', 'You sit on {it} for a moment and get your breath.'),
-    wave: fun('You wave. (To wave to Merryn from anywhere, use the wave signal in the Chat tab — or type *signal*.)', 'You wave at {it}.'),
+    wave: fun('You wave. (To wave to Merryn from anywhere, use “Wave” in the Chat. Or *signal*.)', 'You wave at {it}.'),
     knock: fun('You knock on the nearest wall. Granite, six feet thick. It doesn’t knock back.', 'You knock on {it}. Nobody answers.'),
     climb: fun('There’s nothing to climb here. The stair is for going *up* and *down*.', 'You can’t climb {it}.'),
     pray: fun('You say a keeper’s prayer: for the light, for the boats, for whoever’s out there. It’s a long list tonight.', 'You say a word for {it}.'),
@@ -1106,7 +1106,7 @@
   };
 
   // ================================================================ OPENING
-  S.onStart = { say: 'Fennick Rock, six miles out from Saltby, at dusk on the 17th of October, 1936. Jory’s launch has put you ashore on the landing with your sea bag, a Board telegram in your pocket, and a gale coming up behind you.\nThe light at the top of the tower has just come on, turning. But nobody came down to meet the boat.\n(Type what you want to do, in plain words: *look*, *read telegram*, *north*. Type *hint* any time you’re stuck.)' };
+  S.onStart = { say: 'Fennick Rock, six miles out from Saltby, at dusk on the 17th of October, 1936. Jory’s launch has put you ashore on the landing with your sea bag, a Board telegram in your pocket, and a gale coming up behind you.\nThe light at the top of the tower has just come on, turning. But nobody came down to meet the boat.\n(Tap a thing, a person or a way out — or type what you want to do, in plain words: *read telegram*, *north*. Any time you’re stuck, ask for a *hint*.)' };
   S.onJoin = [
     { if: 'B.bot', say: 'You’re Merryn, the assistant keeper of Fennick Rock, with a broken ankle and the station log. (This lane is played by the bot.)' },
     { say: 'You’re the assistant keeper of Fennick Rock, with a broken ankle up on a crate in the kitchen and the station log under your hand. Amos Tregar has been gone since morning, and the relief keeper, {A}, has just come ashore. You can’t climb: the kitchen, the wireless room and the engine room are yours.' }

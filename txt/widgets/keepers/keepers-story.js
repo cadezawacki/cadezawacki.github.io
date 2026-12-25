@@ -21,7 +21,7 @@
     recvText: '{item} turns up in your coat pocket — {me} must have let it go.',
     watchText: 'You step back and watch {npc} — hands, eyes, the small things people do when they’re not telling it straight.',
     waitText: 'You stand still and let Ambry carry on around you for a moment.',
-    help: 'Type what you want to do: look, examine (x) something, take, go north (or n, s, e, w, up, down, in, out), talk to someone, ask about a topic, show something to someone, give something to your partner, use or put something somewhere, hold or push things. Tap the chips for quick actions. If one of you talks while the other WATCHES the same person, the watcher catches their tells. Some things need both of you — at the same time.'
+    help: 'Tap a thing, a person or a way out — or type what you want to do, in plain words: look, examine (x) something, take, go north (or n, s, e, w, up, down, in, out), talk to someone, ask about a topic, show something to someone, give something to your partner, use or put something somewhere, hold or push things. If one of you talks while the other WATCHES the same person, the watcher catches their tells. Some things need both of you — at the same time.'
   };
 
   // Map positions are on a loose grid (x right, y down).
@@ -1590,7 +1590,7 @@
     { id: 'ch4', if: 'ch=3 wound', do: 'ch:4' },
     { id: 'ch5', if: 'ch=4 held:slip|clue:slip', do: 'ch:5' },
     { id: 'pages', if: 'held:page_top clue:page_bottom !clue:page61', all: 'Two halves of one page, in two different places. Torn things, in Ambry, want to be put back together.' },
-    { id: 'finale', if: 'finale', all: 'Every keeper in Ambry is in the square: Clementine with her apron full of coins, Otto with his goggles up, Wren in her yellow coat at the front, Ida a little behind her. Beatrix raises a hand, and the murmuring stops.\n@beatrix: The bells have rung. By the Law of Two Witnesses — the reporters will tell us what happened to Ansel.\n(Each of you, make your accusation: type “accuse”. You don’t have to agree.)' }
+    { id: 'finale', if: 'finale', all: 'Every keeper in Ambry is in the square: Clementine with her apron full of coins, Otto with his goggles up, Wren in her yellow coat at the front, Ida a little behind her. Beatrix raises a hand, and the murmuring stops.\n@beatrix: The bells have rung. By the Law of Two Witnesses — the reporters will tell us what happened to Ansel.\n(Each of you, make your accusation: *accuse*, or use the button above the story. You don’t have to agree.)' }
   ];
 
   // ================================================================ JOURNAL GOALS
@@ -1629,7 +1629,7 @@
   // ================================================================ HINTS (first match wins)
   S.hints = [
     { id: 'choose', if: 'confessed !ended', tiers: ['There’s no wrong answer. Talk it over in the chat — nothing is printed in Ambry unless both of you sign for the same thing.'] },
-    { id: 'accuse', if: 'finale !confessed', tiers: ['Type “accuse”. Each of you names who, how and why. You don’t have to agree.', 'Think about the wet woman’s boots on the stairs, the gray glove torn at the forefinger, and a wish at ten past twelve: LET HER STAY.', 'Ida. A struggle over the page on the belfry, and Ansel fell. To keep Wren.'] },
+    { id: 'accuse', if: 'finale !confessed', tiers: ['Make your accusation: the button is above the story. (Or *accuse*.) Each of you names who, how and why. You don’t have to agree.', 'Think about the wet woman’s boots on the stairs, the gray glove torn at the forefinger, and a wish at ten past twelve: LET HER STAY.', 'Ida. A struggle over the page on the belfry, and Ansel fell. To keep Wren.'] },
     { id: 'bells', if: 'clue:page61 !bells_rung', tiers: ['Ansel’s note in the weather book said what to do once you know whose page it is.', 'Ring both bells in the belfry — one of you on each rope, at the same time.', 'Go up to the belfry. One of you: pull great rope. The other: pull small rope.'] },
     { id: 'mend', if: 'held:page_top clue:page_bottom !clue:page61', tiers: ['Two halves of one page. One of you should be holding both.', 'Give your half to your partner (or send it), then combine the two halves.', 'With both halves in one bag: combine top half with bottom half.'] },
     { id: 'cork', if: 'bottle_clamped !bottle_open', tiers: ['Silas’s rule: two hands on the cork, neither the sender’s.', 'Both of you, at the weir: pull cork — at the same time.'] },

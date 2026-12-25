@@ -34,7 +34,7 @@
     selfWatch: true,
     watchText: 'You stand where the light falls on {npc}’s face and hands, and keep your own face still. (Now ask your question.)',
     waitText: 'You wait. The wind goes over the fen like a hand over fur. Somewhere out on the water, something settles.',
-    help: 'Type what you want to do, in plain words. Useful ones: *look* (*l*), *examine* (*x*) something, *take*, *open*, *read*, *search*, *inventory* (*i*), directions (*north* or *n*, *south*, *east*, *west*, *up*, *down*), *go to* a place you know, *talk to* someone, *ask* someone *about* something, *show* a thing *to* someone, *watch* someone — then ask your question, and you’ll see it in their face if they lie — *listen*, *smell*, *wait*, *sleep*, *bye* and *hint*. The case board keeps what you’ve learned. When you can say who, how and why, *accuse*. Try anything else you like.'
+    help: 'Tap a thing, a person or a way out — or type what you want to do, in plain words. Useful ones: *look* (*l*), *examine* (*x*) something, *take*, *open*, *read*, *search*, *inventory* (*i*), directions (*north* or *n*, *south*, *east*, *west*, *up*, *down*), *go to* a place you know, *talk to* someone, *ask* someone *about* something, *show* a thing *to* someone, *watch* someone — then ask your question, and you’ll see it in their face if they lie — *listen*, *smell*, *wait*, *sleep*, *bye* and *hint*. The case board keeps what you’ve learned. When you can say who, how and why, *accuse*. Try anything else you like.'
   };
 
   S.areas = { hask: 'Hask', fen: 'The Fen', church: 'Old Hask' };
@@ -892,18 +892,18 @@
   var OBJ = [
     // chapter 0: the causeway
     { id: 'writ', ch: 0, done: 'read_writ', text: 'Read the writ that sent you here: *read writ*.',
-      hints: ['Everything you carry is in your pockets — type *inventory*. The writ from the Court is the paper that sent you to Hask.', 'Type *read writ*.'] },
+      hints: ['Everything you carry is in your Bag. The writ from the Court is the paper that sent you to Hask.', 'Open the Bag, tap the writ, and read it. (Or *read writ*.)'] },
     { id: 'inn', ch: 0, done: 'seen:inn', text: 'Get in out of the wind: the Bittern is east along the causeway.',
-      hints: ['The only light on the causeway is the inn, to the east.', 'Type *east*.'] },
+      hints: ['The only light on the causeway is the inn, to the east.', 'Go *east*.'] },
     { id: 'room', ch: 0, done: 'asked:dorcas:room', text: 'Ask the innkeeper for a room: *ask Dorcas about a room*.',
-      hints: ['Dorcas Hobb keeps the Bittern. Talk to her: *talk to Dorcas*.', 'Type *ask Dorcas about a room*.'] },
+      hints: ['Dorcas Hobb keeps the Bittern. Talk to her: *talk to Dorcas*.', 'Ask her for a bed: *ask Dorcas about a room*.'] },
     // chapter 1: the first night
     { id: 'absalom', ch: 1, done: 'has:lantern', text: 'Ask Dorcas about Absalom Crane — the “A. C.” who wrote to the Court.',
-      hints: ['The letter pinned to your writ was signed A. C. Dorcas knows who that was.', 'Type *ask Dorcas about Absalom*. She’ll give you a lantern for the dark.'] },
+      hints: ['The letter pinned to your writ was signed A. C. Dorcas knows who that was.', 'Ask her about him: *ask Dorcas about Absalom*. She’ll give you a lantern for the dark.'] },
     { id: 'body', ch: 1, done: 'clue:mouth_salt', text: 'Take the lantern south to the sin-eater’s hut, and look at Absalom.',
       hints: ['The sin-eater’s hut is south of the Bittern, past the last lamp. You can’t go without a lantern.', 'Go *south* to the hut, then *examine Absalom*.'] },
     { id: 'tansy', ch: 1, done: 'clue:cloth', text: 'Ask Tansy, who keeps his vigil, about the salt in his mouth.',
-      hints: ['The girl at his head is Tansy. She found him. *talk to Tansy*.', 'Type *ask Tansy about the salt*.'] },
+      hints: ['The girl at his head is Tansy. She found him. *talk to Tansy*.', 'Ask her what she found: *ask Tansy about the salt*.'] },
     { id: 'loaf', ch: 1, done: 'solved:loaf', text: 'Something was burned in the hut’s cold hearth. Find it, and piece it together.',
       hints: ['Search the hearth in the hut: *search hearth*.', 'Take what you find (*take loaf*, *take button*), then *examine loaf* and fit the pieces together.', 'The knot goes in the middle, the letters A · A at the bottom, the burned rim all round.'] },
     { id: 'hall', ch: 1, done: 'met:ashdown', text: 'Pay your respects at Ashdown Hall, east of the inn: talk to the squire.',
@@ -911,12 +911,12 @@
     { id: 'chapel', ch: 1, done: 'met:mallory', text: 'Call on the minister at the new chapel, north of the inn.',
       hints: ['The new chapel is north of the Bittern. Its minister preached against the sin-eater.', 'Go to the chapel and *talk to Mallory*. Then *watch Mallory* and ask him about Wednesday night.'] },
     { id: 'sleep1', ch: 1, done: 'ch>=2', text: 'Go up to your room under the eaves, and sleep — if you can.',
-      hints: ['Your room is up the stair at the Bittern. The night’s work is done.', 'Go to the Bittern, go *up*, and type *sleep*.'] },
+      hints: ['Your room is up the stair at the Bittern. The night’s work is done.', 'Go to the Bittern, go *up*, and *sleep*.'] },
     // chapter 2: the day
     { id: 'salt', ch: 2, done: 'has:ledger', text: 'Show Dorcas the salt from Absalom’s mouth, now there’s daylight to see it by.',
-      hints: ['Tansy gave you a twist of the salt from his mouth. Dorcas sells every grain of salt in Hask.', 'At the Bittern, type *show salt to Dorcas*.'] },
+      hints: ['Tansy gave you a twist of the salt from his mouth. Dorcas sells every grain of salt in Hask.', 'At the Bittern: *show salt to Dorcas*.'] },
     { id: 'ledger', ch: 2, done: 'solved:ledger', text: 'Make out Dorcas’s water-stained salt-book: who bought which salt, and when.',
-      hints: ['Type *examine salt-book* to work on it.', 'Bay salt is only for eel barrels; the minister buys only table salt, the day after the eel-man; Tansy fetched grave salt on Thursday.'] },
+      hints: ['The salt-book is yours to work on now: *examine salt-book*.', 'Bay salt is only for eel barrels; the minister buys only table salt, the day after the eel-man; Tansy fetched grave salt on Thursday.'] },
     { id: 'dorcas', ch: 2, done: 'clue:dorcas_truth', text: 'Dorcas says she was in all Wednesday night. Find out the truth.',
       hints: ['Tansy slept at the inn on Wednesday, and says the back door was open in the night. Watch Dorcas’s face as you ask — or show her what her own book says.', '*talk to Dorcas*, then *watch Dorcas*, then *ask Dorcas about Wednesday night*. (Or *show salt-book to Dorcas*.)'] },
     { id: 'book', ch: 2, done: 'solved:book', text: 'Ask Tansy for Absalom’s book, and read his last entry.',
@@ -935,7 +935,7 @@
     { id: 'crypt', ch: 3, done: 'clue:register', text: 'At low water, go down through the drowned nave into the crypt.',
       hints: ['With the mere down, the tower stair is dry: from the tower go *down* to the nave, and *down* again to the crypt.', 'In the crypt, *take register* and read it.'] },
     { id: 'sleep3', ch: 3, done: 'ch>=4', text: 'Go back to the Bittern and sleep. The wake is tomorrow.',
-      hints: ['The night’s work is done. Your room is up the stair at the Bittern.', 'Go to your room and type *sleep*.'] },
+      hints: ['The night’s work is done. Your room is up the stair at the Bittern.', 'Go to your room, and *sleep*.'] },
     // chapter 4: the wake
     { id: 'tansy4', ch: 4, done: 'knell_asked', text: 'Go to Tansy at the hut. Nobody will ring for Absalom.',
       hints: ['Tansy is still at the hut with Absalom, south of the inn.', 'At the hut, *ask Tansy about ringing for Absalom*.'] },
@@ -944,7 +944,7 @@
     { id: 'wake', ch: 4, done: 'wake', text: 'Go to the wake in the Long Room at Ashdown Hall.',
       hints: ['The whole parish is at the Hall, east of the inn.', 'Go to Ashdown Hall.'] },
     { id: 'accuse', ch: 4, done: 'accused:A', text: 'Say who killed Absalom Crane, how, and why: *accuse*.',
-      hints: ['Look over the case board: who bought the salt, whose button was in the ashes, who came home at one in the morning with salt on his cuffs — and what was done at Hask Cut in 1868.', 'Type *accuse*, or use the Accuse button on the Board.'] }
+      hints: ['Look over the case board: who bought the salt, whose button was in the ashes, who came home at one in the morning with salt on his cuffs — and what was done at Hask Cut in 1868.', 'Make your accusation: the button is above the story. (Or *accuse*.)'] }
   ];
   S.steps = OBJ.map(function (o) { return o.id; });
   S.goals = OBJ.map(function (o) { return { id: 'g_' + o.id, if: 'ch=' + o.ch, text: o.text, done: o.done }; }).concat([
@@ -968,7 +968,7 @@
     { id: 'ch3', if: 'ch=2 solved:ledger clue:dorcas_truth solved:book clue:tobit_truth clue:aubrey_letter', do: 'ch:3 go:inn' },
     { id: 'crypt_bell', if: 'in:crypt', do: 'sfx:bell', say: 'Above you — through the stone, through the water, through the whole weight of the drowned church — a bell begins to ring.\nThe great bell, slow: one, two, three. Then the small bell: one, two, three. Then the great bell again, on and on, until you lose count, and find it again, and it stops.\nThirteen strokes.\nThere is nobody up there. You left nobody up there.' },
     { id: 'tower_after', if: 'in:tower clue:register', say: 'Your lantern isn’t the only light in the belfry. Another stands on the boards by the window — a good brass lantern from the Hall, burning. The folded gray coat on the beam has been gone through: unfolded, shaken, thrown down. And out through the louvers, a second punt is sliding away toward the reeds, its pole going in and out of the water without a sound.\nSomebody came out here for a letter. You have it.' },
-    { id: 'wake', if: 'ch=4 solved:knell in:hall', do: 'set:wake', say: 'They turn when you come in: every face in Hask, white above black, in the candlelight. Somebody shifts, and salt whispers in a pocket.\nTansy stands at the foot of the trestle in a white apron too big for her. Dorcas is behind her, one hand on her shoulder. The minister stands apart, his lips moving. Tobit Loam is by the door with his cap crushed in his fists. Mrs. Ashdown sits at her son’s head. The squire stands at his feet.\n@ashdown: The Court’s clerk. Well? My son goes into hallowed ground tonight. Say you have no objection, and let the child eat.\nIt’s time to say it, in front of all of them: who killed Absalom Crane, how, and why. (Type *accuse*, or use the Accuse button on the Board.)' }
+    { id: 'wake', if: 'ch=4 solved:knell in:hall', do: 'set:wake', say: 'They turn when you come in: every face in Hask, white above black, in the candlelight. Somebody shifts, and salt whispers in a pocket.\nTansy stands at the foot of the trestle in a white apron too big for her. Dorcas is behind her, one hand on her shoulder. The minister stands apart, his lips moving. Tobit Loam is by the door with his cap crushed in his fists. Mrs. Ashdown sits at her son’s head. The squire stands at his feet.\n@ashdown: The Court’s clerk. Well? My son goes into hallowed ground tonight. Say you have no objection, and let the child eat.\nIt’s time to say it, in front of all of them: who killed Absalom Crane, how, and why. (*accuse*, or use the button above the story.)' }
   ];
 
   // ================================================================ TRY ANYTHING (story verbs)
@@ -1033,7 +1033,7 @@
   };
 
   // ================================================================ OPENING
-  S.onStart = { say: 'Hask, in the fen country. Friday, the twenty-second of December, 1893.\nThe carrier’s cart sets you down where the causeway begins, takes your shilling, and turns back for Wendmouth without a word, as fast as the horse will go. You watch it until it’s small.\nYou are an apparitor of the Consistory Court: a clerk with a warrant, sent to look at a death before the dead are buried. Your writ is in your coat. (Type *read writ*. If you are ever stuck, type *hint*.)' };
+  S.onStart = { say: 'Hask, in the fen country. Friday, the twenty-second of December, 1893.\nThe carrier’s cart sets you down where the causeway begins, takes your shilling, and turns back for Wendmouth without a word, as fast as the horse will go. You watch it until it’s small.\nYou are an apparitor of the Consistory Court: a clerk with a warrant, sent to look at a death before the dead are buried. Your writ is in your coat. (Your first duty: *read writ*. If you are ever stuck, ask for a *hint*.)' };
 
   // ================================================================ THE ACCUSATION
   var HOWS = [
