@@ -3399,6 +3399,54 @@
       box.addEventListener('gesturechange', function (e) { e.preventDefault(); if (gz == null || pz) return; mapZoomTo(box, gz * e.scale, gu, e.clientX, e.clientY); });
       box.addEventListener('gestureend', function (e) { e.preventDefault(); gz = null; });
     }
+    function mapRoomW(label) { return Math.min(88 * 1.3, Math.max(44, label.length * 6.3 + 14)); }
+    // The columns stand as far apart as the names of neighbors need: of all the story's rooms, found or
+    // not, so that the map doesn't stretch while it is filling in.
+    var mapUx = 0;
+    function mapColumn() {
+      if (mapUx) return mapUx;
+      var R = Object.keys(story.rooms).map(function (k) { return story.rooms[k]; }).filter(function (r) { return r.pos; });
+      mapUx = 88;
+      R.forEach(function (a) {
+        R.forEach(function (b) {
+          var dx = b.pos[0] - a.pos[0];
+          if (dx > 0.4 && Math.abs(b.pos[1] - a.pos[1]) * 88 < 34) mapUx = Math.max(mapUx, ((mapRoomW(a.short || a.name) + mapRoomW(b.short || b.name)) / 2 + 10) / dx);
+        });
+      });
+      return mapUx = Math.min(mapUx, 150);
+    }
+    function mapAreaName(k) { return String((story.areas || {})[k] || k || '').toUpperCase(); }
+    function mapAreaW(k) { return mapAreaName(k).length * 7.5 + 6; }
+    // Where the areas' names go: over the middle of their rooms if there is room for them there, or else
+    // over (or under) one of the rooms, wherever they cover no other room and no other name.
+    function mapAreas(md, P, W) {
+      var by = {}, taken = [], lines = [], ids = {};
+      md.rooms.forEach(function (r) {
+        (by[r.area] = by[r.area] || []).push(r); ids[r.id] = r;
+        var q = P(r.pos), w = mapRoomW(r.short || r.name) / 2;
+        taken.push([q[0] - w - 3, q[1] - 15, q[0] + w + 3, q[1] + (r.npcs.length ? 21 : 14)]);
+      });
+      md.links.forEach(function (l) { if (ids[l.a] && ids[l.b]) lines.push([P(ids[l.a].pos), P(ids[l.b].pos)]); });
+      var over = function (a, b) { return Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1])); };
+      // how far a line runs through a box, in steps
+      var through = function (a, l) { var n = 0; for (var i = 0; i <= 24; i++) { var x = l[0][0] + (l[1][0] - l[0][0]) * i / 24, y = l[0][1] + (l[1][1] - l[0][1]) * i / 24; if (x > a[0] && x < a[2] && y > a[1] && y < a[3]) n++; } return n; };
+      return Object.keys(by).sort(function (a, b) { return by[a].length - by[b].length; }).map(function (k) {
+        var R = by[k], text = mapAreaName(k), half = mapAreaW(k) / 2, sum = 0;
+        var tops = R.map(function (r) { sum += r.pos[0]; return r.pos[1]; }), top = Math.min.apply(0, tops), at = P([sum / R.length, top]);
+        var spots = [[at[0], at[1] - 26]];
+        R.slice().sort(function (a, b) { return a.pos[1] - b.pos[1]; }).forEach(function (r) { var q = P(r.pos); spots.push([q[0], q[1] - 26]); });
+        R.forEach(function (r) { var q = P(r.pos); spots.push([q[0], q[1] + 34]); });
+        var best = null;
+        spots.forEach(function (s, i) {
+          var x = Math.max(half, Math.min(W - half, s[0])), box = [x - half, s[1] - 9, x + half, s[1] + 3], bad = i * 2;
+          taken.forEach(function (t) { bad += over(box, t) * 4; });
+          lines.forEach(function (l) { bad += through(box, l) * 3; });
+          if (!best || bad < best.bad) best = { x: x, y: s[1], box: box, bad: bad };
+        });
+        taken.push(best.box);
+        return { x: best.x, y: best.y, text: text };
+      });
+    }
     function renderMap(p) {
       var md = game.map(pl);
       if (!p._built) {
@@ -3434,18 +3482,15 @@
       if (!md.rooms.length) { box.innerHTML = '<div class="kp-empty">Nowhere yet.</div>'; return; }
       // Laid out at one size and drawn at st.zoom (width/height against a fixed viewBox), so zooming is a true, crisp magnification.
       var U = 88, z = st.zoom, xs = md.rooms.map(function (r) { return r.pos[0]; }), ys = md.rooms.map(function (r) { return r.pos[1]; });
-      var x0 = Math.min.apply(0, xs) - 1, y0 = Math.min.apply(0, ys) - 0.8, W = (Math.max.apply(0, xs) - x0 + 1) * U, H = (Math.max.apply(0, ys) - y0 + 0.8) * U;
-      var P = function (q) { return [(q[0] - x0) * U, (q[1] - y0) * U]; };
+      var Ux = mapColumn();
+      var x0 = Math.min.apply(0, xs) - 1, y0 = Math.min.apply(0, ys) - 0.8, W = (Math.max.apply(0, xs) - x0 + 1) * Ux, H = (Math.max.apply(0, ys) - y0 + 0.8) * U;
+      // (and never narrower than the longest name on it)
+      var longest = Math.max.apply(0, md.rooms.map(function (r) { return mapAreaW(r.area); })) + 12;
+      if (W < longest) { x0 -= (longest - W) / 2 / Ux; W = longest; }
+      var P = function (q) { return [(q[0] - x0) * Ux, (q[1] - y0) * U]; };
       var by = {}; md.rooms.forEach(function (r) { by[r.id] = r; });
       W = Math.round(W); H = Math.round(H);
       var svg = '<svg class="kp-map" width="' + Math.round(W * z) + '" height="' + Math.round(H * z) + '" viewBox="0 0 ' + W + ' ' + H + '">';
-      // areas: a faint label at the middle of their rooms
-      var areas = {};
-      md.rooms.forEach(function (r) { var a = areas[r.area] = areas[r.area] || { x: 0, y: 0, n: 0, top: 1e9 }; a.x += r.pos[0]; a.y += r.pos[1]; a.n++; a.top = Math.min(a.top, r.pos[1]); });
-      Object.keys(areas).forEach(function (k) {
-        var a = areas[k], q = P([a.x / a.n, a.top]);
-        svg += '<text class="kp-map-area" x="' + q[0].toFixed(1) + '" y="' + (q[1] - 26).toFixed(1) + '">' + esc(((story.areas || {})[k] || k).toUpperCase()) + '</text>';
-      });
       md.links.forEach(function (l) {
         var a = by[l.a], b = by[l.b]; if (!a) return;
         var pa = P(a.pos);
@@ -3454,11 +3499,12 @@
           svg += '<line class="kp-map-link' + (vert ? ' is-vert' : '') + '" x1="' + pa[0].toFixed(1) + '" y1="' + pa[1].toFixed(1) + '" x2="' + pb[0].toFixed(1) + '" y2="' + pb[1].toFixed(1) + '"/>';
         } else {
           var v = DV[l.d] || [0, 0];
-          svg += '<line class="kp-map-link is-stub" x1="' + pa[0].toFixed(1) + '" y1="' + pa[1].toFixed(1) + '" x2="' + (pa[0] + v[0] * U * 0.5).toFixed(1) + '" y2="' + (pa[1] + v[1] * U * 0.5).toFixed(1) + '"/>';
+          svg += '<line class="kp-map-link is-stub" x1="' + pa[0].toFixed(1) + '" y1="' + pa[1].toFixed(1) + '" x2="' + (pa[0] + v[0] * Ux * 0.5).toFixed(1) + '" y2="' + (pa[1] + v[1] * U * 0.5).toFixed(1) + '"/>';
         }
       });
+      mapAreas(md, P, W).forEach(function (t) { svg += '<text class="kp-map-area" x="' + t.x.toFixed(1) + '" y="' + t.y.toFixed(1) + '">' + esc(t.text) + '</text>'; });
       md.rooms.forEach(function (r) {
-        var q = P(r.pos), label = r.short || r.name, w = Math.min(U * 1.3, Math.max(44, label.length * 6.3 + 14)), hgt = 24;
+        var q = P(r.pos), label = r.short || r.name, w = mapRoomW(label), hgt = 24;
         var cls = 'kp-mr' + (r.id === md.me ? ' is-me' : '') + (r.id === md.them ? ' is-them' : '') + (r.id === st.selRoom ? ' is-sel' : '');
         svg += '<g class="' + cls + '" data-room="' + r.id + '" transform="translate(' + q[0].toFixed(1) + ' ' + q[1].toFixed(1) + ')">' +
           '<rect x="' + (-w / 2).toFixed(1) + '" y="-12" width="' + w.toFixed(1) + '" height="' + hgt + '" rx="7"/>' +

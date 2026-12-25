@@ -620,10 +620,10 @@ var SAY = {
   'vanishing/label': 'A paper carrier’s label with “HULL PARAGON. TO BE CALLED FOR. SUNDAY GOODS.” on it in heavy pencil, on a loop of green silk with a neat knot.'
 };
 // a picture came for these, but of something else than the room and the story show: asked for once more
-var AGAIN = ['longquiet/speaker', 'longquiet/glass', 'longquiet/lwindow', 'longquiet/w_lock_door_card', 'longquiet/w_lock_labels', 'longquiet/mirrors',
-  'longquiet/w_garden_names_cut', 'longquiet/dustsquare', 'longquiet/meters', 'longquiet/sums', 'longquiet/rhyme', 'longquiet/w_school_teacher_table',
-  'longquiet/w_school_boat_threads', 'longquiet/chimes', 'longquiet/stool', 'longquiet/w_core_hanging_threads', 'longquiet/w_bow_gray_paint',
-  'longquiet/panel', 'longquiet/tree', 'longquiet/watchplace'];
+var AGAIN = ['longquiet/speaker', 'longquiet/glass', 'longquiet/lwindow', 'longquiet/w_lock_labels', 'longquiet/mirrors',
+  'longquiet/w_garden_names_cut', 'longquiet/meters', 'longquiet/sums', 'longquiet/w_school_teacher_table',
+  'longquiet/w_school_boat_threads', 'longquiet/stool', 'longquiet/w_core_hanging_threads',
+  'longquiet/tree', 'longquiet/watchplace'];
 // seen where it is rather than on its own: the lie of the land, and what is part of the building
 var PLACE = /^(windows?|skylights?|portholes?|stairway|skylight|ceiling|floor|floorboards|stairs?|staircase|stairhead|alcove|landing|view|sky|road|path|lane|track|street|ditch|verge|hedge|field|meadow|bank|shore|beach|sea|river|stream|pond|pool|marsh|fen|reeds|moor|hill|rocks?|cliff|cave|yard|garden|orchard|wood|woods|trees?|snow|ice|puddles?|mud|grass|moss|lichen|bracken|heather|ivy|platform|rails|bridge|arch|archway|tunnel|vault|rafters|beams|eaves|gutter|roof|roofs|chimney)$/i;
 var files = JSON.parse(fs.readFileSync(D + 'img/index.json', 'utf8')).files || {};

@@ -1,5 +1,5 @@
 THE KEEPERS OF FORGOTTEN THINGS — WHAT THE ROOMS HOLD
-1635 images still to paint (practice 0, ambry 205, linden 254, aurelia 252, vigil 97, deadair 96, beacon 109, numbers 127, likeness 22, longquiet 20, meridian 131, nutshell 189, vanishing 133); 287 more listed below them are painted already
+1629 images still to paint (practice 0, ambry 205, linden 254, aurelia 252, vigil 97, deadair 96, beacon 109, numbers 127, likeness 22, longquiet 14, meridian 131, nutshell 189, vanishing 133); 293 more listed below them are painted already
 
 Style for all of them: a hand-painted storybook illustration, ink line and soft watercolor or gouache, muted period colors, gentle light from one side; grounded and a little melancholy, never cartoonish or glossy. No words or lettering unless its line asks for them, no border, no signature.
 Every story keeps its own era and palette (under its heading).
@@ -1691,17 +1691,13 @@ longquiet/things/glass.png — Captain’s Glass (again): A long gilded casket o
 longquiet/things/watchplace.png — your place (again): The head of a long scrubbed wooden table: one empty wooden chair, and one full white cup in front of it that nobody has touched.
 -- longquiet/scenes/lock.png shows these:
 longquiet/things/lwindow.png — round window (place, again): A round window in a wide brass ring, frost growing in from the edge of the glass. Through it, a frozen apple tree, all white, and at the foot of a mast, in a wicker chair, a big old man with a cropped gray beard and a dark blue jacket (longquiet/people/osric.png), sitting quite still and white with frost, with the stars behind him.
-longquiet/things/panel.png — vent panel (again): A small screen in a thick steel frame on a wall, furred with frost and hung with icicles, its glass full of gray snow, like a television without a picture.
 -- the same room (lock.png), but not to be seen in that painting:
 longquiet/things/w_lock_labels.png — wooden labels (again): A small wooden plant label with “LEEK” on it, stuck in the end of a tin tray of green shoots, and behind it the next trays with theirs, all facing the same way.
-longquiet/things/w_lock_door_card.png — lock rules (place, again): A piece of steel wall with old white painted capitals on it, “ONE DOOR AT A TIME” and under that “ONE PERSON AT A TIME”, and lower down, in chalk, “MIND THE BEANS”.
 -- longquiet/scenes/garden.png shows these:
 longquiet/things/mirrors.png — sun mirrors (again): A round mirror as big as a tea tray on a thin brass stand, with a ring of brass sun rays round it, its glass white with frost, and half of a second one behind it.
 longquiet/things/w_garden_names_cut.png — cut names (place, again): The gnarled trunk of an old apple tree from close to, frost in its cracks, with names cut into the bark one under the other, the oldest ones grown wide and dark.
 longquiet/things/tree.png — old apple tree (place, again): An old gnarled apple tree in frozen grass, with every leaf still on it, and every leaf and twig white and glassy with frost.
 -- longquiet/scenes/school.png shows these:
-longquiet/things/rhyme.png — painted stars (again): A blackboard with nine gold stars on it, joined by thin straight lines into the outline of a hanging ship’s lantern, with no spout and no handle: one star at the top; two side by side under it, for the shoulders; two a little lower and farther apart; two much lower and closer together; and two at the bottom, far apart, for the flat foot. A tenth star, very small, is in the middle of the lantern, with no line to it.
-longquiet/things/dustsquare.png — empty shelf (again): A wooden school shelf, empty and gray with dust, with one clean square in the dust, the size of a dinner plate.
 longquiet/things/w_school_teacher_table.png — teacher’s table (again): A plain long wooden table, with a dent worn into the middle of its front edge by somebody leaning there.
 -- the same room (school.png), but not to be seen in that painting:
 longquiet/things/w_school_boat_threads.png — boat threads (again): White cotton threads hanging side by side, each with the same small knot in it and a paper boat on the end.
@@ -1710,10 +1706,7 @@ longquiet/things/sums.png — chalked sums (place, again): The round side of a b
 longquiet/things/meters.png — row of meters (again): Six little round glass meters in a row on a green steel wall, in a frame of thin brass pipe, each with a silver disc in it and a small card under it. The card under the last one says “CAPTAIN”.
 -- longquiet/scenes/core.png shows these:
 longquiet/things/stool.png — low stool (again): A low round wooden stool on four short legs, and on the dusty floor in front of it two clean ovals, side by side, the size of a pair of small bare feet.
-longquiet/things/chimes.png — silver chimes (again): Eight silver chimes, plain tubes, hanging in a row from a short brass rail, the longest at one end and the shortest at the other.
 longquiet/things/w_core_hanging_threads.png — hanging threads (place, again): Threads of small amber and green glass beads, hanging as close together as rain, with a light running down them.
--- longquiet/scenes/bow.png is the room of these, but doesn’t show them:
-longquiet/things/w_bow_gray_paint.png — gray paint (place, again): Gray paint on an old steel door, a great many coats of it, flaking in one place so that you can see the layers.
 -- painted already:
 longquiet/things/gauge.png — air gauge: A brass gauge the size of a dinner plate, with a warm yellow bulb behind it. AIR USED IN THE LAST HOUR, says the dial, and the needle stands at 51 LITERS. A little drum at the bottom counts how long the gauge has been lit. It says 3 hours and 9 minutes.
 longquiet/things/balance.png — brass balance: A brass balance from the schoolroom, with a box of weights. There’s a luggage label tied to it in Osric’s round hand: DON’T TAKE MY WORD FOR ANYTHING. WEIGH IT. The lamp on the ceiling taps the speaker with one small brass finger.
@@ -1782,6 +1775,7 @@ longquiet/things/gearcase.png — gear case: An iron case marked ROOF, HAND GEAR
 longquiet/things/seedlings.png — trays of seedlings: Forty tin trays of green shoots, set out in rows all over the floor, watered, with their labels facing the same way. Every one of them belongs in the garden. Somebody carried them out here, two at a time, and it must have taken most of an evening.
 longquiet/things/suits.png — cold suits: Two padded orange suits with glass helmets, for going outside in. They’re on their hooks. There’s frost across the straps, a week thick, and it hasn’t been broken. Nobody put one on last night. Nobody even reached for one.
 longquiet/things/w_lock_pointer.png — brass pointer: A brass pointer on a little dial by the inner door. There are only two words on it. It’s pointing at NO.
+longquiet/things/w_lock_door_card.png — lock rules (place): A piece of steel wall with old white painted capitals on it, “ONE DOOR AT A TIME” and under that “ONE PERSON AT A TIME”, and lower down, in chalk, “MIND THE BEANS”.
 longquiet/things/w_lock_rail.png — ceiling rail: The brass rail goes through a slot over the inner door, and the slot has slammed shut on it. Juniper’s lamp keeps going up to it and coming back.
 longquiet/things/siren.png — siren: A red siren on a post, with an enamel plate: ROOF OPENS 40 SECONDS AFTER SIREN. WALK OUT. DO NOT RUN. DO NOT STOP FOR TOMATOES. The dial on the side has stopped at 40. It rang for the whole forty. It’s a very long time.
 longquiet/things/hive.png — beehive: A white wooden beehive, and it’s humming. It’s warm. Every crack has been stopped with fresh wax, and the little door is sealed with a whole candle end. They have a night’s air in there, and each other. Nobody does that for an ordinary night.
@@ -1793,6 +1787,8 @@ longquiet/things/w_garden_fallen_leaf.png — glass leaf: One apple leaf has com
 longquiet/things/w_garden_wheelbarrow.png — wheelbarrow: A wooden wheelbarrow with a cushion in it. It’s been up and down a ladder more often than any other wheelbarrow in history.
 longquiet/things/pictures.png — children’s drawings: A hundred and twenty years of the captain in crayon. A smiling captain, a cross captain, a captain with eleven fingers. A captain with a cat, which was wishful thinking. In nearly all of them she has a gold sun on each sleeve.
 longquiet/things/glock.png — glockenspiel: A child’s glockenspiel, steel bars on a small wooden frame, with a number chalked on each bar and two little beaters.
+longquiet/things/rhyme.png — painted stars: A blackboard with nine gold stars on it, joined by thin straight lines into the outline of a hanging ship’s lantern, with no spout and no handle: one star at the top; two side by side under it, for the shoulders; two a little lower and farther apart; two much lower and closer together; and two at the bottom, far apart, for the flat foot. A tenth star, very small, is in the middle of the lantern, with no line to it.
+longquiet/things/dustsquare.png — empty shelf: A wooden school shelf, empty and gray with dust, with one clean square in the dust, the size of a dinner plate.
 longquiet/things/w_school_small_desks.png — small desks: Two small wooden school desks with sloping lids, screwed to the floor one behind the other and carved all over.
 longquiet/things/w_school_school_ladder.png — school ladder: The top of an iron ladder, coming up through a square opening in a wooden floor, with a brass rail round it.
 longquiet/things/w_school_weather_poster.png — weather poster: An old school poster of a child standing under a rain cloud with its mouth open, and “WHAT IS WEATHER?” across the top.
@@ -1807,6 +1803,7 @@ longquiet/things/w_workshop_bench.png — engineer’s bench: A workbench made o
 longquiet/things/w_workshop_rail.png — ceiling rail: A piece of brass ceiling rail with a small brass stop on it, and oily finger marks all along it.
 longquiet/things/cut.png — cut thread: A thread of small amber and green glass beads lying on dark red velvet, cut through with scissors: two loose ends, and a gap a hand wide between them.
 longquiet/things/plate.png — brass plate: An engraved brass plate with a screw in each corner, on a front of dark red wood.
+longquiet/things/chimes.png — silver chimes: Eight silver chimes, plain tubes, hanging in a row from a short brass rail, the longest at one end and the shortest at the other.
 longquiet/things/w_core_paper_labels.png — paper labels: Three small paper labels with a line of handwriting on each, tied to the bottom ends of threads of amber and green glass beads.
 longquiet/things/w_core_first_thread.png — oldest thread: One thread of small amber and green glass beads on a brass hook of its own. The first bead is a little bigger than all the others, and clear as water, and a paper label hangs at the end.
 longquiet/things/w_core_case_glass.png — brass frame: A corner of the brass frame of a long glass case, from close to: two plain bars meeting, with no keyhole in them and no handle.
@@ -1822,6 +1819,7 @@ longquiet/things/w_bow_bow_sill.png — window sill: A piece of a broad brass wi
 longquiet/things/w_bow_nose_prints.png — nose prints (place): The bottom edge of a big window with stars outside, a row of small round smudges along the glass, and a little card standing beside them.
 longquiet/things/w_bow_hand_switch.png — hand switch: A brass wall switch with a lever, and a small engraved plate under it.
 longquiet/things/w_bow_chart_chest.png — chart chest: A low oak chest with a flat lid.
+longquiet/things/w_bow_gray_paint.png — gray paint (place): Gray paint on an old steel door, a great many coats of it, flaking in one place so that you can see the layers.
 longquiet/things/w_bow_brass_buffer.png — brass buffer: The end of a brass ceiling rail, closed off with a small brass buffer like the one at the end of a toy railway, a hand’s breadth short of a gray steel wall.
 longquiet/things/capkey.png — captain’s desk: A flat brass box let into the top of a wooden desk, with a keyhole in it, a brass key standing in the keyhole, and a small white enamel plate.
 longquiet/things/names.png — wall of names (place): A pale cabin wall, written over from the floor to above head height with row under row of names in small even ink capitals, brown with age at the top and still black at the very bottom.
@@ -1836,6 +1834,7 @@ longquiet/things/six.png — cradle Six: One of the tall white steel cradles at 
 longquiet/things/seven.png — cradle Seven: One of the tall white steel cradles at the front of the hall: a rounded door of frosted glass with a green lamp over it, a small hand wheel, and a strip of gummed paper across the crack of the door. Through the frost, dimly, a man with a dark ponytail, smiling in his sleep (longquiet/people/caspian.png).
 longquiet/things/eight.png — cradle Eight: One of the tall white steel cradles at the front of the hall: a rounded door of frosted glass with a green lamp over it, a small hand wheel, and a strip of gummed paper across the crack of the door. Through the frost, dimly, a broad, dark-skinned woman in a green head wrap, asleep, with earth under her fingernails (longquiet/people/lettie.png).
 longquiet/things/gtable.png — long table: A very long scrubbed wooden table. One end of it is gray with dust, and the other is worn smooth by elbows.
+longquiet/things/panel.png — vent panel: A small screen in a thick steel frame on a wall, furred with frost and hung with icicles, its glass full of gray snow, like a television without a picture.
 longquiet/things/boats.png — paper boats (place): A great many small folded paper boats, hanging close together from a ceiling on white threads, each with a name and a number in pencil on its side.
 
 == Midnight at the Meridian — a grand hotel on a snowbound hill, its last night, New Year’s Eve 1929; burgundy, tarnished gilt and cream, lamplight inside and snow blue out

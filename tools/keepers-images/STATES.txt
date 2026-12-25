@@ -32,9 +32,11 @@ longquiet/things/bwindow while !solved:chart
 longquiet/things/slot while !posted !solved:door
 longquiet/things/capkey while !held:ventkey
 longquiet/things/gtable while !gathered
+longquiet/things/panel while !panel_on !solved:panel !up_lettie
 longquiet/things/warmth-four.png — when: count:up=1 — Same thing as warmth.png, changed: the top row of nine lights is dark.
 longquiet/things/warmth-three.png — when: count:up=2 — Same thing as warmth.png, changed: the two top rows of lights are dark.
 longquiet/things/warmth-two.png — when: count:up=3 — Same thing as warmth.png, changed: the three top rows of lights are dark.
 longquiet/things/warmth-one.png — when: count:up>=4 — Same thing as warmth.png, changed: only the bottom row of nine lights still burns.
 longquiet/things/bench-six.png — when: solved:coolant — Same thing as bench.png, changed: the big jar is only a little more than half full.
 longquiet/things/hive-open.png — when: ch>=3 — Same thing as hive.png, changed: no frost, the candle and the wax pulled out of its little door, and one bee sitting on the step.
+longquiet/things/panel-sun.png — when: solved:panel — Same thing as panel.png, changed: the frost and the icicles are gone and so is the snow on the glass; the screen is dark, and on it, in gold squares, stands a sun with eight thick rays, the one at the top right shorter than the others, and under it in small green letters “ROOF OPENED 03:13:20”, “BY CAPTAIN’S KEY”, “KEYED 40.0 S”.

@@ -1,10 +1,12 @@
 /* The picture of the room (keepers-stage.js) in a browser: leaning in to a thing that has a picture of its own from
  * close to, and all the ways back; the pictures a chapter opens with, where there are any; and in every room of every
  * story, on a phone, on its side and on a desktop, room for a finger on each thing of the story's own, in the picture or
- * in the row at its foot. Run with Playwright and Chromium installed:
+ * in the row at its foot; and the map, room by room as one finds them: no name on it covers another. Run with
+ * Playwright and Chromium installed:
  *
  *   node tools/keepers-stage/test.js                 all of it
  *   node tools/keepers-stage/test.js rooms beacon    the rooms of one story (several: name them all)
+ *   node tools/keepers-stage/test.js maps beacon     its map (without a name: every story's)
  *
  * Set CHROMIUM to use an existing Chromium binary. */
 'use strict';
@@ -124,14 +126,36 @@ async function rooms(browser, story, size) {
   }
   eq(miss, [], story + ', ' + size.viewport.width + ' wide: nothing is out of reach'); eq(errors, [], story + ': no errors'); await context.close();
 }
+
+// the map of a story while its rooms are found, one after the other: the names of rooms and areas, side by side
+async function map(browser, story) {
+  const { page, context, errors } = await begin(browser, story, { context: { viewport: { width: 1280, height: 860 } } }), bad = [];
+  const ids = await page.evaluate(() => { const g = window.__cadeKeepers._current()._game, R = g.story.rooms; return Object.keys(R).filter(r => R[r].pos && !g.state.p.A.seen[r]); });
+  for (let i = -1; i < ids.length; i++) {
+    if (i >= 0) await page.evaluate(r => { window.__cadeKeepers._current()._game.state.p.A.seen[r] = 1; }, ids[i]);
+    await page.click('.kp-tabs [data-tab="bag"]'); await page.click('.kp-tabs [data-tab="map"]');
+    (await page.evaluate(() => {
+      const box = e => { const b = e.getBoundingClientRect(); return { t: e.textContent || e.parentNode.textContent, l: b.left, r: b.right, o: b.top, u: b.bottom }; }, out = [];
+      const areas = [...document.querySelectorAll('.kp-map-area')].map(box), rooms = [...document.querySelectorAll('.kp-mr > rect')].map(box), M = box(document.querySelector('.kp-map'));
+      const hit = (a, b) => Math.min(a.r, b.r) - Math.max(a.l, b.l) > 1 && Math.min(a.u, b.u) - Math.max(a.o, b.o) > 1;
+      rooms.forEach((a, k) => rooms.slice(k + 1).forEach(b => { if (hit(a, b)) out.push(a.t + ' on ' + b.t); }));
+      areas.forEach((a, k) => { areas.slice(k + 1).concat(rooms).forEach(b => { if (hit(a, b)) out.push(a.t + ' on ' + b.t); }); if (a.l < M.l - 1 || a.r > M.r + 1 || a.o < M.o - 1) out.push(a.t + ' off the map'); });
+      if (!areas.length || !rooms.length) out.push('nothing on it');
+      return out;
+    })).forEach(x => bad.push((i + 1) + ' found: ' + x));
+    n++;
+  }
+  if (process.env.SHOTS) await (await page.$('.kp-map')).screenshot({ path: path.join(process.env.SHOTS, 'map-' + story + '.png') });
+  eq(bad, [], story + ': no name on the map covers another'); eq(errors, [], story + ': no errors'); await context.close();
+}
 const PHONE = { isMobile: true, hasTouch: true }, SIZES = [Object.assign({ viewport: { width: 390, height: 844 } }, PHONE), Object.assign({ viewport: { width: 844, height: 390 } }, PHONE), { viewport: { width: 1280, height: 860 } }];
 
 server.listen(0, '127.0.0.1', async () => {
   const browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
   try {
-    const named = args.filter(a => a !== 'rooms'), every = fs.readdirSync(dir).map(f => /^keepers-story(?:-(\w+))?\.js$/.exec(f)).filter(Boolean).map(m => m[1] || 'ambry');
+    const what = args[0] === 'rooms' || args[0] === 'maps' ? args[0] : '', named = args.filter(a => a !== 'rooms' && a !== 'maps'), every = fs.readdirSync(dir).map(f => /^keepers-story(?:-(\w+))?\.js$/.exec(f)).filter(Boolean).map(m => m[1] || 'ambry');
     if (!args.length) await Promise.all([lean(browser, { context: PHONE }), lean(browser, { context: { viewport: { width: 1280, height: 860 }, reducedMotion: 'reduce' } }), plates(browser)]);
-    const jobs = [].concat(...(named.length ? named : every).map(s => SIZES.map(z => () => rooms(browser, s, z))));
+    const jobs = [].concat(...(named.length ? named : every).map(s => (what === 'maps' ? [] : SIZES.map(z => () => rooms(browser, s, z))).concat(what === 'rooms' ? [] : () => map(browser, s))));
     await Promise.all([0, 1, 2, 3].map(async () => { while (jobs.length) await jobs.shift()(); }));
     console.log('keepers-stage: ok — ' + n + ' checks');
   } catch (e) { console.error(e); process.exitCode = 1; }
