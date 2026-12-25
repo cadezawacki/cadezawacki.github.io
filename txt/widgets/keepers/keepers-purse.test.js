@@ -34,6 +34,7 @@ eq(b.earn('x:a', 30), 22); eq(b.earn('x:a', 30), 0, 'once only'); eq(b.won('x:a'
 b.earn('y:~b', 25); eq(b.buttons(), 47); eq(b.buttons('x'), 22); eq(b.buttons('y'), 25);
 ok(b.keep('x')); ok(!b.keep('x')); ok(b.kept('x') > 0); eq(b.kept('z'), 0);
 ok(!b.seen('coin')); b.seen('coin', true); ok(b.seen('coin'));
+eq(b.own(), ''); b.own('My first bike'); eq(P.create(st).own(), 'My first bike', 'the thirteenth label'); b.own('');
 eq(b.hints('x:q'), 0); b.hint('x:q'); eq(b.hint('x:q'), 2);
 var b2 = P.create(st); eq([b2.coins(), b2.buttons(), b2.hints('x:q')], [0, 47, 2], 'kept on the device');
 eq(P.create(store({ 'cade-keepers-purse': '{"v":1,"coins":3,"won":null}' })).coins(), 5, 'a broken purse is a new one');

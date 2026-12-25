@@ -1149,15 +1149,17 @@
     /* ---------------------------------------------------------------- */
     /* alibi                                                             */
     /*   who: [{ id, name, face (svg) }], when: [{ id, name }], where: [{ id, name, short }] */
-    /*   notes: [{ text, is: rule, by, if }]; given: { 'who@when': where }; answer: { 'who@when': where } */
+    /*   notes: [{ text, is: rule, by, if, who (one of the people: said by them) }]; given: { 'who@when': where }; */
+    /*   answer: { 'who@when': where }; liar: true (one of the speakers lies about everything, the others about nothing) */
     /* A rule: [kind, …] (see alibiTest). Each note says as you go whether it holds, breaks or waits. */
     /* It is done when every square is filled and every note holds.      */
     /* ---------------------------------------------------------------- */
+    var PEN_IC = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.2-4.6L16.4 4.2a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 1 0 2.8L8.6 18.8z"/></svg>';
     // rule kinds, over a grid { 'who@when': where }: 1 it holds, -1 it is broken, 0 not settled yet
     //   at who when where | not who when where | with a b when | apart a b when | alone who when
     //   empty where when | only who when where (there, and nobody else) | count where when n
     //   never who where | once who where | stay who when when | moved who when when | meet a b | nomeet a b
-    //   before who where where | any [rule, …] | none [rule, …]
+    //   before who where where | all [rule, …] | any [rule, …] | none [rule, …]
     function alibiTest(spec, r, g) {
       var W = spec.who.map(function (x) { return x.id || x; }), T = spec.when.map(function (x) { return x.id || x; }), k = r[0];
       var v = function (a, t) { return g[a + '@' + t]; };
@@ -1181,10 +1183,46 @@
       if (k === 'before') { var full = T.every(function (t) { return v(r[1], t); }), i = T.map(function (t) { return v(r[1], t); }), a = i.indexOf(r[2]), b = i.lastIndexOf(r[3]); return tri(full && a >= 0 && b > a, full && !(a >= 0 && b > a)); }
       if (k === 'any') { var xs = r[1].map(function (q) { return alibiTest(spec, q, g); }); return tri(xs.some(function (q) { return q > 0; }), xs.every(function (q) { return q < 0; })); }
       if (k === 'none') return -alibiTest(spec, ['any', r[1]], g);
+      if (k === 'all') { var ys = r[1].map(function (q) { return alibiTest(spec, q, g); }); return tri(ys.every(function (q) { return q > 0; }), ys.some(function (q) { return q < 0; })); }
       return 0;
+    }
+    // the squares a rule speaks of: { 'who@when': 1 }
+    function alibiAbout(spec, r) {
+      var W = spec.who.map(function (x) { return x.id || x; }), T = spec.when.map(function (x) { return x.id || x; }), k = r[0], o = {};
+      var row = function (a) { T.forEach(function (t) { o[a + '@' + t] = 1; }); }, col = function (t) { W.forEach(function (a) { o[a + '@' + t] = 1; }); };
+      if (k === 'at' || k === 'not') o[r[1] + '@' + r[2]] = 1;
+      else if (k === 'with' || k === 'apart') { o[r[1] + '@' + r[3]] = 1; o[r[2] + '@' + r[3]] = 1; }
+      else if (k === 'alone' || k === 'only' || k === 'empty' || k === 'count') col(r[2]);
+      else if (k === 'stay' || k === 'moved') { o[r[1] + '@' + r[2]] = 1; o[r[1] + '@' + r[3]] = 1; }
+      else if (k === 'meet' || k === 'nomeet') { row(r[1]); row(r[2]); }
+      else if (k === 'any' || k === 'none' || k === 'all') r[1].forEach(function (q) { var x = alibiAbout(spec, q); for (var i in x) o[i] = 1; });
+      else row(r[1]);
+      return o;
+    }
+    // spec.liar: who it would be, and what can't be: { liar: id | null, bad: '' | 'place' | 'mixed' | 'two' | 'none', who, by }
+    function alibiLiar(spec, g) {
+      var st = {}, place = null, open = false;
+      arr(spec.notes).forEach(function (n) {
+        if (!n.is) return;
+        var r = alibiTest(spec, n.is, g); if (!r) open = true;
+        if (!n.who) { if (r < 0) place = n; return; }
+        var s = st[n.who] = st[n.who] || [0, 0]; if (r) s[r > 0 ? 0 : 1]++;
+      });
+      var ids = Object.keys(st), mixed = ids.filter(function (w) { return st[w][0] && st[w][1]; }), liars = ids.filter(function (w) { return st[w][1] && !st[w][0]; });
+      if (place) return { liar: null, bad: 'place', by: place.by || '' };
+      if (mixed.length) return { liar: null, bad: 'mixed', who: mixed[0] };
+      if (liars.length > 1) return { liar: null, bad: 'two' };
+      if (!liars.length && !open) return { liar: null, bad: 'none' };
+      return { liar: liars[0] || null, bad: '' };
     }
     // every full grid under which all the notes hold (stops at `most`); rules: other rules than the notes'
     function alibiSolve(spec, most, rules) {
+      if (spec.liar && !rules) {
+        var found = [], ns = arr(spec.notes).filter(function (n) { return n.is; }), sp = [];
+        ns.forEach(function (n) { if (n.who && sp.indexOf(n.who) < 0) sp.push(n.who); });
+        sp.forEach(function (w) { if (found.length < (most || 2)) found = found.concat(alibiSolve(spec, (most || 2) - found.length, ns.map(function (n) { return n.who === w ? ['none', [n.is]] : n.is; }))); });
+        return found;
+      }
       var W = spec.who.map(function (x) { return x.id || x; }), T = spec.when.map(function (x) { return x.id || x; }), P = spec.where.map(function (x) { return x.id || x; });
       var R = rules || arr(spec.notes).filter(function (n) { return n.is; }).map(function (n) { return n.is; }), given = spec.given || {}, slots = [], out = [], g = {};
       T.forEach(function (t) { W.forEach(function (a) { var k = a + '@' + t; if (given[k]) g[k] = given[k]; else slots.push(k); }); });
@@ -1199,50 +1237,76 @@
       return out;
     }
     Mini.add('alibi', function (ctx, spec) {
-      var W = spec.who, T = spec.when, P = spec.where, given = spec.given || {}, g = {}, sel = null, notes = arr(spec.notes);
-      var key = function (a, t) { return a.id + '@' + t.id; };
+      var W = spec.who, T = spec.when, P = spec.where, given = spec.given || {}, g = {}, no = {}, sel = null, pen = false, notes = arr(spec.notes);
+      var key = function (a, t) { return a.id + '@' + t.id; }, short = function (n) { return n.split(' ').length > 2 ? n.split(' ').slice(-2).join(' ') : n; };
       for (var gk in given) g[gk] = given[gk];
       ctx.noCool = true;
-      var wrap = ctx.body.appendChild(h('div', 'kpm-alibi')); wrap.style.setProperty('--cols', T.length);
-      wrap.innerHTML = '<div class="kpm-al-grid"><span></span>' + T.map(function (t) { return '<span class="kpm-ml">' + esc(t.name) + '</span>'; }).join('') +
-        W.map(function (a) { return '<span class="kpm-al-who">' + (a.face ? '<i>' + a.face + '</i>' : '') + '<b>' + esc(a.name) + '</b></span>' + T.map(function (t) { return '<button type="button" class="kpm-al-x' + (given[key(a, t)] ? ' is-given' : '') + '" data-k="' + esc(key(a, t)) + '" aria-label="' + esc(a.name + ', ' + t.name) + '"></button>'; }).join(''); }).join('') + '</div>' +
-        '<div class="kpm-al-pick" role="group" aria-label="Places">' + P.map(function (p) { return '<button type="button" class="kpm-al-p" data-p="' + esc(p.id) + '">' + esc(p.name) + '</button>'; }).join('') + '</div>' +
-        '<ul class="kpm-al-notes">' + notes.map(function (n, i) { return '<li data-n="' + i + '"><i aria-hidden="true"></i><span>' + (n.by ? '<b>' + esc(n.by) + '</b> ' : '') + esc(n.text) + '</span></li>'; }).join('') + '</ul>';
-      var hue = {}; P.forEach(function (p, i) { hue[p.id] = i; });
-      var cells = Array.prototype.slice.call(wrap.querySelectorAll('.kpm-al-x')), pick = wrap.querySelector('.kpm-al-pick');
+      var hue = {}, name = {}; P.forEach(function (p, i) { hue[p.id] = i % 8; }); W.forEach(function (a) { name[a.id] = a.name; });
+      var item = function (n) { return '<li data-n="' + notes.indexOf(n) + '" tabindex="0"><i aria-hidden="true"></i><span>' + (n.by && !n.who ? '<b>' + esc(n.by) + '</b> ' : '') + esc(n.text) + '</span></li>'; };
+      // what one person says stands together, under their face; what nobody in the grid says stands by itself
+      var says = notes.some(function (n) { return n.who; }), list = function (l) { return l.length ? '<ul class="kpm-al-notes">' + l.map(item).join('') + '</ul>' : ''; };
+      var wrap = ctx.body.appendChild(h('div', 'kpm-alibi' + (says ? ' is-says' : ''))); wrap.style.setProperty('--cols', T.length);
+      wrap.innerHTML = '<div class="kpm-al-top"><div class="kpm-al-grid"><span></span>' + T.map(function (t) { return '<span class="kpm-ml">' + esc(t.name) + '</span>'; }).join('') +
+        W.map(function (a) { return '<span class="kpm-al-who" data-who="' + esc(a.id) + '">' + (a.face ? '<i>' + a.face + '</i>' : '') + '<b>' + esc(a.short || short(a.name)) + '</b></span>' + T.map(function (t) { return '<button type="button" class="kpm-al-x' + (given[key(a, t)] ? ' is-given' : '') + '" data-k="' + esc(key(a, t)) + '" aria-label="' + esc(a.name + ', ' + t.name) + '"></button>'; }).join(''); }).join('') + '</div>' +
+        '<div class="kpm-al-pick" role="group" aria-label="Places">' + P.map(function (p) { return '<button type="button" class="kpm-al-p" data-p="' + esc(p.id) + '" data-h="' + hue[p.id] + '">' + esc(p.name) + '</button>'; }).join('') +
+        '<button type="button" class="kpm-al-pen" aria-pressed="false">' + PEN_IC + '<span>Rule out</span></button></div></div>' +
+        (says ? '<div class="kpm-al-says">' + W.map(function (a) { var l = notes.filter(function (n) { return n.who === a.id; }); return l.length ? '<div class="kpm-al-say" data-who="' + esc(a.id) + '">' + (a.face ? '<i class="kpm-al-face">' + a.face + '</i>' : '') + '<div><b>' + esc(a.name) + '</b>' + list(l) + '</div></div>' : ''; }).join('') + list(notes.filter(function (n) { return !n.who; })) + '</div>' : list(notes));
+      var cells = Array.prototype.slice.call(wrap.querySelectorAll('.kpm-al-x')), pick = wrap.querySelector('.kpm-al-pick'), penB = wrap.querySelector('.kpm-al-pen');
       var nameOf = function (id) { var p = P.filter(function (q) { return q.id === id; })[0]; return p ? p.short || p.name : ''; };
+      function dots(k) { var x = no[k]; return x && Object.keys(x).length ? '<span class="kpm-al-dots">' + P.map(function (p) { return '<i data-h="' + hue[p.id] + '"' + (x[p.id] ? ' class="is-out"' : '') + '></i>'; }).join('') + '</span>' : ''; }
       function draw() {
-        cells.forEach(function (b) { var k = b.getAttribute('data-k'), v = g[k]; b.textContent = v ? nameOf(v) : ''; b.setAttribute('data-h', v ? hue[v] % 8 : ''); b.classList.toggle('is-sel', sel === k); b.classList.toggle('is-full', !!v); });
-        pick.classList.toggle('is-on', !!sel);
-        Array.prototype.forEach.call(pick.children, function (b) { b.setAttribute('data-h', hue[b.getAttribute('data-p')] % 8); b.classList.toggle('is-now', !!sel && g[sel] === b.getAttribute('data-p')); });
+        cells.forEach(function (b) { var k = b.getAttribute('data-k'), v = g[k]; if (v) b.textContent = nameOf(v); else b.innerHTML = dots(k); b.classList.toggle('is-long', !!v && nameOf(v).split(' ').some(function (w) { return w.length > 8; })); b.setAttribute('data-h', v ? hue[v] : ''); b.classList.toggle('is-sel', sel === k); b.classList.toggle('is-full', !!v); });
+        pick.classList.toggle('is-on', !!sel); pick.classList.toggle('is-pen', pen); penB.setAttribute('aria-pressed', pen);
+        Array.prototype.forEach.call(pick.querySelectorAll('.kpm-al-p'), function (b) { var p = b.getAttribute('data-p'); b.classList.toggle('is-now', !!sel && g[sel] === p); b.classList.toggle('is-out', !!(sel && no[sel] && no[sel][p])); });
         var bad = 0, open = 0;
-        Array.prototype.forEach.call(wrap.querySelectorAll('.kpm-al-notes li'), function (li, i) { var n = notes[i], r = n.is ? alibiTest(spec, n.is, g) : 0; if (n.is) { if (r < 0) bad++; else if (!r) open++; } li.className = r > 0 ? 'is-ok' : r < 0 ? 'is-no' : n.is ? '' : 'is-plain'; });
-        return { full: cells.every(function (b) { return g[b.getAttribute('data-k')]; }), bad: bad, open: open };
+        Array.prototype.forEach.call(wrap.querySelectorAll('.kpm-al-notes li'), function (li) { var n = notes[+li.getAttribute('data-n')], r = n.is ? alibiTest(spec, n.is, g) : 0; if (n.is) { if (r < 0) bad++; else if (!r) open++; } li.className = r > 0 ? 'is-ok' : r < 0 ? 'is-no' : n.is ? '' : 'is-plain'; });
+        var lie = spec.liar ? alibiLiar(spec, g) : null;
+        if (lie) Array.prototype.forEach.call(wrap.querySelectorAll('[data-who]'), function (d) { d.classList.toggle('is-liar', lie.liar === d.getAttribute('data-who')); });
+        return { full: cells.every(function (b) { return g[b.getAttribute('data-k')]; }), bad: bad, open: open, lie: lie };
+      }
+      function told(s) {
+        if (!s.lie) return s.bad ? [num(s.bad) + (s.bad === 1 ? ' statement doesn’t' : ' statements don’t') + ' fit.', 'warn'] : [''];
+        var l = s.lie;
+        return l.bad === 'place' ? ['That can’t be: ' + (l.by || 'the place itself') + ' doesn’t lie.', 'warn'] : l.bad === 'mixed' ? [name[l.who] + ' lies about everything, or about nothing.', 'warn'] : l.bad === 'two' ? ['Only one of them lies.', 'warn'] : l.bad === 'none' ? ['Somebody has to be lying.', 'warn'] : [l.liar ? 'Then it’s ' + name[l.liar] + ' who lies.' : ''];
       }
       function put(k, p) {
         if (given[k]) return;
+        if (pen && p != null && !g[k]) { var x = no[k] = no[k] || {}; if (x[p]) delete x[p]; else x[p] = 1; ctx.sfx('tick'); ctx.haptic(4); draw(); return; }
         if (g[k] === p || p == null) delete g[k]; else g[k] = p;
         ctx.sfx(g[k] ? 'pin' : 'drop'); ctx.haptic(5);
-        if (g[k]) { var i = cells.map(function (b) { return b.getAttribute('data-k'); }).indexOf(k), n = null; for (var q = 1; q < cells.length; q++) { var kk = cells[(i + q) % cells.length].getAttribute('data-k'); if (!g[kk]) { n = kk; break; } } sel = n; }
-        var s = draw();
-        if (s.full && !s.bad) { ctx.locked = true; sel = null; draw(); ctx.later(function () { ctx.locked = false; ctx.win({ grid: g }, spec.winSfx || 'reveal'); }, still() ? 0 : 700); }
-        else ctx.status(s.bad ? num(s.bad) + (s.bad === 1 ? ' statement doesn’t' : ' statements don’t') + ' fit.' : '', s.bad ? 'warn' : '');
+        if (g[k] && !pen) { var i = cells.map(function (b) { return b.getAttribute('data-k'); }).indexOf(k), n = null; for (var q = 1; q < cells.length; q++) { var kk = cells[(i + q) % cells.length].getAttribute('data-k'); if (!g[kk]) { n = kk; break; } } sel = n; }
+        var s = draw(), t = told(s);
+        if (s.full && (s.lie ? !s.lie.bad && s.lie.liar : !s.bad)) { ctx.locked = true; sel = null; draw(); ctx.later(function () { ctx.locked = false; ctx.win({ grid: g }, spec.winSfx || 'reveal'); }, still() ? 0 : 700); }
+        else ctx.status(t[0], t[1] || '');
+      }
+      // a statement shows which squares it speaks of
+      var litT = 0;
+      function light(n) {
+        var on = n && n.is ? alibiAbout(spec, n.is) : {};
+        cells.forEach(function (b) { b.classList.toggle('is-lit', !!on[b.getAttribute('data-k')]); });
+        clearTimeout(litT); if (n) litT = setTimeout(function () { light(null); }, 2200);
       }
       ctx.on(wrap, 'click', function (e) {
         if (ctx.locked) return;
-        var x = e.target.closest('.kpm-al-x'), p = e.target.closest('.kpm-al-p');
+        var x = e.target.closest('.kpm-al-x'), p = e.target.closest('.kpm-al-p'), li = e.target.closest('.kpm-al-notes li');
         if (x) { var k = x.getAttribute('data-k'); if (given[k]) { ctx.status('That much is certain.'); return; } sel = sel === k ? null : k; ctx.sfx('tick'); draw(); }
         if (p) { if (!sel) { ctx.status('Tap a square first.'); return; } put(sel, p.getAttribute('data-p')); }
+        if (e.target.closest('.kpm-al-pen')) { pen = !pen; ctx.sfx('click'); draw(); ctx.status(pen ? 'Strike out the places it can’t have been.' : ''); }
+        if (li) light(notes[+li.getAttribute('data-n')]);
       });
-      ctx.btn('Clear', function () { g = {}; for (var q in given) g[q] = given[q]; sel = null; draw(); ctx.status(''); ctx.sfx('click'); }, '', ctx.footL);
+      ctx.on(wrap, 'keydown', function (e) { var li = e.target.closest('.kpm-al-notes li'); if (li && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); light(notes[+li.getAttribute('data-n')]); } });
+      function clear() { g = {}; no = {}; for (var q in given) g[q] = given[q]; sel = null; draw(); }
+      ctx.btn('Clear', function () { clear(); ctx.status(''); ctx.sfx('click'); }, '', ctx.footL);
+      sel = cells.map(function (b) { return b.getAttribute('data-k'); }).filter(function (k) { return !g[k]; })[0] || null;   // the first square is ready: a place can be tapped at once
       draw();
       ctx.status(spec.startText || 'Tap a square, then a place.');
       return {
-        reset: function () { g = {}; for (var q in given) g[q] = given[q]; sel = null; draw(); },
-        reveal: function () { var a = spec.answer || alibiSolve(spec, 1)[0] || {}; for (var q in a) g[q] = a[q]; sel = null; draw(); },
-        _t: { put: put, grid: function () { return g; } }
+        reset: clear,
+        reveal: function () { var a = spec.answer || alibiSolve(spec, 1)[0] || {}; for (var q in a) g[q] = a[q]; sel = null; pen = false; draw(); },
+        destroy: function () { clearTimeout(litT); },
+        _t: { put: put, grid: function () { return g; }, pen: function (v) { pen = v; } }
       };
-    }, { alibiTest: alibiTest, alibiSolve: alibiSolve });
+    }, { alibiTest: alibiTest, alibiSolve: alibiSolve, alibiAbout: alibiAbout, alibiLiar: alibiLiar });
   }
 
   // ------------------------------------------------------------------ brain teasers

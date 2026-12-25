@@ -252,6 +252,7 @@
 
 /* ---------- alibi ---------- */
 .kpm .kpm-alibi { width: 100%; display: flex; flex-direction: column; gap: 14px; }
+.kpm .kpm-al-top { display: flex; flex-direction: column; gap: 10px; }
 .kpm .kpm-al-grid { display: grid; grid-template-columns: minmax(74px, auto) repeat(var(--cols), minmax(0, 1fr)); gap: 5px; align-items: center; }
 .kpm .kpm-al-grid > .kpm-ml { text-align: center; }
 .kpm .kpm-al-who { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 13px; }
@@ -263,6 +264,8 @@
   font: inherit; font-size: 12px; font-weight: 600; line-height: 1.15; cursor: pointer; overflow: hidden; touch-action: manipulation; overflow-wrap: anywhere;
 }
 .kpm .kpm-al-x.is-full { border-style: solid; }
+.kpm .kpm-al-x.is-long { font-size: 11px; letter-spacing: -.02em; }
+@media (max-width: 360px) { .kpm .kpm-al-x.is-long { font-size: 9.5px; } }
 .kpm .kpm-al-x.is-given { cursor: default; }
 .kpm .kpm-al-x.is-given::after { content: ""; display: inline-block; width: 5px; height: 5px; margin-left: 4px; border-radius: 50%; background: currentColor; opacity: .5; vertical-align: middle; }
 .kpm .kpm-al-x.is-sel { border: 2px solid var(--kpm-accent); }
@@ -292,6 +295,31 @@
 .kpm .kpm-al-notes .is-no i { border-color: var(--kpm-neg-ink); color: var(--kpm-neg-ink); }
 .kpm .kpm-al-notes .is-no i::before { content: "×"; }
 .kpm .kpm-al-notes .is-plain i { visibility: hidden; }
+.kpm .kpm-al-notes li { cursor: pointer; }
+.kpm .kpm-al-notes li:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--kpm-surface), 0 0 0 4px var(--kpm-accent-2); }
+/* the squares a statement speaks of */
+.kpm .kpm-al-x.is-lit { box-shadow: 0 0 0 2px var(--kpm-surface), 0 0 0 4px var(--kpm-accent-2); }
+/* ruling out: what is left of the places, as dots in the square */
+.kpm .kpm-al-dots { display: inline-flex; gap: 4px; vertical-align: middle; }
+.kpm .kpm-al-dots i { width: 9px; height: 9px; border-radius: 50%; border: 1px solid; }
+.kpm .kpm-al-dots i.is-out { background: transparent; border-color: var(--kpm-line-strong); opacity: .45; transform: scale(.6); }
+.kpm .kpm-al-p.is-out { text-decoration: line-through; opacity: .55; }
+.kpm .kpm-al-pen { -webkit-appearance: none; appearance: none; margin: 0 0 0 auto; font: inherit; font-size: 12.5px; font-weight: 600; min-height: 34px; padding: 0 11px; display: inline-flex; align-items: center; gap: 5px; border-radius: 8px; border: 1px solid transparent; background: transparent; color: var(--kpm-text); cursor: pointer; touch-action: manipulation; }
+.kpm .kpm-al-pen:hover { background: var(--kpm-surface-2); }
+.kpm .kpm-al-pen[aria-pressed="true"] { background: var(--kpm-surface-2); border-color: var(--kpm-line-strong); color: var(--kpm-ink); }
+.kpm .kpm-al-pen:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--kpm-surface), 0 0 0 4px var(--kpm-accent-2); }
+/* what each of them says, under their face; the grid stays in view while you read */
+.kpm .kpm-al-says { display: flex; flex-direction: column; gap: 12px; }
+.kpm .kpm-al-say { display: grid; grid-template-columns: 40px 1fr; gap: 10px; }
+.kpm .kpm-al-say > div { min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.kpm .kpm-al-say b { font-size: 13px; font-weight: 600; color: var(--kpm-ink); }
+.kpm .kpm-al-face { width: 40px; height: 40px; border-radius: 50%; overflow: hidden; background: var(--kpm-surface-2); border: 1px solid var(--kpm-line); transition: box-shadow .18s; }
+.kpm .kpm-al-face svg, .kpm .kpm-al-face img { width: 100%; height: 100%; display: block; }
+.kpm .kpm-al-say.is-liar .kpm-al-face, .kpm .kpm-al-who.is-liar i { box-shadow: 0 0 0 2px var(--kpm-surface), 0 0 0 4px var(--kpm-neg-ink); }
+.kpm .kpm-al-say.is-liar b::after { content: "lies"; margin-left: 7px; padding: 1px 7px; border-radius: 999px; font-size: 11px; background: var(--kpm-neg-tint); color: var(--kpm-neg-ink); }
+.kpm .is-says .kpm-al-top { position: sticky; top: 0; z-index: 3; padding: 6px 0 10px; background: var(--kp-bg, var(--kpm-surface)); }
+.kpm .is-says .kpm-al-top::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--kpm-line); }
+@media (max-height: 560px) { .kpm .is-says .kpm-al-top { position: static; } }
 
 /* ---------- brain teasers: answer ---------- */
 .kpm .kpm-ans { width: 100%; max-width: 420px; display: flex; flex-direction: column; align-items: center; gap: 14px; }

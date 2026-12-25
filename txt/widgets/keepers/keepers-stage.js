@@ -313,8 +313,9 @@
           (bag.length ? '<button type="button" class="kp-dk-a" data-dk="show">Show something…</button><button type="button" class="kp-dk-a" data-dk="give">Give…</button>' : '') +
           '<button type="button" class="kp-dk-a" data-dk="bye">Goodbye</button></div></div>';
       } else {
-        var open = v.goals.filter(function (g) { return !g.done; }), g = open[open.length - 1];
-        html = '<button type="button" class="kp-dk-goal" data-dk="notes" title="What you’re after">' + env.icon('flag', 14) + '<span>' + (g ? env.rich(g.text) : esc(v.ended ? 'The story is told.' : 'Look around.')) + '</span>' + (open.length > 1 ? '<i>+' + (open.length - 1) + '</i>' : '') + '</button>' +
+        var open = v.goals.filter(function (g) { return !g.done; }), g = open[open.length - 1], ot = !g && !v.ended && env.other ? env.other() : null;
+        // nothing left for this one of the two to do: what the other is after, and a tap makes you them
+        html = ot ? '<button type="button" class="kp-dk-goal is-mate" data-dk="mate">' + env.mateFace(24) + '<span><b>' + esc(ot.name) + '</b> ' + env.rich(ot.text) + '</span></button><button type="button" class="kp-dk-hint" data-dk="hint">' + env.icon('hint', 15) + '<span>Hint</span></button>' : '<button type="button" class="kp-dk-goal" data-dk="notes" title="What you’re after">' + env.icon('flag', 14) + '<span>' + (g ? env.rich(g.text) : esc(v.ended ? 'The story is told.' : 'Look around.')) + '</span>' + (open.length > 1 ? '<i>+' + (open.length - 1) + '</i>' : '') + '</button>' +
           (v.ended ? '' : '<button type="button" class="kp-dk-hint" data-dk="hint">' + env.icon('hint', 15) + '<span>Hint</span></button>');
       }
       if (html === st.sig.dock) return;
@@ -449,6 +450,7 @@
       else if (k === 'more') env.more(st.focus);
       else if (k === 'hint') env.hint();
       else if (k === 'notes') env.notes();
+      else if (k === 'mate') env.mate();
       else if (k === 'bye') env.say('bye');
       else if (k === 'mood') env.mood(st.talk);
       else if (k === 'show' || k === 'give') aim(k, st.talk);

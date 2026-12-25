@@ -143,6 +143,7 @@
 .kp-dock { display: flex; align-items: center; gap: 9px; min-height: 46px; padding: 11px 8px 7px 12px; color: var(--kp-text); font-size: 13px; line-height: 1.35; }
 .kp-stage.is-off .kp-dock { padding-top: 7px; }
 .kp-stage .kp-dk-goal { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 2px 0; border: 0; background: transparent; color: var(--kp-text); font-size: 13px; line-height: 1.32; text-align: left; cursor: pointer; border-radius: 6px; }
+.kp-dk-goal.is-mate > .kp-sv-mono, .kp-dk-goal.is-mate > .kp-img-face, .kp-dk-goal.is-mate > svg { flex: 0 0 auto; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; }
 .kp-dk-goal > svg { flex: 0 0 auto; color: var(--kp-accent); }
 .kp-dk-goal > span { min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .kp-dk-goal > i { flex: 0 0 auto; padding: 1px 6px; border-radius: 999px; background: var(--kp-surface-3); color: var(--kp-muted); font-size: 11px; font-weight: 600; font-style: normal; font-variant-numeric: tabular-nums; }

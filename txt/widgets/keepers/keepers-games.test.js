@@ -170,6 +170,16 @@ var two2 = { who: ['a', 'b'], when: ['x', 'y'], where: ['p', 'q'] }, g = { 'a@x'
 eq([['with', 'a', 'b', 'x'], ['apart', 'a', 'b', 'x'], ['with', 'a', 'b', 'y'], ['moved', 'a', 'x', 'y'], ['stay', 'a', 'x', 'y'], ['alone', 'a', 'x'], ['alone', 'a', 'y'], ['once', 'a', 'q'], ['never', 'b', 'q'], ['meet', 'a', 'b'], ['nomeet', 'a', 'b'], ['empty', 'q', 'x'], ['empty', 'p', 'x'], ['count', 'p', 'x', 2], ['before', 'a', 'p', 'q'], ['before', 'a', 'q', 'p'], ['only', 'a', 'x', 'p'], ['any', [['at', 'a', 'x', 'q'], ['at', 'b', 'x', 'p']]], ['none', [['at', 'a', 'x', 'p']]]].map(function (r) { return P.alibiTest(two2, r, g); }),
   [1, -1, 0, 1, -1, -1, 0, 1, 0, 1, -1, 1, -1, 1, 1, -1, -1, 1, -1], 'every kind of statement: it holds, it breaks, or it waits');
 
+eq([[['at', 'a', 'x', 'p'], ['at', 'b', 'x', 'p']], [['at', 'a', 'x', 'p'], ['at', 'a', 'y', 'p']], [['at', 'a', 'x', 'p'], ['at', 'b', 'y', 'p']]].map(function (r) { return P.alibiTest(two2, ['all', r], g); }), [1, -1, 0], 'several things in one breath');
+eq(Object.keys(P.alibiAbout(two2, ['with', 'a', 'b', 'x'])), ['a@x', 'b@x'], 'the squares a statement speaks of'); eq(Object.keys(P.alibiAbout(two2, ['all', [['at', 'a', 'x', 'p'], ['stay', 'b', 'x', 'y']]])).sort(), ['a@x', 'b@x', 'b@y']);
+eq(Object.keys(P.alibiAbout(two2, ['never', 'a', 'p'])), ['a@x', 'a@y']); eq(Object.keys(P.alibiAbout(two2, ['count', 'p', 'y', 1])), ['a@y', 'b@y']);
+// one of them lies, about everything: the grid that fits is the one in which exactly one person's every word is false
+var Li = { kind: 'alibi', liar: true, who: ['a', 'b', 'c'], when: ['x'], where: ['p', 'q', 'r'], notes: [{ who: 'a', text: '', is: ['at', 'a', 'x', 'p'] }, { who: 'b', text: '', is: ['at', 'b', 'x', 'q'] }, { who: 'b', text: '', is: ['with', 'b', 'c', 'x'] }, { who: 'c', text: '', is: ['at', 'c', 'x', 'r'] }, { by: 'The log', text: '', is: ['empty', 'q', 'x'] }] };
+eq(P.alibiSolve(Li, 9).map(function (x) { return x['a@x'] + x['b@x'] + x['c@x']; }), ['ppr'], 'b lies: nobody was in q');
+eq(P.alibiLiar(Li, { 'a@x': 'p', 'b@x': 'p', 'c@x': 'r' }), { liar: 'b', bad: '' }); eq(P.alibiLiar(Li, {}), { liar: null, bad: '' }, 'nothing written down yet');
+eq(P.alibiLiar(Li, { 'a@x': 'p', 'b@x': 'q', 'c@x': 'r' }).bad, 'place', 'the log never lies'); eq(P.alibiLiar(Li, { 'a@x': 'r', 'b@x': 'p', 'c@x': 'r' }).bad, 'two', 'two liars are one too many');
+eq(P.alibiLiar({ notes: Li.notes.slice(0, 4), who: Li.who, when: Li.when }, { 'a@x': 'p', 'b@x': 'q', 'c@x': 'r' }), { liar: null, bad: 'mixed', who: 'b' }, 'b can’t be half a liar');
+
 // ---- brain teasers
 var An = SAMPLES.answer;
 ok(P.answerRight(An, '14') && P.answerRight(An, 14) && !P.answerRight(An, '') && !P.answerRight(An, '41'), 'a number is right or wrong');

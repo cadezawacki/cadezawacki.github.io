@@ -13,9 +13,9 @@
  *   purse.miss(id); purse.dock(id, n);   a wrong try; n buttons less
  *   purse.earn(id, base);                solved: how many buttons it brought (0 when it had been solved before)
  *   purse.buttons(); purse.won(id);
- *   purse.keep(story); purse.kept(story);
+ *   purse.keep(story); purse.kept(story); purse.own(text);
  *
- * An id is '<story>:<puzzle>', or '<story>:~<riddle>'. Plain browser script (UMD), registers window.__KeepersPurse. */
+ * An id is '<story>:<puzzle>', '<story>:~<riddle>', or 'night:<date>/<level>' (keepers-night.js). Plain browser script (UMD), registers window.__KeepersPurse. */
 (function (root) {
   'use strict';
   var KEY = 'cade-keepers-purse', START = 5;
@@ -53,7 +53,7 @@
   function create(store, key) {
     key = key || KEY;
     var d = null, subs = [];
-    function blank() { return { v: 1, coins: {}, spent: 0, won: {}, wrong: {}, dock: {}, hints: {}, keeps: {}, night: {}, seen: {} }; }
+    function blank() { return { v: 1, coins: {}, spent: 0, won: {}, wrong: {}, dock: {}, hints: {}, keeps: {}, own: '', seen: {} }; }
     function load() {
       var x = null; try { x = JSON.parse(store.getItem(key) || 'null'); } catch (e) { x = null; }
       var b = blank(); if (x && typeof x === 'object') for (var k in b) if (x[k] != null && typeof x[k] === typeof b[k]) b[k] = x[k];
@@ -83,8 +83,8 @@
       hint: function (id) { d.hints[id] = (d.hints[id] || 0) + 1; save(); return d.hints[id]; },
       keep: function (story) { if (d.keeps[story]) return false; d.keeps[story] = Date.now(); save(); return true; },
       kept: function (story) { return d.keeps[story] || 0; },
-      night: function () { return d.night; },
-      saveNight: function (n) { d.night = n; save(); },
+      // the line on the thirteenth label (keepers-cabinet.js), which is the player's own
+      own: function (t) { if (t != null) { d.own = String(t); save(); } return d.own; },
       seen: function (k, set) { if (set) { if (!d.seen[k]) { d.seen[k] = 1; save(); } return true; } return !!d.seen[k]; }
     };
   }
