@@ -311,7 +311,8 @@ html.kp-open, html.kp-open body { overflow: hidden; overscroll-behavior: none; }
   display: none; align-items: center; justify-content: center; vertical-align: middle; width: 26px; height: 26px; margin: -6px 0 -4px 4px; padding: 0;
   border: 0; border-radius: 6px; background: transparent; color: var(--kp-faint); cursor: pointer; touch-action: manipulation;
 }
-.kp-game.is-narr .kp-say:not(.is-chr):not(.is-own), .kp-game.is-chars .kp-say.is-chr, .kp-game.is-chars .kp-say.is-doc, .kp-game.is-own .kp-say.is-own { display: inline-flex; }
+.kp-game.is-narr .kp-say:not(.is-chr):not(.is-own), .kp-game.is-chars .kp-say.is-chr, .kp-game.is-chars .kp-say.is-doc, .kp-game.is-own .kp-say.is-own,
+.kp-game.is-big .is-voiced .kp-say:not(.is-own) { display: inline-flex; }
 /* What is written on a thing: a slip of paper in the story's flow (typed, written, or painted and carved). */
 .kp-doc {
   position: relative; margin: 10px 0 8px; padding: 13px 36px 13px 16px; max-width: 34em;
@@ -340,6 +341,7 @@ html.kp-open, html.kp-open body { overflow: hidden; overscroll-behavior: none; }
 .kp-pic.is-look img { width: 120px; height: 120px; }
 .kp-pic.is-look:empty { display: none; }
 .kp-npc-h { display: flex; align-items: center; min-height: 18px; }
+.kp-chapter .kp-say { margin: -8px -26px -8px 0; }
 .kp-npc-h .kp-say { margin: -5px 0 -5px 2px; width: 24px; height: 24px; }
 .kp-echo .kp-say { margin: -6px 0 -5px 2px; width: 24px; height: 24px; opacity: 1; color: var(--kp-faint); }
 .kp-say:hover { color: var(--kp-accent); background: var(--kp-accent-50); }

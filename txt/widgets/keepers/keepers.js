@@ -36,7 +36,7 @@
   var ICON = '🧤';
   var OPEN_KEY = 'cade-keepers-open';
   var PREF_KEY = 'cade-keepers-prefs';
-  var DEF = { music: 0.45, sfx: 0.7, speed: 'normal', size: 'm', cA: '#2a9d8f', cB: '#e05d5d', name: '', practice: '', keys: 'built', compass: 'on', full: 'on', narr: 'off', chars: 'off', own: 'off', voice: 'hd', narrator: 'm1', bg: 'off', faces: 'graphic', bag: 'cat', room: 'pic', stage: 'normal' };
+  var DEF = { music: 0.45, sfx: 0.7, speed: 'normal', size: 'm', cA: '#2a9d8f', cB: '#e05d5d', name: '', practice: '', keys: 'built', compass: 'on', full: 'on', narr: 'big', chars: 'off', own: 'off', voice: 'hd', narrator: 'm1', bg: 'off', faces: 'graphic', bag: 'cat', room: 'pic', stage: 'normal' };
   var SPEEDS = { slow: 1.1, normal: 2.6, fast: 7, instant: 0 };   // characters per frame
   var SIZES = { s: 15, m: 16.5, l: 18.5, xl: 21 };
   var esc = function (s) { return Cade.escapeHtml(String(s == null ? '' : s)); };
@@ -490,7 +490,7 @@
     if (o.keys !== 'phone') o.keys = 'built';
     if (o.compass !== 'off') o.compass = 'on';
     if (o.full !== 'off') o.full = 'on';
-    if (o.narr !== 'on') o.narr = 'off';
+    if (o.narr !== 'on' && o.narr !== 'off') o.narr = 'big';   // the narrator reads everything, nothing, or the big scenes (keepers-voice.js: scene)
     if (o.chars !== 'on') o.chars = 'off';
     if (o.bg !== 'on') o.bg = 'off';
     if (o.faces !== 'photo') o.faces = 'graphic';
@@ -517,7 +517,7 @@
       L.el.style.setProperty('--kp-cB', p.cB);
     }
     if (AU) { AU.setVolume('music', p.music * (VO_ON ? 0.4 : 1)); AU.setVolume('sfx', p.sfx); }
-    if (VO) VO.set({ narr: p.narr === 'on', chars: p.chars === 'on', engine: p.voice, narrator: p.narrator });
+    if (VO) VO.set({ narr: p.narr === 'on', big: p.narr !== 'off', chars: p.chars === 'on', engine: p.voice, narrator: p.narrator });
     if (G && G.prefsChanged) G.prefsChanged();
     bgSync();
   }
@@ -535,10 +535,13 @@
         // a sound in the words, as the voice gets to it
         onCue: function (name, surface) { sfx(name, { surface: surface }); },
         // the music steps back while somebody is speaking
+        // which message is being read, and that the story's recordings are known
+        onLine: function (mi) { if (G && G.voLine) G.voLine(mi); },
+        onRec: function () { if (G && G.voRec) G.voRec(); },
         onSpeaking: function (on) { VO_ON = on; if (AU) AU.setVolume('music', prefs().music * (on ? 0.4 : 1)); if (!on && G && G.voQuiet) G.voQuiet(); },
         onError: function (msg) { toast('HD voices unavailable — ' + (navigator.onLine === false ? 'they need one download while online' : msg), 'error'); }
       });
-      VO.set({ narr: p.narr === 'on', chars: p.chars === 'on', engine: p.voice, narrator: p.narrator });
+      VO.set({ narr: p.narr === 'on', big: p.narr !== 'off', chars: p.chars === 'on', engine: p.voice, narrator: p.narrator });
     }
     return VO;
   }
@@ -1030,7 +1033,7 @@
       '<label class="kp-field"><span class="kp-micro">Music</span><input type="range" min="0" max="1" step="0.05" data-k="music" value="' + p.music + '"></label>' +
       '<label class="kp-field"><span class="kp-micro">Sound effects</span><input type="range" min="0" max="1" step="0.05" data-k="sfx" value="' + p.sfx + '"></label>' +
       '<div class="kp-field"><span class="kp-micro">Keep playing with the screen locked</span>' + seg('bg', [['off', 'Off'], ['on', 'On']]) + '</div>' +
-      (vo ? '<div class="kp-field"><span class="kp-micro">Narrator</span>' + seg('narr', [['off', 'Off'], ['on', 'On']]) + '</div>' +
+      (vo ? '<div class="kp-field"><span class="kp-micro">Narrator</span>' + seg('narr', [['off', 'Off'], ['big', 'Big scenes'], ['on', 'Everything']]) + '</div>' +
         '<div class="kp-field"><span class="kp-micro">Character voices</span>' + seg('chars', [['off', 'Off'], ['on', 'On']]) + '</div>' +
         '<div class="kp-field"><span class="kp-micro">Your own lines, read on request</span>' + seg('own', [['off', 'Off'], ['on', 'On']]) + '</div>' +
         '<div class="kp-field"><span class="kp-micro">Narrator’s voice</span>' + seg('narrator', NV.map(function (n) { return [n.id, n.label]; })) + '</div>' +
@@ -1426,7 +1429,7 @@
     // playing both: what has happened to the other one that you haven't seen (how many of their messages you had)
     var seen = opts.seen || { A: 0, B: 0 };
 
-    el.className = 'kp kp-game' + (solo ? ' is-solo' : '') + (both ? ' is-both' : '') + (e.local ? ' is-local' : '') + (fsIs() ? ' is-fs' : '') + (prefs().narr === 'on' ? ' is-narr' : '') + (prefs().chars === 'on' ? ' is-chars' : '') + (prefs().own === 'on' ? ' is-own' : '');
+    el.className = 'kp kp-game' + (solo ? ' is-solo' : '') + (both ? ' is-both' : '') + (e.local ? ' is-local' : '') + (fsIs() ? ' is-fs' : '') + (prefs().narr === 'on' ? ' is-narr' : '') + (prefs().narr !== 'off' ? ' is-big' : '') + (prefs().chars === 'on' ? ' is-chars' : '') + (prefs().own === 'on' ? ' is-own' : '');
     el.onclick = null;
     el.innerHTML =
       '<div class="kp-top">' + ib('lobby', 'back', 'Your stories') +
@@ -1477,15 +1480,84 @@
     // as the words are typed out, the rest as the voice gets to them.
     function voiceMsg(m, mi) {
       if (!VO || !VO.on()) return null;
+      if (m.k === 'narr' && m.vo === 'look' && !m.doc && !heardOnce('look\n' + m.room + '\n' + m.text)) return null;
+      var big = bigPieces(m, mi);
+      // (a scene may turn out not to be recorded, once that is known: then it is read like anything
+      // else, and the sounds in it that no voice gets to are heard there and then)
+      var others = function () { (readMsg(m, mi) || cueFr(m)).forEach(function (c) { sfx(c.sfx, { surface: c.surface }); }); };
+      var play = function () { return VO.scene(big, voNames(), others, mi); };
+      if (!big || (VO.rec().state !== 'loading' && !VO.has(big, voNames()))) return readMsg(m, mi);
+      // read with everything else, in its turn; alone, when you come to it
+      if (prefs().narr === 'on') play(); else bigs.push({ mi: mi, go: function () { if (!play()) others(); } });
+      return [];
+    }
+    // The big scenes of what has just been told, each run of them read when its first line is in
+    // front of you: never over the words before it, that you are still reading.
+    var bigs = [];
+    function watchBigs() {
+      var ms = game.msgsFor(pl), run = null;
+      bigs.splice(0).forEach(function (b) {
+        var i = run ? run.last + 1 : 0;
+        while (run && i < b.mi && (ms[i].k === 'fx' || ms[i].k === 'clue')) i++;
+        if (run && i === b.mi) { run.go.push(b.go); run.last = b.mi; return; }
+        var me = run = { last: b.mi, go: [b.go] };
+        whenSeen(ui.log.querySelector('[data-mi="' + b.mi + '"]'), function () { me.go.forEach(function (f) { f(); }); });
+      });
+    }
+    // Something to do once a message is really in front of you: on the page, in view, nothing over it.
+    // What you haven't come to by your next command is let go (unseen).
+    var eyes = { io: null, wait: [], t: 0 };
+    function whenSeen(node, go) {
+      if (!node || !window.IntersectionObserver) { go(); return; }
+      node._seen = go;
+      if (!eyes.io) eyes.io = new IntersectionObserver(function (xs) {
+        xs.forEach(function (x) { if (x.isIntersecting && x.target._seen) { eyes.io.unobserve(x.target); eyes.wait.push(x.target); } });
+        seenNow();
+      }, { root: ui.log, rootMargin: '0px 0px -8% 0px' });
+      eyes.io.observe(node);
+    }
+    function seenNow() {
+      clearTimeout(eyes.t);
+      if (st.closed || !eyes.wait.length) return;
+      if (SH || document.hidden) { eyes.t = setTimeout(seenNow, 350); return; }
+      eyes.wait.splice(0).forEach(function (n) { var go = n._seen; n._seen = null; if (go) go(); });
+    }
+    function unseen() { clearTimeout(eyes.t); eyes.wait = []; if (eyes.io) { eyes.io.disconnect(); eyes.io = null; } }
+    // The last page, once you have read down to it (and have heard it out)
+    function endSoon() {
+      setTimeout(function () { if (SH || st.closed) return; if (VO_ON) endSoon(); else openEnd(); }, 2500);
+    }
+    // A big scene's pieces, each in its speaker's own voice, or null for any other message. Of some
+    // stories the big scenes are what is recorded; of those recorded whole, they are how a chapter
+    // (and the story) opens and how it ends: what is told right after the card.
+    function bigPieces(m, mi) {
+      var KV = window.__KeepersVoice, some = KV && KV.SCENES[story.id];
+      if (!KV || !m || (m.k === 'narr' && m.doc) || !(some || (KV.REC[story.id] && opens(m, mi)))) return null;
+      var ps = KV.piecesOf(withCues(m), story.npcs, some ? some.who : null);
+      return ps.length ? ps : null;
+    }
+    function opens(m, mi) {
+      if (m.k === 'chapter') return true;
+      if (!told(m)) return false;
+      var ms = game.msgsFor(pl), i = mi - 1;
+      while (i >= 0 && (told(ms[i]) || ms[i].k === 'fx' || ms[i].k === 'clue')) i--;
+      return i < 0 || ms[i].k === 'chapter';
+    }
+    function told(m) { return m.k === 'npc' || (m.k === 'narr' && m.vo === 'scene'); }
+    // a message whose recording a big scene is played from carries the small speaker, whatever is switched on
+    function voiced(n, m, mi) {
+      var big = VO && bigPieces(m, mi);
+      n.classList.toggle('is-voiced', !!big && VO.has(big, voNames()));
+    }
+    function readMsg(m, mi) {
       if (m.k === 'narr' && m.doc) {
         if (!heardOnce('doc\n' + m.doc.id + '\n' + m.text)) return null;
-        docLines(m, mi).forEach(function (l) { VO.say(l.who, l.text, voNames()); });
+        docLines(m, mi).forEach(function (l) { VO.say(l.who, l.text, voNames(), false, null, false, mi); });
         return null;
       }
-      if (m.k === 'narr' && m.vo === 'look' && !heardOnce('look\n' + m.room + '\n' + m.text)) return null;
       var said = false, left = [];
       voicePieces(m).forEach(function (l) {
-        if (VO.say(l.who, l.text, voNames(), false, l.cues)) said = true;
+        if (VO.say(l.who, l.text, voNames(), false, l.cues, false, mi)) said = true;
         else (l.cues || []).forEach(function (c) { left.push({ sfx: c.sfx, surface: c.surface, f: c.F }); });
       });
       return said ? left : null;
@@ -1585,7 +1657,10 @@
       VO.stop();
       if (stop) return;
       VO.unlock();
-      if (m.k === 'cmd') VO.own(m.text, replyLines(+row.getAttribute('data-mi')), voNames());
+      var mi = +row.getAttribute('data-mi'), big = prefs().narr !== 'off' && bigPieces(m, mi), KV = window.__KeepersVoice;
+      if (big && VO.has(big, voNames())) VO.lines(big, voNames());
+      else if (m.k === 'chapter') VO.lines([KV.lineOf(m, story.npcs)], voNames());
+      else if (m.k === 'cmd') VO.own(m.text, replyLines(+row.getAttribute('data-mi')), voNames());
       else if (m.doc) VO.lines(docLines(m, +row.getAttribute('data-mi')), voNames());
       else if (m.cut || m.voices) VO.lines(voicePieces(m), voNames());
       else VO.replay(m.k === 'npc' ? m.npc : null, m.text, voNames(), cueFr(m));
@@ -1773,7 +1848,9 @@
         if (cs.length && x && x.text != null) { x.cues = cs; x.plain = String(x.text).replace(/\*/g, ''); }
         else cs.forEach(function (c) { sfx(c.sfx, { surface: c.surface }); });
         if (!x) return;
+        if (m.k === 'end' && animate && !quiet) whenSeen(x.el, endSoon);
         x.el.setAttribute('data-mi', base + mi);
+        voiced(x.el, m, base + mi);
         if (first < 0) first = base + mi;
         if (animate) {
           x.el.classList.add('kp-hold');
@@ -1791,6 +1868,7 @@
       // What just happened starts here: after your own command, or when you'd
       // read everything before it. A part that's still unread keeps its place.
       if (!quiet && first >= 0 && (st.anchorNext || (!st.free && (st.anchor < 0 || caughtUp)))) { st.anchor = first; st.anchorNext = false; }
+      if (bigs.length) watchBigs();
       if (!st.typer.length) linkWords();
       follow();
     }
@@ -2007,7 +2085,7 @@
         case 'note': return { el: h('div', 'kp-m kp-notemsg', '<button type="button" data-do="pane" data-v="notes">' + icon('notebook', 14) + ' <span>In your notebook: <b>' + esc(m.text) + '</b></span></button>') };
         case 'chapter': {
           var chn = (m.ch || 0);
-          return { el: h('div', 'kp-m kp-chapter', '<span class="kp-micro">' + (chn ? 'Chapter ' + chn : 'Prologue') + '</span><b>' + esc(m.text) + '</b>' + (m.sub ? '<span class="kp-muted">' + esc(m.sub) + '</span>' : '')) };
+          return { el: h('div', 'kp-m kp-chapter', '<span class="kp-micro">' + (chn ? 'Chapter ' + chn : 'Prologue') + (aloud(m.text) ? sayBtn() : '') + '</span><b>' + esc(m.text) + '</b>' + (m.sub ? '<span class="kp-muted">' + esc(m.sub) + '</span>' : '')) };
         }
         case 'hint': d = h('div', 'kp-m kp-hint', '<span class="kp-micro">Hint ' + m.tier + ' of ' + m.of + '</span><div></div>'); return { el: d, node: d.lastChild, text: m.text };
         case 'tell': d = h('div', 'kp-m kp-tell', '<span class="kp-tell-i">' + icon('eye', 16) + '</span><div></div>' + (aloud(m.text) ? sayBtn() : '')); return { el: d, node: d.querySelector('div'), text: m.text };
@@ -2127,7 +2205,6 @@
         case 'turn': sfx('chime'); break;
         case 'act': if (m.item) { sfx('pickup'); pulse('bag'); } break;
         case 'puzzle': if (m.theory) { pulse('notes'); break; } if (m.ev && m.ev.split(':')[0] === pl) setTimeout(function () { if (!SH) openPuzzle(m.pid); }, 600); break;
-        case 'end': setTimeout(function () { if (!SH && !st.closed) openEnd(); }, 4000); break;
       }
     }
     function award(pid) { var b = purse(), pz = story.puzzles[pid]; if (b && pz) b.earn(SET + ':' + pid, worthOf(game.puzzleSpec(pl, pid) || pz.spec, pz.worth)); }
@@ -2186,7 +2263,7 @@
       if (r.error != null) { if (r.error) { ui.log.appendChild(h('div', 'kp-m kp-echo', '<span>›</span> ' + esc(text))); localLine(r.error, r.options); sfx('fail'); } return; }
       if (r.ev) {
         if (r.ev.type === 'act' && game.world) r.ev.w = Date.now();   // a distraction runs out by the clock, the same on every replay
-        if (VO) VO.stop(); st.anchorNext = true; st.free = false; if (stage) stage.did(r.ev); send(r.ev); showStory();
+        if (VO) VO.stop(); unseen(); st.anchorNext = true; st.free = false; if (stage) stage.did(r.ev); send(r.ev); showStory();
       }
     }
     // a command that was tapped, not typed: it goes out as it is
@@ -2195,6 +2272,7 @@
       finishTyping(); unlockAudio();
       if (game.world) ev.w = Date.now();
       if (VO) VO.stop();
+      unseen();
       st.anchorNext = true; st.free = false;
       if (stage) stage.did(ev);
       send(ev); showStory();
@@ -4460,9 +4538,12 @@
       myName: function () { return nameOf(pl); },
       rename: function (v) { v = String(v || '').replace(/\s+/g, ' ').trim().slice(0, 24); if (v) send({ type: 'name', name: v }); },
       voQuiet: function () { saying(null); },
+      voLine: function (mi) { saying(ui.log.querySelector('[data-mi="' + mi + '"] .kp-say:not(.is-own)')); },
+      voRec: function () { ui.log.querySelectorAll('[data-mi]').forEach(function (n) { voiced(n, game.msgsFor(pl)[+n.getAttribute('data-mi')], +n.getAttribute('data-mi')); }); },
       prefsChanged: function () {
         if (ui.faces !== prefs().faces) { ui.faces = prefs().faces; refaces(); }
         el.classList.toggle('is-narr', prefs().narr === 'on');
+        el.classList.toggle('is-big', prefs().narr !== 'off');
         el.classList.toggle('is-chars', prefs().chars === 'on');
         el.classList.toggle('is-own', prefs().own === 'on');
         if (ui.pane && ui.pane._cur) { ui.pane._cur._sig = ''; renderPane(); }

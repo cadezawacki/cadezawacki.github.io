@@ -30,7 +30,8 @@ test('every script says the game’s own words, line for line', function () {
   stories.forEach(function (id) {
     var r = loaded[id];
     assert.deepStrictEqual(r.problems, [], id);
-    assert.strictEqual(r.lines.length, r.game.length, id);
+    if (S.some(id)) assert.ok(r.lines.length > 0 && r.lines.length < r.game.length / 4, id + ': its big scenes only');
+    else assert.strictEqual(r.lines.length, r.game.length, id);
     r.lines.forEach(function (l) {
       assert.strictEqual(S.words(S.shown(l.body)), S.words(l.said), id + ' ' + l.key);
       assert.ok(/^\[[^\[\]]+\]/.test(l.text), id + ' ' + l.key + ': no opening direction');
@@ -75,7 +76,7 @@ test('everyone who speaks in a script has a voice', function () {
 });
 
 test('a recorded story has a clip for every line, and none for lines it no longer has', function () {
-  Object.keys(KV.REC).forEach(function (id) {
+  Object.keys(KV.REC).concat(Object.keys(KV.SCENES)).forEach(function (id) {
     assert.ok(loaded[id], id + ' has no script');
     var list = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'txt', 'widgets', 'keepers', 'vo', id, 'index.json'), 'utf8')).clips;
     var keys = loaded[id].lines.map(function (l) { return l.key; });
@@ -83,6 +84,19 @@ test('a recorded story has a clip for every line, and none for lines it no longe
     var waiting = CAST[id].awaiting || [];
     waiting.forEach(function (k) { assert.ok(keys.indexOf(k) >= 0 && !list[k], id + ' ' + k + ': not a line awaiting a take'); });
     assert.deepStrictEqual(Object.keys(list).concat(waiting).sort(), keys.slice().sort(), id);
+  });
+});
+
+test('a big scene is recorded whole, by the people cast for it', function () {
+  Object.keys(KV.SCENES).forEach(function (id) {
+    var who = KV.SCENES[id].who, cast = Object.keys(CAST[id].voices).filter(function (w) { return w !== 'narrator'; });
+    assert.deepStrictEqual(cast.sort(), who.slice().sort(), id + ': SCENES and cast.json name different people');
+    // a line of somebody quoted in the narration is no use without the narration around it: every
+    // scene the story can tell is either all there, or not there at all
+    var have = {}, used = {};
+    loaded[id].lines.forEach(function (l) { have[l.key] = l.said; });
+    loaded[id].game.scenes.forEach(function (ks) { if (ks.every(function (k) { return have[k]; })) ks.forEach(function (k) { used[k] = 1; }); });
+    assert.deepStrictEqual(Object.keys(have).filter(function (k) { return !used[k]; }).map(function (k) { return k + ' ' + have[k].slice(0, 60); }), [], id + ': recorded, but in no scene that is all there');
   });
 });
 

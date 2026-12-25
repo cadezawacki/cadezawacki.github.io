@@ -3,6 +3,8 @@
  *   node tools/keepers-vo/lines.js <story>            a summary
  *   node tools/keepers-vo/lines.js <story> --json     the lines, as JSON
  *   require('./lines.js').linesOf('<story>')          → [{ key, who, text, said, from }]
+ *                                                       (.scenes, for a story with only its big scenes
+ *                                                       recorded: the keys each message is read from)
  *
  * `who` is null for the narrator, or a character's id. `text` is the line as
  * the game holds it, `said` what is spoken of it (no asides, no emphasis
@@ -48,7 +50,7 @@ function linesOf(id, opts) {
   var E = require(DIR + 'keepers-engine.js');
   var STORY = require(storyFile(id));
   var npcs = STORY.npcs || {};
-  var out = new Map(), named = new Map();
+  var out = new Map(), named = new Map(), some = KV.SCENES[id] || null, scenes = {};
 
   var bot = STORY.bot || null, OTHER = { A: 'B', B: 'A' };
   var STAND = { A: 'Aqxa', B: 'Bqxb' };   // stand-in names, to see where a line names a player
@@ -57,6 +59,7 @@ function linesOf(id, opts) {
     var said = KV.clean(text);
     if (!said || !/[A-Za-z0-9]/.test(said)) return;
     var key = KV.key(who, text), e = out.get(key);
+    if (put.keys) put.keys.push(key);
     if (e && (e.who !== who || e.said !== said)) throw new Error('two lines share the key ' + key + ': ' + JSON.stringify([e.said, said]));
     if (e) { if (e.from.indexOf(from) < 0) e.from.push(from); }
     else out.set(key, { key: key, who: who, text: text, said: said, from: [from] });
@@ -99,6 +102,14 @@ function linesOf(id, opts) {
     // a quote in the narration is said in its speaker's voice (above), and the whole in the
     // narrator's, for when people's voices are off (keepers.js: voicePieces)
     if (m.voices) KV.piecesOf(Object.assign({}, m, { voices: null }), npcs).forEach(function (l) { said(m, l, from, g, to); });
+    // where only the big scenes are recorded, some people speak for themselves in them and the
+    // narrator quotes the others (keepers.js: bigPieces)
+    if (some) {
+      var was = put.keys; put.keys = [];
+      KV.piecesOf(m, npcs, some.who).forEach(function (l) { said(m, l, from, g, to); });
+      if (put.keys.length) scenes[put.keys.join(' ')] = put.keys;
+      put.keys = was;
+    }
   }
   function said(m, l, from, g, to) {
     if (g && (m.to === 'A' || m.to === 'B')) {
@@ -392,6 +403,7 @@ function linesOf(id, opts) {
     out.forEach(function (l, k) { if (l.who && !talks[l.who]) out.delete(k); });
     var list = Array.from(out.values());
     list.named = Array.from(named.values());
+    list.scenes = Object.keys(scenes).map(function (k) { return scenes[k]; });
     return list;
   }
 }

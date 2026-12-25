@@ -18,7 +18,12 @@
  *
  * Capitals (emphasis), punctuation and line breaks (pauses) may differ from the
  * game. The words may not: a block whose words aren't the game's is a problem,
- * and so is a line with no block, or a block with no line. */
+ * and so is a line with no block, or a block with no line.
+ *
+ * Of a story listed in keepers-voice.js's SCENES only the big scenes are recorded: its script
+ * holds the lines of those, and the rest of the game's lines need no block. A scene is played
+ * whole or not at all, so every piece of its message must be there (keepers-voice.js: piecesOf,
+ * with the people SCENES names). */
 'use strict';
 var fs = require('fs');
 var path = require('path');
@@ -27,6 +32,8 @@ var linesOf = require('./lines.js').linesOf;
 var DIR = path.join(__dirname, 'scripts');
 var TAG = /\[[^\[\]]*\]/g, ALIAS = /\{([^{}|]*)\|([^{}|]*)\}/g;
 
+// the stories with only their big scenes recorded
+function some(story) { return !!require('../../txt/widgets/keepers/keepers-voice.js').SCENES[story]; }
 function file(story) { return path.join(DIR, story + '.txt'); }
 // the words alone: what must not change between the game and the script
 function words(s) { return String(s).normalize('NFKD').toLowerCase().replace(/[^a-z0-9]+/g, ''); }
@@ -75,7 +82,7 @@ function load(story) {
     if (/[\[\]{}]/.test(b.body.replace(TAG, '').replace(ALIAS, ''))) problems.push(where + ': a stray bracket or brace');
     lines.push({ key: b.key, who: b.who, said: g.said, body: b.body, text: spoken(b.body, p.says) });
   });
-  game.forEach(function (g) { if (!seen.has(g.key)) problems.push('no block for ' + (g.who || 'narrator') + ' ' + g.key + ': ' + JSON.stringify(g.said.slice(0, 70))); });
+  if (!some(story)) game.forEach(function (g) { if (!seen.has(g.key)) problems.push('no block for ' + (g.who || 'narrator') + ' ' + g.key + ': ' + JSON.stringify(g.said.slice(0, 70))); });
   return { lines: lines, problems: problems, says: p.says, game: game };
 }
 
@@ -88,7 +95,7 @@ function draft(story) {
   }).join('\n');
 }
 
-module.exports = { load: load, draft: draft, parse: parse, shown: shown, spoken: spoken, words: words, file: file };
+module.exports = { load: load, some: some, draft: draft, parse: parse, shown: shown, spoken: spoken, words: words, file: file };
 
 if (require.main === module) {
   var story = process.argv[2];
@@ -105,7 +112,7 @@ if (require.main === module) {
     var v = by[k]; tot.n += v.n; tot.said += v.said; tot.sent += v.sent;
     console.log('  ' + (k + '          ').slice(0, 10) + String(v.n).padStart(4) + ' lines' + String(v.said).padStart(8) + ' spoken' + String(v.sent).padStart(8) + ' sent');
   });
-  console.log(story + ': ' + tot.n + ' of ' + r.game.length + ' lines scripted, ' + tot.said + ' characters spoken, ' + tot.sent + ' sent (directions are billed too)');
+  console.log(story + ': ' + tot.n + ' of ' + r.game.length + ' lines scripted' + (some(story) ? ' (its big scenes)' : '') + ', ' + tot.said + ' characters spoken, ' + tot.sent + ' sent (directions are billed too)');
   var digits = r.lines.filter(function (l) { return /\d/.test(l.text.replace(TAG, '')); });
   if (digits.length) console.log('  ' + digits.length + ' line(s) leave figures to the voice’s own reading: ' + digits.map(function (l) { return l.key; }).join(' '));
   r.problems.forEach(function (p) { console.log('  ! ' + p); });
