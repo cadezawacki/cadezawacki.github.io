@@ -29,12 +29,13 @@
   Cade.loadCSS('keepers-games.css');
   Cade.loadCSS('keepers-tools.css');
   Cade.loadCSS('keepers-board.css');
+  Cade.loadCSS('keepers-stage.css');
 
   var NAME = 'The Keepers of Forgotten Things';
   var ICON = '🧤';
   var OPEN_KEY = 'cade-keepers-open';
   var PREF_KEY = 'cade-keepers-prefs';
-  var DEF = { music: 0.45, sfx: 0.7, speed: 'normal', size: 'm', cA: '#2a9d8f', cB: '#e05d5d', name: '', practice: '', keys: 'built', compass: 'on', full: 'on', narr: 'off', chars: 'off', own: 'off', voice: 'hd', narrator: 'm1', bg: 'off', faces: 'graphic', bag: 'cat', room: 'pic' };
+  var DEF = { music: 0.45, sfx: 0.7, speed: 'normal', size: 'm', cA: '#2a9d8f', cB: '#e05d5d', name: '', practice: '', keys: 'built', compass: 'on', full: 'on', narr: 'off', chars: 'off', own: 'off', voice: 'hd', narrator: 'm1', bg: 'off', faces: 'graphic', bag: 'cat', room: 'pic', stage: 'normal' };
   var SPEEDS = { slow: 1.1, normal: 2.6, fast: 7, instant: 0 };   // characters per frame
   var SIZES = { s: 15, m: 16.5, l: 18.5, xl: 21 };
   var esc = function (s) { return Cade.escapeHtml(String(s == null ? '' : s)); };
@@ -42,7 +43,7 @@
   // ---------------------------------------------------------------- libraries
   var FILES = [
     ['keepers-engine.js', '__KeepersEngine'], ['keepers-net.js', '__KeepersNet'],
-    ['keepers-mini.js', '__KeepersMini'], ['keepers-games.js', '__KeepersGames'], ['keepers-audio.js', '__KeepersAudio'], ['keepers-art.js', '__KeepersArt'], ['keepers-bot.js', '__KeepersBot'], ['keepers-tools.js', '__KeepersTools'], ['keepers-board.js', '__KeepersBoard'],
+    ['keepers-mini.js', '__KeepersMini'], ['keepers-games.js', '__KeepersGames'], ['keepers-audio.js', '__KeepersAudio'], ['keepers-scene.js', '__KeepersScene'], ['keepers-art.js', '__KeepersArt'], ['keepers-stage.js', '__KeepersStage'], ['keepers-spots.js', '__KeepersSpots'], ['keepers-bot.js', '__KeepersBot'], ['keepers-tools.js', '__KeepersTools'], ['keepers-board.js', '__KeepersBoard'],
     ['keepers-keys.js', '__KeepersKeys'], ['keepers-voice.js', '__KeepersVoice'], ['keepers-pics.js', '__KeepersPics'], ['keepers-img.js', '__KeepersImg'],
     // the open world under every story: what things are made of, and how they behave
     ['keepers-catalog.js', '__KeepersCatalog'], ['keepers-world.js', '__KeepersWorld'],
@@ -947,7 +948,8 @@
       '<div class="kp-field"><span class="kp-micro">Typing on a phone</span>' + seg('keys', [['built', 'Built-in keys'], ['phone', 'Phone’s keyboard']]) +
       '</div>' +
       (fsCan() ? '<div class="kp-field"><span class="kp-micro">Full screen on a phone</span>' + seg('full', [['on', 'On'], ['off', 'Off']]) + '</div>' : '') +
-      '<div class="kp-field"><span class="kp-micro">Compass</span>' + seg('compass', [['on', 'Show'], ['off', 'Hide']]) +
+      '<div class="kp-field"><span class="kp-micro">The room, in a picture</span><div class="kp-seg" data-k="stage">' + [['normal', 'Show'], ['off', 'Hide']].map(function (o) { return '<button type="button" data-v="' + o[0] + '"' + ((p.stage === 'off') === (o[0] === 'off') ? ' class="is-on"' : '') + '>' + o[1] + '</button>'; }).join('') + '</div></div>' +
+      '<div class="kp-field"><span class="kp-micro">Compass, without the picture</span>' + seg('compass', [['on', 'Show'], ['off', 'Hide']]) +
       '</div>' +
       '<div class="kp-field"><span class="kp-micro">Faces in the chat</span>' + seg('faces', [['graphic', 'Graphic'], ['photo', 'Photo']]) + '</div>' +
       '<div class="kp-field"><span class="kp-micro">String colors on the case board</span><div class="kp-colors">' +
@@ -1498,6 +1500,7 @@
       zoom: 1, selRoom: null, sep: { me: false, them: false }, hushT: null,
       shown: {}, pz: null, lastMine: null, closed: false, refreshQ: false, lastPatch: 0, wide: false, synced: false
     };
+    var stage = null;
     var mq = window.matchMedia ? window.matchMedia('(min-width: 900px)') : null;
     st.wide = !!(mq && mq.matches);
     if (st.wide) st.pane = 'map';
@@ -1511,7 +1514,7 @@
       '<button type="button" class="kp-mate" data-a="mate" title="Your partner"><span class="kp-mate-dot"></span><span class="kp-mate-txt"><span class="kp-mate-l"><span class="kp-mate-k">Partner</span><span class="kp-mate-n"></span></span><span class="kp-mate-s"></span></span></button>' +
       '<span class="kp-net" title=""></span>' + (fsCan() ? '<button type="button" class="kp-ib kp-fs-btn" data-a="fs" aria-label="Full screen" title="Full screen">' + FS_IC + '</button>' : '') + ib('menu', 'menu', 'Menu') + '</div>' +
       '<div class="kp-canvas"><div class="kp-banners"></div><div class="kp-body">' +
-      '<section class="kp-story"><div class="kp-logwrap"><div class="kp-log" role="log"></div>' +
+      '<section class="kp-story"><div class="kp-stage"></div><div class="kp-logwrap"><div class="kp-log" role="log"></div>' +
       '<button type="button" class="kp-below" hidden>' + icon('down', 14) + 'More below</button></div><div class="kp-compass" hidden></div>' +
       '<div class="kp-ref" hidden></div>' +
       '<div class="kp-chipbar"><button type="button" class="kp-ref-btn" data-a="ref" aria-expanded="false" title="What can I type?">' + icon('help', 18) + '</button><div class="kp-chips"></div></div>' +
@@ -1853,6 +1856,7 @@
       // What just happened starts here: after your own command, or when you'd
       // read everything before it. A part that's still unread keeps its place.
       if (!quiet && first >= 0 && (st.anchorNext || (!st.free && (st.anchor < 0 || caughtUp)))) { st.anchor = first; st.anchorNext = false; }
+      if (!st.typer.length) linkWords();
       follow();
     }
     function typeStep() {
@@ -1871,14 +1875,72 @@
         else { t.node.textContent = plain.slice(0, Math.floor(t.i)); typedCues(t, t.i); }
       }
       follow();
-      if (st.typer.length) st.raf = requestAnimationFrame(typeStep);
+      if (st.typer.length) st.raf = requestAnimationFrame(typeStep); else linkWords();
     }
     function finishTyping() {
       if (st.raf) { cancelAnimationFrame(st.raf); st.raf = 0; }
       st.typer.forEach(function (t) { t.el.classList.remove('kp-hold'); if (t.text != null) { t.node.innerHTML = rich(t.text); typedCues(t); } });
       st.typer = [];
+      linkWords();
       follow();
     }
+    // ---- names in the story you can tap: things and people that are here, and the ways out, in
+    // everything told since you came into this room. They go when you do.
+    var LINKS = '.kp-narr, .kp-npc-q, .kp-sub, .kp-tell, .kp-meta-t';
+    function unlink(root_) { Array.prototype.forEach.call(root_.querySelectorAll('.kp-w'), function (w) { var p = w.parentNode; p.replaceChild(document.createTextNode(w.textContent), w); p.normalize(); }); }
+    function linkNames() {
+      var a = around(), v = game.view(pl), out = [], used = {};
+      var bare = function (nm) { return String(nm || '').trim().toLowerCase().replace(/^(the|a|an) /, ''); }, here = bare(v.roomName);
+      var add = function (nm, to) { nm = bare(nm); if (nm.length < 3 || used[nm] || nm === here) return; used[nm] = 1; out.push([nm, to]); };
+      v.npcs.forEach(function (n) { if (story.npcs[n]) { add(story.npcs[n].name, 'n:' + n); } });
+      var ids = {}; (a ? a.things : []).forEach(function (t) { if (!t.person) ids[t.id] = t.name; }); (v.features || []).forEach(function (id) { ids[id] = ids[id] || story.features[id].name; });
+      var own = Object.keys(ids).sort(function (x, y) { var it = function (i) { return story.items[i] || (story.features || {})[i] || {}; }; return (it(x).w ? 1 : 0) - (it(y).w ? 1 : 0); });
+      own.forEach(function (id) { add(ids[id], 't:' + id); });
+      // the last word of a name ("mirror" for the long mirror), and the other words the story knows it by
+      own.forEach(function (id) {
+        var it = story.items[id] || (story.features || {})[id] || {}, last = String(ids[id]).split(' ').pop();
+        if (last.length > 3) add(last, 't:' + id);
+        if (!it.w) String(it.nouns || '').split(',').forEach(function (n) { if (n.trim().length > 3) add(n, 't:' + id); });
+      });
+      v.exits.forEach(function (x) { if (x.known) add(x.name, 'd:' + x.dir); });
+      return out.sort(function (x, y) { return y[0].length - x[0].length; });
+    }
+    function linkWords() {
+      var kids = ui.log.children, i = kids.length - 1, from = 0, list = [];
+      for (; i >= 0; i--) if (kids[i].classList.contains('kp-room') || kids[i].classList.contains('kp-chapter')) { from = i; break; }
+      if (st.linkFrom && st.linkFrom !== kids[from]) { var k0 = Array.prototype.indexOf.call(kids, st.linkFrom); if (k0 >= 0) for (i = k0; i < from; i++) unlink(kids[i]); }
+      st.linkFrom = kids[from] || null;
+      if (S().ended) return;
+      for (i = from; i < kids.length; i++) if (!kids[i]._linked && !kids[i].classList.contains('kp-hold')) { list.push(kids[i]); kids[i]._linked = 1; }
+      if (!list.length) return;
+      var names = null; try { names = linkNames(); } catch (e) { names = []; }
+      list.forEach(function (box) {
+        var spots = box.matches(LINKS) ? [box] : Array.prototype.slice.call(box.querySelectorAll(LINKS)), n = 0, seen = {};
+        spots.forEach(function (sp) {
+          names.forEach(function (nm) {
+            if (n >= 9 || seen[nm[1]]) return;
+            var tw = document.createTreeWalker(sp, 4, null), t, re = new RegExp('(^|[^\\w’\'])(' + nm[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/['’]/g, '[\'’]') + ')(?=$|[^\\w])', 'i'), m;
+            while ((t = tw.nextNode())) {
+              if (t.parentNode.closest('.kp-w, button, .kp-doc')) continue;
+              if (!(m = re.exec(t.nodeValue))) continue;
+              var at = m.index + m[1].length, word = t.splitText(at); word.splitText(m[2].length);
+              var w = document.createElement('span');
+              w.className = 'kp-w'; w.setAttribute('role', 'button'); w.tabIndex = 0; w.setAttribute('data-do', 'word'); w.setAttribute('data-v', nm[1]); w.textContent = word.nodeValue;
+              word.parentNode.replaceChild(w, word);
+              n++; seen[nm[1]] = 1;
+              return;
+            }
+          });
+        });
+      });
+    }
+    function tapWord(v) {
+      var k = v.charAt(0), id = v.slice(2);
+      if (k === 'd') submit('go ' + CDIR[id]);
+      else if (k === 'n') { if (stage) stage.person(id); else submit('talk to ' + story.npcs[id].name.toLowerCase()); }
+      else if (stage) stage.tap(id); else tapThing(id);
+    }
+    ui.log.addEventListener('keydown', function (ev) { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.classList.contains('kp-w')) { ev.preventDefault(); ev.target.click(); } });
     ui.log.addEventListener('scroll', function () {
       var gap = logMax() - ui.log.scrollTop;
       st.atBottom = gap < 90;
@@ -1900,6 +1962,7 @@
       var a = b.getAttribute('data-do'), v = b.getAttribute('data-v');
       if (a === 'puzzle') openPuzzle(v);
       else if (a === 'cmd') submit(v);
+      else if (a === 'word') tapWord(v);
       else if (a === 'goto') send({ type: 'go', to: v, text: 'go to ' + (story.rooms[v] ? story.rooms[v].name.toLowerCase() : v) });
       else if (a === 'pane') showPane(v);
       else if (a === 'insert') { setInput(v); }
@@ -1952,7 +2015,7 @@
           if (m.why === 'pass') return { el: h('div', 'kp-m kp-pass', '<span>' + icon('right', 12) + '</span> ' + esc(m.text)) };
           d = h('div', 'kp-m kp-room', esc(m.text));
           // the first time you come in: the place's painted picture, under its name (a tap shows it large)
-          var sk = m.why === 'first' && m.room && I && I.scene ? I.scene(story.id, m.room, function (c) { return game.cond(pl, c); }) : null;
+          var sk = m.why === 'first' && m.room && I && I.scene && prefs().stage === 'off' ? I.scene(story.id, m.room, function (c) { return game.cond(pl, c); }) : null;
           if (sk) {
             var sb = h('button', 'kp-scene kp-scene-log', I.tag(sk, 960, 'kp-scene-img'));
             sb.type = 'button'; sb.setAttribute('data-do', 'tview'); sb.setAttribute('data-v', sk); sb.setAttribute('data-t', m.text);
@@ -1978,7 +2041,14 @@
           var pb = picBtn(m.of) || momentBtn(m.pic) || thingBtn(m.of), sb = m.vo && aloud(m.text) ? sayBtn() : '';
           if (pb || sb) { d.innerHTML = '<span></span>' + sb + pb; return { el: d, node: d.firstChild, text: m.text }; }
           return { el: d, text: m.text };
-        case 'meta': d = h('div', 'kp-m kp-meta'); return { el: d, text: m.text };
+        case 'meta':
+          // the ways out, as buttons
+          if (m.ways && m.ways.length && /(^|\n)Exits: [^\n]*$/.test(m.text)) {
+            var rest = m.text.replace(/(^|\n)Exits: [^\n]*$/, '');
+            d = h('div', 'kp-m kp-meta' + (rest ? '' : ' is-xits'), (rest ? '<span class="kp-meta-t"></span>' : '') + '<div class="kp-xits">' + m.ways.map(function (x) { return '<button type="button" class="kp-xit" data-do="cmd" data-v="go ' + esc(CDIR[x[0]] || x[0]) + '">' + esc(cap(CDIR[x[0]] || x[0])) + (x[1] ? ' · ' + esc(x[1]) : '') + '</button>'; }).join('') + '</div>');
+            return rest ? { el: d, node: d.firstChild, text: rest } : { el: d };
+          }
+          d = h('div', 'kp-m kp-meta'); return { el: d, text: m.text };
         case 'npc': {
           var npc = story.npcs[m.npc] || { name: m.npc };
           d = h('div', 'kp-m kp-npc', face(m.npc, 40) + '<div class="kp-npc-b"><div class="kp-npc-h"><span class="kp-micro">' + esc(npc.name) + '</span>' + (aloud(m.text) ? sayBtn('chr') : '') + '</div><div class="kp-npc-q"></div></div>');
@@ -1990,6 +2060,7 @@
         case 'att': return attEl(m);
         case 'act': d = h('div', 'kp-m kp-act'); d.style.borderColor = colorVar(m.by); return { el: d, text: m.text };
         case 'move': return { el: h('div', 'kp-m kp-move', esc(m.text)) };
+        case 'talk': return null;   // who you turned to: their own words say so
         case 'chat': return null;   // what's said lives in the Chat panel; the story shows signals only
         case 'ping': return { el: pingEl(m) };
         case 'pingout': return { el: h('div', 'kp-m kp-move', esc(signalText(m))) };
@@ -2172,8 +2243,18 @@
       if (r.error != null) { if (r.error) { ui.log.appendChild(h('div', 'kp-m kp-echo', '<span>›</span> ' + esc(text))); localLine(r.error, r.options); sfx('fail'); } return; }
       if (r.ev) {
         if (r.ev.type === 'act' && game.world) r.ev.w = Date.now();   // a distraction runs out by the clock, the same on every replay
-        if (VO) VO.stop(); st.anchorNext = true; st.free = false; send(r.ev); showStory();
+        if (VO) VO.stop(); st.anchorNext = true; st.free = false; if (stage) stage.did(r.ev); send(r.ev); showStory();
       }
+    }
+    // a command that was tapped, not typed: it goes out as it is
+    function submitEv(ev) {
+      if (st.gone) return;
+      finishTyping(); unlockAudio();
+      if (game.world) ev.w = Date.now();
+      if (VO) VO.stop();
+      st.anchorNext = true; st.free = false;
+      if (stage) stage.did(ev);
+      send(ev); showStory();
     }
     function setInput(v, focus) {
       ui.input.value = v;
@@ -2268,15 +2349,18 @@
       if (ui.input.value.trim()) return;
       var list = [];
       try { list = game.chips(pl) || []; } catch (x) { list = []; }
+      // the picture has the ways out and the people, and the bar under it the hint and the rest of a talk
+      var pic = !!(stage && stage.shown());
+      if (pic) list = list.filter(function (c) { return c.kind !== 'dir' && c.kind !== 'npc' && c.kind !== 'item' && c.insert !== 'bye' && c.insert !== 'show ' && !(c.kind === 'feat' && /^(examine|look at|look in|x) /.test(c.insert)); });
       var s = S(), Q = s.p[them], me = s.p[pl];
       // Watch whoever your partner is questioning: that's how tells are caught.
       if (Q.joined && Q.room === me.room && Q.talking && Q.talking !== me.talking && me.watching !== Q.talking && story.npcs[Q.talking]) {
         list.splice(1, 0, { label: 'Watch ' + story.npcs[Q.talking].name, insert: 'watch ' + story.npcs[Q.talking].name.toLowerCase(), kind: 'watch', send: true });
       }
       if (s.mode === 'turns' && s.turn === pl && Q.joined) list.push({ label: 'Pass the turn', insert: 'pass', kind: 'verb', send: true });
-      list.push({ label: 'Hint', insert: 'hint', kind: 'hint', send: true });
+      if (!pic) list.push({ label: 'Hint', insert: 'hint', kind: 'hint', send: true });
       var wv = game.view(pl), wp = wv.talking && wv.world ? wv.world.people[wv.talking] : null;
-      var pill = wp ? '<button type="button" class="kp-chip kp-att-chip" data-att="1" title="' + esc(wp.known ? story.npcs[wv.talking].name + ' is ' + wp.word + ' toward you' : 'What does ' + story.npcs[wv.talking].name + ' make of you? Ask.') + '">' + gauge(wp.lvl, wp.known) + '<span>' + (wp.known ? esc(cap(wp.word)) : '?') + '</span></button>' : '';
+      var pill = wp && !pic ? '<button type="button" class="kp-chip kp-att-chip" data-att="1" title="' + esc(wp.known ? story.npcs[wv.talking].name + ' is ' + wp.word + ' toward you' : 'What does ' + story.npcs[wv.talking].name + ' make of you? Ask.') + '">' + gauge(wp.lvl, wp.known) + '<span>' + (wp.known ? esc(cap(wp.word)) : '?') + '</span></button>' : '';
       // what is in your hands, always in sight while there is anything: a tap opens the bag
       var held = wv.world && wv.world.load ? (wv.world.load.held || []).filter(function (id) { return story.items[id]; }) : [];
       if (held.length) {
@@ -2292,11 +2376,14 @@
       }
       disTimer(!!(dv && dleft !== false && dv.until));
       // what is here: a look round the room, a tap away
-      if (game.world && game.around) pill += '<button type="button" class="kp-chip kp-here-chip" data-here="1" title="What’s here" aria-label="What’s here: the people and things around you">' + icon('eye', 15) + '<span>Here</span></button>';
+      if (!pic && game.world && game.around) pill += '<button type="button" class="kp-chip kp-here-chip" data-here="1" title="What’s here" aria-label="What’s here: the people and things around you">' + icon('eye', 15) + '<span>Here</span></button>';
       var html = pill + list.map(function (c, i) {
         return '<button type="button" class="kp-chip is-' + esc(c.kind || 'verb') + '" data-i="' + i + '" data-k="' + esc(c.insert) + '" title="' + esc(c.send ? 'Do it: ' + c.insert : 'Start typing: ' + c.insert) + '">' + esc(c.label) + '</button>';
       }).join('');
       ui.chips._list = list;
+      ui.chips.classList.toggle('is-talk', !!wv.talking);
+      // on a phone the row makes way for the words when it would only say "Look"
+      ui.chips.parentNode.classList.toggle('is-bare', !pill && !list.some(function (c) { return c.insert !== 'look'; }));
       if (html === ui.chips._html) return;   // nothing changed: the row stays where it was scrolled
       // A row that only reorders (a topic asked goes to the back) slides into its new order.
       var was = {}, kept = 0;
@@ -2488,6 +2575,78 @@
       if (ui.compass.classList.contains('is-open') && !(ev.target.closest && ev.target.closest('.kp-compass'))) compassOpen(false);
     }, true);
 
+    // ---------------------------------------------------------- the stage: the room in a picture (keepers-stage.js)
+    // What you have looked at or handled: the rest of what the story made is marked as new.
+    var touch = { n: 0, at: {} };
+    function touched(id) {
+      var evs = game.events;
+      if (touch.n > evs.length) touch = { n: 0, at: {} };
+      for (; touch.n < evs.length; touch.n++) { var x = evs[touch.n]; if (x && x.by === pl) { if (x.o && x.o.id) touch.at[x.o.id] = 1; if (x.o2 && x.o2.id) touch.at[x.o2.id] = 1; } }
+      return !!touch.at[id] || S().items[id] === pl;
+    }
+    // look at this very thing, whatever else goes by its name
+    function examine(id) {
+      var a = around(), t = a && a.by[id], it = story.items[id] || (story.features || {})[id]; if (!it) return;
+      var nm = String((t && t.name) || it.name).toLowerCase(), r = game.parse(pl, 'examine ' + nm);
+      if (r.ev && r.ev.o && r.ev.o.id === id) { submit('examine ' + nm); return; }
+      submitEv({ type: 'act', v: 'examine', o: { t: story.items[id] ? 'item' : 'feat', id: id }, text: 'examine ' + nm });
+    }
+    // a tap on a thing: what the story says is done with it ("Open the fuse box"), else a look at it.
+    // Where the evening's minutes count, a tap only ever looks.
+    function tapThing(id) {
+      var it = (story.features || {})[id] || story.items[id];
+      if (it && it.chipCmd && !story.evening) submit(it.chipCmd); else examine(id);
+    }
+    // what the bar under the picture offers for it: the things you reach for, the rest under More
+    function dockActs(id) {
+      var it = story.items[id], nm = String(it ? it.name : '').toLowerCase();
+      if (it && S().items[id] === pl) {
+        return itemActs(id).filter(function (a) { return /^(view|read|solve|cap|use|combine|wear|open|light|eat|drink|form|inside|fist|closely|examine)$/.test(a[0]); }).slice(0, 9).map(function (a) {
+          if (a[0] === 'use' || a[0] === 'combine') return { label: a[1], aim: a[0], main: a[0] === 'use' };
+          if (a[0] === 'view') return { label: a[1], main: true, run: function () { if (!openViewer(id, null)) { submit('read ' + nm); openViewer(id, null); } } };
+          if (a[0] === 'cap' && !a[2]) return { label: a[1], run: function () { setInput(a[3]); } };
+          return { label: a[1], cmd: a[2], main: a[0] === 'read' || a[0] === 'solve' };
+        });
+      }
+      var a = around(), list = hereActs(id, a).filter(function (x) { return !/^(Touch|Smell) it$/.test(x[0]); }), look = list.shift();
+      list = list.map(function (x) { return { label: x[0], cmd: x[1], main: !/^(Look closely|Search it|Sit on it|Close it|Put it out)$/.test(x[0]) }; });
+      if (mine().length) list.push({ label: 'Use something on it…', aim: 'on' });
+      if (look) list.push({ label: 'Look again', run: function () { examine(id); } });
+      return list;
+    }
+    function mountStage() {
+      var SG = window.__KeepersStage, box = $('.kp-stage'), SP = window.__KeepersSpots;
+      if (!SG || !box) return null;
+      return SG.mount(box, {
+        story: story, set: SET, me: pl, them: them, section: $('.kp-story'), Scene: window.__KeepersScene || null, I: I,
+        spots: SP ? function (set, room) { return SP.get(set, room); } : null,
+        esc: esc, icon: icon, rich: rich, wide: function () { return st.wide; },
+        pref: function (k) { return prefs()[k]; }, setPref: setPref, sfx: function (n) { sfx(n); },
+        relayout: function () { el.classList.toggle('has-stage', !!stage && stage.shown()); if (!st.free) follow(true); },
+        view: function () { return game.view(pl); }, around: around, cond: function (c) { return game.cond(pl, c); }, mins: function () { var v = game.view(pl); return v.world && v.world.clock ? v.world.clock.mins : null; },
+        fresh: function (n) { return S().ended ? 0 : game.fresh(pl, n); }, touched: touched,
+        face: faceArt, art: tileArt, look: function (n) { var v = game.view(pl), w = v.world && v.world.people[n]; return w ? '<button type="button" class="kp-dk-mood" data-dk="mood" title="' + esc(w.known ? story.npcs[n].name + ' is ' + w.word + ' toward you' : 'What does ' + story.npcs[n].name + ' make of you?') + '">' + gauge(w.lvl, w.known) + '</button>' : ''; },
+        mood: function (n) { submit('ask ' + story.npcs[n].name.toLowerCase() + ' about me'); },
+        act: tapThing, acts: dockActs, say: function (c) { submit(c); }, go: function (d) { submit('go ' + CDIR[d]); }, talk: function (n) { submit('talk to ' + story.npcs[n].name.toLowerCase()); },
+        mate: function () { mateTap(); }, mateFace: mateFace, all: hereSheet,
+        more: function (id) { if (S().items[id] === pl) itemSheet(id); else hereThing(id); },
+        hint: function () { submit('hint'); }, notes: function () { showPane('notes'); }, bag: mine
+      });
+    }
+    // a small picture of a thing, or '' when it has none of its own
+    function tileArt(id, size) {
+      var it = story.items[id], k = it && I && I.thing ? I.thing(SET, id) : null;
+      return (k && I.has(k)) || picKey(id) || (it && it.art) ? thingArt(id, size) : (stage && stage.crop(id, size)) || ((story.features || {})[id] ? icon('eye', Math.round(size * 0.55)) : '');
+    }
+    function mateFace(size) { var n = themName() || '?'; return '<span class="kp-sv-mono" style="background:' + colorVar(them) + ';font-size:' + Math.round(size * 0.42) + 'px">' + esc(n.charAt(0).toUpperCase()) + '</span>'; }
+    function mateTap() { if (ui.mate) ui.mate.click(); }
+    function renderStage() {
+      if (!stage) stage = mountStage();
+      if (!stage) return;
+      stage.render();
+      el.classList.toggle('has-stage', stage.shown());
+    }
+
     // ---------------------------------------------------------- header, banners, nav
     function renderTop() {
       var v = game.view(pl), s = S(), chs = story.chapters || [];
@@ -2591,7 +2750,7 @@
       requestAnimationFrame(function () {
         st.refreshQ = false;
         if (st.closed) return;
-        renderTop(); renderBanners(); renderChips(); renderNav(); renderCompass();
+        renderTop(); renderBanners(); renderStage(); renderChips(); renderNav(); renderCompass();
         // "Read it" lasts as long as the look does
         el.querySelectorAll('[data-read]').forEach(function (b) { b.hidden = !canRead(b.getAttribute('data-read')); });
         if (!st.wide && st.story) { /* pane hidden */ } else renderPane();
@@ -3499,9 +3658,9 @@
       box.hidden = !moreOpen; m.textContent = moreOpen ? 'Less' : 'More'; m.setAttribute('aria-expanded', String(moreOpen));
       return true;
     }
-    function itemSheet(id) {
+    // a thing you carry: what you can do with it, [key, label, command or null, words to start typing]
+    function itemActs(id) {
       var it = story.items[id], s = S(), v = game.view(pl), nm = it.name.toLowerCase();
-      var body = h('div', 'kp-item-sheet');
       var acts = [['examine', 'Examine it', 'examine ' + nm], ['use', 'Use it on…', null], ['combine', 'Put it together with…', null]];
       var people = v.npcs.slice();
       people.forEach(function (n) { acts.push(['show', 'Show it to ' + story.npcs[n].name, 'show ' + nm + ' to ' + story.npcs[n].name.toLowerCase()]); });
@@ -3543,6 +3702,12 @@
       viewActs(id, { read: acts.some(function (a) { return a[0] === 'read' || a[0] === 'view'; }) }).filter(function (x) { return !/^Open it$/.test(x[0]); }).reverse().forEach(function (x) { acts.splice(ci, 0, [/^Do the|^Try /.test(x[0]) ? 'solve' : 'inside', x[0], x[1]]); });
       // a part of you: looked at, touched, used as a hand is; never weighed, given away or put down
       if (it.part) acts = acts.filter(function (a) { return /^(examine|closely|view|solve)$/.test(a[0]); }).concat([['fist', 'Make a fist', 'close ' + nm], ['feel', 'Touch it', 'touch ' + nm], ['smell', 'Smell it', 'smell ' + nm]]);
+      return acts;
+    }
+    function itemSheet(id) {
+      var it = story.items[id], s = S(), v = game.view(pl), nm = it.name.toLowerCase();
+      var body = h('div', 'kp-item-sheet');
+      var acts = itemActs(id), kind = kindOf(id, v.world ? v.world.worn : []), pc = picOf(id);
       var at = whereOf(id, v.world ? v.world.load : null, v.world ? v.world.worn : []), facts = factsOf(id), line = lineOf(id), tileEl = ui.pane.querySelector('.kp-tile[data-item="' + id + '"]');
       // a thing that takes a shape changes it at a tap on its picture: [what the tap does, its command]
       function shape() {
@@ -3592,8 +3757,7 @@
         if (a[2]) { submit(a[2]); showStory(); }
         else if (a[0] === 'cap') setInput(a[3]);
         else if (a[0] === 'view') readIt();
-        else if (a[0] === 'use') setInput('use ' + nm + ' on ');
-        else if (a[0] === 'combine') setInput('combine ' + nm + ' with ');
+        else if (a[0] === 'use' || a[0] === 'combine') { if (stage) { showStory(); stage.aim(a[0], id); } else setInput(a[0] === 'use' ? 'use ' + nm + ' on ' : 'combine ' + nm + ' with '); }
         else if (a[0] === 'pass') passItem(id);
         else if (a[0] === 'look') { send({ type: 'ping', what: 'look', target: { t: 'item', id: id } }); toast('Sent to ' + themName()); }
       });
@@ -3645,17 +3809,17 @@
         if (b) hereThing(b.getAttribute('data-th'), hereSheet);
       });
     }
-    // a thing where you are, not carried: what you can do with it. back: what a close goes back to
-    function hereThing(id, back) {
-      var a = around(), t = a ? a.by[id] : null;
-      var it = story.items[id] || (story.features || {})[id]; if (!it) return;
+    // a thing where you are, not carried: what you can do with it, [label, command]
+    function hereActs(id, a) {
+      var t = a ? a.by[id] : null, it = story.items[id] || (story.features || {})[id]; if (!it) return [];
       var th = worldThing(id), s = S(), nm = String((t && t.name) || it.name).toLowerCase(), C = th ? th.cls : '';
       var acts = [['Examine it', 'examine ' + nm]];
+      // what the story itself would have you do with it ("Open the fuse box")
+      if (it.chipCmd && it.chipLabel && !/^(examine|look at|x) /.test(it.chipCmd)) acts.push([it.chipLabel, it.chipCmd]);
       if (lensFor(id) && (!t || t.k === 'small' || !t.person)) acts.push(['Look closely', 'look closely at ' + nm]);
       var pa = game.puzzleAct ? game.puzzleAct(id) : null;
       if (pa) acts.push([pa[0], pa[1]]);
-      var takes = canTakeHere(id);
-      if (takes) acts.push(['Take it', 'take ' + nm]);
+      if (canTakeHere(id)) acts.push(['Take it', 'take ' + nm]);
       if (th && th.holds) { var open = !th.isOpen || th.isOpen(s); if (th.lidded) acts.push([open ? 'Close it' : 'Open it', (open ? 'close ' : 'open ') + nm]); if (open) acts.push(['Look inside', 'look in ' + nm]); }
       if (C === 'Seat') acts.push(['Sit on it', 'sit on ' + nm]);
       if (C === 'Readable') acts.push(['Read it', 'read ' + nm]);
@@ -3664,6 +3828,13 @@
       if (C === 'Drink') acts.push(['Drink it', 'drink ' + nm]);
       if (t && t.k !== 'small') acts.push(['Search it', 'search ' + nm]);
       acts.push(['Touch it', 'touch ' + nm], ['Smell it', 'smell ' + nm]);
+      return acts;
+    }
+    // back: what a close goes back to
+    function hereThing(id, back) {
+      var a = around(), t = a ? a.by[id] : null;
+      var it = story.items[id] || (story.features || {})[id]; if (!it) return;
+      var th = worldThing(id), acts = hereActs(id, a);
       var where = t && t.at ? (HOW_ON[t.on ? 'in' : (t.how || 'on')] || 'On ') + 'the ' + (a.by[t.at].name || '') : t && t.k === 'small' ? 'About the room' : 'Here';
       var key = I && I.thingNow ? I.thingNow(SET, id, looksOf(id)) : null; if (key && !I.has(key)) key = null;
       if (!key) key = picKey(id);

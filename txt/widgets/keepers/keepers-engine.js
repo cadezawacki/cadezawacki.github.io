@@ -2842,6 +2842,10 @@
   Game.prototype.suggest = function (pl, text) { return suggest(this, pl, text); };
   Game.prototype.chips = function (pl) { return chips(this, pl); };
   Game.prototype.puzzleAct = function (id) { return puzzleAct(this, id, true); };
+  // how many things there are to ask a person that you have not asked yet
+  Game.prototype.fresh = function (pl, npc) {
+    return topicsOf({ g: this, W: this.world, S: this.state, story: this.story, me: pl, them: OTHER[pl] }, npc).filter(function (t) { return t.fresh; }).length;
+  };
   Game.prototype.view = function (pl) { return view(this, pl); };
   // Everything a player could handle right now: [{ t: 'item' | 'feat', id, label, w }] (w: the world's own; 2 = the room itself).
   Game.prototype.things = function (pl) {

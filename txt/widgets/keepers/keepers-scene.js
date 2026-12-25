@@ -21,6 +21,9 @@
  *   draw(scene, ctx) → svg text. ctx: { cond(c), here(id), min (the hour, in minutes) }
  *   figure(o) → a standing person, 40 × 84, feet at the bottom
  *   place(scene, ids) → { id: [x, y, cut] }: where each of these people stands
+ *   hots(scene, ctx) → [{ id, x, y, w, h, small }]: what can be tapped as things are now, the big ones first
+ *     (small: a thing with a place but no piece; the page draws its own picture there)
+ *   ctx.pre: what the ids inside the svg start with, when one picture has to come out the same each time
  *   get(story, room), person(story, id), add(story, rooms, people), PIECES
  * Plain browser script (UMD), registers window.__KeepersScene. */
 (function (root) {
@@ -56,7 +59,7 @@
     if (k === 'rain') s += each(Math.max(6, Math.round(w / 4)), function () { var x = r() * w, y = r() * h * 0.8; return L('M' + r1(x) + ' ' + r1(y) + 'l-1.6 5', '#d4dde2', 0.6); });
     return s;
   }
-  function clip(w, h, inner, shape) { var id = 'kps' + (clip.n = (clip.n || 0) + 1); return '<clipPath id="' + id + '">' + (shape || '<rect width="' + r1(w) + '" height="' + r1(h) + '"/>') + '</clipPath><g clip-path="url(#' + id + ')">' + inner + '</g>'; }
+  function clip(w, h, inner, shape) { var id = 'kps' + (clip.pre || '') + (clip.n = (clip.n || 0) + 1); return '<clipPath id="' + id + '">' + (shape || '<rect width="' + r1(w) + '" height="' + r1(h) + '"/>') + '</clipPath><g clip-path="url(#' + id + ')">' + inner + '</g>'; }
   function hands(cx, cy, r, min, c) {
     var m = (min || 0) % 60, hr = ((min || 0) / 60) % 12, a = m * 6 * Math.PI / 180, b = hr * 30 * Math.PI / 180;
     return L('M' + r1(cx) + ' ' + r1(cy) + 'L' + r1(cx + Math.sin(b) * r * 0.5) + ' ' + r1(cy - Math.cos(b) * r * 0.5), c, Math.max(1, r * 0.12)) + L('M' + r1(cx) + ' ' + r1(cy) + 'L' + r1(cx + Math.sin(a) * r * 0.8) + ' ' + r1(cy - Math.cos(a) * r * 0.8), c, Math.max(0.7, r * 0.07));
@@ -230,11 +233,38 @@
     none: function () { return ''; }
   };
 
+  // is this piece there just now
+  function there(o, ctx) { if (o.if && ctx.cond && !ctx.cond(o.if)) return false; return !(o.id && ctx.here && ctx.here(o.id) === false); }
+  function hots(sc, ctx) {
+    sc = sc || {}; ctx = ctx || {};
+    var out = [], by = {};
+    (sc.put || []).forEach(function (p) {
+      var o = p[5] || {}; if (!o.id || !PIECES[p[0]] || !there(o, ctx)) return;
+      // no smaller than a finger can find, and never off the picture
+      var w = Math.max(20, p[3]), h = Math.max(20, p[4]), x = p[1] - (w - p[3]) / 2, y = p[2] - (h - p[4]) / 2;
+      var x0 = Math.max(0, x), y0 = Math.max(0, y), x1 = Math.min(360, x + w), y1 = Math.min(200, y + h), b = by[o.id];
+      if (x1 - x0 < 6 || y1 - y0 < 6) return;
+      // one thing drawn in two pieces that touch is one place to tap
+      if (b && x0 < b.x + b.w + 10 && b.x < x1 + 10 && y0 < b.y + b.h + 10 && b.y < y1 + 10) {
+        var X0 = Math.min(b.x, x0), Y0 = Math.min(b.y, y0);
+        b.w = Math.max(b.x + b.w, x1) - X0; b.h = Math.max(b.y + b.h, y1) - Y0; b.x = X0; b.y = Y0;
+        return;
+      }
+      b = by[o.id] = { id: o.id, x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+      out.push(b);
+    });
+    Object.keys(sc.at || {}).forEach(function (id) {
+      var q = sc.at[id]; if (by[id] || (ctx.here && ctx.here(id) === false) || (q[2] && ctx.cond && !ctx.cond(q[2]))) return;
+      out.push(by[id] = { id: id, x: q[0] - 11, y: q[1] - 11, w: 22, h: 22, small: true });
+    });
+    return out.sort(function (a, b) { return b.w * b.h - a.w * a.h; });
+  }
+
   function draw(sc, ctx) {
     sc = sc || {}; ctx = ctx || {};
     var y = sc.y || 136, wall = sc.wall || '#d9d1c0', floorc = sc.floorc || '#a98d68', X = { night: sc.night || 0, min: ctx.min, sky: sc.sky }, s = '';
-    var ok = function (o) { if (o.if && ctx.cond && !ctx.cond(o.if)) return false; return !(o.id && ctx.here && ctx.here(o.id) === false); };
-    clip.n = clip.n || 0;
+    var ok = function (o) { return there(o, ctx); };
+    clip.pre = ctx.pre ? ctx.pre + '-' : ''; clip.n = ctx.pre ? 0 : clip.n || 0;
     s += R(-360, -200, 1080, 400, wall);
     var pp = (PAPERS[sc.paper || 'none'] || PAPERS.none)(wall, y); if (pp) s += '<g transform="translate(-360 0)">' + pp + '</g>' + pp + '<g transform="translate(360 0)">' + pp + '</g>';
     if (sc.back) s += sc.back;
@@ -251,7 +281,7 @@
     var night = typeof sc.night === 'number' ? sc.night : 0;
     if (sc.dim) sc.dim.forEach(function (d) { if (!d[0] || (ctx.cond && ctx.cond(d[0]))) night = d[1]; });
     if (night) {
-      var glows = (sc.glow || []).filter(function (g) { return !g[4] || !ctx.cond || ctx.cond(g[4]); }), id = 'kpsn' + (clip.n = clip.n + 1);
+      var glows = (sc.glow || []).filter(function (g) { return !g[4] || !ctx.cond || ctx.cond(g[4]); }), id = 'kpsn' + clip.pre + (clip.n = clip.n + 1);
       s += '<defs>' + '<radialGradient id="' + id + 'g"><stop offset="0" stop-color="#000"/><stop offset=".55" stop-color="#000" stop-opacity=".62"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient><mask id="' + id + '" maskUnits="userSpaceOnUse" x="-360" y="-200" width="1080" height="400"><rect x="-360" y="-200" width="1080" height="400" fill="#fff"/>' + glows.map(function (g) { return '<circle cx="' + g[0] + '" cy="' + g[1] + '" r="' + g[2] + '" fill="url(#' + id + 'g)"/>'; }).join('') + '</mask></defs>' +
         '<rect class="kps-dark" x="-360" y="-200" width="1080" height="400" fill="' + (sc.nightc || '#0f1730') + '" opacity="' + night + '" mask="url(#' + id + ')"/>' + glows.map(function (g, i) { var c = g[3] || '#ffdf8c'; return '<radialGradient id="' + id + 'w' + i + '"><stop offset="0" stop-color="' + c + '" stop-opacity=".22"/><stop offset="1" stop-color="' + c + '" stop-opacity="0"/></radialGradient><circle class="kps-fire" cx="' + g[0] + '" cy="' + g[1] + '" r="' + g[2] + '" fill="url(#' + id + 'w' + i + ')"/>'; }).join('');
     }
@@ -344,7 +374,7 @@
 
   var ALL = {}, FOLK = {};
   var api = {
-    draw: draw, figure: figure, place: place, PIECES: PIECES, PAPERS: PAPERS, FLOORS: FLOORS, shade: sh, W: 360, H: 200,
+    draw: draw, figure: figure, place: place, hots: hots, PIECES: PIECES, PAPERS: PAPERS, FLOORS: FLOORS, shade: sh, W: 360, H: 200,
     add: function (story, rooms, people) {
       var a = ALL[story] = ALL[story] || {}, f = FOLK[story] = FOLK[story] || {}, k;
       for (k in rooms) a[k] = rooms[k];

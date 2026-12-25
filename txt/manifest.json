@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "2026.12.17-6",
+  "version": "2026.12.25-1",
   "modules": [
     {
       "id": "crawler",
@@ -2779,6 +2779,10 @@
         "widgets/keepers/keepers-mini.css",
         "widgets/keepers/keepers-games.js",
         "widgets/keepers/keepers-games.css",
+        "widgets/keepers/keepers-scene.js",
+        "widgets/keepers/keepers-stage.js",
+        "widgets/keepers/keepers-stage.css",
+        "widgets/keepers/keepers-spots.js",
         "widgets/keepers/keepers-audio.js",
         "widgets/keepers/keepers-art.js",
         "widgets/keepers/keepers-story-linden.js",
