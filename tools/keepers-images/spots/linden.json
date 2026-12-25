@@ -1,0 +1,1837 @@
+{
+ "platform": {
+  "things": {
+   "w_platform_baggage_cart": [
+    62,
+    57,
+    15,
+    17
+   ],
+   "w_platform_broken_pane": [
+    51,
+    3,
+    7,
+    6
+   ],
+   "w_platform_platform_bench": [
+    80,
+    61,
+    20,
+    24
+   ]
+  },
+  "ways": {
+   "n": [
+    47,
+    50
+   ]
+  }
+ },
+ "concourse": {
+  "things": {
+   "lockers": [
+    0,
+    33,
+    25,
+    54
+   ],
+   "dep_board": [
+    35,
+    28,
+    24,
+    12
+   ],
+   "w_concourse_station_clock": [
+    39,
+    2,
+    17,
+    25
+   ],
+   "w_concourse_big_doors": [
+    86,
+    20,
+    14,
+    62
+   ],
+   "w_concourse_ticket_window": [
+    34,
+    40,
+    26,
+    32
+   ],
+   "w_concourse_news_kiosk": [
+    65,
+    38,
+    17,
+    40
+   ],
+   "w_concourse_posters": [
+    72,
+    45,
+    9,
+    21
+   ]
+  },
+  "ways": {
+   "e": [
+    93,
+    50
+   ]
+  }
+ },
+ "station_square": {
+  "things": {
+   "w_station_square_tall_lamp": [
+    44,
+    18,
+    6,
+    47
+   ],
+   "w_station_square_station_doors": [
+    5,
+    30,
+    15,
+    28
+   ],
+   "w_station_square_horse_trough": [
+    19,
+    72,
+    60,
+    22
+   ],
+   "w_station_square_pillar_box": [
+    79,
+    57,
+    10,
+    37
+   ]
+  },
+  "ways": {
+   "w": [
+    12,
+    45
+   ],
+   "ne": [
+    63,
+    48
+   ]
+  }
+ },
+ "mill_street": {
+  "things": {
+   "linden_tree": [
+    0,
+    0,
+    30,
+    68
+   ],
+   "w_mill_street_lowest_branch": [
+    12,
+    36,
+    14,
+    10
+   ],
+   "w_mill_street_little_yard": [
+    0,
+    62,
+    40,
+    25
+   ],
+   "w_mill_street_shutters": [
+    40,
+    25,
+    8,
+    36
+   ],
+   "w_mill_street_door_lantern": [
+    82,
+    13,
+    13,
+    22
+   ],
+   "w_mill_street_fanlight": [
+    84,
+    37,
+    9,
+    9
+   ]
+  },
+  "ways": {
+   "ne": [
+    68,
+    57
+   ]
+  }
+ },
+ "airfield": {
+  "things": {
+   "mail_plane": [
+    23,
+    43,
+    54,
+    30
+   ],
+   "w_airfield_blue_lamps": [
+    2,
+    26,
+    19,
+    54
+   ],
+   "w_airfield_tarpaulin": [
+    33,
+    50,
+    13,
+    20
+   ],
+   "w_airfield_windsock": [
+    68,
+    8,
+    15,
+    17
+   ],
+   "w_airfield_fuel_drums": [
+    63,
+    59,
+    13,
+    10
+   ]
+  },
+  "ways": {
+   "e": [
+    94,
+    62
+   ]
+  }
+ },
+ "field_hut": {
+  "things": {
+   "word_lock": [
+    75,
+    43,
+    6,
+    8
+   ],
+   "w_field_hut_stove": [
+    23,
+    6,
+    15,
+    82
+   ],
+   "w_field_hut_chair": [
+    44,
+    50,
+    17,
+    37
+   ],
+   "w_field_hut_hut_window": [
+    68,
+    15,
+    17,
+    40
+   ],
+   "w_field_hut_newspaper": [
+    50,
+    39,
+    5,
+    7
+   ],
+   "w_field_hut_wall_calendar": [
+    53,
+    14,
+    12,
+    31
+   ]
+  },
+  "ways": {
+   "w": [
+    5,
+    50
+   ],
+   "e": [
+    92,
+    55
+   ]
+  }
+ },
+ "field_stop": {
+  "things": {
+   "punch": [
+    12,
+    56,
+    5,
+    9
+   ],
+   "w_field_stop_tin_shelter": [
+    0,
+    2,
+    38,
+    85
+   ],
+   "w_field_stop_route_board": [
+    81,
+    29,
+    15,
+    6
+   ],
+   "w_field_stop_timetable": [
+    15,
+    30,
+    9,
+    24
+   ]
+  },
+  "ways": {
+   "w": [
+    4,
+    55
+   ],
+   "in": [
+    74,
+    55
+   ]
+  }
+ },
+ "tram": {
+  "things": {
+   "w_tram_benches": [
+    0,
+    55,
+    28,
+    45
+   ],
+   "w_tram_frost_windows": [
+    0,
+    8,
+    27,
+    48
+   ],
+   "w_tram_tram_stove": [
+    41,
+    64,
+    9,
+    14
+   ],
+   "w_tram_driving_seat": [
+    37,
+    41,
+    15,
+    37
+   ]
+  },
+  "ways": {
+   "n": [
+    56,
+    35
+   ],
+   "out": [
+    72,
+    55
+   ]
+  }
+ },
+ "linden_square": {
+  "things": {
+   "stump": [
+    17,
+    55,
+    36,
+    25
+   ],
+   "w_linden_square_tree_rings": [
+    26,
+    55,
+    14,
+    6
+   ],
+   "w_linden_square_studio_card": [
+    91,
+    42,
+    9,
+    26
+   ],
+   "w_linden_square_square_lamps": [
+    84,
+    24,
+    6,
+    18
+   ]
+  },
+  "ways": {
+   "n": [
+    47,
+    57
+   ],
+   "e": [
+    76,
+    55
+   ],
+   "nw": [
+    25,
+    15
+   ],
+   "w": [
+    7,
+    55
+   ],
+   "ne": [
+    95,
+    55
+   ],
+   "in": [
+    63,
+    60
+   ]
+  }
+ },
+ "cafe_orion": {
+  "things": {
+   "corner_table": [
+    60,
+    58,
+    11,
+    19
+   ],
+   "orion_clock": [
+    57,
+    12,
+    19,
+    31
+   ],
+   "w_cafe_orion_zinc_counter": [
+    74,
+    62,
+    26,
+    38
+   ],
+   "w_cafe_orion_samovar": [
+    80,
+    25,
+    11,
+    37
+   ],
+   "w_cafe_orion_newspaper_rack": [
+    1,
+    25,
+    12,
+    37
+   ],
+   "w_cafe_orion_cafe_door": [
+    26,
+    30,
+    18,
+    30
+   ]
+  },
+  "ways": {}
+ },
+ "bookshop": {
+  "things": {
+   "chess_board": [
+    68,
+    57,
+    12,
+    6
+   ],
+   "black_king": [
+    75,
+    54,
+    4,
+    6
+   ],
+   "w_bookshop_shelves": [
+    0,
+    0,
+    24,
+    62
+   ],
+   "w_bookshop_book_towers": [
+    23,
+    35,
+    8,
+    58
+   ],
+   "w_bookshop_shop_stove": [
+    36,
+    40,
+    12,
+    40
+   ],
+   "w_bookshop_window_table": [
+    65,
+    60,
+    18,
+    35
+   ],
+   "w_bookshop_till": [
+    1,
+    43,
+    14,
+    19
+   ],
+   "w_bookshop_shop_door": [
+    90,
+    3,
+    10,
+    95
+   ]
+  },
+  "ways": {
+   "e": [
+    95,
+    50
+   ]
+  }
+ },
+ "back_alley": {
+  "things": {
+   "chalk_ring": [
+    81,
+    42,
+    7,
+    19
+   ],
+   "w_back_alley_coal_chutes": [
+    25,
+    50,
+    5,
+    13
+   ],
+   "w_back_alley_staff_door": [
+    75,
+    10,
+    15,
+    80
+   ],
+   "w_back_alley_dustbins": [
+    0,
+    52,
+    21,
+    40
+   ]
+  },
+  "ways": {
+   "n": [
+    43,
+    53
+   ],
+   "e": [
+    82,
+    55
+   ]
+  }
+ },
+ "bath_steam": {
+  "things": {
+   "w_bath_steam_steam_benches": [
+    18,
+    50,
+    30,
+    42
+   ],
+   "w_bath_steam_hot_stones": [
+    77,
+    43,
+    22,
+    14
+   ],
+   "w_bath_steam_steam_door": [
+    3,
+    10,
+    15,
+    82
+   ]
+  },
+  "ways": {
+   "n": [
+    57,
+    38
+   ],
+   "w": [
+    10,
+    50
+   ]
+  }
+ },
+ "bath_hall": {
+  "things": {
+   "laundry_coat": [
+    63,
+    32,
+    7,
+    28
+   ],
+   "w_bath_hall_pegs": [
+    0,
+    8,
+    22,
+    67
+   ],
+   "w_bath_hall_pine_benches": [
+    23,
+    59,
+    48,
+    33
+   ],
+   "w_bath_hall_frosted_window": [
+    33,
+    18,
+    24,
+    32
+   ],
+   "w_bath_hall_street_door": [
+    71,
+    23,
+    11,
+    44
+   ],
+   "w_bath_hall_attendant_hatch": [
+    22,
+    26,
+    7,
+    22
+   ]
+  },
+  "ways": {
+   "ne": [
+    76,
+    48
+   ]
+  }
+ },
+ "market": {
+  "things": {
+   "w_market_stalls": [
+    19,
+    44,
+    46,
+    38
+   ],
+   "w_market_market_brazier": [
+    19,
+    74,
+    12,
+    15
+   ],
+   "w_market_archway": [
+    66,
+    43,
+    11,
+    27
+   ]
+  },
+  "ways": {
+   "e": [
+    93,
+    64
+   ],
+   "ne": [
+    72,
+    58
+   ],
+   "in": [
+    82,
+    60
+   ]
+  }
+ },
+ "cathedral": {
+  "things": {
+   "candles": [
+    66,
+    66,
+    19,
+    24
+   ],
+   "w_cathedral_hanging_lamps": [
+    29,
+    0,
+    19,
+    50
+   ],
+   "w_cathedral_pews": [
+    25,
+    67,
+    50,
+    26
+   ],
+   "w_cathedral_side_door": [
+    15,
+    55,
+    7,
+    15
+   ],
+   "w_cathedral_stained_glass": [
+    20,
+    15,
+    15,
+    30
+   ],
+   "w_cathedral_saint": [
+    84,
+    13,
+    12,
+    39
+   ]
+  },
+  "ways": {
+   "n": [
+    18,
+    63
+   ]
+  }
+ },
+ "studio": {
+  "things": {
+   "photo_wall": [
+    84,
+    8,
+    16,
+    72
+   ],
+   "w_studio_backdrop": [
+    30,
+    14,
+    39,
+    61
+   ],
+   "w_studio_big_camera": [
+    48,
+    40,
+    21,
+    25
+   ],
+   "w_studio_tripod": [
+    46,
+    62,
+    18,
+    35
+   ],
+   "w_studio_passport_portraits": [
+    19,
+    10,
+    10,
+    50
+   ],
+   "w_studio_studio_ladder": [
+    74,
+    5,
+    12,
+    70
+   ],
+   "w_studio_photofloods": [
+    23,
+    35,
+    12,
+    47
+   ]
+  },
+  "ways": {
+   "u": [
+    79,
+    12
+   ]
+  }
+ },
+ "darkroom": {
+  "things": {
+   "cables": [
+    88,
+    30,
+    12,
+    30
+   ],
+   "light_table": [
+    76,
+    53,
+    24,
+    22
+   ],
+   "w_darkroom_safelight": [
+    25,
+    26,
+    9,
+    8
+   ],
+   "w_darkroom_chemical_trays": [
+    7,
+    45,
+    31,
+    18
+   ],
+   "w_darkroom_enlarger": [
+    45,
+    10,
+    11,
+    40
+   ],
+   "w_darkroom_drying_line": [
+    62,
+    4,
+    36,
+    26
+   ],
+   "w_darkroom_dust_sheet": [
+    63,
+    40,
+    17,
+    25
+   ],
+   "w_darkroom_darkroom_ladder": [
+    0,
+    68,
+    20,
+    32
+   ]
+  },
+  "ways": {
+   "d": [
+    10,
+    85
+   ]
+  }
+ },
+ "castle_park": {
+  "things": {
+   "owl": [
+    47,
+    35,
+    10,
+    22
+   ],
+   "w_castle_park_plinth": [
+    47,
+    56,
+    11,
+    12
+   ],
+   "w_castle_park_limes": [
+    20,
+    8,
+    20,
+    67
+   ],
+   "w_castle_park_warning_board": [
+    25,
+    66,
+    11,
+    16
+   ],
+   "w_castle_park_snowman": [
+    13,
+    62,
+    12,
+    26
+   ]
+  },
+  "ways": {
+   "ne": [
+    82,
+    25
+   ]
+  }
+ },
+ "observatory": {
+  "things": {
+   "crank_w": [
+    3,
+    42,
+    13,
+    25
+   ],
+   "crank_e": [
+    91,
+    45,
+    9,
+    20
+   ],
+   "w_observatory_brass_pier": [
+    37,
+    59,
+    23,
+    31
+   ],
+   "w_observatory_iron_stair": [
+    74,
+    5,
+    17,
+    80
+   ],
+   "w_observatory_dome_ring": [
+    5,
+    10,
+    90,
+    18
+   ],
+   "w_observatory_star_chart": [
+    34,
+    32,
+    24,
+    30
+   ]
+  },
+  "ways": {
+   "u": [
+    84,
+    20
+   ]
+  }
+ },
+ "dome": {
+  "things": {
+   "atlas": [
+    77,
+    87,
+    15,
+    10
+   ],
+   "w_dome_slit": [
+    52,
+    0,
+    18,
+    50
+   ],
+   "w_dome_great_telescope": [
+    13,
+    17,
+    53,
+    65
+   ],
+   "w_dome_dome_stair": [
+    0,
+    65,
+    17,
+    35
+   ]
+  },
+  "ways": {
+   "d": [
+    8,
+    85
+   ]
+  }
+ },
+ "hotel_steps": {
+  "things": {
+   "salon_windows": [
+    50,
+    57,
+    40,
+    19
+   ],
+   "w_hotel_steps_gilt_sign": [
+    26,
+    49,
+    21,
+    6
+   ],
+   "w_hotel_steps_revolving_door": [
+    30,
+    55,
+    13,
+    25
+   ],
+   "w_hotel_steps_door_lamps": [
+    24,
+    57,
+    26,
+    13
+   ],
+   "w_hotel_steps_terrace_tables": [
+    0,
+    68,
+    19,
+    18
+   ],
+   "w_hotel_steps_front_steps": [
+    23,
+    79,
+    25,
+    7
+   ]
+  },
+  "ways": {
+   "in": [
+    37,
+    68
+   ]
+  }
+ },
+ "lobby": {
+  "things": {
+   "key_board": [
+    32,
+    33,
+    19,
+    17
+   ],
+   "cage_lift": [
+    66,
+    15,
+    11,
+    50
+   ],
+   "salon_doors": [
+    91,
+    12,
+    9,
+    68
+   ],
+   "w_lobby_palms": [
+    0,
+    5,
+    10,
+    85
+   ],
+   "w_lobby_red_carpet": [
+    20,
+    68,
+    60,
+    32
+   ],
+   "w_lobby_long_desk": [
+    24,
+    53,
+    39,
+    19
+   ],
+   "w_lobby_desk_bell": [
+    34,
+    50,
+    5,
+    6
+   ],
+   "w_lobby_register": [
+    40,
+    50,
+    7,
+    6
+   ],
+   "w_lobby_staircase": [
+    76,
+    20,
+    16,
+    50
+   ],
+   "w_lobby_staff_door": [
+    53,
+    34,
+    7,
+    21
+   ]
+  },
+  "ways": {
+   "w": [
+    9,
+    50
+   ],
+   "nw": [
+    22,
+    48
+   ],
+   "e": [
+    95,
+    48
+   ],
+   "u": [
+    85,
+    40
+   ],
+   "d": [
+    56,
+    45
+   ]
+  }
+ },
+ "bar": {
+  "things": {
+   "piano": [
+    0,
+    26,
+    22,
+    49
+   ],
+   "w_bar_zinc_bar": [
+    25,
+    42,
+    52,
+    23
+   ],
+   "w_bar_gray_mirrors": [
+    27,
+    9,
+    46,
+    18
+   ],
+   "w_bar_bottles": [
+    29,
+    14,
+    44,
+    13
+   ],
+   "w_bar_bar_tables": [
+    52,
+    81,
+    46,
+    19
+   ],
+   "w_bar_piano_burns": [
+    0,
+    25,
+    18,
+    6
+   ]
+  },
+  "ways": {
+   "e": [
+    89,
+    35
+   ]
+  }
+ },
+ "parlor": {
+  "things": {
+   "husband_photo": [
+    47,
+    10,
+    9,
+    24
+   ],
+   "writing_desk": [
+    0,
+    47,
+    21,
+    33
+   ],
+   "w_parlor_fire": [
+    44,
+    51,
+    12,
+    21
+   ],
+   "w_parlor_deep_chairs": [
+    20,
+    50,
+    80,
+    42
+   ],
+   "w_parlor_parlor_window": [
+    75,
+    2,
+    25,
+    53
+   ],
+   "w_parlor_mantel": [
+    32,
+    32,
+    37,
+    8
+   ],
+   "w_parlor_lace_curtains": [
+    75,
+    36,
+    25,
+    19
+   ]
+  },
+  "ways": {}
+ },
+ "salon": {
+  "things": {
+   "lamp_panel": [
+    0,
+    43,
+    4,
+    15
+   ],
+   "salon_lamps": [
+    52,
+    0,
+    48,
+    70
+   ],
+   "w_salon_shrouded_chairs": [
+    26,
+    40,
+    29,
+    22
+   ],
+   "w_salon_salon_tables": [
+    63,
+    58,
+    35,
+    22
+   ],
+   "w_salon_heavy_curtains": [
+    75,
+    0,
+    9,
+    72
+   ],
+   "w_salon_chandelier": [
+    36,
+    3,
+    16,
+    35
+   ],
+   "w_salon_salon_door": [
+    5,
+    10,
+    12,
+    75
+   ],
+   "w_salon_gilt_mirror": [
+    35,
+    36,
+    7,
+    12
+   ]
+  },
+  "ways": {
+   "w": [
+    11,
+    50
+   ]
+  }
+ },
+ "laundry": {
+  "things": {
+   "carts": [
+    12,
+    58,
+    38,
+    34
+   ],
+   "fuse_box": [
+    69,
+    48,
+    8,
+    12
+   ],
+   "laundry_chalk": [
+    4,
+    44,
+    5,
+    8
+   ],
+   "shaft_bottom": [
+    69,
+    28,
+    9,
+    20
+   ],
+   "w_laundry_boilers": [
+    40,
+    25,
+    20,
+    35
+   ],
+   "w_laundry_mangle": [
+    15,
+    30,
+    35,
+    40
+   ],
+   "w_laundry_hanging_sheets": [
+    13,
+    0,
+    62,
+    30
+   ],
+   "w_laundry_washing_line": [
+    13,
+    1,
+    62,
+    6
+   ],
+   "w_laundry_staff_stairs": [
+    82,
+    25,
+    18,
+    75
+   ],
+   "w_laundry_yard_door": [
+    0,
+    35,
+    9,
+    55
+   ]
+  },
+  "ways": {
+   "u": [
+    90,
+    50
+   ],
+   "out": [
+    5,
+    62
+   ]
+  }
+ },
+ "service_yard": {
+  "things": {
+   "cart_tracks": [
+    70,
+    70,
+    16,
+    30
+   ],
+   "w_service_yard_yard_dustbins": [
+    64,
+    49,
+    14,
+    18
+   ],
+   "w_service_yard_coal_heap": [
+    43,
+    37,
+    20,
+    26
+   ],
+   "w_service_yard_laundry_door": [
+    84,
+    22,
+    11,
+    50
+   ],
+   "w_service_yard_laundry_van": [
+    11,
+    34,
+    35,
+    31
+   ],
+   "w_service_yard_bottle_crates": [
+    0,
+    42,
+    25,
+    56
+   ]
+  },
+  "ways": {
+   "in": [
+    89,
+    48
+   ]
+  }
+ },
+ "corridor": {
+  "things": {
+   "door9": [
+    81,
+    21,
+    9,
+    59
+   ],
+   "w_corridor_corridor_stairs": [
+    55,
+    18,
+    18,
+    52
+   ],
+   "w_corridor_sconces": [
+    12,
+    33,
+    5,
+    9
+   ],
+   "w_corridor_linen_cupboard": [
+    26,
+    25,
+    12,
+    45
+   ]
+  },
+  "ways": {
+   "u": [
+    62,
+    35
+   ],
+   "d": [
+    66,
+    62
+   ],
+   "w": [
+    3,
+    55
+   ],
+   "e": [
+    86,
+    50
+   ]
+  }
+ },
+ "our_rooms": {
+  "things": {
+   "beds": [
+    0,
+    63,
+    44,
+    37
+   ],
+   "w_our_rooms_radiators": [
+    3,
+    56,
+    22,
+    19
+   ],
+   "w_our_rooms_washstands": [
+    27,
+    44,
+    13,
+    31
+   ],
+   "w_our_rooms_room_windows": [
+    0,
+    0,
+    24,
+    57
+   ],
+   "w_our_rooms_connecting_door": [
+    41,
+    21,
+    20,
+    52
+   ],
+   "w_our_rooms_tile_stove": [
+    66,
+    5,
+    13,
+    70
+   ],
+   "w_our_rooms_wardrobe": [
+    78,
+    10,
+    15,
+    78
+   ]
+  },
+  "ways": {
+   "e": [
+    97,
+    50
+   ]
+  }
+ },
+ "room9": {
+  "things": {
+   "bolt": [
+    13,
+    47,
+    7,
+    6
+   ],
+   "window9": [
+    42,
+    10,
+    20,
+    40
+   ],
+   "wallpaper": [
+    24,
+    28,
+    14,
+    22
+   ],
+   "w_room9_bed": [
+    51,
+    56,
+    49,
+    44
+   ],
+   "w_room9_armchair": [
+    61,
+    43,
+    12,
+    25
+   ]
+  },
+  "ways": {
+   "w": [
+    12,
+    50
+   ],
+   "out": [
+    52,
+    30
+   ]
+  }
+ },
+ "top_floor": {
+  "things": {
+   "w_top_floor_travel_counter": [
+    32,
+    48,
+    46,
+    17
+   ],
+   "w_top_floor_brochure_rack": [
+    37,
+    26,
+    16,
+    19
+   ],
+   "w_top_floor_sea_poster": [
+    54,
+    18,
+    19,
+    26
+   ],
+   "w_top_floor_manager_door": [
+    76,
+    25,
+    13,
+    38
+   ],
+   "w_top_floor_private_door": [
+    21,
+    25,
+    12,
+    39
+   ],
+   "w_top_floor_roof_ladder": [
+    89,
+    2,
+    9,
+    64
+   ],
+   "w_top_floor_top_stairs": [
+    0,
+    60,
+    27,
+    40
+   ]
+  },
+  "ways": {
+   "d": [
+    12,
+    85
+   ],
+   "e": [
+    82,
+    45
+   ],
+   "w": [
+    27,
+    45
+   ],
+   "u": [
+    93,
+    8
+   ]
+  }
+ },
+ "konrad_office": {
+  "things": {
+   "w_konrad_office_konrad_desk": [
+    5,
+    63,
+    95,
+    37
+   ],
+   "w_konrad_office_filing_cabinet": [
+    18,
+    24,
+    14,
+    42
+   ],
+   "w_konrad_office_office_window": [
+    76,
+    3,
+    24,
+    52
+   ],
+   "w_konrad_office_wall_calendar": [
+    34,
+    10,
+    12,
+    30
+   ],
+   "w_konrad_office_typewriter": [
+    44,
+    52,
+    18,
+    18
+   ],
+   "w_konrad_office_river_chart": [
+    46,
+    6,
+    24,
+    42
+   ]
+  },
+  "ways": {
+   "w": [
+    7,
+    40
+   ]
+  }
+ },
+ "radio_room": {
+  "things": {
+   "receiver": [
+    22,
+    45,
+    27,
+    28
+   ],
+   "w_radio_room_equipment": [
+    0,
+    0,
+    22,
+    95
+   ],
+   "w_radio_room_radio_window": [
+    52,
+    5,
+    26,
+    60
+   ]
+  },
+  "ways": {
+   "e": [
+    92,
+    55
+   ]
+  }
+ },
+ "roof": {
+  "things": {
+   "prints": [
+    61,
+    40,
+    12,
+    40
+   ],
+   "parapet": [
+    72,
+    38,
+    28,
+    40
+   ],
+   "w_roof_chimney_stacks": [
+    21,
+    12,
+    23,
+    33
+   ],
+   "w_roof_fire_ladder": [
+    76,
+    65,
+    18,
+    35
+   ],
+   "w_roof_roof_hatch": [
+    0,
+    42,
+    25,
+    36
+   ]
+  },
+  "ways": {
+   "d": [
+    12,
+    65
+   ],
+   "se": [
+    85,
+    82
+   ]
+  }
+ },
+ "embankment": {
+  "things": {
+   "brazier": [
+    46,
+    64,
+    9,
+    20
+   ],
+   "mooring_ring": [
+    65,
+    66,
+    6,
+    10
+   ],
+   "ice_edge": [
+    62,
+    46,
+    38,
+    14
+   ],
+   "w_embankment_iron_lamps": [
+    54,
+    2,
+    8,
+    53
+   ],
+   "w_embankment_embankment_wall": [
+    37,
+    50,
+    30,
+    30
+   ],
+   "w_embankment_bench": [
+    35,
+    55,
+    14,
+    20
+   ],
+   "w_embankment_steps_down": [
+    70,
+    62,
+    22,
+    33
+   ]
+  },
+  "ways": {
+   "n": [
+    14,
+    40
+   ],
+   "ne": [
+    52,
+    42
+   ],
+   "e": [
+    80,
+    75
+   ]
+  }
+ },
+ "bridge_west": {
+  "things": {
+   "railing_flowers": [
+    79,
+    55,
+    14,
+    17
+   ],
+   "sentry_hut": [
+    0,
+    10,
+    22,
+    65
+   ],
+   "w_bridge_west_stove_pipe": [
+    5,
+    9,
+    4,
+    17
+   ],
+   "w_bridge_west_bridge_lamps": [
+    24,
+    17,
+    6,
+    18
+   ]
+  },
+  "ways": {
+   "e": [
+    62,
+    45
+   ]
+  }
+ },
+ "bridge_gate": {
+  "things": {
+   "the_gate": [
+    24,
+    15,
+    66,
+    65
+   ]
+  },
+  "ways": {
+   "w": [
+    8,
+    70
+   ]
+  }
+ },
+ "ice": {
+  "things": {
+   "w_ice_crack": [
+    5,
+    72,
+    95,
+    28
+   ]
+  },
+  "ways": {
+   "w": [
+    15,
+    30
+   ],
+   "e": [
+    88,
+    25
+   ]
+  }
+ },
+ "mill_island": {
+  "things": {
+   "mill_wheel": [
+    23,
+    27,
+    12,
+    39
+   ],
+   "w_mill_island_ruined_mill": [
+    33,
+    21,
+    27,
+    34
+   ],
+   "w_mill_island_willow": [
+    54,
+    0,
+    36,
+    55
+   ]
+  },
+  "ways": {
+   "in": [
+    80,
+    50
+   ],
+   "w": [
+    10,
+    65
+   ]
+  }
+ },
+ "boathouse": {
+  "things": {
+   "spyglass": [
+    52,
+    47,
+    11,
+    39
+   ],
+   "w_boathouse_boats": [
+    18,
+    49,
+    24,
+    39
+   ],
+   "w_boathouse_nets": [
+    18,
+    0,
+    82,
+    45
+   ],
+   "w_boathouse_gap_in_planks": [
+    47,
+    34,
+    32,
+    21
+   ],
+   "w_boathouse_rafters": [
+    0,
+    0,
+    100,
+    15
+   ]
+  },
+  "ways": {}
+ }
+}

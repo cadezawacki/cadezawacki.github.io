@@ -1,0 +1,150 @@
+{
+  "corvane_front": {
+    "things": {"w_corvane_front_iron_steps": [64, 52, 6, 8], "w_corvane_front_gas_lamp": [90, 14, 7, 68], "w_corvane_front_milk_churns": [78, 62, 14, 20], "w_corvane_front_luggage_barrow": [74, 50, 7, 10], "w_corvane_front_porters_rope": [81, 49, 11, 7]},
+    "ways": {"in": [66, 49]}
+  },
+  "corvane_rear": {
+    "things": {"w_corvane_rear_parcels_office": [0, 8, 21, 92], "w_corvane_rear_dripping_roof": [21, 0, 79, 22], "w_corvane_rear_tail_board": [51, 57, 42, 6], "w_corvane_rear_drawn_blinds": [51, 45, 42, 11], "w_corvane_rear_van_lamp": [33, 44, 4, 7]},
+    "ways": {"in": [40, 57]}
+  },
+  "footplate": {
+    "things": {"cab_plate": [60, 25, 7, 6], "train_back": [72, 25, 13, 40], "w_footplate_firebox_door": [10, 55, 14, 35], "w_footplate_regulator": [20, 33, 18, 15], "w_footplate_gauges": [5, 3, 25, 30], "w_footplate_gauge_glass": [15, 25, 4, 14], "w_footplate_cab_windows": [21, 8, 11, 17], "w_footplate_window_ledge": [35, 49, 32, 6], "w_footplate_cab_steps": [70, 68, 12, 16], "w_footplate_tender_door": [89, 8, 9, 84]},
+    "ways": {"e": [93, 50], "out": [76, 72], "s": [76, 72], "n": [76, 72], "d": [76, 72]}
+  },
+  "tender": {
+    "things": {"star": [74, 20, 5, 7], "coal": [41, 30, 28, 23], "w_tender_caged_lamp": [55, 20, 5, 8], "w_tender_shovel_hooks": [30, 23, 8, 42], "w_tender_handrail": [0, 50, 19, 15]},
+    "ways": {"w": [23, 45], "e": [94, 50]}
+  },
+  "saloon": {
+    "things": {"hugo_folder": [79, 54, 10, 6], "w_saloon_leather_armchairs": [6, 60, 33, 40], "w_saloon_saloon_stove": [2, 35, 11, 45], "w_saloon_brass_rails": [16, 46, 80, 6], "w_saloon_fogged_windows": [19, 17, 65, 28], "w_saloon_line_engraving": [46, 18, 14, 25], "w_saloon_card_table": [25, 57, 29, 38]},
+    "ways": {"out": [94, 45]}
+  },
+  "baggage": {
+    "things": {"trunks": [15, 12, 18, 63], "stove": [90, 60, 10, 40], "w_baggage_bicycle": [31, 39, 19, 25], "w_baggage_mail_sack": [51, 42, 8, 21], "w_baggage_egg_basket": [59, 49, 9, 15], "w_baggage_van_windows": [34, 15, 29, 11]},
+    "ways": {"w": [6, 50], "e": [89, 45]}
+  },
+  "sleeper_a": {
+    "things": {"w_sleeper_a_berth_doors": [24, 25, 59, 47], "w_sleeper_a_wall_lamps": [20, 21, 61, 10], "w_sleeper_a_fire_bucket": [18, 36, 5, 12], "w_sleeper_a_corridor_windows": [0, 15, 9, 45], "w_sleeper_a_brass_rails": [0, 48, 10, 14]},
+    "ways": {"w": [14, 45], "e": [87, 45], "n": [50, 48]}
+  },
+  "a_berth": {
+    "things": {"w_a_berth_narrow_bed": [0, 38, 48, 62], "w_a_berth_washbasin": [81, 33, 12, 44], "w_a_berth_coat_hook": [59, 10, 4, 10], "w_a_berth_berth_window": [0, 5, 20, 50], "w_a_berth_reading_lamp": [26, 15, 12, 16]},
+    "ways": {"n": [61, 50]}
+  },
+  "a_director": {
+    "things": {"a_typewriter": [43, 45, 14, 11], "photo": [17, 20, 11, 22], "viktor_coat": [87, 15, 12, 65], "w_a_director_office_chair": [56, 49, 26, 37], "w_a_director_office_window": [34, 18, 29, 28], "w_a_director_brass_clock": [73, 15, 7, 11], "w_a_director_coat_hook": [92, 12, 5, 8], "w_a_director_hat_stand": [85, 13, 7, 13]},
+    "ways": {}
+  },
+  "sleeper_b": {
+    "things": {"w_sleeper_b_corridor_windows": [0, 15, 9, 50], "w_sleeper_b_name_card": [62, 32, 5, 6], "w_sleeper_b_berth_doors": [24, 25, 53, 47], "w_sleeper_b_empty_berths": [31, 38, 6, 24]},
+    "ways": {"w": [15, 48], "e": [87, 48]}
+  },
+  "kitchen": {
+    "things": {"silver": [16, 3, 14, 70], "w_kitchen_coal_range": [30, 48, 38, 52], "w_kitchen_pan_hooks": [41, 0, 26, 30], "w_kitchen_sink": [79, 35, 21, 65], "w_kitchen_stockpot": [50, 43, 10, 11], "w_kitchen_galley_clock": [73, 10, 9, 12]},
+    "ways": {"w": [7, 50], "e": [76, 48]}
+  },
+  "dining": {
+    "things": {"piano": [81, 36, 14, 34], "table_lamps": [30, 37, 51, 10], "gong": [16, 36, 5, 11], "mail_door_front": [95, 12, 5, 68], "w_dining_dining_tables": [24, 43, 58, 24], "w_dining_sideboard": [10, 46, 11, 32], "w_dining_coffee_urn": [10, 31, 6, 18], "w_dining_dining_windows": [24, 24, 57, 20]},
+    "ways": {"w": [5, 40], "e": [97, 45], "s": [6, 85], "d": [6, 85]}
+  },
+  "mail_van": {
+    "things": {"strongbox": [23, 63, 54, 34], "seals": [47, 63, 6, 15], "w_mail_van_pigeonholes": [66, 25, 21, 20], "w_mail_van_mail_sacks": [15, 28, 18, 23], "w_mail_van_sack_hooks": [15, 23, 17, 7], "w_mail_van_sorting_table": [14, 51, 72, 30], "w_mail_van_side_door": [40, 20, 24, 33], "w_mail_van_high_windows": [20, 11, 66, 8]},
+    "ways": {"w": [7, 50], "e": [95, 50], "n": [52, 38]}
+  },
+  "sleeper_c": {
+    "things": {"mail_door_rear": [11, 30, 7, 40], "door_plates": [26, 27, 51, 10], "w_sleeper_c_berth_doors": [24, 25, 53, 47], "w_sleeper_c_tip_seats": [3, 58, 7, 30], "w_sleeper_c_corridor_lamps": [20, 20, 62, 8], "w_sleeper_c_corridor_windows": [0, 15, 9, 45]},
+    "ways": {"w": [15, 48], "e": [88, 48], "n": [50, 50]}
+  },
+  "c7": {
+    "things": {"upper_berth": [70, 13, 23, 27], "c7_window": [32, 17, 31, 33], "w_c7_lower_bed": [58, 53, 42, 47], "w_c7_c7_pillow": [60, 51, 24, 13], "w_c7_coat_hook": [18, 18, 4, 7], "w_c7_luggage_rack": [28, 1, 40, 11], "w_c7_window_strap": [45, 48, 5, 14], "w_c7_wet_carpet": [24, 80, 34, 20], "w_c7_washbasin": [17, 40, 10, 33]},
+    "ways": {"s": [7, 45]}
+  },
+  "c2": {
+    "things": {"w_c2_narrow_bed": [0, 38, 48, 62], "w_c2_washbasin": [81, 33, 12, 44], "w_c2_coat_hook": [59, 10, 4, 10], "w_c2_berth_window": [0, 3, 19, 52], "w_c2_reading_lamp": [26, 15, 12, 16]},
+    "ways": {"n": [61, 50]}
+  },
+  "pantry": {
+    "things": {"indicator": [36, 10, 34, 22], "tea_tray": [65, 64, 17, 16], "w_pantry_spirit_stove": [82, 39, 17, 51], "w_pantry_cups": [0, 14, 15, 34], "w_pantry_linen_cupboard": [72, 2, 26, 58], "w_pantry_pantry_door": [16, 11, 10, 74], "w_pantry_serving_hatch": [43, 38, 19, 15]},
+    "ways": {"nw": [21, 45]}
+  },
+  "day_coach": {
+    "things": {"w_day_coach_plush_seats": [5, 50, 90, 50], "w_day_coach_seat_coats": [0, 56, 14, 40], "w_day_coach_sign": [88, 15, 10, 13], "w_day_coach_coach_windows": [14, 26, 72, 24], "w_day_coach_coach_door": [90, 28, 9, 60], "w_day_coach_luggage_racks": [4, 6, 34, 20]},
+    "ways": {"w": [5, 42], "e": [94, 50]}
+  },
+  "lounge": {
+    "things": {"w_lounge_velvet_armchairs": [68, 49, 22, 33], "w_lounge_writing_table": [1, 52, 23, 28], "w_lounge_newspaper_rack": [83, 25, 9, 15], "w_lounge_lounge_windows": [23, 21, 57, 29], "w_lounge_lounge_gangway": [93, 12, 6, 43]},
+    "ways": {"w": [6, 35], "e": [95, 35]}
+  },
+  "guard_van": {
+    "things": {"night_lock": [20, 38, 6, 9], "train_ahead": [48, 25, 11, 16], "slip_lever": [83, 41, 14, 26], "journal": [1, 47, 13, 11], "stores_locker": [71, 9, 11, 71], "rear_door": [84, 7, 14, 88], "w_guard_van_high_stool": [30, 45, 6, 28], "w_guard_van_brake_wheel": [35, 47, 30, 50], "w_guard_van_guard_desk": [0, 47, 16, 40], "w_guard_van_van_stove": [14, 8, 9, 74], "w_guard_van_lookout": [29, 20, 30, 22]},
+    "ways": {"w": [23, 45], "e": [91, 28], "out": [65, 45], "s": [65, 45], "n": [65, 45]}
+  },
+  "slip_coach": {
+    "things": {"d_plates": [26, 28, 49, 9], "w_slip_coach_drawn_blinds": [0, 10, 9, 65], "w_slip_coach_berth_doors": [24, 25, 54, 47], "w_slip_coach_made_beds": [61, 40, 7, 22], "w_slip_coach_dim_lamps": [20, 20, 61, 8]},
+    "ways": {"w": [15, 48]}
+  },
+  "tallow_water": {
+    "things": {"w_tallow_water_water_column": [86, 3, 10, 72], "w_tallow_water_fire_devil": [79, 62, 6, 13]},
+    "ways": {"n": [64, 62], "e": [97, 75]}
+  },
+  "tallow_siding": {
+    "things": {"drawbar": [4, 47, 14, 22], "w_tallow_siding_point_lever": [80, 58, 17, 39], "w_tallow_siding_ties": [0, 70, 78, 28]},
+    "ways": {"n": [50, 45], "w": [4, 30], "e": [92, 45]}
+  },
+  "tallow_platform": {
+    "things": {"chestnuts": [67, 55, 12, 12], "tallow_clock": [66, 6, 11, 20], "w_tallow_platform_glass_lamps": [22, 8, 7, 62], "w_tallow_platform_platform_bench": [1, 62, 24, 33], "w_tallow_platform_barrow": [65, 62, 14, 24], "w_tallow_platform_news_stand": [81, 10, 19, 90]},
+    "ways": {"n": [51, 50], "w": [3, 55]}
+  },
+  "tallow_rooms": {
+    "things": {"telegraph_window": [91, 14, 9, 26], "w_tallow_rooms_counter": [0, 46, 22, 54], "w_tallow_rooms_tea_urn": [1, 15, 12, 30], "w_tallow_rooms_tables": [39, 71, 30, 29], "w_tallow_rooms_coat_stand": [76, 10, 17, 55], "w_tallow_rooms_steamy_windows": [14, 15, 47, 30]},
+    "ways": {"n": [68, 40]}
+  },
+  "tallow_yard": {
+    "things": {"w_tallow_yard_yard_lamp": [80, 0, 10, 70], "w_tallow_yard_ramp": [17, 55, 13, 40], "w_tallow_yard_ground_frame": [70, 41, 14, 27]},
+    "ways": {"n": [50, 48]}
+  },
+  "tallow_hut": {
+    "things": {"blackboard": [75, 10, 12, 50], "w_tallow_hut_hut_stove": [2, 40, 17, 57], "w_tallow_hut_calendar": [87, 6, 12, 50], "w_tallow_hut_windowsill": [47, 54, 26, 7]},
+    "ways": {"n": [32, 45]}
+  },
+  "fellgate_front": {
+    "things": {"signal_front": [40, 28, 48, 38]},
+    "ways": {"e": [38, 52]}
+  },
+  "fellgate_platform": {
+    "things": {"w_fellgate_platform_platform_lamp": [19, 10, 8, 75], "w_fellgate_platform_bench": [26, 60, 19, 22], "w_fellgate_platform_nameboard": [26, 44, 11, 9], "w_fellgate_platform_platform_stones": [20, 72, 60, 28], "w_fellgate_platform_fire_buckets": [7, 55, 11, 14]},
+    "ways": {"n": [57, 56], "nw": [8, 42], "e": [70, 62]}
+  },
+  "fellgate_locking": {
+    "things": {"code_book": [25, 65, 11, 10], "w_fellgate_locking_register": [0, 64, 25, 13], "w_fellgate_locking_locking_rods": [24, 5, 53, 75], "w_fellgate_locking_locking_stove": [80, 49, 9, 30], "w_fellgate_locking_locking_desk": [0, 63, 39, 37], "w_fellgate_locking_ladder_stair": [81, 3, 17, 87], "w_fellgate_locking_old_diagram": [0, 27, 20, 28]},
+    "ways": {"u": [88, 30]}
+  },
+  "fellgate_box": {
+    "things": {"telegraph_key": [82, 53, 7, 7], "sounder": [90, 52, 7, 10], "w_fellgate_box_signal_levers": [25, 43, 46, 32], "w_fellgate_box_box_stove": [11, 57, 11, 23], "w_fellgate_box_box_windows": [24, 22, 54, 22], "w_fellgate_box_line_diagram": [31, 15, 40, 11], "w_fellgate_box_window_shelf": [78, 55, 22, 8], "w_fellgate_box_tall_press": [13, 16, 12, 40], "w_fellgate_box_box_stairs": [76, 62, 20, 38]},
+    "ways": {"d": [88, 85]}
+  },
+  "fellgate_lamp": {
+    "things": {"oil_lamps": [23, 9, 47, 53], "w_fellgate_lamp_shelves": [0, 5, 22, 95], "w_fellgate_lamp_tiny_stove": [82, 70, 11, 25], "w_fellgate_lamp_paraffin_drum": [75, 28, 13, 47], "w_fellgate_lamp_tin_walls": [70, 0, 22, 28]},
+    "ways": {}
+  },
+  "fellgate_end": {
+    "things": {"signal_end": [10, 32, 45, 22], "w_fellgate_end_end_ramp": [2, 75, 30, 25], "w_fellgate_end_tail_lamp": [80, 47, 6, 13]},
+    "ways": {"w": [15, 50], "s": [90, 30]}
+  },
+  "gull_water": {
+    "things": {"w_gull_water_water_column": [86, 3, 10, 72], "w_gull_water_stone_apron": [30, 72, 70, 28]},
+    "ways": {"u": [64, 62], "e": [98, 55]}
+  },
+  "gull_platform": {
+    "things": {"w_gull_platform_halt_lamp": [22, 7, 7, 68], "w_gull_platform_halt_bench": [1, 62, 25, 30], "w_gull_platform_nameboard": [2, 48, 18, 12], "w_gull_platform_marram": [68, 55, 32, 25], "w_gull_platform_halt_stones": [26, 76, 54, 24], "w_gull_platform_dining_steps": [57, 49, 7, 11]},
+    "ways": {"u": [60, 45], "w": [10, 45], "e": [90, 62]}
+  },
+  "gull_road": {
+    "things": {"truck": [54, 30, 43, 50], "w_gull_road_cab_door": [68, 35, 12, 27]},
+    "ways": {"n": [45, 47]}
+  },
+  "gull_sea": {
+    "things": {"the_sea": [33, 40, 67, 22], "w_gull_sea_sea_wall": [15, 61, 85, 28], "w_gull_sea_driftwood": [23, 74, 36, 16], "w_gull_sea_seaweed": [37, 57, 47, 7]},
+    "ways": {"w": [12, 55]}
+  }
+}

@@ -1,0 +1,684 @@
+{
+ "landing": {
+  "things": {
+   "crane": [
+    58,
+    27,
+    14,
+    34
+   ],
+   "steps": [
+    34,
+    61,
+    16,
+    25
+   ],
+   "launch": [
+    79,
+    58,
+    21,
+    25
+   ],
+   "w_landing_stage": [
+    35,
+    57,
+    41,
+    10
+   ],
+   "w_landing_mooring_lines": [
+    68,
+    62,
+    12,
+    8
+   ],
+   "w_landing_bollard": [
+    52,
+    50,
+    7,
+    11
+   ],
+   "w_landing_lifebuoy": [
+    66,
+    45,
+    7,
+    12
+   ],
+   "w_landing_weed": [
+    44,
+    67,
+    30,
+    14
+   ]
+  },
+  "ways": {
+   "n": [
+    41,
+    38
+   ],
+   "w": [
+    20,
+    58
+   ]
+  }
+ },
+ "boathouse": {
+  "things": {
+   "nets": [
+    0,
+    20,
+    35,
+    58
+   ],
+   "oars": [
+    9,
+    7,
+    68,
+    11
+   ],
+   "w_boathouse_boat_winch": [
+    37,
+    66,
+    44,
+    30
+   ],
+   "w_boathouse_doors": [
+    32,
+    20,
+    34,
+    50
+   ]
+  },
+  "ways": {
+   "e": [
+    88,
+    55
+   ]
+  }
+ },
+ "yard": {
+  "things": {
+   "tank": [
+    53,
+    48,
+    11,
+    22
+   ],
+   "coalhouse": [
+    63,
+    38,
+    20,
+    32
+   ],
+   "flagstaff": [
+    80,
+    7,
+    4,
+    63
+   ],
+   "w_yard_fog_signal": [
+    5,
+    17,
+    19,
+    17
+   ],
+   "w_yard_bench": [
+    6,
+    70,
+    18,
+    13
+   ],
+   "w_yard_kitchen_door": [
+    23,
+    49,
+    5,
+    22
+   ],
+   "w_yard_tower_door": [
+    41,
+    47,
+    8,
+    21
+   ],
+   "w_yard_yard_wall": [
+    0,
+    78,
+    100,
+    22
+   ]
+  },
+  "ways": {
+   "n": [
+    45,
+    58
+   ],
+   "w": [
+    25,
+    60
+   ],
+   "e": [
+    90,
+    62
+   ]
+  }
+ },
+ "ledges": {
+  "things": {
+   "stanchions": [
+    42,
+    42,
+    14,
+    25
+   ],
+   "crab": [
+    59,
+    37,
+    30,
+    26
+   ],
+   "gully": [
+    5,
+    28,
+    30,
+    72
+   ],
+   "thrift": [
+    33,
+    55,
+    22,
+    14
+   ],
+   "w_ledges_gully_lip": [
+    29,
+    38,
+    14,
+    40
+   ]
+  },
+  "ways": {
+   "w": [
+    12,
+    29
+   ],
+   "d": [
+    22,
+    65
+   ]
+  }
+ },
+ "cave": {
+  "things": {
+   "shelf": [
+    25,
+    31,
+    35,
+    8
+   ],
+   "cases": [
+    30,
+    19,
+    23,
+    14
+   ],
+   "w_cave_cave_weed": [
+    0,
+    8,
+    22,
+    75
+   ]
+  },
+  "ways": {
+   "u": [
+    88,
+    30
+   ]
+  }
+ },
+ "kitchen": {
+  "things": {
+   "range": [
+    0,
+    48,
+    19,
+    52
+   ],
+   "table": [
+    38,
+    20,
+    18,
+    49
+   ],
+   "slate": [
+    87,
+    20,
+    5,
+    19
+   ],
+   "oilskin": [
+    14,
+    8,
+    9,
+    42
+   ],
+   "w_kitchen_windsor_chair": [
+    19,
+    48,
+    13,
+    32
+   ],
+   "w_kitchen_yard_door": [
+    93,
+    5,
+    7,
+    88
+   ],
+   "w_kitchen_wireless_door": [
+    56,
+    22,
+    9,
+    47
+   ],
+   "w_kitchen_kitchen_window": [
+    73,
+    8,
+    16,
+    35
+   ]
+  },
+  "ways": {
+   "n": [
+    61,
+    45
+   ],
+   "w": [
+    29,
+    45
+   ],
+   "e": [
+    96,
+    50
+   ]
+  }
+ },
+ "wireless": {
+  "things": {
+   "wset": [
+    36,
+    33,
+    30,
+    23
+   ],
+   "morsekey": [
+    66,
+    51,
+    10,
+    6
+   ],
+   "notices": [
+    29,
+    6,
+    45,
+    25
+   ],
+   "w_wireless_passage": [
+    83,
+    10,
+    15,
+    65
+   ],
+   "w_wireless_deal_table": [
+    18,
+    55,
+    61,
+    44
+   ],
+   "w_wireless_aerial_lead_in": [
+    56,
+    1,
+    24,
+    32
+   ],
+   "w_wireless_cupboard": [
+    0,
+    5,
+    18,
+    95
+   ]
+  },
+  "ways": {
+   "e": [
+    89,
+    40
+   ]
+  }
+ },
+ "engine": {
+  "things": {
+   "engine": [
+    24,
+    40,
+    52,
+    44
+   ],
+   "declever": [
+    60,
+    43,
+    5,
+    7
+   ],
+   "receivers": [
+    32,
+    13,
+    34,
+    37
+   ],
+   "hatch": [
+    90,
+    67,
+    6,
+    15
+   ],
+   "w_engine_spares_chest": [
+    4,
+    64,
+    16,
+    20
+   ],
+   "airvalve": [
+    22,
+    28,
+    5,
+    7
+   ],
+   "w_engine_air_main": [
+    37,
+    12,
+    63,
+    6
+   ],
+   "w_engine_compressors": [
+    25,
+    32,
+    29,
+    16
+   ]
+  },
+  "ways": {
+   "e": [
+    84,
+    45
+   ]
+  }
+ },
+ "stair": {
+  "things": {
+   "tanks": [
+    45,
+    22,
+    32,
+    47
+   ],
+   "stairs": [
+    84,
+    2,
+    16,
+    73
+   ],
+   "hooks": [
+    19,
+    29,
+    6,
+    8
+   ],
+   "w_stair_stair_door": [
+    11,
+    33,
+    6,
+    25
+   ],
+   "w_stair_fire_bucket": [
+    32,
+    36,
+    9,
+    24
+   ],
+   "w_stair_drip_tray": [
+    53,
+    71,
+    30,
+    10
+   ],
+   "w_stair_doormat": [
+    6,
+    80,
+    20,
+    8
+   ],
+   "w_stair_stair_passage": [
+    0,
+    8,
+    26,
+    82
+   ]
+  },
+  "ways": {
+   "w": [
+    12,
+    45
+   ],
+   "u": [
+    90,
+    40
+   ]
+  }
+ },
+ "bunkroom": {
+  "things": {
+   "stairs": [
+    80,
+    2,
+    20,
+    85
+   ],
+   "bunks": [
+    30,
+    18,
+    54,
+    47
+   ],
+   "rookbag": [
+    0,
+    63,
+    26,
+    37
+   ],
+   "w_bunkroom_bracket_lamp": [
+    18,
+    13,
+    8,
+    18
+   ],
+   "w_bunkroom_round_window": [
+    0,
+    26,
+    13,
+    25
+   ],
+   "w_bunkroom_drawers": [
+    31,
+    65,
+    52,
+    12
+   ]
+  },
+  "ways": {
+   "u": [
+    87,
+    15
+   ],
+   "d": [
+    88,
+    82
+   ]
+  }
+ },
+ "watchroom": {
+  "things": {
+   "stairs": [
+    87,
+    0,
+    13,
+    40
+   ],
+   "clockwork": [
+    32,
+    22,
+    35,
+    56
+   ],
+   "tube": [
+    47,
+    73,
+    6,
+    15
+   ],
+   "desk": [
+    0,
+    56,
+    25,
+    44
+   ],
+   "barometer": [
+    3,
+    9,
+    12,
+    20
+   ],
+   "visitors": [
+    9,
+    57,
+    13,
+    6
+   ],
+   "w_watchroom_reading_lamp": [
+    3,
+    36,
+    10,
+    24
+   ],
+   "w_watchroom_folding_cot": [
+    78,
+    55,
+    21,
+    28
+   ],
+   "w_watchroom_store_cupboard": [
+    75,
+    16,
+    13,
+    58
+   ]
+  },
+  "ways": {
+   "u": [
+    94,
+    12
+   ],
+   "d": [
+    91,
+    35
+   ]
+  }
+ },
+ "lantern": {
+  "things": {
+   "lens": [
+    37,
+    0,
+    30,
+    78
+   ],
+   "burner": [
+    52,
+    30,
+    8,
+    20
+   ],
+   "sea": [
+    84,
+    38,
+    16,
+    10
+   ],
+   "w_lantern_storm_panes": [
+    0,
+    10,
+    35,
+    50
+   ],
+   "w_lantern_mercury_bath": [
+    33,
+    68,
+    36,
+    12
+   ],
+   "w_lantern_lantern_stairhead": [
+    0,
+    60,
+    25,
+    40
+   ],
+   "w_lantern_dome": [
+    5,
+    0,
+    90,
+    12
+   ]
+  },
+  "ways": {
+   "d": [
+    10,
+    85
+   ]
+  }
+ },
+ "gallery": {
+  "things": {
+   "aerial": [
+    62,
+    25,
+    15,
+    40
+   ],
+   "telescope": [
+    27,
+    31,
+    17,
+    51
+   ],
+   "sea": [
+    0,
+    28,
+    60,
+    32
+   ],
+   "w_gallery_rail": [
+    0,
+    25,
+    63,
+    70
+   ],
+   "w_gallery_gallery_door_out": [
+    77,
+    23,
+    8,
+    58
+   ]
+  },
+  "ways": {
+   "in": [
+    88,
+    60
+   ]
+  }
+ }
+}
