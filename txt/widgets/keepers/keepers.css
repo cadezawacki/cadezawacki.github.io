@@ -631,6 +631,12 @@ html.kp-open, html.kp-open body { overflow: hidden; overscroll-behavior: none; }
   .kp-sheet { max-width: 560px; border-radius: 12px; max-height: 88%; padding-bottom: 0; }
   .kp-sheet-wrap.is-puzzle .kp-sheet, .kp-sheet-wrap.is-wide .kp-sheet { max-width: 680px; }
 }
+/* a phone held sideways: every bit of its height */
+@media (max-height: 480px) {
+  .kp-sheet-wrap { padding: 6px 0; }
+  .kp-sheet { max-height: 100%; }
+  .kp-sheet-head { padding: 6px 8px 4px 16px; }
+}
 .kp-actions { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
 .kp-act-btn {
   display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 0 14px; text-align: left; border-radius: 8px;
@@ -647,7 +653,10 @@ html.kp-open, html.kp-open body { overflow: hidden; overscroll-behavior: none; }
 .kp-settings .kp-seg { align-self: stretch; }
 .kp-settings .kp-seg button { flex: 1 1 0; }
 
-/* puzzles */
+/* puzzles: what is pinned in one (its board, the foot with the button) lies flush with the edges of the sheet, and a
+   piece on its way out of the picture doesn't make the sheet wider */
+.kp-sheet-wrap.is-puzzle .kp-sheet-body { padding-top: 0; padding-bottom: 0; overflow-x: hidden; }
+.kp-sheet-wrap.is-puzzle .kp-pz { padding: 14px 0 16px; }
 .kp-pz { display: flex; flex-direction: column; gap: 14px; }
 .kp-pz-host { min-height: 120px; }
 .kp-pz-commit { display: flex; justify-content: center; }
@@ -1031,6 +1040,8 @@ html.kp-open, html.kp-open body { overflow: hidden; overscroll-behavior: none; }
 .kp-paper.is-on { pointer-events: auto; touch-action: none; cursor: crosshair; background: color-mix(in srgb, var(--kp-surface) 42%, transparent); border-radius: 12px; box-shadow: inset 0 0 0 1.5px var(--kp-accent-line); }
 .kp-paper-bar { position: absolute; right: 8px; top: 8px; z-index: 7; display: none; padding: 3px; gap: 2px; border-radius: 9px; background: var(--kp-surface); border: 1px solid var(--kp-line); box-shadow: var(--kp-shadow); }
 .is-paper > .kp-paper-bar { display: flex; }
+/* what is drawn lies on the whole of the puzzle, so nothing in it stays behind when it scrolls */
+.kp :is(.is-paper, .has-ink) :is(.kpm-foot, .kpm-pin, .kpm-dock.kpm-dock) { position: relative; top: auto; bottom: auto; }
 .kp .kp-paper-bar button { -webkit-appearance: none; appearance: none; border: 0; background: transparent; cursor: pointer; height: 30px; padding: 0 11px; border-radius: 6px; font-size: 13px; font-weight: 500; color: var(--kp-text); }
 .kp .kp-paper-bar button:hover { background: var(--kp-surface-2); color: var(--kp-ink); }
 .kp .kp-paper-bar button:last-child { background: var(--kp-accent-tint); color: var(--kp-accent); font-weight: 600; }

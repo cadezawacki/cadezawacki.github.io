@@ -84,7 +84,7 @@
     }
     function deduceAnswer(spec) { var f = {}; deduceBlanks(spec).forEach(function (b) { f[b] = arr(spec.blanks[b].a)[0]; }); return f; }
     Mini.add('deduce', function (ctx, spec) {
-      var ids = deduceBlanks(spec), fill = {}, sel = ids[0], word = {}, checked = '';
+      var ids = deduceBlanks(spec), fill = {}, sel = ids[0], last = ids[0], word = {}, checked = '';   // last: the gap that a word was put in last
       var words = K.shuffled(arr(spec.words), K.rng(K.seedFor({ kind: 'deduce', seed: spec.seed != null ? spec.seed : spec.lines }, 'words')));
       words.forEach(function (w) { word[w.id] = w; });
       var wrap = ctx.body.appendChild(h('div', 'kpm-ded'));
@@ -117,8 +117,20 @@
           });
         });
         Object.keys(chips).forEach(function (w) { chips[w].classList.toggle('is-used', used(w).length > 0); });
-        Array.prototype.forEach.call(tray.children, function (c) { c.classList.toggle('is-off', !!sel && c.getAttribute('data-t') !== typeOf(sel)); });
+        var out = sel ? typeOf(sel) : most ? typeOf(last) : null;
+        Array.prototype.forEach.call(tray.children, function (c) { c.classList.toggle('is-off', !!out && c.getAttribute('data-t') !== out); });
       }
+      // Where the whole of it can't be seen at once, only the words for the chosen gap are out, over the foot of the
+      // sheet. It keeps the height it has with the most words out, so that nothing jumps from one gap to the next.
+      var most = 0;
+      function fit(tall) {
+        var kids = Array.prototype.slice.call(tray.children);
+        most = 0; wrap.style.minHeight = '';
+        if (tall) kids.forEach(function (c) { kids.forEach(function (d) { d.classList.toggle('is-off', d !== c); }); most = Math.max(most, wrap.offsetHeight); });
+        wrap.style.minHeight = most ? most + 'px' : '';
+        draw();
+      }
+      function show() { if (sel) ctx.show(gaps[sel][0]); }
       function nextGap(from) {
         var i = ids.indexOf(from);
         for (var k = 1; k <= ids.length; k++) { var b = ids[(i + k) % ids.length]; if (!fill[b]) return b; }
@@ -126,12 +138,12 @@
       }
       function put(w, b) {
         var t = word[w].t || 'what';
-        if (b == null) b = sel && typeOf(sel) === t ? sel : ids.filter(function (x) { return !fill[x] && typeOf(x) === t; })[0] || ids.filter(function (x) { return typeOf(x) === t; })[0];
+        if (b == null) b = sel && typeOf(sel) === t ? sel : ids.filter(function (x) { return !fill[x] && typeOf(x) === t; })[0] || [last].concat(ids).filter(function (x) { return typeOf(x) === t; })[0];
         if (b == null) { ctx.status('No gap wants that kind of word.'); return; }
         if (typeOf(b) !== t) { ctx.shake(gaps[b][0]); ctx.sfx('tick'); ctx.status('That gap wants ' + ({ who: 'a person', what: 'a thing', where: 'a place', when: 'a time', why: 'a reason', how: 'a way', did: 'a deed' }[typeOf(b)] || 'another kind of word') + '.'); return; }
         if (!spec.reuse) used(w).forEach(function (x) { delete fill[x]; });
-        fill[b] = w; sel = nextGap(b);
-        ctx.sfx('pin'); ctx.haptic(6); draw(); check();
+        fill[b] = w; last = b; sel = nextGap(b); changed();
+        ctx.sfx('pin'); ctx.haptic(6); draw(); show(); check();
       }
       function check() {
         if (ids.some(function (b) { return !fill[b]; })) { checked = ''; ctx.status(''); return; }
@@ -143,8 +155,8 @@
         ctx.fail(bad > 2 ? 'Not yet. More than two of these are wrong.' : num(bad) + ' of these ' + (bad === 1 ? 'is' : 'are') + ' wrong.', text);
       }
       function gap(b) {
-        if (sel === b && fill[b]) { delete fill[b]; checked = ''; ctx.sfx('drop'); } else { sel = b; ctx.sfx('tick'); }
-        draw(); ctx.status('');
+        if (sel === b && fill[b]) { delete fill[b]; checked = ''; changed(); ctx.sfx('drop'); } else { sel = b; ctx.sfx('tick'); }
+        draw(); show(); ctx.status('');
       }
       var held = null, over = null;
       dragger(ctx, wrap, {
@@ -166,14 +178,15 @@
           if (cancelled) return;
           if (!mv) { if (H.b) gap(H.b); else put(H.w); return; }
           if (o && H.w) { var to = o.getAttribute('data-b'); if (H.b && H.b !== to) delete fill[H.b]; put(H.w, to); }
-          else if (H.b && H.w) { delete fill[H.b]; sel = H.b; checked = ''; ctx.sfx('drop'); draw(); ctx.status(''); }
+          else if (H.b && H.w) { delete fill[H.b]; sel = H.b; checked = ''; changed(); ctx.sfx('drop'); draw(); ctx.status(''); }
         }
       });
       keys(ctx, wrap, '.kpm-ded-chip, .kpm-ded-gap', function (t) { if (t.getAttribute('data-b')) gap(t.getAttribute('data-b')); else put(t.getAttribute('data-w')); });
-      ctx.btn('Clear', function () { fill = {}; sel = ids[0]; checked = ''; draw(); ctx.status(''); ctx.sfx('click'); }, '', ctx.footL);
-      draw();
+      function refill(f) { fill = f; sel = ids.filter(function (b) { return !f[b]; })[0] || null; checked = ''; draw(); }
+      var changed = ctx.clearBtn(function () { return Object.keys(fill).length ? fill : null; }, refill, function () { refill({}); });
+      draw(); ctx.dock(tray, fit);
       return {
-        reset: function () { fill = {}; sel = ids[0]; checked = ''; draw(); },
+        reset: function () { changed(); refill({}); },
         reveal: function () { fill = deduceAnswer(spec); sel = null; draw(); },
         _t: { put: put, gap: gap, fill: function () { return fill; } }
       };
@@ -289,6 +302,7 @@
         down: function (e) {
           var g = e.target.closest ? e.target.closest('.kpm-dio-p') : null, z = e.target.closest ? e.target.closest('.kpm-dio-z') : null, p = at(svg, e);
           if (g && !g.classList.contains('is-given') && !done[cur]) { var m = /translate\(([-\d.]+) ([-\d.]+)\) scale\(([\d.]+)\)/.exec(g.getAttribute('transform')) || [0, 0, 0, 1]; held = { id: g.getAttribute('data-p'), g: g, x: +m[1], y: +m[2], p: p, w: pieceOf(g.getAttribute('data-p')).wide || 40 }; layer.appendChild(g); return; }
+          if (g && sel && !done[cur]) { put(sel, given[g.getAttribute('data-p')]); return false; }
           if (z && sel) { put(sel, z.getAttribute('data-z')); return false; }
           return false;
         },
@@ -305,6 +319,8 @@
           H0.g.classList.remove('is-drag');
           Array.prototype.forEach.call(svg.querySelectorAll('.is-over'), function (q) { q.classList.remove('is-over'); });
           if (cancelled) { draw(); return; }
+          // one in hand, and a tap on somebody who stands in a room: into that room, beside them
+          if (!mv && sel && sel !== H0.id && place[cur][H0.id]) { put(sel, place[cur][H0.id]); return; }
           if (!mv) { sel = sel === H0.id ? null : H0.id; ctx.sfx('tick'); ctx.status(sel ? 'Now tap where ' + (pieceOf(sel).label || 'it') + ' goes.' : ''); draw(); return; }
           put(H0.id, H0.z || null);
         }
@@ -701,6 +717,7 @@
           var H1 = held; held = null; if (!H1) return;
           els[H1.i].classList.remove('is-drag'); Array.prototype.forEach.call(svg.querySelectorAll('.is-over'), function (g) { g.classList.remove('is-over'); });
           if (cancelled) { draw(); return; }
+          if (!mv && sel != null && sel !== H1.i && where[H1.i] != null) { put(sel, where[H1.i]); return; }   // the peg under that wheel: it makes way
           if (!mv) { sel = sel === H1.i ? null : H1.i; ctx.sfx('tick'); ctx.status(sel == null ? '' : 'Now tap a peg.'); draw(); return; }
           put(H1.i, near(H1.q));
         }
@@ -1287,11 +1304,13 @@
       }
       function put(k, p) {
         if (given[k]) return;
+        changed();
         if (pen && p != null && !g[k]) { var x = no[k] = no[k] || {}; if (x[p]) delete x[p]; else x[p] = 1; ctx.sfx('tick'); ctx.haptic(4); draw(); return; }
         if (g[k] === p || p == null) delete g[k]; else g[k] = p;
         ctx.sfx(g[k] ? 'pin' : 'drop'); ctx.haptic(5);
         if (g[k] && !pen) { var i = cells.map(function (b) { return b.getAttribute('data-k'); }).indexOf(k), n = null; for (var q = 1; q < cells.length; q++) { var kk = cells[(i + q) % cells.length].getAttribute('data-k'); if (!g[kk]) { n = kk; break; } } sel = n; }
         var s = draw(), t = told(s);
+        if (sel) ctx.show(cells.filter(function (b) { return b.getAttribute('data-k') === sel; })[0], [pick]);
         if (s.full && (s.lie ? !s.lie.bad && s.lie.liar : !s.bad)) { ctx.locked = true; sel = null; draw(); ctx.later(function () { ctx.locked = false; ctx.win({ grid: g }, spec.winSfx || 'reveal'); }, still() ? 0 : 700); }
         else ctx.status(t[0], t[1] || '');
       }
@@ -1311,13 +1330,15 @@
         if (li) light(notes[+li.getAttribute('data-n')]);
       });
       ctx.on(wrap, 'keydown', function (e) { var li = e.target.closest('.kpm-al-notes li'); if (li && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); light(notes[+li.getAttribute('data-n')]); } });
-      function clear() { g = {}; no = {}; for (var q in given) g[q] = given[q]; sel = null; draw(); }
-      ctx.btn('Clear', function () { clear(); ctx.status(''); ctx.sfx('click'); }, '', ctx.footL);
-      sel = cells.map(function (b) { return b.getAttribute('data-k'); }).filter(function (k) { return !g[k]; })[0] || null;   // the first square is ready: a place can be tapped at once
+      function first() { return cells.map(function (b) { return b.getAttribute('data-k'); }).filter(function (k) { return !g[k]; })[0] || null; }   // the first square is ready: a place can be tapped at once
+      function clear() { g = {}; no = {}; for (var q in given) g[q] = given[q]; sel = first(); draw(); }
+      var changed = ctx.clearBtn(function () { return Object.keys(g).length > Object.keys(given).length || Object.keys(no).length ? [g, no] : null; }, function (was) { g = was[0]; no = was[1]; sel = first(); draw(); }, clear);
+      ctx.pin(wrap.querySelector('.kpm-al-top'));
+      sel = first();
       draw();
       ctx.status(spec.startText || 'Tap a square, then a place.');
       return {
-        reset: clear,
+        reset: function () { changed(); clear(); },
         reveal: function () { var a = spec.answer || alibiSolve(spec, 1)[0] || {}; for (var q in a) g[q] = a[q]; sel = null; pen = false; draw(); },
         destroy: function () { clearTimeout(litT); },
         _t: { put: put, grid: function () { return g; }, pen: function (v) { pen = v; } }

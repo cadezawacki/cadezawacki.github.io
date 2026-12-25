@@ -949,13 +949,13 @@
     };
     if (pb) pb.onclick = function () {
       if (!paper) {
-        paper = P.mount(o.host);
+        paper = P.mount(o.host, { onDraw: function (n) { o.host.classList.toggle('has-ink', n > 0); } });
         var bar = o.host.appendChild(h('div', 'kp-paper-bar', '<button type="button" data-p="undo">Undo</button><button type="button" data-p="wipe">Wipe</button><button type="button" data-p="done">Done</button>'));
         bar.addEventListener('click', function (ev) { var k = ev.target.closest('button'); if (!k) return; k = k.getAttribute('data-p'); if (k === 'done') set(false); else paper[k](); });
       }
       set(!paper.on());
     };
-    function set(on) { paper.toggle(on); o.host.classList.toggle('is-paper', on); pb.classList.toggle('is-on', on); if (on) o.host.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+    function set(on) { paper.toggle(on); o.host.classList.toggle('is-paper', on); pb.classList.toggle('is-on', on); if (on) (o.host.querySelector('.kpm-pin') || o.host).scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
     return {
       paint: paint,
       head: function (sh) { sheet = sh; if (!sh) return; pill = h('span', 'kp-worth'); sh.wrap.querySelector('.kp-sheet-head').insertBefore(pill, sh.wrap.querySelector('.kp-sheet-head > button')); paint(); },

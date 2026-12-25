@@ -53,6 +53,11 @@
 .kpm .kpm-ded-chip.is-used { opacity: .4; }
 .kpm .kpm-ded-chip.is-drag, .kpm .kpm-ded-gap.is-drag { position: relative; z-index: 5; pointer-events: none; opacity: 1; box-shadow: var(--kpm-shadow); cursor: grabbing; transition: none; }
 .kpm .kpm-ded-chip:focus-visible, .kpm .kpm-ded-gap:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--kpm-surface), 0 0 0 4px var(--kpm-accent-2); }
+/* too tall for its sheet: only the words for the chosen gap are out, and they stay over the foot of the sheet, under the thumb */
+.kpm.kpm-is-tall .kpm-ded-tray { margin-top: auto; }
+.kpm.kpm-is-tall .kpm-ded-cat.is-off { display: none; }
+.kpm.kpm-is-solved .kpm-ded { min-height: 0 !important; }
+@media (max-height: 480px) { .kpm .kpm-ded-chips { gap: 5px; } .kpm .kpm-ded-chip { min-height: 30px; padding: 3px 11px; font-size: 13px; } .kpm .kpm-ded-cat > .kpm-ml { padding-top: 9px; } }
 .kpm.kpm-is-solved .kpm-ded-tray { display: none; }
 .kpm.kpm-is-solved .kpm-ded-gap { border-color: transparent; background: var(--kpm-pos-tint); color: var(--kpm-pos-ink); cursor: default; }
 
@@ -279,9 +284,19 @@
 .kpm .kpm-al-x.is-given::after { content: ""; display: inline-block; width: 5px; height: 5px; margin-left: 4px; border-radius: 50%; background: currentColor; opacity: .5; vertical-align: middle; }
 .kpm .kpm-al-x.is-sel { border: 2px solid var(--kpm-accent); }
 .kpm .kpm-al-x:focus-visible, .kpm .kpm-al-p:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--kpm-surface), 0 0 0 4px var(--kpm-accent-2); }
+.kpm .kpm-snug .kpm-al-grid { gap: 4px; }
+.kpm .kpm-snug .kpm-al-x { min-height: 34px; }
 .kpm .kpm-al-pick { display: flex; flex-wrap: wrap; gap: 6px; opacity: .55; transition: opacity .14s; }
 .kpm .kpm-al-pick.is-on { opacity: 1; }
 .kpm .kpm-al-p { -webkit-appearance: none; appearance: none; margin: 0; font: inherit; font-size: 13px; font-weight: 600; min-height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--kpm-line-strong); background: var(--kpm-surface); color: var(--kpm-ink); cursor: pointer; touch-action: manipulation; }
+.kpm .kpm-snug .kpm-al-p, .kpm .kpm-snug .kpm-al-pen { min-height: 31px; }
+/* a phone held sideways: the places beside the squares */
+@media (max-height: 480px) and (min-width: 560px) {
+  .kpm .kpm-al-top { flex-direction: row; gap: 16px; }
+  .kpm .kpm-al-grid { flex: 1 1 auto; }
+  .kpm .kpm-al-pick { flex: 0 0 226px; align-content: flex-start; padding-top: 14px; }
+  .kpm .kpm-snug .kpm-al-x { min-height: 30px; }
+}
 .kpm .kpm-al-p.is-now { box-shadow: inset 0 0 0 1.5px currentColor; }
 .kpm [data-h="0"] { background: var(--kp-vio-tint, #eee8fc); border-color: var(--kp-vio-line, #d3c7f4); color: var(--kp-vio-ink, #5a3eb0); }
 .kpm [data-h="1"] { background: var(--kp-info-tint, #e7eefc); border-color: var(--kp-info-line, #c2d2f5); color: var(--kp-info-ink, #2d58bb); }
@@ -326,9 +341,6 @@
 .kpm .kpm-al-face svg, .kpm .kpm-al-face img { width: 100%; height: 100%; display: block; }
 .kpm .kpm-al-say.is-liar .kpm-al-face, .kpm .kpm-al-who.is-liar i { box-shadow: 0 0 0 2px var(--kpm-surface), 0 0 0 4px var(--kpm-neg-ink); }
 .kpm .kpm-al-say.is-liar b::after { content: "lies"; margin-left: 7px; padding: 1px 7px; border-radius: 999px; font-size: 11px; background: var(--kpm-neg-tint); color: var(--kpm-neg-ink); }
-.kpm .is-says .kpm-al-top { position: sticky; top: 0; z-index: 3; padding: 6px 0 10px; background: var(--kp-bg, var(--kpm-surface)); }
-.kpm .is-says .kpm-al-top::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--kpm-line); }
-@media (max-height: 560px) { .kpm .is-says .kpm-al-top { position: static; } }
 
 /* ---------- brain teasers: answer ---------- */
 .kpm .kpm-ans { width: 100%; max-width: 420px; display: flex; flex-direction: column; align-items: center; gap: 14px; }

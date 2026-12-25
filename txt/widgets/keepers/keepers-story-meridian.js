@@ -2670,7 +2670,7 @@
       title: 'The two halves',
       can: 'has:hollow has:paperbaby',
       spec: {
-        kind: 'overlay', title: 'The two halves', doneText: 'There', w: 340, h: 260, cx: 170, cy: 130, base: CARD_BASE, top: CARD_TOP, start: { x: 66, y: -40, r: 118 }, tol: { d: 8, r: 7 },
+        kind: 'overlay', title: 'The two halves', doneText: 'There', w: 340, h: 260, cx: 170, cy: 130, base: CARD_BASE, top: CARD_TOP, start: { x: 48, y: -40, r: 118 }, tol: { d: 8, r: 7 },
         prompt: 'One was carried in a pocketbook, and the other was locked in a drawer. Slide the paper baby, and turn it by its handle.'
       },
       hints: ['The curl is on top of the head, and the nose points to the right.', 'Turn the paper baby until its neck is at the bottom, and then slide it over the hole.', 'Turn it a third of the way round, to the left, so that the curl is at the top. Then slide it down and to the left until it drops in.'],

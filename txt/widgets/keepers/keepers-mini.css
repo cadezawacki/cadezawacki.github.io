@@ -44,8 +44,13 @@
 .kpm .kpm-title { font-size: 15px; font-weight: 600; color: var(--kpm-ink); letter-spacing: -0.005em; }
 .kpm .kpm-prompt { margin: 0; font-size: 14px; color: var(--kpm-text); }
 .kpm .kpm-body { display: flex; flex-direction: column; align-items: center; gap: 12px; min-width: 0; width: 100%; }
-.kpm .kpm-foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 36px; }
+/* in a puzzle taller than its sheet, what to do next stays in sight: the status line and the button keep to the foot of it */
+.kpm .kpm-foot { position: sticky; bottom: 0; z-index: 4; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 52px; margin: -8px -4px; padding: 8px 4px; background: var(--kpm-bg); }
 .kpm .kpm-foot[hidden] { display: none; }
+/* a board that stays in sight while its clues go by under it (ctx.pin) */
+.kpm .kpm-pin { position: sticky; top: 0; z-index: 3; padding: 6px 0 10px; background: var(--kpm-bg); box-shadow: 0 1px 0 var(--kpm-line); }
+/* the words or letters to fill it in with, over the foot (ctx.dock) */
+.kpm.kpm-is-tall .kpm-dock { position: sticky; bottom: calc(var(--foot, 52px) - 1px); z-index: 4; margin-left: -4px; margin-right: -4px; padding: 10px 4px 4px; background: var(--kpm-bg); box-shadow: 0 -1px 0 var(--kpm-line); }
 .kpm .kpm-foot-l, .kpm .kpm-foot-r { display: flex; gap: 6px; flex: 0 0 auto; }
 .kpm .kpm-foot-l:empty, .kpm .kpm-foot-r:empty { display: none; }
 .kpm .kpm-foot-r { margin-left: auto; }
@@ -167,9 +172,11 @@
 .kpm .kpm-wprev, .kpm .kpm-wnext { font-size: 14px; color: var(--kpm-faint); height: 22px; line-height: 22px; }
 .kpm .kpm-wcur { font-size: 24px; font-weight: 600; color: var(--kpm-ink); height: 40px; line-height: 40px; font-family: var(--kpm-mono); }
 .kpm .kpm-dials-row.is-words .kpm-wheel { flex: 0 1 112px; width: 112px; min-width: 76px; }
+@media (max-width: 359px) { .kpm .kpm-dials-row.is-words { width: 100%; gap: 4px; padding: 0; } .kpm .kpm-dials-row.is-words .kpm-wheel { min-width: 0; } .kpm .kpm-dials-row.is-words .kpm-wsym { padding: 0 1px; } }
 .kpm .kpm-dials-row.is-words .kpm-wsym { max-width: 100%; padding: 0 5px; overflow: hidden; text-overflow: ellipsis; }
 .kpm .kpm-dials-row.is-words .kpm-wcur { font-size: 13px; font-weight: 700; font-family: inherit; letter-spacing: .03em; }
 .kpm .kpm-dials-row.is-words .kpm-wprev, .kpm .kpm-dials-row.is-words .kpm-wnext { font-size: 11px; letter-spacing: .04em; }
+@media (max-width: 359px) { .kpm .kpm-dials-row.is-words .kpm-wcur { font-size: 11.5px; letter-spacing: 0; } .kpm .kpm-dials-row.is-words .kpm-wprev, .kpm .kpm-dials-row.is-words .kpm-wnext { font-size: 10px; letter-spacing: 0; } }
 .kpm .kpm-roll-up { animation: kpm-roll-up 0.14s ease-out; }
 .kpm .kpm-roll-down { animation: kpm-roll-down 0.14s ease-out; }
 
@@ -593,6 +600,7 @@
 .kpm .kpm-xw-capitals .kpm-xw-c.is-given .kpm-xw-l { font-weight: 700; letter-spacing: 0.02em; }
 .kpm .kpm-xw-pencil .kpm-xw-c.is-given .kpm-xw-l { color: var(--kpm-muted); font-style: italic; font-weight: 500; font-family: Georgia, "Times New Roman", serif; }
 .kpm .kpm-xw-ink .kpm-xw-c.is-given .kpm-xw-l { font-family: Georgia, "Times New Roman", serif; font-weight: 500; }
+.kpm .kpm-xw-pad { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .kpm .kpm-xw-bar { display: flex; align-items: center; gap: 6px; min-height: 48px; padding: 4px; border-radius: 10px; background: var(--kpm-surface-2); border: 1px solid var(--kpm-line); }
 .kpm .kpm-xw-q { flex: 1 1 auto; min-width: 0; font-size: 14px; line-height: 1.3; color: var(--kpm-ink); }
 .kpm .kpm-xw-q b { margin-right: 4px; font-weight: 600; color: var(--kpm-accent); white-space: nowrap; }
@@ -602,6 +610,12 @@
 .kpm .kpm-btn.kpm-xw-k { flex: 1 1 0; max-width: 40px; min-width: 0; height: 42px; padding: 0; font-size: 16px; font-weight: 600; touch-action: manipulation; }
 .kpm .kpm-btn.kpm-xw-k.is-back { flex: 1.6 1 0; max-width: 62px; }
 @media (hover: hover) and (pointer: fine) { .kpm .kpm-xw-keys { display: none; } }
+/* a phone held sideways: the clue and the letters beside the squares */
+@media (max-height: 480px) and (min-width: 560px) {
+  .kpm .kpm-xw { flex-direction: row; align-items: flex-start; gap: 16px; max-width: 660px; }
+  .kpm .kpm-xw-grid { flex: 0 0 auto; width: min(272px, 44%); }
+  .kpm .kpm-xw .kpm-xw-pad { flex: 1 1 0; position: static; margin: 0; padding: 0; box-shadow: none; }
+}
 .kpm .kpm-xw-lists { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; width: 100%; max-width: 440px; align-self: center; }
 @media (max-width: 420px) { .kpm .kpm-xw-lists { grid-template-columns: 1fr; } }
 .kpm .kpm-xw-ol { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 1px; }
@@ -612,7 +626,7 @@
 .kpm.kpm-is-solved .kpm-xw-grid { box-shadow: 0 0 0 3px var(--kpm-pos); }
 .kpm.kpm-is-solved .kpm-xw-c { cursor: default; }
 .kpm.kpm-is-solved .kpm-xw-c.is-word, .kpm.kpm-is-solved .kpm-xw-c.is-cur { background: var(--kpm-surface); box-shadow: none; }
-.kpm.kpm-is-solved .kpm-xw-keys, .kpm.kpm-is-solved .kpm-xw-bar { display: none; }
+.kpm.kpm-is-solved .kpm-xw-pad { display: none; }
 .kpm.kpm-is-solved .kpm-xw-li { cursor: default; }
 .kpm.kpm-is-solved .kpm-xw-li.is-on { background: none; }
 @media (prefers-reduced-motion: reduce) {

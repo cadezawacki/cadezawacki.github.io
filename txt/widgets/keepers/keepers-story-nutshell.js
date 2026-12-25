@@ -1712,10 +1712,10 @@
     paper: {
       title: 'Where the larkspurs don’t meet', can: 'has:tracing',
       spec: drawn({
-        kind: 'overlay', w: 340, h: 250, start: { x: 46, y: -28, r: 11 }, tol: { d: 7, r: 4 }, title: 'Where the larkspurs don’t meet', prompt: 'The wall, and her tracing of the pattern as it ought to be. Slide the red larkspurs over the blue ones until they fit.',
+        kind: 'overlay', w: 340, h: 250, start: { x: 46, y: 28, r: 11 }, tol: { d: 7, r: 4 }, title: 'Where the larkspurs don’t meet', prompt: 'The wall, and her tracing of the pattern as it ought to be. Slide the red larkspurs over the blue ones until they fit.',
         startText: 'Drag the tracing to slide it. Its handle turns it.', doneText: 'They meet everywhere but along one line.'
       }, { base: ['wall'], top: ['wallTop'], reveal: ['wallDoor'] }),
-      hints: ['Turn the tracing level first, by its handle. Then slide it.', 'Go by the tallest larkspur, on the left. Lay the red one exactly over the blue one.', 'Down and to the left, until every red flower on the left-hand side sits on a blue one.'],
+      hints: ['Turn the tracing level first, by its handle. Then slide it.', 'Go by the tallest larkspur, on the left. Lay the red one exactly over the blue one.', 'Up and to the left, until every red flower on the left-hand side sits on a blue one.'],
       solve: { do: 'sfx:reveal set:line_found', say: 'Every red flower sits down on a blue one, all the way along the wall, until you get to one place; and there they miss, by half an inch, from the ceiling to the floor. Four strips farther on they meet again.\nYou take out your penknife, and look over your shoulder like a child, and slit the paper along the line. It goes up, and along, and down.\nThere’s a door. It was there the whole time, under the flowers, with its handle taken off. Behind the one larkspur that isn’t quite like its neighbors, you can feel a keyhole.' }
     },
     sampler: {

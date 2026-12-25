@@ -824,7 +824,7 @@
       spec: {
         kind: 'tangle', title: 'The wires in your wrist', doneText: 'Mended',
         prompt: 'The tendon wires of your left hand and their little pulleys, crossed and snarled. Drag the pins about until no wire crosses another.',
-        pins: [[20, 15], [80, 85], [85, 20], [15, 80], [50, 90], [50, 10]],
+        pins: [[14, 18], [86, 18], [66, 42], [34, 42], [50, 90], [50, 66]],
         strings: [[0, 1], [1, 2], [2, 3], [3, 0], [0, 4], [1, 4], [2, 5], [3, 5], [4, 5]]
       },
       hints: ['Every place where two wires cross is a fault. Move one pin at a time, and watch the crossings go.', 'Four pins make a ring; the other two are pulleys, each tied to two neighbors on the ring, and the two of them tied together.', 'Lay the ring out as a square, put one pulley just inside the top edge and the other just inside the bottom edge, and run the last wire straight down between them.'],

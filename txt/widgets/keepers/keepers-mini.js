@@ -403,6 +403,17 @@
     for (var i = 0; i < answer.length; i++) if (String(order[i]) === String(answer[i])) n++;
     return n;
   }
+  // where a dragged row lands: past the middle of another with its leading edge, it takes that one's place
+  // (its edge, not its middle: a row stops at the end of the list, and must still come to stand first or last)
+  function orderDrop(rects, from, dy) {
+    var r = rects[from], head = r.top + dy, foot = r.bottom + dy, to = from;
+    rects.forEach(function (q, k) {
+      var mid = (q.top + q.bottom) / 2;
+      if (k > from && foot > mid) to = k;
+      if (k < from && head < mid && to > k) to = k;
+    });
+    return to;
+  }
   function orderShuffle(ids, answer, seed) {
     var rand = rng(seed), best = ids.slice(), bestScore = 1e9;
     if (ids.length < 2) return best;
@@ -746,6 +757,7 @@
     ctx.status = function (text, tone) {
       ctx.statusEl.textContent = text || '';
       ctx.statusEl.className = 'kpm-status' + (tone ? ' is-' + tone : '');
+      footed();
     };
     ctx.btn = function (label, onClick, cls, parent) {
       var b = h('button', 'kpm-btn' + (cls ? ' ' + cls : ''));
@@ -837,6 +849,65 @@
       var b = ctx.btn(label, function (e) { if (ctx.gate()) return; onClick(e); }, 'kpm-btn-p', ctx.footR);
       ctx.checks.push(b);
       return b;
+    };
+    // How much of the puzzle can be seen at once: the height of the box it scrolls in (a sheet, or the page).
+    function box() {
+      var e = root.parentElement;
+      while (e && e !== document.body && !/(auto|scroll)/.test(getComputedStyle(e).overflowY)) e = e.parentElement;
+      return e && e !== document.body ? e : null;
+    }
+    ctx.room = function () { var b = box(); return b ? b.clientHeight : window.innerHeight; };
+    // Too tall to be seen whole?
+    ctx.tall = function () { var b = box(); return (!b || b.scrollHeight > b.clientHeight + 1) && root.offsetHeight + 40 > ctx.room(); };
+    // fn once the puzzle is on the page, and whenever the room for it changes
+    ctx.fit = function (fn) { ctx.frame(fn); ctx.on(window, 'resize', fn); };
+    // A board that stays in sight while the clues go by under it, wherever there is room for both
+    // (its rows a little closer together, if that is what it takes: .kpm-snug).
+    ctx.pin = function (elem) {
+      ctx.fit(function () {
+        var cl = elem.classList, most = ctx.room() * 0.64 - 16;
+        cl.remove('kpm-pin', 'kpm-snug');
+        if (!ctx.tall()) return;
+        if (elem.offsetHeight > most) cl.add('kpm-snug');
+        if (elem.offsetHeight <= most) cl.add('kpm-pin');
+      });
+    };
+    // What the board is filled in with (words, letters): in a puzzle too tall to be seen whole (.kpm-is-tall) it lies
+    // over the foot, under the thumb. fn(tall) is told each time that is found out.
+    ctx.dock = function (elem, fn) {
+      elem.classList.add('kpm-dock');
+      ctx.fit(function () {
+        root.classList.remove('kpm-is-tall');
+        var tall = ctx.tall();
+        root.classList.toggle('kpm-is-tall', tall);
+        footed();
+        if (fn) fn(tall);
+      });
+    };
+    function footed() { if (root.classList.contains('kpm-is-tall')) root.style.setProperty('--foot', ctx.foot.offsetHeight + 'px'); }
+    // Bring something out from under what is pinned or docked (with: what belongs to it, if there is room for that too).
+    ctx.show = function (elem, along) {
+      var b = box(); if (!b || !elem || !ctx.tall()) return;
+      var B = b.getBoundingClientRect(), top = B.top + 14, bottom = B.bottom - 14, r = elem.getBoundingClientRect(), lo = r.top, hi = r.bottom;
+      Array.prototype.forEach.call(root.querySelectorAll('.kpm-pin, .kpm-foot, .kpm-dock'), function (p) {
+        if (p.contains(elem) || getComputedStyle(p).position !== 'sticky') return;
+        if (p.classList.contains('kpm-pin')) top += p.offsetHeight; else bottom -= p.offsetHeight;
+      });
+      (along || []).forEach(function (x) { var q = x.getBoundingClientRect(), l = Math.min(lo, q.top), h2 = Math.max(hi, q.bottom); if (h2 - l <= bottom - top) { lo = l; hi = h2; } });
+      var by = lo < top ? lo - top : hi > bottom ? hi - bottom : 0;
+      if (Math.abs(by) > 1) b.scrollBy({ top: by, behavior: stillness() ? 'auto' : 'smooth' });
+    };
+    function stillness() { return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); }
+    // Clear, which can be taken back until something new is put in (call the function it returns then).
+    // get: what there is now (null when there is nothing); set: puts that back; empty: clears it.
+    ctx.clearBtn = function (get, set, empty) {
+      var old = null, b = ctx.btn('Clear', function () {
+        if (old) { set(old); old = null; } else { old = get(); empty(); }
+        b.textContent = old ? 'Put it back' : 'Clear';
+        ctx.status('');
+        ctx.sfx('click');
+      }, '', ctx.footL);
+      return function () { if (old) { old = null; b.textContent = 'Clear'; } };
     };
     ctx.showSolved = function () {
       root.classList.add('kpm-is-solved');
@@ -1639,14 +1710,9 @@
         var top = d.rects[0].top, bottom = d.rects[d.rects.length - 1].bottom;
         dy = clamp(dy, top - r.top, bottom - r.bottom);
         li.style.transform = 'translateY(' + dy + 'px)';
-        var center = r.top + r.height / 2 + dy, to = d.from;
-        for (var k = 0; k < d.rects.length; k++) {
-          var c = d.rects[k].top + d.rects[k].height / 2;
-          if (k > d.from && center > c) to = k;
-          if (k < d.from && center < c && to > k) to = k;
-        }
-        d.to = to;
-        var gap = d.rects.length > 1 ? (d.from < d.rects.length - 1 ? d.rects[d.from + 1].top - r.top : r.top - d.rects[d.from - 1].top) : r.height;
+        var to = d.to = orderDrop(d.rects, d.from, dy);
+        // the others make room for this one: its own height, and the space between two rows
+        var gap = r.height + (d.rects.length > 1 ? d.rects[1].top - d.rects[0].bottom : 0);
         order.forEach(function (x, k) {
           if (x === d.id) return;
           var sh = 0;
@@ -2289,15 +2355,18 @@
       if (!td || ctx.locked) return;
       var k = td.getAttribute('data-k');
       marks[k] = ((marks[k] || 0) + 1) % 3;
+      changed();
       paint(k);
       ctx.sfx('pin'); ctx.haptic(3);
       if (gridCheck(spec, marks)) { ctx.locked = true; ctx.later(function () { ctx.locked = false; ctx.win(); }, 250); }
     });
-    ctx.btn('Clear', function () { marks = {}; Object.keys(cellEls).forEach(paint); ctx.sfx('click'); }, '', ctx.footL);
+    function repaint(m) { marks = m; Object.keys(cellEls).forEach(paint); }
+    var changed = ctx.clearBtn(function () { return Object.keys(marks).some(function (k) { return marks[k]; }) ? marks : null; }, repaint, function () { repaint({}); });
+    if (clues.length) ctx.pin(scroller);
     ctx.status('Tap: ✕, then ✓, then blank.');
     return {
-      reset: function () { marks = {}; Object.keys(cellEls).forEach(paint); },
-      reveal: function () { marks = gridSolution(spec); Object.keys(cellEls).forEach(paint); }
+      reset: function () { changed(); repaint({}); },
+      reveal: function () { repaint(gridSolution(spec)); }
     };
   };
 
@@ -2798,14 +2867,14 @@
         els[r][c] = e;
       }
     }
-    var bar = wrap.appendChild(h('div', 'kpm-xw-bar'));
+    var pad = wrap.appendChild(h('div', 'kpm-xw-pad')), bar = pad.appendChild(h('div', 'kpm-xw-bar'));   // the clue and the letters
     var prev = ctx.btn(ICONS.left, function () { step(-1); }, 'kpm-btn-ic kpm-xw-nav', bar);
     prev.setAttribute('aria-label', 'Previous clue');
     var q = bar.appendChild(h('div', 'kpm-xw-q'));
     q.setAttribute('aria-live', 'polite');
     var next = ctx.btn(ICONS.right, function () { step(1); }, 'kpm-btn-ic kpm-xw-nav', bar);
     next.setAttribute('aria-label', 'Next clue');
-    var keys = wrap.appendChild(h('div', 'kpm-xw-keys'));
+    var keys = pad.appendChild(h('div', 'kpm-xw-keys'));
     XW_KEYS.forEach(function (line) {
       var row = keys.appendChild(h('div', 'kpm-xw-krow'));
       line.split('').forEach(function (k) {
@@ -2850,8 +2919,10 @@
         var o = list[(i + by * k + list.length * 2) % list.length];
         if (!full(o) || k === list.length) { select(o); break; }
       }
-      render();
+      render(); seen();
     }
+    // the square to write in, and its word, are to be seen
+    function seen() { var s = cur$(); ctx.show(els[cur.r][cur.c], s ? s.cells.map(function (x) { return els[x[0]][x[1]]; }) : []); }
     function wipe(r, c) { delete wrong[r + ',' + c]; }
     function put(ch) {
       if (ctx.locked) return;
@@ -2882,16 +2953,16 @@
     }
     function move(dr, dc) {
       var d = dc ? 'a' : 'd';
-      if (cur.d !== d && slotAt(cur.r, cur.c, d)) { cur.d = d; render(); return; }
+      if (cur.d !== d && slotAt(cur.r, cur.c, d)) { cur.d = d; render(); seen(); return; }
       var r = cur.r + dr, c = cur.c + dc;
       while (r >= 0 && r < R && c >= 0 && c < C && rows[r].charAt(c) === '#') { r += dr; c += dc; }
       if (r >= 0 && r < R && c >= 0 && c < C) go(r, c, d);
-      render();
+      render(); seen();
     }
     function changed() {
       xwBook[book] = text();
       var res = xwCheck(rows, xwBook[book]);
-      render();
+      render(); seen();
       if (res.done) { ctx.status(''); ctx.win(); return; }
       ctx.status(res.empty ? '' : 'Every square is filled, but something doesn’t fit. Check shows where.');
     }
@@ -2924,15 +2995,16 @@
       if (r === cur.r && c === cur.c && slotAt(r, c, cur.d === 'a' ? 'd' : 'a')) cur.d = cur.d === 'a' ? 'd' : 'a';
       else go(r, c, cur.d);
       try { grid.focus({ preventScroll: true }); } catch (x) { grid.focus(); }
-      render();
+      render(); seen();
     });
+    ctx.dock(pad);
     ctx.on(lists, 'click', function (ev) {
       if (ctx.locked) return;
       var li = ev.target && ev.target.closest ? ev.target.closest('.kpm-xw-li') : null;
       var s = li && slots.filter(function (x) { return x.key === li.getAttribute('data-k'); })[0];
       if (!s) return;
       select(s);
-      render();
+      render(); seen();
     });
     ctx.on(ctx.root, 'keydown', function (ev) {
       if (ctx.locked || ev.ctrlKey || ev.metaKey || ev.altKey) return;
@@ -3058,7 +3130,7 @@
       coolWait: coolWait, coolKey: coolKey, coolFail: coolFail, coolStale: coolStale, COOL_FORGET: COOL_FORGET,
       seqEntryMatch: seqEntryMatch,
       gridLayout: gridLayout, gridKey: gridKey, gridCheck: gridCheck, gridSolution: gridSolution,
-      orderScore: orderScore, orderShuffle: orderShuffle, matchScore: matchScore, anagramFits: anagramFits,
+      orderScore: orderScore, orderShuffle: orderShuffle, orderDrop: orderDrop, matchScore: matchScore, anagramFits: anagramFits,
       glyphSvg: glyphSvg, MORSE: MORSE, NOTE_PITCHES: NOTE_PITCHES, notesForText: notesForText, staffStep: staffStep,
       GLYPH_SETS: GLYPH_SETS,
       segCross: segCross, tangleCrossings: tangleCrossings, tangleStart: tangleStart, tangleSettle: tangleSettle, STRING_COLORS: STRING_COLORS,

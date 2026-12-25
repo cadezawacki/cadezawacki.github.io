@@ -9,6 +9,7 @@ var fs = require('fs'), path = require('path');
 var E = require('./keepers-engine.js');
 var WL = require('./keepers-world.js');
 var K = require('./keepers-testkit.js');
+var MP = require('./keepers-mini.js')._pure;
 var t = K.tester();
 var ok = t.ok;
 
@@ -50,6 +51,11 @@ IDS.forEach(function (id) {
     });
     ok(!bad.length, id + ': a first tap moves the story on: ' + bad.join(', '));
   })();
+  // the pins of a tangle are where they lie once it is undone (it is shown so when it is solved): no string crosses there
+  Object.keys(STORY.puzzles || {}).forEach(function (k) {
+    var z = STORY.puzzles[k].spec;
+    if (z && z.kind === 'tangle') ok(!MP.tangleCrossings(z.pins, z.strings).length, id + ': ' + k + ' lies untangled in its own layout');
+  });
   // a clue is read as clue:id and a puzzle as solved:id. Bare, the word is a flag, and if nothing
   // sets that flag the line can never show (Beacon's nets once gave the ladder over and over).
   (function () {
