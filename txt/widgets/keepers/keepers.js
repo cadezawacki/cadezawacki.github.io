@@ -750,8 +750,8 @@
   function onImgError(ev) {
     var t = ev.target, I = Img();
     if (!I || !I.failed || !t || t.tagName !== 'IMG' || !t.classList.contains('kp-img') || !t.parentNode) return;
-    var alt = I.failed(t);
-    if (alt != null) t.outerHTML = alt;
+    var alt = I.failed(t), box = t.closest('.kp-dialed') || t;   // (the hands of a clock go with its picture)
+    if (alt != null) box.outerHTML = alt;
   }
   function shell() {
     if (L && L.el && L.el.isConnected) return L;
@@ -1404,12 +1404,28 @@
     }
     // a thing of the story: painted as it is just now (open, lit, eaten down …), else its drawing
     function thingArt(id, size) {
-      var it = story.items[id], drawn = function () { return A ? A.item((it && it.art) || 'box', { size: size, set: SET }) : ''; };
+      var it = story.items[id], drawn = function () { return A ? A.item((it && it.art) || 'box', { size: size, set: SET, min: dialMins(id) }) : ''; };
       // (or, of a framed picture or a photograph on the wall, its painting)
       var k = ownKey(id) || picKey(id);
       var t = k && I.tag(k, size, 'kp-img-thing', drawn);
-      if (t) { I.warm(k); return t; }
+      if (t) { I.warm(k); return dialed(t, k, id); }
       return drawn();
+    }
+    // ---- the clocks in the pictures: a dial is painted without hands, and has them put on, at the hour it is
+    // (the story’s dials say where: story.dials.at { picture: { c, up, side … } or the picture it is the same as })
+    function dialMins(id) {
+      var D = story.dials, t = null, c, m;
+      try { t = D && D.time ? D.time(game.state, id || null) : null; } catch (x) { t = null; }
+      if (t == null) { c = game.clock(); m = c && /^(\d+):(\d+)/.exec(c.time || ''); t = m ? +m[1] * 60 + +m[2] : null; }
+      return t;
+    }
+    function dialOf(key) {
+      var at = story.dials && story.dials.at, k = String(key || '').slice(SET.length + 1), d = at && String(key).indexOf(SET + '/') === 0 && Object.prototype.hasOwnProperty.call(at, k) ? at[k] : null;
+      return (typeof d === 'string' ? at[d] : d) || null;
+    }
+    function dialed(html, key, id, cls) {
+      var d = html && dialOf(key), h9 = d ? I.hands(d, dialMins(id)) : '';
+      return h9 ? '<span class="kp-dialed' + (cls ? ' ' + cls : '') + '">' + html + h9 + '</span>' : html;
     }
     // its own picture, as long as what that shows is true; null when it has none that is
     function ownKey(id) { return I && id ? I.thingNow(SET, id, looksOf(id), holds) : null; }
@@ -2082,7 +2098,7 @@
           // the first time you come in: the place's painted picture, under its name (a tap shows it large)
           var sk = m.why === 'first' && m.room && I && I.scene && prefs().stage === 'off' ? I.scene(story.id, m.room, function (c) { return game.cond(pl, c); }) : null;
           if (sk) {
-            var sb = h('button', 'kp-scene kp-scene-log', I.tag(sk, 960, 'kp-scene-img'));
+            var sb = h('button', 'kp-scene kp-scene-log', dialed(I.tag(sk, 960, 'kp-scene-img'), sk, null, 'is-fill'));
             sb.type = 'button'; sb.setAttribute('data-do', 'tview'); sb.setAttribute('data-v', sk); sb.setAttribute('data-t', m.text);
             sb.setAttribute('aria-label', 'Look at ' + m.text);
             var si = sb.querySelector('img');
@@ -2740,7 +2756,7 @@
         esc: esc, icon: icon, rich: function (t) { return rich(t); }, goal: goalHtml, wide: function () { return st.wide; }, side: function () { return st.side; },
         pref: function (k) { return prefs()[k]; }, setPref: setPref, sfx: function (n) { sfx(n); },
         relayout: function () { el.classList.toggle('has-stage', !!stage && stage.shown()); if (!st.free) follow(true); },
-        view: function () { return game.view(pl); }, around: around, cond: function (c) { return game.cond(pl, c); }, mins: function () { var c = game.clock(), m = c && /^(\d+):(\d+)/.exec(c.time || ''); return m ? +m[1] * 60 + +m[2] : null; },
+        view: function () { return game.view(pl); }, around: around, cond: function (c) { return game.cond(pl, c); }, mins: function () { return dialMins(null); }, dial: dialOf,
         fresh: function (n) { return S().ended ? 0 : game.fresh(pl, n); }, touched: touched,
         face: faceArt, art: tileArt, look: function (n) { var v = game.view(pl), w = v.world && v.world.people[n]; return w ? '<button type="button" class="kp-dk-mood' + (w.known ? '' : ' is-new') + '" data-dk="mood" title="' + esc(w.known ? story.npcs[n].name + ' is ' + w.word + ' toward you' : 'What does ' + story.npcs[n].name + ' make of you?') + '">' + gauge(w.lvl, w.known) + '</button>' : ''; },
         mood: function (n) { submit('ask ' + story.npcs[n].name.toLowerCase() + ' about me'); },
@@ -3013,7 +3029,7 @@
       var k = thingOf(id) ? ownKey(id) : null;
       if (!k) return '';
       var t = viewTitle(id, '', 'things');
-      return '<button type="button" class="kp-pic is-thing is-look" data-do="tview" data-v="' + esc(k) + '" data-t="' + esc(t) + '" data-id="' + esc(id) + '" aria-label="Look at ' + esc(t) + '" title="Look at it">' + I.tag(k, 240, 'kp-look-img') + '</button>';
+      return '<button type="button" class="kp-pic is-thing is-look" data-do="tview" data-v="' + esc(k) + '" data-t="' + esc(t) + '" data-id="' + esc(id) + '" aria-label="Look at ' + esc(t) + '" title="Look at it">' + dialed(I.tag(k, 240, 'kp-look-img'), k, id) + '</button>';
     }
     // what a closer look is called: one of them, a part of it, the inside …
     function viewTitle(id, v, kind) {
@@ -3036,7 +3052,7 @@
       o = o || {};
       var body = h('div', 'kp-view'), left = false;
       var th = k.split('/')[1] === 'things' ? ' is-thing' : '';
-      body.innerHTML = '<div class="kp-view-zoom' + th + '"><img class="kp-view-img' + th + '" alt="' + esc(title || '') + '" draggable="false" src="' + esc(I.url(k)) + '"></div>';
+      body.innerHTML = '<div class="kp-view-zoom' + th + '">' + dialed('<img class="kp-view-img' + th + '" alt="' + esc(title || '') + '" draggable="false" src="' + esc(I.url(k)) + '">', k, o.id) + '</div>';
       zoomPan(body.firstChild);
       var va = o.id ? viewActs(o.id) : [], foot = va.length ? h('div', 'kp-row-btns', actsRow(va)) : null;
       var sh = openSheet({ cls: 'is-viewer', title: title || 'A closer look', body: body, foot: foot, onClose: function (how) {
@@ -3549,7 +3565,7 @@
     function roomView(sel, pd, sk) {
       var I = Img();
       var plan = pd && pd.need ? '<div class="kp-muted kp-small kp-plan-need">With a pencil or a pen, you could sketch this room.</div>' : pd && window.__KeepersPlan ? '<div class="kp-plan">' + window.__KeepersPlan.svg(pd) + '</div>' : '';
-      var pic = sk && I ? '<div class="kp-scene">' + I.tag(sk, 960, 'kp-scene-img') + '</div>' : '';
+      var pic = sk && I ? '<div class="kp-scene">' + dialed(I.tag(sk, 960, 'kp-scene-img'), sk, null, 'is-fill') + '</div>' : '';
       if (!pic || !plan) return pic || plan;
       var v = prefs().room === 'plan' ? 'plan' : 'pic';
       return '<div class="kp-seg kp-room-view" role="group" aria-label="Show">' +

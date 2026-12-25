@@ -3474,6 +3474,31 @@
     reveal: named
   };
 
+  // ================================================================ THE CLOCKS
+  // The dials in the paintings have no hands: the game puts them on (I.hands, in keepers-img.js), at the hour it is.
+  // Every clock in the house says what the great clock says; your own watch goes by itself.
+  // Measured in the pictures: 960 by 640, a thing’s 480 by 480. A dial that is dark, or has a shadow on it to be
+  // looked at, gets none; nor does the end, where they are painted.
+  S.dials = {
+    time: function (St, thing) {
+      if (St.ch >= 6) return St.choice.A === 'stop' ? 1439 : St.choice.A === 'wind' ? 1140 : 1440;
+      var t = now(St);
+      return thing === 'watch' && t >= hm('20:10') && !St.flags.al_thorne ? t - 10 : t;
+    },
+    at: {
+      'scenes/lobby': { w: 960, h: 640, c: [333.5, 283], up: [0, -16], side: [14.5, 0], look: 'iron', fat: 2.2, marks: 'strokes' },
+      'scenes/terrace': { w: 960, h: 640, c: [273, 194], up: [0, -58], side: [54, 8.2], look: 'iron', fat: 1.35, long: 0.84, marks: 'roman' },
+      'scenes/works': { w: 960, h: 640, c: [751, 188], look: 'shadow', fat: 1.1,
+        n: { 12: [745, 36], 1: [691, 69], 2: [653, 129], 3: [646, 198], 4: [657, 265], 5: [700, 312], 6: [752, 328], 7: [816, 313], 8: [852, 265], 9: [867, 182], 10: [862, 100], 11: [812, 43] } },
+      'scenes/works-case': 'scenes/works', 'scenes/works-set': 'scenes/works', 'scenes/works-open': 'scenes/works',
+      'scenes/works-after': 'scenes/works', 'scenes/works-aftercase': 'scenes/works', 'scenes/works-mended': 'scenes/works', 'scenes/works-mendedcase': 'scenes/works',
+      // (only its lower right quarter is in the picture, with the numbers from the III to the VI)
+      'scenes/gallery': { w: 960, h: 640, c: [115, -72], look: 'iron', n: { 3: [565, 45], 4: [508, 200], 5: [370, 327], 6: [80, 405] } },
+      'scenes/gallery-loose': 'scenes/gallery',
+      'things/lobbyclock': { w: 480, h: 480, c: [246.6, 125.6], up: [0, -37], side: [33, -4.6], look: 'iron', fat: 1.5 }
+    }
+  };
+
   // ================================================================ THE CHOICE, AND THE EPILOGUES
   var EPILOGUE = {
     strike: [

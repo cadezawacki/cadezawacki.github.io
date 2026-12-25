@@ -15,6 +15,46 @@ var ok = t.ok;
 ok(I.cover('ambry') === 'ambry/cover' && I.person('ambry', 'ida') === 'ambry/people/ida' && I.avatar('ambry', 'ida') === 'ambry/avatars/ida-graphic' &&
   I.thing('practice', 'umbrella') === 'practice/things/umbrella' && I.picture('linden', 'postcard') === 'linden/pictures/postcard', 'keys follow the lists’ file names');
 
+// the hands of a painted clock: where their tips come to lie (drawn from the middle up to the XII, one unit long)
+(function () {
+  function m(svg, k) { var x = new RegExp('class="kp-dial-' + k + '" style="transform:matrix\\(([^)]*)\\)"').exec(svg); return x ? x[1].split(',').map(Number) : null; }
+  function tip(svg, k) { var v = m(svg, k); return v ? [v[4] - v[2], v[5] - v[3]] : null; }
+  function at(svg, k, x, y) { var p = tip(svg, k); return !!p && Math.hypot(p[0] - x, p[1] - y) < 0.02; }
+  function shut(svg, k) { return new RegExp('class="kp-dial-' + k + '" style="display:none"').test(svg); }
+  var d = { w: 100, h: 100, c: [50, 40], up: [0, -20], side: [16, 2], look: 'iron' }, s = I.hands(d, 180);
+  ok(at(s, 'm', 50, 20) && at(s, 'h', 66, 42), 'three o’clock: the long hand at the XII, the short one at the III');
+  ok(at(I.hands(d, 540), 'h', 34, 38) && at(I.hands(d, 360), 'h', 50, 60), 'nine o’clock and six o’clock');
+  s = I.hands(d, 18 * 60 + 30);
+  ok(at(s, 'm', 50, 60) && tip(s, 'h')[0] < 50 && tip(s, 'h')[0] > 41, 'half past six: the short hand is on its way to the VII');
+  ok(I.hands(d, 1440).replace(/kpd\d+/g, '') === I.hands(d, 0).replace(/kpd\d+/g, '') && at(I.hands(d, 1440), 'h', 50, 20) && at(I.hands(d, -60), 'h', 50 + 16 * Math.sin(11 * Math.PI / 6), 40 + 2 * Math.sin(11 * Math.PI / 6) - 20 * Math.cos(11 * Math.PI / 6)), 'midnight is twelve o’clock, and an hour before it eleven');
+  ok(at(I.hands(Object.assign({}, d, { side: [-16, 2] }), 180), 'h', 34, 42), 'from behind, the III is on the left');
+  ok(at(I.hands(Object.assign({}, d, { long: 0.5 }), 0), 'm', 50, 30) && at(I.hands(Object.assign({}, d, { fat: 2 }), 0), 'm', 50, 20), 'shorter hands end sooner, wider ones do not end elsewhere');
+  // painted numbers to point at, and some of them beyond the edge of the picture
+  var n = { w: 100, h: 100, c: [50, 0], look: 'shadow', n: { 3: [90, 10], 4: [80, 40], 5: [60, 50] } };
+  s = I.hands(n, 4 * 60 + 15);
+  var h = tip(s, 'h'), a3 = Math.atan2(40, 30), a4 = Math.atan2(50, 10), a = Math.atan2(h[1], h[0] - 50);
+  ok(at(s, 'm', 90, 10) && Math.abs(a - (a3 + (a4 - a3) / 4)) < 0.01, 'a quarter past four: at the painted III, and a quarter of the way from the IV to the V');
+  s = I.hands(n, 4 * 60 + 50);
+  ok(shut(s, 'm') && !shut(s, 'h'), 'ten to five: the X is not in the picture, and the long hand is not either');
+  ok(at(I.hands(n, 300), 'h', 60, 50) && shut(I.hands(n, 320), 'h') && at(I.hands(n, 320), 'm', 80, 40), 'five o’clock is to be seen, and twenty past is not');
+  ok(/<filter id="(kpd\d+)"/.test(s) && s.indexOf('url(#' + /<filter id="(kpd\d+)"/.exec(s)[1] + ')') > 0 && /<filter id="(kpd\d+)"/.exec(I.hands(n, 0))[1] !== /<filter id="(kpd\d+)"/.exec(s)[1], 'a shadow is soft, each by itself');
+  ok(/viewBox="0 0 100 100"/.test(I.hands(d, 0)) && /viewBox="10 20 30 40"/.test(I.hands(d, 0, [10, 20, 30, 40])), 'over all of the picture, or a part of it');
+  ok(I.hands(null, 60) === '' && I.hands({ w: 9, h: 9 }, 60) === '' && I.hands(d) === '' && I.hands(d, NaN) === '' && I.hands(d, null) === '', 'no dial or no time: no hands');
+  // a dial that was painted bare
+  s = I.hands(Object.assign({}, d, { marks: 'strokes' }), 0);
+  ok((s.match(/ rotate\(|"rotate\(/g) || []).length === 12, 'twelve strokes');
+  s = I.hands(Object.assign({}, d, { marks: 'roman' }), 0);
+  var num = (s.match(/<path d="[^"]*" stroke-width="\.034" transform="translate\([^)]*\)"/g) || []).map(function (x) { return { strokes: (x.match(/M/g) || []).length, at: /translate\(([^)]*)\)/.exec(x)[1] }; });
+  ok(num.map(function (x) { return x.strokes; }).join() === '4,1,2,3,2,1,2,3,4,3,2,3' && num[0].at === '0,-0.9' && num[3].at === '0.9,0' && num[6].at === '0,0.9' && num[9].at === '-0.9,0', 'the numbers from XII to XI, each in its place: ' + JSON.stringify(num.map(function (x) { return x.strokes; })));
+  ok(!/<path[^>]*rotate/.test(I.hands(Object.assign({ marks: 'strokes' }, n), 0)), 'painted numbers need none');
+  // on they go
+  var g = { h: { style: {} }, m: { style: { display: 'none' } } }, svg = { querySelector: function (q) { return g[q.slice(-1)]; } };
+  I.turn(svg, n, 260);
+  ok(/^matrix\(/.test(g.h.style.transform) && /^matrix\(/.test(g.m.style.transform) && g.m.style.display === '' && g.h.style.display === '', 'turned on: both to be seen');
+  I.turn(svg, n, 290);
+  ok(g.m.style.display === 'none' && g.h.style.display === '', 'and one gone from the picture again');
+})();
+
 // nothing listed: nothing to show, the drawings stay
 I._reset(null, 'B/');
 ok(!I.has('ambry/cover') && I.url('ambry/cover') === null && I.tag('ambry/cover', 40) === '' && I.pick(['ambry/cover']) === null, 'no list: no pictures');

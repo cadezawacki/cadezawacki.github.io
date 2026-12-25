@@ -365,6 +365,16 @@ html.kp-open, html.kp-open body { overflow: hidden; overscroll-behavior: none; }
 .kp-img-face { border-radius: 50%; }
 .kp-img-thing { object-fit: contain; }
 .kp-img-cover { width: 100%; height: 100%; border-radius: inherit; }
+/* a picture with a clock in it, and the hands of the clock on top of it */
+.kp span.kp-dialed { position: relative; display: block; flex: 0 0 auto; width: fit-content; height: auto; max-width: 100%; overflow: visible; }
+.kp span.kp-dialed.is-fill { width: 100%; height: 100%; }
+.kp-dialed > .kp-dial { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.kp-dial > g > g { transition: transform .7s cubic-bezier(.4, 0, .2, 1); }
+@media (prefers-reduced-motion: reduce) { .kp-dial > g > g { transition: none; } }
+.kp-pic .kp-dial { transition: transform .15s ease; }
+.kp-pic:hover .kp-dial { transform: translateY(-1px); }
+.kp-view-zoom > .kp-dialed { width: 100%; }
+.kp-view-zoom > .kp-dialed > .kp-view-img { width: 100%; }
 .kp-npc-b { min-width: 0; flex: 1 1 auto; }
 .kp-npc-b .kp-micro { color: var(--kp-accent); margin: 2px 0 1px; }
 .kp-npc-q { color: var(--kp-ink); }

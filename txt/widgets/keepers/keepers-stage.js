@@ -94,7 +94,7 @@
   //   spots(set, room, picture) → [{ thing: [x, y, w, h] }, { dir: [x, y] }] in percent of the painting, or null,
   //   closeIds(set) → [things one can lean in to], close(set, thing, picture) → the spots in that, and third where it is in the painting,
   //   esc, icon(name, size), rich(text), wide(), side() (it stands beside the story, not above it), pref(k), setPref(k, v), sfx(name), relayout(),
-  //   view(), around() → { things, by }, cond(c), mins(), fresh(npc) → how many new things to ask them,
+  //   view(), around() → { things, by }, cond(c), mins(), dial(picture) → where a clock is in it (keepers-img.js, hands) or null, fresh(npc) → how many new things to ask them,
   //   touched(id) → you have looked at it, face(npc, size), art(id, size), look(npc) → { word, lvl, known } or null,
   //   act(id) → the first thing to do with it { cmd }, acts(id) → [{ label, cmd } or { label, aim } or { label, run }],
   //   say(cmd), go(dir), talk(npc), mate() (the partner was tapped), mateFace(size), all() (the list of everything here),
@@ -247,6 +247,14 @@
       setTimeout(function () { gone.forEach(function (x) { x.remove(); }); el.classList.remove('is-in', 'is-lean'); back.classList.remove('is-in'); }, old && !calm ? 320 : 0);
       st.pic = el; st.back = back; st.sig.hots = null;
     }
+    // the clock in a painting: its hands go on, where the painting cannot
+    function clocks() {
+      var art = st.pic && !st.scene && st.key && env.dial ? st.pic.querySelector('.kp-sv-art') : null, d = art ? env.dial(st.key) : null, t = d ? env.mins() : null;
+      if (!d || t == null || art._mins === t) return;
+      var on = art.querySelector('.kp-dial');
+      art._mins = t;
+      if (on) I.turn(on, d, t); else art.insertAdjacentHTML('beforeend', I.hands(d, t));
+    }
     function sceneCtx(by) {
       return { cond: env.cond, min: env.mins ? env.mins() : null, pre: 'stg', here: function (id) { return !S.items[id] || !!by[id]; } };
     }
@@ -281,7 +289,8 @@
       if (!q || !key) return '';
       var side = Math.max(0.14, Math.min(1, Math.max(q.w * 1.5, q.h) / 100 * 1.06)), H = size / side, W = H * 1.5;
       var x = Math.max(0, Math.min(W - size, (q.x + q.w / 2) / 100 * W - size / 2)), y = Math.max(0, Math.min(H - size, (q.y + q.h / 2) / 100 * H - size / 2));
-      return '<span class="kp-crop" style="width:' + size + 'px;height:' + size + 'px;background-image:url(&quot;' + esc(I.url(key)) + '&quot;);background-size:' + W.toFixed(1) + 'px ' + H.toFixed(1) + 'px;background-position:-' + x.toFixed(1) + 'px -' + y.toFixed(1) + 'px"></span>';
+      var d = env.dial ? env.dial(key) : null, k = d ? d.w / W : 0;
+      return '<span class="kp-crop" style="width:' + size + 'px;height:' + size + 'px;background-image:url(&quot;' + esc(I.url(key)) + '&quot;);background-size:' + W.toFixed(1) + 'px ' + H.toFixed(1) + 'px;background-position:-' + x.toFixed(1) + 'px -' + y.toFixed(1) + 'px">' + (d ? I.hands(d, env.mins(), [x * k, y * k, size * k, size * k]) : '') + '</span>';
     }
     function hots(v, by) {
       if (!st.pic) return;
@@ -569,7 +578,7 @@
       nearBy(v, by); host.classList.toggle('is-near', !!st.lean);
       if (!off()) {
         picture(v, by); st.room = v.room;
-        hots(v, by); rows(v, a); ways(v); sky(v);
+        hots(v, by); rows(v, a); ways(v); sky(v); clocks();
         var c = env.clock ? env.clock() : null, ch = c ? env.icon('clock', 14) + '<b>' + esc(c.label) + '</b>' : '';
         clock.hidden = !c;
         if (ch !== st.sig.clock) { st.sig.clock = ch; clock.innerHTML = ch; if (c) { clock.title = c.title || ''; clock.setAttribute('aria-label', c.title || c.label); } }

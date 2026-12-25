@@ -63,11 +63,11 @@ function looks(t) {
 function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
 
 // nothing that could be painted by itself (a number on a pad, a gap, an empty nail, somebody who lies there in the
-// painting of the room, a row that looks different each time): these keep a detail of the room's painting or
+// painting of the room, a row that looks different each time, a dial as big as the picture): these keep a detail of the room's painting or
 // the drawn icon, and aren't asked for
 var NOT = {
   longquiet: ['body', 'w_captain_screw_holes', 'frontrow', 'w_spine_ceiling_lamps'],
-  meridian: ['harborline', 'sheriff', 'casenail', 'clothwait'],
+  meridian: ['harborline', 'sheriff', 'casenail', 'clothwait', 'w_gallery_bigdial'],
   // (the little rooms are seen by leaning in on the model)
   nutshell: ['w_passage_chest_gap', 'm_hall', 'm_landing', 'm_passage', 'm_blue', 'm_ros', 'm_dining', 'm_garden', 'm_study', 'm_kitchen', 'm_cellar', 'm_shop']
 };
@@ -162,7 +162,8 @@ var SAY = {
   'meridian/telephone': 'A black desk telephone of the 1920s, its receiver on the hook.',
   'meridian/bellboard': 'The bell board of a hotel: a long wooden board with a row of small brass bells, a little flag behind glass over each of them, and beside it the end of a brass speaking tube with a whistle in it.',
   'meridian/keyrack': 'A dark wooden key rack with forty hooks in rows and a brass key with a pear-shaped fob on nearly every one. One place has two empty nails.',
-  'meridian/lobbyclock': 'A tall clock in a dark carved wooden case. Its round white face is lit so brightly that neither hands nor numbers can be seen.',
+  // (the Hotel Meridian’s clocks are painted with an empty face: the game puts the hands on, at the story’s own time)
+  'meridian/lobbyclock': 'A tall clock in a dark carved wooden case. Its round white face has twelve short black marks round the edge and is otherwise quite empty.',
   'meridian/photos': 'Forty small framed photographs in four rows of ten, all of the same view: a great white clock dial, an iron gallery, and a man in burgundy with a lantern, leaning on its rail.',
   'meridian/lostbox': 'An open wooden box with one white evening glove in it, a child’s boot, a set of false teeth and a tiny pair of spectacles.',
   'meridian/stool': 'A high wooden stool with a round red cushion, worn quite flat.',
@@ -214,7 +215,7 @@ var SAY = {
   'meridian/w_bar_glasses': 'Rows of clean glasses standing upside down on a cloth, with lamplight in every one.',
   'meridian/w_bar_barlamp': 'A brass table lamp in the shape of a lady holding up the light, with a pleated cream shade.',
   'meridian/drawings': 'A roll of architect’s drawings, half unrolled: a bare modern building six floors high with rows of automobiles on every floor, and “THE MERIDIAN GARAGE” along the top.',
-  'meridian/w_bar_barclock': 'A round brass wall clock whose numbers run the wrong way round, as in a mirror. Lamplight shines on its glass so that the hands can’t be made out.',
+  'meridian/w_bar_barclock': 'A round brass wall clock, seen from straight in front. Its round white face has the numbers from 1 to 12 round the edge the wrong way round, as in a mirror, with the 3 at the left and the 9 at the right, and is otherwise quite empty.',
   'meridian/piano': 'An upright piano of dark wood, with a music book copied out by hand standing open on it.',
   'meridian/pedal': 'The two brass pedals of an upright piano from close to, the right-hand one worn bright.',
   'meridian/chairs': 'Six gilt chairs with burgundy seats, in a slight curve.',
@@ -271,7 +272,7 @@ var SAY = {
   'meridian/cabinet': 'A tall dark wooden cabinet with glass doors, and row on row of red logbooks in it, one for every year.',
   'meridian/toolboard': 'A wooden board on a brick wall, with every tool on it hanging inside its own outline in white paint: pliers, a hammer, files, a saw, an oil can. One outline is empty: a long wrench, two feet of it.',
   'meridian/lamp': 'A brass workbench lamp with a white glass shade, very bright.',
-  'meridian/dialback': '(place) The back of a great clock dial of white glass, lit, its Roman numerals the wrong way round.',
+  'meridian/dialback': '(place) The back of a great round clock dial of white glass, lit, its Roman numerals round the edge the wrong way round, and otherwise quite empty.',
   'meridian/wheel': 'The great wheel of a tower clock: brass, as tall as a man, with spokes and fine teeth.',
   'meridian/crate': '(place) A packing case in the narrow dark gap between a tall clock case and the wall.',
   'meridian/w_works_stairhead': '(place) The top of a narrow wooden stair with a carved post, turning down out of sight.',

@@ -150,11 +150,12 @@
       }
     };
     items = {
-      // your own wristwatch, on a strap, a little behind
-      mer_watch: function () {
+      // your own wristwatch, on a strap, at its own time (o.min, minutes past midnight)
+      mer_watch: function (kit, o) {
+        var m = o && typeof o.min === 'number' ? o.min : 1140, at = function (t, r) { return r1(16 + Math.sin(t * 2 * Math.PI) * r) + ' ' + r1(16 - Math.cos(t * 2 * Math.PI) * r); };
         return A('M12.4 4.4H19.6L20.4 9.6H11.6ZM11.6 22.4H20.4L19.6 27.6H12.4Z', '#b38a5a') +
           C(16, 16, 7.6, { sw: 1.5 }) +
-          thin('M16 10.6v1.4M16 20v1.4M10.6 16H12M20 16h1.4', 0.9) + P('M16 16V12.4M16 16l2.6 1.8', { sw: 1.2 }) + R(23.4, 14.8, 1.8, 2.4, 0.6, { sw: 1 });
+          thin('M16 10.6v1.4M16 20v1.4M10.6 16H12M20 16h1.4', 0.9) + P('M16 16L' + at(m % 720 / 720, 2.9), { sw: 1.5 }) + P('M16 16L' + at(m % 60 / 60, 4.7), { sw: 1 }) + R(23.4, 14.8, 1.8, 2.4, 0.6, { sw: 1 });
       },
       // the clock key: a brass crank as long as your hand, square socket, worn bright where it is held
       mer_clockkey: function () {

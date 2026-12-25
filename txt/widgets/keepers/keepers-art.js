@@ -1169,7 +1169,7 @@
   function item(key, opts) {
     opts = opts || {};
     var k = norm(key), own = fromSet('items', opts.set, k);
-    if (own) return wrap('item', k, 32, 1.5, opts, own(KIT), false, 32);
+    if (own) return wrap('item', k, 32, 1.5, opts, own(KIT, opts), false, 32);
     var fb = !has(ITEMS, k);
     return wrap('item', k, 32, 1.5, opts, fb ? itemFallback() : ITEMS[k](IC[k]), fb, 32);
   }

@@ -686,6 +686,12 @@
  },
  "gallery": {
   "things": {
+   "w_gallery_bigdial": [
+    0,
+    0,
+    56,
+    60
+   ],
    "rail": [
     0,
     71,

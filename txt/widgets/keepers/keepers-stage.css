@@ -17,6 +17,7 @@
 .kp-sv-art { pointer-events: none; }
 .kp-sv-art .kp-sv-img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .kp-sv-art > svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.kp-sv-art > .kp-dial { position: absolute; inset: 0; }
 .kp-sv-back { display: none; position: absolute; inset: -26px; overflow: hidden; }
 .kp-sv-back img { display: block; width: 100%; height: 100%; object-fit: cover; filter: blur(16px) brightness(.66) saturate(.92); }
 .kp-stage.is-whole .kp-sv-back { display: block; }
@@ -196,7 +197,7 @@
 .kp-dk-t > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .kp-dk-ti { flex: 0 0 auto; display: grid; place-items: center; width: 28px; height: 28px; }
 .kp-dk-ti:empty { width: 6px; }
-.kp-dk-ti > svg, .kp-dk-ti > img { display: block; width: 28px; height: 28px; object-fit: contain; }
+.kp-dk-ti > svg, .kp-dk-ti > img, .kp-dk-ti > .kp-dialed > img { display: block; width: 28px; height: 28px; object-fit: contain; }
 .kp-dk-ti.is-face { border-radius: 50%; overflow: hidden; }
 .kp-dk-ti.is-face > img { object-fit: cover; }
 @media (hover: hover) { .kp-stage .kp-dk-a:hover, .kp-stage .kp-dk-t:hover, .kp-stage .kp-dk-pic:hover { background: var(--kp-surface-2); border-color: var(--kp-faint); color: var(--kp-ink); } .kp-stage .kp-dk-a.is-main:hover { background: var(--kp-accent-line); color: var(--kp-accent); border-color: var(--kp-accent-2); } .kp-stage .kp-dk-x:hover { background: var(--kp-surface-3); color: var(--kp-ink); } .kp-stage .kp-dk-goal:hover { color: var(--kp-ink); } .kp-stage .kp-dk-hint:hover { border-color: var(--kp-caut-ink); } }
@@ -250,7 +251,8 @@
 /* what there is to ask somebody, all of it at once */
 .kp-chipbar .kp-chips.is-talk { flex-wrap: wrap; overflow-x: hidden; overflow-y: auto; max-height: 124px; -webkit-mask-image: none; mask-image: none; }
 @media (max-width: 899px) { .kp.has-stage .kp-chipbar.is-bare { display: none; } }
-.kp-crop { display: block; border-radius: 7px; background-repeat: no-repeat; }
+.kp-crop { display: block; border-radius: 7px; background-repeat: no-repeat; overflow: hidden; }
+.kp-crop > .kp-dial { display: block; width: 100%; height: 100%; }
 .kp-dk-ti .kp-crop { border-radius: 6px; }
 
 /* ---------------------------------------------------------------- a phone on its side: the picture on the left, the story on the right,

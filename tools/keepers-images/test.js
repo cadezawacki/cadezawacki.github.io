@@ -5,6 +5,7 @@
  *   - SCENES.txt: a picture for every room of every story, and every variant’s condition is real
  *   - STATES.txt: every thing that looks different later is one of the lists’, and every condition is real
  *   - MOMENTS.txt: a picture for every chapter and every ending of every story, under its title
+ *   - the clocks whose hands the game puts on (story.dials): every dial is in a picture there is, and measured in it
  *   - every picture in txt/widgets/keepers/img/index.json is one of the lists’ names, or another
  *     view of one (<name>_single, _inside, _empty …), and every view the world asks for is one build.py takes */
 'use strict';
@@ -148,6 +149,40 @@ ok(names.length === new Set(names).size, 'no room picture shares a name with ano
     ok((by[id] || []).join('\n') === want.join('\n'), id + ': MOMENTS.txt has its chapters and endings, in order, by their titles');
   });
   ok(close >= 1 && names.length === new Set(names).size, 'MOMENTS.txt: every name once');
+})();
+
+// the clocks painted without hands: a story's dials say where they are, and what time it is on them
+(function () {
+  var KP = path.join(HERE, '..', '..', 'txt', 'widgets', 'keepers'), have = JSON.parse(fs.readFileSync(path.join(IMG, 'index.json'), 'utf8')).files, seen = 0;
+  var pt = function (p) { return Array.isArray(p) && p.length === 2 && p.every(function (v) { return typeof v === 'number' && isFinite(v); }); };
+  var called = {};   // what the lists call a thing
+  ['IMAGES.txt', 'WORLD.txt', 'FIXTURES.txt'].forEach(function (f) { var re = /^([a-z]+\/things\/[a-z0-9_]+)\.png — ([^:(]+)/gm, t = fs.readFileSync(path.join(HERE, f), 'utf8'), m; while ((m = re.exec(t))) called[m[1]] = m[2].trim(); });
+  var clocks = function (id) { return Object.keys(called).filter(function (k) { return k.indexOf(id + '/') === 0 && /\b(clock|watch|wristwatch|dial)$/i.test(called[k]); }); };
+  IDS.forEach(function (id) {
+    var S = require(path.join(KP, 'keepers-story' + (id === 'ambry' ? '' : '-' + id) + '.js')), D = S.dials;
+    if (!D) return;
+    ok(Object.keys(D).every(function (k) { return k === 'at' || k === 'time'; }) && (!D.time || typeof D.time === 'function'), id + ': dials are where they are and what time it is');
+    Object.keys(D.at).forEach(function (k) {
+      var d = D.at[k], at = id + ': the dial in ' + k, big = /^scenes\//.test(k); seen++;
+      ok(names.indexOf(id + '/' + k) >= 0 && !!have[id + '/' + k], at + ' is in a picture there is');
+      if (typeof d === 'string') { ok(d !== k && !!D.at[d] && typeof D.at[d] === 'object' && k.indexOf(d + '-') === 0, at + ' is as in ' + d + ', which is measured, and is the same place'); return; }
+      ok(d.w === (big ? 960 : 480) && d.h === (big ? 640 : 480), at + ': the picture’s own size');
+      ok(pt(d.c) && Object.keys(d).every(function (x) { return ['w', 'h', 'c', 'up', 'side', 'n', 'look', 'fat', 'long', 'marks'].indexOf(x) >= 0; }) && /^(iron|shadow)$/.test(d.look) && [undefined, 'strokes', 'roman'].indexOf(d.marks) >= 0, at + ' says what it may');
+      if (d.n) {
+        ok(!d.up && !d.side && !d.marks && Object.keys(d.n).length > 1 && Object.keys(d.n).every(function (x) { return +x >= 1 && +x <= 12 && pt(d.n[x]) && d.n[x][0] > 0 && d.n[x][0] < d.w && d.n[x][1] > 0 && d.n[x][1] < d.h; }), at + ': its numbers are in the picture');
+        // round they go, one way
+        var a = Object.keys(d.n).map(Number).sort(function (p, q) { return p - q; }).filter(function (x) { return d.n[x + 1]; }).map(function (x) { var p = d.n[x], q = d.n[x + 1]; return (p[0] - d.c[0]) * (q[1] - d.c[1]) - (p[1] - d.c[1]) * (q[0] - d.c[0]); });
+        ok(a.length > 0 && (a.every(function (v) { return v > 0; }) || a.every(function (v) { return v < 0; })), at + ': its numbers go round');
+      } else {
+        ok(pt(d.up) && pt(d.side) && d.up[1] < 0 && Math.abs(d.up[0] * d.side[1] - d.up[1] * d.side[0]) > 0.7 * Math.hypot(d.up[0], d.up[1]) * Math.hypot(d.side[0], d.side[1]), at + ': XII is up, III to one side');
+        ok([d.up, [-d.up[0], -d.up[1]], d.side, [-d.side[0], -d.side[1]]].every(function (v) { var x = d.c[0] + v[0], y = d.c[1] + v[1]; return x >= 0 && x <= d.w && y >= 0 && y <= d.h; }), at + ' is inside it');
+      }
+    });
+    // a clock of that story that has a picture by now must be measured in it
+    ok(clocks(id).length > 2, id + ': has clocks: ' + clocks(id).join(', '));
+    clocks(id).filter(function (k) { return have[k]; }).forEach(function (k) { ok(!!D.at[k.slice(id.length + 1)], k + ' (' + called[k] + ') has a picture now: its dial wants measuring (dials.at)'); });
+  });
+  ok(seen > 8, 'dials that are measured: ' + seen);
 })();
 
 // another view of a thing, or the thing in another state, is named for it: <name>_<variant> (build.py's VARIANT)
