@@ -46,7 +46,7 @@
             desc: 'Your swivel chair, oak, with a cushion that has gone flat in the shape of every script editor before you. It leans back farther than is safe.',
             verbs: { turn: 'You give the chair a spin. It squeaks round once and a half, like a door in a ghost story.' } },
           wastebasket: { name: 'wastebasket', also: 'wastepaper basket, waste basket, bin', cls: 'Container', of: 'wicker', size: [30, 30, 35], kg: 0.8, holds: 20,
-            desc: 'A wicker wastebasket, full to the brim with balled-up paper: a week of somebody trying to write episode 613.',
+            desc: 'A wicker wastebasket, full to the brim with balled-up paper: a week of somebody trying to write episode 613.', pics: { search: '/w_script_crumpled_draft_crumpled' },
             found: { text: 'You fish in the wastebasket. Most of it is the same first page, balled up a dozen ways. One is flatter than the rest; you smooth it out.', reveals: 'crumpled_draft', again: 'Only more balled-up first pages, all of them giving up at the same line.' },
             verbs: { kick: 'The wastebasket goes over and a week of first pages rolls across the floor. You put them back, one by one, feeling like a janitor at a funeral.' } },
           crumpled_draft: { name: 'crumpled draft', also: 'draft, first page', cls: 'Readable', of: 'paper', size: [22, 28, 0.1], kg: 0.005, hidden: true,

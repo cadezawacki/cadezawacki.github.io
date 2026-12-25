@@ -284,10 +284,12 @@
     }
     // the picture of the moment: one of its other views, best first ('' is the thing itself); the
     // story line this moment says carries them (see World.pics), and the game shows the first it has
+    picKeys(p) { return String(p).split(/\s+/).filter(Boolean).map((v) => 'things/' + (v.charAt(0) === '/' ? v.slice(1) : this.id + '_' + v)); }
     show(c, vs, kind) { if (c.show) c.show(vs.map((v) => (kind || 'things') + '/' + this.id + (v ? '_' + v : ''))); }
     // the world file's own picture for a verb (`pics: { turn: 'spinning', under: 'bare' }`)
     // and its own sound for a verb (`fx: { wave: 'flag' }`)
-    pic(c, v) { const p = this.o.pics && this.o.pics[v]; if (p) this.show(c, String(p).split(/\s+/).filter(Boolean)); if (this.o.fx && this.o.fx[v] && c.sound) c.sound(this.o.fx[v]); }
+    // ('/<id>_<look>': a picture of another thing)
+    pic(c, v) { const p = this.o.pics && this.o.pics[v]; if (p && c.show) c.show(this.picKeys(p)); if (this.o.fx && this.o.fx[v] && c.sound) c.sound(this.o.fx[v]); }
     // the command names one of them ("examine the pen", of three pens): its picture is of one
     oneOf(c) {
       const mine = words(this.name + ' ' + (this.o.also || ''));
@@ -686,9 +688,11 @@
   const Portions = (Base) => class extends Base {
     get portions() { return Math.max(0, +this.o.portions || 0); }
     left(S) { return this.portions - (+this.state(S, 'ate') || 0); }
-    looks(S) { const n = this.portions, l = n ? this.left(S) : 1; return (l <= 0 ? ['empty'] : l < n ? ['partial'] : []).concat(super.looks(S)); }
+    // `stages`: what so many left looks like, by number ({ 1: 'partial', 2: 'half' })
+    looks(S) { const n = this.portions, l = n ? this.left(S) : 1, g = this.o.stages && this.o.stages[l]; return (g ? [g] : []).concat(l <= 0 ? ['empty'] : l < n ? ['partial'] : n ? ['full'] : [], super.looks(S)); }
     // `emptyDesc`: what it looks like once it is all gone
-    describe(c) { return this.portions && this.left(c.S) <= 0 && this.o.emptyDesc ? String(this.txt(c, 'emptyDesc')) : super.describe(c); }
+    // (`stageDescs`: and with so many left)
+    describe(c) { const d = this.o.stageDescs && this.portions && this.o.stageDescs[this.left(c.S)]; return d ? String(d) : this.portions && this.left(c.S) <= 0 && this.o.emptyDesc ? String(this.txt(c, 'emptyDesc')) : super.describe(c); }
     notes(c) { const out = super.notes(c); if (this.portions && this.left(c.S) <= 0 && !this.o.emptyDesc) out.unshift(this.many ? 'There are none left.' : 'It is empty now.'); return out; }
     // eat (or drink) a go of it: what is said, the custom words first; the picture of the moment is
     // the one eaten (unwrapped), then what is left
@@ -698,7 +702,7 @@
       this.set(c.S, 'ate', (+this.state(c.S, 'ate') || 0) + 1);
       c.sound(v === 'eat' ? 'bite' : 'sip');
       const l = this.left(c.S);
-      this.show(c, (v === 'eat' ? ['unwrapped', 'single'] : []).concat(l <= 0 ? ['empty'] : ['partial']));
+      this.show(c, (v === 'eat' ? ['unwrapped', 'single'] : []).concat(l <= 0 ? ['empty'] : [(this.o.stages && this.o.stages[l]) || 'partial']));
       return said + (l <= 0 ? ' ' + last : '');
     }
   };
@@ -1962,6 +1966,8 @@
       return null;
     }
     // after the engine has put a world thing in the player's hands
+    // what is left where a thing was (`pics: { take: 'removed' }`: a stripped bed)
+    takenPic(id) { const th = this.thing(id), p = th && !th.plot && th.o.pics && th.o.pics.take; return p ? th.picKeys(p) : null; }
     took(ctx, id) {
       const c = this.moment(ctx), S = c.S, th = this.thing(id); if (!th) return;
       if (S.w.left) delete S.w.left[id];

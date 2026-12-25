@@ -12,6 +12,7 @@ var K = require('./keepers-testkit.js');
 var t = K.tester();
 var ok = t.ok;
 
+var PICS = require('./img/index.json');   // the pictures there are
 var IDS = ['ambry', 'practice', 'numbers', 'aurelia', 'beacon', 'deadair', 'linden', 'vigil', 'likeness'];
 var ODD = /undefined|NaN|\[object|\bnull\b|  +|\b(a|an|the) (a|an|the|some)\b|\.\.(?!\.)|\s[.,;]/;
 var VERBS = ['examine', 'feel', 'smell', 'take'];
@@ -58,7 +59,7 @@ IDS.forEach(function (id) {
       if (th.o.forms != null) ok(String(th.o.forms).split(/\s+/).every(function (f) { return SHAPES.test(f); }), id + ': ' + iid + ' takes only shapes the game knows: ' + th.o.forms);
       if (th.o.portions != null) ok('portions' in th && +th.o.portions >= 1, id + ': ' + iid + ' has portions and is eaten or drunk');
       // its own pictures: for a verb it knows (or for looking under it), named as build.py's views are
-      Object.keys(th.o.pics || {}).forEach(function (v) { ok((!!E.verbs[v] || v === 'under') && /^[a-z]+(_[a-z]+)*( [a-z]+(_[a-z]+)*)*$/.test(th.o.pics[v]), id + ': ' + iid + '.pics.' + v + ' is a verb and its views: ' + th.o.pics[v]); });
+      Object.keys(th.o.pics || {}).forEach(function (v) { ok((!!E.verbs[v] || v === 'under') && String(th.o.pics[v]).split(' ').every(function (w) { return w.charAt(0) === '/' ? !!PICS['files'][id + '/things/' + w.slice(1)] : /^[a-z]+(_[a-z]+)*$/.test(w); }), id + ': ' + iid + '.pics.' + v + ' is a verb and its views: ' + th.o.pics[v]); });
     });
   })();
   if (id === 'practice') (function () {

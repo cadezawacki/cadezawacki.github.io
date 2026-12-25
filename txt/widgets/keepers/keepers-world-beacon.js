@@ -505,7 +505,7 @@
           keepers_cap: { is: 'hat', name: 'keeper’s cap', also: 'cap, peaked cap, uniform cap', of: 'wool', size: [25, 25, 10], kg: 0.15, in: 'drawers',
             desc: 'A keeper’s peaked cap with the Board’s badge on it, a little crushed, folded in tissue in a drawer for the day the Superintendent comes. He has come, and it is still in the drawer.',
             fine: 'the Board’s badge, a lighthouse in a wreath, the gilt rubbed off the top of it', tags: 'clothes' },
-          army_blanket: { name: 'army blanket', also: 'blanket, gray blanket', cls: 'Prop', of: 'wool', size: [50, 40, 20], kg: 2, owner: 'rook',
+          army_blanket: { name: 'army blanket', also: 'blanket, gray blanket', cls: 'Prop', of: 'wool', size: [50, 40, 20], kg: 2, owner: 'rook', pics: { take: 'removed' },
             desc: 'A brown army blanket on Miss Rook’s camp bed, tucked in with hospital corners so tight you could bounce a coin off it.',
             feel: 'coarse brown wool' },
           smock: { name: 'keeper’s smock', also: 'smock, oilskin smock', cls: 'Wearable', of: 'oilskin', size: [60, 10, 90], kg: 1.4,

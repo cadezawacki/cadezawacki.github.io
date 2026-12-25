@@ -411,9 +411,9 @@
     { do: 'set:cubby_open sfx:paper', say: 'You go through Winnie’s cubby properly this time, down past the hymnals and the show tunes, to the very bottom. There, in a folder gone soft as cloth, are two things that are older than anything else in the room: a sheet of manuscript music, and a typed script, brown at the edges.' }
   ];
   var HOUSE_PHONE = [
-    { if: 'clue:house_phone', say: 'Ruby picks up on the first ring. “Honey, I sent you the ticket already. Twelve-oh-nine, lobby house phone, lady in a fur hat. Get some sleep.”' },
-    { if: 'ch=0', say: '“Wexley switchboard, Ruby speaking. Oh — the radio people! Nothing for you, honey. Not a call to the booth since the network at eight minutes to twelve. Good luck with the show.”' },
-    { do: 'clue:house_phone give:switch_slip', say: '“Wexley switchboard, Ruby speaking. Oh, honey, what a night. Calls to the booth? I’ve got the tickets right here. Eleven fifty-two, outside line, Meridian Network, New York, for Mr. Ware. Twelve-oh-nine — that one came off the lobby house phone, the one by the elevators: a lady asked for Mr. Vail, nice voice, fur hat. And twelve-nineteen, the booth for the house doctor. You want the ticket? I’ll tube it up.” Thunk: a brass carrier drops into the basket beside the phone, with the 12:09 ticket inside. You take it.' }
+    { shot: 'things/w_corridor_little_shelf_off_hook', if: 'clue:house_phone', say: 'Ruby picks up on the first ring. “Honey, I sent you the ticket already. Twelve-oh-nine, lobby house phone, lady in a fur hat. Get some sleep.”' },
+    { shot: 'things/w_corridor_little_shelf_off_hook', if: 'ch=0', say: '“Wexley switchboard, Ruby speaking. Oh — the radio people! Nothing for you, honey. Not a call to the booth since the network at eight minutes to twelve. Good luck with the show.”' },
+    { shot: 'things/w_corridor_little_shelf_off_hook', do: 'clue:house_phone give:switch_slip', say: '“Wexley switchboard, Ruby speaking. Oh, honey, what a night. Calls to the booth? I’ve got the tickets right here. Eleven fifty-two, outside line, Meridian Network, New York, for Mr. Ware. Twelve-oh-nine — that one came off the lobby house phone, the one by the elevators: a lady asked for Mr. Vail, nice voice, fur hat. And twelve-nineteen, the booth for the house doctor. You want the ticket? I’ll tube it up.” Thunk: a brass carrier drops into the basket beside the phone, with the 12:09 ticket inside. You take it.' }
   ];
   S.features = {
     // script room

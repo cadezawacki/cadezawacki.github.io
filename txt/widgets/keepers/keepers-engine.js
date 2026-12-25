@@ -859,6 +859,7 @@
   function runRule(ctx, r) {
     var S = ctx.S;
     if (r.once) S.fired[r.once] = 1;
+    if (r.shot) ctx.pic = [].concat(r.shot);   // the painted picture of this moment ('things/<id>_<look>'), under its words
     if (r.say != null) say(ctx, r.say);
     if (r.see != null) seePartner(ctx, r.see);
     if (r.them != null && S.p[ctx.them].joined) marked(ctx, SCENE, function () { emit(ctx, ctx.them, r.them); });
@@ -1647,6 +1648,7 @@
           if (tk === false) { say(ctx, e1.fixedText || 'That stays where it is.'); ctx.ok = false; return; }
           if (tk && typeof tk !== 'boolean') { if (runRules(ctx, tk)) { if (S.items[o.id] !== me) return; } }
           if (S.items[o.id] !== me) S.items[o.id] = me;
+          if (W && W.takenPic && !ctx.pic) ctx.pic = W.takenPic(o.id);
           if (!tk || typeof tk === 'boolean') say(ctx, 'Taken: ' + e1.name + (W && W.takenWhere ? W.takenWhere(S, me, o.id) : '') + '.');
           seePartner(ctx, '{me} picks up ' + theName(e1) + '.');
           msgTo(ctx, me, 'fx', '', { sfx: 'pickup' });

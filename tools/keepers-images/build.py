@@ -12,7 +12,8 @@ it: _single_ticket), _inside, _back, _free or _upright (off its hook or out of i
 _open (or _open_<which>), _closed, _empty, _partial, _full, _lit (or _on), _unlit or _off, _spent, _folded, _unfolded,
 _collapsed, _extended, _capped, _stretched, _unwrapped, _uncoiled, _unwound, _unrolled, _uncovered, _untied, _tilted
 (scales with something on them), _spinning, _erased, _bare, _inked, _blank and _completed (a puzzle on it
-not begun, and done), _inside_<part> and <part>_back; the
+not begun, and done), _inside_<part> and <part>_back, _half (half eaten),
+_crumpled, _removed (what is left where it was taken from), _off_hook and _cup_empty; the
 game shows each when it fits. It is cropped to its shape, scaled to the size
 the game shows it at, and saved as WebP under txt/widgets/keepers/img/, and
 img/index.json is rewritten to list every picture there. The game uses a
@@ -40,7 +41,14 @@ NAME = re.compile(r'^([a-z]+/(?:[a-z]+/)?[a-z0-9_-]+)\.png — ', re.M)
 WHEN = re.compile(r'^([a-z]+/scenes/[a-z0-9_-]+)\.png — when: ([^—\n]+?) — ', re.M)
 INPUT = ('.png', '.jpg', '.jpeg', '.webp')
 # another view of a listed thing, or the thing in another state: <name>_<variant>
-VARIANT = re.compile(r'^(?:single(?:_[a-z]+)*|inside(?:_[a-z]+)*|[a-z]+_back|back|free|upright|open(?:_[a-z]+)?|closed|empty|partial|full|lit|on|unlit|off|spent|folded|unfolded|collapsed|extended|capped|stretched|unwrapped|uncoiled|unwound|unrolled|uncovered|untied|tilted|spinning|erased|bare|inked|blank|completed)$')
+VARIANT = re.compile(r'^(?:single(?:_[a-z]+)*|inside(?:_[a-z]+)*|[a-z]+_back|back|free|upright|open(?:_[a-z]+)?|closed|empty|partial|full|lit|on|unlit|off|spent|folded|unfolded|collapsed|extended|capped|stretched|unwrapped|uncoiled|unwound|unrolled|uncovered|untied|tilted|spinning|erased|bare|inked|blank|completed|half|crumpled|removed|off_hook|cup_empty)$')
+# files that came under another name than the game's
+RENAMED = {
+    'aurelia/things/w_a_director_paperweight_letters': 'aurelia/things/w_a_director_paperweight_single_letters',
+    'linden/things/w_concourse_chocolate_wrapped': 'linden/things/w_concourse_chocolate_full',
+    'linden/things/w_parlor_tea_things_jam_inside': 'linden/things/w_parlor_tea_things_inside_jam',
+    'numbers/things/w_cottage_pipe_cleaners_bundle': 'numbers/things/w_cottage_pipe_cleaners_single_bundle',
+}
 
 # the size each kind is kept at: about twice the largest the game shows it
 SIZE = {
@@ -93,6 +101,7 @@ def kind(key):
 def match(rel, keys, views=True):
     """rel: the file's path under the folder given, lower case, without its extension"""
     rel = rel.replace(os.sep, '/').lower()
+    rel = next((RENAMED[k] for k in RENAMED if rel == k or rel.endswith('/' + k)), rel)
     by_path = [k for k in keys if rel == k or rel.endswith('/' + k)]
     if by_path:
         return by_path[0], None
