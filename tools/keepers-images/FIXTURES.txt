@@ -1,5 +1,5 @@
 THE KEEPERS OF FORGOTTEN THINGS — WHAT THE ROOMS HOLD
-1787 images still to paint (practice 0, ambry 205, linden 254, aurelia 252, vigil 97, deadair 96, beacon 109, numbers 127, likeness 22, longquiet 146, meridian 135, nutshell 211, vanishing 133); 155 more listed below them are painted already
+1781 images still to paint (practice 0, ambry 205, linden 254, aurelia 252, vigil 97, deadair 96, beacon 109, numbers 127, likeness 22, longquiet 144, meridian 132, nutshell 210, vanishing 133); 155 more listed below them are painted already
 
 Style for all of them: a hand-painted storybook illustration, ink line and soft watercolor or gouache, muted period colors, gentle light from one side; grounded and a little melancholy, never cartoonish or glossy. No words or lettering unless its line asks for them, no border, no signature.
 Every story keeps its own era and palette (under its heading).
@@ -98,7 +98,7 @@ ambry/things/w_attic_skylight.png — skylight (place): A small skylight in the 
 ambry/things/w_book_row_bay_windows.png — bay windows (place): Bay windows all down the row, most of them dark, showing dusty displays of books nobody has rearranged in years.
 ambry/things/w_book_row_sale_cart.png — sale cart: A handcart by the barn doors piled with battered paperbacks, under a sign that says 10p OR A GOOD WORD.
 ambry/things/found_things.png — found things: Each thing has a label: “Pressed violet — found in a hymnbook, p. 211.” “Bus ticket, 1971 — a cookery book.” “Letter: ‘Dear Tom, I should have said yes.’ — a road atlas.” Ansel kept everything a book had been trusted with.
-ambry/things/blackboard.png — blackboard: FOUND IN BOOKS — ASK.
+ambry/things/blackboard.png — blackboard: A small blackboard with “FOUND IN BOOKS — ASK” chalked on it.
 ambry/things/w_bookbarn_book_towers.png — book towers: Towers of secondhand books stacked to the rafters, leaning on each other for support like old men at a bus stop.
 ambry/things/w_bookbarn_loft_ladder.png — loft ladder: A ladder up to the loft, its rungs worn pale in the middle.
 ambry/things/w_bookbarn_lock_of_hair.png — lock of hair: A lock of fair baby hair folded in wax paper, labeled in Ansel’s hand: “A book of nursery rhymes. Page 1. Somebody’s first haircut.”
@@ -178,7 +178,7 @@ ambry/things/w_lamp_shed_shed_window.png — shed window (place): A small sooty 
 ambry/things/w_lamp_shed_pole_peg.png — pole peg: A long wooden peg on the wall, shaped to take a lamplighter’s pole. Empty: the pole goes everywhere with Jonas.
 ambry/things/w_lamp_shed_stepladder.png — short ladder: A short wooden ladder hung on two hooks, its top rungs worn to a shine.
 ambry/things/tower_lamp.png — tower lamp: An oil lamp on a hook by the door. Jonas lights it from the street with his long pole.
-ambry/things/w_tower_base_match_stub.png — match stub: No match, no smoke. The lamp’s glass is clean.
+ambry/things/w_tower_base_match_stub.png — match stub: The burnt stub of a wooden match, lying on stone.
 ambry/things/w_tower_base_round_room.png — round room: A small round room of bare stone, with the stairs going up out of it like the inside of a shell.
 ambry/things/w_tower_stairs_boot_scuffs.png — boot scuffs: Scuffs on the edges of the steps where boots have turned. The prints in the dust tell it better.
 ambry/things/w_tower_stairs_rope_rail.png — rope rail: A thick rope run through iron rings on the inside wall, polished by hands in a long spiral.
@@ -240,7 +240,7 @@ ambry/things/telescope.png — telescope: A long brass telescope on a tripod. Fr
 ambry/things/balloons.png — balloons: Each balloon on a labeled string: “Birthday, age 6, let go on purpose.” “Fairground, let go by accident.” “Hospital gift shop — let go when the news was good.”
 ambry/things/w_balloon_loft_tripod.png — tripod: A wooden tripod with brass fittings, its legs lashed to the floor so the wind cannot take the telescope.
 ambry/things/w_balloon_loft_fish_balloon.png — fish balloon: A silver balloon shaped like a fish, gone soft and wrinkled, swimming slowly in the air on its string with a puzzled expression.
-ambry/things/w_balloon_loft_stilts.png — stilts: The loft stands on stilts of tarred timber.
+ambry/things/w_balloon_loft_stilts.png — stilts (place): A wooden loft standing on tall stilts of tarred timber.
 ambry/things/birches.png — birches: Five birches stand out from the rest: a knot like an eye; a trunk split by lightning; a faded blue ribbon; a young tree no thicker than your wrist; and one that leans close and whispers.
 ambry/things/crank.png — crank: The well’s iron crank, polished by hands.
 ambry/things/bucket.png — bucket: The well bucket, dangling on the far side of the winch.
@@ -312,7 +312,7 @@ linden/things/w_platform_baggage_cart.png — baggage cart: A long iron baggage 
 linden/things/w_platform_sleeping_porter.png — sleeping porter: A porter in a brass-buttoned coat, asleep on his own cart with his hands folded on his chest and his cap tipped down. There is nothing to carry, and he has decided to wait for it in comfort.
 linden/things/w_platform_broken_pane.png — broken pane: One pane of the roof is out, high above the platform. Through the hole the snow comes down in a slow, straight column, as if poured.
 linden/things/w_platform_platform_bench.png — platform bench: An iron-legged bench with VELDE WEST cast into its back, for passengers who came early. None did.
-linden/things/lockers.png — baggage lockers: A baggage lockers, of steel.
+linden/things/lockers.png — baggage lockers: A bank of dented steel baggage lockers with numbers on their doors, one of them with a combination lock.
 linden/things/dep_board.png — departures board: The board clicks through its destinations — all of them north, all of them tomorrow. On the arrivals side, one line has stopped flickering: TESSEL FIELD · NIGHT MAIL · LANDED 23:05.
 linden/things/w_concourse_station_clock.png — station clock: A great white clock face high on the wall, its hands stopped at twenty past eleven. Nobody has seen fit to start it. In Velde, perhaps, nobody is in a hurry to know what time it is.
 linden/things/w_concourse_ticket_window.png — ticket window (place): A booking office of carved oak with a brass grille, its wooden shutter pulled down and locked. A card behind the glass says CLOSED in three languages, two of which nobody in Velde West has used officially for twenty years.
@@ -320,7 +320,7 @@ linden/things/w_concourse_news_kiosk.png — newspaper kiosk: A green wooden kio
 linden/things/w_concourse_waiting_bench.png — long bench: A long oak bench polished by forty years of waiting. Initials are carved into the arm: two pairs, inside a heart that has been very carefully not finished.
 linden/things/w_concourse_posters.png — circus posters: Posters for a circus that wintered here last year: a lion, a girl on a horse, a man balancing a tram on his chin. The lion has been given a mustache by a later hand.
 linden/things/w_concourse_lost_property.png — lost property shelf: A shelf behind a little wooden rail marked LOST PROPERTY: one umbrella, one galosh, a birdcage with no bird.
-linden/things/street_signs.png — street signs: A street signs, of tin.
+linden/things/street_signs.png — street signs: Tin street signs on one iron post, pointing five different ways, with snow along their tops.
 linden/things/w_station_square_tall_lamp.png — tall lamp: One tall iron lamp in the middle of the square, with a crown of snow on its lantern. It lights a circle of trampled snow and leaves the rest of Velde to fend for itself.
 linden/things/w_station_square_horse_trough.png — horse trough: A long stone horse trough from the days of cabs, frozen solid. The ice in it is green and holds two leaves and a tram ticket like flies in amber.
 linden/things/w_station_square_pillar_box.png — pillar box: A squat iron pillar box with a cap of snow. The slot has frozen shut at one end, so letters must go in sideways.
@@ -336,7 +336,7 @@ linden/things/w_airfield_tarpaulin.png — tarpaulin: A stiff gray tarpaulin rop
 linden/things/w_airfield_ground_crew.png — two men: Two men in leather caps and enormous gloves, roping the tarpaulin down and arguing in a friendly way about knots.
 linden/things/w_airfield_windsock.png — windsock: A striped windsock on a tall pole, stiff with frost, pointing south toward the city as if it, too, had orders.
 linden/things/w_airfield_fuel_drums.png — fuel drums: Four steel fuel drums stood in a row on a pallet, with frost on their lids and a hand pump lying across them.
-linden/things/word_lock.png — word-lock: A word-lock, of brass.
+linden/things/word_lock.png — word-lock: A heavy brass lock on a chain, with a row of letter rings where the keyhole would be.
 linden/things/duty_man.png — sleeping duty man: He breathes slowly under his cap. On his knee, a newspaper folded to the crossword, every square filled in with the same letter.
 linden/things/w_field_hut_stove.png — stove: A black iron stove, red at the seams, with a kettle on top that gave up boiling some time ago. It is the warmest thing for a mile in any direction.
 linden/things/w_field_hut_telephone.png — telephone: A black wall telephone with a crank on the side. Its wire runs up the wall and out through a hole stuffed with newspaper, and after that, by all appearances, nowhere.
@@ -344,7 +344,7 @@ linden/things/w_field_hut_chair.png — duty chair: A wooden office chair on squ
 linden/things/w_field_hut_hut_window.png — hut window (place): A small square window, steamed at the corners.
 linden/things/w_field_hut_newspaper.png — newspaper: Yesterday’s newspaper, folded to the crossword, on the duty man’s knee. The crossword has been filled in, after a fashion: every square, across and down, with the same letter, over and over, as though he got tired of the clues and decided to have his own way.
 linden/things/w_field_hut_wall_calendar.png — wall calendar: A calendar from a tractor works, open at January 1966: a red tractor in a field of improbable wheat. The days have been crossed off up to yesterday.
-linden/things/punch.png — ticket punch: A ticket punch, of steel.
+linden/things/punch.png — ticket punch: A conductor’s steel ticket punch with long handles.
 linden/things/w_field_stop_tin_shelter.png — tin shelter: A shelter of corrugated tin on iron legs, open on the side facing the rails. A bench runs along the back of it, and the snow has drifted in to sit on it.
 linden/things/w_field_stop_route_board.png — route board: A board on the tram’s nose, lettered in white on blue, with a big 4 at one end.
 linden/things/w_field_stop_night_sign.png — enamel sign: A blue enamel sign screwed to the shelter post, chipped at every corner. Beside it, on its chain, the ticket punch.
@@ -413,7 +413,7 @@ linden/things/w_studio_bridge_views.png — bridge views: A stack of postcard-si
 linden/things/w_studio_paper_flowers.png — paper flowers (place): A vase of paper roses and lilies for brides to hold, a little faded at the edges where a great many nervous hands have held them.
 linden/things/w_studio_studio_ladder.png — ladder: A wooden ladder going straight up through a square hatch in the ceiling. A card nailed to it says KNOCK — and under it, in another hand, AND WAIT.
 linden/things/w_studio_photofloods.png — photoflood lamps: Two photoflood lamps in big round reflectors on stands, aimed at the posing chair like the eyes of a patient animal.
-linden/things/cables.png — tangle of cables: A tangle of cables, of rubber.
+linden/things/cables.png — tangle of cables: A hopeless tangle of black rubber cables, with a plug or two hanging out of it.
 linden/things/light_table.png — light table: A sheet of milky glass with a lamp under it — dark. The cable from it disappears into Sasha’s tangle.
 linden/things/w_darkroom_safelight.png — safelight: A red bulb in a tin hood over the trays, the only light Sasha trusts up here.
 linden/things/w_darkroom_chemical_trays.png — chemical trays: Three shallow enamel trays in a row — developer, stop, fixer — each with a pair of bamboo tongs laid across it.
@@ -474,7 +474,7 @@ linden/things/w_salon_heavy_curtains.png — heavy curtains: Heavy curtains of g
 linden/things/w_salon_chandelier.png — chandelier: A great chandelier in a canvas bag hanging from the ceiling like a sleeping bat, with a few crystals showing through a tear in the canvas, catching what light there is.
 linden/things/w_salon_scorch_mark.png — scorch mark: An old brown scorch on the parquet by the far wall, the shape of a fallen candle, sanded and waxed over many times and never quite gone. A party, long ago, that nearly went wrong.
 linden/things/w_salon_gilt_mirror.png — gilt mirror: A tall gilt pier glass between two of the windows, so old and cold that it shows the room as if through water: the shrouded chairs, the lamps, and you.
-linden/things/carts.png — laundry carts: A laundry carts, of wicker.
+linden/things/carts.png — laundry carts: Big wicker laundry carts on wheels, heaped with sheets and standing in each other’s way.
 linden/things/fuse_box.png — main switch: The hotel’s main switch, a big knife switch in an iron box — pulled down to OFF by hand. Not a fuse; not the city. Somebody stood here and pulled it.
 linden/things/shaft_bottom.png — dumbwaiter shaft: The bottom of the dumbwaiter shaft, its box resting here now. The rope is polished bright where it runs over the pulley.
 linden/things/w_laundry_boilers.png — copper boilers: Two great copper boilers on brick stoves, their lids tilted, breathing out a warm fog that hangs under the low ceiling and beads on everything.
@@ -548,14 +548,14 @@ linden/things/spyglass.png — brass telescope: You swing the old telescope west
 linden/things/w_boathouse_boats.png — upturned boats: Rowing boats upturned on trestles, their bottoms tarred black and their names painted on the bows in letters you have to crouch to read.
 linden/things/w_boathouse_oars.png — oars: A rack of oars against the wall, their blades split and their leathers stiff as boot soles.
 linden/things/w_boathouse_nets.png — nets: Fishing nets hung from the rafters, stiff with frost, so that they hold their shapes like gray lace.
-linden/things/w_boathouse_gap_in_planks.png — gap in the planks: A gap where two planks have rotted out of the river wall, just at eye height, so that the river and the far bank show through it like a picture in a frame.
+linden/things/w_boathouse_gap_in_planks.png — gap in the planks (place): A gap where two planks have rotted out of a boathouse wall, with the frozen river and its far bank showing through.
 linden/things/w_boathouse_rafters.png — rafters (place): The rafters sag in the middle like the roof outside, and something lives up there: there are pellets on the floor under the crossbeam, and a gray feather.
 linden/things/mail_plane.png — mail plane: A small silver mail plane with a tarpaulin over its nose, ticking as it cools. It flies out again on exchange morning, at eight.
 linden/things/tail.png — man in a gray coat: A man in a good gray coat and a gray hat, reading a shop window with great interest. He was at the tram stop, too, and in the market before that.
 linden/things/black_king.png — black king: A black wooden king with a chipped cross. It stands on a square that is not quite flush with the others.
-linden/things/chalk_ring.png — ring of chalk letters: A ring of chalk letters.
+linden/things/chalk_ring.png — ring of chalk letters (place): Capital letters chalked in a ring on an old painted door.
 linden/things/laundry_coat.png — gray laundry coat: A gray cotton laundry coat on a hook by the door, AURORA stitched small inside the collar. Too thin for this weather.
-linden/things/laundry_chalk.png — chalk mark: A chalk mark.
+linden/things/laundry_chalk.png — chalk mark (place): A few quick signs in chalk on a whitewashed wall, beside a yard door.
 linden/things/door9.png — door of room nine: A plain door with a brass 9. A line of lamplight under it. The bolt has been shot from inside.
 linden/things/bolt.png — bolt: The bolt is still shot home in its keeper — but the keeper has been torn out of the splintered frame, where Konrad’s men put their shoulders to it. Nobody slid this bolt from outside. Whoever left room nine didn’t leave by the door.
 linden/things/wallpaper.png — wallpaper: Faded roses on the wallpaper, and behind the washstand one square of roses a shade brighter than the rest. Its edges are still damp with paste.
@@ -1083,7 +1083,7 @@ beacon/things/w_cave_shore_crab.png — shore crab (animal): A green shore crab 
 beacon/things/w_cave_boot_marks.png — boot marks: Pale scrapes in the green skin on the rock at the shelf’s edge, where a pair of boots braced and slipped and braced again for a long time.
 beacon/things/range.png — range: A black range, roaring, with a kettle on it that never quite comes off the boil.
 beacon/things/table.png — table: A scrubbed deal table and a dresser of thick white cups with the Board’s blue line round the rim.
-beacon/things/slate.png — slate: A slate, of slate.
+beacon/things/slate.png — slate: A writing slate in a wooden frame, with a stub of slate pencil on a string.
 beacon/things/cat.png — Soot (animal): A black cat the size of a small dog, with one white whisker and the manners of a superintendent. He has the chair nearest the oven, and he’s keeping it.
 beacon/things/oilskin.png — long oilskin: On the airer by the range, steaming: a long oilskin coat, Board issue, black, down to the ankles of a tall man — the Superintendent’s. Nobody else on the rock owns a long coat; keepers wear short smocks, Jory a jacket.
 beacon/things/w_kitchen_windsor_chair.png — Windsor chair: The chair nearest the oven: an old Windsor with arms, the seat worn into a hollow and lined with black hairs. It is Soot’s chair. Amos only borrows it.
@@ -1311,7 +1311,7 @@ likeness/things/railing.png — railing: You lean on the cold rail and look down
 likeness/things/w_gallery_pigeon.png — pigeon (animal): A gray pigeon asleep in the ironwork with its head under its wing.
 likeness/things/w_gallery_gutter.png — iron gutter (place): An iron gutter running the length of the gallery, half full of old leaves and pigeon feathers.
 likeness/things/w_gallery_panes.png — panes: Panes of glass an arm’s length from your face, beaded with the night’s cold.
-likeness/things/valves.png — valves: You set your good hands to the valves.
+likeness/things/valves.png — valves: A run of fat steam pipes with a row of brass valve wheels on it.
 likeness/things/w_boiler_gauges.png — gauges: A row of brass pressure gauges, every needle trembling a little past where it ought to be.
 likeness/things/crates.png — crates: Crates stenciled with the names of exhibits: DIVING BELL — SPARE GAUGES. WEATHER ORGAN — SILVER PIPES. The iron door is locked from outside, the way strongroom doors are.
 likeness/things/pedestal.png — pedestal: You lift the glass bell off. The lens lies on a brass pressure plate wired to a bell in Tolley’s lodge: lift it off, and the plate will rise and ring the alarm. Unless, the moment the lens leaves it, it feels exactly the same weight.
@@ -1411,7 +1411,7 @@ longquiet/things/w_galley_sink.png — deep sink: A deep steel sink, made for th
 longquiet/things/w_galley_plate_rack.png — plate rack: A wooden rack over the sink, with sixty slots in it. Fifty-seven are empty. When it came down to one caretaker, somebody put the plates away in the hold and left out three of everything: one to use, one to break, and one for company.
 longquiet/things/w_galley_stove_note.png — stove note: A pencil note, stuck to the stove pipe with a dab of flour and water, and brown at the edges. Several people have had something to add.
 longquiet/things/w_galley_stovepipe.png — stove pipe: A black iron pipe that goes up from the stove and out through the ceiling, by way of eleven elbows and the back of everybody’s cupboards. This is why the whole ship smells faintly of supper.
-longquiet/things/w_galley_odd_drawer.png — odds-and-ends drawer: Every kitchen has this drawer.
+longquiet/things/w_galley_odd_drawer.png — odds-and-ends drawer: A kitchen drawer pulled open, full of string, corks, candle ends and keys that fit nothing.
 longquiet/things/w_galley_amber_light.png — amber light: It comes out of a little horn on the recorder, and it’s the color of weak tea. The dust drifts through his elbow and out at the other side.
 longquiet/things/w_cabin_class_photo.png — class photograph: Thirty children making faces. CLASS TWO, 2280.
 longquiet/things/bunk.png — bunk: A narrow bunk with a patched quilt, and a dent in the middle of it, ten years deep, the shape of a large man lying on his side. (Use bunk, to lie down.
@@ -1430,7 +1430,6 @@ longquiet/things/w_lock_pointer.png — brass pointer: A brass pointer on a litt
 longquiet/things/w_lock_labels.png — wooden labels: Forty wooden plant labels, one to a tray, all facing the same way so that you could read them from the door.
 longquiet/things/w_lock_door_card.png — lock rules: Rules, painted on the wall in white, a long time ago, by somebody who meant them.
 longquiet/things/w_lock_rail.png — ceiling rail: The brass rail goes through a slot over the inner door, and the slot has slammed shut on it. Juniper’s lamp keeps going up to it and coming back.
-longquiet/things/body.png — Osric: Osric, of wool.
 longquiet/things/siren.png — siren: A red siren on a post, with an enamel plate: ROOF OPENS 40 SECONDS AFTER SIREN. WALK OUT. DO NOT RUN. DO NOT STOP FOR TOMATOES. The dial on the side has stopped at 40. It rang for the whole forty. It’s a very long time.
 longquiet/things/hive.png — beehive: A white wooden beehive, and it’s humming. It’s warm. Every crack has been stopped with fresh wax, and the little door is sealed with a whole candle end. They have a night’s air in there, and each other. Nobody does that for an ordinary night.
 longquiet/things/mirrors.png — sun mirrors: You turn Imogen’s key, and the little steel lid comes off the cup. The mast’s crystal has kept the last thing that was said into it.
@@ -1442,7 +1441,7 @@ longquiet/things/w_garden_fallen_leaf.png — glass leaf: One apple leaf has com
 longquiet/things/w_garden_wheelbarrow.png — wheelbarrow: A wooden wheelbarrow with a cushion in it. It’s been up and down a ladder more often than any other wheelbarrow in history.
 longquiet/things/w_garden_names_cut.png — cut names: Four generations of names, cut in the bark. People expect them to have gone up as the tree grew. They haven’t.
 longquiet/things/pictures.png — children’s drawings: A hundred and twenty years of the captain in crayon. A smiling captain, a cross captain, a captain with eleven fingers. A captain with a cat, which was wishful thinking. In nearly all of them she has a gold sun on each sleeve.
-longquiet/things/glock.png — glockenspiel: A glockenspiel, of steel.
+longquiet/things/glock.png — glockenspiel: A child’s glockenspiel, steel bars on a small wooden frame, with a number chalked on each bar and two little beaters.
 longquiet/things/rhyme.png — painted stars: A constellation is painted on the blackboard wall: nine gold stars joined by lines, in the shape of an old oil lamp, and a tenth, very small, in the middle. The children invented it, because nobody’s stars look like this from here. It’s called the Wick.
 longquiet/things/dustsquare.png — empty shelf: A shelf with a clean square in the dust, just the size of the brass balance in the wake room. It’s two ladders and a hundred and ninety steps, with his knees.
 longquiet/things/w_school_small_desks.png — small desks: Thirty small desks, screwed down in rows. The lids are carved all over by people who should have been listening.
@@ -1461,7 +1460,7 @@ longquiet/things/tools.png — wall of tools: Every tool hangs in its own painte
 longquiet/things/forge.png — small forge: A forge the size of a kitchen stove, with a neat bed of cold coals.
 longquiet/things/w_workshop_bench.png — engineer’s bench: A bench made of planks as thick as your wrist, with a vise at one end. The top is all burns and saw cuts, except for one round clean place, the size of a soup bowl.
 longquiet/things/w_workshop_rail.png — ceiling rail: The brass rail goes round the workshop with a stop over the bench, so that there’s always a light where your hands are. There are fingerprints on it. She’s been adjusting it, as if a voice could be put straight with a wrench.
-longquiet/things/cut.png — cut thread: It’s the newest thread, the one for last night and today, and somebody has been at it with scissors. The bead for twelve minutes past three is there. The next one is for seven minutes to four. In between are two clean ends and forty-one minutes of nothing.
+longquiet/things/cut.png — cut thread: A hanging thread of small amber glass beads, cut through with scissors: two loose ends, and a gap a hand wide between them.
 longquiet/things/plate.png — brass plate: A brass plate, screwed to the glass case. THREAD MAY BE CUT ONLY BY HAND, ONLY FROM THIS STOOL, AND ONLY WHILE JUNIPER HOLDS IT STILL. They hang so lightly that breathing moves them.
 longquiet/things/stool.png — low stool: A low wooden stool, drawn up in front of the case at exactly the right height for somebody a good deal shorter than Osric. On the floor in front of it, in ninety years of dust, are two clean ovals, side by side, where a pair of bare feet rested.
 longquiet/things/chimes.png — silver chimes: Eight silver chimes, from a big low one to a little high one, on a rail by the door. A card says: EVERY DAY IS FILED UNDER A TUNE. RING THE TUNE AND THE CASE OPENS. Under the glass case is a paper label, in Osric’s hand. Filed under: OSRIC AT EIGHT.
@@ -1491,11 +1490,10 @@ longquiet/things/twocups.png — two cups: Two china cups on two saucers. Hers i
 longquiet/things/w_captain_narrow_bed.png — narrow bed: A narrow bed with a blue bedspread, made as tight as a drum. The pillow has no dent in it, and there’s one in the arm of the desk chair.
 longquiet/things/w_captain_little_window.png — little window (place): A window about as big as a tea tray. There’s just a great deal of what there is.
 longquiet/things/w_captain_purple_rug.png — purple rug: A knitted rug in several purples. The children of 2260 made it for her. They ran out of room, and so it says CAPTIN. She has never let anybody unpick it.
-longquiet/things/w_captain_screw_holes.png — screw holes: A row of small round marks goes along the ceiling, over the door and round the walls, one to every hand’s breadth. They’ve been stopped with wax, and painted. There was a brass rail in here, once. She took it down herself.
-longquiet/things/five.png — cradle Five: Cradle Five, of frosted.
-longquiet/things/six.png — cradle Six: Cradle Six, of frosted.
-longquiet/things/seven.png — cradle Seven: Cradle Seven, of frosted.
-longquiet/things/eight.png — cradle Eight: Cradle Eight, of frosted.
+longquiet/things/five.png — cradle Five: A long cradle on wheels with a glass lid white with frost, a green lamp at its foot and a strip of gummed paper across the lid; through the frost, dimly, a small square face, scowling in its sleep.
+longquiet/things/six.png — cradle Six: A long cradle on wheels with a glass lid white with frost, a green lamp at its foot and a strip of gummed paper across the lid; through the frost, dimly, a woman lying exactly in the middle with her arms straight, like a pencil in a box.
+longquiet/things/seven.png — cradle Seven: A long cradle on wheels with a glass lid white with frost, a green lamp at its foot and a strip of gummed paper across the lid; through the frost, dimly, a man smiling in his sleep.
+longquiet/things/eight.png — cradle Eight: A long cradle on wheels with a glass lid white with frost, a green lamp at its foot and a strip of gummed paper across the lid; through the frost, dimly, a sleeping woman with earth under her fingernails.
 longquiet/things/gtable.png — long table: A table for sixty, scrubbed white. The far end is gray with dust. At the near end there’s a place worn smooth by ten years of Osric’s elbows, and by all the other elbows before his.
 longquiet/things/watchplace.png — your place: The head of the table, and an empty chair, with a cup in front of it that nobody has touched. They’re all being very careful not to look at it.
 longquiet/things/panel.png — vent panel: The vent panel ought to tell you who opened the roof, and how, and when. It’s full of snow. The cold cracked it. Now and then there’s a picture under the snow, for less than a second, round, with spikes.
@@ -1523,11 +1521,11 @@ meridian/things/w_lobby_birdcage.png — luggage cart: A brass cart like a birdc
 meridian/things/w_lobby_abelscap.png — Abel’s cap: A burgundy cap with a patent peak. It sits a little to the left, like a picture that everybody has got used to.
 meridian/things/w_lobby_lostteeth.png — lost teeth: A set of teeth, upper, in a clean handkerchief. FOUND IN THE SECOND TENOR’S HAT, 1908.
 meridian/things/w_lobby_tubewhistle.png — speaking-tube whistle: A brass whistle that stops up the end of the speaking tube.
-meridian/things/logbook.png — tonight’s log: Tonight’s log, of paper.
+meridian/things/logbook.png — tonight’s log: A big ruled logbook, open in the middle.
 meridian/things/lever.png — brass lever: One lever, three notches. The brass is worn down on the side toward the folding seat, by one hand.
 meridian/things/keyhook.png — key hook: An empty hook, for a ring of keys. The ring is on Abel’s belt.
 meridian/things/bench.png — velvet bench: A buttoned velvet bench, for ladies and people who have dined.
-meridian/things/w_elevator_mirrors.png — elevator mirrors: A mirror on each side.
+meridian/things/w_elevator_mirrors.png — elevator mirrors: A tall mirror in a brass frame, on the burgundy wall of an elevator.
 meridian/things/w_elevator_carlamp.png — little ceiling lamp: A lamp in a pink glass shade, chosen in 1889 because it is kind to people over forty.
 meridian/things/w_elevator_stringpencil.png — pencil on a string: A stub of pencil on a string. The string is much newer than the shelf, and much older than the pencil.
 meridian/things/w_elevator_tissue.png — tissue paper: White tissue paper, folded in at the ends by somebody who saves tissue paper.
@@ -1594,7 +1592,7 @@ meridian/things/medicine.png — white cabinet: A white enamel cabinet with a re
 meridian/things/skeleton.png — skeleton in a homburg: He is called the Colonel. He has been in the hotel longer than most of the guests, and complains less.
 meridian/things/w_surgery_couch.png — leather couch: A leather couch with a paper sheet on it. It has heard about a great many hips.
 meridian/things/w_surgery_window.png — surgery window (place): A window with a view of the laundry chimney, which patients find that they can talk to.
-meridian/things/w_surgery_eyechart.png — eye chart: An eye chart.
+meridian/things/w_surgery_eyechart.png — eye chart: An eye chart on a roller, its letters getting smaller row by row.
 meridian/things/w_surgery_doctorscales.png — weighing machine: A weighing machine with a sliding brass weight. Somebody has set it to be eleven pounds kind.
 meridian/things/w_surgery_cobweb.png — spider (animal): A small spider has a web between the Colonel’s ribs. It is the only patient who has done well this winter.
 meridian/things/canestand.png — cane in its stand: The ebony cane with the silver collar, the one she leans on across every floor in the building. It is in its stand by the door, and she is not. The rubber tip has hardly a scratch on it. Whoever bought this bought it for show.
@@ -1609,70 +1607,66 @@ meridian/things/w_room12_carpetlilac.png — bedside rug: A round lilac rug. Eve
 meridian/things/w_room12_silverframe.png — photograph of an old lady: An old lady in furs, looking at the camera as if it had asked her for money. Across the corner, in violet ink: To Lisle. A. Penhallow. She has not even put “Miss.”
 meridian/things/w_room12_novelshelf.png — row of novels: Forty novels in the order in which they were read aloud. In each of them a lilac ribbon marks the page where the companion turns out to have been somebody all along.
 meridian/things/w_room12_window.png — lilac-curtained window (place): Lilac curtains, drawn. They were drawn in daylight, too: there is a line on the carpet where the sun has never been.
-meridian/things/clockcase.png — clock case: A clock case, of oak.
-meridian/things/cabinet.png — log cabinet: A log cabinet, of oak.
+meridian/things/clockcase.png — clock case: A tall oak case with a little glass door, and the brass works of a tower clock behind the glass.
+meridian/things/cabinet.png — log cabinet: An oak cabinet with row on row of old logbooks in it, one for every year.
 meridian/things/toolboard.png — tool board: Every tool hangs on the board inside its own outline, in white paint, so that Abel can see at a glance what is missing. One thing is missing.
-meridian/things/lamp.png — workbench lamp: A workbench lamp, of brass.
+meridian/things/lamp.png — workbench lamp: A strong brass workbench lamp.
 meridian/things/dialback.png — back of the dial: Ground glass, twenty feet across, with two dozen bulbs in front of it and all the numbers the wrong way round. Anything that stood between this light and that glass would be the size of a house, from Corliss.
-meridian/things/wheel.png — great wheel: It goes round once in an hour.
-meridian/things/crate.png — gap behind the clock case: Between the clock case and the wall there is a space the width of one night clerk, with a packing case in it.
+meridian/things/wheel.png — great wheel: The great wheel of a tower clock: brass, as tall as a man, with spokes and fine teeth.
+meridian/things/crate.png — gap behind the clock case (place): A packing case in the narrow dark gap between a tall clock case and the wall.
 meridian/things/w_works_stairhead.png — tower stair (place): A narrow stair, turning down to the third floor.
 meridian/things/w_works_coathook.png — coat hook: A brass hook, screwed into the brick at the height of a tall man’s shoulder. There is a burgundy thread on it.
 meridian/things/w_works_beam.png — roof beam: An oak beam, over the clock case, as thick as a person. It came out of a ship, and when the wind is up it forgets that it has stopped being one.
 meridian/things/w_works_weights.png — iron weights: Three iron weights on chains, going down through a hole in the floor to where the hotel is. Tonight they are nearly at the bottom.
 meridian/things/w_works_nest.png — swifts’ nest: A swifts’ nest, glued up under the beam. They will be in Africa. In May they come back to within a day of it, and nobody winds them.
-meridian/things/rail.png — gallery rail: A gallery rail, of iron.
-meridian/things/w_gallery_grating.png — iron grating: You can see down through it.
+meridian/things/rail.png — gallery rail (place): An iron gallery rail with snow along the top, and the night behind it.
+meridian/things/w_gallery_grating.png — iron grating (place): An iron grating underfoot, with snow in its corners and a long way down showing through it.
 meridian/things/w_gallery_owl.png — small owl (animal): A small brown owl is sitting under the four with its eyes shut, where it is warm from the bulbs. It opens one of them. It has the look of somebody who has a room here.
 meridian/things/w_gallery_lanternhook.png — lantern hook: An iron hook in the wall beside the door, for hanging up a lantern while you blow on your fingers.
 meridian/things/w_gallery_notches.png — row of notches: On the frame of the dial, at elbow height, somebody has filed a row of small neat notches, one for every New Year: twenty of them, and a space, and nineteen.
-meridian/things/harborline.png — Harbor 4117: The number Mr. Thorne asks for at five past nine. He has not told anybody what is in Rider B. His lawyer might.
-meridian/things/sheriff.png — sheriff’s number: It is written inside the cover of the message pad: SHERIFF, CORLISS 9. FIRE, CORLISS 9 ALSO.
 meridian/things/photo1910.png — photograph marked 1910: That year the photographer had had some of the champagne, and turned round, and took the guests instead of the clock. MIDNIGHT, JANUARY 1, 1910. There are sixty of them out in the snow in their evening clothes, shouting.
 meridian/things/register.png — hotel register: A register the size of a paving stone, for signing arrivals into. There is one entry for tonight.
 meridian/things/noon.png — Noon (animal): Noon, the hotel cat, black, with one white paw. She is asleep on the hotel register, across today’s date.
 meridian/things/contract.png — contract: Fourteen pages, for four walls and a clock. It is typed: “…the said Hotel MERIDIAN, with its tower, its fittings and its goodwill, upon the signature of the Vendor, to be given at the stroke of midnight, by the Meridian’s own clock, and not before.”
 meridian/things/bagwrench.png — wrench in the knitting bag: Two feet of black steel, under four balls of wool. She has turned the heel of a sock round the jaws of it, so that it shall not clink.
 meridian/things/wagesbook.png — wages book: It was under the caddy. In Bastien’s handwriting, which has flourishes on it even here: “OCTOBER. The bank has stopped. Eleven staff, paid in full. (Fish knives, tureen. ) NOVEMBER. Eleven staff, paid in full. (Forks. ) DECEMBER. (Swan. The trays I will not.
-meridian/things/casenail.png — nail in the clock case: There is an empty nail inside the clock case, next to the dance card. Whatever is shut up in there at midnight stays. The small steel key would hang on it nicely, and still be there when it was seven o’clock again.
 meridian/things/book1899.png — 1899 logbook: June 25, 1899, in Abel’s handwriting, when the ink was young: “5:10. Mr. Julius, 3 to 1, with a laundry basket, covered. 5:40. Same, 1 to 3. No basket. Miss Leonie not down today. Did not ask.”
 meridian/things/cloth.png — tea cloth over the lamp: There is a thread of white light all round the hem of it. It is now.
 meridian/things/clothwait.png — covered lamp: You lift one corner of the cloth, and a white line jumps across the floor, and you put the corner down again. Not yet. At twenty past nine she will come up here, and put out the bulbs, and go out on the gallery. Then.
 
 == A Murder in Miniature — a tall, thrifty house over an old mill town, November 1947; larkspur blue, brown wood, oil lamps, and the gold light of very small windows
-nutshell/things/envelope.png — envelope: An envelope, of paper.
+nutshell/things/envelope.png — envelope: A big cream envelope with a dark red seal.
 nutshell/things/model.png — model: You bend down until your eyes are level with the first floor. It’s this house. It’s this house to the coats in the hall. There’s a fire laid in the study and a pie in the kitchen; the spoons have been counted; somebody has hemmed the curtains halfway.
-nutshell/things/figurebox.png — box of figures: A box of figures, of wood.
+nutshell/things/figurebox.png — box of figures: A flat wooden box lined with gray felt, open: a whole household of tiny dolls lying on their backs, each in a hollow of its own, and one hollow empty.
 nutshell/things/study.png — Study No. 1: You lift the cloth. 1. A pantry, the size of a hatbox, with a broken jam jar on its floor.
 nutshell/things/jars.png — shelves of jars: A hundred and some jars, each with its label: DOORKNOBS, BRASS. DOORKNOBS, CHINA. LEAVES, OAK, FALLEN. LEAVES, OAK, STILL THINKING ABOUT IT. TEASPOONS. EGGS (BLOWN). BLOOD (NAIL VARNISH).
 nutshell/things/window.png — workshop window (place): One sash window, shut. The catch is stiff with old paint, and the paint has been cracked, lately, by somebody who wanted it open in a hurry. Cornelia never opened it. A draft is the end of a glue joint.
-nutshell/things/m_hall.png — little hall: A hall, with coats in it.
-nutshell/things/m_landing.png — little landing (place): A landing, and stairs: thirteen. The rail is broken.
-nutshell/things/m_passage.png — little passage: A passage painted with larkspurs, every single one. There are two doors in it.
-nutshell/things/m_blue.png — little Blue Room: A blue bedroom with a bed, a lamp, and a looking-glass the size of your thumbnail.
-nutshell/things/m_ros.png — little shut room: One of the rooms has its front fixed shut. There’s a line of light around the edge of it.
-nutshell/things/m_dining.png — little dining room: A long table with one place laid, and two wax candles that have fallen over.
-nutshell/things/m_garden.png — little garden room: A glass room with a wicker chair in it. She has done the ferns dead.
-nutshell/things/m_study.png — little study: The little study. Harlan, to the waist, the size of a stamp. The ledgers have titles. The sofa looks as uncomfortable as a thing three inches long can look.
-nutshell/things/m_kitchen.png — little kitchen: The little kitchen. The pie has steam cut in it.
-nutshell/things/m_cellar.png — little cellar: The little cellar. Real coal, crushed. A cot, with a blanket turned down, and a book.
-nutshell/things/m_shop.png — little workshop: A workshop the size of a shoebox: a bench, a stove, some steps; and on the floor, on her side, a little woman with white hair. Somebody has laid her down carefully. Somebody has straightened her skirt.
+nutshell/things/m_hall.png — little hall: One room of a model house, open at the front and as big as a shoebox: a hall with black and white tile, coats on pegs, and a tall clock as long as a finger.
+nutshell/things/m_landing.png — little landing: One room of a model house, open at the front and as big as a shoebox: a landing with thirteen stairs going down from it and a gap broken in its rail.
+nutshell/things/m_passage.png — little passage: One room of a model house, open at the front and as big as a shoebox: a passage painted with larkspurs, every single one, and two doors in it.
+nutshell/things/m_blue.png — little Blue Room: One room of a model house, open at the front and as big as a shoebox: a blue bedroom with a bed, a lamp, and a looking-glass no bigger than a thumbnail.
+nutshell/things/m_ros.png — little shut room: One room of a model house with its front fixed shut: two gray shutters, and a line of light round the edge of them.
+nutshell/things/m_dining.png — little dining room: One room of a model house, open at the front and as big as a shoebox: a red dining room, a long table with one place laid, and two wax candles that have bent over.
+nutshell/things/m_garden.png — little garden room: One room of a model house, open at the front and as big as a shoebox: a glass garden room with a wicker chair in it, and dead ferns.
+nutshell/things/m_study.png — little study: One room of a model house, open at the front and as big as a shoebox: a green study, ledgers up to the ceiling, a hard sofa three inches long, and a portrait of a banker the size of a stamp.
+nutshell/things/m_kitchen.png — little kitchen: One room of a model house, open at the front and as big as a shoebox: a yellow kitchen, a black range, spoons in rows on the table, and a pie with steam cut in it.
+nutshell/things/m_cellar.png — little cellar: One room of a model house, open at the front and as big as a shoebox: a cellar with real coal in it, crushed, and a cot with a blanket turned down and a book.
+nutshell/things/m_shop.png — little workshop: One room of a model house, open at the front and as big as a shoebox: a workshop with a bench, a stove and some steps, and on the floor, on her side, a little doll of a white-haired woman, laid down carefully.
 nutshell/things/w_workshop_bench.png — workbench: It runs the whole of the west wall, as scarred as a school desk and a good deal tidier.
 nutshell/things/w_workshop_cord.png — brown cord: A brown cloth-covered cord. It comes up through a hole by the hatch, runs along the baseboard, neatly stapled, and goes in under the table. It’s the only electricity above the ground floor, and it all goes to people two inches high.
 nutshell/things/w_workshop_hummer.png — black box: A black iron box, screwed up under the table, with a hum in it. House current goes in at one end, and at the other end it comes out small enough for a lamp the size of a grain of wheat.
 nutshell/things/w_workshop_bits.png — furniture in the little rooms: Put your eye level with any of it and it stops being small. The drawers open. The lids lift. There’s a hem on the curtains with the stitches to scale, which means that she must have made the needle first.
-nutshell/things/w_workshop_little_cupboard.png — little cupboard: Part of Study No.
+nutshell/things/w_workshop_little_cupboard.png — little cupboard: A cupboard out of a model pantry, two inches high, with its doors shut.
 nutshell/things/w_workshop_ladder_stair.png — ladder-stair: Half a stair and half a ladder. It comes up through a hatch in the floor, and it makes everybody arrive head first, looking surprised.
-nutshell/things/eastwall.png — east wall: Forty feet of larkspurs, and not a picture, not a hook, not a door.
+nutshell/things/eastwall.png — east wall (place): A long passage wall papered in larkspurs, with nothing on it: no picture, no hook, no door.
 nutshell/things/chest.png — linen chest: Sheets, ironed into squares, with a sprig of something dead in every fold. They’re sorted by bed. There’s a pile labeled R.’ S ROOM, right at the bottom, and nobody has ever been told why it goes on being washed.
 nutshell/things/w_passage_lamp.png — lamp on the bracket: An oil lamp with a tin reflector behind it, on an iron bracket. The larkspurs nearest to it have gone brown at the edges, like toast.
 nutshell/things/w_passage_runner.png — red runner: A long red runner.
 nutshell/things/w_passage_ladder_stair.png — ladder-stair: It goes up through a hatch into the workshop. There’s a rope for a handrail, with a knot in it at the height of a small woman’s hand.
-nutshell/things/w_passage_sprig.png — dead sprig (place): Lavender, once.
-nutshell/things/w_passage_chest_gap.png — gap under the linen chest: Three inches of dark, between four turned feet. Nora’s broom goes in as far as a broom goes.
+nutshell/things/w_passage_sprig.png — dead sprig: A sprig of lavender, long dead and gray.
 nutshell/things/w_passage_jar_moth.png — moth in a tumbler (animal): A brown moth under an upturned tumbler, on the lid of the linen chest, with a scrap of paper slid beneath it: “Asleep. Will put out in April. N. T.”
 nutshell/things/rail.png — landing rail: A mahogany rail, waist high, with turned balusters, and not a spindle out of place.
-nutshell/things/drop.png — drop to the hall: Fourteen feet, straight down to black and white tile. There’s an old dent in the crown of it, with polish in it.
+nutshell/things/drop.png — drop to the hall (place): Looking straight down over a landing rail, fourteen feet, to a hall floor of black and white tile.
 nutshell/things/colorwindow.png — colored window (place): By day it’s a figure of Thrift with a beehive. By night it’s lead.
 nutshell/things/w_landing_carpet.png — turkey carpet: Red and blue and a good deal trodden on, with a border of things that might be camels. It was turned around in 1938, by the wear: the bald patch is at the wrong end.
 nutshell/things/w_landing_stairs.png — big stairs (place): Thirteen of them, going down to the left, with a brass rod to each. The ninth one speaks. Everybody in the house knows to step over it, and nobody has ever mentioned it to a visitor.
@@ -1693,7 +1687,7 @@ nutshell/things/trunk.png — trunk: Half packed, and not for a visit. Summer th
 nutshell/things/dress.png — green dress: The green dress from the photograph, sponged and pressed and hung out on the wardrobe door, for coming downstairs in at nine o’clock.
 nutshell/things/calendar.png — calendar: A coal merchant’s calendar for 1938. She crossed the days off at bedtime. The last cross is on the thirteenth. In the square for the fourteenth it says “Tell H.!” and in the square for the seventeenth, very small, a knot with two loops.
 nutshell/things/rosdesk.png — writing table: A little writing table, a pen laid down with its nib still wet nine years ago, and a blotter. There’s a sheet of paper under the blotter, put there in a hurry.
-nutshell/things/shutters.png — shutters: Nailed, from outside, and painted over.
+nutshell/things/shutters.png — shutters: A pair of gray wooden shutters, nailed shut and painted over.
 nutshell/things/w_rosalind_bed.png — brass bed: A brass bed, made, with a green cover drawn up over the pillow. Under the dust there’s the dent where somebody sat to do up her shoes.
 nutshell/things/w_rosalind_stocking.png — mother’s teaspoons: Six thin silver teaspoons in the toe of a stocking. She must have counted them as she took them.
 nutshell/things/w_rosalind_orange.png — thing that was an orange: Brown, and hard, and no bigger than a walnut. She packed it for the train.
@@ -1701,7 +1695,7 @@ nutshell/things/w_rosalind_shoes.png — good shoes: Dancing shoes, resoled, wra
 nutshell/things/w_rosalind_larkspurs.png — jar of brown stalks (place): Larkspurs, out of the bed under the window: the only ones on this floor that were ever alive.
 nutshell/things/w_rosalind_brush.png — hairbrush: A silver-backed hairbrush, face up on the table by the bed. There are three red hairs in it, as bright as wire.
 nutshell/things/clock.png — tall clock: A tall clock with a crack down the side of its case, mended with a brass strap. It says a quarter to eleven, and has done for nine years.
-nutshell/things/coats.png — row of coats: A row of coats, of wool.
+nutshell/things/coats.png — row of coats: Six damp winter coats on a row of pegs, all looking the other way.
 nutshell/things/tray.png — card tray: Visitors’ cards. The Reverend Mr. Sayles. A lady about the orphans. And five or six from Dr. L. Grieve, each with a word or two in pencil: “Sun. , as usual.” “Sun. The one on top is “Wed. , for Mrs. E. T. Powders.”
 nutshell/things/umbrella.png — umbrella stand: One umbrella, with a tag on the handle that says THE umbrella.
 nutshell/things/w_hall_tiles.png — black and white tiles: Black, white, black, white, all the way to the kitchen. There’s one black too many. Harlan’s father got it free.
@@ -1747,7 +1741,7 @@ nutshell/things/w_garden_lamp.png — garden room lamp: A china lamp with roses 
 nutshell/things/w_garden_bulbs.png — tray of bulbs (place): A tray of tulip bulbs in sawdust, each in its own compartment, like the figures in the box. A label: “NOT DEAD. THINKING. C. T.”
 nutshell/things/w_garden_settee.png — wicker settee: A wicker settee, facing the garden, like everything else in here but one.
 nutshell/things/w_garden_bolt.png — bolt: A black iron bolt, oiled. It makes no noise at all.
-nutshell/things/telephone.png — telephone: A telephone, of wood.
+nutshell/things/telephone.png — telephone: A wooden wall telephone, with a little book hanging from it on a string.
 nutshell/things/keyring.png — ring of keys: Nora’s keys, on a hook by the range, each with a paper tag. Thirteen. There’s a fourteenth tag, with no key on it. It just says “?” in Nora’s hand, and under that in Cornelia’s: “I have this one. I know what it’s for. C.”
 nutshell/things/spoons.png — silver spoons: Forty-eight, in rows of six. She starts at the window end.
 nutshell/things/pie.png — apple pie: An apple pie with steam cut in the crust, and nobody has touched it.
@@ -1765,7 +1759,7 @@ nutshell/things/w_kitchen_cellar_steps.png — cellar steps: Eleven stone steps,
 nutshell/things/w_kitchen_bread_box.png — bread box: A white tin box with BREAD on it, in case of doubt.
 nutshell/things/w_kitchen_cards.png — New Year’s cards: There are twenty-six of them, in order, in a packet gone soft at the corners. They’re plain white cards. Nothing’s printed on them. She has kept every one behind the bread, where she’d see the string of it every day of her life.
 nutshell/things/w_kitchen_cat.png — gray cat (animal): A large gray cat, asleep in front of the range in the shape of a loaf. Its name is Exhibit. Miss Cornelia found it asleep in one of the models, and had it photographed, and only then asked it to leave.
-nutshell/things/w_kitchen_stove_glow.png — fire in the range: Red, behind the bars, and breathing.
+nutshell/things/w_kitchen_stove_glow.png — fire in the range (place): The fire in a black iron range, red behind the bars.
 nutshell/things/coalbin.png — coal bin: Two tons of coal, less what’s been used, with a shovel stood in it. Nora carries it up a scuttle at a time, Thursday mornings, all the way to the tower. There’s a tally on the wall. It’s correct.
 nutshell/things/cot.png — cot: A cot made up like a hospital’s. Organic Chemistry, open face down. A bus timetable with one line inked over in red.
 nutshell/things/preserves.png — preserves: PEACHES 1947. PEACHES 1946. PEACHES 1945, POOR YEAR. Someone has eaten one jar of the good ones, and put a nickel in the empty.
@@ -1790,7 +1784,7 @@ nutshell/things/w_darkroom_cards_over.png — cards over the trays: Three cards,
 nutshell/things/w_darkroom_black_curtain.png — black curtain: Two thicknesses of blackout cloth, hung inside the door. Nora sewed it in the war, for the front parlor. It’s kept the light in, and it’s kept the light out. It doesn’t mind which.
 nutshell/things/w_darkroom_boxes.png — box of photographic paper: A yellow box, sealed. “OPEN ONLY IN DARKNESS,” it says, like something out of the Old Testament.
 nutshell/things/longbox.png — long box: Dovetailed all the way around, in new cherry, sanded until it looks poured. It’s five feet two inches long.
-nutshell/things/rafters.png — rafters (place): A rafters.
+nutshell/things/rafters.png — rafters (place): The rafters of a carpenter’s shop, with bed rails, table leaves and the runner off a sleigh laid across them.
 nutshell/things/gluebench.png — Ezekiel’s glue pot: An iron glue pot in its jacket of water, the brother of the one upstairs, and a brush worn down to a thumb of bristle.
 nutshell/things/bellnail.png — notebook on a nail: A penny notebook hangs from a nail by a loop of string: BELL, says the cover. “Take it,” says Ezekiel. “I know what’s in it.”
 nutshell/things/lathe.png — lathe: A treadle lathe with a dip worn in the treadle the shape of one particular boot.
@@ -1809,7 +1803,7 @@ nutshell/things/w_drive_porch_lamp.png — porch lamp: An electric lamp on a bra
 nutshell/things/w_drive_stone_wall.png — stone wall: A dry stone wall, waist high. There’s a gatepost at the end of it with a scrape of black paint on it, just at the height of a police Ford’s fender. Chief Pike says that it was like that when he got here.
 nutshell/things/w_drive_scraper.png — boot scraper: An iron boot scraper in the shape of a dachshund, with a kind expression, and mud on its back.
 nutshell/things/w_drive_mailbox.png — mailbox: A tin mailbox on a post, for whatever won’t go through the slot. THRALE, it says; and on a card tacked under it, in small upright capitals: “AND OTHERS.”
-nutshell/things/ph_workshop.png — photograph of the workshop: You find the print of the workshop.
+nutshell/things/ph_workshop.png — photograph of the workshop: A black-and-white photograph the size of a playing card, with a white edge: the workshop of a model house.
 nutshell/things/study_done.png — pantry model: You lift the cloth. 1. A pantry, the size of a hatbox, with a broken jam jar on its floor.
 nutshell/things/woodlabel.png — label on the base: A little brass plate, screwed to the front edge of the table: “LARKSPUR HOUSE, NOV. 1947. HALF AN INCH TO THE FOOT. BASSWOOD: AS SEEN. CHERRY: AS REASONED.” Nearly everything in the model is basswood, pale as bread, and painted. The hands of the hall clock.
 nutshell/things/stove.png — iron stove: You can feel it more than see it: a cold iron shape against the wall.
@@ -1820,35 +1814,35 @@ nutshell/things/chalk.png — chalk outline: Whoever drew it had drawn around gr
 nutshell/things/camera.png — camera: A movie camera on three legs, with a clockwork motor bolted to its side. ONE FRAME EVERY 5 MIN. , says a strip of tape. ONE WINDING, ONE HOUR. It’s pointing straight at the front of the model, and it has run down. There’s no film in it.
 nutshell/things/watch.png — pocket watch: A silver pocket watch, propped open on a tiny easel at the foot of the model’s front steps. So that’s where it got to. It has run down. The face isn’t turned toward the bench, where she could have seen it from her work.
 nutshell/things/pinboard.png — pinboard: A cork board over the bench. “THURS. 7: company. Mutton.” “MON. 9: class. The Larkspur House, if it’s finished. If they are.” A seedsman’s bill. A child’s drawing of a cat, marked in pencil: “Good. Now count its legs.”
-nutshell/things/plans.png — plan drawer: A plan drawer, of wood.
-nutshell/things/undertable.png — space under the table: A space under the table, of wood.
+nutshell/things/plans.png — plan drawer: A wide shallow drawer pulled open, with the plans of a house in it, drawn in ink, floor by floor.
+nutshell/things/undertable.png — space under the table (place): Under a big worktable by lamplight: turned legs, and clean bare boards going back into the dark.
 nutshell/things/secondchair.png — second chair: There’s her own stool, worn to a dish; and there’s a chair from the dining room, with a cushion on it, that somebody of sixty-eight has carried up two flights and a ladder. It’s set close to the stove, for company.
 nutshell/things/rug.png — rug: A rag rug from the kitchen. Nora put it there before the class came up. It covers the place exactly, which means that she measured.
-nutshell/things/lightswitch.png — switch: A switch.
-nutshell/things/classroom.png — Monday class: Eleven of them. One has brought an apple, and can’t find where to put it. A big one with a sunburned neck is looking at the little hall and has forgotten to shut his mouth.
-nutshell/things/matchbox.png — smallest model: A smallest model.
+nutshell/things/lightswitch.png — switch: An old round china light switch with a brass lever.
+nutshell/things/classroom.png — Monday class (place): Eleven young troopers in green uniforms on hard chairs in a ring round a lit model house, one with his mouth open, one writing.
+nutshell/things/matchbox.png — smallest model: A model of a tall gray clapboard house, an inch long, standing on a thumbnail.
 nutshell/things/card_warm.png — card tucked under the thermometer: One of her cards, tucked where you’d only find it by looking: “2. ON A HAND. Take it. Warm and loose: under three hours. Warm and stiff: three to eight. Cold and stiff: eight to a day and a half.
 nutshell/things/card_glue.png — card propped on the glue shelf: One of her cards, tucked where you’d only find it by looking: “3. ON GLUE. Twenty minutes over the flame before it’s fit to use. It takes hold in two minutes. After that, whatever is crooked stays crooked. I have known marriages like it.”
 nutshell/things/marks.png — pencil marks: Down on the baseboard, in pencil, where you’d have to kneel to see it, she has written a sum: “Outside, 40 ft. Inside, 29 ft. Eleven. Again.” A row of ticks, one for each time she measured it. Then: “H. told me he had had the end room taken out, for damp.
 nutshell/things/card_walls.png — card tucked behind the lamp bracket: One of her cards, tucked where you’d only find it by looking: “5. ON WALLS. Measure inside. Measure outside. Ask the difference its name.”
-nutshell/things/ph_passage.png — photograph of the passage: You find the print of the passage, and hold it up against the passage.
+nutshell/things/ph_passage.png — photograph of the passage: A black-and-white photograph the size of a playing card, with a white edge: a passage of a model house, papered in larkspurs.
 nutshell/things/card_rail.png — card tucked under the handrail: One of her cards, tucked where you’d only find it by looking: “6. ON FALLING. People who trip go down the stairs. People who are pushed go where the push was going.”
-nutshell/things/ph_landing.png — photograph of the landing (place): You find the print of the landing, and hold it up against the landing.
+nutshell/things/ph_landing.png — photograph of the landing: A black-and-white photograph the size of a playing card, with a white edge: the landing of a model house.
 nutshell/things/card_blue.png — card tucked in the frame of the looking-glass: One of her cards, tucked where you’d only find it by looking: “8. ON WITNESSES. A witness who is certain has been thinking about it. Get me one who is puzzled.”
-nutshell/things/ph_blue.png — photograph of the Blue Room: You find the print of the Blue Room, and hold it up against the Blue Room.
-nutshell/things/strike.png — striking train: The hands of a clock are only held on by friction: anybody can push them around with a finger. But the strike runs off a wheel of its own, with notches in it, and keeps its own count, and takes no notice whatever of the hands. It strikes nine.
+nutshell/things/ph_blue.png — photograph of the Blue Room: A black-and-white photograph the size of a playing card, with a white edge: a bedroom of a model house.
+nutshell/things/strike.png — striking train: The striking train of a tall clock: small brass wheels, one of them with deep notches in its rim, a little lever and a hammer.
 nutshell/things/card_hall.png — card inside the clock case: One of her cards, tucked where you’d only find it by looking: “4. ON CLOCKS. The hands are for show. A clock that strikes keeps its own count, and does not consult them. Ask it.”
-nutshell/things/ph_hall.png — photograph of the hall: You find the print of the hall, and hold it up against the hall.
+nutshell/things/ph_hall.png — photograph of the hall: A black-and-white photograph the size of a playing card, with a white edge: the hall of a model house, with its tall clock.
 nutshell/things/card_dining.png — card tucked under the cruet: One of her cards, tucked where you’d only find it by looking: “9. ON MANNERS. Sit where they sat.
-nutshell/things/ph_dining.png — photograph of the dining room: You find the print of the dining room, and hold it up against the dining room.
+nutshell/things/ph_dining.png — photograph of the dining room: A black-and-white photograph the size of a playing card, with a white edge: the dining room of a model house.
 nutshell/things/card_study.png — card tucked in the frame of THRIFT: One of her cards, tucked where you’d only find it by looking: “10. ON THE GUILTY. Be gentle with them. It costs nothing, and they know where everything is.”
-nutshell/things/ph_study.png — photograph of the study: You hold up the little study in front of the big one. Desk, sofa, ledgers, Harlan to the waist. They agree about everything.
+nutshell/things/ph_study.png — photograph of the study: A black-and-white photograph the size of a playing card, with a white edge: the study of a model house, all ledgers.
 nutshell/things/card_garden.png — card stuck in the fern pot: One of her cards, tucked where you’d only find it by looking: “7. ON FURNITURE. People lie. Furniture has not learned how. Ask the chair who sat in it, and which way they were looking.”
-nutshell/things/ph_garden.png — photograph of the garden room: You find the print of the garden room, and hold it up against the garden room.
-nutshell/things/kchair.png — chair by the range: A plain wooden chair.
+nutshell/things/ph_garden.png — photograph of the garden room: A black-and-white photograph the size of a playing card, with a white edge: the glass garden room of a model house.
+nutshell/things/kchair.png — chair by the range: A plain wooden kitchen chair, its seat worn to one side.
 nutshell/things/card_kitchen.png — card tucked behind the tea tin: One of her cards, tucked where you’d only find it by looking: “11. ON TIDYING. Somebody always tidies. Find out who. Then find out who asked them to.”
-nutshell/things/ph_kitchen.png — photograph of the kitchen: You hold up the little kitchen in front of the big one. She has done the spoons. She has done the pie: on Thursday it was apple too. “That’s my hand on the crust. Look, she’s got the nick.” They agree, to the crumb.
-nutshell/things/ph_cellar.png — photograph of the cellar: You hold up the little cellar in front of the big one. A coal bin with real coal in it, crushed. They agree.
+nutshell/things/ph_kitchen.png — photograph of the kitchen: A black-and-white photograph the size of a playing card, with a white edge: the kitchen of a model house.
+nutshell/things/ph_cellar.png — photograph of the cellar: A black-and-white photograph the size of a playing card, with a white edge: the cellar of a model house, with its coal bin.
 nutshell/things/card_dark.png — card clipped to the line: One of her cards, tucked where you’d only find it by looking: “1. ON PHOTOGRAPHS. A photograph without a clock in it is an opinion.”
 nutshell/things/pikecar.png — Chief Pike’s car: A black Ford with a star on the door. The windshield has fogged up from the inside, and somebody has wiped a hole in it, about the size of a face, on the side toward the house.
 
@@ -1865,7 +1859,7 @@ vanishing/things/w_stalls_pit_piano.png — pit piano: An upright with its front
 vanishing/things/w_stalls_kettledrum.png — kettledrum: A copper kettledrum under a green baize cloth, like a parrot put to bed.
 vanishing/things/weighing_machine.png — weighing machine: Cast iron, painted maroon, with a dial as big as a dinner plate. Mr. Crisp runs a sweepstake on it. Tonight was the second Saturday. The box is not even shut. There are six cards in it: a weight and a time on each, and not one name.
 vanishing/things/cloakroom.png — cloakroom counter: Forty numbered pegs with nothing on any of them, and a spike with nothing on that either. It is astonishing how sad a peg can look.
-vanishing/things/poster_frame.png — poster frame: A poster frame, of wood.
+vanishing/things/poster_frame.png — poster frame: A tall poster frame with a bill for a variety theater behind the glass, one corner of it come away from the older bills underneath.
 vanishing/things/lost_box.png — lost property box: The saddest tray in London, at the end of the cloakroom counter, with a paper tag on each thing in Dot’s best capitals. Nine single gloves. Two pairs of spectacles. A tin soldier with no rifle. Four umbrellas. A set of false teeth, FOUND, GALLERY, JUNE.
 vanishing/things/program_table.png — program table: Dot’s table. Programs at tuppence, in two leaning stacks; a biscuit tin for the money; and a cardboard box of flip-books at a penny, with a card in Dot’s capitals. There were thirty. She has sold four.
 vanishing/things/w_foyer_tiles.png — black and white tiles: Black and white tiles, with the night’s mud ground into them by four hundred pairs of feet, all pointing home.
@@ -1919,7 +1913,7 @@ vanishing/things/w_stage_work_lamp.png — work lamp: A naked gas flame in a wir
 vanishing/things/w_stage_trapeze.png — Brambles’ trapeze: Two ropes and a bar, tied up out of the way with a bow. There is resin on the bar, and somebody’s teeth marks.
 vanishing/things/w_stage_nickel_watch.png — nickel watch: A nickel watch on a nail in the wall, just out of sight of the front, so that a turn can look over and see that it has been on for quite long enough.
 vanishing/things/w_stage_lucky_horseshoe.png — horseshoe: A horseshoe over the way on. The nail holes are bright. Everybody touches it going past, including the people who say that they do not.
-vanishing/things/cue_board.png — cue board: A cue board, of wood.
+vanishing/things/cue_board.png — cue board: A wooden cue board: seven switches in a row, a colored glass jewel over each of them but the third, and wires hanging out below.
 vanishing/things/w_prompt_sm_desk.png — stage manager’s desk: A tall narrow desk that you stand at. The top of it has been scrubbed until the grain stands up, and nothing on it is crooked.
 vanishing/things/w_prompt_green_lamp.png — green lamp: A brass lamp with a green shade, tilted so that it shines on a page and on nobody’s face. There is a burn in the shade the shape of Ireland.
 vanishing/things/w_prompt_canvas_flat.png — canvas flat: A canvas flat, folded back against the bricks. On the back of it are four days of penciled notes, very small, in the hand of somebody who learned the show by standing here and not asking.
@@ -1930,7 +1924,7 @@ vanishing/things/w_dock_two_woods.png — two painted woods (place): WOOD 1 is f
 vanishing/things/w_dock_moon_garden.png — painted garden (place): A garden by moonlight, with the moon in front of a tree. It has been pointed out to the painter, who said that it was a very low moon.
 vanishing/things/w_dock_throne.png — gilt throne: A gilt throne with a lion on each arm. One of the lions is a poodle, by a different hand. The seat is broken, and has been mended with a piece of a tea chest.
 vanishing/things/w_dock_paint_shelf.png — paint shelf: A plank on brackets, with jam jars of dry color along it: Prussian blue, rose pink, and nine different mistakes at brown.
-vanishing/things/w_dock_cold_draft.png — cold brick: It has been whitewashed so many times that the corners have gone round. Everybody who comes in here takes some of it away with them.
+vanishing/things/w_dock_cold_draft.png — cold brick (place): An old brick wall, whitewashed so many times that the corners have gone round.
 vanishing/things/winch.png — the winch: The iron goes up every night on the quick gear, which is no use to you: that will lift it, but it will not lift it off anything. For that there is the slow gear, under a cover with two bolts out of it. Four pegs, and a wheel gone. It wants a small one. MAY.
 vanishing/things/pin_rail.png — pin rail: Twenty lines, made off on iron cleats in figure eights so neat that you could use them to teach knots. Each one is labeled on the rail underneath, in blue chalk, in Mr. Cole’s small hard capitals. MARIGOLDS. STREET. PALACE. WOOD 1. WOOD 2. GARDEN.
 vanishing/things/sandbag.png — sandbag: A canvas bag of sand on a short rope, mended twice along the seam. Mr. Cole says that it is the only sand left in the building, and that he sleeps better for knowing where it is.

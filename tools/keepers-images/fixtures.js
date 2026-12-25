@@ -62,6 +62,91 @@ function looks(t) {
 }
 function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
 
+// nothing that could be painted by itself (a number on a pad, a gap, an empty nail, somebody who lies there in the
+// painting of the room): these keep the drawn icon, and aren't asked for
+var NOT = {
+  longquiet: ['body', 'w_captain_screw_holes'],
+  meridian: ['harborline', 'sheriff', 'casenail'],
+  nutshell: ['w_passage_chest_gap']
+};
+// what a picture of it should show, where the story tells it otherwise or leaves it to a puzzle ('(place) …' as above)
+var CRADLE = 'A long cradle on wheels with a glass lid white with frost, a green lamp at its foot and a strip of gummed paper across the lid; through the frost, dimly, ';
+var ROOM = 'One room of a model house, open at the front and as big as a shoebox: ', PRINT = 'A black-and-white photograph the size of a playing card, with a white edge: ';
+var SAY = {
+  'ambry/blackboard': 'A small blackboard with “FOUND IN BOOKS — ASK” chalked on it.',
+  'ambry/w_tower_base_match_stub': 'The burnt stub of a wooden match, lying on stone.',
+  'ambry/w_balloon_loft_stilts': '(place) A wooden loft standing on tall stilts of tarred timber.',
+  'linden/lockers': 'A bank of dented steel baggage lockers with numbers on their doors, one of them with a combination lock.',
+  'linden/street_signs': 'Tin street signs on one iron post, pointing five different ways, with snow along their tops.',
+  'linden/word_lock': 'A heavy brass lock on a chain, with a row of letter rings where the keyhole would be.',
+  'linden/punch': 'A conductor’s steel ticket punch with long handles.',
+  'linden/cables': 'A hopeless tangle of black rubber cables, with a plug or two hanging out of it.',
+  'linden/carts': 'Big wicker laundry carts on wheels, heaped with sheets and standing in each other’s way.',
+  'linden/chalk_ring': '(place) Capital letters chalked in a ring on an old painted door.',
+  'linden/laundry_chalk': '(place) A few quick signs in chalk on a whitewashed wall, beside a yard door.',
+  'linden/w_boathouse_gap_in_planks': '(place) A gap where two planks have rotted out of a boathouse wall, with the frozen river and its far bank showing through.',
+  'beacon/slate': 'A writing slate in a wooden frame, with a stub of slate pencil on a string.',
+  'likeness/valves': 'A run of fat steam pipes with a row of brass valve wheels on it.',
+  'longquiet/glock': 'A child’s glockenspiel, steel bars on a small wooden frame, with a number chalked on each bar and two little beaters.',
+  'longquiet/five': CRADLE + 'a small square face, scowling in its sleep.',
+  'longquiet/six': CRADLE + 'a woman lying exactly in the middle with her arms straight, like a pencil in a box.',
+  'longquiet/seven': CRADLE + 'a man smiling in his sleep.',
+  'longquiet/eight': CRADLE + 'a sleeping woman with earth under her fingernails.',
+  'longquiet/cut': 'A hanging thread of small amber glass beads, cut through with scissors: two loose ends, and a gap a hand wide between them.',
+  'longquiet/w_galley_odd_drawer': 'A kitchen drawer pulled open, full of string, corks, candle ends and keys that fit nothing.',
+  'meridian/logbook': 'A big ruled logbook, open in the middle.',
+  'meridian/clockcase': 'A tall oak case with a little glass door, and the brass works of a tower clock behind the glass.',
+  'meridian/cabinet': 'An oak cabinet with row on row of old logbooks in it, one for every year.',
+  'meridian/lamp': 'A strong brass workbench lamp.',
+  'meridian/wheel': 'The great wheel of a tower clock: brass, as tall as a man, with spokes and fine teeth.',
+  'meridian/crate': '(place) A packing case in the narrow dark gap between a tall clock case and the wall.',
+  'meridian/rail': '(place) An iron gallery rail with snow along the top, and the night behind it.',
+  'meridian/w_gallery_grating': '(place) An iron grating underfoot, with snow in its corners and a long way down showing through it.',
+  'meridian/w_elevator_mirrors': 'A tall mirror in a brass frame, on the burgundy wall of an elevator.',
+  'meridian/w_surgery_eyechart': 'An eye chart on a roller, its letters getting smaller row by row.',
+  'nutshell/envelope': 'A big cream envelope with a dark red seal.',
+  'nutshell/figurebox': 'A flat wooden box lined with gray felt, open: a whole household of tiny dolls lying on their backs, each in a hollow of its own, and one hollow empty.',
+  'nutshell/coats': 'Six damp winter coats on a row of pegs, all looking the other way.',
+  'nutshell/telephone': 'A wooden wall telephone, with a little book hanging from it on a string.',
+  'nutshell/rafters': '(place) The rafters of a carpenter’s shop, with bed rails, table leaves and the runner off a sleigh laid across them.',
+  'nutshell/plans': 'A wide shallow drawer pulled open, with the plans of a house in it, drawn in ink, floor by floor.',
+  'nutshell/undertable': '(place) Under a big worktable by lamplight: turned legs, and clean bare boards going back into the dark.',
+  'nutshell/lightswitch': 'An old round china light switch with a brass lever.',
+  'nutshell/matchbox': 'A model of a tall gray clapboard house, an inch long, standing on a thumbnail.',
+  'nutshell/kchair': 'A plain wooden kitchen chair, its seat worn to one side.',
+  'nutshell/shutters': 'A pair of gray wooden shutters, nailed shut and painted over.',
+  'nutshell/strike': 'The striking train of a tall clock: small brass wheels, one of them with deep notches in its rim, a little lever and a hammer.',
+  'nutshell/classroom': '(place) Eleven young troopers in green uniforms on hard chairs in a ring round a lit model house, one with his mouth open, one writing.',
+  'nutshell/w_workshop_little_cupboard': 'A cupboard out of a model pantry, two inches high, with its doors shut.',
+  'nutshell/w_passage_sprig': 'A sprig of lavender, long dead and gray.',
+  'nutshell/w_kitchen_stove_glow': '(place) The fire in a black iron range, red behind the bars.',
+  'nutshell/eastwall': '(place) A long passage wall papered in larkspurs, with nothing on it: no picture, no hook, no door.',
+  'nutshell/drop': '(place) Looking straight down over a landing rail, fourteen feet, to a hall floor of black and white tile.',
+  'nutshell/m_hall': ROOM + 'a hall with black and white tile, coats on pegs, and a tall clock as long as a finger.',
+  'nutshell/m_landing': ROOM + 'a landing with thirteen stairs going down from it and a gap broken in its rail.',
+  'nutshell/m_passage': ROOM + 'a passage painted with larkspurs, every single one, and two doors in it.',
+  'nutshell/m_blue': ROOM + 'a blue bedroom with a bed, a lamp, and a looking-glass no bigger than a thumbnail.',
+  'nutshell/m_ros': 'One room of a model house with its front fixed shut: two gray shutters, and a line of light round the edge of them.',
+  'nutshell/m_dining': ROOM + 'a red dining room, a long table with one place laid, and two wax candles that have bent over.',
+  'nutshell/m_garden': ROOM + 'a glass garden room with a wicker chair in it, and dead ferns.',
+  'nutshell/m_study': ROOM + 'a green study, ledgers up to the ceiling, a hard sofa three inches long, and a portrait of a banker the size of a stamp.',
+  'nutshell/m_kitchen': ROOM + 'a yellow kitchen, a black range, spoons in rows on the table, and a pie with steam cut in it.',
+  'nutshell/m_cellar': ROOM + 'a cellar with real coal in it, crushed, and a cot with a blanket turned down and a book.',
+  'nutshell/m_shop': ROOM + 'a workshop with a bench, a stove and some steps, and on the floor, on her side, a little doll of a white-haired woman, laid down carefully.',
+  'nutshell/ph_workshop': PRINT + 'the workshop of a model house.',
+  'nutshell/ph_passage': PRINT + 'a passage of a model house, papered in larkspurs.',
+  'nutshell/ph_landing': PRINT + 'the landing of a model house.',
+  'nutshell/ph_blue': PRINT + 'a bedroom of a model house.',
+  'nutshell/ph_hall': PRINT + 'the hall of a model house, with its tall clock.',
+  'nutshell/ph_dining': PRINT + 'the dining room of a model house.',
+  'nutshell/ph_study': PRINT + 'the study of a model house, all ledgers.',
+  'nutshell/ph_garden': PRINT + 'the glass garden room of a model house.',
+  'nutshell/ph_kitchen': PRINT + 'the kitchen of a model house.',
+  'nutshell/ph_cellar': PRINT + 'the cellar of a model house, with its coal bin.',
+  'vanishing/poster_frame': 'A tall poster frame with a bill for a variety theater behind the glass, one corner of it come away from the older bills underneath.',
+  'vanishing/cue_board': 'A wooden cue board: seven switches in a row, a colored glass jewel over each of them but the third, and wires hanging out below.',
+  'vanishing/w_dock_cold_draft': '(place) An old brick wall, whitewashed so many times that the corners have gone round.'
+};
 // seen where it is rather than on its own: the lie of the land, and what is part of the building
 var PLACE = /^(windows?|skylights?|portholes?|stairway|skylight|ceiling|floor|floorboards|stairs?|staircase|stairhead|alcove|landing|view|sky|road|path|lane|track|street|ditch|verge|hedge|field|meadow|bank|shore|beach|sea|river|stream|pond|pool|marsh|fen|reeds|moor|hill|rocks?|cliff|cave|yard|garden|orchard|wood|woods|trees?|snow|ice|puddles?|mud|grass|moss|lichen|bracken|heather|ivy|platform|rails|bridge|arch|archway|tunnel|vault|rafters|beams|eaves|gutter|roof|roofs|chimney)$/i;
 var files = JSON.parse(fs.readFileSync(D + 'img/index.json', 'utf8')).files || {};
@@ -76,12 +161,13 @@ var ASKED = {};
   while ((m = re.exec(t))) ASKED[m[1]] = 1;
 });
 
+var SAID = {};
 function missing(s) {
   var S = require(D + (s === 'ambry' ? 'keepers-story.js' : 'keepers-story-' + s + '.js'));
   var g = new E.Game(S, {}), W = g.world, st = g.state, rec = {}, order = [];
   if (!W) return { story: S, list: [] };
   var add = function (id, t, room) {
-    if (rec[id] || /^w__/.test(id) || ASKED[s + '/things/' + id]) return;
+    if (rec[id] || /^w__/.test(id) || ASKED[s + '/things/' + id] || (NOT[s] || []).indexOf(id) >= 0) return;
     var th = W.thing(id), e = S.items[id] || (S.features || {})[id];
     if (!th && !e) return;
     var cls = th ? th.constructor.name : '';
@@ -90,6 +176,8 @@ function missing(s) {
     var d = plain((th && th.o.desc) || (e && e.desc)), what = d ? looks(d) : (th ? cap(th.a) + (th.material.name ? ', of ' + th.material.name : '') + '.' : '');
     var shape = t ? t.shape : '', frame = cls === 'Creature' || (t && t.person) ? 'animal'
       : cls === 'Plant' || PLACE.test(nm.split(/\s+/).pop()) ? 'place' : 'thing';
+    var say = SAY[s + '/' + id];
+    if (say) { frame = /^\(place\) /.test(say) ? 'place' : 'thing'; what = say.replace(/^\(place\) /, ''); SAID[s + '/' + id] = 1; }
     rec[id] = { id: id, name: nm, what: what, frame: frame, room: room, done: pictured(s, id) };
     order.push(id);
   };
@@ -125,6 +213,7 @@ STORIES.forEach(function (st) {
   });
   if (done.length) { lines.push('-- painted already:'); done.forEach(function (r) { lines.push(line(r)); }); }
 });
+Object.keys(SAY).forEach(function (k) { if (!SAID[k] && (!only || k.indexOf(only + '/') === 0)) process.stderr.write('fixtures.js: no such thing any more, or listed elsewhere: ' + k + '\n'); });
 if (prompts) { process.stdout.write(out.join('\n\n') + '\n'); process.exit(0); }
 var head = [
   'THE KEEPERS OF FORGOTTEN THINGS — WHAT THE ROOMS HOLD',
