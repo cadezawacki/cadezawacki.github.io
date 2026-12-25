@@ -242,7 +242,20 @@
       const m = this.material.name;
       return cap(this.a) + ': ' + (m ? m + ', ' : '') + this.sizePhrase() + '.';
     }
-    describe(c) { return this.txt(c, 'desc') ? String(this.txt(c, 'desc')) : this.plain(); }
+    describe(c) { if (this.o.fits && this.o.fits.desc && this.whole(c.S)) return String(pick(c, this.o.fits.desc, this)); return this.txt(c, 'desc') ? String(this.txt(c, 'desc')) : this.plain(); }
+    // The part it is short of (`fits: { of: 'jigpiece', say: '…', desc: '…' }`): put in, used on it, or in
+    // your hand when you ask to mend it, the part goes in for good, and from then on the thing is whole
+    // (`desc`: how it looks then; its picture is <thing>_completed).
+    get lacks() { return this.o.fits ? this.W._ref(this.home, this.o.fits.of) : null; }
+    whole(S) { return !!this.o.fits && this.state(S, 'form') === 'completed'; }
+    fit(c, th) {
+      if (!th || !this.o.fits || th.id !== this.lacks || this.whole(c.S)) return null;
+      if (c.S.items[th.id] !== c.me) return 'You would need to be holding ' + th.the + '.';
+      c.S.items[th.id] = null; this.set(c.S, 'form', 'completed');
+      this.show(c, ['completed']); c.sound('click');
+      c.see('{me} puts ' + th.the + ' in ' + this.the + ', and it fits.');
+      return pick(c, this.o.fits.say, this) || 'You put ' + th.the + ' in, and it fits.';
+    }
     notes(c) {
       const out = [];
       if (this.owner && c.st.npcs[this.owner] && !this.plot) out.push(this.It + ' belong' + this.s + ' to ' + c.st.npcs[this.owner].name + '.');
@@ -469,6 +482,10 @@
       const own = this.o.verbs && this.o.verbs[v];
       this.pic(c, v);
       if (this.o.puzzle && PUZZLING[v]) { const r = this.puzzle(c); if (r != null) return r; }
+      // mending what is a part short, with the part in hand; and a part put or used, with nothing said of
+      // where, goes where it belongs
+      if (this.o.fits && v === 'fix') { if (this.whole(c.S)) return 'There is nothing missing from ' + this.the + ' now.'; if (c.S.items[this.lacks] === c.me) return this.fit(c, c.W.thing(this.lacks)); }
+      if ((v === 'put' || v === 'use' || v === 'apply') && !c.other) { const h = c.W.lacking(c, this); if (h) return h.fit(c, this); }
       // tying up what was untied (or winding up what was unwound) is closing it again
       const fm = this.state(c.S, 'form'), shape = (v === 'tie' && fm === 'untied') || (v === 'wind' && fm === 'unwound') ? 'close' : v;
       if (this.o.forms && (shape === 'open' || shape === 'close' || shape === 'fold')) { const r = this.reform(c, shape, own); if (r != null) return r; }
@@ -544,9 +561,10 @@
     isOpen(S) { if (this.o.openIf) return !!this.W.E.cond(S, this.W.story, { S: S, story: this.W.story, W: this.W, me: 'A', them: 'B' }, this.o.openIf); if (!this.lidded) return true; const st = this.state(S, 'open'); return st == null ? !!this.o.open : !!st; }
     contents(c) { return c.W.inside(c.S, this.id); }
     rattle(c) { const n = this.isOpen(c.S) ? 0 : this.contents(c).length; return n ? 'Something shifts inside.' : 'Nothing rattles.'; }
-    // what its own words fill it with ("full of string ends and torn brown paper"): nothing to take,
-    // but not empty either
+    // what its own words fill it with (`fill: 'apple logs'`, or "full of string ends and torn brown
+    // paper" in its description): nothing to take, but not empty either
     filler(c) {
+      if (this.o.fill) return String(this.txt(c, 'fill'));
       const m = FILLED.exec(unmarked(String(this.txt(c, 'desc') || '')));
       // up to the first comma: "sand, with FIRE painted on it" is sand
       return m ? m[1].replace(/^\s*nothing but\s+/i, '').split(',')[0].trim() : '';
@@ -564,10 +582,13 @@
       const out = super.notes(c);
       if (this.lidded && !this.isOpen(c.S)) out.unshift(this.It + ' ' + this.is + ' shut.');
       // what is in it, unless that is only what its description already said: a filler ("full of
-      // string ends"), or a mark for each thing in it ("[[cigar|, full of fat Havana cigars|…]]")
-      else { const xs = this.contents(c); if (xs.length ? !this.told(c, xs) : !this.filler(c) && !/\b(?:nothing (?:in|inside) (?:it|them)|empty)\b/i.test(unmarked(String(this.txt(c, 'desc') || '')))) out.unshift(this.inside(c)); }
+      // string ends"), or a mark for each thing in it ("[[cigar|, full of fat Havana cigars|…]]"). That
+      // it is empty is only worth saying of something with a lid, or that you might carry things in, or
+      // that had something in it before
+      else { const xs = this.contents(c); if (xs.length ? !this.told(c, xs) : this.vacant(c) && !this.filler(c) && !/\b(?:nothing (?:in|inside) (?:it|them)|empty)\b/i.test(unmarked(String(this.txt(c, 'desc') || '')))) out.unshift(this.inside(c)); }
       return out;
     }
+    vacant(c) { const W = this.W; return this.lidded || this instanceof Bag || c.S.items[this.id] === c.me || Object.keys(W._things).some((id) => { const o = W._things[id].o; return o && o.in && o.room === this.o.room && W._ref(o.room, o.in) === this.id; }); }
     looks(S) { return super.looks(S).concat(this.lidded ? [this.isOpen(S) ? 'open' : 'closed'] : []); }
     v_open(c) {
       if (!this.lidded) return cap(this.the) + ' ' + this.is + ' open to the air already.';
@@ -1248,7 +1269,10 @@
       if (th.owner === this.id && !this.giftOwn(th)) { keep(); const was = S.w.stolen[th.id]; delete S.w.stolen[th.id]; return n + ' takes ' + th.the + ' back' + (was ? ' with a look that says ' + th.it + ' had been missed.' : ', and thanks you for bringing ' + th.it + '.') + this.shift(c, was ? 2 : 5); }
       const spec = this.giftSpec(th);
       if (spec) {
-        if (spec.eat) S.items[th.id] = null; else if (spec.keep !== false) keep();
+        // (`fits`: they go and put it where it belongs)
+        const whole = spec.fits && c.W.thing(spec.fits);
+        if (whole && whole.lacks === th.id) { S.items[th.id] = null; whole.set(S, 'form', 'completed'); }
+        else if (spec.eat) S.items[th.id] = null; else if (spec.keep !== false) keep();
         return String(pick(c, spec.say) || n + ' takes ' + th.the + '.') + this.shift(c, this.once(c, 'gift:' + (th.kind || th.id), spec.att == null ? 6 : +spec.att));
       }
       const like = this.taste(th);
@@ -1849,6 +1873,12 @@
       if (main) (told && ctx.scene ? ctx.scene : ctx.plain)(main);
       parts.slice(1).forEach((x) => { if (x.trim()) ctx.plain(x.trim()); });
     }
+    // what in this room is short of just that
+    lacking(c, th) {
+      const st = this.story, here = 'room:' + c.P.room;
+      this._short = this._short || Object.keys(this._things).map((id) => this._things[id]).filter((x) => x.o.fits);
+      return this._short.filter((x) => x.lacks === th.id && !x.whole(c.S) && (st.items[x.id] ? c.S.items[x.id] === here : st.features[x.id] && arr(st.features[x.id].room).indexOf(c.P.room) >= 0))[0] || null;
+    }
     mark(c, th) { const S = c.S; if (!th || th.plot) return; S.w.cur[c.me] = S.w.cur[c.me] || {}; if (!S.w.cur[c.me][th.id]) { S.w.cur[c.me][th.id] = 1; S.w.curN[c.me] = (S.w.curN[c.me] || 0) + 1; } }
     init(S) {
       S.w = { open: {}, worn: {}, lit: {}, moved: {}, stolen: {}, att: {}, attK: {}, attN: {}, deed: {}, owed: {}, left: {}, cur: { A: {}, B: {} }, curN: { A: 0, B: 0 }, eggs: { A: {}, B: {} }, kit: { A: {}, B: {} }, rev: {} };
@@ -1936,6 +1966,8 @@
       if (v === 'remove' && !th.state(S, 'worn') && o.t === 'item' && at !== c.me) { ev.v = 'take'; return this.pre(ctx, ev, o, o2); }
       if ((v === 'put' || v === 'drop' || v === 'empty' || v === 'hide') && th2 && o.t === 'item') {
         if (at !== c.me) { c.say('You would need to be holding ' + th.the + '.'); ctx.ok = false; return true; }
+        const fits = th2.fit(c, th);
+        if (fits != null) { c.say(fits); this.mark(c, th2); return true; }
         if (th2.room && th2.holds) {
           const no = th2.room(c, th);
           if (no) { c.say(no); ctx.ok = false; return true; }
@@ -2218,7 +2250,8 @@
         // what a story's own thing does when worked is the story's to say: the world only adds the senses
         if (th.plot && !th.limb && PLOT_LEAVE[v] && !(v === 'hold' && /^(touch|feel|stroke|pat)\b/.test(c.raw))) return false;
         c.other = o2 && (o2.t === 'item' || o2.t === 'feat') ? this.thing(o2.id) : null;
-        let t = th.do(c, v === 'taste' && !th['v_taste'] ? 'eat' : v);
+        let t = c.other && (v === 'use' || v === 'apply' || v === 'put' || v === 'fix') ? c.other.fit(c, th) || th.fit(c, c.other) : null;
+        if (t == null) t = th.do(c, v === 'taste' && !th['v_taste'] ? 'eat' : v);
         if (t == null && (v === 'use' || v === 'apply') && c.other) t = c.other.do(c, 'use');
         if (t == null) return false;
         this.pics(ctx, c);
@@ -2533,9 +2566,15 @@
       const k = this.clock(c.S), part = this.daypart(c.S);
       if (clock && clock.o.stopped) return cap(clock.the) + ' has stopped at ' + clock.o.stopped + '.';
       const watch = clock || c.tool('time') || this.clockHere(c);
-      if (k.time && watch) return 'By ' + watch.the + ' it is ' + k.time + (k.dateText ? ', ' + k.dateText : '') + '.';
+      if (k.time && watch) return 'By ' + (watch.o.article === 'your' ? 'your ' + watch.name : watch.the) + ' it is ' + this.hourOn(c.S, watch, k.time) + (k.dateText ? ', ' + k.dateText : '') + '.';
       if (k.time) { const h = +k.time.slice(0, 2); return 'It is ' + (h < 5 ? 'the small hours' : h < 8 ? 'early morning' : h < 12 ? 'morning' : h < 14 ? 'about the middle of the day' : h < 17 ? 'afternoon' : h < 20 ? 'evening' : 'night') + (k.dateText ? ', ' + k.dateText : '') + '. A watch would say exactly.'; }
       return 'It is ' + (part === 'day' ? 'daytime' : part) + '. Without a clock you can’t say closer than that.';
+    }
+    // what that clock says: the hour it is, unless the story has it slow (`dials.time`); as people say it with
+    // `hours: 12` in the world file (7:15, and not 19:15)
+    hourOn(S, clock, time) {
+      const d = this.story.dials, m = clock && d && d.time ? d.time(S, clock.id) : null, h = typeof m === 'number' ? Math.floor(m / 60) % 24 : +time.slice(0, 2), mm = typeof m === 'number' ? ('0' + m % 60).slice(-2) : time.slice(3, 5);
+      return (this.data.hours === 12 ? h % 12 || 12 : ('0' + h).slice(-2)) + ':' + mm;
     }
     // the hour: the story's own clock, or the world file's (`clock: '21:40'`, '21:40-21:58' to stop there, or one a chapter: { 1: '21:40' }), a minute a move
     clock(S) {
@@ -2778,6 +2817,7 @@
           if (!s.is && W && !W.kindOf(s.name || k.replace(/_/g, ' ')) && s.cls !== 'View' && (!s.of || !s.size || s.kg == null)) errs.push('rooms.' + rid + '.' + k + ': not a catalog kind, so it needs of, size and kg');
           if (s.in && !(r.things[s.in] || (story.features || {})[s.in])) errs.push('rooms.' + rid + '.' + k + ': in “' + s.in + '” is not a thing in this room');
           if (s.in && r.things[s.in] && W && !W.thing(W._ref(rid, s.in)).holds) errs.push('rooms.' + rid + '.' + k + ': “' + s.in + '” cannot hold things (make it a Container, Cabinet or Bag)');
+          if (s.fits && (!s.fits.of || !r.things[s.fits.of])) errs.push('rooms.' + rid + '.' + k + ': the part it is short of, “' + s.fits.of + '”, is not a thing in this room');
           const tells = ['under', 'behind', 'found'].map((x) => s[x]).concat(Object.keys(s.verbs || {}).map((v) => s.verbs[v]));
           tells.forEach((x) => arr(x).forEach((y) => { if (y && typeof y === 'object') arr(y.reveals).forEach((key) => { if (!r.things[key] && !(story.items || {})[key]) errs.push('rooms.' + rid + '.' + k + ': reveals “' + key + '”, which is not a thing in this room'); else if (r.things[key] && r.things[key].hidden !== true) errs.push('rooms.' + rid + '.' + k + ': reveals “' + key + '”, which is not hidden: true'); }); }));
           JSON.stringify(s, (kk, v) => { if (typeof v === 'string' && /(^|\n)@[a-z0-9_]+:/.test(v)) errs.push('rooms.' + rid + '.' + k + ': a spoken line (@who:) — the world speaks as narration only'); return v; });
@@ -2792,6 +2832,7 @@
         const p = data.people[nid];
         if (!N[nid]) { errs.push('people.' + nid + ': no such person'); return; }
         Object.keys(p.knows || {}).forEach((o) => { if (!N[o]) errs.push('people.' + nid + '.knows.' + o + ': no such person'); });
+        Object.keys(p.gift || {}).forEach((g) => { const f = p.gift[g] && p.gift[g].fits, w = f && W && W.thing(f), part = w && w.lacks && W.thing(w.lacks); if (f && !(part && [part.id, part.o.key, part.name, slug(part.name)].indexOf(g) >= 0)) errs.push('people.' + nid + '.gift.' + g + ': “' + f + '” is not short of it'); });
         if (p.attitude != null && !(+p.attitude >= -2 && +p.attitude <= 2)) errs.push('people.' + nid + '.attitude: -2 to 2');
         Object.keys(p.topics || {}).forEach((k) => { const tp = p.topics[k]; if (!tp.say && !Array.isArray(tp.rules)) errs.push('people.' + nid + '.topics.' + k + ': nothing to say'); if (N[nid].topics && N[nid].topics[k]) errs.push('people.' + nid + '.topics.' + k + ': the story already has this topic'); ([].concat(tp.say || [], tp.rules || []).map((r) => typeof r === 'string' ? r : r && typeof r.say === 'string' ? r.say : '').join('\n').match(/(^|\n)@[a-z0-9_]+:/g) || []).forEach((m) => { const who = m.replace(/^\n?@|:$/g, ''); if (!N[who]) errs.push('people.' + nid + '.topics.' + k + ': @' + who + ' is nobody in this story'); }); });
       });

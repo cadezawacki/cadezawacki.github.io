@@ -908,7 +908,7 @@ meridian/things/w_lobby_soldier.png — lead soldier: A lead soldier in a blue c
 meridian/things/w_lobby_umbrella.png — old umbrella: A black umbrella with a duck’s head for a handle. The duck looks as if it had expected to be sent for.
 meridian/things/w_lobby_umbrellas.png — umbrella stand: An iron stand in the shape of a heron who has swallowed something. One umbrella has been in it since 1922.
 meridian/things/w_lounge_courier.png — Corliss Courier: The Corliss Courier for today. It came up yesterday, on the last sledge.
-meridian/things/w_lounge_jigpiece.png — jigsaw piece: A small wooden knob of blue sky, with the tip of a clock hand in it.
+meridian/things/w_lounge_jigpiece.png — jigsaw piece: A small wooden piece of a clock face, with the middle of both hands on it. All by itself it points at nothing in particular.
 meridian/things/w_lounge_lilacwool.png — ball of lilac: A ball of lilac wool. It rolls off the arm of the chair if anybody breathes, and somebody always picks it up for her.
 meridian/things/w_lounge_logs.png — log basket: Apple wood, from the old orchard behind the laundry. It burns slowly and smells of pudding. When it is gone it is gone.
 meridian/things/w_lounge_tongs.png — fire tongs: A pair of iron tongs with claws like a bird’s. The brass knobs have been polished by a mitten.
@@ -949,7 +949,7 @@ meridian/things/w_works_spares.png — box of spare teeth: A cigar box of brass 
 meridian/things/w_works_stoolworks.png — three-legged stool: A three-legged stool, for the only kind of floor that a clock tower has.
 meridian/things/w_works_straw.png — packing straw: A handful of packing straw. It gets into everything.
 meridian/things/w_works_tape.png — brass tape measure: A brass tape measure as round as a watch.
-meridian/pictures/w_lounge_jigsaw.png — jigsaw puzzle: A jigsaw of the Hotel Meridian on a card table, six hundred pieces, done, except for a hole in the middle of the clock. Somebody has been looking for that piece since August.
+meridian/pictures/w_lounge_jigsaw.png — jigsaw puzzle: A jigsaw of the Hotel Meridian in the snow, on a card table, six hundred pieces, done, except for a hole in the middle of the clock. Somebody has been looking for that piece since August.
 meridian/pictures/w_room12_silverframe.png — photograph of an old lady: An old lady in furs, looking at the camera as if it had asked her for money. Across the corner, in violet ink: To Lisle. A. Penhallow. She has not even put “Miss.”
 
 == A Murder in Miniature — a tall, thrifty house over an old mill town, November 1947; larkspur blue, brown wood, oil lamps, and the gold light of very small windows

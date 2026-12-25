@@ -1439,9 +1439,6 @@ The lens is in your hands, as heavy as a sleeping cat.
 === 1b8ixiv1tpxv8n narrator
 [soft, curious, close] A brass umbrella stand by the door, shaped like an elephant’s foot, which somebody once thought was funny.
 
-=== 1rvnvg31uc50ip narrator
-[quiet, observant] The umbrella stand is empty.
-
 === 1iza5dv0vk8wot narrator
 [quiet, observant] A gas jet in a brass bracket by the door, turned down to a blue bead of flame.
 
@@ -1581,14 +1578,8 @@ The lens is in your hands, as heavy as a sleeping cat.
 === 10ho7m40zl3j0o narrator
 [quiet, observant] A sugar bowl with tongs. Two lumps are already missing: yours.
 
-=== 0zjvgl91ta2lol narrator
-[quiet, observant] The sugar bowl is empty.
-
 === 10zgy6k0stzqdu narrator
 [soft, curious, close] A tower of thick white Palace cups, upside down on their saucers.
-
-=== 1kgj4g80tv95fu narrator
-[soft, curious, close] The tower of cups are empty.
 
 === 0b2hv3k004mfxa narrator
 [quiet, observant] A red and white striped awning hung from the ironwork, to make the Tea Pavilion feel like the seaside.
@@ -1655,9 +1646,6 @@ The lens is in your hands, as heavy as a sleeping cat.
 
 === 0687pa21a153z2 narrator
 [quiet, observant] A tin bowl with Sprocket scratched on it with a nail.
-
-=== 1g28put127flmj narrator
-[quiet, observant] The dog bowl is empty.
 
 === 1lx77vb0euyra1 narrator
 [soft, curious, close] A rack of brass weights, for the Telectroscope’s counterpoise, from sixteen pounds down to four ounces.

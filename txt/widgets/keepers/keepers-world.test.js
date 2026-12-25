@@ -760,4 +760,62 @@ s.ev('B', { type: 'join', name: 'Pip' });
   ok(/brass/.test(r), 'and it is brass: ' + r);
 })();
 
+// ------------------------------------------------------------------ a thing that is one part short, and is made whole
+(function () {
+  var made = function () {
+    var d = JSON.parse(JSON.stringify(DATA)), th = d.rooms.study.things;
+    th.puzzle = { cls: 'Fixture', name: 'jigsaw puzzle', also: 'jigsaw', of: 'paper', size: [60, 45, 0.3], kg: 1.2, take: false, desc: 'A jigsaw of a harbor, with one hole in it.',
+      fits: { of: 'bit', say: 'The last piece goes in with a click.', desc: 'A jigsaw of a harbor, and all of it is there.' }, verbs: { fix: 'One piece short.' } };
+    th.bit = { cls: 'Prop', name: 'jigsaw piece', also: 'piece', of: 'wood', size: [3, 2, 0.3], kg: 0.01, desc: 'A bit of a sail.' };
+    d.people.edda.gift = Object.assign({}, d.people.edda.gift, { bit: { say: 'Edda goes and puts it in.', att: 4, fits: 'w_study_puzzle' } });
+    return d;
+  };
+  var P = 'w_study_puzzle', B = 'w_study_bit', d = made();
+  ok(!WL.lint(STORY, d).length, 'a thing that is a part short is clean: ' + WL.lint(STORY, d).join(' | '));
+  var bad = made(); bad.rooms.study.things.puzzle.fits.of = 'nowhere';
+  ok(WL.lint(STORY, bad).some(function (e) { return /puzzle: the part it is short of, “nowhere”/.test(e); }), 'the part has to be a thing in the room');
+  bad = made(); bad.people.edda.gift.bit.fits = 'w_study_blotter';
+  ok(WL.lint(STORY, bad).some(function (e) { return /edda\.gift\.bit: “w_study_blotter” is not short of it/.test(e); }), 'and what a gift completes has to be short of it');
+  ['put jigsaw piece in jigsaw puzzle', 'use jigsaw piece on jigsaw puzzle', 'use jigsaw puzzle with jigsaw piece', 'put jigsaw piece', 'use jigsaw piece', 'fix jigsaw puzzle', 'give jigsaw piece to edda'].forEach(function (how) {
+    var s = new K.Session(STORY, t, { world: made() }), St = s.g.state, W = s.g.world, th = W.thing(P);
+    ok(/one hole in it/.test(txt(say(s, 'x jigsaw puzzle'))) && !th.whole(St) && th.looks(St).indexOf('completed') < 0, 'one piece short, to begin with');
+    ok(/One piece short/.test(txt(say(s, 'fix jigsaw puzzle'))) && !th.whole(St), 'and no mending it without the piece');
+    say(s, 'take jigsaw piece'); ok(St.items[B] === 'A', 'the piece can be picked up');
+    var r = txt(say(s, how));
+    ok(/give/.test(how) ? /Edda goes and puts it in/.test(r) : /goes in with a click/.test(r), '“' + how + '” puts it in: ' + r);
+    ok(St.items[B] == null && th.whole(St) && th.looks(St)[0] === 'completed', '“' + how + '”: the piece is part of it now, and it looks it');
+    ok(/all of it is there/.test(txt(say(s, 'x jigsaw puzzle'))), '“' + how + '”: and so it says');
+    ok(/nothing missing/i.test(txt(say(s, 'fix jigsaw puzzle'))), '“' + how + '”: nothing left to mend');
+  });
+  var s = new K.Session(STORY, t, { world: made() });
+  ok(/holding/.test(txt(say(s, 'put jigsaw piece in jigsaw puzzle'))) && !s.g.world.thing(P).whole(s.g.state), 'the piece has to be in your hand');
+  say(s, 'take ruler'); var r = txt(say(s, 'put ruler in jigsaw puzzle')); ok(!/click/.test(r) && !s.g.world.thing(P).whole(s.g.state), 'and nothing else will do: ' + r);
+})();
+
+// ------------------------------------------------------------------ what is in a thing by its own words, and what is only empty
+(function () {
+  var d = JSON.parse(JSON.stringify(DATA)), th = d.rooms.study.things;
+  th.sugar = { cls: 'Container', name: 'sugar bowl', of: 'porcelain', size: [10, 10, 7], kg: 0.3, fill: 'lump sugar', desc: 'A chipped bowl of lump sugar.' };
+  th.tray = { cls: 'Container', name: 'pen tray', of: 'brass', size: [20, 8, 3], kg: 0.3, desc: 'A tray for pens.' };
+  var s = new K.Session(STORY, t, { world: d });
+  var r = txt(say(s, 'x sugar bowl')); ok(!/empty/.test(r), 'a bowl of sugar is not called empty: ' + r);
+  r = txt(say(s, 'look in sugar bowl')); ok(/Nothing in the sugar bowl but lump sugar\./.test(r), 'and looked into, it is full of sugar: ' + r);
+  r = txt(say(s, 'x pen tray')); ok(!/empty/.test(r), 'nor does every open tray have to say that it is empty: ' + r);
+  r = txt(say(s, 'look in pen tray')); ok(/pen tray is empty/.test(r), 'unless you look in it: ' + r);
+  r = txt(say(s, 'x satchel')); ok(/satchel is empty/.test(r), 'a bag that you could put things in says so: ' + r);
+  ['open desk drawer', 'take pencil', 'take ruler'].forEach(function (c) { say(s, c); }); r = txt(say(s, 'x desk drawer')); ok(/desk drawer is empty/.test(r), 'and so does a drawer that had something in it: ' + r);
+})();
+
+// ------------------------------------------------------------------ what a clock says, which need not be the hour
+(function () {
+  var made = function (more) { var d = JSON.parse(JSON.stringify(DATA)); d.rooms.study.things.mantel_clock = { is: 'clock', name: 'mantel clock', take: false }; return Object.assign(d, more || {}); };
+  var slow = Object.assign({}, STORY, { dials: { time: function (S, id) { return id === 'w_study_mantel_clock' ? 21 * 60 + 5 : null; } } });
+  var ask = function (st, d, what) { return txt(say(new K.Session(st, t, { world: d }), what || 'time')); };
+  ok(/By the mantel clock it is 09:00/.test(ask(STORY, made())), 'a clock tells the hour: ' + ask(STORY, made()));
+  ok(/By the mantel clock it is 9:00/.test(ask(STORY, made({ hours: 12 }))), 'as people say it, if the world file likes: ' + ask(STORY, made({ hours: 12 })));
+  ok(/By the mantel clock it is 21:05/.test(ask(slow, made())) && /By the mantel clock it is 9:05/.test(ask(slow, made({ hours: 12 }), 'x mantel clock')), 'a clock that is slow in the story is slow in words: ' + ask(slow, made({ hours: 12 }), 'x mantel clock'));
+  var mine = made({ hours: 12 }); mine.rooms.study.things.mantel_clock.article = 'your';
+  ok(/By your mantel clock it is 9:/.test(ask(STORY, mine)), 'and your own is yours: ' + ask(STORY, mine));
+})();
+
 t.done('keepers-world');

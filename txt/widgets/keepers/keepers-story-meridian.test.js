@@ -626,6 +626,32 @@ function Player(seed, taps, opts) {
 ok(OFFERED > 15 && Object.keys(WAITED).length > 15, 'many a hint says whom to ask, and how long to wait: ' + OFFERED + ', ' + Object.keys(WAITED).length);
 ok(Object.keys(GOAL_HOURS).every(function (q) { return DATED[q]; }), 'each of the hours that a goal names came up: not ' + Object.keys(GOAL_HOURS).filter(function (q) { return !DATED[q]; }).join(' '));
 
+// ------------------------------------------------------------------ 8b. what the evening leaves behind it: the jigsaw, and the fire
+(function () {
+  var fresh = function (min) {      // somebody in the lounge at that hour of a later evening
+    var s = new K.Session(STORY, t, { mode: 'solo', world: WORLD, names: { A: 'Robin' } }), St = s.g.state; St.p.A.joined = true; St.p.A.room = 'lounge'; St.tick = Math.round((min - 1140) / 5); return s;
+  };
+  var tell = function (s, text) { var p = s.g.parse(A, text), n = s.g.log.length; if (!p.ev) return 'ERROR ' + p.error; s.ev(A, p.ev); return s.g.log.slice(n).filter(function (m) { return m.to === A && m.k !== 'cmd' && m.k !== 'fx'; }).map(function (m) { return m.text; }).join(' | '); };
+  var J = 'w_lounge_jigsaw', B = 'w_lounge_jigpiece';
+  ['put jigsaw piece in jigsaw puzzle', 'give jigsaw piece to leonie'].forEach(function (how) {
+    var s = fresh(1140), St = s.g.state, W = s.g.world, r;
+    ok(/except for a hole in the middle of the clock/.test(tell(s, 'x jigsaw puzzle')) && /One piece short/.test(tell(s, 'fix jigsaw puzzle')), 'the jigsaw is a piece short');
+    ok(/a piece of a jigsaw puzzle/.test(tell(s, 'look behind log basket')), 'and the piece is behind the log basket');
+    ok(/Taken/.test(tell(s, 'take jigsaw piece')) && /just that shape/.test(tell(s, 'x jigsaw puzzle')), 'with the piece in your pocket the jigsaw says what to do');
+    if (/leonie/.test(how)) { var at = W.E.npcRoom(St, STORY, 'leonie'); St.p.A.room = at; }
+    r = tell(s, how); ok(/leonie/.test(how) ? /takes the middle of the clock/.test(r) : /eleven o’clock on the jigsaw/.test(r), how + ': ' + r);
+    St.p.A.room = 'lounge';
+    ok(W.thing(J).whole(St) && St.items[B] == null && /every one of them there/.test(tell(s, 'x jigsaw puzzle')), how + ': it is finished');
+  });
+  // the fire: the ledger burns at ten, unless you have it; what is left of it lies there afterward
+  var fire = function (min, tweak) { var s = fresh(min); if (tweak) tweak(s.g.state); return tell(s, 'x fireplace'); };
+  var book = function (St) { St.flags.n_gotbook = 1; St.items.log1909 = A; }, kept = function (St) { St.kase = Object.assign({}, St.kase, { log1909: 2 }); St.items.log1909 = 'room:works'; };
+  ok(/apple logs/.test(fire(1140)) && /ruled pages curl up/.test(fire(1325)), 'pages in the fire at five past ten, and not at seven');
+  ok(/scrap of red leather/.test(fire(1350)), 'at half past there is a scrap in the ash');
+  ok(/nothing in the corner now/.test(fire(1350, function (St) { St.items.scrap = A; })), 'and once you have it, only the ash');
+  [book, kept].forEach(function (b, i) { [1325, 1350].forEach(function (m) { var r = fire(m, b); ok(/apple logs/.test(r) && !/ruled pages|gray flake/.test(r), 'with the book ' + (i ? 'in the case' : 'in your hands') + ' nothing has been burned: ' + r); }); });
+})();
+
 // ------------------------------------------------------------------ 9. the art, and the rooms as they are drawn
 (function () {
   var SET = 'meridian', broken = /NaN|undefined|\[object/, Art, Scene, isIn = function (f, r) { return !!STORY.features[f] && [].concat(STORY.features[f].room).indexOf(r) >= 0; };

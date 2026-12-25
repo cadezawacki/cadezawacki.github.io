@@ -1,5 +1,5 @@
 THE KEEPERS OF FORGOTTEN THINGS — WHAT THE ROOMS HOLD
-1597 images still to paint (practice 0, ambry 205, linden 254, aurelia 252, vigil 97, deadair 96, beacon 109, numbers 127, likeness 22, longquiet 14, meridian 99, nutshell 189, vanishing 133); 325 more listed below them are painted already
+1564 images still to paint (practice 0, ambry 205, linden 254, aurelia 252, vigil 97, deadair 96, beacon 109, numbers 127, likeness 22, longquiet 14, meridian 66, nutshell 189, vanishing 133); 358 more listed below them are painted already
 
 Style for all of them: a hand-painted storybook illustration, ink line and soft watercolor or gouache, muted period colors, gentle light from one side; grounded and a little melancholy, never cartoonish or glossy. No words or lettering unless its line asks for them, no border, no signature.
 Every story keeps its own era and palette (under its heading).
@@ -1842,51 +1842,10 @@ longquiet/things/boats.png — paper boats (place): A great many small folded pa
 meridian/things/photo1910.png — photograph marked 1910: A framed black-and-white photograph with “1910” on its mount: some sixty people in evening clothes, crowded together out in the snow by night, waving and shouting.
 -- the same room (lobby.png), but not to be seen in that painting:
 meridian/things/register.png — hotel register: A hotel register as big and thick as a paving stone, lying open, with one line of writing at the top of an empty page.
--- meridian/scenes/office.png shows these:
-meridian/things/w_office_leoniesdesk.png — Leonie’s desk: A wide dark wooden desk with brass handles. Everything on it lies exactly parallel: a blotter, a pen, a ruler, a pad.
-meridian/things/w_office_desklamp.png — green desk lamp: A brass desk lamp with a green glass shade, lit.
 -- meridian/scenes/office-contract.png shows these:
 meridian/things/contract.png — contract: A contract of fourteen typed pages, pinned at the corner, with a fountain pen beside it. The line at the bottom is still empty.
--- the same room (office.png), but not to be seen in that painting:
-meridian/things/w_office_blotter.png — desk blotter: A green desk blotter with the same signature on it eleven times, backward, in blue ink.
-meridian/things/w_office_stove.png — iron stove: A small black iron stove with an eagle cast on its door.
-meridian/things/w_office_safe.png — small iron safe: A small iron safe, standing open, with nothing in it but a duster.
--- meridian/scenes/lounge.png shows these:
-meridian/things/mutoscope.png — mutoscope: A penny peep-show machine: a round iron drum on a cast-iron foot, with a brass hood to look into and a crank on its side.
-meridian/things/fireplace.png — fireplace: A pale marble fireplace with a good log fire burning in it, behind a brass fender.
-meridian/things/lislechair.png — Miss Lisle’s chair: A big wing chair in plum-colored velvet, with a flowered cushion in it and a ball of lilac wool on its arm.
-meridian/things/armchair.png — spare armchair: An old armchair in faded red flowered cloth, its seat sunk in the shape of somebody large.
-meridian/things/w_lounge_readinglamp.png — reading lamp: A tall brass floor lamp with a fringed lilac shade, lit.
--- the same room (lounge.png), but not to be seen in that painting:
-meridian/things/knitbag.png — knitting bag: A carpetbag with wooden handles, standing open, full of balls of lilac and red wool with two knitting needles stuck in them.
-meridian/things/w_lounge_armchairs.png — dozen armchairs: Three old armchairs, none like the others, turned toward each other as if they were talking.
-meridian/things/w_lounge_jigsaw.png — jigsaw puzzle: A jigsaw puzzle on a small card table, a picture of a big hotel with a clock tower, finished except for one hole in the middle of the clock.
-meridian/things/w_lounge_novels.png — shelf of novels: A shelf crammed with old novels, a page turned down at the corner in one that lies open.
-meridian/things/w_lounge_gramophone.png — gramophone: A gramophone with a big horn like a morning glory, and one record on it.
-meridian/things/w_lounge_pike.png — stuffed pike: A stuffed pike on a varnished board, with an offended look on its face.
+-- meridian/scenes/lounge.png is the room of these, but doesn’t show them:
 meridian/things/bagwrench.png — wrench in the knitting bag: A long black steel wrench lying under balls of lilac and red wool, with a half-knitted sock pulled over its jaws.
--- meridian/scenes/bar.png shows these:
-meridian/things/carafe.png — carafe of sherry: A crystal carafe full of red-brown sherry, and beside it an empty tumbler and a small steel jigger.
-meridian/things/barmirror.png — bar mirror: A very long mirror in a gilt frame, with two glass shelves of bottles in front of it.
-meridian/things/barstool.png — bar stool: A tall bar stool with a round red velvet seat and a brass ring for the feet.
-meridian/things/w_bar_glasses.png — clean glasses: Rows of clean glasses standing upside down on a cloth, with lamplight in every one.
-meridian/things/w_bar_barlamp.png — bar lamp: A brass table lamp in the shape of a lady holding up the light, with a pleated cream shade.
--- the same room (bar.png), but not to be seen in that painting:
-meridian/things/drawings.png — roll of drawings: A roll of architect’s drawings, half unrolled: a bare modern building six floors high with rows of automobiles on every floor, and “THE MERIDIAN GARAGE” along the top.
-meridian/things/w_bar_barclock.png — backward clock: A round brass wall clock, seen from straight in front. Its round white face has the numbers from 1 to 12 round the edge the wrong way round, as in a mirror, with the 3 at the left and the 9 at the right, and is otherwise quite empty.
--- meridian/scenes/ballroom.png shows these:
-meridian/things/piano.png — piano: An upright piano of dark wood, with a music book copied out by hand standing open on it.
-meridian/things/pedal.png — squeaking pedal: The two brass pedals of an upright piano from close to, the right-hand one worn bright.
-meridian/things/chairs.png — six gilt chairs: Six gilt chairs with burgundy seats, in a slight curve.
-meridian/things/w_ballroom_stage.png — stage (place): A small stage a yard high, with a carved gilt arch over it and a row of footlights along its edge.
-meridian/things/w_ballroom_curtain.png — red curtain: A heavy red velvet stage curtain, tied back, with a gold “M” in its corner.
--- meridian/scenes/ballroom-dinner.png shows these:
-meridian/things/table.png — dinner table: A dinner table laid for seven, very exactly: white cloth, candles, silver, and seven glasses at every place.
-meridian/things/w_ballroom_dinnerglasses.png — dinner glasses: Seven glasses of seven different shapes at one place at a table, in order of size.
-meridian/things/w_ballroom_serviette.png — napkin swans: Seven white napkins folded into swans, one of them looking back over its shoulder.
--- the same room (ballroom.png), but not to be seen in that painting:
-meridian/things/w_ballroom_gardenias.png — gardenias: Four white gardenias floating in a glass bowl on top of a piano.
-meridian/things/w_ballroom_mirrorball.png — mirror ball: A ball covered with little squares of looking glass, gray with dust, on a chain.
 -- meridian/scenes/pantry.png shows these:
 meridian/things/silver.png — silver drawers: A wide shallow drawer pulled out, lined with green felt, with the shapes of a great many pieces of silver pressed into the felt, and only a few tarnished forks left in it.
 meridian/things/caddy.png — tea caddy: A dark blue tea caddy with a thin gold pattern, its lid on.
@@ -1996,6 +1955,39 @@ meridian/things/w_elevator_plate.png — maker’s plate: A small brass plate wi
 meridian/things/drawer.png — Julius’s desk drawer: The wide top drawer of a dark wooden desk, shut, with a small brass lock in the middle of it.
 meridian/things/julius.png — portrait of Julius Auberon: An oil portrait in a heavy gilt frame: a stern old man with a white beard in a black suit, his hand on his vest, and across the vest a gold watch chain with a very small key on it.
 meridian/things/lettertray.png — letter tray: A shallow letter tray with a few envelopes in it.
+meridian/things/w_office_leoniesdesk.png — Leonie’s desk: A wide dark wooden desk with brass handles. Everything on it lies exactly parallel: a blotter, a pen, a ruler, a pad.
+meridian/things/w_office_desklamp.png — green desk lamp: A brass desk lamp with a green glass shade, lit.
+meridian/things/w_office_blotter.png — desk blotter: A green desk blotter with the same signature on it eleven times, backward, in blue ink.
+meridian/things/w_office_stove.png — iron stove: A small black iron stove with an eagle cast on its door.
+meridian/things/w_office_safe.png — small iron safe: A small iron safe, standing open, with nothing in it but a duster.
+meridian/things/mutoscope.png — mutoscope: A penny peep-show machine: a round iron drum on a cast-iron foot, with a brass hood to look into and a crank on its side.
+meridian/things/fireplace.png — fireplace: A pale marble fireplace with a good log fire burning in it, behind a brass fender.
+meridian/things/lislechair.png — Miss Lisle’s chair: A big wing chair in plum-colored velvet, with a flowered cushion in it and a ball of lilac wool on its arm.
+meridian/things/knitbag.png — knitting bag: A carpetbag with wooden handles, standing open, full of balls of lilac and red wool with two knitting needles stuck in them.
+meridian/things/armchair.png — spare armchair: An old armchair in faded red flowered cloth, its seat sunk in the shape of somebody large.
+meridian/things/w_lounge_armchairs.png — dozen armchairs: Three old armchairs, none like the others, turned toward each other as if they were talking.
+meridian/things/w_lounge_readinglamp.png — reading lamp: A tall brass floor lamp with a fringed lilac shade, lit.
+meridian/things/w_lounge_jigsaw.png — jigsaw puzzle: A jigsaw puzzle on a small card table, a picture of a big hotel with a clock tower, finished except for one hole in the middle of the clock.
+meridian/things/w_lounge_novels.png — shelf of novels: A shelf crammed with old novels, a page turned down at the corner in one that lies open.
+meridian/things/w_lounge_gramophone.png — gramophone: A gramophone with a big horn like a morning glory, and one record on it.
+meridian/things/w_lounge_pike.png — stuffed pike: A stuffed pike on a varnished board, with an offended look on its face.
+meridian/things/carafe.png — carafe of sherry: A crystal carafe full of red-brown sherry, and beside it an empty tumbler and a small steel jigger.
+meridian/things/drawings.png — roll of drawings: A roll of architect’s drawings, half unrolled: a bare modern building six floors high with rows of automobiles on every floor, and “THE MERIDIAN GARAGE” along the top.
+meridian/things/barmirror.png — bar mirror: A very long mirror in a gilt frame, with two glass shelves of bottles in front of it.
+meridian/things/barstool.png — bar stool: A tall bar stool with a round red velvet seat and a brass ring for the feet.
+meridian/things/w_bar_glasses.png — clean glasses: Rows of clean glasses standing upside down on a cloth, with lamplight in every one.
+meridian/things/w_bar_barlamp.png — bar lamp: A brass table lamp in the shape of a lady holding up the light, with a pleated cream shade.
+meridian/things/w_bar_barclock.png — backward clock: A round brass wall clock, seen from straight in front. Its round white face has the numbers from 1 to 12 round the edge the wrong way round, as in a mirror, with the 3 at the left and the 9 at the right, and is otherwise quite empty.
+meridian/things/piano.png — piano: An upright piano of dark wood, with a music book copied out by hand standing open on it.
+meridian/things/pedal.png — squeaking pedal: The two brass pedals of an upright piano from close to, the right-hand one worn bright.
+meridian/things/chairs.png — six gilt chairs: Six gilt chairs with burgundy seats, in a slight curve.
+meridian/things/table.png — dinner table: A long oval dinner table of polished dark wood with a burgundy runner, laid for seven, very exactly: seven flowered plates with a napkin folded into a swan on each, silver, one wineglass at every place, a bowl of white hydrangeas and holly, and a wooden ruler left lying on the runner. At the far end an eighth chair, with only a lit candle in front of it.
+meridian/things/w_ballroom_stage.png — stage (place): A small stage a yard high, with a carved gilt arch over it and a row of footlights along its edge.
+meridian/things/w_ballroom_curtain.png — red curtain: A heavy red velvet stage curtain, tied back, with a gold “M” in its corner.
+meridian/things/w_ballroom_gardenias.png — gardenias: Four white gardenias floating in a glass bowl on top of a piano.
+meridian/things/w_ballroom_mirrorball.png — mirror ball: A ball covered with little squares of looking glass, gray with dust, on a chain.
+meridian/things/w_ballroom_dinnerglasses.png — dinner glasses: Seven glasses of seven different shapes at one place at a table, in order of size.
+meridian/things/w_ballroom_serviette.png — napkin swans: Seven white napkins folded into swans, one of them looking back over its shoulder.
 
 == A Murder in Miniature — a tall, thrifty house over an old mill town, November 1947; larkspur blue, brown wood, oil lamps, and the gold light of very small windows
 -- nutshell/scenes/workshop.png shows these:

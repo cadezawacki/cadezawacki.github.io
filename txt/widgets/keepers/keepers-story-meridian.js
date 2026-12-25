@@ -106,7 +106,7 @@
       if (St.kase[k]) St.kase[k] = 2;                                            // after that it gets into the habit
       St.items[k] = St.kase[k] ? 'room:works' : St.home[k];
     }
-    if (St.kase.cabinetkey) St.flags.keyincase = 1; else delete St.flags.keyincase;
+    [['cabinetkey', 'keyincase'], ['log1909', 'bookincase']].forEach(function (q) { if (St.kase[q[0]]) St.flags[q[1]] = 1; else delete St.flags[q[1]]; });
     St.items.clockkey = 'A';
     St.items.jakey = mine ? 'A' : null;      // in the drawer, on a chain, in a knitting bag: not lying about
     // the open world too; what you have found out about people, you keep
@@ -176,7 +176,7 @@
   var NOTHING_TO_BURN = 'Miss Lisle is in her chair by the lounge fire, with the tongs laid ready across her knees. There is nothing in them. In the palm of her mitten is a small steel key, and she is turning it over with one finger.\n@lisle: I had meant to burn some old letters,\nshe says.\n@lisle: And do you know, dear, I went to the place where I keep them, and somebody had been there first.\nShe looks at your borrowed jacket, at about the third button, and then she looks at your face, and smiles, and goes on looking.\n@lisle: Never mind. One can always make a start on something else.';
   var EVENTS = [
     { id: 'dinner', at: '19:30', to: '20:05', room: 'ballroom', label: 'Dinner', printed: 1,
-      see: { do: 'clue:custom until:20:05', say: 'One long table in the middle of a floor made for two hundred couples. Seven people sit down to it with a great deal of linen in between. Bastien Corvo hands you a plate, and then another, and points with his chin.\n@bastien: Tonight, the turbot. The lamb. And a pudding I have been saving since 1912. From the left, my friend. Always from the left.\nYou carry. Nobody looks at the person with the plates, and so you hear everything.\n@thorne: Midnight. Your signature. Then we shake hands.\n@leonie: You will have my answer at five minutes to, Mr. Thorne. Not before. Eat your fish.\n@stroud: Absent friends. And present ones, before they get away.\n@ottilie: Is that clock always so loud? I feel I ought to curtsy to it.\n@lisle: You get used to it, dear. And at midnight we all go out in the snow, and Mr. Finch takes his lantern out on the gallery, up under the dial, and waves the New Year in. He has never missed. I used to go up and keep him company, but I haven’t climbed a stair since 1921.\n@abel: Same place every year. That rail’s worn to my elbows.\nMiss Lisle pats his arm, with a hand in a lilac mitten. When you sit down at last to what is left, your fork is silver at the handle and yellow at the tips.' },
+      see: { do: 'clue:custom until:20:05', say: 'One long table in the middle of a floor made for two hundred couples. Seven people sit down to it with a great deal of polished wood in between. Bastien Corvo hands you a plate, and then another, and points with his chin.\n@bastien: Tonight, the turbot. The lamb. And a pudding I have been saving since 1912. From the left, my friend. Always from the left.\nYou carry. Nobody looks at the person with the plates, and so you hear everything.\n@thorne: Midnight. Your signature. Then we shake hands.\n@leonie: You will have my answer at five minutes to, Mr. Thorne. Not before. Eat your fish.\n@stroud: Absent friends. And present ones, before they get away.\n@ottilie: Is that clock always so loud? I feel I ought to curtsy to it.\n@lisle: You get used to it, dear. And at midnight we all go out in the snow, and Mr. Finch takes his lantern out on the gallery, up under the dial, and waves the New Year in. He has never missed. I used to go up and keep him company, but I haven’t climbed a stair since 1921.\n@abel: Same place every year. That rail’s worn to my elbows.\nMiss Lisle pats his arm, with a hand in a lilac mitten. When you sit down at last to what is left, your fork is silver at the handle and yellow at the tips.' },
       again: 'Dinner, again. The turbot, the lamb, the pudding from 1912. “You will have my answer at five minutes to,” says Leonie Auberon, and Miss Lisle pats Abel’s arm. You could say it along with them.' },
 
     { id: 'tenminutes', at: '20:10', to: '20:20', room: 'works', label: 'Every clock in the house jumps ten minutes', if: function (St) { return !St.flags.al_thorne; },
@@ -434,7 +434,7 @@
       name: 'The Ballroom', short: 'Ballroom', area: 'ground', pos: [2, 5], amb: 'room', surface: 'wood',
       nouns: 'ballroom, ball room, dining room, dance floor, stage, dinner',
       desc: [
-        { if: function (St) { return between(St, '19:30', '20:05'); }, say: 'The ballroom, with one long white table laid in the middle of a floor meant for two hundred couples. Seven people are having dinner at it, with a good deal of linen in between.[[fork| At the very end there is a place for you, with a fork.]]\nThe lobby is east, the pantry north, the terrace southeast.' },
+        { if: function (St) { return between(St, '19:30', '20:05'); }, say: 'The ballroom, with one long table laid in the middle of a floor meant for two hundred couples. Seven people are having dinner at it, with a good deal of polished wood in between.[[fork| At the very end there is a place for you, with a fork.]]\nThe lobby is east, the pantry north, the terrace southeast.' },
         { if: function (St) { return between(St, '21:00', '21:40') && notOut(St); }, say: 'The ballroom, dark but for the stage. Six gilt chairs have been set out in front of it. The rest are stacked along the wall under a sheet, a hundred and ninety-four of them, like people who were not asked.[[fork| One dinner fork has been forgotten on the edge of the stage.]]\nThe lobby is east, the pantry north, the terrace southeast.' },
         { if: 'clock>=20:05', say: 'The ballroom, with the long table struck and six gilt chairs set out before the stage. A piano waits with its lid up. The floor is so well waxed that the lamps are in it, upside down.[[fork| One dinner fork has been forgotten on the edge of the stage.]]\nThe lobby is east, the pantry north, the terrace southeast.' },
         { say: 'The ballroom. Two hundred couples could waltz here, and used to. Tonight one long table is being laid for seven in the very middle of it, and Bastien Corvo is walking round it with a ruler. At the end is a stage, with a piano.\nThe lobby is east, the pantry north, the terrace southeast.' }
@@ -968,8 +968,9 @@
     fireplace: {
       room: 'lounge', name: 'fireplace', nouns: 'fire, fireplace, hearth, grate, ash, ashes, coals', chipLabel: 'Look in the fireplace', chipCmd: 'search fireplace',
       desc: [
-        { if: function (St) { return between(St, '22:00', '22:15') && freeLisle(St); }, say: 'Miss Lisle has the tongs, and is not going to give them to you. Large ruled pages curl up one at a time, and you can see a great many small neat times of day going brown.' },
-        { if: function (St) { return now(St) >= hm('22:15') && freeLisle(St) && St.items.scrap === 'room:lounge'; }, do: 'set:k_burning clue:burnt', say: 'The grate is choked with gray flake, page on page of it, that falls to nothing when you breathe. The tongs are lying across the arm of Miss Lisle’s chair, and they are still warm. In the corner, where the heat did not reach, there is a scrap of red leather, with three gilt figures on it: 9 0 9.' },
+        { if: function (St) { return between(St, '22:00', '22:15') && freeLisle(St) && !gotBook(St); }, say: 'Miss Lisle has the tongs, and is not going to give them to you. Large ruled pages curl up one at a time, and you can see a great many small neat times of day going brown.' },
+        { if: function (St) { return now(St) >= hm('22:15') && freeLisle(St) && !gotBook(St) && St.items.scrap === 'room:lounge'; }, do: 'set:k_burning clue:burnt', say: 'The grate is choked with gray flake, page on page of it, that falls to nothing when you breathe. The tongs are lying across the arm of Miss Lisle’s chair, and they are still warm. In the corner, where the heat did not reach, there is a scrap of red leather, with three gilt figures on it: 9 0 9.' },
+        { if: function (St) { return now(St) >= hm('22:15') && freeLisle(St) && !gotBook(St); }, say: 'The grate is choked with gray flake, page on page of it, that falls to nothing when you breathe. The tongs are lying across the arm of Miss Lisle’s chair. There is nothing in the corner now. You have it.' },
         { say: 'A good fire of apple logs. The chair with the best of it is Miss Lisle’s.' }
       ]
     },
@@ -1022,7 +1023,7 @@
     chairs: sit('ballroom', 'six gilt chairs', 'chairs, gilt chairs, six chairs, chair, seats', 'Six gilt chairs in a curve before the stage, and five of them are for show.', { if: function (St) { return !between(St, '19:30', '20:05'); } }),
     table: {
       room: 'ballroom', if: 'clock<20:05', name: 'dinner table', nouns: 'table, dinner table, long table, linen, places', chip: false,
-      desc: 'Seven places, laid with a ruler. Seven glasses for each, of which two will be used. Bastien has put a candle in front of an eighth chair and then thought again.'
+      desc: 'Seven places, laid with a ruler, which has been left lying there in case anybody should ask. One glass each, for now; the other six will come with the courses. Two of them have had a little wine in already, because Bastien likes to be sure. He has put a candle in front of an eighth chair, too, and then thought again.'
     },
 
     // ------------------------------------------------ the pantry
@@ -1197,6 +1198,7 @@
     St.kase[k] = St.kase[k] || 1; St.items[k] = 'room:works';
     ctx.act('set:n_case sfx:' + (k === 'cabinetkey' ? 'key' : 'door'));
     if (k === 'cabinetkey') { ctx.act('set:keyincase'); ctx.say('You hang the small steel key on the empty nail inside the clock case, next to the dance card, and shut the door on it. Whatever is in there when it strikes, stays. You have it in your own writing.'); return; }
+    if (k === 'log1909') ctx.act('set:bookincase');
     ctx.say('You find room for ' + (S.items[k].article === '' ? '' : 'the ') + S.items[k].name + ' on the floor of the clock case, where the pendulum will not touch it. Whatever is in there when it strikes, stays. After that it seems to get into the habit.');
   }
 
@@ -3495,7 +3497,9 @@
       // (only its lower right quarter is in the picture, with the numbers from the III to the VI)
       'scenes/gallery': { w: 960, h: 640, c: [115, -72], look: 'iron', n: { 3: [565, 45], 4: [508, 200], 5: [370, 327], 6: [80, 405] } },
       'scenes/gallery-loose': 'scenes/gallery',
-      'things/lobbyclock': { w: 480, h: 480, c: [246.6, 125.6], up: [0, -37], side: [33, -4.6], look: 'iron', fat: 1.5 }
+      'things/lobbyclock': { w: 480, h: 480, c: [246.6, 125.6], up: [0, -37], side: [33, -4.6], look: 'iron', fat: 1.5 },
+      // (made for the mirror: its numbers go round to the left, and so do its hands)
+      'things/w_bar_barclock': { w: 480, h: 480, c: [216.5, 213.5], up: [0, -87.5], side: [-81.2, -3.4], look: 'iron' }
     }
   };
 

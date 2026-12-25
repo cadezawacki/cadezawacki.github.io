@@ -3,7 +3,7 @@
   'use strict';
 
   var W = {
-    implicit: false,
+    implicit: false, hours: 12,
 
     // One wet Saturday night, rain from the first page to the last; a gray, dripping Sunday morning after it.
     weather: [
@@ -172,7 +172,7 @@
         owner: 'barnaby',
         things: {
           cold_fire: { is: 'fireplace', name: 'cold fire', also: 'fire, fireplace, grate, hearth, ash, ashes', cold: true, size: [70, 40, 80], kg: 90, desc: 'A fire that went out at eight, in a grate no bigger than a hat. It is laid with one piece of coal more than he can afford, and he has written that down.' },
-          scuttle: { name: 'coal scuttle', also: 'scuttle, coal', cls: 'Container', of: 'copper', size: [35, 28, 30], kg: 2.5, holds: 10, desc: 'A copper scuttle with four lumps of coal in it. They have been counted. There are chalk marks.' },
+          scuttle: { fill: 'four lumps of coal', name: 'coal scuttle', also: 'scuttle, coal', cls: 'Container', of: 'copper', size: [35, 28, 30], kg: 2.5, holds: 10, desc: 'A copper scuttle with four lumps of coal in it. They have been counted. There are chalk marks.' },
           street_window: { is: 'window', name: 'office window', also: 'window, window pane', desc: 'A tall window over the front doors, with MANAGER on it in gold, backward from in here.', opens: 'You put it up an inch. Rain, gas and a wet horse. You put it down.' },
           inkwell: { is: 'inkwell', name: 'dry inkwell', also: 'inkwell, ink', desc: 'An inkwell with a dry blue crust in it, as if the sea had gone out.' },
           letter_scale: { is: 'scales', name: 'letter scale', also: 'brass scale, letter scales, postal scale', size: [14, 9, 18], kg: 0.8, many: false, desc: 'A little brass scale for weighing letters, with a set of weights like doll’s house milk pans. It is honest to a quarter of an ounce, and it is the only thing on that desk that you could say that of.' },
@@ -203,7 +203,7 @@
             desc: [{ if: 'ch=0', say: 'From here you cannot see the public. You can only hear it breathing, and smell the oranges.' }, { if: 'iron_up', say: 'Nine hundred empty seats, going back into the dark and up. They all face this way. You would think that they would get used to it.' }, 'There is an iron wall in front of it. Through the gap at the bottom you can see a brass rail, the backs of some chairs, and the first row of seats.'] },
           wings: { name: 'lit corner in the wings', also: 'wings, corner, phonograph, ledge', cls: 'View', of: 'light', size: [200, 200, 300], kg: 9999, if: 'ch>=1', desc: 'Off to the left, a green lamp, a tall stand with a book on it, and a phonograph with its back to the company.' },
           trapeze: { name: 'Brambles’ trapeze', also: 'trapeze, brambles, aerial brambles, aerial, rig', cls: 'Fixture', of: 'wood', size: [70, 5, 400], kg: 9, desc: 'Two ropes and a bar, tied up out of the way with a bow. There is resin on the bar, and somebody’s teeth marks.', fixedText: 'It is tied off forty feet up. That is rather the point of it.' },
-          resin_box: { name: 'resin box', also: 'resin, rosin, tray of resin', cls: 'Container', of: 'pine', size: [40, 30, 8], kg: 1.5, holds: 5, desc: 'A shallow box of crushed resin, for treading in before you stand on your brother’s head.', smell: 'pine trees, a long way off' },
+          resin_box: { fill: 'crushed resin', name: 'resin box', also: 'resin, rosin, tray of resin', cls: 'Container', of: 'pine', size: [40, 30, 8], kg: 1.5, holds: 5, desc: 'A shallow box of crushed resin, for treading in before you stand on your brother’s head.', smell: 'pine trees, a long way off' },
           nickel_watch: { is: 'pocket watch', name: 'nickel watch', also: 'watch', of: 'steel', take: false, fixedText: 'It hangs there so that a turn can look over and see how long it has been. It has saved lives. Leave it.', desc: 'A nickel watch on a nail in the wall, just out of sight of the front, so that a turn can look over and see that it has been on for quite long enough.' },
           wax_bouquet: { name: 'wax bouquet', also: 'bouquet, flowers, wax flowers', cls: 'Prop', of: 'wax', size: [20, 20, 30], kg: 0.6, tags: 'pretty flower', desc: 'Lilies, in wax, for handing up to somebody at the end. It has been handed up to everybody the Marigold ever had. There is a thumbprint in every petal.' },
           lucky_horseshoe: { name: 'horseshoe', also: 'lucky horseshoe, shoe', cls: 'Fixture', of: 'iron', size: [13, 2, 14], kg: 0.6, fixedText: 'It is nailed up, the right way, with the luck in. Nobody backstage would let you get as far as the second nail.', desc: 'A horseshoe over the way on. The nail holes are bright. Everybody touches it going past, including the people who say that they do not.', verbs: { feel: 'You touch it, going past. Everybody does.' } }
@@ -344,7 +344,7 @@
         owner: 'ignatius',
         things: {
           oak_bench: { is: 'workbench', name: 'long bench', also: 'bench, workbench', of: 'oak', size: [300, 75, 88], kg: 110, take: false, desc: 'Three inches of oak, with a vise at each end. There is not a mark on it that was not measured first.' },
-          glue_pot: { name: 'glue pot', also: 'pot, glue, hot glue', cls: 'Container', of: 'iron', size: [16, 16, 16], kg: 2.2, holds: 1, desc: 'A pot inside a pot, with glue in one and hot water in the other. It was lit in 1890, and as far as anybody knows it has not been out since.', smell: 'horses, in the end', feel: 'too hot to argue with' },
+          glue_pot: { fill: 'glue', name: 'glue pot', also: 'pot, glue, hot glue', cls: 'Container', of: 'iron', size: [16, 16, 16], kg: 2.2, holds: 1, desc: 'A pot inside a pot, with glue in one and hot water in the other. It was lit in 1890, and as far as anybody knows it has not been out since.', smell: 'horses, in the end', feel: 'too hot to argue with' },
           jemmy: { name: 'jemmy', also: 'crowbar, pry bar', cls: 'Tool', of: 'steel', size: [45, 4, 3], kg: 1.8, desc: 'A short steel jemmy, lying on the bench, with JEMMY chalked on the wood beside it, so that it should not feel out of place.' },
           cole_chair: { is: 'chair', name: 'Mr. Cole’s chair', proper: true, also: 'chair, wooden chair', take: false, fixedText: 'It has four marks on the floor to stand on, and it is standing on them.', desc: 'A wooden chair that he made himself. It does not creak. It has never been known to.' },
           wall_clock: { is: 'clock', name: 'clock among the tools', also: 'clock, wall clock', take: false, fixedText: 'It has an outline of its own to go back to, and he would notice before you had got it off the nail.', desc: 'It hangs between the tenon saws and the spokeshaves, with its shape painted behind it, like everything else.' },

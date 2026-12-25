@@ -1,12 +1,10 @@
 # pictures the game drew itself, or that were made out of the paintings, and stand in for painted ones, with their size in bytes (cover.js writes the covers here, block.js reads it)
-meridian/scenes/ballroom-dinner 113474
 meridian/scenes/ballroom-show 28318
 meridian/scenes/corridor-sherry 128478
 meridian/scenes/corridor-tray 130970
 meridian/scenes/elevator-ring 105012
 meridian/scenes/gallery-dark 42048
 meridian/scenes/gallery-loose 106048
-meridian/scenes/lounge-letters 139798
 meridian/scenes/office-contract 130132
 meridian/scenes/office-drawer 130184
 meridian/scenes/office-late 130308

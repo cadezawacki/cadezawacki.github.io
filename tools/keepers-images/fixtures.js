@@ -221,7 +221,7 @@ var SAY = {
   'meridian/chairs': 'Six gilt chairs with burgundy seats, in a slight curve.',
   'meridian/w_ballroom_stage': '(place) A small stage a yard high, with a carved gilt arch over it and a row of footlights along its edge.',
   'meridian/w_ballroom_curtain': 'A heavy red velvet stage curtain, tied back, with a gold “M” in its corner.',
-  'meridian/table': 'A dinner table laid for seven, very exactly: white cloth, candles, silver, and seven glasses at every place.',
+  'meridian/table': 'A long oval dinner table of polished dark wood with a burgundy runner, laid for seven, very exactly: seven flowered plates with a napkin folded into a swan on each, silver, one wineglass at every place, a bowl of white hydrangeas and holly, and a wooden ruler left lying on the runner. At the far end an eighth chair, with only a lit candle in front of it.',
   'meridian/w_ballroom_dinnerglasses': 'Seven glasses of seven different shapes at one place at a table, in order of size.',
   'meridian/w_ballroom_serviette': 'Seven white napkins folded into swans, one of them looking back over its shoulder.',
   'meridian/w_ballroom_gardenias': 'Four white gardenias floating in a glass bowl on top of a piano.',

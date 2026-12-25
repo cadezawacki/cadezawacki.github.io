@@ -1208,9 +1208,6 @@ Now your partner asks him again. [dry, amused] He knows he’s been caught.
 === 1u9moa40i1aw4w narrator
 [warm, dry] A little white milk jug with a blue band, one of a whole family of jugs on the dresser, and the only one that pours without dribbling.
 
-=== 0p5ldvi0xufwqi narrator
-[calm] The milk jug is empty.
-
 === 1hrj66n0kw9lp5 narrator
 [curious] Four squeezed lemon halves on a saucer by the sink, zested down to the white. Somebody has been baking, and has not tidied up yet.
 
@@ -1304,9 +1301,6 @@ Now your partner asks him again. [dry, amused] He knows he’s been caught.
 === 0a5nsrv0cqk2el narrator
 [warm, dry] A big mug with {WORLD’S OKAYEST PORTER|World’s OKAYEST porter} on it, a present from Mabel, which Gus pretends to find insulting and has used every night for eleven years.
 
-=== 0lg8tis0joe1mm narrator
-[calm] The mug is empty.
-
 === 1mfcpuo044ronu narrator
 [calm] The porter’s ledger, where every visitor and delivery is written in Gus’s careful capitals.
 
@@ -1342,9 +1336,6 @@ Now your partner asks him again. [dry, amused] He knows he’s been caught.
 
 === 0eivqag0zfyvzm narrator
 [fond] A dented tin water bowl with {BISCUIT|Biscuit} painted on the side, mostly licked off.
-
-=== 0iehcqa11ltc82 narrator
-[calm] The water bowl is empty.
 
 === 10fpeey18tzbm6 narrator
 [calm] A leather dog leash, coiled on the corner of the desk, still a bit wet from the nine o’clock walk.

@@ -1706,9 +1706,6 @@ then, in pairs: {13 01 18 01|one, three … zero, one … one, eight … zero, o
 === 0yummgz1izfsp3 narrator
 [dry] A creel of tarred netting over bent hazel, with a broken door. Somebody means to mend it, and has meant to for some time.
 
-=== 08xbunv1nps18t narrator
-[calm] The lobster creel is empty.
-
 === 0lzk7tl1w7hljb narrator
 [dry, amused] Herring gulls, a dozen of them, standing into the wind along the jetty wall with their eyes half shut, like old men at a bus stop. Every so often one of them complains.
 
@@ -1814,9 +1811,6 @@ then, in pairs: {13 01 18 01|one, three … zero, one … one, eight … zero, o
 === 0ov4pi513t19lf narrator
 [dry] A tin of Stockholm tar with a stick in it, for the nets, standing in a saucer by the door so it will not get on anything. It has got on everything.
 
-=== 1fesqnj0mqplcd narrator
-[calm] The tar pot is empty.
-
 === 0ayj7li0881oi2 narrator
 [dry] The blue door, from the inside: bolted top and bottom, with a curtain over it against the draft, and a horseshoe nailed above it upside down, so the luck runs out onto whoever comes in.
 
@@ -1913,9 +1907,6 @@ then, in pairs: {13 01 18 01|one, three … zero, one … one, eight … zero, o
 === 1gc23pq11r4fxa narrator
 [gentle] A round basket of knitting by the rocking chair: gray wool, and a sweater half made on four needles, much too big for Dagny. You do not ask who it is for. She is probably not sure herself.
 
-=== 09zbskd1u8tbk7 narrator
-[calm] The knitting basket is empty.
-
 === 1jv0clq0plpksa narrator
 [low, wistful] An old pipe on the shelf over the stove, its bowl still dark, laid in a saucer as if somebody might come in at any moment and want it. Nobody has smoked it since {1956|nineteen fifty-six}.
 
@@ -1963,9 +1954,6 @@ then, in pairs: {13 01 18 01|one, three … zero, one … one, eight … zero, o
 
 === 0saxe37106oeej narrator
 [quiet] A square five-gallon can of kerosene with a brass spout, for the lamp. Dagny carries one of these up the stair every other day, [pointed] which is worth thinking about.
-
-=== 19ljzv70acj0hv narrator
-[calm] The kerosene can is empty.
 
 === 0dz6krq0pewblk narrator
 [dry] A thick candle in a tin holder, with a box of matches beside it, for if the mantle ever fails. It never has.
@@ -2065,9 +2053,6 @@ then, in pairs: {13 01 18 01|one, three … zero, one … one, eight … zero, o
 
 === 1s654gf1yacipx narrator
 [quiet] A white enamel mug chipped black at the rim, kept upside down on the shelf. On the side, worn almost away, a Directorate crest.
-
-=== 0dehnlb1r3n0lp narrator
-[calm] The tin mug is empty.
 
 === 08lpamm1bpdmls narrator
 [quiet] Three gray Directorate manuals with their spines broken.
@@ -2182,9 +2167,6 @@ then, in pairs: {13 01 18 01|one, three … zero, one … one, eight … zero, o
 
 === 1azz3m7091duo1 narrator
 [dry, fond] A long-spouted oil can, the kind you squeeze. The old lady, the manual says, likes a drop on her linkages every Sunday.
-
-=== 1xpdio90xf1dfr narrator
-[calm] The oil can is empty.
 
 === 0s5r7861nrfz3e narrator
 [dry] A heap of oily rags and cotton waste in a bin by the bench, for wiping hands and the old lady.
@@ -2308,9 +2290,6 @@ then, in pairs: {13 01 18 01|one, three … zero, one … one, eight … zero, o
 
 === 02z5uzj0z625uz narrator
 [dry] A mug of coffee on the desk, gone cold with a skin on it. Edda forgets it every time the hour comes round.
-
-=== 0lg8tis0joe1mm narrator
-[calm] The mug is empty.
 
 === 1yhv1f002vsgcg narrator
 [dry, amused] Three pencils laid side by side on the desk, sharpened to identical points and lined up by length like organ pipes.

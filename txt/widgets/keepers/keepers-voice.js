@@ -102,7 +102,7 @@
   // ---------------------------------------------------------------- recorded lines
   // The stories whose lines are recorded, and the version of each one's list
   // (vo/<story>/index.json: { clips: { <key>: <file> } }, each file an mp3).
-  var REC = { numbers: 5, ambry: 4, practice: 5, likeness: 5 };
+  var REC = { numbers: 6, ambry: 5, practice: 6, likeness: 6 };
   var REC_CACHE = 'cade-keepers-vo-v1';   // kept apart, so an update of the app doesn't fetch them again
   // what a whole story's recordings weigh, for the download button, with the snippets (19 MB, shared:
   // a story kept after another one fetches less)
