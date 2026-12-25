@@ -1,15 +1,4 @@
 # pictures the game drew itself, or that were made out of the paintings, and stand in for painted ones, with their size in bytes (cover.js writes the covers here, block.js reads it)
-longquiet/scenes/bow-lit 134886
-longquiet/scenes/bow-open 124422
-longquiet/scenes/cabin-frost 124208
-longquiet/scenes/core-whole 141140
-longquiet/scenes/galley-laid 151546
-longquiet/scenes/garden-buds 112744
-longquiet/scenes/hall-open 156678
-longquiet/scenes/lock-open 188720
-longquiet/scenes/lock-warm 178150
-longquiet/scenes/spine-lit 178134
-longquiet/scenes/workshop-lit 152070
 meridian/scenes/ballroom-dinner 113474
 meridian/scenes/ballroom-show 28318
 meridian/scenes/corridor-sherry 128478
@@ -64,7 +53,3 @@ vanishing/scenes/stalls-lime 20922
 vanishing/scenes/stalls-up 118734
 vanishing/scenes/stalls_bar-late 50948
 vanishing/scenes/trap_room-open 104094
-nutshell/closeups/model 141106
-nutshell/closeups/model-letter 141346
-nutshell/closeups/model-day 143406
-nutshell/closeups/model-open 143650

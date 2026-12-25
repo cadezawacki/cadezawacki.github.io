@@ -90,12 +90,12 @@ async function lean(browser, o) {
 
 async function plates(browser) {
   // a picture for the prologue: it is what the story begins with
-  const { page, context, errors } = await begin(browser, 'nutshell', { context: {}, list: j => { j.files['nutshell/moments/chapter-0'] = j.files['nutshell/scenes/drive']; } });
+  const { page, context, errors } = await begin(browser, 'nutshell', { context: {} });
   const first = await page.evaluate(() => { const l = document.querySelector('.kp-log'), f = l.firstElementChild, i = f.querySelector('img.kp-moment'); return { opening: f.className, w: i && i.offsetWidth, h: i && i.offsetHeight, top: l.scrollTop }; });
   ok(first.opening === 'kp-m kp-opening' && first.w > 200 && Math.abs(first.w / first.h - 1.5) < 0.03 && first.top === 0, 'the prologue’s picture, whole, at the top: ' + JSON.stringify(first));
   eq(errors, [], 'no errors'); await context.close();
   // one that is on the list and won't load: the words alone
-  const b = await begin(browser, 'nutshell', { context: {}, list: j => { j.files['nutshell/moments/chapter-0'] = 'nutshell/moments/chapter-0.webp?abcdef01'; } });
+  const b = await begin(browser, 'nutshell', { context: {}, list: j => { j.files['nutshell/moments/chapter-0'] = 'nutshell/moments/not-there.webp?abcdef01'; } });
   await b.page.waitForFunction(() => !document.querySelector('.kp-log img.kp-moment')); n++;
   await b.context.close();
 }
