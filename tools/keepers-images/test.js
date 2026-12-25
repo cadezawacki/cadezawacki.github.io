@@ -23,7 +23,14 @@ var names = [], listed = {};
   listed[f].forEach(function (k) { names.push(k); });
 });
 ok(names.length === new Set(names).size, 'every name is listed once');
-ok(listed['AVATARS.txt'].length === 74 && listed['IMAGES.txt'].length + listed['AVATARS.txt'].length === 325, 'all 325 of the stories’ own pictures are listed: ' + (listed['IMAGES.txt'].length + listed['AVATARS.txt'].length));
+// everybody in every story twice (painted, and in the game's own line), and every story's things and cover
+var IDS = listed['IMAGES.txt'].filter(function (k) { return /^[a-z]+\/cover$/.test(k); }).map(function (k) { return k.split('/')[0]; });
+var per = IDS.map(function (id) { var S = require(path.join(HERE, '..', '..', 'txt', 'widgets', 'keepers', 'keepers-story' + (id === 'ambry' ? '' : '-' + id) + '.js')); return { id: id, people: Object.keys(S.npcs || {}).map(function (k) { return id + '/people/' + k; }), things: Object.keys(S.items || {}).map(function (k) { return id + '/things/' + k; }) }; });
+var want = [].concat.apply([], per.map(function (x) { return x.people.concat(x.things); })), lost = want.filter(function (k) { return listed['IMAGES.txt'].indexOf(k) < 0; });
+ok(IDS.length >= 9 && !lost.length, 'IMAGES.txt has every person and thing of its ' + IDS.length + ' stories: ' + lost.join(', '));
+ok(listed['AVATARS.txt'].length === per.reduce(function (n, x) { return n + x.people.length; }, 1), 'AVATARS.txt has everybody, and the stranger: ' + listed['AVATARS.txt'].length);
+// the partner a story plays for you is drawn or painted under the name the story gives (S.bot.face)
+per.forEach(function (x) { var S = require(path.join(HERE, '..', '..', 'txt', 'widgets', 'keepers', 'keepers-story' + (x.id === 'ambry' ? '' : '-' + x.id) + '.js')); if (S.bot && S.bot.face) ok(listed['IMAGES.txt'].indexOf(x.id + '/people/' + S.bot.face) >= 0, x.id + '/people/' + S.bot.face + ' is listed'); });
 ok(listed['WORLD.txt'].length > 600 && listed['WORLD.txt'].every(function (k) { return /^[a-z]+\/(things|pictures)\/w_[a-z0-9_]+$/.test(k); }), 'and every thing the open world adds: ' + listed['WORLD.txt'].length);
 var avatarBase = names.filter(function (k) { return /\/avatars\//.test(k); }).map(function (k) { return k.split('/').pop(); });
 var others = names.filter(function (k) { return !/\/avatars\//.test(k); }).map(function (k) { return k.split('/').pop(); });
@@ -42,7 +49,7 @@ ok(avatarBase.every(function (b) { return /-graphic$/.test(b) && others.indexOf(
     (byStory[m[1]] = byStory[m[1]] || []).push({ room: m[2], v: m[3], when: m[4], text: m[5] });
   });
   keys.forEach(function (k) { names.push(k); });
-  ok(Object.keys(byStory).length === 9, 'SCENES.txt: all nine stories: ' + Object.keys(byStory).join(', '));
+  ok(Object.keys(byStory).sort().join() === IDS.slice().sort().join(), 'SCENES.txt: all ' + IDS.length + ' stories: ' + Object.keys(byStory).join(', '));
   Object.keys(byStory).forEach(function (id) {
     var files = [path.join(KP, 'keepers-story' + (id === 'ambry' ? '' : '-' + id) + '.js'), path.join(KP, 'keepers-world-' + id + '.js')];
     var st = require(files[0]), src = files.map(function (f) { return fs.readFileSync(f, 'utf8'); }).join('\n');
@@ -108,6 +115,13 @@ Object.keys(idx.files || {}).forEach(function (k) { var v = names.indexOf(k) < 0
   ['free', 'upright'].forEach(function (w) { used[w] = 1; });
   var miss = Object.keys(used).filter(function (w) { return w !== 'back' ? !(VARIANT && VARIANT.test(w)) : false; });
   ok(Object.keys(used).length > 10 && !miss.length, 'every look and view the world asks for is a variant build.py takes: ' + miss.join(', '));
+})();
+
+// block.js asks for what is on the lists and not in the game, once each, and for nothing else
+(function () {
+  var t = require('./block.js').block([], true), asked = t.match(/^[a-z]+\/(?:[a-z]+\/)?[a-z0-9_-]+(?=\.png — )/gm) || [];
+  var due = names.filter(function (k) { return !idx.files[k] && /^(?!shared)[a-z]+\/(cover$|people\/|things\/(?!w_)|scenes\/)/.test(k) && (listed['IMAGES.txt'].indexOf(k) >= 0 || /\/scenes\//.test(k)); });
+  ok(asked.length === new Set(asked).size && asked.slice().sort().join() === due.sort().join(), 'block.js asks for what is missing: ' + asked.length + ' of ' + due.length);
 })();
 
 console.log('keepers-images: ' + (bad ? bad + ' of ' + n + ' checks FAILED' : 'ok — ' + n + ' checks'));

@@ -1,5 +1,5 @@
 THE KEEPERS OF FORGOTTEN THINGS — IMAGES
-251 images: 9 covers, 74 people, 161 things, 7 pictures
+259 images: 9 covers, 82 people, 161 things, 7 pictures
 
 Style for all of them: a hand-painted storybook illustration, ink line and soft watercolor or gouache, muted period colors,
 gentle light from one side; grounded and a little melancholy, never cartoonish or glossy. No words or lettering in a
@@ -50,6 +50,8 @@ ambry/people/nell.png — Nell, Keeper of Spare Buttons: A small woman with a ta
 ambry/people/fitz.png — Fitz, Keeper of Hats Lost to the Wind: A young man with wind-wild hair, a scarf streaming sideways, and — the only person in Ambry, as far as you can tell — no hat at all.
 ambry/people/lark.png — Lark, Keeper of Names Carved into Trees: A young person with tousled hair and a leaf caught in it, a carving chisel tucked into their collar, and soft bark-dust on their sleeves.
 ambry/people/tamsin.png — Tamsin, Keeper of Tunes Whistled Once and Forgotten: A young woman with her hair tied back in a ribbon, who whistles under her breath between sentences — never the same tune twice.
+ambry/people/you_a.png — Quill: A young reporter in a damp tan raincoat with the collar up, a green press card tucked in the band of a soft felt hat, a notebook under one arm, the face half in the shadow of the brim.
+ambry/people/you_b.png — Marlowe: A young reporter in a dark blue overcoat and a long wool scarf, a red press card pinned to the lapel, a pencil behind one ear, looking back over one shoulder into the mist.
 ambry/things/letter_a.png — road letter: The envelope is addressed in the Mayor’s big hand: THE ROAD. The paper is so thick it could stand up by itself.
 ambry/things/letter_b.png — river letter: The envelope is addressed in the Mayor’s big hand: THE RIVER. The paper is so thick it could stand up by itself.
 ambry/things/press_a.png — green press pass: A green press card stamped with a knot and PRESS — AMBRY, a name handwritten under it.
@@ -94,6 +96,8 @@ linden/people/emil.png — Emil, the bookseller: A bald bookseller with a fringe
 linden/people/pavel.png — Pavel, driver of Tram No. 4: A solid man with a short gray beard and a cap with a brass 4 on the front. He calls the stops without turning around, and has, he says, never once been early.
 linden/people/mila.png — Mila, the cryptographer: A young woman in a headscarf and round glasses, with ink on her fingers and a stillness about her that looks like calm until you see her hands. Two nights ago she crossed the frozen Aul alone.
 linden/people/teodor.png — Teodor, the Directorate’s negotiator: A tall, tired man in a soft brimmed hat and a long scarf, with lines around his eyes like the rings of a tree.
+linden/people/you_a.png — Heron: A tall, thin courier in a long gray overcoat with snow on its shoulders, a gray scarf pulled up to the mouth, a plain gray hat. Watchful, patient eyes.
+linden/people/you_b.png — Magpie: A slight courier in a short black coat with a white scarf, a black beret with snow on it, one gloved hand holding the collar shut. Quick, bright eyes.
 linden/things/orders_a.png — Bureau orders: Typed on thin paper, folded small, stamped with the Bureau’s little gray seal.
 linden/things/orders_b.png — Signals orders: Printed on a flimsy, signed with a squiggle, smelling faintly of aviation fuel.
 linden/things/card_left.png — left half of a postcard: The left half of the painted postcard of the bridge, torn in a zigzag (can be cut from linden/pictures/postcard).
@@ -131,6 +135,8 @@ aurelia/people/greta.png — Greta, the sleeping-car attendant: A small, gray-ha
 aurelia/people/ruth.png — Ruth, a passenger: A small upright woman of eighty in a plum-colored traveling coat, a hat with one gray feather, a fur collar, pearls, and a notebook in which she has written down every train she has ever ridden.
 aurelia/people/lotte.png — Lotte, a schoolteacher: A young schoolteacher with her hair pinned up in a knot with a pencil through it, a hand-knitted cardigan under a thin coat, and a paper gull — folded by a child — pinned to her lapel.
 aurelia/people/hugo.png — Hugo, a gentleman from the city: A smooth man in a camel-colored coat with the collar up, a gray fedora tipped just so, a pencil mustache, a pearl tie pin, and the air of a man who is always about to leave.
+aurelia/people/you_a.png — Brandt: A night inspector of the railroad in a dark blue double-breasted uniform coat, a peaked cap with a silver badge, a leather notebook in hand. Square, steady and hard to fool.
+aurelia/people/you_b.png — Falk: A night inspector of the railroad in a dark blue uniform coat worn open over a gray vest, a peaked cap pushed back, a brass ticket punch in one hand, a lantern’s light from below. Dry and curious.
 aurelia/things/orders_a.png — the front orders: A typed sheet of railway company orders torn down the middle, the front half: AURELIA LINE COMPANY — NIGHT INSPECTORS — THE LAST RUN, and a numbered list with gaps.
 aurelia/things/orders_b.png — the rear orders: A typed sheet of railway company orders torn down the middle, the rear half: AURELIA LINE COMPANY — NIGHT INSPECTORS — THE LAST RUN, and a numbered list with gaps.
 aurelia/things/key_front.png — front gangway key: A heavy carriage key with a square socket, on a tag stamped MAIL VAN — FRONT.
@@ -184,6 +190,7 @@ deadair/people/teddy.png — Teddy, the announcer: Twenty-six, all elbows and wa
 deadair/people/winnie.png — Winnie, the organist: Sixty-one, small and straight-backed, in a gray cardigan with a cameo at the collar, white hair set in waves, half-moon spectacles on a chain.
 deadair/people/vivian.png — Vivian, Desmond’s wife: Fifty, handsome and tired, in a fur hat and a good black coat with snow melting on its shoulders, a charm bracelet at her wrist.
 deadair/people/pruitt.png — Pruitt, the sponsor’s man: Forty-five, smooth as his client, in a gray flannel suit without a crease, his hair combed flat and shining.
+deadair/people/midge.png — Midge: A sound-effects engineer of about thirty in a shirt with the sleeves rolled, a short dark bob under a pair of big black radio headphones, a pencil behind each ear, leaning toward the warm light of a console. Quick, dry, kind, and awake since yesterday.
 deadair/things/script.png — shooting script: The last page of a 1940s radio script, typed, with pencil marks in the margin.
 deadair/things/cue_sheet.png — cue sheet: A radio cue sheet: a ruled form of typed and penciled sound cues on a clipboard.
 deadair/things/program_log.png — program log: A radio program log on a clipboard, ruled in columns, every entry timed to the second.
@@ -211,6 +218,7 @@ beacon/people/rook.png — Miss Rook, the ornithologist: A lean woman of thirty-
 beacon/people/beck.png — Coxswain Beck, of the Saltby lifeboat: A big slow man of sixty in oilskins and a sou’wester, white stubble, calm as a pier.
 beacon/people/dilys.png — Dilys Tregar, Amos’s wife: A woman of fifty with her hair pinned up, a shawl over a dark dress, steady because she has decided to be.
 beacon/people/amos.png — Amos Tregar, the principal keeper: A short, square man of fifty-eight in a keeper’s smock, with a gray beard cut like a hedge and a bruise on his forehead.
+beacon/people/merryn.png — Merryn, the assistant keeper: A young woman of about twenty with a wind-blown crop of dark hair, in a heavy ribbed navy guernsey, wireless headphones round her neck, a wooden crutch against her shoulder. Pale, stubborn, and cross with her ankle.
 beacon/things/telegram.png — Board telegram: A buff telegraph form, damp at the corners.
 beacon/things/logbook.png — station log: The station log of Fennick Rock, in Amos Tregar’s square hand: the wind and the barometer at every watch, the hours of lighting, ships seen.
 beacon/things/pliers.png — pliers: Merryn’s side-cutting pliers, from her toolbox, with MERRYN scratched on one handle in case anybody forgot.

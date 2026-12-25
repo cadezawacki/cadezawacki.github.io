@@ -103,6 +103,36 @@ var SAY = {
   'likeness/draft': 'A bank draft on the Brannock and Counties Bank for TWO THOUSAND GUINEAS, signed in green ink.',
 };
 
+// the two people you play in a story for two, and the partner a story plays for you: no npcs, but
+// the game shows their faces (keepers.js: pairFace, mateFace)
+var PARTNERS = {
+  ambry: {
+    you_a: ['Quill', 'A young reporter in a damp tan raincoat with the collar up, a green press card tucked in the band of a soft felt hat, a notebook under one arm, the face half in the shadow of the brim.'],
+    you_b: ['Marlowe', 'A young reporter in a dark blue overcoat and a long wool scarf, a red press card pinned to the lapel, a pencil behind one ear, looking back over one shoulder into the mist.']
+  },
+  linden: {
+    you_a: ['Heron', 'A tall, thin courier in a long gray overcoat with snow on its shoulders, a gray scarf pulled up to the mouth, a plain gray hat. Watchful, patient eyes.'],
+    you_b: ['Magpie', 'A slight courier in a short black coat with a white scarf, a black beret with snow on it, one gloved hand holding the collar shut. Quick, bright eyes.']
+  },
+  aurelia: {
+    you_a: ['Brandt', 'A night inspector of the railroad in a dark blue double-breasted uniform coat, a peaked cap with a silver badge, a leather notebook in hand. Square, steady and hard to fool.'],
+    you_b: ['Falk', 'A night inspector of the railroad in a dark blue uniform coat worn open over a gray vest, a peaked cap pushed back, a brass ticket punch in one hand, a lantern’s light from below. Dry and curious.']
+  },
+  deadair: {
+    midge: ['Midge', 'A sound-effects engineer of about thirty in a shirt with the sleeves rolled, a short dark bob under a pair of big black radio headphones, a pencil behind each ear, leaning toward the warm light of a console. Quick, dry, kind, and awake since yesterday.']
+  },
+  beacon: {
+    merryn: ['Merryn, the assistant keeper', 'A young woman of about twenty with a wind-blown crop of dark hair, in a heavy ribbed navy guernsey, wireless headphones round her neck, a wooden crutch against her shoulder. Pale, stubborn, and cross with her ankle.']
+  },
+  longquiet: {
+    lamp: ['Juniper’s lamp', 'A ship’s maintenance lamp: a small round head of brass and thick glass, glowing soft green, on a jointed arm that hangs from a rail along the ceiling, bent toward the viewer like a head that is listening, one small mechanical hand folded under it.']
+  },
+  vanishing: {
+    you_a: ['Alma', 'A house manager of thirty-six in a black evening jacket and a white bow tie, dark hair in a smooth wave, a ring of keys and a rolled house plan in one hand. The easy, attentive face of somebody people tell things to.'],
+    you_b: ['Reuben', 'An assistant stage manager of thirty-eight in rolled shirtsleeves, a black vest and soft shoes, a folding knife and a coil of black thread at his belt, grease on his fingers. A quiet face, looking hard at how something works.']
+  }
+};
+
 function plain(v) {
   if (typeof v === 'string') return v;
   if (Array.isArray(v)) {
@@ -160,6 +190,7 @@ STORIES.forEach(function (st) {
     var p = S.npcs[k]; n.people++;
     lines.push(id + '/people/' + k + '.png — ' + p.name + (p.title ? ', ' + p.title : '') + ': ' + (SAY[id + '/' + k] || person(looks(S, null, plain(p.desc)))));
   });
+  Object.keys(PARTNERS[id] || {}).forEach(function (k) { n.people++; lines.push(id + '/people/' + k + '.png — ' + PARTNERS[id][k][0] + ': ' + PARTNERS[id][k][1]); });
   Object.keys(S.items || {}).forEach(function (k) {
     var it = S.items[k]; n.things++;
     lines.push(id + '/things/' + k + '.png — ' + it.name + ': ' + (SAY[id + '/' + k] || looks(S, it, plain(it.desc))));
