@@ -447,6 +447,10 @@ ok(writing(plain) === 'RULE ONE: be kind.\nRULE TWO: be quick.', 'short labels i
 ok(writing('The label reads “FOR THE NEW PARTNERS — WITH LOVE”.') === 'FOR THE NEW PARTNERS — WITH LOVE', 'a quoted label is writing');
 ok(E.docOf(DS, it, 'Gus says: “Hello there, both of you.”') === null, 'somebody talking is not writing');
 ok(E.docOf(DS, { doc: false }, rota) === null, 'a thing can say it has no writing');
+var plate = 'Under it is a plate:\nA PERSON, AWAKE: 23\nTHE GARDEN: 8\nThere’s thick dust on the glass.';
+var pd = E.docOf(DS, { docEnd: ['No such words', 'There’s thick dust'] }, plate);
+ok(plate.slice(pd.at, pd.end) === 'A PERSON, AWAKE: 23\nTHE GARDEN: 8' && plate.slice(pd.post) === 'There’s thick dust on the glass.', 'a thing can say where the telling takes up again');
+ok(/dust on the glass\.$/.test(writing(plate)), 'and otherwise the writing goes on to the end');
 
 // ------------------------------------------------------------------ an evening: a clock you can test, wait by and turn back
 var EV = {

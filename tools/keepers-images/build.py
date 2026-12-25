@@ -4,7 +4,7 @@
     python3 tools/keepers-images/build.py <folder or file> [...]
     python3 tools/keepers-images/build.py --index      (only rewrite the list)
 
-Each file is matched to a name in IMAGES.txt, AVATARS.txt, WORLD.txt, SCENES.txt, FIXTURES.txt or MOMENTS.txt, by its path
+Each file is matched to a name in IMAGES.txt, AVATARS.txt, WORLD.txt, SCENES.txt, FIXTURES.txt, MOMENTS.txt or STATES.txt, by its path
 (ambry/people/ida.png) or, when that is the only name it can be, by its file
 name alone (ida-graphic.png). A thing may also come in other views or states, named
 for the thing and what it shows: <name>_single (one of a group), _single_<part> (one part of
@@ -29,17 +29,19 @@ import json
 import os
 import re
 import sys
+from concurrent.futures import ProcessPoolExecutor
 
 from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 OUT = os.path.join(ROOT, 'txt', 'widgets', 'keepers', 'img')
-LISTS = [os.path.join(HERE, 'IMAGES.txt'), os.path.join(HERE, 'AVATARS.txt'), os.path.join(HERE, 'WORLD.txt'), os.path.join(HERE, 'SCENES.txt'), os.path.join(HERE, 'FIXTURES.txt'), os.path.join(HERE, 'MOMENTS.txt')]
+LISTS = [os.path.join(HERE, 'IMAGES.txt'), os.path.join(HERE, 'AVATARS.txt'), os.path.join(HERE, 'WORLD.txt'), os.path.join(HERE, 'SCENES.txt'), os.path.join(HERE, 'FIXTURES.txt'), os.path.join(HERE, 'MOMENTS.txt'), os.path.join(HERE, 'STATES.txt')]
 NAME = re.compile(r'^([a-z]+/(?:[a-z]+/)?[a-z0-9_-]+)\.png — ', re.M)
 # a room picture's variant, and when the game shows it: scenes/<room>-night.png — when: time:night — …
-# (a close-up has them too, and may have a condition of its own)
-WHEN = re.compile(r'^([a-z]+/(?:scenes|closeups)/[a-z0-9_-]+)\.png — when: ([^—\n]+?) — ', re.M)
+# (a close-up and a thing have them too, and may have a condition of their own: a thing's is in STATES.txt)
+WHEN = re.compile(r'^([a-z]+/(?:scenes|closeups|things)/[a-z0-9_-]+)\.png — when: ([^—\n]+?) — ', re.M)
+WHILE = re.compile(r'^([a-z]+/things/[a-z0-9_]+) while (\S[^\n]*)$', re.M)
 INPUT = ('.png', '.jpg', '.jpeg', '.webp')
 # another view of a listed thing, or the thing in another state: <name>_<variant>
 VARIANT = re.compile(r'^(?:single(?:_[a-z]+)*|inside(?:_[a-z]+)*|[a-z]+_back|back|free|upright|open(?:_[a-z]+)?|closed|empty|partial|full|lit|on|unlit|off|spent|folded|unfolded|collapsed|extended|capped|stretched|unwrapped|uncoiled|unwound|unrolled|uncovered|untied|tilted|spinning|erased|bare|inked|blank|completed|half|crumpled|removed|off_hook|cup_empty)$')
@@ -79,8 +81,9 @@ def whens():
     out = {}
     for p in LISTS:
         with open(p, encoding='utf-8') as f:
-            for k, c in WHEN.findall(f.read()):
-                out[k] = c.strip()
+            t = f.read()
+        for k, c in WHEN.findall(t) + WHILE.findall(t):
+            out[k] = c.strip()
     return out
 
 
@@ -235,7 +238,7 @@ def index(keys):
         files[k] = files[v]
     os.makedirs(OUT, exist_ok=True)
     # bytes: what each file weighs, for the download sizes in the game's settings;
-    # when: the condition under which a room's variant picture is shown
+    # when: the condition under which a room's variant picture is shown, or a thing's picture is right
     out = {'files': dict(sorted(files.items())), 'bytes': dict(sorted(sizes.items()))}
     w = {k: c for k, c in whens().items() if k in files}
     if w:
@@ -252,6 +255,13 @@ def index(keys):
         json.dump(out, f, indent=1)
         f.write('\n')
     return files, stray
+
+
+def work(job):
+    try:
+        return convert(*job), None
+    except Exception as e:  # a file Pillow can't read
+        return None, str(e)
 
 
 def main(args):
@@ -271,7 +281,7 @@ def main(args):
             todo.append((a, os.path.splitext(os.path.abspath(a))[0]))
         else:
             sys.exit(a + ': no such file or folder')
-    done, skipped, seen = 0, [], {}
+    done, skipped, seen, jobs = 0, [], {}, []
     for p, rel in sorted(todo):
         key, why = match(rel, keys)
         if not key:
@@ -281,13 +291,15 @@ def main(args):
             skipped.append(p + ' is ' + key + ' again (already have ' + seen[key] + ')')
             continue
         seen[key] = p
-        try:
-            dst, n = convert(p, key)
-        except Exception as e:  # a file Pillow can't read
-            skipped.append(p + ' could not be read: ' + str(e))
-            continue
-        done += 1
-        print('%-48s %6.1f KB  %s' % (key, n / 1024, os.path.relpath(p)))
+        jobs.append((p, key))
+    # one picture for each of the computer's cores at a time
+    with ProcessPoolExecutor(max(1, min(len(jobs), os.cpu_count() or 1))) as pool:
+        for (p, key), (got, why) in zip(jobs, pool.map(work, jobs)):
+            if not got:
+                skipped.append(p + ' could not be read: ' + why)
+                continue
+            done += 1
+            print('%-48s %6.1f KB  %s' % (key, got[1] / 1024, os.path.relpath(p)), flush=True)
     files, stray = index(set(keys))
     views = sum(1 for k in files if k not in keys)
     stood = sum(1 for k in files if k in keys and not files[k].startswith(k + '.'))

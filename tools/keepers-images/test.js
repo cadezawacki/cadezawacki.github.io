@@ -3,6 +3,7 @@
  *   - IMAGES.txt, AVATARS.txt, WORLD.txt and FIXTURES.txt are what list.js, avatars.js, world.js and fixtures.js write today
  *   - no two pictures share a file name, even in different folders
  *   - SCENES.txt: a picture for every room of every story, and every variant’s condition is real
+ *   - STATES.txt: every thing that looks different later is one of the lists’, and every condition is real
  *   - MOMENTS.txt: a picture for every chapter and every ending of every story, under its title
  *   - every picture in txt/widgets/keepers/img/index.json is one of the lists’ names, or another
  *     view of one (<name>_single, _inside, _empty …), and every view the world asks for is one build.py takes */
@@ -37,6 +38,32 @@ var avatarBase = names.filter(function (k) { return /\/avatars\//.test(k); }).ma
 var others = names.filter(function (k) { return !/\/avatars\//.test(k); }).map(function (k) { return k.split('/').pop(); });
 ok(avatarBase.every(function (b) { return /-graphic$/.test(b) && others.indexOf(b) < 0; }), 'graphic portraits never share a file name with a painted picture');
 
+// every word of a condition is one the game knows, about something the story has (src: its code)
+function realCond(st, src, when, at) {
+  String(when || '').trim().split(/\s+/).forEach(function (t) {
+    t.split('|').forEach(function (a) {
+      a = a.replace(/^!/, ''); var m;
+      if (/^time:(night|dusk|dawn|day)$/.test(a) || a === 'lamp:lit' || /^ch(>=|<=|!=|=|<|>)\d+$/.test(a)) return;
+      if ((m = /^solved:(\w+)$/.exec(a))) return ok(!!st.puzzles[m[1]], at + ': ' + a + ' is a puzzle of the story');
+      if ((m = /^clue:(\w+)$/.exec(a))) return ok(!!st.clues[m[1]], at + ': ' + a + ' is a clue of the story');
+      if ((m = /^(?:has|held|gone):(\w+)$/.exec(a))) return ok(!!st.items[m[1]], at + ': ' + a + ' is a thing of the story');
+      if ((m = /^at:(\w+):(\w+)$/.exec(a))) return ok(!!st.items[m[1]] && !!st.rooms[m[2]], at + ': ' + a + ' is a thing and a room of the story');
+      if ((m = /^here:(\w+)$/.exec(a))) return ok(!!st.npcs[m[1]], at + ': ' + a + ' is somebody of the story');
+      if ((m = /^count:(\w+)(?:>=|<=|!=|=|<|>)\d+$/.exec(a))) return ok(new RegExp('(^|[\\s\'"])(?:tally|counts?):' + m[1] + '(?=[\\s\'":]|$)', 'm').test(src), at + ': ' + a + ' is something the story counts');
+      if (/^clock(>=|<=|<|>)\d\d:\d\d$/.test(a)) return ok(!!st.evening, at + ': ' + a + ' needs a story with an evening');
+      // a story that keeps its own account sets them in its code: f.n_named = 1, flags['al_' + who] = 1
+      var head = a.replace(/_[^_]*$/, '_');
+      if (/^[a-z0-9_]+$/.test(a) && (new RegExp('\\.' + a + '\\s*=[^=]').test(src) || new RegExp("\\['" + head + "' \\+ [\\w.\\[\\]]+\\]\\s*=[^=]").test(src))) return;
+      // (or one it sets for whoever it is about: 'set:up_' + id)
+      ok(/^[a-z0-9_]+$/.test(a) && (new RegExp('(^|[\\s\'"])set:' + a + '\\b').test(src) || src.indexOf('set:' + a.replace(/_[^_]*$/, '_') + "' + ") >= 0), at + ': ' + a + ' is a flag the story sets');
+    });
+  });
+}
+function codeOf(id) {
+  var KP = path.join(HERE, '..', '..', 'txt', 'widgets', 'keepers');
+  return [path.join(KP, 'keepers-story' + (id === 'ambry' ? '' : '-' + id) + '.js'), path.join(KP, 'keepers-world-' + id + '.js')].map(function (f) { return fs.readFileSync(f, 'utf8'); }).join('\n');
+}
+
 // SCENES.txt: a picture for every room of every story, looking north, and its variants
 (function () {
   var KP = path.join(HERE, '..', '..', 'txt', 'widgets', 'keepers');
@@ -62,22 +89,7 @@ ok(avatarBase.every(function (b) { return /-graphic$/.test(b) && others.indexOf(
       if (!x.v) { ok(!x.when, at + ': a room’s own picture has no condition'); base.push(x.room); return; }
       ok(base.indexOf(x.room) >= 0 && x.text.indexOf('Same view as ' + x.room + '.png') === 0, at + ': follows its room and starts “Same view as ' + x.room + '.png”');
       ok(!!x.when, at + ': a variant has a condition');
-      // every word of the condition is one the game knows, about something the story has
-      String(x.when || '').trim().split(/\s+/).forEach(function (t) {
-        t.split('|').forEach(function (a) {
-          a = a.replace(/^!/, ''); var m;
-          if (/^time:(night|dusk|dawn|day)$/.test(a) || a === 'lamp:lit' || /^ch(>=|<=|!=|=|<|>)\d+$/.test(a)) return;
-          if ((m = /^solved:(\w+)$/.exec(a))) return ok(!!st.puzzles[m[1]], at + ': ' + a + ' is a puzzle of the story');
-          if ((m = /^clue:(\w+)$/.exec(a))) return ok(!!st.clues[m[1]], at + ': ' + a + ' is a clue of the story');
-          if ((m = /^(?:has|held|gone):(\w+)$/.exec(a))) return ok(!!st.items[m[1]], at + ': ' + a + ' is a thing of the story');
-          if (/^clock(>=|<=|<|>)\d\d:\d\d$/.test(a)) return ok(!!st.evening, at + ': ' + a + ' needs a story with an evening');
-          // a story that keeps its own account sets them in its code: f.n_named = 1, flags['al_' + who] = 1
-          var head = a.replace(/_[^_]*$/, '_');
-          if (/^[a-z0-9_]+$/.test(a) && (new RegExp('\\.' + a + '\\s*=[^=]').test(src) || new RegExp("\\['" + head + "' \\+ [\\w.\\[\\]]+\\]\\s*=[^=]").test(src))) return;
-          // (or one it sets for whoever it is about: 'set:up_' + id)
-          ok(/^[a-z0-9_]+$/.test(a) && (new RegExp('(^|[\\s\'"])set:' + a + '\\b').test(src) || src.indexOf('set:' + a.replace(/_[^_]*$/, '_') + "' + ") >= 0), at + ': ' + a + ' is a flag the story sets');
-        });
-      });
+      realCond(st, src, x.when, at);
     });
     var rooms = Object.keys(st.rooms);
     ok(base.join() === rooms.join(), id + ': SCENES.txt has a picture for every room, in the story’s order: ' + rooms.filter(function (r) { return base.indexOf(r) < 0; }).join(', '));
@@ -89,6 +101,35 @@ ok(avatarBase.every(function (b) { return /-graphic$/.test(b) && others.indexOf(
   ok(got === lines.filter(function (l) { return / — when: /.test(l); }).length, 'build.py’s WHEN reads every variant’s condition: ' + got);
 })();
 ok(names.length === new Set(names).size, 'no room picture shares a name with another picture');
+
+// STATES.txt: for how long a thing's picture is right, and how it looks later
+(function () {
+  var KP = path.join(HERE, '..', '..', 'txt', 'widgets', 'keepers'), all = fs.readFileSync(path.join(HERE, 'STATES.txt'), 'utf8'), own = {}, vars = {};
+  var lines = all.split('\n').filter(function (l) { return /^[a-z]+\/things\//.test(l); });
+  lines.forEach(function (l) {
+    var w = /^(([a-z]+)\/things\/([a-z0-9_]+)) while (\S.*)$/.exec(l), v = w ? null : /^(([a-z]+)\/things\/([a-z0-9_]+))-([a-z]+)\.png — when: ([^—]+?) — (.+)$/.exec(l), m = w || v;
+    ok(!!m, 'STATES.txt: a line is "<story>/things/<thing> while <condition>" or "<story>/things/<thing>-<variant>.png — when: <condition> — <description>": ' + l.slice(0, 70));
+    if (!m) return;
+    var at = m[1] + (v ? '-' + v[4] : '');
+    ok(names.indexOf(m[1]) >= 0, at + ': ' + m[3] + ' is a thing in the lists');
+    ok(IDS.indexOf(m[2]) >= 0, at + ': one of the stories');
+    ok(!(w ? own : vars)[at], at + ': once'); (w ? own : vars)[at] = 1;
+    realCond(require(path.join(KP, 'keepers-story' + (m[2] === 'ambry' ? '' : '-' + m[2]) + '.js')), codeOf(m[2]), w ? w[4] : v[5], at);
+    if (v) ok(v[6].indexOf('Same thing as ' + v[3] + '.png, changed: ') === 0 && v[6].indexOf(' — ') < 0 && !/["']/.test(v[6]), at + ': starts “Same thing as ' + v[3] + '.png, changed: ”, no dash inside, curly quotes');
+  });
+  Object.keys(vars).forEach(function (k) { names.push(k); });
+  ok(Object.keys(own).length > 15 && Object.keys(vars).length > 5, 'STATES.txt: ' + Object.keys(own).length + ' things that change, ' + Object.keys(vars).length + ' pictures of how they look then');
+  ok(names.length === new Set(names).size, 'STATES.txt: no name twice');
+  // build.py reads each of them
+  var py = fs.readFileSync(path.join(HERE, 'build.py'), 'utf8');
+  [['WHEN', Object.keys(vars).length], ['WHILE', Object.keys(own).length]].forEach(function (x) {
+    var re = new RegExp('^' + x[0] + " = re\\.compile\\(r'(.+)', re\\.M\\)$", 'm').exec(py), got = re ? (all.match(new RegExp(re[1], 'gm')) || []).length : -1;
+    ok(got === x[1], 'build.py’s ' + x[0] + ' reads every line of STATES.txt: ' + got + ' of ' + x[1]);
+  });
+  // and the game's list has them, for the pictures there are
+  var idx = JSON.parse(fs.readFileSync(path.join(IMG, 'index.json'), 'utf8')), miss = Object.keys(own).concat(Object.keys(vars)).filter(function (k) { return idx.files[k] && !(idx.when || {})[k]; });
+  ok(!miss.length, 'img/index.json has their conditions: ' + miss.join(', '));
+})();
 
 // MOMENTS.txt: every chapter and every ending of every story, in order, under its own title
 (function () {

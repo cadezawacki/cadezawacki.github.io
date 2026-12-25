@@ -1405,13 +1405,17 @@
     // a thing of the story: painted as it is just now (open, lit, eaten down …), else its drawing
     function thingArt(id, size) {
       var it = story.items[id], drawn = function () { return A ? A.item((it && it.art) || 'box', { size: size, set: SET }) : ''; };
-      var k = I && (I.thingNow ? I.thingNow(SET, id, looksOf(id)) : I.thing(SET, id));
-      // a framed picture or a photograph on the wall: its painting
-      if (I && (!k || !I.has(k))) k = picKey(id) || k;
+      // (or, of a framed picture or a photograph on the wall, its painting)
+      var k = ownKey(id) || picKey(id);
       var t = k && I.tag(k, size, 'kp-img-thing', drawn);
       if (t) { I.warm(k); return t; }
       return drawn();
     }
+    // its own picture, as long as what that shows is true; null when it has none that is
+    function ownKey(id) { return I && id ? I.thingNow(SET, id, looksOf(id), holds) : null; }
+    function holds(c) { return game.cond(pl, c); }
+    // what can be carried, or what is part of the room
+    function thingOf(id) { return id ? story.items[id] || (story.features || {})[id] || null : null; }
     function looksOf(id) { var W = game.world; try { return W && W.looks && story.items[id] && story.items[id].w ? W.looks(game.state, id) : []; } catch (x) { return []; } }
     // the end: the story's own choice of face (an npc, or the art of one)
     function endFace(who, size) {
@@ -2752,8 +2756,8 @@
     }
     // a small picture of a thing, or '' when it has none of its own
     function tileArt(id, size) {
-      var it = story.items[id], k = it && I && I.thing ? I.thing(SET, id) : null;
-      return (k && I.has(k)) || picKey(id) || (it && it.art) ? thingArt(id, size) : (stage && stage.crop(id, size)) || ((story.features || {})[id] ? icon('eye', Math.round(size * 0.55)) : '');
+      var it = story.items[id];
+      return ownKey(id) || picKey(id) || (it && it.art) ? thingArt(id, size) : (stage && stage.crop(id, size)) || ((story.features || {})[id] ? icon('eye', Math.round(size * 0.55)) : '');
     }
     // a face for one of the two people the player is: their picture (you_a, you_b), their drawing, else a letter in their color
     function pairFace(p, size) {
@@ -3006,14 +3010,14 @@
     }
     // a thing looked at: its painted picture as it is now (lit, open, spent …), under what is said of it
     function thingBtn(id) {
-      var k = id && story.items[id] && I && I.thingNow ? I.thingNow(SET, id, looksOf(id)) : null;
-      if (!k || !I.has(k)) return '';
+      var k = thingOf(id) ? ownKey(id) : null;
+      if (!k) return '';
       var t = viewTitle(id, '', 'things');
       return '<button type="button" class="kp-pic is-thing is-look" data-do="tview" data-v="' + esc(k) + '" data-t="' + esc(t) + '" data-id="' + esc(id) + '" aria-label="Look at ' + esc(t) + '" title="Look at it">' + I.tag(k, 240, 'kp-look-img') + '</button>';
     }
     // what a closer look is called: one of them, a part of it, the inside …
     function viewTitle(id, v, kind) {
-      var it = id && story.items[id], name = it ? String(it.name).replace(/^(a|an|some|the|one|two|three|four|five|six) /i, '') : '';
+      var it = thingOf(id), name = it ? String(it.name).replace(/^(a|an|some|the|one|two|three|four|five|six) /i, '') : '';
       var nm = cap(name), group = it && (it.many || / of /.test(name)), each = name.replace(/^.* of /, '');
       if (!it) return 'A closer look';
       if (kind === 'pictures' && v === 'back') return nm + ', the back';
@@ -3896,12 +3900,12 @@
         return (on ? fa[0] : fa[2]) ? [on ? fa[0] : fa[2], (on ? fa[1] : fa[3]) + nm] : null;
       }
       var with_ = v.partner.same && s.p[them].joined ? esc(themName()) + ' is here with you.' : '';
-      var ownKey = I && I.thingNow && it.w ? I.thingNow(SET, id, looksOf(id)) : null; if (ownKey && !I.has(ownKey)) ownKey = null;
+      var mine = it.w ? ownKey(id) : null;
       body.innerHTML = '<div class="kp-item-head">' +
         (pc ? '<button type="button" class="kp-pic kp-item-pic" data-view="1" aria-label="Look at ' + esc(pc.title) + '" title="Look at it"><img alt="" draggable="false" src="' + esc(picUri(pc)) + '"></button>'
           : shape() ? '<button type="button" class="kp-item-shape" data-shape="1" aria-label="' + esc(shape()[0]) + '" title="' + esc(shape()[0]) + '">' + thingArt(id, 56) + '</button>'
           : picKey(id) ? '<button type="button" class="kp-item-shape" data-view="1" aria-label="Look at it" title="Look at it">' + thingArt(id, 56) + '</button>'
-          : ownKey ? '<button type="button" class="kp-item-shape" data-tv="' + esc(ownKey) + '" data-t="' + esc(viewTitle(id, '', 'things')) + '" aria-label="Look at it" title="Look at it">' + thingArt(id, 56) + '</button>' : thingArt(id, 56)) +
+          : mine ? '<button type="button" class="kp-item-shape" data-tv="' + esc(mine) + '" data-t="' + esc(viewTitle(id, '', 'things')) + '" aria-label="Look at it" title="Look at it">' + thingArt(id, 56) + '</button>' : thingArt(id, 56)) +
         '<div class="kp-item-meta">' + (line ? '<p class="kp-item-line">' + esc(line) + '</p>' : '') +
         (facts.length ? '<dl class="kp-facts">' + facts.map(function (f) { return '<dt>' + esc(f[0]) + '</dt><dd>' + esc(f[1]) + '</dd>'; }).join('') + '</dl>' : '') +
         (with_ ? '<p class="kp-muted kp-small kp-item-with">' + with_ + '</p>' : '') + '</div></div>' +
@@ -3962,7 +3966,7 @@
     }
     // a picture of it only where there is one (painted, or drawn for the story): no stand-in box
     function hereTile(t) {
-      var k = I && I.thing ? I.thing(SET, t.id) : null, it = story.items[t.id], art = (k && I.has(k)) || picKey(t.id) || (it && it.art) ? thingArt(t.id, 30) : '';
+      var it = story.items[t.id], art = ownKey(t.id) || picKey(t.id) || (it && it.art) ? thingArt(t.id, 30) : '';
       return '<button type="button" class="kp-here-t' + (t.take ? ' is-take' : '') + (art ? '' : ' is-bare') + '" data-th="' + esc(t.id) + '">' + art + '<span>' + esc(t.name) + '</span></button>';
     }
     function hereSheet() {
@@ -4015,12 +4019,11 @@
       var it = story.items[id] || (story.features || {})[id]; if (!it) return;
       var th = worldThing(id), acts = hereActs(id, a);
       var where = t && t.at ? (HOW_ON[t.on ? 'in' : (t.how || 'on')] || 'On ') + 'the ' + (a.by[t.at].name || '') : t && t.k === 'small' ? 'About the room' : 'Here';
-      var key = I && I.thingNow ? I.thingNow(SET, id, looksOf(id)) : null; if (key && !I.has(key)) key = null;
-      if (!key) key = picKey(id);
+      var key = ownKey(id) || picKey(id);
       // what it is made of, what it would fetch, and whose it is: what you weigh before you take or trade it
       var facts = th ? factsOf(id).filter(function (f) { return /^(Made of|Worth|Belongs to|State)$/.test(f[0]); }) : [];
       var body = h('div', 'kp-item-sheet');
-      body.innerHTML = '<div class="kp-item-head">' + (key ? '<button type="button" class="kp-item-shape" data-tv="1" aria-label="Look at it" title="Look at it">' + thingArt(id, 56) + '</button>' : thingArt(id, 56)) +
+      body.innerHTML = '<div class="kp-item-head">' + (key ? '<button type="button" class="kp-item-shape" data-tv="1" aria-label="Look at it" title="Look at it">' + thingArt(id, 56) + '</button>' : tileArt(id, 56)) +
         '<div class="kp-item-meta">' + (lineOf(id) ? '<p class="kp-item-line">' + esc(lineOf(id)) + '</p>' : '') +
         (facts.length ? '<dl class="kp-facts">' + facts.map(function (f) { return '<dt>' + esc(f[0]) + '</dt><dd>' + esc(f[1]) + '</dd>'; }).join('') + '</dl>' : '') + '</div></div>' +
         actionsHtml(acts.map(function (x, i) { return { i: i, label: x[0], main: !/^(Touch|Smell|Search) it$/.test(x[0]) }; }));

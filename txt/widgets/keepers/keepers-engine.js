@@ -456,7 +456,8 @@
   // the writing text.slice(at, end), and what follows text.slice(post);
   // `hand` is whoever of the story's people wrote it (or null), and `look`
   // 'hand' (written), 'type' (typed or printed) or 'plate' (painted, carved,
-  // engraved). A thing says otherwise with doc: false, or hand: 'id' / false.
+  // engraved). A thing says otherwise with doc: false, hand: 'id' / false, or docEnd: the words
+  // (or a list of them, where it says different things) at which the telling takes up again.
   var WRIT = /\b(hand|handwriting|writing|written|ink|pencil|chalk|capitals|printed|typed|typescript|typewriter|engraved|painted|carved|label\w*|card|chit|slip|note|letter|page|pages|sheet|paper|form|log|ledger|register|board|plate|stone|book|flyleaf|margin|back|inside|reads?|scrawled|signed|postmarked|addressed|entry|stamp\w*|seal|telegra\w*|script|cue|rota|list|table|tag|plaques?)\b/i;
   var HANDW = /^[’']s\s+(?:[a-z-]+\s+){0,3}?(hand|handwriting|writing|pencil|ink|capitals|scrawl|notes?|notebook|letter|log|logbook|sheet|chits?|pages?|card|diary|journal|list|rota|cue sheet|program log|copy)\b/i;
   function docOf(st, e, text) {
@@ -468,7 +469,9 @@
       // quoted, or before a line of prose that leads into something else ("And at the bottom,
       // underlined twice: …")
       var rest = t.slice(d.at), cq = /^“[^“”]*(?:“[^“”]*”[^“”]*)*”(?=[ \t]*\n+\s*\S)/.exec(rest);
-      if (cq) { d.end = d.at + cq[0].length; d.post = d.end; }
+      var told = [].concat(e.docEnd || []).map(function (w) { return rest.indexOf('\n' + w); }).filter(function (i) { return i > 0; });
+      if (told.length) { d.end = d.at + Math.min.apply(null, told); d.post = d.end + 1; }
+      else if (cq) { d.end = d.at + cq[0].length; d.post = d.end; }
       else {
         var lm, LINE = /\n[ \t]*([A-Z][^\n:“”]*):[ \t]*(?:“|\n|$)/g;
         while ((lm = LINE.exec(rest))) if ((lm[1].match(/\b[a-z]{2,}\b/g) || []).length >= 3) { d.end = d.at + lm.index; d.post = d.end + 1; break; }
@@ -3048,6 +3051,11 @@
       if (story.start && story.start.B && !R[story.start.B]) errs.push('start.B: unknown room');
     }
     if (story.bot && !(story.bot.rules && story.bot.rules.length)) errs.push('bot: no rules');
+    [['item', I], ['feature', F]].forEach(function (x) {
+      Object.keys(x[1]).forEach(function (id) {
+        arr(x[1][id].docEnd).forEach(function (w) { if (JSON.stringify(x[1][id]).indexOf(JSON.stringify('\n' + w).slice(1, -1)) < 0) errs.push(x[0] + ' ' + id + ': no line begins with its docEnd, ' + w); });
+      });
+    });
     if (story.evening) arr(story.evening.events).forEach(function (e, i) {
       var w = 'evening ' + (e.id || i);
       if (!e.id || !e.label) errs.push(w + ': needs an id and a label');

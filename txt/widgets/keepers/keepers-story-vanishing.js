@@ -97,11 +97,11 @@
     },
     foyer: {
       name: 'The Foyer', area: 'house', pos: [6, 11.5], amb: 'room', surface: 'stone', short: 'Foyer',
-      look: 'The small front foyer of a variety theater at night: a tiled floor, a box-office window with a brass grille, a cloakroom counter hung with coats, a penny weighing machine with a clock face, framed bills on the walls, and the locked street doors with rain on their glass.',
+      look: 'The small front foyer of a variety theater at night: a tiled floor, a box-office window with its wooden shutter down, a cloakroom counter hung with coats, a penny weighing machine with a clock face, framed bills on the walls, and the locked street doors with rain on their glass.',
       nouns: 'foyer, lobby, tiles, doors, street doors, front doors, entrance',
       desc: [
         { if: 'ch=0', say: 'The foyer with the second house gone in and nobody minding it: a floor of wet mud and umbrella drips, a table of programs at tuppence, and the penny weighing machine ticking to itself by the stairs. Through the doors, the band is playing the gallop that means the Brambles have nearly run out of people to stand on.' },
-        { if: 'ch>=4 isB', say: 'So this is how people come in. In four days you have not seen it: the black and white tiles, the gilt, the little brass grille of {A}’s box office, the machine that will weigh you for a penny. You have only ever known what happens to them once they have sat down.\n\nA policeman’s cape is dripping on the tiles. The street doors stand open on Candlewick Street, and the rain comes in politely, three feet at a time.' },
+        { if: 'ch>=4 isB', say: 'So this is how people come in. In four days you have not seen it: the black and white tiles, the gilt, the little shuttered window of {A}’s box office, the machine that will weigh you for a penny. You have only ever known what happens to them once they have sat down.\n\nA policeman’s cape is dripping on the tiles. The street doors stand open on Candlewick Street, and the rain comes in politely, three feet at a time.' },
         { if: 'ch>=4', say: 'The foyer with a policeman’s cape dripping on the tiles. The street doors stand open on Candlewick Street and the rain comes in politely, three feet at a time.' },
         { say: 'Black and white tiles with the night’s mud ground into them, and all the warmth gone out of the room with the audience. The box-office window is on the left. On the right is the cloakroom counter, where one coat is still hanging that nobody has come back for. The penny weighing machine by the stairs ticks to itself. The street doors are locked, and Mr. Crisp has the key in his vest pocket.' }
       ],
@@ -115,10 +115,10 @@
     },
     box_office: {
       name: 'The Box Office', area: 'house', pos: [3.8, 11.5], amb: 'room', surface: 'wood', short: 'Box office',
-      look: 'A box office the size of a wardrobe: a brass grille over the window, a rack of brass pegs for ticket stubs, the mouth of a brass pneumatic tube in the wall with a shelf under it and a cord beside it, a letter rack, a clock with a stamping lever, a stool.',
-      nouns: 'box office, window, grille, rack, counter',
+      look: 'A box office the size of a wardrobe: a wooden shutter over the window, a rack of brass pegs for ticket stubs, the mouth of a brass pneumatic tube in the wall with a shelf under it and a cord beside it, a letter rack, a clock with a stamping lever, a stool.',
+      nouns: 'box office, window, shutter, grille, rack, counter',
       desc: [
-        { if: 'ch>=4 isB', say: '{A}’s cupboard. A stool, a grille, a scarf on a nail, tickets squared off in hundreds. There was always one shelf like this in the lodgings, wherever the lodgings were, with everything on it put where a hand would find it in the dark.\n\nThe mouth of the cash railway is in the wall by the stool. So that is where it all went.' },
+        { if: 'ch>=4 isB', say: '{A}’s cupboard. A stool, a shutter, a scarf on a nail, tickets squared off in hundreds. There was always one shelf like this in the lodgings, wherever the lodgings were, with everything on it put where a hand would find it in the dark.\n\nThe mouth of the cash railway is in the wall by the stool. So that is where it all went.' },
         { if: 'ch>=3', say: 'The box office, which is really a cupboard with a window in it. Ticket stubs on their pegs, a letter rack stuffed with bills and proofs, the clock with the stamping lever, and in the wall the mouth of the cash railway, which goes all the way to the stage door and has had a busier night than it has had since 1889.' },
         { say: 'A cupboard with a window in it, and it is yours from six until the interval: a rack of ticket stubs on brass pegs, a stool, a clock with a stamping lever for the returns, and a letter rack of bills and proofs. In the wall by your elbow there is a brass tube as thick as your wrist, with a shelf under it and a cord beside it. That is the cash railway. The drapers left it behind when the Marigold stopped being a shop.' }
       ],
@@ -410,7 +410,7 @@
       keep: { say: 'You try it against the brass carrier. It is half an inch too fat. And you would only want it back: there is no gas laid on under the stage.' }
     },
     cue_sheet: {
-      name: 'cue sheet', nouns: 'cue sheet, cues, sheet, running order, list',
+      docEnd: 'Three has a line through it', name: 'cue sheet', nouns: 'cue sheet, cues, sheet, running order, list',
       look: 'A theater cue sheet on a clip: a column of times, a column of seven numbered cues in neat pencil, one of them struck out in a different pencil.',
       art: 'cuesheet',
       desc: [
@@ -447,7 +447,7 @@
       desc: 'A little brass wheel with twelve teeth, a square hole through the middle and a tag: FOUND · UNDER THE CIRCLE SEATS · MAY. Nobody has ever come for it. Somewhere in this building there is a machine with a gap in it.'
     },
     door_page: {
-      name: 'signing-in page', nouns: 'signing-in page, signing in page, door page, book page, signing page, tonight’s page, door book page',
+      docEnd: 'That is the company back from its supper', name: 'signing-in page', nouns: 'signing-in page, signing in page, door page, book page, signing page, tonight’s page, door book page',
       look: 'A page torn from a signing-in book, ruled in columns, filled in with pencil in many different hands and times.',
       art: 'page',
       desc: 'Tonight’s page, out of the stage-door book, in Mr. Plum’s ruled columns and everybody’s own hand:\n\n7:05 I. Cole\n7:08 H. Stagg\n7:14 M. Dowd\n7:21 C. Bellweather\n7:40 N. Gladwell\n7:52 B. Crisp\n\nThat is the company back from its supper, in the order it came through the door. In the column marked OUT there is almost nothing, because after ten o’clock nobody was let.'
@@ -800,13 +800,13 @@
     weighing_machine: {
       room: 'foyer', name: 'weighing machine', nouns: 'weighing machine, machine, scales, penny machine, dial',
       chipLabel: 'The weighing machine',
-      look: 'A maroon cast-iron penny weighing machine with a dial as big as a dinner plate, a brass footplate, a slot for a penny and a little tin box under the dial.',
+      look: 'A dark green and gold cast-iron penny weighing machine with a dial as big as a dinner plate, a brass footplate, a slot for a penny and a little tin box under the dial.',
       desc: [
         { if: 'ch=0', say: 'ONE PENNY: YOUR WEIGHT AND THE TIME, PRINTED. There is generally a line for it in the interval, and generally one person in it who gets on, looks, and goes straight home.' },
         { if: 'ch>=5 isA !held:own_card', do: 'give:own_card sfx:coin', say: 'Mr. Crisp gives you the penny. He does it with his own hand, out of his own pocket, and Dot says afterward that somebody ought to have taken a photograph.\n\nYou step up. The needle thinks about it. The machine has a cough, and puts out its tongue, and there is a card on the end of it with your weight in violet ink.' },
         { if: 'ch>=5 isB', say: 'It is not your weight that matters. It is {A}’s: that is who is going down through the floor. (Tap {A}’s face, and be {A}.)' },
         { if: 'solved:cards', say: 'The machine ticks. The tin box under the dial is empty, and you have the six cards, with a name on every one.' },
-        { do: 'clue:machine give:cards6 puzzle:cards', say: 'Cast iron, painted maroon, with a dial as big as a dinner plate. ONE PENNY: YOUR WEIGHT AND THE TIME, PRINTED.\n\nMr. Crisp runs a sweepstake on it. On the second Saturday of the month the whole company weighs in on its way back from supper, one after another, and the cards go into a tin box under the dial, and whoever has put on most since last time buys the fish. Tonight was the second Saturday. The box is not even shut. There are six cards in it: a weight and a time on each, and not one name.' }],
+        { do: 'clue:machine give:cards6 puzzle:cards', say: 'Cast iron, painted dark green and gold, with a dial as big as a dinner plate. ONE PENNY: YOUR WEIGHT AND THE TIME, PRINTED.\n\nMr. Crisp runs a sweepstake on it. On the second Saturday of the month the whole company weighs in on its way back from supper, one after another, and the cards go into a tin box under the dial, and whoever has put on most since last time buys the fish. Tonight was the second Saturday. The box is not even shut. There are six cards in it: a weight and a time on each, and not one name.' }],
       verbs: { open: EXAM('cards', 'The tin box is empty. You have the six cards.'), search: EXAM('cards', 'The tin box is empty. You have the six cards.') }
     },
     cloakroom: {
@@ -894,7 +894,7 @@
     bar_door: {
       room: 'stalls_bar', name: 'the little papered door', nouns: 'papered door, little door, little papered door, door, bolt, hidden door',
       chipLabel: 'The little papered door', chipCmd: 'push the little papered door',
-      look: 'A narrow little door in a bar wall, covered in the same striped wallpaper as the wall so that only its outline shows.',
+      look: 'A narrow little door in a bar wall, covered in the same dark green leafy wallpaper as the wall so that only its outline shows.',
       desc: BAR_DOOR, verbs: { open: BAR_DOOR, push: BAR_DOOR, pull: BAR_DOOR, use: BAR_DOOR, knock: BAR_DOOR }
     },
     till: {
@@ -937,8 +937,8 @@
     },
     gallery_stairs: {
       room: 'circle', name: 'gallery stairs', nouns: 'stairs, gallery, gallery stairs, chain, steps', chip: false,
-      look: 'A steep narrow flight of bare stone stairs going up out of a carpeted circle, closed off with a chain and a hanging board.',
-      desc: 'Eighty-six bare stone steps going up into the dark, with a chain across the bottom and a board on it: NOT THIS WAY. The gallery goes in and out by the foyer like everybody else, but up a stair of its own, so that the circle need never meet it. It pays fourpence, eats more oranges than the rest of the house together, and is the only part of the Marigold that ever tells a performer the truth.'
+      look: 'A steep narrow flight of red-carpeted stairs going up out of a theater circle, closed off with a chain and a hanging board.',
+      desc: 'Eighty-six stone steps going up into the dark, with a red carpet that gives out as soon as it can’t be seen from down here, a chain across the bottom, and a board on it: NOT THIS WAY. The gallery goes in and out by the foyer like everybody else, but up a stair of its own, so that the circle need never meet it. It pays fourpence, eats more oranges than the rest of the house together, and is the only part of the Marigold that ever tells a performer the truth.'
     },
     // ---- the office
     office_safe: {

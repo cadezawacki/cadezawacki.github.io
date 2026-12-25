@@ -128,6 +128,22 @@ ok(I.failed(fakeImg(I.plate('numbers', 'end-keep'))) === '' && I.plate('numbers'
   ok(I.thingNow('practice', 'w_front_mints', ['partial']) === 'practice/things/w_front_mints', 'thingNow: a picture that won’t load gives way to its own');
 })();
 
+// a thing whose looks the story changes: its picture while that is true, a picture of how it is later, else none
+(function () {
+  var f = function (k) { return k + '.webp?abcdef12'; }, files = {}, T = 'longquiet/things/';
+  ['lights', 'lights-few', 'lights-one', 'bowls', 'bowls_empty', 'chest', 'hive', 'hive-open'].forEach(function (k) { files[T + k] = f(T + k); });
+  var when = {}; when[T + 'lights-few'] = 'up'; when[T + 'lights-one'] = 'up late'; when[T + 'bowls'] = 'unwashed'; when[T + 'hive'] = 'frost'; when[T + 'hive-open'] = 'thaw'; when[T + 'gone'] = 'frost';
+  I._reset({ files: files, when: when }, 'B/');
+  var now = function (id, on, looks) { var k = I.thingNow('longquiet', id, looks || [], on && holds(on)); return k && k.slice(T.length); };
+  ok(now('lights', []) === 'lights' && now('lights', ['up']) === 'lights-few' && now('lights', ['up', 'late']) === 'lights-one', 'thingNow: as it was, then as it is, the more particular first');
+  ok(now('bowls', ['unwashed']) === 'bowls' && now('bowls', []) === null && now('bowls', null) === null, 'thingNow: a picture with a condition of its own, only while that holds');
+  ok(now('bowls', [], ['empty']) === 'bowls_empty', 'thingNow: how the world says it is comes first');
+  ok(now('hive', ['frost']) === 'hive' && now('hive', ['thaw']) === 'hive-open' && now('hive', []) === null && now('hive', ['frost', 'thaw']) === 'hive-open', 'thingNow: one picture for before, one for after');
+  ok(now('chest', []) === 'chest' && now('chest', null) === 'chest' && now('gone', ['frost']) === null, 'thingNow: no condition, always; no picture, never');
+  I.failed(fakeImg(I.tag(T + 'hive-open', 40)));
+  ok(now('hive', ['thaw']) === null, 'thingNow: a later picture that won’t load does not bring back what is no longer true');
+})();
+
 // loading: fresh first, this device's copy if the network fails, nothing if neither
 function res(ok_, body) { return Promise.resolve({ ok: ok_, status: ok_ ? 200 : 404, json: function () { return Promise.resolve(body); } }); }
 var chain = Promise.resolve();   // one at a time: they share the module

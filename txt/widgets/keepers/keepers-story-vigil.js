@@ -295,7 +295,7 @@
         { do: 'puzzle:ledger', say: 'Dorcas’s salt-book, long and narrow, every page cockled where the dyke came over in November. She marks her customers by sign, not name — a fish, a cross, a crest, a bowl — and the ink has run. The week of the 18th is a smear. Work it out.' }]
     },
     sinbook: {
-      name: 'sin-book', nouns: 'sin-book, sin book, absaloms book, little book, black book, his book', art: 'sinbook', keep: KEEP,
+      docEnd: ['There is nothing after that.', 'After that, page after page'], name: 'sin-book', nouns: 'sin-book, sin book, absaloms book, little book, black book, his book', art: 'sinbook', keep: KEEP,
       desc: [{ if: 'solved:book', say: BOOK_DONE }, { do: 'puzzle:book', say: BOOK_TEXT }]
     },
     pole: {
@@ -425,7 +425,7 @@
     bell: { room: 'tower', name: 'bells', nouns: 'bell, bells, great bell, small bell, rope, ropes, new rope, bell rope', chipLabel: 'Ring the bells', chipCmd: 'ring bell',
       desc: 'Two bells in a cage of black beams: the great bell, green-bronze, big as a copper; the small one beside it. The great bell’s rope is new, pale hemp, spliced on to a stump that rotted years ago — a neat sailor’s splice. Someone made it so they could ring. Someone strong enough to haul on it with both hands.',
       verbs: { ring: BELL_RING, pull: BELL_RING, use: BELL_RING, hold: BELL_RING, take: stay('The bell weighs more than the punt.') } },
-    ringboard: { room: 'tower', name: 'ringers’ board', nouns: 'board, ringers board, ringers, painted board, count, rules', chipLabel: 'Read the ringers’ board', chipCmd: 'read board',
+    ringboard: { room: 'tower', docEnd: 'Three great strokes and two small.', name: 'ringers’ board', nouns: 'board, ringers board, ringers, painted board, count, rules', chipLabel: 'Read the ringers’ board', chipCmd: 'read board',
       desc: { do: 'note:ringers clue:midnight_knell', say: 'The ringers’ board, painted long ago, the letters still sharp:\nTHE COUNT OF ST. HASK, FOR THE PASSING BELL.\nFOR A MAN, THREE STROKES OF THE GREAT BELL. FOR A WOMAN, TWO. FOR A CHILD, ONE.\nTHEN THE SMALL BELL, ONCE FOR EVERY TEN FULL YEARS OF THE LIFE;\nTHEN THE GREAT BELL, ONCE FOR EVERY YEAR OVER.\nRING FOR NO ONE LIVING.\nThree great strokes and two small. A man of twenty. That was what you heard last night.' } },
     aubreycoat: { room: 'tower', name: 'folded coat', nouns: 'coat, folded coat, overcoat, gray coat, beam', chipLabel: 'Look at the coat',
       desc: [{ if: 'letter_found', say: 'A young man’s good gray overcoat, folded with the sleeves tucked in, the way a careful person folds a coat they won’t need again.' },
@@ -447,7 +447,7 @@
     graves: { room: 'island', name: 'open graves', nouns: 'graves, grave, open grave, new grave, planks, wall, hole', chip: false,
       desc: 'Aubrey Ashdown’s grave, inside the wall: square, deep, neat, with planks across it and the spoil heaped on sacking. Absalom Crane’s, outside it: a scrape in the wet edge of the island that the mere is already seeping into. When the wake is over, one of them will be buried properly, with a bell, and the other won’t.',
       verbs: { dig: 'You’ve no spade, and it isn’t your work.' } },
-    stone: { room: 'island', name: 'tall stone', nouns: 'stone, tall stone, memorial, monument, names, inscription', chipLabel: 'Read the stone',
+    stone: { room: 'island', docEnd: 'The names run down the stone', name: 'tall stone', nouns: 'stone, tall stone, memorial, monument, names, inscription', chipLabel: 'Read the stone',
       desc: 'A tall stone by the gate, put up by subscription in 1869:\nTO THIRTEEN SOULS OF THIS PARISH WHO PERISHED IN THE TOWER OF ST. HASK IN THE GREAT WATER, MARCH 1868. THEY RANG, AND NONE CAME.\nThe names run down the stone, with their ages — Mary Loam, 41; Annis Loam, 9 — and at the very bottom, smaller: AND ONE WAS GIVEN BACK: ABSALOM CRANE, AGED 12.\nNone of the thirteen lies under it. The ground here is too wet, and they are still in the crypt.' }
   };
 

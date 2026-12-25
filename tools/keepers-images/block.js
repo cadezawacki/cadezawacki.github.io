@@ -28,7 +28,8 @@ var FLAT = ['Draw the portraits below for a storybook mystery game, one at a tim
 var KINDS = {
   cover: 'cover   1024×1024. One clear subject in the middle, so that it still reads as a small round badge.',
   people: 'people  1024×1024. Head and shoulders, three-quarter view, a plain soft background in the story’s palette.',
-  things: 'things  1024×1024. The object alone, seen a little from above, on a transparent background. Where the line says (place), paint it as it is seen in its room, fading out softly to transparent at the edges; where it says (animal), the whole animal alone.',
+  things: 'things  1024×1024. The object alone, seen a little from above, on a transparent background. Where the line says (place), paint it as it is seen in its room, fading out softly to transparent at the edges; where it says (animal), the whole animal alone; where it says (again), there is a picture under that name already that shows something else: paint it anew.\n' +
+    '        Things that stand in a room come in groups, one for each room. Before each group, open the painting of the room named over it (in the same storybook-files repository) and paint the very thing that is seen there: the same shape, the same parts, material and colors, only closer and by itself. What that painting doesn’t show has to look as if it belonged in that room. If a line says something else than the painting, the line counts. A portrait named in a line shows what that person looks like. Where a line says “Same thing as”, open that picture and change only what the line names.',
   scenes: 'scenes  1536×1024. The place seen wide, at eye level, looking north: the far wall is north, east is on the right, west on the left. No people or animals in it, and nothing lying about that somebody could pick up, except what the line names.',
   changed: 'scenes  1536×1024. EDIT AN EXISTING PICTURE, don’t paint a new one. Open the painting named after “Same view as” (it is in the same folder of the storybook-files repository, from the first round) and change only what the line names. The camera, the size, the walls, the furniture, every object and the brushwork stay exactly where and as they are: laid on top of each other, the two pictures must match. No people in it unless the line names them.',
   moments: 'moments 1536×1024. A scene from the story, like a full-page plate in an old book, framed as the line says. People look as they do in their portraits (the story’s people folder): use those as references. Whoever is only “somebody” is the player: seen from behind, or as a pair of hands.',
@@ -42,7 +43,7 @@ var GROUPS = {
   things: { files: ['IMAGES.txt'], kinds: ['things'] },
   pictures: { files: ['IMAGES.txt', 'WORLD.txt'], kinds: ['pictures'] },
   small: { files: ['WORLD.txt'], kinds: ['things'] },
-  furniture: { files: ['FIXTURES.txt'], kinds: ['things'] },
+  furniture: { files: ['FIXTURES.txt', 'STATES.txt'], kinds: ['things'] },
   faces: { files: ['AVATARS.txt'], kinds: ['avatars'] }
 };
 var ORDER = Object.keys(GROUPS);
@@ -51,14 +52,15 @@ var ORDER = Object.keys(GROUPS);
 function listed(files) {
   var by = {}, order = [], title = {};
   ['SCENES.txt'].concat(files).forEach(function (f, i) {
-    var head = '';
+    var head = '', sub = '';
     fs.readFileSync(path.join(HERE, f), 'utf8').split('\n').forEach(function (l) {
-      var h = /^== (.+)$/.exec(l); if (h) { head = h[1]; return; }
+      var h = /^== (.+)$/.exec(l); if (h) { head = h[1]; sub = ''; return; }
+      if (/^-- /.test(l)) { sub = /painted already/.test(l) ? '' : l; return; }   // the room’s painting they are in
       var m = /^(([a-z]+)\/(?:(cover)|(people|things|pictures|scenes|moments|closeups|avatars)\/[a-z0-9_-]+))\.png — .+$/.exec(l); if (!m || m[2] === 'shared') return;
       if (!i) { title[m[2]] = title[m[2]] || head; return; }   // (every story's era and palette stand in SCENES.txt)
       if (!by[m[2]]) { by[m[2]] = { id: m[2], title: title[m[2]] || head, lines: [] }; order.push(m[2]); }
       var w = /^(\S+ — )when: .+? — (.+)$/.exec(l);   // the game's own condition is no use to a painter
-      by[m[2]].lines.push({ key: m[1], kind: w && m[4] === 'scenes' ? 'changed' : m[3] || m[4], text: w ? w[1] + w[2] : l });
+      by[m[2]].lines.push({ key: m[1], kind: w && m[4] === 'scenes' ? 'changed' : m[3] || m[4], text: w ? w[1] + w[2] : l, sub: sub });
     });
   });
   return order.map(function (id) { return by[id]; });
@@ -78,8 +80,13 @@ function block(stories, groups) {
       if (stories.length && stories.indexOf(s.id) < 0) return;
       var ls = s.lines.filter(function (x) { return !have[x.key] && GROUPS[g].kinds.indexOf(x.kind) >= 0; }), last = '';
       if (!ls.length) return;
-      var out = ['== ' + s.title, ''];
-      ls.forEach(function (x) { kinds[x.kind] = 1; if (last && last !== x.kind) out.push(''); last = x.kind; out.push(x.text); });
+      var out = ['== ' + s.title, ''], sub = '';
+      ls.forEach(function (x) {
+        kinds[x.kind] = 1;
+        if ((last && last !== x.kind) || (x.sub !== sub && out.length > 2)) out.push('');
+        if (x.sub !== sub && x.sub) out.push(x.sub);
+        last = x.kind; sub = x.sub; out.push(x.text);
+      });
       parts.push(out.join('\n'));
     });
   });

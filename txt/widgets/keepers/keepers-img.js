@@ -18,9 +18,12 @@
  *   warm(key)      → Promise of data(key) (null when it can't be had)
  *   warmAll(prefix, ms) → Promise, settled within ms: warms every key that starts with prefix
  *   cover(s), person(s, id), avatar(s, id), thing(s, id), picture(s, id) → keys
- *   thingNow(s, id, looks) → the key of a thing's picture as it is now: the first of its looks
+ *   thingNow(s, id, looks, test) → the key of a thing's picture as it is now: the first of its looks
  *                    (the world's states, best first: 'open', 'lit', 'empty' …) with a picture
- *                    (<story>/things/<id>_<look>), else its own; null when it has neither
+ *                    (<story>/things/<id>_<look>), else of its variants (<id>-<variant>) the one whose
+ *                    condition holds (test: the game's conditions, as for a room), else its own, unless
+ *                    that has a condition too and it doesn't hold (it was painted as it is at first);
+ *                    null when none of them will do
  *   moment(s, keys) → the picture of a moment in the story, the first of keys ('things/<id>_inside' …,
  *                    without the story) that has a file, or null
  *   views(s, id)   → a thing's other views that have files, to look at closely: one of them
@@ -115,10 +118,11 @@
   }
   function has(k) { return own(files, k) && !bad[k]; }
   var LOOK = /^[a-z]+(_[a-z]+)*$/, MOMENT = /^(things|pictures)\/[a-z0-9_]+$/;
-  function thingNow(s, id, looks) {
+  function thingNow(s, id, looks, test) {
     var head = s + '/things/' + id, ls = Array.isArray(looks) ? looks : [];
     for (var i = 0; i < ls.length; i++) if (typeof ls[i] === 'string' && LOOK.test(ls[i]) && has(head + '_' + ls[i])) return head + '_' + ls[i];
-    return has(head) ? head : null;
+    var k = shown(head, test);
+    return k === head && own(when, head) && !(test && test(when[head])) ? null : k;
   }
   function moment(s, keys) {
     var ks = Array.isArray(keys) ? keys : [];

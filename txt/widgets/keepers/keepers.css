@@ -648,7 +648,7 @@ html.kp-open, html.kp-open body { overflow: hidden; overscroll-behavior: none; }
 }
 .kp-act-btn:hover { background: var(--kp-accent-50); border-color: var(--kp-accent-line); }
 .kp-item-head { display: flex; gap: 14px; align-items: flex-start; color: var(--kp-ink); }
-.kp-item-head > svg, .kp-item-head > .kp-face { flex: 0 0 auto; }
+.kp-item-head > svg, .kp-item-head > .kp-face, .kp-item-head > .kp-crop { flex: 0 0 auto; }
 .kp-item-head p { margin: 4px 0 0; }
 .kp-mate-head { display: flex; gap: 12px; align-items: center; }
 .kp-mate-head > div { display: flex; flex-direction: column; }

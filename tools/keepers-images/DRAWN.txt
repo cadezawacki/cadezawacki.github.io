@@ -22,8 +22,8 @@ meridian/scenes/works-ready 28708
 meridian/scenes/works-set 141728
 nutshell/scenes/blueroom-day 171246
 nutshell/scenes/darkroom-film 85886
-nutshell/scenes/dining-day 132794
-nutshell/scenes/dining-glass 109974
+nutshell/scenes/dining-day 132584
+nutshell/scenes/dining-glass 109064
 nutshell/scenes/drive-car 146136
 nutshell/scenes/drive-evening 147532
 nutshell/scenes/drive-morning 156956
@@ -39,10 +39,10 @@ nutshell/scenes/rosalind-open 111534
 nutshell/scenes/shop-swept 120224
 nutshell/scenes/study-day 130268
 nutshell/scenes/study-gap 91746
-nutshell/scenes/workshop-class 135564
-nutshell/scenes/workshop-dark 32232
+nutshell/scenes/workshop-class 135390
+nutshell/scenes/workshop-dark 32240
 nutshell/scenes/workshop-evening 120316
-nutshell/scenes/workshop-out 10592
+nutshell/scenes/workshop-out 10594
 vanishing/scenes/circle-dark 22556
 vanishing/scenes/circle-lime 22710
 vanishing/scenes/circle-up 122088

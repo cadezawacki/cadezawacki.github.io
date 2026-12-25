@@ -1,0 +1,40 @@
+THE KEEPERS OF FORGOTTEN THINGS — HOW A THING LOOKS LATER ON
+
+The picture of a thing in a room (<story>/things/<id>.png, in FIXTURES.txt) shows it one way. Where the story
+changes it, a line here says for how long the picture is right:
+
+  <story>/things/<id> while <condition>
+      after that the game shows the thing as the painting of its room has it, or in one of these:
+  <story>/things/<id>-<variant>.png — when: <condition> — Same thing as <id>.png, changed: <how it looks then>
+
+The conditions are the game’s own, as in SCENES.txt. build.py puts them into img/index.json.
+
+== The Long Quiet — an old sleeper ship between the stars, kept like a lighthouse, 2391; worn steel, brass and scrubbed wood, small green lamps, amber light, frost
+longquiet/things/gauge while ch=0
+longquiet/things/bowls while ch<=1
+longquiet/things/marks while !markcut
+longquiet/things/w_galley_sink while !gathered
+longquiet/things/bunk while ch<=2
+longquiet/things/w_cabin_deck_plates while ch!=3
+longquiet/things/skeleton while !here:imogen
+longquiet/things/medlog while !clue:cutpage
+longquiet/things/sheet while !solved:rota
+longquiet/things/suits while !up_lettie
+longquiet/things/gearcase while !thawed
+longquiet/things/w_lock_pointer while !solved:roof
+longquiet/things/w_lock_rail while !solved:roof
+longquiet/things/hive while ch<=2
+longquiet/things/w_air_moss_trays while ch<=4
+longquiet/things/forge while !up_bexley
+longquiet/things/cut while !remembers !kept
+longquiet/things/w_core_case_glass while !solved:core
+longquiet/things/bwindow while !solved:chart
+longquiet/things/slot while !posted !solved:door
+longquiet/things/capkey while !held:ventkey
+longquiet/things/gtable while !gathered
+longquiet/things/warmth-four.png — when: count:up=1 — Same thing as warmth.png, changed: the top row of nine lights is dark.
+longquiet/things/warmth-three.png — when: count:up=2 — Same thing as warmth.png, changed: the two top rows of lights are dark.
+longquiet/things/warmth-two.png — when: count:up=3 — Same thing as warmth.png, changed: the three top rows of lights are dark.
+longquiet/things/warmth-one.png — when: count:up>=4 — Same thing as warmth.png, changed: only the bottom row of nine lights still burns.
+longquiet/things/bench-six.png — when: solved:coolant — Same thing as bench.png, changed: the big jar is only a little more than half full.
+longquiet/things/hive-open.png — when: ch>=3 — Same thing as hive.png, changed: no frost, the candle and the wax pulled out of its little door, and one bee sitting on the step.

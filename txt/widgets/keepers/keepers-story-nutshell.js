@@ -193,7 +193,7 @@
         { if: 'has:photo38', say: 'The dining room. The looking-glass is off its nail and leaning on the wainscot, and the pale square where it hung is exactly the size of a photograph in a good frame. The place is still laid. The hall is east; the garden room is north.' },
         { if: 'ch>=4', say: 'The dining room: the long table, the half curtains, and the one place, down at the end. Nobody has touched it. The hall is east; the garden room is north.' },
         { if: 'ch>=3', say: 'The dining room, with one lamp lit on the sideboard and the length of the table going away from it into the dark. One place is still laid. The hall is east; the garden room is north.' },
-        { say: 'The dining room has a table for fourteen and a place laid for one, down at the end, with the napkin folded and the glass turned over against dust. Two tall white candles stand in silver sticks. Nobody has ever been allowed to light them. The curtains stop halfway down the windows. (Harlan again. Nobody looks at the bottom half of a curtain.) A looking-glass hangs over the mantel, where you would put a picture. The hall is east; a glazed door north leads into the garden room.' }
+        { say: 'The dining room has a table for fourteen and a place laid for one, down at the end, with the napkin folded and the glass turned over against dust. Two tall white candles stand in silver sticks. Nobody has ever been allowed to light them. The curtains stop halfway up the windows. (Harlan again. Nobody looks at the top half of a curtain.) A looking-glass hangs over the mantel, where you would put a picture. The hall is east; a glazed door north leads into the garden room.' }
       ],
       exits: { e: 'hall', n: 'garden' },
       noexit: NOEXIT,
@@ -695,10 +695,10 @@
     plans: { room: 'workshop', name: 'plan drawer', if: 'ch>=1', nouns: 'plan drawer, plans, drawer, drawings, floor plans, blueprints, house plans', chipLabel: 'Open the plan drawer', chipCmd: 'open plan drawer', desc: { do: 'run:plans' }, verbs: { open: { do: 'run:plans' }, search: { do: 'run:plans' }, read: { do: 'run:plans' } } },
     undertable: { room: 'workshop', name: 'space under the table', if: 'ch>=1 !held:lampglass', nouns: 'space under the table, under the table, under table, floor under the table, table leg, table', chipLabel: 'Look under the table', chipCmd: 'examine space under the table',
       desc: { do: 'run:undertable' }, verbs: { search: { do: 'run:undertable' } } },
-    secondchair: { room: 'workshop', name: 'second chair', chip: false, if: 'ch>=1', nouns: 'second chair, dining chair, chair, chairs, cushion', desc: [
+    secondchair: { room: 'workshop', name: 'second chair', chip: false, if: 'ch>=1', nouns: 'second chair, red chair, velvet chair, armchair, dining chair, chair, chairs, cushion', desc: [
       { if: 'ch>=5', say: 'The second chair. You sit down in it. It’s a good height.' },
       { if: 'ch=4', say: 'Dr. Grieve is sitting in it, with his hands folded.' },
-      { say: 'There’s her own stool, worn to a dish; and there’s a chair from the dining room, with a cushion on it, that somebody of sixty-eight has carried up two flights and a ladder. It’s set close to the stove, for company.' }] },
+      { say: 'There’s her own stool, worn to a dish; and there’s the fourteenth chair from the dining room. Somebody of sixty-eight has carried it up two flights and a ladder, given it arms, and buttoned it all over in red velvet. It’s set close to the stove, for company.' }] },
     jars: { room: 'workshop', name: 'shelves of jars', chip: false, nouns: 'shelves, jars, shelf, shelves of jars, drawers, little drawers, labels', desc: 'A hundred and some jars, each with its label: DOORKNOBS, BRASS. DOORKNOBS, CHINA. LEAVES, OAK, FALLEN. LEAVES, OAK, STILL THINKING ABOUT IT. TEASPOONS. EGGS (BLOWN). BLOOD (NAIL VARNISH). BUTTONS, SHIRT, which you tip{fx:buttons}, because nobody could not. One says only VARIOUS, and you can feel how much it cost her.' },
     window: { room: 'workshop', name: 'workshop window', chip: false, nouns: 'window, workshop window, arched window, panes, window catch', desc: [
       { if: 'ch>=4', say: 'Snow light, and the roofs of Alder Falls, each with a line of white along it as if it had been underscored.' },
@@ -782,7 +782,7 @@
       { if: 'heard_p', say: 'It was never yours. One place, and mutton, for a man who was going to want something to eat, after. There’s dust along the crease in the napkin. You can see why nobody has liked to clear it away.' },
       { if: 'asked:nora:place', say: 'It’s your place. You put your hand flat on the cloth beside the fork, and leave it there for a bit.' },
       { say: 'One place, down at the end, with everything squared to the edge of the table. The napkin has been folded for days: there’s dust along the crease. Nobody’s sitting in it, and nobody has cleared it away.' }] },
-    curtains: { room: 'dining', name: 'half curtains', chip: false, nouns: 'curtains, half curtains, windows, drapes', desc: 'Good damask, down to the sash and no farther. Harlan Thrale worked out that it would save eleven yards. From the road it looks perfect.' },
+    curtains: { room: 'dining', name: 'half curtains', chip: false, nouns: 'curtains, half curtains, windows, drapes', desc: 'Good damask, up to the sash and no farther. Harlan Thrale worked out that it would save eleven yards. From the road it looks perfect.' },
     sideboard: { room: 'dining', name: 'sideboard', chip: false, nouns: 'sideboard, mutton, joint, decanter', desc: 'Cold mutton under a silver cover, a decanter of water, and a dish for peppermints, empty.' },
     card_dining: card('dining', 'dining', 'card tucked under the cruet', 'Read the card', '9. ON MANNERS.', 'Sit where they sat. You will be surprised what you can see, and who can see you.'),
     ph_dining: { room: 'dining', name: 'photograph of the dining room', if: 'ch>=1 !solved:b_dining', nouns: 'photograph of the dining room, print of the dining room', chipLabel: 'Hold up the photograph', chipCmd: 'use photographs', desc: printsIn('dining') },
