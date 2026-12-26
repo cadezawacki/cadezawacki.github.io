@@ -1,5 +1,5 @@
 THE KEEPERS OF FORGOTTEN THINGS — THE OPEN WORLD’S THINGS
-1133 images: 1089 things, 44 pictures (practice 57, ambry 129, linden 122, aurelia 95, vigil 62, deadair 90, beacon 65, numbers 98, likeness 28, longquiet 93, meridian 80, nutshell 103, vanishing 111)
+1134 images: 1090 things, 44 pictures (practice 57, ambry 129, linden 123, aurelia 95, vigil 62, deadair 90, beacon 65, numbers 98, likeness 28, longquiet 93, meridian 80, nutshell 103, vanishing 111)
 
 Style for all of them: a hand-painted storybook illustration, ink line and soft watercolor or gouache, muted period colors,
 gentle light from one side; grounded and a little melancholy, never cartoonish or glossy. No words or lettering in a
@@ -285,9 +285,10 @@ linden/things/w_our_rooms_water_carafe.png — carafe of water: A glass carafe o
 linden/things/w_parlor_candlestick.png — silver candlestick: A silver candlestick on the little table by the chair, its candle burned halfway down, the wax run in a long frozen tear down one side.
 linden/things/w_parlor_carriage_clock.png — carriage clock: A brass carriage clock with glass sides, so that you can see its little works going round like a mind thinking very clearly about nothing in particular.
 linden/things/w_parlor_hairpin_dish.png — dish of hairpins: A little porcelain dish full of tortoiseshell hairpins, the long kind for pinning up a great deal of silver hair.
+linden/things/w_parlor_jam.png — jar of cherry jam: A glass jar of black cherry jam, the cherries whole in it, with a silver spoon standing up straight as if it had been told to wait there.
 linden/things/w_parlor_jet_bead.png — jet bead: A small faceted bead of black jet, the kind sewn onto widows’ silk. It catches the firelight on every face.
 linden/things/w_parlor_novel.png — novel: A fat novel lying face down on the arm of a chair, its spine cracked at the same place in several places: a family saga of sea captains, four generations, all of them called Johannes.
-linden/things/w_parlor_tea_things.png — tea things: A porcelain tea set on a lacquered tray: a teapot under a knitted cozy, two cups, a jar of cherry jam with a spoon standing up in it.
+linden/things/w_parlor_tea_things.png — tea things: A porcelain tea set on a lacquered tray: a teapot under a knitted cozy, two cups, a jam jar with a spoon standing up in it.
 linden/things/w_platform_hand_lantern.png — railway lantern: A railwayman’s hand lantern, red glass on one side and clear on the other, hung on a hook at the end of the platform and burning low. Somebody will want it back in the morning.
 linden/things/w_platform_lost_coin.png — lost coin: A small copper coin of Velde West, with a linden leaf on one side and a number on the other.
 linden/things/w_platform_milk_churns.png — milk churns: Three empty milk churns waiting to go north again, their lids chained on. Somebody has written CARE in chalk on one of them, which seems excessive for an empty churn.

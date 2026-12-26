@@ -9,6 +9,9 @@ changes it, a line here says for how long the picture is right:
 
 The conditions are the game’s own, as in SCENES.txt. build.py puts them into img/index.json.
 
+== The Linden Bridge — an old Central European city in deep winter, 1950s Cold War; snow, gaslight, frost blue and amber
+linden/things/w_linden_square_blank_ticket-punched.png — when: ticket_punched — Same thing as w_linden_square_blank_ticket.png, changed: the first of its twelve circles is a clean round hole.
+
 == The Long Quiet — an old sleeper ship between the stars, kept like a lighthouse, 2391; worn steel, brass and scrubbed wood, small green lamps, amber light, frost
 longquiet/things/gauge while ch=0
 longquiet/things/bowls while ch<=1

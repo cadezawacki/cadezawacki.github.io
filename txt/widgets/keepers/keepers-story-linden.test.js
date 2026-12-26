@@ -707,4 +707,17 @@ tm.cmd('B', 'e');
 tm.cmd('B', 'w');
 ok(tm.g.state.turn === 'A' && tm.room('B') === 'airfield', 'and back to A');
 
+// ---- small things with a before and an after: the jam goes down a spoonful at a time, and the found ticket takes a hole
+(function () {
+  var g = new K.Session(STORY, t, { names: { A: 'Robin' } }), S = g.g.state;
+  S.p.A.room = 'parlor';
+  for (var i = 0; i < 4; i++) g.cmd('A', 'eat jam');
+  g.cmd('A', 'x jam');
+  ok(g.saw('A', /That was the last of it/) && g.saw('A', /nothing left in it but a silver spoon/), 'four spoonfuls, and the jar is empty');
+  S.p.A.room = 'linden_square'; g.cmd('A', 'look under tram stop'); g.cmd('A', 'take blank ticket'); g.cmd('A', 'punch blank ticket');
+  ok(!g.flag('ticket_punched') && g.saw('A', /You would need a ticket punch/), 'no hole without the punch');
+  S.p.A.room = 'field_stop'; g.cmd('A', 'use punch on blank ticket'); g.cmd('A', 'x blank ticket');
+  ok(g.flag('ticket_punched') && g.saw('A', /one neat round hole, and eleven circles/), 'the punch on its chain makes one');
+})();
+
 t.done('keepers-story-linden');

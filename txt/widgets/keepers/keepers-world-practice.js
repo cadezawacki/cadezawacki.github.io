@@ -301,7 +301,7 @@
           ticket: { name: 'tram ticket', also: 'ticket, old ticket', cls: 'Readable', of: 'paper', size: [6, 3, 0.02], kg: 0.001, hidden: true, owner: 'gus', tags: 'keepsake',
             desc: 'An old tram ticket, pressed flat and kept, for the number 9, punched at the first stop and never at the last.',
             text: 'CITY TRAMWAYS. ROUTE 9. ANY ONE JOURNEY. On the back, in pencil capitals: FIRST NIGHT. G.' },
-          box: { name: 'lost property box', also: 'box, cardboard box', cls: 'Container', of: 'card', size: [40, 30, 25], kg: 1, holds: 20,
+          box: { name: 'lost property box', also: 'box, cardboard box', cls: 'Container', of: 'card', size: [40, 30, 25], kg: 1, holds: 20, pics: { search: 'without_rattle' },
             desc: 'A cardboard box under the desk marked LOST PROPERTY — SMALL, full of the things people leave behind: a rattle, one earring, a book of stamps with none left.',
             found: { text: 'At the bottom of the box, under the rattle: a single gray glove, knitted, with a hole in the thumb.', reveals: 'glove', again: 'Nothing else in the box you could use.' } },
           glove: { name: 'gray glove', also: 'glove, odd glove', cls: 'Wearable', of: 'wool', size: [12, 2, 22], kg: 0.04, hidden: true,

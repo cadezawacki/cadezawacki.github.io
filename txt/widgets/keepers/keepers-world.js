@@ -319,7 +319,7 @@
     }
     // what looking under, behind or through it turns up: text, or { text, reveals: <thing>, again }
     secret(c, where) { return this.custom(c, where, this.o[where]); }
-    // An authored answer: 'text', rules, or { text, if, reveals: <thing key>, again, att: 'npc:+5' }.
+    // An authored answer: 'text', rules, or { text, if, reveals: <thing key>, again, att: 'npc:+5', set: <flag> }.
     // What it reveals or changes happens once; after that it says `again` (or, with nothing to add, nothing).
     custom(c, key, x) {
       if (x == null) return null;
@@ -327,6 +327,7 @@
       if (Array.isArray(x)) { for (let i = 0; i < x.length; i++) { const r = x[i]; if (typeof r === 'string') return r; if (r && (!r.if || c.cond(r.if))) return this.custom(c, key + i, Object.assign({}, r, { if: null })); } return null; }
       if (x.if && !c.cond(x.if)) return null;
       const k = this.id + ':' + key, S = c.S, text = x.text != null ? x.text : x.say;
+      arr(x.set).forEach((f) => { S.flags[f] = 1; });
       if (!x.reveals && !x.att && x.again == null) return text == null ? null : String(text);
       if (S.w.rev[k]) return x.again != null ? String(x.again) : x.reveals ? null : String(text);
       S.w.rev[k] = 1;

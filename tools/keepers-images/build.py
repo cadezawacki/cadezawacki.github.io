@@ -44,7 +44,7 @@ WHEN = re.compile(r'^([a-z]+/(?:scenes|closeups|things)/[a-z0-9_-]+)\.png — wh
 WHILE = re.compile(r'^([a-z]+/things/[a-z0-9_]+) while (\S[^\n]*)$', re.M)
 INPUT = ('.png', '.jpg', '.jpeg', '.webp')
 # another view of a listed thing, or the thing in another state: <name>_<variant>
-VARIANT = re.compile(r'^(?:single(?:_[a-z]+)*|inside(?:_[a-z]+)*|[a-z]+_back|back|free|upright|open(?:_[a-z]+)?|closed|empty|partial|full|lit|on|unlit|off|spent|folded|unfolded|collapsed|extended|capped|stretched|unwrapped|uncoiled|unwound|unrolled|uncovered|untied|tilted|spinning|erased|bare|inked|blank|completed|half|crumpled|removed|off_hook|cup_empty)$')
+VARIANT = re.compile(r'^(?:single(?:_[a-z]+)*|inside(?:_[a-z]+)*|[a-z]+_back|back|free|upright|open(?:_[a-z]+)?|closed|empty|partial|full|lit|on|unlit|off|spent|folded|unfolded|collapsed|extended|capped|stretched|unwrapped|uncoiled|unwound|unrolled|uncovered|untied|tilted|spinning|erased|bare|inked|blank|completed|half|crumpled|removed|off_hook|cup_empty|without_[a-z]+)$')
 # files that came under another name than the game's
 RENAMED = {
     'aurelia/things/w_a_director_paperweight_letters': 'aurelia/things/w_a_director_paperweight_single_letters',
